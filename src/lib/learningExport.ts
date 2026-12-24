@@ -7,7 +7,7 @@ import { formatPortfolioEvidenceSheet, PORTFOLIO_SHEET_FILENAME } from '@/src/da
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import { AGENT_TASK_REVIEW_FILENAME, AGENT_TASK_REVIEW_TEXT, hasAgentTaskReviewLabs } from '@/src/data/agentTaskReview';
 import { LAB_EVIDENCE_ACTIVITY_FILENAME, LAB_EVIDENCE_HOST_TEXT, hasLabEvidenceRounds } from '@/src/data/labEvidenceActivity';
-import { includedLocalLabs, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, localLabRuntimeGroups, localLabStartingQuestions, localLabsByTopicNumber } from '@/src/data/localLabs';
+import { includedLocalLabs, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, localLabRuntimeGroups, localLabStartingQuestions, localLabQuestionGroups, localLabsByTopicNumber } from '@/src/data/localLabs';
 import { PRODUCTION_WORKSHEETS, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import { archivePracticeSheet, renderArchivePracticeSheet } from '@/src/lib/archivePracticeSheet';
 import type { PracticalAssessmentRecord, QuizAttemptRecord, TopicLearningContent } from '@/src/types/learning';
@@ -592,6 +592,7 @@ function courseArchiveIndex(groups: CourseArchiveGroup[], includePracticeSheet: 
   const labs = includedLocalLabs(groups.flatMap(group => group.topics));
   const runtimeGroups = localLabRuntimeGroups(labs);
   const startingQuestions = localLabStartingQuestions(labs);
+  const questionGroups = localLabQuestionGroups(startingQuestions);
   const numberedLabs = localLabsByTopicNumber(labs);
   // Only actual included topics with unambiguous numbers get shortcuts.
   // Keep all lesson cards in the group index even if numbers conflict.
@@ -732,7 +733,7 @@ ${corePromptLinks.length ? `<section class="archive-group" aria-labelledby="orig
 ${startingQuestions.length ? `<details>
 <summary>عندك مشكلة محددة؟ اختَر سؤالًا من (${startingQuestions.length})</summary>
 <p>هاي اقتراحات بداية للمختبرات المرفقة، مش كل المختبرات. اقرأ البطاقة أولًا لمعرفة البيئة وحدود الدليل؛ ما بيفحص جهازك أو يشغّل الكود.</p>
-<nav aria-label="اختَر المختبر من المشكلة" class="group-links">${startingQuestions.map(({ question, lab }) => `<a class="back-link" href="#${escapeHtmlAttribute(archiveLabRowId(lab.slug))}">${escapeHtmlText(question)}</a>`).join('')}</nav>
+<nav aria-label="اختَر المختبر من المشكلة">${questionGroups.map(group => `<section aria-labelledby="archive-lab-question-${group.id}"><h3 id="archive-lab-question-${group.id}">${escapeHtmlText(group.label)} (${group.members.length})</h3><div class="group-links">${group.members.map(({ question, lab }) => `<a class="back-link" href="#${escapeHtmlAttribute(archiveLabRowId(lab.slug))}">${escapeHtmlText(question)}</a>`).join('')}</div></section>`).join('')}</nav>
 </details>` : ''}
 
 <details>

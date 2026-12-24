@@ -1,16 +1,24 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { LOCAL_LABS, LOCAL_LAB_STARTING_QUESTIONS, includedLocalLabs, localLabStartingQuestions, localLabsByTopicNumber } from './localLabs';
+import { LOCAL_LABS, LOCAL_LAB_STARTING_QUESTIONS, includedLocalLabs, localLabStartingQuestions, localLabQuestionGroups, localLabsByTopicNumber } from './localLabs';
 
 test('problem-first shortcuts resolve one existing lab each and respect partial materials', () => {
   const all = localLabStartingQuestions(LOCAL_LABS);
-  assert.equal(all.length, 8);
+  assert.equal(all.length, 16);
   assert.equal(new Set(all.map(item => item.lab.slug)).size, all.length);
   assert.equal(new Set(all.map(item => item.question)).size, all.length);
   assert.deepEqual(all.map(item => item.lab.slug), LOCAL_LAB_STARTING_QUESTIONS.map(item => item.slug));
   const included = LOCAL_LABS.filter(lab => ['auth-permissions', 'services-selectors', 'github-docs-collaboration'].includes(lab.slug));
   assert.deepEqual(localLabStartingQuestions(included).map(item => item.lab.slug), ['github-docs-collaboration', 'auth-permissions']);
   assert.deepEqual(localLabStartingQuestions([]), []);
+  assert.deepEqual(localLabQuestionGroups(all).map(group => [group.id, group.members.length]), [
+    ['work', 3], ['interface', 3], ['backend', 6], ['delivery', 4],
+  ]);
+  assert.deepEqual(localLabQuestionGroups(localLabStartingQuestions(included)).map(group => [group.id, group.members.length]), [
+    ['work', 1], ['backend', 1],
+  ]);
+  assert.deepEqual(localLabQuestionGroups([]), []);
+
 });
 
 test('local directory keeps distinct topic targets and excludes absent lesson anchors', () => {

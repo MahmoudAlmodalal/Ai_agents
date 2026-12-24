@@ -449,6 +449,9 @@ test('local lab indexes only reference included authored lesson targets, not sta
   assert.match(index, /بتعرف رقم الموضوع؟ اختَر من \(2\) مختبر/);
 
   assert.match(index, /عندك مشكلة محددة؟ اختَر سؤالًا من \(1\)/);
+  assert.match(index, /id="archive-lab-question-work"/);
+  assert.doesNotMatch(index, /id="archive-lab-question-(interface|backend|delivery)"/);
+
   assert.match(index, /href="#archive-lab-github-docs-collaboration"/);
   assert.doesNotMatch(index, /href="#archive-lab-auth-permissions"/);
   const noSuggested = buildCourseMaterialsExportFiles('2026-12-23T00:00:00Z', [python], [], [], []);

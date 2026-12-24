@@ -24,7 +24,7 @@ import { CORE_TOPIC_NUMBER_INDEX_ID, COURSE_MATERIALS_DOWNLOAD_PATH, LEARN_MATER
 import { referenceCardId } from '@/src/lib/templateStages';
 import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 import { HOME_TOPIC_SEARCH_ID } from '@/src/lib/homeCatalog';
-import { includedLocalLabs, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, localLabDirectoryLinkId, localLabRuntimeGroups, localLabStartingQuestions, localLabsByTopicNumber } from '@/src/data/localLabs';
+import { includedLocalLabs, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, localLabDirectoryLinkId, localLabRuntimeGroups, localLabStartingQuestions, localLabQuestionGroups, localLabsByTopicNumber } from '@/src/data/localLabs';
 
 export const metadata = coursePageMetadata(
   'مسار التعلم الشامل',
@@ -72,6 +72,7 @@ export default function LearnOverviewPage() {
   const runtimeGroups = localLabRuntimeGroups(localLabs);
   const numberedLabs = localLabsByTopicNumber(localLabs);
   const startingQuestions = localLabStartingQuestions(localLabs);
+  const questionGroups = localLabQuestionGroups(startingQuestions);
   const topicCount = topics.length;
   const quickRoutes = [
     { id: 'learn-quick-stage', href: '#learn-stage-index', label: 'انتقل مباشرة لاختصارات المراحل', detail: 'تصفّح المراحل الست بالترتيب.' },
@@ -243,8 +244,13 @@ export default function LearnOverviewPage() {
           <details className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3">
             <summary className="min-h-[44px] cursor-pointer rounded-md py-2 text-sm font-bold leading-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">عندك مشكلة محددة؟ اختَر سؤالًا من ({startingQuestions.length})</summary>
             <p className="border-t border-[var(--border-color)] pt-2 text-xs leading-6 text-[var(--text-muted)]">هاي اقتراحات بداية، مش كل المختبرات. الرابط بيوصلك للبطاقة أولًا حتى تعرف بيئة التشغيل وحدود الدليل؛ ما بيفحص جهازك أو يشغّل الكود.</p>
-            <nav aria-label="اختَر المختبر من المشكلة" className="grid gap-2 py-3 sm:grid-cols-2">
-              {startingQuestions.map(({ question, lab }) => <a key={lab.slug} href={`#${localLabDirectoryLinkId(lab.slug)}`} className="flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-bold leading-6 text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"><BidiText text={question} /></a>)}
+            <nav aria-label="اختَر المختبر من المشكلة" className="space-y-3 py-3">
+              {questionGroups.map(group => <section key={group.id} aria-labelledby={`learn-lab-question-${group.id}`}>
+                <h3 id={`learn-lab-question-${group.id}`} className="mb-2 text-sm font-black text-[var(--text-main)]">{group.label} ({group.members.length})</h3>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {group.members.map(({ question, lab }) => <a key={lab.slug} href={`#${localLabDirectoryLinkId(lab.slug)}`} className="flex min-h-[44px] min-w-0 items-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-bold leading-6 text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"><span className="min-w-0 [overflow-wrap:anywhere]"><BidiText text={question} /></span></a>)}
+                </div>
+              </section>)}
             </nav>
           </details>
           <details className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3">

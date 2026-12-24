@@ -2,7 +2,7 @@ import { AGENT_TASK_REVIEW_FILENAME, AGENT_TASK_REVIEW_STEPS, AGENT_TASK_REVIEW_
 import { LAB_EVIDENCE_ACTIVITY_FILENAME, LAB_EVIDENCE_HOST_TEXT, LAB_EVIDENCE_ROUNDS } from '../src/data/labEvidenceActivity';
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { LAB_RUNTIME_GROUPS, LOCAL_LABS, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, LOCAL_LAB_STARTING_QUESTIONS } from '../src/data/localLabs';
+import { LAB_RUNTIME_GROUPS, LOCAL_LABS, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, LOCAL_LAB_STARTING_QUESTIONS, LOCAL_LAB_QUESTION_GROUPS } from '../src/data/localLabs';
 
 const targetGroups = [
   ['01', '01', '01–06'],
@@ -782,18 +782,25 @@ for (const javaScriptEnabled of [true, false]) {
       page.on('download', () => downloads++);
       await page.goto('/learn#learn-local-labs');
       const directory = page.getByRole('region', { name: 'مختبرات برمجية للتشغيل المحلي (26)' });
-      const toggle = directory.getByText('عندك مشكلة محددة؟ اختَر سؤالًا من (8)', { exact: true });
+      const toggle = directory.getByText('عندك مشكلة محددة؟ اختَر سؤالًا من (16)', { exact: true });
       const nav = directory.getByRole('navigation', { name: 'اختَر المختبر من المشكلة', includeHidden: true });
       await expect(nav).toBeHidden();
       await expect(toggle).toHaveCSS('cursor', 'pointer');
       await toggle.press('Enter');
       await expect(toggle).toBeFocused();
-      await expect(nav.getByRole('link')).toHaveCount(8);
+      await expect(nav.getByRole('link')).toHaveCount(16);
+      for (const [index, group] of LOCAL_LAB_QUESTION_GROUPS.entries()) {
+        const count = [3, 3, 6, 4][index];
+        const region = nav.getByRole('region', { name: group.label + ' (' + count + ')' });
+        await expect(region.getByRole('link')).toHaveCount(count);
+        const expected = LOCAL_LAB_STARTING_QUESTIONS.filter(item => item.group === group.id).map(item => '#learn-lab-' + item.slug);
+        expect(await region.getByRole('link').evaluateAll(links => links.map(link => link.getAttribute('href')))).toEqual(expected);
+      }
       for (const { slug, question } of LOCAL_LAB_STARTING_QUESTIONS) {
         const targetId = 'learn-lab-' + slug;
         const shortcut = nav.locator(`a[href="#${targetId}"]`);
-        // Bidi isolation can introduce spaces before sentence punctuation in the accessible name.
-        await expect(shortcut).toHaveAccessibleName(question.replace(/([a-zA-Z]+)،/g, '$1 ،'));
+        // A single text wrapper keeps punctuation within the question's accessible name.
+        await expect(shortcut).toHaveAccessibleName(question);
         await expect(shortcut).toHaveAttribute('href', '#' + targetId);
         expect((await shortcut.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         await shortcut.scrollIntoViewIfNeeded();

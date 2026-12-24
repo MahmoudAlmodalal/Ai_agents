@@ -9,7 +9,7 @@ import { PROMPT_LIBRARY } from '../src/lib/promptLibrary';
 import { dashboardPromptPath, dashboardPromptRevision } from '../src/lib/dashboardPromptPayload';
 import { PRODUCTION_WORKSHEET_TEXT } from '../src/data/productionWorksheets';
 import { PRODUCTION_WORKSHEETS } from '../src/lib/productionAnchors';
-import { LAB_RUNTIME_GROUPS, LOCAL_LABS, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, LOCAL_LAB_STARTING_QUESTIONS } from '../src/data/localLabs';
+import { LAB_RUNTIME_GROUPS, LOCAL_LABS, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, LOCAL_LAB_STARTING_QUESTIONS, LOCAL_LAB_QUESTION_GROUPS } from '../src/data/localLabs';
 
 test('the seven production worksheets, portfolio index and four original prompts open from the extracted archive offline', async ({ page, browser }, testInfo) => {
   await page.goto('/dashboard');
@@ -507,12 +507,19 @@ test.describe('Learner dashboard and export', () => {
       await group.getByRole('link', { name: 'ارجع لاختيار البيئة' }).press('Enter');
       await expect(labDirectory.getByRole('heading', { level: 2 })).toBeFocused();
     }
-    const labProblemToggle = labDirectory.getByText('عندك مشكلة محددة؟ اختَر سؤالًا من (8)', { exact: true });
+    const labProblemToggle = labDirectory.getByText('عندك مشكلة محددة؟ اختَر سؤالًا من (16)', { exact: true });
     const problemNav = labDirectory.getByRole('navigation', { name: 'اختَر المختبر من المشكلة', includeHidden: true });
     await expect(problemNav).toBeHidden();
     await labProblemToggle.press('Enter');
     await expect(labProblemToggle).toBeFocused();
-    await expect(problemNav.getByRole('link')).toHaveCount(8);
+    await expect(problemNav.getByRole('link')).toHaveCount(16);
+    for (const [index, group] of LOCAL_LAB_QUESTION_GROUPS.entries()) {
+      const count = [3, 3, 6, 4][index];
+      const region = problemNav.getByRole('region', { name: group.label + ' (' + count + ')' });
+      await expect(region.getByRole('link')).toHaveCount(count);
+      const expected = LOCAL_LAB_STARTING_QUESTIONS.filter(item => item.group === group.id).map(item => '#archive-lab-' + item.slug);
+      expect(await region.getByRole('link').evaluateAll(links => links.map(link => link.getAttribute('href')))).toEqual(expected);
+    }
     for (const { slug, question } of LOCAL_LAB_STARTING_QUESTIONS) {
       const shortcut = problemNav.getByRole('link', { name: question, exact: true });
       const hash = 'archive-lab-' + slug;

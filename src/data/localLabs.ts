@@ -46,22 +46,45 @@ export const LOCAL_LABS = [
   { slug: 'project-portfolio-entry', family: 'python', anchor: 'portfolio-latency-correctness-proof', name: 'Portfolio: السرعة مع صحة النتيجة', runtime: 'Python 3.11+', evidence: 'احسب الصحيح والخاطئ والأخطاء والوسيط للمحاولات الصحيحة قبل وبعد على 30 محاولة في كل مجموعة.', limit: 'سجلات زمن اصطناعية؛ لا يثبت قياس HTTP أو سرعة النظام أو أثره على المستخدمين.', projectOutput: 'docs/PORTFOLIO_ENTRY.md', projectNext: 'اختَر ادعاء أداء لمشروعك واستخدم نفس المدخلات والقواعد في قياسين معزولين، ثم قارن صحة النتائج وأعداد كل نوع خطأ والوسيط مع الاستبعادات. اذكر حدود العينة، ولا تدّعِ تحسن تجربة المستخدم إذا انخفضت صحة النتائج أو لم تقس الأثر.' },
 ] as const;
 
-// A short problem-first entry point, not a second catalog or a runtime detector.
+// Problem-first entry points, grouped by what the learner is trying to verify.
+export const LOCAL_LAB_QUESTION_GROUPS = [
+  { id: 'work', label: 'تغييرات الكود والوكيل' },
+  { id: 'interface', label: 'الواجهة والبيانات المعروضة' },
+  { id: 'backend', label: 'العقود وقاعدة البيانات والاختبار' },
+  { id: 'delivery', label: 'التشغيل والتسليم والنتائج' },
+] as const;
+type LabQuestionGroup = typeof LOCAL_LAB_QUESTION_GROUPS[number]['id'];
+
 export const LOCAL_LAB_STARTING_QUESTIONS = [
-  { slug: 'github-docs-collaboration', question: 'عملت Commit، ليش التعديل مش موجود على الفرع البعيد؟' },
-  { slug: 'ai-coding-agent', question: 'كيف أراجع تغييرات الوكيل بدون ما أخلطها مع شغلي السابق؟' },
-  { slug: 'mcp-protocol', question: 'كيف أميّز رد أداة MCP من دليل إن القراءة تمت فعلًا؟' },
-  { slug: 'typescript-types', question: 'وصلني JSON، كيف أتأكد إن شكل البيانات صحيح؟' },
-  { slug: 'postgresql-database-setup', question: 'الترحيل رفض قيدًا جديدًا، كيف أفحص البيانات القديمة؟' },
-  { slug: 'auth-permissions', question: 'المستخدم مسجّل، هل يحق له قراءة هذا الطلب؟' },
-  { slug: 'database-performance-engineering', question: 'القائمة بتعمل استعلامات كثيرة، كيف أعدّها وأقارن النتائج؟' },
-  { slug: 'project-operations-runbook', question: 'عندي نسخة احتياطية، شو لازم أقرأ بعد استعادتها؟' },
-] as const satisfies readonly { slug: typeof LOCAL_LABS[number]['slug']; question: string }[];
+  { group: 'work', slug: 'github-docs-collaboration', question: 'عملت Commit، ليش التعديل مش موجود على الفرع البعيد؟' },
+  { group: 'work', slug: 'ai-coding-agent', question: 'كيف أراجع تغييرات الوكيل بدون ما أخلطها مع شغلي السابق؟' },
+  { group: 'work', slug: 'mcp-protocol', question: 'كيف أميّز رد أداة MCP من دليل إن القراءة تمت فعلًا؟' },
+  { group: 'interface', slug: 'typescript-types', question: 'وصلني JSON، كيف أتأكد إن شكل البيانات صحيح؟' },
+  { group: 'interface', slug: 'ui-ux-pro-max-review', question: 'التباين ظاهر 4.5 بعد التقريب، هل النص اجتاز الفحص فعلًا؟' },
+  { group: 'interface', slug: 'integrated-project-qa', question: 'كل زر اسمه تفاصيل، كيف أتأكد أن الاسم والإجراء يخصّان الصف الصحيح؟' },
+  { group: 'backend', slug: 'postgresql-database-setup', question: 'الترحيل رفض قيدًا جديدًا، كيف أفحص البيانات القديمة؟' },
+  { group: 'backend', slug: 'django-backend', question: 'Django رفض قيمة عند التحقق، هل قاعدة البيانات ترفض حفظها أيضًا؟' },
+  { group: 'backend', slug: 'fastapi-backend', question: 'ليش FastAPI قبِل النص "2" بدل العدد 2؟' },
+  { group: 'backend', slug: 'auth-permissions', question: 'المستخدم مسجّل، هل يحق له قراءة هذا الطلب؟' },
+  { group: 'backend', slug: 'full-stack-journey-testing', question: 'الطلب اترفض وعدد الصفوف ثابت، هل بقيت قيم السجلات كما هي؟' },
+  { group: 'backend', slug: 'database-performance-engineering', question: 'القائمة بتعمل استعلامات كثيرة، كيف أعدّها وأقارن النتائج؟' },
+  { group: 'delivery', slug: 'backend-database-deployment', question: 'الاتصال بقاعدة البيانات ناجح، ليش فحص جاهزية التطبيق يفشل؟' },
+  { group: 'delivery', slug: 'project-operations-runbook', question: 'عندي نسخة احتياطية، شو لازم أقرأ بعد استعادتها؟' },
+  { group: 'delivery', slug: 'project-handoff-package', question: 'التقرير موجود عندي، ليش رابط الزميل في نسخة Git جديدة ما بيفتحه؟' },
+  { group: 'delivery', slug: 'project-portfolio-entry', question: 'الوسيط صار أقل، كيف أتأكد أن النتائج ما صارت أسوأ؟' },
+] as const satisfies readonly { group: LabQuestionGroup; slug: typeof LOCAL_LABS[number]['slug']; question: string }[];
 
 export function localLabStartingQuestions<T extends { slug: string }>(labs: readonly T[]) {
   return LOCAL_LAB_STARTING_QUESTIONS.flatMap(item => {
     const lab = labs.find(lab => lab.slug === item.slug);
-    return lab ? [{ question: item.question, lab }] : [];
+    return lab ? [{ group: item.group, question: item.question, lab }] : [];
+  });
+}
+
+export function localLabQuestionGroups<T extends { group: LabQuestionGroup }>(questions: readonly T[]) {
+  return LOCAL_LAB_QUESTION_GROUPS.flatMap(group => {
+    const members = questions.filter(question => question.group === group.id);
+    return members.length ? [{ ...group, members }] : [];
   });
 }
 
