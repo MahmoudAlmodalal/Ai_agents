@@ -529,6 +529,30 @@ test.describe('Learner dashboard and export', () => {
     await expect(problemNav).toBeHidden();
     await labDirectory.getByRole('link', { name: 'ارجع لاختيار البيئة' }).first().press('Enter');
     await expect(reader).toHaveURL(/index\.html#archive-local-labs$/);
+    const numberToggle = labDirectory.getByText('بتعرف رقم الموضوع؟ اختَر من (26) مختبر', { exact: true });
+    const numberNav = labDirectory.getByRole('navigation', { name: 'اختَر المختبر حسب رقم الموضوع', includeHidden: true });
+    await expect(numberNav).toBeHidden();
+    expect((await numberToggle.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await numberToggle.press('Enter');
+    await expect(numberToggle).toBeFocused();
+    await expect(numberNav.getByRole('link')).toHaveCount(26);
+    expect(await numberNav.locator('a bdi').allTextContents()).toEqual(['06','14','24','26','27','30','35','38','39','40','41','42','43','44','45','46','47','48','49','51','53','54','55','56','57','58']);
+    for (const [index, [slug, anchor]] of localLabs.entries()) {
+      const shortcut = numberNav.getByRole('link').nth(index);
+      const hash = 'archive-lab-' + slug;
+      await expect(shortcut).toHaveAttribute('href', '#' + hash);
+      expect((await shortcut.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await shortcut.press('Enter');
+      await expect(reader).toHaveURL(new RegExp('index\\.html#' + hash + '$'));
+      const card = labDirectory.locator('#' + hash);
+      await expect(card).toBeFocused();
+      await expect(card).toBeInViewport();
+      await expect(card).toHaveAttribute('href', './course/topics/' + slug + '/lesson.html#' + anchor);
+    }
+    await numberToggle.press('Enter');
+    await expect(numberNav).toBeHidden();
+    await labDirectory.getByRole('link', { name: 'ارجع لاختيار البيئة' }).first().press('Enter');
+    await expect(reader).toHaveURL(/index\.html#archive-local-labs$/);
     const labLog = labDirectory.getByRole('complementary', { name: 'سجّل دليل مختبر واحد' });
     await expect(labLog.getByRole('link', { name: `افتح سجل المختبر المرفق: ${LOCAL_LAB_LOG_FILENAME}` })).toHaveAttribute('href', './' + labLogPath);
     await expect(labLog.locator('pre')).toBeHidden();

@@ -75,6 +75,11 @@ export function includedLocalLabs(topics: readonly Pick<TopicItem, 'slug' | 'num
   });
 }
 
+// Sort a copy of the actually included lab records, not the complete topic catalog.
+export function localLabsByTopicNumber<T extends { number: string }>(labs: readonly T[]) {
+  return [...labs].sort((first, second) => Number(first.number) - Number(second.number));
+}
+
 export function localLabDirectoryLinkId(slug: string) {
   return `learn-lab-${slug}`;
 }

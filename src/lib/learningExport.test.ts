@@ -443,6 +443,11 @@ test('local lab indexes only reference included authored lesson targets, not sta
   const materials = buildCourseMaterialsExportFiles('2026-12-23T00:00:00Z', [git, python], [], [], []);
   const index = readTextFile(materials, 'index.html');
   assert.match(index, /مختبرات التشغيل المحلي \(2\)/);
+  const picker = index.match(/<nav aria-label="اختَر المختبر حسب رقم الموضوع"[^>]*>(.*?)<\/nav>/s)?.[1];
+  assert.ok(picker);
+  assert.deepEqual([...picker.matchAll(/href="#archive-lab-([^"]+)"/g)].map(match => match[1]), [git.slug, python.slug]);
+  assert.match(index, /بتعرف رقم الموضوع؟ اختَر من \(2\) مختبر/);
+
   assert.match(index, /عندك مشكلة محددة؟ اختَر سؤالًا من \(1\)/);
   assert.match(index, /href="#archive-lab-github-docs-collaboration"/);
   assert.doesNotMatch(index, /href="#archive-lab-auth-permissions"/);

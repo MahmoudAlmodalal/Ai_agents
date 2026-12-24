@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { LOCAL_LABS, LOCAL_LAB_STARTING_QUESTIONS, includedLocalLabs, localLabStartingQuestions } from './localLabs';
+import { LOCAL_LABS, LOCAL_LAB_STARTING_QUESTIONS, includedLocalLabs, localLabStartingQuestions, localLabsByTopicNumber } from './localLabs';
 
 test('problem-first shortcuts resolve one existing lab each and respect partial materials', () => {
   const all = localLabStartingQuestions(LOCAL_LABS);
@@ -24,4 +24,11 @@ test('local directory keeps distinct topic targets and excludes absent lesson an
     slug: 'full-stack-journey-testing', number: '46', anchor: 'test-rejection-snapshot-proof',
     path: 'course/topics/full-stack-journey-testing/lesson.html',
   }]);
+});
+
+test('number picker sorts only included labs without changing directory order', () => {
+  const subset = [{ number: '58', slug: 'portfolio' }, { number: '06', slug: 'git' }, { number: '41', slug: 'django' }];
+  assert.deepEqual(localLabsByTopicNumber(subset).map(lab => lab.number), ['06', '41', '58']);
+  assert.deepEqual(subset.map(lab => lab.number), ['58', '06', '41']);
+  assert.deepEqual(localLabsByTopicNumber([]), []);
 });

@@ -24,7 +24,7 @@ import { CORE_TOPIC_NUMBER_INDEX_ID, COURSE_MATERIALS_DOWNLOAD_PATH, LEARN_MATER
 import { referenceCardId } from '@/src/lib/templateStages';
 import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 import { HOME_TOPIC_SEARCH_ID } from '@/src/lib/homeCatalog';
-import { LOCAL_LABS as localLabs, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, localLabDirectoryLinkId, localLabRuntimeGroups, localLabStartingQuestions } from '@/src/data/localLabs';
+import { includedLocalLabs, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, localLabDirectoryLinkId, localLabRuntimeGroups, localLabStartingQuestions, localLabsByTopicNumber } from '@/src/data/localLabs';
 
 export const metadata = coursePageMetadata(
   'مسار التعلم الشامل',
@@ -68,7 +68,9 @@ export default function LearnOverviewPage() {
   const groupCount = getAllProposedGroups().length;
   const topics = getAllTopics();
   const topicBySlug = new Map(topics.map(topic => [topic.slug, topic]));
+  const localLabs = includedLocalLabs(topics);
   const runtimeGroups = localLabRuntimeGroups(localLabs);
+  const numberedLabs = localLabsByTopicNumber(localLabs);
   const startingQuestions = localLabStartingQuestions(localLabs);
   const topicCount = topics.length;
   const quickRoutes = [
@@ -243,6 +245,13 @@ export default function LearnOverviewPage() {
             <p className="border-t border-[var(--border-color)] pt-2 text-xs leading-6 text-[var(--text-muted)]">هاي اقتراحات بداية، مش كل المختبرات. الرابط بيوصلك للبطاقة أولًا حتى تعرف بيئة التشغيل وحدود الدليل؛ ما بيفحص جهازك أو يشغّل الكود.</p>
             <nav aria-label="اختَر المختبر من المشكلة" className="grid gap-2 py-3 sm:grid-cols-2">
               {startingQuestions.map(({ question, lab }) => <a key={lab.slug} href={`#${localLabDirectoryLinkId(lab.slug)}`} className="flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-bold leading-6 text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"><BidiText text={question} /></a>)}
+            </nav>
+          </details>
+          <details className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3">
+            <summary className="min-h-[44px] cursor-pointer rounded-md py-2 text-sm font-bold leading-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">بتعرف رقم الموضوع؟ اختَر من ({numberedLabs.length}) مختبر</summary>
+            <p className="border-t border-[var(--border-color)] pt-2 text-xs leading-6 text-[var(--text-muted)]">أرقام المواضيع الأساسية، وليست أرقام محاضرات الإنتاج. فقط المواضيع التي لها مختبر في هذا الفهرس. افتح البطاقة أولًا لمعرفة الأداة المطلوبة وحدود الدليل.</p>
+            <nav aria-label="اختَر المختبر حسب رقم الموضوع" className="grid gap-2 py-3 sm:grid-cols-2 lg:grid-cols-3">
+              {numberedLabs.map(lab => <a key={lab.slug} href={`#${localLabDirectoryLinkId(lab.slug)}`} className="flex min-h-[44px] min-w-0 items-baseline gap-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-bold leading-6 text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"><span className="shrink-0"><span className="sr-only">الموضوع </span><bdi dir="ltr" className="font-mono">{lab.number}</bdi></span><span className="min-w-0 [overflow-wrap:anywhere]"><BidiText text={lab.name} /></span></a>)}
             </nav>
           </details>
           {runtimeGroups.map(group => <section key={group.id} aria-labelledby={`learn-lab-runtime-${group.id}`} className="mt-4 rounded-xl border border-[var(--border-color)] p-3">

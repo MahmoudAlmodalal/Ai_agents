@@ -819,6 +819,52 @@ for (const javaScriptEnabled of [true, false]) {
   });
 }
 
+for (const javaScriptEnabled of [true, false]) {
+  test(`numbered lab shortcuts reveal and focus all 26 cards (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, viewport: { width: 320, height: 800 }, javaScriptEnabled });
+    try {
+      const page = await context.newPage();
+      let downloads = 0;
+      page.on('download', () => downloads++);
+      await page.goto('/learn#learn-local-labs');
+      const directory = page.getByRole('region', { name: 'مختبرات برمجية للتشغيل المحلي (26)' });
+      const toggle = directory.getByText('بتعرف رقم الموضوع؟ اختَر من (26) مختبر', { exact: true });
+      const nav = directory.getByRole('navigation', { name: 'اختَر المختبر حسب رقم الموضوع', includeHidden: true });
+      await expect(nav).toBeHidden();
+      expect((await toggle.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await toggle.press('Enter');
+      await expect(toggle).toBeFocused();
+      await expect(nav.getByRole('link')).toHaveCount(26);
+      await expect(toggle.locator('..')).toContainText('وليست أرقام محاضرات الإنتاج');
+      const numbers = ['06','14','24','26','27','30','35','38','39','40','41','42','43','44','45','46','47','48','49','51','53','54','55','56','57','58'];
+      expect(await nav.locator('a > span:first-child bdi').allTextContents()).toEqual(numbers);
+      for (const [index, lab] of LOCAL_LABS.entries()) {
+        const shortcut = nav.getByRole('link').nth(index);
+        const hash = 'learn-lab-' + lab.slug;
+        await expect(shortcut).toHaveAttribute('href', '#' + hash);
+        await expect(shortcut).toHaveAccessibleName(new RegExp(numbers[index]));
+        expect((await shortcut.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await shortcut.press('Enter');
+        await expect(page).toHaveURL('/learn#' + hash);
+        const card = directory.locator('#' + hash);
+        await expect(card).toBeFocused();
+        await expect(card).toBeInViewport();
+        await expect(card).toHaveAttribute('href', '/learn/' + lab.slug + '#' + lab.anchor);
+        await page.goBack();
+        await expect(page).toHaveURL('/learn#learn-local-labs');
+        await expect(nav).toBeVisible();
+      }
+      await toggle.press('Enter');
+      await expect(nav).toBeHidden();
+      await expect(toggle).toBeFocused();
+      expect(downloads).toBe(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
+
 test('the blank local lab evidence worksheet can be previewed and downloaded without scripts', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
   try {

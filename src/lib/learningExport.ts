@@ -7,7 +7,7 @@ import { formatPortfolioEvidenceSheet, PORTFOLIO_SHEET_FILENAME } from '@/src/da
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import { AGENT_TASK_REVIEW_FILENAME, AGENT_TASK_REVIEW_TEXT, hasAgentTaskReviewLabs } from '@/src/data/agentTaskReview';
 import { LAB_EVIDENCE_ACTIVITY_FILENAME, LAB_EVIDENCE_HOST_TEXT, hasLabEvidenceRounds } from '@/src/data/labEvidenceActivity';
-import { includedLocalLabs, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, localLabRuntimeGroups, localLabStartingQuestions } from '@/src/data/localLabs';
+import { includedLocalLabs, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, localLabRuntimeGroups, localLabStartingQuestions, localLabsByTopicNumber } from '@/src/data/localLabs';
 import { PRODUCTION_WORKSHEETS, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import { archivePracticeSheet, renderArchivePracticeSheet } from '@/src/lib/archivePracticeSheet';
 import type { PracticalAssessmentRecord, QuizAttemptRecord, TopicLearningContent } from '@/src/types/learning';
@@ -592,6 +592,7 @@ function courseArchiveIndex(groups: CourseArchiveGroup[], includePracticeSheet: 
   const labs = includedLocalLabs(groups.flatMap(group => group.topics));
   const runtimeGroups = localLabRuntimeGroups(labs);
   const startingQuestions = localLabStartingQuestions(labs);
+  const numberedLabs = localLabsByTopicNumber(labs);
   // Only actual included topics with unambiguous numbers get shortcuts.
   // Keep all lesson cards in the group index even if numbers conflict.
   const numberedTopics = groups.flatMap(group => group.topics)
@@ -734,6 +735,11 @@ ${startingQuestions.length ? `<details>
 <nav aria-label="اختَر المختبر من المشكلة" class="group-links">${startingQuestions.map(({ question, lab }) => `<a class="back-link" href="#${escapeHtmlAttribute(archiveLabRowId(lab.slug))}">${escapeHtmlText(question)}</a>`).join('')}</nav>
 </details>` : ''}
 
+<details>
+<summary>بتعرف رقم الموضوع؟ اختَر من (${numberedLabs.length}) مختبر</summary>
+<p>أرقام المواضيع الأساسية، وليست أرقام محاضرات الإنتاج. فقط المختبرات المرفقة في هذه الحزمة. افتح البطاقة أولًا لمعرفة الأداة المطلوبة وحدود الدليل.</p>
+<nav aria-label="اختَر المختبر حسب رقم الموضوع" class="group-links">${numberedLabs.map(lab => `<a class="back-link" href="#${escapeHtmlAttribute(archiveLabRowId(lab.slug))}"><bdi dir="ltr">${escapeHtmlText(lab.number)}</bdi> · ${escapeHtmlText(lab.name)}</a>`).join('')}</nav>
+</details>
 ${runtimeGroups.map(group => `<section aria-labelledby="archive-lab-runtime-${group.id}">
 <h3 id="archive-lab-runtime-${group.id}" tabindex="-1"><bdi dir="ltr">${group.label}</bdi> (${group.members.length})</h3>
 <p>${escapeHtmlText(group.note)}</p>
