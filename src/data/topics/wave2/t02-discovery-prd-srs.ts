@@ -112,6 +112,74 @@ Start with the first question only.</code></pre>
     <p><strong>جرّبها بمشروعك:</strong> خذ جوابًا مثل «غالبًا» أو «ممكن». قبل ما تحوّله إلى قاعدة، اسأل سؤالًا واحدًا يحدد المعلومات الناقصة أو الشخص اللي يقدر يحسمها.</p>
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="discovery-decision-local-lab">
+    <h4 id="discovery-decision-local-lab" class="text-lg font-black">مختبر محلي: متى يصير الجواب قاعدة معتمدة؟</h4>
+    <p class="mt-2 leading-7">مثال مستقل عن BorrowHub: نظام تدريبي لحجز قاعة. افترض أن صاحب النظام وافق على عرض جدول القاعات، وأن مدة الحجز لسه سؤال مفتوح. حين يقترح المحاور 30 دقيقة، لا يصبح الرقم قاعدة. بعد موافقة صريحة يمكن ربطه بمتطلب، وإذا اقترح لاحقًا 45 دقيقة يبقى القرار السابق إلى أن يُعتمد تغيير محدد.</p>
+    <p class="mt-2 leading-7">انسخ الكود إلى ملف جديد <bdi dir="ltr"><code>decision_review_lab.py</code></bdi> في مجلد تدريبي، وشغّل <bdi dir="ltr"><code>python decision_review_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). القيم كلها سجلات اصطناعية مع تصنيف ومعرّف ومصدر مفترض؛ البرنامج لا يفهم المحادثة ولا يتحقق من هوية أحد، ولا يوصل لوكيل أو يقرأ أو يعدّل ملفات مشروعك.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · decision_review_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر مراجعة القرارات">نسخ</button></div>
+      <pre class="code-content"><code># Fictional, manually classified interview records only.
+def record(id, question, value, status, role=None,
+           source=None, replaces=None):
+    return {"id": id, "question": question, "value": value,
+            "status": status, "role": role, "source": source,
+            "replaces": replaces}
+
+def current(records, question):
+    # The real reviewer must verify the source and authority.
+    approved = [row for row in records
+                if row["question"] == question
+                and row["status"] == "confirmed"
+                and row["role"] == "owner" and row["source"]]
+    known_ids = {row["id"] for row in approved}
+    replaced = {row["replaces"] for row in approved
+                if row["replaces"] in known_ids
+                and row["replaces"] != row["id"]}
+    active = [row for row in approved if row["id"] not in replaced]
+    if len(active) == 1:
+        row = active[0]
+        return "confirmed:" + row["id"] + "=" + str(row["value"])
+    if approved:
+        return "needs-review"
+    return "open"
+
+display = record("DEC-01", "display", "schedule", "confirmed",
+                 "owner", "turn-1")
+proposal = record("P-01", "duration", 30, "proposed", "agent")
+first = record("DEC-02", "duration", 30, "confirmed",
+               "owner", "turn-3")
+later = record("P-02", "duration", 45, "proposed", "agent",
+               replaces="DEC-02")
+new = record("DEC-03", "duration", 45, "confirmed",
+             "owner", "turn-5", replaces="DEC-02")
+
+cases = [
+    ("No answer", [], "open"),
+    ("Proposal", [proposal], "open"),
+    ("Missing source", [{**first, "source": None}], "open"),
+    ("Wrong role", [{**first, "role": "agent"}], "open"),
+    ("Approved", [first], "confirmed:DEC-02=30"),
+    ("Later proposal", [first, later], "confirmed:DEC-02=30"),
+    ("Explicit replacement", [first, new], "confirmed:DEC-03=45"),
+    ("Conflicting approvals", [first, {**new, "replaces": None}],
+     "needs-review"),
+]
+for name, entries, expected in cases:
+    records = [display, *entries]
+    assert current(records, "display") == "confirmed:DEC-01=schedule"
+    duration = current(records, "duration")
+    assert duration == expected
+    # Allow drafting requirements only; implementation not run.
+    duration_plan = "draft" if duration.startswith("confirmed:") else "hold"
+    print(name, duration, "display=draft",
+          "duration=" + duration_plan, "product-test=not-run")</code></pre>
+    </div>
+    <p class="mt-2 leading-7"><strong>توقّع قبل التشغيل:</strong> الحالات الأربع الأولى تترك المدة مفتوحة. الموافقة التدريبية الأولى تعطي 30؛ مجرد اقتراح لاحق لا يغيّرها. الاعتماد الصريح الذي يشير إلى القرار المستبدَل يعطي 45. قراران معتمدان متعارضان دون رابط استبدال يعطيان <bdi dir="ltr">needs-review</bdi>؛ لا تختَر آخر إجابة تلقائيًا. عرض الجدول المستقل يبقى ممكنًا لتوثيق متطلب مسودة، حتى لو كان متطلب المدة معلقًا.</p>
+    <p class="mt-2 leading-7">هذا نموذج مبسّط لقرار واحد لكل سؤال ومعرّفات فريدة واستبدال معلن؛ لا يعالج دورات الاستبدال أو صحة المصدر الحقيقية أو كل صلاحيات القرار. كلمة <bdi dir="ltr">draft</bdi> هنا تعني السماح بصياغة المسودة فقط، مش اعتماد PRD أو تنفيذ الميزة؛ كل الحالات تطبع <bdi dir="ltr">product-test=not-run</bdi>. إذا تعذّر التأكد من المصدر، سجّل العائق ولا تحوّله إلى موافقة. في مشروعك اربط المخرج الحقيقي بـ <bdi dir="ltr"><code>docs/DECISIONS_LOG.md</code></bdi>، واحتفظ بالقرار السابق مع مرجع استبداله، ثم راجع المخرجات المتأثرة قبل التنفيذ.</p>
+    <p class="mt-2"><a href="/templates#starter-decisions-log" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2">افتح مسودة سجل القرارات الفارغة</a></p>
+    <!-- reader-example-return:discovery-decision-local-lab -->
+  </section>
+
   <!-- 4. Deliverable: Decisions Log -->
   <h3>4. مخرج المقابلة: سجل القرارات والأسئلة المفتوحة</h3>
   <p>

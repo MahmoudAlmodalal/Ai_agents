@@ -2016,7 +2016,8 @@ test.describe('production offline bundles', () => {
     await expect(example).toContainText('كلمة «ممكن» ليست موافقة');
     await expect(example).toContainText('لا تضِف التوقيف إلى PRD كمتطلب مؤكد');
     await expect(fresh.getByRole('link', { name: 'مسودة سجل القرارات في صفحة القوالب' })).toHaveAttribute('href', '/templates#template-starters');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '2');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
+    await expect(fresh.locator('#discovery-decision-local-lab').locator('..').locator('pre code')).toContainText('product-test=not-run');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
 

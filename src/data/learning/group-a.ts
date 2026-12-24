@@ -73,6 +73,7 @@ LEARNING_CONTENT_GROUP_A['use-case-diagram'].contentVersion = 2;
 LEARNING_CONTENT_GROUP_A['git-project-docs'].contentVersion = 4;
 LEARNING_CONTENT_GROUP_A['srs'].contentVersion = 5;
 LEARNING_CONTENT_GROUP_A['prd-specification'].contentVersion = 4;
+LEARNING_CONTENT_GROUP_A['discovery-grill-me'].contentVersion = 3;
 
 LEARNING_CONTENT_GROUP_A['github-docs-collaboration'].contentVersion = 7;
 LEARNING_CONTENT_GROUP_A['state-diagram'].contentVersion = 5;
