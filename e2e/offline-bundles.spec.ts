@@ -941,8 +941,12 @@ test.describe('production offline bundles', () => {
     await outputs.getByRole('link', { name: 'ارجع للمختبر التدريبي في الشرح' }).press('Enter');
     await expect(fresh).toHaveURL(route + '#auth-current-role-local-lab');
     await expect(fresh.locator('#auth-current-role-local-lab')).toBeFocused();
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+    const scoped = fresh.locator('#auth-scoped-pages-proof').locator('..');
+    await scoped.locator('summary').press('Enter');
+    await expect(scoped.locator('details')).toContainText('نفس رمز وجسم 404');
+    await expect(scoped.locator('pre code')).toContainText('"total": len(scoped)');
   });
 
   test('a saved PostgreSQL lesson still explains how to confirm the database target without applying migrations', async ({ page, context }) => {

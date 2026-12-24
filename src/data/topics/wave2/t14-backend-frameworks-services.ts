@@ -894,21 +894,22 @@ class IsStaffOrAdmin(permissions.BasePermission):
     """صلاحية خاصة بالمشرفين وموظفي النظام"""
     def has_permission(self, request, view):
         return bool(request.user and request.user.is_authenticated and (
-            request.user.role in ['admin', 'staff'] or request.user.is_staff
+            request.user.is_active and request.user.role in ['admin', 'staff']
         ))
 
 class IsOwnerOrAdminOnly(permissions.BasePermission):
     """صلاحية على مستوى الكائن: صاحب السجل فقط أو المشرف"""
     def has_object_permission(self, request, view, obj):
-        if not request.user or not request.user.is_authenticated:
+        if not request.user or not request.user.is_authenticated or not request.user.is_active:
             return False
-        if request.user.role in ['admin', 'staff']:
+        if request.user.role == 'admin':
             return True
         # التحقق من أن المستخدم هو صاحب الطلب نفسه
-        return obj.user_id == request.user.id
+        return request.user.role == 'student' and obj.user_id == request.user.id
 </code></pre>
     </div>
 
+    <p class="leading-7 text-[var(--text-muted)]">هذا مثال لسياسة المالك أو الإدارة فقط. دور الموظف يحتاج سياسة نطاق منفصلة وفق متطلبات القسم، ولا يُمنح كل الطلبات تلقائيًا. علامة Django <code dir="ltr">is_staff</code> تخص دخول لوحة الإدارة وليست بديلًا عن دور العمل. في DRF صلاحية الكائن لا تُطبّق تلقائيًا لكل عنصر في قائمة؛ قيّد <code dir="ltr">get_queryset()</code> قبل العدّ والترقيم، واستعمل فحص الكائن المناسب عند قراءة التفاصيل. <a href="https://www.django-rest-framework.org/api-guide/permissions/#limitations-of-object-level-permissions" class="underline">مرجع DRF للصلاحيات على مستوى الكائن.</a></p>
     <p class="leading-7 text-[var(--text-muted)]">حارس JWT التالي هيكل إرشادي غير مستقل للتحقق من الرمز، وليس نظام دخول وتجديد مكتملًا. أدخل JWT_SECRET_KEY وJWT_ISSUER وJWT_AUDIENCE من بيئة الخادم وفق عقدك. الدالة find_current_account مثال لواجهة مستودع حسابات مشروعك (عليك تنفيذها وربطها بقاعدة موثوقة): ترجع الحساب الحالي أو None. استمد الدور والصلاحيات الحالية من سجل الحساب بعد التحقق من نشاطه وشروط الاعتماد الخاصة بمشروعك، لا من claim قديم في الرمز وحده. أضف إصدار الرموز وإبطالها وتجديدها واختبارات الرمز المنتهي والحساب المعطل؛ وجود الحارس وحده لا يثبت اكتمال المصادقة.</p>
     <!-- Code Block: FastAPI OAuth2 & Dependencies -->
     <div class="code-container my-6" dir="ltr">
@@ -1069,6 +1070,103 @@ for name, identity, old_claim, request_id, expected in cases:
     <p class="mt-2 leading-7"><strong>سجّل دليلك:</strong> اكتب المعرّف المسموح أو عدم إرجاع سجل من كل حالة بعد تشغيلك؛ في اختبار مشروعك المعزول استخدم حسابين وموظفًا تدريبيين، غيّر دور الحساب من مسار إداري مأذون، وافحص قراءة المورد فعليًا حسب سياسة الجلسة. لا تطبع رمزًا أو بيانات مستخدمين.</p>
     <a href="/learn/production/15" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">تابع لمحاضرة 15: تسجيل أدلة الاختبار</a>
     <!-- reader-example-return:auth-current-role-local-lab -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="auth-scoped-pages-proof">
+    <h4 id="auth-scoped-pages-proof" class="text-lg font-black">مختبر: صفحة الطلبات تعرض طلباتي فقط، شو عن العدد الكلي؟</h4>
+    <p class="mt-2 leading-7">لو أخفى الخادم طلبات زميلك في القائمة بعد حساب العدد وتقسيم الصفحات، فقد يبقى عدد سجلات الآخرين ظاهرًا، وقد تفقد الصفحة نتائج مسموحة. طبّق نطاق الصلاحية قبل العدّ والترقيم، واستعمله أيضًا عند قراءة سجل منفرد. هنا سياسة تدريبية لمسار طالب فقط، لا تغيّر صلاحيات الموظف في BorrowHub.</p>
+    <p class="mt-2 leading-7">أربع سجلات وهمية مرتبة بالتناوب بين A وB. لكل طالب صفحتان بحجم عنصر واحد ومجموع 2، لا 4. الحساب C لا يملك طلبات. في هذه السياسة نرجع نفس 404 لطلب خارج النطاق أو مفقود، و403 لدور لا يسمح له المسار التدريبي، و401 حين لا توجد هوية موثقة. لا نعمّم 404 على جميع العقود.</p>
+    <p class="mt-2 leading-7">انسخ المقطع لملف <code dir="ltr">scoped_requests_lab.py</code> وشغّله بـ <code dir="ltr">python scoped_requests_lab.py</code> دون <code dir="ltr">-O</code> في بيئة تدريبية فيها FastAPI وhttpx. يستخدم TestClient داخل العملية؛ استبدال <code dir="ltr">verified_actor</code> موجود داخل الاختبار فقط ويحذف بعده. لا تستخدم الهوية التمثيلية في خادم حقيقي، ولا تقبلها من طلب HTTP. لا يوجد JWT أو قاعدة بيانات أو حفظ.</p>
+    <div class="code-container my-4" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / FastAPI · scoped_requests_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر نطاق صلاحيات الطلبات">نسخ الكود</button></div>
+      <pre class="code-content"><code>from fastapi import FastAPI, Depends, HTTPException, Query
+from fastapi.testclient import TestClient
+
+app = FastAPI()
+records = [
+    {"id": "R-A1", "owner": "A"},
+    {"id": "R-B1", "owner": "B"},
+    {"id": "R-A2", "owner": "A"},
+    {"id": "R-B2", "owner": "B"},
+]
+
+def verified_actor():
+    # This standalone exercise has no login implementation.
+    raise HTTPException(401, "Authentication required",
+                        headers={"WWW-Authenticate": "Bearer"})
+
+def visible_records(actor):
+    if actor["role"] != "student":
+        raise HTTPException(403, "Forbidden")
+    return [row for row in records if row["owner"] == actor["id"]]
+
+@app.get("/training/requests")
+def listing(offset: int = Query(0, ge=0),
+            limit: int = Query(1, ge=1, le=10),
+            actor: dict = Depends(verified_actor)):
+    scoped = visible_records(actor)
+    return {
+        "total": len(scoped),
+        "items": [{"id": row["id"]} for row in scoped[offset:offset + limit]],
+    }
+
+@app.get("/training/requests/{request_id}")
+def detail(request_id: str, actor: dict = Depends(verified_actor)):
+    row = next((r for r in visible_records(actor) if r["id"] == request_id), None)
+    if row is None:
+        raise HTTPException(404, "Not found")
+    return {"id": row["id"]}
+
+def use_fixture(actor_id, role="student"):
+    # Test-only dependency override; no actor ID is accepted from HTTP input.
+    app.dependency_overrides[verified_actor] = lambda: {"id": actor_id, "role": role}
+
+base = "/training/requests"
+with TestClient(app) as client:
+    try:
+        anonymous = client.get(base)
+        assert anonymous.status_code == 401
+        assert anonymous.headers["www-authenticate"] == "Bearer"
+        print("anonymous: 401")
+        for actor_id, own_ids, other_id in [
+            ("A", ["R-A1", "R-A2"], "R-B1"),
+            ("B", ["R-B1", "R-B2"], "R-A1"),
+        ]:
+            use_fixture(actor_id)
+            for offset, expected_id in enumerate(own_ids):
+                response = client.get(base, params={"offset": offset, "limit": 1})
+                assert response.status_code == 200
+                assert response.json() == {"total": 2, "items": [{"id": expected_id}]}
+            own = client.get(base + "/" + own_ids[0])
+            assert own.status_code == 200 and own.json() == {"id": own_ids[0]}
+            other = client.get(base + "/" + other_id)
+            absent = client.get(base + "/R-MISSING")
+            assert other.status_code == absent.status_code == 404
+            assert other.json() == absent.json() == {"detail": "Not found"}
+            print(actor_id, "two scoped pages; own 200; other and missing 404")
+        use_fixture("C")
+        empty = client.get(base)
+        assert empty.status_code == 200 and empty.json() == {"total": 0, "items": []}
+        print("C: empty scope, total 0")
+        use_fixture("S", "staff")
+        assert client.get(base).status_code == 403
+        assert client.get(base + "/R-A1").status_code == 403
+        print("non-student route: 403")
+    finally:
+        app.dependency_overrides.clear()
+    assert client.get(base).status_code == 401
+    print("override removed: 401")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف النتائج وما لا يثبته المختبر</summary>
+      <ul class="list-disc ps-6 space-y-2 leading-7">
+        <li>لكل من A وB يظهر معرّفاه فقط عبر صفحتين، والعدد المسموح 2. C يرجع قائمة فارغة وعدد 0، وليس فشل التحميل.</li>
+        <li>تفاصيل الطلب المسموح 200؛ الطلب خارج النطاق والمفقود لهما نفس رمز وجسم 404 في هذه العينة. لا يثبت ذلك عدم كشف الوجود عبر التوقيت أو سجلات أخرى.</li>
+        <li>بعد إزالة الاستبدال يحصل الطلب على 401؛ ليس عندنا تنفيذ مصادقة أو إصدار جلسة. تحقق من مسارات الكتابة وحقول الرد والنطاق الفعلي في مشروعك بشكل مستقل.</li>
+      </ul>
+    </details>
+    <p class="mt-3 text-sm leading-7">في <code dir="ltr">tests/test_auth_permissions.py</code> سجّل رمز الحالة والجسم والمعرّفات والعدد لكل دور في بيئة اختبار مأذونة، وافحص ترقيم الصفحات على نفس النطاق الموثق. <a href="/learn/backend-architecture-api-contracts#api-pagination-tie-local-lab" class="underline">راجع ترقيم الصفحات</a> · <a href="https://fastapi.tiangolo.com/advanced/testing-dependencies/" class="underline">مرجع TestClient لاستبدال الاعتماديات</a> · <a href="https://www.django-rest-framework.org/api-guide/permissions/#limitations-of-object-level-permissions" class="underline">حدود صلاحية القائمة في DRF</a>. الاختبار تدريبي دون اتصال أو بيانات حقيقية.</p>
+    <!-- reader-example-return:auth-scoped-pages-proof -->
   </section>
 
   <!-- 5. Case Study Boundary Note -->
@@ -1672,7 +1770,7 @@ export const t14Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt', 'diagram'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 3,
+    codeSnippetCount: 4,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic43AuthPermissionsHtml),
     htmlContent: topic43AuthPermissionsHtml,
