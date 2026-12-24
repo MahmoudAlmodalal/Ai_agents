@@ -85,14 +85,14 @@ test.describe('Sequential Project Path - Ticket 10: Stitch MCP & DESIGN.md (Topi
 
     // Practical steps and checklist
     await expect(page.locator('text=خطوات التطبيق على مشروعك')).toBeVisible();
-    await expect(page.locator('text=قائمة تحقق التطبيق')).toBeVisible();
+    await expect(page.getByText('قائمة تحقق التطبيق', { exact: true })).toBeVisible();
 
     // Navigation bounds: Prev -> Topic 27 (mcp-protocol), Next -> Topic 29 (design-md-spec)
     const prevLink = page.getByRole('link', { name: /الموضوع السابق/ });
     await expect(prevLink).toBeVisible();
     await expect(prevLink).toHaveAttribute('href', '/learn/mcp-protocol');
 
-    const nextLink = page.getByRole('link', { name: /الموضوع التالي/ });
+    const nextLink = page.locator('#reader-next-neighbor');
     await expect(nextLink).toBeVisible();
     await expect(nextLink).toHaveAttribute('href', '/learn/design-md-spec');
   });

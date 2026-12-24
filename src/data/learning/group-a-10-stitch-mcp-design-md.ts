@@ -65,6 +65,6 @@ export const TOPIC_DRAFTS_GROUP_A_10: TopicDraft[] = [
 const groupA10Content = buildReviewedGroup(TOPIC_DRAFTS_GROUP_A_10);
 export const LEARNING_CONTENT_GROUP_A_10: Record<string, TopicLearningContent> = {
   ...groupA10Content,
-  'stitch-mcp-integration': { ...groupA10Content['stitch-mcp-integration'], contentVersion: 2 },
+  'stitch-mcp-integration': { ...groupA10Content['stitch-mcp-integration'], contentVersion: 3 },
   'design-md-spec': { ...groupA10Content['design-md-spec'], contentVersion: 3 },
 };

@@ -1,3 +1,4 @@
+import { BORROWHUB_SCREEN_ROUTES as screenRoute } from '@/src/data/borrowHubScreenRoutes';
 import { TopicItem } from '@/src/types/topic.ts';
 import { calculateReadingTime } from '@/src/utils/searchUtils.ts';
 
@@ -186,6 +187,107 @@ Never output or expose API keys.</code></pre>
     </div>
   </div>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="stitch-handoff-local-lab">
+    <h4 id="stitch-handoff-local-lab" class="text-lg font-black">مختبر محلي: هل الملف المسترجع هو مرجع التصميم المعتمد؟</h4>
+    <p class="mt-2 leading-7">في الموضوع 27 فحصنا نتيجة أداة القراءة. الآن افترض وجود مرجع تعليمي ثابت لشاشة الكتالوج <bdi dir="ltr">SCR-02</bdi> من BorrowHub، إصدار تدريبي r2، طالب، RTL، عرض 390px. كلٌّ من MCP والتصدير اليدوي قد يعطي ملفًا اسمه catalog-export.txt، لكن الاسم لا يثبت أن محتواه مطابق للنسخة المعتمدة.</p>
+    <p class="mt-2 leading-7">نقارن بصمة SHA-256 للبايتات الفعلية مع بصمة ملف مرجعي معروف ومصرّح بمراجعته. إذا لم يوجد مرجع معتمد أو لم تُقرأ النسخة، لا يوجد أساس للمطابقة. البصمة تثبت تطابق البايتات مع المرجع المحدد في هذا الفحص، لا هوية صاحب التصميم أو صحة الصلاحيات أو جودة الواجهة.</p>
+    <div class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-3 my-4">
+      <h5 class="font-black mb-2">خطوات التشغيل</h5>
+      <p class="leading-7">استخدم Python 3.11+، واحفظ الكود باسم <bdi dir="ltr"><code>stitch_handoff_lab.py</code></bdi> في مجلد تدريب مستقل، ثم شغّل <bdi dir="ltr"><code>python stitch_handoff_lab.py</code></bdi> (أو python3). البيانات نصوص وبايتات تدريبية في الذاكرة، لا رد MCP حقيقي ولا صور مصممة في Stitch. معرفات المشروع والإصدار والموافقة واسم نوع المصدر وهمية؛ ليست حقول API أو آلية صلاحيات للخادم. لا تحتاج مفتاحًا أو اتصالًا أو قراءة ملفات مشروعك.</p>
+    </div>
+    <div class="code-container my-4" dir="ltr">
+      <div class="code-header">
+        <span class="code-lang">Python · stitch_handoff_lab.py</span>
+        <button class="copy-btn" type="button" onclick="navigator.clipboard.writeText(this.closest('.code-container').querySelector('code').innerText).then(()=>{this.innerText='✓ تم النسخ!';setTimeout(()=>{this.innerText='نسخ';},2000);})" aria-label="نسخ مختبر مطابقة مرجع Stitch">نسخ</button>
+      </div>
+      <pre class="code-content"><code>from dataclasses import replace, dataclass
+from hashlib import sha256
+
+# Fictional exported design metadata, not a Stitch API response.
+APPROVED_BYTES = b"screen=SCR-02\\nprimary=#1D4ED8\\ngap=16px\\n"
+OLD_BYTES = b"screen=SCR-02\\nprimary=#1D4ED8\\ngap=12px\\n"
+
+def digest(data):
+    return sha256(data).hexdigest()
+
+APPROVED = {
+    "project": "training-borrowhub",
+    "screen": "SCR-02",
+    "revision": "training-r2",
+    "context": ("student", "catalog", "rtl", 390),
+    "digest": digest(APPROVED_BYTES),
+    "gap": "16px"
+}
+
+@dataclass(frozen=True)
+class Handoff:
+    method: str = "mock-mcp"
+    scope_confirmed: bool = True
+    project: str = "training-borrowhub"
+    screen: str = "SCR-02"
+    revision: str | None = "training-r2"
+    context: tuple = ("student", "catalog", "rtl", 390)
+    asset_name: str = "catalog-export.txt"
+    asset: bytes | None = APPROVED_BYTES
+    gap: str | None = "16px"
+    gap_source: str = "token-export"
+
+def review(record):
+    if not record.scope_confirmed:
+        return "scope-unconfirmed"
+    if (record.project, record.screen) != (APPROVED["project"], APPROVED["screen"]):
+        return "wrong-identity"
+    if record.revision is None:
+        return "revision-unknown"
+    if record.revision != APPROVED["revision"]:
+        return "stale-or-different-revision"
+    if record.context != APPROVED["context"]:
+        return "wrong-context"
+    if record.asset is None:
+        return "asset-not-observed"
+    if digest(record.asset) != APPROVED["digest"]:
+        return "asset-bytes-mismatch"
+    if record.gap is None or record.gap_source != "token-export":
+        return "token-unknown"
+    if record.gap != APPROVED["gap"]:
+        return "token-conflict"
+    return "matches-training-reference"
+
+baseline = Handoff()
+cases = [
+    ("mcp-record", baseline, "matches-training-reference"),
+    ("manual-record", replace(baseline, method="manual"), "matches-training-reference"),
+    ("unconfirmed-scope", replace(baseline, scope_confirmed=False), "scope-unconfirmed"),
+    ("other-project", replace(baseline, project="other-training-project"), "wrong-identity"),
+    ("other-screen", replace(baseline, screen="SCR-03"), "wrong-identity"),
+    ("missing-revision", replace(baseline, revision=None), "revision-unknown"),
+    ("old-revision", replace(baseline, revision="training-r1"), "stale-or-different-revision"),
+    ("wrong-width", replace(baseline, context=("student", "catalog", "rtl", 320)), "wrong-context"),
+    ("missing-file", replace(baseline, asset=None), "asset-not-observed"),
+    ("same-name-old-file", replace(baseline, asset=OLD_BYTES), "asset-bytes-mismatch"),
+    ("screenshot-estimate", replace(baseline, gap_source="screenshot-estimate"), "token-unknown"),
+    ("missing-token", replace(baseline, gap=None), "token-unknown"),
+    ("value-conflict", replace(baseline, gap="12px"), "token-conflict"),
+]
+for name, record, expected in cases:
+    result = review(record)
+    assert result == expected, (name, result, expected)
+    print(name, result, "provider-run=not-run")</code></pre>
+    </div>
+    <div class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-3 my-4">
+      <h5 class="font-black mb-2">كيف تقرأ 13 نتيجة؟</h5>
+      <ul class="list-disc ps-5 space-y-2 leading-7">
+        <li>سجلا MCP واليدوي الاصطناعيان يطابقان المرجع. هذا ليس دليلًا على اتصال MCP؛ كلاهما provider-run=not-run.</li>
+        <li>نطاق غير مؤكد أو مشروع/شاشة مختلفان يوقف المراجعة. النسخة المجهولة ليست نفس النسخة القديمة، وتطابق معرّف الشاشة لا يثبت تطابق العرض.</li>
+        <li>الملف غير المقروء ليس الملف المخالف. same-name-old-file له الاسم نفسه لكن SHA-256 مختلف؛ لا تستبدل المرجع تلقائيًا.</li>
+        <li>تقدير 16px من لقطة لا يثبت قيمة التوكن 16px من المصدر، ولو وجدت البصمة. قيمة مفقودة أو تقدير مرئي يبقي التوكن UNKNOWN؛ قيمة مصدرية مختلفة تحتاج مراجعة، وليس اختيار الأقرب.</li>
+      </ul>
+      <p class="mt-2 leading-7">جرّب تعطيل فحص البصمة في نسخة التدريب، أو تخطي تمييز مصدر التوكن. يجب أن تفشل الحالات المعدة لذلك. أعد الكود الأصلي بعد المقارنة.</p>
+    </div>
+    <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/STITCH_SCREEN_REFERENCES.md</code></bdi> سجّل معرّف الشاشة المحلي ومعرّف Stitch الفعلي إن كان متاحًا، الإصدار/مرجع اللقطة المعتمدة، السياق، مصدر الملف وبصمته بعد قراءته، وقيمة التوكن ومصدرها أو UNKNOWN. في <bdi dir="ltr"><code>docs/mcp/stitch-connection.md</code></bdi> اكتب حالة الاتصال الفعلية وحدود الطلب؛ لا تستبدل Not Run بسجل المحاكاة أو نجاح التصدير اليدوي. لا تحفظ أسرارًا أو رابطًا يتجاوز النطاق المصرّح.</p>
+    <!-- reader-example-return:stitch-handoff-local-lab -->
+  </section>
+
   <!-- 5. Architecture SVG Diagram -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">5. المخطط المعماري لسير عمل Stitch MCP وعزل الأسرار</h3>
@@ -248,7 +350,7 @@ Never output or expose API keys.</code></pre>
         <!-- Output Deliverable File Box -->
         <rect x="230" y="260" width="340" height="75" rx="8" fill="var(--bg-surface)" stroke="#059669" stroke-width="2" />
         <text x="400" y="290" fill="#059669" font-size="14" font-weight="bold" text-anchor="middle" font-family="monospace">docs/STITCH_SCREEN_REFERENCES.md</text>
-        <text x="400" y="315" fill="var(--text-muted)" font-size="11" text-anchor="middle" font-family="sans-serif">المخرج المعتمد: جرد معرّفات الشاشات وروابطها وقيمها الحقيقية</text>
+        <text x="400" y="315" fill="var(--text-muted)" font-size="11" text-anchor="middle" font-family="sans-serif">المخرج المعتمد: جرد المراجع المتاحة والمجهول منها</text>
 
         <!-- Downward line to deliverable -->
         <line x1="380" y1="200" x2="380" y2="260" stroke="#0284c7" stroke-width="2" stroke-dasharray="4,4" />
@@ -333,13 +435,16 @@ Never output or expose API keys.</code></pre>
 - **Last Verification Date:** Not Run — اكتب تاريخ فحصك الفعلي
 - **Scope Reviewed:** Not Run — سجل المشروع والشاشات والإجراءات التي راجعتها فعلياً، لا صلاحيات الخادم كاملة
 
-## Approved Screens Inventory
-| Screen ID | Screen Name (AR) | Role / Route | Stitch Screen URL / Asset Path | Status |
-|-----------|------------------|--------------|--------------------------------|--------|
-| SCREEN-01 | تصفح المعدات | student / مسار من الجرد | أضف الرابط الحقيقي أو ملفًا موجودًا | Not Run |
-| SCREEN-02 | تفاصيل المعدة وطلب الحجز | student / مسار من الجرد | غير متاح في المثال | Not Run |
-| SCREEN-03 | تأكيد الطلب | student / حسب الجرد | غير متاح في المثال | Not Run |
-| SCREEN-04 | إدارة الطلبات | staff / حسب الجرد | غير متاح في المثال | Not Run |
+## Screen Inventory — BorrowHub local teaching IDs, not remote IDs
+| Local ID | Screen Name (AR) | Role / Route | Stitch ID / Asset Path | Approved Revision / Context / SHA-256 | Status |
+|----------|------------------|--------------|------------------------|--------------------------------------|--------|
+| SCR-01 | الرئيسية | public / ${screenRoute['SCR-01']} | UNKNOWN | UNKNOWN | Not Run |
+| SCR-02 | تصفح المعدات | guest/student/staff / ${screenRoute['SCR-02']} | UNKNOWN | UNKNOWN | Not Run |
+| SCR-03 | تفاصيل المعدة ونموذج الطلب | approved student / ${screenRoute['SCR-03']} | UNKNOWN | UNKNOWN | Not Run |
+| SCR-04 | طلباتي وإعاراتي | student / ${screenRoute['SCR-04']} | UNKNOWN | UNKNOWN | Not Run |
+| SCR-05 | مراجعة الطلب والتسليم | staff / ${screenRoute['SCR-05']} | UNKNOWN | UNKNOWN | Not Run |
+| SCR-06 | فحص الإرجاع والتلف | staff / ${screenRoute['SCR-06']} | UNKNOWN | UNKNOWN | Not Run |
+- Record role, state, direction and viewport; omit unapproved sources.
 
 ## Illustrative Palette — Replace From Your Approved Design
 - **Primary Brand:** #059669 (Emerald 600)
@@ -348,7 +453,7 @@ Never output or expose API keys.</code></pre>
 - **Status Warning:** #d97706 (Amber 600)
 
 ## Security &amp; Keys Declaration
-- No API keys or authorization tokens are stored in this document or repository.
+- Never store API keys or authorization tokens here. Repository exclusion/track-history verification: Not Run.
 - Stitch MCP connection: Not Run in this example; record the observed result separately.</code></pre>
     </div>
   </div>

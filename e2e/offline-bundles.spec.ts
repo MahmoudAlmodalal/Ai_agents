@@ -1497,7 +1497,11 @@ test.describe('production offline bundles', () => {
     });
     await expect(article).toContainText('Do not enumerate other projects.');
     await expect(article).toContainText('ليس دليلًا على نجاح الاتصال');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '2');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
+    await fresh.locator('#reader-example-index').press('Enter');
+    await fresh.getByRole('link', { name: 'مختبر محلي: هل الملف المسترجع هو مرجع التصميم المعتمد؟', exact: true }).press('Enter');
+    await expect(fresh.locator('#stitch-handoff-local-lab')).toBeFocused();
+    await expect(fresh.locator('[aria-labelledby="stitch-handoff-local-lab"] pre code')).toContainText('digest(record.asset) != APPROVED["digest"]');
   });
 
   test('the saved design lesson checks text contrast separately for default and hover', async ({ page, context }) => {
