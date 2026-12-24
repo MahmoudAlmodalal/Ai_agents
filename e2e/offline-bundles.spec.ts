@@ -1,6 +1,9 @@
+import { spawnSync } from 'node:child_process';
+import { getTopicLearningContent } from '../src/lib/learningContent';
+import { NEXT_LAYOUT_SOURCE_PACK, NEXT_LAYOUT_SOURCE_README, REACT_ROW_SOURCE_PACK } from '../src/data/buildLabSourcePacks';
 import { AGENT_TASK_PROJECT_FILENAME, AGENT_TASK_PROJECT_TEXT, AGENT_TASK_REVIEW_ID } from '../src/data/agentTaskReview';
 import { readFile } from 'node:fs/promises';
-import { test, expect, type BrowserContext, type Page } from '@playwright/test';
+import { test, expect, type BrowserContext, type Page, type Locator } from '@playwright/test';
 import { LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME } from '../src/data/localLabs';
 
 const TOPIC = '/learn/user-flow-modeling';
@@ -149,6 +152,21 @@ async function expectFailedSaveStatus(page: Page, timeout: number) {
     const bundle = await activeBundle(page).catch((inspectionError) => ({ inspectionError: String(inspectionError) }));
     throw new Error(`${String(error)}\nUpdate state: ${JSON.stringify({ state, bundle, diagnostics: workerDiagnostics.get(page.context()) })}`);
   }
+}
+
+async function verifyNativeTrainingDownload(page: Page, lab: Locator, filename: string) {
+  const link = lab.getByRole('link', { name: 'تنزيل ملف المختبر: ' + filename, exact: true });
+  await expect(link).toHaveAttribute('download', filename);
+  const [download] = await Promise.all([page.waitForEvent('download'), link.press('Enter')]);
+  expect(download.suggestedFilename()).toBe(filename);
+  expect(await readFile(await download.path(), 'utf8')).toBe(await lab.locator('pre code').textContent());
+  await expect(link).toBeFocused();
+}
+
+function inspectDownloadedSourcePack(path: string) {
+  const result = spawnSync('python3', ['-c', 'import zipfile,json,sys; z=zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None; print(json.dumps({n:z.read(n).decode("utf-8") for n in z.namelist()}))', path], { encoding: 'utf8' });
+  expect(result.status, result.stderr).toBe(0);
+  return new Map<string, string>(Object.entries(JSON.parse(result.stdout)));
 }
 
 async function disableHttpCache(context: BrowserContext, page: Page) {
@@ -693,9 +711,13 @@ test.describe('production offline bundles', () => {
     const route = `/learn/${slug}`;
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(route);
+    const expectedVersion = getTopicLearningContent(slug)!.contentVersion;
+    await expect(page.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', String(expectedVersion));
     await waitForController(page);
     await saveCurrentTopic(page);
-    expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
+    const saved = await activeBundle(page, slug);
+    expect(saved?.manifest.complete).toBe(true);
+    expect(saved?.payload.contentVersion).toBe(expectedVersion);
     await page.close();
     await context.setOffline(true);
     const fresh = await context.newPage();
@@ -708,7 +730,7 @@ test.describe('production offline bundles', () => {
     await expect(question).toBeFocused();
     await expect(example.locator('details p').first()).toBeVisible();
     await expect(example).toContainText('New runtime: Not Run');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '5');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', String(expectedVersion));
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
 
@@ -1106,6 +1128,7 @@ test.describe('production offline bundles', () => {
     await expect(lab.locator('pre code')).toContainText('git ls-files --others --exclude-standard');
     await expect(lab).toContainText('ما في نموذج AI حقيقي هنا');
     await expect(lab.getByRole('link', { name: 'شوف مخرجات الدرس المرتبطة بالمختبر' })).toHaveAttribute('href', '#reader-outputs');
+    await verifyNativeTrainingDownload(fresh, lab, 'agent_staged_review_lab.sh');
     const projectReview = lab.getByRole('group', { name: 'مراجعة مهمة وكيل من مشروعك' });
     const template = projectReview.getByRole('link', { name: 'نزّل قالب مراجعة مهمة مشروعك الفعلي', exact: true });
     await expect(template).toHaveAttribute('download', AGENT_TASK_PROJECT_FILENAME);
@@ -1431,6 +1454,7 @@ test.describe('production offline bundles', () => {
     const lab = fresh.locator('#skill-version-evidence-local-lab').locator('..');
     await expect(lab.locator('pre code')).toContainText('sha256(data).hexdigest()');
     await expect(lab).toContainText('بصمة ملف على جهازك لا تثبت التحميل');
+    await verifyNativeTrainingDownload(fresh, lab, 'skill_evidence_lab.py');
     await expect(lab.getByRole('link', { name: 'شوف مخرجات الدرس المرتبطة بالمختبر' })).toHaveAttribute('href', '#reader-outputs');
     await expect(fresh.getByRole('heading', { name: '2. البرومبت، قاعدة المشروع، ولا مهارة؟', exact: true })).toBeVisible();
     const skill = fresh.locator('.code-container').filter({ hasText: 'SKILL.md (source; host loading is separate)' });
@@ -1482,6 +1506,7 @@ test.describe('production offline bundles', () => {
     const lab = fresh.locator('#mcp-tool-result-local-lab').locator('..');
     await expect(lab.locator('pre code')).toContainText('return "unknown-outcome"');
     await expect(lab).toContainText('اتصال MCP الحقيقي «لم يُشغّل»');
+    await verifyNativeTrainingDownload(fresh, lab, 'mcp_evidence_lab.py');
     await expect(lab.getByRole('link', { name: 'شوف مخرجات الدرس المرتبطة بالمختبر' })).toHaveAttribute('href', '#reader-outputs');
     await expect(fresh.locator('.code-container').filter({ hasText: 'Illustrative JSON placeholders — not runnable' })).toContainText('PLACEHOLDER_VERIFIED_EXECUTABLE');
     await expect(fresh.getByText('اخترت المسار اليدوي', { exact: true })).toBeVisible();
@@ -1616,7 +1641,12 @@ test.describe('production offline bundles', () => {
     const packLink = navigation.getByRole('link', { name: 'تنزيل حزمة مصادر المختبر: next-layout-lab-sources.zip', exact: true });
     const [packDownload] = await Promise.all([fresh.waitForEvent('download'), packLink.press('Enter')]);
     expect(packDownload.suggestedFilename()).toBe('next-layout-lab-sources.zip');
-    expect((await readFile(await packDownload.path())).subarray(0, 4)).toEqual(Buffer.from([0x50, 0x4b, 0x03, 0x04]));
+    const files = inspectDownloadedSourcePack((await packDownload.path())!);
+    expect([...files.keys()]).toEqual(['README.md', ...NEXT_LAYOUT_SOURCE_PACK.files.map(file => file.path)]);
+    expect(files.get('README.md')).toBe(NEXT_LAYOUT_SOURCE_README);
+    for (const [index, file] of NEXT_LAYOUT_SOURCE_PACK.files.entries()) {
+      expect(files.get(file.path)).toBe(await navigation.locator('pre code').nth(index).textContent());
+    }
     await expect(packLink).toBeFocused();
 
     await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '8');
@@ -1793,6 +1823,14 @@ test.describe('production offline bundles', () => {
     await expect(byIndex.getByRole('checkbox', { name: 'ميكروفون BH-02' })).toBeChecked();
     await expect(byId.getByRole('checkbox', { name: 'كاميرا BH-01' })).toBeChecked();
     await expect(byId.getByRole('checkbox', { name: 'ميكروفون BH-02' })).not.toBeChecked();
+    const lab = fresh.locator('#' + REACT_ROW_SOURCE_PACK.anchor).locator('..');
+    const pack = lab.getByRole('link', { name: 'تنزيل حزمة مصادر المختبر: ' + REACT_ROW_SOURCE_PACK.filename, exact: true });
+    const [download] = await Promise.all([fresh.waitForEvent('download'), pack.press('Enter')]);
+    expect(download.suggestedFilename()).toBe(REACT_ROW_SOURCE_PACK.filename);
+    const files = inspectDownloadedSourcePack((await download.path())!);
+    expect([...files.keys()]).toEqual(['README.md', 'app/page.jsx']);
+    expect(files.get('app/page.jsx')).toBe(await lab.locator('pre code').nth(REACT_ROW_SOURCE_PACK.blockIndex).textContent());
+    await expect(pack).toBeFocused();
     await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '8');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
@@ -2286,6 +2324,7 @@ test.describe('production offline bundles', () => {
     const mergeCase = afterMerge.locator('..');
     await expect(mergeCase).toContainText('الدمج السابق لا يشمل B');
     await expect(mergeCase).toContainText('لا تعتبر الدمج دليلًا على نشر الموقع');
+    await verifyNativeTrainingDownload(fresh, fresh.locator('#github-local-remote-lab').locator('..'), 'git_local_lab.sh');
     await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', onlineVersion!);
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
@@ -2371,9 +2410,13 @@ test.describe('production offline bundles', () => {
     const slug = 'git-project-docs';
     const route = `/learn/${slug}`;
     await page.goto(route);
+    const expectedVersion = getTopicLearningContent(slug)!.contentVersion;
+    await expect(page.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', String(expectedVersion));
     await waitForController(page);
     await saveCurrentTopic(page);
-    expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
+    const saved = await activeBundle(page, slug);
+    expect(saved?.manifest.complete).toBe(true);
+    expect(saved?.payload.contentVersion).toBe(expectedVersion);
     await page.close();
 
     await context.setOffline(true);
@@ -2394,11 +2437,12 @@ test.describe('production offline bundles', () => {
     await expect(summary).toBeFocused();
     await expect(ignore).toContainText('Git يتتبّع الملف');
     await expect(ignore).toContainText('أبطله أو دوّره أولًا');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '5');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', String(expectedVersion));
     const lab = fresh.getByRole('region', { name: 'مختبر محلي: التجاهل والتتبع والتاريخ ثلاث حالات مختلفة' });
     await expect(lab.locator('pre code')).toContainText('git rm -q --cached -- .env.production');
     await expect(lab.locator('pre code')).toContainText('git ls-tree --name-only "$old"');
     await expect(lab).toContainText('هذا لا يمحو التاريخ');
+    await verifyNativeTrainingDownload(fresh, lab, 'git_ignore_history_lab.sh');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
 
