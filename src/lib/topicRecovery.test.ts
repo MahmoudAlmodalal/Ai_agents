@@ -123,6 +123,7 @@ test('explicit lab recovery uses only a known indexed topic target and separates
     { slug: 'mermaid-syntax', title: 'Mermaid', number: '07' },
     { slug: 'user-flow-modeling', title: 'User Flow', number: '08', localLabAnchor: 'user-flow-coverage-local-lab' },
     { slug: 'conceptual-domain-model', title: 'Domain Model', number: '09', localLabAnchor: 'domain-multiplicity-local-lab' },
+    { slug: 'use-case-diagram', title: 'Use Case', number: '11', localLabAnchor: 'use-case-relations-local-lab' },
   ];
   for (const query of ['مختبر ٥٢', 'Lab #52', 'مختبر رقم ۰۵۲']) {
     assert.equal(matchLocalLabRecovery(query, sample)?.href, '/learn/vercel-frontend-deployment#next-public-build-proof');
@@ -140,6 +141,7 @@ test('explicit lab recovery uses only a known indexed topic target and separates
   assert.equal(matchLocalLabRecovery('مختبر ٠٥', sample)?.href, '/learn/git-project-docs#git-ignore-history-local-lab');
   assert.equal(matchLocalLabRecovery('مختبر ٠٨', sample)?.href, '/learn/user-flow-modeling#user-flow-coverage-local-lab');
   assert.equal(matchLocalLabRecovery('مختبر ٠٩', sample)?.href, '/learn/conceptual-domain-model#domain-multiplicity-local-lab');
+  assert.equal(matchLocalLabRecovery('مختبر ١١', sample)?.href, '/learn/use-case-diagram#use-case-relations-local-lab');
   assert.deepEqual(matchLocalLabRecovery('مختبر ٠٧', sample), { number: '7', topic: sample[11], href: null });
   assert.deepEqual(matchLocalLabRecovery('مختبر ٩٩', sample), { number: '99', topic: null, href: null });
   assert.equal(matchLocalLabRecovery('درس ٥٢', sample), null);
