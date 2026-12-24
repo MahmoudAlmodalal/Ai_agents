@@ -402,7 +402,12 @@ test.describe('production offline bundles', () => {
     await disclosure.press('Enter');
     await expect(disclosure).toBeFocused();
     await expect(types).toContainText('لا تمسح حقلاً صالحاً');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
+
+    const replay = fresh.locator('#api-replay-key-proof').locator('..');
+    await replay.locator('summary').press('Enter');
+    await expect(replay.locator('details')).toContainText('المفتاح الجديد قد ينشئ عملية ثانية');
+    await expect(replay.locator('pre code')).toContainText('same key + changed body: 409 | original remains');
   });
 
   test('reopens the aligned backend plan offline', async ({ page, context }) => {

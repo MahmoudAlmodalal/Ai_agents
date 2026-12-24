@@ -105,6 +105,100 @@ try {
   });
 }`;
 
+const replayKeyLab = `import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { once } from "node:events";
+
+// One fictional actor, one route, memory only. Not a production API.
+const records = new Map();
+const seen = [];
+let creations = 0;
+function reply(response, status, body) {
+  response.writeHead(status, { "Content-Type": "application/json" });
+  response.end(JSON.stringify(body));
+}
+const server = createServer(async (request, response) => {
+  const key = request.headers["idempotency-key"];
+  seen.push([request.method, key]);
+  if (request.url !== "/demo" || !["A", "B"].includes(key)) {
+    return reply(response, 400, { error: "fixture only" });
+  }
+  const existing = records.get(key);
+  if (request.method === "GET") {
+    return reply(response, existing ? 200 : 404,
+      existing ?? { error: "not found" });
+  }
+  if (request.method !== "POST") {
+    return reply(response, 405, { error: "method" });
+  }
+  let item = "";
+  for await (const chunk of request) item += chunk.toString();
+  if (!["CAMERA", "MIC"].includes(item)) {
+    return reply(response, 422, { error: "fixture item" });
+  }
+  if (existing) {
+    if (existing.item !== item) {
+      return reply(response, 409, { error: "key payload mismatch" });
+    }
+    return reply(response, 201, existing);
+  }
+
+  const record = { id: ++creations, item };
+  records.set(key, record);
+  // Deliberate fault: the first A is stored before the socket closes.
+  if (key === "A") return response.destroy();
+  reply(response, 201, record);
+});
+
+server.listen(0, "127.0.0.1");
+await once(server, "listening");
+const url = "http://127.0.0.1:" + server.address().port + "/demo";
+function send(method, key, item) {
+  return fetch(url, {
+    method, headers: { "Idempotency-Key": key,
+      "Content-Type": "text/plain" },
+    ...(item === undefined ? {} : { body: item }),
+    signal: AbortSignal.timeout(5000),
+  });
+}
+async function check(method, key, item, status, body) {
+  const response = await send(method, key, item);
+  assert.equal(response.status, status);
+  assert.deepEqual(await response.json(), body);
+}
+const first = { id: 1, item: "CAMERA" };
+try {
+  await assert.rejects(send("POST", "A", "CAMERA"), { name: "TypeError" });
+  assert.equal(creations, 1);
+  assert.deepEqual(records.get("A"), first);
+  console.log("lost response: one record already stored");
+
+  await check("GET", "A", undefined, 200, first);
+  assert.equal(creations, 1);
+  console.log("read: 200 | id 1 | one record");
+
+  // Deliberate replay test, not an automatic retry strategy.
+  await check("POST", "A", "CAMERA", 201, first);
+  assert.equal(creations, 1);
+  console.log("same key + same body: 201 | id 1 | one record");
+
+  await check("POST", "A", "MIC", 409, { error: "key payload mismatch" });
+  assert.deepEqual(records.get("A"), first);
+  assert.equal(creations, 1);
+  console.log("same key + changed body: 409 | original remains");
+
+  await check("POST", "B", "CAMERA", 201, { id: 2, item: "CAMERA" });
+  assert.equal(creations, 2);
+  assert.equal(records.size, 2);
+  assert.deepEqual(seen, [["POST", "A"], ["GET", "A"],
+    ["POST", "A"], ["POST", "A"], ["POST", "B"]]);
+  console.log("new key + same body: 201 | id 2 | two records");
+} finally {
+  await new Promise((resolve, reject) => {
+    server.close(error => error ? reject(error) : resolve());
+  });
+}`;
+
 export const topic45FrontendApiHtml = `
 <section id="topic-45-frontend-api-integration" class="topic-section">
   <div class="step-badge-group">
@@ -223,6 +317,27 @@ export const topic45FrontendApiHtml = `
     </ol>
     <p class="leading-8">إعادة قراءة <code dir="ltr">GET</code> عند عطل عابر تختلف عن إعادة كتابة؛ اجعل محاولاتها محدودة واتّبع العقد. في الاختبار، حاكِ حفظ الطلب ثم فقدان الرد، وتحقق أن الواجهة لا ترسل كتابة أخرى وأن القراءة تعرض سجلًا واحدًا. <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.2" class="underline">مرجع HTTP حول إعادة المحاولة</a>.</p>
   </div>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="api-replay-key-proof">
+    <h4 id="api-replay-key-proof" class="text-lg font-black">مختبر HTTP: نفس المفتاح، مش عملية جديدة</h4>
+    <p class="mt-2 leading-7">نفترض API تدريبيًا مستقلًا من مستخدم تمثيلي واحد. عقده يعرّف مفتاح منع التكرار <bdi dir="ltr"><code>Idempotency-Key</code></bdi> للطلب <bdi dir="ltr"><code>POST /demo</code></bdi>، وجسمًا نصيًا إما CAMERA أو MIC. الخادم يتذكر السجل والجسم في الذاكرة. في هذا العقد فقط يعيد نفس المفتاح ونفس الجسم نتيجة الإنشاء الأصلية 201، ويرفض تغيير الجسم بالمفتاح نفسه بـ409. المفتاح الجديد يمثل عملية مستقلة؛ هذه ليست قواعد BorrowHub ولا رموزًا إلزامية لكل API.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> لو سجّل الخادم CAMERA ثم قطع الاتصال قبل أي رد، هل يساوي رفض <code dir="ltr">fetch</code> عدم وجود سجل؟ وماذا يحدث إذا غيّرت المفتاح بدل الاحتفاظ به؟</p>
+    <p class="mt-2 leading-7">انسخ الكود إلى ملف جديد <bdi dir="ltr"><code>replay_key_lab.mjs</code></bdi> وشغّله بـ <bdi dir="ltr"><code>node replay_key_lab.mjs</code></bdi> على Node.js 22 أو أحدث. يفتح خادمًا محليًا على <bdi dir="ltr"><code>127.0.0.1</code></bdi> بمنفذ عشوائي، ويقطع أول رد للمفتاح A عمدًا بعد تسجيله في الذاكرة. خمسة طلبات متسلسلة فقط، لا اتصال خارجي أو قاعدة بيانات أو بيانات حقيقية. لا تشغّله كخادم مشروعك.</p>
+    ${copyableCode(replayKeyLab, 'نسخ مختبر مفتاح منع التكرار', 'JavaScript · replay_key_lab.mjs · HTTP محلي')}
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">اكشف النتيجة المتوقعة لكل طلب</summary>
+      <ol class="mt-2 space-y-2 list-decimal list-inside text-sm leading-7">
+        <li>أول POST بالمفتاح A: رفض fetch بعد قطع الاتصال. فحص الخادم يؤكد سجلًا واحدًا بالمعرّف 1.</li>
+        <li>GET بالمفتاح A: 200 والمعرّف 1، من دون إنشاء إضافي. في هذا المثال يكفي عرض السجل للمستخدم بدل إعادة الكتابة.</li>
+        <li>نعيد POST عمدًا لاختبار العقد: المفتاح A والجسم نفسه يعيدان 201 والمعرّف 1، وما زال سجل واحد فقط.</li>
+        <li>نفس المفتاح A مع MIC: 409 ويبقى CAMERA محفوظًا. لا تغيّر المفتاح تلقائيًا لتجاوز التعارض.</li>
+        <li>طلب مستقل بالمفتاح B والجسم CAMERA: 201 والمعرّف 2، سجلان. المفتاح الجديد قد ينشئ عملية ثانية.</li>
+      </ol>
+      <p class="mt-2 text-sm leading-7">هذه النتائج متوقعة حتى تشغّل الكود بنفسك وتقارن الردود والمعرّفات وعدد عمليات الإنشاء الفعلية، لا تطابق رمز HTTP وحده.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>حدود الدليل:</strong> مفتاح منع التكرار ليس تصريح وصول ولا وعدًا من HTTP وحده. الاختبار متسلسل وفي ذاكرة عملية واحدة؛ لا يثبت التزامن أو الاستمرار بعد إعادة التشغيل أو انتهاء صلاحية المفتاح أو أثرًا في قاعدة بيانات. في مشروعك وثّق نطاق المفتاح حسب الهوية المصرّح لها والعملية، والحمولة، وفترة صلاحيته، وثبات تسجيل المفتاح والسجل معًا، واختبر الطلبات المتزامنة وفشل العملية وفق العقد. إذا لم يدعم الخادم ذلك، لا تفترض أن إرسال الترويسة كافٍ. <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.2" class="underline">مرجع HTTP لإعادة المحاولة</a>.</p>
+    <!-- reader-example-return:api-replay-key-proof -->
+  </section>
 
   <div class="callout warning my-6">
     <div class="callout-header"><span class="callout-icon">⚠️</span><span>الفشل ليس نجاحًا مخفيًا</span></div>
@@ -390,7 +505,7 @@ export const t15Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist'],
     diagramCount: 0,
     promptCount: 0,
-    codeSnippetCount: 3,
+    codeSnippetCount: 4,
     checklistCount: 7,
     readingTimeMinutes: calculateReadingTime(topic45FrontendApiHtml),
     htmlContent: topic45FrontendApiHtml,
