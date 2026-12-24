@@ -4,6 +4,7 @@ export const READER_ANCHORS = {
   steps: 'reader-steps',
   outputs: 'reader-outputs',
   exampleIndex: 'reader-example-index',
+  localLabJump: 'reader-local-lab-jump',
   neighbors: 'reader-neighbors',
   nextNeighbor: 'reader-next-neighbor',
   projectNext: 'reader-project-next-title',

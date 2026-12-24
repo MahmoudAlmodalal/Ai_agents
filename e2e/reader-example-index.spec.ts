@@ -150,6 +150,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/learn/srs');
       const header = page.getByRole('navigation', { name: 'اختصارات قراءة الدرس' });
       const shortcut = header.getByRole('link', { name: 'افتح فهرس الدرس', exact: true });
+      await expect(header.getByRole('link', { name: 'انتقل لمختبر التشغيل المحلي', exact: true })).toHaveCount(0);
       const sections = page.getByRole('navigation', { name: 'داخل الموضوع', exact: true });
       for (const link of await header.getByRole('link').all()) {
         const box = (await link.boundingBox())!;

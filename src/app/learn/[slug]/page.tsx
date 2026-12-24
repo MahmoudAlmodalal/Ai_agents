@@ -165,7 +165,11 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
             افتح فهرس الدرس
           </a>}
           {exampleSections.length > 0 && <a href={`#${READER_ANCHORS.exampleIndex}`} className={projectActionClass}>انتقل لفهرس أمثلة الدرس</a>}
+          {localLab && <a id={READER_ANCHORS.localLabJump} href={`#${localLab.anchor}`} aria-describedby="reader-local-lab-scope" className={`${projectActionClass} scroll-mt-28`}>انتقل لمختبر التشغيل المحلي</a>}
         </nav>
+        {localLab && <p id="reader-local-lab-scope" className="no-print mt-2 text-xs leading-6 text-[var(--text-muted)]">
+          <strong className="text-[var(--text-main)]">بيئة المختبر:</strong>{' '}<bdi dir="ltr" className="[overflow-wrap:anywhere]">{localLab.runtime}</bdi>. فتح الرابط للشرح والكود فقط؛ لا يشغّل شيئًا ولا يحفظ موضع القراءة.
+        </p>}
 
         {topic.goal && (
           <div className="mt-6 rounded-2xl border border-emerald-200/80 bg-emerald-50/60 p-4 text-sm leading-7 text-emerald-950 dark:border-emerald-900/80 dark:bg-emerald-950/20 dark:text-emerald-200">

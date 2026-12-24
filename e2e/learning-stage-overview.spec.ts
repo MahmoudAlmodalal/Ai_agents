@@ -743,6 +743,26 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(target).toBeInViewport();
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
         const exercise = target.locator('..');
+        const header = page.getByRole('navigation', { name: 'اختصارات قراءة الدرس' });
+        const labJump = header.getByRole('link', { name: 'انتقل لمختبر التشغيل المحلي', exact: true });
+        const hrefHash = href.slice(href.indexOf('#'));
+        await expect(labJump).toHaveAttribute('href', hrefHash);
+        await expect(labJump).toHaveAccessibleDescription(new RegExp(runtime.replaceAll('+', '\\+')));
+        await expect(labJump).toHaveAccessibleDescription(/لا يشغّل شيئًا ولا يحفظ موضع القراءة/);
+        const backToHeader = exercise.getByRole('link', { name: 'ارجع لاختصار المختبر أعلى الدرس', exact: true });
+        expect((await backToHeader.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await backToHeader.press('Enter');
+        await expect(page).toHaveURL(href.split('#')[0] + '#reader-local-lab-jump');
+        await expect(labJump).toBeFocused();
+        await expect(labJump).toBeInViewport();
+        const jumpBox = (await labJump.boundingBox())!;
+        expect(jumpBox.height).toBeGreaterThanOrEqual(44);
+        expect(jumpBox.x).toBeGreaterThanOrEqual(0);
+        expect(jumpBox.x + jumpBox.width).toBeLessThanOrEqual(320);
+        await labJump.press('Enter');
+        await expect(page).toHaveURL(href);
+        await expect(target).toBeFocused();
+        await expect(target).toBeInViewport();
         const blank = exercise.getByRole('link', { name: 'نزّل سجل المختبر الفارغ', exact: true });
         await expect(blank).toHaveAttribute('download', LOCAL_LAB_LOG_FILENAME);
         expect((await blank.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -914,15 +934,22 @@ test('a directly opened local lab offers the exact blank worksheet without scrip
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
   try {
     const page = await context.newPage();
-    await page.goto('/learn/python-backend-foundation#python-type-hints-lab');
+    await page.goto('/learn/python-backend-foundation');
     const lab = page.locator('#python-type-hints-lab').locator('..');
+    const shortcut = page.getByRole('navigation', { name: 'اختصارات قراءة الدرس' }).getByRole('link', { name: 'انتقل لمختبر التشغيل المحلي' });
     await context.setOffline(true);
+    await shortcut.press('Enter');
+    await expect(page).toHaveURL('/learn/python-backend-foundation#python-type-hints-lab');
+    await expect(page.locator('#python-type-hints-lab')).toBeFocused();
+    expect(await page.evaluate(() => localStorage.getItem('ai-agents-reader-place-v1:python-backend-foundation'))).toBeNull();
     const blank = lab.getByRole('link', { name: 'نزّل سجل المختبر الفارغ', exact: true });
     const [file] = await Promise.all([page.waitForEvent('download'), blank.press('Enter')]);
     expect(file.suggestedFilename()).toBe(LOCAL_LAB_LOG_FILENAME);
     expect(readFileSync((await file.path())!, 'utf8')).toBe(LOCAL_LAB_LOG);
     await expect(page).toHaveURL('/learn/python-backend-foundation#python-type-hints-lab');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await page.emulateMedia({ media: 'print' });
+    await expect(shortcut).toBeHidden();
   } finally {
     await context.close();
   }

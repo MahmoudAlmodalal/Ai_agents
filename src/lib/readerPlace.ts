@@ -76,6 +76,7 @@ export function withReaderHeadingTargets(html: string, sections: readonly Reader
       '<a class="' + action + '" href="data:text/plain;charset=utf-8,' + encodeURIComponent(LOCAL_LAB_LOG) +
       '" download="' + LOCAL_LAB_LOG_FILENAME + '">نزّل سجل المختبر الفارغ</a>' +
       '<a class="' + action + '" href="/learn#' + localLabDirectoryLinkId(lab.slug) + '">ارجع لنفس المختبر في الفهرس عند الاتصال</a>' +
+      '<a class="' + action + '" href="#' + READER_ANCHORS.localLabJump + '">ارجع لاختصار المختبر أعلى الدرس</a>' +
       '<div class="mt-2 border-t border-[var(--border-color)] pt-2"><p class="text-sm font-bold">خطوتك في مشروعك بعد التدريب</p>' +
       '<p class="mt-1 text-sm leading-7">' + text(lab.projectNext) + '</p>' +
       '<p class="mt-1 text-xs leading-6 text-[var(--text-muted)]">مخرج الدرس المرتبط: <bdi dir="auto"><code class="[overflow-wrap:anywhere]">' + text(lab.projectOutput) + '</code></bdi>. هذا مخرج بتجهّزه أنت؛ التجربة بالمختبر ليست دليل إنك نفّذته. إذا الفحص لم يُنفّذ، اكتبها كما هي.</p>' +

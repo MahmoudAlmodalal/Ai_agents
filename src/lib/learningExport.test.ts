@@ -486,6 +486,9 @@ test('local lab indexes only reference included authored lesson targets, not sta
   assert.match(index, /ليس[ت]? ملفات تنفيذ مستقلة/);
   assert.match(index, /href="\.\/course\/topics\/github-docs-collaboration\/lesson\.html#github-local-remote-lab"/);
   const pythonHtml = readTextFile(materials, 'course/topics/python-backend-foundation/lesson.html');
+  assert.match(pythonHtml, /id="archive-local-lab-jump" href="#python-type-hints-lab"/);
+  assert.match(pythonHtml, /href="#archive-local-lab-jump"/);
+  assert.match(pythonHtml, /id="archive-local-lab-scope"/);
   assert.match(pythonHtml, /<h4[^>]*id="python-type-hints-lab"[^>]*tabindex="-1"/);
   assert.match(pythonHtml, /href="\.\.\/\.\.\/\.\.\/index\.html#archive-lab-python-backend-foundation"/);
   assert.ok(!materials.some(file => /\.(sh|py|mjs)$/.test(file.path)));

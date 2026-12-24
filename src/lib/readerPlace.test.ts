@@ -81,6 +81,7 @@ test('only a curated lab in its own topic links to the matching directory card a
     assert.ok(html.includes(lab.projectOutput));
     assert.ok(html.includes('href="#reader-outputs"'));
     assert.ok(html.includes('href="/learn#' + localLabDirectoryLinkId(lab.slug) + '"'));
+    assert.ok(html.includes('href="#reader-local-lab-jump"'));
     assert.ok(html.includes('href="data:text/plain;charset=utf-8,' + encodeURIComponent(LOCAL_LAB_LOG) + '" download="' + LOCAL_LAB_LOG_FILENAME + '"'));
     assert.ok(!withReaderHeadingTargets(topic.htmlContent, sections, 'other-topic').includes('download="' + LOCAL_LAB_LOG_FILENAME + '"'));
   }

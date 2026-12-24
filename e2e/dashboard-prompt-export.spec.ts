@@ -598,6 +598,20 @@ test.describe('Learner dashboard and export', () => {
         await expect(code.nth(1)).toContainText('NEXT_PUBLIC_LAB_TARGET=preview-v1 npm run build');
       }
       const metadata = LOCAL_LABS.find(item => item.slug === slug)!;
+      const jump = reader.getByRole('navigation', { name: 'اختصار المختبر' }).getByRole('link', { name: 'انتقل لمختبر التشغيل المحلي', exact: true });
+      await expect(jump).toHaveAttribute('href', '#' + anchor);
+      await expect(jump).toHaveAccessibleDescription(/لا يشغّل شيئًا ولا يحفظ موضع القراءة/);
+      await expect(jump).toHaveAccessibleDescription(new RegExp(metadata.runtime.replaceAll('+', '\\+').replaceAll('(', '\\(').replaceAll(')', '\\)')));
+      const backToHeader = lab.getByRole('link', { name: 'ارجع لاختصار المختبر أعلى الدرس', exact: true });
+      expect((await backToHeader.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await backToHeader.press('Enter');
+      await expect(reader).toHaveURL(/lesson\.html#archive-local-lab-jump$/);
+      await expect(jump).toBeFocused();
+      await expect(jump).toBeInViewport();
+      expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await jump.press('Enter');
+      await expect(reader).toHaveURL(new RegExp('/lesson\\.html#' + anchor + '$'));
+      await expect(heading).toBeFocused();
       const project = lab.getByRole('complementary', { name: 'خطوتك في مشروعك بعد التدريب' });
       await expect(project).toContainText(metadata.projectNext);
       await expect(project).toContainText(metadata.projectOutput);
