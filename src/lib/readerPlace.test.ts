@@ -1,3 +1,4 @@
+import { AGENT_TASK_PROJECT_FILENAME, AGENT_TASK_PROJECT_TEXT, AGENT_TASK_REVIEW_ID, AGENT_TASK_REVIEW_STEPS } from '../data/agentTaskReview';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { LOCAL_LABS, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, localLabDirectoryLinkId } from '../data/localLabs';
@@ -85,5 +86,19 @@ test('only a curated lab in its own topic links to the matching directory card a
     assert.ok(html.includes('href="#reader-local-lab-jump"'));
     assert.ok(html.includes('href="data:text/plain;charset=utf-8,' + encodeURIComponent(LOCAL_LAB_LOG) + '" download="' + LOCAL_LAB_LOG_FILENAME + '"'));
     assert.ok(!withReaderHeadingTargets(topic.htmlContent, sections, 'other-topic').includes('download="' + LOCAL_LAB_LOG_FILENAME + '"'));
+  }
+});
+
+test('only the three exact agent review lab return slots offer the blank project template', () => {
+  const dataUrl = 'href="data:text/plain;charset=utf-8,' + encodeURIComponent(AGENT_TASK_PROJECT_TEXT) + '" download="' + AGENT_TASK_PROJECT_FILENAME + '"';
+  for (const topic of getAllTopics()) {
+    const sections = authoredHeadingSections(topic.htmlContent);
+    const step = AGENT_TASK_REVIEW_STEPS.find(item => item.slug === topic.slug);
+    const rendered = withReaderHeadingTargets(topic.htmlContent, sections, topic.slug);
+    assert.equal(rendered.split(dataUrl).length - 1, step ? 1 : 0, topic.slug);
+    assert.equal(rendered.includes('href="/learn#' + AGENT_TASK_REVIEW_ID + '"'), Boolean(step));
+    if (!step) continue;
+    assert.ok(!withReaderHeadingTargets(topic.htmlContent, sections.filter(([id]) => id !== step.anchor), topic.slug).includes(dataUrl));
+    assert.ok(!withReaderHeadingTargets(topic.htmlContent, sections, 'other-topic').includes(dataUrl));
   }
 });

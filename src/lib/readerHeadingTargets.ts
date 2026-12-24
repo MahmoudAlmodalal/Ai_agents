@@ -10,6 +10,7 @@ import { standaloneFrameworkLab, standaloneFrameworkLabSetup } from '@/src/data/
 import { standaloneBashLab, standaloneBashLabSetup } from '@/src/data/standaloneBashLabs';
 import { standaloneNodeLab, standaloneNodeLabSetup } from '@/src/data/standaloneNodeLabs';
 import { standalonePythonLab, standalonePythonLabSetup } from '@/src/data/standalonePythonLabs';
+import { AGENT_TASK_PROJECT_FILENAME, AGENT_TASK_PROJECT_TEXT, AGENT_TASK_REVIEW_ID, isAgentTaskReviewLab } from '@/src/data/agentTaskReview';
 
 /** Wire authored headings and opt-in return slots to the full reader index before hydration. */
 export function withReaderHeadingTargets(html: string, sections: readonly ReaderSection[], topicSlug?: string) {
@@ -55,6 +56,10 @@ export function withReaderHeadingTargets(html: string, sections: readonly Reader
       '" class="' + action + '">ارجع لنفس المثال في فهرس الدرس</a>';
     const lab = LOCAL_LABS.find(item => item.slug === topicSlug && item.anchor === id);
     const text = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const agentReviewLinks = lab && isAgentTaskReviewLab(topicSlug, id) ? '<div class="mt-2 border-t border-[var(--border-color)] pt-2" role="group" aria-label="مراجعة مهمة وكيل من مشروعك">' +
+      '<p id="agent-project-review-scope" class="text-sm leading-7 text-[var(--text-muted)]">سجلّ المختبر فوق خاص بكود التدريب. لمراجعة مهمة وكيل من مشروعك، نزّل قالبًا فارغًا مستقلًا: الإذن، نسخة المصدر، الفرق والفحص والقرار. لا يتضمن إجابات الحالة أو نتائج مفترضة، ولا يمنح إذنًا بالدفع أو النشر.</p>' +
+      '<a class="' + action + '" href="data:text/plain;charset=utf-8,' + encodeURIComponent(AGENT_TASK_PROJECT_TEXT) + '" download="' + AGENT_TASK_PROJECT_FILENAME + '" aria-describedby="agent-project-review-scope">نزّل قالب مراجعة مهمة مشروعك الفعلي</a>' +
+      '<a class="' + action + '" href="/learn#' + AGENT_TASK_REVIEW_ID + '">راجع الحالة المتكاملة للوكيل عند الاتصال</a></div>' : '';
     const labLinks = lab ? '<div class="mt-2 rounded-lg border border-[var(--border-color)] p-2">' +
       '<p class="text-sm leading-6 text-[var(--text-muted)]">بعد التنفيذ سجّل مخرجاتك الفعلية في قالب فارغ مستقل عن تقرير مشروعك الحقيقي.</p>' +
       '<a class="' + action + '" href="data:text/plain;charset=utf-8,' + encodeURIComponent(LOCAL_LAB_LOG) +
@@ -64,7 +69,7 @@ export function withReaderHeadingTargets(html: string, sections: readonly Reader
       '<div class="mt-2 border-t border-[var(--border-color)] pt-2"><p class="text-sm font-bold">خطوتك في مشروعك بعد التدريب</p>' +
       '<p class="mt-1 text-sm leading-7">' + text(lab.projectNext) + '</p>' +
       '<p class="mt-1 text-xs leading-6 text-[var(--text-muted)]">مخرج الدرس المرتبط: <bdi dir="auto"><code class="[overflow-wrap:anywhere]">' + text(lab.projectOutput) + '</code></bdi>. هذا مخرج بتجهّزه أنت؛ التجربة بالمختبر ليست دليل إنك نفّذته. إذا الفحص لم يُنفّذ، اكتبها كما هي.</p>' +
-      '<a class="' + action + '" href="#' + READER_ANCHORS.outputs + '">شوف مخرجات الدرس المرتبطة بالمختبر</a></div></div>' : '';
+      '<a class="' + action + '" href="#' + READER_ANCHORS.outputs + '">شوف مخرجات الدرس المرتبطة بالمختبر</a></div>' + agentReviewLinks + '</div>' : '';
     return '<div class="no-print mt-2">' + returnLink + labLinks + '</div>';
   });
 }

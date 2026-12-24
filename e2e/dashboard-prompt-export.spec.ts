@@ -987,6 +987,30 @@ test.describe('Learner dashboard and export', () => {
       await expect(project).toContainText(metadata.projectOutput);
       const summaryLink = project.getByRole('link', { name: 'اقرأ مخرجات وخطوات الدرس من الملخص المرفق' });
       await expect(summaryLink).toHaveAttribute('href', './learning-summary.md');
+      const reviewGroup = lab.getByRole('complementary', { name: 'مراجعة مهمة وكيل من مشروعك' });
+      if (['ai-coding-agent', 'agent-skills', 'mcp-protocol'].includes(slug)) {
+        const reviewTemplate = reviewGroup.getByRole('link', { name: 'افتح قالب مراجعة مهمة مشروعك الفعلي', exact: true });
+        const integrated = reviewGroup.getByRole('link', { name: 'افتح أوراق الحالة المتكاملة من فهرس الحزمة', exact: true });
+        await expect(reviewTemplate).toHaveAttribute('href', '../../../' + taskProjectPath);
+        await expect(integrated).toHaveAttribute('href', '../../../index.html#archive-agent-task-review');
+        expect((await reviewTemplate.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        expect((await integrated.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        if (slug === 'ai-coding-agent') {
+          await reviewTemplate.press('Enter');
+          await expect(reader).toHaveURL(pathToFileURL(testInfo.outputPath('opened-materials', taskProjectPath)).href);
+          await expect(reader.locator('body')).toContainText('معرّف المهمة والمرجع المأذون: [ ]');
+          await expect(reader.locator('body')).not.toContainText(AGENT_TASK_REVIEW_SCENARIO);
+          await reader.goBack();
+          await expect(reader).toHaveURL(new RegExp('/lesson\\.html#' + anchor + '$'));
+          await integrated.press('Enter');
+          await expect(reader).toHaveURL(/index\.html#archive-agent-task-review$/);
+          await expect(reader.locator('#archive-agent-task-review')).toBeFocused();
+          await reader.goBack();
+          await expect(reader).toHaveURL(new RegExp('/lesson\\.html#' + anchor + '$'));
+        }
+      } else {
+        await expect(reviewGroup).toHaveCount(0);
+      }
       if (slug === localLabs[0][0]) {
         await summaryLink.press('Enter');
         await expect(reader).toHaveURL(pathToFileURL(testInfo.outputPath('opened-materials', `course/topics/${slug}/learning-summary.md`)).href);

@@ -1,3 +1,4 @@
+import { AGENT_TASK_PROJECT_FILENAME, AGENT_TASK_PROJECT_TEXT, AGENT_TASK_REVIEW_ID } from '../src/data/agentTaskReview';
 import { readFile } from 'node:fs/promises';
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import { LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME } from '../src/data/localLabs';
@@ -1105,6 +1106,14 @@ test.describe('production offline bundles', () => {
     await expect(lab.locator('pre code')).toContainText('git ls-files --others --exclude-standard');
     await expect(lab).toContainText('ما في نموذج AI حقيقي هنا');
     await expect(lab.getByRole('link', { name: 'شوف مخرجات الدرس المرتبطة بالمختبر' })).toHaveAttribute('href', '#reader-outputs');
+    const projectReview = lab.getByRole('group', { name: 'مراجعة مهمة وكيل من مشروعك' });
+    const template = projectReview.getByRole('link', { name: 'نزّل قالب مراجعة مهمة مشروعك الفعلي', exact: true });
+    await expect(template).toHaveAttribute('download', AGENT_TASK_PROJECT_FILENAME);
+    await expect(projectReview.getByRole('link', { name: 'راجع الحالة المتكاملة للوكيل عند الاتصال' })).toHaveAttribute('href', '/learn#' + AGENT_TASK_REVIEW_ID);
+    const [download] = await Promise.all([fresh.waitForEvent('download'), template.press('Enter')]);
+    expect(download.suggestedFilename()).toBe(AGENT_TASK_PROJECT_FILENAME);
+    expect(await readFile(await download.path(), 'utf8')).toBe(AGENT_TASK_PROJECT_TEXT);
+    await expect(template).toBeFocused();
     const checkpoint = fresh.getByRole('region', { name: 'قبل ما تكمّل: شو ضاع من ملخص الجلسة؟' });
     await expect(checkpoint).toContainText('اقتراح غير معتمد');
     await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', version!);

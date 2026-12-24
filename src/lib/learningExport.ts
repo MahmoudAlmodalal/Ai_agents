@@ -5,7 +5,7 @@ import { normalizeTopicNumber } from '@/src/utils/searchUtils';
 import { AUTHORED_PROJECT_DRAFTS, PROJECT_TEST_RESULTS_DRAFT } from '@/src/data/projectStarterDrafts';
 import { formatPortfolioEvidenceSheet, PORTFOLIO_SHEET_FILENAME } from '@/src/data/productionTrack';
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
-import { AGENT_TASK_REVIEW_FILENAME, AGENT_TASK_REVIEW_TEXT, AGENT_TASK_STUDENT_FILENAME, AGENT_TASK_STUDENT_TEXT, AGENT_TASK_PROJECT_FILENAME, AGENT_TASK_PROJECT_TEXT, hasAgentTaskReviewLabs } from '@/src/data/agentTaskReview';
+import { AGENT_TASK_REVIEW_FILENAME, AGENT_TASK_REVIEW_TEXT, AGENT_TASK_STUDENT_FILENAME, AGENT_TASK_STUDENT_TEXT, AGENT_TASK_PROJECT_FILENAME, AGENT_TASK_PROJECT_TEXT, hasAgentTaskReviewLabs, isAgentTaskReviewLab } from '@/src/data/agentTaskReview';
 import { LAB_EVIDENCE_ACTIVITY_FILENAME, LAB_EVIDENCE_HOST_TEXT, LAB_EVIDENCE_STUDENT_FILENAME, LAB_EVIDENCE_STUDENT_TEXT, hasLabEvidenceRounds } from '@/src/data/labEvidenceActivity';
 import { includedLocalLabs, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, localLabRuntimeGroups, localLabStartingQuestions, localLabQuestionGroups, localLabsByTopicNumber, localLabStarterOptions } from '@/src/data/localLabs';
 import { PRODUCTION_WORKSHEETS, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
@@ -229,8 +229,10 @@ function standaloneLesson(topic: TopicItem, included: ReadonlyMap<string, TopicI
   }
   if (lab) {
     const directoryReturn = group ? `<a href="../../../index.html#${archiveLabRowId(topic.slug)}">ارجع لنفس المختبر في فهرس الحزمة</a>` : '';
+    const agentReview = isAgentTaskReviewLab(topic.slug, lab.anchor) && hasAgentTaskReviewLabs(includedLocalLabs([...included.values()]))
+      ? `<aside aria-label="مراجعة مهمة وكيل من مشروعك"><p>سجلّ المختبر للتدريب، وقالب مراجعة المهمة الفعلية منفصل؛ اكتب الإذن والنسخة والفرق والفحص والقرار، ولا تنقل معطيات الحالة التدريبية كأنها نتائجك.</p><nav class="archive-adjacent" aria-label="ملفات مراجعة المهمة"><a href="../../../${agentTaskProjectResource.path}">افتح قالب مراجعة مهمة مشروعك الفعلي</a>${group ? '<a href="../../../index.html#archive-agent-task-review">افتح أوراق الحالة المتكاملة من فهرس الحزمة</a>' : ''}</nav></aside>` : '';
     authoredMarkup = authoredMarkup.replace(`<!-- reader-example-return:${lab.anchor} -->`,
-      `<nav class="archive-adjacent archive-group-return" aria-label="سجل المختبر والفهرس"><a href="../../../${localLabLogResource.path}">افتح سجل المختبر الفارغ المرفق</a>${directoryReturn}<a href="#archive-local-lab-jump">ارجع لاختصار المختبر أعلى الدرس</a></nav><aside aria-label="خطوتك في مشروعك بعد التدريب"><strong>خطوتك في مشروعك بعد التدريب</strong><p>${escapeHtmlText(lab.projectNext)}</p><p>مخرج الدرس المرتبط: <bdi dir="auto"><code>${escapeHtmlText(lab.projectOutput)}</code></bdi>. مخرج تجهّزه أنت؛ التجربة بالمختبر ليست دليل تنفيذ. إذا لم تُنفّذ الفحص سجّل ذلك.</p><nav class="archive-adjacent"><a href="./learning-summary.md">اقرأ مخرجات وخطوات الدرس من الملخص المرفق</a></nav></aside>${exampleIds.has(lab.anchor) ? returnToExample(lab.anchor) : ''}`);
+      `<nav class="archive-adjacent archive-group-return" aria-label="سجل المختبر والفهرس"><a href="../../../${localLabLogResource.path}">افتح سجل المختبر الفارغ المرفق</a>${directoryReturn}<a href="#archive-local-lab-jump">ارجع لاختصار المختبر أعلى الدرس</a></nav><aside aria-label="خطوتك في مشروعك بعد التدريب"><strong>خطوتك في مشروعك بعد التدريب</strong><p>${escapeHtmlText(lab.projectNext)}</p><p>مخرج الدرس المرتبط: <bdi dir="auto"><code>${escapeHtmlText(lab.projectOutput)}</code></bdi>. مخرج تجهّزه أنت؛ التجربة بالمختبر ليست دليل تنفيذ. إذا لم تُنفّذ الفحص سجّل ذلك.</p><nav class="archive-adjacent"><a href="./learning-summary.md">اقرأ مخرجات وخطوات الدرس من الملخص المرفق</a></nav></aside>${agentReview}${exampleIds.has(lab.anchor) ? returnToExample(lab.anchor) : ''}`);
   }
   authoredMarkup = authoredMarkup.replace(/<!-- reader-example-return:([a-z][a-z0-9_-]*) -->/g,
     (slot, id: string) => exampleIds.has(id) ? returnToExample(id) : slot);
@@ -1040,7 +1042,7 @@ ${hasLabEvidenceRounds(labs) ? `<aside aria-labelledby="archive-lab-auction">
 <a class="back-link worksheet-file-link" href="./${escapeHtmlAttribute(labEvidenceHostResource.path)}">افتح بطاقة المدرب (تشمل مفتاح الإجابة)</a>
 </aside>` : ''}
 ${hasAgentTaskReviewLabs(labs) ? `<aside aria-labelledby="archive-agent-task-review">
-<h3 id="archive-agent-task-review">راجع مهمة وكيل واحدة من الطلب إلى القرار</h3>
+<h3 id="archive-agent-task-review" tabindex="-1">راجع مهمة وكيل واحدة من الطلب إلى القرار</h3>
 <p>ثلاثة شواهد مترابطة عن Agent وSkill وMCP. شارك ورقة الطالب وحدها قبل كشف المفتاح؛ فيها الحالة والأسئلة وخانات فارغة.</p>
 <a class="back-link worksheet-file-link" href="./${escapeHtmlAttribute(agentTaskStudentResource.path)}">افتح ورقة الطالب لمراجعة المهمة (بدون الإجابات)</a>
 <p>قالب المشروع الفعلي مستقل عن الحالة، لتوثيق مهمة مأذونة ونتائجها الحقيقية.</p>

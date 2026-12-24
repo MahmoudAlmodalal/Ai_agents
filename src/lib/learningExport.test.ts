@@ -740,6 +740,12 @@ test('the coherent agent task review is packaged only with all three source labs
     assert.deepEqual(manifest.includedAgentTaskProjectWorksheet, { filename: AGENT_TASK_PROJECT_FILENAME, path: projectPath });
     assert.equal(readTextFile(files, studentPath), AGENT_TASK_STUDENT_TEXT);
     assert.equal(readTextFile(files, projectPath), AGENT_TASK_PROJECT_TEXT);
+    for (const step of AGENT_TASK_REVIEW_STEPS) {
+      const page = readTextFile(files, 'course/topics/' + step.slug + '/lesson.html');
+      assert.ok(page.includes(`href="../../../${projectPath}"`));
+      assert.equal(page.includes('href="../../../index.html#archive-agent-task-review"'), files === material);
+      assert.ok(!page.includes(`href="../../../${studentPath}"`));
+    }
     for (const filePath of [path, studentPath, projectPath]) assert.ok(readTextFile(files, 'README.md').includes(filePath));
   }
   for (const filePath of [path, studentPath, projectPath]) assert.ok(readTextFile(material, 'index.html').includes(`href="./${filePath}"`));
@@ -751,6 +757,11 @@ test('the coherent agent task review is packaged only with all three source labs
     assert.equal(manifest.includedAgentTaskReview, null);
     assert.equal(manifest.includedAgentTaskStudentWorksheet, null);
     assert.equal(manifest.includedAgentTaskProjectWorksheet, null);
+    for (const topic of topics.slice(1)) {
+      const page = readTextFile(files, 'course/topics/' + topic.slug + '/lesson.html');
+      assert.ok(!page.includes(projectPath));
+      assert.ok(!page.includes('index.html#archive-agent-task-review'));
+    }
   }
   for (const filePath of [path, studentPath, projectPath]) assert.ok(!readTextFile(partial, 'index.html').includes(filePath));
   assert.ok(AGENT_TASK_REVIEW_TEXT.indexOf('## مفتاح المراجعة') > AGENT_TASK_REVIEW_TEXT.indexOf(AGENT_TASK_REVIEW_STEPS[2].question));

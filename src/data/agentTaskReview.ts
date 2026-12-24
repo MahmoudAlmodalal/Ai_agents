@@ -48,6 +48,10 @@ export const AGENT_TASK_REVIEW_TRANSFER = [
   'فحص فعلي ونتيجته أو لم يُنفّذ، والقرار والخطوة التالية:',
 ] as const;
 
+export function isAgentTaskReviewLab(slug: string | undefined, anchor: string) {
+  return AGENT_TASK_REVIEW_STEPS.some(step => step.slug === slug && step.anchor === anchor);
+}
+
 export function hasAgentTaskReviewLabs(labs: readonly { slug: string; anchor: string }[]) {
   return AGENT_TASK_REVIEW_STEPS.every(step => labs.some(lab => lab.slug === step.slug && lab.anchor === step.anchor));
 }
