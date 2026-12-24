@@ -8,7 +8,8 @@ import { withReaderHeadingTargets } from '@/src/lib/readerHeadingTargets';
 
 test('the reviewed Python downloads match exact authored anchors and omit incomplete or unreviewed code', () => {
   const topics = getAllTopics();
-  assert.equal(STANDALONE_PYTHON_LABS.length, 28);
+  assert.equal(STANDALONE_PYTHON_LABS.length, 30);
+  assert.deepEqual(STANDALONE_PYTHON_LABS.map(lab => lab.slug), LOCAL_LABS.filter(lab => lab.family === 'python').map(lab => lab.slug));
   for (const topic of topics) {
     const entry = STANDALONE_PYTHON_LABS.find(x => x.slug === topic.slug);
     const file = standalonePythonLab(topic.slug, topic.htmlContent);
@@ -25,6 +26,8 @@ test('the reviewed Python downloads match exact authored anchors and omit incomp
     assert.equal(decodeURIComponent(file.dataUrl.split(',')[1]), file.source);
     assert.ok(rendered.includes(`href="${file.dataUrl}" download="${file.filename}"`));
     assert.ok(rendered.includes('نفّذ أمر التشغيل المكتوب في الشرح بنفسك'));
+    if (entry.slug === 'project-handoff-package') assert.match(rendered, /يحتاج Git 2.32\+ على Linux\/macOS\/WSL/);
+    if (entry.slug === 'project-operations-runbook') assert.match(rendered, /ينشئ ثلاث قواعد SQLite تعليمية داخل مجلد مؤقت/);
     assert.equal(standalonePythonLab(topic.slug, topic.htmlContent.replace(`id="${entry.anchor}"`, 'id="missing"')), null);
     assert.equal(standalonePythonLab(topic.slug, topic.htmlContent.replace(
       `<!-- reader-example-return:${entry.anchor} -->`,

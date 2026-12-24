@@ -851,7 +851,7 @@ test('both archives package reviewed Python files separately from HTML and other
     }
   }
   const index = readTextFile(publicFiles, 'index.html');
-  assert.match(index, /يتوفر أيضًا 28 ملف Python تدريبي مستقل/);
+  assert.match(index, /يتوفر أيضًا 30 ملف Python تدريبي مستقل/);
   for (const file of entries) assert.ok(index.includes(`href="./${standalonePythonLabArchivePath(file)}"`));
   const one = topics[0];
   const file = entries[0];

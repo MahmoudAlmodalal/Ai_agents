@@ -24,7 +24,7 @@ import { PLANTUML_TRAINING_SOURCES, plantUmlSourceArchivePath, plantUmlSourceDat
 import { includedDiagramSourceExercises } from '@/src/data/diagramSourceExercises';
 import { standaloneBrowserLab, standaloneBrowserLabArchivePath } from '@/src/data/standaloneBrowserLabs';
 import { standaloneNodeLab, standaloneNodeLabArchivePath, standaloneNodeLabSetup } from '@/src/data/standaloneNodeLabs';
-import { standalonePythonLab, standalonePythonLabArchivePath } from '@/src/data/standalonePythonLabs';
+import { standalonePythonLab, standalonePythonLabArchivePath, standalonePythonLabSetup } from '@/src/data/standalonePythonLabs';
 
 export interface LearningExportSnapshot {
   schemaVersion: 1;
@@ -173,7 +173,7 @@ function standaloneLesson(topic: TopicItem, included: ReadonlyMap<string, TopicI
   const python = standalonePythonLab(topic.slug, topic.htmlContent);
   if (python && exampleIds.has(python.anchor)) {
     const heading = new RegExp('(<h4\\b[^>]*\\sid="' + python.anchor + '"[^>]*>[\\s\\S]*?<\\/h4>)');
-    const link = '<aside aria-label="مصدر Python المرفق"><p>هذا ملف Python تدريبي مستقل مطابق للكود أدناه. فتح المصدر لا ينفّذه؛ اقرأ الكود وانسخ الملف إلى مجلد تدريب منفصل، ثم نفّذ أمر التشغيل في الشرح بنفسك.</p>' +
+    const link = '<aside aria-label="مصدر Python المرفق"><p>هذا ملف Python تدريبي مستقل مطابق للكود أدناه. فتح المصدر لا ينفّذه؛ اقرأ الكود وانسخ الملف إلى مجلد تدريب منفصل، ثم نفّذ أمر التشغيل في الشرح بنفسك. ' + standalonePythonLabSetup(python.slug) + '</p>' +
       '<a data-archive-source="true" class="back-link worksheet-file-link" href="./labs/' + escapeHtmlAttribute(python.filename) + '" aria-label="افتح مصدر Python المرفق: ' + escapeHtmlAttribute(python.filename) + '">افتح مصدر التدريب: <bdi dir="ltr">' + escapeHtmlText(python.filename) + '</bdi></a></aside>';
     authoredMarkup = authoredMarkup.replace(heading, (_, original: string) => original + link);
   }
@@ -896,7 +896,7 @@ ${standaloneFiles.has(lab.slug) ? (() => {
 })() : ''}
 ${pythonFiles.has(lab.slug) ? (() => {
   const file = pythonFiles.get(lab.slug)!;
-  return `<a class="back-link worksheet-file-link" href="./${escapeHtmlAttribute(standalonePythonLabArchivePath(file))}" aria-label="افتح مصدر Python المرفق: ${escapeHtmlAttribute(file.filename)}">افتح مصدر التدريب: <bdi dir="ltr">${escapeHtmlText(file.filename)}</bdi></a><p>مصدر Python نصي لا ينفّذ نفسه؛ راجع تعليمات التشغيل أولًا.</p>`;
+  return `<a class="back-link worksheet-file-link" href="./${escapeHtmlAttribute(standalonePythonLabArchivePath(file))}" aria-label="افتح مصدر Python المرفق: ${escapeHtmlAttribute(file.filename)}">افتح مصدر التدريب: <bdi dir="ltr">${escapeHtmlText(file.filename)}</bdi></a><p>مصدر Python نصي لا ينفّذ نفسه؛ راجع تعليمات التشغيل أولًا. ${escapeHtmlText(standalonePythonLabSetup(file.slug))}</p>`;
 })() : ''}
 ${nodeFiles.has(lab.slug) ? (() => {
   const file = nodeFiles.get(lab.slug)!;

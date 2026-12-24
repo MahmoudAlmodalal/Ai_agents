@@ -62,7 +62,7 @@ for (const javaScriptEnabled of [true, false]) {
         }
       }
       expect(downloads).toBe(STANDALONE_NODE_LABS.length);
-      await page.goto('/learn/project-handoff-package#handoff-clean-clone-proof');
+      await page.goto('/learn/git-project-docs#git-ignore-history-local-lab');
       await expect(page.getByRole('link', { name: /تنزيل ملف المختبر:/ })).toHaveCount(0);
     } finally { await context.close(); }
   });
@@ -89,7 +89,7 @@ test('both extracted archives include reviewed Node.js lab files and the public 
       const manifest = JSON.parse(readFileSync(root + '/resources/availability-manifest.json', 'utf8'));
       expect(manifest.includedStandaloneNodeLabs).toHaveLength(STANDALONE_NODE_LABS.length);
       expect(manifest.includedStandaloneBrowserLabs).toHaveLength(9);
-      expect(manifest.includedStandalonePythonLabs).toHaveLength(28);
+      expect(manifest.includedStandalonePythonLabs).toHaveLength(30);
       for (const [i, lab] of STANDALONE_NODE_LABS.entries()) {
         const path = standaloneNodeLabArchivePath(lab);
         expect(manifest.includedStandaloneNodeLabs).toContainEqual({

@@ -1,7 +1,8 @@
 import { authoredLabFileSource, authoredLabDataUrl } from './authoredLabFileSource';
 
-// Reviewed single-file exercises using synthetic records, hashes and in-memory
-// SQLite. No arbitrary user files, subprocesses or multi-file projects are extracted.
+// Reviewed single-file exercises using synthetic records, hashes, SQLite and
+// explicitly isolated temporary SQLite/Git fixtures. No arbitrary project files
+// or inherited Git configuration are used.
 export const STANDALONE_PYTHON_LABS = [
   { slug: 'project-idea-mvp', anchor: 'mvp-journey-local-lab', filename: 'mvp_journey_lab.py' },
   { slug: 'discovery-grill-me', anchor: 'discovery-decision-local-lab', filename: 'decision_review_lab.py' },
@@ -30,6 +31,8 @@ export const STANDALONE_PYTHON_LABS = [
   { slug: 'full-stack-journey-testing', anchor: 'test-rejection-snapshot-proof', filename: 'rejection_snapshot_lab.py' },
   { slug: 'database-performance-engineering', anchor: 'db-query-count-lab', filename: 'query_count_lab.py' },
   { slug: 'redis-optional-infrastructure', anchor: 'cache-aside-clock-local-lab', filename: 'cache_clock_lab.py' },
+  { slug: 'project-operations-runbook', anchor: 'operations-restore-local-lab', filename: 'restore_lab.py' },
+  { slug: 'project-handoff-package', anchor: 'handoff-clean-clone-proof', filename: 'handoff_clone_lab.py' },
   { slug: 'project-portfolio-entry', anchor: 'portfolio-latency-correctness-proof', filename: 'portfolio_metric_lab.py' },
 ] as const;
 
@@ -43,4 +46,11 @@ export function standalonePythonLab(slug: string | undefined, html: string) {
 
 export function standalonePythonLabArchivePath(file: Pick<typeof STANDALONE_PYTHON_LABS[number], 'slug' | 'filename'>) {
   return `course/topics/${file.slug}/labs/${file.filename}`;
+}
+
+// Extra setup for the two file-creating labs, distinct from in-memory exercises.
+export function standalonePythonLabSetup(slug: string) {
+  if (slug === 'project-operations-runbook') return 'ينشئ ثلاث قواعد SQLite تعليمية داخل مجلد مؤقت ويزيله عند انتهاء التجربة. لا تضف مسارًا لقاعدة مشروعك.';
+  if (slug === 'project-handoff-package') return 'يحتاج Git 2.32+ على Linux/macOS/WSL أيضًا. ينشئ مستودعًا ونسختين في مجلد مؤقت مستقل، بدون اتصال خارجي أو push؛ لا تستخدم مستودع مشروعك ولا خيار Python -O.';
+  return '';
 }

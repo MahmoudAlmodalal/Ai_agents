@@ -5,7 +5,7 @@ import { focusReaderHeadings, type ReaderSection } from '@/src/lib/readerPlace';
 import { READER_ANCHORS, readerExampleIndexEntryId } from '@/src/lib/readerAnchors';
 import { standaloneBrowserLab } from '@/src/data/standaloneBrowserLabs';
 import { standaloneNodeLab, standaloneNodeLabSetup } from '@/src/data/standaloneNodeLabs';
-import { standalonePythonLab } from '@/src/data/standalonePythonLabs';
+import { standalonePythonLab, standalonePythonLabSetup } from '@/src/data/standalonePythonLabs';
 
 /** Wire authored headings and opt-in return slots to the full reader index before hydration. */
 export function withReaderHeadingTargets(html: string, sections: readonly ReaderSection[], topicSlug?: string) {
@@ -18,7 +18,7 @@ export function withReaderHeadingTargets(html: string, sections: readonly Reader
   if (file && targets.has(file.anchor)) {
     const heading = new RegExp('(<h4\\b[^>]*\\sid="' + file.anchor + '"[^>]*>[\\s\\S]*?<\\/h4>)');
     const instructions = python
-      ? 'ملف Python تدريبي مستقل مطابق للكود أدناه. التنزيل لا يشغّله؛ اقرأ الكود واحفظه في مجلد تدريب منفصل، ثم نفّذ أمر التشغيل المكتوب في الشرح بنفسك (لا تستخدم مجلد مشروعك).'
+      ? 'ملف Python تدريبي مستقل مطابق للكود أدناه. التنزيل لا يشغّله؛ اقرأ الكود واحفظه في مجلد تدريب منفصل، ثم نفّذ أمر التشغيل المكتوب في الشرح بنفسك (لا تستخدم مجلد مشروعك). ' + standalonePythonLabSetup(python.slug)
       : node ? 'ملف Node.js تدريبي مستقل مطابق للكود أدناه. التنزيل لا يشغّله؛ اقرأ الكود واحفظه في مجلد تدريب منفصل، ثم نفّذ أمر التشغيل المكتوب في الشرح بنفسك. ' + standaloneNodeLabSetup(node.setup)
       : 'ملف تدريب HTML مستقل مطابق للكود أدناه. التنزيل لا يشغّله؛ افتحه يدويًا في المتصفح بعد قراءة التعليمات، ولا تستبدل ملفات مشروعك به.';
     const download = '<div class="no-print my-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">' +
