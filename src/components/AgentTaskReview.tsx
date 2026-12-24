@@ -1,3 +1,4 @@
+import { AGENT_TASK_PRINT_FILENAME, renderAgentTaskPrintSheet } from '@/src/lib/agentTaskPrintSheet';
 import { DASHBOARD_PROJECT_EVIDENCE_PATH } from '@/src/lib/dashboardAnchors';
 import { BidiText } from './BidiText';
 import {
@@ -22,6 +23,9 @@ export function AgentTaskReview() {
       <p id="agent-task-student-help" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">نفس الحالة والشواهد الثلاثة وأسئلة القرار مع خانات فارغة، بدون مفتاح المراجعة. شارك هذا الملف وحده إذا أردت تدريب الطلاب قبل كشف الإجابة.</p>
       <a href={`data:text/plain;charset=utf-8,${encodeURIComponent(AGENT_TASK_STUDENT_TEXT)}`} download={AGENT_TASK_STUDENT_FILENAME}
         aria-describedby="agent-task-student-help" className={action}>نزّل ورقة الطالب لمراجعة المهمة (بدون الإجابات)</a>
+      <p id="agent-task-print-help" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">إذا بدك تكتب بالقلم: افتح نسخة HTML بالمتصفح واطبع على A4، ثلاث صفحات للشواهد وصفحة للقرار، بدون إجابات.</p>
+      <a href={`data:text/html;charset=utf-8,${encodeURIComponent(renderAgentTaskPrintSheet())}`} download={AGENT_TASK_PRINT_FILENAME}
+        aria-describedby="agent-task-print-help" className={action}>نزّل ورقة مراجعة المهمة للطباعة (HTML)</a>
     </div>
     <div className="grid gap-3 lg:grid-cols-3">
       {AGENT_TASK_REVIEW_STEPS.map((step, index) => <article key={step.slug} aria-labelledby={`agent-task-step-${index + 1}`} className="min-w-0 space-y-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">

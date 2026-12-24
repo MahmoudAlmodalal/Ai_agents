@@ -1,3 +1,4 @@
+import { AGENT_TASK_PRINT_FILENAME, renderAgentTaskPrintSheet } from './agentTaskPrintSheet';
 import { LAB_EVIDENCE_PRINT_FILENAME, renderLabEvidencePrintSheet } from './labEvidencePrintSheet';
 import { STANDALONE_FRAMEWORK_LABS, standaloneFrameworkLab, standaloneFrameworkLabArchivePath } from '@/src/data/standaloneFrameworkLabs';
 import { STANDALONE_BASH_LABS, standaloneBashLab, standaloneBashLabArchivePath } from '@/src/data/standaloneBashLabs';
@@ -743,6 +744,7 @@ test('the coherent agent task review is packaged only with all three source labs
   const topics = AGENT_TASK_REVIEW_STEPS.map(step => all.find(item => item.slug === step.slug)!);
   const path = 'resources/local-labs/' + AGENT_TASK_REVIEW_FILENAME;
   const studentPath = 'resources/local-labs/' + AGENT_TASK_STUDENT_FILENAME;
+  const printPath = 'resources/local-labs/' + AGENT_TASK_PRINT_FILENAME;
   const projectPath = 'resources/local-labs/' + AGENT_TASK_PROJECT_FILENAME;
   const material = buildCourseMaterialsExportFiles('2026-12-23T00:00:00Z', topics, [], [], []);
   const personal = buildLearningExportFiles(snapshot(), topics, [], [], []);
@@ -751,6 +753,8 @@ test('the coherent agent task review is packaged only with all three source labs
     const manifest = JSON.parse(readTextFile(files, 'resources/availability-manifest.json'));
     assert.deepEqual(manifest.includedAgentTaskReview, { filename: AGENT_TASK_REVIEW_FILENAME, path });
     assert.deepEqual(manifest.includedAgentTaskStudentWorksheet, { filename: AGENT_TASK_STUDENT_FILENAME, path: studentPath });
+    assert.deepEqual(manifest.includedAgentTaskPrintWorksheet, { filename: AGENT_TASK_PRINT_FILENAME, path: printPath });
+    assert.equal(readTextFile(files, printPath), renderAgentTaskPrintSheet());
     assert.deepEqual(manifest.includedAgentTaskProjectWorksheet, { filename: AGENT_TASK_PROJECT_FILENAME, path: projectPath });
     assert.equal(readTextFile(files, studentPath), AGENT_TASK_STUDENT_TEXT);
     assert.equal(readTextFile(files, projectPath), AGENT_TASK_PROJECT_TEXT);
@@ -760,16 +764,17 @@ test('the coherent agent task review is packaged only with all three source labs
       assert.equal(page.includes('href="../../../index.html#archive-agent-task-review"'), files === material);
       assert.ok(!page.includes(`href="../../../${studentPath}"`));
     }
-    for (const filePath of [path, studentPath, projectPath]) assert.ok(readTextFile(files, 'README.md').includes(filePath));
+    for (const filePath of [path, studentPath, printPath, projectPath]) assert.ok(readTextFile(files, 'README.md').includes(filePath));
   }
-  for (const filePath of [path, studentPath, projectPath]) assert.ok(readTextFile(material, 'index.html').includes(`href="./${filePath}"`));
+  for (const filePath of [path, studentPath, printPath, projectPath]) assert.ok(readTextFile(material, 'index.html').includes(`href="./${filePath}"`));
   const partial = buildCourseMaterialsExportFiles('2026-12-23T00:00:00Z', topics.slice(1), [], [], []);
   const partialPersonal = buildLearningExportFiles(snapshot(), topics.slice(1), [], [], []);
   for (const files of [partial, partialPersonal]) {
-    assert.ok(!files.some(file => [path, studentPath, projectPath].includes(file.path)));
+    assert.ok(!files.some(file => [path, studentPath, printPath, projectPath].includes(file.path)));
     const manifest = JSON.parse(readTextFile(files, 'resources/availability-manifest.json'));
     assert.equal(manifest.includedAgentTaskReview, null);
     assert.equal(manifest.includedAgentTaskStudentWorksheet, null);
+    assert.equal(manifest.includedAgentTaskPrintWorksheet, null);
     assert.equal(manifest.includedAgentTaskProjectWorksheet, null);
     for (const topic of topics.slice(1)) {
       const page = readTextFile(files, 'course/topics/' + topic.slug + '/lesson.html');
@@ -777,7 +782,7 @@ test('the coherent agent task review is packaged only with all three source labs
       assert.ok(!page.includes('index.html#archive-agent-task-review'));
     }
   }
-  for (const filePath of [path, studentPath, projectPath]) assert.ok(!readTextFile(partial, 'index.html').includes(filePath));
+  for (const filePath of [path, studentPath, printPath, projectPath]) assert.ok(!readTextFile(partial, 'index.html').includes(filePath));
   assert.ok(AGENT_TASK_REVIEW_TEXT.indexOf('## مفتاح المراجعة') > AGENT_TASK_REVIEW_TEXT.indexOf(AGENT_TASK_REVIEW_STEPS[2].question));
   assert.ok(AGENT_TASK_STUDENT_TEXT.includes(AGENT_TASK_REVIEW_SCENARIO));
   assert.ok(!AGENT_TASK_PROJECT_TEXT.includes(AGENT_TASK_REVIEW_SCENARIO));

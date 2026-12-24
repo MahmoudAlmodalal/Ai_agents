@@ -1,3 +1,4 @@
+import { AGENT_TASK_PRINT_FILENAME, renderAgentTaskPrintSheet } from '../src/lib/agentTaskPrintSheet';
 import { NEXT_LAYOUT_SOURCE_PACK, NEXT_LAYOUT_SOURCE_README } from '../src/data/buildLabSourcePacks';
 import { STANDALONE_COMPOSE_LAB, standaloneComposeLabArchivePath } from '../src/data/standaloneComposeLab';
 import { STANDALONE_FRAMEWORK_LABS, standaloneFrameworkLabArchivePath } from '../src/data/standaloneFrameworkLabs';
@@ -516,11 +517,15 @@ test.describe('Learner dashboard and export', () => {
     expect(publicFiles.get(taskReviewPath)).toBe(AGENT_TASK_REVIEW_TEXT);
     expect(personalFiles.get(taskReviewPath)).toBe(AGENT_TASK_REVIEW_TEXT);
     const taskStudentPath = `resources/local-labs/${AGENT_TASK_STUDENT_FILENAME}`;
+    const taskPrintPath = `resources/local-labs/${AGENT_TASK_PRINT_FILENAME}`;
     const taskProjectPath = `resources/local-labs/${AGENT_TASK_PROJECT_FILENAME}`;
     expect(availability.includedAgentTaskStudentWorksheet).toEqual({ filename: AGENT_TASK_STUDENT_FILENAME, path: taskStudentPath });
+    expect(availability.includedAgentTaskPrintWorksheet).toEqual({ filename: AGENT_TASK_PRINT_FILENAME, path: taskPrintPath });
     expect(availability.includedAgentTaskProjectWorksheet).toEqual({ filename: AGENT_TASK_PROJECT_FILENAME, path: taskProjectPath });
     for (const files of [publicFiles, personalFiles]) {
       expect(files.get(taskStudentPath)).toBe(AGENT_TASK_STUDENT_TEXT);
+      expect(files.get(taskPrintPath)).toBe(renderAgentTaskPrintSheet());
+      expect(files.get('README.md')).toContain(taskPrintPath);
       expect(files.get(taskProjectPath)).toBe(AGENT_TASK_PROJECT_TEXT);
       expect(files.get(taskStudentPath)).not.toContain(AGENT_TASK_REVIEW_DECISION);
       expect(files.get(taskProjectPath)).not.toContain(AGENT_TASK_REVIEW_SCENARIO);

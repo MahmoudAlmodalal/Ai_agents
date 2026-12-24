@@ -1,3 +1,4 @@
+import { AGENT_TASK_PRINT_FILENAME, renderAgentTaskPrintSheet } from './agentTaskPrintSheet';
 import { getAllProposedGroups } from '@/src/lib/educationalRoadmap';
 import { prepareStandaloneLessonMarkup, standaloneLessonCss } from '@/src/lib/standaloneLessonPresentation';
 import { authoredHeadingSections, focusReaderHeadings } from '@/src/lib/readerPlace';
@@ -80,9 +81,11 @@ function escapeHtmlText(text: string) {
 const draftReaderPath = 'resources/project-drafts/read.html';
 const agentTaskReviewResource = { filename: AGENT_TASK_REVIEW_FILENAME, path: `resources/local-labs/${AGENT_TASK_REVIEW_FILENAME}` };
 const agentTaskStudentResource = { filename: AGENT_TASK_STUDENT_FILENAME, path: `resources/local-labs/${AGENT_TASK_STUDENT_FILENAME}` };
+const agentTaskPrintResource = { filename: AGENT_TASK_PRINT_FILENAME, path: `resources/local-labs/${AGENT_TASK_PRINT_FILENAME}` };
 const agentTaskProjectResource = { filename: AGENT_TASK_PROJECT_FILENAME, path: `resources/local-labs/${AGENT_TASK_PROJECT_FILENAME}` };
 const agentTaskReadmeLines = [
   '- مراجعة مهمة وكيل واحدة: شارك ورقة الطالب وحدها للأسئلة قبل الكشف في ' + agentTaskStudentResource.path + '. المفتاح المنفصل في ' + agentTaskReviewResource.path + '؛ الحزمة الكاملة تشمل المفتاح.',
+  '- نسخة طالب للطباعة على A4، ثلاث صفحات للشواهد وصفحة للقرار، دون الإجابات: ' + agentTaskPrintResource.path + '.',
   '- قالب فارغ لمهمة مشروعك الفعلي، بدون بيانات الحالة أو نتائج مفترضة: ' + agentTaskProjectResource.path + '.',
 ];
 const labEvidenceHostResource = { filename: LAB_EVIDENCE_ACTIVITY_FILENAME, path: `resources/local-labs/${LAB_EVIDENCE_ACTIVITY_FILENAME}` };
@@ -573,6 +576,7 @@ function buildCourseMaterialContents(
   if (hasAgentTaskReviewLabs(labs)) {
     files.push({ path: agentTaskReviewResource.path, contents: AGENT_TASK_REVIEW_TEXT });
     files.push({ path: agentTaskStudentResource.path, contents: AGENT_TASK_STUDENT_TEXT });
+    files.push({ path: agentTaskPrintResource.path, contents: renderAgentTaskPrintSheet() });
     files.push({ path: agentTaskProjectResource.path, contents: AGENT_TASK_PROJECT_TEXT });
   }
   for (const [index, topic] of topics.entries()) {
@@ -716,6 +720,7 @@ function buildCourseMaterialContents(
     includedLabEvidencePrintWorksheet: hasLabEvidenceRounds(labs) ? labEvidencePrintResource : null,
     includedAgentTaskReview: hasAgentTaskReviewLabs(labs) ? agentTaskReviewResource : null,
     includedAgentTaskStudentWorksheet: hasAgentTaskReviewLabs(labs) ? agentTaskStudentResource : null,
+    includedAgentTaskPrintWorksheet: hasAgentTaskReviewLabs(labs) ? agentTaskPrintResource : null,
     includedAgentTaskProjectWorksheet: hasAgentTaskReviewLabs(labs) ? agentTaskProjectResource : null,
     includedLocalLabExamples: labs.map(lab => ({ topicSlug: lab.slug, title: lab.name, path: lab.path, anchor: lab.anchor, source: "inside-included-lesson" })),
     includedStandaloneBrowserLabs: standaloneFiles.map(file => ({
@@ -1052,6 +1057,8 @@ ${hasAgentTaskReviewLabs(labs) ? `<aside aria-labelledby="archive-agent-task-rev
 <h3 id="archive-agent-task-review" tabindex="-1">راجع مهمة وكيل واحدة من الطلب إلى القرار</h3>
 <p>ثلاثة شواهد مترابطة عن Agent وSkill وMCP. شارك ورقة الطالب وحدها قبل كشف المفتاح؛ فيها الحالة والأسئلة وخانات فارغة.</p>
 <a class="back-link worksheet-file-link" href="./${escapeHtmlAttribute(agentTaskStudentResource.path)}">افتح ورقة الطالب لمراجعة المهمة (بدون الإجابات)</a>
+<p>نسخة HTML للطباعة على A4، ثلاث صفحات للشواهد وصفحة للقرار، دون الإجابات.</p>
+<a class="back-link worksheet-file-link" href="./${escapeHtmlAttribute(agentTaskPrintResource.path)}">افتح ورقة مراجعة المهمة للطباعة (HTML)</a>
 <p>قالب المشروع الفعلي مستقل عن الحالة، لتوثيق مهمة مأذونة ونتائجها الحقيقية.</p>
 <a class="back-link worksheet-file-link" href="./${escapeHtmlAttribute(agentTaskProjectResource.path)}">افتح قالب مراجعة مهمة مشروعك الفعلي</a>
 <p>نسخة المراجعة تشمل الحالة ومفتاح الإجابة؛ الحزمة الكاملة تتضمن المفتاح.</p>
@@ -1124,7 +1131,7 @@ export function buildCourseMaterialsExportFiles(
         ...(availability.includedBuildLabSourcePacks.length ? ['- حزم مصادر مختبرات البناء: ملفات JSX وتعليمات في مجلد build-sources داخل كل درس؛ تحتاج مشروع Next.js تدريبيًا مهيأ، ولا تشمل الاعتماديات أو Root Layout.'] : []),
         ...(localLabStarterOptions(includedLocalLabs(topics)).length ? ['- افتح خيار «ابدأ بمختبر صغير حسب الأداة المتوفرة» في الفهرس؛ اختَر تجربة واحدة وسجّل المتوقع والمرصود أو لم يُنفّذ. لا تعتبر التدريب فحصًا لمشروعك.'] : []),
         ...(availability.includedLabEvidenceStudentWorksheet && availability.includedLabEvidenceHostCard ? labEvidenceArchiveReadmeLines : []),
-        ...(availability.includedAgentTaskReview && availability.includedAgentTaskStudentWorksheet && availability.includedAgentTaskProjectWorksheet ? agentTaskReadmeLines : []),
+        ...(availability.includedAgentTaskReview && availability.includedAgentTaskStudentWorksheet && availability.includedAgentTaskPrintWorksheet && availability.includedAgentTaskProjectWorksheet ? agentTaskReadmeLines : []),
         '- افتح البرومبتات الأصلية الأساسية من الفهرس عند توفرها، أو افتح كل النصوص المرفقة في `prompts/original/`، من غير تعديلات المتعلّم.',
         '- مخططات Mermaid الموجودة تحت `diagrams/` مصادر نصية، وليست صورًا. `resources/reference-guides/` يلخّص الحقول ولا يحتوي ملفات القوالب المرجعية الكاملة.',
         '- راجع `resources/availability-manifest.json` لمعرفة ما لم يُضمّن، مثل مقاطع الفيديو الخارجية. الروابط الخارجية تحتاج اتصالًا.',
@@ -1194,7 +1201,7 @@ export function buildLearningExportFiles(
       '- الدروس المرفقة مجمّعة داخل `course/topics/`. فهرس `index.html` خاص بحزمة مواد المسار فقط، ومش مرفق بهالحزمة.',
       '- ملفات التدريب المرفقة في مجلدات labs داخل الدروس، وحزم مصادر البناء في build-sources عند توفرها. اقرأ تعليمات الدرس وجهّز الأدوات قبل تشغيل أي ملف في مجلد تدريب مستقل. إذا لم يُرفق مصدر مستقل، اتبع تعليمات نسخ الكود من الشرح.',
       ...(availability.includedLabEvidenceStudentWorksheet && availability.includedLabEvidenceHostCard ? labEvidenceArchiveReadmeLines : []),
-      ...(availability.includedAgentTaskReview && availability.includedAgentTaskStudentWorksheet && availability.includedAgentTaskProjectWorksheet ? agentTaskReadmeLines : []),
+      ...(availability.includedAgentTaskReview && availability.includedAgentTaskStudentWorksheet && availability.includedAgentTaskPrintWorksheet && availability.includedAgentTaskProjectWorksheet ? agentTaskReadmeLines : []),
       '- راجع `resources/availability-manifest.json` لمعرفة المواد المتاحة والملفات غير المتوفرة.',
       '',
       `حالة سجلات التخزين: ${hasUnavailableStorage ? 'جزئية أو غير مؤكدة؛ راجع learner-data/records.json' : 'قُرئت مصادر السجلات المحلية'}.`,
