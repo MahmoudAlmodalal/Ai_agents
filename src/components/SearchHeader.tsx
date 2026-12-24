@@ -33,6 +33,11 @@ function isCatalogEscape(event: React.KeyboardEvent<HTMLInputElement>) {
 
 type SearchSelection = { start: number; end: number; direction: 'forward' | 'backward' | 'none' };
 
+function selectionOf(input: HTMLInputElement): SearchSelection {
+  return { start: input.selectionStart ?? input.value.length,
+    end: input.selectionEnd ?? input.value.length, direction: input.selectionDirection ?? 'none' };
+}
+
 function focusSearchInput(input: HTMLInputElement | null, selection?: SearchSelection) {
   if (!input) return;
   input.focus();
@@ -59,6 +64,14 @@ export const SearchHeader: React.FC<SearchHeaderProps> = ({
   const mobileToggle = React.useRef<HTMLButtonElement>(null);
   const [shortcutReady, setShortcutReady] = React.useState(false);
   const pendingMobileSelection = React.useRef<SearchSelection | undefined>(undefined);
+  const hiddenInputBlur = React.useRef<{ input: HTMLInputElement; selection: SearchSelection } | null>(null);
+  function rememberBreakpointBlur(event: React.FocusEvent<HTMLInputElement>, desktop: boolean) {
+    // A responsive display:none can blur the input before the media-query
+    // listener runs. Only remember that particular blur, not a normal Tab.
+    if (event.relatedTarget === null && window.matchMedia('(min-width: 48rem)').matches !== desktop) {
+      hiddenInputBlur.current = { input: event.currentTarget, selection: selectionOf(event.currentTarget) };
+    } else hiddenInputBlur.current = null;
+  }
 
   React.useEffect(() => {
     if (!isMobileSearchOpen) return;
@@ -73,12 +86,12 @@ export const SearchHeader: React.FC<SearchHeaderProps> = ({
     const breakpoint = window.matchMedia('(min-width: 48rem)');
     function transferFocusedSearch(event: MediaQueryListEvent) {
       const from = event.matches ? mobileInput.current : desktopInput.current;
-      if (!from || document.activeElement !== from) return;
-      const selection: SearchSelection = {
-        start: from.selectionStart ?? from.value.length,
-        end: from.selectionEnd ?? from.value.length,
-        direction: from.selectionDirection ?? 'none',
-      };
+      const blurred = hiddenInputBlur.current;
+      hiddenInputBlur.current = null;
+      if (!from) return;
+      const selection = document.activeElement === from ? selectionOf(from)
+        : document.activeElement === document.body && blurred?.input === from ? blurred.selection : undefined;
+      if (!selection) return;
       if (event.matches) focusSearchInput(desktopInput.current, selection);
       else if (isMobileSearchOpen) focusSearchInput(mobileInput.current, selection);
       else {
@@ -148,6 +161,7 @@ export const SearchHeader: React.FC<SearchHeaderProps> = ({
               <input
                 id="catalog-search-desktop"
                 ref={desktopInput}
+                onBlur={event => rememberBreakpointBlur(event, true)}
                 type="search"
                 dir="auto"
                 aria-label="ابحث في المواضيع"
@@ -307,6 +321,7 @@ export const SearchHeader: React.FC<SearchHeaderProps> = ({
                 <input
                   id="catalog-search-mobile"
                   ref={mobileInput}
+                  onBlur={event => rememberBreakpointBlur(event, false)}
                   type="search"
                   dir="auto"
                   aria-label="ابحث في المواضيع"

@@ -127,6 +127,7 @@ test('home payload omits other lesson goals but the exact preview and checklist 
   const checklistItem = 'توضح البطاقة حالة المشروع ولا تساوي النموذج الأولي بالنشر الكامل.';
   const portfolioGoal = 'إعداد docs/PORTFOLIO_ENTRY.md أو بطاقة شخصية تشرح المشروع ومساهمة الطالب وقراراته ونتائجه وحدوده مع دليل لكل رابط أو ادعاء قابل للقياس.';
   expect(html).not.toContain(portfolioGoal);
+  expect(html).not.toContain('TOKEN_UNDECIDED'); // Body-only marker beyond the preserved speech excerpt.
   // Progress counts still need the exact checklist item identities.
   expect(html).toContain(checklistItem);
   await page.goto('/');

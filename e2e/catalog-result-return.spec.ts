@@ -160,7 +160,9 @@ test('mobile no-match recovery reopens the original search without clearing it',
   await query.fill('zz-no-matching-lesson-zz');
   await query.press('Enter');
   await expect(query).toBeHidden();
+  await expect(page.getByText('لم نعثر على نتائج مطابقة', { exact: true })).toBeVisible();
   const edit = page.getByRole('button', { name: 'ارجع لتعديل البحث' });
+  await expect(edit).toBeVisible();
   expect((await edit.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await edit.press('Enter');
   await expect(query).toBeFocused();

@@ -1193,7 +1193,15 @@ test.describe('production offline bundles', () => {
     await disableHttpCache(context, fresh);
     expect((await fresh.goto('/'))?.fromServiceWorker()).toBe(true);
     const preview = fresh.locator('.home-hero-actions').getByRole('button', { name: 'معاينة سريعة' });
-    await expect(fresh.locator('.site-header-sub button[aria-label="البحث"]')).toHaveAttribute('aria-keyshortcuts', 'Alt+/');
+    const coldSearch = fresh.locator('.site-header-sub button[aria-label="البحث"]');
+    await expect(coldSearch).toHaveAttribute('aria-keyshortcuts', 'Alt+/');
+    // Cold full-text lookup must work before any preview has loaded its shared catalog.
+    await coldSearch.press('Enter');
+    const coldInput = fresh.getByRole('searchbox', { name: 'ابحث في المواضيع' });
+    await coldInput.fill('TOKEN_UNDECIDED');
+    await expect(fresh.locator('#topics article.topic-card h3 a')).toHaveAttribute('href', '/learn/agent-skills');
+    await coldInput.fill('');
+    await coldInput.press('Escape');
     await preview.press('Enter');
     const dialog = fresh.getByRole('dialog', { name: 'اختيار فكرة المشروع وتحديد MVP' });
     await expect(dialog.getByRole('button', { name: 'إغلاق', exact: true })).toBeFocused();

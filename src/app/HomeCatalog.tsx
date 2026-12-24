@@ -4,7 +4,7 @@ import React from 'react';
 import { Search, HeartCrack, ArrowLeft, BookOpen, Eye, Route, Compass, Layers, Sparkles, GraduationCap } from 'lucide-react';
 import { CATEGORY_METADATA, countTopicCategories } from '@/src/data/topicCategories';
 import type { TopicCategory, ContentType } from '@/src/types/topic';
-import { createHomeSearchIndex, type HomeCatalogTopic } from '@/src/lib/homeCatalog';
+import { type HomeCatalogTopic } from '@/src/lib/homeCatalog';
 import type { HISTORICAL_TOPICS } from '@/src/lib/topicRegistry';
 
 const CONTENT_TYPE_LABELS: Record<ContentType, string> = {
@@ -54,6 +54,8 @@ const catalogReturn = createLocalNavigationReturn<{
   query: string; category: TopicCategory; contentType: ContentType; favorites: boolean; expanded: boolean; target: string;
 }>();
 
+type SearchIndex = ReturnType<typeof import('@/src/lib/homeSearchBodies').buildHomeSearchIndex>;
+type FullSearchState = { status: 'idle' | 'loading' | 'error' } | { status: 'ready'; index: SearchIndex };
 type PreviewModule = typeof import('@/src/components/TopicDetailModal');
 type PreviewFeedback = { state: 'loading' | 'error'; slug: string; section?: 'diagram' };
 let previewModule: Promise<PreviewModule> | null = null;
@@ -107,6 +109,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
   const [selectedCategory, setSelectedCategory] = React.useState<TopicCategory>('all');
   const [selectedContentType, setSelectedContentType] = React.useState<ContentType>('all');
   const [isMobileSearchOpen, setIsMobileSearchOpen] = React.useState<boolean>(false);
+  const toggleMobileSearch = React.useCallback(() => setIsMobileSearchOpen(prev => !prev), []);
   const [isExpanded, setIsExpanded] = React.useState<boolean>(false);
   const [catalogReady, setCatalogReady] = React.useState(false);
   React.useEffect(() => setCatalogReady(true), []);
@@ -324,10 +327,27 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
   const productionLecture = showFavoritesOnly ? undefined : requestedProductionLecture;
   const outsideFavoritesLecture = showFavoritesOnly ? requestedProductionLecture : undefined;
   const hasTextSearch = hasSearchQuery && requestedLesson === null && requestedLabNumber === null && !requestedProductionLecture;
-  // Prepare search fields only when the learner first searches, and keep the
-  // same local index for subsequent searches, even after clearing the input.
-  const getSearchIndex = React.useMemo(() => createHomeSearchIndex(TOPICS), [TOPICS]);
-  const searchableTopics = hasTextSearch ? getSearchIndex() : null;
+  // Load full authored search text only for textual queries. Number/lecture/lab
+  // lookups and reading aloud remain available without this deferred chunk.
+  const [fullSearch, setFullSearch] = React.useState<FullSearchState>({ status: 'idle' });
+  const [searchAttempt, retrySearch] = React.useState(0);
+  const loadedIndex = React.useRef<{ topics: typeof TOPICS; index: SearchIndex } | null>(null);
+  React.useEffect(() => {
+    if (!hasTextSearch || loadedIndex.current?.topics === TOPICS) return;
+    let active = true;
+    setFullSearch({ status: 'loading' });
+    void import('@/src/lib/homeSearchBodies').then(module => {
+      if (!active) return;
+      const index = module.buildHomeSearchIndex(TOPICS);
+      loadedIndex.current = { topics: TOPICS, index };
+      setFullSearch({ status: 'ready', index });
+    }).catch(() => {
+      if (active) setFullSearch({ status: 'error' });
+    });
+    return () => { active = false; };
+  }, [hasTextSearch, searchAttempt, TOPICS]);
+  const searchIncomplete = hasTextSearch && (fullSearch.status !== 'ready' || loadedIndex.current?.topics !== TOPICS);
+  const searchableTopics = hasTextSearch && !searchIncomplete && fullSearch.status === 'ready' ? fullSearch.index : null;
 
   const markdownFilename = hasTextSearch ? normalizePastedFilename(searchQuery) : null;
   const matchingOutputs = React.useMemo(() => {
@@ -344,7 +364,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
   const searchMatches = React.useMemo(() => {
     const matchesQuery = compileTopicMatcher(searchQuery);
     const matches = TOPICS.filter((topic) => {
-      if (requestedProductionLecture) return false;
+      if (requestedProductionLecture || searchIncomplete) return false;
       if (requestedLesson !== null) return normalizeTopicNumber(topic.number) === requestedLesson;
       if (requestedLabNumber !== null) return Boolean(topic.localLabAnchor) && normalizeTopicNumber(topic.number) === requestedLabNumber;
       const searchFields = searchableTopics?.get(topic.id);
@@ -353,7 +373,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
     const ranked = hasTextSearch ? prioritizeExactTopicMatches(searchQuery, matches) : matches;
     if (!matchingOutputs.size) return ranked;
     return [...ranked.filter(topic => matchingOutputs.has(topic.id)), ...ranked.filter(topic => !matchingOutputs.has(topic.id))];
-  }, [hasTextSearch, searchQuery, searchableTopics, requestedLesson, requestedLabNumber, requestedProductionLecture, matchingOutputs, TOPICS]);
+  }, [hasTextSearch, searchIncomplete, searchQuery, searchableTopics, requestedLesson, requestedLabNumber, requestedProductionLecture, matchingOutputs, TOPICS]);
 
   const searchScopedTopics = React.useMemo(() => showFavoritesOnly
     ? searchMatches.filter(topic => bookmarks.includes(topic.slug) || bookmarks.includes(topic.id))
@@ -480,7 +500,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
   }, []);
 
   React.useEffect(() => {
-    if (!returnTarget || (showFavoritesOnly && storageStatus === 'loading')) return;
+    if (!returnTarget || searchIncomplete || (showFavoritesOnly && storageStatus === 'loading')) return;
     const frame = window.requestAnimationFrame(() => {
       const grid = topicGrid.current;
       const links = [grid, emptyCatalogResults.current].flatMap(region =>
@@ -498,7 +518,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
       setReturnTarget(null);
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [returnTarget, visibleTopics, requestedProductionLecture, showFavoritesOnly, storageStatus]);
+  }, [returnTarget, visibleTopics, requestedProductionLecture, showFavoritesOnly, storageStatus, searchIncomplete]);
 
   function rememberCatalogResult(event: React.MouseEvent<HTMLElement>) {
     rememberCatalogTarget(internalSameTabLink(event)?.dataset.catalogResult);
@@ -578,6 +598,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
 
   const handleSearchChange = React.useCallback((query: string) => {
     if (!query.trim()) clearSharedTopicSearch();
+    setReturnTarget(null);
     setSearchQuery(query);
   }, []);
 
@@ -680,7 +701,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
     setIsTTSActive(true);
     setTTSStatus('pending');
 
-    const plainText = `${topic.title}. ${topic.subtitle}. ${topic.summary}. ${topic.searchBody.slice(0, 1500)}`;
+    const plainText = `${topic.title}. ${topic.subtitle}. ${topic.summary}. ${topic.speechExcerpt}`;
     const utterance = new SpeechSynthesisUtterance(plainText);
     utterance.lang = 'ar-SA';
     utterance.rate = rate;
@@ -937,7 +958,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
         }}
         isTTSActive={isTTSActive}
         isMobileSearchOpen={isMobileSearchOpen}
-        onToggleMobileSearch={() => setIsMobileSearchOpen((prev) => !prev)}
+        onToggleMobileSearch={toggleMobileSearch}
         bookmarksCount={verifiedBookmarksCount}
         showFavoritesOnly={showFavoritesOnly}
         onToggleFavoritesOnly={handleToggleFavoritesOnly}
@@ -949,14 +970,14 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
         selectedContentType={selectedContentType}
         onSelectContentType={handleSelectContentType}
         totalTopicsCount={TOPICS.length}
-        filteredCount={filteredTopics.length}
+        filteredCount={searchIncomplete ? null : filteredTopics.length}
         hasProductionLecture={Boolean(productionLecture)}
         searchQuery={searchQuery}
         onResetFilters={() => resetFiltersAndFocusResults(false)}
         bookmarksCount={verifiedBookmarksCount}
         showFavoritesOnly={showFavoritesOnly}
         onToggleFavoritesOnly={handleToggleFavoritesOnly}
-        categoryCounts={categoryCounts}
+        categoryCounts={searchIncomplete ? undefined : categoryCounts}
       />
 
       {/* 3. Main Topic Explorer */}
@@ -969,7 +990,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
                 <span aria-hidden="true">❤️ </span>
                 {verifiedBookmarksCount === null
                   ? 'المفضلة: العدد غير مؤكّد'
-                  : `المفضلة: ${verifiedBookmarksCount} محفوظة · ${filteredTopics.length} ظاهرة`}
+                  : `المفضلة: ${verifiedBookmarksCount} محفوظة${searchIncomplete ? ' · نتائج البحث غير مؤكّدة' : ` · ${filteredTopics.length} ظاهرة`}`}
               </p>
               <p id="catalog-favorites-exit-hint" className="mt-1 leading-5 text-[var(--text-muted)]">الخروج من المفضلة ما بيمسح المحفوظات، وبخلّي البحث وفلاتر القسم والنوع زي ما هي.</p>
             </div>
@@ -1065,7 +1086,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
                 </span>
               )}
               <span className="text-[11px] text-[var(--text-muted)] font-mono">
-                {productionLecture ? 'نتيجة من مسار الإنتاج' : `(${filteredTopics.length} من أصل ${TOPICS.length} موضوعاً)`}
+                {productionLecture ? 'نتيجة من مسار الإنتاج' : searchIncomplete ? 'عدد النتائج غير مؤكّد' : `(${filteredTopics.length} من أصل ${TOPICS.length} موضوعاً)`}
               </span>
             </div>
 
@@ -1115,7 +1136,25 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
             {editCatalogSearch()}
           </aside>
         )}
-        {labNumberUnavailable ? (
+        {searchIncomplete ? (
+          <section aria-labelledby="catalog-full-search-title" className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4">
+            <h3 id="catalog-full-search-title" role="status" className="font-black text-[var(--text-main)]">
+              {fullSearch.status === 'error' ? 'تعذّر تحميل نصوص البحث الكامل' : 'جارٍ تجهيز نصوص البحث الكامل…'}
+            </h3>
+            <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">
+              {fullSearch.status === 'error' ? 'ما قدرنا نفحص كل نصوص الدروس. هذا لا يعني أن نتائج البحث صفر.' : 'سنبحث في نصوص الدروس كاملة على هذا الجهاز. عبارة البحث والفلاتر ستبقى كما هي.'}
+            </p>
+            {fullSearch.status === 'error' && <button type="button" onClick={() => {
+              document.getElementById('active-filter-bar')?.focus({ preventScroll: true });
+              setFullSearch({ status: 'loading' });
+              retrySearch(n => n + 1);
+            }} className="mt-2 min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">جرّب تحميل البحث مرة ثانية</button>}
+            {fullSearch.status === 'error' && <div className="flex flex-wrap gap-2">
+              {editCatalogSearch()}
+              <a href="/learn#learn-stage-index" className="mt-2 inline-flex min-h-[44px] items-center rounded-lg px-3 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">تصفّح الدروس حسب المرحلة</a>
+            </div>}
+          </section>
+        ) : labNumberUnavailable ? (
           <div ref={emptyCatalogResults} onClickCapture={rememberCatalogResult} className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4">
             <h3 id="catalog-empty-results-title" tabIndex={-1} className="rounded-md font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
               {requestedLabTopic ? 'هذا الموضوع موجود، لكن لا يوجد له مختبر مفهرس' : 'لا يوجد موضوع بهذا الرقم في المسار الأساسي'}

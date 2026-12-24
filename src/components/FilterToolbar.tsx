@@ -9,7 +9,7 @@ interface FilterToolbarProps {
   selectedContentType: ContentType;
   onSelectContentType: (contentType: ContentType) => void;
   totalTopicsCount: number;
-  filteredCount: number;
+  filteredCount: number | null;
   hasProductionLecture: boolean;
   searchQuery: string;
   onResetFilters: () => void;
@@ -124,7 +124,7 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
 
           {CATEGORY_METADATA.map((cat) => {
             const active = selectedCategory === cat.id;
-            const count = categoryCounts?.[cat.id] ?? 0;
+            const count = categoryCounts?.[cat.id] ?? (filteredCount === null ? '؟' : 0);
             return (
               <button
                 key={cat.id}
@@ -186,13 +186,14 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
                 {showFavoritesOnly ? (
                   <span className="text-rose-600 dark:text-rose-400 font-bold">المفضلة: </span>
                 ) : null}
-                {showFavoritesOnly && bookmarksCount === null ? '؟' : <>
+                {filteredCount === null || (showFavoritesOnly && bookmarksCount === null) ? '؟' : <>
                   <strong className="text-[var(--text-main)] font-mono">{filteredCount}</strong>/{totalTopicsCount}
                 </>}
               </span>
             )}
             <span className="sr-only" aria-live="polite" aria-atomic="true">
               {hasProductionLecture ? 'نتيجة البحث: محاضرة واحدة من مسار الإنتاج'
+                : filteredCount === null ? 'عدد نتائج البحث غير مؤكّد'
                 : showFavoritesOnly ? bookmarksCount === null ? 'عدد نتائج المفضلة غير مؤكّد' : `المفضلة: ${filteredCount} من ${totalTopicsCount} موضوعًا`
                 : `نتائج التصفية: ${filteredCount} من ${totalTopicsCount} موضوعًا`}
             </span>

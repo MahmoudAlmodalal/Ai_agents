@@ -8,9 +8,10 @@ export type HomeCatalogTopic = Pick<TopicItem,
   'stageTag' | 'summary' | 'outputs' | 'tags' | 'contentTypes' | 'diagramCount' | 'promptCount' |
   'codeSnippetCount' | 'checklistCount' | 'readingTimeMinutes' | 'checklist' |
   'publicationStatus'
-> & { searchBody: string; localLabAnchor?: string };
+> & { speechExcerpt: string; localLabAnchor?: string };
 
-/** Exact plain-text body for existing offline search and reading aloud, not lesson markup.
+/** Only the existing speech excerpt, not every complete search body.
+ * Full-text search is loaded on demand from the authored catalog.
  * Checklist text is required to match the existing semantic identities in the
  * progress summary. The first topic’s goal alone is passed to the hero; other
  * goals are already available from the deferred preview/full lesson.
@@ -24,7 +25,7 @@ export function toHomeCatalogTopic(topic: TopicItem): HomeCatalogTopic {
   return {
     id, number, slug, title, subtitle, category, categoryName, stageTag, summary, outputs,
     tags, contentTypes, diagramCount, promptCount, codeSnippetCount, checklistCount,
-    readingTimeMinutes, checklist, publicationStatus, searchBody: stripHtml(topic.htmlContent),
+    readingTimeMinutes, checklist, publicationStatus, speechExcerpt: stripHtml(topic.htmlContent).slice(0, 1500),
   };
 }
 
@@ -33,7 +34,7 @@ export function toHomeCatalogTopic(topic: TopicItem): HomeCatalogTopic {
  * The mounted catalog's immutable authored topics keep that index across clears,
  * number lookups, and filter changes; a new topic list gets its own index.
  */
-export function createHomeSearchIndex(topics: readonly HomeCatalogTopic[]) {
+export function createHomeSearchIndex(topics: readonly HomeCatalogTopic[], bodyFor: (topic: HomeCatalogTopic) => string) {
   let index: Map<string, ReturnType<typeof buildTopicSearchFields>> | undefined;
   return () => {
     if (!index) {
@@ -41,7 +42,7 @@ export function createHomeSearchIndex(topics: readonly HomeCatalogTopic[]) {
         topic.id,
         buildTopicSearchFields([
           topic.title, topic.subtitle, topic.slug, topic.stageTag, topic.summary,
-          topic.tags.join(' '), topic.searchBody,
+          topic.tags.join(' '), bodyFor(topic),
         ]),
       ]));
     }
