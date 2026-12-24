@@ -605,11 +605,13 @@ function courseArchiveIndex(groups: CourseArchiveGroup[], includePracticeSheet: 
   for (const entry of numberedTopics) numberCounts.set(entry.number, (numberCounts.get(entry.number) ?? 0) + 1);
   const numberLinks = numberedTopics.filter(entry => numberCounts.get(entry.number) === 1)
     .sort((a, b) => Number(a.number) - Number(b.number));
+  const returnToSections = '<a class="back-link" href="#archive-section-nav">ارجع لاختصارات أقسام الحزمة</a>';
   const numberIndex = numberLinks.length ? `<details class="archive-number-index">
 <summary id="archive-number-index">بعرف رقم الموضوع (${numberLinks.length})</summary>
 <p id="archive-number-help">هاي أرقام مواضيع المسار الأساسية المرفقة ذات الرقم غير المكرر، مش أرقام محاضرات الإنتاج. الرقم بيوصلك لبطاقة الدرس حتى تختار الشرح أو الملخص؛ ما بيفتح ملف لحاله.</p>
 <nav aria-label="اختصارات أرقام المواضيع المرفقة" aria-describedby="archive-number-help" class="archive-number-grid">${numberLinks.map(({ topic }) =>
     `<a href="#${escapeHtmlAttribute(archiveLessonRowId(topic.slug))}" aria-label="موضوع ${escapeHtmlAttribute(topic.number)}: ${escapeHtmlAttribute(topic.title)}"><bdi dir="ltr">${escapeHtmlText(topic.number)}</bdi></a>`).join('')}</nav>
+${returnToSections}
 </details>` : '';
 
   const groupLinks = groups.map(group => `<li><a href="#${escapeHtmlAttribute(group.id)}">${label(group)}</a></li>`).join('\n');
@@ -658,6 +660,10 @@ ${numberIndex ? '<a class="back-link" href="#archive-number-index">ارجع لف
   main { margin: auto; max-width: 48rem; }
   a { overflow-wrap: anywhere; }
   li { margin: .25rem 0; }
+  .section-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.25rem), 1fr)); gap: .5rem; padding: 0; list-style: none; }
+  .section-links li { min-inline-size: 0; margin: 0; }
+  .section-links a { display: flex; flex-wrap: wrap; align-content: center; align-items: center; justify-content: center; column-gap: .25rem; box-sizing: border-box; min-block-size: 44px; min-inline-size: 44px; block-size: 100%; padding: .35rem .5rem; text-align: center; border: 1px solid GrayText; border-radius: .5rem; }
+  .archive-section-nav:target { outline: 2px solid currentColor; outline-offset: .2rem; }
   .group-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: .5rem; padding: 0; list-style: none; }
   .group-links a, .back-link { display: flex; align-items: center; min-block-size: 44px; padding: .25rem .65rem; }
   .worksheet-file-link { flex-wrap: wrap; gap: .35rem; }
@@ -682,7 +688,15 @@ ${numberIndex ? '<a class="back-link" href="#archive-number-index">ارجع لف
 <p>فكّ ضغط الحزمة أولًا واترك المجلدات في أماكنها. هذه روابط لقراءة الدروس من الملفات المحلية. ما هو مرفق في الحزمة يفتح كملف محلي. إذا ظهر «على الموقع» داخل درس، افتح المسار المذكور من موقع المسار.</p>
 ${includePracticeSheet ? `<aside class="archive-group" aria-label="بداية اختيارية"><a class="back-link" href="${archivePracticeSheet.path}">${archivePracticeSheet.title}</a><p>تمرين قصير على دليل اختبار واحد، مع مساحة للكتابة على الورق.</p></aside>` : ''}
 ${starterLabs.length ? '<aside class="archive-group" aria-label="أول مختبر"><a class="back-link" href="#archive-first-lab">ابدأ بمختبر صغير حسب الأداة المتوفرة</a><p>اختَر تجربة واحدة من المختبرات المرفقة. ما بتحتاج مشروعًا كاملًا للبدء.</p></aside>' : ''}
-<nav aria-label="أقسام الحزمة"><a href="#archive-resource-scope">شو بيفتح بدون نت؟</a> · <a href="#drafts">مسودات Markdown</a> · <a href="#production-worksheets">قوالب محاضرات الإنتاج</a>${labs.length ? ' · <a href="#archive-local-labs">مختبرات التشغيل المحلي</a>' : ''}${corePromptLinks.length ? ' · <a href="#original-core-prompts">البرومبتات الأصلية الأساسية</a>' : ''} · <a href="#lessons">الدروس</a>${numberIndex ? ' · <a href="#archive-number-index">أرقام المواضيع</a>' : ''}</nav>
+<nav id="archive-section-nav" class="archive-section-nav" tabindex="-1" aria-label="أقسام الحزمة">
+<ul class="section-links"><li><a href="#archive-resource-scope">شو بيفتح بدون نت؟</a></li>
+<li><a href="#drafts">مسودات <bdi dir="ltr">Markdown</bdi></a></li>
+<li><a href="#production-worksheets">قوالب محاضرات الإنتاج</a></li>
+${labs.length ? '<li><a href="#archive-local-labs">مختبرات التشغيل المحلي</a></li>' : ''}
+${corePromptLinks.length ? '<li><a href="#original-core-prompts">البرومبتات الأصلية الأساسية</a></li>' : ''}
+<li><a href="#lessons">الدروس</a></li>
+${numberIndex ? '<li><a href="#archive-number-index">أرقام المواضيع</a></li>' : ''}
+</ul></nav>
 ${numberIndex}
 <aside class="archive-group" aria-labelledby="archive-resource-scope">
 <h2 id="archive-resource-scope" tabindex="-1">شو بيفتح بدون نت؟</h2>
@@ -701,11 +715,13 @@ ${numberIndex}
   </ol>
   <a class="back-link" href="#lessons">ارجع لقائمة الدروس المرفقة</a>
 </details>
+${returnToSections}
 </aside>
 <section aria-labelledby="drafts">
 <h2 id="drafts" tabindex="-1">مسودات Markdown</h2>
 <p>مسودات تعليمية فارغة وليست ملفات مشروعك أو القوالب المرجعية الأربعة عشر. ملف الحزمة هو نقطة البداية؛ انسخ منه لملف مشروعك قبل التعبئة. إذا بدك تشارك المواد، شارك ملف <bdi dir="ltr">ZIP</bdi> الأصلي من لوحة تعلّمي، مش مجلدًا فكّيت ضغطه وضفت فيه ملاحظات أو أدلة خاصة.</p>
 ${drafts}
+${returnToSections}
 </section>
 <section class="archive-group" aria-labelledby="production-worksheets">
 <h2 id="production-worksheets" tabindex="-1">قوالب محاضرات الإنتاج</h2>
@@ -722,11 +738,13 @@ ${productionWorksheetResources.map(item => `<details>
 <p>ملف فارغ تجمع فيه روابط أدلتك. هو منفصل عن قوالب المحاضرات السبعة، ولا يتضمن سجلاتك.</p>
 <a class="back-link worksheet-file-link" href="./${escapeHtmlAttribute(portfolioEvidenceResource.path)}">افتح الفهرس المرفق: <bdi dir="ltr">${escapeHtmlText(portfolioEvidenceResource.filename)}</bdi></a>
 </aside>
+${returnToSections}
 </section>
 ${corePromptLinks.length ? `<section class="archive-group" aria-labelledby="original-core-prompts">
 <h2 id="original-core-prompts" tabindex="-1">البرومبتات الأصلية الأساسية</h2>
 <p>هاي نصوص البرومبتات من المكتبة كما وردت في المصدر، بدون تخصيصاتك أو تفاصيل مشروعك. افتح الملف من الفهرس ثم عدّل نسخة منه إذا احتجت.</p>
 <ul>${corePromptLinks.join('\n')}</ul>
+${returnToSections}
 </section>` : ''}
  ${labs.length ? `<section class="archive-group" aria-labelledby="archive-local-labs">
 <h2 id="archive-local-labs" tabindex="-1">مختبرات التشغيل المحلي (${labs.length})</h2>
@@ -787,11 +805,13 @@ ${hasAgentTaskReviewLabs(labs) ? `<aside aria-labelledby="archive-agent-task-rev
 <p>ثلاثة شواهد مترابطة عن Agent وSkill وMCP في حالة تدريبية واحدة. ورقة الأسئلة تشمل مفتاحًا منفصلًا وحقول مشروع فارغة.</p>
 <a class="back-link worksheet-file-link" href="./${escapeHtmlAttribute(agentTaskReviewResource.path)}">افتح ورقة مراجعة المهمة (تشمل الإجابة)</a>
 </aside>` : ''}
+${returnToSections}
 </section>` : ''}
 <section aria-labelledby="lessons"><h2 id="lessons" tabindex="-1">الدروس حسب مجموعات المسار</h2>
 <p>اضغط عنوان الدرس عشان تقرأ الشرح. «ملخص Markdown» يفتح ملفًا نصيًا فيه الهدف وخطوات التطبيق والمخرجات، مش الشرح الكامل أو سجلاتك.</p>
 <nav aria-label="اقفز إلى مجموعة دروس"><ul class="group-links">${groupLinks}</ul></nav>
 ${sections}
+${returnToSections}
 </section>
 </main></body></html>
 `;

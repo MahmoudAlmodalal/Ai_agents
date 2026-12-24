@@ -85,7 +85,8 @@ test('the seven production worksheets, portfolio index and four original prompts
     await reader.getByRole('link', { name: 'البرومبتات الأصلية الأساسية', exact: true }).press('Enter');
     await expect(reader).toHaveURL(index + '#original-core-prompts');
     const originals = reader.getByRole('region', { name: 'البرومبتات الأصلية الأساسية' });
-    await expect(originals.getByRole('link')).toHaveCount(4);
+    await expect(originals.getByRole('list').getByRole('link')).toHaveCount(4);
+    await expect(originals.getByRole('link', { name: 'ارجع لاختصارات أقسام الحزمة', exact: true })).toHaveAttribute('href', '#archive-section-nav');
     const files = inspectWithPythonZipfile(await archive.path());
     for (const [letter, slug] of prompts) {
       const prompt = originals.getByRole('link', { name: new RegExp(`^Prompt ${letter} `) });
@@ -478,6 +479,43 @@ test.describe('Learner dashboard and export', () => {
     const localIndex = pathToFileURL(testInfo.outputPath('opened-materials', 'index.html')).href;
     await reader.setViewportSize({ width: 320, height: 800 });
     await reader.goto(localIndex);
+    const sectionNav = reader.getByRole('navigation', { name: 'أقسام الحزمة', exact: true });
+    const sectionLinks = [
+      ['شو بيفتح بدون نت؟', 'archive-resource-scope'],
+      ['مسودات Markdown', 'drafts'],
+      ['قوالب محاضرات الإنتاج', 'production-worksheets'],
+      ['مختبرات التشغيل المحلي', 'archive-local-labs'],
+      ['البرومبتات الأصلية الأساسية', 'original-core-prompts'],
+      ['الدروس', 'lessons'],
+      ['أرقام المواضيع', 'archive-number-index'],
+    ] as const;
+    await expect(sectionNav.getByRole('listitem')).toHaveCount(sectionLinks.length);
+    await expect(sectionNav.getByRole('link')).toHaveCount(sectionLinks.length);
+    for (const [name, targetId] of sectionLinks) {
+      const link = sectionNav.getByRole('link', { name, exact: true });
+      await expect(link).toHaveAttribute('href', '#' + targetId);
+      const box = (await link.boundingBox())!;
+      expect(box.height, name).toBeGreaterThanOrEqual(44);
+      expect(box.width, name).toBeGreaterThanOrEqual(44);
+      expect(await link.evaluate(element => element.getClientRects().length), name).toBe(1);
+      await link.press('Enter');
+      await expect(reader).toHaveURL(localIndex + '#' + targetId);
+      const target = reader.locator('#' + targetId);
+      await expect(target).toBeFocused();
+      await expect(target).toBeInViewport();
+      if (targetId === 'archive-number-index' && (await target.locator('..').getAttribute('open')) === null) {
+        await target.press('Enter');
+      }
+      const back = target.locator('..').getByRole('link', { name: 'ارجع لاختصارات أقسام الحزمة', exact: true });
+      await expect(back).toHaveAttribute('href', '#archive-section-nav');
+      expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await back.press('Enter');
+      await expect(sectionNav).toBeFocused();
+      await expect(sectionNav).toBeInViewport();
+      expect(await reader.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    }
+    const numberSummary = reader.locator('#archive-number-index');
+    if ((await numberSummary.locator('..').getAttribute('open')) !== null) await numberSummary.press('Enter');
     const starterJump = reader.getByRole('link', { name: 'ابدأ بمختبر صغير حسب الأداة المتوفرة', exact: true });
     expect((await starterJump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await starterJump.press('Enter');

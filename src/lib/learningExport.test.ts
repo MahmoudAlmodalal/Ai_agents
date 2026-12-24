@@ -279,7 +279,7 @@ test('both archives include the exact blank course drafts separately from refere
     }
   }
   const index = readTextFile(exports[0], 'index.html');
-  assert.match(index, /href="#drafts">مسودات Markdown/);
+  assert.match(index, /href="#drafts">مسودات <bdi dir="ltr">Markdown<\/bdi>/);
   assert.match(index, /لا تستبدل مجلدًا فيه ملاحظاتك أو قوالب عبّيتها/);
   assert.match(index, /href="#lessons">ارجع لقائمة الدروس المرفقة/);
   assert.match(index, /href="#production-worksheets">قوالب محاضرات الإنتاج/);
@@ -443,6 +443,12 @@ test('local lab indexes only reference included authored lesson targets, not sta
   const materials = buildCourseMaterialsExportFiles('2026-12-23T00:00:00Z', [git, python], [], [], []);
   const index = readTextFile(materials, 'index.html');
   assert.match(index, /مختبرات التشغيل المحلي \(2\)/);
+  const sections = index.match(/<nav id="archive-section-nav"[^>]*>(.*?)<\/nav>/s)?.[1];
+  assert.ok(sections);
+  assert.deepEqual([...sections.matchAll(/<li><a href="#([^"]+)"/g)].map(match => match[1]),
+    ['archive-resource-scope', 'drafts', 'production-worksheets', 'archive-local-labs', 'lessons', 'archive-number-index']);
+  assert.match(index, /id="archive-section-nav"[^>]*tabindex="-1"/);
+
   const starterSection = index.match(/<section class="archive-group" aria-labelledby="archive-first-lab">(.*?)<\/section>/s)?.[1];
   assert.ok(starterSection);
   assert.match(index, /href="#archive-first-lab"/);
