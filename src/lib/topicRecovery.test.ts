@@ -117,7 +117,8 @@ test('explicit lab recovery uses only a known indexed topic target and separates
     { slug: 'frontend-incremental-implementation', title: 'Frontend Implementation', number: '37', localLabAnchor: 'frontend-catalog-local-lab' },
     { slug: 'project-idea-mvp', title: 'Project Idea', number: '01', localLabAnchor: 'mvp-journey-local-lab' },
     { slug: 'discovery-grill-me', title: 'Grill Me', number: '02', localLabAnchor: 'discovery-decision-local-lab' },
-    { slug: 'prd-specification', title: 'PRD', number: '03' },
+    { slug: 'prd-specification', title: 'PRD', number: '03', localLabAnchor: 'prd-acceptance-local-lab' },
+    { slug: 'srs', title: 'SRS', number: '04' },
   ];
   for (const query of ['مختبر ٥٢', 'Lab #52', 'مختبر رقم ۰۵۲']) {
     assert.equal(matchLocalLabRecovery(query, sample)?.href, '/learn/vercel-frontend-deployment#next-public-build-proof');
@@ -130,7 +131,8 @@ test('explicit lab recovery uses only a known indexed topic target and separates
   assert.equal(matchLocalLabRecovery('مختبر ٣٧', sample)?.href, '/learn/frontend-incremental-implementation#frontend-catalog-local-lab');
   assert.equal(matchLocalLabRecovery('مختبر ٠٢', sample)?.href, '/learn/discovery-grill-me#discovery-decision-local-lab');
   assert.equal(matchLocalLabRecovery('مختبر ٠١', sample)?.href, '/learn/project-idea-mvp#mvp-journey-local-lab');
-  assert.deepEqual(matchLocalLabRecovery('مختبر ٠٣', sample), { number: '3', topic: sample[8], href: null });
+  assert.equal(matchLocalLabRecovery('مختبر ٠٣', sample)?.href, '/learn/prd-specification#prd-acceptance-local-lab');
+  assert.deepEqual(matchLocalLabRecovery('مختبر ٠٤', sample), { number: '4', topic: sample[9], href: null });
   assert.deepEqual(matchLocalLabRecovery('مختبر ٩٩', sample), { number: '99', topic: null, href: null });
   assert.equal(matchLocalLabRecovery('درس ٥٢', sample), null);
   assert.equal(matchLocalLabRecovery('محاضرة ٢٠', sample), null);
