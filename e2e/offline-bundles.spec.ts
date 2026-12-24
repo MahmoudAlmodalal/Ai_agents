@@ -1115,6 +1115,7 @@ test.describe('production offline bundles', () => {
     expect(requested.has(shell.runtime!)).toBe(false);
     const saved = await activeBundle(page, 'project-idea-mvp');
     expect(saved?.missingAssets).toEqual([]);
+    expect(saved?.payload.contentVersion).toBe(3);
     expect(saved?.manifest.assets).toContain(shell.runtime);
     await page.evaluate(cacheName => caches.delete(cacheName), shell.cacheName);
     await page.close();
@@ -1124,6 +1125,8 @@ test.describe('production offline bundles', () => {
     await disableHttpCache(context, fresh);
     expect((await fresh.goto('/learn/project-idea-mvp'))?.fromServiceWorker()).toBe(true);
     await expect(fresh.getByRole('region', { name: 'الشرح الكامل' })).toBeVisible();
+    await expect(fresh.locator('#mvp-journey-local-lab').locator('..').locator('pre code')).toContainText('product-test=not-run');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
     await expect(fresh.getByRole('button', { name: 'إزالة النسخة المحفوظة بدون إنترنت', exact: true })).toBeVisible();
   });
 

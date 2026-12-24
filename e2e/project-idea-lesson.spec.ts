@@ -40,11 +40,17 @@ test('first-topic full reader and preview expose the same worked lesson and own-
   await page.goto('/learn/project-idea-mvp');
   const fullLesson = page.locator('article #topic-01');
   await expectUsableLesson(fullLesson);
-  const fullText = (await fullLesson.innerText()).replace(/\s+/g, ' ').trim();
+  const fullText = (await fullLesson.evaluate(element => {
+    const authored = element.cloneNode(true) as HTMLElement;
+    // The full reader adds links to its own index; the preview has no such index.
+    for (const link of authored.querySelectorAll('a[href^="#reader-example-index-link-"]')) link.parentElement?.remove();
+    return authored.textContent ?? '';
+  })).replace(/\s+/g, ' ').trim();
 
   const previewLesson = await openPreview(page);
   await expectUsableLesson(previewLesson);
-  expect((await previewLesson.innerText()).replace(/\s+/g, ' ').trim()).toEqual(fullText);
+  await expect(previewLesson.locator('a[href^="#reader-example-index-link-"]')).toHaveCount(0);
+  expect((await previewLesson.textContent())!.replace(/\s+/g, ' ').trim()).toEqual(fullText);
 });
 
 for (const reader of ['full reader', 'preview'] as const) {
