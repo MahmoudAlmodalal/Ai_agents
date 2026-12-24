@@ -488,7 +488,7 @@ git ls-remote --exit-code origin refs/heads/docs/srs-specification</code></pre>
 
         <section class="callout note" aria-labelledby="github-local-remote-lab">
           <h4 id="github-local-remote-lab" class="text-lg font-black">جرّب الفرق بين Commit وPush بدون حساب GitHub</h4>
-          <p class="mt-2 leading-7">إذا بدك تشوف الفرق بنفسك قبل ما ترفع مشروعك، هاي تجربة في مجلّد مؤقت جديد. مستودع <bdi dir="ltr"><code>remote.git</code></bdi> على نفس الجهاز يمثّل الطرف البعيد. ما في اتصال بـ GitHub أو تغيير لمستودع مشروعك. استخدم Bash (مثل Git Bash) وGit إصدار 2.32 أو أحدث. شغّل المقطع كاملًا، مش أوامر الدفع مفصولة عنه.</p>
+          <p class="mt-2 leading-7">إذا بدك تشوف الفرق بنفسك قبل ما ترفع مشروعك، هاي تجربة في مجلّد مؤقت جديد. مستودع <bdi dir="ltr"><code>remote.git</code></bdi> على نفس الجهاز يمثّل الطرف البعيد. ما في اتصال بـ GitHub أو تغيير لمستودع مشروعك. استخدم Bash (مثل Git Bash) وGit إصدار 2.32 أو أحدث. احفظ المقطع كاملًا في ملف تدريب <bdi dir="ltr"><code>git_local_lab.sh</code></bdi> وشغّله بــ <bdi dir="ltr"><code>bash git_local_lab.sh</code></bdi>، مش أوامر الدفع مفصولة عنه. يستخدم بيئة Git جديدة وقالبًا فارغًا بدل إعداداتك وملفات hooks الشخصية، ويجيز نقل Git عبر ملفات محلية فقط.</p>
           <p class="mt-2 leading-7"><strong>قبل التشغيل، توقّع:</strong> أول Commit يحفظ محليًا فقط. بعد الدفع المحلي، الطرف التجريبي فيه النسخة A. بعد Commit النسخة B بدون دفع جديد، شو بيعطي كل مرجع؟</p>
           <div class="code-container my-3" dir="ltr">
             <div class="code-header">
@@ -499,11 +499,14 @@ git ls-remote --exit-code origin refs/heads/docs/srs-specification</code></pre>
 set -eu
 lab=$(mktemp -d)
 echo "Training folder: $lab"
-unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR
-export GIT_CONFIG_NOSYSTEM=1
-export GIT_CONFIG_GLOBAL=/dev/null
-git init --bare --initial-branch=main "$lab/remote.git"
-git init --initial-branch=docs/srs-specification "$lab/work"
+mkdir "$lab/home" "$lab/empty"
+env -i PATH="$PATH" HOME="$lab/home" \\
+  GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null \\
+  GIT_ALLOW_PROTOCOL=file LC_ALL=C bash -s -- "$lab" &lt;&lt;'LAB'
+set -eu
+lab="$1"
+git init --bare --initial-branch=main --template="$lab/empty" "$lab/remote.git"
+git init --initial-branch=docs/srs-specification --template="$lab/empty" "$lab/work"
 git -C "$lab/work" config --local user.name "Training Learner"
 git -C "$lab/work" config --local user.email "learner@example.invalid"
 git -C "$lab/work" remote add origin "$lab/remote.git"
@@ -536,6 +539,7 @@ echo "3. Local commit B; training remote still has A"
 git -C "$lab/work" rev-parse HEAD
 git -C "$lab/work" ls-remote --exit-code origin refs/heads/docs/srs-specification
 echo "End of local exercise; no GitHub upload"
+LAB
 )</code></pre>
           </div>
           <dl class="grid gap-2 mt-3 text-sm leading-7">

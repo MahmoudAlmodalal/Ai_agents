@@ -159,19 +159,21 @@ export const topic24CodingAgentHtml = `
     <h4 id="agent-staged-review-local-lab" class="text-lg font-black">مختبر مراجعة الوكيل: الفرق المجهّز والجديد والملف الذي لا يظهر في diff</h4>
     <p class="mt-2 leading-7">حوّل التمرين السابق لتجربة Git فعلية في مجلد تدريبي جديد. نفترض أنك جهّزت تعديل نص الزر قبل المهمة. نمثّل شغل الوكيل يدويًا فقط: غيّر المسافة المطلوبة إلى 8، وأزال إطار التركيز دون طلب، وأضاف ملف ملاحظات جديد. ما في نموذج AI حقيقي هنا؛ لازم نكتشف حدود التغيير من الحالة والسطور نفسها.</p>
     <p class="mt-2 leading-7"><strong>توقّع:</strong> هل اللقطة بعد المهمة تحتوي تعديلك الأصلي في منطقة التجهيز؟ وهل <code dir="ltr">git diff HEAD --name-only</code> لحاله بيظهر الملف الجديد غير المتتبّع؟</p>
-    <p class="mt-2 leading-7">شغّل المقطع كاملًا باستخدام Bash وGit 2.32 أو أحدث. ينشئ مجلدًا تدريبيًا مؤقتًا ويضبط هوية اصطناعية محلية، ويكتب ملفات نصية جديدة فقط. لا تفصل أوامر الكتابة عن إنشاء المجلد، ولا تستخدم مستودع مشروعك. لا اتصال خارجي أو دفع أو دمج أو حذف ملفات موجودة.</p>
+    <p class="mt-2 leading-7">احفظ المقطع كاملًا في ملف تدريب <bdi dir="ltr"><code>agent_staged_review_lab.sh</code></bdi> وشغّله بـ <bdi dir="ltr"><code>bash agent_staged_review_lab.sh</code></bdi> باستخدام Bash وGit 2.32 أو أحدث. يستخدم بيئة Git جديدة وقالبًا فارغًا، دون توريث إعدادات أو hooks من مستودعاتك. ينشئ مجلدًا تدريبيًا مؤقتًا ويضبط هوية اصطناعية محلية، ويكتب ملفات نصية جديدة فقط. لا تفصل أوامر الكتابة عن إنشاء المجلد، ولا تستخدم مستودع مشروعك. لا اتصال خارجي أو دفع أو دمج أو حذف ملفات موجودة.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Bash · Git · simulated agent review</span><button class="copy-btn" type="button" aria-label="نسخ مختبر مراجعة تغييرات الوكيل">نسخ</button></div>
       <pre class="code-content"><code>(
 set -eu
 lab=$(mktemp -d)
 echo "Training folder: $lab"
-unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR
-unset GIT_CONFIG_COUNT GIT_CONFIG_PARAMETERS
-export GIT_CONFIG_NOSYSTEM=1
-export GIT_CONFIG_GLOBAL=/dev/null
-git init --template= --initial-branch=training "$lab"
-cd "$lab"
+mkdir "$lab/home" "$lab/empty"
+env -i PATH="$PATH" HOME="$lab/home" \\
+  GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null \\
+  GIT_ALLOW_PROTOCOL=file LC_ALL=C bash -s -- "$lab" &lt;&lt;'LAB'
+set -eu
+lab="$1"
+git init --template="$lab/empty" --initial-branch=training "$lab/work"
+cd "$lab/work"
 git config --local user.name "Training Learner"
 git config --local user.email "learner@example.invalid"
 git config --local core.autocrlf false
@@ -226,6 +228,7 @@ STATUS
 )
 test "$(git status --porcelain=v1 --untracked-files=all)" = "$expected"
 echo "Staged human change preserved; review unexpected unstaged changes"
+LAB
 )</code></pre>
     </div>
     <div class="grid gap-2 sm:grid-cols-2 mt-3 text-sm leading-7">

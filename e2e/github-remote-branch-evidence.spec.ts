@@ -80,7 +80,7 @@ for (const javaScriptEnabled of [true, false]) {
       const script = lab.locator('pre code');
       const code = await script.textContent();
       expect(code).toContain('lab=$(mktemp -d)');
-      expect(code).toContain('git init --bare --initial-branch=main "$lab/remote.git"');
+      expect(code).toContain('git init --bare --initial-branch=main --template="$lab/empty" "$lab/remote.git"');
       expect(code).toContain('git -C "$lab/work" remote add origin "$lab/remote.git"');
       expect(code).toContain('test "$code" -eq 2');
       expect(code).toContain('git -C "$lab/work" push -u origin docs/srs-specification');
