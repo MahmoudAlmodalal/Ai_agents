@@ -435,6 +435,19 @@ test('local course index links each bundled lesson once and only shows non-empty
 });
 
 
+test('archive strips actual event attributes without treating content as markup or damaging code', () => {
+  const src = 'REQUESTS = ("request-A", "request-B")\nONE = ("request-A", "camera")\nconst online = true;\nconst text = &quot;onchange = x&quot;;';
+  const html = prepareStandaloneLessonMarkup('<div title="example onclick = x" onclick="if (1 > 0) alert(1)" onmouseover=demo()>text</div><pre><code>' + src + '</code></pre>');
+  assert.match(html, /<div title="example onclick = x">text<\/div>/);
+  assert.ok(html.includes('<code>' + src + '</code>'));
+  assert.ok(html.includes(src + '</textarea>'));
+  // Verify every canonical source block, not just the new Python example.
+  const codeBlocks = (markup: string) => Array.from(markup.matchAll(/<pre\b[^>]*>\s*<code\b[^>]*>([\s\S]*?)<\/code>\s*<\/pre>/gi), match => match[1]);
+  for (const topic of getAllTopics()) {
+    assert.deepEqual(codeBlocks(prepareStandaloneLessonMarkup(topic.htmlContent)), codeBlocks(topic.htmlContent), topic.slug);
+  }
+});
+
 test('offline keyboard fields retain escaped code, line breaks and actual text without syntax markup', () => {
   const code = '<pre dir="ltr"><code>\n<span>const</span> closing = &quot;&lt;/textarea&gt;&quot;;<br>النتيجة &amp; السجل</code></pre>';
   const html = prepareStandaloneLessonMarkup(code);

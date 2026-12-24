@@ -1844,7 +1844,11 @@ test.describe('production offline bundles', () => {
     const authoredDiagram = fresh.locator('.code-container').filter({ has: fresh.getByRole('button', { name: 'نسخ كود النموذج المفاهيمي' }) });
     await expect(authoredDiagram.locator('pre')).toContainText(expected);
     await expect(authoredDiagram.locator('pre code')).toContainText('(Student)<br/>المستعير');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
+    const lab = fresh.getByRole('region', { name: 'مختبر محلي: هل العينة تثبت تعددية العلاقة؟' });
+    await expect(lab.locator('pre code')).toContainText('rule-open');
+    await expect(lab.locator('pre code')).toContainText('incomplete-sample');
+    await expect(lab).toContainText('لا نستخرج قاعدة من العينة');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
 

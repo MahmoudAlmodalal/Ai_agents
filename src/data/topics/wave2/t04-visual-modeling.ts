@@ -571,6 +571,60 @@ export const topic09Html = `
     <p><strong>دليل التطبيق:</strong> اكتب وصفًا من جملة واحدة لكل مفهوم، ثم اشرح لصاحب المشروع ماذا نعرف عن الطلب قبل التسليم وبعده. المطلوب هنا مفاهيم وعلاقات، مش جداول أو حقول تقنية.</p>
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="domain-multiplicity-local-lab">
+    <h4 id="domain-multiplicity-local-lab" class="text-lg font-black">مختبر محلي: هل العينة تثبت تعددية العلاقة؟</h4>
+    <p class="mt-2 leading-7">في BorrowHub، طلب الاستعارة والمعدة مفهومان بينهما علاقة «يحدد المطلوب». لكن هل يسمح طلب واحد بأكثر من معدة؟ عرض طلبين وكل طلب فيه معدة واحدة لا يحسم الحد الأقصى. وحتى قاعدة الحد لعدد الطلبات النشطة لا تجيب عن عدد المعدات داخل الطلب الواحد.</p>
+    <p class="mt-2 leading-7">نستخدم أسماء رمزية لطلبين ومعدتين فقط، وليس مفاتيح قاعدة بيانات. القائمة تمثل ارتباطات مرصودة في عينة تدريبية. قد لا تصلنا كل العلاقات، وتكرار نفس الزوج لا يعني وجود معدتين مختلفتين. العدد المحسوب عدد الارتباطات المختلفة المرصودة، مش عدد القطع الحقيقي في المخزن.</p>
+    <p class="mt-2 leading-7">انسخ الكود إلى ملف تدريبي جديد <bdi dir="ltr"><code>domain_multiplicity_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python domain_multiplicity_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). <bdi dir="ltr">approved_max</bdi> يمثل حدًا مفترضًا معتمدًا في الحالة التدريبية فقط، و<code dir="ltr">None</code> يعني أن القرار مفتوح. لا نضع حدًا جديدًا في BorrowHub ولا نستخرج قاعدة من العينة.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · domain_multiplicity_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تعددية Domain Model">نسخ</button></div>
+      <pre class="code-content"><code># Synthetic concept relations; no database or real product policy.
+REQUESTS = ("request-A", "request-B")
+ONE = ("request-A", "camera")
+TWO = ("request-A", "projector")
+OTHER = ("request-B", "camera")
+
+def review(pairs, approved_max, complete):
+    related = {request: set() for request in REQUESTS}
+    for request, equipment in pairs:
+        if request not in related:
+            return ("invalid-sample", None)
+        related[request].add(equipment)
+    observed = tuple(len(related[request]) for request in REQUESTS)
+    if approved_max is None:
+        return ("rule-open", observed)
+    if any(count &gt; approved_max for count in observed):
+        return ("sample-conflict", observed)
+    if not complete:
+        return ("incomplete-sample", observed)
+    return ("sample-consistent", observed)
+
+cases = [
+    ("one-each, open", [ONE, OTHER], None, True, ("rule-open", (1, 1))),
+    ("two-on-A, open", [ONE, TWO, OTHER], None, True, ("rule-open", (2, 1))),
+    ("one-each, max-one", [ONE, OTHER], 1, True, ("sample-consistent", (1, 1))),
+    ("two-on-A, max-one", [ONE, TWO, OTHER], 1, True, ("sample-conflict", (2, 1))),
+    ("missing links", [ONE], 1, False, ("incomplete-sample", (1, 0))),
+    ("partial conflict", [ONE, TWO], 1, False, ("sample-conflict", (2, 0))),
+    ("repeated pair", [ONE, ONE, OTHER], 1, True, ("sample-consistent", (1, 1))),
+    ("unexpected request", [("request-X", "camera")], 1, True, ("invalid-sample", None)),
+]
+for name, pairs, approved_max, complete, expected in cases:
+    result = review(pairs, approved_max, complete)
+    assert result == expected, (name, result)
+    print(name, *result, "product-test=not-run")</code></pre>
+    </div>
+    <ul class="mt-3 list-disc space-y-2 ps-5 text-sm leading-7">
+      <li><strong>قرار مفتوح:</strong> لا تضع <bdi dir="ltr">1</bdi> أو <bdi dir="ltr">many</bdi> كتعددية معتمدة اعتمادًا على العينة وحدها، حتى لو شوهد ارتباطان لطلب واحد. اسأل صاحب المجال هل العينة صحيحة وما المسموح.</li>
+      <li><strong>حد أقصى مفترض ومعتمد للتدريب:</strong> طلبان بارتباط واحد لكل منهما يتوافقان مع الحد في العينة، وليس إثباتًا أن التطبيق يمنع إضافة معدة ثانية لنفس الطلب. وارتباطان لنفس الطلب يتعارضان مع الحد، حتى لو العينة ناقصة، بشرط أن الارتباطين صحيحان.</li>
+      <li><strong>نقص البيانات:</strong> صفر مرصود للطلب B لا يعني أنه لا يرتبط بأي معدة، ووجود تكرار يستدعي مراجعة المصدر؛ عدّ الأزواج المختلفة لا يثبت خلو البيانات من الأخطاء.</li>
+    </ul>
+    <p class="mt-2 leading-7">جرّب تغيير <code dir="ltr">rule-open</code> إلى <code dir="ltr">sample-consistent</code> في فرع القرار المفتوح؛ يفشل أول اختبار لأنك خلطت بين الدليل والقاعدة. ثم أعده وغيّر المقارنة <code dir="ltr">&gt;</code> إلى <code dir="ltr">&gt;=</code>؛ يفشل الحد الصحيح بالضبط. كل الحالات <bdi dir="ltr">product-test=not-run</bdi>، وليست فحصًا لقاعدة بيانات أو سياسة فعلية في BorrowHub.</p>
+    <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/diagrams/domain-model.md</code></bdi> اكتب العبارة اللغوية للعلاقة ومصدرها والحد الأدنى/الأقصى فقط إن حُسم كل منهما؛ إذا لم يحسم الحد سجّله كسؤال مفتوح، ولا تنقل قيم العينة كقاعدة. ظلّ على المستوى المفاهيمي؛ تصميم جدول الربط والقيود يأتي لاحقًا في ERD.</p>
+    <p class="mt-2"><a href="#domain-handover-example" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع إلى الفرق بين نوع المعدّة والقطعة والتسليم</a></p>
+    <!-- reader-example-return:domain-multiplicity-local-lab -->
+  </section>
+
   <!-- 4. Official PROMPT 06 -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. برومبت توليد النموذج المفاهيمي (PROMPT 06 المعتمد)</h3>

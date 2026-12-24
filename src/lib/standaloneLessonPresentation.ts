@@ -137,7 +137,11 @@ export function prepareStandaloneLessonMarkup(html: string) {
   let tablePosition = 0;
   return html
     .replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, '')
-    .replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+    // Strip event attributes only inside actual opening tags. Scanning lesson
+    // text as attributes corrupts valid code such as Python's ONE = (...).
+    .replace(/<[a-z][a-z0-9:-]*(?:[^"'<>]|"[^"]*"|'[^']*')*>/gi, tag =>
+      tag.replace(/"[^"]*"|'[^']*'|\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi,
+        token => /^["']/.test(token) ? token : ''))
     .replace(/<button\b(?=[^>]*\bclass=(?:"[^"]*\bcopy-btn\b[^"]*"|'[^']*\bcopy-btn\b[^']*'))[^>]*>[\s\S]*?<\/button\s*>/gi,
       '<span class="archive-copy-note" dir="rtl">حدّد النص لنسخه يدويًا</span>')
     .replace(/<pre\b(?![^>]*\btabindex\s*=)([^>]*)>/gi, '<pre tabindex="0"$1>')
