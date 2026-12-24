@@ -2898,6 +2898,47 @@ test('extracted lessons have their own authored example index with native return
       }
       if (slug === 'tailwind-css-responsive') {
         const exercise = reader.locator('#tailwind-focus-order-proof').locator('..');
+        // Save the actual extracted HTML source, then open it as an independent local page.
+        const source = await exercise.locator('pre code').textContent();
+        expect(source).toContain('<!doctype html>');
+        expect(source).not.toMatch(/<script|https?:\/\//i);
+        const practiceFile = testInfo.outputPath('focus_order_lab.html');
+        writeFileSync(practiceFile, source!, 'utf8');
+        const practiceUrl = pathToFileURL(practiceFile).href;
+        const practice = await context.newPage();
+        practice.on('request', request => { if (/^https?:/.test(request.url())) requests.push(request.url()); });
+        try {
+          for (const width of [320, 1024]) {
+            await practice.setViewportSize({ width, height: 800 });
+            await practice.goto(practiceUrl);
+            await expect(practice.getByRole('heading', { name: 'ترتيب العرض والتركيز', exact: true })).toBeVisible();
+            for (const [mode, firstAtRight] of [['معكوس', false], ['متوافق', true]] as const) {
+              const nav = practice.getByRole('navigation', { name: 'تدريب ترتيب ' + mode });
+              const one = nav.getByRole('link', { name: '١ اقرأ الطلب' });
+              const two = nav.getByRole('link', { name: '٢ اقرأ القرار' });
+              const firstBox = (await one.boundingBox())!;
+              const secondBox = (await two.boundingBox())!;
+              expect(firstBox.x > secondBox.x).toBe(firstAtRight);
+              for (const box of [firstBox, secondBox]) {
+                expect(box.width).toBeGreaterThanOrEqual(44);
+                expect(box.height).toBeGreaterThanOrEqual(44);
+              }
+              await one.focus();
+              await practice.keyboard.press('Tab');
+              await expect(two).toBeFocused();
+              await practice.keyboard.press('Shift+Tab');
+              await expect(one).toBeFocused();
+              await one.press('Enter');
+              await expect(practice).toHaveURL(practiceUrl + '#request');
+              await expect(practice.getByRole('heading', { name: '١. نص الطلب التدريبي' })).toBeFocused();
+              await two.press('Enter');
+              await expect(practice).toHaveURL(practiceUrl + '#decision');
+              await expect(practice.getByRole('heading', { name: '٢. نص القرار التدريبي' })).toBeFocused();
+            }
+            expect(await practice.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+            await expect(practice.locator('script')).toHaveCount(0);
+          }
+        } finally { await practice.close(); }
         for (const [mode, firstAtRight] of [['معكوس', false], ['متوافق', true]] as const) {
           const nav = exercise.getByRole('navigation', { name: 'تدريب ترتيب ' + mode });
           const first = nav.getByRole('link', { name: '١ اقرأ الطلب' });

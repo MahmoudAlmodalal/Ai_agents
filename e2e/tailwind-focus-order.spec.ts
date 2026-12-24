@@ -12,6 +12,16 @@ for (const javaScriptEnabled of [true, false]) {
         await page.goto(route + '#tailwind-focus-order-proof');
         const exercise = page.getByRole('region', { name: title });
         const answer = exercise.locator('details');
+        const source = await exercise.locator('pre code').textContent();
+        expect(source).toContain('<!doctype html>');
+        expect(source).toContain('flex-direction: row-reverse');
+        await expect(exercise).toContainText('focus_order_lab.html');
+        await expect(exercise).toContainText('مش لاختبار بناء Tailwind');
+        if (javaScriptEnabled) {
+          await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+          await exercise.getByRole('button', { name: 'نسخ مختبر ترتيب العرض والتركيز' }).press('Enter');
+          await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(source);
+        }
         await expect(answer).not.toHaveAttribute('open', '');
         for (const [mode, firstAtRight] of [['معكوس', false], ['متوافق', true]] as const) {
           const nav = exercise.getByRole('navigation', { name: 'تدريب ترتيب ' + mode });

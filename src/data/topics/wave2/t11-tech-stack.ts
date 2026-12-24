@@ -895,6 +895,68 @@ export const topic32TailwindHtml = `
       <div class="rounded-lg border border-[var(--border-color)] p-3"><h5 id="tailwind-order-read-decision" tabindex="-1" style="scroll-margin-top:7rem;" class="font-bold">٢. نص القرار التدريبي</h5><p class="text-sm leading-6">لا يوجد قرار محفوظ؛ الرابط يقرأ المثال فقط.</p></div>
     </div>
     <p class="mt-3 text-sm leading-7"><strong>طبّقها:</strong> افحص ترتيب مواقع عناصر واجهتك ومسار Tab وShift+Tab عند العرض الضيق والعريض وفي الاتجاهين المعتمدين. نجاح هذا الصف التدريبي لا يثبت إمكانية الوصول لكل شاشات مشروعك.</p>
+    <h5 class="mt-4 font-bold">جرّب نسخة HTML مستقلة بدون Tailwind أو JavaScript</h5>
+    <p class="mt-2 leading-7">انسخ الملف الكامل إلى ملف تدريبي جديد <bdi dir="ltr"><code>focus_order_lab.html</code></bdi> وافتحه مباشرة بمتصفحك. لا تحتاج مكتبات أو مشروع Node.js أو اتصالًا أو JavaScript. استخدمنا <code dir="ltr">flex-direction: row-reverse</code> و<code dir="ltr">flex-direction: row</code> لشرح المعنى المكافئ لفئتي Tailwind، مش لاختبار بناء Tailwind أو رموز تصميم مشروعك. قراءة الكود داخل الدرس أو ZIP وحدها ليست تجربة الملف.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">HTML + CSS · focus_order_lab.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر ترتيب العرض والتركيز">نسخ</button></div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="ar" dir="rtl"&gt;
+&lt;head&gt;
+  &lt;meta charset="utf-8"&gt;
+  &lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+  &lt;title&gt;تدريب ترتيب العرض والتركيز&lt;/title&gt;
+  &lt;style&gt;
+    * { box-sizing: border-box; }
+    body { font: 1rem/1.6 system-ui, sans-serif; margin: 1rem; }
+    .examples { display: grid; gap: 1rem; }
+    @media (min-width: 48rem) {
+      .examples { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    nav { display: flex; gap: .5rem; }
+    .reversed { flex-direction: row-reverse; }
+    .normal { flex-direction: row; }
+    a {
+      display: flex; align-items: center; justify-content: center;
+      flex: 1 1 0; min-inline-size: 44px; min-block-size: 44px;
+      overflow-wrap: anywhere; text-align: center;
+      padding: .4rem; border: 1px solid currentColor;
+    }
+    :focus-visible { outline: 3px solid #164b9b; outline-offset: 3px; }
+  &lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;h1&gt;ترتيب العرض والتركيز&lt;/h1&gt;
+  &lt;main&gt;
+    &lt;div class="examples"&gt;
+      &lt;section&gt;
+        &lt;h2&gt;صف معكوس&lt;/h2&gt;
+        &lt;nav aria-label="تدريب ترتيب معكوس" class="reversed"&gt;
+          &lt;a href="#request"&gt;١ اقرأ الطلب&lt;/a&gt;
+          &lt;a href="#decision"&gt;٢ اقرأ القرار&lt;/a&gt;
+        &lt;/nav&gt;
+      &lt;/section&gt;
+      &lt;section&gt;
+        &lt;h2&gt;صف متوافق&lt;/h2&gt;
+        &lt;nav aria-label="تدريب ترتيب متوافق" class="normal"&gt;
+          &lt;a href="#request"&gt;١ اقرأ الطلب&lt;/a&gt;
+          &lt;a href="#decision"&gt;٢ اقرأ القرار&lt;/a&gt;
+        &lt;/nav&gt;
+      &lt;/section&gt;
+    &lt;/div&gt;
+    &lt;h2 id="request" tabindex="-1"&gt;١. نص الطلب التدريبي&lt;/h2&gt;
+    &lt;p&gt;معرّف BH-041، طلب قراءة فقط.&lt;/p&gt;
+    &lt;h2 id="decision" tabindex="-1"&gt;٢. نص القرار التدريبي&lt;/h2&gt;
+    &lt;p&gt;لا يوجد قرار محفوظ؛ الرابط يقرأ المثال فقط.&lt;/p&gt;
+  &lt;/main&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <ol class="list-decimal ps-6 space-y-1 leading-7">
+      <li>افتح الملف عند عرض ضيق، مثل 320px، ثم عرض عريض مثل 1024px. اكتب لكل صف: هل الرابط ١ على اليمين أم اليسار؟</li>
+      <li>ابدأ بـ Tab حتى يصل التركيز إلى الرابط ١. اضغط Tab إلى ٢، ثم Shift+Tab إلى ١. كرّر في الصف الثاني وقارن بالترتيب المرئي؛ لا تعدّل ترتيب المصدر أثناء المقارنة.</li>
+      <li>اضغط Enter على كل رابط وتأكد أن عنوان القراءة الموافق استقبل التركيز. الرابط لا ينفّذ أي كتابة أو قرار. سجّل إصدار المتصفح والعرض والاتجاه والمشاهدات الفعلية؛ إذا قرأت فقط سجّل «لم يُنفّذ».</li>
+    </ol>
+    <p class="mt-2 text-sm leading-7">الملف يقارن تخطيطين في RTL فقط. في مشروعك افحص الاتجاهين والتخطيطات الفعلية، وملاحظة موضع التركيز عند التنقل، ودوّن القرار في <bdi dir="ltr"><code>docs/TAILWIND_DESIGN_MAPPING.md</code></bdi>. لا تعتبر نجاح الملف شهادة إمكانية وصول أو نجاح فحص Tailwind.</p>
     <!-- reader-example-return:tailwind-focus-order-proof -->
   </section>
 
@@ -1498,7 +1560,7 @@ export const t11Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 2,
+    codeSnippetCount: 3,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic32TailwindHtml),
     htmlContent: topic32TailwindHtml,
