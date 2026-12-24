@@ -48,7 +48,9 @@ test('filename lookup uses public metadata, honors filters and returns to the ex
   await expect(input).toHaveValue(cases.at(-1)![0]);
   await expect(cards).toHaveCount(1);
   expect(fullTextRequests).toBe(0);
-  await page.unroute(chunk);
+  // Finish in-flight chunk inspections before removing the route; otherwise
+  // a late fulfill can race with navigation to the reader.
+  await page.unrouteAll({ behavior: 'wait' });
   const link = cards.getByRole('link', { name: /افتح مختبر التشغيل المحلي للموضوع 31: react-row-keys-sources.zip/ });
   await link.press('Enter');
   await expect(page).toHaveURL(cases.at(-1)![3]);
