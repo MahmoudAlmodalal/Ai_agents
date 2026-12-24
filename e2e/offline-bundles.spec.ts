@@ -1504,7 +1504,7 @@ test.describe('production offline bundles', () => {
     await saveCurrentTopic(page);
     const bundle = await activeBundle(page, slug);
     expect(bundle?.manifest.complete).toBe(true);
-    expect(bundle?.payload.contentVersion).toBe(3);
+    expect(bundle?.payload.contentVersion).toBe(4);
     await page.close();
     await context.setOffline(true);
     const fresh = await context.newPage();
@@ -1518,7 +1518,8 @@ test.describe('production offline bundles', () => {
     await expect(answer).toContainText('V2 لم يُشغّل بعد');
     await expect(example.locator('pre code')).toContainText('Status: Not Run');
     await expect(example.locator('pre code')).not.toContainText('BH-01');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
+    await expect(fresh.locator('#spec-trace-local-lab').locator('..').locator('pre code')).toContainText('product-test=not-run');
     expect(await fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   });
 
@@ -1742,7 +1743,7 @@ test.describe('production offline bundles', () => {
     await expect(question).toBeFocused();
     await expect(example.locator('details p')).toBeVisible();
     await expect(example.locator('details p')).toContainText('تقرير الاتساق لا يُغني عن اختبار السلوك');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
 

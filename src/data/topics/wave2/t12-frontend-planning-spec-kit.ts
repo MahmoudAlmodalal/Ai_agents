@@ -969,6 +969,76 @@ specify init --here --integration agy
       <!-- reader-example-return:spec-change-impact-example -->
     </section>
 
+    <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="spec-trace-local-lab">
+      <h4 id="spec-trace-local-lab" class="text-lg font-black">مختبر محلي: تتبّع المعيار من المواصفة إلى دليل الفحص</h4>
+      <p class="mt-2 leading-7">كمّل سيناريو البحث التدريبي السابق بعد اعتماد V2 افتراضيًا. كلا الميزتين <bdi dir="ltr">catalog</bdi> و<bdi dir="ltr">profile</bdi> قد تستخدمان الرقم <bdi dir="ltr">AC-01</bdi>؛ الرقم وحده ما بكفّي. نحتاج هوية الميزة والمعيار ونسخة المواصفة معًا، ثم نسخة البناء عند مراجعة دليل الاختبار.</p>
+      <p class="mt-2 leading-7">انسخ الكود إلى ملف جديد <bdi dir="ltr"><code>spec_trace_lab.py</code></bdi> في مجلد تدريب مستقل، وشغّل <bdi dir="ltr"><code>python spec_trace_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). كل القيم سجلات اصطناعية في الذاكرة؛ هذا نموذج تعليمي صغير وليس محلّل Spec Kit الحقيقي، ولا يقرأ المستودع أو يشغّل أداة أو يختبر كتالوجًا فعليًا.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">Python · spec_trace_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تتبع المواصفة">نسخ</button></div>
+        <pre class="code-content"><code># Synthetic trace records, not actual product tests.
+current = ("catalog", "AC-01", "V2")
+old = ("catalog", "AC-01", "V1")
+other = ("profile", "AC-01", "V2")
+build = "demo-B"
+
+def review(plan, tasks, report):
+    if current not in plan:
+        return ("missing-current-plan", "not-evaluated")
+    if current not in tasks:
+        return ("missing-current-task", "not-evaluated")
+
+    # Matching keys are only a structural trace, not approval.
+    if report is None:
+        result = "not-recorded"
+    elif report["key"] != current:
+        result = "different-criterion-or-revision"
+    elif report["build"] != build:
+        result = "different-build"
+    elif report["observed"] == report["expected"]:
+        result = "recorded-match"
+    else:
+        result = "recorded-mismatch"
+    return ("trace-present", result)
+
+matching = {
+    "key": current, "build": build,
+    "expected": ("BH-01", "BH-02"),
+    "observed": ("BH-01", "BH-02"),
+}
+cases = [
+    ("No plan", [], [current], None,
+     ("missing-current-plan", "not-evaluated")),
+    ("No task", [current], [], None,
+     ("missing-current-task", "not-evaluated")),
+    ("Other feature", [current], [other], None,
+     ("missing-current-task", "not-evaluated")),
+    ("Old task", [current], [old], None,
+     ("missing-current-task", "not-evaluated")),
+    ("No report", [current], [current], None,
+     ("trace-present", "not-recorded")),
+    ("Old report", [current], [current],
+     {**matching, "key": old},
+     ("trace-present", "different-criterion-or-revision")),
+    ("Other build", [current], [current],
+     {**matching, "build": "demo-A"},
+     ("trace-present", "different-build")),
+    ("Mismatch", [current], [current],
+     {**matching, "observed": ("BH-01", "BH-02", "BH-03")},
+     ("trace-present", "recorded-mismatch")),
+    ("Match", [current], [current], matching,
+     ("trace-present", "recorded-match")),
+]
+for name, plan, tasks, report, expected in cases:
+    result = review(plan, tasks, report)
+    assert result == expected
+    print(name, *result, "product-test=not-run")</code></pre>
+      </div>
+      <p class="mt-2 leading-7"><strong>المتوقع:</strong> أربع حالات فيها رابط الخطة أو المهمة الحالية ناقص، وخمس حالات فيها <bdi dir="ltr">trace-present</bdi> لكن سجل الفحص مفقود أو متعلق بمعيار/نسخة أو بناء مختلف أو نتيجة لا تطابق المتوقع أو تطابقه. حتى <bdi dir="ltr">recorded-match</bdi> يصف مقارنة سجل اصطناعي، وليس نجاح كتالوجك. كل سطر ينتهي بـ <bdi dir="ltr">product-test=not-run</bdi>.</p>
+      <p class="mt-2 leading-7">جرّب تغيير <bdi dir="ltr">observed</bdi> في الحالة الأخيرة إلى ثلاث معدات؛ سيفشل التحقق منها لأن المتوقع في قائمة الحالات ما زال «مطابق». لا تغيّر التوقع فقط حتى يمر الاختبار؛ اكتب لماذا اختلفت النتيجة. في مشروعك ارجع إلى <bdi dir="ltr"><code>spec.md</code></bdi> و<bdi dir="ltr"><code>plan.md</code></bdi> و<bdi dir="ltr"><code>tasks.md</code></bdi> وتحقق من معنى المعيار وموافقة المراجع ومصدر المدخلات والمشاهدة على البناء نفسه. وجود روابط متطابقة لا يثبت الاتساق الدلالي أو صحة تنفيذ السلوك.</p>
+      <p class="mt-2 text-sm leading-7"><a href="#spec-change-impact-example" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع لسجل مراجعة تغيير المواصفة الفارغ</a> وسجّل نتيجة فحصك الحقيقي أو «لم يُنفّذ».</p>
+      <!-- reader-example-return:spec-trace-local-lab -->
+    </section>
+
     <!-- Visual Diagram: Spec Kit Lifecycle Flow -->
     <div class="diagram-box my-6">
       <h4 class="font-bold text-[var(--text-main)] mb-3">الشكل (16): حلقة التطوير القائم على المواصفات بـ GitHub Spec Kit</h4>
