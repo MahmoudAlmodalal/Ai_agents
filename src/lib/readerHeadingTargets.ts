@@ -4,6 +4,7 @@ import { LOCAL_LABS, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, localLabDirectoryLin
 import { focusReaderHeadings, type ReaderSection } from '@/src/lib/readerPlace';
 import { READER_ANCHORS, readerExampleIndexEntryId } from '@/src/lib/readerAnchors';
 import { standaloneBrowserLab } from '@/src/data/standaloneBrowserLabs';
+import { buildLabSourcePack, buildLabSourcePackDataUrl } from '@/src/data/buildLabSourcePacks';
 import { standaloneFrameworkLab, standaloneFrameworkLabSetup } from '@/src/data/standaloneFrameworkLabs';
 import { standaloneBashLab, standaloneBashLabSetup } from '@/src/data/standaloneBashLabs';
 import { standaloneNodeLab, standaloneNodeLabSetup } from '@/src/data/standaloneNodeLabs';
@@ -33,6 +34,15 @@ export function withReaderHeadingTargets(html: string, sections: readonly Reader
       file.dataUrl + '" download="' + file.filename + '" aria-label="تنزيل ملف المختبر: ' + file.filename + '">نزّل ملف التدريب <bdi dir="ltr">' +
       file.filename + '</bdi></a></div>';
     headings = headings.replace(heading, (_, original: string) => original + download);
+  }
+  const pack = buildLabSourcePack(topicSlug, html);
+  if (pack && targets.has(pack.anchor)) {
+    const heading = new RegExp('(<h4\\b[^>]*\\sid="' + pack.anchor + '"[^>]*>[\\s\\S]*?<\\/h4>)');
+    const link = '<div class="no-print my-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">' +
+      '<p class="text-sm leading-7 text-[var(--text-muted)]">حزمة المصادر تضم أربعة ملفات JSX وتعليمات فقط. ليست مشروع Next.js جاهزًا للتشغيل؛ تحتاج مشروع تدريب جديدًا وRoot Layout واعتماديات مثبتة. لا تستبدل ملفات مشروعك.</p>' +
+      '<a class="inline-flex min-h-[44px] max-w-full items-center gap-2 rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" href="' +
+      buildLabSourcePackDataUrl(pack) + '" download="' + pack.filename + '" aria-label="تنزيل حزمة مصادر المختبر: ' + pack.filename + '">نزّل حزمة المصادر <bdi dir="ltr">' + pack.filename + '</bdi></a></div>';
+    headings = headings.replace(heading, (_, original: string) => original + link);
   }
   // Preview uses the original HTML: comments stay invisible when the index isn't present.
   return headings.replace(/<!-- reader-example-return:([a-z][a-z0-9_-]*) -->/g, (slot, id: string) => {

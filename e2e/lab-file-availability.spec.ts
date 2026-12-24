@@ -18,20 +18,24 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/learn#learn-local-labs');
       const section = page.getByRole('region', { name: 'مختبرات برمجية للتشغيل المحلي (56)' });
       await expect(section.locator('#learn-lab-file-availability')).toContainText('52 من 56 مختبرًا');
-      await expect(section.locator('#learn-lab-file-availability')).toContainText('4 مختبرًا: انسخ الكود');
+      await expect(section.locator('#learn-lab-file-availability')).toContainText('3 مختبرًا: انسخ الكود');
       await expect(section.locator('[data-lab-file-kind="download"]')).toHaveCount(52);
-      await expect(section.locator('[data-lab-file-kind="copy"]')).toHaveCount(4);
+      await expect(section.locator('[data-lab-file-kind="copy"]')).toHaveCount(3);
+      await expect(section.locator('[data-lab-file-kind="pack"]')).toHaveCount(1);
       await expect(section.locator('a[download]')).toHaveCount(1); // blank evidence worksheet only
       for (const lab of LOCAL_LABS) {
         const link = page.locator('#' + localLabDirectoryLinkId(lab.slug));
         const card = link.locator('..');
         const file = files.get(lab.slug);
         const availability = card.locator('[data-lab-file-kind]');
-        await expect(availability).toHaveAttribute('data-lab-file-kind', file ? 'download' : 'copy');
+        const isPack = lab.slug === 'nextjs-app-router';
+        await expect(availability).toHaveAttribute('data-lab-file-kind', file ? 'download' : isPack ? 'pack' : 'copy');
         if (file) {
           await expect(availability.locator('bdi')).toHaveText(file.filename);
           await expect(availability.locator('bdi')).toHaveAttribute('dir', 'ltr');
           await expect(link).toHaveAccessibleDescription(new RegExp(file.filename.replace('.', '\\.')));
+        } else if (isPack) {
+          await expect(availability.locator('bdi')).toHaveText('next-layout-lab-sources.zip');
         } else {
           await expect(availability).toContainText('لا يوجد ملف مستقل للتنزيل لهذا المختبر');
         }

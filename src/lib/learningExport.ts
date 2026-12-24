@@ -23,6 +23,7 @@ import { MERMAID_MEANING_TOPIC, MERMAID_MEANING_EXAMPLES, mermaidMeaningArchiveP
 import { PLANTUML_TRAINING_SOURCES, plantUmlSourceArchivePath, plantUmlSourceDataUrl } from '@/src/data/plantumlTrainingSources';
 import { includedDiagramSourceExercises } from '@/src/data/diagramSourceExercises';
 import { standaloneBrowserLab, standaloneBrowserLabArchivePath } from '@/src/data/standaloneBrowserLabs';
+import { buildLabSourcePack, buildLabSourcePackFiles, buildLabSourcePackArchiveRoot } from '@/src/data/buildLabSourcePacks';
 import { standaloneFrameworkLab, standaloneFrameworkLabArchivePath, standaloneFrameworkLabSetup } from '@/src/data/standaloneFrameworkLabs';
 import { standaloneBashLab, standaloneBashLabArchivePath, standaloneBashLabSetup } from '@/src/data/standaloneBashLabs';
 import { standaloneNodeLab, standaloneNodeLabArchivePath, standaloneNodeLabSetup } from '@/src/data/standaloneNodeLabs';
@@ -199,6 +200,13 @@ function standaloneLesson(topic: TopicItem, included: ReadonlyMap<string, TopicI
     const link = '<aside aria-label="مصدر Python للإطار المرفق"><p>هذا ملف Python تدريبي يحتاج الاعتماديات مطابق للكود أدناه. فتح المصدر لا ينفّذه؛ اقرأ الكود وانسخ الملف إلى مجلد تدريب منفصل، ثم نفّذ أمر التشغيل في الشرح بنفسك. ' + standaloneFrameworkLabSetup(framework.setup) + '</p>' +
       '<a data-archive-source="true" class="back-link worksheet-file-link" href="./labs/' + escapeHtmlAttribute(framework.filename) + '" aria-label="افتح مصدر Python للإطار المرفق: ' + escapeHtmlAttribute(framework.filename) + '">افتح مصدر التدريب: <bdi dir="ltr">' + escapeHtmlText(framework.filename) + '</bdi></a></aside>';
     authoredMarkup = authoredMarkup.replace(heading, (_, original: string) => original + link);
+  }
+  const pack = buildLabSourcePack(topic.slug, topic.htmlContent);
+  if (pack && exampleIds.has(pack.anchor)) {
+    const heading = new RegExp('(<h4\\b[^>]*\\sid="' + pack.anchor + '"[^>]*>[\\s\\S]*?<\\/h4>)');
+    const links = '<aside aria-label="مصادر مشروع التنقل المرفقة"><p>هذه أربعة ملفات JSX وتعليمات؛ ليست مشروعًا جاهزًا للتشغيل. تحتاج مشروع تدريب جديدًا وRoot Layout واعتماديات مثبتة.</p>' +
+      buildLabSourcePackFiles(pack).map(file => '<a data-archive-source="true" class="back-link worksheet-file-link" href="./build-sources/' + escapeHtmlAttribute(file.path) + '" aria-label="افتح مصدر المختبر المرفق: ' + escapeHtmlAttribute(file.path) + '"><bdi dir="ltr">' + escapeHtmlText(file.path) + '</bdi></a>').join(' ') + '</aside>';
+    authoredMarkup = authoredMarkup.replace(heading, (_, original: string) => original + links);
   }
   if (lab) {
     const directoryReturn = group ? `<a href="../../../index.html#${archiveLabRowId(topic.slug)}">ارجع لنفس المختبر في فهرس الحزمة</a>` : '';
@@ -527,6 +535,10 @@ function buildCourseMaterialContents(
   const nodeFiles = topics.flatMap(topic => { const file = standaloneNodeLab(topic.slug, topic.htmlContent); return file ? [file] : []; });
   const bashFiles = topics.flatMap(topic => { const file = standaloneBashLab(topic.slug, topic.htmlContent); return file ? [file] : []; });
   const frameworkFiles = topics.flatMap(topic => { const file = standaloneFrameworkLab(topic.slug, topic.htmlContent); return file ? [file] : []; });
+  const sourcePacks = topics.flatMap(topic => {
+    const pack = buildLabSourcePack(topic.slug, topic.htmlContent);
+    return pack ? [pack] : [];
+  });
   if (labs.length) files.push({ path: localLabLogResource.path, contents: LOCAL_LAB_LOG });
   if (hasLabEvidenceRounds(labs)) files.push({ path: labEvidenceHostResource.path, contents: LAB_EVIDENCE_HOST_TEXT });
   if (hasAgentTaskReviewLabs(labs)) files.push({ path: agentTaskReviewResource.path, contents: AGENT_TASK_REVIEW_TEXT });
@@ -559,6 +571,9 @@ function buildCourseMaterialContents(
   for (const file of nodeFiles) files.push({ path: standaloneNodeLabArchivePath(file), contents: file.source });
   for (const file of bashFiles) files.push({ path: standaloneBashLabArchivePath(file), contents: file.source });
   for (const file of frameworkFiles) files.push({ path: standaloneFrameworkLabArchivePath(file), contents: file.source });
+  for (const pack of sourcePacks) {
+    for (const file of buildLabSourcePackFiles(pack)) files.push({ path: buildLabSourcePackArchiveRoot(pack) + '/' + file.path, contents: file.contents });
+  }
   for (const content of learningContents) {
     files.push({ path: `course/learning-content/${content.topicSlug}.json`, contents: JSON.stringify(content, null, 2) });
   }
@@ -685,6 +700,11 @@ function buildCourseMaterialContents(
       topicSlug: file.slug, anchor: file.anchor, filename: file.filename, path: standaloneFrameworkLabArchivePath(file),
       source: 'exact-authored-lesson-code', runtime: 'python-framework', setup: file.setup, execution: 'manual-terminal',
     })),
+    includedBuildLabSourcePacks: sourcePacks.map(pack => ({
+      topicSlug: pack.slug, anchor: pack.anchor, root: buildLabSourcePackArchiveRoot(pack),
+      files: buildLabSourcePackFiles(pack).map(file => file.path),
+      source: 'exact-authored-lesson-code-and-instructions', execution: 'requires-prepared-next-project',
+    })),
     includedProductionWorksheets: productionWorksheetResources,
     includedPortfolioEvidenceIndex: portfolioEvidenceResource,
     referenceTemplates: templateAvailability,
@@ -722,6 +742,10 @@ function courseArchiveIndex(groups: CourseArchiveGroup[], includePracticeSheet: 
   const frameworkFiles = new Map<string, NonNullable<ReturnType<typeof standaloneFrameworkLab>>>(groups.flatMap(group => group.topics).flatMap(topic => {
     const file = standaloneFrameworkLab(topic.slug, topic.htmlContent);
     return file ? [[file.slug, file] as const] : [];
+  }));
+  const sourcePacks = new Map(groups.flatMap(group => group.topics).flatMap(topic => {
+    const pack = buildLabSourcePack(topic.slug, topic.htmlContent);
+    return pack ? [[pack.slug as string, pack] as const] : [];
   }));
   const runtimeGroups = localLabRuntimeGroups(labs);
   const starterLabs = localLabStarterOptions(labs);
@@ -948,6 +972,10 @@ ${frameworkFiles.has(lab.slug) ? (() => {
   const file = frameworkFiles.get(lab.slug)!;
   return `<a class="back-link worksheet-file-link" href="./${escapeHtmlAttribute(standaloneFrameworkLabArchivePath(file))}" aria-label="افتح مصدر Python للإطار المرفق: ${escapeHtmlAttribute(file.filename)}">افتح مصدر التدريب: <bdi dir="ltr">${escapeHtmlText(file.filename)}</bdi></a><p>مصدر إطار Python نصي لا ينفّذ نفسه؛ راجع تعليمات التشغيل أولًا. ${escapeHtmlText(standaloneFrameworkLabSetup(file.setup))}</p>`;
 })() : ''}
+${sourcePacks.has(lab.slug) ? (() => {
+  const pack = sourcePacks.get(lab.slug)!;
+  return `<a class="back-link worksheet-file-link" href="./${escapeHtmlAttribute(buildLabSourcePackArchiveRoot(pack))}/README.md" aria-label="افتح تعليمات حزمة مصادر المختبر">افتح تعليمات حزمة المصادر</a><p>أربعة ملفات JSX مرفقة في build-sources؛ تحتاج مشروع Next.js تدريبيًا مجهزًا، وليست مشروعًا يعمل وحده.</p>`;
+})() : ''}
 </li>`).join('')}</ul>
 <a class="back-link" href="#archive-local-labs">ارجع لاختيار البيئة</a>
 </section>`).join('')}
@@ -1030,6 +1058,7 @@ export function buildCourseMaterialsExportFiles(
           availability.includedStandaloneFrameworkLabs.length ? `توجد ${availability.includedStandaloneFrameworkLabs.length} ملفات Python لإطارات العمل التدريبية في مجلدات labs؛ انسخها إلى مجلد تدريب وشغّلها يدويًا حسب تعليمات الدرس؛ تحتاج الاعتماديات الموضحة في الدرس ولا ترفق المكتبات.` : '',
           'انسخ كود المختبرات الأخرى إلى ملفات تدريبية جديدة.',
         ].filter(Boolean).join(' ') : 'انسخ الكود إلى ملف تدريبي جديد بعد قراءة التعليمات؛ لا توجد ملفات تنفيذ مستقلة.') + ' قالب تسجيل التجربة الفارغ متاح في ' + localLabLogResource.path + '.'] : []),
+        ...(availability.includedBuildLabSourcePacks.length ? ['- حزمة مصادر مختبر التنقل: أربعة ملفات JSX وتعليمات في مجلد build-sources داخل الدرس؛ تحتاج مشروع Next.js تدريبيًا مهيأ، ولا تشمل الاعتماديات أو Root Layout.'] : []),
         ...(localLabStarterOptions(includedLocalLabs(topics)).length ? ['- افتح خيار «ابدأ بمختبر صغير حسب الأداة المتوفرة» في الفهرس؛ اختَر تجربة واحدة وسجّل المتوقع والمرصود أو لم يُنفّذ. لا تعتبر التدريب فحصًا لمشروعك.'] : []),
         ...(availability.includedLabEvidenceHostCard ? ['- نشاط مزاد الدليل: بطاقة المدرب بأسئلة ومفتاح إجابة في ' + labEvidenceHostResource.path + '.'] : []),
         ...(availability.includedAgentTaskReview ? ['- مراجعة مهمة وكيل واحدة: حالة تدريبية وأسئلة ومفتاح مراجعة في ' + agentTaskReviewResource.path + '.'] : []),

@@ -510,6 +510,10 @@ test.describe('Learner dashboard and export', () => {
       const path = standaloneFrameworkLabArchivePath(lab);
       expect(personalFiles.get(path)).toBe(publicFiles.get(path));
     }
+    const sourceRoot = 'course/topics/nextjs-app-router/build-sources/';
+    const sourceFiles = ['app/layout-lab/Counter.jsx', 'app/layout-lab/layout.jsx', 'app/layout-lab/one/page.jsx', 'app/layout-lab/two/page.jsx'];
+    expect([...publicFiles.keys()].filter(path => path.endsWith('.jsx')).sort()).toEqual(sourceFiles.map(path => sourceRoot + path).sort());
+    for (const file of ['README.md', ...sourceFiles]) expect(personalFiles.get(sourceRoot + file)).toBe(publicFiles.get(sourceRoot + file));
     for (const [slug, anchor] of localLabs) {
       const path = `course/topics/${slug}/lesson.html`;
       expect(publicFiles.get(path)).toContain(`id="${anchor}"`);

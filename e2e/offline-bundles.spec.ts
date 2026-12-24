@@ -1600,7 +1600,13 @@ test.describe('production offline bundles', () => {
     await expect(fileLink).toBeFocused();
     await expect(fileLink).toBeInViewport();
 
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '7');
+    const packLink = navigation.getByRole('link', { name: 'تنزيل حزمة مصادر المختبر: next-layout-lab-sources.zip', exact: true });
+    const [packDownload] = await Promise.all([fresh.waitForEvent('download'), packLink.press('Enter')]);
+    expect(packDownload.suggestedFilename()).toBe('next-layout-lab-sources.zip');
+    expect((await readFile(await packDownload.path())).subarray(0, 4)).toEqual(Buffer.from([0x50, 0x4b, 0x03, 0x04]));
+    await expect(packLink).toBeFocused();
+
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '8');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   });
 

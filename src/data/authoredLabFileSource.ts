@@ -11,7 +11,11 @@ export function authoredLabFileSource(entry: { anchor: string; filename: string 
   if (!section.includes(`>${entry.filename}<`)) return null;
   const blocks = [...section.matchAll(/<pre\b[^>]*>\s*<code\b[^>]*>([\s\S]*?)<\/code>\s*<\/pre>/g)];
   if (blocks.length !== 1) return null;
-  const encoded = blocks[0][1];
+  return decodeAuthoredCode(blocks[0][1]);
+}
+
+// Decode the exact authored text of an already identified code block.
+export function decodeAuthoredCode(encoded: string) {
   // Fail closed if the snippet is not encoded text or if a new entity form
   // requires an explicit reviewed adjustment. Preserve amp-escaped literals.
   if (encoded.includes('<') || /&(?!(?:amp|lt|gt|quot|apos|#39);)[a-zA-Z#][a-zA-Z0-9#]*;/.test(encoded)) return null;
