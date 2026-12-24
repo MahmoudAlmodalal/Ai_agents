@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { getAllTopics } from './topicRegistry';
 import { createHomeSearchIndex, toHomeCatalogTopic } from './homeCatalog';
+import { homeCatalogTopicsWithLabs } from './homeCatalogServer';
+import { includedLocalLabs } from '@/src/data/localLabs';
 import { buildTopicSearchFields, compileTopicMatcher, normalizeArabic, stripHtml, topicMatches } from '@/src/utils/searchUtils';
 
 test('the home projection keeps exact searchable and reading-aloud text without carrying authored HTML', () => {
@@ -64,4 +66,25 @@ test('the compiled local index preserves original raw and technical matches for 
     const matches = compileTopicMatcher(query);
     assert.deepEqual(topics.filter(topic => matches(index.get(topic.id)!)).map(topic => topic.slug), expected);
   }
+});
+
+
+test('home lab shortcuts include only existing authored anchors and no full directory metadata', () => {
+  const topics = getAllTopics();
+  const labs = includedLocalLabs(topics);
+  const projected = homeCatalogTopicsWithLabs(topics);
+  assert.equal(projected.filter(topic => topic.localLabAnchor).length, 28);
+  assert.deepEqual(projected.filter(topic => topic.localLabAnchor).map(({ slug, localLabAnchor }) => [slug, localLabAnchor]),
+    labs.map(({ slug, anchor }) => [slug, anchor]));
+  for (const topic of projected) {
+    const source = topics.find(item => item.slug === topic.slug)!;
+    const plain = toHomeCatalogTopic(source);
+    const { localLabAnchor, ...rest } = topic;
+    assert.deepEqual(rest, plain);
+    if (localLabAnchor) assert.ok(source.htmlContent.includes(`id="${localLabAnchor}"`));
+  }
+  const git = topics.find(topic => topic.slug === 'github-docs-collaboration')!;
+  const missing = { ...git, htmlContent: git.htmlContent.replace('id="github-local-remote-lab"', 'id="missing"') };
+  assert.equal(homeCatalogTopicsWithLabs([missing])[0].localLabAnchor, undefined);
+  assert.deepEqual(homeCatalogTopicsWithLabs([]), []);
 });

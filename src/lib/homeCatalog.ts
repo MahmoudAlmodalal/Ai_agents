@@ -8,7 +8,7 @@ export type HomeCatalogTopic = Pick<TopicItem,
   'stageTag' | 'summary' | 'outputs' | 'tags' | 'contentTypes' | 'diagramCount' | 'promptCount' |
   'codeSnippetCount' | 'checklistCount' | 'readingTimeMinutes' | 'checklist' |
   'publicationStatus'
-> & { searchBody: string };
+> & { searchBody: string; localLabAnchor?: string };
 
 /** Exact plain-text body for existing offline search and reading aloud, not lesson markup.
  * Checklist text is required to match the existing semantic identities in the

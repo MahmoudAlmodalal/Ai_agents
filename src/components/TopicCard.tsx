@@ -7,7 +7,7 @@ import { renderBidiWithTechTerms } from '@/src/components/TechTermTooltip.tsx';
 import { BidiText } from '@/src/components/BidiText.tsx';
 import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 
-type CatalogCardTopic = Pick<TopicItem, 'id' | 'slug' | 'title' | 'subtitle' | 'summary' | 'number' | 'stageTag' | 'categoryName' | 'readingTimeMinutes' | 'diagramCount' | 'promptCount' | 'codeSnippetCount' | 'checklistCount'>;
+type CatalogCardTopic = Pick<TopicItem, 'id' | 'slug' | 'title' | 'subtitle' | 'summary' | 'number' | 'stageTag' | 'categoryName' | 'readingTimeMinutes' | 'diagramCount' | 'promptCount' | 'codeSnippetCount' | 'checklistCount'> & { localLabAnchor?: string };
 
 interface TopicCardProps {
   topic: CatalogCardTopic;
@@ -237,6 +237,17 @@ export const TopicCard: React.FC<TopicCardProps> = ({
           <span>قراءة الموضوع كاملاً</span>
           <span className="text-xs transition-transform group-hover:-translate-x-1">←</span>
         </Link>
+        {topic.localLabAnchor && <Link
+          href={`/learn/${topic.slug}#${topic.localLabAnchor}`}
+          prefetch={false}
+          data-catalog-result={`${topic.slug}:lab`}
+          aria-label={`افتح مختبر التشغيل المحلي للموضوع ${topic.number}`}
+          aria-describedby={`${titleId} catalog-local-lab-scope`}
+          className="flex w-full min-h-[44px] min-w-0 items-center justify-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 py-2 text-xs font-bold leading-6 text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+        >
+          <Code2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>افتح مختبر التشغيل المحلي</span>
+        </Link>}
         <button
           onClick={(event) => onOpenTopic(topic.id, undefined, event.currentTarget)}
           type="button"

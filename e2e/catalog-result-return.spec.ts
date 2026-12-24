@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { LOCAL_LABS } from '../src/data/localLabs';
 
 test('Back restores an expanded catalog at the exact lesson link without changing the URL', async ({ page, context }) => {
   await page.setViewportSize({ width: 320, height: 820 });
@@ -404,4 +405,65 @@ test('favorite buttons identify their own lessons and do not switch the neighbor
   await expect(secondFavorite).toHaveAttribute('aria-pressed', 'false');
   await expect(page).toHaveURL('/');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+
+test('home catalog shows only indexed lab shortcuts and returns to a searched lab card', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 820 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const catalog = page.getByRole('group', { name: 'المواضيع', exact: true });
+  await page.getByRole('button', { name: /^عرض باقي المواضيع/ }).press('Enter');
+  await expect(catalog.locator('article.topic-card')).toHaveCount(58);
+  const links = catalog.locator('a[data-catalog-result$=":lab"]');
+  await expect(links).toHaveCount(28);
+  for (const lab of LOCAL_LABS) {
+    const link = catalog.locator(`a[data-catalog-result="${lab.slug}:lab"]`);
+    await expect(link).toHaveAttribute('href', '/learn/' + lab.slug + '#' + lab.anchor);
+    await expect(link).toHaveAccessibleDescription(/لا يشغّل الكود ولا ينزّل ملفًا/);
+    const box = (await link.boundingBox())!;
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(320);
+  }
+  await expect(catalog.locator('[data-catalog-result="project-idea-mvp:lab"]')).toHaveCount(0);
+  const searchButton = page.getByRole('button', { name: 'البحث', exact: true });
+  await expect(searchButton).toHaveAttribute('aria-keyshortcuts', 'Alt+/');
+  await searchButton.press('Enter');
+  const input = page.getByRole('searchbox', { name: 'ابحث في المواضيع', exact: true });
+  await input.fill('درس ٥٢');
+  await expect(catalog.locator('article.topic-card')).toHaveCount(1);
+  const target = catalog.getByRole('link', { name: 'افتح مختبر التشغيل المحلي للموضوع 52', exact: true });
+  await target.press('Enter');
+  await expect(page).toHaveURL('/learn/vercel-frontend-deployment#next-public-build-proof');
+  const heading = page.locator('#next-public-build-proof');
+  await expect(heading).toBeFocused();
+  await expect(heading).toBeInViewport();
+  expect(await page.evaluate(() => localStorage.getItem('ai-agents-reader-place-v1:vercel-frontend-deployment'))).toBeNull();
+  await page.goBack();
+  await expect(page).toHaveURL('/');
+  await expect(target).toBeFocused();
+  await expect(target).toBeInViewport();
+  await expect(catalog.locator('article.topic-card')).toHaveCount(1);
+  await searchButton.press('Enter');
+  await expect(input).toHaveValue('درس ٥٢');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('a visible home lab shortcut is a native link before JavaScript', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/');
+    const link = page.getByRole('link', { name: 'افتح مختبر التشغيل المحلي للموضوع 06', exact: true });
+    await expect(link).toHaveAttribute('href', '/learn/github-docs-collaboration#github-local-remote-lab');
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    await expect(page).toHaveURL('/learn/github-docs-collaboration#github-local-remote-lab');
+    await expect(page.locator('#github-local-remote-lab')).toBeFocused();
+    await expect(page.locator('#github-local-remote-lab')).toBeInViewport();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
 });
