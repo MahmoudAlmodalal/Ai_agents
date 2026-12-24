@@ -20,6 +20,16 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(example).toContainText('/equipment');
       await expect(example.locator('ol li')).toHaveCount(3);
       await expect(example.locator('ol li').nth(1)).toContainText('مسودة العقد لا تتضمن');
+      const source = await example.locator('pre code').textContent();
+      expect(source).toContain('contract-review-stale');
+      expect(source).toContain('card-tests=not-run');
+      await expect(example).toContainText('لا يقرأ المستودع');
+      if (javaScriptEnabled) {
+        await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+        await example.getByRole('button', { name: 'نسخ مختبر جاهزية المهمة' }).press('Enter');
+        await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(source);
+      }
+
       const details = example.locator('details');
       const summary = details.locator('summary');
       await expect(details).not.toHaveAttribute('open', '');

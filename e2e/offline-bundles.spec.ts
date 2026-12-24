@@ -1543,7 +1543,7 @@ test.describe('production offline bundles', () => {
     await saveCurrentTopic(page);
     const bundle = await activeBundle(page, slug);
     expect(bundle?.manifest.complete).toBe(true);
-    expect(bundle?.payload.contentVersion).toBe(4);
+    expect(bundle?.payload.contentVersion).toBe(5);
     await page.close();
     await context.setOffline(true);
     const fresh = await context.newPage();
@@ -1555,7 +1555,10 @@ test.describe('production offline bundles', () => {
     await example.locator('summary').press('Enter');
     await expect(example.locator('details')).toContainText('المهمة 03 غير جاهزة.');
     await expect(example.locator('details ul')).toContainText('لم يُشغّل');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
+    await expect(example.locator('pre code')).toContainText('contract-review-stale');
+    await expect(example.locator('pre code')).toContainText('card-tests=not-run');
+    await expect(example).toContainText('task_readiness_lab.py');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '5');
     expect(await fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   });
 

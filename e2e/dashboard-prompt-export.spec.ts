@@ -2893,10 +2893,31 @@ test('extracted lessons have their own authored example index with native return
       }
       if (slug === 'frontend-architecture-planning') {
         const example = reader.locator('#frontend-task-readiness-example').locator('..');
-        await expect(example.locator('details')).not.toHaveAttribute('open', '');
-        await example.locator('summary').press('Enter');
-        await expect(example.locator('details')).toContainText('المهمة 03 غير جاهزة.');
-        await expect(example.locator('details ul')).toContainText('لم يُشغّل');
+        const answer = example.locator(':scope > details');
+        await expect(answer).not.toHaveAttribute('open', '');
+        await answer.locator('summary').press('Enter');
+        await expect(answer).toContainText('المهمة 03 غير جاهزة.');
+        await expect(answer.locator('ul')).toContainText('لم يُشغّل');
+        const source = await example.locator('pre code').textContent();
+        expect(source).toContain('contract-review-stale');
+        const directory = testInfo.outputPath('readiness-training');
+        mkdirSync(directory, { recursive: true });
+        const filename = directory + '/task_readiness_lab.py';
+        writeFileSync(filename, source!, 'utf8');
+        const run = spawnSync('python3', [filename], {
+          cwd: directory, encoding: 'utf8', timeout: 5000,
+          env: { NODE_ENV: 'test', PATH: process.env.PATH!, HOME: directory, PYTHONNOUSERSITE: '1' },
+        });
+        expect(run.status, run.stderr).toBe(0);
+        expect(run.stdout.trim().split('\n')).toEqual([
+          'Missing field blocked missing:status,contract-review-unconfirmed card-tests=not-run',
+          'Fields only blocked contract-review-unconfirmed card-tests=not-run',
+          'Old review blocked contract-review-stale card-tests=not-run',
+          'Prerequisite pending blocked TASK-FE-01-not-confirmed card-tests=not-run',
+          'Unknown fields blocked contract-fields-unknown card-tests=not-run',
+          'Unknown revision blocked contract-revision-unknown card-tests=not-run',
+          'Current accepted inputs ready-to-start - card-tests=not-run',
+        ]);
       }
       if (slug === 'nextjs-app-router') {
         const example = reader.locator('#next-navigation-state-example').locator('..');

@@ -315,6 +315,71 @@ export interface LoanRequestViewModel {
         </ul>
       </details>
       <p class="mt-3 text-sm leading-7">على مشروعك: اختر شاشة واحدة، واذكر مصدرها ومسارها ومكونها وحقل البيانات المطلوب وأرقام الاعتماديات. إذا اكتشفت أن مدخلًا ناقص، سجّل المهمة كغير جاهزة بدل تعديل النطاق بصمت. <a href="/learn/spec-kit-workflow#spec-kit-analysis-example-title" class="underline">في الموضوع 36 ستراجع اتساق المواصفة والخطة والمهام قبل التنفيذ.</a></p>
+      <h5 class="mt-4 font-bold">مختبر محلي: هل اعتماديات TASK-FE-03 جاهزة؟</h5>
+      <p class="mt-2 leading-7">نفترض في الحالات السبع أن بناء المسودة نجح وأن علامة المهمة 02 «مكتمل» موجودة. لكن الجاهزية هنا تحتاج أيضًا اعتماد 01، وجود الحقلين المطلوبين، ومراجعة عقد 02 واعتماده على النسخة نفسها. نميّز الحقول الناقصة عن حالة عدم القدرة على قراءة الحقول أصلًا، ومراجعة نسخة قديمة عن مراجعة غير مؤكّدة. <code dir="ltr">accepted_revision</code> سجل اعتماد تدريبي مُعطى في المثال، وليس فحصًا تلقائيًا لمحتوى العقد.</p>
+      <p class="mt-2 leading-7">انسخ الكود الكامل إلى ملف تدريبي جديد <bdi dir="ltr"><code>task_readiness_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python task_readiness_lab.py</code></bdi> (Python 3.11+، أو python3، بدون <code dir="ltr">-O</code>). لا تحتاج حزمًا أو اتصالًا أو مشروع Frontend مهيأ؛ الكود يقرأ القيم الاصطناعية أعلاه في الذاكرة فقط، ولا يقرأ المستودع أو يشغّل بناءً أو وكيلًا فعليًا.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">Python · task_readiness_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر جاهزية المهمة">نسخ</button></div>
+        <pre class="code-content"><code># Synthetic review records only. No actual build, agent or repository.
+REQUIRED = {"status", "availableQuantity"}
+
+def assess(record):
+    reasons = []
+    if record["task01_accepted"] is not True:
+        reasons.append("TASK-FE-01-not-confirmed")
+
+    fields = record["fields"]
+    if fields is None:
+        reasons.append("contract-fields-unknown")
+    else:
+        for field in sorted(REQUIRED - fields):
+            reasons.append("missing:" + field)
+
+    revision = record["revision"]
+    reviewed = record["accepted_revision"]
+    if revision is None:
+        reasons.append("contract-revision-unknown")
+    elif reviewed is None:
+        reasons.append("contract-review-unconfirmed")
+    elif reviewed != revision:
+        reasons.append("contract-review-stale")
+
+    # Readiness to start is not acceptance of TASK-FE-03.
+    return ("blocked", reasons) if reasons else ("ready-to-start", [])
+
+base = {
+    "build_ok": True, "marked_done": True,
+    "task01_accepted": True,
+    "fields": REQUIRED, "revision": "draft-B",
+    "accepted_revision": "draft-B",
+}
+cases = [
+    ("Missing field", {"fields": {"availableQuantity"},
+                       "accepted_revision": None},
+     ["missing:status", "contract-review-unconfirmed"]),
+    ("Fields only", {"accepted_revision": None},
+     ["contract-review-unconfirmed"]),
+    ("Old review", {"accepted_revision": "draft-A"},
+     ["contract-review-stale"]),
+    ("Prerequisite pending", {"task01_accepted": False},
+     ["TASK-FE-01-not-confirmed"]),
+    ("Unknown fields", {"fields": None},
+     ["contract-fields-unknown"]),
+    ("Unknown revision", {"revision": None},
+     ["contract-revision-unknown"]),
+    ("Current accepted inputs", {}, []),
+]
+
+for name, change, expected_reasons in cases:
+    record = {**base, **change}
+    assert record["build_ok"] and record["marked_done"]
+    state, reasons = assess(record)
+    assert reasons == expected_reasons
+    assert state == ("blocked" if expected_reasons else "ready-to-start")
+    print(name, state, ",".join(reasons) or "-", "card-tests=not-run")</code></pre>
+      </div>
+      <p class="mt-2 leading-7"><strong>قارن المتوقع بالمشاهد:</strong> ست حالات تعطي <bdi dir="ltr">blocked</bdi> مع سبب محدد، واعتماد المدخلات الحالية فقط يعطي <bdi dir="ltr">ready-to-start</bdi> رغم أن علامة البناء نفسها في الحالات كلها. كل حالة تبقى <bdi dir="ltr">card-tests=not-run</bdi>؛ الجاهزية تسمح بالبدء، لا تعتبر تنفيذ البطاقة ناجحًا.</p>
+      <p class="mt-2 text-sm leading-7">القيم هنا لا تدقق أنواع الحقول أو قواعد التوفر أو موافقة المراجع الحقيقية. في مشروعك سجّل في <bdi dir="ltr"><code>docs/FRONTEND_TASKS.md</code></bdi> مصدر المدخل، نسخة العقد، نتيجة مراجعته وهوية المهمة التي تنتظره، ثم نفّذ اختبارات البطاقة مستقلة. إذا قرأت الكود فقط أو لم تتوفر الأدلة، اكتب «لم يُنفّذ» أو «غير مؤكّد» حسب الحالة، ولا تخترع اعتمادًا.</p>
       <!-- reader-example-return:frontend-task-readiness-example -->
     </section>
 
@@ -1352,7 +1417,7 @@ export const t12Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 3,
+    codeSnippetCount: 4,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic34FrontendPlanningHtml),
     htmlContent: topic34FrontendPlanningHtml,

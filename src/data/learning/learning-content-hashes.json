@@ -15,7 +15,7 @@
   "django-backend": "d787d7a2c7ad69d3595a09bf35a273eef87d860821ccc304666a927d711614be",
   "docker-container-workflow": "e2bccecbf3a0b500d42d3a17b2186d0f1f0702ca2a1f1fe791bf44731972fc12",
   "fastapi-backend": "9b991502919f43f58f1d303a6addd6b53465236690dc854035fa814d2cb81d40",
-  "frontend-architecture-planning": "83adadeb44036b94e16024b8be5d17f9535549b56675316133f368a2b46e848d",
+  "frontend-architecture-planning": "7aabc5a7bcb3b8fc428e5b431730c47792e875afdb198f7370fa85bf87cb3327",
   "frontend-backend-integration": "174cc2f85d567815372c52303528b30456913c820215943015126dfce526c03a",
   "frontend-incremental-implementation": "4ad872e638252bb79118e25cfa3220653510d4b218f5975809384eaa701f8dbf",
   "full-stack-journey-testing": "c86fceac35d7d61dd2fa2343119c29601a27ce28254f1b529b58425f2b5f1914",
