@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { AGENT_TASK_PROJECT_FILENAME, AGENT_TASK_PROJECT_TEXT, AGENT_TASK_REVIEW_SCENARIO } from '../src/data/agentTaskReview';
 import { expect, test } from '@playwright/test';
 
 for (const javaScriptEnabled of [true, false]) {
@@ -236,6 +238,67 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(source).not.toHaveValue(new RegExp(privateMarker));
       expect(downloads).toEqual([]);
       expect(await page.evaluate(() => localStorage.getItem('engineering_guide_bookmarks'))).toBe(JSON.stringify([privateMarker]));
+
+      // The fourth purpose opens the real-project worksheet, not the
+      // synthetic exercise answers or any export of this local profile.
+      await page.goto('/dashboard#dashboard-project-evidence');
+      const evidence = page.getByRole('navigation', { name: 'بدك توثّق شغل مشروعك؟' });
+      const evidenceHeading = evidence.getByRole('heading', { level: 2 });
+      await expect(evidenceHeading).toBeFocused();
+      await expect(evidence.getByRole('link')).toHaveCount(4);
+      const names = [
+        'افتح قالب توثيق اختبار واحد', 'افتح قالب مراجعة مهمة وكيل',
+        'اختَر قالب تشغيل أو نشر أو عرض', 'افتح فهرس أدلة مشروعك',
+      ];
+      for (const name of names) {
+        const link = evidence.getByRole('link', { name, exact: true });
+        await page.keyboard.press('Tab');
+        await expect(link).toBeFocused();
+        const box = (await link.boundingBox())!;
+        expect(box.width).toBeGreaterThanOrEqual(44);
+        expect(box.height).toBeGreaterThanOrEqual(44);
+      }
+      const agent = evidence.getByRole('link', { name: 'افتح قالب مراجعة مهمة وكيل', exact: true });
+      await expect(agent).toHaveAccessibleDescription(/الإذن ونسخة المرجع والفرق والفحص والقرار.*مش جواب الحالة التدريبية/);
+      await agent.press('Enter');
+      await expect(page).toHaveURL('/learn#agent-task-transfer');
+      const transfer = page.locator('#agent-task-transfer');
+      await expect(transfer).toBeFocused();
+      await expect(transfer).toBeInViewport();
+      const worksheet = transfer.locator('..');
+      const download = worksheet.getByRole('link', { name: 'نزّل قالب مراجعة مهمة مشروعك الفعلي', exact: true });
+      await expect(download).toHaveAttribute('download', AGENT_TASK_PROJECT_FILENAME);
+      await expect(download).toHaveAccessibleDescription(/بدون معطيات BorrowHub أو نتيجة مفترضة/);
+      const answer = page.getByRole('region', { name: 'راجع مهمة وكيل واحدة من الطلب إلى القرار' }).locator('details > div');
+      await expect(answer).toBeHidden();
+      expect(downloads).toEqual([]);
+      await context.setOffline(true);
+      try {
+        const [file] = await Promise.all([page.waitForEvent('download'), download.press('Enter')]);
+        expect(file.suggestedFilename()).toBe(AGENT_TASK_PROJECT_FILENAME);
+        const text = readFileSync((await file.path())!, 'utf8');
+        expect(text).toBe(AGENT_TASK_PROJECT_TEXT);
+        expect(text).not.toContain(privateMarker);
+        expect(text).not.toContain(AGENT_TASK_REVIEW_SCENARIO);
+      } finally { await context.setOffline(false); }
+      expect(downloads).toEqual([AGENT_TASK_PROJECT_FILENAME]);
+      await expect(answer).toBeHidden();
+      await worksheet.getByRole('link', { name: 'افتح قسم أدلة المشروع في لوحة التعلّم' }).press('Enter');
+      await expect(page).toHaveURL('/dashboard#dashboard-project-evidence');
+      await expect(evidenceHeading).toBeFocused();
+      expect(await page.evaluate(() => localStorage.getItem('engineering_guide_bookmarks'))).toBe(JSON.stringify([privateMarker]));
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+
+      // At desktop sizes this is an even 2 × 2 choice grid, with the same
+      // source and keyboard order, rather than a lone fourth card on row two.
+      await page.setViewportSize({ width: 1280, height: 900 });
+      const cards = await evidence.getByRole('listitem').all();
+      const boxes = await Promise.all(cards.map(card => card.boundingBox()));
+      expect(boxes).toHaveLength(4);
+      expect(boxes[0]!.y).toBeCloseTo(boxes[1]!.y, 0);
+      expect(boxes[2]!.y).toBeCloseTo(boxes[3]!.y, 0);
+      expect(boxes[2]!.y).toBeGreaterThan(boxes[0]!.y);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(1280);
     } finally {
       await context.close();
     }

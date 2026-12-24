@@ -1,3 +1,4 @@
+import { DASHBOARD_PROJECT_EVIDENCE_PATH } from '@/src/lib/dashboardAnchors';
 import { BidiText } from './BidiText';
 import {
   AGENT_TASK_REVIEW_ID, AGENT_TASK_REVIEW_FILENAME, AGENT_TASK_REVIEW_TITLE,
@@ -39,13 +40,14 @@ export function AgentTaskReview() {
       </div>
     </details>
     <aside aria-labelledby="agent-task-transfer" className="rounded-xl border border-[var(--border-color)] p-3">
-      <h3 id="agent-task-transfer" className="text-sm font-bold">انقلها لمشروعك بعد المراجعة</h3>
+      <h3 id="agent-task-transfer" tabIndex={-1} className="scroll-mt-28 rounded-md text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">انقلها لمشروعك بعد المراجعة</h3>
       <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">هذه حقول فارغة لتكتب بها أدلتك، لا نتائج جاهزة. لا نجمع إجاباتك أو نسجّل علامة.</p>
       <ul className="mt-1 list-disc space-y-1 ps-5 text-xs leading-6 text-[var(--text-muted)]">
         {AGENT_TASK_REVIEW_TRANSFER.map(field => <li key={field}>{field}</li>)}
       </ul>
       <p id="agent-task-project-help" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">قالب مستقل لمهمة حقيقية، بدون معطيات BorrowHub أو نتيجة مفترضة. سجّل نسختك والإذن والفرق والفحص والقرار الفعلي، ولا تعتبر القالب تصريحًا بالدفع أو النشر.</p>
       <a href={`data:text/plain;charset=utf-8,${encodeURIComponent(AGENT_TASK_PROJECT_TEXT)}`} download={AGENT_TASK_PROJECT_FILENAME} aria-describedby="agent-task-project-help" className={action}>نزّل قالب مراجعة مهمة مشروعك الفعلي</a>
+      <a href={DASHBOARD_PROJECT_EVIDENCE_PATH} className={action}>افتح قسم أدلة المشروع في لوحة التعلّم</a>
     </aside>
     <div className="rounded-xl border border-[var(--border-color)] p-3">
       <p id="agent-task-key-help" className="text-xs leading-6 text-[var(--text-muted)]">نسخة المراجعة تشمل الحالة والمفتاح، لا توزعها بدل ورقة الطالب.</p>

@@ -1,6 +1,6 @@
 'use client';
 
-import { DASHBOARD_CHECKLISTS_ID, DASHBOARD_RECENT_VISITS_ID } from '@/src/lib/dashboardAnchors';
+import { DASHBOARD_CHECKLISTS_ID, DASHBOARD_RECENT_VISITS_ID, DASHBOARD_PROJECT_EVIDENCE_ID } from '@/src/lib/dashboardAnchors';
 import { COURSE_MATERIALS_DOWNLOAD_ID, LEARN_MATERIALS_LINK_ID, PORTFOLIO_SHEET_PATH, PRODUCTION_WORKSHEET_DIRECTORY_PATH, TEST_EVIDENCE_WORKSHEET_ID, productionWorksheetPath } from '@/src/lib/productionAnchors';
 import Link from 'next/link';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -557,13 +557,17 @@ export function DashboardExperience({ topics, promptRevision }: { topics: Dashbo
         <p className="mt-1 text-[var(--text-muted)]">قالب الدورة مرجع تبدأ منه، مش دليل إنك نفّذت الاختبار. في التسليم، أرفق نتيجتك الفعلية واذكر ما لم تفحصه.</p>
         <Link href="/learn/production/20#demo-sharing-check" className="mt-1 inline-flex min-h-[44px] items-center rounded-lg px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">راجع مثال مشاركة الدليل في يوم العرض</Link>
       </details>
-      <nav aria-labelledby="dashboard-project-evidence" className="mt-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-4">
-        <h2 id="dashboard-project-evidence" className="text-base font-black text-[var(--text-main)]">بدك توثّق شغل مشروعك؟</h2>
+      <nav aria-labelledby={DASHBOARD_PROJECT_EVIDENCE_ID} className="mt-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-4">
+        <h2 id={DASHBOARD_PROJECT_EVIDENCE_ID} tabIndex={-1} className="scroll-mt-28 rounded-md text-base font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">بدك توثّق شغل مشروعك؟</h2>
         <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">زيارة الدرس أو التقييم الذاتي مش دليل على نتيجة في مشروعك. الروابط بتوصلك لقوالب فارغة، من غير ما ينقلوا سجلات المتصفح أو يبدؤوا تنزيلًا.</p>
-        <ul className="mt-2 grid gap-2 lg:grid-cols-3">
+        <ul className="mt-2 grid gap-2 sm:grid-cols-2">
           <li className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-2 pb-2">
             <a href={productionWorksheetPath(15, TEST_EVIDENCE_WORKSHEET_ID)} aria-describedby="dashboard-project-test-scope" className={storageStatusLinkClass}>افتح قالب توثيق اختبار واحد</a>
             <p id="dashboard-project-test-scope" className="px-1 text-xs leading-6 text-[var(--text-muted)]">ابدأ هون إذا بدك تكتب المتوقع والمشاهَد. إذا لسه ما شغّلت الفحص، خلّي حالته «لم يُنفّذ».</p>
+          </li>
+          <li className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-2 pb-2">
+            <a href="/learn#agent-task-transfer" aria-describedby="dashboard-project-agent-scope" className={storageStatusLinkClass}>افتح قالب مراجعة مهمة وكيل</a>
+            <p id="dashboard-project-agent-scope" className="px-1 text-xs leading-6 text-[var(--text-muted)]">إذا سلّمك الوكيل تعديلًا، سجّل الإذن ونسخة المرجع والفرق والفحص والقرار. قالب مشروع فارغ، مش جواب الحالة التدريبية.</p>
           </li>
           <li className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-2 pb-2">
             <a href={PRODUCTION_WORKSHEET_DIRECTORY_PATH} aria-describedby="dashboard-project-directory-scope" className={storageStatusLinkClass}>اختَر قالب تشغيل أو نشر أو عرض</a>
