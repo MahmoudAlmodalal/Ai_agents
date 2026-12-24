@@ -596,3 +596,55 @@ test('About leads to the no-model example and then the blank evidence worksheet 
     await context.close();
   }
 });
+
+
+test('planning tables with a shared section have distinct native names without extra tab stops when they fit', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/learn/frontend-architecture-planning');
+  const first = page.locator('.topic-authored-html .table-container').filter({ has: page.getByRole('columnheader', { name: 'الملف المعياري', exact: true }) });
+  const second = page.locator('.topic-authored-html .table-container').filter({ has: page.getByRole('columnheader', { name: 'المسار (Route)', exact: true }) });
+  const firstName = /^جدول: .*شجرة المسارات.*الملف المعياري.*الوظيفة الهندسية.*جدول 1$/;
+  const secondName = /^جدول: .*خريطة مسارات مشروع BorrowHub.*المسار \(Route\).*نوع الوصول.*جدول 2$/;
+  await expect(first.getByRole('table')).toHaveAccessibleName(firstName);
+  await expect(second.getByRole('table')).toHaveAccessibleName(secondName);
+  const actual = await Promise.all([first, second].map(region => region.evaluate(el => ({
+    name: el.querySelector('table')!.getAttribute('aria-label'), clientWidth: el.clientWidth, scrollWidth: el.scrollWidth,
+  }))));
+  expect(actual[0].name).not.toBe(actual[1].name);
+  for (const table of [first, second]) {
+    expect(await table.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    await expect(table).not.toHaveAttribute('tabindex');
+    await expect(table.locator('xpath=preceding-sibling::p[contains(@class, "authored-table-scroll-hint")][1]')).toBeHidden();
+    await expect(table.getByRole('columnheader')).toHaveCount(3);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('two overflowing Tailwind tables expose stable column-specific names and independent keyboard scroll', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/learn/tailwind-css-responsive');
+  const first = page.locator('.topic-authored-html .table-container').filter({ has: page.getByRole('columnheader', { name: 'عنصر التصميم', exact: true }) });
+  const second = page.locator('.topic-authored-html .table-container').filter({ has: page.getByRole('columnheader', { name: 'عرض الشاشة المستهدف', exact: true }) });
+  const names = [/عنصر التصميم.*قيم توضيحية.*جدول 1$/, /عرض الشاشة المستهدف.*بادئة Tailwind.*جدول 2$/];
+  for (const [index, table] of [first, second].entries()) {
+    await expect(table).toHaveAttribute('data-overflow-x', '');
+    await expect(table).toHaveAccessibleName(names[index]);
+    await expect(table.getByRole('table')).toHaveAccessibleName(names[index]);
+    await expect(table).toHaveAccessibleDescription(/استخدم سهمَي اليمين واليسار/);
+    await table.focus();
+    await table.press('ArrowLeft');
+    await expect.poll(() => table.evaluate(el => el.scrollLeft)).toBeLessThan(0);
+    await expect(table).toBeFocused();
+    const left = await table.evaluate(el => el.scrollLeft);
+    await table.press('ArrowRight');
+    await expect.poll(() => table.evaluate(el => el.scrollLeft)).toBeGreaterThan(left);
+    await expect(table).toBeFocused();
+    await expect(table.getByRole('columnheader')).toHaveCount(4);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await page.emulateMedia({ media: 'print' });
+  for (const table of [first, second]) {
+    await expect(table.locator('xpath=preceding-sibling::p[contains(@class, "authored-table-scroll-hint")][1]')).toBeHidden();
+    await expect(table.getByRole('table')).toBeVisible();
+  }
+});
