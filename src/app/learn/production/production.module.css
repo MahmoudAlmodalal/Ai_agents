@@ -28,7 +28,7 @@
 }
 .shell a:focus-visible { outline: 2px solid var(--blue); outline-offset: 4px; }
 .breadcrumb { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin-block-end: 1rem; font-size: .875rem; color: var(--muted); }
-.breadcrumb a { display: inline-flex; min-height: 2.75rem; align-items: center; text-decoration: underline; text-underline-offset: .2em; }
+.breadcrumb a { display: inline-flex; min-height: 44px; min-width: 44px; align-items: center; border-radius: .3rem; text-decoration: underline; text-underline-offset: .2em; }
 .hero, .lessonHero {
   border: 1px solid var(--line);
   background: var(--paper);

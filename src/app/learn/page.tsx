@@ -93,8 +93,8 @@ export default function LearnOverviewPage() {
       <div className="max-w-6xl mx-auto">
         
         {/* Navigation Breadcrumb */}
-        <nav aria-label="مسار التنقل" className="mb-6 flex items-center gap-2 text-xs sm:text-sm font-bold text-[var(--text-muted)]">
-          <Link href="/" className="hover:text-[var(--primary)] transition-colors">
+        <nav aria-label="مسار التنقل" className="mb-6 flex flex-wrap items-center gap-2 text-xs sm:text-sm font-bold text-[var(--text-muted)]">
+          <Link href="/" className="inline-flex min-h-[44px] min-w-[44px] items-center rounded-md px-1 underline underline-offset-4 hover:text-[var(--primary)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
             الرئيسية
           </Link>
           <span aria-hidden="true">/</span>
@@ -140,7 +140,7 @@ export default function LearnOverviewPage() {
             <div className="flex flex-col sm:flex-row lg:flex-col gap-3 shrink-0">
               <Link 
                 href="/learn/project-idea-mvp" 
-                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[var(--action-bg)] text-[var(--action-text)] text-sm font-black shadow-sm hover:bg-[var(--action-bg-hover)] transition-all cursor-pointer text-center"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-xl px-6 py-3.5 bg-[var(--action-bg)] text-[var(--action-text)] text-sm font-black shadow-sm hover:bg-[var(--action-bg-hover)] transition-all cursor-pointer text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
               >
                 <BookOpen className="w-4 h-4" />
                 <span>ابدأ بالموضوع الأول</span>
@@ -148,7 +148,7 @@ export default function LearnOverviewPage() {
               </Link>
               <Link 
                 href="/start#project-path" 
-                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-[var(--text-main)] text-sm font-bold hover:bg-[var(--border-color)] transition-colors cursor-pointer text-center"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-xl px-6 py-3.5 border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-[var(--text-main)] text-sm font-bold hover:bg-[var(--border-color)] transition-colors cursor-pointer text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
               >
                 <Workflow className="w-4 h-4 text-[var(--primary)]" />
                 <span>خارطة اعتماديات المشروع</span>
@@ -479,14 +479,14 @@ export default function LearnOverviewPage() {
           <div className="flex flex-wrap items-center justify-center gap-3">
             <Link
               href="/learn/project-idea-mvp"
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[var(--action-bg)] text-[var(--action-text)] text-xs sm:text-sm font-black shadow-sm hover:bg-[var(--action-bg-hover)] transition-all cursor-pointer"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-xl px-6 py-3 bg-[var(--action-bg)] text-[var(--action-text)] text-xs sm:text-sm font-black shadow-sm hover:bg-[var(--action-bg-hover)] transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
             >
               <span>ابدأ الآن بالموضوع الأول (Topic 01)</span>
               <ArrowLeft className="w-4 h-4" />
             </Link>
             <Link
               href="/#topics"
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-[var(--text-main)] text-xs sm:text-sm font-bold hover:bg-[var(--border-color)] transition-colors cursor-pointer"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-xl px-6 py-3 border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-[var(--text-main)] text-xs sm:text-sm font-bold hover:bg-[var(--border-color)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
             >
               <span>استعرض كافة المواضيع الـ 58</span>
             </Link>
