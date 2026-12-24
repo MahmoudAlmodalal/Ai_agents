@@ -1953,7 +1953,7 @@ test('extracted lessons remain readable and keyboard-friendly with network and J
         await reader.emulateMedia({ media: 'screen' });
         await toggle.press('Space');
         const keyboardCopy = reader.locator('.archive-keyboard-copy').first();
-        const field = keyboardCopy.getByRole('textbox', { name: 'نص المقطع للنسخ اليدوي' });
+        const field = keyboardCopy.getByRole('textbox', { name: /نص المقطع \d+ للنسخ اليدوي/ });
         await expect(field).toBeHidden();
         const copySummary = keyboardCopy.locator('summary');
         await copySummary.press('Enter');
@@ -1976,7 +1976,7 @@ test('extracted lessons remain readable and keyboard-friendly with network and J
         const keyboardCopy = code.locator('xpath=following-sibling::details[1]');
         const summary = keyboardCopy.locator('summary');
         await summary.press('Enter');
-        const field = keyboardCopy.getByRole('textbox', { name: 'نص المقطع للنسخ اليدوي' });
+        const field = keyboardCopy.getByRole('textbox', { name: /نص المقطع \d+ للنسخ اليدوي/ });
         await expect(field).toHaveCSS('direction', 'ltr');
         await reader.keyboard.press('Tab');
         await expect(field).toBeFocused();
@@ -2964,6 +2964,31 @@ test('extracted lessons have their own authored example index with native return
         await expect(blocks.nth(1).locator('pre code')).toContainText('Counter label="التخطيط"');
         await expect(blocks.nth(2).locator('pre code')).toContainText('<Link href="/layout-lab/two"');
         await expect(blocks.nth(3).locator('pre code')).toContainText('<a href="/layout-lab/one"');
+        const names = new Set<string>();
+        for (const [i, filename] of ['app/layout-lab/Counter.jsx', 'app/layout-lab/layout.jsx',
+          'app/layout-lab/one/page.jsx', 'app/layout-lab/two/page.jsx'].entries()) {
+          const details = blocks.nth(i).locator('.archive-keyboard-copy');
+          const copyLabel = details.locator('summary');
+          const position = (await copyLabel.textContent())!.match(/تحديد المقطع (\d+)/)![1];
+          const summaryName = 'تحديد المقطع ' + position + ' للنسخ بالكيبورد · ' + filename;
+          const fieldName = 'نص المقطع ' + position + ' للنسخ اليدوي · ' + filename;
+          names.add(fieldName);
+          await expect(copyLabel).toHaveAccessibleName(summaryName);
+          expect((await copyLabel.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+          const field = details.getByRole('textbox', { name: fieldName, exact: true });
+          await expect(field).toBeHidden();
+          await copyLabel.press('Enter');
+          await expect(copyLabel).toBeFocused();
+          await reader.keyboard.press('Tab');
+          await expect(field).toBeFocused();
+          await expect(field).toHaveAttribute('readonly', '');
+          await field.press('Control+a');
+          const source = await blocks.nth(i).locator('pre code').textContent();
+          expect(await field.evaluate((el: HTMLTextAreaElement) => el.value.slice(el.selectionStart, el.selectionEnd))).toBe(source);
+          await copyLabel.press('Enter');
+          await expect(field).toBeHidden();
+        }
+        expect(names.size).toBe(4);
         await expect(example.getByRole('link', { name: 'افتح مختبر التنقل الفعلي (يحتاج اتصالًا)' })).toHaveCount(0);
         await example.locator(':scope > details > summary').press('Enter');
         await expect(example.locator(':scope > details ul')).toContainText('عداد التخطيط 1');

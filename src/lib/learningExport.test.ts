@@ -397,13 +397,32 @@ test('offline keyboard fields retain escaped code, line breaks and actual text w
   assert.match(html, /<label class="archive-code-wrap" dir="rtl"><input type="checkbox" checked><span>لفّ سطور المقطع 1 للقراءة<\/span><\/label><pre/);
   assert.match(prepareStandaloneLessonMarkup(code + code), /لفّ سطور المقطع 2 للقراءة/);
   assert.match(html, /<details class="archive-keyboard-copy" dir="rtl">/);
-  assert.match(html, /<textarea readonly rows="5" dir="ltr" aria-label="نص المقطع للنسخ اليدوي">/);
+  assert.match(html, /<summary>تحديد المقطع 1 للنسخ بالكيبورد<\/summary>/);
+  assert.match(prepareStandaloneLessonMarkup(code + code), /aria-label="نص المقطع 2 للنسخ اليدوي"/);
+
+  assert.match(html, /<textarea readonly rows="5" dir="ltr" aria-label="نص المقطع 1 للنسخ اليدوي">/);
   assert.match(html, /<label class="archive-copy-direction"><input type="checkbox"><span>اعرض النص من اليمين إلى اليسار \(المقطع 1\)/);
   assert.match(prepareStandaloneLessonMarkup(code + code), /اعرض النص من اليمين إلى اليسار \(المقطع 2\)/);
-  assert.ok(html.includes('aria-label="نص المقطع للنسخ اليدوي">\n\nconst closing = &quot;&lt;/textarea&gt;&quot;;\nالنتيجة &amp; السجل</textarea>'));
+  assert.ok(html.includes('aria-label="نص المقطع 1 للنسخ اليدوي">\n\nconst closing = &quot;&lt;/textarea&gt;&quot;;\nالنتيجة &amp; السجل</textarea>'));
   assert.equal(Array.from(html.matchAll(/<\/textarea>/g)).length, 1);
 });
 
+
+test('archive manual copy labels use adjacent authored plain-text titles, preserve entities and fall back to position', () => {
+  const header = (label: string) => '<div class="code-header"><span class="code-lang">' + label + '</span><button class="copy-btn">نسخ</button></div>';
+  const pre = '<pre><code>const value = &quot;&lt;/textarea&gt;&quot;;</code></pre>';
+  const html = prepareStandaloneLessonMarkup(header('app/layout-lab/one/page.jsx') + pre +
+    header('A "quoted" &amp; B') + pre + pre + header('not adjacent') + '<p>شرح</p>' + pre +
+    header('<b>marked up</b>') + pre);
+  assert.match(html, /<summary>تحديد المقطع 1 للنسخ بالكيبورد · <bdi dir="auto">app\/layout-lab\/one\/page\.jsx<\/bdi><\/summary>/);
+  assert.match(html, /aria-label="نص المقطع 1 للنسخ اليدوي · app\/layout-lab\/one\/page\.jsx"/);
+  assert.match(html, /aria-label="نص المقطع 2 للنسخ اليدوي · A &quot;quoted&quot; &amp; B"/);
+  for (const position of [3, 4, 5]) {
+    assert.ok(html.includes('aria-label="نص المقطع ' + position + ' للنسخ اليدوي"'));
+  }
+  assert.equal([...html.matchAll(/<\/textarea>/g)].length, 5);
+  assert.equal([...html.matchAll(/\nconst value = &quot;&lt;\/textarea&gt;&quot;;<\/textarea>/g)].length, 5);
+});
 
 test('archive lesson references open only included pages or authored fragments and label site-only paths', () => {
   const [reference, target] = getAllTopics().slice(0, 2);

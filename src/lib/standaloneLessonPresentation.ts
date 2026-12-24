@@ -41,6 +41,7 @@ export const standaloneLessonCss = `
   .callout-header, .code-header { font-weight: 700; }
   .code-header { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .75rem; }
   .archive-copy-note { font: .85rem/1.6 system-ui, sans-serif; }
+  .code-header > *, .archive-keyboard-copy summary bdi { min-inline-size: 0; overflow-wrap: anywhere; }
   .archive-keyboard-copy { margin-block-start: -.45rem; }
   .archive-keyboard-copy textarea {
     display: block; inline-size: 100%; min-block-size: 6rem; padding: .65rem; margin-block-end: .65rem;
@@ -87,16 +88,21 @@ export const standaloneLessonCss = `
   }
 `;
 
-function addKeyboardCopyField(block: string, codeHtml: string, position: number) {
+function addKeyboardCopyField(block: string, codeHtml: string, position: number, authoredLabel?: string) {
   // Authored inline highlighting is presentation only. Keep entities intact:
   // the textarea and the rendered code decode the same escaped characters.
   const text = codeHtml.replace(/<br\b[^>]*>/gi, '\n').replace(/<!--[\s\S]*?-->|<\/?[a-z][^>]*>/gi, '').replace(/</g, '&lt;');
   if (!text.trim()) return block;
+  // The optional label comes only from the adjacent plain-text authored header.
+  // Keep its existing entities (as with the code) and escape raw quotes for attributes.
+  const label = authoredLabel?.trim().replace(/\s+/g, ' ');
+  const titleSuffix = label ? ` · <bdi dir="auto">${label}</bdi>` : '';
+  const nameSuffix = label ? ' · ' + label.replace(/"/g, '&quot;').replace(/>/g, '&gt;') : '';
   // A native checkbox changes presentation only, including in extracted file URLs.
   return `<label class="archive-code-wrap" dir="rtl"><input type="checkbox" checked><span>لفّ سطور المقطع ${position} للقراءة</span></label>${block}<details class="archive-keyboard-copy" dir="rtl">
-<summary>تحديد المقطع للنسخ بالكيبورد</summary>
+<summary>تحديد المقطع ${position} للنسخ بالكيبورد${titleSuffix}</summary>
 <p>انتقل للحقل واضغط اختصار تحديد الكل، ثم اختصار النسخ المعتاد. النص للقراءة فقط؛ يبدأ اتجاهه من اليسار مثل مقاطع الكود، وتغيير اتجاه العرض لا يغيّر النص المنسوخ.</p>
-<textarea readonly rows="5" dir="ltr" aria-label="نص المقطع للنسخ اليدوي">
+<textarea readonly rows="5" dir="ltr" aria-label="نص المقطع ${position} للنسخ اليدوي${nameSuffix}">
 ${text}</textarea>
 <label class="archive-copy-direction"><input type="checkbox"><span>اعرض النص من اليمين إلى اليسار (المقطع ${position})</span></label>
 </details>`;
@@ -112,7 +118,11 @@ export function prepareStandaloneLessonMarkup(html: string) {
     .replace(/<button\b(?=[^>]*\bclass=(?:"[^"]*\bcopy-btn\b[^"]*"|'[^']*\bcopy-btn\b[^']*'))[^>]*>[\s\S]*?<\/button\s*>/gi,
       '<span class="archive-copy-note" dir="rtl">حدّد النص لنسخه يدويًا</span>')
     .replace(/<pre\b(?![^>]*\btabindex\s*=)([^>]*)>/gi, '<pre tabindex="0"$1>')
-    .replace(/<pre\b[^>]*>\s*<code\b[^>]*>([\s\S]*?)<\/code>\s*<\/pre>/gi, (block, codeHtml) => addKeyboardCopyField(block, codeHtml, ++codePosition))
+    // Include an immediately adjacent known code header when it has plain text;
+    // never carry a previous header across another code block or intervening prose.
+    .replace(/(<div class="code-header">\s*<span class="code-lang">([^<>]{1,200})<\/span>\s*(?:<span class="archive-copy-note" dir="rtl">حدّد النص لنسخه يدويًا<\/span>\s*)?<\/div>\s*)?(<pre\b[^>]*>\s*<code\b[^>]*>([\s\S]*?)<\/code>\s*<\/pre>)/gi,
+      (_block, header: string | undefined, label: string | undefined, pre: string, codeHtml: string) =>
+        (header ?? '') + addKeyboardCopyField(pre, codeHtml, ++codePosition, label))
     .replace(/<table\b[^>]*>[\s\S]*?<\/table\s*>/gi, table =>
       `<div class="archive-table-scroll" tabindex="0" role="region" aria-label="جدول قابل للتمرير">${table}</div>`);
 }
