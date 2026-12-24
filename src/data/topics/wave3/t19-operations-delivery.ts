@@ -106,6 +106,98 @@ with TemporaryDirectory(prefix="restore-training-") as folder:
     <a href="#restore-drill-title" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">ارجع لمثال RPO وRTO المحسوب</a>
     <!-- reader-example-return:operations-restore-local-lab -->
   </section>
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="backup-identity-proof">
+    <h4 id="backup-identity-proof" class="text-lg font-black">مختبر النسخ: ملفان سليمان وبنفس الاسم، مين النسخة المطلوبة؟</h4>
+    <p class="mt-2 leading-7">في تجربة أخرى مستقلة عن نقطة الاستعادة السابقة، عنا نسختان تدريبيتان من بيئتين افتراضيتين A وB. نفس الجدول ونفس العدد والمعرّفات، لكن قيم الصفوف مختلفة. الفريق يحتاج نسخة A المسجلة بمعرّف A-001. لو وصل ملف يحمل اسم A لكنه نسخة B، فإن اسم الملف ونجاح <bdi dir="ltr"><code>integrity_check</code></bdi> والعدد 2 لا يكفون لإثبات أنها النسخة المطلوبة.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> لو سجلنا بصمة SHA-256 للملف A عند إنشاء النسخة، ثم قارنا الملف الذي وصل مع البصمة المسجلة، هل النسخة B ستجتاز فحص الهوية حتى لو كانت قاعدة سليمة؟</p>
+    <p class="mt-2 leading-7">انسخ المقطع إلى ملف جديد <bdi dir="ltr"><code>backup_identity_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python backup_identity_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). ينشئ نسختين اصطناعيتين ونسختين واردتين بنفس الاسم في مجلدين مختلفين، ويسجّل المرجع المتوقع قبل استلام الملف. نفتح فقط نسخ التدريب المعروفة للقراءة، ونستعيد الملف المطابق إلى قاعدة جديدة منفصلة. لا يتصل بقاعدة مشروعك أو يكتب فوقها.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / SQLite · backup_identity_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر هوية النسخة الاحتياطية">نسخ</button></div>
+      <pre class="code-content"><code>import hashlib
+import shutil
+import sqlite3
+from contextlib import closing
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+def digest(path):
+    # Small synthetic files only.
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+def make_backup(path, rows):
+    with closing(sqlite3.connect(":memory:")) as source:
+        source.execute("CREATE TABLE items (id INTEGER PRIMARY KEY, title TEXT)")
+        source.executemany("INSERT INTO items VALUES (?, ?)", rows)
+        source.commit()
+        with closing(sqlite3.connect(path)) as backup:
+            source.backup(backup)
+
+def read_only(path):
+    return sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)
+
+def inspect(db):
+    integrity = db.execute("PRAGMA integrity_check").fetchall()
+    rows = db.execute("SELECT id, title FROM items ORDER BY id").fetchall()
+    return integrity, rows
+
+with TemporaryDirectory(prefix="backup-identity-") as folder:
+    root = Path(folder)
+    a = root / "backup-a.sqlite3"
+    b = root / "backup-b.sqlite3"
+    expected_rows = [(1, "Test A camera"), (2, "Test A mic")]
+    other_rows = [(1, "Test B camera"), (2, "Test B mic")]
+    make_backup(a, expected_rows)
+    make_backup(b, other_rows)
+
+    # Reference recorded at creation, not from an arriving file.
+    manifest = {"id": "A-001", "environment": "test-a", "sha256": digest(a)}
+    print("Requested:", manifest["id"], manifest["environment"])
+
+    # Two received files with the very same displayed name.
+    (root / "arrival-a").mkdir()
+    (root / "arrival-b").mkdir()
+    candidate_a = root / "arrival-a" / "backup-a.sqlite3"
+    candidate_b = root / "arrival-b" / "backup-a.sqlite3"
+    shutil.copyfile(a, candidate_a)
+    shutil.copyfile(b, candidate_b)
+    restored = root / "new-restore.sqlite3"
+
+    for label, candidate, expected_match in [
+        ("wrong file", candidate_b, False),
+        ("correct file", candidate_a, True),
+    ]:
+        match = digest(candidate) == manifest["sha256"]
+        # Both inputs are known synthetic fixtures in this lab only.
+        with closing(read_only(candidate)) as db:
+            integrity, rows = inspect(db)
+            assert integrity == [("ok",)] and len(rows) == 2
+            print(label + ": integrity=ok | count=2 | match=" + str(match))
+            assert match == expected_match
+            if not match:
+                assert rows == other_rows
+                assert not restored.exists()
+                print("rejected before restore")
+                continue
+            assert not restored.exists()
+            with closing(sqlite3.connect(restored)) as target:
+                db.backup(target)
+
+    with closing(read_only(restored)) as db:
+        integrity, recovered = inspect(db)
+        assert integrity == [("ok",)] and recovered == expected_rows
+        print("restored:", recovered)</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">اكشف الاختلاف بين السلامة والهوية ونتيجة الاستعادة</summary>
+      <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>الملف الخطأ B باسم A</strong><p><bdi dir="ltr"><code>integrity=ok | count=2 | match=False</code></bdi>. نرفض استعادته قبل إنشاء ملف الهدف؛ سلامة بنية B لا تثبت أنها A.</p></div>
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>الملف الصحيح A</strong><p><bdi dir="ltr"><code>integrity=ok | count=2 | match=True</code></bdi>. بعد استعادته لملف مستقل، نتحقق من القيم المحددة في A وليس العدد وحده.</p></div>
+      </div>
+      <p class="mt-2 leading-7">نتوقع أن تساوي الصفوف المستعادة Test A camera وTest A mic بمعرّفيهما. الدليل لا يثبت أن كل نسخة B غير صالحة؛ هي فقط غير مطابقة للمرجع المطلوب لهذه التجربة.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>حدود الفحص:</strong> تطابق بصمة bytes مع مرجع محفوظ من مصدر موثوق يربط الملف بالمرجع، وليس توقيعًا على هوية من أنشأه أو إثباتًا لحداثته أو اكتمال بيانات التطبيق. إذا جاء الملف والبصمة من مصدر غير موثوق معًا، لا تعتبرهما دليلًا مستقلًا. عند نسخ مشروعك سجّل معرّف النسخة والبيئة ونقطة البيانات والبصمة أو دليل المزود الموثوق؛ افحص القيم والعلاقات ورحلة التطبيق داخل هدف معزول قبل اعتماد الاستعادة. لا تفتح ملفات قواعد بيانات مجهولة المصدر لمجرد أن اسمها صحيح. لا نقيس RPO/RTO أو نفحص PostgreSQL في هذا المختبر. <a href="https://www.sqlite.org/pragma.html#pragma_integrity_check" class="underline">مرجع سلامة بنية SQLite</a> · <a href="https://docs.python.org/3/library/hashlib.html" class="underline">مرجع حساب البصمة</a>.</p>
+    <!-- reader-example-return:backup-identity-proof -->
+  </section>
   <div class="code-container my-6" dir="ltr"><div class="code-header"><span class="code-lang">Prompt · مراجعة خطة التشغيل</span><button class="copy-btn" type="button" aria-label="نسخ برومبت مراجعة التشغيل">نسخ البرومبت</button></div><pre class="code-content"><code>Review the actual hosting plan and project deployment settings for [PROJECT_NAME].
 Create docs/OPERATIONS_RUNBOOK.md and docs/RESTORE_DRILL.md.
 For CI/CD, logs, alerts, backup, restore, and rollback, record:
@@ -263,7 +355,7 @@ export const t19Entries: TopicItem[] = [
     category: 'architecture', categoryName: 'التشغيل والتسليم', stageTag: 'المرحلة النهائية · تشغيل المشروع',
     summary: 'أنشئ دليلًا لمسار CI/CD والسجلات والتنبيه والنسخ والاستعادة والتراجع وفق إعدادك الفعلي. افصل تراجع الكود عن استعادة البيانات، واكتب ما توفر وما لم يُختبر دون افتراض ميزات من مزود الاستضافة.',
     tags: ['CI/CD', 'Operations', 'Logs', 'Monitoring', 'Backup', 'Restore', 'Rollback', 'Hosting Capabilities'],
-    contentTypes: ['prompt', 'checklist', 'code'], diagramCount: 0, promptCount: 1, codeSnippetCount: 2, checklistCount: 6,
+    contentTypes: ['prompt', 'checklist', 'code'], diagramCount: 0, promptCount: 1, codeSnippetCount: 3, checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(operationsHtml), htmlContent: operationsHtml,
     goal: 'إعداد docs/OPERATIONS_RUNBOOK.md وdocs/RESTORE_DRILL.md يميزان بين المتاح والمتحقق وغير المتاح أو غير المجرّب، ويصفان التحديث والتراجع والاستعادة وفق بيئة المشروع.',
     prerequisites: ['توثيق حالة نشر الواجهة والخادم وقاعدة البيانات (الموضوع 54).', 'نتائج فحوص واختبارات المشروع المتاحة (الموضوعان 46 و49).', 'معرفة مزود الاستضافة والخطة والإعدادات؛ إذا لم يُحسم الاختيار فسجّل أسئلة التحقق بدل افتراض الإجابات.'],

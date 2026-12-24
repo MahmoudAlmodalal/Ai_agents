@@ -617,8 +617,13 @@ test.describe('production offline bundles', () => {
     await summary.press('Enter');
     await expect(summary).toBeFocused();
     await expect(trace.getByText(/لا يحدّد السبب الجذري/)).toBeVisible();
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '5');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+    const backup = fresh.locator('#backup-identity-proof').locator('..');
+    await backup.locator('summary').press('Enter');
+    await expect(backup.locator('details')).toContainText('integrity=ok | count=2 | match=False');
+    await expect(backup.locator('pre code')).toContainText('assert not restored.exists()');
+
   });
 
   test('saves the deployment decision and compatible column rename example offline', async ({ page, context }) => {
