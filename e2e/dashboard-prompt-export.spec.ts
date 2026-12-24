@@ -529,7 +529,7 @@ test.describe('Learner dashboard and export', () => {
     const starterSection = reader.getByRole('region', { name: 'جرّب مختبرًا صغيرًا قبل مشروعك', exact: true });
     await expect(starterTitle).toBeFocused();
     await expect(starterTitle).toBeInViewport();
-    await expect(starterSection.getByRole('listitem')).toHaveCount(4);
+    await expect(starterSection.getByRole('listitem')).toHaveCount(5);
     for (const [index, option] of LOCAL_LAB_STARTER_OPTIONS.entries()) {
       const lab = LOCAL_LABS.find(item => item.slug === option.slug)!;
       const card = starterSection.getByRole('listitem').nth(index);
@@ -551,7 +551,39 @@ test.describe('Learner dashboard and export', () => {
       await expect(reader).toHaveURL(localIndex.replace(/index\.html$/, 'course/topics/' + lab.slug + '/lesson.html#' + lab.anchor));
       await expect(reader.locator('#' + lab.anchor)).toBeFocused();
       await expect(reader.locator('#' + lab.anchor)).toBeInViewport();
-      if (lab.slug === 'project-demo-day') {
+      if (lab.slug === 'tailwind-css-responsive') {
+        const source = await reader.locator('#' + lab.anchor).locator('..').locator('pre code').textContent();
+        expect(source).toContain('flex-direction: row-reverse');
+        expect(source).not.toMatch(/<script|https?:\/\//i);
+        // This first option is actually runnable with scripts disabled, unlike the demo below.
+        const fixturePath = testInfo.outputPath('separate-training-fixture', 'focus_order_lab.html');
+        mkdirSync(dirname(fixturePath), { recursive: true });
+        writeFileSync(fixturePath, source!, 'utf8');
+        const fixtureUrl = pathToFileURL(fixturePath).href;
+        const fixture = await archiveContext.newPage();
+        await fixture.setViewportSize({ width: 320, height: 800 });
+        const networkRequests: string[] = [];
+        fixture.on('request', request => { if (/^https?:/i.test(request.url())) networkRequests.push(request.url()); });
+        try {
+          await fixture.goto(fixtureUrl);
+          for (const [mode, firstAtRight] of [['معكوس', false], ['متوافق', true]] as const) {
+            const nav = fixture.getByRole('navigation', { name: 'تدريب ترتيب ' + mode });
+            const one = nav.getByRole('link', { name: '١ اقرأ الطلب' });
+            const two = nav.getByRole('link', { name: '٢ اقرأ القرار' });
+            expect((await one.boundingBox())!.x > (await two.boundingBox())!.x).toBe(firstAtRight);
+            await one.focus();
+            await fixture.keyboard.press('Tab');
+            await expect(two).toBeFocused();
+            await fixture.keyboard.press('Shift+Tab');
+            await expect(one).toBeFocused();
+            await one.press('Enter');
+            await expect(fixture).toHaveURL(fixtureUrl + '#request');
+            await expect(fixture.getByRole('heading', { name: '١. نص الطلب التدريبي' })).toBeFocused();
+          }
+          expect(await fixture.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+          expect(networkRequests).toEqual([]);
+        } finally { await fixture.close(); }
+      } else if (lab.slug === 'project-demo-day') {
         // Reading proof: the actual extracted lesson can be read without scripts.
         const source = await reader.locator('#' + lab.anchor).locator('..').locator('pre code').textContent();
         expect(source).toContain('fixture = freshFixture()');

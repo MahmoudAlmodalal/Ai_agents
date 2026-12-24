@@ -18,16 +18,20 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(heading).toBeInViewport();
       const starter = page.getByRole('region', { name: 'جرّب مختبرًا صغيرًا قبل مشروعك' });
       const cards = starter.locator('ul > li');
-      await expect(cards).toHaveCount(4);
+      await expect(cards).toHaveCount(5);
       for (const [index, option] of LOCAL_LAB_STARTER_OPTIONS.entries()) {
         const lab = LOCAL_LABS.find(item => item.slug === option.slug)!;
         const card = cards.nth(index);
         await expect(card).toContainText(lab.runtime);
         await expect(card).toContainText(lab.limit);
         await expect(card).toContainText('قراءة أم تشغيل؟');
-        const firstFiles = ['demo_rehearsal_lab.html', 'bash git_local_lab.sh', 'python quantity_lab.py', 'node json_list_lab.mjs'];
+        const firstFiles = ['focus_order_lab.html', 'demo_rehearsal_lab.html', 'bash git_local_lab.sh', 'python quantity_lab.py', 'node json_list_lab.mjs'];
         await expect(card).toContainText(firstFiles[index]);
         await expect(card).toContainText('لم يُنفّذ');
+        if (lab.slug === 'tailwind-css-responsive') {
+          await expect(card).toContainText('لا تحتاج JavaScript أو Node.js أو إنترنت');
+          await expect(card).toContainText('إذا قرأت الملف فقط ولم تجرّب التنقل');
+        }
         if (lab.slug === 'project-demo-day') await expect(card).toContainText('JavaScript مفعّلة');
         const link = card.getByRole('link');
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);

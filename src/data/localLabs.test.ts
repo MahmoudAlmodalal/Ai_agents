@@ -42,21 +42,24 @@ test('number picker sorts only included labs without changing directory order', 
 });
 
 
-test('starter choices use four distinct available runtime families and omit missing anchors', () => {
+test('starter choices distinguish two browser setups and four runtime families, and omit missing anchors', () => {
   const labs = localLabStarterOptions(LOCAL_LABS);
-  assert.deepEqual(labs.map(({ lab }) => lab.family), ['browser', 'bash', 'python', 'node']);
-  assert.match(labs[0].runNote ?? '', /demo_rehearsal_lab\.html/);
-  assert.match(labs[0].runNote ?? '', /JavaScript مفعّلة/);
-  assert.match(labs[0].runNote ?? '', /لم يُنفّذ/);
-  assert.match(labs[1].runNote, /bash git_local_lab\.sh/);
-  assert.match(labs[2].runNote, /python quantity_lab\.py/);
-  assert.match(labs[3].runNote, /node json_list_lab\.mjs/);
+  assert.deepEqual(labs.map(({ lab }) => lab.family), ['browser', 'browser', 'bash', 'python', 'node']);
+  assert.match(labs[0].runNote, /focus_order_lab\.html/);
+  assert.match(labs[0].runNote, /لا تحتاج JavaScript أو Node.js أو إنترنت/);
+  assert.match(labs[1].runNote, /demo_rehearsal_lab\.html/);
+  assert.match(labs[1].runNote, /JavaScript مفعّلة/);
+  assert.match(labs[2].runNote, /bash git_local_lab\.sh/);
+  assert.match(labs[3].runNote, /python quantity_lab\.py/);
+  assert.match(labs[4].runNote, /node json_list_lab\.mjs/);
   assert.ok(labs.every(item => item.runNote.includes('لم يُنفّذ')));
-  assert.equal(new Set(labs.map(({ lab }) => lab.slug)).size, 4);
+  assert.equal(new Set(labs.map(({ lab }) => lab.slug)).size, 5);
+  assert.equal(new Set(labs.map(({ lab }) => lab.family)).size, 4);
   const subset = includedLocalLabs([
     { slug: 'python-backend-foundation', number: '38', htmlContent: '<h4 id="python-type-hints-lab">example</h4>' },
     { slug: 'project-demo-day', number: '57', htmlContent: '<h4 id="not-the-lab">example</h4>' },
+    { slug: 'tailwind-css-responsive', number: '32', htmlContent: '<h4 id="tailwind-focus-order-proof">example</h4>' },
   ]);
-  assert.deepEqual(localLabStarterOptions(subset).map(({ lab }) => lab.slug), ['python-backend-foundation']);
+  assert.deepEqual(localLabStarterOptions(subset).map(({ lab }) => lab.slug), ['tailwind-css-responsive', 'python-backend-foundation']);
   assert.deepEqual(localLabStarterOptions([]), []);
 });

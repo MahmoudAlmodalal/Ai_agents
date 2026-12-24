@@ -512,7 +512,7 @@ test('local lab indexes only reference included authored lesson targets, not sta
   assert.match(firstBrowserIndex, /JavaScript مفعّلة/);
   assert.match(starterSection, /bash git_local_lab\.sh/);
   assert.match(starterSection, /python quantity_lab\.py/);
-  assert.doesNotMatch(starterSection, /demo_rehearsal_lab\.html|json_list_lab\.mjs/);
+  assert.doesNotMatch(starterSection, /focus_order_lab\.html|demo_rehearsal_lab\.html|json_list_lab\.mjs/);
   const browserLab = all.find(item => item.slug === 'integrated-project-qa')!;
   const browserOnly = readTextFile(buildCourseMaterialsExportFiles('2026-12-23T00:00:00Z', [browserLab], [], [], []), 'index.html');
   assert.match(browserOnly, /id="archive-lab-runtime-browser"/);
@@ -525,7 +525,10 @@ test('local lab indexes only reference included authored lesson targets, not sta
   assert.match(cssOnly, /مختبرات التشغيل المحلي \(1\)/);
   assert.match(cssOnly, /lesson\.html#tailwind-focus-order-proof/);
   assert.match(cssOnly, /HTML\/CSS دون JavaScript/);
-  assert.doesNotMatch(cssOnly, /archive-first-lab|archive-lab-project-demo-day|archive-lab-integrated-project-qa/);
+  assert.match(cssOnly, /id="archive-first-lab"/);
+  assert.match(cssOnly, /focus_order_lab\.html/);
+  assert.match(cssOnly, /لا تحتاج JavaScript أو Node.js أو إنترنت/);
+  assert.doesNotMatch(cssOnly, /archive-lab-project-demo-day|archive-lab-integrated-project-qa|demo_rehearsal_lab\.html/);
 
   assert.match(index, /ليس[ت]? ملفات تنفيذ مستقلة/);
   assert.match(index, /href="\.\/course\/topics\/github-docs-collaboration\/lesson\.html#github-local-remote-lab"/);

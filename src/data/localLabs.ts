@@ -55,7 +55,9 @@ export const LOCAL_LABS = [
 
 // Small optional starting experiments: choose an installed tool, not a new stack.
 export const LOCAL_LAB_STARTER_OPTIONS = [
-  { slug: 'project-demo-day', question: 'عندي متصفح ومحرّر نصوص: كيف أبدأ كل تجربة من حالة معلومة؟',
+  { slug: 'tailwind-css-responsive', question: 'عندي فقط متصفح ومحرّر نصوص، حتى بدون JavaScript: هل ترتيب العرض هو نفسه ترتيب Tab؟',
+    runNote: 'انسخ الكود الكامل إلى ملف HTML تدريبي جديد اسمه focus_order_lab.html وافتحه مباشرة. لا تحتاج JavaScript أو Node.js أو إنترنت. قارن موضع الرابطين في الصفين واضغط Tab وShift+Tab، ثم سجّل ما شاهدته. إذا قرأت الملف فقط ولم تجرّب التنقل، سجّل «لم يُنفّذ».' },
+  { slug: 'project-demo-day', question: 'عندي متصفح مع JavaScript مفعّلة ومحرّر نصوص: كيف أبدأ كل تجربة من حالة معلومة؟',
     runNote: 'بتقدر تقرأ الكود بدون JavaScript. لتشغيل التجربة انسخه إلى ملف HTML تدريبي جديد اسمه demo_rehearsal_lab.html وافتحه بمتصفح فيه JavaScript مفعّلة. الملف التدريبي لا يحتاج إنترنت. إذا قرأت فقط أو كانت JavaScript معطّلة، سجّل «لم يُنفّذ».' },
   { slug: 'github-docs-collaboration', question: 'عندي Git: هل تسجيل التغيير محليًا يوصّله إلى مستودع آخر؟',
     runNote: 'احفظ المقطع الكامل في ملف تدريبي جديد مثل git_local_lab.sh وشغّل bash git_local_lab.sh من مجلد تدريب مستقل. المقطع ينشئ مستودعين مؤقتين محليين؛ ما تقتطع أمر Push، وما في رفع إلى GitHub. إذا قرأت فقط، سجّل «لم يُنفّذ».' },
