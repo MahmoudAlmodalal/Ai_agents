@@ -208,7 +208,7 @@ test.describe('Ticket 05: PlantUML, Use Case, Activity & State Diagrams E2E', ()
     await expect(page.locator('td > code').filter({ hasText: 'Returned' }).first()).toBeVisible();
 
     // Transition table exists
-    await expect(page.locator('text=جدول الانتقالات وشروط الحراسة')).toBeVisible();
+    await expect(page.getByRole('heading', { name: '4. جدول الانتقالات وشروط الحراسة (State Transition Table)', exact: true })).toBeVisible();
 
     // Mermaid stateDiagram-v2 code block
     const codeBlock = page.locator('pre.code-content').filter({ hasText: 'stateDiagram-v2' }).first();

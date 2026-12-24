@@ -843,7 +843,7 @@ test.describe('production offline bundles', () => {
     const route = `/learn/${slug}`;
     await page.goto(route);
     const version = await page.locator('.learning-activities').getAttribute('data-offline-content-version');
-    expect(version).toMatch(/^\d+$/);
+    expect(version).toBe('6');
     await waitForController(page);
     await saveCurrentTopic(page);
     const bundle = await activeBundle(page, slug);
@@ -883,6 +883,10 @@ test.describe('production offline bundles', () => {
     await expect(rejected).toContainText('أعد قراءة الكمية وسجل الحركات المرتبط');
     await expect(rejected).toContainText('النتيجة الفعلية: لم يُنفّذ');
     await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', version!);
+    const lab = fresh.getByRole('region', { name: 'مختبر محلي: هل الحالة النهائية تثبت صحة الانتقالات؟' });
+    await expect(lab.locator('pre code')).toContainText('RULES.get((current, event))');
+    await expect(lab.locator('pre code')).toContainText('unknown-guard');
+    await expect(lab).toContainText('سجل ناقص لا يعني أن التسليم لم يحصل');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
 

@@ -915,6 +915,71 @@ export const topic13Html = `
     <p class="mt-3"><a href="/learn/production/15#qa-evidence-worksheet" class="underline">وثّق المتوقع والمشاهد في قالب دليل الاختبار</a>.</p>
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="state-transition-local-lab">
+    <h4 id="state-transition-local-lab" class="text-lg font-black">مختبر محلي: هل الحالة النهائية تثبت صحة الانتقالات؟</h4>
+    <p class="mt-2 leading-7">تخيّل أن طلبين يظهران بحالة <bdi dir="ltr">Returned</bdi>. الأول انتقل من <bdi dir="ltr">Approved</bdi> إلى <bdi dir="ltr">Active</bdi> بعد التسليم المؤكد، ثم أُعيد وفُحص. في سجل الثاني قفز الطلب مباشرة من الموافقة إلى الإرجاع. النتيجة الظاهرة واحدة لكن التاريخ مختلف؛ صحة آخر حالة وحدها لا تثبت صحة المسار.</p>
+    <p class="mt-2 leading-7">انسخ الكود إلى ملف تدريبي جديد <bdi dir="ltr"><code>state_transition_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python state_transition_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). نراجع جزءًا محددًا من المخطط: من نقطة بداية معروفة Approved، وحدثي التسليم والإرجاع المباشر فقط. كل صف يمثل تغييرًا مسجلًا، مش مجرد محاولة إجراء مرفوضة. نفترض ترتيب السجل كما قُرئ من المصدر، ونعرف هل القراءة كاملة منذ نقطة البداية. هذا ليس سجل BorrowHub حقيقيًا.</p>
+    <p class="mt-2 leading-7">لكل تغيير نراجع معرّف الطلب، الحالة السابقة، الحدث، الدور، نتيجة الشرط الحارس والحالة اللاحقة. القيمة <code dir="ltr">True</code> تعني افتراضيًا تحقق جميع شروط ذلك السهم (مثل الهوية والمهلة والتسليم، أو الفحص وتسجيل التلف عند الإرجاع). <code dir="ltr">False</code> شرط غير متحقق، و<code dir="ltr">None</code> دليل غير معلوم. لا نخترع قاعدة عند نقص الدليل.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · state_transition_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر سجل الانتقالات">نسخ</button></div>
+      <pre class="code-content"><code># Review recorded changes from a known Approved checkpoint.
+REQUEST = "training-1"
+RULES = {
+    ("Approved", "handover"): ("staff", "Active"),
+    ("Active", "inspect-return"): ("staff", "Returned"),
+}
+
+def review(events, snapshot, complete):
+    if not complete:
+        return "incomplete-evidence"
+    current = "Approved"
+    for request, before, event, actor, guard, after in events:
+        if request != REQUEST:
+            return "wrong-request"
+        if before != current:
+            return "broken-chain"
+        rule = RULES.get((current, event))
+        if rule is None:
+            return "invalid-transition"
+        required_actor, target = rule
+        if actor != required_actor:
+            return "wrong-actor"
+        if guard is None:
+            return "unknown-guard"
+        if guard is not True:
+            return "failed-guard"
+        if after != target:
+            return "wrong-target"
+        current = after
+    return "consistent" if current == snapshot else "snapshot-mismatch"
+
+HANDOVER = (REQUEST, "Approved", "handover", "staff", True, "Active")
+RETURN = (REQUEST, "Active", "inspect-return", "staff", True, "Returned")
+cases = [
+    ("valid-history", [HANDOVER, RETURN], "Returned", True, "consistent"),
+    ("skipped-handover", [(REQUEST, "Approved", "inspect-return", "staff", True, "Returned")], "Returned", True, "invalid-transition"),
+    ("student-handover", [(REQUEST, "Approved", "handover", "student", True, "Active"), RETURN], "Returned", True, "wrong-actor"),
+    ("failed-guard", [(REQUEST, "Approved", "handover", "staff", False, "Active"), RETURN], "Returned", True, "failed-guard"),
+    ("unknown-guard", [(REQUEST, "Approved", "handover", "staff", None, "Active"), RETURN], "Returned", True, "unknown-guard"),
+    ("wrong-target", [(REQUEST, "Approved", "handover", "staff", True, "Returned")], "Returned", True, "wrong-target"),
+    ("broken-chain", [RETURN], "Returned", True, "broken-chain"),
+    ("different-request", [HANDOVER, ("training-2", *RETURN[1:])], "Returned", True, "wrong-request"),
+    ("missing-history", [RETURN], "Returned", False, "incomplete-evidence"),
+    ("snapshot-mismatch", [HANDOVER], "Returned", True, "snapshot-mismatch"),
+    ("still-approved", [], "Approved", True, "consistent"),
+]
+for name, events, snapshot, complete, expected in cases:
+    result = review(events, snapshot, complete)
+    assert result == expected, (name, result)
+    print(name, result, "product-test=not-run")</code></pre>
+    </div>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> المسار الصحيح يطابق الحالة النهائية، بعكس القفز المباشر أو تغيير الطلب على يد دور غير مطلوب أو بشرط لم يتحقق. سجل ناقص لا يعني أن التسليم لم يحصل؛ نعيد النتيجة غير محسومة لهذا الفحص بدل إصدار حكم على المسار. حتى السجل المتسق لا يثبت حصول التسليم فعليًا أو صحة كل بيان في السجل.</p>
+    <p class="mt-2 leading-7">بدّل في نسختك التدريبية شرط <code dir="ltr">actor != required_actor</code> إلى <code dir="ltr">False</code>؛ ينبغي أن يفشل اختبار تسليم الطالب. ثم أعده وجرّب قبول الشرط المجهول كأنه محقق؛ يفشل اختبار الدليل المفقود.</p>
+    <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/diagrams/state-diagrams.md</code></bdi> اربط كل سهم بحدث ودور وشرط موثق، وسجّل في اختبار مشروعك الحالة قبل وبعد، والتغييرات المرتبطة بالطلب نفسه، وحدود قراءة المصدر. هذا المختبر لا يفحص صلاحيات الخادم أو قاعدة البيانات أو المخزون أو التزامن؛ كل الحالات <bdi dir="ltr">product-test=not-run</bdi>. ارجع إلى مثال رفض التسليم أعلاه لتوثيق ما بقي دون تغيير عند رفض إجراء غير مسموح.</p>
+    <p class="mt-2"><a href="#state-rejected-handover-proof" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع إلى اختبار رفض التسليم</a></p>
+    <!-- reader-example-return:state-transition-local-lab -->
+  </section>
+
   <!-- 5. Copyable Mermaid State Diagram Code -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">5. كود Mermaid الكامل لمخطط الحالات في BorrowHub</h3>
