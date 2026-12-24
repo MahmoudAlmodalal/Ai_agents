@@ -329,6 +329,74 @@ export const topic08Html = `
     <p>ارسم نقطة تأكيد التسليم منفصلة: الطلب المعتمد يظل مختلفًا عن استعارة بدأت بتسليم فعلي. سجّل في <code dir="ltr">docs/user-flow.md</code> ما الذي يبدأ المهلة وما الإجراء الذي يغيّر الحالة.</p>
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="user-flow-coverage-local-lab">
+    <h4 id="user-flow-coverage-local-lab" class="text-lg font-black">مختبر محلي: تتبّع كل فرع حتى نتيجة مفهومة للمستخدم</h4>
+    <p class="mt-2 leading-7">في مخطط BorrowHub أعلاه، الوصول إلى عقدة القرار مش نهاية الرحلة. تتبّع كل فرع من اختيار المعدة حتى رسالة رفض واضحة أو حالة انتظار أو نتيجة التسليم. القاعدة التدريبية: الحساب معتمد، والمعدة متاحة، والطالب تحت الحد؛ بعد إرسال الطلب يحتاج قرار المسؤول، وبعد الموافقة يحتاج تأكيد التسليم من المسؤول قبل حصول الطالب على المعدة.</p>
+    <p class="mt-2 leading-7">افصل بين مسار التقديم ومسار التسليم: <bdi dir="ltr">wait-review</bdi> و<bdi dir="ltr">wait-handover</bdi> نقطتا توقف للرصد في هذا النموذج، مش نهايتان لطلب فعلي أو حالتان جديدتان في قاعدة البيانات. إذا لم يتقرر جواب نقطة قرار، لا تتبّع فرع «نعم» من عندك.</p>
+    <p class="mt-2 leading-7">انسخ الكود كاملًا إلى ملف تدريبي جديد <bdi dir="ltr"><code>user_flow_coverage_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python user_flow_coverage_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). القاموس يمثل روابط المخطط يدويًا، وليس قارئ Mermaid أو تطبيقًا حقيقيًا. كل الإجابات مدخلات اصطناعية محددة؛ لا يقرأ بيانات طالب أو مخزن.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · user_flow_coverage_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تغطية User Flow">نسخ</button></div>
+      <pre class="code-content"><code># Edges of a manually transcribed, synthetic User Flow.
+FLOW = {
+    "account": {"yes": "stock", "no": "stop-account"},
+    "stock": {"yes": "limit", "no": "stop-stock"},
+    "limit": {"yes": "review", "no": "stop-limit"},
+    "review": {"pending": "wait-review", "reject": "stop-reject",
+               "approve": "handover"},
+    "handover": {"staff-confirmed": "active", "not-confirmed": "wait-handover"},
+}
+ENDS = {"stop-account", "stop-stock", "stop-limit", "wait-review",
+        "stop-reject", "wait-handover", "active"}
+
+def walk(flow, answers):
+    node = "account"
+    path = []
+    while True:
+        if node in path:
+            return "cycle-needs-review", path
+        path.append(node)
+        if node in ENDS:
+            return node, path
+        if node not in flow:
+            return "unknown-node", path
+        if node not in answers:
+            return "decision-unresolved", path
+        branch = answers[node]
+        if branch not in flow[node]:
+            return "missing-branch", path
+        node = flow[node][branch]
+
+ELIGIBLE = {"account": "yes", "stock": "yes", "limit": "yes"}
+cases = [
+    ("unapproved", {"account": "no"}, ["account", "stop-account"]),
+    ("unavailable", {"account": "yes", "stock": "no"},
+     ["account", "stock", "stop-stock"]),
+    ("over-limit", {**ELIGIBLE, "limit": "no"},
+     ["account", "stock", "limit", "stop-limit"]),
+    ("review-pending", {**ELIGIBLE, "review": "pending"},
+     ["account", "stock", "limit", "review", "wait-review"]),
+    ("rejected", {**ELIGIBLE, "review": "reject"},
+     ["account", "stock", "limit", "review", "stop-reject"]),
+    ("approved-only", {**ELIGIBLE, "review": "approve", "handover": "not-confirmed"},
+     ["account", "stock", "limit", "review", "handover", "wait-handover"]),
+    ("handed-over", {**ELIGIBLE, "review": "approve", "handover": "staff-confirmed"},
+     ["account", "stock", "limit", "review", "handover", "active"]),
+]
+for name, answers, expected_path in cases:
+    result, path = walk(FLOW, answers)
+    assert (result, path) == (expected_path[-1], expected_path), (name, result, path)
+    print(name, "→".join(path), "product-test=not-run")
+result, path = walk(FLOW, {"account": "yes"})
+assert (result, path) == ("decision-unresolved", ["account", "stock"])
+print("unanswered", result, "product-test=not-run")</code></pre>
+    </div>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> ثلاث بوابات رفض قبل الإرسال؛ انتظار قرار المراجعة؛ رفض بعد المراجعة؛ انتظار التسليم بعد الموافقة؛ ومسار نجاح واحد بعد تأكيد المسؤول. الحالة الثامنة توقف التتبّع عند جواب غير محدد. ما دام القرار «لم يُحسم»، النتيجة ليست فشلًا تقنيًا في النظام.</p>
+    <p class="mt-2 leading-7">افحص نسختك التدريبية: غيّر وجهة <code dir="ltr">"no": "stop-stock"</code> إلى <code dir="ltr">"no": "review"</code>. يجب أن يفشل اختبار عدم التوفّر ولو بقيت بقية العقد سليمة. أعدها ثم غيّر وجهة <code dir="ltr">"not-confirmed": "wait-handover"</code> إلى <code dir="ltr">"not-confirmed": "active"</code>؛ يجب أن يفشل اختبار الموافقة بدون تسليم. الحلقة التي ترجع لنقطة زرتها تحتاج مراجعة في هذا التتبّع المحدود؛ ليست كل حلقات إعادة المحاولة أخطاء في تصميم حقيقي.</p>
+    <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/user-flow.md</code></bdi> اختَر رحلة واحدة واكتب تعريف البداية والفعل وصاحب القرار والنتيجة المرئية لكل فرع، واربطها بالمصدر المعتمد أو السؤال المفتوح. سجّل التغطية كمراجعة للمخطط فقط. كل سطر تدريبي فيه <bdi dir="ltr">product-test=not-run</bdi>: لا يثبت أن الواجهة تعرض هذه الرسائل أو أن الخادم طبّق القاعدة أو أن الحجز محفوظ فعلًا.</p>
+    <p class="mt-2"><a href="#user-flow-pickup-clock" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع إلى الفرق بين الاعتماد وبدء مهلة الاستلام</a></p>
+    <!-- reader-example-return:user-flow-coverage-local-lab -->
+  </section>
+
   <!-- 4. Official PROMPT 05 -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. برومبت توليد مسار المستخدم (PROMPT 05 المعتمد)</h3>

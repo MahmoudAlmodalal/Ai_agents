@@ -1813,7 +1813,11 @@ test.describe('production offline bundles', () => {
     await expect(example).toContainText('لا تبدأ المهلة مبكرًا بسبب الموافقة');
     await expect(example).toContainText('لا تفترض أنها تعيد العدّ من جديد');
     await expect(example).toContainText('اتركها سؤالًا');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '2');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
+    const lab = fresh.getByRole('region', { name: 'مختبر محلي: تتبّع كل فرع حتى نتيجة مفهومة للمستخدم' });
+    await expect(lab.locator('pre code')).toContainText('product-test=not-run');
+    await expect(lab.locator('pre code')).toContainText('decision-unresolved');
+    await expect(lab).toContainText('نقطتا توقف للرصد في هذا النموذج');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
 
@@ -3260,7 +3264,7 @@ test.describe('production offline bundles', () => {
   test('saves a quiz with its lesson, grades offline attempts, retries, and restores them after reload and reconnect', async ({ page, context }) => {
     observeWorker(context);
     await openTopic(page);
-    await expect(page.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '2');
+    await expect(page.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
     await waitForController(page);
     await expect(page.locator('.learning-activities').getByText('معاينة فحص ذاتي — لا تمثل إتقانًا')).toBeVisible();
     await saveCurrentTopic(page);
@@ -3314,7 +3318,7 @@ test.describe('production offline bundles', () => {
     await expect(fresh.locator('#reader-quiz')).toBeFocused();
     await expect(fresh.locator('#reader-quiz')).toBeInViewport();
     const activity = fresh.locator('.learning-activities');
-    await expect(activity).toHaveAttribute('data-offline-content-version', '2');
+    await expect(activity).toHaveAttribute('data-offline-content-version', '3');
     await expect(activity.getByText('معاينة فحص ذاتي — لا تمثل إتقانًا')).toBeVisible();
     const quizSection = activity.getByRole('heading', { name: 'فحص ذاتي للمفاهيم' }).locator('xpath=ancestor::section[1]');
     const actorQuestion = quizSection.getByRole('group', { name: /في رحلة طلب يوافق عليه مسؤول/ });
@@ -3356,7 +3360,7 @@ test.describe('production offline bundles', () => {
 
     await context.setOffline(false);
     await fresh.reload();
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '2');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
     await expect(fresh.locator('.learning-activities').getByText(/آخر نتيجة محفوظة في هذا المتصفح/)).toBeVisible();
 
     // Matching counts and HTML cannot make a bundle ready if its offline answer
