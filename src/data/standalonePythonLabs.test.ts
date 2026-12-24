@@ -8,7 +8,7 @@ import { withReaderHeadingTargets } from '@/src/lib/readerHeadingTargets';
 
 test('the reviewed Python downloads match exact authored anchors and omit incomplete or unreviewed code', () => {
   const topics = getAllTopics();
-  assert.equal(STANDALONE_PYTHON_LABS.length, 12);
+  assert.equal(STANDALONE_PYTHON_LABS.length, 28);
   for (const topic of topics) {
     const entry = STANDALONE_PYTHON_LABS.find(x => x.slug === topic.slug);
     const file = standalonePythonLab(topic.slug, topic.htmlContent);

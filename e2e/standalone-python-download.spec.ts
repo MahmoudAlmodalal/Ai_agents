@@ -17,6 +17,22 @@ const expected = [
   [6, "required_items ['accepted', 'rejected', 'rejected'] [(1, 1)]"],
   [13, 'partial-read incomplete-evidence product-test=not-run'],
   [11, 'partial-diagram incomplete-design implementation-test=not-run'],
+  [13, 'wrong-stock stock-effect-mismatch implementation-test=not-run'],
+  [12, 'missing-observation evidence-incomplete stitch-run=not-run approval=pending'],
+  [8, 'Current no observation match not-run'],
+  [10, 'Matching read matches-fixture'],
+  [13, 'value-conflict token-conflict provider-run=not-run'],
+  [7, 'Current accepted inputs ready-to-start - card-tests=not-run'],
+  [9, 'Match trace-present recorded-match product-test=not-run'],
+  [8, 'null: reject'],
+  [7, "Final: [(101, 'DEMO-A'), (102, 'DEMO-B'), (103, 'DEMO-C')]"],
+  [6, 'Refreshed [106, 105]'],
+  [8, "missing-request claim: student result: ('denied', None)"],
+  [6, "After success: (0, ['M-NEW', 'M-OLD'])"],
+  [6, 'bug / rows: Failed: Existing row changed'],
+  [2, '20 rows: 21 -> 1; same rows=True'],
+  [12, '61 Camera and lenses miss 3'],
+  [8, 'Different correctness: do not claim overall improvement'],
 ] as const;
 
 for (const javaScriptEnabled of [true, false]) {
@@ -58,7 +74,7 @@ for (const javaScriptEnabled of [true, false]) {
           expect(readdirSync(directory).sort()).toEqual(STANDALONE_PYTHON_LABS.slice(0, i + 1).map(item => item.filename).sort());
         }
       }
-      expect(downloads).toBe(12);
+      expect(downloads).toBe(STANDALONE_PYTHON_LABS.length);
       await page.goto('/learn/project-handoff-package#handoff-clean-clone-proof');
       await expect(page.getByRole('link', { name: /تنزيل ملف المختبر:/ })).toHaveCount(0);
     } finally { await context.close(); }
@@ -84,7 +100,7 @@ test('both extracted archives include reviewed Python lab files and the public d
     mkdirSync(directory, { recursive: true });
     for (const root of roots) {
       const manifest = JSON.parse(readFileSync(root + '/resources/availability-manifest.json', 'utf8'));
-      expect(manifest.includedStandalonePythonLabs).toHaveLength(12);
+      expect(manifest.includedStandalonePythonLabs).toHaveLength(STANDALONE_PYTHON_LABS.length);
       expect(manifest.includedStandaloneBrowserLabs).toHaveLength(9);
       for (const [i, lab] of STANDALONE_PYTHON_LABS.entries()) {
         const path = standalonePythonLabArchivePath(lab);

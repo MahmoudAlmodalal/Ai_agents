@@ -555,7 +555,7 @@ test('the public five-minute exercise ships only with its exact local lesson and
   }
 });
 
-test('local lab indexes only reference included authored lesson targets, not standalone executable files', () => {
+test('local lab indexes reference included lesson targets and only reviewed standalone files', () => {
   const all = getAllTopics();
   const git = all.find(item => item.slug === 'github-docs-collaboration')!;
   const python = all.find(item => item.slug === 'python-backend-foundation')!;
@@ -636,7 +636,7 @@ test('local lab indexes only reference included authored lesson targets, not sta
   assert.match(cssOnly, /لا تحتاج JavaScript أو Node.js أو إنترنت/);
   assert.doesNotMatch(cssOnly, /archive-lab-project-demo-day|archive-lab-integrated-project-qa|demo_rehearsal_lab\.html/);
 
-  assert.match(index, /ليس[ت]? ملفات تنفيذ مستقلة/);
+  assert.match(index, /يتوفر أيضًا 1 ملف Python تدريبي مستقل/);
   assert.match(index, /href="\.\/course\/topics\/github-docs-collaboration\/lesson\.html#github-local-remote-lab"/);
   const pythonHtml = readTextFile(materials, 'course/topics/python-backend-foundation/lesson.html');
   assert.match(pythonHtml, /id="archive-local-lab-jump" href="#python-type-hints-lab"/);
@@ -644,7 +644,7 @@ test('local lab indexes only reference included authored lesson targets, not sta
   assert.match(pythonHtml, /id="archive-local-lab-scope"/);
   assert.match(pythonHtml, /<h4[^>]*id="python-type-hints-lab"[^>]*tabindex="-1"/);
   assert.match(pythonHtml, /href="\.\.\/\.\.\/\.\.\/index\.html#archive-lab-python-backend-foundation"/);
-  assert.ok(!materials.some(file => /\.(sh|py|mjs)$/.test(file.path)));
+  assert.deepEqual(materials.filter(file => /\.(sh|py|mjs)$/.test(file.path)).map(file => file.path), ['course/topics/python-backend-foundation/labs/quantity_lab.py']);
   const availability = JSON.parse(readTextFile(materials, 'resources/availability-manifest.json'));
   assert.deepEqual(availability.includedLocalLabExamples.map((lab: { topicSlug: string }) => lab.topicSlug), [git.slug, python.slug]);
   const worksheetPath = `resources/local-labs/${LOCAL_LAB_LOG_FILENAME}`;
@@ -850,7 +850,7 @@ test('both archives package reviewed Python files separately from HTML and other
     }
   }
   const index = readTextFile(publicFiles, 'index.html');
-  assert.match(index, /يتوفر أيضًا 12 ملف Python تدريبي مستقل/);
+  assert.match(index, /يتوفر أيضًا 28 ملف Python تدريبي مستقل/);
   for (const file of entries) assert.ok(index.includes(`href="./${standalonePythonLabArchivePath(file)}"`));
   const one = topics[0];
   const file = entries[0];

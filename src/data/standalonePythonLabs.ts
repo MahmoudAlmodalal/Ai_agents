@@ -1,7 +1,7 @@
 import { authoredLabFileSource, authoredLabDataUrl } from './authoredLabFileSource';
 
-// Reviewed first-phase exercises: synthetic records and one in-memory SQLite
-// exercise. No code for arbitrary user files or multi-file projects is extracted.
+// Reviewed single-file exercises using synthetic records, hashes and in-memory
+// SQLite. No arbitrary user files, subprocesses or multi-file projects are extracted.
 export const STANDALONE_PYTHON_LABS = [
   { slug: 'project-idea-mvp', anchor: 'mvp-journey-local-lab', filename: 'mvp_journey_lab.py' },
   { slug: 'discovery-grill-me', anchor: 'discovery-decision-local-lab', filename: 'decision_review_lab.py' },
@@ -15,13 +15,29 @@ export const STANDALONE_PYTHON_LABS = [
   { slug: 'relational-erd-design', anchor: 'erd-foreign-key-local-lab', filename: 'fk_lab.py' },
   { slug: 'sequence-diagram-modeling', anchor: 'sequence-message-local-lab', filename: 'sequence_message_lab.py' },
   { slug: 'class-diagram-design', anchor: 'class-operation-local-lab', filename: 'class_operation_lab.py' },
+  { slug: 'screen-inventory', anchor: 'screen-inventory-local-lab', filename: 'screen_inventory_lab.py' },
+  { slug: 'stitch-reference-screen', anchor: 'reference-refinement-local-lab', filename: 'reference_refinement_lab.py' },
+  { slug: 'agent-skills', anchor: 'skill-version-evidence-local-lab', filename: 'skill_evidence_lab.py' },
+  { slug: 'mcp-protocol', anchor: 'mcp-tool-result-local-lab', filename: 'mcp_evidence_lab.py' },
+  { slug: 'stitch-mcp-integration', anchor: 'stitch-handoff-local-lab', filename: 'stitch_handoff_lab.py' },
+  { slug: 'frontend-architecture-planning', anchor: 'frontend-task-readiness-example', filename: 'task_readiness_lab.py' },
+  { slug: 'spec-kit-workflow', anchor: 'spec-trace-local-lab', filename: 'spec_trace_lab.py' },
+  { slug: 'python-backend-foundation', anchor: 'python-type-hints-lab', filename: 'quantity_lab.py' },
+  { slug: 'postgresql-database-setup', anchor: 'migration-unique-local-lab', filename: 'unique_migration_lab.py' },
+  { slug: 'backend-architecture-api-contracts', anchor: 'api-pagination-tie-local-lab', filename: 'pagination_lab.py' },
+  { slug: 'auth-permissions', anchor: 'auth-current-role-local-lab', filename: 'auth_policy_lab.py' },
+  { slug: 'services-selectors', anchor: 'services-transaction-rollback-lab', filename: 'transaction_lab.py' },
+  { slug: 'full-stack-journey-testing', anchor: 'test-rejection-snapshot-proof', filename: 'rejection_snapshot_lab.py' },
+  { slug: 'database-performance-engineering', anchor: 'db-query-count-lab', filename: 'query_count_lab.py' },
+  { slug: 'redis-optional-infrastructure', anchor: 'cache-aside-clock-local-lab', filename: 'cache_clock_lab.py' },
+  { slug: 'project-portfolio-entry', anchor: 'portfolio-latency-correctness-proof', filename: 'portfolio_metric_lab.py' },
 ] as const;
 
 export function standalonePythonLab(slug: string | undefined, html: string) {
   const entry = STANDALONE_PYTHON_LABS.find(item => item.slug === slug);
   if (!entry) return null;
   const source = authoredLabFileSource(entry, html);
-  if (!source || !/^(?:#|import |from |def )/.test(source)) return null;
+  if (!source || !/^(?:#|import |from |def |request_id = )/.test(source)) return null;
   return { ...entry, source, dataUrl: authoredLabDataUrl(source) };
 }
 
