@@ -4,7 +4,7 @@ import { LOCAL_LABS, LOCAL_LAB_STARTING_QUESTIONS, includedLocalLabs, localLabSt
 
 test('problem-first shortcuts resolve one existing lab each and respect partial materials', () => {
   const all = localLabStartingQuestions(LOCAL_LABS);
-  assert.equal(all.length, 40);
+  assert.equal(all.length, 41);
   assert.equal(new Set(all.map(item => item.lab.slug)).size, all.length);
   assert.equal(new Set(all.map(item => item.question)).size, all.length);
   assert.deepEqual(all.map(item => item.lab.slug), LOCAL_LAB_STARTING_QUESTIONS.map(item => item.slug));
@@ -12,7 +12,7 @@ test('problem-first shortcuts resolve one existing lab each and respect partial 
   assert.deepEqual(localLabStartingQuestions(included).map(item => item.lab.slug), ['github-docs-collaboration', 'auth-permissions']);
   assert.deepEqual(localLabStartingQuestions([]), []);
   assert.deepEqual(localLabQuestionGroups(all).map(group => [group.id, group.members.length]), [
-    ['work', 14], ['interface', 14], ['backend', 6], ['delivery', 6],
+    ['work', 14], ['interface', 15], ['backend', 6], ['delivery', 6],
   ]);
   assert.deepEqual(localLabQuestionGroups(localLabStartingQuestions(included)).map(group => [group.id, group.members.length]), [
     ['work', 1], ['backend', 1],
