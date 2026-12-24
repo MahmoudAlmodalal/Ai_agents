@@ -35,7 +35,7 @@ test('Markdown output matching respects explicit paths, basenames and extension 
 
 
 test('explicit lab numbers normalize digits without conflating topics or production lectures', () => {
-  for (const query of ['مختبر ٥٢', 'مُختبر رقم ۰۵۲', 'Lab #52', 'lab:052', 'مختبر٥٢']) {
+  for (const query of ['مختبر ٥٢', 'مُختبر رقم ۰۵۲', 'Lab #52', 'lab:052', 'مختبر٥٢', 'تمرين رقم ٥٢', 'Exercise #52']) {
     assert.equal(parseLocalLabNumberQuery(query), '52', query);
     assert.equal(parseTopicNumberQuery(query), null, query);
     assert.equal(parseProductionLectureNumber(query), null, query);

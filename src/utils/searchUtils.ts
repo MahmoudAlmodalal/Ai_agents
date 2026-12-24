@@ -45,9 +45,9 @@ export function parseTopicNumberQuery(query: string): string | null {
   return digits ? normalizeTopicNumber(digits) : null;
 }
 
-/** The lab number refers to a canonical topic, never a production lecture. */
+/** The exercise/lab number refers to a canonical topic, never a production lecture. */
 export function parseLocalLabNumberQuery(query: string): string | null {
-  const digits = normalizeArabic(query).match(/^(?:مختبر|lab)(?:\s+رقم)?[\s:#]*([0-9٠-٩۰-۹]+)$/)?.[1];
+  const digits = normalizeArabic(query).match(/^(?:مختبر|lab|تمرين|exercise)(?:\s+رقم)?[\s:#]*([0-9٠-٩۰-۹]+)$/)?.[1];
   return digits ? normalizeTopicNumber(digits) : null;
 }
 

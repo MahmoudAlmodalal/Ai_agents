@@ -8,6 +8,7 @@ import { PRODUCTION_LECTURE_INDEX_PATH } from '@/src/lib/productionAnchors';
 import { HOME_TOPIC_SEARCH_ID } from '@/src/lib/homeCatalog';
 import { productionLectureIndex } from '@/src/data/productionTrack';
 import { includedLocalLabs } from '@/src/data/localLabs';
+import { includedDiagramSourceExercises } from '@/src/data/diagramSourceExercises';
 
 export const metadata = { title: 'الصفحة غير موجودة', description: 'استرجع رابط درس من الفهرس أو ارجع إلى مكتبة البرومبتات أو خارطة المشروع.' };
 
@@ -22,9 +23,11 @@ const recoveryLinks = [
 export default function NotFound() {
   const courseTopics = getAllTopics();
   const labAnchors = new Map<string, string>(includedLocalLabs(courseTopics).map(lab => [lab.slug, lab.anchor]));
+  const sourceAnchors = new Map<string, string>(includedDiagramSourceExercises(courseTopics).map(exercise => [exercise.slug, exercise.anchor]));
   const topics = courseTopics.map(({ slug, title, number }) => {
     const localLabAnchor = labAnchors.get(slug);
-    return localLabAnchor ? { slug, title, number, localLabAnchor } : { slug, title, number };
+    const diagramSourceAnchor = sourceAnchors.get(slug);
+    return { slug, title, number, ...(localLabAnchor ? { localLabAnchor } : {}), ...(diagramSourceAnchor ? { diagramSourceAnchor } : {}) };
   });
   const legacyRoutes = { ...TOPIC_SLUG_ALIASES, ...LEGACY_TOPIC_ID_MAP };
   for (const [slug, destination] of Object.entries(LEGACY_ROUTE_DESTINATIONS)) {

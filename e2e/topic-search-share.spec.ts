@@ -796,21 +796,36 @@ test('explicit lab search shares the exact result and distinguishes missing labs
   await input.fill('Lab #29');
   await expect(cards).toHaveCount(1);
   await expect(cards.getByRole('link', { name: 'افتح مختبر التشغيل المحلي للموضوع 29' })).toHaveAttribute('href', '/learn/design-md-spec#design-contrast-local-lab');
-  await input.fill('Lab #07');
-  await expect(cards).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'هذا الموضوع موجود، لكن لا يوجد له مختبر مفهرس' })).toBeVisible();
-  const fallback = page.getByRole('link', { name: 'اقرأ الموضوع كاملاً', exact: true });
-  await expect(fallback).toHaveAttribute('href', '/learn/mermaid-syntax');
-  await expect(page.getByRole('link', { name: 'شوف فهرس المختبرات المتاحة', exact: true })).toHaveAttribute('href', '/learn#learn-local-labs');
-  await fallback.press('Enter');
-  await expect(page).toHaveURL('/learn/mermaid-syntax');
-  await page.goBack();
-  await expect(fallback).toBeFocused();
-  await searchButton.press('Enter');
-  await expect(input).toHaveValue('Lab #07');
+  for (const [query, number, href] of [
+    ['Lab #07', '07', '/learn/mermaid-syntax#mermaid-meaning-review-example'],
+    ['تمرين ۱۰', '10', '/learn/plantuml#plantuml-role-review-example'],
+  ] as const) {
+    await input.fill(query);
+    await expect(cards).toHaveCount(1);
+    await expect(bar).toContainText('بحث برقم تمرين المصدر');
+    const source = cards.getByRole('link', { name: 'افتح تمرين مصدر المخطط للموضوع ' + number });
+    await expect(source).toHaveAttribute('href', href);
+    await expect(source).toHaveAccessibleDescription(/ليس مختبر تشغيل برمجيًا/);
+    await expect(cards.locator('[data-catalog-result$=":lab"]')).toHaveCount(0);
+    await bar.getByRole('button', { name: 'نسخ رابط نتائج البحث' }).press('Enter');
+    await expect(bar.getByRole('status')).toHaveText('تم نسخ رابط النتائج.');
+    const sharedSource = await page.evaluate(() => navigator.clipboard.readText());
+    const other = await context.newPage();
+    try {
+      await other.goto(sharedSource);
+      await expect(other.locator('#topics [data-catalog-result$=":diagram-source"]')).toHaveAttribute('href', href);
+    } finally { await other.close(); }
+    await source.press('Enter');
+    await expect(page).toHaveURL(href);
+    await expect(page.locator('#' + href.split('#')[1])).toBeFocused();
+    await page.goBack();
+    await expect(source).toBeFocused();
+    await searchButton.press('Enter');
+    await expect(input).toHaveValue(query);
+  }
   await input.fill('مختبر ٩٩');
   await expect(page.getByRole('heading', { name: 'لا يوجد موضوع بهذا الرقم في المسار الأساسي' })).toBeVisible();
-  await expect(fallback).toHaveCount(0);
+  await expect(cards).toHaveCount(0);
   await input.fill('محاضرة ٢٠');
   await expect(bar).toContainText('بحث برقم محاضرة الإنتاج');
   await expect(page.locator('#production-lecture-search-result')).toHaveAttribute('href', '/learn/production/20');

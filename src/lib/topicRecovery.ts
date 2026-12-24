@@ -1,6 +1,6 @@
 import { normalizeTechnicalSearch, normalizeTopicNumber, parseProductionLectureNumber, parseLocalLabNumberQuery, parseTopicNumberQuery } from '@/src/utils/searchUtils';
 
-export type RecoveryTopic = { slug: string; title: string; number: string; localLabAnchor?: string };
+export type RecoveryTopic = { slug: string; title: string; number: string; localLabAnchor?: string; diagramSourceAnchor?: string };
 export type RecoveryPrompt = Pick<RecoveryTopic, 'slug' | 'title'>;
 export type RecoveryLecture = { number: string; title: string; href: string };
 
@@ -10,9 +10,10 @@ export function matchLocalLabRecovery(input: string, topics: readonly RecoveryTo
   if (number === null) return null;
   const matches = topics.filter(topic => normalizeTopicNumber(topic.number) === number);
   const topic = matches.length === 1 ? matches[0] : null;
-  const anchor = topic?.localLabAnchor;
+  const anchor = topic?.localLabAnchor ?? topic?.diagramSourceAnchor;
   const href = topic && anchor && /^[a-z][a-z0-9_-]*$/.test(anchor) ? `/learn/${topic.slug}#${anchor}` : null;
-  return { number, topic, href };
+  const diagramSource = Boolean(href && !topic?.localLabAnchor && topic?.diagramSourceAnchor);
+  return { number, topic, href, ...(diagramSource ? { kind: 'diagram-source' as const } : {}) };
 }
 
 

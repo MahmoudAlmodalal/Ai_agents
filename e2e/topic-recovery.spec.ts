@@ -106,7 +106,7 @@ test.describe('without JavaScript', () => {
     expect(response?.status()).toBe(404);
     await expect(page.getByRole('searchbox', { name: 'اسم الدرس أو رقمه' })).toHaveCount(0);
     const routes = page.getByRole('list', { name: 'فهارس استعادة روابط الدورة' });
-    await expect(routes.getByRole('link')).toHaveCount(4);
+    await expect(routes.getByRole('link')).toHaveCount(5);
     for (const link of await routes.getByRole('link').all()) {
       expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     }
@@ -347,7 +347,7 @@ test('recovery keeps the same index links when search loads and when no match ap
   await expect(search).toBeFocused();
   await expect(search).toHaveValue('missing-course-example-xyzzy');
   await expect(page.getByRole('status').filter({ hasText: 'لم نجد درسًا مطابقًا' })).toBeVisible();
-  await expect(indexes.getByRole('link')).toHaveCount(4);
+  await expect(indexes.getByRole('link')).toHaveCount(5);
   expect((await stage.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   await stage.press('Enter');
@@ -979,14 +979,25 @@ test('lab recovery resolves only a verified topic lab and restores the exact typ
   await expect(results).toBeFocused();
   await expect(search).toHaveValue('مختبر ٢٩');
   await results.press('Escape');
-  await search.fill('مختبر ٠٧');
-  await expect(page.getByRole('status')).toContainText('هذا الموضوع موجود، لكن لا يوجد له مختبر مفهرس');
-  await expect(results).toHaveCount(2);
-  await search.press('Enter');
-  await expect(results.first()).toBeFocused();
-  await expect(results.first()).toHaveAttribute('href', '/learn/mermaid-syntax');
-  await expect(results.last()).toHaveAttribute('href', '/learn#learn-local-labs');
-  await results.first().press('Escape');
+  for (const [query, href] of [
+    ['مختبر ٠٧', '/learn/mermaid-syntax#mermaid-meaning-review-example'],
+    ['تمرين ۱۰', '/learn/plantuml#plantuml-role-review-example'],
+  ] as const) {
+    await search.fill(query);
+    await expect(page.getByRole('status')).toContainText('لقينا تمرين مصدر المخطط');
+    await expect(results).toHaveCount(1);
+    await expect(results).toHaveAttribute('href', href);
+    await expect(results).toContainText('تمرين مصدر مخطط للموضوع');
+    await search.press('Enter');
+    await expect(results).toBeFocused();
+    await results.press('Enter');
+    await expect(page).toHaveURL(href);
+    await expect(page.locator('#' + href.split('#')[1])).toBeFocused();
+    await page.goBack();
+    await expect(results).toBeFocused();
+    await expect(search).toHaveValue(query);
+    await results.press('Escape');
+  }
   await search.fill('مختبر ٩٩');
   await expect(page.getByRole('status')).toContainText('لا يوجد موضوع بهذا الرقم في المسار الأساسي');
   await expect(results).toHaveCount(1);
@@ -1013,6 +1024,10 @@ test('recovery lab index works without scripts from a wrong address', async ({ b
     await expect(page).toHaveURL('/learn#learn-local-labs');
     await expect(page.locator('#learn-local-labs')).toBeFocused();
     await expect(page.getByRole('region', { name: 'مختبرات برمجية للتشغيل المحلي (56)' })).toBeVisible();
+    await page.goBack();
+    await indexes.getByRole('link', { name: 'فهرس مصادر المخططات' }).press('Enter');
+    await expect(page).toHaveURL('/learn#learn-diagram-sources');
+    await expect(page.locator('#learn-diagram-sources')).toBeFocused();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally { await context.close(); }
 });

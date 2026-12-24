@@ -77,7 +77,8 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups, lectures
     : lectureLookup
     ? (lecture ? 'لقينا المحاضرة في مسار الإنتاج. ترقيمها منفصل عن المواضيع الأساسية.' : 'لم نجد محاضرة إنتاج بهذا الرقم. فهرس المحاضرات المنشورة فيه المحاضرات ١٤–٢٠.')
     : labLookup
-    ? (labLookup.href ? 'لقينا مختبر التشغيل المحلي للموضوع الأساسي. الرابط يفتح الشرح والكود، ما بيشغّل المختبر.'
+    ? (labLookup.kind === 'diagram-source' ? 'لقينا تمرين مصدر المخطط لهذا الموضوع، وهو منفصل عن المختبرات البرمجية. الرابط يفتح الشرح والمصادر، ما بيصيّر الرسم ولا بينزّل الملف تلقائيًا.'
+      : labLookup.href ? 'لقينا مختبر التشغيل المحلي للموضوع الأساسي. الرابط يفتح الشرح والكود، ما بيشغّل المختبر.'
       : labLookup.topic ? 'هذا الموضوع موجود، لكن لا يوجد له مختبر مفهرس. تقدر تقرأ الدرس أو تختار مختبرًا من الفهرس.'
         : 'لا يوجد موضوع بهذا الرقم في المسار الأساسي. افتح فهرس المختبرات المتاحة.')
     : legacyLesson
@@ -168,7 +169,7 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups, lectures
         href={labLookup.href ?? (labLookup.topic ? `/learn/${labLookup.topic.slug}` : '/learn#learn-local-labs')}
         prefetch={false}
         className={`flex min-h-[44px] min-w-0 items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>
-        <span className="min-w-0 break-words">{labLookup.href && labLookup.topic ? <>مختبر الموضوع <bdi dir="ltr">{labLookup.topic.number}</bdi> · {labLookup.topic.title}</>
+        <span className="min-w-0 break-words">{labLookup.href && labLookup.topic ? <>{labLookup.kind === 'diagram-source' ? 'تمرين مصدر مخطط للموضوع' : 'مختبر الموضوع'} <bdi dir="ltr">{labLookup.topic.number}</bdi> · {labLookup.topic.title}</>
           : labLookup.topic ? <>اقرأ الموضوع <bdi dir="ltr">{labLookup.topic.number}</bdi> · {labLookup.topic.title}</> : 'افتح فهرس المختبرات المتاحة'}</span>
       </Link>
       {labLookup.topic && !labLookup.href && <Link data-recovery-result onClick={rememberResult} href="/learn#learn-local-labs" prefetch={false}
@@ -204,6 +205,7 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups, lectures
         {[
           { href: '/learn#learn-stage-index', title: 'كل الدروس حسب المرحلة' },
           { href: '/learn#learn-local-labs', title: 'فهرس المختبرات المحلية' },
+          { href: '/learn#learn-diagram-sources', title: 'فهرس مصادر المخططات' },
           { href: PRODUCTION_LECTURE_INDEX_PATH, title: 'فهرس محاضرات الإنتاج' },
           { href: `/prompts#${PROMPT_CATALOG_ID}`, title: 'فهرس البرومبتات' },
         ].map(({ href, title }) => <li key={href} className="min-w-0">

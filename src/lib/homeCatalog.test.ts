@@ -82,10 +82,18 @@ test('home lab shortcuts include only existing authored anchors and no full dire
   for (const topic of projected) {
     const source = topics.find(item => item.slug === topic.slug)!;
     const plain = toHomeCatalogTopic(source);
-    const { localLabAnchor, ...rest } = topic;
+    const { localLabAnchor, diagramSourceAnchor, ...rest } = topic;
     assert.deepEqual(rest, plain);
     if (localLabAnchor) assert.ok(source.htmlContent.includes(`id="${localLabAnchor}"`));
+    if (diagramSourceAnchor) assert.ok(source.htmlContent.includes(`id="${diagramSourceAnchor}"`));
   }
+  assert.deepEqual(projected.filter(topic => topic.diagramSourceAnchor).map(({ slug, diagramSourceAnchor }) => [slug, diagramSourceAnchor]), [
+    ['mermaid-syntax', 'mermaid-meaning-review-example'],
+    ['plantuml', 'plantuml-role-review-example'],
+  ]);
+  assert.ok(projected.every(topic => !topic.localLabAnchor || !topic.diagramSourceAnchor));
+  const mermaid = topics.find(topic => topic.slug === 'mermaid-syntax')!;
+  assert.equal(homeCatalogTopicsWithLabs([{ ...mermaid, htmlContent: mermaid.htmlContent.replace('id="mermaid-meaning-review-example"', 'id="missing"') }])[0].diagramSourceAnchor, undefined);
   const git = topics.find(topic => topic.slug === 'github-docs-collaboration')!;
   const missing = { ...git, htmlContent: git.htmlContent.replace('id="github-local-remote-lab"', 'id="missing"') };
   assert.equal(homeCatalogTopicsWithLabs([missing])[0].localLabAnchor, undefined);

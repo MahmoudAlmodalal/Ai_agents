@@ -171,6 +171,12 @@ test('explicit lab recovery uses only a known indexed topic target and separates
   assert.equal(matchLocalLabRecovery('مختبر ٢٨', sample)?.href, '/learn/stitch-mcp-integration#stitch-handoff-local-lab');
   assert.equal(matchLocalLabRecovery('مختبر ٢٩', sample)?.href, '/learn/design-md-spec#design-contrast-local-lab');
   assert.deepEqual(matchLocalLabRecovery('مختبر ٠٧', sample), { number: '7', topic: sample[11], href: null });
+  const mermaid = { ...sample[11], diagramSourceAnchor: 'mermaid-meaning-review-example' };
+  const plantuml = { slug: 'plantuml', title: 'PlantUML', number: '10', diagramSourceAnchor: 'plantuml-role-review-example' };
+  assert.deepEqual(matchLocalLabRecovery('تمرين ٠٧', [mermaid, plantuml]), { number: '7', topic: mermaid, href: '/learn/mermaid-syntax#mermaid-meaning-review-example', kind: 'diagram-source' });
+  assert.equal(matchLocalLabRecovery('Lab #10', [mermaid, plantuml])?.href, '/learn/plantuml#plantuml-role-review-example');
+  assert.equal(matchLocalLabRecovery('Exercise #10', [{ ...plantuml, diagramSourceAnchor: 'bad#anchor' }])?.href, null);
+  assert.equal(matchLocalLabRecovery('Lab #10', [plantuml, { ...plantuml, slug: 'duplicate' }])?.href, null);
   assert.deepEqual(matchLocalLabRecovery('مختبر ٩٩', sample), { number: '99', topic: null, href: null });
   assert.equal(matchLocalLabRecovery('درس ٥٢', sample), null);
   assert.equal(matchLocalLabRecovery('محاضرة ٢٠', sample), null);

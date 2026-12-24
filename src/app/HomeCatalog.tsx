@@ -323,7 +323,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
   const requestedLabNumber = parseLocalLabNumberQuery(searchQuery);
   const requestedLabTopic = requestedLabNumber === null ? undefined
     : TOPICS.find(topic => normalizeTopicNumber(topic.number) === requestedLabNumber);
-  const labNumberUnavailable = requestedLabNumber !== null && !requestedLabTopic?.localLabAnchor;
+  const labNumberUnavailable = requestedLabNumber !== null && !(requestedLabTopic?.localLabAnchor || requestedLabTopic?.diagramSourceAnchor);
   const lectureNumber = parseProductionLectureNumber(searchQuery);
   const requestedProductionLecture = productionLectures.find(item => item.number === lectureNumber);
   const productionLecture = showFavoritesOnly ? undefined : requestedProductionLecture;
@@ -370,7 +370,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
       if (requestedProductionLecture || searchIncomplete) return false;
       if (requestedLesson !== null) return normalizeTopicNumber(topic.number) === requestedLesson;
       if (requestedAddress !== null) return topic.slug === requestedAddress;
-      if (requestedLabNumber !== null) return Boolean(topic.localLabAnchor) && normalizeTopicNumber(topic.number) === requestedLabNumber;
+      if (requestedLabNumber !== null) return Boolean(topic.localLabAnchor || topic.diagramSourceAnchor) && normalizeTopicNumber(topic.number) === requestedLabNumber;
       const searchFields = searchableTopics?.get(topic.id);
       return matchingOutputs.has(topic.id) || !searchFields || matchesQuery(searchFields);
     });
@@ -1081,7 +1081,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
               )}
               {searchQuery.trim().length > 0 && (
                 <span className="min-w-0 break-all rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-2.5 py-1 font-semibold text-[var(--text-main)]">
-                  {requestedProductionLecture ? 'بحث برقم محاضرة الإنتاج' : requestedLabNumber !== null ? 'بحث برقم المختبر' : requestedAddress !== null ? 'بحث برابط درس' : requestedLesson === null ? 'بحث' : 'بحث برقم الدرس'}: &quot;{searchQuery}&quot;
+                  {requestedProductionLecture ? 'بحث برقم محاضرة الإنتاج' : requestedLabNumber !== null ? (requestedLabTopic?.diagramSourceAnchor ? 'بحث برقم تمرين المصدر' : 'بحث برقم المختبر') : requestedAddress !== null ? 'بحث برابط درس' : requestedLesson === null ? 'بحث' : 'بحث برقم الدرس'}: &quot;{searchQuery}&quot;
                 </span>
               )}
               {showFavoritesOnly && (
@@ -1206,6 +1206,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
               </div>
             </noscript>
             <p id="catalog-local-lab-scope" className="sr-only">يفتح شرح المختبر والكود داخل الدرس. لا يشغّل الكود ولا ينزّل ملفًا ولا يحفظ موضع القراءة تلقائيًا.</p>
+            <p id="catalog-diagram-source-scope" className="sr-only">تمرين مصدر مخطط مستقل، ليس مختبر تشغيل برمجيًا. يفتح الشرح؛ لا يصيّر الرسم ولا ينزّل ملفًا تلقائيًا.</p>
             <p id="catalog-bookmark-scope" className="sr-only">المفضلة بتضيف رابط الدرس لقائمتك، وما بتحفظ نسخة للقراءة بدون نت.</p>
             <div ref={topicGrid} onClickCapture={rememberCatalogResult} id="topics" tabIndex={-1} role="group" aria-label="المواضيع" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5 scroll-mt-56 md:scroll-mt-36 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
               {visibleTopics.map((topic) => (
