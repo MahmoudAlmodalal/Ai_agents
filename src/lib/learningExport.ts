@@ -6,7 +6,7 @@ import { AUTHORED_PROJECT_DRAFTS, PROJECT_TEST_RESULTS_DRAFT } from '@/src/data/
 import { formatPortfolioEvidenceSheet, PORTFOLIO_SHEET_FILENAME } from '@/src/data/productionTrack';
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import { AGENT_TASK_REVIEW_FILENAME, AGENT_TASK_REVIEW_TEXT, hasAgentTaskReviewLabs } from '@/src/data/agentTaskReview';
-import { LAB_EVIDENCE_ACTIVITY_FILENAME, LAB_EVIDENCE_HOST_TEXT, hasLabEvidenceRounds } from '@/src/data/labEvidenceActivity';
+import { LAB_EVIDENCE_ACTIVITY_FILENAME, LAB_EVIDENCE_HOST_TEXT, LAB_EVIDENCE_STUDENT_FILENAME, LAB_EVIDENCE_STUDENT_TEXT, hasLabEvidenceRounds } from '@/src/data/labEvidenceActivity';
 import { includedLocalLabs, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, localLabRuntimeGroups, localLabStartingQuestions, localLabQuestionGroups, localLabsByTopicNumber, localLabStarterOptions } from '@/src/data/localLabs';
 import { PRODUCTION_WORKSHEETS, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import { archivePracticeSheet, renderArchivePracticeSheet } from '@/src/lib/archivePracticeSheet';
@@ -79,6 +79,11 @@ function escapeHtmlText(text: string) {
 const draftReaderPath = 'resources/project-drafts/read.html';
 const agentTaskReviewResource = { filename: AGENT_TASK_REVIEW_FILENAME, path: `resources/local-labs/${AGENT_TASK_REVIEW_FILENAME}` };
 const labEvidenceHostResource = { filename: LAB_EVIDENCE_ACTIVITY_FILENAME, path: `resources/local-labs/${LAB_EVIDENCE_ACTIVITY_FILENAME}` };
+const labEvidenceStudentResource = { filename: LAB_EVIDENCE_STUDENT_FILENAME, path: `resources/local-labs/${LAB_EVIDENCE_STUDENT_FILENAME}` };
+const labEvidenceArchiveReadmeLines = [
+  '- نشاط مزاد الدليل: ورقة الطالب بأسئلة وحقول فارغة بدون مفتاح الإجابة في ' + labEvidenceStudentResource.path + '. وزّع هذا الملف وحده إذا أردت تمرينًا قبل كشف الإجابات.',
+  '- بطاقة المدرب لمزاد الدليل منفصلة وتشمل مفتاح الإجابة في ' + labEvidenceHostResource.path + '. الحزمة الكاملة تضمّ الملفين.',
+];
 const localLabLogResource = { filename: LOCAL_LAB_LOG_FILENAME, path: `resources/local-labs/${LOCAL_LAB_LOG_FILENAME}` };
 const portfolioEvidenceResource = {
   filename: PORTFOLIO_SHEET_FILENAME,
@@ -549,7 +554,10 @@ function buildCourseMaterialContents(
     return pack ? [pack] : [];
   });
   if (labs.length) files.push({ path: localLabLogResource.path, contents: LOCAL_LAB_LOG });
-  if (hasLabEvidenceRounds(labs)) files.push({ path: labEvidenceHostResource.path, contents: LAB_EVIDENCE_HOST_TEXT });
+  if (hasLabEvidenceRounds(labs)) {
+    files.push({ path: labEvidenceHostResource.path, contents: LAB_EVIDENCE_HOST_TEXT });
+    files.push({ path: labEvidenceStudentResource.path, contents: LAB_EVIDENCE_STUDENT_TEXT });
+  }
   if (hasAgentTaskReviewLabs(labs)) files.push({ path: agentTaskReviewResource.path, contents: AGENT_TASK_REVIEW_TEXT });
   for (const [index, topic] of topics.entries()) {
     files.push({
@@ -688,6 +696,7 @@ function buildCourseMaterialContents(
     })),
     includedLocalLabWorksheet: labs.length ? localLabLogResource : null,
     includedLabEvidenceHostCard: hasLabEvidenceRounds(labs) ? labEvidenceHostResource : null,
+    includedLabEvidenceStudentWorksheet: hasLabEvidenceRounds(labs) ? labEvidenceStudentResource : null,
     includedAgentTaskReview: hasAgentTaskReviewLabs(labs) ? agentTaskReviewResource : null,
     includedLocalLabExamples: labs.map(lab => ({ topicSlug: lab.slug, title: lab.name, path: lab.path, anchor: lab.anchor, source: "inside-included-lesson" })),
     includedStandaloneBrowserLabs: standaloneFiles.map(file => ({
@@ -1012,8 +1021,10 @@ ${sourcePacks.has(lab.slug) ? (() => {
 <details><summary>اقرأ القالب قبل فتح الملف</summary><pre tabindex="0" dir="auto" aria-label="نص سجل المختبر الفارغ">${escapeHtmlText(LOCAL_LAB_LOG)}</pre></details>
 </aside>
 ${hasLabEvidenceRounds(labs) ? `<aside aria-labelledby="archive-lab-auction">
-<h3 id="archive-lab-auction">مزاد الدليل — بطاقة المدرب</h3>
-<p>ثلاث حالات للمراجعة. الملف فيه الأسئلة أولًا ومفتاح الإجابة بعدها؛ اقرأ الأسئلة قبل الكشف. لا يتضمن علامات أو نتائج تشغيل شخصية.</p>
+<h3 id="archive-lab-auction">مزاد الدليل — ورقة الطالب وبطاقة المدرب</h3>
+<p>ثلاث حالات للمراجعة. ورقة الطالب فيها الأسئلة وحقول فارغة بدون مفتاح الإجابة؛ إذا بدك توزع النشاط للطلاب، شارك هذا الملف وحده، لا الحزمة كلها.</p>
+<a class="back-link worksheet-file-link" href="./${escapeHtmlAttribute(labEvidenceStudentResource.path)}">افتح ورقة الطالب (بدون الإجابات)</a>
+<p>بطاقة المدرب منفصلة وتشمل مفتاح الإجابة بعد الأسئلة. لا يتضمن أي من الملفين علامات أو نتائج تشغيل شخصية.</p>
 <a class="back-link worksheet-file-link" href="./${escapeHtmlAttribute(labEvidenceHostResource.path)}">افتح بطاقة المدرب (تشمل مفتاح الإجابة)</a>
 </aside>` : ''}
 ${hasAgentTaskReviewLabs(labs) ? `<aside aria-labelledby="archive-agent-task-review">
@@ -1087,7 +1098,7 @@ export function buildCourseMaterialsExportFiles(
         ].filter(Boolean).join(' ') : 'انسخ الكود إلى ملف تدريبي جديد بعد قراءة التعليمات؛ لا توجد ملفات تنفيذ مستقلة.') + ' قالب تسجيل التجربة الفارغ متاح في ' + localLabLogResource.path + '.'] : []),
         ...(availability.includedBuildLabSourcePacks.length ? ['- حزم مصادر مختبرات البناء: ملفات JSX وتعليمات في مجلد build-sources داخل كل درس؛ تحتاج مشروع Next.js تدريبيًا مهيأ، ولا تشمل الاعتماديات أو Root Layout.'] : []),
         ...(localLabStarterOptions(includedLocalLabs(topics)).length ? ['- افتح خيار «ابدأ بمختبر صغير حسب الأداة المتوفرة» في الفهرس؛ اختَر تجربة واحدة وسجّل المتوقع والمرصود أو لم يُنفّذ. لا تعتبر التدريب فحصًا لمشروعك.'] : []),
-        ...(availability.includedLabEvidenceHostCard ? ['- نشاط مزاد الدليل: بطاقة المدرب بأسئلة ومفتاح إجابة في ' + labEvidenceHostResource.path + '.'] : []),
+        ...(availability.includedLabEvidenceStudentWorksheet && availability.includedLabEvidenceHostCard ? labEvidenceArchiveReadmeLines : []),
         ...(availability.includedAgentTaskReview ? ['- مراجعة مهمة وكيل واحدة: حالة تدريبية وأسئلة ومفتاح مراجعة في ' + agentTaskReviewResource.path + '.'] : []),
         '- افتح البرومبتات الأصلية الأساسية من الفهرس عند توفرها، أو افتح كل النصوص المرفقة في `prompts/original/`، من غير تعديلات المتعلّم.',
         '- مخططات Mermaid الموجودة تحت `diagrams/` مصادر نصية، وليست صورًا. `resources/reference-guides/` يلخّص الحقول ولا يحتوي ملفات القوالب المرجعية الكاملة.',
@@ -1141,6 +1152,7 @@ export function buildLearningExportFiles(
       : false,
   }));
 
+  const { files: materials, availability } = buildCourseMaterialContents(topics, learningContents, prompts, referenceTemplates);
   files.push({
     path: 'README.md',
     contents: [
@@ -1155,7 +1167,8 @@ export function buildLearningExportFiles(
       '- افتح `learner-data/activity-summary.md` لمراجعة ملخّص النشاط. تفاصيل السجلات وحالة قراءتها في `learner-data/records.json`؛ راجعها قبل مشاركة أي دليل.',
       '- ممكن تلاقي نص التخصيص نفسه في `prompts/customized/` وداخل `learner-data/records.json`. حذف ملف النص لا يزيله من السجلات. لمشاركة مواد الدورة، نزّل حزمة مواد المسار فقط من لوحة تعلّمي. لمشاركة دليل شغلك، افصل الملف المصرّح به وراجعه بدل إرسال الحزمة الخاصة.',
       '- الدروس المرفقة مجمّعة داخل `course/topics/`. فهرس `index.html` خاص بحزمة مواد المسار فقط، ومش مرفق بهالحزمة.',
-      '- إذا ظهر رابط «افتح ملف المختبر المرفق» داخل درس، فهذا ملف HTML تدريبي مستقل داخل مجلد labs. وإذا ظهر «افتح مصدر Python المرفق»، انسخ المصدر إلى مجلد تدريب منفصل وشغّله يدويًا حسب تعليمات الدرس؛ بقية المختبرات تُنسخ من الشرح.',
+      '- ملفات التدريب المرفقة في مجلدات labs داخل الدروس، وحزم مصادر البناء في build-sources عند توفرها. اقرأ تعليمات الدرس وجهّز الأدوات قبل تشغيل أي ملف في مجلد تدريب مستقل. إذا لم يُرفق مصدر مستقل، اتبع تعليمات نسخ الكود من الشرح.',
+      ...(availability.includedLabEvidenceStudentWorksheet && availability.includedLabEvidenceHostCard ? labEvidenceArchiveReadmeLines : []),
       '- راجع `resources/availability-manifest.json` لمعرفة المواد المتاحة والملفات غير المتوفرة.',
       '',
       `حالة سجلات التخزين: ${hasUnavailableStorage ? 'جزئية أو غير مؤكدة؛ راجع learner-data/records.json' : 'قُرئت مصادر السجلات المحلية'}.`,
@@ -1169,7 +1182,6 @@ export function buildLearningExportFiles(
   files.push({ path: 'learner-data/activity-summary.md', contents: summarizeLearningExport(snapshot) });
   files.push({ path: 'prompts/customizations.json', contents: JSON.stringify({ storageStatus: snapshot.storageStatus.promptCustomizations, records: promptCustomizations }, null, 2) });
 
-  const { files: materials, availability } = buildCourseMaterialContents(topics, learningContents, prompts, referenceTemplates);
   files.push(...materials);
   for (const prompt of prompts) {
     const customized = snapshot.promptCustomizations[prompt.slug];

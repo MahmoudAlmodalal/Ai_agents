@@ -2,6 +2,7 @@ import { LOCAL_LABS } from './localLabs';
 
 export const LAB_EVIDENCE_ACTIVITY_ID = 'learn-lab-evidence-auction';
 export const LAB_EVIDENCE_ACTIVITY_FILENAME = 'lab-evidence-auction-host.md';
+export const LAB_EVIDENCE_STUDENT_FILENAME = 'lab-evidence-auction-student.md';
 
 const rounds = [
   {
@@ -66,4 +67,30 @@ export const LAB_EVIDENCE_HOST_TEXT = [
     `### ${index + 1}. ${round.title}`, '- نقطة الملاحظة: ' + round.observation, '- نقطة الحدّ: ' + round.limitation, '',
   ]),
   '## ختام خاص غير مُقيّم', LAB_EVIDENCE_EXIT, '',
+].join('\n');
+
+// The learner's handout derives only questions and synthetic cases, never the
+// observation/limitation key or any browser data.
+export const LAB_EVIDENCE_STUDENT_TEXT = [
+  '# مزاد الدليل — ورقة الطالب (بدون الإجابات)',
+  '', LAB_EVIDENCE_INTRO, '',
+  'استخدم نسخة من الملف لكل مراجعة. اكتب إجابتك قبل فتح مفتاح المدرب المنفصل. لا تكتب أسماء أو بيانات مشروع حساسة.',
+  '', '## طريقة الجولة',
+  ...LAB_EVIDENCE_RULES.map(rule => '- ' + rule),
+  '', '## ورقة الجولات', '',
+  ...LAB_EVIDENCE_ROUNDS.flatMap((round, index) => [
+    `### ${index + 1}. ${round.title} — موضوع ${round.number}`, '', round.situation, '', round.question, '',
+    '- توقّعي قبل النقاش (اختياري، من 0 إلى 2): [ ]',
+    '- المعلومة المحددة من الحالة التي أستند إليها: [ ]',
+    '- ادّعائي المدعوم: [ ]',
+    '- حد الدليل: ما الذي لا أستطيع إثباته؟ [ ]',
+    '- الفحص الإضافي المطلوب قبل ادّعاء أقوى: [ ]',
+    '- هل شغّلت المختبر بنفسي؟ [نعم / لم يُنفّذ] (اختر بعد الفحص، لا تعتبر المعطيات نتائج تشغيلك).',
+    '- بعد فتح المفتاح: ما الذي أحتاج تصحيحه في جوابي؟ [ ]', '',
+  ]),
+  '## ختام خاص غير مُقيّم (اختياري)', LAB_EVIDENCE_EXIT, '',
+  '- شيء لن أعتبره دليلًا بعد اليوم: [ ]',
+  '- أول فحص سأجهزه: [ ]',
+  '- أحتاج مساعدة في: [ ]', '',
+  'احتفظ بالورقة لنفسك؛ الموقع لا يقرأ الملف أو يجمع الإجابات أو يسجل نقاطه. الورقة ليست دليل نجاح مشروع أو إكمال المقرر.', '',
 ].join('\n');

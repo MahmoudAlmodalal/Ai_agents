@@ -5,7 +5,7 @@ import { STANDALONE_BASH_LABS, standaloneBashLabArchivePath } from '../src/data/
 import { STANDALONE_NODE_LABS, standaloneNodeLabArchivePath } from '../src/data/standaloneNodeLabs';
 import { STANDALONE_PYTHON_LABS, standalonePythonLabArchivePath } from '../src/data/standalonePythonLabs';
 import { AGENT_TASK_REVIEW_FILENAME, AGENT_TASK_REVIEW_TEXT } from '../src/data/agentTaskReview';
-import { LAB_EVIDENCE_ACTIVITY_FILENAME, LAB_EVIDENCE_HOST_TEXT } from '../src/data/labEvidenceActivity';
+import { LAB_EVIDENCE_ACTIVITY_FILENAME, LAB_EVIDENCE_HOST_TEXT, LAB_EVIDENCE_ROUNDS, LAB_EVIDENCE_STUDENT_FILENAME, LAB_EVIDENCE_STUDENT_TEXT } from '../src/data/labEvidenceActivity';
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
@@ -501,6 +501,16 @@ test.describe('Learner dashboard and export', () => {
     expect(availability.includedLabEvidenceHostCard).toEqual({ filename: LAB_EVIDENCE_ACTIVITY_FILENAME, path: hostPath });
     expect(publicFiles.get(hostPath)).toBe(LAB_EVIDENCE_HOST_TEXT);
     expect(personalFiles.get(hostPath)).toBe(LAB_EVIDENCE_HOST_TEXT);
+    const studentPath = `resources/local-labs/${LAB_EVIDENCE_STUDENT_FILENAME}`;
+    expect(availability.includedLabEvidenceStudentWorksheet).toEqual({ filename: LAB_EVIDENCE_STUDENT_FILENAME, path: studentPath });
+    for (const files of [publicFiles, personalFiles]) {
+      expect(files.get(studentPath)).toBe(LAB_EVIDENCE_STUDENT_TEXT);
+      expect(files.get('README.md')).toContain('الحزمة الكاملة تضمّ الملفين');
+      for (const round of LAB_EVIDENCE_ROUNDS) {
+        expect(files.get(studentPath)).not.toContain(round.observation);
+        expect(files.get(studentPath)).not.toContain(round.limitation);
+      }
+    }
     const taskReviewPath = `resources/local-labs/${AGENT_TASK_REVIEW_FILENAME}`;
     expect(availability.includedAgentTaskReview).toEqual({ filename: AGENT_TASK_REVIEW_FILENAME, path: taskReviewPath });
     expect(publicFiles.get(taskReviewPath)).toBe(AGENT_TASK_REVIEW_TEXT);
@@ -543,7 +553,7 @@ test.describe('Learner dashboard and export', () => {
       expect(personalFiles.get(path)).toContain('href="../../../' + labLogPath + '"');
     }
     // Open the selectively extracted public files like a learner, without the app server.
-    for (const file of new Set(['index.html', 'course/topics/project-idea-mvp/lesson.html', 'course/topics/discovery-grill-me/lesson.html', 'course/topics/frontend-backend-integration/lesson.html', 'course/topics/full-stack-journey-testing/lesson.html', 'resources/project-drafts/read.html', qaPath, productionPath, labLogPath, hostPath, taskReviewPath, ...localLabs.flatMap(([slug]) => [`course/topics/${slug}/lesson.html`, `course/topics/${slug}/learning-summary.md`]), ...AUTHORED_PROJECT_DRAFTS.flatMap(draft => [`resources/project-drafts/${draft.path.split('/').at(-1)}`, `course/topics/${draft.topic}/lesson.html`])])) {
+    for (const file of new Set(['index.html', 'course/topics/project-idea-mvp/lesson.html', 'course/topics/discovery-grill-me/lesson.html', 'course/topics/frontend-backend-integration/lesson.html', 'course/topics/full-stack-journey-testing/lesson.html', 'resources/project-drafts/read.html', qaPath, productionPath, labLogPath, hostPath, studentPath, taskReviewPath, ...localLabs.flatMap(([slug]) => [`course/topics/${slug}/lesson.html`, `course/topics/${slug}/learning-summary.md`]), ...AUTHORED_PROJECT_DRAFTS.flatMap(draft => [`resources/project-drafts/${draft.path.split('/').at(-1)}`, `course/topics/${draft.topic}/lesson.html`])])) {
       const destination = testInfo.outputPath('opened-materials', file);
       mkdirSync(dirname(destination), { recursive: true });
       writeFileSync(destination, publicFiles.get(file)!, 'utf8');
@@ -880,6 +890,19 @@ test.describe('Learner dashboard and export', () => {
     await expect(labLog.locator('pre')).toBeVisible();
     expect(await labLog.locator('pre').textContent()).toBe(readFileSync(testInfo.outputPath('opened-materials', labLogPath), 'utf8'));
     expect(await labLog.locator('pre').textContent()).toBe(LOCAL_LAB_LOG);
+    const student = labDirectory.getByRole('link', { name: 'افتح ورقة الطالب (بدون الإجابات)' });
+    await expect(student).toHaveAttribute('href', './' + studentPath);
+    expect((await student.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await student.press('Enter');
+    await expect(reader).toHaveURL(pathToFileURL(testInfo.outputPath('opened-materials', studentPath)).href);
+    await expect(reader.locator('body')).toContainText('ادّعائي المدعوم: [ ]');
+    await expect(reader.locator('body')).not.toContainText('## مفتاح المدرب');
+    for (const round of LAB_EVIDENCE_ROUNDS) {
+      await expect(reader.locator('body')).toContainText(round.question);
+      await expect(reader.locator('body')).not.toContainText(round.observation);
+    }
+    await reader.goBack();
+    await expect(reader).toHaveURL(/index\.html#archive-local-labs$/);
     const host = labDirectory.getByRole('link', { name: 'افتح بطاقة المدرب (تشمل مفتاح الإجابة)' });
     await expect(host).toHaveAttribute('href', './' + hostPath);
     await host.press('Enter');

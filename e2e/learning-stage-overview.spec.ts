@@ -1,5 +1,5 @@
 import { AGENT_TASK_REVIEW_FILENAME, AGENT_TASK_REVIEW_STEPS, AGENT_TASK_REVIEW_TEXT, AGENT_TASK_REVIEW_TITLE } from '../src/data/agentTaskReview';
-import { LAB_EVIDENCE_ACTIVITY_FILENAME, LAB_EVIDENCE_HOST_TEXT, LAB_EVIDENCE_ROUNDS } from '../src/data/labEvidenceActivity';
+import { LAB_EVIDENCE_ACTIVITY_FILENAME, LAB_EVIDENCE_HOST_TEXT, LAB_EVIDENCE_ROUNDS, LAB_EVIDENCE_STUDENT_FILENAME, LAB_EVIDENCE_STUDENT_TEXT } from '../src/data/labEvidenceActivity';
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { LAB_RUNTIME_GROUPS, LOCAL_LABS, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, LOCAL_LAB_STARTING_QUESTIONS, LOCAL_LAB_QUESTION_GROUPS } from '../src/data/localLabs';
@@ -1034,6 +1034,26 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(auction).toContainText('لا أسماء ولا تسليم ولا علامة على الجاهزية');
       const articles = auction.getByRole('article');
       await expect(articles).toHaveCount(3);
+      expect(downloads).toBe(0);
+      const student = auction.getByRole('link', { name: 'نزّل ورقة الطالب (بدون الإجابات)', exact: true });
+      await expect(student).toHaveAccessibleDescription(/بدون مفتاح الإجابة أو سجلاتك.*شارك هذه الورقة وحدها/);
+      const studentBox = (await student.boundingBox())!;
+      expect(studentBox.width).toBeGreaterThanOrEqual(44);
+      expect(studentBox.height).toBeGreaterThanOrEqual(44);
+      await context.setOffline(true);
+      try {
+        const [file] = await Promise.all([page.waitForEvent('download'), student.press('Enter')]);
+        expect(file.suggestedFilename()).toBe(LAB_EVIDENCE_STUDENT_FILENAME);
+        const content = readFileSync((await file.path())!, 'utf8');
+        expect(content).toBe(LAB_EVIDENCE_STUDENT_TEXT);
+        for (const round of LAB_EVIDENCE_ROUNDS) {
+          expect(content).toContain(round.question);
+          expect(content).not.toContain(round.observation);
+          expect(content).not.toContain(round.limitation);
+        }
+      } finally { await context.setOffline(false); }
+      expect(downloads).toBe(1);
+      await expect(student).toBeFocused();
       for (const [index, round] of LAB_EVIDENCE_ROUNDS.entries()) {
         const article = articles.nth(index);
         await expect(article).toHaveAccessibleName(round.title);
@@ -1053,13 +1073,14 @@ for (const javaScriptEnabled of [true, false]) {
         await toggle.press('Enter');
         await expect(answer).toBeHidden();
       }
-      expect(downloads).toBe(0);
+      expect(downloads).toBe(1);
       const link = auction.getByRole('link', { name: 'نزّل بطاقة المدرب (تشمل مفتاح الإجابة)', exact: true });
+      await expect(link).toHaveAccessibleDescription(/مفتاح الإجابة.*لا توزعها بدل ورقة الطالب/);
       expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       const [file] = await Promise.all([page.waitForEvent('download'), link.press('Enter')]);
       expect(file.suggestedFilename()).toBe(LAB_EVIDENCE_ACTIVITY_FILENAME);
       expect(readFileSync((await file.path())!, 'utf8')).toBe(LAB_EVIDENCE_HOST_TEXT);
-      expect(downloads).toBe(1);
+      expect(downloads).toBe(2);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
       await auction.getByRole('link', { name: 'ارجع لفهرس المختبرات' }).press('Enter');
       await expect(page).toHaveURL('/learn#learn-local-labs');

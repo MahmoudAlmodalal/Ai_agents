@@ -4,7 +4,7 @@ import { STANDALONE_NODE_LABS, standaloneNodeLab, standaloneNodeLabArchivePath }
 import { STANDALONE_PYTHON_LABS, standalonePythonLab, standalonePythonLabArchivePath } from '@/src/data/standalonePythonLabs';
 import { STANDALONE_BROWSER_LABS, standaloneBrowserLab, standaloneBrowserLabArchivePath } from '@/src/data/standaloneBrowserLabs';
 import { AGENT_TASK_REVIEW_FILENAME, AGENT_TASK_REVIEW_STEPS, AGENT_TASK_REVIEW_TEXT } from '../data/agentTaskReview';
-import { LAB_EVIDENCE_ACTIVITY_FILENAME, LAB_EVIDENCE_HOST_TEXT, LAB_EVIDENCE_ROUNDS } from '../data/labEvidenceActivity';
+import { LAB_EVIDENCE_ACTIVITY_FILENAME, LAB_EVIDENCE_HOST_TEXT, LAB_EVIDENCE_ROUNDS, LAB_EVIDENCE_STUDENT_FILENAME, LAB_EVIDENCE_STUDENT_TEXT } from '../data/labEvidenceActivity';
 import { formatPortfolioEvidenceSheet } from '../data/productionTrack';
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -679,26 +679,47 @@ test('local lab indexes reference included lesson targets and only reviewed stan
   assert.ok(readTextFile(personal, 'course/topics/python-backend-foundation/lesson.html').includes(`href="../../../${worksheetPath}"`));
 });
 
-test('the evidence-auction host card is included only when all three source examples are present', () => {
+test('both evidence-auction handouts are included only when all three source examples are present', () => {
   const all = getAllTopics();
   const topics = LAB_EVIDENCE_ROUNDS.map(round => all.find(item => item.slug === round.slug)!);
   const path = 'resources/local-labs/' + LAB_EVIDENCE_ACTIVITY_FILENAME;
+  const studentPath = 'resources/local-labs/' + LAB_EVIDENCE_STUDENT_FILENAME;
   const material = buildCourseMaterialsExportFiles('2026-12-23T00:00:00Z', topics, [], [], []);
   const personal = buildLearningExportFiles(snapshot(), topics, [], [], []);
   for (const files of [material, personal]) {
     assert.equal(readTextFile(files, path), LAB_EVIDENCE_HOST_TEXT);
-    assert.deepEqual(JSON.parse(readTextFile(files, 'resources/availability-manifest.json')).includedLabEvidenceHostCard,
-      { filename: LAB_EVIDENCE_ACTIVITY_FILENAME, path });
+    const manifest = JSON.parse(readTextFile(files, 'resources/availability-manifest.json'));
+    assert.deepEqual(manifest.includedLabEvidenceHostCard, { filename: LAB_EVIDENCE_ACTIVITY_FILENAME, path });
+    assert.deepEqual(manifest.includedLabEvidenceStudentWorksheet, { filename: LAB_EVIDENCE_STUDENT_FILENAME, path: studentPath });
+    assert.equal(readTextFile(files, studentPath), LAB_EVIDENCE_STUDENT_TEXT);
+    assert.ok(readTextFile(files, 'README.md').includes(studentPath));
+    assert.match(readTextFile(files, 'README.md'), /الحزمة الكاملة تضمّ الملفين/);
   }
   assert.ok(readTextFile(material, 'index.html').includes(`href="./${path}"`));
-  const partial = buildCourseMaterialsExportFiles('2026-12-23T00:00:00Z', topics.slice(1), [], [], []);
-  assert.ok(!partial.some(file => file.path === path));
-  assert.equal(JSON.parse(readTextFile(partial, 'resources/availability-manifest.json')).includedLabEvidenceHostCard, null);
-  assert.ok(!readTextFile(partial, 'index.html').includes(path));
+  assert.ok(readTextFile(material, 'index.html').includes(`href="./${studentPath}"`));
+  const partialMaterial = buildCourseMaterialsExportFiles('2026-12-23T00:00:00Z', topics.slice(1), [], [], []);
+  const partialPersonal = buildLearningExportFiles(snapshot(), topics.slice(1), [], [], []);
+  for (const partial of [partialMaterial, partialPersonal]) {
+    assert.ok(!partial.some(file => file.path === path || file.path === studentPath));
+    const availability = JSON.parse(readTextFile(partial, 'resources/availability-manifest.json'));
+    assert.equal(availability.includedLabEvidenceHostCard, null);
+    assert.equal(availability.includedLabEvidenceStudentWorksheet, null);
+    assert.ok(!readTextFile(partial, 'README.md').includes(studentPath));
+  }
+  assert.ok(!readTextFile(partialMaterial, 'index.html').includes(path));
+  assert.ok(!readTextFile(partialMaterial, 'index.html').includes(studentPath));
   for (const round of LAB_EVIDENCE_ROUNDS) {
     const topic = all.find(item => item.slug === round.slug)!;
     assert.equal(String(topic.number), round.number);
     assert.ok(topic.htmlContent.includes(`id="${round.anchor}"`));
+    assert.ok(LAB_EVIDENCE_STUDENT_TEXT.includes(round.situation));
+    assert.ok(LAB_EVIDENCE_STUDENT_TEXT.includes(round.question));
+    assert.ok(!LAB_EVIDENCE_STUDENT_TEXT.includes(round.observation));
+    assert.ok(!LAB_EVIDENCE_STUDENT_TEXT.includes(round.limitation));
+  }
+  assert.ok(!LAB_EVIDENCE_STUDENT_TEXT.includes('## مفتاح المدرب'));
+  for (const field of ['المعلومة المحددة من الحالة التي أستند إليها', 'ادّعائي المدعوم', 'الفحص الإضافي المطلوب قبل ادّعاء أقوى']) {
+    assert.equal(LAB_EVIDENCE_STUDENT_TEXT.split(field + ': [ ]').length - 1, 3);
   }
   assert.ok(LAB_EVIDENCE_HOST_TEXT.indexOf('## مفتاح المدرب') > LAB_EVIDENCE_HOST_TEXT.indexOf(LAB_EVIDENCE_ROUNDS[2].question));
 });

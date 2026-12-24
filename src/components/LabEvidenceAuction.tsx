@@ -2,6 +2,7 @@ import { BidiText } from './BidiText';
 import {
   LAB_EVIDENCE_ACTIVITY_FILENAME, LAB_EVIDENCE_ACTIVITY_ID, LAB_EVIDENCE_EXIT,
   LAB_EVIDENCE_HOST_TEXT, LAB_EVIDENCE_INTRO, LAB_EVIDENCE_ROUNDS, LAB_EVIDENCE_RULES,
+  LAB_EVIDENCE_STUDENT_FILENAME, LAB_EVIDENCE_STUDENT_TEXT,
 } from '@/src/data/labEvidenceActivity';
 
 const actionClass = 'inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
@@ -19,6 +20,12 @@ export function LabEvidenceAuction() {
         {LAB_EVIDENCE_RULES.map(rule => <li key={rule}>{rule}</li>)}
       </ol>
     </details>
+    <aside aria-labelledby="lab-evidence-student-title" className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
+      <h3 id="lab-evidence-student-title" className="text-sm font-black">ورقة الطالب قبل كشف المفاتيح</h3>
+      <p id="lab-evidence-student-help" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">ثلاث حالات وأسئلة وحقول فارغة للملاحظة والادّعاء والحدّ والفحص القادم. بدون مفتاح الإجابة أو سجلاتك؛ احتفظ بإجابتك في الملف أو على الورق. إذا بدك تبعت النشاط للطلاب، شارك هذه الورقة وحدها، مش بطاقة المدرب.</p>
+      <a href={`data:text/plain;charset=utf-8,${encodeURIComponent(LAB_EVIDENCE_STUDENT_TEXT)}`} download={LAB_EVIDENCE_STUDENT_FILENAME}
+        aria-describedby="lab-evidence-student-help" className={actionClass}>نزّل ورقة الطالب (بدون الإجابات)</a>
+    </aside>
     <div className="grid gap-3 lg:grid-cols-3">
       {LAB_EVIDENCE_ROUNDS.map((round, index) => <article key={round.slug} aria-labelledby={`evidence-round-${index + 1}`} className="min-w-0 space-y-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
         <p className="text-xs font-bold text-[var(--text-muted)]">الجولة {index + 1} · الموضوع <bdi dir="ltr">{round.number}</bdi></p>
@@ -40,8 +47,11 @@ export function LabEvidenceAuction() {
       <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">{LAB_EVIDENCE_EXIT}</p>
       <p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">الموقع لا يطلب إجابات أو يسجّل النقاط أو الجاهزية.</p>
     </aside>
-    <a href={`data:text/plain;charset=utf-8,${encodeURIComponent(LAB_EVIDENCE_HOST_TEXT)}`} download={LAB_EVIDENCE_ACTIVITY_FILENAME}
-      className={actionClass}>نزّل بطاقة المدرب (تشمل مفتاح الإجابة)</a>
+    <div className="rounded-xl border border-[var(--border-color)] p-3">
+      <p id="lab-evidence-host-help" className="text-xs leading-6 text-[var(--text-muted)]">هذه نسخة منفصلة فيها الأسئلة ومفتاح الإجابة؛ استخدمها للمراجعة بعد المحاولة، ولا توزعها بدل ورقة الطالب.</p>
+      <a href={`data:text/plain;charset=utf-8,${encodeURIComponent(LAB_EVIDENCE_HOST_TEXT)}`} download={LAB_EVIDENCE_ACTIVITY_FILENAME}
+        aria-describedby="lab-evidence-host-help" className={actionClass}>نزّل بطاقة المدرب (تشمل مفتاح الإجابة)</a>
+    </div>
     <a href="#learn-local-labs" className={actionClass}>ارجع لفهرس المختبرات</a>
     <a href="#learn-quick-auction" className={actionClass}>ارجع لاختصار المراجعة أعلى الصفحة</a>
   </section>;
