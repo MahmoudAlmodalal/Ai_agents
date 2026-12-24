@@ -654,8 +654,13 @@ test.describe('production offline bundles', () => {
     const environmentAnswer = environment.locator('details p').first();
     await expect(environmentAnswer).toBeVisible();
     await expect(environmentAnswer).toContainText('رحلة البيانات على البيئة المقصودة Not Run');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '5');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '6');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+    const readiness = fresh.locator('#backend-schema-readiness-proof').locator('..');
+    await readiness.locator('summary').press('Enter');
+    await expect(readiness.locator('details')).toContainText('الجدول موجود، لكن العمود status غير موجود');
+    await expect(readiness.locator('pre code')).toContainText('PRAGMA query_only = ON');
+
   });
 
   test('the saved Docker example separates the built image from the running container offline', async ({ page, context }) => {

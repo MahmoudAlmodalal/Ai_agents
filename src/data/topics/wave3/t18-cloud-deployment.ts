@@ -392,6 +392,89 @@ CORS_ALLOWED_ORIGINS=https://&lt;frontend-production-domain&gt;</code></pre>
     <p class="leading-8 text-[var(--text-muted)]">بعد النشر، راجع سجل البناء لتشخيص التبعيات أو فشل الأمر، وسجل التشغيل لخطأ التطبيق أو اتصال PostgreSQL. ابحث عن أخطاء الحالة والاتصالات، مع حجب كلمات المرور والرموز والبيانات الشخصية. اتبع وصفة إصلاح واضحة، ثم أعد الاختبار. لا تُعد رفع سجل يحتوي أسراراً إلى تذكرة عامة.</p>
   </div>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="backend-schema-readiness-proof">
+    <h4 id="backend-schema-readiness-proof" class="text-lg font-black">مختبر الجاهزية: SELECT 1 نجح، بس المخطط مش جاهز</h4>
+    <p class="mt-2 leading-7">نفترض خدمة تحتاج قراءة id وstatus من جدول loans. فحص حيوية العملية يجيب 200 من التطبيق، وفحص اتصال بسيط <bdi dir="ltr"><code>SELECT 1</code></bdi> يتحقق من إمكانية تنفيذ استعلام. لكن لو الجدول غير موجود أو النسخة القديمة لا تحتوي status، الخدمة لا تستطيع تنفيذ القراءة المطلوبة. لهذا نقارن فحص اتصال بفحص قراءة الأعمدة المطلوبة دون قراءة سجلات.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> إذا كان الاتصال مفتوحًا والجدول ناقصًا، ما رموز الثلاثة مسارات؟ هل نصلح المشكلة داخل معالج فحص الصحة بتشغيل migration؟</p>
+    <p class="mt-2 leading-7">لو اخترت FastAPI، استخدم بيئة Python تدريبية مستقلة فيها FastAPI وhttpx متوافقان، وانسخ المقطع إلى <bdi dir="ltr"><code>schema_readiness_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python schema_readiness_lab.py</code></bdi> دون <code dir="ltr">-O</code>. ينشئ SQLite بالذاكرة لكل حالة، ثم يشغّل ثلاثة طلبات عبر TestClient داخل العملية. لا يستخدم DATABASE_URL ولا قاعدة مشروعك، ولا يفتح منفذًا أو يجري نشرًا. إنشاء المخطط هنا مجرد إعداد fixture سابق للفحوص، لا ترحيل عند وصول طلب الصحة.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · FastAPI TestClient / SQLite · schema_readiness_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر جاهزية المخطط">نسخ</button></div>
+      <pre class="code-content"><code>import sqlite3
+from contextlib import closing
+from fastapi import FastAPI
+from fastapi.responses import JSONResponse
+from fastapi.testclient import TestClient
+
+def make_app(db):
+    app = FastAPI()
+
+    def probe(sql):
+        try:
+            db.execute(sql).fetchall()
+        except sqlite3.Error:
+            # Do not expose connection details or database errors.
+            return JSONResponse(status_code=503, content={"ok": False})
+        return {"ok": True}
+
+    @app.get("/live")
+    def live():
+        return {"ok": True}
+
+    @app.get("/db-ping")
+    def db_ping():
+        return probe("SELECT 1")
+
+    @app.get("/ready")
+    def ready():
+        return probe("SELECT id, status FROM loans LIMIT 0")
+
+    return app
+
+cases = [
+    ("closed connection", None, True, (200, 503, 503)),
+    ("missing table", None, False, (200, 200, 503)),
+    ("old schema", "CREATE TABLE loans (id INTEGER PRIMARY KEY)",
+     False, (200, 200, 503)),
+    ("required columns", "CREATE TABLE loans (id INTEGER PRIMARY KEY, status TEXT)",
+     False, (200, 200, 200)),
+]
+for label, ddl, closed, expected in cases:
+    # One connection per isolated exercise; sequential TestClient requests.
+    with closing(sqlite3.connect(":memory:", check_same_thread=False)) as db:
+        if ddl:
+            db.execute(ddl)
+            db.commit()
+        # Prevent writes during the probes in this training connection.
+        db.execute("PRAGMA query_only = ON")
+        if closed:
+            db.close()
+
+        with TestClient(make_app(db)) as client:
+            actual = []
+            for path, code in zip(("/live", "/db-ping", "/ready"), expected):
+                response = client.get(path)
+                actual.append(response.status_code)
+                assert response.status_code == code
+                assert response.json() == {"ok": code == 200}
+        if not closed:
+            assert db.total_changes == 0
+        print(label + ": " + " | ".join(map(str, actual)))</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">قارن الحيوية والاتصال والمخطط في الحالات الأربع</summary>
+      <p class="mt-2 text-sm leading-7">ترتيب الرموز: <bdi dir="ltr"><code>/live | /db-ping | /ready</code></bdi>.</p>
+      <ul class="mt-2 space-y-2 text-sm leading-7">
+        <li><bdi dir="ltr"><code>200 | 503 | 503</code></bdi> — التطبيق يستجيب، لكن الاتصال التدريبي مغلق.</li>
+        <li><bdi dir="ltr"><code>200 | 200 | 503</code></bdi> — الاتصال يعمل والجدول غائب.</li>
+        <li><bdi dir="ltr"><code>200 | 200 | 503</code></bdi> — الجدول موجود، لكن العمود status غير موجود.</li>
+        <li><bdi dir="ltr"><code>200 | 200 | 200</code></bdi> — يمكن تنفيذ استعلام الأعمدة المحدد. لا يوجد سجل مطلوب لنجاح فحص المخطط في هذا المثال.</li>
+      </ul>
+      <p class="mt-2 leading-7">الكود يتوقع هذه القيم في 12 طلبًا تدريبيًا، ويفحص جسم الرد العام دون تفاصيل خطأ قاعدة البيانات. شغّله وسجّل النتائج التي ظهرت بالفعل. الفحص لا يضيف صفوفًا أو يشغّل تهجيرة؛ لا تُعدّل قاعدة البيانات تلقائيًا من مسار الصحة.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>حدود الدليل:</strong> في مثالنا 200 من /ready يعني تنفيذ استعلام خفيف يتحقق من وجود الأعمدة المطلوبة تحت اتصال التدريب، لا إثبات مطابقة المخطط كله أو هدف قاعدة البيانات أو نجاح الكتابة والصلاحيات. TestClient ليس اتصال HTTP خارجيًا، والاتصال الواحد المشارك مخصص لطلبات التدريب المتسلسلة؛ ليس تصميم حوض اتصالات أو مهلة إنتاج. افصل تشخيصاتك الداخلية عن مسار الصحة الفعلي، وحدد فحصًا خفيفًا بمهلة مناسبة واتبع عقد المزود، مع توثيق التهجيرات والإذن في خطوة إصدار منفصلة. <a href="https://render.com/docs/health-checks" class="underline">مرجع Render لفحوص الصحة</a> · <a href="https://fastapi.tiangolo.com/tutorial/testing/" class="underline">مرجع FastAPI TestClient</a>.</p>
+    <!-- reader-example-return:backend-schema-readiness-proof -->
+  </section>
+
   <section id="compatible-column-rename" aria-labelledby="compatible-column-rename-title" class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5">
     <h3 id="compatible-column-rename-title" class="text-lg font-black text-[var(--text-main)]">مثال: غيّر اسم العمود من غير ما تكسر النسخة القديمة</h3>
     <p class="mt-2 text-sm leading-7 text-[var(--text-muted)]">سيناريو BorrowHub توضيحي على بيانات اختبار. النسخة القديمة تقرأ وتكتب <code dir="ltr">pickup_note</code>، ونريد أن يصبح الاسم <code dir="ltr">handover_note</code>. تغيير الاسم مباشرة يترك الطلبات التي ما زالت تصل إلى النسخة القديمة تبحث عن عمود غير موجود.</p>
@@ -560,7 +643,7 @@ export const t18Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist'],
     diagramCount: 0,
     promptCount: 0,
-    codeSnippetCount: 2,
+    codeSnippetCount: 3,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic54BackendDeploymentHtml),
     htmlContent: topic54BackendDeploymentHtml,
