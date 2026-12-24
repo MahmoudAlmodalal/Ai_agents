@@ -136,6 +136,7 @@ test('explicit lab recovery uses only a known indexed topic target and separates
     { slug: 'design-system-rules', title: 'Design System', number: '22', localLabAnchor: 'design-token-local-lab' },
     { slug: 'interactive-prototype', title: 'Interactive Prototype', number: '23', localLabAnchor: 'prototype-return-local-lab' },
     { slug: 'google-ai-studio', title: 'Google AI Studio', number: '25', localLabAnchor: 'mock-data-review-local-lab' },
+    { slug: 'stitch-mcp-integration', title: 'Stitch MCP', number: '28', localLabAnchor: 'stitch-handoff-local-lab' },
   ];
   for (const query of ['مختبر ٥٢', 'Lab #52', 'مختبر رقم ۰۵۲']) {
     assert.equal(matchLocalLabRecovery(query, sample)?.href, '/learn/vercel-frontend-deployment#next-public-build-proof');
@@ -166,6 +167,7 @@ test('explicit lab recovery uses only a known indexed topic target and separates
   assert.equal(matchLocalLabRecovery('مختبر ٢٢', sample)?.href, '/learn/design-system-rules#design-token-local-lab');
   assert.equal(matchLocalLabRecovery('مختبر ٢٣', sample)?.href, '/learn/interactive-prototype#prototype-return-local-lab');
   assert.equal(matchLocalLabRecovery('مختبر ٢٥', sample)?.href, '/learn/google-ai-studio#mock-data-review-local-lab');
+  assert.equal(matchLocalLabRecovery('مختبر ٢٨', sample)?.href, '/learn/stitch-mcp-integration#stitch-handoff-local-lab');
   assert.deepEqual(matchLocalLabRecovery('مختبر ٠٧', sample), { number: '7', topic: sample[11], href: null });
   assert.deepEqual(matchLocalLabRecovery('مختبر ٩٩', sample), { number: '99', topic: null, href: null });
   assert.equal(matchLocalLabRecovery('درس ٥٢', sample), null);

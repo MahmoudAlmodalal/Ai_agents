@@ -790,6 +790,9 @@ test('explicit lab search shares the exact result and distinguishes missing labs
   await input.fill('Lab #25');
   await expect(cards).toHaveCount(1);
   await expect(cards.getByRole('link', { name: 'افتح مختبر التشغيل المحلي للموضوع 25' })).toHaveAttribute('href', '/learn/google-ai-studio#mock-data-review-local-lab');
+  await input.fill('Lab #28');
+  await expect(cards).toHaveCount(1);
+  await expect(cards.getByRole('link', { name: 'افتح مختبر التشغيل المحلي للموضوع 28' })).toHaveAttribute('href', '/learn/stitch-mcp-integration#stitch-handoff-local-lab');
   await input.fill('Lab #07');
   await expect(cards).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'هذا الموضوع موجود، لكن لا يوجد له مختبر مفهرس' })).toBeVisible();
