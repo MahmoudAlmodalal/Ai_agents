@@ -520,6 +520,13 @@ test('local lab indexes only reference included authored lesson targets, not sta
   assert.doesNotMatch(browserOnly, /archive-lab-runtime-(python|bash|node)/);
   assert.doesNotMatch(browserOnly, /أوامر التحقق من Browser/);
   assert.match(browserOnly, /lesson\.html#qa-row-action-name-proof/);
+  const cssLab = all.find(item => item.slug === 'tailwind-css-responsive')!;
+  const cssOnly = readTextFile(buildCourseMaterialsExportFiles('2026-12-23T00:00:00Z', [cssLab], [], [], []), 'index.html');
+  assert.match(cssOnly, /مختبرات التشغيل المحلي \(1\)/);
+  assert.match(cssOnly, /lesson\.html#tailwind-focus-order-proof/);
+  assert.match(cssOnly, /HTML\/CSS دون JavaScript/);
+  assert.doesNotMatch(cssOnly, /archive-first-lab|archive-lab-project-demo-day|archive-lab-integrated-project-qa/);
+
   assert.match(index, /ليس[ت]? ملفات تنفيذ مستقلة/);
   assert.match(index, /href="\.\/course\/topics\/github-docs-collaboration\/lesson\.html#github-local-remote-lab"/);
   const pythonHtml = readTextFile(materials, 'course/topics/python-backend-foundation/lesson.html');

@@ -724,18 +724,18 @@ test('explicit lab search shares the exact result and distinguishes missing labs
   } finally {
     await recipient.close();
   }
-  await input.fill('Lab #32');
+  await input.fill('Lab #33');
   await expect(cards).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'هذا الموضوع موجود، لكن لا يوجد له مختبر مفهرس' })).toBeVisible();
   const fallback = page.getByRole('link', { name: 'اقرأ الموضوع كاملاً', exact: true });
-  await expect(fallback).toHaveAttribute('href', '/learn/tailwind-css-responsive');
+  await expect(fallback).toHaveAttribute('href', '/learn/nextjs-app-router');
   await expect(page.getByRole('link', { name: 'شوف فهرس المختبرات المتاحة', exact: true })).toHaveAttribute('href', '/learn#learn-local-labs');
   await fallback.press('Enter');
-  await expect(page).toHaveURL('/learn/tailwind-css-responsive');
+  await expect(page).toHaveURL('/learn/nextjs-app-router');
   await page.goBack();
   await expect(fallback).toBeFocused();
   await searchButton.press('Enter');
-  await expect(input).toHaveValue('Lab #32');
+  await expect(input).toHaveValue('Lab #33');
   await input.fill('مختبر ٩٩');
   await expect(page.getByRole('heading', { name: 'لا يوجد موضوع بهذا الرقم في المسار الأساسي' })).toBeVisible();
   await expect(fallback).toHaveCount(0);
