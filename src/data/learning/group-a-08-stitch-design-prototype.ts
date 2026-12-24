@@ -97,5 +97,5 @@ export const LEARNING_CONTENT_GROUP_A_08: Record<string, TopicLearningContent> =
   ...groupA08Content,
   'stitch-reference-screen': { ...groupA08Content['stitch-reference-screen'], contentVersion: 3 },
   'design-system-rules': { ...groupA08Content['design-system-rules'], contentVersion: 3 },
-  'interactive-prototype': { ...groupA08Content['interactive-prototype'], contentVersion: 5 },
+  'interactive-prototype': { ...groupA08Content['interactive-prototype'], contentVersion: 6 },
 };

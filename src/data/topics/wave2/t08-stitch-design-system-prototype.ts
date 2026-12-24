@@ -729,6 +729,141 @@ export const topic23PrototypeHtml = `
     </p>
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="prototype-return-local-lab">
+    <h4 id="prototype-return-local-lab" class="text-lg font-black">مختبر محلي: الإلغاء والرجوع إلى نفس سياق الرحلة</h4>
+    <p class="mt-2 leading-7">في نموذج تدريبي صغير لمسار BorrowHub اختر الكاميرات في الكتالوج، وافتح تفاصيل الكاميرا، ثم افتح نافذة التأكيد داخل شاشة التفاصيل. نقترح في هذا التدريب أن الإلغاء قبل الإرسال يغلق النافذة ويعيد التركيز لزر فتحها، والرجوع من التفاصيل يعيد نفس الفلتر ونفس زر المعدة. لا تفترض أن كل منتج اعتمد هذا السلوك؛ وثّقه في مصفوفة الانتقالات الخاصة به.</p>
+    <p class="mt-2 leading-7">انسخ الكود إلى ملف تدريبي جديد <bdi dir="ltr"><code>prototype_return_lab.html</code></bdi> وافتحه في متصفح يدعم JavaScript ونافذة <code dir="ltr">dialog</code>. هو نموذج محلي مستقل للتجربة، لا يربط مشروع Stitch أو API أو قاعدة بيانات ولا يختبر شروط الأهلية الفعلية.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">HTML + JavaScript · prototype_return_lab.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر الإلغاء والرجوع">نسخ</button></div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="ar" dir="rtl"&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+&lt;title&gt;مختبر الرجوع والإلغاء&lt;/title&gt;
+&lt;style&gt;
+  * { box-sizing: border-box; }
+  body { font: 1rem/1.6 system-ui, sans-serif; margin: 1rem; background: #f5f7fb; color: #172033; }
+  main { max-width: 38rem; margin: auto; }
+  section, dialog { background: white; border: 1px solid #a5afbf; border-radius: 12px; padding: 1rem; }
+  dialog { max-width: calc(100% - 2rem); width: 30rem; }
+  dialog::backdrop { background: #17203388; }
+  button, select { font: inherit; padding: .5rem .75rem; min-height: 44px; max-width: 100%; }
+  button { background: #17427c; color: white; border: 0; border-radius: 8px; margin-block: .25rem; }
+  button:disabled { background: #d4dae2; color: #394154; }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 3px solid #a34a00; outline-offset: 2px; }
+&lt;/style&gt;
+&lt;main&gt;
+  &lt;h1&gt;رحلة تدريبية · لا يوجد طلب حقيقي&lt;/h1&gt;
+  &lt;p id="status" role="status"&gt;لم يبدأ النموذج؛ فعّل JavaScript.&lt;/p&gt;
+  &lt;p&gt;تأكيدات المحاكاة: &lt;output id="count"&gt;0&lt;/output&gt;&lt;/p&gt;
+  &lt;section id="catalog" aria-labelledby="catalog-title"&gt;
+    &lt;h2 id="catalog-title" tabindex="-1"&gt;كتالوج التدريب&lt;/h2&gt;
+    &lt;label for="filter"&gt;التصنيف&lt;/label&gt;
+    &lt;select id="filter" disabled&gt;
+      &lt;option value="all"&gt;الكل&lt;/option&gt;
+      &lt;option value="camera"&gt;كاميرات&lt;/option&gt;
+      &lt;option value="laptop"&gt;حواسيب&lt;/option&gt;
+    &lt;/select&gt;
+    &lt;div&gt;
+      &lt;button id="camera" data-kind="camera" disabled&gt;تفاصيل كاميرا التدريب&lt;/button&gt;
+      &lt;button id="laptop" data-kind="laptop" disabled&gt;تفاصيل حاسوب التدريب&lt;/button&gt;
+    &lt;/div&gt;
+  &lt;/section&gt;
+  &lt;section id="detail" aria-labelledby="detail-title" hidden&gt;
+    &lt;h2 id="detail-title" tabindex="-1"&gt;&lt;/h2&gt;
+    &lt;button id="open" type="button"&gt;فتح تأكيد الطلب التدريبي&lt;/button&gt;
+    &lt;button id="back" type="button"&gt;الرجوع للكتالوج&lt;/button&gt;
+  &lt;/section&gt;
+  &lt;dialog id="confirm-dialog" aria-labelledby="dialog-title"&gt;
+    &lt;h2 id="dialog-title"&gt;تأكيد الطلب التدريبي&lt;/h2&gt;
+    &lt;p id="item"&gt;&lt;/p&gt;
+    &lt;form method="dialog"&gt;
+      &lt;button value="cancel" autofocus&gt;إلغاء قبل الإرسال&lt;/button&gt;
+      &lt;button value="confirm"&gt;تأكيد المحاكاة&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/dialog&gt;
+  &lt;section id="result" aria-labelledby="result-title" hidden&gt;
+    &lt;h2 id="result-title" tabindex="-1"&gt;قيد المراجعة · محاكاة&lt;/h2&gt;
+    &lt;p&gt;ليست موافقة أو تسليمًا فعليًا.&lt;/p&gt;
+    &lt;button id="browse" type="button"&gt;العودة للتصفح دون إلغاء&lt;/button&gt;
+  &lt;/section&gt;
+&lt;/main&gt;
+&lt;script&gt;
+  const byId = id =&gt; document.getElementById(id);
+  const catalog = byId("catalog");
+  const detail = byId("detail");
+  const result = byId("result");
+  const filter = byId("filter");
+  const dialog = byId("confirm-dialog");
+  const status = byId("status");
+  let opener = null;
+  let count = 0;
+  function applyFilter() {
+    for (const button of catalog.querySelectorAll("[data-kind]")) {
+      button.hidden = filter.value !== "all" &amp;&amp; button.dataset.kind !== filter.value;
+    }
+  }
+  filter.addEventListener("change", applyFilter);
+  for (const button of catalog.querySelectorAll("[data-kind]")) {
+    button.disabled = false;
+    button.addEventListener("click", () =&gt; {
+      opener = button;
+      byId("detail-title").textContent = button.textContent;
+      catalog.hidden = true;
+      detail.hidden = false;
+      byId("detail-title").focus();
+    });
+  }
+  function returnToCatalog() {
+    detail.hidden = true;
+    result.hidden = true;
+    catalog.hidden = false;
+    applyFilter();
+    if (opener &amp;&amp; !opener.hidden) opener.focus();
+    else byId("catalog-title").focus();
+  }
+  byId("back").addEventListener("click", returnToCatalog);
+  byId("browse").addEventListener("click", returnToCatalog);
+  byId("open").addEventListener("click", () =&gt; {
+    dialog.returnValue = "";
+    byId("item").textContent = byId("detail-title").textContent;
+    dialog.showModal();
+  });
+  dialog.addEventListener("cancel", event =&gt; {
+    event.preventDefault();
+    dialog.close("cancel");
+  });
+  dialog.addEventListener("close", () =&gt; {
+    if (dialog.returnValue === "confirm") {
+      byId("count").value = String(++count);
+      detail.hidden = true;
+      result.hidden = false;
+      status.textContent = "تم تأكيد المحاكاة فقط.";
+      byId("result-title").focus();
+    } else {
+      status.textContent = "أُغلق التأكيد قبل الإرسال.";
+      byId("open").focus();
+    }
+  });
+  filter.disabled = false;
+  status.textContent = "جاهز للتجربة المحلية.";
+&lt;/script&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <div class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 mt-3">
+      <h5 class="font-black mb-2">افحص الوجهة والأثر، مش مجرد اسم الزر</h5>
+      <ol class="list-decimal ps-5 space-y-2 leading-7">
+        <li>اختر الكاميرات وافتح التفاصيل، ثم افحص انتقال التركيز إلى عنوانها. افتح التأكيد وألغِه بزر الإلغاء، ثم جرّب Escape: تبقى التفاصيل والعداد صفر، ويعود التركيز لزر فتح التأكيد.</li>
+        <li>ارجع للكتالوج: بقي فلتر الكاميرات وزر تفاصيل الكاميرا هو موضع التركيز. جرّب الحاسوب أيضاً لتتأكد أن المسار ليس مثبتًا على الكاميرا.</li>
+        <li>أكّد في المحاكاة فقط؛ تظهر «قيد المراجعة»، ويرتفع العداد مرة واحدة. العودة للتصفح لا تلغي التأكيد ولا تزيد العداد. افتح التأكيد مرة أخرى وألغِه: يجب أن يبقى العداد كما هو، حتى بعد تأكيد سابق.</li>
+      </ol>
+    </div>
+    <p class="mt-2 leading-7">في نسخة التدريب جرّب تصفير قيمة الفلتر داخل <code dir="ltr">returnToCatalog()</code> قبل <code dir="ltr">applyFilter()</code>؛ سترجع إلى الكتالوج الصحيح لكن بسياق بحث خاطئ. أو جرّب معاملة إغلاق النافذة كأنه تأكيد دائمًا؛ سترى أثرًا لم يطلبه المستخدم. أعد النسخة الأصلية بعد المقارنة.</p>
+    <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/PROTOTYPE_JOURNEYS_AUDIT.md</code></bdi> سجّل إصدار النموذج والمصدر والمشغل والوجهة، وماذا بقي من سياق المستخدم وحالة التركيز والأثر قبل وبعد. العداد هنا محاكاة في الذاكرة، لا عدد طلبات مخزنة. إلغاء طلب مرسل إجراء آخر، وليس زر إغلاق نافذة. تشغيل Stitch وفحص التطبيق الحقيقي والجلسة مع مستخدم لم يُنفّذوا في هذا المختبر.</p>
+    <!-- reader-example-return:prototype-return-local-lab -->
+  </section>
+
   <!-- 3. Prototype Prompt (PROMPT 20) -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">3. برومبت بناء النموذج التفاعلي في Stitch (PROMPT 20)</h3>

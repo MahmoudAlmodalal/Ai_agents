@@ -163,7 +163,7 @@ test.describe('Sequential Project Path - Ticket 08: Google Stitch, Design System
     await expect(content).toContainText('docs/PROTOTYPE_JOURNEYS_AUDIT.md');
 
     // Prev navigation leads to Topic 22
-    const prevLink = page.getByRole('link', { name: /الموضوع السابق/ });
+    const prevLink = page.locator('#reader-neighbors').getByRole('link', { name: /الموضوع السابق/ });
     await expect(prevLink).toHaveAttribute('href', '/learn/design-system-rules');
   });
 
