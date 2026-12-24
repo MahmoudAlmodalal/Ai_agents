@@ -199,3 +199,10 @@ test('recovery and home lookup receive only the published lecture number, title 
   assert.deepEqual(matchProductionRecoveryLecture('محاضرة ٢٠', []), { lecture: null });
   assert.equal(matchCurrentRecoveryPath('/learn/production/20', topics, [], {}, []), null);
 });
+
+test('recovery opens the exact known lab source filename, never its pasted path', () => {
+  const topic = { slug: 'nextjs-app-router', title: 'Next.js', number: '33', localLabAnchor: 'next-navigation-state-example', labDownloadFilename: 'next-layout-lab-sources.zip' };
+  assert.equal(matchLocalLabRecovery('«NEXT-LAYOUT-LAB-SOURCES.ZIP»،', [topic])?.href, '/learn/nextjs-app-router#next-navigation-state-example');
+  assert.equal(matchLocalLabRecovery('next-layout-lab-sources.zip', [topic])?.kind, 'lab-file');
+  assert.equal(matchLocalLabRecovery('/tmp/next-layout-lab-sources.zip', [topic]), null);
+});

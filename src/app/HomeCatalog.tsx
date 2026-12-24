@@ -1,5 +1,7 @@
 'use client';
 
+import { matchLabDownloadFilename } from '@/src/utils/searchUtils';
+
 import React from 'react';
 import { Search, HeartCrack, ArrowLeft, BookOpen, Eye, Route, Compass, Layers, Sparkles, GraduationCap } from 'lucide-react';
 import { CATEGORY_METADATA, countTopicCategories } from '@/src/data/topicCategories';
@@ -320,6 +322,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
   const hasSearchQuery = searchQuery.trim().length > 0;
   const requestedLesson = parseTopicNumberQuery(searchQuery);
   const requestedAddress = parseCatalogLessonAddress(searchQuery);
+  const requestedLabFile = matchLabDownloadFilename(searchQuery, TOPICS);
   const requestedLabNumber = parseLocalLabNumberQuery(searchQuery);
   const requestedLabTopic = requestedLabNumber === null ? undefined
     : TOPICS.find(topic => normalizeTopicNumber(topic.number) === requestedLabNumber);
@@ -328,7 +331,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
   const requestedProductionLecture = productionLectures.find(item => item.number === lectureNumber);
   const productionLecture = showFavoritesOnly ? undefined : requestedProductionLecture;
   const outsideFavoritesLecture = showFavoritesOnly ? requestedProductionLecture : undefined;
-  const hasTextSearch = hasSearchQuery && requestedLesson === null && requestedLabNumber === null && requestedAddress === null && !requestedProductionLecture;
+  const hasTextSearch = hasSearchQuery && requestedLesson === null && requestedLabNumber === null && requestedAddress === null && !requestedProductionLecture && !requestedLabFile;
   // Load full authored search text only for textual queries. Number/lecture/lab
   // lookups and reading aloud remain available without this deferred chunk.
   const [fullSearch, setFullSearch] = React.useState<FullSearchState>({ status: 'idle' });
@@ -370,6 +373,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
       if (requestedProductionLecture || searchIncomplete) return false;
       if (requestedLesson !== null) return normalizeTopicNumber(topic.number) === requestedLesson;
       if (requestedAddress !== null) return topic.slug === requestedAddress;
+      if (requestedLabFile) return topic.id === requestedLabFile.id;
       if (requestedLabNumber !== null) return Boolean(topic.localLabAnchor || topic.diagramSourceAnchor) && normalizeTopicNumber(topic.number) === requestedLabNumber;
       const searchFields = searchableTopics?.get(topic.id);
       return matchingOutputs.has(topic.id) || !searchFields || matchesQuery(searchFields);
@@ -377,7 +381,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
     const ranked = hasTextSearch ? prioritizeExactTopicMatches(searchQuery, matches) : matches;
     if (!matchingOutputs.size) return ranked;
     return [...ranked.filter(topic => matchingOutputs.has(topic.id)), ...ranked.filter(topic => !matchingOutputs.has(topic.id))];
-  }, [hasTextSearch, searchIncomplete, searchQuery, searchableTopics, requestedLesson, requestedAddress, requestedLabNumber, requestedProductionLecture, matchingOutputs, TOPICS]);
+  }, [hasTextSearch, searchIncomplete, searchQuery, searchableTopics, requestedLesson, requestedAddress, requestedLabNumber, requestedLabFile, requestedProductionLecture, matchingOutputs, TOPICS]);
 
   const searchScopedTopics = React.useMemo(() => showFavoritesOnly
     ? searchMatches.filter(topic => bookmarks.includes(topic.slug) || bookmarks.includes(topic.id))
@@ -1081,7 +1085,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
               )}
               {searchQuery.trim().length > 0 && (
                 <span className="min-w-0 break-all rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-2.5 py-1 font-semibold text-[var(--text-main)]">
-                  {requestedProductionLecture ? 'بحث برقم محاضرة الإنتاج' : requestedLabNumber !== null ? (requestedLabTopic?.diagramSourceAnchor ? 'بحث برقم تمرين المصدر' : 'بحث برقم المختبر') : requestedAddress !== null ? 'بحث برابط درس' : requestedLesson === null ? 'بحث' : 'بحث برقم الدرس'}: &quot;{searchQuery}&quot;
+                  {requestedProductionLecture ? 'بحث برقم محاضرة الإنتاج' : requestedLabFile ? 'بحث باسم ملف التدريب' : requestedLabNumber !== null ? (requestedLabTopic?.diagramSourceAnchor ? 'بحث برقم تمرين المصدر' : 'بحث برقم المختبر') : requestedAddress !== null ? 'بحث برابط درس' : requestedLesson === null ? 'بحث' : 'بحث برقم الدرس'}: &quot;{searchQuery}&quot;
                 </span>
               )}
               {showFavoritesOnly && (
@@ -1198,9 +1202,10 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
           <>
             <noscript>
               <div className="mb-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm leading-7 text-[var(--text-muted)]">
-                <p>روابط القراءة بتشتغل بدون JavaScript، بس البحث والتصفية في هذه الصفحة ما بيشتغلوا. إذا بتدور على درس أو محاضرة إنتاج، افتح الفهرس المناسب.</p>
+                <p>روابط القراءة بتشتغل بدون JavaScript، بس البحث والتصفية في هذه الصفحة ما بيشتغلوا. إذا بتدور على درس أو محاضرة إنتاج، افتح الفهرس المناسب. أسماء ملفات التدريب موجودة في فهرس المختبرات؛ استخدم بحث المتصفح هناك.</p>
                 <div className="mt-1 flex flex-wrap gap-x-3">
                   <a href="/learn#learn-stage-index" className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">تصفّح الدروس حسب المرحلة</a>
+                  <a href="/learn#learn-local-labs" className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">تصفّح أسماء ملفات المختبرات</a>
                   <a href="/learn/production#lectures" className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">تصفّح محاضرات الإنتاج السبع</a>
                 </div>
               </div>
@@ -1215,6 +1220,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
                     topic={topic}
                     searchQuery={searchQuery}
                     matchingOutput={matchingOutputs.get(topic.id)}
+                    matchingLabFilename={requestedLabFile?.id === topic.id ? requestedLabFile.labDownloadFilename : undefined}
                     onOpenTopic={handleOpenTopic}
                     onListenTopic={(opener) => playTTSForTopic(topic, ttsRate, opener)}
                     isCurrentlySpeaking={ttsStatus === 'playing' && ttsCurrentTopic?.id === topic.id}

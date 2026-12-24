@@ -133,7 +133,7 @@ export const SearchHeader: React.FC<SearchHeaderProps> = ({
 
   return (
     <header className="site-header-sub relative z-[var(--z-search)] bg-[var(--bg-surface)]/95 border-b border-[var(--border-color)] backdrop-blur-md transition-colors shadow-2xs">
-      <p id="topic-search-query-help" className="sr-only">للبحث عن رقم محدد، اكتب مثلًا درس ٣١ أو مختبر ٥٢؛ رقم المختبر هو رقم موضوعه الأساسي. ويمكنك البحث بالمصطلح أو العنوان كالمعتاد.</p>
+      <p id="topic-search-query-help" className="sr-only">للبحث عن رقم محدد، اكتب مثلًا درس ٣١ أو مختبر ٥٢؛ رقم المختبر هو رقم موضوعه الأساسي. ويمكنك البحث بالمصطلح أو العنوان أو اسم ملف التدريب الكامل.</p>
       {shortcutReady && <p id="catalog-search-desktop-escape" className="sr-only">بعد انتهاء إدخال النص، Escape يمسح عبارة البحث فقط.</p>}
       <p id="catalog-search-mobile-escape" className="sr-only">بعد انتهاء إدخال النص، Escape يغلق خانة البحث بدون مسح العبارة.</p>
       <div className="header-inner max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
@@ -176,7 +176,7 @@ export const SearchHeader: React.FC<SearchHeaderProps> = ({
                 }}
                 value={searchQuery}
                 onChange={(e) => onSearchChange(e.target.value)}
-                placeholder="اسم، «درس ٣١» أو «مختبر ٥٢»"
+                placeholder="اسم الدرس، رقم المختبر، اسم الملف"
                 className={searchInput}
               />
               {searchQuery ? (
@@ -334,7 +334,7 @@ export const SearchHeader: React.FC<SearchHeaderProps> = ({
                   }}
                   value={searchQuery}
                   onChange={(e) => onSearchChange(e.target.value)}
-                  placeholder="اسم، «درس ٣١» أو «مختبر ٥٢»"
+                  placeholder="اسم الدرس، رقم المختبر، اسم الملف"
                   className={searchInput}
                 />
                 {searchQuery ? (

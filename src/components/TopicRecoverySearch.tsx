@@ -78,6 +78,7 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups, lectures
     ? (lecture ? 'لقينا المحاضرة في مسار الإنتاج. ترقيمها منفصل عن المواضيع الأساسية.' : 'لم نجد محاضرة إنتاج بهذا الرقم. فهرس المحاضرات المنشورة فيه المحاضرات ١٤–٢٠.')
     : labLookup
     ? (labLookup.kind === 'diagram-source' ? 'لقينا تمرين مصدر المخطط لهذا الموضوع، وهو منفصل عن المختبرات البرمجية. الرابط يفتح الشرح والمصادر، ما بيصيّر الرسم ولا بينزّل الملف تلقائيًا.'
+      : labLookup.kind === 'lab-file' ? 'لقينا اسم ملف التدريب في الفهرس. افتح المختبر لتعريف الملف وتعليمات التشغيل؛ الرابط لا ينزّل أو يشغّل إشي تلقائيًا.'
       : labLookup.href ? 'لقينا مختبر التشغيل المحلي للموضوع الأساسي. الرابط يفتح الشرح والكود، ما بيشغّل المختبر.'
       : labLookup.topic ? 'هذا الموضوع موجود، لكن لا يوجد له مختبر مفهرس. تقدر تقرأ الدرس أو تختار مختبرًا من الفهرس.'
         : 'لا يوجد موضوع بهذا الرقم في المسار الأساسي. افتح فهرس المختبرات المتاحة.')
@@ -138,7 +139,7 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups, lectures
             // A held Escape that just returned from a result must not clear the query.
             if (!event.repeat) clearQuery();
           }}
-          placeholder="درس ٣١، مختبر ٥٢، محاضرة ٢٠"
+          placeholder="درس، مختبر، محاضرة أو اسم ملف"
           className={`min-h-[44px] min-w-0 flex-1 basis-36 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-main)] [&::-webkit-search-cancel-button]:appearance-none ${focusRing}`} />
         {query && <button type="button" onClick={clearQuery} className={`min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] ${focusRing}`}>مسح البحث</button>}
       </div>
@@ -169,8 +170,8 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups, lectures
         href={labLookup.href ?? (labLookup.topic ? `/learn/${labLookup.topic.slug}` : '/learn#learn-local-labs')}
         prefetch={false}
         className={`flex min-h-[44px] min-w-0 items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>
-        <span className="min-w-0 break-words">{labLookup.href && labLookup.topic ? <>{labLookup.kind === 'diagram-source' ? 'تمرين مصدر مخطط للموضوع' : 'مختبر الموضوع'} <bdi dir="ltr">{labLookup.topic.number}</bdi> · {labLookup.topic.title}</>
-          : labLookup.topic ? <>اقرأ الموضوع <bdi dir="ltr">{labLookup.topic.number}</bdi> · {labLookup.topic.title}</> : 'افتح فهرس المختبرات المتاحة'}</span>
+        <span className="min-w-0 break-words">{labLookup.href && labLookup.topic ? <>{labLookup.kind === 'diagram-source' ? 'تمرين مصدر مخطط للموضوع' : 'مختبر الموضوع'} <bdi dir="ltr">{labLookup.topic.number}</bdi> · {labLookup.topic.title}{labLookup.kind === 'lab-file' && <> · <bdi dir="ltr">{labLookup.topic.labDownloadFilename}</bdi></>}</>
+          : labLookup.topic ? <>اقرأ الموضوع <bdi dir="ltr">{labLookup.topic.number}</bdi> · {labLookup.topic.title}{labLookup.kind === 'lab-file' && <> · <bdi dir="ltr">{labLookup.topic.labDownloadFilename}</bdi></>}</> : 'افتح فهرس المختبرات المتاحة'}</span>
       </Link>
       {labLookup.topic && !labLookup.href && <Link data-recovery-result onClick={rememberResult} href="/learn#learn-local-labs" prefetch={false}
         className={`inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>افتح فهرس المختبرات المتاحة</Link>}

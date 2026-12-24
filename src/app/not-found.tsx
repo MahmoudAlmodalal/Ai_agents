@@ -5,6 +5,7 @@ import { getAllTopics, HISTORICAL_TOPICS, LEGACY_ROUTE_DESTINATIONS } from '@/sr
 import { PROMPT_LIBRARY } from '@/src/lib/promptLibrary';
 import { PROMPT_CATALOG_ID } from '@/src/lib/promptLibrarySections';
 import { PRODUCTION_LECTURE_INDEX_PATH } from '@/src/lib/productionAnchors';
+import { labDownloadFilenames } from '@/src/lib/homeCatalogServer';
 import { HOME_TOPIC_SEARCH_ID } from '@/src/lib/homeCatalog';
 import { productionLectureIndex } from '@/src/data/productionTrack';
 import { includedLocalLabs } from '@/src/data/localLabs';
@@ -23,11 +24,13 @@ const recoveryLinks = [
 export default function NotFound() {
   const courseTopics = getAllTopics();
   const labAnchors = new Map<string, string>(includedLocalLabs(courseTopics).map(lab => [lab.slug, lab.anchor]));
+  const filenames = labDownloadFilenames(courseTopics);
   const sourceAnchors = new Map<string, string>(includedDiagramSourceExercises(courseTopics).map(exercise => [exercise.slug, exercise.anchor]));
   const topics = courseTopics.map(({ slug, title, number }) => {
     const localLabAnchor = labAnchors.get(slug);
     const diagramSourceAnchor = sourceAnchors.get(slug);
-    return { slug, title, number, ...(localLabAnchor ? { localLabAnchor } : {}), ...(diagramSourceAnchor ? { diagramSourceAnchor } : {}) };
+    const labDownloadFilename = filenames.get(slug);
+    return { slug, title, number, ...(labDownloadFilename ? { labDownloadFilename } : {}), ...(localLabAnchor ? { localLabAnchor } : {}), ...(diagramSourceAnchor ? { diagramSourceAnchor } : {}) };
   });
   const legacyRoutes = { ...TOPIC_SLUG_ALIASES, ...LEGACY_TOPIC_ID_MAP };
   for (const [slug, destination] of Object.entries(LEGACY_ROUTE_DESTINATIONS)) {

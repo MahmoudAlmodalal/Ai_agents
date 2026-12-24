@@ -13,6 +13,7 @@ interface TopicCardProps {
   topic: CatalogCardTopic;
   searchQuery: string;
   matchingOutput?: string;
+  matchingLabFilename?: string;
   onOpenTopic: (topicId: string, section?: 'diagram', opener?: HTMLElement) => void;
   onListenTopic: (opener: HTMLButtonElement) => void;
   isCurrentlySpeaking: boolean;
@@ -24,6 +25,7 @@ export const TopicCard: React.FC<TopicCardProps> = ({
   topic,
   searchQuery,
   matchingOutput,
+  matchingLabFilename,
   onOpenTopic,
   onListenTopic,
   isCurrentlySpeaking,
@@ -241,12 +243,12 @@ export const TopicCard: React.FC<TopicCardProps> = ({
           href={`/learn/${topic.slug}#${topic.localLabAnchor}`}
           prefetch={false}
           data-catalog-result={`${topic.slug}:lab`}
-          aria-label={`افتح مختبر التشغيل المحلي للموضوع ${topic.number}`}
+          aria-label={`افتح مختبر التشغيل المحلي للموضوع ${topic.number}${matchingLabFilename ? `: ${matchingLabFilename}` : ''}`}
           aria-describedby={`${titleId} catalog-local-lab-scope`}
           className="flex w-full min-h-[44px] min-w-0 items-center justify-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 py-2 text-xs font-bold leading-6 text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
         >
           <Code2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>افتح مختبر التشغيل المحلي</span>
+          <span className="min-w-0 [overflow-wrap:anywhere]">افتح مختبر التشغيل المحلي{matchingLabFilename && <><br /><bdi dir="ltr" className="font-mono">{matchingLabFilename}</bdi></>}</span>
         </Link>}
         {topic.diagramSourceAnchor && <Link
           href={`/learn/${topic.slug}#${topic.diagramSourceAnchor}`}

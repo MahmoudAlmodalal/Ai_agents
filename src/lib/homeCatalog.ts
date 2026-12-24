@@ -8,7 +8,7 @@ export type HomeCatalogTopic = Pick<TopicItem,
   'stageTag' | 'summary' | 'outputs' | 'tags' | 'contentTypes' | 'diagramCount' | 'promptCount' |
   'codeSnippetCount' | 'checklistCount' | 'readingTimeMinutes' | 'checklist' |
   'publicationStatus'
-> & { speechExcerpt: string; localLabAnchor?: string; diagramSourceAnchor?: string };
+> & { speechExcerpt: string; localLabAnchor?: string; diagramSourceAnchor?: string; labDownloadFilename?: string };
 
 /** Only the existing speech excerpt, not every complete search body.
  * Full-text search is loaded on demand from the authored catalog.

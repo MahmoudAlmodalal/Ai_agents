@@ -5,7 +5,7 @@ import { createHomeSearchIndex, matchCatalogMetadataShortcut, toHomeCatalogTopic
 import { buildHomeSearchIndex } from './homeSearchBodies';
 import { homeCatalogTopicsWithLabs } from './homeCatalogServer';
 import { includedLocalLabs } from '@/src/data/localLabs';
-import { buildTopicSearchFields, compileTopicMatcher, normalizeArabic, stripHtml, topicMatches, parseCatalogLessonAddress } from '@/src/utils/searchUtils';
+import { buildTopicSearchFields, compileTopicMatcher, normalizeArabic, stripHtml, topicMatches, parseCatalogLessonAddress, matchLabDownloadFilename } from '@/src/utils/searchUtils';
 
 test('the home projection keeps the exact speech excerpt without full search text or authored HTML', () => {
   const topics = getAllTopics();
@@ -82,9 +82,13 @@ test('home lab shortcuts include only existing authored anchors and no full dire
   for (const topic of projected) {
     const source = topics.find(item => item.slug === topic.slug)!;
     const plain = toHomeCatalogTopic(source);
-    const { localLabAnchor, diagramSourceAnchor, ...rest } = topic;
+    const { localLabAnchor, diagramSourceAnchor, labDownloadFilename, ...rest } = topic;
     assert.deepEqual(rest, plain);
-    if (localLabAnchor) assert.ok(source.htmlContent.includes(`id="${localLabAnchor}"`));
+    if (localLabAnchor) {
+      assert.ok(source.htmlContent.includes(`id="${localLabAnchor}"`));
+      assert.ok(labDownloadFilename);
+      assert.equal(matchLabDownloadFilename(labDownloadFilename, projected)?.slug, topic.slug);
+    } else assert.equal(labDownloadFilename, undefined);
     if (diagramSourceAnchor) assert.ok(source.htmlContent.includes(`id="${diagramSourceAnchor}"`));
   }
   assert.deepEqual(projected.filter(topic => topic.diagramSourceAnchor).map(({ slug, diagramSourceAnchor }) => [slug, diagramSourceAnchor]), [
@@ -131,4 +135,17 @@ test('pasted canonical lesson paths decode only the slug and never forward arbit
     '/learn/%00', '/learn/%ZZ', '/learn/production/20', '/learn/%2e%2e', 'react-components-state']) {
     assert.equal(parseCatalogLessonAddress(input), null);
   }
+});
+
+test('a reviewed filename resolves uniquely without any full-text index or arbitrary paths', () => {
+  const topics = homeCatalogTopicsWithLabs(getAllTopics());
+  assert.equal(topics.filter(topic => topic.labDownloadFilename).length, 56);
+  assert.equal(matchLabDownloadFilename('«NEXT-LAYOUT-LAB-SOURCES.ZIP»،', topics)?.slug, 'nextjs-app-router');
+  assert.equal(matchLabDownloadFilename('compose_config_lab.py', topics)?.slug, 'docker-container-workflow');
+  assert.equal(matchLabDownloadFilename('app/page.jsx', topics), null);
+  assert.equal(matchLabDownloadFilename('/tmp/compose_config_lab.py', topics), null);
+  assert.equal(matchLabDownloadFilename('compose_config_lab.py.bak', topics), null);
+  const compose = topics.find(topic => topic.slug === 'docker-container-workflow')!;
+  assert.equal(matchLabDownloadFilename('compose_config_lab.py', [compose, { ...compose, slug: 'duplicate' }]), null);
+  assert.equal(matchLabDownloadFilename('compose_config_lab.py', [{ ...compose, localLabAnchor: 'bad#anchor' }]), null);
 });

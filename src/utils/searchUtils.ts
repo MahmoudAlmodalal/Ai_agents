@@ -99,6 +99,15 @@ export function normalizePastedFilename(query: string): string | null {
   return /^[a-z0-9_./-]+$/i.test(value) ? value.toLowerCase() : null;
 }
 
+/** Match only the unique published filename, not a pasted path or arbitrary URL. */
+export function matchLabDownloadFilename<T extends { labDownloadFilename?: string; localLabAnchor?: string }>(input: string, topics: readonly T[]) {
+  const name = normalizePastedFilename(input);
+  if (!name || !/^[a-z0-9_-]+\.(?:py|mjs|cjs|html|sh|zip)$/.test(name)) return null;
+  const matches = topics.filter(topic => topic.labDownloadFilename?.toLowerCase() === name
+    && /^[a-z][a-z0-9_-]*$/.test(topic.localLabAnchor ?? ''));
+  return matches.length === 1 ? matches[0] : null;
+}
+
 /** Match a Markdown file explicitly named as an output, not an incidental mention in the lesson. */
 export function matchingMarkdownOutput(name: string, outputs: readonly string[]) {
   if (!name.endsWith('.md')) return undefined;
