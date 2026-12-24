@@ -1324,6 +1324,17 @@ export const topic33NextjsHtml = `
       <p class="mt-2 text-sm leading-7">مراجع الإصدار 15: <a href="https://nextjs.org/docs/15/app/api-reference/components/link" class="underline">Link وإعداد التحميل المسبق</a>، <a href="https://nextjs.org/docs/15/app/guides/prefetching" class="underline">إعادة استخدام التخطيط عند التنقل</a>.</p>
       <h5 class="mt-4 font-bold">أعد التجربة في مشروع Next.js مستقل</h5>
       <p class="mt-2 leading-7">تحتاج مجلد تدريب جديد فيه Next.js 15 App Router وReact 19 واعتماديات مثبتة وRoot Layout موجود وأمر <code dir="ltr">npm run dev</code>. افحص <code dir="ltr">npm ls next react react-dom --depth=0</code> في مجلد التدريب فقط. لا تحذف ملفات مشروعك أو تستبدل تخطيطه. أنشئ مجلد <bdi dir="ltr"><code>app/layout-lab</code></bdi> جديدًا داخل مشروع التدريب، وانسخ الملفات الأربعة كما هي؛ لو المشروع يستخدم <code dir="ltr">src/app</code> استخدم هذا الجذر بدل <code dir="ltr">app</code>. أسماء المسارات في الروابط تبقى نفسها.</p>
+      <nav aria-label="خريطة ملفات مختبر التنقل" class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <h5 class="font-bold">خريطة الملفات الأربعة</h5>
+        <p class="mt-1 text-sm leading-6">ابدأ بالمكوّن، ثم التخطيط، ثم الصفحتين. كل رابط ينقلك لمقطع الكود الخاص بالملف داخل الشرح؛ لا ينشئ أو ينزّل ملفًا. أسماء المسارات التالية لمجلد التدريب، وليست مسارات ملفات داخل ZIP.</p>
+        <ul class="mt-2 grid gap-2 sm:grid-cols-2 list-none p-0">
+          <li class="rounded-lg border border-[var(--border-color)] p-2 min-w-0"><a id="next-layout-file-link-counter" href="#next-layout-file-counter" style="display:flex;align-items:center;min-height:44px;scroll-margin-top:7rem;overflow-wrap:anywhere;" class="rounded-md px-2 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2"><bdi dir="ltr" style="overflow-wrap:anywhere;">app/layout-lab/Counter.jsx</bdi></a><p class="mt-1 text-xs leading-6">مكوّن عميل واحد للعداد. يملك الحالة المحلية التي سنقارنها.</p></li>
+          <li class="rounded-lg border border-[var(--border-color)] p-2 min-w-0"><a id="next-layout-file-link-layout" href="#next-layout-file-layout" style="display:flex;align-items:center;min-height:44px;scroll-margin-top:7rem;overflow-wrap:anywhere;" class="rounded-md px-2 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2"><bdi dir="ltr" style="overflow-wrap:anywhere;">app/layout-lab/layout.jsx</bdi></a><p class="mt-1 text-xs leading-6">تخطيط مشترك داخل المجلد؛ عداده يبقى مع التنقل عبر Link بين المسارين. ليس Root Layout.</p></li>
+          <li class="rounded-lg border border-[var(--border-color)] p-2 min-w-0"><a id="next-layout-file-link-one" href="#next-layout-file-one" style="display:flex;align-items:center;min-height:44px;scroll-margin-top:7rem;overflow-wrap:anywhere;" class="rounded-md px-2 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2"><bdi dir="ltr" style="overflow-wrap:anywhere;">app/layout-lab/one/page.jsx</bdi></a><p class="mt-1 text-xs leading-6">المسار الأول /layout-lab/one: عداد الصفحة ورابط Link إلى الثانية.</p></li>
+          <li class="rounded-lg border border-[var(--border-color)] p-2 min-w-0"><a id="next-layout-file-link-two" href="#next-layout-file-two" style="display:flex;align-items:center;min-height:44px;scroll-margin-top:7rem;overflow-wrap:anywhere;" class="rounded-md px-2 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2"><bdi dir="ltr" style="overflow-wrap:anywhere;">app/layout-lab/two/page.jsx</bdi></a><p class="mt-1 text-xs leading-6">المسار الثاني /layout-lab/two: عداد الصفحة ورابط HTML عادي للعودة إلى الأولى.</p></li>
+        </ul>
+      </nav>
+      <h5 id="next-layout-file-counter" tabindex="-1" style="scroll-margin-top:7rem;overflow-wrap:anywhere;" class="mt-4 font-bold rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2">الملف التدريبي: <bdi dir="ltr">app/layout-lab/Counter.jsx</bdi></h5>
       <div class="code-container my-3" dir="ltr">
         <div class="code-header"><span class="code-lang">app/layout-lab/Counter.jsx</span><button class="copy-btn" type="button" aria-label="نسخ مكوّن العداد">نسخ</button></div>
         <pre class="code-content"><code>'use client';
@@ -1344,6 +1355,8 @@ export default function Counter({ label }) {
   &lt;/section&gt;;
 }</code></pre>
       </div>
+      <a href="#next-layout-file-link-counter" aria-label="ارجع لنفس الملف في الخريطة: app/layout-lab/Counter.jsx" style="display:inline-flex;align-items:center;min-height:44px;" class="rounded-md px-2 text-sm font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع لنفس الملف في الخريطة</a>
+      <h5 id="next-layout-file-layout" tabindex="-1" style="scroll-margin-top:7rem;overflow-wrap:anywhere;" class="mt-4 font-bold rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2">الملف التدريبي: <bdi dir="ltr">app/layout-lab/layout.jsx</bdi></h5>
       <div class="code-container my-3" dir="ltr">
         <div class="code-header"><span class="code-lang">app/layout-lab/layout.jsx</span><button class="copy-btn" type="button" aria-label="نسخ التخطيط المشترك">نسخ</button></div>
         <pre class="code-content"><code>import Counter from './Counter';
@@ -1356,6 +1369,8 @@ export default function Layout({ children }) {
   &lt;/main&gt;;
 }</code></pre>
       </div>
+      <a href="#next-layout-file-link-layout" aria-label="ارجع لنفس الملف في الخريطة: app/layout-lab/layout.jsx" style="display:inline-flex;align-items:center;min-height:44px;" class="rounded-md px-2 text-sm font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع لنفس الملف في الخريطة</a>
+      <h5 id="next-layout-file-one" tabindex="-1" style="scroll-margin-top:7rem;overflow-wrap:anywhere;" class="mt-4 font-bold rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2">الملف التدريبي: <bdi dir="ltr">app/layout-lab/one/page.jsx</bdi></h5>
       <div class="code-container my-3" dir="ltr">
         <div class="code-header"><span class="code-lang">app/layout-lab/one/page.jsx</span><button class="copy-btn" type="button" aria-label="نسخ صفحة التنقل الأولى">نسخ</button></div>
         <pre class="code-content"><code>import Link from 'next/link';
@@ -1372,6 +1387,8 @@ export default function One() {
   &lt;/section&gt;;
 }</code></pre>
       </div>
+      <a href="#next-layout-file-link-one" aria-label="ارجع لنفس الملف في الخريطة: app/layout-lab/one/page.jsx" style="display:inline-flex;align-items:center;min-height:44px;" class="rounded-md px-2 text-sm font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع لنفس الملف في الخريطة</a>
+      <h5 id="next-layout-file-two" tabindex="-1" style="scroll-margin-top:7rem;overflow-wrap:anywhere;" class="mt-4 font-bold rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2">الملف التدريبي: <bdi dir="ltr">app/layout-lab/two/page.jsx</bdi></h5>
       <div class="code-container my-3" dir="ltr">
         <div class="code-header"><span class="code-lang">app/layout-lab/two/page.jsx</span><button class="copy-btn" type="button" aria-label="نسخ صفحة التنقل الثانية">نسخ</button></div>
         <pre class="code-content"><code>import Counter from '../Counter';
@@ -1387,6 +1404,7 @@ export default function Two() {
   &lt;/section&gt;;
 }</code></pre>
       </div>
+      <a href="#next-layout-file-link-two" aria-label="ارجع لنفس الملف في الخريطة: app/layout-lab/two/page.jsx" style="display:inline-flex;align-items:center;min-height:44px;" class="rounded-md px-2 text-sm font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع لنفس الملف في الخريطة</a>
       <ol class="list-decimal ps-6 space-y-1 leading-7">
         <li>شغّل <code dir="ltr">npm run dev</code> وافتح عنوان الخادم المحلي من الطرفية مع المسار <bdi dir="ltr"><code>/layout-lab/one</code></bdi>. انتظر تفعيل الزرين؛ لا تسجّل تجربة تفاعلية إذا JavaScript معطلة.</li>
         <li>في الأولى، زِد عدادي التخطيط والصفحة إلى 1. افتح الثانية باستخدام Link. سجّل العددين المرصودين (المتوقع 1 للتخطيط و0 للصفحة).</li>

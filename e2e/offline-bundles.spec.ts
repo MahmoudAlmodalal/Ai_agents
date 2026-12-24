@@ -1482,7 +1482,17 @@ test.describe('production offline bundles', () => {
     await expect(navigation.locator('details ul')).toContainText('يبقى عداد التخطيط 1');
     await expect(navigation.getByRole('link', { name: 'افتح مختبر التنقل الفعلي (يحتاج اتصالًا)' })).toHaveAttribute('href', '/learn/nextjs-navigation-practice/one');
     await expect(navigation).toContainText('ما في قياس سرعة في المختبر');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '6');
+    const fileMap = navigation.getByRole('navigation', { name: 'خريطة ملفات مختبر التنقل' });
+    await expect(fileMap.getByRole('link')).toHaveCount(4);
+    const fileLink = fileMap.getByRole('link', { name: 'app/layout-lab/two/page.jsx', exact: true });
+    await fileLink.press('Enter');
+    await expect(fresh.locator('#next-layout-file-two')).toBeFocused();
+    await expect(fresh.locator('#next-layout-file-two')).toBeInViewport();
+    await navigation.getByRole('link', { name: 'ارجع لنفس الملف في الخريطة: app/layout-lab/two/page.jsx', exact: true }).press('Enter');
+    await expect(fileLink).toBeFocused();
+    await expect(fileLink).toBeInViewport();
+
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '7');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   });
 

@@ -99,6 +99,45 @@ test('without JavaScript the navigation lab links work but the counters do not p
   }
 });
 
+for (const javaScriptEnabled of [true, false]) {
+  test(`the local navigation file map opens and returns to each exact file (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      let downloads = 0;
+      page.on('download', () => downloads++);
+      await page.goto(lesson);
+      const example = page.locator('#next-navigation-state-example').locator('..');
+      const map = example.getByRole('navigation', { name: 'خريطة ملفات مختبر التنقل' });
+      await expect(map.getByRole('link')).toHaveCount(4);
+      await expect(map).toContainText('لا ينشئ أو ينزّل ملفًا');
+      for (const [i, key] of ['counter', 'layout', 'one', 'two'].entries()) {
+        const [filename] = files[i];
+        const link = map.getByRole('link', { name: filename, exact: true });
+        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await expect(link).toHaveAttribute('href', '#next-layout-file-' + key);
+        await link.press('Enter');
+        await expect(page).toHaveURL(lesson.split('#')[0] + '#next-layout-file-' + key);
+        const heading = page.locator('#next-layout-file-' + key);
+        await expect(heading).toBeFocused();
+        await expect(heading).toBeInViewport();
+        await expect(heading).toContainText(filename);
+        const block = heading.locator('xpath=following-sibling::div[contains(@class,"code-container")][1]');
+        await expect(block.locator('.code-lang')).toHaveText(filename);
+        const back = example.getByRole('link', { name: 'ارجع لنفس الملف في الخريطة: ' + filename, exact: true });
+        expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await back.press('Enter');
+        await expect(page).toHaveURL(lesson.split('#')[0] + '#next-layout-file-link-' + key);
+        await expect(link).toBeFocused();
+        await expect(link).toBeInViewport();
+      }
+      expect(downloads).toBe(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      expect(await page.evaluate(() => localStorage.getItem('ai-agents-reader-place-v1:nextjs-app-router'))).toBeNull();
+    } finally { await context.close(); }
+  });
+}
+
 async function freeLoopbackPort(): Promise<number> {
   const listener = createServer();
   listener.listen(0, '127.0.0.1');

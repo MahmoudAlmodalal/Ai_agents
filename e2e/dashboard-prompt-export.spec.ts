@@ -2964,9 +2964,18 @@ test('extracted lessons have their own authored example index with native return
         await expect(blocks.nth(1).locator('pre code')).toContainText('Counter label="التخطيط"');
         await expect(blocks.nth(2).locator('pre code')).toContainText('<Link href="/layout-lab/two"');
         await expect(blocks.nth(3).locator('pre code')).toContainText('<a href="/layout-lab/one"');
+        const fileMap = example.getByRole('navigation', { name: 'خريطة ملفات مختبر التنقل' });
+        await expect(fileMap.getByRole('link')).toHaveCount(4);
         const names = new Set<string>();
         for (const [i, filename] of ['app/layout-lab/Counter.jsx', 'app/layout-lab/layout.jsx',
           'app/layout-lab/one/page.jsx', 'app/layout-lab/two/page.jsx'].entries()) {
+          const key = ['counter', 'layout', 'one', 'two'][i];
+          const fileLink = fileMap.getByRole('link', { name: filename, exact: true });
+          expect((await fileLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+          await fileLink.press('Enter');
+          await expect(reader).toHaveURL(file + '#next-layout-file-' + key);
+          await expect(reader.locator('#next-layout-file-' + key)).toBeFocused();
+          await expect(reader.locator('#next-layout-file-' + key)).toBeInViewport();
           const details = blocks.nth(i).locator('.archive-keyboard-copy');
           const copyLabel = details.locator('summary');
           const position = (await copyLabel.textContent())!.match(/تحديد المقطع (\d+)/)![1];
@@ -2987,6 +2996,12 @@ test('extracted lessons have their own authored example index with native return
           expect(await field.evaluate((el: HTMLTextAreaElement) => el.value.slice(el.selectionStart, el.selectionEnd))).toBe(source);
           await copyLabel.press('Enter');
           await expect(field).toBeHidden();
+          const back = example.getByRole('link', { name: 'ارجع لنفس الملف في الخريطة: ' + filename, exact: true });
+          expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+          await back.press('Enter');
+          await expect(reader).toHaveURL(file + '#next-layout-file-link-' + key);
+          await expect(fileLink).toBeFocused();
+          await expect(fileLink).toBeInViewport();
         }
         expect(names.size).toBe(4);
         await expect(example.getByRole('link', { name: 'افتح مختبر التنقل الفعلي (يحتاج اتصالًا)' })).toHaveCount(0);
