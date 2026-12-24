@@ -2902,6 +2902,10 @@ test('extracted lessons have their own authored example index with native return
         }
       }
       if (slug === 'react-components-state') {
+        const lab = reader.locator('#react-list-key-identity').locator('..');
+        await expect(lab.locator('pre code').last()).toContainText('export default function Page()');
+        await expect(lab.locator('pre code').last()).toContainText('key={byId ? item.id : index}');
+        await expect(lab).toContainText('قراءة النسخة المستخرجة من ZIP لا تشغّل JSX');
         for (const id of ['react-search-practice', 'react-row-key-practice']) {
           await expect(reader.locator(`a[href="#${id}"]`)).toHaveCount(0);
           await expect(reader.locator('.archive-online-reference').filter({ hasText: '/learn/react-components-state#' + id })).toHaveCount(1);

@@ -442,6 +442,65 @@ items.map(item =&gt; &lt;Row key={item.id} item={item} /&gt;)</code></pre>
       </ul>
     </details>
     <p class="mt-2 text-sm leading-7">المفتاح يستخدمه React لتحديد هوية المكوّن بين إخوته، وليس خاصية عادية تصل إلى Row. هذا المثال يوضح حالة محلية داخل الصف، وليس قاعدة أن كل استخدام للرقم يولّد الخطأ نفسه. إذا رفعت حالة التحديد للأب، اربطها بمعرّف المورد أيضًا. اختبر إعادة الترتيب والفلاتر والإزالة في مشروعك الفعلي.</p>
+    <h5 class="mt-4 font-bold">شغّل المثال خارج موقع الدورة</h5>
+    <p class="mt-2 leading-7">السطران أعلاه مقارنة مختصرة، وليسا برنامجًا مستقلًا. استخدم مجلد تدريب جديد فيه مشروع Next.js 15 App Router مهيأ مسبقًا مع React 19 وملف Root Layout واعتماديات مثبتة وأمر <code dir="ltr">npm run dev</code>. افحص الإصدارات من مجلد التدريب فقط: <code dir="ltr">npm ls next react react-dom --depth=0</code>. انسخ الصفحة الكاملة إلى <bdi dir="ltr"><code>app/page.jsx</code></bdi> في هذا المشروع التدريبي الجديد (أو <code dir="ltr">src/app/page.jsx</code> إذا كان هذا هيكله). لا تستبدل صفحة مشروعك الحقيقي. شغّل أمر التطوير وافتح عنوانه المحلي كما يظهر في الطرفية؛ لو التهيئة غير متوفرة، سجّل «لم يُنفّذ».</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">React JSX · app/page.jsx · training project</span><button class="copy-btn" type="button" aria-label="نسخ صفحة مختبر مفاتيح React">نسخ</button></div>
+      <pre class="code-content"><code>'use client';
+import { useState } from 'react';
+
+const equipment = [
+  { id: 'BH-01', name: 'كاميرا' },
+  { id: 'BH-02', name: 'ميكروفون' },
+];
+
+function Row({ item }) {
+  const [selected, setSelected] = useState(false);
+  return &lt;li&gt;&lt;label style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 44 }}&gt;
+    &lt;input type="checkbox" checked={selected}
+      onChange={event =&gt; setSelected(event.target.checked)} /&gt;
+    {item.name} &lt;bdi&gt;{item.id}&lt;/bdi&gt;
+  &lt;/label&gt;&lt;/li&gt;;
+}
+
+function List({ items, byId }) {
+  return &lt;fieldset&gt;
+    &lt;legend&gt;{byId ? 'المعرّف' : 'الموقع'}&lt;/legend&gt;
+    &lt;ul&gt;
+      {items.map((item, index) =&gt;
+        &lt;Row key={byId ? item.id : index} item={item} /&gt;
+      )}
+    &lt;/ul&gt;
+  &lt;/fieldset&gt;;
+}
+
+export default function Page() {
+  const [reversed, setReversed] = useState(false);
+  const [run, setRun] = useState(0);
+  const items = reversed ? [...equipment].reverse() : equipment;
+  return &lt;main dir="rtl"&gt;
+    &lt;h1&gt;مفاتيح React&lt;/h1&gt;
+    &lt;button style={{ minHeight: 44 }} onClick={() =&gt; setReversed(value =&gt; !value)}&gt;
+      بدّل الترتيب
+    &lt;/button&gt;
+    &lt;button style={{ minHeight: 44 }} onClick={() =&gt; {
+      setReversed(false);
+      setRun(value =&gt; value + 1);
+    }}&gt;ابدأ من جديد&lt;/button&gt;
+    &lt;p role="status"&gt;{items.map(item =&gt; item.id).join(' → ')}&lt;/p&gt;
+    &lt;div key={run}&gt;
+      &lt;List items={items} byId={false} /&gt;
+      &lt;List items={items} byId={true} /&gt;
+    &lt;/div&gt;
+  &lt;/main&gt;;
+}</code></pre>
+    </div>
+    <ol class="list-decimal ps-6 space-y-1 leading-7">
+      <li>علّم كاميرا BH-01 في القائمتين. سجّل المعرّف المحدد قبل التبديل.</li>
+      <li>اضغط «بدّل الترتيب». توقّع BH-02 في مجموعة «الموقع» وBH-01 في «المعرّف»، ثم سجّل ما ظهر فعليًا.</li>
+      <li>بدّل مرة ثانية للتأكد، ثم اضغط «ابدأ من جديد». توقّع الترتيب الأول ولا اختيار في المجموعتين؛ مفتاح run يعيد تركيب القائمتين عمدًا.</li>
+    </ol>
+    <p class="mt-2 text-sm leading-7">الملف لا يحتاج CSS أو API أو اتصال بيانات. يحتاج مشروع React مهيأ ومتصفحًا مع JavaScript؛ قراءة النسخة المستخرجة من ZIP لا تشغّل JSX. المثال لا يثبت سلوك مكونات مشروعك، ولا حفظًا أو نشرًا. افصل المتوقع عن المشاهد في سجل التدريب، ثم دوّن معالجة المفاتيح في <bdi dir="ltr"><code>docs/REACT_ARCHITECTURE.md</code></bdi> بعد فحص قائمتك الفعلية.</p>
     <a href="/learn/react-components-state#react-row-key-practice" class="mt-2 inline-flex min-h-11 items-center rounded-md px-2 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">جرّب المفتاحين في الموقع</a>
     <!-- reader-example-return:react-list-key-identity -->
   </section>
@@ -1386,7 +1445,7 @@ export const t11Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 3,
+    codeSnippetCount: 4,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic31ReactHtml),
     htmlContent: topic31ReactHtml,
