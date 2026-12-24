@@ -2015,7 +2015,7 @@ test.describe('production offline bundles', () => {
     const route = `/learn/${slug}`;
     await page.goto(route);
     const version = await page.locator('.learning-activities').getAttribute('data-offline-content-version');
-    expect(version).toMatch(/^\d+$/);
+    expect(version).toBe('4');
     await waitForController(page);
     await saveCurrentTopic(page);
     const bundle = await activeBundle(page, slug);
@@ -2034,6 +2034,10 @@ test.describe('production offline bundles', () => {
     await expect(example).toContainText('لم تستطع التأكد من التسجيل');
     await expect(example).toContainText('لا يثبت وحده سلوك قارئ الشاشة');
     await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', version!);
+    const lab = fresh.getByRole('region', { name: 'مختبر محلي: صحّح الخطأ واحتفظ بالمسودة' });
+    await expect(lab.locator('pre code')).toContainText('if (locked) return;');
+    await expect(lab).toContainText('زر التحقق يحاكي نتيجة ما زالت مجهولة');
+    await expect(lab).toContainText('فحص API وحفظ قاعدة البيانات وسلوك قارئ الشاشة الحقيقي لم يُنفّذ هنا');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 
     const snippet = await example.locator('pre code').textContent();

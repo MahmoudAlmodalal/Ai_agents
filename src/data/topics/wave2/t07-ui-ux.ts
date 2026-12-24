@@ -489,6 +489,142 @@ export const topic19UxBlueprintHtml = `
     <a href="https://www.w3.org/WAI/WCAG22/Techniques/aria/ARIA21.html" target="_blank" rel="noopener noreferrer">مرجع W3C لربط خطأ الحقل</a>
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="ux-recovery-local-lab">
+    <h4 id="ux-recovery-local-lab" class="text-lg font-black">مختبر محلي: صحّح الخطأ واحتفظ بالمسودة</h4>
+    <p class="mt-2 leading-7">نكمل المثال أعلاه بملف HTML كامل. انسخه إلى ملف تدريبي جديد <bdi dir="ltr"><code>ux_recovery_lab.html</code></bdi> وافتحه بمتصفح يدعم JavaScript. لا توجد فيه شبكة أو حفظ دائم؛ خانة نتيجة الخدمة تحدد ما نحاكيه فقط. استخدم سببًا وهميًا. نراجع مدة من ١ إلى ١٠ أيام صحيحة في هذه التجربة، ولا نختبر بقية متطلبات الطلب.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">HTML + JavaScript · ux_recovery_lab.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تعافي النموذج">نسخ</button></div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="ar" dir="rtl"&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+&lt;title&gt;مختبر تعافي النموذج&lt;/title&gt;
+&lt;style&gt;
+  * { box-sizing: border-box; }
+  body { font: 1rem/1.6 system-ui, sans-serif; margin: 1rem; background: #f5f7fb; color: #172033; }
+  main { max-width: 38rem; margin: auto; }
+  fieldset { min-width: 0; background: white; border: 1px solid #a5afbf; border-radius: 12px; padding: 1rem; }
+  label { display: block; font-weight: bold; margin-top: .75rem; }
+  textarea, input, select, button { font: inherit; padding: .5rem; min-height: 44px; max-width: 100%; }
+  textarea, input, select { display: block; width: 100%; border: 1px solid #6b7280; border-radius: 6px; }
+  button { background: #17427c; color: white; border: 0; border-radius: 8px; margin-top: .75rem; }
+  button:disabled { background: #d4dae2; color: #394154; }
+  [aria-invalid="true"] { border: 2px solid #a32121; }
+  .error { color: #a32121; font-weight: bold; }
+  :focus-visible { outline: 3px solid #a34a00; outline-offset: 2px; }
+&lt;/style&gt;
+&lt;main&gt;
+  &lt;h1&gt;تعافي نموذج الطلب · تدريب فقط&lt;/h1&gt;
+  &lt;p&gt;لا توجد شبكة أو حفظ. اختر نتيجة الخدمة الوهمية للتجربة؛ استخدم بيانات تدريبية فقط.&lt;/p&gt;
+  &lt;form id="form" novalidate&gt;
+    &lt;fieldset id="controls" disabled&gt;
+      &lt;legend&gt;مسودة تدريبية&lt;/legend&gt;
+      &lt;label for="reason"&gt;سبب الاستعارة&lt;/label&gt;
+      &lt;textarea id="reason" required aria-describedby="reason-hint"&gt;&lt;/textarea&gt;
+      &lt;p id="reason-hint"&gt;اكتب سببًا تدريبيًا قصيرًا.&lt;/p&gt;
+      &lt;p id="reason-error" class="error" hidden&gt;اكتب سبب الاستعارة.&lt;/p&gt;
+      &lt;label for="days"&gt;مدة الاستعارة (أيام)&lt;/label&gt;
+      &lt;input id="days" type="number" min="1" max="10" step="1" required value="12" aria-describedby="days-hint"&gt;
+      &lt;p id="days-hint"&gt;من ١ إلى ١٠ أيام صحيحة.&lt;/p&gt;
+      &lt;p id="days-error" class="error" hidden&gt;اختَر مدة صحيحة من يوم إلى ١٠ أيام.&lt;/p&gt;
+      &lt;label for="scenario"&gt;نتيجة الخدمة التدريبية&lt;/label&gt;
+      &lt;select id="scenario"&gt;
+        &lt;option value="rejected"&gt;رفض مؤكد: المعدة غير متاحة&lt;/option&gt;
+        &lt;option value="unknown"&gt;انقطاع: التسجيل غير مؤكد&lt;/option&gt;
+        &lt;option value="accepted"&gt;قبول مؤكد في المحاكاة&lt;/option&gt;
+      &lt;/select&gt;
+      &lt;button id="send" type="submit"&gt;أرسل للتجربة&lt;/button&gt;
+      &lt;button id="check" type="button" hidden&gt;مثّل التحقق من النتيجة&lt;/button&gt;
+    &lt;/fieldset&gt;
+  &lt;/form&gt;
+  &lt;p id="status" role="status" tabindex="-1"&gt;لم يبدأ النموذج؛ فعّل JavaScript.&lt;/p&gt;
+  &lt;p&gt;عدد المحاولات الوهمية بعد تحقق الحقول: &lt;output id="count"&gt;0&lt;/output&gt;&lt;/p&gt;
+&lt;/main&gt;
+&lt;script&gt;
+  const form = document.querySelector("#form");
+  const reason = document.querySelector("#reason");
+  const days = document.querySelector("#days");
+  const scenario = document.querySelector("#scenario");
+  const send = document.querySelector("#send");
+  const check = document.querySelector("#check");
+  const status = document.querySelector("#status");
+  const count = document.querySelector("#count");
+  let attempts = 0;
+  let locked = false;
+  function validDays() {
+    const n = days.valueAsNumber;
+    return Number.isInteger(n) &amp;&amp; n &gt;= 1 &amp;&amp; n &lt;= 10;
+  }
+  function mark(field, invalid) {
+    const error = document.querySelector("#" + field.id + "-error");
+    error.hidden = !invalid;
+    if (invalid) field.setAttribute("aria-invalid", "true");
+    else field.removeAttribute("aria-invalid");
+    field.setAttribute("aria-describedby", field.id + "-hint" +
+      (invalid ? " " + field.id + "-error" : ""));
+  }
+  for (const field of [reason, days]) {
+    field.addEventListener("input", () =&gt; {
+      if (!field.hasAttribute("aria-invalid")) return;
+      mark(field, field === reason ? !reason.value.trim() : !validDays());
+    });
+  }
+  function freeze() {
+    locked = true;
+    send.disabled = true;
+    reason.readOnly = true;
+    days.readOnly = true;
+    scenario.disabled = true;
+  }
+  form.addEventListener("submit", event =&gt; {
+    event.preventDefault();
+    if (locked) return;
+    const badReason = !reason.value.trim();
+    const badDays = !validDays();
+    mark(reason, badReason);
+    mark(days, badDays);
+    if (badReason || badDays) {
+      status.textContent = "راجع الحقول المحددة؛ لم تُحاكَ محاولة خدمة.";
+      (badReason ? reason : days).focus();
+      return;
+    }
+    count.value = String(++attempts);
+    if (scenario.value === "rejected") {
+      status.textContent = "رفض مؤكد في التدريب: المعدة غير متاحة. المدخلات باقية.";
+    } else if (scenario.value === "unknown") {
+      freeze();
+      status.textContent = "التسجيل غير مؤكد. تحقّق قبل إعادة الإرسال.";
+      check.hidden = false;
+      check.focus();
+    } else {
+      freeze();
+      status.textContent = "قبول مؤكد في المحاكاة: TRAIN-1042. لا يوجد طلب حقيقي.";
+      status.focus();
+    }
+  });
+  check.addEventListener("click", () =&gt; {
+    status.textContent = "نتيجة التحقق التدريبية ما زالت مجهولة؛ لا تعِد الإرسال.";
+  });
+  document.querySelector("#controls").disabled = false;
+  status.textContent = "جاهز للتجربة المحلية؛ لا توجد خدمة حقيقية.";
+&lt;/script&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <div class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 mt-3">
+      <h5 class="font-black mb-2">جرب أربعة مسارات في نفس الملف</h5>
+      <ol class="list-decimal ps-5 space-y-2 leading-7">
+        <li>اكتب سببًا وهميًا واترك المدة ١٢، ثم أرسل. يعود التركيز للمدة، يظهر خطؤها وترتبط الرسالة بها، ويبقى السبب؛ عدّاد المحاولات الوهمية صفر.</li>
+        <li>صحّح المدة إلى ٨. يزول الخطأ من وصف الحقل ويبقى تلميح المدة. اختر رفضًا مؤكدًا، ثم أرسل: تظهر رسالة النموذج والسبب والمدة باقيان دون خطأ على حقل صحيح.</li>
+        <li>اختر قبولًا مؤكدًا في المحاكاة وأرسل. يظهر معرّف تدريبي فقط. لا يسمح النموذج بإرسال آخر بعد القبول.</li>
+        <li>أعد فتح الملف لبدء تجربة محلية جديدة، واكتب سببًا وهميًا ومدة صحيحة واختر انقطاعًا. لا يظهر رقم طلب أو نجاح أو رفض مؤكد، وتتعطل الإرساليات. زر التحقق يحاكي نتيجة ما زالت مجهولة، ولا يعيد إرسال الطلب. إعادة فتح الملف تبدأ تدريبًا منفصلًا؛ ليست طريقة لإعادة إرسال عملية حقيقية.</li>
+      </ol>
+    </div>
+    <p class="mt-2 leading-7">في نسخة التدريب فقط، جرّب مسح السبب عند الرفض المؤكد، أو تجاهل حالة القفل عند انقطاع الرد. راقب ليش بتضيع المسودة أو بتزيد المحاولات دون دليل. النموذج يميّز فشل إدخال من رفض معروف ومن نتيجة غير محسومة. العدّاد هنا يحصي المحاولات الوهمية التي تجاوزت فحص الحقول، لا سجلات مخزنة أو مستخدمين.</p>
+    <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/UX_BLUEPRINT.md</code></bdi> اكتب لكل فرع الرسالة والحقل المرتبط بها وأين ينتقل التركيز والقيم التي يجب حفظها والخطوة التالية. عند عدم تأكد النتيجة، اتفق على آلية تحقق مأذونة قبل إعادة تنفيذ كتابة. فحص API وحفظ قاعدة البيانات وسلوك قارئ الشاشة الحقيقي لم يُنفّذ هنا.</p>
+    <p class="mt-2"><a href="#ux-form-recovery-example" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع إلى شرح ربط الخطأ بالحقل</a></p>
+    <!-- reader-example-return:ux-recovery-local-lab -->
+  </section>
+
   <!-- 4. Official PROMPT 15 -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. برومبت توليد مخطط التجربة وجرد الشاشات (PROMPT 15 المعتمد)</h3>
