@@ -514,6 +514,7 @@ test.describe('Learner dashboard and export', () => {
       ['مسودات Markdown', 'drafts'],
       ['قوالب محاضرات الإنتاج', 'production-worksheets'],
       ['مختبرات التشغيل المحلي', 'archive-local-labs'],
+      ['تمارين مصادر المخططات', 'archive-diagram-sources'],
       ['البرومبتات الأصلية الأساسية', 'original-core-prompts'],
       ['الدروس', 'lessons'],
       ['أرقام المواضيع', 'archive-number-index'],

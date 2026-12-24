@@ -763,3 +763,30 @@ test('archive number shortcuts jump to real included lesson cards, never guessin
   const onlyCollision = buildCourseMaterialsExportFiles(snapshot().generatedAt, [topics[0], duplicate], [], [], []);
   assert.doesNotMatch(readTextFile(onlyCollision, 'index.html'), /id="archive-number-index"/);
 });
+
+test('diagram source exercise directory only lists included exact lesson anchors, separate from runnable labs', () => {
+  const topics = getAllTopics();
+  const mermaid = topics.find(item => item.slug === MERMAID_MEANING_TOPIC)!;
+  const plantuml = topics.find(item => item.slug === 'plantuml')!;
+  const make = (included: typeof topics) => buildCourseMaterialsExportFiles(snapshot().generatedAt, included, [], [], []);
+  const both = make([mermaid, plantuml]);
+  const index = readTextFile(both, 'index.html');
+  assert.match(index, /تمارين مصادر المخططات \(2\)/);
+  assert.match(index, /href="\.\/course\/topics\/mermaid-syntax\/lesson\.html#mermaid-meaning-review-example"/);
+  assert.match(index, /href="\.\/course\/topics\/plantuml\/lesson\.html#plantuml-role-review-example"/);
+  for (const example of MERMAID_MEANING_EXAMPLES) {
+    const path = mermaidMeaningArchivePath(example);
+    assert.ok(index.includes(`href="./${path}"`));
+    assert.equal(readTextFile(both, path), example.source);
+  }
+  const plantSource = PLANTUML_TRAINING_SOURCES[0];
+  const path = plantUmlSourceArchivePath(plantSource);
+  assert.ok(index.includes(`href="./${path}"`));
+  assert.equal(readTextFile(both, path), plantSource.source);
+  assert.doesNotMatch(index, /archive-local-labs|borrowhub-use-case\.puml/);
+  const partial = readTextFile(make([mermaid]), 'index.html');
+  assert.match(partial, /تمارين مصادر المخططات \(1\)/);
+  assert.doesNotMatch(partial, /plantuml-role-review-example|plantuml-intro\.puml/);
+  const withoutAnchor = readTextFile(make([{ ...mermaid, htmlContent: mermaid.htmlContent.replace('id="mermaid-meaning-review-example"', 'id="removed-example"') }]), 'index.html');
+  assert.doesNotMatch(withoutAnchor, /archive-diagram-sources/);
+});

@@ -26,6 +26,8 @@ import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 import { HOME_TOPIC_SEARCH_ID } from '@/src/lib/homeCatalog';
 import { includedLocalLabs, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, localLabDirectoryLinkId, localLabRuntimeGroups, localLabStartingQuestions, localLabQuestionGroups, localLabsByTopicNumber, localLabStarterOptions } from '@/src/data/localLabs';
 
+import { includedDiagramSourceExercises } from '@/src/data/diagramSourceExercises';
+
 export const metadata = coursePageMetadata(
   'مسار التعلم الشامل',
   'خارطة طريق تعليمية توضح المراحل الـ 6 لبناء وبرمجة المشاريع ونمذجة الأنظمة بالذكاء الاصطناعي من الفكرة إلى الإنتاج.',
@@ -70,6 +72,7 @@ export default function LearnOverviewPage() {
   const topicBySlug = new Map(topics.map(topic => [topic.slug, topic]));
   const localLabs = includedLocalLabs(topics);
   const runtimeGroups = localLabRuntimeGroups(localLabs);
+  const diagramSources = includedDiagramSourceExercises(topics);
   const numberedLabs = localLabsByTopicNumber(localLabs);
   const startingQuestions = localLabStartingQuestions(localLabs);
   const questionGroups = localLabQuestionGroups(startingQuestions);
@@ -80,6 +83,7 @@ export default function LearnOverviewPage() {
     { id: 'learn-quick-files', href: '#learn-starter-files', label: 'روح للدرس حسب اسم ملف البداية', detail: 'إذا بتعرف اسم الملف المطلوب، افتح شرحه.' },
     { id: 'learn-quick-search', href: `/#${HOME_TOPIC_SEARCH_ID}`, label: 'ابحث باسم الدرس أو المصطلح', detail: 'إذا بتعرف الموضوع أو الكلمة، ابحث مباشرة.' },
     { id: 'learn-local-labs-jump', href: '#learn-local-labs', label: 'جرّب مختبرات برمجية على جهازك', detail: `${localLabs.length} أمثلة بالكود حسب الأداة المتوفرة.` },
+    ...(diagramSources.length ? [{ id: 'learn-diagram-sources-jump', href: '#learn-diagram-sources', label: 'افتح تمارين مصادر المخططات', detail: `${diagramSources.length} درسان بمصادر نصية قابلة للتنزيل؛ ليست مختبرات التشغيل البرمجية.` }] : []),
     { id: 'learn-quick-auction', href: `#${LAB_EVIDENCE_ACTIVITY_ID}`, label: 'راجع فهمك بمزاد الدليل', detail: 'ثلاث حالات ومفاتيح إجابة منفصلة.' },
     { id: 'learn-quick-production', href: '#production-callout-title', label: 'انتقل لخيارات مسار الإنتاج', detail: 'المحاضرات ١٤–٢٠: من الربط إلى العرض.' },
   ] as const;
@@ -307,6 +311,26 @@ export default function LearnOverviewPage() {
           <a href={`#${LAB_EVIDENCE_ACTIVITY_ID}`} className="mt-1 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">جرّب مزاد الدليل: ثلاث جولات مراجعة</a>
           <a id="learn-agent-task-jump" href={`#${AGENT_TASK_REVIEW_ID}`} className="mt-1 inline-flex min-h-[44px] scroll-mt-28 items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">جرّب مراجعة مهمة وكيل كاملة</a>
         </section>
+
+        {diagramSources.length > 0 && <section aria-labelledby="learn-diagram-sources" className="mb-8 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-5">
+          <h2 id="learn-diagram-sources" tabIndex={-1} className="scroll-mt-28 rounded-md text-lg font-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">تمارين مصادر المخططات ({diagramSources.length})</h2>
+          <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">تمرينان منفصلان عن فهرس المختبرات البرمجية. افتح الشرح أولًا أو نزّل مصدرًا نصيًا مستقلًا؛ لا يوجد محرك تصيير مرفق بهذه الملفات. إذا تعذّر التصيير، راجع النص وسجّل «لم يُنفّذ». لا ترفع مخطط مشروع خاص لمحرر خارجي دون إذن.</p>
+          <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+            {diagramSources.map(exercise => <li key={exercise.slug} className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
+              <a href={`/learn/${exercise.slug}#${exercise.anchor}`} aria-describedby={`learn-diagram-scope-${exercise.number}`} className="flex min-h-[44px] items-baseline gap-2 rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                <span className="shrink-0"><span className="sr-only">الموضوع </span><bdi dir="ltr">{exercise.number}</bdi></span><span className="min-w-0 [overflow-wrap:anywhere]"><BidiText text={exercise.name} /></span>
+              </a>
+              <div id={`learn-diagram-scope-${exercise.number}`} className="space-y-1 text-xs leading-6 text-[var(--text-muted)]">
+                <p><strong>الصيغة:</strong> <bdi dir="ltr">{exercise.runtime}</bdi></p>
+                <p>{exercise.evidence}</p><p>{exercise.limit}</p>
+              </div>
+              <ul className="mt-2 grid gap-1">
+                {exercise.files.map(file => <li key={file.filename}><a href={file.dataUrl} download={file.filename} aria-label={`تنزيل مصدر التمرين: ${file.filename}`} className="inline-flex min-h-[44px] max-w-full items-center gap-1 rounded-md px-1 text-sm font-bold text-[var(--primary)] underline [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نزّل <bdi dir="ltr">{file.filename}</bdi></a></li>)}
+              </ul>
+            </li>)}
+          </ul>
+          <a href="#learn-diagram-sources-jump" className="mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لاختصار مصادر المخططات</a>
+        </section>}
 
         <AgentTaskReview />
         <LabEvidenceAuction />
