@@ -29,7 +29,7 @@
   "mermaid-syntax": "5625aa81d940cf757653f338abab9adf6e8067821404d777aafb0a7c339e2216",
   "netlify-frontend-deployment": "840095eeba03d55970f9d1670ea169f84afa77bac2de868b713673d4fd311d68",
   "nextjs-app-router": "1710fa8499875b9aac173ee9976156744ad391605635b20f6ae59a12206385ee",
-  "plantuml": "a084ee42278731e4b9d9847f28ef70c17cb48d4995fd0d76657727da84530e93",
+  "plantuml": "bc0f3388fd90cac2deb3f7b5e1bccfaec2c2f71e6c6e6e04fe2dd1ee5a62be7f",
   "postgresql-database-setup": "6f1eeb1674a0f3f368137ad8231d07c0ce406930758fa581dbf3e9d92d0c24cd",
   "prd-specification": "30ed61d20e2fc2cad3060fcb96b8b05ccb8114591dbcdb094a81a15e44093b6f",
   "project-demo-day": "d610106b5dfd55ef07705d675bd071c208f921d66e54db83f618d7c5c995d4b6",
@@ -53,7 +53,7 @@
   "typescript-types": "a6e1a54a213a9aff6d5807bcbbe0a33cb4bec9850e9044b7d53a39166555dbac",
   "ui-ux-pro-max-review": "2db9a926cc2cfdad42f314277b7236dfa82ce767009e691bec527bc1cbfffda8",
   "ui-ux-roles-navigation": "8cc7769ec42be26dfc7a01316ed1f7ccc8700040a0c162073d49416c88478e9e",
-  "use-case-diagram": "213903a2095e297375b073bb9c21b7ca06e403858132a82fc7191652efacc7b0",
+  "use-case-diagram": "9cf1eba986596e3327112c7ae6c0e560a77ef78cf2781ac164589260ccc17247",
   "user-flow-modeling": "a114be8f9baf968754a8e5196563b418f1885c2fb61c2e6cd5a23710fe65e5a2",
   "ux-blueprint": "7ce723422fa9b441275399953b9afbfe92a8788a01639ac2f62b43e442113cf6",
   "vercel-frontend-deployment": "82ceb8c7a5654147e2c93271b1357d9782413859cd8793fa420b36d15639dc33"

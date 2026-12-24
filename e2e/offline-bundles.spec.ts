@@ -2162,6 +2162,29 @@ test.describe('production offline bundles', () => {
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
 
+  test('saved PlantUML source downloads work offline without the PlantUML renderer', async ({ page, context }) => {
+    const slug = 'plantuml';
+    const route = `/learn/${slug}`;
+    await page.goto(route);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
+    await page.close();
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width: 320, height: 800 });
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
+    const code = fresh.getByRole('region', { name: 'الشرح الكامل' }).locator('pre code').filter({ hasText: '@startuml' }).first();
+    const link = fresh.getByRole('link', { name: 'تنزيل مصدر PlantUML: plantuml-intro.puml', exact: true });
+    const [download] = await Promise.all([fresh.waitForEvent('download', { timeout: 10000 }), link.press('Enter')]);
+    expect(download.suggestedFilename()).toBe('plantuml-intro.puml');
+    expect(await readFile(await download.path(), 'utf8')).toBe(await code.textContent());
+    await expect(fresh.getByRole('region', { name: 'تجربة مراجعة: السهم يحدد الدور المقصود، مش الصلاحية الفعلية' })).toContainText('التصيير لم يُشغّل');
+    expect(await fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  });
+
   test('the saved Mermaid lesson retains all three syntax and meaning cases', async ({ page, context }) => {
     const slug = 'mermaid-syntax';
     const route = `/learn/${slug}`;

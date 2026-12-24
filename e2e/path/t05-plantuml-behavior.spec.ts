@@ -43,11 +43,11 @@ test.describe('Ticket 05: PlantUML, Use Case, Activity & State Diagrams E2E', ()
     await expect(page.locator('text=الهدف من الموضوع:')).toBeVisible();
     await expect(page.locator('code').filter({ hasText: 'docs/diagrams/README-plantuml.md' }).first()).toBeVisible();
     await expect(page.locator('text=خطوات التطبيق على مشروعك')).toBeVisible();
-    await expect(page.locator('text=قائمة تحقق التطبيق')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'قائمة تحقق التطبيق', exact: true })).toBeVisible();
 
     // Distinction from Mermaid
     await expect(page.locator('text=محرر Mermaid Live لا يفسر صياغة PlantUML')).toBeVisible();
-    await expect(page.locator('text=فلسفة أداة PlantUML')).toBeVisible();
+    await expect(page.getByRole('heading', { name: /فلسفة أداة PlantUML/ })).toBeVisible();
 
     // Editor links
     const plantTextLink = page.locator('a[href="https://www.planttext.com/"]').first();

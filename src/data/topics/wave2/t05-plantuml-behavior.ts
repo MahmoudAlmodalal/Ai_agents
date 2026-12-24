@@ -1,3 +1,4 @@
+import { PLANTUML_TRAINING_SOURCES, plantUmlSourceHtml, plantUmlSourceDataUrl } from '@/src/data/plantumlTrainingSources';
 import { TopicItem } from '@/src/types/topic.ts';
 import { calculateReadingTime } from '@/src/utils/searchUtils.ts';
 
@@ -188,29 +189,30 @@ export const topic10Html = `
         <span class="code-lang">PlantUML — كود نموذجي أساسي قابل للنسخ والتجربة</span>
         <button class="copy-btn" type="button" onclick="navigator.clipboard.writeText(this.closest('.code-container').querySelector('code').innerText).then(()=>{this.innerText='✓ تم النسخ!';setTimeout(()=>{this.innerText='نسخ';},2000);})" aria-label="نسخ كود PlantUML">نسخ</button>
       </div>
-      <pre class="code-content"><code>@startuml
-left to right direction
-skinparam packageStyle rectangle
-
-actor "طالب جامعي" as Student
-actor "مسؤول المعمل" as Staff
-
-rectangle "نظام إدارة العهد والمختبرات" {
-  usecase "تصفح كتالوج المعدات" as UC_Browse
-  usecase "تقديم طلب استعارة" as UC_Request
-  usecase "التحقق من أهلية الحساب" as UC_Verify
-  usecase "مراجعة واعتماد الطلب" as UC_Approve
-  
-  UC_Request ..&gt; UC_Verify : &lt;&lt;include&gt;&gt;
-}
-
-Student --&gt; UC_Browse
-Student --&gt; UC_Request
-Staff --&gt; UC_Approve
-
-@enduml</code></pre>
+      <pre class="code-content"><code>${plantUmlSourceHtml(PLANTUML_TRAINING_SOURCES[0])}</code></pre>
     </div>
+    <p class="mt-3 no-print"><a href="${plantUmlSourceDataUrl(PLANTUML_TRAINING_SOURCES[0])}" download="${PLANTUML_TRAINING_SOURCES[0].filename}" aria-label="تنزيل مصدر PlantUML: ${PLANTUML_TRAINING_SOURCES[0].filename}" class="inline-flex min-h-[44px] flex-wrap items-center gap-x-2 rounded-md border border-[var(--border-color)] px-3 py-2 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2">نزّل مصدر PlantUML <bdi dir="ltr">${PLANTUML_TRAINING_SOURCES[0].filename}</bdi></a></p>
   </div>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="plantuml-role-review-example">
+    <h4 id="plantuml-role-review-example" class="text-lg font-black">تجربة مراجعة: السهم يحدد الدور المقصود، مش الصلاحية الفعلية</h4>
+    <p class="mt-2 leading-7">نزّل العينة النصية أو انسخها إلى ملف تدريبي مستقل. اقرأ ثلاثة أسطر: <bdi dir="ltr">Student --&gt; UC_Request</bdi>، <bdi dir="ltr">Staff --&gt; UC_Approve</bdi>، و<bdi dir="ltr">UC_Request ..&gt; UC_Verify</bdi>. الطالب يقدّم الطلب، المسؤول يراجع ويعتمد، وفحص الأهلية سلوك ضمن التقديم لا فعل اعتماد بيد الطالب.</p>
+    <p class="mt-2 leading-7">في نسخة تدريبية، لو بدّلت Staff إلى Student على سهم الاعتماد، قد يقبل المصيّر التعديل من ناحية الصياغة. لكنه يخالف الدور في المثال. راجع السهم مع جدول الأدوار في PRD، واكتب من ينفّذ القرار، لا ترتيب الاستدعاءات التقنية. مخطط حالات الاستخدام لا يثبت منع الطالب فعليًا من استدعاء نقطة اعتماد في الخادم.</p>
+    <div class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <h5 class="font-bold">إذا عندك PlantUML مثبت محليًا مسبقًا</h5>
+      <p class="mt-2 text-sm leading-7">في مجلد تدريب منفصل يحتوي ملف العينة ونسخة <bdi dir="ltr">plantuml.jar</bdi> موثوقة، افحص Java وإصدار الأداة ثم جرّب تصيير الملف المحدد. قد تحتاج Graphviz لبعض المخططات حسب النسخة والإعداد، ولا يلزم رفع الملفات إلى خادم خارجي.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">Terminal · أوامر محلية إذا كانت الاعتماديات موجودة</span><button class="copy-btn" type="button" aria-label="نسخ أوامر معاينة PlantUML محليًا">نسخ</button></div>
+        <pre class="code-content"><code>java -version
+java -jar plantuml.jar -version
+java -jar plantuml.jar -charset UTF-8 plantuml-intro.puml</code></pre>
+      </div>
+      <p class="text-sm leading-7">افحص الرسم الناتج (PNG افتراضيًا)، والرسائل والإصدار الفعلي. إذا الأداة مش متوفرة، اكتب «التصيير لم يُشغّل» وافحص النص يدويًا؛ الموقع لا يرفق محرك PlantUML أو Java بهذه العينة. <a href="https://plantuml.com/command-line" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-[44px] items-center px-1 font-bold underline">مرجع أوامر PlantUML الرسمي</a>.</p>
+    </div>
+    <p class="mt-2 leading-7">للمخططات الحساسة استخدم بيئة محلية موثوقة ومصرح بها. لا تلصق مصادر مشروع خاص في خادم ويب دون إذن؛ الروابط والصور المصدّرة قد تحمل مصدر المخطط في بياناتها. راجع <a href="https://plantuml.com/faq" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-[44px] items-center px-1 font-bold underline">توضيح الخصوصية في PlantUML</a> قبل المشاركة.</p>
+    <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/diagrams/README-plantuml.md</code></bdi> سجّل إصدار المصيّر ونتيجة المعاينة إن شغّلتها، ومصدر قرار الدور، وأي سؤال مفتوح. لا تعتبر وجود ملف .puml أو صورة دليلًا أن الصلاحيات تعمل.</p>
+    <!-- reader-example-return:plantuml-role-review-example -->
+  </section>
 
   <!-- 5. Project Integration and File Placement -->
   <div class="content-block mt-8">
@@ -353,58 +355,9 @@ export const topic11Html = `
         <span class="code-lang">PlantUML (use-case.puml) — كود حالات الاستخدام الكامل في BorrowHub</span>
         <button class="copy-btn" type="button" onclick="navigator.clipboard.writeText(this.closest('.code-container').querySelector('code').innerText).then(()=>{this.innerText='✓ تم النسخ!';setTimeout(()=>{this.innerText='نسخ';},2000);})" aria-label="نسخ كود حالات الاستخدام">نسخ</button>
       </div>
-      <pre class="code-content"><code>@startuml
-left to right direction
-skinparam packageStyle rectangle
-skinparam shadowing false
-skinparam actorStyle awesome
-
-actor "طالب معتمد\\n(Student)" as Student
-actor "مسؤول المعمل\\n(Staff)" as Staff
-actor "نظام المراقبة الآلي\\n(System Scheduler)" as System
-
-rectangle "حدود نظام BorrowHub (System Boundary)" {
-  ' حالات استخدام الطالب
-  usecase "تصفح كتالوج المعدات" as UC_Browse
-  usecase "تقديم طلب استعارة" as UC_Apply
-  usecase "التحقق من أهلية الحساب وسقف الإعارة" as UC_Eligibility
-  usecase "إلغاء طلب معلق" as UC_Cancel
-  usecase "متابعة حالة العهد الشخصية" as UC_MyLoans
-
-  ' حالات استخدام مسؤول المعمل
-  usecase "مراجعة واعتماد أو رفض الطلبات" as UC_Review
-  usecase "تسجيل التسليم المادي للأصل" as UC_Handover
-  usecase "تسجيل استلام وفحص المعدة" as UC_Return
-  usecase "توثيق تقرير التلف والأضرار" as UC_DamageReport
-  usecase "جرد ومراجعة رصيد المخزون" as UC_AuditStock
-
-  ' حالات النظام المؤتمتة
-  usecase "إلغاء الطلبات المتأخرة عن مهلة 48 ساعة" as UC_Expire
-  usecase "رصد العهد المتأخرة عن موعد الإرجاع" as UC_MarkOverdue
-
-  ' علاقات التضمين الإلزامي &lt;&lt;include&gt;&gt;
-  UC_Apply ..&gt; UC_Eligibility : &lt;&lt;include&gt;&gt;
-
-  ' علاقات التمديد الشرطي &lt;&lt;extend&gt;&gt;
-  UC_DamageReport ..&gt; UC_Return : &lt;&lt;extend&gt;&gt;\\n(عند اكتشاف ضرر مادي)
-}
-
-' ربط الفواعل بالصلاحيات
-Student --&gt; UC_Browse
-Student --&gt; UC_Apply
-Student --&gt; UC_Cancel
-Student --&gt; UC_MyLoans
-
-Staff --&gt; UC_Review
-Staff --&gt; UC_Handover
-Staff --&gt; UC_Return
-Staff --&gt; UC_AuditStock
-
-System --&gt; UC_Expire
-System --&gt; UC_MarkOverdue
-
-@enduml</code></pre>
+      <pre class="code-content"><code>${plantUmlSourceHtml(PLANTUML_TRAINING_SOURCES[1])}</code></pre>
     </div>
+    <p class="mt-3 no-print"><a href="${plantUmlSourceDataUrl(PLANTUML_TRAINING_SOURCES[1])}" download="${PLANTUML_TRAINING_SOURCES[1].filename}" aria-label="تنزيل مصدر PlantUML: ${PLANTUML_TRAINING_SOURCES[1].filename}" class="inline-flex min-h-[44px] flex-wrap items-center gap-x-2 rounded-md border border-[var(--border-color)] px-3 py-2 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2">نزّل مصدر PlantUML <bdi dir="ltr">${PLANTUML_TRAINING_SOURCES[1].filename}</bdi></a></p>
   </div>
 
   <!-- 5. Approved Prompt 07 -->

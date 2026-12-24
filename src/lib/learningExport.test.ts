@@ -15,6 +15,7 @@ import { REFERENCE_TEMPLATES } from '@/src/data/reference-templates';
 import { LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME } from '@/src/data/localLabs';
 import { authoredHeadingSections } from './readerPlace';
 import { MERMAID_MEANING_TOPIC, MERMAID_MEANING_EXAMPLES, mermaidMeaningArchivePath, mermaidMeaningCodeHtml, mermaidMeaningDataUrl } from '@/src/data/mermaidMeaningExamples';
+import { PLANTUML_TRAINING_SOURCES, plantUmlSourceArchivePath, plantUmlSourceDataUrl, plantUmlSourceHtml } from '@/src/data/plantumlTrainingSources';
 
 const topic = getAllTopics().find((item) => item.slug === 'user-flow-modeling')!;
 
@@ -138,6 +139,32 @@ test('authored Mermaid exercise files match the lesson and each archive without 
   const subset = buildCourseMaterialsExportFiles(snapshot().generatedAt, [topic], [], [], []);
   assert.ok(!subset.some(file => file.path.startsWith(`course/topics/${MERMAID_MEANING_TOPIC}/examples/`)));
   assert.deepEqual(JSON.parse(readTextFile(subset, 'resources/availability-manifest.json')).includedAuthoredMermaidExercises, []);
+});
+
+test('PlantUML sources ship with the matching topic and retain the exact displayed UTF-8 source', () => {
+  const topics = getAllTopics().filter(item => PLANTUML_TRAINING_SOURCES.some(example => example.topicSlug === item.slug));
+  for (const build of [
+    (included: typeof topics) => buildCourseMaterialsExportFiles(snapshot().generatedAt, included, [], [], []),
+    (included: typeof topics) => buildLearningExportFiles(snapshot(), included, [], [], []),
+  ]) {
+    const files = build(topics);
+    for (const example of PLANTUML_TRAINING_SOURCES) {
+      const topic = topics.find(item => item.slug === example.topicSlug)!;
+      assert.ok(topic.htmlContent.includes(plantUmlSourceHtml(example)));
+      assert.ok(topic.htmlContent.includes(`href="${plantUmlSourceDataUrl(example)}" download="${example.filename}"`));
+      assert.equal(readTextFile(files, plantUmlSourceArchivePath(example)), example.source);
+      const lesson = readTextFile(files, `course/topics/${example.topicSlug}/lesson.html`);
+      assert.ok(lesson.includes(`href="./examples/${example.filename}" data-archive-source="true"`));
+      assert.ok(!lesson.includes(plantUmlSourceDataUrl(example)));
+    }
+    const manifest = JSON.parse(readTextFile(files, 'resources/availability-manifest.json'));
+    assert.deepEqual(manifest.includedPlantUmlTrainingSources.map((entry: { path: string }) => entry.path),
+      PLANTUML_TRAINING_SOURCES.map(plantUmlSourceArchivePath));
+    assert.equal(manifest.renderedDiagramFilesIncluded, false);
+    const subset = build([topics[0]]);
+    assert.ok(!subset.some(file => file.path === plantUmlSourceArchivePath(PLANTUML_TRAINING_SOURCES[1])));
+    assert.equal(JSON.parse(readTextFile(subset, 'resources/availability-manifest.json')).includedPlantUmlTrainingSources.length, 1);
+  }
 });
 
 test('readable learning summary includes versioned questions, scoring policy and self-assessment rubric', () => {
