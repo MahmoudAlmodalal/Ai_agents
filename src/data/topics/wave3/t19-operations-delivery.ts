@@ -394,6 +394,90 @@ const demoDayHtml = `
     <p class="mt-2 text-sm leading-7">لو عرضك ثلاث دقائق، <a href="${DEMO_CASE_STUDY_PATH}" class="font-bold underline">افتح مسودة عرض الثلاث دقائق</a> عند الاتصال. جهّز الرحلة والبديل مسبقًا، وبعد العرض سجّل هل كانت التجربة حيّة أو مسجّلة أو لم تُعرض. لا تغيّر حالة العرض من مجرّد وجود خطة.</p>
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="demo-repeatable-fixture-proof">
+    <h4 id="demo-repeatable-fixture-proof" class="text-lg font-black">مختبر Demo Day: ما تعيد العرض على بقايا المحاولة الأولى</h4>
+    <p class="mt-2 leading-7">في نموذج استعارة افتراضي، يبدأ العرض بكاميرا تدريب واحدة متاحة. ينفّذ الطالب طلبًا فيُصبح التوفر صفرًا. لو حاول إعادة نفس العرض مباشرة، قد يُرفض الطلب لأن حالة البداية تغيّرت؛ هذا لا يعني أن ميزة الاستعارة تعطلت. نحتاج بداية معروفة ومعرّفًا مختلفًا لكل محاولة، وليس إعادة استخدام النتيجة المعروضة من المرة السابقة.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> شو نتيجة الطلب الأول، والطلب الثاني من غير إعادة تجهيز، والطلب بعد تجهيز بداية مستقلة؟</p>
+    <p class="mt-2 leading-7">احفظ المقطع في ملف جديد <bdi dir="ltr"><code>demo_rehearsal_lab.html</code></bdi> وافتحه محليًا بمتصفح مع JavaScript. لا توجد طلبات HTTP أو قاعدة أو تخزين دائم. زر «جهّز محاولة عرض جديدة» ينشئ كائن بيانات تدريبيًا فارغًا في الذاكرة فقط، ولا يحذف شيئًا من منتج حقيقي. سجل المحاولات يبقى ظاهرًا داخل الصفحة خلال التدريب، ويختفي إذا أغلقتها أو حدّثتها.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">HTML / JavaScript · demo_rehearsal_lab.html · local simulation</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تكرار العرض">نسخ</button></div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="ar" dir="rtl"&gt;
+&lt;head&gt;
+  &lt;meta charset="utf-8"&gt;
+  &lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+  &lt;title&gt;Demo rehearsal&lt;/title&gt;
+  &lt;style&gt;
+    body { font: 1rem system-ui; margin: 12px; }
+    button { min-height: 44px; min-width: 44px; font: inherit; margin: 4px; }
+    button:focus-visible { outline: 3px solid #1d4ed8; }
+  &lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;h1&gt;تدريب محلي ببيانات تمثيلية&lt;/h1&gt;
+  &lt;p&gt;كاميرا تدريب واحدة فقط. لا توجد قاعدة بيانات أو حفظ حقيقي.&lt;/p&gt;
+  &lt;p id="state" dir="ltr"&gt;&lt;/p&gt;
+  &lt;button id="submit" type="button"&gt;نفّذ طلب التدريب&lt;/button&gt;
+  &lt;button id="reset" type="button"&gt;جهّز محاولة عرض جديدة&lt;/button&gt;
+  &lt;p id="status" role="status" dir="ltr"&gt;&lt;/p&gt;
+  &lt;h2&gt;سجل المحاولات في هذه الصفحة&lt;/h2&gt;
+  &lt;ol id="history" dir="ltr" aria-label="سجل المحاولات"&gt;&lt;/ol&gt;
+
+  &lt;script&gt;
+    let run = 1;
+    let attempt = 0;
+    const freshFixture = () =&gt; ({ available: 1, records: [] });
+    let fixture = freshFixture();
+
+    function report(message) {
+      document.querySelector("#state").textContent =
+        "Run " + run + " | available=" + fixture.available +
+        " | records=" + fixture.records.length;
+      document.querySelector("#status").textContent = message;
+      const li = document.createElement("li");
+      li.textContent = message;
+      document.querySelector("#history").append(li);
+    }
+
+    document.querySelector("#submit").addEventListener("click", () =&gt; {
+      attempt += 1;
+      const id = "DEMO-" + run + "-" + attempt;
+      if (fixture.available === 0) {
+        report(id + ": rejected | no new record");
+        return;
+      }
+      fixture.available -= 1;
+      fixture.records.push(id);
+      report(id + ": accepted | one training record");
+    });
+
+    document.querySelector("#reset").addEventListener("click", () =&gt; {
+      run += 1;
+      attempt = 0;
+      fixture = freshFixture();
+      // Preserve earlier observations in the in-page log.
+      report("Run " + run + ": ready | fresh training fixture");
+    });
+
+    report("Run 1: ready | fresh training fixture");
+  &lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">جرّب تسلسل العرض وسجّل النتائج المنفصلة</summary>
+      <ol class="mt-2 space-y-2 list-decimal list-inside text-sm leading-7">
+        <li>ابدأ في Run 1: المتاح 1 والسجلات 0. نفّذ الطلب؛ نتوقع DEMO-1-1 accepted، والمتاح 0 وسجل تدريبي واحد.</li>
+        <li>نفّذ الطلب ثانية دون تجهيز جديد: DEMO-1-2 rejected. بقي المتاح 0 وسجل واحد؛ لا تخلط بين سجل المحاولة الأولى ونتيجة الثانية.</li>
+        <li>اضغط تجهيز محاولة عرض جديدة. نتوقع Run 2 والمتاح 1 والسجلات 0، مع بقاء ملاحظات Run 1 في سجل الصفحة.</li>
+        <li>نفّذ الطلب في Run 2: DEMO-2-1 accepted وسجل واحد جديد يختلف معرّفه عن الأول.</li>
+      </ol>
+      <p class="mt-2 leading-7">هاي نتائج متوقعة. سجّل حالة البداية والمعرّف والنتيجة الفعلية لكل تجربة؛ إذا لم تُشغّلها اكتب Not Run. السجل المحلي ليس تقرير QA محفوظًا.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>طبّق على عرضك:</strong> تأكد قبل كل بروفة من هوية بيئة التدريب، ووجود بيانات البداية المطلوبة فعلًا. جهّز مجموعة بيانات منفصلة أو fixture جديدًا بدل حذف طلبات أو تصفير مخزون مشترك. إذا لم تكن إعادة التجهيز مأمونة، اترك الحالة كما هي واختر رحلة مناسبة أو بديلًا معلنًا. هذه محاكاة واجهة محلية بقواعد تدريبية محدودة، ليست قاعدة BorrowHub أو API أو دليلًا على نجاح رحلة تخزين حقيقية. لا تستخدم معرّفات هذا المختبر كدليل لحفظ مشروعك.</p>
+    <!-- reader-example-return:demo-repeatable-fixture-proof -->
+  </section>
+
   <div class="overflow-x-auto my-6"><table class="min-w-full text-sm border-collapse"><thead><tr><th class="border p-3 text-right">الجزء</th><th class="border p-3 text-right">ما تقوله</th><th class="border p-3 text-right">الدليل</th></tr></thead><tbody><tr><td class="border p-3">المشكلة</td><td class="border p-3">من يواجهها وما هدف المشروع؟</td><td class="border p-3">PRD أو سياق المشروع</td></tr><tr><td class="border p-3">التجربة</td><td class="border p-3">ما الرحلة التي ستعرضها؟</td><td class="border p-3">رابط أو بيئة محددة وبيانات آمنة</td></tr><tr><td class="border p-3">القرار</td><td class="border p-3">ما المفاضلة التي حسمتها ولماذا؟</td><td class="border p-3">مخطط أو قرار موثق</td></tr><tr><td class="border p-3">القيود</td><td class="border p-3">ما غير المدعوم أو غير المختبر؟</td><td class="border p-3">قائمة فجوات ونتائج فحص</td></tr></tbody></table></div>
   <div class="code-container my-6" dir="ltr"><div class="code-header"><span class="code-lang">Prompt · سيناريو عرض صادق</span><button class="copy-btn" type="button" aria-label="نسخ برومبت إعداد العرض">نسخ البرومبت</button></div><pre class="code-content"><code>Write a [DURATION]-minute Demo Day script for [PROJECT_NAME].
 Use only evidence in the README, docs/PRD.md, and actual check results.
@@ -495,7 +579,7 @@ export const t19Entries: TopicItem[] = [
     category: 'reference', categoryName: 'العرض وPortfolio', stageTag: 'المرحلة النهائية · عرض حي',
     summary: 'حضّر عرضًا يبدأ بالمشكلة والمستخدم، ويشرح رحلة قابلة للتكرار وقرارًا وقيودًا بأدلة. افحص الرابط والبيانات مسبقًا، وسمّ اللقطات أو التسجيل أو التشغيل المحلي بديلًا لا تفاعلًا مباشرًا.',
     tags: ['Demo Day', 'Live Demo', 'Presentation', 'Fallback Plan', 'Limitations', 'Evidence'],
-    contentTypes: ['prompt', 'checklist', 'code'], diagramCount: 0, promptCount: 1, codeSnippetCount: 1, checklistCount: 6,
+    contentTypes: ['prompt', 'checklist', 'code'], diagramCount: 0, promptCount: 1, codeSnippetCount: 2, checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(demoDayHtml), htmlContent: demoDayHtml,
     goal: 'إعداد docs/DEMO_DAY_SCRIPT.md وdocs/DEMO_CHECKLIST.md لعرض يشرح الفكرة والقرارات والقيود ويملك خطة بديلة واضحة عند تعطل الاتصال أو الرابط.',
     prerequisites: ['حزمة تسليم وروابط قابلة للمراجعة (الموضوع 56).', 'رحلة أساسية اختبرها الطالب وبيانات عرض غير حساسة.', 'معرفة حالة النشر الفعلية: رابط حي أو تشغيل محلي مجرّب أو نموذج أولي.'],

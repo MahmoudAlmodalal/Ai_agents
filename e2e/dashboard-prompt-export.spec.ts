@@ -2377,6 +2377,7 @@ test('extracted lessons have their own authored example index with native return
       ['backend-database-deployment', ['expected-api-environment-title', 'backend-schema-readiness-proof', 'compatible-column-rename-title']],
       ['project-operations-runbook', ['runbook-log-trace-title', 'restore-drill-title', 'operations-restore-local-lab', 'backup-identity-proof']],
       ['project-handoff-package', ['handoff-test-report-title', 'handoff-fresh-clone-title', 'handoff-clean-clone-proof', 'handoff-three-deliverables-title', 'handoff-course-or-project-title']],
+      ['project-demo-day', ['demo-fallback-version-title', 'demo-repeatable-fixture-proof']],
     ] as const;
     for (const [slug, ids] of cases) {
       const file = lesson(slug);
@@ -2395,7 +2396,7 @@ test('extracted lessons have their own authored example index with native return
         const heading = reader.locator('#' + id);
         await expect(heading).toBeFocused();
         await expect(heading).toBeInViewport();
-        if (slug === 'srs' || id === 'migration-unique-local-lab' || id === 'react-list-key-identity' || id === 'tailwind-focus-order-proof' || id === 'next-navigation-state-example' || id === 'frontend-task-readiness-example' || id === 'ux-contrast-rounding-proof' || id === 'spec-change-impact-example' || id === 'frontend-empty-vs-failure' || id === 'python-type-hints-lab' || id === 'python-runtime-mode-proof' || id === 'postgres-uri-encoding-proof' || id === 'api-request-contract-proof' || id === 'api-pagination-tie-local-lab' || id === 'django-choices-constraint-proof' || id === 'fastapi-strict-contract-proof' || id === 'auth-current-role-local-lab' || id === 'auth-scoped-pages-proof' || id === 'services-transaction-rollback-lab' || id === 'services-on-commit-proof' || id === 'fetch-status-local-lab' || id === 'api-replay-key-proof' || id === 'test-rejection-snapshot-proof' || id === 'db-query-count-lab' || id === 'db-index-plan-proof' || id === 'cache-aside-clock-local-lab' || id === 'cache-late-refill-proof' || id === 'qa-row-action-name-proof' || id === 'docker-compose-config-proof' || id === 'linux-umask-local-lab' || id === 'linux-parent-traversal-proof' || id === 'next-public-build-proof' || id === 'netlify-deploy-identity-proof' || id === 'backend-schema-readiness-proof' || id === 'operations-restore-local-lab' || id === 'backup-identity-proof' || id === 'handoff-clean-clone-proof') {
+        if (slug === 'srs' || id === 'migration-unique-local-lab' || id === 'react-list-key-identity' || id === 'tailwind-focus-order-proof' || id === 'next-navigation-state-example' || id === 'frontend-task-readiness-example' || id === 'ux-contrast-rounding-proof' || id === 'spec-change-impact-example' || id === 'frontend-empty-vs-failure' || id === 'python-type-hints-lab' || id === 'python-runtime-mode-proof' || id === 'postgres-uri-encoding-proof' || id === 'api-request-contract-proof' || id === 'api-pagination-tie-local-lab' || id === 'django-choices-constraint-proof' || id === 'fastapi-strict-contract-proof' || id === 'auth-current-role-local-lab' || id === 'auth-scoped-pages-proof' || id === 'services-transaction-rollback-lab' || id === 'services-on-commit-proof' || id === 'fetch-status-local-lab' || id === 'api-replay-key-proof' || id === 'test-rejection-snapshot-proof' || id === 'db-query-count-lab' || id === 'db-index-plan-proof' || id === 'cache-aside-clock-local-lab' || id === 'cache-late-refill-proof' || id === 'qa-row-action-name-proof' || id === 'docker-compose-config-proof' || id === 'linux-umask-local-lab' || id === 'linux-parent-traversal-proof' || id === 'next-public-build-proof' || id === 'netlify-deploy-identity-proof' || id === 'backend-schema-readiness-proof' || id === 'operations-restore-local-lab' || id === 'backup-identity-proof' || id === 'handoff-clean-clone-proof' || id === 'demo-repeatable-fixture-proof') {
           const back = heading.locator('..').getByRole('link', { name: 'ارجع لنفس المثال في فهرس هذا الملف', exact: true });
           expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
           await back.press('Enter');
@@ -2407,6 +2408,12 @@ test('extracted lessons have their own authored example index with native return
           await expect(reader).toHaveURL(file + '#archive-example-index');
           await expect(index.getByRole('heading')).toBeFocused();
         }
+      }
+      if (slug === 'project-demo-day') {
+        const example = reader.locator('#demo-repeatable-fixture-proof').locator('..');
+        await example.locator(':scope > details > summary').press('Enter');
+        await expect(example.locator(':scope > details')).toContainText('DEMO-2-1 accepted');
+        await expect(example.locator('pre code')).toContainText('fixture = freshFixture()');
       }
       if (slug === 'project-handoff-package') {
         const example = reader.locator('#handoff-clean-clone-proof').locator('..');

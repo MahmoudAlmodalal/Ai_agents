@@ -592,8 +592,13 @@ test.describe('production offline bundles', () => {
     await expect(example.getByRole('link', { name: 'مسودة تسليم المشروع' })).toHaveAttribute('href', '/templates#starter-handoff');
     await expect(example.getByRole('link', { name: 'افتح مسودة عرض الثلاث دقائق' })).toHaveAttribute('href', '/learn/production/20#demo-case-study-worksheet');
     await expect(example).toContainText('لا تغيّر حالة العرض من مجرّد وجود خطة');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '5');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+    const repeat = fresh.locator('#demo-repeatable-fixture-proof').locator('..');
+    await repeat.locator('summary').press('Enter');
+    await expect(repeat.locator('details')).toContainText('DEMO-2-1 accepted');
+    await expect(repeat.locator('pre code')).toContainText('fixture = freshFixture()');
+
   });
 
   test('reopens the recovery objectives and request-ID log trace offline', async ({ page, context }) => {
