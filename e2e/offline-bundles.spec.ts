@@ -922,7 +922,7 @@ test.describe('production offline bundles', () => {
     const route = `/learn/${slug}`;
     await page.goto(route);
     const version = await page.locator('.learning-activities').getAttribute('data-offline-content-version');
-    expect(version).toMatch(/^\d+$/);
+    expect(version).toBe('5');
     await waitForController(page);
     await saveCurrentTopic(page);
     const bundle = await activeBundle(page, slug);
@@ -951,6 +951,10 @@ test.describe('production offline bundles', () => {
     const template = fresh.locator('.code-container').filter({ has: fresh.getByRole('button', { name: 'نسخ نموذج Screen Inventory', exact: true }) });
     await expect(template.locator('pre code')).toContainText('[غير محسوم حتى يُعتمد]');
     await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', version!);
+    const lab = fresh.getByRole('region', { name: 'مختبر محلي: هل جرد الشاشة يغطي الإجراء دون شروط مخترعة؟' });
+    await expect(lab.locator('pre code')).toContainText('fields - required');
+    await expect(lab.locator('pre code')).toContainText('photo-decision-unconfirmed');
+    await expect(lab).toContainText('عند غياب نتيجة الفحص لا نفترض أن القطعة سليمة');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
 

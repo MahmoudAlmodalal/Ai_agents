@@ -910,6 +910,75 @@ export const topic20ScreenInventoryHtml = `
     </div>
   </div>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="screen-inventory-local-lab">
+    <h4 id="screen-inventory-local-lab" class="text-lg font-black">مختبر محلي: هل جرد الشاشة يغطي الإجراء دون شروط مخترعة؟</h4>
+    <p class="mt-2 leading-7">خذ إجراء تأكيد الإرجاع داخل <bdi dir="ltr">SCR-06</bdi>، لا شاشة جديدة لتسجيل الصورة. من جدول الجرد أعلاه وقاعدة 8 نعرف أن المسؤول يؤكد الإرجاع بعد الفحص، ويوثّق التلف إن وُجد، والقطعة التالفة لا تزيد المتاح. في المراجعة نقارن صفًا للحالة السليمة وصفًا للتالفة؛ أسماء الحقول <bdi dir="ltr">loanId</bdi> و<bdi dir="ltr">inspectionResult</bdi> و<bdi dir="ltr">damageNote</bdi> اختصارات تعليمية للبيانات اللازمة وليست أسماء API أو قاعدة بيانات معتمدة.</p>
+    <p class="mt-2 leading-7">انسخ الكود إلى ملف تدريبي جديد <bdi dir="ltr"><code>screen_inventory_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python screen_inventory_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). نراجع مجموعة البيانات المطلوبة لكل فرع في العقد المصغّر فقط. إلزام الصور قرار مفتوح، لذلك يظهر كسؤال منفصل لا كبيان مطلوب. إذا تغير القرار فعلاً حدّث العقد ومصدره قبل إعادة المراجعة.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · screen_inventory_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر عقد الشاشة">نسخ</button></div>
+      <pre class="code-content"><code># One training inventory contract, not an implemented screen.
+BASE = {
+    "screen": "SCR-06", "route": "/staff/inspections",
+    "role": "staff", "action": "confirm-return",
+    "source": "rule-8", "result": "returned",
+    "photoDecision": "open",
+}
+DATA = {"loanId", "inspectionResult"}
+
+def review(row, inspection):
+    for key in ("screen", "route", "role", "action"):
+        if row.get(key) != BASE[key]:
+            return key + "-mismatch"
+    if not row.get("source"):
+        return "source-unconfirmed"
+    if row["source"] != BASE["source"]:
+        return "source-mismatch"
+    if inspection not in ("sound", "damaged"):
+        return "inspection-unconfirmed"
+    required = DATA | ({"damageNote"} if inspection == "damaged" else set())
+    fields = set(row.get("requiredData", []))
+    if required - fields:
+        return "missing-data"
+    if fields - required:
+        return "unapproved-required-data"
+    if row.get("photoDecision") != "open":
+        return "photo-decision-unconfirmed"
+    if row.get("result") != "returned":
+        return "result-mismatch"
+    stock = "no-increase" if inspection == "damaged" else "increase"
+    if row.get("stockEffect") != stock:
+        return "stock-effect-mismatch"
+    return "draft-aligned"
+
+SOUND = dict(BASE, requiredData=sorted(DATA), stockEffect="increase")
+DAMAGED = dict(BASE, requiredData=sorted(DATA | {"damageNote"}), stockEffect="no-increase")
+cases = [
+    ("sound", SOUND, "sound", "draft-aligned"),
+    ("damaged", DAMAGED, "damaged", "draft-aligned"),
+    ("missing-damage", dict(DAMAGED, requiredData=sorted(DATA)), "damaged", "missing-data"),
+    ("required-photo", dict(DAMAGED, requiredData=DAMAGED["requiredData"] + ["photo"]), "damaged", "unapproved-required-data"),
+    ("photo-assumed", dict(DAMAGED, photoDecision="required"), "damaged", "photo-decision-unconfirmed"),
+    ("invented-route", dict(DAMAGED, route="/staff/photos"), "damaged", "route-mismatch"),
+    ("wrong-role", dict(DAMAGED, role="student"), "damaged", "role-mismatch"),
+    ("wrong-action", dict(DAMAGED, action="confirm-handover"), "damaged", "action-mismatch"),
+    ("no-source", dict(DAMAGED, source=None), "damaged", "source-unconfirmed"),
+    ("wrong-source", dict(DAMAGED, source="rule-3"), "damaged", "source-mismatch"),
+    ("unknown-inspection", DAMAGED, None, "inspection-unconfirmed"),
+    ("wrong-result", dict(DAMAGED, result="active"), "damaged", "result-mismatch"),
+    ("wrong-stock", dict(DAMAGED, stockEffect="increase"), "damaged", "stock-effect-mismatch"),
+]
+for name, row, inspection, expected in cases:
+    result = review(row, inspection)
+    assert result == expected, (name, result)
+    print(name, result, "implementation-test=not-run")</code></pre>
+    </div>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> العقد الذي يطلب نفس الحقول للحالتين قد يفوّت تسجيل التلف. والعقد الذي يضيف صورة إلزامية يحوّل سؤالًا مفتوحًا إلى شرط. الإجراء داخل شاشة الفحص لا يتحول لمسار جديد فقط لتصوّره في التصميم. عند غياب نتيجة الفحص لا نفترض أن القطعة سليمة؛ وعند غياب رابط القاعدة لا ندّعي أنها معتمدة.</p>
+    <p class="mt-2 leading-7">في نسختك التدريبية، بدّل <code dir="ltr">if fields - required:</code> إلى <code dir="ltr">if False:</code>؛ يفشل اختبار الصورة الإلزامية. ثم أعده واحذف الفرق المشروط بين بيانات السليم والتالف؛ يفشل أحد اختبارات البيانات. هذه مراجعة صفوف جرد مصغّرة، لا اختبار تنفيذ الإرجاع أو المخزون الفعلي أو صلاحيات المستخدم.</p>
+    <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/SCREEN_INVENTORY.md</code></bdi> اربط إجراءً بشاشته ودوره ومصدره، وحدّد البيانات المطلوبة حسب الفرع والنتيجة المرئية والأثر المتوقع منفصلًا. اترك حقلًا أو مسارًا غير معتمد كسؤال. لا تنقل نتيجة هذا المختبر إلى تقرير اختبار مشروعك؛ الحالات جميعها <bdi dir="ltr">implementation-test=not-run</bdi>.</p>
+    <p class="mt-2"><a href="#screen-inventory-template" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2">افتح قالب جرد الشاشات</a></p>
+    <!-- reader-example-return:screen-inventory-local-lab -->
+  </section>
+
   <!-- 5. Target docs/SCREEN_INVENTORY.md Structure -->
   <div class="content-block mt-8">
     <h3 id="screen-inventory-template" class="scroll-mt-28 text-xl font-black text-[var(--text-main)] mb-3">5. هيكل وثيقة docs/SCREEN_INVENTORY.md المعتمدة</h3>
