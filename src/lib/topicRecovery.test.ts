@@ -126,6 +126,7 @@ test('explicit lab recovery uses only a known indexed topic target and separates
     { slug: 'use-case-diagram', title: 'Use Case', number: '11', localLabAnchor: 'use-case-relations-local-lab' },
     { slug: 'activity-diagram', title: 'Activity', number: '12', localLabAnchor: 'activity-join-local-lab' },
     { slug: 'state-diagram', title: 'State', number: '13', localLabAnchor: 'state-transition-local-lab' },
+    { slug: 'sequence-diagram-modeling', title: 'Sequence', number: '16', localLabAnchor: 'sequence-message-local-lab' },
   ];
   for (const query of ['مختبر ٥٢', 'Lab #52', 'مختبر رقم ۰۵۲']) {
     assert.equal(matchLocalLabRecovery(query, sample)?.href, '/learn/vercel-frontend-deployment#next-public-build-proof');
@@ -146,6 +147,7 @@ test('explicit lab recovery uses only a known indexed topic target and separates
   assert.equal(matchLocalLabRecovery('مختبر ١١', sample)?.href, '/learn/use-case-diagram#use-case-relations-local-lab');
   assert.equal(matchLocalLabRecovery('مختبر ١٢', sample)?.href, '/learn/activity-diagram#activity-join-local-lab');
   assert.equal(matchLocalLabRecovery('مختبر ١٣', sample)?.href, '/learn/state-diagram#state-transition-local-lab');
+  assert.equal(matchLocalLabRecovery('مختبر ١٦', sample)?.href, '/learn/sequence-diagram-modeling#sequence-message-local-lab');
   assert.deepEqual(matchLocalLabRecovery('مختبر ٠٧', sample), { number: '7', topic: sample[11], href: null });
   assert.deepEqual(matchLocalLabRecovery('مختبر ٩٩', sample), { number: '99', topic: null, href: null });
   assert.equal(matchLocalLabRecovery('درس ٥٢', sample), null);

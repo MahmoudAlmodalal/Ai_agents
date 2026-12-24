@@ -760,6 +760,9 @@ test('explicit lab search shares the exact result and distinguishes missing labs
   await input.fill('Lab #13');
   await expect(cards).toHaveCount(1);
   await expect(cards.getByRole('link', { name: 'افتح مختبر التشغيل المحلي للموضوع 13' })).toHaveAttribute('href', '/learn/state-diagram#state-transition-local-lab');
+  await input.fill('Lab #16');
+  await expect(cards).toHaveCount(1);
+  await expect(cards.getByRole('link', { name: 'افتح مختبر التشغيل المحلي للموضوع 16' })).toHaveAttribute('href', '/learn/sequence-diagram-modeling#sequence-message-local-lab');
   await input.fill('Lab #07');
   await expect(cards).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'هذا الموضوع موجود، لكن لا يوجد له مختبر مفهرس' })).toBeVisible();

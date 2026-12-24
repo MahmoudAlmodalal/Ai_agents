@@ -418,7 +418,7 @@ test('home catalog shows only indexed lab shortcuts and returns to a searched la
   await page.getByRole('button', { name: /^عرض باقي المواضيع/ }).press('Enter');
   await expect(catalog.locator('article.topic-card')).toHaveCount(58);
   const links = catalog.locator('a[data-catalog-result$=":lab"]');
-  await expect(links).toHaveCount(44);
+  await expect(links).toHaveCount(45);
   for (const lab of LOCAL_LABS) {
     const link = catalog.locator(`a[data-catalog-result="${lab.slug}:lab"]`);
     await expect(link).toHaveAttribute('href', '/learn/' + lab.slug + '#' + lab.anchor);
@@ -433,22 +433,22 @@ test('home catalog shows only indexed lab shortcuts and returns to a searched la
   await expect(searchButton).toHaveAttribute('aria-keyshortcuts', 'Alt+/');
   await searchButton.press('Enter');
   const input = page.getByRole('searchbox', { name: 'ابحث في المواضيع', exact: true });
-  await input.fill('مختبر ١٣');
+  await input.fill('مختبر ١٦');
   await expect(catalog.locator('article.topic-card')).toHaveCount(1);
-  const target = catalog.getByRole('link', { name: 'افتح مختبر التشغيل المحلي للموضوع 13', exact: true });
+  const target = catalog.getByRole('link', { name: 'افتح مختبر التشغيل المحلي للموضوع 16', exact: true });
   await target.press('Enter');
-  await expect(page).toHaveURL('/learn/state-diagram#state-transition-local-lab');
-  const heading = page.locator('#state-transition-local-lab');
+  await expect(page).toHaveURL('/learn/sequence-diagram-modeling#sequence-message-local-lab');
+  const heading = page.locator('#sequence-message-local-lab');
   await expect(heading).toBeFocused();
   await expect(heading).toBeInViewport();
-  expect(await page.evaluate(() => localStorage.getItem('ai-agents-reader-place-v1:state-diagram'))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem('ai-agents-reader-place-v1:sequence-diagram-modeling'))).toBeNull();
   await page.goBack();
   await expect(page).toHaveURL('/');
   await expect(target).toBeFocused();
   await expect(target).toBeInViewport();
   await expect(catalog.locator('article.topic-card')).toHaveCount(1);
   await searchButton.press('Enter');
-  await expect(input).toHaveValue('مختبر ١٣');
+  await expect(input).toHaveValue('مختبر ١٦');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
