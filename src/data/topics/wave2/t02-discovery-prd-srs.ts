@@ -636,6 +636,48 @@ export const topic04SrsHtml = `
     <!-- reader-example-return:srs-trace-evidence-title -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="srs-active-limit-local-lab">
+    <h4 id="srs-active-limit-local-lab" class="text-lg font-black">مختبر محلي: اختبر حد الطلبين والرفض بدون تغيير السجل</h4>
+    <p class="mt-2 leading-7">نطبّق جزءًا واحدًا من <bdi dir="ltr">BR-EX-01 → SRS-EX-01 → AC-EX-01B</bdi> أعلاه: في BorrowHub الافتراضي الحدّ طلبان نشطان. نفترض لجميع الحالات حسابًا مؤهلًا ومعدة متاحة وطلبًا صالحًا جديدًا، حتى يكون المتغيّر الوحيد هو عدد الطلبات النشطة قبل الإرسال. حالة وجود ثلاثة طلبات في البداية بيانات تدريب غير معتادة؛ لا نفترض حذفها أو نغيّرها تلقائيًا.</p>
+    <ol class="mt-3 list-decimal space-y-2 ps-5 text-sm leading-7">
+      <li><strong>Given:</strong> سجّل معرّفات الطلبات النشطة وحالاتها قبل الطلب (0، 1، 2، 3).</li>
+      <li><strong>When:</strong> يرسل الطالب طلبًا واحدًا جديدًا؛ نفّذ الحالة من نفس بيانات البداية المحددة.</li>
+      <li><strong>Then:</strong> قبل الحد، استجابة تأكيد وسجل إضافي واحد بمعرّف الطلب الجديد وحالة <bdi dir="ltr">PENDING_REVIEW</bdi>. عند الحد أو فوقه، رمز رفض مناسب للحد ونفس السجل تمامًا، بما فيه معرّفات وحالات الطلبات القديمة.</li>
+    </ol>
+    <p class="mt-2 leading-7">انسخ الكود إلى ملف تدريبي جديد <bdi dir="ltr"><code>srs_active_limit_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python srs_active_limit_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). هذا نموذج مصغّر بصفوف اصطناعية في الذاكرة، و<code dir="ltr">LIMIT_REACHED</code> رمز تدريبي وليس عقد API معتمدًا. لا يستخدم قاعدة بيانات ولا يحسب جميع حالات النشاط ولا يحجز معدات حقيقية.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · srs_active_limit_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر حد الطلبات SRS">نسخ</button></div>
+      <pre class="code-content"><code># Isolated synthetic model: only the active-request limit.
+A = ("loan-1", "APPROVED")
+B = ("loan-2", "ISSUED")
+C = ("loan-3", "APPROVED")
+NEW = ("new-request", "PENDING_REVIEW")
+
+def submit(active_rows):
+    if len(active_rows) &gt;= 2:
+        return ("LIMIT_REACHED", active_rows)
+    return ("SUBMITTED", active_rows + (NEW,))
+
+# Expected outcomes are defined independently of the function.
+cases = [
+    ("zero", (), ("SUBMITTED", (NEW,))),
+    ("one", (A,), ("SUBMITTED", (A, NEW))),
+    ("at-limit", (A, B), ("LIMIT_REACHED", (A, B))),
+    ("above-limit", (A, B, C), ("LIMIT_REACHED", (A, B, C))),
+]
+
+for name, before, (expected_reply, expected_rows) in cases:
+    reply, after = submit(before)
+    assert reply == expected_reply, (name, "response")
+    assert after == expected_rows, (name, "records")
+    print(name, reply, len(before), len(after), "product-test=not-run")</code></pre>
+    </div>
+    <p class="mt-2 leading-7"><strong>توقّع قبل التشغيل:</strong> صفر → واحد، واحد → اثنين، اثنان → اثنان (رفض)، وثلاثة → ثلاثة (رفض). غيّر في نسختك التدريبية فقط <code dir="ltr">&gt;= 2</code> إلى <code dir="ltr">&gt; 2</code> ثم أعد التشغيل: يفشل اختبار الحد بالضبط. أعد الشرط الصحيح. جرّب بدلًا من ذلك إرجاع رمز رفض صحيح مع استبدال معرّف أول طلب بمعرّف جديد؛ حتى لو بقي العدد نفسه، يجب أن يفشل فحص السجل.</p>
+    <p class="mt-2 leading-7">التحقق من العدد وحده لا يكشف استبدال سجل أو تغيير حالته. والرسالة الصحيحة وحدها لا تثبت أنه لم تُجرَ كتابة خاطئة. في <bdi dir="ltr"><code>docs/SRS.md</code></bdi> اربط قاعدة معتمدة بحالة تحت الحد وحالة عنده، وحدّد الرد والسجل قبل وبعد. إذا كانت القاعدة غير محسومة اتركها سؤالًا مفتوحًا. كل نتائج التدريب تُطبع معها <bdi dir="ltr">product-test=not-run</bdi>؛ لا تثبت صلاحيات التطبيق أو قاعدة البيانات أو سلامة التزامن.</p>
+    <p class="mt-2"><a href="#srs-trace-evidence-title" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع إلى صف تتبّع المتطلب للاختبار</a></p>
+    <!-- reader-example-return:srs-active-limit-local-lab -->
+  </section>
+
   <h3>5. برومبت استخراج مواصفات السلوك ومعايير القبول (SRS Generation)</h3>
   <div class="code-container">
     <div class="code-header">

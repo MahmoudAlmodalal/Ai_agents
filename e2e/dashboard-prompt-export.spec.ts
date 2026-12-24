@@ -2743,7 +2743,7 @@ test('extracted lessons have their own authored example index with native return
     reader.on('request', request => { if (/^https?:/.test(request.url())) requests.push(request.url()); });
     const lesson = (slug: string) => pathToFileURL(`${root}/course/topics/${slug}/lesson.html`).href;
     const cases = [
-      ['srs', ['srs-last-unit-example', 'srs-trace-evidence-title']],
+      ['srs', ['srs-last-unit-example', 'srs-trace-evidence-title', 'srs-active-limit-local-lab']],
       ['postgresql-database-setup', ['postgres-uri-encoding-proof', 'postgres-tls-mode', 'postgres-provider-choice', 'postgres-target-check', 'migration-unique-local-lab']],
       ['python-backend-foundation', ['python-type-hints-lab', 'python-runtime-mode-proof']],
       ['react-components-state', ['react-search-response-order', 'react-list-key-identity', 'react-first-html-example', 'react-shortcut-readiness']],
@@ -2751,8 +2751,8 @@ test('extracted lessons have their own authored example index with native return
       ['nextjs-app-router', ['next-route-group-url', 'next-equipment-route-outcomes', 'next-navigation-state-example']],
       ['frontend-architecture-planning', ['frontend-task-readiness-example']],
       ['ui-ux-pro-max-review', ['ux-contrast-rounding-proof']],
-      ['spec-kit-workflow', ['spec-kit-analysis-example-title', 'spec-change-impact-example']],
-      ['frontend-incremental-implementation', ['frontend-empty-vs-failure']],
+      ['spec-kit-workflow', ['spec-kit-analysis-example-title', 'spec-change-impact-example', 'spec-trace-local-lab']],
+      ['frontend-incremental-implementation', ['frontend-empty-vs-failure', 'frontend-catalog-local-lab']],
       ['backend-architecture-api-contracts', ['api-request-contract-proof', 'api-no-content-example', 'api-pagination-insert-example', 'api-pagination-tie-local-lab', 'api-old-client-example']],
       ['django-backend', ['django-choices-constraint-proof']],
       ['fastapi-backend', ['fastapi-strict-contract-proof']],
@@ -2790,7 +2790,7 @@ test('extracted lessons have their own authored example index with native return
         const heading = reader.locator('#' + id);
         await expect(heading).toBeFocused();
         await expect(heading).toBeInViewport();
-        if (slug === 'srs' || id === 'migration-unique-local-lab' || id === 'react-list-key-identity' || id === 'tailwind-focus-order-proof' || id === 'next-navigation-state-example' || id === 'frontend-task-readiness-example' || id === 'ux-contrast-rounding-proof' || id === 'spec-change-impact-example' || id === 'frontend-empty-vs-failure' || id === 'python-type-hints-lab' || id === 'python-runtime-mode-proof' || id === 'postgres-uri-encoding-proof' || id === 'api-request-contract-proof' || id === 'api-pagination-tie-local-lab' || id === 'django-choices-constraint-proof' || id === 'fastapi-strict-contract-proof' || id === 'auth-current-role-local-lab' || id === 'auth-scoped-pages-proof' || id === 'services-transaction-rollback-lab' || id === 'services-on-commit-proof' || id === 'fetch-status-local-lab' || id === 'api-replay-key-proof' || id === 'test-rejection-snapshot-proof' || id === 'db-query-count-lab' || id === 'db-index-plan-proof' || id === 'cache-aside-clock-local-lab' || id === 'cache-late-refill-proof' || id === 'qa-row-action-name-proof' || id === 'docker-compose-config-proof' || id === 'linux-umask-local-lab' || id === 'linux-parent-traversal-proof' || id === 'next-public-build-proof' || id === 'netlify-deploy-identity-proof' || id === 'backend-schema-readiness-proof' || id === 'operations-restore-local-lab' || id === 'backup-identity-proof' || id === 'handoff-clean-clone-proof' || id === 'demo-repeatable-fixture-proof' || id === 'portfolio-latency-correctness-proof') {
+        if (slug === 'srs' || id === 'migration-unique-local-lab' || id === 'react-list-key-identity' || id === 'tailwind-focus-order-proof' || id === 'next-navigation-state-example' || id === 'frontend-task-readiness-example' || id === 'ux-contrast-rounding-proof' || id === 'spec-change-impact-example' || id === 'spec-trace-local-lab' || id === 'frontend-empty-vs-failure' || id === 'frontend-catalog-local-lab' || id === 'python-type-hints-lab' || id === 'python-runtime-mode-proof' || id === 'postgres-uri-encoding-proof' || id === 'api-request-contract-proof' || id === 'api-pagination-tie-local-lab' || id === 'django-choices-constraint-proof' || id === 'fastapi-strict-contract-proof' || id === 'auth-current-role-local-lab' || id === 'auth-scoped-pages-proof' || id === 'services-transaction-rollback-lab' || id === 'services-on-commit-proof' || id === 'fetch-status-local-lab' || id === 'api-replay-key-proof' || id === 'test-rejection-snapshot-proof' || id === 'db-query-count-lab' || id === 'db-index-plan-proof' || id === 'cache-aside-clock-local-lab' || id === 'cache-late-refill-proof' || id === 'qa-row-action-name-proof' || id === 'docker-compose-config-proof' || id === 'linux-umask-local-lab' || id === 'linux-parent-traversal-proof' || id === 'next-public-build-proof' || id === 'netlify-deploy-identity-proof' || id === 'backend-schema-readiness-proof' || id === 'operations-restore-local-lab' || id === 'backup-identity-proof' || id === 'handoff-clean-clone-proof' || id === 'demo-repeatable-fixture-proof' || id === 'portfolio-latency-correctness-proof') {
           const back = heading.locator('..').getByRole('link', { name: 'ارجع لنفس المثال في فهرس هذا الملف', exact: true });
           expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
           await back.press('Enter');

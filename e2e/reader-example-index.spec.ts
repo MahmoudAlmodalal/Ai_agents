@@ -21,7 +21,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.keyboard.press('Enter');
       await expect(summary).toBeFocused();
       const entries = index.getByRole('link');
-      await expect(entries).toHaveCount(2);
+      await expect(entries).toHaveCount(3);
       await page.keyboard.press('Tab');
       await expect(entries.first()).toBeFocused();
       const exact = index.getByRole('link', { name: 'من قرار المتطلبات إلى اختبار تقدر تراجعه', exact: true });
@@ -264,10 +264,10 @@ for (const focusElsewhere of [false, true]) {
 }
 
 for (const javaScriptEnabled of [true, false]) {
-  test(`both SRS examples return to their own index rows (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+  test(`all SRS examples return to their own index rows (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
     const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
     try {
-      for (const id of ['srs-last-unit-example', 'srs-trace-evidence-title']) {
+      for (const id of ['srs-last-unit-example', 'srs-trace-evidence-title', 'srs-active-limit-local-lab']) {
         const page = await context.newPage();
         await page.goto('/learn/srs#' + id);
         const example = page.locator('section[aria-labelledby="' + id + '"]');
