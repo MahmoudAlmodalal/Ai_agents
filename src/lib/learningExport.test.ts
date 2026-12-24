@@ -443,6 +443,15 @@ test('local lab indexes only reference included authored lesson targets, not sta
   const materials = buildCourseMaterialsExportFiles('2026-12-23T00:00:00Z', [git, python], [], [], []);
   const index = readTextFile(materials, 'index.html');
   assert.match(index, /مختبرات التشغيل المحلي \(2\)/);
+  const starterSection = index.match(/<section class="archive-group" aria-labelledby="archive-first-lab">(.*?)<\/section>/s)?.[1];
+  assert.ok(starterSection);
+  assert.match(index, /href="#archive-first-lab"/);
+  assert.deepEqual([...starterSection.matchAll(/href="#archive-lab-([^"]+)"/g)].map(match => match[1])
+    .filter(slug => slug !== 'log-title'), [git.slug, python.slug]);
+  assert.match(starterSection, /href="#archive-lab-log-title"/);
+  assert.doesNotMatch(starterSection, /https?:|href="\//);
+  assert.match(readTextFile(materials, 'README.md'), /ابدأ بمختبر صغير حسب الأداة المتوفرة/);
+
   const picker = index.match(/<nav aria-label="اختَر المختبر حسب رقم الموضوع"[^>]*>(.*?)<\/nav>/s)?.[1];
   assert.ok(picker);
   assert.deepEqual([...picker.matchAll(/href="#archive-lab-([^"]+)"/g)].map(match => match[1]), [git.slug, python.slug]);
@@ -466,6 +475,7 @@ test('local lab indexes only reference included authored lesson targets, not sta
   const buildLab = all.find(item => item.slug === 'vercel-frontend-deployment')!;
   const buildOnly = readTextFile(buildCourseMaterialsExportFiles('2026-12-23T00:00:00Z', [buildLab], [], [], []), 'index.html');
   assert.match(buildOnly, /id="archive-lab-runtime-build"/);
+  assert.doesNotMatch(buildOnly, /archive-first-lab/);
   assert.match(buildOnly, /مشروع App Router تدريبيًا مستقلًا/);
   assert.doesNotMatch(buildOnly, /archive-lab-runtime-(python|framework|bash|node|browser)/);
   assert.match(buildOnly, /lesson\.html#next-public-build-proof/);
@@ -508,7 +518,8 @@ test('local lab indexes only reference included authored lesson targets, not sta
   const partial = buildCourseMaterialsExportFiles('2026-12-23T00:00:00Z', [
     { ...python, htmlContent: python.htmlContent.replace('id="python-type-hints-lab"', 'id="removed-lab-target"') },
   ], [], [], []);
-  assert.doesNotMatch(readTextFile(partial, 'index.html'), /archive-local-labs/);
+  assert.doesNotMatch(readTextFile(partial, 'index.html'), /archive-local-labs|archive-first-lab/);
+  assert.doesNotMatch(readTextFile(partial, 'README.md'), /ابدأ بمختبر صغير حسب الأداة المتوفرة/);
   const partialAvailability = JSON.parse(readTextFile(partial, 'resources/availability-manifest.json'));
   assert.deepEqual(partialAvailability.includedLocalLabExamples, []);
   assert.equal(partialAvailability.includedLocalLabWorksheet, null);

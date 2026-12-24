@@ -9,7 +9,7 @@ import { PROMPT_LIBRARY } from '../src/lib/promptLibrary';
 import { dashboardPromptPath, dashboardPromptRevision } from '../src/lib/dashboardPromptPayload';
 import { PRODUCTION_WORKSHEET_TEXT } from '../src/data/productionWorksheets';
 import { PRODUCTION_WORKSHEETS } from '../src/lib/productionAnchors';
-import { LAB_RUNTIME_GROUPS, LOCAL_LABS, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, LOCAL_LAB_STARTING_QUESTIONS, LOCAL_LAB_QUESTION_GROUPS } from '../src/data/localLabs';
+import { LAB_RUNTIME_GROUPS, LOCAL_LABS, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, LOCAL_LAB_STARTING_QUESTIONS, LOCAL_LAB_QUESTION_GROUPS, LOCAL_LAB_STARTER_OPTIONS } from '../src/data/localLabs';
 
 test('the seven production worksheets, portfolio index and four original prompts open from the extracted archive offline', async ({ page, browser }, testInfo) => {
   await page.goto('/dashboard');
@@ -475,7 +475,53 @@ test.describe('Learner dashboard and export', () => {
     }
     const archiveContext = await browser.newContext({ offline: true, javaScriptEnabled: false, viewport: { width: 360, height: 800 } });
     const reader = await archiveContext.newPage();
-    await reader.goto(pathToFileURL(testInfo.outputPath('opened-materials', 'index.html')).href);
+    const localIndex = pathToFileURL(testInfo.outputPath('opened-materials', 'index.html')).href;
+    await reader.setViewportSize({ width: 320, height: 800 });
+    await reader.goto(localIndex);
+    const starterJump = reader.getByRole('link', { name: 'ابدأ بمختبر صغير حسب الأداة المتوفرة', exact: true });
+    expect((await starterJump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await starterJump.press('Enter');
+    await expect(reader).toHaveURL(/index\.html#archive-first-lab$/);
+    const starterTitle = reader.locator('#archive-first-lab');
+    const starterSection = reader.getByRole('region', { name: 'جرّب مختبرًا صغيرًا قبل مشروعك', exact: true });
+    await expect(starterTitle).toBeFocused();
+    await expect(starterTitle).toBeInViewport();
+    await expect(starterSection.getByRole('listitem')).toHaveCount(4);
+    for (const [index, option] of LOCAL_LAB_STARTER_OPTIONS.entries()) {
+      const lab = LOCAL_LABS.find(item => item.slug === option.slug)!;
+      const card = starterSection.getByRole('listitem').nth(index);
+      await expect(card).toContainText(option.question);
+      await expect(card).toContainText(lab.runtime);
+      await expect(card).toContainText(lab.limit);
+      const shortcut = card.getByRole('link');
+      expect((await shortcut.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await expect(shortcut).toHaveAttribute('href', '#archive-lab-' + lab.slug);
+      await expect(shortcut).toHaveAccessibleDescription(/حدود التجربة/);
+      await shortcut.press('Enter');
+      const directoryLink = reader.locator('#archive-lab-' + lab.slug);
+      await expect(directoryLink).toBeFocused();
+      await expect(directoryLink).toBeInViewport();
+      await expect(directoryLink).toHaveAttribute('href', './' + 'course/topics/' + lab.slug + '/lesson.html#' + lab.anchor);
+      await directoryLink.press('Enter');
+      await expect(reader).toHaveURL(localIndex.replace(/index\.html$/, 'course/topics/' + lab.slug + '/lesson.html#' + lab.anchor));
+      await expect(reader.locator('#' + lab.anchor)).toBeFocused();
+      await expect(reader.locator('#' + lab.anchor)).toBeInViewport();
+      await reader.locator('#' + lab.anchor).locator('..').getByRole('link', { name: 'ارجع لنفس المختبر في فهرس الحزمة' }).press('Enter');
+      await expect(directoryLink).toBeFocused();
+      await reader.goto(localIndex + '#archive-first-lab');
+      await expect(starterTitle).toBeInViewport();
+    }
+    await expect(starterSection).toContainText('مش دليل إن مشروعك نجح');
+    await expect(starterSection).toContainText('لم يُنفّذ');
+    const firstLog = starterSection.getByRole('link', { name: 'افتح سجل أول تجربة', exact: true });
+    await firstLog.press('Enter');
+    await expect(reader.locator('#archive-lab-log-title')).toBeFocused();
+    await reader.getByRole('link', { name: 'افتح سجل المختبر المرفق: ' + LOCAL_LAB_LOG_FILENAME, exact: true }).press('Enter');
+    await expect(reader).toHaveURL(pathToFileURL(testInfo.outputPath('opened-materials', labLogPath)).href);
+    await expect(reader.locator('body')).toContainText('حالة التنفيذ: لم يُنفّذ');
+    await reader.goto(localIndex + '#archive-first-lab');
+    expect(await reader.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await reader.setViewportSize({ width: 360, height: 800 });
     await reader.getByRole('link', { name: 'مختبرات التشغيل المحلي', exact: true }).press('Enter');
     const labDirectory = reader.getByRole('region', { name: 'مختبرات التشغيل المحلي (28)', exact: true });
     await expect(labDirectory.getByRole('heading', { level: 2 })).toBeFocused();

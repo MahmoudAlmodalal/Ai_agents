@@ -7,7 +7,7 @@ import { formatPortfolioEvidenceSheet, PORTFOLIO_SHEET_FILENAME } from '@/src/da
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import { AGENT_TASK_REVIEW_FILENAME, AGENT_TASK_REVIEW_TEXT, hasAgentTaskReviewLabs } from '@/src/data/agentTaskReview';
 import { LAB_EVIDENCE_ACTIVITY_FILENAME, LAB_EVIDENCE_HOST_TEXT, hasLabEvidenceRounds } from '@/src/data/labEvidenceActivity';
-import { includedLocalLabs, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, localLabRuntimeGroups, localLabStartingQuestions, localLabQuestionGroups, localLabsByTopicNumber } from '@/src/data/localLabs';
+import { includedLocalLabs, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, localLabRuntimeGroups, localLabStartingQuestions, localLabQuestionGroups, localLabsByTopicNumber, localLabStarterOptions } from '@/src/data/localLabs';
 import { PRODUCTION_WORKSHEETS, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import { archivePracticeSheet, renderArchivePracticeSheet } from '@/src/lib/archivePracticeSheet';
 import type { PracticalAssessmentRecord, QuizAttemptRecord, TopicLearningContent } from '@/src/types/learning';
@@ -592,6 +592,7 @@ function courseArchiveIndex(groups: CourseArchiveGroup[], includePracticeSheet: 
   const label = (group: typeof groups[number]) => `${group.number ? `<bdi>${escapeHtmlText(group.number)}</bdi> · ` : ''}${escapeHtmlText(group.title)}`;
   const labs = includedLocalLabs(groups.flatMap(group => group.topics));
   const runtimeGroups = localLabRuntimeGroups(labs);
+  const starterLabs = localLabStarterOptions(labs);
   const startingQuestions = localLabStartingQuestions(labs);
   const questionGroups = localLabQuestionGroups(startingQuestions);
   const numberedLabs = localLabsByTopicNumber(labs);
@@ -680,6 +681,7 @@ ${numberIndex ? '<a class="back-link" href="#archive-number-index">ارجع لف
 <body><main><h1>فهرس مواد المسار</h1>
 <p>فكّ ضغط الحزمة أولًا واترك المجلدات في أماكنها. هذه روابط لقراءة الدروس من الملفات المحلية. ما هو مرفق في الحزمة يفتح كملف محلي. إذا ظهر «على الموقع» داخل درس، افتح المسار المذكور من موقع المسار.</p>
 ${includePracticeSheet ? `<aside class="archive-group" aria-label="بداية اختيارية"><a class="back-link" href="${archivePracticeSheet.path}">${archivePracticeSheet.title}</a><p>تمرين قصير على دليل اختبار واحد، مع مساحة للكتابة على الورق.</p></aside>` : ''}
+${starterLabs.length ? '<aside class="archive-group" aria-label="أول مختبر"><a class="back-link" href="#archive-first-lab">ابدأ بمختبر صغير حسب الأداة المتوفرة</a><p>اختَر تجربة واحدة من المختبرات المرفقة. ما بتحتاج مشروعًا كاملًا للبدء.</p></aside>' : ''}
 <nav aria-label="أقسام الحزمة"><a href="#archive-resource-scope">شو بيفتح بدون نت؟</a> · <a href="#drafts">مسودات Markdown</a> · <a href="#production-worksheets">قوالب محاضرات الإنتاج</a>${labs.length ? ' · <a href="#archive-local-labs">مختبرات التشغيل المحلي</a>' : ''}${corePromptLinks.length ? ' · <a href="#original-core-prompts">البرومبتات الأصلية الأساسية</a>' : ''} · <a href="#lessons">الدروس</a>${numberIndex ? ' · <a href="#archive-number-index">أرقام المواضيع</a>' : ''}</nav>
 ${numberIndex}
 <aside class="archive-group" aria-labelledby="archive-resource-scope">
@@ -729,6 +731,21 @@ ${corePromptLinks.length ? `<section class="archive-group" aria-labelledby="orig
  ${labs.length ? `<section class="archive-group" aria-labelledby="archive-local-labs">
 <h2 id="archive-local-labs" tabindex="-1">مختبرات التشغيل المحلي (${labs.length})</h2>
 <p>هاي أمثلة بكود كامل موجود داخل شروحات الدروس المرفقة، وليست ملفات تنفيذ مستقلة. افتح الرابط واقرأ تعليمات المختبر وحدّد الكود للنسخ إلى ملف تدريبي جديد. لازم تكون الأداة المطلوبة مثبّتة على جهازك؛ بعض المختبرات تحتاج مشروع تدريب مهيأ بالاعتماديات. فتح الرابط لا يشغّل شيئًا ولا يثبت إنك اختبرت مشروعك.</p>
+${starterLabs.length ? `<section class="archive-group" aria-labelledby="archive-first-lab">
+<h3 id="archive-first-lab" tabindex="-1">جرّب مختبرًا صغيرًا قبل مشروعك</h3>
+<p>هاي خيارات بداية من الملفات المتوفرة في هذه الحزمة. اقرأ البطاقة والكود قبل التشغيل؛ اختَر الأداة المثبّتة عندك بدل تثبيت كل الأدوات.</p>
+<ul class="group-links">${starterLabs.map(({ question, lab }) => `<li>
+<strong>${escapeHtmlText(question)}</strong>
+<div id="archive-starter-scope-${escapeHtmlAttribute(lab.number)}">
+<p>البيئة: <bdi dir="ltr">${escapeHtmlText(lab.runtime)}</bdi></p>
+<p>شو تقيس: ${escapeHtmlText(lab.evidence)}</p>
+<p>حدود التجربة: ${escapeHtmlText(lab.limit)}</p></div>
+<a class="back-link" href="#${escapeHtmlAttribute(archiveLabRowId(lab.slug))}" aria-describedby="archive-starter-scope-${escapeHtmlAttribute(lab.number)}"><bdi dir="ltr">${escapeHtmlText(lab.number)}</bdi> · ${escapeHtmlText(lab.name)}</a>
+</li>`).join('')}</ul>
+<p>اكتب المتوقع، واستخدم مجلدًا وبيانات تدريب منفصلين. إذا تعذّر تشغيل الأداة سجّل «لم يُنفّذ». النجاح في المختبر مش دليل إن مشروعك نجح، والحزمة ليست مشروعًا قابلًا للتشغيل تلقائيًا.</p>
+<a class="back-link" href="#archive-lab-log-title">افتح سجل أول تجربة</a>
+<a class="back-link" href="#archive-local-labs">ارجع لكل المختبرات حسب البيئة</a>
+</section>` : ''}
 <nav aria-label="اختَر بيئة المختبر">${runtimeGroups.map(group => `<a class="back-link" href="#archive-lab-runtime-${group.id}"><bdi dir="ltr">${group.label}</bdi> (${group.members.length})</a>`).join('')}</nav>
 <p>الفهرس لا يفحص الجهاز. أوامر الإصدارات للقراءة فقط، شغّل المناسب وقارن بالمتطلبات. إذا تعذّر التشغيل اقرأ الشرح وسجّل «لم يُنفّذ».</p>
 ${startingQuestions.length ? `<details>
@@ -755,7 +772,7 @@ ${group.commands.length ? `<details><summary>كيف أتأكّد من أدوات
 <a class="back-link" href="#archive-local-labs">ارجع لاختيار البيئة</a>
 </section>`).join('')}
 <aside aria-labelledby="archive-lab-log-title">
-<h3 id="archive-lab-log-title">سجّل دليل مختبر واحد</h3>
+<h3 id="archive-lab-log-title" tabindex="-1">سجّل دليل مختبر واحد</h3>
 <p>قالب تدريبي فارغ؛ انسخ الملف لكل تشغيل وسجّل توقعاتك والمخرجات الفعلية والحدود. ليس تقرير مشروعك أو سجلًا شخصيًا من المتصفح.</p>
 <a class="back-link worksheet-file-link" href="./${escapeHtmlAttribute(localLabLogResource.path)}">افتح سجل المختبر المرفق: <bdi dir="ltr">${escapeHtmlText(localLabLogResource.filename)}</bdi></a>
 <details><summary>اقرأ القالب قبل فتح الملف</summary><pre tabindex="0" dir="auto" aria-label="نص سجل المختبر الفارغ">${escapeHtmlText(LOCAL_LAB_LOG)}</pre></details>
@@ -816,6 +833,7 @@ export function buildCourseMaterialsExportFiles(
         '- قوالب المحاضرات ١٤–٢٠ موجودة في الفهرس وفي `resources/production-worksheets/`، دون المحاضرات التفاعلية نفسها.',
         '- فهرس أدلة ملف الإنجاز الفارغ ملف منفصل في ' + portfolioEvidenceResource.path + '، ويمكن فتحه من الفهرس قرب القوالب السبعة.',
         ...(availability.includedLocalLabExamples.length ? ['- فهرس مختبرات التشغيل المحلي يوصلك للكود داخل الدروس المرفقة. انسخ الكود إلى ملف تدريبي جديد بعد قراءة التعليمات؛ لا توجد ملفات تنفيذ مستقلة. قالب تسجيل التجربة الفارغ متاح في ' + localLabLogResource.path + '.'] : []),
+        ...(localLabStarterOptions(includedLocalLabs(topics)).length ? ['- افتح خيار «ابدأ بمختبر صغير حسب الأداة المتوفرة» في الفهرس؛ اختَر تجربة واحدة وسجّل المتوقع والمرصود أو لم يُنفّذ. لا تعتبر التدريب فحصًا لمشروعك.'] : []),
         ...(availability.includedLabEvidenceHostCard ? ['- نشاط مزاد الدليل: بطاقة المدرب بأسئلة ومفتاح إجابة في ' + labEvidenceHostResource.path + '.'] : []),
         ...(availability.includedAgentTaskReview ? ['- مراجعة مهمة وكيل واحدة: حالة تدريبية وأسئلة ومفتاح مراجعة في ' + agentTaskReviewResource.path + '.'] : []),
         '- افتح البرومبتات الأصلية الأساسية من الفهرس عند توفرها، أو افتح كل النصوص المرفقة في `prompts/original/`، من غير تعديلات المتعلّم.',
