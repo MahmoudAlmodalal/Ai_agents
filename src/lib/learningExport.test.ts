@@ -1,3 +1,4 @@
+import { STANDALONE_BROWSER_LABS, standaloneBrowserLab, standaloneBrowserLabArchivePath } from '@/src/data/standaloneBrowserLabs';
 import { AGENT_TASK_REVIEW_FILENAME, AGENT_TASK_REVIEW_STEPS, AGENT_TASK_REVIEW_TEXT } from '../data/agentTaskReview';
 import { LAB_EVIDENCE_ACTIVITY_FILENAME, LAB_EVIDENCE_HOST_TEXT, LAB_EVIDENCE_ROUNDS } from '../data/labEvidenceActivity';
 import { formatPortfolioEvidenceSheet } from '../data/productionTrack';
@@ -789,4 +790,38 @@ test('diagram source exercise directory only lists included exact lesson anchors
   assert.doesNotMatch(partial, /plantuml-role-review-example|plantuml-intro\.puml/);
   const withoutAnchor = readTextFile(make([{ ...mermaid, htmlContent: mermaid.htmlContent.replace('id="mermaid-meaning-review-example"', 'id="removed-example"') }]), 'index.html');
   assert.doesNotMatch(withoutAnchor, /archive-diagram-sources/);
+});
+
+test('both archives include only exact validated standalone browser HTML files and matching local links', () => {
+  const topics = getAllTopics().filter(topic => STANDALONE_BROWSER_LABS.some(lab => lab.slug === topic.slug));
+  const publicFiles = buildCourseMaterialsExportFiles(snapshot().generatedAt, topics, [], [], []);
+  const personalFiles = buildLearningExportFiles(snapshot(), topics, [], [], []);
+  const entries = topics.map(topic => standaloneBrowserLab(topic.slug, topic.htmlContent)!);
+  const expected = entries.map(file => ({
+    topicSlug: file.slug, anchor: file.anchor, filename: file.filename,
+    path: standaloneBrowserLabArchivePath(file), source: 'exact-authored-lesson-code', runtime: 'browser', execution: 'manual-open',
+  }));
+  for (const files of [publicFiles, personalFiles]) {
+    const manifest = JSON.parse(readTextFile(files, 'resources/availability-manifest.json'));
+    assert.deepEqual(manifest.includedStandaloneBrowserLabs, expected);
+    assert.equal(manifest.includedLocalLabExamples.length, entries.length);
+    for (const file of entries) {
+      const path = standaloneBrowserLabArchivePath(file);
+      assert.equal(readTextFile(files, path), file.source);
+      const reader = readTextFile(files, `course/topics/${file.slug}/lesson.html`);
+      assert.ok(reader.includes(`href="./labs/${file.filename}"`));
+      assert.match(reader, /فتح الملف يدويًا في المتصفح/);
+      assert.doesNotMatch(reader, /<script\b/);
+    }
+  }
+  const index = readTextFile(publicFiles, 'index.html');
+  assert.match(index, /يتوفر أيضًا 9 ملف HTML تدريبي مستقل/);
+  for (const file of entries) assert.ok(index.includes(`href="./${standaloneBrowserLabArchivePath(file)}"`));
+  assert.ok(!personalFiles.some(file => file.path === 'index.html'));
+  const one = topics[0];
+  const file = entries[0];
+  const partial = buildCourseMaterialsExportFiles(snapshot().generatedAt, [{ ...one, htmlContent: one.htmlContent.replace(`id="${file.anchor}"`, 'id="missing"') }], [], [], []);
+  assert.deepEqual(JSON.parse(readTextFile(partial, 'resources/availability-manifest.json')).includedStandaloneBrowserLabs, []);
+  assert.ok(!partial.some(item => item.path === standaloneBrowserLabArchivePath(file)));
+  assert.doesNotMatch(readTextFile(partial, 'index.html'), /افتح ملف المختبر المرفق/);
 });

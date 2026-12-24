@@ -19,6 +19,7 @@ export function standaloneBrowserLab(slug: string | undefined, html: string) {
   const id = `id="${entry.anchor}"`;
   const slot = `<!-- reader-example-return:${entry.anchor} -->`;
   if (html.split(id).length !== 2 || html.split(slot).length !== 2) return null;
+  if (!new RegExp('<h4\\b[^>]*\\s' + id + '[^>]*>').test(html)) return null;
   const start = html.indexOf(id);
   const end = html.indexOf(slot);
   if (end <= start) return null;
@@ -34,4 +35,8 @@ export function standaloneBrowserLab(slug: string | undefined, html: string) {
   const source = encoded.replace(/&(amp|lt|gt|quot|apos|#39);/g, entity => values[entity]);
   if (!/^<!doctype html>\s*<html\b/i.test(source) || !/<\/html>\s*$/i.test(source)) return null;
   return { ...entry, source, dataUrl: 'data:application/octet-stream;charset=utf-8,' + encodeURIComponent(source) };
+}
+
+export function standaloneBrowserLabArchivePath(file: Pick<typeof STANDALONE_BROWSER_LABS[number], 'slug' | 'filename'>) {
+  return `course/topics/${file.slug}/labs/${file.filename}`;
 }

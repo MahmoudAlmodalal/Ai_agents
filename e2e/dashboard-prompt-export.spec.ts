@@ -734,7 +734,7 @@ test.describe('Learner dashboard and export', () => {
     await reader.getByRole('link', { name: 'مختبرات التشغيل المحلي', exact: true }).press('Enter');
     const labDirectory = reader.getByRole('region', { name: 'مختبرات التشغيل المحلي (56)', exact: true });
     await expect(labDirectory.getByRole('heading', { level: 2 })).toBeFocused();
-    await expect(labDirectory).toContainText('ليست ملفات تنفيذ مستقلة');
+    await expect(labDirectory).toContainText('يتوفر أيضًا 9 ملف HTML تدريبي مستقل');
     const runtimeNav = labDirectory.getByRole('navigation', { name: 'اختَر بيئة المختبر' });
     for (const [index, runtime] of LAB_RUNTIME_GROUPS.entries()) {
       const choice = runtimeNav.getByRole('link').nth(index);

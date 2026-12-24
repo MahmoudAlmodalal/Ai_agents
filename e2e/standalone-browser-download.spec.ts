@@ -53,3 +53,64 @@ for (const javaScriptEnabled of [true, false]) {
     } finally { await context.close(); await runContext?.close(); }
   });
 }
+
+test('both extracted archives include the exact standalone browser lab files and the public directory opens each locally', async ({ page, browser }, testInfo) => {
+  const { spawnSync } = await import('node:child_process');
+  const { standaloneBrowserLabArchivePath } = await import('../src/data/standaloneBrowserLabs');
+  await page.goto('/dashboard');
+  const roots: string[] = [];
+  for (const name of ['تنزيل مواد المسار فقط', 'تنزيل الحزمة مع سجلاتي']) {
+    const button = page.getByRole('button', { name, exact: true });
+    const [download] = await Promise.all([page.waitForEvent('download'), button.click()]);
+    const root = testInfo.outputPath('archive-' + roots.length);
+    const extracted = spawnSync('python3', ['-m', 'zipfile', '-e', await download.path(), root], { encoding: 'utf8' });
+    expect(extracted.status, extracted.stderr).toBe(0);
+    roots.push(root);
+  }
+  const readerContext = await browser.newContext({ offline: true, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  const runContext = await browser.newContext({ offline: true, viewport: { width: 320, height: 800 } });
+  await readerContext.route(/^https?:/, route => route.abort());
+  await runContext.route(/^https?:/, route => route.abort());
+  try {
+    const reader = await readerContext.newPage();
+    const runner = await runContext.newPage();
+    const errors: string[] = [];
+    const network: string[] = [];
+    runner.on('pageerror', error => errors.push(error.message));
+    runner.on('request', request => { if (/^https?:/.test(request.url())) network.push(request.url()); });
+    for (const root of roots) {
+      const manifest = JSON.parse(readFileSync(root + '/resources/availability-manifest.json', 'utf8'));
+      expect(manifest.includedStandaloneBrowserLabs).toHaveLength(9);
+      for (const lab of STANDALONE_BROWSER_LABS) {
+        const path = standaloneBrowserLabArchivePath(lab);
+        expect(manifest.includedStandaloneBrowserLabs).toContainEqual({
+          topicSlug: lab.slug, anchor: lab.anchor, filename: lab.filename, path,
+          source: 'exact-authored-lesson-code', runtime: 'browser', execution: 'manual-open',
+        });
+        const source = readFileSync(root + '/' + path);
+        await reader.goto(pathToFileURL(root + '/course/topics/' + lab.slug + '/lesson.html').href + '#' + lab.anchor);
+        const section = reader.locator(`[aria-labelledby="${lab.anchor}"]`);
+        expect(source).toEqual(Buffer.from((await section.locator('pre code').textContent())!, 'utf8'));
+        const link = section.getByRole('link', { name: 'افتح ملف المختبر المرفق: ' + lab.filename, exact: true });
+        await expect(link).toHaveAttribute('href', './labs/' + lab.filename);
+        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        // The personal ZIP has the same source bytes, but no public index.
+        if (root === roots[1]) {
+          expect(source).toEqual(readFileSync(roots[0] + '/' + path));
+          continue;
+        }
+        await runner.goto(pathToFileURL(root + '/index.html').href + '#archive-local-labs');
+        const directory = runner.getByRole('region', { name: 'مختبرات التشغيل المحلي (56)' });
+        const runLink = directory.getByRole('link', { name: 'افتح ملف المختبر المرفق: ' + lab.filename, exact: true });
+        await expect(runLink).toHaveAttribute('href', './' + path);
+        await runLink.press('Enter');
+        await expect(runner).toHaveURL(pathToFileURL(root + '/' + path).href);
+        await expect(runner.locator('html')).toHaveAttribute('lang', 'ar');
+        await expect(runner.locator('body')).toBeVisible();
+        expect(await runner.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      }
+    }
+    expect(errors).toEqual([]);
+    expect(network).toEqual([]);
+  } finally { await readerContext.close(); await runContext.close(); }
+});
