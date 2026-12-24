@@ -126,6 +126,7 @@ test('explicit lab recovery uses only a known indexed topic target and separates
     { slug: 'use-case-diagram', title: 'Use Case', number: '11', localLabAnchor: 'use-case-relations-local-lab' },
     { slug: 'activity-diagram', title: 'Activity', number: '12', localLabAnchor: 'activity-join-local-lab' },
     { slug: 'state-diagram', title: 'State', number: '13', localLabAnchor: 'state-transition-local-lab' },
+    { slug: 'dbml-dbdiagram-io', title: 'DBML', number: '15', localLabAnchor: 'dbml-relationship-local-lab' },
     { slug: 'sequence-diagram-modeling', title: 'Sequence', number: '16', localLabAnchor: 'sequence-message-local-lab' },
     { slug: 'class-diagram-design', title: 'Class', number: '17', localLabAnchor: 'class-operation-local-lab' },
     { slug: 'ui-ux-roles-navigation', title: 'UI/UX', number: '18', localLabAnchor: 'role-navigation-local-lab' },
@@ -154,6 +155,7 @@ test('explicit lab recovery uses only a known indexed topic target and separates
   assert.equal(matchLocalLabRecovery('مختبر ١١', sample)?.href, '/learn/use-case-diagram#use-case-relations-local-lab');
   assert.equal(matchLocalLabRecovery('مختبر ١٢', sample)?.href, '/learn/activity-diagram#activity-join-local-lab');
   assert.equal(matchLocalLabRecovery('مختبر ١٣', sample)?.href, '/learn/state-diagram#state-transition-local-lab');
+  assert.equal(matchLocalLabRecovery('مختبر ١٥', sample)?.href, '/learn/dbml-dbdiagram-io#dbml-relationship-local-lab');
   assert.equal(matchLocalLabRecovery('مختبر ١٦', sample)?.href, '/learn/sequence-diagram-modeling#sequence-message-local-lab');
   assert.equal(matchLocalLabRecovery('مختبر ١٧', sample)?.href, '/learn/class-diagram-design#class-operation-local-lab');
   assert.equal(matchLocalLabRecovery('مختبر ١٨', sample)?.href, '/learn/ui-ux-roles-navigation#role-navigation-local-lab');
