@@ -48,7 +48,10 @@ test('starter choices use four distinct available runtime families and omit miss
   assert.match(labs[0].runNote ?? '', /demo_rehearsal_lab\.html/);
   assert.match(labs[0].runNote ?? '', /JavaScript مفعّلة/);
   assert.match(labs[0].runNote ?? '', /لم يُنفّذ/);
-  assert.ok(labs.slice(1).every(item => item.runNote === undefined));
+  assert.match(labs[1].runNote, /bash git_local_lab\.sh/);
+  assert.match(labs[2].runNote, /python quantity_lab\.py/);
+  assert.match(labs[3].runNote, /node json_list_lab\.mjs/);
+  assert.ok(labs.every(item => item.runNote.includes('لم يُنفّذ')));
   assert.equal(new Set(labs.map(({ lab }) => lab.slug)).size, 4);
   const subset = includedLocalLabs([
     { slug: 'python-backend-foundation', number: '38', htmlContent: '<h4 id="python-type-hints-lab">example</h4>' },

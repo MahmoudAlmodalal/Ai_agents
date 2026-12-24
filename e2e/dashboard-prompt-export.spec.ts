@@ -531,10 +531,8 @@ test.describe('Learner dashboard and export', () => {
       await expect(card).toContainText(option.question);
       await expect(card).toContainText(lab.runtime);
       await expect(card).toContainText(lab.limit);
-      if ('runNote' in option) {
-        await expect(card).toContainText('قراءة أم تشغيل؟');
-        await expect(card).toContainText(option.runNote);
-      } else await expect(card.getByText('قراءة أم تشغيل؟', { exact: true })).toHaveCount(0);
+      await expect(card).toContainText('قراءة أم تشغيل؟');
+      await expect(card).toContainText(option.runNote);
       const shortcut = card.getByRole('link');
       expect((await shortcut.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await expect(shortcut).toHaveAttribute('href', '#archive-lab-' + lab.slug);
@@ -601,6 +599,59 @@ test.describe('Learner dashboard and export', () => {
           expect(networkRequests).toEqual([]);
           expect(await fixture.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
         } finally { await fixtureContext.close(); }
+      } else {
+        // Copy the exact archived code into fresh local training files, never
+        // run the printed shell fragment in the course checkout.
+        const source = await reader.locator('#' + lab.anchor).locator('..').locator('pre code').textContent();
+        expect(source).toBeTruthy();
+        const directory = testInfo.outputPath('separate-training-fixture', lab.slug);
+        mkdirSync(directory, { recursive: true });
+        const env: NodeJS.ProcessEnv = {
+          NODE_ENV: 'test', PATH: process.env.PATH!, HOME: directory, TMPDIR: directory,
+          GIT_ALLOW_PROTOCOL: 'file', PYTHONNOUSERSITE: '1',
+        };
+        if (lab.slug === 'github-docs-collaboration') {
+          const file = directory + '/git_local_lab.sh';
+          expect(source).toContain('lab=$(mktemp -d)');
+          expect(source).toContain('git -C "$lab/work" remote add origin "$lab/remote.git"');
+          expect(source).not.toMatch(/https?:\/\/|git push --force|rm -rf/);
+          writeFileSync(file, source!, 'utf8');
+          const run = spawnSync('bash', [file], { cwd: directory, env, encoding: 'utf8', timeout: 15000 });
+          expect(run.status, run.stderr).toBe(0);
+          const lines = run.stdout.trim().split('\n');
+          const localRefs = lines.filter(line => /^[a-f0-9]{40,64}$/.test(line));
+          const remoteRefs = lines.flatMap(line => line.match(/^([a-f0-9]{40,64})\trefs\/heads\/docs\/srs-specification$/)?.[1] ?? []);
+          expect(lines).toContain('No matching ref (exit 2)');
+          expect(lines).toContain('End of local exercise; no GitHub upload');
+          expect(localRefs).toHaveLength(3);
+          expect(localRefs[0]).toBe(localRefs[1]);
+          expect(localRefs[2]).not.toBe(localRefs[0]);
+          expect(remoteRefs).toEqual([localRefs[0], localRefs[0]]);
+          const trainingDir = lines.find(line => line.startsWith('Training folder: '))!.slice('Training folder: '.length);
+          expect(trainingDir.startsWith(directory + '/')).toBe(true);
+          expect(readFileSync(trainingDir + '/work/docs/SRS.md', 'utf8')).toBe('Decision A\nDecision B\n');
+        } else if (lab.slug === 'python-backend-foundation') {
+          const file = directory + '/quantity_lab.py';
+          expect(source).toContain('type(raw) is not int');
+          writeFileSync(file, source!, 'utf8');
+          const run = spawnSync('python3', [file], { cwd: directory, env, encoding: 'utf8', timeout: 5000 });
+          expect(run.status, run.stderr).toBe(0);
+          expect(run.stdout.trim().split('\n')).toEqual([
+            'Hint only: Quantity: abc', '2: accept', '"2": reject', 'true: reject',
+            '0: reject', '-1: reject', '2.5: reject', 'null: reject',
+          ]);
+        } else if (lab.slug === 'typescript-types') {
+          const file = directory + '/json_list_lab.mjs';
+          expect(source).toContain('Number.isSafeInteger(value.availableQuantity)');
+          writeFileSync(file, source!, 'utf8');
+          const run = spawnSync(process.execPath, [file], { cwd: directory, env, encoding: 'utf8', timeout: 5000 });
+          expect(run.status, run.stderr).toBe(0);
+          expect(run.stdout.trim().split('\n')).toEqual([
+            'Malformed invalid-json no list', 'Null contract-error no list', 'Wrong envelope contract-error no list',
+            'Empty empty []', 'Zero stock ready [["A",0]]', 'Mixed invalid contract-error no list',
+            'Missing field contract-error no list', 'Two valid ready [["A",0],["B",3]]',
+          ]);
+        } else throw new Error('Unreviewed starter fixture: ' + lab.slug);
       }
       await reader.locator('#' + lab.anchor).locator('..').getByRole('link', { name: 'ارجع لنفس المختبر في فهرس الحزمة' }).press('Enter');
       await expect(directoryLink).toBeFocused();

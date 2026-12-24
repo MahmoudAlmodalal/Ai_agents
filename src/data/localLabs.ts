@@ -53,15 +53,18 @@ export const LOCAL_LABS = [
 export const LOCAL_LAB_STARTER_OPTIONS = [
   { slug: 'project-demo-day', question: 'عندي متصفح ومحرّر نصوص: كيف أبدأ كل تجربة من حالة معلومة؟',
     runNote: 'بتقدر تقرأ الكود بدون JavaScript. لتشغيل التجربة انسخه إلى ملف HTML تدريبي جديد اسمه demo_rehearsal_lab.html وافتحه بمتصفح فيه JavaScript مفعّلة. الملف التدريبي لا يحتاج إنترنت. إذا قرأت فقط أو كانت JavaScript معطّلة، سجّل «لم يُنفّذ».' },
-  { slug: 'github-docs-collaboration', question: 'عندي Git: هل تسجيل التغيير محليًا يوصّله إلى مستودع آخر؟' },
-  { slug: 'python-backend-foundation', question: 'عندي Python: هل التلميح النوعي يمنع قيمة خاطئة وقت التشغيل؟' },
-  { slug: 'typescript-types', question: 'عندي Node.js: هل JSON صالح يعني أن البيانات تطابق العقد؟' },
-] as const satisfies readonly { slug: typeof LOCAL_LABS[number]['slug']; question: string; runNote?: string }[];
+  { slug: 'github-docs-collaboration', question: 'عندي Git: هل تسجيل التغيير محليًا يوصّله إلى مستودع آخر؟',
+    runNote: 'احفظ المقطع الكامل في ملف تدريبي جديد مثل git_local_lab.sh وشغّل bash git_local_lab.sh من مجلد تدريب مستقل. المقطع ينشئ مستودعين مؤقتين محليين؛ ما تقتطع أمر Push، وما في رفع إلى GitHub. إذا قرأت فقط، سجّل «لم يُنفّذ».' },
+  { slug: 'python-backend-foundation', question: 'عندي Python: هل التلميح النوعي يمنع قيمة خاطئة وقت التشغيل؟',
+    runNote: 'احفظ الكود في ملف تدريبي جديد اسمه quantity_lab.py وشغّل python quantity_lab.py أو python3 quantity_lab.py بدون خيار -O. لا تحتاج حزمًا إضافية أو قاعدة بيانات. إذا قرأت فقط، سجّل «لم يُنفّذ».' },
+  { slug: 'typescript-types', question: 'عندي Node.js: هل JSON صالح يعني أن البيانات تطابق العقد؟',
+    runNote: 'احفظ الكود في ملف تدريبي جديد اسمه json_list_lab.mjs وشغّل node json_list_lab.mjs. هذا فحص JavaScript وقت التشغيل، لا مترجم TypeScript ولا طلب API ولا يحتاج حزم npm. إذا قرأت فقط، سجّل «لم يُنفّذ».' },
+] as const satisfies readonly { slug: typeof LOCAL_LABS[number]['slug']; question: string; runNote: string }[];
 
 export function localLabStarterOptions<T extends { slug: string }>(labs: readonly T[]) {
   return LOCAL_LAB_STARTER_OPTIONS.flatMap(option => {
     const lab = labs.find(item => item.slug === option.slug);
-    return lab ? [{ question: option.question, runNote: 'runNote' in option ? option.runNote : undefined, lab }] : [];
+    return lab ? [{ question: option.question, runNote: option.runNote, lab }] : [];
   });
 }
 
