@@ -135,3 +135,5 @@ export const LEARNING_CONTENT_GROUP_B_18: Record<string, TopicLearningContent> =
 for (const content of Object.values(LEARNING_CONTENT_GROUP_B_18)) content.contentVersion = 2;
 
 LEARNING_CONTENT_GROUP_B_18['backend-database-deployment'].contentVersion = 5;
+
+LEARNING_CONTENT_GROUP_B_18['vercel-frontend-deployment'].contentVersion = 3;

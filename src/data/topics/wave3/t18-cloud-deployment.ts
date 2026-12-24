@@ -50,6 +50,57 @@ export const topic52VercelHtml = `
     <p class="leading-7 text-[var(--text-muted)]">هذا مثال اسم وعنوان عام للتوضيح؛ استبدل النطاق بعنوان API مشروعك بعد نشره. لا تضع قيمة سرية في هذا المتغير أو في ملف يصل إلى Git.</p>
   </div>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="next-public-build-proof">
+    <h4 id="next-public-build-proof" class="text-lg font-black">مختبر Next.js: غيّرت متغير البيئة، ليش المتصفح لسه شايف القديم؟</h4>
+    <p class="mt-2 leading-7">نفترض قيمة عامة تدريبية تمثّل هدف المعاينة، مش رابط API حقيقي. لما يكون الاستخدام مباشرًا مثل <bdi dir="ltr"><code>process.env.NEXT_PUBLIC_LAB_TARGET</code></bdi> في كود العميل، Next.js يضمّن القيمة في حزمة المتصفح وقت بناء الإنتاج. تغيير بيئة أمر تشغيل النسخة المبنية لا يعيد كتابة الحزمة السابقة.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> لو البناء أخذ preview-v1 ثم بدأنا تشغيل نفس البناء بقيمة preview-v2، ماذا يظهر بعد ضغط الزر؟ وماذا يتغير بعد إعادة البناء بالقيمة الجديدة؟</p>
+    <p class="mt-2 leading-7">استخدم مشروع Next.js تدريبيًا جديدًا ومستقلًا بنظام App Router ومع ملف قفل وتهيئة <code dir="ltr">npm run build</code> و<code dir="ltr">npm run start</code> جاهزين. لا تغيّر صفحة مشروعك الأصلي ولا تستخدم إعدادات Vercel حقيقية. في المشروع التدريبي ضع الكود في <bdi dir="ltr"><code>app/page.jsx</code></bdi> (أو مسار <code dir="ltr">src/app/page.jsx</code> إن اخترت src، واستبدل صفحة البدء التدريبية المقابلة فقط). تأكد أن مشروع التدريب يحوي Root Layout. الزر يقرأ القيمة في معالج النقر داخل المتصفح، ولا يجري اتصال API.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">JSX · app/page.jsx · مشروع مستقل</span><button class="copy-btn" type="button" aria-label="نسخ صفحة فحص قيمة البناء">نسخ</button></div>
+      <pre class="code-content"><code>"use client";
+
+import { useState } from "react";
+
+export default function Page() {
+  const [seen, setSeen] = useState(null);
+
+  return (
+    &lt;main&gt;
+      &lt;h1&gt;فحص قيمة البناء&lt;/h1&gt;
+      &lt;button type="button" onClick={() =&gt; {
+        setSeen(process.env.NEXT_PUBLIC_LAB_TARGET ?? "missing");
+      }}&gt;
+        اعرض قيمة المتصفح
+      &lt;/button&gt;
+      &lt;p role="status" dir="ltr"&gt;{seen ?? "Not checked"}&lt;/p&gt;
+    &lt;/main&gt;
+  );
+}</code></pre>
+    </div>
+    <p class="mt-2 leading-7">شغّل أوامر Linux/macOS/WSL الآتية من مجلد التدريب بعد تجهيز اعتمادياته. اختر منفذًا محليًا غير مستخدم مثل 3100. بعد البناء الأول والتشغيل، افتح <bdi dir="ltr"><code>http://127.0.0.1:3100</code></bdi> واضغط الزر. أوقف فقط خادم التدريب الجاري عبر Ctrl+C قبل تنفيذ السطرين التاليين. لا تستخدم next dev لهذا الفحص.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Shell · جولتان منفصلتان (قيمة عامة فقط)</span><button class="copy-btn" type="button" aria-label="نسخ أوامر جولتي البناء">نسخ</button></div>
+      <pre class="code-content"><code># Round 1: build v1, start with v2.
+NEXT_PUBLIC_LAB_TARGET=preview-v1 npm run build
+NEXT_PUBLIC_LAB_TARGET=preview-v2 npm run start -- --hostname 127.0.0.1 --port 3100
+
+# Observe the button in a fresh browser, then stop this lab server.
+# Only then run round 2: rebuild v2, start v2.
+NEXT_PUBLIC_LAB_TARGET=preview-v2 npm run build
+NEXT_PUBLIC_LAB_TARGET=preview-v2 npm run start -- --hostname 127.0.0.1 --port 3100</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">شو ننتظر من الجولتين؟</summary>
+      <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>بناء v1 + تشغيل v2</strong><p>نضغط الزر في صفحة جديدة؛ نتوقع <bdi dir="ltr"><code>preview-v1</code></bdi>، ليست قيمة أمر التشغيل.</p></div>
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>بناء جديد v2 + تشغيل v2</strong><p>نعيد فتح صفحة في متصفح جديد ونضغط الزر؛ نتوقع <bdi dir="ltr"><code>preview-v2</code></bdi>.</p></div>
+      </div>
+      <p class="mt-2 leading-7">سجّل إصدار Next.js، وقيمة البناء والتشغيل والنتيجة الفعلية لكل جولة. إذا لم تنفّذ جولة فاكتب Not Run. هذا الفحص لقيمة عامة مضمّنة في كود العميل؛ لا يثبت أن كل متغيرات خادم Next.js تُحسَم وقت البناء.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>في النشر:</strong> افحص بيئة Preview أو Production المرتبطة بالإصدار قبل البناء، وأنشئ نشرًا جديدًا بعد تعديل القيمة العامة. افتح رابط النسخة الصحيحة وراجع وجهة طلب قراءة مأذون في Network، لا تعتمد على نجاح build أو رابط الصفحة. لا تعرض أسرارًا أو تتصل ببيئة فعلية في هذا المختبر. تشغيل Next محليًا ليس نشرًا على Vercel أو فحصًا لقاعدة أو API تعمل. <a href="https://nextjs.org/docs/app/guides/environment-variables" class="underline">مرجع Next.js لقيم البناء</a> · <a href="https://vercel.com/docs/environment-variables/managing-environment-variables" class="underline">مرجع Vercel لتغيير البيئة وإعادة النشر</a>.</p>
+    <!-- reader-example-return:next-public-build-proof -->
+  </section>
+
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. افحص رابط النشر وHTTPS والسجلات</h3>
     <ul class="list-disc list-inside space-y-2 text-sm sm:text-base leading-7 text-[var(--text-muted)] pr-4">
@@ -321,7 +372,7 @@ export const t18Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist'],
     diagramCount: 0,
     promptCount: 0,
-    codeSnippetCount: 1,
+    codeSnippetCount: 3,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic52VercelHtml),
     htmlContent: topic52VercelHtml,

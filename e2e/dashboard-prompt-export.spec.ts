@@ -2372,6 +2372,7 @@ test('extracted lessons have their own authored example index with native return
       ['integrated-project-qa', ['qa-filtered-test-evidence', 'qa-row-action-name-proof', 'qa-keyboard-issue-example']],
       ['docker-container-workflow', ['docker-build-vs-running', 'docker-volume-restart-title', 'docker-compose-config-proof']],
       ['linux-server-operations', ['linux-umask-local-lab', 'linux-parent-traversal-proof']],
+      ['vercel-frontend-deployment', ['next-public-build-proof']],
     ] as const;
     for (const [slug, ids] of cases) {
       const file = lesson(slug);
@@ -2390,7 +2391,7 @@ test('extracted lessons have their own authored example index with native return
         const heading = reader.locator('#' + id);
         await expect(heading).toBeFocused();
         await expect(heading).toBeInViewport();
-        if (slug === 'srs' || id === 'migration-unique-local-lab' || id === 'react-list-key-identity' || id === 'tailwind-focus-order-proof' || id === 'next-navigation-state-example' || id === 'frontend-task-readiness-example' || id === 'ux-contrast-rounding-proof' || id === 'spec-change-impact-example' || id === 'frontend-empty-vs-failure' || id === 'python-type-hints-lab' || id === 'python-runtime-mode-proof' || id === 'postgres-uri-encoding-proof' || id === 'api-request-contract-proof' || id === 'api-pagination-tie-local-lab' || id === 'django-choices-constraint-proof' || id === 'fastapi-strict-contract-proof' || id === 'auth-current-role-local-lab' || id === 'auth-scoped-pages-proof' || id === 'services-transaction-rollback-lab' || id === 'services-on-commit-proof' || id === 'fetch-status-local-lab' || id === 'api-replay-key-proof' || id === 'test-rejection-snapshot-proof' || id === 'db-query-count-lab' || id === 'db-index-plan-proof' || id === 'cache-aside-clock-local-lab' || id === 'cache-late-refill-proof' || id === 'qa-row-action-name-proof' || id === 'docker-compose-config-proof' || id === 'linux-umask-local-lab' || id === 'linux-parent-traversal-proof') {
+        if (slug === 'srs' || id === 'migration-unique-local-lab' || id === 'react-list-key-identity' || id === 'tailwind-focus-order-proof' || id === 'next-navigation-state-example' || id === 'frontend-task-readiness-example' || id === 'ux-contrast-rounding-proof' || id === 'spec-change-impact-example' || id === 'frontend-empty-vs-failure' || id === 'python-type-hints-lab' || id === 'python-runtime-mode-proof' || id === 'postgres-uri-encoding-proof' || id === 'api-request-contract-proof' || id === 'api-pagination-tie-local-lab' || id === 'django-choices-constraint-proof' || id === 'fastapi-strict-contract-proof' || id === 'auth-current-role-local-lab' || id === 'auth-scoped-pages-proof' || id === 'services-transaction-rollback-lab' || id === 'services-on-commit-proof' || id === 'fetch-status-local-lab' || id === 'api-replay-key-proof' || id === 'test-rejection-snapshot-proof' || id === 'db-query-count-lab' || id === 'db-index-plan-proof' || id === 'cache-aside-clock-local-lab' || id === 'cache-late-refill-proof' || id === 'qa-row-action-name-proof' || id === 'docker-compose-config-proof' || id === 'linux-umask-local-lab' || id === 'linux-parent-traversal-proof' || id === 'next-public-build-proof') {
           const back = heading.locator('..').getByRole('link', { name: 'ارجع لنفس المثال في فهرس هذا الملف', exact: true });
           expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
           await back.press('Enter');
@@ -2402,6 +2403,12 @@ test('extracted lessons have their own authored example index with native return
           await expect(reader).toHaveURL(file + '#archive-example-index');
           await expect(index.getByRole('heading')).toBeFocused();
         }
+      }
+      if (slug === 'vercel-frontend-deployment') {
+        const example = reader.locator('#next-public-build-proof').locator('..');
+        await example.locator(':scope > details > summary').press('Enter');
+        await expect(example.locator(':scope > details')).toContainText('ليست قيمة أمر التشغيل');
+        await expect(example.locator('pre code').first()).toContainText('process.env.NEXT_PUBLIC_LAB_TARGET');
       }
       if (slug === 'linux-server-operations') {
         const example = reader.locator('#linux-parent-traversal-proof').locator('..');
