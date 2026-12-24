@@ -168,6 +168,96 @@ export const topic53NetlifyHtml = `
     <p class="leading-7 text-[var(--text-muted)] mt-3">توفر Netlify Deploy Previews عنواناً مستقلاً لمراجعة تغييرات Pull Request قبل نشرها على موقع الإنتاج. يختلف عنوان المعاينة عن عنوان الإنتاج، ويمكن تخصيص قيم بيئة منفصلة لها.</p>
   </div>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="netlify-deploy-identity-proof">
+    <h4 id="netlify-deploy-identity-proof" class="text-lg font-black">مختبر المعاينة: نفس الرابط، لكن مش نفس الإصدار دائمًا</h4>
+    <p class="mt-2 leading-7">رابط Deploy Preview الخاص بطلب تغيير يتحدّث بعد نشر التغييرات الجديدة بنجاح. أما رابط النشر الخاص بإصدار ناجح واحد (deploy permalink) فلا يتغيّر مع تغييرات Git التالية، ما دام الإصدار متاحًا. رابط الإنتاج الرئيسي يشير للنسخة المنشورة على الموقع الفعلي؛ نجاح المعاينة لا يغيّره وحده. لا تستخدم رابط معاينة متحرك كدليل وحيد على نسخة راجعتها سابقًا.</p>
+    <p class="mt-2 leading-7">نفترض طلب تغيير رقم 7: راجعت نشر A المبني من c1، ثم دفع زميل c2 وفشل البناء أولًا. لاحقًا نجح نشر B، بينما إنتاج الموقع ما زال P من p0. هذه معرّفات تدريبية، مش حساب Netlify أو نتيجة نشر حقيقية.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> إذا فتحت رابط المعاينة بعد فشل c2 وحصلت على 200، هل هذا دليل أن c2 اشتغل؟ وإذا صار الرابط يعرض B لاحقًا، وين تلاقي النسخة A التي راجعتها؟</p>
+    <p class="mt-2 leading-7">انسخ المقطع إلى ملف <bdi dir="ltr"><code>deploy_identity_lab.mjs</code></bdi> وشغّله بـ <bdi dir="ltr"><code>node deploy_identity_lab.mjs</code></bdi> (Node.js 22+). نموذج HTTP بالذاكرة على <bdi dir="ltr"><code>127.0.0.1</code></bdi> ومنفذ تلقائي؛ يعيد معرّفات التدريب فقط. نغيّر مؤشر المعاينة يدويًا عندما نمثّل نجاح B؛ لا نبني أو ننشر تطبيقًا ولا نتصل بـ Netlify أو نختبر CDN أو DNS.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">JavaScript · deploy_identity_lab.mjs · HTTP محلي</span><button class="copy-btn" type="button" aria-label="نسخ مختبر هوية النشر">نسخ</button></div>
+      <pre class="code-content"><code>import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { once } from "node:events";
+
+// Fictional deploy artifacts, not a Netlify API.
+const artifacts = new Map([
+  ["P", Object.freeze({ deploy: "P", commit: "p0", context: "production" })],
+  ["A", Object.freeze({ deploy: "A", commit: "c1", context: "preview" })],
+]);
+let preview = "A";
+const production = "P";
+
+const server = createServer((request, response) =&gt; {
+  let id;
+  if (request.method === "GET") {
+    if (request.url === "/preview/7") id = preview;
+    if (request.url === "/production") id = production;
+    if (request.url === "/deploy/A") id = "A";
+    if (request.url === "/deploy/B") id = "B";
+  }
+  const artifact = artifacts.get(id);
+  response.writeHead(artifact ? 200 : 404, {
+    "Content-Type": "application/json",
+    "Cache-Control": "no-store",
+  });
+  response.end(JSON.stringify(artifact ?? { error: "not found" }));
+});
+server.listen(0, "127.0.0.1");
+await once(server, "listening");
+const url = "http://127.0.0.1:" + server.address().port;
+
+async function check(label, path, expected) {
+  const response = await fetch(url + path, {
+    signal: AbortSignal.timeout(5000),
+  });
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.deepEqual(body, expected);
+  console.log(label + ": " + body.deploy + " | " + body.commit + " | " + body.context);
+}
+
+const a = { deploy: "A", commit: "c1", context: "preview" };
+const b = { deploy: "B", commit: "c2", context: "preview" };
+const p = { deploy: "P", commit: "p0", context: "production" };
+try {
+  await check("reviewed", "/preview/7", a);
+  await check("recorded permalink", "/deploy/A", a);
+
+  // Model a failed candidate build: no artifact published;
+  // the preview pointer has NOT changed.
+  await check("candidate failed", "/preview/7", a);
+  const missing = await fetch(url + "/deploy/B", { signal: AbortSignal.timeout(5000) });
+  assert.equal(missing.status, 404);
+  assert.deepEqual(await missing.json(), { error: "not found" });
+
+  // Model a later successful preview deployment.
+  artifacts.set("B", Object.freeze({ ...b }));
+  preview = "B";
+  await check("preview updated", "/preview/7", b);
+  await check("old permalink", "/deploy/A", a);
+  await check("new permalink", "/deploy/B", b);
+  await check("production unchanged", "/production", p);
+} finally {
+  await new Promise((resolve, reject) =&gt; {
+    server.close(error =&gt; error ? reject(error) : resolve());
+  });
+}</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">قارن الإصدار الذي وصل فعلًا بالنسخة المطلوبة</summary>
+      <ul class="mt-3 space-y-2 text-sm leading-7">
+        <li><strong>المراجعة الأولى:</strong> <bdi dir="ltr"><code>/preview/7</code></bdi> و<bdi dir="ltr"><code>/deploy/A</code></bdi> يرجعان A/c1.</li>
+        <li><strong>بعد فشل المرشح:</strong> المعاينة ما زالت 200 من A/c1؛ رابط B التدريبي غير موجود. لا نكتب أن c2 اجتاز الفحص.</li>
+        <li><strong>بعد نجاح B:</strong> نفس رابط المعاينة يرجع B/c2، والرابط المثبّت A ما زال يرجع A/c1. الرابط المثبّت الجديد B يرجع B/c2.</li>
+        <li><strong>الإنتاج:</strong> يرجع P/p0؛ لم نغيّر مؤشر الإنتاج في أي خطوة.</li>
+      </ul>
+      <p class="mt-2 leading-7">المخرجات أعلاه متوقعة. سجّل ما ظهر فعلًا من تشغيل الكود، وافصل رمز HTTP عن هوية النشر والسياق ونتيجة الرحلة.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>في مشروع Netlify:</strong> اقرأ معرّف النشر وcommit والسياق والحالة من سجل المشروع المأذون، وسجّل رابط الإصدار المحدد وتاريخ التحقق، ثم افتح الرابط الذي تريد اختباره. اسأل هل الإصدار ما زال متاحًا ومحميًا وفق سياسة الاحتفاظ والوصول. حتى لو تطابق commit بين المعاينة والإنتاج فقد يختلف إعداد البيئة والبناء؛ أعد فحص الرحلة المطلوبة على الإصدار المقصود. فحص ملف هوية ثابت أو رابط لا يثبت اتصال البيانات ولا صلاحية المستخدم. <a href="https://docs.netlify.com/deploy/deploy-types/deploy-previews/" class="underline">مرجع المعاينات</a> · <a href="https://docs.netlify.com/manage/domains/domains-fundamentals/understand-domains/" class="underline">الفرق بين روابط النشر</a> · <a href="https://docs.netlify.com/deploy/manage-deploys/manage-deploys-overview/" class="underline">إدارة الإصدارات</a>.</p>
+    <!-- reader-example-return:netlify-deploy-identity-proof -->
+  </section>
+
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">3. اضبط المتغيرات من إعدادات البيئة</h3>
     <p class="leading-8 text-[var(--text-muted)]">أضف المتغيرات التي يحتاجها بناء الواجهة في لوحة المشروع أو إعداد Netlify المناسب، واختر سياق البناء مثل Production أو Deploy Preview. إن غيّرت قيمة، أنشئ build جديداً ليتضمن الإعداد الجديد. متغيرات Next.js التي تبدأ بـ <code>NEXT_PUBLIC_</code> قد تُضمّن في كود المتصفح؛ لا تضع فيها كلمة مرور أو رمزاً خاصاً. خزّن أسرار API في إعدادات Backend، واتبع وثائق Netlify الحالية لمعرفة أي المتغيرات تُستخدم وقت البناء وأيها عند تشغيل وظائف الخادم.</p>
@@ -175,7 +265,7 @@ export const topic53NetlifyHtml = `
       <div class="code-header"><span class="code-lang">Next.js · عنوان API عام لا يتضمن سراً</span><button class="copy-btn" type="button" onclick="navigator.clipboard.writeText(this.closest('.code-container').querySelector('code').innerText).then(()=>{this.classList.add('copied');this.innerText='✓ تم النسخ!';setTimeout(()=>{this.classList.remove('copied');this.innerText='نسخ الكود';},2000);})" aria-label="نسخ مثال متغير Netlify">نسخ الكود</button></div>
       <pre class="code-content"><code>NEXT_PUBLIC_API_BASE_URL=https://api.example.com</code></pre>
     </div>
-    <p class="leading-7 text-[var(--text-muted)]">استخدم قيمة عنوان API الفعلي بعد تجهيز Backend. لا تضع <code>DATABASE_URL</code> أو مفاتيح التوقيع في إعدادات واجهة عامة.</p>
+    <p class="leading-7 text-[var(--text-muted)]">استخدم قيمة عنوان API الفعلي بعد تجهيز Backend. لا تضع <code>DATABASE_URL</code> أو مفاتيح التوقيع في إعدادات واجهة عامة. جرّب <a href="/learn/vercel-frontend-deployment#next-public-build-proof" class="underline">مختبر Next.js المحلي لقيمة البناء</a>؛ ينطبق على Next.js في هذا البديل أيضًا، دون نشر مشروعك على Vercel.</p>
   </div>
 
   <div class="content-block mt-8">
@@ -421,7 +511,7 @@ export const t18Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist'],
     diagramCount: 0,
     promptCount: 0,
-    codeSnippetCount: 1,
+    codeSnippetCount: 2,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic53NetlifyHtml),
     htmlContent: topic53NetlifyHtml,

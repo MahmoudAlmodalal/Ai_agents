@@ -259,6 +259,25 @@ test.describe('production offline bundles', () => {
 
   });
 
+  test('the saved Netlify lesson retains deploy identity comparison offline', async ({ page, context }) => {
+    const slug = 'netlify-frontend-deployment';
+    const route = '/learn/' + slug;
+    await page.goto(route);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
+    await page.close();
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
+    const lab = fresh.locator('#netlify-deploy-identity-proof').locator('..');
+    await lab.locator('summary').press('Enter');
+    await expect(lab.locator('details')).toContainText('المعاينة ما زالت 200 من A/c1');
+    await expect(lab.locator('pre code')).toContainText('production unchanged');
+  });
+
   test('the saved Vercel lesson retains its build variable comparison offline', async ({ page, context }) => {
     const slug = 'vercel-frontend-deployment';
     const route = '/learn/' + slug;
