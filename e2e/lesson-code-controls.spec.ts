@@ -36,7 +36,7 @@ for (const [slug, copyLabel] of samples) {
     await select.press('Enter');
     const code = await block.locator('pre code').textContent();
     expect(await page.evaluate(() => window.getSelection()?.toString())).toBe(code);
-    const close = block.getByRole('button', { name: 'إغلاق مساعدة نسخ الكود', exact: true });
+    const close = block.getByRole('button', { name: /^إغلاق مساعدة نسخ الكود: المقطع / });
     expect((await close.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await close.press('Escape');
     await expect(copy).toBeFocused();
@@ -137,4 +137,68 @@ test('copy fallback stays above a long local lab and is reachable before scrolli
   await expect(panel).toHaveCount(0);
   expect(await pre.locator('code').textContent()).toBe(original);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+
+test('four denied clipboard panels identify their own file and close independently at 320px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: async () => { throw new Error('Blocked'); } },
+    });
+  });
+  await page.goto('/learn/nextjs-app-router#next-navigation-state-example');
+  const example = page.locator('#next-navigation-state-example').locator('..');
+  const blocks = example.locator('.code-container');
+  const files = ['app/layout-lab/Counter.jsx', 'app/layout-lab/layout.jsx', 'app/layout-lab/one/page.jsx', 'app/layout-lab/two/page.jsx'];
+  await expect(blocks).toHaveCount(files.length);
+  const contexts: string[] = [];
+  for (const [i, filename] of files.entries()) {
+    const block = blocks.nth(i);
+    const copy = block.locator('button.copy-btn');
+    await expect(block.locator('.code-lang')).toHaveText(filename);
+    const position = await block.evaluate(node => Array.from(node.closest('.topic-authored-html')!.querySelectorAll('.code-container')).indexOf(node) + 1);
+    const context = `المقطع ${position} · ${filename}`;
+    contexts.push(context);
+    await copy.press('Enter');
+    await expect(copy).toBeFocused();
+    await expect(copy).not.toHaveClass(/copied/);
+    const panel = page.getByRole('group', { name: 'مساعدة نسخ الكود: ' + context, exact: true });
+    await expect(panel).toBeVisible();
+    await expect(panel.locator('bdi')).toHaveText(filename);
+    const select = panel.getByRole('button', { name: 'تحديد الكود للنسخ: ' + context, exact: true });
+    const close = panel.getByRole('button', { name: 'إغلاق مساعدة نسخ الكود: ' + context, exact: true });
+    for (const control of [select, close]) {
+      const box = (await control.boundingBox())!;
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(320);
+    }
+  }
+  expect(new Set(contexts).size).toBe(4);
+  await expect(example.locator('.manual-code-copy')).toHaveCount(4);
+  for (const i of [3, 1, 0, 2]) {
+    const context = contexts[i];
+    const panel = page.getByRole('group', { name: 'مساعدة نسخ الكود: ' + context, exact: true });
+    const select = panel.getByRole('button', { name: 'تحديد الكود للنسخ: ' + context, exact: true });
+    const expected = await blocks.nth(i).locator('pre code').textContent();
+    await select.press('Enter');
+    expect(await page.evaluate(() => window.getSelection()?.toString())).toBe(expected);
+    await page.keyboard.press('Tab');
+    const close = panel.getByRole('button', { name: 'إغلاق مساعدة نسخ الكود: ' + context, exact: true });
+    await expect(close).toBeFocused();
+    // Escape close one panel, preserving all unrelated panels and their source.
+    await close.press('Escape');
+    await expect(panel).toHaveCount(0);
+    await expect(blocks.nth(i).locator('.copy-btn')).toBeFocused();
+  }
+  await expect(example.locator('.manual-code-copy')).toHaveCount(0);
+  await expect(page.getByText('تم نسخ المحتوى إلى الحافظة بنجاح')).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await blocks.nth(0).locator('.copy-btn').press('Enter');
+  const panel = blocks.nth(0).locator('.manual-code-copy');
+  await expect(panel).toBeVisible();
+  await page.emulateMedia({ media: 'print' });
+  await expect(panel).toBeHidden();
+  await expect(blocks.nth(0).locator('pre code')).toBeVisible();
 });

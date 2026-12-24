@@ -10,27 +10,49 @@ import { attachLegacyHtmlChecklist } from '@/src/lib/legacyHtmlChecklist';
 function revealManualCodeCopy(block: HTMLElement) {
   if (block.querySelector('.manual-code-copy')) return;
   const doc = block.ownerDocument;
+  const header = block.querySelector(':scope > .code-header');
+  const authoredRoot = block.closest('.topic-authored-html');
+  const position = authoredRoot
+    ? Array.from(authoredRoot.querySelectorAll('.code-container')).indexOf(block) + 1
+    : 0;
+  const label = header?.querySelector('.code-lang')?.textContent?.trim().replace(/\s+/g, ' ');
+  const positionLabel = position > 0 ? `المقطع ${position}` : 'المقطع الحالي';
+  const contextLabel = label ? `${positionLabel} · ${label}` : positionLabel;
   const panel = doc.createElement('div');
   panel.className = 'manual-code-copy no-print flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-right text-sm text-[var(--text-main)]';
   panel.dir = 'rtl';
+  panel.setAttribute('role', 'group');
+  panel.setAttribute('aria-label', `مساعدة نسخ الكود: ${contextLabel}`);
 
+  const title = doc.createElement('span');
+  title.className = 'basis-full min-w-0 font-bold leading-6 [overflow-wrap:anywhere]';
+  title.textContent = positionLabel;
+  if (label) {
+    const name = doc.createElement('bdi');
+    name.dir = 'auto';
+    name.className = '[overflow-wrap:anywhere]';
+    name.textContent = label;
+    title.append(' · ', name);
+  }
   const note = doc.createElement('span');
+  note.className = 'basis-full min-w-0 leading-6';
   note.textContent = 'المتصفح لم ينسخ الكود. حدّده ثم استخدم أمر النسخ على جهازك.';
   const select = doc.createElement('button');
   select.type = 'button';
   select.className = 'manual-code-select min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
   select.textContent = 'تحديد الكود للنسخ';
+  select.setAttribute('aria-label', `تحديد الكود للنسخ: ${contextLabel}`);
   const close = doc.createElement('button');
   close.type = 'button';
   close.className = 'manual-code-close min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
   close.textContent = 'إغلاق مساعدة نسخ الكود';
+  close.setAttribute('aria-label', `إغلاق مساعدة نسخ الكود: ${contextLabel}`);
   const actions = doc.createElement('div');
   actions.className = 'flex min-w-0 flex-wrap gap-2';
   actions.append(select, close);
-  panel.append(note, actions);
+  panel.append(title, note, actions);
   // Keep manual selection adjacent to its opener, before even a very long
   // source block. Do not move focus on a late clipboard rejection.
-  const header = block.querySelector(':scope > .code-header');
   const source = block.querySelector('pre');
   if (header) header.after(panel);
   else if (source) source.before(panel);

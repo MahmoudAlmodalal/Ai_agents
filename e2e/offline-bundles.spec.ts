@@ -786,7 +786,7 @@ test.describe('production offline bundles', () => {
       await fresh.keyboard.press('Tab');
       await expect(second).toBeFocused();
     }
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '6');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '7');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 
     await fresh.evaluate(() => {
@@ -796,7 +796,10 @@ test.describe('production offline bundles', () => {
     const source = await codeBlock.locator('code').textContent();
     await expect(codeBlock.locator('.copy-btn')).toBeVisible();
     await codeBlock.locator('.copy-btn').click();
-    await expect(codeBlock.getByRole('button', { name: 'تحديد الكود للنسخ' })).toBeVisible();
+    const fallback = codeBlock.getByRole('group', { name: /^مساعدة نسخ الكود: المقطع \d+/ });
+    const codeTitle = await codeBlock.locator('.code-lang').textContent();
+    await expect(fallback).toContainText(codeTitle!);
+    await expect(fallback.getByRole('button', { name: /^تحديد الكود للنسخ: المقطع \d+/ })).toBeVisible();
     await codeBlock.getByRole('button', { name: 'تحديد الكود للنسخ' }).click();
     await expect.poll(() => fresh.evaluate(() => window.getSelection()?.toString())).toBe(source);
     await expect(fresh.getByText('تم نسخ المحتوى إلى الحافظة بنجاح')).toHaveCount(0);
@@ -1479,7 +1482,7 @@ test.describe('production offline bundles', () => {
     await expect(navigation.locator('details ul')).toContainText('يبقى عداد التخطيط 1');
     await expect(navigation.getByRole('link', { name: 'افتح مختبر التنقل الفعلي (يحتاج اتصالًا)' })).toHaveAttribute('href', '/learn/nextjs-navigation-practice/one');
     await expect(navigation).toContainText('ما في قياس سرعة في المختبر');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '5');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '6');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   });
 
@@ -1652,7 +1655,7 @@ test.describe('production offline bundles', () => {
     await expect(byIndex.getByRole('checkbox', { name: 'ميكروفون BH-02' })).toBeChecked();
     await expect(byId.getByRole('checkbox', { name: 'كاميرا BH-01' })).toBeChecked();
     await expect(byId.getByRole('checkbox', { name: 'ميكروفون BH-02' })).not.toBeChecked();
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '7');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '8');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
 
