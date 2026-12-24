@@ -531,6 +531,10 @@ test.describe('Learner dashboard and export', () => {
       await expect(card).toContainText(option.question);
       await expect(card).toContainText(lab.runtime);
       await expect(card).toContainText(lab.limit);
+      if ('runNote' in option) {
+        await expect(card).toContainText('قراءة أم تشغيل؟');
+        await expect(card).toContainText(option.runNote);
+      } else await expect(card.getByText('قراءة أم تشغيل؟', { exact: true })).toHaveCount(0);
       const shortcut = card.getByRole('link');
       expect((await shortcut.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await expect(shortcut).toHaveAttribute('href', '#archive-lab-' + lab.slug);
@@ -544,6 +548,60 @@ test.describe('Learner dashboard and export', () => {
       await expect(reader).toHaveURL(localIndex.replace(/index\.html$/, 'course/topics/' + lab.slug + '/lesson.html#' + lab.anchor));
       await expect(reader.locator('#' + lab.anchor)).toBeFocused();
       await expect(reader.locator('#' + lab.anchor)).toBeInViewport();
+      if (lab.slug === 'project-demo-day') {
+        // Reading proof: the actual extracted lesson can be read without scripts.
+        const source = await reader.locator('#' + lab.anchor).locator('..').locator('pre code').textContent();
+        expect(source).toContain('fixture = freshFixture()');
+        expect(source).toContain('fixture.records.push(id)');
+        // Execution proof: manually copy those exact bytes to a separate training HTML file.
+        const fixturePath = testInfo.outputPath('separate-training-fixture', 'demo_rehearsal_lab.html');
+        mkdirSync(dirname(fixturePath), { recursive: true });
+        writeFileSync(fixturePath, source!, 'utf8');
+        const fixtureUrl = pathToFileURL(fixturePath).href;
+        const withoutScripts = await archiveContext.newPage();
+        try {
+          await withoutScripts.goto(fixtureUrl);
+          await expect(withoutScripts.locator('#state')).toBeEmpty();
+          await withoutScripts.getByRole('button', { name: 'نفّذ طلب التدريب' }).press('Enter');
+          await expect(withoutScripts.locator('#state')).toBeEmpty();
+          await expect(withoutScripts.getByRole('list', { name: 'سجل المحاولات' }).getByRole('listitem')).toHaveCount(0);
+        } finally { await withoutScripts.close(); }
+
+        const fixtureContext = await browser.newContext({ offline: true, javaScriptEnabled: true, viewport: { width: 320, height: 800 } });
+        try {
+          const fixture = await fixtureContext.newPage();
+          const networkRequests: string[] = [];
+          fixture.on('request', request => {
+            if (/^https?:/i.test(request.url())) networkRequests.push(request.url());
+          });
+          await fixture.goto(fixtureUrl);
+          const state = fixture.locator('#state');
+          const status = fixture.getByRole('status');
+          const submit = fixture.getByRole('button', { name: 'نفّذ طلب التدريب' });
+          const reset = fixture.getByRole('button', { name: 'جهّز محاولة عرض جديدة' });
+          await expect(state).toHaveText('Run 1 | available=1 | records=0');
+          await submit.press('Enter');
+          await expect(status).toHaveText('DEMO-1-1: accepted | one training record');
+          await expect(state).toHaveText('Run 1 | available=0 | records=1');
+          await submit.press('Enter');
+          await expect(status).toHaveText('DEMO-1-2: rejected | no new record');
+          await expect(state).toHaveText('Run 1 | available=0 | records=1');
+          await reset.press('Enter');
+          await expect(state).toHaveText('Run 2 | available=1 | records=0');
+          await submit.press('Enter');
+          await expect(status).toHaveText('DEMO-2-1: accepted | one training record');
+          await expect(state).toHaveText('Run 2 | available=0 | records=1');
+          await expect(fixture.getByRole('list', { name: 'سجل المحاولات' }).getByRole('listitem')).toHaveText([
+            'Run 1: ready | fresh training fixture',
+            'DEMO-1-1: accepted | one training record',
+            'DEMO-1-2: rejected | no new record',
+            'Run 2: ready | fresh training fixture',
+            'DEMO-2-1: accepted | one training record',
+          ]);
+          expect(networkRequests).toEqual([]);
+          expect(await fixture.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+        } finally { await fixtureContext.close(); }
+      }
       await reader.locator('#' + lab.anchor).locator('..').getByRole('link', { name: 'ارجع لنفس المختبر في فهرس الحزمة' }).press('Enter');
       await expect(directoryLink).toBeFocused();
       await reader.goto(localIndex + '#archive-first-lab');

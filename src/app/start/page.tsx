@@ -271,7 +271,7 @@ export default function StartPage() {
           <h2 id="start-local-lab" tabIndex={-1} className="scroll-mt-28 rounded-md text-xl font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">جرّب مختبرًا صغيرًا قبل مشروعك</h2>
           <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">إذا لسه بتتعلّم أو بدك تتأكد من مفهوم قبل تطبيقه بمشروعك، اختَر تجربة وحدة حسب الأداة المتوفّرة. مش شرط يكون عندك مشروع كامل أو حساب AI Agent أو Docker. الروابط بتفتح بطاقة المختبر ومتطلباته؛ ما بتشغّل الكود أو بتنزل ملفًا تلقائيًا.</p>
           <ul className="mt-3 grid gap-3 sm:grid-cols-2">
-            {starterLabs.map(({ question, lab }) => {
+            {starterLabs.map(({ question, runNote, lab }) => {
               const descriptionId = `start-lab-scope-${lab.number}`;
               return <li key={lab.slug} className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
                 <p className="text-sm font-bold leading-7 text-[var(--text-main)]"><BidiText text={question} /></p>
@@ -279,6 +279,7 @@ export default function StartPage() {
                   <p>البيئة: <bdi dir="ltr" className="[overflow-wrap:anywhere]">{lab.runtime}</bdi></p>
                   <p>شو تقيس: {lab.evidence}</p>
                   <p>حدود التجربة: {lab.limit}</p>
+                  {runNote && <p><strong className="text-[var(--text-main)]">قراءة أم تشغيل؟</strong> <BidiText text={runNote} /></p>}
                 </div>
                 <a href={`/learn#${localLabDirectoryLinkId(lab.slug)}`} aria-describedby={descriptionId} className="mt-2 flex min-h-[44px] min-w-0 items-center gap-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-2 py-1.5 text-sm font-bold leading-6 text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                   <span className="shrink-0"><span className="sr-only">الموضوع </span><bdi dir="ltr" className="font-mono">{lab.number}</bdi></span>

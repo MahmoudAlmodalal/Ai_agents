@@ -24,6 +24,12 @@ for (const javaScriptEnabled of [true, false]) {
         const card = cards.nth(index);
         await expect(card).toContainText(lab.runtime);
         await expect(card).toContainText(lab.limit);
+        if ('runNote' in option) {
+          await expect(card).toContainText('قراءة أم تشغيل؟');
+          await expect(card).toContainText('demo_rehearsal_lab.html');
+          await expect(card).toContainText('JavaScript مفعّلة');
+          await expect(card).toContainText('لم يُنفّذ');
+        } else await expect(card.getByText('قراءة أم تشغيل؟', { exact: true })).toHaveCount(0);
         const link = card.getByRole('link');
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         await expect(link).toHaveAttribute('href', `/learn#learn-lab-${lab.slug}`);

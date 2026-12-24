@@ -51,16 +51,17 @@ export const LOCAL_LABS = [
 
 // Small optional starting experiments: choose an installed tool, not a new stack.
 export const LOCAL_LAB_STARTER_OPTIONS = [
-  { slug: 'project-demo-day', question: 'عندي متصفح ومحرّر نصوص: كيف أبدأ كل تجربة من حالة معلومة؟' },
+  { slug: 'project-demo-day', question: 'عندي متصفح ومحرّر نصوص: كيف أبدأ كل تجربة من حالة معلومة؟',
+    runNote: 'بتقدر تقرأ الكود بدون JavaScript. لتشغيل التجربة انسخه إلى ملف HTML تدريبي جديد اسمه demo_rehearsal_lab.html وافتحه بمتصفح فيه JavaScript مفعّلة. الملف التدريبي لا يحتاج إنترنت. إذا قرأت فقط أو كانت JavaScript معطّلة، سجّل «لم يُنفّذ».' },
   { slug: 'github-docs-collaboration', question: 'عندي Git: هل تسجيل التغيير محليًا يوصّله إلى مستودع آخر؟' },
   { slug: 'python-backend-foundation', question: 'عندي Python: هل التلميح النوعي يمنع قيمة خاطئة وقت التشغيل؟' },
   { slug: 'typescript-types', question: 'عندي Node.js: هل JSON صالح يعني أن البيانات تطابق العقد؟' },
-] as const satisfies readonly { slug: typeof LOCAL_LABS[number]['slug']; question: string }[];
+] as const satisfies readonly { slug: typeof LOCAL_LABS[number]['slug']; question: string; runNote?: string }[];
 
 export function localLabStarterOptions<T extends { slug: string }>(labs: readonly T[]) {
   return LOCAL_LAB_STARTER_OPTIONS.flatMap(option => {
     const lab = labs.find(item => item.slug === option.slug);
-    return lab ? [{ question: option.question, lab }] : [];
+    return lab ? [{ question: option.question, runNote: 'runNote' in option ? option.runNote : undefined, lab }] : [];
   });
 }
 

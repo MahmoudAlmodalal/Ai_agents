@@ -752,12 +752,13 @@ ${returnToSections}
 ${starterLabs.length ? `<section class="archive-group" aria-labelledby="archive-first-lab">
 <h3 id="archive-first-lab" tabindex="-1">جرّب مختبرًا صغيرًا قبل مشروعك</h3>
 <p>هاي خيارات بداية من الملفات المتوفرة في هذه الحزمة. اقرأ البطاقة والكود قبل التشغيل؛ اختَر الأداة المثبّتة عندك بدل تثبيت كل الأدوات.</p>
-<ul class="group-links">${starterLabs.map(({ question, lab }) => `<li>
+<ul class="group-links">${starterLabs.map(({ question, runNote, lab }) => `<li>
 <strong>${escapeHtmlText(question)}</strong>
 <div id="archive-starter-scope-${escapeHtmlAttribute(lab.number)}">
 <p>البيئة: <bdi dir="ltr">${escapeHtmlText(lab.runtime)}</bdi></p>
 <p>شو تقيس: ${escapeHtmlText(lab.evidence)}</p>
-<p>حدود التجربة: ${escapeHtmlText(lab.limit)}</p></div>
+<p>حدود التجربة: ${escapeHtmlText(lab.limit)}</p>
+${runNote ? `<p><strong>قراءة أم تشغيل؟</strong> ${escapeHtmlText(runNote)}</p>` : ''}</div>
 <a class="back-link" href="#${escapeHtmlAttribute(archiveLabRowId(lab.slug))}" aria-describedby="archive-starter-scope-${escapeHtmlAttribute(lab.number)}"><bdi dir="ltr">${escapeHtmlText(lab.number)}</bdi> · ${escapeHtmlText(lab.name)}</a>
 </li>`).join('')}</ul>
 <p>اكتب المتوقع، واستخدم مجلدًا وبيانات تدريب منفصلين. إذا تعذّر تشغيل الأداة سجّل «لم يُنفّذ». النجاح في المختبر مش دليل إن مشروعك نجح، والحزمة ليست مشروعًا قابلًا للتشغيل تلقائيًا.</p>
