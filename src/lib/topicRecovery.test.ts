@@ -111,14 +111,16 @@ test('explicit lab recovery uses only a known indexed topic target and separates
   const sample = [
     { slug: 'vercel-frontend-deployment', title: 'Next.js', number: '52', localLabAnchor: 'next-public-build-proof' },
     { slug: 'tailwind-css-responsive', title: 'Tailwind', number: '32', localLabAnchor: 'tailwind-focus-order-proof' },
-    { slug: 'nextjs-app-router', title: 'Next.js App Router', number: '33' },
+    { slug: 'nextjs-app-router', title: 'Next.js App Router', number: '33', localLabAnchor: 'next-navigation-state-example' },
+    { slug: 'frontend-architecture-planning', title: 'Frontend Planning', number: '34' },
   ];
   for (const query of ['مختبر ٥٢', 'Lab #52', 'مختبر رقم ۰۵۲']) {
     assert.equal(matchLocalLabRecovery(query, sample)?.href, '/learn/vercel-frontend-deployment#next-public-build-proof');
     assert.deepEqual(matchRecoveryTopics(query, sample), []);
   }
   assert.equal(matchLocalLabRecovery('مختبر ٣٢', sample)?.href, '/learn/tailwind-css-responsive#tailwind-focus-order-proof');
-  assert.deepEqual(matchLocalLabRecovery('مختبر ٣٣', sample), { number: '33', topic: sample[2], href: null });
+  assert.equal(matchLocalLabRecovery('مختبر ٣٣', sample)?.href, '/learn/nextjs-app-router#next-navigation-state-example');
+  assert.deepEqual(matchLocalLabRecovery('مختبر ٣٤', sample), { number: '34', topic: sample[3], href: null });
   assert.deepEqual(matchLocalLabRecovery('مختبر ٩٩', sample), { number: '99', topic: null, href: null });
   assert.equal(matchLocalLabRecovery('درس ٥٢', sample), null);
   assert.equal(matchLocalLabRecovery('محاضرة ٢٠', sample), null);
