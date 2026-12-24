@@ -26,6 +26,8 @@ import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 import { HOME_TOPIC_SEARCH_ID } from '@/src/lib/homeCatalog';
 import { includedLocalLabs, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, localLabDirectoryLinkId, localLabRuntimeGroups, localLabStartingQuestions, localLabQuestionGroups, localLabsByTopicNumber, localLabStarterOptions } from '@/src/data/localLabs';
 
+import { standaloneLabAvailability } from '@/src/data/standaloneLabAvailability';
+import { LabFileAvailability } from '@/src/components/LabFileAvailability';
 import { includedDiagramSourceExercises } from '@/src/data/diagramSourceExercises';
 
 export const metadata = coursePageMetadata(
@@ -72,6 +74,8 @@ export default function LearnOverviewPage() {
   const topicBySlug = new Map(topics.map(topic => [topic.slug, topic]));
   const localLabs = includedLocalLabs(topics);
   const runtimeGroups = localLabRuntimeGroups(localLabs);
+  const labFiles = standaloneLabAvailability(topics);
+  const availableFiles = localLabs.filter(lab => labFiles.get(lab.slug)?.anchor === lab.anchor).length;
   const diagramSources = includedDiagramSourceExercises(topics);
   const numberedLabs = localLabsByTopicNumber(localLabs);
   const startingQuestions = localLabStartingQuestions(localLabs);
@@ -241,6 +245,9 @@ export default function LearnOverviewPage() {
         <section aria-labelledby="learn-local-labs" className="mb-8 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-5">
           <h2 id="learn-local-labs" tabIndex={-1} className="scroll-mt-28 rounded-md text-lg font-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">مختبرات برمجية للتشغيل المحلي ({localLabs.length})</h2>
           <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">هاي مجموعة مختارة من أمثلة فيها كود كامل قابل للتشغيل خارج الموقع، باستخدام ملفات تدريبية جديدة؛ بعض المختبرات تحتاج مشروع تدريب مهيأ بالاعتماديات. اختَر المختبر حسب الأداة الموجودة عندك والفكرة اللي بدك تفهمها. الروابط بتفتح الشرح والكود فقط؛ ما بتشغّل أو تنزّل إشي تلقائيًا.</p>
+          <p id="learn-lab-file-availability" className="mt-2 rounded-lg border border-[var(--border-color)] p-2 text-sm leading-7 text-[var(--text-muted)]">
+            <strong className="text-[var(--text-main)]">{availableFiles} من {localLabs.length} مختبرًا</strong> لها ملف تدريب مستقل قابل للتنزيل داخل الدرس. {localLabs.length - availableFiles} مختبرًا: انسخ الكود من الشرح واتبع خطوات التجهيز. وجود ملف لا يعني أن أداة التشغيل عندك جاهزة.
+          </p>
           {localLabStarterOptions(localLabs).length > 0 && <a href="/start#start-local-lab" className="mt-2 inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">أول تجربة؟ اختَر مختبرًا صغيرًا حسب الأداة اللي عندك</a>}
           <nav aria-label="اختَر بيئة المختبر" className="mt-3 flex flex-wrap gap-2">
             {runtimeGroups.map(group => <a key={group.id} href={`#learn-lab-runtime-${group.id}`} className="inline-flex min-h-[44px] items-center gap-1 rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"><bdi dir="ltr">{group.label}</bdi> ({group.members.length})</a>)}
@@ -277,6 +284,7 @@ export default function LearnOverviewPage() {
               const topic = topicBySlug.get(lab.slug);
               if (!topic) throw new Error(`Unknown local-lab topic: ${lab.slug}`);
               const scope = `learn-lab-scope-${topic.number}`;
+              const file = labFiles.get(lab.slug);
               return <li key={lab.anchor} className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
                 <a id={localLabDirectoryLinkId(lab.slug)} href={`/learn/${topic.slug}#${lab.anchor}`} aria-describedby={scope}
                   className="flex min-h-[44px] min-w-0 scroll-mt-28 items-baseline gap-2 rounded-lg px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 target:outline-2 target:outline-offset-2 target:outline-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
@@ -287,6 +295,7 @@ export default function LearnOverviewPage() {
                   <p><strong className="text-[var(--text-main)]">البيئة:</strong> <bdi dir="ltr" className="[overflow-wrap:anywhere]">{lab.runtime}</bdi></p>
                   <p><strong className="text-[var(--text-main)]">شو تقيس:</strong> {lab.evidence}</p>
                   <p><strong className="text-[var(--text-main)]">حدود الدليل:</strong> {lab.limit}</p>
+                  <LabFileAvailability filename={file?.anchor === lab.anchor ? file.filename : undefined} />
                 </div>
               </li>;
             })}

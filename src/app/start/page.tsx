@@ -1,3 +1,5 @@
+import { standaloneLabAvailability } from '@/src/data/standaloneLabAvailability';
+import { LabFileAvailability } from '@/src/components/LabFileAvailability';
 import Link from 'next/link';
 import { includedLocalLabs, localLabStarterOptions, localLabDirectoryLinkId, LOCAL_LAB_LOG_FILENAME } from '@/src/data/localLabs';
 import { COURSE_GLOSSARY } from '@/src/data/courseGlossary';
@@ -77,6 +79,7 @@ export default function StartPage() {
   const topics = getAllTopics();
   const topicCount = topics.length;
   const starterLabs = localLabStarterOptions(includedLocalLabs(topics));
+  const labFiles = standaloneLabAvailability(topics);
 
   return (
     <div className="min-h-screen bg-[var(--bg-body)] px-4 py-10 sm:px-6 lg:px-8" dir="rtl">
@@ -273,6 +276,7 @@ export default function StartPage() {
           <ul className="mt-3 grid gap-3 sm:grid-cols-2">
             {starterLabs.map(({ question, runNote, lab }) => {
               const descriptionId = `start-lab-scope-${lab.number}`;
+              const file = labFiles.get(lab.slug);
               return <li key={lab.slug} className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
                 <p className="text-sm font-bold leading-7 text-[var(--text-main)]"><BidiText text={question} /></p>
                 <div id={descriptionId} className="mt-1 space-y-1 text-xs leading-6 text-[var(--text-muted)]">
@@ -280,6 +284,7 @@ export default function StartPage() {
                   <p>شو تقيس: {lab.evidence}</p>
                   <p>حدود التجربة: {lab.limit}</p>
                   {runNote && <p><strong className="text-[var(--text-main)]">قراءة أم تشغيل؟</strong> <BidiText text={runNote} /></p>}
+                  <LabFileAvailability filename={file?.anchor === lab.anchor ? file.filename : undefined} />
                 </div>
                 <a href={`/learn#${localLabDirectoryLinkId(lab.slug)}`} aria-describedby={descriptionId} className="mt-2 flex min-h-[44px] min-w-0 items-center gap-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-2 py-1.5 text-sm font-bold leading-6 text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                   <span className="shrink-0"><span className="sr-only">الموضوع </span><bdi dir="ltr" className="font-mono">{lab.number}</bdi></span>
