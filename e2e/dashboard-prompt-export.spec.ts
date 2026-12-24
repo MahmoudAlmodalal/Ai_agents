@@ -423,6 +423,7 @@ test.describe('Learner dashboard and export', () => {
       ['agent-skills', 'skill-version-evidence-local-lab', 'fingerprint(captured_bytes)'],
       ['mcp-protocol', 'mcp-tool-result-local-lab', 'unknown-outcome'],
       ['typescript-types', 'ts-json-list-local-lab', 'JSON.parse(raw)'],
+      ['ui-ux-pro-max-review', 'ux-contrast-rounding-proof', 'ratio.toFixed(4)'],
       ['python-backend-foundation', 'python-type-hints-lab', 'def validate_quantity'],
       ['postgresql-database-setup', 'migration-unique-local-lab', 'CREATE UNIQUE INDEX serial_unique ON items(serial)'],
       ['backend-architecture-api-contracts', 'api-pagination-tie-local-lab', 'Composite second'],
@@ -432,10 +433,12 @@ test.describe('Learner dashboard and export', () => {
       ['full-stack-journey-testing', 'test-rejection-snapshot-proof', 'assert snapshot(db) == before'],
       ['database-performance-engineering', 'db-query-count-lab', 'db.set_trace_callback'],
       ['redis-optional-infrastructure', 'cache-aside-clock-local-lab', 'trial(False)'],
+      ['integrated-project-qa', 'qa-row-action-name-proof', 'aria-labelledby="action-1 cam-1"'],
       ['linux-server-operations', 'linux-umask-local-lab', 'umask 027'],
       ['netlify-frontend-deployment', 'netlify-deploy-identity-proof', 'server.listen(0, "127.0.0.1")'],
       ['project-operations-runbook', 'operations-restore-local-lab', 'backup.backup(restored)'],
       ['project-handoff-package', 'handoff-clean-clone-proof', 'assert not report_link(review1).exists()'],
+      ['project-demo-day', 'demo-repeatable-fixture-proof', 'fixture = freshFixture()'],
       ['project-portfolio-entry', 'portfolio-latency-correctness-proof', 'assert new == (24, 3, 3, 120)'],
     ] as const;
     expect(availability.includedLocalLabExamples.map((lab: { topicSlug: string }) => lab.topicSlug)).toEqual(localLabs.map(lab => lab[0]));
@@ -469,7 +472,7 @@ test.describe('Learner dashboard and export', () => {
     const reader = await archiveContext.newPage();
     await reader.goto(pathToFileURL(testInfo.outputPath('opened-materials', 'index.html')).href);
     await reader.getByRole('link', { name: 'مختبرات التشغيل المحلي', exact: true }).press('Enter');
-    const labDirectory = reader.getByRole('region', { name: 'مختبرات التشغيل المحلي (20)', exact: true });
+    const labDirectory = reader.getByRole('region', { name: 'مختبرات التشغيل المحلي (23)', exact: true });
     await expect(labDirectory.getByRole('heading', { level: 2 })).toBeFocused();
     await expect(labDirectory).toContainText('ليست ملفات تنفيذ مستقلة');
     const runtimeNav = labDirectory.getByRole('navigation', { name: 'اختَر بيئة المختبر' });
@@ -480,12 +483,20 @@ test.describe('Learner dashboard and export', () => {
       const title = reader.locator('#archive-lab-runtime-' + runtime.id);
       await expect(title).toBeFocused();
       const group = title.locator('..');
-      await expect(group.getByRole('listitem')).toHaveCount([14, 3, 3][index]);
+      await expect(group.getByRole('listitem')).toHaveCount([14, 3, 4, 2][index]);
       const commands = group.getByLabel('أوامر التحقق من ' + runtime.label);
-      await expect(commands).toBeHidden();
-      await group.locator('summary').press('Enter');
-      await expect(commands).toBeVisible();
-      expect(await commands.textContent()).toBe(runtime.commands.join('\n'));
+      if (runtime.commands.length) {
+        await expect(commands).toBeHidden();
+        await group.locator('summary').press('Enter');
+        await expect(commands).toBeVisible();
+        expect(await commands.textContent()).toBe(runtime.commands.join('\n'));
+      } else {
+        await expect(commands).toHaveCount(0);
+        await expect(group.locator('summary')).toHaveCount(0);
+        await expect(group).toContainText('لا تحتاج Terminal أو Node.js');
+        await reader.keyboard.press('Tab');
+        await expect(group.locator('li a').first()).toBeFocused();
+      }
       await group.getByRole('link', { name: 'ارجع لاختيار البيئة' }).press('Enter');
       await expect(labDirectory.getByRole('heading', { level: 2 })).toBeFocused();
     }

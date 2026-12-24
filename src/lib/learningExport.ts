@@ -737,7 +737,7 @@ ${startingQuestions.length ? `<details>
 ${runtimeGroups.map(group => `<section aria-labelledby="archive-lab-runtime-${group.id}">
 <h3 id="archive-lab-runtime-${group.id}" tabindex="-1"><bdi dir="ltr">${group.label}</bdi> (${group.members.length})</h3>
 <p>${escapeHtmlText(group.note)}</p>
-<details><summary>كيف أتأكّد من أدوات <bdi dir="ltr">${group.label}</bdi>؟</summary><pre dir="ltr" tabindex="0" aria-label="أوامر التحقق من ${group.label}">${escapeHtmlText(group.commands.join('\n'))}</pre></details>
+${group.commands.length ? `<details><summary>كيف أتأكّد من أدوات <bdi dir="ltr">${group.label}</bdi>؟</summary><pre dir="ltr" tabindex="0" aria-label="أوامر التحقق من ${group.label}">${escapeHtmlText(group.commands.join('\n'))}</pre></details>` : ''}
 <ul class="group-links">${group.members.map(lab => `<li>
 <a id="${archiveLabRowId(lab.slug)}" href="./${lab.path}#${lab.anchor}" aria-describedby="archive-lab-scope-${lab.number}"><bdi dir="ltr">${lab.number}</bdi> · ${escapeHtmlText(lab.name)}</a>
 <div id="archive-lab-scope-${lab.number}"><p><strong>البيئة:</strong> <bdi dir="ltr">${escapeHtmlText(lab.runtime)}</bdi></p>

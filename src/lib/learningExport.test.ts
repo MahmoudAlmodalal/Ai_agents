@@ -452,6 +452,14 @@ test('local lab indexes only reference included authored lesson targets, not sta
   assert.match(index, /id="archive-lab-runtime-python"/);
   assert.match(index, /id="archive-lab-runtime-bash"/);
   assert.doesNotMatch(index, /archive-lab-runtime-node/);
+  assert.doesNotMatch(index, /archive-lab-runtime-browser/);
+  const browserLab = all.find(item => item.slug === 'integrated-project-qa')!;
+  const browserOnly = readTextFile(buildCourseMaterialsExportFiles('2026-12-23T00:00:00Z', [browserLab], [], [], []), 'index.html');
+  assert.match(browserOnly, /id="archive-lab-runtime-browser"/);
+  assert.match(browserOnly, /لا تحتاج Terminal أو Node.js/);
+  assert.doesNotMatch(browserOnly, /archive-lab-runtime-(python|bash|node)/);
+  assert.doesNotMatch(browserOnly, /أوامر التحقق من Browser/);
+  assert.match(browserOnly, /lesson\.html#qa-row-action-name-proof/);
   assert.match(index, /ليس[ت]? ملفات تنفيذ مستقلة/);
   assert.match(index, /href="\.\/course\/topics\/github-docs-collaboration\/lesson\.html#github-local-remote-lab"/);
   const pythonHtml = readTextFile(materials, 'course/topics/python-backend-foundation/lesson.html');

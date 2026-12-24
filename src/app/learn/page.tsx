@@ -248,10 +248,10 @@ export default function LearnOverviewPage() {
           {runtimeGroups.map(group => <section key={group.id} aria-labelledby={`learn-lab-runtime-${group.id}`} className="mt-4 rounded-xl border border-[var(--border-color)] p-3">
             <h3 id={`learn-lab-runtime-${group.id}`} tabIndex={-1} className="scroll-mt-28 text-sm font-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"><bdi dir="ltr">{group.label}</bdi> ({group.members.length})</h3>
             <p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">{group.note}</p>
-            <details className="mt-2 rounded-lg border border-[var(--border-color)] px-2">
+            {group.commands.length > 0 && <details className="mt-2 rounded-lg border border-[var(--border-color)] px-2">
               <summary className="min-h-[44px] cursor-pointer py-2 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">كيف أتأكّد من أدوات <bdi dir="ltr">{group.label}</bdi>؟</summary>
               <pre dir="ltr" tabIndex={0} aria-label={`أوامر التحقق من ${group.label}`} className="mb-2 whitespace-pre-wrap [overflow-wrap:anywhere] text-xs leading-6">{group.commands.join('\n')}</pre>
-            </details>
+            </details>}
             <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {group.members.map(lab => {
               const topic = topicBySlug.get(lab.slug);
