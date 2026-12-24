@@ -23,7 +23,7 @@ export const topic21StitchHtml = `
   <div class="content-block">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">1. قاعدة الشاشة المرجعية الواحدة: منع الانجراف البصري والتشتت</h3>
     <p class="leading-8 text-[var(--text-muted)]">
-      الخطأ الفادح الأكثر شيوعاً عند استخدام أدوات التصميم بالذكاء الاصطناعي (مثل <strong>Google Stitch</strong>) هو كتابة برومبت ضخم يطلب توليد كامل شاشات التطبيق دفعة واحدة. هذه الممارسة تؤدي حتماً إلى <strong>الانجراف البصري (Visual Drift)</strong>: تباين أحجام الأزرار وهوامش الحقول من شاشة لأخرى، اختلال لوحة الألوان، وتناقض التايبوجرافي وتجربة المستخدم بين الصفحات.
+      الخطأ الفادح الأكثر شيوعاً عند استخدام أدوات التصميم بالذكاء الاصطناعي (مثل <strong>Google Stitch</strong>) هو كتابة برومبت ضخم يطلب توليد كامل شاشات التطبيق دفعة واحدة. هذه الممارسة قد تؤدي إلى <strong>الانجراف البصري (Visual Drift)</strong>: تباين أحجام الأزرار وهوامش الحقول من شاشة لأخرى، اختلال لوحة الألوان، وتناقض التايبوجرافي وتجربة المستخدم بين الصفحات.
     </p>
     <p class="leading-8 text-[var(--text-muted)] mt-2">
       يقترح هذا التمرين البدء بشاشة مرجعية تمثيلية واحدة فقط (One Reference Screen First). اختر شاشة محورية من نطاق النسخة الأولى (MVP)، ثم وثّق قراراتها المرئية ومصدرها وحالتها قبل تطبيقها على شاشات أخرى؛ مثال BorrowHub اختياري ولا يثبت وجود تصميم مولد أو قرار معتمد.
@@ -193,6 +193,68 @@ Save docs/STITCH_MASTER_PROMPT.md.</code></pre>
       </div>
     </div>
   </div>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="reference-refinement-local-lab">
+    <h4 id="reference-refinement-local-lab" class="text-lg font-black">مختبر محلي: هل التنقيح أصلح المشكلة وحافظ على المرجع؟</h4>
+    <p class="mt-2 leading-7">تخيّل نسختين تدريبيتين لنفس بطاقة الكتالوج <bdi dir="ltr">SCR-02</bdi> في وضع الطالب المعتمد وبعرض 390px. في مراجعة افتراضية اختار الفريق رفع ارتفاع الزر من 34 إلى 44px كحد أدنى للراحة خاص بهذه الشاشة، مش معيار WCAG عامًا. طلب التنقيح تغيير الارتفاع فقط، مع إبقاء المسافات الأخرى واللون ومعنى الإجراء (فتح التفاصيل SCR-03) وشارة التوفر كما هي. لا يثبت الرسم أعلاه هذه القياسات ولا أن وجهته تعمل.</p>
+    <p class="mt-2 leading-7">قارن في البداية معرّف النسخة السابقة واللاحقة وسياق المراجعة. لا تقارن شاشة الطالب بحالة الزائر أو لقطة الجوال بالديسكتوب ثم تحكم أن التعديل نجح. إذا تغيّر عرض الجهاز أو بيانات التوفر، أعد المقارنة في سياق مماثل بدل تفسير كل فرق على أنه عيب بصري.</p>
+    <p class="mt-2 leading-7">يمكنك حل التمرين على الورق. إن أردت تشغيل المقارنة، انسخ الكود إلى ملف تدريبي منفصل <bdi dir="ltr"><code>reference_refinement_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python reference_refinement_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). الأرقام والملصقات مسجّلة يدويًا وافتراضية؛ لا نولّد شاشة أو نقيس بكسلات أو نقرأ مشروع Stitch أو نبدأ تنفيذ المنتج.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · reference_refinement_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر مراجعة التنقيح">نسخ</button></div>
+      <pre class="code-content"><code># Manually recorded, synthetic design review observations.
+BEFORE = {
+    "revision": "reference-v1", "screen": "SCR-02",
+    "role": "approved-student", "viewport": 390,
+    "state": "available-card", "direction": "rtl",
+    "buttonHeight": 34, "spacing": 16,
+    "colorToken": "primary", "cta": "open-details",
+    "destination": "SCR-03", "stockLabel": "available-4"
+}
+CONTEXT = ("screen", "role", "viewport", "state", "direction")
+PRESERVE = ("spacing", "colorToken", "cta", "destination", "stockLabel")
+AFTER = dict(BEFORE, revision="reference-v2",
+             comparedAgainst="reference-v1", buttonHeight=44)
+
+def review(candidate):
+    needed = ("revision", "comparedAgainst", "buttonHeight") + CONTEXT + PRESERVE
+    if any(candidate.get(key) is None for key in needed):
+        return "evidence-incomplete"
+    if candidate["comparedAgainst"] != BEFORE["revision"]:
+        return "wrong-baseline"
+    if candidate["revision"] == BEFORE["revision"]:
+        return "candidate-not-identified"
+    if any(candidate[key] != BEFORE[key] for key in CONTEXT):
+        return "context-mismatch"
+    if candidate["buttonHeight"] &lt; 44:
+        return "target-not-met"
+    if any(candidate[key] != BEFORE[key] for key in PRESERVE):
+        return "unrequested-change"
+    return "review-subset-aligned"
+
+cases = [
+    ("only-height", AFTER, "review-subset-aligned"),
+    ("old-baseline", dict(AFTER, comparedAgainst="reference-v0"), "wrong-baseline"),
+    ("same-revision", dict(AFTER, revision="reference-v1"), "candidate-not-identified"),
+    ("different-screen", dict(AFTER, screen="SCR-05"), "context-mismatch"),
+    ("different-role", dict(AFTER, role="guest"), "context-mismatch"),
+    ("different-viewport", dict(AFTER, viewport=1440), "context-mismatch"),
+    ("different-state", dict(AFTER, state="unavailable-card"), "context-mismatch"),
+    ("too-short", dict(AFTER, buttonHeight=43), "target-not-met"),
+    ("changed-spacing", dict(AFTER, spacing=8), "unrequested-change"),
+    ("changed-destination", dict(AFTER, destination="favorites"), "unrequested-change"),
+    ("changed-label", dict(AFTER, stockLabel="available-0"), "unrequested-change"),
+    ("missing-observation", dict(AFTER, colorToken=None), "evidence-incomplete"),
+]
+for name, candidate, expected in cases:
+    result = review(candidate)
+    assert result == expected, (name, result)
+    print(name, result, "stitch-run=not-run", "approval=pending")</code></pre>
+    </div>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> وصول الارتفاع إلى 44 لا يكفي إذا تغيّر مسار الزر أو اختل لون أو هامش متفق عليه. النسخة ذات السياق المختلف أو القياس المفقود تحتاج مراجعة أخرى. النتيجة المتسقة هنا تخص الصفات المحددة فقط؛ لا تثبت تطابق كل بكسل أو قابلية الوصول أو صلاحية التنفيذ.</p>
+    <p class="mt-2 leading-7">في نسختك التدريبية، بدّل <code dir="ltr">if candidate["buttonHeight"] &lt; 44:</code> إلى <code dir="ltr">if candidate["buttonHeight"] &lt; 43:</code>؛ يفشل اختبار ارتفاع 43. ثم أعد الشرط وجرب حذف <code dir="ltr">destination</code> من المقارنة: سينكشف تنقيح بدّل وجهة الزر مع بقاء شكله.</p>
+    <p class="mt-2 leading-7">في وثيقة مراجعة الشاشة المرجعية سجّل معرّفي النسختين، الشاشة والدور والحالة والعرض المتفق عليه، القياس قبل وبعد، وما يجب أن يبقى ثابتًا، وحدود الملاحظة. اجعل القرار البصري منفصلًا عن الاختبارات لاحقًا. لا تتطلب هذه التجربة حسابًا أو مفاتيح، وكل الحالات <bdi dir="ltr">stitch-run=not-run</bdi> و<bdi dir="ltr">approval=pending</bdi>.</p>
+    <!-- reader-example-return:reference-refinement-local-lab -->
+  </section>
 
   <!-- 5. Single Screen Refinement (PROMPT 19) -->
   <div class="content-block mt-8">

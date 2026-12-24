@@ -60,10 +60,10 @@ test.describe('Sequential Project Path - Ticket 08: Google Stitch, Design System
 
     // Practical steps and checklist
     await expect(page.locator('text=خطوات التطبيق على مشروعك')).toBeVisible();
-    await expect(page.locator('text=قائمة تحقق التطبيق')).toBeVisible();
+    await expect(page.getByText('قائمة تحقق التطبيق', { exact: true })).toBeVisible();
 
     // Next navigation leads to Topic 22 (design-system-rules)
-    const nextLink = page.getByRole('link', { name: /الموضوع التالي/ });
+    const nextLink = page.locator('#reader-next-neighbor');
     await expect(nextLink).toBeVisible();
     await expect(nextLink).toHaveAttribute('href', '/learn/design-system-rules');
   });

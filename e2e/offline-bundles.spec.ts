@@ -917,6 +917,29 @@ test.describe('production offline bundles', () => {
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
 
+  test('the saved reference screen lesson keeps the scoped local review without claiming a Stitch run', async ({ page, context }) => {
+    const slug = 'stitch-reference-screen';
+    const route = '/learn/' + slug;
+    await page.goto(route);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    const bundle = await activeBundle(page, slug);
+    expect(bundle?.manifest.complete).toBe(true);
+    expect(bundle?.payload.contentVersion).toBe(3);
+    await page.close();
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width: 390, height: 844 });
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
+    const lab = fresh.getByRole('region', { name: 'مختبر محلي: هل التنقيح أصلح المشكلة وحافظ على المرجع؟' });
+    await expect(lab.locator('pre code')).toContainText('candidate[key] != BEFORE[key]');
+    await expect(lab.locator('pre code')).toContainText('stitch-run=not-run');
+    await expect(lab).toContainText('لا تثبت تطابق كل بكسل');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
+    await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  });
+
   test('the saved screen inventory distinguishes a product rule from a proposed photo field', async ({ page, context }) => {
     const slug = 'screen-inventory';
     const route = `/learn/${slug}`;
