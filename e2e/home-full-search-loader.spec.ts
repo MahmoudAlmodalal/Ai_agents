@@ -167,3 +167,56 @@ test('a metadata shortcut outside favorites keeps the current filters and the sa
   await expect(search).toHaveValue('react-components-state');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+for (const scenario of [
+  { query: 'user-flow-modeling', target: '#topics', moveFocus: false, fail: false },
+  { query: 'no-matching-topic-xyz', target: '#catalog-empty-results-title', moveFocus: false, fail: false },
+  { query: 'user-flow-modeling', target: '#topics', moveFocus: true, fail: false },
+  { query: 'user-flow-modeling', target: '#catalog-full-search-title', moveFocus: false, fail: true },
+]) {
+  test(`exiting favorites during deferred search preserves focus (${scenario.query}, move=${scenario.moveFocus}, fail=${scenario.fail})`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.addInitScript(() => localStorage.setItem('engineering_guide_bookmarks', '["project-idea-mvp"]'));
+    let release = () => {};
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    let requested = false;
+    await page.route('**/_next/static/chunks/**/*.js', async route => {
+      const response = await route.fetch();
+      if (response.ok() && (await response.text()).includes('Missing authored search body:')) {
+        requested = true;
+        await gate;
+        if (scenario.fail) return route.abort();
+      }
+      await route.fulfill({ response });
+    });
+    try {
+      await page.goto('/');
+      const favorites = page.getByRole('button', { name: 'عرض المفضلة', exact: true });
+      await expect(favorites).toHaveAccessibleDescription('عدد المفضلة: 1');
+      await favorites.press('Enter');
+      const diagrams = page.getByRole('group', { name: 'تصفية حسب نوع المحتوى' }).getByRole('button', { name: 'مخططات', exact: true });
+      await diagrams.press('Enter');
+      await page.getByRole('button', { name: 'البحث', exact: true }).press('Enter');
+      const search = page.getByRole('searchbox', { name: 'ابحث في المواضيع' });
+      await search.fill(scenario.query);
+      await expect.poll(() => requested).toBe(true);
+      await expect(page.getByText('جارٍ تجهيز نصوص البحث الكامل…', { exact: true })).toBeVisible();
+      await page.getByRole('button', { name: 'اطلع من عرض المفضلة', exact: true }).press('Enter');
+      const status = page.locator('#active-filter-bar');
+      await expect(status).toBeFocused();
+      await expect(status).toContainText('عدد النتائج غير مؤكّد');
+      if (scenario.moveFocus) await search.focus();
+      release();
+      if (scenario.fail) await expect(page.getByText('تعذّر تحميل نصوص البحث الكامل', { exact: true })).toBeVisible();
+      await expect(page.locator(scenario.target)).toBeVisible();
+      await expect(scenario.moveFocus ? search : scenario.fail ? status : page.locator(scenario.target)).toBeFocused();
+      await expect(search).toHaveValue(scenario.query);
+      await expect(diagrams).toHaveAttribute('aria-pressed', 'true');
+      await expect(favorites).toHaveAttribute('aria-pressed', 'false');
+      expect(await page.evaluate(() => localStorage.getItem('engineering_guide_bookmarks'))).toBe('["project-idea-mvp"]');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      release();
+    }
+  });
+}

@@ -207,9 +207,19 @@ test.describe('Learner dashboard and export', () => {
     expect(personalFiles.has('index.html')).toBe(false);
     const publicLesson = publicFiles.get('course/topics/project-idea-mvp/lesson.html')!;
     expect(publicLesson).toContain('../../../index.html#group-01');
-    // Only the materials archive includes index.html; otherwise the same lesson ships in both.
-    expect(personalFiles.get('course/topics/project-idea-mvp/lesson.html')).toBe(
-      publicLesson.replace(/<nav class="archive-adjacent archive-group-return"[^>]*>.*?<\/nav>/, ''),
+    // Only the materials archive includes index.html. Strip exactly its
+    // two index-return controls, not the shared local lab evidence navigation.
+    const personalLesson = personalFiles.get('course/topics/project-idea-mvp/lesson.html')!;
+    expect(publicLesson).toContain('href="../../../index.html#archive-lab-project-idea-mvp"');
+    expect(personalLesson).not.toContain('../../../index.html#');
+    for (const html of [publicLesson, personalLesson]) {
+      expect(html).toContain('href="../../../resources/local-labs/local-lab-evidence.md"');
+      expect(html).toContain('href="#archive-local-lab-jump"');
+    }
+    expect(personalLesson).toBe(
+      publicLesson
+        .replace(/<nav class="archive-adjacent archive-group-return" aria-label="فهرس الحزمة">.*?<\/nav>/, '')
+        .replace(/<a href="\.\.\/\.\.\/\.\.\/index\.html#archive-lab-project-idea-mvp">.*?<\/a>/, ''),
     );
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });

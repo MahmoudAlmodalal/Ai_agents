@@ -120,6 +120,8 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
   const fullSearchFallback = React.useRef<HTMLElement>(null);
   const lectureResult = React.useRef<HTMLAnchorElement>(null);
   const moveTopicGridFocus = React.useRef(false);
+  const pendingGridFocus = React.useRef<{ origin: Element | null; waitingAt: HTMLElement | null } | null>(null);
+  const [gridFocusRequest, setGridFocusRequest] = React.useState(0);
   const favoriteRemovalFocus = React.useRef<{ opener: HTMLButtonElement; index: number } | null>(null);
   const [returnTarget, setReturnTarget] = React.useState<string | null>(null);
   const [pendingSharedSearch, setPendingSharedSearch] = React.useState<string | null>(null);
@@ -607,6 +609,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
   }, [scrollToResults]);
 
   const handleSearchChange = React.useCallback((query: string) => {
+    pendingGridFocus.current = null;
     if (!query.trim()) clearSharedTopicSearch();
     setReturnTarget(null);
     setSearchQuery(query);
@@ -656,13 +659,38 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
   };
 
   const focusTopicGrid = () => {
-    requestAnimationFrame(() => {
-      const destination = topicGrid.current ?? lectureResult.current ?? document.getElementById('catalog-empty-results-title');
-      if (!destination) return;
-      destination.focus({ preventScroll: true });
-      revealTopicResults(destination);
-    });
+    pendingGridFocus.current = { origin: document.activeElement, waitingAt: null };
+    setGridFocusRequest(request => request + 1);
   };
+
+  // The result can still be absent when a filter action removes its own
+  // button while the full-text index is loading. Keep focus on the stable
+  // status bar first, then hand it to the actual result after that render.
+  // A learner who has moved elsewhere must not be pulled back by the load.
+  React.useLayoutEffect(() => {
+    const pending = pendingGridFocus.current;
+    if (!pending) return;
+    const active = document.activeElement;
+    if (pending.waitingAt ? active !== pending.waitingAt
+      : active !== pending.origin && active !== document.body && active !== document.documentElement) {
+      pendingGridFocus.current = null;
+      return;
+    }
+    const status = document.getElementById('active-filter-bar');
+    if (searchIncomplete && fullSearch.status !== 'error') {
+      if (!pending.waitingAt && status) {
+        status.focus({ preventScroll: true });
+        revealTopicResults(status);
+        pending.waitingAt = status;
+      }
+      return;
+    }
+    pendingGridFocus.current = null;
+    const destination = topicGrid.current ?? lectureResult.current ?? document.getElementById('catalog-empty-results-title') ?? status;
+    if (!destination) return;
+    destination.focus({ preventScroll: true });
+    revealTopicResults(destination);
+  }, [gridFocusRequest, searchIncomplete, fullSearch.status]);
 
   const resetFiltersAndFocusResults = (keepFavorites: boolean) => {
     if (keepFavorites) clearTopicFilters();
