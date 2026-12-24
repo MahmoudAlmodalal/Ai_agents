@@ -834,7 +834,11 @@ test.describe('production offline bundles', () => {
     await expect(question).toBeFocused();
     await expect(example.locator('details p')).toBeVisible();
     await expect(example.locator('details p')).toContainText('لا توقيت الاستعارة ولا توفر القطع');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '2');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
+    const lab = fresh.getByRole('region', { name: 'مختبر محلي: هل العملية موجودة عند الكلاس المستقبِل؟' });
+    await expect(lab.locator('pre code')).toContainText('parameters != PARAMETERS');
+    await expect(lab.locator('pre code')).toContainText('mapping-unresolved');
+    await expect(lab).toContainText('تبديل وسيطين من النوع نفسه يفشل مقارنة المعاني المرتّبة');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
 

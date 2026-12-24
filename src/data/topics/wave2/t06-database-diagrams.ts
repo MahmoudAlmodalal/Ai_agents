@@ -869,7 +869,7 @@ export const topic17Html = `
         1. <strong>PRD &amp; Domain Model:</strong> يحددان مفاهيم العمل ونطاق MVP.<br>
         2. <strong>ERD:</strong> يحدد الكيانات المخزنة، الخصائص الأساسية، والمفاتيح (لتغذية خصائص الكلاسات <code>attributes</code>).<br>
         3. <strong>Sequence Diagram:</strong> يحدد الرسائل المتبادلة بين المكونات لتنفيذ المهام (لتغذية وتبرير دوال الكلاسات <code>methods</code>).<br>
-        4. <strong>Class Diagram (الآن):</strong> يجمع البيانات والتفاعلات في كلاسات منضبطة ومبررة 100% دون أي تخمين!
+        4. <strong>Class Diagram (الآن):</strong> يجمع البيانات والتفاعلات في كلاسات ومسؤوليات مرتبطة بالمصادر، مع توثيق القرارات المفتوحة وعدم اعتماد التخمينات.
       </p>
     </div>
   </div>
@@ -923,9 +923,9 @@ export const topic17Html = `
 
   <!-- 4. Case Study: BorrowHub Class Diagram -->
   <div class="content-block mt-8">
-    <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. دراسة حالة BorrowHub: كود Class Diagram الكامل والمتسق</h3>
+    <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. دراسة حالة BorrowHub: مسودة Class Diagram للمراجعة</h3>
     <p class="leading-8 text-[var(--text-muted)]">
-      لاحظ الاتساق التام في أسماء الكلاسات مع جداول ERD والرسائل المستخرجة من Sequence Diagram:
+      راجع أسماء الكلاسات والحقول والعمليات مقابل جداول ERD ورسائل Sequence Diagram؛ تشابه الأسماء وحده لا يثبت الاتساق أو اكتمال المسؤوليات:
     </p>
 
     <!-- Mermaid Class Diagram Code Block -->
@@ -1046,7 +1046,7 @@ export const topic17Html = `
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">5. جدول اتساق الأسماء والمفردات بين المخططات الهندسية</h3>
     <p class="leading-8 text-[var(--text-muted)]">
-      دليل سلامة التصميم المعماري هو <strong>وحدة وتناغم المسميات</strong> عبر كافة المخططات دون أي تضارب أو اختراع لأسماء جديدة:
+      اتساق المسميات بداية للمراجعة. طابق أيضًا المعنى وأنواع البيانات والعمليات وتوزيع المسؤوليات، ودوّن الفجوات والقرارات غير المحسومة:
     </p>
 
     <div class="table-container my-4">
@@ -1100,6 +1100,67 @@ export const topic17Html = `
       </table>
     </div>
   </div>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="class-operation-local-lab">
+    <h4 id="class-operation-local-lab" class="text-lg font-black">مختبر محلي: هل العملية موجودة عند الكلاس المستقبِل؟</h4>
+    <p class="mt-2 leading-7">في مخطط Sequence السابق ترسل الواجهة <bdi dir="ltr"><code>submitLoanRequest(userId, equipmentId)</code></bdi> إلى المشارك المنطقي <bdi dir="ltr">LoanService</bdi>. مخطط الكلاسات أعلاه لا يعرض كلاسًا يطابق هذا المشارك مباشرة؛ لا يكفي وجود <bdi dir="ltr">LoanRequest</bdi> أو تشابه الأسماء. سجّل فجوة في توزيع المسؤوليات وراجعها مع صاحب التصميم، بدل افتراض أن كل مشارك لازم يصير كلاسًا بنفس الاسم.</p>
+    <p class="mt-2 leading-7">للتدريب فقط، افترض أن قرار توزيع المسؤولية في مثال مصغّر هو ربط الرسالة بكلاس <bdi dir="ltr">LoanService</bdi> وعملية عامة تستقبل معرّف المستخدم ثم معرّف المعدة من نوع UUID، وتعيد <bdi dir="ltr">SubmissionResult</bdi> (اسم نوع نتيجة مقترح في التدريب، وليس عقد API معتمدًا). الاسم وترتيب المعاني مهمان: لو عكست معرّفي UUID قد تبقى الأنواع صحيحة ويصبح العقد مختلفًا.</p>
+    <p class="mt-2 leading-7">انسخ الكود إلى ملف تدريبي جديد <bdi dir="ltr"><code>class_operation_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python class_operation_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). نمثّل توقيعات عمليات مرسومة بقواميس، ونقارنها بعقد مفترض؛ لا نستدعي أي طريقة حقيقية ولا نستنتج صلاحيات النظام من كون العملية عامة. اكتمال التصميم هنا يعني أن جزء المخطط المطلوب للمراجعة موجود، وليس اكتمال المشروع.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · class_operation_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر مسؤولية العملية">نسخ</button></div>
+      <pre class="code-content"><code># A proposed design-level contract, not implemented classes.
+OPERATION = "submitLoanRequest"
+PARAMETERS = (("userId", "UUID"), ("equipmentId", "UUID"))
+RESULT = "SubmissionResult"
+SIGNATURE = ("public", PARAMETERS, RESULT)
+OWNER = "LoanService"
+
+def review(classes, receiver, complete):
+    if receiver is None:
+        return "mapping-unresolved"
+    if not complete:
+        return "incomplete-design"
+    if receiver not in classes:
+        return "missing-receiver"
+    signature = classes[receiver].get(OPERATION)
+    if signature is None:
+        return "missing-operation"
+    visibility, parameters, result = signature
+    if visibility != "public":
+        return "not-public"
+    if parameters != PARAMETERS:
+        return "parameter-mismatch"
+    if result != RESULT:
+        return "result-mismatch"
+    return "contract-aligned"
+
+def design(signature, owner=OWNER):
+    return {owner: {OPERATION: signature}, "Equipment": {}}
+
+cases = [
+    ("aligned", design(SIGNATURE), OWNER, True, "contract-aligned"),
+    ("wrong-owner", {OWNER: {}, "LoanRequest": {OPERATION: SIGNATURE}}, OWNER, True, "missing-operation"),
+    ("receiver-absent", design(SIGNATURE, "LoanRequest"), OWNER, True, "missing-receiver"),
+    ("wrong-operation", {OWNER: {"approve": SIGNATURE}}, OWNER, True, "missing-operation"),
+    ("swapped-ids", design(("public", tuple(reversed(PARAMETERS)), RESULT)), OWNER, True, "parameter-mismatch"),
+    ("wrong-type", design(("public", (("userId", "int"), ("equipmentId", "UUID")), RESULT)), OWNER, True, "parameter-mismatch"),
+    ("missing-id", design(("public", PARAMETERS[:1], RESULT)), OWNER, True, "parameter-mismatch"),
+    ("wrong-result", design(("public", PARAMETERS, "void")), OWNER, True, "result-mismatch"),
+    ("private-method", design(("private", PARAMETERS, RESULT)), OWNER, True, "not-public"),
+    ("mapping-open", design(SIGNATURE), None, True, "mapping-unresolved"),
+    ("partial-diagram", {"Equipment": {}}, OWNER, False, "incomplete-design"),
+]
+for name, classes, receiver, complete, expected in cases:
+    result = review(classes, receiver, complete)
+    assert result == expected, (name, result)
+    print(name, result, "implementation-test=not-run")</code></pre>
+    </div>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> عملية بالاسم نفسه عند كلاس مختلف لا تسد الفجوة إذا بقي ربط المستقبِل المعتمد كما هو. تبديل وسيطين من النوع نفسه يفشل مقارنة المعاني المرتّبة. غياب قرار الربط أو جزء من المخطط لا يعني أن العملية غير موجودة؛ المراجعة غير محسومة.</p>
+    <p class="mt-2 leading-7">في نسختك التدريبية، بدّل <code dir="ltr">parameters != PARAMETERS</code> إلى مقارنة الأنواع فقط <code dir="ltr">tuple(t for _, t in parameters) != tuple(t for _, t in PARAMETERS)</code>؛ يفشل اختبار تبديل المعرّفين. أعد الشرط وجرّب البحث عن اسم العملية في كل الكلاسات دون احترام الكلاس المستقبِل؛ يفشل اختبار توزيع المسؤولية.</p>
+    <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/diagrams/class-diagram.md</code></bdi> اختَر رسالة من Sequence واكتب مصدرها، المستقبِل المنطقي، قرار توزيع المسؤولية، اسم العملية، معاني وأنواع المدخلات بالترتيب، والنتيجة. إذا بقي قرار التوزيع مفتوحًا لا تضف كلاسًا مفترضًا باعتباره معتمدًا. اتساق التوقيع وصف تصميمي فقط، وليس اختبار تنفيذ أو API أو قاعدة بيانات؛ كل الحالات <bdi dir="ltr">implementation-test=not-run</bdi>.</p>
+    <p class="mt-2"><a href="/learn/sequence-diagram-modeling#sequence-message-local-lab" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع مختبر الرسائل في Sequence Diagram</a></p>
+    <!-- reader-example-return:class-operation-local-lab -->
+  </section>
 
   <!-- 6. Approved Prompt 11 -->
   <div class="content-block mt-8">
