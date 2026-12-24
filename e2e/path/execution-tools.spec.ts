@@ -141,7 +141,7 @@ test.describe('Sequential Project Path - Ticket 09: Frontend Execution Tools (AI
     const prevLink = page.getByRole('link', { name: /الموضوع السابق/ });
     await expect(prevLink).toHaveAttribute('href', '/learn/ai-coding-agent');
 
-    const nextLink = page.getByRole('link', { name: /الموضوع التالي/ });
+    const nextLink = page.locator('#reader-next-neighbor');
     await expect(nextLink).toHaveAttribute('href', '/learn/agent-skills');
   });
 

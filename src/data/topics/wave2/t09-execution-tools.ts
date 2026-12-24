@@ -498,6 +498,92 @@ In the generation reply, return only a valid raw JSON array without Markdown or 
     <p class="mt-3 leading-7"><strong>طبّقها:</strong> في بياناتك التمثيلية اختَر علاقة واحدة وابحث عن قيمة مرجع مفقودة قبل الاستخدام. إذا المصدر مش واضح، اكتب «مرجع غير محسوم» بدل تخمين فئة. لا تحتاج حسابًا أو مفتاحًا لهذا الفحص.</p>
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="mock-data-review-local-lab">
+    <h4 id="mock-data-review-local-lab" class="text-lg font-black">مختبر محلي: افحص البيانات قبل استيرادها للواجهة</h4>
+    <p class="mt-2 leading-7">وسّع المثال السابق: في هذه العينة المصغّرة نطلب سجلَي الكاميرا <bdi dir="ltr">eq-101</bdi> وجهاز القياس <bdi dir="ltr">eq-102</bdi> فقط. الحقلان المطلوبان حصراً هما id وcategoryId كنصين. سجل ثالث <bdi dir="ltr">eq-103</bdi> موجود في دليل التدريب لكن فئته غير محسومة. هذه ليست عقود البيانات الكاملة للموضوع 30؛ اربط قواعد مشروعك بمصادرها.</p>
+    <p class="mt-2 leading-7">قد ينتج JSON صالحاً نحوياً مع cat-01 موجودة لكن خاطئة لجهاز القياس. وقد يرسل النموذج مصفوفة فارغة أو صفاً واحداً مع أنها لا تغطي الدفعة المطلوبة. افحص الشكل والمرجع ومطابقة المصدر والتغطية بشكل منفصل، ولا تملأ القرار المفتوح من عندك.</p>
+    <div class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-3 my-4">
+      <h5 class="font-black mb-2">تشغيل محلي بدون حساب أو نموذج أو اتصال</h5>
+      <p class="leading-7">انسخ الكود إلى ملف مستقل باسم <bdi dir="ltr"><code>mock_data_review_lab.mjs</code></bdi> في مجلد تدريب جديد. افحص <bdi dir="ltr"><code>node --version</code></bdi> (22 فأحدث)، ثم شغّل <bdi dir="ltr"><code>node mock_data_review_lab.mjs</code></bdi>. لا توجد حزم إضافية أو كتابة ملفات أو اتصال API. كل الردود أدناه مكتوبة يدويًا للتدريب، وليست مخرجات Gemini مقاسة.</p>
+    </div>
+    <div class="code-container my-4" dir="ltr">
+      <div class="code-header">
+        <span class="code-lang">Node.js · mock_data_review_lab.mjs</span>
+        <button class="copy-btn" type="button" onclick="navigator.clipboard.writeText(this.closest('.code-container').querySelector('code').innerText).then(()=>{this.innerText='✓ تم النسخ!';setTimeout(()=>{this.innerText='نسخ';},2000);})" aria-label="نسخ مختبر مراجعة البيانات التمثيلية">نسخ</button>
+      </div>
+      <pre class="code-content"><code>import assert from "node:assert/strict";
+
+const categories = new Set(["cat-01", "cat-02"]);
+const catalog = new Map([
+  ["eq-101", "cat-01"],
+  ["eq-102", "cat-02"],
+  ["eq-103", null]  // Category not decided in the training source.
+]);
+const requested = ["eq-101", "eq-102"];
+const camera = { id: "eq-101", categoryId: "cat-01" };
+const meter = { id: "eq-102", categoryId: "cat-02" };
+const json = JSON.stringify;
+
+function review(raw, expectedIds = requested) {
+  let rows;
+  try { rows = JSON.parse(raw); }
+  catch { return "invalid-json"; }
+  if (!Array.isArray(rows)) return "not-an-array";
+  const seen = new Set();
+  for (const row of rows) {
+    if (!row || typeof row !== "object" || Array.isArray(row)
+        || Object.keys(row).sort().join(",") !== "categoryId,id"
+        || typeof row.id !== "string" || typeof row.categoryId !== "string") {
+      return "shape-mismatch";
+    }
+    if (seen.has(row.id)) return "duplicate-id";
+    seen.add(row.id);
+    if (!catalog.has(row.id)) return "unknown-equipment";
+    if (!expectedIds.includes(row.id)) return "unrequested-equipment";
+    if (!categories.has(row.categoryId)) return "missing-category";
+    const sourceCategory = catalog.get(row.id);
+    if (sourceCategory === null) return "source-unresolved";
+    if (sourceCategory !== row.categoryId) return "source-mismatch";
+  }
+  if (expectedIds.some(id =&gt; !seen.has(id))) return "incomplete-batch";
+  return "matches-training-source";
+}
+
+const cases = [
+  ["aligned", json([camera, meter]), "matches-training-source"],
+  ["broken-json", '[{"id":', "invalid-json"],
+  ["object", json({ rows: [camera, meter] }), "not-an-array"],
+  ["missing-field", json([camera, { id: "eq-102" }]), "shape-mismatch"],
+  ["wrong-type", json([camera, { ...meter, categoryId: 2 }]), "shape-mismatch"],
+  ["invented-field", json([camera, { ...meter, dailyBorrowLimit: 1 }]), "shape-mismatch"],
+  ["duplicate-id", json([camera, camera]), "duplicate-id"],
+  ["unknown-equipment", json([camera, { ...meter, id: "eq-999" }]), "unknown-equipment"],
+  ["not-requested", json([camera, meter, { id: "eq-103", categoryId: "cat-01" }]), "unrequested-equipment"],
+  ["missing-category", json([camera, { ...meter, categoryId: "cat-99" }]), "missing-category"],
+  ["wrong-existing-category", json([camera, { ...meter, categoryId: "cat-01" }]), "source-mismatch"],
+  ["unresolved-source", json([{ id: "eq-103", categoryId: "cat-01" }]), "source-unresolved", ["eq-103"]],
+  ["incomplete", json([camera]), "incomplete-batch"],
+  ["empty", "[]", "incomplete-batch"]
+];
+for (const [name, raw, expected, ids] of cases) {
+  const result = review(raw, ids);
+  assert.equal(result, expected, name);
+  console.log(name, result, "provider-run=not-run");
+}</code></pre>
+    </div>
+    <div class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-3 my-4">
+      <h5 class="font-black mb-2">اقرأ 14 نتيجة: نجاح الفحص ليس نجاح النموذج</h5>
+      <ul class="list-disc ps-5 space-y-2 leading-7">
+        <li>السجلان المطابقان ينجحان. JSON مكسور أو ليس مصفوفة أو حقل مفقود أو نوع خاطئ أو حقل مختلق يرفضه فحص النحو/البنية.</li>
+        <li>المعرّف المكرر أو غير الموجود أو غير المطلوب يرفض، حتى لو كانت الفئة موجودة. غياب cat-99 مختلف عن cat-01 الموجودة لكن غير المطابقة للمصدر.</li>
+        <li>إذا فئة eq-103 لم تُحسم، النتيجة source-unresolved لا تعني أنّ الفئة خاطئة مؤكدة ولا أنّها مقبولة. اطلب تحديد المصدر قبل الاستيراد. مصفوفة فارغة أو صف واحد فقط يعنيان نقص الدفعة المحددة هنا، وليس بالضرورة خطأ لكل استجابة فارغة.</li>
+      </ul>
+      <p class="mt-2 leading-7">جرّب تعطيل فحص مطابقة المصدر في نسخة التدريب: ستفشل حالة wrong-existing-category. جرّب حذف فحص التغطية أو التكرار لتكشف الحالات الأخرى. أعد النسخة الأصلية بعد المقارنة. هذا مدقق عيّنة يعطي أول سبب توقف لكل دفعة، وليس بديلًا عن تحقق عقد الإنتاج أو اختبار الواجهة.</p>
+    </div>
+    <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/AI_STUDIO_WORKFLOW.md</code></bdi> سجّل مرجع الحقول، معرّفات الدفعة المطلوبة، الرد الخام المنقّح، نتيجة كل فحص والقرار المفتوح. احتفظ بالرد المرفوض منفصلاً ولا تستبدل <bdi dir="ltr"><code>src/data/mock-data.json</code></bdi> قبل مراجعة البيانات وقبولها. اختبار تصفية الواجهة وإثبات Backend وتجربة AI Studio ومعدلات النموذج ما زالت Not Run هنا.</p>
+    <!-- reader-example-return:mock-data-review-local-lab -->
+  </section>
+
   <!-- 4. API Key Security and Isolation -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. إذا استخدمت Gemini API: أمّن المفتاح واعزله عن المتصفح</h3>
@@ -507,7 +593,7 @@ In the generation reply, return only a valid raw JSON array without Markdown or 
     <ol class="list-decimal list-inside space-y-2 text-sm sm:text-base leading-7 text-[var(--text-muted)] pr-4">
       <li>احفظ المفتاح فوراً في ملف <code>.env.local</code> تحت اسم <code>GEMINI_API_KEY</code>.</li>
       <li><strong>لا تضع بادئة <code>NEXT_PUBLIC_</code></strong> أمام المتغير السري؛ فبادئة <code>NEXT_PUBLIC_</code> في Next.js تجعل المتغير مرئياً لجميع زوار الموقع في المتصفح!</li>
-      <li>تأكد من عدم تمرير المفتاح في أي برومبت يُحفظ داخل المستودع.</li>
+      <li>لا تضع المفتاح في برومبت أو سجل نتائج. افحص استبعاد الملف من Git وكونه غير متتبّع دون قراءة قيمته (راجع <a href="/learn/git-project-docs#git-ignore-history-local-lab" class="underline font-bold">مختبر Git</a>). اسم الملف وحده لا يثبت الاستبعاد أو خلو التاريخ من سر سابق.</li>
       <li>استخدم مفتاح API حصرياً داخل خوادم Next.js (Server Components / Server Actions / Route Handlers) ولا تطلبه من جانب العميل (Client Components).</li>
     </ol>
 
@@ -544,7 +630,7 @@ In the generation reply, return only a valid raw JSON array without Markdown or 
 
           <rect x="370" y="190" width="160" height="50" rx="4" fill="#450a0a"/>
           <text x="450" y="212" fill="#fca5a5" font-size="11" font-weight="bold" text-anchor="middle">.env.local</text>
-          <text x="450" y="230" fill="#fecaca" font-size="9" text-anchor="middle">محمي من Git تماماً</text>
+          <text x="450" y="230" fill="#fecaca" font-size="9" text-anchor="middle">تحقق من استبعاده فعليًا</text>
 
           <!-- Arrow 3: To Next.js App -->
           <path d="M 560 145 L 620 145" stroke="#38bdf8" stroke-width="2"/>

@@ -1376,7 +1376,12 @@ test.describe('production offline bundles', () => {
     await expect(prompt).toContainText('do not generate records yet');
     await expect(prompt).toContainText('Only after I confirm those decisions');
     await expect(prompt).toContainText('In the generation reply, return only a valid raw JSON array');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
+    const localLabLink = fresh.getByRole('link', { name: 'مختبر محلي: افحص البيانات قبل استيرادها للواجهة', exact: true });
+    await fresh.locator('#reader-example-index').press('Enter');
+    await localLabLink.press('Enter');
+    await expect(fresh.locator('#mock-data-review-local-lab')).toBeFocused();
+    await expect(fresh.locator('[aria-labelledby="mock-data-review-local-lab"] pre code')).toContainText('sourceCategory !== row.categoryId');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
   });
 
