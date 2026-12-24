@@ -7,6 +7,8 @@ import { pathToFileURL } from 'node:url';
 const route = '/learn/mermaid-syntax';
 const anchor = 'mermaid-meaning-review-example';
 const title = 'تجربة: المخطط اتصيّر، بس هل القرار صحيح؟';
+const filenames = ['broken.mmd', 'wrong-meaning.mmd', 'expected-meaning.mmd'];
+const exampleIds = ['A', 'B', 'C'];
 
 for (const javaScriptEnabled of [true, false]) {
   test(`Mermaid review distinguishes syntax and meaning (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
@@ -25,6 +27,16 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(codes.nth(1)).toContainText('Check -- No --> Continue');
       await expect(codes.nth(2)).toContainText('Check -- No --> Unavailable');
       await expect(section).toContainText('لا تلصق مخطط مشروع خاص في محرر خارجي بلا إذن');
+      for (const [i, filename] of filenames.entries()) {
+        const link = section.getByRole('link', { name: `تنزيل مصدر المثال ${exampleIds[i]}: ${filename}`, exact: true });
+        await expect(link).toHaveAttribute('download', filename);
+        await expect(link.locator('bdi')).toHaveAttribute('dir', 'ltr');
+        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        const [download] = await Promise.all([page.waitForEvent('download', { timeout: 10000 }), link.press('Enter')]);
+        expect(download.suggestedFilename()).toBe(filename);
+        expect(readFileSync(await download.path(), 'utf8')).toBe(await codes.nth(i).textContent());
+        await expect(link).toBeFocused();
+      }
       const answers = section.locator(':scope > details');
       await expect(answers).not.toHaveAttribute('open', '');
       await answers.locator('summary').press('Enter');
@@ -63,6 +75,29 @@ test('exact Mermaid examples from ZIP render locally but an incorrect edge still
     const section = reader.getByRole('region', { name: title, exact: true });
     sources = await section.locator('pre code').allTextContents();
     expect(sources).toHaveLength(3);
+    const lessonUrl = reader.url();
+    for (const [i, filename] of filenames.entries()) {
+      const link = section.getByRole('link', { name: `فتح مصدر المثال ${exampleIds[i]}: ${filename}`, exact: true });
+      await expect(link).toHaveAttribute('href', './examples/' + filename);
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      expect(readFileSync(resolve(root, 'course/topics/mermaid-syntax/examples', filename), 'utf8')).toBe(sources[i]);
+      const destination = new URL('./examples/' + filename, lessonUrl).href;
+      const opened = Promise.any([
+        reader.waitForEvent('download', { timeout: 6000 }).then(file => ({ kind: 'download' as const, file })),
+        reader.waitForURL(destination, { timeout: 6000 }).then(() => ({ kind: 'document' as const })),
+      ]);
+      await link.press('Enter');
+      const result = await opened;
+      if (result.kind === 'download') {
+        expect(result.file.suggestedFilename()).toBe(filename);
+        expect(readFileSync(await result.file.path(), 'utf8')).toBe(sources[i]);
+        await expect(link).toBeFocused();
+      } else {
+        expect(await reader.locator('body').textContent()).toContain(sources[i]);
+        await reader.goBack();
+        await expect(reader).toHaveURL(lessonUrl);
+      }
+    }
     await expect(section.locator(':scope > details')).not.toHaveAttribute('open', '');
     await section.locator(':scope > details > summary').press('Enter');
     await expect(section.locator(':scope > details')).toContainText('وجود عقدة Unavailable وحدها لا يعني أن الفرع يصل إليها');

@@ -2171,9 +2171,14 @@ test.describe('production offline bundles', () => {
     await expect(section.locator('pre code')).toHaveCount(3);
     await expect(section.locator('pre code').nth(1)).toContainText('Check -- No --> Continue');
     await expect(section.locator('pre code').nth(2)).toContainText('Check -- No --> Unavailable');
+    const source = section.getByRole('link', { name: 'تنزيل مصدر المثال C: expected-meaning.mmd', exact: true });
+    await expect(source).toHaveAttribute('download', 'expected-meaning.mmd');
+    const [download] = await Promise.all([fresh.waitForEvent('download', { timeout: 10000 }), source.press('Enter')]);
+    expect(download.suggestedFilename()).toBe('expected-meaning.mmd');
+    expect(await readFile(await download.path(), 'utf8')).toBe(await section.locator('pre code').nth(2).textContent());
     await section.locator('summary').press('Enter');
     await expect(section.locator('details')).toContainText('هذا لا يثبت وجود حجز فعلي');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '2');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
     expect(await fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   });
 

@@ -28,6 +28,7 @@ export const standaloneLessonCss = `
   .archive-adjacent { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .75rem; }
   .archive-adjacent a { display: block; min-block-size: 44px; padding: .65rem .75rem; border: 1px solid var(--line); border-radius: .6rem; background: var(--surface); }
   .archive-group-return { margin-block-start: .75rem; }
+  article a[data-archive-source] { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .5rem; min-block-size: 44px; padding: .35rem .65rem; border: 1px solid var(--line); border-radius: .5rem; }
   .archive-example-return { display: inline-flex; align-items: center; min-block-size: 44px; padding: .25rem .5rem; }
   .archive-example-index :is(a, h2):target { outline: 2px solid var(--accent); outline-offset: .2rem; }
 
@@ -86,7 +87,7 @@ export const standaloneLessonCss = `
     main { max-inline-size: none; padding: 0; }
     table:has(tr > :nth-child(4)) { min-inline-size: 100%; }
     pre, pre code { white-space: pre-wrap !important; overflow-wrap: anywhere !important; }
-    .archive-local-lab-jump, .archive-copy-note, .archive-adjacent, .archive-keyboard-copy, .archive-code-wrap, .archive-copy-direction, .archive-example-index, .archive-example-return, .archive-table-help { display: none; }
+    article a[data-archive-source], .archive-local-lab-jump, .archive-copy-note, .archive-adjacent, .archive-keyboard-copy, .archive-code-wrap, .archive-copy-direction, .archive-example-index, .archive-example-return, .archive-table-help { display: none; }
   }
 `;
 

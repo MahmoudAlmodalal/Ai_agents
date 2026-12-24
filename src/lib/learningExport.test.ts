@@ -14,6 +14,7 @@ import { AUTHORED_PROJECT_DRAFTS } from '@/src/data/projectStarterDrafts';
 import { REFERENCE_TEMPLATES } from '@/src/data/reference-templates';
 import { LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME } from '@/src/data/localLabs';
 import { authoredHeadingSections } from './readerPlace';
+import { MERMAID_MEANING_TOPIC, MERMAID_MEANING_EXAMPLES, mermaidMeaningArchivePath, mermaidMeaningCodeHtml, mermaidMeaningDataUrl } from '@/src/data/mermaidMeaningExamples';
 
 const topic = getAllTopics().find((item) => item.slug === 'user-flow-modeling')!;
 
@@ -110,6 +111,33 @@ test('archive lessons link only to packaged diagram source files', () => {
   assert.ok(paths.every(path => files.some(file => file.path === lessonPath + path)));
   const plain = readTextFile(files, `course/topics/${noDiagram.slug}/lesson.html`);
   assert.doesNotMatch(plain, /archive-mermaid-title|href="\.\/diagrams\//);
+});
+
+test('authored Mermaid exercise files match the lesson and each archive without replacing perspective sources', () => {
+  const mermaid = getAllTopics().find(item => item.slug === MERMAID_MEANING_TOPIC)!;
+  const lessonPath = `course/topics/${MERMAID_MEANING_TOPIC}/lesson.html`;
+  const exports = [
+    buildCourseMaterialsExportFiles(snapshot().generatedAt, [mermaid], [], [], []),
+    buildLearningExportFiles(snapshot(), [mermaid], [], [], []),
+  ];
+  for (const files of exports) {
+    const lesson = readTextFile(files, lessonPath);
+    for (const example of MERMAID_MEANING_EXAMPLES) {
+      assert.ok(mermaid.htmlContent.includes(mermaidMeaningCodeHtml(example)));
+      assert.ok(mermaid.htmlContent.includes(`href="${mermaidMeaningDataUrl(example)}" download="${example.filename}"`));
+      assert.equal(readTextFile(files, mermaidMeaningArchivePath(example)), example.source);
+      assert.ok(lesson.includes(`href="./examples/${example.filename}" data-archive-source="true"`));
+      assert.ok(!lesson.includes(mermaidMeaningDataUrl(example)));
+    }
+    const manifest = JSON.parse(readTextFile(files, 'resources/availability-manifest.json'));
+    assert.equal(manifest.includedDiagramSources.length, 3);
+    assert.deepEqual(manifest.includedAuthoredMermaidExercises.map((entry: { path: string }) => entry.path),
+      MERMAID_MEANING_EXAMPLES.map(mermaidMeaningArchivePath));
+    assert.equal(manifest.renderedDiagramFilesIncluded, false);
+  }
+  const subset = buildCourseMaterialsExportFiles(snapshot().generatedAt, [topic], [], [], []);
+  assert.ok(!subset.some(file => file.path.startsWith(`course/topics/${MERMAID_MEANING_TOPIC}/examples/`)));
+  assert.deepEqual(JSON.parse(readTextFile(subset, 'resources/availability-manifest.json')).includedAuthoredMermaidExercises, []);
 });
 
 test('readable learning summary includes versioned questions, scoring policy and self-assessment rubric', () => {

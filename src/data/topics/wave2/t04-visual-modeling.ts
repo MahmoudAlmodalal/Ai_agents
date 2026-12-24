@@ -1,3 +1,4 @@
+import { MERMAID_MEANING_EXAMPLES, mermaidMeaningCodeHtml, mermaidMeaningDataUrl } from '@/src/data/mermaidMeaningExamples';
 import { BORROW_HUB_PICKUP_WINDOW } from '@/src/data/borrowHubPickupWindow';
 import { TopicItem } from '@/src/types/topic.ts';
 import { calculateReadingTime } from '@/src/utils/searchUtils.ts';
@@ -169,43 +170,33 @@ export const topic07Html = `
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="mermaid-meaning-review-example">
     <h4 id="mermaid-meaning-review-example" class="text-lg font-black">تجربة: المخطط اتصيّر، بس هل القرار صحيح؟</h4>
     <p class="mt-2 leading-7">نفترض قاعدة تدريبية في تطبيق حجز مواعيد: عندما يتحقق النظام من الوقت المختار، إذا كان متاحًا يعرض خيار المتابعة، وإذا لم يكن متاحًا يعرض سبب عدم التوفّر. لا نعني أن الحجز تم فعليًا، ولا نقرر أولوية وصول طلبين.</p>
-    <p class="mt-2 leading-7">اقرأ الأمثلة الثلاثة وتوقّع النتيجة قبل المعاينة. انسخ كل مقطع منفصلًا إلى محرّر Mermaid يدعم flowchart. يمكنك مقارنتها على الورق دون اتصال أو معاينتها في محرّر محلي مثبت مسبقًا؛ هذه المقاطع لا تشغّل مصيّرًا تلقائيًا في الدرس. لا تلصق مخطط مشروع خاص في محرر خارجي بلا إذن.</p>
+    <p class="mt-2 leading-7">اقرأ الأمثلة الثلاثة وتوقّع النتيجة قبل المعاينة. نزّل ملف المصدر أو انسخ كل مقطع منفصلًا إلى محرّر Mermaid يدعم flowchart. الملفات الثلاثة مقصودة كما هي: الأول يحتوي خطأ صياغة عمدًا. التنزيل لا يشغّل المصيّر. يمكنك مقارنتها على الورق دون اتصال أو معاينتها في محرّر محلي مثبت مسبقًا؛ هذه المقاطع لا تشغّل مصيّرًا تلقائيًا في الدرس. لا تلصق مخطط مشروع خاص في محرر خارجي بلا إذن.</p>
     <div class="mt-3 space-y-4">
       <div class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
         <h5 class="font-bold">أ. صياغة مكسورة (Syntax)</h5>
         <div class="code-container my-2" dir="ltr">
           <div class="code-header"><span class="code-lang">Mermaid · A · broken.mmd</span><button class="copy-btn" type="button" aria-label="نسخ مخطط A بخطأ صياغة">نسخ</button></div>
-          <pre class="code-content"><code>flowchart TD
-    Check{"Slot available?"
-    Check -- Yes --&gt; Continue["Offer next step"]
-    Check -- No --&gt; Unavailable["Show unavailable"]</code></pre>
+          <pre class="code-content"><code>${mermaidMeaningCodeHtml(MERMAID_MEANING_EXAMPLES[0])}</code></pre>
         </div>
+        <p class="mt-2 no-print"><a href="${mermaidMeaningDataUrl(MERMAID_MEANING_EXAMPLES[0])}" download="${MERMAID_MEANING_EXAMPLES[0].filename}" aria-label="تنزيل مصدر المثال A: ${MERMAID_MEANING_EXAMPLES[0].filename}" class="inline-flex min-h-[44px] flex-wrap items-center gap-x-2 rounded-md border border-[var(--border-color)] px-2 py-2 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2">نزّل مصدر المثال A <bdi dir="ltr">${MERMAID_MEANING_EXAMPLES[0].filename}</bdi></a></p>
         <p class="text-sm leading-7">أي قوس ناقص؟ إذا فشل التصيير، سجّل خطأ الصياغة بحسب رسالة المحرّك وأصلحه قبل الحكم على اتجاه الأسهم.</p>
       </div>
       <div class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
         <h5 class="font-bold">ب. صياغة صحيحة لكن مسار غير مطابق للقاعدة</h5>
         <div class="code-container my-2" dir="ltr">
           <div class="code-header"><span class="code-lang">Mermaid · B · wrong-meaning.mmd</span><button class="copy-btn" type="button" aria-label="نسخ مخطط B بمعنى خاطئ">نسخ</button></div>
-          <pre class="code-content"><code>flowchart TD
-    Check{"Slot available?"}
-    Continue["Offer next step"]
-    Unavailable["Show unavailable"]
-    Check -- Yes --&gt; Continue
-    Check -- No --&gt; Continue</code></pre>
+          <pre class="code-content"><code>${mermaidMeaningCodeHtml(MERMAID_MEANING_EXAMPLES[1])}</code></pre>
         </div>
+        <p class="mt-2 no-print"><a href="${mermaidMeaningDataUrl(MERMAID_MEANING_EXAMPLES[1])}" download="${MERMAID_MEANING_EXAMPLES[1].filename}" aria-label="تنزيل مصدر المثال B: ${MERMAID_MEANING_EXAMPLES[1].filename}" class="inline-flex min-h-[44px] flex-wrap items-center gap-x-2 rounded-md border border-[var(--border-color)] px-2 py-2 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2">نزّل مصدر المثال B <bdi dir="ltr">${MERMAID_MEANING_EXAMPLES[1].filename}</bdi></a></p>
         <p class="text-sm leading-7">كل العقد موجودة، لكن تتبّع سهم No من عقدة القرار. هل يصل المستخدم إلى النتيجة المطلوبة؟</p>
       </div>
       <div class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
         <h5 class="font-bold">ج. صياغة ومساران مطابقان للقاعدة التدريبية</h5>
         <div class="code-container my-2" dir="ltr">
           <div class="code-header"><span class="code-lang">Mermaid · C · expected-meaning.mmd</span><button class="copy-btn" type="button" aria-label="نسخ مخطط C بالمسارين المتوقعين">نسخ</button></div>
-          <pre class="code-content"><code>flowchart TD
-    Check{"Slot available?"}
-    Continue["Offer next step"]
-    Unavailable["Show unavailable"]
-    Check -- Yes --&gt; Continue
-    Check -- No --&gt; Unavailable</code></pre>
+          <pre class="code-content"><code>${mermaidMeaningCodeHtml(MERMAID_MEANING_EXAMPLES[2])}</code></pre>
         </div>
+        <p class="mt-2 no-print"><a href="${mermaidMeaningDataUrl(MERMAID_MEANING_EXAMPLES[2])}" download="${MERMAID_MEANING_EXAMPLES[2].filename}" aria-label="تنزيل مصدر المثال C: ${MERMAID_MEANING_EXAMPLES[2].filename}" class="inline-flex min-h-[44px] flex-wrap items-center gap-x-2 rounded-md border border-[var(--border-color)] px-2 py-2 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2">نزّل مصدر المثال C <bdi dir="ltr">${MERMAID_MEANING_EXAMPLES[2].filename}</bdi></a></p>
         <p class="text-sm leading-7">قارن السطر الأخير في ب وج. عدد العقد والأسهم نفسه، والذي تغيّر هو وجهة مسار No.</p>
       </div>
     </div>
