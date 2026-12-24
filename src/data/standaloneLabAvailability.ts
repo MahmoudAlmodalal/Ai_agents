@@ -1,5 +1,6 @@
 import type { TopicItem } from '@/src/types/topic';
 import { standaloneBashLab } from './standaloneBashLabs';
+import { standaloneFrameworkLab } from './standaloneFrameworkLabs';
 import { standaloneBrowserLab } from './standaloneBrowserLabs';
 import { standaloneNodeLab } from './standaloneNodeLabs';
 import { standalonePythonLab } from './standalonePythonLabs';
@@ -11,7 +12,8 @@ export function standaloneLabAvailability(topics: readonly Pick<TopicItem, 'slug
     const file = standaloneBrowserLab(topic.slug, topic.htmlContent)
       ?? standalonePythonLab(topic.slug, topic.htmlContent)
       ?? standaloneNodeLab(topic.slug, topic.htmlContent)
-      ?? standaloneBashLab(topic.slug, topic.htmlContent);
+      ?? standaloneBashLab(topic.slug, topic.htmlContent)
+      ?? standaloneFrameworkLab(topic.slug, topic.htmlContent);
     return file ? [[topic.slug, { filename: file.filename, anchor: file.anchor }] as const] : [];
   }));
 }

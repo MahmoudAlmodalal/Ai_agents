@@ -1,3 +1,4 @@
+import { STANDALONE_FRAMEWORK_LABS, standaloneFrameworkLabArchivePath } from '../src/data/standaloneFrameworkLabs';
 import { STANDALONE_BASH_LABS, standaloneBashLabArchivePath } from '../src/data/standaloneBashLabs';
 import { STANDALONE_NODE_LABS, standaloneNodeLabArchivePath } from '../src/data/standaloneNodeLabs';
 import { STANDALONE_PYTHON_LABS, standalonePythonLabArchivePath } from '../src/data/standalonePythonLabs';
@@ -492,7 +493,7 @@ test.describe('Learner dashboard and export', () => {
     expect(availability.includedAgentTaskReview).toEqual({ filename: AGENT_TASK_REVIEW_FILENAME, path: taskReviewPath });
     expect(publicFiles.get(taskReviewPath)).toBe(AGENT_TASK_REVIEW_TEXT);
     expect(personalFiles.get(taskReviewPath)).toBe(AGENT_TASK_REVIEW_TEXT);
-    expect([...publicFiles.keys()].filter(path => /\.(sh|py|mjs|cjs)$/.test(path)).sort()).toEqual([...STANDALONE_PYTHON_LABS.map(standalonePythonLabArchivePath), ...STANDALONE_NODE_LABS.map(standaloneNodeLabArchivePath), ...STANDALONE_BASH_LABS.map(standaloneBashLabArchivePath)].sort());
+    expect([...publicFiles.keys()].filter(path => /\.(sh|py|mjs|cjs)$/.test(path)).sort()).toEqual([...STANDALONE_PYTHON_LABS.map(standalonePythonLabArchivePath), ...STANDALONE_NODE_LABS.map(standaloneNodeLabArchivePath), ...STANDALONE_BASH_LABS.map(standaloneBashLabArchivePath), ...STANDALONE_FRAMEWORK_LABS.map(standaloneFrameworkLabArchivePath)].sort());
     for (const lab of STANDALONE_PYTHON_LABS) {
       const path = standalonePythonLabArchivePath(lab);
       expect(personalFiles.get(path)).toBe(publicFiles.get(path));
@@ -503,6 +504,10 @@ test.describe('Learner dashboard and export', () => {
     }
     for (const lab of STANDALONE_BASH_LABS) {
       const path = standaloneBashLabArchivePath(lab);
+      expect(personalFiles.get(path)).toBe(publicFiles.get(path));
+    }
+    for (const lab of STANDALONE_FRAMEWORK_LABS) {
+      const path = standaloneFrameworkLabArchivePath(lab);
       expect(personalFiles.get(path)).toBe(publicFiles.get(path));
     }
     for (const [slug, anchor] of localLabs) {

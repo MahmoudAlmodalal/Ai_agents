@@ -1,3 +1,4 @@
+import { STANDALONE_FRAMEWORK_LABS } from '../src/data/standaloneFrameworkLabs';
 import { STANDALONE_BASH_LABS } from '../src/data/standaloneBashLabs';
 import { expect, test } from '@playwright/test';
 import { LOCAL_LABS, LOCAL_LAB_STARTER_OPTIONS, localLabDirectoryLinkId } from '../src/data/localLabs';
@@ -5,7 +6,7 @@ import { STANDALONE_BROWSER_LABS } from '../src/data/standaloneBrowserLabs';
 import { STANDALONE_PYTHON_LABS } from '../src/data/standalonePythonLabs';
 import { STANDALONE_NODE_LABS } from '../src/data/standaloneNodeLabs';
 
-const files = new Map<string, { filename: string; anchor: string }>([...STANDALONE_BROWSER_LABS, ...STANDALONE_PYTHON_LABS, ...STANDALONE_NODE_LABS, ...STANDALONE_BASH_LABS].map(file => [file.slug, file]));
+const files = new Map<string, { filename: string; anchor: string }>([...STANDALONE_BROWSER_LABS, ...STANDALONE_PYTHON_LABS, ...STANDALONE_NODE_LABS, ...STANDALONE_BASH_LABS, ...STANDALONE_FRAMEWORK_LABS].map(file => [file.slug, file]));
 
 for (const javaScriptEnabled of [true, false]) {
   test(`lab file availability matches the exact lesson links in the directory and starter cards (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
@@ -16,10 +17,10 @@ for (const javaScriptEnabled of [true, false]) {
       page.on('download', () => downloads++);
       await page.goto('/learn#learn-local-labs');
       const section = page.getByRole('region', { name: 'مختبرات برمجية للتشغيل المحلي (56)' });
-      await expect(section.locator('#learn-lab-file-availability')).toContainText('49 من 56 مختبرًا');
-      await expect(section.locator('#learn-lab-file-availability')).toContainText('7 مختبرًا: انسخ الكود');
-      await expect(section.locator('[data-lab-file-kind="download"]')).toHaveCount(49);
-      await expect(section.locator('[data-lab-file-kind="copy"]')).toHaveCount(7);
+      await expect(section.locator('#learn-lab-file-availability')).toContainText('52 من 56 مختبرًا');
+      await expect(section.locator('#learn-lab-file-availability')).toContainText('4 مختبرًا: انسخ الكود');
+      await expect(section.locator('[data-lab-file-kind="download"]')).toHaveCount(52);
+      await expect(section.locator('[data-lab-file-kind="copy"]')).toHaveCount(4);
       await expect(section.locator('a[download]')).toHaveCount(1); // blank evidence worksheet only
       for (const lab of LOCAL_LABS) {
         const link = page.locator('#' + localLabDirectoryLinkId(lab.slug));

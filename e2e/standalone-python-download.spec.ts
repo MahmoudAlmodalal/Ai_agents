@@ -103,7 +103,7 @@ for (const javaScriptEnabled of [true, false]) {
         }
       }
       expect(downloads).toBe(STANDALONE_PYTHON_LABS.length);
-      await page.goto('/learn/django-backend#django-choices-constraint-proof');
+      await page.goto('/learn/react-components-state#react-list-key-identity');
       await expect(page.getByRole('link', { name: /تنزيل ملف المختبر:/ })).toHaveCount(0);
     } finally { await context.close(); }
   });

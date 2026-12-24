@@ -17,7 +17,7 @@ test('the reviewed Python downloads match exact authored anchors and omit incomp
     const rendered = withReaderHeadingTargets(topic.htmlContent, sections, topic.slug);
     if (!entry) {
       assert.equal(file, null);
-      assert.doesNotMatch(rendered, /aria-label="تنزيل ملف المختبر:[^"]+\.py"/);
+      assert.doesNotMatch(rendered, /ملف Python تدريبي مستقل مطابق للكود أدناه\. التنزيل/);
       continue;
     }
     assert.ok(file);
