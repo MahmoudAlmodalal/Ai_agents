@@ -124,7 +124,7 @@ const groupA06Content = buildReviewedGroup(TOPIC_DRAFTS_GROUP_A_06);
 
 export const LEARNING_CONTENT_GROUP_A_06: Record<string, TopicLearningContent> = {
   ...groupA06Content,
-  'dbml-dbdiagram-io': { ...groupA06Content['dbml-dbdiagram-io'], contentVersion: 2 },
+  'dbml-dbdiagram-io': { ...groupA06Content['dbml-dbdiagram-io'], contentVersion: 3 },
 };
 
 // Refresh the saved sequence lesson to include the acceptance versus completion example.

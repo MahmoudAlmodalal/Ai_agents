@@ -541,7 +541,7 @@ Table loan_action_logs {
   notes text
   created_at timestamp [not null, default: \`now()\`]
 
-  Note: 'سجل تدقيق الإجراءات والقرارات غير القابل للتعديل'
+  Note: 'سجل تدقيق الإجراءات والقرارات؛ سياسة الاحتفاظ والحذف تحتاج اعتماداً'
 }
 
 Ref: equipment.category_id > equipment_categories.id [delete: restrict]
@@ -551,6 +551,89 @@ Ref: loan_action_logs.loan_request_id > loan_requests.id [delete: cascade]
 Ref: loan_action_logs.actor_id > users.id [delete: restrict]</code></pre>
     </div>
   </div>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="dbml-relationship-local-lab">
+    <h4 id="dbml-relationship-local-lab" class="text-lg font-black">مختبر محلي: التصدير نجح، هل المفتاح الأجنبي صحيح؟</h4>
+    <p class="mt-2 leading-7">طالب في BorrowHub له طلبات، وكل طلب يشير إلى طالب موجود. لهذا المثال الجزئي اخترنا عدم السماح بحذف الطالب ما دام له طلب (RESTRICT) كقاعدة تدريبية، لا كقرار حذف معتمد للمشروع. إذا أشار الحقل إلى جدول المعدات بدل المستخدمين، يمكن أن تنجح صياغة DBML وتولّد DDL خاطئ المعنى، حتى لو كان نوع المعرف UUID في الجدولين.</p>
+    <p class="mt-2 leading-7">انتبه أيضًا للمخطط الأكبر أعلاه: <code dir="ltr">delete: cascade</code> على سجل الإجراءات قد يسمح بحذف السجلات التابعة عند حذف الطلب. وجود Note عن سجل التدقيق لا يفرض عدم الحذف أو التعديل. سياسة الاحتفاظ والصلاحيات تحتاج قرارًا مستقلًا من مالك المتطلبات، ومراجعة القيود الفعلية؛ لا تثبتها الصياغة.</p>
+    <div class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-3 my-4">
+      <h5 class="font-black mb-2">شغّل نسخة تدريبية جديدة، مش مجلد مشروعك</h5>
+      <p class="leading-7">استخدم Node.js 22+ وnpm. في مجلد فارغ مخصص للتجربة، افتح Terminal ونفّذ <bdi dir="ltr"><code>npm init -y</code></bdi> ثم <bdi dir="ltr"><code>npm install --save-exact @dbml/core@13.1.1</code></bdi> لتنزيل المحلل والمصدّر الحقيقي. احفظ الكود باسم <bdi dir="ltr"><code>dbml_relation_lab.cjs</code></bdi> وشغّل <bdi dir="ltr"><code>node dbml_relation_lab.cjs</code></bdi>. التثبيت الأول يحتاج وصولًا لـnpm؛ بعد تثبيته لا تحتاج خدمة dbdiagram.io أو اتصال قاعدة بيانات. إن تعذر التثبيت، قارن الحالات نصيًا وسجّل تشغيل الأداة Not Run.</p>
+      <p class="mt-2 leading-7">مرجع الصياغة: <a href="https://dbml.dbdiagram.io/docs/" target="_blank" rel="noopener noreferrer" class="font-bold underline">توثيق DBML الرسمي</a>. الأمثلة التالية تستعمل خرج إصدار محدد، وليست محلل SQL عامًّا.</p>
+    </div>
+    <div class="code-container my-4" dir="ltr">
+      <div class="code-header">
+        <span class="code-lang">Node.js · dbml_relation_lab.cjs</span>
+        <button class="copy-btn" type="button" onclick="navigator.clipboard.writeText(this.closest('.code-container').querySelector('code').innerText).then(()=>{this.innerText='✓ تم النسخ!';setTimeout(()=>{this.innerText='نسخ';},2000);})" aria-label="نسخ مختبر علاقات DBML">نسخ</button>
+      </div>
+      <pre class="code-content"><code>const assert = require("node:assert/strict");
+const { exporter } = require("@dbml/core");
+
+const base = [
+  "Table users {",
+  "  id uuid [pk]",
+  "}",
+  "Table equipment {",
+  "  id uuid [pk]",
+  "}",
+  "Table loan_requests {",
+  "  id uuid [pk]",
+  "  user_id uuid [not null]",
+  "}"
+].join("\\n");
+const ref = "Ref: loan_requests.user_id &gt; users.id [delete: restrict]";
+const source = (body, relationship) =&gt; body + "\\n" + relationship;
+const expectedRef = 'ALTER TABLE "loan_requests" ADD FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE RESTRICT';
+
+function review(dbml) {
+  let sql;
+  try {
+    sql = exporter.export(dbml, "postgres");
+  } catch (error) {
+    return { result: "export-rejected", diagnostics: error.diags?.map(d =&gt; d.message) || [String(error)] };
+  }
+  // Comparison for this exact training schema and exporter, not a SQL parser.
+  const relationship = sql.split("\\n").find(line =&gt;
+    line.startsWith('ALTER TABLE "loan_requests" ADD FOREIGN KEY ("user_id")'));
+  const result = !relationship ? "missing-fk"
+    : !relationship.includes('REFERENCES "users" ("id")') ? "wrong-target"
+    : !sql.includes('"user_id" uuid NOT NULL') ? "nullable-student"
+    : !relationship.startsWith(expectedRef) ? "wrong-delete-policy"
+    : "matches-training-rule";
+  return { result, relationship, sql };
+}
+
+const cases = [
+  ["A-correct", source(base, ref), "matches-training-rule"],
+  ["B-wrong-target", source(base, ref.replace("users.id", "equipment.id")), "wrong-target"],
+  ["C-no-fk", source(base, ""), "missing-fk"],
+  ["D-nullable", source(base.replace("user_id uuid [not null]", "user_id uuid"), ref), "nullable-student"],
+  ["E-cascade", source(base, ref.replace("restrict", "cascade")), "wrong-delete-policy"],
+  ["F-missing-column", source(base, ref.replace("users.id", "users.missing")), "export-rejected"],
+  ["G-broken-syntax", source(base.slice(0, -1), ref), "export-rejected"]
+];
+
+for (const [name, dbml, expected] of cases) {
+  const actual = review(dbml);
+  assert.equal(actual.result, expected, name);
+  console.log(name, actual.result, "database-test=not-run");
+  if (actual.sql) console.log(actual.sql.split("\\n").find(line =&gt; line.includes('"user_id" uuid')));
+  if (actual.relationship) console.log(actual.relationship);
+  if (actual.diagnostics) console.log(actual.diagnostics.join("; "));
+}</code></pre>
+    </div>
+    <div class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-3 my-4">
+      <h5 class="font-black mb-2">اقرأ النتيجة من SQL المولّد، وليس من نجاح التصدير وحده</h5>
+      <ul class="list-disc ps-5 space-y-2 leading-7">
+        <li>A: المرجع الصحيح يخرج إلى users مع NOT NULL وRESTRICT؛ B: التصدير ينجح لكن المرجع إلى equipment.</li>
+        <li>C: SQL للجدول موجود لكن بدون المفتاح الأجنبي؛ D: المرجع صحيح والحقل يسمح بـNULL؛ E: المرجع صحيح لكن سياسة الحذف CASCADE بدل RESTRICT.</li>
+        <li>F: رفض بسبب عمود غير موجود؛ G: رفض بسبب صياغة ناقصة. سجّل تشخيص الأداة لكل حالة، ولا تفسر غياب SQL على أنه قاعدة بيانات فارغة.</li>
+      </ul>
+      <p class="mt-2 leading-7">جرّب تعطيل فحص وجهة المرجع في نسخة تدريبية: ستفشل حالة B. وجرّب تعطيل فحص NULL أو سياسة الحذف؛ ستفشل D أو E. أعد الكود الأصلي بعد المقارنة.</p>
+    </div>
+    <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/database-review.md</code></bdi> سجّل قرار ERD ومصدره، النص المختبر، إصدار الأداة، مقتطف DDL الفعلي أو خطأ التصدير، والمطابقة والملاحظات. هذا تصدير PostgreSQL نصي محلي فقط؛ عرض المخطط وتوليد رابطه وتشغيل SQL أو migrations واختبار القيود داخل PostgreSQL لم تُنفّذ. لا تسجّل أيًا منها كمكتمل من هذه التجربة.</p>
+    <!-- reader-example-return:dbml-relationship-local-lab -->
+  </section>
 
   <!-- 5. Step-by-Step Guide for dbdiagram.io -->
   <div class="content-block mt-8">
