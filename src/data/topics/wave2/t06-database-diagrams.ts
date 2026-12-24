@@ -670,6 +670,74 @@ export const topic16Html = `
     <p class="leading-7 text-[var(--text-muted)]"><strong class="text-[var(--text-main)]">اختبر الرسم:</strong> ابدأ برد «تم الاستلام» ثم حاكِ فشل التجهيز. هل بقيت الواجهة تمنع التحميل وأظهرت سببًا مفهومًا؟ افصل رسالة الاستلام عن النتيجة في الرسم حتى لا يضطر القارئ لتخمين معناهما. لا يفرض المثال أداة طوابير أو طريقة محددة لإرسال التحديث.</p>
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="sequence-message-local-lab">
+    <h4 id="sequence-message-local-lab" class="text-lg font-black">مختبر محلي: افحص ترتيب الرسائل قبل عرض النتيجة</h4>
+    <p class="mt-2 leading-7">نكمل مثال التقرير التدريبي أعلاه بمشاركين منطقيين: المستخدم والواجهة والمنطق. قارن سجلين فيهما نفس خمس الرسائل: الأول يستقبل نتيجة ملف صالح ثم يعرض الرابط؛ الثاني يعرض الرابط قبل وصول النتيجة. نفس الكلمات وعدد الرسائل لا يكفيان؛ ترتيبها واتجاهها ومعرّف الطلب يغيّرون المعنى.</p>
+    <p class="mt-2 leading-7">انسخ الكود إلى ملف تدريبي جديد <bdi dir="ltr"><code>sequence_message_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python sequence_message_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). نختار تسلسلاً مبسطًا محددًا في هذه التجربة، بدون إعادة محاولات أو تحديثات متكررة. السجل الكامل هنا يعني قراءة الرسائل المعنية حتى لحظة محددة، لا أن العمل انتهى. حقل الملف الصالح افتراضي، لا يقرأ الكود ملفًا أو يشغّل خدمة أو يتصل بشبكة.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · sequence_message_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر ترتيب الرسائل">نسخ</button></div>
+      <pre class="code-content"><code># Exact expected message traces for one toy report request.
+REQUEST = "report-1"
+SUBMIT = ("User", "App", "submit")
+ACK = ("App", "User", "accepted")
+CHECK = ("App", "Logic", "check-result")
+READY = ("Logic", "App", "valid-file")
+FAILED = ("Logic", "App", "generation-failed")
+SHOW = ("App", "User", "show-ready-link")
+ERROR = ("App", "User", "show-error-no-link")
+BASE = [SUBMIT, ACK, CHECK]
+PATHS = [
+    ([SUBMIT], "awaiting-acceptance"),
+    ([SUBMIT, ACK], "accepted-not-ready"),
+    (BASE, "awaiting-result"),
+    (BASE + [READY], "ready-not-shown"),
+    (BASE + [FAILED], "failure-not-shown"),
+    (BASE + [READY, SHOW], "ready-shown"),
+    (BASE + [FAILED, ERROR], "failure-shown"),
+]
+
+def record(messages, request=REQUEST):
+    return [(request, *message) for message in messages]
+
+def review(events, complete):
+    if not complete:
+        return "incomplete-evidence"
+    if any(request != REQUEST for request, *_ in events):
+        return "wrong-request"
+    messages = [(sender, receiver, message)
+                for _, sender, receiver, message in events]
+    for expected, status in PATHS:
+        if messages == expected:
+            return status
+    return "unexpected-sequence"
+
+cases = [
+    ("submitted", record([SUBMIT]), True, "awaiting-acceptance"),
+    ("accepted-only", record([SUBMIT, ACK]), True, "accepted-not-ready"),
+    ("checking", record(BASE), True, "awaiting-result"),
+    ("result-not-shown", record(BASE + [READY]), True, "ready-not-shown"),
+    ("failure-not-shown", record(BASE + [FAILED]), True, "failure-not-shown"),
+    ("ready", record(BASE + [READY, SHOW]), True, "ready-shown"),
+    ("failed", record(BASE + [FAILED, ERROR]), True, "failure-shown"),
+    ("early-link", record(BASE + [SHOW, READY]), True, "unexpected-sequence"),
+    ("wrong-direction", record(BASE + [("App", "Logic", "valid-file"), SHOW]), True, "unexpected-sequence"),
+    ("wrong-branch", record(BASE + [FAILED, SHOW]), True, "unexpected-sequence"),
+    ("other-request", record(BASE) + record([READY, SHOW], "report-2"), True, "wrong-request"),
+    ("missing-response", record(BASE + [SHOW]), True, "unexpected-sequence"),
+    ("partial-read", record(BASE + [SHOW]), False, "incomplete-evidence"),
+]
+for name, events, complete, expected in cases:
+    result = review(events, complete)
+    assert result == expected, (name, result)
+    print(name, result, "product-test=not-run")</code></pre>
+    </div>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> القبول وحده ليس اكتمالًا، ووصول نتيجة صالحة للواجهة ليس دليلًا على عرض الرابط للمستخدم. في فرع الفشل نتوقع رسالة خطأ دون رابط، وفي سجل ناقص لا نحكم أن الاستجابة لم تحصل. تغيير المرسل أو المستلِم أو تقديم رسالة العرض قبل الرد يجعل التسلسل خارج مسارات التجربة.</p>
+    <p class="mt-2 leading-7">بدّل في نسختك التدريبية <code dir="ltr">messages == expected</code> إلى <code dir="ltr">set(messages) == set(expected)</code>؛ يفشل اختبار العرض المبكر حتى لو كانت الرسائل نفسها. ثم أعد الشرط وجرب تجاهل معرّف الطلب؛ يفشل اختبار نتيجة طلب آخر.</p>
+    <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/diagrams/sequence-diagrams.md</code></bdi> اكتب رسائل النجاح والفشل بالترتيب وبين من ومن، وحدّد متى يظهر التأكيد للمستخدم، وكيف تدقق أن النتيجة لنفس الطلب وأن القراءة كافية. لا تفترض أن نفس ترتيب هذه التجربة يناسب أي معمارية؛ اربط توقعات مشروعك الوثائقية بمصدرها. لم نختبر HTTP أو توفر ملف فعلي أو خدمة تقارير أو قاعدة بيانات؛ كل هذه الحالات <bdi dir="ltr">product-test=not-run</bdi>.</p>
+    <p class="mt-2"><a href="#sequence-accepted-vs-finished" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع إلى مثال قبول الطلب واكتماله</a></p>
+    <!-- reader-example-return:sequence-message-local-lab -->
+  </section>
+
   <!-- 4. Case Study: BorrowHub Equipment Loan Sequence -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. دراسة حالة BorrowHub: مخطط تسلسل استعارة معدة وفحص القواعد</h3>

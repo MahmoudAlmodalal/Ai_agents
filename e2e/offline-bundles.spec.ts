@@ -945,7 +945,11 @@ test.describe('production offline bundles', () => {
     await expect(example).toContainText('تظهر «قيد التجهيز»، لا «التقرير جاهز»');
     await expect(example).toContainText('تعذّر التجهيز» دون رابط تحميل وهمي');
     await expect(example).toContainText('اربط الحالتين بنفس الطلب');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '2');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
+    const lab = fresh.getByRole('region', { name: 'مختبر محلي: افحص ترتيب الرسائل قبل عرض النتيجة' });
+    await expect(lab.locator('pre code')).toContainText('messages == expected');
+    await expect(lab.locator('pre code')).toContainText('wrong-request');
+    await expect(lab).toContainText('وصول نتيجة صالحة للواجهة ليس دليلًا على عرض الرابط للمستخدم');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
 

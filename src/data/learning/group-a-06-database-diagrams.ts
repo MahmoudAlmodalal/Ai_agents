@@ -128,4 +128,4 @@ export const LEARNING_CONTENT_GROUP_A_06: Record<string, TopicLearningContent> =
 };
 
 // Refresh the saved sequence lesson to include the acceptance versus completion example.
-LEARNING_CONTENT_GROUP_A_06['sequence-diagram-modeling'].contentVersion = 2;
+LEARNING_CONTENT_GROUP_A_06['sequence-diagram-modeling'].contentVersion = 3;
