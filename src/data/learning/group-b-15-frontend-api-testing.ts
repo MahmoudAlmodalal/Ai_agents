@@ -89,4 +89,4 @@ export const LEARNING_CONTENT_GROUP_B_15: Record<string, TopicLearningContent> =
   buildGroupB(TOPIC_DRAFTS_GROUP_B_15, QUESTION_IDS_GROUP_B_15, VIDEO_CANDIDATES_GROUP_B_15);
 
 LEARNING_CONTENT_GROUP_B_15['frontend-backend-integration'].contentVersion = 4;
-LEARNING_CONTENT_GROUP_B_15['full-stack-journey-testing'].contentVersion = 4;
+LEARNING_CONTENT_GROUP_B_15['full-stack-journey-testing'].contentVersion = 5;

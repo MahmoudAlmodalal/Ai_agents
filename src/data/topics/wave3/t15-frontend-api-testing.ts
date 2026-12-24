@@ -359,6 +359,73 @@ const frontendMockTest = `test('shows the contract-defined conflict state', asyn
   await expect(page.getByRole('alert')).toContainText(EXPECTED_UI_MESSAGE);
 });`;
 
+const rejectionSnapshotLab = `import sqlite3
+from contextlib import closing
+
+FIXTURE = [
+    ("L-01", "CAMERA", "approved"),
+    ("L-02", "MIC", "approved"),
+]
+EXPECTED_REPLY = (409, {"error": "unavailable"})
+
+def snapshot(db):
+    return db.execute(
+        "SELECT id, item, status FROM loans ORDER BY id"
+    ).fetchall()
+
+def reject_correctly(db):
+    # Simulated rejection result, not an HTTP endpoint.
+    return 409, {"error": "unavailable"}
+
+def reject_with_bug(db):
+    # Intentional defect: changes an unrelated synthetic loan.
+    with db:
+        db.execute(
+            "UPDATE loans SET status = ? WHERE id = ?",
+            ("cancelled", "L-02"),
+        )
+    return 409, {"error": "unavailable"}
+
+def check_reply_and_count(db, reply, before):
+    assert reply == EXPECTED_REPLY
+    count = db.execute("SELECT COUNT(*) FROM loans").fetchone()[0]
+    assert count == len(before), "Row count changed"
+
+def check_reply_and_rows(db, reply, before):
+    check_reply_and_count(db, reply, before)
+    assert snapshot(db) == before, "Existing row changed"
+
+def run_once(handler, check):
+    # Independent fresh test database for every case.
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.execute(
+            "CREATE TABLE loans (id TEXT PRIMARY KEY, item TEXT, status TEXT)"
+        )
+        db.executemany("INSERT INTO loans VALUES (?, ?, ?)", FIXTURE)
+        db.commit()
+        before = snapshot(db)
+        assert before == FIXTURE
+        reply = handler(db)
+        try:
+            check(db, reply, before)
+        except AssertionError as error:
+            print("before:", before)
+            print("after: ", snapshot(db))
+            return "Failed: " + str(error)
+        return "Passed"
+
+for label, handler, check, expected in [
+    ("correct / count", reject_correctly, check_reply_and_count, "Passed"),
+    ("bug / count", reject_with_bug, check_reply_and_count, "Passed"),
+    ("correct / rows", reject_correctly, check_reply_and_rows, "Passed"),
+    ("bug / rows", reject_with_bug, check_reply_and_rows,
+     "Failed: Existing row changed"),
+]:
+    result = run_once(handler, check)
+    print(label + ": " + result)
+    assert result == expected, (label, result)
+`;
+
 export const topic46TestingJourneysHtml = `
 <section id="topic-46-testing-journeys" class="topic-section">
   <div class="step-badge-group">
@@ -483,6 +550,25 @@ export const topic46TestingJourneysHtml = `
     <p class="mt-3 text-sm leading-7"><a class="font-bold underline" href="/templates#starter-test-results">افتح مسودة نتائج الاختبارات (docs/TEST_RESULTS.md)</a> عند الاتصال، وانسخ بطاقة واحدة لكل حالة جرّبتها أو لسه بدك تشغّلها.</p>
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="test-rejection-snapshot-proof">
+    <h4 id="test-rejection-snapshot-proof" class="text-lg font-black">مختبر الاختبار: نفس الرد ونفس العدد، بس سجل تغيّر</h4>
+    <p class="mt-2 leading-7">تخيّل قاعدة تدريب فيها سجلان معتمدان: <bdi dir="ltr"><code>L-01 / CAMERA</code></bdi> و<bdi dir="ltr"><code>L-02 / MIC</code></bdi>. العقد الافتراضي لرفض طلب جديد يشترط نتيجة 409 وجسم <code dir="ltr">unavailable</code> وبقاء السجلين كما هما. في تنفيذ فيه خطأ، يُرجع الرفض نفسه لكن يغيّر حالة السجل الآخر L-02 إلى cancelled. عدد الصفوف ما تغيّر. هل فحص رمز الرد والعدد يكشفه؟</p>
+    <p class="mt-2 leading-7"><strong>جرّب:</strong> انسخ المقطع كاملًا لملف جديد <bdi dir="ltr"><code>rejection_snapshot_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python rejection_snapshot_lab.py</code></bdi> دون الخيار <code dir="ltr">-O</code> (Python 3.11+). كل حالة تحصل على قاعدة SQLite جديدة في الذاكرة وتُغلق بعدها. الدالتان تعيدان زوج رمز/جسم تمثيليًا فقط، وليستا endpoint فعليًا. لا تستخدم إعدادات مشروعك أو قاعدة الإنتاج.</p>
+    ${copyableCode(rejectionSnapshotLab, 'نسخ مختبر فحص الصفوف قبل وبعد', 'Python · rejection_snapshot_lab.py · SQLite في الذاكرة')}
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">قارن الاختبار الضعيف مع فحص الصفوف الكامل</summary>
+      <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong dir="ltr">correct / count: Passed</strong><p>الرفض متوقع والعدد 2.</p></div>
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong dir="ltr">bug / count: Passed</strong><p>الاختبار الضعيف نجح رغم الخلل؛ لم يراقب الحالة.</p></div>
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong dir="ltr">correct / rows: Passed</strong><p>الرد والعدد والمعرّفات والقيم الثلاثة لكل صف بقيت كما هي.</p></div>
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong dir="ltr">bug / rows: Failed</strong><p>فحص القيم اكتشف أن سجلًا سابقًا تغيّر رغم بقاء العدد.</p></div>
+      </div>
+      <p class="mt-2 text-sm leading-7">هذه أربع نتائج متوقعة قبل التشغيل، ويطبع الفحص الذي يكتشف الخلل الصفوف قبل وبعد لتعرف أين اختلفت. في المختبر ننتظر فشل الفحص الرابع عمدًا لإثبات أنه يكتشف العيب المصطنع؛ ظهور Failed لا يعني أن سكربت التدريب نفسه تعطل. في تقرير مشروعك الحقيقي لا تتجاهل فشل التأكيد أو تعتبره قبولًا للميزة.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>طبّق على مشروعك:</strong> حدّد حسب المتطلب أي صفوف وحقول وعلاقات يجب أن تبقى ثابتة عند الرفض، وقارن قيمها قبل الطلب وبعده بترتيب مفاتيح محدد من قاعدة اختبار معزولة. راقب أيضًا التغيير المسموح مثل سجل تدقيق إذا نص عليه العقد، لا تشترط تجميد كل جداول النظام عشوائيًا. هذه التجربة تثبت مقارنة صفوف SQLite في أربع حالات متسلسلة لدالة تدريبية، لا تختبر HTTP أو المتصفح أو صلاحيات المشروع أو الآثار خارج الجدول. توثيق الاختبار الذي مرّ على الرد والعدد وحدهما لا يكفي لإثبات عدم التغيير.</p>
+    <!-- reader-example-return:test-rejection-snapshot-proof -->
+  </section>
+
   <div class="callout tip my-6">
     <div class="callout-header"><span class="callout-icon">📌</span><span>BorrowHub دراسة حالة فقط</span></div>
     <p class="leading-7">مسارات المعدات وطلبات الإعارة والأدوار والقيود الواردة هنا تشرح طريقة اشتقاق رحلة قابلة للاختبار. استخرج متطلبات مشروعك أنت من PRD وSRS وعقد API، ولا تنسخ أدوار BorrowHub أو حالات مخزونه أو قيمه الرقمية تلقائيًا.</p>
@@ -557,7 +643,7 @@ export const t15Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist'],
     diagramCount: 0,
     promptCount: 0,
-    codeSnippetCount: 1,
+    codeSnippetCount: 2,
     checklistCount: 7,
     readingTimeMinutes: calculateReadingTime(topic46TestingJourneysHtml),
     htmlContent: topic46TestingJourneysHtml,
