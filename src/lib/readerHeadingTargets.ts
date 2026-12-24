@@ -4,17 +4,22 @@ import { LOCAL_LABS, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, localLabDirectoryLin
 import { focusReaderHeadings, type ReaderSection } from '@/src/lib/readerPlace';
 import { READER_ANCHORS, readerExampleIndexEntryId } from '@/src/lib/readerAnchors';
 import { standaloneBrowserLab } from '@/src/data/standaloneBrowserLabs';
+import { standalonePythonLab } from '@/src/data/standalonePythonLabs';
 
 /** Wire authored headings and opt-in return slots to the full reader index before hydration. */
 export function withReaderHeadingTargets(html: string, sections: readonly ReaderSection[], topicSlug?: string) {
   const targets = new Set(sections.map(([id]) => id));
   if (targets.size === 0) return html;
   let headings = focusReaderHeadings(html, sections);
-  const file = standaloneBrowserLab(topicSlug, html);
+  const python = standalonePythonLab(topicSlug, html);
+  const file = standaloneBrowserLab(topicSlug, html) ?? python;
   if (file && targets.has(file.anchor)) {
     const heading = new RegExp('(<h4\\b[^>]*\\sid="' + file.anchor + '"[^>]*>[\\s\\S]*?<\\/h4>)');
+    const instructions = python
+      ? 'ملف Python تدريبي مستقل مطابق للكود أدناه. التنزيل لا يشغّله؛ اقرأ الكود واحفظه في مجلد تدريب منفصل، ثم نفّذ أمر التشغيل المكتوب في الشرح بنفسك (لا تستخدم مجلد مشروعك).'
+      : 'ملف تدريب HTML مستقل مطابق للكود أدناه. التنزيل لا يشغّله؛ افتحه يدويًا في المتصفح بعد قراءة التعليمات، ولا تستبدل ملفات مشروعك به.';
     const download = '<div class="no-print my-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">' +
-      '<p class="text-sm leading-7 text-[var(--text-muted)]">ملف تدريب HTML مستقل مطابق للكود أدناه. التنزيل لا يشغّله؛ افتحه يدويًا في المتصفح بعد قراءة التعليمات، ولا تستبدل ملفات مشروعك به.</p>' +
+      '<p class="text-sm leading-7 text-[var(--text-muted)]">' + instructions + '</p>' +
       '<a class="inline-flex min-h-[44px] max-w-full items-center gap-2 rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" href="' +
       file.dataUrl + '" download="' + file.filename + '" aria-label="تنزيل ملف المختبر: ' + file.filename + '">نزّل ملف التدريب <bdi dir="ltr">' +
       file.filename + '</bdi></a></div>';

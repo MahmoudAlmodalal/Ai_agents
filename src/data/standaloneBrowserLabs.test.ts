@@ -18,7 +18,7 @@ test('only reviewed standalone browser labs receive a native file download', () 
     const rendered = withReaderHeadingTargets(topic.htmlContent, sections, topic.slug);
     if (!entry) {
       assert.equal(file, null);
-      assert.doesNotMatch(rendered, /aria-label="تنزيل ملف المختبر:/);
+      assert.doesNotMatch(rendered, /aria-label="تنزيل ملف المختبر:[^"]+\.html"/);
       continue;
     }
     assert.ok(file);
