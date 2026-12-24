@@ -680,11 +680,23 @@ test('lab recovery resolves only a verified topic lab and restores the exact typ
   await expect(search).toHaveValue('مختبر ٣٣');
   await results.press('Escape');
   await search.fill('مختبر ٣٤');
+  await expect(results).toHaveCount(1);
+  await expect(results).toHaveAttribute('href', '/learn/frontend-architecture-planning#frontend-task-readiness-example');
+  await search.press('Enter');
+  await expect(results).toBeFocused();
+  await results.press('Enter');
+  await expect(page).toHaveURL('/learn/frontend-architecture-planning#frontend-task-readiness-example');
+  await expect(page.locator('#frontend-task-readiness-example')).toBeFocused();
+  await page.goBack();
+  await expect(results).toBeFocused();
+  await expect(search).toHaveValue('مختبر ٣٤');
+  await results.press('Escape');
+  await search.fill('مختبر ٣٦');
   await expect(page.getByRole('status')).toContainText('هذا الموضوع موجود، لكن لا يوجد له مختبر مفهرس');
   await expect(results).toHaveCount(2);
   await search.press('Enter');
   await expect(results.first()).toBeFocused();
-  await expect(results.first()).toHaveAttribute('href', '/learn/frontend-architecture-planning');
+  await expect(results.first()).toHaveAttribute('href', '/learn/spec-kit-workflow');
   await expect(results.last()).toHaveAttribute('href', '/learn#learn-local-labs');
   await results.first().press('Escape');
   await search.fill('مختبر ٩٩');
@@ -712,7 +724,7 @@ test('recovery lab index works without scripts from a wrong address', async ({ b
     await labIndex.press('Enter');
     await expect(page).toHaveURL('/learn#learn-local-labs');
     await expect(page.locator('#learn-local-labs')).toBeFocused();
-    await expect(page.getByRole('region', { name: 'مختبرات برمجية للتشغيل المحلي (31)' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'مختبرات برمجية للتشغيل المحلي (32)' })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally { await context.close(); }
 });
