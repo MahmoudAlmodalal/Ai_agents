@@ -2162,6 +2162,32 @@ test.describe('production offline bundles', () => {
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
 
+  test('saved Use Case lesson preserves relation evidence and its exact PlantUML source', async ({ page, context }) => {
+    const slug = 'use-case-diagram';
+    const route = `/learn/${slug}`;
+    await page.goto(route);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
+    await page.close();
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width: 320, height: 800 });
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
+    const lab = fresh.getByRole('region', { name: 'مختبر محلي: الإلزامي والمشروط حتى عند الرفض' });
+    await expect(lab.locator('pre code')).toContainText('incomplete-trace');
+    await expect(lab.locator('pre code')).toContainText('condition-unknown');
+    await expect(lab).toContainText('فحص الأهلية إلزامي حتى لو انتهت المحاولة بالرفض');
+    const source = fresh.getByRole('region', { name: 'الشرح الكامل' }).locator('pre code').filter({ hasText: '@startuml' }).first();
+    const link = fresh.getByRole('link', { name: 'تنزيل مصدر PlantUML: borrowhub-use-case.puml', exact: true });
+    const [download] = await Promise.all([fresh.waitForEvent('download', { timeout: 10000 }), link.press('Enter')]);
+    expect(download.suggestedFilename()).toBe('borrowhub-use-case.puml');
+    expect(await readFile(await download.path(), 'utf8')).toBe(await source.textContent());
+    expect(await fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  });
+
   test('saved PlantUML source downloads work offline without the PlantUML renderer', async ({ page, context }) => {
     const slug = 'plantuml';
     const route = `/learn/${slug}`;

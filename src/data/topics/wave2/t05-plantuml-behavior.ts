@@ -343,6 +343,70 @@ export const topic11Html = `
     </div>
   </div>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="use-case-relations-local-lab">
+    <h4 id="use-case-relations-local-lab" class="text-lg font-black">مختبر محلي: الإلزامي والمشروط حتى عند الرفض</h4>
+    <p class="mt-2 leading-7">راجع العلاقتين في BorrowHub التعليمي. في محاولة تقديم الطلب، فحص الأهلية إلزامي حتى لو انتهت المحاولة بالرفض. نجاح الفحص نفسه لا يعني موافقة المسؤول على الطلب. وفي تسجيل الإرجاع، تقرير التلف مطلوب عند وجود ضرر اكتشفه الفحص؛ أما الإرجاع السليم فلا يحتاج تقرير تلف.</p>
+    <ul class="mt-3 list-disc space-y-2 ps-5 text-sm leading-7">
+      <li><bdi dir="ltr">UC_Apply ..&gt; UC_Eligibility : &lt;&lt;include&gt;&gt;</bdi> اتجاه السهم من الحالة الأساسية إلى السلوك المضمّن.</li>
+      <li><bdi dir="ltr">UC_DamageReport ..&gt; UC_Return : &lt;&lt;extend&gt;&gt;</bdi> اتجاه السهم من التمديد إلى الحالة الأساسية، مع شرط اكتشاف الضرر.</li>
+    </ul>
+    <p class="mt-2 leading-7">انسخ المقطع إلى ملف تدريبي جديد <bdi dir="ltr"><code>use_case_relations_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python use_case_relations_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). المدخلات سجلات أحداث اصطناعية مصنفة، وليست استدعاءات للنظام. <bdi dir="ltr">complete</bdi> علامة مفترضة على أن سجل المحاولة كامل ضمن حدود الفحص المحددة. إذا السجل ناقص، لا نستنتج أن الحدث لم يحصل. ولا نعتبر نتيجة فحص غير معروفة إرجاعًا سليمًا.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · use_case_relations_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر include وextend">نسخ</button></div>
+      <pre class="code-content"><code># Review only the two documented relationships in a toy trace.
+def review(kind, condition, events, complete):
+    if kind == "include":
+        event = "eligibility-checked"
+        required = True
+    elif kind == "extend":
+        event = "damage-report"
+        if condition is None:
+            return "condition-unknown"
+        required = condition
+    else:
+        return "unknown-relation"
+    present = event in events
+    if not required and present:
+        return "unexpected-extension"
+    if not complete:
+        return "incomplete-trace"
+    if required and not present:
+        return "missing-include" if kind == "include" else "missing-extension"
+    return "trace-consistent"
+
+cases = [
+    ("submit-eligible", "include", True,
+     ["eligibility-checked", "submitted"], True, "trace-consistent"),
+    ("submit-ineligible", "include", False,
+     ["eligibility-checked", "rejected"], True, "trace-consistent"),
+    ("skipped-check", "include", True,
+     ["submitted"], True, "missing-include"),
+    ("partial-submission", "include", False,
+     ["rejected"], False, "incomplete-trace"),
+    ("sound-return", "extend", False,
+     ["return-inspected"], True, "trace-consistent"),
+    ("damaged-return", "extend", True,
+     ["return-inspected", "damage-report"], True, "trace-consistent"),
+    ("missing-report", "extend", True,
+     ["return-inspected"], True, "missing-extension"),
+    ("unnecessary-report", "extend", False,
+     ["return-inspected", "damage-report"], True, "unexpected-extension"),
+    ("unknown-inspection", "extend", None,
+     ["return-received"], True, "condition-unknown"),
+    ("partial-return", "extend", True,
+     ["return-inspected"], False, "incomplete-trace"),
+]
+for name, kind, condition, events, complete, expected in cases:
+    result = review(kind, condition, events, complete)
+    assert result == expected, (name, result)
+    print(name, result, "product-test=not-run")</code></pre>
+    </div>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> الرفض بعد الفحص متوافق مع <bdi dir="ltr">include</bdi> لأن الفحص حصل، أما تخطي الفحص في سجل كامل فمخالفة للمعيار. تقرير تلف لا يُفهم بمعزل عن نتيجة الفحص؛ تقرير مع إرجاع سليم يتعارض مع قاعدة المثال، وتقرير مفقود مع تلف مؤكد يحتاج مراجعة. نتيجة فحص مجهولة أو سجل ناقص يترك نتيجة المراجعة دون حسم.</p>
+    <p class="mt-2 leading-7">في نسختك التدريبية، بدّل <code dir="ltr">required = True</code> إلى <code dir="ltr">required = condition</code>: يجب أن يفشل اختبار الطلب غير المؤهل رغم أنه رُفض بعد الفحص. أعد الشرط ثم اجعل التمديد مطلوبًا دائمًا؛ يجب أن يفشل اختبار الإرجاع السليم. هذه المقارنة تفحص وجود حدث محدد فحسب، لا صحة الرد أو صلاحية المسؤول أو ترتيب الاستدعاءات أو كتابة قاعدة البيانات.</p>
+    <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/diagrams/use-case.md</code></bdi> سجّل لكل علاقة: الحالة الأساسية، السلوك المضاف، شرطه ومصدره، وحالتين متقابلتين للفحص. إذا السلوك غير مبرر بمصدر معتمد، ابقه في الوصف أو سؤال مفتوح. كل النتائج <bdi dir="ltr">product-test=not-run</bdi>؛ لا تثبت تنفيذ نظامك ولا تغني عن اختبارات الصلاحيات والبيانات.</p>
+    <!-- reader-example-return:use-case-relations-local-lab -->
+  </section>
+
   <!-- 4. Complete BorrowHub PlantUML Code -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. كود PlantUML المعتمد لمشروع BorrowHub</h3>

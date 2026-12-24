@@ -70,7 +70,7 @@ for (const slug of ['state-diagram', 'github-docs-collaboration']) {
 LEARNING_CONTENT_GROUP_A['conceptual-domain-model'].contentVersion = 4;
 LEARNING_CONTENT_GROUP_A['ux-blueprint'].contentVersion = 3;
 LEARNING_CONTENT_GROUP_A['plantuml'].contentVersion = 3;
-LEARNING_CONTENT_GROUP_A['use-case-diagram'].contentVersion = 3;
+LEARNING_CONTENT_GROUP_A['use-case-diagram'].contentVersion = 4;
 LEARNING_CONTENT_GROUP_A['git-project-docs'].contentVersion = 5;
 LEARNING_CONTENT_GROUP_A['mermaid-syntax'].contentVersion = 3;
 LEARNING_CONTENT_GROUP_A['user-flow-modeling'].contentVersion = 3;
