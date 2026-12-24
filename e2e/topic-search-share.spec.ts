@@ -725,17 +725,20 @@ test('explicit lab search shares the exact result and distinguishes missing labs
     await recipient.close();
   }
   await input.fill('Lab #36');
+  await expect(cards).toHaveCount(1);
+  await expect(cards.getByRole('link', { name: 'افتح مختبر التشغيل المحلي للموضوع 36' })).toHaveAttribute('href', '/learn/spec-kit-workflow#spec-trace-local-lab');
+  await input.fill('Lab #37');
   await expect(cards).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'هذا الموضوع موجود، لكن لا يوجد له مختبر مفهرس' })).toBeVisible();
   const fallback = page.getByRole('link', { name: 'اقرأ الموضوع كاملاً', exact: true });
-  await expect(fallback).toHaveAttribute('href', '/learn/spec-kit-workflow');
+  await expect(fallback).toHaveAttribute('href', '/learn/frontend-incremental-implementation');
   await expect(page.getByRole('link', { name: 'شوف فهرس المختبرات المتاحة', exact: true })).toHaveAttribute('href', '/learn#learn-local-labs');
   await fallback.press('Enter');
-  await expect(page).toHaveURL('/learn/spec-kit-workflow');
+  await expect(page).toHaveURL('/learn/frontend-incremental-implementation');
   await page.goBack();
   await expect(fallback).toBeFocused();
   await searchButton.press('Enter');
-  await expect(input).toHaveValue('Lab #36');
+  await expect(input).toHaveValue('Lab #37');
   await input.fill('مختبر ٩٩');
   await expect(page.getByRole('heading', { name: 'لا يوجد موضوع بهذا الرقم في المسار الأساسي' })).toBeVisible();
   await expect(fallback).toHaveCount(0);
