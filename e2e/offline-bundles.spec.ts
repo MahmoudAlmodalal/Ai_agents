@@ -247,7 +247,7 @@ test.describe('production offline bundles', () => {
     await disableHttpCache(context, fresh);
     const response = await fresh.goto(`${route}#docker-volume-restart`);
     expect(response?.fromServiceWorker()).toBe(true);
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '5');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '6');
     const example = fresh.locator('#docker-volume-restart');
     await example.getByText('راجع قرار إعادة التشغيل', { exact: true }).press('Enter');
     await expect(example.getByText('لا، حذف وحدة التخزين يمسح البيانات الموجودة فيها.', { exact: true })).toBeVisible();
@@ -257,6 +257,10 @@ test.describe('production offline bundles', () => {
     await expect(compose.locator('details')).toContainText('المضيف 8181 بدل 8081');
     await expect(compose.locator('pre code')).toContainText('LAB_PORT:?set LAB_PORT');
 
+    const fileLink = compose.getByRole('link', { name: 'تنزيل ملف المختبر: compose_config_lab.py', exact: true });
+    const [composeDownload] = await Promise.all([fresh.waitForEvent('download'), fileLink.press('Enter')]);
+    expect(composeDownload.suggestedFilename()).toBe('compose_config_lab.py');
+    expect(await readFile(await composeDownload.path(), 'utf8')).toBe(await compose.locator('pre code').textContent());
   });
 
   test('the saved Netlify lesson retains deploy identity comparison offline', async ({ page, context }) => {

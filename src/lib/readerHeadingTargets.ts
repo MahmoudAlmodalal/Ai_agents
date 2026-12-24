@@ -4,6 +4,7 @@ import { LOCAL_LABS, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, localLabDirectoryLin
 import { focusReaderHeadings, type ReaderSection } from '@/src/lib/readerPlace';
 import { READER_ANCHORS, readerExampleIndexEntryId } from '@/src/lib/readerAnchors';
 import { standaloneBrowserLab } from '@/src/data/standaloneBrowserLabs';
+import { standaloneComposeLab, COMPOSE_LAB_SETUP } from '@/src/data/standaloneComposeLab';
 import { buildLabSourcePack, buildLabSourcePackDataUrl } from '@/src/data/buildLabSourcePacks';
 import { standaloneFrameworkLab, standaloneFrameworkLabSetup } from '@/src/data/standaloneFrameworkLabs';
 import { standaloneBashLab, standaloneBashLabSetup } from '@/src/data/standaloneBashLabs';
@@ -19,7 +20,8 @@ export function withReaderHeadingTargets(html: string, sections: readonly Reader
   const node = standaloneNodeLab(topicSlug, html);
   const bash = standaloneBashLab(topicSlug, html);
   const framework = standaloneFrameworkLab(topicSlug, html);
-  const file = standaloneBrowserLab(topicSlug, html) ?? python ?? node ?? bash ?? framework;
+  const compose = standaloneComposeLab(topicSlug, html);
+  const file = standaloneBrowserLab(topicSlug, html) ?? python ?? node ?? bash ?? framework ?? compose;
   if (file && targets.has(file.anchor)) {
     const heading = new RegExp('(<h4\\b[^>]*\\sid="' + file.anchor + '"[^>]*>[\\s\\S]*?<\\/h4>)');
     const instructions = python
@@ -27,6 +29,7 @@ export function withReaderHeadingTargets(html: string, sections: readonly Reader
       : node ? 'ملف Node.js تدريبي مستقل مطابق للكود أدناه. التنزيل لا يشغّله؛ اقرأ الكود واحفظه في مجلد تدريب منفصل، ثم نفّذ أمر التشغيل المكتوب في الشرح بنفسك. ' + standaloneNodeLabSetup(node.setup)
       : bash ? 'ملف Bash تدريبي مستقل مطابق للكود أدناه. التنزيل لا يشغّله؛ اقرأ الكود كاملًا وشغّله يدويًا من مجلد تدريب منفصل بالطريقة الموجودة في الشرح. ' + standaloneBashLabSetup(bash.setup)
       : framework ? 'ملف Python تدريبي مستقل مطابق للكود أدناه، يحتاج تجهيز الاعتماديات. التنزيل لا يشغّله؛ اقرأ الكود كاملًا وشغّله يدويًا من بيئة تدريب منفصلة دون خيار -O. ' + standaloneFrameworkLabSetup(framework.setup)
+      : compose ? 'ملف تدريبي لإعداد Compose مطابق للكود أدناه. التنزيل لا يشغّله؛ اقرأ الكود وشغّله يدويًا في مجلد تدريب منفصل. ' + COMPOSE_LAB_SETUP
       : 'ملف تدريب HTML مستقل مطابق للكود أدناه. التنزيل لا يشغّله؛ افتحه يدويًا في المتصفح بعد قراءة التعليمات، ولا تستبدل ملفات مشروعك به.';
     const download = '<div class="no-print my-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">' +
       '<p class="text-sm leading-7 text-[var(--text-muted)]">' + instructions + '</p>' +

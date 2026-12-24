@@ -23,6 +23,7 @@ import { MERMAID_MEANING_TOPIC, MERMAID_MEANING_EXAMPLES, mermaidMeaningArchiveP
 import { PLANTUML_TRAINING_SOURCES, plantUmlSourceArchivePath, plantUmlSourceDataUrl } from '@/src/data/plantumlTrainingSources';
 import { includedDiagramSourceExercises } from '@/src/data/diagramSourceExercises';
 import { standaloneBrowserLab, standaloneBrowserLabArchivePath } from '@/src/data/standaloneBrowserLabs';
+import { standaloneComposeLab, standaloneComposeLabArchivePath, COMPOSE_LAB_SETUP } from '@/src/data/standaloneComposeLab';
 import { buildLabSourcePack, buildLabSourcePackFiles, buildLabSourcePackArchiveRoot } from '@/src/data/buildLabSourcePacks';
 import { standaloneFrameworkLab, standaloneFrameworkLabArchivePath, standaloneFrameworkLabSetup } from '@/src/data/standaloneFrameworkLabs';
 import { standaloneBashLab, standaloneBashLabArchivePath, standaloneBashLabSetup } from '@/src/data/standaloneBashLabs';
@@ -199,6 +200,13 @@ function standaloneLesson(topic: TopicItem, included: ReadonlyMap<string, TopicI
     const heading = new RegExp('(<h4\\b[^>]*\\sid="' + framework.anchor + '"[^>]*>[\\s\\S]*?<\\/h4>)');
     const link = '<aside aria-label="مصدر Python للإطار المرفق"><p>هذا ملف Python تدريبي يحتاج الاعتماديات مطابق للكود أدناه. فتح المصدر لا ينفّذه؛ اقرأ الكود وانسخ الملف إلى مجلد تدريب منفصل، ثم نفّذ أمر التشغيل في الشرح بنفسك. ' + standaloneFrameworkLabSetup(framework.setup) + '</p>' +
       '<a data-archive-source="true" class="back-link worksheet-file-link" href="./labs/' + escapeHtmlAttribute(framework.filename) + '" aria-label="افتح مصدر Python للإطار المرفق: ' + escapeHtmlAttribute(framework.filename) + '">افتح مصدر التدريب: <bdi dir="ltr">' + escapeHtmlText(framework.filename) + '</bdi></a></aside>';
+    authoredMarkup = authoredMarkup.replace(heading, (_, original: string) => original + link);
+  }
+  const compose = standaloneComposeLab(topic.slug, topic.htmlContent);
+  if (compose && exampleIds.has(compose.anchor)) {
+    const heading = new RegExp('(<h4\\b[^>]*\\sid="' + compose.anchor + '"[^>]*>[\\s\\S]*?<\\/h4>)');
+    const link = '<aside aria-label="مصدر Compose المرفق"><p>هذا ملف Compose تدريبي يحتاج الأداة مطابق للكود أدناه. فتح المصدر لا ينفّذه؛ اقرأ الكود وانسخ الملف إلى مجلد تدريب منفصل، ثم نفّذ أمر التشغيل في الشرح بنفسك. ' + COMPOSE_LAB_SETUP + '</p>' +
+      '<a data-archive-source="true" class="back-link worksheet-file-link" href="./labs/' + escapeHtmlAttribute(compose.filename) + '" aria-label="افتح مصدر Compose المرفق: ' + escapeHtmlAttribute(compose.filename) + '">افتح مصدر التدريب: <bdi dir="ltr">' + escapeHtmlText(compose.filename) + '</bdi></a></aside>';
     authoredMarkup = authoredMarkup.replace(heading, (_, original: string) => original + link);
   }
   const pack = buildLabSourcePack(topic.slug, topic.htmlContent);
@@ -535,6 +543,7 @@ function buildCourseMaterialContents(
   const nodeFiles = topics.flatMap(topic => { const file = standaloneNodeLab(topic.slug, topic.htmlContent); return file ? [file] : []; });
   const bashFiles = topics.flatMap(topic => { const file = standaloneBashLab(topic.slug, topic.htmlContent); return file ? [file] : []; });
   const frameworkFiles = topics.flatMap(topic => { const file = standaloneFrameworkLab(topic.slug, topic.htmlContent); return file ? [file] : []; });
+  const composeFiles = topics.flatMap(topic => { const file = standaloneComposeLab(topic.slug, topic.htmlContent); return file ? [file] : []; });
   const sourcePacks = topics.flatMap(topic => {
     const pack = buildLabSourcePack(topic.slug, topic.htmlContent);
     return pack ? [pack] : [];
@@ -571,6 +580,7 @@ function buildCourseMaterialContents(
   for (const file of nodeFiles) files.push({ path: standaloneNodeLabArchivePath(file), contents: file.source });
   for (const file of bashFiles) files.push({ path: standaloneBashLabArchivePath(file), contents: file.source });
   for (const file of frameworkFiles) files.push({ path: standaloneFrameworkLabArchivePath(file), contents: file.source });
+  for (const file of composeFiles) files.push({ path: standaloneComposeLabArchivePath(file), contents: file.source });
   for (const pack of sourcePacks) {
     for (const file of buildLabSourcePackFiles(pack)) files.push({ path: buildLabSourcePackArchiveRoot(pack) + '/' + file.path, contents: file.contents });
   }
@@ -700,6 +710,10 @@ function buildCourseMaterialContents(
       topicSlug: file.slug, anchor: file.anchor, filename: file.filename, path: standaloneFrameworkLabArchivePath(file),
       source: 'exact-authored-lesson-code', runtime: 'python-framework', setup: file.setup, execution: 'manual-terminal',
     })),
+    includedStandaloneComposeLabs: composeFiles.map(file => ({
+      topicSlug: file.slug, anchor: file.anchor, filename: file.filename, path: standaloneComposeLabArchivePath(file),
+      source: 'exact-authored-lesson-code', runtime: 'python-compose', setup: 'compose-cli', execution: 'manual-terminal',
+    })),
     includedBuildLabSourcePacks: sourcePacks.map(pack => ({
       topicSlug: pack.slug, anchor: pack.anchor, root: buildLabSourcePackArchiveRoot(pack),
       files: buildLabSourcePackFiles(pack).map(file => file.path),
@@ -741,6 +755,10 @@ function courseArchiveIndex(groups: CourseArchiveGroup[], includePracticeSheet: 
   }));
   const frameworkFiles = new Map<string, NonNullable<ReturnType<typeof standaloneFrameworkLab>>>(groups.flatMap(group => group.topics).flatMap(topic => {
     const file = standaloneFrameworkLab(topic.slug, topic.htmlContent);
+    return file ? [[file.slug, file] as const] : [];
+  }));
+  const composeFiles = new Map<string, NonNullable<ReturnType<typeof standaloneComposeLab>>>(groups.flatMap(group => group.topics).flatMap(topic => {
+    const file = standaloneComposeLab(topic.slug, topic.htmlContent);
     return file ? [[file.slug, file] as const] : [];
   }));
   const sourcePacks = new Map(groups.flatMap(group => group.topics).flatMap(topic => {
@@ -906,13 +924,15 @@ ${returnToSections}
 </section>` : ''}
  ${labs.length ? `<section class="archive-group" aria-labelledby="archive-local-labs">
 <h2 id="archive-local-labs" tabindex="-1">مختبرات التشغيل المحلي (${labs.length})</h2>
-<p>هاي أمثلة بكود كامل موجود داخل شروحات الدروس المرفقة. ${standaloneFiles.size || pythonFiles.size || nodeFiles.size || bashFiles.size || frameworkFiles.size ? [
+<p>هاي أمثلة بكود كامل موجود داخل شروحات الدروس المرفقة. ${standaloneFiles.size || pythonFiles.size || nodeFiles.size || bashFiles.size || frameworkFiles.size || composeFiles.size || sourcePacks.size ? [
   standaloneFiles.size ? `يتوفر أيضًا ${standaloneFiles.size} ملف HTML تدريبي مستقل مطابق للكود؛ افتح الملف يدويًا بعد قراءة الشرح.` : '',
   pythonFiles.size ? `يتوفر أيضًا ${pythonFiles.size} ملف Python تدريبي مستقل مطابق للكود؛ انسخه إلى مجلد تدريب منفصل وشغّله يدويًا من Terminal بعد قراءة الشرح.` : '',
   nodeFiles.size ? `يتوفر أيضًا ${nodeFiles.size} ملف Node.js تدريبي مستقل مطابق للكود؛ انسخه إلى مجلد تدريب منفصل وشغّله يدويًا من Terminal بعد قراءة الشرح وتجهيز الاعتماديات المذكورة فيه.` : '',
   bashFiles.size ? `يتوفر أيضًا ${bashFiles.size} ملف Bash تدريبي مستقل مطابق للكود؛ انسخه إلى مجلد تدريب منفصل وشغّله يدويًا من Terminal بعد قراءة الشرح؛ ينشئ ملفاته التدريبية في مجلد مؤقت يتركه للفحص.` : '',
   frameworkFiles.size ? `يتوفر أيضًا ${frameworkFiles.size} ملف Python لإطار عمل تدريبي مطابق للكود؛ انسخه إلى مجلد تدريب منفصل وشغّله يدويًا من Terminal بعد قراءة الشرح؛ يتطلب الاعتماديات المذكورة في الدرس، ولا يضم الحزم نفسها.` : '',
-  'أما بقية المختبرات فانسخ الكود إلى ملف تدريبي جديد.',
+  composeFiles.size ? `يتوفر أيضًا ${composeFiles.size} ملف Compose تدريبي مطابق للكود؛ انسخه إلى مجلد تدريب منفصل وشغّله يدويًا من Terminal بعد قراءة الشرح؛ يحتاج أداة Compose ولا يضمها. ينفّذ config فقط.` : '',
+  sourcePacks.size ? `توجد ${sourcePacks.size} حزم مصادر تحتاج مشروع Next.js تدريبيًا مهيأ.` : '',
+  labs.length > standaloneFiles.size + pythonFiles.size + nodeFiles.size + bashFiles.size + frameworkFiles.size + composeFiles.size + sourcePacks.size ? 'أما بقية المختبرات فانسخ الكود إلى ملف تدريبي جديد.' : '',
 ].filter(Boolean).join(' ') : 'ليست ملفات تنفيذ مستقلة. افتح الرابط واقرأ تعليمات المختبر وحدّد الكود للنسخ إلى ملف تدريبي جديد.'} لازم تكون الأداة المطلوبة مثبّتة على جهازك؛ بعض المختبرات تحتاج مشروع تدريب مهيأ بالاعتماديات. فتح رابط الشرح لا يشغّل شيئًا، والتجربة لا تثبت إنك اختبرت مشروعك.</p>
 ${starterLabs.length ? `<section class="archive-group" aria-labelledby="archive-first-lab">
 <h3 id="archive-first-lab" tabindex="-1">جرّب مختبرًا صغيرًا قبل مشروعك</h3>
@@ -971,6 +991,10 @@ ${bashFiles.has(lab.slug) ? (() => {
 ${frameworkFiles.has(lab.slug) ? (() => {
   const file = frameworkFiles.get(lab.slug)!;
   return `<a class="back-link worksheet-file-link" href="./${escapeHtmlAttribute(standaloneFrameworkLabArchivePath(file))}" aria-label="افتح مصدر Python للإطار المرفق: ${escapeHtmlAttribute(file.filename)}">افتح مصدر التدريب: <bdi dir="ltr">${escapeHtmlText(file.filename)}</bdi></a><p>مصدر إطار Python نصي لا ينفّذ نفسه؛ راجع تعليمات التشغيل أولًا. ${escapeHtmlText(standaloneFrameworkLabSetup(file.setup))}</p>`;
+})() : ''}
+${composeFiles.has(lab.slug) ? (() => {
+  const file = composeFiles.get(lab.slug)!;
+  return `<a class="back-link worksheet-file-link" href="./${escapeHtmlAttribute(standaloneComposeLabArchivePath(file))}" aria-label="افتح مصدر Compose المرفق: ${escapeHtmlAttribute(file.filename)}">افتح مصدر التدريب: <bdi dir="ltr">${escapeHtmlText(file.filename)}</bdi></a><p>مصدر Compose نصي لا ينفّذ نفسه؛ راجع تعليمات التشغيل أولًا. ${escapeHtmlText(COMPOSE_LAB_SETUP)}</p>`;
 })() : ''}
 ${sourcePacks.has(lab.slug) ? (() => {
   const pack = sourcePacks.get(lab.slug)!;
@@ -1050,13 +1074,14 @@ export function buildCourseMaterialsExportFiles(
         '- افتح مسودات Markdown من الفهرس أو في `resources/project-drafts/`. هي ملفات بداية فارغة من بيانات مشروعك، وليست القوالب المرجعية الأربعة عشر.',
         '- قوالب المحاضرات ١٤–٢٠ موجودة في الفهرس وفي `resources/production-worksheets/`، دون المحاضرات التفاعلية نفسها.',
         '- فهرس أدلة ملف الإنجاز الفارغ ملف منفصل في ' + portfolioEvidenceResource.path + '، ويمكن فتحه من الفهرس قرب القوالب السبعة.',
-        ...(availability.includedLocalLabExamples.length ? ['- فهرس مختبرات التشغيل المحلي يوصلك للكود داخل الدروس المرفقة. ' + (availability.includedStandaloneBrowserLabs.length || availability.includedStandalonePythonLabs.length || availability.includedStandaloneNodeLabs.length || availability.includedStandaloneBashLabs.length || availability.includedStandaloneFrameworkLabs.length ? [
+        ...(availability.includedLocalLabExamples.length ? ['- فهرس مختبرات التشغيل المحلي يوصلك للكود داخل الدروس المرفقة. ' + (availability.includedStandaloneBrowserLabs.length || availability.includedStandalonePythonLabs.length || availability.includedStandaloneNodeLabs.length || availability.includedStandaloneBashLabs.length || availability.includedStandaloneFrameworkLabs.length || availability.includedStandaloneComposeLabs.length || availability.includedBuildLabSourcePacks.length ? [
           availability.includedStandaloneBrowserLabs.length ? `توجد ${availability.includedStandaloneBrowserLabs.length} ملفات HTML تدريبية مستقلة في مجلدات labs داخل الدروس؛ افتحها يدويًا بعد قراءة التعليمات.` : '',
           availability.includedStandalonePythonLabs.length ? `توجد ${availability.includedStandalonePythonLabs.length} ملفات Python تدريبية مستقلة في مجلدات labs؛ انسخها إلى مجلد تدريب وشغّلها يدويًا حسب تعليمات الدرس.` : '',
           availability.includedStandaloneNodeLabs.length ? `توجد ${availability.includedStandaloneNodeLabs.length} ملفات Node.js تدريبية مستقلة في مجلدات labs؛ انسخها إلى مجلد تدريب وشغّلها يدويًا حسب تعليمات الدرس؛ جهّز الاعتماديات المذكورة فيه.` : '',
           availability.includedStandaloneBashLabs.length ? `توجد ${availability.includedStandaloneBashLabs.length} ملفات Bash تدريبية مستقلة في مجلدات labs؛ انسخها إلى مجلد تدريب وشغّلها يدويًا حسب تعليمات الدرس؛ تنشئ مجلد تدريب مؤقتًا يبقى للفحص.` : '',
           availability.includedStandaloneFrameworkLabs.length ? `توجد ${availability.includedStandaloneFrameworkLabs.length} ملفات Python لإطارات العمل التدريبية في مجلدات labs؛ انسخها إلى مجلد تدريب وشغّلها يدويًا حسب تعليمات الدرس؛ تحتاج الاعتماديات الموضحة في الدرس ولا ترفق المكتبات.` : '',
-          'انسخ كود المختبرات الأخرى إلى ملفات تدريبية جديدة.',
+          availability.includedStandaloneComposeLabs.length ? `توجد ${availability.includedStandaloneComposeLabs.length} ملفات Compose تدريبية في مجلدات labs؛ انسخها إلى مجلد تدريب وشغّلها يدويًا حسب تعليمات الدرس؛ تحتاج أداة Compose الرسمية وPython؛ config فقط.` : '',
+          availability.includedLocalLabExamples.length > availability.includedStandaloneBrowserLabs.length + availability.includedStandalonePythonLabs.length + availability.includedStandaloneNodeLabs.length + availability.includedStandaloneBashLabs.length + availability.includedStandaloneFrameworkLabs.length + availability.includedStandaloneComposeLabs.length + availability.includedBuildLabSourcePacks.length ? 'انسخ كود المختبرات الأخرى إلى ملفات تدريبية جديدة.' : '',
         ].filter(Boolean).join(' ') : 'انسخ الكود إلى ملف تدريبي جديد بعد قراءة التعليمات؛ لا توجد ملفات تنفيذ مستقلة.') + ' قالب تسجيل التجربة الفارغ متاح في ' + localLabLogResource.path + '.'] : []),
         ...(availability.includedBuildLabSourcePacks.length ? ['- حزم مصادر مختبرات البناء: ملفات JSX وتعليمات في مجلد build-sources داخل كل درس؛ تحتاج مشروع Next.js تدريبيًا مهيأ، ولا تشمل الاعتماديات أو Root Layout.'] : []),
         ...(localLabStarterOptions(includedLocalLabs(topics)).length ? ['- افتح خيار «ابدأ بمختبر صغير حسب الأداة المتوفرة» في الفهرس؛ اختَر تجربة واحدة وسجّل المتوقع والمرصود أو لم يُنفّذ. لا تعتبر التدريب فحصًا لمشروعك.'] : []),

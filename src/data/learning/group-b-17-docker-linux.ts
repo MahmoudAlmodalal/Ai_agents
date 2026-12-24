@@ -99,6 +99,6 @@ export const LEARNING_CONTENT_GROUP_B_17: Record<string, TopicLearningContent> =
 // Review evidence is part of the saved content snapshot; refresh older offline copies.
 for (const content of Object.values(LEARNING_CONTENT_GROUP_B_17)) content.contentVersion = 2;
 
-LEARNING_CONTENT_GROUP_B_17['docker-container-workflow'].contentVersion = 5;
+LEARNING_CONTENT_GROUP_B_17['docker-container-workflow'].contentVersion = 6;
 
 LEARNING_CONTENT_GROUP_B_17['linux-server-operations'].contentVersion = 4;

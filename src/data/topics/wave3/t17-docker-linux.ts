@@ -146,7 +146,7 @@ docker run --rm -p 127.0.0.1:3000:3000 learner-web:dev</code></pre>
     <h4 id="docker-compose-config-proof" class="text-lg font-black">مختبر Compose: متغير استبدال القالب مش بالضرورة متغير داخل الحاوية</h4>
     <p class="mt-2 leading-7">في Compose عندنا مصدران مختلفان: ملف <bdi dir="ltr"><code>--env-file</code></bdi> يزوّد قيم استبدال المتغيرات في تعريف الخدمات؛ أما <bdi dir="ltr"><code>env_file:</code></bdi> داخل الخدمة فيحدد متغيرات بيئة الحاوية. في المثال اخترنا منفذ المضيف من LAB_PORT، وقيمة LAB_MODE من داخل الخدمة تتغلب على القيمة الموجودة في ملف بيئة الحاوية.</p>
     <p class="mt-2 leading-7"><strong>توقّع:</strong> إذا كان LAB_PORT في ملف الاستبدال 8081 وفي بيئة أمر Compose نفسه 8181، أي منفذ يظهر في النموذج؟ وهل LAB_INTERPOLATION_ONLY موجود تلقائيًا داخل الحاوية؟</p>
-    <p class="mt-2 leading-7">هذا مختبر إعداد فقط. تحتاج Python 3.11+ وDocker Compose مثبتًا على Linux/macOS/WSL. انسخ الملف باسم <bdi dir="ltr"><code>compose_config_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python compose_config_lab.py</code></bdi> دون <code dir="ltr">-O</code>. إذا لديك CLI مستقل رسمي مثبت بالفعل، يمكن تمرير مساره كوسيط واحد. الملفات الأربعة تدريبية داخل مجلد مؤقت خاص بالمختبر، والصورة باسم نطاق غير صالح للاستخدام الحقيقي. ننفّذ <code dir="ltr">config</code> فقط، لا build ولا pull ولا up ولا حاجة لتشغيل محرك الحاويات.</p>
+    <p class="mt-2 leading-7">هذا مختبر إعداد فقط. تحتاج Python 3.11+ وDocker Compose مثبتًا على Linux/macOS/WSL. انسخ الملف باسم <bdi dir="ltr"><code>compose_config_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python compose_config_lab.py</code></bdi> دون <code dir="ltr">-O</code>. نعزل HOME وإعداد Docker في مجلد التدريب؛ لذلك قد لا يظهر ملحق Compose المثبّت لحسابك فقط. إذا لديك CLI مستقل رسمي موثوق ومثبت بالفعل، يمكن تمرير مساره المطلق كوسيط واحد. إذا لم تتوفر الأداة في البيئة المعزولة، سجّل «لم يُنفّذ» بدل استخدام إعدادات مشروعك. الملفات الأربعة تدريبية داخل مجلد مؤقت خاص بالمختبر، والصورة باسم نطاق غير صالح للاستخدام الحقيقي. ننفّذ <code dir="ltr">config</code> فقط، لا build ولا pull ولا up ولا حاجة لتشغيل محرك الحاويات.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · compose_config_lab.py · config only</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تحقق Compose">نسخ</button></div>
       <pre class="code-content"><code>import json
@@ -156,9 +156,13 @@ import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-# Normally Docker Compose plugin. An already installed
-# trusted standalone Compose CLI path is optional.
-cli = ["docker", "compose"] if len(sys.argv) == 1 else [sys.argv[1]]
+# System-installed plugin, or an explicitly trusted existing CLI.
+if len(sys.argv) == 1:
+    cli = ["docker", "compose"]
+elif len(sys.argv) == 2 and Path(sys.argv[1]).is_absolute() and Path(sys.argv[1]).is_file():
+    cli = [sys.argv[1]]
+else:
+    raise SystemExit("Supply the absolute path of a trusted Compose CLI")
 
 with TemporaryDirectory(prefix="compose-config-lab-") as folder:
     root = Path(folder)
@@ -182,8 +186,16 @@ with TemporaryDirectory(prefix="compose-config-lab-") as folder:
     (root / "missing.env").write_text(
         "LAB_INTERPOLATION_ONLY=fixture\\n", encoding="utf-8"
     )
-    # Linux / macOS / WSL: keep CLI discovery, not live env values.
-    env = {"PATH": os.environ["PATH"], "HOME": os.environ.get("HOME", folder)}
+    # Do not inherit Docker contexts, config, HOME or project env.
+    home = root / "home"
+    docker_config = root / "docker-config"
+    home.mkdir()
+    docker_config.mkdir()
+    env = {
+        "PATH": os.environ["PATH"],
+        "HOME": str(home),
+        "DOCKER_CONFIG": str(docker_config),
+    }
 
     def config(env_file, *flags, override=None):
         active = {**env, **(override or {})}

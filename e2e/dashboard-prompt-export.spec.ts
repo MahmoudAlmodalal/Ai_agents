@@ -1,3 +1,4 @@
+import { STANDALONE_COMPOSE_LAB, standaloneComposeLabArchivePath } from '../src/data/standaloneComposeLab';
 import { STANDALONE_FRAMEWORK_LABS, standaloneFrameworkLabArchivePath } from '../src/data/standaloneFrameworkLabs';
 import { STANDALONE_BASH_LABS, standaloneBashLabArchivePath } from '../src/data/standaloneBashLabs';
 import { STANDALONE_NODE_LABS, standaloneNodeLabArchivePath } from '../src/data/standaloneNodeLabs';
@@ -493,7 +494,7 @@ test.describe('Learner dashboard and export', () => {
     expect(availability.includedAgentTaskReview).toEqual({ filename: AGENT_TASK_REVIEW_FILENAME, path: taskReviewPath });
     expect(publicFiles.get(taskReviewPath)).toBe(AGENT_TASK_REVIEW_TEXT);
     expect(personalFiles.get(taskReviewPath)).toBe(AGENT_TASK_REVIEW_TEXT);
-    expect([...publicFiles.keys()].filter(path => /\.(sh|py|mjs|cjs)$/.test(path)).sort()).toEqual([...STANDALONE_PYTHON_LABS.map(standalonePythonLabArchivePath), ...STANDALONE_NODE_LABS.map(standaloneNodeLabArchivePath), ...STANDALONE_BASH_LABS.map(standaloneBashLabArchivePath), ...STANDALONE_FRAMEWORK_LABS.map(standaloneFrameworkLabArchivePath)].sort());
+    expect([...publicFiles.keys()].filter(path => /\.(sh|py|mjs|cjs)$/.test(path)).sort()).toEqual([...STANDALONE_PYTHON_LABS.map(standalonePythonLabArchivePath), ...STANDALONE_NODE_LABS.map(standaloneNodeLabArchivePath), ...STANDALONE_BASH_LABS.map(standaloneBashLabArchivePath), ...STANDALONE_FRAMEWORK_LABS.map(standaloneFrameworkLabArchivePath), standaloneComposeLabArchivePath(STANDALONE_COMPOSE_LAB)].sort());
     for (const lab of STANDALONE_PYTHON_LABS) {
       const path = standalonePythonLabArchivePath(lab);
       expect(personalFiles.get(path)).toBe(publicFiles.get(path));
@@ -510,6 +511,8 @@ test.describe('Learner dashboard and export', () => {
       const path = standaloneFrameworkLabArchivePath(lab);
       expect(personalFiles.get(path)).toBe(publicFiles.get(path));
     }
+    const composePath = standaloneComposeLabArchivePath(STANDALONE_COMPOSE_LAB);
+    expect(personalFiles.get(composePath)).toBe(publicFiles.get(composePath));
     const sourceGroups = [
       ['react-components-state', ['app/page.jsx']],
       ['nextjs-app-router', ['app/layout-lab/Counter.jsx', 'app/layout-lab/layout.jsx', 'app/layout-lab/one/page.jsx', 'app/layout-lab/two/page.jsx']],
