@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { LOCAL_LABS, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, localLabDirectoryLinkId } from '../data/localLabs';
 import { getAllTopics } from './topicRegistry';
-import { authoredHeadingSections, readReaderPlace, readerPlaceKey, readerPlacesForTopic, withReaderHeadingTargets, type ReaderSection } from './readerPlace';
+import { authoredHeadingSections, readReaderPlace, readerPlaceKey, readerPlacesForTopic, type ReaderSection } from './readerPlace';
+import { withReaderHeadingTargets } from './readerHeadingTargets';
 
 const sections = [
   ['reader-explanation', 'الشرح الكامل'],

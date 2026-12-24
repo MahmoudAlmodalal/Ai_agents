@@ -28,7 +28,8 @@ import { getLearningStageForTopic, projectGroupAnchor, stageTopicAnchor } from '
 import { projectLessonAnchor } from '@/src/lib/projectGroupFinder';
 import { getTopicLearningContent } from '@/src/lib/learningContent';
 import { getSessionForTopic } from '@/src/lib/learningSessions';
-import { readerPlacesForTopic, readerSectionsForTopic, withReaderHeadingTargets } from '@/src/lib/readerPlace';
+import { readerPlacesForTopic, readerSectionsForTopic } from '@/src/lib/readerPlace';
+import { withReaderHeadingTargets } from '@/src/lib/readerHeadingTargets';
 import { READER_ANCHORS, readerExampleIndexEntryId } from '@/src/lib/readerAnchors';
 import { formatReadingTime } from '@/src/utils/searchUtils';
 import { getPromptLibraryRecord } from '@/src/lib/promptLibrary';
