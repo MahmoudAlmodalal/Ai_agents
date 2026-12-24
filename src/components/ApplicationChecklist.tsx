@@ -77,7 +77,7 @@ export function ApplicationChecklist({ topic, items, evidenceHref }: { topic: To
       {items.map((item) => {
         const key = applicationChecklistItemKey(item);
         return (
-          <label key={key} className="application-checklist-row flex min-h-11 items-start gap-2.5 py-2 text-xs sm:text-sm text-[var(--text-muted)] cursor-pointer">
+          <label key={key} className="application-checklist-row flex min-h-[44px] items-start gap-2.5 py-2 text-xs sm:text-sm text-[var(--text-muted)] cursor-pointer">
             <input
               type="checkbox"
               disabled={!ready}
@@ -112,7 +112,7 @@ export function ApplicationChecklist({ topic, items, evidenceHref }: { topic: To
       )}
       {canRetry && (
         <button ref={retryRef} type="button" onClick={retryApplicationChecklistStorage}
-          className="min-h-11 rounded-lg border border-amber-300 px-3 text-xs font-bold text-amber-800 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 dark:border-amber-800 dark:text-amber-200 dark:hover:bg-amber-950 print:hidden">
+          className="min-h-[44px] rounded-lg border border-amber-300 px-3 text-xs font-bold text-amber-800 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 dark:border-amber-800 dark:text-amber-200 dark:hover:bg-amber-950 print:hidden">
           {storageStatus === 'read-error' ? 'إعادة محاولة القراءة' : 'إعادة محاولة الحفظ'}
         </button>
       )}

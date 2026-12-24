@@ -414,7 +414,7 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
               <div className="space-y-2">
                 {question.options.map((option) => {
                   const inputId = `${instanceId}-${question.id}-${option.id}`;
-                  return <label key={option.id} htmlFor={inputId} className="flex min-h-11 items-start gap-3 rounded-lg px-2 py-2 text-sm leading-6 text-[var(--text-muted)] hover:bg-[var(--bg-card-subtle)]" dir="auto">
+                  return <label key={option.id} htmlFor={inputId} className="flex min-h-[44px] items-start gap-3 rounded-lg px-2 py-2 text-sm leading-6 text-[var(--text-muted)] hover:bg-[var(--bg-card-subtle)]" dir="auto">
                     <input
                       id={inputId}
                       type="radio"
@@ -500,7 +500,7 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
             </span>}
           </p>
           <div className="no-print flex flex-wrap items-center gap-3">
-            <button type="submit" aria-describedby={submittedAttemptId ? `${instanceId}-quiz-submitted-help` : `${instanceId}-quiz-progress`} disabled={!ready || Boolean(submittedAttemptId)} className="min-h-11 rounded-xl bg-[var(--action-bg)] px-5 py-2 font-bold text-[var(--action-text)] transition-colors hover:bg-[var(--action-bg-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-50">
+            <button type="submit" aria-describedby={submittedAttemptId ? `${instanceId}-quiz-submitted-help` : `${instanceId}-quiz-progress`} disabled={!ready || Boolean(submittedAttemptId)} className="min-h-[44px] rounded-xl bg-[var(--action-bg)] px-5 py-2 font-bold text-[var(--action-text)] transition-colors hover:bg-[var(--action-bg-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-50">
               {submittedAttemptId ? 'تم تصحيح الإجابات' : 'إرسال الإجابات'}
             </button>
             {submittedAttemptId && <p className="basis-full text-xs leading-6 text-[var(--text-muted)]" id={`${instanceId}-quiz-submitted-help`}>
@@ -570,7 +570,7 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
         {quizAttempts.length > 0 && <div className="no-print border-t border-[var(--border-color)] pt-2">
           {hasNonmatchingAttempts && <p className="mb-1 text-xs leading-6 text-[var(--text-muted)]">توجد محاولات لا تطابق الفحص المعروض؛ تبقى محفوظة بهويتها وإصداراتها ولا تُحتسب كإجابات للنسخة الحالية.</p>}
           <details className="text-sm text-[var(--text-muted)]">
-            <summary className="min-h-11 cursor-pointer py-2 font-semibold">عرض سجل المحاولات ({quizAttempts.length})</summary>
+            <summary className="min-h-[44px] cursor-pointer rounded-md py-2 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">عرض سجل المحاولات ({quizAttempts.length})</summary>
             <ul className="space-y-1 ps-5">
               {[...quizAttempts].reverse().map((attempt) => <li key={attempt.attemptId}>
                 {attempt.score}/{attempt.maxScore} · {attempt.quizId !== content.quiz.id && <>اختبار محفوظ: <bdi dir="ltr" className="[overflow-wrap:anywhere]">{attempt.quizId}</bdi> · </>}نسخة الاختبار {attempt.quizVersion} · {QUIZ_ATTEMPT_EDITION_LABEL[attemptEdition(attempt)]} · {formatTimestamp(attempt.submittedAt)}{attempt.previewOnly ? ' · معاينة' : ''}

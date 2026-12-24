@@ -110,11 +110,11 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
     <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8" dir="rtl">
       {/* Breadcrumb Navigation */}
       <nav className="mb-6 text-sm text-[var(--text-muted)] flex items-center flex-wrap gap-2" aria-label="مسار الصفحة">
-        <Link href="/" className="hover:text-[var(--accent)] font-medium">الرئيسية</Link>
-        <span className="opacity-40">/</span>
+        <Link href="/" className="inline-flex min-h-[44px] min-w-[44px] items-center rounded-md px-1 font-medium underline underline-offset-4 hover:text-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">الرئيسية</Link>
+        <span className="opacity-40" aria-hidden="true">/</span>
         <span>{topic.categoryName}</span>
-        <span className="opacity-40">/</span>
-        <span className="text-[var(--text-main)] font-semibold">{topic.title}</span>
+        <span className="opacity-40" aria-hidden="true">/</span>
+        <span className="text-[var(--text-main)] font-semibold" aria-current="page">{topic.title}</span>
       </nav>
 
       {/* Main Topic Header */}
