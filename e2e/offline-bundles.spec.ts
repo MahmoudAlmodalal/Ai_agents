@@ -2154,6 +2154,29 @@ test.describe('production offline bundles', () => {
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
 
+  test('the saved Mermaid lesson retains all three syntax and meaning cases', async ({ page, context }) => {
+    const slug = 'mermaid-syntax';
+    const route = `/learn/${slug}`;
+    await page.goto(route);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
+    await page.close();
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width: 320, height: 800 });
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
+    const section = fresh.getByRole('region', { name: 'تجربة: المخطط اتصيّر، بس هل القرار صحيح؟' });
+    await expect(section.locator('pre code')).toHaveCount(3);
+    await expect(section.locator('pre code').nth(1)).toContainText('Check -- No --> Continue');
+    await expect(section.locator('pre code').nth(2)).toContainText('Check -- No --> Unavailable');
+    await section.locator('summary').press('Enter');
+    await expect(section.locator('details')).toContainText('هذا لا يثبت وجود حجز فعلي');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '2');
+    expect(await fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  });
+
   test('the saved Git lesson distinguishes staged edits and checks ignored files by name', async ({ page, context }) => {
     const slug = 'git-project-docs';
     const route = `/learn/${slug}`;

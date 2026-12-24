@@ -146,7 +146,7 @@ export const topic07Html = `
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. محرك التصيير المحلي ومعالجة أخطاء الصياغة (Error Handling)</h3>
     <p class="leading-8 text-[var(--text-muted)]">
-      يعمل عارض المخططات المدمج في الموقع التعليمي محلياً بنسبة 100% داخل المتصفح بواسطة مكتبة <code>mermaid.render()</code> دون إرسال بياناتك إلى أي خادم خارجي (Zero API / Zero Telemetry).
+      يعالج عارض المخططات المدمج نص المخطط داخل المتصفح بواسطة مكتبة <code>mermaid.render()</code> ولا يحتاج إرسال كود المخطط إلى خدمة تصيير خارجية. تحميل الصفحة والمكتبة لأول مرة يحتاج اتصالًا إذا لم تكن محفوظة؛ هذه الخاصية لا تعني أن كل أجزاء الموقع بلا طلبات شبكة.
       إذا احتوى كود Mermaid على خطأ صياغي (Syntax Error) مثل قوس غير مغلق أو سهم مكسور، يتعامل المحرك بحصافة:
       <strong>يُظهر تنبيهاً موضعياً واضحاً يحدد سبب الخطأ دون تعطيل الصفحة أو كسر قراءة بقية الدرس</strong>.
     </p>
@@ -165,6 +165,61 @@ export const topic07Html = `
       </div>
     </div>
   </div>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="mermaid-meaning-review-example">
+    <h4 id="mermaid-meaning-review-example" class="text-lg font-black">تجربة: المخطط اتصيّر، بس هل القرار صحيح؟</h4>
+    <p class="mt-2 leading-7">نفترض قاعدة تدريبية في تطبيق حجز مواعيد: عندما يتحقق النظام من الوقت المختار، إذا كان متاحًا يعرض خيار المتابعة، وإذا لم يكن متاحًا يعرض سبب عدم التوفّر. لا نعني أن الحجز تم فعليًا، ولا نقرر أولوية وصول طلبين.</p>
+    <p class="mt-2 leading-7">اقرأ الأمثلة الثلاثة وتوقّع النتيجة قبل المعاينة. انسخ كل مقطع منفصلًا إلى محرّر Mermaid يدعم flowchart. يمكنك مقارنتها على الورق دون اتصال أو معاينتها في محرّر محلي مثبت مسبقًا؛ هذه المقاطع لا تشغّل مصيّرًا تلقائيًا في الدرس. لا تلصق مخطط مشروع خاص في محرر خارجي بلا إذن.</p>
+    <div class="mt-3 space-y-4">
+      <div class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <h5 class="font-bold">أ. صياغة مكسورة (Syntax)</h5>
+        <div class="code-container my-2" dir="ltr">
+          <div class="code-header"><span class="code-lang">Mermaid · A · broken.mmd</span><button class="copy-btn" type="button" aria-label="نسخ مخطط A بخطأ صياغة">نسخ</button></div>
+          <pre class="code-content"><code>flowchart TD
+    Check{"Slot available?"
+    Check -- Yes --&gt; Continue["Offer next step"]
+    Check -- No --&gt; Unavailable["Show unavailable"]</code></pre>
+        </div>
+        <p class="text-sm leading-7">أي قوس ناقص؟ إذا فشل التصيير، سجّل خطأ الصياغة بحسب رسالة المحرّك وأصلحه قبل الحكم على اتجاه الأسهم.</p>
+      </div>
+      <div class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <h5 class="font-bold">ب. صياغة صحيحة لكن مسار غير مطابق للقاعدة</h5>
+        <div class="code-container my-2" dir="ltr">
+          <div class="code-header"><span class="code-lang">Mermaid · B · wrong-meaning.mmd</span><button class="copy-btn" type="button" aria-label="نسخ مخطط B بمعنى خاطئ">نسخ</button></div>
+          <pre class="code-content"><code>flowchart TD
+    Check{"Slot available?"}
+    Continue["Offer next step"]
+    Unavailable["Show unavailable"]
+    Check -- Yes --&gt; Continue
+    Check -- No --&gt; Continue</code></pre>
+        </div>
+        <p class="text-sm leading-7">كل العقد موجودة، لكن تتبّع سهم No من عقدة القرار. هل يصل المستخدم إلى النتيجة المطلوبة؟</p>
+      </div>
+      <div class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <h5 class="font-bold">ج. صياغة ومساران مطابقان للقاعدة التدريبية</h5>
+        <div class="code-container my-2" dir="ltr">
+          <div class="code-header"><span class="code-lang">Mermaid · C · expected-meaning.mmd</span><button class="copy-btn" type="button" aria-label="نسخ مخطط C بالمسارين المتوقعين">نسخ</button></div>
+          <pre class="code-content"><code>flowchart TD
+    Check{"Slot available?"}
+    Continue["Offer next step"]
+    Unavailable["Show unavailable"]
+    Check -- Yes --&gt; Continue
+    Check -- No --&gt; Unavailable</code></pre>
+        </div>
+        <p class="text-sm leading-7">قارن السطر الأخير في ب وج. عدد العقد والأسهم نفسه، والذي تغيّر هو وجهة مسار No.</p>
+      </div>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">راجع توقّعك: أي مثال يجتاز أي فحص؟</summary>
+      <ul class="list-disc space-y-2 ps-5 text-sm leading-7">
+        <li><strong>أ:</strong> المتوقع فشل الصياغة، ولا نحكم على المعنى قبل إصلاح القوس.</li>
+        <li><strong>ب:</strong> المتوقع نجاح التصيير، لكنه يوجّه No للمتابعة بدل عدم التوفّر. وجود عقدة Unavailable وحدها لا يعني أن الفرع يصل إليها.</li>
+        <li><strong>ج:</strong> المتوقع نجاح التصيير ومطابقة هذين المسارين للقاعدة التدريبية المحددة. هذا لا يثبت وجود حجز فعلي أو صحة API أو سلامة التزامن.</li>
+      </ul>
+    </details>
+    <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/diagrams/README.md</code></bdi> اربط كل قرار بمصدره في PRD أو SRS، ودوّن إصدار المحرّك ونتيجة المعاينة الفعلية (أو لم تُشغّل) ونتيجة مراجعة كل مسار بشكل مستقل. إذا لم يحسم المصدر النتيجة، سجّل سؤالًا مفتوحًا بدل تعديل السهم بالتخمين. ليس كل مخطط صالح للتصيير صالحًا للاعتماد.</p>
+    <!-- reader-example-return:mermaid-meaning-review-example -->
+  </section>
 
   <!-- 5. Online Testing with Mermaid Live -->
   <div class="content-block mt-8">
