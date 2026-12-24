@@ -1906,7 +1906,7 @@ test('extracted lessons remain readable and keyboard-friendly with network and J
     const reader = await context.newPage();
     const remoteRequests: string[] = [];
     reader.on('request', req => { if (/^https?:/.test(req.url())) remoteRequests.push(req.url()); });
-    for (const slug of ['full-stack-journey-testing', 'typescript-types', 'github-docs-collaboration']) {
+    for (const slug of ['full-stack-journey-testing', 'typescript-types', 'github-docs-collaboration', 'tailwind-css-responsive']) {
       const file = `course/topics/${slug}/lesson.html`;
       const destination = testInfo.outputPath('offline-reader', file);
       mkdirSync(dirname(destination), { recursive: true });
@@ -1918,7 +1918,9 @@ test('extracted lessons remain readable and keyboard-friendly with network and J
       await expect(reader.getByText('حدّد النص لنسخه يدويًا').first()).toBeVisible();
       await expect.poll(() => reader.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
       if (slug === 'full-stack-journey-testing') {
-        const table = reader.getByRole('region', { name: 'جدول قابل للتمرير' }).first();
+        const table = reader.getByRole('region', { name: 'جدول 1 · المستوى · ما الذي يشغله؟', exact: true });
+        await expect(table).toHaveAccessibleDescription(/إذا لم تظهر كل الأعمدة/);
+        await expect(table.getByRole('table')).toBeVisible();
         await table.focus();
         await expect(table).toBeFocused();
         expect(await table.evaluate(el => el.scrollWidth > el.clientWidth && getComputedStyle(el).overflowX === 'auto')).toBe(true);
@@ -1998,6 +2000,32 @@ test('extracted lessons remain readable and keyboard-friendly with network and J
         expect(await field.evaluate((el: HTMLTextAreaElement) => el.value.slice(el.selectionStart, el.selectionEnd))).toBe(original);
         await direction.press('Space');
         await expect(field).toHaveCSS('direction', 'ltr');
+      } else if (slug === 'tailwind-css-responsive') {
+        await reader.setViewportSize({ width: 320, height: 800 });
+        const tables = reader.locator('.archive-table-scroll');
+        await expect(tables).toHaveCount(2);
+        const labels = ['جدول 1 · عنصر التصميم · قيم توضيحية — استبدلها بقيم DESIGN.md لمشروعك',
+          'جدول 2 · عرض الشاشة المستهدف · بادئة Tailwind'];
+        for (const [i, label] of labels.entries()) {
+          const region = reader.getByRole('region', { name: label, exact: true });
+          await expect(region).toHaveAccessibleDescription(/إذا لم تظهر كل الأعمدة/);
+          await expect(region).toHaveAttribute('tabindex', '0');
+          await expect(region.getByRole('table')).toBeVisible();
+          await region.focus();
+          await expect(region).toBeFocused();
+          const box = (await region.boundingBox())!;
+          expect(box.width).toBeLessThanOrEqual(320);
+          expect(await region.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true);
+          await region.press('ArrowLeft');
+          await expect.poll(() => region.evaluate(el => Math.abs(el.scrollLeft))).toBeGreaterThan(0);
+          await expect(region.getByRole('columnheader')).toHaveCount(4);
+          expect(await region.getAttribute('aria-labelledby')).toBe('archive-table-' + (i + 1) + '-title');
+        }
+        expect(await reader.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+        await reader.emulateMedia({ media: 'print' });
+        await expect(reader.locator('.archive-table-help').first()).toBeHidden();
+        await expect(reader.locator('.archive-table-scroll table').first()).toBeVisible();
+        await reader.emulateMedia({ media: 'screen' });
       } else {
         await expect(reader.getByRole('img', { name: 'مخطط تدفق عقود TypeScript' })).toBeVisible();
         const lab = reader.locator('#ts-json-list-local-lab').locator('..');

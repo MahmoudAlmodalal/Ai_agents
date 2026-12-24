@@ -72,6 +72,8 @@ export const standaloneLessonCss = `
     .archive-code-wrap:not(:has(input:checked)) + pre code { white-space: pre; overflow-wrap: normal; }
   }
   :not(pre) > code { overflow-wrap: anywhere; }
+  .archive-table-title { margin-block: .65rem .2rem; font-weight: 700; }
+  .archive-table-help { margin-block: .2rem .4rem; font-size: .85rem; line-height: 1.6; color: var(--muted); }
   table { border-collapse: collapse; min-inline-size: 100%; }
   table:has(tr > :nth-child(4)) { min-inline-size: max(100%, 32rem); }
   th, td { border: 1px solid var(--line); padding: .45rem .6rem; text-align: start; vertical-align: top; }
@@ -84,7 +86,7 @@ export const standaloneLessonCss = `
     main { max-inline-size: none; padding: 0; }
     table:has(tr > :nth-child(4)) { min-inline-size: 100%; }
     pre, pre code { white-space: pre-wrap !important; overflow-wrap: anywhere !important; }
-    .archive-local-lab-jump, .archive-copy-note, .archive-adjacent, .archive-keyboard-copy, .archive-code-wrap, .archive-copy-direction, .archive-example-index, .archive-example-return { display: none; }
+    .archive-local-lab-jump, .archive-copy-note, .archive-adjacent, .archive-keyboard-copy, .archive-code-wrap, .archive-copy-direction, .archive-example-index, .archive-example-return, .archive-table-help { display: none; }
   }
 `;
 
@@ -108,10 +110,30 @@ ${text}</textarea>
 </details>`;
 }
 
+/** Label a native table by its caption or initial actual header cells.
+ * Plain text only; do not infer a caption from adjacent prose or data rows.
+ */
+function addArchiveTableReader(table: string, position: number) {
+  const plain = (value: string | undefined) => value?.trim().replace(/\s+/g, ' ');
+  const caption = plain(table.match(/<caption\b[^>]*>([^<>]{1,160})<\/caption>/i)?.[1]);
+  const head = table.match(/<thead\b[^>]*>([\s\S]*?)<\/thead>/i)?.[1];
+  const row = head?.match(/<tr\b[^>]*>([\s\S]*?)<\/tr>/i)?.[1] ?? '';
+  const columns = [...row.matchAll(/<th\b[^>]*>([^<>]{1,120})<\/th>/gi)]
+    .map(match => plain(match[1])).filter(Boolean).slice(0, 2);
+  // The labels are authored plain text with existing entities intact (no HTML
+  // elements). They are displayed in text, not interpolated into attributes.
+  const label = caption || columns.join(' · ');
+  const id = `archive-table-${position}`;
+  return `<p id="${id}-title" class="archive-table-title">جدول ${position}${label ? ' · <bdi dir="auto">' + label + '</bdi>' : ''}</p>
+<p id="${id}-help" class="archive-table-help">إذا لم تظهر كل الأعمدة، اسحب الجدول جانبيًا أو ركّز عليه واستخدم سهمَي اليمين واليسار.</p>
+<div class="archive-table-scroll" tabindex="0" role="region" aria-labelledby="${id}-title" aria-describedby="${id}-help">${table}</div>`;
+}
+
 // Published lesson snippets are authored HTML. This adapts their known controls,
 // not a sanitizer for arbitrary imported markup. Keep native details and inline SVG.
 export function prepareStandaloneLessonMarkup(html: string) {
   let codePosition = 0;
+  let tablePosition = 0;
   return html
     .replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, '')
     .replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
@@ -123,6 +145,5 @@ export function prepareStandaloneLessonMarkup(html: string) {
     .replace(/(<div class="code-header">\s*<span class="code-lang">([^<>]{1,200})<\/span>\s*(?:<span class="archive-copy-note" dir="rtl">حدّد النص لنسخه يدويًا<\/span>\s*)?<\/div>\s*)?(<pre\b[^>]*>\s*<code\b[^>]*>([\s\S]*?)<\/code>\s*<\/pre>)/gi,
       (_block, header: string | undefined, label: string | undefined, pre: string, codeHtml: string) =>
         (header ?? '') + addKeyboardCopyField(pre, codeHtml, ++codePosition, label))
-    .replace(/<table\b[^>]*>[\s\S]*?<\/table\s*>/gi, table =>
-      `<div class="archive-table-scroll" tabindex="0" role="region" aria-label="جدول قابل للتمرير">${table}</div>`);
+    .replace(/<table\b[^>]*>[\s\S]*?<\/table\s*>/gi, table => addArchiveTableReader(table, ++tablePosition));
 }

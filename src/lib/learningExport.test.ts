@@ -339,11 +339,28 @@ test('archive HTML keeps native lesson content but replaces the online-only copy
     assert.match(html, /<pre tabindex="0"/);
     assert.doesNotMatch(html, /<button[^>]*copy-btn|\sonclick=|<script\b|<link[^>]*stylesheet/);
   }
-  assert.match(testingHtml, /class="archive-table-scroll" tabindex="0" role="region" aria-label="جدول قابل للتمرير"><table/);
+  assert.match(testingHtml, /id="archive-table-1-title" class="archive-table-title">جدول 1 · <bdi dir="auto">المستوى · ما الذي يشغله؟<\/bdi>/);
+  assert.match(testingHtml, /class="archive-table-scroll" tabindex="0" role="region" aria-labelledby="archive-table-1-title" aria-describedby="archive-table-1-help"><table/);
   assert.match(testingHtml, /<details[\s\S]*?<summary/);
   assert.match(testingHtml, /page\.route/);
   assert.match(typescriptHtml, /<svg viewBox="0 0 820 260"[^>]+role="img"/);
   assert.match(typescriptHtml, /type EquipmentSummary =/);
+});
+
+test('archive table reader uses actual caption or headed columns, unique names and honest conditional guidance', () => {
+  const captioned = '<table><caption>مراجعة &amp; "نسخة أ"</caption><thead><tr><th>حقل</th><th>حالة</th></tr></thead><tbody><tr><td>أ</td><td>معلوم</td></tr></tbody></table>';
+  const headers = '<table><thead><tr><th>السؤال</th><th>الحالة</th><th>الدليل</th></tr></thead><tbody><tr><td>?</td><td>unknown</td><td>—</td></tr></tbody></table>';
+  const unheaded = '<table><tbody><tr><td>ليس عنوانًا</td></tr></tbody></table>';
+  const html = prepareStandaloneLessonMarkup(captioned + headers + headers + unheaded);
+  assert.match(html, /id="archive-table-1-title"[^>]*>جدول 1 · <bdi dir="auto">مراجعة &amp; "نسخة أ"<\/bdi>/);
+  assert.match(html, /id="archive-table-2-title"[^>]*>جدول 2 · <bdi dir="auto">السؤال · الحالة<\/bdi>/);
+  assert.match(html, /id="archive-table-3-title"[^>]*>جدول 3 · <bdi dir="auto">السؤال · الحالة<\/bdi>/);
+  assert.match(html, /id="archive-table-4-title"[^>]*>جدول 4<\/p>/);
+  assert.equal((html.match(/إذا لم تظهر كل الأعمدة/g) ?? []).length, 4);
+  for (const index of [1, 2, 3, 4]) {
+    assert.ok(html.includes('aria-labelledby="archive-table-' + index + '-title" aria-describedby="archive-table-' + index + '-help"'));
+  }
+  assert.deepEqual([...html.matchAll(/<table\b[^>]*>[\s\S]*?<\/table>/gi)].map(match => match[0]), [captioned, headers, headers, unheaded]);
 });
 
 test('local course index links each bundled lesson once and only shows non-empty groups', () => {
