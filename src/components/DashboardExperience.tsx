@@ -544,7 +544,7 @@ export function DashboardExperience({ topics, promptRevision }: { topics: Dashbo
       {requestedFile?.mode === 'personal' && requestedFile.partial && <a href="#section-storage-status"
         aria-describedby="partial-archive-record-status" className={storageStatusLinkClass}>راجع حالة السجلات هون بدون إعادة تنزيل</a>}
       <details className="mt-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-7">
-        <summary className="min-h-11 cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شو جوّا حزمة التعلّم؟</summary>
+        <summary className="min-h-[44px] cursor-pointer rounded-md py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شو جوّا حزمة التعلّم؟</summary>
         <p className="text-[var(--text-muted)]"><strong>مواد المسار فقط:</strong> الدروس والبرومبتات الأصلية والقوالب، بدون سجلاتك أو تخصيصاتك.</p>
         <p className="mt-1 text-[var(--text-muted)]"><strong>إذا نزّلت مواد المسار:</strong> فكّ ضغط الحزمة كاملة، وافتح <bdi dir="ltr"><code>index.html</code></bdi> من المجلد الناتج. خلّي المجلدات مع الفهرس؛ نقل الفهرس لحاله بيقطع روابط الملفات. الدروس المرفقة بتفتح من الجهاز، أما الروابط المكتوب عليها «على الموقع» والفيديوهات الخارجية فبتحتاج اتصالًا.</p>
         <p className="mt-1 text-[var(--text-muted)]"><strong>إذا نزّلت الحزمة مع سجلاتك:</strong> بعد فك الضغط، ابدأ بملف <bdi dir="ltr"><code>README.md</code></bdi>. ملخّص النشاط في <bdi dir="ltr" className="[overflow-wrap:anywhere]"><code>learner-data/activity-summary.md</code></bdi>، وتفاصيل السجلات وحالة قراءتها في <bdi dir="ltr" className="[overflow-wrap:anywhere]"><code>learner-data/records.json</code></bdi>. فهرس مواد المسار مش مرفق بهالحزمة.</p>
@@ -612,7 +612,7 @@ export function DashboardExperience({ topics, promptRevision }: { topics: Dashbo
       <BookOpen className="mx-auto h-8 w-8 text-[var(--primary)]" aria-hidden="true" />
       <h2 className="mt-3 text-xl font-black">لا توجد أنشطة مسجلة بعد</h2>
       <p className="mx-auto mt-2 max-w-2xl text-sm leading-7 text-[var(--text-muted)]">افتح موضوعًا لتسجيل زيارة، واحفظ المفضلة أو أجب عن اختبار أو استخدم قائمة التحقق. ستظهر هنا السجلات التي تسجلها فقط؛ لا تُنشأ سجلات للموضوعات التي لم تفتحها.</p>
-      <Link href="/" className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[var(--action-bg)] px-4 py-2.5 text-sm font-bold text-[var(--action-text)] hover:bg-[var(--action-bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]">استعراض الموضوعات <ArrowUpLeft className="h-4 w-4" aria-hidden="true" /></Link>
+      <Link href="/" className="mt-4 inline-flex min-h-[44px] min-w-[44px] items-center gap-2 rounded-xl bg-[var(--action-bg)] px-4 py-2.5 text-sm font-bold text-[var(--action-text)] hover:bg-[var(--action-bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]">استعراض الموضوعات <ArrowUpLeft className="h-4 w-4" aria-hidden="true" /></Link>
     </div>}
 
     <div className="mt-6 grid gap-5 lg:grid-cols-2">
