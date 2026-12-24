@@ -247,7 +247,7 @@ backend/<br />
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">3. تحويل مخطط ERD إلى نماذج Django Models دقيقة</h3>
     <p class="leading-8 text-[var(--text-muted)]">
-      تترجم كيانات <code>docs/ERD.md</code> إلى فئات ترث من <code>models.Model</code>. نطبق القيود العلائقية وفهارس الأداء والحقول النصية والخيارات المحددة بصرامة لمنع أي بيانات فاسدة في قاعدة البيانات:
+      تترجم كيانات <code>docs/ERD.md</code> إلى فئات ترث من <code>models.Model</code>. نحدد القيود العلائقية وفهارس الأداء والحقول النصية وخيارات النموذج. ليست كل قواعد التحقق في النموذج قيودًا تنفذها قاعدة البيانات، لذلك راجع كل طبقة واختبر الكتابة الفعلية:
     </p>
 
     <!-- Code Block: Django Models -->
@@ -297,12 +297,109 @@ class Equipment(models.Model):
         indexes = [
             models.Index(fields=['status', 'category']),
         ]
+        # Database-level invariant, separate from STATUS_CHOICES.
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(status__in=['available', 'borrowed', 'maintenance', 'retired']),
+                name="equipment_status_valid",
+            ),
+        ]
 
     def __str__(self):
         return f"{self.name} ({self.serial_number})"
 </code></pre>
     </div>
   </div>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="django-choices-constraint-proof">
+    <h4 id="django-choices-constraint-proof" class="text-lg font-black">مختبر Django: هل choices وحدها تمنع قيمة غير مسموحة من الحفظ؟</h4>
+    <p class="mt-2 leading-7">إذا كانت خيارات حالة المعدّة مضبوطة في <code dir="ltr">choices</code>، فإن فحص النموذج يستطيع رفض حالة غير معرفة. لكن في Django 5.2، <code dir="ltr">save()</code> لا يستدعي <code dir="ltr">full_clean()</code> تلقائيًا. وإذا كتب تطبيق آخر أو مسار تحديث مختلف إلى الجدول، نحتاج قيد قاعدة البيانات للقاعدة التي يجب أن تبقى صحيحة دائمًا. التحقق في النموذج والقيد في التخزين يتكاملان؛ لا يغنيان عن الصلاحيات أو منطق العمل.</p>
+    <p class="mt-2 leading-7">المختبر يستخدم حالتين تدريبيتين فقط، وليس إعادة تعريف حالات BorrowHub. إذا اخترت Django، استخدم بيئة تدريبية مستقلة فيها Django 5.2، وانسخ المقطع إلى ملف جديد <code dir="ltr">django_choices_lab.py</code> وشغّله بـ <code dir="ltr">python django_choices_lab.py</code> دون <code dir="ltr">-O</code>، وليس داخل <code dir="ltr">manage.py shell</code>. الإعداد يحدد SQLite بالذاكرة صراحةً، لا يقرأ إعدادات مشروعك ولا يتصل بـ PostgreSQL، ويُنشئ جدولين مؤقتين فقط. لا تستخدم schema_editor بهذه الطريقة لترحيلات مشروعك الحقيقي.</p>
+    <div class="code-container my-4" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / Django 5.2 · django_choices_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر خيارات Django وقيد التخزين">نسخ الكود</button></div>
+      <pre class="code-content"><code># New standalone file, not manage.py shell.
+import django
+from django.conf import settings
+
+settings.configure(
+    INSTALLED_APPS=[],
+    DATABASES={"default": {
+        "ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"
+    }},
+    DEFAULT_AUTO_FIELD="django.db.models.AutoField",
+)
+django.setup()
+
+from django.core.exceptions import ValidationError
+from django.db import models, connection, IntegrityError, transaction
+
+allowed = ["available", "maintenance"]
+choices = [(value, value) for value in allowed]
+
+class ChoiceOnly(models.Model):
+    status = models.CharField(max_length=20, choices=choices)
+
+    class Meta:
+        app_label = "training"
+
+class Checked(models.Model):
+    status = models.CharField(max_length=20, choices=choices)
+
+    class Meta:
+        app_label = "training"
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(status__in=allowed),
+                name="training_status_valid",
+            )
+        ]
+
+assert connection.vendor == "sqlite"
+assert connection.settings_dict["NAME"] == ":memory:"
+with connection.schema_editor() as schema:
+    schema.create_model(ChoiceOnly)
+    schema.create_model(Checked)
+
+bad = ChoiceOnly(status="not_defined")
+try:
+    bad.full_clean()
+except ValidationError:
+    print("choices full_clean: rejected")
+else:
+    raise AssertionError("Expected model validation error")
+
+# Intentionally unvalidated fixture; save() does not call full_clean().
+bad.save()
+assert ChoiceOnly.objects.get(pk=bad.pk).status == "not_defined"
+print("choices save: invalid row stored")
+
+try:
+    with transaction.atomic():
+        Checked(status="not_defined").save()
+except IntegrityError:
+    print("constraint save: rejected")
+else:
+    raise AssertionError("Expected database constraint error")
+assert Checked.objects.count() == 0
+
+good = Checked(status="available")
+good.full_clean()
+good.save()
+assert list(Checked.objects.values_list("status", flat=True)) == ["available"]
+print("constraint valid save: one exact row")
+connection.close()</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف النتائج المتوقعة في الجداول المؤقتة</summary>
+      <ol class="list-decimal ps-6 space-y-2 leading-7">
+        <li>النموذج الأول: <code dir="ltr">full_clean()</code> يرفض القيمة غير المعروفة. لكن الحفظ المتعمد بدون الفحص ينجح في الجدول الأول ويعيد نفس القيمة غير الصحيحة.</li>
+        <li>النموذج الثاني: <code dir="ltr">CheckConstraint</code> المطبق في الجدول يرفض حفظ نفس القيمة حتى دون فحص النموذج. التقط <code dir="ltr">IntegrityError</code> خارج atomic، وتأكد من أن الجدول لا يحتوي صفًا مرفوضًا.</li>
+        <li>الحالة المسموحة بعد الفحص والحفظ: صف واحد وقراءة قيمة <bdi dir="ltr">available</bdi> بالضبط، لا مجرد نجاح الاستدعاء.</li>
+      </ol>
+    </details>
+    <p class="mt-3 text-sm leading-7">في مشروعك اختر القيد من ERD والمتطلبات، وافحص مدخلات API باستقلال عن قيد الجدول. ولّد migration وراجعه ثم اختبر القيد على قاعدة تطوير معزولة قبل الإصدار؛ نجاح تشغيل هذا المختبر بالذاكرة ليس دليل تطبيق ترحيل PostgreSQL أو حماية من تعارض الحجوزات. سجّل نتائجك الفعلية أو Not Run. <a href="https://docs.djangoproject.com/en/5.2/ref/models/instances/#validating-objects" class="underline">مرجع Django 5.2: التحقق من النماذج</a> · <a href="https://docs.djangoproject.com/en/5.2/ref/models/constraints/#checkconstraint" class="underline">CheckConstraint</a>.</p>
+    <!-- reader-example-return:django-choices-constraint-proof -->
+  </section>
 
   <!-- 4. Native Migrations Mechanism -->
   <div class="content-block mt-8">
@@ -1375,7 +1472,7 @@ export const t14Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt', 'diagram'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 2,
+    codeSnippetCount: 3,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic41DjangoHtml),
     htmlContent: topic41DjangoHtml,

@@ -110,7 +110,7 @@ test.describe('Sequential Project Path - Ticket 14: Backend Frameworks, Auth & P
     await expect(guide.getByRole('link', { name: 'المعاملات' })).toHaveAttribute('href', /docs.djangoproject.com/);
     await expect(django).not.toContainText('ضمان دقة الوكلاء بنسبة 100%');
     await expect(django.locator('.code-content').filter({ hasText: 'إذا احتاج قرارك قفل سجل مشترك' })).toHaveCount(1);
-    await expect(page.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
+    await expect(page.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '5');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
     await page.goto('/learn/services-selectors');

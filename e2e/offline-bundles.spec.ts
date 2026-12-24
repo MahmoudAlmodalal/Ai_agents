@@ -1724,6 +1724,30 @@ test.describe('production offline bundles', () => {
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
 
+  test('the saved Django lesson distinguishes model choices from database constraints', async ({ page, context }) => {
+    const slug = 'django-backend';
+    const route = `/learn/${slug}`;
+    await page.goto(route);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    const bundle = await activeBundle(page, slug);
+    expect(bundle?.manifest.complete).toBe(true);
+    expect(bundle?.payload.contentVersion).toBe(5);
+    await page.close();
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width: 320, height: 800 });
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
+    const example = fresh.locator('#django-choices-constraint-proof').locator('..');
+    await example.locator('summary').press('Enter');
+    await expect(example.locator('summary')).toBeFocused();
+    await expect(example.locator('details')).toContainText('دون فحص النموذج');
+    await expect(example.locator('pre code')).toContainText('assert Checked.objects.count() == 0');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '5');
+    expect(await fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  });
+
   test('the saved API contracts lesson explains overlap between mutable offset pages', async ({ page, context }) => {
     const slug = 'backend-architecture-api-contracts';
     const route = `/learn/${slug}`;

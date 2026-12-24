@@ -58,7 +58,7 @@ export const TOPIC_DRAFTS_GROUP_B_14: Record<string, TopicDraft> = {
     ],
     practicalSteps: [
       { id: 'choose-framework', instruction: 'سجل اختيار Django أو FastAPI وسببه في docs/BACKEND_FRAMEWORK_DECISION.md؛ إذا لم تحسمه، دوّن ذلك كسؤال مفتوح ولا تدّع تنفيذ فرع. إذا اخترت FastAPI، علّم مخرجات Django هنا بأنها Not Applicable وانتقل إلى الموضوع 42؛ وإذا اخترت Django، استخدم هذا الفرع وتجاوز تنفيذ FastAPI.', expectedOutput: 'docs/BACKEND_FRAMEWORK_DECISION.md يذكر الإطار والبديل الذي لم ينفذ, أو يوسم الاختيار بأنه غير محسوم مع السؤال المفتوح. مخرجات الفرع غير المختار تظهر كـ Not Applicable.' },
-      { id: 'models', instruction: 'إذا كان Django هو الإطار المختار، أنشئ models من الكيانات والعلاقات والقيود المعتمدة؛ إذا اخترت FastAPI فسجل هذه الخطوة Not Applicable، وإذا ظل الاختيار غير محسوم فسجل Not Run.', expectedOutput: 'في فرع Django: نماذج تتبع ERD مع كل اختلاف كقرار أو سؤال. في فرع FastAPI: Not Applicable، واستخدم api-schemas من الموضوع 42. إذا لم يُحسم الإطار: Not Run.' },
+      { id: 'models', instruction: 'إذا كان Django هو الإطار المختار، أنشئ models من الكيانات والعلاقات والقيود المعتمدة؛ إذا اخترت FastAPI فسجل هذه الخطوة Not Applicable، وإذا ظل الاختيار غير محسوم فسجل Not Run.', expectedOutput: 'في فرع Django: نماذج تتبع ERD مع كل اختلاف كقرار أو سؤال، ودليل مستقل لفحص الإدخال ورفض الكتابة التي تخالف قيد التخزين. في فرع FastAPI: Not Applicable، واستخدم api-schemas من الموضوع 42. إذا لم يُحسم الإطار: Not Run.' },
       { id: 'migration', instruction: 'إذا كان Django هو الإطار المختار، ولّد migration وراجعها على قاعدة تطوير قبل التطبيق؛ إذا اخترت FastAPI فسجل هذه الخطوة Not Applicable، وإذا ظل الاختيار غير محسوم فسجل Not Run.', expectedOutput: 'في فرع Django: ملف migration ونتيجة أمر الفحص؛ الإنتاج Not Run. في فرع FastAPI: Not Applicable، واستخدم alembic-record من الموضوع 42. إذا لم يُحسم الإطار: Not Run.' },
     ],
     workedExample: { id: 'django-migration', title: 'مراجعة حقل جديد', context: 'إضافة category_id إلى نموذج.', result: 'افحص هل الحقل nullable أو يحتاج تعبئة أولاً، ثم راجع upgrade/reverse قبل تطبيقه على dev.', caseStudy: 'learner-project' },
@@ -154,7 +154,7 @@ export const TOPIC_DRAFTS_GROUP_B_14: Record<string, TopicDraft> = {
 export const LEARNING_CONTENT_GROUP_B_14: Record<string, TopicLearningContent> =
   buildGroupB(TOPIC_DRAFTS_GROUP_B_14, QUESTION_IDS_GROUP_B_14, VIDEO_CANDIDATES_GROUP_B_14);
 
-LEARNING_CONTENT_GROUP_B_14['django-backend'].contentVersion = 4;
+LEARNING_CONTENT_GROUP_B_14['django-backend'].contentVersion = 5;
 LEARNING_CONTENT_GROUP_B_14['fastapi-backend'].contentVersion = 2;
 LEARNING_CONTENT_GROUP_B_14['auth-permissions'].contentVersion = 3;
 LEARNING_CONTENT_GROUP_B_14['services-selectors'].contentVersion = 3;
