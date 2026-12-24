@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { LOCAL_LABS, LOCAL_LAB_STARTING_QUESTIONS, includedLocalLabs, localLabStartingQuestions, localLabQuestionGroups, localLabsByTopicNumber } from './localLabs';
+import { LOCAL_LABS, LOCAL_LAB_STARTING_QUESTIONS, includedLocalLabs, localLabStartingQuestions, localLabQuestionGroups, localLabsByTopicNumber, localLabStarterOptions } from './localLabs';
 
 test('problem-first shortcuts resolve one existing lab each and respect partial materials', () => {
   const all = localLabStartingQuestions(LOCAL_LABS);
@@ -39,4 +39,17 @@ test('number picker sorts only included labs without changing directory order', 
   assert.deepEqual(localLabsByTopicNumber(subset).map(lab => lab.number), ['06', '41', '58']);
   assert.deepEqual(subset.map(lab => lab.number), ['58', '06', '41']);
   assert.deepEqual(localLabsByTopicNumber([]), []);
+});
+
+
+test('starter choices use four distinct available runtime families and omit missing anchors', () => {
+  const labs = localLabStarterOptions(LOCAL_LABS);
+  assert.deepEqual(labs.map(({ lab }) => lab.family), ['browser', 'bash', 'python', 'node']);
+  assert.equal(new Set(labs.map(({ lab }) => lab.slug)).size, 4);
+  const subset = includedLocalLabs([
+    { slug: 'python-backend-foundation', number: '38', htmlContent: '<h4 id="python-type-hints-lab">example</h4>' },
+    { slug: 'project-demo-day', number: '57', htmlContent: '<h4 id="not-the-lab">example</h4>' },
+  ]);
+  assert.deepEqual(localLabStarterOptions(subset).map(({ lab }) => lab.slug), ['python-backend-foundation']);
+  assert.deepEqual(localLabStarterOptions([]), []);
 });

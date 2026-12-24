@@ -24,7 +24,7 @@ import { CORE_TOPIC_NUMBER_INDEX_ID, COURSE_MATERIALS_DOWNLOAD_PATH, LEARN_MATER
 import { referenceCardId } from '@/src/lib/templateStages';
 import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 import { HOME_TOPIC_SEARCH_ID } from '@/src/lib/homeCatalog';
-import { includedLocalLabs, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, localLabDirectoryLinkId, localLabRuntimeGroups, localLabStartingQuestions, localLabQuestionGroups, localLabsByTopicNumber } from '@/src/data/localLabs';
+import { includedLocalLabs, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, localLabDirectoryLinkId, localLabRuntimeGroups, localLabStartingQuestions, localLabQuestionGroups, localLabsByTopicNumber, localLabStarterOptions } from '@/src/data/localLabs';
 
 export const metadata = coursePageMetadata(
   'مسار التعلم الشامل',
@@ -237,6 +237,7 @@ export default function LearnOverviewPage() {
         <section aria-labelledby="learn-local-labs" className="mb-8 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-5">
           <h2 id="learn-local-labs" tabIndex={-1} className="scroll-mt-28 rounded-md text-lg font-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">مختبرات برمجية للتشغيل المحلي ({localLabs.length})</h2>
           <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">هاي مجموعة مختارة من أمثلة فيها كود كامل قابل للتشغيل خارج الموقع، باستخدام ملفات تدريبية جديدة؛ بعض المختبرات تحتاج مشروع تدريب مهيأ بالاعتماديات. اختَر المختبر حسب الأداة الموجودة عندك والفكرة اللي بدك تفهمها. الروابط بتفتح الشرح والكود فقط؛ ما بتشغّل أو تنزّل إشي تلقائيًا.</p>
+          {localLabStarterOptions(localLabs).length > 0 && <a href="/start#start-local-lab" className="mt-2 inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">أول تجربة؟ اختَر مختبرًا صغيرًا حسب الأداة اللي عندك</a>}
           <nav aria-label="اختَر بيئة المختبر" className="mt-3 flex flex-wrap gap-2">
             {runtimeGroups.map(group => <a key={group.id} href={`#learn-lab-runtime-${group.id}`} className="inline-flex min-h-[44px] items-center gap-1 rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"><bdi dir="ltr">{group.label}</bdi> ({group.members.length})</a>)}
           </nav>
@@ -290,7 +291,7 @@ export default function LearnOverviewPage() {
           </section>)}
           <p className="mt-3 text-xs leading-6 text-[var(--text-muted)]">بعد التشغيل سجّل المخرجات اللي ظهرت عندك. نجاح كود التدريب لا يعني أنك اختبرت مشروعك الحقيقي. من نهاية كل مختبر بتقدر تنزّل القالب مباشرة أو ترجع لنفس بطاقته هون عند الاتصال.</p>
           <aside aria-labelledby="learn-local-lab-log-title" className="mt-4 rounded-xl border border-[var(--border-color)] p-3">
-            <h3 id="learn-local-lab-log-title" className="text-sm font-bold text-[var(--text-main)]">سجّل دليل مختبر واحد</h3>
+            <h3 id="learn-local-lab-log-title" tabIndex={-1} className="scroll-mt-28 rounded-md text-sm font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">سجّل دليل مختبر واحد</h3>
             <p id="learn-local-lab-log-help" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">ملف تدريب فارغ للتوقعات والمخرجات الفعلية والحدود. نزّل نسخة لكل تجربة واحتفظ بالسابقة عند إعادة المحاولة. مش تقرير مشروعك الحقيقي ومش سجل محفوظ في الموقع.</p>
             <a href={`data:text/plain;charset=utf-8,${encodeURIComponent(LOCAL_LAB_LOG)}`} download={LOCAL_LAB_LOG_FILENAME}
               aria-label={`تنزيل سجل المختبر الفارغ: ${LOCAL_LAB_LOG_FILENAME}`} aria-describedby="learn-local-lab-log-help"

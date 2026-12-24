@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { includedLocalLabs, localLabStarterOptions, localLabDirectoryLinkId, LOCAL_LAB_LOG_FILENAME } from '@/src/data/localLabs';
 import { COURSE_GLOSSARY } from '@/src/data/courseGlossary';
 import { PROJECT_CONTEXT_EXAMPLE_ID, PROJECT_DESIGN_EVIDENCE_DRAFT, PROJECT_SKETCH_EVIDENCE_ID, PROJECT_TEST_RESULTS_DRAFT } from '@/src/data/projectStarterDrafts';
 import { EntryQuestion } from '@/src/components/EntryQuestion';
@@ -73,7 +74,9 @@ export default function StartPage() {
   const session = getLearningSession('stitch-to-frontend');
   const stages = getLearningStageSummaries();
   const stageByGroupId = new Map(stages.flatMap(stage => stage.groups.map(group => [group.id, stage] as const)));
-  const topicCount = getAllTopics().length;
+  const topics = getAllTopics();
+  const topicCount = topics.length;
+  const starterLabs = localLabStarterOptions(includedLocalLabs(topics));
 
   return (
     <div className="min-h-screen bg-[var(--bg-body)] px-4 py-10 sm:px-6 lg:px-8" dir="rtl">
@@ -115,6 +118,9 @@ export default function StartPage() {
                 </li>)}
               </ul>
             </nav>
+            {starterLabs.length > 0 && <a id="shortcut-start-local-lab" href="#start-local-lab" className="mt-2 inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+              بدك تجربة كود صغيرة قبل مشروعك؟ اختَر مختبرًا
+            </a>}
             <details className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3">
               <summary className="min-h-[44px] cursor-pointer rounded-md py-2.5 text-sm font-bold leading-6 text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">راجع للمشروع بعد فترة؟</summary>
               <div className="space-y-2 border-t border-[var(--border-color)] py-3 text-sm leading-7 text-[var(--text-muted)]">
@@ -260,6 +266,41 @@ export default function StartPage() {
           </section>
           <EntryQuestion />
         </header>
+
+        {starterLabs.length > 0 && <section aria-labelledby="start-local-lab" className="mt-6 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-6">
+          <h2 id="start-local-lab" tabIndex={-1} className="scroll-mt-28 rounded-md text-xl font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">جرّب مختبرًا صغيرًا قبل مشروعك</h2>
+          <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">إذا لسه بتتعلّم أو بدك تتأكد من مفهوم قبل تطبيقه بمشروعك، اختَر تجربة وحدة حسب الأداة المتوفّرة. مش شرط يكون عندك مشروع كامل أو حساب AI Agent أو Docker. الروابط بتفتح بطاقة المختبر ومتطلباته؛ ما بتشغّل الكود أو بتنزل ملفًا تلقائيًا.</p>
+          <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+            {starterLabs.map(({ question, lab }) => {
+              const descriptionId = `start-lab-scope-${lab.number}`;
+              return <li key={lab.slug} className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
+                <p className="text-sm font-bold leading-7 text-[var(--text-main)]"><BidiText text={question} /></p>
+                <div id={descriptionId} className="mt-1 space-y-1 text-xs leading-6 text-[var(--text-muted)]">
+                  <p>البيئة: <bdi dir="ltr" className="[overflow-wrap:anywhere]">{lab.runtime}</bdi></p>
+                  <p>شو تقيس: {lab.evidence}</p>
+                  <p>حدود التجربة: {lab.limit}</p>
+                </div>
+                <a href={`/learn#${localLabDirectoryLinkId(lab.slug)}`} aria-describedby={descriptionId} className="mt-2 flex min-h-[44px] min-w-0 items-center gap-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-2 py-1.5 text-sm font-bold leading-6 text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                  <span className="shrink-0"><span className="sr-only">الموضوع </span><bdi dir="ltr" className="font-mono">{lab.number}</bdi></span>
+                  <span className="min-w-0 [overflow-wrap:anywhere]"><BidiText text={lab.name} /></span>
+                </a>
+              </li>;
+            })}
+          </ul>
+          <div className="mt-3 rounded-xl border border-[var(--border-color)] p-3 text-sm leading-7 text-[var(--text-muted)]">
+            <h3 className="font-bold text-[var(--text-main)]">كيف تستفيد من أول محاولة؟</h3>
+            <ol className="mt-1 list-decimal space-y-1 ps-6">
+              <li>اقرأ المتطلبات والكود، واكتب النتيجة المتوقعة قبل أي تشغيل. استخدم مجلدًا وبيانات تدريب منفصلين.</li>
+              <li>إذا توفّرت الأداة، شغّل الكود المخصص بنفسك؛ سجّل ما رأيته فعلًا أو العائق. إذا ما عندك الأداة، اقرأ المثال وسجّل «لم يُنفّذ» بدل تخمين النتيجة.</li>
+              <li>بعدها اختَر مفهومًا مشابهًا في مشروعك واختبره منفصلًا عند توفره. نجاح المختبر مش دليل إن مشروعك نجح.</li>
+            </ol>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <a href="/learn#learn-local-lab-log-title" className="inline-flex min-h-[44px] items-center rounded-lg px-2 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"><span className="min-w-0 [overflow-wrap:anywhere]">افتح سجل أول تجربة <bdi dir="ltr">{LOCAL_LAB_LOG_FILENAME}</bdi></span></a>
+              <a href="/learn#learn-local-labs" className="inline-flex min-h-[44px] items-center rounded-lg px-2 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">تصفّح كل المختبرات حسب البيئة</a>
+              <a href="#shortcut-start-local-lab" className="inline-flex min-h-[44px] items-center rounded-lg px-2 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لاختصار أول مختبر</a>
+            </div>
+          </div>
+        </section>}
 
         <InteractiveWorkflowExample className="mt-6" />
 

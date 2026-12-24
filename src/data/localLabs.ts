@@ -49,6 +49,21 @@ export const LOCAL_LABS = [
   { slug: 'project-portfolio-entry', family: 'python', anchor: 'portfolio-latency-correctness-proof', name: 'Portfolio: السرعة مع صحة النتيجة', runtime: 'Python 3.11+', evidence: 'احسب الصحيح والخاطئ والأخطاء والوسيط للمحاولات الصحيحة قبل وبعد على 30 محاولة في كل مجموعة.', limit: 'سجلات زمن اصطناعية؛ لا يثبت قياس HTTP أو سرعة النظام أو أثره على المستخدمين.', projectOutput: 'docs/PORTFOLIO_ENTRY.md', projectNext: 'اختَر ادعاء أداء لمشروعك واستخدم نفس المدخلات والقواعد في قياسين معزولين، ثم قارن صحة النتائج وأعداد كل نوع خطأ والوسيط مع الاستبعادات. اذكر حدود العينة، ولا تدّعِ تحسن تجربة المستخدم إذا انخفضت صحة النتائج أو لم تقس الأثر.' },
 ] as const;
 
+// Small optional starting experiments: choose an installed tool, not a new stack.
+export const LOCAL_LAB_STARTER_OPTIONS = [
+  { slug: 'project-demo-day', question: 'عندي متصفح ومحرّر نصوص: كيف أبدأ كل تجربة من حالة معلومة؟' },
+  { slug: 'github-docs-collaboration', question: 'عندي Git: هل تسجيل التغيير محليًا يوصّله إلى مستودع آخر؟' },
+  { slug: 'python-backend-foundation', question: 'عندي Python: هل التلميح النوعي يمنع قيمة خاطئة وقت التشغيل؟' },
+  { slug: 'typescript-types', question: 'عندي Node.js: هل JSON صالح يعني أن البيانات تطابق العقد؟' },
+] as const satisfies readonly { slug: typeof LOCAL_LABS[number]['slug']; question: string }[];
+
+export function localLabStarterOptions<T extends { slug: string }>(labs: readonly T[]) {
+  return LOCAL_LAB_STARTER_OPTIONS.flatMap(option => {
+    const lab = labs.find(item => item.slug === option.slug);
+    return lab ? [{ question: option.question, lab }] : [];
+  });
+}
+
 // Problem-first entry points, grouped by what the learner is trying to verify.
 export const LOCAL_LAB_QUESTION_GROUPS = [
   { id: 'work', label: 'تغييرات الكود والوكيل' },
