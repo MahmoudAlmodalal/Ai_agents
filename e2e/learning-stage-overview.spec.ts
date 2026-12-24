@@ -652,7 +652,7 @@ for (const javaScriptEnabled of [true, false]) {
       expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await jump.press('Enter');
       await expect(page).toHaveURL('/learn#learn-local-labs');
-      const directory = page.getByRole('region', { name: 'مختبرات برمجية للتشغيل المحلي (23)' });
+      const directory = page.getByRole('region', { name: 'مختبرات برمجية للتشغيل المحلي (26)' });
       await expect(directory.getByRole('heading', { level: 2 })).toBeFocused();
       await expect(directory).toContainText('ما بتشغّل أو تنزّل إشي تلقائيًا');
       await expect(directory).toContainText('نجاح كود التدريب لا يعني أنك اختبرت مشروعك الحقيقي');
@@ -667,6 +667,8 @@ for (const javaScriptEnabled of [true, false]) {
         ['/learn/python-backend-foundation#python-type-hints-lab', '38', 'Python 3.11+', 'دون حزم أو قاعدة بيانات'],
         ['/learn/postgresql-database-setup#migration-unique-local-lab', '39', 'SQLite', 'لا يثبت ترحيل PostgreSQL أو Django أو Alembic أو التزامن'],
         ['/learn/backend-architecture-api-contracts#api-pagination-tie-local-lab', '40', 'SQLite', 'لا يثبت API أو صلاحياته أو تجميد البيانات'],
+        ['/learn/django-backend#django-choices-constraint-proof', '41', 'Django 5.2', 'لا يثبت ترحيلات مشروعك'],
+        ['/learn/fastapi-backend#fastapi-strict-contract-proof', '42', 'Pydantic v2', 'لا يثبت اتصال HTTP خارجي'],
         ['/learn/auth-permissions#auth-current-role-local-lab', '43', 'Python 3.11+', 'لا يثبت JWT أو جلسة أو صلاحية endpoint حقيقي'],
         ['/learn/services-selectors#services-transaction-rollback-lab', '44', 'SQLite', 'لا يثبت قفل الصفوف أو التزامن'],
         ['/learn/frontend-backend-integration#fetch-status-local-lab', '45', 'Node.js 22+', 'لا يثبت API المشروع أو جلسة المتصفح'],
@@ -676,6 +678,7 @@ for (const javaScriptEnabled of [true, false]) {
         ['/learn/integrated-project-qa#qa-row-action-name-proof', '49', 'Accessibility Inspector', 'لا يثبت قارئ شاشة محددًا'],
         ['/learn/linux-server-operations#linux-umask-local-lab', '51', 'GNU stat', 'لا يثبت وصول حساب الخدمة'],
         ['/learn/netlify-frontend-deployment#netlify-deploy-identity-proof', '53', 'Node.js 22+', 'لا يثبت بناء أو نشر Netlify'],
+        ['/learn/backend-database-deployment#backend-schema-readiness-proof', '54', 'FastAPI', 'لا يثبت نشر Render'],
         ['/learn/project-operations-runbook#operations-restore-local-lab', '55', 'SQLite', 'لا يثبت تعافي التطبيق أو زمن الإنتاج'],
         ['/learn/project-handoff-package#handoff-clean-clone-proof', '56', 'Git 2.32+', 'لا يثبت رفع GitHub أو صلاحياته'],
         ['/learn/project-demo-day#demo-repeatable-fixture-proof', '57', 'JavaScript', 'لا يثبت API أو حفظًا دائمًا'],
@@ -687,7 +690,7 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(picker.getByRole('link').first()).toBeFocused();
       for (const [index, runtime] of LAB_RUNTIME_GROUPS.entries()) {
         const choice = picker.getByRole('link').nth(index);
-        const count = [14, 3, 4, 2][index];
+        const count = [14, 3, 3, 4, 2][index];
         const id = 'learn-lab-runtime-' + runtime.id;
         await expect(choice).toHaveAccessibleName(new RegExp(runtime.label.replace('.', '\\.')));
         expect((await choice.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -697,6 +700,10 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(heading).toBeFocused();
         const group = heading.locator('..');
         await expect(group.getByRole('listitem')).toHaveCount(count);
+        if (runtime.id === 'framework') {
+          await expect(group).toContainText('ولا تحتاج تثبيتهما معًا');
+          await expect(group).toContainText('بيئة Python افتراضية مستقلة');
+        }
         const commands = group.getByLabel('أوامر التحقق من ' + runtime.label);
         if (runtime.commands.length) {
           await expect(commands).toBeHidden();
@@ -774,7 +781,7 @@ for (const javaScriptEnabled of [true, false]) {
       let downloads = 0;
       page.on('download', () => downloads++);
       await page.goto('/learn#learn-local-labs');
-      const directory = page.getByRole('region', { name: 'مختبرات برمجية للتشغيل المحلي (23)' });
+      const directory = page.getByRole('region', { name: 'مختبرات برمجية للتشغيل المحلي (26)' });
       const toggle = directory.getByText('عندك مشكلة محددة؟ اختَر سؤالًا من (8)', { exact: true });
       const nav = directory.getByRole('navigation', { name: 'اختَر المختبر من المشكلة', includeHidden: true });
       await expect(nav).toBeHidden();

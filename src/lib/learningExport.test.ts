@@ -453,6 +453,13 @@ test('local lab indexes only reference included authored lesson targets, not sta
   assert.match(index, /id="archive-lab-runtime-bash"/);
   assert.doesNotMatch(index, /archive-lab-runtime-node/);
   assert.doesNotMatch(index, /archive-lab-runtime-browser/);
+  assert.doesNotMatch(index, /archive-lab-runtime-framework/);
+  const frameworkLab = all.find(item => item.slug === 'django-backend')!;
+  const frameworkOnly = readTextFile(buildCourseMaterialsExportFiles('2026-12-23T00:00:00Z', [frameworkLab], [], [], []), 'index.html');
+  assert.match(frameworkOnly, /id="archive-lab-runtime-framework"/);
+  assert.match(frameworkOnly, /ولا تحتاج تثبيتهما معًا/);
+  assert.doesNotMatch(frameworkOnly, /archive-lab-runtime-(python|bash|node|browser)/);
+  assert.match(frameworkOnly, /lesson\.html#django-choices-constraint-proof/);
   const browserLab = all.find(item => item.slug === 'integrated-project-qa')!;
   const browserOnly = readTextFile(buildCourseMaterialsExportFiles('2026-12-23T00:00:00Z', [browserLab], [], [], []), 'index.html');
   assert.match(browserOnly, /id="archive-lab-runtime-browser"/);

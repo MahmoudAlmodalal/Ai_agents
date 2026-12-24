@@ -427,6 +427,8 @@ test.describe('Learner dashboard and export', () => {
       ['python-backend-foundation', 'python-type-hints-lab', 'def validate_quantity'],
       ['postgresql-database-setup', 'migration-unique-local-lab', 'CREATE UNIQUE INDEX serial_unique ON items(serial)'],
       ['backend-architecture-api-contracts', 'api-pagination-tie-local-lab', 'Composite second'],
+      ['django-backend', 'django-choices-constraint-proof', 'bad.full_clean()'],
+      ['fastapi-backend', 'fastapi-strict-contract-proof', 'ConfigDict(extra="forbid")'],
       ['auth-permissions', 'auth-current-role-local-lab', 'actual = read_request(identity, request_id)'],
       ['services-selectors', 'services-transaction-rollback-lab', 'sqlite3.connect'],
       ['frontend-backend-integration', 'fetch-status-local-lab', 'server.listen(0, "127.0.0.1")'],
@@ -436,6 +438,7 @@ test.describe('Learner dashboard and export', () => {
       ['integrated-project-qa', 'qa-row-action-name-proof', 'aria-labelledby="action-1 cam-1"'],
       ['linux-server-operations', 'linux-umask-local-lab', 'umask 027'],
       ['netlify-frontend-deployment', 'netlify-deploy-identity-proof', 'server.listen(0, "127.0.0.1")'],
+      ['backend-database-deployment', 'backend-schema-readiness-proof', 'SELECT id, status FROM loans LIMIT 0'],
       ['project-operations-runbook', 'operations-restore-local-lab', 'backup.backup(restored)'],
       ['project-handoff-package', 'handoff-clean-clone-proof', 'assert not report_link(review1).exists()'],
       ['project-demo-day', 'demo-repeatable-fixture-proof', 'fixture = freshFixture()'],
@@ -472,7 +475,7 @@ test.describe('Learner dashboard and export', () => {
     const reader = await archiveContext.newPage();
     await reader.goto(pathToFileURL(testInfo.outputPath('opened-materials', 'index.html')).href);
     await reader.getByRole('link', { name: 'مختبرات التشغيل المحلي', exact: true }).press('Enter');
-    const labDirectory = reader.getByRole('region', { name: 'مختبرات التشغيل المحلي (23)', exact: true });
+    const labDirectory = reader.getByRole('region', { name: 'مختبرات التشغيل المحلي (26)', exact: true });
     await expect(labDirectory.getByRole('heading', { level: 2 })).toBeFocused();
     await expect(labDirectory).toContainText('ليست ملفات تنفيذ مستقلة');
     const runtimeNav = labDirectory.getByRole('navigation', { name: 'اختَر بيئة المختبر' });
@@ -483,7 +486,11 @@ test.describe('Learner dashboard and export', () => {
       const title = reader.locator('#archive-lab-runtime-' + runtime.id);
       await expect(title).toBeFocused();
       const group = title.locator('..');
-      await expect(group.getByRole('listitem')).toHaveCount([14, 3, 4, 2][index]);
+      await expect(group.getByRole('listitem')).toHaveCount([14, 3, 3, 4, 2][index]);
+      if (runtime.id === 'framework') {
+        await expect(group).toContainText('ولا تحتاج تثبيتهما معًا');
+        await expect(group).toContainText('بيئة Python افتراضية مستقلة');
+      }
       const commands = group.getByLabel('أوامر التحقق من ' + runtime.label);
       if (runtime.commands.length) {
         await expect(commands).toBeHidden();
