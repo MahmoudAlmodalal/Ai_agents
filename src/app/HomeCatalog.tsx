@@ -15,7 +15,7 @@ const CONTENT_TYPE_LABELS: Record<ContentType, string> = {
   checklist: 'قوائم فحص',
   glossary: 'مصطلحات',
 };
-import { compileTopicMatcher, matchingMarkdownOutput, normalizePastedFilename, normalizeTechnicalSearch, normalizeTopicNumber, parseProductionLectureNumber, parseTopicNumberQuery, prioritizeExactTopicMatches } from '@/src/utils/searchUtils.ts';
+import { compileTopicMatcher, matchingMarkdownOutput, normalizePastedFilename, normalizeTechnicalSearch, normalizeTopicNumber, parseProductionLectureNumber, parseLocalLabNumberQuery, parseTopicNumberQuery, prioritizeExactTopicMatches } from '@/src/utils/searchUtils.ts';
 import { SearchHeader } from '@/src/components/SearchHeader.tsx';
 import { FilterToolbar } from '@/src/components/FilterToolbar.tsx';
 import { TopicCard } from '@/src/components/TopicCard.tsx';
@@ -315,11 +315,15 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
   const verifiedBookmarksCount = storageStatus === 'available' ? bookmarks.length : null;
   const hasSearchQuery = searchQuery.trim().length > 0;
   const requestedLesson = parseTopicNumberQuery(searchQuery);
+  const requestedLabNumber = parseLocalLabNumberQuery(searchQuery);
+  const requestedLabTopic = requestedLabNumber === null ? undefined
+    : TOPICS.find(topic => normalizeTopicNumber(topic.number) === requestedLabNumber);
+  const labNumberUnavailable = requestedLabNumber !== null && !requestedLabTopic?.localLabAnchor;
   const lectureNumber = parseProductionLectureNumber(searchQuery);
   const requestedProductionLecture = productionLectures.find(item => item.number === lectureNumber);
   const productionLecture = showFavoritesOnly ? undefined : requestedProductionLecture;
   const outsideFavoritesLecture = showFavoritesOnly ? requestedProductionLecture : undefined;
-  const hasTextSearch = hasSearchQuery && requestedLesson === null && !requestedProductionLecture;
+  const hasTextSearch = hasSearchQuery && requestedLesson === null && requestedLabNumber === null && !requestedProductionLecture;
   // Prepare search fields only when the learner first searches, and keep the
   // same local index for subsequent searches, even after clearing the input.
   const getSearchIndex = React.useMemo(() => createHomeSearchIndex(TOPICS), [TOPICS]);
@@ -342,13 +346,14 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
     const matches = TOPICS.filter((topic) => {
       if (requestedProductionLecture) return false;
       if (requestedLesson !== null) return normalizeTopicNumber(topic.number) === requestedLesson;
+      if (requestedLabNumber !== null) return Boolean(topic.localLabAnchor) && normalizeTopicNumber(topic.number) === requestedLabNumber;
       const searchFields = searchableTopics?.get(topic.id);
       return matchingOutputs.has(topic.id) || !searchFields || matchesQuery(searchFields);
     });
     const ranked = hasTextSearch ? prioritizeExactTopicMatches(searchQuery, matches) : matches;
     if (!matchingOutputs.size) return ranked;
     return [...ranked.filter(topic => matchingOutputs.has(topic.id)), ...ranked.filter(topic => !matchingOutputs.has(topic.id))];
-  }, [hasTextSearch, searchQuery, searchableTopics, requestedLesson, requestedProductionLecture, matchingOutputs, TOPICS]);
+  }, [hasTextSearch, searchQuery, searchableTopics, requestedLesson, requestedLabNumber, requestedProductionLecture, matchingOutputs, TOPICS]);
 
   const searchScopedTopics = React.useMemo(() => showFavoritesOnly
     ? searchMatches.filter(topic => bookmarks.includes(topic.slug) || bookmarks.includes(topic.id))
@@ -1051,7 +1056,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
               )}
               {searchQuery.trim().length > 0 && (
                 <span className="min-w-0 break-all rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-2.5 py-1 font-semibold text-[var(--text-main)]">
-                  {requestedProductionLecture ? 'بحث برقم محاضرة الإنتاج' : requestedLesson === null ? 'بحث' : 'بحث برقم الدرس'}: &quot;{searchQuery}&quot;
+                  {requestedProductionLecture ? 'بحث برقم محاضرة الإنتاج' : requestedLabNumber !== null ? 'بحث برقم المختبر' : requestedLesson === null ? 'بحث' : 'بحث برقم الدرس'}: &quot;{searchQuery}&quot;
                 </span>
               )}
               {showFavoritesOnly && (
@@ -1110,7 +1115,21 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
             {editCatalogSearch()}
           </aside>
         )}
-        {productionLecture ? (
+        {labNumberUnavailable ? (
+          <div ref={emptyCatalogResults} onClickCapture={rememberCatalogResult} className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4">
+            <h3 id="catalog-empty-results-title" tabIndex={-1} className="rounded-md font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+              {requestedLabTopic ? 'هذا الموضوع موجود، لكن لا يوجد له مختبر مفهرس' : 'لا يوجد موضوع بهذا الرقم في المسار الأساسي'}
+            </h3>
+            <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">
+              بحث المختبر يشير لرقم الموضوع الأساسي <bdi dir="ltr">{requestedLabNumber}</bdi>، مش رقم محاضرة الإنتاج. {requestedLabTopic && <>تقدر تقرأ <bdi dir="auto" className="font-bold">{requestedLabTopic.title}</bdi> مباشرةً؛ ممكن يكون فيه أمثلة أخرى غير مفهرسة كمختبر تشغيل محلي.</>}
+            </p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {requestedLabTopic && <Link href={`/learn/${requestedLabTopic.slug}`} prefetch={false} data-catalog-result={`${requestedLabTopic.slug}:lab-fallback`} className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] px-3 py-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">اقرأ الموضوع كاملاً</Link>}
+              <Link href="/learn#learn-local-labs" prefetch={false} data-catalog-result="empty:labs" className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] px-3 py-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شوف فهرس المختبرات المتاحة</Link>
+            </div>
+            {editCatalogSearch()}
+          </div>
+        ) : productionLecture ? (
           <section aria-labelledby="production-lecture-search-title" className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4">
             <h3 id="production-lecture-search-title" className="font-black text-[var(--text-main)]">محاضرة من مسار الإنتاج</h3>
             <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">ترقيم المحاضرات مستقل عن ترقيم المواضيع وفلاترها.</p>
@@ -1187,7 +1206,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
               استعراض كافة المواضيع
             </button>
           </div>
-        ) : showFavoritesOnly && bookmarks.length === 0 ? (
+        ) : showFavoritesOnly && bookmarks.length === 0 && requestedLabNumber === null ? (
           /* Empty Favorites State */
           <div className="text-center py-12 px-4 bg-[var(--bg-surface)] border border-[var(--border-color)] rounded-2xl shadow-2xs">
             <div aria-hidden="true" className="mb-3 flex justify-center">

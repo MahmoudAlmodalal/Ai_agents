@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildTopicSearchFields, matchingMarkdownOutput, normalizePastedFilename, parseTopicNumberQuery, topicMatches } from './searchUtils';
+import { buildTopicSearchFields, matchingMarkdownOutput, normalizePastedFilename, parseTopicNumberQuery, parseLocalLabNumberQuery, parseProductionLectureNumber, topicMatches } from './searchUtils';
 
 test('topic search keeps quoted technical syntax and accepts alternate separators', () => {
   const fields = buildTopicSearchFields(['ERD', 'User Flow', 'backend-architecture-api-contracts', 'Keep N+1 and B-Tree visible']);
@@ -31,4 +31,18 @@ test('Markdown output matching respects explicit paths, basenames and extension 
   assert.equal(matchingMarkdownOutput('other/srs.md', outputs), undefined);
   assert.equal(matchingMarkdownOutput('srs.md', ['docs/SRS.md.old']), undefined);
   assert.equal(matchingMarkdownOutput('srs', outputs), undefined);
+});
+
+
+test('explicit lab numbers normalize digits without conflating topics or production lectures', () => {
+  for (const query of ['مختبر ٥٢', 'مُختبر رقم ۰۵۲', 'Lab #52', 'lab:052', 'مختبر٥٢']) {
+    assert.equal(parseLocalLabNumberQuery(query), '52', query);
+    assert.equal(parseTopicNumberQuery(query), null, query);
+    assert.equal(parseProductionLectureNumber(query), null, query);
+  }
+  for (const query of ['52', 'درس ٥٢', 'Lecture #20', 'مختبر ٥٢ Next.js', 'lab-52', 'lab 52.1', 'مختبر', 'Lab API', 'lab results']) {
+    assert.equal(parseLocalLabNumberQuery(query), null, query);
+  }
+  assert.equal(parseLocalLabNumberQuery('مختبر ٠'), '0');
+  assert.equal(parseLocalLabNumberQuery('مختبر ۹۹'), '99');
 });

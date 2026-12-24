@@ -431,7 +431,7 @@ test('home catalog shows only indexed lab shortcuts and returns to a searched la
   await expect(searchButton).toHaveAttribute('aria-keyshortcuts', 'Alt+/');
   await searchButton.press('Enter');
   const input = page.getByRole('searchbox', { name: 'ابحث في المواضيع', exact: true });
-  await input.fill('درس ٥٢');
+  await input.fill('مختبر ٥٢');
   await expect(catalog.locator('article.topic-card')).toHaveCount(1);
   const target = catalog.getByRole('link', { name: 'افتح مختبر التشغيل المحلي للموضوع 52', exact: true });
   await target.press('Enter');
@@ -446,7 +446,7 @@ test('home catalog shows only indexed lab shortcuts and returns to a searched la
   await expect(target).toBeInViewport();
   await expect(catalog.locator('article.topic-card')).toHaveCount(1);
   await searchButton.press('Enter');
-  await expect(input).toHaveValue('درس ٥٢');
+  await expect(input).toHaveValue('مختبر ٥٢');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 

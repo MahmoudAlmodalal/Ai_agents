@@ -1225,8 +1225,9 @@ test.describe('production offline bundles', () => {
     await expect(numbered).toHaveCount(1);
     await expect(numbered).toHaveAttribute('href', '/learn/agent-skills');
     // The omitted goal is still available in the cached lazy full preview.
-    await input.fill('#58');
+    await input.fill('مختبر ٥٨');
     await expect(numbered).toHaveAttribute('href', '/learn/project-portfolio-entry');
+    await expect(fresh.locator('#topics [data-catalog-result="project-portfolio-entry:lab"]')).toHaveAttribute('href', '/learn/project-portfolio-entry#portfolio-latency-correctness-proof');
     const portfolio = fresh.locator('article.topic-card').filter({ has: fresh.locator('h3 a[href="/learn/project-portfolio-entry"]') });
     const portfolioPreview = portfolio.getByRole('button', { name: 'معاينة سريعة', exact: true });
     await portfolioPreview.press('Enter');

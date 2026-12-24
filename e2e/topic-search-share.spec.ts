@@ -694,3 +694,79 @@ test('holding Enter on share writes a search link once until a new key press', a
   await expect(page).toHaveURL('/');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+
+test('explicit lab search shares the exact result and distinguishes missing labs from missing topics', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/');
+  const searchButton = page.locator('.site-header-sub button[aria-label="البحث"]');
+  await expect(searchButton).toHaveAttribute('aria-keyshortcuts', 'Alt+/');
+  await searchButton.press('Enter');
+  const input = page.getByRole('searchbox', { name: 'ابحث في المواضيع' });
+  const cards = page.locator('#topics article.topic-card');
+  const bar = page.getByRole('group', { name: 'نتائج تصفية المواضيع' });
+  await input.fill('مختبر ۰۵۲');
+  await expect(cards).toHaveCount(1);
+  await expect(bar).toContainText('بحث برقم المختبر');
+  const lab = cards.getByRole('link', { name: 'افتح مختبر التشغيل المحلي للموضوع 52' });
+  await expect(lab).toHaveAttribute('href', '/learn/vercel-frontend-deployment#next-public-build-proof');
+  await expect(page).toHaveURL('/');
+  await bar.getByRole('button', { name: 'نسخ رابط نتائج البحث' }).press('Enter');
+  await expect(bar.getByRole('status')).toHaveText('تم نسخ رابط النتائج.');
+  const shared = await page.evaluate(() => navigator.clipboard.readText());
+  expect(new URLSearchParams(new URL(shared).hash.slice(1)).get('topic-search')).toBe('مختبر ۰۵۲');
+  const recipient = await context.newPage();
+  try {
+    await recipient.goto(shared);
+    await expect(recipient.locator('#topics article.topic-card')).toHaveCount(1);
+    await expect(recipient.locator('#topics [data-catalog-result="vercel-frontend-deployment:lab"]')).toHaveAttribute('href', '/learn/vercel-frontend-deployment#next-public-build-proof');
+  } finally {
+    await recipient.close();
+  }
+  await input.fill('Lab #32');
+  await expect(cards).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'هذا الموضوع موجود، لكن لا يوجد له مختبر مفهرس' })).toBeVisible();
+  const fallback = page.getByRole('link', { name: 'اقرأ الموضوع كاملاً', exact: true });
+  await expect(fallback).toHaveAttribute('href', '/learn/tailwind-css-responsive');
+  await expect(page.getByRole('link', { name: 'شوف فهرس المختبرات المتاحة', exact: true })).toHaveAttribute('href', '/learn#learn-local-labs');
+  await fallback.press('Enter');
+  await expect(page).toHaveURL('/learn/tailwind-css-responsive');
+  await page.goBack();
+  await expect(fallback).toBeFocused();
+  await searchButton.press('Enter');
+  await expect(input).toHaveValue('Lab #32');
+  await input.fill('مختبر ٩٩');
+  await expect(page.getByRole('heading', { name: 'لا يوجد موضوع بهذا الرقم في المسار الأساسي' })).toBeVisible();
+  await expect(fallback).toHaveCount(0);
+  await input.fill('محاضرة ٢٠');
+  await expect(bar).toContainText('بحث برقم محاضرة الإنتاج');
+  await expect(page.locator('#production-lecture-search-result')).toHaveAttribute('href', '/learn/production/20');
+  await input.fill('درس ٣٢');
+  await expect(bar).toContainText('بحث برقم الدرس');
+  await expect(cards.locator('h3 a')).toHaveAttribute('href', '/learn/tailwind-css-responsive');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('a lab search hidden by a filter or empty favorites can be recovered without discarding the query', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 800 });
+  await page.goto('/');
+  const input = page.getByRole('searchbox', { name: 'ابحث في المواضيع' });
+  await expect(input).toHaveAttribute('aria-keyshortcuts', 'Alt+/');
+  const categories = page.getByRole('group', { name: 'تصفية حسب قسم الموضوع' });
+  await categories.getByRole('button', { name: /المرحلة التأسيسية/ }).press('Enter');
+  await input.fill('مختبر ٥٢');
+  await expect(page.locator('#topics article.topic-card')).toHaveCount(0);
+  await expect(page.getByText('في نتائج مطابقة، بس فلتر القسم أو نوع المحتوى مخبّيها.', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: 'اعرض النتائج بدون فلتر القسم', exact: true }).press('Enter');
+  const lab = page.locator('#topics [data-catalog-result="vercel-frontend-deployment:lab"]');
+  await expect(lab).toBeVisible();
+  await expect(input).toHaveValue('مختبر ٥٢');
+  const favorites = page.getByRole('button', { name: 'عرض المفضلة', exact: true });
+  await favorites.press('Enter');
+  await expect(lab).toHaveCount(0);
+  await page.getByRole('button', { name: 'اعرض النتائج خارج المفضلة', exact: true }).press('Enter');
+  await expect(lab).toBeVisible();
+  await expect(input).toHaveValue('مختبر ٥٢');
+  await expect(favorites).toHaveAttribute('aria-pressed', 'false');
+});
