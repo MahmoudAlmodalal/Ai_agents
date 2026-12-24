@@ -652,7 +652,7 @@ for (const javaScriptEnabled of [true, false]) {
       expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await jump.press('Enter');
       await expect(page).toHaveURL('/learn#learn-local-labs');
-      const directory = page.getByRole('region', { name: 'مختبرات برمجية للتشغيل المحلي (26)' });
+      const directory = page.getByRole('region', { name: 'مختبرات برمجية للتشغيل المحلي (28)' });
       await expect(directory.getByRole('heading', { level: 2 })).toBeFocused();
       await expect(directory).toContainText('ما بتشغّل أو تنزّل إشي تلقائيًا');
       await expect(directory).toContainText('نجاح كود التدريب لا يعني أنك اختبرت مشروعك الحقيقي');
@@ -676,7 +676,9 @@ for (const javaScriptEnabled of [true, false]) {
         ['/learn/database-performance-engineering#db-query-count-lab', '47', 'SQLite', 'عدّ القراءة لا يثبت سرعة الشاشة'],
         ['/learn/redis-optional-infrastructure#cache-aside-clock-local-lab', '48', 'Python 3.11+', 'لا يختبر Redis أو الشبكة أو التزامن'],
         ['/learn/integrated-project-qa#qa-row-action-name-proof', '49', 'Accessibility Inspector', 'لا يثبت قارئ شاشة محددًا'],
+        ['/learn/docker-container-workflow#docker-compose-config-proof', '50', 'Docker Compose', 'لا يثبت تشغيل المحرك'],
         ['/learn/linux-server-operations#linux-umask-local-lab', '51', 'GNU stat', 'لا يثبت وصول حساب الخدمة'],
+        ['/learn/vercel-frontend-deployment#next-public-build-proof', '52', 'Next.js App Router', 'لا يثبت نشر Vercel'],
         ['/learn/netlify-frontend-deployment#netlify-deploy-identity-proof', '53', 'Node.js 22+', 'لا يثبت بناء أو نشر Netlify'],
         ['/learn/backend-database-deployment#backend-schema-readiness-proof', '54', 'FastAPI', 'لا يثبت نشر Render'],
         ['/learn/project-operations-runbook#operations-restore-local-lab', '55', 'SQLite', 'لا يثبت تعافي التطبيق أو زمن الإنتاج'],
@@ -690,7 +692,7 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(picker.getByRole('link').first()).toBeFocused();
       for (const [index, runtime] of LAB_RUNTIME_GROUPS.entries()) {
         const choice = picker.getByRole('link').nth(index);
-        const count = [14, 3, 3, 4, 2][index];
+        const count = [14, 3, 3, 4, 2, 2][index];
         const id = 'learn-lab-runtime-' + runtime.id;
         await expect(choice).toHaveAccessibleName(new RegExp(runtime.label.replace('.', '\\.')));
         expect((await choice.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -732,7 +734,12 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(page).toHaveURL(href);
         const target = page.locator(href.slice(href.indexOf('#')));
         await expect(target).toBeFocused();
-        await expect(target.locator('..').locator('pre code')).toBeVisible();
+        const code = target.locator('..').locator('pre code');
+        await expect(code.first()).toBeVisible();
+        if (href.includes('#next-public-build-proof')) {
+          await expect(code).toHaveCount(2);
+          await expect(code.nth(1)).toContainText('NEXT_PUBLIC_LAB_TARGET=preview-v1 npm run build');
+        }
         await expect(target).toBeInViewport();
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
         const exercise = target.locator('..');
@@ -781,16 +788,16 @@ for (const javaScriptEnabled of [true, false]) {
       let downloads = 0;
       page.on('download', () => downloads++);
       await page.goto('/learn#learn-local-labs');
-      const directory = page.getByRole('region', { name: 'مختبرات برمجية للتشغيل المحلي (26)' });
-      const toggle = directory.getByText('عندك مشكلة محددة؟ اختَر سؤالًا من (16)', { exact: true });
+      const directory = page.getByRole('region', { name: 'مختبرات برمجية للتشغيل المحلي (28)' });
+      const toggle = directory.getByText('عندك مشكلة محددة؟ اختَر سؤالًا من (18)', { exact: true });
       const nav = directory.getByRole('navigation', { name: 'اختَر المختبر من المشكلة', includeHidden: true });
       await expect(nav).toBeHidden();
       await expect(toggle).toHaveCSS('cursor', 'pointer');
       await toggle.press('Enter');
       await expect(toggle).toBeFocused();
-      await expect(nav.getByRole('link')).toHaveCount(16);
+      await expect(nav.getByRole('link')).toHaveCount(18);
       for (const [index, group] of LOCAL_LAB_QUESTION_GROUPS.entries()) {
-        const count = [3, 3, 6, 4][index];
+        const count = [3, 3, 6, 6][index];
         const region = nav.getByRole('region', { name: group.label + ' (' + count + ')' });
         await expect(region.getByRole('link')).toHaveCount(count);
         const expected = LOCAL_LAB_STARTING_QUESTIONS.filter(item => item.group === group.id).map(item => '#learn-lab-' + item.slug);
@@ -827,23 +834,23 @@ for (const javaScriptEnabled of [true, false]) {
 }
 
 for (const javaScriptEnabled of [true, false]) {
-  test(`numbered lab shortcuts reveal and focus all 26 cards (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+  test(`numbered lab shortcuts reveal and focus all 28 cards (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
     const context = await browser.newContext({ baseURL, viewport: { width: 320, height: 800 }, javaScriptEnabled });
     try {
       const page = await context.newPage();
       let downloads = 0;
       page.on('download', () => downloads++);
       await page.goto('/learn#learn-local-labs');
-      const directory = page.getByRole('region', { name: 'مختبرات برمجية للتشغيل المحلي (26)' });
-      const toggle = directory.getByText('بتعرف رقم الموضوع؟ اختَر من (26) مختبر', { exact: true });
+      const directory = page.getByRole('region', { name: 'مختبرات برمجية للتشغيل المحلي (28)' });
+      const toggle = directory.getByText('بتعرف رقم الموضوع؟ اختَر من (28) مختبر', { exact: true });
       const nav = directory.getByRole('navigation', { name: 'اختَر المختبر حسب رقم الموضوع', includeHidden: true });
       await expect(nav).toBeHidden();
       expect((await toggle.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await toggle.press('Enter');
       await expect(toggle).toBeFocused();
-      await expect(nav.getByRole('link')).toHaveCount(26);
+      await expect(nav.getByRole('link')).toHaveCount(28);
       await expect(toggle.locator('..')).toContainText('وليست أرقام محاضرات الإنتاج');
-      const numbers = ['06','14','24','26','27','30','35','38','39','40','41','42','43','44','45','46','47','48','49','51','53','54','55','56','57','58'];
+      const numbers = ['06','14','24','26','27','30','35','38','39','40','41','42','43','44','45','46','47','48','49','50','51','52','53','54','55','56','57','58'];
       expect(await nav.locator('a > span:first-child bdi').allTextContents()).toEqual(numbers);
       for (const [index, lab] of LOCAL_LABS.entries()) {
         const shortcut = nav.getByRole('link').nth(index);

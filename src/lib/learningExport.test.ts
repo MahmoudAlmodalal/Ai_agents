@@ -462,6 +462,14 @@ test('local lab indexes only reference included authored lesson targets, not sta
   assert.doesNotMatch(index, /archive-lab-runtime-node/);
   assert.doesNotMatch(index, /archive-lab-runtime-browser/);
   assert.doesNotMatch(index, /archive-lab-runtime-framework/);
+  assert.doesNotMatch(index, /archive-lab-runtime-build/);
+  const buildLab = all.find(item => item.slug === 'vercel-frontend-deployment')!;
+  const buildOnly = readTextFile(buildCourseMaterialsExportFiles('2026-12-23T00:00:00Z', [buildLab], [], [], []), 'index.html');
+  assert.match(buildOnly, /id="archive-lab-runtime-build"/);
+  assert.match(buildOnly, /مشروع App Router تدريبيًا مستقلًا/);
+  assert.doesNotMatch(buildOnly, /archive-lab-runtime-(python|framework|bash|node|browser)/);
+  assert.match(buildOnly, /lesson\.html#next-public-build-proof/);
+
   const frameworkLab = all.find(item => item.slug === 'django-backend')!;
   const frameworkOnly = readTextFile(buildCourseMaterialsExportFiles('2026-12-23T00:00:00Z', [frameworkLab], [], [], []), 'index.html');
   assert.match(frameworkOnly, /id="archive-lab-runtime-framework"/);
