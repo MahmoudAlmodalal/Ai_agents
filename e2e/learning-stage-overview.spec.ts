@@ -1142,3 +1142,52 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+
+for (const [width, javaScriptEnabled] of [[320, true], [320, false], [1280, true]] as const) {
+  test(`all project map lesson actions are distinct and reachable (width ${width}, scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/start#project-path');
+      const path = page.getByRole('region', { name: 'مسار مشروعك' });
+      const cards = path.locator('.project-map-lesson-card');
+      await expect(cards).toHaveCount(58);
+      const names = new Set<string>();
+      for (const card of await cards.all()) {
+        const primary = card.locator('[data-project-card-link]');
+        const action = card.getByRole('link', { name: /^فتح الموضوع مباشرة: / });
+        await expect(action).toHaveCount(1);
+        const href = await primary.getAttribute('href');
+        await expect(action).toHaveAttribute('href', href!);
+        const name = await action.getAttribute('aria-label');
+        expect(name).toMatch(/^فتح الموضوع مباشرة: \d{2} · /);
+        names.add(name!);
+        const box = (await action.boundingBox())!;
+        const cardBox = (await card.boundingBox())!;
+        expect(box.height).toBeGreaterThanOrEqual(44);
+        expect(box.width).toBeGreaterThanOrEqual(44);
+        expect(box.x).toBeGreaterThanOrEqual(Math.max(0, cardBox.x));
+        expect(box.x + box.width).toBeLessThanOrEqual(Math.min(width, cardBox.x + cardBox.width));
+      }
+      expect(names.size).toBe(58);
+      const home = page.getByRole('link', { name: /العودة إلى الرئيسية/ });
+      expect((await home.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      const resources = path.getByRole('navigation', { name: 'مراجع مسار المشروع' });
+      await expect(resources.getByRole('link')).toHaveCount(4);
+      for (const link of await resources.getByRole('link').all()) {
+        const box = (await link.boundingBox())!;
+        expect(box.height).toBeGreaterThanOrEqual(44);
+        expect(box.width).toBeGreaterThanOrEqual(44);
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(width);
+        await link.focus();
+        await expect(link).toBeFocused();
+      }
+      const firstLesson = cards.first().getByRole('link', { name: /^فتح الموضوع مباشرة: / });
+      await firstLesson.press('Enter');
+      await expect(page).toHaveURL('/learn/project-idea-mvp');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    } finally { await context.close(); }
+  });
+}

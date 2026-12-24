@@ -81,7 +81,7 @@ export default function StartPage() {
   return (
     <div className="min-h-screen bg-[var(--bg-body)] px-4 py-10 sm:px-6 lg:px-8" dir="rtl">
       <div className="mx-auto max-w-6xl">
-        <Link href="/" className="mb-6 inline-flex items-center gap-2 text-sm font-bold text-[var(--primary)]">
+        <Link href="/" className="mb-6 inline-flex min-h-[44px] min-w-[44px] items-center gap-2 rounded-md px-1 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
           → العودة إلى الرئيسية
         </Link>
         <header className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 sm:p-10">
@@ -554,15 +554,16 @@ export default function StartPage() {
                               </p>
                             )}
                           </div>
-                          <div className="mt-2.5 pt-2 border-t border-[var(--border-color)]/60 flex items-center justify-between text-xs">
+                          <div className="mt-2.5 pt-2 border-t border-[var(--border-color)]/60 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs">
                             <Link
                               href={`/learn/${topic.slug}`}
-                              className="font-bold text-[var(--primary)] hover:underline inline-flex items-center gap-1"
+                              aria-label={`فتح الموضوع مباشرة: ${topic.number} · ${topic.title}`}
+                              className="inline-flex min-h-[44px] min-w-[44px] max-w-full items-center gap-1 rounded-md px-1 font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
                             >
                               <span>فتح الموضوع مباشرة</span>
                               <span aria-hidden="true">←</span>
                             </Link>
-                            <span className="text-[10px] text-[var(--text-muted)] font-mono">
+                            <span className="min-w-0 max-w-full text-[10px] text-[var(--text-muted)] font-mono [overflow-wrap:anywhere]">
                               <BidiText text={topic.stageTag} />
                             </span>
                           </div>
@@ -582,12 +583,15 @@ export default function StartPage() {
             </a>
           </p>
 
-          <div className="mt-5 flex flex-wrap gap-4 text-sm text-[var(--primary)]">
-            <Link href="/borrowhub">مثال BorrowHub الاختياري</Link>
-            <Link href="/templates">القوالب المتاحة</Link>
-            <Link href="/tools">دليل الأدوات</Link>
-            <Link href="/faq">الأسئلة الشائعة</Link>
-          </div>
+          <nav aria-label="مراجع مسار المشروع" className="mt-5 flex flex-wrap gap-2 text-sm text-[var(--primary)]">
+            {[
+              ['/borrowhub', 'مثال BorrowHub الاختياري'],
+              ['/templates', 'القوالب المتاحة'],
+              ['/tools', 'دليل الأدوات'],
+              ['/faq', 'الأسئلة الشائعة'],
+            ].map(([href, label]) => <Link key={href} href={href}
+              className="inline-flex min-h-[44px] min-w-[44px] max-w-full items-center rounded-md px-2 font-bold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">{label}</Link>)}
+          </nav>
         </section>
       </div>
     </div>

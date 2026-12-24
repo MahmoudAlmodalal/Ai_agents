@@ -271,15 +271,15 @@ export function InteractiveWorkflowExample({ className = '' }: InteractiveWorkfl
                 <div className="flex flex-wrap items-center gap-2">
                   <Link
                     href="/learn/discovery-grill-me"
-                    className="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400 hover:underline font-semibold"
+                    className={`inline-flex min-h-[44px] min-w-[44px] max-w-full items-center gap-1 rounded-md px-1 text-blue-600 dark:text-blue-400 hover:underline font-semibold ${focusRing}`}
                   >
                     <span>موضوع 02: استجواب الفكرة (Grill Me)</span>
                     <ExternalLink className="w-3 h-3" aria-hidden="true" />
                   </Link>
-                  <span className="text-[var(--text-muted)]">•</span>
+
                   <Link
                     href="/learn/prd-specification"
-                    className="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400 hover:underline font-semibold"
+                    className={`inline-flex min-h-[44px] min-w-[44px] max-w-full items-center gap-1 rounded-md px-1 text-blue-600 dark:text-blue-400 hover:underline font-semibold ${focusRing}`}
                   >
                     <span>موضوع 03: وثيقة متطلبات المنتج (PRD)</span>
                     <ExternalLink className="w-3 h-3" aria-hidden="true" />
@@ -370,15 +370,15 @@ export function InteractiveWorkflowExample({ className = '' }: InteractiveWorkfl
                 <div className="flex flex-wrap items-center gap-2">
                   <Link
                     href="/learn/stitch-reference-screen"
-                    className="inline-flex items-center gap-1 text-purple-600 dark:text-purple-400 hover:underline font-semibold"
+                    className={`inline-flex min-h-[44px] min-w-[44px] max-w-full items-center gap-1 rounded-md px-1 text-purple-600 dark:text-purple-400 hover:underline font-semibold ${focusRing}`}
                   >
                     <span>موضوع 21: الشاشة المرجعية في Stitch</span>
                     <ExternalLink className="w-3 h-3" aria-hidden="true" />
                   </Link>
-                  <span className="text-[var(--text-muted)]">•</span>
+
                   <Link
                     href="/learn/design-system-rules"
-                    className="inline-flex items-center gap-1 text-purple-600 dark:text-purple-400 hover:underline font-semibold"
+                    className={`inline-flex min-h-[44px] min-w-[44px] max-w-full items-center gap-1 rounded-md px-1 text-purple-600 dark:text-purple-400 hover:underline font-semibold ${focusRing}`}
                   >
                     <span>موضوع 22: قواعد نظام التصميم</span>
                     <ExternalLink className="w-3 h-3" aria-hidden="true" />
@@ -443,15 +443,15 @@ export function InteractiveWorkflowExample({ className = '' }: InteractiveWorkfl
               <div className="flex flex-wrap items-center gap-2">
                 <Link
                   href="/learn/react-components-state"
-                  className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 hover:underline font-semibold"
+                  className={`inline-flex min-h-[44px] min-w-[44px] max-w-full items-center gap-1 rounded-md px-1 text-emerald-600 dark:text-emerald-400 hover:underline font-semibold ${focusRing}`}
                 >
                   <span>موضوع 31: React المكونات والحالة</span>
                   <ExternalLink className="w-3 h-3" aria-hidden="true" />
                 </Link>
-                <span className="text-[var(--text-muted)]">•</span>
+
                 <Link
                   href="/learn/nextjs-app-router"
-                  className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 hover:underline font-semibold"
+                  className={`inline-flex min-h-[44px] min-w-[44px] max-w-full items-center gap-1 rounded-md px-1 text-emerald-600 dark:text-emerald-400 hover:underline font-semibold ${focusRing}`}
                 >
                   <span>موضوع 33: Next.js App Router</span>
                   <ExternalLink className="w-3 h-3" aria-hidden="true" />

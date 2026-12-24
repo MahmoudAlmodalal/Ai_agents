@@ -383,3 +383,33 @@ test('the workflow reading path stays open and keeps code selection while its sc
     unblock();
   }
 });
+
+
+test('starter workflow resource links remain touch-sized at all three steps', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/start');
+  const demo = page.getByRole('region', { name: 'مثال تفاعلي مصغر' });
+  const tabs = demo.getByRole('tab');
+  const routes = [
+    ['/learn/discovery-grill-me', '/learn/prd-specification'],
+    ['/learn/stitch-reference-screen', '/learn/design-system-rules'],
+    ['/learn/react-components-state', '/learn/nextjs-app-router'],
+  ];
+  for (const [i, files] of routes.entries()) {
+    await tabs.nth(i).press('Enter');
+    await expect(tabs.nth(i)).toHaveAttribute('aria-selected', 'true');
+    const panel = demo.getByRole('tabpanel');
+    for (const href of files) {
+      const link = panel.locator(`a[href="${href}"]`);
+      await expect(link).toBeVisible();
+      const box = (await link.boundingBox())!;
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(320);
+      await link.focus();
+      await expect(link).toBeFocused();
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  }
+});
