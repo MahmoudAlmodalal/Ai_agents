@@ -5,6 +5,7 @@ import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { test, expect, type Page } from '@playwright/test';
+import { AUTHORED_PROJECT_DRAFTS } from '../src/data/projectStarterDrafts';
 import { PROMPT_LIBRARY } from '../src/lib/promptLibrary';
 import { dashboardPromptPath, dashboardPromptRevision } from '../src/lib/dashboardPromptPayload';
 import { PRODUCTION_WORKSHEET_TEXT } from '../src/data/productionWorksheets';
@@ -469,7 +470,7 @@ test.describe('Learner dashboard and export', () => {
       expect(personalFiles.get(path)).toContain('href="../../../' + labLogPath + '"');
     }
     // Open the selectively extracted public files like a learner, without the app server.
-    for (const file of new Set(['index.html', 'course/topics/project-idea-mvp/lesson.html', 'course/topics/discovery-grill-me/lesson.html', 'course/topics/frontend-backend-integration/lesson.html', 'course/topics/full-stack-journey-testing/lesson.html', 'resources/project-drafts/read.html', qaPath, productionPath, labLogPath, hostPath, taskReviewPath, ...localLabs.flatMap(([slug]) => [`course/topics/${slug}/lesson.html`, `course/topics/${slug}/learning-summary.md`])])) {
+    for (const file of new Set(['index.html', 'course/topics/project-idea-mvp/lesson.html', 'course/topics/discovery-grill-me/lesson.html', 'course/topics/frontend-backend-integration/lesson.html', 'course/topics/full-stack-journey-testing/lesson.html', 'resources/project-drafts/read.html', qaPath, productionPath, labLogPath, hostPath, taskReviewPath, ...localLabs.flatMap(([slug]) => [`course/topics/${slug}/lesson.html`, `course/topics/${slug}/learning-summary.md`]), ...AUTHORED_PROJECT_DRAFTS.flatMap(draft => [`resources/project-drafts/${draft.path.split('/').at(-1)}`, `course/topics/${draft.topic}/lesson.html`])])) {
       const destination = testInfo.outputPath('opened-materials', file);
       mkdirSync(dirname(destination), { recursive: true });
       writeFileSync(destination, publicFiles.get(file)!, 'utf8');
@@ -925,7 +926,47 @@ test.describe('Learner dashboard and export', () => {
     await draftIndex.getByRole('link', { name: 'نتائج الاختبارات', exact: true }).press('Enter');
     await expect(qaSection.getByRole('heading')).toBeFocused();
     await expect.poll(() => reader.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
-    await qaSection.getByRole('link', { name: 'الدرس المرتبط' }).press('Enter');
+    // The separate reader gives each of the six actual files its suggested
+    // project path and a distinct full-sized related lesson link.
+    const names = new Set<string>();
+    const draftReaderUrl = pathToFileURL(testInfo.outputPath('opened-materials', 'resources/project-drafts/read.html')).href;
+    for (const draft of AUTHORED_PROJECT_DRAFTS) {
+      await reader.goto(draftReaderUrl + '#draft-picker-title');
+      const pick = draftIndex.getByRole('link', { name: draft.title, exact: true });
+      await pick.press('Enter');
+      const section = reader.getByRole('region', { name: draft.title, exact: true });
+      await expect(section.getByRole('heading')).toBeFocused();
+      await expect(section).toContainText('المسار المقترح لنسختك داخل مشروعك:');
+      await expect(section.locator('p code').last()).toHaveText(draft.path);
+      const filename = draft.path.split('/').at(-1)!;
+      const fileLink = section.getByRole('link', { name: 'افتح الملف المرفق: ' + filename, exact: true });
+      await expect(fileLink).toHaveAttribute('href', './' + filename);
+      expect((await fileLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      expect(await section.locator('pre').textContent()).toBe(publicFiles.get('resources/project-drafts/' + filename));
+      const related = section.getByRole('link', { name: /^الدرس المرتبط: / });
+      await expect(related).toHaveAttribute('href', '../../course/topics/' + draft.topic + '/lesson.html');
+      const relatedBox = (await related.boundingBox())!;
+      expect(relatedBox.height).toBeGreaterThanOrEqual(44);
+      expect(relatedBox.width).toBeGreaterThanOrEqual(44);
+      names.add((await related.textContent())!.trim());
+      await related.press('Enter');
+      await expect(reader).toHaveURL(pathToFileURL(testInfo.outputPath('opened-materials', 'course/topics/' + draft.topic + '/lesson.html')).href);
+      await reader.goBack();
+      await expect(reader).toHaveURL(draftReaderUrl + '#' + draft.id);
+      expect(await reader.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    }
+    expect(names.size).toBe(AUTHORED_PROJECT_DRAFTS.length);
+    const toArchive = reader.getByRole('link', { name: 'ارجع لقسم المسودات في فهرس الحزمة', exact: true });
+    await expect(toArchive).toHaveAttribute('href', '../../index.html#drafts');
+    await toArchive.press('Enter');
+    await expect(reader).toHaveURL(localIndex + '#drafts');
+    await expect(reader.locator('#drafts')).toBeFocused();
+    await reader.getByRole('link', { name: 'افتح قارئ مسودات المشروع المرفق', exact: true }).press('Enter');
+    await expect(reader).toHaveURL(draftReaderUrl + '#draft-picker-title');
+    await expect(draftIndex.getByRole('heading')).toBeFocused();
+    expect(personalFiles.get('resources/project-drafts/read.html')).not.toContain('../../index.html#drafts');
+    await draftIndex.getByRole('link', { name: 'نتائج الاختبارات', exact: true }).press('Enter');
+    await qaSection.getByRole('link', { name: /^الدرس المرتبط: / }).press('Enter');
     await expect(reader).toHaveURL(/file:.*full-stack-journey-testing\/lesson\.html$/);
     await reader.getByRole('link', { name: 'مثال فقدان الرد بعد طلب الإعارة' }).press('Enter');
     await expect(reader).toHaveURL(/file:.*frontend-backend-integration\/lesson\.html$/);

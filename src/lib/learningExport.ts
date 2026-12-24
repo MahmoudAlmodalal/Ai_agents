@@ -403,8 +403,8 @@ const projectDraftResources = AUTHORED_PROJECT_DRAFTS.map(draft => ({
   archivePath: `resources/project-drafts/${draft.path.split('/').at(-1)}`,
 }));
 
-function standaloneDraftReader(topics: TopicItem[]) {
-  const includedTopics = new Set(topics.map(topic => topic.slug));
+function standaloneDraftReader(topics: TopicItem[], includeCourseIndex: boolean) {
+  const includedTopics = new Map(topics.map(topic => [topic.slug, topic]));
   return `<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
@@ -417,7 +417,9 @@ function standaloneDraftReader(topics: TopicItem[]) {
   main { margin: auto; max-width: 48rem; }
   section { border-block-start: 1px solid GrayText; margin-block-start: 2rem; }
   .draft-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .4rem; list-style: none; padding: 0; }
-  .draft-links a, .draft-return, .draft-file-link { display: inline-flex; align-items: center; min-block-size: 44px; max-inline-size: 100%; overflow-wrap: anywhere; }
+  .draft-links a, .draft-return, .draft-file-link, .draft-related-link { display: inline-flex; flex-wrap: wrap; align-items: center; min-block-size: 44px; min-inline-size: 44px; max-inline-size: 100%; overflow-wrap: anywhere; box-sizing: border-box; }
+  .draft-file-link, .draft-related-link { border: 1px solid GrayText; border-radius: .45rem; padding: .25rem .6rem; column-gap: .25rem; }
+  .draft-file-link bdi, .draft-related-link span { min-inline-size: 0; overflow-wrap: anywhere; }
   .draft-links a { display: flex; padding: .15rem .6rem; border: 1px solid GrayText; border-radius: .45rem; box-sizing: border-box; }
   h2:target, :focus-visible { outline: 2px solid currentColor; outline-offset: .2rem; }
   pre, code { overflow-wrap: anywhere; }
@@ -432,15 +434,19 @@ function standaloneDraftReader(topics: TopicItem[]) {
   <ul class="draft-links">${projectDraftResources.map(draft =>
     `<li><a href="#${escapeHtmlAttribute(draft.id)}">${escapeHtmlText(draft.title)}</a></li>`).join('')}</ul>
 </nav>
-${projectDraftResources.map(draft => `<section aria-labelledby="${draft.id}">
+${includeCourseIndex ? '<a class="draft-return" href="../../index.html#drafts">ارجع لقسم المسودات في فهرس الحزمة</a>' : ''}
+${projectDraftResources.map(draft => {
+  const topic = includedTopics.get(draft.topic);
+  return `<section aria-labelledby="${draft.id}">
   <h2 id="${draft.id}" tabindex="-1">${escapeHtmlText(draft.title)}</h2>
   <p>${escapeHtmlText(draft.guidance)}</p>
   <p>الملف داخل الحزمة: <code dir="ltr">${escapeHtmlText(draft.archivePath)}</code></p>
+  <p>المسار المقترح لنسختك داخل مشروعك: <code dir="ltr">${escapeHtmlText(draft.path)}</code>. انسخ الملف المرفق أولًا وعبّئ النسخة، واترك أصل الحزمة كما هو.</p>
   <a class="draft-file-link" href="./${encodeURIComponent(draft.archivePath.split('/').at(-1)!)}">افتح الملف المرفق: <bdi dir="ltr">${escapeHtmlText(draft.archivePath.split('/').at(-1)!)}</bdi></a>
   <pre tabindex="0" dir="auto" aria-label="نص مسودة ${escapeHtmlAttribute(draft.title)}">${escapeHtmlText(draft.markdown)}</pre>
-  ${includedTopics.has(draft.topic) ? `<p><a href="../../course/topics/${encodeURIComponent(draft.topic)}/lesson.html">الدرس المرتبط</a></p>` : ''}
+  ${topic ? `<p><a class="draft-related-link" href="../../course/topics/${encodeURIComponent(topic.slug)}/lesson.html"><span>الدرس المرتبط: ${escapeHtmlText(topic.title)}</span></a></p>` : '<p>الدرس المرتبط غير مرفق في هذه الحزمة؛ المسودة نفسها متاحة.</p>'}
   <a class="draft-return" href="#draft-picker-title">ارجع لفهرس المسودات ↑</a>
-</section>`).join('\n')}
+</section>`}).join('\n')}
 </main></body></html>
 `;
 }
@@ -451,10 +457,10 @@ function buildCourseMaterialContents(
   learningContents: TopicLearningContent[],
   prompts: PromptLibraryRecord[],
   referenceTemplates: readonly ExportReferenceTemplate[],
-  groups: CourseArchiveGroup[] = [],
+  groups?: CourseArchiveGroup[],
 ) {
   const files: ZipArchiveFile[] = [];
-  const groupByTopic = new Map(groups.flatMap(group => group.topics.map(topic => [topic.slug, group] as const)));
+  const groupByTopic = new Map((groups ?? []).flatMap(group => group.topics.map(topic => [topic.slug, group] as const)));
   const includedTopics = new Map(topics.map(topic => [topic.slug, topic]));
   const labs = includedLocalLabs(topics);
   if (labs.length) files.push({ path: localLabLogResource.path, contents: LOCAL_LAB_LOG });
@@ -480,7 +486,7 @@ function buildCourseMaterialContents(
     files.push({ path: `course/learning-content/${content.topicSlug}.json`, contents: JSON.stringify(content, null, 2) });
   }
 
-  files.push({ path: draftReaderPath, contents: standaloneDraftReader(topics) });
+  files.push({ path: draftReaderPath, contents: standaloneDraftReader(topics, groups !== undefined) });
   for (const draft of projectDraftResources) {
     files.push({ path: draft.archivePath, contents: draft.markdown });
   }
@@ -719,6 +725,7 @@ ${returnToSections}
 </aside>
 <section aria-labelledby="drafts">
 <h2 id="drafts" tabindex="-1">مسودات Markdown</h2>
+<a class="back-link" href="${draftReaderPath}#draft-picker-title">افتح قارئ مسودات المشروع المرفق</a>
 <p>مسودات تعليمية فارغة وليست ملفات مشروعك أو القوالب المرجعية الأربعة عشر. ملف الحزمة هو نقطة البداية؛ انسخ منه لملف مشروعك قبل التعبئة. إذا بدك تشارك المواد، شارك ملف <bdi dir="ltr">ZIP</bdi> الأصلي من لوحة تعلّمي، مش مجلدًا فكّيت ضغطه وضفت فيه ملاحظات أو أدلة خاصة.</p>
 ${drafts}
 ${returnToSections}

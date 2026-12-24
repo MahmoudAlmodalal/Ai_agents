@@ -312,6 +312,19 @@ test('exported lesson links to its bundled drafts and the reader links back only
   assert.equal([...reader.matchAll(/href="#draft-picker-title"/g)].length, AUTHORED_PROJECT_DRAFTS.length);
   assert.match(reader, /href="\.\.\/\.\.\/course\/topics\/full-stack-journey-testing\/lesson\.html"/);
   assert.doesNotMatch(reader, /href="[^"]*\/project-handoff-package\/lesson\.html"/);
+  assert.match(reader, /الدرس المرتبط: /);
+  assert.match(reader, /المسار المقترح لنسختك داخل مشروعك: <code dir="ltr">docs\/TEST_RESULTS\.md/);
+  assert.match(reader, /الدرس المرتبط غير مرفق في هذه الحزمة؛ المسودة نفسها متاحة/);
+  assert.match(reader, /href="\.\.\/\.\.\/index\.html#drafts"/);
+  assert.match(readTextFile(files, 'index.html'), /href="resources\/project-drafts\/read\.html#draft-picker-title"/);
+  const personal = buildLearningExportFiles(snapshot(), [testing], [], [], []);
+  const personalReader = readTextFile(personal, 'resources/project-drafts/read.html');
+  assert.doesNotMatch(personalReader, /href="[^"]*index\.html#drafts"/);
+  assert.match(personalReader, /الدرس المرتبط: /);
+  const emptyMaterials = buildCourseMaterialsExportFiles(snapshot().generatedAt, [], [], [], []);
+  assert.match(readTextFile(emptyMaterials, 'resources/project-drafts/read.html'), /href="\.\.\/\.\.\/index\.html#drafts"/);
+  assert.doesNotMatch(readTextFile(emptyMaterials, 'resources/project-drafts/read.html'), /class="draft-related-link"/);
+
 });
 
 test('archive HTML keeps native lesson content but replaces the online-only copy actions', () => {
