@@ -159,6 +159,107 @@ export const topic18UiUxHtml = `
     </div>
   </div>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="role-navigation-local-lab">
+    <h4 id="role-navigation-local-lab" class="text-lg font-black">مختبر محلي: بدّل الدور وتحقّق من وجهة التنقل</h4>
+    <p class="mt-2 leading-7">راجع الرسم ومصفوفة الأدوار أعلاه معًا: المدير مذكور في المصفوفة، لكن مساره غير مرسوم في هذا الجزء من المخطط. ومسار الطالب قبل اعتماد الحساب يحتاج قرارًا. لا تخفِ هذه الفجوات ولا تستعمل قائمة الطالب المعتمد تلقائيًا. في نموذج مصغّر اخترنا للزائر والطالب الكتالوج كبداية، وللمشرف طلبات المراجعة، وهذه اختيارات تدريبية لا قرار منتج جديد.</p>
+    <p class="mt-2 leading-7">انسخ الكود إلى ملف جديد <bdi dir="ltr"><code>role_navigation_lab.html</code></bdi> وافتحه بمتصفح يدعم JavaScript. الأزرار تغيّر اسم وجهة منطقية داخل نفس الصفحة، وليست روابط تطبيق حقيقية. بدّل الدور وأنت في إعاراتي: يفترض أن تختفي وجهة الطالب وتبدأ تجربة المشرف من قائمة المراجعة. تبقى لوحة اختيار الدور قابلة للوصول وتنتقل بؤرة التركيز إلى العنوان عند اختيار وجهة.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">HTML + JavaScript · role_navigation_lab.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر قائمة الأدوار">نسخ</button></div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="ar" dir="rtl"&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+&lt;title&gt;مختبر قائمة الأدوار&lt;/title&gt;
+&lt;style&gt;
+  * { box-sizing: border-box; }
+  body { font: 1rem/1.6 system-ui, sans-serif; margin: 1rem; color: #172033; background: #f5f7fb; }
+  main { max-width: 42rem; margin: auto; }
+  section { background: white; padding: 1rem; border: 1px solid #bcc5d1; border-radius: 12px; }
+  select, button { font: inherit; min-height: 44px; max-width: 100%; padding: .5rem; }
+  nav { display: grid; gap: .5rem; margin-block: 1rem; }
+  button { background: #fff; color: #172033; border: 1px solid #69758a; border-radius: 8px; text-align: start; }
+  button[aria-current="true"] { background: #17427c; color: white; font-weight: bold; }
+  :focus-visible { outline: 3px solid #a34a00; outline-offset: 2px; }
+  code { overflow-wrap: anywhere; }
+&lt;/style&gt;
+&lt;main&gt;
+  &lt;h1&gt;قائمة الأدوار · نموذج تدريبي&lt;/h1&gt;
+  &lt;p&gt;الاختيار ليس تسجيل دخول أو صلاحية خادم.&lt;/p&gt;
+  &lt;label for="role"&gt;الدور التدريبي&lt;/label&gt;
+  &lt;select id="role" disabled&gt;
+    &lt;option value="guest"&gt;زائر&lt;/option&gt;
+    &lt;option value="student"&gt;طالب معتمد&lt;/option&gt;
+    &lt;option value="staff"&gt;مشرف المعمل&lt;/option&gt;
+    &lt;option value="admin"&gt;مدير النظام — مسار غير محدد&lt;/option&gt;
+    &lt;option value="pending"&gt;طالب بانتظار الاعتماد — مسار غير محدد&lt;/option&gt;
+  &lt;/select&gt;
+  &lt;nav id="menu" aria-label="وجهات الدور التدريبي"&gt;&lt;/nav&gt;
+  &lt;section aria-labelledby="screen"&gt;
+    &lt;h2 id="screen" tabindex="-1"&gt;لم يبدأ النموذج&lt;/h2&gt;
+    &lt;p&gt;معرّف الوجهة: &lt;code id="destination" dir="ltr"&gt;not-run&lt;/code&gt;&lt;/p&gt;
+    &lt;p id="feedback" role="status"&gt;فعّل JavaScript في النسخة التدريبية المحلية لتبديل القوائم. لم يُنفّذ الاختبار.&lt;/p&gt;
+  &lt;/section&gt;
+&lt;/main&gt;
+&lt;script&gt;
+  // Logical destinations, NOT real routes or privileges.
+  const menus = {
+    guest: [["catalog", "الكتالوج"], ["login", "تسجيل الدخول"]],
+    student: [["catalog", "الكتالوج"], ["my-loans", "إعاراتي"]],
+    staff: [["staff-requests", "طلبات المراجعة"], ["inspections", "الفحص والإرجاع"]]
+  };
+  const role = document.querySelector("#role");
+  const menu = document.querySelector("#menu");
+  const screen = document.querySelector("#screen");
+  const dest = document.querySelector("#destination");
+  const feedback = document.querySelector("#feedback");
+  function show(id, title, focus) {
+    screen.textContent = title;
+    dest.textContent = id;
+    for (const item of menu.children) {
+      if (item.dataset.id === id) item.setAttribute("aria-current", "true");
+      else item.removeAttribute("aria-current");
+    }
+    if (focus) screen.focus();
+  }
+  function render() {
+    menu.replaceChildren();
+    const choices = menus[role.value];
+    if (!choices) {
+      show("unresolved", "مسار غير محسوم", false);
+      feedback.textContent = "سجّل سؤالًا؛ لا تختر دورًا بديلًا.";
+      return;
+    }
+    for (const [id, title] of choices) {
+      const item = document.createElement("button");
+      item.type = "button";
+      item.dataset.id = id;
+      item.textContent = title;
+      item.addEventListener("click", () =&gt; show(id, title, true));
+      menu.append(item);
+    }
+    show(...choices[0], false);
+    feedback.textContent = "تم تحديث القائمة والوجهة لهذا الدور.";
+  }
+  role.addEventListener("change", render);
+  render();
+  role.disabled = false;
+&lt;/script&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <div class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 mt-3">
+      <h5 class="font-black mb-2">جربها بالماوس ثم بلوحة المفاتيح</h5>
+      <ol class="list-decimal ps-5 space-y-2 leading-7">
+        <li>الزائر يبدأ بالكتالوج، وله تسجيل الدخول لا إعاراتي.</li>
+        <li>اختر الطالب المعتمد ثم إعاراتي. تأكد أن عنوان الوجهة ومعرّفها والعنصر الحالي متطابقون.</li>
+        <li>بدّل للمشرف، ثم اختر الفحص والإرجاع؛ لا يبقى زر إعاراتي أو أي تحديد من الدور السابق.</li>
+        <li>اختر مدير النظام أو الطالب بانتظار الاعتماد: يظهر «مسار غير محسوم» دون إبقاء قائمة دور آخر.</li>
+      </ol>
+    </div>
+    <p class="mt-2 leading-7">احذف <code dir="ltr">menu.replaceChildren()</code> في نسخة التدريب لترى كيف تبقى وجهات دور سابق. ثم أعد السطر وجرب حذف تحديث الوجهة عند تبديل الدور؛ قد تبدو القائمة صحيحة لكن العنوان لا يطابقها. الصفحات المخفية ليست محمية تلقائيًا: لا توجد في هذا الملف جلسة أو API أو تسجيل دخول؛ فحص صلاحية الخادم منفصل ولم يُنفّذ.</p>
+    <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/UI_UX_REQUIREMENTS.md</code></bdi> اكتب دورًا ومهمته والوجهة الابتدائية والوجهات المطلوبة وما المتوقع عند تغيير الدور أو حالة الحساب. اربط كل قرار بالمصدر، وثّق غير المحسوم، ثم اختبر التنقل الفعلي وصلاحيات الخادم بشكل مستقل في بيئة اختبار معزولة.</p>
+    <!-- reader-example-return:role-navigation-local-lab -->
+  </section>
+
   <!-- 4. UI/UX Grill Me Methodology & PROMPT 14 -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. منهجية استكشاف التجربة: برومبت UI/UX Grill Me (PROMPT 14)</h3>

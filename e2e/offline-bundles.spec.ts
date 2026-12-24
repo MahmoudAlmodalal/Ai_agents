@@ -809,6 +809,29 @@ test.describe('production offline bundles', () => {
     await expect(manualLink).toHaveValue(new URL(route, fresh.url()).href);
   });
 
+  test('the saved role navigation lesson keeps the exact local exercise and unresolved routes', async ({ page, context }) => {
+    const slug = 'ui-ux-roles-navigation';
+    const route = '/learn/' + slug;
+    await page.goto(route);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    const bundle = await activeBundle(page, slug);
+    expect(bundle?.manifest.complete).toBe(true);
+    expect(bundle?.payload.contentVersion).toBe(3);
+    await page.close();
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width: 390, height: 844 });
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
+    const lab = fresh.getByRole('region', { name: 'مختبر محلي: بدّل الدور وتحقّق من وجهة التنقل' });
+    await expect(lab.locator('pre code')).toContainText('menu.replaceChildren()');
+    await expect(lab.locator('pre code')).toContainText('مسار غير محسوم');
+    await expect(lab).toContainText('فحص صلاحية الخادم منفصل ولم يُنفّذ');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
+    await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  });
+
   test('the saved class lesson distinguishes association multiplicity from simultaneous availability', async ({ page, context }) => {
     const slug = 'class-diagram-design';
     const route = `/learn/${slug}`;

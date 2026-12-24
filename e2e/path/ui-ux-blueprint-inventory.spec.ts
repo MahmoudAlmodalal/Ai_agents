@@ -23,7 +23,7 @@ test.describe('Sequential Project Path - Ticket 07: UI/UX, UX Blueprint & Screen
     // Goal and practical steps
     await expect(page.locator('text=الهدف من الموضوع:')).toBeVisible();
     await expect(page.locator('text=خطوات التطبيق على مشروعك')).toBeVisible();
-    await expect(page.locator('text=قائمة تحقق التطبيق')).toBeVisible();
+    await expect(page.getByText('قائمة تحقق التطبيق', { exact: true })).toBeVisible();
 
     // Content: Role-based matrix table
     const rolesTable = page.locator('table').filter({ hasText: 'الدور (User Role)' });
