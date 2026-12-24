@@ -368,6 +368,83 @@ Do not code, design screens or silently resolve conflicts.</code></pre>
     <p><strong>مش نفس مؤشر النجاح:</strong> سرعة ظهور النتائج شرط يمكن اختباره قبل الإطلاق. نسبة الطلاب الذين وجدوا المعدّة التي يريدونها مؤشر استخدام يحتاج قياسًا مع طلاب فعليين بعد التجربة. سجّل المتطلب بوصفه مقترحًا في <code dir="ltr">docs/PRD_REVIEW.md</code> إذا لم يوافق صاحب القرار بعد.</p>
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="prd-acceptance-local-lab">
+    <h4 id="prd-acceptance-local-lab" class="text-lg font-black">مختبر محلي: احسب نتيجة شرط البحث من السجل الكامل</h4>
+    <p class="mt-2 leading-7">حوّل معيار <bdi dir="ltr">NFR-001</bdi> المقترح أعلاه إلى مراجعة عددية. نفترض للتدريب أن معرّفات المحاولات من 1 إلى 100، وأن القياس بالميلي ثانية من إرسال البحث حتى ظهور النتيجة الصحيحة؛ عند 2000 تُحسب سريعة، وعند 2001 و5000 تُحسب بطيئة إن كانت صحيحة، وبعد 5000 تُحسب فاشلة. رد خاطئ سريع يُحسب فشلًا وليس نتيجة سريعة. الخطأ الموثّق بلا زمن نتيجة فاشلة أيضًا.</p>
+    <p class="mt-2 leading-7">انسخ المقطع الكامل إلى ملف تدريبي جديد <bdi dir="ltr"><code>prd_acceptance_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python prd_acceptance_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). يولّد الكود سجلات اصطناعية في الذاكرة؛ لا يقيس زمن أي طلب فعلي، ولا يشغّل متصفحًا أو خادمًا أو وكيلًا. علامة <bdi dir="ltr">scope_ok</bdi> مدخل تدريبي مفترض وليست فحصًا فعليًا للحمل أو الجهاز أو الشبكة.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · prd_acceptance_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر معيار PRD">نسخ</button></div>
+      <pre class="code-content"><code># Synthetic outcomes for a proposed training criterion.
+FAST = (True, 2000)
+SLOW = (True, 2001)
+AT_LIMIT = (True, 5000)
+OVER_LIMIT = (True, 5001)
+WRONG = (False, 20)
+ERROR = (False, None)
+
+def numbered(*groups):
+    values = [value for count, value in groups for _ in range(count)]
+    return [(i, ok, ms) for i, (ok, ms) in enumerate(values, 1)]
+
+def review(rows, scope_ok):
+    ids = [i for i, _, _ in rows]
+    if len(ids) != len(set(ids)) or not set(ids).issubset(range(1, 101)):
+        return ("invalid-ids", None)
+    fast = slow = failed = unknown = 0
+    for _, correct, ms in rows:
+        if correct is False:
+            failed += 1
+        elif correct is not True or type(ms) is not int or ms &lt; 0:
+            unknown += 1
+        elif ms &gt; 5000:
+            failed += 1
+        elif ms &lt;= 2000:
+            fast += 1
+        else:
+            slow += 1
+    unknown += 100 - len(rows)
+    counts = (fast, slow, failed, unknown)
+    if not scope_ok:
+        return ("conditions-unconfirmed", counts)
+    if unknown:
+        # This protocol requires all 100 outcomes before a verdict.
+        return ("incomplete-records", counts)
+    verdict = "criterion-met" if fast &gt;= 95 and failed &lt;= 2 else "criterion-not-met"
+    return (verdict, counts)
+
+valid = numbered((95, FAST), (2, SLOW), (1, AT_LIMIT),
+                 (1, OVER_LIMIT), (1, ERROR))
+cases = [
+    ("A", numbered((94, FAST), (4, SLOW), (2, ERROR)), True,
+     ("criterion-not-met", (94, 4, 2, 0))),
+    ("B", numbered((96, FAST), (4, ERROR)), True,
+     ("criterion-not-met", (96, 0, 4, 0))),
+    ("C boundaries", valid, True,
+     ("criterion-met", (95, 3, 2, 0))),
+    ("Fast wrong result", numbered((94, FAST), (3, SLOW),
+                                  (1, WRONG), (2, ERROR)), True,
+     ("criterion-not-met", (94, 3, 3, 0))),
+    ("Missing last outcomes", valid[:-2], True,
+     ("incomplete-records", (95, 3, 0, 2))),
+    ("Unknown time", numbered((95, FAST), (3, SLOW),
+                              (1, ERROR), (1, (True, None))), True,
+     ("incomplete-records", (95, 3, 1, 1))),
+    ("Duplicate attempt ID", valid[:-1] + [valid[0]], True,
+     ("invalid-ids", None)),
+    ("Different conditions", valid, False,
+     ("conditions-unconfirmed", (95, 3, 2, 0))),
+]
+for name, rows, scope_ok, expected in cases:
+    result = review(rows, scope_ok)
+    assert result == expected
+    print(name, *result, "product-test=not-run")</code></pre>
+    </div>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> النتائج أ وب لا تحقق الشرطين معًا. ج يحقق الحساب للسجل التدريبي المحدد؛ لاحظ انقطاع العدّ بالضبط عند 2000 و5000. الخطأ السريع لا يُحسب نجاحًا. عند غياب محاولتين لا تكتب «صفر فشل من 100»؛ المعروفة 98 والمجهولة 2، وحسب بروتوكول المثال لا نعطي حكم قبول نهائي قبل اكتمال السجل. مع زمن غير معلوم أو معرّف مكرر أو ظروف غير مؤكدة أظهر العائق ولا تغيّر المقام.</p>
+    <p class="mt-2 leading-7">ترتيب الأعداد في الناتج: سريعة صحيحة، بطيئة صحيحة، فاشلة، غير معلومة. نتيجة <bdi dir="ltr">criterion-met</bdi> مجرد مطابقة حسابية لمدخلات اصطناعية؛ كل الحالات <bdi dir="ltr">product-test=not-run</bdi>. في <bdi dir="ltr"><code>docs/PRD_REVIEW.md</code></bdi> وثّق المعيار ومصدر اعتماده وظروف القياس وطريقة عدّ المحاولات أو السؤال المفتوح قبل التنفيذ. في تقرير الاختبار سجّل ما قسته فعلًا على النسخة المحددة، ولا تستنتج رضا المستخدم من هذه الأرقام.</p>
+    <p class="mt-2"><a href="#prd-measurable-performance" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع إلى تعريف المعيار قبل تشغيل المختبر</a></p>
+    <!-- reader-example-return:prd-acceptance-local-lab -->
+  </section>
+
   <!-- PROMPT 03: PRD REVIEW -->
   <div class="code-container">
     <div class="code-header">

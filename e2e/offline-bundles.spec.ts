@@ -2051,7 +2051,8 @@ test.describe('production offline bundles', () => {
     await question.press('Enter');
     await expect(question).toBeFocused();
     await expect(sources.getByText(/سجّل الفارق مقابل المعيار المعتمد/)).toBeVisible();
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '5');
+    await expect(fresh.locator('#prd-acceptance-local-lab').locator('..').locator('pre code')).toContainText('product-test=not-run');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
 
