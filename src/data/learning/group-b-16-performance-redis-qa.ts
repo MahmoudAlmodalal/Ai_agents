@@ -136,6 +136,6 @@ for (const content of Object.values(LEARNING_CONTENT_GROUP_B_16)) content.conten
 // Topic 47 includes a new N+1 worked example in the saved lesson.
 LEARNING_CONTENT_GROUP_B_16['database-performance-engineering'].contentVersion = 4;
 // Topic 48's saved lesson adds a stale-cache timeline.
-LEARNING_CONTENT_GROUP_B_16['redis-optional-infrastructure'].contentVersion = 3;
+LEARNING_CONTENT_GROUP_B_16['redis-optional-infrastructure'].contentVersion = 4;
 // Topic 49 includes keyboard defect evidence and a worked example for a filtered-out test.
 LEARNING_CONTENT_GROUP_B_16['integrated-project-qa'].contentVersion = 4;

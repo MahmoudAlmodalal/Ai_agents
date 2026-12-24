@@ -2107,8 +2107,13 @@ test.describe('production offline bundles', () => {
     await expect(lab.locator('pre code')).toContainText('assert at60 == ("Camera and lenses", "miss", 2)');
     await expect(lab).toContainText('ما اختبرنا Redis الحقيقي أو التزامن');
     await expect(lab.getByRole('link', { name: 'نزّل سجل المختبر الفارغ', exact: true })).toHaveAttribute('download', LOCAL_LAB_LOG_FILENAME);
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+
+    const late = fresh.locator('#cache-late-refill-proof').locator('..');
+    await late.locator('summary').press('Enter');
+    await expect(late.locator('details')).toContainText('المفتاح القديم ما زال موجودًا');
+    await expect(late.locator('pre code')).toContainText('removed = cache.pop(a_key)');
   });
 
   test('reopens the N+1 query-count example offline with the original limitations', async ({ page, context }) => {

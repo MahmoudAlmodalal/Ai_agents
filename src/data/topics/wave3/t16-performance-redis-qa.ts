@@ -334,6 +334,80 @@ trial(False)</code></pre>
     <!-- reader-example-return:cache-aside-clock-local-lab -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="cache-late-refill-proof">
+    <h4 id="cache-late-refill-proof" class="text-lg font-black">مختبر المخبأ: الإبطال نجح، لكن قراءة قديمة ملأت المفتاح من جديد</h4>
+    <p class="mt-2 leading-7">في المختبر السابق اختبرنا انتهاء الصلاحية من دون تزامن. هون بدنا نمثّل ترتيبًا متداخلًا ثابتًا لقراءات اسم فئة عامة: القراءة A تجلب النسخة 1 ثم تتأخر، وقراءة B تعبّئ الاسم نفسه. يحفظ الكاتب النسخة 2 ويحذف القيمة الموجودة بنجاح. بعدها تكمل A وتعيد ملء المخبأ بالنسخة 1. في هذه الحالة المشكلة مش فشل الحذف.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> إذا فتح المستخدم C القائمة بعد اكتمال A، شو بيشوف مع مفتاح واحد ثابت؟ وشو بيشوف إذا اختار مفتاحًا مرتبطًا بالإصدار الحالي من مصدر الحقيقة؟</p>
+    <p class="mt-2 leading-7">انسخ الكود إلى ملف جديد <bdi dir="ltr"><code>cache_late_fill_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python cache_late_fill_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). نمثّل البيانات بقيمة ومخبأ في الذاكرة وننفّذ خطوات التداخل بالترتيب يدويًا، بلا Redis أو قاعدة بيانات أو threads. لا نفترض زمنًا أو TTL في هذا المثال.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · cache_late_fill_lab.py · controlled interleaving</span><button class="copy-btn" type="button" aria-label="نسخ مختبر إعادة الملء المتأخر">نسخ</button></div>
+      <pre class="code-content"><code>def trial(versioned):
+    source = (1, "Camera")
+    cache = {}
+
+    def key(version):
+        return f"category:{version}" if versioned else "category"
+
+    # A misses and reads v1, but pauses before filling.
+    a_snapshot = source
+    a_key = key(a_snapshot[0])
+    assert a_key not in cache
+
+    # B completes a read and caches v1 while A is paused.
+    cache[key(source[0])] = source
+    assert cache[a_key] == a_snapshot
+
+    # Writer commits v2 and successfully deletes the old key.
+    source = (2, "Camera and lenses")
+    removed = cache.pop(a_key)
+    assert removed == a_snapshot and a_key not in cache
+
+    # A resumes with the old snapshot and its ORIGINAL key.
+    cache[a_key] = a_snapshot
+    assert cache[a_key] == (1, "Camera")
+
+    # C starts after A has completed; it reads the current
+    # version from the authoritative source in this model.
+    current_version = source[0]
+    c_key = key(current_version)
+    if c_key in cache:
+        result = ("hit", cache[c_key])
+    else:
+        result = ("miss", source)
+        cache[c_key] = source
+
+    print("versioned:", versioned)
+    print("writer removed:", removed)
+    print("late A:", a_snapshot)
+    print("C:", result)
+    print("source:", source)
+    print("keys:", sorted(cache))
+
+    assert a_snapshot == (1, "Camera")
+    assert source == (2, "Camera and lenses")
+    if versioned:
+        assert result == ("miss", source)
+        assert cache["category:1"] == a_snapshot
+        assert cache["category:2"] == source
+    else:
+        assert result == ("hit", a_snapshot)
+        assert sorted(cache) == ["category"]
+
+trial(False)
+trial(True)</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">شو تغيّر على القراءة C؟</summary>
+      <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>مفتاح ثابت</strong><p>الحذف فعليًا أزال النسخة 1، ثم A خزّنتها ثانية. C تصيب المخبأ (hit) وترى الاسم القديم، رغم أن المصدر يملك النسخة 2.</p></div>
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>مفتاح مرتبط بالإصدار</strong><p>تعبّئ A المفتاح <bdi dir="ltr"><code>category:1</code></bdi> بينما C تستخدم <bdi dir="ltr"><code>category:2</code></bdi> بعد قراءة الإصدار الحالي. C تجد miss وتقرأ الاسم الجديد؛ المفتاح القديم ما زال موجودًا.</p></div>
+      </div>
+      <p class="mt-2 leading-7">في الحالتين A نفسها أعادت الاسم القديم. صحّة C هنا مش ضمان أن كل قراءة لحظية أو إن القيمة القديمة اختفت. قارن النتيجة ومفاتيح المخبأ مع مخرجات تشغيلك بدل تسجيل المتوقع كدليل.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>حدود الحل:</strong> فصل المفتاح بالإصدار يفيد فقط إذا كانت القيمة وإصدارها مقترنين من نفس اللقطة، وكانت C تحصل على الإصدار الصحيح من مصدر موثوق. نموذجنا يعود للمصدر للحصول على الإصدار، وهذا له كلفة قراءة؛ إذا خزّنته في مخبأ قديم أيضًا فلن تحصل على هذا الضمان. يلزم تصميم انتهاء صلاحية وتنظيف المفاتيح القديمة واختبار التداخلات وفشل الإبطال في النظام الفعلي. هذا ترتيب محكوم بالدوال في الذاكرة، لا إثبات لاتساق Redis الموزّع أو التزامن الحقيقي أو تحسّن الأداء؛ لا تستخدمه لضمان صلاحيات أو صحة حجز.</p>
+    <!-- reader-example-return:cache-late-refill-proof -->
+  </section>
+
   <div class="content-block mt-8">
     <h3>إن اخترت مهمة خلفية: وثّق سلوك التسليم</h3>
     <p>حدّد ما يجب أن يحدث داخل طلب المستخدم وما يمكن تأجيله، ومعرّف المهمة وحالاتها، وسياسة إعادة المحاولة، والتعامل مع التكرار (idempotency)، ومراقبة الأعمال العالقة والفشل. لا تعرض للمستخدم نجاح إرسال أو تنفيذ قبل أن يضمن عقد المنتج معنى «تم القبول» و«اكتمل التنفيذ». لا تضع العمل المطلوب لصحة المعاملة بعد الاستجابة لمجرد تقصير زمنها.</p>
@@ -530,7 +604,7 @@ export const t16Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist'],
     diagramCount: 0,
     promptCount: 0,
-    codeSnippetCount: 1,
+    codeSnippetCount: 3,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic48RedisHtml),
     htmlContent: topic48RedisHtml,
