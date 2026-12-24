@@ -1,3 +1,4 @@
+import { NEXT_LAYOUT_SOURCE_PACK, NEXT_LAYOUT_SOURCE_README } from '../src/data/buildLabSourcePacks';
 import { STANDALONE_COMPOSE_LAB, standaloneComposeLabArchivePath } from '../src/data/standaloneComposeLab';
 import { STANDALONE_FRAMEWORK_LABS, standaloneFrameworkLabArchivePath } from '../src/data/standaloneFrameworkLabs';
 import { STANDALONE_BASH_LABS, standaloneBashLabArchivePath } from '../src/data/standaloneBashLabs';
@@ -15,7 +16,7 @@ import { PROMPT_LIBRARY } from '../src/lib/promptLibrary';
 import { dashboardPromptPath, dashboardPromptRevision } from '../src/lib/dashboardPromptPayload';
 import { PRODUCTION_WORKSHEET_TEXT } from '../src/data/productionWorksheets';
 import { PRODUCTION_WORKSHEETS } from '../src/lib/productionAnchors';
-import { LAB_RUNTIME_GROUPS, LOCAL_LABS, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, LOCAL_LAB_STARTING_QUESTIONS, LOCAL_LAB_QUESTION_GROUPS, LOCAL_LAB_STARTER_OPTIONS } from '../src/data/localLabs';
+import { LAB_RUNTIME_GROUPS, LOCAL_LABS, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, LOCAL_LAB_STARTING_QUESTIONS, LOCAL_LAB_QUESTION_GROUPS, LOCAL_LAB_STARTER_OPTIONS, localLabDirectoryLinkId } from '../src/data/localLabs';
 
 test('the seven production worksheets, portfolio index and four original prompts open from the extracted archive offline', async ({ page, browser }, testInfo) => {
   await page.goto('/dashboard');
@@ -2305,7 +2306,8 @@ test('the learner sees a sharing choice before the private archive on a 320px ph
   const materials = choices.getByRole('button', { name: 'تنزيل مواد المسار فقط', exact: true });
   const personal = choices.getByRole('button', { name: 'تنزيل الحزمة مع سجلاتي', exact: true });
   await expect(personal).toBeEnabled();
-  await expect(materials).toHaveAccessibleDescription(/بدون سجلاتك أو تخصيصاتك/);
+  await expect(materials).toHaveAccessibleDescription(/ملفات المختبرات وحزم مصادر البناء، بدون سجلاتك أو تخصيصاتك/);
+  await expect(materials).toHaveAccessibleDescription(/أدوات التشغيل والمكتبات مش مرفقة/);
   await expect(personal).toHaveAccessibleDescription(/مش مزامنة أو استعادة/);
   await expect(materials).toHaveAccessibleDescription(/ai-agents-course-materials-/);
   await expect(personal).toHaveAccessibleDescription(/ai-agents-learning-/);
@@ -2313,6 +2315,7 @@ test('the learner sees a sharing choice before the private archive on a 320px ph
   await materials.focus();
   for (const next of [
     choices.getByRole('link', { name: 'افتح فهرس القوالب المنفردة', exact: true }),
+    choices.getByRole('link', { name: 'افتح فهرس ملفات المختبرات', exact: true }),
     choices.getByRole('link', { name: 'ارجع لفهرس الدروس', exact: true }),
     choices.getByRole('link', { name: 'افتح خيار المشاركة بدون سجلاتك', exact: true }),
     personal,
@@ -2335,6 +2338,8 @@ test.describe('dashboard exports without JavaScript', () => {
     await expect(personal).toBeDisabled();
     const status = page.getByTestId('archive-readiness');
     await expect(status).toContainText('تنزيل الحزم يحتاج JavaScript');
+    await expect(status).toContainText('فهرس القوالب أو المختبرات');
+    await expect(status).toContainText('لتنزيل ملف واحد حتى بدون JavaScript');
     await expect(status).not.toContainText('جارٍ تحميل');
     await expect(page.getByTestId('scriptless-record-notice')).toContainText('مش إنها صفر');
     for (const id of ['recent-views', 'bookmarks', 'quizzes', 'checklists', 'assessments', 'badges']) {
@@ -2386,6 +2391,65 @@ for (const javaScriptEnabled of [true, false]) {
       expect(readFileSync(await download.path(), 'utf8')).toBe(PRODUCTION_WORKSHEET_TEXT[15]);
       expect(downloads).toBe(1);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    });
+  });
+}
+
+
+for (const javaScriptEnabled of [true, false]) {
+  test.describe(`individual lab navigation (scripts ${javaScriptEnabled})`, () => {
+    test.use({ javaScriptEnabled, viewport: { width: 320, height: 780 } });
+
+    test('the materials card opens one standalone file or source pack without downloading the course', async ({ page, context }) => {
+      let downloads = 0;
+      page.on('download', () => { downloads += 1; });
+      const standalone = STANDALONE_PYTHON_LABS[0];
+      for (const [i, lab] of [standalone, NEXT_LAYOUT_SOURCE_PACK].entries()) {
+        await page.goto('/dashboard#course-materials-download');
+        const materials = page.getByRole('heading', { name: 'مواد للمشاركة', exact: true });
+        await expect(materials).toBeFocused();
+        const index = materials.locator('..').getByRole('link', { name: 'افتح فهرس ملفات المختبرات', exact: true });
+        await expect(index).toHaveAccessibleDescription(/ملف مختبر واحد.*بدل الحزمة الكاملة.*لا تعمل تلقائيًا/);
+        const box = (await index.boundingBox())!;
+        expect(box.width).toBeGreaterThanOrEqual(44);
+        expect(box.height).toBeGreaterThanOrEqual(44);
+        await index.press('Enter');
+        await expect(page).toHaveURL('/learn#learn-local-labs');
+        const directory = page.locator('#learn-local-labs');
+        await expect(directory).toBeFocused();
+        const choice = page.locator('#' + localLabDirectoryLinkId(lab.slug));
+        await expect(choice.locator('..').locator('[data-lab-file-kind]')).toHaveAttribute('data-lab-file-kind', i === 0 ? 'download' : 'pack');
+        await expect(choice).toHaveAccessibleDescription(new RegExp(lab.filename.replace('.', '\\.')));
+        expect(downloads).toBe(i);
+        await choice.press('Enter');
+        await expect(page).toHaveURL('/learn/' + lab.slug + '#' + lab.anchor);
+        await expect(page.locator('#' + lab.anchor)).toBeFocused();
+        const section = page.locator(`[aria-labelledby="${lab.anchor}"]`);
+        const link = section.getByRole('link', { name: (i === 0 ? 'تنزيل ملف المختبر: ' : 'تنزيل حزمة مصادر المختبر: ') + lab.filename, exact: true });
+        await expect(link).toHaveAttribute('download', lab.filename);
+        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        expect(downloads).toBe(i);
+        await context.setOffline(true);
+        try {
+          const [download] = await Promise.all([page.waitForEvent('download'), link.press('Enter')]);
+          expect(download.suggestedFilename()).toBe(lab.filename);
+          if (i === 0) {
+            expect(readFileSync(await download.path(), 'utf8')).toBe(await section.locator('pre code').textContent());
+          } else {
+            const files = inspectWithPythonZipfile(await download.path());
+            expect([...files.keys()]).toEqual(['README.md', ...NEXT_LAYOUT_SOURCE_PACK.files.map(file => file.path)]);
+            expect(files.get('README.md')).toBe(NEXT_LAYOUT_SOURCE_README);
+            for (const [index, file] of NEXT_LAYOUT_SOURCE_PACK.files.entries()) {
+              expect(files.get(file.path)).toBe(await section.locator('pre code').nth(index).textContent());
+            }
+          }
+        } finally {
+          await context.setOffline(false);
+        }
+        await expect(link).toBeFocused();
+        expect(downloads).toBe(i + 1);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      }
     });
   });
 }
