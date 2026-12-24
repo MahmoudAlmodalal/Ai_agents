@@ -5,7 +5,7 @@ import { normalizeTopicNumber } from '@/src/utils/searchUtils';
 import { AUTHORED_PROJECT_DRAFTS, PROJECT_TEST_RESULTS_DRAFT } from '@/src/data/projectStarterDrafts';
 import { formatPortfolioEvidenceSheet, PORTFOLIO_SHEET_FILENAME } from '@/src/data/productionTrack';
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
-import { AGENT_TASK_REVIEW_FILENAME, AGENT_TASK_REVIEW_TEXT, hasAgentTaskReviewLabs } from '@/src/data/agentTaskReview';
+import { AGENT_TASK_REVIEW_FILENAME, AGENT_TASK_REVIEW_TEXT, AGENT_TASK_STUDENT_FILENAME, AGENT_TASK_STUDENT_TEXT, AGENT_TASK_PROJECT_FILENAME, AGENT_TASK_PROJECT_TEXT, hasAgentTaskReviewLabs } from '@/src/data/agentTaskReview';
 import { LAB_EVIDENCE_ACTIVITY_FILENAME, LAB_EVIDENCE_HOST_TEXT, LAB_EVIDENCE_STUDENT_FILENAME, LAB_EVIDENCE_STUDENT_TEXT, hasLabEvidenceRounds } from '@/src/data/labEvidenceActivity';
 import { includedLocalLabs, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, localLabRuntimeGroups, localLabStartingQuestions, localLabQuestionGroups, localLabsByTopicNumber, localLabStarterOptions } from '@/src/data/localLabs';
 import { PRODUCTION_WORKSHEETS, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
@@ -78,6 +78,12 @@ function escapeHtmlText(text: string) {
 
 const draftReaderPath = 'resources/project-drafts/read.html';
 const agentTaskReviewResource = { filename: AGENT_TASK_REVIEW_FILENAME, path: `resources/local-labs/${AGENT_TASK_REVIEW_FILENAME}` };
+const agentTaskStudentResource = { filename: AGENT_TASK_STUDENT_FILENAME, path: `resources/local-labs/${AGENT_TASK_STUDENT_FILENAME}` };
+const agentTaskProjectResource = { filename: AGENT_TASK_PROJECT_FILENAME, path: `resources/local-labs/${AGENT_TASK_PROJECT_FILENAME}` };
+const agentTaskReadmeLines = [
+  '- مراجعة مهمة وكيل واحدة: شارك ورقة الطالب وحدها للأسئلة قبل الكشف في ' + agentTaskStudentResource.path + '. المفتاح المنفصل في ' + agentTaskReviewResource.path + '؛ الحزمة الكاملة تشمل المفتاح.',
+  '- قالب فارغ لمهمة مشروعك الفعلي، بدون بيانات الحالة أو نتائج مفترضة: ' + agentTaskProjectResource.path + '.',
+];
 const labEvidenceHostResource = { filename: LAB_EVIDENCE_ACTIVITY_FILENAME, path: `resources/local-labs/${LAB_EVIDENCE_ACTIVITY_FILENAME}` };
 const labEvidenceStudentResource = { filename: LAB_EVIDENCE_STUDENT_FILENAME, path: `resources/local-labs/${LAB_EVIDENCE_STUDENT_FILENAME}` };
 const labEvidenceArchiveReadmeLines = [
@@ -558,7 +564,11 @@ function buildCourseMaterialContents(
     files.push({ path: labEvidenceHostResource.path, contents: LAB_EVIDENCE_HOST_TEXT });
     files.push({ path: labEvidenceStudentResource.path, contents: LAB_EVIDENCE_STUDENT_TEXT });
   }
-  if (hasAgentTaskReviewLabs(labs)) files.push({ path: agentTaskReviewResource.path, contents: AGENT_TASK_REVIEW_TEXT });
+  if (hasAgentTaskReviewLabs(labs)) {
+    files.push({ path: agentTaskReviewResource.path, contents: AGENT_TASK_REVIEW_TEXT });
+    files.push({ path: agentTaskStudentResource.path, contents: AGENT_TASK_STUDENT_TEXT });
+    files.push({ path: agentTaskProjectResource.path, contents: AGENT_TASK_PROJECT_TEXT });
+  }
   for (const [index, topic] of topics.entries()) {
     files.push({
       path: `course/topics/${topic.slug}/lesson.html`,
@@ -698,6 +708,8 @@ function buildCourseMaterialContents(
     includedLabEvidenceHostCard: hasLabEvidenceRounds(labs) ? labEvidenceHostResource : null,
     includedLabEvidenceStudentWorksheet: hasLabEvidenceRounds(labs) ? labEvidenceStudentResource : null,
     includedAgentTaskReview: hasAgentTaskReviewLabs(labs) ? agentTaskReviewResource : null,
+    includedAgentTaskStudentWorksheet: hasAgentTaskReviewLabs(labs) ? agentTaskStudentResource : null,
+    includedAgentTaskProjectWorksheet: hasAgentTaskReviewLabs(labs) ? agentTaskProjectResource : null,
     includedLocalLabExamples: labs.map(lab => ({ topicSlug: lab.slug, title: lab.name, path: lab.path, anchor: lab.anchor, source: "inside-included-lesson" })),
     includedStandaloneBrowserLabs: standaloneFiles.map(file => ({
       topicSlug: file.slug, anchor: file.anchor, filename: file.filename, path: standaloneBrowserLabArchivePath(file),
@@ -1029,7 +1041,11 @@ ${hasLabEvidenceRounds(labs) ? `<aside aria-labelledby="archive-lab-auction">
 </aside>` : ''}
 ${hasAgentTaskReviewLabs(labs) ? `<aside aria-labelledby="archive-agent-task-review">
 <h3 id="archive-agent-task-review">راجع مهمة وكيل واحدة من الطلب إلى القرار</h3>
-<p>ثلاثة شواهد مترابطة عن Agent وSkill وMCP في حالة تدريبية واحدة. ورقة الأسئلة تشمل مفتاحًا منفصلًا وحقول مشروع فارغة.</p>
+<p>ثلاثة شواهد مترابطة عن Agent وSkill وMCP. شارك ورقة الطالب وحدها قبل كشف المفتاح؛ فيها الحالة والأسئلة وخانات فارغة.</p>
+<a class="back-link worksheet-file-link" href="./${escapeHtmlAttribute(agentTaskStudentResource.path)}">افتح ورقة الطالب لمراجعة المهمة (بدون الإجابات)</a>
+<p>قالب المشروع الفعلي مستقل عن الحالة، لتوثيق مهمة مأذونة ونتائجها الحقيقية.</p>
+<a class="back-link worksheet-file-link" href="./${escapeHtmlAttribute(agentTaskProjectResource.path)}">افتح قالب مراجعة مهمة مشروعك الفعلي</a>
+<p>نسخة المراجعة تشمل الحالة ومفتاح الإجابة؛ الحزمة الكاملة تتضمن المفتاح.</p>
 <a class="back-link worksheet-file-link" href="./${escapeHtmlAttribute(agentTaskReviewResource.path)}">افتح ورقة مراجعة المهمة (تشمل الإجابة)</a>
 </aside>` : ''}
 ${returnToSections}
@@ -1099,7 +1115,7 @@ export function buildCourseMaterialsExportFiles(
         ...(availability.includedBuildLabSourcePacks.length ? ['- حزم مصادر مختبرات البناء: ملفات JSX وتعليمات في مجلد build-sources داخل كل درس؛ تحتاج مشروع Next.js تدريبيًا مهيأ، ولا تشمل الاعتماديات أو Root Layout.'] : []),
         ...(localLabStarterOptions(includedLocalLabs(topics)).length ? ['- افتح خيار «ابدأ بمختبر صغير حسب الأداة المتوفرة» في الفهرس؛ اختَر تجربة واحدة وسجّل المتوقع والمرصود أو لم يُنفّذ. لا تعتبر التدريب فحصًا لمشروعك.'] : []),
         ...(availability.includedLabEvidenceStudentWorksheet && availability.includedLabEvidenceHostCard ? labEvidenceArchiveReadmeLines : []),
-        ...(availability.includedAgentTaskReview ? ['- مراجعة مهمة وكيل واحدة: حالة تدريبية وأسئلة ومفتاح مراجعة في ' + agentTaskReviewResource.path + '.'] : []),
+        ...(availability.includedAgentTaskReview && availability.includedAgentTaskStudentWorksheet && availability.includedAgentTaskProjectWorksheet ? agentTaskReadmeLines : []),
         '- افتح البرومبتات الأصلية الأساسية من الفهرس عند توفرها، أو افتح كل النصوص المرفقة في `prompts/original/`، من غير تعديلات المتعلّم.',
         '- مخططات Mermaid الموجودة تحت `diagrams/` مصادر نصية، وليست صورًا. `resources/reference-guides/` يلخّص الحقول ولا يحتوي ملفات القوالب المرجعية الكاملة.',
         '- راجع `resources/availability-manifest.json` لمعرفة ما لم يُضمّن، مثل مقاطع الفيديو الخارجية. الروابط الخارجية تحتاج اتصالًا.',
@@ -1169,6 +1185,7 @@ export function buildLearningExportFiles(
       '- الدروس المرفقة مجمّعة داخل `course/topics/`. فهرس `index.html` خاص بحزمة مواد المسار فقط، ومش مرفق بهالحزمة.',
       '- ملفات التدريب المرفقة في مجلدات labs داخل الدروس، وحزم مصادر البناء في build-sources عند توفرها. اقرأ تعليمات الدرس وجهّز الأدوات قبل تشغيل أي ملف في مجلد تدريب مستقل. إذا لم يُرفق مصدر مستقل، اتبع تعليمات نسخ الكود من الشرح.',
       ...(availability.includedLabEvidenceStudentWorksheet && availability.includedLabEvidenceHostCard ? labEvidenceArchiveReadmeLines : []),
+      ...(availability.includedAgentTaskReview && availability.includedAgentTaskStudentWorksheet && availability.includedAgentTaskProjectWorksheet ? agentTaskReadmeLines : []),
       '- راجع `resources/availability-manifest.json` لمعرفة المواد المتاحة والملفات غير المتوفرة.',
       '',
       `حالة سجلات التخزين: ${hasUnavailableStorage ? 'جزئية أو غير مؤكدة؛ راجع learner-data/records.json' : 'قُرئت مصادر السجلات المحلية'}.`,

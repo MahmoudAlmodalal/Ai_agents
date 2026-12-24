@@ -3,6 +3,7 @@ import {
   AGENT_TASK_REVIEW_ID, AGENT_TASK_REVIEW_FILENAME, AGENT_TASK_REVIEW_TITLE,
   AGENT_TASK_REVIEW_SCENARIO, AGENT_TASK_REVIEW_STEPS, AGENT_TASK_REVIEW_QUESTION,
   AGENT_TASK_REVIEW_DECISION, AGENT_TASK_REVIEW_TRANSFER, AGENT_TASK_REVIEW_TEXT,
+  AGENT_TASK_STUDENT_FILENAME, AGENT_TASK_STUDENT_TEXT, AGENT_TASK_PROJECT_FILENAME, AGENT_TASK_PROJECT_TEXT,
 } from '@/src/data/agentTaskReview';
 
 const action = 'inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
@@ -15,6 +16,12 @@ export function AgentTaskReview() {
     </div>
     <p className="text-sm leading-7 text-[var(--text-muted)]"><BidiText text={AGENT_TASK_REVIEW_SCENARIO} /></p>
     <p className="text-xs leading-6 text-[var(--text-muted)]">اقرأ الشواهد الثلاثة كأنك المراجع. كلها فرضيات تعليمية؛ لا ننفّذ طلبًا أو نسجّل نتيجة في مشروعك.</p>
+    <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
+      <h3 className="text-sm font-black">ورقة المحاولة قبل كشف الإجابة</h3>
+      <p id="agent-task-student-help" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">نفس الحالة والشواهد الثلاثة وأسئلة القرار مع خانات فارغة، بدون مفتاح المراجعة. شارك هذا الملف وحده إذا أردت تدريب الطلاب قبل كشف الإجابة.</p>
+      <a href={`data:text/plain;charset=utf-8,${encodeURIComponent(AGENT_TASK_STUDENT_TEXT)}`} download={AGENT_TASK_STUDENT_FILENAME}
+        aria-describedby="agent-task-student-help" className={action}>نزّل ورقة الطالب لمراجعة المهمة (بدون الإجابات)</a>
+    </div>
     <div className="grid gap-3 lg:grid-cols-3">
       {AGENT_TASK_REVIEW_STEPS.map((step, index) => <article key={step.slug} aria-labelledby={`agent-task-step-${index + 1}`} className="min-w-0 space-y-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
         <h3 id={`agent-task-step-${index + 1}`} className="text-sm font-black"><BidiText text={step.title} /></h3>
@@ -37,8 +44,13 @@ export function AgentTaskReview() {
       <ul className="mt-1 list-disc space-y-1 ps-5 text-xs leading-6 text-[var(--text-muted)]">
         {AGENT_TASK_REVIEW_TRANSFER.map(field => <li key={field}>{field}</li>)}
       </ul>
+      <p id="agent-task-project-help" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">قالب مستقل لمهمة حقيقية، بدون معطيات BorrowHub أو نتيجة مفترضة. سجّل نسختك والإذن والفرق والفحص والقرار الفعلي، ولا تعتبر القالب تصريحًا بالدفع أو النشر.</p>
+      <a href={`data:text/plain;charset=utf-8,${encodeURIComponent(AGENT_TASK_PROJECT_TEXT)}`} download={AGENT_TASK_PROJECT_FILENAME} aria-describedby="agent-task-project-help" className={action}>نزّل قالب مراجعة مهمة مشروعك الفعلي</a>
     </aside>
-    <a href={`data:text/plain;charset=utf-8,${encodeURIComponent(AGENT_TASK_REVIEW_TEXT)}`} download={AGENT_TASK_REVIEW_FILENAME} className={action}>نزّل ورقة مراجعة المهمة (تشمل الإجابة)</a>
+    <div className="rounded-xl border border-[var(--border-color)] p-3">
+      <p id="agent-task-key-help" className="text-xs leading-6 text-[var(--text-muted)]">نسخة المراجعة تشمل الحالة والمفتاح، لا توزعها بدل ورقة الطالب.</p>
+      <a href={`data:text/plain;charset=utf-8,${encodeURIComponent(AGENT_TASK_REVIEW_TEXT)}`} download={AGENT_TASK_REVIEW_FILENAME} aria-describedby="agent-task-key-help" className={action}>نزّل ورقة مراجعة المهمة (تشمل الإجابة)</a>
+    </div>
     <a href="#learn-agent-task-jump" className={action}>ارجع لاختصار مراجعة المهمة</a>
   </section>;
 }
