@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { PRODUCTION_LESSONS, productionLectureIndex } from '@/src/data/productionTrack';
 import { getAllTopics } from '@/src/lib/topicRegistry';
 import { matchCurrentRecoveryPath, matchLegacyLessonGroup, matchLegacyLessonRecovery, matchLocalLabRecovery, matchProductionRecoveryLecture, matchPromptRecovery, matchRecoveryTopics } from './topicRecovery';
 
 const topics = getAllTopics().map(({ slug, title, number }) => ({ slug, title, number }));
+const lectures = productionLectureIndex();
+const matchLecture = (input: string) => matchProductionRecoveryLecture(input, lectures);
 const slugs = (q: string) => matchRecoveryTopics(q, topics).map(({ slug }) => slug);
 
 test('finds canonical lesson results from a number, copied URL, slug, or Arabic title', () => {
@@ -25,35 +28,35 @@ test('empty and unknown input never produces a new or guessed destination', () =
 
 test('explicit production lecture wording does not change core number lookups', () => {
   for (const query of ['محاضرة ٢٠', 'محاضرة رقم ۰۲۰', 'Lecture #20']) {
-    assert.equal(matchProductionRecoveryLecture(query)?.lecture?.href, '/learn/production/20');
+    assert.equal(matchLecture(query)?.lecture?.href, '/learn/production/20');
   }
   for (const query of ['٢٠', 'درس ٢٠', 'موضوع ٢٠', 'نص محاضرة ٢٠ إضافي']) {
-    assert.equal(matchProductionRecoveryLecture(query), null);
+    assert.equal(matchLecture(query), null);
   }
-  assert.deepEqual(matchProductionRecoveryLecture('محاضرة ٢١'), { lecture: null });
+  assert.deepEqual(matchLecture('محاضرة ٢١'), { lecture: null });
   assert.deepEqual(slugs('درس ٢٠'), ['screen-inventory']);
 });
 
 test('production links resolve only to a published course lecture, discarding host, query and fragment', () => {
   for (const query of ['/learn/production/20', ' https://example.invalid/learn/production/20/?draft=example#old ']) {
-    assert.equal(matchProductionRecoveryLecture(query)?.lecture?.href, '/learn/production/20');
+    assert.equal(matchLecture(query)?.lecture?.href, '/learn/production/20');
   }
-  assert.deepEqual(matchProductionRecoveryLecture('/learn/production/21'), { lecture: null });
+  assert.deepEqual(matchLecture('/learn/production/21'), { lecture: null });
   for (const query of ['/learn/production/20/unpublished', 'https://example.invalid/?url=/learn/production/20', 'javascript:/learn/production/20']) {
-    assert.equal(matchProductionRecoveryLecture(query), null);
+    assert.equal(matchLecture(query), null);
   }
 });
 
 test('a pasted production link accepts localized digits without interpreting encoded separators', () => {
   for (const digits of ['020', '٠٢٠', '۰۲۰', '0٢0', '%D9%A2%D9%A0', '%DB%B2%DB%B0', '%32%30']) {
-    assert.equal(matchProductionRecoveryLecture(`https://example.invalid/learn/production/${digits}?old=1#part`)?.lecture?.href, '/learn/production/20');
+    assert.equal(matchLecture(`https://example.invalid/learn/production/${digits}?old=1#part`)?.lecture?.href, '/learn/production/20');
   }
-  assert.deepEqual(matchProductionRecoveryLecture('/learn/production/٢١'), { lecture: null });
+  assert.deepEqual(matchLecture('/learn/production/٢١'), { lecture: null });
   for (const segment of ['20%2F', '20%3F', '20%23', '20%00', '%D9', '%25D9%25A2', '20%ZZ', '٢٠/١٤']) {
-    assert.equal(matchProductionRecoveryLecture(`/learn/production/${segment}`), null);
+    assert.equal(matchLecture(`/learn/production/${segment}`), null);
   }
   for (const suffix of ['?redirect=', '#']) {
-    assert.equal(matchProductionRecoveryLecture(`https://example.invalid${suffix}/learn/production/٢٠`), null);
+    assert.equal(matchLecture(`https://example.invalid${suffix}/learn/production/٢٠`), null);
   }
 });
 
@@ -93,7 +96,7 @@ test('historical group recovery returns known choices without turning a partial 
 test('the current failed path suggests only exact public course addresses', () => {
   const prompts = [{ slug: 'prompt-04-demo', title: 'عرض المشروع' }];
   const aliases = { '/learn/prd': 'prd-specification' };
-  const match = (path: string) => matchCurrentRecoveryPath(path, topics, prompts, aliases);
+  const match = (path: string) => matchCurrentRecoveryPath(path, topics, prompts, aliases, lectures);
   assert.deepEqual(match('/learn/REACT-COMPONENTS-STATE')?.href, '/learn/react-components-state');
   assert.deepEqual(match('/learn/production/%D9%A2%D9%A0')?.href, '/learn/production/20');
   assert.deepEqual(match('/prompts/PROMPT-04-DEMO')?.href, '/prompts/prompt-04-demo');
@@ -120,4 +123,19 @@ test('explicit lab recovery uses only a known indexed topic target and separates
   assert.equal(matchLocalLabRecovery('Lab 52 Next.js', sample), null);
   assert.equal(matchLocalLabRecovery('Lab 52', [...sample, { ...sample[0], slug: 'duplicate' }])?.href, null);
   assert.equal(matchLocalLabRecovery('Lab 52', [{ ...sample[0], localLabAnchor: 'bad#other' }])?.href, null);
+});
+
+
+test('recovery and home lookup receive only the published lecture number, title and path', () => {
+  assert.deepEqual(lectures, PRODUCTION_LESSONS.map(({ number, title }) => ({
+    number: String(number), title, href: `/learn/production/${number}`,
+  })));
+  for (const lecture of lectures) {
+    assert.deepEqual(matchLecture(lecture.href), { lecture });
+    assert.deepEqual(matchCurrentRecoveryPath(lecture.href, topics, [], {}, lectures), {
+      title: lecture.title, href: lecture.href, kind: 'محاضرة إنتاج',
+    });
+  }
+  assert.deepEqual(matchProductionRecoveryLecture('محاضرة ٢٠', []), { lecture: null });
+  assert.equal(matchCurrentRecoveryPath('/learn/production/20', topics, [], {}, []), null);
 });

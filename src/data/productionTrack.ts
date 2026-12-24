@@ -169,6 +169,14 @@ export const PRODUCTION_ENTRY_CHECKS = {
 } as const satisfies Record<(typeof PRODUCTION_LESSONS)[number]['number'], { bring: string; recover: string }>;
 
 export const productionLessonPath = (number: number) => `/learn/production/${number}`;
+
+/** Public lookup metadata only; keep complete lesson prose out of client search bundles. */
+export function productionLectureIndex() {
+  return PRODUCTION_LESSONS.map(({ number, title }) => ({
+    number: String(number), title, href: productionLessonPath(number),
+  }));
+}
+
 export { productionLessonCardId, productionLessonCardPath } from '@/src/lib/productionAnchors';
 
 export const ASSIGNMENT_SAVE_EXAMPLE = {

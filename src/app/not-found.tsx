@@ -6,6 +6,7 @@ import { PROMPT_LIBRARY } from '@/src/lib/promptLibrary';
 import { PROMPT_CATALOG_ID } from '@/src/lib/promptLibrarySections';
 import { PRODUCTION_LECTURE_INDEX_PATH } from '@/src/lib/productionAnchors';
 import { HOME_TOPIC_SEARCH_ID } from '@/src/lib/homeCatalog';
+import { productionLectureIndex } from '@/src/data/productionTrack';
 import { includedLocalLabs } from '@/src/data/localLabs';
 
 export const metadata = { title: 'الصفحة غير موجودة', description: 'استرجع رابط درس من الفهرس أو ارجع إلى مكتبة البرومبتات أو خارطة المشروع.' };
@@ -46,7 +47,7 @@ export default function NotFound() {
         <h1 className="mt-4 text-3xl font-black text-[var(--text-main)] sm:text-4xl">الصفحة غير موجودة</h1>
         <p className="mt-3 text-sm leading-7 text-[var(--text-muted)]">ممكن يكون الرابط قديم أو فيه حرف ناقص. إذا كنت تبحث عن درس، اكتب اسمه أو رقمه، أو اكتب رقم موضوع المختبر. إذا كان الرابط لبرومبت، الصقه في البحث أو افتح مكتبته من الروابط أدناه.</p>
       </header>
-      <div className="mt-4"><TopicRecoverySearch topics={topics} prompts={prompts} aliases={aliases} groups={groups} /></div>
+      <div className="mt-4"><TopicRecoverySearch topics={topics} prompts={prompts} lectures={productionLectureIndex()} aliases={aliases} groups={groups} /></div>
       <nav aria-label="روابط تساعدك تكمل" className="mt-4">
         <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {recoveryLinks.map(({ id, href, title, detail, icon: Icon }) => <li key={id}>

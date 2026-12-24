@@ -1,8 +1,8 @@
 import { normalizeTechnicalSearch, normalizeTopicNumber, parseProductionLectureNumber, parseLocalLabNumberQuery, parseTopicNumberQuery } from '@/src/utils/searchUtils';
-import { PRODUCTION_LESSONS, productionLessonPath } from '@/src/data/productionTrack';
 
 export type RecoveryTopic = { slug: string; title: string; number: string; localLabAnchor?: string };
 export type RecoveryPrompt = Pick<RecoveryTopic, 'slug' | 'title'>;
+export type RecoveryLecture = { number: string; title: string; href: string };
 
 /** Only explicit lab-number wording, with a trusted indexed anchor from SSR. */
 export function matchLocalLabRecovery(input: string, topics: readonly RecoveryTopic[]) {
@@ -43,12 +43,12 @@ function productionNumberFromPastedPath(input: string) {
 
 // A lecture is a separate series. Bare numbers and "درس"/"موضوع" must
 // continue to search the core catalog without guessing the learner's intent.
-export function matchProductionRecoveryLecture(input: string) {
+export function matchProductionRecoveryLecture(input: string, lectures: readonly RecoveryLecture[]) {
   // Pasted links are lookup text only. Never visit the pasted host or carry over its query/fragment.
   const number = productionNumberFromPastedPath(input) ?? parseProductionLectureNumber(input);
   if (number === null) return null;
-  const lecture = PRODUCTION_LESSONS.find(item => String(item.number) === number);
-  return { lecture: lecture ? { number: lecture.number, title: lecture.title, href: productionLessonPath(lecture.number) } : null };
+  const lecture = lectures.find(item => item.number === number);
+  return { lecture: lecture ?? null };
 }
 
 
@@ -112,8 +112,9 @@ export function matchCurrentRecoveryPath(
   topics: readonly RecoveryTopic[],
   prompts: readonly RecoveryPrompt[],
   aliases: RecoveryAliases,
+  lectures: readonly RecoveryLecture[],
 ) {
-  const lecture = matchProductionRecoveryLecture(pathname)?.lecture;
+  const lecture = matchProductionRecoveryLecture(pathname, lectures)?.lecture;
   if (lecture) return { href: lecture.href, title: lecture.title, kind: 'محاضرة إنتاج' };
   const prompt = matchPromptRecovery(pathname, prompts)?.prompt;
   if (prompt) return { href: `/prompts/${prompt.slug}`, title: prompt.title, kind: 'برومبت' };

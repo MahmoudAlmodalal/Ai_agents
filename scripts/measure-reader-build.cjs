@@ -13,6 +13,12 @@ const LAB_CATALOG_MARKERS = [
   'إذا اخترت Compose، راجع تعريفًا تدريبيًا موثوقًا',
   'اختَر رحلة رفض واحدة في مشروعك',
 ];
+// Distinct prose from the production catalog (not lookup titles).
+const PRODUCTION_CATALOG_MARKERS = [
+  'افترض حدوث تأخير بعد إصدار تجريبي لمشروعك',
+  'النسخة الاحتياطية وحدها لا تكفي',
+  'اكتب README يوضح التشغيل والمعمارية والاختبارات والقيود',
+];
 const GUARDED_ROUTES = new Set(['learn/project-idea-mvp', 'learn/user-flow-modeling', 'learn/project-portfolio-entry', 'saved', 'dashboard']);
 
 function measure(root, route) {
@@ -27,6 +33,7 @@ function measure(root, route) {
   let javascript = 0;
   let javascriptGzip = 0;
   const catalogMarkers = new Set();
+  const productionMarkers = new Set();
   let motionFiles = 0;
   for (const url of urls) {
     const file = resolve(next, decodeURIComponent(url.slice('/_next/'.length)));
@@ -38,6 +45,9 @@ function measure(root, route) {
     javascript += script.byteLength;
     javascriptGzip += gzipSync(script).byteLength;
     if (script.includes(Buffer.from("MotionValue"))) motionFiles += 1;
+    for (const marker of PRODUCTION_CATALOG_MARKERS) {
+      if (script.includes(Buffer.from(marker, 'utf8'))) productionMarkers.add(marker);
+    }
     for (const marker of LAB_CATALOG_MARKERS) {
       if (script.includes(Buffer.from(marker, 'utf8'))) catalogMarkers.add(marker);
     }
@@ -50,13 +60,15 @@ function measure(root, route) {
     'HTML gzip estimate': gzipSync(html).byteLength,
     'lab catalog markers in JS': catalogMarkers.size,
     'MotionValue in JS files': motionFiles,
+    'production catalog markers in JS': productionMarkers.size,
   };
 }
 
 const args = process.argv.slice(2);
 const check = args.includes('--check-no-lab-catalog');
 const checkHomeMotion = args.includes('--check-home-no-motion');
-const roots = args.filter(arg => !['--check-no-lab-catalog', '--check-home-no-motion'].includes(arg));
+const checkProduction = args.includes('--check-no-production-catalog');
+const roots = args.filter(arg => !['--check-no-lab-catalog', '--check-home-no-motion', '--check-no-production-catalog'].includes(arg));
 try {
   for (const root of roots.length ? roots : ['.']) {
     console.log('Production build: ' + resolve(root));
@@ -64,6 +76,9 @@ try {
     console.table(measurements);
     if (check && measurements.some(row => GUARDED_ROUTES.has(row.route.slice(1)) && row['lab catalog markers in JS'] > 0)) {
       throw new Error('Initial JavaScript contains local lab catalog prose on a guarded route.');
+    }
+    if (checkProduction && measurements.some(row => row['production catalog markers in JS'] > 0)) {
+      throw new Error('Initial JavaScript contains production lesson prose; pass compact public lookup metadata instead.');
     }
     if (checkHomeMotion && measurements.some(row => row.route === '/' && row['MotionValue in JS files'] > 0)) {
       throw new Error('Initial home JavaScript includes the motion runtime marker; keep preview animation in the deferred module.');

@@ -6,7 +6,7 @@ import { Search } from 'lucide-react';
 import { createLocalNavigationReturn, internalSameTabLink, restoreResultFocus } from '@/src/lib/localNavigationReturn';
 import { PRODUCTION_LECTURE_INDEX_PATH } from '@/src/lib/productionAnchors';
 import { PROMPT_CATALOG_ID } from '@/src/lib/promptLibrarySections';
-import { matchCurrentRecoveryPath, matchLegacyLessonGroup, matchLegacyLessonRecovery, matchLocalLabRecovery, matchProductionRecoveryLecture, matchPromptRecovery, matchRecoveryTopics, type RecoveryTopic, type RecoveryPrompt, type RecoveryAliases, type RecoveryGroups } from '@/src/lib/topicRecovery';
+import { matchCurrentRecoveryPath, matchLegacyLessonGroup, matchLegacyLessonRecovery, matchLocalLabRecovery, matchProductionRecoveryLecture, matchPromptRecovery, matchRecoveryTopics, type RecoveryTopic, type RecoveryPrompt, type RecoveryLecture, type RecoveryAliases, type RecoveryGroups } from '@/src/lib/topicRecovery';
 
 const MAX_SHOWN = 5;
 const recoveryReturn = createLocalNavigationReturn<{ query: string; href: string; expanded: boolean }>();
@@ -18,7 +18,7 @@ function isPlainKey(event: KeyboardEvent, key: 'Enter' | 'Escape') {
     !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey;
 }
 
-export function TopicRecoverySearch({ topics, prompts, aliases, groups }: { topics: RecoveryTopic[]; prompts: RecoveryPrompt[]; aliases: RecoveryAliases; groups: RecoveryGroups }) {
+export function TopicRecoverySearch({ topics, prompts, aliases, groups, lectures }: { topics: RecoveryTopic[]; prompts: RecoveryPrompt[]; lectures: readonly RecoveryLecture[]; aliases: RecoveryAliases; groups: RecoveryGroups }) {
   const [failedPath, setFailedPath] = useState('');
   const [query, setQuery] = useState('');
   const [expanded, setExpanded] = useState(false);
@@ -61,9 +61,9 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups }: { topi
     if (href) recoveryReturn.remember(window.location.href, { href, query, expanded });
   }
 
-  const exactAddress = !query.trim() ? matchCurrentRecoveryPath(failedPath, topics, prompts, aliases) : null;
+  const exactAddress = !query.trim() ? matchCurrentRecoveryPath(failedPath, topics, prompts, aliases, lectures) : null;
   const promptLookup = matchPromptRecovery(query, prompts);
-  const lectureLookup = promptLookup ? null : matchProductionRecoveryLecture(query);
+  const lectureLookup = promptLookup ? null : matchProductionRecoveryLecture(query, lectures);
   const lecture = lectureLookup?.lecture;
   const labLookup = !promptLookup && !lectureLookup ? matchLocalLabRecovery(query, topics) : null;
   const legacyLesson = !promptLookup && !lectureLookup && !labLookup ? matchLegacyLessonRecovery(query, aliases, topics) : null;
