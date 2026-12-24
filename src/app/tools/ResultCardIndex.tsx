@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 
-export const resultCardLinkClass = 'inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
+export const resultCardLinkClass = 'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 export const resultCardFocusClass = 'scroll-mt-32 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 export const resultCardIndexEntryId = (cardId: string) => 'tools-result-index-entry-' + cardId;
 

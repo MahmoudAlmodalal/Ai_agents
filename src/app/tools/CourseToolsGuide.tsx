@@ -270,7 +270,7 @@ export default function CourseToolsGuide({
                           e.stopPropagation();
                           setSelectedStage(row.stage);
                         }}
-                        className="min-h-[44px] font-bold text-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-[var(--primary)] text-right"
+                        className="min-h-[44px] min-w-[44px] rounded-md font-bold text-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-[var(--primary)] text-right"
                       >
                         {row.stage}
                       </button> : row.stage}
@@ -545,7 +545,7 @@ export default function CourseToolsGuide({
                 </p>
 
                 <div className="mt-4 flex flex-wrap gap-4 text-sm font-bold text-[var(--primary)]">
-                  <a href={tool.source} target="_blank" rel="noreferrer">
+                  <a href={tool.source} target="_blank" rel="noreferrer" aria-label={`المصدر الرسمي: ${tool.name}`} className="inline-flex min-h-[44px] min-w-[44px] items-center rounded-lg px-2 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                     المصدر الرسمي
                   </a>
                   <Link href={`/learn/${tool.topic}`} data-course-tool-topic={tool.name}

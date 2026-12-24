@@ -166,7 +166,7 @@ export default function ToolsPage() {
         directorySearch.current?.focus({ preventScroll: true });
         directorySearch.current?.scrollIntoView({ behavior: 'instant', block: 'center' });
       }}>
-        <Link href="/" className="mb-6 inline-flex items-center gap-2 text-sm font-bold text-[var(--primary)]">
+        <Link href="/" className="mb-6 inline-flex min-h-[44px] min-w-[44px] items-center gap-2 rounded-md px-2 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
           → الرئيسية
         </Link>
         <CourseToolsGuide interactive={ready} searchQuery={searchQuery} onSearchChange={setSearchQuery} searchRef={directorySearch} selectedStage={stage} onStageChange={setStage} onTopicClick={rememberReference} />
@@ -390,8 +390,9 @@ export default function ToolsPage() {
                     </dl>
                   </details>
 
-                  {!a.setupNotice && <a href={a.officialUrl} target="_blank" rel="noreferrer" className="mt-3 block text-xs font-bold text-emerald-600" dir="ltr">
-                    {a.officialUrl} ← الموقع الرسمي
+                  {!a.setupNotice && <a href={a.officialUrl} target="_blank" rel="noreferrer" aria-label={`الموقع الرسمي: ${a.nameEn}`} className="mt-3 flex min-h-[44px] min-w-[44px] flex-col justify-center gap-1 rounded-lg border border-[var(--border-color)] px-2 py-2 text-xs font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                    <span>الموقع الرسمي: <bdi dir="ltr">{a.nameEn}</bdi></span>
+                    <bdi dir="ltr" className="max-w-full self-start [overflow-wrap:anywhere] font-normal">{a.officialUrl}</bdi>
                   </a>}
                   <a data-tools-search-return={ready ? "" : undefined} aria-keyshortcuts={ready ? "Escape" : undefined} href={`#${resultCardIndexEntryId(agentCardId(a.slug))}`} className={`mt-2 ${resultCardLinkClass}`}>ارجع لنفس الوكيل في الفهرس</a>
                 </article>
