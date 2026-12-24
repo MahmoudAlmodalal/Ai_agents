@@ -430,10 +430,10 @@ export default function TemplatesPage() {
               <div className="mt-4 flex flex-wrap gap-2">
                 <CopyTextWithFallback text={`${template.name}\n${template.fields}`} kind="fields" contextLabel={template.name} />
                 <Link href={`/learn/${template.topic}`} aria-label={`موضوع الاستخدام: ${template.name}`} className={`inline-flex min-h-[44px] items-center rounded-xl border border-[var(--border-color)] px-3 py-2 text-sm font-bold hover:border-[var(--primary)] ${focusRing}`}>موضوع الاستخدام</Link>
-                <a href="#reference-template-finder-title" className={`inline-flex min-h-11 items-center rounded-xl px-2 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline ${focusRing}`}>ارجع لفهرس القوالب <span aria-hidden="true" className="ms-1">↑</span></a>
+                <a href="#reference-template-finder-title" aria-label={`ارجع لفهرس القوالب من: ${template.name}`} className={`inline-flex min-h-[44px] items-center rounded-xl px-2 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline ${focusRing}`}>ارجع لفهرس القوالب <span aria-hidden="true" className="ms-1">↑</span></a>
               </div>
               <RelatedReferenceDraft referenceId={template.id} />
-              <a href={`#${referenceIndexLinkId(template.id)}`} className={`no-print mt-2 inline-flex min-h-[44px] self-start items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>ارجع لنفس المرجع بقائمة الأسماء</a>
+              <a href={`#${referenceIndexLinkId(template.id)}`} aria-label={`ارجع لنفس المرجع بقائمة الأسماء: ${template.name}`} className={`no-print mt-2 inline-flex min-h-[44px] self-start items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>ارجع لنفس المرجع بقائمة الأسماء</a>
             </article>)}
           </div>
           <a href={`#${group.id}-shortcut`} className={`no-print mt-4 inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>ارجع لاختصار «{group.title}»</a>
@@ -474,7 +474,7 @@ function ProjectDraftDetails({ draft, number }: { draft: Draft; number?: number 
   const downloadId = `download-${draft.id}`;
   return (
     <details className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)]">
-      <summary id={draft.id} className={`min-h-11 scroll-mt-28 cursor-pointer rounded-2xl px-4 py-3 font-bold leading-7 ${focusRing}`}>
+      <summary id={draft.id} className={`min-h-[44px] scroll-mt-28 cursor-pointer rounded-2xl px-4 py-3 font-bold leading-7 ${focusRing}`}>
         {number ? `${number}. ` : ''}{draft.title} <code dir="ltr" className="break-words text-xs text-[var(--primary)]">{draft.path}</code>
       </summary>
       <div className="space-y-3 border-t border-[var(--border-color)] p-3 sm:p-4">
@@ -551,11 +551,11 @@ function ProjectDraftDetails({ draft, number }: { draft: Draft; number?: number 
           {draft.id === PROJECT_HANDOFF_DRAFT.id && <a href={`#${handoffRepeatId}`} className={`inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>شوف مثال بيانات البداية عند إعادة الفحص</a>}
           {draft.id === PROJECT_HANDOFF_DRAFT.id && <a href={`#${handoffApprovalId}`} className={`inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>شوف مثال فرق الاستلام والقبول</a>}
           {draft.id === PROJECT_STARTER_DRAFTS[0].id && <a href={`#${PROJECT_CONTEXT_EXAMPLE_ID}`} className={`inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>شوف مثال تعبئة مسودة السياق</a>}
-          <Link href={`/learn/${draft.topic}`} className={`inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>افتح درس {draft.title} ←</Link>
+          <Link href={`/learn/${draft.topic}`} className={`inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>افتح درس {draft.title} ←</Link>
           {draft.id === PROJECT_TEST_RESULTS_DRAFT.id && <a href="#handoff-evidence-version" className={`inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>قبل التسليم: تأكّد من نسخة دليل الاختبار</a>}
           {draft.id === PROJECT_TEST_RESULTS_DRAFT.id && <a href={`#${qaUnchangedCountId}`} className={`inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>شوف مثال مقارنة نفس السجل قبل وبعد</a>}
-          {draft.relatedExample && <Link href={draft.relatedExample.href} className={`inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>{draft.relatedExample.label} ←</Link>}
-          {draft.nextDraft && <a href={`#${draft.nextDraft.id}`} className={`inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>{draft.nextDraft.label} ←</a>}
+          {draft.relatedExample && <Link href={draft.relatedExample.href} className={`inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>{draft.relatedExample.label} ←</Link>}
+          {draft.nextDraft && <a href={`#${draft.nextDraft.id}`} className={`inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>{draft.nextDraft.label} ←</a>}
         </div>
       </div>
     </details>
