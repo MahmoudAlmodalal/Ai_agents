@@ -652,7 +652,7 @@ for (const javaScriptEnabled of [true, false]) {
       expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await jump.press('Enter');
       await expect(page).toHaveURL('/learn#learn-local-labs');
-      const directory = page.getByRole('region', { name: 'مختبرات برمجية للتشغيل المحلي (43)' });
+      const directory = page.getByRole('region', { name: 'مختبرات برمجية للتشغيل المحلي (44)' });
       await expect(directory.getByRole('heading', { level: 2 })).toBeFocused();
       await expect(directory).toContainText('ما بتشغّل أو تنزّل إشي تلقائيًا');
       await expect(directory).toContainText('نجاح كود التدريب لا يعني أنك اختبرت مشروعك الحقيقي');
@@ -667,6 +667,7 @@ for (const javaScriptEnabled of [true, false]) {
         ['/learn/conceptual-domain-model#domain-multiplicity-local-lab', '09', 'Python 3.11+', 'لا تثبت قاعدة عمل من العينة أو قيود قاعدة البيانات الحقيقية'],
         ['/learn/use-case-diagram#use-case-relations-local-lab', '11', 'Python 3.11+', 'لا تثبت صلاحيات النظام أو ترتيب الاستدعاءات أو حفظ البيانات'],
         ['/learn/activity-diagram#activity-join-local-lab', '12', 'Python 3.11+', 'لا تثبت تنفيذ التزامن الفعلي أو تسجيل التسليم أو حفظ البيانات'],
+        ['/learn/state-diagram#state-transition-local-lab', '13', 'Python 3.11+', 'لا يثبت صلاحيات الخادم أو قاعدة البيانات أو المخزون أو التزامن'],
         ['/learn/relational-erd-design#erd-foreign-key-local-lab', '14', 'SQLite', 'لا يثبت ترحيل PostgreSQL أو قيود المشروع'],
         ['/learn/ai-coding-agent#agent-staged-review-local-lab', '24', 'Git 2.32+', 'لا يثبت تشغيل AI أو واجهة أو نشرًا'],
         ['/learn/agent-skills#skill-version-evidence-local-lab', '26', 'Python 3.11+', 'لا يثبت اكتشاف مهارة أو قراءة وكيل فعلي'],
@@ -711,7 +712,7 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(picker.getByRole('link').first()).toBeFocused();
       for (const [index, runtime] of LAB_RUNTIME_GROUPS.entries()) {
         const choice = picker.getByRole('link').nth(index);
-        const count = [24, 3, 4, 4, 4, 4][index];
+        const count = [25, 3, 4, 4, 4, 4][index];
         const id = 'learn-lab-runtime-' + runtime.id;
         await expect(choice).toHaveAccessibleName(new RegExp(runtime.label.replace('.', '\\.')));
         expect((await choice.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -852,16 +853,16 @@ for (const javaScriptEnabled of [true, false]) {
       let downloads = 0;
       page.on('download', () => downloads++);
       await page.goto('/learn#learn-local-labs');
-      const directory = page.getByRole('region', { name: 'مختبرات برمجية للتشغيل المحلي (43)' });
-      const toggle = directory.getByText('عندك مشكلة محددة؟ اختَر سؤالًا من (33)', { exact: true });
+      const directory = page.getByRole('region', { name: 'مختبرات برمجية للتشغيل المحلي (44)' });
+      const toggle = directory.getByText('عندك مشكلة محددة؟ اختَر سؤالًا من (34)', { exact: true });
       const nav = directory.getByRole('navigation', { name: 'اختَر المختبر من المشكلة', includeHidden: true });
       await expect(nav).toBeHidden();
       await expect(toggle).toHaveCSS('cursor', 'pointer');
       await toggle.press('Enter');
       await expect(toggle).toBeFocused();
-      await expect(nav.getByRole('link')).toHaveCount(33);
+      await expect(nav.getByRole('link')).toHaveCount(34);
       for (const [index, group] of LOCAL_LAB_QUESTION_GROUPS.entries()) {
-        const count = [13, 8, 6, 6][index];
+        const count = [13, 9, 6, 6][index];
         const region = nav.getByRole('region', { name: group.label + ' (' + count + ')' });
         await expect(region.getByRole('link')).toHaveCount(count);
         const expected = LOCAL_LAB_STARTING_QUESTIONS.filter(item => item.group === group.id).map(item => '#learn-lab-' + item.slug);
@@ -898,23 +899,23 @@ for (const javaScriptEnabled of [true, false]) {
 }
 
 for (const javaScriptEnabled of [true, false]) {
-  test(`numbered lab shortcuts reveal and focus all 43 cards (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+  test(`numbered lab shortcuts reveal and focus all 44 cards (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
     const context = await browser.newContext({ baseURL, viewport: { width: 320, height: 800 }, javaScriptEnabled });
     try {
       const page = await context.newPage();
       let downloads = 0;
       page.on('download', () => downloads++);
       await page.goto('/learn#learn-local-labs');
-      const directory = page.getByRole('region', { name: 'مختبرات برمجية للتشغيل المحلي (43)' });
-      const toggle = directory.getByText('بتعرف رقم الموضوع؟ اختَر من (43) مختبر', { exact: true });
+      const directory = page.getByRole('region', { name: 'مختبرات برمجية للتشغيل المحلي (44)' });
+      const toggle = directory.getByText('بتعرف رقم الموضوع؟ اختَر من (44) مختبر', { exact: true });
       const nav = directory.getByRole('navigation', { name: 'اختَر المختبر حسب رقم الموضوع', includeHidden: true });
       await expect(nav).toBeHidden();
       expect((await toggle.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await toggle.press('Enter');
       await expect(toggle).toBeFocused();
-      await expect(nav.getByRole('link')).toHaveCount(43);
+      await expect(nav.getByRole('link')).toHaveCount(44);
       await expect(toggle.locator('..')).toContainText('وليست أرقام محاضرات الإنتاج');
-      const numbers = ['01','02','03','04','05','06','08','09','11','12','14','24','26','27','30','31','32','33','34','35','36','37','38','39','40','41','42','43','44','45','46','47','48','49','50','51','52','53','54','55','56','57','58'];
+      const numbers = ['01','02','03','04','05','06','08','09','11','12','13','14','24','26','27','30','31','32','33','34','35','36','37','38','39','40','41','42','43','44','45','46','47','48','49','50','51','52','53','54','55','56','57','58'];
       expect(await nav.locator('a > span:first-child bdi').allTextContents()).toEqual(numbers);
       for (const [index, lab] of LOCAL_LABS.entries()) {
         const shortcut = nav.getByRole('link').nth(index);
