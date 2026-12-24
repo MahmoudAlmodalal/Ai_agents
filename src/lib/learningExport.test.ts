@@ -1,3 +1,4 @@
+import { STANDALONE_PYTHON_LABS, standalonePythonLab, standalonePythonLabArchivePath } from '@/src/data/standalonePythonLabs';
 import { STANDALONE_BROWSER_LABS, standaloneBrowserLab, standaloneBrowserLabArchivePath } from '@/src/data/standaloneBrowserLabs';
 import { AGENT_TASK_REVIEW_FILENAME, AGENT_TASK_REVIEW_STEPS, AGENT_TASK_REVIEW_TEXT } from '../data/agentTaskReview';
 import { LAB_EVIDENCE_ACTIVITY_FILENAME, LAB_EVIDENCE_HOST_TEXT, LAB_EVIDENCE_ROUNDS } from '../data/labEvidenceActivity';
@@ -824,4 +825,39 @@ test('both archives include only exact validated standalone browser HTML files a
   assert.deepEqual(JSON.parse(readTextFile(partial, 'resources/availability-manifest.json')).includedStandaloneBrowserLabs, []);
   assert.ok(!partial.some(item => item.path === standaloneBrowserLabArchivePath(file)));
   assert.doesNotMatch(readTextFile(partial, 'index.html'), /افتح ملف المختبر المرفق/);
+});
+
+test('both archives package reviewed Python files separately from HTML and other copied labs', () => {
+  const topics = getAllTopics().filter(topic => STANDALONE_PYTHON_LABS.some(lab => lab.slug === topic.slug));
+  const publicFiles = buildCourseMaterialsExportFiles(snapshot().generatedAt, topics, [], [], []);
+  const personalFiles = buildLearningExportFiles(snapshot(), topics, [], [], []);
+  const entries = topics.map(topic => standalonePythonLab(topic.slug, topic.htmlContent)!);
+  const expected = entries.map(file => ({
+    topicSlug: file.slug, anchor: file.anchor, filename: file.filename,
+    path: standalonePythonLabArchivePath(file), source: 'exact-authored-lesson-code', runtime: 'python', execution: 'manual-terminal',
+  }));
+  for (const files of [publicFiles, personalFiles]) {
+    const manifest = JSON.parse(readTextFile(files, 'resources/availability-manifest.json'));
+    assert.deepEqual(manifest.includedStandalonePythonLabs, expected);
+    assert.deepEqual(manifest.includedStandaloneBrowserLabs, []);
+    assert.equal(manifest.includedLocalLabExamples.length, entries.length);
+    for (const file of entries) {
+      assert.equal(readTextFile(files, standalonePythonLabArchivePath(file)), file.source);
+      const reader = readTextFile(files, `course/topics/${file.slug}/lesson.html`);
+      assert.ok(reader.includes(`href="./labs/${file.filename}"`));
+      assert.match(reader, /فتح المصدر لا ينفّذه/);
+      assert.doesNotMatch(reader, /<script\b/);
+    }
+  }
+  const index = readTextFile(publicFiles, 'index.html');
+  assert.match(index, /يتوفر أيضًا 12 ملف Python تدريبي مستقل/);
+  for (const file of entries) assert.ok(index.includes(`href="./${standalonePythonLabArchivePath(file)}"`));
+  const one = topics[0];
+  const file = entries[0];
+  const partial = buildCourseMaterialsExportFiles(snapshot().generatedAt, [
+    { ...one, htmlContent: one.htmlContent.replace(`id="${file.anchor}"`, 'id="missing"') },
+  ], [], [], []);
+  assert.deepEqual(JSON.parse(readTextFile(partial, 'resources/availability-manifest.json')).includedStandalonePythonLabs, []);
+  assert.ok(!partial.some(item => item.path === standalonePythonLabArchivePath(file)));
+  assert.doesNotMatch(readTextFile(partial, 'index.html'), /افتح مصدر Python المرفق/);
 });

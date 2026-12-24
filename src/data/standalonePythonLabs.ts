@@ -24,3 +24,7 @@ export function standalonePythonLab(slug: string | undefined, html: string) {
   if (!source || !/^(?:#|import |from |def )/.test(source)) return null;
   return { ...entry, source, dataUrl: authoredLabDataUrl(source) };
 }
+
+export function standalonePythonLabArchivePath(file: Pick<typeof STANDALONE_PYTHON_LABS[number], 'slug' | 'filename'>) {
+  return `course/topics/${file.slug}/labs/${file.filename}`;
+}

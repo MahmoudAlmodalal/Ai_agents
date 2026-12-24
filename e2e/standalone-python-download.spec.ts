@@ -1,3 +1,4 @@
+import { pathToFileURL } from 'node:url';
 import { expect, test } from '@playwright/test';
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
@@ -63,3 +64,73 @@ for (const javaScriptEnabled of [true, false]) {
     } finally { await context.close(); }
   });
 }
+
+test('both extracted archives include reviewed Python lab files and the public directory links to the sources', async ({ page, browser }, testInfo) => {
+  const { standalonePythonLabArchivePath } = await import('../src/data/standalonePythonLabs');
+  await page.goto('/dashboard');
+  const roots: string[] = [];
+  for (const name of ['تنزيل مواد المسار فقط', 'تنزيل الحزمة مع سجلاتي']) {
+    const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name, exact: true }).click()]);
+    const root = testInfo.outputPath('archive-' + roots.length);
+    const extracted = spawnSync('python3', ['-m', 'zipfile', '-e', await download.path(), root], { encoding: 'utf8' });
+    expect(extracted.status, extracted.stderr).toBe(0);
+    roots.push(root);
+  }
+  const context = await browser.newContext({ offline: true, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  await context.route(/^https?:/, route => route.abort());
+  try {
+    const reader = await context.newPage();
+    const directory = testInfo.outputPath('isolated-python');
+    mkdirSync(directory, { recursive: true });
+    for (const root of roots) {
+      const manifest = JSON.parse(readFileSync(root + '/resources/availability-manifest.json', 'utf8'));
+      expect(manifest.includedStandalonePythonLabs).toHaveLength(12);
+      expect(manifest.includedStandaloneBrowserLabs).toHaveLength(9);
+      for (const [i, lab] of STANDALONE_PYTHON_LABS.entries()) {
+        const path = standalonePythonLabArchivePath(lab);
+        expect(manifest.includedStandalonePythonLabs).toContainEqual({
+          topicSlug: lab.slug, anchor: lab.anchor, filename: lab.filename, path,
+          source: 'exact-authored-lesson-code', runtime: 'python', execution: 'manual-terminal',
+        });
+        const bytes = readFileSync(root + '/' + path);
+        await reader.goto(pathToFileURL(root + '/course/topics/' + lab.slug + '/lesson.html').href + '#' + lab.anchor);
+        const section = reader.locator(`[aria-labelledby="${lab.anchor}"]`);
+        expect(bytes).toEqual(Buffer.from((await section.locator('pre code').textContent())!, 'utf8'));
+        const link = section.getByRole('link', { name: 'افتح مصدر Python المرفق: ' + lab.filename, exact: true });
+        await expect(link).toHaveAttribute('href', './labs/' + lab.filename);
+        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await expect(section).toContainText('فتح المصدر لا ينفّذه');
+        if (root === roots[1]) {
+          expect(bytes).toEqual(readFileSync(roots[0] + '/' + path));
+          continue;
+        }
+        const index = pathToFileURL(root + '/index.html').href;
+        await reader.goto(index + '#archive-local-labs');
+        const fileLink = reader.getByRole('region', { name: 'مختبرات التشغيل المحلي (56)' }).getByRole('link', { name: 'افتح مصدر Python المرفق: ' + lab.filename, exact: true });
+        await expect(fileLink).toHaveAttribute('href', './' + path);
+        expect((await fileLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        if (i === 0) {
+          const destination = pathToFileURL(root + '/' + path).href;
+          const opened = Promise.any([
+            reader.waitForEvent('download', { timeout: 6000 }).then(file => ({ kind: 'download' as const, file })),
+            reader.waitForURL(destination, { timeout: 6000 }).then(() => ({ kind: 'document' as const })),
+          ]);
+          await fileLink.press('Enter');
+          const result = await opened;
+          if (result.kind === 'download') expect(readFileSync(await result.file.path())).toEqual(bytes);
+          else await expect(reader.locator('body')).toContainText(bytes.toString('utf8').split('\n')[0]);
+        }
+        const file = directory + '/' + lab.filename;
+        writeFileSync(file, bytes);
+        const result = spawnSync('python3', ['-I', file], {
+          cwd: directory, encoding: 'utf8', timeout: 5000, env: { NODE_ENV: 'test', PATH: process.env.PATH!, HOME: directory },
+        });
+        expect(result.status, result.stderr).toBe(0);
+        const lines = result.stdout.trim().split('\n');
+        expect(lines).toHaveLength(expected[i][0]);
+        expect(lines.at(-1)).toBe(expected[i][1]);
+        expect(readdirSync(directory).sort()).toEqual(STANDALONE_PYTHON_LABS.slice(0, i + 1).map(item => item.filename).sort());
+      }
+    }
+  } finally { await context.close(); }
+});

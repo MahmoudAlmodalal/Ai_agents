@@ -23,6 +23,7 @@ import { MERMAID_MEANING_TOPIC, MERMAID_MEANING_EXAMPLES, mermaidMeaningArchiveP
 import { PLANTUML_TRAINING_SOURCES, plantUmlSourceArchivePath, plantUmlSourceDataUrl } from '@/src/data/plantumlTrainingSources';
 import { includedDiagramSourceExercises } from '@/src/data/diagramSourceExercises';
 import { standaloneBrowserLab, standaloneBrowserLabArchivePath } from '@/src/data/standaloneBrowserLabs';
+import { standalonePythonLab, standalonePythonLabArchivePath } from '@/src/data/standalonePythonLabs';
 
 export interface LearningExportSnapshot {
   schemaVersion: 1;
@@ -165,8 +166,15 @@ function standaloneLesson(topic: TopicItem, included: ReadonlyMap<string, TopicI
   if (standalone && exampleIds.has(standalone.anchor)) {
     const heading = new RegExp('(<h4\\b[^>]*\\sid="' + standalone.anchor + '"[^>]*>[\\s\\S]*?<\\/h4>)');
     const launch = '<aside aria-label="ملف المختبر المرفق"><p>هذا ملف HTML تدريبي مستقل مطابق للكود أدناه. فتح الملف يدويًا في المتصفح يعرض العينة وقد يشغّل JavaScript المحلية إذا كانت مفعّلة؛ قراءة الشرح وحدها لا تشغّل المختبر.</p>' +
-      '<a class="back-link worksheet-file-link" href="./labs/' + escapeHtmlAttribute(standalone.filename) + '" aria-label="افتح ملف المختبر المرفق: ' + escapeHtmlAttribute(standalone.filename) + '">افتح ملف التدريب: <bdi dir="ltr">' + escapeHtmlText(standalone.filename) + '</bdi></a></aside>';
+      '<a data-archive-source="true" class="back-link worksheet-file-link" href="./labs/' + escapeHtmlAttribute(standalone.filename) + '" aria-label="افتح ملف المختبر المرفق: ' + escapeHtmlAttribute(standalone.filename) + '">افتح ملف التدريب: <bdi dir="ltr">' + escapeHtmlText(standalone.filename) + '</bdi></a></aside>';
     authoredMarkup = authoredMarkup.replace(heading, (_, original: string) => original + launch);
+  }
+  const python = standalonePythonLab(topic.slug, topic.htmlContent);
+  if (python && exampleIds.has(python.anchor)) {
+    const heading = new RegExp('(<h4\\b[^>]*\\sid="' + python.anchor + '"[^>]*>[\\s\\S]*?<\\/h4>)');
+    const link = '<aside aria-label="مصدر Python المرفق"><p>هذا ملف Python تدريبي مستقل مطابق للكود أدناه. فتح المصدر لا ينفّذه؛ اقرأ الكود وانسخ الملف إلى مجلد تدريب منفصل، ثم نفّذ أمر التشغيل في الشرح بنفسك.</p>' +
+      '<a data-archive-source="true" class="back-link worksheet-file-link" href="./labs/' + escapeHtmlAttribute(python.filename) + '" aria-label="افتح مصدر Python المرفق: ' + escapeHtmlAttribute(python.filename) + '">افتح مصدر التدريب: <bdi dir="ltr">' + escapeHtmlText(python.filename) + '</bdi></a></aside>';
+    authoredMarkup = authoredMarkup.replace(heading, (_, original: string) => original + link);
   }
   if (lab) {
     const directoryReturn = group ? `<a href="../../../index.html#${archiveLabRowId(topic.slug)}">ارجع لنفس المختبر في فهرس الحزمة</a>` : '';
@@ -491,6 +499,7 @@ function buildCourseMaterialContents(
   const includedTopics = new Map(topics.map(topic => [topic.slug, topic]));
   const labs = includedLocalLabs(topics);
   const standaloneFiles = topics.flatMap(topic => { const file = standaloneBrowserLab(topic.slug, topic.htmlContent); return file ? [file] : []; });
+  const pythonFiles = topics.flatMap(topic => { const file = standalonePythonLab(topic.slug, topic.htmlContent); return file ? [file] : []; });
   if (labs.length) files.push({ path: localLabLogResource.path, contents: LOCAL_LAB_LOG });
   if (hasLabEvidenceRounds(labs)) files.push({ path: labEvidenceHostResource.path, contents: LAB_EVIDENCE_HOST_TEXT });
   if (hasAgentTaskReviewLabs(labs)) files.push({ path: agentTaskReviewResource.path, contents: AGENT_TASK_REVIEW_TEXT });
@@ -519,6 +528,7 @@ function buildCourseMaterialContents(
     }
   }
   for (const file of standaloneFiles) files.push({ path: standaloneBrowserLabArchivePath(file), contents: file.source });
+  for (const file of pythonFiles) files.push({ path: standalonePythonLabArchivePath(file), contents: file.source });
   for (const content of learningContents) {
     files.push({ path: `course/learning-content/${content.topicSlug}.json`, contents: JSON.stringify(content, null, 2) });
   }
@@ -629,6 +639,10 @@ function buildCourseMaterialContents(
       topicSlug: file.slug, anchor: file.anchor, filename: file.filename, path: standaloneBrowserLabArchivePath(file),
       source: 'exact-authored-lesson-code', runtime: 'browser', execution: 'manual-open',
     })),
+    includedStandalonePythonLabs: pythonFiles.map(file => ({
+      topicSlug: file.slug, anchor: file.anchor, filename: file.filename, path: standalonePythonLabArchivePath(file),
+      source: 'exact-authored-lesson-code', runtime: 'python', execution: 'manual-terminal',
+    })),
     includedProductionWorksheets: productionWorksheetResources,
     includedPortfolioEvidenceIndex: portfolioEvidenceResource,
     referenceTemplates: templateAvailability,
@@ -649,6 +663,10 @@ function courseArchiveIndex(groups: CourseArchiveGroup[], includePracticeSheet: 
   const diagramSources = includedDiagramSourceExercises(groups.flatMap(group => group.topics));
   const standaloneFiles = new Map<string, NonNullable<ReturnType<typeof standaloneBrowserLab>>>(groups.flatMap(group => group.topics).flatMap(topic => {
     const file = standaloneBrowserLab(topic.slug, topic.htmlContent);
+    return file ? [[file.slug, file] as const] : [];
+  }));
+  const pythonFiles = new Map<string, NonNullable<ReturnType<typeof standalonePythonLab>>>(groups.flatMap(group => group.topics).flatMap(topic => {
+    const file = standalonePythonLab(topic.slug, topic.htmlContent);
     return file ? [[file.slug, file] as const] : [];
   }));
   const runtimeGroups = localLabRuntimeGroups(labs);
@@ -810,7 +828,11 @@ ${returnToSections}
 </section>` : ''}
  ${labs.length ? `<section class="archive-group" aria-labelledby="archive-local-labs">
 <h2 id="archive-local-labs" tabindex="-1">مختبرات التشغيل المحلي (${labs.length})</h2>
-<p>هاي أمثلة بكود كامل موجود داخل شروحات الدروس المرفقة. ${standaloneFiles.size ? `يتوفر أيضًا ${standaloneFiles.size} ملف HTML تدريبي مستقل مطابق للكود؛ افتح الملف يدويًا بعد قراءة الشرح، أما بقية المختبرات فانسخ الكود إلى ملف تدريبي جديد.` : 'ليست ملفات تنفيذ مستقلة. افتح الرابط واقرأ تعليمات المختبر وحدّد الكود للنسخ إلى ملف تدريبي جديد.'} لازم تكون الأداة المطلوبة مثبّتة على جهازك؛ بعض المختبرات تحتاج مشروع تدريب مهيأ بالاعتماديات. فتح رابط الشرح لا يشغّل شيئًا، والتجربة لا تثبت إنك اختبرت مشروعك.</p>
+<p>هاي أمثلة بكود كامل موجود داخل شروحات الدروس المرفقة. ${standaloneFiles.size || pythonFiles.size ? [
+  standaloneFiles.size ? `يتوفر أيضًا ${standaloneFiles.size} ملف HTML تدريبي مستقل مطابق للكود؛ افتح الملف يدويًا بعد قراءة الشرح.` : '',
+  pythonFiles.size ? `يتوفر أيضًا ${pythonFiles.size} ملف Python تدريبي مستقل مطابق للكود؛ انسخه إلى مجلد تدريب منفصل وشغّله يدويًا من Terminal بعد قراءة الشرح.` : '',
+  'أما بقية المختبرات فانسخ الكود إلى ملف تدريبي جديد.',
+].filter(Boolean).join(' ') : 'ليست ملفات تنفيذ مستقلة. افتح الرابط واقرأ تعليمات المختبر وحدّد الكود للنسخ إلى ملف تدريبي جديد.'} لازم تكون الأداة المطلوبة مثبّتة على جهازك؛ بعض المختبرات تحتاج مشروع تدريب مهيأ بالاعتماديات. فتح رابط الشرح لا يشغّل شيئًا، والتجربة لا تثبت إنك اختبرت مشروعك.</p>
 ${starterLabs.length ? `<section class="archive-group" aria-labelledby="archive-first-lab">
 <h3 id="archive-first-lab" tabindex="-1">جرّب مختبرًا صغيرًا قبل مشروعك</h3>
 <p>هاي خيارات بداية من الملفات المتوفرة في هذه الحزمة. اقرأ البطاقة والكود قبل التشغيل؛ اختَر الأداة المثبّتة عندك بدل تثبيت كل الأدوات.</p>
@@ -852,6 +874,10 @@ ${group.commands.length ? `<details><summary>كيف أتأكّد من أدوات
 ${standaloneFiles.has(lab.slug) ? (() => {
   const file = standaloneFiles.get(lab.slug)!;
   return `<a class="back-link worksheet-file-link" href="./${escapeHtmlAttribute(standaloneBrowserLabArchivePath(file))}" aria-label="افتح ملف المختبر المرفق: ${escapeHtmlAttribute(file.filename)}">افتح ملف التدريب: <bdi dir="ltr">${escapeHtmlText(file.filename)}</bdi></a><p>يفتح ملف HTML نفسه؛ اقرأ الشرح أولًا.</p>`;
+})() : ''}
+${pythonFiles.has(lab.slug) ? (() => {
+  const file = pythonFiles.get(lab.slug)!;
+  return `<a class="back-link worksheet-file-link" href="./${escapeHtmlAttribute(standalonePythonLabArchivePath(file))}" aria-label="افتح مصدر Python المرفق: ${escapeHtmlAttribute(file.filename)}">افتح مصدر التدريب: <bdi dir="ltr">${escapeHtmlText(file.filename)}</bdi></a><p>مصدر Python نصي لا ينفّذ نفسه؛ راجع تعليمات التشغيل أولًا.</p>`;
 })() : ''}
 </li>`).join('')}</ul>
 <a class="back-link" href="#archive-local-labs">ارجع لاختيار البيئة</a>
@@ -927,7 +953,11 @@ export function buildCourseMaterialsExportFiles(
         '- افتح مسودات Markdown من الفهرس أو في `resources/project-drafts/`. هي ملفات بداية فارغة من بيانات مشروعك، وليست القوالب المرجعية الأربعة عشر.',
         '- قوالب المحاضرات ١٤–٢٠ موجودة في الفهرس وفي `resources/production-worksheets/`، دون المحاضرات التفاعلية نفسها.',
         '- فهرس أدلة ملف الإنجاز الفارغ ملف منفصل في ' + portfolioEvidenceResource.path + '، ويمكن فتحه من الفهرس قرب القوالب السبعة.',
-        ...(availability.includedLocalLabExamples.length ? ['- فهرس مختبرات التشغيل المحلي يوصلك للكود داخل الدروس المرفقة. ' + (availability.includedStandaloneBrowserLabs.length ? `توجد ${availability.includedStandaloneBrowserLabs.length} ملفات HTML تدريبية مستقلة في مجلدات labs داخل الدروس؛ افتحها يدويًا بعد قراءة التعليمات. انسخ كود المختبرات الأخرى إلى ملفات تدريبية جديدة.` : 'انسخ الكود إلى ملف تدريبي جديد بعد قراءة التعليمات؛ لا توجد ملفات تنفيذ مستقلة.') + ' قالب تسجيل التجربة الفارغ متاح في ' + localLabLogResource.path + '.'] : []),
+        ...(availability.includedLocalLabExamples.length ? ['- فهرس مختبرات التشغيل المحلي يوصلك للكود داخل الدروس المرفقة. ' + (availability.includedStandaloneBrowserLabs.length || availability.includedStandalonePythonLabs.length ? [
+          availability.includedStandaloneBrowserLabs.length ? `توجد ${availability.includedStandaloneBrowserLabs.length} ملفات HTML تدريبية مستقلة في مجلدات labs داخل الدروس؛ افتحها يدويًا بعد قراءة التعليمات.` : '',
+          availability.includedStandalonePythonLabs.length ? `توجد ${availability.includedStandalonePythonLabs.length} ملفات Python تدريبية مستقلة في مجلدات labs؛ انسخها إلى مجلد تدريب وشغّلها يدويًا حسب تعليمات الدرس.` : '',
+          'انسخ كود المختبرات الأخرى إلى ملفات تدريبية جديدة.',
+        ].filter(Boolean).join(' ') : 'انسخ الكود إلى ملف تدريبي جديد بعد قراءة التعليمات؛ لا توجد ملفات تنفيذ مستقلة.') + ' قالب تسجيل التجربة الفارغ متاح في ' + localLabLogResource.path + '.'] : []),
         ...(localLabStarterOptions(includedLocalLabs(topics)).length ? ['- افتح خيار «ابدأ بمختبر صغير حسب الأداة المتوفرة» في الفهرس؛ اختَر تجربة واحدة وسجّل المتوقع والمرصود أو لم يُنفّذ. لا تعتبر التدريب فحصًا لمشروعك.'] : []),
         ...(availability.includedLabEvidenceHostCard ? ['- نشاط مزاد الدليل: بطاقة المدرب بأسئلة ومفتاح إجابة في ' + labEvidenceHostResource.path + '.'] : []),
         ...(availability.includedAgentTaskReview ? ['- مراجعة مهمة وكيل واحدة: حالة تدريبية وأسئلة ومفتاح مراجعة في ' + agentTaskReviewResource.path + '.'] : []),
@@ -997,7 +1027,7 @@ export function buildLearningExportFiles(
       '- افتح `learner-data/activity-summary.md` لمراجعة ملخّص النشاط. تفاصيل السجلات وحالة قراءتها في `learner-data/records.json`؛ راجعها قبل مشاركة أي دليل.',
       '- ممكن تلاقي نص التخصيص نفسه في `prompts/customized/` وداخل `learner-data/records.json`. حذف ملف النص لا يزيله من السجلات. لمشاركة مواد الدورة، نزّل حزمة مواد المسار فقط من لوحة تعلّمي. لمشاركة دليل شغلك، افصل الملف المصرّح به وراجعه بدل إرسال الحزمة الخاصة.',
       '- الدروس المرفقة مجمّعة داخل `course/topics/`. فهرس `index.html` خاص بحزمة مواد المسار فقط، ومش مرفق بهالحزمة.',
-      '- إذا ظهر رابط «افتح ملف المختبر المرفق» داخل درس، فهذا ملف HTML تدريبي مستقل داخل مجلد labs. افتحه يدويًا بعد قراءة التعليمات؛ بقية المختبرات تُنسخ من الشرح.',
+      '- إذا ظهر رابط «افتح ملف المختبر المرفق» داخل درس، فهذا ملف HTML تدريبي مستقل داخل مجلد labs. وإذا ظهر «افتح مصدر Python المرفق»، انسخ المصدر إلى مجلد تدريب منفصل وشغّله يدويًا حسب تعليمات الدرس؛ بقية المختبرات تُنسخ من الشرح.',
       '- راجع `resources/availability-manifest.json` لمعرفة المواد المتاحة والملفات غير المتوفرة.',
       '',
       `حالة سجلات التخزين: ${hasUnavailableStorage ? 'جزئية أو غير مؤكدة؛ راجع learner-data/records.json' : 'قُرئت مصادر السجلات المحلية'}.`,
