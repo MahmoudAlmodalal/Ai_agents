@@ -139,6 +139,69 @@ LIMIT 20;</code></pre>
     </div>
   </div>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="db-index-plan-proof">
+    <h4 id="db-index-plan-proof" class="text-lg font-black">مختبر الفهرس: البحث وحده مش نفس البحث والترتيب</h4>
+    <p class="mt-2 leading-7">نعمل 1000 طلب تمثيلي في SQLite: كل عاشر طلب بحالة pending، وبعض الطلبات لها نفس وقت الإنشاء التدريبي <bdi dir="ltr"><code>created_tick</code></bdi>. نطلب أحدث 20 طلبًا معلقًا، ونفصل تعادل الوقت بالمعرّف تنازليًا. بدنا نقارن الخطة نفسها على البيانات والاستعلام نفسيهما: بلا فهرس إضافي، ثم فهرس على الحالة فقط، ثم فهرس مركّب يدعم الحالة والترتيب.</p>
+    <p class="mt-2 leading-7"><strong>توقّع قبل التشغيل:</strong> إذا ظهر في الخطة أن المحرك يستخدم فهرسًا للحالة، هل هذا يعني أنه لا يحتاج ترتيب النتائج؟ وهل الفهرس المركّب لازم يغيّر النتائج؟</p>
+    <p class="mt-2 leading-7">انسخ المقطع إلى ملف تدريبي جديد <bdi dir="ltr"><code>index_plan_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python index_plan_lab.py</code></bdi> (Python 3.11+، دون <code dir="ltr">-O</code>). ينشئ قاعدة في الذاكرة فقط، ويزيل فهرس الحالة التدريبي قبل بناء المركّب للمقارنة. لا يتصل بقاعدة مشروعك ولا يحتاج حزمًا خارجية. تعطيل cache للعبارات هنا يجعل كل خطة تُحضّر من جديد بعد تغيير الفهرس.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / SQLite · index_plan_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر مقارنة خطة الفهرس">نسخ</button></div>
+      <pre class="code-content"><code>import sqlite3
+from contextlib import closing
+
+fixture = [
+    (i, "pending" if i % 10 == 0 else "approved", i // 20)
+    for i in range(1, 1001)
+]
+query = (
+    "SELECT id, status, created_tick FROM loans WHERE status = ? "
+    "ORDER BY created_tick DESC, id DESC LIMIT ?"
+)
+args = ("pending", 20)
+expected = [(i, "pending", i // 20) for i in range(1000, 800, -10)]
+print("SQLite:", sqlite3.sqlite_version)
+
+with closing(sqlite3.connect(":memory:", cached_statements=0)) as db:
+    db.execute(
+        "CREATE TABLE loans (id INTEGER PRIMARY KEY, "
+        "status TEXT NOT NULL, created_tick INTEGER NOT NULL)"
+    )
+    db.executemany("INSERT INTO loans VALUES (?, ?, ?)", fixture)
+    db.commit()
+
+    def inspect(label):
+        plan = db.execute("EXPLAIN QUERY PLAN " + query, args).fetchall()
+        rows = db.execute(query, args).fetchall()
+        assert rows == expected
+        print(label)
+        for node in plan:
+            print(" ", node[3])
+        print("rows:", len(rows), "first:", rows[0][0],
+              "last:", rows[-1][0], "exact match:", rows == expected)
+
+    inspect("baseline")
+    db.execute("CREATE INDEX idx_status ON loans(status)")
+    inspect("status only")
+    db.execute("DROP INDEX idx_status")
+    db.execute(
+        "CREATE INDEX idx_status_order "
+        "ON loans(status, created_tick DESC, id DESC)"
+    )
+    inspect("composite")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">كيف تقرأ الخطط الثلاث المتوقعة؟</summary>
+      <ol class="mt-3 grid gap-2 text-sm leading-7 list-none">
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>بلا فهرس إضافي:</strong> نتوقع <bdi dir="ltr"><code>SCAN loans</code></bdi> مع <bdi dir="ltr"><code>TEMP B-TREE FOR ORDER BY</code></bdi> (ترتيب مؤقت).</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>فهرس الحالة:</strong> نتوقع <bdi dir="ltr"><code>SEARCH ... idx_status</code></bdi> لتحديد الطلبات المعلقة، لكن خطوة الترتيب المؤقت تبقى.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>الفهرس المركّب:</strong> نتوقع <bdi dir="ltr"><code>SEARCH ... idx_status_order</code></bdi> دون خطوة ترتيب مؤقت؛ ضمن هذا الاستعلام يغطي الفهرس أيضًا الأعمدة المقروءة.</li>
+      </ol>
+      <p class="mt-2 leading-7">في كل حالة نتوقع نفس 20 صفًا بالكامل: أول معرّف 1000 وآخر معرّف 810. التأكيد يفحص كل معرّف وحالة ووقت وترتيب، مش العدد فقط. سجّل النص الفعلي للخطة وإصدار SQLite؛ قد تختلف صياغتها أو يختار المحرك خطة مختلفة حسب الإصدار والإحصاءات والبيانات، لذلك لا نعتمد على تحليل نص الخطة في التطبيق.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>حدود الدليل:</strong> فحصنا خطة SQLite لاستعلام قراءة واحد، لا وقت التنفيذ ولا خطة PostgreSQL أو كلفة تحديث الفهرس أو مساحة التخزين. غياب الترتيب المؤقت لا يثبت سرعة الشاشة. في مشروعك جرّب الفهرس الموافق لاستعلامك على بيانات اختبار ممثلة، وقارن النتائج والخطة والزمن وكلفة الكتابة قبل اعتماده. <a href="https://www.sqlite.org/eqp.html" class="underline">مرجع قراءة خطة SQLite</a> · <a href="https://www.sqlite.org/queryplanner.html" class="underline">مرجع الفهارس والبحث والترتيب</a>.</p>
+    <!-- reader-example-return:db-index-plan-proof -->
+  </section>
+
   <div class="content-block mt-8">
     <h3>4. افحص التزامن فقط عندما يظهر الاختناق تحت حمل ممثل</h3>
     <p>ارفع عدد الطلبات المتزامنة تدريجيًا حتى الحمل المتوقع الموثق، وراقب p95 ومعدل الأخطاء وانتظار حوض الاتصالات واستهلاك قاعدة البيانات والانتظار على الأقفال. زيادة الاتصالات لا تصلح تلقائيًا بطء SQL، وقد تزيد ضغط قاعدة البيانات. إذا لم يظهر اختناق قابل للتكرار عند الحمل المتوقع، سجّل القياس واترك الإعداد كما هو.</p>
@@ -423,7 +486,7 @@ export const t16Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist'],
     diagramCount: 0,
     promptCount: 0,
-    codeSnippetCount: 2,
+    codeSnippetCount: 3,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic47DatabasePerformanceHtml),
     htmlContent: topic47DatabasePerformanceHtml,

@@ -2137,7 +2137,12 @@ test.describe('production offline bundles', () => {
     await lab.getByRole('link', { name: 'ارجع للمثال الخاص بتحميل العلاقات في ORM' }).press('Enter');
     await expect(example.getByRole('heading')).toBeFocused();
     await expect(fresh.locator('.learning-reader-header time')).toHaveAttribute('datetime', /^PT[1-9]\d*M$/);
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
+
+    const indexLab = fresh.locator('#db-index-plan-proof').locator('..');
+    await indexLab.locator('summary').press('Enter');
+    await expect(indexLab.locator('details')).toContainText('خطوة الترتيب المؤقت تبقى');
+    await expect(indexLab.locator('pre code')).toContainText('assert rows == expected');
   });
 
   test('reopens the neutral prototype usability test example on mobile offline', async ({ page, context }) => {
