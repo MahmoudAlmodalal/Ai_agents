@@ -559,8 +559,13 @@ test.describe('production offline bundles', () => {
     await expect(outcomes).toContainText('معرّف الـ commit مطابق');
     await expect(outcomes).toContainText('الرابط القديم لم يفتح في المثال');
     await expect(outcomes).toContainText('لم يُفحص في المثال');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '7');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '8');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+    const clone = fresh.locator('#handoff-clean-clone-proof').locator('..');
+    await clone.locator('summary').press('Enter');
+    await expect(clone.locator('details')).toContainText('النسخة الأولى بقيت على معرّفها السابق');
+    await expect(clone.locator('pre code')).toContainText('first clone exact commit: report missing');
+
   });
 
   test('the saved Demo Day example identifies the version and fixture limits of the recording', async ({ page, context }) => {

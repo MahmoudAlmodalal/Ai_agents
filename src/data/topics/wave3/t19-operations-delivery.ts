@@ -238,6 +238,99 @@ const handoffHtml = `
     </details>
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="handoff-clean-clone-proof">
+    <h4 id="handoff-clean-clone-proof" class="text-lg font-black">مختبر التسليم: جرب رابط التقرير في نسختين من Git</h4>
+    <p class="mt-2 leading-7">خلّينا نجرّب المثال السابق فعليًا على مستودع مؤقت: README يربط <bdi dir="ltr"><code>docs/TEST_RESULTS.md</code></bdi>، والتقرير موجود عند المطوّر لكنه ما دخل أول commit. نعمل clone من المستودع التدريبي إلى مجلد مستقل، ثم نضيف التقرير الاصطناعي وحده إلى commit ثانٍ ونعيد الفحص في clone جديد.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> لو التقرير فتح عند المطوّر لكن بقي خارج Git، هل المراجع الذي فتح نفس commit يراه؟ وبعد إصلاح النسخة الجديدة، هل يتغيّر مجلد المراجع الأول تلقائيًا؟</p>
+    <p class="mt-2 leading-7">انسخ المقطع إلى ملف <bdi dir="ltr"><code>handoff_clone_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python handoff_clone_lab.py</code></bdi> على Linux/macOS/WSL مع Python 3.11+ وGit 2.32+، دون <code dir="ltr">-O</code>. ينشئ مستودعًا وفرع lab ونسختين جديدتين داخل TemporaryDirectory. لا يستخدم إعداد Git الشخصي أو هويتك أو مستودعك الفعلي، لا يوجد remote خارجي ولا push. التقرير النصي يعلن Not Run لأنه fixture تعليمي.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / Git · handoff_clone_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر نسخة التسليم النظيفة">نسخ</button></div>
+      <pre class="code-content"><code>import os
+import re
+import subprocess
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+with TemporaryDirectory(prefix="handoff-clone-") as folder:
+    root = Path(folder)
+    source = root / "source"
+    source.mkdir()
+    # No inherited Git repository, hooks, identity, or user config.
+    env = {
+        "PATH": os.environ["PATH"], "HOME": folder,
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_CONFIG_GLOBAL": str(root / "empty-gitconfig"),
+        "LC_ALL": "C",
+    }
+
+    def git(directory, *args):
+        result = subprocess.run(
+            ["git", "-C", str(directory), *args],
+            env=env, capture_output=True, text=True, check=True, timeout=10,
+        )
+        return result.stdout.strip()
+
+    def report_link(repo):
+        # Deliberately parse only the exact link in our known README fixture.
+        readme = (repo / "README.md").read_text(encoding="utf-8")
+        match = re.search(r"\\[Test results\\]\\(([^)]+)\\)", readme)
+        assert match and match.group(1) == "docs/TEST_RESULTS.md"
+        return repo / match.group(1)
+
+    template = root / "empty-template"
+    template.mkdir()
+    git(source, "init", "--quiet", "-b", "lab", "--template", str(template))
+    git(source, "config", "user.name", "Training")
+    git(source, "config", "user.email", "training@example.invalid")
+    (source / "README.md").write_text(
+        "# Handoff\\n[Test results](docs/TEST_RESULTS.md)\\n", encoding="utf-8"
+    )
+    (source / "docs").mkdir()
+    report_text = "# Training report\\nStatus: Not Run\\n"
+    report_link(source).write_text(report_text, encoding="utf-8")
+    git(source, "add", "--", "README.md")
+    git(source, "commit", "--quiet", "-m", "Add training README")
+    first = git(source, "rev-parse", "HEAD")
+    print("first commit:", first)
+    assert report_link(source).is_file()
+    print("developer report: present")
+    assert git(source, "ls-files", "--others", "--exclude-standard") == "docs/TEST_RESULTS.md"
+
+    review1 = root / "review-first"
+    git(root, "clone", "--quiet", "--no-hardlinks", str(source), str(review1))
+    assert git(review1, "rev-parse", "HEAD") == first
+    assert not report_link(review1).exists()
+    print("first clone exact commit: report missing")
+
+    # Only the known safe synthetic report enters the next commit.
+    git(source, "add", "--", "docs/TEST_RESULTS.md")
+    git(source, "commit", "--quiet", "-m", "Include training report")
+    second = git(source, "rev-parse", "HEAD")
+    assert second != first
+    print("second commit:", second)
+    review2 = root / "review-second"
+    git(root, "clone", "--quiet", "--no-hardlinks", str(source), str(review2))
+    assert git(review2, "rev-parse", "HEAD") == second
+    assert report_link(review2).read_text(encoding="utf-8") == report_text
+    print("second clone exact commit: report present | Not Run")
+    assert git(review1, "rev-parse", "HEAD") == first
+    assert not report_link(review1).exists()
+    print("first clone still unchanged")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">كيف نقرأ النتيجة مع معرّف النسخة؟</summary>
+      <ol class="mt-2 list-decimal list-inside space-y-2 text-sm leading-7">
+        <li>المطوّر يجد ملف التقرير، وGit يبيّن أنه غير متتبع.</li>
+        <li>النسخة الأولى تطابق معرّف commit الأول، وREADME موجود لكن وجهة الرابط غائبة.</li>
+        <li>بعد إضافة التقرير الآمن إلى commit ثاني، النسخة النظيفة الثانية تطابق المعرّف الجديد وتقرأ نفس المحتوى المتوقع: Not Run.</li>
+        <li>النسخة الأولى بقيت على معرّفها السابق والرابط غائب. لا يفترض المراجع التحديث لمجرد إنشاء commit جديد.</li>
+      </ol>
+      <p class="mt-2 leading-7">سجّل المعرّفين اللذين ظهرا والنتائج الفعلية. تحقق من الملف والمحتوى والنسخة، مش وجود README فقط. هذا المقطع يفحص رابط Markdown معروفًا في fixture؛ لا يدّعي أنه مدقق لكل أنواع الروابط.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>في مشروعك:</strong> افحص النسخة الفعلية التي وافقت تسلّمها، وراجع الملفات قبل الإضافة (لا تستخدم إضافة شاملة لاستدراك تقرير ناقص). إذا كان التقرير Ignored لحماية أسرار أو بيانات خاصة، لا تتجاوز الاستثناء؛ جهّز نسخة آمنة للمشاركة أو سجّل القيد. فتح الملف من clone محلي لا يثبت صلاحيات GitHub أو رفع النسخة أو صحة نتائج الاختبار أو تشغيل التطبيق. <a href="https://git-scm.com/docs/git-clone" class="underline">مرجع git clone</a> · <a href="https://git-scm.com/docs/git-ls-files" class="underline">مرجع فحص الملفات غير المتتبعة</a>.</p>
+    <!-- reader-example-return:handoff-clean-clone-proof -->
+  </section>
+
   <section id="handoff-three-deliverables" aria-labelledby="handoff-three-deliverables-title" class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5">
     <h3 id="handoff-three-deliverables-title" class="text-lg font-black">استلم الكود، بس هل استلم الموقع والنشر؟</h3>
     <p class="mt-2 text-sm leading-7">مثال افتراضي: فريق جديد يستلم نسخة BorrowHub وصفحة عرض مبنية بـ GitHub Pages. فتح رابط المستودع القديم لا يثبت أن رابط الصفحة ما زال يعمل. <a href="https://docs.github.com/en/repositories/creating-and-managing-repositories/transferring-a-repository" class="font-bold underline" target="_blank" rel="noopener noreferrer">توثيق GitHub لنقل المستودعات</a> يفرّق بين تحويل روابط المستودع وعدم تحويل روابط Pages المرتبطة به. سجّل كل نتيجة لحالها:</p>
@@ -379,7 +472,7 @@ export const t19Entries: TopicItem[] = [
     category: 'reference', categoryName: 'التشغيل والتسليم', stageTag: 'المرحلة النهائية · تسليم قابل للمراجعة',
     summary: 'جهّز README وحزمة تجمع وثائق المتطلبات والمخططات ودليل الاستخدام والتشغيل ونتائج فحص دقيقة. اربط كل ادعاء بدليل، واذكر Failed وNot Run والقيود، واحمِ الأسرار وبيانات المستخدمين.',
     tags: ['Handoff', 'README', 'Documentation', 'Runbook', 'QA Evidence', 'Secrets', 'Known Limitations'],
-    contentTypes: ['checklist', 'code'], diagramCount: 0, promptCount: 0, codeSnippetCount: 1, checklistCount: 6,
+    contentTypes: ['checklist', 'code'], diagramCount: 0, promptCount: 0, codeSnippetCount: 2, checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(handoffHtml), htmlContent: handoffHtml,
     goal: 'إعداد README.md وdocs/HANDOFF.md وdocs/TEST_RESULTS.md لتمكين مراجع من فهم المشروع وتشغيله ومراجعة وثائقه ونتائجه دون تخمين أو كشف أسرار.',
     prerequisites: ['وثائق المتطلبات والمخططات والتصميم ونتائج الفحص المتاحة.', 'دليل التشغيل وإجراءات بيئة الاستضافة إن توفرت (الموضوع 55).', 'معرفة ما يحق مشاركته من المستودع والحسابات والبيانات.'],
