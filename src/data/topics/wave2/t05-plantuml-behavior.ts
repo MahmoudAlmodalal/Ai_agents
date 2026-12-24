@@ -544,6 +544,64 @@ export const topic12Html = `
     <p class="leading-7 text-[var(--text-muted)]"><strong class="text-[var(--text-main)]">قبل اعتماد الرسم:</strong> اسأل «هل تستمر العملية لو اكتمل واحد فقط؟». لا تجعل مسارين بديلين ينتظر أحدهما الآخر، ولا تفترض التوازي إذا كان العمل الثاني يحتاج نتيجة الأول. الرسم يوضح اعتماد خطوات العمل، ولا يفرض أن البرنامج ينفذها على خيطين برمجيين.</p>
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="activity-join-local-lab">
+    <h4 id="activity-join-local-lab" class="text-lg font-black">مختبر محلي: متى تستمر بعد دمج أو مزامنة؟</h4>
+    <p class="mt-2 leading-7">طبّق المثال الافتراضي أعلاه: عند قرار إدخال المعرّف، تُختار طريقة واحدة (مسح أو إدخال يدوي) في المحاولة التدريبية. وفي التفريع المتوازي، نفترض أن فحص الجهاز وتجهيز البطاقة مطلوبان ويمكن اكتمالهما بأي ترتيب. لا ننقل هذه الإجراءات إلى BorrowHub كقواعد إضافية.</p>
+    <p class="mt-2 leading-7">تعامل مع كل حدث اكتمال باسم الفرع ومعرّف المحاولة، لا بالكميات فقط. لو وصلك حدث الفحص مرتين، ما يعني أن تجهيز البطاقة تم. ولو حدث تجهيز البطاقة في محاولة ثانية، لا يجوز ضمّه للمحاولة الأولى لتبدو مكتملة.</p>
+    <p class="mt-2 leading-7">انسخ الكود إلى ملف تدريبي جديد <bdi dir="ltr"><code>activity_join_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python activity_join_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). السجل والقرارات افتراضية في الذاكرة؛ <code dir="ltr">snapshot_complete</code> تعني أن قراءة أحداث المحاولة كاملة حتى لحظة الفحص، لا أن جميع الأعمال انتهت. لا يشغّل الكود خيوطًا متوازية أو خدمات أو عتادًا.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · activity_join_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر الدمج والمزامنة">نسخ</button></div>
+      <pre class="code-content"><code># Synthetic observations for one declared training run.
+RUN = "run-1"
+SCAN = (RUN, "scan")
+MANUAL = (RUN, "manual")
+INSPECT = (RUN, "inspect")
+CARD = (RUN, "card")
+
+def review(mode, selected, events, snapshot_complete):
+    if any(run != RUN for run, _ in events):
+        return "mixed-runs"
+    reached = {branch for _, branch in events}
+    if not snapshot_complete:
+        return "incomplete-evidence"
+    if mode == "merge":
+        if selected not in {"scan", "manual"}:
+            return "decision-unresolved"
+        if reached - {selected}:
+            return "unexpected-branch"
+        return "ready" if selected in reached else "waiting"
+    if mode == "join":
+        required = {"inspect", "card"}
+        if reached - required:
+            return "unexpected-branch"
+        return "ready" if required.issubset(reached) else "waiting"
+    return "unknown-mode"
+
+cases = [
+    ("scan-selected", "merge", "scan", [SCAN], True, "ready"),
+    ("manual-selected", "merge", "manual", [MANUAL], True, "ready"),
+    ("selected-not-done", "merge", "scan", [], True, "waiting"),
+    ("wrong-alternative", "merge", "scan", [MANUAL], True, "unexpected-branch"),
+    ("both-alternatives", "merge", "scan", [SCAN, MANUAL], True, "unexpected-branch"),
+    ("no-decision", "merge", None, [SCAN], True, "decision-unresolved"),
+    ("inspect-only", "join", None, [INSPECT], True, "waiting"),
+    ("duplicate-inspection", "join", None, [INSPECT, INSPECT], True, "waiting"),
+    ("both-in-reverse-order", "join", None, [CARD, INSPECT], True, "ready"),
+    ("different-runs", "join", None, [INSPECT, ("run-2", "card")], True, "mixed-runs"),
+    ("partial-snapshot", "join", None, [INSPECT], False, "incomplete-evidence"),
+]
+for name, mode, selected, events, snapshot_complete, expected in cases:
+    result = review(mode, selected, events, snapshot_complete)
+    assert result == expected, (name, result)
+    print(name, result, "product-test=not-run")</code></pre>
+    </div>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> الدمج يسمح بالاستمرار بعد المسار المختار فقط؛ لا ينتظر الفرع البديل غير المنفّذ. المزامنة تنتظر الفرعين المختلفين. وصول حدثين مكررين لا يكملها، ومجيء البطاقة قبل الفحص لا يمنعها إذا اكتمل الاثنان لنفس المحاولة. عند غياب القرار أو نقص قراءة السجل لا تحوّل المجهول إلى نجاح أو فشل.</p>
+    <p class="mt-2 leading-7">في نسختك التدريبية، بدّل <code dir="ltr">required.issubset(reached)</code> إلى <code dir="ltr">bool(reached)</code>؛ يفشل اختبار فحص واحد فقط. ثم أعد الشرط وجرّب اعتبار عدد مرات الوصول مساويًا لعدد الفروع المطلوبة؛ يفشل اختبار الفحص المكرر. هذه محاكاة اعتماد خطوات لا اختبار تزامن فعلي أو إثبات تسجيل تسليم.</p>
+    <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/diagrams/activity-diagram.md</code></bdi> حدّد عند كل نقطة هل تنتظر مسارًا واحدًا مسمّى أم كل الفروع المطلوبة، وما مصدر القاعدة، وكيف تميّز محاولتين مختلفتين. مثال الإرجاع في BorrowHub يدمج فرعي السليم والتالف عند إغلاق الإرجاع، لكن أثر كل فرع على توفر المعدة مختلف؛ لا تعمم زيادة المخزون. سجّل نتائج التنفيذ الفعلي لاحقًا، وكل هذه الحالات <bdi dir="ltr">product-test=not-run</bdi>.</p>
+    <p class="mt-2"><a href="#activity-alternative-or-parallel" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع إلى شرح القرار والدمج والمزامنة</a></p>
+    <!-- reader-example-return:activity-join-local-lab -->
+  </section>
+
   <!-- 3. Copyable Mermaid Activity Diagram Code -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">3. كود Mermaid الكامل لمخطط النشاط في BorrowHub</h3>

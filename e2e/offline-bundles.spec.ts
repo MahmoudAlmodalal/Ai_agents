@@ -969,7 +969,11 @@ test.describe('production offline bundles', () => {
     await expect(code).toContainText('تسجيل المسؤول التلف دون زيادة الكمية المتاحة');
     await expect(code).toContainText('إعادة القطعة السليمة إلى الكمية المتاحة');
     await expect(lesson).toContainText('وين ندمج فرعي الفحص؟');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
+    const lab = fresh.getByRole('region', { name: 'مختبر محلي: متى تستمر بعد دمج أو مزامنة؟' });
+    await expect(lab.locator('pre code')).toContainText('required.issubset(reached)');
+    await expect(lab.locator('pre code')).toContainText('mixed-runs');
+    await expect(lab).toContainText('وصول حدثين مكررين لا يكملها');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
 
