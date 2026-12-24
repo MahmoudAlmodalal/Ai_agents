@@ -76,7 +76,7 @@ test('home lab shortcuts include only existing authored anchors and no full dire
   const topics = getAllTopics();
   const labs = includedLocalLabs(topics);
   const projected = homeCatalogTopicsWithLabs(topics);
-  assert.equal(projected.filter(topic => topic.localLabAnchor).length, 37);
+  assert.equal(projected.filter(topic => topic.localLabAnchor).length, 38);
   assert.deepEqual(projected.filter(topic => topic.localLabAnchor).map(({ slug, localLabAnchor }) => [slug, localLabAnchor]),
     labs.map(({ slug, anchor }) => [slug, anchor]));
   for (const topic of projected) {

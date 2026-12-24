@@ -150,7 +150,8 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/learn/srs');
       const header = page.getByRole('navigation', { name: 'اختصارات قراءة الدرس' });
       const shortcut = header.getByRole('link', { name: 'افتح فهرس الدرس', exact: true });
-      await expect(header.getByRole('link', { name: 'انتقل لمختبر التشغيل المحلي', exact: true })).toHaveCount(0);
+      const lab = header.getByRole('link', { name: 'انتقل لمختبر التشغيل المحلي', exact: true });
+      await expect(lab).toHaveAttribute('href', '#srs-active-limit-local-lab');
       const sections = page.getByRole('navigation', { name: 'داخل الموضوع', exact: true });
       for (const link of await header.getByRole('link').all()) {
         const box = (await link.boundingBox())!;
@@ -176,6 +177,10 @@ for (const javaScriptEnabled of [true, false]) {
       await header.getByRole('link', { name: 'انتقل لفهرس أمثلة الدرس' }).press('Enter');
       await expect(page).toHaveURL('/learn/srs#reader-example-index');
       await expect(example).toBeFocused();
+      await lab.press('Enter');
+      await expect(page).toHaveURL('/learn/srs#srs-active-limit-local-lab');
+      await expect(page.locator('#srs-active-limit-local-lab')).toBeFocused();
+      expect(await page.evaluate(() => localStorage.getItem('ai-agents-reader-place-v1:srs'))).toBeNull();
       await page.emulateMedia({ media: 'print' });
       await expect(header).toBeHidden();
     } finally {
