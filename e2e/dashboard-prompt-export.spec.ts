@@ -2362,6 +2362,7 @@ test('extracted lessons have their own authored example index with native return
       ['frontend-incremental-implementation', ['frontend-empty-vs-failure']],
       ['backend-architecture-api-contracts', ['api-request-contract-proof', 'api-no-content-example', 'api-pagination-insert-example', 'api-pagination-tie-local-lab', 'api-old-client-example']],
       ['django-backend', ['django-choices-constraint-proof']],
+      ['fastapi-backend', ['fastapi-strict-contract-proof']],
     ] as const;
     for (const [slug, ids] of cases) {
       const file = lesson(slug);
@@ -2380,7 +2381,7 @@ test('extracted lessons have their own authored example index with native return
         const heading = reader.locator('#' + id);
         await expect(heading).toBeFocused();
         await expect(heading).toBeInViewport();
-        if (slug === 'srs' || id === 'migration-unique-local-lab' || id === 'react-list-key-identity' || id === 'tailwind-focus-order-proof' || id === 'next-navigation-state-example' || id === 'frontend-task-readiness-example' || id === 'ux-contrast-rounding-proof' || id === 'spec-change-impact-example' || id === 'frontend-empty-vs-failure' || id === 'python-type-hints-lab' || id === 'python-runtime-mode-proof' || id === 'postgres-uri-encoding-proof' || id === 'api-request-contract-proof' || id === 'api-pagination-tie-local-lab' || id === 'django-choices-constraint-proof') {
+        if (slug === 'srs' || id === 'migration-unique-local-lab' || id === 'react-list-key-identity' || id === 'tailwind-focus-order-proof' || id === 'next-navigation-state-example' || id === 'frontend-task-readiness-example' || id === 'ux-contrast-rounding-proof' || id === 'spec-change-impact-example' || id === 'frontend-empty-vs-failure' || id === 'python-type-hints-lab' || id === 'python-runtime-mode-proof' || id === 'postgres-uri-encoding-proof' || id === 'api-request-contract-proof' || id === 'api-pagination-tie-local-lab' || id === 'django-choices-constraint-proof' || id === 'fastapi-strict-contract-proof') {
           const back = heading.locator('..').getByRole('link', { name: 'ارجع لنفس المثال في فهرس هذا الملف', exact: true });
           expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
           await back.press('Enter');
@@ -2392,6 +2393,12 @@ test('extracted lessons have their own authored example index with native return
           await expect(reader).toHaveURL(file + '#archive-example-index');
           await expect(index.getByRole('heading')).toBeFocused();
         }
+      }
+      if (slug === 'fastapi-backend') {
+        const example = reader.locator('#fastapi-strict-contract-proof').locator('..');
+        await example.locator(':scope > details > summary').press('Enter');
+        await expect(example.locator(':scope > details')).toContainText('المرن 200، والصارم 422');
+        await expect(example.locator('pre code')).toContainText('assert called[before:]');
       }
       if (slug === 'django-backend') {
         const example = reader.locator('#django-choices-constraint-proof').locator('..');

@@ -14,7 +14,7 @@
   "discovery-grill-me": "c06b865863f5fb6cf13f3beabc005856258c62df728213aa7b0b61efaab40d8d",
   "django-backend": "d787d7a2c7ad69d3595a09bf35a273eef87d860821ccc304666a927d711614be",
   "docker-container-workflow": "4e0b05f32a8d45a77d13d8ec07a0c14a4beb9cc82b89707c62af548937c3fa7e",
-  "fastapi-backend": "14ad30af13e503af6a19c501e532287cbc5501eeca411ea3c37ac9283e903d20",
+  "fastapi-backend": "9b991502919f43f58f1d303a6addd6b53465236690dc854035fa814d2cb81d40",
   "frontend-architecture-planning": "83adadeb44036b94e16024b8be5d17f9535549b56675316133f368a2b46e848d",
   "frontend-backend-integration": "960ae404ed60151f3084e6431bd056689cb20d842315e32ea7a49cb03866c470",
   "frontend-incremental-implementation": "4ad872e638252bb79118e25cfa3220653510d4b218f5975809384eaa701f8dbf",

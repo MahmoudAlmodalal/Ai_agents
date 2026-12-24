@@ -1724,6 +1724,29 @@ test.describe('production offline bundles', () => {
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
 
+  test('the saved FastAPI lesson preserves strict and flexible contract results', async ({ page, context }) => {
+    const slug = 'fastapi-backend';
+    const route = `/learn/${slug}`;
+    await page.goto(route);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    const bundle = await activeBundle(page, slug);
+    expect(bundle?.manifest.complete).toBe(true);
+    expect(bundle?.payload.contentVersion).toBe(3);
+    await page.close();
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width: 320, height: 800 });
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
+    const example = fresh.locator('#fastapi-strict-contract-proof').locator('..');
+    await example.locator('summary').press('Enter');
+    await expect(example.locator('details')).toContainText('المرن 200، والصارم 422');
+    await expect(example.locator('pre code')).toContainText('assert called[before:]');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
+    expect(await fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  });
+
   test('the saved Django lesson distinguishes model choices from database constraints', async ({ page, context }) => {
     const slug = 'django-backend';
     const route = `/learn/${slug}`;

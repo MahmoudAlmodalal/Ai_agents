@@ -490,7 +490,7 @@ export const topic42FastApiHtml = `
     </p>
     <ul class="list-disc list-inside space-y-2 text-sm sm:text-base leading-7 text-[var(--text-muted)] pr-4 mt-3">
       <li><strong>الأداء غير المتزامن الأصيل (Native Async I/O):</strong> كفاءة فائقة في معالجة آلاف الطلبات المتزامنة (Concurrent Requests) دون حجب خيوط المعالجة، بفضل محرك Starlette و <code>async/await</code>.</li>
-      <li><strong>التحقق الصارم عبر Pydantic:</strong> فحص تلقائي وفوري لبنية البيانات المدخلة في طلبات HTTP، وتحويل الأنواع، وإرجاع أخطاء التحقق بصيغة JSON واضحة ومقروءة.</li>
+      <li><strong>التحقق عبر Pydantic:</strong> فحص بنية الطلب وتحويل بعض الأنواع افتراضيًا؛ حدّد الصرامة وسياسة الحقول الإضافية وفق العقد واختبر أخطاء الاستجابة.</li>
       <li><strong>التوثيق التفاعلي الحي (Interactive API Docs):</strong> توليد فوري لمعياري OpenAPI و JSON Schema مع واجهتي Swagger UI و ReDoc بمجرد كتابة المسارات، دون أي إعداد يدوي.</li>
     </ul>
   </div>
@@ -558,6 +558,8 @@ class EquipmentModel(Base):
 # 2. Pydantic Schemas (API Data Contract Validation)
 # ============================================================================
 class EquipmentCreateSchema(BaseModel):
+    # This illustrative create contract rejects additional input fields.
+    model_config = ConfigDict(extra='forbid')
     name: str = Field(..., min_length=3, max_length=200)
     serial_number: str = Field(..., min_length=2, max_length=100)
     category_id: uuid.UUID
@@ -574,6 +576,82 @@ class EquipmentResponseSchema(BaseModel):
 </code></pre>
     </div>
   </div>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="fastapi-strict-contract-proof">
+    <h4 id="fastapi-strict-contract-proof" class="text-lg font-black">مختبر FastAPI: هل النص "2" والعدد 2 نفس الطلب؟</h4>
+    <p class="mt-2 leading-7">في Pydantic v2، الإعداد الافتراضي قد يحوّل قيمة إلى النوع المطلوب ويتجاهل حقولًا إضافية. هذا مفيد أحيانًا، لكن إذا كان عقدك يتطلب عددًا صحيحًا بصيغة JSON ولا يسمح بحقول زائدة، فعليك تحديد ذلك صراحة. المثال التالي معاينة تدريبية لكمية موجبة فقط، وليس قاعدة BorrowHub أو مسار حجز حقيقي.</p>
+    <p class="mt-2 leading-7">قارن مسارين في التطبيق المصطنع نفسه: الأول بالإعداد المرن، والثاني يستخدم <code dir="ltr">Field(strict=True)</code> للكمية و<code dir="ltr">ConfigDict(extra="forbid")</code> للحقول. كلاهما يحدد نموذج استجابة مستقلًا؛ لا يظهر الحقل الداخلي التجريبي في الرد المقبول. لا تعتمد على ذلك لحماية السجلات أو الردود المخصصة خارج هذا النموذج.</p>
+    <p class="mt-2 leading-7">انسخ المقطع لملف <code dir="ltr">fastapi_contract_lab.py</code> وشغّله بـ <code dir="ltr">python fastapi_contract_lab.py</code> دون <code dir="ltr">-O</code> في بيئة تدريبية منفصلة فيها FastAPI المتوافق مع Pydantic v2 وhttpx. يستخدم TestClient تطبيق ASGI داخل العملية دون تشغيل خادم شبكة، ولا يقرأ مشروعك أو يحفظ سجلات.</p>
+    <div class="code-container my-4" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · fastapi_contract_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر عقد FastAPI">نسخ الكود</button></div>
+      <pre class="code-content"><code>from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from pydantic import BaseModel, ConfigDict, Field
+
+app = FastAPI()
+called = []
+
+class FlexibleInput(BaseModel):
+    quantity: int = Field(ge=1)
+
+class StrictInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    quantity: int = Field(strict=True, ge=1)
+
+class PreviewOut(BaseModel):
+    quantity: int
+
+@app.post("/flexible", response_model=PreviewOut)
+def flexible(body: FlexibleInput):
+    called.append("flexible")
+    return {"quantity": body.quantity, "internalTag": "fixture-only"}
+
+@app.post("/strict", response_model=PreviewOut)
+def strict(body: StrictInput):
+    called.append("strict")
+    return {"quantity": body.quantity, "internalTag": "fixture-only"}
+
+cases = [
+    ("number", {"quantity": 2}, 200, 200),
+    ("numeric-string", {"quantity": "2"}, 200, 422),
+    ("boolean", {"quantity": True}, 200, 422),
+    ("extra", {"quantity": 2, "status": "approved"}, 200, 422),
+    ("zero", {"quantity": 0}, 422, 422),
+    ("fraction", {"quantity": 2.5}, 422, 422),
+    ("missing", {}, 422, 422),
+]
+with TestClient(app) as client:
+    for label, payload, flex_expected, strict_expected in cases:
+        before = len(called)
+        flex = client.post("/flexible", json=payload)
+        strict = client.post("/strict", json=payload)
+        assert (flex.status_code, strict.status_code) == (
+            flex_expected, strict_expected
+        ), label
+        assert called[before:] == (
+            (["flexible"] if flex_expected == 200 else [])
+            + (["strict"] if strict_expected == 200 else [])
+        )
+        for response in (flex, strict):
+            if response.status_code == 200:
+                expected = 1 if label == "boolean" else 2
+                assert response.json() == {"quantity": expected}
+            else:
+                assert response.json()["detail"]
+        print(label, flex.status_code, strict.status_code)
+print("accepted responses: exact public fields")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتائج المسارين المتوقعة</summary>
+      <ul class="list-disc ps-6 space-y-2 leading-7">
+        <li>العدد 2: كلاهما 200. النص "2" وtrue وحقل status الإضافي: المرن 200، والصارم 422. المرن يحوّل true إلى 1 في هذا المثال، وليس في كل نوع.</li>
+        <li>الصفر والكسر والحقل الغائب: كلاهما 422. تحققنا أن المسار المرفوض لم يستدعِ دالة المعاينة، وأن كل رد مقبول يحوي الكمية وحدها، وليس مجرد رمز نجاح.</li>
+        <li>اختر سياسة التحويل بحسب نوع الحقل: UUID في JSON قد يحتاج نصًا، فلا تجعل كل أنواع العقد صارمة دون اختبار. نموذج الرد يحدّد الحقول المعادة في هذا المسار فقط؛ لا يثبت الصلاحيات أو حماية قاعدة البيانات.</li>
+      </ul>
+    </details>
+    <p class="mt-3 text-sm leading-7">في مشروعك وثّق سياسة كل نوع وحقول الكتابة والرد في <code dir="ltr">docs/API_CONTRACTS.md</code>، وسجل الإصدار والطلب والرمز والجسم الفعلي. <a href="/learn/backend-architecture-api-contracts#api-request-contract-proof" class="underline">راجع التحقق من الجسم الخام في الموضوع 40</a>؛ هذا المختبر لا يختبر مفاتيح JSON المكررة أو قاعدة البيانات أو توثيق المستخدم. مراجع: <a href="https://docs.pydantic.dev/latest/concepts/strict_mode/" class="underline">Pydantic: الوضع الصارم</a> · <a href="https://fastapi.tiangolo.com/tutorial/testing/" class="underline">FastAPI TestClient</a> · <a href="https://fastapi.tiangolo.com/tutorial/response-model/" class="underline">نموذج الرد</a>.</p>
+    <!-- reader-example-return:fastapi-strict-contract-proof -->
+  </section>
 
   <!-- SVG Architecture Diagram: FastAPI Flow -->
   <div class="diagram-box my-8 bg-[var(--bg-card)] p-4 rounded-2xl border border-[var(--border-subtle)]">
@@ -1532,7 +1610,7 @@ export const t14Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt', 'diagram'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 2,
+    codeSnippetCount: 3,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic42FastApiHtml),
     htmlContent: topic42FastApiHtml,
