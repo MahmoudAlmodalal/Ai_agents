@@ -2895,9 +2895,18 @@ test('extracted lessons have their own authored example index with native return
       if (slug === 'nextjs-app-router') {
         const example = reader.locator('#next-navigation-state-example').locator('..');
         await expect(example.locator('.archive-online-reference')).toContainText('/learn/nextjs-navigation-practice/one');
+        const blocks = example.locator('.code-container');
+        await expect(blocks.locator('.code-lang')).toHaveText([
+          'app/layout-lab/Counter.jsx', 'app/layout-lab/layout.jsx',
+          'app/layout-lab/one/page.jsx', 'app/layout-lab/two/page.jsx',
+        ]);
+        await expect(blocks.nth(0).locator('pre code')).toContainText('useState(0)');
+        await expect(blocks.nth(1).locator('pre code')).toContainText('Counter label="التخطيط"');
+        await expect(blocks.nth(2).locator('pre code')).toContainText('<Link href="/layout-lab/two"');
+        await expect(blocks.nth(3).locator('pre code')).toContainText('<a href="/layout-lab/one"');
         await expect(example.getByRole('link', { name: 'افتح مختبر التنقل الفعلي (يحتاج اتصالًا)' })).toHaveCount(0);
-        await example.locator('summary').press('Enter');
-        await expect(example.locator('details ul')).toContainText('عداد التخطيط 1');
+        await example.locator(':scope > details > summary').press('Enter');
+        await expect(example.locator(':scope > details ul')).toContainText('عداد التخطيط 1');
       }
       if (slug === 'tailwind-css-responsive') {
         const exercise = reader.locator('#tailwind-focus-order-proof').locator('..');

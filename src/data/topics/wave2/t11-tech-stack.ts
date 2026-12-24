@@ -1322,6 +1322,77 @@ export const topic33NextjsHtml = `
       <p class="mt-2 text-sm leading-7">ما في قياس سرعة في المختبر؛ الهدف إثبات الفرق بين إعادة استخدام التخطيط وحفظ بيانات فعلية. إذا مشروعك يحتاج حفظ مسودة بعد الخروج أو إعادة الفتح، حدد سياسة حفظ آمنة ومستقلة ثم اختبرها. لا تعمم نتيجة العداد على مسارات مختلفة أو زر الرجوع.</p>
       <a href="/learn/nextjs-navigation-practice/one" class="mt-2 inline-flex min-h-11 items-center rounded-md px-2 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">افتح مختبر التنقل الفعلي (يحتاج اتصالًا)</a>
       <p class="mt-2 text-sm leading-7">مراجع الإصدار 15: <a href="https://nextjs.org/docs/15/app/api-reference/components/link" class="underline">Link وإعداد التحميل المسبق</a>، <a href="https://nextjs.org/docs/15/app/guides/prefetching" class="underline">إعادة استخدام التخطيط عند التنقل</a>.</p>
+      <h5 class="mt-4 font-bold">أعد التجربة في مشروع Next.js مستقل</h5>
+      <p class="mt-2 leading-7">تحتاج مجلد تدريب جديد فيه Next.js 15 App Router وReact 19 واعتماديات مثبتة وRoot Layout موجود وأمر <code dir="ltr">npm run dev</code>. افحص <code dir="ltr">npm ls next react react-dom --depth=0</code> في مجلد التدريب فقط. لا تحذف ملفات مشروعك أو تستبدل تخطيطه. أنشئ مجلد <bdi dir="ltr"><code>app/layout-lab</code></bdi> جديدًا داخل مشروع التدريب، وانسخ الملفات الأربعة كما هي؛ لو المشروع يستخدم <code dir="ltr">src/app</code> استخدم هذا الجذر بدل <code dir="ltr">app</code>. أسماء المسارات في الروابط تبقى نفسها.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">app/layout-lab/Counter.jsx</span><button class="copy-btn" type="button" aria-label="نسخ مكوّن العداد">نسخ</button></div>
+        <pre class="code-content"><code>'use client';
+import { useEffect, useState } from 'react';
+
+export default function Counter({ label }) {
+  const [ready, setReady] = useState(false);
+  const [count, setCount] = useState(0);
+  useEffect(() =&gt; setReady(true), []);
+  return &lt;section aria-label={label}&gt;
+    &lt;h2&gt;{label}&lt;/h2&gt;
+    &lt;p role="status" aria-label={'عداد ' + label}&gt;{count}&lt;/p&gt;
+    &lt;button type="button" style={{ minHeight: 44 }} disabled={!ready}
+      onClick={() =&gt; setCount(value =&gt; value + 1)}&gt;
+      زِد عداد {label}
+    &lt;/button&gt;
+    {!ready &amp;&amp; &lt;p&gt;التفاعل يحتاج JavaScript.&lt;/p&gt;}
+  &lt;/section&gt;;
+}</code></pre>
+      </div>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">app/layout-lab/layout.jsx</span><button class="copy-btn" type="button" aria-label="نسخ التخطيط المشترك">نسخ</button></div>
+        <pre class="code-content"><code>import Counter from './Counter';
+
+export default function Layout({ children }) {
+  return &lt;main dir="rtl"&gt;
+    &lt;h1&gt;حالة التخطيط المشترك&lt;/h1&gt;
+    &lt;Counter label="التخطيط" /&gt;
+    {children}
+  &lt;/main&gt;;
+}</code></pre>
+      </div>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">app/layout-lab/one/page.jsx</span><button class="copy-btn" type="button" aria-label="نسخ صفحة التنقل الأولى">نسخ</button></div>
+        <pre class="code-content"><code>import Link from 'next/link';
+import Counter from '../Counter';
+
+export default function One() {
+  return &lt;section&gt;
+    &lt;h2&gt;الصفحة الأولى&lt;/h2&gt;
+    &lt;Counter label="الصفحة" /&gt;
+    &lt;Link href="/layout-lab/two" prefetch={false}
+      style={{ display: 'flex', alignItems: 'center', minHeight: 44 }}&gt;
+      افتح الصفحة الثانية باستخدام Link
+    &lt;/Link&gt;
+  &lt;/section&gt;;
+}</code></pre>
+      </div>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">app/layout-lab/two/page.jsx</span><button class="copy-btn" type="button" aria-label="نسخ صفحة التنقل الثانية">نسخ</button></div>
+        <pre class="code-content"><code>import Counter from '../Counter';
+
+export default function Two() {
+  return &lt;section&gt;
+    &lt;h2&gt;الصفحة الثانية&lt;/h2&gt;
+    &lt;Counter label="الصفحة" /&gt;
+    &lt;a href="/layout-lab/one"
+      style={{ display: 'flex', alignItems: 'center', minHeight: 44 }}&gt;
+      افتح الصفحة الأولى برابط HTML عادي
+    &lt;/a&gt;
+  &lt;/section&gt;;
+}</code></pre>
+      </div>
+      <ol class="list-decimal ps-6 space-y-1 leading-7">
+        <li>شغّل <code dir="ltr">npm run dev</code> وافتح عنوان الخادم المحلي من الطرفية مع المسار <bdi dir="ltr"><code>/layout-lab/one</code></bdi>. انتظر تفعيل الزرين؛ لا تسجّل تجربة تفاعلية إذا JavaScript معطلة.</li>
+        <li>في الأولى، زِد عدادي التخطيط والصفحة إلى 1. افتح الثانية باستخدام Link. سجّل العددين المرصودين (المتوقع 1 للتخطيط و0 للصفحة).</li>
+        <li>زِد عداد الصفحة الثانية إلى 1، ثم ارجع للأولى من رابط HTML العادي. سجّل العددين (المتوقع 0 و0) وافحص في أدوات المطور هل حدث طلب مستند جديد.</li>
+      </ol>
+      <p class="mt-2 text-sm leading-7">عدّاد الصفحة مكوّن يُركّب ضمن كل مسار، والعدّاد الآخر داخل التخطيط المشترك بينهما. تعطيل prefetch في المثال يحدد التجربة؛ لا نقيس السرعة. الملفان page.jsx يعرضان مسارين فعليين في مشروع محلي، وليس تشغيل JSX من ZIP مباشرة. إن لم تتهيأ البيئة أو قرأت الكود فقط سجّل «لم يُنفّذ». اكتب أثر التنقل الفعلي في <bdi dir="ltr"><code>docs/NEXTJS_ROUTING_SPEC.md</code></bdi> بعد فحص مسار مشروعك بإصدار معلوم. لا توجد كتابة إلى قاعدة بيانات أو تخزين محلي؛ بقاء حالة React لا يعني حفظها بعد الخروج أو إعادة التحميل.</p>
       <!-- reader-example-return:next-navigation-state-example -->
     </section>
 
@@ -1613,7 +1684,7 @@ export const t11Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 2,
+    codeSnippetCount: 6,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic33NextjsHtml),
     htmlContent: topic33NextjsHtml,
