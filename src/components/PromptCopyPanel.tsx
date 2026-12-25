@@ -18,6 +18,7 @@ import {
   LEARNER_PROFILE_STORAGE_KEY,
   PROMPT_VARIABLES_STORAGE_KEY,
   PROMPT_VARIABLES_CHANGE_EVENT,
+  type PromptVariableReadStatus,
 } from '@/src/lib/promptVariables';
 
 const EMPTY_SNAPSHOT: PromptCustomizationSnapshot = { records: {}, status: 'loading' };
@@ -52,6 +53,7 @@ export function PromptCopyPanel({
   const [mode, setMode] = useState<'original' | 'variables' | 'custom'>('original');
   const [draft, setDraft] = useState(body);
   const [variableValues, setVariableValues] = useState<Record<string, string>>({});
+  const [variableReadStatus, setVariableReadStatus] = useState<PromptVariableReadStatus | null>(null);
   const [hasUnsavedVariables, setHasUnsavedVariables] = useState(false);
   const unsavedVariables = useRef<Record<string, string>>({});
   const [copyInProgress, setCopyInProgress] = useState(false);
@@ -155,12 +157,12 @@ export function PromptCopyPanel({
     varsStoreRef.current = varsStore;
     unsavedVariables.current = {};
     setHasUnsavedVariables(false);
-    const { values } = varsStore.getEffectiveVariables(promptSlug, titleAr);
-    setVariableValues(values);
+    const initial = varsStore.getEffectiveVariables(promptSlug, titleAr);
+    setVariableValues(initial.values);
+    setVariableReadStatus(initial.readStatus);
 
     const onVarsChange = () => {
-      const next = varsStore.getEffectiveVariables(promptSlug, titleAr);
-      setVariableValues({ ...next.values, ...unsavedVariables.current });
+      applyVariableRead(varsStore.getEffectiveVariables(promptSlug, titleAr));
     };
 
     const onStorage = (event: StorageEvent) => {
@@ -282,6 +284,36 @@ export function PromptCopyPanel({
     }
   };
 
+  function applyVariableRead(next: ReturnType<ReturnType<typeof getBrowserPromptVariablesStore>['getEffectiveVariables']>) {
+    setVariableReadStatus(next.readStatus);
+    setVariableValues(previous => {
+      // A failed read cannot prove previous values disappeared. Retain the
+      // displayed values for that scope until a read succeeds; pending edits win.
+      const kept = Object.fromEntries(next.schema.variables.flatMap(variable => {
+        const status = variable.isGlobal ? next.readStatus.shared : next.readStatus.local;
+        return status === 'read-error' && previous[variable.key] !== undefined
+          ? [[variable.key, previous[variable.key]]] : [];
+      }));
+      return { ...next.values, ...kept, ...unsavedVariables.current };
+    });
+  }
+
+  const variableReadIssues = ([
+    ['shared', 'المدخلات المشتركة'],
+    ['local', 'مدخلات هذا البرومبت الخاصة'],
+  ] as const).filter(([scope]) => variableReadStatus?.[scope] === 'read-error' || variableReadStatus?.[scope] === 'invalid');
+
+  const retryVariableRead = () => {
+    const store = varsStoreRef.current;
+    if (!store) return;
+    const next = store.getEffectiveVariables(promptSlug, titleAr);
+    applyVariableRead(next);
+    if (Object.values(next.readStatus).some(status => status === 'invalid' || status === 'read-error')) return;
+    setMessage('تمت إعادة قراءة المدخلات. التعديلات غير المحفوظة في هذا التبويب بقيت كما هي؛ ما كتبنا شي بالتخزين.');
+    const field = next.schema.variables.find(variable => variable.isGlobal === (variableReadIssues[0]?.[0] === 'shared'));
+    if (field) document.getElementById(`prompt-var-${promptSlug}-${field.key}`)?.focus();
+  };
+
   const handleVariableChange = (key: string, value: string) => {
     setConfirmVariableReset(false);
     if (!varsStoreRef.current) return;
@@ -289,7 +321,8 @@ export function PromptCopyPanel({
     if (saved) delete unsavedVariables.current[key];
     else unsavedVariables.current[key] = value;
     setHasUnsavedVariables(Object.keys(unsavedVariables.current).length > 0);
-    setVariableValues((prev) => ({ ...prev, [key]: value }));
+    applyVariableRead(varsStoreRef.current.getEffectiveVariables(promptSlug, titleAr));
+    setVariableValues(previous => ({ ...previous, [key]: value }));
     setCopyFeedback(null);
     setMessage('');
   };
@@ -304,8 +337,7 @@ export function PromptCopyPanel({
     }
     const remaining = Object.keys(unsavedVariables.current).length;
     setHasUnsavedVariables(remaining > 0);
-    const { values } = store.getEffectiveVariables(promptSlug, titleAr);
-    setVariableValues({ ...values, ...unsavedVariables.current });
+    applyVariableRead(store.getEffectiveVariables(promptSlug, titleAr));
     setMessage(remaining ? 'بعض المدخلات لسه مش محفوظة. المعاينة ما تغيّرت.' : 'تم حفظ المدخلات المتبقية في هذا المتصفح.');
     if (remaining === 0) document.getElementById(`prompt-var-${promptSlug}-${pending[0][0]}`)?.focus();
   };
@@ -326,8 +358,7 @@ export function PromptCopyPanel({
       if (!variable.isGlobal) delete unsavedVariables.current[variable.key];
     }
     setHasUnsavedVariables(Object.keys(unsavedVariables.current).length > 0);
-    const { values } = varsStoreRef.current.getEffectiveVariables(promptSlug, titleAr);
-    setVariableValues({ ...values, ...unsavedVariables.current });
+    applyVariableRead(varsStoreRef.current.getEffectiveVariables(promptSlug, titleAr));
     setCopyFeedback(null);
     setMessage('رجعت الخانات الخاصة بهذا البرومبت لأمثلة القالب. الحقول المشتركة والتخصيص اليدوي ما تغيّروا.');
   };
@@ -574,7 +605,7 @@ export function PromptCopyPanel({
               <div className="flex items-center gap-2 text-xs text-slate-400">
                 <span className="flex items-center gap-1 text-emerald-300">
                   <Globe className="h-3 w-3" aria-hidden="true" />
-                  تُحفظ المدخلات في هذا المتصفح
+                  {variableReadIssues.length || hasUnsavedVariables ? 'حالة التخزين غير مؤكّدة' : 'تُحفظ المدخلات في هذا المتصفح'}
                 </span>
               </div>
             </div>
@@ -583,6 +614,14 @@ export function PromptCopyPanel({
             </p>
             <p className="mt-1 text-xs leading-6 text-slate-300">المدخلات المحفوظة بتتحدّث كمان في تبويبات هذا الموقع بنفس المتصفح؛ الحقول الخاصة بتضل لنفس البرومبت. ما في مزامنة بين الأجهزة.</p>
             <p className="mt-1 text-xs leading-6 text-slate-300">قيم هذه الحقول مش ضمن حزم ZIP. للاحتفاظ بالمعاينة نفسها، استخدم «نزّل النص المعدّل (خاص)»، أو انقلها للتخصيص الحر واحفظه صراحةً حتى يدخل النص المحفوظ في حزمة سجلاتك.</p>
+            {variableReadIssues.length > 0 && <section aria-labelledby="prompt-variable-read-title" className="mt-2 rounded-lg border border-amber-500/50 p-3 text-xs leading-6 text-amber-200">
+              <h3 id="prompt-variable-read-title" className="font-bold">ما قدرنا نؤكّد قراءة كل المدخلات المحفوظة</h3>
+              <ul role="status" aria-atomic="true" className="mt-1 space-y-1">
+                {variableReadIssues.map(([scope, label]) => <li key={scope}>{label}: {variableReadStatus?.[scope] === 'invalid' ? 'بعض بيانات التخزين غير صالحة.' : 'تعذّرت القراءة من التخزين.'}</li>)}
+              </ul>
+              <p id="prompt-variable-read-scope" className="mt-1">القيم الظاهرة قد تكون أمثلة القالب أو آخر قيم قرأناها في الجلسة، مش تأكيدًا للمحفوظات الحالية. راجعها قبل النسخ. إعادة القراءة ما بتكتب شي بالتخزين وبتحافظ على تعديلاتك غير المحفوظة.</p>
+              <button type="button" onClick={retryVariableRead} aria-describedby="prompt-variable-read-scope" className="mt-2 min-h-[44px] rounded-md border border-current px-3 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">أعد قراءة المدخلات</button>
+            </section>}
             {hasUnsavedVariables && <div className="mt-2 rounded-lg border border-amber-500/50 p-2 text-xs leading-6 text-amber-200">
               <p role="alert">تعذّر حفظ بعض المدخلات. تعديلاتك ظاهرة في المعاينة، لكن ممكن تختفي بعد إعادة التحميل. انسخ النص إذا بدك تحتفظ فيه.</p>
               <p id="prompt-variable-retry-scope" className="mt-1">إعادة المحاولة تحفظ قيمك غير المحفوظة في هذا التبويب، وقد تستبدل قيمة حُفظت في تبويب آخر لنفس الخانة.</p>

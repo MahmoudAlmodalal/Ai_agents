@@ -269,3 +269,46 @@ test('missing or intentionally blank variables use the exact example displayed b
     }
   }
 });
+
+test('prompt variable reads distinguish missing, blocked and invalid namespaces without writes', () => {
+  const slug = 'prompt-16-project-specific-stitch-master-prompt-generator';
+  const profile = 'ai-agents-learner-profile-v1';
+  const overrides = 'ai-agents-prompt-vars-v1';
+  const storage = createMockStorage();
+  let blocked = '';
+  let writes = 0;
+  const store = createPromptVariablesStore(() => ({
+    ...storage,
+    getItem(key) { if (key === blocked) throw new Error('blocked'); return storage.getItem(key); },
+    setItem(key, value) { writes++; storage.setItem(key, value); },
+  }));
+  assert.deepEqual(store.getEffectiveVariables(slug, 'Stitch').readStatus, { shared: 'missing', local: 'missing' });
+  storage.setItem(profile, JSON.stringify({ projectName: '', targetAudience: 'known audience' }));
+  storage.setItem(overrides, JSON.stringify({ [slug]: { representativeScreen: 'known screen' } }));
+  assert.deepEqual(store.getEffectiveVariables(slug, 'Stitch').readStatus, { shared: 'available', local: 'available' });
+  blocked = profile;
+  const first = store.getEffectiveVariables(slug, 'Stitch');
+  assert.deepEqual(first.readStatus, { shared: 'read-error', local: 'available' });
+  assert.equal(first.values.projectName, DEFAULT_PROJECT_PROFILE.projectName);
+  assert.equal(first.values.representativeScreen, 'known screen');
+  blocked = overrides;
+  const second = store.getEffectiveVariables(slug, 'Stitch');
+  assert.deepEqual(second.readStatus, { shared: 'available', local: 'read-error' });
+  assert.equal(second.values.projectName, '');
+  assert.equal(second.values.targetAudience, 'known audience');
+  assert.equal(store.getEffectiveVariables('prompt-02-generate-prd-after-grill-me', 'PRD').readStatus.local, 'not-applicable');
+  blocked = '';
+  storage.setItem(profile, JSON.stringify({ projectName: '', targetAudience: 42 }));
+  storage.setItem(overrides, JSON.stringify({ [slug]: { representativeScreen: null, visualDirection: 'valid style' } }));
+  const third = store.getEffectiveVariables(slug, 'Stitch');
+  assert.deepEqual(third.readStatus, { shared: 'invalid', local: 'invalid' });
+  assert.equal(third.values.projectName, '');
+  assert.equal(third.values.targetAudience, DEFAULT_PROJECT_PROFILE.targetAudience);
+  assert.equal(third.values.visualDirection, 'valid style');
+  storage.setItem(profile, '');
+  storage.setItem(overrides, 'null');
+  assert.deepEqual(store.getEffectiveVariables(slug, 'Stitch').readStatus, { shared: 'invalid', local: 'invalid' });
+  assert.equal(writes, 0);
+  assert.equal(storage.getItem(profile), '');
+  assert.equal(storage.getItem(overrides), 'null');
+});

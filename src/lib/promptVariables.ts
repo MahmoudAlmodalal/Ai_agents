@@ -326,29 +326,57 @@ export function hasDedicatedVariableSchema(slug: string): boolean {
 
 type StorageLike = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
+type VariableReadStatus = 'available' | 'missing' | 'invalid' | 'read-error';
+export type PromptVariableReadStatus = { shared: VariableReadStatus; local: VariableReadStatus | 'not-applicable' };
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+
 export function announcePromptVariablesChange() {
   if (typeof window === 'undefined') return;
   window.dispatchEvent(new CustomEvent(PROMPT_VARIABLES_CHANGE_EVENT));
 }
 
 export function createPromptVariablesStore(getStorage: () => StorageLike) {
-  function getProfile(): LearnerProjectProfile {
+  function readNamespace(key: string): { data: Record<string, unknown>; status: VariableReadStatus } {
+    let raw: string | null;
     try {
-      const raw = getStorage().getItem(LEARNER_PROFILE_STORAGE_KEY);
-      if (!raw) return { ...DEFAULT_PROJECT_PROFILE };
-      const parsed = JSON.parse(raw);
-      if (typeof parsed !== 'object' || !parsed) return { ...DEFAULT_PROJECT_PROFILE };
-      // Empty strings are intentional learner edits, not missing storage.
-      // The schema alone supplies example text in the generated preview.
-      return {
-        projectName: typeof parsed.projectName === 'string' ? parsed.projectName : DEFAULT_PROJECT_PROFILE.projectName,
-        projectSummary: typeof parsed.projectSummary === 'string' ? parsed.projectSummary : DEFAULT_PROJECT_PROFILE.projectSummary,
-        targetAudience: typeof parsed.targetAudience === 'string' ? parsed.targetAudience : DEFAULT_PROJECT_PROFILE.targetAudience,
-        mvpScope: typeof parsed.mvpScope === 'string' ? parsed.mvpScope : DEFAULT_PROJECT_PROFILE.mvpScope,
-      };
+      raw = getStorage().getItem(key);
     } catch {
-      return { ...DEFAULT_PROJECT_PROFILE };
+      return { data: {}, status: 'read-error' };
     }
+    if (raw === null) return { data: {}, status: 'missing' };
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      return isRecord(parsed) ? { data: parsed, status: 'available' } : { data: {}, status: 'invalid' };
+    } catch {
+      return { data: {}, status: 'invalid' };
+    }
+  }
+
+  function readFields(source: { data: Record<string, unknown>; status: VariableReadStatus }, fields: string[]) {
+    const values: Record<string, string> = {};
+    let status = source.status;
+    for (const key of fields) {
+      if (!Object.prototype.hasOwnProperty.call(source.data, key)) continue;
+      const value = source.data[key];
+      if (typeof value === 'string') values[key] = value;
+      else status = 'invalid';
+    }
+    return { values, status };
+  }
+
+  function readProfile() {
+    const { values, status } = readFields(readNamespace(LEARNER_PROFILE_STORAGE_KEY), Object.keys(DEFAULT_PROJECT_PROFILE));
+    // Empty strings are intentional edits. Missing and unreadable are different
+    // states, even when both use example values in the preview.
+    return { values: { ...DEFAULT_PROJECT_PROFILE, ...values }, status };
+  }
+
+  function getProfile(): LearnerProjectProfile {
+    return readProfile().values;
   }
 
   function saveProfile(patch: Partial<LearnerProjectProfile>): boolean {
@@ -364,16 +392,13 @@ export function createPromptVariablesStore(getStorage: () => StorageLike) {
     }
   }
 
-  function getPromptOverrides(slug: string): Record<string, string> {
-    try {
-      const raw = getStorage().getItem(PROMPT_VARIABLES_STORAGE_KEY);
-      if (!raw) return {};
-      const parsed = JSON.parse(raw);
-      if (typeof parsed !== 'object' || !parsed || !parsed[slug]) return {};
-      return parsed[slug];
-    } catch {
-      return {};
-    }
+  function readPromptOverrides(slug: string, fields: string[]) {
+    const source = readNamespace(PROMPT_VARIABLES_STORAGE_KEY);
+    if (source.status !== 'available') return { values: {}, status: source.status };
+    if (!Object.prototype.hasOwnProperty.call(source.data, slug)) return { values: {}, status: 'missing' as const };
+    const entry = source.data[slug];
+    if (!isRecord(entry)) return { values: {}, status: 'invalid' as const };
+    return readFields({ data: entry, status: 'available' }, fields);
   }
 
   function savePromptOverride(slug: string, key: string, value: string): boolean {
@@ -407,26 +432,20 @@ export function createPromptVariablesStore(getStorage: () => StorageLike) {
     }
   }
 
-  function getEffectiveVariables(slug: string, titleAr: string): { schema: PromptVariableSchema; values: Record<string, string> } {
+  function getEffectiveVariables(slug: string, titleAr: string): {
+    schema: PromptVariableSchema; values: Record<string, string>; readStatus: PromptVariableReadStatus;
+  } {
     const schema = getPromptVariableSchema(slug, titleAr);
-    const profile = getProfile();
-    const overrides = getPromptOverrides(slug);
-
-    const values: Record<string, string> = {};
-    schema.variables.forEach((variable) => {
-      if (variable.isGlobal) {
-        // Read from profile first, allow fallback to defaultValue
-        const profileValue = (profile as unknown as Record<string, string>)[variable.key];
-        values[variable.key] = profileValue ?? variable.defaultValue;
-      } else {
-        // Other tabs may have written older or malformed local storage.
-        // Read only actual strings (including intentionally empty values).
-        const override = overrides[variable.key];
-        values[variable.key] = typeof override === 'string' ? override : variable.defaultValue;
-      }
-    });
-
-    return { schema, values };
+    const profile = readProfile();
+    const localFields = schema.variables.filter(variable => !variable.isGlobal).map(variable => variable.key);
+    const overrides = localFields.length ? readPromptOverrides(slug, localFields) : { values: {}, status: 'not-applicable' as const };
+    const localValues = overrides.values as Record<string, string>;
+    const sharedValues = profile.values as unknown as Record<string, string>;
+    const values = Object.fromEntries(schema.variables.map(variable => [
+      variable.key,
+      (variable.isGlobal ? sharedValues[variable.key] : localValues[variable.key]) ?? variable.defaultValue,
+    ]));
+    return { schema, values, readStatus: { shared: profile.status, local: overrides.status } };
   }
 
   function setVariable(slug: string, titleAr: string, key: string, value: string): boolean {
