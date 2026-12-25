@@ -1402,3 +1402,29 @@ test('archive reference outlines identify only included exact original prompts, 
   const promptOnly = buildCourseMaterialsExportFiles(snapshot().generatedAt, [], [], [prompt], []);
   assert.equal(JSON.parse(readTextFile(promptOnly, 'prompts/original/' + prompt.slug + '.json')).relatedReferenceOutlines, undefined);
 });
+
+test('prompt output paths refer only to included canonical lesson summaries, never a project document', () => {
+  const topics = getAllTopics();
+  const material = buildCourseMaterialsExportFiles(snapshot().generatedAt, topics, [], PROMPT_LIBRARY, []);
+  const personal = buildLearningExportFiles(snapshot(), topics, [], PROMPT_LIBRARY, []);
+  for (const files of [material, personal]) {
+    let count = 0;
+    for (const prompt of PROMPT_LIBRARY) {
+      const metadata = JSON.parse(readTextFile(files, 'prompts/original/' + prompt.slug + '.json'));
+      for (const ref of metadata.outputLessonReferences ?? []) {
+        count++;
+        assert.ok(prompt.outputFiles.includes(ref.path));
+        assert.equal(ref.scope, 'authored-output-guidance-only');
+        assert.ok(ref.lessonSummaryPath.endsWith('/learning-summary.md'));
+        assert.ok(readTextFile(files, ref.lessonSummaryPath).includes(ref.path));
+      }
+    }
+    assert.equal(count, 31);
+  }
+  const prompt = PROMPT_LIBRARY.find(item => item.slug === 'prompt-12-erd-dbml-mermaid')!;
+  const partial = buildCourseMaterialsExportFiles(snapshot().generatedAt, [topics.find(item => item.slug === 'relational-erd-design')!], [], [prompt], []);
+  const metadata = JSON.parse(readTextFile(partial, 'prompts/original/' + prompt.slug + '.json'));
+  assert.deepEqual(metadata.outputLessonReferences.map((item: {path: string}) => item.path), ['docs/ERD.md', 'docs/database-review.md']);
+  const none = buildCourseMaterialsExportFiles(snapshot().generatedAt, [], [], [prompt], []);
+  assert.equal(JSON.parse(readTextFile(none, 'prompts/original/' + prompt.slug + '.json')).outputLessonReferences, undefined);
+});

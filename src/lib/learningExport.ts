@@ -1,3 +1,4 @@
+import { promptOutputDestination } from '@/src/data/promptOutputRoutes';
 import { referencePromptRouteForOutline } from '@/src/data/referencePromptRoutes';
 import { renderQuantityEvidence } from './quantityEvidenceMarkup';
 import { QUANTITY_LAB_EVIDENCE } from '@/src/data/quantityLabEvidence';
@@ -769,6 +770,10 @@ function buildCourseMaterialContents(
   }
 
   for (const prompt of prompts) {
+    const outputLessonReferences = prompt.outputFiles.flatMap(path => {
+      const destination = promptOutputDestination(path, topics);
+      return destination?.status === 'linked' ? [{ path, topicSlug: destination.slug, topicNumber: destination.number, lessonSummaryPath: `course/topics/${destination.slug}/learning-summary.md`, scope: 'authored-output-guidance-only' }] : [];
+    });
     const promptPath = `prompts/original/${prompt.slug}`;
     files.push({ path: `${promptPath}.txt`, contents: prompt.body });
     files.push({
@@ -787,6 +792,7 @@ function buildCourseMaterialContents(
         sourceLabel: prompt.sourceLabel,
         topicRefs: prompt.topicRefs,
         sourceRevision: promptSourceRevision(prompt.body),
+        ...(outputLessonReferences.length ? { outputLessonReferences } : {}),
         ...(referencePromptLinks.some(item => item.prompt.slug === prompt.slug) ? {
           relatedReferenceOutlines: referencePromptLinks.filter(item => item.prompt.slug === prompt.slug).map(item => ({
             referenceId: item.route.referenceId,

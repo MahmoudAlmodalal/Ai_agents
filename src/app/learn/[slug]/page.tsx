@@ -1,3 +1,4 @@
+import { reviewedOutputAnchorForRow } from '@/src/data/promptOutputRoutes';
 import Link from 'next/link';
 import { ReaderGlossaryTerms } from '@/src/components/ReaderGlossaryTerms';
 import { ReaderPromptIndexJump, ReaderPromptReferences } from '@/src/components/ReaderPromptReferences';
@@ -185,11 +186,12 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
           <section id={READER_ANCHORS.outputs} aria-labelledby="reader-outputs-label" tabIndex={-1} className={`mt-6 rounded-md ${jumpTarget}`}>
             <div className="flex flex-wrap items-center gap-2">
               <span id="reader-outputs-label" className="text-xs font-bold text-[var(--text-muted)]">المخرجات المطلوبة:</span>
-              {topic.outputs.map((output) => (
-                <code key={output} dir="auto" className="min-w-0 max-w-full [overflow-wrap:anywhere] rounded-lg bg-[var(--bg-card-subtle)] border border-[var(--border-color)] px-3 py-1.5 text-xs font-mono font-bold text-[var(--text-main)]">
+              {topic.outputs.map((output) => {
+                const outputAnchor = reviewedOutputAnchorForRow(topic, output);
+                return <code key={output} id={outputAnchor} tabIndex={outputAnchor ? -1 : undefined} dir="auto" className={`min-w-0 max-w-full [overflow-wrap:anywhere] rounded-lg bg-[var(--bg-card-subtle)] border border-[var(--border-color)] px-3 py-1.5 text-xs font-mono font-bold text-[var(--text-main)] ${outputAnchor ? 'scroll-mt-28 text-start target:outline-2 target:outline-offset-2 target:outline-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]' : ''}`}>
                   <BidiText text={output} />
-                </code>
-              ))}
+                </code>;
+              })}
             </div>
             <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">هاي المخرجات اللي بتجهّزها في مشروعك. ظهور اسم ملف هون مش رابط لتنزيله.</p>
             {!!topic.steps?.length && (
