@@ -332,10 +332,19 @@ export default function StartPage() {
               <p>اكتب فكرة وحدة فهمتها، وإجراء واحد رح تعمله على مشروعك، ودليل تقدر تراجعه بعده. استخدم ورقة أو نزّل البطاقة الفارغة. ما في إرسال أو تسجيل بالموقع.</p>
               <p><strong className="text-[var(--text-main)]">مثال:</strong> فهمت إن الرسم ما بيثبت تنفيذ الرحلة. رح أرسم شو بصير إذا أرسل الطالب طلب استعارة ببيانات ناقصة. دليلي: المخطط بيبيّن مكان رسالة الخطأ وطريق الرجوع للنموذج. هذا دليل على التصميم، مش إن التطبيق فعلاً رفض الطلب.</p>
               <p><strong className="text-[var(--text-main)]">إذا عندك تطبيق شغّال:</strong> بدل «أتأكد إن كل طلبات الاستعارة شغّالة»، جرّب طلبًا اصطناعيًا واحدًا ناقص حقل مطلوب. اكتب شو توقعت، وبعد التجربة سجّل رسالة الخطأ اللي ظهرت وشو صار للقائمة. إذا ما فحصت قاعدة الاختبار، ما بتقدر تقول إن الطلب ما انحفظ. قبل التجربة اكتب «لم تُنفّذ الخطوة بعد».</p>
-              <a download={COURSE_NEXT_ACTION_FILENAME} href={`data:text/plain;charset=utf-8,${encodeURIComponent(COURSE_NEXT_ACTION_TEXT)}`}
-                className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
-                نزّل بطاقة خطوتك الجاية
-              </a>
+              <div className="min-w-0 py-2">
+                <p id="start-next-action-file" className="text-xs leading-6"><strong className="text-[var(--text-main)]">اسم الملف الفارغ:</strong><bdi dir="ltr" className="block font-mono text-sm [overflow-wrap:anywhere]">{COURSE_NEXT_ACTION_FILENAME}</bdi></p>
+                <a download={COURSE_NEXT_ACTION_FILENAME} href={`data:text/plain;charset=utf-8,${encodeURIComponent(COURSE_NEXT_ACTION_TEXT)}`}
+                  aria-describedby="start-next-action-file"
+                  className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                  نزّل بطاقة خطوتك الجاية
+                </a>
+                <details className="mt-1 min-w-0 border-y border-[var(--border-color)] px-1 sm:px-3">
+                  <summary className="min-h-[44px] cursor-pointer rounded-md py-2 text-sm font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">اقرأ البطاقة الفارغة قبل التنزيل</summary>
+                  <p className="mb-2 text-xs leading-6">هاي معاينة للنص نفسه، مش نموذج تعبئة. اكتب إجاباتك على ورقة أو في نسختك المحلية.</p>
+                  <pre dir="rtl" tabIndex={0} aria-label="نص بطاقة الخطوة الجاية الفارغة" className="mb-3 whitespace-pre-wrap font-sans text-sm leading-7 [overflow-wrap:anywhere]">{COURSE_NEXT_ACTION_TEXT}</pre>
+                </details>
+              </div>
               <p className="font-bold text-[var(--text-main)]">وين تسجّل اللي شفته؟</p>
               <ul className="grid gap-2 sm:grid-cols-2">
                 <li className="min-w-0 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-2">

@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { COURSE_NEXT_ACTION_TEXT } from '../src/data/courseNextAction';
 
 test('partial screen approval leads to blank design evidence without scripts', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
@@ -148,6 +149,9 @@ test('the optional action card downloads blank and works without scripts', async
     expect(body).not.toContain('استعارة');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     await expect(link).toBeFocused();
+    await page.keyboard.press('Tab');
+    const preview = card.getByText('اقرأ البطاقة الفارغة قبل التنزيل', { exact: true });
+    await expect(preview).toBeFocused();
     await page.keyboard.press('Tab');
     const evidenceLink = card.getByRole('link', { name: 'افتح مسودة توثيق نتيجة الفحص', exact: true });
     await expect(evidenceLink).toBeFocused();
@@ -964,6 +968,58 @@ for (const javaScriptEnabled of [true, false]) {
       const panel = target.locator('..');
       if (!javaScriptEnabled && await panel.getAttribute('open') === null) await target.press('Enter');
       await expect(panel.getByText(/النتيجة غير معروفة، مش «الحفظ فشل» ولا «نجح»/)).toBeVisible();
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the blank next-action preview matches the downloaded bytes at 320px (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }, testInfo) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      let downloads = 0;
+      page.on('download', () => downloads++);
+      await page.goto('/start#start-next-action');
+      const summary = page.locator('#start-next-action');
+      const card = summary.locator('..');
+      if (javaScriptEnabled) await expect(card).toHaveAttribute('open', '');
+      else if (await card.getAttribute('open') === null) await summary.press('Enter');
+      const filename = card.locator('#start-next-action-file bdi');
+      const link = card.getByRole('link', { name: 'نزّل بطاقة خطوتك الجاية', exact: true });
+      const previewToggle = card.getByText('اقرأ البطاقة الفارغة قبل التنزيل', { exact: true });
+      const preview = card.locator('pre[aria-label="نص بطاقة الخطوة الجاية الفارغة"]');
+      await expect(filename).toHaveText('course-next-action.txt');
+      await expect(link).toHaveAccessibleDescription(/course-next-action.txt/);
+      expect(await filename.evaluate(el => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return range.getClientRects().length;
+      })).toBe(1);
+      await expect(preview).toBeHidden();
+      expect((await previewToggle.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await context.setOffline(true);
+      await previewToggle.press('Enter');
+      await expect(preview).toBeVisible();
+      await expect(previewToggle).toBeFocused();
+      expect(await preview.textContent()).toBe(COURSE_NEXT_ACTION_TEXT);
+      await expect(card.locator('form, input, textarea, [contenteditable="true"]')).toHaveCount(0);
+      await page.keyboard.press('Tab');
+      await expect(preview).toBeFocused();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      expect(await preview.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+      expect((await preview.boundingBox())!.width).toBeGreaterThanOrEqual(200);
+      expect(downloads).toBe(0);
+      await preview.screenshot({ path: testInfo.outputPath('blank-next-action-preview.png') });
+      const [download] = await Promise.all([page.waitForEvent('download'), link.press('Enter')]);
+      expect(download.suggestedFilename()).toBe('course-next-action.txt');
+      expect(readFileSync(await download.path(), 'utf8')).toBe(await preview.textContent());
+      expect(downloads).toBe(1);
+      await previewToggle.press('Enter');
+      await expect(preview).toBeHidden();
+      await expect(previewToggle).toBeFocused();
     } finally {
       await context.close();
     }
