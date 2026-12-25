@@ -492,6 +492,75 @@ revisions differ: True</pre>
     <!-- reader-example-return:handoff-archive-attribute-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="handoff-archive-name-case-proof">
+    <h4 id="handoff-archive-name-case-proof" class="text-lg font-black">مختبر: ملف التقرير داخل ZIP، بس اسم الرابط مش مطابق حرفيًا</h4>
+    <p class="mt-2 leading-7">بعد التأكد من وجود التقرير في الحزمة، قد يبقى رابط README مختلفًا في حالة الأحرف: <bdi dir="ltr"><code class="[overflow-wrap:anywhere]">docs/test_results.md</code></bdi> بدل <bdi dir="ltr"><code class="[overflow-wrap:anywhere]">docs/TEST_RESULTS.md</code></bdi>. فتح رابط على جهاز واحد لا يثبت أن الاسم المكتوب يطابق اسم المدخل حرفًا بحرف. ونظام استخراج أو ملفات آخر قد يعامل الأحرف الكبيرة والصغيرة بطريقة مختلفة.</p>
+    <p class="mt-2 leading-7">نختبر مسارين: أولًا حزمة التقرير الواحد، ثم حزمة فيها اسمان مختلفان حرفيًا لكنهما يتساويان بعد casefold. سياسة النقل المختارة للتدريب تمنع هذا الالتباس؛ لو ظهر اسم قريب فهو تلميح للمراجعة، ليس إذنًا باستبدال الرابط تلقائيًا.</p>
+    <p class="mt-2 leading-7">انسخ الكود إلى <bdi dir="ltr"><code>handoff_name_case.py</code></bdi> وشغله بـ <bdi dir="ltr"><code>python handoff_name_case.py</code></bdi> دون <bdi dir="ltr"><code>-O</code></bdi> (Python 3.11+). الحزمتان تُنشآن في الذاكرة من نصين اصطناعيين فقط. الكود لا يستخرج ZIP ولا يقرأ أو يغيّر ملفات مشروعك.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · handoff_name_case.py · ZIP in memory</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تطابق أسماء التسليم">نسخ الكود</button></div>
+      <pre class="code-content"><code>from io import BytesIO
+from zipfile import ZipFile
+
+report = "docs/TEST_RESULTS.md"
+wrong = "docs/test_results.md"
+second = "docs/Test_Results.md"
+
+def archive(entries):
+    buffer = BytesIO()
+    with ZipFile(buffer, "w") as bundle:
+        for name, body in entries:
+            bundle.writestr(name, body)
+    return buffer
+
+def lookup(bundle, path):
+    try:
+        return ("exact", bundle.read(path))
+    except KeyError:
+        hints = [name for name in bundle.namelist()
+                 if name.casefold() == path.casefold()]
+        return ("missing-exact", hints)
+
+def collisions(bundle):
+    groups = {}
+    for name in bundle.namelist():
+        groups.setdefault(name.casefold(), []).append(name)
+    return [names for names in groups.values() if len(names) &gt; 1]
+
+with ZipFile(archive([(report, b"PACK-A")])) as bundle:
+    missing = lookup(bundle, wrong)
+    exact = lookup(bundle, report)
+    print("wrong link:", missing)
+    print("correct link:", exact)
+    assert missing == ("missing-exact", [report])
+    assert exact == ("exact", b"PACK-A")
+    assert collisions(bundle) == []
+
+with ZipFile(archive([(report, b"PACK-A"),
+                      (second, b"PACK-B")])) as bundle:
+    hint = lookup(bundle, wrong)
+    conflict = collisions(bundle)
+    print("ambiguous hint:", hint)
+    print("collision:", conflict)
+    print("exact entries:", bundle.read(report), bundle.read(second))
+    assert hint == ("missing-exact", [report, second])
+    assert conflict == [[report, second]]
+    assert bundle.read(report) != bundle.read(second)
+    print("portable-name policy: REVIEW REQUIRED")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف النتائج ومتى توقف التسليم</summary>
+      <ol class="mt-3 grid gap-2 sm:grid-cols-3 text-sm leading-7">
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>الرابط الخاطئ</strong><p>المدخل الحرفي مفقود؛ يوجد تلميح واحد باسم التقرير الفعلي. لا تُعلن أن الرابط يعمل.</p></li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>الرابط المطابق</strong><p>قراءة <bdi dir="ltr">PACK-A</bdi> من الاسم الحرفي نجحت في الحزمة الأولى. لا يوجد تعارض أسماء وفق سياسة المثال.</p></li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>حزمة الاسمين</strong><p>التلميح صار اسمين، وكل واحد له bytes مختلفة: <bdi dir="ltr">PACK-A</bdi> و<bdi dir="ltr">PACK-B</bdi>. أوقف قبول سياسة الأسماء للمراجعة بدل اختيار أحدهما أو الكتابة فوق الآخر.</p></li>
+      </ol>
+      <p class="mt-3 leading-7"><bdi dir="ltr"><code>REVIEW REQUIRED</code></bdi> نتيجة سياسة أسماء التدريب، حتى إن كانت قراءة المدخلين الحرفيين ممكنة. لا تزعم أن أي نظام ملفات بعينه استخرج الاسمين أو فقد أحدهما؛ لم تُجر عملية استخراج أصلًا.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/HANDOFF.md</code></bdi> سجّل نسخة الحزمة والمسار المكتوب والمسار الفعلي وحالة المطابقة. راجع الأسماء المتعارضة مع صاحب المحتوى، ثم افحص المستند الصحيح ورابطه بعد تصحيح مقصود في النسخة التالية. لا تُعمّم casefold على كل مشكلات Unicode أو أسماء الملفات المحجوزة، ولا تعتبر مطابقة الاسم إثباتًا لصحة التقرير أو الصلاحيات أو تشغيل المشروع. <a href="#handoff-archive-attribute-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع سبب غياب تقرير متتبّع من ZIP</a>.</p>
+    <!-- reader-example-return:handoff-archive-name-case-proof -->
+  </section>
+
   <section id="handoff-three-deliverables" aria-labelledby="handoff-three-deliverables-title" class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5">
     <h3 id="handoff-three-deliverables-title" class="text-lg font-black">استلم الكود، بس هل استلم الموقع والنشر؟</h3>
     <p class="mt-2 text-sm leading-7">مثال افتراضي: فريق جديد يستلم نسخة BorrowHub وصفحة عرض مبنية بـ GitHub Pages. فتح رابط المستودع القديم لا يثبت أن رابط الصفحة ما زال يعمل. <a href="https://docs.github.com/en/repositories/creating-and-managing-repositories/transferring-a-repository" class="font-bold underline" target="_blank" rel="noopener noreferrer">توثيق GitHub لنقل المستودعات</a> يفرّق بين تحويل روابط المستودع وعدم تحويل روابط Pages المرتبطة به. سجّل كل نتيجة لحالها:</p>
@@ -776,7 +845,7 @@ export const t19Entries: TopicItem[] = [
     category: 'reference', categoryName: 'التشغيل والتسليم', stageTag: 'المرحلة النهائية · تسليم قابل للمراجعة',
     summary: 'جهّز README وحزمة تجمع وثائق المتطلبات والمخططات ودليل الاستخدام والتشغيل ونتائج فحص دقيقة. اربط كل ادعاء بدليل، واذكر Failed وNot Run والقيود، واحمِ الأسرار وبيانات المستخدمين.',
     tags: ['Handoff', 'README', 'Documentation', 'Runbook', 'QA Evidence', 'Secrets', 'Known Limitations'],
-    contentTypes: ['checklist', 'code'], diagramCount: 0, promptCount: 0, codeSnippetCount: 3, checklistCount: 6,
+    contentTypes: ['checklist', 'code'], diagramCount: 0, promptCount: 0, codeSnippetCount: 4, checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(handoffHtml), htmlContent: handoffHtml,
     goal: 'إعداد README.md وdocs/HANDOFF.md وdocs/TEST_RESULTS.md لتمكين مراجع من فهم المشروع وتشغيله ومراجعة وثائقه ونتائجه دون تخمين أو كشف أسرار.',
     prerequisites: ['وثائق المتطلبات والمخططات والتصميم ونتائج الفحص المتاحة.', 'دليل التشغيل وإجراءات بيئة الاستضافة إن توفرت (الموضوع 55).', 'معرفة ما يحق مشاركته من المستودع والحسابات والبيانات.'],
