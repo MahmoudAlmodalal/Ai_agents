@@ -1,6 +1,6 @@
 import type { TopicItem } from '@/src/types/topic';
 import { stripHtml } from '@/src/utils/searchUtils';
-import { FRONTEND_CATALOG_PRACTICE, REACT_ROW_KEY_PRACTICE, REACT_SEARCH_PRACTICE, READER_ANCHORS } from '@/src/lib/readerAnchors';
+import { FRONTEND_CATALOG_PRACTICE, REACT_ROW_KEY_PRACTICE, REACT_STATE_QUEUE_PRACTICE, REACT_SEARCH_PRACTICE, READER_ANCHORS } from '@/src/lib/readerAnchors';
 
 export type ReaderSection = readonly [id: string, label: string];
 
@@ -38,7 +38,7 @@ export function authoredHeadingSections(html: string): ReaderSection[] {
 
 export function readerPlacesForTopic(topic: TopicItem, hasLearningActivities: boolean): ReaderSection[] {
   const sections = [...readerSectionsForTopic(topic, hasLearningActivities), ...authoredHeadingSections(topic.htmlContent)];
-  const practices = topic.slug === 'react-components-state' ? [REACT_SEARCH_PRACTICE, REACT_ROW_KEY_PRACTICE]
+  const practices = topic.slug === 'react-components-state' ? [REACT_SEARCH_PRACTICE, REACT_ROW_KEY_PRACTICE, REACT_STATE_QUEUE_PRACTICE]
     : topic.slug === 'frontend-incremental-implementation' ? [FRONTEND_CATALOG_PRACTICE] : [];
   if (practices.length) {
     const ids = new Set(Array.from(topic.htmlContent.matchAll(/\sid=(["'])([a-z][a-z0-9_-]*)\1/gi), match => match[2]));

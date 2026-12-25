@@ -28,6 +28,7 @@ export type ReaderActivityAnchor = typeof READER_ANCHORS['quiz' | 'rubric' | 'ch
 
 /** This separately rendered exercise has a stable reader destination. */
 export const REACT_SEARCH_PRACTICE = ['react-search-practice', 'جرّب توصل ردود البحث بترتيب مختلف'] as const;
+export const REACT_STATE_QUEUE_PRACTICE = ['react-state-queue-practice', 'جرّب تحديث الحالة مرتين في نفس الحدث'] as const;
 export const REACT_ROW_KEY_PRACTICE = ['react-row-key-practice', 'جرّب تبديل الصفوف مع مفتاح React مختلف'] as const;
 export const FRONTEND_CATALOG_PRACTICE = ['frontend-catalog-practice', 'جرّب حالات تحميل الكتالوج وإعادة المحاولة'] as const;
 

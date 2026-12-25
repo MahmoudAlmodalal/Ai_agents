@@ -505,6 +505,40 @@ export default function Page() {
     <!-- reader-example-return:react-list-key-identity -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="react-state-snapshot-proof">
+    <h4 id="react-state-snapshot-proof" class="text-lg font-black">مثال: طلبت زيادتين لنفس العداد، ليش زاد مرة؟</h4>
+    <p class="mt-2 leading-7">نفترض عدادين محليين يمثلان عدد بطاقات تدريبية، كل واحد يبدأ بصفر. لما تنفذ دالة حدث من عرض معين، قيمة state داخلها هي لقطة هذا العرض. إذا طلبت تغييرها مرتين بالاعتماد على نفس القيمة، الطلبان يحسبان نفس العدد. لما التحديث يعتمد على القيمة السابقة، استخدم دالة تحديث نقية.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">React · داخل مكوّن عميل (مقطع مش صفحة كاملة)</span><button class="copy-btn" type="button" aria-label="نسخ مقارنة تحديث الحالة">نسخ الكود</button></div>
+      <pre class="code-content"><code>const [direct, setDirect] = useState(0);
+const [queued, setQueued] = useState(0);
+
+function addTwo() {
+  // Both expressions use the same render snapshot.
+  setDirect(direct + 1);
+  setDirect(direct + 1);
+
+  // Each pure updater receives the pending value.
+  setQueued(value =&gt; value + 1);
+  setQueued(value =&gt; value + 1);
+}</code></pre>
+    </div>
+    <p class="mt-2 leading-7">توقّع القيم بعد نقرة واحدة من الصفر، وبعد نقرة ثانية مستقلة. هذه المقارنة لنفس معالج الحدث؛ لا تدّعي أن جميع النقرات المنفصلة يتم دمجها في نقرة واحدة.</p>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف المسار المتوقع للحالتين</summary>
+      <div class="mt-2 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>تعويض القيمة مرتين</strong><pre dir="ltr" class="whitespace-pre-wrap text-left">0 → 1 → 1
+next click: 1 → 2 → 2</pre><p>بعد أول نقرة 1، وبعد الثانية 2.</p></div>
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>دالة تحديث مرتين</strong><pre dir="ltr" class="whitespace-pre-wrap text-left">0 → 1 → 2
+next click: 2 → 3 → 4</pre><p>بعد أول نقرة 2، وبعد الثانية 4.</p></div>
+      </div>
+      <p class="mt-2 leading-7">المسارات أعلاه توضح حساب التحديثات المعلقة، مش لقطات عرض وسيطة مثبتة في المتصفح. لا تضع إرسال الطلب أو كتابة سجل داخل دالة التحديث؛ React قد يستدعي الدالة مرة إضافية في وضع التطوير عند تفعيل Strict Mode للتحقق من نقاوتها.</p>
+    </details>
+    <p class="mt-3 leading-7">جرّب العدادات الفعلية في الموقع وسجّل اللقطة والنتيجة بعد كل نقرة. هذا مقطع توضيحي يحتاج مكوّن React عميلًا، وليس ملفًا مستقلًا للتنزيل. قراءة الشرح من النسخة المستخرجة لا تشغّل React. النتيجة لا تثبت حفظًا أو توفر معدات أو حماية من طلبات متزامنة على الخادم.</p>
+    <a href="/learn/react-components-state#react-state-queue-practice" class="inline-flex min-h-[44px] items-center font-bold underline">جرّب تحديثي الحالة في الموقع</a>
+    <!-- reader-example-return:react-state-snapshot-proof -->
+  </section>
+
   <!-- 3. Server vs Client Components in React 19 -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">3. مكونات الخادم والعميل في React 19 وتوجيه <code>'use client'</code></h3>
@@ -1596,7 +1630,7 @@ export const t11Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 4,
+    codeSnippetCount: 5,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic31ReactHtml),
     htmlContent: topic31ReactHtml,
