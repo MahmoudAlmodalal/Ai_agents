@@ -1,5 +1,8 @@
 import { referencePromptRoute } from '@/src/data/referencePromptRoutes';
 import { getPromptLibraryRecord } from '@/src/lib/promptLibrary';
+import { getAllTopics } from '@/src/lib/topicRegistry';
+import { getTopicLearningContent } from '@/src/lib/learningContent';
+import { rubricEvidenceWorksheet } from '@/src/lib/rubricEvidenceWorksheet';
 import { coursePageMetadata } from '@/src/app/metadata';
 import Link from 'next/link';
 import { ArrowDownLeft, Download, FileText } from 'lucide-react';
@@ -59,20 +62,25 @@ const relatedReferenceDrafts: Partial<Record<Parameters<typeof referenceCardId>[
 };
 
 export default function TemplatesPage() {
+  const rubricTopics = getAllTopics().flatMap(topic => {
+    const worksheet = rubricEvidenceWorksheet(topic, getTopicLearningContent(topic.slug));
+    return worksheet ? [{ slug: topic.slug, title: topic.title, number: topic.number, rubricWorksheetFilename: worksheet.filename }] : [];
+  });
   return <div className="min-h-screen bg-[var(--bg-body)] px-4 py-10 sm:px-6 lg:px-8" dir="rtl">
     <div className="mx-auto max-w-6xl">
       <Link href="/" className={`mb-6 inline-flex min-h-[44px] items-center text-sm font-bold text-[var(--primary)] ${focusRing}`}>→ الرئيسية</Link>
       <header className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 sm:p-10">
         <span className="inline-flex items-center gap-2 rounded-full bg-[var(--bg-card-subtle)] px-3 py-1 text-xs font-bold text-[var(--primary)]"><FileText className="h-4 w-4" aria-hidden="true" /> مراجع لبناء مخرجات مشروعك</span>
         <h1 className="mt-4 text-3xl font-black sm:text-5xl">القوالب المرجعية الأربعة عشر</h1>
-        <p className="mt-4 max-w-3xl leading-8 text-[var(--text-muted)]">اختَر حسب اللي بدك تعمله هلا: تقرأ الحقول، تبدأ ملف لمشروعك، أو توثّق تمرين محاضرة.</p>
+        <p className="mt-4 max-w-3xl leading-8 text-[var(--text-muted)]">اختَر حسب اللي بدك تعمله هلا: تقرأ الحقول، تبدأ ملف لمشروعك، توثّق تمرين محاضرة، أو تجهّز دليل تقييم لمعيار درس.</p>
         <nav aria-labelledby="template-resource-chooser" className="mt-5">
           <h2 id="template-resource-chooser" className="text-base font-black">شو بدك تستخدم؟</h2>
-          <ul className="mt-2 grid gap-3 md:grid-cols-3">
+          <ul className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {[
               { id: 'reference', title: 'بطاقات مرجعية', description: 'اقرأ الحقول أو انسخها. البطاقات نفسها ما إلها ملف للتنزيل.', href: '#template-stages-heading', label: 'اختَر القوالب حسب المرحلة' },
               { id: 'draft', title: 'ملفات تبدأ فيها مشروعك', description: 'مسودات Markdown فارغة للتعبئة، بتقدر تنسخها أو تنزّلها من قسم المسودات.', href: '#template-starters', label: 'ابدأ بمسودة قابلة للنسخ ↓' },
               { id: 'lecture', title: 'قوالب لتطبيق المحاضرات', description: 'ملفات Markdown فارغة لتوثيق تمرين. شوف مثال المحاضرة أو اختَر ملفها للتنزيل.', href: `#${PRODUCTION_WORKSHEET_DIRECTORY_ID}`, label: 'قوالب مسار الإنتاج ↓' },
+              ...(rubricTopics.length ? [{ id: 'rubric', title: 'أوراق دليل التقييم الذاتي', description: `${rubricTopics.length} ورقة فارغة من معايير المواضيع الأساسية. سجّل المتوقع والمرصود والدليل وحدوده؛ مش نتيجة تقييم محفوظة أو تقرير مشروع نهائي.`, href: '/learn/rubric-worksheets', label: 'اختَر ورقة حسب الموضوع' }] : []),
             ].map(({ id, title, description, href, label }) => <li key={id} className="flex min-w-0 flex-col rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 py-2">
               <h3 className="text-sm font-black">{title}</h3>
               <p id={`template-resource-${id}`} className="mb-1 flex-1 text-xs leading-6 text-[var(--text-muted)]"><BidiText text={description} /></p>
@@ -90,8 +98,8 @@ export default function TemplatesPage() {
 
       <section aria-labelledby="reference-template-finder-title" className="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-5">
         <h2 id="reference-template-finder-title" tabIndex={-1} className={`scroll-mt-28 text-lg font-black ${focusRing}`}>بدك بطاقة مرجع معيّنة؟</h2>
-        <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">ابحث عن واحدة من البطاقات المرجعية الأربعة عشر، أو اكتب اسم ملف مطابق لفتح مسودة مشروع أو قالب محاضرة أو فهرس ملف الإنجاز أو أحد مختبرات الإنتاج الإضافية. البحث بيفتح الوجهة للمراجعة وما بنزّل أي ملف لحاله.</p>
-        <ReferenceTemplateFinder projectDrafts={AUTHORED_PROJECT_DRAFTS.map(({ id, path }) => ({ id, path }))} />
+        <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">ابحث عن واحدة من البطاقات المرجعية الأربعة عشر، أو اكتب اسم ملف مطابق لفتح مسودة مشروع أو قالب محاضرة أو فهرس ملف الإنجاز أو أحد مختبرات الإنتاج الإضافية أو ورقة دليل تقييم ذاتي. البحث بيفتح الوجهة للمراجعة وما بنزّل أي ملف لحاله.</p>
+        <ReferenceTemplateFinder projectDrafts={AUTHORED_PROJECT_DRAFTS.map(({ id, path }) => ({ id, path }))} rubricTopics={rubricTopics} />
         <details className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3">
           <summary className={`min-h-[44px] cursor-pointer rounded-md py-2.5 text-sm font-bold leading-6 ${focusRing}`}>افتح فهرس أسماء القوالب بدون بحث</summary>
           <p className="border-t border-[var(--border-color)] pt-2 text-xs leading-6 text-[var(--text-muted)]">هاي روابط لبطاقات قراءة ونسخ حقول، مش لملفات تنزيل. مسودات المشروع والقوالب القابلة للتنزيل إلها أقسام منفصلة تحت الفهرس.</p>
@@ -109,10 +117,11 @@ export default function TemplatesPage() {
           </nav>
         </details>
         <nav aria-label="تصفّح الملفات المتاحة بدون بحث" className="mt-4 border-t border-[var(--border-color)] pt-3">
-          <p className="text-sm leading-7 text-[var(--text-muted)]">بدون بحث، بتقدر تفتح مسودة حسب اسم الملف، أو تروح لقوالب محاضرات الإنتاج أو لفهرس أدلة ملف الإنجاز. فتح الرابط ما بنزّل الملف تلقائيًا.</p>
+          <p className="text-sm leading-7 text-[var(--text-muted)]">بدون بحث، بتقدر تفتح مسودة حسب اسم الملف، أو تروح لقوالب محاضرات الإنتاج أو أوراق دليل التقييم أو لفهرس أدلة ملف الإنجاز. فتح الرابط ما بنزّل الملف تلقائيًا.</p>
           <div className="flex flex-wrap gap-x-4 gap-y-1">
             <a href="#template-starters" className={`inline-flex min-h-[44px] items-center text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>مسودات لبدء المشروع</a>
             <a href={`#${PRODUCTION_WORKSHEET_DIRECTORY_ID}`} className={`inline-flex min-h-[44px] items-center text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>قوالب محاضرات الإنتاج</a>
+            {rubricTopics.length > 0 && <a href="/learn/rubric-worksheets" className={`inline-flex min-h-[44px] items-center text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>فهرس أوراق دليل التقييم</a>}
             <a href={PORTFOLIO_SHEET_PATH} className={`inline-flex min-h-[44px] min-w-0 flex-wrap items-center gap-x-1.5 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>
               <span>افتح فهرس أدلة ملف الإنجاز:</span> <bdi dir="ltr" className="min-w-0 [overflow-wrap:anywhere]"><code>portfolio-evidence.md</code></bdi>
             </a>

@@ -423,7 +423,7 @@ test('all blank directory worksheets download from the loaded page with scripts 
   }
 });
 
-test('no-match template search suggests three real files without downloading or navigating on selection', async ({ page }) => {
+test('no-match template search suggests real files without downloading or navigating on selection', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   let downloads = 0;
   page.on('download', () => downloads++);
@@ -470,7 +470,7 @@ test('no-match template search suggests three real files without downloading or 
     await search.getByRole('button', { name: 'استرجع بحثك قبل الاقتراح' }).press('Enter');
     await expect(field).toBeFocused();
     await expect(field).toHaveValue('unlisted-template.md');
-    await expect(files.getByRole('button')).toHaveCount(3);
+    await expect(files.getByRole('button')).toHaveCount(4);
     const choice = files.getByRole('button', { name: `${kind}: ${filename}`, exact: true });
     await expect(choice.locator('bdi')).toHaveAttribute('dir', 'ltr');
     expect((await choice.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -539,7 +539,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/templates');
       const chooser = page.getByRole('navigation', { name: 'شو بدك تستخدم؟', exact: true });
       const links = chooser.getByRole('link');
-      await expect(links).toHaveCount(3);
+      await expect(links).toHaveCount(4);
       const choices = [
         ['بطاقات مرجعية', /ما إلها ملف للتنزيل/, 'template-stages-heading', false],
         ['ملفات تبدأ فيها مشروعك', /مسودات Markdown فارغة للتعبئة/, 'template-starters', true],
@@ -562,6 +562,12 @@ for (const javaScriptEnabled of [true, false]) {
           await expect(page.locator('article a[download]')).toHaveCount(0);
         }
       }
+      const rubric = chooser.getByRole('link', {name:'اختَر ورقة حسب الموضوع'});
+      await expect(rubric).toHaveAccessibleDescription(/58 ورقة فارغة من معايير المواضيع الأساسية/);
+      expect((await rubric.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await rubric.press('Enter');
+      await expect(page).toHaveURL('/learn/rubric-worksheets');
+      await expect(page.locator('[data-rubric-topic]')).toHaveCount(58);
       expect(downloads).toBe(0);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     } finally {
@@ -579,7 +585,7 @@ test('the blank template finder shows real file examples before the first search
   const field = finder.getByRole('searchbox');
   const files = finder.getByRole('group', { name: 'بدك ملف تشتغل عليه؟ جرّب اسم ملف متاح' });
   await expect(files).toHaveAccessibleDescription(/ما بيفتحه ولا بنزّله لحاله/);
-  await expect(files.getByRole('button')).toHaveCount(3);
+  await expect(files.getByRole('button')).toHaveCount(4);
   await field.press('Enter');
   await expect(field).toBeFocused();
   await expect(field).toHaveValue('');

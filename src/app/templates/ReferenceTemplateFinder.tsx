@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { matchProductionSupplementFilename, matchSharedTrainingResource } from '@/src/utils/searchUtils';
+import { matchProductionSupplementFilename, matchSharedTrainingResource, matchRubricWorksheetFilename } from '@/src/utils/searchUtils';
 import { useEffect, useRef, useState } from 'react';
 import { PORTFOLIO_SHEET_PATH, PRODUCTION_WORKSHEETS, productionWorksheetPath } from '@/src/lib/productionAnchors';
 import { PORTFOLIO_SHEET_FILENAME } from '@/src/data/productionTrack';
@@ -17,7 +17,9 @@ const exampleFileQueries = [
   ['فهرس ملف الإنجاز', PORTFOLIO_SHEET_FILENAME],
 ] as const;
 
-export function ReferenceTemplateFinder({ projectDrafts }: { projectDrafts: readonly { id: string; path: string }[] }) {
+type RubricLookupTopic = { slug: string; title: string; number: string; rubricWorksheetFilename: string };
+
+export function ReferenceTemplateFinder({ projectDrafts, rubricTopics }: { projectDrafts: readonly { id: string; path: string }[]; rubricTopics: readonly RubricLookupTopic[] }) {
   const [ready, setReady] = useState(false);
   const [query, setQuery] = useState('');
   const [queryBeforeSuggestion, setQueryBeforeSuggestion] = useState<string | null>(null);
@@ -82,7 +84,8 @@ export function ReferenceTemplateFinder({ projectDrafts }: { projectDrafts: read
   if (!ready) return null;
 
   const sharedResource = matchSharedTrainingResource(query);
-  const results = sharedResource ? [] : findReferenceTemplates(query);
+  const rubricResource = matchRubricWorksheetFilename(query, rubricTopics);
+  const results = sharedResource || rubricResource ? [] : findReferenceTemplates(query);
   // Accept a published Markdown name with or without its suffix; only an
   // exact, published project path may contain a slash.
   const fileQuery = normalizePastedTemplateFilename(query);
@@ -95,7 +98,10 @@ export function ReferenceTemplateFinder({ projectDrafts }: { projectDrafts: read
   const exactWorksheet = PRODUCTION_WORKSHEETS.find(item => matchesPublishedFilename(item.artifact));
   const isPortfolioSheet = matchesPublishedFilename(PORTFOLIO_SHEET_FILENAME);
   const supplement = matchProductionSupplementFilename(query);
-  const fileMatch = sharedResource ? {
+  const fileMatch = rubricResource ? {
+    href: rubricResource.href, label: 'افتح ' + rubricResource.title + ':', filename: rubricResource.filename,
+    status: 'ورقة دليل تقييم ذاتي فارغة من معايير الموضوع، مش بطاقة مرجعية أو مسودة مشروع أو قالب محاضرة. الرابط يفتح المعايير بدون تنزيل تلقائي أو تغيير تقييمك.',
+  } : sharedResource ? {
     href: sharedResource.href, label: 'افتح ' + sharedResource.title + ':', filename: sharedResource.filename,
     status: 'قالب تدريب عام فارغ، مش مرجعًا أو مسودة ملف مشروع أو قالب محاضرة. الرابط يفتح الشرح بدون تنزيل تلقائي.',
   } : supplement ? {
@@ -168,7 +174,7 @@ export function ReferenceTemplateFinder({ projectDrafts }: { projectDrafts: read
       <button type="button" onClick={() => setQueryAndFocus(queryBeforeSuggestion)}
         className={`min-h-[44px] rounded-lg px-2 text-start text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>استرجع بحثك قبل الاقتراح</button>
     </p>}
-    <p id="reference-template-keys" className="mt-2 text-xs leading-6 text-[var(--text-muted)]"><bdi dir="ltr">Enter</bdi> ينقلك لرابط الملف المطابق أو لأول نتيجة. إذا ما في نتيجة، بينقلك لأول اقتراح بدون ما يطبّقه. <bdi dir="ltr">Escape</bdi> من النتيجة أو الاقتراح أو زر تعديل البحث بيرجّعك لخانة البحث بدون مسح النص. ضغطة جديدة من خانة البحث بتمسح النص. ممكن تلصق اسمًا مقتبسًا مثل «<bdi dir="ltr">runbook.md</bdi>»، حتى مع الفاصلة بعده، أو تكتب الاسم بدون <bdi dir="ltr">.md</bdi>.</p>
+    <p id="reference-template-keys" className="mt-2 text-xs leading-6 text-[var(--text-muted)]"><bdi dir="ltr">Enter</bdi> ينقلك لرابط الملف المطابق أو لأول نتيجة. إذا ما في نتيجة، بينقلك لأول اقتراح بدون ما يطبّقه. <bdi dir="ltr">Escape</bdi> من النتيجة أو الاقتراح أو زر تعديل البحث بيرجّعك لخانة البحث بدون مسح النص. ضغطة جديدة من خانة البحث بتمسح النص. ممكن تلصق اسمًا مقتبسًا مثل «<bdi dir="ltr">runbook.md</bdi>»، حتى مع الفاصلة بعده، أو تكتب بعض أسماء القوالب بدون <bdi dir="ltr">.md</bdi>. لورقة دليل التقييم استخدم اسم الملف الكامل أو مساره المطابق داخل حزمة المواد.</p>
     <p role="status" className="mt-2 text-sm text-[var(--text-muted)]">
       {query.trim() ? (fileMatch?.status ?? (designDraft ? 'مطابقة DESIGN.md هون بطاقة مرجعية، مش ملف جاهز للتنزيل.' : results.length ? `${results.length} مرجع مطابق` : 'ما لقينا مرجع مطابق ضمن البطاقات. إذا بدك ملف قابل للتنزيل، شوف الأقسام تحت البحث.')) : ''}
     </p>
@@ -180,7 +186,7 @@ export function ReferenceTemplateFinder({ projectDrafts }: { projectDrafts: read
         }
       }}
       className={`mt-2 flex min-h-[44px] flex-wrap items-center gap-x-2 rounded-xl border border-[var(--border-color)] px-3 py-2 text-sm font-bold text-[var(--primary)] ${focusRing}`}>
-      {fileMatch.label} <bdi dir="ltr" className="break-all">{fileMatch.filename}</bdi>
+      {fileMatch.label} <bdi dir="ltr" className={rubricResource ? 'basis-full min-w-0 text-left font-mono text-xs leading-6 [overflow-wrap:anywhere]' : 'break-all'}>{fileMatch.filename}</bdi>
     </FileLink>}
     {noMatch && (
       <div role="group" aria-label="جرّب بحثًا عن مرجع معروف" className="mt-2 flex flex-wrap gap-2">
@@ -193,7 +199,7 @@ export function ReferenceTemplateFinder({ projectDrafts }: { projectDrafts: read
         <p id="reference-file-examples" className="text-xs font-bold">بدك ملف تشتغل عليه؟ جرّب اسم ملف متاح</p>
         <p id="reference-file-examples-help" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">اختيار المثال بيحط اسم الملف في البحث. ما بيفتحه ولا بنزّله لحاله.</p>
         <div className="mt-2 flex flex-wrap gap-2">
-          {exampleFileQueries.map(([kind, filename]) => <button key={filename} data-template-suggestion type="button" onClick={() => trySuggestion(filename)}
+          {[...exampleFileQueries, ...(rubricTopics[0] ? [['ورقة دليل التقييم', rubricTopics[0].rubricWorksheetFilename] as const] : [])].map(([kind, filename]) => <button key={filename} data-template-suggestion type="button" onClick={() => trySuggestion(filename)}
             className={`inline-flex min-h-[44px] min-w-0 flex-wrap items-center gap-x-1.5 rounded-xl border border-[var(--border-color)] px-3 py-1 text-start text-sm font-bold text-[var(--primary)] ${focusRing}`}>
             <span>{kind}:</span> <bdi dir="ltr" className="min-w-0 [overflow-wrap:anywhere]">{filename}</bdi>
           </button>)}
