@@ -48,11 +48,15 @@ function oldRubricRatings(record: PracticalAssessmentRecord | null, content: Top
   if (!record) return [];
   const criteria = new Map(content.practicalAssessment.criteria.map((criterion) => [criterion.id, criterion.version]));
   return [
-    ...record.history,
+    ...record.history.map(rating => ({ rating, source: 'history' as const })),
     ...record.ratings.filter((rating) => record.assessmentId !== content.practicalAssessment.id
       || record.scaleId !== content.practicalAssessment.scale.id
       || record.scaleVersion !== content.practicalAssessment.scale.version
-      || criteria.get(rating.criterionId) !== rating.criterionVersion),
+      || criteria.get(rating.criterionId) !== rating.criterionVersion)
+      .map(rating => ({
+        rating: { ...rating, assessmentId: record.assessmentId, assessmentVersion: record.assessmentVersion },
+        source: 'nonmatching' as const,
+      })),
   ];
 }
 
@@ -694,7 +698,25 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
         </div>
 
         {retiredRatings.length > 0 && <div className="no-print rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm leading-6 text-[var(--text-muted)]">
-          توجد أحكام من نسخة rubric سابقة. تبقى في سجلها التاريخي ولا تُنقل تلقائيًا إلى المعايير أو المقياس الحالي.
+          <p>توجد أحكام من نسخة rubric سابقة أو مختلفة. تبقى محفوظة كما هي ولا تُنقل تلقائيًا إلى المعايير أو المقياس الحالي.</p>
+          <details className="mt-1">
+            <summary className="min-h-[44px] cursor-pointer rounded-md py-2 font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">اعرض الأحكام غير المطابقة والسجل التاريخي ({retiredRatings.length})</summary>
+            <p className="text-xs leading-6">هاي تفاصيل مسجّلة للقراءة فقط. أسماء المعايير وأوصاف مستويات الحكم القديمة غير محفوظة كنصوص؛ نعرض هوياتها وإصداراتها دون تفسيرها وفق السلم الحالي. فتح التفاصيل ما بيكتب في السجل.</p>
+            <ul className="mt-2 space-y-2">
+              {retiredRatings.map(({ rating, source }, index) => (
+                <li key={`${rating.criterionId}-${rating.criterionVersion}-${rating.scaleId}-${rating.scaleVersion}-${rating.ratedAt}-${index}`} className="min-w-0 rounded-lg border border-[var(--border-color)] p-2 text-xs leading-6">
+                  <p className="font-bold text-[var(--text-main)]">{source === 'history' ? 'محفوظ في السجل التاريخي' : 'موجود في سجل الأحكام، لكن لا يطابق المعيار أو التقييم أو السلم المعروض'}</p>
+                  <p>معرّف المعيار: <bdi dir="ltr" className="[overflow-wrap:anywhere]">{rating.criterionId}</bdi> · إصدار {rating.criterionVersion}</p>
+                  <p>معرّف الحكم: <bdi dir="ltr" className="[overflow-wrap:anywhere]">{rating.ratingId}</bdi></p>
+                  <p>معرّف سلم التقدير: <bdi dir="ltr" className="[overflow-wrap:anywhere]">{rating.scaleId}</bdi> · إصدار {rating.scaleVersion}</p>
+                  <p>{rating.assessmentId !== undefined && rating.assessmentVersion !== undefined
+                    ? <>معرّف التقييم المصدر: <bdi dir="ltr" className="[overflow-wrap:anywhere]">{rating.assessmentId}</bdi> · إصدار {rating.assessmentVersion}</>
+                    : 'هوية التقييم المصدر وإصداره غير مسجّلين في هذا الحكم التاريخي.'}</p>
+                  <p>وقت تسجيل الحكم: <time dateTime={rating.ratedAt}>{formatTimestamp(rating.ratedAt)}</time></p>
+                </li>
+              ))}
+            </ul>
+          </details>
         </div>}
         <p className="no-print text-xs leading-6 text-[var(--text-muted)]" role="status" aria-live="polite">
           {!ready ? 'المعايير قابلة للقراءة، واختيار تقييم أو قراءة تقييم محفوظ بحاجة إلى JavaScript.'
