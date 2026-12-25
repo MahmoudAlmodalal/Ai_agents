@@ -1,3 +1,5 @@
+import { rubricEvidenceWorksheet } from '../src/lib/rubricEvidenceWorksheet';
+import { getTopicBySlug } from '../src/lib/topicRegistry';
 import { QUANTITY_LAB_EVIDENCE as evidence } from '../src/data/quantityLabEvidence';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
@@ -2371,6 +2373,29 @@ test.describe('production offline bundles', () => {
     expect(download.suggestedFilename()).toBe('borrowhub-use-case.puml');
     expect(await readFile(await download.path(), 'utf8')).toBe(await source.textContent());
     expect(await fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  });
+
+  test('a newly saved rubric downloads its blank worksheet from the actual offline HTML without writing a rating', async ({ page, context }) => {
+    const slug='project-idea-mvp';
+    const route='/learn/'+slug;
+    const sheet=rubricEvidenceWorksheet(getTopicBySlug(slug)!,getTopicLearningContent(slug))!;
+    await page.goto(route);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
+    await page.close();
+    await context.setOffline(true);
+    const fresh=await context.newPage();
+    await fresh.setViewportSize({width:320,height:800});
+    await disableHttpCache(context,fresh);
+    expect((await fresh.goto(route+'#reader-rubric'))?.fromServiceWorker()).toBe(true);
+    const link=fresh.getByRole('link',{name:'تنزيل ورقة دليل التقييم الذاتي: '+sheet.filename,exact:true});
+    const before=await fresh.evaluate(()=>localStorage.getItem('ai-agents-practical-assessments-v1'));
+    const [download]=await Promise.all([fresh.waitForEvent('download'),link.press('Enter')]);
+    expect(download.suggestedFilename()).toBe(sheet.filename);
+    expect(await readFile(await download.path(),'utf8')).toBe(sheet.text);
+    expect(await fresh.evaluate(()=>localStorage.getItem('ai-agents-practical-assessments-v1'))).toBe(before);
+    expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
   });
 
   test('freshly saved quantity lab keeps the historical reference and hash command in actual offline HTML', async ({ page, context }) => {

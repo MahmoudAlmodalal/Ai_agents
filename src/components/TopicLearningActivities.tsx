@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { rubricEvidenceWorksheet } from '@/src/lib/rubricEvidenceWorksheet';
 import Link from 'next/link';
 import { ExternalVideoResource } from '@/src/components/ExternalVideoResource';
 import {
@@ -273,11 +274,12 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
   }, [submittedAttemptId, displayedAttempt?.attemptId]);
 
   const retiredRatings = oldRubricRatings(practicalRecord, content);
+  const rubricWorksheet = readerAnchors ? rubricEvidenceWorksheet(topic, content) : null;
   const rubricJump = 'no-print inline-flex min-h-[44px] min-w-0 items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] [overflow-wrap:anywhere]';
 
   return (
     <section
-      className="learning-activities space-y-6 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 shadow-sm sm:p-7"
+      className="learning-activities space-y-6 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 shadow-sm sm:p-7"
       data-topic-slug={content.topicSlug}
       data-offline-content-version={content.contentVersion}
       aria-labelledby={`${instanceId}-learning-title`}
@@ -581,7 +583,7 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
         {quizStorageStatus in statusMessages && <p className="no-print text-xs leading-6 text-amber-800 dark:text-amber-200" role="status" aria-live="polite">{statusMessages[quizStorageStatus as keyof typeof statusMessages]}</p>}
       </section>
 
-      <section aria-labelledby={rubricHeadingId} className="space-y-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-4 sm:p-5">
+      <section aria-labelledby={rubricHeadingId} className="space-y-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-3 sm:p-5">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h3 id={rubricHeadingId} tabIndex={readerAnchors ? -1 : undefined} className={activityHeadingClass}>{content.practicalAssessment.title}</h3>
@@ -590,6 +592,12 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
           <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]" dir="auto">{content.practicalAssessment.scale.summary} التقييم الذاتي هو تقدير المتعلم الخاص وليس تحققًا مستقلًا؛ لا توجد عتبة إتقان أو شارة نتيجة هذا التقييم، ولا يُستنتج الإكمال أو الإتقان من الزيارات أو التمرير أو إجابات الاختبارات أو اختيارات قوائم التحقق.</p>
         </div>
 
+        {rubricWorksheet && <aside className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:p-3" aria-label="ورقة دليل التقييم الذاتي الفارغة">
+          <p id="rubric-evidence-file-help" className="text-sm leading-7 text-[var(--text-muted)]"><strong className="text-[var(--text-main)]">جهّز دليلك قبل التقييم:</strong> الورقة فيها نفس معايير هذا الدرس وأسئلة الدليل ونسخها، وحقل منفصل لما شاهدته فعلاً. ما فيها اختياراتك أو نتيجة مفترضة؛ عبّيها محليًا، وبعدها ارجع للتقييم إذا بدك. الموقع ما بيحفظ هاي الورقة ولا بيستعيدها.</p>
+          <p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">اسم الملف: <bdi dir="ltr" className="block font-mono text-left text-sm [overflow-wrap:anywhere]">{rubricWorksheet.filename}</bdi></p>
+          <a href={`data:text/plain;charset=utf-8,${encodeURIComponent(rubricWorksheet.text)}`} download={rubricWorksheet.filename}
+            aria-label={`تنزيل ورقة دليل التقييم الذاتي: ${rubricWorksheet.filename}`} aria-describedby="rubric-evidence-file-help" className={`no-print mt-1 ${rubricJump}`}>نزّل ورقة دليل التقييم الذاتي</a>
+        </aside>}
         <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4">
           <h4 className="font-bold text-[var(--text-main)]">مخرجات المشروع لمراجعتها</h4>
           <ul className="mt-2 list-disc space-y-1 pe-6 text-sm leading-7 text-[var(--text-muted)]">

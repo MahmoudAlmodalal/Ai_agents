@@ -1,3 +1,5 @@
+import { rubricEvidenceWorksheet } from '@/src/lib/rubricEvidenceWorksheet';
+import { getTopicLearningContent } from '@/src/lib/learningContent';
 import { PROMPT_DOCUMENT_INDEX_PATH, promptDocumentGroupId } from '@/src/lib/archivePromptDocuments';
 import { buildPromptFileIndex } from '@/src/lib/promptFileSearch';
 import { referencePromptRoute } from '@/src/data/referencePromptRoutes';
@@ -1519,4 +1521,30 @@ test('both archives contain the same authored prompt-document index and no priva
   const emptyHtml=readTextFile(empty,PROMPT_DOCUMENT_INDEX_PATH);
   assert.match(emptyHtml,/لا أسماء وثائق مطابقة/);
   assert.doesNotMatch(emptyHtml,/data-prompt-document=|href="\.\.\/prompts\/original\//);
+});
+
+test('archives include only matching lesson rubric-evidence worksheets and the same blank authored bytes',()=>{
+  const topics=getAllTopics();
+  const contents=topics.map(topic=>getTopicLearningContent(topic.slug)!);
+  for(const files of [
+    buildCourseMaterialsExportFiles(snapshot().generatedAt,topics,contents,[],[]),
+    buildLearningExportFiles(snapshot(),topics,contents,[],[]),
+  ]){
+    const manifest=JSON.parse(readTextFile(files,'resources/availability-manifest.json'));
+    assert.equal(manifest.includedRubricEvidenceWorksheets.length,58);
+    assert.equal(manifest.includedRubricEvidenceWorksheets.reduce((sum:number,row:{criteria:number})=>sum+row.criteria,0),116);
+    for(const [index,topic] of topics.entries()){
+      const worksheet=rubricEvidenceWorksheet(topic,contents[index])!;
+      const {text,...metadata}=worksheet;
+      assert.deepEqual(manifest.includedRubricEvidenceWorksheets[index],metadata);
+      assert.equal(readTextFile(files,worksheet.path),text);
+      assert.ok(readTextFile(files,'course/topics/'+topic.slug+'/lesson.html').includes('./'+worksheet.filename));
+      assert.ok(readTextFile(files,'course/topics/'+topic.slug+'/learning-summary.md').includes('./'+worksheet.filename));
+    }
+    assert.match(readTextFile(files,'README.md'),/أوراق دليل تقييم ذاتي فارغة \(58\)/);
+  }
+  const one=topics[0];
+  const absent=buildCourseMaterialsExportFiles(snapshot().generatedAt,[one],[],[],[]);
+  assert.deepEqual(JSON.parse(readTextFile(absent,'resources/availability-manifest.json')).includedRubricEvidenceWorksheets,[]);
+  assert.doesNotMatch(readTextFile(absent,'course/topics/'+one.slug+'/lesson.html'),/rubric-evidence-/);
 });

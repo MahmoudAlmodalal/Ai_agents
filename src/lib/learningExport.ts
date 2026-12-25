@@ -1,3 +1,4 @@
+import { rubricEvidenceWorksheet } from './rubricEvidenceWorksheet';
 import { PROMPT_DOCUMENT_INDEX_PATH, archivePromptDocumentInventory, promptDocumentGroupId, renderArchivePromptDocuments } from './archivePromptDocuments';
 import { topicPromptRelations, type TopicPromptFileReference } from './topicPromptRelations';
 import { promptInputDestination } from '@/src/data/promptInputRoutes';
@@ -207,7 +208,7 @@ function archiveLabRowId(slug: string) {
   return `archive-lab-${encodeURIComponent(slug)}`;
 }
 
-function standaloneLesson(topic: TopicItem, included: ReadonlyMap<string, TopicItem>, prompts: readonly PromptLibraryRecord[], previous?: TopicItem, next?: TopicItem, group?: CourseArchiveGroup) {
+function standaloneLesson(topic: TopicItem, included: ReadonlyMap<string, TopicItem>, prompts: readonly PromptLibraryRecord[], rubricWorksheet: ReturnType<typeof rubricEvidenceWorksheet>, previous?: TopicItem, next?: TopicItem, group?: CourseArchiveGroup) {
   const adjacent = [
     previous && { item: previous, label: 'الدرس السابق' },
     next && { item: next, label: 'الدرس التالي' },
@@ -362,7 +363,7 @@ function standaloneLesson(topic: TopicItem, included: ReadonlyMap<string, TopicI
   const related = projectDraftResources.filter(draft => draft.topic === topic.slug);
   const drafts = related.length ? `<aside aria-label="مسودات الدرس في الحزمة"><ul>${related.map(draft =>
     `<li><a href="${localDraftLink(draft.id)}">اقرأ مسودة ${escapeHtmlText(draft.title)} من الحزمة</a></li>`).join('')}</ul></aside>` : '';
-  return `<!doctype html>\n<html lang="ar" dir="rtl">\n<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtmlAttribute(topic.title)}</title><style>${standaloneLessonCss}</style></head>\n<body><main><header class="archive-lesson-header"><span class="archive-label">درس من الحزمة المحلية</span><h1>${escapeHtmlText(topic.title)}</h1><p>${escapeHtmlText(topic.summary)}</p>${labJump}</header>${laterUses}${promptFileRelations}${prerequisites}${examples}${diagramSources}${drafts}<article>${content}${exampleFooter}</article>${navigation}${groupLink}</main></body>\n</html>\n`;
+  return `<!doctype html>\n<html lang="ar" dir="rtl">\n<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtmlAttribute(topic.title)}</title><style>${standaloneLessonCss}</style></head>\n<body><main><header class="archive-lesson-header"><span class="archive-label">درس من الحزمة المحلية</span><h1>${escapeHtmlText(topic.title)}</h1><p>${escapeHtmlText(topic.summary)}</p>${labJump}</header>${rubricWorksheet ? `<aside aria-label="ورقة دليل التقييم الذاتي الفارغة"><p>هاي نسخة فارغة من معايير الدرس وأسئلة الدليل؛ ما فيها اختياراتك الشخصية. احتفظ بنسخة للعمل عليها خارج الحزمة، مع مرجع دليل آمن. التقييم ليس تحققًا مستقلاً.</p><a class="back-link worksheet-file-link" href="./${escapeHtmlAttribute(rubricWorksheet.filename)}">افتح ورقة دليل التقييم الذاتي: <bdi dir="ltr">${escapeHtmlText(rubricWorksheet.filename)}</bdi></a></aside>` : ''}${laterUses}${promptFileRelations}${prerequisites}${examples}${diagramSources}${drafts}<article>${content}${exampleFooter}</article>${navigation}${groupLink}</main></body>\n</html>\n`;
 }
 
 function approvalSummary(approval: TopicLearningContent['quiz']['scoringPolicy']['approval']) {
@@ -427,6 +428,7 @@ export function summarizeTopicLearning(topic: TopicItem, content?: TopicLearning
     return `${lines.join('\n')}\n`;
   }
 
+  const rubricWorksheet = rubricEvidenceWorksheet(topic, content);
   const objectiveNames = new Map(content.objectives.map((objective) => [objective.id, objective.text]));
   const outputNames = new Map(content.practicalAssessment.outputs.map((output) => [output.id, output.description]));
   const answerKey = new Map(content.quiz.questions.map((question) => [question.id, question.correctOptionId]));
@@ -478,6 +480,7 @@ export function summarizeTopicLearning(topic: TopicItem, content?: TopicLearning
   lines.push(
     '## التقييم العملي الذاتي',
     '',
+    ...(rubricWorksheet ? ['- ورقة دليل فارغة مرفقة: [افتح ورقة الدليل](./' + rubricWorksheet.filename + ')؛ عبّئ نسخة محلية، بلا استيراد أو اختيارات محفوظة.', ''] : []),
     `- ${content.practicalAssessment.title} · version ${content.practicalAssessment.version}`,
     `- عناصر أدلة مراجعة المعايير: ${content.practicalAssessment.reviewEvidence.length}`,
     `- سلم التقدير: ${content.practicalAssessment.scale.id} · الإصدار ${content.practicalAssessment.scale.version}`,
@@ -689,13 +692,20 @@ function buildCourseMaterialContents(
     files.push({ path: agentTaskPrintResource.path, contents: renderAgentTaskPrintSheet() });
     files.push({ path: agentTaskProjectResource.path, contents: AGENT_TASK_PROJECT_TEXT });
   }
+  const rubricEvidenceWorksheets: Omit<NonNullable<ReturnType<typeof rubricEvidenceWorksheet>>, 'text'>[] = [];
   for (const [index, topic] of topics.entries()) {
+    const content = learningContents.find((item) => item.topicSlug === topic.slug);
+    const rubricWorksheet = rubricEvidenceWorksheet(topic, content);
     files.push({
       path: `course/topics/${topic.slug}/lesson.html`,
-      contents: standaloneLesson(topic, includedTopics, prompts, topics[index - 1], topics[index + 1], groupByTopic.get(topic.slug)),
+      contents: standaloneLesson(topic, includedTopics, prompts, rubricWorksheet, topics[index - 1], topics[index + 1], groupByTopic.get(topic.slug)),
     });
-    const content = learningContents.find((item) => item.topicSlug === topic.slug);
     files.push({ path: `course/topics/${topic.slug}/learning-summary.md`, contents: summarizeTopicLearning(topic, content) });
+    if (rubricWorksheet) {
+      const { text, ...metadata } = rubricWorksheet;
+      files.push({ path: rubricWorksheet.path, contents: text });
+      rubricEvidenceWorksheets.push(metadata);
+    }
     for (const example of PLANTUML_TRAINING_SOURCES.filter(source => source.topicSlug === topic.slug)) {
       files.push({ path: plantUmlSourceArchivePath(example), contents: example.source });
     }
@@ -872,6 +882,7 @@ function buildCourseMaterialContents(
       reason: 'The current topic does not expose the Mermaid viewer in its page data.',
     })),
     includedLearningContent: learningContents.map((content) => ({ topicSlug: content.topicSlug, path: `course/learning-content/${content.topicSlug}.json` })),
+    includedRubricEvidenceWorksheets: rubricEvidenceWorksheets,
     projectDraftReaderPath: draftReaderPath,
     includedCourseNextActionCard: { ...COURSE_NEXT_ACTION_RESOURCE, scope: 'blank-authored-resume-plan' },
     includedProjectDrafts: projectDraftResources.map(draft => ({
@@ -1405,6 +1416,7 @@ export function buildCourseMaterialsExportFiles(
         ...(localLabStarterOptions(includedLocalLabs(topics)).length ? ['- افتح خيار «ابدأ بمختبر صغير حسب الأداة المتوفرة» في الفهرس؛ اختَر تجربة واحدة وسجّل المتوقع والمرصود أو لم يُنفّذ. لا تعتبر التدريب فحصًا لمشروعك.'] : []),
         ...(availability.includedLabEvidenceStudentWorksheet && availability.includedLabEvidenceHostCard ? labEvidenceArchiveReadmeLines : []),
         ...(availability.includedAgentTaskReview && availability.includedAgentTaskStudentWorksheet && availability.includedAgentTaskPrintWorksheet && availability.includedAgentTaskProjectWorksheet ? agentTaskReadmeLines : []),
+        ...(availability.includedRubricEvidenceWorksheets.length ? [`- أوراق دليل تقييم ذاتي فارغة (${availability.includedRubricEvidenceWorksheets.length}) بجانب الدروس التي أُرفقت معاييرها. افتح الرابط داخل الدرس أو الملخص؛ المعايير وأسئلة الدليل من الدورة، بلا تقييمات شخصية.`] : []),
         '- افتح البرومبتات الأصلية الأساسية من الفهرس عند توفرها، أو افتح كل النصوص المرفقة في `prompts/original/`، من غير تعديلات المتعلّم.',
         '- فهرس مدخلات ومخرجات البرومبتات في `' + PROMPT_DOCUMENT_INDEX_PATH + '`: افتحه بعد فك الضغط، أسماء الوثائق وروابط النصوص الأصلية فقط وليست ملفات مشروعك.',
         '- مخططات Mermaid الموجودة تحت `diagrams/` مصادر نصية، وليست صورًا. `resources/reference-guides/` يلخّص الحقول ولا يحتوي ملفات القوالب المرجعية الكاملة.',
@@ -1483,6 +1495,7 @@ export function buildLearningExportFiles(
       '- دليل قراءة مختبرات الإنتاج السبعة: `' + PRODUCTION_SUPPLEMENT_READER_PATH + '`. فيه الكود والمخرجات المتوقعة فقط وفهرس داخلي، بدون سجلاتك أو تخصيصاتك. افتحه بلا شبكة بعد فك الضغط.',
       '- اختصار أسماء ملفات التدريب في `' + TRAINING_FILE_INDEX_PATH + '`؛ فهرس أسماء الملفات المرفقة فقط، بلا سجلات شخصية. استخدم بحث المتصفح بعد فك الضغط.',
       '- فهرس مدخلات ومخرجات البرومبتات في `' + PROMPT_DOCUMENT_INDEX_PATH + '`: أسماء الوثائق وروابط النصوص الأصلية المرفقة فقط، دون تخصيصات أو سجلات.',
+      ...(availability.includedRubricEvidenceWorksheets.length ? [`- أوراق دليل تقييم ذاتي فارغة (${availability.includedRubricEvidenceWorksheets.length}) بجانب الدروس التي أُرفقت معاييرها. لا تنسخ أو تستعيد اختيارات التقييم الشخصية من هذه الأوراق.`] : []),
       '- الدروس المرفقة مجمّعة داخل `course/topics/`. فهرس `index.html` خاص بحزمة مواد المسار فقط، ومش مرفق بهالحزمة.',
       '- ملفات التدريب المرفقة في مجلدات labs داخل الدروس، وحزم مصادر البناء في build-sources عند توفرها. اقرأ تعليمات الدرس وجهّز الأدوات قبل تشغيل أي ملف في مجلد تدريب مستقل. إذا لم يُرفق مصدر مستقل، اتبع تعليمات نسخ الكود من الشرح.',
       ...(availability.includedLabEvidenceStudentWorksheet && availability.includedLabEvidenceHostCard ? labEvidenceArchiveReadmeLines : []),
