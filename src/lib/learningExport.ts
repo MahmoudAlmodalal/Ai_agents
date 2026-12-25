@@ -1,3 +1,4 @@
+import { prerequisiteDocumentReferences } from './prerequisiteDocuments';
 import { prerequisiteReferences } from './prerequisiteReferences';
 import { TRAINING_FILE_INDEX_PATH, renderTrainingFileIndex, trainingFileEntryId, type TrainingFileIndexEntry } from './trainingFileIndex';
 import { diagramDownloadFiles } from '@/src/data/diagramDownloadLookup';
@@ -206,15 +207,22 @@ function standaloneLesson(topic: TopicItem, included: ReadonlyMap<string, TopicI
   const groupLink = group ? `<nav class="archive-adjacent archive-group-return" aria-label="فهرس الحزمة">`
     + `<a href="../../../index.html#${escapeHtmlAttribute(group.id)}"><span>ارجع لمجموعة الدرس في الفهرس</span><strong>${escapeHtmlText(group.title)}</strong></a>`
     + `<a href="../../../index.html#${escapeHtmlAttribute(archiveLessonRowId(topic.slug))}"><span>ارجع لنفس الدرس في الفهرس</span><strong>${escapeHtmlText(topic.title)}</strong></a></nav>` : '';
+  const prerequisiteTopics = [...included.values()];
   const prerequisiteRows = (topic.prerequisites ?? []).map((text, index) => {
-    const refs = prerequisiteReferences(text, [...included.values()], topic.number);
+    const refs = prerequisiteReferences(text, prerequisiteTopics, topic.number);
     const links = refs.length ? `<ul class="archive-adjacent" aria-label="مراجع البند ${index + 1}">${refs.map(ref => ref.topic
       ? `<li><a href="../${encodeURIComponent(ref.topic.slug)}/lesson.html"><bdi dir="ltr">${ref.number}</bdi> · ${escapeHtmlText(ref.topic.title)}</a></li>`
       : `<li>الموضوع <bdi dir="ltr">${ref.number}</bdi> · غير مرفق في هذه الحزمة</li>`).join('')}</ul>` : '';
     const references = refs.length > 4 ? `<details><summary>افتح مراجع البند ${index + 1} (${refs.length} موضوعًا)</summary>${links}</details>` : links;
-    return `<li><p>${escapeHtmlText(text)}</p>${references}</li>`;
+    const documents = prerequisiteDocumentReferences(text, prerequisiteTopics, topic.number);
+    const documentLinks = documents.length ? `<ul class="archive-adjacent" aria-label="وثائق البند ${index + 1}">${documents.map(ref => ref.topic
+      ? `<li><a href="../${encodeURIComponent(ref.topic.slug)}/learning-summary.md"><span>راجع مخرج موضوع <bdi dir="ltr">${ref.number}</bdi></span><bdi dir="ltr">${escapeHtmlText(ref.path)}</bdi></a></li>`
+      : `<li><bdi dir="ltr">${escapeHtmlText(ref.path)}</bdi> · شرح مخرج الموضوع <bdi dir="ltr">${ref.number}</bdi> غير مرفق في هذه الحزمة</li>`).join('')}</ul>` : '';
+    return { markup: `<li><p>${escapeHtmlText(text)}</p>${references}${documentLinks}</li>`, hasDocuments: documents.length > 0 };
   });
-  const prerequisites = prerequisiteRows.length ? `<aside aria-labelledby="archive-prerequisites-title"><h2 id="archive-prerequisites-title">المتطلبات السابقة (إرشادات استرشادية)</h2><p>مراجع للمراجعة حسب النص، وليست شروطًا لإكمال الدرس. إذا ذكر بدائل اختَر المناسب لمشروعك. الروابط تفتح فقط الدروس المرفقة في هذه الحزمة.</p><details><summary>افتح المتطلبات ومراجعها</summary><ol class="archive-prerequisite-rows">${prerequisiteRows.join('')}</ol></details></aside>` : '';
+  const documentGuide = prerequisiteRows.some(row => row.hasDocuments)
+    ? '<p>روابط «راجع مخرج» تفتح ملخص الدرس: هاي مخرجات بتجهّزها في مشروعك، وليست ملفات مشروع مرفقة.</p>' : '';
+  const prerequisites = prerequisiteRows.length ? `<aside aria-labelledby="archive-prerequisites-title"><h2 id="archive-prerequisites-title">المتطلبات السابقة (إرشادات استرشادية)</h2><p>مراجع للمراجعة حسب النص، وليست شروطًا لإكمال الدرس. إذا ذكر بدائل اختَر المناسب لمشروعك. الروابط تفتح فقط الدروس المرفقة في هذه الحزمة.</p><details><summary>افتح المتطلبات ومراجعها</summary>${documentGuide}<ol class="archive-prerequisite-rows">${prerequisiteRows.map(row => row.markup).join('')}</ol></details></aside>` : '';
   const diagramSources = topic.diagramCount > 0 ? `<aside aria-labelledby="archive-mermaid-title">
     <h2 id="archive-mermaid-title">مصادر مخططات الدرس</h2>
     <p>هذه ملفات Mermaid نصية مرفقة بالحزمة، وليست صورًا جاهزة. افتح المصدر في محرر يدعم Mermaid إذا بدك تعدّله أو تعرضه.</p>

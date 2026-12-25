@@ -1246,3 +1246,31 @@ test('archive prerequisite references respect the authored alternatives and only
     assert.doesNotMatch(partialSection, /https?:|href="\/learn\//);
   }
 });
+
+test('unnumbered prerequisite documents link to included source summaries, not invented project files', () => {
+  const all = getAllTopics();
+  const source = all.find(t => t.slug === 'prd-specification')!;
+  const flow = all.find(t => t.slug === 'user-flow-modeling')!;
+  const domain = all.find(t => t.slug === 'conceptual-domain-model')!;
+  for (const build of [
+    (topics: typeof all) => buildCourseMaterialsExportFiles(snapshot().generatedAt, topics, [], [], []),
+    (topics: typeof all) => buildLearningExportFiles(snapshot(), topics, [], [], []),
+  ]) {
+    const full = build([domain, source, flow]);
+    const path = 'course/topics/conceptual-domain-model/lesson.html';
+    const section = readTextFile(full, path).match(/<aside aria-labelledby="archive-prerequisites-title">([\s\S]*?)<\/aside>/)?.[1];
+    assert.ok(section);
+    assert.match(section, /ليست ملفات مشروع مرفقة/);
+    assert.match(section, /href="..\/prd-specification\/learning-summary.md"/);
+    assert.match(section, /href="..\/user-flow-modeling\/learning-summary.md"/);
+    assert.ok(readTextFile(full, 'course/topics/prd-specification/learning-summary.md').includes('docs/PRD.md'));
+    assert.ok(readTextFile(full, 'course/topics/user-flow-modeling/learning-summary.md').includes('docs/user-flow.md'));
+    assert.doesNotMatch(section, /href="[^"]*docs\/(PRD|user-flow).md"|download=/);
+    const partial = build([domain, flow]);
+    const partialSection = readTextFile(partial, path).match(/<aside aria-labelledby="archive-prerequisites-title">([\s\S]*?)<\/aside>/)?.[1];
+    assert.ok(partialSection);
+    assert.match(partialSection, /docs\/PRD.md<\/bdi> · شرح مخرج الموضوع <bdi dir="ltr">03<\/bdi> غير مرفق/);
+    assert.doesNotMatch(partialSection, /href="[^"]*prd-specification/);
+    assert.match(partialSection, /href="..\/user-flow-modeling\/learning-summary.md"/);
+  }
+});
