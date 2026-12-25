@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent } from 'react';
 import { ArrowLeft, Download, ListOrdered, LayoutGrid, Search, Sparkles, Sliders } from 'lucide-react';
 import type { PromptLibraryRecord, PromptSourceGroup } from '@/src/lib/promptLibrary';
+import { buildPromptFileIndex, resolvePromptFileQuery, matchesPromptFileRole, type PromptFileMatches, type PromptFileRole } from '@/src/lib/promptFileSearch';
 import { buildPromptSearchIndex, createPromptSearchMatcher } from '@/src/lib/promptLibrarySearch';
 import { PromptIdentityBadges } from '@/src/components/PromptIdentityBadges';
 import { PromptCustomizerWidget } from '@/src/components/PromptCustomizerWidget';
@@ -16,6 +17,7 @@ type ViewMode = 'list' | 'grid';
 type CatalogueReturn = {
   slug: string;
   query: string;
+  fileRole: PromptFileRole;
   previousSuggestionQuery: string | null;
   category: string;
   operation: string;
@@ -58,15 +60,24 @@ function topicStatus(availability: PromptLibraryRecord['topicRefs'][number]['ava
   return 'لم يُنشر بعد';
 }
 
-function SupportingCard({ prompt }: { prompt: PromptLibraryRecord }) {
+function FileMatchLabels({ matches, role }: { matches?: PromptFileMatches; role: PromptFileRole }) {
+  if (!matches) return role === 'text' ? <span className="mt-2 block text-xs leading-6 text-[var(--text-muted)]">مطابقة في النص أو بيانات البرومبت، مش اسم مدخل أو مخرج مطابق.</span> : null;
+  return <span className="mt-2 block min-w-0 space-y-1 text-xs leading-6" data-prompt-file-match>
+    {(role !== 'output' ? matches.inputs : []).map(({ label, match }) => <span key={'input-' + label} className="block rounded-md border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-2 py-1" data-match-role="input"><strong>مدخل:</strong> <bdi dir="auto" className="block [overflow-wrap:anywhere]">{label}</bdi>{match === 'named-reference' && <span className="block text-[var(--text-muted)]">اسم مرجع، مش مسار مشروع مؤكد</span>}{match === 'optional-path' && <span className="block text-[var(--text-muted)]">عند توفره فقط</span>}</span>)}
+    {(role !== 'input' ? matches.outputs : []).map(({ label }) => <span key={'output-' + label} className="block rounded-md border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-2 py-1" data-match-role="output"><strong>مخرج:</strong> <bdi dir="ltr" className="block text-left font-mono [overflow-wrap:anywhere]">{label}</bdi></span>)}
+  </span>;
+}
+
+function SupportingCard({ prompt, fileMatches, fileRole, fileQueryActive }: { prompt: PromptLibraryRecord; fileMatches?: PromptFileMatches; fileRole: PromptFileRole; fileQueryActive: boolean }) {
   return (
-    <Link id={promptCatalogCardId(prompt.slug)} href={`/prompts/${prompt.slug}`} className="group scroll-mt-28 target:border-[var(--primary)] flex flex-col rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 transition hover:border-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">
+    <Link id={promptCatalogCardId(prompt.slug)} href={`/prompts/${prompt.slug}${fileQueryActive ? '#prompt-use-details' : ''}`} className="group scroll-mt-28 target:border-[var(--primary)] flex flex-col rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 transition hover:border-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <PromptIdentityBadges prompt={prompt} />
         <span className="text-xs text-[var(--text-muted)]">{SOURCE_LABELS[prompt.sourceGroup]}</span>
       </div>
       <h3 className="mt-3 font-black text-[var(--text-main)] group-hover:text-emerald-600">{prompt.titleAr}</h3>
       <p className="mt-1 text-sm leading-6 text-[var(--text-muted)]">{prompt.benefit}</p>
+      {fileQueryActive && <FileMatchLabels matches={fileMatches} role={fileRole} />}
     </Link>
   );
 }
@@ -74,6 +85,7 @@ function SupportingCard({ prompt }: { prompt: PromptLibraryRecord }) {
 export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
   const [ready, setReady] = useState(false);
   const [query, setQuery] = useState('');
+  const [fileRole, setFileRole] = useState<PromptFileRole>('both');
   const [previousSuggestionQuery, setPreviousSuggestionQuery] = useState<string | null>(null);
   const [category, setCategory] = useState('all');
   const [operation, setOperation] = useState('all');
@@ -97,6 +109,7 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
 
     restoringResult.current = true;
     setQuery(saved.query);
+    setFileRole(saved.fileRole);
     setPreviousSuggestionQuery(saved.previousSuggestionQuery);
     setCategory(saved.category);
     setOperation(saved.operation);
@@ -130,7 +143,7 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
     if (!link || (link.target && link.target !== '_self') || link.hasAttribute('download') || link.origin !== window.location.origin) return;
     const record = prompts.find(prompt => link.pathname === `/prompts/${prompt.slug}`);
     if (!record) return;
-    pendingCatalogueReturn = { slug: record.slug, query, previousSuggestionQuery, category, operation, sourceGroup, topicFilter, view };
+    pendingCatalogueReturn = { slug: record.slug, query, fileRole, previousSuggestionQuery, category, operation, sourceGroup, topicFilter, view };
   }
 
   useEffect(() => {
@@ -170,7 +183,13 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
   const stepCount = buildSteps.length;
 
   const searchIndex = useMemo(() => buildPromptSearchIndex(prompts), [prompts]);
-  const matchesQuery = useMemo(() => createPromptSearchMatcher(query, searchIndex), [query, searchIndex]);
+  const fileIndex = useMemo(() => buildPromptFileIndex(prompts), [prompts]);
+  const fileQuery = useMemo(() => resolvePromptFileQuery(query, fileIndex), [query, fileIndex]);
+  const matchesQuery = useMemo(() => {
+    if (fileQuery && fileRole !== 'text') return (prompt: PromptLibraryRecord) => matchesPromptFileRole(fileQuery.prompts.get(prompt.slug), fileRole);
+    const broad = createPromptSearchMatcher(fileQuery?.normalizedName ?? query, searchIndex);
+    return (prompt: PromptLibraryRecord) => Boolean(fileQuery?.prompts.has(prompt.slug)) || broad(prompt);
+  }, [query, searchIndex, fileQuery, fileRole]);
   const selectedFilters = useMemo(() => {
     const filters: { label: string; matches: (prompt: PromptLibraryRecord) => boolean; clear: () => void }[] = [];
     if (category !== 'all') filters.push({ label: 'التصنيف', matches: prompt => prompt.category === category, clear: () => setCategory('all') });
@@ -213,6 +232,7 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
   function replaceQuery(next: string) {
     setPreviousSuggestionQuery(null);
     setQuery(next);
+    setFileRole('both');
   }
 
   function clearQuery() {
@@ -223,6 +243,7 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
   function trySuggestion(phrase: string) {
     setPreviousSuggestionQuery(query);
     setQuery(phrase);
+    setFileRole('both');
     searchInput.current?.focus();
   }
 
@@ -376,6 +397,19 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
               <p className="text-xs leading-6 text-[var(--text-muted)]">عم بتجرّب اقتراح بحث.</p>
               <button type="button" onClick={undoSuggestion} className="min-h-[44px] rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لعبارة البحث السابقة</button>
             </div>}
+        {fileQuery && <div className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3" aria-label="مطابقة اسم ملف البرومبت">
+          <p className="text-sm font-bold text-[var(--text-main)]">اسم الوثيقة المطابق: <bdi dir="ltr" className="block font-mono text-left [overflow-wrap:anywhere]">{fileQuery.path}</bdi></p>
+          <p id="prompt-file-mode-help" className="text-xs leading-6 text-[var(--text-muted)]">المطابقة تعتمد أسماء المدخلات والمخرجات في بيانات الدورة، بما فيها أسماء المراجع المراجعة؛ مش فحص ملفات جهازك. الاسم المختصر مرتبط بفهرس الدورة فقط.</p>
+          <label className="mt-2 block text-xs font-bold text-[var(--text-muted)]"><span className="mb-1 block">شو بدك من الوثيقة؟</span>
+            <select value={fileRole} onChange={event => setFileRole(event.target.value as PromptFileRole)} aria-label="دور الوثيقة في البرومبت" aria-describedby="prompt-file-mode-help" className="min-h-[44px] w-full min-w-0 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-2 text-sm text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]">
+              <option value="both">مدخل أو مخرج مطابق</option>
+              <option value="input">مدخل فقط (أحتاج أحضّره)</option>
+              <option value="output">مخرج فقط (أحتاج أجهّزه)</option>
+              <option value="text">بحث أوسع في نصوص البرومبتات</option>
+            </select>
+          </label>
+          <p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">{[...fileQuery.prompts.values()].filter(row => row.inputs.length).length} برومبت يذكره مدخلًا · {[...fileQuery.prompts.values()].filter(row => row.outputs.length).length} برومبت يذكره مخرجًا قبل الفلاتر. قد يظهر البرومبت في الدورين.</p>
+        </div>}
           </div>
           <label className="text-xs font-bold text-[var(--text-muted)]">
             <span className="mb-1.5 block">التصنيف</span>
@@ -473,7 +507,7 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
                 <ol className="space-y-2" aria-label="مسار البرومبتات لبناء المشروع خطوة بخطوة">
                   {visibleSteps.map((prompt) => (
                     <li key={prompt.slug}>
-                      <Link id={promptCatalogCardId(prompt.slug)} href={`/prompts/${prompt.slug}`} className="group scroll-mt-28 target:border-[var(--primary)] flex items-start gap-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3.5 transition hover:border-emerald-400 hover:bg-[var(--bg-card-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 sm:items-center sm:gap-4">
+                      <Link id={promptCatalogCardId(prompt.slug)} href={`/prompts/${prompt.slug}${fileQuery ? '#prompt-use-details' : ''}`} className="group scroll-mt-28 target:border-[var(--primary)] flex items-start gap-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3.5 transition hover:border-emerald-400 hover:bg-[var(--bg-card-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 sm:items-center sm:gap-4">
                         <span className="min-w-0 flex-1">
                           <span className="flex flex-wrap items-center gap-2">
                             <span className="text-base font-black text-[var(--text-main)] group-hover:text-emerald-600">{prompt.titleAr}</span>
@@ -482,6 +516,7 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
                           </span>
                           <span className="mt-2 block"><PromptIdentityBadges prompt={prompt} /></span>
                           <span className="mt-1 block text-sm leading-6 text-[var(--text-muted)]">{prompt.benefit}</span>
+                          {fileQuery && <FileMatchLabels matches={fileQuery.prompts.get(prompt.slug)} role={fileRole} />}
                         </span>
                         <span className="hidden shrink-0 rounded-full bg-[var(--bg-card-subtle)] px-2.5 py-1 text-xs text-[var(--text-muted)] sm:inline">{prompt.category}</span>
                         <ArrowLeft className="mt-1 h-4 w-4 shrink-0 text-[var(--text-muted)] transition group-hover:text-emerald-600 sm:mt-0" aria-hidden="true" />
@@ -492,7 +527,7 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
               ) : (
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                   {visibleSteps.map((prompt) => (
-                    <Link key={prompt.slug} id={promptCatalogCardId(prompt.slug)} href={`/prompts/${prompt.slug}`} className="group scroll-mt-28 target:border-[var(--primary)] flex min-h-52 flex-col rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-400 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2">
+                    <Link key={prompt.slug} id={promptCatalogCardId(prompt.slug)} href={`/prompts/${prompt.slug}${fileQuery ? '#prompt-use-details' : ''}`} className="group scroll-mt-28 target:border-[var(--primary)] flex min-h-52 flex-col rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-400 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <PromptIdentityBadges prompt={prompt} />
                         <span className="rounded-full bg-[var(--bg-card-subtle)] px-2.5 py-1 text-xs text-[var(--text-muted)]">{prompt.difficulty}</span>
@@ -504,6 +539,7 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
                         <span className="rounded-full bg-[var(--bg-card-subtle)] px-2.5 py-1 text-[var(--text-muted)]">{prompt.category}</span>
                         <span className="rounded-full bg-[var(--bg-card-subtle)] px-2.5 py-1 font-mono text-[var(--text-muted)]">{prompt.operation}</span>
                       </div>
+                      {fileQuery && <FileMatchLabels matches={fileQuery.prompts.get(prompt.slug)} role={fileRole} />}
                       <div className="mt-auto pt-4">
                         <span className="block text-xs font-bold text-[var(--text-muted)]">الموضوعات المرتبطة</span>
                         {prompt.topicRefs.length ? (
@@ -528,7 +564,7 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
               <h2 id="prompt-templates" tabIndex={-1} className="scroll-mt-28 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] text-lg font-black text-[var(--text-main)]">قوالب مساعدة تتكرر مع كل خطوة</h2>
               <p className="mt-1 text-sm leading-6 text-[var(--text-muted)]">لا تدخل الترقيم لأنها ليست خطوة تُنفّذ مرة واحدة؛ استخدمها داخل أي خطوة.</p>
               <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {visibleTemplates.map((prompt) => <SupportingCard key={prompt.slug} prompt={prompt} />)}
+                {visibleTemplates.map((prompt) => <SupportingCard key={prompt.slug} prompt={prompt} fileMatches={fileQuery?.prompts.get(prompt.slug)} fileRole={fileRole} fileQueryActive={Boolean(fileQuery)} />)}
               </div>
             </section>
           )}
@@ -538,7 +574,7 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
               <h2 id="prompt-examples" tabIndex={-1} className="scroll-mt-28 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] text-lg font-black text-[var(--text-main)]">أمثلة مكمّلة — غير مرقّمة</h2>
               <p className="mt-1 text-sm leading-6 text-[var(--text-muted)]">تعيد تنفيذ مراحل موجودة في المسار كاملة؛ افتحها لرؤية الشكل النهائي، ولا تعدّها خطوة إضافية.</p>
               <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {visibleExamples.map((prompt) => <SupportingCard key={prompt.slug} prompt={prompt} />)}
+                {visibleExamples.map((prompt) => <SupportingCard key={prompt.slug} prompt={prompt} fileMatches={fileQuery?.prompts.get(prompt.slug)} fileRole={fileRole} fileQueryActive={Boolean(fileQuery)} />)}
               </div>
             </section>
           )}

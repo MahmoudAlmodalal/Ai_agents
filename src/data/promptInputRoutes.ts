@@ -1,4 +1,4 @@
-import { documentGuidanceDestination, type OutputTopic } from './promptOutputRoutes';
+import { documentGuidanceDestination, isExactPromptOutputPath, type OutputTopic } from './promptOutputRoutes';
 
 // Explicit authored input labels only. A name such as PRD identifies the
 // reference concept, not a repository-relative filename in the learner's project.
@@ -29,13 +29,19 @@ export const PROMPT_INPUT_LABELS = [
 
 export type PromptInputMatch = 'exact-path' | 'optional-path' | 'named-reference';
 
-export function promptInputDestination(input: string, available: readonly OutputTopic[]) {
+export function promptInputFileReference(input: string) {
   // A single explicitly reviewed optional expression. Never strip arbitrary
   // suffixes, parse composite prose, or decide the approval state for the user.
   const optional = input === 'docs/user-flow.md عند توفره';
   const named = PROMPT_INPUT_LABELS.find(([label]) => label === input);
   const path = optional ? 'docs/user-flow.md' : named?.[1] ?? input;
   const match: PromptInputMatch = optional ? 'optional-path' : named ? 'named-reference' : 'exact-path';
-  const destination = documentGuidanceDestination(path, available, true);
-  return destination ? { ...destination, match } : null;
+  return isExactPromptOutputPath(path) ? { path, match } : null;
+}
+
+export function promptInputDestination(input: string, available: readonly OutputTopic[]) {
+  const reference = promptInputFileReference(input);
+  if (!reference) return null;
+  const destination = documentGuidanceDestination(reference.path, available, true);
+  return destination ? { ...destination, match: reference.match } : null;
 }
