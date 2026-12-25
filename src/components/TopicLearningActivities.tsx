@@ -576,10 +576,37 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
           {hasNonmatchingAttempts && <p className="mb-1 text-xs leading-6 text-[var(--text-muted)]">توجد محاولات لا تطابق الفحص المعروض؛ تبقى محفوظة بهويتها وإصداراتها ولا تُحتسب كإجابات للنسخة الحالية.</p>}
           <details className="text-sm text-[var(--text-muted)]">
             <summary className="min-h-[44px] cursor-pointer rounded-md py-2 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">عرض سجل المحاولات ({quizAttempts.length})</summary>
-            <ul className="space-y-1 ps-5">
-              {[...quizAttempts].reverse().map((attempt) => <li key={attempt.attemptId}>
-                {attempt.score}/{attempt.maxScore} · {attempt.quizId !== content.quiz.id && <>اختبار محفوظ: <bdi dir="ltr" className="[overflow-wrap:anywhere]">{attempt.quizId}</bdi> · </>}نسخة الاختبار {attempt.quizVersion} · {QUIZ_ATTEMPT_EDITION_LABEL[attemptEdition(attempt)]} · {formatTimestamp(attempt.submittedAt)}{attempt.previewOnly ? ' · معاينة' : ''}
-              </li>)}
+            <p className="mb-2 text-xs leading-6">الأحدث أولًا. فتح تفاصيل محاولة للقراءة فقط؛ ما بيغيّر إجاباتك الحالية ولا يعيد تصحيحها.</p>
+            <ul className="space-y-2">
+              {[...quizAttempts].reverse().map((attempt, index) => {
+                const edition = attemptEdition(attempt);
+                return <li key={attempt.attemptId} className="min-w-0 rounded-xl border border-[var(--border-color)] p-3">
+                  <p className="leading-6"><bdi dir="ltr">{attempt.score}/{attempt.maxScore}</bdi> · {attempt.quizId !== content.quiz.id && <>اختبار محفوظ: <bdi dir="ltr" className="[overflow-wrap:anywhere]">{attempt.quizId}</bdi> · </>}نسخة الاختبار {attempt.quizVersion} · {QUIZ_ATTEMPT_EDITION_LABEL[edition]} · {formatTimestamp(attempt.submittedAt)}{attempt.previewOnly ? ' · معاينة' : ''}</p>
+                  <details>
+                    <summary className="min-h-[44px] cursor-pointer rounded-md py-2 font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">تفاصيل المحاولة {index + 1}</summary>
+                    <p className="text-sm leading-6">المسجّل في هذه المحاولة: صحيح {attempt.correctCount} · غير صحيح {attempt.incorrectCount} · بلا إجابة {attempt.unansweredCount}.</p>
+                    {edition === 'current'
+                      ? <p className="mt-1 text-xs leading-6">الأسئلة وسياسة التصحيح تطابق الفحص المعروض. نعرض اختيارك ونتيجته المسجّلة، مش تصحيحًا جديدًا.</p>
+                      : <p className="mt-1 text-xs leading-6">النسخة لا تطابق الفحص المعروض. نص السؤال وخياراته القديمة غير محفوظَين في سجل المحاولة؛ نعرض المعرّفات والنتائج المسجّلة فقط، بدون استعارة نصوص النسخة الحالية.</p>}
+                    <ol className="mt-2 space-y-2">
+                      {attempt.answers.map(answer => {
+                        const questionIndex = edition === 'current' ? content.quiz.questions.findIndex(question => question.id === answer.questionId && question.version === answer.questionVersion) : -1;
+                        const question = questionIndex >= 0 ? content.quiz.questions[questionIndex] : undefined;
+                        const option = question?.options.find(item => item.id === answer.selectedOptionId);
+                        return <li key={answer.questionId} className="min-w-0 rounded-lg bg-[var(--bg-card-subtle)] p-2 text-xs leading-6">
+                          {question
+                            ? <p className="font-bold text-[var(--text-main)]" dir="auto">السؤال {questionIndex + 1}: {question.prompt}</p>
+                            : <p>معرّف السؤال: <bdi dir="ltr" className="[overflow-wrap:anywhere]">{answer.questionId}</bdi> · النسخة {answer.questionVersion}</p>}
+                          <p>{answer.correctness === 'correct' ? 'صحيح حسب السجل' : answer.correctness === 'incorrect' ? 'غير صحيح حسب السجل' : 'بلا إجابة حسب السجل'}</p>
+                          {answer.selectedOptionId !== null && <p>الاختيار المسجّل: {option
+                            ? <bdi dir="auto" className="[overflow-wrap:anywhere]">{option.text}</bdi>
+                            : <><bdi dir="ltr" className="[overflow-wrap:anywhere]">{answer.selectedOptionId}</bdi> (نص الخيار غير متاح)</>}</p>}
+                        </li>;
+                      })}
+                    </ol>
+                  </details>
+                </li>;
+              })}
             </ul>
           </details>
         </div>}

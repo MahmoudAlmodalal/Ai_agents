@@ -20,7 +20,9 @@ test('printed lessons keep authored quiz material without learner results or ope
   const latest = quiz.getByText(/آخر نتيجة محفوظة في هذا المتصفح/);
   const history = quiz.getByText('عرض سجل المحاولات (1)', { exact: true }).locator('..');
   await expect(latest).toBeVisible();
-  await history.locator('summary').press('Enter');
+  await history.locator(':scope > summary').press('Enter');
+  await history.getByText('تفاصيل المحاولة 1', { exact: true }).press('Enter');
+  await expect(history.getByText(/المسجّل في هذه المحاولة/)).toBeVisible();
   await expect(history.locator('li').first()).toBeVisible();
   await expect(question.getByText('إجابة صحيحة في هذا الفحص الذاتي')).toBeVisible();
   const after = await page.pdf({ path: testInfo.outputPath('quiz-after.pdf'), preferCSSPageSize: true });
@@ -53,7 +55,7 @@ test('printed lessons keep authored quiz material without learner results or ope
   await page.emulateMedia({ media: 'print' });
   const review = await page.pdf({ path: testInfo.outputPath('quiz-review-open.pdf'), preferCSSPageSize: true });
   expect(review.subarray(0, 5).toString()).toBe('%PDF-');
-  await expect(quiz.getByText(example, { exact: true })).toBeVisible();
+  await expect(disclosure.locator('..').locator('..').getByText(example, { exact: true })).toBeVisible();
   await expect(explanation).toBeHidden();
   await page.emulateMedia({ media: 'screen' });
   await expect(explanation).toBeVisible();
