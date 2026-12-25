@@ -1,6 +1,7 @@
 // One authored blank card for the Start page and both extracted ZIP variants.
-export const COURSE_NEXT_ACTION_FILENAME = 'course-next-action.txt';
-export const COURSE_NEXT_ACTION_RESOURCE = { filename: COURSE_NEXT_ACTION_FILENAME, path: 'resources/project-drafts/' + COURSE_NEXT_ACTION_FILENAME };
+import { COURSE_NEXT_ACTION_RESOURCE as METADATA } from './sharedTrainingResources';
+export const COURSE_NEXT_ACTION_FILENAME = METADATA.filename;
+export const COURSE_NEXT_ACTION_RESOURCE = { filename: METADATA.filename, path: METADATA.path };
 export const COURSE_NEXT_ACTION_READER_ID = 'course-next-action-card';
 
 export const COURSE_NEXT_ACTION_TEXT = [

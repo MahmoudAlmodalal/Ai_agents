@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { matchProductionSupplementFilename } from '@/src/utils/searchUtils';
+import { matchProductionSupplementFilename, matchSharedTrainingResource } from '@/src/utils/searchUtils';
 import { useEffect, useRef, useState } from 'react';
 import { PORTFOLIO_SHEET_PATH, PRODUCTION_WORKSHEETS, productionWorksheetPath } from '@/src/lib/productionAnchors';
 import { PORTFOLIO_SHEET_FILENAME } from '@/src/data/productionTrack';
@@ -81,7 +81,8 @@ export function ReferenceTemplateFinder({ projectDrafts }: { projectDrafts: read
   }, [ready]);
   if (!ready) return null;
 
-  const results = findReferenceTemplates(query);
+  const sharedResource = matchSharedTrainingResource(query);
+  const results = sharedResource ? [] : findReferenceTemplates(query);
   // Accept a published Markdown name with or without its suffix; only an
   // exact, published project path may contain a slash.
   const fileQuery = normalizePastedTemplateFilename(query);
@@ -94,7 +95,10 @@ export function ReferenceTemplateFinder({ projectDrafts }: { projectDrafts: read
   const exactWorksheet = PRODUCTION_WORKSHEETS.find(item => matchesPublishedFilename(item.artifact));
   const isPortfolioSheet = matchesPublishedFilename(PORTFOLIO_SHEET_FILENAME);
   const supplement = matchProductionSupplementFilename(query);
-  const fileMatch = supplement ? {
+  const fileMatch = sharedResource ? {
+    href: sharedResource.href, label: 'افتح ' + sharedResource.title + ':', filename: sharedResource.filename,
+    status: 'قالب تدريب عام فارغ، مش مرجعًا أو مسودة ملف مشروع أو قالب محاضرة. الرابط يفتح الشرح بدون تنزيل تلقائي.',
+  } : supplement ? {
     href: supplement.href, label: `افتح مختبرًا إضافيًا للمحاضرة ${supplement.number}:`, filename: supplement.title,
     status: `هذا مختبر Python إضافي للمحاضرة ${supplement.number}، مش قالبًا فارغًا ولا مختبرًا أساسيًا. الرابط بيفتح الشرح بدون تنزيل تلقائي.`,
   } : exactProjectDraft ? {

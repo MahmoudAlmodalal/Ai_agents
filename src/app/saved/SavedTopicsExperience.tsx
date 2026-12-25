@@ -35,7 +35,7 @@ import { SavedTrainingDownload } from './SavedTrainingDownload';
 import { matchSavedProductionMaterial } from '@/src/lib/savedProductionLookup';
 import type { RecoveryLecture } from '@/src/lib/topicRecovery';
 import { savedTrainingFilename, type SavedTrainingFile } from '@/src/lib/savedTrainingFiles';
-import { buildTopicSearchFields, normalizeTopicNumber, parseTopicNumberQuery, topicMatches } from '@/src/utils/searchUtils';
+import { buildTopicSearchFields, normalizeTopicNumber, parseTopicNumberQuery, topicMatches, matchSharedTrainingResource } from '@/src/utils/searchUtils';
 
 function ignoreRepeatedDialogEnter(event: React.KeyboardEvent<HTMLElement>) {
   // Opening or closing can move focus before this physical key is released.
@@ -212,9 +212,10 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures }: { c
   const queryNumber = parseTopicNumberQuery(searchTerm) ?? normalizeTopicNumber(searchTerm);
   const queryFilename = savedTrainingFilename(searchTerm);
   const productionMaterial = matchSavedProductionMaterial(searchTerm, productionLectures);
+  const sharedResource = matchSharedTrainingResource(searchTerm);
   const matchingTrainingFile = (slug: string) => queryFilename && Object.hasOwn(trainingFiles, slug) ? trainingFiles[slug]?.find(file => file.filename.toLowerCase() === queryFilename) : undefined;
   const filteredTopics = searchTerm ? savedTopics.filter((item) =>
-    productionMaterial?.kind === 'lecture' ? false : queryNumber !== null
+    sharedResource || productionMaterial?.kind === 'lecture' ? false : queryNumber !== null
       ? normalizeTopicNumber(item.number) === queryNumber
       : queryFilename ? Boolean(matchingTrainingFile(item.slug)) : topicMatches(searchTerm, buildTopicSearchFields([item.title, item.slug]))
   ) : savedTopics;
@@ -815,7 +816,7 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures }: { c
           const target = event.target;
           // Search Enter only moves focus. A held key must not click its destination.
           if (target === searchInput.current || target === searchRetry.current || target === noMatchReset.current
-            || (target instanceof HTMLElement && target.closest('a[data-saved-lesson-read], a[data-saved-offline-lab-slug], button[data-saved-training-download], a[data-saved-production-guide-link]'))) {
+            || (target instanceof HTMLElement && target.closest('a[data-saved-lesson-read], a[data-saved-offline-lab-slug], button[data-saved-training-download], a[data-saved-production-guide-link], a[data-saved-shared-guide-link]'))) {
             event.preventDefault();
           }
         }}>
@@ -880,7 +881,7 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures }: { c
                       // A partial scan is not a verified no-match. Offer the
                       // existing read-only recheck first, but don't activate it.
                       const cachedDownload = queryFilename ? card?.querySelector<HTMLButtonElement>('button[data-saved-training-download]') : null;
-                      const productionLink = noMatchPanel.current?.querySelector<HTMLAnchorElement>('a[data-saved-production-guide-link]');
+                      const productionLink = noMatchPanel.current?.querySelector<HTMLAnchorElement>('a[data-saved-production-guide-link], a[data-saved-shared-guide-link]');
                       const destination = fileShortcut ?? cachedDownload ?? read ?? searchRetry.current ?? productionLink ?? noMatchReset.current;
                       if (!destination) return;
                       event.preventDefault();
@@ -1020,6 +1021,19 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures }: { c
               className="ms-2 mt-3 min-h-[44px] rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
               عدّل البحث بدون مسحه
             </button>
+            {sharedResource && (
+              <aside aria-labelledby="saved-shared-guidance-title" className="mt-3 rounded-xl border border-[var(--border-color)] p-3 text-start text-sm leading-7">
+                <h3 id="saved-shared-guidance-title" className="font-bold text-[var(--text-main)]">قالب عام من فهرس المواد، مش نتيجة محفوظة</h3>
+                <p>{sharedResource.title}: <bdi className="font-mono [overflow-wrap:anywhere]" dir="ltr">{sharedResource.filename}</bdi>. هذا القالب للملء اليدوي، ولا يعني إن ملفًا منفصلًا محفوظ في المتصفح.</p>
+                <p className="mt-2">إذا كانت الحزمة عندك وفكّيت ضغطها، افتح الملف من المسار:</p>
+                <p><bdi className="font-mono text-xs [overflow-wrap:anywhere]" dir="ltr">{sharedResource.path}</bdi></p>
+                <p id="saved-shared-guidance-help" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">هذا مسار داخل الحزمة، مش فحص لوجودها على جهازك. {isOnline ? 'الرابط يفتح القالب على الموقع بدون تنزيل أو حفظ تلقائي.' : 'تحتاج اتصالًا إذا لم تكن الحزمة عندك.'}</p>
+                {isOnline && <a data-saved-no-match-online data-saved-shared-guide-link href={sharedResource.href} onClick={rememberSearchBeforeReading} aria-describedby="saved-shared-guidance-help"
+                  className="mt-1 inline-flex min-h-[44px] max-w-full items-center rounded-lg px-2 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                  افتح {sharedResource.title} على الموقع
+                </a>}
+              </aside>
+            )}
             {productionMaterial && (
               <aside aria-labelledby="saved-production-guidance-title" className="mt-3 rounded-xl border border-[var(--border-color)] p-3 text-start text-sm leading-7">
                 <h3 id="saved-production-guidance-title" className="font-bold text-[var(--text-main)]">من فهرس الإنتاج، مش نتيجة محفوظة</h3>

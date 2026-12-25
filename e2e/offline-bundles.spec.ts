@@ -5004,3 +5004,56 @@ test('saved search guides explicit production lectures and files separately with
   await expect(cards).toHaveCount(1);
   expect(downloads).toBe(0);
 });
+
+test('saved search distinguishes shared blank templates from verified cached lesson files', async ({ page, context }, testInfo) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  const slug = 'screen-inventory';
+  await page.goto('/learn/' + slug);
+  await waitForController(page);
+  await saveCurrentTopic(page);
+  await page.goto('/saved');
+  const search = page.getByRole('searchbox', { name: 'ابحث في الدروس المحفوظة' });
+  const cards = page.getByRole('region', { name: 'المحفوظات المحلية' }).getByRole('article');
+  const guide = page.getByRole('complementary', { name: 'قالب عام من فهرس المواد، مش نتيجة محفوظة' });
+  const count = page.getByRole('search', { name: 'المحفوظات' }).getByRole('status');
+  let downloads = 0;
+  page.on('download', () => downloads++);
+  const cases = [
+    ['«COURSE-NEXT-ACTION.TXT»،', 'resources/project-drafts/course-next-action.txt', 'بطاقة خطوتي الجاية', '/start#start-next-action'],
+    ['local-lab-evidence.md', 'resources/local-labs/local-lab-evidence.md', 'سجل المختبر الفارغ', '/learn#learn-local-lab-log-title'],
+  ] as const;
+  for (const [query, path, title, href] of cases) {
+    await search.fill(query);
+    await expect(cards).toHaveCount(0);
+    await expect(count).toHaveText('المعروض: 0 من 1');
+    await expect(guide).toContainText(path);
+    await expect(guide).toContainText('مش فحص لوجودها على جهازك');
+    const link = guide.getByRole('link', { name: 'افتح ' + title + ' على الموقع' });
+    await expect(link).toHaveAttribute('href', href);
+    await search.press('Enter');
+    await expect(link).toBeFocused();
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await search.fill(path);
+    await expect(link).toHaveAttribute('href', href);
+    await search.press('Enter');
+    await expect(link).toBeFocused();
+    await context.setOffline(true);
+    await expect(link).toHaveCount(0);
+    await expect(guide).toContainText('تحتاج اتصالًا');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await guide.screenshot({path:testInfo.outputPath(title+'-320.png')});
+    await context.setOffline(false);
+    await expect(link).toBeFocused();
+    await link.press('Enter');
+    await expect(page).toHaveURL(href);
+    await page.goBack();
+    await expect(search).toHaveValue(path);
+    await expect(guide).toBeVisible();
+  }
+  await search.fill('/tmp/course-next-action.txt');
+  await expect(guide).toHaveCount(0);
+  await search.fill('درس ٢٠');
+  await expect(cards).toHaveCount(1);
+  expect(downloads).toBe(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

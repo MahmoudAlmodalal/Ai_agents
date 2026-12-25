@@ -1,7 +1,7 @@
 'use client';
 
 import { PRODUCTION_SUPPLEMENT_DIRECTORY_PATH } from '@/src/data/productionSupplement';
-import { matchDiagramDownloadFilename, matchLabDownloadFilename, matchProductionSupplementFilename } from '@/src/utils/searchUtils';
+import { matchDiagramDownloadFilename, matchLabDownloadFilename, matchProductionSupplementFilename, matchSharedTrainingResource } from '@/src/utils/searchUtils';
 
 import React from 'react';
 import { Search, HeartCrack, ArrowLeft, BookOpen, Eye, Route, Compass, Layers, Sparkles, GraduationCap } from 'lucide-react';
@@ -333,10 +333,11 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
   const labNumberUnavailable = requestedLabNumber !== null && !(requestedLabTopic?.localLabAnchor || requestedLabTopic?.diagramSourceAnchor);
   const lectureNumber = parseProductionLectureNumber(searchQuery);
   const requestedSupplement = matchProductionSupplementFilename(searchQuery);
+  const sharedResource = matchSharedTrainingResource(searchQuery);
   const requestedProductionLecture = requestedSupplement ?? productionLectures.find(item => item.number === lectureNumber);
   const productionLecture = showFavoritesOnly ? undefined : requestedProductionLecture;
   const outsideFavoritesLecture = showFavoritesOnly ? requestedProductionLecture : undefined;
-  const hasTextSearch = hasSearchQuery && requestedLesson === null && requestedLabNumber === null && requestedAddress === null && !requestedProductionLecture && !requestedLabFile && !requestedDiagramFile;
+  const hasTextSearch = hasSearchQuery && requestedLesson === null && requestedLabNumber === null && requestedAddress === null && !requestedProductionLecture && !requestedLabFile && !requestedDiagramFile && !sharedResource;
   // Load full authored search text only for textual queries. Number/lecture/lab
   // lookups and reading aloud remain available without this deferred chunk.
   const [fullSearch, setFullSearch] = React.useState<FullSearchState>({ status: 'idle' });
@@ -375,7 +376,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
   const searchMatches = React.useMemo(() => {
     const matchesQuery = compileTopicMatcher(searchQuery);
     const matches = TOPICS.filter((topic) => {
-      if (requestedProductionLecture || searchIncomplete) return false;
+      if (requestedProductionLecture || sharedResource || searchIncomplete) return false;
       if (requestedLesson !== null) return normalizeTopicNumber(topic.number) === requestedLesson;
       if (requestedAddress !== null) return topic.slug === requestedAddress;
       if (requestedLabFile) return topic.id === requestedLabFile.id;
@@ -387,7 +388,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
     const ranked = hasTextSearch ? prioritizeExactTopicMatches(searchQuery, matches) : matches;
     if (!matchingOutputs.size) return ranked;
     return [...ranked.filter(topic => matchingOutputs.has(topic.id)), ...ranked.filter(topic => !matchingOutputs.has(topic.id))];
-  }, [hasTextSearch, searchIncomplete, searchQuery, searchableTopics, requestedLesson, requestedAddress, requestedLabNumber, requestedLabFile, requestedDiagramFile, requestedProductionLecture, matchingOutputs, TOPICS]);
+  }, [hasTextSearch, searchIncomplete, searchQuery, searchableTopics, requestedLesson, requestedAddress, requestedLabNumber, requestedLabFile, requestedDiagramFile, requestedProductionLecture, sharedResource, matchingOutputs, TOPICS]);
 
   const searchScopedTopics = React.useMemo(() => showFavoritesOnly
     ? searchMatches.filter(topic => bookmarks.includes(topic.slug) || bookmarks.includes(topic.id))
@@ -532,7 +533,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
       setReturnTarget(null);
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [returnTarget, visibleTopics, requestedProductionLecture, showFavoritesOnly, storageStatus, searchIncomplete, fullSearch.status]);
+  }, [returnTarget, visibleTopics, requestedProductionLecture, sharedResource, showFavoritesOnly, storageStatus, searchIncomplete, fullSearch.status]);
 
   function rememberCatalogResult(event: React.MouseEvent<HTMLElement>) {
     rememberCatalogTarget(internalSameTabLink(event)?.dataset.catalogResult);
@@ -633,7 +634,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
 
   const handleSubmitSearch = React.useCallback(() => {
     requestAnimationFrame(() => {
-      const target = document.getElementById('production-lecture-search-result') ?? document.getElementById('active-filter-bar') ?? document.getElementById('topics');
+      const target = document.getElementById('shared-resource-search-result') ?? document.getElementById('production-lecture-search-result') ?? document.getElementById('active-filter-bar') ?? document.getElementById('topics');
       target?.focus({ preventScroll: true });
       if (target) revealTopicResults(target);
     });
@@ -1011,6 +1012,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
         onSelectContentType={handleSelectContentType}
         totalTopicsCount={TOPICS.length}
         filteredCount={searchIncomplete ? null : filteredTopics.length}
+        hasSharedResource={Boolean(sharedResource)}
         hasProductionLecture={Boolean(productionLecture && !requestedSupplement)}
         hasProductionSupplement={Boolean(productionLecture && requestedSupplement)}
         searchQuery={searchQuery}
@@ -1118,7 +1120,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
               )}
               {searchQuery.trim().length > 0 && (
                 <span className="min-w-0 break-all rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-2.5 py-1 font-semibold text-[var(--text-main)]">
-                  {requestedSupplement ? 'بحث باسم ملف مختبر إضافي' : requestedProductionLecture ? 'بحث برقم محاضرة الإنتاج' : requestedLabFile ? 'بحث باسم ملف التدريب' : requestedDiagramFile ? 'بحث باسم مصدر المخطط' : requestedLabNumber !== null ? (requestedLabTopic?.diagramSourceAnchor ? 'بحث برقم تمرين المصدر' : 'بحث برقم المختبر') : requestedAddress !== null ? 'بحث برابط درس' : requestedLesson === null ? 'بحث' : 'بحث برقم الدرس'}: &quot;{searchQuery}&quot;
+                  {sharedResource ? 'بحث باسم قالب عام' : requestedSupplement ? 'بحث باسم ملف مختبر إضافي' : requestedProductionLecture ? 'بحث برقم محاضرة الإنتاج' : requestedLabFile ? 'بحث باسم ملف التدريب' : requestedDiagramFile ? 'بحث باسم مصدر المخطط' : requestedLabNumber !== null ? (requestedLabTopic?.diagramSourceAnchor ? 'بحث برقم تمرين المصدر' : 'بحث برقم المختبر') : requestedAddress !== null ? 'بحث برابط درس' : requestedLesson === null ? 'بحث' : 'بحث برقم الدرس'}: &quot;{searchQuery}&quot;
                 </span>
               )}
               {showFavoritesOnly && (
@@ -1127,7 +1129,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
                 </span>
               )}
               <span className="text-[11px] text-[var(--text-muted)] font-mono">
-                {requestedSupplement ? 'مختبر إضافي من مسار الإنتاج' : productionLecture ? 'نتيجة من مسار الإنتاج' : searchIncomplete ? 'عدد النتائج غير مؤكّد' : `(${filteredTopics.length} من أصل ${TOPICS.length} موضوعاً)`}
+                {sharedResource ? 'قالب عام منفصل' : requestedSupplement ? 'مختبر إضافي من مسار الإنتاج' : productionLecture ? 'نتيجة من مسار الإنتاج' : searchIncomplete ? 'عدد النتائج غير مؤكّد' : `(${filteredTopics.length} من أصل ${TOPICS.length} موضوعاً)`}
               </span>
             </div>
 
@@ -1177,7 +1179,17 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
             {editCatalogSearch()}
           </aside>
         )}
-        {searchIncomplete ? (
+        {sharedResource ? (
+          <section aria-labelledby="shared-resource-search-title" className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4">
+            <h3 id="shared-resource-search-title" className="font-black text-[var(--text-main)]">قالب تدريب عام فارغ</h3>
+            <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">لقينا اسم ملف منشور في فهرس المواد، مش درس أو محاضرة أو نتيجة محفوظة. فلاتر المواضيع والمفضلة لا تنطبق على القالب؛ الرابط بيفتح شرحه بدون تنزيل تلقائي أو تغيير الفلاتر.</p>
+            <Link ref={lectureResult} id="shared-resource-search-result" href={sharedResource.href} prefetch={false} data-catalog-result={`shared-resource:${sharedResource.filename}`} onClickCapture={rememberCatalogResult}
+              className="mt-2 inline-flex min-h-[44px] max-w-full scroll-mt-56 items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] md:scroll-mt-36">
+              <span className="min-w-0 [overflow-wrap:anywhere]">افتح {sharedResource.title}: <bdi dir="ltr">{sharedResource.filename}</bdi></span>
+            </Link>
+            {editCatalogSearch()}
+          </section>
+        ) : searchIncomplete ? (
           <section ref={fullSearchFallback} onClickCapture={rememberCatalogResult} aria-labelledby="catalog-full-search-title" className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4">
             <h3 id="catalog-full-search-title" role="status" className="font-black text-[var(--text-main)]">
               {fullSearch.status === 'error' ? 'تعذّر تحميل نصوص البحث الكامل' : 'جارٍ تجهيز نصوص البحث الكامل…'}
@@ -1241,6 +1253,8 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
                   <a href="/learn#learn-local-labs" className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">تصفّح أسماء ملفات المختبرات</a>
                   <a href="/learn/production#lectures" className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">تصفّح محاضرات الإنتاج السبع</a>
                   <a href={PRODUCTION_SUPPLEMENT_DIRECTORY_PATH} className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">تصفّح مختبرات الإنتاج الإضافية</a>
+                  <a href="/start#start-next-action" className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح بطاقة خطوتي الجاية</a>
+                  <a href="/learn#learn-local-lab-log-title" className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح سجل المختبر الفارغ</a>
                 </div>
               </div>
             </noscript>

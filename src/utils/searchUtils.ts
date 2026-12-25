@@ -1,3 +1,4 @@
+import { SHARED_TRAINING_RESOURCES } from '@/src/data/sharedTrainingResources';
 import { PRODUCTION_SUPPLEMENT_CATALOG } from '@/src/data/productionSupplement';
 
 /**
@@ -105,6 +106,12 @@ export function normalizePastedFilename(query: string): string | null {
 export function matchProductionSupplementFilename(input: string) {
   const name = normalizePastedFilename(input);
   return PRODUCTION_SUPPLEMENT_CATALOG.find(({ resource }) => name === resource.filename || name === resource.path)?.lookup ?? null;
+}
+
+/** Exact general-purpose blank course file; never a saved-result claim. */
+export function matchSharedTrainingResource(input: string) {
+  const name = normalizePastedFilename(input);
+  return SHARED_TRAINING_RESOURCES.find(item => name === item.filename || name === item.path) ?? null;
 }
 
 /** Match only the unique published filename, not a pasted path or arbitrary URL. */

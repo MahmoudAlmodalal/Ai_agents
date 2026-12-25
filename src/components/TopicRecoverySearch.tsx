@@ -1,5 +1,7 @@
 'use client';
 
+import { matchSharedTrainingResource } from '@/src/utils/searchUtils';
+
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import Link from 'next/link';
 import { Search } from 'lucide-react';
@@ -64,18 +66,19 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups, lectures
   }
 
   const exactAddress = !query.trim() ? matchCurrentRecoveryPath(failedPath, topics, prompts, aliases, lectures) : null;
-  const promptLookup = matchPromptRecovery(query, prompts);
-  const lectureLookup = promptLookup ? null : matchProductionRecoveryLecture(query, lectures);
+  const sharedResource = matchSharedTrainingResource(query);
+  const promptLookup = sharedResource ? null : matchPromptRecovery(query, prompts);
+  const lectureLookup = promptLookup || sharedResource ? null : matchProductionRecoveryLecture(query, lectures);
   const lecture = lectureLookup?.lecture;
-  const supplementLookup = matchProductionSupplementFilename(query);
-  const labLookup = !promptLookup && !lectureLookup && !supplementLookup ? matchLocalLabRecovery(query, topics) : null;
-  const legacyLesson = !promptLookup && !lectureLookup && !supplementLookup && !labLookup ? matchLegacyLessonRecovery(query, aliases, topics) : null;
-  const legacyGroup = !promptLookup && !lectureLookup && !supplementLookup && !labLookup && !legacyLesson ? matchLegacyLessonGroup(query, groups, topics) : null;
-  const results = promptLookup || lectureLookup || supplementLookup || labLookup ? [] : legacyLesson ? [legacyLesson] : legacyGroup?.matches ?? matchRecoveryTopics(query, topics);
-  const showExamples = ready && Boolean(query.trim()) && !promptLookup && !lectureLookup && !supplementLookup && !labLookup && !legacyGroup && results.length === 0;
+  const supplementLookup = sharedResource ? null : matchProductionSupplementFilename(query);
+  const labLookup = !sharedResource && !promptLookup && !lectureLookup && !supplementLookup ? matchLocalLabRecovery(query, topics) : null;
+  const legacyLesson = !sharedResource && !promptLookup && !lectureLookup && !supplementLookup && !labLookup ? matchLegacyLessonRecovery(query, aliases, topics) : null;
+  const legacyGroup = !sharedResource && !promptLookup && !lectureLookup && !supplementLookup && !labLookup && !legacyLesson ? matchLegacyLessonGroup(query, groups, topics) : null;
+  const results = sharedResource || promptLookup || lectureLookup || supplementLookup || labLookup ? [] : legacyLesson ? [legacyLesson] : legacyGroup?.matches ?? matchRecoveryTopics(query, topics);
+  const showExamples = ready && Boolean(query.trim()) && !sharedResource && !promptLookup && !lectureLookup && !supplementLookup && !labLookup && !legacyGroup && results.length === 0;
   const canExpand = !legacyGroup && results.length > MAX_SHOWN;
   const shownResults = legacyGroup || expanded ? results : results.slice(0, MAX_SHOWN);
-  const status = promptLookup
+  const status = sharedResource ? 'لقينا قالب تدريب عام فارغ من فهرس المواد، مش درس أو ملف مشروع جاهز. الرابط يفتح الشرح بدون تنزيل تلقائي.' : promptLookup
     ? (promptLookup.prompt ? 'لقينا البرومبت في المكتبة. الرابط بيفتح نسخته المنشورة هون.' : 'لم نجد برومبت منشورًا بهذا الرابط. افتح مكتبة البرومبتات وابحث بالعنوان.')
     : lectureLookup
     ? (lecture ? 'لقينا المحاضرة في مسار الإنتاج. ترقيمها منفصل عن المواضيع الأساسية.' : 'لم نجد محاضرة إنتاج بهذا الرقم. فهرس المحاضرات المنشورة فيه المحاضرات ١٤–٢٠.')
@@ -163,6 +166,9 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups, lectures
         </li>)}
       </ul>
     </div>}
+    {sharedResource && <Link ref={firstResult} data-recovery-result onClick={rememberResult} href={sharedResource.href} prefetch={false} className={`mt-3 flex min-h-[44px] min-w-0 items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>
+      <span className="min-w-0 [overflow-wrap:anywhere]">افتح {sharedResource.title}: <bdi dir="ltr">{sharedResource.filename}</bdi></span>
+    </Link>}
     {promptLookup && <Link ref={firstResult} data-recovery-result onClick={rememberResult}
       href={promptLookup.prompt ? `/prompts/${promptLookup.prompt.slug}` : `/prompts#${PROMPT_CATALOG_ID}`}
       className={`mt-3 flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>

@@ -1,3 +1,4 @@
+import { LOCAL_LAB_LOG_RESOURCE } from '@/src/data/sharedTrainingResources';
 import { COURSE_NEXT_ACTION_RESOURCE, COURSE_NEXT_ACTION_TEXT, COURSE_NEXT_ACTION_READER_ID } from '@/src/data/courseNextAction';
 import { outputReviewUses } from './outputReviewUses';
 import { prerequisiteDocumentReferences } from './prerequisiteDocuments';
@@ -105,7 +106,7 @@ const labEvidenceArchiveReadmeLines = [
   '- نسخة الطباعة للطالب في ' + labEvidencePrintResource.path + '؛ افتح HTML واختر طباعة A4، صفحة لكل جولة دون الإجابات.',
   '- بطاقة المدرب لمزاد الدليل منفصلة وتشمل مفتاح الإجابة في ' + labEvidenceHostResource.path + '. الحزمة الكاملة تضمّ الملفين، ونسخة الطباعة أيضًا.',
 ];
-const localLabLogResource = { filename: LOCAL_LAB_LOG_FILENAME, path: `resources/local-labs/${LOCAL_LAB_LOG_FILENAME}` };
+const localLabLogResource = { filename: LOCAL_LAB_LOG_RESOURCE.filename, path: LOCAL_LAB_LOG_RESOURCE.path };
 type TrainingInventory = {
   coreExamples: number;
   coreStandaloneFiles: number;
