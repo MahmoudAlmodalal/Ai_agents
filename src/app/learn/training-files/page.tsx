@@ -1,0 +1,50 @@
+import { BidiText } from '@/src/components/BidiText';
+import { coursePageMetadata } from '@/src/app/metadata';
+import { getAllTopics } from '@/src/lib/topicRegistry';
+import { LEARN_TRAINING_FILES_LINK_ID, onlineTrainingFiles } from '@/src/lib/onlineTrainingFiles';
+import { TRAINING_FILE_GROUPS, trainingFileEntryId } from '@/src/lib/trainingFileIndex';
+import { COURSE_MATERIALS_DOWNLOAD_PATH } from '@/src/lib/productionAnchors';
+
+export const metadata=coursePageMetadata('فهرس أسماء ملفات التدريب','اختَر نوع الملف أو ابحث باسمه؛ افتح الشرح المتصل بالمختبر أو القالب الفارغ قبل تنزيله.');
+const action='inline-flex min-h-[44px] min-w-[44px] items-center rounded-md px-2 py-1.5 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
+const groupNotes={
+  'core-files':'ملفات مستقلة للتجربة. اقرأ الشرح ومتطلبات التشغيل أولًا؛ أدوات التشغيل والاعتماديات ليست جزءًا من الملف.',
+  'core-packs':'الاسم هنا لملف ZIP للتنزيل من الشرح. عند تنزيل حزمة مواد المسار كاملة، ستجد المصادر مفكوكة وتعليماتها في README.md.',
+  'diagram-files':'مصادر نصية تعليمية، لا تتضمن محرك التصيير.',
+  'production-files':'مختبرات إضافية للمحاضرات 14–20 ببايثون ومكتباته القياسية.',
+  'production-worksheets':'قوالب فارغة للتعبئة؛ ليست نتائج فحوص منفذة.',
+  'training-log':'قالب فارغ لكل تشغيل فعلي.',
+  'next-action-card':'بطاقة فارغة لخطوة واحدة؛ ليست استعادة أو مزامنة لسجلاتك.',
+} as const;
+
+export default function TrainingFileDirectory(){
+  const entries=onlineTrainingFiles(getAllTopics());
+  const groups=TRAINING_FILE_GROUPS.map(group=>({...group,entries:entries.filter(entry=>entry.kind===group.id).sort((a,b)=>a.filename.localeCompare(b.filename,'en')||a.path.localeCompare(b.path,'en'))})).filter(group=>group.entries.length);
+  return <div dir="rtl" className="mx-auto max-w-6xl px-3 py-8 sm:px-6">
+    <a href={'/learn#'+LEARN_TRAINING_FILES_LINK_ID} className={action}>ارجع لمسار التعلم</a>
+    <header className="mt-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-6">
+      <h1 className="text-2xl font-black leading-relaxed">فهرس أسماء ملفات التدريب</h1>
+      <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]"><bdi dir="ltr">{entries.length}</bdi> مدخلًا لملفات تدريبية وقوالب مشتركة موجودة في المسار. اختَر نوع الملف أو استخدم «بحث في الصفحة» باسم الملف كاملًا. فتح الاسم يوصلك إلى الشرح وخيار التنزيل؛ لا يبدأ تنزيل أو تشغيل لحاله.</p>
+      <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">هذا الاختصار ليس فهرسًا لكل مواد المسار ولا يعرض ملفات مشروعك أو سجلاتك. بعد فك حزمة المواد أو الحزمة الشخصية كليًا، ستجد فهرسًا مطابقًا للأسماء في <bdi dir="ltr" className="break-all"><code>resources/training-files.html</code></bdi>.</p>
+      <div className="mt-2 flex flex-wrap gap-1">
+        <a href="/learn/rubric-worksheets" className={action}>فهرس أوراق دليل التقييم</a>
+        <a href="/templates" className={action}>القوالب ومسودات المشروع</a>
+        <a href={COURSE_MATERIALS_DOWNLOAD_PATH} className={action}>افتح خيار حزمة المواد فقط</a>
+      </div>
+      <nav id="online-training-file-groups" tabIndex={-1} aria-label="أنواع ملفات التدريب" className="mt-3 grid scroll-mt-28 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        {groups.map(group=><a key={group.id} href={'#'+group.id} className={action+' justify-between gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)]'}><span className="min-w-0">{group.title}</span><bdi dir="ltr" className="shrink-0">{group.entries.length}</bdi></a>)}
+      </nav>
+    </header>
+    {groups.map(group=><section key={group.id} aria-labelledby={group.id} className="mt-5 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 sm:p-5">
+      <h2 id={group.id} tabIndex={-1} className="scroll-mt-28 text-lg font-black">{group.title} <bdi dir="ltr">({group.entries.length})</bdi></h2>
+      <p className="mt-1 text-sm leading-6 text-[var(--text-muted)]">{groupNotes[group.id]}</p>
+      <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        {group.entries.map(entry=><li key={entry.path} data-training-kind={entry.kind} data-training-path={entry.path} className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-2">
+          <a id={trainingFileEntryId(entry.path)} href={entry.href} aria-label={'افتح شرح الملف: '+entry.filename} className={action.replace('text-sm','text-xs min-[380px]:text-sm').replace('px-2','px-1')+' flex w-full justify-start text-left font-mono'} dir="ltr"><bdi dir="ltr" className="min-w-0 break-all">{entry.filename}</bdi></a>
+          <p className="px-1 text-xs leading-6 text-[var(--text-muted)]"><BidiText text={entry.label}/></p>
+        </li>)}
+      </ul>
+      <a href="#online-training-file-groups" className={action+' mt-2'}>ارجع لفهرس الأنواع</a>
+    </section>)}
+  </div>;
+}

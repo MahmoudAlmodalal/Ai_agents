@@ -89,6 +89,7 @@ export default function TemplatesPage() {
           </ul>
         </nav>
         <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1">
+          <a href="/learn/training-files" className={`inline-flex min-h-[44px] items-center font-bold text-[var(--primary)] underline-offset-4 hover:underline ${focusRing}`}>افتح فهرس أسماء ملفات التدريب</a>
           <a href={PRODUCTION_SUPPLEMENT_DIRECTORY_PATH} className={`inline-flex min-h-[44px] items-center font-bold text-[var(--primary)] underline-offset-4 hover:underline ${focusRing}`}>قصدي ملف تدريب: افتح مختبرات الإنتاج الإضافية</a>
           <a href="#starter-test-results" className={`inline-flex min-h-[44px] items-center font-bold text-[var(--primary)] underline-offset-4 hover:underline ${focusRing}`}>افتح مسودة نتائج الاختبارات ↓</a>
           <a href="#starter-handoff" className={`inline-flex min-h-[44px] items-center font-bold text-[var(--primary)] underline-offset-4 hover:underline ${focusRing}`}>افتح مسودة تسليم المشروع ↓</a>

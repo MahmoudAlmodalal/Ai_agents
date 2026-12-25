@@ -4,7 +4,7 @@ export const TRAINING_FILE_INDEX_PATH = 'resources/training-files.html';
 // Path-derived, collision-safe IDs even for repeated names such as README.md.
 export const trainingFileEntryId = (path: string) => 'training-file-' + path.replace(/[^a-z0-9-]/gi, char => '_' + char.charCodeAt(0).toString(16) + '_');
 
-const groups = [
+export const TRAINING_FILE_GROUPS = [
   { id: 'core-files', title: 'ملفات المختبرات الأساسية المستقلة', note: 'اقرأ شرح المختبر ومتطلبات الأداة قبل فتح الملف أو تشغيل نسخة تدريبية منه يدويًا.' },
   { id: 'core-packs', title: 'حزم مصادر المختبرات الأساسية', note: 'اسم ZIP هو اسم التنزيل على الموقع. داخل هذه الحزمة المصادر مفكوكة؛ الرابط يفتح README، لا ملف ZIP آخر ولا مشروعًا جاهزًا للتشغيل.' },
   { id: 'diagram-files', title: 'مصادر تمارين المخططات', note: 'ملفات نصية تعليمية، لا تتضمن محرّك التصيير. مصادر المناظير الأخرى تجدها داخل الدرس.' },
@@ -15,7 +15,7 @@ const groups = [
 ] as const;
 
 export type TrainingFileIndexEntry = {
-  kind: typeof groups[number]['id'];
+  kind: typeof TRAINING_FILE_GROUPS[number]['id'];
   filename: string; label: string; path: string;
   explanation?: { path: string; label: string };
 };
@@ -27,7 +27,7 @@ function escape(value: string) {
 function localHref(path: string) { return '../' + escape(path); }
 
 export function renderTrainingFileIndex(entries: readonly TrainingFileIndexEntry[], includeCourseIndex: boolean) {
-  const availableGroups = groups.flatMap(group => {
+  const availableGroups = TRAINING_FILE_GROUPS.flatMap(group => {
     const files = entries.filter(entry => entry.kind === group.id)
       .sort((a, b) => a.filename.localeCompare(b.filename, 'en') || a.path.localeCompare(b.path, 'en'));
     return files.length ? [{ ...group, files }] : [];

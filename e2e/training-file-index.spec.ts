@@ -6,6 +6,9 @@ import { TRAINING_FILE_INDEX_PATH, trainingFileEntryId } from '../src/lib/traini
 
 for (const personal of [false, true]) {
   test(`extracted ${personal ? 'personal' : 'materials'} ZIP has a native exact filename index without private data`, async ({ page, browser }, testInfo) => {
+    await page.goto('/learn/training-files');
+    const online=await page.locator('[data-training-kind]').evaluateAll(rows=>rows.map(row=>({kind:row.getAttribute('data-training-kind'),path:row.getAttribute('data-training-path'),filename:row.querySelector('bdi')!.textContent})));
+    expect(online).toHaveLength(77);
     await page.goto('/dashboard');
     await expect(page.getByTestId('archive-readiness')).toContainText('الحزمتان جاهزتان للتجهيز', { timeout: 30000 });
     const [archive] = await Promise.all([
@@ -39,6 +42,8 @@ for (const personal of [false, true]) {
         await expect(finder.getByRole('link', { name: 'ارجع لفهرس مواد المسار' })).toHaveAttribute('href', '../index.html');
       }
       await expect(finder.getByRole('heading', { level: 1 })).toHaveText('اختصار أسماء ملفات التدريب');
+      const archiveEntries=await finder.locator('[data-training-kind]').evaluateAll(rows=>rows.map(row=>({kind:row.getAttribute('data-training-kind'),path:row.querySelector('.filename')!.getAttribute('href')!.slice(3),filename:row.querySelector('.filename bdi')!.textContent})));
+      expect(archiveEntries).toEqual(online);
       await expect(finder.getByText(/بحث المتصفح/)).toBeVisible();
       await expect(finder.locator('script, form, iframe')).toHaveCount(0);
       const nav = finder.getByRole('navigation', { name: 'أنواع ملفات التدريب المرفقة' });

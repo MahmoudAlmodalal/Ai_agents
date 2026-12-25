@@ -32,6 +32,7 @@ import { buildLabSourcePack } from '@/src/data/buildLabSourcePacks';
 import { standaloneLabAvailability } from '@/src/data/standaloneLabAvailability';
 import { LabFileAvailability } from '@/src/components/LabFileAvailability';
 import { includedDiagramSourceExercises, includedRelatedDiagramSources } from '@/src/data/diagramSourceExercises';
+import { LEARN_TRAINING_FILES_LINK_ID, ONLINE_TRAINING_FILES_PATH } from '@/src/lib/onlineTrainingFiles';
 
 export const metadata = coursePageMetadata(
   'مسار التعلم الشامل',
@@ -94,6 +95,7 @@ export default function LearnOverviewPage() {
     { id: 'learn-quick-files', href: '#learn-starter-files', label: 'روح للدرس حسب اسم ملف البداية', detail: 'إذا بتعرف اسم الملف المطلوب، افتح شرحه.' },
     { id: 'learn-quick-search', href: `/#${HOME_TOPIC_SEARCH_ID}`, label: 'ابحث باسم الدرس أو المصطلح', detail: 'إذا بتعرف الموضوع أو الكلمة، ابحث مباشرة.' },
     { id: 'learn-local-labs-jump', href: '#learn-local-labs', label: 'جرّب مختبرات برمجية على جهازك', detail: `${localLabs.length} أمثلة بالكود حسب الأداة المتوفرة.` },
+    { id: LEARN_TRAINING_FILES_LINK_ID, href: ONLINE_TRAINING_FILES_PATH, label: 'افتح فهرس أسماء ملفات التدريب', detail: 'اختصار للملفات الجاهزة للتنزيل من شروحها، حسب نوع الملف أو اسمه.' },
     ...(diagramDirectoryCards.length ? [{ id: 'learn-diagram-sources-jump', href: '#learn-diagram-sources', label: 'افتح تمارين مصادر المخططات', detail: `تمارين مستقلة (${diagramSources.length}) ومصادر مرتبطة (${relatedDiagramSources.length})؛ ملفات نصية لا تشمل محرك تصيير.` }] : []),
     { id: 'learn-rubric-worksheets', href: '/learn/rubric-worksheets', label: 'اختَر ورقة دليل التقييم', detail: 'حسب رقم الموضوع أو اسم الملف؛ أوراق فارغة وليست تقييمات محفوظة.' },
     { id: 'learn-quick-auction', href: `#${LAB_EVIDENCE_ACTIVITY_ID}`, label: 'راجع فهمك بمزاد الدليل', detail: 'ثلاث حالات ومفاتيح إجابة منفصلة.' },
