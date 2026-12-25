@@ -602,6 +602,66 @@ for name, mode, selected, events, snapshot_complete, expected in cases:
     <!-- reader-example-return:activity-join-local-lab -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="activity-guard-coverage-proof">
+    <h4 id="activity-guard-coverage-proof" class="text-lg font-black">مختبر: رسمنا شروط القرار، بس هل كل حالة إلها نتيجة واحدة صحيحة؟</h4>
+    <p class="mt-2 leading-7">نأخذ أول ثلاث بوابات من مخطط النشاط التدريبي أدناه فقط: حساب معتمد، أقل من حد الإعارات، توفر المعدّة. الرسم يفحصها بالترتيب قبل إنشاء طلب Submitted للمراجعة؛ هذا ليس اعتمادًا نهائيًا ولا تسليمًا. لو تحوّل الرسم إلى شروط مستقلة غير مرتّبة، قد تنطبق نتيجتان على نفس الحالة أو لا تنطبق أي نتيجة.</p>
+    <p class="mt-2 leading-7">نفترض مسودة ناقصة: رفض الحساب إذا غير معتمد، رفض المخزون إذا غير متوفر، والسماح بالإرسال عند تحقق الشروط الثلاثة. قبل التشغيل، توقّع إذا الحساب غير معتمد والمعدّة غير متوفرة، أو إذا الحساب معتمد والمعدّة متوفرة لكن حد الإعارات مكتمل. وإذا انطبق سبب رفض واحد، هل بالضرورة هو السبب الصحيح وفق ترتيب الرسم؟</p>
+    <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>activity_guard_table.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python activity_guard_table.py</code></bdi> دون <bdi dir="ltr"><code>-O</code></bdi> (Python 3.11+). الكود يستخدم itertools لفحص كل 8 تركيبات للقيم المعروفة. ترتيب البتات <bdi dir="ltr"><code>a, l, s</code></bdi>، و1 تعني أن الشرط متحقق. لا توجد قاعدة بيانات أو سير عمل حقيقي.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · activity_guard_table.py · exhaustive Boolean fixture</span><button class="copy-btn" type="button" aria-label="نسخ مختبر جدول القرار">نسخ الكود</button></div>
+      <pre class="code-content"><code>from itertools import product
+
+# a = account approved, l = below active limit, s = available
+def draft(a, l, s):
+    return [name for name, match in [
+        ("account", not a),
+        ("stock", not s),
+        ("submit", a and l and s),
+    ] if match]
+
+def revised(a, l, s):
+    return [name for name, match in [
+        ("account", not a),
+        ("limit", a and not l),
+        ("stock", a and l and not s),
+        ("submit", a and l and s),
+    ] if match]
+
+# Expected from the training diagram's ordered three gates.
+expected = {
+    "000": "account", "001": "account",
+    "010": "account", "011": "account",
+    "100": "limit", "101": "limit",
+    "110": "stock", "111": "submit",
+}
+counts = {"overlap": 0, "gap": 0, "wrong-single": 0, "match": 0}
+for inputs in product((False, True), repeat=3):
+    key = "".join("1" if value else "0" for value in inputs)
+    old = draft(*inputs)
+    new = revised(*inputs)
+    kind = ("gap" if not old else "overlap" if len(old) &gt; 1
+            else "match" if old == [expected[key]] else "wrong-single")
+    counts[kind] += 1
+    print(key, "draft:", old, "revised:", new, kind)
+    assert new == [expected[key]]
+print("draft findings:", counts)
+assert counts == {"overlap": 2, "gap": 1, "wrong-single": 1, "match": 4}
+print("revised: 8/8 match, product test not run")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف التداخل والفجوة وسبب الرفض الخاطئ</summary>
+      <ul class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>تداخل: حالتان</strong> <bdi dir="ltr">000، 010</bdi>. الحساب غير معتمد والمخزون غير متوفر؛ المسودة تعطي سببين، والرسم يتوقف عند الحساب.</li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>فجوة: حالة واحدة</strong> <bdi dir="ltr">101</bdi>. لا توجد نتيجة في المسودة رغم اكتمال حد الإعارات.</li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>نتيجة وحيدة خاطئة: حالة واحدة</strong> <bdi dir="ltr">100</bdi>. المسودة ترفض بسبب المخزون رغم أن الرسم يتوقف قبل ذلك عند الحدّ.</li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>مطابقة: أربع حالات</strong> <bdi dir="ltr">001، 011، 110، 111</bdi>. المسودة توافق النتيجة المقصودة لهذه التركيبات فقط.</li>
+      </ul>
+      <p class="mt-3 leading-7">الشروط المعدّلة تتبع ترتيب الرسم الحالي وتعطي نتيجة واحدة مطابقة لكل 8 تركيبات. مثلاً شرط رفض المخزون يبقى بعد تحقق الحساب والحدّ. نجاح المقارنة يثبت جدول الشروط الثابت لهذه العينة، لا تنفيذ الرسم داخل تطبيق.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/diagrams/activity-diagram.md</code></bdi> وثّق مصدر ترتيب الفحص أو السؤال المفتوح، ثم احصر التركيبات المهمة وافحص التغطية والتداخل والنتيجة المتوقعة، لا عدد الفروع فقط. إذا قد تكون إجابة شرط مجهولة أو مصدر البيانات فشل، أضف سلوكًا معتمدًا لها؛ 8 حالات Boolean لا تغطيها. هذا لا يفرض أولوية جديدة لمشروعك أو يثبت معالجة تنافس/صلاحيات أو حفظ الطلب، واختبار المنتج لم يُنفّذ.</p>
+    <!-- reader-example-return:activity-guard-coverage-proof -->
+  </section>
+
   <!-- 3. Copyable Mermaid Activity Diagram Code -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">3. كود Mermaid الكامل لمخطط النشاط في BorrowHub</h3>
@@ -1153,7 +1213,7 @@ export const t05Entries: TopicItem[] = [
     contentTypes: ['diagram', 'prompt', 'code', 'checklist'],
     diagramCount: 1,
     promptCount: 1,
-    codeSnippetCount: 2,
+    codeSnippetCount: 3,
     checklistCount: 5,
     readingTimeMinutes: calculateReadingTime(topic12Html),
     htmlContent: topic12Html,

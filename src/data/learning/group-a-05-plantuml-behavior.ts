@@ -124,4 +124,4 @@ export const LEARNING_CONTENT_GROUP_A_05: Record<string, TopicLearningContent> =
   buildReviewedGroup(TOPIC_DRAFTS_GROUP_A_05);
 
 // Refresh the saved activity diagram lesson to include branch synchronization.
-LEARNING_CONTENT_GROUP_A_05['activity-diagram'].contentVersion = 4;
+LEARNING_CONTENT_GROUP_A_05['activity-diagram'].contentVersion = 5;
