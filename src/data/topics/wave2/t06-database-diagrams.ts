@@ -770,6 +770,82 @@ for (const [name, dbml, expected] of cases) {
     <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/database-review.md</code></bdi> سجّل قرار ERD ومصدره، النص المختبر، إصدار الأداة، مقتطف DDL الفعلي أو خطأ التصدير، والمطابقة والملاحظات. هذا تصدير PostgreSQL نصي محلي فقط؛ عرض المخطط وتوليد رابطه وتشغيل SQL أو migrations واختبار القيود داخل PostgreSQL لم تُنفّذ. لا تسجّل أيًا منها كمكتمل من هذه التجربة.</p>
     <!-- reader-example-return:dbml-relationship-local-lab -->
   </section>
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="dbml-delete-history-proof">
+    <h4 id="dbml-delete-history-proof" class="text-lg font-black">مختبر DBML: شو بصير بسجل الإجراءات عند حذف الطلب؟</h4>
+    <p class="mt-2 leading-7">في المخطط التدريبي أعلاه، سجل الإجراءات تابع للطلب. لو حذفنا الطلب 1 وله سجلان (10 و11)، ماذا يبقى؟ هل يكفي أن نكتب ملاحظة «سجل تدقيق»؟ هذه مقارنة لأربع سياسات اختبارية، وليست اعتمادًا لأي سياسة حذف في BorrowHub.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> قارن الطلب 1 وسجلاته مع الطلب 2 وسجله 30، قبل محاولة الحذف وبعدها. هل منع حذف الطلب يعني منع تعديل سجل التدقيق نفسه؟ وهل <bdi dir="ltr">SET NULL</bdi> ممكن مع <bdi dir="ltr">NOT NULL</bdi>؟</p>
+    <p class="mt-2 leading-7">بعد <a href="#dbml-relationship-local-lab" class="inline-flex min-h-11 items-center underline">مراجعة المفتاح في SQL المصدّر</a>، انسخ المثال الإضافي باسم <bdi dir="ltr">delete_history_lab.py</bdi> وشغّله بـ Python 3.11+ دون <code dir="ltr">-O</code>. أربع قواعد SQLite جديدة في الذاكرة فقط، بأرقام اصطناعية وقيود مفعّلة. لا تنفّذ أي حذف أو تعديل على قاعدة مشروعك. هذه صياغة SQL تدريبية مكافئة للسياسات المقارنة، وليست تنفيذًا مباشرًا للـ DDL المصدّر إلى PostgreSQL.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · delete_history_lab.py · SQLite in memory</span><button class="copy-btn" type="button" aria-label="نسخ مختبر سياسة الحذف">نسخ</button></div>
+      <pre class="code-content"><code>import sqlite3
+
+cases = [
+    ("CASCADE", "NOT NULL", "OK", [(2,)], [(30, 2)]),
+    ("RESTRICT", "NOT NULL", "REJECT", [(1,), (2,)],
+     [(10, 1), (11, 1), (30, 2)]),
+    ("SET NULL", "", "OK", [(2,)], [(10, None), (11, None), (30, 2)]),
+    ("SET NULL", "NOT NULL", "REJECT", [(1,), (2,)],
+     [(10, 1), (11, 1), (30, 2)]),
+]
+
+for policy, null_rule, expected, expected_requests, expected_logs in cases:
+    db = sqlite3.connect(":memory:")
+    try:
+        db.execute("PRAGMA foreign_keys = ON")
+        assert db.execute("PRAGMA foreign_keys").fetchone() == (1,)
+        db.executescript(f"""
+            CREATE TABLE requests (id INTEGER PRIMARY KEY);
+            CREATE TABLE action_logs (
+                id INTEGER PRIMARY KEY,
+                request_id INTEGER {null_rule}
+                    REFERENCES requests(id) ON DELETE {policy},
+                action TEXT NOT NULL
+            );
+            INSERT INTO requests VALUES (1), (2);
+            INSERT INTO action_logs VALUES
+                (10, 1, 'SUBMIT'), (11, 1, 'APPROVE'),
+                (30, 2, 'SUBMIT');
+        """)
+        try:
+            with db:
+                db.execute("DELETE FROM requests WHERE id = ?", (1,))
+            result = "OK"
+        except sqlite3.IntegrityError:
+            result = "REJECT"
+        requests = db.execute("SELECT id FROM requests ORDER BY id").fetchall()
+        logs = db.execute(
+            "SELECT id, request_id FROM action_logs ORDER BY id"
+        ).fetchall()
+        assert (result, requests, logs) == (expected, expected_requests, expected_logs)
+        assert db.execute("PRAGMA foreign_key_check").fetchall() == []
+        print(policy, null_rule or "nullable", result)
+        print("requests:", requests, "logs:", logs)
+        if policy == "RESTRICT":
+            # Does the parent deletion rule prevent editing the log itself?
+            with db:
+                db.execute("UPDATE action_logs SET action = ? WHERE id = ?",
+                           ("EDITED", 10))
+            action = db.execute("SELECT action FROM action_logs WHERE id = 10").fetchone()
+            assert action == ("EDITED",)
+            print("direct log edit:", action[0])
+    finally:
+        db.close()
+print("PostgreSQL / application / retention policy: NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">اقرأ أثر الحذف على الطلب والسجلات</summary>
+      <ol class="mt-2 list-decimal list-inside space-y-2 text-sm leading-7">
+        <li><bdi dir="ltr">CASCADE + NOT NULL</bdi>: ينجح حذف الطلب 1 وتختفي معه سجلات 10 و11؛ يبقى الطلب 2 وسجله 30.</li>
+        <li><bdi dir="ltr">RESTRICT + NOT NULL</bdi>: يُرفض حذف الطلب 1 وتبقى الطلبات والسجلات. لكن تعديل نص إجراء السجل 10 مباشرةً ينجح في هذا المخطط؛ القيد ليس حماية من العبث بسجل التدقيق.</li>
+        <li><bdi dir="ltr">SET NULL</bdi> مع حقل يقبل NULL: يُحذف الطلب 1 وتبقى سجلات 10 و11 لكن مرجع الطلب يصبح NULL. بقاء الصفوف لا يعني بقاء رابطها بالطلب المحذوف.</li>
+        <li><bdi dir="ltr">SET NULL + NOT NULL</bdi>: تُرفض محاولة حذف الطلب 1 لأن تحويل المرجع إلى NULL يخالف القيد، وتبقى كل الصفوف.</li>
+      </ol>
+      <p class="mt-2 leading-7">في الأربع حالات افحص أيضًا السجل 30 غير المستهدف ونتيجة <bdi dir="ltr">foreign_key_check</bdi>. حتى عدم وجود مخالفة مرجعية لا يثبت كفاية التاريخ: قد تختفي سجلات سليمة مع CASCADE.</p>
+    </details>
+    <p class="mt-2 leading-7">في <bdi dir="ltr">docs/database-review.md</bdi> وثّق قرار الاحتفاظ بالسجل واسترجاعه، ومعنى الإلغاء أو الحذف، ومن يملك حق تعديل البيانات، مع نتائج الاختبار. لا تستبدل سياسة الاحتفاظ تلقائيًا بـ RESTRICT أو Soft Delete؛ راجع المتطلبات والصلاحيات ونفّذ فحصًا منفصلًا على قاعدة اختبار معتمدة من نفس محرك مشروعك. سلوك PostgreSQL ومسارات التطبيق وصلاحيات التدقيق وسياسة الاحتفاظ لم تُختبر هنا. هذا المثال الإضافي للنسخ من الدرس وليس تنزيلًا مستقلًا.</p>
+    <!-- reader-example-return:dbml-delete-history-proof -->
+  </section>
+
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="dbml-composite-scope-proof">
     <h4 id="dbml-composite-scope-proof" class="text-lg font-black">مفتاحان صحيحان منفصلان، هل العلاقة صحيحة؟</h4>
     <p class="mt-2 leading-7">مثال اصطناعي مستقل عن BorrowHub: في نظام تجريبي، وافق فريق المتطلبات على أن المعدّة والفئة يجب أن تنتميا للمؤسسة نفسها. المؤسسة 1 موجودة والفئة 20 موجودة لكنها تخص المؤسسة 2. مرجع للمؤسسة ومرجع للفئة كل واحد لحاله لا يعبّر عن شرط التطابق بينهما.</p>
@@ -1594,7 +1670,7 @@ export const t06Entries: TopicItem[] = [
     contentTypes: ['diagram', 'prompt', 'code', 'checklist'],
     diagramCount: 1,
     promptCount: 1,
-    codeSnippetCount: 4,
+    codeSnippetCount: 5,
     checklistCount: 5,
     readingTimeMinutes: calculateReadingTime(topic15Html),
     htmlContent: topic15Html,
