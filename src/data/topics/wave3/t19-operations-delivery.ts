@@ -389,6 +389,109 @@ with TemporaryDirectory(prefix="handoff-clone-") as folder:
     <!-- reader-example-return:handoff-clean-clone-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="handoff-archive-attribute-proof">
+    <h4 id="handoff-archive-attribute-proof" class="text-lg font-black">التقرير في Git، بس غايب من ZIP التسليم</h4>
+    <p class="mt-2 leading-7">في المختبر السابق الملف مفقود من الـ commit. هون نجرّب حالة مختلفة: التقرير التدريبي موجود في نفس الـ commit ورابطه في README صحيح، لكن أمر <code dir="ltr">git archive --format=zip</code> يستثنيه بسبب خاصية <code dir="ltr">export-ignore</code> في <code dir="ltr">.gitattributes</code>. المراجع استلم ZIP، مش نسخة Git كاملة.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2">
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3"><strong>شجرة الـ commit</strong><p class="mt-1 text-sm leading-7"><bdi dir="ltr"><code>docs/TEST_RESULTS.md</code></bdi> موجود ومحتواه التدريبي «Not Run».</p></div>
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3"><strong>الحزمة الأولى</strong><p class="mt-1 text-sm leading-7">README موجود، لكن التقرير وملف ملاحظة تدريبي اختياري مستبعدان بسبب قواعد التصدير.</p></div>
+    </div>
+    <p class="mt-3 leading-7">انسخ الملف <code dir="ltr">handoff_archive_lab.py</code> وشغّله بـ <code dir="ltr">python handoff_archive_lab.py</code> على Linux/macOS/WSL مع Python 3.11+ وGit 2.32+ دون <code dir="ltr">-O</code>. ينشئ مستودعًا مؤقتًا من ملفات اصطناعية فقط ويفحص ZIP في الذاكرة دون فكّه أو رفعه. بعد مراجعة التقرير الآمن، يعدّل قاعدة استثنائه وحدها ويحفظها في commit جديد، مع إبقاء الملاحظة التدريبية مستبعدة.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / Git · handoff_archive_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مثال حزمة Git">نسخ الكود</button></div>
+      <pre class="code-content"><code>import io
+import os
+import subprocess
+import zipfile
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+with TemporaryDirectory(prefix="handoff-archive-") as folder:
+    root = Path(folder)
+    repo = root / "repo"
+    template = root / "empty-template"
+    repo.mkdir()
+    template.mkdir()
+    env = {
+        "PATH": os.environ["PATH"],
+        "HOME": folder,
+        "XDG_CONFIG_HOME": folder,
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_CONFIG_GLOBAL": str(root / "empty-config"),
+        "GIT_ATTR_NOSYSTEM": "1",
+        "LC_ALL": "C",
+    }
+
+    def git(*args):
+        return subprocess.run(
+            ["git", "-C", str(repo), *args],
+            env=env, capture_output=True,
+            check=True, timeout=10,
+        ).stdout
+
+    def archive(commit):
+        return git("archive", "--format=zip", commit)
+
+    report = "docs/TEST_RESULTS.md"
+    note = "docs/demo-note.txt"
+    report_bytes = b"Training only: Not Run\\n"
+    git("init", "--quiet", "-b", "lab", "--template", str(template))
+    git("config", "user.name", "Training")
+    git("config", "user.email", "training@example.invalid")
+    git("config", "core.autocrlf", "false")
+    (repo / "docs").mkdir()
+    (repo / "README.md").write_text("[Report](docs/TEST_RESULTS.md)\\n")
+    (repo / report).write_bytes(report_bytes)
+    (repo / note).write_text("Synthetic extra note\\n")
+    attrs = repo / ".gitattributes"
+    attrs.write_text(report + " export-ignore\\n" + note + " export-ignore\\n")
+    git("add", "--", "README.md", report, note, ".gitattributes")
+    git("commit", "--quiet", "-m", "Training snapshot")
+    first = git("rev-parse", "HEAD").decode().strip()
+    assert git("show", first + ":" + report) == report_bytes
+    original = archive(first)
+    with zipfile.ZipFile(io.BytesIO(original)) as z:
+        assert "README.md" in z.namelist()
+        assert report not in z.namelist() and note not in z.namelist()
+    print("commit report: present")
+    print("first ZIP report: missing")
+
+    # Approved synthetic report only; keep the extra note excluded.
+    attrs.write_text(note + " export-ignore\\n")
+    with zipfile.ZipFile(io.BytesIO(archive(first))) as z:
+        assert report not in z.namelist()
+    print("uncommitted edit: still missing")
+
+    git("add", "--", ".gitattributes")
+    git("commit", "--quiet", "-m", "Include safe report")
+    second = git("rev-parse", "HEAD").decode().strip()
+    assert first != second
+    with zipfile.ZipFile(io.BytesIO(archive(second))) as z:
+        assert z.read(report) == report_bytes
+        assert note not in z.namelist()
+    with zipfile.ZipFile(io.BytesIO(original)) as z:
+        assert report not in z.namelist()
+    print("second ZIP report: matching")
+    print("extra note: excluded")
+    print("original ZIP: unchanged")
+    print("revisions differ:", first != second)</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتائج الحزمتين المتوقعة</summary>
+      <pre dir="ltr" class="whitespace-pre-wrap break-words text-left text-xs leading-6" aria-label="نتائج التصدير المتوقعة">commit report: present
+first ZIP report: missing
+uncommitted edit: still missing
+second ZIP report: matching
+extra note: excluded
+original ZIP: unchanged
+revisions differ: True</pre>
+      <p class="mt-2 leading-7">تعديل ملف الخصائص في مجلد العمل دون commit لم يغيّر تصدير الـ commit الأول بالطريقة الافتراضية. الحزمة الثانية تحتوي نفس بايتات التقرير، لكن الحزمة الأولى لم تتغيّر. سجل معرّف النسخة والحزمة التي فحصتها؛ وجود التقرير في commit لا يثبت وجوده في الملف المُسلَّم.</p>
+    </details>
+    <p class="mt-3 text-sm leading-7">في <code dir="ltr">docs/HANDOFF.md</code> وثّق طريقة إنشاء الحزمة، معرّف commit، محتوى الملفات المطلوبة، ونتيجة فتحها بعد فك الحزمة الفعلية في مجلد مستقل. لا تلغِ الاستثناءات جماعيًا؛ راجع إذن المشاركة أولًا. <code dir="ltr">export-ignore</code> ليس حماية للأسرار؛ الأسرار لا تدخل Git أصلًا. المثال محلي لطريقة تصدير Git الافتراضية، لا يختبر أنواع ZIP الأخرى أو صلاحيات المراجع أو تشغيل المشروع. تقرير Not Run يبقى كما هو حتى بعد العثور عليه. <a href="https://git-scm.com/docs/git-archive#_attributes" class="underline">مرجع خصائص git archive</a> · <a href="https://git-scm.com/docs/gitattributes#_creating_an_archive" class="underline">مرجع gitattributes</a>.</p>
+    <a href="#handoff-clean-clone-proof" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline">قارن مع الملف الغائب من أول commit</a>
+    <!-- reader-example-return:handoff-archive-attribute-proof -->
+  </section>
+
   <section id="handoff-three-deliverables" aria-labelledby="handoff-three-deliverables-title" class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5">
     <h3 id="handoff-three-deliverables-title" class="text-lg font-black">استلم الكود، بس هل استلم الموقع والنشر؟</h3>
     <p class="mt-2 text-sm leading-7">مثال افتراضي: فريق جديد يستلم نسخة BorrowHub وصفحة عرض مبنية بـ GitHub Pages. فتح رابط المستودع القديم لا يثبت أن رابط الصفحة ما زال يعمل. <a href="https://docs.github.com/en/repositories/creating-and-managing-repositories/transferring-a-repository" class="font-bold underline" target="_blank" rel="noopener noreferrer">توثيق GitHub لنقل المستودعات</a> يفرّق بين تحويل روابط المستودع وعدم تحويل روابط Pages المرتبطة به. سجّل كل نتيجة لحالها:</p>
@@ -673,7 +776,7 @@ export const t19Entries: TopicItem[] = [
     category: 'reference', categoryName: 'التشغيل والتسليم', stageTag: 'المرحلة النهائية · تسليم قابل للمراجعة',
     summary: 'جهّز README وحزمة تجمع وثائق المتطلبات والمخططات ودليل الاستخدام والتشغيل ونتائج فحص دقيقة. اربط كل ادعاء بدليل، واذكر Failed وNot Run والقيود، واحمِ الأسرار وبيانات المستخدمين.',
     tags: ['Handoff', 'README', 'Documentation', 'Runbook', 'QA Evidence', 'Secrets', 'Known Limitations'],
-    contentTypes: ['checklist', 'code'], diagramCount: 0, promptCount: 0, codeSnippetCount: 2, checklistCount: 6,
+    contentTypes: ['checklist', 'code'], diagramCount: 0, promptCount: 0, codeSnippetCount: 3, checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(handoffHtml), htmlContent: handoffHtml,
     goal: 'إعداد README.md وdocs/HANDOFF.md وdocs/TEST_RESULTS.md لتمكين مراجع من فهم المشروع وتشغيله ومراجعة وثائقه ونتائجه دون تخمين أو كشف أسرار.',
     prerequisites: ['وثائق المتطلبات والمخططات والتصميم ونتائج الفحص المتاحة.', 'دليل التشغيل وإجراءات بيئة الاستضافة إن توفرت (الموضوع 55).', 'معرفة ما يحق مشاركته من المستودع والحسابات والبيانات.'],

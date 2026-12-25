@@ -82,6 +82,7 @@ export const TOPIC_DRAFTS_GROUP_B_19: Record<string, TopicDraft> = {
     sections: [
       { id: 'inputs', heading: 'حدد من يستلم ولماذا', body: 'المدخل مستندات PRD/SRS وERD وAPI وUX وQA، ومخرجا الموضوع 55 operations-capabilities وrestore-rollback-plan. حزمة التسليم مؤشر للموجود لا مخزن نسخ مضطربة؛ اربط النسخة المعتمدة ولا تنشئ ملفاً أو رابطاً افتراضياً. لا تضع .env أو بيانات مستخدم.' },
       { id: 'example', heading: 'مثال محلول: README موجز', body: 'يبدأ README بالمشكلة والحالة والميزات المنفذة، ثم quick start ومتغيرات البيئة بأسمائها فقط ورابط HANDOFF. تقرير QA يسجل commit وcommand وdate وPassed/Failed/Not Run. إذا API يستخدم fixtures فأظهر ذلك.' },
+      { id: 'archive-export-attributes', heading: 'الملف في commit لا يعني أنه داخل ZIP', body: 'في مثال Git مؤقت، تقرير Not Run متتبع في commit لكنه غائب من ZIP بسبب export-ignore. تعديل .gitattributes في مجلد العمل وحده لا يغيّر تصدير commit الأول بالطريقة الافتراضية؛ في commit ثانٍ بعد مراجعة التقرير الآمن تتضمن الحزمة الثانية نفس بايتات التقرير وتبقي الملاحظة الاصطناعية مستبعدة. سجّل طريقة إنشاء الحزمة ومعرّف النسخة ونتيجة فحص ملفات الحزمة الفعلية. لا تلغِ الاستثناءات دون مراجعة ولا تستخدم export-ignore لحماية الأسرار؛ فتح التقرير لا يثبت نجاح فحصه.' },
       { id: 'exercise', heading: 'مهمة تسليم', body: 'برومبت: «أنشئ فهرس الحزمة من الملفات الموجودة. لكل رابط تحقق من المسار والصلاحية، ولكل نتيجة أرفق الأمر والنسخة. اذكر القيود والمالك والخطوة التالية. لا تنسخ الأسرار». سلّم نسخة مختصرة قابلة للعرض في Demo Day.' },
     ],
     practicalSteps: [
@@ -172,6 +173,6 @@ export const LEARNING_CONTENT_GROUP_B_19: Record<string, TopicLearningContent> =
 // Review evidence is part of the saved content snapshot; refresh older offline copies.
 for (const content of Object.values(LEARNING_CONTENT_GROUP_B_19)) content.contentVersion = 2;
 LEARNING_CONTENT_GROUP_B_19['project-operations-runbook'].contentVersion = 6;
-LEARNING_CONTENT_GROUP_B_19['project-handoff-package'].contentVersion = 8;
+LEARNING_CONTENT_GROUP_B_19['project-handoff-package'].contentVersion = 9;
 LEARNING_CONTENT_GROUP_B_19['project-demo-day'].contentVersion = 5;
 LEARNING_CONTENT_GROUP_B_19['project-portfolio-entry'].contentVersion = 4;
