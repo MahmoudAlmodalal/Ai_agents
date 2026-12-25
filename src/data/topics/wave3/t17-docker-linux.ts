@@ -476,6 +476,75 @@ with TemporaryDirectory(prefix="path-proof-") as folder:
     <!-- reader-example-return:linux-parent-traversal-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="linux-working-directory-proof">
+    <h4 id="linux-working-directory-proof" class="text-lg font-black">مختبر: نفس السكربت، ليش قرأ إعدادًا من مجلد ثاني؟</h4>
+    <p class="mt-2 leading-7">التطبيق الذي يعمل من الطرفية قد يفشل عند تشغيله كخدمة أو يقرأ ملفًا آخر يحمل نفس الاسم. تشغيل السكربت بمسار مطلق لا يعني أن المسار النسبي للملفات داخله يبدأ من مجلد السكربت. المسار النسبي يُحل من مجلد العمل الحالي للعملية.</p>
+    <p class="mt-2 leading-7">ننشئ ثلاثة مجلدات تدريبية: app يحتوي السكربت والملف المقصود، launcher يحتوي ملفًا اصطناعيًا آخر بالاسم نفسه، وempty لا يحتويه. نشغّل نفس السكربت بكل الحالات، ومجلد العمل هو المتغيّر الوحيد. في هذه العينة نختار ملفًا ملازمًا للسكربت، لذلك نحدد مساره باستخدام <bdi dir="ltr"><code>Path(__file__).resolve().parent</code></bdi> بدل المسار النسبي. ليس هذا الاختيار قاعدة لكل إعداد في الإنتاج.</p>
+    <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>working_directory_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python working_directory_lab.py</code></bdi> دون <bdi dir="ltr"><code>-O</code></bdi> (Python 3.11+). يجهّز مجلدًا مؤقتًا مستقلًا وملفات جديدة فقط، ويزيلها عند انتهاء التجربة. لا يقرأ .env أو إعدادات حقيقية ولا يتصل بخادم.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · working_directory_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر مجلد العمل">نسخ الكود</button></div>
+      <pre class="code-content"><code>from pathlib import Path
+from tempfile import TemporaryDirectory
+import subprocess
+import sys
+
+with TemporaryDirectory(prefix="cwd-training-") as folder:
+    root = Path(folder)
+    app = root / "app"
+    launcher = root / "launcher"
+    empty = root / "empty"
+    for directory in (app, launcher, empty):
+        directory.mkdir()
+    (app / "training-config.txt").write_text("APP-TRAINING", encoding="utf-8")
+    (launcher / "training-config.txt").write_text("OTHER-TRAINING", encoding="utf-8")
+
+    script = app / "read_config.py"
+    script.write_text('''
+from pathlib import Path
+
+def read(path):
+    try:
+        return path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return "MISSING"
+
+relative = Path("training-config.txt")
+anchored = Path(__file__).resolve().parent / "training-config.txt"
+print("relative=" + read(relative))
+print("anchored=" + read(anchored))
+''', encoding="utf-8")
+
+    for directory, expected in [
+        (app, ["relative=APP-TRAINING", "anchored=APP-TRAINING"]),
+        (launcher, ["relative=OTHER-TRAINING", "anchored=APP-TRAINING"]),
+        (empty, ["relative=MISSING", "anchored=APP-TRAINING"]),
+    ]:
+        result = subprocess.run(
+            [sys.executable, "-I", str(script.resolve())],
+            cwd=directory, capture_output=True, text=True, check=True,
+            timeout=10,
+        )
+        actual = result.stdout.strip().splitlines()
+        print(directory.name, *actual)
+        assert actual == expected, (directory.name, actual)
+        assert not result.stderr</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف الملفات التي قُرئت</summary>
+      <ol class="mt-3 grid gap-2 sm:grid-cols-3 text-sm leading-7">
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong dir="ltr">app</strong><pre dir="ltr" class="whitespace-pre-wrap break-words text-left">relative=APP-TRAINING
+anchored=APP-TRAINING</pre><p>الطريقتان تقرآن الملف المقصود.</p></li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong dir="ltr">launcher</strong><pre dir="ltr" class="whitespace-pre-wrap break-words text-left">relative=OTHER-TRAINING
+anchored=APP-TRAINING</pre><p>القراءة نجحت لكن الملف النسبي ليس المقصود.</p></li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong dir="ltr">empty</strong><pre dir="ltr" class="whitespace-pre-wrap break-words text-left">relative=MISSING
+anchored=APP-TRAINING</pre><p>المسار النسبي مفقود، والملف الملازم ما زال قابلاً للقراءة.</p></li>
+      </ol>
+      <p class="mt-3 leading-7">رمز خروج العملية وحده لا يثبت هوية الملف؛ العينة ترجع MISSING عن قصد لتمييز الحالة، لا لتشغيل تطبيق حقيقي بإعداد ناقص. في الإنتاج لا تجعل الإعداد المطلوب المفقود يتحول إلى إعداد افتراضي مجهول دون سياسة متفق عليها.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/LINUX_RUNTIME_NOTES.md</code></bdi> دوّن من أين تبدأ عملية التشغيل، والمسار المقصود لملفات الإعداد، ومن يملكها، دون عرض قيم حساسة. إذا كان الملف إعدادًا خارجيًا للخدمة، استخدم مسارًا صريحًا موثقًا وفق نشر المشروع، لا تنسخه إلى مجلد الكود لمجرد حل الخطأ. هذه تجربة عمليات Python محلية لا تختبر systemd أو Docker أو نشرًا حقيقيًا أو صلاحيات حساب آخر.</p>
+    <!-- reader-example-return:linux-working-directory-proof -->
+  </section>
+
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">3. إعدادات التطبيق والأسرار</h3>
     <p class="leading-8 text-[var(--text-muted)]">مفتاح Django وبيانات PostgreSQL وJWT أسرار تخص البيئة، وليست جزءًا من Git أو Docker image أو سجل الأوامر. في التطوير استخدم ملفًا محليًا مستثنى من Git وملف <code>.env.example</code> لقيم وصفية. في الاستضافة خزّن القيم في مدير أسرار المنصة بصلاحية أقل حساب يحتاجها التطبيق. لا تطبع السر في السجلات ولا ترسله إلى Issue. صلاحية الملف تحد من قراءته على القرص لكنها لا تخفيه عن العملية التي تقرأه أو مدير النظام، ولا تحمي النسخ الاحتياطية والسجلات تلقائيًا.</p>
@@ -580,7 +649,7 @@ export const t17Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 0,
     promptCount: 1,
-    codeSnippetCount: 5,
+    codeSnippetCount: 6,
     checklistCount: 7,
     readingTimeMinutes: calculateReadingTime(topic51LinuxHtml),
     htmlContent: topic51LinuxHtml,
