@@ -21,6 +21,7 @@ export interface QuizAttemptsSnapshot {
 
 export interface PracticalAssessmentSnapshot {
   record: PracticalAssessmentRecord | null;
+  recoveryConflict?: boolean;
   storageStatus: LearningRecordStorageStatus;
 }
 
@@ -206,6 +207,50 @@ function addUniqueRatings(target: PracticalAssessmentRecord['history'], source: 
   }
 }
 
+type PendingPractical = {
+  // undefined: there was no trustworthy read when the first write failed.
+  base: PracticalAssessmentRecord | null | undefined;
+  record: PracticalAssessmentRecord;
+};
+
+function sameRecord(a: PracticalAssessmentRecord | null | undefined, b: PracticalAssessmentRecord | null | undefined) {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+function rubricEdition(record: PracticalAssessmentRecord) {
+  return JSON.stringify([record.assessmentId, record.assessmentVersion, record.scaleId, record.scaleVersion,
+    record.criteria, record.previewOnly]);
+}
+
+function ratingSignature(rating: VersionedRubricRating | undefined) {
+  return rating ? JSON.stringify([rating.criterionId, rating.criterionVersion, rating.scaleId, rating.scaleVersion,
+    rating.ratingId, rating.ratedAt]) : null;
+}
+
+/** Merge only proven non-overlapping pending changes on the same rubric edition.
+ * A null result is a conflict; never write a speculative replacement. */
+function recoverPractical(pending: PendingPractical, stored: PracticalAssessmentRecord | null): PracticalAssessmentRecord | null {
+  const { base, record } = pending;
+  if (sameRecord(record, stored) || (base !== undefined && sameRecord(base, stored))) return record;
+  if (base === undefined || !stored || rubricEdition(stored) !== rubricEdition(record)
+    || (base && rubricEdition(base) !== rubricEdition(record))) return null;
+  const ratings: VersionedRubricRating[] = [];
+  for (const criterion of record.criteria) {
+    const original = base?.ratings.find(r => r.criterionId === criterion.criterionId);
+    const local = record.ratings.find(r => r.criterionId === criterion.criterionId);
+    const remote = stored.ratings.find(r => r.criterionId === criterion.criterionId);
+    const localChanged = ratingSignature(local) !== ratingSignature(original);
+    const remoteChanged = ratingSignature(remote) !== ratingSignature(original);
+    if (localChanged && remoteChanged && ratingSignature(local) !== ratingSignature(remote)) return null;
+    const chosen = localChanged ? local : remote;
+    if (chosen) ratings.push(chosen);
+  }
+  const history = [...stored.history];
+  addUniqueRatings(history, record.history);
+  return { ...record, ratings, history,
+    updatedAt: Date.parse(stored.updatedAt) > Date.parse(record.updatedAt) ? stored.updatedAt : record.updatedAt };
+}
+
 /**
  * Synchronous local-only record store. Memory keeps the active page usable when
  * browser storage is blocked; status reports that those changes may not survive reload.
@@ -214,7 +259,8 @@ export function createLearningRecordsStore(getStorage: () => RecordStorage) {
   let quizMemory = emptyQuizDocument();
   let practicalMemory = emptyPracticalDocument();
   const dirtyQuizAttempts = new Map<string, Map<string, QuizAttemptRecord>>();
-  const dirtyPracticalRecords = new Map<string, PracticalAssessmentRecord>();
+  const dirtyPracticalRecords = new Map<string, PendingPractical>();
+  let practicalRecoveryConflicts = new Set<string>();
   let quizStatus: LearningRecordStorageStatus = 'loading';
   let practicalStatus: LearningRecordStorageStatus = 'loading';
   const listeners = new Set<() => void>();
@@ -253,7 +299,7 @@ export function createLearningRecordsStore(getStorage: () => RecordStorage) {
     }
   }
 
-  function readPractical(): { document: PracticalDocument; status: LearningRecordStorageStatus; storage?: RecordStorage } {
+  function readPractical(): { document: PracticalDocument; status: LearningRecordStorageStatus; storage?: RecordStorage; persisted?: PracticalDocument } {
     try {
       const storage = getStorage();
       const parsed = parsePracticalDocument(storage.getItem(PRACTICAL_ASSESSMENTS_STORAGE_KEY));
@@ -261,18 +307,36 @@ export function createLearningRecordsStore(getStorage: () => RecordStorage) {
         practicalStatus = 'invalid';
         return { document: practicalMemory, status: practicalStatus };
       }
-      dirtyPracticalRecords.forEach((record, slug) => { parsed.byTopic[slug] = record; });
+      const candidate: PracticalDocument = { ...parsed, byTopic: { ...parsed.byTopic } };
+      const conflicts = new Set<string>();
+      dirtyPracticalRecords.forEach((pending, slug) => {
+        const merged = recoverPractical(pending, parsed.byTopic[slug] ?? null);
+        if (merged) candidate.byTopic[slug] = merged;
+        else {
+          conflicts.add(slug);
+          candidate.byTopic[slug] = pending.record; // session view only
+        }
+      });
+      practicalRecoveryConflicts = conflicts;
+      if (conflicts.size > 0) {
+        // The entire document is a single storage key. Do not write a document
+        // containing a conflicting session overlay, even for another topic.
+        practicalMemory = candidate;
+        practicalStatus = 'write-error';
+        return { document: candidate, status: practicalStatus, persisted: parsed };
+      }
       if (dirtyPracticalRecords.size > 0) {
         try {
-          storage.setItem(PRACTICAL_ASSESSMENTS_STORAGE_KEY, JSON.stringify(parsed));
+          storage.setItem(PRACTICAL_ASSESSMENTS_STORAGE_KEY, JSON.stringify(candidate));
           dirtyPracticalRecords.clear();
         } catch {
           practicalStatus = 'write-error';
         }
       }
-      practicalMemory = parsed;
+      practicalMemory = candidate;
       if (dirtyPracticalRecords.size === 0) practicalStatus = 'available';
-      return { document: parsed, status: practicalStatus, storage };
+      return { document: candidate, status: practicalStatus, storage,
+        persisted: dirtyPracticalRecords.size === 0 ? candidate : parsed };
     } catch {
       practicalStatus = 'read-error';
       return { document: practicalMemory, status: practicalStatus };
@@ -319,7 +383,7 @@ export function createLearningRecordsStore(getStorage: () => RecordStorage) {
 
   function getPracticalAssessment(topicSlug: string): PracticalAssessmentSnapshot {
     const result = readPractical();
-    return { record: result.document.byTopic[topicSlug] ?? null, storageStatus: result.status };
+    return { record: result.document.byTopic[topicSlug] ?? null, storageStatus: result.status, recoveryConflict: practicalRecoveryConflicts.has(topicSlug) };
   }
 
   function savePracticalAssessment(record: PracticalAssessmentRecord): PracticalAssessmentSnapshot {
@@ -342,6 +406,9 @@ export function createLearningRecordsStore(getStorage: () => RecordStorage) {
     const saved: PracticalAssessmentRecord = { ...record, ratings: [...record.ratings], history };
     const next = { ...result.document, byTopic: { ...result.document.byTopic, [saved.topicSlug]: saved } };
     practicalMemory = next;
+    const existingPending = dirtyPracticalRecords.get(saved.topicSlug);
+    const pending: PendingPractical = { record: saved, base: existingPending ? existingPending.base
+      : result.persisted ? result.persisted.byTopic[saved.topicSlug] ?? null : undefined };
     if (result.storage) {
       try {
         result.storage.setItem(PRACTICAL_ASSESSMENTS_STORAGE_KEY, JSON.stringify(next));
@@ -349,13 +416,13 @@ export function createLearningRecordsStore(getStorage: () => RecordStorage) {
         dirtyPracticalRecords.clear();
       } catch {
         practicalStatus = 'write-error';
-        dirtyPracticalRecords.set(saved.topicSlug, saved);
+        dirtyPracticalRecords.set(saved.topicSlug, pending);
       }
     } else {
-      dirtyPracticalRecords.set(saved.topicSlug, saved);
+      dirtyPracticalRecords.set(saved.topicSlug, pending);
     }
     notify();
-    return { record: saved, storageStatus: practicalStatus };
+    return { record: saved, storageStatus: practicalStatus, recoveryConflict: practicalRecoveryConflicts.has(saved.topicSlug) };
   }
 
   function listLearningRecords(): LearningRecordsSnapshot {

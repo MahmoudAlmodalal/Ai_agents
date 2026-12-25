@@ -292,3 +292,71 @@ test('quiz attempts with different offsets sort by instant without rewriting the
   assert.deepEqual(store.saveQuizAttempt(sameInstant).attempts, [earlier, later, sameInstant]);
   assert.deepEqual(createLearningRecordsStore(() => storage).getQuizAttempts(earlier.topicSlug).attempts, [earlier, later, sameInstant]);
 });
+
+test('recovering a failed rubric write merges disjoint criteria and stops on the same criterion conflict', () => {
+  const storage = mockStorage();
+  let blocked = false;
+  const session = createLearningRecordsStore(() => ({
+    getItem: storage.getItem,
+    setItem(key, value) { if (blocked) throw Error('quota'); storage.setItem(key, value); },
+  }));
+  const other = createLearningRecordsStore(() => storage);
+  const base = practical({ criteria: [...practical().criteria, { criterionId: 'scope', criterionVersion: 1 }] });
+  const rating = (criterionId: string, ratingId: string, minute: string) => ({
+    ...base.ratings[0], criterionId, ratingId, ratedAt: '2026-10-19T12:' + minute + ':00.000Z',
+  });
+  const edited = (ratings: PracticalAssessmentRecord['ratings'], minute: string) => ({
+    ...base, ratings, updatedAt: '2026-10-19T12:' + minute + ':00.000Z',
+  });
+  other.savePracticalAssessment(base);
+  blocked = true;
+  const pending = rating('problem-evidence', 'ready-for-review', '10');
+  assert.equal(session.savePracticalAssessment(edited([pending], '10')).storageStatus, 'write-error');
+  const remoteScope = rating('scope', 'in-progress', '11');
+  other.savePracticalAssessment(edited([...base.ratings, remoteScope], '11'));
+  blocked = false;
+  const merged = session.getPracticalAssessment(base.topicSlug);
+  assert.equal(merged.storageStatus, 'available');
+  assert.deepEqual(merged.record?.ratings, [pending, remoteScope]);
+  assert.deepEqual(other.getPracticalAssessment(base.topicSlug).record?.ratings, [pending, remoteScope]);
+
+  blocked = true;
+  // A clear in this session must not silently erase the concurrently revised rating.
+  session.savePracticalAssessment(edited([remoteScope], '12'));
+  const remoteProblem = rating('problem-evidence', 'not-yet', '13');
+  other.savePracticalAssessment(edited([remoteProblem, remoteScope], '13'));
+  const disk = storage.map.get(PRACTICAL_ASSESSMENTS_STORAGE_KEY);
+  blocked = false;
+  const conflict = session.getPracticalAssessment(base.topicSlug);
+  assert.equal(conflict.storageStatus, 'write-error');
+  assert.equal(conflict.recoveryConflict, true);
+  assert.deepEqual(conflict.record?.ratings, [remoteScope]);
+  assert.equal(storage.map.get(PRACTICAL_ASSESSMENTS_STORAGE_KEY), disk);
+  // Editing the session again doesn't remove the guard or overwrite disk.
+  session.savePracticalAssessment(edited([rating('scope', 'ready-for-review', '14')], '14'));
+  assert.equal(storage.map.get(PRACTICAL_ASSESSMENTS_STORAGE_KEY), disk);
+  assert.equal(session.getPracticalAssessment(base.topicSlug).recoveryConflict, true);
+  assert.deepEqual(other.getPracticalAssessment(base.topicSlug).record?.ratings, [remoteProblem, remoteScope]);
+});
+
+test('recovery never replaces a changed rubric edition or a record from an unknown read baseline', () => {
+  for (const unknown of [false, true]) {
+    const storage = mockStorage();
+    let blocked = false;
+    const first = createLearningRecordsStore(() => ({
+      getItem(key) { if (unknown && blocked) throw Error('read blocked'); return storage.getItem(key); },
+      setItem(key, value) { if (blocked) throw Error('quota'); storage.setItem(key, value); },
+    }));
+    const other = createLearningRecordsStore(() => storage);
+    const base = practical();
+    other.savePracticalAssessment(base);
+    blocked = true;
+    first.savePracticalAssessment(practical({ ratings: [] }));
+    other.savePracticalAssessment(practical({ assessmentVersion: 2, scaleVersion: 2, ratings: [] }));
+    const persisted = storage.map.get(PRACTICAL_ASSESSMENTS_STORAGE_KEY);
+    blocked = false;
+    assert.equal(first.getPracticalAssessment(base.topicSlug).recoveryConflict, true);
+    assert.equal(storage.map.get(PRACTICAL_ASSESSMENTS_STORAGE_KEY), persisted);
+    assert.equal(other.getPracticalAssessment(base.topicSlug).record?.history.length, 1);
+  }
+});
