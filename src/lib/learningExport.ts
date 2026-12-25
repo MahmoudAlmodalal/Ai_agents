@@ -1,3 +1,4 @@
+import { promptInputDestination } from '@/src/data/promptInputRoutes';
 import { promptOutputDestination } from '@/src/data/promptOutputRoutes';
 import { referencePromptRouteForOutline } from '@/src/data/referencePromptRoutes';
 import { renderQuantityEvidence } from './quantityEvidenceMarkup';
@@ -774,6 +775,10 @@ function buildCourseMaterialContents(
       const destination = promptOutputDestination(path, topics);
       return destination?.status === 'linked' ? [{ path, topicSlug: destination.slug, topicNumber: destination.number, lessonSummaryPath: `course/topics/${destination.slug}/learning-summary.md`, scope: 'authored-output-guidance-only' }] : [];
     });
+    const inputLessonReferences = prompt.inputFiles.flatMap(input => {
+      const destination = promptInputDestination(input, topics);
+      return destination?.status === 'linked' ? [{ input, match: destination.match, guidancePath: destination.path, topicSlug: destination.slug, topicNumber: destination.number, lessonSummaryPath: `course/topics/${destination.slug}/learning-summary.md`, scope: 'authored-input-guidance-only' }] : [];
+    });
     const promptPath = `prompts/original/${prompt.slug}`;
     files.push({ path: `${promptPath}.txt`, contents: prompt.body });
     files.push({
@@ -785,6 +790,8 @@ function buildCourseMaterialContents(
         category: prompt.category,
         difficulty: prompt.difficulty,
         operation: prompt.operation,
+        inputFiles: prompt.inputFiles,
+        outputFiles: prompt.outputFiles,
         purpose: prompt.purpose,
         benefit: prompt.benefit,
         buildOrder: prompt.buildOrder,
@@ -793,6 +800,7 @@ function buildCourseMaterialContents(
         topicRefs: prompt.topicRefs,
         sourceRevision: promptSourceRevision(prompt.body),
         ...(outputLessonReferences.length ? { outputLessonReferences } : {}),
+        ...(inputLessonReferences.length ? { inputLessonReferences } : {}),
         ...(referencePromptLinks.some(item => item.prompt.slug === prompt.slug) ? {
           relatedReferenceOutlines: referencePromptLinks.filter(item => item.prompt.slug === prompt.slug).map(item => ({
             referenceId: item.route.referenceId,

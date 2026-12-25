@@ -1428,3 +1428,30 @@ test('prompt output paths refer only to included canonical lesson summaries, nev
   const none = buildCourseMaterialsExportFiles(snapshot().generatedAt, [], [], [prompt], []);
   assert.equal(JSON.parse(readTextFile(none, 'prompts/original/' + prompt.slug + '.json')).outputLessonReferences, undefined);
 });
+
+test('prompt input lesson guidance preserves original label and qualifier only for included summaries', () => {
+  const topics = getAllTopics();
+  const all = [
+    buildCourseMaterialsExportFiles(snapshot().generatedAt, topics, [], PROMPT_LIBRARY, []),
+    buildLearningExportFiles(snapshot(), topics, [], PROMPT_LIBRARY, []),
+  ];
+  for (const files of all) {
+    let count = 0;
+    for (const prompt of PROMPT_LIBRARY) {
+      const metadata = JSON.parse(readTextFile(files, 'prompts/original/' + prompt.slug + '.json'));
+      assert.deepEqual(metadata.inputFiles, prompt.inputFiles);
+      assert.deepEqual(metadata.outputFiles, prompt.outputFiles);
+      for (const ref of metadata.inputLessonReferences ?? []) {
+        count++;
+        assert.ok(prompt.inputFiles.includes(ref.input));
+        assert.equal(ref.scope, 'authored-input-guidance-only');
+        assert.ok(readTextFile(files, ref.lessonSummaryPath).includes(ref.guidancePath));
+      }
+    }
+    assert.equal(count, 55);
+  }
+  const optional = PROMPT_LIBRARY.find(prompt => prompt.slug === 'prompt-06-conceptual-domain-model-not-uml')!;
+  const partial = buildCourseMaterialsExportFiles(snapshot().generatedAt, [topics.find(item => item.slug === 'user-flow-modeling')!], [], [optional], []);
+  const metadata = JSON.parse(readTextFile(partial, 'prompts/original/' + optional.slug + '.json'));
+  assert.deepEqual(metadata.inputLessonReferences, [{ input: 'docs/user-flow.md عند توفره', match: 'optional-path', guidancePath: 'docs/user-flow.md', topicSlug: 'user-flow-modeling', topicNumber: '08', lessonSummaryPath: 'course/topics/user-flow-modeling/learning-summary.md', scope: 'authored-input-guidance-only' }]);
+});

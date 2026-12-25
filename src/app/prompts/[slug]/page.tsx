@@ -1,3 +1,4 @@
+import { promptInputDestination } from '@/src/data/promptInputRoutes';
 import { promptOutputDestination } from '@/src/data/promptOutputRoutes';
 import { referencesForPrompt } from '@/src/data/referencePromptRoutes';
 import { referenceCardId } from '@/src/lib/templateStages';
@@ -39,6 +40,24 @@ function DetailList({ title, items }: { title: string; items: string[] }) {
       ) : <p className="mt-2 text-sm text-[var(--text-muted)]">لا يحدد المصدر عنصرًا هنا.</p>}
     </section>
   );
+}
+
+function PromptInputList({ items }: { items: string[] }) {
+  const topics = getAllTopics();
+  const rows = items.map(item => ({ item, destination: promptInputDestination(item, topics) }));
+  return <section className="min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5">
+    <h2 className="font-black text-[var(--text-main)]">المدخلات</h2>
+    {rows.some(row => row.destination) && <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">تأكد من توفر المدخلات اللازمة ونسختها وصلاحية مشاركتها قبل إرسال البرومبت. هاي روابط إعداد ومراجعة، مش ملفات جاهزة من مشروعك. المدخل المشروط يظل اختياريًا حسب الشرط الأصلي؛ لا تطلب من الوكيل اختراع الناقص.</p>}
+    {rows.length ? <ul className="mt-3 space-y-2 text-sm leading-7 text-[var(--text-muted)]">{rows.map(({ item, destination }) => <li key={item} className="min-w-0 rounded-lg border border-[var(--border-color)] px-2 py-1" data-prompt-input={destination ? item : undefined}>
+      <span dir="auto" className="block [overflow-wrap:anywhere]">{item}</span>
+      {destination?.status === 'linked' ? <>
+        {destination.match === 'named-reference' && <p className="text-xs leading-6">اسم مرجع في النص، مش مسارًا محددًا في مشروعك.</p>}
+        {destination.match === 'optional-path' && <p className="text-xs leading-6">عند توفره فقط؛ سجّل عدم توفره بدل افتراضه.</p>}
+        <a href={`/learn/${destination.slug}#${destination.anchor}`} aria-label={`شرح إعداد مدخل ${item} في الموضوع ${destination.number}`} className={`mt-1 ${jumpLinkClass}`}>شرح إعداد المدخل في الموضوع <bdi dir="ltr" className="ms-1">{destination.number}</bdi></a>
+      </> : destination?.status === 'ambiguous' ? <p className="text-xs leading-6">أكثر من درس يذكر هذا الاسم؛ راجع المصدر الأنسب حسب مرجع التصميم الفعلي، ما حددنا رابطًا واحدًا.</p>
+        : destination ? <p className="text-xs leading-6">ما في مرجع مطابق مؤكّد لهذا المسار؛ راجع ملفك ومصدره.</p> : null}
+    </li>)}</ul> : <p className="mt-2 text-sm text-[var(--text-muted)]">لا يحدد المصدر عنصرًا هنا.</p>}
+  </section>;
 }
 
 function PromptOutputList({ items }: { items: string[] }) {
@@ -133,7 +152,7 @@ export default async function PromptDetailPage({ params }: { params: Promise<{ s
 
       <section id="prompt-use-details" tabIndex={-1} aria-label="مدخلات البرومبت ومخرجاته" className="mt-6 grid scroll-mt-28 gap-4 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)] sm:grid-cols-2">
         <div className="sm:col-span-2"><a href="#prompt-text-tools" className={jumpLinkClass}>ارجع لنص البرومبت</a></div>
-        <DetailList title="المدخلات" items={prompt.inputFiles} />
+        <PromptInputList items={prompt.inputFiles} />
         <PromptOutputList items={prompt.outputFiles} />
         {references.length > 0 && <section aria-labelledby="prompt-reference-guides" className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:col-span-2">
           <h2 id="prompt-reference-guides" className="font-black text-[var(--text-main)]">راجع حقول المرجع قبل اعتماد المخرج</h2>

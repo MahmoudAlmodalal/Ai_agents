@@ -29,7 +29,15 @@ export const PROMPT_OUTPUT_SOURCES = [
   ['docs/FRONTEND_DATA_CONTRACTS.md', '34', 'frontend-architecture-planning'],
 ] as const;
 
-type OutputTopic = { slug: string; number: string; title: string; outputs: readonly string[] };
+// These two files are named as prompt inputs but not as exact output rows.
+export const PROMPT_INPUT_ONLY_SOURCES = [
+  ['docs/PROJECT_CONTEXT.md', '01', 'project-idea-mvp'],
+  ['docs/SRS.md', '04', 'srs'],
+] as const;
+
+const GUIDANCE_SOURCES = [...PROMPT_OUTPUT_SOURCES, ...PROMPT_INPUT_ONLY_SOURCES] as const;
+
+export type OutputTopic = { slug: string; number: string; title: string; outputs: readonly string[] };
 
 export function isExactPromptOutputPath(value: string) {
   return /^(?:docs\/[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*\.(?:md|mmd|puml|dbml)|DESIGN\.md)$/.test(value);
@@ -44,20 +52,24 @@ export function promptOutputAnchor(path: string) {
 }
 
 export function reviewedOutputAnchorForRow(topic: OutputTopic, row: string) {
-  const source = PROMPT_OUTPUT_SOURCES.find(([path, number, slug]) => slug === topic.slug && number === topic.number
+  const source = GUIDANCE_SOURCES.find(([path, number, slug]) => slug === topic.slug && number === topic.number
     && rowNamesExactPath(row, path)
     && topic.outputs.filter(output => rowNamesExactPath(output, path)).length === 1);
   return source ? promptOutputAnchor(source[0]) : undefined;
 }
 
-export function promptOutputDestination(path: string, available: readonly OutputTopic[]) {
+export function documentGuidanceDestination(path: string, available: readonly OutputTopic[], includeInputOnly = false) {
   if (!isExactPromptOutputPath(path)) return null;
   if (path === 'docs/STITCH_SCREEN_REFERENCES.md') return { status: 'ambiguous' } as const;
-  const source = PROMPT_OUTPUT_SOURCES.find(entry => entry[0] === path);
+  const source = (includeInputOnly ? GUIDANCE_SOURCES : PROMPT_OUTPUT_SOURCES).find(entry => entry[0] === path);
   if (!source) return { status: 'unmapped' } as const;
   const [file, number, slug] = source;
   const topic = available.find(item => item.slug === slug && item.number === number
     && item.outputs.filter(row => rowNamesExactPath(row, file)).length === 1);
   return topic ? { status: 'linked', path: file, number, slug, title: topic.title, anchor: promptOutputAnchor(file) } as const
     : { status: 'unavailable' } as const;
+}
+
+export function promptOutputDestination(path: string, available: readonly OutputTopic[]) {
+  return documentGuidanceDestination(path, available);
 }
