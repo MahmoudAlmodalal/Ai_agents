@@ -2180,7 +2180,7 @@ test.describe('production offline bundles', () => {
     const route = `/learn/${slug}`;
     await page.goto(route);
     const version = await page.locator('.learning-activities').getAttribute('data-offline-content-version');
-    expect(version).toBe('4');
+    expect(version).toBe('5');
     await waitForController(page);
     await saveCurrentTopic(page);
     const bundle = await activeBundle(page, slug);
@@ -2212,6 +2212,11 @@ test.describe('production offline bundles', () => {
     await expect(duration).toHaveAttribute('aria-invalid', 'true');
     await expect(duration).toHaveAccessibleDescription('اختَر مدة من يوم واحد إلى ١٠ أيام.');
     await expect(duration).toHaveValue('12');
+    const snapshot=fresh.locator('#ux-form-snapshot-proof').locator('..');
+    await snapshot.locator('summary').press('Enter');
+    await expect(snapshot.getByLabel('بيانات النموذج أثناء القفل')).toHaveText('{}');
+    await expect(snapshot.locator('pre code')).toContainText('new FormData(form)');
+    await expect(snapshot).toContainText('الخادم يحتاج تحققًا مستقلاً');
   });
 
   test('the saved Grill Me example asks one question per turn and marks proposals', async ({ page, context }) => {

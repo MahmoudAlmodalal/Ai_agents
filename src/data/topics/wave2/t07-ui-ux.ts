@@ -625,6 +625,81 @@ export const topic19UxBlueprintHtml = `
     <!-- reader-example-return:ux-recovery-local-lab -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="ux-form-snapshot-proof">
+    <h4 id="ux-form-snapshot-proof" class="text-lg font-black">الحقل ظاهر، بس هل قيمته موجودة في بيانات النموذج؟</h4>
+    <p class="mt-2 leading-7">في نموذج تدريبي لتعديل عنوان سجل، نحتاج عرض معرّف السجل والمالك بدون السماح بتعديلهما في الواجهة. افترض أن عقد المثال يسمح بتعديل <code dir="ltr">title</code> فقط. عند الانتظار قد نجمّد حقول النموذج لمنع التحرير. إذا أخذنا <code dir="ltr">FormData</code> بعد تعطيلها فقد تختفي القيم من البيانات، رغم أنها ما زالت ظاهرة على الشاشة.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2">
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong dir="ltr">readonly</strong><p class="mt-1 text-sm leading-7">حقل نصي غير قابل للتحرير مباشرة، لكنه يبقى ضمن FormData إذا له اسم وغير معطّل. يمكن الوصول إليه بالكيبورد في المثال.</p></div>
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong dir="ltr">disabled</strong><p class="mt-1 text-sm leading-7">الحقل المعطّل هنا لا يظهر ضمن FormData ولا يدخل ترتيب Tab المعتاد؛ عدم وجوده لا يعني أن القيمة فارغة أو حُذفت من السجل.</p></div>
+    </div>
+    <p class="mt-3 leading-7">انسخ الملف <code dir="ltr">form_snapshot.html</code> وافتحه بمتصفح يدعم JavaScript. اضغط المقارنة ثم غيّر العنوان وأعدها. النموذج يلتقط القيم الفعلية قبل القفل، يقصر حمولة المعاينة على حقل العنوان، يجمّد مجموعة الحقول لحظيًا ثم يعيد تمكينها. لا توجد خدمة أو كتابة.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">HTML · form_snapshot.html</span><button class="copy-btn" type="button" aria-label="نسخ مثال لقطة الحقول">نسخ الكود</button></div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="en"&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width"&gt;
+&lt;title&gt;Form field snapshot&lt;/title&gt;
+&lt;form id="form"&gt;
+  &lt;fieldset id="fields"&gt;
+    &lt;legend&gt;Training draft&lt;/legend&gt;
+    &lt;label for="title"&gt;Title&lt;/label&gt;
+    &lt;input id="title" name="title" value="Draft" required&gt;
+    &lt;label for="record"&gt;Record ID (read only)&lt;/label&gt;
+    &lt;input id="record" name="recordId" value="R-1" readonly&gt;
+    &lt;label for="owner"&gt;Owner ID (disabled)&lt;/label&gt;
+    &lt;input id="owner" name="ownerId" value="O-1" disabled&gt;
+  &lt;/fieldset&gt;
+  &lt;button type="button" id="compare"&gt;Compare snapshots&lt;/button&gt;
+&lt;/form&gt;
+&lt;p&gt;Before lock:&lt;/p&gt;&lt;output id="before" aria-label="Before lock"&gt;&lt;/output&gt;
+&lt;p&gt;While locked:&lt;/p&gt;&lt;output id="locked" aria-label="While locked"&gt;&lt;/output&gt;
+&lt;p&gt;Allowed local preview:&lt;/p&gt;&lt;output id="allowed" aria-label="Allowed preview"&gt;&lt;/output&gt;
+&lt;p role="status" id="status"&gt;No submission.&lt;/p&gt;
+&lt;script&gt;
+  const byId = id =&gt; document.getElementById(id);
+  const form = byId("form");
+  const fields = byId("fields");
+  form.addEventListener("submit", event =&gt; event.preventDefault());
+  function snapshot() {
+    return Object.fromEntries(new FormData(form));
+  }
+  byId("compare").addEventListener("click", () =&gt; {
+    const before = snapshot();
+    byId("before").textContent = JSON.stringify(before);
+    if (!byId("title").checkValidity()) {
+      byId("locked").textContent = "";
+      byId("allowed").textContent = "";
+      byId("status").textContent = "Title required. No submission.";
+      return;
+    }
+    // Example contract: title is the only writable field.
+    const allowed = { title: before.title };
+    fields.disabled = true;
+    byId("locked").textContent = JSON.stringify(snapshot());
+    fields.disabled = false;
+    byId("allowed").textContent = JSON.stringify(allowed);
+    byId("status").textContent = "Previewed, not submitted.";
+  });
+&lt;/script&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتيجة اللقطة قبل القفل وبعده</summary>
+      <div class="mt-3 grid gap-2">
+        <div><strong>قبل القفل: المعرّف للقراءة موجود (تنسيق للعرض)</strong><pre dir="ltr" class="whitespace-pre-wrap break-words text-left text-sm leading-6" aria-label="بيانات النموذج قبل القفل">{
+  "title": "Draft",
+  "recordId": "R-1"
+}</pre></div>
+        <div><strong>أثناء تعطيل المجموعة: القيم غائبة</strong><pre dir="ltr" class="whitespace-pre-wrap text-left text-sm leading-6" aria-label="بيانات النموذج أثناء القفل">{}</pre></div>
+        <div><strong>معاينة العقد: الحقل المسموح فقط</strong><pre dir="ltr" class="whitespace-pre-wrap break-words text-left text-sm leading-6" aria-label="معاينة الحقل المسموح">{"title":"Draft"}</pre></div>
+      </div>
+      <p class="mt-2 leading-7">بعد إعادة تمكين المجموعة، يبقى العنوان المكتوب كما هو ويظل المالك معطّلًا. إذا مسحت العنوان المطلوب لا تتكوّن معاينة مسموحة. هذا قرار تدريبي لثلاثة حقول نصية بأسماء فريدة؛ لا يعمّم تحويل FormData إلى كائن على كل النماذج.</p>
+    </details>
+    <p class="mt-3 text-sm leading-7">وثّق في <code dir="ltr">docs/UX_BLUEPRINT.md</code> سبب القفل ومتى يحدث وماذا يبقى قابلًا للقراءة. في العقد حدّد الحقول القابلة للكتابة ومعنى الغياب مقابل النص الفارغ قبل بناء الطلب، وافحص جسمه الفعلي. لا تستخدم readonly أو disabled كحماية صلاحيات: الخادم يحتاج تحققًا مستقلاً من الحقول والهوية والمورد. مثال المتصفح لا يثبت API أو حفظًا أو فحص صلاحيات. <a href="/learn/backend-architecture-api-contracts#api-request-contract-proof" class="underline">راجع عقد الحقول المسموحة في الموضوع 40</a> · <a href="https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#constructing-the-entry-list" class="underline">مرجع HTML لتكوين بيانات النموذج</a> · <a href="https://html.spec.whatwg.org/multipage/input.html#the-readonly-attribute" class="underline">مرجع القراءة فقط</a>.</p>
+    <!-- reader-example-return:ux-form-snapshot-proof -->
+  </section>
+
   <!-- 4. Official PROMPT 15 -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. برومبت توليد مخطط التجربة وجرد الشاشات (PROMPT 15 المعتمد)</h3>
@@ -1090,7 +1165,7 @@ export const t07Entries: TopicItem[] = [
     contentTypes: ['diagram', 'prompt', 'code', 'checklist'],
     diagramCount: 1,
     promptCount: 1,
-    codeSnippetCount: 3,
+    codeSnippetCount: 4,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic19UxBlueprintHtml),
     htmlContent: topic19UxBlueprintHtml,
