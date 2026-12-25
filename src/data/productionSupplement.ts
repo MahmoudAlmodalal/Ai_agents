@@ -130,3 +130,7 @@ export const PRODUCTION_SUPPLEMENT_CATALOG = [
 // Stable public entry point; paths remain available without source payloads.
 export const PRODUCTION_SUPPLEMENT_DIRECTORY_ID = 'production-supplement-directory';
 export const PRODUCTION_SUPPLEMENT_DIRECTORY_PATH = `/learn/production#${PRODUCTION_SUPPLEMENT_DIRECTORY_ID}`;
+
+// Local archival reading guide; metadata only, not the authored code payload.
+export const PRODUCTION_SUPPLEMENT_READER_PATH = 'resources/production-labs/read.html';
+export const productionSupplementReaderAnchor = (lesson: number) => `read-production-lab-${lesson}`;

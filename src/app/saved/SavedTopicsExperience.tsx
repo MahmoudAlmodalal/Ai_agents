@@ -32,6 +32,8 @@ import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 import { CORE_TOPIC_NUMBER_INDEX_PATH, COURSE_MATERIALS_DOWNLOAD_ID } from '@/src/lib/productionAnchors';
 import { SavedLessonVersion, savedLessonVersionLabelId } from './SavedLessonVersion';
 import { SavedTrainingDownload } from './SavedTrainingDownload';
+import { matchSavedProductionMaterial } from '@/src/lib/savedProductionLookup';
+import type { RecoveryLecture } from '@/src/lib/topicRecovery';
 import { savedTrainingFilename, type SavedTrainingFile } from '@/src/lib/savedTrainingFiles';
 import { buildTopicSearchFields, normalizeTopicNumber, parseTopicNumberQuery, topicMatches } from '@/src/utils/searchUtils';
 
@@ -148,7 +150,7 @@ const savedReadingAttribute = (part: SavedReadingPart) => part === 'site'
   ? 'data-saved-online-reader-slug'
   : `data-saved-offline-${part}-slug`;
 
-export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: CurrentReaderPlaces }) {
+export function SavedTopicsExperience({ currentPlaces, productionLectures }: { currentPlaces: CurrentReaderPlaces; productionLectures: readonly RecoveryLecture[] }) {
   const [query, setQuery] = useState('');
   const [versionGuideSlug, setVersionGuideSlug] = useState<string | null>(null);
   const [order, setOrder] = useState<'recent' | 'course'>('recent');
@@ -209,9 +211,10 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
   const searchTerm = query.trim();
   const queryNumber = parseTopicNumberQuery(searchTerm) ?? normalizeTopicNumber(searchTerm);
   const queryFilename = savedTrainingFilename(searchTerm);
+  const productionMaterial = matchSavedProductionMaterial(searchTerm, productionLectures);
   const matchingTrainingFile = (slug: string) => queryFilename && Object.hasOwn(trainingFiles, slug) ? trainingFiles[slug]?.find(file => file.filename.toLowerCase() === queryFilename) : undefined;
   const filteredTopics = searchTerm ? savedTopics.filter((item) =>
-    queryNumber !== null
+    productionMaterial?.kind === 'lecture' ? false : queryNumber !== null
       ? normalizeTopicNumber(item.number) === queryNumber
       : queryFilename ? Boolean(matchingTrainingFile(item.slug)) : topicMatches(searchTerm, buildTopicSearchFields([item.title, item.slug]))
   ) : savedTopics;
@@ -682,6 +685,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
             <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--text-muted)]">
               إذا الدرس فيه مخططات محفوظة، بتقدر تشوف معايناتها وتقرأ كودها من النسخة المحلية. الاختبار المتضمّن في النسخة بيفتح بدون نت كمان. الفيديوهات والمحرّرات الخارجية تحتاج اتصالًا.
             </p>
+            <p className="mt-2 max-w-2xl text-xs leading-6 text-[var(--text-muted)]">محاضرات الإنتاج 14–20 سلسلة منفصلة عن حفظ المواضيع. إذا نزّلت حزمة مواد المسار سابقًا، فيها ملفات التدريب الإضافية وقوالب المحاضرات، مش المحاضرات التفاعلية نفسها. افتحها من المجلد بعد فك الضغط.</p>
             <p id="saved-reading-destination" className="mt-2 max-w-2xl text-sm leading-6 text-[var(--text-muted)]">
               عند الاتصال، القراءة ممكن تفتح نسخة الموقع. بدون نت، بتفتح النسخة المحفوظة في هذا المتصفح. فتح الدرس لحاله ما بيحدّث النسخة المحفوظة.
             </p>
@@ -811,7 +815,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
           const target = event.target;
           // Search Enter only moves focus. A held key must not click its destination.
           if (target === searchInput.current || target === searchRetry.current || target === noMatchReset.current
-            || (target instanceof HTMLElement && target.closest('a[data-saved-lesson-read], a[data-saved-offline-lab-slug], button[data-saved-training-download]'))) {
+            || (target instanceof HTMLElement && target.closest('a[data-saved-lesson-read], a[data-saved-offline-lab-slug], button[data-saved-training-download], a[data-saved-production-guide-link]'))) {
             event.preventDefault();
           }
         }}>
@@ -876,7 +880,8 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
                       // A partial scan is not a verified no-match. Offer the
                       // existing read-only recheck first, but don't activate it.
                       const cachedDownload = queryFilename ? card?.querySelector<HTMLButtonElement>('button[data-saved-training-download]') : null;
-                      const destination = fileShortcut ?? cachedDownload ?? read ?? searchRetry.current ?? noMatchReset.current;
+                      const productionLink = noMatchPanel.current?.querySelector<HTMLAnchorElement>('a[data-saved-production-guide-link]');
+                      const destination = fileShortcut ?? cachedDownload ?? read ?? searchRetry.current ?? productionLink ?? noMatchReset.current;
                       if (!destination) return;
                       event.preventDefault();
                       destination.focus({ preventScroll: true });
@@ -998,7 +1003,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
             </h2>
             {readStatus !== 'ready' && <p className="mt-2 text-sm leading-6 text-[var(--text-muted)]">القائمة لسه مش مكتملة. عدم ظهور تطابق هون ما بيحسم إن الدرس مش محفوظ. أعد الفحص بنفس عبارة البحث قبل ما تغيّرها.</p>}
             <p className="mt-2 text-sm leading-6 text-[var(--text-muted)]">البحث هون في نسخ هذا المتصفح، مش في فهرس الدورة. مسح البحث ما بحذف أي نسخة.</p>
-            {queryFilename && <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">بحث اسم الملف يفحص روابط التنزيل في النسخ المتحقق منها. قد يكون الدرس محفوظًا بإصدار ما فيه هذا الملف؛ ابحث بعنوان الدرس إذا أردت قراءته.</p>}
+            {queryFilename && !productionMaterial && <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">بحث اسم الملف يفحص روابط التنزيل في النسخ المتحقق منها. قد يكون الدرس محفوظًا بإصدار ما فيه هذا الملف؛ ابحث بعنوان الدرس إذا أردت قراءته.</p>}
             <button
               ref={noMatchReset}
               type="button"
@@ -1015,6 +1020,24 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
               className="ms-2 mt-3 min-h-[44px] rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
               عدّل البحث بدون مسحه
             </button>
+            {productionMaterial && (
+              <aside aria-labelledby="saved-production-guidance-title" className="mt-3 rounded-xl border border-[var(--border-color)] p-3 text-start text-sm leading-7">
+                <h3 id="saved-production-guidance-title" className="font-bold text-[var(--text-main)]">من فهرس الإنتاج، مش نتيجة محفوظة</h3>
+                <p>محاضرة <bdi dir="ltr">{productionMaterial.lecture.number}</bdi>: <strong>{productionMaterial.lecture.title}</strong>. رقم المحاضرة منفصل عن رقم الموضوع الأساسي.</p>
+                <p>المحاضرة التفاعلية نفسها غير مرفقة ضمن حفظ المواضيع في هذا المتصفح.</p>
+                <p className="mt-2">إذا كانت حزمة المواد عندك وفكّيت ضغطها، افتح من مجلد الحزمة:</p>
+                <ul className="mt-1 space-y-2 text-xs leading-6">
+                  <li><strong>دليل قراءة المختبر (الكود والمتوقع):</strong><br /><bdi className="font-mono [overflow-wrap:anywhere]" dir="ltr">{productionMaterial.readerPath}</bdi><br />اختَر محاضرة <bdi dir="ltr">{productionMaterial.lecture.number}</bdi> من فهرس القارئ.</li>
+                  <li><strong>ملف التدريب:</strong><br /><bdi className="font-mono [overflow-wrap:anywhere]" dir="ltr">{productionMaterial.sourcePath}</bdi></li>
+                  <li><strong>قالب المحاضرة الفارغ:</strong><br /><bdi className="font-mono [overflow-wrap:anywhere]" dir="ltr">{productionMaterial.worksheetPath}</bdi></li>
+                </ul>
+                <p id="saved-production-guidance-help" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">هذه مسارات داخل الحزمة بعد فكها، وليس فحصًا لوجودها على جهازك. {isOnline ? 'الرابط التالي يفتح الشرح على الموقع دون تنزيل أو حفظ تلقائي.' : 'تحتاج اتصالًا لفتح المحاضرة التفاعلية أو تنزيل الحزمة إن لم تكن عندك.'}</p>
+                {isOnline && <a data-saved-no-match-online data-saved-production-guide-link href={productionMaterial.onlineHref} onClick={rememberSearchBeforeReading} aria-describedby="saved-production-guidance-help"
+                  className="mt-1 inline-flex min-h-[44px] max-w-full items-center rounded-lg px-2 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                  {productionMaterial.kind === 'supplement' ? 'افتح شرح ملف مختبر الإنتاج على الموقع' : productionMaterial.kind === 'worksheet' ? 'افتح قالب محاضرة الإنتاج على الموقع' : 'افتح محاضرة الإنتاج على الموقع'}
+                </a>}
+              </aside>
+            )}
             {exactUnsavedCatalogLesson && (
               <div className="mt-3 rounded-xl border border-[var(--border-color)] p-3 text-start text-sm leading-7">
                 <p>في فهرس الدورة: درس <bdi dir="ltr">{exactUnsavedCatalogLesson[1].number}</bdi>، <bdi dir="auto" className="font-bold">{exactUnsavedCatalogLesson[1].title}</bdi>. ما إله نسخة محفوظة في هذا المتصفح.</p>

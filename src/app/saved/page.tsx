@@ -3,6 +3,7 @@ import { getAllTopics } from '@/src/lib/topicRegistry';
 import { getTopicLearningContent } from '@/src/lib/learningContent';
 import { readerPlacesForTopic } from '@/src/lib/readerPlace';
 import { SavedTopicsExperience, type CurrentReaderPlaces } from './SavedTopicsExperience';
+import { productionLectureIndex } from '@/src/data/productionTrack';
 
 export const metadata = coursePageMetadata(
   'المحتوى المحفوظ بدون إنترنت',
@@ -24,5 +25,5 @@ export default function SavedTopicsPage() {
     };
   }
 
-  return <SavedTopicsExperience currentPlaces={currentPlaces} />;
+  return <SavedTopicsExperience currentPlaces={currentPlaces} productionLectures={productionLectureIndex()} />;
 }

@@ -9,9 +9,9 @@ import { PRODUCTION_ROLLBACK_LAB_SOURCE, PRODUCTION_ROLLBACK_LAB_OUTPUT } from '
 import { PRODUCTION_INCIDENT_LAB_SOURCE, PRODUCTION_INCIDENT_LAB_OUTPUT } from '@/src/data/productionIncidentLab';
 import { PRODUCTION_HANDOFF_LAB_SOURCE, PRODUCTION_HANDOFF_LAB_OUTPUT } from '@/src/data/productionHandoffLab';
 
-export const PRODUCTION_SUPPLEMENT_READER_PATH = 'resources/production-labs/read.html';
+import { PRODUCTION_SUPPLEMENT_READER_PATH, productionSupplementReaderAnchor } from '@/src/data/productionSupplement';
+export { PRODUCTION_SUPPLEMENT_READER_PATH, productionSupplementReaderAnchor } from '@/src/data/productionSupplement';
 export const PRODUCTION_SUPPLEMENT_READER_INDEX_ID = 'supplement-reader-index';
-export const productionSupplementReaderAnchor = (lesson: number) => `read-production-lab-${lesson}`;
 
 const authoredExamples = {
   14: { source: PRODUCTION_VERSION_LAB_SOURCE, output: PRODUCTION_VERSION_LAB_OUTPUT },

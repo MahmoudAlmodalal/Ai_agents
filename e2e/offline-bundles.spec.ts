@@ -2718,7 +2718,11 @@ test.describe('production offline bundles', () => {
     await expect(title).toBeInViewport();
     await expect(links).toHaveCount(2);
     await fresh.keyboard.press('Tab');
-    const matchingRead = title.locator('xpath=ancestor::article[1]').getByRole('link', { name: /^قراءة الدرس :/ });
+    const matchingCard = title.locator('xpath=ancestor::article[1]');
+    // The existing per-card version explanation precedes the read action.
+    await expect(matchingCard.getByRole('link', { name: /^كيف أقرأ رقم الإصدار؟/ })).toBeFocused();
+    await fresh.keyboard.press('Tab');
+    const matchingRead = matchingCard.getByRole('link', { name: /^قراءة الدرس :/ });
     await expect(matchingRead).toBeFocused();
     await matchingRead.press('Enter');
     await expect(fresh).toHaveURL(new RegExp(`${firstLesson}$`));
@@ -4928,4 +4932,72 @@ test('saved file preparation cancels stale requests and rechecks the active poin
   await expect(status).toContainText('طُلب تنزيل الملف');
   expect((await activeBundle(page, slug))!.pointer).toEqual(nextPointer);
   await other.close();
+});
+
+test('saved search guides explicit production lectures and files separately without claiming a local copy', async ({ page, context }, testInfo) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 320, height: 800 });
+  const slug = 'screen-inventory';
+  await page.goto('/learn/' + slug);
+  await waitForController(page);
+  await saveCurrentTopic(page);
+  await page.goto('/saved');
+  const search = page.getByRole('searchbox', { name: 'ابحث في الدروس المحفوظة' });
+  const cards = page.getByRole('region', { name: 'المحفوظات المحلية' }).getByRole('article');
+  const guide = page.getByRole('complementary', { name: 'من فهرس الإنتاج، مش نتيجة محفوظة' });
+  const count = page.getByRole('search', { name: 'المحفوظات' }).getByRole('status');
+  let downloads = 0;
+  page.on('download', () => downloads++);
+  await search.fill('درس ٢٠');
+  await expect(cards).toHaveCount(1);
+  await expect(cards.first().locator('h2')).toHaveId('saved-lesson-' + slug);
+  await expect(guide).toHaveCount(0);
+  for (const [query, label, href] of [
+    ['محاضرة ٢٠', 'افتح محاضرة الإنتاج على الموقع', '/learn/production/20'],
+    ['Lecture #۲۰', 'افتح محاضرة الإنتاج على الموقع', '/learn/production/20'],
+    ['«HANDOFF_EVIDENCE_LAB.PY»،', 'افتح شرح ملف مختبر الإنتاج على الموقع', '/learn/production/20#demo-handoff-evidence-lab'],
+    ['resources/production-labs/handoff_evidence_lab.py', 'افتح شرح ملف مختبر الإنتاج على الموقع', '/learn/production/20#demo-handoff-evidence-lab'],
+    ['case-study.md', 'افتح قالب محاضرة الإنتاج على الموقع', '/learn/production/20#demo-case-study-worksheet'],
+    ['resources/production-worksheets/case-study.md', 'افتح قالب محاضرة الإنتاج على الموقع', '/learn/production/20#demo-case-study-worksheet'],
+  ] as const) {
+    await search.fill(query);
+    await expect(cards).toHaveCount(0);
+    await expect(count).toHaveText('المعروض: 0 من 1');
+    await expect(guide).toContainText('رقم المحاضرة منفصل عن رقم الموضوع الأساسي');
+    await expect(guide).toContainText('المحاضرة التفاعلية نفسها غير مرفقة');
+    await expect(guide).toContainText('resources/production-labs/read.html');
+    await expect(guide).toContainText('resources/production-labs/handoff_evidence_lab.py');
+    await expect(guide).toContainText('resources/production-worksheets/case-study.md');
+    await expect(guide).toContainText('ليس فحصًا لوجودها على جهازك');
+    const link = guide.getByRole('link', { name: label, exact: true });
+    await expect(link).toHaveAttribute('href', href);
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await search.press('Enter');
+    await expect(link).toBeFocused();
+    await expect(page).toHaveURL('/saved');
+    expect(downloads).toBe(0);
+  }
+  await search.fill('handoff_evidence_lab.py');
+  const supplement = guide.getByRole('link', { name: 'افتح شرح ملف مختبر الإنتاج على الموقع', exact: true });
+  await search.press('Enter');
+  await expect(supplement).toBeFocused();
+  await context.setOffline(true);
+  await expect(supplement).toHaveCount(0);
+  await expect(guide).toContainText('تحتاج اتصالًا');
+  await expect(page.locator('#saved-production-guidance-help')).toBeVisible();
+  await guide.screenshot({ path: testInfo.outputPath('production-guidance-320-offline.png') });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await context.setOffline(false);
+  await expect(supplement).toBeVisible();
+  await expect(supplement).toBeFocused();
+  await supplement.press('Enter');
+  await expect(page).toHaveURL('/learn/production/20#demo-handoff-evidence-lab');
+  await page.goBack();
+  await expect(search).toHaveValue('handoff_evidence_lab.py');
+  await expect(guide).toBeVisible();
+  await search.fill('/tmp/handoff_evidence_lab.py');
+  await expect(guide).toHaveCount(0);
+  await search.fill('درس ٢٠');
+  await expect(cards).toHaveCount(1);
+  expect(downloads).toBe(0);
 });
