@@ -15,7 +15,7 @@ export type OnlineTrainingFile = Pick<TrainingFileIndexEntry,'kind'|'filename'|'
 
 // Only public metadata and validated authored file destinations are projected.
 // The archive path is for locating the file *after* extraction, not a site URL.
-export function onlineTrainingFiles(topics:readonly TopicItem[]):OnlineTrainingFile[] {
+export function onlineTopicTrainingFiles(topics:readonly TopicItem[]):OnlineTrainingFile[] {
   const available=standaloneLabAvailability(topics);
   const topicLookup=new Map(topics.map(topic=>[topic.slug,topic]));
   const label=(topic:TopicItem)=>'موضوع '+topic.number+': '+topic.title;
@@ -34,6 +34,11 @@ export function onlineTrainingFiles(topics:readonly TopicItem[]):OnlineTrainingF
       if(download)result.push({kind:'diagram-files',filename:file.filename,path:file.path,label:label(topic),href:`/learn/${topic.slug}#${download.anchor}`});
     }
   }
+  return result;
+}
+
+export function onlineTrainingFiles(topics:readonly TopicItem[]):OnlineTrainingFile[] {
+  const result=onlineTopicTrainingFiles(topics);
   for(const entry of PRODUCTION_SUPPLEMENT_DIRECTORY_ENTRIES)result.push({kind:'production-files',filename:entry.resource.filename,path:entry.resource.path,label:'محاضرة '+entry.resource.lesson+': '+entry.title,href:entry.lookup.href});
   for(const worksheet of PRODUCTION_WORKSHEETS)result.push({kind:'production-worksheets',filename:worksheet.artifact,path:'resources/production-worksheets/'+worksheet.artifact,label:'محاضرة '+worksheet.lesson+': '+worksheet.title,href:productionWorksheetPath(worksheet.lesson,worksheet.id)});
   result.push({kind:'training-log',filename:LOCAL_LAB_LOG_RESOURCE.filename,path:LOCAL_LAB_LOG_RESOURCE.path,label:'نسخة فارغة لكل تجربة',href:LOCAL_LAB_LOG_RESOURCE.href});

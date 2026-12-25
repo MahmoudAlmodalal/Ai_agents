@@ -35,6 +35,8 @@ import { getSessionForTopic } from '@/src/lib/learningSessions';
 import { readerPlacesForTopic, readerSectionsForTopic } from '@/src/lib/readerPlace';
 import { rubricEvidenceWorksheet } from '@/src/lib/rubricEvidenceWorksheet';
 import { withReaderHeadingTargets } from '@/src/lib/readerHeadingTargets';
+import { onlineTopicTrainingFiles } from '@/src/lib/onlineTrainingFiles';
+import { addReaderTrainingFileLinks, readerTrainingFileIndexId, readerTrainingFileLinkId } from '@/src/lib/readerTrainingFileLinks';
 import { READER_ANCHORS, readerExampleIndexEntryId } from '@/src/lib/readerAnchors';
 import { formatReadingTime } from '@/src/utils/searchUtils';
 import { getPromptLibraryRecord, PROMPT_LIBRARY } from '@/src/lib/promptLibrary';
@@ -113,6 +115,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
   const lessonExamplePath = `/learn/${topic.slug}#`;
   const hasProjectNext = Boolean(topic.steps?.length && learningContent);
   const hasContents = sections.length > 1 || exampleSections.length > 0 || glossary.length > 0;
+  const lessonFiles = addReaderTrainingFileLinks(withReaderHeadingTargets(topic.htmlContent, exampleSections, topic.slug, hasRubricWorksheet), onlineTopicTrainingFiles([topic]));
   const projectActionClass = 'inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 
   return (
@@ -180,6 +183,19 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
         {localLab && <p id="reader-local-lab-scope" className="no-print mt-2 text-xs leading-6 text-[var(--text-muted)]">
           <strong className="text-[var(--text-main)]">بيئة المختبر:</strong>{' '}<bdi dir="ltr" className="[overflow-wrap:anywhere]">{localLab.runtime}</bdi>. فتح الرابط للشرح والكود فقط؛ لا يشغّل شيئًا ولا يحفظ موضع القراءة.
         </p>}
+
+        {lessonFiles.entries.length > 0 && <nav aria-label="ملفات التدريب في هذا الدرس" className="no-print mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
+          <h2 className="text-sm font-black">ملفات التدريب في هذا الدرس</h2>
+          <p id="reader-training-files-scope" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">اختَر الاسم للانتقال إلى خيار تنزيله داخل الشرح. لا يبدأ تنزيل أو تشغيل تلقائيًا. هذه ملفات تدريب، مش مخرجات مشروعك.</p>
+          <ul className="mt-1 grid gap-2 sm:grid-cols-2">
+            {lessonFiles.entries.map(file => <li key={file.path} className="min-w-0 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-2">
+              <span className="block text-xs font-bold text-[var(--text-muted)]">{file.kind === 'core-packs' ? 'حزمة مصادر تحتاج مشروعًا مهيّأ' : file.kind === 'diagram-files' ? 'مصدر مخطط نصي' : 'ملف مختبر مستقل'}</span>
+              <a id={readerTrainingFileIndexId(file.filename)} href={`#${readerTrainingFileLinkId(file.filename)}`} aria-label={`اعرض خيار تنزيل: ${file.filename}`} aria-describedby="reader-training-files-scope" className="flex min-h-[44px] min-w-[44px] scroll-mt-28 items-center rounded-md text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                <bdi dir="ltr" className="min-w-0 [overflow-wrap:anywhere] font-mono">{file.filename}</bdi>
+              </a>
+            </li>)}
+          </ul>
+        </nav>}
 
         {topic.goal && (
           <div className="mt-6 rounded-2xl border border-emerald-200/80 bg-emerald-50/60 p-4 text-sm leading-7 text-emerald-950 dark:border-emerald-900/80 dark:bg-emerald-950/20 dark:text-emerald-200">
@@ -375,7 +391,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
 
           {/* Preserved HTML Content */}
           <section id={READER_ANCHORS.explanation} aria-label="الشرح الكامل" tabIndex={-1} className={jumpTarget}>
-            <TopicHtmlContent key={topic.slug} html={withReaderHeadingTargets(topic.htmlContent, exampleSections, topic.slug, hasRubricWorksheet)} topic={topic} />
+            <TopicHtmlContent key={topic.slug} html={lessonFiles.html} topic={topic} />
           </section>
           {topic.slug === 'react-components-state' && <><SearchReplyPractice /><ReactRowKeyPractice /></>}
           {topic.slug === 'frontend-incremental-implementation' && <FrontendCatalogPractice />}
