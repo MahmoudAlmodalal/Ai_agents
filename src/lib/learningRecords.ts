@@ -22,6 +22,8 @@ export interface QuizAttemptsSnapshot {
 export interface PracticalAssessmentSnapshot {
   record: PracticalAssessmentRecord | null;
   recoveryConflict?: boolean;
+  // Only returned from a successful read during a recovery conflict. Null means no stored record.
+  recoveryStoredRecord?: PracticalAssessmentRecord | null;
   storageStatus: LearningRecordStorageStatus;
 }
 
@@ -383,7 +385,9 @@ export function createLearningRecordsStore(getStorage: () => RecordStorage) {
 
   function getPracticalAssessment(topicSlug: string): PracticalAssessmentSnapshot {
     const result = readPractical();
-    return { record: result.document.byTopic[topicSlug] ?? null, storageStatus: result.status, recoveryConflict: practicalRecoveryConflicts.has(topicSlug) };
+    const recoveryConflict = practicalRecoveryConflicts.has(topicSlug);
+    return { record: result.document.byTopic[topicSlug] ?? null, storageStatus: result.status, recoveryConflict,
+      recoveryStoredRecord: recoveryConflict && result.persisted ? result.persisted.byTopic[topicSlug] ?? null : undefined };
   }
 
   function savePracticalAssessment(record: PracticalAssessmentRecord): PracticalAssessmentSnapshot {
@@ -422,7 +426,9 @@ export function createLearningRecordsStore(getStorage: () => RecordStorage) {
       dirtyPracticalRecords.set(saved.topicSlug, pending);
     }
     notify();
-    return { record: saved, storageStatus: practicalStatus, recoveryConflict: practicalRecoveryConflicts.has(saved.topicSlug) };
+    const recoveryConflict = practicalRecoveryConflicts.has(saved.topicSlug);
+    return { record: saved, storageStatus: practicalStatus, recoveryConflict,
+      recoveryStoredRecord: recoveryConflict && result.persisted ? result.persisted.byTopic[saved.topicSlug] ?? null : undefined };
   }
 
   function listLearningRecords(): LearningRecordsSnapshot {

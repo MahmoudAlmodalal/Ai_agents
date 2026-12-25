@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
 import { getTopicLearningContent } from '../src/lib/learningContent';
 
 const slug = 'project-idea-mvp';
@@ -60,8 +61,14 @@ test('rubric recovery merges unrelated changes but never auto-overwrites a confl
   await other.setViewportSize({ width: 320, height: 800 });
   await session.addInitScript(key => {
     const original = Storage.prototype.setItem;
-    const control = window as unknown as { __blockRubricWrite: boolean };
+    const originalRead = Storage.prototype.getItem;
+    const control = window as unknown as { __blockRubricWrite: boolean; __blockRubricRead: boolean };
     control.__blockRubricWrite = true;
+    control.__blockRubricRead = false;
+    Storage.prototype.getItem = function (k) {
+      if (k === key && control.__blockRubricRead) throw Error('Synthetic read failure');
+      return originalRead.call(this, k);
+    };
     Storage.prototype.setItem = function (k, value) {
       if (k === key && control.__blockRubricWrite) throw Error('Synthetic quota failure');
       return original.call(this, k, value);
@@ -97,8 +104,51 @@ test('rubric recovery merges unrelated changes but never auto-overwrites a confl
   await expect(session.locator('.learning-activities').getByText(/تغيّر التقييم المحفوظ أثناء وجود اختيارات غير محفوظة/)).toBeVisible();
   await expect(rating(session, first)).toHaveValue('');
   expect(await raw()).toBe(persisted);
+  let downloads = 0;
+  session.on('download', () => downloads++);
+  const disclosure = session.getByText('راجع النسختين قبل إعادة التحميل', { exact: true });
+  expect((await disclosure.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await disclosure.press('Enter');
+  const panel = disclosure.locator('..');
+  const draftView = panel.getByRole('region', { name: 'اختيارات الجلسة (غير مؤكّدة الحفظ)' });
+  const diskView = panel.getByRole('region', { name: 'قراءة النسخة المحفوظة' });
+  await expect(draftView.getByRole('listitem').first()).toContainText('لا حكم مسجّل في هذه النسخة');
+  await expect(diskView.getByRole('listitem').first()).toContainText('not-yet');
+  expect(downloads).toBe(0);
+  expect(await raw()).toBe(persisted);
+  // A failed subsequent read must not present the old disk snapshot as current.
+  await session.evaluate(() => {
+    (window as unknown as { __blockRubricRead: boolean }).__blockRubricRead = true;
+    window.dispatchEvent(new Event('focus'));
+  });
+  await expect(diskView).toContainText('النسخة المحفوظة غير مؤكّدة');
+  await expect(diskView.getByRole('listitem')).toHaveCount(0);
+  await expect(draftView.getByRole('listitem').first()).toContainText('لا حكم مسجّل في هذه النسخة');
+  await session.evaluate(() => {
+    (window as unknown as { __blockRubricRead: boolean }).__blockRubricRead = false;
+    window.dispatchEvent(new Event('focus'));
+  });
+  await expect(diskView.getByRole('listitem').first()).toContainText('not-yet');
+  const downloadLink = panel.getByRole('link', { name: 'نزّل ملاحظة المقارنة الخاصة' });
+  expect((await downloadLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  const [download] = await Promise.all([session.waitForEvent('download'), downloadLink.press('Enter')]);
+  expect(download.suggestedFilename()).toBe('rubric-recovery-' + slug + '.md');
+  const note = await readFile(await download.path(), 'utf8');
+  const [draftText, diskText] = note.split('## قراءة النسخة المحفوظة');
+  expect(draftText).toContain(first.id + ' v' + first.version);
+  expect(draftText).toContain('لا حكم مسجّل في هذه النسخة');
+  expect(draftText).not.toContain('not-yet');
+  expect(diskText).toContain('not-yet');
+  expect(note).toContain('ليس نسخة استعادة');
+  expect(await raw()).toBe(persisted);
+  await session.emulateMedia({ media: 'print' });
+  await expect(panel).toBeHidden();
+  await session.emulateMedia({ media: 'screen' });
+  await expect(panel).toBeVisible();
   await rating(session, second).selectOption('ready-for-review');
   await expect(rating(session, second)).toHaveValue('ready-for-review');
+  await expect(draftView.getByRole('listitem').nth(1)).toContainText('ready-for-review');
+  await expect(diskView.getByRole('listitem').nth(1)).toContainText('in-progress');
   expect(await raw()).toBe(persisted);
   await expect(rating(other, first)).toHaveValue('not-yet');
   await expect(rating(other, second)).toHaveValue('in-progress');
@@ -106,6 +156,7 @@ test('rubric recovery merges unrelated changes but never auto-overwrites a confl
   await session.reload();
   await expect(rating(session, first)).toHaveValue('not-yet');
   await expect(rating(session, second)).toHaveValue('in-progress');
+  await expect(disclosure).toHaveCount(0);
   expect(await raw()).toBe(persisted);
   expect(await session.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });

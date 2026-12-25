@@ -6,6 +6,7 @@ import { rubricEvidenceWorksheet } from '@/src/lib/rubricEvidenceWorksheet';
 import { rubricWorksheetDirectoryPath } from '@/src/lib/rubricWorksheetDirectoryPaths';
 import Link from 'next/link';
 import { ExternalVideoResource } from '@/src/components/ExternalVideoResource';
+import { RubricRecoveryPanel } from './RubricRecoveryPanel';
 import {
   getPracticalAssessment,
   getQuizAttempts,
@@ -86,6 +87,7 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
   const [practicalRecord, setPracticalRecord] = React.useState<PracticalAssessmentRecord | null>(null);
   const [practicalStorageStatus, setPracticalStorageStatus] = React.useState<'loading' | 'available' | 'read-error' | 'write-error' | 'invalid'>('loading');
   const [practicalRecoveryConflict, setPracticalRecoveryConflict] = React.useState(false);
+  const [recoveryStoredRecord, setRecoveryStoredRecord] = React.useState<PracticalAssessmentRecord | null | undefined>(undefined);
   const [answers, setAnswers] = React.useState<Record<string, string>>({});
   const [preSubmitQuestion, setPreSubmitQuestion] = React.useState<number | null>(null);
   const quizProgressRef = React.useRef<HTMLParagraphElement>(null);
@@ -116,6 +118,7 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
     setRatings(currentRubricRatings(snapshot.record, content));
     setPracticalStorageStatus(snapshot.storageStatus);
     setPracticalRecoveryConflict(Boolean(snapshot.recoveryConflict));
+    setRecoveryStoredRecord(snapshot.recoveryStoredRecord);
   }, [topic.slug, content]);
 
   React.useEffect(() => {
@@ -255,6 +258,7 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
     setPracticalRecord(snapshot.record);
     setPracticalStorageStatus(snapshot.storageStatus);
     setPracticalRecoveryConflict(Boolean(snapshot.recoveryConflict));
+    setRecoveryStoredRecord(snapshot.recoveryStoredRecord);
   }
 
   const attemptEdition = (attempt: QuizAttemptRecord) => compareQuizAttemptEdition(attempt, content.quiz);
@@ -723,10 +727,12 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
             </ul>
           </details>
         </div>}
+        {ready && practicalRecoveryConflict && practicalRecord && <RubricRecoveryPanel
+          session={practicalRecord} stored={recoveryStoredRecord} assessment={content.practicalAssessment} />}
         <p className="no-print text-xs leading-6 text-[var(--text-muted)]" role="status" aria-live="polite">
           {!ready ? 'المعايير قابلة للقراءة، واختيار تقييم أو قراءة تقييم محفوظ بحاجة إلى JavaScript.'
             : practicalRecoveryConflict
-            ? 'تغيّر التقييم المحفوظ أثناء وجود اختيارات غير محفوظة في هذه الجلسة. تركنا المحفوظ دون تغيير وما زالت اختيارات الجلسة ظاهرة. دوّنها قبل إعادة التحميل، ثم راجع المحفوظ وأعد اختيار ما تقصده. لم يتأكد حفظ هذه الاختيارات.'
+            ? 'تغيّر التقييم المحفوظ أثناء وجود اختيارات غير محفوظة في هذه الجلسة. تركنا المحفوظ دون تغيير وما زالت اختيارات الجلسة ظاهرة. راجع النسختين ونزّل ملاحظتك الخاصة قبل إعادة التحميل، ثم أعد اختيار ما تقصده. لم يتأكد حفظ هذه الاختيارات.'
             : practicalStorageStatus === 'available'
             ? 'تُحفظ اختيارات التقييم الذاتي في هذا المتصفح على هذا الجهاز فقط.'
             : practicalStorageStatus === 'loading' ? 'جارٍ تحميل التقييم المحفوظ…' : statusMessages[practicalStorageStatus]}
