@@ -172,7 +172,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
             <ListOrdered className="h-4 w-4 shrink-0" aria-hidden="true" />
             افتح فهرس الدرس
           </a>}
-          {exampleSections.length > 0 && <a href={`#${READER_ANCHORS.exampleIndex}`} className={projectActionClass}>انتقل لفهرس أمثلة الدرس</a>}
+          {exampleSections.length > 0 && <a href={`#${READER_ANCHORS.exampleIndexOpen}`} className={projectActionClass}>انتقل لفهرس أمثلة الدرس</a>}
           {localLab && <a id={READER_ANCHORS.localLabJump} href={`#${localLab.anchor}`} aria-describedby="reader-local-lab-scope" className={`${projectActionClass} scroll-mt-28`}>انتقل لمختبر التشغيل المحلي</a>}
         </nav>
         {localLab && <p id="reader-local-lab-scope" className="no-print mt-2 text-xs leading-6 text-[var(--text-muted)]">
@@ -290,7 +290,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
               <summary id={READER_ANCHORS.exampleIndex} className="min-h-[44px] scroll-mt-28 cursor-pointer rounded-lg py-2 text-sm font-bold leading-6 text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                 أمثلة وتمارين داخل الدرس <bdi dir="ltr">({exampleSections.length})</bdi>
               </summary>
-              <p className="border-t border-[var(--border-color)] pt-2 text-xs leading-6 text-[var(--text-muted)]">هاي روابط مباشرة داخل الدرس. فتح الرابط ما بيحفظ موضع القراءة.</p>
+              <p id={READER_ANCHORS.exampleIndexOpen} tabIndex={-1} className="scroll-mt-28 rounded-md border-t border-[var(--border-color)] pt-2 text-xs leading-6 text-[var(--text-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"><strong className="text-[var(--text-main)]">اختَر مثالًا من القائمة.</strong> هاي روابط مباشرة داخل الدرس. فتح الرابط ما بيحفظ موضع القراءة.</p>
               <ul className="mb-2 mt-1 grid gap-1 sm:grid-cols-2">
                 {exampleSections.map(([id, label]) => (
                   <li key={id} className="min-w-0">
@@ -378,7 +378,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
           {topic.slug === 'react-components-state' && <><SearchReplyPractice /><ReactRowKeyPractice /></>}
           {topic.slug === 'frontend-incremental-implementation' && <FrontendCatalogPractice />}
           {exampleSections.length > 0 && (
-            <a href={`#${READER_ANCHORS.exampleIndex}`} className={`no-print ${projectActionClass}`}>ارجع لفهرس أمثلة الدرس</a>
+            <a href={`#${READER_ANCHORS.exampleIndexOpen}`} className={`no-print ${projectActionClass}`}>ارجع لفهرس أمثلة الدرس</a>
           )}
           {glossary.length > 0 && (
             <a id="reader-terms-shortcut" href={`#${READER_ANCHORS.glossary}`} className={`no-print ${projectActionClass} ${jumpTarget}`}>راجع تعريفات الدرس هون</a>

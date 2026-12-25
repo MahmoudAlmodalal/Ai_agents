@@ -15,11 +15,13 @@ for (const javaScriptEnabled of [true, false]) {
       const jump = page.getByRole('link', { name: 'انتقل لفهرس أمثلة الدرس' });
       expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await jump.press('Enter');
-      await expect(page).toHaveURL('/learn/srs#reader-example-index');
-      await expect(summary).toBeFocused();
-      await expect(index.getByRole('link')).toHaveCount(0);
-      await page.keyboard.press('Enter');
-      await expect(summary).toBeFocused();
+      await expect(page).toHaveURL('/learn/srs#reader-example-index-open');
+      const opened = page.locator('#reader-example-index-open');
+      await expect(index).toHaveAttribute('open', '');
+      await expect(opened).toBeFocused();
+      await expect(opened).toBeInViewport();
+      await expect.poll(() => opened.evaluate(node => node.getBoundingClientRect().top >=
+        (document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0))).toBe(true);
       const entries = index.getByRole('link');
       await expect(entries).toHaveCount(3);
       await page.keyboard.press('Tab');
@@ -119,12 +121,13 @@ test('a shared example deep link and the return to the example index work while 
     const back = page.getByRole('link', { name: 'ارجع لفهرس أمثلة الدرس', exact: true });
     expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await back.press('Enter');
-    await expect(page).toHaveURL('/learn/srs#reader-example-index');
+    await expect(page).toHaveURL('/learn/srs#reader-example-index-open');
     const summary = page.locator('summary#reader-example-index');
-    await expect(summary).toBeFocused();
-    await expect(summary).toBeInViewport();
-    await page.keyboard.press('Enter');
+    const opened = page.locator('#reader-example-index-open');
+    await expect(opened).toBeFocused();
+    await expect(opened).toBeInViewport();
     const choices = summary.locator('..');
+    await expect(choices).toHaveAttribute('open', '');
     await choices.getByRole('link', { name: 'من قرار المتطلبات إلى اختبار تقدر تراجعه', exact: true }).press('Enter');
     await expect(title).toBeFocused();
     const print = page.getByRole('button', { name: 'طباعة كملف PDF', exact: true });
@@ -175,8 +178,9 @@ for (const javaScriptEnabled of [true, false]) {
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 
       await header.getByRole('link', { name: 'انتقل لفهرس أمثلة الدرس' }).press('Enter');
-      await expect(page).toHaveURL('/learn/srs#reader-example-index');
-      await expect(example).toBeFocused();
+      await expect(page).toHaveURL('/learn/srs#reader-example-index-open');
+      await expect(page.locator('#reader-example-index-open')).toBeFocused();
+      await expect(example.locator('..')).toHaveAttribute('open', '');
       await lab.press('Enter');
       await expect(page).toHaveURL('/learn/srs#srs-active-limit-local-lab');
       await expect(page.locator('#srs-active-limit-local-lab')).toBeFocused();
@@ -302,3 +306,62 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test('legacy example summary and direct open anchor both work at 320px, scripts ' + javaScriptEnabled, async ({browser,baseURL}) => {
+    const context = await browser.newContext({baseURL, javaScriptEnabled, viewport:{width:320,height:800}});
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/srs#reader-example-index');
+      const summary = page.locator('#reader-example-index');
+      const index = summary.locator('..');
+      await expect(summary).toBeFocused();
+      await expect(index).not.toHaveAttribute('open','');
+      await summary.press('Enter');
+      await expect(index).toHaveAttribute('open','');
+      await summary.press('Enter');
+      await expect(index).not.toHaveAttribute('open','');
+      const opened = page.locator('#reader-example-index-open');
+      await page.getByRole('link',{name:'انتقل لفهرس أمثلة الدرس'}).press('Enter');
+      await expect(opened).toBeFocused();
+      await expect(index).toHaveAttribute('open','');
+      await summary.press('Enter');
+      await expect(index).not.toHaveAttribute('open','');
+      await page.getByRole('link',{name:'ارجع لفهرس أمثلة الدرس',exact:true}).press('Enter');
+      await expect(opened).toBeFocused();
+      await expect(index).toHaveAttribute('open','');
+      // Reload may preserve/restore focus differently; test a newly opened deep link.
+      const direct = await context.newPage();
+      await direct.goto('/learn/srs#reader-example-index-open');
+      await expect(direct.locator('#reader-example-index-open')).toBeFocused();
+      await expect(direct.locator('#reader-example-index').locator('..')).toHaveAttribute('open','');
+      await direct.close();
+      expect(await page.evaluate(()=>localStorage.getItem('ai-agents-reader-place-v1:srs'))).toBeNull();
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+    } finally { await context.close(); }
+  });
+}
+
+test('a fresh genuinely offline saved reader opens its example list in one action', async ({page,context})=>{
+  await page.setViewportSize({width:320,height:800});
+  await page.goto('/learn/srs');
+  await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker?.controller)),{timeout:20000}).toBe(true);
+  const save=page.getByRole('button',{name:'حفظ للمطالعة بدون إنترنت',exact:true});
+  await expect(save).toBeEnabled();
+  await save.press('Enter');
+  await expect(page.getByRole('button',{name:'إزالة النسخة المحفوظة بدون إنترنت',exact:true})).toBeVisible({timeout:60000});
+  await context.setOffline(true);
+  const fresh=await context.newPage();
+  await fresh.setViewportSize({width:320,height:800});
+  expect((await fresh.goto('/learn/srs'))?.fromServiceWorker()).toBe(true);
+  const summary=fresh.locator('#reader-example-index');
+  const index=summary.locator('..');
+  await expect(index).not.toHaveAttribute('open','');
+  await fresh.getByRole('link',{name:'انتقل لفهرس أمثلة الدرس'}).press('Enter');
+  await expect(fresh.locator('#reader-example-index-open')).toBeFocused();
+  await expect(index).toHaveAttribute('open','');
+  await index.getByRole('link',{name:'من قرار المتطلبات إلى اختبار تقدر تراجعه',exact:true}).press('Enter');
+  await expect(fresh.locator('#srs-trace-evidence-title')).toBeFocused();
+  expect(await fresh.evaluate(()=>localStorage.getItem('ai-agents-reader-place-v1:srs'))).toBeNull();
+  expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+});
