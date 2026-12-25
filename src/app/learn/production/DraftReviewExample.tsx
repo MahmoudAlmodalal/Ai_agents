@@ -1,7 +1,7 @@
 import { CollapseDraftExamples } from './CollapseDraftExamples';
 import { PRODUCTION_DRAFT_LAB_ID } from '@/src/data/productionSupplement';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { DRAFT_CASE_INDEX_ID as draftCaseIndex, AI_COMPARISON_INPUT_REVISION_ID, AI_FIRST_CARD_ID, AI_EVALUATION_WORKSHEET_ID, DRAFT_STALE_RESPONSE_ID, QA_CANCEL_RETRY_ID, NO_MODEL_ATTACHMENT_ID, NO_MODEL_DECISION_ID } from '@/src/lib/productionAnchors';
+import { DRAFT_CASE_INDEX_ID as draftCaseIndex, AI_COMPARISON_INPUT_REVISION_ID, AI_FIRST_CARD_ID, AI_EVALUATION_WORKSHEET_ID, DRAFT_STALE_RESPONSE_ID, QA_CANCEL_RETRY_ID, NO_MODEL_ATTACHMENT_ID, NO_MODEL_DECISION_ID, NO_MODEL_ROUTING_PROOF_ID } from '@/src/lib/productionAnchors';
 import { REACT_SEARCH_PRACTICE } from '@/src/lib/readerAnchors';
 import styles from './production.module.css';
 
@@ -619,6 +619,7 @@ export function DraftReviewExample() {
           <p><strong>حدود الفحص:</strong> إرسال حدث اصطناعي مباشرة لمُستقبِل الأتمتة يختبر القاعدة من هاي النقطة؛ ما بيثبت إن صندوق الرسائل الحقيقي بيوصل منه نفس البيانات. قبل اعتماد التكامل، جرّب من صندوق وقناة اختبار مخوّلين بملف اصطناعي. إذا المصدر ما بيوفّر المرفق المطلوب، راجع نطاق الميزة بدل ما توعد إن الذكاء الاصطناعي يحلّ الغياب.</p>
           <p><strong>الحالة:</strong> النتائج الثلاث توقّعات لفحص، لم تُنفّذ. ما اتصلنا بخدمة رسائل وما أرسلنا صورة أو استدعينا نموذجًا.</p>
           <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق قاعدة التوجيه وحدود التكامل</a>
+          <a href={`#${NO_MODEL_ROUTING_PROOF_ID}`} className={`${styles.secondary} mt-2`}>جرّب القاعدة نفسها في صندوق محلي اصطناعي</a>
         </section>
       </aside>
     </section>

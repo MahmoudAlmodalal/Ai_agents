@@ -1,6 +1,6 @@
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { AI_COMPARISON_INPUT_REVISION_ID, AI_FIRST_CARD_ID, AI_EVALUATION_BLANK_ID, AI_EVALUATION_WORKSHEET_ID, AI_EVALUATION_SOURCE_AUDIT_ID, NO_MODEL_ATTACHMENT_ID } from '@/src/lib/productionAnchors';
+import { AI_COMPARISON_INPUT_REVISION_ID, AI_FIRST_CARD_ID, AI_EVALUATION_BLANK_ID, AI_EVALUATION_WORKSHEET_ID, AI_EVALUATION_SOURCE_AUDIT_ID, NO_MODEL_ATTACHMENT_ID, NO_MODEL_ROUTING_PROOF_ID } from '@/src/lib/productionAnchors';
 import { MarkdownTemplateCopy } from './MarkdownTemplateCopy';
 import styles from './production.module.css';
 
@@ -39,6 +39,7 @@ export function AiEvaluationTemplate() {
     <div className={`${styles.traceTakeaways} no-print`}>
       <p>إذا اخترت قاعدة توجيه بدل نموذج، اكتب مصدر الحدث ونقطة الفحص ودليل وصول النتيجة، مش مجرد نجاح تجربة بمدخل مباشر.</p>
       <a href={`#${NO_MODEL_ATTACHMENT_ID}`} className={styles.secondary}>راجع مثال توجيه المرفق بدون نموذج</a>
+      <a href={`#${NO_MODEL_ROUTING_PROOF_ID}`} className={styles.secondary}>جرّب فحص القاعدة في الذاكرة</a>
     </div>
     <div className={`${styles.traceTakeaways} no-print`}>
       <p id="ai-evaluation-revised-input-scope">بمقارنة جولتين، سجّل مرجع النص في كل جولة. إذا تغيّر النص، تطابق رقم الحالة ما بكفي حتى تعتبر النتيجتين مقارنة مباشرة.</p>
