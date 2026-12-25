@@ -506,7 +506,13 @@ export function DashboardExperience({ topics, promptRevision }: { topics: Dashbo
               className="mt-2 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-4 py-2 text-sm font-bold text-[var(--text-main)] hover:border-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] aria-disabled:cursor-wait aria-disabled:opacity-60">
             <Download className="h-4 w-4" aria-hidden="true" /> تنزيل مواد المسار فقط
             </button>
-            <div className="mt-2 border-t border-[var(--border-color)] pt-2">
+            <nav aria-labelledby="dashboard-individual-materials" className="mt-2 border-t border-[var(--border-color)] pt-2">
+              <h4 id="dashboard-individual-materials" className="text-sm font-black text-[var(--text-main)]">بدك ملف واحد بدل الحزمة؟</h4>
+              <p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">اختَر من الفهارس العامة مع وجود اتصال. فتح رابط ما بيبدأ تنزيل الحزمة أو الملف، وما بينقل سجلاتك.</p>
+              <a href="/learn/training-files" aria-describedby="individual-filename-option" className={storageStatusLinkClass}>ابحث باسم ملف التدريب</a>
+              <p id="individual-filename-option" className="text-xs leading-6 text-[var(--text-muted)]">ملفات المختبرات وحزم المصادر ومصادر المخططات وقوالب التدريب؛ افتح شرح الاسم المطابق أولًا.</p>
+              <a href="/learn/rubric-worksheets" aria-describedby="individual-rubric-option" className={storageStatusLinkClass}>اختَر ورقة دليل التقييم</a>
+              <p id="individual-rubric-option" className="text-xs leading-6 text-[var(--text-muted)]">ورقة فارغة حسب الموضوع لتسجيل المتوقع والمرصود وحدود الدليل. ليست تقييمك المحفوظ.</p>
               <a href={PRODUCTION_WORKSHEET_DIRECTORY_PATH} aria-describedby="individual-worksheet-option" className={storageStatusLinkClass}>افتح فهرس القوالب المنفردة</a>
               <p id="individual-worksheet-option" className="text-xs leading-6 text-[var(--text-muted)]">إذا بدك قالب واحد، اختَره من المحاضرات ونزّل ملفه بدل الحزمة الكاملة.</p>
               <a href="/learn#learn-local-labs" aria-describedby="individual-lab-option" className={storageStatusLinkClass}>افتح فهرس ملفات المختبرات</a>
@@ -514,7 +520,7 @@ export function DashboardExperience({ topics, promptRevision }: { topics: Dashbo
               <a href={PRODUCTION_SUPPLEMENT_DIRECTORY_PATH} aria-describedby="production-supplement-option" className={storageStatusLinkClass}>افتح فهرس مختبرات الإنتاج الإضافية</a>
               <p id="production-supplement-option" className="text-xs leading-6 text-[var(--text-muted)]">سبعة ملفات Python للمحاضرات 14–20، منفصلة عن ملفات المواضيع والقوالب الفارغة. افتح شرح كل ملف قبل تنزيله.</p>
               <a href={`/learn#${LEARN_MATERIALS_LINK_ID}`} className={storageStatusLinkClass}>ارجع لفهرس الدروس</a>
-            </div>
+            </nav>
           </div>
           <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
             <h3 id={PERSONAL_ARCHIVE_ID} tabIndex={-1} className="scroll-mt-28 rounded-sm text-sm font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نسخة لسجلاتك الخاصة</h3>
@@ -531,7 +537,7 @@ export function DashboardExperience({ topics, promptRevision }: { topics: Dashbo
           </div>
           <p id="archive-readiness" data-testid="archive-readiness" className="text-xs leading-6 text-[var(--text-muted)]">
             {archiveReadiness === 'script-required'
-              ? <>تنزيل الحزم يحتاج JavaScript. مع وجود اتصال، استخدم فهرس القوالب أو المختبرات في بطاقة «مواد للمشاركة» لتنزيل ملف واحد حتى بدون JavaScript.
+              ? <>تنزيل الحزم يحتاج JavaScript. مع وجود اتصال، استخدم فهرس القوالب أو المختبرات أو أوراق دليل التقييم في بطاقة «مواد للمشاركة» لتنزيل ملف واحد حتى بدون JavaScript.
                 <span className="flex"><Link href="/#topics" className={storageStatusLinkClass}>تفتح فهرس الدروس</Link></span></>
               : archiveReadiness === 'ready' ? 'الحزمتان جاهزتان للتجهيز حتى لو انقطع النت وأبقيت هذه الصفحة مفتوحة.'
               : archiveReadiness === 'unavailable' ? 'ملفات تجهيز الحزم غير جاهزة. تحتاج اتصالاً لتحميلها أول مرة في هذه الصفحة.'

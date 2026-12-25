@@ -2516,9 +2516,14 @@ test('the learner sees a sharing choice before the private archive on a 320px ph
   await expect(choices.locator('bdi[dir="ltr"]')).toHaveText(['ai-agents-course-materials-', 'ai-agents-learning-']);
   await materials.focus();
   for (const next of [
+    choices.getByRole('link', { name: 'ابحث باسم ملف التدريب', exact: true }),
+    choices.getByRole('link', { name: 'اختَر ورقة دليل التقييم', exact: true }),
     choices.getByRole('link', { name: 'افتح فهرس القوالب المنفردة', exact: true }),
     choices.getByRole('link', { name: 'افتح فهرس ملفات المختبرات', exact: true }),
+    choices.getByRole('link', { name: 'افتح فهرس مختبرات الإنتاج الإضافية', exact: true }),
     choices.getByRole('link', { name: 'ارجع لفهرس الدروس', exact: true }),
+    choices.getByRole('link', { name: 'افتح مكتبة البرومبتات', exact: true }),
+    choices.getByRole('link', { name: 'افتح مولّد الباك إند', exact: true }),
     choices.getByRole('link', { name: 'افتح خيار المشاركة بدون سجلاتك', exact: true }),
     personal,
   ]) {
