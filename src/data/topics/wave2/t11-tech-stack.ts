@@ -141,6 +141,82 @@ for (const [label, raw, expected] of fixtures) {
     <!-- reader-example-return:ts-json-list-local-lab -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="ts-optional-patch-proof">
+    <h4 id="ts-optional-patch-proof" class="text-lg font-black">مختبر TypeScript: حقل غائب، null، ولا نص فارغ؟</h4>
+    <p class="mt-2 leading-7">خلّينا نفترض عقدًا تدريبيًا لعرض معاينة تعديل جزئي لملاحظة موجودة: القيمة القديمة <bdi dir="ltr"><code>"checked"</code></bdi>. إذا ما أرسل العميل الحقل، نحافظ عليها. إذا أرسل null صراحةً، نمسح الملاحظة في المعاينة. نص غير فارغ يستبدلها، ونرفض النص الفارغ وبقية القيم. هذا قرار المثال فقط، مش قاعدة كل API أو BorrowHub.</p>
+    <div class="grid gap-2 sm:grid-cols-2 mt-3 text-sm leading-7">
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>في نوع TypeScript</strong><pre dir="ltr" class="whitespace-pre-wrap break-words text-left">note?: string | null</pre><p>اختياري يعني السماح بغياب الحقل. مع strict وexactOptionalPropertyTypes لا يسمح هذا النوع بإسناد undefined صراحةً إلى الحقل. القراءة منه تظل قد تعطي undefined إذا غاب.</p></div>
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>في نص JSON</strong><pre dir="ltr" class="whitespace-pre-wrap break-words text-left">{}
+{"note":null}</pre><p>الأول لا يحتوي الحقل، والثاني يرسله صراحةً. JSON.stringify لكائن يحوي note: undefined يحذف الحقل؛ لا يرسل null تلقائيًا.</p></div>
+    </div>
+    <p class="mt-2 leading-7">انسخ الكود إلى <bdi dir="ltr"><code>note_patch_lab.ts</code></bdi> في مجلد تدريب مستقل فيه Node.js وTypeScript مثبت محليًا. شغّل أمر التحقق والإخراج ثم شغّل الملف الناتج فقط إذا نجح التحقق. لا تحتاج API أو قاعدة بيانات.</p>
+    <pre dir="ltr" class="whitespace-pre-wrap break-words text-left text-xs leading-6">npx --no-install tsc --strict --exactOptionalPropertyTypes --target ES2022 --module commonjs --skipLibCheck --noEmitOnError --outDir out note_patch_lab.ts
+node out/note_patch_lab.js</pre>
+    <p class="mt-2 text-sm leading-7">السطر الذي يحمل <code dir="ltr">@ts-expect-error</code> اختبار سلبي للمترجم فقط، وليس نصيحة لتجاوز الخطأ في تطبيقك. إذا فحصت الملف بدون الخيار exactOptionalPropertyTypes مع إبقاء strict، تتوقع أن يبلغ المترجم أن التوجيه غير مستخدم في هذه العينة. لا تعتبر إخراج JavaScript قديمًا بعد فشل التحقق دليل نجاح جديد.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">TypeScript · note_patch_lab.ts</span><button class="copy-btn" type="button" aria-label="نسخ مختبر الحقل الاختياري">نسخ الكود</button></div>
+      <pre class="code-content"><code>// Synthetic note preview, not a request or database write.
+type NotePatch = { note?: string | null };
+const omitted: NotePatch = {};
+const clear: NotePatch = { note: null };
+const replace: NotePatch = { note: "ready" };
+
+// Negative compiler test ONLY: do not suppress this in application code.
+// @ts-expect-error exactOptionalPropertyTypes disallows explicit undefined.
+const invalidSender: NotePatch = { note: undefined };
+
+type Result = { kind: string; note: string | null };
+
+function preview(raw: string, current: string | null): Result {
+  const input: unknown = JSON.parse(raw); // fixture JSON is syntactically valid
+  if (input === null || typeof input !== "object" || Array.isArray(input) ||
+      Object.keys(input).some(key =&gt; key !== "note")) {
+    return { kind: "REJECT", note: current };
+  }
+  if (!Object.hasOwn(input, "note")) {
+    return { kind: "UNCHANGED", note: current };
+  }
+  if (!("note" in input)) throw new Error("unexpected fixture");
+  const value = input.note;
+  if (value === null) return { kind: "CLEAR", note: null };
+  if (typeof value === "string" &amp;&amp; value.trim() !== "") {
+    return { kind: "REPLACE", note: value };
+  }
+  return { kind: "REJECT", note: current };
+}
+
+const current = "checked";
+const cases: [string, string, Result][] = [
+  ["omitted", JSON.stringify(omitted), { kind: "UNCHANGED", note: current }],
+  ["clear", JSON.stringify(clear), { kind: "CLEAR", note: null }],
+  ["replace", JSON.stringify(replace), { kind: "REPLACE", note: "ready" }],
+  ["undefined sender", JSON.stringify(invalidSender), { kind: "UNCHANGED", note: current }],
+  ["blank", '{"note":""}', { kind: "REJECT", note: current }],
+  ["wrong type", '{"note":3}', { kind: "REJECT", note: current }],
+  ["unknown field", '{"status":"approved"}', { kind: "REJECT", note: current }],
+  ["null body", "null", { kind: "REJECT", note: current }],
+];
+for (const [name, raw, expected] of cases) {
+  const actual = preview(raw, current);
+  if (JSON.stringify(actual) !== JSON.stringify(expected)) throw new Error(name);
+  console.log(name, raw, actual.kind, JSON.stringify(actual.note));
+}</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتائج المعاينة الثماني</summary>
+      <ul class="mt-2 space-y-2 text-sm leading-7">
+        <li><bdi dir="ltr"><code>omitted {} → UNCHANGED "checked"</code></bdi> · إبقاء القيمة القديمة.</li>
+        <li><bdi dir="ltr"><code>clear → CLEAR null</code></bdi> · قيمة null صريحة حسب العقد.</li>
+        <li><bdi dir="ltr"><code>replace → REPLACE "ready"</code></bdi> · معاينة استبدال النص.</li>
+        <li><bdi dir="ltr"><code>undefined sender {} → UNCHANGED</code></bdi> · JSON.stringify حذف الحقل؛ السطر غير الصالح ساكنًا تم وضعه فقط ضمن اختبار سلبي.</li>
+        <li><bdi dir="ltr"><code>blank / wrong type / unknown field / null body → REJECT</code></bdi> · تبقى الملاحظة القديمة ولا نعرض نجاحًا.</li>
+      </ul>
+      <p class="mt-2 leading-7">فحص المترجم وفحص القيمة المستلمة دليلان منفصلان. العقد هنا يسمح بالقيمة null فقط لمسح الملاحظة. لا تحوّل الحقل الغائب إلى null أو الصفر كي تمر الأنواع.</p>
+    </details>
+    <p class="mt-3 leading-7">وثّق معنى الغياب والمسح والاستبدال والرفض في عقد مشروعك قبل تنفيذ التعديل. المقطع يختبر معاينة محلية لـJSON صالح نحويًا فقط؛ لا يثبت HTTP أو مصادقة أو حفظًا أو تحقق التزامن. <a href="#ts-runtime-input-example" class="inline-flex min-h-[44px] items-center font-bold underline">راجع فحص البيانات وقت التشغيل</a>.</p>
+    <!-- reader-example-return:ts-optional-patch-proof -->
+  </section>
+
   <div class="callout tip my-6"><p class="leading-7">المواضيع 30–32 تجهز عقود البيانات وأمثلة المكونات وخريطة التنسيق قبل إنشاء التطبيق. اكتب المسودات الآن؛ بعد تهيئة مشروع Next.js في الموضوع 33 انقلها إلى ملفات المشروع وشغّل فحص الأنواع والعرض. لا تفترض وجود npm scripts أو Tailwind مهيأ قبل ذلك.</p></div>
 
   <!-- 2. Converting ERD & Domain Model to TS Interfaces -->
@@ -1577,7 +1653,7 @@ export const t11Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 2,
+    codeSnippetCount: 3,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic30TypeScriptHtml),
     htmlContent: topic30TypeScriptHtml,
