@@ -43,6 +43,7 @@ test('late clipboard denial keeps keyboard focus where the learner moved it', as
   const codeTab = card.getByRole('tab', { name: /كود المصدر/ });
   const status = card.getByRole('status', { name: 'حالة النسخ', exact: true });
   const field = card.getByRole('textbox', { name: 'كود المخطط للنسخ اليدوي', exact: true });
+  await expect(copy).toBeEnabled();
   await copy.press('Enter');
   await expect.poll(() => page.evaluate(() => typeof Reflect.get(window, 'rejectDiagramAttempt'))).toBe('function');
   await codeTab.press('Enter');
@@ -88,6 +89,7 @@ test('switching diagram formats does not send a second clipboard write until the
   const status = card.getByRole('status', { name: 'حالة النسخ', exact: true });
   const mermaid = card.getByRole('button', { name: 'Mermaid', exact: true });
   const writes = () => page.evaluate(() => Reflect.get(window, 'diagramWrites') as string[]);
+  await expect(copy).toBeEnabled();
   await copy.focus();
   await expect(copy).toBeFocused();
   await page.keyboard.press('Enter');
@@ -130,6 +132,7 @@ test('source-tab copy denial selects the exact source and Escape returns to its 
   const topCopy = card.getByRole('button', { name: /^نسخ كود/ });
   const status = card.getByRole('status', { name: 'حالة النسخ', exact: true });
   const fallback = card.getByRole('textbox', { name: 'كود المخطط للنسخ اليدوي', exact: true });
+  await expect(codeTab).toBeEnabled();
   await codeTab.press('Enter');
   const panel = card.getByRole('tabpanel');
   const inlineCopy = panel.getByRole('button');

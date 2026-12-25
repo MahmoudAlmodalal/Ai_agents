@@ -120,6 +120,7 @@ test('the readiness label follows the selected diagram format rather than a past
   const mermaid = card.getByRole('button', { name: 'Mermaid', exact: true });
   const dbml = card.getByRole('button', { name: 'DBML', exact: true });
   await expect(readiness).toContainText('معاينة هذه الصيغة تحتاج محرّرًا خارجيًا');
+  await expect(mermaid).toBeEnabled();
   await mermaid.press('Enter');
   await expect(mermaid).toHaveAttribute('aria-pressed', 'true');
   const canvas = card.getByRole('region', { name: 'مساحة تمرير المخطط' });

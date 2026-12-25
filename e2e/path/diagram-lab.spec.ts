@@ -505,6 +505,7 @@ test.describe('Ticket 21 / 25: Diagram Lab (مختبر المخططات الثم
     const preview = list.getByRole('tab', { name: 'المحرر المعتمد' });
     const code = list.getByRole('tab', { name: /كود المصدر/ });
     const boundary = list.getByRole('tab', { name: /حدود المحرك/ });
+    await expect(preview).toBeEnabled();
     await preview.press('End');
     await expect(boundary).toBeFocused();
     await expect(preview).toHaveAttribute('aria-selected', 'true');
@@ -906,6 +907,7 @@ test('diagram clipboard fallback does not claim selection when the browser leave
   const copy = erd.getByRole('button', { name: /نسخ كود/ });
   const manual = erd.getByRole('textbox', { name: 'كود المخطط للنسخ اليدوي' });
   const status = erd.getByRole('status', { name: 'حالة النسخ' });
+  await expect(copy).toBeEnabled();
   await copy.press('Enter');
   await expect(manual).toBeFocused();
   await expect(status).toContainText('الكود ظاهر بالأسفل');

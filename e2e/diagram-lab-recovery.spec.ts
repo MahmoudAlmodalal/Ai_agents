@@ -109,3 +109,107 @@ test('an identical diagram pair offers a keyboard jump to change only the second
   await expect(page.getByRole('link', { name: 'افتح تمرين طلب الاستعارة في دليل المخططات' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+for (const [id, filename, firstLine] of [['use-case','use-case.puml','@startuml'], ['erd','erd.dbml','Table users']] as const) {
+  test(`native external diagram source and download work before scripts (${id})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/diagram-lab#diagram-' + id);
+      const card = page.locator('article#diagram-' + id);
+      const sourceLink = card.getByText('اقرأ مصدر المخطط بدون JavaScript', { exact: true });
+      await expect(sourceLink).toBeVisible();
+      expect((await sourceLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await sourceLink.press('Enter');
+      const source = card.getByLabel('مصدر المخطط للقراءة', { exact: true });
+      await expect(source).toContainText(firstLine);
+      await page.keyboard.press('Tab');
+      await expect(source).toBeFocused();
+      const download = card.getByRole('link', { name: 'نزّل نفس المصدر' });
+      const [file] = await Promise.all([page.waitForEvent('download'), download.press('Enter')]);
+      expect(file.suggestedFilename()).toBe(filename);
+      expect(await readFile(await file.path(), 'utf8')).toBe(await source.textContent());
+      await expect(card.getByRole('tab', { name: /كود المصدر/ })).toBeDisabled();
+      await expect(card.getByRole('button', { name: 'معاينة كود المصدر' })).toBeDisabled();
+      await expect(card.getByRole('button', { name: /^نسخ كود/ })).toBeDisabled();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally { await context.close(); }
+  });
+}
+
+test('external diagram reading opened before hydration remains focused and open', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  let unblock!: () => void;
+  let intercepted = false;
+  const gate = new Promise<void>(resolve => { unblock = resolve; });
+  await page.route(url => /\/_next\/static\/chunks\/app\/learn\/diagram-lab\/page-[^/]+\.js$/.test(url.pathname), async route => {
+    intercepted = true;
+    await gate;
+    await route.continue();
+  });
+  try {
+    await page.goto('/learn/diagram-lab#diagram-erd', { waitUntil: 'commit' });
+    await expect.poll(() => intercepted).toBe(true);
+    const card = page.locator('article#diagram-erd');
+    const disclosure = card.getByText('اقرأ مصدر المخطط بدون JavaScript', { exact: true });
+    await disclosure.press('Enter');
+    const source = card.getByLabel('مصدر المخطط للقراءة', { exact: true });
+    await expect(source).toContainText('Table users');
+    await source.focus();
+    const before = await source.textContent();
+    unblock();
+    await expect(card.getByRole('tab', { name: /كود المصدر/ })).toBeEnabled();
+    await expect(disclosure.locator('..')).toHaveAttribute('open', '');
+    await expect(source).toBeFocused();
+    expect(await source.textContent()).toBe(before);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally { unblock(); }
+});
+
+test('external engine controls have full touch targets and the simulation is explicitly not a run', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/learn/diagram-lab#diagram-erd');
+  for (const id of ['use-case', 'erd']) {
+    const card = page.locator('article#diagram-' + id);
+    const sourceTab = card.getByRole('tab', { name: /كود المصدر/ });
+    const preview = card.getByRole('tab', { name: /المحرر المعتمد/ });
+    const panel = card.getByRole('tabpanel', { name: /المحرر المعتمد/ });
+    const showSource = panel.getByRole('button', { name: 'معاينة كود المصدر' });
+    const editor = panel.getByRole('link', { name: /فتح في/ });
+    await expect(showSource).toBeEnabled();
+    for (const control of [showSource, editor]) {
+      const box = (await control.boundingBox())!;
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      await control.focus();
+      expect(await control.evaluate(el => getComputedStyle(el).outlineStyle)).not.toBe('none');
+    }
+    await showSource.press('Enter');
+    await expect(sourceTab).toBeFocused();
+    await expect(sourceTab).toHaveAttribute('aria-selected', 'true');
+    const boundary = card.getByRole('tab', { name: /حدود المحرك/ });
+    await boundary.press('Enter');
+    const boundaryPanel = card.getByRole('tabpanel', { name: /حدود المحرك/ });
+    const toggle = boundaryPanel.getByRole('button', { name: 'عرض الخطأ الصياغي' });
+    expect((await toggle.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    const target = boundaryPanel.locator('[id=' + JSON.stringify(await toggle.getAttribute('aria-controls')) + ']');
+    await expect(target).toBeHidden();
+    await expect(boundaryPanel).toContainText('هذه رسالة تمثيلية، لم نشغّل محرك Mermaid عليها');
+    await toggle.press('Enter');
+    const hide = boundaryPanel.getByRole('button', { name: 'إخفاء رسالة الخطأ' });
+    await expect(hide).toBeFocused();
+    await expect(hide).toHaveAttribute('aria-expanded', 'true');
+    await expect(target).toContainText('Simulation only — no engine execution');
+    await expect(card.locator('svg[id^="mermaid-"]')).toHaveCount(0);
+    if (id === 'erd') {
+      await card.getByRole('button', { name: 'Mermaid', exact: true }).press('Enter');
+      await expect(boundaryPanel).toContainText('وليس الصيغة البديلة المعروضة حاليًا');
+      await expect(target).toContainText('Table users');
+    }
+    await hide.press('Enter');
+    await expect(target).toBeHidden();
+    await expect(toggle).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  }
+});

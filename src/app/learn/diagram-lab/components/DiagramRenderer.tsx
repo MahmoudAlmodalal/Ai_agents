@@ -47,6 +47,8 @@ interface DiagramRendererProps {
 
 export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
   const [selectedVariant, setSelectedVariant] = useState<'primary' | 'alternative'>('primary');
+  const [ready, setReady] = useState(false);
+  const [keepNativeSource, setKeepNativeSource] = useState(false);
   const [activeTab, setActiveTab] = useState<'preview' | 'code' | 'boundary'>('preview');
   const tabs = useManualTabs<typeof activeTab>(activeTab, setActiveTab);
   const [renderResult, setRenderResult] = useState<RenderResult | null>(null);
@@ -60,6 +62,8 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
   const [showSimulatedError, setShowSimulatedError] = useState<boolean>(false);
 
   const previewPanel = useRef<HTMLDivElement>(null);
+  const nativeSourceRef = useRef<HTMLDetailsElement>(null);
+  const boundaryErrorId = React.useId();
   const manualSource = useRef<HTMLTextAreaElement>(null);
   const sourceCopyButton = useRef<HTMLButtonElement>(null);
   const copyOrigin = useRef<HTMLButtonElement | null>(null);
@@ -90,6 +94,12 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
   const zoomButtonClass = 'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-2 text-xs font-bold text-[var(--text-main)] hover:border-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-60';
 
   useEffect(() => () => { copyAttempt.current += 1; }, []);
+  useEffect(() => {
+    const details = nativeSourceRef.current;
+    if (details?.open || details?.contains(document.activeElement)) setKeepNativeSource(true);
+    setReady(true);
+  }, []);
+
 
   useEffect(() => {
     // Create a local text file without invoking a diagram engine or editor.
@@ -212,7 +222,8 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
         <div className="flex items-center gap-1.5 flex-wrap" {...tabs.list} aria-label="أوضاع عرض المخطط">
           <button
             {...tabs.tab('preview')}
-            className={`min-h-11 px-3 py-1 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 border ${
+            disabled={!ready}
+            className={`min-h-[44px] px-3 py-1 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 border ${
               activeTab === 'preview'
                 ? 'bg-[var(--brand-primary)] dark:bg-[#162c46] text-white border-[var(--brand-primary)] dark:border-[#162c46] shadow-2xs'
                 : 'bg-[var(--bg-card-subtle)] text-[var(--text-muted)] border-[var(--border-color)] hover:text-[var(--text-main)]'
@@ -224,7 +235,8 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
 
           <button
             {...tabs.tab('code')}
-            className={`min-h-11 px-3 py-1 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 border ${
+            disabled={!ready}
+            className={`min-h-[44px] px-3 py-1 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 border ${
               activeTab === 'code'
                 ? 'bg-[var(--brand-primary)] dark:bg-[#162c46] text-white border-[var(--brand-primary)] dark:border-[#162c46] shadow-2xs'
                 : 'bg-[var(--bg-card-subtle)] text-[var(--text-muted)] border-[var(--border-color)] hover:text-[var(--text-main)]'
@@ -237,7 +249,8 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
           {item.engineBoundaryNotice && (
             <button
               {...tabs.tab('boundary')}
-              className={`min-h-11 px-3 py-1 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 border ${
+            disabled={!ready}
+              className={`min-h-[44px] px-3 py-1 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 border ${
                 activeTab === 'boundary'
                   ? 'bg-amber-600 dark:bg-amber-800 text-white border-amber-600 shadow-2xs'
                   : 'bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-800 hover:bg-amber-100'
@@ -256,9 +269,10 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
             <div className="flex items-center gap-1 bg-[var(--bg-card-subtle)] p-1 rounded-xl border border-[var(--border-color)] text-xs font-bold">
               <button
                 type="button"
+                disabled={!ready}
                 aria-pressed={selectedVariant === 'primary'}
                 onClick={() => changeVariant('primary')}
-                className={`min-h-11 px-2 rounded-lg transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] ${
+                className={`min-h-[44px] px-2 rounded-lg transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] ${
                   selectedVariant === 'primary'
                     ? 'bg-emerald-600 dark:bg-emerald-800 text-white'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
@@ -269,9 +283,10 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
               </button>
               <button
                 type="button"
+                disabled={!ready}
                 aria-pressed={selectedVariant === 'alternative'}
                 onClick={() => changeVariant('alternative')}
-                className={`min-h-11 px-2 rounded-lg transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] ${
+                className={`min-h-[44px] px-2 rounded-lg transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] ${
                   selectedVariant === 'alternative'
                     ? 'bg-blue-600 dark:bg-blue-800 text-white'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
@@ -287,6 +302,7 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
           <button
             type="button"
             aria-describedby={item.sourceGuide ? sourceGuideId : undefined}
+            disabled={!ready}
             aria-disabled={copyPending || undefined}
             ref={sourceCopyButton}
             onClick={handleCopy}
@@ -307,7 +323,7 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
               download={filename}
               aria-label={`تنزيل مصدر ${item.name} بصيغة ${activeSource.family}`}
               aria-describedby={item.sourceGuide ? sourceGuideId : undefined}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 py-1 text-xs font-bold text-[var(--text-main)] hover:border-[var(--brand-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 py-1 text-xs font-bold text-[var(--text-main)] hover:border-[var(--brand-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
             >
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
               <span>تنزيل المصدر <bdi dir="ltr">.{extension}</bdi></span>
@@ -319,7 +335,7 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
             href={activeEditor.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="min-h-11 px-3 py-1 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 border border-blue-300 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 hover:bg-blue-100 hover:border-blue-400"
+            className="min-h-[44px] px-3 py-1 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 border border-blue-300 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 hover:bg-blue-100 hover:border-blue-400"
             title={`فتح في ${activeEditor.name}`}
             aria-label={`فتح الصيغة الحالية في ${activeEditor.name}`}
           >
@@ -329,6 +345,12 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
         </div>
       </div>
 
+      {(!ready || keepNativeSource) && <details ref={nativeSourceRef} suppressHydrationWarning className="mx-3 mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-3">
+        <summary className="min-h-[44px] cursor-pointer py-2 text-sm font-bold leading-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">اقرأ مصدر المخطط بدون JavaScript</summary>
+        <p className="mb-2 text-xs leading-6 text-[var(--text-muted)]">المصدر والتنزيل النصي متاحان مباشرة، حتى لو ما اشتغلت أدوات المعاينة. الملف ليس صورة أو نتيجة تصيير.</p>
+        <pre dir="ltr" tabIndex={0} aria-label="مصدر المخطط للقراءة" className="max-h-64 overflow-auto rounded-lg bg-[var(--bg-card-subtle)] p-2 font-mono text-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"><code>{activeCode}</code></pre>
+        <a href={`data:text/plain;charset=utf-8,${encodeURIComponent(activeCode)}`} download={filename} className="inline-flex min-h-[44px] items-center rounded-md px-1 text-xs font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نزّل نفس المصدر</a>
+      </details>}
       {downloadFailed && <p className="mx-3 mt-3 rounded-xl border border-[var(--border-color)] p-3 text-sm leading-7">
         المتصفح ما قدر يجهّز ملف <bdi dir="ltr"><code className="[overflow-wrap:anywhere]">{filename}</code></bdi> للتنزيل. افتح تبويب «كود المصدر» لتقرأ الكود أو تنسخه.
       </p>}
@@ -395,11 +417,6 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
                     {svgContent && <p id={previewScrollHintId} className="mt-1 text-xs leading-6 text-[var(--text-muted)]">إذا ما بان كل الرسم، مرّر داخل المعاينة بالسحب أو بأسهم الكيبورد.</p>}
                     <noscript>
                       <p className="text-xs leading-6 text-[var(--text-muted)]">المعاينة والتكبير يحتاجان JavaScript.</p>
-                      <details className="mt-2 rounded-lg border border-[var(--border-color)] px-2">
-                        <summary className="min-h-[44px] cursor-pointer py-2 text-xs font-bold leading-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">اقرأ مصدر المخطط بدون JavaScript</summary>
-                        <pre dir="ltr" tabIndex={0} aria-label="مصدر المخطط للقراءة" className="max-h-64 overflow-auto rounded-lg bg-[var(--bg-card-subtle)] p-2 font-mono text-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"><code>{activeCode}</code></pre>
-                        <a href={`data:text/plain;charset=utf-8,${encodeURIComponent(activeCode)}`} download={filename} className="inline-flex min-h-[44px] items-center rounded-md px-1 text-xs font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نزّل نفس المصدر</a>
-                      </details>
                     </noscript>
                     <span role="status" aria-label="مقياس المعاينة" className="sr-only">
                       {svgContent && <>مقياس المعاينة: <bdi dir="ltr">{Math.round(zoomLevel * 100)}%</bdi></>}
@@ -479,11 +496,13 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
 
                     <div className="pt-2 flex flex-wrap items-center justify-end gap-2 border-t border-[var(--border-color)]">
                       <button
+                        type="button"
+                        disabled={!ready}
                         onClick={() => {
                           setActiveTab('code');
                           tabs.focusTab('code');
                         }}
-                        className="px-3 py-1.5 rounded-xl text-xs font-bold bg-[var(--bg-card-subtle)] text-[var(--text-muted)] hover:text-[var(--text-main)] border border-[var(--border-color)] cursor-pointer"
+                        className="min-h-[44px] min-w-[44px] px-3 py-1.5 rounded-xl text-xs font-bold bg-[var(--bg-card-subtle)] text-[var(--text-muted)] hover:text-[var(--text-main)] border border-[var(--border-color)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] disabled:opacity-60"
                       >
                         معاينة كود المصدر
                       </button>
@@ -491,7 +510,7 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
                         href={activeEditor.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 dark:bg-emerald-800 text-white hover:bg-emerald-500 transition-colors shadow-2xs"
+                        className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 px-4 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 dark:bg-emerald-800 text-white hover:bg-emerald-500 transition-colors shadow-2xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
                         <span>فتح في {activeEditor.name} ↗</span>
@@ -564,21 +583,24 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
 
                 {/* Interactive Simulation of Error State */}
                 <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <h5 className="text-xs sm:text-sm font-black text-[var(--text-main)] flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h5 className="min-w-0 text-xs sm:text-sm font-black text-[var(--text-main)] flex items-center gap-1.5">
                       <Terminal className="w-4 h-4 text-slate-500" />
                       <span>محاكاة خطأ المحرك عند محاولة تشغيل {item.family} داخل Mermaid:</span>
                     </h5>
                     <button
+                      type="button"
+                      aria-expanded={showSimulatedError}
+                      aria-controls={boundaryErrorId}
                       onClick={() => setShowSimulatedError((prev) => !prev)}
-                      className="px-2.5 py-1 rounded-lg text-xs font-bold border border-slate-300 dark:border-slate-700 bg-[var(--bg-card-subtle)] hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                      className="min-h-[44px] min-w-[44px] px-2.5 py-1 rounded-lg text-xs font-bold border border-slate-300 dark:border-slate-700 bg-[var(--bg-card-subtle)] hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
                     >
                       {showSimulatedError ? 'إخفاء رسالة الخطأ' : 'عرض الخطأ الصياغي'}
                     </button>
                   </div>
 
-                  {showSimulatedError ? (
-                    <div className="p-4 rounded-xl bg-slate-950 border border-rose-800 text-left font-mono text-xs space-y-2" dir="ltr">
+                  <p className="text-xs leading-6 text-[var(--text-muted)]">المثال يخص الصيغة الأساسية <bdi dir="ltr">{item.family}</bdi>{selectedVariant === 'alternative' ? ' وليس الصيغة البديلة المعروضة حاليًا' : ''}. هذه رسالة تمثيلية، لم نشغّل محرك Mermaid عليها.</p>
+                  <div id={boundaryErrorId} hidden={!showSimulatedError} className="p-4 rounded-xl bg-slate-950 border border-rose-800 text-left font-mono text-xs space-y-2" dir="ltr">
                       <div className="text-rose-400 font-bold flex items-center gap-2">
                         <span className="w-2 h-2 rounded-full bg-rose-500" />
                         <span>Uncaught Error: Mermaid SyntaxError</span>
@@ -587,14 +609,12 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
                         {item.engineBoundaryNotice.simulatedMermaidError}
                       </pre>
                       <p className="text-xs text-slate-400 pt-1 border-t border-slate-800">
-                        Engine State: Parse aborted gracefully to prevent host DOM crash.
+                        Simulation only — no engine execution or observed parse result.
                       </p>
                     </div>
-                  ) : (
-                    <p className="text-xs text-[var(--text-muted)] leading-5">
-                      انقر على الزر أعلاه لمعاينة رسالة الخطأ الصياغي (Syntax Parse Error) التي يطلقها محرك Mermaid إذا تم تزويده بهذا الكود.
-                    </p>
-                  )}
+                  {!showSimulatedError && <p className="text-xs text-[var(--text-muted)] leading-5">
+                    افتح المثال لرؤية شكل رسالة خطأ صياغي متوقعة؛ ليس سجل تشغيل فعلي.
+                  </p>}
 
                   <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-950 dark:text-emerald-200 leading-6">
                     <strong>التصرف الهندسي السليم: </strong>
