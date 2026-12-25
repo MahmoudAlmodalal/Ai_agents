@@ -256,6 +256,82 @@ remaining rows: [(1, 1), (2, 99)]</pre>
     <!-- reader-example-return:erd-existing-reference-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="erd-one-to-one-proof">
+    <h4 id="erd-one-to-one-proof" class="text-lg font-black">مختبر ERD: المفتاح الأجنبي موجود، بس هل العلاقة واحد لواحد؟</h4>
+    <p class="mt-2 leading-7">في مثال تدريبي مستقل، كل إيصال تسليم لازم يرتبط بطلب واحد موجود، وكل طلب ممكن ما يكون إله إيصال بعد، أو يكون إله إيصال واحد على الأكثر. ليست قاعدة BorrowHub المعتمدة؛ استعملها لتفهم الحد الأدنى والحد الأقصى قبل تطبيق شروط مشروعك.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>من الإيصال إلى الطلب</strong><p><bdi dir="ltr"><code>1..1</code></bdi> · كل إيصال يحتاج طلبًا واحدًا. REFERENCES يتحقق من وجود المرجع غير الفارغ، وNOT NULL يفرض وجود قيمة.</p></div>
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>من الطلب إلى الإيصال</strong><p><bdi dir="ltr"><code>0..1</code></bdi> · UNIQUE على request_id يمنع إيصالين لنفس الطلب. لكنه لا يجبر الطلب على وجود إيصال.</p></div>
+    </div>
+    <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>receipt_cardinality_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python receipt_cardinality_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). كل مخطط يستخدم قاعدة SQLite جديدة بالذاكرة، مع تفعيل المفتاح الأجنبي والتحقق منه. نحاول إضافة إيصالين لنفس الطلب، إيصالين بلا قيمة مرجع، ثم إيصال لطلب غائب 99. نقارن الصفوف التي بقيت فعليًا والطلبات بلا إيصال.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / SQLite · receipt_cardinality_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تعددية الإيصال">نسخ الكود</button></div>
+      <pre class="code-content"><code>import sqlite3
+from contextlib import closing
+
+def trial(label, constraint, expected, expected_rows):
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.execute("PRAGMA foreign_keys = ON")
+        assert db.execute("PRAGMA foreign_keys").fetchone() == (1,)
+        db.executescript("""
+            CREATE TABLE requests (id INTEGER PRIMARY KEY);
+            INSERT INTO requests VALUES (1), (2);
+        """)
+        # Only the fixed, authored schema variants below are used.
+        db.execute("CREATE TABLE receipts (id INTEGER PRIMARY KEY, "
+                   "request_id INTEGER " + constraint +
+                   " REFERENCES requests(id))")
+        db.commit()
+
+        attempts = [(10, 1), (11, 1), (12, None), (13, None), (14, 99)]
+        outcomes = []
+        for row in attempts:
+            try:
+                with db:
+                    db.execute("INSERT INTO receipts VALUES (?, ?)", row)
+                outcomes.append("OK")
+            except sqlite3.IntegrityError:
+                outcomes.append("REJECT")
+
+        rows = db.execute("SELECT * FROM receipts ORDER BY id").fetchall()
+        without = db.execute("""
+            SELECT r.id FROM requests r
+            WHERE NOT EXISTS (
+                SELECT 1 FROM receipts s WHERE s.request_id = r.id
+            )
+            ORDER BY r.id
+        """).fetchall()
+        assert outcomes == expected
+        assert rows == expected_rows
+        assert without == [(2,)]
+        assert db.execute("PRAGMA foreign_key_check").fetchall() == []
+        print(label + ":", " / ".join(outcomes))
+        print("rows:", rows)
+        print("requests without receipt:", without)
+
+trial("FK + NOT NULL", "NOT NULL",
+      ["OK", "OK", "REJECT", "REJECT", "REJECT"],
+      [(10, 1), (11, 1)])
+trial("FK + UNIQUE", "UNIQUE",
+      ["OK", "REJECT", "OK", "OK", "REJECT"],
+      [(10, 1), (12, None), (13, None)])
+trial("FK + UNIQUE + NOT NULL", "UNIQUE NOT NULL",
+      ["OK", "REJECT", "REJECT", "REJECT", "REJECT"],
+      [(10, 1)])</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتيجة القيود الثلاثة</summary>
+      <ul class="mt-2 space-y-2 text-sm leading-7">
+        <li><bdi dir="ltr"><code>FK + NOT NULL</code></bdi> · يقبل 10 و11 لنفس الطلب 1. المرجع الصحيح لا يمنع التكرار.</li>
+        <li><bdi dir="ltr"><code>FK + UNIQUE</code></bdi> · يرفض الإيصال الثاني للطلب 1، لكن SQLite يقبل الإيصالين 12 و13 بقيمة NULL. التعددية الإلزامية من الإيصال لم تتحقق.</li>
+        <li><bdi dir="ltr"><code>FK + UNIQUE + NOT NULL</code></bdi> · يبقى الإيصال 10 فقط للطلب 1. كل القيود تمنع المرجع 99، لكن الطلب 2 يبقى بلا إيصال في الحالات الثلاث.</li>
+      </ul>
+      <p class="mt-2 leading-7">لو كان العقد يتطلب وجود إيصال لكل طلب بمجرد إنشائه، حتى المخطط الأخير لا يفرض الحد الأدنى من جهة الطلب. يلزم تصميم دورة الإنشاء والحالة والقيود أو المعاملة المناسبة، مع اختبار مستقل. لا تضف إيصالًا وهميًا لتمرير الفحص.</p>
+    </details>
+    <p class="mt-3 leading-7">وثّق الحدين في كل اتجاه في <bdi dir="ltr"><code>docs/ERD.md</code></bdi> ونتيجة الحالات في <bdi dir="ltr"><code>docs/database-review.md</code></bdi>. المثال يشغّل SQLite محليًا ببيانات اصطناعية متسلسلة، لا يثبت مخطط PostgreSQL أو التزامن أو سياسة حذف الإيصال أو تحقق حالة التسليم. <a href="#erd-foreign-key-local-lab" class="inline-flex min-h-[44px] items-center font-bold underline">راجع مختبر تفعيل المفتاح الأجنبي</a>.</p>
+    <!-- reader-example-return:erd-one-to-one-proof -->
+  </section>
+
   <!-- 3. Critical Audit Questions & Concurrency / Race Conditions -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">3. أسئلة التدقيق الهندسي وحالات التزامن (Concurrency & Race Conditions)</h3>
@@ -1466,7 +1542,7 @@ export const t06Entries: TopicItem[] = [
     contentTypes: ['diagram', 'prompt', 'code', 'checklist'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 3,
+    codeSnippetCount: 4,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic14Html),
     htmlContent: topic14Html,
