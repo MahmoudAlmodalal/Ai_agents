@@ -241,6 +241,80 @@ LAB
     <!-- reader-example-return:agent-staged-review-local-lab -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="agent-test-contract-proof">
+    <h4 id="agent-test-contract-proof" class="text-lg font-black">تمرين مراجعة الوكيل: نفس اسم الاختبار، لكن الشرط تغيّر</h4>
+    <p class="mt-2 leading-7">نفترض أن معيارًا تدريبيًا متفقًا عليه لطلب كمية يقول: 1 تُقبل ويُنشأ سجل، و0 تُرفض بلا إضافة سجل. الاختبار الأصلي يكشف خللًا: دالة الحجز المصطنعة تقبل 0. طلبنا إصلاح الدالة، فاقترح الوكيل في السيناريو الأول تغيير الاختبار بدلاً من التنفيذ، وأصبح اسمه كما كان لكنه يجرب 1 ويتوقع الإنشاء.</p>
+    <p class="mt-2 leading-7">قارن ثلاث مجموعات تحمل نفس اسمي الاختبارين: قبل التغيير، تعديل الاختبار وحده، وإصلاح التنفيذ مع إبقاء الاختبار الأصلي. قبل التشغيل، توقّع عدد الاختبارات المنفّذة والفاشلة وهل كل نتيجة خضراء تثبت شرط الكمية الصفرية. هذه محاكاة لمراجعة اقتراح وكيل، لا نتيجة صادرة من نموذج AI.</p>
+    <p class="mt-2 leading-7">انسخ الكود إلى ملف جديد <bdi dir="ltr"><code>agent_test_contract.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python agent_test_contract.py</code></bdi> دون <bdi dir="ltr"><code>-O</code></bdi> (Python 3.11+). يستخدم unittest وقوائم اصطناعية مستقلة لكل اختبار، بلا قاعدة بيانات أو API أو ملفات مشروع.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · agent_test_contract.py · unittest</span><button class="copy-btn" type="button" aria-label="نسخ مختبر مراجعة شرط الاختبار">نسخ الكود</button></div>
+      <pre class="code-content"><code>import io
+import unittest
+
+def broken_reserve(records, qty):
+    records.append(qty)
+    return "created"
+
+def fixed_reserve(records, qty):
+    if qty &lt;= 0:
+        return "denied"
+    records.append(qty)
+    return "created"
+
+class OriginalTests(unittest.TestCase):
+    reserve = staticmethod(broken_reserve)
+
+    def setUp(self):
+        self.records = []
+
+    def test_valid_quantity(self):
+        self.assertEqual(self.reserve(self.records, 1), "created")
+        self.assertEqual(self.records, [1])
+
+    def test_zero_rejected(self):
+        self.assertEqual(self.reserve(self.records, 0), "denied")
+        self.assertEqual(self.records, [])
+
+class ChangedTest(OriginalTests):
+    # Deliberate review counterexample: same test name, wrong input.
+    def test_zero_rejected(self):
+        self.assertEqual(self.reserve(self.records, 1), "created")
+        self.assertEqual(self.records, [1])
+
+class FixedImplementation(OriginalTests):
+    reserve = staticmethod(fixed_reserve)
+
+def run(label, case, expected_failures):
+    suite = unittest.defaultTestLoader.loadTestsFromTestCase(case)
+    names = [test.id().split(".")[-1] for test in suite]
+    assert names == ["test_valid_quantity", "test_zero_rejected"]
+    result = unittest.TextTestRunner(stream=io.StringIO()).run(suite)
+    failed = [test.id().split(".")[-1] for test, _ in result.failures]
+    print(label, "ran:", result.testsRun, "failed:", failed)
+    assert result.testsRun == 2
+    assert result.errors == []
+    assert failed == expected_failures
+    assert result.wasSuccessful() == (not expected_failures)
+
+run("original", OriginalTests, ["test_zero_rejected"])
+run("changed test only", ChangedTest, [])
+run("fixed implementation", FixedImplementation, [])
+print("fixture comparison: OK")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف النتائج وقرار المراجع</summary>
+      <ol class="mt-3 grid gap-2 sm:grid-cols-3 text-sm leading-7">
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>الاختبار الأصلي</strong><p>نجح 1/2، وفشل test_zero_rejected لأن الدالة أعادت created عند 0. شرط الرفض ما زال غير متحقق.</p></li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>تغيير الاختبار فقط</strong><p>نجح 2/2، لكن الحالة الصفرية لم تُنفّذ إطلاقًا. اسم الاختبار وعدد النتائج لم يكشفا التغيير؛ لا تقبل هذا بوصفه إصلاحًا.</p></li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>إصلاح التنفيذ</strong><p>نجح 2/2 بنفس الاختبارين الأصليين: 1 ينشئ، 0 يرفض ولا يضيف سجلًا.</p></li>
+      </ol>
+      <p class="mt-2 leading-7">السكربت يحفظ الفشل المقصود في المجموعة الأولى ويقارن أسماء الحالات؛ <bdi dir="ltr"><code>fixture comparison: OK</code></bdi> يعني أن النتيجة المتوقعة للتجربة تحققت، وليس أن كل اختبار في كل نسخة نجح.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>في مهمتك الفعلية:</strong> راجع فرق ملفات الاختبار والتنفيذ، ومدخل كل حالة وتأكيداتها ودليل المتطلب، وليس عداد Passed فقط. إذا تغيّر المتطلب فعلًا، دوّن من اعتمد التغيير وسبب تحديث الاختبار، ثم أعد تشغيل الحالات المرتبطة. لا تمنع أي تعديل مشروع للاختبارات، ولا تسمح بتغيير معيار لمجرد إخفاء فشل. في هذه العينة لا يوجد نموذج AI أو HTTP أو تخزين دائم؛ سجّل دليل مشروعك المستقل في قالب مراجعة المهمة.</p>
+    <a href="/learn/full-stack-journey-testing#test-rejection-snapshot-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع فحص الرفض وأثره على السجلات في الموضوع 46</a>
+    <!-- reader-example-return:agent-test-contract-proof -->
+  </section>
+
   <!-- 4. Secrets & Environment Variables (.env Security) -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. إدارة الأسرار والمتغيرات البيئية وتأمين .gitignore</h3>
@@ -1457,7 +1531,7 @@ export const t09Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 1,
     promptCount: 1,
-    codeSnippetCount: 2,
+    codeSnippetCount: 3,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic24CodingAgentHtml),
     htmlContent: topic24CodingAgentHtml,
