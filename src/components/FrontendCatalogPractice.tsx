@@ -82,7 +82,10 @@ export function FrontendCatalogPractice() {
       <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
         <h3 ref={status} tabIndex={-1} className="scroll-mt-28 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نتيجة المحاكاة</h3>
         {view.phase !== 'idle' && <p className="mt-1 text-sm leading-7">الطلب المرسل: بحث «<bdi dir="auto">{view.request.query || 'بدون كلمة'}</bdi>» · {categoryLabel(view.request.category)} · {view.request.fixture === 'present' ? 'معدّتان تمثيليتان' : 'كتالوج فارغ'}.</p>}
-        <p role="status" aria-atomic="true" className="mt-2 font-bold leading-7">{message}</p>
+        <p role="status" aria-atomic="true" className="mt-2 font-bold leading-7">
+          {view.phase === 'success' && !sameSearch && <span className="block mb-1 rounded-md border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-2">هذه نتيجة الطلب السابق؛ المدخلات الحالية لم تُرسل بعد.</span>}
+          {message}
+        </p>
         {view.phase === 'loading' && <div className="mt-2 flex flex-wrap gap-2">
           <button className={action} type="button" onClick={() => complete('success')}>أرسل ردًا ناجحًا تمثيليًا</button>
           <button className={action} type="button" onClick={() => complete('error')}>أرسل ردًا فاشلًا تمثيليًا</button>

@@ -88,6 +88,66 @@ test('the actual mock catalog differentiates failure, empty, no match and retry 
   expect(await page.evaluate(() => localStorage.getItem('ai-agents-reader-place-v1:frontend-incremental-implementation'))).toBeNull();
 });
 
+test('successful rows and empty messages belong to the sent request, not edited draft filters', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(route + '#' + id);
+  const lab = page.getByRole('region', { name: title });
+  const query = lab.getByRole('searchbox', { name: 'كلمة البحث' });
+  const category = lab.getByRole('combobox', { name: 'التصنيف' });
+  const fixture = lab.getByRole('combobox', { name: 'بيانات الرد التمثيلي' });
+  const start = lab.getByRole('button', { name: 'ابدأ التحميل التمثيلي' });
+  const success = lab.getByRole('button', { name: 'أرسل ردًا ناجحًا تمثيليًا' });
+  const clear = lab.getByRole('button', { name: 'امسح البحث والفلاتر' });
+  const result = lab.getByRole('status');
+  const rows = lab.getByRole('list', { name: 'المعدات المطابقة' });
+  const stale = 'هذه نتيجة الطلب السابق؛ المدخلات الحالية لم تُرسل بعد.';
+  await query.fill('كاميرا');
+  await category.selectOption('photo');
+  await start.press('Enter');
+  await success.press('Enter');
+  await expect(rows).toContainText('BH-01');
+  await expect(result).not.toContainText(stale);
+
+  // Editing a filter does not silently create a new result or shift focus.
+  await category.focus();
+  await category.selectOption('audio');
+  await expect(category).toBeFocused();
+  await expect(result).toContainText(stale);
+  await expect(rows).toContainText('BH-01');
+  await expect(rows).not.toContainText('BH-02');
+  await expect(lab.getByText('الطلب المرسل:', { exact: false })).toContainText('تصوير');
+  // Restoring the request inputs restores the match, without issuing another request.
+  await category.selectOption('photo');
+  await expect(result).not.toContainText(stale);
+  await fixture.selectOption('empty');
+  await expect(result).toContainText(stale);
+  await fixture.selectOption('present');
+  await expect(result).not.toContainText(stale);
+
+  await category.selectOption('audio');
+  await start.press('Enter');
+  await expect(result).toContainText('جارٍ تحميل');
+  await expect(result).not.toContainText(stale);
+  await expect(rows).toHaveCount(0);
+  await success.press('Enter');
+  await expect(result).toContainText('لا توجد نتائج تطابق البحث والفلاتر');
+  await expect(result).not.toContainText(stale);
+  await expect(clear).toBeVisible();
+
+  await query.fill('ميكروفون');
+  await expect(query).toBeFocused();
+  await expect(result).toContainText(stale);
+  await expect(result).toContainText('لا توجد نتائج تطابق البحث والفلاتر');
+  await expect(lab.getByText('الطلب المرسل:', { exact: false })).toContainText('كاميرا');
+  await expect(clear).toHaveCount(0);
+  await start.press('Enter');
+  await success.press('Enter');
+  await expect(rows).toContainText('BH-02');
+  await expect(rows).not.toContainText('BH-01');
+  await expect(result).not.toContainText(stale);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
 test('the catalog practice returns to the written example without JavaScript', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
   try {
