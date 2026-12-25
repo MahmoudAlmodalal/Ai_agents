@@ -1335,6 +1335,77 @@ for label, raw, expected_status, expected_code in cases:
       <!-- reader-example-return:api-request-contract-proof -->
     </section>
 
+    <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="api-list-duplicate-proof">
+      <h4 id="api-list-duplicate-proof" class="text-lg font-black">مختبر: قائمة JSON سليمة، بس المعرّف موجود مرتين</h4>
+      <p class="mt-2 leading-7">عقد تدريبي جديد لمعاينة قائمة معدات فقط: القائمة غير فارغة، وكل سطر يحوي معرّفًا من BH-01 وBH-02 وكمية صحيحة موجبة. اتفقنا في هذا المثال أن لكل معرّف سطرًا واحدًا، وأن ترتيب الأسطر يبقى كما أرسله الطالب. هذه ليست قاعدة BorrowHub الفعلية. قد يختار مشروع آخر جمع الكميات أو السماح بسطور مستقلة؛ لا تختر السلوك من بنية البيانات وحدها.</p>
+      <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>قبل التحويل</strong><pre dir="ltr" class="whitespace-pre-wrap break-words text-left">BH-01 → 2
+BH-01 → 3</pre><p>سطران مختلفان بنفس المعرّف؛ كل كائن له مفاتيح غير مكررة.</p></div>
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>بعد تحويل متسرّع إلى قاموس</strong><pre dir="ltr" class="whitespace-pre-wrap break-words text-left">BH-01 → 3</pre><p>اختفى السطر الأول. فحص القاموس وحده لا يستطيع إثبات أن القائمة الأصلية بلا تكرار.</p></div>
+      </div>
+      <p class="mt-3 leading-7">توقّع ماذا يحدث لو كانت الكميتان متساويتين؟ جرّب المقطع بملف <bdi dir="ltr"><code>list_contract_lab.py</code></bdi> ثم <bdi dir="ltr"><code>python list_contract_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). يبدأ من JSON سليم نحويًا فقط، ويفحص القائمة قبل أي كتابة.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">Python · list_contract_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تكرار معرّف القائمة">نسخ الكود</button></div>
+        <pre class="code-content"><code>import json
+
+# This exercise starts from already decoded valid JSON.
+def review_lines(lines):
+    if type(lines) is not list or not lines:
+        return "EXPECTED_NONEMPTY_LIST", None
+    seen = set()
+    preview = []
+    for line in lines:
+        if type(line) is not dict or set(line) != {"equipmentId", "quantity"}:
+            return "INVALID_LINE", None
+        item, quantity = line["equipmentId"], line["quantity"]
+        if item not in ("BH-01", "BH-02") or type(quantity) is not int or quantity &lt; 1:
+            return "INVALID_VALUE", None
+        if item in seen:
+            return "DUPLICATE_ID", None
+        seen.add(item)
+        preview.append((item, quantity))
+    return "PREVIEW", preview
+
+valid = '[{"equipmentId":"BH-02","quantity":1},{"equipmentId":"BH-01","quantity":2}]'
+repeat = '[{"equipmentId":"BH-01","quantity":2},{"equipmentId":"BH-01","quantity":3}]'
+same = '[{"equipmentId":"BH-01","quantity":2},{"equipmentId":"BH-01","quantity":2}]'
+
+# A naive conversion loses a line before validation can see it.
+collapsed = {line["equipmentId"]: line["quantity"] for line in json.loads(repeat)}
+print("collapsed:", collapsed)
+assert collapsed == {"BH-01": 3}
+
+cases = [
+    ("unique", valid, "PREVIEW", [("BH-02", 1), ("BH-01", 2)]),
+    ("repeat-different", repeat, "DUPLICATE_ID", None),
+    ("repeat-same", same, "DUPLICATE_ID", None),
+    ("empty", "[]", "EXPECTED_NONEMPTY_LIST", None),
+    ("object", "{}", "EXPECTED_NONEMPTY_LIST", None),
+    ("extra-field", '[{"equipmentId":"BH-01","quantity":1,"status":"approved"}]', "INVALID_LINE", None),
+    ("boolean", '[{"equipmentId":"BH-01","quantity":true}]', "INVALID_VALUE", None),
+    ("zero", '[{"equipmentId":"BH-01","quantity":0}]', "INVALID_VALUE", None),
+    ("unknown-id", '[{"equipmentId":"BH-99","quantity":1}]', "INVALID_VALUE", None),
+]
+for label, raw, expected_code, expected_draft in cases:
+    result = review_lines(json.loads(raw))
+    assert result == (expected_code, expected_draft), label
+    print(label, *result)</code></pre>
+      </div>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف الحالات والنتيجة المتوقعة</summary>
+        <ul class="mt-2 space-y-2 text-sm leading-7">
+          <li><bdi dir="ltr"><code>unique → PREVIEW</code></bdi> · نحافظ على ترتيب BH-02 ثم BH-01 والكمية الأصلية لكل سطر.</li>
+          <li><bdi dir="ltr"><code>repeat-different / repeat-same → DUPLICATE_ID</code></bdi> · حتى الكمية المتساوية لا تجعل التكرار صحيحًا. لا مسودة جزئية.</li>
+          <li><bdi dir="ltr"><code>empty / object → EXPECTED_NONEMPTY_LIST</code></bdi> · ليست قائمة غير فارغة.</li>
+          <li><bdi dir="ltr"><code>extra-field → INVALID_LINE</code></bdi> · لا يختار العميل الحالة.</li>
+          <li><bdi dir="ltr"><code>boolean / zero / unknown-id → INVALID_VALUE</code></bdi> · لا نحول true إلى عدد ولا نفترض أن أي نص هو معرّف صحيح.</li>
+        </ul>
+        <p class="mt-3 leading-7">في العقد التدريبي رفض القائمة كلها يعني أن المعاينة ترجع <code dir="ltr">None</code> مهما كان عدد الأسطر الصحيحة قبل الخطأ. ليس هذا دليلًا على تراجع معاملة قاعدة بيانات، لأننا لم نكتب أي سجل أصلًا.</p>
+      </details>
+      <p class="mt-3 leading-7">في مشروعك وثّق سياسة تكرار المعرّفات وترتيب الأسطر ومعنى الرفض الجزئي أو الكلي، وجرّب المدخل الأصلي قبل التحويل. اختبار منطق Python فقط؛ لا يثبت HTTP أو التحقق من الهوية أو المخزون أو حفظ معاملة. <a href="#api-request-contract-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع الفرق عن تكرار مفاتيح JSON</a>.</p>
+      <!-- reader-example-return:api-list-duplicate-proof -->
+    </section>
+
     <section class="callout note my-6" aria-labelledby="api-calendar-date-proof">
       <h4 id="api-calendar-date-proof" class="text-lg font-black">عقد التاريخ: اليوم مش لحظة عند منتصف الليل</h4>
       <p class="mt-2 leading-7">في مشروع تدريبي افترض أن <code dir="ltr">dueDate</code> يمثل يومًا على التقويم فقط، وأن <code dir="ltr">savedAt</code> يمثل لحظة حفظ محددة. لا تختر سياسة انتهاء الموعد من اسم الحقل؛ هل ينتهي عند بداية اليوم أو نهايته، وبأي منطقة زمنية؟ هذا قرار متطلبات مستقل.</p>
@@ -1851,7 +1922,7 @@ export const t13Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt', 'diagram'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 4,
+    codeSnippetCount: 5,
     checklistCount: 7,
     readingTimeMinutes: calculateReadingTime(topic40ApiArchitectureHtml),
     htmlContent: topic40ApiArchitectureHtml,

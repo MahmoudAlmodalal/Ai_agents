@@ -99,6 +99,7 @@ export const TOPIC_DRAFTS_GROUP_B_13: Record<string, TopicDraft> = {
     sections: [
       { id: 'inputs', heading: 'العقد يسبق route', body: 'المدخل PRD/SRS وERD ورحلة المستخدم، ومخرجا الموضوع 39 pg-setup وpg-check بحدود اتصال وتخطيط قاعدة التطوير وحالة SELECT 1 أو Not Run. استخدم هذه المعلومات لتحديد قيود التخزين ذات الصلة فقط؛ لا تفترض أن migration طُبقت. ثبت method/path/request/response/auth/errors، والحقول القابلة للكتابة مقابل الحقول التي يحسبها الخادم. لا تنسخ قاعدة أو دور BorrowHub إلى مشروع الطالب ما لم تنص وثائقه عليه.' },
       { id: 'example', heading: 'مثال توضيحي: عقد إنشاء مورد', body: 'في عقد توضيحي، POST /api/items يستقبل name وcategoryId؛ استخدم 201 مع id فقط إذا نص عليه عقد مشروعك، واجعل خطأ القيمة غير الصالحة مطابقاً للحالة والجسم المحددين فيه. قواعد pagination أو idempotency تدخل فقط إذا تطلبها المصدر.' },
+      { id: 'list-identity-policy', heading: 'المعرّف المكرر داخل قائمة سليمة', body: 'قد تكون مفاتيح كل كائن JSON غير مكررة مع وجود معرّف معدّة واحد في سطرين. في عقد المعاينة التدريبي: سطر واحد لكل معرّف وترتيب محفوظ، والتكرار ولو بكمية متساوية يرفض القائمة كلها قبل أي تحويل إلى قاموس يفقد السطر الأول. في مشروعك وثّق هل التكرار مرفوض أو مقصود وكيف تتعامل مع الكميات والترتيب والرفض الجزئي، ثم اختبر المدخل الأصلي. لا يثبت المثال معاملة أو مخزونًا أو HTTP.' },
       { id: 'calendar-date-vs-instant', heading: 'اليوم التقويمي ليس لحظة محددة', body: 'إذا كان معنى الحقل يومًا تقويميًا فقط، أبقِ التاريخ كما هو ولا تحوّله إلى لحظة بافتراض منتصف الليل. أما لحظة الحفظ فتحتاج معلومات زمنية صريحة؛ قد يكون تاريخ عرض نفس اللحظة مختلفًا في UTC. في المثال المحلي، 2027-01-02 يبقى يومًا تقويميًا، بينما لحظة 2027-01-02T00:30:00+02:00 توافق 2027-01-01T22:30:00Z. سجّل معنى كل حقل وصيغته وسياسة الخطأ في عقد API. قاعدة انتهاء الموعد تحتاج قرارًا منفصلًا، والمثال لا يثبت حفظًا أو تحقق HTTP.' },
       { id: 'exercise', heading: 'برومبت ومخرج', body: 'برومبت: «استخرج endpoints من هذه الرحلة، واذكر method/path/request/response/errors/auth ومصدر كل قاعدة. أظهر التعارضات كأسئلة ولا تختر إطاراً». العقد يغذي اختيار Django أو FastAPI.' },
     ],
@@ -126,4 +127,4 @@ export const LEARNING_CONTENT_GROUP_B_13: Record<string, TopicLearningContent> =
 
 LEARNING_CONTENT_GROUP_B_13['python-backend-foundation'].contentVersion = 6;
 LEARNING_CONTENT_GROUP_B_13['postgresql-database-setup'].contentVersion = 8;
-LEARNING_CONTENT_GROUP_B_13['backend-architecture-api-contracts'].contentVersion = 8;
+LEARNING_CONTENT_GROUP_B_13['backend-architecture-api-contracts'].contentVersion = 9;
