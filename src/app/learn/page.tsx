@@ -95,6 +95,7 @@ export default function LearnOverviewPage() {
     { id: 'learn-quick-search', href: `/#${HOME_TOPIC_SEARCH_ID}`, label: 'ابحث باسم الدرس أو المصطلح', detail: 'إذا بتعرف الموضوع أو الكلمة، ابحث مباشرة.' },
     { id: 'learn-local-labs-jump', href: '#learn-local-labs', label: 'جرّب مختبرات برمجية على جهازك', detail: `${localLabs.length} أمثلة بالكود حسب الأداة المتوفرة.` },
     ...(diagramDirectoryCards.length ? [{ id: 'learn-diagram-sources-jump', href: '#learn-diagram-sources', label: 'افتح تمارين مصادر المخططات', detail: `تمارين مستقلة (${diagramSources.length}) ومصادر مرتبطة (${relatedDiagramSources.length})؛ ملفات نصية لا تشمل محرك تصيير.` }] : []),
+    { id: 'learn-rubric-worksheets', href: '/learn/rubric-worksheets', label: 'اختَر ورقة دليل التقييم', detail: 'حسب رقم الموضوع أو اسم الملف؛ أوراق فارغة وليست تقييمات محفوظة.' },
     { id: 'learn-quick-auction', href: `#${LAB_EVIDENCE_ACTIVITY_ID}`, label: 'راجع فهمك بمزاد الدليل', detail: 'ثلاث حالات ومفاتيح إجابة منفصلة.' },
     { id: 'learn-quick-production', href: '#production-callout-title', label: 'انتقل لخيارات مسار الإنتاج', detail: 'المحاضرات ١٤–٢٠: من الربط إلى العرض.' },
   ] as const;

@@ -1548,3 +1548,30 @@ test('archives include only matching lesson rubric-evidence worksheets and the s
   assert.deepEqual(JSON.parse(readTextFile(absent,'resources/availability-manifest.json')).includedRubricEvidenceWorksheets,[]);
   assert.doesNotMatch(readTextFile(absent,'course/topics/'+one.slug+'/lesson.html'),/rubric-evidence-/);
 });
+
+test('rubric directory lists only actually packaged blank sheets and returns to the exact local lesson',()=>{
+  const topics=getAllTopics();
+  const selected=[topics[0],topics[57]];
+  const contents=[getTopicLearningContent(selected[1].slug)!];
+  for(const files of [
+    buildCourseMaterialsExportFiles(snapshot().generatedAt,selected,contents,[],[]),
+    buildLearningExportFiles(snapshot(),selected,contents,[],[]),
+  ]){
+    const index=readTextFile(files,'resources/rubric-worksheets.html');
+    const sheet=rubricEvidenceWorksheet(selected[1],contents[0])!;
+    const manifest=JSON.parse(readTextFile(files,'resources/availability-manifest.json'));
+    assert.deepEqual(manifest.rubricWorksheetIndex,{path:'resources/rubric-worksheets.html',entries:1,scope:'blank-authored-rubric-evidence'});
+    assert.equal((index.match(/data-rubric-topic=/g)||[]).length,1);
+    assert.ok(index.includes('href="../'+sheet.path+'"'));
+    assert.ok(index.includes('href="../course/topics/'+selected[1].slug+'/lesson.html#archive-rubric-worksheet"'));
+    assert.ok(!index.includes(selected[0].slug));
+    assert.ok(!index.includes('learner-data/'));
+    assert.ok(readTextFile(files,'course/topics/'+selected[1].slug+'/lesson.html').includes('../../../resources/rubric-worksheets.html#rubric-worksheet-'+selected[1].slug));
+    assert.ok(readTextFile(files,'resources/training-files.html').includes('href="./rubric-worksheets.html"'));
+    assert.ok(readTextFile(files,'README.md').includes('resources/rubric-worksheets.html'));
+  }
+  const absent=buildCourseMaterialsExportFiles(snapshot().generatedAt,selected,[],[],[]);
+  const empty=readTextFile(absent,'resources/rubric-worksheets.html');
+  assert.match(empty,/لا توجد أوراق دليل تقييم مرفقة/);
+  assert.doesNotMatch(empty,/data-rubric-topic=|href="\.\.\/course\/topics\//);
+});

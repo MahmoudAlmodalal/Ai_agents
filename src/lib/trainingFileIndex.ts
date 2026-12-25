@@ -61,6 +61,7 @@ section { margin-block:1.25rem; border:1px solid GrayText; border-radius:.6rem; 
 <p>هذا فهرس سريع لـ <bdi dir="ltr"><strong>${entries.length}</strong></bdi> مدخلًا من مواد التدريب المرفقة فقط، وليس فهرس الدروس الكامل أو كل ملفات الحزمة.</p>
 <p class="notice">فكّ الحزمة كاملة وافتح هذه الصفحة من المجلد الناتج. استخدم بحث المتصفح (<bdi dir="ltr">Ctrl+F / ⌘+F</bdi> أو «بحث في الصفحة») باسم الملف كاملًا، أو اختَر نوع الملف من الفهرس. يعمل بلا اتصال وبلا JavaScript. مجرد فتح الفهرس لا يشغّل أي مختبر. افتح ملف HTML التدريبي بعد قراءة الشرح؛ قد تعمل تفاعلاته في المتصفح عند فتحه. ملفات الطرفية تحتاج تشغيلًا يدويًا. وجود الملفات لا يعني أن أدوات التشغيل جاهزة.</p>
 ${includeCourseIndex ? '<a class="action" href="../index.html">ارجع لفهرس مواد المسار</a>' : '<p>هذا الاختصار مرفق في الحزمة الشخصية أيضًا. لا يعرض أي سجلات أو تخصيصات، ولا يوجد فيها فهرس مواد كامل.</p>'}
+<a class="action" href="./rubric-worksheets.html">افتح فهرس أوراق دليل التقييم المرفقة</a>
 <a class="action" href="./prompt-documents.html">افتح فهرس وثائق البرومبتات المرفقة</a>
 <nav id="training-file-groups" tabindex="-1" aria-label="أنواع ملفات التدريب المرفقة"><ul>${availableGroups.map(group => `<li><a class="action" href="#${group.id}">${group.title} (<bdi dir="ltr">${group.files.length}</bdi>)</a></li>`).join('\n')}</ul></nav>
 </header>

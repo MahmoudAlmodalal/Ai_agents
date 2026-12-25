@@ -1,4 +1,5 @@
 import { rubricEvidenceWorksheet } from './rubricEvidenceWorksheet';
+import { RUBRIC_WORKSHEET_INDEX_PATH, rubricWorksheetEntryId, renderArchiveRubricWorksheetIndex } from './archiveRubricWorksheetIndex';
 import { PROMPT_DOCUMENT_INDEX_PATH, archivePromptDocumentInventory, promptDocumentGroupId, renderArchivePromptDocuments } from './archivePromptDocuments';
 import { topicPromptRelations, type TopicPromptFileReference } from './topicPromptRelations';
 import { promptInputDestination } from '@/src/data/promptInputRoutes';
@@ -363,7 +364,7 @@ function standaloneLesson(topic: TopicItem, included: ReadonlyMap<string, TopicI
   const related = projectDraftResources.filter(draft => draft.topic === topic.slug);
   const drafts = related.length ? `<aside aria-label="مسودات الدرس في الحزمة"><ul>${related.map(draft =>
     `<li><a href="${localDraftLink(draft.id)}">اقرأ مسودة ${escapeHtmlText(draft.title)} من الحزمة</a></li>`).join('')}</ul></aside>` : '';
-  return `<!doctype html>\n<html lang="ar" dir="rtl">\n<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtmlAttribute(topic.title)}</title><style>${standaloneLessonCss}</style></head>\n<body><main><header class="archive-lesson-header"><span class="archive-label">درس من الحزمة المحلية</span><h1>${escapeHtmlText(topic.title)}</h1><p>${escapeHtmlText(topic.summary)}</p>${labJump}</header>${rubricWorksheet ? `<aside aria-label="ورقة دليل التقييم الذاتي الفارغة"><p>هاي نسخة فارغة من معايير الدرس وأسئلة الدليل؛ ما فيها اختياراتك الشخصية. احتفظ بنسخة للعمل عليها خارج الحزمة، مع مرجع دليل آمن. التقييم ليس تحققًا مستقلاً.</p><a class="back-link worksheet-file-link" href="./${escapeHtmlAttribute(rubricWorksheet.filename)}">افتح ورقة دليل التقييم الذاتي: <bdi dir="ltr">${escapeHtmlText(rubricWorksheet.filename)}</bdi></a></aside>` : ''}${laterUses}${promptFileRelations}${prerequisites}${examples}${diagramSources}${drafts}<article>${content}${exampleFooter}</article>${navigation}${groupLink}</main></body>\n</html>\n`;
+  return `<!doctype html>\n<html lang="ar" dir="rtl">\n<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtmlAttribute(topic.title)}</title><style>${standaloneLessonCss}</style></head>\n<body><main><header class="archive-lesson-header"><span class="archive-label">درس من الحزمة المحلية</span><h1>${escapeHtmlText(topic.title)}</h1><p>${escapeHtmlText(topic.summary)}</p>${labJump}</header>${rubricWorksheet ? `<aside id="archive-rubric-worksheet" tabindex="-1" aria-label="ورقة دليل التقييم الذاتي الفارغة"><p>هاي نسخة فارغة من معايير الدرس وأسئلة الدليل؛ ما فيها اختياراتك الشخصية. احتفظ بنسخة للعمل عليها خارج الحزمة، مع مرجع دليل آمن. التقييم ليس تحققًا مستقلاً.</p><a class="back-link worksheet-file-link" href="./${escapeHtmlAttribute(rubricWorksheet.filename)}">افتح ورقة دليل التقييم الذاتي: <bdi dir="ltr">${escapeHtmlText(rubricWorksheet.filename)}</bdi></a></aside><a class="back-link" href="../../../${RUBRIC_WORKSHEET_INDEX_PATH}#${escapeHtmlAttribute(rubricWorksheetEntryId(topic.slug))}">ارجع لمدخل الورقة في الفهرس</a>` : ''}${laterUses}${promptFileRelations}${prerequisites}${examples}${diagramSources}${drafts}<article>${content}${exampleFooter}</article>${navigation}${groupLink}</main></body>\n</html>\n`;
 }
 
 function approvalSummary(approval: TopicLearningContent['quiz']['scoringPolicy']['approval']) {
@@ -979,7 +980,8 @@ function buildCourseMaterialContents(
     entry.explanation && !actualPaths.has(entry.explanation.path.split('#')[0]) ? { ...entry, explanation: undefined } : entry);
   files.push({ path: TRAINING_FILE_INDEX_PATH, contents: renderTrainingFileIndex(directoryEntries, groups !== undefined) });
   files.push({ path: PROMPT_DOCUMENT_INDEX_PATH, contents: renderArchivePromptDocuments(prompts, topics, groups !== undefined) });
-  return { files, availability: { ...availability, trainingFileIndex: { path: TRAINING_FILE_INDEX_PATH, entries: directoryEntries.length, scope: 'authored-training-file-shortcuts' }, promptDocumentIndex: archivePromptDocumentInventory(prompts) } };
+  files.push({ path: RUBRIC_WORKSHEET_INDEX_PATH, contents: renderArchiveRubricWorksheetIndex(rubricEvidenceWorksheets, topics, groups !== undefined) });
+  return { files, availability: { ...availability, rubricWorksheetIndex: { path: RUBRIC_WORKSHEET_INDEX_PATH, entries: rubricEvidenceWorksheets.length, scope: 'blank-authored-rubric-evidence' }, trainingFileIndex: { path: TRAINING_FILE_INDEX_PATH, entries: directoryEntries.length, scope: 'authored-training-file-shortcuts' }, promptDocumentIndex: archivePromptDocumentInventory(prompts) } };
 }
 
 function worksheetSummaryId(lesson: number) {
@@ -1134,6 +1136,7 @@ ${numberIndex ? '<a class="back-link" href="#archive-number-index">ارجع لف
 ${includePracticeSheet ? `<aside class="archive-group" aria-label="بداية اختيارية"><a class="back-link" href="${archivePracticeSheet.path}">${archivePracticeSheet.title}</a><p>تمرين قصير على دليل اختبار واحد، مع مساحة للكتابة على الورق.</p></aside>` : ''}
 ${starterLabs.length ? '<aside class="archive-group" aria-label="أول مختبر"><a class="back-link" href="#archive-first-lab">ابدأ بمختبر صغير حسب الأداة المتوفرة</a><p>اختَر تجربة واحدة من المختبرات المرفقة. ما بتحتاج مشروعًا كاملًا للبدء.</p></aside>' : ''}
 <p><a class="back-link" href="./${TRAINING_FILE_INDEX_PATH}">افتح اختصار أسماء ملفات التدريب</a> للوصول لاسم ملف محدد بلا فتح الشروحات واحدًا واحدًا.</p>
+<p><a class="back-link" href="./${RUBRIC_WORKSHEET_INDEX_PATH}">افتح فهرس أوراق دليل التقييم المرفقة</a> للوصول للورقة حسب اسمها أو رقم موضوعها.</p>
 <p><a class="back-link" href="./${PROMPT_DOCUMENT_INDEX_PATH}">افتح فهرس وثائق البرومبتات المرفقة</a> لاختيار مدخل أو مخرج حسب الاسم.</p>
 <nav id="archive-section-nav" class="archive-section-nav" tabindex="-1" aria-label="أقسام الحزمة">
 <ul class="section-links"><li><a href="#archive-resource-scope">شو بيفتح بدون نت؟</a></li>
@@ -1418,6 +1421,7 @@ export function buildCourseMaterialsExportFiles(
         ...(availability.includedAgentTaskReview && availability.includedAgentTaskStudentWorksheet && availability.includedAgentTaskPrintWorksheet && availability.includedAgentTaskProjectWorksheet ? agentTaskReadmeLines : []),
         ...(availability.includedRubricEvidenceWorksheets.length ? [`- أوراق دليل تقييم ذاتي فارغة (${availability.includedRubricEvidenceWorksheets.length}) بجانب الدروس التي أُرفقت معاييرها. افتح الرابط داخل الدرس أو الملخص؛ المعايير وأسئلة الدليل من الدورة، بلا تقييمات شخصية.`] : []),
         '- افتح البرومبتات الأصلية الأساسية من الفهرس عند توفرها، أو افتح كل النصوص المرفقة في `prompts/original/`، من غير تعديلات المتعلّم.',
+        '- فهرس أوراق دليل التقييم الفارغة في `' + RUBRIC_WORKSHEET_INDEX_PATH + '`؛ افتحه بعد فك الضغط لاختيار الورقة حسب اسمها أو رقم الموضوع، بلا سجلات شخصية.',
         '- فهرس مدخلات ومخرجات البرومبتات في `' + PROMPT_DOCUMENT_INDEX_PATH + '`: افتحه بعد فك الضغط، أسماء الوثائق وروابط النصوص الأصلية فقط وليست ملفات مشروعك.',
         '- مخططات Mermaid الموجودة تحت `diagrams/` مصادر نصية، وليست صورًا. `resources/reference-guides/` يلخّص الحقول ولا يحتوي ملفات القوالب المرجعية الكاملة.',
         '- راجع `resources/availability-manifest.json` لمعرفة ما لم يُضمّن، مثل مقاطع الفيديو الخارجية. الروابط الخارجية تحتاج اتصالًا.',
@@ -1494,6 +1498,7 @@ export function buildLearningExportFiles(
       '- سجل المختبر الفارغ المشترك للتدريب الأساسي والإضافي في ' + localLabLogResource.path + '؛ سجّل المرصود مستقلًا عن دليل مشروعك.',
       '- دليل قراءة مختبرات الإنتاج السبعة: `' + PRODUCTION_SUPPLEMENT_READER_PATH + '`. فيه الكود والمخرجات المتوقعة فقط وفهرس داخلي، بدون سجلاتك أو تخصيصاتك. افتحه بلا شبكة بعد فك الضغط.',
       '- اختصار أسماء ملفات التدريب في `' + TRAINING_FILE_INDEX_PATH + '`؛ فهرس أسماء الملفات المرفقة فقط، بلا سجلات شخصية. استخدم بحث المتصفح بعد فك الضغط.',
+      '- فهرس أوراق دليل التقييم الفارغة في `' + RUBRIC_WORKSHEET_INDEX_PATH + '`؛ افتحه بعد فك الضغط لاختيار الورقة حسب اسمها أو رقم الموضوع، بلا سجلات شخصية.',
       '- فهرس مدخلات ومخرجات البرومبتات في `' + PROMPT_DOCUMENT_INDEX_PATH + '`: أسماء الوثائق وروابط النصوص الأصلية المرفقة فقط، دون تخصيصات أو سجلات.',
       ...(availability.includedRubricEvidenceWorksheets.length ? [`- أوراق دليل تقييم ذاتي فارغة (${availability.includedRubricEvidenceWorksheets.length}) بجانب الدروس التي أُرفقت معاييرها. لا تنسخ أو تستعيد اختيارات التقييم الشخصية من هذه الأوراق.`] : []),
       '- الدروس المرفقة مجمّعة داخل `course/topics/`. فهرس `index.html` خاص بحزمة مواد المسار فقط، ومش مرفق بهالحزمة.',

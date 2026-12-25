@@ -1,0 +1,47 @@
+import { BidiText } from '@/src/components/BidiText';
+import { coursePageMetadata } from '@/src/app/metadata';
+import { getAllTopics } from '@/src/lib/topicRegistry';
+import { getTopicLearningContent } from '@/src/lib/learningContent';
+import { rubricEvidenceWorksheet } from '@/src/lib/rubricEvidenceWorksheet';
+import { READER_ANCHORS } from '@/src/lib/readerAnchors';
+
+export const metadata = coursePageMetadata('فهرس أوراق دليل التقييم', 'اختَر ورقة دليل تقييم ذاتي فارغة حسب رقم الموضوع أو اسم الملف، وراجع معايير الدرس قبل تسجيل دليلك.');
+
+const action = 'inline-flex min-h-[44px] min-w-[44px] items-center rounded-md px-2 py-1.5 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
+
+export default function RubricWorksheetDirectory() {
+  const entries = getAllTopics().flatMap(topic => {
+    const sheet = rubricEvidenceWorksheet(topic, getTopicLearningContent(topic.slug));
+    return sheet ? [{ topic, sheet }] : [];
+  });
+  const lastNumber = Math.max(0, ...entries.map(({topic}) => Number(topic.number)));
+  const groups = Array.from({length: Math.ceil(lastNumber / 10)}, (_, index) => ({
+    id: 'rubric-range-' + (index * 10 + 1),
+    start: index * 10 + 1,
+    end: Math.min(index * 10 + 10, lastNumber),
+    entries: entries.filter(({topic}) => Number(topic.number) > index * 10 && Number(topic.number) <= index * 10 + 10),
+  })).filter(group => group.entries.length);
+  return <div dir="rtl" className="mx-auto max-w-6xl px-3 py-8 sm:px-6">
+    <a href="/learn#learn-rubric-worksheets" className={action}>ارجع لمسار التعلم</a>
+    <header className="mt-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-6">
+      <h1 className="text-2xl font-black leading-relaxed">فهرس أوراق دليل التقييم</h1>
+      <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">{entries.length} ورقة فارغة تحتوي {entries.reduce((sum, entry) => sum + entry.sheet.criteria, 0)} معيارًا من المواضيع الأساسية. لا تشمل تقييماتك المحفوظة، ولا قوالب محاضرات الإنتاج أو ملفات المختبرات.</p>
+      <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">اختَر نطاق رقم الموضوع أو استخدم بحث المتصفح باسم الموضوع أو الملف. افتح قسم التقييم في الدرس لتقرأ المعيار وتنزّل الورقة المطابقة. لا يبدأ تنزيل ولا يتغير تقييمك عند فتح الفهرس.</p>
+      <nav aria-label="نطاقات أرقام المواضيع" id="rubric-worksheet-ranges" tabIndex={-1} className="mt-3 scroll-mt-28 grid grid-cols-2 gap-2 sm:grid-cols-6">
+        {groups.map(group => <a key={group.id} href={'#'+group.id} className={action+' border border-[var(--border-color)] justify-center'}><bdi dir="ltr">{group.start}–{group.end}</bdi></a>)}
+      </nav>
+    </header>
+    {groups.map(group => <section key={group.id} aria-labelledby={group.id} className="mt-5 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 sm:p-5">
+      <h2 id={group.id} tabIndex={-1} className="scroll-mt-28 text-lg font-black">المواضيع <bdi dir="ltr">{group.start}–{group.end}</bdi></h2>
+      <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {group.entries.map(({topic,sheet}) => <li key={topic.slug} data-rubric-topic={topic.slug} className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
+          <h3 className="font-bold leading-6"><bdi dir="ltr" className="text-xs">{topic.number}</bdi>{' '}<BidiText text={topic.title}/></h3>
+          <p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">{sheet.criteria} معايير · إصدار الدرس <bdi dir="ltr">{sheet.contentVersion}</bdi></p>
+          <bdi dir="ltr" className="block text-left font-mono text-xs leading-6 [overflow-wrap:anywhere]">{sheet.filename}</bdi>
+          <a href={'/learn/'+topic.slug+'#'+READER_ANCHORS.rubric} aria-label={'افتح معايير الموضوع '+topic.number+' والورقة: '+sheet.filename} className={action}>افتح المعايير وتنزيل الورقة</a>
+        </li>)}
+      </ul>
+      <a href="#rubric-worksheet-ranges" className={action+' mt-2'}>ارجع لنطاقات الأرقام</a>
+    </section>)}
+  </div>;
+}

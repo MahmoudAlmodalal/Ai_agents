@@ -1100,7 +1100,7 @@ for (const [width, javaScriptEnabled] of [[320, true], [320, false], [1280, true
       page.on('download', () => downloads++);
       await page.goto('/learn');
       const routes = page.getByRole('navigation', { name: 'وين بدك تروح؟' });
-      await expect(routes.getByRole('link')).toHaveCount(8);
+      await expect(routes.getByRole('link')).toHaveCount(9);
       await expect(routes.locator('#learn-quick-start')).toHaveAttribute('href', '/start#start-route-title');
       await expect(routes.locator('#learn-quick-search')).toHaveAttribute('href', '/#catalog-topic-search');
       for (const link of await routes.getByRole('link').all()) {
