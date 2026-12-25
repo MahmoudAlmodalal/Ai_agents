@@ -95,8 +95,8 @@ export function ReferenceTemplateFinder({ projectDrafts }: { projectDrafts: read
   const isPortfolioSheet = matchesPublishedFilename(PORTFOLIO_SHEET_FILENAME);
   const supplement = matchProductionSupplementFilename(query);
   const fileMatch = supplement ? {
-    href: supplement.href, label: 'افتح مختبرًا إضافيًا للمحاضرة 14:', filename: supplement.title,
-    status: 'هذا مختبر Python إضافي للمحاضرة 14، مش قالبًا فارغًا ولا مختبرًا أساسيًا. الرابط بيفتح الشرح بدون تنزيل تلقائي.',
+    href: supplement.href, label: `افتح مختبرًا إضافيًا للمحاضرة ${supplement.number}:`, filename: supplement.title,
+    status: `هذا مختبر Python إضافي للمحاضرة ${supplement.number}، مش قالبًا فارغًا ولا مختبرًا أساسيًا. الرابط بيفتح الشرح بدون تنزيل تلقائي.`,
   } : exactProjectDraft ? {
     href: `#${exactProjectDraft.id}`, label: 'افتح مسودة المشروع', filename: exactProjectDraft.path,
     status: 'الاسم يطابق مسودة مشروع فارغة، مش بطاقة مرجعية أو قالب محاضرة.',

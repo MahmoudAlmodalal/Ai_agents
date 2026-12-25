@@ -1,3 +1,5 @@
+import { PRODUCTION_ASSERTION_LAB_RESOURCE, PRODUCTION_ASSERTION_LAB_SOURCE, PRODUCTION_ASSERTION_LAB_FILENAME } from '@/src/data/productionAssertionLab';
+import { PRODUCTION_SUPPLEMENT_CATALOG } from '@/src/data/productionSupplement';
 import { PRODUCTION_VERSION_LAB_RESOURCE, PRODUCTION_VERSION_LAB_SOURCE, PRODUCTION_VERSION_LAB_FILENAME } from '@/src/data/productionVersionLab';
 import { PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS, PROMPT_ARCHIVE_KEEP_TEXT, promptArchiveScope } from './promptArchiveScope';
 import { AGENT_TASK_PRINT_FILENAME, renderAgentTaskPrintSheet } from './agentTaskPrintSheet';
@@ -626,6 +628,7 @@ function buildCourseMaterialContents(
   }
   files.push({ path: portfolioEvidenceResource.path, contents: formatPortfolioEvidenceSheet() });
   files.push({ path: PRODUCTION_VERSION_LAB_RESOURCE.path, contents: PRODUCTION_VERSION_LAB_SOURCE });
+  files.push({ path: PRODUCTION_ASSERTION_LAB_RESOURCE.path, contents: PRODUCTION_ASSERTION_LAB_SOURCE });
   for (const worksheet of productionWorksheetResources) {
     files.push({ path: worksheet.path, contents: PRODUCTION_WORKSHEET_TEXT[worksheet.lesson] });
   }
@@ -758,7 +761,7 @@ function buildCourseMaterialContents(
       source: 'exact-authored-lesson-code-and-instructions', execution: 'requires-prepared-next-project',
     })),
     includedProductionWorksheets: productionWorksheetResources,
-    includedProductionSupplementLabs: [PRODUCTION_VERSION_LAB_RESOURCE],
+    includedProductionSupplementLabs: PRODUCTION_SUPPLEMENT_CATALOG.map(({ resource }) => resource),
     includedPortfolioEvidenceIndex: portfolioEvidenceResource,
     referenceTemplates: templateAvailability,
     learnerProjectOutputsNotIncluded: uniqueUnavailableLearnerOutputs(topics, prompts),
@@ -955,6 +958,11 @@ ${productionWorksheetResources.map(item => `<details>
 <p>ملف Python مستقل منفصل عن قوالب المحاضرات السبعة والمختبرات الأساسية. قاعدة SQLite في الذاكرة فقط؛ Python 3.11+ مع sqlite3. شغّله يدويًا من مجلد تدريب مستقل بالأمر <bdi dir="ltr"><code>python3 ${escapeHtmlText(PRODUCTION_VERSION_LAB_FILENAME)}</code></bdi>. لا يُنفّذ التنزيل الملف. لا يختبر API أو تداخل طلبات أو قاعدة مشروعك.</p>
 <a class="back-link worksheet-file-link" href="./${escapeHtmlAttribute(PRODUCTION_VERSION_LAB_RESOURCE.path)}">افتح مصدر مختبر الإصدار: <bdi dir="ltr">${escapeHtmlText(PRODUCTION_VERSION_LAB_FILENAME)}</bdi></a>
 </aside>
+<aside aria-labelledby="production-assertion-lab">
+<h3 id="production-assertion-lab">مختبر إضافي للمحاضرة 15: وصول التحقّق</h3>
+<p>ملف Python مستقل؛ Python 3.11+ مع unittest. اقرأ المصدر ثم شغّله يدويًا في مجلد تدريب مستقل: <bdi dir="ltr"><code>python3 ${escapeHtmlText(PRODUCTION_ASSERTION_LAB_FILENAME)}</code></bdi>. أربع حالات على قراءات اصطناعية في الذاكرة: نجاح شكلي دون تحقّق، فشل الوجود، فشل العنوان، ونجاح الشرطين. فشلان مقصودان؛ نجاح التجربة ليس نجاح كل اختبار. لا API أو متصفح أو فحص لمشروعك.</p>
+<a class="back-link worksheet-file-link" href="./${escapeHtmlAttribute(PRODUCTION_ASSERTION_LAB_RESOURCE.path)}">افتح مصدر مختبر التحقّق: <bdi dir="ltr">${escapeHtmlText(PRODUCTION_ASSERTION_LAB_FILENAME)}</bdi></a>
+</aside>
 <aside aria-labelledby="portfolio-evidence-index">
 <h3 id="portfolio-evidence-index">فهرس أدلة ملف الإنجاز</h3>
 <p>ملف فارغ تجمع فيه روابط أدلتك. هو منفصل عن قوالب المحاضرات السبعة، ولا يتضمن سجلاتك.</p>
@@ -1131,6 +1139,7 @@ export function buildCourseMaterialsExportFiles(
         '- افتح مسودات Markdown من الفهرس أو في `resources/project-drafts/`. هي ملفات بداية فارغة من بيانات مشروعك، وليست القوالب المرجعية الأربعة عشر.',
         '- قوالب المحاضرات ١٤–٢٠ موجودة في الفهرس وفي `resources/production-worksheets/`، دون المحاضرات التفاعلية نفسها.',
         '- مختبر الإصدار الإضافي للمحاضرة 14 في ' + PRODUCTION_VERSION_LAB_RESOURCE.path + '؛ ملف Python 3.11+ مع sqlite3 في الذاكرة، يشغَّل يدويًا وليس قالبًا أو مختبرًا أساسيًا.',
+        '- مختبر التحقّق الإضافي للمحاضرة 15 في ' + PRODUCTION_ASSERTION_LAB_RESOURCE.path + '؛ Python 3.11+ مع unittest، أربع حالات اصطناعية منها فشلان مقصودان. تشغيله يدوي وليس دليل اختبار مشروعك.',
         '- فهرس أدلة ملف الإنجاز الفارغ ملف منفصل في ' + portfolioEvidenceResource.path + '، ويمكن فتحه من الفهرس قرب القوالب السبعة.',
         ...(availability.includedLocalLabExamples.length ? ['- فهرس مختبرات التشغيل المحلي يوصلك للكود داخل الدروس المرفقة. ' + (availability.includedStandaloneBrowserLabs.length || availability.includedStandalonePythonLabs.length || availability.includedStandaloneNodeLabs.length || availability.includedStandaloneBashLabs.length || availability.includedStandaloneFrameworkLabs.length || availability.includedStandaloneComposeLabs.length || availability.includedBuildLabSourcePacks.length ? [
           availability.includedStandaloneBrowserLabs.length ? `توجد ${availability.includedStandaloneBrowserLabs.length} ملفات HTML تدريبية مستقلة في مجلدات labs داخل الدروس؛ افتحها يدويًا بعد قراءة التعليمات.` : '',
@@ -1216,6 +1225,7 @@ export function buildLearningExportFiles(
       '- افتح `learner-data/activity-summary.md` لمراجعة ملخّص النشاط. تفاصيل السجلات وحالة قراءتها في `learner-data/records.json`؛ راجعها قبل مشاركة أي دليل.',
       '- ممكن تلاقي نص التخصيص نفسه في `prompts/customized/` وداخل `learner-data/records.json`. حذف ملف النص لا يزيله من السجلات. لمشاركة مواد الدورة، نزّل حزمة مواد المسار فقط من لوحة تعلّمي. لمشاركة دليل شغلك، افصل الملف المصرّح به وراجعه بدل إرسال الحزمة الخاصة.',
       '- مختبر الإصدار الإضافي للمحاضرة 14 في ' + PRODUCTION_VERSION_LAB_RESOURCE.path + '؛ ملف Python 3.11+ مع sqlite3 في الذاكرة، يشغَّل يدويًا وليس قالبًا أو مختبرًا أساسيًا.',
+        '- مختبر التحقّق الإضافي للمحاضرة 15 في ' + PRODUCTION_ASSERTION_LAB_RESOURCE.path + '؛ Python 3.11+ مع unittest، أربع حالات اصطناعية منها فشلان مقصودان. تشغيله يدوي وليس دليل اختبار مشروعك.',
       '- الدروس المرفقة مجمّعة داخل `course/topics/`. فهرس `index.html` خاص بحزمة مواد المسار فقط، ومش مرفق بهالحزمة.',
       '- ملفات التدريب المرفقة في مجلدات labs داخل الدروس، وحزم مصادر البناء في build-sources عند توفرها. اقرأ تعليمات الدرس وجهّز الأدوات قبل تشغيل أي ملف في مجلد تدريب مستقل. إذا لم يُرفق مصدر مستقل، اتبع تعليمات نسخ الكود من الشرح.',
       ...(availability.includedLabEvidenceStudentWorksheet && availability.includedLabEvidenceHostCard ? labEvidenceArchiveReadmeLines : []),

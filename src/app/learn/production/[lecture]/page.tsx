@@ -20,7 +20,8 @@ import { AI_EVALUATION_WORKSHEET_ID, CLEAN_START_WORKSHEET_ID, DEMO_CASE_STUDY_I
 import { coursePageMetadata } from '@/src/app/metadata';
 import { SavePreviewPractice } from '../SavePreviewPractice';
 import { IntegrationReviewTemplate } from '../IntegrationReviewTemplate';
-import { PRODUCTION_VERSION_LAB_ID, PRODUCTION_VERSION_LAB_FILENAME } from '@/src/data/productionSupplement';
+import { PRODUCTION_SUPPLEMENT_CATALOG } from '@/src/data/productionSupplement';
+import { AssertionReachLab } from '../AssertionReachLab';
 
 type Props = { params: Promise<{ lecture: string }> };
 
@@ -52,6 +53,7 @@ export default async function ProductionLessonPage({ params }: Props) {
   const example = PRODUCTION_EXAMPLES[lesson.number];
   const entry = PRODUCTION_ENTRY_CHECKS[lesson.number];
   const worksheet = PRODUCTION_WORKSHEETS.find(item => item.lesson === lesson.number);
+  const supplement = PRODUCTION_SUPPLEMENT_CATALOG.find(({ resource }) => resource.lesson === lesson.number);
   const previous = PRODUCTION_LESSONS[index - 1];
   const next = PRODUCTION_LESSONS[index + 1];
 
@@ -79,7 +81,7 @@ export default async function ProductionLessonPage({ params }: Props) {
               <span>قالب المحاضرة:</span> <bdi dir="ltr" className="min-w-0 break-all">{worksheet.artifact}</bdi>
             </a>
           </li>}
-          {lesson.number === 14 && <li className="min-w-0"><a href={`#${PRODUCTION_VERSION_LAB_ID}`} className="flex-wrap gap-x-1.5">مختبر إضافي: <bdi dir="ltr" className="min-w-0 break-all">{PRODUCTION_VERSION_LAB_FILENAME}</bdi></a></li>}
+          {supplement && <li className="min-w-0"><a href={`#${supplement.id}`} className="flex-wrap gap-x-1.5">مختبر إضافي: <bdi dir="ltr" className="min-w-0 break-all">{supplement.resource.filename}</bdi></a></li>}
           {lesson.number === 20 && <li><a href={`#${DEMO_REHEARSAL_ID}`}>مؤقّت التدريب</a></li>}
           {worksheet && <li><a href={`#${worksheet.examplesId}`}>{lesson.number === 20 ? 'أمثلة قرارات العرض' : 'أمثلة تطبيقية من المحاضرة'}</a></li>}
         </ul>
@@ -141,7 +143,7 @@ export default async function ProductionLessonPage({ params }: Props) {
         </section>}
 
         {lesson.number === 14 && <><SavePreviewPractice /><IntegrationReviewTemplate /></>}
-        {lesson.number === 15 && <><TestLevelPractice /><TestEvidenceTemplate /></>}
+        {lesson.number === 15 && <><TestLevelPractice /><AssertionReachLab /><TestEvidenceTemplate /></>}
         {lesson.number === 16 && <><DraftReviewExample /><AiEvaluationTemplate /></>}
         {lesson.number === 17 && <CleanStartExample />}
         {lesson.number === 18 && <ReleaseDecisionPractice />}

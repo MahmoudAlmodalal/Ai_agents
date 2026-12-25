@@ -3,11 +3,11 @@ import {
   PRODUCTION_VERSION_LAB_SOURCE, PRODUCTION_VERSION_LAB_URL,
 } from '@/src/data/productionVersionLab';
 import styles from './production.module.css';
-import { RecordVersionLabFragment } from './RecordVersionLabFragment';
+import { ProductionSupplementFragment } from './ProductionSupplementFragment';
 
 export function RecordVersionLab() {
   return <section className="rounded-xl border border-[var(--border-color)] p-3 space-y-2" aria-labelledby={PRODUCTION_VERSION_LAB_ID}>
-    <RecordVersionLabFragment />
+    <ProductionSupplementFragment id={PRODUCTION_VERSION_LAB_ID} />
     <h4 id={PRODUCTION_VERSION_LAB_ID} tabIndex={-1} className={styles.jumpTarget}>مختبر إضافي: افحص إصدار السجل فعليًا في SQLite</h4>
     <p>في المقارنة فوق جرّبنا عقدين بلا قاعدة بيانات. هون ملف Python مستقل بننفّذه يدويًا، فيه سجل اصطناعي واحد بقاعدة SQLite في الذاكرة فقط. لا يحتاج خادمًا أو مكتبات خارجية أو ملفات مشروعك. هذا مختبر إضافي للمحاضرة 14، مش واحد من مختبرات المواضيع ولا قالب توثيق.</p>
     <ol className="list-decimal space-y-1 ps-6">

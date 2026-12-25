@@ -1,20 +1,18 @@
 'use client';
 
 import { useEffect } from 'react';
-import { PRODUCTION_VERSION_LAB_ID } from '@/src/data/productionSupplement';
-
 // Next's client navigation scrolls to the fragment without necessarily moving
 // keyboard focus, unlike native navigation. Only handle this exact heading.
-export function RecordVersionLabFragment() {
+export function ProductionSupplementFragment({ id }: { id: string }) {
   useEffect(() => {
     let frame = 0;
     const align = () => {
       window.cancelAnimationFrame(frame);
-      if (window.location.hash !== '#' + PRODUCTION_VERSION_LAB_ID) return;
+      if (window.location.hash !== '#' + id) return;
       frame = window.requestAnimationFrame(() => {
         frame = window.requestAnimationFrame(() => {
-          if (window.location.hash !== '#' + PRODUCTION_VERSION_LAB_ID) return;
-          const target = document.getElementById(PRODUCTION_VERSION_LAB_ID);
+          if (window.location.hash !== '#' + id) return;
+          const target = document.getElementById(id);
           if (!target) return;
           const active = document.activeElement;
           if (active && active !== document.body && active !== document.documentElement && active.id !== 'main-content' && active !== target) return;
@@ -32,6 +30,6 @@ export function RecordVersionLabFragment() {
       window.cancelAnimationFrame(frame);
       window.removeEventListener('hashchange', align);
     };
-  }, []);
+  }, [id]);
   return null;
 }

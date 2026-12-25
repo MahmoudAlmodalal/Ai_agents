@@ -1,3 +1,4 @@
+import { PRODUCTION_ASSERTION_LAB_RESOURCE } from '../src/data/productionAssertionLab';
 import { expect, test } from '@playwright/test';
 import { copyFileSync, mkdirSync, readFileSync, readdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
@@ -65,7 +66,7 @@ test('extracted materials preserve the production supplementary Python lab separ
   const manifest = JSON.parse(readFileSync(root + '/resources/availability-manifest.json', 'utf8'));
   expect(manifest.includedProductionWorksheets).toHaveLength(7);
   expect(manifest.includedLocalLabExamples).toHaveLength(56);
-  expect(manifest.includedProductionSupplementLabs).toEqual([PRODUCTION_VERSION_LAB_RESOURCE]);
+  expect(manifest.includedProductionSupplementLabs).toEqual([PRODUCTION_VERSION_LAB_RESOURCE, PRODUCTION_ASSERTION_LAB_RESOURCE]);
   const path = root + '/' + PRODUCTION_VERSION_LAB_RESOURCE.path;
   verifyPython(path, root + '/resources/production-labs');
   const context = await browser.newContext({ offline: true, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });

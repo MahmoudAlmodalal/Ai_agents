@@ -79,7 +79,7 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups, lectures
     : lectureLookup
     ? (lecture ? 'لقينا المحاضرة في مسار الإنتاج. ترقيمها منفصل عن المواضيع الأساسية.' : 'لم نجد محاضرة إنتاج بهذا الرقم. فهرس المحاضرات المنشورة فيه المحاضرات ١٤–٢٠.')
     : supplementLookup
-    ? 'لقينا ملف مختبر إضافي للمحاضرة 14، منفصل عن مختبرات المواضيع وقوالب المحاضرات. الرابط يفتح الشرح بدون تنزيل أو تشغيل تلقائي.'
+    ? `لقينا ملف مختبر إضافي للمحاضرة ${supplementLookup.number}، منفصل عن مختبرات المواضيع وقوالب المحاضرات. الرابط يفتح الشرح بدون تنزيل أو تشغيل تلقائي.`
     : labLookup
     ? (labLookup.kind === 'diagram-source' ? 'لقينا تمرين مصدر المخطط لهذا الموضوع، وهو منفصل عن المختبرات البرمجية. الرابط يفتح الشرح والمصادر، ما بيصيّر الرسم ولا بينزّل الملف تلقائيًا.'
       : labLookup.kind === 'diagram-file' ? 'لقينا مصدر المخطط النصي؛ الرابط يفتح الشرح والمصدر، ولا يصيّر الرسم أو ينزّل الملف تلقائيًا.'
@@ -217,7 +217,7 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups, lectures
           { href: '/learn#learn-local-labs', title: 'فهرس المختبرات المحلية' },
           { href: '/learn#learn-diagram-sources', title: 'فهرس مصادر المخططات' },
           { href: PRODUCTION_LECTURE_INDEX_PATH, title: 'فهرس محاضرات الإنتاج' },
-          { href: '/templates#production-supplement-lab', title: 'مختبر الإنتاج الإضافي' },
+          { href: '/templates#production-supplement-lab', title: 'مختبرات الإنتاج الإضافية' },
           { href: `/prompts#${PROMPT_CATALOG_ID}`, title: 'فهرس البرومبتات' },
         ].map(({ href, title }) => <li key={href} className="min-w-0">
           <a href={href} className={`inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>{title}</a>

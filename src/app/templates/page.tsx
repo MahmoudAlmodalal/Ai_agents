@@ -5,7 +5,7 @@ import { CopyTextWithFallback } from '@/src/components/CopyTextWithFallback';
 import { BidiText } from '@/src/components/BidiText';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import { AUTHORED_PROJECT_DRAFTS, PROJECT_CONTEXT_EXAMPLE_ID, PROJECT_SKETCH_EVIDENCE_ID, PROJECT_DESIGN_EVIDENCE_DRAFT, PROJECT_HANDOFF_DRAFT, PROJECT_STARTER_DRAFTS, PROJECT_TEST_RESULTS_DRAFT } from '@/src/data/projectStarterDrafts';
-import { PRODUCTION_VERSION_LAB_LOOKUP } from '@/src/data/productionSupplement';
+import { PRODUCTION_VERSION_LAB_LOOKUP, PRODUCTION_ASSERTION_LAB_LOOKUP } from '@/src/data/productionSupplement';
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import { REFERENCE_TEMPLATE_GROUPS, referenceCardId } from '@/src/lib/templateStages';
 import { READER_ANCHORS } from '@/src/lib/readerAnchors';
@@ -86,7 +86,7 @@ export default function TemplatesPage() {
 
       <section aria-labelledby="reference-template-finder-title" className="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-5">
         <h2 id="reference-template-finder-title" tabIndex={-1} className={`scroll-mt-28 text-lg font-black ${focusRing}`}>بدك بطاقة مرجع معيّنة؟</h2>
-        <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">ابحث عن واحدة من البطاقات المرجعية الأربعة عشر، أو اكتب اسم ملف مطابق لفتح مسودة مشروع أو قالب محاضرة أو فهرس ملف الإنجاز أو مختبر الإنتاج الإضافي. البحث بيفتح الوجهة للمراجعة وما بنزّل أي ملف لحاله.</p>
+        <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">ابحث عن واحدة من البطاقات المرجعية الأربعة عشر، أو اكتب اسم ملف مطابق لفتح مسودة مشروع أو قالب محاضرة أو فهرس ملف الإنجاز أو أحد مختبرات الإنتاج الإضافية. البحث بيفتح الوجهة للمراجعة وما بنزّل أي ملف لحاله.</p>
         <ReferenceTemplateFinder projectDrafts={AUTHORED_PROJECT_DRAFTS.map(({ id, path }) => ({ id, path }))} />
         <details className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3">
           <summary className={`min-h-[44px] cursor-pointer rounded-md py-2.5 text-sm font-bold leading-6 ${focusRing}`}>افتح فهرس أسماء القوالب بدون بحث</summary>
@@ -404,6 +404,11 @@ export default function TemplatesPage() {
           <h3 id="production-supplement-title" className="font-bold">مختبر إضافي للمحاضرة 14: إصدار السجل</h3>
           <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">ملف Python للتدريب على SQLite بالذاكرة. منفصل عن القوالب السبعة ومختبرات المواضيع الأساسية. افتح الشرح قبل تنزيله أو تشغيله.</p>
           <a href={PRODUCTION_VERSION_LAB_LOOKUP.href} className={`inline-flex min-h-[44px] min-w-0 flex-wrap items-center gap-x-1 rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>افتح شرح المختبر <bdi dir="ltr" className="[overflow-wrap:anywhere]">{PRODUCTION_VERSION_LAB_LOOKUP.title}</bdi></a>
+        </aside>
+        <aside id="production-assertion-lab-card" tabIndex={-1} aria-labelledby="production-assertion-lab-card-title" className={`mt-4 scroll-mt-28 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 ${focusRing}`}>
+          <h3 id="production-assertion-lab-card-title" className="font-bold">مختبر إضافي للمحاضرة 15: وصول التحقّق</h3>
+          <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">ملف Python يشغّل أربع حالات اختبار اصطناعية ويبيّن متى يصل لشرط التحقّق. منفصل عن القوالب السبعة ومختبرات المواضيع الأساسية.</p>
+          <a href={PRODUCTION_ASSERTION_LAB_LOOKUP.href} className={`inline-flex min-h-[44px] min-w-0 flex-wrap items-center gap-x-1 rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>افتح شرح المختبر <bdi dir="ltr" className="[overflow-wrap:anywhere]">{PRODUCTION_ASSERTION_LAB_LOOKUP.title}</bdi></a>
         </aside>
         <aside aria-label="فهرس أدلة ملف الإنجاز" className="mt-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
           <p className="text-sm leading-7 text-[var(--text-muted)]">إذا جهّزت أدلة من أكثر من محاضرة، اجمع روابطها في ملف واحد: <bdi dir="ltr"><code>portfolio-evidence.md</code></bdi>. هو فهرس فارغ للتعبئة، مش بديل عن قوالب المحاضرات السبعة ولا حزمة تنزيل.</p>
