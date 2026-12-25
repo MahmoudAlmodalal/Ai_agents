@@ -700,6 +700,71 @@ export const topic19UxBlueprintHtml = `
     <!-- reader-example-return:ux-form-snapshot-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="ux-form-button-type-proof">
+    <h4 id="ux-form-button-type-proof" class="text-lg font-black">تمرين: ضغطت معاينة أو Enter، ليش النموذج حاول الإرسال؟</h4>
+    <p class="mt-2 leading-7">في نموذج فيه زر للمعاينة وزر للحفظ، التصميم ممكن يكون متطابقًا لكن سلوك HTML مختلف. زر <code dir="ltr">button</code> عادي داخل النموذج بلا تحديد نوعه يكون زر إرسال في هذه العينة. إذا كان زر المعاينة أول زر إرسال، قد يصبح هو الزر الذي يفعّله Enter من حقل نصي.</p>
+    <p class="mt-2 leading-7">قبل التشغيل، توقّع عداد المعاينات وعداد أحداث الإرسال بعد الضغط على Preview ثم Enter داخل حقل العنوان، مرة لكل نموذج. العينة الثانية تحدد <bdi dir="ltr"><code>type="button"</code></bdi> للمعاينة و<bdi dir="ltr"><code>type="submit"</code></bdi> للحفظ. عداد الإرسال يرصد حدثًا محليًا فقط؛ معالج submit يمنع الإرسال الفعلي.</p>
+    <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>form_button_type.html</code></bdi> وافتحه في متصفح يدعم JavaScript. اضغط Preview، ثم ركّز حقل العنوان واضغط Enter. جرّب بعدها تفريغ العنوان المطلوب ثم الضغط على Save. هذه مسودة اصطناعية لا تتصل بخادم ولا تخزّن شيئًا.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">HTML · form_button_type.html</span><button class="copy-btn" type="button" aria-label="نسخ مثال نوع أزرار النموذج">نسخ الكود</button></div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="en"&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width"&gt;
+&lt;title&gt;Form button behavior&lt;/title&gt;
+&lt;form id="bad" aria-label="Implicit button type"&gt;
+  &lt;label for="badTitle"&gt;Title (implicit)&lt;/label&gt;
+  &lt;input id="badTitle" required value="Draft"&gt;
+  &lt;button id="badPreview"&gt;Preview&lt;/button&gt;
+  &lt;button type="submit"&gt;Save&lt;/button&gt;
+  &lt;output aria-label="Implicit result"&gt;preview=0; submit=0; last=-&lt;/output&gt;
+&lt;/form&gt;
+&lt;hr&gt;
+&lt;form id="good" aria-label="Explicit button type"&gt;
+  &lt;label for="goodTitle"&gt;Title (explicit)&lt;/label&gt;
+  &lt;input id="goodTitle" required value="Draft"&gt;
+  &lt;button type="button" id="goodPreview"&gt;Preview&lt;/button&gt;
+  &lt;button type="submit"&gt;Save&lt;/button&gt;
+  &lt;output aria-label="Explicit result"&gt;preview=0; submit=0; last=-&lt;/output&gt;
+&lt;/form&gt;
+&lt;script&gt;
+  for (const id of ["bad", "good"]) {
+    const form = document.getElementById(id);
+    const preview = form.querySelector("button");
+    const output = form.querySelector("output");
+    let previews = 0;
+    let submissions = 0;
+    let last = "-";
+    function show() {
+      output.textContent = "preview=" + previews +
+        "; submit=" + submissions + "; last=" + last;
+    }
+    preview.addEventListener("click", () =&gt; {
+      previews++;
+      show();
+    });
+    form.addEventListener("submit", event =&gt; {
+      event.preventDefault(); // Observe only; no network or save.
+      submissions++;
+      last = event.submitter?.textContent.trim() || "none";
+      show();
+    });
+  }
+&lt;/script&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف العدّادات واسم زر الإرسال</summary>
+      <div class="mt-3 grid gap-2 sm:grid-cols-2">
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3 text-sm leading-7"><strong>زر معاينة بلا نوع</strong><p>بعد Preview:</p><pre dir="ltr" class="whitespace-pre-wrap break-words text-left" aria-label="معاينة بنوع ضمني">preview=1; submit=1; last=Preview</pre><p>بعد Enter في الحقل:</p><pre dir="ltr" class="whitespace-pre-wrap break-words text-left" aria-label="إدخال بنوع ضمني">preview=2; submit=2; last=Preview</pre></div>
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3 text-sm leading-7"><strong>زر معاينة بنوع صريح</strong><p>بعد Preview:</p><pre dir="ltr" class="whitespace-pre-wrap break-words text-left" aria-label="معاينة بنوع صريح">preview=1; submit=0; last=-</pre><p>بعد Enter في الحقل:</p><pre dir="ltr" class="whitespace-pre-wrap break-words text-left" aria-label="إدخال بنوع صريح">preview=1; submit=1; last=Save</pre></div>
+      </div>
+      <p class="mt-3 leading-7">إذا كان العنوان فارغًا، يمنع تحقق required الأصلي حدث submit عند محاولة الحفظ في النموذجين. زر المعاينة الصريح لا يشغّل التحقق تلقائيًا؛ حدّد ما إذا كانت المعاينة تسمح بحقول غير مكتملة وفق التصميم. لا تعطل Enter لمجرد إخفاء مشكلة النوع.</p>
+    </details>
+    <p class="mt-3 text-sm leading-7">في <bdi dir="ltr"><code>docs/UX_BLUEPRINT.md</code></bdi> ميّز إجراءات المعاينة والحفظ والإلغاء حسب المتطلب. افحص النقر وEnter، واسم <bdi dir="ltr"><code>event.submitter</code></bdi>، وعند الحقول غير الصالحة، ثم افحص طلب API الحقيقي وأثره في بيئة اختبار مستقلة. هذه التجربة تثبت سلوك DOM وتحقق المتصفح على النموذجين فقط؛ لا تثبت حفظًا أو صلاحيات أو جميع المتصفحات.</p>
+    <!-- reader-example-return:ux-form-button-type-proof -->
+  </section>
+
   <!-- 4. Official PROMPT 15 -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. برومبت توليد مخطط التجربة وجرد الشاشات (PROMPT 15 المعتمد)</h3>
@@ -1165,7 +1230,7 @@ export const t07Entries: TopicItem[] = [
     contentTypes: ['diagram', 'prompt', 'code', 'checklist'],
     diagramCount: 1,
     promptCount: 1,
-    codeSnippetCount: 4,
+    codeSnippetCount: 5,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic19UxBlueprintHtml),
     htmlContent: topic19UxBlueprintHtml,
