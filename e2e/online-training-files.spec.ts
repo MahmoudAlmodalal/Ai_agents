@@ -79,3 +79,83 @@ test('all 77 online filename links resolve to their actual native download on th
     }
   }
 });
+
+test('filename finder supports partial names, exact archive paths, keyboard return and private local query',async({page},testInfo)=>{
+  await page.setViewportSize({width:320,height:800});
+  await page.goto(route);
+  const search=page.getByRole('search',{name:'بحث أسماء ملفات التدريب'});
+  const field=search.getByRole('searchbox',{name:'ابحث باسم ملف التدريب'});
+  const results=search.getByRole('list',{name:'نتائج بحث أسماء الملفات'});
+  let downloads=0;
+  page.on('download',()=>downloads++);
+  await expect(field).toBeVisible();
+  await expect(page.locator('[data-training-kind]')).toHaveCount(77);
+  await field.fill('sources zip');
+  await expect(search.getByRole('status')).toHaveText('أسماء ملفات مطابقة: 3');
+  await expect(results.getByRole('link')).toHaveCount(3);
+  expect(await results.locator('a bdi').allTextContents()).toEqual(['next-layout-lab-sources.zip','next-public-build-sources.zip','react-row-keys-sources.zip']);
+  await field.press('Enter');
+  const first=results.getByRole('link').first();
+  await expect(first).toBeFocused();
+  await expect(page).toHaveURL(route);
+  await first.press('Escape');
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue('sources zip');
+  await field.press('Escape');
+  await expect(field).toHaveValue('');
+  await expect(results).toHaveCount(0);
+
+  const packPath='course/topics/nextjs-app-router/build-sources/README.md';
+  await field.fill(packPath);
+  await expect(search.getByRole('status')).toHaveText('مطابقة مسار داخل الحزمة: 1');
+  await expect(results).toContainText(packPath);
+  await expect(results.getByRole('link')).toHaveAttribute('href','/learn/nextjs-app-router#next-navigation-state-example');
+  await expect(page).toHaveURL(route);
+  await search.screenshot({path:testInfo.outputPath('training-file-search-320.png')});
+  await field.fill('«QUANTITY_LAB.PY»،');
+  await expect(search.getByRole('status')).toHaveText('مطابقة اسم الملف: 1');
+  const link=results.getByRole('link',{name:'افتح شرح نتيجة البحث: quantity_lab.py'});
+  await field.press('Enter');
+  await expect(link).toBeFocused();
+  await expect(page).toHaveURL(route);
+  await link.press('Enter');
+  await expect(page).toHaveURL('/learn/python-backend-foundation#python-type-hints-lab');
+  await expect(page.locator('#python-type-hints-lab')).toBeFocused();
+  await page.goBack();
+  await expect(page).toHaveURL(route);
+  await expect(field).toHaveValue('«QUANTITY_LAB.PY»،');
+  await expect(link).toBeFocused();
+
+  const privateQuery='/tmp/private-project-8493/quantity_lab.py';
+  await field.fill(privateQuery);
+  await expect(search.getByRole('status')).toHaveText('ما لقينا اسم ملف مطابق في فهرس التدريب.');
+  await expect(results).toHaveCount(0);
+  await field.press('Enter');
+  await expect(page).toHaveURL(route);
+  expect(await page.evaluate(value=>[JSON.stringify(localStorage),JSON.stringify(sessionStorage),location.href].some(text=>text.includes(value)),privateQuery)).toBe(false);
+  await expect(page.locator('[data-training-kind]')).toHaveCount(77);
+  await search.getByRole('button',{name:'runbook.md',exact:true}).press('Enter');
+  await expect(field).toHaveValue('runbook.md');
+  await expect(field).toBeFocused();
+  await expect(results.getByRole('link')).toHaveAttribute('href','/learn/production/19#incident-runbook-worksheet');
+  await search.getByRole('button',{name:'امسح البحث'}).press('Enter');
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue('');
+  await expect(results).toHaveCount(0);
+  expect(downloads).toBe(0);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('training directory remains fully usable with scripts disabled',async({browser,baseURL})=>{
+  const context=await browser.newContext({baseURL,javaScriptEnabled:false,viewport:{width:320,height:800}});
+  try{
+    const page=await context.newPage();
+    await page.goto(route);
+    await expect(page.getByText('الفهرس الكامل متاح بالأسفل حتى بدون JavaScript.',{exact:false})).toBeVisible();
+    await expect(page.getByRole('searchbox',{name:'ابحث باسم ملف التدريب'})).toHaveCount(0);
+    await expect(page.locator('[data-training-kind]')).toHaveCount(77);
+    await page.getByRole('link',{name:'افتح شرح الملف: runbook.md',exact:true}).press('Enter');
+    await expect(page).toHaveURL('/learn/production/19#incident-runbook-worksheet');
+    await expect(page.locator('a[download="runbook.md"]')).toHaveCount(1);
+  }finally{await context.close();}
+});

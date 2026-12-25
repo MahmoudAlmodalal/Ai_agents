@@ -4,6 +4,7 @@ import { getAllTopics } from '@/src/lib/topicRegistry';
 import { LEARN_TRAINING_FILES_LINK_ID, onlineTrainingFiles } from '@/src/lib/onlineTrainingFiles';
 import { TRAINING_FILE_GROUPS, trainingFileEntryId } from '@/src/lib/trainingFileIndex';
 import { COURSE_MATERIALS_DOWNLOAD_PATH } from '@/src/lib/productionAnchors';
+import { TrainingFileFinder } from './TrainingFileFinder';
 
 export const metadata=coursePageMetadata('فهرس أسماء ملفات التدريب','اختَر نوع الملف أو ابحث باسمه؛ افتح الشرح المتصل بالمختبر أو القالب الفارغ قبل تنزيله.');
 const action='inline-flex min-h-[44px] min-w-[44px] items-center rounded-md px-2 py-1.5 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
@@ -31,6 +32,7 @@ export default function TrainingFileDirectory(){
         <a href="/templates" className={action}>القوالب ومسودات المشروع</a>
         <a href={COURSE_MATERIALS_DOWNLOAD_PATH} className={action}>افتح خيار حزمة المواد فقط</a>
       </div>
+      <TrainingFileFinder entries={entries}/>
       <nav id="online-training-file-groups" tabIndex={-1} aria-label="أنواع ملفات التدريب" className="mt-3 grid scroll-mt-28 gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {groups.map(group=><a key={group.id} href={'#'+group.id} className={action+' justify-between gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)]'}><span className="min-w-0">{group.title}</span><bdi dir="ltr" className="shrink-0">{group.entries.length}</bdi></a>)}
       </nav>

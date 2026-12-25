@@ -1,0 +1,86 @@
+'use client';
+
+import Link from 'next/link';
+import { useEffect,useRef,useState } from 'react';
+import { BidiText } from '@/src/components/BidiText';
+import type { OnlineTrainingFile } from '@/src/lib/onlineTrainingFiles';
+import { searchTrainingFiles } from '@/src/lib/trainingFileSearch';
+import { createLocalNavigationReturn, internalSameTabLink, restoreResultFocus } from '@/src/lib/localNavigationReturn';
+
+const focusRing='focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
+const action='inline-flex min-h-[44px] min-w-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 '+focusRing;
+const navigationReturn=createLocalNavigationReturn<{query:string;path:string}>();
+
+export function TrainingFileFinder({entries}:{entries:readonly OnlineTrainingFile[]}){
+  const [ready,setReady]=useState(false);
+  const [query,setQuery]=useState('');
+  const [returnPath,setReturnPath]=useState<string|null>(null);
+  const field=useRef<HTMLInputElement>(null);
+  const list=useRef<HTMLUListElement>(null);
+  useEffect(()=>{
+    const previous=navigationReturn.take(window.location.href);
+    if(previous){setQuery(previous.query);setReturnPath(previous.path);}
+    setReady(true);
+  },[]);
+  useEffect(()=>{
+    if(!returnPath)return;
+    const frame=requestAnimationFrame(()=>{
+      const link=Array.from(list.current?.querySelectorAll<HTMLAnchorElement>('a[data-file-result]')??[]).find(element=>element.dataset.fileResult===returnPath);
+      if(link)restoreResultFocus(link,document.getElementById(window.location.hash.slice(1)));
+      setReturnPath(null);
+    });
+    return()=>cancelAnimationFrame(frame);
+  },[returnPath]);
+  const result=searchTrainingFiles(query,entries);
+  const examples=['quantity_lab.py','next-layout-lab-sources.zip','runbook.md'].filter(name=>entries.some(file=>file.filename===name));
+  function focusSearch(clear=false){
+    if(clear)setQuery('');
+    field.current?.focus({preventScroll:true});
+    field.current?.scrollIntoView({behavior:'instant',block:'center'});
+  }
+  if(!ready)return <p className="mt-3 rounded-lg border border-[var(--border-color)] p-3 text-sm leading-6 text-[var(--text-muted)]">الفهرس الكامل متاح بالأسفل حتى بدون JavaScript. استخدم «بحث في الصفحة» باسم الملف.</p>;
+  return <div role="search" aria-label="بحث أسماء ملفات التدريب" className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3"
+    onKeyDown={event=>{
+      if(event.nativeEvent.isComposing||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||!(event.target instanceof Element))return;
+      if(event.key==='Enter'&&event.repeat&&event.target.closest('a,button'))event.preventDefault();
+      if(event.key==='Escape'&&event.target!==field.current){
+        event.preventDefault();if(!event.repeat)focusSearch();
+      }
+    }}>
+    <label htmlFor="training-file-query" className="block text-sm font-black">ابحث باسم ملف التدريب</label>
+    <div className="mt-2 flex flex-wrap items-center gap-2">
+      <input id="training-file-query" ref={field} type="search" dir="auto" value={query} aria-describedby="training-file-query-help" aria-keyshortcuts="Enter Escape"
+        placeholder="مثال: quantity_lab.py"
+        onChange={event=>setQuery(event.target.value)}
+        onKeyDown={event=>{
+          if(event.nativeEvent.isComposing||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
+          if(event.key==='Escape'&&query){event.preventDefault();if(!event.repeat)focusSearch(true);}
+          if(event.key==='Enter'){
+            event.preventDefault();
+            if(!event.repeat){
+              const first=list.current?.querySelector('a');
+              first?.focus({preventScroll:true});first?.scrollIntoView({behavior:'instant',block:'center'});
+            }
+          }
+        }}
+        className={'min-h-[44px] min-w-0 grow basis-40 rounded-lg border border-[var(--border-color)] bg-[var(--bg-body)] px-3 text-sm '+focusRing}/>
+      {query&&<button type="button" onClick={()=>focusSearch(true)} className="min-h-[44px] shrink-0 rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2">امسح البحث</button>}
+    </div>
+    <p id="training-file-query-help" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">اكتب جزءًا من الاسم أو الصقه كاملًا، أو الصق مسار الملف المطابق بعد فك حزمة المواد. <bdi dir="ltr">Enter</bdi> ينقلك لأول نتيجة دون فتحها؛ <bdi dir="ltr">Escape</bdi> يرجع لخانة البحث، ثم يمسحها من داخل الخانة. الفهرس الكامل بالأسفل لا يتغيّر.</p>
+    <p role="status" className="mt-2 text-sm font-bold leading-6">{result.mode==='idle'?'':result.mode==='none'?'ما لقينا اسم ملف مطابق في فهرس التدريب.':<>{result.mode==='exact-name'?'مطابقة اسم الملف':result.mode==='exact-path'?'مطابقة مسار داخل الحزمة':'أسماء ملفات مطابقة'}: <bdi dir="ltr">{result.files.length}</bdi></>}</p>
+    {result.mode==='none'&&<p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">مش كل ملف مشروع أو ورقة تقييم جزء من هذا الفهرس. جرّب اسمًا من الملفات المتاحة بدل مسار من جهازك.</p>}
+    {(result.mode==='none'||result.mode==='idle')&&<div className="mt-1 flex flex-wrap gap-1" role="group" aria-label="أسماء ملفات للتجربة">
+      {examples.map(name=><button key={name} type="button" dir="ltr" onClick={()=>{setQuery(name);focusSearch();}} className={action+' min-w-0 break-all text-left font-mono text-xs'}>{name}</button>)}
+    </div>}
+    {result.files.length>0&&<ul ref={list} aria-label="نتائج بحث أسماء الملفات" className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+      {result.files.map(file=><li key={file.path} className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2">
+        <Link prefetch={false} href={file.href} data-file-result={file.path} aria-label={'افتح شرح نتيجة البحث: '+file.filename}
+          onClick={event=>{if(internalSameTabLink(event))navigationReturn.remember(window.location.href,{query,path:file.path});}}
+          className={action.replace('text-sm','text-xs min-[380px]:text-sm').replace('px-2','px-1')+' flex w-full min-w-0 justify-start text-left font-mono'} dir="ltr"><bdi dir="ltr" className="min-w-0 break-all">{file.filename}</bdi></Link>
+        <p className="px-1 text-xs leading-6 text-[var(--text-muted)]"><BidiText text={file.label}/></p>
+        {result.mode==='exact-path'&&<p dir="ltr" className="px-1 text-left font-mono text-xs leading-5 [overflow-wrap:anywhere]">{file.path}</p>}
+      </li>)}
+    </ul>}
+    {result.files.length>0&&<button type="button" onClick={()=>focusSearch()} className={action+' mt-2'}>ارجع لتعديل البحث</button>}
+  </div>;
+}
