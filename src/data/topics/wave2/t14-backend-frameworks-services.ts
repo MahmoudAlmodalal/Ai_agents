@@ -1435,6 +1435,87 @@ with closing(sqlite3.connect(":memory:")) as db:
     <!-- reader-example-return:services-transaction-rollback-lab -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="services-conditional-stock-proof">
+    <h4 id="services-conditional-stock-proof" class="text-lg font-black">مختبر: طلبان قرؤوا آخر وحدة. هل القيد يكفي؟</h4>
+    <p class="mt-2 leading-7">في خطوة تخصيص اصطناعية بعد الموافقة المطلوبة، الطلبان قرآ نفس الكمية (١)، ثم يكتبان بالتتابع. القاعدة هنا: الكمية المتاحة + عدد الحركات الناجحة لهذه الوحدة لازم يساوي الكمية الابتدائية (١). ما في إرجاع وحدات أو مخزون إضافي في هذه العيّنة. هذا ليس عقدًا كاملًا لنظام BorrowHub.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> لو كل طلب كتب القيمة ٠ المحسوبة من قراءته القديمة وأضاف حركة، قيد عدم السالب رح يمرّ. هل معناته تخصّصت وحدة واحدة فقط؟ قارن مع تحديث شرطي يحسب النقص من القيمة الحالية داخل المعاملة، ويتحقق من عدد الصفوف الذي يرجعه <bdi dir="ltr"><code>rowcount</code></bdi> قبل إضافة الحركة.</p>
+    <p class="mt-2 leading-7">احفظ المقطع الكامل باسم <bdi dir="ltr"><code>conditional_stock.py</code></bdi> وشغّله بـ Python 3.11 أو 3.12 دون <code dir="ltr">-O</code>. ينشئ قاعدتين SQLite في مجلّد مؤقت خاص، واتصالين لكل حالة وقراءة مستقلة بعد الكتابتين. المجلّد يُزال بعد إغلاق الاتصالات؛ لا يفتح قاعدة مشروعك ولا يحتاج شبكة أو حزمًا إضافية.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / SQLite · conditional_stock.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر التخصيص الشرطي">نسخ</button></div>
+      <pre class="code-content"><code>import sqlite3
+from contextlib import closing
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+
+def available(db):
+    return db.execute(
+        "SELECT available FROM stock WHERE id = ?", ("FIXTURE-01",)
+    ).fetchone()[0]
+
+
+def record(db, request_id, snapshot, guarded):
+    with db:
+        if guarded:
+            changed = db.execute(
+                "UPDATE stock SET available = available - 1 "
+                "WHERE id = ? AND available &gt; 0", ("FIXTURE-01",)
+            ).rowcount
+        else:
+            if snapshot &lt;= 0:
+                return 0
+            changed = db.execute(
+                "UPDATE stock SET available = ? WHERE id = ?",
+                (snapshot - 1, "FIXTURE-01")
+            ).rowcount
+        if changed == 1:
+            db.execute("INSERT INTO movement VALUES (?)", (request_id,))
+        return changed
+
+
+with TemporaryDirectory(prefix="stock-training-") as folder:
+    for mode in ("stale", "guarded"):
+        path = Path(folder) / (mode + ".sqlite")
+        with closing(sqlite3.connect(path)) as a, closing(sqlite3.connect(path)) as b:
+            with a:
+                a.execute("CREATE TABLE stock (id TEXT PRIMARY KEY, "
+                          "available INTEGER NOT NULL CHECK (available &gt;= 0))")
+                a.execute("CREATE TABLE movement (id TEXT PRIMARY KEY)")
+                a.execute("INSERT INTO stock VALUES (?, 1)", ("FIXTURE-01",))
+
+            snap_a, snap_b = available(a), available(b)
+            assert (snap_a, snap_b) == (1, 1)
+            # Controlled order: both reads finish before either write.
+            assert not a.in_transaction and not b.in_transaction
+            first = record(a, "REQ-A", snap_a, mode == "guarded")
+            second = record(b, "REQ-B", snap_b, mode == "guarded")
+            with closing(sqlite3.connect(path)) as observer:
+                final = available(observer)
+                ids = [r[0] for r in observer.execute(
+                    "SELECT id FROM movement ORDER BY id")]
+                integrity = observer.execute("PRAGMA integrity_check").fetchone()[0]
+            balanced = final + len(ids) == 1
+            assert first == 1 and final == 0 and integrity == "ok"
+            if mode == "stale":
+                assert second == 1 and ids == ["REQ-A", "REQ-B"] and not balanced
+            else:
+                assert second == 0 and ids == ["REQ-A"] and balanced
+            print(f"{mode}: reads={snap_a},{snap_b}; rows={first},{second}; "
+                  f"stock={final}; movements={ids}; balance={balanced}; integrity={integrity}")
+print("temporary SQLite only; simultaneous writes / PostgreSQL / HTTP: NOT RUN")</code></pre>
+    </div>
+    <details class="rounded-lg border border-[var(--border-color)] px-3">
+      <summary class="min-h-[44px] cursor-pointer rounded-md py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف تفسير النتيجة بعد توقّعك</summary>
+      <ul class="list-disc space-y-2 pb-3 ps-5 text-sm leading-7">
+        <li><strong>قراءة قديمة:</strong> كلا التحديثين يرجع <bdi dir="ltr"><code>rowcount = 1</code></bdi> رغم أن الإسناد الثاني لا يغيّر قيمة الصفر، والكمية النهائية صفر. لكن سجل الحركات فيه <bdi dir="ltr">REQ-A</bdi> و<bdi dir="ltr">REQ-B</bdi>. واحد من نجاحَي التخصيص غير مدعوم بوحدة متاحة؛ شرط التوازن فشل.</li>
+        <li><strong>تحديث شرطي:</strong> التحديث الأول يرجع صفًا واحدًا، والثاني صفر صفوف لأن الكمية الحالية صفر. تظهر حركة <bdi dir="ltr">REQ-A</bdi> فقط. في الحالتين فحص سلامة SQLite يرجع <bdi dir="ltr">ok</bdi>؛ هذا الفحص وقيد عدم السالب لا يختبران قاعدة العمل كاملة.</li>
+      </ul>
+    </details>
+    <p class="mt-2 leading-7">اكتب المتوقع وقيمة rowcount وحركات التخصيص المقروءة بعد الكتابتين. الأثر التجاري مربوط بنتيجة التحديث داخل نفس المعاملة، مش مجرد عدد الوحدات الظاهر. راجع <a href="#services-transaction-rollback-lab" class="inline-flex min-h-11 items-center underline">مختبر التراجع إذا فشلت كتابة الحركة</a>. لا تجعل عدد الصفوف وحده حكمًا عامًا على كل نوع تحديث؛ هنا شرط النقص وكتابة الحركة محددان.</p>
+    <p class="mt-2 leading-7"><strong>حدود الدليل:</strong> ترتيب مضبوط لاتصالين: القراءتان أولًا ثم الكتابتان، وليس اختبار كتابتين متزامنتين أو قفل صفوف. لا PostgreSQL أو HTTP أو صلاحيات مستخدم أو خدمة فعلية. فحص قاعدة الإنتاج يحتاج بيئة اختبار معزولة وطلبات متنافسة فعلًا، واختبار التخصيص والرصيد والحركات.</p>
+    <!-- reader-example-return:services-conditional-stock-proof -->
+  </section>
+
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="services-atomic-catch-proof">
     <h4 id="services-atomic-catch-proof" class="text-lg font-black">مختبر Django: وين نمسك الخطأ بالنسبة للمعاملة؟</h4>
     <p class="mt-2 leading-7">الوكيل وضع أول كتابة داخل <bdi dir="ltr">transaction.atomic()</bdi>، وبعدها فشلت خطوة ثانية. لو التقط الخطأ <em>داخل</em> المعاملة ورجع من الدالة بطريقة عادية، هل المعاملة تتراجع بالضرورة؟ هنا نفترض أن الكتابة الأولى والثانية لازم تنجحا معًا، مش جزأين مستقلين.</p>
@@ -2080,7 +2161,7 @@ export const t14Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt', 'diagram'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 5,
+    codeSnippetCount: 6,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic44ServicesSelectorsHtml),
     htmlContent: topic44ServicesSelectorsHtml,
