@@ -95,6 +95,7 @@ export const TOPIC_DRAFTS_GROUP_B_18: Record<string, TopicDraft> = {
     objectives: ['اختر target واحداً لـ Backend وPostgreSQL وراجع مسؤولية الشبكة والنسخ والأسرار.', 'اختبر health وAPI باستخدام قاعدة غير إنتاجية أو بيانات آمنة قبل إعلان الرحلة المنشورة.'],
     sections: [
       { id: 'inputs', heading: 'اربط عناصر النشر بالعقد', body: 'المدخل api-contract من الموضوع 40، وإطار Django أو FastAPI ومخرجا المسار المختار من الموضوع 41 django-models/django-migration أو الموضوع 42 api-schemas/alembic-record، ومخرجا PostgreSQL من الموضوع 39 pg-setup/pg-check، ونتيجة مضيف الواجهة المختار: vercel-config-record/vercel-preview-evidence من الموضوع 52 أو netlify-compatibility-record/netlify-preview-report من الموضوع 53. طابق origins والعقود مع الأدلة الفعلية وسم المكونات غير المنفذة. خطط لاستضافة API وقاعدة البيانات على خدمات محددة وسجل ما أُنشئ وما بقي خطة أو غير متحقق، ثم وثق متطلبات TLS والشبكة الخاصة حسب المزود. عنوان قاعدة البيانات وسرها لا يذهبان إلى bundle الواجهة ولا Git.' },
+      { id: 'cors-preflight-vs-auth', heading: 'فحص CORS ليس مصادقة', body: 'في المختبر التدريبي يفحص FastAPI طلب OPTIONS حسب الأصل والطريقة والترويسة، دون استدعاء معالج القراءة. فحص مسموح برمز 200 لا يثبت صلاحية الطالب؛ GET دون سياق الهوية التمثيلي يرجع 401 حتى من أصل مسموح. TestClient لا يحاكي منع المتصفح ولا يرسل preflight تلقائيًا. افحص CORS في متصفح حقيقي والمصادقة والصلاحيات على الخادم مستقلًا، وسجّل ما لم يُنفّذ. لا تستخدم ترويسة المثال كمصادقة فعلية.' },
       { id: 'example', heading: 'مثال محلول: ترحيل آمن', body: 'أنشئ staging database منفصلة، واضبط connection string كسرّ في إعدادات وقت التشغيل. شغّل migrations وفق خطة الإطار، ثم افحص health وreadiness وقراءة/كتابة test. وثق ما يعيده الرجوع إذا تغير schema؛ العودة لنسخة تطبيق قديمة لا تعكس البيانات تلقائياً.' },
       { id: 'exercise', heading: 'مهمة تخطيط النشر ومخرج', body: 'برومبت: «راجع الوثائق الرسمية لمزودي API وPostgreSQL المختارين. أنشئ مخططاً يبين أهداف الاستضافة والشبكة والسر والنسخ والترحيل والفحص والرجوع، وميّز الخطة عن خدمة موجودة ومتحقق منها. لا تنشئ خدمة ولا تنفذ migration إنتاجية». سلّم الـ endpoints ونتيجة الرحلة إلى runbook.' },
     ],
@@ -134,7 +135,7 @@ export const LEARNING_CONTENT_GROUP_B_18: Record<string, TopicLearningContent> =
 // Review evidence is part of the saved content snapshot; refresh older offline copies.
 for (const content of Object.values(LEARNING_CONTENT_GROUP_B_18)) content.contentVersion = 2;
 
-LEARNING_CONTENT_GROUP_B_18['backend-database-deployment'].contentVersion = 6;
+LEARNING_CONTENT_GROUP_B_18['backend-database-deployment'].contentVersion = 7;
 
 LEARNING_CONTENT_GROUP_B_18['vercel-frontend-deployment'].contentVersion = 3;
 

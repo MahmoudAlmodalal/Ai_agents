@@ -371,6 +371,88 @@ CORS_ALLOWED_ORIGINS=https://&lt;frontend-production-domain&gt;</code></pre>
     </ul>
   </div>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="backend-cors-preflight-proof">
+    <h4 id="backend-cors-preflight-proof" class="text-lg font-black">مختبر CORS: فحص OPTIONS نجح، هل الطالب مسموح له بالقراءة؟</h4>
+    <p class="mt-2 leading-7">الواجهة بعنوان تدريبي <bdi dir="ltr"><code>https://ui.example.invalid</code></bdi> تطلب معاينة معدّة من API. في المثال، السماح عبر CORS لهذا الأصل وللطريقة GET والترويسة التدريبية لا يعني أن المستخدم مخوّل. طلب يتطلب ترويسة غير بسيطة قد يسبقه طلب <bdi dir="ltr"><code>OPTIONS</code></bdi> للتحقق من السماح؛ خلّينا نفصل الرد على هذا الفحص عن نتيجة GET الفعلية.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>Preflight</strong><p>سؤال من المتصفح عن الأصل والطريقة والترويسات. نجاحه لا يشغّل معالج قراءة المعاينة في هذه التجربة.</p></div>
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>طلب القراءة</strong><p>الخادم يفحص سياق المستخدم مستقلاً. حتى الأصل المسموح قد يأخذ 401 في العقد التدريبي.</p></div>
+    </div>
+    <p class="mt-2 leading-7">انسخ الكود لملف <bdi dir="ltr"><code>cors_preflight_lab.py</code></bdi>، وشغّل <bdi dir="ltr"><code>python cors_preflight_lab.py</code></bdi> في بيئة تدريبية فيها FastAPI واعتماديات TestClient المتوافقة مع نسختك، دون <bdi dir="ltr"><code>-O</code></bdi>. TestClient يشغّل الطلبات داخل العملية؛ العناوين رمزية فقط ولا يتصل بها. الترويسة مجرد هوية تمثيلية ثابتة بلا سر، وليست طريقة مصادقة تصلح للإنتاج. سجّل نسخ الاعتماديات وأي تحذير تشغيل، لا تتجاهله باعتباره نجاحًا.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · FastAPI TestClient · cors_preflight_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر CORS والمصادقة">نسخ الكود</button></div>
+      <pre class="code-content"><code>from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from fastapi.testclient import TestClient
+
+allowed = "https://ui.example.invalid"
+other = "https://other.example.invalid"
+app = FastAPI()
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[allowed],
+    allow_methods=["GET"],
+    allow_headers=["X-Training-Actor"],
+)
+calls = []
+
+@app.get("/preview")
+def preview(request: Request):
+    calls.append("read")
+    # Synthetic fixture only. Never use this as real authentication.
+    if request.headers.get("X-Training-Actor") != "student-fixture":
+        return JSONResponse(status_code=401, content={"ok": False})
+    return {"ok": True, "item": "BH-01"}
+
+def check(label, response, status, origin, body=None):
+    actual_origin = response.headers.get("access-control-allow-origin")
+    assert response.status_code == status
+    assert actual_origin == origin
+    if body is not None:
+        assert response.json() == body
+    print(label, response.status_code, actual_origin or "NO-ACAO")
+
+with TestClient(app) as client:
+    for label, origin, header, status, expected_origin in [
+        ("allowed preflight", allowed, "x-training-actor", 200, allowed),
+        ("other preflight", other, "x-training-actor", 400, None),
+        ("unlisted header", allowed, "x-other", 400, allowed),
+    ]:
+        response = client.options("/preview", headers={
+            "Origin": origin,
+            "Access-Control-Request-Method": "GET",
+            "Access-Control-Request-Headers": header,
+        })
+        check(label, response, status, expected_origin)
+    assert calls == []
+    print("handler calls after preflight:", len(calls))
+
+    for label, headers, status, origin, body in [
+        ("allowed without actor", {"Origin": allowed}, 401, allowed, {"ok": False}),
+        ("allowed with fixture", {"Origin": allowed, "X-Training-Actor": "student-fixture"},
+         200, allowed, {"ok": True, "item": "BH-01"}),
+        ("other without actor", {"Origin": other}, 401, None, {"ok": False}),
+        ("without origin or actor", {}, 401, None, {"ok": False}),
+    ]:
+        check(label, client.get("/preview", headers=headers), status, origin, body)
+    assert calls == ["read"] * 4
+    print("handler calls after reads:", len(calls))</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتائج الفحص والقراءة بشكل منفصل</summary>
+      <ul class="space-y-2 text-sm leading-7 mt-2">
+        <li><bdi dir="ltr"><code>200</code></bdi> للفحص من الأصل المسموح بالترويسة المحددة، و<bdi dir="ltr"><code>400</code></bdi> للأصل الآخر أو ترويسة غير مدرجة، حسب إعداد هذا المثال.</li>
+        <li>قد يحتوي رد الفحص المرفوض للترويسة رأس <bdi dir="ltr"><code>Access-Control-Allow-Origin</code></bdi> رغم 400. افحص الرد كله، مش الرأس وحده. عدد استدعاءات معالج القراءة بعد الفحوص الثلاثة: صفر.</li>
+        <li>القراءة من الأصل المسموح بدون هوية تمثيلية ترجع 401 مع رأس السماح بالأصل. وجود الرأس لا يعني نجاح القراءة. مع الهوية التمثيلية ترجع 200 وجسم التدريب المتوقع.</li>
+        <li>طلب القراءة من الأصل الآخر أو بلا Origin وبلا هوية يرجع 401 ولا يحمل رأس السماح. غياب Origin ليس إثبات هوية. أربع قراءات وصلت المعالج في TestClient، بلا كتابة.</li>
+      </ul>
+      <p class="mt-2 leading-7">هذه نتائج خادم آلي داخل العملية، لا تثبت قرار متصفح حقيقي؛ TestClient لا يطبق سياسة CORS مثل المتصفح، ولا ينفذ تلقائيًا فحص OPTIONS قبل GET. في مشروعك اختبر أصلًا مسموحًا وغير مسموح في المتصفح، ومسار المصادقة والصلاحيات بشكل منفصل.</p>
+    </details>
+    <p class="mt-3 leading-7">سجّل في <bdi dir="ltr"><code>docs/TEST_RESULTS.md</code></bdi> مصدر الطلب والطريقة والترويسات غير الحساسة ورمز الرد ورأس السماح ونتيجة القراءة. عدم وجود اختبار متصفح فعلي يبقى Not Run. لا توسّع CORS عشوائيًا ولا تستبدل التوثيق بترويسة تدريبية. هذا المختبر لا يثبت CSRF أو جلسات cookies أو TLS أو نشرًا أو أي اتصال بقاعدة. <a href="#expected-api-environment-title" class="inline-flex min-h-[44px] items-center font-bold underline">راجع كمان هوية بيئة API</a>.</p>
+    <!-- reader-example-return:backend-cors-preflight-proof -->
+  </section>
+
   <section id="expected-api-environment" aria-labelledby="expected-api-environment-title" class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5">
     <h3 id="expected-api-environment-title" class="text-lg font-black">مثال: رجع 200، بس من بيئة ثانية</h3>
     <p class="mt-2 text-sm leading-7">مثال توضيحي من BorrowHub. فتحت معاينة الإصدار وظهرت قائمة المعدات. افحص طلب القراءة نفسه في تبويب Network، مش عنوان صفحة الواجهة ولا لون الحالة بس. الأسماء هون توضيحية، ما في خدمات حقيقية تتصل بها.</p>
@@ -643,7 +725,7 @@ export const t18Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist'],
     diagramCount: 0,
     promptCount: 0,
-    codeSnippetCount: 3,
+    codeSnippetCount: 4,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic54BackendDeploymentHtml),
     htmlContent: topic54BackendDeploymentHtml,
