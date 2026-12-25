@@ -371,13 +371,18 @@ test.describe('production offline bundles', () => {
     await expect(decision).toContainText('رجع الرفض المتوقع، بس انضاف سجل');
     await expect(decision).toContainText('عند الاتصال');
     await expect(decision.getByRole('link', { name: /افتح مسودة نتائج الاختبارات/ })).toHaveAttribute('href', '/templates#starter-test-results');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '5');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '6');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 
     const snapshot = fresh.locator('#test-rejection-snapshot-proof').locator('..');
     await snapshot.locator('summary').press('Enter');
     await expect(snapshot.locator('details')).toContainText('الاختبار الضعيف نجح رغم الخلل');
     await expect(snapshot.locator('pre code')).toContainText('assert snapshot(db) == before');
+    const pipeline=fresh.locator('#test-pipeline-status-proof').locator('..');
+    await pipeline.locator('summary').press('Enter');
+    await expect(pipeline.getByLabel('نتائج سلسلة الأوامر المتوقعة')).toContainText('without: pipeline=0');
+    await expect(pipeline.locator('pre code')).toContainText('set -o pipefail');
+    await expect(pipeline).toContainText('لم يختبر CI أو مشروعك الحقيقي');
   });
 
   test('offers a reading place in a saved lesson without guessing completion', async ({ page, context }) => {

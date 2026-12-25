@@ -507,6 +507,38 @@ for label, handler, check, expected in [
     assert result == expected, (label, result)
 `;
 
+const pipelineStatusLab = `(
+set +e  # Continue only to compare the deliberate failures.
+set -u
+umask 077
+lab=$(mktemp -d) || exit 1
+trap 'rm -f -- "$lab/without.log" "$lab/with.log"; rmdir -- "$lab"' EXIT
+
+fake_test() {
+  printf '%s\\n' 'CASE-01: FAILED (training)'
+  return 7
+}
+
+set +o pipefail
+fake_test | tee "$lab/without.log" > /dev/null
+before=("$?" "\${PIPESTATUS[@]}")
+
+set -o pipefail
+fake_test | tee "$lab/with.log" > /dev/null
+after=("$?" "\${PIPESTATUS[@]}")
+
+printf 'without: pipeline=%s\\n' "\${before[0]}"
+printf 'steps: test=%s tee=%s\\n' "\${before[1]}" "\${before[2]}"
+printf 'with: pipeline=%s\\n' "\${after[0]}"
+printf 'steps: test=%s tee=%s\\n' "\${after[1]}" "\${after[2]}"
+
+[[ "\${before[*]}" == "0 7 0" ]] || exit 1
+[[ "\${after[*]}" == "7 7 0" ]] || exit 1
+cmp -s "$lab/without.log" "$lab/with.log" || exit 1
+echo "logs: identical"
+echo "fixture check: OK"
+)`;
+
 export const topic46TestingJourneysHtml = `
 <section id="topic-46-testing-journeys" class="topic-section">
   <div class="step-badge-group">
@@ -650,6 +682,30 @@ export const topic46TestingJourneysHtml = `
     <!-- reader-example-return:test-rejection-snapshot-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="test-pipeline-status-proof">
+    <h4 id="test-pipeline-status-proof" class="text-lg font-black">الاختبار فشل، بس أمر حفظ السجل رجّع صفر</h4>
+    <p class="mt-2 leading-7">عند تشغيل اختبار باستخدام <code dir="ltr">test_command | tee report.log</code> في Bash، نجاح <code dir="ltr">tee</code> قد يخفي فشل أمر الاختبار من رمز خروج سلسلة الأوامر. وجود ملف السجل أو نجاح الخطوة الظاهري ليس دليلًا على نجاح الاختبار.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2">
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>بدون pipefail</strong><p class="mt-1 text-sm leading-7">الاختبار المصطنع يرجع 7، وtee يرجع 0؛ رمز السلسلة 0 لأن Bash يأخذ رمز آخر أمر افتراضيًا.</p></div>
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>مع pipefail</strong><p class="mt-1 text-sm leading-7">ترجع السلسلة رمز آخر أمر فشل (من جهة اليمين)، وهو 7 في هذه الحالة، حتى لو حُفظ السجل.</p></div>
+    </div>
+    <p class="mt-3 leading-7">انسخ المقطع إلى ملف جديد <code dir="ltr">pipeline_status_lab.sh</code> وشغّله بـ <code dir="ltr">bash pipeline_status_lab.sh</code> في Bash على Linux أو WSL مع tee وcmp. المقطع يشغّل أمرًا وهميًا يرجع 7 عمدًا ويكتب ملفين فقط بمجلد مؤقت ينظّفه بعدها. الأقواس تحصر خيارات Bash في عملية فرعية؛ <code dir="ltr">set +e</code> هنا فقط لنستمر بعد الفشل المقصود ونقارن، وليس توصية لتجاهل أخطاء خطوات CI.</p>
+    ${copyableCode(pipelineStatusLab, 'نسخ مختبر رمز خروج الاختبار', 'Bash · pipeline_status_lab.sh')}
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف رموز الخروج المتوقعة</summary>
+      <pre dir="ltr" class="whitespace-pre-wrap break-words text-left text-sm leading-6" aria-label="نتائج سلسلة الأوامر المتوقعة">without: pipeline=0
+steps: test=7 tee=0
+with: pipeline=7
+steps: test=7 tee=0
+logs: identical
+fixture check: OK</pre>
+      <p class="mt-2 leading-7">الملفان متطابقان لكن رمز السلسلة مختلف. المصفوفة <code dir="ltr">PIPESTATUS</code> تعرض رمز كل أمر من آخر سلسلة أمامية، لذلك نحفظها مع <code dir="ltr">$?</code> مباشرة قبل تنفيذ أي أمر آخر. «fixture check: OK» يعني أن المثال كشف الإخفاء كما توقعنا، لا أن الاختبار الوهمي نجح.</p>
+    </details>
+    <p class="mt-3 text-sm leading-7">في <code dir="ltr">docs/TEST_RESULTS.md</code> سجّل أمر التشغيل الفعلي ونوع shell ورمز خروج أداة الاختبار والسلسلة، ومكان حفظ سجل خالٍ من الأسرار. في بيئة اختبار معزولة، جرّب فشلًا مقصودًا وتأكد أن خطوة CI نفسها تُسجّل الفشل ولا تسمح بمرور بوابة الإصدار. لا تنسخ set +e من المختبر إلى خط النشر. وجود pipefail وحده لا يثبت تنفيذ كل التأكيدات أو يمنع كل طرق تجاهل الفشل. المثال محلي، ولم يختبر CI أو مشروعك الحقيقي. <a href="https://www.gnu.org/software/bash//manual/bash.pdf#page=16" class="underline">مرجع Bash: Pipelines</a> · <a href="https://www.gnu.org/software/bash//manual/bash.pdf#page=93" class="underline">مرجع PIPESTATUS</a>.</p>
+    <!-- reader-example-return:test-pipeline-status-proof -->
+  </section>
+
+
   <div class="callout tip my-6">
     <div class="callout-header"><span class="callout-icon">📌</span><span>BorrowHub دراسة حالة فقط</span></div>
     <p class="leading-7">مسارات المعدات وطلبات الإعارة والأدوار والقيود الواردة هنا تشرح طريقة اشتقاق رحلة قابلة للاختبار. استخرج متطلبات مشروعك أنت من PRD وSRS وعقد API، ولا تنسخ أدوار BorrowHub أو حالات مخزونه أو قيمه الرقمية تلقائيًا.</p>
@@ -724,7 +780,7 @@ export const t15Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist'],
     diagramCount: 0,
     promptCount: 0,
-    codeSnippetCount: 2,
+    codeSnippetCount: 3,
     checklistCount: 7,
     readingTimeMinutes: calculateReadingTime(topic46TestingJourneysHtml),
     htmlContent: topic46TestingJourneysHtml,

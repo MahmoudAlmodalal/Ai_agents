@@ -65,6 +65,7 @@ export const TOPIC_DRAFTS_GROUP_B_15: Record<string, TopicDraft> = {
       { id: 'inputs', heading: 'اختر مستوى الاختبار', body: 'Unit يختبر وحدة، integration يختبر اتصال طبقتين، E2E يختبر رحلة متصفح. استخدم مخرجي الموضوع 45 api-client وintegration-config مع عقد API وطريقة إعداد test؛ سمّ لكل تجربة fixture أو خدمة فعلية. لا تسم mock اختبار قاعدة بيانات حقيقية.' },
       { id: 'example', heading: 'مثال محلول: إنشاء مورد', body: 'مستخدم test يفتح نموذجاً، يرسل قيمة صالحة، يرى السجل، ثم يرسل قيمة غير صالحة ويرى رسالة. seed/cleanup صريحان فلا يعتمد الترتيب على اختبار سابق.' },
       { id: 'lost-response-evidence', heading: 'اختبر فقد الرد مع تحديد نطاق الدليل', body: 'محاكاة الانقطاع قبل الخادم تثبت سلوك الواجهة فقط. تجربة يكتب فيها خادم الاختبار الحقيقي ثم يسقط الوسيط رده تستطيع إثبات أن الرحلة عرضت السجل الحقيقي دون طلب كتابة ثانٍ. النتيجة تخص التأكيدات التي شغّلتها فقط.' },
+      { id: 'pipeline-exit-status', heading: 'رمز خروج الاختبار مقابل أمر حفظ السجل', body: 'في مختبر Bash أمر اختبار وهمي يفشل برمز 7 لكن tee ينجح برمز 0؛ بدون pipefail يكون رمز السلسلة 0 ومعه يكون 7، والملفان متطابقان. سجّل رمز كل أمر قبل أن يغيره أمر لاحق، وتأكد من أن CI الفعلي يسجل فشل الاختبار ولا يمرر بوابة الإصدار. المختبر لا يشغل CI أو مشروعًا فعليًا، ونجاح مقارنة الرموز لا يعني نجاح الاختبار الوهمي.' },
       { id: 'exercise', heading: 'برومبت وخطة إثبات', body: 'برومبت: «اكتب الرحلة من شروط البداية للنتيجة. حدد مستوى الاختبار ومصدر البيانات والتنظيف. شغّل success/failure/reload وسجل الأمر والنتيجة بلا بيانات شخصية». سلّم gaps إلى الأداء وQA.' },
     ],
     practicalSteps: [
@@ -90,4 +91,4 @@ export const LEARNING_CONTENT_GROUP_B_15: Record<string, TopicLearningContent> =
   buildGroupB(TOPIC_DRAFTS_GROUP_B_15, QUESTION_IDS_GROUP_B_15, VIDEO_CANDIDATES_GROUP_B_15);
 
 LEARNING_CONTENT_GROUP_B_15['frontend-backend-integration'].contentVersion = 6;
-LEARNING_CONTENT_GROUP_B_15['full-stack-journey-testing'].contentVersion = 5;
+LEARNING_CONTENT_GROUP_B_15['full-stack-journey-testing'].contentVersion = 6;
