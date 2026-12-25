@@ -126,3 +126,7 @@ export const PRODUCTION_SUPPLEMENT_CATALOG = [
   { resource: PRODUCTION_INCIDENT_LAB_RESOURCE, lookup: PRODUCTION_INCIDENT_LAB_LOOKUP, id: PRODUCTION_INCIDENT_LAB_ID },
   { resource: PRODUCTION_HANDOFF_LAB_RESOURCE, lookup: PRODUCTION_HANDOFF_LAB_LOOKUP, id: PRODUCTION_HANDOFF_LAB_ID },
 ] as const;
+
+// Stable public entry point; paths remain available without source payloads.
+export const PRODUCTION_SUPPLEMENT_DIRECTORY_ID = 'production-supplement-directory';
+export const PRODUCTION_SUPPLEMENT_DIRECTORY_PATH = `/learn/production#${PRODUCTION_SUPPLEMENT_DIRECTORY_ID}`;

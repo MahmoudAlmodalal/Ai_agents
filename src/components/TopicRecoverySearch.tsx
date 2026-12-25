@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import Link from 'next/link';
 import { Search } from 'lucide-react';
+import { PRODUCTION_SUPPLEMENT_DIRECTORY_PATH } from '@/src/data/productionSupplement';
 import { matchProductionSupplementFilename } from '@/src/utils/searchUtils';
 import { createLocalNavigationReturn, internalSameTabLink, restoreResultFocus } from '@/src/lib/localNavigationReturn';
 import { PRODUCTION_LECTURE_INDEX_PATH } from '@/src/lib/productionAnchors';
@@ -217,7 +218,7 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups, lectures
           { href: '/learn#learn-local-labs', title: 'فهرس المختبرات المحلية' },
           { href: '/learn#learn-diagram-sources', title: 'فهرس مصادر المخططات' },
           { href: PRODUCTION_LECTURE_INDEX_PATH, title: 'فهرس محاضرات الإنتاج' },
-          { href: '/templates#production-supplement-lab', title: 'مختبرات الإنتاج الإضافية' },
+          { href: PRODUCTION_SUPPLEMENT_DIRECTORY_PATH, title: 'مختبرات الإنتاج الإضافية' },
           { href: `/prompts#${PROMPT_CATALOG_ID}`, title: 'فهرس البرومبتات' },
         ].map(({ href, title }) => <li key={href} className="min-w-0">
           <a href={href} className={`inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>{title}</a>

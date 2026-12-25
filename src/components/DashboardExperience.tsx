@@ -2,6 +2,7 @@
 
 import { PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS, PROMPT_ARCHIVE_KEEP_TEXT } from '@/src/lib/promptArchiveScope';
 import { DASHBOARD_CHECKLISTS_ID, DASHBOARD_RECENT_VISITS_ID, DASHBOARD_PROJECT_EVIDENCE_ID } from '@/src/lib/dashboardAnchors';
+import { PRODUCTION_SUPPLEMENT_DIRECTORY_PATH } from '@/src/data/productionSupplement';
 import { COURSE_MATERIALS_DOWNLOAD_ID, LEARN_MATERIALS_LINK_ID, PORTFOLIO_SHEET_PATH, PRODUCTION_WORKSHEET_DIRECTORY_PATH, TEST_EVIDENCE_WORKSHEET_ID, productionWorksheetPath } from '@/src/lib/productionAnchors';
 import Link from 'next/link';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -510,6 +511,8 @@ export function DashboardExperience({ topics, promptRevision }: { topics: Dashbo
               <p id="individual-worksheet-option" className="text-xs leading-6 text-[var(--text-muted)]">إذا بدك قالب واحد، اختَره من المحاضرات ونزّل ملفه بدل الحزمة الكاملة.</p>
               <a href="/learn#learn-local-labs" aria-describedby="individual-lab-option" className={storageStatusLinkClass}>افتح فهرس ملفات المختبرات</a>
               <p id="individual-lab-option" className="text-xs leading-6 text-[var(--text-muted)]">إذا بدك ملف مختبر واحد، اختَر البيئة وافتح شرحه للتنزيل بدل الحزمة الكاملة. ملفات التدريب لا تعمل تلقائيًا.</p>
+              <a href={PRODUCTION_SUPPLEMENT_DIRECTORY_PATH} aria-describedby="production-supplement-option" className={storageStatusLinkClass}>افتح فهرس مختبرات الإنتاج الإضافية</a>
+              <p id="production-supplement-option" className="text-xs leading-6 text-[var(--text-muted)]">سبعة ملفات Python للمحاضرات 14–20، منفصلة عن ملفات المواضيع والقوالب الفارغة. افتح شرح كل ملف قبل تنزيله.</p>
               <a href={`/learn#${LEARN_MATERIALS_LINK_ID}`} className={storageStatusLinkClass}>ارجع لفهرس الدروس</a>
             </div>
           </div>

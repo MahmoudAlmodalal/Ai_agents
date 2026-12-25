@@ -3,6 +3,8 @@ import { ArrowLeft, Clock3, Layers3, ShieldCheck, Sparkles, Container, GitBranch
 import { PRODUCTION_AGENDA, PRODUCTION_LESSONS, PRODUCTION_LAYERS, formatPortfolioEvidenceSheet, productionLessonCardId, productionLessonPath } from '@/src/data/productionTrack';
 import styles from './production.module.css';
 import { PortfolioEvidenceSheet } from './PortfolioEvidenceSheet';
+import { ProductionSupplementDirectory } from './ProductionSupplementDirectory';
+import { PRODUCTION_SUPPLEMENT_DIRECTORY_ID } from '@/src/data/productionSupplement';
 import { coursePageMetadata } from '@/src/app/metadata';
 import { CORE_TOPIC_NUMBER_INDEX_PATH, DEMO_REHEARSAL_PATH, PRODUCTION_LAB_ID, PRODUCTION_LECTURE_INDEX_ID, PRODUCTION_NUMBERING_ID, PRODUCTION_WORKSHEET_DIRECTORY_PATH, PRODUCTION_WORKSHEETS, productionWorksheetPath } from '@/src/lib/productionAnchors';
 
@@ -37,6 +39,7 @@ export default function ProductionTrackPage() {
             <Link className={styles.secondary} href="/learn/production/start">ابدأ مشروعك من الصفر</Link>
             <a className={styles.secondary} href={`#${PRODUCTION_LECTURE_INDEX_ID}`}>تصفّح المحاضرات السبع</a>
             <a className={styles.secondary} href={PRODUCTION_WORKSHEET_DIRECTORY_PATH}>تصفّح قوالب المحاضرات</a>
+            <a className={styles.secondary} href={`#${PRODUCTION_SUPPLEMENT_DIRECTORY_ID}`}>تصفّح المختبرات الإضافية السبعة</a>
           </div>
           <p id="production-plan-only-help" className={styles.arcHint}>إذا المواصفة والخطة جاهزات بس ما عندك كود شغّال، راجع الربط بين المتطلب ومهمة التنفيذ أولًا. فحص التطبيق بظلّ «لم يُنفّذ».</p>
           <a href={`${productionLessonPath(14)}#lesson-entry`} aria-describedby="production-plan-only-help" className={styles.secondary}>عندي مواصفة وخطة بدون كود</a>
@@ -129,6 +132,8 @@ export default function ProductionTrackPage() {
           })}
         </ol>
       </section>
+
+      <ProductionSupplementDirectory />
 
       <section className={styles.workedTrace} aria-labelledby="production-rehearsal">
         <h2 id="production-rehearsal">بتحضّر ليوم العرض؟</h2>

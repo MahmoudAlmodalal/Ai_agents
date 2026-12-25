@@ -5,7 +5,8 @@ import { CopyTextWithFallback } from '@/src/components/CopyTextWithFallback';
 import { BidiText } from '@/src/components/BidiText';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import { AUTHORED_PROJECT_DRAFTS, PROJECT_CONTEXT_EXAMPLE_ID, PROJECT_SKETCH_EVIDENCE_ID, PROJECT_DESIGN_EVIDENCE_DRAFT, PROJECT_HANDOFF_DRAFT, PROJECT_STARTER_DRAFTS, PROJECT_TEST_RESULTS_DRAFT } from '@/src/data/projectStarterDrafts';
-import { PRODUCTION_VERSION_LAB_LOOKUP, PRODUCTION_ASSERTION_LAB_LOOKUP, PRODUCTION_DRAFT_LAB_LOOKUP, PRODUCTION_CLEAN_START_LAB_LOOKUP, PRODUCTION_ROLLBACK_LAB_LOOKUP, PRODUCTION_INCIDENT_LAB_LOOKUP, PRODUCTION_HANDOFF_LAB_LOOKUP } from '@/src/data/productionSupplement';
+import { PRODUCTION_SUPPLEMENT_DIRECTORY_PATH } from '@/src/data/productionSupplement';
+import { PRODUCTION_SUPPLEMENT_DIRECTORY_ENTRIES } from '@/src/data/productionSupplementDirectory';
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import { REFERENCE_TEMPLATE_GROUPS, referenceCardId } from '@/src/lib/templateStages';
 import { READER_ANCHORS } from '@/src/lib/readerAnchors';
@@ -78,6 +79,7 @@ export default function TemplatesPage() {
           </ul>
         </nav>
         <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1">
+          <a href={PRODUCTION_SUPPLEMENT_DIRECTORY_PATH} className={`inline-flex min-h-[44px] items-center font-bold text-[var(--primary)] underline-offset-4 hover:underline ${focusRing}`}>قصدي ملف تدريب: افتح مختبرات الإنتاج الإضافية</a>
           <a href="#starter-test-results" className={`inline-flex min-h-[44px] items-center font-bold text-[var(--primary)] underline-offset-4 hover:underline ${focusRing}`}>افتح مسودة نتائج الاختبارات ↓</a>
           <a href="#starter-handoff" className={`inline-flex min-h-[44px] items-center font-bold text-[var(--primary)] underline-offset-4 hover:underline ${focusRing}`}>افتح مسودة تسليم المشروع ↓</a>
           <Link href="/tools" className={`inline-flex min-h-[44px] items-center font-bold text-[var(--primary)] underline-offset-4 hover:underline ${focusRing}`}>دليل الأدوات ووقت استخدامها ←</Link>
@@ -400,40 +402,9 @@ export default function TemplatesPage() {
             </a>
           </li>)}
         </ul>
-        <aside id="production-supplement-lab" tabIndex={-1} aria-labelledby="production-supplement-title" className={`mt-4 scroll-mt-28 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 ${focusRing}`}>
-          <h3 id="production-supplement-title" className="font-bold">مختبر إضافي للمحاضرة 14: إصدار السجل</h3>
-          <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">ملف Python للتدريب على SQLite بالذاكرة. منفصل عن القوالب السبعة ومختبرات المواضيع الأساسية. افتح الشرح قبل تنزيله أو تشغيله.</p>
-          <a href={PRODUCTION_VERSION_LAB_LOOKUP.href} className={`inline-flex min-h-[44px] min-w-0 flex-wrap items-center gap-x-1 rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>افتح شرح المختبر <bdi dir="ltr" className="[overflow-wrap:anywhere]">{PRODUCTION_VERSION_LAB_LOOKUP.title}</bdi></a>
-        </aside>
-        <aside id="production-assertion-lab-card" tabIndex={-1} aria-labelledby="production-assertion-lab-card-title" className={`mt-4 scroll-mt-28 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 ${focusRing}`}>
-          <h3 id="production-assertion-lab-card-title" className="font-bold">مختبر إضافي للمحاضرة 15: وصول التحقّق</h3>
-          <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">ملف Python يشغّل أربع حالات اختبار اصطناعية ويبيّن متى يصل لشرط التحقّق. منفصل عن القوالب السبعة ومختبرات المواضيع الأساسية.</p>
-          <a href={PRODUCTION_ASSERTION_LAB_LOOKUP.href} className={`inline-flex min-h-[44px] min-w-0 flex-wrap items-center gap-x-1 rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>افتح شرح المختبر <bdi dir="ltr" className="[overflow-wrap:anywhere]">{PRODUCTION_ASSERTION_LAB_LOOKUP.title}</bdi></a>
-        </aside>
-        <aside id="production-draft-lab-card" tabIndex={-1} aria-labelledby="production-draft-lab-card-title" className={`mt-4 scroll-mt-28 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 ${focusRing}`}>
-          <h3 id="production-draft-lab-card-title" className="font-bold">مختبر إضافي للمحاضرة 16: عقد المسودة والمصدر</h3>
-          <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">ملف Python يفحص 12 مسودة اصطناعية: قراءة JSON وعقد الحقول ودعم الموعد بمصدر المهمة. لا يحتاج نموذجًا أو API. منفصل عن القوالب ومختبرات المواضيع.</p>
-          <a href={PRODUCTION_DRAFT_LAB_LOOKUP.href} className={`inline-flex min-h-[44px] min-w-0 flex-wrap items-center gap-x-1 rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>افتح شرح المختبر <bdi dir="ltr" className="[overflow-wrap:anywhere]">{PRODUCTION_DRAFT_LAB_LOOKUP.title}</bdi></a>
-        </aside>
-        <aside id="production-clean-guide-lab-card" tabIndex={-1} aria-labelledby="production-clean-guide-lab-card-title" className={`mt-4 scroll-mt-28 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 ${focusRing}`}>
-          <h3 id="production-clean-guide-lab-card-title" className="font-bold">مختبر إضافي للمحاضرة 17: دليل التشغيل</h3>
-          <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">ملف Python يشغّل تطبيق طرفية اصطناعيًا من مجلدين مؤقتين، ويفصل التشغيل بمساعدة عن إعادة الدليل المصحّح. لا تثبيت حزم أو خادم. منفصل عن القوالب ومختبرات المواضيع.</p>
-          <a href={PRODUCTION_CLEAN_START_LAB_LOOKUP.href} className={`inline-flex min-h-[44px] min-w-0 flex-wrap items-center gap-x-1 rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>افتح شرح المختبر <bdi dir="ltr" className="[overflow-wrap:anywhere]">{PRODUCTION_CLEAN_START_LAB_LOOKUP.title}</bdi></a>
-        </aside>
-        <aside id="production-rollback-lab-card" tabIndex={-1} aria-labelledby="production-rollback-lab-card-title" className={`mt-4 scroll-mt-28 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 ${focusRing}`}>
-          <h3 id="production-rollback-lab-card-title" className="font-bold">مختبر إضافي للمحاضرة 18: توافق الرجوع</h3>
-          <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">ملف Python يفحص ثلاث قواعد SQLite اصطناعية بالذاكرة: تغيير اسم العمود، إضافة دون مزامنة، ومسار تعديل متوافق. لا نشر أو استعادة. منفصل عن قوالب ومختبرات المواضيع.</p>
-          <a href={PRODUCTION_ROLLBACK_LAB_LOOKUP.href} className={`inline-flex min-h-[44px] min-w-0 flex-wrap items-center gap-x-1 rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>افتح شرح المختبر <bdi dir="ltr" className="[overflow-wrap:anywhere]">{PRODUCTION_ROLLBACK_LAB_LOOKUP.title}</bdi></a>
-        </aside>
-        <aside id="production-incident-lab-card" tabIndex={-1} aria-labelledby="production-incident-lab-card-title" className={`mt-4 scroll-mt-28 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 ${focusRing}`}>
-          <h3 id="production-incident-lab-card-title" className="font-bold">مختبر إضافي للمحاضرة 19: تغطية القياس</h3>
-          <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">ملف Python يحسب سبع حالات اصطناعية ويُظهر المجهول والتكرار وخارج الفترة، ويفصل المحاولة عن العملية النهائية. لا مراقبة حيّة. منفصل عن القوالب ومختبرات المواضيع.</p>
-          <a href={PRODUCTION_INCIDENT_LAB_LOOKUP.href} className={`inline-flex min-h-[44px] min-w-0 flex-wrap items-center gap-x-1 rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>افتح شرح المختبر <bdi dir="ltr" className="[overflow-wrap:anywhere]">{PRODUCTION_INCIDENT_LAB_LOOKUP.title}</bdi></a>
-        </aside>
-        <aside id="production-handoff-lab-card" tabIndex={-1} aria-labelledby="production-handoff-lab-card-title" className={`mt-4 scroll-mt-28 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 ${focusRing}`}>
-          <h3 id="production-handoff-lab-card-title" className="font-bold">مختبر إضافي للمحاضرة 20: دليل حزمة الإنجاز</h3>
-          <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">ملف Python يفحص سبع حزم ZIP اصطناعية بالذاكرة، ويقارن الملف والبصمة والنسخة والحالة والنتيجة المدوّنة. لا يختبر مشروعًا أو قبول التسليم. منفصل عن القوالب ومختبرات المواضيع.</p>
-          <a href={PRODUCTION_HANDOFF_LAB_LOOKUP.href} className={`inline-flex min-h-[44px] min-w-0 flex-wrap items-center gap-x-1 rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>افتح شرح المختبر <bdi dir="ltr" className="[overflow-wrap:anywhere]">{PRODUCTION_HANDOFF_LAB_LOOKUP.title}</bdi></a>
+        <aside aria-label="مختبرات الإنتاج ليست قوالب" className="mt-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
+          <p className="text-sm leading-7 text-[var(--text-muted)]">بدك كود تدريب بدل قالب فارغ؟ المختبرات الإضافية السبعة إلها فهرس مستقل مع حدود كل تجربة.</p>
+          <a href={PRODUCTION_SUPPLEMENT_DIRECTORY_PATH} className={`inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>افتح فهرس مختبرات الإنتاج الإضافية</a>
         </aside>
         <aside aria-label="فهرس أدلة ملف الإنجاز" className="mt-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
           <p className="text-sm leading-7 text-[var(--text-muted)]">إذا جهّزت أدلة من أكثر من محاضرة، اجمع روابطها في ملف واحد: <bdi dir="ltr"><code>portfolio-evidence.md</code></bdi>. هو فهرس فارغ للتعبئة، مش بديل عن قوالب المحاضرات السبعة ولا حزمة تنزيل.</p>
@@ -443,6 +414,18 @@ export default function TemplatesPage() {
           <p className="text-sm leading-7 text-[var(--text-muted)]">بدك القوالب السبعة مع بعض؟ حزمة مواد المسار بتضمّها بدون سجلاتك أو تخصيصاتك. بعد فك الضغط، افتح <bdi dir="ltr"><code>index.html</code></bdi> واختَر «قوالب محاضرات الإنتاج».</p>
           <a href={COURSE_MATERIALS_DOWNLOAD_PATH} className={`inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>افتح خيار تنزيل مواد المسار فقط</a>
         </aside>
+      </section>
+
+      <section aria-labelledby="template-supplement-shortcuts" className="my-6 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-6">
+        <h2 id="template-supplement-shortcuts" className="text-xl font-black">روابط مختبرات الإنتاج الإضافية</h2>
+        <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">سبعة ملفات تدريب Python، مش قوالب لتعبئة أدلة مشروعك. اختَر الشرح، أو افتح الفهرس الكامل لمعرفة المكتبة وحدود كل تجربة.</p>
+        <a href={PRODUCTION_SUPPLEMENT_DIRECTORY_PATH} className={`inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>قارن المختبرات السبعة قبل الاختيار</a>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {PRODUCTION_SUPPLEMENT_DIRECTORY_ENTRIES.map(item => <aside key={item.id} id={item.templateId} tabIndex={-1} aria-labelledby={item.templateTitleId} className={`min-w-0 scroll-mt-28 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 ${focusRing}`}>
+            <h3 id={item.templateTitleId} className="font-bold">مختبر إضافي للمحاضرة {item.resource.lesson}: {item.title}</h3>
+            <a href={item.lookup.href} className={`inline-flex min-h-[44px] min-w-0 flex-wrap items-center gap-x-1 rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>افتح شرح المختبر <bdi dir="ltr" className="[overflow-wrap:anywhere]">{item.resource.filename}</bdi></a>
+          </aside>)}
+        </div>
       </section>
 
       <div className="space-y-8">

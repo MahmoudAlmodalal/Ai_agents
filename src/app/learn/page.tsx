@@ -15,6 +15,7 @@ import { AgentTaskReview } from '@/src/components/AgentTaskReview';
 import { AGENT_TASK_REVIEW_ID } from '@/src/data/agentTaskReview';
 import { LabEvidenceAuction } from '@/src/components/LabEvidenceAuction';
 import { LAB_EVIDENCE_ACTIVITY_ID } from '@/src/data/labEvidenceActivity';
+import { PRODUCTION_SUPPLEMENT_DIRECTORY_PATH } from '@/src/data/productionSupplement';
 import { ProductionTrackCallout } from '@/src/components/ProductionTrackCallout';
 import { BidiText } from '@/src/components/BidiText';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
@@ -253,6 +254,8 @@ export default function LearnOverviewPage() {
           <p id="learn-lab-file-availability" className="mt-2 rounded-lg border border-[var(--border-color)] p-2 text-sm leading-7 text-[var(--text-muted)]">
             <strong className="text-[var(--text-main)]">{availableFiles} من {localLabs.length} مختبرًا</strong> لها ملف تدريب مستقل قابل للتنزيل داخل الدرس. {availablePacks > 0 && <>{availablePacks} حزمة مصادر تحتاج مشروع تدريب مهيأ. </>}{localLabs.length > availableFiles + availablePacks ? <>{localLabs.length - availableFiles - availablePacks} مختبرًا: انسخ الكود من الشرح واتبع خطوات التجهيز.</> : <>كل المختبرات لها ملفات أو حزم مصادر.</>} وجود ملف لا يعني أن أداة التشغيل عندك جاهزة.
           </p>
+          <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">هذا الفهرس للمواضيع الأساسية. إذا بدك تطبّق محاضرات الإنتاج 14–20، إلها سبعة مختبرات إضافية منفصلة.</p>
+          <a href={PRODUCTION_SUPPLEMENT_DIRECTORY_PATH} className="mt-1 inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح فهرس مختبرات الإنتاج الإضافية</a>
           {localLabStarterOptions(localLabs).length > 0 && <a href="/start#start-local-lab" className="mt-2 inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">أول تجربة؟ اختَر مختبرًا صغيرًا حسب الأداة اللي عندك</a>}
           <nav aria-label="اختَر بيئة المختبر" className="mt-3 flex flex-wrap gap-2">
             {runtimeGroups.map(group => <a key={group.id} href={`#learn-lab-runtime-${group.id}`} className="inline-flex min-h-[44px] items-center gap-1 rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"><bdi dir="ltr">{group.label}</bdi> ({group.members.length})</a>)}

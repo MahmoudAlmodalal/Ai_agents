@@ -1,5 +1,6 @@
 'use client';
 
+import { PRODUCTION_SUPPLEMENT_DIRECTORY_PATH } from '@/src/data/productionSupplement';
 import { matchDiagramDownloadFilename, matchLabDownloadFilename, matchProductionSupplementFilename } from '@/src/utils/searchUtils';
 
 import React from 'react';
@@ -1239,7 +1240,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
                   <a href="/learn#learn-stage-index" className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">تصفّح الدروس حسب المرحلة</a>
                   <a href="/learn#learn-local-labs" className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">تصفّح أسماء ملفات المختبرات</a>
                   <a href="/learn/production#lectures" className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">تصفّح محاضرات الإنتاج السبع</a>
-                  <a href="/templates#production-supplement-lab" className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">تصفّح مختبرات الإنتاج الإضافية</a>
+                  <a href={PRODUCTION_SUPPLEMENT_DIRECTORY_PATH} className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">تصفّح مختبرات الإنتاج الإضافية</a>
                 </div>
               </div>
             </noscript>
