@@ -15,6 +15,7 @@ import {
 import { isLearningPolicyEnabled } from '@/src/lib/learningPolicy';
 import { compareQuizAttemptEdition, QUIZ_ATTEMPT_EDITION_LABEL } from '@/src/lib/quizAttemptEdition';
 import { READER_ANCHORS } from '@/src/lib/readerAnchors';
+import { matchesRubricRating } from '@/src/lib/rubricRatingEdition';
 import type { PracticalAssessmentRecord, QuizAttemptRecord, TopicLearningContent } from '@/src/types/learning';
 import type { TopicItem } from '@/src/types/topic';
 
@@ -35,24 +36,17 @@ function formatTimestamp(value: string) {
 }
 
 function currentRubricRatings(record: PracticalAssessmentRecord | null, content: TopicLearningContent) {
-  if (!record || record.assessmentId !== content.practicalAssessment.id
-    || record.scaleId !== content.practicalAssessment.scale.id
-    || record.scaleVersion !== content.practicalAssessment.scale.version) return {};
-  const criteria = new Map(content.practicalAssessment.criteria.map((criterion) => [criterion.id, criterion.version]));
+  if (!record) return {};
   return Object.fromEntries(record.ratings
-    .filter((rating) => criteria.get(rating.criterionId) === rating.criterionVersion)
+    .filter(rating => matchesRubricRating(record, rating, content.practicalAssessment))
     .map((rating) => [rating.criterionId, rating.ratingId]));
 }
 
 function oldRubricRatings(record: PracticalAssessmentRecord | null, content: TopicLearningContent) {
   if (!record) return [];
-  const criteria = new Map(content.practicalAssessment.criteria.map((criterion) => [criterion.id, criterion.version]));
   return [
     ...record.history.map(rating => ({ rating, source: 'history' as const })),
-    ...record.ratings.filter((rating) => record.assessmentId !== content.practicalAssessment.id
-      || record.scaleId !== content.practicalAssessment.scale.id
-      || record.scaleVersion !== content.practicalAssessment.scale.version
-      || criteria.get(rating.criterionId) !== rating.criterionVersion)
+    ...record.ratings.filter(rating => !matchesRubricRating(record, rating, content.practicalAssessment))
       .map(rating => ({
         rating: { ...rating, assessmentId: record.assessmentId, assessmentVersion: record.assessmentVersion },
         source: 'nonmatching' as const,

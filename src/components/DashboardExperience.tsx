@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { readSavedBookmarks, readSavedRecentlyViewed, getSavedBookmarksStatus, getSavedRecentlyViewedStatus, subscribeTopicStorage } from '@/src/lib/topicStorage';
 import { compareQuizAttemptEdition, QUIZ_ATTEMPT_EDITION_LABEL } from '@/src/lib/quizAttemptEdition';
+import { matchesRubricRating } from '@/src/lib/rubricRatingEdition';
 import { READER_ANCHORS, type ReaderActivityAnchor } from '@/src/lib/readerAnchors';
 import { readReaderPlace, readerPlaceKey } from '@/src/lib/readerPlace';
 import { compareQuizAttemptTime, listLearningRecords, subscribeLearningRecords } from '@/src/lib/learningRecords';
@@ -781,7 +782,7 @@ export function DashboardExperience({ topics, promptRevision }: { topics: Dashbo
         <p className="mt-3 text-xs leading-6 text-[var(--text-muted)]">حالة التخزين: {describeStorage(snapshot.checklist.storageStatus)}.</p>
       </ActivitySection>
 
-      <ActivitySection testId="section-assessments" title="التقييم العملي الذاتي" icon={ShieldCheck} description="يعرض أحكامك على المعايير وفق سلم التقييم المعتمد مع تواريخها وإصداراتها. يحسب الملخص كل موضوع مرة واحدة إذا كان له حكم، ولا يحسب السجلات التي مسحتَ أحكامها أو بقي فيها سجل قديم فقط. التقييم الذاتي هو تقدير المتعلم الخاص وليس تقييمًا مستقلاً؛ لا يقيّم التطبيق مشروعك بصورة مستقلة، ولا يُستنتج الإكمال أو الإتقان من الزيارات أو التمرير أو إجابات الاختبارات أو اختيارات قوائم التحقق.">
+      <ActivitySection testId="section-assessments" title="التقييم العملي الذاتي" icon={ShieldCheck} description="يعرض أحكامك على المعايير وفق سلم التقييم المعتمد مع تواريخها وإصداراتها. يحسب الملخص كل موضوع مرة واحدة إذا كان له حكم، ولا يحسب السجلات التي مسحتَ أحكامها أو بقيت أحكامها في التاريخ فقط؛ وجود حكم محفوظ لا يعني أنه يطابق الفهرس المعروض. التقييم الذاتي هو تقدير المتعلم الخاص وليس تقييمًا مستقلاً؛ لا يقيّم التطبيق مشروعك بصورة مستقلة، ولا يُستنتج الإكمال أو الإتقان من الزيارات أو التمرير أو إجابات الاختبارات أو اختيارات قوائم التحقق.">
         {sortedAssessments.length > 0 && <p className="mb-3 text-xs leading-6 text-[var(--text-muted)]">التقييمات مرتّبة حسب آخر تعديل، من الأحدث للأقدم. الوقت المعروض حسب توقيت هذا المتصفح.</p>}
         {sortedAssessments.length ? <ol className="space-y-3">{sortedAssessments.map((record) => {
           const topic = topicBySlug.get(record.topicSlug);
@@ -789,20 +790,30 @@ export function DashboardExperience({ topics, promptRevision }: { topics: Dashbo
           const assessmentMatchesCurrent = Boolean(currentAssessment && record.assessmentId === currentAssessment.id
             && record.assessmentVersion === currentAssessment.version && record.scaleId === currentAssessment.scale.id
             && record.scaleVersion === currentAssessment.scale.version);
-          const criteriaMatchCurrent = new Map(assessmentMatchesCurrent
-            ? currentAssessment!.criteria.map((criterion) => [`${criterion.id}:${criterion.version}`, criterion.name])
-            : []);
-          const assessmentTitle = assessmentMatchesCurrent ? currentAssessment!.title : 'تقييم محفوظ لإصدار سابق';
-          const ratingLabel = (rating: PracticalAssessmentRecord['ratings'][number]) => assessmentMatchesCurrent && currentAssessment
-            && rating.scaleId === currentAssessment.scale.id && rating.scaleVersion === currentAssessment.scale.version
-            ? currentAssessment.scale.levels.find((level) => level.id === rating.ratingId)?.label ?? 'حكم محفوظ'
-            : 'حكم محفوظ لإصدار سابق';
+          const matchingRatings = record.ratings.filter(rating => matchesRubricRating(record, rating, currentAssessment));
+          const matchingSet = new Set(matchingRatings);
+          const unmatchedCount = record.ratings.length - matchingRatings.length;
+          const assessmentTitle = assessmentMatchesCurrent ? currentAssessment!.title : 'تقييم محفوظ لإصدار سابق أو مختلف';
           const hasRecentShortcut = recentAssessmentSlugs.has(record.topicSlug);
           return <li key={`${record.topicSlug}-${record.assessmentId}`} data-testid="practical-assessment-row"
             id={hasRecentShortcut ? `dashboard-saved-assessment-${record.topicSlug}` : undefined} tabIndex={hasRecentShortcut ? -1 : undefined}
             className="scroll-mt-28 rounded-2xl bg-[var(--bg-card-subtle)] p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
             <div className="flex flex-wrap items-start justify-between gap-2"><div><TopicLink topic={topic} prefix={topic ? '' : record.topicSlug} /><p className="mt-1 text-xs text-[var(--text-muted)]">{assessmentTitle}{assessmentMatchesCurrent ? null : <> · <span dir="ltr">{record.assessmentId}</span></>} · نسخة التقييم {record.assessmentVersion} · نسخة سلم التقدير {record.scaleVersion}</p></div><time dateTime={record.updatedAt} className="text-xs text-[var(--text-muted)]">{formatDate(record.updatedAt)}</time></div>
-            {record.ratings.length ? <ul className="mt-3 space-y-2">{record.ratings.map((rating) => <li key={`${rating.criterionId}-${rating.criterionVersion}-${rating.scaleId}-${rating.scaleVersion}`} className="rounded-lg border border-[var(--border-color)] p-3"><strong className="text-sm">{criteriaMatchCurrent.get(`${rating.criterionId}:${rating.criterionVersion}`) ?? 'معيار محفوظ لإصدار سابق'}</strong><span className="ms-2 text-xs text-[var(--text-muted)]">{ratingLabel(rating)}</span><p className="mt-1 text-[10px] text-[var(--text-faint)]">إصدار المعيار {rating.criterionVersion} · إصدار سلم التقدير {rating.scaleVersion} · {formatDate(rating.ratedAt)}</p></li>)}</ul> : <p className="mt-3 text-sm text-[var(--text-muted)]">لا توجد أحكام حالية على المعايير؛ لا يُضاف هذا السجل إلى عدد المواضيع التي قيّمتها ذاتيًا.</p>}
+            {currentAssessment && record.ratings.length > 0 && <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]" data-rubric-match-summary="">
+              أحكام مطابقة للمعايير والسلم المعروضَين: {matchingRatings.length} · غير مطابقة: {unmatchedCount}.
+              {!assessmentMatchesCurrent && matchingRatings.length > 0 && ' تغيّر إصدار التقييم العام لا يلغي حكمًا لم تتغير هوية معياره أو نسخته أو سلّمه.'}
+              {unmatchedCount > 0 && ' العدد في الملخص نشاط محفوظ، مش دليل تطابق مع النسخة المعروضة.'}
+            </p>}
+            {record.ratings.length ? <ul className="mt-3 space-y-2">{record.ratings.map((rating) => {
+              const criterion = matchingSet.has(rating)
+                ? currentAssessment?.criteria.find(item => item.id === rating.criterionId && item.version === rating.criterionVersion) : undefined;
+              const level = criterion ? currentAssessment?.scale.levels.find(item => item.id === rating.ratingId) : undefined;
+              return <li key={`${rating.criterionId}-${rating.criterionVersion}-${rating.scaleId}-${rating.scaleVersion}`} data-rating-match={criterion ? 'current' : currentAssessment ? 'nonmatching' : 'unknown'} className="min-w-0 rounded-lg border border-[var(--border-color)] p-3">
+                <strong className="text-sm">{criterion?.name ?? (currentAssessment ? 'معيار محفوظ لإصدار سابق أو مختلف' : 'معيار محفوظ؛ المقارنة غير متاحة')}</strong>
+                {criterion && level ? <span className="ms-2 text-xs text-[var(--text-muted)]">{level.label}</span> : <p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">معرّف المعيار: <bdi dir="ltr" className="[overflow-wrap:anywhere]">{rating.criterionId}</bdi> · معرّف الحكم: <bdi dir="ltr" className="[overflow-wrap:anywhere]">{rating.ratingId}</bdi> · السلم: <bdi dir="ltr" className="[overflow-wrap:anywhere]">{rating.scaleId}</bdi>{criterion && !level ? ' · اسم الحكم غير متاح' : ' · النص الأصلي غير محفوظ هنا'}</p>}
+                <p className="mt-1 text-[10px] text-[var(--text-faint)]">إصدار المعيار {rating.criterionVersion} · إصدار سلم التقدير {rating.scaleVersion} · {formatDate(rating.ratedAt)}</p>
+              </li>;
+            })}</ul> : <p className="mt-3 text-sm text-[var(--text-muted)]">لا توجد أحكام حالية على المعايير؛ لا يُضاف هذا السجل إلى عدد المواضيع التي قيّمتها ذاتيًا.</p>}
             {record.history.length > 0 && <details className="mt-3 rounded-lg border border-[var(--border-color)] p-3"><summary className="min-h-[44px] cursor-pointer rounded-md py-2 text-xs font-bold leading-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">أحكام محفوظة لإصدارات أقدم ({record.history.length})<span className="sr-only">: {topic?.title ?? record.topicSlug}</span></summary><ul className="mt-2 space-y-1 text-xs">{record.history.map((rating, index) => {
               const sourceAssessmentId = 'assessmentId' in rating && typeof rating.assessmentId === 'string' ? rating.assessmentId : null;
               const sourceAssessmentVersion = 'assessmentVersion' in rating && typeof rating.assessmentVersion === 'number' ? rating.assessmentVersion : null;
