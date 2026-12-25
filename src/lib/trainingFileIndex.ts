@@ -1,0 +1,70 @@
+// Compact, script-free shortcut index for the actual authored training files
+// placed in either ZIP. No learner snapshot or current-site URLs belong here.
+export const TRAINING_FILE_INDEX_PATH = 'resources/training-files.html';
+
+const groups = [
+  { id: 'core-files', title: 'ملفات المختبرات الأساسية المستقلة', note: 'اقرأ شرح المختبر ومتطلبات الأداة قبل فتح الملف أو تشغيل نسخة تدريبية منه يدويًا.' },
+  { id: 'core-packs', title: 'حزم مصادر المختبرات الأساسية', note: 'اسم ZIP هو اسم التنزيل على الموقع. داخل هذه الحزمة المصادر مفكوكة؛ الرابط يفتح README، لا ملف ZIP آخر ولا مشروعًا جاهزًا للتشغيل.' },
+  { id: 'diagram-files', title: 'مصادر تمارين المخططات', note: 'ملفات نصية تعليمية، لا تتضمن محرّك التصيير. مصادر المناظير الأخرى تجدها داخل الدرس.' },
+  { id: 'production-files', title: 'ملفات مختبرات الإنتاج الإضافية', note: 'Python 3.11+ مع المكتبات القياسية؛ اقرأ دليل الكود والمخرجات المتوقعة أولًا. المحاضرة التفاعلية غير مرفقة.' },
+  { id: 'production-worksheets', title: 'قوالب محاضرات الإنتاج الفارغة', note: 'قوالب للتعبئة وليست نتائج تدريب أو فحوصًا منجزة.' },
+  { id: 'training-log', title: 'سجل التدريب المشترك', note: 'قالب فارغ؛ احتفظ بنسخة لكل تشغيل، وسجّل المتوقع والمرصود منفصلين.' },
+] as const;
+
+export type TrainingFileIndexEntry = {
+  kind: typeof groups[number]['id'];
+  filename: string; label: string; path: string;
+  explanation?: { path: string; label: string };
+};
+
+function escape(value: string) {
+  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function localHref(path: string) { return '../' + escape(path); }
+
+export function renderTrainingFileIndex(entries: readonly TrainingFileIndexEntry[], includeCourseIndex: boolean) {
+  const availableGroups = groups.flatMap(group => {
+    const files = entries.filter(entry => entry.kind === group.id)
+      .sort((a, b) => a.filename.localeCompare(b.filename, 'en') || a.path.localeCompare(b.path, 'en'));
+    return files.length ? [{ ...group, files }] : [];
+  });
+  const jump = '<a class="action" href="#training-file-groups">ارجع لفهرس الأنواع</a>';
+  return `<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>اختصار أسماء ملفات التدريب</title>
+<style>
+:root { color-scheme: light dark; }
+body { font: 1rem/1.75 system-ui,sans-serif; padding:1rem; margin:0; }
+main { max-width:64rem; margin:auto; }
+h1 { font-size:clamp(1.45rem,5vw,2.2rem); line-height:1.5; }
+h2 { font-size:1.2rem; }
+p,h1,h2,li,a { overflow-wrap:anywhere; }
+:focus-visible, :target { outline:2px solid currentColor; outline-offset:2px; }
+:target { scroll-margin-block-start:.5rem; }
+.action { display:inline-flex; box-sizing:border-box; align-items:center; flex-wrap:wrap; min-inline-size:44px; min-block-size:44px; max-inline-size:100%; gap:.25rem; border:1px solid GrayText; border-radius:.45rem; padding:.35rem .5rem; }
+nav ul,.file-grid { list-style:none; padding:0; display:grid; gap:.5rem; grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr)); }
+nav .action { display:flex; block-size:100%; }
+section { margin-block:1.25rem; border:1px solid GrayText; border-radius:.6rem; padding:.75rem; }
+.file-grid li { display:flex; flex-direction:column; gap:.35rem; border:1px solid GrayText; padding:.5rem; border-radius:.45rem; min-inline-size:0; }
+.file-grid p { font-size:.85rem; margin:0; }
+.filename { display:flex; font-family:monospace; font-size:.87rem; font-weight:700; text-align:left; justify-content:flex-end; }
+.filename bdi { max-inline-size:100%; overflow-wrap:anywhere; }
+.context { font-size:.85rem; margin-block-start:auto; }
+@media (max-width:380px) { .filename { font-size:.75rem; padding-inline:.35rem; } }
+.notice { border:1px solid GrayText; padding:.6rem; border-radius:.45rem; }
+</style></head><body><main>
+<header><h1>اختصار أسماء ملفات التدريب</h1>
+<p>هذا فهرس سريع لـ <bdi dir="ltr"><strong>${entries.length}</strong></bdi> مدخلًا من مواد التدريب المرفقة فقط، وليس فهرس الدروس الكامل أو كل ملفات الحزمة.</p>
+<p class="notice">فكّ الحزمة كاملة وافتح هذه الصفحة من المجلد الناتج. استخدم بحث المتصفح (<bdi dir="ltr">Ctrl+F / ⌘+F</bdi> أو «بحث في الصفحة») باسم الملف كاملًا، أو اختَر نوع الملف من الفهرس. يعمل بلا اتصال وبلا JavaScript. مجرد فتح الفهرس لا يشغّل أي مختبر. افتح ملف HTML التدريبي بعد قراءة الشرح؛ قد تعمل تفاعلاته في المتصفح عند فتحه. ملفات الطرفية تحتاج تشغيلًا يدويًا. وجود الملفات لا يعني أن أدوات التشغيل جاهزة.</p>
+${includeCourseIndex ? '<a class="action" href="../index.html">ارجع لفهرس مواد المسار</a>' : '<p>هذا الاختصار مرفق في الحزمة الشخصية أيضًا. لا يعرض أي سجلات أو تخصيصات، ولا يوجد فيها فهرس مواد كامل.</p>'}
+<nav id="training-file-groups" tabindex="-1" aria-label="أنواع ملفات التدريب المرفقة"><ul>${availableGroups.map(group => `<li><a class="action" href="#${group.id}">${group.title} (<bdi dir="ltr">${group.files.length}</bdi>)</a></li>`).join('\n')}</ul></nav>
+</header>
+${availableGroups.map(group => `<section aria-labelledby="${group.id}"><h2 id="${group.id}" tabindex="-1">${group.title} (${group.files.length})</h2><p>${group.note}</p>
+<ul class="file-grid">${group.files.map(entry => `<li data-training-kind="${entry.kind}">
+<a class="action filename" href="${localHref(entry.path)}" aria-label="${entry.kind === 'core-packs' ? 'افتح تعليمات حزمة المصادر: ' : 'افتح الملف: '}${escape(entry.filename)}"><bdi dir="ltr">${escape(entry.filename)}</bdi></a>
+<p>${escape(entry.label)}${entry.kind === 'core-packs' ? ' · تعليمات README' : ''}</p>
+${entry.explanation ? `<a class="action context" href="${localHref(entry.explanation.path)}" aria-label="${escape(entry.explanation.label)}">${entry.kind === 'production-files' ? 'اقرأ دليل المختبر' : 'افتح الشرح'}</a>` : ''}
+</li>`).join('\n')}</ul>${jump}</section>`).join('\n')}
+</main></body></html>\n`;
+}

@@ -1,3 +1,4 @@
+import { TRAINING_FILE_INDEX_PATH } from '@/src/lib/trainingFileIndex';
 import { PRODUCTION_SUPPLEMENT_READER_PATH, PRODUCTION_SUPPLEMENT_READER_RESOURCE } from '@/src/lib/productionSupplementReader';
 import { PRODUCTION_HANDOFF_LAB_RESOURCE, PRODUCTION_HANDOFF_LAB_SOURCE } from '@/src/data/productionHandoffLab';
 import { PRODUCTION_INCIDENT_LAB_RESOURCE, PRODUCTION_INCIDENT_LAB_SOURCE } from '@/src/data/productionIncidentLab';
@@ -338,7 +339,19 @@ test('both archives include the exact blank course drafts separately from refere
     });
     assert.equal(files.filter(file => /^course\/topics\/[^/]+\/labs\/[^/]+$/.test(file.path)).length, 53);
     assert.equal(new Set(files.filter(file => /^course\/topics\/[^/]+\/build-sources\//.test(file.path)).map(file => file.path.split('/').slice(0, 4).join('/'))).size, 3);
+    const finder = readTextFile(files, TRAINING_FILE_INDEX_PATH);
+    assert.deepEqual(availability.trainingFileIndex, { path: TRAINING_FILE_INDEX_PATH, entries: 76, scope: 'authored-training-file-shortcuts' });
+    assert.equal((finder.match(/data-training-kind=/g) ?? []).length, 76);
+    for (const [kind, count] of Object.entries({ 'core-files': 53, 'core-packs': 3, 'diagram-files': 5, 'production-files': 7, 'production-worksheets': 7, 'training-log': 1 })) {
+      assert.equal(finder.match(new RegExp(`data-training-kind="${kind}"`, 'g'))?.length, count);
+    }
+    assert.doesNotMatch(finder, /<script\b|<form\b|href="https?:|learner-data\/|prompts\/customized\//);
+    assert.equal(finder.includes('../index.html'), files.some(file => file.path === 'index.html'));
+    const hrefs = [...finder.matchAll(/href="\.\.\/([^"#]+)(?:#[^"]+)?"/g)].map(match => match[1]);
+    for (const path of hrefs) assert.ok(files.some(file => file.path === path), path);
+    assert.match(finder, /href="\.\.\/course\/topics\/nextjs-app-router\/build-sources\/README\.md" aria-label="افتح تعليمات حزمة المصادر: next-layout-lab-sources\.zip"/);
     const readme = readTextFile(files, 'README.md');
+    assert.ok(readme.includes(TRAINING_FILE_INDEX_PATH));
     assert.match(readme, /أمثلة المختبرات الأساسية المرفقة: 56/);
     assert.match(readme, /ملفات تدريب أساسية مستقلة: 53/);
     assert.match(readme, /حزم مصادر تحتاج مشروع تدريب مهيأ: 3/);
@@ -730,6 +743,10 @@ test('local lab indexes reference included lesson targets and only reviewed stan
     coreExamplesWithoutSeparateDownload: 0, productionSupplementFiles: 7,
     productionWorksheetFiles: 7, sharedTrainingLogFiles: 1,
   });
+  assert.deepEqual(partialAvailability.trainingFileIndex, { path: TRAINING_FILE_INDEX_PATH, entries: 15, scope: 'authored-training-file-shortcuts' });
+  const partialFinder = readTextFile(partial, TRAINING_FILE_INDEX_PATH);
+  assert.doesNotMatch(partialFinder, /data-training-kind="core-files"|quantity_lab.py/);
+  assert.equal((partialFinder.match(/data-training-kind=/g) ?? []).length, 15);
   assert.match(readTextFile(partial, 'README.md'), /أمثلة المختبرات الأساسية المرفقة: 0/);
   assert.match(readTextFile(partial, 'README.md'), /ملفات مختبرات الإنتاج الإضافية: 7/);
   const missingFile = { ...python, htmlContent: python.htmlContent.replace('>quantity_lab.py<', '>unreviewed.py<') };

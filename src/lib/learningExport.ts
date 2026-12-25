@@ -1,3 +1,5 @@
+import { TRAINING_FILE_INDEX_PATH, renderTrainingFileIndex, type TrainingFileIndexEntry } from './trainingFileIndex';
+import { diagramDownloadFiles } from '@/src/data/diagramDownloadLookup';
 import { PRODUCTION_SUPPLEMENT_READER_PATH, PRODUCTION_SUPPLEMENT_READER_RESOURCE, PRODUCTION_SUPPLEMENT_READER_ENTRIES, productionSupplementReaderAnchor, renderProductionSupplementReader } from './productionSupplementReader';
 import { ARCHIVE_PRODUCTION_SUPPLEMENT_ID, PRODUCTION_SUPPLEMENT_DIRECTORY_ENTRIES } from '@/src/data/productionSupplementDirectory';
 import { PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS, PROMPT_ARCHIVE_KEEP_TEXT, promptArchiveScope } from './promptArchiveScope';
@@ -821,7 +823,47 @@ function buildCourseMaterialContents(
     externalVideosNotDownloaded: externalVideos,
     learnerProjectFilesNotAccessible: true,
   };
-  return { files, availability };
+  // Project a compact filename list strictly from material paths already
+  // assembled. Pack labels lead to their included README, never a fictitious ZIP.
+  const actualPaths = new Set(files.map(file => file.path));
+  const topicLabel = (slug: string) => {
+    const topic = includedTopics.get(slug);
+    return topic ? `موضوع ${topic.number}: ${topic.title}` : slug;
+  };
+  const explanation = (slug: string, anchor?: string) => ({
+    path: `course/topics/${slug}/lesson.html${anchor ? '#' + anchor : ''}`,
+    label: 'افتح شرح: ' + topicLabel(slug),
+  });
+  const entries: TrainingFileIndexEntry[] = [
+    ...[...availability.includedStandaloneBrowserLabs, ...availability.includedStandalonePythonLabs, ...availability.includedStandaloneNodeLabs,
+      ...availability.includedStandaloneBashLabs, ...availability.includedStandaloneFrameworkLabs, ...availability.includedStandaloneComposeLabs].map(file => ({
+      kind: 'core-files' as const, filename: file.filename, path: file.path, label: topicLabel(file.topicSlug),
+      explanation: explanation(file.topicSlug, file.anchor),
+    })),
+    ...sourcePacks.map(pack => ({
+      kind: 'core-packs' as const, filename: pack.filename, path: buildLabSourcePackArchiveRoot(pack) + '/README.md',
+      label: topicLabel(pack.slug), explanation: explanation(pack.slug, pack.anchor),
+    })),
+    ...[...availability.includedAuthoredMermaidExercises, ...availability.includedPlantUmlTrainingSources].map(file => {
+      const filename = file.path.split('/').at(-1)!;
+      const topic = includedTopics.get(file.topicSlug);
+      const target = topic ? diagramDownloadFiles(topic).find(item => item.filename === filename)?.anchor : undefined;
+      return { kind: 'diagram-files' as const, filename, path: file.path, label: topicLabel(file.topicSlug), explanation: explanation(file.topicSlug, target) };
+    }),
+    ...PRODUCTION_SUPPLEMENT_READER_ENTRIES.map(item => ({
+      kind: 'production-files' as const, filename: item.resource.filename, path: item.resource.path,
+      label: `محاضرة ${item.resource.lesson}: ${item.title}`,
+      explanation: { path: PRODUCTION_SUPPLEMENT_READER_PATH + '#' + item.readerAnchor, label: 'اقرأ دليل مختبر المحاضرة ' + item.resource.lesson },
+    })),
+    ...productionWorksheetResources.map(item => ({
+      kind: 'production-worksheets' as const, filename: item.filename, path: item.path, label: `محاضرة ${item.lesson}: ${item.title}`,
+    })),
+    { kind: 'training-log', filename: localLabLogResource.filename, path: localLabLogResource.path, label: 'نسخة فارغة لكل تجربة' },
+  ];
+  const directoryEntries = entries.filter(entry => actualPaths.has(entry.path)).map(entry =>
+    entry.explanation && !actualPaths.has(entry.explanation.path.split('#')[0]) ? { ...entry, explanation: undefined } : entry);
+  files.push({ path: TRAINING_FILE_INDEX_PATH, contents: renderTrainingFileIndex(directoryEntries, groups !== undefined) });
+  return { files, availability: { ...availability, trainingFileIndex: { path: TRAINING_FILE_INDEX_PATH, entries: directoryEntries.length, scope: 'authored-training-file-shortcuts' } } };
 }
 
 function worksheetSummaryId(lesson: number) {
@@ -971,6 +1013,7 @@ ${numberIndex ? '<a class="back-link" href="#archive-number-index">ارجع لف
 <p>فكّ ضغط الحزمة أولًا واترك المجلدات في أماكنها. هذه روابط لقراءة الدروس من الملفات المحلية. ما هو مرفق في الحزمة يفتح كملف محلي. إذا ظهر «على الموقع» داخل درس، افتح المسار المذكور من موقع المسار.</p>
 ${includePracticeSheet ? `<aside class="archive-group" aria-label="بداية اختيارية"><a class="back-link" href="${archivePracticeSheet.path}">${archivePracticeSheet.title}</a><p>تمرين قصير على دليل اختبار واحد، مع مساحة للكتابة على الورق.</p></aside>` : ''}
 ${starterLabs.length ? '<aside class="archive-group" aria-label="أول مختبر"><a class="back-link" href="#archive-first-lab">ابدأ بمختبر صغير حسب الأداة المتوفرة</a><p>اختَر تجربة واحدة من المختبرات المرفقة. ما بتحتاج مشروعًا كاملًا للبدء.</p></aside>' : ''}
+<p><a class="back-link" href="./${TRAINING_FILE_INDEX_PATH}">افتح اختصار أسماء ملفات التدريب</a> للوصول لاسم ملف محدد بلا فتح الشروحات واحدًا واحدًا.</p>
 <nav id="archive-section-nav" class="archive-section-nav" tabindex="-1" aria-label="أقسام الحزمة">
 <ul class="section-links"><li><a href="#archive-resource-scope">شو بيفتح بدون نت؟</a></li>
 <li><a href="#drafts">مسودات <bdi dir="ltr">Markdown</bdi></a></li>
@@ -1225,6 +1268,7 @@ export function buildCourseMaterialsExportFiles(
         ...trainingInventoryReadme(availability.trainingInventory),
         '## من وين تبدأ؟',
         '',
+        '- اختصار أسماء ملفات التدريب في `' + TRAINING_FILE_INDEX_PATH + '`؛ استخدم بحث المتصفح باسم الملف بعد فك الضغط. هذه روابط محلية للملفات المرفقة فقط.',
         '- فكّ ضغط الحزمة وافتح `index.html` للتنقل بين مجموعات الدروس. داخل الدرس تلاقي روابط للدروس المرفقة قبله وبعده وروابط ترجعك لنفس الدرس أو لمجموعته في الفهرس. تجد `lesson.html` و`learning-summary.md` لكل موضوع داخل `course/topics/<topic-slug>/`.',
         ...(includePracticeSheet ? [`- إذا بدك تبدأ بتطبيق واحد، افتح \`${archivePracticeSheet.path}\`: تمرين قصير قابل للطباعة.`] : []),
         '- افتح مسودات Markdown من الفهرس أو في `resources/project-drafts/`. هي ملفات بداية فارغة من بيانات مشروعك، وليست القوالب المرجعية الأربعة عشر.',
@@ -1321,6 +1365,7 @@ export function buildLearningExportFiles(
       ...supplementReadmeLines,
       '- سجل المختبر الفارغ المشترك للتدريب الأساسي والإضافي في ' + localLabLogResource.path + '؛ سجّل المرصود مستقلًا عن دليل مشروعك.',
       '- دليل قراءة مختبرات الإنتاج السبعة: `' + PRODUCTION_SUPPLEMENT_READER_PATH + '`. فيه الكود والمخرجات المتوقعة فقط وفهرس داخلي، بدون سجلاتك أو تخصيصاتك. افتحه بلا شبكة بعد فك الضغط.',
+      '- اختصار أسماء ملفات التدريب في `' + TRAINING_FILE_INDEX_PATH + '`؛ فهرس أسماء الملفات المرفقة فقط، بلا سجلات شخصية. استخدم بحث المتصفح بعد فك الضغط.',
       '- الدروس المرفقة مجمّعة داخل `course/topics/`. فهرس `index.html` خاص بحزمة مواد المسار فقط، ومش مرفق بهالحزمة.',
       '- ملفات التدريب المرفقة في مجلدات labs داخل الدروس، وحزم مصادر البناء في build-sources عند توفرها. اقرأ تعليمات الدرس وجهّز الأدوات قبل تشغيل أي ملف في مجلد تدريب مستقل. إذا لم يُرفق مصدر مستقل، اتبع تعليمات نسخ الكود من الشرح.',
       ...(availability.includedLabEvidenceStudentWorksheet && availability.includedLabEvidenceHostCard ? labEvidenceArchiveReadmeLines : []),
