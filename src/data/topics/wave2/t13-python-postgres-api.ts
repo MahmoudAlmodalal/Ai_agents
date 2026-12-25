@@ -209,6 +209,99 @@ for literal, expected in cases:
     <!-- reader-example-return:python-type-hints-lab -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="python-decimal-policy-proof">
+    <h4 id="python-decimal-policy-proof" class="text-lg font-black">مختبر: نفس القياسات، مجموع مختلف بعد التقريب</h4>
+    <p class="mt-2 leading-7">في مشروع تدريبي افترض قياسات وزن بالكيلوغرام (kg)، محفوظة بدقة حتى ثلاث خانات عشرية، وعرض التقرير بخانتين. هذه ليست قاعدة BorrowHub أو قاعدة عامة لكل القياسات. الأعداد من نوع float ثنائية التقريب؛ أحيانًا يكون الفرق غير ظاهر في الشاشة لكنه يؤثر على المقارنة. استخدم Decimal من النص الأصلي عندما يتطلب العقد حسابًا عشريًا محددًا، واتفق على الوحدة والدقة والحدود وسياسة التقريب قبل كتابة الحساب.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>تقريب كل سطر ثم جمعه</strong><p><bdi dir="ltr"><code>1.005 → 1.01</code></bdi> لكل قياس، فيظهر مجموع السطرين 2.02 kg.</p></div>
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>جمع المصدر ثم تقريب المجموع</strong><p><bdi dir="ltr"><code>1.005 + 1.005 = 2.010 → 2.01</code></bdi> kg. الصفوف المعروضة بخانتين وحدها قد لا تجمع لنفس الإجمالي؛ وضّح سياسة التقرير ولا تغيّر المصدر لتجبر التطابق.</p></div>
+    </div>
+    <p class="mt-3 leading-7">الحالتان تستخدمان هنا نفس طريقة التقريب ROUND_HALF_UP إلى 0.01، لكن توقيت التقريب هو المختلف. انسخ المثال إلى <bdi dir="ltr"><code>decimal_policy_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python decimal_policy_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). نختار عقدًا نصيًا محدودًا بحدود 0 إلى 999.999، ولا نقبل أعداد JSON أو قيمًا غير منتهية أو صيغًا أسية أو كسورًا بأكثر من ثلاث خانات في هذا العقد. هذا قرار المثال فقط، لا حظر عام على الأعداد الرقمية أو الصيغة الأسية.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · decimal_policy_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر سياسة التقريب">نسخ الكود</button></div>
+      <pre class="code-content"><code>from decimal import Decimal, ROUND_HALF_UP, localcontext
+import re
+
+# Fictional measurement contract: kg, text, 1-3 integer digits,
+# optional 1-3 fractional digits; 0 through 999.999.
+def read_kg(raw):
+    if type(raw) is not str or len(raw) &gt; 7:
+        raise ValueError("expected bounded decimal text")
+    if re.fullmatch(r"[0-9]{1,3}([.][0-9]{1,3})?", raw) is None:
+        raise ValueError("invalid decimal text")
+    return Decimal(raw)
+
+with localcontext() as ctx:
+    ctx.prec = 28  # Enough for all small fixtures here.
+    float_sum = 0.1 + 0.2
+    exact_sum = read_kg("0.1") + read_kg("0.2")
+    assert float_sum != 0.3
+    assert exact_sum == Decimal("0.3")
+    assert Decimal(0.1) != Decimal("0.1")
+    print("float sum:", repr(float_sum))
+    print("decimal sum:", exact_sum)
+    print("Decimal from float matches text:", Decimal(0.1) == Decimal("0.1"))
+
+    rows = [read_kg("1.005"), read_kg("1.005")]
+    def display_kg(value):
+        return value.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+    # Same stored inputs, two different reporting policies.
+    rounded_rows = [display_kg(row) for row in rows]
+    sum_of_rounded = sum(rounded_rows, Decimal("0"))
+    rounded_total = display_kg(sum(rows, Decimal("0")))
+    assert rounded_rows == [Decimal("1.01"), Decimal("1.01")]
+    assert sum_of_rounded == Decimal("2.02")
+    assert rounded_total == Decimal("2.01")
+    assert rows == [Decimal("1.005"), Decimal("1.005")]
+    print("rounded rows:", *rounded_rows)
+    print("round each then sum:", sum_of_rounded)
+    print("sum originals then round:", rounded_total)
+    print("originals unchanged:", *rows)
+
+    cases = [
+        ("zero", "0", Decimal("0")),
+        ("max", "999.999", Decimal("999.999")),
+        ("too large", "1000", None),
+        ("too precise", "0.0001", None),
+        ("negative", "-0.1", None),
+        ("not finite", "NaN", None),
+        ("exponent", "1e2", None),
+        ("boolean", True, None),
+        ("JSON number", 0.1, None),
+    ]
+    for label, raw, expected in cases:
+        try:
+            actual = read_kg(raw)
+        except ValueError:
+            actual = None
+        assert actual == expected, label
+        print(label + ":", "reject" if actual is None else "accept " + str(actual))</code></pre>
+    </div>
+    <details class="mt-3 -mx-1 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:mx-0 sm:p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتائج الدقة والتقريب المتوقعة</summary>
+      <pre dir="ltr" class="overflow-x-auto whitespace-pre-wrap break-words text-left text-sm leading-6" aria-label="مخرجات سياسة التقريب المتوقعة">float sum: 0.30000000000000004
+decimal sum: 0.3
+Decimal from float matches text: False
+rounded rows: 1.01 1.01
+round each then sum: 2.02
+sum originals then round: 2.01
+originals unchanged: 1.005 1.005
+zero: accept 0
+max: accept 999.999
+too large: reject
+too precise: reject
+negative: reject
+not finite: reject
+exponent: reject
+boolean: reject
+JSON number: reject</pre>
+      <p class="mt-2 leading-7">تحويل float إلى Decimal لاحقًا لا يستعيد بالضرورة القيمة العشرية المقصودة. هنا اختبرنا التحقق من قيمة النص وحدوده، واحتفظنا بالقياسين الأصليين عند التقريب. النتيجة 2.02 تختلف عن 2.01 لأن توقيت التقريب مختلف؛ لا تختَر السياسة فقط لأن رقمًا بدا مناسبًا في هذه العينة.</p>
+    </details>
+    <p class="mt-3 leading-7">في مشروعك وثّق نوع الحقل ووحدة القياس ودقة الإدخال والتخزين والعرض وحدوده وطريقة وموضع التقريب، واختبر حدود العقد ونتائج السير من الإدخال إلى التقرير. إذا احتجت عقدًا مختلفًا، اختبر محلل الإدخال المناسب بدل تحويله إلى float قبل Decimal. الدقة 28 تكفي لهذه العينات الصغيرة فقط. لم نختر مخططًا أو نختبر API أو PostgreSQL أو تقريرًا فعليًا، ولا يعني الحساب وحده دقة جهاز القياس. <a href="#python-type-hints-lab" class="inline-flex min-h-[44px] items-center font-bold underline">راجع فحص نوع الإدخال وقت التشغيل</a>.</p>
+    <!-- reader-example-return:python-decimal-policy-proof -->
+  </section>
+
   <!-- 2. Virtual Environments & Dependency Management -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">2. البيئة الافتراضية المعزولة وإدارة الاعتماديات</h3>
@@ -1913,7 +2006,7 @@ export const t13Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt', 'diagram'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 4,
+    codeSnippetCount: 5,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic38PythonHtml),
     htmlContent: topic38PythonHtml,

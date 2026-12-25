@@ -1582,7 +1582,7 @@ test('rubric directory lists only actually packaged blank sheets and returns to 
 test('topic 38 historical run is a limited rubric teaching example rather than a filled learner worksheet',()=>{
   const topic=getAllTopics().find(item=>item.slug===QUANTITY_LAB_EVIDENCE.slug)!;
   const content=getTopicLearningContent(topic.slug)!;
-  assert.equal(content.contentVersion,6);
+  assert.equal(content.contentVersion,7);
   assert.deepEqual(content.practicalAssessment.criteria.map(criterion=>criterion.name),['إعادة البيئة','حد الأسرار']);
   assert.equal(content.sections.find(section=>section.heading===QUANTITY_RUBRIC_BRIDGE.heading)?.body,QUANTITY_RUBRIC_BRIDGE.paragraphs.join('\n\n'));
   const sheet=rubricEvidenceWorksheet(topic,content)!;
