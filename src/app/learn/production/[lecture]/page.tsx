@@ -26,6 +26,7 @@ import { DraftSourceLab } from '../DraftSourceLab';
 import { CleanGuideLab } from '../CleanGuideLab';
 import { RollbackCompatibilityLab } from '../RollbackCompatibilityLab';
 import { IncidentCoverageLab } from '../IncidentCoverageLab';
+import { HandoffEvidenceLab } from '../HandoffEvidenceLab';
 
 type Props = { params: Promise<{ lecture: string }> };
 
@@ -152,7 +153,7 @@ export default async function ProductionLessonPage({ params }: Props) {
         {lesson.number === 17 && <><CleanStartExample /><CleanGuideLab /></>}
         {lesson.number === 18 && <><ReleaseDecisionPractice /><RollbackCompatibilityLab /></>}
         {lesson.number === 19 && <><IncidentRateExample /><IncidentCoverageLab /><IncidentRunbookTemplate /></>}
-        {lesson.number === 20 && <><ThreeMinuteDemo /><DemoCaseStudyTemplate /></>}
+        {lesson.number === 20 && <><ThreeMinuteDemo /><HandoffEvidenceLab /><DemoCaseStudyTemplate /></>}
 
         {worksheet && <div className={`${styles.actions} mt-3 no-print`}>
           <a href={`#${PRODUCTION_LAB_ID}`} className={styles.secondary}>بعد المثال: طبّق على مشروعك</a>

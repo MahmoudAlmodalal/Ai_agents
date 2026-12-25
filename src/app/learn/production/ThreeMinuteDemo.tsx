@@ -1,3 +1,4 @@
+import { PRODUCTION_HANDOFF_LAB_ID } from '@/src/data/productionSupplement';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import { DEMO_CASE_STUDY_ID, DEMO_FIRST_CARD_ID, DEMO_BLANK_ID, DEMO_EXAMPLES_ID, DEMO_FINAL_PAGE_NUMBER_ID, DEMO_STATUS_WITHOUT_COLOR_ID, QA_STUB_EXAMPLE_ID, RELEASE_FLAG_EXAMPLE_ID } from '@/src/lib/productionAnchors';
 import { DEMO_TIME_RANGES } from '@/src/lib/demoTiming';
@@ -251,6 +252,7 @@ export function ThreeMinuteDemo() {
           <p><strong>مثال افتراضي منفصل:</strong> في مجلد العمل، رابط <bdi dir="ltr"><code>evidence/save-check.pdf</code></bdi> في <bdi dir="ltr"><code>case-study.md</code></bdi> بيفتح الدليل لحالة <bdi dir="ltr"><code>QA-24</code></bdi>. المراجع فكّ الحزمة في مجلد جديد: ملف دراسة الحالة موجود والرابط قابل للضغط، بس ملف الدليل نفسه مش ضمن الحزمة.</p>
           <p>سجّل «الدليل متاح عند المؤلف؛ مسار الوصول من الحزمة المسلّمة فشل». هذا مش دليل إن نتيجة الاختبار غلط، لكنه يعني إن المراجع ما قدر يتحقق منها من اللي استلمه. فحص المجلد الأصلي ما بفحص الملفات اللي وصلت للمراجع.</p>
           <p>إذا مسموح تسلّم الدليل، ضمّن النسخة المصرّح بها فقط، وافتح الرابط من الحزمة النهائية بعد استخراجها في مجلد منفصل. تحقّق من الحالة الصحيحة داخل الملف، مش وجود ملف بنفس الاسم بس. إذا ما في نسخة مسموح بمشاركتها، اذكر القيد بدل نسخ مجلد الأدلة كاملًا. ما استخرجنا حزمة فعلية في المثال.</p>
+          <a className={styles.secondary} href={`#${PRODUCTION_HANDOFF_LAB_ID}`}>جرّب مختبر Python لفحص بايتات ومرجع الدليل</a>
           <a href="/learn/production/17#clean-start-delivered-archive" className={styles.secondary}>راجع مثال الفحص من الحزمة بدل مجلد العمل</a>
           <a href={`#${DEMO_CASE_STUDY_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق دليل الحزمة</a>
         </section>

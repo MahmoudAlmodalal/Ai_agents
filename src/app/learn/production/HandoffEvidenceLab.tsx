@@ -1,0 +1,40 @@
+import {
+  PRODUCTION_HANDOFF_LAB_FILENAME, PRODUCTION_HANDOFF_LAB_ID,
+  PRODUCTION_HANDOFF_LAB_SOURCE, PRODUCTION_HANDOFF_LAB_OUTPUT, PRODUCTION_HANDOFF_LAB_URL,
+} from '@/src/data/productionHandoffLab';
+import { DEMO_CASE_STUDY_ID } from '@/src/lib/productionAnchors';
+import { ProductionSupplementFragment } from './ProductionSupplementFragment';
+import styles from './production.module.css';
+
+export function HandoffEvidenceLab() {
+  return <section className={styles.workedTrace} aria-labelledby={PRODUCTION_HANDOFF_LAB_ID}>
+    <ProductionSupplementFragment id={PRODUCTION_HANDOFF_LAB_ID} />
+    <h3 id={PRODUCTION_HANDOFF_LAB_ID} tabIndex={-1} className={styles.jumpTarget}>مختبر إضافي: افحص الدليل في الحزمة اللي رح تسلّمها</h3>
+    <p>ملف Python يصنع سبع حزم ZIP اصطناعية في الذاكرة ويقرأ الملف المسمّى <bdi dir="ltr"><code>evidence.json</code></bdi> من كل حزمة. المرجع المطلوب في التدريب: النسخة <bdi dir="ltr"><code>build-B-training</code></bdi> وحالة <bdi dir="ltr"><code>SAVE-04</code></bdi>. هذا مختبر إضافي للمحاضرة 20، منفصل عن المختبرات الأساسية والقوالب.</p>
+    <dl className={styles.concepts}>
+      <div><dt>وجود الملف وبصمته</dt><dd>نقرأ العضو المقصود بالاسم من الحزمة نفسها ونقارن بصمة <bdi dir="ltr">SHA-256</bdi> بمرجع البايتات قبل التجهيز. الاسم وحده لا يكفي.</dd></div>
+      <div><dt>مرجع الدليل</dt><dd>حتى إذا تطابقت البايتات، افتح معلومات النسخة ومعرّف الحالة. ملف صحيح من نسخة A أو حالة ثانية لا يدعم الادعاء عن B وSAVE-04.</dd></div>
+      <div><dt>النتيجة المدوّنة</dt><dd>اقرأ <bdi dir="ltr">PASS / FAIL / NOT_RUN</bdi> كما وردت في الملف. مطابقة الملف والمرجع لا تغيّر نتيجة الاختبار ولا تثبت صحّة ما كُتب فيه.</dd></div>
+    </dl>
+    <ol className="list-decimal space-y-1 ps-6">
+      <li>اقرأ الحالات والمرجع، وتوقّع أيها يسمح بمراجعة التقرير المطلوب.</li>
+      <li>نزّل الملف إلى مجلد تدريب مستقل. Python 3.11+ مع مكتباته القياسية يكفي. شغّل يدويًا <bdi dir="ltr"><code>python3 handoff_evidence_lab.py</code></bdi>. الحزم في الذاكرة، ولا يفتح ملفات مشروعك.</li>
+      <li>قارن حالة الملف وحالة المصدر والنتيجة المكتوبة منفصلة، ودوّن أي خطوة لم تصل إليها المراجعة.</li>
+    </ol>
+    <a className={`${styles.secondary} no-print`} href={PRODUCTION_HANDOFF_LAB_URL} download={PRODUCTION_HANDOFF_LAB_FILENAME} aria-label={`تنزيل مختبر حزمة الإنجاز: ${PRODUCTION_HANDOFF_LAB_FILENAME}`}>نزّل ملف التدريب <bdi dir="ltr" className="[overflow-wrap:anywhere]">{PRODUCTION_HANDOFF_LAB_FILENAME}</bdi></a>
+    <details className={styles.releaseAnswer}>
+      <summary>اقرأ كود المختبر قبل التشغيل</summary>
+      <pre className="overflow-x-auto whitespace-pre-wrap [overflow-wrap:anywhere] rounded-lg p-3 text-xs border border-[var(--border-color)]" dir="ltr" tabIndex={0} aria-label="كود مختبر حزمة الإنجاز"><code>{PRODUCTION_HANDOFF_LAB_SOURCE}</code></pre>
+    </details>
+    <details className={styles.releaseAnswer}>
+      <summary>قارن مع مخرجات التشغيل المتوقعة</summary>
+      <pre className="overflow-x-auto whitespace-pre-wrap [overflow-wrap:anywhere] rounded-lg p-3 text-xs border border-[var(--border-color)]" dir="ltr" tabIndex={0} aria-label="مخرجات مختبر حزمة الإنجاز">{PRODUCTION_HANDOFF_LAB_OUTPUT}</pre>
+      <p>ملف غائب أو متغيّر يوقف مراجعة المرجع؛ ملف مطابق من نسخة أقدم أو حالة ثانية لا يطابق المطلوب. الحالات الثلاث الأخيرة تطابق الملف والمرجع لكنها تحمل نتائج مدوّنة مختلفة. حتى <bdi dir="ltr">DECLARED_PASS</bdi> يعني «التقرير كتب نجاح»، وليس إن تجربة المشروع انشغّلت هون.</p>
+    </details>
+    <p><strong>حدّ الدليل:</strong> فحص البايتات والمرجع تم فعليًا على حزم وتقارير مصنوعة للتدريب؛ البصمة تحتاج مرجعًا موثوقًا ولا تثبت مصدر التقرير أو صحته أو إذن المشاركة. لا فيديو أو اختبار مشروع أو مراجعة صلاحيات مستلم أو قبول تسليم تم هنا. في مشروعك افحص الحزمة المسموح مشاركتها بصلاحية المراجع، وافتح موضع الدليل، ودوّن نتيجة الاختبار والعرض الحقيقيين منفصلين.</p>
+    <div className={styles.actions}>
+      <a className={styles.secondary} href="#demo-pin-evidence">ارجع لمثال تحديد موضع الدليل</a>
+      <a className={styles.secondary} href={`#${DEMO_CASE_STUDY_ID}`}>وثّق نتائج ودليل مشروعك في قالب ملف الإنجاز</a>
+    </div>
+  </section>;
+}
