@@ -566,6 +566,15 @@ export function DashboardExperience({ topics, promptRevision }: { topics: Dashbo
         <p className="text-[var(--text-muted)]"><strong>مواد المسار فقط:</strong> الدروس والبرومبتات الأصلية والقوالب، وملفات التدريب ومصادر المخططات وحزم مصادر البناء، بدون سجلاتك أو تخصيصاتك. أدوات التشغيل والاعتماديات تحتاج تجهيزًا منفصلًا حسب الشرح.</p>
         <p className="mt-1 text-[var(--text-muted)]"><strong>إذا نزّلت مواد المسار:</strong> فكّ ضغط الحزمة كاملة، وافتح <bdi dir="ltr"><code>index.html</code></bdi> من المجلد الناتج. خلّي المجلدات مع الفهرس؛ نقل الفهرس لحاله بيقطع روابط الملفات. الدروس المرفقة بتفتح من الجهاز، أما الروابط المكتوب عليها «على الموقع» والفيديوهات الخارجية فبتحتاج اتصالًا. اختَر «مختبرات التشغيل المحلي» لفتح الشرح وملف التدريب أو تعليمات حزمة المصادر المرفقة؛ فتح الفهرس لا يشغّل الكود.</p>
         <p className="mt-1 text-[var(--text-muted)]"><strong>إذا نزّلت الحزمة مع سجلاتك:</strong> بعد فك الضغط، ابدأ بملف <bdi dir="ltr"><code>README.md</code></bdi>. ملخّص النشاط في <bdi dir="ltr" className="[overflow-wrap:anywhere]"><code>learner-data/activity-summary.md</code></bdi>، وتفاصيل السجلات وحالة قراءتها في <bdi dir="ltr" className="[overflow-wrap:anywhere]"><code>learner-data/records.json</code></bdi>. فهرس مواد المسار مش مرفق بهالحزمة.</p>
+        <div className="mt-2 rounded-lg border border-[var(--border-color)] p-2 text-[var(--text-muted)]" data-testid="archive-local-index-help">
+          <p><strong>إذا بتدور على ملف معيّن بعد فكّ أي حزمة:</strong> افتح الملف من مدير الملفات داخل المجلد الناتج بالمتصفح، مش كرابط على الموقع. الفهارس الثلاثة بتشتغل بدون شبكة أو JavaScript:</p>
+          <ul className="mt-1 space-y-1">
+            <li>اسم ملف التدريب: <bdi dir="ltr" className="block [overflow-wrap:anywhere]"><code>resources/training-files.html</code></bdi></li>
+            <li>ورقة دليل التقييم الفارغة: <bdi dir="ltr" className="block [overflow-wrap:anywhere]"><code>resources/rubric-worksheets.html</code></bdi></li>
+            <li>مدخلات ومخرجات البرومبتات الأصلية: <bdi dir="ltr" className="block [overflow-wrap:anywhere]"><code>resources/prompt-documents.html</code></bdi></li>
+          </ul>
+          <p className="mt-1">الفهارس نفسها بلا سجلات شخصية، لكن وجودها في الحزمة الخاصة ما بيجعل مشاركة الحزمة آمنة. فتح الفهرس ما بيشغّل المختبرات.</p>
+        </div>
         <p className="mt-1 text-[var(--text-muted)]"><strong>الحزمة مع سجلاتي:</strong> تضيف سجلات هذا المتصفح، مثل محاولات الفحص والتقييمات وتخصيصات البرومبت اليدوية المحفوظة. إذا كتبت معلومات خاصة في تخصيص، ممكن تكون موجودة في الحزمة.</p>
         <p className="mt-1 text-[var(--text-muted)]">{PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS} {PROMPT_ARCHIVE_KEEP_TEXT}</p>
         <p className="mt-1 text-[var(--text-muted)]"><strong>ليش حذف ملف البرومبت مش كفاية؟</strong> نصّه ممكن يظل موجودًا في <bdi dir="ltr" className="[overflow-wrap:anywhere]"><code>learner-data/records.json</code></bdi>. لمشاركة مواد الدورة، <a href={`#${COURSE_MATERIALS_DOWNLOAD_ID}`} className={storageStatusLinkClass}>ارجع لخيار مواد المسار فقط</a>. إذا بدك تشارك دليلًا من شغلك، افصل الملف المسموح وراجعه قبل الإرسال.</p>
