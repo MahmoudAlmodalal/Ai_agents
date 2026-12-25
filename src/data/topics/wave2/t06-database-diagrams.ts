@@ -694,6 +694,116 @@ for (const [name, dbml, expected] of cases) {
     <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/database-review.md</code></bdi> سجّل قرار ERD ومصدره، النص المختبر، إصدار الأداة، مقتطف DDL الفعلي أو خطأ التصدير، والمطابقة والملاحظات. هذا تصدير PostgreSQL نصي محلي فقط؛ عرض المخطط وتوليد رابطه وتشغيل SQL أو migrations واختبار القيود داخل PostgreSQL لم تُنفّذ. لا تسجّل أيًا منها كمكتمل من هذه التجربة.</p>
     <!-- reader-example-return:dbml-relationship-local-lab -->
   </section>
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="dbml-composite-scope-proof">
+    <h4 id="dbml-composite-scope-proof" class="text-lg font-black">مفتاحان صحيحان منفصلان، هل العلاقة صحيحة؟</h4>
+    <p class="mt-2 leading-7">مثال اصطناعي مستقل عن BorrowHub: في نظام تجريبي، وافق فريق المتطلبات على أن المعدّة والفئة يجب أن تنتميا للمؤسسة نفسها. المؤسسة 1 موجودة والفئة 20 موجودة لكنها تخص المؤسسة 2. مرجع للمؤسسة ومرجع للفئة كل واحد لحاله لا يعبّر عن شرط التطابق بينهما.</p>
+    <p class="mt-2 leading-7">نقارن مصدرَي DBML لهما نفس الجداول. الأول يربط المؤسسة والفئة منفصلتين، والثاني يضيف مرجعًا مركبًا إلى الزوج <bdi dir="ltr"><code>(organization_id, id)</code></bdi> الذي عُرّف فريدًا في جدول الفئات. هذا اختيار مناسب لهذه القاعدة المفترضة فقط؛ لا تضف مؤسسات أو قيودًا لمشروعك إذا ما تطلبها النطاق.</p>
+    <p class="mt-2 leading-7"><strong>أول دليل: التصدير المحلي.</strong> استخدم نفس تجهيز Node.js 22+ و<bdi dir="ltr"><code>@dbml/core@13.1.1</code></bdi> في مجلد التدريب المستقل للمختبر السابق. انسخ هذا المقطع في ملف تدريبي جديد وشغّله يدويًا. يقارن خرج PostgreSQL النصي الفعلي من المصدّر، ولا يتصل بقاعدة بيانات.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Node.js · DBML export comparison</span><button class="copy-btn" type="button" aria-label="نسخ مثال تصدير المرجع المركب">نسخ</button></div>
+      <pre class="code-content"><code>const assert = require("node:assert/strict");
+const { exporter } = require("@dbml/core");
+
+const base = [
+  "Table organizations {",
+  "  id int [pk]",
+  "}",
+  "Table categories {",
+  "  id int [pk]",
+  "  organization_id int [not null]",
+  "  indexes { (organization_id, id) [unique] }",
+  "}",
+  "Table items {",
+  "  id int [pk]",
+  "  organization_id int [not null]",
+  "  category_id int [not null]",
+  "}",
+  "Ref: categories.organization_id &gt; organizations.id",
+  "Ref: items.organization_id &gt; organizations.id"
+].join("\\n");
+
+const split = 'Ref: items.category_id &gt; categories.id';
+const paired = 'Ref: items.(organization_id, category_id) &gt; categories.(organization_id, id)';
+const singleFK = 'FOREIGN KEY ("category_id") REFERENCES "categories" ("id")';
+const pairFK = 'FOREIGN KEY ("organization_id", "category_id") REFERENCES "categories" ("organization_id", "id")';
+
+for (const [name, ref, expectedPair] of [
+  ["split", split, false],
+  ["paired", paired, true]
+]) {
+  const sql = exporter.export(base + "\\n" + ref, "postgres");
+  const lines = sql.split("\\n").filter(line =&gt;
+    line.startsWith('ALTER TABLE "items" ADD FOREIGN KEY'));
+  const hasSingle = lines.some(line =&gt; line.includes(singleFK));
+  const hasPair = lines.some(line =&gt; line.includes(pairFK));
+  assert.equal(hasSingle, !expectedPair);
+  assert.equal(hasPair, expectedPair);
+  assert.ok(sql.includes('CREATE UNIQUE INDEX ON "categories" ("organization_id", "id")'));
+  console.log(name + ": single=" + hasSingle + " pair=" + hasPair);
+  console.log(lines.find(line =&gt; line.includes(expectedPair ? pairFK : singleFK)));
+}
+console.log("postgres-database-test=not-run");</code></pre>
+    </div>
+    <p class="mt-2 leading-7"><strong>ثاني دليل مستقل: سلوك الإدخال في SQLite.</strong> هذه كتابة SQL يدوية مكافئة لفكرة القيد، وليست تنفيذ DDL المصدّر لـPostgreSQL. المقطع التالي يعمل بذاكرة SQLite فقط مع التفعيل المقروء للقيد، على مؤسستين وفئتين اصطناعيتين؛ لا يستخدم بيانات أو أسرار مشروعك. المتوقع أن يُرفض الربط بين المؤسسة 1 والفئة 20 في حالة الزوج فقط، وأن يظل الربط الصحيح مقبولًا في الحالتين. انسخه إلى ملف مستقل وشغّله بـPython 3.11+ دون <bdi dir="ltr"><code>-O</code></bdi>. لا يوجد ملف تنزيل مستقل لهذين المقطعين.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / SQLite · manually written fixture</span><button class="copy-btn" type="button" aria-label="نسخ مثال الإدخال بالمرجع المركب">نسخ</button></div>
+      <pre class="code-content"><code>import sqlite3
+from contextlib import closing
+
+def trial(name, constraint, expected):
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.execute("PRAGMA foreign_keys = ON")
+        assert db.execute("PRAGMA foreign_keys").fetchone() == (1,)
+        db.executescript("""
+            CREATE TABLE organizations (id INTEGER PRIMARY KEY);
+            INSERT INTO organizations VALUES (1), (2);
+            CREATE TABLE categories (
+                id INTEGER PRIMARY KEY,
+                organization_id INTEGER NOT NULL REFERENCES organizations(id),
+                UNIQUE (organization_id, id)
+            );
+            INSERT INTO categories VALUES (10, 1), (20, 2);
+        """)
+        db.execute("CREATE TABLE items (id INTEGER PRIMARY KEY, "
+                   "organization_id INTEGER NOT NULL REFERENCES organizations(id), "
+                   "category_id INTEGER NOT NULL, " + constraint + ")")
+        statuses = []
+        for row in [(1, 1, 10), (2, 1, 20), (3, 2, 20)]:
+            try:
+                with db:
+                    db.execute("INSERT INTO items VALUES (?, ?, ?)", row)
+                statuses.append("accepted")
+            except sqlite3.IntegrityError:
+                statuses.append("rejected")
+        rows = db.execute("SELECT * FROM items ORDER BY id").fetchall()
+        assert statuses == expected
+        candidates = [(1, 1, 10), (2, 1, 20), (3, 2, 20)]
+        assert rows == [row for row, status in zip(candidates, expected)
+                        if status == "accepted"]
+        print(name, statuses, rows)
+
+trial("split", "FOREIGN KEY (category_id) REFERENCES categories(id)",
+      ["accepted", "accepted", "accepted"])
+trial("paired", "FOREIGN KEY (organization_id, category_id) "
+      "REFERENCES categories(organization_id, id)",
+      ["accepted", "rejected", "accepted"])</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] p-2 sm:p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">قارن التصدير ونتائج الإدخال المتوقعة</summary>
+      <p class="mt-2 leading-7">في التصدير نتوقع:</p>
+      <pre dir="ltr" class="max-w-full whitespace-pre-wrap text-left text-xs leading-6 [overflow-wrap:anywhere]" tabindex="0" aria-label="مخرجات مقارنة التصدير المتوقعة">split: single=true pair=false
+paired: single=false pair=true</pre>
+      <p>ونراجع سطرَي FOREIGN KEY الفعليين والفهرس الفريد. هذا دليل على النص المصدّر فقط.</p>
+      <div class="grid gap-2 text-sm leading-7 sm:grid-cols-2">
+        <div class="rounded-lg border border-[var(--border-color)] p-2"><strong>مرجعان منفصلان</strong><p>الإدخال <bdi dir="ltr" class="font-mono text-xs">(2, 1, 20)</bdi> مقبول في عينة SQLite؛ المؤسسة والفئة موجودتان كلٌّ وحده.</p></div>
+        <div class="rounded-lg border border-[var(--border-color)] p-2"><strong>المرجع المركب</strong><p>الإدخال <bdi dir="ltr" class="font-mono text-xs">(2, 1, 20)</bdi> مرفوض؛ الزوج <bdi dir="ltr" class="font-mono text-xs">(1, 20)</bdi> غير موجود. الإدخالان الصحيحان <bdi dir="ltr" class="font-mono text-xs">(1, 1, 10)</bdi> و<bdi dir="ltr" class="font-mono text-xs">(3, 2, 20)</bdi> يبقيان.</p></div>
+      </div>
+      <p class="mt-2">هذه توقعات؛ سجّل مخرجات تشغيلك الفعلية بدل نسخ التوقع كأنه نتيجة. التحقق من القيد ليس تحقق صلاحيات المستخدم أو عزل كل استعلام؛ افحص الأدوار وحدود القراءة والكتابة منفصلة.</p>
+    </details>
+    <p class="mt-2 leading-7">في تقرير المراجعة اذكر قاعدة النطاق من المتطلبات، المصدرين، سطر المرجع المركب والفهرس الفعليين، نتيجة المثال اليدوي أو لم يُنفّذ، وحالة تطبيق DDL المصدّر في قاعدة PostgreSQL المعزولة. لا تدّعِ تشغيل PostgreSQL أو تصيير dbdiagram.io أو صلاحيات مشروع الطالب من العينة. <a href="https://dbml.dbdiagram.io/docs/#relationships--foreign-key-definitions" target="_blank" rel="noopener noreferrer">مرجع صياغة المراجع المركبة في DBML</a>.</p>
+    <a href="#dbml-relationship-local-lab" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4">ارجع لفحص وجهة المرجع وسياسة الحذف</a>
+    <!-- reader-example-return:dbml-composite-scope-proof -->
+  </section>
 
   <!-- 5. Step-by-Step Guide for dbdiagram.io -->
   <div class="content-block mt-8">
@@ -1408,7 +1518,7 @@ export const t06Entries: TopicItem[] = [
     contentTypes: ['diagram', 'prompt', 'code', 'checklist'],
     diagramCount: 1,
     promptCount: 1,
-    codeSnippetCount: 2,
+    codeSnippetCount: 4,
     checklistCount: 5,
     readingTimeMinutes: calculateReadingTime(topic15Html),
     htmlContent: topic15Html,

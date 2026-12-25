@@ -39,7 +39,7 @@ export const TOPIC_DRAFTS_GROUP_A_06: TopicDraft[] = [
     ],
     sections: [
         { heading: 'المدخل: ERD قبل الصياغة', body: 'DBML وصف للمخطط وليس بديلاً عن قرار المجال أو SQL المنفذ. انقل الجداول والعلاقات بعد اعتماد المصدر.' },
-        { heading: 'تعريف الجداول والمراجع', body: 'اكتب `Table` وحقوله وخصائص المفاتيح، ثم أضف `Ref` للعلاقات. حافظ على أسماء وأنواع متسقة مع ERD.' },
+        { heading: 'تعريف الجداول والمراجع', body: 'اكتب `Table` وحقوله وخصائص المفاتيح، ثم أضف `Ref` للعلاقات. حافظ على أسماء وأنواع متسقة مع ERD.\n\nفي مثال افتراضي لقاعدة تفرض انتماء المعدة والفئة للمؤسسة نفسها، مرجعان منفصلان يمكن أن يقبلا مؤسسة وفئة موجودتين لكن الزوج غير صحيح. قارن تصدير DBML للمرجع المركب والفهرس الفريد المقابل. تجربة SQLite اليدوية توضح سلوك القيد في العينة فقط؛ ليست تشغيل DDL المصدّر لـPostgreSQL. هذا ليس قراراً بإضافة المؤسسات لمشروع الطالب أو ضمان صلاحيات المستخدم.' },
         { heading: 'التصيير والتصدير', body: 'احتفظ بمصدر DBML محلياً، ثم استخدم أداة تدعمه لعرض العلاقات وتصدير DDL ومراجعته. إذا تعذر تشغيل الأداة، سجّل التصيير والتصدير Not Run وغير مكتملين، ولا تستبدل تصديرها بترجمة يدوية.' },
     ],
     practicalSteps: [
@@ -124,7 +124,7 @@ const groupA06Content = buildReviewedGroup(TOPIC_DRAFTS_GROUP_A_06);
 
 export const LEARNING_CONTENT_GROUP_A_06: Record<string, TopicLearningContent> = {
   ...groupA06Content,
-  'dbml-dbdiagram-io': { ...groupA06Content['dbml-dbdiagram-io'], contentVersion: 3 },
+  'dbml-dbdiagram-io': { ...groupA06Content['dbml-dbdiagram-io'], contentVersion: 4 },
 };
 
 // Refresh the saved sequence lesson to include the acceptance versus completion example.
