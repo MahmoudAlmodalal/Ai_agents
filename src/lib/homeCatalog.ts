@@ -51,6 +51,16 @@ export function createHomeSearchIndex(topics: readonly HomeCatalogTopic[], bodyF
 }
 
 
+/** All exact authored output matches available from the small initial catalog.
+ * No body index is consulted, and ambiguous filenames are never collapsed. */
+export function matchCatalogOutputShortcuts(name: string | null, topics: readonly HomeCatalogTopic[]) {
+  if (!name?.endsWith('.md')) return [];
+  return topics.flatMap(topic => {
+    const output = matchingMarkdownOutput(name, topic.outputs);
+    return output ? [{ topic, output }] : [];
+  });
+}
+
 /** A unique exact item from the initial public metadata, not a full-text search.
  * If more than one lesson can match, keep the choice unresolved.
  */

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { getAllTopics } from './topicRegistry';
-import { createHomeSearchIndex, matchCatalogMetadataShortcut, toHomeCatalogTopic } from './homeCatalog';
+import { createHomeSearchIndex, matchCatalogMetadataShortcut, matchCatalogOutputShortcuts, toHomeCatalogTopic } from './homeCatalog';
 import { buildHomeSearchIndex } from './homeSearchBodies';
 import { homeCatalogTopicsWithLabs } from './homeCatalogServer';
 import { includedLocalLabs } from '@/src/data/localLabs';
@@ -207,4 +207,15 @@ test('all 58 public print filename lookups resolve exact authored names and path
   const first=projected[0];
   assert.equal(matchRubricPrintFilename(first.rubricPrintFilename!,[first,first]),null);
   assert.equal(matchRubricPrintFilename(first.rubricPrintFilename!,[{...first,rubricPrintFilename:undefined}]),null);
+});
+
+
+test('metadata fallback offers all exact output choices even when the body index is unavailable', () => {
+  const topics = getAllTopics().map(toHomeCatalogTopic);
+  const choice = (name: string) => matchCatalogOutputShortcuts(name, topics).map(({ topic, output })=>[topic.number, output]);
+  assert.deepEqual(choice('docs/test_results.md'), [['46','docs/TEST_RESULTS.md'],['56','docs/TEST_RESULTS.md']]);
+  assert.deepEqual(choice('readme.md').map(([number])=>number), ['05','06','07','56']);
+  assert.deepEqual(choice('docs/diagrams/readme.md'), [['07','docs/diagrams/README.md']]);
+  for(const name of ['other/readme.md','never-mentioned.md','srs.md.old','srs']) assert.deepEqual(choice(name), []);
+  assert.deepEqual(matchCatalogOutputShortcuts(null,topics), []);
 });

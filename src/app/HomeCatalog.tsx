@@ -7,7 +7,7 @@ import React from 'react';
 import { Search, HeartCrack, ArrowLeft, BookOpen, Eye, Route, Compass, Layers, Sparkles, GraduationCap } from 'lucide-react';
 import { CATEGORY_METADATA, countTopicCategories } from '@/src/data/topicCategories';
 import type { TopicCategory, ContentType } from '@/src/types/topic';
-import { matchCatalogMetadataShortcut, type HomeCatalogTopic } from '@/src/lib/homeCatalog';
+import { matchCatalogMetadataShortcut, matchCatalogOutputShortcuts, type HomeCatalogTopic } from '@/src/lib/homeCatalog';
 import type { HISTORICAL_TOPICS } from '@/src/lib/topicRegistry';
 
 const CONTENT_TYPE_LABELS: Record<ContentType, string> = {
@@ -18,7 +18,7 @@ const CONTENT_TYPE_LABELS: Record<ContentType, string> = {
   checklist: 'قوائم فحص',
   glossary: 'مصطلحات',
 };
-import { compileTopicMatcher, matchingMarkdownOutput, normalizePastedFilename, normalizeTechnicalSearch, normalizeTopicNumber, parseProductionLectureNumber, parseLocalLabNumberQuery, parseTopicNumberQuery, parseCatalogLessonAddress, prioritizeExactTopicMatches } from '@/src/utils/searchUtils.ts';
+import { compileTopicMatcher, normalizePastedFilename, normalizeTechnicalSearch, normalizeTopicNumber, parseProductionLectureNumber, parseLocalLabNumberQuery, parseTopicNumberQuery, parseCatalogLessonAddress, prioritizeExactTopicMatches } from '@/src/utils/searchUtils.ts';
 import { SearchHeader } from '@/src/components/SearchHeader.tsx';
 import { FilterToolbar } from '@/src/components/FilterToolbar.tsx';
 import { TopicCard } from '@/src/components/TopicCard.tsx';
@@ -365,16 +365,9 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
   const searchableTopics = hasTextSearch && !searchIncomplete && fullSearch.status === 'ready' ? fullSearch.index : null;
 
   const markdownFilename = hasTextSearch ? normalizePastedFilename(searchQuery) : null;
-  const matchingOutputs = React.useMemo(() => {
-    const matches = new Map<string, string>();
-    if (markdownFilename?.endsWith('.md')) {
-      for (const topic of TOPICS) {
-        const match = matchingMarkdownOutput(markdownFilename, topic.outputs);
-        if (match) matches.set(topic.id, match);
-      }
-    }
-    return matches;
-  }, [TOPICS, markdownFilename]);
+  const matchingOutputChoices = React.useMemo(() => matchCatalogOutputShortcuts(markdownFilename, TOPICS), [TOPICS, markdownFilename]);
+  const matchingOutputs = React.useMemo(() => new Map(matchingOutputChoices.map(({topic,output})=>[topic.id,output])), [matchingOutputChoices]);
+
 
   const searchMatches = React.useMemo(() => {
     const matchesQuery = compileTopicMatcher(searchQuery);
@@ -1215,6 +1208,20 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
                 className="mt-1 inline-flex min-h-[44px] max-w-full items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                 <span className="min-w-0 [overflow-wrap:anywhere]">{metadataShortcut.output ? 'شوف مخرجات درس: ' : 'اقرأ الدرس: '}<bdi dir="auto">{metadataShortcut.topic.title}</bdi></span>
               </Link>
+            </div>}
+            {fullSearch.status === 'error' && matchingOutputChoices.length > 1 && <div className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
+              <p className="text-sm leading-7 text-[var(--text-main)]">لقينا اسم الملف ضمن مخرجات <bdi dir="ltr">{matchingOutputChoices.length}</bdi> موضوعًا في الفهرس. اختَر الدرس اللي تحتاجه، بدل ما نختار واحدًا عنك.</p>
+              <p id="catalog-output-choices-scope" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">هذه اختصارات من الفهرس العام، مش نتائج بحث كامل. ممكن تكون خارج الفلاتر أو المفضلة الحالية؛ فتحها لا يغيّرها ولا ينزّل ملفًا.</p>
+              <ul aria-label="مخرجات مطابقة من الفهرس العام" className="mt-2 grid gap-2 sm:grid-cols-2">
+                {matchingOutputChoices.map(({topic,output}) => <li key={topic.id} className="min-w-0 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-2">
+                  <Link prefetch={false} href={`/learn/${topic.slug}#${READER_ANCHORS.outputs}`} data-catalog-result={`${topic.slug}:outputs`}
+                    aria-describedby="catalog-output-choices-scope"
+                    className="flex min-h-[44px] min-w-0 flex-wrap items-center gap-x-1 rounded-md text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                    <span className="basis-full min-w-0 [overflow-wrap:anywhere]">شوف مخرجات الموضوع <bdi dir="ltr">{topic.number}</bdi>: <bdi dir="auto">{topic.title}</bdi></span>
+                    <bdi dir="ltr" className="min-w-0 [overflow-wrap:anywhere] font-mono">{output}</bdi>
+                  </Link>
+                </li>)}
+              </ul>
             </div>}
             {fullSearch.status === 'error' && <button type="button" onClick={() => {
               document.getElementById('active-filter-bar')?.focus({ preventScroll: true });
