@@ -40,8 +40,15 @@ test('first-topic full reader and preview expose the same worked lesson and own-
   await page.goto('/learn/project-idea-mvp');
   const fullLesson = page.locator('article #topic-01');
   await expectUsableLesson(fullLesson);
+  await expect(fullLesson.locator('a[download="mvp_journey_lab.py"]')).toHaveCount(1);
+  await expect(fullLesson.locator('aside[aria-label="جهّز سجل التدريب قبل التشغيل"]')).toHaveCount(1);
   const fullText = (await fullLesson.evaluate(element => {
     const authored = element.cloneNode(true) as HTMLElement;
+    // Compare the entire authored lesson after removing only the separately
+    // injected full-reader controls. The download and preparation are asserted
+    // above and are intentionally not part of the quick preview.
+    authored.querySelector('a[download="mvp_journey_lab.py"]')?.parentElement?.remove();
+    authored.querySelector('aside[aria-label="جهّز سجل التدريب قبل التشغيل"]')?.remove();
     // The full reader adds links to its own index; the preview has no such index.
     for (const link of authored.querySelectorAll('a[href^="#reader-example-index-link-"]')) link.parentElement?.remove();
     return authored.textContent ?? '';
@@ -50,6 +57,8 @@ test('first-topic full reader and preview expose the same worked lesson and own-
   const previewLesson = await openPreview(page);
   await expectUsableLesson(previewLesson);
   await expect(previewLesson.locator('a[href^="#reader-example-index-link-"]')).toHaveCount(0);
+  await expect(previewLesson.locator('a[download="mvp_journey_lab.py"]')).toHaveCount(0);
+  await expect(previewLesson.locator('aside[aria-label="جهّز سجل التدريب قبل التشغيل"]')).toHaveCount(0);
   expect((await previewLesson.textContent())!.replace(/\s+/g, ' ').trim()).toEqual(fullText);
 });
 

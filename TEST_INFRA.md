@@ -85,6 +85,8 @@ Run focused files during development; run the full suite after integration. Repe
 
 Record **Passed**, **Failed**, or **Not Run** with the command and actual observation. Speech API stubs do not prove audible Arabic playback. Capturing `window.print` does not verify a native print dialog or paper output. Content-owner approval remains separate from automated and agent educational reviews; the already-closed pilot #33 remains unchanged, and no new acceptance is inferred from this verification.
 
+For a short human walkthrough of a pinned revision (MVP output, React update comparison, and extracted material), use the [course review card](docs/COURSE_REVIEW_CARD.md). Its observation fields start as Not Run; it is not a replacement for the affected browser suites.
+
 ### Recheck missing links on the production build
 
 Build first, then run the focused browser journeys on an unused port:
