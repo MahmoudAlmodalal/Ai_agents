@@ -1,6 +1,7 @@
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { INTEGRATION_TEMPLATE_EXAMPLES_ID, INTEGRATION_WORKSHEET_ID, INTEGRATION_FIRST_REPORT_ID, INTEGRATION_BLANK_ID, SAVE_PREVIEW_ID, SAVE_OTHER_CACHED_RECORD_ID, SAVE_VALUE_WITHOUT_REQUEST_ID } from '@/src/lib/productionAnchors';
+import { INTEGRATION_FIELD_PATCH_ID, INTEGRATION_TEMPLATE_EXAMPLES_ID, INTEGRATION_WORKSHEET_ID, INTEGRATION_FIRST_REPORT_ID, INTEGRATION_BLANK_ID, SAVE_PREVIEW_ID, SAVE_OTHER_CACHED_RECORD_ID, SAVE_VALUE_WITHOUT_REQUEST_ID } from '@/src/lib/productionAnchors';
+import { FieldUpdateComparison } from './FieldUpdateComparison';
 import { MarkdownTemplateCopy } from './MarkdownTemplateCopy';
 import styles from './production.module.css';
 
@@ -9,6 +10,7 @@ const integrationExampleIndex = [
   ['integration-saved-stale-list', 'التعديل محفوظ والصف يعرض القيمة القديمة'],
   ['integration-archived-during-edit', 'أُرشف الواجب أثناء تعديل مسودته'],
   ['integration-optional-date', 'تعديل العنوان مع إبقاء الموعد'],
+  [INTEGRATION_FIELD_PATCH_ID, 'استبدال سجل قديم أو تعديل حقل واحد'],
   ['integration-no-content-edit', 'نجاح التعديل بردّ بلا جسم'],
   ['integration-save-accepted-not-complete', 'استلام الطلب قبل اكتمال الحفظ'],
   ['integration-normalized-title', 'النص تغيّر عند الحفظ: هل هذا مسموح؟'],
@@ -176,6 +178,12 @@ export function IntegrationReviewTemplate() {
       </dl>
       <p>افحص محتوى الطلب، ثم اقرأ نفس السجل بعد التعديل وقارن قيمتي العنوان والموعد. نجاح الرد وحده ما بثبت إن الحقل اللي ما عدّلته بقي كما هو. إذا الموعد إلزامي أو معنى الحقل غير محسوم في مشروعك، احسم العقد قبل ما تعتمد هذا التصرّف. هذا تصميم فحص؛ النتيجة «لم يُشغّل» قبل تجربته.</p>
       <ReturnToExample target="integration-optional-date" />
+    </section>
+    <section className={styles.traceTakeaways} aria-labelledby={INTEGRATION_FIELD_PATCH_ID}>
+      <h3 id={INTEGRATION_FIELD_PATCH_ID} tabIndex={-1} className={styles.jumpTarget}>حقلان من تبويبين: شو بضيع لما تحفظ سجلًا قديمًا؟</h3>
+      <FieldUpdateComparison />
+      <a href={`#${INTEGRATION_BLANK_ID}`} className={`${styles.secondary} no-print`}>وثّق نتيجة كل حقل في القالب الفارغ</a>
+      <ReturnToExample target={INTEGRATION_FIELD_PATCH_ID} />
     </section>
     <section className={styles.traceTakeaways} aria-labelledby="integration-no-content-edit">
       <h3 id="integration-no-content-edit" tabIndex={-1} className={styles.jumpTarget}>مثال افتراضي: التعديل نجح، بس الرد ما فيه جسم</h3>

@@ -480,7 +480,7 @@ for (const javaScriptEnabled of [true, false]) {
       const panel = summary.locator('..');
       const index = panel.getByRole('navigation', { name: 'أمثلة داخل قالب التكامل' });
       const entries = index.getByRole('link');
-      await expect(entries).toHaveCount(8);
+      await expect(entries).toHaveCount(9);
       for (const [position, row] of (await entries.all()).entries()) {
         expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         const target = (await row.getAttribute('href'))!;

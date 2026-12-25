@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { INTEGRATION_WORKSHEET_ID, INTEGRATION_FIRST_REPORT_ID, INTEGRATION_BLANK_ID, RECORD_VERSION_GLOSSARY_ID, SAVE_OTHER_CACHED_RECORD_ID, SAVE_OTHER_CACHED_RECORD_INDEX_ID, SAVE_PREVIEW_ID, SAVE_RESPONSE_AFTER_EDIT_ID, SAVE_VALUE_WITHOUT_REQUEST_ID, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
+import { INTEGRATION_FIELD_PATCH_ID, INTEGRATION_WORKSHEET_ID, INTEGRATION_FIRST_REPORT_ID, INTEGRATION_BLANK_ID, RECORD_VERSION_GLOSSARY_ID, SAVE_OTHER_CACHED_RECORD_ID, SAVE_OTHER_CACHED_RECORD_INDEX_ID, SAVE_PREVIEW_ID, SAVE_RESPONSE_AFTER_EDIT_ID, SAVE_VALUE_WITHOUT_REQUEST_ID, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import { useEffect, useRef, useState } from 'react';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import styles from './production.module.css';
@@ -194,6 +194,7 @@ export function SavePreviewPractice() {
         <p>إذا العقد يقارن إصدار السجل كاملًا، فمحاولة التبويب الثاني تُرفض حتى لو الحقلان مختلفان. القراءة الجديدة بتعرض العنوان الجديد وموعد الاثنين، والأربعاء بيضلّ مسودة. ما تتوقع دمجًا تلقائيًا من غير قاعدة معتمدة؛ نموذج قديم ممكن يرجّع العنوان القديم لو أعاد إرسال قيمه كلها.</p>
         <p>إذا قرّر الطالب يطبّق الموعد بعد المراجعة، اعرض الإصدار اللي راجعه وحقل التغيير المقصود. اختبر في بيئة معزولة إن قراءة نفس السجل بعدها تعرض العنوان الجديد والأربعاء معًا، وإن ما صار طلب حفظ جديد قبل التأكيد. افصل نتيجة رفض المحاولة القديمة عن نتيجة المراجعة والحفظ الجديد؛ هالفحص مقترح ولم يُنفّذ.</p>
         <a href={`#${INTEGRATION_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق تعديل حقلين مختلفين</a>
+        <a href={`#${INTEGRATION_FIELD_PATCH_ID}`} className={styles.secondary}>قارن بعقد الاستبدال الكامل والتعديل الجزئي</a>
       </section>
       <a href={`/learn/production/15#${TEST_EVIDENCE_WORKSHEET_ID}`} className={styles.secondary}>وثّق فحوصات التعارض في ورقة الاختبار</a>
     </details>

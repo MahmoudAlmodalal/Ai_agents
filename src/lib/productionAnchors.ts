@@ -5,6 +5,7 @@ export const RECORD_VERSION_GLOSSARY_ID = 'term-record-version';
 export const INTEGRATION_WORKSHEET_ID = 'integration-review-worksheet';
 export const INTEGRATION_FIRST_REPORT_ID = 'integration-first-report';
 export const INTEGRATION_BLANK_ID = 'integration-review-blank';
+export const INTEGRATION_FIELD_PATCH_ID = 'integration-field-patch-sequence';
 export const INTEGRATION_TEMPLATE_EXAMPLES_ID = 'integration-template-example-index';
 export const SAVE_OTHER_CACHED_RECORD_ID = 'save-cached-other-record';
 export const SAVE_OTHER_CACHED_RECORD_INDEX_ID = `integration-entry-${SAVE_OTHER_CACHED_RECORD_ID}`;
