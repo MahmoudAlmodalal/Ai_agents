@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { rubricPrintSheet } from '@/src/lib/rubricPrintSheet';
 import { rubricEvidenceWorksheet } from '@/src/lib/rubricEvidenceWorksheet';
 import Link from 'next/link';
 import { ExternalVideoResource } from '@/src/components/ExternalVideoResource';
@@ -276,6 +277,7 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
 
   const retiredRatings = oldRubricRatings(practicalRecord, content);
   const rubricWorksheet = readerAnchors ? rubricEvidenceWorksheet(topic, content) : null;
+  const rubricPrint = readerAnchors ? rubricPrintSheet(topic, content) : null;
   const rubricJump = 'no-print inline-flex min-h-[44px] min-w-0 items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] [overflow-wrap:anywhere]';
 
   return (
@@ -598,6 +600,10 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
           <p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">اسم الملف: <bdi dir="ltr" className="block font-mono text-left text-sm [overflow-wrap:anywhere]">{rubricWorksheet.filename}</bdi></p>
           <a href={`data:text/plain;charset=utf-8,${encodeURIComponent(rubricWorksheet.text)}`} download={rubricWorksheet.filename}
             aria-label={`تنزيل ورقة دليل التقييم الذاتي: ${rubricWorksheet.filename}`} aria-describedby="rubric-evidence-file-help" className={`no-print mt-1 ${rubricJump}`}>نزّل ورقة دليل التقييم الذاتي</a>
+          {rubricPrint && <div className="no-print mt-1 border-t border-[var(--border-color)] pt-2">
+            <p id="rubric-print-help" className="text-xs leading-6 text-[var(--text-muted)]">بدك تكتب بقلم؟ نزّل نسخة HTML مستقلة، افتحها بالمتصفح وراجع معاينة طباعة A4. المعايير نفسها ومساحات فارغة؛ لا تُرفق اختياراتك أو نتائجك. تعمل بلا شبكة.</p>
+            <a href={`data:text/html;charset=utf-8,${encodeURIComponent(rubricPrint.html)}`} download={rubricPrint.filename} aria-describedby="rubric-print-help" aria-label={`تنزيل ورقة دليل التقييم للطباعة: ${rubricPrint.filename}`} className={rubricJump}>نزّل نسخة للطباعة (HTML)</a>
+          </div>}
           {hasLabEvidence && <div className="no-print mt-2 border-t border-[var(--border-color)] pt-2">
             <p className="text-xs leading-6 text-[var(--text-muted)]">إذا جاي من تجربة المختبر، ارجع لسجلها وخطوة مشروعك. فتح الورقة أو تنزيلها ما بيغيّر حكم التقييم.</p>
             <a href={`#${READER_ANCHORS.labEvidence}`} className={rubricJump}>ارجع لسجل المختبر وخطوة مشروعك</a>

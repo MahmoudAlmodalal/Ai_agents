@@ -1,3 +1,4 @@
+import type { rubricPrintSheet } from './rubricPrintSheet';
 import type { rubricEvidenceWorksheet } from './rubricEvidenceWorksheet';
 import type { TopicItem } from '@/src/types/topic';
 
@@ -7,10 +8,11 @@ type Worksheet = Omit<NonNullable<ReturnType<typeof rubricEvidenceWorksheet>>, '
 
 const escape = (value: string) => value.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 
-export function renderArchiveRubricWorksheetIndex(worksheets: readonly Worksheet[], topics: readonly TopicItem[], includeCourseIndex: boolean) {
+export function renderArchiveRubricWorksheetIndex(worksheets: readonly Worksheet[], topics: readonly TopicItem[], includeCourseIndex: boolean, printWorksheets: readonly Omit<NonNullable<ReturnType<typeof rubricPrintSheet>>, 'html'>[] = []) {
   const entries = topics.flatMap(topic => {
     const sheet = worksheets.find(row => row.topicSlug === topic.slug);
-    return sheet ? [{ topic, sheet }] : [];
+    const print = printWorksheets.find(row => row.topicSlug === topic.slug && row.contentVersion === sheet?.contentVersion && row.assessmentVersion === sheet?.assessmentVersion);
+    return sheet ? [{ topic, sheet, print }] : [];
   });
   return `<!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -26,9 +28,9 @@ h2{margin:0;font-size:1rem} p{margin:.35rem 0} .filename{display:block;direction
 </style></head><body><main>
 <header><h1>فهرس أوراق دليل التقييم المرفقة</h1>
 <p>${entries.length} ورقة فارغة، ${entries.reduce((sum, entry) => sum + entry.sheet.criteria, 0)} معيارًا. هذه الأوراق من الدروس المرفقة فقط، وليست سجلاتك أو نتائجًا منجزة، ولا تشمل مختبرات التدريب أو قوالب الإنتاج.</p>
-<p>فك الحزمة كاملة واستخدم بحث المتصفح باسم الملف أو الموضوع. افتح نسخة الورقة واحتفظ بنسخة محلية للعمل عليها؛ لا تستورد أي تقييم في الموقع. لا يحتاج الفهرس لاتصال أو JavaScript.</p>
+<p>فك الحزمة كاملة واستخدم بحث المتصفح باسم الملف أو الموضوع. افتح نسخة Markdown واحتفظ بنسخة محلية للعمل عليها، أو افتح HTML للطباعة A4 إذا كانت مرفقة؛ لا تستورد أي تقييم في الموقع. لا يحتاج الفهرس لاتصال أو JavaScript.</p>
 <div class="links">${includeCourseIndex ? '<a href="../index.html">ارجع لفهرس مواد المسار</a>' : ''}<a href="./training-files.html">افتح فهرس ملفات التدريب</a></div></header>
-${entries.length ? '<ul aria-label="أوراق دليل التقييم المرفقة">' + entries.map(({topic,sheet})=>`<li id="${escape(rubricWorksheetEntryId(topic.slug))}" tabindex="-1" data-rubric-topic="${escape(topic.slug)}"><h2><bdi dir="ltr">${escape(topic.number)}</bdi> ${escape(topic.title)}</h2><p>${sheet.criteria} معايير · إصدار الدرس <bdi dir="ltr">${escape(String(sheet.contentVersion))}</bdi></p><bdi class="filename" dir="ltr">${escape(sheet.filename)}</bdi><div class="links"><a href="../${escape(sheet.path)}" aria-label="افتح ورقة دليل التقييم: ${escape(sheet.filename)}">افتح الورقة</a><a href="../course/topics/${escape(topic.slug)}/lesson.html#archive-rubric-worksheet" aria-label="افتح شرح ورقة الموضوع ${escape(topic.number)}">افتح شرح الورقة</a></div></li>`).join('\n') + '</ul>' : '<p>لا توجد أوراق دليل تقييم مرفقة في هذه الحزمة.</p>'}
+${entries.length ? '<ul aria-label="أوراق دليل التقييم المرفقة">' + entries.map(({topic,sheet,print})=>`<li id="${escape(rubricWorksheetEntryId(topic.slug))}" tabindex="-1" data-rubric-topic="${escape(topic.slug)}"><h2><bdi dir="ltr">${escape(topic.number)}</bdi> ${escape(topic.title)}</h2><p>${sheet.criteria} معايير · إصدار الدرس <bdi dir="ltr">${escape(String(sheet.contentVersion))}</bdi></p><bdi class="filename" dir="ltr">${escape(sheet.filename)}</bdi><div class="links"><a href="../${escape(sheet.path)}" aria-label="افتح ورقة دليل التقييم: ${escape(sheet.filename)}">افتح الورقة</a>${print?'<a href="../'+escape(print.path)+'" aria-label="افتح ورقة دليل التقييم للطباعة: '+escape(print.filename)+'">نسخة للطباعة</a>':''}<a href="../course/topics/${escape(topic.slug)}/lesson.html#archive-rubric-worksheet" aria-label="افتح شرح ورقة الموضوع ${escape(topic.number)}">افتح شرح الورقة</a></div></li>`).join('\n') + '</ul>' : '<p>لا توجد أوراق دليل تقييم مرفقة في هذه الحزمة.</p>'}
 </main></body></html>
 `;
 }

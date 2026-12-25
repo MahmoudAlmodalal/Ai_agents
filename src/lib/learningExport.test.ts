@@ -1,3 +1,4 @@
+import { rubricPrintSheet } from './rubricPrintSheet';
 import { rubricEvidenceWorksheet } from '@/src/lib/rubricEvidenceWorksheet';
 import { getTopicLearningContent } from '@/src/lib/learningContent';
 import { PROMPT_DOCUMENT_INDEX_PATH, promptDocumentGroupId } from '@/src/lib/archivePromptDocuments';
@@ -1630,4 +1631,31 @@ test('archive lab evidence and rubric have reciprocal same-file links only when 
   const missingSlot={...topic,htmlContent:topic.htmlContent.replace(`<!-- reader-example-return:${LOCAL_LABS[0].anchor} -->`,'')};
   const withNoFooter=buildCourseMaterialsExportFiles(snapshot().generatedAt,[missingSlot],[getTopicLearningContent(topic.slug)!],[],[]);
   assert.doesNotMatch(readTextFile(withNoFooter,path),/href="#archive-lab-evidence"|id="archive-lab-evidence"/);
+});
+
+test('both ZIPs include exact blank print formats as a separate representation, never another rubric or lab',()=>{
+  const topics=getAllTopics();
+  const contents=topics.map(topic=>getTopicLearningContent(topic.slug)!);
+  for(const files of [
+    buildCourseMaterialsExportFiles(snapshot().generatedAt,topics,contents,[],[]),
+    buildLearningExportFiles(snapshot(),topics,contents,[],[]),
+  ]){
+    const manifest=JSON.parse(readTextFile(files,'resources/availability-manifest.json'));
+    assert.equal(manifest.includedRubricPrintWorksheets.length,58);
+    assert.equal(manifest.includedRubricEvidenceWorksheets.length,58);
+    assert.equal(manifest.trainingFileIndex.entries,77);
+    const directory=readTextFile(files,'resources/rubric-worksheets.html');
+    for(const [i,topic] of topics.entries()){
+      const print=rubricPrintSheet(topic,contents[i])!;
+      const {html,...meta}=print;
+      assert.deepEqual(manifest.includedRubricPrintWorksheets[i],meta);
+      assert.equal(readTextFile(files,print.path),html);
+      assert.ok(directory.includes('href="../'+print.path+'"'));
+      assert.ok(readTextFile(files,'course/topics/'+topic.slug+'/lesson.html').includes('./'+print.filename));
+    }
+  }
+  const one=topics[0];
+  const missing=buildCourseMaterialsExportFiles(snapshot().generatedAt,[one],[],[],[]);
+  assert.deepEqual(JSON.parse(readTextFile(missing,'resources/availability-manifest.json')).includedRubricPrintWorksheets,[]);
+  assert.ok(!readTextFile(missing,'resources/rubric-worksheets.html').includes('rubric-evidence-'));
 });

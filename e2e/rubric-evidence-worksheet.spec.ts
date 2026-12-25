@@ -73,7 +73,7 @@ test('both actual extracted archives include all 58 blank criterion worksheets, 
       const sheet=rubricEvidenceWorksheet(topics.find(t=>t.slug==='project-idea-mvp')!,content)!;
       await reader.goto(pathToFileURL(root+'/course/topics/project-idea-mvp/lesson.html').href);
       const panel=reader.getByRole('complementary',{name:'ورقة دليل التقييم الذاتي الفارغة'});
-      const link=panel.getByRole('link');
+      const link=panel.getByRole('link',{name:'افتح ورقة دليل التقييم الذاتي: '+sheet.filename,exact:true});
       await expect(link).toHaveAttribute('href','./'+sheet.filename);
       expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       expect(await reader.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);

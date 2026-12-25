@@ -1,3 +1,4 @@
+import { rubricPrintSheet } from '../src/lib/rubricPrintSheet';
 import { rubricEvidenceWorksheet } from '../src/lib/rubricEvidenceWorksheet';
 import { getTopicBySlug } from '../src/lib/topicRegistry';
 import { QUANTITY_LAB_EVIDENCE as evidence, QUANTITY_RUBRIC_BRIDGE as bridge } from '../src/data/quantityLabEvidence';
@@ -2443,6 +2444,11 @@ test.describe('production offline bundles', () => {
     const [download]=await Promise.all([fresh.waitForEvent('download'),link.press('Enter')]);
     expect(download.suggestedFilename()).toBe(sheet.filename);
     expect(await readFile(await download.path(),'utf8')).toBe(sheet.text);
+    const print=rubricPrintSheet(getTopicBySlug(slug)!,getTopicLearningContent(slug))!;
+    const printLink=fresh.getByRole('link',{name:'تنزيل ورقة دليل التقييم للطباعة: '+print.filename,exact:true});
+    const [printDownload]=await Promise.all([fresh.waitForEvent('download'),printLink.press('Enter')]);
+    expect(printDownload.suggestedFilename()).toBe(print.filename);
+    expect(await readFile(await printDownload.path(),'utf8')).toBe(print.html);
     expect(await fresh.evaluate(()=>localStorage.getItem('ai-agents-practical-assessments-v1'))).toBe(before);
     expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
   });
