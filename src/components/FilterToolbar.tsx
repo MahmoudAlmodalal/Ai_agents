@@ -10,6 +10,8 @@ interface FilterToolbarProps {
   onSelectContentType: (contentType: ContentType) => void;
   totalTopicsCount: number;
   filteredCount: number | null;
+  fullSearchPending?: 'loading' | 'error';
+  productionOutsideFavorites?: boolean;
   hasSharedResource?: boolean;
   hasRubricWorksheet?: boolean;
   hasRubricPrint?: boolean;
@@ -48,6 +50,8 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
   onSelectContentType,
   totalTopicsCount,
   filteredCount,
+  fullSearchPending,
+  productionOutsideFavorites = false,
   hasSharedResource = false,
   hasRubricWorksheet = false,
   hasRubricPrint = false,
@@ -132,7 +136,7 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
 
           {CATEGORY_METADATA.map((cat) => {
             const active = selectedCategory === cat.id;
-            const count = categoryCounts?.[cat.id] ?? (filteredCount === null ? '؟' : 0);
+            const count = categoryCounts?.[cat.id] ?? (filteredCount === null || (showFavoritesOnly && bookmarksCount === null) ? '؟' : 0);
             return (
               <button
                 key={cat.id}
@@ -199,8 +203,10 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
                 </>}
               </span>
             )}
-            <span className="sr-only" aria-live="polite" aria-atomic="true">
-              {hasRubricPrint ? 'نتيجة البحث: نسخة HTML فارغة للطباعة' : hasRubricWorksheet ? 'نتيجة البحث: ورقة دليل تقييم ذاتي فارغة' : hasSharedResource ? 'نتيجة البحث: قالب تدريب عام فارغ' : hasProductionSupplement ? 'نتيجة البحث: مختبر إضافي واحد من مسار الإنتاج' : hasProductionLecture ? 'نتيجة البحث: محاضرة واحدة من مسار الإنتاج'
+            <span id="catalog-result-status" className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+              {hasRubricPrint ? 'نتيجة البحث: نسخة HTML فارغة للطباعة' : hasRubricWorksheet ? 'نتيجة البحث: ورقة دليل تقييم ذاتي فارغة' : hasSharedResource ? 'نتيجة البحث: قالب تدريب عام فارغ' : hasProductionSupplement ? `نتيجة البحث: مختبر إضافي واحد من مسار الإنتاج${productionOutsideFavorites ? ' خارج عرض المفضلة' : ''}` : hasProductionLecture ? `نتيجة البحث: محاضرة واحدة من مسار الإنتاج${productionOutsideFavorites ? ' خارج عرض المفضلة' : ''}`
+                : fullSearchPending === 'error' ? 'تعذّر تحميل البحث الكامل؛ عدد النتائج غير مؤكّد'
+                : fullSearchPending === 'loading' ? 'جارٍ تجهيز البحث الكامل؛ عدد النتائج غير مؤكّد'
                 : filteredCount === null ? 'عدد نتائج البحث غير مؤكّد'
                 : showFavoritesOnly ? bookmarksCount === null ? 'عدد نتائج المفضلة غير مؤكّد' : `المفضلة: ${filteredCount} من ${totalTopicsCount} موضوعًا`
                 : `نتائج التصفية: ${filteredCount} من ${totalTopicsCount} موضوعًا`}

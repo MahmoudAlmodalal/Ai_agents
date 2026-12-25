@@ -22,6 +22,10 @@ test('cold full-text search reports loading and failure without a false zero, th
     const toggle = page.locator('.site-header-sub button[aria-label="البحث"]');
     await expect(toggle).toHaveAttribute('aria-keyshortcuts', 'Alt+/');
     expect(requested).toBe(0);
+    const live = page.locator('#catalog-result-status');
+    await expect(live).toHaveAttribute('aria-live', 'polite');
+    await expect(live).toHaveAttribute('aria-atomic', 'true');
+    const liveNode = await live.elementHandle();
     await toggle.press('Enter');
     const search = page.getByRole('searchbox', { name: 'ابحث في المواضيع' });
     await search.fill('#31');
@@ -31,6 +35,9 @@ test('cold full-text search reports loading and failure without a false zero, th
     await expect.poll(() => requested).toBeGreaterThan(0);
     await expect(page.getByText('جارٍ تجهيز نصوص البحث الكامل…', { exact: true })).toBeVisible();
     await expect(page.locator('#active-filter-bar')).toContainText('عدد النتائج غير مؤكّد');
+    await expect(live).toHaveText('جارٍ تجهيز البحث الكامل؛ عدد النتائج غير مؤكّد');
+    await expect(page.getByRole('heading', { name: 'جارٍ تجهيز نصوص البحث الكامل…', exact: true })).toBeVisible();
+    await expect(live).not.toContainText('TOKEN_UNDECIDED');
     await expect(page.getByText('لم نعثر على نتائج مطابقة', { exact: true })).toHaveCount(0);
     // A slow full-text lookup cannot overwrite a deliberate numeric lookup.
     await search.fill('مختبر ٥٢');
@@ -39,12 +46,16 @@ test('cold full-text search reports loading and failure without a false zero, th
     await expect(page.getByText('تعذّر تحميل نصوص البحث الكامل', { exact: true })).toHaveCount(0);
     await search.fill('TOKEN_UNDECIDED');
     await expect(page.getByText('تعذّر تحميل نصوص البحث الكامل', { exact: true })).toBeVisible();
+    await expect(live).toHaveText('تعذّر تحميل البحث الكامل؛ عدد النتائج غير مؤكّد');
+    await expect(page.getByRole('heading', { name: 'تعذّر تحميل نصوص البحث الكامل', exact: true })).toBeVisible();
     await expect(search).toHaveValue('TOKEN_UNDECIDED');
     await expect(search).toBeFocused();
     await expect(page.getByText('لم نعثر على نتائج مطابقة', { exact: true })).toHaveCount(0);
     blocked = false;
     await page.getByRole('button', { name: 'جرّب تحميل البحث مرة ثانية' }).press('Enter');
     await expect(page.locator('#topics article.topic-card h3 a')).toHaveAttribute('href', '/learn/agent-skills');
+    await expect(live).toHaveText('نتائج التصفية: 1 من 58 موضوعًا');
+    expect(await liveNode!.evaluate(el => el === document.getElementById('catalog-result-status'))).toBe(true);
     await expect(page.locator('#active-filter-bar')).toBeFocused();
     await expect(search).toHaveValue('TOKEN_UNDECIDED');
     await expect(page.getByText('تعذّر تحميل نصوص البحث الكامل', { exact: true })).toHaveCount(0);

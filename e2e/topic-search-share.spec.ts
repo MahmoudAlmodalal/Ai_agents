@@ -190,8 +190,17 @@ test('a blocked favorites read reports uncertainty in the list, both badges and 
   await expect(page.getByRole('heading', { name: 'قائمة المفضلة فارغة حالياً' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'اطلع من عرض المفضلة', exact: true }).locator('..').getByText('المفضلة: العدد غير مؤكّد')).toBeVisible();
   await expect(page.getByText('عدد نتائج المفضلة غير مؤكّد', { exact: true })).toHaveCount(1);
+  await expect(page.locator('#active-filter-bar')).toContainText('عدد المواضيع المفضلة المطابقة غير مؤكّد');
+  await expect(page.locator('#active-filter-bar')).not.toContainText('0 من أصل');
+  const categoryBadges=page.locator('#topic-category-options button:not([aria-label="المفضلة"]) span:last-child');
+  expect(await categoryBadges.count()).toBeGreaterThan(1);
+  for(const badge of await categoryBadges.all()) await expect(badge).toHaveText('؟');
+
   await expect(page.getByText(/المفضلة: 0 محفوظة/)).toHaveCount(0);
   await expect(favorite).toBeFocused();
+  await page.getByRole('button',{name:'اطلع من عرض المفضلة',exact:true}).press('Enter');
+  await expect(page.locator('#catalog-result-status')).toHaveText('نتائج التصفية: 58 من 58 موضوعًا');
+  await expect(categoryBadges.first()).toHaveText('58');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 

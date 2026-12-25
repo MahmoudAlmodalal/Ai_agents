@@ -18,7 +18,13 @@ test('home supplementary filename lookup uses metadata with honest result type a
   await page.route('**/_next/static/chunks/**/*.js', async route => {
     const response = await route.fetch();
     if (response.ok() && (await response.text()).includes('Missing authored search body:')) { fullText++; return route.abort(); }
-    await route.fulfill({ response });
+    try {
+      await route.fulfill({ response });
+    } catch (error) {
+      // Unrouting/cancelled Next prefetches may finish while this unrelated
+      // chunk is being inspected. Never suppress a full-index request.
+      if (!(error instanceof Error) || !error.message.includes('Route is already handled!')) throw error;
+    }
   });
   const result = page.locator('#production-lecture-search-result');
   for (const query of queries) {
@@ -43,6 +49,9 @@ test('home supplementary filename lookup uses metadata with honest result type a
   await expect(field).toHaveValue(queries[2]);
   await page.getByRole('button', { name: 'عرض المفضلة', exact: true }).press('Enter');
   await expect(page.getByRole('heading', { name: 'مختبر إضافي خارج قائمة المفضلة' })).toBeVisible();
+  await expect(page.locator('#catalog-result-status')).toHaveText('نتيجة البحث: مختبر إضافي واحد من مسار الإنتاج خارج عرض المفضلة');
+  await expect(page.locator('#active-filter-bar')).toContainText('مختبر إضافي خارج عرض المفضلة');
+
   await expect(result).toHaveAttribute('href', supplement.href);
   await field.press('Enter');
   await expect(result).toBeFocused();
@@ -52,6 +61,12 @@ test('home supplementary filename lookup uses metadata with honest result type a
   await expect(result).toBeFocused();
   await expect(field).toHaveValue(queries[2]);
   expect(downloads).toBe(0);
+  await field.fill('محاضرة ٢٠');
+  await expect(page.locator('#catalog-result-status')).toHaveText('نتيجة البحث: محاضرة واحدة من مسار الإنتاج خارج عرض المفضلة');
+  await expect(page.locator('#active-filter-bar')).toContainText('محاضرة خارج عرض المفضلة');
+  await expect(page.locator('#production-lecture-search-result')).toHaveAttribute('href','/learn/production/20');
+  await field.fill('درس ٣١');
+  await expect(page.locator('#catalog-result-status')).toHaveText('المفضلة: 0 من 58 موضوعًا');
 });
 
 for (const [path, name, status] of [

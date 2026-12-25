@@ -1008,17 +1008,19 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
         onSelectContentType={handleSelectContentType}
         totalTopicsCount={TOPICS.length}
         filteredCount={searchIncomplete ? null : filteredTopics.length}
+        fullSearchPending={searchIncomplete ? (fullSearch.status === 'error' ? 'error' : 'loading') : undefined}
+        productionOutsideFavorites={Boolean(outsideFavoritesLecture)}
         hasSharedResource={Boolean(sharedResource)}
         hasRubricWorksheet={Boolean(rubricResource)}
         hasRubricPrint={Boolean(rubricPrintResource)}
-        hasProductionLecture={Boolean(productionLecture && !requestedSupplement)}
-        hasProductionSupplement={Boolean(productionLecture && requestedSupplement)}
+        hasProductionLecture={Boolean(requestedProductionLecture && !requestedSupplement)}
+        hasProductionSupplement={Boolean(requestedProductionLecture && requestedSupplement)}
         searchQuery={searchQuery}
         onResetFilters={() => resetFiltersAndFocusResults(false)}
         bookmarksCount={verifiedBookmarksCount}
         showFavoritesOnly={showFavoritesOnly}
         onToggleFavoritesOnly={handleToggleFavoritesOnly}
-        categoryCounts={searchIncomplete ? undefined : categoryCounts}
+        categoryCounts={searchIncomplete || (showFavoritesOnly && verifiedBookmarksCount === null) ? undefined : categoryCounts}
       />
 
       {/* 3. Main Topic Explorer */}
@@ -1127,7 +1129,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
                 </span>
               )}
               <span className="text-[11px] text-[var(--text-muted)] font-mono">
-                {rubricPrintResource ? 'نسخة طباعة فارغة' : rubricResource ? 'ورقة تقييم فارغة' : sharedResource ? 'قالب عام منفصل' : requestedSupplement ? 'مختبر إضافي من مسار الإنتاج' : productionLecture ? 'نتيجة من مسار الإنتاج' : searchIncomplete ? 'عدد النتائج غير مؤكّد' : `(${filteredTopics.length} من أصل ${TOPICS.length} موضوعاً)`}
+                {rubricPrintResource ? 'نسخة طباعة فارغة' : rubricResource ? 'ورقة تقييم فارغة' : sharedResource ? 'قالب عام منفصل' : requestedSupplement ? (outsideFavoritesLecture ? 'مختبر إضافي خارج عرض المفضلة' : 'مختبر إضافي من مسار الإنتاج') : requestedProductionLecture ? (outsideFavoritesLecture ? 'محاضرة خارج عرض المفضلة' : 'نتيجة من مسار الإنتاج') : searchIncomplete ? 'عدد النتائج غير مؤكّد' : showFavoritesOnly && verifiedBookmarksCount === null ? 'عدد المواضيع المفضلة المطابقة غير مؤكّد' : `(${filteredTopics.length} من أصل ${TOPICS.length} موضوعاً)`}
               </span>
             </div>
 
@@ -1190,7 +1192,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
           </section>
         ) : searchIncomplete ? (
           <section ref={fullSearchFallback} onClickCapture={rememberCatalogResult} aria-labelledby="catalog-full-search-title" className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4">
-            <h3 id="catalog-full-search-title" role="status" className="font-black text-[var(--text-main)]">
+            <h3 id="catalog-full-search-title" className="font-black text-[var(--text-main)]">
               {fullSearch.status === 'error' ? 'تعذّر تحميل نصوص البحث الكامل' : 'جارٍ تجهيز نصوص البحث الكامل…'}
             </h3>
             <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">
