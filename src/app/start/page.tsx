@@ -71,6 +71,14 @@ function StartRouteReturn({ routeId }: { routeId: string }) {
   return <a href={`#shortcut-${routeId}`} className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لنفس المسار بقائمة البداية</a>;
 }
 
+function StartOutputCallout({ filename, intro, detail, id }: { filename: string; intro: string; detail: string; id?: string }) {
+  return <p id={id} className="w-full min-w-0 rounded-lg border-s-2 border-[var(--primary)] bg-[var(--bg-surface)] px-2 py-2 text-sm leading-7 text-[var(--text-muted)]">
+    <span className="block"><strong className="text-[var(--text-main)]">أول مخرج:</strong> {intro}</span>
+    <bdi dir="ltr" className="my-1 block max-w-full text-left font-mono font-bold text-[var(--text-main)] [overflow-wrap:anywhere]"><code>{filename}</code></bdi>
+    <span className="block">{detail}</span>
+  </p>;
+}
+
 export default function StartPage() {
   const groups = getAllProposedGroups();
   const session = getLearningSession('stitch-to-frontend');
@@ -134,10 +142,10 @@ export default function StartPage() {
               </div>
             </details>
             <div className="mt-3 grid gap-3 md:grid-cols-2">
-              <article className="flex flex-col items-start gap-2 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
+              <article className="flex flex-col items-start gap-2 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-4">
                 <h3 id="start-idea-route" tabIndex={-1} className="scroll-mt-28 rounded-md font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">لسه بتختار فكرة أو بتحدّد نطاقها؟</h3>
                 <p className="text-sm leading-7 text-[var(--text-muted)]">ابدأ بالمسار الكامل: حدّد المشكلة والمستخدم وأول نسخة قبل اختيار الأدوات.</p>
-                <p className="w-full rounded-lg border-s-2 border-[var(--primary)] bg-[var(--bg-surface)] px-3 py-2 text-sm leading-7 text-[var(--text-muted)] [overflow-wrap:anywhere]"><strong className="text-[var(--text-main)]">أول مخرج:</strong> فقرة سياق في <bdi dir="ltr"><code>docs/PROJECT_CONTEXT.md</code></bdi>: مين عنده المشكلة، وشو رح تجرّب بأول نسخة.</p>
+                <StartOutputCallout filename="docs/PROJECT_CONTEXT.md" intro="فقرة سياق في ملف" detail="مين عنده المشكلة، وشو رح تجرّب بأول نسخة." />
                 <Link href="/learn/project-idea-mvp" className="mt-auto inline-flex min-h-[44px] items-center rounded-xl bg-[var(--action-bg)] px-4 py-2 text-sm font-black text-[var(--action-text)] hover:bg-[var(--action-bg-hover)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]">
                   ابدأ بالموضوع الأول
                 </Link>
@@ -174,10 +182,10 @@ export default function StartPage() {
                 </section>
                 <StartRouteReturn routeId="start-idea-route" />
               </article>
-              <article className="flex flex-col items-start gap-2 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
+              <article className="flex flex-col items-start gap-2 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-4">
                 <h3 id="start-requirements-route" tabIndex={-1} className="scroll-mt-28 rounded-md font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">عندك متطلبات متفق عليها ولسه ما صمّمت الشاشات؟</h3>
                 <p className="text-sm leading-7 text-[var(--text-muted)]">اختَر رحلة وحدة من وثيقة المتطلبات. مثال: طالب يرسل طلب استعارة؛ ارسم طريقه للمراجعة وشو بصير إذا بياناته ناقصة. وثّق أي قرار لسه مفتوح قبل ما ترسمه كقاعدة.</p>
-                <p className="w-full rounded-lg border-s-2 border-[var(--primary)] bg-[var(--bg-surface)] px-3 py-2 text-sm leading-7 text-[var(--text-muted)] [overflow-wrap:anywhere]"><strong className="text-[var(--text-main)]">أول مخرج:</strong> مخطط رحلة واحدة في <bdi dir="ltr"><code>docs/user-flow.md</code></bdi>، من نقطة البداية للنهاية مع حالة خطأ واحدة.</p>
+                <StartOutputCallout filename="docs/user-flow.md" intro="مخطط رحلة واحدة في ملف" detail="من نقطة البداية للنهاية مع حالة خطأ واحدة." />
                 <Link href="/learn/user-flow-modeling" className="mt-auto inline-flex min-h-[44px] items-center rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-bold text-[var(--text-main)] hover:border-[var(--primary)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]">ارسم أول رحلة مستخدم</Link>
                 <Link href="/templates#reference-user-flow" className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شوف حقول مرجع رحلة المستخدم</Link>
                 <section aria-labelledby="start-draft-prd" className="mt-1 w-full border-t border-[var(--border-color)] pt-3">
@@ -191,10 +199,10 @@ export default function StartPage() {
                 </section>
                 <StartRouteReturn routeId="start-requirements-route" />
               </article>
-              <article className="flex flex-col items-start gap-2 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
+              <article className="flex flex-col items-start gap-2 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-4">
                 <h3 id="start-design-route" tabIndex={-1} className="scroll-mt-28 rounded-md font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">الشاشات معتمدة ولسه ما بلّشت التنفيذ؟</h3>
                 <p className="text-sm leading-7 text-[var(--text-muted)]">حوّل رحلة واحدة من التصميم لخطة واجهة: المسارات، المكوّنات، وحالات التحميل والخطأ. لقطة الشاشة وحدها مش دليل إن كل الحالات اتحددت.</p>
-                <p className="w-full rounded-lg border-s-2 border-[var(--primary)] bg-[var(--bg-surface)] px-3 py-2 text-sm leading-7 text-[var(--text-muted)] [overflow-wrap:anywhere]"><strong className="text-[var(--text-main)]">أول مخرج:</strong> مهمة واجهة واحدة في <bdi dir="ltr"><code>docs/FRONTEND_TASKS.md</code></bdi>، مع الحالة اللي رح تبنيها وكيف رح تعرف إنها ظهرت صح.</p>
+                <StartOutputCallout filename="docs/FRONTEND_TASKS.md" intro="مهمة واجهة واحدة في ملف" detail="مع الحالة اللي رح تبنيها وكيف رح تعرف إنها ظهرت صح." />
                 <Link href="/learn/screen-inventory#screen-reference-scope" className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شوف مثال من جرد الشاشات</Link>
                 <Link href="/learn/frontend-architecture-planning" className="mt-auto inline-flex min-h-[44px] items-center rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-bold text-[var(--text-main)] hover:border-[var(--primary)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]">
                   خطّط أول مهمة للواجهة
@@ -212,10 +220,10 @@ export default function StartPage() {
                 </section>
                 <StartRouteReturn routeId="start-design-route" />
               </article>
-              <article className="flex flex-col items-start gap-2 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
+              <article className="flex flex-col items-start gap-2 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-4">
                 <h3 id="start-working-route" tabIndex={-1} className="scroll-mt-28 rounded-md font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">عندك ميزة بتشتغل على جهازك؟</h3>
                 <p className="text-sm leading-7 text-[var(--text-muted)]">خُد نفس مشروعك لمسار الإنتاج: افحص رحلة مهمة، جهّز نسخة تجريبية، واعرض نتيجة عندك دليل عليها.</p>
-                <p className="w-full rounded-lg border-s-2 border-[var(--primary)] bg-[var(--bg-surface)] px-3 py-2 text-sm leading-7 text-[var(--text-muted)] [overflow-wrap:anywhere]"><strong className="text-[var(--text-main)]">أول مخرج:</strong> بطاقة فحص واحدة في <bdi dir="ltr"><code>qa-evidence.md</code></bdi>: شو توقّعت، وشو شفت، وعلى أي نسخة. إذا لسه ما جرّبتها، اكتب «لم يُنفّذ».</p>
+                <StartOutputCallout filename="qa-evidence.md" intro="بطاقة فحص واحدة في ملف" detail="شو توقّعت، وشو شفت، وعلى أي نسخة. إذا لسه ما جرّبتها، اكتب «لم يُنفّذ»." />
                 <Link href="/learn/production" className="mt-auto inline-flex min-h-[44px] items-center rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-bold text-[var(--text-main)] hover:border-[var(--primary)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]">
                   افتح مسار الإنتاج
                 </Link>
@@ -239,7 +247,7 @@ export default function StartPage() {
             <section aria-labelledby="start-existing-code-route" className="mt-3 space-y-2 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
               <h3 id="start-existing-code-route" tabIndex={-1} className="scroll-mt-28 rounded-md font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">استلمت مشروعًا ولسه ما تأكّدت إنه بيشتغل؟</h3>
               <p className="text-sm leading-7 text-[var(--text-muted)]">ما تعيد المشروع من الفكرة، ولا تبدأ بإضافة ميزة. ثبّت النسخة اللي استلمتها، واقرأ تعليمات التشغيل، وجرّبها في مجلد جديد بإعدادات وبيانات اختبار مأذون فيها. إذا ناقصك إعداد أو صلاحية، اكتب العائق ولا تستعمل بيانات الإنتاج بدلها.</p>
-              <p id="start-existing-code-output" className="text-sm leading-7 text-[var(--text-muted)]"><strong className="text-[var(--text-main)]">أول مخرج:</strong> سجّل محاولة تشغيل واحدة في <bdi dir="ltr"><code>local-deployment.md</code></bdi>: النسخة، خطوات التشغيل اللي عملتها، وأول نتيجة شفتها أو مكان التوقّف. إذا ما شغّلته، سجّل «لم يُنفّذ». ظهور الصفحة لحاله ما بيثبت إن النسخة اللي استلمتها هي اللي اشتغلت.</p>
+              <StartOutputCallout id="start-existing-code-output" filename="local-deployment.md" intro="سجّل محاولة تشغيل واحدة في ملف" detail="النسخة، خطوات التشغيل اللي عملتها، وأول نتيجة شفتها أو مكان التوقّف. إذا ما شغّلته، سجّل «لم يُنفّذ». ظهور الصفحة لحاله ما بيثبت إن النسخة اللي استلمتها هي اللي اشتغلت." />
               <ul aria-label="إذا الصفحة فتحت، شو الخطوة الجاية؟" className="grid gap-2 sm:grid-cols-2">
                 <li className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
                   <p className="text-sm font-bold">لسه مش متأكّد أي نسخة ردّت</p>
