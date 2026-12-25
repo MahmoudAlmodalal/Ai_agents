@@ -83,10 +83,28 @@ export const PRODUCTION_ROLLBACK_LAB_LOOKUP = {
   href: `/learn/production/${PRODUCTION_ROLLBACK_LAB_RESOURCE.lesson}#${PRODUCTION_ROLLBACK_LAB_ID}`,
 } as const;
 
+export const PRODUCTION_INCIDENT_LAB_FILENAME = 'incident_coverage_lab.py';
+export const PRODUCTION_INCIDENT_LAB_ID = 'incident-coverage-local-lab';
+export const PRODUCTION_INCIDENT_LAB_RESOURCE = {
+  lesson: 19,
+  filename: PRODUCTION_INCIDENT_LAB_FILENAME,
+  path: `resources/production-labs/${PRODUCTION_INCIDENT_LAB_FILENAME}`,
+  runtime: 'Python 3.11+ (standard library)',
+  scope: 'synthetic-intake-id-and-outcome-reconciliation',
+  execution: 'manual-terminal',
+} as const;
+
+export const PRODUCTION_INCIDENT_LAB_LOOKUP = {
+  number: String(PRODUCTION_INCIDENT_LAB_RESOURCE.lesson),
+  title: PRODUCTION_INCIDENT_LAB_FILENAME,
+  href: `/learn/production/${PRODUCTION_INCIDENT_LAB_RESOURCE.lesson}#${PRODUCTION_INCIDENT_LAB_ID}`,
+} as const;
+
 export const PRODUCTION_SUPPLEMENT_CATALOG = [
   { resource: PRODUCTION_VERSION_LAB_RESOURCE, lookup: PRODUCTION_VERSION_LAB_LOOKUP, id: PRODUCTION_VERSION_LAB_ID },
   { resource: PRODUCTION_ASSERTION_LAB_RESOURCE, lookup: PRODUCTION_ASSERTION_LAB_LOOKUP, id: PRODUCTION_ASSERTION_LAB_ID },
   { resource: PRODUCTION_DRAFT_LAB_RESOURCE, lookup: PRODUCTION_DRAFT_LAB_LOOKUP, id: PRODUCTION_DRAFT_LAB_ID },
   { resource: PRODUCTION_CLEAN_START_LAB_RESOURCE, lookup: PRODUCTION_CLEAN_START_LAB_LOOKUP, id: PRODUCTION_CLEAN_START_LAB_ID },
   { resource: PRODUCTION_ROLLBACK_LAB_RESOURCE, lookup: PRODUCTION_ROLLBACK_LAB_LOOKUP, id: PRODUCTION_ROLLBACK_LAB_ID },
+  { resource: PRODUCTION_INCIDENT_LAB_RESOURCE, lookup: PRODUCTION_INCIDENT_LAB_LOOKUP, id: PRODUCTION_INCIDENT_LAB_ID },
 ] as const;

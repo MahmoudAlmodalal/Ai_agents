@@ -1,0 +1,47 @@
+import {
+  PRODUCTION_INCIDENT_LAB_FILENAME, PRODUCTION_INCIDENT_LAB_ID,
+  PRODUCTION_INCIDENT_LAB_SOURCE, PRODUCTION_INCIDENT_LAB_OUTPUT, PRODUCTION_INCIDENT_LAB_URL,
+} from '@/src/data/productionIncidentLab';
+import { INCIDENT_COVERAGE_EXAMPLE_ID, INCIDENT_WORKSHEET_ID } from '@/src/lib/productionAnchors';
+import { ProductionSupplementFragment } from './ProductionSupplementFragment';
+import styles from './production.module.css';
+
+export function IncidentCoverageLab() {
+  return <section className={styles.workedTrace} aria-labelledby={PRODUCTION_INCIDENT_LAB_ID}>
+    <ProductionSupplementFragment id={PRODUCTION_INCIDENT_LAB_ID} />
+    <h3 id={PRODUCTION_INCIDENT_LAB_ID} tabIndex={-1} className={styles.jumpTarget}>مختبر إضافي: التغطية ونسبة الفشل من نفس المحاولات</h3>
+    <p>ملف Python يحسب نتائج سبع حالات اصطناعية باستخدام قائمة معرّفات دخول مستقلة وسجل نتائج. اتفقنا في التدريب على الفترة والعملية ومعرّفات المحاولات مسبقًا؛ ما بنعتبر سطر السجل محاولة جديدة ولا النتيجة الغائبة نجاحًا. المختبر إضافي للمحاضرة 19، منفصل عن المختبرات الأساسية والقوالب.</p>
+    <dl className={styles.concepts}>
+      <div><dt>التغطية</dt><dd>عدد المعرّفات ذات نتيجة مؤكّدة ÷ عدد المعرّفات المستقلة في الفترة. إذا القائمة فارغة، النسبة لا تنطبق؛ لا تكتب صفر فشل كنسبة.</dd></div>
+      <div><dt>الفشل المقاس</dt><dd>الفشل ÷ المحاولات المقاسة فقط. اذكر بجانبه المجهول، والتكرار، والنتائج الخارجة عن الفترة أو المتعارضة.</dd></div>
+      <div><dt>نطاق ممكن</dt><dd>الفشل المعروف ÷ الإجمالي إلى (الفشل المعروف + المجهول) ÷ الإجمالي، بافتراض كل مجهول قد ينجح أو يفشل. هذا نطاق للقيم الممكنة، مش قياسًا أو توقّعًا.</dd></div>
+      <div><dt>نتيجة العملية النهائية</dt><dd>تحتاج معرّف عملية ونتيجة نهائية مستقلة، لا تجمع محاولات الشبكة وتصنّفها كعمليات مستخدم.</dd></div>
+    </dl>
+    <ol className="list-decimal space-y-1 ps-6">
+      <li>اقرأ قائمة المعرّفات ومصدر النتائج لكل حالة، وتوقّع عدد المجهول والفشل.</li>
+      <li>نزّل الملف لمجلد تدريب مستقل. Python 3.11+ ومكتباته القياسية تكفي. شغّل يدويًا <bdi dir="ltr"><code>python3 incident_coverage_lab.py</code></bdi>.</li>
+      <li>قارن النسب ومقاماتها، ودوّن ليش ما بصير تغلق حادثًا من عيّنة ناقصة أو من عداد غير مربوط بالعملية.</li>
+    </ol>
+    <a className={`${styles.secondary} no-print`} href={PRODUCTION_INCIDENT_LAB_URL} download={PRODUCTION_INCIDENT_LAB_FILENAME} aria-label={`تنزيل مختبر تغطية الحادث: ${PRODUCTION_INCIDENT_LAB_FILENAME}`}>نزّل ملف التدريب <bdi dir="ltr" className="[overflow-wrap:anywhere]">{PRODUCTION_INCIDENT_LAB_FILENAME}</bdi></a>
+    <details className={styles.releaseAnswer}>
+      <summary>اقرأ كود المختبر قبل التشغيل</summary>
+      <pre className="overflow-x-auto whitespace-pre-wrap [overflow-wrap:anywhere] rounded-lg p-3 text-xs border border-[var(--border-color)]" dir="ltr" tabIndex={0} aria-label="كود مختبر تغطية الحادث"><code>{PRODUCTION_INCIDENT_LAB_SOURCE}</code></pre>
+    </details>
+    <details className={styles.releaseAnswer}>
+      <summary>قارن مع مخرجات التشغيل المتوقعة</summary>
+      <pre className="overflow-x-auto whitespace-pre-wrap [overflow-wrap:anywhere] rounded-lg p-3 text-xs border border-[var(--border-color)]" dir="ltr" tabIndex={0} aria-label="مخرجات مختبر تغطية الحادث">{PRODUCTION_INCIDENT_LAB_OUTPUT}</pre>
+      <dl className={styles.concepts}>
+        <div><dt>100 دخول و60 نتيجة</dt><dd>0 فشل من 60 مقاسة، 40 مجهولة؛ النطاق الإجمالي 0–40% وليس نسبة مقاسة.</dd></div>
+        <div><dt>100 دخول و100 سطر</dt><dd>98 نتيجة مؤكّدة فقط: سطر مكرّر وآخر من خارج الفترة. العدد الخام ما بيثبت التطابق.</dd></div>
+        <div><dt>نتائج متعارضة</dt><dd>1 فشل من 9 مقاسة، وإحدى العشر مجهولة، رغم وجود سطرَي نتيجة نهائية متعارضين. ما منختار آخر واحد.</dd></div>
+        <div><dt>محاولات مقابل عمليات</dt><dd>2 فشل من 12 محاولة شبكة، و0 من 10 عمليات نهائية مؤكّدة في المثال. إذا غابت إحدى نتائج العمليات، 0 من 9 مؤكّدة وواحدة مجهولة؛ لا تستنتج نجاحها من محاولة شبكة.</dd></div>
+      </dl>
+    </details>
+    <p><strong>حدّ الدليل:</strong> هذه سجلات مصنوعة مسبقًا، والتطابق حسب معرّفات موثوقة مفترضَة ومصدر نهائي مميّز. لا نعرف النتيجة الفعلية للمجهول ولا عدد المستخدمين المتأثرين أو سبب الفشل. لا يوجد اتصال بمراقبة حيّة أو اختبار أداء أو تنفيذ إعادة حفظ أو إغلاق حادث. في مشروعك ثبّت الفترة ومصدر القياس وحدّ القبول، واحتفظ بالمجهول في الشاشة والتقرير.</p>
+    <div className={styles.actions}>
+      <a className={styles.secondary} href={`#${INCIDENT_COVERAGE_EXAMPLE_ID}`}>ارجع لمثال نتائج القياس الناقصة</a>
+      <a className={styles.secondary} href="#incident-example-attempts">راجع الفرق بين محاولة وعملية</a>
+      <a className={styles.secondary} href={`#${INCIDENT_WORKSHEET_ID}`}>وثّق بيانات مشروعك في قالب الحادث</a>
+    </div>
+  </section>;
+}

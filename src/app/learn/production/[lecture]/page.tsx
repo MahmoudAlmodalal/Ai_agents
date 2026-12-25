@@ -25,6 +25,7 @@ import { AssertionReachLab } from '../AssertionReachLab';
 import { DraftSourceLab } from '../DraftSourceLab';
 import { CleanGuideLab } from '../CleanGuideLab';
 import { RollbackCompatibilityLab } from '../RollbackCompatibilityLab';
+import { IncidentCoverageLab } from '../IncidentCoverageLab';
 
 type Props = { params: Promise<{ lecture: string }> };
 
@@ -150,7 +151,7 @@ export default async function ProductionLessonPage({ params }: Props) {
         {lesson.number === 16 && <><DraftReviewExample /><DraftSourceLab /><AiEvaluationTemplate /></>}
         {lesson.number === 17 && <><CleanStartExample /><CleanGuideLab /></>}
         {lesson.number === 18 && <><ReleaseDecisionPractice /><RollbackCompatibilityLab /></>}
-        {lesson.number === 19 && <><IncidentRateExample /><IncidentRunbookTemplate /></>}
+        {lesson.number === 19 && <><IncidentRateExample /><IncidentCoverageLab /><IncidentRunbookTemplate /></>}
         {lesson.number === 20 && <><ThreeMinuteDemo /><DemoCaseStudyTemplate /></>}
 
         {worksheet && <div className={`${styles.actions} mt-3 no-print`}>

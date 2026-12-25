@@ -1,3 +1,4 @@
+import { PRODUCTION_INCIDENT_LAB_RESOURCE, PRODUCTION_INCIDENT_LAB_SOURCE, PRODUCTION_INCIDENT_LAB_FILENAME } from '@/src/data/productionIncidentLab';
 import { PRODUCTION_ROLLBACK_LAB_RESOURCE, PRODUCTION_ROLLBACK_LAB_SOURCE, PRODUCTION_ROLLBACK_LAB_FILENAME } from '@/src/data/productionRollbackLab';
 import { PRODUCTION_CLEAN_START_LAB_RESOURCE, PRODUCTION_CLEAN_START_LAB_SOURCE, PRODUCTION_CLEAN_START_LAB_FILENAME } from '@/src/data/productionCleanStartLab';
 import { PRODUCTION_DRAFT_LAB_RESOURCE, PRODUCTION_DRAFT_LAB_SOURCE, PRODUCTION_DRAFT_LAB_FILENAME } from '@/src/data/productionDraftLab';
@@ -635,6 +636,7 @@ function buildCourseMaterialContents(
   files.push({ path: PRODUCTION_DRAFT_LAB_RESOURCE.path, contents: PRODUCTION_DRAFT_LAB_SOURCE });
   files.push({ path: PRODUCTION_CLEAN_START_LAB_RESOURCE.path, contents: PRODUCTION_CLEAN_START_LAB_SOURCE });
   files.push({ path: PRODUCTION_ROLLBACK_LAB_RESOURCE.path, contents: PRODUCTION_ROLLBACK_LAB_SOURCE });
+  files.push({ path: PRODUCTION_INCIDENT_LAB_RESOURCE.path, contents: PRODUCTION_INCIDENT_LAB_SOURCE });
   for (const worksheet of productionWorksheetResources) {
     files.push({ path: worksheet.path, contents: PRODUCTION_WORKSHEET_TEXT[worksheet.lesson] });
   }
@@ -984,6 +986,11 @@ ${productionWorksheetResources.map(item => `<details>
 <p>ملف Python 3.11+ مع sqlite3 القياسية. اقرأه وشغّله يدويًا: <bdi dir="ltr"><code>python3 ${escapeHtmlText(PRODUCTION_ROLLBACK_LAB_FILENAME)}</code></bdi>. ثلاث قواعد مستقلة بالذاكرة: تغيير عمود مباشر، إضافة ونسخ دون مزامنة، وتعديل سجل موجود عبر مسار مشترك. لا نشر أو استعادة أو فحص قاعدة مشروعك. لا يختبر الإضافة أو الحذف أو التزامن.</p>
 <a class="back-link worksheet-file-link" href="./${escapeHtmlAttribute(PRODUCTION_ROLLBACK_LAB_RESOURCE.path)}">افتح مصدر مختبر توافق الرجوع: <bdi dir="ltr">${escapeHtmlText(PRODUCTION_ROLLBACK_LAB_FILENAME)}</bdi></a>
 </aside>
+<aside aria-labelledby="production-incident-lab">
+<h3 id="production-incident-lab">مختبر إضافي للمحاضرة 19: تغطية القياس</h3>
+<p>ملف Python 3.11+ بمكتبات قياسية. اقرأه وشغّله يدويًا: <bdi dir="ltr"><code>python3 ${escapeHtmlText(PRODUCTION_INCIDENT_LAB_FILENAME)}</code></bdi>. سبع حالات اصطناعية تطابق معرّفات الدخول والنتائج وتوضح المجهول والتكرار والتعارض وخارج الفترة. نسبة الفشل المقاس منفصلة عن تغطية القياس وعن نتائج العمليات النهائية. لا مراقبة حيّة أو إغلاق حادث.</p>
+<a class="back-link worksheet-file-link" href="./${escapeHtmlAttribute(PRODUCTION_INCIDENT_LAB_RESOURCE.path)}">افتح مصدر مختبر تغطية الحادث: <bdi dir="ltr">${escapeHtmlText(PRODUCTION_INCIDENT_LAB_FILENAME)}</bdi></a>
+</aside>
 <aside aria-labelledby="portfolio-evidence-index">
 <h3 id="portfolio-evidence-index">فهرس أدلة ملف الإنجاز</h3>
 <p>ملف فارغ تجمع فيه روابط أدلتك. هو منفصل عن قوالب المحاضرات السبعة، ولا يتضمن سجلاتك.</p>
@@ -1164,6 +1171,7 @@ export function buildCourseMaterialsExportFiles(
         '- مختبر عقد المسودة والمصدر للمحاضرة 16 في ' + PRODUCTION_DRAFT_LAB_RESOURCE.path + '؛ Python 3.11+ مع json وdatetime. 12 حالة اصطناعية، دون نموذج أو API أو حفظ.',
         '- مختبر دليل التشغيل للمحاضرة 17 في ' + PRODUCTION_CLEAN_START_LAB_RESOURCE.path + '؛ Python 3.11+، تطبيق طرفية اصطناعي ومجلدان مؤقتان منفصلان. إعادة آلية لا تختبر فهم زميل جديد أو تثبيت حزم أو خادم.',
         '- مختبر توافق الرجوع للمحاضرة 18 في ' + PRODUCTION_ROLLBACK_LAB_RESOURCE.path + '؛ Python 3.11+ مع sqlite3. ثلاث قواعد اصطناعية بالذاكرة، دون نشر أو استعادة أو تعديل مشروعك.',
+        '- مختبر تغطية القياس للمحاضرة 19 في ' + PRODUCTION_INCIDENT_LAB_RESOURCE.path + '؛ Python 3.11+، سبع حالات اصطناعية، دون مراقبة حيّة أو إغلاق حادث.',
         '- فهرس أدلة ملف الإنجاز الفارغ ملف منفصل في ' + portfolioEvidenceResource.path + '، ويمكن فتحه من الفهرس قرب القوالب السبعة.',
         ...(availability.includedLocalLabExamples.length ? ['- فهرس مختبرات التشغيل المحلي يوصلك للكود داخل الدروس المرفقة. ' + (availability.includedStandaloneBrowserLabs.length || availability.includedStandalonePythonLabs.length || availability.includedStandaloneNodeLabs.length || availability.includedStandaloneBashLabs.length || availability.includedStandaloneFrameworkLabs.length || availability.includedStandaloneComposeLabs.length || availability.includedBuildLabSourcePacks.length ? [
           availability.includedStandaloneBrowserLabs.length ? `توجد ${availability.includedStandaloneBrowserLabs.length} ملفات HTML تدريبية مستقلة في مجلدات labs داخل الدروس؛ افتحها يدويًا بعد قراءة التعليمات.` : '',
@@ -1253,6 +1261,7 @@ export function buildLearningExportFiles(
         '- مختبر عقد المسودة والمصدر للمحاضرة 16 في ' + PRODUCTION_DRAFT_LAB_RESOURCE.path + '؛ Python 3.11+ مع json وdatetime. 12 حالة اصطناعية، دون نموذج أو API أو حفظ.',
         '- مختبر دليل التشغيل للمحاضرة 17 في ' + PRODUCTION_CLEAN_START_LAB_RESOURCE.path + '؛ Python 3.11+، تطبيق طرفية اصطناعي ومجلدان مؤقتان منفصلان. إعادة آلية لا تختبر فهم زميل جديد أو تثبيت حزم أو خادم.',
         '- مختبر توافق الرجوع للمحاضرة 18 في ' + PRODUCTION_ROLLBACK_LAB_RESOURCE.path + '؛ Python 3.11+ مع sqlite3. ثلاث قواعد اصطناعية بالذاكرة، دون نشر أو استعادة أو تعديل مشروعك.',
+        '- مختبر تغطية القياس للمحاضرة 19 في ' + PRODUCTION_INCIDENT_LAB_RESOURCE.path + '؛ Python 3.11+، سبع حالات اصطناعية، دون مراقبة حيّة أو إغلاق حادث.',
       '- الدروس المرفقة مجمّعة داخل `course/topics/`. فهرس `index.html` خاص بحزمة مواد المسار فقط، ومش مرفق بهالحزمة.',
       '- ملفات التدريب المرفقة في مجلدات labs داخل الدروس، وحزم مصادر البناء في build-sources عند توفرها. اقرأ تعليمات الدرس وجهّز الأدوات قبل تشغيل أي ملف في مجلد تدريب مستقل. إذا لم يُرفق مصدر مستقل، اتبع تعليمات نسخ الكود من الشرح.',
       ...(availability.includedLabEvidenceStudentWorksheet && availability.includedLabEvidenceHostCard ? labEvidenceArchiveReadmeLines : []),

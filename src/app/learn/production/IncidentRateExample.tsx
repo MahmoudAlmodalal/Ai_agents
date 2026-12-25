@@ -1,3 +1,4 @@
+import { PRODUCTION_INCIDENT_LAB_ID } from '@/src/data/productionSupplement';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import { INCIDENT_CASE_INDEX_ID, INCIDENT_FIRST_REPORT_ID, INCIDENT_BLANK_ID, INCIDENT_COVERAGE_EXAMPLE_ID, INCIDENT_VISIBILITY_EXAMPLE_ID, INCIDENT_WORKSHEET_ID, RELEASE_MISSING_INTERVAL_PATH } from '@/src/lib/productionAnchors';
 import styles from './production.module.css';
@@ -139,6 +140,7 @@ export function IncidentRateExample() {
         </section>
         <p>نزّل المثال إذا بدك تراجع الصياغة. لتوثّق قياسات مشروعك، افتح القالب الفارغ بدل نسخ أرقام المثال.</p>
         <div className={styles.evidenceSheetActions}>
+          <a className={styles.secondary} href={`#${PRODUCTION_INCIDENT_LAB_ID}`}>جرّب مختبر Python لمطابقة معرّفات المحاولات</a>
           <a className={styles.secondary} download="incident-coverage-example.md" href={coverageDownload}>نزّل مثال التقرير (Markdown)</a>
           <a className={styles.secondary} href={`#${INCIDENT_WORKSHEET_ID}`}>افتح قالب سجل الحادث الفارغ</a>
         </div>
