@@ -1,3 +1,4 @@
+import { QUANTITY_RUBRIC_BRIDGE } from '@/src/data/quantityLabEvidence';
 import type { TopicLearningContent } from '@/src/types/learning';
 import {
   TopicDraft,
@@ -45,6 +46,7 @@ export const TOPIC_DRAFTS_GROUP_B_13: Record<string, TopicDraft> = {
     sections: [
       { id: 'inputs', heading: 'نسخة Python وحدود الإعداد', body: 'ابدأ بسياق الشريحة والمخرجات في الموضوع 37 ui-slice وslice-evidence لتحدد الحاجة إلى Backend، ثم اختر إطار Backend وراجع نسخة Python المدعومة. أنشئ venv وسجل التبعيات بقفل يناسب الأداة. .env محلي مستبعد من Git و.env.example يحوي أسماء متغيرات بلا قيم حساسة.' },
       { id: 'example', heading: 'مثال محلول: هيكل مفاهيمي محايد للإطار', body: 'قبل اختيار Django أو FastAPI، وثق مسؤوليات الإعداد والمنطق والاختبارات من دون إنشاء ملفات إطار بعينه. هذا رسم مفاهيمي؛ لا تنشئ app/config.py أو main.py أو مسارات framework حتى يسجل قرار الإطار في الموضوع 41 أو 42. Type hints توضح التواقيع لكنها لا تتحقق وحدها من كل طلب خارجي.' },
+      { id: 'quantity-evidence-to-rubric', heading: QUANTITY_RUBRIC_BRIDGE.heading, body: QUANTITY_RUBRIC_BRIDGE.paragraphs.join('\n\n') },
       { id: 'phase-plan', heading: 'خطّة قبل التنفيذ', body: 'إذا اخترت Django، وحّد ترتيب المراحل بين مراجعة الدرس والبرومبت المولّد. قبل تنفيذ الرحلات، وثّق عقود API المطلوبة للواجهة وحدد المسار والطلب والاستجابة والخطأ والصلاحية، وسجّل أي عقد غير معلوم كسؤال. لا تكتب كود المرحلة قبل اعتماد الخطة.' },
       { id: 'exercise', heading: 'برومبت تأسيس وتسليم', body: 'برومبت: «افحص نسخة Python وملفات المشروع، وجهز هيكلاً صغيراً وإعداداً يتحقق من المتغيرات. لا تعرض الأسرار ولا تختَر إطاراً خارج القرار». الناتج يهيئ PostgreSQL.' },
     ],
@@ -120,6 +122,6 @@ export const TOPIC_DRAFTS_GROUP_B_13: Record<string, TopicDraft> = {
 export const LEARNING_CONTENT_GROUP_B_13: Record<string, TopicLearningContent> =
   buildGroupB(TOPIC_DRAFTS_GROUP_B_13, QUESTION_IDS_GROUP_B_13, VIDEO_CANDIDATES_GROUP_B_13);
 
-LEARNING_CONTENT_GROUP_B_13['python-backend-foundation'].contentVersion = 5;
+LEARNING_CONTENT_GROUP_B_13['python-backend-foundation'].contentVersion = 6;
 LEARNING_CONTENT_GROUP_B_13['postgresql-database-setup'].contentVersion = 7;
 LEARNING_CONTENT_GROUP_B_13['backend-architecture-api-contracts'].contentVersion = 7;

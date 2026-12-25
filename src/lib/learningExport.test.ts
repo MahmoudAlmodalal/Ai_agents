@@ -4,7 +4,7 @@ import { PROMPT_DOCUMENT_INDEX_PATH, promptDocumentGroupId } from '@/src/lib/arc
 import { buildPromptFileIndex } from '@/src/lib/promptFileSearch';
 import { referencePromptRoute } from '@/src/data/referencePromptRoutes';
 import { createHash } from 'node:crypto';
-import { QUANTITY_LAB_EVIDENCE } from '@/src/data/quantityLabEvidence';
+import { QUANTITY_LAB_EVIDENCE, QUANTITY_RUBRIC_BRIDGE } from '@/src/data/quantityLabEvidence';
 import { COURSE_NEXT_ACTION_RESOURCE, COURSE_NEXT_ACTION_READER_ID, COURSE_NEXT_ACTION_TEXT } from '@/src/data/courseNextAction';
 import { TRAINING_FILE_INDEX_PATH, trainingFileEntryId } from '@/src/lib/trainingFileIndex';
 import { PRODUCTION_SUPPLEMENT_READER_PATH, PRODUCTION_SUPPLEMENT_READER_RESOURCE } from '@/src/lib/productionSupplementReader';
@@ -1351,6 +1351,8 @@ test('recorded quantity lab example pins the exact authored source and observed 
     assert.ok(html.includes(evidence.outputSha256));
     assert.ok(html.includes(evidence.scope));
     assert.ok(html.includes(evidence.next));
+    for (const paragraph of QUANTITY_RUBRIC_BRIDGE.paragraphs) assert.ok(html.replace(/<bdi[^>]*>|<\/bdi>/g, '').includes(paragraph));
+    assert.doesNotMatch(html,/href="#archive-rubric-worksheet"/);
     assert.equal(readTextFile(files, 'resources/local-labs/' + LOCAL_LAB_LOG_FILENAME), LOCAL_LAB_LOG);
     assert.ok(!LOCAL_LAB_LOG.includes(evidence.sourceSha256));
     assert.ok(!LOCAL_LAB_LOG.includes(evidence.observed));
@@ -1574,4 +1576,31 @@ test('rubric directory lists only actually packaged blank sheets and returns to 
   const empty=readTextFile(absent,'resources/rubric-worksheets.html');
   assert.match(empty,/لا توجد أوراق دليل تقييم مرفقة/);
   assert.doesNotMatch(empty,/data-rubric-topic=|href="\.\.\/course\/topics\//);
+});
+
+test('topic 38 historical run is a limited rubric teaching example rather than a filled learner worksheet',()=>{
+  const topic=getAllTopics().find(item=>item.slug===QUANTITY_LAB_EVIDENCE.slug)!;
+  const content=getTopicLearningContent(topic.slug)!;
+  assert.equal(content.contentVersion,6);
+  assert.deepEqual(content.practicalAssessment.criteria.map(criterion=>criterion.name),['إعادة البيئة','حد الأسرار']);
+  assert.equal(content.sections.find(section=>section.heading===QUANTITY_RUBRIC_BRIDGE.heading)?.body,QUANTITY_RUBRIC_BRIDGE.paragraphs.join('\n\n'));
+  const sheet=rubricEvidenceWorksheet(topic,content)!;
+  assert.ok(sheet.text.includes('لم يُفحص بعد'));
+  assert.ok(sheet.text.includes('لم أحدد تقييمًا'));
+  assert.ok(!sheet.text.includes(QUANTITY_LAB_EVIDENCE.sourceSha256));
+  for(const files of [
+    buildCourseMaterialsExportFiles(snapshot().generatedAt,[topic],[content],[],[]),
+    buildLearningExportFiles(snapshot(),[topic],[content],[],[]),
+  ]){
+    const base='course/topics/'+topic.slug+'/';
+    const html=readTextFile(files,base+'lesson.html');
+    const summary=readTextFile(files,base+'learning-summary.md');
+    for(const paragraph of QUANTITY_RUBRIC_BRIDGE.paragraphs){
+      assert.ok(html.replace(/<bdi[^>]*>|<\/bdi>/g, '').includes(paragraph));
+      assert.ok(summary.includes(paragraph));
+    }
+    assert.ok(html.includes('href="#archive-rubric-worksheet"'));
+    assert.ok(html.includes('href="#archive-quantity-evidence"'));
+    assert.equal(readTextFile(files,sheet.path),sheet.text);
+  }
 });

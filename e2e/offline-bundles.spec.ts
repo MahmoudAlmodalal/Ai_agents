@@ -1,6 +1,6 @@
 import { rubricEvidenceWorksheet } from '../src/lib/rubricEvidenceWorksheet';
 import { getTopicBySlug } from '../src/lib/topicRegistry';
-import { QUANTITY_LAB_EVIDENCE as evidence } from '../src/data/quantityLabEvidence';
+import { QUANTITY_LAB_EVIDENCE as evidence, QUANTITY_RUBRIC_BRIDGE as bridge } from '../src/data/quantityLabEvidence';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { getTopicLearningContent } from '../src/lib/learningContent';
@@ -530,7 +530,7 @@ test.describe('production offline bundles', () => {
     const plan = fresh.getByRole('list', { name: 'مراحل خطة الباك إند' });
     await expect(plan.getByRole('listitem')).toHaveCount(7);
     await expect(plan.getByRole('listitem').nth(3)).toContainText('عقود API مع الواجهة');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '5');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '6');
     await fresh.setViewportSize({ width: 320, height: 800 });
     const mode = fresh.locator('#python-runtime-mode-proof').locator('..');
     await mode.locator('summary').press('Enter');
@@ -2417,6 +2417,8 @@ test.describe('production offline bundles', () => {
     await expect(record).toContainText(evidence.scope);
     await expect(record).toContainText(evidence.hashHelp);
     expect(await record.getByLabel('أمر التحقق من بصمة المصدر').textContent()).toBe(evidence.hashCommand);
+    for(const paragraph of bridge.paragraphs)await expect(record.getByRole('group',{name:'ربط سجل التدريب بمعايير التقييم'})).toContainText(paragraph);
+    await expect(record.getByRole('link',{name:'افتح معايير الدرس والورقة الفارغة'})).toHaveAttribute('href','#reader-rubric');
     expect(await record.getByLabel('المخرجات المرصودة من تشغيل المرجع').textContent()).toBe(evidence.observed);
     await record.getByRole('link', { name: 'ارجع لكود المختبر المرجعي: ' + evidence.filename }).press('Enter');
     await expect(fresh.locator('#' + evidence.anchor)).toBeFocused();

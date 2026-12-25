@@ -27,7 +27,7 @@ import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 import { HOME_TOPIC_SEARCH_ID } from '@/src/lib/homeCatalog';
 import { includedLocalLabs, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, LAB_RUNTIME_READINESS_HELP, localLabDirectoryLinkId, localLabRuntimeGroups, localLabStartingQuestions, localLabQuestionGroups, localLabsByTopicNumber, localLabStarterOptions } from '@/src/data/localLabs';
 
-import { QUANTITY_LAB_EVIDENCE } from '@/src/data/quantityLabEvidence';
+import { QUANTITY_LAB_EVIDENCE, QUANTITY_RUBRIC_BRIDGE, quantityRubricParts } from '@/src/data/quantityLabEvidence';
 import { buildLabSourcePack } from '@/src/data/buildLabSourcePacks';
 import { standaloneLabAvailability } from '@/src/data/standaloneLabAvailability';
 import { LabFileAvailability } from '@/src/components/LabFileAvailability';
@@ -357,6 +357,11 @@ export default function LearnOverviewPage() {
                 </div>
                 <p><strong className="text-[var(--text-main)]">الحدود:</strong> {QUANTITY_LAB_EVIDENCE.limit}</p>
                 <p>{QUANTITY_LAB_EVIDENCE.next}</p>
+                <div role="group" aria-label="ربط سجل التدريب بمعايير التقييم" className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-2">
+                  <p className="font-bold text-[var(--text-main)]">{QUANTITY_RUBRIC_BRIDGE.heading}</p>
+                  {QUANTITY_RUBRIC_BRIDGE.paragraphs.map(paragraph => <p key={paragraph} className="mt-2">{quantityRubricParts(paragraph).map((part,index) => part.technical ? <bdi key={index} dir="ltr" className="font-mono text-xs [overflow-wrap:anywhere]">{part.text}</bdi> : part.text)}</p>)}
+                  <a href={`/learn/${QUANTITY_LAB_EVIDENCE.slug}#${READER_ANCHORS.rubric}`} className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح معايير الدرس والورقة الفارغة</a>
+                </div>
               </div>
             </details>
           </aside>

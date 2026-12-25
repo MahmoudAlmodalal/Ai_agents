@@ -3,7 +3,10 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
-import { QUANTITY_LAB_EVIDENCE as evidence } from '../src/data/quantityLabEvidence';
+import { QUANTITY_LAB_EVIDENCE as evidence, QUANTITY_RUBRIC_BRIDGE as bridge } from '../src/data/quantityLabEvidence';
+import { rubricEvidenceWorksheet } from '../src/lib/rubricEvidenceWorksheet';
+import { getTopicBySlug } from '../src/lib/topicRegistry';
+import { getTopicLearningContent } from '../src/lib/learningContent';
 import { LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME } from '../src/data/localLabs';
 
 for (const javaScriptEnabled of [true, false]) {
@@ -35,6 +38,8 @@ for (const javaScriptEnabled of [true, false]) {
       expect(await observed.textContent()).toBe(evidence.observed);
       expect(await observed.evaluate(el => [getComputedStyle(el).direction, getComputedStyle(el).textAlign])).toEqual(['ltr', 'left']);
       await expect(panel).toContainText(evidence.next);
+      const interpretation=panel.getByRole('group',{name:'ربط سجل التدريب بمعايير التقييم'});
+      for(const paragraph of bridge.paragraphs)await expect(interpretation).toContainText(paragraph);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
       expect(downloads).toBe(0);
       await observed.screenshot({ path: testInfo.outputPath('observed-reference.png') });
@@ -51,6 +56,8 @@ for (const javaScriptEnabled of [true, false]) {
       await lessonToggle.press('Enter');
       await expect(lessonToggle).toBeFocused();
       expect(await lessonPanel.getByLabel('أمر التحقق من بصمة المصدر').textContent()).toBe(evidence.hashCommand);
+      for(const paragraph of bridge.paragraphs)await expect(lessonPanel.getByRole('group',{name:'ربط سجل التدريب بمعايير التقييم'})).toContainText(paragraph);
+      await lessonPanel.getByRole('group',{name:'ربط سجل التدريب بمعايير التقييم'}).screenshot({path:testInfo.outputPath('rubric-bridge-320.png')});
       expect(await lessonPanel.getByLabel('المخرجات المرصودة من تشغيل المرجع').textContent()).toBe(evidence.observed);
       await expect(lessonPanel).toContainText(evidence.hashHelp);
       await expect(lessonPanel).toContainText(evidence.scope);
@@ -63,6 +70,15 @@ for (const javaScriptEnabled of [true, false]) {
       await hashCommand.screenshot({ path: testInfo.outputPath('read-only-hash-command.png') });
       await returnLink.press('Enter');
       await expect(page.locator('#' + evidence.anchor)).toBeFocused();
+      const rubricLink=lessonPanel.getByRole('link',{name:'افتح معايير الدرس والورقة الفارغة',exact:true});
+      expect((await rubricLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await rubricLink.press('Enter');
+      await expect(page.locator('#reader-rubric')).toBeFocused();
+      await page.getByRole('link',{name:'راجع المثال المرجعي لحدود دليل التقييم',exact:true}).press('Enter');
+      await expect(lessonToggle).toBeFocused();
+      const ratings=page.locator('#reader-rubric').locator('xpath=ancestor::section[1]').getByRole('combobox',{name:'اختيارك للتقييم الذاتي'});
+      if(javaScriptEnabled){await expect(ratings).toHaveCount(2);for(const rating of await ratings.all())await expect(rating).toHaveValue('');}else await expect(ratings).toHaveCount(0);
+
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
       expect(downloads).toBe(1);
     } finally { await context.close(); }
@@ -93,6 +109,8 @@ test('exact reference run is readable in both extracted archives offline, indepe
       await expect(panel).toContainText(evidence.scope);
       await expect(panel).toContainText(evidence.sourceSha256);
       await expect(panel).toContainText(evidence.next);
+      const interpretation=panel.getByRole('group',{name:'ربط سجل التدريب بمعايير التقييم'});
+      for(const paragraph of bridge.paragraphs)await expect(interpretation).toContainText(paragraph);
       const observed = panel.getByLabel('المخرجات المرصودة من تشغيل المرجع');
       expect(await observed.textContent()).toBe(evidence.observed);
       expect(await observed.evaluate(el => getComputedStyle(el).direction)).toBe('ltr');
@@ -121,6 +139,15 @@ test('exact reference run is readable in both extracted archives offline, indepe
       expect(changed.stdout.trim()).not.toBe(evidence.sourceSha256);
       expect(readFileSync(path)).toEqual(modified);
       expect(readFileSync(root + '/resources/local-labs/' + LOCAL_LAB_LOG_FILENAME, 'utf8')).toBe(LOCAL_LAB_LOG);
+      const sheet=rubricEvidenceWorksheet(getTopicBySlug(evidence.slug)!,getTopicLearningContent(evidence.slug))!;
+      expect(readFileSync(root+'/'+sheet.path,'utf8')).toBe(sheet.text);
+      expect(readFileSync(root+'/course/topics/'+evidence.slug+'/learning-summary.md','utf8')).toContain(bridge.paragraphs[1]);
+      await interpretation.getByRole('link',{name:'افتح معايير الدرس والورقة الفارغة'}).press('Enter');
+      await expect(reader).toHaveURL(lesson+'#archive-rubric-worksheet');
+      await expect(reader.locator('#archive-rubric-worksheet')).toBeFocused();
+      await reader.getByRole('link',{name:'راجع المثال المرجعي لحدود دليل التقييم',exact:true}).press('Enter');
+      await expect(toggle).toBeFocused();
+
       expect(await reader.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     }
   } finally { await context.close(); }

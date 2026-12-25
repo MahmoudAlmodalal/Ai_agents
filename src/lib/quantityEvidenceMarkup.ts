@@ -1,10 +1,10 @@
-import { QUANTITY_LAB_EVIDENCE as evidence } from '@/src/data/quantityLabEvidence';
+import { QUANTITY_LAB_EVIDENCE as evidence, QUANTITY_RUBRIC_BRIDGE as bridge, quantityRubricParts } from '@/src/data/quantityLabEvidence';
 
 const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 // The same historical record is embedded in the full lesson (including a newly
 // saved offline copy) and in both archive variants. No learner data enters it.
-export function renderQuantityEvidence(mode: 'reader' | 'archive') {
+export function renderQuantityEvidence(mode: 'reader' | 'archive', rubricAvailable = mode === 'reader') {
   const reader = mode === 'reader';
   const id = reader ? 'reader-quantity-evidence' : 'archive-quantity-evidence';
   const detailsClass = reader ? 'mt-3 min-w-0 border-t border-[var(--border-color)] pt-1 text-sm leading-7' : '';
@@ -30,5 +30,10 @@ export function renderQuantityEvidence(mode: 'reader' | 'archive') {
 <p>بصمة سجل المخرجات <bdi dir="ltr">SHA-256</bdi>: <bdi dir="ltr" class="${digestClass}">${escape(evidence.outputSha256)}</bdi></p>
 <p><strong>الحدود:</strong> ${escape(evidence.limit)}</p>
 <p>${escape(evidence.next)}</p>
+<div aria-label="ربط سجل التدريب بمعايير التقييم" role="group" class="${reader ? 'mt-3 -mx-2 border-t border-[var(--border-color)] px-1 pt-2 text-sm leading-7 sm:mx-0 sm:rounded-lg sm:border sm:bg-[var(--bg-surface)] sm:p-2' : 'archive-group'}">
+<p><strong>${escape(bridge.heading)}</strong></p>
+${bridge.paragraphs.map(paragraph => '<p>' + quantityRubricParts(paragraph).map(part => part.technical ? '<bdi dir="ltr" class="font-mono text-xs [overflow-wrap:anywhere]">' + escape(part.text) + '</bdi>' : escape(part.text)).join('') + '</p>').join('\n')}
+${rubricAvailable ? '<a class="' + linkClass + '" href="' + (reader ? '#reader-rubric' : '#archive-rubric-worksheet') + '">افتح معايير الدرس والورقة الفارغة</a>' : ''}
+</div>
 </details>`;
 }

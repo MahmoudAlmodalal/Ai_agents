@@ -598,6 +598,7 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
           <a href={`data:text/plain;charset=utf-8,${encodeURIComponent(rubricWorksheet.text)}`} download={rubricWorksheet.filename}
             aria-label={`تنزيل ورقة دليل التقييم الذاتي: ${rubricWorksheet.filename}`} aria-describedby="rubric-evidence-file-help" className={`no-print mt-1 ${rubricJump}`}>نزّل ورقة دليل التقييم الذاتي</a>
         </aside>}
+        {rubricWorksheet && topic.slug === 'python-backend-foundation' && <a href="#reader-quantity-evidence" className={rubricJump}>راجع المثال المرجعي لحدود دليل التقييم</a>}
         <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4">
           <h4 className="font-bold text-[var(--text-main)]">مخرجات المشروع لمراجعتها</h4>
           <ul className="mt-2 list-disc space-y-1 pe-6 text-sm leading-7 text-[var(--text-muted)]">
