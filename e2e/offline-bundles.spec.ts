@@ -2055,7 +2055,11 @@ test.describe('production offline bundles', () => {
     await expect(lab.locator('pre code')).toContainText('assert rows == expected_rows');
     await expect(lab).toContainText('لا نفترض إعداد SQLite الافتراضي');
     await expect(lab.getByRole('link', { name: 'نزّل سجل المختبر الفارغ', exact: true })).toHaveAttribute('download', LOCAL_LAB_LOG_FILENAME);
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '2');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
+    const oldReferences=fresh.locator('#erd-existing-reference-proof').locator('..');
+    await oldReferences.locator('summary').press('Enter');
+    await expect(oldReferences.getByLabel('مخرجات فحص المراجع المتوقعة')).toContainText("foreign_key_check: [('items', 2, 'categories', 0)]");
+    await expect(oldReferences).toContainText('لا يصلح الصف القديم 2 تلقائيًا');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
 

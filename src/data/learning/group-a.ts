@@ -83,3 +83,5 @@ LEARNING_CONTENT_GROUP_A['github-docs-collaboration'].contentVersion = 8;
 LEARNING_CONTENT_GROUP_A['state-diagram'].contentVersion = 6;
 
 LEARNING_CONTENT_GROUP_A['class-diagram-design'].contentVersion = 3;
+
+LEARNING_CONTENT_GROUP_A['relational-erd-design'].contentVersion = 3;

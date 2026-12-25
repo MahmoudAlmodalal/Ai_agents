@@ -196,6 +196,66 @@ trial(True)</code></pre>
     <!-- reader-example-return:erd-foreign-key-local-lab -->
   </section>
 
+  <section class="callout note" aria-labelledby="erd-existing-reference-proof">
+    <h4 id="erd-existing-reference-proof" class="text-lg font-black">فحص ERD: القيد صار مفعّل، شو صار بالبيانات القديمة؟</h4>
+    <p class="mt-2 leading-7">المختبر السابق فحص الإدخالات الجديدة. لكن عند مراجعة بيانات قديمة أو نسخة مستعادة، رفض إدخال جديد لا يثبت أن كل المراجع الموجودة أصلًا صحيحة. خلّينا نحاكي سجلًا قديمًا يتيمًا: معدّة تشير إلى فئة رقم 99 غير موجودة.</p>
+    <p class="mt-2 leading-7"><strong>قبل التشغيل توقّع:</strong> هل تفعيل القيد بعد وجود السجل القديم يحذفه أو يصلحه؟ وهل فحص بنية قاعدة SQLite وحده يكشف المرجع المفقود؟ انسخ المثال إلى ملف تدريب مستقل وشغّله بمفسّر Python 3.11+ دون <bdi dir="ltr"><code>-O</code></bdi>. يستخدم قاعدة ذاكرة فارغة فقط؛ حالة التعطيل جزء من العيّنة الاصطناعية وليس خطوة مقترحة على مشروعك. ما في تنزيل ملف مستقل لهذا المثال.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / SQLite · existing rows vs enforcement</span><button class="copy-btn" type="button" aria-label="نسخ مثال فحص المراجع القديمة">نسخ</button></div>
+      <pre class="code-content"><code>import sqlite3
+from contextlib import closing
+
+with closing(sqlite3.connect(":memory:")) as db:
+    # Synthetic legacy fixture only. Do not disable constraints in a project.
+    db.execute("PRAGMA foreign_keys = OFF")
+    assert db.execute("PRAGMA foreign_keys").fetchone() == (0,)
+    db.executescript("""
+        CREATE TABLE categories (id INTEGER PRIMARY KEY);
+        INSERT INTO categories VALUES (1);
+        CREATE TABLE items (
+            id INTEGER PRIMARY KEY,
+            category_id INTEGER NOT NULL REFERENCES categories(id)
+        );
+        INSERT INTO items VALUES (1, 1), (2, 99);
+    """)
+    db.commit()
+
+    # Change this setting outside an active transaction.
+    db.execute("PRAGMA foreign_keys = ON")
+    assert db.execute("PRAGMA foreign_keys").fetchone() == (1,)
+
+    integrity = db.execute("PRAGMA integrity_check").fetchall()
+    violations = db.execute("PRAGMA foreign_key_check").fetchall()
+    assert integrity == [("ok",)]
+    assert violations == [("items", 2, "categories", 0)]
+    print("integrity_check:", integrity)
+    print("foreign_key_check:", violations)
+
+    try:
+        with db:
+            db.execute("INSERT INTO items VALUES (3, 99)")
+    except sqlite3.IntegrityError:
+        print("new invalid reference: rejected")
+    else:
+        raise AssertionError("new invalid reference was accepted")
+
+    rows = db.execute("SELECT * FROM items ORDER BY id").fetchall()
+    assert rows == [(1, 1), (2, 99)]
+    print("remaining rows:", rows)</code></pre>
+    </div>
+    <details class="mt-3 -mx-2 rounded-xl border border-[var(--border-color)] px-1 py-2 sm:mx-0 sm:p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">اعرض نتيجة الفحص المتوقعة</summary>
+      <pre dir="ltr" class="max-w-full whitespace-pre-wrap text-left text-xs leading-6 [overflow-wrap:anywhere]" tabindex="0" aria-label="مخرجات فحص المراجع المتوقعة">integrity_check: [('ok',)]
+foreign_key_check: [('items', 2, 'categories', 0)]
+new invalid reference: rejected
+remaining rows: [(1, 1), (2, 99)]</pre>
+      <p class="mt-2 leading-7">الفحص الأول يرجع <bdi dir="ltr"><code>ok</code></bdi>، لكن الثاني يحدد مخالفة في جدول <bdi dir="ltr"><code>items</code></bdi> عند الصف 2 الذي يشير إلى <bdi dir="ltr"><code>categories</code></bdi>. الرقم 0 هنا معرف تعريف القيد في نتيجة الفحص، وليس عدد الأخطاء. القيد المفعّل يرفض الصف الجديد 3، لكنه لا يصلح الصف القديم 2 تلقائيًا. حفظنا الصفوف لنراجعها بدل حذفها أو اختراع فئة بديلة.</p>
+    </details>
+    <p class="mt-2 leading-7"><strong>وثّقها في مشروعك:</strong> في <bdi dir="ltr"><code>docs/database-review.md</code></bdi> فرّق بين القيد المعلَن وسلوك الإدخالات الجديدة ومراجعة المراجع الموجودة. اعمل الفحص المناسب لمحرك قاعدة مشروعك على نسخة اختبار معزولة ومصرّح بها. سجّل المعرّفات الاصطناعية أو مرجعًا آمنًا، واطلب قرارًا واضحًا للتصحيح بدل إسقاط القيد أو تعبئة قيم مجهولة. المثال لا يفحص PostgreSQL أو الترحيلات أو التزامن لمشروعك، ولا يقرر سياسة تصحيح البيانات. <a href="https://www.sqlite.org/pragma.html#foreign_key_check" target="_blank" rel="noopener noreferrer">مرجع فحص المفاتيح الأجنبية في SQLite</a> · <a href="https://www.sqlite.org/pragma.html#pragma_integrity_check" target="_blank" rel="noopener noreferrer">مرجع فحص سلامة البنية</a>.</p>
+    <a href="#erd-foreign-key-local-lab" class="inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4">ارجع لمختبر تفعيل القيد والإدخالات الجديدة</a>
+    <!-- reader-example-return:erd-existing-reference-proof -->
+  </section>
+
   <!-- 3. Critical Audit Questions & Concurrency / Race Conditions -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">3. أسئلة التدقيق الهندسي وحالات التزامن (Concurrency & Race Conditions)</h3>
@@ -1296,7 +1356,7 @@ export const t06Entries: TopicItem[] = [
     contentTypes: ['diagram', 'prompt', 'code', 'checklist'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 2,
+    codeSnippetCount: 3,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic14Html),
     htmlContent: topic14Html,
