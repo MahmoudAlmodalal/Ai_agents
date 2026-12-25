@@ -183,3 +183,36 @@ test('failed variable writes and resets are reported without overwriting previou
   assert.equal(storage.getItem('ai-agents-learner-profile-v1'), '{broken');
   assert.equal(store.getEffectiveVariables(slug, 'Stitch').values.representativeScreen, 'old');
 });
+
+test('intentional blank shared values survive other edits and rereading without replacing them with defaults', () => {
+  const storage = createMockStorage({
+    'ai-agents-learner-profile-v1': JSON.stringify({ projectName: '', projectSummary: 'old summary', targetAudience: 42, unrelated: 'keep me' }),
+    'ai-agents-prompt-vars-v1': JSON.stringify({ 'prompt-16-project-specific-stitch-master-prompt-generator': { representativeScreen: 'untouched screen' } }),
+  });
+  let store = createPromptVariablesStore(() => storage);
+  const slug = 'prompt-01-grill-me-product-discovery';
+  const stitch = 'prompt-16-project-specific-stitch-master-prompt-generator';
+  assert.equal(store.getProfile().projectName, '');
+  assert.equal(store.getProfile().targetAudience, DEFAULT_PROJECT_PROFILE.targetAudience);
+  assert.equal(store.getProfile().mvpScope, DEFAULT_PROJECT_PROFILE.mvpScope);
+  for (const field of ['projectSummary', 'targetAudience', 'mvpScope', 'focusTopic']) {
+    assert.equal(store.setVariable(slug, 'Grill Me', field, ''), true);
+  }
+  assert.deepEqual(store.getEffectiveVariables(slug, 'Grill Me').values, {
+    projectName: '', projectSummary: '', targetAudience: '', mvpScope: '', focusTopic: '',
+  });
+  assert.equal(store.setVariable(slug, 'Grill Me', 'projectSummary', 'new summary'), true);
+  store = createPromptVariablesStore(() => storage);
+  assert.deepEqual(store.getEffectiveVariables(slug, 'Grill Me').values, {
+    projectName: '', projectSummary: 'new summary', targetAudience: '', mvpScope: '', focusTopic: '',
+  });
+  assert.equal(store.getEffectiveVariables(stitch, 'Stitch').values.projectName, '');
+  assert.equal(store.getEffectiveVariables(stitch, 'Stitch').values.targetAudience, '');
+  assert.equal(store.getEffectiveVariables(stitch, 'Stitch').values.representativeScreen, 'untouched screen');
+  const profile = JSON.parse(storage.getItem('ai-agents-learner-profile-v1')!);
+  assert.equal(profile.unrelated, 'keep me');
+  assert.equal(profile.projectName, '');
+  const built = store.buildPrompt(slug, 'Grill Me', 'Act as a Senior Product Manager and Business Analyst.\nI want to discover the requirements for my web application.');
+  assert.ok(built.includes(DEFAULT_PROJECT_PROFILE.projectName), 'preview still uses the documented example');
+  assert.ok(built.includes('new summary'));
+});

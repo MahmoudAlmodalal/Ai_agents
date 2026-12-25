@@ -324,11 +324,13 @@ export function createPromptVariablesStore(getStorage: () => StorageLike) {
       if (!raw) return { ...DEFAULT_PROJECT_PROFILE };
       const parsed = JSON.parse(raw);
       if (typeof parsed !== 'object' || !parsed) return { ...DEFAULT_PROJECT_PROFILE };
+      // Empty strings are intentional learner edits, not missing storage.
+      // The schema alone supplies example text in the generated preview.
       return {
-        projectName: typeof parsed.projectName === 'string' && parsed.projectName ? parsed.projectName : DEFAULT_PROJECT_PROFILE.projectName,
-        projectSummary: typeof parsed.projectSummary === 'string' && parsed.projectSummary ? parsed.projectSummary : DEFAULT_PROJECT_PROFILE.projectSummary,
-        targetAudience: typeof parsed.targetAudience === 'string' && parsed.targetAudience ? parsed.targetAudience : DEFAULT_PROJECT_PROFILE.targetAudience,
-        mvpScope: typeof parsed.mvpScope === 'string' && parsed.mvpScope ? parsed.mvpScope : DEFAULT_PROJECT_PROFILE.mvpScope,
+        projectName: typeof parsed.projectName === 'string' ? parsed.projectName : DEFAULT_PROJECT_PROFILE.projectName,
+        projectSummary: typeof parsed.projectSummary === 'string' ? parsed.projectSummary : DEFAULT_PROJECT_PROFILE.projectSummary,
+        targetAudience: typeof parsed.targetAudience === 'string' ? parsed.targetAudience : DEFAULT_PROJECT_PROFILE.targetAudience,
+        mvpScope: typeof parsed.mvpScope === 'string' ? parsed.mvpScope : DEFAULT_PROJECT_PROFILE.mvpScope,
       };
     } catch {
       return { ...DEFAULT_PROJECT_PROFILE };
