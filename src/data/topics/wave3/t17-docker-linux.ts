@@ -240,6 +240,88 @@ with TemporaryDirectory(prefix="compose-config-lab-") as folder:
     <!-- reader-example-return:docker-compose-config-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="docker-compose-network-proof">
+    <h4 id="docker-compose-network-proof" class="text-lg font-black">مختبر Compose: أي عنوان تستخدمه خدمة API للوصول للقاعدة؟</h4>
+    <p class="mt-2 leading-7">في BorrowHub نفترض خدمتين داخل شبكة Compose عادية، اسم القاعدة <bdi dir="ltr">db</bdi> ومنفذها الداخلي 5432. ربط <bdi dir="ltr">127.0.0.1:15432:5432</bdi> مخصص للوصول من المضيف المحلي؛ من حاوية API نفسها، <bdi dir="ltr">localhost</bdi> يشير للحاوية نفسها، وليس للقاعدة. إذا اشتركت الخدمتان في الشبكة فالوجهة المتوقعة هنا <bdi dir="ltr">db:5432</bdi>، مش منفذ المضيف. لا نحتاج نشر منفذ القاعدة أصلًا إذا كان الوصول المطلوب داخليًا فقط.</p>
+    <p class="mt-2 leading-7"><strong>توقّع قبل الفحص:</strong> هل يقبل Compose عنوانًا خاطئًا داخل متغير بيئة التطبيق؟ وهل يكفي كتابة اسم الخدمة إذا لم تشترك الخدمتان في شبكة؟</p>
+    <p class="mt-2 leading-7">انسخ الكود باسم <bdi dir="ltr">compose_network_lab.py</bdi> وشغّله بـ Python 3.11+ دون <code dir="ltr">-O</code> وبنفس شروط <a href="#docker-compose-config-proof" class="inline-flex min-h-11 items-center underline">مختبر الإعداد السابق</a>، مع CLI موثوق متوفر. المجلد وملف الإعداد وقيمه اصطناعية ومعزولة؛ نستخدم JSON المقبول كـ YAML. لا تُستخدم بيانات مشروعك، ولا تُنشأ شبكة أو حاوية أو اتصال فعلي.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · compose_network_lab.py · config only</span><button class="copy-btn" type="button" aria-label="نسخ مختبر شبكة Compose">نسخ</button></div>
+      <pre class="code-content"><code>import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+if len(sys.argv) == 1:
+    cli = ["docker", "compose"]
+elif len(sys.argv) == 2 and Path(sys.argv[1]).is_absolute() and Path(sys.argv[1]).is_file():
+    cli = [sys.argv[1]]
+else:
+    raise SystemExit("Supply the absolute path of a trusted Compose CLI")
+
+cases = [
+    ("loopback", "localhost:15432", "shared", False),
+    ("published", "db:15432", "shared", False),
+    ("internal", "db:5432", "shared", True),
+    ("isolated", "db:5432", "separate", False),
+]
+with TemporaryDirectory(prefix="course-compose-net-") as folder:
+    root = Path(folder)
+    (root / "home").mkdir()
+    (root / "docker-config").mkdir()
+    env = {"PATH": os.environ["PATH"], "HOME": str(root / "home"),
+           "DOCKER_CONFIG": str(root / "docker-config")}
+    for label, target, network, expected in cases:
+        # JSON is valid Compose YAML; all values below are synthetic.
+        model = {
+            "services": {
+                "api": {"image": "example.invalid/api:demo",
+                        "environment": {"DB_TARGET": target},
+                        "networks": [network]},
+                "db": {"image": "example.invalid/db:demo",
+                       "ports": ["127.0.0.1:15432:5432"],
+                       "networks": ["shared"]},
+            },
+            "networks": {"shared": {}, "separate": {}},
+        }
+        (root / "compose.yaml").write_text(json.dumps(model), encoding="utf-8")
+        result = subprocess.run(
+            [*cli, "-p", "course-net-lab", "-f", "compose.yaml",
+             "config", "--format", "json"],
+            cwd=root, env=env, capture_output=True, text=True, timeout=15,
+        )
+        result.check_returncode()
+        services = json.loads(result.stdout)["services"]
+        api, db = services["api"], services["db"]
+        port = db["ports"][0]
+        assert port["host_ip"] == "127.0.0.1"
+        assert str(port["published"]) == "15432" and port["target"] == 5432
+        shared = set(api["networks"]) &amp; set(db["networks"])
+        endpoint = api["environment"]["DB_TARGET"]
+        # A narrow static check for THIS fixture, not a connectivity probe.
+        matches = endpoint == "db:5432" and bool(shared)
+        assert endpoint == target and matches == expected
+        print(label, "config=accepted", endpoint,
+              "shared=" + (",".join(sorted(shared)) or "none"),
+              "assumption=" + ("matches" if matches else "mismatch"))
+    print("runtime connection: NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">قارن الإعداد المقبول بالعنوان المتوقع</summary>
+      <ol class="mt-2 list-decimal list-inside space-y-2 text-sm leading-7">
+        <li><bdi dir="ltr">localhost:15432</bdi> مع شبكة مشتركة: النموذج مقبول، لكن العنوان يشير إلى API نفسه في هذا التصميم.</li>
+        <li><bdi dir="ltr">db:15432</bdi> مع شبكة مشتركة: النموذج مقبول، لكن منفذ المضيف ليس منفذ القاعدة الداخلي.</li>
+        <li><bdi dir="ltr">db:5432</bdi> مع شبكة مشتركة: النموذج مقبول والفرضية المحددة للمثال متطابقة؛ الاتصال لم يُختبر.</li>
+        <li><bdi dir="ltr">db:5432</bdi> دون شبكة مشتركة: النموذج مقبول لكن شرط الشبكة لا يتحقق.</li>
+      </ol>
+      <p class="mt-2 leading-7">افصل نتيجتين: قبول نموذج <bdi dir="ltr">config</bdi> وفحصنا الساكن للعنوان والشبكة في هذه الحالات فقط. لا يثبت أي منهما DNS أو توفر المنفذ أو جاهزية القاعدة أو المصادقة أو حفظ سجل. سجّل إصدار CLI ومخرجاتك الفعلية، واحتفظ بـ <bdi dir="ltr">Runtime connection: Not Run</bdi> إلى أن تختبر اتصالًا ورحلة حفظ وقراءة في بيئة تدريب معتمدة. لا تغيّر شبكات أو منافذ مشروع مشترك لهذا التمرين.</p>
+    </details>
+    <p class="mt-2 text-sm leading-7"><a href="https://docs.docker.com/compose/how-tos/networking/" class="underline">مرجع Docker الرسمي: اسم الخدمة والمنفذ الداخلي وشبكات Compose</a>. هذا المثال الإضافي قابل للنسخ من الدرس، وليس ملف تنزيل مستقلًا.</p>
+    <!-- reader-example-return:docker-compose-network-proof -->
+  </section>
+
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. Next.js والبدائل</h3>
     <p class="leading-7 text-[var(--text-muted)]">إذا كان هدف النشر يطلب صورة Next.js، أضف <code>output: 'standalone'</code> إلى إعداد Next الفعلي. الهيكل التالي يفترض npm و<code>package-lock.json</code> ونسخة Node متوافقة؛ غيّرها حسب مشروعك، وانسخ مجلد <code>public/</code> فقط إن كان موجودًا. كثير من منصات الواجهة تبني من Git دون أن تدير Docker بنفسك.</p>
@@ -602,7 +684,7 @@ export const t17Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 0,
     promptCount: 1,
-    codeSnippetCount: 6,
+    codeSnippetCount: 7,
     checklistCount: 7,
     readingTimeMinutes: calculateReadingTime(topic50DockerHtml),
     htmlContent: topic50DockerHtml,
