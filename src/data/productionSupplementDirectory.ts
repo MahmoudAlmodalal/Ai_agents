@@ -11,6 +11,9 @@ const descriptions = {
     library: 'sqlite3',
     templateId: 'production-supplement-lab',
     templateTitleId: 'production-supplement-title',
+    archiveId: 'production-version-lab',
+    archiveLinkTitle: 'افتح مصدر مختبر الإصدار',
+    archiveNote: 'تجربة متسلسلة فقط؛ لا تُفحص قاعدة مشروعك.',
   },
   15: {
     title: 'وصول التحقّق',
@@ -20,6 +23,9 @@ const descriptions = {
     library: 'unittest',
     templateId: 'production-assertion-lab-card',
     templateTitleId: 'production-assertion-lab-card-title',
+    archiveId: 'production-assertion-lab',
+    archiveLinkTitle: 'افتح مصدر مختبر التحقّق',
+    archiveNote: 'نجاح التدريب لا يثبت نجاح كل حالة.',
   },
   16: {
     title: 'عقد المسودة والمصدر',
@@ -29,6 +35,9 @@ const descriptions = {
     library: 'json + datetime',
     templateId: 'production-draft-lab-card',
     templateTitleId: 'production-draft-lab-card-title',
+    archiveId: 'production-draft-lab',
+    archiveLinkTitle: 'افتح مصدر مختبر المسودة',
+    archiveNote: 'لا استخراج من نص حر أو حفظ.',
   },
   17: {
     title: 'دليل التشغيل',
@@ -38,6 +47,9 @@ const descriptions = {
     library: 'tempfile + subprocess',
     templateId: 'production-clean-guide-lab-card',
     templateTitleId: 'production-clean-guide-lab-card-title',
+    archiveId: 'production-clean-guide-lab',
+    archiveLinkTitle: 'افتح مصدر مختبر دليل التشغيل',
+    archiveNote: 'الإعادة آلية وينظّف مجلده المؤقت فقط.',
   },
   18: {
     title: 'توافق الرجوع',
@@ -47,6 +59,9 @@ const descriptions = {
     library: 'sqlite3',
     templateId: 'production-rollback-lab-card',
     templateTitleId: 'production-rollback-lab-card-title',
+    archiveId: 'production-rollback-lab',
+    archiveLinkTitle: 'افتح مصدر مختبر توافق الرجوع',
+    archiveNote: 'التوافق لمسار تعديل سجل موجود فقط؛ لا إضافة أو حذف أو تزامن.',
   },
   19: {
     title: 'تغطية القياس',
@@ -56,6 +71,9 @@ const descriptions = {
     library: 'collections',
     templateId: 'production-incident-lab-card',
     templateTitleId: 'production-incident-lab-card-title',
+    archiveId: 'production-incident-lab',
+    archiveLinkTitle: 'افتح مصدر مختبر تغطية الحادث',
+    archiveNote: 'النسبة المقاسة منفصلة عن الحدود الممكنة والنتائج المجهولة.',
   },
   20: {
     title: 'دليل حزمة الإنجاز',
@@ -65,6 +83,9 @@ const descriptions = {
     library: 'zipfile + hashlib',
     templateId: 'production-handoff-lab-card',
     templateTitleId: 'production-handoff-lab-card-title',
+    archiveId: 'production-handoff-lab',
+    archiveLinkTitle: 'افتح مصدر مختبر حزمة الإنجاز',
+    archiveNote: 'مطابقة الملف والمرجع لا تثبت التنفيذ أو إذن المشاركة. لا يفتح ملفات مشروعك.',
   },
 } as const;
 
@@ -73,3 +94,5 @@ export const PRODUCTION_SUPPLEMENT_DIRECTORY_ENTRIES = PRODUCTION_SUPPLEMENT_CAT
   ...descriptions[entry.resource.lesson],
   directoryCardId: `production-supplement-${entry.resource.lesson}`,
 }));
+
+export const ARCHIVE_PRODUCTION_SUPPLEMENT_ID = 'archive-production-supplements';

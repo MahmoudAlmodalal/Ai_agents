@@ -671,6 +671,7 @@ test.describe('Learner dashboard and export', () => {
       ['شو بيفتح بدون نت؟', 'archive-resource-scope'],
       ['مسودات Markdown', 'drafts'],
       ['قوالب محاضرات الإنتاج', 'production-worksheets'],
+      ['مختبرات الإنتاج الإضافية', 'archive-production-supplements'],
       ['مختبرات التشغيل المحلي', 'archive-local-labs'],
       ['تمارين مصادر المخططات', 'archive-diagram-sources'],
       ['البرومبتات الأصلية الأساسية', 'original-core-prompts'],

@@ -15,4 +15,6 @@ test('supplement directory covers every production lecture once and keeps worksh
   }
   assert.equal(new Set(PRODUCTION_SUPPLEMENT_DIRECTORY_ENTRIES.map(item => item.templateId)).size, 7);
   assert.equal(new Set(PRODUCTION_SUPPLEMENT_DIRECTORY_ENTRIES.map(item => item.directoryCardId)).size, 7);
+  assert.equal(new Set(PRODUCTION_SUPPLEMENT_DIRECTORY_ENTRIES.map(item => item.archiveId)).size, 7);
+  assert.ok(PRODUCTION_SUPPLEMENT_DIRECTORY_ENTRIES.every(item => item.archiveLinkTitle && item.archiveNote));
 });

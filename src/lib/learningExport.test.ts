@@ -600,7 +600,7 @@ test('local lab indexes reference included lesson targets and only reviewed stan
   const sections = index.match(/<nav id="archive-section-nav"[^>]*>(.*?)<\/nav>/s)?.[1];
   assert.ok(sections);
   assert.deepEqual([...sections.matchAll(/<li><a href="#([^"]+)"/g)].map(match => match[1]),
-    ['archive-resource-scope', 'drafts', 'production-worksheets', 'archive-local-labs', 'lessons', 'archive-number-index']);
+    ['archive-resource-scope', 'drafts', 'production-worksheets', 'archive-production-supplements', 'archive-local-labs', 'lessons', 'archive-number-index']);
   assert.match(index, /id="archive-section-nav"[^>]*tabindex="-1"/);
 
   const starterSection = index.match(/<section class="archive-group" aria-labelledby="archive-first-lab">(.*?)<\/section>/s)?.[1];

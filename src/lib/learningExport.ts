@@ -1,11 +1,12 @@
-import { PRODUCTION_HANDOFF_LAB_RESOURCE, PRODUCTION_HANDOFF_LAB_SOURCE, PRODUCTION_HANDOFF_LAB_FILENAME } from '@/src/data/productionHandoffLab';
-import { PRODUCTION_INCIDENT_LAB_RESOURCE, PRODUCTION_INCIDENT_LAB_SOURCE, PRODUCTION_INCIDENT_LAB_FILENAME } from '@/src/data/productionIncidentLab';
-import { PRODUCTION_ROLLBACK_LAB_RESOURCE, PRODUCTION_ROLLBACK_LAB_SOURCE, PRODUCTION_ROLLBACK_LAB_FILENAME } from '@/src/data/productionRollbackLab';
-import { PRODUCTION_CLEAN_START_LAB_RESOURCE, PRODUCTION_CLEAN_START_LAB_SOURCE, PRODUCTION_CLEAN_START_LAB_FILENAME } from '@/src/data/productionCleanStartLab';
-import { PRODUCTION_DRAFT_LAB_RESOURCE, PRODUCTION_DRAFT_LAB_SOURCE, PRODUCTION_DRAFT_LAB_FILENAME } from '@/src/data/productionDraftLab';
-import { PRODUCTION_ASSERTION_LAB_RESOURCE, PRODUCTION_ASSERTION_LAB_SOURCE, PRODUCTION_ASSERTION_LAB_FILENAME } from '@/src/data/productionAssertionLab';
+import { ARCHIVE_PRODUCTION_SUPPLEMENT_ID, PRODUCTION_SUPPLEMENT_DIRECTORY_ENTRIES } from '@/src/data/productionSupplementDirectory';
+import { PRODUCTION_HANDOFF_LAB_RESOURCE, PRODUCTION_HANDOFF_LAB_SOURCE } from '@/src/data/productionHandoffLab';
+import { PRODUCTION_INCIDENT_LAB_RESOURCE, PRODUCTION_INCIDENT_LAB_SOURCE } from '@/src/data/productionIncidentLab';
+import { PRODUCTION_ROLLBACK_LAB_RESOURCE, PRODUCTION_ROLLBACK_LAB_SOURCE } from '@/src/data/productionRollbackLab';
+import { PRODUCTION_CLEAN_START_LAB_RESOURCE, PRODUCTION_CLEAN_START_LAB_SOURCE } from '@/src/data/productionCleanStartLab';
+import { PRODUCTION_DRAFT_LAB_RESOURCE, PRODUCTION_DRAFT_LAB_SOURCE } from '@/src/data/productionDraftLab';
+import { PRODUCTION_ASSERTION_LAB_RESOURCE, PRODUCTION_ASSERTION_LAB_SOURCE } from '@/src/data/productionAssertionLab';
 import { PRODUCTION_SUPPLEMENT_CATALOG } from '@/src/data/productionSupplement';
-import { PRODUCTION_VERSION_LAB_RESOURCE, PRODUCTION_VERSION_LAB_SOURCE, PRODUCTION_VERSION_LAB_FILENAME } from '@/src/data/productionVersionLab';
+import { PRODUCTION_VERSION_LAB_RESOURCE, PRODUCTION_VERSION_LAB_SOURCE } from '@/src/data/productionVersionLab';
 import { PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS, PROMPT_ARCHIVE_KEEP_TEXT, promptArchiveScope } from './promptArchiveScope';
 import { AGENT_TASK_PRINT_FILENAME, renderAgentTaskPrintSheet } from './agentTaskPrintSheet';
 import { getAllProposedGroups } from '@/src/lib/educationalRoadmap';
@@ -895,6 +896,15 @@ ${numberIndex ? '<a class="back-link" href="#archive-number-index">ارجع لف
   .group-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: .5rem; padding: 0; list-style: none; }
   .group-links a, .back-link { display: flex; align-items: center; min-block-size: 44px; padding: .25rem .65rem; }
   .worksheet-file-link { flex-wrap: wrap; gap: .35rem; }
+  .supplement-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: .65rem; margin-block: .85rem; }
+  .supplement-card { display: flex; flex-direction: column; min-inline-size: 0; border: 1px solid GrayText; border-radius: .6rem; padding: .6rem; }
+  .supplement-card h3 { margin: 0; font-size: 1rem; }
+  .supplement-card p { margin-block: .3rem; }
+  .supplement-card .supplement-note { flex: 1; }
+  .supplement-card .supplement-file { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; box-sizing: border-box; min-block-size: 44px; gap: .15rem; border: 1px solid GrayText; border-radius: .45rem; padding: .35rem .4rem; }
+  .supplement-card .supplement-file bdi { font-family: monospace; font-size: .75rem; max-inline-size: 100%; overflow-wrap: anywhere; }
+  .supplement-command { font-size: .9rem; }
+  .supplement-command code { display: block; box-sizing: border-box; max-inline-size: 100%; overflow-x: auto; white-space: pre; overflow-wrap: normal; text-align: left; font-size: .8rem; border: 1px solid GrayText; border-radius: .35rem; padding: .25rem; margin-block: .15rem; }
   .group-links a { display: block; border: 1px solid GrayText; border-radius: .5rem; }
   .archive-group { margin-block: 1.25rem; padding: .25rem .75rem; border: 1px solid GrayText; border-radius: .6rem; overflow-wrap: anywhere; }
   .archive-group ul { padding-inline-start: 1.25rem; }
@@ -920,6 +930,7 @@ ${starterLabs.length ? '<aside class="archive-group" aria-label="أول مختب
 <ul class="section-links"><li><a href="#archive-resource-scope">شو بيفتح بدون نت؟</a></li>
 <li><a href="#drafts">مسودات <bdi dir="ltr">Markdown</bdi></a></li>
 <li><a href="#production-worksheets">قوالب محاضرات الإنتاج</a></li>
+<li><a href="#${ARCHIVE_PRODUCTION_SUPPLEMENT_ID}">مختبرات الإنتاج الإضافية</a></li>
 ${labs.length ? '<li><a href="#archive-local-labs">مختبرات التشغيل المحلي</a></li>' : ''}
 ${diagramDirectoryCards.length ? `<li><a href="#archive-diagram-sources">${diagramSources.length ? 'تمارين مصادر المخططات' : 'مصادر مخططات من دروس أخرى'}</a></li>` : ''}
 ${corePromptLinks.length ? '<li><a href="#original-core-prompts">البرومبتات الأصلية الأساسية</a></li>' : ''}
@@ -932,7 +943,7 @@ ${numberIndex}
 <ul>
   <li><strong>من الملفات المرفقة:</strong> شروحات الدروس وملخّصاتها، مسودات وقوالب للتعبئة، ونصوص البرومبتات. إذا في مخطط للدرس، افتح مصدر <bdi dir="ltr">.mmd</bdi> كنص. الحزمة ما بتولّد صور <bdi dir="ltr">SVG</bdi> من هالمصادر.</li>
   <li><strong>بدّه اتصال:</strong> فيديو خارجي أو محرّر على الإنترنت، وأي جزء مكتوب عليه «على الموقع». وجود رابط أو عنوان فيديو ما يعني إن المحتوى نفسه مرفق.</li>
-  <li><strong>مش ضمن الحزمة:</strong> القوالب المرجعية الكاملة وملفات مشروعك وسجلات تقدّمك. قوالب محاضرات الإنتاج مرفقة للتعبئة، لكن المحاضرات التفاعلية نفسها بتفتح على الموقع.</li>
+  <li><strong>مش ضمن الحزمة:</strong> القوالب المرجعية الكاملة وملفات مشروعك وسجلات تقدّمك. قوالب محاضرات الإنتاج مرفقة للتعبئة، وملفات المختبرات الإضافية السبعة مرفقة في فهرس منفصل؛ لكن المحاضرات التفاعلية نفسها بتفتح على الموقع.</li>
 </ul>
 <a class="back-link" href="./resources/availability-manifest.json">افتح قائمة الملفات وحدود التوفّر (<bdi dir="ltr">JSON</bdi>)</a>
 <details>
@@ -963,46 +974,33 @@ ${productionWorksheetResources.map(item => `<details>
   <a class="back-link worksheet-file-link" href="./${escapeHtmlAttribute(item.path)}">افتح الملف المرفق: <bdi dir="ltr">${escapeHtmlText(item.filename)}</bdi></a>
   <pre tabindex="0" dir="auto" aria-label="نص قالب ${escapeHtmlAttribute(item.title)}">${escapeHtmlText(PRODUCTION_WORKSHEET_TEXT[item.lesson])}</pre>
 </details>`).join('\n')}
-<aside aria-labelledby="production-version-lab">
-<h3 id="production-version-lab">مختبر إضافي للمحاضرة 14: إصدار السجل</h3>
-<p>ملف Python مستقل منفصل عن قوالب المحاضرات السبعة والمختبرات الأساسية. قاعدة SQLite في الذاكرة فقط؛ Python 3.11+ مع sqlite3. شغّله يدويًا من مجلد تدريب مستقل بالأمر <bdi dir="ltr"><code>python3 ${escapeHtmlText(PRODUCTION_VERSION_LAB_FILENAME)}</code></bdi>. لا يُنفّذ التنزيل الملف. لا يختبر API أو تداخل طلبات أو قاعدة مشروعك.</p>
-<a class="back-link worksheet-file-link" href="./${escapeHtmlAttribute(PRODUCTION_VERSION_LAB_RESOURCE.path)}">افتح مصدر مختبر الإصدار: <bdi dir="ltr">${escapeHtmlText(PRODUCTION_VERSION_LAB_FILENAME)}</bdi></a>
-</aside>
-<aside aria-labelledby="production-assertion-lab">
-<h3 id="production-assertion-lab">مختبر إضافي للمحاضرة 15: وصول التحقّق</h3>
-<p>ملف Python مستقل؛ Python 3.11+ مع unittest. اقرأ المصدر ثم شغّله يدويًا في مجلد تدريب مستقل: <bdi dir="ltr"><code>python3 ${escapeHtmlText(PRODUCTION_ASSERTION_LAB_FILENAME)}</code></bdi>. أربع حالات على قراءات اصطناعية في الذاكرة: نجاح شكلي دون تحقّق، فشل الوجود، فشل العنوان، ونجاح الشرطين. فشلان مقصودان؛ نجاح التجربة ليس نجاح كل اختبار. لا API أو متصفح أو فحص لمشروعك.</p>
-<a class="back-link worksheet-file-link" href="./${escapeHtmlAttribute(PRODUCTION_ASSERTION_LAB_RESOURCE.path)}">افتح مصدر مختبر التحقّق: <bdi dir="ltr">${escapeHtmlText(PRODUCTION_ASSERTION_LAB_FILENAME)}</bdi></a>
-</aside>
-<aside aria-labelledby="production-draft-lab">
-<h3 id="production-draft-lab">مختبر إضافي للمحاضرة 16: عقد المسودة والمصدر</h3>
-<p>ملف Python 3.11+ مع json وdatetime القياسيتين. اقرأه وشغّله يدويًا من مجلد تدريب مستقل: <bdi dir="ltr"><code>python3 ${escapeHtmlText(PRODUCTION_DRAFT_LAB_FILENAME)}</code></bdi>. 12 مسودة اصطناعية؛ يفصل قراءة JSON وعقد التاريخ والدليل المرتبط بالمهمة. الحقائق راجعناها مسبقًا، ليست استخراجًا من نص حر. لا نموذج أو API أو حفظ.</p>
-<a class="back-link worksheet-file-link" href="./${escapeHtmlAttribute(PRODUCTION_DRAFT_LAB_RESOURCE.path)}">افتح مصدر مختبر المسودة: <bdi dir="ltr">${escapeHtmlText(PRODUCTION_DRAFT_LAB_FILENAME)}</bdi></a>
-</aside>
-<aside aria-labelledby="production-clean-guide-lab">
-<h3 id="production-clean-guide-lab">مختبر إضافي للمحاضرة 17: دليل التشغيل</h3>
-<p>ملف Python 3.11+ مع tempfile وsubprocess وjson القياسية. اقرأ المصدر وشغّله يدويًا: <bdi dir="ltr"><code>python3 ${escapeHtmlText(PRODUCTION_CLEAN_START_LAB_FILENAME)}</code></bdi>. ينشئ مجلدين مؤقتين بكود وبيانات اصطناعية متطابقة، ويشغّل دليلًا ناقصًا ثم تشغيلًا مساعدًا، ثم دليلًا مصحّحًا في مجلد مستقل مع حفظ وقراءة منفصلة. ينظّف مجلده المؤقت فقط. لا خادم أو تثبيت حزم أو اختبار فهم زميل بشري.</p>
-<a class="back-link worksheet-file-link" href="./${escapeHtmlAttribute(PRODUCTION_CLEAN_START_LAB_RESOURCE.path)}">افتح مصدر مختبر دليل التشغيل: <bdi dir="ltr">${escapeHtmlText(PRODUCTION_CLEAN_START_LAB_FILENAME)}</bdi></a>
-</aside>
-<aside aria-labelledby="production-rollback-lab">
-<h3 id="production-rollback-lab">مختبر إضافي للمحاضرة 18: توافق الرجوع</h3>
-<p>ملف Python 3.11+ مع sqlite3 القياسية. اقرأه وشغّله يدويًا: <bdi dir="ltr"><code>python3 ${escapeHtmlText(PRODUCTION_ROLLBACK_LAB_FILENAME)}</code></bdi>. ثلاث قواعد مستقلة بالذاكرة: تغيير عمود مباشر، إضافة ونسخ دون مزامنة، وتعديل سجل موجود عبر مسار مشترك. لا نشر أو استعادة أو فحص قاعدة مشروعك. لا يختبر الإضافة أو الحذف أو التزامن.</p>
-<a class="back-link worksheet-file-link" href="./${escapeHtmlAttribute(PRODUCTION_ROLLBACK_LAB_RESOURCE.path)}">افتح مصدر مختبر توافق الرجوع: <bdi dir="ltr">${escapeHtmlText(PRODUCTION_ROLLBACK_LAB_FILENAME)}</bdi></a>
-</aside>
-<aside aria-labelledby="production-incident-lab">
-<h3 id="production-incident-lab">مختبر إضافي للمحاضرة 19: تغطية القياس</h3>
-<p>ملف Python 3.11+ بمكتبات قياسية. اقرأه وشغّله يدويًا: <bdi dir="ltr"><code>python3 ${escapeHtmlText(PRODUCTION_INCIDENT_LAB_FILENAME)}</code></bdi>. سبع حالات اصطناعية تطابق معرّفات الدخول والنتائج وتوضح المجهول والتكرار والتعارض وخارج الفترة. نسبة الفشل المقاس منفصلة عن تغطية القياس وعن نتائج العمليات النهائية. لا مراقبة حيّة أو إغلاق حادث.</p>
-<a class="back-link worksheet-file-link" href="./${escapeHtmlAttribute(PRODUCTION_INCIDENT_LAB_RESOURCE.path)}">افتح مصدر مختبر تغطية الحادث: <bdi dir="ltr">${escapeHtmlText(PRODUCTION_INCIDENT_LAB_FILENAME)}</bdi></a>
-</aside>
-<aside aria-labelledby="production-handoff-lab">
-<h3 id="production-handoff-lab">مختبر إضافي للمحاضرة 20: دليل حزمة الإنجاز</h3>
-<p>ملف Python 3.11+ بمكتبات قياسية. اقرأه وشغّله يدويًا: <bdi dir="ltr"><code>python3 ${escapeHtmlText(PRODUCTION_HANDOFF_LAB_FILENAME)}</code></bdi>. سبع حزم ZIP اصطناعية في الذاكرة؛ يفحص البايتات والبصمة والنسخة والحالة والنتيجة المدوّنة. تطابقها لا يثبت تنفيذ الاختبار أو العرض أو قبول التسليم. لا يفتح ملفات مشروعك.</p>
-<a class="back-link worksheet-file-link" href="./${escapeHtmlAttribute(PRODUCTION_HANDOFF_LAB_RESOURCE.path)}">افتح مصدر مختبر حزمة الإنجاز: <bdi dir="ltr">${escapeHtmlText(PRODUCTION_HANDOFF_LAB_FILENAME)}</bdi></a>
+<aside aria-label="ملفات التدريب منفصلة عن قوالب المحاضرات">
+<p>إذا بدك كود تدريب فعلي بدل قالب فارغ، انتقل للفهرس المستقل.</p>
+<a class="back-link" href="#${ARCHIVE_PRODUCTION_SUPPLEMENT_ID}">افتح مختبرات الإنتاج الإضافية السبعة</a>
 </aside>
 <aside aria-labelledby="portfolio-evidence-index">
 <h3 id="portfolio-evidence-index">فهرس أدلة ملف الإنجاز</h3>
 <p>ملف فارغ تجمع فيه روابط أدلتك. هو منفصل عن قوالب المحاضرات السبعة، ولا يتضمن سجلاتك.</p>
 <a class="back-link worksheet-file-link" href="./${escapeHtmlAttribute(portfolioEvidenceResource.path)}">افتح الفهرس المرفق: <bdi dir="ltr">${escapeHtmlText(portfolioEvidenceResource.filename)}</bdi></a>
 </aside>
+${returnToSections}
+</section>
+<section class="archive-group" aria-labelledby="${ARCHIVE_PRODUCTION_SUPPLEMENT_ID}">
+<h2 id="${ARCHIVE_PRODUCTION_SUPPLEMENT_ID}" tabindex="-1">مختبرات الإنتاج الإضافية (${PRODUCTION_SUPPLEMENT_DIRECTORY_ENTRIES.length})</h2>
+<p>مختبر واحد لكل محاضرة من 14 إلى 20. ملفات تدريب مستقلة، منفصلة عن مختبرات المواضيع الأساسية وقوالب المحاضرات السبعة الفارغة. كلها Python 3.11+ مع مكتبات قياسية؛ المفسّر نفسه غير مرفق. اقرأ المصدر، وانسخ الملف إلى مجلد تدريب مستقل، ثم شغّله يدويًا من ذلك المجلد. فتح الملف من الفهرس لا يُشغّله تلقائيًا.</p>
+<p>كل تجربة ببيانات اصطناعية. شروحات المحاضرات التفاعلية نفسها غير مرفقة؛ نتائج التدريب ليست دليلًا على اختبار مشروعك. الفهرس يعمل بعد فك الضغط بلا شبكة أو JavaScript.</p>
+<div class="supplement-grid">
+${PRODUCTION_SUPPLEMENT_DIRECTORY_ENTRIES.map(item => `<aside class="supplement-card" aria-labelledby="${escapeHtmlAttribute(item.archiveId)}">
+<h3 id="${escapeHtmlAttribute(item.archiveId)}" tabindex="-1">مختبر إضافي للمحاضرة ${item.resource.lesson}: ${escapeHtmlText(item.title)}</h3>
+<p><strong>${escapeHtmlText(item.question)}</strong></p>
+<p>${escapeHtmlText(item.activity)}</p>
+<p>المكتبة: <bdi dir="ltr">${escapeHtmlText(item.library)}</bdi></p>
+<p class="supplement-note"><strong>حدّ الدليل:</strong> ${escapeHtmlText(item.limit)} ${escapeHtmlText(item.archiveNote)}</p>
+<p class="supplement-command">أمر التشغيل اليدوي:<code dir="ltr" tabindex="0" aria-label="أمر تشغيل مختبر المحاضرة ${item.resource.lesson}">python3 ${escapeHtmlText(item.resource.filename)}</code></p>
+<a class="supplement-file" href="./${escapeHtmlAttribute(item.resource.path)}"><span>${escapeHtmlText(item.archiveLinkTitle)}:</span> <bdi dir="ltr">${escapeHtmlText(item.resource.filename)}</bdi></a>
+</aside>`).join('\n')}
+</div>
+<a class="back-link" href="#production-worksheets">ارجع لقوالب المحاضرات الفارغة</a>
 ${returnToSections}
 </section>
 ${corePromptLinks.length ? `<section class="archive-group" aria-labelledby="original-core-prompts">
@@ -1023,6 +1021,7 @@ ${returnToSections}
   sourcePacks.size ? `توجد ${sourcePacks.size} حزم مصادر تحتاج مشروع Next.js تدريبيًا مهيأ.` : '',
   labs.length > standaloneFiles.size + pythonFiles.size + nodeFiles.size + bashFiles.size + frameworkFiles.size + composeFiles.size + sourcePacks.size ? 'أما بقية المختبرات فانسخ الكود إلى ملف تدريبي جديد.' : '',
 ].filter(Boolean).join(' ') : 'ليست ملفات تنفيذ مستقلة. افتح الرابط واقرأ تعليمات المختبر وحدّد الكود للنسخ إلى ملف تدريبي جديد.'} لازم تكون الأداة المطلوبة مثبّتة على جهازك؛ بعض المختبرات تحتاج مشروع تدريب مهيأ بالاعتماديات. فتح رابط الشرح لا يشغّل شيئًا، والتجربة لا تثبت إنك اختبرت مشروعك.</p>
+<a class="back-link" href="#${ARCHIVE_PRODUCTION_SUPPLEMENT_ID}">قصدي محاضرات الإنتاج: افتح المختبرات الإضافية السبعة</a>
 ${starterLabs.length ? `<section class="archive-group" aria-labelledby="archive-first-lab">
 <h3 id="archive-first-lab" tabindex="-1">جرّب مختبرًا صغيرًا قبل مشروعك</h3>
 <p>هاي خيارات بداية من الملفات المتوفرة في هذه الحزمة. اقرأ البطاقة والكود قبل التشغيل؛ اختَر الأداة المثبّتة عندك بدل تثبيت كل الأدوات.</p>
@@ -1173,6 +1172,7 @@ export function buildCourseMaterialsExportFiles(
         ...(includePracticeSheet ? [`- إذا بدك تبدأ بتطبيق واحد، افتح \`${archivePracticeSheet.path}\`: تمرين قصير قابل للطباعة.`] : []),
         '- افتح مسودات Markdown من الفهرس أو في `resources/project-drafts/`. هي ملفات بداية فارغة من بيانات مشروعك، وليست القوالب المرجعية الأربعة عشر.',
         '- قوالب المحاضرات ١٤–٢٠ موجودة في الفهرس وفي `resources/production-worksheets/`، دون المحاضرات التفاعلية نفسها.',
+        '- من `index.html` اختَر «مختبرات الإنتاج الإضافية» لمقارنة ملفات المحاضرات السبعة وحدودها وأوامر تشغيلها. هذه مصادر مستقلة في `resources/production-labs/`، لا تعمل تلقائيًا.',
         '- مختبر الإصدار الإضافي للمحاضرة 14 في ' + PRODUCTION_VERSION_LAB_RESOURCE.path + '؛ ملف Python 3.11+ مع sqlite3 في الذاكرة، يشغَّل يدويًا وليس قالبًا أو مختبرًا أساسيًا.',
         '- مختبر التحقّق الإضافي للمحاضرة 15 في ' + PRODUCTION_ASSERTION_LAB_RESOURCE.path + '؛ Python 3.11+ مع unittest، أربع حالات اصطناعية منها فشلان مقصودان. تشغيله يدوي وليس دليل اختبار مشروعك.',
         '- مختبر عقد المسودة والمصدر للمحاضرة 16 في ' + PRODUCTION_DRAFT_LAB_RESOURCE.path + '؛ Python 3.11+ مع json وdatetime. 12 حالة اصطناعية، دون نموذج أو API أو حفظ.',
