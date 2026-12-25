@@ -150,6 +150,86 @@ try {
   });
 }`;
 
+const abortWriteLab = `import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { once } from "node:events";
+
+const steps = new Map(["stopped", "continued"].map(id => [id, {
+  received: Promise.withResolvers(),
+  release: Promise.withResolvers(),
+  finished: Promise.withResolvers(),
+}]));
+const records = new Map();
+const seen = [];
+function reply(response, code, body) {
+  response.writeHead(code, { "Content-Type": "application/json" });
+  response.end(JSON.stringify(body));
+}
+const server = createServer(async (request, response) => {
+  const id = request.url.slice(1);
+  const step = steps.get(id);
+  if (!step) return reply(response, 404, {});
+  seen.push([request.method, id]);
+  if (request.method === "GET") {
+    const record = records.get(id);
+    return reply(response, record ? 200 : 404, record ?? { missing: id });
+  }
+  if (request.method !== "POST") return reply(response, 405, {});
+  let body = "";
+  for await (const chunk of request) body += chunk.toString();
+  step.received.resolve(body);
+  // The test harness controls when the server decides, not a wall clock.
+  await step.release.promise;
+  if (id === "continued") records.set(id, { id, item: body });
+  step.finished.resolve();
+  // The client already cancelled its wait. This is not a rollback.
+  if (!response.destroyed) response.end();
+});
+
+server.listen(0, "127.0.0.1");
+await once(server, "listening");
+const origin = "http://127.0.0.1:" + server.address().port;
+try {
+  for (const [id, step] of steps) {
+    const controller = new AbortController();
+    const write = fetch(origin + "/" + id, {
+      method: "POST", body: "CAMERA",
+      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(5000)]),
+    });
+    // Wait until the server actually receives the body.
+    const received = await Promise.race([
+      step.received.promise,
+      write.then(() => { throw new Error("unexpected early response"); }),
+    ]);
+    assert.equal(received, "CAMERA");
+    assert.equal(records.has(id), false);
+    controller.abort();
+    await assert.rejects(write, { name: "AbortError" });
+    console.log(id, "client=AbortError", "server=received");
+    // Same client outcome, two explicitly chosen server outcomes.
+    step.release.resolve();
+    await step.finished.promise;
+    const read = await fetch(origin + "/" + id, {
+      signal: AbortSignal.timeout(5000),
+    });
+    const expected = id === "continued" ? 200 : 404;
+    assert.equal(read.status, expected);
+    assert.deepEqual(await read.json(),
+      id === "continued" ? { id, item: "CAMERA" } : { missing: id });
+    console.log(id, "read=" + read.status, "records=" + records.size);
+  }
+  assert.deepEqual(seen, [
+    ["POST", "stopped"], ["GET", "stopped"],
+    ["POST", "continued"], ["GET", "continued"],
+  ]);
+  assert.deepEqual([...records.keys()], ["continued"]);
+  console.log("POST=2; GET=2; automatic retries=0");
+} finally {
+  for (const step of steps.values()) step.release.resolve();
+  server.closeAllConnections();
+  await new Promise(resolve => server.close(resolve));
+}`;
+
 const replayKeyLab = `import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { once } from "node:events";
@@ -398,6 +478,30 @@ Date required</pre>
     </ol>
     <p class="leading-8">إعادة قراءة <code dir="ltr">GET</code> عند عطل عابر تختلف عن إعادة كتابة؛ اجعل محاولاتها محدودة واتّبع العقد. في الاختبار، حاكِ حفظ الطلب ثم فقدان الرد، وتحقق أن الواجهة لا ترسل كتابة أخرى وأن القراءة تعرض سجلًا واحدًا. <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.2" class="underline">مرجع HTTP حول إعادة المحاولة</a>.</p>
   </div>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="api-abort-write-proof">
+    <h4 id="api-abort-write-proof" class="text-lg font-black">مختبر HTTP: ألغيت انتظار الحفظ، هل ألغيت الحفظ نفسه؟</h4>
+    <p class="mt-2 leading-7">في مختبر القراءة السابق ألغينا طلبًا قبل إرساله. هالمرة وصل جسم طلب الكتابة للخادم فعلًا، لكنه لم يُنهِ العمل بعد. ضغط الطالب إلغاء الانتظار في الواجهة. هل <bdi dir="ltr">AbortError</bdi> يثبت أن سجلًا لم يُنشأ؟ لا: إلغاء انتظار العميل ليس أمرًا مضمونًا بالتراجع عن كتابة الخادم.</p>
+    <p class="mt-2 leading-7">في المثال الاصطناعي نختار حالتين مستقلتين، <bdi dir="ltr">stopped</bdi> و<bdi dir="ltr">continued</bdi>. الخادم لا ينشئ شيئًا قبل إلغاء العميل، ثم يكمل قرارًا محددًا مسبقًا من المختبر: لا يسجّل الأولى ويسجّل الثانية. لا نعتمد على النوم أو سرعة الشبكة لتحديد الترتيب، بل نستخدم إشارات بين أجزاء التمرين. هذه الإشارات موجودة فقط لأننا نملك طرفي الخادم والعميل في نفس العملية التدريبية.</p>
+    <p class="mt-2 leading-7">انسخ المقطع الجديد باسم <bdi dir="ltr">abort_write_lab.mjs</bdi> وشغّله بـ Node.js 22+ على جهاز تدريب محلي. الخادم على <bdi dir="ltr">127.0.0.1</bdi> ومنفذ يختاره النظام ويُغلق بعد الفحص؛ أربع طلبات فقط، بيانات اصطناعية وسجل في الذاكرة، لا اتصال خارجي ولا قاعدة بيانات.</p>
+    ${copyableCode(abortWriteLab, 'نسخ مختبر إلغاء انتظار الكتابة', 'JavaScript · abort_write_lab.mjs · HTTP محلي فقط')}
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">قارن نفس خطأ العميل بنتيجتين مختلفتين</summary>
+      <ol class="mt-2 list-decimal list-inside space-y-2 text-sm leading-7">
+        <li>الحالتان: جسم POST وصل، لا سجل بعد، ثم العميل يستقبل <bdi dir="ltr">AbortError</bdi>. عند هذه النقطة لا يعرف العميل قرار الخادم النهائي.</li>
+        <li><bdi dir="ltr">stopped</bdi>: الخادم التدريبي لم يسجّل، والقراءة بعد إشارة انتهاء العمل تعطي 404 ولا توجد سجلات.</li>
+        <li><bdi dir="ltr">continued</bdi>: الخادم سجّل بعد إلغاء الانتظار، والقراءة بعد انتهاء العمل تعطي 200 والسجل الصحيح. نفس خطأ العميل، أثر مختلف.</li>
+        <li>العدّاد النهائي: طلبا POST مستقلان وطلبا GET، دون إعادة كتابة تلقائية. هذا ليس اختبار إلغاء تجاري أو اختبار صلاحيات.</li>
+      </ol>
+      <p class="mt-2 leading-7">في مشروع حقيقي، لا تفسّر 404 من قراءة عابرة أو قائمة ناقصة بأنه لم يُحفظ: قد يكون العمل ما زال جاريًا أو محجوبًا. هنا نعرف انتهاء المعالج وطبيعة القراءة بسبب العقد الاصطناعي. سجّل «نتيجة الكتابة غير مؤكدة» عند إلغاء العميل، وتحقق من الحالة من مسار مأذون وفق عقد مشروعك؛ إذا كان إلغاء العملية نفسها مطلوبًا فله عقد وإثبات منفصلان.</p>
+    </details>
+    <p class="mt-2 leading-7">سجّل ترتيب الأحداث ونتيجة القراءة وعدد عمليات الكتابة في <bdi dir="ltr">docs/FRONTEND_API_INTEGRATION.md</bdi>. لا يثبت المختبر rollback أو اتصال قاعدة بيانات أو ذرية معاملات أو مزامنة متعددة العمليات أو نتيجة عقد مشروعك الفعلي. المثال الإضافي قابل للنسخ وليس تنزيلًا مستقلاً.</p>
+    <div class="flex flex-wrap gap-3 mt-2">
+      <a href="#fetch-status-local-lab" class="inline-flex min-h-11 items-center underline">راجع إلغاء القراءة قبل الإرسال</a>
+      <a href="#api-replay-key-proof" class="inline-flex min-h-11 items-center underline">راجع مفتاح منع التكرار بعد فقدان الرد</a>
+    </div>
+    <!-- reader-example-return:api-abort-write-proof -->
+  </section>
 
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="api-replay-key-proof">
     <h4 id="api-replay-key-proof" class="text-lg font-black">مختبر HTTP: نفس المفتاح، مش عملية جديدة</h4>
@@ -805,7 +909,7 @@ export const t15Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist'],
     diagramCount: 0,
     promptCount: 0,
-    codeSnippetCount: 5,
+    codeSnippetCount: 6,
     checklistCount: 7,
     readingTimeMinutes: calculateReadingTime(topic45FrontendApiHtml),
     htmlContent: topic45FrontendApiHtml,
