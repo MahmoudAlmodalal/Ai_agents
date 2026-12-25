@@ -1435,6 +1435,99 @@ with closing(sqlite3.connect(":memory:")) as db:
     <!-- reader-example-return:services-transaction-rollback-lab -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="services-atomic-catch-proof">
+    <h4 id="services-atomic-catch-proof" class="text-lg font-black">مختبر Django: وين نمسك الخطأ بالنسبة للمعاملة؟</h4>
+    <p class="mt-2 leading-7">الوكيل وضع أول كتابة داخل <bdi dir="ltr">transaction.atomic()</bdi>، وبعدها فشلت خطوة ثانية. لو التقط الخطأ <em>داخل</em> المعاملة ورجع من الدالة بطريقة عادية، هل المعاملة تتراجع بالضرورة؟ هنا نفترض أن الكتابة الأولى والثانية لازم تنجحا معًا، مش جزأين مستقلين.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> قارن خطأ Python عاديًا (<bdi dir="ltr">ValueError</bdi>) بخطأ قيد قاعدة البيانات (<bdi dir="ltr">IntegrityError</bdi>). جرّب التقاط كل واحد داخل المعاملة أو خارجها، واقرأ الصفوف بعد الخروج. انتبه لحالة القراءة قبل التراجع وبعده.</p>
+    <p class="mt-2 leading-7">انسخ المقطع الإضافي باسم <bdi dir="ltr">atomic_catch_lab.py</bdi> إلى بيئة تدريبية منفصلة فيها Django 5.2 وشغّله بـ Python دون <code dir="ltr">-O</code>. الإعداد محلي، SQLite بالذاكرة، وأربع مجموعات سجلات اصطناعية مع بادئة مستقلة لكل حالة. لا يقرأ إعدادات مشروعك أو قواعده، ولا يتصل بخدمة فعلية.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · atomic_catch_lab.py · Django 5.2 / SQLite</span><button class="copy-btn" type="button" aria-label="نسخ مختبر حدود المعاملة">نسخ</button></div>
+      <pre class="code-content"><code>import django
+from django.conf import settings
+
+settings.configure(INSTALLED_APPS=[], DATABASES={"default": {
+    "ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"
+}}, DEFAULT_AUTO_FIELD="django.db.models.AutoField")
+django.setup()
+
+from django.db import models, connection, transaction, IntegrityError
+from django.db.transaction import TransactionManagementError
+
+class Entry(models.Model):
+    label = models.CharField(max_length=100, unique=True)
+
+    class Meta:
+        app_label = "training"
+
+assert django.VERSION[:2] == (5, 2)
+assert connection.vendor == "sqlite"
+assert connection.settings_dict["NAME"] == ":memory:"
+with connection.schema_editor() as schema:
+    schema.create_model(Entry)
+
+for kind, error_type in [("python", ValueError), ("constraint", IntegrityError)]:
+    for inside in [True, False]:
+        prefix = kind + ("-inside" if inside else "-outside") + ":"
+        Entry.objects.create(label=prefix + "old")
+
+        def rows():
+            names = Entry.objects.filter(label__startswith=prefix).order_by("id")
+            return [label.removeprefix(prefix) for label in names.values_list("label", flat=True)]
+
+        def operation():
+            Entry.objects.create(label=prefix + "first")
+            if kind == "python":
+                raise ValueError("synthetic second step failure")
+            Entry.objects.create(label=prefix + "old")  # unique constraint
+
+        if inside:
+            with transaction.atomic():
+                try:
+                    operation()
+                except error_type:
+                    rollback = transaction.get_rollback()
+                    try:
+                        observed = rows()
+                        read = "allowed"
+                        assert observed == ["old", "first"]
+                    except TransactionManagementError:
+                        read = "blocked"
+                else:
+                    raise AssertionError("expected synthetic failure")
+                assert rollback == (kind == "constraint")
+                assert read == ("blocked" if kind == "constraint" else "allowed")
+                print(prefix, "caught inside", "rollback=" + str(rollback), "read=" + read)
+        else:
+            try:
+                with transaction.atomic():
+                    operation()
+            except error_type:
+                print(prefix, "caught outside")
+            else:
+                raise AssertionError("expected synthetic failure")
+
+        assert not connection.in_atomic_block
+        expected = ["old", "first"] if kind == "python" and inside else ["old"]
+        assert rows() == expected
+        print("after:", rows())
+
+connection.close()
+print("PostgreSQL / HTTP / production service: NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">اقرأ النتيجة المتوقعة للحالات الأربع</summary>
+      <ol class="mt-2 list-decimal list-inside space-y-2 text-sm leading-7">
+        <li><bdi dir="ltr">python-inside</bdi>: خطأ Python التقطناه داخل المعاملة، وعلم التراجع False؛ القراءة ممكنة والخروج العادي يثبت الصف first رغم فشل الخطوة الثانية. هذا عيب في تحقيق شرط الكتابتين معًا.</li>
+        <li><bdi dir="ltr">python-outside</bdi>: الخطأ خرج من atomic قبل التقاطه؛ يتراجع الصف first، ونقرأ الصف old فقط بعد انتهاء المعاملة.</li>
+        <li><bdi dir="ltr">constraint-inside</bdi>: القيد المكرر كسر المعاملة في ORM؛ علم التراجع True، ومحاولة القراءة قبل التراجع تُرفض بـ TransactionManagementError. بعد انتهاء atomic لا يبقى الصف first.</li>
+        <li><bdi dir="ltr">constraint-outside</bdi>: التقطنا خطأ القيد بعد انتهاء المعاملة، فأمكن قراءة old مباشرة دون محاولة قراءة معاملة مكسورة.</li>
+      </ol>
+    </details>
+    <p class="mt-2 leading-7">لا تعالج الخطأ بإزالة علم التراجع أو الادعاء بأن الالتقاط يعني إصلاح المشكلة. حدّد الحيز الذري من المتطلبات، والتقط الخطأ بعد الخروج منه. إذا كان الجزء الداخلي اختياريًا مستقلًا فعلًا، راجع <a href="#services-on-commit-proof" class="inline-flex min-h-11 items-center underline">مختبر نقطة الحفظ واستدعاء on_commit</a>؛ لا تفصل كتابة ضرورية عن كتابتها المرتبطة لمجرد تمرير الاختبار.</p>
+    <p class="mt-2 leading-7">وثّق موضع الالتقاط والاستثناء والصفوف بعد المعاملة في <bdi dir="ltr">docs/TEST_RESULTS.md</bdi>. هذه تجربة محلية لنوعَي خطأ ومخطط محددين في Django مع SQLite؛ لا تثبت PostgreSQL أو تنافس العمليات أو عقد HTTP أو خدمة مشروعك الحقيقية. إن لم يتوفر Django سجّل لم يُنفّذ. <a href="https://docs.djangoproject.com/en/5.2/topics/db/transactions/" class="underline">مرجع Django الرسمي: التقاط الأخطاء حول atomic</a>.</p>
+    <!-- reader-example-return:services-atomic-catch-proof -->
+  </section>
+
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="services-on-commit-proof">
     <h4 id="services-on-commit-proof" class="text-lg font-black">مختبر Django: متى نطلق التنبيه بعد الحفظ؟</h4>
     <p class="mt-2 leading-7">افترض أن الحفظ يحتاج إرسال تنبيه بعد نجاح المعاملة. إذا أرسلناه قبل نجاحها ثم تراجعت الكتابة، لن تتراجع الرسالة التي خرجت بالفعل. <code dir="ltr">transaction.on_commit()</code> يؤجل استدعاء الدالة حتى نجاح المعاملة الخارجية، لكنه لا يضمن وصول التنبيه ولا يعكس حفظًا نجح إذا فشلت الدالة بعده.</p>
@@ -1987,7 +2080,7 @@ export const t14Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt', 'diagram'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 4,
+    codeSnippetCount: 5,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic44ServicesSelectorsHtml),
     htmlContent: topic44ServicesSelectorsHtml,
