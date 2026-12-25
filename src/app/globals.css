@@ -664,8 +664,10 @@ body {
 .code-lang {
   font-weight: 700;
   color: #38bdf8;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  /* Labels also contain exact, case-sensitive file paths. Show authored
+     casing instead of turning Counter.jsx into COUNTER.JSX visually. */
+  text-transform: none;
+  letter-spacing: normal;
 }
 .copy-btn {
   background-color: rgba(255, 255, 255, 0.08);
