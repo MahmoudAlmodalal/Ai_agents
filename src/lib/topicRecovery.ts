@@ -1,8 +1,21 @@
-import { matchDiagramDownloadFilename, matchLabDownloadFilename, normalizeTechnicalSearch, normalizeTopicNumber, parseProductionLectureNumber, parseLocalLabNumberQuery, parseTopicNumberQuery } from '@/src/utils/searchUtils';
+import { matchDiagramDownloadFilename, matchLabDownloadFilename, matchingMarkdownOutput, normalizePastedFilename, normalizeTechnicalSearch, normalizeTopicNumber, parseProductionLectureNumber, parseLocalLabNumberQuery, parseTopicNumberQuery } from '@/src/utils/searchUtils';
 
-export type RecoveryTopic = { slug: string; title: string; number: string; rubricWorksheetFilename?: string; rubricPrintFilename?: string; localLabAnchor?: string; diagramSourceAnchor?: string; labDownloadFilename?: string; diagramDownloadFiles?: readonly { filename: string; anchor: string }[] };
+export type RecoveryTopic = { slug: string; title: string; number: string; outputs?: readonly string[]; rubricWorksheetFilename?: string; rubricPrintFilename?: string; localLabAnchor?: string; diagramSourceAnchor?: string; labDownloadFilename?: string; diagramDownloadFiles?: readonly { filename: string; anchor: string }[] };
 export type RecoveryPrompt = Pick<RecoveryTopic, 'slug' | 'title'>;
 export type RecoveryLecture = { number: string; title: string; href: string };
+
+/** Exact authored output names are distinct from downloadable training files.
+ * Return all matching lessons, not a guessed "best" one, and preserve the
+ * original authored filename. An unknown explicit Markdown name yields []. */
+export function matchRecoveryOutputFile(input: string, topics: readonly RecoveryTopic[]) {
+  const name = normalizePastedFilename(input);
+  if (!name?.endsWith('.md')) return null;
+  return topics.flatMap(topic => {
+    const filename = matchingMarkdownOutput(name, topic.outputs ?? []);
+    return filename ? [{ topic, filename, href: '/learn/' + topic.slug + '#reader-outputs' }] : [];
+  });
+}
+
 
 /** Exact filename or explicit lab-number wording, with a trusted indexed anchor from SSR. */
 export function matchLocalLabRecovery(input: string, topics: readonly RecoveryTopic[]): { number: string; topic: RecoveryTopic | null; href: string | null; kind?: 'diagram-source' | 'lab-file' | 'diagram-file'; filename?: string } | null {

@@ -213,3 +213,21 @@ test('recovery distinguishes diagram source filenames from the same lesson’s p
   assert.equal(matchLocalLabRecovery('borrowhub-use-case.puml', [topic])?.kind, 'diagram-file');
   assert.equal(matchLocalLabRecovery('Lab 11', [topic])?.href, '/learn/use-case-diagram#use-case-relations-local-lab');
 });
+
+test('exact project output filenames return every authored match but not guessed paths', async () => {
+  const { matchRecoveryOutputFile } = await import('./topicRecovery');
+  const catalog = getAllTopics().map(({ slug, title, number, outputs }) => ({ slug, title, number, outputs }));
+  for (const query of ['TEST_RESULTS.md', '«docs/TEST_RESULTS.MD»،']) {
+    assert.deepEqual(matchRecoveryOutputFile(query,catalog)?.map(result=>[result.topic.number,result.filename,result.href]),[
+      ['46','docs/TEST_RESULTS.md','/learn/full-stack-journey-testing#reader-outputs'],
+      ['56','docs/TEST_RESULTS.md','/learn/project-handoff-package#reader-outputs'],
+    ]);
+  }
+  assert.deepEqual(matchRecoveryOutputFile('docs/PERMISSIONS_MATRIX.md',catalog)?.map(r=>r.topic.number),['40']);
+  assert.deepEqual(matchRecoveryOutputFile('README.md',catalog)?.map(r=>r.topic.number),['05','06','07','56']);
+  assert.deepEqual(matchRecoveryOutputFile('docs/diagrams/README.md',catalog)?.map(r=>r.topic.number),['07']);
+  assert.deepEqual(matchRecoveryOutputFile('other/README.md',catalog),[]);
+  assert.deepEqual(matchRecoveryOutputFile('never-published.md',catalog),[]);
+  assert.equal(matchRecoveryOutputFile('https://example.invalid/docs/README.md',catalog),null);
+  assert.equal(matchRecoveryOutputFile('درس ٤٠',catalog),null);
+});

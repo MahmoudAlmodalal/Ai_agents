@@ -10,7 +10,7 @@ import { matchProductionSupplementFilename } from '@/src/utils/searchUtils';
 import { createLocalNavigationReturn, internalSameTabLink, restoreResultFocus } from '@/src/lib/localNavigationReturn';
 import { PRODUCTION_LECTURE_INDEX_PATH } from '@/src/lib/productionAnchors';
 import { PROMPT_CATALOG_ID } from '@/src/lib/promptLibrarySections';
-import { matchCurrentRecoveryPath, matchLegacyLessonGroup, matchLegacyLessonRecovery, matchLocalLabRecovery, matchProductionRecoveryLecture, matchPromptRecovery, matchRecoveryTopics, type RecoveryTopic, type RecoveryPrompt, type RecoveryLecture, type RecoveryAliases, type RecoveryGroups } from '@/src/lib/topicRecovery';
+import { matchCurrentRecoveryPath, matchLegacyLessonGroup, matchLegacyLessonRecovery, matchLocalLabRecovery, matchProductionRecoveryLecture, matchPromptRecovery, matchRecoveryTopics, matchRecoveryOutputFile, type RecoveryTopic, type RecoveryPrompt, type RecoveryLecture, type RecoveryAliases, type RecoveryGroups } from '@/src/lib/topicRecovery';
 
 const MAX_SHOWN = 5;
 const recoveryReturn = createLocalNavigationReturn<{ query: string; href: string; expanded: boolean }>();
@@ -77,8 +77,9 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups, lectures
   const labLookup = !blankResource && !promptLookup && !lectureLookup && !supplementLookup ? matchLocalLabRecovery(query, topics) : null;
   const legacyLesson = !blankResource && !promptLookup && !lectureLookup && !supplementLookup && !labLookup ? matchLegacyLessonRecovery(query, aliases, topics) : null;
   const legacyGroup = !blankResource && !promptLookup && !lectureLookup && !supplementLookup && !labLookup && !legacyLesson ? matchLegacyLessonGroup(query, groups, topics) : null;
-  const results = blankResource || promptLookup || lectureLookup || supplementLookup || labLookup ? [] : legacyLesson ? [legacyLesson] : legacyGroup?.matches ?? matchRecoveryTopics(query, topics);
-  const showExamples = ready && Boolean(query.trim()) && !blankResource && !promptLookup && !lectureLookup && !supplementLookup && !labLookup && !legacyGroup && results.length === 0;
+  const outputLookup = blankResource || promptLookup || lectureLookup || supplementLookup || labLookup || legacyLesson || legacyGroup ? null : matchRecoveryOutputFile(query, topics);
+  const results = blankResource || promptLookup || lectureLookup || supplementLookup || labLookup || outputLookup !== null ? [] : legacyLesson ? [legacyLesson] : legacyGroup?.matches ?? matchRecoveryTopics(query, topics);
+  const showExamples = ready && Boolean(query.trim()) && !blankResource && !promptLookup && !lectureLookup && !supplementLookup && !labLookup && !legacyGroup && outputLookup === null && results.length === 0;
   const canExpand = !legacyGroup && results.length > MAX_SHOWN;
   const shownResults = legacyGroup || expanded ? results : results.slice(0, MAX_SHOWN);
   const status = rubricPrintResource ? 'لقينا نسخة HTML فارغة للطباعة من معايير الموضوع، مش Markdown للتحرير ولا تقييمًا محفوظًا. الرابط يفتح خيار الطباعة بدون تنزيل تلقائي.' : rubricResource ? 'لقينا ورقة دليل تقييم ذاتي فارغة من معايير الموضوع، مش تقييمًا محفوظًا أو ملف مشروع. الرابط يفتح المعايير بدون تنزيل تلقائي.' : sharedResource ? 'لقينا قالب تدريب عام فارغ من فهرس المواد، مش درس أو ملف مشروع جاهز. الرابط يفتح الشرح بدون تنزيل تلقائي.' : promptLookup
@@ -94,6 +95,8 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups, lectures
       : labLookup.href ? 'لقينا مختبر التشغيل المحلي للموضوع الأساسي. الرابط يفتح الشرح والكود، ما بيشغّل المختبر.'
       : labLookup.topic ? 'هذا الموضوع موجود، لكن لا يوجد له مختبر مفهرس. تقدر تقرأ الدرس أو تختار مختبرًا من الفهرس.'
         : 'لا يوجد موضوع بهذا الرقم في المسار الأساسي. افتح فهرس المختبرات المتاحة.')
+    : outputLookup !== null
+    ? (outputLookup.length ? `لقينا اسم الملف ضمن مخرجات ${outputLookup.length} موضوعًا. هاي مخرجات بتجهّزها في مشروعك، مش ملفات جاهزة للتنزيل؛ اختَر الدرس المناسب.` : 'لم نجد اسم ملف Markdown مطابقًا ضمن مخرجات الدروس. جرّب اسم الملف المعتمد أو راجع فهرس القوالب.')
     : legacyLesson
     ? 'لقينا الدرس المنشور المقابل للرابط القديم. الرابط بيفتح الدرس من بدايته، بدون الجزء القديم من الرابط.'
     : legacyGroup
@@ -194,6 +197,19 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups, lectures
       </Link>
       {labLookup.topic && !labLookup.href && <Link data-recovery-result onClick={rememberResult} href="/learn#learn-local-labs" prefetch={false}
         className={`inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>افتح فهرس المختبرات المتاحة</Link>}
+    </div>}
+    {outputLookup !== null && <div className="mt-3 space-y-2">
+      {outputLookup.length > 0 ? <ul className="space-y-2" aria-label="مخرجات الدروس المطابقة">
+        {outputLookup.map(({topic, filename, href}, index) => <li key={topic.slug} className="min-w-0">
+          <Link ref={index === 0 ? firstResult : undefined} data-recovery-result onClick={rememberResult} href={href} prefetch={false}
+            className={`flex min-h-[44px] min-w-0 flex-wrap items-center gap-x-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>
+            <span className="basis-full min-w-0 break-words">افتح مخرجات الموضوع <bdi dir="ltr">{topic.number}</bdi>: {topic.title}</span>
+            <bdi dir="ltr" className="min-w-0 [overflow-wrap:anywhere] font-mono">{filename}</bdi>
+          </Link>
+        </li>)}
+      </ul> : <Link ref={firstResult} data-recovery-result onClick={rememberResult} href="/templates#project-drafts-file-index" prefetch={false}
+        className={`inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>افتح فهرس أسماء المسودات والقوالب</Link>}
+      <p className="text-xs leading-6 text-[var(--text-muted)]">لملفات التدريب الجاهزة للتنزيل، افتح <Link data-recovery-result onClick={rememberResult} href="/learn/training-files" prefetch={false} className={`inline-flex min-h-[44px] items-center rounded-lg px-1 font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>فهرس ملفات التدريب</Link>.</p>
     </div>}
     {legacyGroup && <p className="mt-3 text-sm leading-7 text-[var(--text-muted)]">
       العنوان القديم: <bdi dir="auto" className="font-bold">{legacyGroup.title}</bdi>

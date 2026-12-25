@@ -29,13 +29,13 @@ export default function NotFound() {
   const filenames = labDownloadFilenames(courseTopics);
   const sourceAnchors = new Map<string, string>(includedDiagramSourceExercises(courseTopics).map(exercise => [exercise.slug, exercise.anchor]));
   const topics = courseTopics.map(topic => {
-    const { slug, title, number } = topic;
+    const { slug, title, number, outputs } = topic;
     const localLabAnchor = labAnchors.get(slug);
     const diagramSourceAnchor = sourceAnchors.get(slug);
     const labDownloadFilename = filenames.get(slug);
     const diagramFiles = diagramDownloadFiles(topic);
     const rubricFilename = rubricWorksheetFilename(topic);
-    return { slug, title, number, ...(rubricFilename ? { rubricWorksheetFilename: rubricFilename, rubricPrintFilename: rubricPrintFilename(topic.slug) } : {}), ...(diagramFiles.length ? { diagramDownloadFiles: diagramFiles } : {}), ...(labDownloadFilename ? { labDownloadFilename } : {}), ...(localLabAnchor ? { localLabAnchor } : {}), ...(diagramSourceAnchor ? { diagramSourceAnchor } : {}) };
+    return { slug, title, number, outputs, ...(rubricFilename ? { rubricWorksheetFilename: rubricFilename, rubricPrintFilename: rubricPrintFilename(topic.slug) } : {}), ...(diagramFiles.length ? { diagramDownloadFiles: diagramFiles } : {}), ...(labDownloadFilename ? { labDownloadFilename } : {}), ...(localLabAnchor ? { localLabAnchor } : {}), ...(diagramSourceAnchor ? { diagramSourceAnchor } : {}) };
   });
   const legacyRoutes = { ...TOPIC_SLUG_ALIASES, ...LEGACY_TOPIC_ID_MAP };
   for (const [slug, destination] of Object.entries(LEGACY_ROUTE_DESTINATIONS)) {
@@ -56,7 +56,7 @@ export default function NotFound() {
       <header className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 sm:p-8">
         <span className="inline-flex items-center gap-2 rounded-full bg-[var(--bg-card-subtle)] px-3 py-1 text-xs font-bold text-[var(--primary)]"><bdi dir="ltr" className="font-mono">404</bdi> رابط غير موجود</span>
         <h1 className="mt-4 text-3xl font-black text-[var(--text-main)] sm:text-4xl">الصفحة غير موجودة</h1>
-        <p className="mt-3 text-sm leading-7 text-[var(--text-muted)]">ممكن يكون الرابط قديم أو فيه حرف ناقص. إذا كنت تبحث عن درس، اكتب اسمه أو رقمه، أو اكتب رقم موضوع المختبر. إذا كان الرابط لبرومبت، الصقه في البحث أو افتح مكتبته من الروابط أدناه.</p>
+        <p className="mt-3 text-sm leading-7 text-[var(--text-muted)]">ممكن يكون الرابط قديم أو فيه حرف ناقص. إذا كنت تبحث عن درس، اكتب اسمه أو رقمه، أو اكتب اسم ملف مخرجه أو رقم موضوع المختبر. إذا كان الرابط لبرومبت، الصقه في البحث أو افتح مكتبته من الروابط أدناه.</p>
       </header>
       <div className="mt-4"><TopicRecoverySearch topics={topics} prompts={prompts} lectures={productionLectureIndex()} aliases={aliases} groups={groups} /></div>
       <nav aria-label="روابط تساعدك تكمل" className="mt-4">
