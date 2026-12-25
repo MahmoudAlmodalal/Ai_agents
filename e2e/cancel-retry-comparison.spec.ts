@@ -1,0 +1,77 @@
+import { expect, test } from '@playwright/test';
+import { QA_CANCEL_RETRY_ID } from '../src/lib/productionAnchors';
+
+test('manual completion of both orders retains intermediate failures and never downloads', async ({ page, context }, testInfo) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  let downloads = 0;
+  page.on('download', () => downloads++);
+  await page.goto('/learn/production/15#' + QA_CANCEL_RETRY_ID);
+  const summary = page.locator('#' + QA_CANCEL_RETRY_ID);
+  if (!(await summary.locator('..').evaluate(el => (el as HTMLDetailsElement).open))) await summary.press('Enter');
+  const lab = page.getByRole('region', { name: 'محاكاة ترتيب الإلغاء والإعادة' });
+  const a = lab.getByRole('button', { name: 'وصّل ردّ A', exact: true });
+  const b = lab.getByRole('button', { name: 'وصّل ردّ B', exact: true });
+  const reset = lab.getByRole('button', { name: 'صفّر التجربة', exact: true });
+  const status = lab.getByRole('status');
+  await expect(a).toBeEnabled();
+  for (const button of [a, b, reset]) expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await expect(status).toContainText('لم تصل أي ردود');
+  await expect(reset).toHaveAttribute('aria-disabled', 'true');
+  await lab.getByText('شو الفرق في منطق الإكمال؟', { exact: true }).press('Enter');
+  await expect(lab).toContainText('افحص الملكية عند الأثر وفي الإنهاء أيضًا');
+  await lab.getByText('شو الفرق في منطق الإكمال؟', { exact: true }).press('Enter');
+  const bad = lab.getByRole('list', { name: 'بدون حماية كاملة' });
+  const good = lab.getByRole('list', { name: 'مع فحص معرّف المحاولة' });
+  await context.setOffline(true);
+  await a.press('Enter');
+  await expect(a).toBeFocused();
+  await expect(a).toHaveAttribute('aria-disabled', 'true');
+  await expect(bad.getByRole('listitem').first()).toContainText('مخالف للشرط');
+  await expect(good.getByRole('listitem').first()).toContainText('مطابق للشرط');
+  await expect(bad.getByRole('listitem').first()).toContainText('المشاهَد في المحاكاةجاهز');
+  await expect(good.getByRole('listitem').first()).toContainText('المشاهَد في المحاكاةجاري التجهيز');
+  await a.press('Enter');
+  await expect(bad.getByRole('listitem')).toHaveCount(1);
+  await b.press('Enter');
+  await expect(status).toContainText('A → B');
+  await expect(status).toContainText('رُصدت مخالفة');
+  await expect(bad.getByRole('listitem')).toHaveCount(2);
+  await expect(bad.getByRole('listitem').last()).toContainText('مطابق للشرط');
+  await expect(bad.getByRole('listitem').last()).toContainText('طلبات: 1 · B');
+  await expect(lab).toContainText('حتى لو طابقت الحالة الأخيرة');
+  await expect(good.getByText('مطابق للشرط', { exact: true })).toHaveCount(2);
+  await expect(lab).toContainText('طابقت الخطوتان الشرط في هذا الترتيب فقط');
+  await reset.press('Enter');
+  await expect(a).toBeFocused();
+  await expect(status).toContainText('لم تصل أي ردود');
+  await expect(bad).toHaveCount(0);
+  await b.press('Enter');
+  await a.press('Enter');
+  await expect(status).toContainText('B → A');
+  await expect(bad.getByRole('listitem').last()).toContainText('طلبات: 2 · B, A');
+  await expect(bad.getByRole('listitem').last()).toContainText('مخالف للشرط');
+  await expect(good.getByRole('listitem').last()).toContainText('طلبات: 1 · B');
+  await expect(good.getByText('مطابق للشرط', { exact: true })).toHaveCount(2);
+  await expect(lab).toContainText('مش تنزيلات حقيقية');
+  expect(downloads).toBe(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await lab.screenshot({ path: testInfo.outputPath('cancel-retry-320.png') });
+});
+
+test('script-disabled readers retain the written comparison without dead controls', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/15#' + QA_CANCEL_RETRY_ID);
+    const summary = page.locator('#' + QA_CANCEL_RETRY_ID);
+    if (!(await summary.locator('..').evaluate(el => (el as HTMLDetailsElement).open))) await summary.press('Enter');
+    const lab = page.getByRole('region', { name: 'محاكاة ترتيب الإلغاء والإعادة' });
+    await expect(lab).toContainText('ترتيبَا التجربة وتوقعاتهما موضّحان');
+    await expect(lab.getByRole('button')).toHaveCount(0);
+    await lab.getByText('شو الفرق في منطق الإكمال؟', { exact: true }).press('Enter');
+    await expect(lab).toContainText('if (active === id || active === null)');
+    await expect(lab).toContainText('if (active === id) {');
+    await expect(summary.locator('..')).toContainText('عدد الطلبات النهائي طابق، لكن حالة التجهيز خلال الانتظار فشلت');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally { await context.close(); }
+});
