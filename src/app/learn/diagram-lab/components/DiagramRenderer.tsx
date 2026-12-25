@@ -62,6 +62,7 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
   const previewPanel = useRef<HTMLDivElement>(null);
   const manualSource = useRef<HTMLTextAreaElement>(null);
   const sourceCopyButton = useRef<HTMLButtonElement>(null);
+  const copyOrigin = useRef<HTMLButtonElement | null>(null);
   const copyAttempt = useRef(0);
   const copyInFlight = useRef(false);
   const sourceGuideId = React.useId();
@@ -105,7 +106,7 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
   useEffect(() => {
     if (copyStatus?.outcome !== 'manual') return;
     // Keep the fallback visible, but leave focus where the learner moved it.
-    if (document.activeElement !== sourceCopyButton.current) return;
+    if (!copyOrigin.current?.isConnected || document.activeElement !== copyOrigin.current) return;
     setManualSelected(trySelectDiagramSource(manualSource.current));
   }, [copyStatus]);
 
@@ -172,9 +173,10 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
     return () => { cancelled = true; };
   }, [activeCode, diagramKey, hasApproachedPreview, isDark, isMermaidPreview, item.id, result]);
 
-  const handleCopy = async () => {
+  const handleCopy = async (event: React.MouseEvent<HTMLButtonElement>) => {
     // Changing formats invalidates feedback, not the browser write already in flight.
     if (copyInFlight.current) return;
+    copyOrigin.current = event.currentTarget;
     copyInFlight.current = true;
     setCopyPending(true);
     const id = ++copyAttempt.current;
@@ -341,14 +343,14 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
       )}
 
       <p role="status" aria-label="حالة النسخ" className={manualCopy || copyPending ? 'px-4 pt-3 text-sm leading-6 text-[var(--text-main)]' : 'sr-only'}>
-        {copyPending ? 'بانتظار انتهاء محاولة النسخ…' : manualCopy ? (manualSelected ? 'تعذّر النسخ التلقائي. تم تحديد الكود؛ انسخه يدويًا.' : ('تعذّر النسخ التلقائي. الكود ظاهر بالأسفل؛ حدّده وانسخه يدويًا' + (downloadHref ? ' أو نزّل المصدر.' : '.'))) : copied ? 'تم نسخ كود المخطط إلى الحافظة.' : ''}
+        {copyPending ? 'بانتظار انتهاء محاولة النسخ…' : manualCopy ? (manualSelected ? 'تعذّر النسخ التلقائي. تم تحديد الكود؛ انسخه يدويًا.' : ((copyOrigin.current === sourceCopyButton.current ? 'تعذّر النسخ التلقائي. الكود ظاهر بالأسفل؛' : 'تعذّر النسخ التلقائي. حقل النسخ اليدوي قرب أدوات المخطط؛') + ' حدّده وانسخه يدويًا' + (downloadHref ? ' أو نزّل المصدر.' : '.'))) : copied ? 'تم نسخ كود المخطط إلى الحافظة.' : ''}
       </p>
       {manualCopy && (
         <div className="px-4 pb-3 pt-2" onKeyDown={event => {
           if (event.key !== 'Escape' || event.nativeEvent.isComposing) return;
           event.preventDefault();
           setCopyStatus(null);
-          sourceCopyButton.current?.focus();
+          (copyOrigin.current?.isConnected ? copyOrigin.current : sourceCopyButton.current)?.focus();
         }}>
           <button type="button" onClick={() => setManualSelected(trySelectDiagramSource(manualSource.current))}
             className="mb-2 min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">حدّد كود المخطط</button>
@@ -513,7 +515,7 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
         <div {...tabs.panel('code')}>
           {activeTab === 'code' && (
             <div className="p-4 sm:p-6 w-full" dir="ltr">
-              <div className="flex items-center justify-between pb-2 mb-3 border-b border-slate-700 text-xs text-slate-400 font-mono">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2 mb-3 border-b border-slate-700 text-xs text-slate-400 font-mono">
                 <span className="flex items-center gap-2">
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
                   <span>{activeSource.syntaxLabel}</span>
@@ -521,10 +523,13 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
                 <button
                   type="button"
                   onClick={handleCopy}
-                  className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-sans transition-colors cursor-pointer flex items-center gap-1"
+                  aria-label={`نسخ من تبويب مصدر ${item.name}`}
+                  aria-disabled={copyPending || undefined}
+                  dir="rtl"
+                  className="min-h-[44px] min-w-[44px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-sans transition-colors cursor-pointer flex items-center gap-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] aria-disabled:cursor-wait aria-disabled:opacity-60"
                 >
-                  {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>{copied ? 'Copied!' : 'Copy Code'}</span>
+                  {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" /> : <Copy className="w-3.5 h-3.5" aria-hidden="true" />}
+                  <span>{copied ? 'تم النسخ' : copyPending ? 'بانتظار النسخ' : 'نسخ الكود'}</span>
                 </button>
               </div>
               <pre className="font-mono text-xs sm:text-sm text-emerald-300 bg-slate-950 p-4 rounded-xl overflow-x-auto max-h-[380px] border border-slate-800 leading-6 selection:bg-emerald-800 selection:text-white">

@@ -112,3 +112,56 @@ test('switching diagram formats does not send a second clipboard write until the
   expect((await writes())[1]).toMatch(/^erDiagram\b/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('source-tab copy denial selects the exact source and Escape returns to its own button', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+      writeText: (source: string) => new Promise<void>((_, reject) => {
+        Reflect.set(window, 'testInlineDiagramSource', source);
+        Reflect.set(window, 'rejectInlineDiagramCopy', () => reject(new DOMException('Denied', 'NotAllowedError')));
+      }),
+    } });
+  });
+  await page.goto('/learn/diagram-lab#diagram-erd');
+  const card = page.locator('article#diagram-erd');
+  const codeTab = card.getByRole('tab', { name: /كود المصدر/ });
+  const preview = card.getByRole('tab', { name: /المحرر المعتمد/ });
+  const topCopy = card.getByRole('button', { name: /^نسخ كود/ });
+  const status = card.getByRole('status', { name: 'حالة النسخ', exact: true });
+  const fallback = card.getByRole('textbox', { name: 'كود المخطط للنسخ اليدوي', exact: true });
+  await codeTab.press('Enter');
+  const panel = card.getByRole('tabpanel');
+  const inlineCopy = panel.getByRole('button');
+  await expect(inlineCopy).toHaveAccessibleName(/نسخ من تبويب مصدر/);
+  const source = (await panel.locator('pre code').textContent())!;
+  await inlineCopy.press('Enter');
+  await expect.poll(() => page.evaluate(() => typeof Reflect.get(window, 'rejectInlineDiagramCopy'))).toBe('function');
+  await page.evaluate(() => Reflect.get(window, 'rejectInlineDiagramCopy')());
+  await expect(fallback).toBeFocused();
+  await expect(fallback).toHaveValue(source);
+  await expect(status).toContainText('تم تحديد الكود');
+  expect(await fallback.evaluate(el => (el as HTMLTextAreaElement).selectionStart === 0 && (el as HTMLTextAreaElement).selectionEnd === (el as HTMLTextAreaElement).value.length)).toBe(true);
+  await fallback.press('Escape');
+  await expect(inlineCopy).toBeFocused();
+  await expect(fallback).toHaveCount(0);
+  expect((await inlineCopy.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+
+  // When the originating tab is closed while a second copy is pending, the
+  // result must not steal focus; Escape from the manual field goes to a live button.
+  await inlineCopy.press('Enter');
+  await expect(status).toContainText('بانتظار');
+  await expect(inlineCopy).toHaveAttribute('aria-disabled', 'true');
+  await expect(topCopy).toHaveAttribute('aria-disabled', 'true');
+  await preview.press('Enter');
+  await page.evaluate(() => Reflect.get(window, 'rejectInlineDiagramCopy')());
+  await expect(fallback).toHaveValue(source);
+  await expect(preview).toBeFocused();
+  await expect(status).not.toContainText('تم تحديد الكود');
+  await card.getByRole('button', { name: 'حدّد كود المخطط', exact: true }).press('Enter');
+  await expect(fallback).toBeFocused();
+  await fallback.press('Escape');
+  await expect(topCopy).toBeFocused();
+  await expect(fallback).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
