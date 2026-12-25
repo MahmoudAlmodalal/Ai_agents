@@ -2,7 +2,7 @@ import type { TopicItem } from '@/src/types/topic';
 import { DIAGRAM_PERSPECTIVES, type DiagramPerspective, type DiagramSources } from '@/src/utils/diagramPerspectives';
 import type { TopicLearningContent } from '@/src/types/learning';
 import { resolveCanonicalSlug } from '@/src/lib/topicIdentity';
-import { savedTrainingFilesFromHtml, type SavedTrainingFile } from '@/src/lib/savedTrainingFiles';
+import { savedTrainingFilesFromHtml, savedTrainingFileDownloadFromHtml, type SavedTrainingFile } from '@/src/lib/savedTrainingFiles';
 import { offlineSaveFailure, type OfflineSaveRecovery } from '@/src/lib/offlineSaveFailure';
 
 export type TopicOfflineStatus = 'unsaved' | 'saving' | 'saved' | 'updating' | 'failed' | 'unsupported' | 'unverified';
@@ -1112,6 +1112,17 @@ export async function readSavedTopicsOffline({ repairCopies = true, includeTrain
     unverifiedSlugs: Array.from(unverified),
     ...(includeTrainingFiles ? { trainingFiles } : {}),
   };
+}
+
+/** Recheck the active exact bundle before requesting an explicit file download.
+ * This is a read-only operation; a missing/corrupt copy never repairs the index. */
+export async function readSavedTrainingDownload(item: Pick<SavedTopicMetadata, 'slug' | 'bundleId' | 'contentVersion'>, file: SavedTrainingFile): Promise<string | null> {
+  if (!item.bundleId) return null;
+  const result = await readActiveBundleSafe(item.slug, false);
+  if (result.status !== 'valid' || result.bundle.pointer.bundleId !== item.bundleId
+    || result.bundle.payload.contentVersion !== item.contentVersion) return null;
+  try { return savedTrainingFileDownloadFromHtml(result.bundle.html, file); }
+  catch { return null; }
 }
 
 /** Compatibility list for callers that only need topic metadata. */

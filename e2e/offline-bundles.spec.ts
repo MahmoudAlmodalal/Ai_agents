@@ -4602,6 +4602,15 @@ test('saved filename search uses links from the verified local HTML, not the new
   await expect(cards.first()).toContainText('ملف مطابق في هذه النسخة');
   await expect(cards.first()).toContainText('القراءة أثناء الاتصال قد تعرض نسخة الموقع المختلفة');
   await expect(page.getByRole('link', { name: /افتح مختبر الملف المحفوظ:/ })).toHaveCount(0);
+  const directPack = cards.first().getByRole('button', { name: 'نزّل الملف من النسخة المحفوظة: next-layout-lab-sources.zip', exact: true });
+  await search.press('Enter');
+  await expect(directPack).toBeFocused();
+  const [directPackDownload] = await Promise.all([page.waitForEvent('download'), directPack.press('Enter')]);
+  expect(directPackDownload.suggestedFilename()).toBe('next-layout-lab-sources.zip');
+  expect(inspectDownloadedSourcePack((await directPackDownload.path())!).get('README.md')).toBe(NEXT_LAYOUT_SOURCE_README);
+  await expect(page).toHaveURL('/saved');
+  await search.focus();
+
   await search.press('Escape');
   await disableHttpCache(context, page);
   await context.addInitScript(() => Object.defineProperty(navigator, 'onLine', { configurable: true, value: false }));
@@ -4666,6 +4675,14 @@ test('saved diagram filename search uses actual source links and downloads text 
     await expect(cards).toHaveCount(1);
     const shortcut = page.getByRole('link', { name: 'افتح مصدر المخطط المحفوظ: ' + filename, exact: true });
     await expect(shortcut).toHaveAttribute('href', '/learn/' + slug + '#' + anchor);
+    if (filename === 'expected-meaning.mmd' || filename === 'borrowhub-use-case.puml') {
+      const direct = cards.first().getByRole('button', { name: 'نزّل الملف من النسخة المحفوظة: ' + filename, exact: true });
+      const [download] = await Promise.all([page.waitForEvent('download'), direct.press('Enter')]);
+      expect(download.suggestedFilename()).toBe(filename);
+      expect((await readFile(await download.path(), 'utf8')).startsWith(filename.endsWith('.puml') ? '@startuml' : 'flowchart TD')).toBe(true);
+      await expect(page).toHaveURL('/saved');
+    }
+
     expect((await shortcut.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await search.press('Enter');
     await expect(shortcut).toBeFocused();
@@ -4684,4 +4701,84 @@ test('saved diagram filename search uses actual source links and downloads text 
     await expect(search).toHaveValue(filename);
     await expect(shortcut).toBeFocused();
   }
+});
+
+test('an explicit saved filename download uses the verified local bytes even online and refuses a changed link', async ({ page, context }, testInfo) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 320, height: 800 });
+  const slug = 'python-backend-foundation';
+  const name = 'quantity_lab.py';
+  await page.goto('/learn/' + slug);
+  await waitForController(page);
+  await saveCurrentTopic(page);
+  const bundle = await activeBundle(page, slug);
+  expect(bundle?.manifest.complete).toBe(true);
+  // Browser-local synthetic fixture only. The online source stays unchanged.
+  const fixture = await page.evaluate(async ({ cacheName, slug, name }) => {
+    const cache = await caches.open(cacheName);
+    const url = new URL('/learn/' + slug, location.origin).href;
+    const response = await cache.match(url);
+    if (!response) throw Error('no saved HTML');
+    const original = await response.text();
+    const template = document.createElement('template');
+    template.innerHTML = original;
+    const link = template.content.querySelector<HTMLAnchorElement>('a[download="' + name + '"]');
+    const href = link?.getAttribute('href');
+    if (!href?.startsWith('data:application/octet-stream;charset=utf-8,')) throw Error('no reviewed source');
+    const originalSource = decodeURIComponent(href.slice(href.indexOf(',') + 1));
+    const source = originalSource + '\n# Synthetic saved-copy verification marker\n';
+    const marker = href.slice(0, href.indexOf(',') + 1) + encodeURIComponent(source);
+    const modified = original.replace(href, marker);
+    if (modified === original) throw Error('fixture not applied');
+    await cache.put(url, new Response(modified, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
+    return { original, modified, source, marker, originalSource };
+  }, { cacheName: bundle!.pointer.cacheName, slug, name });
+  expect(fixture.source).not.toBe(fixture.originalSource);
+  await page.goto('/saved');
+  const search = page.getByRole('searchbox', { name: 'ابحث في الدروس المحفوظة' });
+  await search.fill(name);
+  const card = page.locator('article').filter({ has: page.locator('#saved-lesson-' + slug) });
+  const button = card.getByRole('button', { name: 'نزّل الملف من النسخة المحفوظة: ' + name, exact: true });
+  const status = card.locator('#saved-training-download-status-' + slug);
+  await expect(button).toBeVisible();
+  expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await search.press('Enter');
+  await expect(button).toBeFocused();
+  let downloads = 0;
+  page.on('download', () => downloads++);
+  expect(downloads).toBe(0);
+  const [online] = await Promise.all([page.waitForEvent('download'), button.press('Enter')]);
+  expect(online.suggestedFilename()).toBe(name);
+  expect(await readFile(await online.path(), 'utf8')).toBe(fixture.source);
+  await expect(status).toContainText('طُلب تنزيل الملف');
+  await expect(page).toHaveURL('/saved');
+  await expect(button).toBeFocused();
+  expect(downloads).toBe(1);
+  await button.locator('..').screenshot({ path: testInfo.outputPath('cached-download-320.png') });
+
+  await context.setOffline(true);
+  // Keep the result displayed, then replace only its target with a non-native
+  // URL. A fresh read must refuse it rather than fall back to the web or the
+  // original catalog. No mutation of the pointer or learner data is allowed.
+  await page.evaluate(async ({ cacheName, slug, modified, marker }) => {
+    const cache = await caches.open(cacheName);
+    await cache.put(new URL('/learn/' + slug, location.origin).href,
+      new Response(modified.replace(marker, '/unreviewed-download'), { headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
+  }, { cacheName: bundle!.pointer.cacheName, slug, modified: fixture.modified, marker: fixture.marker });
+  await button.press('Enter');
+  await expect(status).toContainText('لم نطلب تنزيلًا');
+  expect(downloads).toBe(1);
+  expect((await activeBundle(page, slug))!.pointer.bundleId).toBe(bundle!.pointer.bundleId);
+  await expect(button).toBeFocused();
+  await page.evaluate(async ({ cacheName, slug, modified }) => {
+    const cache = await caches.open(cacheName);
+    await cache.put(new URL('/learn/' + slug, location.origin).href,
+      new Response(modified, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
+  }, { cacheName: bundle!.pointer.cacheName, slug, modified: fixture.modified });
+  const [offline] = await Promise.all([page.waitForEvent('download'), button.press('Enter')]);
+  expect(await readFile(await offline.path(), 'utf8')).toBe(fixture.source);
+  expect(downloads).toBe(2);
+  await expect(status).toContainText('راجع تنزيلات المتصفح');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  expect((await activeBundle(page, slug))!.pointer).toEqual(bundle!.pointer);
 });

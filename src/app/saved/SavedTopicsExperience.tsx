@@ -31,6 +31,7 @@ import { useToast } from '@/src/components/Toast';
 import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 import { CORE_TOPIC_NUMBER_INDEX_PATH, COURSE_MATERIALS_DOWNLOAD_ID } from '@/src/lib/productionAnchors';
 import { SavedLessonVersion, savedLessonVersionLabelId } from './SavedLessonVersion';
+import { SavedTrainingDownload } from './SavedTrainingDownload';
 import { savedTrainingFilename, type SavedTrainingFile } from '@/src/lib/savedTrainingFiles';
 import { buildTopicSearchFields, normalizeTopicNumber, parseTopicNumberQuery, topicMatches } from '@/src/utils/searchUtils';
 
@@ -810,7 +811,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
           const target = event.target;
           // Search Enter only moves focus. A held key must not click its destination.
           if (target === searchInput.current || target === searchRetry.current || target === noMatchReset.current
-            || (target instanceof HTMLElement && target.closest('a[data-saved-lesson-read], a[data-saved-offline-lab-slug]'))) {
+            || (target instanceof HTMLElement && target.closest('a[data-saved-lesson-read], a[data-saved-offline-lab-slug], button[data-saved-training-download]'))) {
             event.preventDefault();
           }
         }}>
@@ -874,7 +875,8 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
                       const fileShortcut = queryFilename && !isOnline ? card?.querySelector<HTMLAnchorElement>('a[data-saved-offline-lab-slug]') : null;
                       // A partial scan is not a verified no-match. Offer the
                       // existing read-only recheck first, but don't activate it.
-                      const destination = fileShortcut ?? read ?? searchRetry.current ?? noMatchReset.current;
+                      const cachedDownload = queryFilename ? card?.querySelector<HTMLButtonElement>('button[data-saved-training-download]') : null;
+                      const destination = fileShortcut ?? cachedDownload ?? read ?? searchRetry.current ?? noMatchReset.current;
                       if (!destination) return;
                       event.preventDefault();
                       destination.focus({ preventScroll: true });
@@ -905,7 +907,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
               <p id="saved-lesson-order-help" className="basis-full text-xs leading-5 text-[var(--text-muted)]">«الأحدث حفظًا» حسب وقت حفظ النسخة، مش وقت آخر قراءة أو رقم إصدارها. الوقت بتوقيت هذا الجهاز. الترتيب للعرض بس وما بيغيّر النسخ.</p>
             </div>
             <p id="saved-lesson-search-help" className="mt-2 text-xs leading-5 text-[var(--text-muted)]">
-              ابحث باسم ملف التدريب الكامل الموجود في النسخة المحفوظة. الأسماء من روابط التنزيل في هذه النسخ، مش من فهرس الموقع. <bdi dir="ltr">Enter</bdi> بينقلك لأول نتيجة جاهزة. إذا ما في نتيجة جاهزة، بينقلك لإعادة الفحص أو مسح البحث بدون ما يشغّل الزر. اضغط مرة جديدة عشان تفتح النتيجة أو تشغّل الزر. و<bdi dir="ltr">Escape</bdi> بمسح البحث فقط. إذا فتحت درسًا أو أدوات حفظه أو فهرس الدورة من البحث، زر الرجوع في نفس التبويب بيرجعك لنفس البحث والترتيب إذا المتصفح حفظهم. وإذا فتحت «قراءة الدرس»، بترجع لنفس الزر إذا لسه موجود.
+              ابحث باسم ملف التدريب الكامل الموجود في النسخة المحفوظة. الأسماء من روابط التنزيل في هذه النسخ، مش من فهرس الموقع. للنسخ الحديثة، يمكنك طلب تنزيل الملف مباشرة من المحفوظات حتى مع اتصال. <bdi dir="ltr">Enter</bdi> بينقلك لأول نتيجة جاهزة. إذا ما في نتيجة جاهزة، بينقلك لإعادة الفحص أو مسح البحث بدون ما يشغّل الزر. اضغط مرة جديدة عشان تفتح النتيجة أو تشغّل الزر. و<bdi dir="ltr">Escape</bdi> بمسح البحث فقط. إذا فتحت درسًا أو أدوات حفظه أو فهرس الدورة من البحث، زر الرجوع في نفس التبويب بيرجعك لنفس البحث والترتيب إذا المتصفح حفظهم. وإذا فتحت «قراءة الدرس»، بترجع لنفس الزر إذا لسه موجود.
             </p>
             <p role="status" className="mt-2 text-sm text-[var(--text-muted)]">
               {!loading && <>
@@ -1091,7 +1093,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
                   </div>
                   {verified && trainingFile && <p className="mt-2 rounded-lg border border-[var(--border-color)] p-2 text-xs leading-6 text-[var(--text-main)]">
                     ملف مطابق في هذه النسخة: <bdi dir="ltr" className="[overflow-wrap:anywhere] font-mono">{trainingFile.filename}</bdi>.
-                    {isOnline && <span className="block text-[var(--text-muted)]">للوصول لنفس النسخة المحفوظة بالضبط، افتحها بدون اتصال. القراءة أثناء الاتصال قد تعرض نسخة الموقع المختلفة.</span>}
+                    {isOnline && <span className="block text-[var(--text-muted)]">القراءة أثناء الاتصال قد تعرض نسخة الموقع المختلفة. {item.bundleId ? 'التنزيل من النسخ المحفوظة يفحص نفس النسخة.' : 'للوصول لنفس النسخة المحفوظة بالضبط، افتحها بدون اتصال.'}</span>}
                   </p>}
                   {verified ? <>
                     <SavedLessonVersion saved={item.contentVersion} catalog={currentPlaces[item.slug]?.version} online={isOnline} slug={item.slug} onOpen={rememberSearchBeforeReading} />
@@ -1175,6 +1177,8 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
                     <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>قراءة الدرس</span><span className="sr-only">: {item.title}</span>
                   </a>
+
+                  {trainingFile && item.bundleId && <SavedTrainingDownload key={item.bundleId + ':' + item.contentVersion + ':' + trainingFile.filename} item={item} file={trainingFile} />}
 
                   {!isOnline && trainingFile && <a href={`/learn/${item.slug}#${trainingFile.anchor}`}
                     data-saved-offline-lab-slug={item.slug} onClick={rememberSearchBeforeReading}
