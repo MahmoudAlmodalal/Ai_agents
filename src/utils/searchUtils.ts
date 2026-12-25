@@ -1,4 +1,5 @@
 import { SHARED_TRAINING_RESOURCES } from '@/src/data/sharedTrainingResources';
+import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 import { PRODUCTION_SUPPLEMENT_CATALOG } from '@/src/data/productionSupplement';
 
 /**
@@ -112,6 +113,23 @@ export function matchProductionSupplementFilename(input: string) {
 export function matchSharedTrainingResource(input: string) {
   const name = normalizePastedFilename(input);
   return SHARED_TRAINING_RESOURCES.find(item => name === item.filename || name === item.path) ?? null;
+}
+
+/** Exact blank worksheet name or its exact archive path. Never infer a
+ * filename from a partial slug, accept arbitrary local paths, or claim a
+ * saved learner rating. The server projects only real authored worksheets.
+ */
+export function matchRubricWorksheetFilename<T extends { slug: string; number: string; title: string; rubricWorksheetFilename?: string }>(input: string, topics: readonly T[]) {
+  const name = normalizePastedFilename(input);
+  if (!name) return null;
+  const matches = topics.flatMap(topic => {
+    if (!/^[a-z0-9-]+$/.test(topic.slug) || !topic.rubricWorksheetFilename) return [];
+    const filename = topic.rubricWorksheetFilename;
+    if (filename !== 'rubric-evidence-' + topic.slug + '.md') return [];
+    const path = 'course/topics/' + topic.slug + '/' + filename;
+    return name === filename || name === path ? [{ filename, path, href: '/learn/' + topic.slug + '#' + READER_ANCHORS.rubric, title: 'ورقة دليل التقييم للموضوع ' + topic.number, topic }] : [];
+  });
+  return matches.length === 1 ? matches[0] : null;
 }
 
 /** Match only the unique published filename, not a pasted path or arbitrary URL. */

@@ -6,6 +6,8 @@ import { buildLabSourcePack } from '@/src/data/buildLabSourcePacks';
 import { includedLocalLabs } from '@/src/data/localLabs';
 import { diagramDownloadFiles } from '@/src/data/diagramDownloadLookup';
 import { includedDiagramSourceExercises } from '@/src/data/diagramSourceExercises';
+import { getTopicLearningContent } from '@/src/lib/learningContent';
+import { rubricEvidenceWorksheet } from '@/src/lib/rubricEvidenceWorksheet';
 import { toHomeCatalogTopic, type HomeCatalogTopic } from '@/src/lib/homeCatalog';
 
 /** Project the actual downloadable names without source text or generated data URLs. */
@@ -18,6 +20,11 @@ export function labDownloadFilenames(topics: readonly TopicItem[]) {
   }));
 }
 
+// Project a filename only when the actual authored criteria can generate the worksheet.
+export function rubricWorksheetFilename(topic: TopicItem) {
+  return rubricEvidenceWorksheet(topic, getTopicLearningContent(topic.slug))?.filename;
+}
+
 export function homeCatalogTopicsWithLabs(topics: readonly TopicItem[]): HomeCatalogTopic[] {
   const anchors = new Map<string, string>(includedLocalLabs(topics).map(lab => [lab.slug, lab.anchor]));
   const filenames = labDownloadFilenames(topics);
@@ -28,6 +35,7 @@ export function homeCatalogTopicsWithLabs(topics: readonly TopicItem[]): HomeCat
     const diagramSourceAnchor = sourceAnchors.get(topic.slug);
     const labDownloadFilename = filenames.get(topic.slug);
     const diagramFiles = diagramDownloadFiles(topic);
-    return { ...projected, ...(localLabAnchor ? { localLabAnchor } : {}), ...(labDownloadFilename ? { labDownloadFilename } : {}), ...(diagramSourceAnchor ? { diagramSourceAnchor } : {}), ...(diagramFiles.length ? { diagramDownloadFiles: diagramFiles } : {}) };
+    const rubricFilename = rubricWorksheetFilename(topic);
+    return { ...projected, ...(rubricFilename ? { rubricWorksheetFilename: rubricFilename } : {}), ...(localLabAnchor ? { localLabAnchor } : {}), ...(labDownloadFilename ? { labDownloadFilename } : {}), ...(diagramSourceAnchor ? { diagramSourceAnchor } : {}), ...(diagramFiles.length ? { diagramDownloadFiles: diagramFiles } : {}) };
   });
 }

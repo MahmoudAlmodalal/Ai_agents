@@ -11,6 +11,7 @@ interface FilterToolbarProps {
   totalTopicsCount: number;
   filteredCount: number | null;
   hasSharedResource?: boolean;
+  hasRubricWorksheet?: boolean;
   hasProductionLecture: boolean;
   hasProductionSupplement: boolean;
   searchQuery: string;
@@ -47,6 +48,7 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
   totalTopicsCount,
   filteredCount,
   hasSharedResource = false,
+  hasRubricWorksheet = false,
   hasProductionLecture,
   hasProductionSupplement,
   searchQuery,
@@ -183,7 +185,7 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
 
           {/* Results Badge */}
           <div className="flex items-center gap-1.5 shrink-0 text-[11px] text-[var(--text-muted)] font-medium">
-            {hasSharedResource ? <span aria-hidden="true" className="whitespace-nowrap font-bold text-[var(--text-main)]">قالب عام</span> : hasProductionSupplement ? <span aria-hidden="true" className="whitespace-nowrap font-bold text-[var(--text-main)]">مختبر إضافي</span> : hasProductionLecture ? (
+            {hasRubricWorksheet ? <span aria-hidden="true" className="whitespace-nowrap font-bold text-[var(--text-main)]">ورقة تقييم</span> : hasSharedResource ? <span aria-hidden="true" className="whitespace-nowrap font-bold text-[var(--text-main)]">قالب عام</span> : hasProductionSupplement ? <span aria-hidden="true" className="whitespace-nowrap font-bold text-[var(--text-main)]">مختبر إضافي</span> : hasProductionLecture ? (
               <span aria-hidden="true" className="whitespace-nowrap font-bold text-[var(--text-main)]">محاضرة واحدة</span>
             ) : (
               <span aria-hidden="true">
@@ -196,7 +198,7 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
               </span>
             )}
             <span className="sr-only" aria-live="polite" aria-atomic="true">
-              {hasSharedResource ? 'نتيجة البحث: قالب تدريب عام فارغ' : hasProductionSupplement ? 'نتيجة البحث: مختبر إضافي واحد من مسار الإنتاج' : hasProductionLecture ? 'نتيجة البحث: محاضرة واحدة من مسار الإنتاج'
+              {hasRubricWorksheet ? 'نتيجة البحث: ورقة دليل تقييم ذاتي فارغة' : hasSharedResource ? 'نتيجة البحث: قالب تدريب عام فارغ' : hasProductionSupplement ? 'نتيجة البحث: مختبر إضافي واحد من مسار الإنتاج' : hasProductionLecture ? 'نتيجة البحث: محاضرة واحدة من مسار الإنتاج'
                 : filteredCount === null ? 'عدد نتائج البحث غير مؤكّد'
                 : showFavoritesOnly ? bookmarksCount === null ? 'عدد نتائج المفضلة غير مؤكّد' : `المفضلة: ${filteredCount} من ${totalTopicsCount} موضوعًا`
                 : `نتائج التصفية: ${filteredCount} من ${totalTopicsCount} موضوعًا`}

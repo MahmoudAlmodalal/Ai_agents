@@ -106,7 +106,7 @@ test.describe('without JavaScript', () => {
     expect(response?.status()).toBe(404);
     await expect(page.getByRole('searchbox', { name: 'اسم الدرس أو رقمه' })).toHaveCount(0);
     const routes = page.getByRole('list', { name: 'فهارس استعادة روابط الدورة' });
-    await expect(routes.getByRole('link')).toHaveCount(5);
+    await expect(routes.getByRole('link')).toHaveCount(7);
     for (const link of await routes.getByRole('link').all()) {
       expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     }

@@ -5,7 +5,7 @@ import { createHomeSearchIndex, matchCatalogMetadataShortcut, toHomeCatalogTopic
 import { buildHomeSearchIndex } from './homeSearchBodies';
 import { homeCatalogTopicsWithLabs } from './homeCatalogServer';
 import { includedLocalLabs } from '@/src/data/localLabs';
-import { buildTopicSearchFields, compileTopicMatcher, normalizeArabic, stripHtml, topicMatches, parseCatalogLessonAddress, matchLabDownloadFilename, matchDiagramDownloadFilename } from '@/src/utils/searchUtils';
+import { buildTopicSearchFields, compileTopicMatcher, normalizeArabic, stripHtml, topicMatches, parseCatalogLessonAddress, matchLabDownloadFilename, matchDiagramDownloadFilename, matchRubricWorksheetFilename } from '@/src/utils/searchUtils';
 
 test('the home projection keeps the exact speech excerpt without full search text or authored HTML', () => {
   const topics = getAllTopics();
@@ -82,8 +82,9 @@ test('home lab shortcuts include only existing authored anchors and no full dire
   for (const topic of projected) {
     const source = topics.find(item => item.slug === topic.slug)!;
     const plain = toHomeCatalogTopic(source);
-    const { localLabAnchor, diagramSourceAnchor, labDownloadFilename, diagramDownloadFiles, ...rest } = topic;
+    const { localLabAnchor, diagramSourceAnchor, labDownloadFilename, diagramDownloadFiles, rubricWorksheetFilename, ...rest } = topic;
     assert.deepEqual(rest, plain);
+    assert.equal(rubricWorksheetFilename, 'rubric-evidence-'+topic.slug+'.md');
     if (localLabAnchor) {
       assert.ok(source.htmlContent.includes(`id="${localLabAnchor}"`));
       assert.ok(labDownloadFilename);
@@ -161,4 +162,27 @@ test('the five exact diagram source downloads target their actual sources separa
   assert.equal(matchDiagramDownloadFilename('/tmp/broken.mmd', topics), null);
   const source = getAllTopics().find(topic => topic.slug === 'plantuml')!;
   assert.equal(homeCatalogTopicsWithLabs([{ ...source, htmlContent: source.htmlContent.replace('download="plantuml-intro.puml"', 'download="missing.puml"') }])[0].diagramDownloadFiles, undefined);
+});
+
+test('the exact 58 authored rubric worksheet filenames and archive paths resolve without complete search bodies',()=>{
+  const projected=homeCatalogTopicsWithLabs(getAllTopics());
+  for(const topic of projected){
+    const filename=topic.rubricWorksheetFilename!;
+    const path='course/topics/'+topic.slug+'/'+filename;
+    for(const input of [filename,path,'«'+filename.toUpperCase()+'»،','\u200e'+path+'\u200f']){
+      const match=matchRubricWorksheetFilename(input,projected)!;
+      assert.equal(match.filename,filename);
+      assert.equal(match.path,path);
+      assert.equal(match.href,'/learn/'+topic.slug+'#reader-rubric');
+      assert.equal(match.topic.slug,topic.slug);
+    }
+    for(const input of [filename+'.bak',filename.slice(0,-3),'/tmp/'+filename,'/'+path,'https://example.test/'+filename,filename+'?download=1','course/topics/other/'+filename]){
+      assert.equal(matchRubricWorksheetFilename(input,projected),null,input);
+    }
+  }
+  const one=projected[0];
+  assert.equal(matchRubricWorksheetFilename(one.rubricWorksheetFilename!,[one,one]),null);
+  assert.equal(matchRubricWorksheetFilename(one.rubricWorksheetFilename!,[{...one,rubricWorksheetFilename:undefined}]),null);
+  assert.equal(matchRubricWorksheetFilename(one.rubricWorksheetFilename!,[{...one,slug:'other'}]),null);
+  assert.equal(matchRubricWorksheetFilename('rubric-evidence-not-a-topic.md',projected),null);
 });
