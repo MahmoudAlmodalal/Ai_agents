@@ -123,12 +123,23 @@ function ReaderActivityLink({ topic, anchor, label, describedBy }: { topic: Dash
   </a>;
 }
 
+type RecentPlaceView =
+  | { state: 'loading' | 'empty' | 'stale' | 'newer' | 'invalid' | 'unavailable' }
+  | { state: 'saved'; id: string; label: string };
+
+const recentPlaceNotice = {
+  stale: 'في موضع محفوظ لنسخة مختلفة أو قسم لم يعد موجودًا. افتح الدرس وراجع موضع الرجوع من الفهرس؛ لم نغيّر السجل.',
+  newer: 'في موضع محفوظ لنسخة أحدث من الفهرس المعروض هون. ما بنفتح قسمًا قديمًا بداله؛ لم نغيّر السجل.',
+  invalid: 'تعذّر تفسير موضع الرجوع المحفوظ. السجل بقي كما هو؛ افتح الدرس لمراجعته.',
+  unavailable: 'تعذّرت قراءة موضع الرجوع حاليًا؛ هذا مش دليل إنه ما في موضع محفوظ. أعد فتح اللوحة للفحص.',
+} as const;
+
 function RecentReaderPlace({ topic, placeInfo, latest = false }: { topic: DashboardTopic; placeInfo: NonNullable<DashboardTopic['readingPlace']>; latest?: boolean }) {
-  const [place, setPlace] = useState<{ id: string; label: string } | null>(null);
+  const [place, setPlace] = useState<RecentPlaceView>({ state: 'loading' });
   const resume = useRef<HTMLAnchorElement>(null);
   const fallback = useRef<HTMLAnchorElement | null>(null);
   useLayoutEffect(() => {
-    if (place || !fallback.current) return;
+    if (place.state === 'saved' || !fallback.current) return;
     const target = fallback.current;
     fallback.current = null;
     if (target.isConnected && document.activeElement === document.body) target.focus();
@@ -136,9 +147,9 @@ function RecentReaderPlace({ topic, placeInfo, latest = false }: { topic: Dashbo
   useEffect(() => {
     const { sections, version } = placeInfo;
     const key = readerPlaceKey(topic.slug);
-    const update = (next: typeof place) => {
+    const update = (next: RecentPlaceView) => {
       const link = resume.current;
-      fallback.current = !next && link && document.activeElement === link
+      fallback.current = next.state !== 'saved' && link && document.activeElement === link
         ? link.closest('[data-dashboard-reading-entry]')?.querySelector<HTMLAnchorElement>(`a[href="/learn/${topic.slug}"]`) ?? null
         : null;
       setPlace(next);
@@ -146,10 +157,14 @@ function RecentReaderPlace({ topic, placeInfo, latest = false }: { topic: Dashbo
     const refresh = () => {
       try {
         const marker = readReaderPlace(window.localStorage, topic.slug, version, sections);
-        const tuple = marker.state === 'saved' ? sections.find(([id]) => id === marker.anchor) : null;
-        update(tuple ? { id: tuple[0], label: tuple[1] } : null);
+        if (marker.state !== 'saved') {
+          update(marker);
+          return;
+        }
+        const tuple = sections.find(([id]) => id === marker.anchor);
+        update(tuple ? { state: 'saved', id: tuple[0], label: tuple[1] } : { state: 'stale' });
       } catch {
-        update(null);
+        update({ state: 'unavailable' });
       }
     };
     const onStorage = (event: StorageEvent) => {
@@ -163,7 +178,8 @@ function RecentReaderPlace({ topic, placeInfo, latest = false }: { topic: Dashbo
       window.removeEventListener('pageshow', refresh);
     };
   }, [topic, placeInfo]);
-  if (!place) return null;
+  if (place.state === 'empty' || place.state === 'loading') return null;
+  if (place.state !== 'saved') return <p data-reading-place-status={place.state} className="mt-2 rounded-lg border border-amber-300/80 bg-amber-50/50 px-2 py-1.5 text-xs leading-6 text-amber-950 dark:border-amber-800 dark:bg-amber-950/25 dark:text-amber-200">{recentPlaceNotice[place.state]}</p>;
   return <a ref={resume} href={`/learn/${topic.slug}#${place.id}`} className="mt-1 inline-flex min-h-[44px] max-w-full items-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-1.5 text-sm font-bold text-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
     <span className="min-w-0 [overflow-wrap:anywhere]">{latest ? 'تابع آخر موضوع من:' : 'تابع من:'} <bdi dir="auto">{place.label}</bdi><span className="sr-only">، الدرس: {topic.title}</span></span>
   </a>;
