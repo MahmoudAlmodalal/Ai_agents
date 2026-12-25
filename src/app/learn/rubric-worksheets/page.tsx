@@ -3,6 +3,7 @@ import { coursePageMetadata } from '@/src/app/metadata';
 import { getAllTopics } from '@/src/lib/topicRegistry';
 import { getTopicLearningContent } from '@/src/lib/learningContent';
 import { rubricEvidenceWorksheet } from '@/src/lib/rubricEvidenceWorksheet';
+import { RubricWorksheetFinder } from './RubricWorksheetFinder';
 import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 
 export const metadata = coursePageMetadata('فهرس أوراق دليل التقييم', 'اختَر ورقة دليل تقييم ذاتي فارغة حسب رقم الموضوع أو اسم الملف، وراجع معايير الدرس قبل تسجيل دليلك.');
@@ -27,6 +28,7 @@ export default function RubricWorksheetDirectory() {
       <h1 className="text-2xl font-black leading-relaxed">فهرس أوراق دليل التقييم</h1>
       <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">{entries.length} ورقة فارغة تحتوي {entries.reduce((sum, entry) => sum + entry.sheet.criteria, 0)} معيارًا من المواضيع الأساسية. لا تشمل تقييماتك المحفوظة، ولا قوالب محاضرات الإنتاج أو ملفات المختبرات.</p>
       <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">اختَر نطاق رقم الموضوع أو استخدم بحث المتصفح باسم الموضوع أو الملف. افتح قسم التقييم في الدرس لتقرأ المعيار وتنزّل الورقة المطابقة. لا يبدأ تنزيل ولا يتغير تقييمك عند فتح الفهرس.</p>
+      <RubricWorksheetFinder entries={entries.map(({topic,sheet})=>({slug:topic.slug,number:topic.number,title:topic.title,rubricWorksheetFilename:sheet.filename,criteria:sheet.criteria,contentVersion:sheet.contentVersion}))}/>
       <nav aria-label="نطاقات أرقام المواضيع" id="rubric-worksheet-ranges" tabIndex={-1} className="mt-3 scroll-mt-28 grid grid-cols-2 gap-2 sm:grid-cols-6">
         {groups.map(group => <a key={group.id} href={'#'+group.id} className={action+' border border-[var(--border-color)] justify-center'}><bdi dir="ltr">{group.start}–{group.end}</bdi></a>)}
       </nav>

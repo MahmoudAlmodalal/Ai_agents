@@ -1,0 +1,35 @@
+import { buildTopicSearchFields,compileTopicMatcher,matchRubricWorksheetFilename,normalizeArabic,normalizePastedFilename,normalizeTechnicalSearch,normalizeTopicNumber,parseProductionLectureNumber,parseTopicNumberQuery } from '@/src/utils/searchUtils';
+
+export type RubricDirectoryEntry={
+  slug:string;
+  number:string;
+  title:string;
+  rubricWorksheetFilename:string;
+  criteria:number;
+  contentVersion:number;
+};
+
+export function searchRubricDirectory(query:string,entries:readonly RubricDirectoryEntry[]){
+  const trimmed=query.trim();
+  if(!trimmed)return {mode:'idle' as const,entries:[]};
+  const exact=matchRubricWorksheetFilename(trimmed,entries);
+  if(exact)return {mode:normalizePastedFilename(trimmed)===exact.path?'exact-path' as const:'exact-name' as const,entries:[exact.topic]};
+  if(parseProductionLectureNumber(trimmed)!==null)return {mode:'production' as const,entries:[]};
+  const number=parseTopicNumberQuery(trimmed)??normalizeTopicNumber(trimmed);
+  if(number!==null){
+    const matches=entries.filter(entry=>normalizeTopicNumber(entry.number)===number);
+    return {mode:matches.length===1?'topic-number' as const:'none' as const,entries:matches.length===1?matches:[]};
+  }
+  // An authored title may itself have punctuation such as "Python:".
+  // Exact title matching is a metadata lookup, not navigation to the query.
+  const exactTitle=entries.filter(entry=>normalizeArabic(entry.title)===normalizeArabic(trimmed));
+  if(exactTitle.length)return {mode:'partial' as const,entries:exactTitle};
+  // Only identical authored archive paths qualify. Do not recognize URLs,
+  // machine paths or suffixes of paths and do not read a learner's files.
+  if(/[\\/]/.test(trimmed)||/^[A-Za-z]:[^\s]/.test(trimmed))return {mode:'none' as const,entries:[]};
+  const phrase=normalizePastedFilename(trimmed)??trimmed;
+  if(!normalizeTechnicalSearch(phrase))return {mode:'none' as const,entries:[]};
+  const matchesText=compileTopicMatcher(phrase);
+  const matches=entries.filter(entry=>matchesText(buildTopicSearchFields([entry.title,entry.slug,entry.rubricWorksheetFilename])));
+  return {mode:matches.length?'partial' as const:'none' as const,entries:matches};
+}

@@ -1,0 +1,104 @@
+import { expect,test } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { getTopicBySlug } from '../src/lib/topicRegistry';
+import { getTopicLearningContent } from '../src/lib/learningContent';
+import { rubricEvidenceWorksheet } from '../src/lib/rubricEvidenceWorksheet';
+
+const route='/learn/rubric-worksheets';
+const slug='python-backend-foundation';
+const sheet=rubricEvidenceWorksheet(getTopicBySlug(slug)!,getTopicLearningContent(slug))!;
+
+test('rubric directory search resolves exact topic numbers paths and names, restores Back, and preserves the full index',async({page},testInfo)=>{
+  await page.setViewportSize({width:320,height:800});
+  let downloads=0;
+  page.on('download',()=>downloads++);
+  await page.goto(route);
+  const search=page.getByRole('search',{name:'بحث أوراق دليل التقييم'});
+  const field=search.getByRole('searchbox',{name:'ابحث عن ورقة دليل التقييم'});
+  const list=search.getByRole('list',{name:'نتائج بحث أوراق التقييم'});
+  const result=list.getByRole('link');
+  const before=await page.evaluate(()=>localStorage.getItem('ai-agents-practical-assessments-v1'));
+  await expect(field).toBeVisible();
+  for(const query of ['38','٣٨','۳۸','موضوع ٣٨','#38']){
+    await field.fill(query);
+    await expect(search.getByRole('status')).toHaveText('مطابقة رقم الموضوع: 1');
+    await expect(result).toHaveCount(1);
+    await expect(result).toHaveAttribute('href','/learn/'+slug+'#reader-rubric');
+  }
+  const title=getTopicBySlug(slug)!.title;
+  await field.fill(title);
+  await expect(result).toHaveCount(1);
+  await expect(result).toHaveAccessibleName('افتح نتيجة الورقة للموضوع 38 '+title+': '+sheet.filename);
+  await field.fill('«'+sheet.filename.toUpperCase()+'»،');
+  await expect(search.getByRole('status')).toHaveText('مطابقة اسم الورقة: 1');
+  await field.fill(sheet.path);
+  await expect(search.getByRole('status')).toHaveText('مطابقة مسار داخل الحزمة: 1');
+  await expect(list.locator('p[dir="ltr"]')).toHaveText(sheet.path);
+  await list.screenshot({path:testInfo.outputPath('exact-path-320.png')});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  expect((await result.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await field.press('Enter');
+  await expect(result).toBeFocused();
+  await expect(page).toHaveURL(route);
+  expect(downloads).toBe(0);
+  await result.press('Escape');
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue(sheet.path);
+  await field.press('Enter');
+  await result.press('Enter');
+  await expect(page).toHaveURL('/learn/'+slug+'#reader-rubric');
+  await expect(page.locator('#reader-rubric')).toBeFocused();
+  expect(downloads).toBe(0);
+  const [download]=await Promise.all([page.waitForEvent('download'),page.getByRole('link',{name:'تنزيل ورقة دليل التقييم الذاتي: '+sheet.filename,exact:true}).press('Enter')]);
+  expect(readFileSync(await download.path(),'utf8')).toBe(sheet.text);
+  await page.goBack();
+  await expect(page).toHaveURL(route);
+  await expect(field).toHaveValue(sheet.path);
+  await expect(result).toBeFocused();
+  await result.press('Escape');
+  await field.press('Escape');
+  await expect(field).toHaveValue('');
+  await expect(list).toHaveCount(0);
+  await field.fill('python backend');
+  await expect(search.getByRole('status')).toContainText('أوراق مطابقة');
+  await expect(list.locator('a[data-rubric-result="'+slug+'"]')).toHaveCount(1);
+  await search.getByRole('button',{name:'امسح البحث'}).press('Enter');
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue('');
+  for(const query of ['/tmp/'+sheet.filename,'https://example.test/'+sheet.path,'59','private-search-text-marker']){
+    await field.fill(query);
+    await expect(search.getByRole('status')).toHaveText('ما لقينا ورقة مطابقة بالفهرس.');
+    await expect(list).toHaveCount(0);
+    await expect(page).toHaveURL(route);
+  }
+  expect(await page.evaluate(()=>JSON.stringify({...localStorage,...sessionStorage}))).not.toContain('private-search-text-marker');
+  await search.getByRole('button',{name:'موضوع ٣٨',exact:true}).press('Enter');
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue('موضوع ٣٨');
+  await expect(result).toHaveAttribute('href','/learn/'+slug+'#reader-rubric');
+  await field.fill('محاضرة ١٦');
+  await expect(search.getByRole('status')).toHaveText('هذا رقم محاضرة إنتاج، مش رقم موضوع أساسي.');
+  const lecture=search.getByRole('link',{name:'افتح فهرس قوالب محاضرات الإنتاج'});
+  await expect(lecture).toHaveAttribute('href','/templates#production-worksheets');
+  await expect(page.locator('[data-rubric-topic]')).toHaveCount(58);
+  expect(await page.evaluate(()=>localStorage.getItem('ai-agents-practical-assessments-v1'))).toBe(before);
+  expect(downloads).toBe(1);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('scriptless rubric directory leaves all 58 native topic links usable',async({browser,baseURL})=>{
+  const context=await browser.newContext({baseURL,javaScriptEnabled:false,viewport:{width:320,height:800}});
+  try{
+    const page=await context.newPage();
+    await page.goto(route);
+    await expect(page.getByRole('search',{name:'بحث أوراق دليل التقييم'})).toHaveCount(0);
+    await expect(page.getByText('الفهرس الكامل بالأسفل متاح بدون JavaScript.',{exact:false})).toBeVisible();
+    await expect(page.locator('[data-rubric-topic]')).toHaveCount(58);
+    await page.getByRole('navigation',{name:'نطاقات أرقام المواضيع'}).getByRole('link',{name:'31–40',exact:true}).press('Enter');
+    await expect(page.locator('#rubric-range-31')).toBeFocused();
+    await page.locator('[data-rubric-topic="'+slug+'"]').getByRole('link').press('Enter');
+    await expect(page).toHaveURL('/learn/'+slug+'#reader-rubric');
+    await expect(page.locator('#reader-rubric')).toBeFocused();
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  }finally{await context.close();}
+});
