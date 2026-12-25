@@ -16,7 +16,7 @@ test('rubric directory search resolves exact topic numbers paths and names, rest
   const search=page.getByRole('search',{name:'بحث أوراق دليل التقييم'});
   const field=search.getByRole('searchbox',{name:'ابحث عن ورقة دليل التقييم'});
   const list=search.getByRole('list',{name:'نتائج بحث أوراق التقييم'});
-  const result=list.getByRole('link');
+  const result=list.locator('a[data-rubric-result]');
   const before=await page.evaluate(()=>localStorage.getItem('ai-agents-practical-assessments-v1'));
   await expect(field).toBeVisible();
   for(const query of ['38','٣٨','۳۸','موضوع ٣٨','#38']){
@@ -96,7 +96,7 @@ test('scriptless rubric directory leaves all 58 native topic links usable',async
     await expect(page.locator('[data-rubric-topic]')).toHaveCount(58);
     await page.getByRole('navigation',{name:'نطاقات أرقام المواضيع'}).getByRole('link',{name:'31–40',exact:true}).press('Enter');
     await expect(page.locator('#rubric-range-31')).toBeFocused();
-    await page.locator('[data-rubric-topic="'+slug+'"]').getByRole('link').press('Enter');
+    await page.locator('[data-rubric-topic="'+slug+'"] [data-rubric-directory-format="markdown"]').press('Enter');
     await expect(page).toHaveURL('/learn/'+slug+'#reader-rubric');
     await expect(page.locator('#reader-rubric')).toBeFocused();
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);

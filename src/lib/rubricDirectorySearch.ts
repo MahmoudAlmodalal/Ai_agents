@@ -5,6 +5,7 @@ export type RubricDirectoryEntry={
   number:string;
   title:string;
   rubricWorksheetFilename:string;
+  printFilename?:string;
   criteria:number;
   contentVersion:number;
 };
@@ -14,6 +15,13 @@ export function searchRubricDirectory(query:string,entries:readonly RubricDirect
   if(!trimmed)return {mode:'idle' as const,entries:[]};
   const exact=matchRubricWorksheetFilename(trimmed,entries);
   if(exact)return {mode:normalizePastedFilename(trimmed)===exact.path?'exact-path' as const:'exact-name' as const,entries:[exact.topic]};
+  const printName=normalizePastedFilename(trimmed);
+  if(printName){
+    const matches=entries.filter(entry=>/^[a-z0-9-]+$/.test(entry.slug)
+      && entry.printFilename==='rubric-evidence-'+entry.slug+'-print.html'
+      && (printName===entry.printFilename||printName==='course/topics/'+entry.slug+'/'+entry.printFilename));
+    if(matches.length===1)return {mode:printName===matches[0].printFilename?'exact-print-name' as const:'exact-print-path' as const,entries:matches};
+  }
   if(parseProductionLectureNumber(trimmed)!==null)return {mode:'production' as const,entries:[]};
   const number=parseTopicNumberQuery(trimmed)??normalizeTopicNumber(trimmed);
   if(number!==null){
@@ -30,6 +38,6 @@ export function searchRubricDirectory(query:string,entries:readonly RubricDirect
   const phrase=normalizePastedFilename(trimmed)??trimmed;
   if(!normalizeTechnicalSearch(phrase))return {mode:'none' as const,entries:[]};
   const matchesText=compileTopicMatcher(phrase);
-  const matches=entries.filter(entry=>matchesText(buildTopicSearchFields([entry.title,entry.slug,entry.rubricWorksheetFilename])));
+  const matches=entries.filter(entry=>matchesText(buildTopicSearchFields([entry.title,entry.slug,entry.rubricWorksheetFilename,entry.printFilename??''])));
   return {mode:matches.length?'partial' as const:'none' as const,entries:matches};
 }

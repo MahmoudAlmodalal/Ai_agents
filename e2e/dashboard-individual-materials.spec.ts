@@ -52,7 +52,7 @@ for(const javaScriptEnabled of [true,false]){
       await expect(page.locator('[data-rubric-topic]')).toHaveCount(58);
       const topic=getAllTopics()[0];
       const sheet=rubricEvidenceWorksheet(topic,getTopicLearningContent(topic.slug))!;
-      await page.locator('[data-rubric-topic="'+topic.slug+'"]').getByRole('link').press('Enter');
+      await page.locator('[data-rubric-topic="'+topic.slug+'"] [data-rubric-directory-format="markdown"]').press('Enter');
       await expect(page).toHaveURL('/learn/'+topic.slug+'#reader-rubric');
       expect(downloads).toEqual(['quantity_lab.py']);
       const worksheet=page.getByRole('link',{name:'تنزيل ورقة دليل التقييم الذاتي: '+sheet.filename,exact:true});

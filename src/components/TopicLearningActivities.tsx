@@ -600,7 +600,9 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
           <p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">اسم الملف: <bdi dir="ltr" className="block font-mono text-left text-sm [overflow-wrap:anywhere]">{rubricWorksheet.filename}</bdi></p>
           <a href={`data:text/plain;charset=utf-8,${encodeURIComponent(rubricWorksheet.text)}`} download={rubricWorksheet.filename}
             aria-label={`تنزيل ورقة دليل التقييم الذاتي: ${rubricWorksheet.filename}`} aria-describedby="rubric-evidence-file-help" className={`no-print mt-1 ${rubricJump}`}>نزّل ورقة دليل التقييم الذاتي</a>
-          {rubricPrint && <div className="no-print mt-1 border-t border-[var(--border-color)] pt-2">
+          {rubricPrint && <div id={READER_ANCHORS.rubricPrint} tabIndex={-1} role="group" aria-labelledby="rubric-print-title" className="no-print mt-1 scroll-mt-28 rounded-md border-t border-[var(--border-color)] pt-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+            <h4 id="rubric-print-title" className="text-sm font-bold text-[var(--text-main)]">نسخة ورقة الدليل للطباعة</h4>
+            <bdi dir="ltr" className="block text-left font-mono text-xs leading-6 [overflow-wrap:anywhere]">{rubricPrint.filename}</bdi>
             <p id="rubric-print-help" className="text-xs leading-6 text-[var(--text-muted)]">بدك تكتب بقلم؟ نزّل نسخة HTML مستقلة، افتحها بالمتصفح وراجع معاينة طباعة A4. المعايير نفسها ومساحات فارغة؛ لا تُرفق اختياراتك أو نتائجك. تعمل بلا شبكة.</p>
             <a href={`data:text/html;charset=utf-8,${encodeURIComponent(rubricPrint.html)}`} download={rubricPrint.filename} aria-describedby="rubric-print-help" aria-label={`تنزيل ورقة دليل التقييم للطباعة: ${rubricPrint.filename}`} className={rubricJump}>نزّل نسخة للطباعة (HTML)</a>
           </div>}

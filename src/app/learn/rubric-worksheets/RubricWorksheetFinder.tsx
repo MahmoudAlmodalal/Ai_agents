@@ -10,29 +10,31 @@ import { PRODUCTION_WORKSHEET_DIRECTORY_PATH } from '@/src/lib/productionAnchors
 
 const ring='focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 const action='inline-flex min-h-[44px] min-w-[44px] items-center rounded-md px-2 py-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 '+ring;
-const navigationReturn=createLocalNavigationReturn<{query:string;slug:string}>();
+const navigationReturn=createLocalNavigationReturn<{query:string;slug:string;secondary:boolean}>();
 
 export function RubricWorksheetFinder({entries}:{entries:readonly RubricDirectoryEntry[]}){
   const [ready,setReady]=useState(false);
   const [query,setQuery]=useState('');
-  const [returnSlug,setReturnSlug]=useState<string|null>(null);
+  const [returnAction,setReturnAction]=useState<{slug:string;secondary:boolean}|null>(null);
   const field=useRef<HTMLInputElement>(null);
   const list=useRef<HTMLUListElement>(null);
   useEffect(()=>{
     const previous=navigationReturn.take(window.location.href);
-    if(previous){setQuery(previous.query);setReturnSlug(previous.slug);}
+    if(previous){setQuery(previous.query);setReturnAction({slug:previous.slug,secondary:previous.secondary});}
     setReady(true);
   },[]);
   useEffect(()=>{
-    if(!returnSlug)return;
+    if(!returnAction)return;
     const frame=requestAnimationFrame(()=>{
-      const link=Array.from(list.current?.querySelectorAll<HTMLAnchorElement>('a[data-rubric-result]')??[]).find(element=>element.dataset.rubricResult===returnSlug);
+      const selector=returnAction.secondary?'a[data-rubric-print-result]':'a[data-rubric-result]';
+      const link=Array.from(list.current?.querySelectorAll<HTMLAnchorElement>(selector)??[]).find(element=>(returnAction.secondary?element.dataset.rubricPrintResult:element.dataset.rubricResult)===returnAction.slug);
       if(link)restoreResultFocus(link,document.getElementById(window.location.hash.slice(1)));
-      setReturnSlug(null);
+      setReturnAction(null);
     });
     return()=>cancelAnimationFrame(frame);
-  },[returnSlug]);
+  },[returnAction]);
   const result=searchRubricDirectory(query,entries);
+  const exactPrint=result.mode==='exact-print-name'||result.mode==='exact-print-path';
   const examples=['موضوع ٣٨','Next.js','rubric-evidence-project-idea-mvp.md'].filter(example=>searchRubricDirectory(example,entries).entries.length>0);
   function focusSearch(clear=false){
     if(clear)setQuery('');
@@ -58,8 +60,8 @@ export function RubricWorksheetFinder({entries}:{entries:readonly RubricDirector
         className={'min-h-[44px] min-w-0 grow basis-40 rounded-lg border border-[var(--border-color)] bg-[var(--bg-body)] px-3 text-sm '+ring}/>
       {query&&<button type="button" onClick={()=>focusSearch(true)} className={'min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold '+ring}>امسح البحث</button>}
     </div>
-    <p id="rubric-directory-query-help" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">ابحث برقم الموضوع أو عنوانه، أو باسم الورقة أو مسارها الكامل داخل الحزمة. البحث في فهرس أوراق الدورة الفارغة، مش سجلات تقييمك أو ملفات جهازك. <bdi dir="ltr">Enter</bdi> يحدد أول نتيجة دون فتحها؛ <bdi dir="ltr">Escape</bdi> يرجع للحقل ثم يمسحه من داخله.</p>
-    <p role="status" className="mt-2 text-sm font-bold leading-6">{result.mode==='idle'?'':result.mode==='production'?'هذا رقم محاضرة إنتاج، مش رقم موضوع أساسي.':result.mode==='none'?'ما لقينا ورقة مطابقة بالفهرس.':<>{result.mode==='topic-number'?'مطابقة رقم الموضوع':result.mode==='exact-name'?'مطابقة اسم الورقة':result.mode==='exact-path'?'مطابقة مسار داخل الحزمة':'أوراق مطابقة'}: <bdi dir="ltr">{result.entries.length}</bdi></>}</p>
+    <p id="rubric-directory-query-help" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">ابحث برقم الموضوع أو عنوانه، أو باسم ورقة Markdown أو نسخة HTML للطباعة أو مسارها الكامل داخل الحزمة. البحث في فهرس أوراق الدورة الفارغة، مش سجلات تقييمك أو ملفات جهازك. <bdi dir="ltr">Enter</bdi> يحدد أول نتيجة دون فتحها؛ <bdi dir="ltr">Escape</bdi> يرجع للحقل ثم يمسحه من داخله.</p>
+    <p role="status" className="mt-2 text-sm font-bold leading-6">{result.mode==='idle'?'':result.mode==='production'?'هذا رقم محاضرة إنتاج، مش رقم موضوع أساسي.':result.mode==='none'?'ما لقينا ورقة مطابقة بالفهرس.':<>{result.mode==='topic-number'?'مطابقة رقم الموضوع':result.mode==='exact-name'?'مطابقة اسم الورقة':result.mode==='exact-path'?'مطابقة مسار داخل الحزمة':result.mode==='exact-print-name'?'مطابقة اسم نسخة الطباعة':result.mode==='exact-print-path'?'مطابقة مسار نسخة الطباعة':'أوراق مطابقة'}: <bdi dir="ltr">{result.entries.length}</bdi></>}</p>
     {result.mode==='production'&&<a href={PRODUCTION_WORKSHEET_DIRECTORY_PATH} className={action}>افتح فهرس قوالب محاضرات الإنتاج</a>}
     {result.mode==='none'&&<p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">جرّب رقم موضوع أساسي أو جزءًا من اسمه. مسارات جهازك وروابط المواقع ليست مسارات الحزمة.</p>}
     {(result.mode==='idle'||result.mode==='none')&&<div role="group" aria-label="أمثلة بحث الأوراق" className="mt-1 flex flex-wrap gap-1">
@@ -67,12 +69,19 @@ export function RubricWorksheetFinder({entries}:{entries:readonly RubricDirector
     </div>}
     {result.entries.length>0&&<ul ref={list} aria-label="نتائج بحث أوراق التقييم" className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
       {result.entries.map(entry=><li key={entry.slug} className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2">
-        <Link href={'/learn/'+entry.slug+'#'+READER_ANCHORS.rubric} prefetch={false} data-rubric-result={entry.slug} aria-label={'افتح نتيجة الورقة للموضوع '+entry.number+' '+entry.title+': '+entry.rubricWorksheetFilename}
-          onClick={event=>{if(internalSameTabLink(event))navigationReturn.remember(window.location.href,{query,slug:entry.slug});}} className={action+' flex w-full min-w-0 [overflow-wrap:anywhere]'}>
+        <Link href={'/learn/'+entry.slug+'#'+(exactPrint?READER_ANCHORS.rubricPrint:READER_ANCHORS.rubric)} prefetch={false} data-rubric-result={entry.slug} aria-label={(exactPrint?'افتح نتيجة الطباعة للموضوع ':'افتح نتيجة الورقة للموضوع ')+entry.number+' '+entry.title+': '+(exactPrint?entry.printFilename:entry.rubricWorksheetFilename)}
+          onClick={event=>{if(internalSameTabLink(event))navigationReturn.remember(window.location.href,{query,slug:entry.slug,secondary:false});}} className={action+' flex w-full min-w-0 [overflow-wrap:anywhere]'}>
           <span className="min-w-0"><bdi dir="ltr" className="font-mono">{entry.number}</bdi>{' '}<BidiText text={entry.title}/></span></Link>
         <p className="px-1 text-xs leading-6 text-[var(--text-muted)]">{entry.criteria} معايير · إصدار الدرس <bdi dir="ltr">{entry.contentVersion}</bdi></p>
-        <bdi dir="ltr" className="block text-left font-mono text-xs leading-6 [overflow-wrap:anywhere]">{entry.rubricWorksheetFilename}</bdi>
-        {result.mode==='exact-path'&&<p dir="ltr" className="mt-1 text-left font-mono text-xs leading-5 [overflow-wrap:anywhere]">{'course/topics/'+entry.slug+'/'+entry.rubricWorksheetFilename}</p>}
+        <p className="text-xs font-bold">{exactPrint?'نسخة HTML للطباعة':'ورقة Markdown للتحرير'}</p>
+        <bdi dir="ltr" className="block text-left font-mono text-xs leading-6 [overflow-wrap:anywhere]">{exactPrint?entry.printFilename:entry.rubricWorksheetFilename}</bdi>
+        {(result.mode==='exact-path'||result.mode==='exact-print-path')&&<p dir="ltr" className="mt-1 text-left font-mono text-xs leading-5 [overflow-wrap:anywhere]">{'course/topics/'+entry.slug+'/'+(exactPrint?entry.printFilename:entry.rubricWorksheetFilename)}</p>}
+        {!exactPrint&&entry.printFilename&&<div className="mt-1 border-t border-[var(--border-color)] pt-2">
+          <p className="text-xs font-bold">نسخة HTML للطباعة</p>
+          <bdi dir="ltr" className="block text-left font-mono text-xs leading-6 [overflow-wrap:anywhere]">{entry.printFilename}</bdi>
+          <Link href={'/learn/'+entry.slug+'#'+READER_ANCHORS.rubricPrint} prefetch={false} data-rubric-print-result={entry.slug} aria-label={'افتح خيار طباعة الموضوع '+entry.number+': '+entry.printFilename} className={action}
+            onClick={event=>{if(internalSameTabLink(event))navigationReturn.remember(window.location.href,{query,slug:entry.slug,secondary:true});}}>افتح خيار الطباعة</Link>
+        </div>}
       </li>)}
     </ul>}
     {result.entries.length>0&&<button type="button" onClick={()=>focusSearch()} className={action+' mt-2'}>ارجع لتعديل البحث</button>}

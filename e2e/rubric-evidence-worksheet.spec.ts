@@ -26,7 +26,7 @@ for(const javaScriptEnabled of [true,false]){
         const link=panel.getByRole('link',{name:'تنزيل ورقة دليل التقييم الذاتي: '+sheet.filename,exact:true});
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         expect((await panel.boundingBox())!.width).toBeGreaterThanOrEqual(195);
-        expect(await panel.locator('bdi').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+        expect(await panel.locator('bdi').filter({hasText:sheet.filename}).evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
         const ratings=rubric.getByRole('combobox',{name:'اختيارك للتقييم الذاتي',exact:true});
         if(javaScriptEnabled){
           await expect(ratings).toHaveCount(content.practicalAssessment.criteria.length);

@@ -105,7 +105,9 @@ test('both real ZIPs include every exact blank print file; all 58 materials PDFs
         const form=rubricPrintSheet(topic,getTopicLearningContent(topic.slug))!;
         const path=root+'/'+form.path;
         expect(readFileSync(path,'utf8')).toBe(form.html);
-        await expect(reader.locator('[data-rubric-topic="'+topic.slug+'"]').getByRole('link',{name:'افتح ورقة دليل التقييم للطباعة: '+form.filename,exact:true})).toHaveAttribute('href','../'+form.path);
+        const row=reader.locator('[data-rubric-topic="'+topic.slug+'"]');
+        await expect(row.locator('bdi.filename')).toHaveText(['rubric-evidence-'+topic.slug+'.md',form.filename]);
+        await expect(row.getByRole('link',{name:'افتح ورقة دليل التقييم للطباعة: '+form.filename,exact:true})).toHaveAttribute('href','../'+form.path);
       }
       const printLink=reader.locator('[data-rubric-topic="'+slug+'"]').getByRole('link',{name:'افتح ورقة دليل التقييم للطباعة: '+sample.filename,exact:true});
       expect((await printLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);

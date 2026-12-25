@@ -2,12 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { getAllTopics } from './topicRegistry';
 import { getTopicLearningContent } from './learningContent';
+import { rubricPrintSheet } from './rubricPrintSheet';
 import { rubricEvidenceWorksheet } from './rubricEvidenceWorksheet';
-import { searchRubricDirectory } from './rubricDirectorySearch';
+import { searchRubricDirectory,type RubricDirectoryEntry } from './rubricDirectorySearch';
 
-const items=getAllTopics().flatMap(topic=>{
-  const sheet=rubricEvidenceWorksheet(topic,getTopicLearningContent(topic.slug));
-  return sheet?[{slug:topic.slug,number:topic.number,title:topic.title,rubricWorksheetFilename:sheet.filename,criteria:sheet.criteria,contentVersion:sheet.contentVersion}]:[];
+const items:RubricDirectoryEntry[]=getAllTopics().flatMap(topic=>{
+  const content=getTopicLearningContent(topic.slug);
+  const sheet=rubricEvidenceWorksheet(topic,content);
+  const print=rubricPrintSheet(topic,content);
+  return sheet?[{slug:topic.slug,number:topic.number,title:topic.title,rubricWorksheetFilename:sheet.filename,printFilename:print?.filename,criteria:sheet.criteria,contentVersion:sheet.contentVersion}]:[];
 });
 test('rubric finder matches exact canonical number across Arabic, Persian and Latin forms, never production lecture numbering',()=>{
   for(const query of ['38','٣٨','۳۸','موضوع ٠٣٨','درس 38','topic:38','#۳۸']){
@@ -40,4 +43,22 @@ test('partial authored title and filename search returns real metadata only, nev
     assert.ok(found.entries.every(entry=>items.includes(entry)));
   }
   assert.equal(searchRubricDirectory('private-custom-work-XYZ',items).mode,'none');
+});
+
+
+test('print filenames and actual extracted paths resolve separately from Markdown; no missing print is invented',()=>{
+  const item=items.find(entry=>entry.slug==='python-backend-foundation')!;
+  const filename=item.printFilename!;
+  const path='course/topics/'+item.slug+'/'+filename;
+  for(const query of [filename,'«'+filename.toUpperCase()+'»،']){
+    const result=searchRubricDirectory(query,items);
+    assert.equal(result.mode,'exact-print-name');
+    assert.deepEqual(result.entries,[item]);
+  }
+  assert.equal(searchRubricDirectory(path,items).mode,'exact-print-path');
+  assert.equal(searchRubricDirectory(item.rubricWorksheetFilename,items).mode,'exact-name');
+  assert.equal(searchRubricDirectory(filename,[{...item,printFilename:undefined}]).mode,'none');
+  for(const query of ['/tmp/'+filename,'https://example.test/'+path,'wrong/'+path,filename+'.bak']){
+    assert.equal(searchRubricDirectory(query,items).mode,'none');
+  }
 });

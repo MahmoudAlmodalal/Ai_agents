@@ -1,3 +1,4 @@
+import { rubricPrintSheet } from '../src/lib/rubricPrintSheet';
 import { expect,test } from '@playwright/test';
 import { getAllTopics } from '../src/lib/topicRegistry';
 import { getTopicLearningContent } from '../src/lib/learningContent';
@@ -23,9 +24,14 @@ for(const javaScriptEnabled of [true,false]){
         const sheet=rubricEvidenceWorksheet(topic,getTopicLearningContent(topic.slug))!;
         const row=page.locator('[data-rubric-topic="'+topic.slug+'"]');
         await expect(row).toContainText(sheet.filename);
-        const target=row.getByRole('link');
+        const target=row.locator('[data-rubric-directory-format="markdown"]');
         await expect(target).toHaveAttribute('href','/learn/'+topic.slug+'#reader-rubric');
         expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        const print=rubricPrintSheet(topic,getTopicLearningContent(topic.slug))!;
+        await expect(row).toContainText(print.filename);
+        const printLink=row.locator('[data-rubric-directory-format="print"]');
+        await expect(printLink).toHaveAttribute('href','/learn/'+topic.slug+'#reader-rubric-print');
+        expect((await printLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       }
       for(const [index,range] of [[0,'1–10'],[57,'51–58']] as const){
         const topic=topics[index];
@@ -37,7 +43,7 @@ for(const javaScriptEnabled of [true,false]){
         await expect(target).toBeInViewport();
         expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
         if(index===0)await page.locator('[data-rubric-topic="'+topic.slug+'"]').screenshot({path:testInfo.outputPath('mobile-directory.png')});
-        await page.locator('[data-rubric-topic="'+topic.slug+'"]').getByRole('link').press('Enter');
+        await page.locator('[data-rubric-topic="'+topic.slug+'"] [data-rubric-directory-format="markdown"]').press('Enter');
         await expect(page).toHaveURL('/learn/'+topic.slug+'#reader-rubric');
         await expect(page.locator('#reader-rubric')).toBeFocused();
         const worksheet=page.getByRole('link',{name:'تنزيل ورقة دليل التقييم الذاتي: '+sheet.filename,exact:true});

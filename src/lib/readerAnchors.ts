@@ -19,6 +19,7 @@ export const READER_ANCHORS = {
   videos: 'reader-video-resources',
   quiz: 'reader-quiz',
   rubric: 'reader-rubric',
+  rubricPrint: 'reader-rubric-print',
   checklist: 'reader-checklist',
 } as const;
 
