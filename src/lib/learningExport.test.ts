@@ -707,8 +707,9 @@ test('local lab indexes reference included lesson targets and only reviewed stan
   assert.doesNotMatch(readTextFile(partial, 'README.md'), /ابدأ بمختبر صغير حسب الأداة المتوفرة/);
   const partialAvailability = JSON.parse(readTextFile(partial, 'resources/availability-manifest.json'));
   assert.deepEqual(partialAvailability.includedLocalLabExamples, []);
-  assert.equal(partialAvailability.includedLocalLabWorksheet, null);
-  assert.ok(!partial.some(file => file.path === worksheetPath));
+  assert.deepEqual(partialAvailability.includedLocalLabWorksheet, { filename: LOCAL_LAB_LOG_FILENAME, path: worksheetPath });
+  assert.equal(readTextFile(partial, worksheetPath), LOCAL_LAB_LOG);
+  assert.ok(readTextFile(partial, PRODUCTION_SUPPLEMENT_READER_PATH).includes(`../local-labs/${LOCAL_LAB_LOG_FILENAME}`));
   assert.ok(!readTextFile(partial, 'course/topics/python-backend-foundation/lesson.html').includes(worksheetPath));
   const personal = buildLearningExportFiles(snapshot(), [python], [], [], []);
   assert.ok(!personal.some(file => file.path === 'index.html'));

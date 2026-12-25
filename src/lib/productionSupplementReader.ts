@@ -1,4 +1,5 @@
 // Imported by the deferred archive builder only, never by the public catalog.
+import { LOCAL_LAB_LOG_FILENAME } from '@/src/data/localLabs';
 import { ARCHIVE_PRODUCTION_SUPPLEMENT_ID, PRODUCTION_SUPPLEMENT_DIRECTORY_ENTRIES } from '@/src/data/productionSupplementDirectory';
 import { PRODUCTION_VERSION_LAB_SOURCE, PRODUCTION_VERSION_LAB_OUTPUT } from '@/src/data/productionVersionLab';
 import { PRODUCTION_ASSERTION_LAB_SOURCE, PRODUCTION_ASSERTION_LAB_OUTPUT } from '@/src/data/productionAssertionLab';
@@ -74,6 +75,8 @@ pre { box-sizing:border-box; max-inline-size:100%; padding:.65rem; overflow:auto
 <h1>دليل مختبرات الإنتاج الإضافية</h1>
 <p>سبعة ملفات Python للمحاضرات 14–20. هذه نسخة قراءة محلية للكود والمخرجات المتوقعة، وليست المحاضرات التفاعلية الكاملة أو قوالب توثيق مشروعك أو سجل تنفيذك.</p>
 <p class="notice">فكّ الحزمة كاملة واترك ملفات <bdi dir="ltr">.py</bdi> في هذا المجلد. تحتاج <bdi dir="ltr">Python 3.11+</bdi> ومكتباته القياسية، والمفسّر غير مرفق. اقرأ المصدر، وانسخ الملف إلى مجلد تدريب مستقل ونفّذ الأمر يدويًا. فتح الروابط لا يشغّل الكود تلقائيًا. دوّن المخرجات التي رأيتها بنفسك؛ إذا لم تشغّل التدريب أو مشروعك، اكتب «لم يُنفّذ».</p>
+<p><a class="action file" href="../local-labs/${LOCAL_LAB_LOG_FILENAME}">افتح سجل المختبر الفارغ: <bdi dir="ltr">${LOCAL_LAB_LOG_FILENAME}</bdi></a></p>
+<p>انسخ القالب لكل تجربة. سجّل المتوقع أولًا والمرصود بعد التشغيل، ثم اختر فحصًا مستقلًا لمشروعك.</p>
 <nav id="${PRODUCTION_SUPPLEMENT_READER_INDEX_ID}" tabindex="-1" aria-label="اختَر مختبرًا من الدليل">
 <ul>${PRODUCTION_SUPPLEMENT_READER_ENTRIES.map(item => `<li><a class="action" href="#${item.readerAnchor}"><span>محاضرة <bdi dir="ltr">${item.resource.lesson}</bdi> · ${escape(item.title)}</span><bdi dir="ltr">${escape(item.resource.filename)}</bdi></a></li>`).join('\n')}</ul>
 </nav>
@@ -91,6 +94,8 @@ ${PRODUCTION_SUPPLEMENT_READER_ENTRIES.map(item => `<article aria-labelledby="${
 <details><summary>اقرأ كود المختبر</summary><pre dir="ltr" tabindex="0" aria-label="كود مختبر المحاضرة ${item.resource.lesson}"><code data-lab-source>${escape(item.source)}</code></pre></details>
 <details><summary>اكشف المخرجات المتوقعة بعد توقّعك</summary><pre dir="ltr" tabindex="0" aria-label="مخرجات مختبر المحاضرة ${item.resource.lesson}"><code data-lab-output>${escape(item.output)}</code></pre><p><strong>كيف تقرأها؟</strong> ${escape(item.reviewHint)}</p></details>
 <p><strong>حدّ الدليل:</strong> ${escape(item.limit)} ${escape(item.archiveNote)}. نتيجة اختبار مشروعك والعرض الفعلي لم تُنفّذ في هذا الدليل.</p>
+<p><strong>خطوتك في مشروعك:</strong> ${escape(item.projectNext)} النتيجة لا تُفترض مسبقًا.</p>
+<p><a class="action file" href="../production-worksheets/${item.worksheet.artifact}">افتح قالب فحص المحاضرة ${item.resource.lesson}: <bdi dir="ltr">${item.worksheet.artifact}</bdi></a></p>
 <div class="actions">${returnToIndex}${includeCourseIndex ? `<a class="action" href="../../index.html#${escape(item.archiveId)}">ارجع لنفس بطاقة المختبر في فهرس الحزمة</a>` : ''}</div>
 </article>`).join('\n')}
 </main></body></html>\n`;

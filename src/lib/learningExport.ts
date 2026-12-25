@@ -580,7 +580,8 @@ function buildCourseMaterialContents(
     const pack = buildLabSourcePack(topic.slug, topic.htmlContent);
     return pack ? [pack] : [];
   });
-  if (labs.length) files.push({ path: localLabLogResource.path, contents: LOCAL_LAB_LOG });
+  // Also used by the seven production supplement labs, even in a partial core-topic archive.
+  files.push({ path: localLabLogResource.path, contents: LOCAL_LAB_LOG });
   if (hasLabEvidenceRounds(labs)) {
     files.push({ path: labEvidenceHostResource.path, contents: LAB_EVIDENCE_HOST_TEXT });
     files.push({ path: labEvidenceStudentResource.path, contents: LAB_EVIDENCE_STUDENT_TEXT });
@@ -731,7 +732,7 @@ function buildCourseMaterialContents(
     includedProjectDrafts: projectDraftResources.map(draft => ({
       title: draft.title, topicSlug: draft.topic, path: draft.archivePath, suggestedProjectPath: draft.path,
     })),
-    includedLocalLabWorksheet: labs.length ? localLabLogResource : null,
+    includedLocalLabWorksheet: localLabLogResource,
     includedLabEvidenceHostCard: hasLabEvidenceRounds(labs) ? labEvidenceHostResource : null,
     includedLabEvidenceStudentWorksheet: hasLabEvidenceRounds(labs) ? labEvidenceStudentResource : null,
     includedLabEvidencePrintWorksheet: hasLabEvidenceRounds(labs) ? labEvidencePrintResource : null,
@@ -989,6 +990,8 @@ ${returnToSections}
 <p>مختبر واحد لكل محاضرة من 14 إلى 20. ملفات تدريب مستقلة، منفصلة عن مختبرات المواضيع الأساسية وقوالب المحاضرات السبعة الفارغة. كلها Python 3.11+ مع مكتبات قياسية؛ المفسّر نفسه غير مرفق. اقرأ المصدر، وانسخ الملف إلى مجلد تدريب مستقل، ثم شغّله يدويًا من ذلك المجلد. فتح الملف من الفهرس لا يُشغّله تلقائيًا.</p>
 <p>كل تجربة ببيانات اصطناعية. شروحات المحاضرات التفاعلية نفسها غير مرفقة؛ نتائج التدريب ليست دليلًا على اختبار مشروعك. الفهرس يعمل بعد فك الضغط بلا شبكة أو JavaScript.</p>
 <a class="back-link" href="./${PRODUCTION_SUPPLEMENT_READER_PATH}">افتح دليل قراءة الكود والمخرجات المتوقعة لكل المختبرات</a>
+<p>اختَر مختبرًا واحدًا وسجّل المتوقع قبل التشغيل والمرصود بعده في نسخة من السجل الفارغ. إذا لم تشغّله، اترك «لم يُنفّذ».</p>
+<a class="back-link worksheet-file-link" href="./${localLabLogResource.path}">افتح سجل المختبر الفارغ: <bdi dir="ltr">${localLabLogResource.filename}</bdi></a>
 <div class="supplement-grid">
 ${PRODUCTION_SUPPLEMENT_DIRECTORY_ENTRIES.map(item => `<aside class="supplement-card" aria-labelledby="${escapeHtmlAttribute(item.archiveId)}">
 <h3 id="${escapeHtmlAttribute(item.archiveId)}" tabindex="-1">مختبر إضافي للمحاضرة ${item.resource.lesson}: ${escapeHtmlText(item.title)}</h3>
@@ -999,6 +1002,8 @@ ${PRODUCTION_SUPPLEMENT_DIRECTORY_ENTRIES.map(item => `<aside class="supplement-
 <p class="supplement-command">أمر التشغيل اليدوي:<code dir="ltr" tabindex="0" aria-label="أمر تشغيل مختبر المحاضرة ${item.resource.lesson}">python3 ${escapeHtmlText(item.resource.filename)}</code></p>
 <a class="supplement-file" href="./${escapeHtmlAttribute(item.resource.path)}"><span>${escapeHtmlText(item.archiveLinkTitle)}:</span> <bdi dir="ltr">${escapeHtmlText(item.resource.filename)}</bdi></a>
 <a class="back-link" href="./${PRODUCTION_SUPPLEMENT_READER_PATH}#${productionSupplementReaderAnchor(item.resource.lesson)}">اقرأ الكود والمخرجات المتوقعة للمحاضرة ${item.resource.lesson}</a>
+<p><strong>خطوتك في مشروعك:</strong> ${escapeHtmlText(item.projectNext)} النتيجة لا تُفترض مسبقًا.</p>
+<a class="back-link" href="./resources/production-worksheets/${item.worksheet.artifact}">افتح قالب فحص المحاضرة ${item.resource.lesson}: <bdi dir="ltr">${item.worksheet.artifact}</bdi></a>
 </aside>`).join('\n')}
 </div>
 <a class="back-link" href="#production-worksheets">ارجع لقوالب المحاضرات الفارغة</a>
@@ -1174,6 +1179,7 @@ export function buildCourseMaterialsExportFiles(
         '- افتح مسودات Markdown من الفهرس أو في `resources/project-drafts/`. هي ملفات بداية فارغة من بيانات مشروعك، وليست القوالب المرجعية الأربعة عشر.',
         '- قوالب المحاضرات ١٤–٢٠ موجودة في الفهرس وفي `resources/production-worksheets/`، دون المحاضرات التفاعلية نفسها.',
         '- من `index.html` اختَر «مختبرات الإنتاج الإضافية» لمقارنة ملفات المحاضرات السبعة وحدودها وأوامر تشغيلها. هذه مصادر مستقلة في `resources/production-labs/`، لا تعمل تلقائيًا.',
+        '- سجل المختبر الفارغ المشترك للتدريب الأساسي والإضافي في ' + localLabLogResource.path + '؛ سجّل المرصود مستقلًا عن دليل مشروعك.',
         '- دليل قراءة الكود والمخرجات المتوقعة للمختبرات السبعة: `' + PRODUCTION_SUPPLEMENT_READER_PATH + '`. افتحه بعد فك الضغط؛ لا يتطلب الاتصال أو JavaScript، وليس نسخة من المحاضرات التفاعلية.',
         '- مختبر الإصدار الإضافي للمحاضرة 14 في ' + PRODUCTION_VERSION_LAB_RESOURCE.path + '؛ ملف Python 3.11+ مع sqlite3 في الذاكرة، يشغَّل يدويًا وليس قالبًا أو مختبرًا أساسيًا.',
         '- مختبر التحقّق الإضافي للمحاضرة 15 في ' + PRODUCTION_ASSERTION_LAB_RESOURCE.path + '؛ Python 3.11+ مع unittest، أربع حالات اصطناعية منها فشلان مقصودان. تشغيله يدوي وليس دليل اختبار مشروعك.',
@@ -1273,6 +1279,7 @@ export function buildLearningExportFiles(
         '- مختبر توافق الرجوع للمحاضرة 18 في ' + PRODUCTION_ROLLBACK_LAB_RESOURCE.path + '؛ Python 3.11+ مع sqlite3. ثلاث قواعد اصطناعية بالذاكرة، دون نشر أو استعادة أو تعديل مشروعك.',
         '- مختبر تغطية القياس للمحاضرة 19 في ' + PRODUCTION_INCIDENT_LAB_RESOURCE.path + '؛ Python 3.11+، سبع حالات اصطناعية، دون مراقبة حيّة أو إغلاق حادث.',
         '- مختبر حزمة الإنجاز للمحاضرة 20 في ' + PRODUCTION_HANDOFF_LAB_RESOURCE.path + '؛ Python 3.11+، سبع حزم اصطناعية بالذاكرة، دون اختبار مشروع أو قبول تسليم.',
+      '- سجل المختبر الفارغ المشترك للتدريب الأساسي والإضافي في ' + localLabLogResource.path + '؛ سجّل المرصود مستقلًا عن دليل مشروعك.',
       '- دليل قراءة مختبرات الإنتاج السبعة: `' + PRODUCTION_SUPPLEMENT_READER_PATH + '`. فيه الكود والمخرجات المتوقعة فقط وفهرس داخلي، بدون سجلاتك أو تخصيصاتك. افتحه بلا شبكة بعد فك الضغط.',
       '- الدروس المرفقة مجمّعة داخل `course/topics/`. فهرس `index.html` خاص بحزمة مواد المسار فقط، ومش مرفق بهالحزمة.',
       '- ملفات التدريب المرفقة في مجلدات labs داخل الدروس، وحزم مصادر البناء في build-sources عند توفرها. اقرأ تعليمات الدرس وجهّز الأدوات قبل تشغيل أي ملف في مجلد تدريب مستقل. إذا لم يُرفق مصدر مستقل، اتبع تعليمات نسخ الكود من الشرح.',

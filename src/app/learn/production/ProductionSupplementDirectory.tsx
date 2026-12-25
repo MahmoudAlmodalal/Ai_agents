@@ -1,6 +1,6 @@
 import { PRODUCTION_SUPPLEMENT_DIRECTORY_ID } from '@/src/data/productionSupplement';
 import { PRODUCTION_SUPPLEMENT_DIRECTORY_ENTRIES } from '@/src/data/productionSupplementDirectory';
-import { PRODUCTION_LECTURE_INDEX_ID, PRODUCTION_WORKSHEET_DIRECTORY_PATH } from '@/src/lib/productionAnchors';
+import { PRODUCTION_LECTURE_INDEX_ID, PRODUCTION_WORKSHEET_DIRECTORY_PATH, productionWorksheetPath } from '@/src/lib/productionAnchors';
 import styles from './production.module.css';
 
 export function ProductionSupplementDirectory() {
@@ -12,6 +12,8 @@ export function ProductionSupplementDirectory() {
       <p><strong className="text-[var(--text-main)]">شو تحتاج؟</strong> <bdi dir="ltr">Python 3.11+</bdi> ومكتباته القياسية. ما تحتاج مفتاح API أو تثبيت حزم خارجية. وجود الملف هون لا يعني إن بيئتك جاهزة؛ اقرأ تعليمات المختبر وحدوده.</p>
       <p className="mt-1">الرابط بيفتح الشرح والمخرجات المتوقعة. التنزيل والتنفيذ إلك؛ ما بصير تلقائيًا، وتمرّين التدريب مش دليلًا على نجاح فحص مشروعك.</p>
     </div>
+    <p className="mt-3 text-sm leading-7">اختَر مختبرًا واحدًا. سجّل المتوقع أولًا، وبعد التشغيل سجّل المخرجات التي رأيتها؛ إن لم تشغّل الملف، اترك «لم يُنفّذ». بعدها خطّط لفحص مستقل في مشروعك.</p>
+    <a href="/learn#learn-local-lab-log-title" className={styles.secondary}>افتح سجل المختبر الفارغ (نفس القالب لكل تجربة)</a>
     <ul className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3" aria-label="ملفات التدريب الإضافية حسب المحاضرة">
       {PRODUCTION_SUPPLEMENT_DIRECTORY_ENTRIES.map(item => <li id={item.directoryCardId} key={item.id} className="flex min-w-0 flex-col gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
         <p className="text-xs font-bold text-[var(--primary)]">محاضرة <bdi dir="ltr">{item.resource.lesson}</bdi> · {item.title}</p>
@@ -23,6 +25,8 @@ export function ProductionSupplementDirectory() {
           <span>افتح شرح مختبر <bdi dir="ltr">{item.resource.lesson}</bdi>:</span>
           <bdi dir="ltr" className="max-w-full font-mono text-xs [overflow-wrap:anywhere]">{item.resource.filename}</bdi>
         </a>
+        <p className="text-xs leading-6"><strong>خطوتك في مشروعك:</strong> {item.projectNext} النتيجة لا تُفترض مسبقًا.</p>
+        <a href={productionWorksheetPath(item.worksheet.lesson, item.worksheet.id)} className={styles.secondary}>قالب فحص المحاضرة <bdi dir="ltr">{item.resource.lesson}</bdi></a>
       </li>)}
     </ul>
     <div className={`${styles.actions} mt-3`}>

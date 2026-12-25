@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test';
+import { LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME } from '../src/data/localLabs';
+import { PRODUCTION_WORKSHEET_TEXT } from '../src/data/productionWorksheets';
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
@@ -24,6 +26,7 @@ for (const personal of [false, true]) {
     expect(manifest.includedProductionSupplementLabs).toHaveLength(7);
     expect(manifest.includedLocalLabExamples).toHaveLength(56);
     expect(manifest.includedProductionWorksheets).toHaveLength(7);
+    expect(readFileSync(root + '/resources/local-labs/' + LOCAL_LAB_LOG_FILENAME, 'utf8')).toBe(LOCAL_LAB_LOG);
 
     const context = await browser.newContext({ offline: true, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
     try {
@@ -50,6 +53,9 @@ for (const personal of [false, true]) {
       await expect(reader.locator('script, iframe, form')).toHaveCount(0);
       const guideNav = reader.getByRole('navigation', { name: 'اختَر مختبرًا من الدليل' });
       await expect(guideNav.getByRole('link')).toHaveCount(7);
+      const log = reader.getByRole('link', { name: 'افتح سجل المختبر الفارغ: ' + LOCAL_LAB_LOG_FILENAME, exact: true });
+      await expect(log).toHaveAttribute('href', '../local-labs/' + LOCAL_LAB_LOG_FILENAME);
+      expect((await log.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       for (const item of PRODUCTION_SUPPLEMENT_READER_ENTRIES) {
         const jump = guideNav.getByRole('link', { name: new RegExp(item.resource.filename.replace('.', '\\.')) });
         await expect(jump).toHaveAttribute('href', '#' + item.readerAnchor);
@@ -61,6 +67,11 @@ for (const personal of [false, true]) {
         await expect(article.getByLabel(`أمر تشغيل مختبر المحاضرة ${item.resource.lesson}`)).toHaveText('python3 ' + item.resource.filename);
         await expect(article).toContainText(item.limit);
         await expect(article).toContainText(item.archiveNote);
+        await expect(article).toContainText(item.projectNext);
+        const worksheet = article.getByRole('link', { name: `افتح قالب فحص المحاضرة ${item.resource.lesson}: ${item.worksheet.artifact}`, exact: true });
+        await expect(worksheet).toHaveAttribute('href', '../production-worksheets/' + item.worksheet.artifact);
+        expect((await worksheet.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        expect(readFileSync(root + '/resources/production-worksheets/' + item.worksheet.artifact, 'utf8')).toBe(PRODUCTION_WORKSHEET_TEXT[item.resource.lesson]);
         await article.getByText('اقرأ كود المختبر', { exact: true }).press('Enter');
         expect(await article.locator('[data-lab-source]').textContent()).toBe(item.source);
         const sourceBlock = article.getByLabel(`كود مختبر المحاضرة ${item.resource.lesson}`);
@@ -87,6 +98,26 @@ for (const personal of [false, true]) {
         await expect(reader.locator('#' + PRODUCTION_SUPPLEMENT_READER_INDEX_ID)).toBeFocused();
         expect(downloads).toBe(0);
       }
+      const logDest = pathToFileURL(root + '/resources/local-labs/' + LOCAL_LAB_LOG_FILENAME).href;
+      const logOpened = Promise.any([
+        reader.waitForEvent('download', { timeout: 6000 }).then(file => ({ file })),
+        reader.waitForURL(logDest, { timeout: 6000 }).then(() => ({ file: null })),
+      ]);
+      await log.press('Enter');
+      const logOpen = await logOpened;
+      if (logOpen.file) expect(readFileSync((await logOpen.file.path())!, 'utf8')).toBe(LOCAL_LAB_LOG);
+      else await expect(reader).toHaveURL(logDest);
+      await reader.goto(guide + '#read-production-lab-20');
+      const caseLink = reader.getByRole('link', { name: 'افتح قالب فحص المحاضرة 20: case-study.md', exact: true });
+      const caseDest = pathToFileURL(root + '/resources/production-worksheets/case-study.md').href;
+      const caseOpened = Promise.any([
+        reader.waitForEvent('download', { timeout: 6000 }).then(file => ({ file })),
+        reader.waitForURL(caseDest, { timeout: 6000 }).then(() => ({ file: null })),
+      ]);
+      await caseLink.press('Enter');
+      const caseOpen = await caseOpened;
+      if (caseOpen.file) expect(readFileSync((await caseOpen.file.path())!, 'utf8')).toBe(PRODUCTION_WORKSHEET_TEXT[20]);
+      else await expect(reader).toHaveURL(caseDest);
       await reader.goto(guide + '#read-production-lab-20');
       const source = reader.getByRole('link', { name: 'افتح ملف المصدر: handoff_evidence_lab.py', exact: true });
       const dest = pathToFileURL(root + '/resources/production-labs/handoff_evidence_lab.py').href;

@@ -1,9 +1,11 @@
 import { PRODUCTION_SUPPLEMENT_CATALOG } from './productionSupplement';
+import { PRODUCTION_WORKSHEETS } from '@/src/lib/productionAnchors';
 
 // Server-side presentation metadata only. The executable sources stay in
 // the corresponding lesson and archive, not in the directory or its links.
 const descriptions = {
   14: {
+    projectNext: 'جرّب حفظ تعديلين بإصدار سجل قديم في نسخة اختبار معزولة؛ اقرأ نفس المعرّف والقيم والإصدار بعد رفض المحاولة.',
     title: 'إصدار السجل',
     question: 'ليش محاولة تعديل قديمة لازم تنرفض؟',
     activity: 'نفّذ SQL على سجل واحد واشهد أثر رفض الإصدار القديم.',
@@ -17,6 +19,7 @@ const descriptions = {
     reviewHint: 'قارن عدد الصفوف المتأثرة والعنوان والموعد والإصدار بعد كل كتابة. إذا رُفضت محاولة B القديمة، لا تعِد إرسالها تلقائيًا؛ القراءة المستقلة هي دليل بقاء القيم.',
   },
   15: {
+    projectNext: 'اختَر حالة قبول واحدة؛ خلّي فشل شرط الوجود أو القيمة ظاهرًا وتحقّق أن الاختبار نفسه وصل للشرط.',
     title: 'وصول التحقّق',
     question: 'هل اختبار أخضر وصل للشرط المطلوب؟',
     activity: 'شغّل أربع حالات unittest، بينها فشلان مقصودان، وقارن عدّادات الوصول للشرط.',
@@ -30,6 +33,7 @@ const descriptions = {
     reviewHint: 'قارن tests وskipped وpresence وtitle. الحالة الأولى نجحت شكليًا رغم عدّادَي التحقّق صفر. في الحالة الثانية فشل الوجود، لذلك العنوان لم يُفحص؛ الفشل الثالث عند العنوان.',
   },
   16: {
+    projectNext: 'راجع مسودة واحدة مقابل مصدر اصطناعي معلوم؛ افصل صحة العقد عن دعم القيمة قبل أي حفظ.',
     title: 'عقد المسودة والمصدر',
     question: 'JSON صحيح. هل الموعد مدعوم بالمصدر؟',
     activity: 'افحص 12 مسودة وميّز القراءة والعقد ودعم المعلومة.',
@@ -43,6 +47,7 @@ const descriptions = {
     reviewHint: 'قارن أعمدة JSON وcontract وevidence. فرّق بين UNSPECIFIED وUNRESOLVED وUNKNOWN_SOURCE. SUPPORTED تعني أن القيمة مدعومة للحالة الاصطناعية فقط، وليس إذنًا بالحفظ.',
   },
   17: {
+    projectNext: 'اطلب من زميل تشغيل نسخة اختبار من دليل مكتوب فقط؛ سجّل أي مساعدة إضافية واقرأ سجلًا اصطناعيًا بعد حفظه.',
     title: 'دليل التشغيل',
     question: 'رجع التطبيق يشتغل. هل الدليل لحاله كفى؟',
     activity: 'قارن تشغيلًا مساعدًا بإعادة دليل مصحّح من مجلد نظيف مع حفظ وقراءة.',
@@ -56,6 +61,7 @@ const descriptions = {
     reviewHint: 'احتفظ بعائق A في التقرير، ولا تمحُه بعد نجاح التلميح. في B سجّل دليل التشغيل المصحّح وقراءة نفس المعرّف والعنوان من عملية منفصلة؛ لا تعتبرها تجربة فهم زميل جديد.',
   },
   18: {
+    projectNext: 'راجع توافق قارئ الإصدار السابق مع بيانات اختبار بعد تعديلها؛ لا تجرّب التراجع على الإنتاج.',
     title: 'توافق الرجوع',
     question: 'هل رجوع الكود يحافظ على آخر قيمة؟',
     activity: 'قارن قارئًا قديمًا مكسورًا وقيمة متقادمة ومسار تعديل متوافق.',
@@ -69,6 +75,7 @@ const descriptions = {
     reviewHint: 'في A قارن الأعمدة والقيمة بعد فشل القارئ. في B قارن الموعد القديم والجديد بعد كتابة جديدة. C قاعدة جديدة وليست إصلاحًا لـB؛ قارن التعديل والمسح NULL في القراءتين.',
   },
   19: {
+    projectNext: 'في عينة اختبار بمعرّفات معلومة، عدّ النتائج الناقصة والمنفّذة دون خلط المحاولات بنتائج العمليات.',
     title: 'تغطية القياس',
     question: 'صفر فشل من نتائج ناقصة؛ شو نقدر نستنتج؟',
     activity: 'طابق نتائج سبع حالات ومعرّفات دخولها وافصل المحاولات عن العمليات.',
@@ -82,6 +89,7 @@ const descriptions = {
     reviewHint: 'قارن intake وrows وmeasured ثم failed وunknown. لا تدمج نسب المحاولات مع العمليات النهائية. إذا الإجمالي المقاس صفر، النسبة لا تنطبق؛ خلّي شرط الإغلاق معلقًا عند نقص الدليل.',
   },
   20: {
+    projectNext: 'راجع دليل عرض مصرح بمشاركته: طابق نسخة المشروع والحالة والملف، ثم سجّل نتيجة العرض الفعلي بشكل مستقل.',
     title: 'دليل حزمة الإنجاز',
     question: 'هل الملف المسلّم من الحالة والنسخة المطلوبتين؟',
     activity: 'اقرأ سبع حزم ZIP وقارن البصمة ومرجع الدليل والنتيجة المدوّنة.',
@@ -100,6 +108,7 @@ export const PRODUCTION_SUPPLEMENT_DIRECTORY_ENTRIES = PRODUCTION_SUPPLEMENT_CAT
   ...entry,
   ...descriptions[entry.resource.lesson],
   directoryCardId: `production-supplement-${entry.resource.lesson}`,
+  worksheet: PRODUCTION_WORKSHEETS.find(item => item.lesson === entry.resource.lesson)!,
 }));
 
 export const ARCHIVE_PRODUCTION_SUPPLEMENT_ID = 'archive-production-supplements';

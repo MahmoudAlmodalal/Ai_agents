@@ -1,4 +1,7 @@
 import { expect, test } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME } from '../src/data/localLabs';
+import { productionWorksheetPath } from '../src/lib/productionAnchors';
 import { PRODUCTION_SUPPLEMENT_DIRECTORY_ID, PRODUCTION_SUPPLEMENT_DIRECTORY_PATH, PRODUCTION_SUPPLEMENT_CATALOG } from '../src/data/productionSupplement';
 import { PRODUCTION_SUPPLEMENT_DIRECTORY_ENTRIES } from '../src/data/productionSupplementDirectory';
 
@@ -26,6 +29,10 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(card).toContainText(entry.question);
         await expect(card).toContainText(entry.library);
         await expect(card).toContainText(entry.limit);
+        await expect(card).toContainText(entry.projectNext);
+        const worksheet = card.getByRole('link', { name: `قالب فحص المحاضرة ${entry.resource.lesson}`, exact: true });
+        await expect(worksheet).toHaveAttribute('href', productionWorksheetPath(entry.worksheet.lesson, entry.worksheet.id));
+        expect((await worksheet.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         const link = card.getByRole('link', { name: `افتح شرح مختبر ${entry.resource.lesson}: ${entry.resource.filename}`, exact: true });
         await expect(link).toHaveAttribute('href', entry.lookup.href);
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -39,7 +46,7 @@ for (const javaScriptEnabled of [true, false]) {
       await dir.screenshot({ path: testInfo.outputPath('supplement-directory-320.png') });
       for (const entry of PRODUCTION_SUPPLEMENT_DIRECTORY_ENTRIES) {
         const card = dir.locator('#' + entry.directoryCardId);
-        const link = card.getByRole('link');
+        const link = card.getByRole('link', { name: `افتح شرح مختبر ${entry.resource.lesson}: ${entry.resource.filename}`, exact: true });
         await link.press('Enter');
         await expect(page).toHaveURL(entry.lookup.href);
         await expect(page.locator('#' + entry.id)).toBeFocused();
@@ -55,6 +62,25 @@ for (const javaScriptEnabled of [true, false]) {
       expect(first!.x).not.toBe(second!.x);
       await dir.screenshot({ path: testInfo.outputPath('supplement-directory-1280.png') });
       expect(downloads).toBe(0);
+      await page.setViewportSize({ width: 320, height: 800 });
+      const log = dir.getByRole('link', { name: 'افتح سجل المختبر الفارغ (نفس القالب لكل تجربة)', exact: true });
+      expect((await log.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await log.press('Enter');
+      await expect(page).toHaveURL('/learn#learn-local-lab-log-title');
+      const blank = page.getByRole('link', { name: 'تنزيل سجل المختبر الفارغ: ' + LOCAL_LAB_LOG_FILENAME, exact: true });
+      const [download] = await Promise.all([page.waitForEvent('download'), blank.press('Enter')]);
+      expect(download.suggestedFilename()).toBe(LOCAL_LAB_LOG_FILENAME);
+      expect(readFileSync((await download.path())!, 'utf8')).toBe(LOCAL_LAB_LOG);
+      await page.goBack();
+      await expect(page).toHaveURL(PRODUCTION_SUPPLEMENT_DIRECTORY_PATH);
+      for (const entry of PRODUCTION_SUPPLEMENT_DIRECTORY_ENTRIES) {
+        const worksheet = dir.locator('#' + entry.directoryCardId).getByRole('link', { name: `قالب فحص المحاضرة ${entry.resource.lesson}`, exact: true });
+        await worksheet.press('Enter');
+        await expect(page).toHaveURL(productionWorksheetPath(entry.worksheet.lesson, entry.worksheet.id));
+        await expect(page.locator('#' + entry.worksheet.id)).toBeFocused();
+        await page.goBack();
+      }
+      expect(downloads).toBe(1);
     } finally { await context.close(); }
   });
 

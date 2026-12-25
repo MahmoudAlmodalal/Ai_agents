@@ -10,7 +10,8 @@ test('supplement directory covers every production lecture once and keeps worksh
   assert.deepEqual(PRODUCTION_SUPPLEMENT_DIRECTORY_ENTRIES.map(({ resource, lookup, id }) => ({ resource, lookup, id })), PRODUCTION_SUPPLEMENT_CATALOG);
   for (const entry of PRODUCTION_SUPPLEMENT_DIRECTORY_ENTRIES) {
     assert.equal(entry.lookup.href, `/learn/production/${entry.resource.lesson}#${entry.id}`);
-    assert.ok(entry.question && entry.activity && entry.limit && entry.library);
+    assert.ok(entry.question && entry.activity && entry.limit && entry.library && entry.projectNext);
+    assert.equal(entry.worksheet.lesson, entry.resource.lesson);
     assert.notEqual(entry.resource.filename, PRODUCTION_WORKSHEETS.find(item => item.lesson === entry.resource.lesson)?.artifact);
   }
   assert.equal(new Set(PRODUCTION_SUPPLEMENT_DIRECTORY_ENTRIES.map(item => item.templateId)).size, 7);

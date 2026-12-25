@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { LOCAL_LAB_LOG_FILENAME, LOCAL_LAB_LOG } from '../src/data/localLabs';
 import { readFileSync, readdirSync, mkdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
@@ -61,6 +62,9 @@ test('extracted archive has a distinct seven-card supplementary directory with e
     await expect(directory).toContainText('المفسّر نفسه غير مرفق');
     await expect(directory).toContainText('فتح الملف من الفهرس لا يُشغّله تلقائيًا');
     await expect(directory).toContainText('شروحات المحاضرات التفاعلية نفسها غير مرفقة');
+    const log = directory.getByRole('link', { name: 'افتح سجل المختبر الفارغ: ' + LOCAL_LAB_LOG_FILENAME, exact: true });
+    await expect(log).toHaveAttribute('href', './resources/local-labs/' + LOCAL_LAB_LOG_FILENAME);
+    expect(readFileSync(root + '/resources/local-labs/' + LOCAL_LAB_LOG_FILENAME, 'utf8')).toBe(LOCAL_LAB_LOG);
     const worksheets = reader.getByRole('region', { name: 'قوالب محاضرات الإنتاج', exact: true });
     await expect(worksheets.locator('summary[id^="production-worksheet-"]')).toHaveCount(7);
     await expect(worksheets.locator('.supplement-card')).toHaveCount(0);
@@ -77,6 +81,8 @@ test('extracted archive has a distinct seven-card supplementary directory with e
       await expect(card).toContainText(item.library);
       await expect(card).toContainText(item.limit);
       await expect(card).toContainText(item.archiveNote);
+      await expect(card).toContainText(item.projectNext);
+      await expect(card.getByRole('link', { name: `افتح قالب فحص المحاضرة ${item.resource.lesson}: ${item.worksheet.artifact}`, exact: true })).toHaveAttribute('href', './resources/production-worksheets/' + item.worksheet.artifact);
       const command = card.getByLabel(`أمر تشغيل مختبر المحاضرة ${item.resource.lesson}`);
       await expect(command).toHaveText('python3 ' + item.resource.filename);
       await expect(command).toHaveAttribute('dir', 'ltr');
