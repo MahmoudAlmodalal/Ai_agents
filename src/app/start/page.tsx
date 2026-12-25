@@ -1,3 +1,4 @@
+import { COURSE_NEXT_ACTION_FILENAME, COURSE_NEXT_ACTION_TEXT } from '@/src/data/courseNextAction';
 import { standaloneLabAvailability } from '@/src/data/standaloneLabAvailability';
 import { LabFileAvailability } from '@/src/components/LabFileAvailability';
 import Link from 'next/link';
@@ -35,19 +36,6 @@ const steps = [
 ];
 
 const nextActionId = 'start-next-action';
-
-const nextActionCard = [
-  'بطاقة خطوتي الجاية',
-  '',
-  'فكرة وحدة فهمتها بكلماتي: ____________________',
-  'إذا كنت راجع للمشروع: آخر نتيجة تأكّدت منها ونسختها ومرجع دليلها: ____________________',
-  'إجراء واحد رح أعمله على مشروعي: ____________________',
-  'الدليل اللي رح أراجعه بعدها: ____________________',
-  'إذا الخطوة قرار: السؤال أو القرار، ومصدر الموافقة إن وُجد: ____________________',
-  'ما شاهدته فعلًا: لم تُنفّذ الخطوة بعد',
-  'إذا توقّفت قبل الفحص: آخر خطوة تمت، العائق، وما يلزم لإعادة المحاولة: ____________________',
-  '',
-].join('\n');
 
 const prereqs = [
   'معرفة أساسيات البرمجة؛ لا تحتاج خبرة سابقة في AI Agents.',
@@ -344,7 +332,7 @@ export default function StartPage() {
               <p>اكتب فكرة وحدة فهمتها، وإجراء واحد رح تعمله على مشروعك، ودليل تقدر تراجعه بعده. استخدم ورقة أو نزّل البطاقة الفارغة. ما في إرسال أو تسجيل بالموقع.</p>
               <p><strong className="text-[var(--text-main)]">مثال:</strong> فهمت إن الرسم ما بيثبت تنفيذ الرحلة. رح أرسم شو بصير إذا أرسل الطالب طلب استعارة ببيانات ناقصة. دليلي: المخطط بيبيّن مكان رسالة الخطأ وطريق الرجوع للنموذج. هذا دليل على التصميم، مش إن التطبيق فعلاً رفض الطلب.</p>
               <p><strong className="text-[var(--text-main)]">إذا عندك تطبيق شغّال:</strong> بدل «أتأكد إن كل طلبات الاستعارة شغّالة»، جرّب طلبًا اصطناعيًا واحدًا ناقص حقل مطلوب. اكتب شو توقعت، وبعد التجربة سجّل رسالة الخطأ اللي ظهرت وشو صار للقائمة. إذا ما فحصت قاعدة الاختبار، ما بتقدر تقول إن الطلب ما انحفظ. قبل التجربة اكتب «لم تُنفّذ الخطوة بعد».</p>
-              <a download="course-next-action.txt" href={`data:text/plain;charset=utf-8,${encodeURIComponent(nextActionCard)}`}
+              <a download={COURSE_NEXT_ACTION_FILENAME} href={`data:text/plain;charset=utf-8,${encodeURIComponent(COURSE_NEXT_ACTION_TEXT)}`}
                 className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                 نزّل بطاقة خطوتك الجاية
               </a>

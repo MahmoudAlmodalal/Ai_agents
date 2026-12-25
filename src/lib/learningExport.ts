@@ -1,3 +1,4 @@
+import { COURSE_NEXT_ACTION_RESOURCE, COURSE_NEXT_ACTION_TEXT, COURSE_NEXT_ACTION_READER_ID } from '@/src/data/courseNextAction';
 import { outputReviewUses } from './outputReviewUses';
 import { prerequisiteDocumentReferences } from './prerequisiteDocuments';
 import { prerequisiteReferences } from './prerequisiteReferences';
@@ -602,6 +603,8 @@ function standaloneDraftReader(topics: TopicItem[], includeCourseIndex: boolean)
   h2:target, :focus-visible { outline: 2px solid currentColor; outline-offset: .2rem; }
   pre, code { overflow-wrap: anywhere; }
   pre { white-space: pre-wrap; padding: .75rem; border: 1px solid GrayText; border-radius: .6rem; }
+  .resume-card summary { min-block-size: 44px; box-sizing: border-box; padding-block: .35rem; cursor: pointer; }
+  .resume-card pre { font: inherit; }
   @media print { .draft-picker, .draft-return { display: none; } }
 </style>
 </head>
@@ -613,6 +616,15 @@ function standaloneDraftReader(topics: TopicItem[], includeCourseIndex: boolean)
     `<li><a href="#${escapeHtmlAttribute(draft.id)}">${escapeHtmlText(draft.title)}</a></li>`).join('')}</ul>
 </nav>
 ${includeCourseIndex ? '<a class="draft-return" href="../../index.html#drafts">ارجع لقسم المسودات في فهرس الحزمة</a>' : ''}
+<p><a class="draft-file-link" href="#${COURSE_NEXT_ACTION_READER_ID}">افتح بطاقة خطوتك الجاية (ملف نصي فارغ)</a></p>
+<section class="resume-card" aria-labelledby="${COURSE_NEXT_ACTION_READER_ID}">
+  <h2 id="${COURSE_NEXT_ACTION_READER_ID}" tabindex="-1">بطاقة خطوتي الجاية</h2>
+  <p>إذا توقّفت فترة أو فقدت الاتصال، اكتب آخر نتيجة تأكدت منها ونسختها، وحدّد إجراءً واحدًا والدليل اللي رح تراجعه بعده. البطاقة نفسها فارغة دائمًا؛ ما بترجع سجلات المتصفح ولا تحفظها أو تزامنها. احتفظ بنسخة خاصة خارج الحزمة قبل تعبئتها، ولا تعدّها تقرير اختبار.</p>
+  <a class="draft-file-link" href="./${COURSE_NEXT_ACTION_RESOURCE.filename}">افتح بطاقة الاستئناف: <bdi dir="ltr">${COURSE_NEXT_ACTION_RESOURCE.filename}</bdi></a>
+  <details><summary>اقرأ النص الفارغ هنا</summary><pre tabindex="0" dir="auto" aria-label="نص بطاقة خطوتي الجاية">${escapeHtmlText(COURSE_NEXT_ACTION_TEXT)}</pre></details>
+  <a class="draft-return" href="../training-files.html#${escapeHtmlAttribute(trainingFileEntryId(COURSE_NEXT_ACTION_RESOURCE.path))}" aria-label="ارجع لمدخل الملف في فهرس التدريب: ${COURSE_NEXT_ACTION_RESOURCE.filename}">ارجع لمدخل البطاقة في فهرس التدريب</a>
+</section>
+
 ${projectDraftResources.map(draft => {
   const topic = includedTopics.get(draft.topic);
   return `<section aria-labelledby="${draft.id}">
@@ -702,6 +714,7 @@ function buildCourseMaterialContents(
   }
 
   files.push({ path: draftReaderPath, contents: standaloneDraftReader(topics, groups !== undefined) });
+  files.push({ path: COURSE_NEXT_ACTION_RESOURCE.path, contents: COURSE_NEXT_ACTION_TEXT });
   for (const draft of projectDraftResources) {
     files.push({ path: draft.archivePath, contents: draft.markdown });
   }
@@ -812,6 +825,7 @@ function buildCourseMaterialContents(
     })),
     includedLearningContent: learningContents.map((content) => ({ topicSlug: content.topicSlug, path: `course/learning-content/${content.topicSlug}.json` })),
     projectDraftReaderPath: draftReaderPath,
+    includedCourseNextActionCard: { ...COURSE_NEXT_ACTION_RESOURCE, scope: 'blank-authored-resume-plan' },
     includedProjectDrafts: projectDraftResources.map(draft => ({
       title: draft.title, topicSlug: draft.topic, path: draft.archivePath, suggestedProjectPath: draft.path,
     })),
@@ -898,6 +912,9 @@ function buildCourseMaterialContents(
       kind: 'production-worksheets' as const, filename: item.filename, path: item.path, label: `محاضرة ${item.lesson}: ${item.title}`,
     })),
     { kind: 'training-log', filename: localLabLogResource.filename, path: localLabLogResource.path, label: 'نسخة فارغة لكل تجربة' },
+    { kind: 'next-action-card', ...COURSE_NEXT_ACTION_RESOURCE, label: 'بطاقة فارغة لاستئناف خطوة واحدة، لا سجلات محفوظة',
+      explanation: { path: draftReaderPath + '#' + COURSE_NEXT_ACTION_READER_ID, label: 'افتح شرح بطاقة خطوتي الجاية' } },
+
   ];
   const directoryEntries = entries.filter(entry => actualPaths.has(entry.path)).map(entry =>
     entry.explanation && !actualPaths.has(entry.explanation.path.split('#')[0]) ? { ...entry, explanation: undefined } : entry);
@@ -1092,6 +1109,7 @@ ${returnToSections}
 <section aria-labelledby="drafts">
 <h2 id="drafts" tabindex="-1">مسودات Markdown</h2>
 <a class="back-link" href="${draftReaderPath}#draft-picker-title">افتح قارئ مسودات المشروع المرفق</a>
+<a class="back-link worksheet-file-link" href="${draftReaderPath}#${COURSE_NEXT_ACTION_READER_ID}">افتح بطاقة خطوتك الجاية المرفقة: <bdi dir="ltr">${COURSE_NEXT_ACTION_RESOURCE.filename}</bdi></a>
 <p>مسودات تعليمية فارغة وليست ملفات مشروعك أو القوالب المرجعية الأربعة عشر. ملف الحزمة هو نقطة البداية؛ انسخ منه لملف مشروعك قبل التعبئة. إذا بدك تشارك المواد، شارك ملف <bdi dir="ltr">ZIP</bdi> الأصلي من لوحة تعلّمي، مش مجلدًا فكّيت ضغطه وضفت فيه ملاحظات أو أدلة خاصة.</p>
 ${drafts}
 ${returnToSections}
@@ -1311,6 +1329,8 @@ export function buildCourseMaterialsExportFiles(
         '- فكّ ضغط الحزمة وافتح `index.html` للتنقل بين مجموعات الدروس. داخل الدرس تلاقي روابط للدروس المرفقة قبله وبعده وروابط ترجعك لنفس الدرس أو لمجموعته في الفهرس. تجد `lesson.html` و`learning-summary.md` لكل موضوع داخل `course/topics/<topic-slug>/`.',
         ...(includePracticeSheet ? [`- إذا بدك تبدأ بتطبيق واحد، افتح \`${archivePracticeSheet.path}\`: تمرين قصير قابل للطباعة.`] : []),
         '- افتح مسودات Markdown من الفهرس أو في `resources/project-drafts/`. هي ملفات بداية فارغة من بيانات مشروعك، وليست القوالب المرجعية الأربعة عشر.',
+        '- بطاقة خطوتي الجاية (فارغة) في `' + COURSE_NEXT_ACTION_RESOURCE.path + '`؛ افتح قارئ المسودات أو فهرس أسماء ملفات التدريب. نسخة للتعبئة خارج الحزمة وليست استعادة أو مزامنة.',
+
         '- قوالب المحاضرات ١٤–٢٠ موجودة في الفهرس وفي `resources/production-worksheets/`، دون المحاضرات التفاعلية نفسها.',
         '- من `index.html` اختَر «مختبرات الإنتاج الإضافية» لمقارنة ملفات المحاضرات السبعة وحدودها وأوامر تشغيلها. هذه مصادر مستقلة في `resources/production-labs/`، لا تعمل تلقائيًا.',
         '- سجل المختبر الفارغ المشترك للتدريب الأساسي والإضافي في ' + localLabLogResource.path + '؛ سجّل المرصود مستقلًا عن دليل مشروعك.',
@@ -1402,6 +1422,7 @@ export function buildLearningExportFiles(
       '- افتح `learner-data/activity-summary.md` لمراجعة ملخّص النشاط. تفاصيل السجلات وحالة قراءتها في `learner-data/records.json`؛ راجعها قبل مشاركة أي دليل.',
       '- ممكن تلاقي نص التخصيص نفسه في `prompts/customized/` وداخل `learner-data/records.json`. حذف ملف النص لا يزيله من السجلات. لمشاركة مواد الدورة، نزّل حزمة مواد المسار فقط من لوحة تعلّمي. لمشاركة دليل شغلك، افصل الملف المصرّح به وراجعه بدل إرسال الحزمة الخاصة.',
       ...supplementReadmeLines,
+      '- بطاقة خطوتي الجاية (فارغة) في `' + COURSE_NEXT_ACTION_RESOURCE.path + '`؛ شرحها في `' + draftReaderPath + '#' + COURSE_NEXT_ACTION_READER_ID + '` وملفها في فهرس أسماء التدريب. لا تستعيد سجلاتك.',
       '- سجل المختبر الفارغ المشترك للتدريب الأساسي والإضافي في ' + localLabLogResource.path + '؛ سجّل المرصود مستقلًا عن دليل مشروعك.',
       '- دليل قراءة مختبرات الإنتاج السبعة: `' + PRODUCTION_SUPPLEMENT_READER_PATH + '`. فيه الكود والمخرجات المتوقعة فقط وفهرس داخلي، بدون سجلاتك أو تخصيصاتك. افتحه بلا شبكة بعد فك الضغط.',
       '- اختصار أسماء ملفات التدريب في `' + TRAINING_FILE_INDEX_PATH + '`؛ فهرس أسماء الملفات المرفقة فقط، بلا سجلات شخصية. استخدم بحث المتصفح بعد فك الضغط.',

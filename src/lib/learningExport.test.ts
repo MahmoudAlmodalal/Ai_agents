@@ -1,3 +1,4 @@
+import { COURSE_NEXT_ACTION_RESOURCE, COURSE_NEXT_ACTION_READER_ID, COURSE_NEXT_ACTION_TEXT } from '@/src/data/courseNextAction';
 import { TRAINING_FILE_INDEX_PATH, trainingFileEntryId } from '@/src/lib/trainingFileIndex';
 import { PRODUCTION_SUPPLEMENT_READER_PATH, PRODUCTION_SUPPLEMENT_READER_RESOURCE } from '@/src/lib/productionSupplementReader';
 import { PRODUCTION_HANDOFF_LAB_RESOURCE, PRODUCTION_HANDOFF_LAB_SOURCE } from '@/src/data/productionHandoffLab';
@@ -359,16 +360,16 @@ test('both archives include the exact blank course drafts separately from refere
 
     assert.equal(new Set(files.filter(file => /^course\/topics\/[^/]+\/build-sources\//.test(file.path)).map(file => file.path.split('/').slice(0, 4).join('/'))).size, 3);
     const finder = readTextFile(files, TRAINING_FILE_INDEX_PATH);
-    assert.deepEqual(availability.trainingFileIndex, { path: TRAINING_FILE_INDEX_PATH, entries: 76, scope: 'authored-training-file-shortcuts' });
-    assert.equal((finder.match(/data-training-kind=/g) ?? []).length, 76);
-    for (const [kind, count] of Object.entries({ 'core-files': 53, 'core-packs': 3, 'diagram-files': 5, 'production-files': 7, 'production-worksheets': 7, 'training-log': 1 })) {
+    assert.deepEqual(availability.trainingFileIndex, { path: TRAINING_FILE_INDEX_PATH, entries: 77, scope: 'authored-training-file-shortcuts' });
+    assert.equal((finder.match(/data-training-kind=/g) ?? []).length, 77);
+    for (const [kind, count] of Object.entries({ 'core-files': 53, 'core-packs': 3, 'diagram-files': 5, 'production-files': 7, 'production-worksheets': 7, 'training-log': 1, 'next-action-card': 1 })) {
       assert.equal(finder.match(new RegExp(`data-training-kind="${kind}"`, 'g'))?.length, count);
     }
     assert.doesNotMatch(finder, /<script\b|<form\b|href="https?:|learner-data\/|prompts\/customized\//);
     assert.equal(finder.includes('../index.html'), files.some(file => file.path === 'index.html'));
     const hrefs = [...finder.matchAll(/href="\.\.\/([^"#]+)(?:#[^"]+)?"/g)].map(match => match[1]);
     const filenameIds = [...finder.matchAll(/class="action filename" id="([^"]+)"/g)].map(match => match[1]);
-    assert.equal(new Set(filenameIds).size, 76);
+    assert.equal(new Set(filenameIds).size, 77);
     let reciprocal = 0;
     for (const [, row] of finder.matchAll(/<li data-training-kind="[^"]+">([\s\S]*?)<\/li>/g)) {
       const file = row.match(/class="action filename" id="([^"]+)" href="\.\.\/([^"]+)"/);
@@ -381,7 +382,7 @@ test('both archives include the exact blank course drafts separately from refere
       assert.ok(reader.includes(`href="${relative}#${file[1]}"`), file[2]);
       reciprocal++;
     }
-    assert.equal(reciprocal, 68);
+    assert.equal(reciprocal, 69);
     assert.notEqual(trainingFileEntryId('course/topics/a/build-sources/README.md'), trainingFileEntryId('course/topics/b/build-sources/README.md'));
     assert.notEqual(trainingFileEntryId('a/b'), trainingFileEntryId('a_2f_b'));
 
@@ -780,12 +781,12 @@ test('local lab indexes reference included lesson targets and only reviewed stan
     coreExamplesWithoutSeparateDownload: 0, productionSupplementFiles: 7,
     productionWorksheetFiles: 7, sharedTrainingLogFiles: 1,
   });
-  assert.deepEqual(partialAvailability.trainingFileIndex, { path: TRAINING_FILE_INDEX_PATH, entries: 15, scope: 'authored-training-file-shortcuts' });
+  assert.deepEqual(partialAvailability.trainingFileIndex, { path: TRAINING_FILE_INDEX_PATH, entries: 16, scope: 'authored-training-file-shortcuts' });
   const partialFinder = readTextFile(partial, TRAINING_FILE_INDEX_PATH);
   assert.doesNotMatch(partialFinder, /data-training-kind="core-files"|quantity_lab.py/);
   assert.doesNotMatch(readTextFile(partial, 'course/topics/python-backend-foundation/lesson.html'), /<a\b[^>]*data-training-file-return/);
 
-  assert.equal((partialFinder.match(/data-training-kind=/g) ?? []).length, 15);
+  assert.equal((partialFinder.match(/data-training-kind=/g) ?? []).length, 16);
   assert.match(readTextFile(partial, 'README.md'), /أمثلة المختبرات الأساسية المرفقة: 0/);
   assert.match(readTextFile(partial, 'README.md'), /ملفات مختبرات الإنتاج الإضافية: 7/);
   const missingFile = { ...python, htmlContent: python.htmlContent.replace('>quantity_lab.py<', '>unreviewed.py<') };
@@ -1297,4 +1298,28 @@ test('reverse output references show only actual later lessons and direct their 
     assert.ok(readTextFile(partial, 'course/topics/conceptual-domain-model/lesson.html').includes('<summary id="archive-prerequisites">'));
     assert.doesNotMatch(readTextFile(build([prd]), path), /aria-labelledby="archive-output-uses-title"/);
   }
+});
+
+test('both archive variants keep the same authored blank next-action card, separate from project drafts and learner records', () => {
+  const material = buildCourseMaterialsExportFiles(snapshot().generatedAt, [], [], [], []);
+  const personal = buildLearningExportFiles(snapshot(), [], [], [], []);
+  for (const files of [material, personal]) {
+    assert.equal(files.filter(f => f.path === COURSE_NEXT_ACTION_RESOURCE.path).length, 1);
+    assert.equal(readTextFile(files, COURSE_NEXT_ACTION_RESOURCE.path), COURSE_NEXT_ACTION_TEXT);
+    assert.match(COURSE_NEXT_ACTION_TEXT, /ما شاهدته فعلًا: لم تُنفّذ الخطوة بعد/);
+    assert.match(COURSE_NEXT_ACTION_TEXT, /آخر نتيجة تأكّدت منها ونسختها ومرجع دليلها: ____________________/);
+    const availability = JSON.parse(readTextFile(files, 'resources/availability-manifest.json'));
+    assert.deepEqual(availability.includedCourseNextActionCard, { ...COURSE_NEXT_ACTION_RESOURCE, scope: 'blank-authored-resume-plan' });
+    assert.equal(availability.includedProjectDrafts.length, AUTHORED_PROJECT_DRAFTS.length);
+    const reader = readTextFile(files, 'resources/project-drafts/read.html');
+    assert.match(reader, /href="\.\/course-next-action.txt"/);
+    assert.match(reader, /ما بترجع سجلات المتصفح/);
+    assert.ok(reader.includes('href="../training-files.html#' + trainingFileEntryId(COURSE_NEXT_ACTION_RESOURCE.path) + '"'));
+    const manifest = JSON.parse(readTextFile(files, 'manifest.json'));
+    assert.equal(manifest.files.filter((path: string) => path === COURSE_NEXT_ACTION_RESOURCE.path).length, 1);
+    assert.ok(readTextFile(files, 'README.md').includes(COURSE_NEXT_ACTION_RESOURCE.path));
+  }
+  assert.ok(readTextFile(material, 'index.html').includes('resources/project-drafts/read.html#' + COURSE_NEXT_ACTION_READER_ID));
+  assert.ok(!material.some(file => file.path.startsWith('learner-data/') || file.path.startsWith('prompts/customized/')));
+  assert.doesNotMatch(readTextFile(personal, 'resources/project-drafts/read.html'), /href="[^"]*index\.html#drafts"/);
 });

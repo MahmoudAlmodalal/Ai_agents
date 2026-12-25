@@ -16,7 +16,7 @@ for (const personal of [false, true]) {
     const extract = spawnSync('python3', ['-m', 'zipfile', '-e', (await archive.path())!, root], { encoding: 'utf8' });
     expect(extract.status, extract.stderr).toBe(0);
     const manifest = JSON.parse(readFileSync(root + '/resources/availability-manifest.json', 'utf8'));
-    expect(manifest.trainingFileIndex).toEqual({ path: TRAINING_FILE_INDEX_PATH, entries: 76, scope: 'authored-training-file-shortcuts' });
+    expect(manifest.trainingFileIndex).toEqual({ path: TRAINING_FILE_INDEX_PATH, entries: 77, scope: 'authored-training-file-shortcuts' });
     const readme = readFileSync(root + '/README.md', 'utf8');
     expect(readme).toContain(TRAINING_FILE_INDEX_PATH);
 
@@ -42,9 +42,9 @@ for (const personal of [false, true]) {
       await expect(finder.getByText(/بحث المتصفح/)).toBeVisible();
       await expect(finder.locator('script, form, iframe')).toHaveCount(0);
       const nav = finder.getByRole('navigation', { name: 'أنواع ملفات التدريب المرفقة' });
-      const counts = [53, 3, 5, 7, 7, 1];
-      const kinds = ['core-files', 'core-packs', 'diagram-files', 'production-files', 'production-worksheets', 'training-log'];
-      await expect(nav.getByRole('link')).toHaveCount(6);
+      const counts = [53, 3, 5, 7, 7, 1, 1];
+      const kinds = ['core-files', 'core-packs', 'diagram-files', 'production-files', 'production-worksheets', 'training-log', 'next-action-card'];
+      await expect(nav.getByRole('link')).toHaveCount(7);
       for (const [index, kind] of kinds.entries()) {
         await nav.getByRole('link').nth(index).press('Enter');
         await expect(finder).toHaveURL(fileIndex + '#' + kind);
@@ -78,6 +78,7 @@ for (const personal of [false, true]) {
         ['افتح الملف: handoff_evidence_lab.py', 'resources/production-labs/handoff_evidence_lab.py'],
         ['افتح الملف: case-study.md', 'resources/production-worksheets/case-study.md'],
         ['افتح الملف: local-lab-evidence.md', 'resources/local-labs/local-lab-evidence.md'],
+        ['افتح الملف: course-next-action.txt', 'resources/project-drafts/course-next-action.txt'],
       ]) {
         const link = finder.getByRole('link', { name, exact: true });
         await expect(link).toHaveAttribute('href', '../' + path);
@@ -97,7 +98,7 @@ for (const personal of [false, true]) {
         'quantity_lab.py', 'prototype_return_lab.html', 'mock_data_review_lab.mjs',
         'git_ignore_history_lab.sh', 'django_choices_lab.py', 'compose_config_lab.py',
         'next-layout-lab-sources.zip', 'expected-meaning.mmd', 'borrowhub-use-case.puml',
-        'handoff_evidence_lab.py',
+        'handoff_evidence_lab.py', 'course-next-action.txt',
       ];
       for (const filename of representatives) {
         const source = finder.getByRole('link', { name: (filename.endsWith('.zip') ? 'افتح تعليمات حزمة المصادر: ' : 'افتح الملف: ') + filename, exact: true });
