@@ -1,3 +1,4 @@
+import { referencePromptRouteForOutline } from '@/src/data/referencePromptRoutes';
 import { renderQuantityEvidence } from './quantityEvidenceMarkup';
 import { QUANTITY_LAB_EVIDENCE } from '@/src/data/quantityLabEvidence';
 import { LOCAL_LAB_LOG_RESOURCE } from '@/src/data/sharedTrainingResources';
@@ -731,8 +732,14 @@ function buildCourseMaterialContents(
   for (const worksheet of productionWorksheetResources) {
     files.push({ path: worksheet.path, contents: PRODUCTION_WORKSHEET_TEXT[worksheet.lesson] });
   }
+  const referencePromptLinks = referenceTemplates.flatMap(template => {
+    const route = referencePromptRouteForOutline(template);
+    const prompt = route && prompts.find(item => item.slug === route.promptSlug);
+    return route && prompt ? [{ template, route, prompt, outlinePath: `resources/reference-guides/${safeFileSlug(template.name)}.md` }] : [];
+  });
   for (const template of referenceTemplates) {
     const path = `resources/reference-guides/${safeFileSlug(template.name)}.md`;
+    const link = referencePromptLinks.find(item => item.template === template);
     files.push({
       path,
       contents: [
@@ -749,6 +756,14 @@ function buildCourseMaterialContents(
         '',
         template.fields,
         '',
+        ...(link ? [
+          '## برومبت مرتبط، مش ملف قالب',
+          '',
+          link.route.guidance,
+          'العملية: ' + link.prompt.operation,
+          'اقرأ النص الأصلي المرفق في [ملف البرومبت](../../prompts/original/' + link.prompt.slug + '.txt). فتح النص لا يرسل البرومبت ولا ينشئ وثيقة.',
+          '',
+        ] : []),
       ].join('\n'),
     });
   }
@@ -772,6 +787,15 @@ function buildCourseMaterialContents(
         sourceLabel: prompt.sourceLabel,
         topicRefs: prompt.topicRefs,
         sourceRevision: promptSourceRevision(prompt.body),
+        ...(referencePromptLinks.some(item => item.prompt.slug === prompt.slug) ? {
+          relatedReferenceOutlines: referencePromptLinks.filter(item => item.prompt.slug === prompt.slug).map(item => ({
+            referenceId: item.route.referenceId,
+            name: item.template.name,
+            path: item.outlinePath,
+            guidance: item.route.guidance,
+            scope: 'reference-outline-only',
+          })),
+        } : {}),
       }, null, 2),
     });
   }

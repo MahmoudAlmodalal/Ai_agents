@@ -1,3 +1,4 @@
+import { referencePromptRoute } from '@/src/data/referencePromptRoutes';
 import { createHash } from 'node:crypto';
 import { QUANTITY_LAB_EVIDENCE } from '@/src/data/quantityLabEvidence';
 import { COURSE_NEXT_ACTION_RESOURCE, COURSE_NEXT_ACTION_READER_ID, COURSE_NEXT_ACTION_TEXT } from '@/src/data/courseNextAction';
@@ -1373,4 +1374,31 @@ test('archive runtime readiness examples are limited to actually included famili
   const partial = readTextFile(files, 'index.html');
   for (const group of LAB_RUNTIME_GROUPS) assert.equal(partial.includes('data-runtime-readiness-example="' + group.id + '"'), group.id === 'python');
   assert.equal(readTextFile(files, 'resources/local-labs/' + LOCAL_LAB_LOG_FILENAME), LOCAL_LAB_LOG);
+});
+
+test('archive reference outlines identify only included exact original prompts, with reciprocal metadata and no invented full templates', () => {
+  const templates = REFERENCE_TEMPLATES;
+  const prompts = PROMPT_LIBRARY;
+  const material = buildCourseMaterialsExportFiles(snapshot().generatedAt, [], [], prompts, templates);
+  const personal = buildLearningExportFiles(snapshot(), [], [], prompts, templates);
+  for (const files of [material, personal]) {
+    for (const template of templates) {
+      const route = referencePromptRoute(template.id)!;
+      const path = 'resources/reference-guides/' + template.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.md';
+      const outline = readTextFile(files, path);
+      assert.ok(outline.includes('القالب الكامل غير متاح للتنزيل'));
+      assert.ok(outline.includes('../../prompts/original/' + route.promptSlug + '.txt'));
+      assert.ok(outline.includes(route.guidance));
+      const promptMeta = JSON.parse(readTextFile(files, 'prompts/original/' + route.promptSlug + '.json'));
+      assert.ok(promptMeta.relatedReferenceOutlines.some((entry: {path: string; scope: string}) => entry.path === path && entry.scope === 'reference-outline-only'));
+      assert.equal(readTextFile(files, 'prompts/original/' + route.promptSlug + '.txt'), prompts.find(item => item.slug === route.promptSlug)!.body);
+    }
+  }
+  const template = templates.find(item => item.id === 'prd')!;
+  const templateOnly = buildCourseMaterialsExportFiles(snapshot().generatedAt, [], [], [], [template]);
+  const path = 'resources/reference-guides/prd-template-27-sections.md';
+  assert.doesNotMatch(readTextFile(templateOnly, path), /prompts\/original\//);
+  const prompt = prompts.find(item => item.slug === 'prompt-02-generate-prd-after-grill-me')!;
+  const promptOnly = buildCourseMaterialsExportFiles(snapshot().generatedAt, [], [], [prompt], []);
+  assert.equal(JSON.parse(readTextFile(promptOnly, 'prompts/original/' + prompt.slug + '.json')).relatedReferenceOutlines, undefined);
 });

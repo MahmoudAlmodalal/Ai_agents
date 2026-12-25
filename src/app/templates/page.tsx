@@ -1,3 +1,5 @@
+import { referencePromptRoute } from '@/src/data/referencePromptRoutes';
+import { getPromptLibraryRecord } from '@/src/lib/promptLibrary';
 import { coursePageMetadata } from '@/src/app/metadata';
 import Link from 'next/link';
 import { ArrowDownLeft, Download, FileText } from 'lucide-react';
@@ -451,6 +453,7 @@ export default function TemplatesPage() {
                 <Link href={`/learn/${template.topic}`} aria-label={`موضوع الاستخدام: ${template.name}`} className={`inline-flex min-h-[44px] items-center rounded-xl border border-[var(--border-color)] px-3 py-2 text-sm font-bold hover:border-[var(--primary)] ${focusRing}`}>موضوع الاستخدام</Link>
                 <a href="#reference-template-finder-title" aria-label={`ارجع لفهرس القوالب من: ${template.name}`} className={`inline-flex min-h-[44px] items-center rounded-xl px-2 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline ${focusRing}`}>ارجع لفهرس القوالب <span aria-hidden="true" className="ms-1">↑</span></a>
               </div>
+              <RelatedReferencePrompt referenceId={template.id} />
               <RelatedReferenceDraft referenceId={template.id} />
               <a href={`#${referenceIndexLinkId(template.id)}`} aria-label={`ارجع لنفس المرجع بقائمة الأسماء: ${template.name}`} className={`no-print mt-2 inline-flex min-h-[44px] self-start items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>ارجع لنفس المرجع بقائمة الأسماء</a>
             </article>)}
@@ -462,6 +465,18 @@ export default function TemplatesPage() {
   </div>;
 }
 
+
+function RelatedReferencePrompt({ referenceId }: { referenceId: Parameters<typeof referenceCardId>[0] }) {
+  const route = referencePromptRoute(referenceId);
+  const prompt = route && getPromptLibraryRecord(route.promptSlug);
+  if (!route || !prompt) return null;
+  const scopeId = `reference-prompt-scope-${referenceId}`;
+  return <div className="mt-3 min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-7 text-[var(--text-muted)]" data-reference-prompt={referenceId}>
+    <p><strong className="text-[var(--text-main)]">برومبت مرتبط، مش ملف قالب:</strong> {prompt.operation}</p>
+    <p id={scopeId}><BidiText text={route.guidance} /> فتح الرابط يراجع المدخلات والمخرجات فقط؛ لا يرسل البرومبت أو ينشئ وثيقة.</p>
+    <a href={`/prompts/${prompt.slug}#prompt-use-details`} aria-describedby={scopeId} className={`inline-flex min-h-[44px] min-w-0 items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>افتح البرومبت: {prompt.titleAr}</a>
+  </div>;
+}
 
 function RelatedReferenceDraft({ referenceId }: { referenceId: Parameters<typeof referenceCardId>[0] }) {
   const match = relatedReferenceDrafts[referenceId];

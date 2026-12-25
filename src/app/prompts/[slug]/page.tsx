@@ -1,3 +1,5 @@
+import { referencesForPrompt } from '@/src/data/referencePromptRoutes';
+import { referenceCardId } from '@/src/lib/templateStages';
 import { getTopicLearningContent } from '@/src/lib/learningContent';
 import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 import { getTopicBySlug } from '@/src/lib/topicRegistry';
@@ -45,6 +47,7 @@ export default async function PromptDetailPage({ params }: { params: Promise<{ s
   const { slug } = await params;
   const prompt = getPromptLibraryRecord(slug);
   if (!prompt) notFound();
+  const references = referencesForPrompt(prompt.slug);
   const originalFilename = `${prompt.slug}.txt`;
   const cardHref = `/prompts#${promptCatalogCardId(prompt.slug)}`;
   const isFirstInterview = prompt.slug === 'prompt-01-grill-me-product-discovery';
@@ -116,6 +119,16 @@ export default async function PromptDetailPage({ params }: { params: Promise<{ s
         <div className="sm:col-span-2"><a href="#prompt-text-tools" className={jumpLinkClass}>ارجع لنص البرومبت</a></div>
         <DetailList title="المدخلات" items={prompt.inputFiles} />
         <DetailList title="المخرجات" items={prompt.outputFiles} />
+        {references.length > 0 && <section aria-labelledby="prompt-reference-guides" className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:col-span-2">
+          <h2 id="prompt-reference-guides" className="font-black text-[var(--text-main)]">راجع حقول المرجع قبل اعتماد المخرج</h2>
+          <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">هذه بطاقات قراءة للحقول، مش ملفات قالب كاملة ولا نتائج مولّدة. البرومبت نفسه يحتاج مدخلات ومراجعة من مشروعك.</p>
+          <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+            {references.map(route => <li key={route.referenceId} className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-7" data-prompt-reference={route.referenceId}>
+              <a href={`/templates#${referenceCardId(route.referenceId)}`} aria-describedby={`prompt-reference-scope-${route.referenceId}`} className={`${jumpLinkClass} max-w-full`}><span className="min-w-0"><span className="block">افتح بطاقة المرجع:</span> <bdi dir="ltr" className="block text-left [overflow-wrap:anywhere]">{route.template.name}</bdi></span></a>
+              <p id={`prompt-reference-scope-${route.referenceId}`} className="mt-1 text-[var(--text-muted)]">{route.guidance}</p>
+            </li>)}
+          </ul>
+        </section>}
         {prompt.slug === 'prompt-02-generate-prd-after-grill-me' && <section className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 sm:col-span-2" aria-labelledby="prd-input-decisions">
           <h2 id="prd-input-decisions" className="font-black text-[var(--text-main)]">قبل كتابة الـPRD: فرّق بين القرار والسؤال</h2>
           <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">بعد المقابلة، اكتب القرارات المتّفق عليها مع مرجعها، والأسئلة اللي لسه مفتوحة لحالها. لا تخلّي الوكيل يحوّل سؤالًا مفتوحًا لمتطلب أو معيار قبول مؤكد.</p>
