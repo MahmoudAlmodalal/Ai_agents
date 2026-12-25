@@ -884,3 +884,58 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`accepted replies and verified completed tasks have different cost denominators (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/models#model-trial-accepted-cost');
+      const source = page.locator('#model-trial-accepted-cost');
+      // Ensure the native nested disclosures are open in a scriptless reader.
+      const outer = page.locator('#model-trial-template').locator('..');
+      if (await outer.getAttribute('open') === null) await page.locator('#model-trial-template').press('Enter');
+      const parents = source.locator('../../..');
+      const intro = parents.locator(':scope > summary');
+      if (await parents.getAttribute('open') === null) await intro.press('Enter');
+      if (await source.locator('..').getAttribute('open') === null) await source.press('Enter');
+      const forward = source.locator('..').getByRole('link', { name: 'قارن تكلفة الرد بتكلفة مهمة اكتمل حفظها' });
+      expect((await forward.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await forward.press('Enter');
+      await expect(page).toHaveURL('/learn/production/16#ai-evaluation-worksheet-task-cost');
+      const example = page.getByRole('region', { name: 'ثلاثة أجوبة مطابقة. كم مهمة اكتملت، وكم كلفت؟' });
+      await expect(example.getByRole('heading')).toBeFocused();
+      await expect(example).toBeInViewport();
+      await expect(example.locator('dt')).toHaveText(['TASK-A', 'TASK-B', 'TASK-C']);
+      await expect(example.locator('dd').nth(0)).toContainText('الردّان مطابقان');
+      await expect(example.locator('dd').nth(1)).toContainText('تأكّد عدم الحفظ');
+      await expect(example.locator('dd').nth(2)).toContainText('مهمة واحدة مكتملة بالمسار اليدوي');
+      await expect(example).toContainText('٤ × ٣ = ١٢ وحدة');
+      await expect(example).toContainText('١٢ ÷ ٣ = ٤ وحدات');
+      await expect(example).toContainText('١٢ ÷ ٢ = ٦ وحدات');
+      await expect(example).toContainText('النسبة غير قابلة للحساب');
+      await expect(example).toContainText('لم يُستدعَ نموذج ولم يُحفظ واجب فعلي');
+      const blankLink = example.getByRole('link', { name: 'افتح قالب توثيق تكلفة المهمة المكتملة' });
+      expect((await blankLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await blankLink.press('Enter');
+      const blank = page.getByRole('region', { name: 'نص قالب تقييم الاقتراح الفارغ' });
+      await expect(blank.getByRole('heading')).toBeFocused();
+      const template = blank.getByRole('textbox', { name: 'قالب Markdown' });
+      const text = await template.inputValue();
+      expect(text).toContain('إذا حسبت تكلفة المهمة المكتملة:');
+      expect(text).toContain('معرّفات الاستدعاءات وتكلفتها ووحدتها ومصدرها بما فيها الفاشل والمتكرر');
+      expect(text).toContain('معرّفات المهام المكتملة ودليل القراءة والمسار اليدوي أو الاقتراح');
+      expect(text).not.toMatch(/TASK-[ABC]|١٢ ÷/);
+      const [download] = await Promise.all([page.waitForEvent('download'), blank.getByRole('link', { name: 'تنزيل القالب: ai-evaluation.md', exact: true }).press('Enter')]);
+      expect(await readFile(await download.path(), 'utf8')).toBe(text);
+      const back = example.getByRole('link', { name: 'قارن مع تكلفة الجواب المطابق في مؤشر الموديلات' });
+      expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await back.press('Enter');
+      await expect(page).toHaveURL('/models#model-trial-accepted-cost');
+      await expect(page.locator('#model-trial-accepted-cost')).toBeFocused();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}

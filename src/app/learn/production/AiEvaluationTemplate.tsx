@@ -1,6 +1,6 @@
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { AI_COMPARISON_INPUT_REVISION_ID, AI_FIRST_CARD_ID, AI_EVALUATION_BLANK_ID, AI_EVALUATION_WORKSHEET_ID, AI_EVALUATION_SOURCE_AUDIT_ID, NO_MODEL_ATTACHMENT_ID, NO_MODEL_ROUTING_PROOF_ID, NO_MODEL_REDELIVERY_ID } from '@/src/lib/productionAnchors';
+import { AI_COMPARISON_INPUT_REVISION_ID, AI_FIRST_CARD_ID, AI_EVALUATION_BLANK_ID, AI_EVALUATION_WORKSHEET_ID, AI_EVALUATION_SOURCE_AUDIT_ID, AI_TASK_COST_ID, NO_MODEL_ATTACHMENT_ID, NO_MODEL_ROUTING_PROOF_ID, NO_MODEL_REDELIVERY_ID } from '@/src/lib/productionAnchors';
 import { MarkdownTemplateCopy } from './MarkdownTemplateCopy';
 import styles from './production.module.css';
 
@@ -99,6 +99,24 @@ export function AiEvaluationTemplate() {
       <p>إذا بتوثّق أكثر من مسودة، سجّل شو حدّد الطالب وشو انحفظ بعد التأكيد. فتح المثال ما بيسجّل نتيجة في القالب.</p>
       <a href="#draft-case-selection" className={styles.secondary}>راجع مثال حفظ المسودة المحدّدة فقط</a>
     </div>
+    <section className={styles.traceTakeaways} aria-labelledby={AI_TASK_COST_ID}>
+      <h3 id={AI_TASK_COST_ID} tabIndex={-1} className={styles.jumpTarget}>ثلاثة أجوبة مطابقة. كم مهمة اكتملت، وكم كلفت؟</h3>
+      <p><strong>حساب افتراضي:</strong> في مجموعة ثابتة من ثلاث مهام اصطناعية، كل استدعاء يكلف ٣ وحدات تدريبية، مش سعرًا حقيقيًا. اتفقنا قبل التجربة إن اكتمال المهمة يعني تأكيد الطالب وقراءة الواجب المحفوظ بنفس المعرّف والقيمة المعتمدة، سواء استخدم الاقتراح أو أدخله يدويًا.</p>
+      <dl className={styles.concepts}>
+        <div><dt><bdi dir="ltr">TASK-A</bdi></dt><dd>استدعاءان؛ الردّان مطابقان، لكن الطالب اختار واحدًا وأكّد الحفظ. القراءة طابقت: مهمة واحدة مكتملة.</dd></div>
+        <div><dt><bdi dir="ltr">TASK-B</bdi></dt><dd>استدعاء واحد؛ الرد مطابق، لكن الطالب ألغى صراحةً. في المثال تأكّد عدم الحفظ: مهمة غير مكتملة.</dd></div>
+        <div><dt><bdi dir="ltr">TASK-C</bdi></dt><dd>استدعاء واحد؛ الرد غير مطابق. الطالب أكمل يدويًا وأكّد الحفظ، والقراءة طابقت: مهمة واحدة مكتملة بالمسار اليدوي.</dd></div>
+      </dl>
+      <p><strong>إجمالي تكلفة الاستدعاءات:</strong> ٤ × ٣ = ١٢ وحدة، بما فيها الردّ المرفوض والاستدعاء المتكرر.</p>
+      <ul className="mt-2 list-disc space-y-1 ps-5 text-sm leading-7">
+        <li>تكلفة الاستدعاءات لكل رد مطابق: ١٢ ÷ ٣ = ٤ وحدات.</li>
+        <li>تكلفة الاستدعاءات لكل مهمة مكتملة من المجموعة نفسها: ١٢ ÷ ٢ = ٦ وحدات، بما فيها المهمة التي اكتملت يدويًا.</li>
+      </ul>
+      <p>الردّان المطابقان في <bdi dir="ltr">TASK-A</bdi> ما بيحسبوا مهمتين، والمطابقة في <bdi dir="ltr">TASK-B</bdi> ما بتثبت حفظًا. احسب المعرّفات المختلفة بعد معرفة النتيجة النهائية؛ وإذا ما ثبتت قراءة سجل، خلي نتيجة المكتملة غير مؤكّدة بدل عدّها صفرًا أو نجاحًا. لا تعلن التكلفة الدقيقة لكل مهمة مكتملة لو نواقص التكلفة أو النتائج بتخلي الإجمالي غير محسوم. إذا ما اكتملت أي مهمة، النسبة غير قابلة للحساب.</p>
+      <p>الحساب الافتراضي يشمل تكلفة الاستدعاءات فقط، مش وقت الموظف أو البنية التحتية أو التكلفة الكلية. لم يُستدعَ نموذج ولم يُحفظ واجب فعلي. حتى مع قبول ردود كثيرة، تحتاج دليل إتمام رحلة المستخدم قبل ادعاء توفير التكلفة.</p>
+      <a href="/models#model-trial-accepted-cost" className={styles.secondary}>قارن مع تكلفة الجواب المطابق في مؤشر الموديلات</a>
+      <a href={`#${AI_EVALUATION_BLANK_ID}`} className={styles.secondary}>افتح قالب توثيق تكلفة المهمة المكتملة</a>
+    </section>
     <section aria-labelledby={AI_EVALUATION_BLANK_ID} className={styles.traceTakeaways}>
       <h3 id={AI_EVALUATION_BLANK_ID} tabIndex={-1} className={styles.jumpTarget}>نص قالب تقييم الاقتراح الفارغ</h3>
       <MarkdownTemplateCopy practiceHref="#lab-title" id="ai-evaluation-template" template={PRODUCTION_WORKSHEET_TEXT[16]} filename="ai-evaluation.md" />

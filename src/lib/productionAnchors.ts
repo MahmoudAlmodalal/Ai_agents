@@ -36,6 +36,7 @@ export const AI_EVALUATION_WORKSHEET_ID = 'ai-evaluation-worksheet';
 export const AI_EVALUATION_SOURCE_AUDIT_ID = 'ai-evaluation-source-audit';
 export const AI_FIRST_CARD_ID = 'ai-first-review-card';
 export const AI_EVALUATION_BLANK_ID = 'ai-evaluation-blank';
+export const AI_TASK_COST_ID = 'ai-evaluation-worksheet-task-cost';
 export const CLEAN_START_CASE_INDEX_ID = 'clean-start-cases';
 export const CLEAN_START_WORKSHEET_ID = 'clean-start-worksheet';
 export const CLEAN_START_FIRST_REPORT_ID = 'clean-start-first-report';

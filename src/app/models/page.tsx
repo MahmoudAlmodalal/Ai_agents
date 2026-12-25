@@ -3,6 +3,7 @@ import { MODELS, MODEL_TASK_GUIDES, MODEL_COMPARISON_BASELINE, MODEL_STATUS_LAST
 import { coursePageMetadata } from '@/src/app/metadata';
 import { CopyTextWithFallback } from '@/src/components/CopyTextWithFallback';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
+import { AI_TASK_COST_ID } from '@/src/lib/productionAnchors';
 
 export const metadata = coursePageMetadata('مؤشر الموديلات', 'دليل تكميلي لاختيار موديل حسب مهمتك، مع تمييز الإصدارات القديمة وفصل التشغيل المحلي عن الخدمة السحابية.');
 
@@ -245,6 +246,7 @@ export default function ModelsPage() {
               <div className="rounded-lg border border-[var(--border-color)] p-2"><dt className="font-bold">الخيار «ب»</dt><dd>٣ وحدات إجمالًا، وجواب مقبول واحد. وحدة للمحاولة بالمتوسط، وثلاث وحدات للجواب المقبول.</dd></div>
             </dl>
             <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">لهذه العيّنة، متوسط تكلفة محاولة «ب» أقلّ، لكن التكلفة لكل جواب مقبول أعلى. إذا تكلفة بعض المحاولات مش معروفة، سجّل إن الإجمالي ناقص وما تعتبرها صفر. وإذا ما طابق ولا جواب، اكتب «لا توجد نتيجة مقبولة لحساب التكلفة لكل جواب». الأرقام للتدريب، وما شغّلنا موديلًا أو قسنا فاتورة.</p>
+            <a href={`/learn/production/16#${AI_TASK_COST_ID}`} className={trialJumpClass}>قارن تكلفة الرد بتكلفة مهمة اكتمل حفظها</a>
             <ReturnToTrialExampleIndex id="model-trial-accepted-cost" />
           </details>
           <details className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 pb-2">
