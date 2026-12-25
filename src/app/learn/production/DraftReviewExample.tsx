@@ -1,4 +1,5 @@
 import { CollapseDraftExamples } from './CollapseDraftExamples';
+import { PRODUCTION_DRAFT_LAB_ID } from '@/src/data/productionSupplement';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import { DRAFT_CASE_INDEX_ID as draftCaseIndex, AI_COMPARISON_INPUT_REVISION_ID, AI_FIRST_CARD_ID, AI_EVALUATION_WORKSHEET_ID, DRAFT_STALE_RESPONSE_ID, NO_MODEL_ATTACHMENT_ID, NO_MODEL_DECISION_ID } from '@/src/lib/productionAnchors';
 import { REACT_SEARCH_PRACTICE } from '@/src/lib/readerAnchors';
@@ -139,6 +140,7 @@ export function DraftReviewExample() {
           <p>في فحصك بردود اصطناعية، خلّي النص الأصلي متاحًا، وتحقّق إن الرد المخالف ما بيفعّل تأكيد الموعد، وإن المسار اليدوي ظل شغّال. ولو مرّ نوع الحقل، لسه لازم تراجع المعلومة مقابل المصدر. ما شغّلنا نموذجًا ولا حفظًا في المثال.</p>
           <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق نوع حقل الموعد</a>
         </section>
+        <a href={`#${PRODUCTION_DRAFT_LAB_ID}`} className={`${styles.secondary} mt-2`}>جرّب مختبر Python لفحص العقد ودعم المصدر</a>
         <DraftExampleReturn id="draft-case-format" />
       </details>
       <details className={styles.releaseAnswer}>

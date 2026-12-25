@@ -32,7 +32,25 @@ export const PRODUCTION_ASSERTION_LAB_LOOKUP = {
   href: `/learn/production/${PRODUCTION_ASSERTION_LAB_RESOURCE.lesson}#${PRODUCTION_ASSERTION_LAB_ID}`,
 } as const;
 
+export const PRODUCTION_DRAFT_LAB_FILENAME = 'draft_source_lab.py';
+export const PRODUCTION_DRAFT_LAB_ID = 'draft-source-validation-lab';
+export const PRODUCTION_DRAFT_LAB_RESOURCE = {
+  lesson: 16,
+  filename: PRODUCTION_DRAFT_LAB_FILENAME,
+  path: `resources/production-labs/${PRODUCTION_DRAFT_LAB_FILENAME}`,
+  runtime: 'Python 3.11+ (json and datetime standard library)',
+  scope: 'synthetic-draft-contract-and-reviewed-source-facts',
+  execution: 'manual-terminal',
+} as const;
+
+export const PRODUCTION_DRAFT_LAB_LOOKUP = {
+  number: String(PRODUCTION_DRAFT_LAB_RESOURCE.lesson),
+  title: PRODUCTION_DRAFT_LAB_FILENAME,
+  href: `/learn/production/${PRODUCTION_DRAFT_LAB_RESOURCE.lesson}#${PRODUCTION_DRAFT_LAB_ID}`,
+} as const;
+
 export const PRODUCTION_SUPPLEMENT_CATALOG = [
   { resource: PRODUCTION_VERSION_LAB_RESOURCE, lookup: PRODUCTION_VERSION_LAB_LOOKUP, id: PRODUCTION_VERSION_LAB_ID },
   { resource: PRODUCTION_ASSERTION_LAB_RESOURCE, lookup: PRODUCTION_ASSERTION_LAB_LOOKUP, id: PRODUCTION_ASSERTION_LAB_ID },
+  { resource: PRODUCTION_DRAFT_LAB_RESOURCE, lookup: PRODUCTION_DRAFT_LAB_LOOKUP, id: PRODUCTION_DRAFT_LAB_ID },
 ] as const;

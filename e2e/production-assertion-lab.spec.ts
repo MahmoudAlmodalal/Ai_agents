@@ -108,6 +108,7 @@ for (const [path, fieldName, regionName] of [
 
 test('extracted materials include both production supplements, not extra core lab or worksheet counts', async ({ page, browser }, testInfo) => {
   await page.goto('/dashboard');
+  await expect(page.getByTestId('archive-readiness')).toContainText('الحزمتان جاهزتان للتجهيز', { timeout: 30000 });
   const [archive] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'تنزيل مواد المسار فقط', exact: true }).press('Enter')]);
   const root = testInfo.outputPath('materials');
   const extract = spawnSync('python3', ['-m', 'zipfile', '-e', (await archive.path())!, root], { encoding: 'utf8' });

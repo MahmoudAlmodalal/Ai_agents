@@ -1,4 +1,4 @@
-import { PRODUCTION_ASSERTION_LAB_RESOURCE } from '../src/data/productionAssertionLab';
+import { PRODUCTION_SUPPLEMENT_CATALOG } from '../src/data/productionSupplement';
 import { expect, test } from '@playwright/test';
 import { copyFileSync, mkdirSync, readFileSync, readdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
@@ -59,6 +59,7 @@ for (const javaScriptEnabled of [true, false]) {
 
 test('extracted materials preserve the production supplementary Python lab separately from the 7 worksheets and 56 core labs', async ({ page, browser }, testInfo) => {
   await page.goto('/dashboard');
+  await expect(page.getByTestId('archive-readiness')).toContainText('الحزمتان جاهزتان للتجهيز', { timeout: 30000 });
   const [archive] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'تنزيل مواد المسار فقط', exact: true }).press('Enter')]);
   const root = testInfo.outputPath('materials');
   const extracted = spawnSync('python3', ['-m', 'zipfile', '-e', (await archive.path())!, root], { encoding: 'utf8' });
@@ -66,7 +67,7 @@ test('extracted materials preserve the production supplementary Python lab separ
   const manifest = JSON.parse(readFileSync(root + '/resources/availability-manifest.json', 'utf8'));
   expect(manifest.includedProductionWorksheets).toHaveLength(7);
   expect(manifest.includedLocalLabExamples).toHaveLength(56);
-  expect(manifest.includedProductionSupplementLabs).toEqual([PRODUCTION_VERSION_LAB_RESOURCE, PRODUCTION_ASSERTION_LAB_RESOURCE]);
+  expect(manifest.includedProductionSupplementLabs).toEqual(PRODUCTION_SUPPLEMENT_CATALOG.map(({ resource }) => resource));
   const path = root + '/' + PRODUCTION_VERSION_LAB_RESOURCE.path;
   verifyPython(path, root + '/resources/production-labs');
   const context = await browser.newContext({ offline: true, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
