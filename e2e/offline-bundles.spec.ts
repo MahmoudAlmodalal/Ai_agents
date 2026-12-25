@@ -5112,3 +5112,117 @@ test('saved search distinguishes shared blank templates from verified cached les
   expect(downloads).toBe(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('saved rubric filename lookup reads actual verified worksheet links, refuses absent or changed files, and downloads exact offline bytes',async({page,context},testInfo)=>{
+  test.setTimeout(120_000);
+  await page.setViewportSize({width:320,height:800});
+  const slug='project-idea-mvp', oldSlug='frontend-architecture-planning';
+  const sheet=rubricEvidenceWorksheet(getTopicBySlug(slug)!,getTopicLearningContent(slug))!;
+  const oldSheet=rubricEvidenceWorksheet(getTopicBySlug(oldSlug)!,getTopicLearningContent(oldSlug))!;
+  for(const topicSlug of [slug,oldSlug]){
+    await page.goto('/learn/'+topicSlug);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+  }
+  const original=(await activeBundle(page,slug))!;
+  const older=(await activeBundle(page,oldSlug))!;
+  expect(original.manifest.complete).toBe(true);
+  expect(older.manifest.complete).toBe(true);
+  // Synthetic local fixture, not a modification to course content. Remove the
+  // older copy's native link to model a save made before the worksheet existed.
+  const fixture=await page.evaluate(async({cacheName,slug,filename})=>{
+    const cache=await caches.open(cacheName);
+    const url=new URL('/learn/'+slug,location.origin).href;
+    const response=await cache.match(url);
+    if(!response)throw Error('no saved HTML');
+    const html=await response.text();
+    const pattern=new RegExp('<a\\b[^>]*\\bdownload="'+filename.replace(/\./g,'\\.')+'"[^>]*>[\\s\\S]*?<\\/a>');
+    const removed=html.replace(pattern,'');
+    if(removed===html)throw Error('no native worksheet link');
+    await cache.put(url,new Response(removed,{headers:{'Content-Type':'text/html; charset=utf-8'}}));
+    return {removed:true};
+  },{cacheName:older.pointer.cacheName,slug:oldSlug,filename:oldSheet.filename});
+  expect(fixture.removed).toBe(true);
+  await page.goto('/saved');
+  const search=page.getByRole('searchbox',{name:'ابحث في الدروس المحفوظة'});
+  const cards=page.getByRole('region',{name:'المحفوظات المحلية'}).getByRole('article');
+  await expect(cards).toHaveCount(2);
+  await search.fill(oldSheet.filename);
+  await expect(cards).toHaveCount(0);
+  await expect(page.getByText(/قد يكون الدرس محفوظًا بإصدار ما فيه هذا الملف/)).toBeVisible();
+  await search.fill(oldSlug);
+  await expect(cards).toHaveCount(1);
+  await expect(cards.first().locator('h2')).toHaveId('saved-lesson-'+oldSlug);
+  await search.fill('«'+sheet.filename.toUpperCase()+'»،');
+  await expect(cards).toHaveCount(1);
+  await expect(cards.first()).toContainText('ورقة دليل تقييم ذاتي فارغة من نفس الحفظ');
+  const direct=cards.first().getByRole('button',{name:'نزّل ورقة الدليل من النسخة المحفوظة: '+sheet.filename,exact:true});
+  const status=cards.first().locator('#saved-training-download-status-'+slug);
+  const shortcut=cards.first().getByRole('link',{name:'افتح معايير الورقة المحفوظة: '+sheet.filename,exact:true});
+  await expect(shortcut).toHaveCount(0);
+  const ratingsBefore=await page.evaluate(()=>localStorage.getItem('ai-agents-practical-assessments-v1'));
+  await search.press('Enter');
+  await expect(direct).toBeFocused();
+  expect((await direct.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  let downloads=0;
+  page.on('download',()=>downloads++);
+  const [online]=await Promise.all([page.waitForEvent('download'),direct.press('Enter')]);
+  expect(online.suggestedFilename()).toBe(sheet.filename);
+  expect(await readFile(await online.path(),'utf8')).toBe(sheet.text);
+  expect(downloads).toBe(1);
+  await expect(status).toContainText('ما تغيّر تقييمك');
+  // Change only the local native link to a non-data URL while the result
+  // stays displayed. A new explicit request must not use the stale link.
+  const savedHtml=await page.evaluate(async({cacheName,slug,filename})=>{
+    const cache=await caches.open(cacheName);
+    const url=new URL('/learn/'+slug,location.origin).href;
+    const response=await cache.match(url);
+    if(!response)throw Error('no saved HTML');
+    const html=await response.text();
+    const template=document.createElement('template');
+    template.innerHTML=html;
+    const link=template.content.querySelector('a[download="'+filename+'"]');
+    const href=link?.getAttribute('href');
+    if(!href?.startsWith('data:text/plain;charset=utf-8,'))throw Error('no worksheet data');
+    const modified=html.replace(href,'/unreviewed-worksheet-download');
+    if(modified===html)throw Error('fixture not applied');
+    await cache.put(url,new Response(modified,{headers:{'Content-Type':'text/html; charset=utf-8'}}));
+    return html;
+  },{cacheName:original.pointer.cacheName,slug,filename:sheet.filename});
+  await direct.press('Enter');
+  await expect(status).toContainText('لم نطلب تنزيلًا');
+  expect(downloads).toBe(1);
+  expect((await activeBundle(page,slug))!.pointer).toEqual(original.pointer);
+  await page.evaluate(async({cacheName,slug,html})=>{
+    const cache=await caches.open(cacheName);
+    await cache.put(new URL('/learn/'+slug,location.origin).href,new Response(html,{headers:{'Content-Type':'text/html; charset=utf-8'}}));
+  },{cacheName:original.pointer.cacheName,slug,html:savedHtml});
+  await context.addInitScript(()=>Object.defineProperty(navigator,'onLine',{configurable:true,value:false}));
+  await disableHttpCache(context,page);
+  await context.setOffline(true);
+  expect((await page.reload())?.fromServiceWorker()).toBe(true);
+  await expect(cards).toHaveCount(2);
+  await search.fill(oldSheet.filename);
+  await expect(cards).toHaveCount(0);
+  await search.fill('«'+sheet.filename.toUpperCase()+'»،');
+  await expect(cards).toHaveCount(1);
+  await expect(shortcut).toHaveAttribute('href','/learn/'+slug+'#reader-rubric');
+  expect((await shortcut.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  const [offline]=await Promise.all([page.waitForEvent('download'),direct.press('Enter')]);
+  expect(await readFile(await offline.path(),'utf8')).toBe(sheet.text);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  await direct.locator('..').screenshot({path:testInfo.outputPath('saved-rubric-download.png')});
+  await search.press('Enter');
+  await expect(shortcut).toBeFocused();
+  const [response]=await Promise.all([page.waitForResponse(r=>r.request().isNavigationRequest()&&new URL(r.url()).pathname==='/learn/'+slug),shortcut.press('Enter')]);
+  expect(response.fromServiceWorker()).toBe(true);
+  await expect(page.locator('#reader-rubric')).toBeFocused();
+  const [native]=await Promise.all([page.waitForEvent('download'),page.getByRole('link',{name:'تنزيل ورقة دليل التقييم الذاتي: '+sheet.filename,exact:true}).press('Enter')]);
+  expect(await readFile(await native.path(),'utf8')).toBe(sheet.text);
+  await page.goBack();
+  await expect(search).toHaveValue('«'+sheet.filename.toUpperCase()+'»،');
+  await expect(shortcut).toBeFocused();
+  expect(await page.evaluate(()=>localStorage.getItem('ai-agents-practical-assessments-v1'))).toBe(ratingsBefore);
+  expect((await activeBundle(page,slug))!.pointer).toEqual(original.pointer);
+  expect((await activeBundle(page,oldSlug))!.pointer).toEqual(older.pointer);
+});

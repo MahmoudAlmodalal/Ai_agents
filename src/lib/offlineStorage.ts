@@ -1036,7 +1036,7 @@ export async function readSavedTopicsOffline({ repairCopies = true, includeTrain
   let incomplete = false;
   function recordTrainingFiles(slug: string, html: string | undefined) {
     if (!includeTrainingFiles) return;
-    try { if (html === undefined) incomplete = true; else trainingFiles[slug] = savedTrainingFilesFromHtml(html); }
+    try { if (html === undefined) incomplete = true; else trainingFiles[slug] = savedTrainingFilesFromHtml(html, slug); }
     catch { incomplete = true; }
   }
   try {
@@ -1122,7 +1122,7 @@ export async function readSavedTrainingDownload(item: Pick<SavedTopicMetadata, '
   if (result.status !== 'valid' || result.bundle.pointer.bundleId !== item.bundleId
     || result.bundle.payload.contentVersion !== item.contentVersion) return null;
   try {
-    const dataUrl = savedTrainingFileDownloadFromHtml(result.bundle.html, file);
+    const dataUrl = savedTrainingFileDownloadFromHtml(result.bundle.html, item.slug, file);
     if (!dataUrl) return null;
     // Verification can take time. Re-read the pointer, without repairing or
     // changing it, so a switch/removal during the check won't use stale bytes.

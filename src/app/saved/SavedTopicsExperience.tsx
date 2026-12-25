@@ -889,7 +889,7 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures }: { c
                       destination.scrollIntoView({ block: 'center', behavior: 'instant' });
                     }
                   }}
-                  placeholder="العنوان، رقم الدرس، اسم ملف التدريب"
+                  placeholder="العنوان، رقم الدرس، اسم الملف"
                   className="min-h-[44px] min-w-0 flex-1 bg-transparent text-sm text-[var(--text-main)] outline-none"
                 />
               </div>
@@ -913,7 +913,7 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures }: { c
               <p id="saved-lesson-order-help" className="basis-full text-xs leading-5 text-[var(--text-muted)]">«الأحدث حفظًا» حسب وقت حفظ النسخة، مش وقت آخر قراءة أو رقم إصدارها. الوقت بتوقيت هذا الجهاز. الترتيب للعرض بس وما بيغيّر النسخ.</p>
             </div>
             <p id="saved-lesson-search-help" className="mt-2 text-xs leading-5 text-[var(--text-muted)]">
-              ابحث باسم ملف التدريب الكامل الموجود في النسخة المحفوظة. الأسماء من روابط التنزيل في هذه النسخ، مش من فهرس الموقع. للنسخ الحديثة، يمكنك طلب تنزيل الملف مباشرة من المحفوظات حتى مع اتصال. <bdi dir="ltr">Enter</bdi> بينقلك لأول نتيجة جاهزة. إذا ما في نتيجة جاهزة، بينقلك لإعادة الفحص أو مسح البحث بدون ما يشغّل الزر. اضغط مرة جديدة عشان تفتح النتيجة أو تشغّل الزر. و<bdi dir="ltr">Escape</bdi> بمسح البحث فقط. إذا فتحت درسًا أو أدوات حفظه أو فهرس الدورة من البحث، زر الرجوع في نفس التبويب بيرجعك لنفس البحث والترتيب إذا المتصفح حفظهم. وإذا فتحت «قراءة الدرس»، بترجع لنفس الزر إذا لسه موجود.
+              ابحث باسم ملف التدريب أو ورقة دليل التقييم الكامل الموجود في النسخة المحفوظة. الأسماء من روابط التنزيل في هذه النسخ، مش من فهرس الموقع. للنسخ الحديثة، يمكنك طلب تنزيل الملف مباشرة من المحفوظات حتى مع اتصال. <bdi dir="ltr">Enter</bdi> بينقلك لأول نتيجة جاهزة. إذا ما في نتيجة جاهزة، بينقلك لإعادة الفحص أو مسح البحث بدون ما يشغّل الزر. اضغط مرة جديدة عشان تفتح النتيجة أو تشغّل الزر. و<bdi dir="ltr">Escape</bdi> بمسح البحث فقط. إذا فتحت درسًا أو أدوات حفظه أو فهرس الدورة من البحث، زر الرجوع في نفس التبويب بيرجعك لنفس البحث والترتيب إذا المتصفح حفظهم. وإذا فتحت «قراءة الدرس»، بترجع لنفس الزر إذا لسه موجود.
             </p>
             <p role="status" className="mt-2 text-sm text-[var(--text-muted)]">
               {!loading && <>
@@ -1130,6 +1130,7 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures }: { c
                   </div>
                   {verified && trainingFile && <p className="mt-2 rounded-lg border border-[var(--border-color)] p-2 text-xs leading-6 text-[var(--text-main)]">
                     ملف مطابق في هذه النسخة: <bdi dir="ltr" className="[overflow-wrap:anywhere] font-mono">{trainingFile.filename}</bdi>.
+                    {trainingFile.kind === 'rubric' && <span className="block text-[var(--text-muted)]">ورقة دليل تقييم ذاتي فارغة من نفس الحفظ، مش اختيارات تقييمك أو ملف مشروع.</span>}
                     {isOnline && <span className="block text-[var(--text-muted)]">القراءة أثناء الاتصال قد تعرض نسخة الموقع المختلفة. {item.bundleId ? 'التنزيل من النسخ المحفوظة يفحص نفس النسخة.' : 'للوصول لنفس النسخة المحفوظة بالضبط، افتحها بدون اتصال.'}</span>}
                   </p>}
                   {verified ? <>
@@ -1221,7 +1222,7 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures }: { c
                     data-saved-offline-lab-slug={item.slug} onClick={rememberSearchBeforeReading}
                     aria-describedby={savedLessonVersionLabelId(item.slug)}
                     className="inline-flex min-h-[44px] max-w-full items-center rounded-xl border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
-                    <span className="min-w-0 [overflow-wrap:anywhere]">{trainingFile.kind === 'diagram' ? 'افتح مصدر المخطط المحفوظ:' : 'افتح مختبر الملف المحفوظ:'} <bdi dir="ltr">{trainingFile.filename}</bdi></span>
+                    <span className="min-w-0 [overflow-wrap:anywhere]">{trainingFile.kind === 'rubric' ? 'افتح معايير الورقة المحفوظة:' : trainingFile.kind === 'diagram' ? 'افتح مصدر المخطط المحفوظ:' : 'افتح مختبر الملف المحفوظ:'} <bdi dir="ltr" className={trainingFile.kind === 'rubric' ? 'block text-left font-mono text-xs leading-6' : undefined}>{trainingFile.filename}</bdi></span>
                   </a>}
                   <SavedReaderPlace key={item.bundleId ?? item.contentVersion} item={item} isOnline={isOnline} current={currentPlaces[item.slug]} onOpen={rememberSearchBeforeReading} />
 
