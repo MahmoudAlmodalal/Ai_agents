@@ -383,6 +383,77 @@ for name, change, expected_reasons in cases:
       <!-- reader-example-return:frontend-task-readiness-example -->
     </section>
 
+    <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="frontend-task-dependency-proof">
+      <h4 id="frontend-task-dependency-proof" class="text-lg font-black">مختبر التخطيط: كل مهمة تنتظر الثانية، من وين نبدأ؟</h4>
+      <p class="mt-2 leading-7">نفترض خطة تدريبية منفصلة عن أرقام مهام BorrowHub: A عقد البيانات، B مكونات الواجهة الأساسية، C بطاقة المعدة، D فحص رحلة العرض. بطاقة المعدة تحتاج A وB، والفحص يحتاج C. هذه اعتماديات اكتمال قبل البدء، مش علاقات استدعاء بين مكونات الكود.</p>
+      <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>ترتيب قابل للتخطيط</strong><pre dir="ltr" class="whitespace-pre-wrap break-words text-left">A + B → C → D</pre><p>نفترض اكتمال كل مرحلة كي نعرف ترتيب المراحل التالية؛ لا يعني أنها نفذت فعليًا.</p></div>
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>دورة اعتماد</strong><pre dir="ltr" class="whitespace-pre-wrap break-words text-left">A → C → A
+C → D</pre><p>إذا A تنتظر C وC تنتظر A، لا يمكن البدء بأحدهما وفق القاعدة. D متوقفة خلفهما، لكنها ليست بالضرورة جزءًا من الدورة.</p></div>
+      </div>
+      <p class="mt-2 leading-7">الكود يفحص المعرّفات قبل ترتيب المهام، ثم يحاكي ترتيبًا عبر مجموعات افتراضية. انسخه إلى <bdi dir="ltr"><code>task_dependency_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python task_dependency_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). لا يقرأ مشروعك أو يشغّل المهام أو يغيّر ملفًا.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">Python · task_dependency_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر ترتيب اعتماديات المهام">نسخ الكود</button></div>
+        <pre class="code-content"><code># Synthetic plan metadata only. No tasks are executed.
+def inspect_plan(rows):
+    graph = {}
+    for task, dependencies in rows:
+        if task in graph:
+            return "DUPLICATE_ID", [], [task]
+        graph[task] = set(dependencies)
+
+    all_ids = set(graph)
+    missing = sorted({dep for deps in graph.values() for dep in deps} - all_ids)
+    if missing:
+        return "UNKNOWN_DEPENDENCY", [], missing
+
+    planned = set()
+    batches = []
+    while planned != all_ids:
+        ready = sorted(
+            task for task in all_ids - planned
+            if graph[task] &lt;= planned
+        )
+        if not ready:
+            # This set includes downstream tasks, not only cycle members.
+            return "CYCLE_OR_BLOCKED", batches, sorted(all_ids - planned)
+        batches.append(ready)
+        # Hypothetical completion for ordering only, not acceptance evidence.
+        planned.update(ready)
+    return "ORDERABLE", batches, []
+
+cases = [
+    ("normal", [("A", []), ("B", []), ("C", ["A", "B"]), ("D", ["C"])],
+     ("ORDERABLE", [["A", "B"], ["C"], ["D"]], [])),
+    ("missing", [("A", []), ("B", ["Z"])],
+     ("UNKNOWN_DEPENDENCY", [], ["Z"])),
+    ("duplicate", [("A", []), ("A", ["B"]), ("B", [])],
+     ("DUPLICATE_ID", [], ["A"])),
+    ("cycle", [("A", ["C"]), ("B", []), ("C", ["A", "B"]), ("D", ["C"])],
+     ("CYCLE_OR_BLOCKED", [["B"]], ["A", "C", "D"])),
+    ("self", [("A", ["A"])],
+     ("CYCLE_OR_BLOCKED", [], ["A"])),
+]
+for label, rows, expected in cases:
+    result = inspect_plan(rows)
+    assert result == expected, label
+    print(label, *result, "executed=0")</code></pre>
+      </div>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتيجة الحالات الخمس</summary>
+        <ul class="mt-2 space-y-2 text-sm leading-7">
+          <li><bdi dir="ltr"><code>ORDERABLE</code></bdi> · ترتيب افتراضي: A وB ثم C ثم D.</li>
+          <li><bdi dir="ltr"><code>UNKNOWN_DEPENDENCY · Z</code></bdi> · المرجع Z غير موجود بقائمة المهام؛ لا نخترع مهمة أو نفترض اكتمالها.</li>
+          <li><bdi dir="ltr"><code>DUPLICATE_ID · A</code></bdi> · نرفض المعرّف المكرر قبل أن يستبدل القاموس تعريف المهمة الأول.</li>
+          <li><bdi dir="ltr"><code>CYCLE_OR_BLOCKED · A, C, D</code></bdi> · B وحدها قابلة للترتيب افتراضيًا قبل توقف الخطة؛ A وC في الدورة بهذه العينة، D تعتمد على C. قائمة المتوقفين ليست قائمة أعضاء الدورة.</li>
+          <li><bdi dir="ltr"><code>CYCLE_OR_BLOCKED · A</code></bdi> · المهمة التي تنتظر نفسها أيضًا لا تملك ترتيبًا كاملاً.</li>
+        </ul>
+        <p class="mt-2 leading-7">لا تحذف اعتمادًا بس عشان يظهر ترتيب قابل للتنفيذ. راجع مخرج كل مهمة وسبب انتظارها، ثم اطلب قرارًا لتقسيم المدخلات أو تعديلها. حتى في ترتيب سليم، A وB لا تعنيان إذنًا بالتنفيذ المتزامن؛ راجع تعارض الملفات والموارد والأدلة واعتماد صاحب المشروع.</p>
+      </details>
+      <p class="mt-3 leading-7">سجّل في <bdi dir="ltr"><code>docs/FRONTEND_TASKS.md</code></bdi> معرّف كل مهمة واعتمادياتها وسببها والمخرجات المراجعة. كل الحالات تطبع <bdi dir="ltr"><code>executed=0</code></bdi>؛ هذا فحص بنية خطة فقط وليس دليلًا على اعتماد المدخلات أو تشغيل بناء أو قبول مهمة. <a href="#frontend-task-readiness-example" class="inline-flex min-h-[44px] items-center font-bold underline">راجع فحص جاهزية المدخلات بعد ترتيب الخطة</a>.</p>
+      <!-- reader-example-return:frontend-task-dependency-proof -->
+    </section>
+
     <!-- Visual Diagram: Frontend Planning Flow -->
     <div class="diagram-box my-6">
       <h4 class="font-bold text-[var(--text-main)] mb-3">الشكل (14): دورة التخطيط المعماري للفرونت إند من المتطلبات إلى المهام الذرية</h4>
@@ -1729,7 +1800,7 @@ export const t12Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 4,
+    codeSnippetCount: 5,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic34FrontendPlanningHtml),
     htmlContent: topic34FrontendPlanningHtml,

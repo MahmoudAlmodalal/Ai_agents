@@ -54,6 +54,7 @@ export const TOPIC_DRAFTS_GROUP_B_12: Record<string, TopicDraft> = {
     sections: [
       { id: 'inputs', heading: 'اجمع المراجع قبل تقسيم الملفات', body: 'ابدأ بـ PRD وSRS وجرد الشاشات وDESIGN.md وERD ومخرجي الموضوع 33 route-spec وroute-shell (docs/NEXTJS_ROUTING_SPEC.md). طابق كل ملف ومسار هناك قبل إضافة مكونات أو مهام. سجل ما يطلبه المستخدم وما تعرضه كل route، ثم اربط المكونات بالكيانات. لا تضف شاشة أو دوراً لأنه شائع في منتج آخر.' },
       { id: 'example', heading: 'مثال محلول: فهرس وتفصيل', body: 'في BorrowHub المسار /equipment يعرض AppShell وSearchBar وEquipmentCard؛ /equipment/[id] يعرض التفاصيل. العقد يمرر EquipmentSummary للفهرس وEquipmentRecord للتفصيل، وأي حقل غير محسوم يبقى سؤالاً.' },
+      { id: 'dependency-plan-order', heading: 'افحص اعتماديات المهام قبل البدء', body: 'في نموذج التخطيط التدريبي، المعرف المفقود أو المكرر يرفض بدل اختراع مهمة أو استبدال تعريفها. إذا A تنتظر C وC تنتظر A، فهما في دورة اعتماد؛ D التي تنتظر C تتعطل خلفهما دون أن تكون عضوًا في الدورة. ترتيب افتراضي صالح لا يثبت اكتمال اعتماد أو السماح بتنفيذ متزامن. وثّق سبب كل اعتماد وقرار مراجعته قبل تنفيذ مهام المشروع.' },
       { id: 'exercise', heading: 'برومبت تخطيط ومخرج', body: 'برومبت: «استخرج route/component map من هذه المراجع. اربط كل عنصر بمصدره، وافصل القرارات عن الأسئلة، ثم اقترح مهام صغيرة بقبول ملاحظ. لا تنشئ Backend أو شاشة غير موجودة». سلّم الخريطة إلى مراجعة UX التالية.' },
     ],
     practicalSteps: [
@@ -154,7 +155,7 @@ export const LEARNING_CONTENT_GROUP_B_12: Record<string, TopicLearningContent> =
   buildGroupB(TOPIC_DRAFTS_GROUP_B_12, QUESTION_IDS_GROUP_B_12, VIDEO_CANDIDATES_GROUP_B_12);
 
 LEARNING_CONTENT_GROUP_B_12['frontend-incremental-implementation'].contentVersion = 5;
-LEARNING_CONTENT_GROUP_B_12['frontend-architecture-planning'].contentVersion = 5;
+LEARNING_CONTENT_GROUP_B_12['frontend-architecture-planning'].contentVersion = 6;
 
 LEARNING_CONTENT_GROUP_B_12['ui-ux-pro-max-review'].contentVersion = 2;
 LEARNING_CONTENT_GROUP_B_12['spec-kit-workflow'].contentVersion = 4;
