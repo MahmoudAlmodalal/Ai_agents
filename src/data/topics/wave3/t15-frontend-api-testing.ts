@@ -507,6 +507,65 @@ for label, handler, check, expected in [
     assert result == expected, (label, result)
 `;
 
+const testIsolationLab = `import io
+import unittest
+
+def reserve(records, request_id):
+    if request_id in records:
+        return "duplicate"
+    records.add(request_id)
+    return "created"
+
+class SharedTests(unittest.TestCase):
+    records = set()
+
+    def test_create(self):
+        self.assertEqual(reserve(self.records, "R-01"), "created")
+        self.assertEqual(self.records, {"R-01"})
+
+    def test_duplicate(self):
+        # Wrong: assumes test_create already ran.
+        self.assertEqual(reserve(self.records, "R-01"), "duplicate")
+        self.assertEqual(self.records, {"R-01"})
+
+class IsolatedTests(unittest.TestCase):
+    def setUp(self):
+        self.records = set()
+
+    def test_create(self):
+        self.assertEqual(reserve(self.records, "R-01"), "created")
+        self.assertEqual(self.records, {"R-01"})
+
+    def test_duplicate(self):
+        # Given an existing training record.
+        self.records.add("R-01")
+        before = self.records.copy()
+        self.assertEqual(reserve(self.records, "R-01"), "duplicate")
+        self.assertEqual(self.records, before)
+
+def run(label, case, names, expected_failures):
+    # Reset only the shared synthetic set between runs.
+    SharedTests.records.clear()
+    suite = unittest.TestSuite(case(name) for name in names)
+    result = unittest.TextTestRunner(stream=io.StringIO()).run(suite)
+    failures = [test.id().split(".")[-1] for test, _ in result.failures]
+    print(label, "ran:", result.testsRun, "failed:", failures)
+    assert result.testsRun == len(names)
+    assert result.errors == []
+    assert failures == expected_failures
+    assert result.wasSuccessful() == (not expected_failures)
+
+forward = ["test_create", "test_duplicate"]
+reverse = list(reversed(forward))
+single = ["test_duplicate"]
+run("shared forward", SharedTests, forward, [])
+run("shared reverse", SharedTests, reverse, reverse)
+run("shared alone", SharedTests, single, single)
+run("isolated forward", IsolatedTests, forward, [])
+run("isolated reverse", IsolatedTests, reverse, [])
+run("isolated alone", IsolatedTests, single, [])
+print("fixture comparison: OK")`;
+
 const pipelineStatusLab = `(
 set +e  # Continue only to compare the deliberate failures.
 set -u
@@ -682,6 +741,24 @@ export const topic46TestingJourneysHtml = `
     <!-- reader-example-return:test-rejection-snapshot-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="test-fixture-isolation-proof">
+    <h4 id="test-fixture-isolation-proof" class="text-lg font-black">مختبر: الاختبار بنجح مع المجموعة، وبيفشل لوحده</h4>
+    <p class="mt-2 leading-7">في عقد تدريبي بسيط: إنشاء المعرّف الجديد يرجع created، وتكرار المعرّف الموجود يرجع duplicate ولا يضيف سجلًا. لو اختبار الرفض يعتمد على سجل خلّفه اختبار الإنشاء، فالنتيجة مرتبطة بترتيب التشغيل بدل شروط الحالة. دالة الحجز نفسها لا تتغير في المقارنة.</p>
+    <p class="mt-2 leading-7">قبل التشغيل، توقّع نتيجة كل مجموعة عندما تبدأ بمخزن تدريب فارغ: الإنشاء ثم التكرار، التكرار ثم الإنشاء، والتكرار وحده. النسخة الأولى تشارك مجموعة سجلات بين الاختبارات، والثانية تبني بيانات البداية الخاصة بكل اختبار باستخدام <code dir="ltr">setUp</code>، وتجهّز السجل المطلوب داخل اختبار التكرار.</p>
+    <p class="mt-2 leading-7">انسخ الكود إلى ملف جديد <bdi dir="ltr"><code>test_isolation_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python test_isolation_lab.py</code></bdi> (Python 3.11+، دون <code dir="ltr">-O</code>). يستخدم unittest ومجموعات اصطناعية في الذاكرة فقط؛ لا يمس قاعدة بيانات مشروعك ولا يحذف منها أي شيء.</p>
+    ${copyableCode(testIsolationLab, 'نسخ مختبر استقلال الاختبارات', 'Python · test_isolation_lab.py · unittest')}
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2">اكشف نتائج التشغيل الثلاث لكل نسخة</summary>
+      <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>بيانات مشتركة بين الاختبارات</strong><ul class="mt-2 space-y-1 list-disc ps-5"><li>الترتيب الأول: نجح 2/2.</li><li>الترتيب المعكوس: فشل 2/2؛ اختبار التكرار أنشأ السجل بدل الرفض، ثم رآه اختبار الإنشاء موجودًا.</li><li>التكرار وحده: فشل 1/1.</li></ul></div>
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>تهيئة مستقلة لكل اختبار</strong><ul class="mt-2 space-y-1 list-disc ps-5"><li>الترتيب الأول: نجح 2/2.</li><li>الترتيب المعكوس: نجح 2/2.</li><li>التكرار وحده: نجح 1/1، ويقارن السجلات قبل وبعد.</li></ul></div>
+      </div>
+      <p class="mt-3 leading-7">يطبع runner أسماء الاختبارات الفاشلة وعدد المنفذة. علامة <bdi dir="ltr"><code>fixture comparison: OK</code></bdi> تعني أننا أعدنا إنتاج اعتماد الترتيب وأثبتنا الفرق المتوقع بين النسختين، لا أن كل اختبار في النسخة الأولى نجح.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>طبّق على مشروعك:</strong> في <bdi dir="ltr"><code>docs/TEST_RESULTS.md</code></bdi> سجّل تشغيل الحالة منفردة ومع المجموعة وترتيبها، وشروط البداية الفعلية وكيف عزلت بيانات الاختبار. لو فشلت حالة، احتفظ بنتيجتها ولا تعتبر إعادة التشغيل وحدها إصلاحًا. جرّب fixture مستقلًا في بيئة اختبار مأذونة بدل فرض ترتيب دائم. هذه العينة تختبر دالة ومجموعة في الذاكرة بتشغيل متسلسل؛ لا تثبت عزل قاعدة بيانات أو اختبارات متوازية أو Full-Stack حقيقي.</p>
+    <!-- reader-example-return:test-fixture-isolation-proof -->
+  </section>
+
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="test-pipeline-status-proof">
     <h4 id="test-pipeline-status-proof" class="text-lg font-black">الاختبار فشل، بس أمر حفظ السجل رجّع صفر</h4>
     <p class="mt-2 leading-7">عند تشغيل اختبار باستخدام <code dir="ltr">test_command | tee report.log</code> في Bash، نجاح <code dir="ltr">tee</code> قد يخفي فشل أمر الاختبار من رمز خروج سلسلة الأوامر. وجود ملف السجل أو نجاح الخطوة الظاهري ليس دليلًا على نجاح الاختبار.</p>
@@ -780,7 +857,7 @@ export const t15Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist'],
     diagramCount: 0,
     promptCount: 0,
-    codeSnippetCount: 3,
+    codeSnippetCount: 4,
     checklistCount: 7,
     readingTimeMinutes: calculateReadingTime(topic46TestingJourneysHtml),
     htmlContent: topic46TestingJourneysHtml,
