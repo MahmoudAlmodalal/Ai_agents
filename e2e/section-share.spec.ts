@@ -428,3 +428,80 @@ for (const label of ['رابط الدرس', 'رابط القسم'] as const) {
     await expect(manual).toHaveCount(0);
   });
 }
+
+for (const denied of [false,true]) {
+  test('example index and exact index row share canonical public targets, clipboard denied '+denied, async ({page,browser,context,baseURL})=>{
+    if(denied){
+      await page.addInitScript(()=>{
+        Object.defineProperty(navigator,'clipboard',{configurable:true,value:{
+          writeText:()=>Promise.reject(new DOMException('Denied','NotAllowedError')),
+        }});
+      });
+    }else await context.grantPermissions(['clipboard-read','clipboard-write']);
+    const lesson=getTopicLearningContent('srs');
+    if(!lesson)throw new Error('Missing lesson');
+    const bookmarkKey='ai-agents-reader-place-v1:srs';
+    const bookmark=JSON.stringify({version:lesson.contentVersion,anchor:'reader-explanation'});
+    await page.addInitScript(({key,value})=>localStorage.setItem(key,value),{key:bookmarkKey,value:bookmark});
+    await page.setViewportSize({width:320,height:800});
+    const source=route+'?temporary=private-fixture#reader-example-index-open';
+    await page.goto(source);
+    const group=page.getByRole('group',{name:'مشاركة قسم من الدرس'});
+    const picker=group.getByRole('combobox',{name:'اختَر القسم للمشاركة'});
+    const button=group.getByRole('button',{name:'نسخ رابط القسم',exact:true});
+    const origin=new URL(page.url()).origin;
+    async function copy(target:string){
+      await expect(picker).toHaveValue(target);
+      await button.press('Enter');
+      const expected=origin+route+'#'+target;
+      if(denied){
+        const fallback=group.getByRole('textbox',{name:'رابط القسم للنسخ اليدوي'});
+        await expect(fallback).toHaveValue(expected);
+        await expect(group.getByText('تم نسخ رابط القسم.')).toHaveCount(0);
+        return await fallback.inputValue();
+      }
+      await expect.poll(()=>page.evaluate(()=>navigator.clipboard.readText())).toBe(expected);
+      return await page.evaluate(()=>navigator.clipboard.readText());
+    }
+    const index=page.locator('#reader-example-index').locator('..');
+    await expect(index).toHaveAttribute('open','');
+    await expect(button).toHaveAccessibleDescription(/فهرس أمثلة الدرس المفتوح/);
+    const indexLink=await copy('reader-example-index-open');
+    await expect(page).toHaveURL(source);
+    expect(await page.evaluate(name=>localStorage.getItem(name),bookmarkKey)).toBe(bookmark);
+    const reading=page.getByRole('region',{name:'موضع الرجوع في هذا الدرس'});
+    await reading.locator('summary').press('Enter');
+    await expect(reading.locator('option[value="reader-example-index-open"]')).toHaveCount(0);
+
+    // A recipient without scripts sees the actual expanded index, not a private marker.
+    const recipient=await browser.newContext({baseURL,javaScriptEnabled:false,viewport:{width:320,height:800}});
+    try{
+      const other=await recipient.newPage();
+      await other.goto(indexLink);
+      await expect(other.locator('#reader-example-index-open')).toBeFocused();
+      await expect(other.locator('#reader-example-index').locator('..')).toHaveAttribute('open','');
+      await expect(other.locator('#reader-example-index-link-'+section)).toBeVisible();
+      expect(await other.evaluate(name=>localStorage.getItem(name),bookmarkKey)).toBeNull();
+      await page.locator('#reader-example-index-link-'+section).press('Enter');
+      await expect(page.locator('#'+section)).toBeFocused();
+      await expect(picker).toHaveValue(section);
+      await page.locator('#'+section).locator('..').getByRole('link',{name:'ارجع لنفس المثال في فهرس الدرس',exact:true}).press('Enter');
+      await expect(page.locator('#reader-example-index-link-'+section)).toBeFocused();
+      await expect(button).toHaveAccessibleDescription(/من قرار المتطلبات إلى اختبار تقدر تراجعه/);
+      const exampleLink=await copy(section);
+      await expect(page).toHaveURL(/#reader-example-index-link-srs-trace-evidence-title$/);
+      const otherExample=await recipient.newPage();
+      await otherExample.goto(exampleLink);
+      await expect(otherExample.locator('#'+section)).toBeFocused();
+      await expect(otherExample.locator('#reader-example-index').locator('..')).not.toHaveAttribute('open','');
+      await page.evaluate(()=>{location.hash='reader-example-index-link-unpublished-section';});
+      await expect(picker).toHaveValue('');
+      await expect(button).toHaveCount(0);
+      await page.evaluate(()=>{location.hash='reader-example-index';});
+      await expect(picker).toHaveValue('reader-example-index-open');
+      await copy('reader-example-index-open');
+      expect(await page.evaluate(name=>localStorage.getItem(name),bookmarkKey)).toBe(bookmark);
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+    }finally{await recipient.close();}
+  });
+}

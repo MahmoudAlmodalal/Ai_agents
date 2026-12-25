@@ -99,11 +99,13 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
   const jumpTarget = 'scroll-mt-24 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]';
   const sections = readerSectionsForTopic(topic, Boolean(learningContent));
   const publicSections = readerPlacesForTopic(topic, Boolean(learningContent));
-  // A share destination need not be a saved/offline reading-place destination.
-  const shareableSections = topic.outputs?.length
-    ? [...publicSections, [READER_ANCHORS.outputs, 'المخرجات المطلوبة'] as const]
-    : publicSections;
   const exampleSections = publicSections.slice(sections.length);
+  // Navigation-only share destinations do not become saved reading places.
+  const shareableSections = [
+    ...publicSections,
+    ...(topic.outputs?.length ? [[READER_ANCHORS.outputs, 'المخرجات المطلوبة'] as const] : []),
+    ...(exampleSections.length ? [[READER_ANCHORS.exampleIndexOpen, 'فهرس أمثلة الدرس المفتوح'] as const] : []),
+  ];
   const localLab = includedLocalLabs([topic])[0];
   const localExampleIds = new Set(exampleSections.map(([id]) => id));
   const hasRubricWorksheet = Boolean(rubricEvidenceWorksheet(topic, learningContent));
