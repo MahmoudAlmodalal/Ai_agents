@@ -1,6 +1,6 @@
 import { PRODUCTION_HANDOFF_LAB_ID } from '@/src/data/productionSupplement';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { DEMO_CASE_STUDY_ID, DEMO_FIRST_CARD_ID, DEMO_BLANK_ID, DEMO_EXAMPLES_ID, DEMO_FINAL_PAGE_NUMBER_ID, DEMO_STATUS_WITHOUT_COLOR_ID, QA_STUB_EXAMPLE_ID, RELEASE_FLAG_EXAMPLE_ID } from '@/src/lib/productionAnchors';
+import { DEMO_CASE_STUDY_ID, DEMO_FIRST_CARD_ID, DEMO_BLANK_ID, DEMO_EXAMPLES_ID, DEMO_REPLACED_EVIDENCE_ID, DEMO_FINAL_PAGE_NUMBER_ID, DEMO_STATUS_WITHOUT_COLOR_ID, QA_STUB_EXAMPLE_ID, RELEASE_FLAG_EXAMPLE_ID } from '@/src/lib/productionAnchors';
 import { DEMO_TIME_RANGES } from '@/src/lib/demoTiming';
 import { DemoRehearsalTimer } from './DemoRehearsalTimer';
 import { productionLessonPath } from '@/src/data/productionTrack';
@@ -255,6 +255,18 @@ export function ThreeMinuteDemo() {
           <a className={styles.secondary} href={`#${PRODUCTION_HANDOFF_LAB_ID}`}>جرّب مختبر Python لفحص بايتات ومرجع الدليل</a>
           <a href="/learn/production/17#clean-start-delivered-archive" className={styles.secondary}>راجع مثال الفحص من الحزمة بدل مجلد العمل</a>
           <a href={`#${DEMO_CASE_STUDY_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق دليل الحزمة</a>
+        </section>
+        <section className={styles.traceTakeaways} aria-labelledby={DEMO_REPLACED_EVIDENCE_ID}>
+          <h3 id={DEMO_REPLACED_EVIDENCE_ID} tabIndex={-1} className={styles.jumpTarget}>الرابط نفسه لسه بيفتح، بس هل الملف هو اللي راجعناه؟</h3>
+          <p><strong>مثال افتراضي منفصل:</strong> الطالب راجع النسخة المسموح بمشاركتها من <bdi dir="ltr"><code>save-check.pdf</code></bdi>، وفتحها من دور المراجع. سجّل معرّف نسخة الملف <bdi dir="ltr"><code>R1</code></bdi> وبصمتها، وتأكّد من صف الحالة <bdi dir="ltr"><code>SAVE-04</code></bdi> وحدودها. قبل التسليم استُبدل الملف بنسخة <bdi dir="ltr"><code>R2</code></bdi> على نفس الرابط، وبقي اسم الملف ومعرّف الحالة موجودين.</p>
+          <dl className={styles.concepts}>
+            <div><dt>شو ثبت من فحص الرابط؟</dt><dd>المراجع قدر يفتح الملف وقت الفحص الأول. عند القراءة الثانية اختلفت بصمة الملف عن <bdi dir="ltr">R1</bdi>. وصول الرابط ما بيأكد إن النسخة الحالية هي النسخة اللي راجعنا محتواها.</dd></div>
+            <div><dt>هل اختلاف البصمة يعني إن الاختبار فشل؟</dt><dd>لا. ممكن التغيير بس تنسيق أو تنقيح، وممكن تكون بيانات النتيجة تغيّرت. سجّل «ملف <bdi dir="ltr">R2</bdi> مختلف؛ محتوى الدليل وحدوده وإذن مشاركته لم تُراجع بعد». لا تحوّل فحص <bdi dir="ltr">R1</bdi> لنجاح أو فشل للنسخة الثانية.</dd></div>
+            <div><dt>كيف تسلّم الدليل؟</dt><dd>إذا كان ممكنًا ومصرّحًا، ثبّت مرجعًا للنسخة المراجَعة أو ضمّنها بالحزمة النهائية. إذا لازم تستخدم <bdi dir="ltr">R2</bdi>، افتح الملف النهائي بدور المراجع نفسه، طابق معرّف الحالة وإصدار التطبيق ونتيجة الفحص وحدوده، ودوّن مرجع النسخة الجديدة ووقت الفحص. إذا تعذّر الوصول أو ربط النسخة، خلّي التحقق غير مؤكّد؛ لا توسّع الصلاحيات لتجاوز العائق.</dd></div>
+          </dl>
+          <p>مقارنة البصمة بمرجع موثوق تميّز بايتات الملف، مش صحة الادعاء أو إذن مشاركته. حتى الفحص الجديد يخص النسخة واللحظة التي فُحصت، مش ضمان إن رابطًا قابلًا للتغيير يظل نفسه. ما فتحنا أو شاركنا ملفًا فعليًا في المثال، ومراجعة <bdi dir="ltr">R2</bdi> لم تُنفّذ.</p>
+          <a className={styles.secondary} href={`#${PRODUCTION_HANDOFF_LAB_ID}`}>جرّب مقارنة البايتات في المختبر الإضافي</a>
+          <a href={`#${DEMO_CASE_STUDY_ID}`} className={`${styles.secondary} no-print mt-2`}>ارجع لقالب توثيق تغيّر نسخة الدليل</a>
         </section>
         <section className={styles.traceTakeaways} aria-labelledby={DEMO_FINAL_PAGE_NUMBER_ID}>
           <h3 id={DEMO_FINAL_PAGE_NUMBER_ID} tabIndex={-1} className={styles.jumpTarget}>أضفنا غلافًا للتقرير. على أي صفحة صار الدليل؟</h3>

@@ -57,6 +57,7 @@ export const DEMO_EXAMPLES_ID = 'demo-case-index';
 export const DEMO_REHEARSAL_ID = 'demo-rehearsal-title';
 export const HANDOFF_ACCESS_EXAMPLE_ID = 'handoff-access-example';
 export const HANDOFF_ACCESS_EXAMPLE_PATH = `/templates#${HANDOFF_ACCESS_EXAMPLE_ID}`;
+export const DEMO_REPLACED_EVIDENCE_ID = 'demo-replaced-evidence-file';
 export const DEMO_FINAL_PAGE_NUMBER_ID = 'demo-final-page-number';
 export const DEMO_CASE_STUDY_ID = 'demo-case-study-worksheet';
 export const DEMO_FIRST_CARD_ID = 'demo-first-case-study';

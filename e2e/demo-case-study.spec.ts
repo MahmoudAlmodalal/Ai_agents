@@ -1746,3 +1746,46 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`handoff evidence verifies the file revision separately from a working link (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }, testInfo) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/20#demo-case-study-worksheet');
+      const worksheetTitle = page.locator('#demo-case-study-worksheet');
+      const worksheet = worksheetTitle.locator('..');
+      if (!(await worksheet.evaluate(node => (node as HTMLDetailsElement).open))) await worksheetTitle.press('Enter');
+      const source = worksheet.getByRole('textbox', { name: 'قالب Markdown' });
+      expect(await source.inputValue()).toContain('مرجع النسخة المراجَعة والنسخة المسلّمة وبصمة آمنة إن توفّرت');
+      expect(await source.inputValue()).not.toContain('ملف R2 مختلف');
+      const jump = worksheet.getByRole('link', { name: 'راجع مثال تغيّر الملف على نفس الرابط' });
+      expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await jump.press('Enter');
+      await expect(page).toHaveURL('/learn/production/20#demo-replaced-evidence-file');
+      const title = page.locator('#demo-replaced-evidence-file');
+      await expect(title).toBeFocused();
+      await expect(title).toBeInViewport();
+      const section = title.locator('..');
+      await expect(section).toContainText('نفس الرابط، وبقي اسم الملف ومعرّف الحالة موجودين');
+      await expect(section).toContainText('اختلفت بصمة الملف عن R1');
+      await expect(section).toContainText('ممكن التغيير بس تنسيق أو تنقيح');
+      await expect(section).toContainText('محتوى الدليل وحدوده وإذن مشاركته لم تُراجع بعد');
+      await expect(section).toContainText('مش صحة الادعاء أو إذن مشاركته');
+      await expect(section).toContainText('مراجعة R2 لم تُنفّذ');
+      await expect(section.getByRole('link', { name: 'جرّب مقارنة البايتات في المختبر الإضافي' })).toHaveAttribute('href', '#demo-handoff-evidence-lab');
+      await section.screenshot({ path: testInfo.outputPath('evidence-replacement-320.png') });
+      const back = section.getByRole('link', { name: 'ارجع لقالب توثيق تغيّر نسخة الدليل' });
+      expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await back.press('Enter');
+      await expect(page).toHaveURL('/learn/production/20#demo-case-study-worksheet');
+      await expect(worksheetTitle).toBeFocused();
+      await expect(source).toHaveValue(PRODUCTION_WORKSHEET_TEXT[20]);
+      await context.setOffline(true);
+      const [file] = await Promise.all([page.waitForEvent('download'), worksheet.getByRole('link', { name: 'تنزيل القالب: case-study.md', exact: true }).press('Enter')]);
+      expect(file.suggestedFilename()).toBe('case-study.md');
+      expect(readFileSync((await file.path())!, 'utf8')).toBe(PRODUCTION_WORKSHEET_TEXT[20]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally { await context.close(); }
+  });
+}
