@@ -209,6 +209,8 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
   const linkedCatalogTopic = linkedLesson && Object.prototype.hasOwnProperty.call(currentPlaces, linkedLesson)
     ? currentPlaces[linkedLesson] : undefined;
   const searchTerm = query.trim();
+  const showSearch = savedTopics.length > 0 || (localCheckStarted && canSaveOffline === true && ((!loading && readStatus === 'ready') || Boolean(searchTerm)));
+  const searchingEmptyLibrary = savedTopics.length === 0 && showSearch && Boolean(searchTerm);
   const queryNumber = parseTopicNumberQuery(searchTerm) ?? normalizeTopicNumber(searchTerm);
   const queryFilename = savedTrainingFilename(searchTerm);
   const productionMaterial = matchSavedProductionMaterial(searchTerm, productionLectures);
@@ -351,8 +353,7 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
     if (!background) setLoading(true);
     const { topics: list, status, unverifiedSlugs: unverified, trainingFiles: files } = await readSavedTopicsOffline({ repairCopies: !background, includeTrainingFiles: true });
     if (id !== readId.current) return;
-    const searchRetryWillDisappear = retryTrigger?.hasAttribute('data-saved-search-retry') && list.length === 0;
-    if (retryTrigger && (status === 'ready' || searchRetryWillDisappear) && document.activeElement === retryTrigger) {
+    if (retryTrigger && status === 'ready' && document.activeElement === retryTrigger) {
       recoverRetryFocus.current = true;
     }
     setReadStatus(status);
@@ -523,7 +524,7 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
     actionFocusTargets.current = null;
     if (document.activeElement !== document.body) return;
     const nextHeading = targets.map(slug => document.getElementById(savedLessonFragment(slug))).find(Boolean);
-    (nextHeading ?? searchInput.current ?? savedHeading.current)?.focus();
+    (nextHeading ?? (savedTopics.length === 0 && !searchTerm ? savedHeading.current : searchInput.current) ?? savedHeading.current)?.focus();
   }, [loading, savedTopics]);
 
   useEffect(() => {
@@ -560,7 +561,7 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
       const active = document.activeElement;
       if (active !== document.body && active !== opener && !removeDialog.current?.contains(active)) return;
       const nextHeading = targets?.map(slug => document.getElementById(savedLessonFragment(slug))).find(Boolean);
-      (nextHeading ?? (!targets && opener?.isConnected ? opener : null) ?? searchInput.current ?? savedHeading.current)?.focus();
+      (nextHeading ?? (!targets && opener?.isConnected ? opener : null) ?? (targets?.length === 0 && !searchTerm ? savedHeading.current : searchInput.current) ?? savedHeading.current)?.focus();
     });
   }
 
@@ -860,7 +861,7 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
             </button>
           </div>
         )}
-        {savedTopics.length > 0 && (
+        {showSearch && (
           <div role="search" aria-label="المحفوظات" className="mb-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4">
             <label htmlFor="saved-lesson-search" className="text-sm font-bold text-[var(--text-main)]">ابحث في الدروس المحفوظة</label>
             <div className="mt-2 flex flex-wrap gap-2">
@@ -910,7 +911,7 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
                 مسح البحث
               </button>
             </div>
-            <div className="mt-3 flex flex-wrap items-center gap-2">
+            {savedTopics.length > 0 && <div className="mt-3 flex flex-wrap items-center gap-2">
               <label htmlFor="saved-lesson-order" className="text-sm font-bold text-[var(--text-main)]">رتّب الدروس</label>
               <select id="saved-lesson-order" value={order} onChange={event => setOrder(event.currentTarget.value === 'course' ? 'course' : 'recent')}
                 aria-describedby="saved-lesson-order-help"
@@ -919,10 +920,11 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
                 <option value="course">حسب تسلسل الدورة</option>
               </select>
               <p id="saved-lesson-order-help" className="basis-full text-xs leading-5 text-[var(--text-muted)]">«الأحدث حفظًا» حسب وقت حفظ النسخة، مش وقت آخر قراءة أو رقم إصدارها. الوقت بتوقيت هذا الجهاز. الترتيب للعرض بس وما بيغيّر النسخ.</p>
-            </div>
+            </div>}
             <p id="saved-lesson-search-help" className="mt-2 text-xs leading-5 text-[var(--text-muted)]">
               ابحث باسم ملف التدريب أو ورقة دليل التقييم الكامل الموجود في النسخة المحفوظة. الأسماء من روابط التنزيل في هذه النسخ، مش من فهرس الموقع. للنسخ الحديثة، يمكنك طلب تنزيل الملف مباشرة من المحفوظات حتى مع اتصال. <bdi dir="ltr">Enter</bdi> بينقلك لأول نتيجة جاهزة. إذا ما في نتيجة جاهزة، بينقلك لإعادة الفحص أو مسح البحث بدون ما يشغّل الزر. اضغط مرة جديدة عشان تفتح النتيجة أو تشغّل الزر. و<bdi dir="ltr">Escape</bdi> بمسح البحث فقط. إذا فتحت درسًا أو أدوات حفظه أو فهرس الدورة من البحث، زر الرجوع في نفس التبويب بيرجعك لنفس البحث والترتيب إذا المتصفح حفظهم. وإذا فتحت «قراءة الدرس»، بترجع لنفس الزر إذا لسه موجود.
             </p>
+            {savedTopics.length === 0 && readStatus === 'ready' && !loading && <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">حتى لو القائمة فاضية، ابحث باسم ملف معروف أو رقم موضوع لتشوف إرشادات الوصول له. نتيجة من الفهرس مش نسخة محفوظة.</p>}
             <p role="status" className="mt-2 text-sm text-[var(--text-muted)]">
               {!loading && <>
                 {`المعروض: ${matchedTopics.length} من ${savedTopics.length}${readStatus !== 'ready' ? ' · القائمة غير مكتملة' : ''}`}
@@ -964,7 +966,7 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
             <RefreshCw className="w-5 h-5 animate-spin text-[var(--brand-primary)]" />
             <span>جاري التحقق من التخزين المحلي...</span>
           </div>
-        ) : savedTopics.length === 0 && readStatus !== 'ready' && canSaveOffline !== false ? null : savedTopics.length === 0 ? (
+        ) : savedTopics.length === 0 && readStatus !== 'ready' && canSaveOffline !== false && !searchingEmptyLibrary ? null : savedTopics.length === 0 && !searchingEmptyLibrary ? (
           <div className="rounded-3xl border border-dashed border-[var(--border-color)] bg-[var(--bg-surface)] p-8 sm:p-12 text-center">
             <HardDrive className="mx-auto h-12 w-12 text-[var(--text-muted)] opacity-50" />
             {canSaveOffline === false ? (
@@ -1001,6 +1003,7 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
               </a>
               <a href="/learn/training-files" aria-describedby="saved-empty-catalog-help"
                 className="inline-flex min-h-[44px] items-center rounded-xl border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح فهرس أسماء ملفات التدريب</a>
+              <a href="/learn/rubric-worksheets" aria-describedby="saved-empty-catalog-help" className="inline-flex min-h-[44px] items-center rounded-xl border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح فهرس أوراق دليل التقييم</a>
               <p id="saved-empty-catalog-help" className="basis-full text-xs leading-6 text-[var(--text-muted)]">{canSaveOffline
                 ? 'إذا بدك درسًا محدّدًا، افتحه من الفهرس واضغط زر الحفظ داخل الدرس. فتح الفهرس أو الدرس ما بحفظه تلقائيًا.'
                 : 'الفهرس بيفتح الدروس للقراءة أثناء الاتصال فقط في هذا المتصفح.'}</p>
@@ -1012,6 +1015,7 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
             <h2 className="font-bold text-[var(--text-main)]">
               {rubricPathQuery || trainingPathQuery ? 'هذا مسار في الحزمة المفكوكة' : catalogTraining ? (readStatus === 'ready' ? 'ما لقينا رابط الملف في المحفوظات' : 'فحص الملف في المحفوظات غير مكتمل') : catalogRubric ? (readStatus === 'ready' ? 'ما لقينا رابط الورقة في المحفوظات' : 'فحص الورقة في المحفوظات غير مكتمل') : readStatus === 'ready' ? 'ما في درس محفوظ مطابق' : 'ما في درس مطابق في القائمة المتاحة'}
             </h2>
+            {savedTopics.length === 0 && readStatus === 'ready' && <p className="mt-2 text-sm leading-6 text-[var(--text-muted)]">لا توجد مواضيع محفوظة حالياً</p>}
             {readStatus !== 'ready' && <p className="mt-2 text-sm leading-6 text-[var(--text-muted)]">القائمة لسه مش مكتملة. عدم ظهور تطابق هون ما بيحسم إن الدرس مش محفوظ. أعد الفحص بنفس عبارة البحث قبل ما تغيّرها.</p>}
             <p className="mt-2 text-sm leading-6 text-[var(--text-muted)]">البحث هون في نسخ هذا المتصفح، مش في فهرس الدورة. مسح البحث ما بحذف أي نسخة.</p>
             {queryFilename && !productionMaterial && <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">بحث اسم الملف يفحص روابط التنزيل في النسخ المتحقق منها. قد يكون الدرس محفوظًا بإصدار ما فيه هذا الملف؛ ابحث بعنوان الدرس إذا أردت قراءته.</p>}
@@ -1119,6 +1123,7 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
                 تصفّح فهرس الدورة على الموقع
               </a>
               <a data-saved-no-match-online href="/learn/training-files" onClick={rememberSearchBeforeReading} className="mx-2 mt-3 inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح فهرس أسماء ملفات التدريب</a>
+              <a data-saved-no-match-online href="/learn/rubric-worksheets" onClick={rememberSearchBeforeReading} className="mx-2 mt-3 inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح فهرس أوراق دليل التقييم</a>
               </div>
             )}
             <p ref={noMatchNetworkNotice} tabIndex={-1}

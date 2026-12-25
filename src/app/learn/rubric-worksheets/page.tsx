@@ -28,6 +28,10 @@ export default function RubricWorksheetDirectory() {
       <h1 className="text-2xl font-black leading-relaxed">فهرس أوراق دليل التقييم</h1>
       <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">{entries.length} ورقة فارغة تحتوي {entries.reduce((sum, entry) => sum + entry.sheet.criteria, 0)} معيارًا من المواضيع الأساسية. لا تشمل تقييماتك المحفوظة، ولا قوالب محاضرات الإنتاج أو ملفات المختبرات.</p>
       <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">اختَر نطاق رقم الموضوع أو استخدم بحث المتصفح باسم الموضوع أو الملف. افتح قسم التقييم في الدرس لتقرأ المعيار وتنزّل الورقة المطابقة. لا يبدأ تنزيل ولا يتغير تقييمك عند فتح الفهرس.</p>
+      <aside className="mt-3 rounded-lg border border-[var(--border-color)] p-3 text-sm leading-6 text-[var(--text-muted)]">
+        <p id="directory-saved-help">إذا حفظت درسًا قبل هيك، افحص اسم ورقة التقييم في المحفوظات من نفس المتصفح. وجود الاسم في هذا الفهرس مش دليل إنه محفوظ عندك؛ المحفوظات تفحص الروابط الموجودة بالنسخة المحلية.</p>
+        <a href="/saved#saved-local-library" aria-describedby="directory-saved-help" className={action}>افحص المحفوظات في هذا المتصفح</a>
+      </aside>
       <RubricWorksheetFinder entries={entries.map(({topic,sheet})=>({slug:topic.slug,number:topic.number,title:topic.title,rubricWorksheetFilename:sheet.filename,criteria:sheet.criteria,contentVersion:sheet.contentVersion}))}/>
       <nav aria-label="نطاقات أرقام المواضيع" id="rubric-worksheet-ranges" tabIndex={-1} className="mt-3 scroll-mt-28 grid grid-cols-2 gap-2 sm:grid-cols-6">
         {groups.map(group => <a key={group.id} href={'#'+group.id} className={action+' border border-[var(--border-color)] justify-center'}><bdi dir="ltr">{group.start}–{group.end}</bdi></a>)}

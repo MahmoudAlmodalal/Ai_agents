@@ -32,6 +32,10 @@ export default function TrainingFileDirectory(){
         <a href="/templates" className={action}>القوالب ومسودات المشروع</a>
         <a href={COURSE_MATERIALS_DOWNLOAD_PATH} className={action}>افتح خيار حزمة المواد فقط</a>
       </div>
+      <aside className="mt-3 rounded-lg border border-[var(--border-color)] p-3 text-sm leading-6 text-[var(--text-muted)]">
+        <p id="directory-saved-help">إذا حفظت درسًا قبل هيك، افحص اسم ملف التدريب في المحفوظات من نفس المتصفح. وجود الاسم في هذا الفهرس مش دليل إنه محفوظ عندك؛ المحفوظات تفحص الروابط الموجودة بالنسخة المحلية.</p>
+        <a href="/saved#saved-local-library" aria-describedby="directory-saved-help" className={action}>افحص المحفوظات في هذا المتصفح</a>
+      </aside>
       <TrainingFileFinder entries={entries}/>
       <nav id="online-training-file-groups" tabIndex={-1} aria-label="أنواع ملفات التدريب" className="mt-3 grid scroll-mt-28 gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {groups.map(group=><a key={group.id} href={'#'+group.id} className={action+' justify-between gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)]'}><span className="min-w-0">{group.title}</span><bdi dir="ltr" className="shrink-0">{group.entries.length}</bdi></a>)}

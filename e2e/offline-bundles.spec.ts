@@ -3460,7 +3460,8 @@ test.describe('production offline bundles', () => {
     await fresh.getByRole('dialog', { name: 'إزالة النسخة المحفوظة لهذا الدرس؟' }).getByRole('button', { name: 'إزالة نسخة هذا الدرس' }).press('Enter');
     await expect(fresh.getByText('لا توجد مواضيع محفوظة حالياً')).toBeVisible();
     await expect(fresh.getByRole('heading', { name: 'المواضيع المحفوظة بدون إنترنت' })).toBeFocused();
-    await expect(fresh.getByText('إذا كنت بدون إنترنت، أعد الاتصال أولًا', { exact: false })).toBeVisible();
+    const connectionReportedOnline = await fresh.evaluate(() => navigator.onLine);
+    await expect(fresh.getByText(connectionReportedOnline ? 'إذا كنت بدون إنترنت، أعد الاتصال أولًا حتى تفتح درسًا جديدًا.' : 'أنت بدون اتصال. أعد الاتصال أولًا لاختيار درس جديد من الفهرس.', { exact: true })).toBeVisible();
     const learnerRecords = await fresh.evaluate(() => ({
       bookmarks: localStorage.getItem('engineering_guide_bookmarks'),
       recent: localStorage.getItem('engineering_guide_recently_viewed'),
@@ -5502,4 +5503,84 @@ test('incomplete saved training file scan offers retry without claiming the file
   expect(file.suggestedFilename()).toBe(filename);
   expect(createHash('sha256').update(await readFile(await file.path())).digest('hex')).toBe(evidence.sourceSha256);
   expect((await activeBundle(page,slug))!.pointer).toEqual(pointer);
+});
+
+test('confirmed empty saved library now offers exact catalog guidance without creating a saved copy',async({page})=>{
+  await page.setViewportSize({width:320,height:800});
+  const slug='python-backend-foundation';
+  const filename='quantity_lab.py';
+  const sheet=rubricEvidenceWorksheet(getTopicBySlug(slug)!,getTopicLearningContent(slug))!;
+  let downloads=0;
+  page.on('download',()=>downloads++);
+  await page.goto('/learn/training-files');
+  const check=page.getByRole('link',{name:'افحص المحفوظات في هذا المتصفح',exact:true});
+  await expect(check).toHaveAccessibleDescription(/مش دليل إنه محفوظ عندك/);
+  expect((await check.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await check.press('Enter');
+  await expect(page).toHaveURL('/saved#saved-local-library');
+  await expect(page.getByRole('heading',{name:'لا توجد مواضيع محفوظة حالياً'})).toBeVisible();
+  const field=page.getByRole('searchbox',{name:'ابحث في الدروس المحفوظة'});
+  await expect(field).toBeVisible();
+  await expect(page.getByRole('combobox',{name:'رتّب الدروس'})).toHaveCount(0);
+  await field.fill(filename);
+  const training=page.getByRole('complementary',{name:'ملف تدريب من الفهرس، مش نتيجة محفوظة'});
+  await expect(training).toContainText('ما في نسخة محفوظة من هذا الموضوع في القائمة المفحوصة');
+  await expect(training.getByRole('link',{name:'افتح شرح ملف التدريب على الموقع'})).toHaveAttribute('href','/learn/'+slug+'#python-type-hints-lab');
+  await expect(page.locator('[data-saved-training-download]')).toHaveCount(0);
+  await expect(page.getByText('المعروض: 0 من 0',{exact:true})).toBeVisible();
+  await field.fill(sheet.path);
+  const rubric=page.getByRole('complementary',{name:'ورقة دليل من فهرس المواد، مش نتيجة محفوظة'});
+  await expect(rubric).toContainText('هذا مسار داخل الحزمة المفكوكة');
+  await rubric.getByRole('button',{name:'ابحث باسم الورقة في المحفوظات'}).press('Enter');
+  await expect(field).toHaveValue(sheet.filename);
+  await expect(rubric).toContainText('ما في نسخة محفوظة من هذا الموضوع في القائمة المفحوصة');
+  await expect(rubric.getByRole('link',{name:'افتح معايير الورقة على الموقع'})).toHaveAttribute('href','/learn/'+slug+'#reader-rubric');
+  expect(downloads).toBe(0);
+  expect(await activeBundle(page,slug)).toBeNull();
+  await page.getByRole('button',{name:'امسح البحث واعرض القائمة'}).press('Enter');
+  await expect(field).toHaveValue('');
+  await expect(field).toBeFocused();
+  await expect(page.getByRole('heading',{name:'لا توجد مواضيع محفوظة حالياً'})).toBeVisible();
+  const directory=page.getByRole('link',{name:'افتح فهرس أوراق دليل التقييم',exact:true});
+  expect((await directory.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await directory.press('Enter');
+  await expect(page).toHaveURL('/learn/rubric-worksheets');
+  await page.getByRole('link',{name:'افحص المحفوظات في هذا المتصفح',exact:true}).press('Enter');
+  await expect(page).toHaveURL('/saved#saved-local-library');
+  await expect(field).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  expect(downloads).toBe(0);
+});
+
+test('confirmed empty saved library still searches public names offline without claiming downloads or local files',async({page,context})=>{
+  await page.goto('/saved');
+  await waitForController(page);
+  await expect(page.getByRole('heading',{name:'لا توجد مواضيع محفوظة حالياً'})).toBeVisible();
+  await context.addInitScript(()=>Object.defineProperty(navigator,'onLine',{configurable:true,value:false}));
+  await context.setOffline(true);
+  await disableHttpCache(context,page);
+  expect((await page.goto('/saved'))?.fromServiceWorker()).toBe(true);
+  await page.setViewportSize({width:320,height:800});
+  const field=page.getByRole('searchbox',{name:'ابحث في الدروس المحفوظة'});
+  await expect(field).toBeVisible();
+  const slug='python-backend-foundation';
+  const sheet=rubricEvidenceWorksheet(getTopicBySlug(slug)!,getTopicLearningContent(slug))!;
+  await field.fill(sheet.filename);
+  const guide=page.getByRole('complementary',{name:'ورقة دليل من فهرس المواد، مش نتيجة محفوظة'});
+  await expect(guide).toContainText('ما في نسخة محفوظة من هذا الموضوع في القائمة المفحوصة');
+  await expect(guide).toContainText('تحتاج اتصالًا لفتح ورقة الموقع إذا ما كانت الحزمة عندك');
+  await expect(guide.getByRole('link')).toHaveCount(0);
+  await expect(guide.locator('bdi').filter({hasText:sheet.path})).toHaveCount(1);
+  await expect(page.locator('[data-saved-training-download]')).toHaveCount(0);
+  await field.press('Enter');
+  await expect(page.getByRole('button',{name:'امسح البحث واعرض القائمة'})).toBeFocused();
+  await context.setOffline(false);
+  await page.evaluate(()=>{
+    Object.defineProperty(navigator,'onLine',{configurable:true,value:true});
+    window.dispatchEvent(new Event('online'));
+  });
+  await expect(guide.getByRole('link',{name:'افتح معايير الورقة على الموقع'})).toHaveAttribute('href','/learn/'+slug+'#reader-rubric');
+  await expect(field).toHaveValue(sheet.filename);
+  expect(await activeBundle(page,slug)).toBeNull();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
