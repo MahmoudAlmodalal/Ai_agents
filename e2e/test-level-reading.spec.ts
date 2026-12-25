@@ -1,3 +1,5 @@
+import { PRODUCTION_WORKSHEET_TEXT } from '../src/data/productionWorksheets';
+import { QA_CANCEL_RETRY_ID, TEST_EVIDENCE_WORKSHEET_ID } from '../src/lib/productionAnchors';
 import { readFile } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
@@ -44,7 +46,7 @@ for (const javaScriptEnabled of [true, false]) {
       const page = await context.newPage();
       await page.goto('/learn/production/15');
       const navigation = page.getByRole('navigation', { name: 'أمثلة أدلة الاختبار' });
-      const targets = ['qa-proof-stubbed-response', 'qa-proof-retry', 'qa-proof-deadline', 'qa-proof-account-locale', 'qa-proof-expected-rejection', 'qa-proof-early-absence', 'qa-proof-rejected-save-side-effect', 'qa-proof-blocked-setup', 'qa-proof-partial-journey', 'qa-proof-existing-record', 'qa-proof-filtered-record', 'qa-proof-pending-save', 'qa-proof-test-not-run', 'qa-proof-expected-failure', 'qa-proof-baseline-failures', 'qa-proof-unreached-assertion', 'qa-proof-missing-capture', 'qa-proof-keyboard-path', 'qa-proof-field-error-reader', 'qa-proof-touch-input', 'qa-proof-line-coverage', 'qa-proof-weakened-check', 'qa-proof-independent-expected', 'qa-proof-test-order', 'qa-proof-list-order', 'qa-proof-paged-list'];
+      const targets = ['qa-proof-stubbed-response', 'qa-proof-retry', 'qa-proof-deadline', 'qa-proof-account-locale', 'qa-proof-expected-rejection', 'qa-proof-early-absence', 'qa-proof-rejected-save-side-effect', 'qa-proof-blocked-setup', 'qa-proof-partial-journey', 'qa-proof-existing-record', 'qa-proof-filtered-record', 'qa-proof-pending-save', 'qa-proof-test-not-run', 'qa-proof-expected-failure', 'qa-proof-baseline-failures', 'qa-proof-unreached-assertion', 'qa-proof-missing-capture', 'qa-proof-keyboard-path', 'qa-proof-field-error-reader', 'qa-proof-touch-input', 'qa-proof-line-coverage', 'qa-proof-weakened-check', 'qa-proof-independent-expected', 'qa-proof-cancel-retry-pending', 'qa-proof-test-order', 'qa-proof-list-order', 'qa-proof-paged-list'];
       await expect(navigation.getByRole('link')).toHaveCount(targets.length);
       if (!javaScriptEnabled) await expect(navigation.getByRole('button', { name: 'طيّ الأمثلة المفتوحة' })).toHaveCount(0);
       const groups = [
@@ -358,3 +360,51 @@ test('the live test-level feedback explains what a correct choice leaves unverif
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`QA cancel and retry checks intermediate state independently of final download count (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }, testInfo) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/15');
+      const index = page.getByRole('navigation', { name: 'أمثلة أدلة الاختبار' });
+      const jump = index.getByRole('link', { name: 'إلغاء تجهيز ملف وإعادته قبل نهاية الطلب القديم', exact: true });
+      await expect(jump).toHaveAttribute('href', '#' + QA_CANCEL_RETRY_ID);
+      await jump.press('Enter');
+      await expect(page).toHaveURL('/learn/production/15#' + QA_CANCEL_RETRY_ID);
+      const summary = page.locator('#' + QA_CANCEL_RETRY_ID);
+      await expect(summary).toBeFocused();
+      const details = summary.locator('..');
+      if (!(await details.evaluate(node => (node as HTMLDetailsElement).open))) await summary.press('Enter');
+      await expect(details).toContainText('اسم الملف لحاله ما بيميز المحاولتين');
+      await expect(details).toContainText('عدد الطلبات النهائي طابق، لكن حالة التجهيز خلال الانتظار فشلت');
+      await expect(details).toContainText('شرط الإلغاء فشل بسبب طلب التنزيل المكرّر');
+      await expect(details).toContainText('عدد الطلبات مش دليل إن المتصفح حفظ الملفات بالفعل');
+      await expect(details).toContainText('بدل انتظار رقم ثابت من الثواني');
+      await expect(details).toContainText('الحالتان لسه لم تُنفّذا');
+      await expect(details).toContainText('نتائج افتراضية للشرح، مش نتيجة تشغيل لمشروعك');
+      await expect(details.getByRole('link', { name: 'قارن مع رد اقتراح الذكاء بعد الإلغاء' })).toHaveAttribute('href', '/learn/production/16#draft-case-cancelled');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await details.screenshot({ path: testInfo.outputPath('qa-cancel-retry-320.png') });
+      const worksheetJump = details.getByRole('link', { name: 'وثّق ترتيب الإلغاء والإعادة في قالب الاختبار' });
+      expect((await worksheetJump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await worksheetJump.press('Enter');
+      await expect(page).toHaveURL('/learn/production/15#' + TEST_EVIDENCE_WORKSHEET_ID);
+      const worksheetTitle = page.locator('#' + TEST_EVIDENCE_WORKSHEET_ID);
+      await expect(worksheetTitle).toBeFocused();
+      const worksheet = worksheetTitle.locator('..');
+      if (!(await worksheet.evaluate(node => (node as HTMLDetailsElement).open))) await worksheetTitle.press('Enter');
+      await expect(worksheet.getByRole('link', { name: 'راجع مثال الإلغاء ثم إعادة التجهيز' })).toHaveAttribute('href', '#' + QA_CANCEL_RETRY_ID);
+      const source = worksheet.getByRole('textbox', { name: 'قالب Markdown' });
+      await expect(source).toHaveValue(PRODUCTION_WORKSHEET_TEXT[15]);
+      expect(await source.inputValue()).toContain('معرّفا المحاولتين، ترتيب الإلغاء واكتمال الردين');
+      expect(await source.inputValue()).toContain('حالة التجهيز المتوقّعة والمشاهَدة بعد كل حدث');
+      expect(await source.inputValue()).not.toContain('عدد الطلبات النهائي طابق');
+      await context.setOffline(true);
+      const download = worksheet.getByRole('link', { name: 'تنزيل القالب: qa-evidence.md' });
+      const [file] = await Promise.all([page.waitForEvent('download'), download.press('Enter')]);
+      expect(file.suggestedFilename()).toBe('qa-evidence.md');
+      expect(await readFile((await file.path())!, 'utf8')).toBe(PRODUCTION_WORKSHEET_TEXT[15]);
+    } finally { await context.close(); }
+  });
+}

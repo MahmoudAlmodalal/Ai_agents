@@ -1,6 +1,6 @@
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { QA_FIRST_CARD_ID, QA_SORT_LATE_RESULT_ID, QA_SORT_STABILITY_ID, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
+import { QA_FIRST_CARD_ID, QA_CANCEL_RETRY_ID, QA_SORT_LATE_RESULT_ID, QA_SORT_STABILITY_ID, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import { MarkdownTemplateCopy } from './MarkdownTemplateCopy';
 import styles from './production.module.css';
 
@@ -65,6 +65,8 @@ export function TestEvidenceTemplate() {
       <a href="/learn/react-components-state#react-search-practice" className={`${styles.secondary} mt-2`}>جرّب ترتيب الردود في تمرين React</a>
     </details>
     <div className={`${styles.traceTakeaways} no-print mt-3`}>
+      <p id="qa-worksheet-cancel-retry-scope">إذا ألغي تجهيز ملف وبدأ طلب جديد، سجّل حالة التجهيز بعد كل ردّ والطلب المرتبط فيه. عدّ الملفات بالنهاية بس ما يكفي لفحص حالة الانتظار والإلغاء.</p>
+      <a href={`#${QA_CANCEL_RETRY_ID}`} aria-describedby="qa-worksheet-cancel-retry-scope" className={styles.secondary}>راجع مثال الإلغاء ثم إعادة التجهيز</a>
       <p id="qa-worksheet-late-sort-scope">إذا الردّ الأقدم نجح، برضه ما لازم يرجّع ترتيب القائمة للخيار الأول. سجّل خيار الفرز والصفوف بعد كل ردّ؛ هذا غير فحص رسالة خطأ فلتر قديم.</p>
       <a href={`#${QA_SORT_LATE_RESULT_ID}`} aria-describedby="qa-worksheet-late-sort-scope" className={styles.secondary}>ارجع لمثال نجاح ردّ الفرز القديم</a>
       <p id="qa-worksheet-stability-scope" className="mt-2">إذا المطلوب ثبات ترتيب المتساويين بعد التحديث، قارن العرضين بس بعد التحقّق إن البيانات والفلتر والفرز ما تغيّروا.</p>

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { QA_CASE_INDEX_ID as qaExampleIndex, QA_FIRST_CARD_ID, QA_ASSERTION_EXAMPLE_ID, QA_ASSERTION_GLOSSARY_ID, QA_BLOCKED_SETUP_EXAMPLE_ID, QA_STUB_EXAMPLE_ID, QA_STUB_GLOSSARY_ID, QA_SORT_LATE_RESULT_ID, QA_SORT_STABILITY_ID, TEST_EVIDENCE_WORKSHEET_ID, QA_LOCALE_SWITCH_ID, RELEASE_EXPORT_DAY_PATH } from '@/src/lib/productionAnchors';
+import { QA_CASE_INDEX_ID as qaExampleIndex, QA_FIRST_CARD_ID, QA_ASSERTION_EXAMPLE_ID, QA_ASSERTION_GLOSSARY_ID, QA_CANCEL_RETRY_ID, QA_BLOCKED_SETUP_EXAMPLE_ID, QA_STUB_EXAMPLE_ID, QA_STUB_GLOSSARY_ID, QA_SORT_LATE_RESULT_ID, QA_SORT_STABILITY_ID, TEST_EVIDENCE_WORKSHEET_ID, QA_LOCALE_SWITCH_ID, RELEASE_EXPORT_DAY_PATH } from '@/src/lib/productionAnchors';
 import { PRODUCTION_ASSERTION_LAB_ID } from '@/src/data/productionSupplement';
 import { CollapseDraftExamples } from './CollapseDraftExamples';
 import styles from './production.module.css';
@@ -45,6 +45,7 @@ const qaExampleGroups = [
     ['qa-proof-line-coverage', 'تغطية السطور مش تغطية الفروع'],
     ['qa-proof-weakened-check', 'الاختبار نجح بعد حذف شرط منه'],
     ['qa-proof-independent-expected', 'النتيجة صارت هي المتوقَّع'],
+    [QA_CANCEL_RETRY_ID, 'إلغاء تجهيز ملف وإعادته قبل نهاية الطلب القديم'],
     ['qa-proof-test-order', 'اختبار يعتمد على حالة سابقة'],
     ['qa-proof-list-order', 'نفس السجلات بترتيب مختلف'],
     ['qa-proof-paged-list', 'العدد كامل، بس فحصنا أول صفحة'],
@@ -569,6 +570,29 @@ export function TestLevelPractice() {
         <p>هاي صياغة لتصميم اختبار؛ تشغيل الواجهة وتوثيق نتيجتها في مشروعك لسه «لم يُنفّذا».</p>
         <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب تسجيل مصدر النتيجة المتوقّعة</a>
         <BackToQaExamples id="qa-proof-independent-expected" />
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id={QA_CANCEL_RETRY_ID} className={styles.jumpTarget}>ألغى تجهيز الملف وطلبه مرة ثانية. هل الردّ القديم لسه مؤثّر؟</summary>
+        <p><strong>مثال افتراضي مستقل:</strong> الطالب يطلب تجهيز تنزيل تقرير الواجبات الاصطناعي (<bdi dir="ltr"><code>report.md</code></bdi>). الطلب <bdi dir="ltr"><code>A</code></bdi> بقي معلّقًا. ضغط «إلغاء» قبل ما يطلب التطبيق تنزيل الملف من المتصفح، وبعدين بدأ طلبًا جديدًا <bdi dir="ltr"><code>B</code></bdi> لنفس الاسم. نفترض إن القراءة القديمة ممكن تكمّل حتى بعد الإلغاء.</p>
+        <p><strong>شرط القبول قبل الفحص:</strong> لا يُطلب تنزيل من <bdi dir="ltr">A</bdi> بعد الإلغاء، ومؤشر تجهيز <bdi dir="ltr">B</bdi> يضلّ جاريًا لحد ما تنتهي محاولته. إذا نجح <bdi dir="ltr">B</bdi>، يُطلب تنزيل ملفه مرة واحدة. اسم الملف لحاله ما بيميز المحاولتين.</p>
+        <div className={styles.traceTakeaways}>
+          <h3>قارن ترتيبين في تشغيلين مستقلين بنفس بيئة الاختبار</h3>
+          <dl className={styles.concepts}>
+            <div>
+              <dt>الحالة الأولى: <bdi dir="ltr">A</bdi> يُستكمل و<bdi dir="ltr">B</bdi> لسه معلّق</dt>
+              <dd>في المثال الافتراضي، الردّ القديم ما طلب تنزيلًا، لكن واجهة التجهيز صارت «جاهز» قبل اكتمال <bdi dir="ltr">B</bdi>. وبعد اكتماله طُلب تنزيل واحد. <strong>عدد الطلبات النهائي طابق، لكن حالة التجهيز خلال الانتظار فشلت.</strong></dd>
+            </div>
+            <div>
+              <dt>الحالة الثانية: <bdi dir="ltr">B</bdi> يُستكمل أولًا ثم يصل ردّ <bdi dir="ltr">A</bdi></dt>
+              <dd>في المثال الافتراضي، طُلب تنزيل <bdi dir="ltr">B</bdi> مرة، ثم طلب الرد القديم تنزيلًا ثانيًا لنفس الاسم. <strong>شرط الإلغاء فشل بسبب طلب التنزيل المكرّر</strong> حتى لو الملفات متطابقة. عدد الطلبات مش دليل إن المتصفح حفظ الملفات بالفعل.</dd>
+            </div>
+          </dl>
+        </div>
+        <p><strong>كيف تبني الفحص؟</strong> ثبّت بيانات البداية واستخدم استجابة اصطناعية تتحكّم بوقت اكتمال كل محاولة، بدل انتظار رقم ثابت من الثواني. أخّر <bdi dir="ltr">A</bdi>، ألغِه، ابدأ <bdi dir="ltr">B</bdi>، وأفرج عن الردين بكل ترتيب على حدة. سجّل معرّف المحاولة، حالة زر التجهيز، وعدد طلبات التنزيل المرتبطة بكل محاولة بعد كل حدث. إذا جرّبت الإلغاء فقط قبل وصول أي رد، الحالتان لسه لم تُنفّذا.</p>
+        <p>الإلغاء في الواجهة لا يثبت إن المعالجة بالخادم توقّفت، ولا يعني حذف ملف سبق تنزيله. هاي خطة اختبار ونتائج افتراضية للشرح، مش نتيجة تشغيل لمشروعك.</p>
+        <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>وثّق ترتيب الإلغاء والإعادة في قالب الاختبار</a>
+        <a href="/learn/production/16#draft-case-cancelled" className={`${styles.secondary} mt-2`}>قارن مع رد اقتراح الذكاء بعد الإلغاء</a>
+        <BackToQaExamples id={QA_CANCEL_RETRY_ID} />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="qa-proof-test-order" className={styles.jumpTarget}>اختبار الأرشفة نجح في المجموعة وفشل لحاله. ليش؟</summary>

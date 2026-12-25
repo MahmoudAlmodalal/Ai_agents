@@ -1,7 +1,7 @@
 import { CollapseDraftExamples } from './CollapseDraftExamples';
 import { PRODUCTION_DRAFT_LAB_ID } from '@/src/data/productionSupplement';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { DRAFT_CASE_INDEX_ID as draftCaseIndex, AI_COMPARISON_INPUT_REVISION_ID, AI_FIRST_CARD_ID, AI_EVALUATION_WORKSHEET_ID, DRAFT_STALE_RESPONSE_ID, NO_MODEL_ATTACHMENT_ID, NO_MODEL_DECISION_ID } from '@/src/lib/productionAnchors';
+import { DRAFT_CASE_INDEX_ID as draftCaseIndex, AI_COMPARISON_INPUT_REVISION_ID, AI_FIRST_CARD_ID, AI_EVALUATION_WORKSHEET_ID, DRAFT_STALE_RESPONSE_ID, QA_CANCEL_RETRY_ID, NO_MODEL_ATTACHMENT_ID, NO_MODEL_DECISION_ID } from '@/src/lib/productionAnchors';
 import { REACT_SEARCH_PRACTICE } from '@/src/lib/readerAnchors';
 import styles from './production.module.css';
 
@@ -270,6 +270,7 @@ export function DraftReviewExample() {
           <div><dt>شو تفحص؟</dt><dd>أخّر الرد في الاختبار، وألغِ الاقتراح قبل وصوله من غير تغيير النص. خلّي الرد يوصل بعدها وتحقّق إن المراجعة ما انفتحت، وإن النص واللائحة بقوا كما هم. هذا تصميم اختبار، مش نتيجة تشغيل.</dd></div>
         </dl>
         <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق الإلغاء والرد المتأخر</a>
+        <a href={`/learn/production/15#${QA_CANCEL_RETRY_ID}`} className={`${styles.secondary} mt-2`}>راجع فحص إلغاء طلب ثم بدء طلب جديد</a>
         <DraftExampleReturn id="draft-case-cancelled" />
       </details>
       <details className={styles.releaseAnswer}>

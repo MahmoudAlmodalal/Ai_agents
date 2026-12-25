@@ -17,6 +17,7 @@ export const QA_SORT_LATE_RESULT_ID = 'qa-proof-sort-late-result';
 export const QA_SORT_STABILITY_ID = 'qa-proof-sort-tie-reload';
 export const TEST_EVIDENCE_WORKSHEET_ID = 'qa-evidence-worksheet';
 export const QA_FIRST_CARD_ID = 'qa-first-card-plan';
+export const QA_CANCEL_RETRY_ID = 'qa-proof-cancel-retry-pending';
 export const QA_ASSERTION_EXAMPLE_ID = 'qa-proof-unreached-assertion';
 export const QA_ASSERTION_GLOSSARY_ID = 'term-test-assertion';
 export const QA_LOCALE_SWITCH_ID = 'qa-proof-switch-locale-draft';
