@@ -625,6 +625,150 @@ export const topic19UxBlueprintHtml = `
     <!-- reader-example-return:ux-recovery-local-lab -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="ux-error-summary-proof">
+    <h4 id="ux-error-summary-proof" class="text-lg font-black">مختبر: ملخّص خطأين، هل كل رابط بوصل للحقل الصح؟</h4>
+    <p class="mt-2 leading-7">في نموذج قصير ممكن ننقل التركيز مباشرة للحقل الأول. لما تتوزع الأخطاء على عدة حقول، نقدر نعرض ملخّصًا فوق النموذج فيه روابط واضحة لكل خطأ، بالإضافة إلى الرسالة بجانب الحقل نفسه. في هذا النموذج التدريبي السبب فارغ والمدة ١٢، وفي ملاحظة اختيارية تبقى كما كتبها الطالب.</p>
+    <p class="mt-2 leading-7">انسخ المثال الإضافي باسم <bdi dir="ltr">error_summary_lab.html</bdi> وافتحه بمتصفح يدعم JavaScript. استخدم بيانات اصطناعية؛ لا توجد شبكة، تخزين أو تسجيل طلب. بدون JavaScript تبقى عناصر النموذج معطّلة مع رسالة واضحة.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">HTML + JS · error_summary_lab.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر ملخص الأخطاء">نسخ</button></div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="ar" dir="rtl"&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+&lt;title&gt;ملخص أخطاء النموذج · تدريب&lt;/title&gt;
+&lt;style&gt;
+  * { box-sizing: border-box; }
+  body { font: 1rem/1.6 system-ui, sans-serif; margin: 1rem;
+         background: #f5f7fb; color: #172033; }
+  main { max-width: 38rem; margin: auto; }
+  fieldset, section { min-width: 0; padding: 1rem; background: white;
+                      border: 1px solid #a5afbf; border-radius: 12px; }
+  label { display: block; font-weight: bold; margin-top: 1rem; }
+  input, button { font: inherit; min-height: 44px; padding: .5rem; }
+  input { width: 100%; border: 1px solid #6b7280; border-radius: 6px; }
+  button { background: #17427c; color: white; border: 0; border-radius: 8px;
+           margin-top: 1rem; }
+  button:disabled { background: #d4dae2; color: #394154; }
+  [aria-invalid="true"] { border: 2px solid #a32121; }
+  .error { color: #a32121; font-weight: bold; }
+  a { color: #17427c; display: inline-flex; align-items: center;
+      min-height: 44px; }
+  :focus { outline: 3px solid #a34a00; outline-offset: 2px; }
+&lt;/style&gt;
+&lt;main&gt;
+  &lt;h1&gt;فحص ملخص الأخطاء · تدريب فقط&lt;/h1&gt;
+  &lt;p&gt;هذا نموذج محلي؛ لا توجد خدمة أو حفظ.&lt;/p&gt;
+  &lt;section id="errors" aria-labelledby="error-heading" hidden&gt;
+    &lt;h2 id="error-heading" tabindex="-1"&gt;&lt;/h2&gt;
+    &lt;ul id="error-list"&gt;&lt;/ul&gt;
+  &lt;/section&gt;
+  &lt;form novalidate&gt;
+    &lt;fieldset id="controls" disabled&gt;
+      &lt;legend&gt;مسودة طلب افتراضي&lt;/legend&gt;
+      &lt;label for="reason"&gt;سبب الاستعارة&lt;/label&gt;
+      &lt;input id="reason" required aria-describedby="reason-hint"&gt;
+      &lt;p id="reason-hint"&gt;اكتب سببًا تدريبيًا.&lt;/p&gt;
+      &lt;p id="reason-error" class="error" hidden&gt;اكتب سبب الاستعارة.&lt;/p&gt;
+      &lt;label for="days"&gt;المدة (أيام)&lt;/label&gt;
+      &lt;input id="days" type="number" required min="1" max="10" step="1"
+             value="12" aria-describedby="days-hint"&gt;
+      &lt;p id="days-hint"&gt;اختر عددًا صحيحًا بين ١ و١٠.&lt;/p&gt;
+      &lt;p id="days-error" class="error" hidden&gt;صحّح المدة إلى عدد من ١ إلى ١٠.&lt;/p&gt;
+      &lt;label for="note"&gt;ملاحظة اختيارية&lt;/label&gt;
+      &lt;input id="note" value="مسودة تدريبية"&gt;
+      &lt;button type="submit"&gt;افحص الحقول&lt;/button&gt;
+    &lt;/fieldset&gt;
+  &lt;/form&gt;
+  &lt;p id="status" role="status"&gt;فعّل JavaScript للتدريب.&lt;/p&gt;
+  &lt;p&gt;مرات اجتياز الفحص المحلي: &lt;output id="count"&gt;0&lt;/output&gt;&lt;/p&gt;
+&lt;/main&gt;
+&lt;script&gt;
+  const byId = id =&gt; document.getElementById(id);
+  const reason = byId("reason");
+  const days = byId("days");
+  const fields = [reason, days];
+  const errors = byId("errors");
+  const heading = byId("error-heading");
+  const list = byId("error-list");
+  const status = byId("status");
+  let reviewing = false;
+  let passes = 0;
+  function renderErrors() {
+    const invalid = fields.filter(field =&gt;
+      field === reason ? !reason.value.trim() : !days.validity.valid);
+    list.replaceChildren();
+    for (const field of fields) {
+      const bad = invalid.includes(field);
+      const error = byId(field.id + "-error");
+      error.hidden = !bad;
+      field.setAttribute("aria-describedby",
+        field.id + "-hint" + (bad ? " " + error.id : ""));
+      if (bad) {
+        field.setAttribute("aria-invalid", "true");
+        const item = document.createElement("li");
+        const link = document.createElement("a");
+        link.href = "#" + field.id;
+        link.textContent = error.textContent;
+        link.addEventListener("click", event =&gt; {
+          event.preventDefault();
+          field.focus();
+        });
+        item.append(link);
+        list.append(item);
+      } else {
+        field.removeAttribute("aria-invalid");
+      }
+    }
+    heading.textContent = "عدد الحقول التي تحتاج تصحيحًا: " + invalid.length;
+    errors.hidden = invalid.length === 0;
+    return invalid.length;
+  }
+  for (const field of [...fields, byId("note")]) {
+    field.addEventListener("input", () =&gt; {
+      if (!reviewing) {
+        status.textContent = "المسودة تغيّرت؛ أعد الفحص.";
+        return;
+      }
+      const remaining = renderErrors();
+      status.textContent = remaining
+        ? "باقي أخطاء؛ راجع الملخص."
+        : "صحّحت الأخطاء الظاهرة؛ أعد الفحص.";
+    });
+  }
+  document.querySelector("form").addEventListener("submit", event =&gt; {
+    event.preventDefault();
+    reviewing = true;
+    if (renderErrors()) {
+      status.textContent = "";
+      heading.focus();
+      return;
+    }
+    reviewing = false;
+    byId("count").value = String(++passes);
+    status.textContent = "اجتازت القيم الفحص المحلي؛ لم يُرسل أو يُحفظ طلب.";
+  });
+  byId("controls").disabled = false;
+  status.textContent = "جاهز للفحص المحلي.";
+&lt;/script&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">جرّب المسار من لوحة المفاتيح</summary>
+      <ol class="mt-2 list-decimal list-inside space-y-2 text-sm leading-7">
+        <li>أرسل القيم الأولى: ينتقل التركيز إلى عنوان الملخّص، يظهر رابطان مختلفان وعدّاد الاجتياز صفر. اضغط Tab ثم Enter على رابط السبب: اختبر التركيز الفعلي، لا حركة الصفحة فقط.</li>
+        <li>أعد الفحص واضغط Tab مرتين ثم Enter على رابط المدة. يجب أن ينتقل التركيز إلى المدة وليس السبب. كل حقل غير صالح يحتفظ بتلميحه ويُضاف نص خطئه إلى وصفه.</li>
+        <li>صحّح المدة إلى ٨. يختفي رابط المدة وخطؤها ويبقى رابط السبب وتلميح المدة. لا ينتقل التركيز عند التصحيح؛ الملاحظة تبقى.</li>
+        <li>صحّح السبب. يختفي الملخّص لما ما يبقى أخطاء؛ العدّاد يظل صفرًا إلى أن تعيد الفحص صراحةً. بعد الفحص يظهر اجتياز محلي واحد، لا رقم طلب ولا ادعاء حفظ. غيّر قيمة بعده وتأكد أن الرسالة لا تظل تؤكد فحص المسودة القديمة.</li>
+      </ol>
+    </details>
+    <p class="mt-2 leading-7">في <bdi dir="ltr">docs/UX_BLUEPRINT.md</bdi> سجّل الحالة الابتدائية، رابط الخطأ، الحقل المتوقع والفعلي، الوصف قبل وبعد التصحيح، وهل بقيت القيم. وجود النص ونجاح التركيز والوصف البرمجي لا يثبتان ما نطق به قارئ شاشة فعلي ولا تطابق كل المتصفحات أو الحفظ. الاختبار الحقيقي في مشروعك يحتاج رحلة مستقلة.</p>
+    <div class="mt-2 flex flex-wrap gap-3">
+      <a href="#ux-recovery-local-lab" class="inline-flex min-h-11 items-center underline">راجع تعافي النموذج القصير</a>
+      <a href="/learn/production/15#qa-proof-error-summary-destination" class="inline-flex min-h-11 items-center underline">اربط المثال بفحص QA لوجهة روابط الأخطاء</a>
+    </div>
+    <!-- reader-example-return:ux-error-summary-proof -->
+  </section>
+
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="ux-form-snapshot-proof">
     <h4 id="ux-form-snapshot-proof" class="text-lg font-black">الحقل ظاهر، بس هل قيمته موجودة في بيانات النموذج؟</h4>
     <p class="mt-2 leading-7">في نموذج تدريبي لتعديل عنوان سجل، نحتاج عرض معرّف السجل والمالك بدون السماح بتعديلهما في الواجهة. افترض أن عقد المثال يسمح بتعديل <code dir="ltr">title</code> فقط. عند الانتظار قد نجمّد حقول النموذج لمنع التحرير. إذا أخذنا <code dir="ltr">FormData</code> بعد تعطيلها فقد تختفي القيم من البيانات، رغم أنها ما زالت ظاهرة على الشاشة.</p>
@@ -1230,7 +1374,7 @@ export const t07Entries: TopicItem[] = [
     contentTypes: ['diagram', 'prompt', 'code', 'checklist'],
     diagramCount: 1,
     promptCount: 1,
-    codeSnippetCount: 5,
+    codeSnippetCount: 6,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic19UxBlueprintHtml),
     htmlContent: topic19UxBlueprintHtml,

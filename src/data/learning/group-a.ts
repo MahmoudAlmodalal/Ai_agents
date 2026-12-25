@@ -68,7 +68,7 @@ for (const slug of ['state-diagram', 'github-docs-collaboration']) {
   LEARNING_CONTENT_GROUP_A[slug].contentVersion = 3;
 }
 LEARNING_CONTENT_GROUP_A['conceptual-domain-model'].contentVersion = 4;
-LEARNING_CONTENT_GROUP_A['ux-blueprint'].contentVersion = 6;
+LEARNING_CONTENT_GROUP_A['ux-blueprint'].contentVersion = 7;
 LEARNING_CONTENT_GROUP_A['plantuml'].contentVersion = 4;
 LEARNING_CONTENT_GROUP_A['use-case-diagram'].contentVersion = 5;
 LEARNING_CONTENT_GROUP_A['git-project-docs'].contentVersion = 6;
