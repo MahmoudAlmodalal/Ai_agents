@@ -1548,7 +1548,12 @@ test.describe('production offline bundles', () => {
     await expect(fresh.locator('.code-container').filter({ hasText: 'Illustrative JSON placeholders — not runnable' })).toContainText('PLACEHOLDER_VERIFIED_EXECUTABLE');
     await expect(fresh.getByText('اخترت المسار اليدوي', { exact: true })).toBeVisible();
     await expect(fresh.locator('.learning-activities')).toContainText('Not Run لا يلغي المخرج اليدوي');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '5');
+    const authority=fresh.locator('#mcp-result-authority-proof').locator('..');
+    await authority.locator('summary').press('Enter');
+    await expect(authority.getByLabel('نتائج تفويض رد الأداة المتوقعة')).toContainText('claimed: approval-required');
+    await expect(authority.locator('pre code')).toContainText('proposal != approved');
+    await expect(authority).toContainText('مش كاشفًا عامًا لحقن التعليمات');
   });
 
   test('the saved Stitch lesson shows scoped, non-live connection configuration', async ({ page, context }) => {
