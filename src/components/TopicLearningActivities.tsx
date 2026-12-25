@@ -207,18 +207,23 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
 
   function updateRating(criterionId: string, ratingId: string | null) {
     if (!ready) return;
-    const nextRatings = { ...ratings };
+    // Read the current local record at the point of the explicit edit. A
+    // rendered view can be stale when another tab's notification was missed.
+    // Apply just this criterion's change, preserving the others and their
+    // timestamps. This is not a cross-tab transaction or conflict lock.
+    const latestRecord = getPracticalAssessment(topic.slug).record;
+    const previousRatings = currentRubricRatings(latestRecord, content);
+    const nextRatings = { ...previousRatings };
     if (ratingId) nextRatings[criterionId] = ratingId;
     else delete nextRatings[criterionId];
     const assessment = content.practicalAssessment;
     const criteria = assessment.criteria.map((criterion) => ({ criterionId: criterion.id, criterionVersion: criterion.version }));
     const versionById = new Map(criteria.map((criterion) => [criterion.criterionId, criterion.criterionVersion]));
-    const previousRatings = currentRubricRatings(practicalRecord, content);
     const now = new Date().toISOString();
     const versionedRatings = Object.entries(nextRatings).flatMap(([id, selected]) => {
       const criterionVersion = versionById.get(id);
       if (criterionVersion === undefined) return [];
-      const previous = practicalRecord?.ratings.find((item) => item.criterionId === id
+      const previous = latestRecord?.ratings.find((item) => item.criterionId === id
         && item.criterionVersion === criterionVersion && item.scaleId === assessment.scale.id
         && item.scaleVersion === assessment.scale.version && previousRatings[id] === selected);
       return [{
@@ -238,7 +243,7 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
       scaleVersion: assessment.scale.version,
       criteria,
       ratings: versionedRatings,
-      history: practicalRecord?.history ?? [],
+      history: latestRecord?.history ?? [],
       updatedAt: now,
       selfAssessment: true,
       previewOnly: !rubricPolicyEnabled,
