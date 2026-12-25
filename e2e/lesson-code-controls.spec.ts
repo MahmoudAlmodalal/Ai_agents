@@ -202,3 +202,75 @@ test('four denied clipboard panels identify their own file and close independent
   await expect(panel).toBeHidden();
   await expect(blocks.nth(0).locator('pre code')).toBeVisible();
 });
+
+for (const result of ['resolve', 'reject'] as const) {
+  test('held Enter stays one authored write and a fresh retry clears its prior success while pending (' + result + ')', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.addInitScript(() => {
+      const writes: string[] = [];
+      Reflect.set(window, 'authoredRepeatWrites', writes);
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText: (text: string) => {
+        writes.push(text);
+        return new Promise<void>((resolve, reject) => {
+          Reflect.set(window, 'settleAuthoredRepeat', (outcome: string) => {
+            if (outcome === 'resolve') resolve();
+            else reject(new Error('Blocked'));
+          });
+        });
+      } } });
+    });
+    await page.goto('/learn/backend-architecture-api-contracts#api-file-byte-contract-proof');
+    const source = page.locator('.topic-authored-html[data-code-copy-ready]');
+    const lab = source.getByRole('region', { name: 'مختبر: اسم ملف JSON مش دليل على محتواه' });
+    const copy = lab.getByRole('button', { name: 'نسخ مختبر عقد الملف', exact: true });
+    const expected = await lab.locator('pre code').textContent();
+    const status = page.getByRole('status', { name: 'حالة نسخ كود الدرس', exact: true });
+    const writes = () => page.evaluate(() => Reflect.get(window, 'authoredRepeatWrites'));
+    const settle = (outcome: string) => page.evaluate(outcome => Reflect.get(window, 'settleAuthoredRepeat')(outcome), outcome);
+    await expect(copy).toBeEnabled();
+    await copy.focus();
+    await page.keyboard.down('Enter');
+    try {
+      await expect(status).toContainText('بانتظار استجابة الحافظة');
+      expect(await writes()).toEqual([expected]);
+      await page.keyboard.down('Enter');
+      expect(await writes()).toEqual([expected]);
+      await settle('resolve');
+      await expect(copy).toHaveClass(/copied/);
+      await expect(copy).toBeEnabled();
+      await expect(copy).toBeFocused();
+      // The same key is STILL down after the browser's promise settled.
+      await page.keyboard.down('Enter');
+      expect(await writes()).toEqual([expected]);
+      await expect(status).toBeEmpty();
+    } finally {
+      await page.keyboard.up('Enter');
+    }
+    await expect(copy).toHaveClass(/copied/);
+    await copy.press('Enter');
+    await expect(status).toContainText('بانتظار استجابة الحافظة');
+    await expect(copy).not.toHaveClass(/copied/);
+    await expect(copy).not.toContainText('تم النسخ');
+    await expect(copy).toHaveAttribute('aria-disabled', 'true');
+    expect(await writes()).toEqual([expected, expected]);
+    await settle(result);
+    await expect(copy).toBeEnabled();
+    await expect(copy).toBeFocused();
+    await expect(status).toBeEmpty();
+    if (result === 'resolve') {
+      await expect(copy).toHaveClass(/copied/);
+      await expect(lab.locator('.manual-code-copy')).toHaveCount(0);
+    } else {
+      await expect(copy).not.toHaveClass(/copied/);
+      const panel = lab.locator('.manual-code-copy');
+      await expect(panel).toBeVisible();
+      await panel.getByRole('button', {name: /^تحديد الكود للنسخ:/}).press('Enter');
+      expect(await page.evaluate(() => window.getSelection()?.toString())).toBe(expected);
+      await panel.getByRole('button', {name: /^إغلاق مساعدة نسخ الكود:/}).press('Escape');
+      await expect(copy).toBeFocused();
+      await expect(panel).toHaveCount(0);
+    }
+    expect(await writes()).toEqual([expected, expected]);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  });
+}

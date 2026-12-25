@@ -193,6 +193,12 @@ export function TopicHtmlContent({ html, topic }: { html: string; topic: Pick<To
     // write from completing out of order and replacing the learner's clipboard.
     const buttons = [...event.currentTarget.querySelectorAll('.copy-btn:not([aria-disabled])')];
     for (const control of buttons) control.setAttribute('aria-disabled', 'true');
+    // A new attempt is pending, not a continuation of an earlier success.
+    const previousFeedback = resetTimers.current.get(button);
+    if (previousFeedback) clearTimeout(previousFeedback);
+    resetTimers.current.delete(button);
+    if (button.dataset.originalCopyLabel !== undefined) button.textContent = button.dataset.originalCopyLabel;
+    button.classList.remove('copied');
     const attempt = Symbol();
     copyAttempts.current.set(button, attempt);
     const stillCurrent = () => !!root.current?.contains(button) && copyAttempts.current.get(button) === attempt;
@@ -247,6 +253,13 @@ export function TopicHtmlContent({ html, topic }: { html: string; topic: Pick<To
         className="topic-authored-html prose dark:prose-invert max-w-none text-right"
         onClick={handleCopy}
         onKeyDown={(event) => {
+          // Key repeat can outlive a clipboard promise. Only a fresh activation
+          // may start another write or trigger a manual copy action.
+          const action = (event.target as Element).closest('.copy-btn, .manual-code-select, .manual-code-close');
+          if (event.key === 'Enter' && event.repeat && action && event.currentTarget.contains(action)) {
+            event.preventDefault();
+            return;
+          }
           if (event.key !== 'Escape' || event.nativeEvent.isComposing ||
               event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
           const panel = (event.target as Element).closest('.manual-code-copy');
