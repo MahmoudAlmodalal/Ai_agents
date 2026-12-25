@@ -1095,6 +1095,22 @@ export const topic40ApiArchitectureHtml = `
     </div>
   </div>
 
+  <section aria-labelledby="api-field-update-contract" class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5">
+    <h3 id="api-field-update-contract" class="text-lg font-black">قرّر معنى تحديث الحقل قبل كتابة المسار</h3>
+    <p class="mt-2 leading-7">إذا واجهة مشروعك بتسمح بتعديل سجل، وثّق في <code dir="ltr">docs/API_CONTRACTS.md</code> هل الطلب يستبدل السجل كاملًا أم يغيّر الحقول المحدّدة فقط. اسم الطريقة لحاله ما بيحدد كل قواعد العقد، ولا تضف مسارًا غير معتمد إلى BorrowHub.</p>
+    <dl class="mt-3 space-y-2">
+      <div class="rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><dt class="font-bold">الحقول غير المرسلة</dt><dd class="mt-1 leading-7">إذا العقد تعديل جزئي، حدّد هل غياب الحقل يعني إبقاء قيمته. القيمة الفارغة أو <bdi dir="ltr"><code>null</code></bdi> إلها معنى منفصل لازم يكون موثّقًا، خصوصًا للحقل الإلزامي.</dd></div>
+      <div class="rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><dt class="font-bold">نسخة السجل</dt><dd class="mt-1 leading-7">حدّد سلوك الطلب المبني على إصدار قديم، حتى لو عدّل حقلًا مختلفًا. إذا قارنت إصدار السجل كاملًا، قد ترفضه وتطلب المراجعة؛ لا تلغِ التحقق لتجعل الطلب ينجح.</dd></div>
+      <div class="rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><dt class="font-bold">معيار قبول قابل للقراءة</dt><dd class="mt-1 leading-7">في سجل اصطناعي، ثبّت تعديل الحقل الأول ثم جرّب طلب الحقل الثاني واقرأ السجل نفسه بعد كل محاولة. قارن القيمتين، لا آخر حقل أو رمز النجاح وحده. اختبر تداخل الكتابات وتعديل الحقل نفسه بشكل مستقل.</dd></div>
+    </dl>
+    <p class="mt-2 text-sm leading-7">هذه خطة لتحديد العقد قبل تنفيذ الخادم، مش نتيجة اختبار. في الموضوع 45 راجع فحص الطلب والقراءة والعرض؛ ومحاضرة الإنتاج 14 فيها محاكاة محلية لاستبدال سجل قديم مقابل تعديل حقل واحد.</p>
+    <div class="mt-2 flex flex-wrap gap-2">
+      <a href="/learn/frontend-backend-integration#integration-field-update-check" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">انتقل لفحص تحديث حقلين في موضوع 45</a>
+      <a href="/learn/production/14#integration-field-patch-sequence" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">جرّب مقارنة الحفظ في محاضرة 14 (على الموقع عند الاتصال)</a>
+    </div>
+    <!-- reader-example-return:api-field-update-contract -->
+  </section>
+
   <!-- 2. Standardized Request & Response Specifications -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">2. معايير الطلبات والاستجابات الموحدة (Standardized Envelopes)</h3>

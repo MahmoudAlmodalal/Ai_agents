@@ -307,6 +307,22 @@ export const topic45FrontendApiHtml = `
     <p class="mt-3 text-sm leading-7"><a href="https://www.rfc-editor.org/rfc/rfc9110.html#name-409-conflict" target="_blank" rel="noopener noreferrer" class="font-bold underline">معنى تعارض 409</a> · <a href="https://www.rfc-editor.org/rfc/rfc9110.html#name-422-unprocessable-content" target="_blank" rel="noopener noreferrer" class="font-bold underline">معنى 422</a> · <a href="https://www.w3.org/WAI/WCAG22/Understanding/error-identification.html" target="_blank" rel="noopener noreferrer" class="font-bold underline">تحديد الخطأ في W3C</a>.</p>
   </section>
 
+  <section aria-labelledby="integration-field-update-check" class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5">
+    <h3 id="integration-field-update-check" class="text-lg font-black">فحص التكامل: هل بقي الحقل الذي لم تعدّله؟</h3>
+    <p class="mt-2 leading-7">إذا فتح الطالب نفس الواجب بتبويبين وعدّل كل تبويب حقلًا مختلفًا، اقرأ عقد التعديل قبل الاختبار. إرسال النموذج القديم كله قد يرجّع الحقل الأول لقيمته القديمة إذا كانت الخدمة تقبل الاستبدال بدون فحص الإصدار. عقد الإصدار الكامل قد يرفض المحاولة بدل الدمج؛ إذا كان الرفض متوقعًا، سجّل أن المحاولة الثانية لم تُحفظ، وأن فحص شرط التعارض نجح فقط إذا تأكّد الرفض الصحيح وبقي التعديل الأول محفوظًا.</p>
+    <ol class="mt-3 list-decimal space-y-2 ps-6 leading-7">
+      <li>في بيئة اختبار مأذون بها، سجّل معرّف سجل اصطناعي ونسخة البداية والحقول الأصلية. احفظ تعديل التبويب الأول، واقرأ الحقلين من نفس السجل.</li>
+      <li>أرسل التعديل الثاني وفق العقد. سجّل الحقول المرسلة فعلًا ونسخة السجل إن طلبها العقد. اقرأ الحقلين مجدّدًا؛ وافصل ما حفظته الخدمة عمّا ظهر على الشاشة وما بقي مسودة.</li>
+      <li>لا تعتبر نجاح الموعد وحده دليل بقاء العنوان. إذا العقد رفض الإصدار القديم، وثّق الرفض والقيم المقروءة ثم المراجعة، بدون إعادة إرسال تلقائية. فحص تداخل الكتابات أو تعديل الحقل نفسه مستقلّ.</li>
+    </ol>
+    <p class="mt-2 text-sm leading-7">وثّق لكل حقل المتوقع والمشاهد في <code dir="ltr">docs/FRONTEND_API_INTEGRATION.md</code>، على نفس الإصدار ونفس السجل. هذا تصميم فحص، النتيجة «لم يُنفّذ» إلى أن تشغّله. محاكاة المحاضرة تقارن نموذجين في الذاكرة فقط، وليست اختبار API مشروعك.</p>
+    <div class="mt-2 flex flex-wrap gap-2">
+      <a href="/learn/backend-architecture-api-contracts#api-field-update-contract" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">ارجع لتعريف عقد تحديث الحقول في موضوع 40</a>
+      <a href="/learn/production/14#integration-field-patch-sequence" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">افتح تجربة الحقلين في محاضرة 14 (على الموقع عند الاتصال)</a>
+    </div>
+    <!-- reader-example-return:integration-field-update-check -->
+  </section>
+
   <div class="content-block mt-8" role="region" aria-labelledby="uncertain-write-title">
     <h3 id="uncertain-write-title" class="text-xl font-black mb-3">انقطع الاتصال بعد الإرسال: هل سجّل الخادم الطلب؟</h3>
     <p class="leading-8">في مثال افتراضي من BorrowHub، أرسل الطالب طلب إعارة عبر <code dir="ltr">POST /api/v1/loans</code> ولم يصل الرد قبل انتهاء المهلة. قد يكون الخادم سجّل الطلب وضاع الرد، أو قد لا يكون الطلب وصل إليه. انتهاء المهلة لا يثبت أن الحفظ فشل.</p>

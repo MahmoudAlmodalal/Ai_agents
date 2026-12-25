@@ -122,4 +122,4 @@ export const LEARNING_CONTENT_GROUP_B_13: Record<string, TopicLearningContent> =
 
 LEARNING_CONTENT_GROUP_B_13['python-backend-foundation'].contentVersion = 5;
 LEARNING_CONTENT_GROUP_B_13['postgresql-database-setup'].contentVersion = 7;
-LEARNING_CONTENT_GROUP_B_13['backend-architecture-api-contracts'].contentVersion = 6;
+LEARNING_CONTENT_GROUP_B_13['backend-architecture-api-contracts'].contentVersion = 7;

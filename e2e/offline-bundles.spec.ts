@@ -477,7 +477,9 @@ test.describe('production offline bundles', () => {
     await page.goto(route);
     await waitForController(page);
     await saveCurrentTopic(page);
-    expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
+    const savedBundle = await activeBundle(page, slug);
+    expect(savedBundle?.manifest.complete).toBe(true);
+    expect(savedBundle?.payload.contentVersion).toBe(5);
     await page.close();
     await context.setOffline(true);
     const fresh = await context.newPage();
@@ -493,8 +495,13 @@ test.describe('production offline bundles', () => {
     await disclosure.press('Enter');
     await expect(disclosure).toBeFocused();
     await expect(types).toContainText('لا تمسح حقلاً صالحاً');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '5');
 
+    const patchExample = fresh.getByRole('region', { name: 'فحص التكامل: هل بقي الحقل الذي لم تعدّله؟' });
+    await expect(patchExample).toContainText('المحاولة الثانية لم تُحفظ');
+    await expect(patchExample).toContainText('النتيجة «لم يُنفّذ»');
+    await expect(patchExample.getByRole('link', { name: 'افتح تجربة الحقلين في محاضرة 14 (على الموقع عند الاتصال)' })).toHaveAttribute('href', '/learn/production/14#integration-field-patch-sequence');
+    await expect(patchExample.getByRole('link', { name: 'ارجع لتعريف عقد تحديث الحقول في موضوع 40' })).toHaveAttribute('href', '/learn/backend-architecture-api-contracts#api-field-update-contract');
     const replay = fresh.locator('#api-replay-key-proof').locator('..');
     await replay.locator('summary').press('Enter');
     await expect(replay.locator('details')).toContainText('المفتاح الجديد قد ينشئ عملية ثانية');
@@ -2094,7 +2101,9 @@ test.describe('production offline bundles', () => {
     await page.goto(route);
     await waitForController(page);
     await saveCurrentTopic(page);
-    expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
+    const savedBundle = await activeBundle(page, slug);
+    expect(savedBundle?.manifest.complete).toBe(true);
+    expect(savedBundle?.payload.contentVersion).toBe(7);
     await page.close();
 
     await context.setOffline(true);
@@ -2124,8 +2133,12 @@ test.describe('production offline bundles', () => {
     await expect(noBody).toContainText('فشل تحليل نص فارغ لا يعني أن الحفظ فشل');
     await expect(noBody).toContainText('هذه تجربة تفسير الرد، لا اختبار حفظ حقيقي');
     await expect(noBody.locator('pre')).toContainText("if (response.status === 204) return { kind: 'saved-no-body' };");
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '6');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '7');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+    const patchExample = fresh.getByRole('region', { name: 'قرّر معنى تحديث الحقل قبل كتابة المسار' });
+    await expect(patchExample).toContainText('قارن القيمتين');
+    await expect(patchExample.getByRole('link', { name: 'جرّب مقارنة الحفظ في محاضرة 14 (على الموقع عند الاتصال)' })).toHaveAttribute('href', '/learn/production/14#integration-field-patch-sequence');
+    await expect(patchExample.getByRole('link', { name: 'انتقل لفحص تحديث حقلين في موضوع 45' })).toHaveAttribute('href', '/learn/frontend-backend-integration#integration-field-update-check');
     const review = fresh.locator('#api-request-contract-proof').locator('..');
     await review.locator('summary').press('Enter');
     await expect(review.locator('details')).toContainText('كل رفض ينتج');

@@ -183,6 +183,10 @@ export function IntegrationReviewTemplate() {
       <h3 id={INTEGRATION_FIELD_PATCH_ID} tabIndex={-1} className={styles.jumpTarget}>حقلان من تبويبين: شو بضيع لما تحفظ سجلًا قديمًا؟</h3>
       <FieldUpdateComparison />
       <a href={`#${INTEGRATION_BLANK_ID}`} className={`${styles.secondary} no-print`}>وثّق نتيجة كل حقل في القالب الفارغ</a>
+      <div className={styles.evidenceSheetActions}>
+        <a href="/learn/backend-architecture-api-contracts#api-field-update-contract" className={styles.secondary}>ارجع لعقد تحديث الحقل في موضوع 40</a>
+        <a href="/learn/frontend-backend-integration#integration-field-update-check" className={styles.secondary}>ارجع لخطة فحص التكامل في موضوع 45</a>
+      </div>
       <ReturnToExample target={INTEGRATION_FIELD_PATCH_ID} />
     </section>
     <section className={styles.traceTakeaways} aria-labelledby="integration-no-content-edit">
