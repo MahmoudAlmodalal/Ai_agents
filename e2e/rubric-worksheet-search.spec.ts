@@ -13,6 +13,7 @@ test('home lookup of a blank rubric worksheet bypasses full search and preserves
   page.on('download',()=>downloads++);
   await page.goto('/');
   const opener=page.getByRole('button',{name:'البحث',exact:true});
+  await expect(opener).toBeEnabled();
   await opener.press('Enter');
   const field=page.getByRole('searchbox',{name:'ابحث في المواضيع',exact:true});
   const result=page.locator('#shared-resource-search-result');

@@ -1,6 +1,6 @@
 'use client';
 
-import { matchSharedTrainingResource, matchRubricWorksheetFilename } from '@/src/utils/searchUtils';
+import { matchSharedTrainingResource, matchRubricWorksheetFilename, matchRubricPrintFilename } from '@/src/utils/searchUtils';
 
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import Link from 'next/link';
@@ -66,7 +66,8 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups, lectures
   }
 
   const exactAddress = !query.trim() ? matchCurrentRecoveryPath(failedPath, topics, prompts, aliases, lectures) : null;
-  const rubricResource = matchRubricWorksheetFilename(query, topics);
+  const rubricPrintResource = matchRubricPrintFilename(query, topics);
+  const rubricResource = matchRubricWorksheetFilename(query, topics) ?? rubricPrintResource;
   const sharedResource = matchSharedTrainingResource(query);
   const blankResource = rubricResource ?? sharedResource;
   const promptLookup = blankResource ? null : matchPromptRecovery(query, prompts);
@@ -80,7 +81,7 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups, lectures
   const showExamples = ready && Boolean(query.trim()) && !blankResource && !promptLookup && !lectureLookup && !supplementLookup && !labLookup && !legacyGroup && results.length === 0;
   const canExpand = !legacyGroup && results.length > MAX_SHOWN;
   const shownResults = legacyGroup || expanded ? results : results.slice(0, MAX_SHOWN);
-  const status = rubricResource ? 'لقينا ورقة دليل تقييم ذاتي فارغة من معايير الموضوع، مش تقييمًا محفوظًا أو ملف مشروع. الرابط يفتح المعايير بدون تنزيل تلقائي.' : sharedResource ? 'لقينا قالب تدريب عام فارغ من فهرس المواد، مش درس أو ملف مشروع جاهز. الرابط يفتح الشرح بدون تنزيل تلقائي.' : promptLookup
+  const status = rubricPrintResource ? 'لقينا نسخة HTML فارغة للطباعة من معايير الموضوع، مش Markdown للتحرير ولا تقييمًا محفوظًا. الرابط يفتح خيار الطباعة بدون تنزيل تلقائي.' : rubricResource ? 'لقينا ورقة دليل تقييم ذاتي فارغة من معايير الموضوع، مش تقييمًا محفوظًا أو ملف مشروع. الرابط يفتح المعايير بدون تنزيل تلقائي.' : sharedResource ? 'لقينا قالب تدريب عام فارغ من فهرس المواد، مش درس أو ملف مشروع جاهز. الرابط يفتح الشرح بدون تنزيل تلقائي.' : promptLookup
     ? (promptLookup.prompt ? 'لقينا البرومبت في المكتبة. الرابط بيفتح نسخته المنشورة هون.' : 'لم نجد برومبت منشورًا بهذا الرابط. افتح مكتبة البرومبتات وابحث بالعنوان.')
     : lectureLookup
     ? (lecture ? 'لقينا المحاضرة في مسار الإنتاج. ترقيمها منفصل عن المواضيع الأساسية.' : 'لم نجد محاضرة إنتاج بهذا الرقم. فهرس المحاضرات المنشورة فيه المحاضرات ١٤–٢٠.')

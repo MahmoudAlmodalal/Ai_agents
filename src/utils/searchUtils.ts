@@ -132,6 +132,20 @@ export function matchRubricWorksheetFilename<T extends { slug: string; number: s
   return matches.length === 1 ? matches[0] : null;
 }
 
+/** Exact published printable rubric name or archive-relative path only.
+ * The server projects names from authored criteria, not learner records. */
+export function matchRubricPrintFilename<T extends { slug:string; number:string; title:string; rubricPrintFilename?:string }>(input:string,topics:readonly T[]){
+  const name=normalizePastedFilename(input);
+  if(!name)return null;
+  const matches=topics.flatMap(topic=>{
+    const filename=topic.rubricPrintFilename;
+    if(!/^[a-z0-9-]+$/.test(topic.slug)||filename!=='rubric-evidence-'+topic.slug+'-print.html')return [];
+    const path='course/topics/'+topic.slug+'/'+filename;
+    return name===filename||name===path?[{filename,path,href:'/learn/'+topic.slug+'#'+READER_ANCHORS.rubricPrint,title:'نسخة الطباعة للموضوع '+topic.number,topic}]:[];
+  });
+  return matches.length===1?matches[0]:null;
+}
+
 /** Match only the unique published filename, not a pasted path or arbitrary URL. */
 export function matchLabDownloadFilename<T extends { labDownloadFilename?: string; localLabAnchor?: string }>(input: string, topics: readonly T[]) {
   const name = normalizePastedFilename(input);

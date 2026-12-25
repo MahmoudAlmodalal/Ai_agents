@@ -1,5 +1,5 @@
 import { READER_ANCHORS } from '@/src/lib/readerAnchors';
-import { normalizePastedFilename } from '@/src/utils/searchUtils';
+import { normalizePastedFilename, matchRubricPrintFilename } from '@/src/utils/searchUtils';
 
 export type SavedTrainingFile = { filename: string; anchor: string; kind?: 'diagram' | 'rubric' | 'rubric-print' };
 type SavedTrainingFileLink = SavedTrainingFile & { dataUrl: string };
@@ -20,15 +20,8 @@ export function matchSavedCatalogTrainingFile(input:string,catalog:readonly Save
 /** The authored print format is separate from Markdown. Its complete ZIP
  * path is guidance only; a cached result still needs the exact native link. */
 export function matchSavedRubricPrintFilename<T extends {slug:string;number:string;title:string;rubricPrintFilename?:string}>(input:string,topics:readonly T[]){
-  const name=normalizePastedFilename(input);
-  if(!name)return null;
-  const matches=topics.flatMap(topic=>{
-    const filename=topic.rubricPrintFilename;
-    if(!/^[a-z0-9-]+$/.test(topic.slug)||filename!=='rubric-evidence-'+topic.slug+'-print.html')return [];
-    const path='course/topics/'+topic.slug+'/'+filename;
-    return name===filename||name===path?[{filename,path,href:'/learn/'+topic.slug+'#'+READER_ANCHORS.rubricPrint,topic}]:[];
-  });
-  return matches.length===1?matches[0]:null;
+  const match=matchRubricPrintFilename(input,topics);
+  return match?{filename:match.filename,path:match.path,href:match.href,topic:match.topic}:null;
 }
 
 /** Check the known scriptless print-file shape in an inert template. This is

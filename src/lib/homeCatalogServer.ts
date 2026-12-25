@@ -7,6 +7,7 @@ import { includedLocalLabs } from '@/src/data/localLabs';
 import { diagramDownloadFiles } from '@/src/data/diagramDownloadLookup';
 import { includedDiagramSourceExercises } from '@/src/data/diagramSourceExercises';
 import { getTopicLearningContent } from '@/src/lib/learningContent';
+import { rubricPrintFilename } from '@/src/lib/rubricPrintSheet';
 import { rubricEvidenceWorksheet } from '@/src/lib/rubricEvidenceWorksheet';
 import { toHomeCatalogTopic, type HomeCatalogTopic } from '@/src/lib/homeCatalog';
 
@@ -36,6 +37,6 @@ export function homeCatalogTopicsWithLabs(topics: readonly TopicItem[]): HomeCat
     const labDownloadFilename = filenames.get(topic.slug);
     const diagramFiles = diagramDownloadFiles(topic);
     const rubricFilename = rubricWorksheetFilename(topic);
-    return { ...projected, ...(rubricFilename ? { rubricWorksheetFilename: rubricFilename } : {}), ...(localLabAnchor ? { localLabAnchor } : {}), ...(labDownloadFilename ? { labDownloadFilename } : {}), ...(diagramSourceAnchor ? { diagramSourceAnchor } : {}), ...(diagramFiles.length ? { diagramDownloadFiles: diagramFiles } : {}) };
+    return { ...projected, ...(rubricFilename ? { rubricWorksheetFilename: rubricFilename, rubricPrintFilename: rubricPrintFilename(topic.slug) } : {}), ...(localLabAnchor ? { localLabAnchor } : {}), ...(labDownloadFilename ? { labDownloadFilename } : {}), ...(diagramSourceAnchor ? { diagramSourceAnchor } : {}), ...(diagramFiles.length ? { diagramDownloadFiles: diagramFiles } : {}) };
   });
 }

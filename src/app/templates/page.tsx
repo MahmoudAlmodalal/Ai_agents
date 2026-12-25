@@ -1,3 +1,4 @@
+import { rubricPrintFilename } from '@/src/lib/rubricPrintSheet';
 import { referencePromptRoute } from '@/src/data/referencePromptRoutes';
 import { getPromptLibraryRecord } from '@/src/lib/promptLibrary';
 import { getAllTopics } from '@/src/lib/topicRegistry';
@@ -64,7 +65,7 @@ const relatedReferenceDrafts: Partial<Record<Parameters<typeof referenceCardId>[
 export default function TemplatesPage() {
   const rubricTopics = getAllTopics().flatMap(topic => {
     const worksheet = rubricEvidenceWorksheet(topic, getTopicLearningContent(topic.slug));
-    return worksheet ? [{ slug: topic.slug, title: topic.title, number: topic.number, rubricWorksheetFilename: worksheet.filename }] : [];
+    return worksheet ? [{ slug: topic.slug, title: topic.title, number: topic.number, rubricWorksheetFilename: worksheet.filename, rubricPrintFilename: rubricPrintFilename(topic.slug) }] : [];
   });
   return <div className="min-h-screen bg-[var(--bg-body)] px-4 py-10 sm:px-6 lg:px-8" dir="rtl">
     <div className="mx-auto max-w-6xl">

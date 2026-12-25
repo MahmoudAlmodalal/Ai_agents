@@ -1,7 +1,7 @@
 'use client';
 
 import { PRODUCTION_SUPPLEMENT_DIRECTORY_PATH } from '@/src/data/productionSupplement';
-import { matchDiagramDownloadFilename, matchLabDownloadFilename, matchProductionSupplementFilename, matchSharedTrainingResource, matchRubricWorksheetFilename } from '@/src/utils/searchUtils';
+import { matchDiagramDownloadFilename, matchLabDownloadFilename, matchProductionSupplementFilename, matchSharedTrainingResource, matchRubricWorksheetFilename, matchRubricPrintFilename } from '@/src/utils/searchUtils';
 
 import React from 'react';
 import { Search, HeartCrack, ArrowLeft, BookOpen, Eye, Route, Compass, Layers, Sparkles, GraduationCap } from 'lucide-react';
@@ -333,7 +333,8 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
   const labNumberUnavailable = requestedLabNumber !== null && !(requestedLabTopic?.localLabAnchor || requestedLabTopic?.diagramSourceAnchor);
   const lectureNumber = parseProductionLectureNumber(searchQuery);
   const requestedSupplement = matchProductionSupplementFilename(searchQuery);
-  const rubricResource = React.useMemo(() => matchRubricWorksheetFilename(searchQuery, TOPICS), [searchQuery, TOPICS]);
+  const rubricPrintResource = React.useMemo(() => matchRubricPrintFilename(searchQuery, TOPICS), [searchQuery, TOPICS]);
+  const rubricResource = React.useMemo(() => matchRubricWorksheetFilename(searchQuery, TOPICS), [searchQuery, TOPICS]) ?? rubricPrintResource;
   const sharedResource = matchSharedTrainingResource(searchQuery);
   const blankResource = rubricResource ?? sharedResource;
   const requestedProductionLecture = requestedSupplement ?? productionLectures.find(item => item.number === lectureNumber);
@@ -1016,6 +1017,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
         filteredCount={searchIncomplete ? null : filteredTopics.length}
         hasSharedResource={Boolean(sharedResource)}
         hasRubricWorksheet={Boolean(rubricResource)}
+        hasRubricPrint={Boolean(rubricPrintResource)}
         hasProductionLecture={Boolean(productionLecture && !requestedSupplement)}
         hasProductionSupplement={Boolean(productionLecture && requestedSupplement)}
         searchQuery={searchQuery}
@@ -1123,7 +1125,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
               )}
               {searchQuery.trim().length > 0 && (
                 <span className="min-w-0 break-all rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-2.5 py-1 font-semibold text-[var(--text-main)]">
-                  {rubricResource ? 'بحث باسم ورقة دليل التقييم' : sharedResource ? 'بحث باسم قالب عام' : requestedSupplement ? 'بحث باسم ملف مختبر إضافي' : requestedProductionLecture ? 'بحث برقم محاضرة الإنتاج' : requestedLabFile ? 'بحث باسم ملف التدريب' : requestedDiagramFile ? 'بحث باسم مصدر المخطط' : requestedLabNumber !== null ? (requestedLabTopic?.diagramSourceAnchor ? 'بحث برقم تمرين المصدر' : 'بحث برقم المختبر') : requestedAddress !== null ? 'بحث برابط درس' : requestedLesson === null ? 'بحث' : 'بحث برقم الدرس'}: &quot;{searchQuery}&quot;
+                  {rubricPrintResource ? 'بحث باسم نسخة الطباعة' : rubricResource ? 'بحث باسم ورقة دليل التقييم' : sharedResource ? 'بحث باسم قالب عام' : requestedSupplement ? 'بحث باسم ملف مختبر إضافي' : requestedProductionLecture ? 'بحث برقم محاضرة الإنتاج' : requestedLabFile ? 'بحث باسم ملف التدريب' : requestedDiagramFile ? 'بحث باسم مصدر المخطط' : requestedLabNumber !== null ? (requestedLabTopic?.diagramSourceAnchor ? 'بحث برقم تمرين المصدر' : 'بحث برقم المختبر') : requestedAddress !== null ? 'بحث برابط درس' : requestedLesson === null ? 'بحث' : 'بحث برقم الدرس'}: &quot;{searchQuery}&quot;
                 </span>
               )}
               {showFavoritesOnly && (
@@ -1132,7 +1134,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
                 </span>
               )}
               <span className="text-[11px] text-[var(--text-muted)] font-mono">
-                {rubricResource ? 'ورقة تقييم فارغة' : sharedResource ? 'قالب عام منفصل' : requestedSupplement ? 'مختبر إضافي من مسار الإنتاج' : productionLecture ? 'نتيجة من مسار الإنتاج' : searchIncomplete ? 'عدد النتائج غير مؤكّد' : `(${filteredTopics.length} من أصل ${TOPICS.length} موضوعاً)`}
+                {rubricPrintResource ? 'نسخة طباعة فارغة' : rubricResource ? 'ورقة تقييم فارغة' : sharedResource ? 'قالب عام منفصل' : requestedSupplement ? 'مختبر إضافي من مسار الإنتاج' : productionLecture ? 'نتيجة من مسار الإنتاج' : searchIncomplete ? 'عدد النتائج غير مؤكّد' : `(${filteredTopics.length} من أصل ${TOPICS.length} موضوعاً)`}
               </span>
             </div>
 
@@ -1184,8 +1186,8 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
         )}
         {blankResource ? (
           <section aria-labelledby="shared-resource-search-title" className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4">
-            <h3 id="shared-resource-search-title" className="font-black text-[var(--text-main)]">{rubricResource ? 'ورقة دليل تقييم ذاتي فارغة' : 'قالب تدريب عام فارغ'}</h3>
-            <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">{rubricResource ? 'لقينا ورقة معايير هذا الموضوع في فهرس المواد. هي نسخة فارغة، مش تقييمك المحفوظ أو ملف من مشروعك. هذا اختصار للورقة خارج فلاتر المواضيع والمفضلة؛ يفتح قسم المعايير بدون تنزيل تلقائي أو تغيير الفلاتر.' : 'لقينا اسم ملف منشور في فهرس المواد، مش درس أو محاضرة أو نتيجة محفوظة. فلاتر المواضيع والمفضلة لا تنطبق على القالب؛ الرابط بيفتح شرحه بدون تنزيل تلقائي أو تغيير الفلاتر.'}</p>
+            <h3 id="shared-resource-search-title" className="font-black text-[var(--text-main)]">{rubricPrintResource ? 'نسخة HTML فارغة للطباعة' : rubricResource ? 'ورقة دليل تقييم ذاتي فارغة' : 'قالب تدريب عام فارغ'}</h3>
+            <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">{rubricPrintResource ? 'لقينا نسخة HTML للطباعة من معايير الموضوع. مش Markdown للتحرير، ولا تقييمًا محفوظًا أو ملفًا من جهازك. هذا اختصار خارج الفلاتر والمفضلة؛ يفتح خيار الطباعة دون تنزيل أو طباعة تلقائية.' : rubricResource ? 'لقينا ورقة معايير هذا الموضوع في فهرس المواد. هي نسخة فارغة، مش تقييمك المحفوظ أو ملف من مشروعك. هذا اختصار للورقة خارج فلاتر المواضيع والمفضلة؛ يفتح قسم المعايير بدون تنزيل تلقائي أو تغيير الفلاتر.' : 'لقينا اسم ملف منشور في فهرس المواد، مش درس أو محاضرة أو نتيجة محفوظة. فلاتر المواضيع والمفضلة لا تنطبق على القالب؛ الرابط بيفتح شرحه بدون تنزيل تلقائي أو تغيير الفلاتر.'}</p>
             {rubricResource && <p className="mt-1 text-sm font-bold text-[var(--text-main)]">{rubricResource.topic.title}</p>}
             <Link ref={lectureResult} id="shared-resource-search-result" href={blankResource.href} prefetch={false} data-catalog-result={`shared-resource:${blankResource.filename}`} onClickCapture={rememberCatalogResult}
               className="mt-2 inline-flex min-h-[44px] max-w-full scroll-mt-56 items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] md:scroll-mt-36">

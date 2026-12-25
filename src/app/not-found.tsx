@@ -1,3 +1,4 @@
+import { rubricPrintFilename } from '@/src/lib/rubricPrintSheet';
 import { ArrowUpLeft, BookOpen, CircleHelp, Compass, FileText, Layers } from 'lucide-react';
 import { TopicRecoverySearch } from '@/src/components/TopicRecoverySearch';
 import { LEGACY_TOPIC_ID_MAP, TOPIC_SLUG_ALIASES, resolveCanonicalSlug } from '@/src/lib/topicIdentity';
@@ -34,7 +35,7 @@ export default function NotFound() {
     const labDownloadFilename = filenames.get(slug);
     const diagramFiles = diagramDownloadFiles(topic);
     const rubricFilename = rubricWorksheetFilename(topic);
-    return { slug, title, number, ...(rubricFilename ? { rubricWorksheetFilename: rubricFilename } : {}), ...(diagramFiles.length ? { diagramDownloadFiles: diagramFiles } : {}), ...(labDownloadFilename ? { labDownloadFilename } : {}), ...(localLabAnchor ? { localLabAnchor } : {}), ...(diagramSourceAnchor ? { diagramSourceAnchor } : {}) };
+    return { slug, title, number, ...(rubricFilename ? { rubricWorksheetFilename: rubricFilename, rubricPrintFilename: rubricPrintFilename(topic.slug) } : {}), ...(diagramFiles.length ? { diagramDownloadFiles: diagramFiles } : {}), ...(labDownloadFilename ? { labDownloadFilename } : {}), ...(localLabAnchor ? { localLabAnchor } : {}), ...(diagramSourceAnchor ? { diagramSourceAnchor } : {}) };
   });
   const legacyRoutes = { ...TOPIC_SLUG_ALIASES, ...LEGACY_TOPIC_ID_MAP };
   for (const [slug, destination] of Object.entries(LEGACY_ROUTE_DESTINATIONS)) {

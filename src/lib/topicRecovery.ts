@@ -1,6 +1,6 @@
 import { matchDiagramDownloadFilename, matchLabDownloadFilename, normalizeTechnicalSearch, normalizeTopicNumber, parseProductionLectureNumber, parseLocalLabNumberQuery, parseTopicNumberQuery } from '@/src/utils/searchUtils';
 
-export type RecoveryTopic = { slug: string; title: string; number: string; rubricWorksheetFilename?: string; localLabAnchor?: string; diagramSourceAnchor?: string; labDownloadFilename?: string; diagramDownloadFiles?: readonly { filename: string; anchor: string }[] };
+export type RecoveryTopic = { slug: string; title: string; number: string; rubricWorksheetFilename?: string; rubricPrintFilename?: string; localLabAnchor?: string; diagramSourceAnchor?: string; labDownloadFilename?: string; diagramDownloadFiles?: readonly { filename: string; anchor: string }[] };
 export type RecoveryPrompt = Pick<RecoveryTopic, 'slug' | 'title'>;
 export type RecoveryLecture = { number: string; title: string; href: string };
 
