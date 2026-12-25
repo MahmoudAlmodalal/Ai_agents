@@ -1,3 +1,4 @@
+import { PROMPT_DOCUMENT_INDEX_PATH, archivePromptDocumentInventory, promptDocumentGroupId, renderArchivePromptDocuments } from './archivePromptDocuments';
 import { topicPromptRelations, type TopicPromptFileReference } from './topicPromptRelations';
 import { promptInputDestination } from '@/src/data/promptInputRoutes';
 import { promptOutputDestination } from '@/src/data/promptOutputRoutes';
@@ -236,7 +237,7 @@ function standaloneLesson(topic: TopicItem, included: ReadonlyMap<string, TopicI
   const laterUses = outputUses.length ? `<aside aria-labelledby="archive-output-uses-title"><h2 id="archive-output-uses-title">وين تُذكر مخرجات الدرس لاحقًا؟</h2><details><summary>افتح مراجع المخرجات (${outputUses.length})</summary><p>هذه الدروس المرفقة تذكر اسم الملف صراحةً في متطلباتها. مراجع اختيارية لا تُلزم بترتيب، ولا تثبت وجود الملف أو اعتماده. إذا كانت الحزمة جزئية، المراجع المفقودة لا تظهر هنا. افتح المتطلبات في الدرس المقصود للمراجعة.</p>${outputUses.map(group => `<details><summary>مراجع <bdi dir="ltr">${escapeHtmlText(group.path)}</bdi> (${group.lessons.length})</summary><ul class="archive-adjacent archive-output-use-links" aria-label="الدروس التي تذكر ${escapeHtmlAttribute(group.path)}">${group.lessons.map(lesson => `<li><a href="../${encodeURIComponent(lesson.slug)}/lesson.html#archive-prerequisites"><bdi dir="ltr">${lesson.number}</bdi> · ${escapeHtmlText(lesson.title)}</a></li>`).join('')}</ul></details>`).join('')}</details></aside>` : '';
   const promptFileGroups = topicPromptRelations(topic, prompts);
   const promptGroupMarkup = (role: 'input' | 'output', rows: TopicPromptFileReference[]) => rows.length ? `<div data-prompt-relation-role="${role}"><p><strong>${role === 'output' ? 'برومبتات تسميه مخرجًا' : 'برومبتات تذكره مدخلًا'} (${rows.length})</strong></p><ul class="archive-adjacent">${rows.map(row => `<li><a href="../../../prompts/original/${encodeURIComponent(row.slug)}.txt">${escapeHtmlText(row.title)} — افتح النص الأصلي</a><p>العملية: ${escapeHtmlText(row.operation)}</p><p>النص الأصلي: ${escapeHtmlText(row.label)}</p>${row.match === 'optional-path' ? '<p>عند توفره فقط.</p>' : row.match === 'named-reference' ? '<p>اسم مرجع، مش مسار مشروع مؤكد.</p>' : ''}</li>`).join('')}</ul></div>` : '';
-  const promptFileRelations = promptFileGroups.length ? `<aside aria-label="علاقة مخرجات الدرس بالبرومبتات المرفقة"><details><summary id="archive-prompt-file-relations">وين تظهر مخرجات الدرس في البرومبتات المرفقة؟ (${promptFileGroups.length} ملفات)</summary><p>هذه مطابقة لنصوص البرومبتات المرفقة فقط. الملف المذكور قد يكون مخرجًا للتوليد أو المراجعة أو مدخلًا مطلوبًا. لا يعني ذلك أنه موجود أو معتمد في مشروعك؛ فتح النص لا يرسله ولا يشغّله. لا تظهر البرومبتات الغائبة في الحزمة الجزئية.</p>${promptFileGroups.map(file => `<details data-prompt-file-relations="${escapeHtmlAttribute(file.path)}"><summary>اعرض البرومبتات (${file.inputs.length + file.outputs.length}) <bdi dir="ltr">${escapeHtmlText(file.path)}</bdi></summary>${promptGroupMarkup('output', file.outputs)}${promptGroupMarkup('input', file.inputs)}</details>`).join('')}</details></aside>` : '';
+  const promptFileRelations = promptFileGroups.length ? `<aside aria-label="علاقة مخرجات الدرس بالبرومبتات المرفقة"><details><summary id="archive-prompt-file-relations">وين تظهر مخرجات الدرس في البرومبتات المرفقة؟ (${promptFileGroups.length} ملفات)</summary><p>هذه مطابقة لنصوص البرومبتات المرفقة فقط. الملف المذكور قد يكون مخرجًا للتوليد أو المراجعة أو مدخلًا مطلوبًا. لا يعني ذلك أنه موجود أو معتمد في مشروعك؛ فتح النص لا يرسله ولا يشغّله. لا تظهر البرومبتات الغائبة في الحزمة الجزئية.</p>${promptFileGroups.map(file => `<details data-prompt-file-relations="${escapeHtmlAttribute(file.path)}"><summary>اعرض البرومبتات (${file.inputs.length + file.outputs.length}) <bdi dir="ltr">${escapeHtmlText(file.path)}</bdi></summary><a class="back-link" href="../../../${PROMPT_DOCUMENT_INDEX_PATH}#${escapeHtmlAttribute(promptDocumentGroupId(file.path))}">افتح فهرس هذه الوثيقة والبرومبتات</a>${promptGroupMarkup('output', file.outputs)}${promptGroupMarkup('input', file.inputs)}</details>`).join('')}</details></aside>` : '';
   const diagramSources = topic.diagramCount > 0 ? `<aside aria-labelledby="archive-mermaid-title">
     <h2 id="archive-mermaid-title">مصادر مخططات الدرس</h2>
     <p>هذه ملفات Mermaid نصية مرفقة بالحزمة، وليست صورًا جاهزة. افتح المصدر في محرر يدعم Mermaid إذا بدك تعدّله أو تعرضه.</p>
@@ -966,7 +967,8 @@ function buildCourseMaterialContents(
   const directoryEntries = entries.filter(entry => actualPaths.has(entry.path)).map(entry =>
     entry.explanation && !actualPaths.has(entry.explanation.path.split('#')[0]) ? { ...entry, explanation: undefined } : entry);
   files.push({ path: TRAINING_FILE_INDEX_PATH, contents: renderTrainingFileIndex(directoryEntries, groups !== undefined) });
-  return { files, availability: { ...availability, trainingFileIndex: { path: TRAINING_FILE_INDEX_PATH, entries: directoryEntries.length, scope: 'authored-training-file-shortcuts' } } };
+  files.push({ path: PROMPT_DOCUMENT_INDEX_PATH, contents: renderArchivePromptDocuments(prompts, topics, groups !== undefined) });
+  return { files, availability: { ...availability, trainingFileIndex: { path: TRAINING_FILE_INDEX_PATH, entries: directoryEntries.length, scope: 'authored-training-file-shortcuts' }, promptDocumentIndex: archivePromptDocumentInventory(prompts) } };
 }
 
 function worksheetSummaryId(lesson: number) {
@@ -1121,6 +1123,7 @@ ${numberIndex ? '<a class="back-link" href="#archive-number-index">ارجع لف
 ${includePracticeSheet ? `<aside class="archive-group" aria-label="بداية اختيارية"><a class="back-link" href="${archivePracticeSheet.path}">${archivePracticeSheet.title}</a><p>تمرين قصير على دليل اختبار واحد، مع مساحة للكتابة على الورق.</p></aside>` : ''}
 ${starterLabs.length ? '<aside class="archive-group" aria-label="أول مختبر"><a class="back-link" href="#archive-first-lab">ابدأ بمختبر صغير حسب الأداة المتوفرة</a><p>اختَر تجربة واحدة من المختبرات المرفقة. ما بتحتاج مشروعًا كاملًا للبدء.</p></aside>' : ''}
 <p><a class="back-link" href="./${TRAINING_FILE_INDEX_PATH}">افتح اختصار أسماء ملفات التدريب</a> للوصول لاسم ملف محدد بلا فتح الشروحات واحدًا واحدًا.</p>
+<p><a class="back-link" href="./${PROMPT_DOCUMENT_INDEX_PATH}">افتح فهرس وثائق البرومبتات المرفقة</a> لاختيار مدخل أو مخرج حسب الاسم.</p>
 <nav id="archive-section-nav" class="archive-section-nav" tabindex="-1" aria-label="أقسام الحزمة">
 <ul class="section-links"><li><a href="#archive-resource-scope">شو بيفتح بدون نت؟</a></li>
 <li><a href="#drafts">مسودات <bdi dir="ltr">Markdown</bdi></a></li>
@@ -1403,6 +1406,7 @@ export function buildCourseMaterialsExportFiles(
         ...(availability.includedLabEvidenceStudentWorksheet && availability.includedLabEvidenceHostCard ? labEvidenceArchiveReadmeLines : []),
         ...(availability.includedAgentTaskReview && availability.includedAgentTaskStudentWorksheet && availability.includedAgentTaskPrintWorksheet && availability.includedAgentTaskProjectWorksheet ? agentTaskReadmeLines : []),
         '- افتح البرومبتات الأصلية الأساسية من الفهرس عند توفرها، أو افتح كل النصوص المرفقة في `prompts/original/`، من غير تعديلات المتعلّم.',
+        '- فهرس مدخلات ومخرجات البرومبتات في `' + PROMPT_DOCUMENT_INDEX_PATH + '`: افتحه بعد فك الضغط، أسماء الوثائق وروابط النصوص الأصلية فقط وليست ملفات مشروعك.',
         '- مخططات Mermaid الموجودة تحت `diagrams/` مصادر نصية، وليست صورًا. `resources/reference-guides/` يلخّص الحقول ولا يحتوي ملفات القوالب المرجعية الكاملة.',
         '- راجع `resources/availability-manifest.json` لمعرفة ما لم يُضمّن، مثل مقاطع الفيديو الخارجية. الروابط الخارجية تحتاج اتصالًا.',
         '',
@@ -1478,6 +1482,7 @@ export function buildLearningExportFiles(
       '- سجل المختبر الفارغ المشترك للتدريب الأساسي والإضافي في ' + localLabLogResource.path + '؛ سجّل المرصود مستقلًا عن دليل مشروعك.',
       '- دليل قراءة مختبرات الإنتاج السبعة: `' + PRODUCTION_SUPPLEMENT_READER_PATH + '`. فيه الكود والمخرجات المتوقعة فقط وفهرس داخلي، بدون سجلاتك أو تخصيصاتك. افتحه بلا شبكة بعد فك الضغط.',
       '- اختصار أسماء ملفات التدريب في `' + TRAINING_FILE_INDEX_PATH + '`؛ فهرس أسماء الملفات المرفقة فقط، بلا سجلات شخصية. استخدم بحث المتصفح بعد فك الضغط.',
+      '- فهرس مدخلات ومخرجات البرومبتات في `' + PROMPT_DOCUMENT_INDEX_PATH + '`: أسماء الوثائق وروابط النصوص الأصلية المرفقة فقط، دون تخصيصات أو سجلات.',
       '- الدروس المرفقة مجمّعة داخل `course/topics/`. فهرس `index.html` خاص بحزمة مواد المسار فقط، ومش مرفق بهالحزمة.',
       '- ملفات التدريب المرفقة في مجلدات labs داخل الدروس، وحزم مصادر البناء في build-sources عند توفرها. اقرأ تعليمات الدرس وجهّز الأدوات قبل تشغيل أي ملف في مجلد تدريب مستقل. إذا لم يُرفق مصدر مستقل، اتبع تعليمات نسخ الكود من الشرح.',
       ...(availability.includedLabEvidenceStudentWorksheet && availability.includedLabEvidenceHostCard ? labEvidenceArchiveReadmeLines : []),

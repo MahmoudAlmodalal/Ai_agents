@@ -1,3 +1,5 @@
+import { PROMPT_DOCUMENT_INDEX_PATH, promptDocumentGroupId } from '@/src/lib/archivePromptDocuments';
+import { buildPromptFileIndex } from '@/src/lib/promptFileSearch';
 import { referencePromptRoute } from '@/src/data/referencePromptRoutes';
 import { createHash } from 'node:crypto';
 import { QUANTITY_LAB_EVIDENCE } from '@/src/data/quantityLabEvidence';
@@ -1477,4 +1479,44 @@ test('extracted lesson reverse prompt references are scoped to the included orig
     assert.equal(readTextFile(files, 'prompts/original/' + optional.slug + '.txt'), optional.body);
   }
   for (const files of builds([])) assert.doesNotMatch(readTextFile(files,path), /archive-prompt-file-relations/);
+});
+
+test('both archives contain the same authored prompt-document index and no private customization data',()=>{
+  const topics=getAllTopics();
+  const prompts=PROMPT_LIBRARY;
+  const marker='private-example-not-in-document-index-ZXY';
+  const custom:LearningExportSnapshot={...snapshot(),promptCustomizations:{[prompts[0].slug]:{promptSlug:prompts[0].slug,text:marker,sourceRevision:'historical',updatedAt:'2026-12-25T00:00:00Z'}}};
+  const archives=[
+    buildCourseMaterialsExportFiles(snapshot().generatedAt,topics,[],prompts,[]),
+    buildLearningExportFiles(custom,topics,[],prompts,[]),
+  ];
+  const index=buildPromptFileIndex(prompts);
+  for(const files of archives){
+    const html=readTextFile(files,PROMPT_DOCUMENT_INDEX_PATH);
+    const manifest=JSON.parse(readTextFile(files,'resources/availability-manifest.json'));
+    assert.deepEqual(manifest.promptDocumentIndex,{path:PROMPT_DOCUMENT_INDEX_PATH,documents:31,inputReferences:56,outputReferences:35,scope:'included-original-prompt-metadata-only'});
+    assert.doesNotMatch(html,/<script\b|<form\b|href="https?:|learner-data\/|prompts\/customized\//);
+    assert.ok(!html.includes(marker));
+    assert.equal((html.match(/data-prompt-document=/g)||[]).length,31);
+    assert.equal(html.includes('../index.html'),files.some(file=>file.path==='index.html'));
+    for(const entry of index.values()){
+      assert.ok(html.includes('id="'+promptDocumentGroupId(entry.path)+'"'));
+      assert.ok(html.includes('data-prompt-document="'+entry.path+'"'));
+    }
+    for(const [,path] of html.matchAll(/href="\.\.\/([^"#]+)(?:#[^"]+)?"?/g)) assert.ok(files.some(file=>file.path===path),path);
+    assert.ok(readTextFile(files,'README.md').includes(PROMPT_DOCUMENT_INDEX_PATH));
+    assert.ok(readTextFile(files,TRAINING_FILE_INDEX_PATH).includes('./prompt-documents.html'));
+    const prd=readTextFile(files,'course/topics/prd-specification/lesson.html');
+    assert.ok(prd.includes('../../../'+PROMPT_DOCUMENT_INDEX_PATH+'#'+promptDocumentGroupId('docs/PRD.md')));
+  }
+  const one=prompts.find(prompt=>prompt.slug==='prompt-02-generate-prd-after-grill-me')!;
+  const partial=buildCourseMaterialsExportFiles(snapshot().generatedAt,[],[],[one],[]);
+  const partialHtml=readTextFile(partial,PROMPT_DOCUMENT_INDEX_PATH);
+  assert.match(partialHtml,/مرجع شرح الملف غير مرفق في هذه الحزمة/);
+  assert.doesNotMatch(partialHtml,/href="\.\.\/course\//);
+  assert.equal((partialHtml.match(/data-prompt-document=/g)||[]).length,1);
+  const empty=buildCourseMaterialsExportFiles(snapshot().generatedAt,[],[],[],[]);
+  const emptyHtml=readTextFile(empty,PROMPT_DOCUMENT_INDEX_PATH);
+  assert.match(emptyHtml,/لا أسماء وثائق مطابقة/);
+  assert.doesNotMatch(emptyHtml,/data-prompt-document=|href="\.\.\/prompts\/original\//);
 });
