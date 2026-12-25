@@ -20,9 +20,9 @@ interface SearchHeaderProps {
 }
 
 const searchShell = 'flex min-w-0 items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] ps-3 focus-within:border-[var(--primary)] focus-within:ring-2 focus-within:ring-[var(--focus-ring)]';
-const searchInput = 'h-[44px] min-w-0 flex-1 appearance-none border-0 bg-transparent px-1 text-start text-xs text-[var(--text-main)] outline-none placeholder:text-slate-400 [&::-webkit-search-cancel-button]:appearance-none';
+const searchInput = 'h-[44px] min-w-0 flex-1 appearance-none border-0 bg-transparent px-1 text-start text-xs text-[var(--text-main)] outline-none [&::-webkit-search-cancel-button]:appearance-none';
 const clearSearch = 'size-[44px] shrink-0 rounded-lg text-xs font-bold text-[var(--text-muted)] hover:bg-[var(--border-color)] hover:text-[var(--text-main)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
-const searchIcon = 'size-3.5 shrink-0 text-slate-400';
+const searchIcon = 'size-3.5 shrink-0 text-[var(--text-faint)]';
 
 // Composition Escape belongs to the text input method, not the catalog.
 function isCatalogEscape(event: React.KeyboardEvent<HTMLInputElement>) {

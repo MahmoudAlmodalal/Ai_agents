@@ -152,6 +152,15 @@
   --glass-blur: 12px;
 }
 
+/* The default 50%-opacity placeholder becomes too faint on pale fields.
+   Keep hints distinct from entered values; dark code panels can override. */
+@layer base {
+  input::placeholder, textarea::placeholder {
+    color: var(--text-faint);
+    opacity: 1;
+  }
+}
+
 /* Base Styles */
 html {
   scroll-behavior: smooth;
