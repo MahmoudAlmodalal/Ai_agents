@@ -65,7 +65,9 @@ export function ProjectGroupIndex({ groups }: { groups: readonly ProjectGroupLin
                 event.preventDefault();
                 return;
               }
-              const firstResult = resultList.current?.querySelector<HTMLAnchorElement>(outputName ? 'a[data-project-output-match]' : 'a[href]') ?? suggestion.current;
+              const preferred = outputName ? 'a[data-project-output-match]' :
+                exactLessonNumber !== null ? 'a[data-project-lesson-match]' : 'a[href]';
+              const firstResult = resultList.current?.querySelector<HTMLAnchorElement>(preferred) ?? suggestion.current;
               if (!firstResult) return;
               event.preventDefault();
               focusInView(firstResult);
@@ -77,7 +79,7 @@ export function ProjectGroupIndex({ groups }: { groups: readonly ProjectGroupLin
         {query && <button type="button" onClick={clearQuery} onKeyDown={handleResultKey} aria-keyshortcuts="Escape"
           className={`min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] ${focus}`}>مسح بحث المجموعات</button>}
       </div>
-      <p id="project-group-query-hint" className="mt-1 text-xs leading-5 text-[var(--text-muted)]">رقم وحده يعني مجموعة. اكتب «درس ٣١» لتجد مجموعته، أو اسم/مسار ملف Markdown كامل لتجد كل الدروس التي تذكره ضمن مخرجاتها. <bdi dir="ltr">Enter</bdi> بينقلك لأول نتيجة أو للاقتراح بدون ما يفعّله. من النتيجة أو الاقتراح أو زر المسح، <bdi dir="ltr">Escape</bdi> بيرجعك لخانة البحث بدون مسح النص. من الخانة نفسها، ضغطة جديدة على <bdi dir="ltr">Escape</bdi> بتمسح العبارة.</p>
+      <p id="project-group-query-hint" className="mt-1 text-xs leading-5 text-[var(--text-muted)]">رقم وحده يعني مجموعة. اكتب «درس ٣١» لتجد مجموعته، أو اسم/مسار ملف Markdown كامل لتجد كل الدروس التي تذكره ضمن مخرجاتها. <bdi dir="ltr">Enter</bdi> بيركّز رابط بطاقة الدرس عند البحث برقم درس صريح، أو أول مخرج مطابق عند البحث بملف، أو أول مجموعة أو اقتراح في البحث العام، بدون ما يفعّله. رابط المجموعة بيظل متاحًا قبل رابط البطاقة. من النتيجة أو الاقتراح أو زر المسح، <bdi dir="ltr">Escape</bdi> بيرجعك لخانة البحث بدون مسح النص. من الخانة نفسها، ضغطة جديدة على <bdi dir="ltr">Escape</bdi> بتمسح العبارة.</p>
       <p role="status" className="mt-1 text-xs leading-5 text-[var(--text-muted)]">
         {results.length ? (outputName ? `المعروض: ${matchingOutputCount} موضوعًا ضمن ${results.length} مجموعة.` : `المعروض: ${results.length} من ${groups.length} مجموعة.`)
           : lessonSuggestion ? 'ما لقينا مجموعة بهالرقم، بس في درس بنفس الرقم.'
@@ -103,7 +105,7 @@ export function ProjectGroupIndex({ groups }: { groups: readonly ProjectGroupLin
             <span className="shrink-0 rounded-md bg-[var(--bg-surface)] px-2 font-mono text-xs font-bold text-[var(--primary)]"><bdi dir="ltr">{group.number}</bdi></span>
             <BidiText text={group.title} className="min-w-0 break-words" />
           </a>
-          {lesson && <a href={`#${projectLessonAnchor(group.anchor, lesson.slug)}`} onKeyDown={handleResultKey} aria-keyshortcuts={ready ? "Escape" : undefined}
+          {lesson && <a data-project-lesson-match href={`#${projectLessonAnchor(group.anchor, lesson.slug)}`} onKeyDown={handleResultKey} aria-keyshortcuts={ready ? "Escape" : undefined}
             className={`mt-1 flex min-h-[44px] min-w-0 flex-wrap items-center gap-x-1 rounded-lg px-2 py-1 text-sm font-bold leading-6 text-[var(--primary)] underline underline-offset-4 ${focus}`}>
             <span>اذهب لبطاقة درس <bdi dir="ltr">{lesson.number}</bdi>:</span>
             <BidiText text={lesson.title} className="min-w-0 break-words" />

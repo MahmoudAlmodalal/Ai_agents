@@ -290,20 +290,24 @@ test('project map search finds the group containing a lesson without hiding deep
 
   const anchor = (await links.first().getAttribute('href'))!;
   const target = page.locator(anchor);
+  const lessonResult = index.getByRole('link', { name: /^اذهب لبطاقة درس 31:/ });
   await query.focus();
   await page.keyboard.down('Enter');
   try {
-    await expect(links.first()).toBeFocused();
+    await expect(lessonResult).toBeFocused();
     await page.keyboard.down('Enter');
   } finally {
     await page.keyboard.up('Enter');
   }
-  await expect(links.first()).toBeFocused();
+  await expect(lessonResult).toBeFocused();
   await expect(page).toHaveURL('/start#project-path');
-  await links.first().press('Escape');
+  await lessonResult.press('Escape');
   await expect(query).toBeFocused();
   await expect(query).toHaveValue('درس ۰۳۱');
   await query.press('Enter');
+  await expect(lessonResult).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(links.first()).toBeFocused();
   await links.first().press('Enter');
   await expect(page).toHaveURL(new RegExp(anchor + '$'));
   await expect(target).toBeFocused();
@@ -315,6 +319,10 @@ test('project map search finds the group containing a lesson without hiding deep
   await query.fill('مجموعة ٠١');
   await expect(links).toHaveCount(1);
   await expect(links.first()).toHaveAttribute('href', '#project-group-01');
+  await query.press('Enter');
+  await expect(links.first()).toBeFocused();
+  await links.first().press('Escape');
+  await expect(query).toBeFocused();
   await query.fill('مجموعة 999');
   await expect(index.getByRole('status')).toContainText('ما لقينا مجموعة مطابقة');
   await expect(links).toHaveCount(0);
@@ -378,6 +386,8 @@ test('a bare number only suggests a lesson when that exact lesson exists and the
   await expect(group).toHaveCount(2);
   const href = (await group.first().getAttribute('href'))!;
   await query.press('Enter');
+  await expect(index.getByRole('link', { name: /^اذهب لبطاقة درس 31:/ })).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
   await expect(group.first()).toBeFocused();
   await group.first().press('Enter');
   const heading = page.locator(href);
@@ -386,7 +396,7 @@ test('a bare number only suggests a lesson when that exact lesson exists and the
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
-test('exact lesson search keeps the group link and can focus the lesson card before opening it', async ({ page }) => {
+test('exact lesson search focuses the precise lesson card first and retains the group link', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto('/start#project-path');
   await page.locator('#project-group-index').press('Enter');
@@ -396,9 +406,25 @@ test('exact lesson search keeps the group link and can focus the lesson card bef
   const openCard = index.getByRole('link', { name: /^اذهب لبطاقة درس 31:/ });
   await expect(openCard).toBeVisible();
   expect((await openCard.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  for (const value of ['درس ۰۳۱', 'درس ٣١', 'Topic 31']) {
+    await query.fill(value);
+    await query.press('Enter');
+    await expect(openCard).toBeFocused();
+    await expect(page).toHaveURL('/start#project-path');
+    await page.keyboard.press('Shift+Tab');
+    await expect(index.getByRole('link').first()).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(openCard).toBeFocused();
+    await openCard.press('Escape');
+    await expect(query).toBeFocused();
+    await expect(query).toHaveValue(value);
+  }
+  await query.fill('درس 999');
+  await expect(index.getByRole('link')).toHaveCount(0);
   await query.press('Enter');
-  await expect(index.getByRole('link').first()).toBeFocused();
-  await page.keyboard.press('Tab');
+  await expect(query).toBeFocused();
+  await query.fill('درس ۰۳۱');
+  await query.press('Enter');
   await expect(openCard).toBeFocused();
   await openCard.press('Enter');
   await expect(page).toHaveURL(/#project-group-\d+-lesson-react-components-state$/);
