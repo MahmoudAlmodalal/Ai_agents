@@ -20,6 +20,7 @@ import { AI_EVALUATION_WORKSHEET_ID, CLEAN_START_WORKSHEET_ID, DEMO_CASE_STUDY_I
 import { coursePageMetadata } from '@/src/app/metadata';
 import { SavePreviewPractice } from '../SavePreviewPractice';
 import { IntegrationReviewTemplate } from '../IntegrationReviewTemplate';
+import { PRODUCTION_VERSION_LAB_ID, PRODUCTION_VERSION_LAB_FILENAME } from '@/src/data/productionSupplement';
 
 type Props = { params: Promise<{ lecture: string }> };
 
@@ -78,6 +79,7 @@ export default async function ProductionLessonPage({ params }: Props) {
               <span>قالب المحاضرة:</span> <bdi dir="ltr" className="min-w-0 break-all">{worksheet.artifact}</bdi>
             </a>
           </li>}
+          {lesson.number === 14 && <li className="min-w-0"><a href={`#${PRODUCTION_VERSION_LAB_ID}`} className="flex-wrap gap-x-1.5">مختبر إضافي: <bdi dir="ltr" className="min-w-0 break-all">{PRODUCTION_VERSION_LAB_FILENAME}</bdi></a></li>}
           {lesson.number === 20 && <li><a href={`#${DEMO_REHEARSAL_ID}`}>مؤقّت التدريب</a></li>}
           {worksheet && <li><a href={`#${worksheet.examplesId}`}>{lesson.number === 20 ? 'أمثلة قرارات العرض' : 'أمثلة تطبيقية من المحاضرة'}</a></li>}
         </ul>

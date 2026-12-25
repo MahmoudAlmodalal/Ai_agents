@@ -1,6 +1,6 @@
 'use client';
 
-import { matchDiagramDownloadFilename, matchLabDownloadFilename } from '@/src/utils/searchUtils';
+import { matchDiagramDownloadFilename, matchLabDownloadFilename, matchProductionSupplementFilename } from '@/src/utils/searchUtils';
 
 import React from 'react';
 import { Search, HeartCrack, ArrowLeft, BookOpen, Eye, Route, Compass, Layers, Sparkles, GraduationCap } from 'lucide-react';
@@ -331,7 +331,8 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
     : TOPICS.find(topic => normalizeTopicNumber(topic.number) === requestedLabNumber);
   const labNumberUnavailable = requestedLabNumber !== null && !(requestedLabTopic?.localLabAnchor || requestedLabTopic?.diagramSourceAnchor);
   const lectureNumber = parseProductionLectureNumber(searchQuery);
-  const requestedProductionLecture = productionLectures.find(item => item.number === lectureNumber);
+  const requestedSupplement = matchProductionSupplementFilename(searchQuery);
+  const requestedProductionLecture = requestedSupplement ?? productionLectures.find(item => item.number === lectureNumber);
   const productionLecture = showFavoritesOnly ? undefined : requestedProductionLecture;
   const outsideFavoritesLecture = showFavoritesOnly ? requestedProductionLecture : undefined;
   const hasTextSearch = hasSearchQuery && requestedLesson === null && requestedLabNumber === null && requestedAddress === null && !requestedProductionLecture && !requestedLabFile && !requestedDiagramFile;
@@ -1009,7 +1010,8 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
         onSelectContentType={handleSelectContentType}
         totalTopicsCount={TOPICS.length}
         filteredCount={searchIncomplete ? null : filteredTopics.length}
-        hasProductionLecture={Boolean(productionLecture)}
+        hasProductionLecture={Boolean(productionLecture && !requestedSupplement)}
+        hasProductionSupplement={Boolean(productionLecture && requestedSupplement)}
         searchQuery={searchQuery}
         onResetFilters={() => resetFiltersAndFocusResults(false)}
         bookmarksCount={verifiedBookmarksCount}
@@ -1115,7 +1117,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
               )}
               {searchQuery.trim().length > 0 && (
                 <span className="min-w-0 break-all rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-2.5 py-1 font-semibold text-[var(--text-main)]">
-                  {requestedProductionLecture ? 'بحث برقم محاضرة الإنتاج' : requestedLabFile ? 'بحث باسم ملف التدريب' : requestedDiagramFile ? 'بحث باسم مصدر المخطط' : requestedLabNumber !== null ? (requestedLabTopic?.diagramSourceAnchor ? 'بحث برقم تمرين المصدر' : 'بحث برقم المختبر') : requestedAddress !== null ? 'بحث برابط درس' : requestedLesson === null ? 'بحث' : 'بحث برقم الدرس'}: &quot;{searchQuery}&quot;
+                  {requestedSupplement ? 'بحث باسم ملف مختبر إضافي' : requestedProductionLecture ? 'بحث برقم محاضرة الإنتاج' : requestedLabFile ? 'بحث باسم ملف التدريب' : requestedDiagramFile ? 'بحث باسم مصدر المخطط' : requestedLabNumber !== null ? (requestedLabTopic?.diagramSourceAnchor ? 'بحث برقم تمرين المصدر' : 'بحث برقم المختبر') : requestedAddress !== null ? 'بحث برابط درس' : requestedLesson === null ? 'بحث' : 'بحث برقم الدرس'}: &quot;{searchQuery}&quot;
                 </span>
               )}
               {showFavoritesOnly && (
@@ -1124,7 +1126,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
                 </span>
               )}
               <span className="text-[11px] text-[var(--text-muted)] font-mono">
-                {productionLecture ? 'نتيجة من مسار الإنتاج' : searchIncomplete ? 'عدد النتائج غير مؤكّد' : `(${filteredTopics.length} من أصل ${TOPICS.length} موضوعاً)`}
+                {requestedSupplement ? 'مختبر إضافي من مسار الإنتاج' : productionLecture ? 'نتيجة من مسار الإنتاج' : searchIncomplete ? 'عدد النتائج غير مؤكّد' : `(${filteredTopics.length} من أصل ${TOPICS.length} موضوعاً)`}
               </span>
             </div>
 
@@ -1165,11 +1167,11 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
         )}
         {outsideFavoritesLecture && (
           <aside aria-labelledby="outside-favorites-lecture-title" className="mb-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
-            <h3 id="outside-favorites-lecture-title" className="text-sm font-bold text-[var(--text-main)]">محاضرة مطابقة خارج قائمة المفضلة</h3>
-            <p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">المفضلة بتعرض مواضيع المسار الأساسي، وترقيم محاضرات الإنتاج منفصل. افتح المحاضرة من هون بدون ما تغيّر المفضلة أو تمسح البحث.</p>
-            <Link ref={lectureResult} id="production-lecture-search-result" href={outsideFavoritesLecture.href} prefetch={false} data-catalog-result={`production:${outsideFavoritesLecture.number}`} onClickCapture={rememberCatalogResult}
+            <h3 id="outside-favorites-lecture-title" className="text-sm font-bold text-[var(--text-main)]">{requestedSupplement ? 'مختبر إضافي خارج قائمة المفضلة' : 'محاضرة مطابقة خارج قائمة المفضلة'}</h3>
+            <p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">{requestedSupplement ? 'المفضلة بتعرض المواضيع الأساسية فقط. افتح شرح المختبر بدون تغيير المفضلة أو البحث، وبدون تنزيل تلقائي.' : 'المفضلة بتعرض مواضيع المسار الأساسي، وترقيم محاضرات الإنتاج منفصل. افتح المحاضرة من هون بدون ما تغيّر المفضلة أو تمسح البحث.'}</p>
+            <Link ref={lectureResult} id="production-lecture-search-result" href={outsideFavoritesLecture.href} prefetch={false} data-catalog-result={requestedSupplement ? `production-supplement:${requestedSupplement.title}` : `production:${outsideFavoritesLecture.number}`} onClickCapture={rememberCatalogResult}
               className="mt-2 inline-flex min-h-[44px] scroll-mt-56 items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] md:scroll-mt-36">
-              <span>محاضرة <bdi dir="ltr">{outsideFavoritesLecture.number}</bdi> · {outsideFavoritesLecture.title}</span>
+              <span className="min-w-0 [overflow-wrap:anywhere]">{requestedSupplement ? 'مختبر إضافي للمحاضرة' : 'محاضرة'} <bdi dir="ltr">{outsideFavoritesLecture.number}</bdi> · {requestedSupplement ? <bdi dir="ltr">{requestedSupplement.title}</bdi> : outsideFavoritesLecture.title}</span>
             </Link>
             {editCatalogSearch()}
           </aside>
@@ -1221,10 +1223,10 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
           </div>
         ) : productionLecture ? (
           <section aria-labelledby="production-lecture-search-title" className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4">
-            <h3 id="production-lecture-search-title" className="font-black text-[var(--text-main)]">محاضرة من مسار الإنتاج</h3>
-            <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">ترقيم المحاضرات مستقل عن ترقيم المواضيع وفلاترها.</p>
-            <Link ref={lectureResult} id="production-lecture-search-result" href={productionLecture.href} prefetch={false} data-catalog-result={`production:${productionLecture.number}`} onClickCapture={rememberCatalogResult} className="mt-2 inline-flex min-h-[44px] scroll-mt-56 items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] md:scroll-mt-36">
-              <span>محاضرة <bdi dir="ltr">{productionLecture.number}</bdi> · {productionLecture.title}</span>
+            <h3 id="production-lecture-search-title" className="font-black text-[var(--text-main)]">{requestedSupplement ? 'مختبر إضافي من مسار الإنتاج' : 'محاضرة من مسار الإنتاج'}</h3>
+            <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">{requestedSupplement ? 'هذا ملف تدريب إضافي للمحاضرة 14، مش من مختبرات المواضيع الأساسية أو القوالب. الرابط بيفتح الشرح بدون تنزيل أو تشغيل تلقائي، وفلاتر المواضيع لا تنطبق عليه.' : 'ترقيم المحاضرات مستقل عن ترقيم المواضيع وفلاترها.'}</p>
+            <Link ref={lectureResult} id="production-lecture-search-result" href={productionLecture.href} prefetch={false} data-catalog-result={requestedSupplement ? `production-supplement:${requestedSupplement.title}` : `production:${productionLecture.number}`} onClickCapture={rememberCatalogResult} className="mt-2 inline-flex min-h-[44px] scroll-mt-56 items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] md:scroll-mt-36">
+              <span className="min-w-0 [overflow-wrap:anywhere]">{requestedSupplement ? 'مختبر إضافي للمحاضرة' : 'محاضرة'} <bdi dir="ltr">{productionLecture.number}</bdi> · {requestedSupplement ? <bdi dir="ltr">{requestedSupplement.title}</bdi> : productionLecture.title}</span>
             </Link>
             {editCatalogSearch()}
           </section>
@@ -1237,6 +1239,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
                   <a href="/learn#learn-stage-index" className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">تصفّح الدروس حسب المرحلة</a>
                   <a href="/learn#learn-local-labs" className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">تصفّح أسماء ملفات المختبرات</a>
                   <a href="/learn/production#lectures" className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">تصفّح محاضرات الإنتاج السبع</a>
+                  <a href="/templates#production-supplement-lab" className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">تصفّح مختبر الإنتاج الإضافي</a>
                 </div>
               </div>
             </noscript>

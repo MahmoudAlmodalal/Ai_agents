@@ -1,15 +1,6 @@
 import { authoredLabDataUrl } from './authoredLabFileSource';
 
-export const PRODUCTION_VERSION_LAB_FILENAME = 'version_guard_lab.py';
-export const PRODUCTION_VERSION_LAB_ID = 'integration-version-guard-lab';
-export const PRODUCTION_VERSION_LAB_RESOURCE = {
-  lesson: 14,
-  filename: PRODUCTION_VERSION_LAB_FILENAME,
-  path: `resources/production-labs/${PRODUCTION_VERSION_LAB_FILENAME}`,
-  runtime: 'Python 3.11+ (sqlite3 standard library)',
-  scope: 'in-memory-sequential-synthetic-record',
-  execution: 'manual-terminal',
-} as const;
+export { PRODUCTION_VERSION_LAB_FILENAME, PRODUCTION_VERSION_LAB_ID, PRODUCTION_VERSION_LAB_RESOURCE } from './productionSupplement';
 
 // One reviewed source for screen, native file download and both course ZIPs.
 export const PRODUCTION_VERSION_LAB_SOURCE = `# Synthetic SQLite training, memory only. No files or network.

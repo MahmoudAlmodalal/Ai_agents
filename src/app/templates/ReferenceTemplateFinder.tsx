@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { matchProductionSupplementFilename } from '@/src/utils/searchUtils';
 import { useEffect, useRef, useState } from 'react';
 import { PORTFOLIO_SHEET_PATH, PRODUCTION_WORKSHEETS, productionWorksheetPath } from '@/src/lib/productionAnchors';
 import { PORTFOLIO_SHEET_FILENAME } from '@/src/data/productionTrack';
@@ -92,7 +93,11 @@ export function ReferenceTemplateFinder({ projectDrafts }: { projectDrafts: read
   });
   const exactWorksheet = PRODUCTION_WORKSHEETS.find(item => matchesPublishedFilename(item.artifact));
   const isPortfolioSheet = matchesPublishedFilename(PORTFOLIO_SHEET_FILENAME);
-  const fileMatch = exactProjectDraft ? {
+  const supplement = matchProductionSupplementFilename(query);
+  const fileMatch = supplement ? {
+    href: supplement.href, label: 'افتح مختبرًا إضافيًا للمحاضرة 14:', filename: supplement.title,
+    status: 'هذا مختبر Python إضافي للمحاضرة 14، مش قالبًا فارغًا ولا مختبرًا أساسيًا. الرابط بيفتح الشرح بدون تنزيل تلقائي.',
+  } : exactProjectDraft ? {
     href: `#${exactProjectDraft.id}`, label: 'افتح مسودة المشروع', filename: exactProjectDraft.path,
     status: 'الاسم يطابق مسودة مشروع فارغة، مش بطاقة مرجعية أو قالب محاضرة.',
   } : isPortfolioSheet ? {

@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { matchProductionSupplementFilename } from '@/src/utils/searchUtils';
+import { PRODUCTION_VERSION_LAB_LOOKUP, PRODUCTION_VERSION_LAB_RESOURCE } from '@/src/data/productionSupplement';
+
+test('production supplement lookup accepts an exact known filename or archive path only', () => {
+  for (const query of ['version_guard_lab.py', '«VERSION_GUARD_LAB.PY»،', 'resources/production-labs/version_guard_lab.py', '`resources/production-labs/version_guard_lab.py`']) {
+    assert.equal(matchProductionSupplementFilename(query), PRODUCTION_VERSION_LAB_LOOKUP);
+  }
+  for (const query of ['version_guard_lab.py.bak', '/tmp/version_guard_lab.py', 'course/topics/version_guard_lab.py', 'https://example.com/version_guard_lab.py', 'integration-review.md', 'مختبر 14', 'محاضرة 14']) {
+    assert.equal(matchProductionSupplementFilename(query), null);
+  }
+  assert.equal(PRODUCTION_VERSION_LAB_LOOKUP.href, '/learn/production/14#integration-version-guard-lab');
+  assert.equal(PRODUCTION_VERSION_LAB_RESOURCE.filename, PRODUCTION_VERSION_LAB_LOOKUP.title);
+});

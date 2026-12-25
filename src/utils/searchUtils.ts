@@ -1,3 +1,5 @@
+import { PRODUCTION_VERSION_LAB_LOOKUP, PRODUCTION_VERSION_LAB_RESOURCE } from '@/src/data/productionSupplement';
+
 /**
  * Normalizes Arabic text by removing diacritics, tatweel, and unifying similar characters
  */
@@ -97,6 +99,13 @@ export function normalizePastedFilename(query: string): string | null {
   // This is only for matching indexed filenames, never for parsing
   // URLs or arbitrary file paths as destinations.
   return /^[a-z0-9_./-]+$/i.test(value) ? value.toLowerCase() : null;
+}
+
+/** Only the published supplementary filename or its exact archive path. */
+export function matchProductionSupplementFilename(input: string) {
+  const name = normalizePastedFilename(input);
+  return name === PRODUCTION_VERSION_LAB_RESOURCE.filename || name === PRODUCTION_VERSION_LAB_RESOURCE.path
+    ? PRODUCTION_VERSION_LAB_LOOKUP : null;
 }
 
 /** Match only the unique published filename, not a pasted path or arbitrary URL. */

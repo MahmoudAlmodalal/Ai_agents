@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import Link from 'next/link';
 import { Search } from 'lucide-react';
+import { matchProductionSupplementFilename } from '@/src/utils/searchUtils';
 import { createLocalNavigationReturn, internalSameTabLink, restoreResultFocus } from '@/src/lib/localNavigationReturn';
 import { PRODUCTION_LECTURE_INDEX_PATH } from '@/src/lib/productionAnchors';
 import { PROMPT_CATALOG_ID } from '@/src/lib/promptLibrarySections';
@@ -65,17 +66,20 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups, lectures
   const promptLookup = matchPromptRecovery(query, prompts);
   const lectureLookup = promptLookup ? null : matchProductionRecoveryLecture(query, lectures);
   const lecture = lectureLookup?.lecture;
-  const labLookup = !promptLookup && !lectureLookup ? matchLocalLabRecovery(query, topics) : null;
-  const legacyLesson = !promptLookup && !lectureLookup && !labLookup ? matchLegacyLessonRecovery(query, aliases, topics) : null;
-  const legacyGroup = !promptLookup && !lectureLookup && !labLookup && !legacyLesson ? matchLegacyLessonGroup(query, groups, topics) : null;
-  const results = promptLookup || lectureLookup || labLookup ? [] : legacyLesson ? [legacyLesson] : legacyGroup?.matches ?? matchRecoveryTopics(query, topics);
-  const showExamples = ready && Boolean(query.trim()) && !promptLookup && !lectureLookup && !labLookup && !legacyGroup && results.length === 0;
+  const supplementLookup = matchProductionSupplementFilename(query);
+  const labLookup = !promptLookup && !lectureLookup && !supplementLookup ? matchLocalLabRecovery(query, topics) : null;
+  const legacyLesson = !promptLookup && !lectureLookup && !supplementLookup && !labLookup ? matchLegacyLessonRecovery(query, aliases, topics) : null;
+  const legacyGroup = !promptLookup && !lectureLookup && !supplementLookup && !labLookup && !legacyLesson ? matchLegacyLessonGroup(query, groups, topics) : null;
+  const results = promptLookup || lectureLookup || supplementLookup || labLookup ? [] : legacyLesson ? [legacyLesson] : legacyGroup?.matches ?? matchRecoveryTopics(query, topics);
+  const showExamples = ready && Boolean(query.trim()) && !promptLookup && !lectureLookup && !supplementLookup && !labLookup && !legacyGroup && results.length === 0;
   const canExpand = !legacyGroup && results.length > MAX_SHOWN;
   const shownResults = legacyGroup || expanded ? results : results.slice(0, MAX_SHOWN);
   const status = promptLookup
     ? (promptLookup.prompt ? 'لقينا البرومبت في المكتبة. الرابط بيفتح نسخته المنشورة هون.' : 'لم نجد برومبت منشورًا بهذا الرابط. افتح مكتبة البرومبتات وابحث بالعنوان.')
     : lectureLookup
     ? (lecture ? 'لقينا المحاضرة في مسار الإنتاج. ترقيمها منفصل عن المواضيع الأساسية.' : 'لم نجد محاضرة إنتاج بهذا الرقم. فهرس المحاضرات المنشورة فيه المحاضرات ١٤–٢٠.')
+    : supplementLookup
+    ? 'لقينا ملف مختبر إضافي للمحاضرة 14، منفصل عن مختبرات المواضيع وقوالب المحاضرات. الرابط يفتح الشرح بدون تنزيل أو تشغيل تلقائي.'
     : labLookup
     ? (labLookup.kind === 'diagram-source' ? 'لقينا تمرين مصدر المخطط لهذا الموضوع، وهو منفصل عن المختبرات البرمجية. الرابط يفتح الشرح والمصادر، ما بيصيّر الرسم ولا بينزّل الملف تلقائيًا.'
       : labLookup.kind === 'diagram-file' ? 'لقينا مصدر المخطط النصي؛ الرابط يفتح الشرح والمصدر، ولا يصيّر الرسم أو ينزّل الملف تلقائيًا.'
@@ -166,6 +170,10 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups, lectures
     {lectureLookup && <Link ref={firstResult} data-recovery-result onClick={rememberResult} href={lecture?.href ?? PRODUCTION_LECTURE_INDEX_PATH} className={`mt-3 flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>
       <span className="min-w-0 break-words">{lecture ? <>محاضرة <bdi dir="ltr">{lecture.number}</bdi> · {lecture.title}</> : 'افتح فهرس محاضرات الإنتاج'}</span>
     </Link>}
+    {supplementLookup && <Link ref={firstResult} data-recovery-result onClick={rememberResult} href={supplementLookup.href} prefetch={false}
+      className={`mt-3 flex min-h-[44px] min-w-0 items-center rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>
+      <span className="min-w-0 [overflow-wrap:anywhere]">مختبر إضافي للمحاضرة <bdi dir="ltr">{supplementLookup.number}</bdi> · <bdi dir="ltr">{supplementLookup.title}</bdi></span>
+    </Link>}
     {labLookup && <div className="mt-3 space-y-2">
       <Link ref={firstResult} data-recovery-result onClick={rememberResult}
         href={labLookup.href ?? (labLookup.topic ? `/learn/${labLookup.topic.slug}` : '/learn#learn-local-labs')}
@@ -209,6 +217,7 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups, lectures
           { href: '/learn#learn-local-labs', title: 'فهرس المختبرات المحلية' },
           { href: '/learn#learn-diagram-sources', title: 'فهرس مصادر المخططات' },
           { href: PRODUCTION_LECTURE_INDEX_PATH, title: 'فهرس محاضرات الإنتاج' },
+          { href: '/templates#production-supplement-lab', title: 'مختبر الإنتاج الإضافي' },
           { href: `/prompts#${PROMPT_CATALOG_ID}`, title: 'فهرس البرومبتات' },
         ].map(({ href, title }) => <li key={href} className="min-w-0">
           <a href={href} className={`inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>{title}</a>
