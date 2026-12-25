@@ -1,7 +1,7 @@
 import { AGENT_TASK_PROJECT_FILENAME, AGENT_TASK_PROJECT_TEXT, AGENT_TASK_REVIEW_ID, AGENT_TASK_REVIEW_STEPS } from '../data/agentTaskReview';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { LOCAL_LABS, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, localLabDirectoryLinkId } from '../data/localLabs';
+import { LOCAL_LABS, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, LOCAL_LAB_BEFORE_RUN_GUIDE, LOCAL_LAB_AFTER_RUN_GUIDE, localLabDirectoryLinkId } from '../data/localLabs';
 import { getAllTopics } from './topicRegistry';
 import { authoredHeadingSections, readReaderPlace, readerPlaceKey, readerPlacesForTopic, type ReaderSection } from './readerPlace';
 import { withReaderHeadingTargets } from './readerHeadingTargets';
@@ -84,7 +84,17 @@ test('only a curated lab in its own topic links to the matching directory card a
     assert.ok(html.includes('href="#reader-outputs"'));
     assert.ok(html.includes('href="/learn#' + localLabDirectoryLinkId(lab.slug) + '"'));
     assert.ok(html.includes('href="#reader-local-lab-jump"'));
-    assert.ok(html.includes('href="data:text/plain;charset=utf-8,' + encodeURIComponent(LOCAL_LAB_LOG) + '" download="' + LOCAL_LAB_LOG_FILENAME + '"'));
+    const log = 'href="data:text/plain;charset=utf-8,' + encodeURIComponent(LOCAL_LAB_LOG) + '" download="' + LOCAL_LAB_LOG_FILENAME + '"';
+    const start = html.indexOf('aria-label="جهّز سجل التدريب قبل التشغيل"');
+    const header = html.indexOf('id="' + lab.anchor + '"');
+    const source = html.indexOf('data:application/', start);
+    assert.ok(header >= 0 && start > header && source > start, lab.slug);
+    assert.equal(html.split(log).length - 1, 2, lab.slug);
+    assert.ok(html.slice(start, source).includes(LOCAL_LAB_BEFORE_RUN_GUIDE));
+    assert.ok(html.slice(start, source).includes('نزّل سجل المختبر قبل التشغيل'));
+    assert.ok(html.slice(source).includes(LOCAL_LAB_AFTER_RUN_GUIDE));
+    assert.ok(html.slice(source).includes('نزّل سجل المختبر الفارغ'));
+    assert.ok(!withReaderHeadingTargets(topic.htmlContent, sections.filter(([id]) => id !== lab.anchor), topic.slug).includes('aria-label="جهّز سجل التدريب قبل التشغيل"'));
     assert.ok(!withReaderHeadingTargets(topic.htmlContent, sections, 'other-topic').includes('download="' + LOCAL_LAB_LOG_FILENAME + '"'));
   }
 });

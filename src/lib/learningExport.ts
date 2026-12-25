@@ -13,7 +13,7 @@ import { formatPortfolioEvidenceSheet, PORTFOLIO_SHEET_FILENAME } from '@/src/da
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import { AGENT_TASK_REVIEW_FILENAME, AGENT_TASK_REVIEW_TEXT, AGENT_TASK_STUDENT_FILENAME, AGENT_TASK_STUDENT_TEXT, AGENT_TASK_PROJECT_FILENAME, AGENT_TASK_PROJECT_TEXT, hasAgentTaskReviewLabs, isAgentTaskReviewLab } from '@/src/data/agentTaskReview';
 import { LAB_EVIDENCE_ACTIVITY_FILENAME, LAB_EVIDENCE_HOST_TEXT, LAB_EVIDENCE_STUDENT_FILENAME, LAB_EVIDENCE_STUDENT_TEXT, hasLabEvidenceRounds } from '@/src/data/labEvidenceActivity';
-import { includedLocalLabs, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, localLabRuntimeGroups, localLabStartingQuestions, localLabQuestionGroups, localLabsByTopicNumber, localLabStarterOptions } from '@/src/data/localLabs';
+import { includedLocalLabs, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, LOCAL_LAB_BEFORE_RUN_GUIDE, LOCAL_LAB_AFTER_RUN_GUIDE, localLabRuntimeGroups, localLabStartingQuestions, localLabQuestionGroups, localLabsByTopicNumber, localLabStarterOptions } from '@/src/data/localLabs';
 import { PRODUCTION_WORKSHEETS, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import { archivePracticeSheet, renderArchivePracticeSheet } from '@/src/lib/archivePracticeSheet';
 import { LAB_EVIDENCE_PRINT_FILENAME, renderLabEvidencePrintSheet } from '@/src/lib/labEvidencePrintSheet';
@@ -279,12 +279,17 @@ function standaloneLesson(topic: TopicItem, included: ReadonlyMap<string, TopicI
       buildLabSourcePackFiles(pack).map(file => '<a data-archive-source="true" class="back-link worksheet-file-link" href="./build-sources/' + escapeHtmlAttribute(file.path) + '" aria-label="افتح مصدر المختبر المرفق: ' + escapeHtmlAttribute(file.path) + '"><bdi dir="ltr">' + escapeHtmlText(file.path) + '</bdi></a>').join(' ') + trainingFileReturn(buildLabSourcePackArchiveRoot(pack) + '/README.md', pack.filename) + '</aside>';
     authoredMarkup = authoredMarkup.replace(heading, (_, original: string) => original + links);
   }
+  if (lab && exampleIds.has(lab.anchor)) {
+    const heading = new RegExp('(<h4\\b[^>]*\\sid="' + lab.anchor + '"[^>]*>[\\s\\S]*?<\\/h4>)');
+    const guide = `<aside aria-label="جهّز سجل التدريب قبل التشغيل"><strong>قبل التشغيل: حضّر توقعك</strong><p>${escapeHtmlText(LOCAL_LAB_BEFORE_RUN_GUIDE)}</p><p><strong>شو تقيس:</strong> ${escapeHtmlText(lab.evidence)}</p><p><strong>حدود التدريب:</strong> ${escapeHtmlText(lab.limit)}</p><nav class="archive-adjacent" aria-label="قالب التوقع قبل التشغيل"><a href="../../../${localLabLogResource.path}">افتح سجل المختبر قبل التشغيل</a></nav><p>احتفظ بنسخة للعمل عليها خارج محتويات الحزمة، وارجع لهذا الموضع بعد فتح القالب.</p></aside>`;
+    authoredMarkup = authoredMarkup.replace(heading, (_, original: string) => original + guide);
+  }
   if (lab) {
     const directoryReturn = group ? `<a href="../../../index.html#${archiveLabRowId(topic.slug)}">ارجع لنفس المختبر في فهرس الحزمة</a>` : '';
     const agentReview = isAgentTaskReviewLab(topic.slug, lab.anchor) && hasAgentTaskReviewLabs(includedLocalLabs([...included.values()]))
       ? `<aside aria-label="مراجعة مهمة وكيل من مشروعك"><p>سجلّ المختبر للتدريب، وقالب مراجعة المهمة الفعلية منفصل؛ اكتب الإذن والنسخة والفرق والفحص والقرار، ولا تنقل معطيات الحالة التدريبية كأنها نتائجك.</p><nav class="archive-adjacent" aria-label="ملفات مراجعة المهمة"><a href="../../../${agentTaskProjectResource.path}">افتح قالب مراجعة مهمة مشروعك الفعلي</a>${group ? '<a href="../../../index.html#archive-agent-task-review">افتح أوراق الحالة المتكاملة من فهرس الحزمة</a>' : ''}</nav></aside>` : '';
     authoredMarkup = authoredMarkup.replace(`<!-- reader-example-return:${lab.anchor} -->`,
-      `<nav class="archive-adjacent archive-group-return" aria-label="سجل المختبر والفهرس"><a href="../../../${localLabLogResource.path}">افتح سجل المختبر الفارغ المرفق</a>${directoryReturn}<a href="#archive-local-lab-jump">ارجع لاختصار المختبر أعلى الدرس</a></nav><aside aria-label="خطوتك في مشروعك بعد التدريب"><strong>خطوتك في مشروعك بعد التدريب</strong><p>${escapeHtmlText(lab.projectNext)}</p><p>مخرج الدرس المرتبط: <bdi dir="auto"><code>${escapeHtmlText(lab.projectOutput)}</code></bdi>. مخرج تجهّزه أنت؛ التجربة بالمختبر ليست دليل تنفيذ. إذا لم تُنفّذ الفحص سجّل ذلك.</p><nav class="archive-adjacent"><a href="./learning-summary.md">اقرأ مخرجات وخطوات الدرس من الملخص المرفق</a></nav></aside>${agentReview}${exampleIds.has(lab.anchor) ? returnToExample(lab.anchor) : ''}`);
+      `<p>${escapeHtmlText(LOCAL_LAB_AFTER_RUN_GUIDE)}</p><nav class="archive-adjacent archive-group-return" aria-label="سجل المختبر والفهرس"><a href="../../../${localLabLogResource.path}">افتح سجل المختبر الفارغ المرفق</a>${directoryReturn}<a href="#archive-local-lab-jump">ارجع لاختصار المختبر أعلى الدرس</a></nav><aside aria-label="خطوتك في مشروعك بعد التدريب"><strong>خطوتك في مشروعك بعد التدريب</strong><p>${escapeHtmlText(lab.projectNext)}</p><p>مخرج الدرس المرتبط: <bdi dir="auto"><code>${escapeHtmlText(lab.projectOutput)}</code></bdi>. مخرج تجهّزه أنت؛ التجربة بالمختبر ليست دليل تنفيذ. إذا لم تُنفّذ الفحص سجّل ذلك.</p><nav class="archive-adjacent"><a href="./learning-summary.md">اقرأ مخرجات وخطوات الدرس من الملخص المرفق</a></nav></aside>${agentReview}${exampleIds.has(lab.anchor) ? returnToExample(lab.anchor) : ''}`);
   }
   authoredMarkup = authoredMarkup.replace(/<!-- reader-example-return:([a-z][a-z0-9_-]*) -->/g,
     (slot, id: string) => exampleIds.has(id) ? returnToExample(id) : slot);

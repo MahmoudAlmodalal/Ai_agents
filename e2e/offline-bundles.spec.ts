@@ -238,7 +238,10 @@ test.describe('production offline bundles', () => {
     await expect(fresh.getByRole('region', { name: 'الشرح الكامل' })).toContainText('ارفض الإنتاج وأي هدف غير معلوم');
     await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
     const localLab = fresh.locator('#services-transaction-rollback-lab').locator('..');
-    const log = localLab.getByRole('link', { name: 'نزّل سجل المختبر الفارغ', exact: true });
+    const log = localLab.getByRole('link', { name: 'نزّل سجل المختبر قبل التشغيل', exact: true });
+    const afterLog = localLab.getByRole('link', { name: 'نزّل سجل المختبر الفارغ', exact: true });
+    await expect(log).toHaveAttribute('href', (await afterLog.getAttribute('href'))!);
+    await expect(localLab.getByRole('complementary', { name: 'جهّز سجل التدريب قبل التشغيل' })).toContainText('شو تقيس:');
     await expect(localLab.getByRole('link', { name: 'ارجع لنفس المختبر في الفهرس عند الاتصال' })).toHaveAttribute('href', '/learn#learn-lab-services-selectors');
     const [file] = await Promise.all([fresh.waitForEvent('download'), log.press('Enter')]);
     expect(file.suggestedFilename()).toBe(LOCAL_LAB_LOG_FILENAME);

@@ -1,6 +1,6 @@
 // Full-reader HTML generation is separate from the client-side reading-place
 // module. The local-lab catalog is needed here, not by the browser's storage UI.
-import { LOCAL_LABS, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, localLabDirectoryLinkId } from '@/src/data/localLabs';
+import { LOCAL_LABS, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, LOCAL_LAB_BEFORE_RUN_GUIDE, LOCAL_LAB_AFTER_RUN_GUIDE, localLabDirectoryLinkId } from '@/src/data/localLabs';
 import { focusReaderHeadings, type ReaderSection } from '@/src/lib/readerPlace';
 import { READER_ANCHORS, readerExampleIndexEntryId } from '@/src/lib/readerAnchors';
 import { standaloneBrowserLab } from '@/src/data/standaloneBrowserLabs';
@@ -48,6 +48,21 @@ export function withReaderHeadingTargets(html: string, sections: readonly Reader
       buildLabSourcePackDataUrl(pack) + '" download="' + pack.filename + '" aria-label="تنزيل حزمة مصادر المختبر: ' + pack.filename + '">نزّل حزمة المصادر <bdi dir="ltr">' + pack.filename + '</bdi></a></div>';
     headings = headings.replace(heading, (_, original: string) => original + link);
   }
+  // Insert after the actual authored heading, before any source link, so students
+  // can record a prediction before seeing or running the code. Old saved HTML is unchanged.
+  const lessonLab = LOCAL_LABS.find(item => item.slug === topicSlug && targets.has(item.anchor));
+  const escapeText = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  if (lessonLab) {
+    const heading = new RegExp('(<h4\\b[^>]*\\sid="' + lessonLab.anchor + '"[^>]*>[\\s\\S]*?<\\/h4>)');
+    const guide = '<aside class="no-print my-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm leading-7" aria-label="جهّز سجل التدريب قبل التشغيل">' +
+      '<p class="font-bold text-[var(--text-main)]">قبل التشغيل: حضّر توقعك</p>' +
+      '<p class="text-[var(--text-muted)]">' + LOCAL_LAB_BEFORE_RUN_GUIDE + '</p>' +
+      '<p><strong>شو تقيس:</strong> ' + escapeText(lessonLab.evidence) + '</p>' +
+      '<p class="text-[var(--text-muted)]"><strong>حدود التدريب:</strong> ' + escapeText(lessonLab.limit) + '</p>' +
+      '<a class="inline-flex min-h-[44px] max-w-full items-center rounded-md px-2 py-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" href="data:text/plain;charset=utf-8,' +
+      encodeURIComponent(LOCAL_LAB_LOG) + '" download="' + LOCAL_LAB_LOG_FILENAME + '">نزّل سجل المختبر قبل التشغيل</a></aside>';
+    headings = headings.replace(heading, (_, original: string) => original + guide);
+  }
   // Preview uses the original HTML: comments stay invisible when the index isn't present.
   return headings.replace(/<!-- reader-example-return:([a-z][a-z0-9_-]*) -->/g, (slot, id: string) => {
     if (!targets.has(id)) return slot;
@@ -61,7 +76,7 @@ export function withReaderHeadingTargets(html: string, sections: readonly Reader
       '<a class="' + action + '" href="data:text/plain;charset=utf-8,' + encodeURIComponent(AGENT_TASK_PROJECT_TEXT) + '" download="' + AGENT_TASK_PROJECT_FILENAME + '" aria-describedby="agent-project-review-scope">نزّل قالب مراجعة مهمة مشروعك الفعلي</a>' +
       '<a class="' + action + '" href="/learn#' + AGENT_TASK_REVIEW_ID + '">راجع الحالة المتكاملة للوكيل عند الاتصال</a></div>' : '';
     const labLinks = lab ? '<div class="mt-2 rounded-lg border border-[var(--border-color)] p-2">' +
-      '<p class="text-sm leading-6 text-[var(--text-muted)]">بعد التنفيذ سجّل مخرجاتك الفعلية في قالب فارغ مستقل عن تقرير مشروعك الحقيقي.</p>' +
+      '<p class="text-sm leading-6 text-[var(--text-muted)]">' + LOCAL_LAB_AFTER_RUN_GUIDE + '</p>' +
       '<a class="' + action + '" href="data:text/plain;charset=utf-8,' + encodeURIComponent(LOCAL_LAB_LOG) +
       '" download="' + LOCAL_LAB_LOG_FILENAME + '">نزّل سجل المختبر الفارغ</a>' +
       '<a class="' + action + '" href="/learn#' + localLabDirectoryLinkId(lab.slug) + '">ارجع لنفس المختبر في الفهرس عند الاتصال</a>' +

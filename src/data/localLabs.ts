@@ -190,6 +190,8 @@ export function localLabDirectoryLinkId(slug: string) {
 }
 
 export const LOCAL_LAB_LOG_FILENAME = 'local-lab-evidence.md';
+export const LOCAL_LAB_BEFORE_RUN_GUIDE = 'اقرأ حالة البداية وقاعدة المثال، ثم اكتب توقعك ومصدره في نسخة من سجل التدريب قبل التشغيل. لا تنقل المخرجات المكتوبة في الشرح إلى خانة المرصود. إذا لم تشغّل الكود، أبقِ الحالة «لم يُنفّذ».';
+export const LOCAL_LAB_AFTER_RUN_GUIDE = 'كمّل نفس السجل اللي جهّزته قبل التشغيل بالمخرجات الفعلية والفرق وحدود الدليل. إذا أعدت التجربة، احتفظ بالسجل السابق وابدأ نسخة جديدة. سجل التدريب مستقل عن تقرير مشروعك الحقيقي.';
 
 export const LOCAL_LAB_LOG = `# سجل مختبر محلي — نسخة فارغة
 

@@ -29,7 +29,7 @@ import { PRODUCTION_WORKSHEETS } from './productionAnchors';
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import { AUTHORED_PROJECT_DRAFTS } from '@/src/data/projectStarterDrafts';
 import { REFERENCE_TEMPLATES } from '@/src/data/reference-templates';
-import { LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME } from '@/src/data/localLabs';
+import { LOCAL_LABS, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, LOCAL_LAB_BEFORE_RUN_GUIDE, LOCAL_LAB_AFTER_RUN_GUIDE } from '@/src/data/localLabs';
 import { authoredHeadingSections } from './readerPlace';
 import { MERMAID_MEANING_TOPIC, MERMAID_MEANING_EXAMPLES, mermaidMeaningArchivePath, mermaidMeaningCodeHtml, mermaidMeaningDataUrl } from '@/src/data/mermaidMeaningExamples';
 import { PLANTUML_TRAINING_SOURCES, plantUmlSourceArchivePath, plantUmlSourceDataUrl, plantUmlSourceHtml } from '@/src/data/plantumlTrainingSources';
@@ -338,6 +338,25 @@ test('both archives include the exact blank course drafts separately from refere
       productionWorksheetFiles: 7, sharedTrainingLogFiles: 1,
     });
     assert.equal(files.filter(file => /^course\/topics\/[^/]+\/labs\/[^/]+$/.test(file.path)).length, 53);
+    const worksheetPath = 'resources/local-labs/' + LOCAL_LAB_LOG_FILENAME;
+    assert.equal(files.filter(file => file.path === worksheetPath).length, 1);
+    assert.equal(readTextFile(files, worksheetPath), LOCAL_LAB_LOG);
+    for (const topic of getAllTopics()) {
+      const lab = LOCAL_LABS.find(item => item.slug === topic.slug);
+      const html = readTextFile(files, 'course/topics/' + topic.slug + '/lesson.html');
+      const before = html.indexOf('aria-label="جهّز سجل التدريب قبل التشغيل"');
+      if (!lab) {
+        assert.equal(before, -1, topic.slug);
+        continue;
+      }
+      const source = html.indexOf('data-archive-source="true"', before);
+      assert.ok(before > html.indexOf('id="' + lab.anchor + '"') && source > before, topic.slug);
+      assert.ok(html.slice(before, source).includes(LOCAL_LAB_BEFORE_RUN_GUIDE));
+      assert.ok(html.slice(before, source).includes('href="../../../' + worksheetPath + '">افتح سجل المختبر قبل التشغيل'));
+      assert.ok(html.slice(source).includes(LOCAL_LAB_AFTER_RUN_GUIDE));
+      assert.ok(html.slice(source).includes('href="../../../' + worksheetPath + '">افتح سجل المختبر الفارغ المرفق'));
+    }
+
     assert.equal(new Set(files.filter(file => /^course\/topics\/[^/]+\/build-sources\//.test(file.path)).map(file => file.path.split('/').slice(0, 4).join('/'))).size, 3);
     const finder = readTextFile(files, TRAINING_FILE_INDEX_PATH);
     assert.deepEqual(availability.trainingFileIndex, { path: TRAINING_FILE_INDEX_PATH, entries: 76, scope: 'authored-training-file-shortcuts' });
