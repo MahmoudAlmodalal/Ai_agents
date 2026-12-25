@@ -27,6 +27,7 @@ import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 import { HOME_TOPIC_SEARCH_ID } from '@/src/lib/homeCatalog';
 import { includedLocalLabs, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, localLabDirectoryLinkId, localLabRuntimeGroups, localLabStartingQuestions, localLabQuestionGroups, localLabsByTopicNumber, localLabStarterOptions } from '@/src/data/localLabs';
 
+import { QUANTITY_LAB_EVIDENCE } from '@/src/data/quantityLabEvidence';
 import { buildLabSourcePack } from '@/src/data/buildLabSourcePacks';
 import { standaloneLabAvailability } from '@/src/data/standaloneLabAvailability';
 import { LabFileAvailability } from '@/src/components/LabFileAvailability';
@@ -323,6 +324,29 @@ export default function LearnOverviewPage() {
             <details className="mt-2 rounded-lg border border-[var(--border-color)] px-3">
               <summary className="min-h-[44px] cursor-pointer py-2 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">اقرأ القالب قبل التنزيل</summary>
               <pre dir="auto" tabIndex={0} aria-label="نص سجل المختبر الفارغ" className="mb-3 whitespace-pre-wrap [overflow-wrap:anywhere] text-xs leading-6">{LOCAL_LAB_LOG}</pre>
+            </details>
+            <details className="mt-3 min-w-0 border-t border-[var(--border-color)] pt-1">
+              <summary id="learn-quantity-evidence" className="min-h-[44px] scroll-mt-28 cursor-pointer rounded-md py-2 text-sm font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شوف سجلًا معبّأ من تشغيل تدريبي فعلي (الموضوع 38)</summary>
+              <div className="space-y-3 text-sm leading-7 text-[var(--text-muted)]">
+                <p>{QUANTITY_LAB_EVIDENCE.scope}</p>
+                <a href={`/learn/${QUANTITY_LAB_EVIDENCE.slug}#${QUANTITY_LAB_EVIDENCE.anchor}`} className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح المختبر المرجعي: <bdi dir="ltr">{QUANTITY_LAB_EVIDENCE.filename}</bdi></a>
+                <div className="rounded-lg border border-[var(--border-color)] p-2">
+                  <h4 className="font-bold text-[var(--text-main)]">قبل التشغيل</h4>
+                  <p>{QUANTITY_LAB_EVIDENCE.inputs}</p>
+                  <p>{QUANTITY_LAB_EVIDENCE.expected}</p>
+                  <p><bdi dir="ltr" className="block [overflow-wrap:anywhere]">{QUANTITY_LAB_EVIDENCE.time}</bdi><bdi dir="ltr" className="block [overflow-wrap:anywhere]">{QUANTITY_LAB_EVIDENCE.runtime}</bdi></p>
+                  <p>الأمر: <bdi dir="ltr" className="block font-mono [overflow-wrap:anywhere]">{QUANTITY_LAB_EVIDENCE.command}</bdi></p>
+                  <p>بصمة المصدر <bdi dir="ltr">SHA-256</bdi>: <bdi dir="ltr" className="block font-mono text-xs [overflow-wrap:anywhere]">{QUANTITY_LAB_EVIDENCE.sourceSha256}</bdi></p>
+                </div>
+                <div className="rounded-lg border border-[var(--border-color)] p-2">
+                  <h4 className="font-bold text-[var(--text-main)]">بعد التشغيل: المخرجات المرصودة</h4>
+                  <pre dir="ltr" tabIndex={0} aria-label="المخرجات المرصودة من تشغيل المرجع" className="my-2 whitespace-pre-wrap rounded-md bg-[var(--bg-card-subtle)] p-2 text-left text-xs leading-6 [overflow-wrap:anywhere]">{QUANTITY_LAB_EVIDENCE.observed}</pre>
+                  <p>{QUANTITY_LAB_EVIDENCE.result}</p>
+                  <p>بصمة سجل المخرجات <bdi dir="ltr">SHA-256</bdi>: <bdi dir="ltr" className="block font-mono text-xs [overflow-wrap:anywhere]">{QUANTITY_LAB_EVIDENCE.outputSha256}</bdi></p>
+                </div>
+                <p><strong className="text-[var(--text-main)]">الحدود:</strong> {QUANTITY_LAB_EVIDENCE.limit}</p>
+                <p>{QUANTITY_LAB_EVIDENCE.next}</p>
+              </div>
             </details>
           </aside>
           <a href="#learn-local-labs-jump" className="mt-1 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لاختصار المختبرات</a>

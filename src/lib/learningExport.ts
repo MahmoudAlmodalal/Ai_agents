@@ -1,3 +1,4 @@
+import { QUANTITY_LAB_EVIDENCE } from '@/src/data/quantityLabEvidence';
 import { LOCAL_LAB_LOG_RESOURCE } from '@/src/data/sharedTrainingResources';
 import { COURSE_NEXT_ACTION_RESOURCE, COURSE_NEXT_ACTION_TEXT, COURSE_NEXT_ACTION_READER_ID } from '@/src/data/courseNextAction';
 import { outputReviewUses } from './outputReviewUses';
@@ -311,8 +312,10 @@ function standaloneLesson(topic: TopicItem, included: ReadonlyMap<string, TopicI
     const directoryReturn = group ? `<a href="../../../index.html#${archiveLabRowId(topic.slug)}">ارجع لنفس المختبر في فهرس الحزمة</a>` : '';
     const agentReview = isAgentTaskReviewLab(topic.slug, lab.anchor) && hasAgentTaskReviewLabs(includedLocalLabs([...included.values()]))
       ? `<aside aria-label="مراجعة مهمة وكيل من مشروعك"><p>سجلّ المختبر للتدريب، وقالب مراجعة المهمة الفعلية منفصل؛ اكتب الإذن والنسخة والفرق والفحص والقرار، ولا تنقل معطيات الحالة التدريبية كأنها نتائجك.</p><nav class="archive-adjacent" aria-label="ملفات مراجعة المهمة"><a href="../../../${agentTaskProjectResource.path}">افتح قالب مراجعة مهمة مشروعك الفعلي</a>${group ? '<a href="../../../index.html#archive-agent-task-review">افتح أوراق الحالة المتكاملة من فهرس الحزمة</a>' : ''}</nav></aside>` : '';
+    const referenceRun = python?.slug === QUANTITY_LAB_EVIDENCE.slug && python.anchor === lab.anchor
+      ? archiveQuantityEvidence() : '';
     authoredMarkup = authoredMarkup.replace(`<!-- reader-example-return:${lab.anchor} -->`,
-      `<p>${escapeHtmlText(LOCAL_LAB_AFTER_RUN_GUIDE)}</p><nav class="archive-adjacent archive-group-return" aria-label="سجل المختبر والفهرس"><a href="../../../${localLabLogResource.path}">افتح سجل المختبر الفارغ المرفق</a>${directoryReturn}<a href="#archive-local-lab-jump">ارجع لاختصار المختبر أعلى الدرس</a></nav><aside aria-label="خطوتك في مشروعك بعد التدريب"><strong>خطوتك في مشروعك بعد التدريب</strong><p>${escapeHtmlText(lab.projectNext)}</p><p>مخرج الدرس المرتبط: <bdi dir="auto"><code>${escapeHtmlText(lab.projectOutput)}</code></bdi>. مخرج تجهّزه أنت؛ التجربة بالمختبر ليست دليل تنفيذ. إذا لم تُنفّذ الفحص سجّل ذلك.</p><nav class="archive-adjacent"><a href="./learning-summary.md">اقرأ مخرجات وخطوات الدرس من الملخص المرفق</a></nav></aside>${agentReview}${exampleIds.has(lab.anchor) ? returnToExample(lab.anchor) : ''}`);
+      `<p>${escapeHtmlText(LOCAL_LAB_AFTER_RUN_GUIDE)}</p><nav class="archive-adjacent archive-group-return" aria-label="سجل المختبر والفهرس"><a href="../../../${localLabLogResource.path}">افتح سجل المختبر الفارغ المرفق</a>${directoryReturn}<a href="#archive-local-lab-jump">ارجع لاختصار المختبر أعلى الدرس</a></nav><aside aria-label="خطوتك في مشروعك بعد التدريب"><strong>خطوتك في مشروعك بعد التدريب</strong><p>${escapeHtmlText(lab.projectNext)}</p><p>مخرج الدرس المرتبط: <bdi dir="auto"><code>${escapeHtmlText(lab.projectOutput)}</code></bdi>. مخرج تجهّزه أنت؛ التجربة بالمختبر ليست دليل تنفيذ. إذا لم تُنفّذ الفحص سجّل ذلك.</p><nav class="archive-adjacent"><a href="./learning-summary.md">اقرأ مخرجات وخطوات الدرس من الملخص المرفق</a></nav></aside>${agentReview}${referenceRun}${exampleIds.has(lab.anchor) ? returnToExample(lab.anchor) : ''}`);
   }
   authoredMarkup = authoredMarkup.replace(/<!-- reader-example-return:([a-z][a-z0-9_-]*) -->/g,
     (slot, id: string) => exampleIds.has(id) ? returnToExample(id) : slot);
@@ -927,6 +930,26 @@ function worksheetSummaryId(lesson: number) {
   return `production-worksheet-${lesson}`;
 }
 
+function archiveQuantityEvidence() {
+  return `<details>
+<summary id="archive-quantity-evidence">شوف سجلًا معبّأ من تشغيل تدريبي فعلي (الموضوع 38)</summary>
+<p>${escapeHtmlText(QUANTITY_LAB_EVIDENCE.scope)}</p>
+<a class="back-link" href="./labs/${escapeHtmlAttribute(QUANTITY_LAB_EVIDENCE.filename)}">افتح مصدر المختبر المرجعي: <bdi dir="ltr">${escapeHtmlText(QUANTITY_LAB_EVIDENCE.filename)}</bdi></a>
+<h4>قبل التشغيل</h4>
+<p>${escapeHtmlText(QUANTITY_LAB_EVIDENCE.inputs)}</p>
+<p>${escapeHtmlText(QUANTITY_LAB_EVIDENCE.expected)}</p>
+<p><bdi dir="ltr">${escapeHtmlText(QUANTITY_LAB_EVIDENCE.time)}</bdi> · <bdi dir="ltr">${escapeHtmlText(QUANTITY_LAB_EVIDENCE.runtime)}</bdi></p>
+<p>الأمر: <bdi dir="ltr">${escapeHtmlText(QUANTITY_LAB_EVIDENCE.command)}</bdi></p>
+<p>بصمة المصدر <bdi dir="ltr">SHA-256</bdi>: <bdi dir="ltr">${escapeHtmlText(QUANTITY_LAB_EVIDENCE.sourceSha256)}</bdi></p>
+<h4>بعد التشغيل: المخرجات المرصودة</h4>
+<pre dir="ltr" tabindex="0" aria-label="المخرجات المرصودة من تشغيل المرجع">${escapeHtmlText(QUANTITY_LAB_EVIDENCE.observed)}</pre>
+<p>${escapeHtmlText(QUANTITY_LAB_EVIDENCE.result)}</p>
+<p>بصمة سجل المخرجات <bdi dir="ltr">SHA-256</bdi>: <bdi dir="ltr">${escapeHtmlText(QUANTITY_LAB_EVIDENCE.outputSha256)}</bdi></p>
+<p><strong>الحدود:</strong> ${escapeHtmlText(QUANTITY_LAB_EVIDENCE.limit)}</p>
+<p>${escapeHtmlText(QUANTITY_LAB_EVIDENCE.next)}</p>
+</details>`;
+}
+
 function courseArchiveIndex(groups: CourseArchiveGroup[], includePracticeSheet: boolean, prompts: readonly PromptLibraryRecord[], inventory: TrainingInventory) {
   const label = (group: typeof groups[number]) => `${group.number ? `<bdi>${escapeHtmlText(group.number)}</bdi> · ` : ''}${escapeHtmlText(group.title)}`;
   const labs = includedLocalLabs(groups.flatMap(group => group.topics));
@@ -1253,6 +1276,7 @@ ${sourcePacks.has(lab.slug) ? (() => {
 <p>قالب تدريبي فارغ؛ انسخ الملف لكل تشغيل وسجّل توقعاتك والمخرجات الفعلية والحدود. ليس تقرير مشروعك أو سجلًا شخصيًا من المتصفح.</p>
 <a class="back-link worksheet-file-link" href="./${escapeHtmlAttribute(localLabLogResource.path)}">افتح سجل المختبر المرفق: <bdi dir="ltr">${escapeHtmlText(localLabLogResource.filename)}</bdi></a>
 <details><summary>اقرأ القالب قبل فتح الملف</summary><pre tabindex="0" dir="auto" aria-label="نص سجل المختبر الفارغ">${escapeHtmlText(LOCAL_LAB_LOG)}</pre></details>
+${pythonFiles.has(QUANTITY_LAB_EVIDENCE.slug) ? `<a class="back-link" href="./course/topics/${escapeHtmlAttribute(QUANTITY_LAB_EVIDENCE.slug)}/lesson.html#archive-quantity-evidence">شوف سجلًا معبّأ من تشغيل تدريبي فعلي (الموضوع 38)</a>` : ''}
 </aside>
 ${hasLabEvidenceRounds(labs) ? `<aside aria-labelledby="archive-lab-auction">
 <h3 id="archive-lab-auction">مزاد الدليل — ورقة الطالب وبطاقة المدرب</h3>

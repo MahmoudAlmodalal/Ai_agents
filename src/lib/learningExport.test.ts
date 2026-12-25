@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { QUANTITY_LAB_EVIDENCE } from '@/src/data/quantityLabEvidence';
 import { COURSE_NEXT_ACTION_RESOURCE, COURSE_NEXT_ACTION_READER_ID, COURSE_NEXT_ACTION_TEXT } from '@/src/data/courseNextAction';
 import { TRAINING_FILE_INDEX_PATH, trainingFileEntryId } from '@/src/lib/trainingFileIndex';
 import { PRODUCTION_SUPPLEMENT_READER_PATH, PRODUCTION_SUPPLEMENT_READER_RESOURCE } from '@/src/lib/productionSupplementReader';
@@ -1322,4 +1324,36 @@ test('both archive variants keep the same authored blank next-action card, separ
   assert.ok(readTextFile(material, 'index.html').includes('resources/project-drafts/read.html#' + COURSE_NEXT_ACTION_READER_ID));
   assert.ok(!material.some(file => file.path.startsWith('learner-data/') || file.path.startsWith('prompts/customized/')));
   assert.doesNotMatch(readTextFile(personal, 'resources/project-drafts/read.html'), /href="[^"]*index\.html#drafts"/);
+});
+
+test('recorded quantity lab example pins the exact authored source and observed output without populating the blank log', () => {
+  const evidence = QUANTITY_LAB_EVIDENCE;
+  const quantity = getAllTopics().find(item => item.slug === evidence.slug)!;
+  const file = standalonePythonLab(quantity.slug, quantity.htmlContent)!;
+  assert.equal(file.filename, evidence.filename);
+  assert.equal(createHash('sha256').update(file.source).digest('hex'), evidence.sourceSha256);
+  assert.equal(createHash('sha256').update(evidence.observed).digest('hex'), evidence.outputSha256);
+  assert.equal(evidence.observed.trimEnd().split('\n').length, 8);
+  const build = (topics: typeof quantity[]) => [
+    buildCourseMaterialsExportFiles(snapshot().generatedAt, topics, [], [], []),
+    buildLearningExportFiles(snapshot(), topics, [], [], []),
+  ];
+  const lessonPath = 'course/topics/' + evidence.slug + '/lesson.html';
+  for (const files of build([quantity])) {
+    const html = readTextFile(files, lessonPath);
+    assert.match(html, /id="archive-quantity-evidence"/);
+    assert.ok(html.includes(evidence.sourceSha256));
+    assert.ok(html.includes(evidence.outputSha256));
+    assert.ok(html.includes(evidence.scope));
+    assert.ok(html.includes(evidence.next));
+    assert.equal(readTextFile(files, 'resources/local-labs/' + LOCAL_LAB_LOG_FILENAME), LOCAL_LAB_LOG);
+    assert.ok(!LOCAL_LAB_LOG.includes(evidence.sourceSha256));
+    assert.ok(!LOCAL_LAB_LOG.includes(evidence.observed));
+    assert.equal(readTextFile(files, standalonePythonLabArchivePath(file)), file.source);
+    if (files.some(item => item.path === 'index.html')) assert.ok(readTextFile(files, 'index.html').includes(lessonPath + '#archive-quantity-evidence'));
+  }
+  for (const files of build([topic])) {
+    assert.ok(!files.some(item => item.path === lessonPath));
+    if (files.some(item => item.path === 'index.html')) assert.doesNotMatch(readTextFile(files, 'index.html'), /archive-quantity-evidence/);
+  }
 });
