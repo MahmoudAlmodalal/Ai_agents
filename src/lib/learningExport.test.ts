@@ -331,6 +331,24 @@ test('both archives include the exact blank course drafts separately from refere
     assert.equal(drafts.length, AUTHORED_PROJECT_DRAFTS.length);
     const availability = JSON.parse(readTextFile(files, 'resources/availability-manifest.json'));
     assert.equal(availability.includedProjectDrafts.length, drafts.length);
+    assert.deepEqual(availability.trainingInventory, {
+      coreExamples: 56, coreStandaloneFiles: 53, coreSourcePacks: 3,
+      coreExamplesWithoutSeparateDownload: 0, productionSupplementFiles: 7,
+      productionWorksheetFiles: 7, sharedTrainingLogFiles: 1,
+    });
+    assert.equal(files.filter(file => /^course\/topics\/[^/]+\/labs\/[^/]+$/.test(file.path)).length, 53);
+    assert.equal(new Set(files.filter(file => /^course\/topics\/[^/]+\/build-sources\//.test(file.path)).map(file => file.path.split('/').slice(0, 4).join('/'))).size, 3);
+    const readme = readTextFile(files, 'README.md');
+    assert.match(readme, /أمثلة المختبرات الأساسية المرفقة: 56/);
+    assert.match(readme, /ملفات تدريب أساسية مستقلة: 53/);
+    assert.match(readme, /حزم مصادر تحتاج مشروع تدريب مهيأ: 3/);
+    assert.match(readme, /ملفات مختبرات الإنتاج الإضافية: 7/);
+    if (files.some(file => file.path === 'index.html')) {
+      const index = readTextFile(files, 'index.html');
+      for (const [key, count] of Object.entries(availability.trainingInventory)) {
+        assert.match(index, new RegExp(`data-training-inventory="${key}"><span>[^<]+</span><bdi dir="ltr"><strong>${count}</strong>`));
+      }
+    }
     assert.equal(availability.includedProductionWorksheets.length, 7);
     assert.deepEqual(availability.includedProductionSupplementLabs, [PRODUCTION_VERSION_LAB_RESOURCE, PRODUCTION_ASSERTION_LAB_RESOURCE, PRODUCTION_DRAFT_LAB_RESOURCE, PRODUCTION_CLEAN_START_LAB_RESOURCE, PRODUCTION_ROLLBACK_LAB_RESOURCE, PRODUCTION_INCIDENT_LAB_RESOURCE, PRODUCTION_HANDOFF_LAB_RESOURCE]);
     assert.deepEqual(availability.includedProductionSupplementReader, PRODUCTION_SUPPLEMENT_READER_RESOURCE);
@@ -707,6 +725,24 @@ test('local lab indexes reference included lesson targets and only reviewed stan
   assert.doesNotMatch(readTextFile(partial, 'README.md'), /ابدأ بمختبر صغير حسب الأداة المتوفرة/);
   const partialAvailability = JSON.parse(readTextFile(partial, 'resources/availability-manifest.json'));
   assert.deepEqual(partialAvailability.includedLocalLabExamples, []);
+  assert.deepEqual(partialAvailability.trainingInventory, {
+    coreExamples: 0, coreStandaloneFiles: 0, coreSourcePacks: 0,
+    coreExamplesWithoutSeparateDownload: 0, productionSupplementFiles: 7,
+    productionWorksheetFiles: 7, sharedTrainingLogFiles: 1,
+  });
+  assert.match(readTextFile(partial, 'README.md'), /أمثلة المختبرات الأساسية المرفقة: 0/);
+  assert.match(readTextFile(partial, 'README.md'), /ملفات مختبرات الإنتاج الإضافية: 7/);
+  const missingFile = { ...python, htmlContent: python.htmlContent.replace('>quantity_lab.py<', '>unreviewed.py<') };
+  const absent = buildCourseMaterialsExportFiles(snapshot().generatedAt, [missingFile], [], [], []);
+  const absentInventory = JSON.parse(readTextFile(absent, 'resources/availability-manifest.json')).trainingInventory;
+  assert.deepEqual(absentInventory, {
+    coreExamples: 1, coreStandaloneFiles: 0, coreSourcePacks: 0,
+    coreExamplesWithoutSeparateDownload: 1, productionSupplementFiles: 7,
+    productionWorksheetFiles: 7, sharedTrainingLogFiles: 1,
+  });
+  assert.ok(!absent.some(file => file.path.endsWith('/labs/quantity_lab.py')));
+  assert.match(readTextFile(absent, 'index.html'), /data-training-inventory="coreExamplesWithoutSeparateDownload"><span>[^<]+<\/span><bdi dir="ltr"><strong>1<\/strong>/);
+
   assert.deepEqual(partialAvailability.includedLocalLabWorksheet, { filename: LOCAL_LAB_LOG_FILENAME, path: worksheetPath });
   assert.equal(readTextFile(partial, worksheetPath), LOCAL_LAB_LOG);
   assert.ok(readTextFile(partial, PRODUCTION_SUPPLEMENT_READER_PATH).includes(`../local-labs/${LOCAL_LAB_LOG_FILENAME}`));

@@ -566,6 +566,22 @@ test.describe('Learner dashboard and export', () => {
     expect(availability.includedLocalLabExamples.map((lab: { topicSlug: string }) => lab.topicSlug)).toEqual(localLabs.map(lab => lab[0]));
     const labLogPath = `resources/local-labs/${LOCAL_LAB_LOG_FILENAME}`;
     expect(availability.includedLocalLabWorksheet).toEqual({ filename: LOCAL_LAB_LOG_FILENAME, path: labLogPath });
+    const inventory = { coreExamples: 56, coreStandaloneFiles: 53, coreSourcePacks: 3,
+      coreExamplesWithoutSeparateDownload: 0, productionSupplementFiles: 7,
+      productionWorksheetFiles: 7, sharedTrainingLogFiles: 1 };
+    for (const files of [publicFiles, personalFiles]) {
+      const actual = JSON.parse(files.get('resources/availability-manifest.json')!);
+      expect(actual.trainingInventory).toEqual(inventory);
+      expect([...files.keys()].filter(path => /^course\/topics\/[^/]+\/labs\/[^/]+$/.test(path))).toHaveLength(53);
+      expect(new Set([...files.keys()].filter(path => /^course\/topics\/[^/]+\/build-sources\//.test(path)).map(path => path.split('/').slice(0, 4).join('/'))).size).toBe(3);
+      expect([...files.keys()].filter(path => /^resources\/production-labs\/[^/]+\.py$/.test(path))).toHaveLength(7);
+      expect([...files.keys()].filter(path => /^resources\/production-worksheets\/[^/]+\.md$/.test(path))).toHaveLength(7);
+      expect(files.get('README.md')).toContain('أمثلة المختبرات الأساسية المرفقة: 56');
+      expect(files.get('README.md')).toContain('ملفات تدريب أساسية مستقلة: 53');
+      expect(files.get('README.md')).toContain('حزم مصادر تحتاج مشروع تدريب مهيأ: 3');
+      expect(files.get('README.md')).toContain('ملفات مختبرات الإنتاج الإضافية: 7');
+    }
+
     expect(publicFiles.get(labLogPath)).toBe(LOCAL_LAB_LOG);
     expect(personalFiles.get(labLogPath)).toBe(LOCAL_LAB_LOG);
     const hostPath = `resources/local-labs/${LAB_EVIDENCE_ACTIVITY_FILENAME}`;
@@ -675,6 +691,19 @@ test.describe('Learner dashboard and export', () => {
     await reader.setViewportSize({ width: 320, height: 800 });
     await reader.goto(localIndex);
     const sectionNav = reader.getByRole('navigation', { name: 'أقسام الحزمة', exact: true });
+    const scopeInventory = reader.getByRole('list', { name: 'محتويات التدريب في هذه الحزمة' });
+    for (const [key, count] of Object.entries(inventory)) {
+      await expect(scopeInventory.locator(`[data-training-inventory="${key}"] strong`)).toHaveText(String(count));
+      const row = scopeInventory.locator(`[data-training-inventory="${key}"]`);
+      const [labelBox, countBox] = await Promise.all([row.locator('span').boundingBox(), row.locator('bdi').boundingBox()]);
+      expect(countBox!.x + countBox!.width).toBeLessThanOrEqual(labelBox!.x + 1);
+      expect(Math.abs(countBox!.y - labelBox!.y)).toBeLessThanOrEqual(2);
+
+    }
+    await expect(scopeInventory.getByRole('listitem')).toHaveCount(7);
+    expect(await reader.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await scopeInventory.screenshot({ path: testInfo.outputPath('training-inventory-320.png') });
+
     const sectionLinks = [
       ['شو بيفتح بدون نت؟', 'archive-resource-scope'],
       ['مسودات Markdown', 'drafts'],
@@ -2835,7 +2864,7 @@ test('the extracted archive index opens the selected summary separately from the
     await reader.getByRole('navigation', { name: 'أقسام الحزمة' })
       .getByRole('link', { name: 'شو بيفتح بدون نت؟', exact: true }).press('Enter');
     const scope = reader.getByRole('complementary', { name: 'شو بيفتح بدون نت؟' });
-    await expect(scope.getByRole('heading')).toBeFocused();
+    await expect(scope.getByRole('heading', { name: 'شو بيفتح بدون نت؟', exact: true })).toBeFocused();
     await expect(scope).toContainText('الحزمة ما بتولّد صور SVG');
     await expect(scope).toContainText('وجود رابط أو عنوان فيديو ما يعني إن المحتوى نفسه مرفق');
     await expect(scope).toContainText('المحاضرات التفاعلية نفسها بتفتح على الموقع');

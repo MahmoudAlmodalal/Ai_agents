@@ -21,7 +21,7 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(page).toHaveURL(PRODUCTION_SUPPLEMENT_DIRECTORY_PATH);
       await expect(page.locator('#' + PRODUCTION_SUPPLEMENT_DIRECTORY_ID)).toBeFocused();
       await expect(dir.getByRole('listitem')).toHaveCount(7);
-      await expect(dir).toContainText('مش جزءًا من الـ56 مختبرًا الأساسيًا أو القوالب السبعة');
+      await expect(dir).toContainText('مش جزءًا من الـ56 مختبرًا الأساسيًا أو القوالب الفارغة (7)');
       await expect(dir).toContainText('ما تحتاج مفتاح API أو تثبيت حزم خارجية');
       await expect(dir.locator('a[download]')).toHaveCount(0);
       for (const entry of PRODUCTION_SUPPLEMENT_DIRECTORY_ENTRIES) {

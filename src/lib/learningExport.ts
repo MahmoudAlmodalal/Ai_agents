@@ -1,13 +1,5 @@
 import { PRODUCTION_SUPPLEMENT_READER_PATH, PRODUCTION_SUPPLEMENT_READER_RESOURCE, PRODUCTION_SUPPLEMENT_READER_ENTRIES, productionSupplementReaderAnchor, renderProductionSupplementReader } from './productionSupplementReader';
 import { ARCHIVE_PRODUCTION_SUPPLEMENT_ID, PRODUCTION_SUPPLEMENT_DIRECTORY_ENTRIES } from '@/src/data/productionSupplementDirectory';
-import { PRODUCTION_HANDOFF_LAB_RESOURCE } from '@/src/data/productionHandoffLab';
-import { PRODUCTION_INCIDENT_LAB_RESOURCE } from '@/src/data/productionIncidentLab';
-import { PRODUCTION_ROLLBACK_LAB_RESOURCE } from '@/src/data/productionRollbackLab';
-import { PRODUCTION_CLEAN_START_LAB_RESOURCE } from '@/src/data/productionCleanStartLab';
-import { PRODUCTION_DRAFT_LAB_RESOURCE } from '@/src/data/productionDraftLab';
-import { PRODUCTION_ASSERTION_LAB_RESOURCE } from '@/src/data/productionAssertionLab';
-import { PRODUCTION_SUPPLEMENT_CATALOG } from '@/src/data/productionSupplement';
-import { PRODUCTION_VERSION_LAB_RESOURCE } from '@/src/data/productionVersionLab';
 import { PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS, PROMPT_ARCHIVE_KEEP_TEXT, promptArchiveScope } from './promptArchiveScope';
 import { AGENT_TASK_PRINT_FILENAME, renderAgentTaskPrintSheet } from './agentTaskPrintSheet';
 import { getAllProposedGroups } from '@/src/lib/educationalRoadmap';
@@ -108,6 +100,44 @@ const labEvidenceArchiveReadmeLines = [
   '- بطاقة المدرب لمزاد الدليل منفصلة وتشمل مفتاح الإجابة في ' + labEvidenceHostResource.path + '. الحزمة الكاملة تضمّ الملفين، ونسخة الطباعة أيضًا.',
 ];
 const localLabLogResource = { filename: LOCAL_LAB_LOG_FILENAME, path: `resources/local-labs/${LOCAL_LAB_LOG_FILENAME}` };
+type TrainingInventory = {
+  coreExamples: number;
+  coreStandaloneFiles: number;
+  coreSourcePacks: number;
+  coreExamplesWithoutSeparateDownload: number;
+  productionSupplementFiles: number;
+  productionWorksheetFiles: number;
+  sharedTrainingLogFiles: number;
+};
+
+function trainingInventoryLines(inventory: TrainingInventory) {
+  return [
+    ['coreExamples', 'أمثلة المختبرات الأساسية المرفقة', inventory.coreExamples],
+    ['coreStandaloneFiles', 'ملفات تدريب أساسية مستقلة', inventory.coreStandaloneFiles],
+    ['coreSourcePacks', 'حزم مصادر تحتاج مشروع تدريب مهيأ', inventory.coreSourcePacks],
+    ['coreExamplesWithoutSeparateDownload', 'أمثلة أساسية بدون ملف مستقل أو حزمة؛ راجع الشرح', inventory.coreExamplesWithoutSeparateDownload],
+    ['productionSupplementFiles', 'ملفات مختبرات الإنتاج الإضافية', inventory.productionSupplementFiles],
+    ['productionWorksheetFiles', 'قوالب محاضرات الإنتاج الفارغة', inventory.productionWorksheetFiles],
+    ['sharedTrainingLogFiles', 'سجل تدريب فارغ مشترك', inventory.sharedTrainingLogFiles],
+  ] as const;
+}
+
+const trainingInventoryNote = 'الملفات المستقلة وحزم المصادر جزء من أمثلة المختبرات الأساسية وليست أمثلة إضافية. عدد الحزم لا يعني عدد الملفات داخلها. قوالب المحاضرات والسجل ليست اختبارات منجَزة. أدوات التشغيل والاعتماديات غير مرفقة.';
+function trainingInventoryReadme(inventory: TrainingInventory) {
+  return [
+    '## محتويات التدريب في هذه الحزمة',
+    '',
+    ...trainingInventoryLines(inventory).map(([, label, count]) => `- ${label}: ${count}`),
+    '',
+    trainingInventoryNote,
+    '',
+  ];
+}
+
+const supplementReadmeLines = PRODUCTION_SUPPLEMENT_READER_ENTRIES.map(item =>
+  `- مختبر المحاضرة ${item.resource.lesson} (${item.title}): \`${item.resource.path}\`. Python 3.11+ · ${item.library}، تشغيل يدوي. ${item.activity} ${item.limit} ${item.archiveNote}`,
+);
+
 const portfolioEvidenceResource = {
   filename: PORTFOLIO_SHEET_FILENAME,
   path: `resources/portfolio/${PORTFOLIO_SHEET_FILENAME}`,
@@ -704,7 +734,19 @@ function buildCourseMaterialContents(
     included: false,
     reason: 'External video content is not embedded in the application export.',
   })));
+  const standaloneLabFiles = [...standaloneFiles, ...pythonFiles, ...nodeFiles, ...bashFiles, ...frameworkFiles, ...composeFiles];
+  const separateDownloadKeys = new Set([...standaloneLabFiles, ...sourcePacks].map(item => `${item.slug}#${item.anchor}`));
+  const trainingInventory: TrainingInventory = {
+    coreExamples: labs.length,
+    coreStandaloneFiles: standaloneLabFiles.length,
+    coreSourcePacks: sourcePacks.length,
+    coreExamplesWithoutSeparateDownload: labs.filter(lab => !separateDownloadKeys.has(`${lab.slug}#${lab.anchor}`)).length,
+    productionSupplementFiles: PRODUCTION_SUPPLEMENT_READER_ENTRIES.length,
+    productionWorksheetFiles: productionWorksheetResources.length,
+    sharedTrainingLogFiles: files.filter(file => file.path === localLabLogResource.path).length,
+  };
   const availability = {
+    trainingInventory,
     includedCourseLessons: topics.map((topic) => ({ topicSlug: topic.slug, path: `course/topics/${topic.slug}/lesson.html` })),
     includedTopicSummaries: topics.map((topic) => ({ topicSlug: topic.slug, path: `course/topics/${topic.slug}/learning-summary.md` })),
     includedDiagramSources: topics.flatMap((topic) => topic.diagramCount > 0 ? DIAGRAM_PERSPECTIVES.map((perspective) => ({
@@ -771,7 +813,7 @@ function buildCourseMaterialContents(
       source: 'exact-authored-lesson-code-and-instructions', execution: 'requires-prepared-next-project',
     })),
     includedProductionWorksheets: productionWorksheetResources,
-    includedProductionSupplementLabs: PRODUCTION_SUPPLEMENT_CATALOG.map(({ resource }) => resource),
+    includedProductionSupplementLabs: PRODUCTION_SUPPLEMENT_READER_ENTRIES.map(({ resource }) => resource),
     includedProductionSupplementReader: PRODUCTION_SUPPLEMENT_READER_RESOURCE,
     includedPortfolioEvidenceIndex: portfolioEvidenceResource,
     referenceTemplates: templateAvailability,
@@ -786,7 +828,7 @@ function worksheetSummaryId(lesson: number) {
   return `production-worksheet-${lesson}`;
 }
 
-function courseArchiveIndex(groups: CourseArchiveGroup[], includePracticeSheet: boolean, prompts: readonly PromptLibraryRecord[]) {
+function courseArchiveIndex(groups: CourseArchiveGroup[], includePracticeSheet: boolean, prompts: readonly PromptLibraryRecord[], inventory: TrainingInventory) {
   const label = (group: typeof groups[number]) => `${group.number ? `<bdi>${escapeHtmlText(group.number)}</bdi> · ` : ''}${escapeHtmlText(group.title)}`;
   const labs = includedLocalLabs(groups.flatMap(group => group.topics));
   const diagramSources = includedDiagramSourceExercises(groups.flatMap(group => group.topics));
@@ -908,6 +950,9 @@ ${numberIndex ? '<a class="back-link" href="#archive-number-index">ارجع لف
   .group-links a { display: block; border: 1px solid GrayText; border-radius: .5rem; }
   .archive-group { margin-block: 1.25rem; padding: .25rem .75rem; border: 1px solid GrayText; border-radius: .6rem; overflow-wrap: anywhere; }
   .archive-group ul { padding-inline-start: 1.25rem; }
+  .archive-group .training-inventory { list-style: none; padding: 0; margin-block: .5rem; display: grid; gap: .35rem; }
+  .training-inventory li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: .5rem; border: 1px solid GrayText; border-radius: .35rem; margin: 0; padding: .35rem .5rem; }
+  .training-inventory li bdi { min-inline-size: 2rem; text-align: center; font-variant-numeric: tabular-nums; }
   .archive-lesson-links { display: flex; align-items: baseline; flex-wrap: wrap; gap: .15rem .6rem; padding: .1rem 0; }
   .archive-lesson-links a { display: inline-flex; align-items: center; min-block-size: 44px; max-inline-size: 100%; gap: .25rem; }
   .archive-number-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: .4rem; padding-block-end: .75rem; }
@@ -945,6 +990,11 @@ ${numberIndex}
   <li><strong>بدّه اتصال:</strong> فيديو خارجي أو محرّر على الإنترنت، وأي جزء مكتوب عليه «على الموقع». وجود رابط أو عنوان فيديو ما يعني إن المحتوى نفسه مرفق.</li>
   <li><strong>مش ضمن الحزمة:</strong> القوالب المرجعية الكاملة وملفات مشروعك وسجلات تقدّمك. قوالب محاضرات الإنتاج مرفقة للتعبئة، وملفات المختبرات الإضافية السبعة مرفقة في فهرس منفصل؛ لكن المحاضرات التفاعلية نفسها بتفتح على الموقع.</li>
 </ul>
+<h3 id="archive-training-inventory-title">محتويات التدريب في هذه الحزمة</h3>
+<ul class="training-inventory" aria-labelledby="archive-training-inventory-title">
+${trainingInventoryLines(inventory).map(([id, label, count]) => `<li data-training-inventory="${id}"><span>${escapeHtmlText(label)}</span><bdi dir="ltr"><strong>${count}</strong></bdi></li>`).join('\n')}
+</ul>
+<p>${escapeHtmlText(trainingInventoryNote)}</p>
 <a class="back-link" href="./resources/availability-manifest.json">افتح قائمة الملفات وحدود التوفّر (<bdi dir="ltr">JSON</bdi>)</a>
 <details>
   <summary>فتح الفهرس، بس رابط الملف قال إنه مش موجود. شو أعمل؟</summary>
@@ -1172,6 +1222,7 @@ export function buildCourseMaterialsExportFiles(
         PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS,
         'ليست نسخة لاستيراد التقدّم أو مزامنته.',
         '',
+        ...trainingInventoryReadme(availability.trainingInventory),
         '## من وين تبدأ؟',
         '',
         '- فكّ ضغط الحزمة وافتح `index.html` للتنقل بين مجموعات الدروس. داخل الدرس تلاقي روابط للدروس المرفقة قبله وبعده وروابط ترجعك لنفس الدرس أو لمجموعته في الفهرس. تجد `lesson.html` و`learning-summary.md` لكل موضوع داخل `course/topics/<topic-slug>/`.',
@@ -1181,13 +1232,7 @@ export function buildCourseMaterialsExportFiles(
         '- من `index.html` اختَر «مختبرات الإنتاج الإضافية» لمقارنة ملفات المحاضرات السبعة وحدودها وأوامر تشغيلها. هذه مصادر مستقلة في `resources/production-labs/`، لا تعمل تلقائيًا.',
         '- سجل المختبر الفارغ المشترك للتدريب الأساسي والإضافي في ' + localLabLogResource.path + '؛ سجّل المرصود مستقلًا عن دليل مشروعك.',
         '- دليل قراءة الكود والمخرجات المتوقعة للمختبرات السبعة: `' + PRODUCTION_SUPPLEMENT_READER_PATH + '`. افتحه بعد فك الضغط؛ لا يتطلب الاتصال أو JavaScript، وليس نسخة من المحاضرات التفاعلية.',
-        '- مختبر الإصدار الإضافي للمحاضرة 14 في ' + PRODUCTION_VERSION_LAB_RESOURCE.path + '؛ ملف Python 3.11+ مع sqlite3 في الذاكرة، يشغَّل يدويًا وليس قالبًا أو مختبرًا أساسيًا.',
-        '- مختبر التحقّق الإضافي للمحاضرة 15 في ' + PRODUCTION_ASSERTION_LAB_RESOURCE.path + '؛ Python 3.11+ مع unittest، أربع حالات اصطناعية منها فشلان مقصودان. تشغيله يدوي وليس دليل اختبار مشروعك.',
-        '- مختبر عقد المسودة والمصدر للمحاضرة 16 في ' + PRODUCTION_DRAFT_LAB_RESOURCE.path + '؛ Python 3.11+ مع json وdatetime. 12 حالة اصطناعية، دون نموذج أو API أو حفظ.',
-        '- مختبر دليل التشغيل للمحاضرة 17 في ' + PRODUCTION_CLEAN_START_LAB_RESOURCE.path + '؛ Python 3.11+، تطبيق طرفية اصطناعي ومجلدان مؤقتان منفصلان. إعادة آلية لا تختبر فهم زميل جديد أو تثبيت حزم أو خادم.',
-        '- مختبر توافق الرجوع للمحاضرة 18 في ' + PRODUCTION_ROLLBACK_LAB_RESOURCE.path + '؛ Python 3.11+ مع sqlite3. ثلاث قواعد اصطناعية بالذاكرة، دون نشر أو استعادة أو تعديل مشروعك.',
-        '- مختبر تغطية القياس للمحاضرة 19 في ' + PRODUCTION_INCIDENT_LAB_RESOURCE.path + '؛ Python 3.11+، سبع حالات اصطناعية، دون مراقبة حيّة أو إغلاق حادث.',
-        '- مختبر حزمة الإنجاز للمحاضرة 20 في ' + PRODUCTION_HANDOFF_LAB_RESOURCE.path + '؛ Python 3.11+، سبع حزم اصطناعية بالذاكرة، دون اختبار مشروع أو قبول تسليم.',
+        ...supplementReadmeLines,
         '- فهرس أدلة ملف الإنجاز الفارغ ملف منفصل في ' + portfolioEvidenceResource.path + '، ويمكن فتحه من الفهرس قرب القوالب السبعة.',
         ...(availability.includedLocalLabExamples.length ? ['- فهرس مختبرات التشغيل المحلي يوصلك للكود داخل الدروس المرفقة. ' + (availability.includedStandaloneBrowserLabs.length || availability.includedStandalonePythonLabs.length || availability.includedStandaloneNodeLabs.length || availability.includedStandaloneBashLabs.length || availability.includedStandaloneFrameworkLabs.length || availability.includedStandaloneComposeLabs.length || availability.includedBuildLabSourcePacks.length ? [
           availability.includedStandaloneBrowserLabs.length ? `توجد ${availability.includedStandaloneBrowserLabs.length} ملفات HTML تدريبية مستقلة في مجلدات labs داخل الدروس؛ افتحها يدويًا بعد قراءة التعليمات.` : '',
@@ -1208,7 +1253,7 @@ export function buildCourseMaterialsExportFiles(
         '',
       ].join('\n'),
     },
-    { path: 'index.html', contents: courseArchiveIndex(groups, includePracticeSheet, prompts) },
+    { path: 'index.html', contents: courseArchiveIndex(groups, includePracticeSheet, prompts, availability.trainingInventory) },
     ...(includePracticeSheet ? [{ path: archivePracticeSheet.path, contents: renderArchivePracticeSheet(draftReaderPath) }] : []),
     ...materials,
     { path: 'resources/availability-manifest.json', contents: JSON.stringify({ generatedAt, ...availability }, null, 2) },
@@ -1268,17 +1313,12 @@ export function buildLearningExportFiles(
       PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS,
       PROMPT_ARCHIVE_KEEP_TEXT,
       '',
+      ...trainingInventoryReadme(availability.trainingInventory),
       '## من وين تبدأ بعد فك الضغط؟',
       '',
       '- افتح `learner-data/activity-summary.md` لمراجعة ملخّص النشاط. تفاصيل السجلات وحالة قراءتها في `learner-data/records.json`؛ راجعها قبل مشاركة أي دليل.',
       '- ممكن تلاقي نص التخصيص نفسه في `prompts/customized/` وداخل `learner-data/records.json`. حذف ملف النص لا يزيله من السجلات. لمشاركة مواد الدورة، نزّل حزمة مواد المسار فقط من لوحة تعلّمي. لمشاركة دليل شغلك، افصل الملف المصرّح به وراجعه بدل إرسال الحزمة الخاصة.',
-      '- مختبر الإصدار الإضافي للمحاضرة 14 في ' + PRODUCTION_VERSION_LAB_RESOURCE.path + '؛ ملف Python 3.11+ مع sqlite3 في الذاكرة، يشغَّل يدويًا وليس قالبًا أو مختبرًا أساسيًا.',
-        '- مختبر التحقّق الإضافي للمحاضرة 15 في ' + PRODUCTION_ASSERTION_LAB_RESOURCE.path + '؛ Python 3.11+ مع unittest، أربع حالات اصطناعية منها فشلان مقصودان. تشغيله يدوي وليس دليل اختبار مشروعك.',
-        '- مختبر عقد المسودة والمصدر للمحاضرة 16 في ' + PRODUCTION_DRAFT_LAB_RESOURCE.path + '؛ Python 3.11+ مع json وdatetime. 12 حالة اصطناعية، دون نموذج أو API أو حفظ.',
-        '- مختبر دليل التشغيل للمحاضرة 17 في ' + PRODUCTION_CLEAN_START_LAB_RESOURCE.path + '؛ Python 3.11+، تطبيق طرفية اصطناعي ومجلدان مؤقتان منفصلان. إعادة آلية لا تختبر فهم زميل جديد أو تثبيت حزم أو خادم.',
-        '- مختبر توافق الرجوع للمحاضرة 18 في ' + PRODUCTION_ROLLBACK_LAB_RESOURCE.path + '؛ Python 3.11+ مع sqlite3. ثلاث قواعد اصطناعية بالذاكرة، دون نشر أو استعادة أو تعديل مشروعك.',
-        '- مختبر تغطية القياس للمحاضرة 19 في ' + PRODUCTION_INCIDENT_LAB_RESOURCE.path + '؛ Python 3.11+، سبع حالات اصطناعية، دون مراقبة حيّة أو إغلاق حادث.',
-        '- مختبر حزمة الإنجاز للمحاضرة 20 في ' + PRODUCTION_HANDOFF_LAB_RESOURCE.path + '؛ Python 3.11+، سبع حزم اصطناعية بالذاكرة، دون اختبار مشروع أو قبول تسليم.',
+      ...supplementReadmeLines,
       '- سجل المختبر الفارغ المشترك للتدريب الأساسي والإضافي في ' + localLabLogResource.path + '؛ سجّل المرصود مستقلًا عن دليل مشروعك.',
       '- دليل قراءة مختبرات الإنتاج السبعة: `' + PRODUCTION_SUPPLEMENT_READER_PATH + '`. فيه الكود والمخرجات المتوقعة فقط وفهرس داخلي، بدون سجلاتك أو تخصيصاتك. افتحه بلا شبكة بعد فك الضغط.',
       '- الدروس المرفقة مجمّعة داخل `course/topics/`. فهرس `index.html` خاص بحزمة مواد المسار فقط، ومش مرفق بهالحزمة.',

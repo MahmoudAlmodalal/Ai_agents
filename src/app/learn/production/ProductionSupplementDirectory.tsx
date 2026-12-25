@@ -1,13 +1,16 @@
 import { PRODUCTION_SUPPLEMENT_DIRECTORY_ID } from '@/src/data/productionSupplement';
 import { PRODUCTION_SUPPLEMENT_DIRECTORY_ENTRIES } from '@/src/data/productionSupplementDirectory';
-import { PRODUCTION_LECTURE_INDEX_ID, PRODUCTION_WORKSHEET_DIRECTORY_PATH, productionWorksheetPath } from '@/src/lib/productionAnchors';
+import { PRODUCTION_LECTURE_INDEX_ID, PRODUCTION_WORKSHEET_DIRECTORY_PATH, PRODUCTION_WORKSHEETS, productionWorksheetPath } from '@/src/lib/productionAnchors';
 import styles from './production.module.css';
+import { includedLocalLabs } from '@/src/data/localLabs';
+import { getAllTopics } from '@/src/lib/topicRegistry';
 
 export function ProductionSupplementDirectory() {
+  const coreLabCount = includedLocalLabs(getAllTopics()).length;
   return <section className={styles.workedTrace} aria-labelledby={PRODUCTION_SUPPLEMENT_DIRECTORY_ID}>
     <p className={styles.eyebrow}>تدريب عملي · ملفات Python مستقلة</p>
     <h2 id={PRODUCTION_SUPPLEMENT_DIRECTORY_ID} tabIndex={-1} className={styles.jumpTarget}>مختبرات الإنتاج الإضافية ({PRODUCTION_SUPPLEMENT_DIRECTORY_ENTRIES.length})</h2>
-    <p>مختبر واحد لكل محاضرة من 14 إلى 20. هاي ملفات تدريب إضافية، مش جزءًا من الـ56 مختبرًا الأساسيًا أو القوالب السبعة الفارغة. شغّلها على بياناتها الاصطناعية قبل ما تطبّق الفكرة على مشروعك.</p>
+    <p>مختبر واحد لكل محاضرة من 14 إلى 20. هاي ملفات تدريب إضافية، مش جزءًا من الـ{coreLabCount} مختبرًا الأساسيًا أو القوالب الفارغة ({PRODUCTION_WORKSHEETS.length}). شغّلها على بياناتها الاصطناعية قبل ما تطبّق الفكرة على مشروعك.</p>
     <div className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-7">
       <p><strong className="text-[var(--text-main)]">شو تحتاج؟</strong> <bdi dir="ltr">Python 3.11+</bdi> ومكتباته القياسية. ما تحتاج مفتاح API أو تثبيت حزم خارجية. وجود الملف هون لا يعني إن بيئتك جاهزة؛ اقرأ تعليمات المختبر وحدوده.</p>
       <p className="mt-1">الرابط بيفتح الشرح والمخرجات المتوقعة. التنزيل والتنفيذ إلك؛ ما بصير تلقائيًا، وتمرّين التدريب مش دليلًا على نجاح فحص مشروعك.</p>
