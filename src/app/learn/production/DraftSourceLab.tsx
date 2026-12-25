@@ -5,6 +5,7 @@ import {
 import { AI_EVALUATION_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import { ProductionSupplementFragment } from './ProductionSupplementFragment';
 import styles from './production.module.css';
+import { ProductionLabTrainingLog, ProductionLabDirectoryReturn } from './ProductionLabEvidence';
 
 export function DraftSourceLab() {
   return <section className={styles.workedTrace} aria-labelledby={PRODUCTION_DRAFT_LAB_ID}>
@@ -22,6 +23,7 @@ export function DraftSourceLab() {
       <li>قارن نتائج القراءة، عقد الحقول، ودعم المصدر. انتبه للحالات التي لم يصل فيها الفحص الثالث أصلًا.</li>
     </ol>
     <a className={`${styles.secondary} no-print`} href={PRODUCTION_DRAFT_LAB_URL} download={PRODUCTION_DRAFT_LAB_FILENAME} aria-label={`تنزيل مختبر مصدر المسودة: ${PRODUCTION_DRAFT_LAB_FILENAME}`}>نزّل ملف التدريب <bdi dir="ltr" className="[overflow-wrap:anywhere]">{PRODUCTION_DRAFT_LAB_FILENAME}</bdi></a>
+    <ProductionLabTrainingLog />
     <details className={styles.releaseAnswer}>
       <summary>اقرأ كود المختبر قبل التشغيل</summary>
       <pre className="overflow-x-auto whitespace-pre-wrap [overflow-wrap:anywhere] rounded-lg p-3 text-xs border border-[var(--border-color)]" dir="ltr" tabIndex={0} aria-label="كود مختبر مصدر المسودة"><code>{PRODUCTION_DRAFT_LAB_SOURCE}</code></pre>
@@ -40,6 +42,7 @@ export function DraftSourceLab() {
     <div className={styles.actions}>
       <a className={styles.secondary} href="#draft-case-format">ارجع لمثال JSON والموعد</a>
       <a className={styles.secondary} href={`#${AI_EVALUATION_WORKSHEET_ID}`}>وثّق دليل مشروعك في قالب التقييم</a>
+      <ProductionLabDirectoryReturn lesson={16} />
     </div>
   </section>;
 }

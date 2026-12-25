@@ -15,7 +15,7 @@ export function ProductionSupplementDirectory() {
     <p className="mt-3 text-sm leading-7">اختَر مختبرًا واحدًا. سجّل المتوقع أولًا، وبعد التشغيل سجّل المخرجات التي رأيتها؛ إن لم تشغّل الملف، اترك «لم يُنفّذ». بعدها خطّط لفحص مستقل في مشروعك.</p>
     <a href="/learn#learn-local-lab-log-title" className={styles.secondary}>افتح سجل المختبر الفارغ (نفس القالب لكل تجربة)</a>
     <ul className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3" aria-label="ملفات التدريب الإضافية حسب المحاضرة">
-      {PRODUCTION_SUPPLEMENT_DIRECTORY_ENTRIES.map(item => <li id={item.directoryCardId} key={item.id} className="flex min-w-0 flex-col gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      {PRODUCTION_SUPPLEMENT_DIRECTORY_ENTRIES.map(item => <li id={item.directoryCardId} tabIndex={-1} key={item.id} className="flex min-w-0 scroll-mt-28 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] flex-col gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
         <p className="text-xs font-bold text-[var(--primary)]">محاضرة <bdi dir="ltr">{item.resource.lesson}</bdi> · {item.title}</p>
         <h3 className="font-black text-[var(--text-main)]">{item.question}</h3>
         <p className="text-sm leading-7 text-[var(--text-muted)]">{item.activity}</p>

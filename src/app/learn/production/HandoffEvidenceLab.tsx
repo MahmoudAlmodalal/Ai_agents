@@ -5,6 +5,7 @@ import {
 import { DEMO_CASE_STUDY_ID } from '@/src/lib/productionAnchors';
 import { ProductionSupplementFragment } from './ProductionSupplementFragment';
 import styles from './production.module.css';
+import { ProductionLabTrainingLog, ProductionLabDirectoryReturn } from './ProductionLabEvidence';
 
 export function HandoffEvidenceLab() {
   return <section className={styles.workedTrace} aria-labelledby={PRODUCTION_HANDOFF_LAB_ID}>
@@ -22,6 +23,7 @@ export function HandoffEvidenceLab() {
       <li>قارن حالة الملف وحالة المصدر والنتيجة المكتوبة منفصلة، ودوّن أي خطوة لم تصل إليها المراجعة.</li>
     </ol>
     <a className={`${styles.secondary} no-print`} href={PRODUCTION_HANDOFF_LAB_URL} download={PRODUCTION_HANDOFF_LAB_FILENAME} aria-label={`تنزيل مختبر حزمة الإنجاز: ${PRODUCTION_HANDOFF_LAB_FILENAME}`}>نزّل ملف التدريب <bdi dir="ltr" className="[overflow-wrap:anywhere]">{PRODUCTION_HANDOFF_LAB_FILENAME}</bdi></a>
+    <ProductionLabTrainingLog />
     <details className={styles.releaseAnswer}>
       <summary>اقرأ كود المختبر قبل التشغيل</summary>
       <pre className="overflow-x-auto whitespace-pre-wrap [overflow-wrap:anywhere] rounded-lg p-3 text-xs border border-[var(--border-color)]" dir="ltr" tabIndex={0} aria-label="كود مختبر حزمة الإنجاز"><code>{PRODUCTION_HANDOFF_LAB_SOURCE}</code></pre>
@@ -35,6 +37,7 @@ export function HandoffEvidenceLab() {
     <div className={styles.actions}>
       <a className={styles.secondary} href="#demo-pin-evidence">ارجع لمثال تحديد موضع الدليل</a>
       <a className={styles.secondary} href={`#${DEMO_CASE_STUDY_ID}`}>وثّق نتائج ودليل مشروعك في قالب ملف الإنجاز</a>
+      <ProductionLabDirectoryReturn lesson={20} />
     </div>
   </section>;
 }

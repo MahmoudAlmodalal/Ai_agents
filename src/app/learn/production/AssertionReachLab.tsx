@@ -5,6 +5,7 @@ import {
 import { QA_ASSERTION_EXAMPLE_ID, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import { ProductionSupplementFragment } from './ProductionSupplementFragment';
 import styles from './production.module.css';
+import { ProductionLabTrainingLog, ProductionLabDirectoryReturn } from './ProductionLabEvidence';
 
 export function AssertionReachLab() {
   return <section className={styles.workedTrace} aria-labelledby={PRODUCTION_ASSERTION_LAB_ID}>
@@ -17,6 +18,7 @@ export function AssertionReachLab() {
       <li>قارن التقرير الفعلي وعدّادات الوصول لكل شرط، مش عدد الحالات وحده. حالتان لازم تفشلا في المختبر عمدًا.</li>
     </ol>
     <a className={`${styles.secondary} no-print`} href={PRODUCTION_ASSERTION_LAB_URL} download={PRODUCTION_ASSERTION_LAB_FILENAME} aria-label={`تنزيل مختبر التحقّق: ${PRODUCTION_ASSERTION_LAB_FILENAME}`}>نزّل ملف التدريب <bdi dir="ltr" className="[overflow-wrap:anywhere]">{PRODUCTION_ASSERTION_LAB_FILENAME}</bdi></a>
+    <ProductionLabTrainingLog />
     <details className={styles.releaseAnswer}>
       <summary>اقرأ كود المختبر قبل التشغيل</summary>
       <pre className="overflow-x-auto whitespace-pre-wrap [overflow-wrap:anywhere] rounded-lg p-3 text-xs border border-[var(--border-color)]" dir="ltr" tabIndex={0} aria-label="كود مختبر وصول التحقّق"><code>{PRODUCTION_ASSERTION_LAB_SOURCE}</code></pre>
@@ -36,6 +38,7 @@ export function AssertionReachLab() {
     <div className={styles.actions}>
       <a className={styles.secondary} href={`#${QA_ASSERTION_EXAMPLE_ID}`}>ارجع لمثال الاختبار الأخضر</a>
       <a className={styles.secondary} href={`#${TEST_EVIDENCE_WORKSHEET_ID}`}>وثّق دليل مشروعك في القالب الفارغ</a>
+      <ProductionLabDirectoryReturn lesson={15} />
     </div>
   </section>;
 }

@@ -5,6 +5,7 @@ import {
 import { RELEASE_CODE_ROLLBACK_ID, RELEASE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import { ProductionSupplementFragment } from './ProductionSupplementFragment';
 import styles from './production.module.css';
+import { ProductionLabTrainingLog, ProductionLabDirectoryReturn } from './ProductionLabEvidence';
 
 export function RollbackCompatibilityLab() {
   return <section className={styles.workedTrace} aria-labelledby={PRODUCTION_ROLLBACK_LAB_ID}>
@@ -22,6 +23,7 @@ export function RollbackCompatibilityLab() {
       <li>قارن المخطط والقيم ومعرّف السجل بدل عدد الصفوف. الفشل في A وB متوقّع في التدريب، لكنه لو ظهر في شرط إصدار حقيقي يوقف القرار.</li>
     </ol>
     <a className={`${styles.secondary} no-print`} href={PRODUCTION_ROLLBACK_LAB_URL} download={PRODUCTION_ROLLBACK_LAB_FILENAME} aria-label={`تنزيل مختبر توافق الرجوع: ${PRODUCTION_ROLLBACK_LAB_FILENAME}`}>نزّل ملف التدريب <bdi dir="ltr" className="[overflow-wrap:anywhere]">{PRODUCTION_ROLLBACK_LAB_FILENAME}</bdi></a>
+    <ProductionLabTrainingLog />
     <details className={styles.releaseAnswer}>
       <summary>اقرأ كود المختبر قبل التشغيل</summary>
       <pre className="overflow-x-auto whitespace-pre-wrap [overflow-wrap:anywhere] rounded-lg p-3 text-xs border border-[var(--border-color)]" dir="ltr" tabIndex={0} aria-label="كود مختبر توافق الرجوع"><code>{PRODUCTION_ROLLBACK_LAB_SOURCE}</code></pre>
@@ -35,6 +37,7 @@ export function RollbackCompatibilityLab() {
     <div className={styles.actions}>
       <a className={styles.secondary} href={`#${RELEASE_CODE_ROLLBACK_ID}`}>ارجع لمثال رجوع الكود</a>
       <a className={styles.secondary} href={`#${RELEASE_WORKSHEET_ID}`}>وثّق خطة الرجوع ودليل مشروعك</a>
+      <ProductionLabDirectoryReturn lesson={18} />
     </div>
   </section>;
 }

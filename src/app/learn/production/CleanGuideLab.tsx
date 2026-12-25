@@ -5,6 +5,7 @@ import {
 import { CLEAN_START_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import { ProductionSupplementFragment } from './ProductionSupplementFragment';
 import styles from './production.module.css';
+import { ProductionLabTrainingLog, ProductionLabDirectoryReturn } from './ProductionLabEvidence';
 
 export function CleanGuideLab() {
   return <section className={styles.workedTrace} aria-labelledby={PRODUCTION_CLEAN_START_LAB_ID}>
@@ -22,6 +23,7 @@ export function CleanGuideLab() {
       <li>قارن سجل العائق الأول والحفظ المساعد والإعادة المستقلة. تحقّق من معرّف وقيمة السجل في قراءة العملية الثانية، مش رسالة نجاح الحفظ فقط.</li>
     </ol>
     <a className={`${styles.secondary} no-print`} href={PRODUCTION_CLEAN_START_LAB_URL} download={PRODUCTION_CLEAN_START_LAB_FILENAME} aria-label={`تنزيل مختبر دليل التشغيل: ${PRODUCTION_CLEAN_START_LAB_FILENAME}`}>نزّل ملف التدريب <bdi dir="ltr" className="[overflow-wrap:anywhere]">{PRODUCTION_CLEAN_START_LAB_FILENAME}</bdi></a>
+    <ProductionLabTrainingLog />
     <details className={styles.releaseAnswer}>
       <summary>اقرأ كود المختبر قبل التشغيل</summary>
       <pre className="overflow-x-auto whitespace-pre-wrap [overflow-wrap:anywhere] rounded-lg p-3 text-xs border border-[var(--border-color)]" dir="ltr" tabIndex={0} aria-label="كود مختبر دليل التشغيل"><code>{PRODUCTION_CLEAN_START_LAB_SOURCE}</code></pre>
@@ -35,6 +37,7 @@ export function CleanGuideLab() {
     <div className={styles.actions}>
       <a className={styles.secondary} href="#clean-start-assisted">ارجع لمثال التشغيل بمساعدة</a>
       <a className={styles.secondary} href={`#${CLEAN_START_WORKSHEET_ID}`}>وثّق دليل مشروعك في قالب التشغيل</a>
+      <ProductionLabDirectoryReturn lesson={17} />
     </div>
   </section>;
 }

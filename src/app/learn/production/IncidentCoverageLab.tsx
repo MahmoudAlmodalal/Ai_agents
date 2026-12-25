@@ -5,6 +5,7 @@ import {
 import { INCIDENT_COVERAGE_EXAMPLE_ID, INCIDENT_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import { ProductionSupplementFragment } from './ProductionSupplementFragment';
 import styles from './production.module.css';
+import { ProductionLabTrainingLog, ProductionLabDirectoryReturn } from './ProductionLabEvidence';
 
 export function IncidentCoverageLab() {
   return <section className={styles.workedTrace} aria-labelledby={PRODUCTION_INCIDENT_LAB_ID}>
@@ -23,6 +24,7 @@ export function IncidentCoverageLab() {
       <li>قارن النسب ومقاماتها، ودوّن ليش ما بصير تغلق حادثًا من عيّنة ناقصة أو من عداد غير مربوط بالعملية.</li>
     </ol>
     <a className={`${styles.secondary} no-print`} href={PRODUCTION_INCIDENT_LAB_URL} download={PRODUCTION_INCIDENT_LAB_FILENAME} aria-label={`تنزيل مختبر تغطية الحادث: ${PRODUCTION_INCIDENT_LAB_FILENAME}`}>نزّل ملف التدريب <bdi dir="ltr" className="[overflow-wrap:anywhere]">{PRODUCTION_INCIDENT_LAB_FILENAME}</bdi></a>
+    <ProductionLabTrainingLog />
     <details className={styles.releaseAnswer}>
       <summary>اقرأ كود المختبر قبل التشغيل</summary>
       <pre className="overflow-x-auto whitespace-pre-wrap [overflow-wrap:anywhere] rounded-lg p-3 text-xs border border-[var(--border-color)]" dir="ltr" tabIndex={0} aria-label="كود مختبر تغطية الحادث"><code>{PRODUCTION_INCIDENT_LAB_SOURCE}</code></pre>
@@ -42,6 +44,7 @@ export function IncidentCoverageLab() {
       <a className={styles.secondary} href={`#${INCIDENT_COVERAGE_EXAMPLE_ID}`}>ارجع لمثال نتائج القياس الناقصة</a>
       <a className={styles.secondary} href="#incident-example-attempts">راجع الفرق بين محاولة وعملية</a>
       <a className={styles.secondary} href={`#${INCIDENT_WORKSHEET_ID}`}>وثّق بيانات مشروعك في قالب الحادث</a>
+      <ProductionLabDirectoryReturn lesson={19} />
     </div>
   </section>;
 }

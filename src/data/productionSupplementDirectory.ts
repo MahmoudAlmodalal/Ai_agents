@@ -104,10 +104,12 @@ const descriptions = {
   },
 } as const;
 
+export const productionSupplementCardId = (lesson: number) => `production-supplement-${lesson}`;
+
 export const PRODUCTION_SUPPLEMENT_DIRECTORY_ENTRIES = PRODUCTION_SUPPLEMENT_CATALOG.map(entry => ({
   ...entry,
   ...descriptions[entry.resource.lesson],
-  directoryCardId: `production-supplement-${entry.resource.lesson}`,
+  directoryCardId: productionSupplementCardId(entry.resource.lesson),
   worksheet: PRODUCTION_WORKSHEETS.find(item => item.lesson === entry.resource.lesson)!,
 }));
 
