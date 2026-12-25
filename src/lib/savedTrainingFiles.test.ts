@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { savedTrainingFilename, matchSavedCatalogTrainingFile } from './savedTrainingFiles';
+import { savedTrainingFilename, matchSavedCatalogTrainingFile,matchSavedRubricPrintFilename } from './savedTrainingFiles';
 
 test('saved filename search accepts only the complete rubric name, not project Markdown or archive paths',()=>{
   const name='rubric-evidence-project-idea-mvp.md';
@@ -18,4 +18,20 @@ test('saved catalog guidance accepts exact published metadata without manufactur
   for(const query of ['quantity','/tmp/quantity_lab.py','https://example.test/quantity_lab.py','course/topics/other/labs/quantity_lab.py','quantity_lab.py.bak']){
     assert.equal(matchSavedCatalogTrainingFile(query,catalog),null);
   }
+});
+
+
+test('saved print catalog metadata resolves exact name/path separately without claiming a cached copy',()=>{
+  const slug='project-idea-mvp',filename='rubric-evidence-'+slug+'-print.html';
+  const topic={slug,number:'01',title:'MVP',rubricPrintFilename:filename};
+  const path='course/topics/'+slug+'/'+filename;
+  for(const query of [filename,'«'+filename.toUpperCase()+'»،',path]){
+    assert.deepEqual(matchSavedRubricPrintFilename(query,[topic]),{filename,path,href:'/learn/'+slug+'#reader-rubric-print',topic});
+  }
+  assert.equal(savedTrainingFilename(filename),filename);
+  assert.equal(savedTrainingFilename(path),null);
+  assert.equal(matchSavedRubricPrintFilename(filename,[{...topic,rubricPrintFilename:undefined}]),null);
+  assert.equal(matchSavedRubricPrintFilename(filename,[topic,topic]),null);
+  for(const query of ['/tmp/'+filename,'https://example.test/'+path,'wrong/'+path,filename+'.bak','rubric-evidence-'+slug+'.md'])
+    assert.equal(matchSavedRubricPrintFilename(query,[topic]),null);
 });

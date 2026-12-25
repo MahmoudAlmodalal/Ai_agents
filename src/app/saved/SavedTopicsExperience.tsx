@@ -34,7 +34,7 @@ import { SavedLessonVersion, savedLessonVersionLabelId } from './SavedLessonVers
 import { SavedTrainingDownload } from './SavedTrainingDownload';
 import { matchSavedProductionMaterial } from '@/src/lib/savedProductionLookup';
 import type { RecoveryLecture } from '@/src/lib/topicRecovery';
-import { savedTrainingFilename, matchSavedCatalogTrainingFile, type SavedCatalogTrainingFile, type SavedTrainingFile } from '@/src/lib/savedTrainingFiles';
+import { savedTrainingFilename, matchSavedCatalogTrainingFile, matchSavedRubricPrintFilename, type SavedCatalogTrainingFile, type SavedTrainingFile } from '@/src/lib/savedTrainingFiles';
 import { buildTopicSearchFields, normalizeTopicNumber, parseTopicNumberQuery, topicMatches, matchSharedTrainingResource, matchRubricWorksheetFilename } from '@/src/utils/searchUtils';
 
 function ignoreRepeatedDialogEnter(event: React.KeyboardEvent<HTMLElement>) {
@@ -42,7 +42,7 @@ function ignoreRepeatedDialogEnter(event: React.KeyboardEvent<HTMLElement>) {
   if (event.key === 'Enter' && event.repeat) event.preventDefault();
 }
 
-export type CurrentReaderPlaces = Record<string, { title: string; number: string; version: number; rubricWorksheetFilename?: string; sections: ReaderSection[] }>;
+export type CurrentReaderPlaces = Record<string, { title: string; number: string; version: number; rubricWorksheetFilename?: string; rubricPrintFilename?: string; sections: ReaderSection[] }>;
 
 const SAVED_SEARCH_HISTORY_KEY = 'aiAgentsSavedSearch';
 
@@ -215,7 +215,8 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
   const queryFilename = savedTrainingFilename(searchTerm);
   const productionMaterial = matchSavedProductionMaterial(searchTerm, productionLectures);
   const sharedResource = matchSharedTrainingResource(searchTerm);
-  const catalogRubric = React.useMemo(() => matchRubricWorksheetFilename(searchTerm, Object.entries(currentPlaces).map(([slug, { title, number, rubricWorksheetFilename }]) => ({ slug, title, number, rubricWorksheetFilename }))), [searchTerm, currentPlaces]);
+  const catalogRubricPrint = React.useMemo(() => matchSavedRubricPrintFilename(searchTerm, Object.entries(currentPlaces).map(([slug, {title,number,rubricPrintFilename}])=>({slug,title,number,rubricPrintFilename}))), [searchTerm,currentPlaces]);
+  const catalogRubric = React.useMemo(() => matchRubricWorksheetFilename(searchTerm, Object.entries(currentPlaces).map(([slug, { title, number, rubricWorksheetFilename }]) => ({ slug, title, number, rubricWorksheetFilename }))), [searchTerm, currentPlaces]) ?? catalogRubricPrint;
   // A ZIP-relative path is catalog guidance only; the cached-file search uses
   // the complete filename and the links actually verified in that browser.
   const rubricPathQuery = Boolean(catalogRubric && !queryFilename);
@@ -922,7 +923,7 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
               <p id="saved-lesson-order-help" className="basis-full text-xs leading-5 text-[var(--text-muted)]">«الأحدث حفظًا» حسب وقت حفظ النسخة، مش وقت آخر قراءة أو رقم إصدارها. الوقت بتوقيت هذا الجهاز. الترتيب للعرض بس وما بيغيّر النسخ.</p>
             </div>}
             <p id="saved-lesson-search-help" className="mt-2 text-xs leading-5 text-[var(--text-muted)]">
-              ابحث باسم ملف التدريب أو ورقة دليل التقييم الكامل الموجود في النسخة المحفوظة. الأسماء من روابط التنزيل في هذه النسخ، مش من فهرس الموقع. للنسخ الحديثة، يمكنك طلب تنزيل الملف مباشرة من المحفوظات حتى مع اتصال. <bdi dir="ltr">Enter</bdi> بينقلك لأول نتيجة جاهزة. إذا ما في نتيجة جاهزة، بينقلك لإعادة الفحص أو مسح البحث بدون ما يشغّل الزر. اضغط مرة جديدة عشان تفتح النتيجة أو تشغّل الزر. و<bdi dir="ltr">Escape</bdi> بمسح البحث فقط. إذا فتحت درسًا أو أدوات حفظه أو فهرس الدورة من البحث، زر الرجوع في نفس التبويب بيرجعك لنفس البحث والترتيب إذا المتصفح حفظهم. وإذا فتحت «قراءة الدرس»، بترجع لنفس الزر إذا لسه موجود.
+              ابحث باسم ملف التدريب أو ورقة دليل التقييم (Markdown أو HTML للطباعة) الكامل الموجود في النسخة المحفوظة. الأسماء من روابط التنزيل في هذه النسخ، مش من فهرس الموقع. للنسخ الحديثة، يمكنك طلب تنزيل الملف مباشرة من المحفوظات حتى مع اتصال. <bdi dir="ltr">Enter</bdi> بينقلك لأول نتيجة جاهزة. إذا ما في نتيجة جاهزة، بينقلك لإعادة الفحص أو مسح البحث بدون ما يشغّل الزر. اضغط مرة جديدة عشان تفتح النتيجة أو تشغّل الزر. و<bdi dir="ltr">Escape</bdi> بمسح البحث فقط. إذا فتحت درسًا أو أدوات حفظه أو فهرس الدورة من البحث، زر الرجوع في نفس التبويب بيرجعك لنفس البحث والترتيب إذا المتصفح حفظهم. وإذا فتحت «قراءة الدرس»، بترجع لنفس الزر إذا لسه موجود.
             </p>
             {savedTopics.length === 0 && readStatus === 'ready' && !loading && <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">حتى لو القائمة فاضية، ابحث باسم ملف معروف أو رقم موضوع لتشوف إرشادات الوصول له. نتيجة من الفهرس مش نسخة محفوظة.</p>}
             <p role="status" className="mt-2 text-sm text-[var(--text-muted)]">
@@ -1050,7 +1051,7 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
             )}
             {catalogRubric && (
               <aside aria-labelledby="saved-rubric-guidance-title" className="mt-3 rounded-xl border border-[var(--border-color)] p-3 text-start text-sm leading-7">
-                <h3 id="saved-rubric-guidance-title" className="font-bold text-[var(--text-main)]">ورقة دليل من فهرس المواد، مش نتيجة محفوظة</h3>
+                <h3 id="saved-rubric-guidance-title" className="font-bold text-[var(--text-main)]">{catalogRubricPrint ? 'نسخة طباعة من فهرس المواد، مش نتيجة محفوظة' : 'ورقة دليل من فهرس المواد، مش نتيجة محفوظة'}</h3>
                 <p className="mt-1">موضوع <bdi dir="ltr">{catalogRubric.topic.number}</bdi> · <bdi dir="auto">{catalogRubric.topic.title}</bdi></p>
                 <bdi dir="ltr" className="block text-left font-mono text-xs [overflow-wrap:anywhere]">{catalogRubric.filename}</bdi>
                 <p className="mt-2">{rubricPathQuery ? 'هذا مسار داخل الحزمة المفكوكة، مش اسم ملف للبحث داخل المحفوظات. ابحث باسم الورقة للتأكد من روابط النسخ المحلية.'
@@ -1059,11 +1060,12 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
                   : 'ما في نسخة محفوظة من هذا الموضوع في القائمة المفحوصة.'}</p>
                 {rubricPathQuery && <button type="button" data-saved-rubric-name-search onClick={() => { setQuery(catalogRubric.filename); searchInput.current?.focus(); }}
                   className="mt-1 inline-flex min-h-[44px] max-w-full items-center rounded-lg border border-[var(--border-color)] px-2 font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ابحث باسم الورقة في المحفوظات</button>}
+                {catalogRubricPrint&&<p className="mt-2">هذه صيغة HTML للطباعة A4، منفصلة عن Markdown. وجود رابط Markdown أو نفس رقم الإصدار لا يثبت أن نسخة الطباعة موجودة.</p>}
                 <p className="mt-2">إذا كانت عندك حزمة حديثة تضم الورقة وفكّيت ضغطها، افتح المسار التالي من مجلدها:</p>
                 <bdi dir="ltr" className="block text-left font-mono text-xs [overflow-wrap:anywhere]">{catalogRubric.path}</bdi>
                 <p id="saved-rubric-guidance-help" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">هذا اسم ومسار من فهرس المواد المفتوح، مش فحصًا لملفات جهازك أو استعادة تقييمك. {isOnline ? 'الرابط يفتح المعايير على الموقع؛ نزّل الورقة بنفسك بعد مراجعة الإصدار. ما بيحفظ الدرس أو يستبدل نسختك تلقائيًا.' : 'تحتاج اتصالًا لفتح ورقة الموقع إذا ما كانت الحزمة عندك.'}</p>
                 {isOnline && <a data-saved-no-match-online data-saved-rubric-guide-link href={catalogRubric.href} onClick={rememberSearchBeforeReading} aria-describedby="saved-rubric-guidance-help"
-                  className="mt-1 inline-flex min-h-[44px] max-w-full items-center rounded-lg px-2 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح معايير الورقة على الموقع</a>}
+                  className="mt-1 inline-flex min-h-[44px] max-w-full items-center rounded-lg px-2 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">{catalogRubricPrint ? 'افتح خيار الطباعة على الموقع' : 'افتح معايير الورقة على الموقع'}</a>}
               </aside>
             )}
             {catalogTraining && catalogTrainingTopic && (
@@ -1187,6 +1189,7 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
                   {verified && trainingFile && <p className="mt-2 rounded-lg border border-[var(--border-color)] p-2 text-xs leading-6 text-[var(--text-main)]">
                     ملف مطابق في هذه النسخة: <bdi dir="ltr" className="[overflow-wrap:anywhere] font-mono">{trainingFile.filename}</bdi>.
                     {trainingFile.kind === 'rubric' && <span className="block text-[var(--text-muted)]">ورقة دليل تقييم ذاتي فارغة من نفس الحفظ، مش اختيارات تقييمك أو ملف مشروع.</span>}
+                    {trainingFile.kind === 'rubric-print' && <span className="block text-[var(--text-muted)]">نسخة HTML فارغة للطباعة من نفس الحفظ، منفصلة عن Markdown؛ لا تقييمات شخصية.</span>}
                     {isOnline && <span className="block text-[var(--text-muted)]">القراءة أثناء الاتصال قد تعرض نسخة الموقع المختلفة. {item.bundleId ? 'التنزيل من النسخ المحفوظة يفحص نفس النسخة.' : 'للوصول لنفس النسخة المحفوظة بالضبط، افتحها بدون اتصال.'}</span>}
                   </p>}
                   {verified ? <>
@@ -1278,7 +1281,7 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
                     data-saved-offline-lab-slug={item.slug} onClick={rememberSearchBeforeReading}
                     aria-describedby={savedLessonVersionLabelId(item.slug)}
                     className="inline-flex min-h-[44px] max-w-full items-center rounded-xl border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
-                    <span className="min-w-0 [overflow-wrap:anywhere]">{trainingFile.kind === 'rubric' ? 'افتح معايير الورقة المحفوظة:' : trainingFile.kind === 'diagram' ? 'افتح مصدر المخطط المحفوظ:' : 'افتح مختبر الملف المحفوظ:'} <bdi dir="ltr" className={trainingFile.kind === 'rubric' ? 'block text-left font-mono text-xs leading-6' : undefined}>{trainingFile.filename}</bdi></span>
+                    <span className="min-w-0 [overflow-wrap:anywhere]">{trainingFile.kind === 'rubric-print' ? 'افتح خيار الطباعة المحفوظ:' : trainingFile.kind === 'rubric' ? 'افتح معايير الورقة المحفوظة:' : trainingFile.kind === 'diagram' ? 'افتح مصدر المخطط المحفوظ:' : 'افتح مختبر الملف المحفوظ:'} <bdi dir="ltr" className={(trainingFile.kind === 'rubric' || trainingFile.kind === 'rubric-print') ? 'block text-left font-mono text-xs leading-6' : undefined}>{trainingFile.filename}</bdi></span>
                   </a>}
                   <SavedReaderPlace key={item.bundleId ?? item.contentVersion} item={item} isOnline={isOnline} current={currentPlaces[item.slug]} onOpen={rememberSearchBeforeReading} />
 

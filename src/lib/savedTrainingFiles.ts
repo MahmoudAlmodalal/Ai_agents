@@ -1,7 +1,7 @@
 import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 import { normalizePastedFilename } from '@/src/utils/searchUtils';
 
-export type SavedTrainingFile = { filename: string; anchor: string; kind?: 'diagram' | 'rubric' };
+export type SavedTrainingFile = { filename: string; anchor: string; kind?: 'diagram' | 'rubric' | 'rubric-print' };
 type SavedTrainingFileLink = SavedTrainingFile & { dataUrl: string };
 export type SavedCatalogTrainingFile = {
   filename: string; path: string; href: string; topicSlug: string;
@@ -16,6 +16,39 @@ export function matchSavedCatalogTrainingFile(input:string,catalog:readonly Save
   return matches.length===1?matches[0]:null;
 }
 
+
+/** The authored print format is separate from Markdown. Its complete ZIP
+ * path is guidance only; a cached result still needs the exact native link. */
+export function matchSavedRubricPrintFilename<T extends {slug:string;number:string;title:string;rubricPrintFilename?:string}>(input:string,topics:readonly T[]){
+  const name=normalizePastedFilename(input);
+  if(!name)return null;
+  const matches=topics.flatMap(topic=>{
+    const filename=topic.rubricPrintFilename;
+    if(!/^[a-z0-9-]+$/.test(topic.slug)||filename!=='rubric-evidence-'+topic.slug+'-print.html')return [];
+    const path='course/topics/'+topic.slug+'/'+filename;
+    return name===filename||name===path?[{filename,path,href:'/learn/'+topic.slug+'#'+READER_ANCHORS.rubricPrint,topic}]:[];
+  });
+  return matches.length===1?matches[0]:null;
+}
+
+/** Check the known scriptless print-file shape in an inert template. This is
+ * not a general HTML sanitizer or verification against today's lesson. */
+function isSavedRubricPrintData(href:string){
+  const prefix='data:text/html;charset=utf-8,';
+  if(!href.startsWith(prefix))return false;
+  try{
+    const text=decodeURIComponent(href.slice(prefix.length));
+    if(!/^<!doctype html>/i.test(text)||!text.includes('data-print-criterion='))return false;
+    const template=document.createElement('template');
+    template.innerHTML=text;
+    const allowed=new Set(['META','TITLE','STYLE','MAIN','DIV','SECTION','HEADER','FOOTER','SPAN','BDI','H1','H2','P','DL','DT','DD','UL','LI','STRONG']);
+    const attributes=new Set(['charset','name','content','class','dir','id','aria-labelledby','aria-label','aria-hidden','data-print-criterion']);
+    return Boolean(template.content.querySelector('main section[data-print-criterion]'))&&
+      Array.from(template.content.querySelectorAll('*')).every(element=>allowed.has(element.tagName)
+        &&Array.from(element.attributes).every(attribute=>attributes.has(attribute.name))
+        &&(element.tagName!=='STYLE'||!/(?:url\s*\(|@import|\\)/i.test(element.textContent??'')));
+  }catch{return false;}
+}
 
 /** Search names only, never interpret a file path or URL as a destination. */
 export function savedTrainingFilename(input: string) {
@@ -51,6 +84,23 @@ function savedTrainingFileLinks(html: string, slug: string): SavedTrainingFileLi
       && href.startsWith('data:text/plain;charset=utf-8,')
       && link.closest('aside[aria-label="ورقة دليل التقييم الذاتي الفارغة"]')) {
       kind = 'rubric';
+    } else if (/^[a-z0-9-]+$/.test(slug) && filename === 'rubric-evidence-' + slug + '-print.html'
+      && label === 'تنزيل ورقة دليل التقييم للطباعة: ' + filename
+      && link.closest('aside[aria-label="ورقة دليل التقييم الذاتي الفارغة"]')
+      && isSavedRubricPrintData(href)) {
+      const section=link.closest('section[aria-labelledby]');
+      const group=link.closest('#'+READER_ANCHORS.rubricPrint+'[role="group"][aria-labelledby="rubric-print-title"]');
+      if(section?.getAttribute('aria-labelledby')!==READER_ANCHORS.rubric||!section.querySelector('h3#'+READER_ANCHORS.rubric)
+        ||link.getAttribute('aria-describedby')!=='rubric-print-help')continue;
+      const printArea=link.closest('div');
+      if(!printArea?.querySelector('p#rubric-print-help'))continue;
+      // The first authored print-enabled reader preceded the dedicated
+      // print anchor. Only its actual link is valid; return to its rubric.
+      const anchor=group?.querySelector('h4#rubric-print-title')?READER_ANCHORS.rubricPrint
+        :!group&&!printArea.hasAttribute('id')?READER_ANCHORS.rubric:null;
+      if(!anchor)continue;
+      files.push({filename,anchor,dataUrl:href,kind:'rubric-print'});
+      continue;
     } else continue;
     const section = link.closest(kind === 'diagram' ? '[aria-labelledby]' : 'section[aria-labelledby]');
     const anchor = section?.getAttribute('aria-labelledby') ?? '';

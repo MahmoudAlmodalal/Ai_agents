@@ -5590,3 +5590,143 @@ test('confirmed empty saved library still searches public names offline without 
   expect(await activeBundle(page,slug)).toBeNull();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('saved print name rechecks actual scriptless HTML, distinct from Markdown, and downloads exact offline bytes',async({page,context},testInfo)=>{
+  test.setTimeout(120_000);
+  await page.setViewportSize({width:320,height:800});
+  const slug='project-idea-mvp',oldSlug='frontend-architecture-planning',otherSlug='python-backend-foundation';
+  const form=rubricPrintSheet(getTopicBySlug(slug)!,getTopicLearningContent(slug))!;
+  const markdown=rubricEvidenceWorksheet(getTopicBySlug(slug)!,getTopicLearningContent(slug))!;
+  const oldForm=rubricPrintSheet(getTopicBySlug(oldSlug)!,getTopicLearningContent(oldSlug))!;
+  const otherForm=rubricPrintSheet(getTopicBySlug(otherSlug)!,getTopicLearningContent(otherSlug))!;
+  for(const topicSlug of [slug,oldSlug]){
+    await page.goto('/learn/'+topicSlug);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+  }
+  const original=(await activeBundle(page,slug))!;
+  const older=(await activeBundle(page,oldSlug))!;
+  // A synthetic older saved copy with the original Markdown still present.
+  const modified=await page.evaluate(async({cacheName,slug,filename})=>{
+    const cache=await caches.open(cacheName);
+    const url=new URL('/learn/'+slug,location.origin).href;
+    const response=await cache.match(url);
+    if(!response)throw Error('no saved HTML');
+    const html=await response.text();
+    const pattern=new RegExp('<a\\b[^>]*\\bdownload="'+filename.replace(/\./g,'\\.')+'"[^>]*>[\\s\\S]*?<\\/a>');
+    const next=html.replace(pattern,'');
+    if(next===html)throw Error('no native print link');
+    await cache.put(url,new Response(next,{headers:{'Content-Type':'text/html; charset=utf-8'}}));
+    return {removed:next!==html,html};
+  },{cacheName:older.pointer.cacheName,slug:oldSlug,filename:oldForm.filename});
+  expect(modified.removed).toBe(true);
+  await page.goto('/saved');
+  const search=page.getByRole('searchbox',{name:'ابحث في الدروس المحفوظة'});
+  const cards=page.getByRole('region',{name:'المحفوظات المحلية'}).getByRole('article');
+  await expect(cards).toHaveCount(2);
+  const guide=page.getByRole('complementary',{name:'نسخة طباعة من فهرس المواد، مش نتيجة محفوظة'});
+  await search.fill(oldForm.filename);
+  await expect(cards).toHaveCount(0);
+  await expect(guide).toContainText('ما لقينا رابط تنزيل الورقة المطلوب في النسخة المفحوصة');
+  await expect(guide).toContainText('وجود رابط Markdown أو نفس رقم الإصدار لا يثبت أن نسخة الطباعة موجودة');
+  const site=guide.getByRole('link',{name:'افتح خيار الطباعة على الموقع'});
+  await expect(site).toHaveAttribute('href','/learn/'+oldSlug+'#reader-rubric-print');
+  await search.fill(otherForm.filename);
+  await expect(guide).toContainText('ما في نسخة محفوظة من هذا الموضوع في القائمة المفحوصة');
+  await expect(site).toHaveAttribute('href','/learn/'+otherSlug+'#reader-rubric-print');
+  await search.fill(form.path);
+  await expect(cards).toHaveCount(0);
+  await expect(guide).toContainText('هذا مسار داخل الحزمة المفكوكة');
+  await guide.getByRole('button',{name:'ابحث باسم الورقة في المحفوظات'}).press('Enter');
+  await expect(search).toHaveValue(form.filename);
+  await expect(cards).toHaveCount(1);
+  await expect(cards).toContainText('نسخة HTML فارغة للطباعة من نفس الحفظ');
+  const direct=cards.getByRole('button',{name:'نزّل نسخة الطباعة من النسخة المحفوظة: '+form.filename,exact:true});
+  const status=cards.locator('#saved-training-download-status-'+slug);
+  await search.press('Enter');
+  await expect(direct).toBeFocused();
+  expect((await direct.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  let downloads=0;
+  page.on('download',()=>downloads++);
+  const ratings=await page.evaluate(()=>localStorage.getItem('ai-agents-practical-assessments-v1'));
+  const [file]=await Promise.all([page.waitForEvent('download'),direct.press('Enter')]);
+  expect(file.suggestedFilename()).toBe(form.filename);
+  expect(await readFile(await file.path(),'utf8')).toBe(form.html);
+  await expect(status).toContainText('ما تغيّر تقييمك');
+  // Replace the data bytes inside the currently displayed local cache fixture.
+  // Neither a non-data destination nor executable markup is the blank print file.
+  const savedHtml=await page.evaluate(async({cacheName,slug,filename})=>{
+    const cache=await caches.open(cacheName);
+    const url=new URL('/learn/'+slug,location.origin).href;
+    const response=await cache.match(url);
+    if(!response)throw Error('no saved HTML');
+    const html=await response.text();
+    const template=document.createElement('template');
+    template.innerHTML=html;
+    const href=template.content.querySelector('a[download="'+filename+'"]')?.getAttribute('href');
+    if(!href?.startsWith('data:text/html;charset=utf-8,'))throw Error('no print data');
+    await cache.put(url,new Response(html.replace(href,'/not-a-print-file'),{headers:{'Content-Type':'text/html; charset=utf-8'}}));
+    return {html,href};
+  },{cacheName:original.pointer.cacheName,slug,filename:form.filename});
+  await direct.press('Enter');
+  await expect(status).toContainText('لم نطلب تنزيلًا');
+  await page.evaluate(async({cacheName,slug,html,href})=>{
+    const cache=await caches.open(cacheName);
+    const url=new URL('/learn/'+slug,location.origin).href;
+    const invalid='data:text/html;charset=utf-8,'+encodeURIComponent('<!doctype html><main><section data-print-criterion="1"><script>/* synthetic test marker */</script></section></main>');
+    await cache.put(url,new Response(html.replace(href,invalid),{headers:{'Content-Type':'text/html; charset=utf-8'}}));
+  },{cacheName:original.pointer.cacheName,slug,...savedHtml});
+  await direct.press('Enter');
+  await expect(status).toContainText('لم نطلب تنزيلًا');
+  expect(downloads).toBe(1);
+  await page.evaluate(async({cacheName,slug,html})=>{
+    const cache=await caches.open(cacheName);
+    await cache.put(new URL('/learn/'+slug,location.origin).href,new Response(html,{headers:{'Content-Type':'text/html; charset=utf-8'}}));
+  },{cacheName:original.pointer.cacheName,slug,html:savedHtml.html});
+  await context.addInitScript(()=>Object.defineProperty(navigator,'onLine',{configurable:true,value:false}));
+  await disableHttpCache(context,page);
+  await context.setOffline(true);
+  expect((await page.reload())?.fromServiceWorker()).toBe(true);
+  await expect(cards).toHaveCount(2);
+  await search.fill(markdown.filename);
+  await expect(cards).toHaveCount(1);
+  await expect(cards.getByRole('button',{name:'نزّل ورقة الدليل من النسخة المحفوظة: '+markdown.filename,exact:true})).toBeVisible();
+  await search.fill('«'+form.filename.toUpperCase()+'»،');
+  await expect(cards).toHaveCount(1);
+  const offline=cards.getByRole('link',{name:'افتح خيار الطباعة المحفوظ: '+form.filename,exact:true});
+  await expect(offline).toHaveAttribute('href','/learn/'+slug+'#reader-rubric-print');
+  await direct.locator('..').screenshot({path:testInfo.outputPath('saved-print-download.png')});
+  const [local]=await Promise.all([page.waitForEvent('download'),direct.press('Enter')]);
+  expect(await readFile(await local.path(),'utf8')).toBe(form.html);
+  await search.press('Enter');
+  await expect(offline).toBeFocused();
+  const [response]=await Promise.all([page.waitForResponse(r=>r.request().isNavigationRequest()&&new URL(r.url()).pathname==='/learn/'+slug),offline.press('Enter')]);
+  expect(response.fromServiceWorker()).toBe(true);
+  await expect(page.locator('#reader-rubric-print')).toBeFocused();
+  const [native]=await Promise.all([page.waitForEvent('download'),page.getByRole('link',{name:'تنزيل ورقة دليل التقييم للطباعة: '+form.filename,exact:true}).press('Enter')]);
+  expect(await readFile(await native.path(),'utf8')).toBe(form.html);
+  await page.goBack();
+  await expect(search).toHaveValue('«'+form.filename.toUpperCase()+'»،');
+  await expect(offline).toBeFocused();
+  expect(await page.evaluate(()=>localStorage.getItem('ai-agents-practical-assessments-v1'))).toBe(ratings);
+  // Model the first print-enabled saved version, before it gained a dedicated
+  // print anchor. It can still download its exact file, but the jump is rubric.
+  await page.evaluate(async({cacheName,slug,html})=>{
+    const cache=await caches.open(cacheName);
+    const url=new URL('/learn/'+slug,location.origin).href;
+    const legacy=html.replace(/<div\b[^>]*\bid="reader-rubric-print"[^>]*>/,'<div class="no-print">');
+    if(legacy===html)throw Error('missing current print group');
+    await cache.put(url,new Response(legacy,{headers:{'Content-Type':'text/html; charset=utf-8'}}));
+  },{cacheName:older.pointer.cacheName,slug:oldSlug,html:modified.html});
+  expect((await page.reload())?.fromServiceWorker()).toBe(true);
+  await search.fill(oldForm.filename);
+  await expect(cards).toHaveCount(1);
+  const oldLink=cards.getByRole('link',{name:'افتح خيار الطباعة المحفوظ: '+oldForm.filename,exact:true});
+  await expect(oldLink).toHaveAttribute('href','/learn/'+oldSlug+'#reader-rubric');
+  const [legacyFile]=await Promise.all([page.waitForEvent('download'),cards.getByRole('button',{name:'نزّل نسخة الطباعة من النسخة المحفوظة: '+oldForm.filename,exact:true}).press('Enter')]);
+  expect(await readFile(await legacyFile.path(),'utf8')).toBe(oldForm.html);
+  expect((await activeBundle(page,slug))!.pointer).toEqual(original.pointer);
+  expect((await activeBundle(page,oldSlug))!.pointer).toEqual(older.pointer);
+  expect(await activeBundle(page,otherSlug)).toBeNull();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+});

@@ -62,7 +62,7 @@ export function SavedTrainingDownload({ item, file }: { item: SavedTopicMetadata
     <button ref={buttonRef} type="button" data-saved-training-download="" aria-describedby={statusId} aria-disabled={status === 'checking'}
       onClick={() => void requestDownload()} onKeyDown={event => { if (event.key === 'Enter' && event.repeat) event.preventDefault(); }}
       className="inline-flex min-h-[44px] max-w-full min-w-[44px] items-center rounded-lg px-2 text-start text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] aria-disabled:opacity-60">
-      <span className="min-w-0 [overflow-wrap:anywhere]">{file.kind === 'rubric' ? 'نزّل ورقة الدليل من النسخة المحفوظة:' : 'نزّل الملف من النسخة المحفوظة:'} <bdi dir="ltr" className={file.kind === 'rubric' ? 'block text-left font-mono text-xs leading-6' : undefined}>{file.filename}</bdi></span>
+      <span className="min-w-0 [overflow-wrap:anywhere]">{file.kind === 'rubric-print' ? 'نزّل نسخة الطباعة من النسخة المحفوظة:' : file.kind === 'rubric' ? 'نزّل ورقة الدليل من النسخة المحفوظة:' : 'نزّل الملف من النسخة المحفوظة:'} <bdi dir="ltr" className={(file.kind === 'rubric' || file.kind === 'rubric-print') ? 'block text-left font-mono text-xs leading-6' : undefined}>{file.filename}</bdi></span>
     </button>
     {status === 'checking' && <button ref={cancelRef} type="button" onClick={cancel}
       onKeyDown={event => { if (event.key === 'Enter' && event.repeat) event.preventDefault(); }}
@@ -71,10 +71,10 @@ export function SavedTrainingDownload({ item, file }: { item: SavedTopicMetadata
     </button>}
     <p id={statusId} role="status" className="text-xs leading-6 text-[var(--text-muted)]">
       {status === 'checking' ? 'جارٍ التحقّق من نفس النسخة المحفوظة…'
-        : status === 'requested' ? (file.kind === 'rubric' ? 'طُلب تنزيل ورقة الدليل من النسخة المحفوظة. راجع تنزيلات المتصفح؛ ما تغيّر تقييمك.' : 'طُلب تنزيل الملف من النسخة المحفوظة. راجع تنزيلات المتصفح للتأكد من حفظه؛ ما انشغّل الكود.')
+        : status === 'requested' ? (file.kind === 'rubric-print' ? 'طُلب تنزيل نسخة HTML للطباعة من نفس الحفظ. راجع تنزيلات المتصفح؛ ما تغيّر تقييمك.' : file.kind === 'rubric' ? 'طُلب تنزيل ورقة الدليل من النسخة المحفوظة. راجع تنزيلات المتصفح؛ ما تغيّر تقييمك.' : 'طُلب تنزيل الملف من النسخة المحفوظة. راجع تنزيلات المتصفح للتأكد من حفظه؛ ما انشغّل الكود.')
         : status === 'cancelled' ? 'أُلغي تجهيز الملف قبل طلب التنزيل. لم نغيّر النسخة المحفوظة.'
         : status === 'unavailable' ? 'تعذّر التحقّق من نفس النسخة والملف. لم نطلب تنزيلًا. أعد المحاولة أو افحص المحفوظات من جديد؛ لم نغيّر نسختك.'
-        : file.kind === 'rubric' ? 'يقرأ الورقة من نفس النسخة المحفوظة، حتى مع وجود اتصال، دون فتح نسخة الموقع أو تغيير تقييمك.' : 'يقرأ رابط الملف من نفس النسخة المحفوظة، حتى مع وجود اتصال، دون فتح نسخة الموقع أو تشغيل الكود.'}
+        : file.kind === 'rubric-print' ? 'يقرأ نسخة الطباعة الفارغة من نفس الحفظ. لا يفتح الموقع أو يطبع تلقائيًا ولا يغيّر تقييمك.' : file.kind === 'rubric' ? 'يقرأ الورقة من نفس النسخة المحفوظة، حتى مع وجود اتصال، دون فتح نسخة الموقع أو تغيير تقييمك.' : 'يقرأ رابط الملف من نفس النسخة المحفوظة، حتى مع وجود اتصال، دون فتح نسخة الموقع أو تشغيل الكود.'}
     </p>
   </div>;
 }
