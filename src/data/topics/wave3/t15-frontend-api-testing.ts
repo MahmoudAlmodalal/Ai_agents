@@ -670,6 +670,62 @@ run("isolated reverse", IsolatedTests, reverse, [])
 run("isolated alone", IsolatedTests, single, [])
 print("fixture comparison: OK")`;
 
+const testStrengthLab = `import io
+import sys
+import unittest
+
+def badge(archived):
+    return "archived" if archived else "active"
+
+def broken_badge(archived):
+    return "active"
+
+def run(label, implementation, inputs, exact, expected_failures):
+    seen = []
+    lines = set()
+    check = unittest.TestCase()
+
+    def verify(flag):
+        seen.append(flag)
+        actual = implementation(flag)
+        if exact:
+            check.assertEqual(actual, "archived" if flag else "active")
+        else:
+            check.assertIn(actual, {"active", "archived"})
+
+    suite = unittest.TestSuite(
+        unittest.FunctionTestCase(lambda flag=flag: verify(flag))
+        for flag in inputs
+    )
+
+    def tracer(frame, event, arg):
+        if frame.f_code is implementation.__code__ and event == "line":
+            lines.add(frame.f_lineno)
+        return tracer
+
+    previous = sys.gettrace()
+    try:
+        sys.settrace(tracer)
+        result = unittest.TextTestRunner(stream=io.StringIO()).run(suite)
+    finally:
+        sys.settrace(previous)
+
+    # Each authored implementation has exactly one executable body line.
+    assert lines == {implementation.__code__.co_firstlineno + 1}
+    assert seen == inputs
+    assert result.testsRun == len(inputs) and not result.errors
+    assert len(result.failures) == expected_failures
+    print(label, "tests=" + str(result.testsRun),
+          "failures=" + str(len(result.failures)),
+          "body-lines=1/1", "inputs=" + str(seen))
+
+for name, implementation in [("correct", badge), ("broken", broken_badge)]:
+    run(name + "/one-input", implementation, [False], True, 0)
+    run(name + "/weak-two-inputs", implementation, [False, True], False, 0)
+    run(name + "/exact-two-inputs", implementation, [False, True], True,
+        1 if name == "broken" else 0)
+print("application / database / whole-project coverage: NOT RUN")`;
+
 const pipelineStatusLab = `(
 set +e  # Continue only to compare the deliberate failures.
 set -u
@@ -863,6 +919,25 @@ export const topic46TestingJourneysHtml = `
     <!-- reader-example-return:test-fixture-isolation-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="test-assertion-strength-proof">
+    <h4 id="test-assertion-strength-proof" class="text-lg font-black">مختبر: كل السطر اشتغل، بس هل الاختبار بيكشف العطل؟</h4>
+    <p class="mt-2 leading-7">نفترض دالّة تدريبية تختار شارة واجب: <bdi dir="ltr">False</bdi> يرجع active و<bdi dir="ltr">True</bdi> يرجع archived. النسخة المعطوبة ترجع active دائمًا. تشغيل سطر الدالة شيء، وتجربة المدخلين شيء ثاني، والتأكد من الناتج الصحيح لكل مدخل شيء ثالث.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> لو شغّلنا المدخلين وتأكدنا فقط إن الناتج واحد من النصين المسموحين، هل الفحص يكشف النسخة المعطوبة؟</p>
+    <p class="mt-2 leading-7">انسخ المثال الإضافي باسم <bdi dir="ltr">test_strength_lab.py</bdi> وشغّله بـ Python 3.11+ دون <code dir="ltr">-O</code>. نستخدم unittest الحقيقي وتتبع <bdi dir="ltr">sys.settrace</bdi> لرصد سطر جسم الدالة المحددة فقط. نسختا الدالة ثابتتان وبياناتهما اصطناعية؛ ما بنعدّل كود مشروعك أو تقريره.</p>
+    ${copyableCode(testStrengthLab, 'نسخ مختبر قوة تأكيد الاختبار', 'Python · test_strength_lab.py · unittest')}
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">قارن الفحوص الثلاثة على التنفيذ السليم والمعطوب</summary>
+      <ol class="mt-2 list-decimal list-inside space-y-2 text-sm leading-7">
+        <li>مدخل واحد وفحص دقيق <bdi dir="ltr">one-input</bdi>: كلا التنفيذين ينجح 1/1 لأننا فحصنا False فقط. رصدنا سطر الجسم الوحيد في كليهما.</li>
+        <li>مدخلان وفحص ضعيف <bdi dir="ltr">weak-two-inputs</bdi>: كلاهما ينجح 2/2 رغم أن النسخة المعطوبة ترجع active عند True؛ مجرد عضوية الناتج في قائمة القيم المسموحة لا يكفي.</li>
+        <li>مدخلان وفحص ناتج دقيق <bdi dir="ltr">exact-two-inputs</bdi>: التنفيذ السليم ينجح 2/2، والمعطوب يفشل عند True (1 من 2). ما زال سطر الجسم مرصودًا 1/1 في كل تشغيل.</li>
+      </ol>
+      <p class="mt-2 leading-7">السكربت يتوقع فشلًا محددًا في النسخة المعطوبة ويتحقق منه؛ انتهاء سكربت المختبر بنجاح لا يلغي ذلك الفشل. <bdi dir="ltr">body-lines=1/1</bdi> هنا عدّ لسطر جسم الدالة المقصود فقط، وليس تقرير تغطية أداة لكل الفروع أو المشروع. اختبار المدخلين لا يعوض غياب تأكيد النتيجة الصحيحة.</p>
+    </details>
+    <p class="mt-2 leading-7">في <bdi dir="ltr">docs/TEST_RESULTS.md</bdi> اربط كل مدخل بالنتيجة المطلوبة من العقد، وسجّل المتوقع والفعلي والفرق. في نسخة تدريب معزولة فقط، جرّب عيبًا معروفًا وتأكد أن فحصك يكشفه ثم أعد الفحص على النسخة الصحيحة. المثال يثبت قوة الفحص لهذا العيب المحدد فقط؛ لا يثبت تغطية المشروع أو عمل الأرشفة في التطبيق أو قاعدة البيانات أو الصلاحيات. <a href="/learn/production/15#qa-proof-line-coverage" class="inline-flex min-h-11 items-center underline">راجع مثال تغطية السطر في المحاضرة 15</a>.</p>
+    <!-- reader-example-return:test-assertion-strength-proof -->
+  </section>
+
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="test-pipeline-status-proof">
     <h4 id="test-pipeline-status-proof" class="text-lg font-black">الاختبار فشل، بس أمر حفظ السجل رجّع صفر</h4>
     <p class="mt-2 leading-7">عند تشغيل اختبار باستخدام <code dir="ltr">test_command | tee report.log</code> في Bash، نجاح <code dir="ltr">tee</code> قد يخفي فشل أمر الاختبار من رمز خروج سلسلة الأوامر. وجود ملف السجل أو نجاح الخطوة الظاهري ليس دليلًا على نجاح الاختبار.</p>
@@ -961,7 +1036,7 @@ export const t15Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist'],
     diagramCount: 0,
     promptCount: 0,
-    codeSnippetCount: 4,
+    codeSnippetCount: 5,
     checklistCount: 7,
     readingTimeMinutes: calculateReadingTime(topic46TestingJourneysHtml),
     htmlContent: topic46TestingJourneysHtml,
