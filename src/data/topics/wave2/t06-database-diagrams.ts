@@ -332,6 +332,85 @@ trial("FK + UNIQUE + NOT NULL", "UNIQUE NOT NULL",
     <!-- reader-example-return:erd-one-to-one-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="erd-optional-pair-proof">
+    <h4 id="erd-optional-pair-proof" class="text-lg font-black">مختبر ERD: موقع التسليم اختياري، بس هل بنقبل نصف المرجع؟</h4>
+    <p class="mt-2 leading-7">في نظام تدريبي مستقل، نفترض إن الطلب ممكن ينشأ قبل تحديد مكان التسليم، وإذا تحدّد لازم يشير إلى زوج موجود من الموقع والشباك <bdi dir="ltr">(site_id, counter_id)</bdi>. الزوجان الموجودان هما <bdi dir="ltr">(1, 10)</bdi> و<bdi dir="ltr">(2, 20)</bdi> فقط. لا نعتبر معرفة الموقع وحده تعيينًا لمكان التسليم في هذا العقد الافتراضي؛ لو مشروعك يحتاج تعيين الموقع قبل الشباك فهذه قاعدة مختلفة.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> هل وجود مرجع مركب يمنع <bdi dir="ltr">(1, NULL)</bdi> أو <bdi dir="ltr">(99, NULL)</bdi>؟ هل نضيف NOT NULL لكلا الحقلين حتى لو كان الربط اختياريًا؟</p>
+    <p class="mt-2 leading-7">انسخ المقطع الإضافي باسم <bdi dir="ltr">optional_pair_lab.py</bdi> وشغّله بـ Python 3.11+ دون <code dir="ltr">-O</code>. ثلاث قواعد SQLite جديدة بالذاكرة، مع تفعيل المفتاح الأجنبي وفحصه. في المخطط الأول لدينا المرجع المركب فقط، دون مرجع منفصل للموقع. في الثاني نضيف شرطًا يفرض غياب القيمتين معًا أو وجودهما معًا، وفي الثالث نجعلهما إلزاميتين.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · optional_pair_lab.py · SQLite</span><button class="copy-btn" type="button" aria-label="نسخ مختبر اكتمال المرجع المركب">نسخ</button></div>
+      <pre class="code-content"><code>import sqlite3
+from contextlib import closing
+
+# id, location site, pickup counter
+attempts = [
+    (1, 1, 10),       # existing pair
+    (2, 1, 20),       # wrong pair, both values exist separately
+    (3, None, None),  # no assignment yet
+    (4, 1, None),     # incomplete pair
+    (5, None, 20),    # incomplete pair
+    (6, 99, None),    # even an unknown site can bypass the FK
+    (7, 2, 20),       # second existing pair
+]
+cases = [
+    ("FK only", "", "", [1, 3, 4, 5, 6, 7]),
+    ("optional complete pair", "",
+     ", CHECK ((site_id IS NULL) = (counter_id IS NULL))", [1, 3, 7]),
+    ("required pair", "NOT NULL", "", [1, 7]),
+]
+for label, required, extra, accepted in cases:
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.execute("PRAGMA foreign_keys = ON")
+        assert db.execute("PRAGMA foreign_keys").fetchone() == (1,)
+        db.executescript("""
+            CREATE TABLE pickup_counters (
+                site_id INTEGER NOT NULL,
+                counter_id INTEGER NOT NULL,
+                PRIMARY KEY (site_id, counter_id)
+            );
+            INSERT INTO pickup_counters VALUES (1, 10), (2, 20);
+        """)
+        db.execute(f"""
+            CREATE TABLE requests (
+                id INTEGER PRIMARY KEY,
+                site_id INTEGER {required},
+                counter_id INTEGER {required},
+                FOREIGN KEY (site_id, counter_id)
+                    REFERENCES pickup_counters(site_id, counter_id)
+                {extra}
+            )
+        """)
+        outcomes = []
+        for row in attempts:
+            try:
+                with db:
+                    db.execute("INSERT INTO requests VALUES (?, ?, ?)", row)
+                outcomes.append("OK")
+            except sqlite3.IntegrityError:
+                outcomes.append("REJECT")
+        rows = db.execute("SELECT * FROM requests ORDER BY id").fetchall()
+        assert rows == [row for row in attempts if row[0] in accepted]
+        assert outcomes == ["OK" if row[0] in accepted else "REJECT"
+                            for row in attempts]
+        violations = db.execute("PRAGMA foreign_key_check").fetchall()
+        assert violations == []
+        print(label + ":", " / ".join(outcomes))
+        print("rows:", rows)
+        print("foreign_key_check:", violations)</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">اقرأ نتيجة ٧ محاولات لكل مخطط</summary>
+      <ol class="mt-2 list-decimal list-inside space-y-2 text-sm leading-7">
+        <li><bdi dir="ltr">FK only</bdi>: يرفض الزوج الكامل الخاطئ (1, 20)، لكنه يقبل الطلبات 3 و4 و5 و6 لأن عنصرًا واحدًا على الأقل NULL. حتى موقع 99 غير موجود يمر في الزوج الناقص هنا.</li>
+        <li><bdi dir="ltr">optional complete pair</bdi>: يبقى الطلبان 1 و7 ذوا الربط الصحيح والطلب 3 بلا تعيين. الطلبات الناقصة تُرفض. شرط <code dir="ltr">IS NULL</code> يفحص غياب كل قيمة بمنطق صحيح أو خاطئ، ثم يقارن النتيجتين.</li>
+        <li><bdi dir="ltr">required pair</bdi>: يبقى الطلبان 1 و7 فقط؛ هذا يرفض حتى غياب التعيين الكامل، لذلك لا يناسب العقد الاختياري المفترض.</li>
+      </ol>
+      <p class="mt-2 leading-7">فحص <bdi dir="ltr">foreign_key_check</bdi> فارغ في الحالات الثلاث، رغم أن المخطط الأول قبل بيانات تخالف قاعدة اكتمال الزوج. نجاح فحص المفتاح الأجنبي وحده ليس دليلًا على مطابقة المتطلب.</p>
+    </details>
+    <p class="mt-2 leading-7">وثّق معنى الغياب وقرار الإلزام في <bdi dir="ltr">docs/ERD.md</bdi> ونتائج الإدخالات الفعلية في <bdi dir="ltr">docs/database-review.md</bdi>. لا تختلق قيمة مكان مفقودة لتتجاوز القيد. المثال لا يثبت سلوك PostgreSQL أو تطبيق ترحيل أو صلاحيات أو تزامن أو سياسة مشروعك؛ اختبر المحرك المقصود مع قاعدة اختبار مأذونة. <a href="https://www.sqlite.org/foreignkeys.html" class="underline">مرجع SQLite للمفاتيح الأجنبية المركبة</a> · <a href="/learn/dbml-dbdiagram-io#dbml-composite-scope-proof" class="inline-flex min-h-11 items-center underline">قارن بالمرجع المركب في DBML</a>.</p>
+    <!-- reader-example-return:erd-optional-pair-proof -->
+  </section>
+
   <!-- 3. Critical Audit Questions & Concurrency / Race Conditions -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">3. أسئلة التدقيق الهندسي وحالات التزامن (Concurrency & Race Conditions)</h3>
@@ -1618,7 +1697,7 @@ export const t06Entries: TopicItem[] = [
     contentTypes: ['diagram', 'prompt', 'code', 'checklist'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 4,
+    codeSnippetCount: 5,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic14Html),
     htmlContent: topic14Html,
