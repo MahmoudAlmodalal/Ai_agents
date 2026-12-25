@@ -5,6 +5,7 @@ import { LEARN_TRAINING_FILES_LINK_ID, onlineTrainingFiles } from '@/src/lib/onl
 import { TRAINING_FILE_GROUPS, trainingFileEntryId } from '@/src/lib/trainingFileIndex';
 import { COURSE_MATERIALS_DOWNLOAD_PATH } from '@/src/lib/productionAnchors';
 import { TrainingFileFinder } from './TrainingFileFinder';
+import { TrainingFilePath } from './TrainingFilePath';
 
 export const metadata=coursePageMetadata('فهرس أسماء ملفات التدريب','اختَر نوع الملف أو ابحث باسمه؛ افتح الشرح المتصل بالمختبر أو القالب الفارغ قبل تنزيله.');
 const action='inline-flex min-h-[44px] min-w-[44px] items-center rounded-md px-2 py-1.5 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
@@ -48,6 +49,7 @@ export default function TrainingFileDirectory(){
         {group.entries.map(entry=><li key={entry.path} data-training-kind={entry.kind} data-training-path={entry.path} className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-2">
           <a id={trainingFileEntryId(entry.path)} href={entry.href} aria-label={'افتح شرح الملف: '+entry.filename} className={action.replace('text-sm','text-xs min-[380px]:text-sm').replace('px-2','px-1')+' flex w-full justify-start text-left font-mono'} dir="ltr"><bdi dir="ltr" className="min-w-0 break-all">{entry.filename}</bdi></a>
           <p className="px-1 text-xs leading-6 text-[var(--text-muted)]"><BidiText text={entry.label}/></p>
+          <TrainingFilePath file={entry}/>
         </li>)}
       </ul>
       <a href="#online-training-file-groups" className={action+' mt-2'}>ارجع لفهرس الأنواع</a>

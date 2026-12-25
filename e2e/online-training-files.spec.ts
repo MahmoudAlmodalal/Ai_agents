@@ -33,7 +33,27 @@ for(const javaScriptEnabled of [true,false]){
             const range=document.createRange();range.selectNodeContents(el);return range.getClientRects().length;
           })).toBe(1);
         }
-        if(kind==='core-packs')await section.screenshot({path:testInfo.outputPath('online-training-packs-320.png')});
+        const pathPairs=await rows.evaluateAll(items=>items.map(row=>({
+          expected:row.getAttribute('data-training-path'),
+          shown:row.querySelector('[data-extracted-path]')?.textContent,
+        })));
+        expect(pathPairs.every(pair=>pair.expected===pair.shown)).toBe(true);
+        const firstRow=rows.first();
+        const disclosure=firstRow.locator('details summary');
+        const exactPath=firstRow.locator('[data-extracted-path]');
+        await expect(exactPath).toBeHidden();
+        expect((await disclosure.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await disclosure.press('Enter');
+        await expect(disclosure).toBeFocused();
+        await expect(exactPath).toBeVisible();
+        expect(await exactPath.textContent()).toBe(await firstRow.getAttribute('data-training-path'));
+        if(kind==='core-packs'){
+          await expect(firstRow).toContainText('وليس ZIP آخر');
+          await section.screenshot({path:testInfo.outputPath('online-training-packs-320.png')});
+        }
+        expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+        await disclosure.press('Enter');
+        await expect(exactPath).toBeHidden();
         await section.getByRole('link',{name:'ارجع لفهرس الأنواع'}).press('Enter');
         await expect(nav).toBeFocused();
       }
@@ -109,11 +129,25 @@ test('filename finder supports partial names, exact archive paths, keyboard retu
   await field.fill(packPath);
   await expect(search.getByRole('status')).toHaveText('مطابقة مسار داخل الحزمة: 1');
   await expect(results).toContainText(packPath);
+  await expect(results.locator('[data-extracted-path]')).toBeVisible();
+  await expect(results.locator('[data-extracted-path]')).toHaveText(packPath);
+  await expect(results).toContainText('وليس ZIP آخر');
+
   await expect(results.getByRole('link')).toHaveAttribute('href','/learn/nextjs-app-router#next-navigation-state-example');
   await expect(page).toHaveURL(route);
   await search.screenshot({path:testInfo.outputPath('training-file-search-320.png')});
   await field.fill('«QUANTITY_LAB.PY»،');
   await expect(search.getByRole('status')).toHaveText('مطابقة اسم الملف: 1');
+  const pathDisclosure=results.locator('summary');
+  await expect(pathDisclosure).toHaveAccessibleName('مسار الملف بعد فك الحزمة: quantity_lab.py');
+  await expect(results.locator('[data-extracted-path]')).toBeHidden();
+  await pathDisclosure.press('Enter');
+  await expect(results.locator('[data-extracted-path]')).toBeVisible();
+  await expect(results.locator('[data-extracted-path]')).toHaveText('course/topics/python-backend-foundation/labs/quantity_lab.py');
+  await expect(pathDisclosure).toBeFocused();
+  await pathDisclosure.press('Escape');
+  await expect(field).toBeFocused();
+
   const link=results.getByRole('link',{name:'افتح شرح نتيجة البحث: quantity_lab.py'});
   await field.press('Enter');
   await expect(link).toBeFocused();

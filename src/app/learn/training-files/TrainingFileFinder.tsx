@@ -5,6 +5,7 @@ import { useEffect,useRef,useState } from 'react';
 import { BidiText } from '@/src/components/BidiText';
 import type { OnlineTrainingFile } from '@/src/lib/onlineTrainingFiles';
 import { searchTrainingFiles } from '@/src/lib/trainingFileSearch';
+import { TrainingFilePath } from './TrainingFilePath';
 import { createLocalNavigationReturn, internalSameTabLink, restoreResultFocus } from '@/src/lib/localNavigationReturn';
 
 const focusRing='focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
@@ -78,7 +79,7 @@ export function TrainingFileFinder({entries}:{entries:readonly OnlineTrainingFil
           onClick={event=>{if(internalSameTabLink(event))navigationReturn.remember(window.location.href,{query,path:file.path});}}
           className={action.replace('text-sm','text-xs min-[380px]:text-sm').replace('px-2','px-1')+' flex w-full min-w-0 justify-start text-left font-mono'} dir="ltr"><bdi dir="ltr" className="min-w-0 break-all">{file.filename}</bdi></Link>
         <p className="px-1 text-xs leading-6 text-[var(--text-muted)]"><BidiText text={file.label}/></p>
-        {result.mode==='exact-path'&&<p dir="ltr" className="px-1 text-left font-mono text-xs leading-5 [overflow-wrap:anywhere]">{file.path}</p>}
+        <TrainingFilePath file={file} expanded={result.mode==='exact-path'}/>
       </li>)}
     </ul>}
     {result.files.length>0&&<button type="button" onClick={()=>focusSearch()} className={action+' mt-2'}>ارجع لتعديل البحث</button>}

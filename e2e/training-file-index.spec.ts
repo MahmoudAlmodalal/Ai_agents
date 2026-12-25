@@ -70,7 +70,22 @@ for (const personal of [false, true]) {
           const path = (await link.getAttribute('href'))!;
           expect(path.startsWith('../')).toBe(true);
           expect(existsSync(root + '/' + path.slice(3))).toBe(true);
+          await expect(row.locator('[data-extracted-path]')).toHaveText(path.slice(3));
+
         }
+        const firstRow=rows.first();
+        const pathSummary=firstRow.locator('details summary');
+        const extractedPath=firstRow.locator('[data-extracted-path]');
+        await expect(extractedPath).toBeHidden();
+        expect((await pathSummary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await pathSummary.press('Enter');
+        await expect(pathSummary).toBeFocused();
+        await expect(extractedPath).toBeVisible();
+        expect(await extractedPath.textContent()).toBe((await firstRow.locator('.filename').getAttribute('href'))!.slice(3));
+        if(kind==='core-packs') await expect(firstRow).toContainText('وليس ZIP آخر');
+        expect(await finder.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+        await pathSummary.press('Enter');
+        await expect(extractedPath).toBeHidden();
         await section.getByRole('link', { name: 'ارجع لفهرس الأنواع', exact: true }).press('Enter');
         await expect(nav).toBeFocused();
       }

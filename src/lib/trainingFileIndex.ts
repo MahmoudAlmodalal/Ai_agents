@@ -20,6 +20,12 @@ export type TrainingFileIndexEntry = {
   explanation?: { path: string; label: string };
 };
 
+export function trainingExtractionLabel(entry: Pick<TrainingFileIndexEntry, 'kind' | 'filename'>) {
+  return (entry.kind === 'core-packs' ? 'مسار تعليمات الحزمة بعد فكها: ' : 'مسار الملف بعد فك الحزمة: ') + entry.filename;
+}
+
+export const TRAINING_PACK_EXTRACTION_NOTE = 'اسم ZIP للتنزيل المنفرد من الموقع؛ داخل حزمة المسار الكاملة تجد المصادر مفكوكة وتعليماتها في README.md، وليس ZIP آخر.';
+
 function escape(value: string) {
   return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -54,6 +60,9 @@ section { margin-block:1.25rem; border:1px solid GrayText; border-radius:.6rem; 
 .filename { display:flex; font-family:monospace; font-size:.87rem; font-weight:700; text-align:left; justify-content:flex-end; }
 .filename bdi { max-inline-size:100%; overflow-wrap:anywhere; }
 .context { font-size:.85rem; margin-block-start:auto; }
+.path-details { min-inline-size:0; }
+.path-details summary { cursor:pointer; box-sizing:border-box; min-block-size:44px; padding:.35rem 0; display:list-item; font-size:.85rem; font-weight:700; }
+.path-details code { display:block; text-align:left; overflow-wrap:anywhere; font-size:.75rem; margin-block:.25rem; }
 @media (max-width:380px) { .filename { font-size:.75rem; padding-inline:.35rem; } }
 .notice { border:1px solid GrayText; padding:.6rem; border-radius:.45rem; }
 </style></head><body><main>
@@ -69,6 +78,10 @@ ${availableGroups.map(group => `<section aria-labelledby="${group.id}"><h2 id="$
 <ul class="file-grid">${group.files.map(entry => `<li data-training-kind="${entry.kind}">
 <a class="action filename" id="${escape(trainingFileEntryId(entry.path))}" href="${localHref(entry.path)}" aria-label="${entry.kind === 'core-packs' ? 'افتح تعليمات حزمة المصادر: ' : 'افتح الملف: '}${escape(entry.filename)}"><bdi dir="ltr">${escape(entry.filename)}</bdi></a>
 <p>${escape(entry.label)}${entry.kind === 'core-packs' ? ' · تعليمات README' : ''}</p>
+<details class="path-details"><summary aria-label="${escape(trainingExtractionLabel(entry))}">${entry.kind === 'core-packs' ? 'وين تعليمات README بعد الفك؟' : 'وين الملف بعد الفك؟'}</summary>
+<code dir="ltr" data-extracted-path>${escape(entry.path)}</code>
+${entry.kind === 'core-packs' ? '<p>' + escape(TRAINING_PACK_EXTRACTION_NOTE) + '</p>' : ''}
+</details>
 ${entry.explanation ? `<a class="action context" href="${localHref(entry.explanation.path)}" aria-label="${escape(entry.explanation.label)}">${entry.kind === 'production-files' ? 'اقرأ دليل المختبر' : 'افتح الشرح'}</a>` : ''}
 </li>`).join('\n')}</ul>${jump}</section>`).join('\n')}
 </main></body></html>\n`;
