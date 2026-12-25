@@ -73,7 +73,10 @@ export const PORTFOLIO_EVIDENCE_PATH = `/learn/production#${PORTFOLIO_EVIDENCE_I
 export const productionLessonCardId = (number: number) => `production-lecture-${number}`;
 export const productionLessonCardPath = (number: number) => `/learn/production#${productionLessonCardId(number)}`;
 export const CORE_TOPIC_NUMBER_INDEX_ID = 'learn-topic-number-index';
-export const CORE_TOPIC_NUMBER_INDEX_PATH = `/learn#${CORE_TOPIC_NUMBER_INDEX_ID}`;
+export const CORE_TOPIC_NUMBER_INDEX_OPEN_ID = `${CORE_TOPIC_NUMBER_INDEX_ID}-open`;
+export const CORE_TOPIC_NUMBER_INDEX_PATH = `/learn#${CORE_TOPIC_NUMBER_INDEX_OPEN_ID}`;
+export const numberedTopicAnchor = (number: string) => `learn-numbered-topic-${number}`;
+export const numberedTopicPath = (number: string) => `/learn#${numberedTopicAnchor(number)}`;
 export const PRODUCTION_LECTURE_INDEX_ID = 'lectures';
 export const PRODUCTION_LAB_ID = 'lab-title';
 export const PRODUCTION_GATE_ID = 'gate-title';

@@ -21,7 +21,7 @@ import { BidiText } from '@/src/components/BidiText';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import { coursePageMetadata } from '@/src/app/metadata';
 import { PROJECT_DESIGN_EVIDENCE_DRAFT, PROJECT_STARTER_DRAFTS, PROJECT_TEST_RESULTS_DRAFT } from '@/src/data/projectStarterDrafts';
-import { CORE_TOPIC_NUMBER_INDEX_ID, COURSE_MATERIALS_DOWNLOAD_PATH, LEARN_MATERIALS_LINK_ID, PORTFOLIO_SHEET_PATH, PRODUCTION_LECTURE_INDEX_ID, TEST_EVIDENCE_WORKSHEET_ID, productionWorksheetPath } from '@/src/lib/productionAnchors';
+import { CORE_TOPIC_NUMBER_INDEX_ID, CORE_TOPIC_NUMBER_INDEX_OPEN_ID, numberedTopicAnchor, COURSE_MATERIALS_DOWNLOAD_PATH, LEARN_MATERIALS_LINK_ID, PORTFOLIO_SHEET_PATH, PRODUCTION_LECTURE_INDEX_ID, TEST_EVIDENCE_WORKSHEET_ID, productionWorksheetPath } from '@/src/lib/productionAnchors';
 import { referenceCardId } from '@/src/lib/templateStages';
 import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 import { HOME_TOPIC_SEARCH_ID } from '@/src/lib/homeCatalog';
@@ -56,7 +56,6 @@ const starterFileLessons = [
   { file: 'qa-evidence.md', type: 'worksheet', href: productionWorksheetPath(15, TEST_EVIDENCE_WORKSHEET_ID), purpose: 'فتح قالب المحاضرة ١٥ لتوثيق فحص واحد' },
 ] as const;
 
-const numberedTopicAnchor = (number: string) => `learn-numbered-topic-${number}`;
 const NUMBERED_RANGE_SIZE = 10;
 
 function StageDeliverable({ text }: { text: string }) {
@@ -90,6 +89,7 @@ export default function LearnOverviewPage() {
   const questionGroups = localLabQuestionGroups(startingQuestions);
   const topicCount = topics.length;
   const quickRoutes = [
+    { id: 'learn-quick-number', href: `#${CORE_TOPIC_NUMBER_INDEX_OPEN_ID}`, label: 'افتح فهرس أرقام المواضيع', detail: 'اختَر رقم الموضوع الأساسي؛ محاضرات الإنتاج إلها فهرس منفصل.' },
     { id: 'learn-quick-stage', href: '#learn-stage-index', label: 'انتقل مباشرة لاختصارات المراحل', detail: 'تصفّح المراحل الست بالترتيب.' },
     { id: 'learn-quick-start', href: '/start#start-route-title', label: 'اختَر نقطة البداية حسب مشروعك', detail: 'عندك فكرة أو مشروع بدأته؟ حدّد خطوتك الجاية.' },
     { id: 'learn-quick-files', href: '#learn-starter-files', label: 'روح للدرس حسب اسم ملف البداية', detail: 'إذا بتعرف اسم الملف المطلوب، افتح شرحه.' },
@@ -178,7 +178,7 @@ export default function LearnOverviewPage() {
           <details className="mt-5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3">
             <summary id={CORE_TOPIC_NUMBER_INDEX_ID} className="min-h-[44px] cursor-pointer scroll-mt-28 rounded-md px-1 py-2.5 text-sm font-bold leading-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">بعرف رقم الموضوع</summary>
             <nav aria-labelledby={CORE_TOPIC_NUMBER_INDEX_ID} className="border-t border-[var(--border-color)] py-3">
-              <p className="px-1 text-sm leading-6 text-[var(--text-muted)]">اختَر رقم الموضوع الأساسي لفتح درسه مباشرة. أرقام محاضرات الإنتاج إلها فهرس منفصل.</p>
+              <p id={CORE_TOPIC_NUMBER_INDEX_OPEN_ID} tabIndex={-1} className="scroll-mt-28 rounded-md px-1 text-sm leading-6 text-[var(--text-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">اختَر رقم الموضوع الأساسي لفتح درسه مباشرة. أرقام محاضرات الإنتاج إلها فهرس منفصل.</p>
               <a href={`/learn/production#${PRODUCTION_LECTURE_INDEX_ID}`} aria-describedby="learn-numbered-lecture-scope" className="mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح فهرس محاضرات الإنتاج بدلًا منه</a>
               <p id="learn-numbered-lecture-scope" className="px-1 text-xs leading-6 text-[var(--text-muted)]">مثال: الموضوع ٢٠ عن جرد الشاشات، والمحاضرة ٢٠ عن يوم العرض. اختَر الفهرس حسب نوع الرقم.</p>
               <a href="#learn-stage-index" className="mt-1 flex min-h-[44px] w-fit items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">تصفّح المواضيع حسب المرحلة بدل الرقم</a>
@@ -205,6 +205,7 @@ export default function LearnOverviewPage() {
                   <a href={`#learn-numbered-range-${start}`} aria-describedby={`learn-numbered-group-${start}`} className="mt-1 inline-flex min-h-[44px] items-center rounded-md px-1 text-xs font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لنفس اختصار النطاق</a>
                 </section>
               ))}
+              <a href="#learn-quick-number" className="mt-2 me-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-xs font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لاختصار الأرقام أعلى الصفحة</a>
               <a href="#learn-numbered-ranges" className="mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-xs font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لاختصارات الأرقام</a>
             </nav>
           </details>
@@ -412,7 +413,7 @@ export default function LearnOverviewPage() {
           <nav aria-label="اختصارات المراحل الست" className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
             {stages.map((stage) => <a key={stage.overviewId} id={`learn-stage-shortcut-${stage.stageNumber}`} href={`#${stage.overviewId}`} className="inline-flex min-h-[44px] scroll-mt-28 items-center gap-1.5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-bold hover:border-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"><bdi dir="ltr" className="font-mono text-[var(--primary)]">{stage.stageNumber}</bdi> {stage.shortTitle}</a>)}
           </nav>
-          <a href={`#${CORE_TOPIC_NUMBER_INDEX_ID}`} className="mb-5 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">انتقل لفهرس أرقام المواضيع</a>
+          <a href={`#${CORE_TOPIC_NUMBER_INDEX_OPEN_ID}`} className="mb-5 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">انتقل لفهرس أرقام المواضيع</a>
           <a href="#learn-quick-stage" className="mb-5 ms-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لاختصار المراحل أعلى الصفحة</a>
           <div className="space-y-6">
             {stages.map((stage) => {

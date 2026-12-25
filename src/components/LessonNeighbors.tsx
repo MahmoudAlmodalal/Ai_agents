@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { READER_ANCHORS } from '@/src/lib/readerAnchors';
-import { PORTFOLIO_EVIDENCE_PATH, PRODUCTION_LECTURE_INDEX_PATH } from '@/src/lib/productionAnchors';
+import { PORTFOLIO_EVIDENCE_PATH, PRODUCTION_LECTURE_INDEX_PATH, numberedTopicPath } from '@/src/lib/productionAnchors';
 import { getTopicOfflineStatus, OFFLINE_STORAGE_CHANGE_EVENT, subscribeOfflineChangesFromOtherTabs, type TopicOfflineStatus } from '@/src/lib/offlineStorage';
 
 type Neighbor = { slug: string; title: string; number: string; stageChange?: string; legacyPending?: boolean };
@@ -17,7 +17,7 @@ function statusLabel(status?: TopicOfflineStatus) {
   return 'لم يتم التحقّق من النسخة المحلية';
 }
 
-export function LessonNeighbors({ previous, next, position, total, hasContents, hasProjectNext, currentStage }: { previous?: Neighbor; next?: Neighbor; position: number; total: number; hasContents: boolean; hasProjectNext: boolean; currentStage?: { name: string; href: string } }) {
+export function LessonNeighbors({ previous, next, position, total, currentNumber, hasContents, hasProjectNext, currentStage }: { previous?: Neighbor; next?: Neighbor; position: number; total: number; currentNumber: string; hasContents: boolean; hasProjectNext: boolean; currentStage?: { name: string; href: string } }) {
   const [offline, setOffline] = useState(false);
   const [statuses, setStatuses] = useState<Record<string, TopicOfflineStatus>>({});
   const navigation = useRef<HTMLElement>(null);
@@ -156,9 +156,14 @@ export function LessonNeighbors({ previous, next, position, total, hasContents, 
           className="inline-flex min-h-[44px] items-center rounded-lg px-2 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
           ارجع لموضع هذا الدرس في مرحلة {currentStage.name}
         </a>}
+        <a href={numberedTopicPath(currentNumber)} data-neighbor-online-action="number" aria-describedby="reader-footer-number-online"
+          className="inline-flex min-h-[44px] items-center rounded-lg px-2 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+          ارجع للموضوع <bdi dir="ltr" className="mx-1">{currentNumber}</bdi> في فهرس الأرقام
+        </a>
         <Link href="/learn" prefetch={false} data-neighbor-online-action="catalog" className="inline-flex min-h-[44px] items-center rounded-lg px-2 font-bold text-[var(--text-main)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2">
           افتح فهرس مواضيع المسار
         </Link>
+        <p id="reader-footer-number-online" className="basis-full px-2 text-xs text-[var(--text-muted)]">فهرس الأرقام على الموقع يحتاج اتصالًا بالإنترنت؛ الرابط لا يفتح موضوعًا آخر.</p>
         {currentStage && <p id="reader-footer-stage-online" className="basis-full px-2 text-xs text-[var(--text-muted)]">الرجوع لقائمة دروس المرحلة على الموقع يحتاج اتصالًا بالإنترنت.</p>}
       </div>}
       {offline && (

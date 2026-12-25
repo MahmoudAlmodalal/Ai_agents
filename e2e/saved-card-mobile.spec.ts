@@ -520,7 +520,7 @@ test('an empty saved library offers another numbered lesson without auto-saving,
   const first = area.getByRole('link', { name: 'ابدأ بالموضوع الأول', exact: true });
   await expect(choose).toHaveAccessibleDescription(/فتح الفهرس أو الدرس ما بحفظه تلقائيًا/);
   expect((await choose.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  await expect(choose).toHaveAttribute('href', '/learn#learn-topic-number-index');
+  await expect(choose).toHaveAttribute('href', '/learn#learn-topic-number-index-open');
 
   await choose.focus();
   await context.setOffline(true);
@@ -539,11 +539,11 @@ test('an empty saved library offers another numbered lesson without auto-saving,
   await context.setOffline(false);
   await expect(guide).toBeFocused();
   await choose.press('Enter');
-  await expect(page).toHaveURL('/learn#learn-topic-number-index');
+  await expect(page).toHaveURL('/learn#learn-topic-number-index-open');
   const summary = page.locator('#learn-topic-number-index');
-  await expect(summary).toBeFocused();
+  await expect(page.locator('#learn-topic-number-index-open')).toBeFocused();
   const details = summary.locator('..');
-  if (!(await details.evaluate(node => (node as HTMLDetailsElement).open))) await summary.press('Enter');
+  await expect(details).toHaveAttribute('open', '');
   const selected = details.getByRole('link', { name: /^الموضوع 31\s*:/ });
   await expect(selected).toHaveAttribute('href', '/learn/react-components-state');
   await selected.press('Enter');

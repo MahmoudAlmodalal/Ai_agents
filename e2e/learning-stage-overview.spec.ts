@@ -506,9 +506,8 @@ for (const javaScriptEnabled of [true, false]) {
       const backToTopics = lectures.getByRole('link', { name: 'قصدي رقم موضوع أساسي: افتح فهرس المواضيع' });
       expect((await backToTopics.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await backToTopics.press('Enter');
-      await expect(page).toHaveURL('/learn#learn-topic-number-index');
-      await expect(toggle).toBeFocused();
-      if (!javaScriptEnabled && !await toggle.locator('..').evaluate((details: HTMLDetailsElement) => details.open)) await toggle.press('Enter');
+      await expect(page).toHaveURL('/learn#learn-topic-number-index-open');
+      await expect(page.locator('#learn-topic-number-index-open')).toBeFocused();
       await expect(index).toBeVisible();
       const topic20 = index.getByRole('link', { name: /^الموضوع 20\s*:/ });
       await expect(topic20).toHaveAccessibleName(/20\s*:.*جرد الشاشات/);
@@ -620,11 +619,11 @@ for (const javaScriptEnabled of [true, false]) {
       const toNumbers = page.getByRole('link', { name: 'انتقل لفهرس أرقام المواضيع', exact: true });
       expect((await toNumbers.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await toNumbers.press('Enter');
-      await expect(page).toHaveURL('/learn#learn-topic-number-index');
+      await expect(page).toHaveURL('/learn#learn-topic-number-index-open');
       const summary = page.locator('#learn-topic-number-index');
-      await expect(summary).toBeFocused();
+      await expect(page.locator('#learn-topic-number-index-open')).toBeFocused();
       const details = summary.locator('..');
-      if (await details.getAttribute('open') === null) await summary.press('Enter');
+      await expect(details).toHaveAttribute('open', '');
       const toStages = details.getByRole('link', { name: 'تصفّح المواضيع حسب المرحلة بدل الرقم', exact: true });
       expect((await toStages.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await toStages.press('Enter');
@@ -1100,7 +1099,7 @@ for (const [width, javaScriptEnabled] of [[320, true], [320, false], [1280, true
       page.on('download', () => downloads++);
       await page.goto('/learn');
       const routes = page.getByRole('navigation', { name: 'وين بدك تروح؟' });
-      await expect(routes.getByRole('link')).toHaveCount(10);
+      await expect(routes.getByRole('link')).toHaveCount(11);
       await expect(routes.locator('#learn-quick-start')).toHaveAttribute('href', '/start#start-route-title');
       await expect(routes.locator('#learn-quick-search')).toHaveAttribute('href', '/#catalog-topic-search');
       for (const link of await routes.getByRole('link').all()) {
@@ -1109,6 +1108,7 @@ for (const [width, javaScriptEnabled] of [[320, true], [320, false], [1280, true
         await expect(link).toHaveAccessibleDescription(/.+/);
       }
       const destinations = [
+        ['learn-quick-number', 'learn-topic-number-index-open', 'ارجع لاختصار الأرقام أعلى الصفحة'],
         ['learn-quick-stage', 'learn-stage-index', 'ارجع لاختصار المراحل أعلى الصفحة'],
         ['learn-quick-files', 'learn-starter-files', 'ارجع لاختصار ملفات البداية'],
         ['learn-local-labs-jump', 'learn-local-labs', 'ارجع لاختصار المختبرات'],

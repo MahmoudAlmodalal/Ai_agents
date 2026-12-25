@@ -555,6 +555,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
         key={topic.slug}
         position={position + 1}
         total={allTopics.length}
+        currentNumber={topic.number}
         hasContents={hasContents}
         hasProjectNext={hasProjectNext}
         currentStage={stage && { name: stage.shortTitle, href: `/learn#${stageTopicAnchor(topic.slug)}` }}
