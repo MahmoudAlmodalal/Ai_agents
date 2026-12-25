@@ -102,7 +102,8 @@ export const PILOT_PROMPT_SCHEMAS: Record<string, PromptVariableSchema> = {
 
       return baseBody.replace(
         /Act as a Senior Product Manager and Business Analyst\.\s*I want to discover the requirements for my web application\./,
-        contextHeader,
+        // A replacement callback keeps learner text literal (e.g. $& and $$).
+        () => contextHeader,
       );
     },
   },
@@ -174,7 +175,8 @@ export const PILOT_PROMPT_SCHEMAS: Record<string, PromptVariableSchema> = {
 
       return baseBody.replace(
         /Act as a Google Stitch Prompt Engineer\.\s*Read PRD, UX_BLUEPRINT\.md, SCREEN_INVENTORY\.md and approved branding\./,
-        contextBlock,
+        // A replacement callback keeps learner text literal (e.g. $& and $$).
+        () => contextBlock,
       );
     },
   },
@@ -246,7 +248,8 @@ export const PILOT_PROMPT_SCHEMAS: Record<string, PromptVariableSchema> = {
 
       return baseBody.replace(
         /أنت Principal Frontend Architect وقائد تنفيذ Next\.js\. تعمل داخل مستودع موجود، وهدفك تحويل متطلبات المنتج والتصميم المعتمد إلى واجهة مستخدم قابلة للتنفيذ على مراحل صغيرة يمكن مراجعتها وقياسها\./,
-        customContextSection,
+        // A replacement callback keeps learner text literal (e.g. $& and $$).
+        () => customContextSection,
       );
     },
   },

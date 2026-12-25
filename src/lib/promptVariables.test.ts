@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { getPromptLibraryRecord } from './promptLibrary';
 import {
   createPromptVariablesStore,
   DEFAULT_PROJECT_PROFILE,
@@ -228,4 +229,23 @@ test('non-string prompt overrides cannot break a preview reread and are not rewr
   assert.equal(values.primaryActions, schema.variables.find(v => v.key === 'primaryActions')!.defaultValue);
   assert.doesNotThrow(() => store.buildPrompt(slug, 'Stitch', 'Act as a Google Stitch Prompt Engineer.\nRead PRD, UX_BLUEPRINT.md, SCREEN_INVENTORY.md and approved branding.'));
   assert.equal(storage.getItem('ai-agents-prompt-vars-v1'), raw);
+});
+
+test('all dedicated and generic prompt schemas preserve literal replacement tokens in every authored field', () => {
+  for (const slug of [...Object.keys(PILOT_PROMPT_SCHEMAS), 'prompt-02-generate-prd-after-grill-me']) {
+    const prompt = getPromptLibraryRecord(slug);
+    assert.ok(prompt, slug);
+    const schema = getPromptVariableSchema(slug);
+    const marker = (key: string) => '__VALUE_' + key + '_END__';
+    const literal = (key: string) => 'تجربة ' + key + " $$ $& $` $' $1 $<name> [PROJECT_NAME]";
+    const baselineValues = Object.fromEntries(schema.variables.map(({key}) => [key, marker(key)]));
+    const literalValues = Object.fromEntries(schema.variables.map(({key}) => [key, literal(key)]));
+    let expected = schema.interpolate(prompt.body, baselineValues);
+    for (const {key} of schema.variables) {
+      assert.ok(expected.includes(marker(key)), slug + ': missing authored field ' + key);
+      // split/join is a literal replacement oracle, not String.replace's substitution rules.
+      expected = expected.split(marker(key)).join(literal(key));
+    }
+    assert.equal(schema.interpolate(prompt.body, literalValues), expected, slug);
+  }
 });
