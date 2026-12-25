@@ -22,7 +22,9 @@ test('exact print name or extracted path targets the print option, not the Markd
   await expect(first).toHaveAttribute('href','/learn/'+slug+'#reader-rubric-print');
   await field.fill(form.path);
   await expect(search.getByRole('status')).toHaveText('مطابقة مسار نسخة الطباعة: 1');
-  await expect(results.locator('p[dir="ltr"]')).toHaveText(form.path);
+  await expect(results.locator('[data-rubric-extracted-path="print"]')).toHaveText(form.path);
+  await expect(results.locator('[data-rubric-extracted-path="print"]')).toBeVisible();
+  await expect(results.locator('[data-rubric-extracted-path="markdown"]')).toHaveCount(0);
   await expect(results.getByRole('link')).toHaveCount(1);
   await results.screenshot({path:testInfo.outputPath('print-path-320.png')});
   await field.press('Enter');
@@ -48,6 +50,14 @@ test('exact print name or extracted path targets the print option, not the Markd
   await expect(markdown).toHaveAttribute('href','/learn/'+slug+'#reader-rubric');
   await expect(print).toHaveAttribute('href','/learn/'+slug+'#reader-rubric-print');
   await expect(search.getByRole('status')).toHaveText('مطابقة رقم الموضوع: 1');
+  const pathSummary=results.locator('summary');
+  await expect(results.locator('[data-rubric-extracted-path="print"]')).toBeHidden();
+  await pathSummary.press('Enter');
+  await expect(pathSummary).toBeFocused();
+  await expect(results.locator('[data-rubric-extracted-path="print"]')).toHaveText(form.path);
+  await expect(results.locator('[data-rubric-extracted-path="markdown"]')).toHaveText('course/topics/'+slug+'/rubric-evidence-'+slug+'.md');
+  await expect(results.locator('[data-rubric-extracted-path="print"]')).toBeVisible();
+
   await print.press('Enter');
   await expect(page).toHaveURL('/learn/'+slug+'#reader-rubric-print');
   await expect(target).toBeFocused();

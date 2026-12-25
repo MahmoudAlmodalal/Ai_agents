@@ -3,6 +3,7 @@
 import React from 'react';
 import { rubricPrintSheet } from '@/src/lib/rubricPrintSheet';
 import { rubricEvidenceWorksheet } from '@/src/lib/rubricEvidenceWorksheet';
+import { rubricWorksheetDirectoryPath } from '@/src/lib/rubricWorksheetDirectoryPaths';
 import Link from 'next/link';
 import { ExternalVideoResource } from '@/src/components/ExternalVideoResource';
 import {
@@ -631,6 +632,8 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
             <p id="rubric-print-help" className="text-xs leading-6 text-[var(--text-muted)]">بدك تكتب بقلم؟ نزّل نسخة HTML مستقلة، افتحها بالمتصفح وراجع معاينة طباعة A4. المعايير نفسها ومساحات فارغة؛ لا تُرفق اختياراتك أو نتائجك. تعمل بلا شبكة.</p>
             <a href={`data:text/html;charset=utf-8,${encodeURIComponent(rubricPrint.html)}`} download={rubricPrint.filename} aria-describedby="rubric-print-help" aria-label={`تنزيل ورقة دليل التقييم للطباعة: ${rubricPrint.filename}`} className={rubricJump}>نزّل نسخة للطباعة (HTML)</a>
           </div>}
+          <p className="no-print mt-2 text-xs leading-6 text-[var(--text-muted)]">للوصول إلى مكان ورقة الدليل ونسخة الطباعة بعد فك حزمة المسار، افتح نفس المدخل في الفهرس العام عند الاتصال.</p>
+          <a href={rubricWorksheetDirectoryPath(topic.slug)} className={`no-print ${rubricJump}`}>افتح مدخل هذه الورقة في الفهرس العام</a>
           {hasLabEvidence && <div className="no-print mt-2 border-t border-[var(--border-color)] pt-2">
             <p className="text-xs leading-6 text-[var(--text-muted)]">إذا جاي من تجربة المختبر، ارجع لسجلها وخطوة مشروعك. فتح الورقة أو تنزيلها ما بيغيّر حكم التقييم.</p>
             <a href={`#${READER_ANCHORS.labEvidence}`} className={rubricJump}>ارجع لسجل المختبر وخطوة مشروعك</a>

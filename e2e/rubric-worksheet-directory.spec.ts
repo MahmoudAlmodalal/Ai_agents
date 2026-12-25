@@ -32,6 +32,10 @@ for(const javaScriptEnabled of [true,false]){
         const printLink=row.locator('[data-rubric-directory-format="print"]');
         await expect(printLink).toHaveAttribute('href','/learn/'+topic.slug+'#reader-rubric-print');
         expect((await printLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await expect(row.locator('[data-rubric-extracted-path="markdown"]')).toHaveText(sheet.path);
+        await expect(row.locator('[data-rubric-extracted-path="print"]')).toHaveText(print.path);
+        await expect(row).toHaveAttribute('id','rubric-worksheet-'+topic.slug);
+
       }
       for(const [index,range] of [[0,'1–10'],[57,'51–58']] as const){
         const topic=topics[index];
@@ -42,7 +46,19 @@ for(const javaScriptEnabled of [true,false]){
         await expect(target).toBeFocused();
         await expect(target).toBeInViewport();
         expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
-        if(index===0)await page.locator('[data-rubric-topic="'+topic.slug+'"]').screenshot({path:testInfo.outputPath('mobile-directory.png')});
+        const row=page.locator('[data-rubric-topic="'+topic.slug+'"]');
+        const summary=row.locator('details summary');
+        const md=row.locator('[data-rubric-extracted-path="markdown"]');
+        const printed=row.locator('[data-rubric-extracted-path="print"]');
+        await expect(md).toBeHidden();
+        expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await summary.press('Enter');
+        await expect(summary).toBeFocused();
+        await expect(md).toBeVisible();
+        await expect(printed).toBeVisible();
+        expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+        if(index===0)await row.screenshot({path:testInfo.outputPath('mobile-directory.png')});
+        await summary.press('Enter');
         await page.locator('[data-rubric-topic="'+topic.slug+'"] [data-rubric-directory-format="markdown"]').press('Enter');
         await expect(page).toHaveURL('/learn/'+topic.slug+'#reader-rubric');
         await expect(page.locator('#reader-rubric')).toBeFocused();
@@ -50,8 +66,12 @@ for(const javaScriptEnabled of [true,false]){
         const [download]=await Promise.all([page.waitForEvent('download'),worksheet.press('Enter')]);
         expect(download.suggestedFilename()).toBe(sheet.filename);
         expect(readFileSync(await download.path(),'utf8')).toBe(sheet.text);
-        await page.goBack();
-        await expect(page).toHaveURL(/\/learn\/rubric-worksheets/);
+        const directoryLink=page.getByRole('link',{name:'افتح مدخل هذه الورقة في الفهرس العام',exact:true});
+        await expect(directoryLink).toHaveAttribute('href','/learn/rubric-worksheets#rubric-worksheet-'+topic.slug);
+        await directoryLink.press('Enter');
+        await expect(page).toHaveURL('/learn/rubric-worksheets#rubric-worksheet-'+topic.slug);
+        await expect(row).toBeFocused();
+        await expect(row).toBeInViewport();
       }
       await page.getByRole('link',{name:'ارجع لمسار التعلم',exact:true}).press('Enter');
       await expect(page).toHaveURL('/learn#learn-rubric-worksheets');
@@ -90,6 +110,12 @@ test('actual ZIP directories have 58 real paths and exact reciprocal links witho
         await expect(row.getByRole('link',{name:'افتح ورقة دليل التقييم: '+sheet.filename,exact:true})).toHaveAttribute('href','../'+sheet.path);
         await expect(row.getByRole('link',{name:'افتح شرح ورقة الموضوع '+topic.number,exact:true})).toHaveAttribute('href','../course/topics/'+topic.slug+'/lesson.html#archive-rubric-worksheet');
         expect(readFileSync(root+'/'+sheet.path,'utf8')).toBe(sheet.text);
+        const print=rubricPrintSheet(topic,getTopicLearningContent(topic.slug))!;
+        await expect(row.locator('[data-rubric-extracted-path="markdown"]')).toHaveText(sheet.path);
+        await expect(row.locator('[data-rubric-extracted-path="print"]')).toHaveText(print.path);
+        await expect(row.getByRole('link',{name:'افتح ورقة دليل التقييم للطباعة: '+print.filename,exact:true})).toHaveAttribute('href','../'+print.path);
+        expect(readFileSync(root+'/'+print.path,'utf8')).toBe(print.html);
+
         expect(readFileSync(root+'/course/topics/'+topic.slug+'/lesson.html','utf8')).toContain('resources/rubric-worksheets.html#rubric-worksheet-'+topic.slug);
       }
       const topic=topics.at(-1)!;
@@ -101,6 +127,13 @@ test('actual ZIP directories have 58 real paths and exact reciprocal links witho
       await reader.getByRole('link',{name:'ارجع لمدخل الورقة في الفهرس',exact:true}).press('Enter');
       await expect(reader).toHaveURL(directory+'#rubric-worksheet-'+topic.slug);
       await expect(last).toBeFocused();
+      const pathSummary=last.locator('details summary');
+      expect((await pathSummary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await pathSummary.press('Enter');
+      await expect(pathSummary).toBeFocused();
+      await expect(last.locator('[data-rubric-extracted-path="markdown"]')).toBeVisible();
+      await expect(last.locator('[data-rubric-extracted-path="print"]')).toBeVisible();
+      expect(await reader.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
       await last.screenshot({path:testInfo.outputPath(kind+'-directory.png')});
       const expected=pathToFileURL(root+'/'+sheet.path).href;
       const opened=Promise.any([

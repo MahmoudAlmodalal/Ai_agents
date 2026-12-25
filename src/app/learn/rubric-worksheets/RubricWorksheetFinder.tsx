@@ -7,6 +7,7 @@ import { createLocalNavigationReturn,internalSameTabLink,restoreResultFocus } fr
 import { searchRubricDirectory,type RubricDirectoryEntry } from '@/src/lib/rubricDirectorySearch';
 import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 import { PRODUCTION_WORKSHEET_DIRECTORY_PATH } from '@/src/lib/productionAnchors';
+import { RubricWorksheetPaths } from './RubricWorksheetPaths';
 
 const ring='focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 const action='inline-flex min-h-[44px] min-w-[44px] items-center rounded-md px-2 py-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 '+ring;
@@ -75,13 +76,17 @@ export function RubricWorksheetFinder({entries}:{entries:readonly RubricDirector
         <p className="px-1 text-xs leading-6 text-[var(--text-muted)]">{entry.criteria} معايير · إصدار الدرس <bdi dir="ltr">{entry.contentVersion}</bdi></p>
         <p className="text-xs font-bold">{exactPrint?'نسخة HTML للطباعة':'ورقة Markdown للتحرير'}</p>
         <bdi dir="ltr" className="block text-left font-mono text-xs leading-6 [overflow-wrap:anywhere]">{exactPrint?entry.printFilename:entry.rubricWorksheetFilename}</bdi>
-        {(result.mode==='exact-path'||result.mode==='exact-print-path')&&<p dir="ltr" className="mt-1 text-left font-mono text-xs leading-5 [overflow-wrap:anywhere]">{'course/topics/'+entry.slug+'/'+(exactPrint?entry.printFilename:entry.rubricWorksheetFilename)}</p>}
+
         {!exactPrint&&entry.printFilename&&<div className="mt-1 border-t border-[var(--border-color)] pt-2">
           <p className="text-xs font-bold">نسخة HTML للطباعة</p>
           <bdi dir="ltr" className="block text-left font-mono text-xs leading-6 [overflow-wrap:anywhere]">{entry.printFilename}</bdi>
           <Link href={'/learn/'+entry.slug+'#'+READER_ANCHORS.rubricPrint} prefetch={false} data-rubric-print-result={entry.slug} aria-label={'افتح خيار طباعة الموضوع '+entry.number+': '+entry.printFilename} className={action}
             onClick={event=>{if(internalSameTabLink(event))navigationReturn.remember(window.location.href,{query,slug:entry.slug,secondary:true});}}>افتح خيار الطباعة</Link>
         </div>}
+        <RubricWorksheetPaths number={entry.number}
+          markdown={!exactPrint?'course/topics/'+entry.slug+'/'+entry.rubricWorksheetFilename:undefined}
+          print={entry.printFilename?'course/topics/'+entry.slug+'/'+entry.printFilename:undefined}
+          expanded={result.mode==='exact-path'||result.mode==='exact-print-path'}/>
       </li>)}
     </ul>}
     {result.entries.length>0&&<button type="button" onClick={()=>focusSearch()} className={action+' mt-2'}>ارجع لتعديل البحث</button>}

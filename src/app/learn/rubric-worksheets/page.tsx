@@ -5,6 +5,8 @@ import { getTopicLearningContent } from '@/src/lib/learningContent';
 import { rubricPrintSheet } from '@/src/lib/rubricPrintSheet';
 import { rubricEvidenceWorksheet } from '@/src/lib/rubricEvidenceWorksheet';
 import { RubricWorksheetFinder } from './RubricWorksheetFinder';
+import { RubricWorksheetPaths } from './RubricWorksheetPaths';
+import { rubricWorksheetEntryId } from '@/src/lib/rubricWorksheetDirectoryPaths';
 import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 
 export const metadata = coursePageMetadata('فهرس أوراق دليل التقييم', 'اختَر ورقة دليل تقييم ذاتي فارغة حسب رقم الموضوع أو اسم الملف، وراجع معايير الدرس قبل تسجيل دليلك.');
@@ -43,7 +45,7 @@ export default function RubricWorksheetDirectory() {
     {groups.map(group => <section key={group.id} aria-labelledby={group.id} className="mt-5 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 sm:p-5">
       <h2 id={group.id} tabIndex={-1} className="scroll-mt-28 text-lg font-black">المواضيع <bdi dir="ltr">{group.start}–{group.end}</bdi></h2>
       <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {group.entries.map(({topic,sheet,print}) => <li key={topic.slug} data-rubric-topic={topic.slug} className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
+        {group.entries.map(({topic,sheet,print}) => <li key={topic.slug} id={rubricWorksheetEntryId(topic.slug)} tabIndex={-1} data-rubric-topic={topic.slug} className="min-w-0 scroll-mt-28 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
           <h3 className="font-bold leading-6"><bdi dir="ltr" className="text-xs">{topic.number}</bdi>{' '}<BidiText text={topic.title}/></h3>
           <p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">{sheet.criteria} معايير · إصدار الدرس <bdi dir="ltr">{sheet.contentVersion}</bdi></p>
           <p className="mt-1 text-xs font-bold">للتحرير (Markdown)</p>
@@ -54,6 +56,7 @@ export default function RubricWorksheetDirectory() {
             <bdi dir="ltr" className="block text-left font-mono text-xs leading-6 [overflow-wrap:anywhere]">{print.filename}</bdi>
             <a data-rubric-directory-format="print" href={'/learn/'+topic.slug+'#'+READER_ANCHORS.rubricPrint} aria-label={'افتح خيار طباعة الموضوع '+topic.number+': '+print.filename} className={action}>افتح خيار الطباعة</a>
           </div>}
+          <RubricWorksheetPaths number={topic.number} markdown={sheet.path} print={print?.path}/>
         </li>)}
       </ul>
       <a href="#rubric-worksheet-ranges" className={action+' mt-2'}>ارجع لنطاقات الأرقام</a>
