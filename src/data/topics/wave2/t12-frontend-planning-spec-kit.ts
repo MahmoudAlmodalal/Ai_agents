@@ -1482,6 +1482,111 @@ export const MOCK_EQUIPMENT: Equipment[] = [
     <!-- reader-example-return:frontend-catalog-local-lab -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="frontend-visible-selection-proof">
+    <h4 id="frontend-visible-selection-proof" class="text-lg font-black">تمرين: حدّدت معدات، وبعد الفلتر اختفت بعضها. شو نطاق الإجراء؟</h4>
+    <p class="mt-2 leading-7">في شاشة نتائج فيها تحديد متعدد، تبديل الفلتر لا يساوي بالضرورة إلغاء اختيار المستخدم. لكن زر «حدد الكل» أو إجراء جماعي قد يصبح غامضًا: هل يقصد كل السجلات المحددة أم الظاهرة فقط؟ هذا قرار UX وعقد يجب توثيقه، وليس قاعدة واحدة لكل مشروع.</p>
+    <p class="mt-2 leading-7">في هذا النموذج التدريبي نحتفظ بالاختيارات عند تبديل الفئة، لكن نعرّف الزر صراحةً بأنه يحدد كل المعروض، والمعاينة تشمل المحدد المرئي فقط. نعرض عدد المرئي والمخفي، وحالة تحديد جزئي عندما بعض المعروض محدد. أي تغيير في النطاق يمسح المعاينة القديمة. لا يوجد إجراء جماعي حقيقي أو إرسال.</p>
+    <p class="mt-2 leading-7">انسخ الكود إلى ملف جديد <bdi dir="ltr"><code>visible_selection.html</code></bdi> وافتحه في متصفح يدعم JavaScript. قبل تشغيله توقّع المعرّفات بعد اختيار BH-01 وBH-02، وتصفية الكاميرات، وتحديد الكل المرئي، ثم إلغاء التحديد المرئي.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">HTML · visible_selection.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر نطاق التحديد">نسخ الكود</button></div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="ar" dir="rtl"&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+&lt;title&gt;Visible selection lab&lt;/title&gt;
+&lt;style&gt;
+  body { font: 1rem system-ui; margin: 12px; max-width: 36rem; }
+  fieldset { min-width: 0; margin: 0; }
+  label { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+  select, button { min-height: 44px; max-width: 100%; font: inherit; }
+  :focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  output { display: block; overflow-wrap: anywhere; }
+&lt;/style&gt;
+&lt;h1&gt;تحديد النتائج المرئية&lt;/h1&gt;
+&lt;p id="note"&gt;التفاعل يحتاج JavaScript. لا توجد عملية حفظ.&lt;/p&gt;
+&lt;fieldset id="controls" disabled&gt;
+  &lt;legend&gt;كتالوج تدريبي&lt;/legend&gt;
+  &lt;label for="filter"&gt;الفئة&lt;/label&gt;
+  &lt;select id="filter"&gt;
+    &lt;option value="all"&gt;كل المعدات&lt;/option&gt;
+    &lt;option value="camera"&gt;كاميرات&lt;/option&gt;
+    &lt;option value="mic"&gt;ميكروفونات&lt;/option&gt;
+    &lt;option value="none"&gt;لا نتائج&lt;/option&gt;
+  &lt;/select&gt;
+  &lt;label&gt;&lt;input type="checkbox" id="all"&gt;حدد كل المعروض&lt;/label&gt;
+  &lt;div id="rows"&gt;
+    &lt;label data-category="camera"&gt;&lt;input type="checkbox" value="BH-01"&gt;&lt;bdi&gt;BH-01&lt;/bdi&gt; كاميرا&lt;/label&gt;
+    &lt;label data-category="mic"&gt;&lt;input type="checkbox" value="BH-02"&gt;&lt;bdi&gt;BH-02&lt;/bdi&gt; ميكروفون&lt;/label&gt;
+    &lt;label data-category="camera"&gt;&lt;input type="checkbox" value="BH-03"&gt;&lt;bdi&gt;BH-03&lt;/bdi&gt; كاميرا&lt;/label&gt;
+  &lt;/div&gt;
+  &lt;p id="empty" hidden&gt;لا توجد نتائج مرئية.&lt;/p&gt;
+  &lt;p id="counts" role="status"&gt;&lt;/p&gt;
+  &lt;button id="preview" type="button" disabled&gt;عاين المحدد المرئي&lt;/button&gt;
+  &lt;output id="result" aria-label="معرّفات المعاينة" dir="ltr"&gt;—&lt;/output&gt;
+&lt;/fieldset&gt;
+&lt;script&gt;
+  const byId = id =&gt; document.getElementById(id);
+  const rows = [...byId("rows").querySelectorAll("label")];
+  const boxes = rows.map(row =&gt; row.querySelector("input"));
+  const master = byId("all");
+  const preview = byId("preview");
+  function visible() {
+    return boxes.filter((box, i) =&gt; !rows[i].hidden);
+  }
+  function visibleSelected() {
+    return visible().filter(box =&gt; box.checked);
+  }
+  function update() {
+    const shown = visible();
+    const selected = visibleSelected();
+    const hidden = boxes.filter(box =&gt; box.checked).length - selected.length;
+    master.disabled = shown.length === 0;
+    master.checked = shown.length &gt; 0 &amp;&amp; selected.length === shown.length;
+    master.indeterminate = selected.length &gt; 0 &amp;&amp; selected.length &lt; shown.length;
+    preview.disabled = selected.length === 0;
+    byId("empty").hidden = shown.length !== 0;
+    byId("counts").textContent = "محدد مرئي: " + selected.length + "/" +
+      shown.length + "؛ محدد مخفي: " + hidden;
+    // Clear the old preview whenever its scope changes.
+    byId("result").textContent = "—";
+  }
+  byId("filter").onchange = event =&gt; {
+    const category = event.target.value;
+    for (const row of rows) {
+      row.hidden = category !== "all" &amp;&amp; row.dataset.category !== category;
+    }
+    update();
+  };
+  for (const box of boxes) box.onchange = update;
+  master.onchange = () =&gt; {
+    for (const box of visible()) box.checked = master.checked;
+    update();
+  };
+  preview.onclick = () =&gt; {
+    const ids = visibleSelected().map(box =&gt; box.value);
+    if (ids.length) byId("result").textContent = JSON.stringify(ids);
+  };
+  byId("controls").disabled = false;
+  byId("note").textContent = "اختيارات محلية فقط؛ المعاينة ليست إرسالًا.";
+  update();
+&lt;/script&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف الحالات والمعرّفات المتوقعة</summary>
+      <ol class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>كل المعدات، اختيار BH-01 وBH-02</strong><p>مرئي 2/3، مخفي 0. معاينة:</p><pre dir="ltr" class="whitespace-pre-wrap break-words text-left">["BH-01","BH-02"]</pre></li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>فلتر الكاميرات</strong><p>مرئي 1/2، مخفي 1، تحديد جزئي. المعاينة السابقة ممسوحة؛ معاينة جديدة:</p><pre dir="ltr" class="whitespace-pre-wrap break-words text-left">["BH-01"]</pre></li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>تحديد كل المعروض</strong><p>مرئي 2/2، مخفي 1. معاينة:</p><pre dir="ltr" class="whitespace-pre-wrap break-words text-left">["BH-01","BH-03"]</pre></li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>إلغاء تحديد المعروض</strong><p>مرئي 0/2، مخفي 1. زر المعاينة معطّل، وBH-02 ما زال محددًا. عند فلتر الميكروفونات، مرئي 1/1، مخفي 0.</p></li>
+      </ol>
+      <p class="mt-2 leading-7">عند فلتر «لا نتائج» تُعطّل أزرار تحديد المعروض والمعاينة، لكن لا تُحذف اختيارات مخفية. ارجع لكل المعدات وتأكد من معرّفات الاختيار. حالة indeterminate للعرض الجزئي وليست اختيارًا ثالثًا يُرسل للخادم.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/FRONTEND_EXECUTION_LOG.md</code></bdi> وثّق سياسة التحديد عند الفلترة والترقيم ومجموعة معرّفات الإجراء الفعلية، وكيف يراجعها المستخدم قبل إجراء له أثر. افحص لوحة المفاتيح وحالة القائمة عند عدم وجود نتائج. هذه العينة قائمة محلية صغيرة، لا تثبت تحديد جميع صفحات API أو صلاحيات الإجراء أو حفظه، ولا تفرض سياسة «المرئي فقط» إذا كان عقد مشروعك مختلفًا.</p>
+    <!-- reader-example-return:frontend-visible-selection-proof -->
+  </section>
+
   <!-- 4. The Strict Execution Loop -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. حلقة التنفيذ الهندسية الصارمة (The Execution Loop)</h3>
@@ -1788,7 +1893,7 @@ export const t12Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 1,
     promptCount: 3,
-    codeSnippetCount: 4,
+    codeSnippetCount: 5,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic37FrontendImplementationHtml),
     htmlContent: topic37FrontendImplementationHtml,
