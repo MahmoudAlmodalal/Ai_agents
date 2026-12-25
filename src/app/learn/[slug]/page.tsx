@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ReaderGlossaryTerms } from '@/src/components/ReaderGlossaryTerms';
 import { ReaderPromptIndexJump, ReaderPromptReferences } from '@/src/components/ReaderPromptReferences';
+import { OutputReviewUses } from '@/src/components/OutputReviewUses';
 import { PrerequisiteLinks } from '@/src/components/PrerequisiteLinks';
 import { BidiText } from '@/src/components/BidiText';
 import { ApplicationChecklist } from '@/src/components/ApplicationChecklist';
@@ -195,6 +196,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
               <a href={`#${READER_ANCHORS.steps}`} className={`no-print mt-2 ${projectActionClass}`}>افتح خطوات إعداد هالمخرجات</a>
             )}
             {localLab && <a href={`#${localLab.anchor}`} className={`no-print mt-2 ms-1 ${projectActionClass}`}>ارجع للمختبر التدريبي في الشرح</a>}
+            <OutputReviewUses source={topic} topics={allTopics} />
           </section>
         )}
         <div id={READER_ANCHORS.saveTools} tabIndex={-1} className={jumpTarget} role="group" aria-label="قسم حفظ نسخة الدرس">

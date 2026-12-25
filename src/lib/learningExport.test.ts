@@ -1274,3 +1274,27 @@ test('unnumbered prerequisite documents link to included source summaries, not i
     assert.match(partialSection, /href="..\/user-flow-modeling\/learning-summary.md"/);
   }
 });
+
+test('reverse output references show only actual later lessons and direct their native prerequisite summaries', () => {
+  const all = getAllTopics();
+  const prd = all.find(t => t.slug === 'prd-specification')!;
+  const srs = all.find(t => t.slug === 'srs')!;
+  const domain = all.find(t => t.slug === 'conceptual-domain-model')!;
+  const path = 'course/topics/prd-specification/lesson.html';
+  for (const build of [
+    (topics: typeof all) => buildCourseMaterialsExportFiles(snapshot().generatedAt, topics, [], [], []),
+    (topics: typeof all) => buildLearningExportFiles(snapshot(), topics, [], [], []),
+  ]) {
+    const partial = build([domain, prd, srs]);
+    const section = readTextFile(partial, path).match(/<aside aria-labelledby="archive-output-uses-title">([\s\S]*?)<\/aside>/)?.[1];
+    assert.ok(section);
+    assert.match(section, /مراجع <bdi dir="ltr">docs\/PRD.md<\/bdi> \(2\)/);
+    assert.match(section, /m?href="..\/srs\/lesson.html#archive-prerequisites"/);
+    assert.match(section, /href="..\/conceptual-domain-model\/lesson.html#archive-prerequisites"/);
+    assert.match(section, /مراجع <bdi dir="ltr">docs\/PRD_REVIEW.md<\/bdi> \(1\)/);
+    assert.doesNotMatch(section, /href="[^"]*user-flow-modeling|https?:|href="\/learn/);
+    assert.ok(readTextFile(partial, 'course/topics/srs/lesson.html').includes('<summary id="archive-prerequisites">'));
+    assert.ok(readTextFile(partial, 'course/topics/conceptual-domain-model/lesson.html').includes('<summary id="archive-prerequisites">'));
+    assert.doesNotMatch(readTextFile(build([prd]), path), /aria-labelledby="archive-output-uses-title"/);
+  }
+});
