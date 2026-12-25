@@ -1,3 +1,5 @@
+import { QUANTITY_LAB_EVIDENCE as evidence } from '../src/data/quantityLabEvidence';
+import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { getTopicLearningContent } from '../src/lib/learningContent';
 import { NEXT_LAYOUT_SOURCE_PACK, NEXT_LAYOUT_SOURCE_README, REACT_ROW_SOURCE_PACK } from '../src/data/buildLabSourcePacks';
@@ -2368,6 +2370,34 @@ test.describe('production offline bundles', () => {
     const [download] = await Promise.all([fresh.waitForEvent('download', { timeout: 10000 }), link.press('Enter')]);
     expect(download.suggestedFilename()).toBe('borrowhub-use-case.puml');
     expect(await readFile(await download.path(), 'utf8')).toBe(await source.textContent());
+    expect(await fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  });
+
+  test('freshly saved quantity lab keeps the historical reference and hash command in actual offline HTML', async ({ page, context }) => {
+    const route = '/learn/' + evidence.slug;
+    await page.goto(route);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    expect((await activeBundle(page, evidence.slug))?.manifest.complete).toBe(true);
+    await page.close();
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width: 320, height: 800 });
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(route + '#' + evidence.anchor))?.fromServiceWorker()).toBe(true);
+    const toggle = fresh.locator('#reader-quantity-evidence');
+    await toggle.press('Enter');
+    await expect(toggle).toBeFocused();
+    const record = toggle.locator('..');
+    await expect(record).toContainText(evidence.scope);
+    await expect(record).toContainText(evidence.hashHelp);
+    expect(await record.getByLabel('أمر التحقق من بصمة المصدر').textContent()).toBe(evidence.hashCommand);
+    expect(await record.getByLabel('المخرجات المرصودة من تشغيل المرجع').textContent()).toBe(evidence.observed);
+    await record.getByRole('link', { name: 'ارجع لكود المختبر المرجعي: ' + evidence.filename }).press('Enter');
+    await expect(fresh.locator('#' + evidence.anchor)).toBeFocused();
+    const link = fresh.getByRole('link', { name: 'تنزيل ملف المختبر: ' + evidence.filename, exact: true });
+    const [download] = await Promise.all([fresh.waitForEvent('download'), link.press('Enter')]);
+    expect(createHash('sha256').update(await readFile(await download.path())).digest('hex')).toBe(evidence.sourceSha256);
     expect(await fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   });
 

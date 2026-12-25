@@ -7,6 +7,8 @@ export const QUANTITY_LAB_EVIDENCE = {
   time: '2026-12-25 06:41:20 UTC',
   runtime: 'Linux · Python 3.12.16',
   command: 'python3 quantity_lab.py',
+  hashCommand: `python -c "from pathlib import Path; import hashlib; print(hashlib.sha256(Path('quantity_lab.py').read_bytes()).hexdigest())"`,
+  hashHelp: 'من مجلد الملف التدريبي نفسه انسخ الأمر التالي كسطر واحد (التفاف العرض ليس سطرًا جديدًا)، وشغّله. بدّل python إلى python3 إذا كان هذا اسم المفسّر عندك. يقرأ بايتات الملف فقط ولا يشغّل المختبر أو يرسله لأي جهة. إذا تعذّر فحصه سجّل البصمة غير متحققة. اختلاف نهاية السطر أو الترميز يكفي لتغيير البصمة، حتى لو بدا الكود متشابهًا؛ التطابق يثبت نفس بايتات المصدر فقط، مش إنك شغّلته.',
   sourceSha256: 'a981ff00f152c56b4e2a4e25d5aa18afdd1cf22e4e12da944f8b81b579099bc6',
   outputSha256: '728259c0fbc24d03d06c263a685137fa2b7fc78108b75dc825758c25f5da6162',
   expected: 'التلميح وحده يطبع abc. بعد التحقق تُقبل قيمة العدد 2 وتُرفض القيم الست الأخرى؛ نتوقع خروجًا بالرمز 0.',

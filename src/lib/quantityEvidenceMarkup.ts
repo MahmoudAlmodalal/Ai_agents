@@ -1,0 +1,34 @@
+import { QUANTITY_LAB_EVIDENCE as evidence } from '@/src/data/quantityLabEvidence';
+
+const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+// The same historical record is embedded in the full lesson (including a newly
+// saved offline copy) and in both archive variants. No learner data enters it.
+export function renderQuantityEvidence(mode: 'reader' | 'archive') {
+  const reader = mode === 'reader';
+  const id = reader ? 'reader-quantity-evidence' : 'archive-quantity-evidence';
+  const detailsClass = reader ? 'mt-3 min-w-0 border-t border-[var(--border-color)] pt-1 text-sm leading-7' : '';
+  const summaryClass = reader ? 'min-h-[44px] scroll-mt-28 cursor-pointer rounded-md py-2 font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]' : '';
+  const linkClass = reader ? 'inline-flex min-h-[44px] min-w-0 items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]' : 'back-link';
+  const codeClass = reader ? 'my-2 max-w-full whitespace-pre-wrap rounded-md bg-[var(--bg-card-subtle)] p-2 text-left text-xs leading-6 [overflow-wrap:anywhere]' : '';
+  const digestClass = reader ? 'block font-mono text-xs [overflow-wrap:anywhere]' : '';
+  return `<details class="${detailsClass}">
+<summary id="${id}" class="${summaryClass}">شوف سجلًا معبّأ من تشغيل تدريبي فعلي (الموضوع 38)</summary>
+<p>${escape(evidence.scope)}</p>
+<a class="${linkClass}" href="${reader ? '#' + evidence.anchor : './labs/' + evidence.filename}">${reader ? 'ارجع لكود المختبر المرجعي:' : 'افتح مصدر المختبر المرجعي:'} <bdi dir="ltr">${escape(evidence.filename)}</bdi></a>
+<p><strong>قبل التشغيل</strong></p>
+<p>${escape(evidence.inputs)}</p>
+<p>${escape(evidence.expected)}</p>
+<p><bdi dir="ltr">${escape(evidence.time)}</bdi> · <bdi dir="ltr">${escape(evidence.runtime)}</bdi></p>
+<p>الأمر: <bdi dir="ltr">${escape(evidence.command)}</bdi></p>
+<p>بصمة المصدر <bdi dir="ltr">SHA-256</bdi>: <bdi dir="ltr" class="${digestClass}">${escape(evidence.sourceSha256)}</bdi></p>
+<p>${escape(evidence.hashHelp)}</p>
+<pre class="${codeClass}" dir="ltr" tabindex="0" aria-label="أمر التحقق من بصمة المصدر">${escape(evidence.hashCommand)}</pre>
+<p><strong>بعد التشغيل: المخرجات المرصودة</strong></p>
+<pre class="${codeClass}" dir="ltr" tabindex="0" aria-label="المخرجات المرصودة من تشغيل المرجع">${escape(evidence.observed)}</pre>
+<p>${escape(evidence.result)}</p>
+<p>بصمة سجل المخرجات <bdi dir="ltr">SHA-256</bdi>: <bdi dir="ltr" class="${digestClass}">${escape(evidence.outputSha256)}</bdi></p>
+<p><strong>الحدود:</strong> ${escape(evidence.limit)}</p>
+<p>${escape(evidence.next)}</p>
+</details>`;
+}

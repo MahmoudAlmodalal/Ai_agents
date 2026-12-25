@@ -337,6 +337,8 @@ export default function LearnOverviewPage() {
                   <p><bdi dir="ltr" className="block [overflow-wrap:anywhere]">{QUANTITY_LAB_EVIDENCE.time}</bdi><bdi dir="ltr" className="block [overflow-wrap:anywhere]">{QUANTITY_LAB_EVIDENCE.runtime}</bdi></p>
                   <p>الأمر: <bdi dir="ltr" className="block font-mono [overflow-wrap:anywhere]">{QUANTITY_LAB_EVIDENCE.command}</bdi></p>
                   <p>بصمة المصدر <bdi dir="ltr">SHA-256</bdi>: <bdi dir="ltr" className="block font-mono text-xs [overflow-wrap:anywhere]">{QUANTITY_LAB_EVIDENCE.sourceSha256}</bdi></p>
+                  <p>{QUANTITY_LAB_EVIDENCE.hashHelp}</p>
+                  <pre dir="ltr" tabIndex={0} aria-label="أمر التحقق من بصمة المصدر" className="my-2 max-w-full whitespace-pre-wrap rounded-md bg-[var(--bg-card-subtle)] p-2 text-left text-xs leading-6 [overflow-wrap:anywhere]">{QUANTITY_LAB_EVIDENCE.hashCommand}</pre>
                 </div>
                 <div className="rounded-lg border border-[var(--border-color)] p-2">
                   <h4 className="font-bold text-[var(--text-main)]">بعد التشغيل: المخرجات المرصودة</h4>

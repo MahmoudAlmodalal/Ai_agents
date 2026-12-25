@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
@@ -28,6 +28,8 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(panel).toContainText(evidence.scope);
       await expect(panel).toContainText(evidence.expected);
       await expect(panel).toContainText(evidence.sourceSha256);
+      expect(await panel.getByLabel('أمر التحقق من بصمة المصدر').textContent()).toBe(evidence.hashCommand);
+      await expect(panel).toContainText(evidence.hashHelp);
       await expect(panel).toContainText(evidence.result);
       const observed = panel.getByLabel('المخرجات المرصودة من تشغيل المرجع');
       expect(await observed.textContent()).toBe(evidence.observed);
@@ -43,6 +45,25 @@ for (const javaScriptEnabled of [true, false]) {
       await link.press('Enter');
       await expect(page).toHaveURL('/learn/' + evidence.slug + '#' + evidence.anchor);
       await expect(page.locator('#' + evidence.anchor)).toBeFocused();
+      const lessonToggle = page.locator('#reader-quantity-evidence');
+      const lessonPanel = lessonToggle.locator('..');
+      await expect(lessonPanel.getByLabel('أمر التحقق من بصمة المصدر')).toBeHidden();
+      await lessonToggle.press('Enter');
+      await expect(lessonToggle).toBeFocused();
+      expect(await lessonPanel.getByLabel('أمر التحقق من بصمة المصدر').textContent()).toBe(evidence.hashCommand);
+      expect(await lessonPanel.getByLabel('المخرجات المرصودة من تشغيل المرجع').textContent()).toBe(evidence.observed);
+      await expect(lessonPanel).toContainText(evidence.hashHelp);
+      await expect(lessonPanel).toContainText(evidence.scope);
+      const returnLink = lessonPanel.getByRole('link', { name: 'ارجع لكود المختبر المرجعي: ' + evidence.filename });
+      expect((await returnLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      const hashCommand = lessonPanel.getByLabel('أمر التحقق من بصمة المصدر');
+      await returnLink.press('Tab');
+      await expect(hashCommand).toBeFocused();
+      expect(await hashCommand.evaluate(el => [getComputedStyle(el).direction, getComputedStyle(el).textAlign, el.scrollWidth <= el.clientWidth])).toEqual(['ltr', 'left', true]);
+      await hashCommand.screenshot({ path: testInfo.outputPath('read-only-hash-command.png') });
+      await returnLink.press('Enter');
+      await expect(page.locator('#' + evidence.anchor)).toBeFocused();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
       expect(downloads).toBe(1);
     } finally { await context.close(); }
   });
@@ -76,7 +97,29 @@ test('exact reference run is readable in both extracted archives offline, indepe
       expect(await observed.textContent()).toBe(evidence.observed);
       expect(await observed.evaluate(el => getComputedStyle(el).direction)).toBe('ltr');
       expect(await observed.evaluate(el => ['left', 'start'].includes(getComputedStyle(el).textAlign))).toBe(true);
-      expect(createHash('sha256').update(readFileSync(root + '/course/topics/' + evidence.slug + '/labs/' + evidence.filename)).digest('hex')).toBe(evidence.sourceSha256);
+      const command = panel.getByLabel('أمر التحقق من بصمة المصدر');
+      expect(await command.textContent()).toBe(evidence.hashCommand);
+      await expect(panel).toContainText(evidence.hashHelp);
+      const original = readFileSync(root + '/course/topics/' + evidence.slug + '/labs/' + evidence.filename);
+      expect(createHash('sha256').update(original).digest('hex')).toBe(evidence.sourceSha256);
+      // Execute the displayed read-only command on copies of the exact extracted
+      // file, not on the repository or any student's file.
+      const folder = testInfo.outputPath(kind + '-hash-training');
+      mkdirSync(folder, { recursive: true });
+      const path = folder + '/' + evidence.filename;
+      writeFileSync(path, original);
+      const run = () => spawnSync('sh', ['-c', evidence.hashCommand], { cwd: folder, encoding: 'utf8', timeout: 5000 });
+      const exact = run();
+      expect(exact.status, exact.stderr).toBe(0);
+      expect(exact.stdout.trim()).toBe(evidence.sourceSha256);
+      expect(readFileSync(path)).toEqual(original);
+      const modified = Buffer.concat([original, Buffer.from('\n')]);
+      writeFileSync(path, modified);
+      const changed = run();
+      expect(changed.status, changed.stderr).toBe(0);
+      expect(changed.stdout.trim()).toBe(createHash('sha256').update(modified).digest('hex'));
+      expect(changed.stdout.trim()).not.toBe(evidence.sourceSha256);
+      expect(readFileSync(path)).toEqual(modified);
       expect(readFileSync(root + '/resources/local-labs/' + LOCAL_LAB_LOG_FILENAME, 'utf8')).toBe(LOCAL_LAB_LOG);
       expect(await reader.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     }

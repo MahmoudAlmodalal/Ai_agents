@@ -1,3 +1,4 @@
+import { QUANTITY_LAB_EVIDENCE as quantityEvidence } from '../data/quantityLabEvidence';
 import { AGENT_TASK_PROJECT_FILENAME, AGENT_TASK_PROJECT_TEXT, AGENT_TASK_REVIEW_ID, AGENT_TASK_REVIEW_STEPS } from '../data/agentTaskReview';
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -110,5 +111,21 @@ test('only the three exact agent review lab return slots offer the blank project
     if (!step) continue;
     assert.ok(!withReaderHeadingTargets(topic.htmlContent, sections.filter(([id]) => id !== step.anchor), topic.slug).includes(dataUrl));
     assert.ok(!withReaderHeadingTargets(topic.htmlContent, sections, 'other-topic').includes(dataUrl));
+  }
+});
+
+
+test('the historical quantity evidence is embedded only in its own reviewed source section', () => {
+  for (const topic of getAllTopics()) {
+    const sections = authoredHeadingSections(topic.htmlContent);
+    const rendered = withReaderHeadingTargets(topic.htmlContent, sections, topic.slug);
+    const included = topic.slug === quantityEvidence.slug;
+    assert.equal(rendered.includes('id="reader-quantity-evidence"'), included);
+    if (!included) continue;
+    assert.ok(rendered.includes(quantityEvidence.sourceSha256));
+    assert.ok(rendered.includes(quantityEvidence.hashCommand));
+    assert.ok(rendered.includes(quantityEvidence.scope));
+    assert.ok(rendered.indexOf('id="reader-quantity-evidence"') > rendered.indexOf('نزّل سجل المختبر الفارغ'));
+    assert.ok(!withReaderHeadingTargets(topic.htmlContent, sections.filter(([anchor]) => anchor !== quantityEvidence.anchor), topic.slug).includes('id="reader-quantity-evidence"'));
   }
 });
