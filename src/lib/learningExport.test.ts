@@ -1,3 +1,4 @@
+import { PRODUCTION_CLEAN_START_LAB_RESOURCE, PRODUCTION_CLEAN_START_LAB_SOURCE } from '@/src/data/productionCleanStartLab';
 import { PRODUCTION_DRAFT_LAB_RESOURCE, PRODUCTION_DRAFT_LAB_SOURCE } from '@/src/data/productionDraftLab';
 import { PRODUCTION_ASSERTION_LAB_RESOURCE, PRODUCTION_ASSERTION_LAB_SOURCE } from '@/src/data/productionAssertionLab';
 import { PRODUCTION_VERSION_LAB_RESOURCE, PRODUCTION_VERSION_LAB_SOURCE } from '@/src/data/productionVersionLab';
@@ -327,13 +328,15 @@ test('both archives include the exact blank course drafts separately from refere
     const availability = JSON.parse(readTextFile(files, 'resources/availability-manifest.json'));
     assert.equal(availability.includedProjectDrafts.length, drafts.length);
     assert.equal(availability.includedProductionWorksheets.length, 7);
-    assert.deepEqual(availability.includedProductionSupplementLabs, [PRODUCTION_VERSION_LAB_RESOURCE, PRODUCTION_ASSERTION_LAB_RESOURCE, PRODUCTION_DRAFT_LAB_RESOURCE]);
+    assert.deepEqual(availability.includedProductionSupplementLabs, [PRODUCTION_VERSION_LAB_RESOURCE, PRODUCTION_ASSERTION_LAB_RESOURCE, PRODUCTION_DRAFT_LAB_RESOURCE, PRODUCTION_CLEAN_START_LAB_RESOURCE]);
     assert.equal(readTextFile(files, PRODUCTION_VERSION_LAB_RESOURCE.path), PRODUCTION_VERSION_LAB_SOURCE);
     assert.ok(readTextFile(files, 'README.md').includes(PRODUCTION_VERSION_LAB_RESOURCE.path));
     assert.equal(readTextFile(files, PRODUCTION_ASSERTION_LAB_RESOURCE.path), PRODUCTION_ASSERTION_LAB_SOURCE);
     assert.ok(readTextFile(files, 'README.md').includes(PRODUCTION_ASSERTION_LAB_RESOURCE.path));
     assert.equal(readTextFile(files, PRODUCTION_DRAFT_LAB_RESOURCE.path), PRODUCTION_DRAFT_LAB_SOURCE);
     assert.ok(readTextFile(files, 'README.md').includes(PRODUCTION_DRAFT_LAB_RESOURCE.path));
+    assert.equal(readTextFile(files, PRODUCTION_CLEAN_START_LAB_RESOURCE.path), PRODUCTION_CLEAN_START_LAB_SOURCE);
+    assert.ok(readTextFile(files, 'README.md').includes(PRODUCTION_CLEAN_START_LAB_RESOURCE.path));
     assert.deepEqual(availability.includedPortfolioEvidenceIndex, {
       filename: 'portfolio-evidence.md', path: 'resources/portfolio/portfolio-evidence.md',
     });
@@ -667,7 +670,7 @@ test('local lab indexes reference included lesson targets and only reviewed stan
   assert.match(pythonHtml, /id="archive-local-lab-scope"/);
   assert.match(pythonHtml, /<h4[^>]*id="python-type-hints-lab"[^>]*tabindex="-1"/);
   assert.match(pythonHtml, /href="\.\.\/\.\.\/\.\.\/index\.html#archive-lab-python-backend-foundation"/);
-  assert.deepEqual(materials.filter(file => /\.(sh|py|mjs)$/.test(file.path)).map(file => file.path), ['course/topics/python-backend-foundation/labs/quantity_lab.py', 'course/topics/github-docs-collaboration/labs/git_local_lab.sh', PRODUCTION_VERSION_LAB_RESOURCE.path, PRODUCTION_ASSERTION_LAB_RESOURCE.path, PRODUCTION_DRAFT_LAB_RESOURCE.path]);
+  assert.deepEqual(materials.filter(file => /\.(sh|py|mjs)$/.test(file.path)).map(file => file.path), ['course/topics/python-backend-foundation/labs/quantity_lab.py', 'course/topics/github-docs-collaboration/labs/git_local_lab.sh', PRODUCTION_VERSION_LAB_RESOURCE.path, PRODUCTION_ASSERTION_LAB_RESOURCE.path, PRODUCTION_DRAFT_LAB_RESOURCE.path, PRODUCTION_CLEAN_START_LAB_RESOURCE.path]);
   const availability = JSON.parse(readTextFile(materials, 'resources/availability-manifest.json'));
   assert.deepEqual(availability.includedLocalLabExamples.map((lab: { topicSlug: string }) => lab.topicSlug), [git.slug, python.slug]);
   const worksheetPath = `resources/local-labs/${LOCAL_LAB_LOG_FILENAME}`;

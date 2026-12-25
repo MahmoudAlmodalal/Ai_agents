@@ -1,0 +1,40 @@
+import {
+  PRODUCTION_CLEAN_START_LAB_FILENAME, PRODUCTION_CLEAN_START_LAB_ID,
+  PRODUCTION_CLEAN_START_LAB_SOURCE, PRODUCTION_CLEAN_START_LAB_OUTPUT, PRODUCTION_CLEAN_START_LAB_URL,
+} from '@/src/data/productionCleanStartLab';
+import { CLEAN_START_WORKSHEET_ID } from '@/src/lib/productionAnchors';
+import { ProductionSupplementFragment } from './ProductionSupplementFragment';
+import styles from './production.module.css';
+
+export function CleanGuideLab() {
+  return <section className={styles.workedTrace} aria-labelledby={PRODUCTION_CLEAN_START_LAB_ID}>
+    <ProductionSupplementFragment id={PRODUCTION_CLEAN_START_LAB_ID} />
+    <h3 id={PRODUCTION_CLEAN_START_LAB_ID} tabIndex={-1} className={styles.jumpTarget}>مختبر إضافي: من نسخة نظيفة بالتعليمات نفسها</h3>
+    <p>ملف Python يصنع تطبيق طرفية اصطناعي صغير في مجلدين مؤقتين مستقلين، بنفس الكود والمدخلات. يشغّل فعليًا أوامر الحفظ والقراءة في عمليات منفصلة. الدليل الأول ينسى مجلد التنفيذ الصحيح؛ الثاني يحدّده. مختبر إضافي للمحاضرة 17، منفصل عن المختبرات الأساسية والقوالب.</p>
+    <dl className={styles.concepts}>
+      <div><dt>الدليل الأول <bdi dir="ltr">guide-v1</bdi></dt><dd>من المجلد الرئيسي: <bdi dir="ltr"><code>python web/app.py save</code></bdi> ثم <bdi dir="ltr"><code>python web/app.py read</code></bdi>. التطبيق يطلب ملفًا نسبيًا في مجلد تنفيذ الأمر، لذلك الحفظ يوقف عند التجهيز.</dd></div>
+      <div><dt>التلميح خارج الدليل</dt><dd>نفّذ من <bdi dir="ltr"><code>web/</code></bdi>. نجاحه دليل على تشغيل مساعد، مش إن الدليل الأول كافٍ.</dd></div>
+      <div><dt>الدليل الثاني <bdi dir="ltr">guide-v2</bdi></dt><dd>من <bdi dir="ltr"><code>web/</code></bdi>: <bdi dir="ltr"><code>python app.py save</code></bdi> ثم <bdi dir="ltr"><code>python app.py read</code></bdi>. المجلد الثاني جديد، بلا سجل محفوظ من الأولى.</dd></div>
+    </dl>
+    <ol className="list-decimal space-y-1 ps-6">
+      <li>اقرأ كود التطبيق والدليلين، وراقب مجلد التنفيذ لا اسم الملف وحده.</li>
+      <li>نزّل الملف إلى مجلد تدريب. يحتاج Python 3.11+ ومكتباته القياسية فقط. شغّل <bdi dir="ltr"><code>python3 clean_guide_lab.py</code></bdi> يدويًا. الملف ينشئ مجلدًا مؤقتًا للتجربة وينظّفه بعد الانتهاء؛ ما بيلمس ملفات مشروعك.</li>
+      <li>قارن سجل العائق الأول والحفظ المساعد والإعادة المستقلة. تحقّق من معرّف وقيمة السجل في قراءة العملية الثانية، مش رسالة نجاح الحفظ فقط.</li>
+    </ol>
+    <a className={`${styles.secondary} no-print`} href={PRODUCTION_CLEAN_START_LAB_URL} download={PRODUCTION_CLEAN_START_LAB_FILENAME} aria-label={`تنزيل مختبر دليل التشغيل: ${PRODUCTION_CLEAN_START_LAB_FILENAME}`}>نزّل ملف التدريب <bdi dir="ltr" className="[overflow-wrap:anywhere]">{PRODUCTION_CLEAN_START_LAB_FILENAME}</bdi></a>
+    <details className={styles.releaseAnswer}>
+      <summary>اقرأ كود المختبر قبل التشغيل</summary>
+      <pre className="overflow-x-auto whitespace-pre-wrap [overflow-wrap:anywhere] rounded-lg p-3 text-xs border border-[var(--border-color)]" dir="ltr" tabIndex={0} aria-label="كود مختبر دليل التشغيل"><code>{PRODUCTION_CLEAN_START_LAB_SOURCE}</code></pre>
+    </details>
+    <details className={styles.releaseAnswer}>
+      <summary>قارن مع مخرجات التشغيل المتوقعة</summary>
+      <pre className="overflow-x-auto whitespace-pre-wrap [overflow-wrap:anywhere] rounded-lg p-3 text-xs border border-[var(--border-color)]" dir="ltr" tabIndex={0} aria-label="مخرجات مختبر دليل التشغيل">{PRODUCTION_CLEAN_START_LAB_OUTPUT}</pre>
+      <p>في A خرجت العملية بالرمز 2 قبل الحفظ والقراءة؛ السبب المشاهَد ملف الإعداد النسبي مش موجود من المجلد الحالي. بعد تلميح المجلد نجاح A مساعد. في B بدأ التشغيل بنفس الكود والبيانات ومن دليل ثانٍ آلي، وقرأ السجل المحدد بعد الحفظ في عملية منفصلة.</p>
+    </details>
+    <p><strong>حدّ الدليل:</strong> هذه إعادة آلية لتعليمات منظّمة في بيئة تدريبية على مفسّر Python الحالي (<bdi dir="ltr"><code>sys.executable -I -B</code></bdi>). لا تثبت وضوح دليل بشري لزميل جديد، ولا تثبيت حزم من الإنترنت أو جاهزية خادم أو قاعدة بيانات مشروعك. سجّل تجربة الزميل المستقلة منفصلة، مع نسخة الدليل والكود والبيئة؛ اكتب «لم تُنفّذ» قبل التجربة.</p>
+    <div className={styles.actions}>
+      <a className={styles.secondary} href="#clean-start-assisted">ارجع لمثال التشغيل بمساعدة</a>
+      <a className={styles.secondary} href={`#${CLEAN_START_WORKSHEET_ID}`}>وثّق دليل مشروعك في قالب التشغيل</a>
+    </div>
+  </section>;
+}

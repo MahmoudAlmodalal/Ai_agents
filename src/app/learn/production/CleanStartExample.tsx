@@ -1,4 +1,5 @@
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
+import { PRODUCTION_CLEAN_START_LAB_ID } from '@/src/data/productionSupplement';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import { CLEAN_START_CASE_INDEX_ID, CLEAN_START_WORKSHEET_ID, CLEAN_START_FIRST_REPORT_ID, CLEAN_START_BLANK_ID } from '@/src/lib/productionAnchors';
 import { MarkdownTemplateCopy } from './MarkdownTemplateCopy';
@@ -162,6 +163,7 @@ export function CleanStartExample() {
           <p>احتفظ بالنتيجة الأولى وما تبدّل مرجع دليلها بعد تحديث الرابط. إعادة الفحص لسه مقترحة، مش منفّذة في المثال.</p>
         </section>
         <div className={`${styles.evidenceSheetActions} no-print`}>
+          <a href={`#${PRODUCTION_CLEAN_START_LAB_ID}`} className={styles.secondary}>جرّب مختبر Python من دليلين ومجلدين نظيفين</a>
           <a href={`#${CLEAN_START_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق المساعدة وإعادة التشغيل</a>
           <a href="/start#start-local-handoff" className={styles.secondary}>ارجع لخيار تجربة التسليم في صفحة البداية</a>
         </div>

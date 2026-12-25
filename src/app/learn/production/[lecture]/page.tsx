@@ -23,6 +23,7 @@ import { IntegrationReviewTemplate } from '../IntegrationReviewTemplate';
 import { PRODUCTION_SUPPLEMENT_CATALOG } from '@/src/data/productionSupplement';
 import { AssertionReachLab } from '../AssertionReachLab';
 import { DraftSourceLab } from '../DraftSourceLab';
+import { CleanGuideLab } from '../CleanGuideLab';
 
 type Props = { params: Promise<{ lecture: string }> };
 
@@ -146,7 +147,7 @@ export default async function ProductionLessonPage({ params }: Props) {
         {lesson.number === 14 && <><SavePreviewPractice /><IntegrationReviewTemplate /></>}
         {lesson.number === 15 && <><TestLevelPractice /><AssertionReachLab /><TestEvidenceTemplate /></>}
         {lesson.number === 16 && <><DraftReviewExample /><DraftSourceLab /><AiEvaluationTemplate /></>}
-        {lesson.number === 17 && <CleanStartExample />}
+        {lesson.number === 17 && <><CleanStartExample /><CleanGuideLab /></>}
         {lesson.number === 18 && <ReleaseDecisionPractice />}
         {lesson.number === 19 && <><IncidentRateExample /><IncidentRunbookTemplate /></>}
         {lesson.number === 20 && <><ThreeMinuteDemo /><DemoCaseStudyTemplate /></>}
