@@ -570,6 +570,97 @@ git diff --name-only preview...docs/srs-specification</code></pre>
           <p><strong>قبل الدمج:</strong> تأكّد من الفرع الهدف (Base) وفرع التغيير (Head)، ثم راجع محتوى <span dir="ltr">Files changed</span>، لا الأسماء وحدها. إذا بقي ملف غير مقصود بعد اختيار الهدف الصحيح، راجع تاريخ فرع التغيير. تغيير الهدف لا يزيل أي commit من الفرع نفسه.</p>
         </section>
 
+        <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="github-diverged-diff-proof">
+          <h4 id="github-diverged-diff-proof" class="text-lg font-black">مختبر: الفرع ما حذف PRD، ليش المقارنة بتقول D؟</h4>
+          <p class="mt-2 leading-7">نفترض تاريخًا مشتركًا فيه README فقط. فرع التعديل أضاف SRS، وبعد التفرّع أضاف main ملف PRD. قبل مقارنة الفرعين، نعدّل README محليًا على فرع التعديل دون تجهيز أو commit. الطالب يريد فحص التغييرات التي أضافها فرعه للمراجعة، لا وصف الفرق بين شجرتَي الملفات فقط.</p>
+          <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+            <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>مقارنة الرأسين</strong><pre dir="ltr" class="whitespace-pre-wrap break-words text-left">main..training-feature</pre><p>هل ملف موجود في main وغائب من الشجرة الثانية؟ هذه المقارنة قد تعرضه D.</p></div>
+            <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>مقارنة من الأصل المشترك</strong><pre dir="ltr" class="whitespace-pre-wrap break-words text-left">main...training-feature</pre><p>ما الذي تغيّر على فرع التعديل منذ آخر أصل مشترك؟ الاتجاه مهم.</p></div>
+          </div>
+          <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>branch_compare_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python branch_compare_lab.py</code></bdi> دون <bdi dir="ltr"><code>-O</code></bdi> (Python 3.11+ وGit 2.32+). ينشئ مستودعًا محليًا جديدًا داخل مجلد مؤقت، ببيئة Git معزولة وقالب فارغ ومخرجات اصطناعية، ثم ينظف مجلده الخاص. لا ينفذ push أو دمجًا أو تغييرًا لمستودع مشروعك.</p>
+          <div class="code-container my-3" dir="ltr">
+            <div class="code-header"><span class="code-lang">Python / Git · branch_compare_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر مقارنة الفرعين المتفرعين">نسخ الكود</button></div>
+            <pre class="code-content"><code>import os
+import subprocess
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+with TemporaryDirectory(prefix="branch-compare-training-") as folder:
+    root = Path(folder)
+    home = root / "home"
+    template = root / "empty-template"
+    repo = root / "repo"
+    for directory in (home, template, repo):
+        directory.mkdir()
+    env = {
+        "PATH": os.environ["PATH"], "HOME": str(home),
+        "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_ALLOW_PROTOCOL": "file", "LC_ALL": "C",
+    }
+
+    def git(*args):
+        result = subprocess.run(
+            ["git", *args], cwd=repo, env=env,
+            capture_output=True, text=True, check=True, timeout=15,
+        )
+        return result.stdout.strip()
+
+    def changes(*args):
+        text = git("diff", "--no-ext-diff", "--no-renames", "--name-status", *args)
+        return [" ".join(line.split()) for line in text.splitlines()]
+
+    git("init", "--template=" + str(template), "--initial-branch=main")
+    git("config", "--local", "user.name", "Training Learner")
+    git("config", "--local", "user.email", "learner@example.invalid")
+    git("config", "--local", "core.autocrlf", "false")
+    (repo / "docs").mkdir()
+    (repo / "README.md").write_text("Base training document", encoding="utf-8")
+    git("add", "README.md")
+    git("commit", "-m", "Common base")
+    base = git("rev-parse", "HEAD")
+
+    git("switch", "-c", "training-feature")
+    (repo / "docs/SRS.md").write_text("Training requirements", encoding="utf-8")
+    git("add", "docs/SRS.md")
+    git("commit", "-m", "Feature SRS")
+
+    git("switch", "main")
+    (repo / "docs").mkdir(exist_ok=True)
+    (repo / "docs/PRD.md").write_text("Training product decision", encoding="utf-8")
+    git("add", "docs/PRD.md")
+    git("commit", "-m", "Main PRD")
+    git("switch", "training-feature")
+    (repo / "README.md").write_text("Uncommitted training edit", encoding="utf-8")
+
+    assert git("merge-base", "main", "training-feature") == base
+    tips = changes("main..training-feature")
+    proposed = changes("main...training-feature")
+    reverse = changes("training-feature...main")
+    working = changes()
+    print("tip difference:", tips)
+    print("feature since base:", proposed)
+    print("main since base:", reverse)
+    print("unstaged:", working)
+    assert tips == ["D docs/PRD.md", "A docs/SRS.md"]
+    assert proposed == ["A docs/SRS.md"]
+    assert reverse == ["A docs/PRD.md"]
+    assert working == ["M README.md"]</code></pre>
+          </div>
+          <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+            <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف الفرق حسب المرجع والاتجاه</summary>
+            <ul class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+              <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong dir="ltr">main..training-feature</strong><pre dir="ltr" class="whitespace-pre-wrap break-words text-left">D docs/PRD.md
+A docs/SRS.md</pre><p>غياب PRD من رأس فرع التعديل لا يثبت أنه حذفه؛ لم يضفه التاريخ المشترك أصلًا.</p></li>
+              <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong dir="ltr">main...training-feature</strong><pre dir="ltr" class="whitespace-pre-wrap break-words text-left">A docs/SRS.md</pre><p>التغيير على فرع المهمة منذ الأصل المشترك.</p></li>
+              <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong dir="ltr">training-feature...main</strong><pre dir="ltr" class="whitespace-pre-wrap break-words text-left">A docs/PRD.md</pre><p>عكس الاتجاه يعرض تغيير main منذ الأصل المشترك.</p></li>
+              <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong dir="ltr">git diff (unstaged)</strong><pre dir="ltr" class="whitespace-pre-wrap break-words text-left">M README.md</pre><p>هذا تعديل محلي غير مجهّز، لا يظهر في مقارنة الـ commits.</p></li>
+            </ul>
+            <p class="mt-3 leading-7">المقارنة الثلاثية ليست محاكاة نتيجة الدمج أو إثبات عدم وجود تعارض. في هذا التاريخ يوجد أصل مشترك واحد محدد. افحص الملفات والمحتوى والاختبارات على المراجع الفعلية المحدثة قبل قبول طلب مراجعة.</p>
+          </details>
+          <p class="mt-3 leading-7">في مشروعك سجّل Base وHead ومعرّفيهما وقت الفحص، ثم قارن التغييرات المقصودة من الأصل المشترك وافحص المجهز وغير المجهز والملفات الجديدة بشكل مستقل. هذه التجربة تشغّل Git فعليًا داخل مستودع محلي اصطناعي فقط، لا تثبت رفعًا أو دمجًا أو صلاحية حساب أو نشرًا على GitHub. <a href="#github-pr-base-example" class="inline-flex min-h-[44px] items-center font-bold underline">راجع اختيار الفرع الهدف</a>.</p>
+          <!-- reader-example-return:github-diverged-diff-proof -->
+        </section>
+
         <section id="github-pr-conflict-example" class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="github-pr-conflict-title">
           <h4 id="github-pr-conflict-title" class="text-lg font-black">مثال: شلت علامات التعارض، بس هل حُلّ الخلاف؟</h4>
           <p class="mt-2 leading-7">في مستودع تدريبي فقط: فرع الوثائق كتب «إشعاران قبل موعد التسليم»، وفرع آخر كتب «بدون إشعار». الفريق وافق وسجّل في <code dir="ltr">DEC-014</code>: «إشعار واحد قبل موعد التسليم». Git شايف تغييرات على نفس السطر، لكنه ما بعرف القرار الصحيح.</p>
@@ -694,7 +785,7 @@ export const topic06GitHub: TopicItem = {
   contentTypes: ['code', 'checklist', 'prompt'],
   diagramCount: 0,
   promptCount: 1,
-  codeSnippetCount: 6,
+  codeSnippetCount: 7,
   checklistCount: 5,
   readingTimeMinutes: calculateReadingTime(topic06GitHubHtml),
   htmlContent: topic06GitHubHtml,
