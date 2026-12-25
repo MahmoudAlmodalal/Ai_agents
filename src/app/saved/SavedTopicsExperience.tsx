@@ -35,14 +35,14 @@ import { SavedTrainingDownload } from './SavedTrainingDownload';
 import { matchSavedProductionMaterial } from '@/src/lib/savedProductionLookup';
 import type { RecoveryLecture } from '@/src/lib/topicRecovery';
 import { savedTrainingFilename, type SavedTrainingFile } from '@/src/lib/savedTrainingFiles';
-import { buildTopicSearchFields, normalizeTopicNumber, parseTopicNumberQuery, topicMatches, matchSharedTrainingResource } from '@/src/utils/searchUtils';
+import { buildTopicSearchFields, normalizeTopicNumber, parseTopicNumberQuery, topicMatches, matchSharedTrainingResource, matchRubricWorksheetFilename } from '@/src/utils/searchUtils';
 
 function ignoreRepeatedDialogEnter(event: React.KeyboardEvent<HTMLElement>) {
   // Opening or closing can move focus before this physical key is released.
   if (event.key === 'Enter' && event.repeat) event.preventDefault();
 }
 
-export type CurrentReaderPlaces = Record<string, { title: string; number: string; version: number; sections: ReaderSection[] }>;
+export type CurrentReaderPlaces = Record<string, { title: string; number: string; version: number; rubricWorksheetFilename?: string; sections: ReaderSection[] }>;
 
 const SAVED_SEARCH_HISTORY_KEY = 'aiAgentsSavedSearch';
 
@@ -213,9 +213,13 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures }: { c
   const queryFilename = savedTrainingFilename(searchTerm);
   const productionMaterial = matchSavedProductionMaterial(searchTerm, productionLectures);
   const sharedResource = matchSharedTrainingResource(searchTerm);
+  const catalogRubric = React.useMemo(() => matchRubricWorksheetFilename(searchTerm, Object.entries(currentPlaces).map(([slug, { title, number, rubricWorksheetFilename }]) => ({ slug, title, number, rubricWorksheetFilename }))), [searchTerm, currentPlaces]);
+  // A ZIP-relative path is catalog guidance only; the cached-file search uses
+  // the complete filename and the links actually verified in that browser.
+  const rubricPathQuery = Boolean(catalogRubric && !queryFilename);
   const matchingTrainingFile = (slug: string) => queryFilename && Object.hasOwn(trainingFiles, slug) ? trainingFiles[slug]?.find(file => file.filename.toLowerCase() === queryFilename) : undefined;
   const filteredTopics = searchTerm ? savedTopics.filter((item) =>
-    sharedResource || productionMaterial?.kind === 'lecture' ? false : queryNumber !== null
+    sharedResource || rubricPathQuery || productionMaterial?.kind === 'lecture' ? false : queryNumber !== null
       ? normalizeTopicNumber(item.number) === queryNumber
       : queryFilename ? Boolean(matchingTrainingFile(item.slug)) : topicMatches(searchTerm, buildTopicSearchFields([item.title, item.slug]))
   ) : savedTopics;
@@ -816,7 +820,7 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures }: { c
           const target = event.target;
           // Search Enter only moves focus. A held key must not click its destination.
           if (target === searchInput.current || target === searchRetry.current || target === noMatchReset.current
-            || (target instanceof HTMLElement && target.closest('a[data-saved-lesson-read], a[data-saved-offline-lab-slug], button[data-saved-training-download], a[data-saved-production-guide-link], a[data-saved-shared-guide-link]'))) {
+            || (target instanceof HTMLElement && target.closest('a[data-saved-lesson-read], a[data-saved-offline-lab-slug], button[data-saved-training-download], a[data-saved-production-guide-link], a[data-saved-shared-guide-link], a[data-saved-rubric-guide-link], button[data-saved-rubric-name-search]'))) {
             event.preventDefault();
           }
         }}>
@@ -881,7 +885,7 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures }: { c
                       // A partial scan is not a verified no-match. Offer the
                       // existing read-only recheck first, but don't activate it.
                       const cachedDownload = queryFilename ? card?.querySelector<HTMLButtonElement>('button[data-saved-training-download]') : null;
-                      const productionLink = noMatchPanel.current?.querySelector<HTMLAnchorElement>('a[data-saved-production-guide-link], a[data-saved-shared-guide-link]');
+                      const productionLink = noMatchPanel.current?.querySelector<HTMLElement>('a[data-saved-production-guide-link], a[data-saved-shared-guide-link], a[data-saved-rubric-guide-link], button[data-saved-rubric-name-search]');
                       const destination = fileShortcut ?? cachedDownload ?? read ?? searchRetry.current ?? productionLink ?? noMatchReset.current;
                       if (!destination) return;
                       event.preventDefault();
@@ -1000,7 +1004,7 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures }: { c
         ) : matchedTopics.length === 0 ? (
           <div ref={noMatchPanel} className="rounded-2xl border border-dashed border-[var(--border-color)] bg-[var(--bg-surface)] p-6 text-center">
             <h2 className="font-bold text-[var(--text-main)]">
-              {readStatus === 'ready' ? 'ما في درس محفوظ مطابق' : 'ما في درس مطابق في القائمة المتاحة'}
+              {rubricPathQuery ? 'هذا مسار في الحزمة المفكوكة' : catalogRubric ? (readStatus === 'ready' ? 'ما لقينا رابط الورقة في المحفوظات' : 'فحص الورقة في المحفوظات غير مكتمل') : readStatus === 'ready' ? 'ما في درس محفوظ مطابق' : 'ما في درس مطابق في القائمة المتاحة'}
             </h2>
             {readStatus !== 'ready' && <p className="mt-2 text-sm leading-6 text-[var(--text-muted)]">القائمة لسه مش مكتملة. عدم ظهور تطابق هون ما بيحسم إن الدرس مش محفوظ. أعد الفحص بنفس عبارة البحث قبل ما تغيّرها.</p>}
             <p className="mt-2 text-sm leading-6 text-[var(--text-muted)]">البحث هون في نسخ هذا المتصفح، مش في فهرس الدورة. مسح البحث ما بحذف أي نسخة.</p>
@@ -1032,6 +1036,24 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures }: { c
                   className="mt-1 inline-flex min-h-[44px] max-w-full items-center rounded-lg px-2 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                   افتح {sharedResource.title} على الموقع
                 </a>}
+              </aside>
+            )}
+            {catalogRubric && (
+              <aside aria-labelledby="saved-rubric-guidance-title" className="mt-3 rounded-xl border border-[var(--border-color)] p-3 text-start text-sm leading-7">
+                <h3 id="saved-rubric-guidance-title" className="font-bold text-[var(--text-main)]">ورقة دليل من فهرس المواد، مش نتيجة محفوظة</h3>
+                <p className="mt-1">موضوع <bdi dir="ltr">{catalogRubric.topic.number}</bdi> · <bdi dir="auto">{catalogRubric.topic.title}</bdi></p>
+                <bdi dir="ltr" className="block text-left font-mono text-xs [overflow-wrap:anywhere]">{catalogRubric.filename}</bdi>
+                <p className="mt-2">{rubricPathQuery ? 'هذا مسار داخل الحزمة المفكوكة، مش اسم ملف للبحث داخل المحفوظات. ابحث باسم الورقة للتأكد من روابط النسخ المحلية.'
+                  : readStatus !== 'ready' ? 'فحص النسخ المحلية مش مكتمل؛ لسه ما بنقدر نحسم وجود الورقة. أعد الفحص بنفس البحث.'
+                  : savedTopics.some(item => item.slug === catalogRubric.topic.slug) ? 'في نسخة من الموضوع في هذا المتصفح، لكن ما لقينا رابط تنزيل الورقة المطلوب في النسخة المفحوصة. وجود الدرس أو رقم إصداره لا يعني وجود الورقة.'
+                  : 'ما في نسخة محفوظة من هذا الموضوع في القائمة المفحوصة.'}</p>
+                {rubricPathQuery && <button type="button" data-saved-rubric-name-search onClick={() => { setQuery(catalogRubric.filename); searchInput.current?.focus(); }}
+                  className="mt-1 inline-flex min-h-[44px] max-w-full items-center rounded-lg border border-[var(--border-color)] px-2 font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ابحث باسم الورقة في المحفوظات</button>}
+                <p className="mt-2">إذا كانت عندك حزمة حديثة تضم الورقة وفكّيت ضغطها، افتح المسار التالي من مجلدها:</p>
+                <bdi dir="ltr" className="block text-left font-mono text-xs [overflow-wrap:anywhere]">{catalogRubric.path}</bdi>
+                <p id="saved-rubric-guidance-help" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">هذا اسم ومسار من فهرس المواد المفتوح، مش فحصًا لملفات جهازك أو استعادة تقييمك. {isOnline ? 'الرابط يفتح المعايير على الموقع؛ نزّل الورقة بنفسك بعد مراجعة الإصدار. ما بيحفظ الدرس أو يستبدل نسختك تلقائيًا.' : 'تحتاج اتصالًا لفتح ورقة الموقع إذا ما كانت الحزمة عندك.'}</p>
+                {isOnline && <a data-saved-no-match-online data-saved-rubric-guide-link href={catalogRubric.href} onClick={rememberSearchBeforeReading} aria-describedby="saved-rubric-guidance-help"
+                  className="mt-1 inline-flex min-h-[44px] max-w-full items-center rounded-lg px-2 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح معايير الورقة على الموقع</a>}
               </aside>
             )}
             {productionMaterial && (

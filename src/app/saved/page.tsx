@@ -1,6 +1,7 @@
 import { coursePageMetadata } from '@/src/app/metadata';
 import { getAllTopics } from '@/src/lib/topicRegistry';
 import { getTopicLearningContent } from '@/src/lib/learningContent';
+import { rubricEvidenceWorksheet } from '@/src/lib/rubricEvidenceWorksheet';
 import { readerPlacesForTopic } from '@/src/lib/readerPlace';
 import { SavedTopicsExperience, type CurrentReaderPlaces } from './SavedTopicsExperience';
 import { productionLectureIndex } from '@/src/data/productionTrack';
@@ -17,10 +18,12 @@ export default function SavedTopicsPage() {
   for (const topic of getAllTopics()) {
     const content = getTopicLearningContent(topic.slug);
     if (!content) continue;
+    const worksheet = rubricEvidenceWorksheet(topic, content);
     currentPlaces[topic.slug] = {
       title: topic.title,
       number: topic.number,
       version: content.contentVersion,
+      ...(worksheet ? { rubricWorksheetFilename: worksheet.filename } : {}),
       sections: readerPlacesForTopic(topic, true),
     };
   }
