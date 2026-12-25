@@ -1,10 +1,10 @@
-import { buildTopicSearchFields, normalizeArabic, normalizeTopicNumber, parseTopicNumberQuery, topicMatches } from '@/src/utils/searchUtils';
+import { buildTopicSearchFields, matchingMarkdownOutput, normalizePastedFilename, normalizeArabic, normalizeTopicNumber, parseTopicNumberQuery, topicMatches } from '@/src/utils/searchUtils';
 
 export type ProjectGroupLink = {
   anchor: string;
   title: string;
   number: string;
-  lessons: readonly { number: string; title: string; slug: string }[];
+  lessons: readonly { number: string; title: string; slug: string; outputs?: readonly string[] }[];
 };
 
 export function projectLessonAnchor(groupAnchor: string, lessonSlug: string) {
@@ -20,7 +20,25 @@ export function projectGroupIndex(groups: readonly ProjectGroupLink[]) {
   }));
 }
 
+// Exact authored Markdown outputs only. Keep every matching lesson when a
+// file is authored in more than one group; an output is not a download.
+export function projectOutputName(query: string) {
+  const name = normalizePastedFilename(query);
+  return name?.endsWith('.md') ? name : null;
+}
+
+export function matchingProjectOutputLessons(query: string, group: ProjectGroupLink) {
+  const name = projectOutputName(query);
+  if (!name) return [];
+  return group.lessons.flatMap(lesson => {
+    const filename = matchingMarkdownOutput(name, lesson.outputs ?? []);
+    return filename ? [{ lesson, filename }] : [];
+  });
+}
+
 export function findProjectGroups(query: string, index: ReturnType<typeof projectGroupIndex>) {
+  const file = projectOutputName(query);
+  if (file) return index.filter(({ group }) => matchingProjectOutputLessons(file, group).length > 0).map(({ group }) => group);
   const normalized = normalizeArabic(query);
   const exactLesson = parseTopicNumberQuery(normalized);
   const groupDigits = normalized.match(/^(?:مجموعه|group)(?:\s+رقم)?[\s:]*([0-9٠-٩۰-۹]+)$/)?.[1];

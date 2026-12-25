@@ -17,6 +17,7 @@ import { getLearningSession } from '@/src/lib/learningSessions';
 import { getLearningStageSummaries, projectGroupAnchor } from '@/src/lib/learningStageMap';
 import { CLEAN_START_WORKSHEET_ID, productionWorksheetPath, QA_BLOCKED_SETUP_EXAMPLE_ID, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import { coursePageMetadata } from '@/src/app/metadata';
+import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 
 export const metadata = coursePageMetadata(
   'ابدأ هنا',
@@ -423,7 +424,7 @@ export default function StartPage() {
             <div className="mt-3 p-3.5 rounded-2xl bg-blue-50/70 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-900 text-xs sm:text-sm text-blue-950 dark:text-blue-200 space-y-1">
               <p className="font-bold">💡 إرشادات استرشادية لرحلة التعلم:</p>
               <p>
-                المتطلبات السابقة ومخرجات خطوات التطبيق العملية المذكورة أدناه هي إرشادات توجيهية لمساعدتك؛ جميع روابط المواضيع مفعّلة ومتاحة للدخول المباشر في أي وقت دون قيود.
+                المتطلبات السابقة ومخرجات خطوات التطبيق العملية المذكورة أدناه هي إرشادات توجيهية لمساعدتك؛ كل بطاقة تعرض مخرجاتها المطلوبة، وليست ملفات جاهزة للتنزيل. جميع المواضيع متاحة للدخول المباشر في أي وقت دون قيود.
               </p>
             </div>
           </div>
@@ -459,7 +460,7 @@ export default function StartPage() {
               number: group.number,
               lessons: group.topicSlugs.flatMap(slug => {
                 const topic = getTopicBySlug(slug);
-                return topic ? [{ number: topic.number, title: topic.title, slug: topic.slug }] : [];
+                return topic ? [{ number: topic.number, title: topic.title, slug: topic.slug, outputs: topic.outputs }] : [];
               }),
             }))} />
           </details>
@@ -553,15 +554,15 @@ export default function StartPage() {
                               </p>
                             )}
                             {topic.outputs.length > 0 && (
-                              <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-                                <strong>المخرج العملي: </strong>
-                                <code
-                                  dir="ltr"
-                                  className="px-1.5 py-0.5 bg-[var(--bg-card-subtle)] border border-[var(--border-color)] rounded font-mono text-[11px] font-bold"
-                                >
-                                  {topic.outputs[0]}
-                                </code>
-                              </p>
+                              <div className="mt-2 text-xs leading-6 text-[var(--text-muted)]">
+                                <dl aria-label={`مخرجات الموضوع ${topic.number}`}>
+                                  <dt className="font-bold text-[var(--text-main)]">المخرجات العملية ({topic.outputs.length})</dt>
+                                  {topic.outputs.map((output, ordinal) => <dd key={ordinal} className="mt-1 rounded-md border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-2 py-1 [overflow-wrap:anywhere]">
+                                    <BidiText text={output} />
+                                  </dd>)}
+                                </dl>
+                                <a href={`/learn/${topic.slug}#${READER_ANCHORS.outputs}`} aria-label={`افتح شرح مخرجات الموضوع ${topic.number}: ${topic.title}`} className="no-print inline-flex min-h-[44px] items-center rounded-md font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح شرح المخرجات</a>
+                              </div>
                             )}
                           </div>
                           <div className="mt-2.5 pt-2 border-t border-[var(--border-color)]/60 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs">
