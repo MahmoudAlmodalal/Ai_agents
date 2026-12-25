@@ -202,6 +202,92 @@ with closing(sqlite3.connect(":memory:", cached_statements=0)) as db:
     <!-- reader-example-return:db-index-plan-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="db-join-aggregate-proof">
+    <h4 id="db-join-aggregate-proof" class="text-lg font-black">مختبر: JOIN واحد بدل عدة استعلامات، بس الأعداد تضاعفت</h4>
+    <p class="mt-2 leading-7">في تقرير تدريبي لمعدات BorrowHub نريد لكل معدّة عدد سجلات الإعارة، مجموع كمياتها، وعدد سجلات الصيانة. المعدّة A لها إعارتان بكميّة 2 لكل واحدة، وسجلا صيانة. B لها إعارة واحدة بكمية 1 ولا صيانة. C لا سجلات لها. كل البيانات معروفة وكاملة في هذه العينة فقط.</p>
+    <p class="mt-2 leading-7">عند ربط الإعارات والصيانة مباشرةً بنفس المعدّة، كل إعارة A تُقرَن بكل سجل صيانة لها؛ ينتج 4 صفوف بدل صفّين. قبل تشغيل الكود، توقّع هل <bdi dir="ltr"><code>COUNT(DISTINCT id)</code></bdi> و<bdi dir="ltr"><code>SUM(DISTINCT qty)</code></bdi> يحلان المشكلة نفسها؟ قارن بحساب مجموع كل علاقة قبل ربطها.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>ربط الصفوف التفصيلية للمعدّة A</strong><pre dir="ltr" class="whitespace-pre-wrap text-left">L1 × M1
+L1 × M2
+L2 × M1
+L2 × M2</pre><p>القيم تتكرر بسبب العلاقات، مش لأن معدات أو طلبات جديدة أُنشئت.</p></div>
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>ربط تجميع مستقل لكل علاقة</strong><pre dir="ltr" class="whitespace-pre-wrap text-left">A: (2 loans, qty 4)
+A: (2 maintenance)</pre><p>صف واحد لكل مفتاح في كل تجميع ثم ربطهما بالمعدّة.</p></div>
+    </div>
+    <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>join_aggregate_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python join_aggregate_lab.py</code></bdi> دون <bdi dir="ltr"><code>-O</code></bdi> (Python 3.11+). ينشئ ثلاث جداول SQLite معزولة في الذاكرة ولا يتصل بقاعدة مشروعك.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / SQLite · join_aggregate_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تجميع العلاقات">نسخ الكود</button></div>
+      <pre class="code-content"><code>import sqlite3
+from contextlib import closing
+
+with closing(sqlite3.connect(":memory:")) as db:
+    db.executescript('''
+        PRAGMA foreign_keys = ON;
+        CREATE TABLE equipment (id TEXT PRIMARY KEY);
+        CREATE TABLE loans (
+          id TEXT PRIMARY KEY,
+          item_id TEXT NOT NULL REFERENCES equipment(id),
+          qty INTEGER NOT NULL CHECK(qty &gt; 0)
+        );
+        CREATE TABLE maintenance (
+          id TEXT PRIMARY KEY,
+          item_id TEXT NOT NULL REFERENCES equipment(id)
+        );
+        INSERT INTO equipment VALUES ('A'), ('B'), ('C');
+        INSERT INTO loans VALUES ('L1','A',2), ('L2','A',2), ('L3','B',1);
+        INSERT INTO maintenance VALUES ('M1','A'), ('M2','A');
+    ''')
+    joined = '''
+        FROM equipment e
+        LEFT JOIN loans l ON l.item_id = e.id
+        LEFT JOIN maintenance m ON m.item_id = e.id
+        GROUP BY e.id ORDER BY e.id
+    '''
+    naive = db.execute('''
+      SELECT e.id, COUNT(l.id), COALESCE(SUM(l.qty),0),
+             COUNT(m.id)
+    ''' + joined).fetchall()
+    distinct = db.execute('''
+      SELECT e.id, COUNT(DISTINCT l.id),
+             COALESCE(SUM(DISTINCT l.qty),0),
+             COUNT(DISTINCT m.id)
+    ''' + joined).fetchall()
+    correct = db.execute('''
+      WITH loan_totals AS (
+        SELECT item_id, COUNT(*) AS n, SUM(qty) AS qty
+        FROM loans GROUP BY item_id
+      ), maintenance_totals AS (
+        SELECT item_id, COUNT(*) AS n
+        FROM maintenance GROUP BY item_id
+      )
+      SELECT e.id, COALESCE(l.n,0), COALESCE(l.qty,0),
+             COALESCE(m.n,0)
+      FROM equipment e
+      LEFT JOIN loan_totals l ON l.item_id = e.id
+      LEFT JOIN maintenance_totals m ON m.item_id = e.id
+      ORDER BY e.id
+    ''').fetchall()
+    print("naive:", naive)
+    print("distinct:", distinct)
+    print("pre-aggregate:", correct)
+    assert naive == [('A',4,8,4), ('B',1,1,0), ('C',0,0,0)]
+    assert distinct == [('A',2,2,2), ('B',1,1,0), ('C',0,0,0)]
+    assert correct == [('A',2,4,2), ('B',1,1,0), ('C',0,0,0)]</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف الأعداد والمجموع الفعلي المتوقع</summary>
+      <p class="mt-2 text-sm leading-7">ترتيب الأرقام: عدد سجلات الإعارة، مجموع كمياتها، عدد سجلات الصيانة.</p>
+      <ol class="mt-3 grid gap-2 sm:grid-cols-3 text-sm leading-7">
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>JOIN مباشر</strong><bdi dir="ltr" class="block">A: (4, 8, 4)</bdi> الأعداد والمجموع تضاعفوا.</li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>DISTINCT لكل القيم</strong><bdi dir="ltr" class="block">A: (2, 2, 2)</bdi> عدد المعرفات صحيح، لكن الكميتان متساويتان فاختفت كمية إعارة حقيقية من المجموع.</li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>تجميع قبل الربط</strong><bdi dir="ltr" class="block">A: (2, 4, 2)</bdi> يطابق البيانات الأصلية.</li>
+      </ol>
+      <p class="mt-3 leading-7">في الثلاثة تبقى B <bdi dir="ltr">(1, 1, 0)</bdi> وC <bdi dir="ltr">(0, 0, 0)</bdi>. بقاء عدد الصفوف النهائية صحيحًا أو صحة B وحدها لا يثبت صحة A. استخدام COALESCE للصفر هنا قرار لأن السجلات كاملة ولا سجلات مرتبطة تعني صفرًا في المثال؛ ليس بديلًا عن تمييز المجهول من الصفر.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/DATABASE_PERFORMANCE_REPORT.md</code></bdi> قارن المعرّفات والأعداد والمجاميع قبل تحسين الاستعلام وبعده، بما فيها حالتان متعددتان وقيمتان متساويتان وصف بلا علاقات. لا تعتمد تحسينًا إذا اختلفت النتيجة المطلوبة. هذا المختبر يثبت قيم استعلامات SQLite على البيانات المعطاة فقط، لا يقيس الزمن أو يختبر PostgreSQL أو يثبت أن التجميع هو الأسرع. هذه أعداد سجلات وكميات إعارة في تقرير تدريبي، لا رصيد المخزون الحالي.</p>
+    <!-- reader-example-return:db-join-aggregate-proof -->
+  </section>
+
   <div class="content-block mt-8">
     <h3>4. افحص التزامن فقط عندما يظهر الاختناق تحت حمل ممثل</h3>
     <p>ارفع عدد الطلبات المتزامنة تدريجيًا حتى الحمل المتوقع الموثق، وراقب p95 ومعدل الأخطاء وانتظار حوض الاتصالات واستهلاك قاعدة البيانات والانتظار على الأقفال. زيادة الاتصالات لا تصلح تلقائيًا بطء SQL، وقد تزيد ضغط قاعدة البيانات. إذا لم يظهر اختناق قابل للتكرار عند الحمل المتوقع، سجّل القياس واترك الإعداد كما هو.</p>
@@ -639,7 +725,7 @@ export const t16Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist'],
     diagramCount: 0,
     promptCount: 0,
-    codeSnippetCount: 3,
+    codeSnippetCount: 4,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic47DatabasePerformanceHtml),
     htmlContent: topic47DatabasePerformanceHtml,

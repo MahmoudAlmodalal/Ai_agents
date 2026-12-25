@@ -134,7 +134,7 @@ export const LEARNING_CONTENT_GROUP_B_16: Record<string, TopicLearningContent> =
 // Review evidence is part of the saved content snapshot; refresh older offline copies.
 for (const content of Object.values(LEARNING_CONTENT_GROUP_B_16)) content.contentVersion = 2;
 // Topic 47 includes a new N+1 worked example in the saved lesson.
-LEARNING_CONTENT_GROUP_B_16['database-performance-engineering'].contentVersion = 4;
+LEARNING_CONTENT_GROUP_B_16['database-performance-engineering'].contentVersion = 5;
 // Topic 48's saved lesson adds a stale-cache timeline.
 LEARNING_CONTENT_GROUP_B_16['redis-optional-infrastructure'].contentVersion = 4;
 // Topic 49 includes keyboard defect evidence and a worked example for a filtered-out test.
