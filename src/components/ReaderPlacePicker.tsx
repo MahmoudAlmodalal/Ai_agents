@@ -7,6 +7,9 @@ import { readReaderPlace, readerPlaceKey, type ReaderPlace, type ReaderSection }
 
 const controlClass = 'inline-flex min-h-[44px] max-w-full items-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 const quietNotice = 'text-sm leading-6 text-[var(--text-muted)]';
+// The exact bytes observed by the displayed view stay private to this picker.
+// A coarse state such as stale/invalid cannot identify the record to clear.
+type ReviewedReaderPlace = ReaderPlace & { raw: string | null | undefined };
 
 export function ReaderPlacePicker({ slug, contentVersion, sections }: {
   slug: string;
@@ -29,7 +32,7 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
   const resetDraftRef = useRef<HTMLButtonElement>(null);
   const restoreFocus = useRef<'summary' | 'select' | 'retry' | null>(null);
   const choseDraft = useRef(false);
-  const [stored, setStored] = useState<ReaderPlace | null>(null);
+  const [stored, setStored] = useState<ReviewedReaderPlace | null>(null);
   useLayoutEffect(() => {
     const destination = restoreFocus.current;
     restoreFocus.current = null;
@@ -42,12 +45,19 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
   // A null draft follows the saved place. Only local choices or section jumps override it.
   const [draft, setDraft] = useState<string | null>(null);
   const [message, setMessage] = useState('');
-  const getStored = useCallback(() => {
+  const getStored = useCallback((): ReviewedReaderPlace => {
+    let raw: string | null | undefined;
     try {
-      const result = readReaderPlace(window.localStorage, slug, contentVersion, sections);
-      return result.state === 'saved' && !document.getElementById(result.anchor) ? { state: 'stale' } as const : result;
+      // Capture identity and parse the same read; a second getItem could
+      // observe an unrelated update between the two.
+      const result = readReaderPlace({ getItem(key) {
+        raw = window.localStorage.getItem(key);
+        return raw;
+      } }, slug, contentVersion, sections);
+      return result.state === 'saved' && !document.getElementById(result.anchor)
+        ? { state: 'stale', raw } : { ...result, raw };
     } catch {
-      return { state: 'unavailable' } as const;
+      return { state: 'unavailable', raw: undefined };
     }
   }, [slug, contentVersion, sections]);
 
@@ -108,10 +118,12 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
       notice = 'ما تغيّر الموضع: الموضع المحفوظ يخص نسخة أحدث من هذا الدرس.';
     } else if (current.state === 'unavailable') {
       notice = 'ما تغيّر الموضع: تعذّر التحقّق منه قبل إجراء التغيير.';
-    } else if (action === 'clear' && current.state === 'saved' && current.anchor !== saved?.[0]) {
-      notice = 'ما انمسح الموضع: الموضع المحفوظ تغيّر قبل المسح. راجع رابط الرجوع الحالي، وإذا بدك تمسحه اضغط «امسح الموضع» مرة ثانية.';
     } else if (action === 'clear' && current.state === 'empty') {
       notice = 'ما في موضع محفوظ حاليًا. ما انمسح شيء من هالتبويب.';
+    } else if (action === 'clear' && current.raw !== stored.raw) {
+      notice = current.state === 'saved'
+        ? 'ما انمسح الموضع: الموضع المحفوظ تغيّر قبل المسح. راجع رابط الرجوع الحالي، وإذا بدك تمسحه اضغط «امسح الموضع» مرة ثانية.'
+        : 'ما انمسح الموضع: الموضع المحفوظ تغيّر قبل المسح. راجع الحالة الجديدة المعروضة، وإذا بدك تمسح السجل الحالي اضغط «امسح الموضع» مرة ثانية.';
     } else {
       return true;
     }
@@ -129,8 +141,9 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
       return;
     }
     try {
-      window.localStorage.setItem(readerPlaceKey(slug), JSON.stringify({ anchor: section[0], version: contentVersion }));
-      setStored({ state: 'saved', anchor: section[0] });
+      const raw = JSON.stringify({ anchor: section[0], version: contentVersion });
+      window.localStorage.setItem(readerPlaceKey(slug), raw);
+      setStored({ state: 'saved', anchor: section[0], raw });
       choseDraft.current = false;
       setDraft(null);
       setMessage(`انحفظ موضعك: ${section[1]}.`);
@@ -144,7 +157,7 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
     if (!canChangePlace('clear')) return;
     try {
       window.localStorage.removeItem(readerPlaceKey(slug));
-      setStored({ state: 'empty' });
+      setStored({ state: 'empty', raw: null });
       setMessage('انمسح موضع الرجوع فقط.');
       summaryRef.current?.focus();
     } catch {

@@ -611,3 +611,53 @@ test('a stale clear action does not erase a different reading place saved by ano
     await other.close();
   }
 });
+
+for (const scenario of ['saved-to-stale', 'invalid-to-invalid', 'same-place-new-bytes'] as const) {
+  test(`only the reviewed reading record can be cleared (${scenario})`, async ({ page, context }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.addInitScript(key => {
+      window.addEventListener('storage', event => {
+        if (event.key === key) event.stopImmediatePropagation();
+      }, true);
+    }, key);
+    const other = await context.newPage();
+    try {
+      await other.goto(route);
+      await page.goto(route);
+      const picker = page.getByRole('region', { name: 'موضع الرجوع في هذا الدرس' });
+      await picker.locator('summary').press('Enter');
+      const field = picker.getByRole('combobox');
+      await field.selectOption('reader-checklist');
+      await picker.getByRole('button', { name: 'احفظ الموضع' }).press('Enter');
+      const savedRaw = (await page.evaluate(key => localStorage.getItem(key), key))!;
+      const saved = JSON.parse(savedRaw);
+      if (scenario === 'invalid-to-invalid') {
+        await other.evaluate(key => localStorage.setItem(key, '{old invalid'), key);
+        await page.reload();
+        await expect(picker).toContainText('تعذّر قراءة الموضع المحفوظ');
+        await picker.locator('summary').press('Enter');
+      }
+      await field.selectOption('reader-quiz');
+      const newer = scenario === 'saved-to-stale'
+        ? JSON.stringify({ version: saved.version, anchor: 'deleted-training-fixture' })
+        : scenario === 'invalid-to-invalid' ? '{different invalid'
+        : `{ "version": ${saved.version}, "anchor": "${saved.anchor}" }`;
+      await other.evaluate(({ key, newer }) => localStorage.setItem(key, newer), { key, newer });
+      const clear = picker.getByRole('button', { name: 'امسح الموضع', exact: true });
+      await clear.press('Enter');
+      await expect(picker.getByRole('status')).toContainText('ما انمسح الموضع: الموضع المحفوظ تغيّر');
+      await expect(picker.getByRole('status')).toBeFocused();
+      expect(await other.evaluate(key => localStorage.getItem(key), key)).toBe(newer);
+      await expect(field).toHaveValue('reader-quiz');
+      if (scenario === 'saved-to-stale') await expect(picker).toContainText('القسم لم يعد موجودًا');
+      if (scenario === 'invalid-to-invalid') await expect(picker).toContainText('تعذّر قراءة الموضع المحفوظ');
+      // A second explicit clear after the review acts only on the unchanged snapshot.
+      await clear.press('Enter');
+      await expect(picker.getByRole('status')).toHaveText('انمسح موضع الرجوع فقط.');
+      expect(await other.evaluate(key => localStorage.getItem(key), key)).toBeNull();
+      await expect(field).toHaveValue('reader-quiz');
+      await expect(picker.locator('summary')).toBeFocused();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally { await other.close(); }
+  });
+}
