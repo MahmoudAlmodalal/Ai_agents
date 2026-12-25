@@ -65,14 +65,19 @@ test('all nine backend prompts offer exact private text files after disconnectin
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     }
     expect(new Set(downloads).size).toBe(9);
-    // Next may attempt public route chunk prefetches while scrolling the existing
-    // page. No file download uses HTTP, and no request contains project data.
+    // Next may attempt public route chunk/RSC prefetches while scrolling the
+    // already-open page. Actual downloads must be Blob URLs, not HTTP.
     const origin = new URL(url).origin;
+    const publicPrefetchPaths = new Set(['/start', '/learn', '/learn/production/start', '/learn/production', '/diagrams', '/cheatsheet', '/glossary', '/tools', '/templates', '/prompts', '/faq', '/about', '/borrowhub', '/dashboard', '/saved']);
     expect(requests.filter(request => {
       const target = new URL(request.url);
-      return target.origin !== origin || !target.pathname.startsWith('/_next/static/chunks/') || request.method !== 'GET' || request.body !== null || target.search !== '';
+      const staticChunk = target.pathname.startsWith('/_next/static/chunks/') && target.search === '';
+      const publicRsc = publicPrefetchPaths.has(target.pathname)
+        && [...target.searchParams.keys()].join(',') === '_rsc'
+        && /^[A-Za-z0-9_-]+$/.test(target.searchParams.get('_rsc') ?? '');
+      return target.origin !== origin || request.method !== 'GET' || request.body !== null || (!staticChunk && !publicRsc);
     })).toEqual([]);
-    expect(JSON.stringify(requests)).not.toContain('Synthetic Lab');
+    expect(decodeURIComponent(JSON.stringify(requests))).not.toContain('Synthetic Lab');
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(firstText);
   } finally { await context.setOffline(false); }
   // Changing the current fields does not mutate an earlier downloaded file or

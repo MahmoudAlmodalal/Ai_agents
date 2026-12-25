@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useId } from 'react';
-import { createBackendPromptProjectStorage, EMPTY_BACKEND_PROMPT_PROJECT } from '@/src/lib/backendPromptProjectStorage';
+import { BACKEND_PROMPT_PROJECT_KEY, createBackendPromptProjectStorage, EMPTY_BACKEND_PROMPT_PROJECT } from '@/src/lib/backendPromptProjectStorage';
 import {
   STUDENT_BACKEND_PROMPTS,
   BORROWHUB_PRESET,
@@ -32,6 +32,7 @@ const storageMessages = {
   'write-error': 'تعذّر حفظ تعديلات المشروع على هذا المتصفح. ستبقى متاحة في الجلسة الحالية فقط.',
   'clear-error': 'تعذّر مسح بيانات المشروع المحفوظة. لم تتغير الحقول الحالية؛ يمكنك إعادة المحاولة.',
   cleared: 'مُسحت بيانات هذا المولّد من المتصفح وعادت حقول المثال.',
+  retried: 'تم حفظ الحقول المتبقية في هذا المتصفح.',
 };
 type StorageStatus = keyof typeof storageMessages | 'normal';
 const projectFields = Object.keys(VARIABLE_PLACEHOLDERS) as ProjectVariableKey[];
@@ -57,6 +58,9 @@ function ignoreRepeatedDialogEnter(event: React.KeyboardEvent<HTMLElement>) {
 
 export function PromptCustomizerWidget() {
   const [variables, setVariables] = useState<ProjectVariables>(BORROWHUB_PRESET);
+  const visibleVariables = useRef<ProjectVariables>(BORROWHUB_PRESET);
+  const pendingFields = useRef<Partial<ProjectVariables>>({});
+  const [hasPendingFields, setHasPendingFields] = useState(false);
   const [downloadFeedback, setDownloadFeedback] = useState<{ promptId: string; filename: string; outcome: 'requested' | 'error' } | null>(null);
   const [copyStatus, setCopyStatus] = useState<{ promptId: string; outcome: 'copied' | 'manual' | 'selected' } | null>(null);
   const copyAttempt = useRef(0);
@@ -114,32 +118,96 @@ export function PromptCustomizerWidget() {
     setCopyStatus(null);
   };
 
+  function showVariables(next: ProjectVariables) {
+    if (sameProjectFields(visibleVariables.current, next)) return;
+    clearCopyFeedback();
+    setDownloadFeedback(null);
+    visibleVariables.current = next;
+    setVariables(next);
+  }
+
+  function setPending(patch: Partial<ProjectVariables>) {
+    pendingFields.current = patch;
+    setHasPendingFields(Object.keys(patch).length > 0);
+  }
+
   useEffect(() => {
     const saved = projectStorage.read();
-    if (saved.status === 'restored') {
-      setVariables(saved.variables);
-    } else if (saved.status === 'invalid' || saved.status === 'read-error') {
-      setVariables(EMPTY_BACKEND_PROMPT_PROJECT);
+    if (saved.status === 'restored') showVariables(saved.variables);
+    else if (saved.status === 'invalid' || saved.status === 'read-error') {
+      showVariables(EMPTY_BACKEND_PROMPT_PROJECT);
       setStorageStatus(saved.status);
     }
     setProjectReady(true);
+
+    const refresh = (event: StorageEvent) => {
+      if (event.key !== null && event.key !== BACKEND_PROMPT_PROJECT_KEY) return;
+      try {
+        if (event.storageArea !== window.localStorage) return;
+      } catch {
+        return;
+      }
+      const latest = projectStorage.read();
+      if (latest.status === 'invalid' || latest.status === 'read-error') {
+        // An unavailable saved record is not an empty project. Keep the view.
+        setStorageStatus(latest.status);
+        return;
+      }
+      const current = latest.status === 'restored' ? latest.variables : BORROWHUB_PRESET;
+      showVariables({ ...current, ...pendingFields.current });
+      setStorageStatus(Object.keys(pendingFields.current).length ? 'write-error' : 'normal');
+    };
+    window.addEventListener('storage', refresh);
+    return () => window.removeEventListener('storage', refresh);
   }, []);
 
   const updateProject = (updated: ProjectVariables) => {
-    clearCopyFeedback();
-    setDownloadFeedback(null);
-    setVariables(updated);
+    // A preset is an intentional whole-project replacement, unlike typing.
+    showVariables(updated);
     const result = projectStorage.save(updated);
+    setPending(result === 'saved' ? {} : updated);
     setStorageStatus(result === 'saved' ? 'normal' : result);
   };
 
   const handleVariableChange = (key: ProjectVariableKey, value: string) => {
-    updateProject({ ...variables, [key]: value });
+    if (!projectReady) return;
+    const result = projectStorage.savePatch({ [key]: value });
+    if (result.status === 'saved') {
+      const remaining = { ...pendingFields.current };
+      delete remaining[key];
+      setPending(remaining);
+      showVariables({ ...result.variables, ...remaining });
+      setStorageStatus(Object.keys(remaining).length ? 'write-error' : 'normal');
+    } else {
+      setPending({ ...pendingFields.current, [key]: value });
+      showVariables({ ...visibleVariables.current, [key]: value });
+      setStorageStatus(result.status);
+    }
   };
 
+  function retryPendingFields() {
+    const patch = pendingFields.current;
+    const first = Object.keys(patch)[0];
+    if (!first) return;
+    const result = projectStorage.savePatch(patch);
+    if (result.status !== 'saved') {
+      setStorageStatus(result.status);
+      return;
+    }
+    setPending({});
+    showVariables(result.variables);
+    setStorageStatus('retried');
+    document.getElementById(`${fieldPrefix}-${first}`)?.focus();
+  }
+
   const choosePreset = (preset: typeof presetActions[number], opener: HTMLButtonElement) => {
-    if (sameProjectFields(variables, preset.values)) return;
-    if (presetActions.some(example => sameProjectFields(variables, example.values))) {
+    const latest = projectStorage.read();
+    const persisted = latest.status === 'restored' ? latest.variables : latest.status === 'none' ? BORROWHUB_PRESET : null;
+    const current = persisted ? { ...persisted, ...pendingFields.current } : visibleVariables.current;
+    const hasPending = Object.keys(pendingFields.current).length > 0;
+    if (persisted) showVariables(current);
+    if (persisted && !hasPending && sameProjectFields(current, preset.values)) return;
+    if (persisted && !hasPending && presetActions.some(example => sameProjectFields(current, example.values))) {
       updateProject(preset.values);
       return;
     }
@@ -157,15 +225,14 @@ export function PromptCustomizerWidget() {
     const result = projectStorage.reset();
     setStorageStatus(result);
     if (result === 'cleared') {
-      clearCopyFeedback();
-      setDownloadFeedback(null);
-      setVariables(BORROWHUB_PRESET);
+      setPending({});
+      showVariables(BORROWHUB_PRESET);
     }
   };
 
   const copyToClipboard = async (promptId: string, text: string, button: HTMLButtonElement) => {
     // Prevent a slow earlier write from overwriting a later one in the actual clipboard.
-    if (clipboardInFlight.current) return;
+    if (!projectReady || clipboardInFlight.current) return;
     clipboardInFlight.current = true;
     setPendingPromptId(promptId);
     const id = ++copyAttempt.current;
@@ -271,15 +338,15 @@ export function PromptCustomizerWidget() {
       </div>
 
       <p id={`${fieldPrefix}-project-storage-scope`} className="mb-3 text-xs leading-6 text-[var(--text-muted)]">
-        حقول هالمولّد بتنحفظ تلقائيًا بهالمتصفح فقط. اختيار مثال بغيّر الحقول، أما نسخ البرومبت فما بغيّرها. بعد تأكيد «إعادة تعيين»، بتنمسح نسخة المولّد المحلية وبترجع حقول مثال BorrowHub. حقول هذا المولّد مش ضمن حزم ZIP. للاحتفاظ بالنص المولّد، افتح معاينة البرومبت المطلوب واضغط «نزّل كملف خاص». التنزيل ما بيغيّر حقولك، وما بيضيف الملف لحزم ZIP.
+        حقول هالمولّد بتنحفظ تلقائيًا بهالمتصفح فقط، وبتتحدّث بين تبويباته. كل تعديل عادي بيحفظ الخانة اللي غيّرتها فقط، مش مسودة من تبويب قديم. اختيار مثال بغيّر الحقول، أما نسخ البرومبت فما بغيّرها. بعد تأكيد «إعادة تعيين»، بتنمسح نسخة المولّد المحلية وبترجع حقول مثال BorrowHub. حقول هذا المولّد مش ضمن حزم ZIP. للاحتفاظ بالنص المولّد، افتح معاينة البرومبت المطلوب واضغط «نزّل كملف خاص». التنزيل ما بيغيّر حقولك، وما بيضيف الملف لحزم ZIP.
       </p>
       <dialog ref={replacementDialog} onClose={closeReplacement} onKeyDownCapture={ignoreRepeatedDialogEnter} aria-labelledby={`${fieldPrefix}-preset-title`} aria-describedby={`${fieldPrefix}-preset-description`}
         className="m-auto w-[calc(100%_-_2rem)] max-w-sm rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 text-start text-[var(--text-main)] backdrop:bg-black/60">
         <h3 id={`${fieldPrefix}-preset-title`} className="font-black">{confirmReset ? 'تمسح حقول هذا المولّد؟' : 'تستبدل حقول مشروعك بالمثال؟'}</h3>
         <p id={`${fieldPrefix}-preset-description`} className="mt-2 text-sm leading-7 text-[var(--text-muted)]">
           {confirmReset
-            ? 'التأكيد بيمسح حقول هذا المولّد المحفوظة في هذا المتصفح وبيرجع مثال BorrowHub. تخصيصات البرومبتات الأخرى ما بتتغيّر.'
-            : `التأكيد بيستبدل الحقول الحالية بـ «${pendingReplacement?.label ?? ''}» وبيحاول يحفظها بهالمتصفح.`}
+            ? 'التأكيد بيمسح حقول هذا المولّد المحفوظة في هذا المتصفح وبيرجع مثال BorrowHub. تخصيصات البرومبتات الأخرى ما بتتغيّر، لكن تبويبات هذا المولّد بتتحدّث.'
+            : `التأكيد بيستبدل الحقول الحالية بـ «${pendingReplacement?.label ?? ''}» وبيحاول يحفظها بهالمتصفح بكل تبويباته.`}
           {' '}الإلغاء بيترك حقولك والنسخة المحفوظة زي ما هم.
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
@@ -296,6 +363,11 @@ export function PromptCustomizerWidget() {
       <p role="status" aria-label="حالة حفظ بيانات المشروع" className={storageStatus === 'normal' ? 'sr-only' : 'mb-5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-6'}>
         {storageStatus === 'normal' ? '' : storageMessages[storageStatus]}
       </p>
+      {hasPendingFields && <div className="mb-5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-xs leading-6">
+        <p id={`${fieldPrefix}-retry-scope`} className="text-[var(--text-muted)]">الحقول اللي ما انحفظت بقيت في هذا التبويب فقط. إعادة المحاولة تحفظ هذه الحقول، وقد تستبدل قيمة حُفظت في تبويب آخر لنفس الخانة. راجعها أو نزّل النص الخاص قبل مغادرة الصفحة.</p>
+        <button type="button" onClick={retryPendingFields} aria-describedby={`${fieldPrefix}-retry-scope`}
+          className="mt-2 min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">أعد محاولة حفظ الحقول غير المحفوظة</button>
+      </div>}
 
       {/* Variables Input Grid */}
       <div className="mb-8 rounded-2xl bg-[var(--bg-card-subtle)] border border-[var(--border-color)] p-5">
@@ -313,6 +385,7 @@ export function PromptCustomizerWidget() {
               <label htmlFor={id} className="mb-1 block text-xs font-bold text-[var(--text-main)]">{labelAr}</label>
               <input
                 type="text"
+                disabled={!projectReady}
                 id={id}
                 dir={field === 'appName' ? 'ltr' : 'auto'}
                 aria-describedby={helpId}
@@ -392,7 +465,7 @@ export function PromptCustomizerWidget() {
                     <button
                       type="button"
                       onClick={event => copyToClipboard(template.id, rendered, event.currentTarget)}
-                      aria-disabled={pendingPromptId !== null || undefined}
+                      aria-disabled={!projectReady || pendingPromptId !== null || undefined}
                       className={`flex min-h-[44px] items-center aria-disabled:opacity-60 gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition ${
                         isCopied
                           ? 'bg-emerald-600 text-white'
@@ -480,7 +553,7 @@ export function PromptCustomizerWidget() {
                           <Download className="h-4 w-4 shrink-0" aria-hidden="true" /> نزّل كملف خاص
                         </button>
                         <button type="button" onClick={event => copyToClipboard(template.id, rendered, event.currentTarget)}
-                          aria-disabled={pendingPromptId !== null || undefined}
+                          aria-disabled={!projectReady || pendingPromptId !== null || undefined}
                           className="min-h-[44px] rounded-lg px-2 text-[var(--primary)] hover:underline font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] aria-disabled:opacity-60">
                           نسخ هذا البرومبت
                         </button>

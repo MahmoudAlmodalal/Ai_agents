@@ -1,4 +1,4 @@
-import { VARIABLE_PLACEHOLDERS, type ProjectVariableKey, type ProjectVariables } from './promptCustomizer';
+import { BORROWHUB_PRESET, VARIABLE_PLACEHOLDERS, type ProjectVariableKey, type ProjectVariables } from './promptCustomizer';
 
 export const BACKEND_PROMPT_PROJECT_KEY = 'ai-agents-student-backend-customizer-v1';
 const fields = Object.keys(VARIABLE_PLACEHOLDERS) as ProjectVariableKey[];
@@ -32,6 +32,33 @@ function parseProject(raw: string | null): StoredProject {
 }
 
 export function createBackendPromptProjectStorage(getStorage: () => ProjectStorage) {
+  type SaveResult =
+    | { status: 'saved'; variables: ProjectVariables }
+    | { status: 'invalid' | 'read-error' | 'write-error' };
+
+  // Reread the stored record immediately before each field edit. Do not
+  // replace other fields using a potentially stale tab's rendered object.
+  function savePatch(patch: Partial<ProjectVariables>): SaveResult {
+    let storage: ProjectStorage;
+    let existing: StoredProject;
+    try {
+      storage = getStorage();
+      existing = parseProject(storage.getItem(BACKEND_PROMPT_PROJECT_KEY));
+    } catch {
+      return { status: 'read-error' };
+    }
+    if (existing.status === 'invalid') return { status: 'invalid' };
+    const prior = existing.status === 'restored' ? existing.rawFields : {};
+    const current = existing.status === 'restored' ? existing.variables : BORROWHUB_PRESET;
+    const variables = { ...current, ...patch };
+    try {
+      storage.setItem(BACKEND_PROMPT_PROJECT_KEY, JSON.stringify({ ...prior, ...variables }));
+      return { status: 'saved', variables };
+    } catch {
+      return { status: 'write-error' };
+    }
+  }
+
   return {
     read() {
       try {
@@ -41,23 +68,10 @@ export function createBackendPromptProjectStorage(getStorage: () => ProjectStora
       }
     },
     save(variables: ProjectVariables) {
-      let storage: ProjectStorage;
-      let existing: StoredProject;
-      try {
-        storage = getStorage();
-        existing = parseProject(storage.getItem(BACKEND_PROMPT_PROJECT_KEY));
-      } catch {
-        return 'read-error' as const;
-      }
-      if (existing.status === 'invalid') return 'invalid' as const;
-      try {
-        const prior = existing.status === 'restored' ? existing.rawFields : {};
-        storage.setItem(BACKEND_PROMPT_PROJECT_KEY, JSON.stringify({ ...prior, ...variables }));
-        return 'saved' as const;
-      } catch {
-        return 'write-error' as const;
-      }
+      // A confirmed preset replacement intentionally supplies all fields.
+      return savePatch(variables).status;
     },
+    savePatch,
     reset() {
       try {
         getStorage().removeItem(BACKEND_PROMPT_PROJECT_KEY);
