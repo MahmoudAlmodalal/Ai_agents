@@ -1,3 +1,4 @@
+import { PRODUCTION_VERSION_LAB_RESOURCE, PRODUCTION_VERSION_LAB_SOURCE } from '../src/data/productionVersionLab';
 import { PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS, PROMPT_ARCHIVE_KEEP_TEXT, promptArchiveScope } from '../src/lib/promptArchiveScope';
 import { BACKEND_PROMPT_PROJECT_KEY } from '../src/lib/backendPromptProjectStorage';
 import { LEARNER_PROFILE_STORAGE_KEY, PROMPT_VARIABLES_STORAGE_KEY } from '../src/lib/promptVariables';
@@ -594,7 +595,12 @@ test.describe('Learner dashboard and export', () => {
       expect(files.get('README.md')).toContain(taskStudentPath);
       expect(files.get('README.md')).toContain(taskProjectPath);
     }
-    expect([...publicFiles.keys()].filter(path => /\.(sh|py|mjs|cjs)$/.test(path)).sort()).toEqual([...STANDALONE_PYTHON_LABS.map(standalonePythonLabArchivePath), ...STANDALONE_NODE_LABS.map(standaloneNodeLabArchivePath), ...STANDALONE_BASH_LABS.map(standaloneBashLabArchivePath), ...STANDALONE_FRAMEWORK_LABS.map(standaloneFrameworkLabArchivePath), standaloneComposeLabArchivePath(STANDALONE_COMPOSE_LAB)].sort());
+    expect([...publicFiles.keys()].filter(path => /\.(sh|py|mjs|cjs)$/.test(path)).sort()).toEqual([...STANDALONE_PYTHON_LABS.map(standalonePythonLabArchivePath), ...STANDALONE_NODE_LABS.map(standaloneNodeLabArchivePath), ...STANDALONE_BASH_LABS.map(standaloneBashLabArchivePath), ...STANDALONE_FRAMEWORK_LABS.map(standaloneFrameworkLabArchivePath), standaloneComposeLabArchivePath(STANDALONE_COMPOSE_LAB), PRODUCTION_VERSION_LAB_RESOURCE.path].sort());
+    expect(availability.includedProductionSupplementLabs).toEqual([PRODUCTION_VERSION_LAB_RESOURCE]);
+    for (const files of [publicFiles, personalFiles]) {
+      expect(files.get(PRODUCTION_VERSION_LAB_RESOURCE.path)).toBe(PRODUCTION_VERSION_LAB_SOURCE);
+      expect(files.get('README.md')).toContain(PRODUCTION_VERSION_LAB_RESOURCE.path);
+    }
     for (const lab of STANDALONE_PYTHON_LABS) {
       const path = standalonePythonLabArchivePath(lab);
       expect(personalFiles.get(path)).toBe(publicFiles.get(path));

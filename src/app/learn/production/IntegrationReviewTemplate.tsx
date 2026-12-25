@@ -2,6 +2,7 @@ import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import { INTEGRATION_FIELD_PATCH_ID, INTEGRATION_TEMPLATE_EXAMPLES_ID, INTEGRATION_WORKSHEET_ID, INTEGRATION_FIRST_REPORT_ID, INTEGRATION_BLANK_ID, SAVE_PREVIEW_ID, SAVE_OTHER_CACHED_RECORD_ID, SAVE_VALUE_WITHOUT_REQUEST_ID } from '@/src/lib/productionAnchors';
 import { FieldUpdateComparison } from './FieldUpdateComparison';
+import { RecordVersionLab } from './RecordVersionLab';
 import { MarkdownTemplateCopy } from './MarkdownTemplateCopy';
 import styles from './production.module.css';
 
@@ -182,6 +183,7 @@ export function IntegrationReviewTemplate() {
     <section className={styles.traceTakeaways} aria-labelledby={INTEGRATION_FIELD_PATCH_ID}>
       <h3 id={INTEGRATION_FIELD_PATCH_ID} tabIndex={-1} className={styles.jumpTarget}>حقلان من تبويبين: شو بضيع لما تحفظ سجلًا قديمًا؟</h3>
       <FieldUpdateComparison />
+      <RecordVersionLab />
       <a href={`#${INTEGRATION_BLANK_ID}`} className={`${styles.secondary} no-print`}>وثّق نتيجة كل حقل في القالب الفارغ</a>
       <div className={styles.evidenceSheetActions}>
         <a href="/learn/backend-architecture-api-contracts#api-field-update-contract" className={styles.secondary}>ارجع لعقد تحديث الحقل في موضوع 40</a>
