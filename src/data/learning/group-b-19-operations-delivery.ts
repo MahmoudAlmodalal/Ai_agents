@@ -56,11 +56,12 @@ export const TOPIC_DRAFTS_GROUP_B_19: Record<string, TopicDraft> = {
       { id: 'inputs', heading: 'افحص البيئة المختارة', body: 'المدخل مخرجا الموضوع 54 backend-topology/backend-smoke-report، ومخرجا مضيف الواجهة المختار: الموضوع 52 vercel-config-record/vercel-preview-evidence أو الموضوع 53 netlify-compatibility-record/netlify-preview-report، ومخرجا الموضوع 51 linux-ownership/linux-change-plan عند انطباقه، ومخرجا الموضوع 49 qa-matrix/qa-gaps. تحقق من مصادر CI والسجلات والتنبيه والنسخ وحدود الاحتفاظ. اسم زر backup لا يثبت أن نسخة قابلة للاستعادة؛ لا تخترع RPO/RTO.' },
       { id: 'example', heading: 'مثال محلول: تراجع التطبيق', body: 'إذا فشل إصدار واجهة، أعد آخر إصدار محفوظاً، ثم اختبر landing والroute الحرجة وسجل version. تغيير قاعدة بيانات منفصل: راجع compatibility migration وخطة restore مجربة خارج الإنتاج. لا تعكس كتابة البيانات بمجرد الرجوع إلى code.' },
       { id: 'recovery-objectives', heading: 'قارن هدف الاستعادة بنتيجة التمرين', body: 'في المثال الافتراضي، فقد بيانات محتمل لمدة ٩٠ دقيقة لا يحقق هدف RPO البالغ ٦٠ دقيقة. مرور ٣٣ دقيقة من الانقطاع المحاكى إلى نجاح الفحوص يحقق هدف RTO البالغ ٤٠ دقيقة في التمرين فقط. احسب الزمن من الانقطاع لا من بدء الاستعادة.' },
+      { id: 'restore-target-identity', heading: 'تحقق من هدف الاتصال بعد الاستعادة', body: 'في مختبر SQLite التدريبي يوجد نفس السجل في المصدر والهدف. قراءة السجل المتوقع قد تنجح من المصدر الخطأ، لذلك افحص هوية الاتصال الفعلية إلى جانب المعرّف والقيم المتوقعة. هوية ملف النسخة قبل الاستعادة لا تثبت أن فحص التطبيق قرأ من الهدف بعدها. في تقرير مشروعك سجل هوية آمنة للهدف المعزول ودليل القراءة من اتصال التطبيق نفسه؛ إذا لم تُتحقق الهوية، لا تعتمد الفحص كدليل تعافٍ. المثال لا يثبت تشغيل التطبيق أو PostgreSQL أو زمن التعافي، ولا يعكس تراجع إصدار الكود.' },
       { id: 'exercise', heading: 'برومبت تشغيل', body: 'برومبت: «استخدم إعدادات ووثائق المزود الفعلية. سجّل CI وlogs/alerts/backup/restore/deploy/rollback كـ verified أو available-not-tested أو unavailable أو unknown. احمِ الأسرار، ولا تغير production». سلّم الإجراءات إلى حزمة handoff في الموضوع 56.' },
     ],
     practicalSteps: [
       { id: 'capability-inventory', instruction: 'اجمع اسم الخطة والخدمة والرابط الرسمي أو إعداد الحساب لكل قدرة تشغيل.', expectedOutput: 'docs/OPERATIONS_RUNBOOK.md فيه capability/source/status/owner/next-check.' },
-      { id: 'restore-drill', instruction: 'استعد نسخة تجريبية إلى قاعدة معزولة. طابق عدد السجلات المتوقعة وافحص قراءة سجل من التطبيق. إن لم تتوفر الصلاحية أو البيئة، أجّل الفحص.', expectedOutput: 'docs/RESTORE_DRILL.md بنقطة البيانات وأوقات الفحص ونتيجته، أو Not Run وسبب عدم التنفيذ.' },
+      { id: 'restore-drill', instruction: 'استعد نسخة تجريبية إلى قاعدة معزولة. طابق السجلات المتوقعة وتحقق من هوية اتصال التطبيق بالهدف المعزول عند قراءة سجل تجريبي. إن لم تتوفر الصلاحية أو البيئة، أجّل الفحص.', expectedOutput: 'docs/RESTORE_DRILL.md بنقطة البيانات وأوقات الفحص ونتيجته، أو Not Run وسبب عدم التنفيذ.' },
       { id: 'rollback-check', instruction: 'افصل rollback application عن restore database وأضف smoke-check لكل عملية.', expectedOutput: 'نسخة/خطوة/مالك/شرط توقف لكل إجراء، دون أوامر إنتاج غير مراجعة.' },
     ],
     workedExample: { id: 'unknown-backup', title: 'قدرة نسخ غير معلومة', context: 'خطة الاستضافة لم تُراجع بعد ولم يجر اختبار استعادة.', result: 'Backup status=unknown, restore drill=Not Run. المالك يراجع صفحة الخطة، ثم ينفذ نسخة إلى بيئة test إذا سمح المزود. لا وعد بسلامة أو زمن استعادة.', caseStudy: 'learner-project' },
@@ -170,7 +171,7 @@ export const LEARNING_CONTENT_GROUP_B_19: Record<string, TopicLearningContent> =
 
 // Review evidence is part of the saved content snapshot; refresh older offline copies.
 for (const content of Object.values(LEARNING_CONTENT_GROUP_B_19)) content.contentVersion = 2;
-LEARNING_CONTENT_GROUP_B_19['project-operations-runbook'].contentVersion = 5;
+LEARNING_CONTENT_GROUP_B_19['project-operations-runbook'].contentVersion = 6;
 LEARNING_CONTENT_GROUP_B_19['project-handoff-package'].contentVersion = 8;
 LEARNING_CONTENT_GROUP_B_19['project-demo-day'].contentVersion = 5;
 LEARNING_CONTENT_GROUP_B_19['project-portfolio-entry'].contentVersion = 4;

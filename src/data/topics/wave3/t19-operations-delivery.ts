@@ -198,6 +198,64 @@ with TemporaryDirectory(prefix="backup-identity-") as folder:
     <p class="mt-3 leading-7"><strong>حدود الفحص:</strong> تطابق بصمة bytes مع مرجع محفوظ من مصدر موثوق يربط الملف بالمرجع، وليس توقيعًا على هوية من أنشأه أو إثباتًا لحداثته أو اكتمال بيانات التطبيق. إذا جاء الملف والبصمة من مصدر غير موثوق معًا، لا تعتبرهما دليلًا مستقلًا. عند نسخ مشروعك سجّل معرّف النسخة والبيئة ونقطة البيانات والبصمة أو دليل المزود الموثوق؛ افحص القيم والعلاقات ورحلة التطبيق داخل هدف معزول قبل اعتماد الاستعادة. لا تفتح ملفات قواعد بيانات مجهولة المصدر لمجرد أن اسمها صحيح. لا نقيس RPO/RTO أو نفحص PostgreSQL في هذا المختبر. <a href="https://www.sqlite.org/pragma.html#pragma_integrity_check" class="underline">مرجع سلامة بنية SQLite</a> · <a href="https://docs.python.org/3/library/hashlib.html" class="underline">مرجع حساب البصمة</a>.</p>
     <!-- reader-example-return:backup-identity-proof -->
   </section>
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="restore-target-probe-proof">
+    <h4 id="restore-target-probe-proof" class="text-lg font-black">فحص الاستعادة: التطبيق بيقرأ من أي قاعدة؟</h4>
+    <p class="mt-2 leading-7">بعد استعادة النسخة الصحيحة إلى هدف معزول، ممكن يضل إعداد التطبيق يشير للمصدر القديم. لو نفس السجل موجود بالقاعدتين، فحص القراءة ممكن ينجح وهو ما قرأ من الهدف أصلًا. مثالنا يحاكي دالة القراءة فقط، مش خادمًا أو اتصال تطبيق حقيقي.</p>
+    <p class="mt-2 leading-7"><strong>توقّع قبل التشغيل:</strong> القاعدتان فيهما نفس السجل الاصطناعي. هل نجاح قراءته يكفي للقبول؟ جرّب الكود من ملف تدريب مستقل باستخدام Python 3.11+؛ المقطع ينشئ ملفات SQLite في مجلد مؤقت خاص، ويقرأهما بوضع القراءة فقط بعد النسخ. لا تمرّر مسار قاعدة مشروعك أو الإنتاج، ولا تشغّله بخيار <bdi dir="ltr"><code>-O</code></bdi>. ما في تنزيل ملف مستقل لهذا المثال؛ انسخ الكود إن أردت.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / SQLite · isolated read probe</span><button class="copy-btn" type="button" aria-label="نسخ مثال هوية هدف الاستعادة">نسخ</button></div>
+      <pre class="code-content"><code>import sqlite3
+from contextlib import closing
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+def probe(path, expected_target):
+    uri = path.resolve().as_uri() + "?mode=ro"
+    with closing(sqlite3.connect(uri, uri=True)) as db:
+        row = db.execute(
+            "SELECT id, title FROM items WHERE id = 1"
+        ).fetchone()
+        actual = next(
+            Path(filename).resolve()
+            for _, name, filename in db.execute("PRAGMA database_list")
+            if name == "main"
+        )
+    row_ok = row == (1, "Training A")
+    target_ok = actual == expected_target.resolve()
+    return actual.name, row_ok, target_ok, row_ok and target_ok
+
+with TemporaryDirectory(prefix="restore-probe-training-") as folder:
+    root = Path(folder)
+    source = root / "source.sqlite3"
+    target = root / "restored.sqlite3"
+    with closing(sqlite3.connect(source)) as db:
+        db.execute("CREATE TABLE items (id INTEGER PRIMARY KEY, title TEXT)")
+        db.execute("INSERT INTO items VALUES (?, ?)", (1, "Training A"))
+        db.commit()
+        with closing(sqlite3.connect(target)) as recovered:
+            db.backup(recovered)
+
+    wrong = probe(source, target)
+    right = probe(target, target)
+    print("wrong:", wrong)
+    print("right:", right)
+    assert wrong == ("source.sqlite3", True, False, False)
+    assert right == ("restored.sqlite3", True, True, True)</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">شوف المتوقع قبل ما تقارن تشغيلك</summary>
+      <p class="mt-2 leading-7">الترتيب في كل سطر: اسم الملف المتصل به فعليًا، مطابقة السجل، مطابقة الهدف، قبول الفحص. نتيجة القراءة وحدها متطابقة، لكن الهدف الخاطئ لا يحقق شرط الفحص.</p>
+      <pre dir="ltr" class="max-w-full whitespace-pre-wrap text-left text-xs leading-6 [overflow-wrap:anywhere]" tabindex="0" aria-label="مخرجات هوية الهدف المتوقعة">wrong: ('source.sqlite3', True, False, False)
+right: ('restored.sqlite3', True, True, True)</pre>
+      <p class="mt-2 leading-7">إذا شاهدت سطرًا مختلفًا، احتفظ بالمخرج الفعلي ولا تكتب المتوقع على أنه نتيجة مرصودة. نجاح الحالة الثانية يثبت القراءة من ملف الهدف في هذا المثال المحلي؛ لا يثبت تشغيل تطبيقك أو نجاح استعادة PostgreSQL أو RTO.</p>
+    </details>
+    <div class="mt-3 rounded-xl border border-[var(--border-color)] p-2 text-sm leading-7">
+      <p class="font-bold">شو أكتب بدليل مشروعك؟</p>
+      <p>في <bdi dir="ltr"><code>docs/RESTORE_DRILL.md</code></bdi> افصل هوية النسخة قبل الاستعادة عن هوية الاتصال الذي خدم فحص التطبيق بعدها، وأربط الفحص بمعرّف آمن للهدف المعزول، ونتيجة قراءة السجل المتوقع. لا تسجّل عنوان اتصال فيه كلمة مرور. إذا كانت هوية الاتصال غير مثبتة، لا تعتمد فحص التطبيق كدليل تعافٍ؛ سجّل أنه غير متحقق. معيار «فصل الإجراءين» يحتاج خطة تراجع كود مستقلة أيضًا، مش هذا الفحص وحده.</p>
+      <a href="#backup-identity-proof" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4">ارجع لفحص هوية ملف النسخة قبل الاستعادة</a>
+    </div>
+    <!-- reader-example-return:restore-target-probe-proof -->
+  </section>
   <div class="code-container my-6" dir="ltr"><div class="code-header"><span class="code-lang">Prompt · مراجعة خطة التشغيل</span><button class="copy-btn" type="button" aria-label="نسخ برومبت مراجعة التشغيل">نسخ البرومبت</button></div><pre class="code-content"><code>Review the actual hosting plan and project deployment settings for [PROJECT_NAME].
 Create docs/OPERATIONS_RUNBOOK.md and docs/RESTORE_DRILL.md.
 For CI/CD, logs, alerts, backup, restore, and rollback, record:
@@ -591,7 +649,7 @@ export const t19Entries: TopicItem[] = [
     category: 'architecture', categoryName: 'التشغيل والتسليم', stageTag: 'المرحلة النهائية · تشغيل المشروع',
     summary: 'أنشئ دليلًا لمسار CI/CD والسجلات والتنبيه والنسخ والاستعادة والتراجع وفق إعدادك الفعلي. افصل تراجع الكود عن استعادة البيانات، واكتب ما توفر وما لم يُختبر دون افتراض ميزات من مزود الاستضافة.',
     tags: ['CI/CD', 'Operations', 'Logs', 'Monitoring', 'Backup', 'Restore', 'Rollback', 'Hosting Capabilities'],
-    contentTypes: ['prompt', 'checklist', 'code'], diagramCount: 0, promptCount: 1, codeSnippetCount: 3, checklistCount: 6,
+    contentTypes: ['prompt', 'checklist', 'code'], diagramCount: 0, promptCount: 1, codeSnippetCount: 4, checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(operationsHtml), htmlContent: operationsHtml,
     goal: 'إعداد docs/OPERATIONS_RUNBOOK.md وdocs/RESTORE_DRILL.md يميزان بين المتاح والمتحقق وغير المتاح أو غير المجرّب، ويصفان التحديث والتراجع والاستعادة وفق بيئة المشروع.',
     prerequisites: ['توثيق حالة نشر الواجهة والخادم وقاعدة البيانات (الموضوع 54).', 'نتائج فحوص واختبارات المشروع المتاحة (الموضوعان 46 و49).', 'معرفة مزود الاستضافة والخطة والإعدادات؛ إذا لم يُحسم الاختيار فسجّل أسئلة التحقق بدل افتراض الإجابات.'],
