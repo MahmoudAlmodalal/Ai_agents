@@ -1,3 +1,4 @@
+import { PRODUCTION_ROLLBACK_LAB_RESOURCE, PRODUCTION_ROLLBACK_LAB_SOURCE, PRODUCTION_ROLLBACK_LAB_FILENAME } from '@/src/data/productionRollbackLab';
 import { PRODUCTION_CLEAN_START_LAB_RESOURCE, PRODUCTION_CLEAN_START_LAB_SOURCE, PRODUCTION_CLEAN_START_LAB_FILENAME } from '@/src/data/productionCleanStartLab';
 import { PRODUCTION_DRAFT_LAB_RESOURCE, PRODUCTION_DRAFT_LAB_SOURCE, PRODUCTION_DRAFT_LAB_FILENAME } from '@/src/data/productionDraftLab';
 import { PRODUCTION_ASSERTION_LAB_RESOURCE, PRODUCTION_ASSERTION_LAB_SOURCE, PRODUCTION_ASSERTION_LAB_FILENAME } from '@/src/data/productionAssertionLab';
@@ -633,6 +634,7 @@ function buildCourseMaterialContents(
   files.push({ path: PRODUCTION_ASSERTION_LAB_RESOURCE.path, contents: PRODUCTION_ASSERTION_LAB_SOURCE });
   files.push({ path: PRODUCTION_DRAFT_LAB_RESOURCE.path, contents: PRODUCTION_DRAFT_LAB_SOURCE });
   files.push({ path: PRODUCTION_CLEAN_START_LAB_RESOURCE.path, contents: PRODUCTION_CLEAN_START_LAB_SOURCE });
+  files.push({ path: PRODUCTION_ROLLBACK_LAB_RESOURCE.path, contents: PRODUCTION_ROLLBACK_LAB_SOURCE });
   for (const worksheet of productionWorksheetResources) {
     files.push({ path: worksheet.path, contents: PRODUCTION_WORKSHEET_TEXT[worksheet.lesson] });
   }
@@ -977,6 +979,11 @@ ${productionWorksheetResources.map(item => `<details>
 <p>ملف Python 3.11+ مع tempfile وsubprocess وjson القياسية. اقرأ المصدر وشغّله يدويًا: <bdi dir="ltr"><code>python3 ${escapeHtmlText(PRODUCTION_CLEAN_START_LAB_FILENAME)}</code></bdi>. ينشئ مجلدين مؤقتين بكود وبيانات اصطناعية متطابقة، ويشغّل دليلًا ناقصًا ثم تشغيلًا مساعدًا، ثم دليلًا مصحّحًا في مجلد مستقل مع حفظ وقراءة منفصلة. ينظّف مجلده المؤقت فقط. لا خادم أو تثبيت حزم أو اختبار فهم زميل بشري.</p>
 <a class="back-link worksheet-file-link" href="./${escapeHtmlAttribute(PRODUCTION_CLEAN_START_LAB_RESOURCE.path)}">افتح مصدر مختبر دليل التشغيل: <bdi dir="ltr">${escapeHtmlText(PRODUCTION_CLEAN_START_LAB_FILENAME)}</bdi></a>
 </aside>
+<aside aria-labelledby="production-rollback-lab">
+<h3 id="production-rollback-lab">مختبر إضافي للمحاضرة 18: توافق الرجوع</h3>
+<p>ملف Python 3.11+ مع sqlite3 القياسية. اقرأه وشغّله يدويًا: <bdi dir="ltr"><code>python3 ${escapeHtmlText(PRODUCTION_ROLLBACK_LAB_FILENAME)}</code></bdi>. ثلاث قواعد مستقلة بالذاكرة: تغيير عمود مباشر، إضافة ونسخ دون مزامنة، وتعديل سجل موجود عبر مسار مشترك. لا نشر أو استعادة أو فحص قاعدة مشروعك. لا يختبر الإضافة أو الحذف أو التزامن.</p>
+<a class="back-link worksheet-file-link" href="./${escapeHtmlAttribute(PRODUCTION_ROLLBACK_LAB_RESOURCE.path)}">افتح مصدر مختبر توافق الرجوع: <bdi dir="ltr">${escapeHtmlText(PRODUCTION_ROLLBACK_LAB_FILENAME)}</bdi></a>
+</aside>
 <aside aria-labelledby="portfolio-evidence-index">
 <h3 id="portfolio-evidence-index">فهرس أدلة ملف الإنجاز</h3>
 <p>ملف فارغ تجمع فيه روابط أدلتك. هو منفصل عن قوالب المحاضرات السبعة، ولا يتضمن سجلاتك.</p>
@@ -1156,6 +1163,7 @@ export function buildCourseMaterialsExportFiles(
         '- مختبر التحقّق الإضافي للمحاضرة 15 في ' + PRODUCTION_ASSERTION_LAB_RESOURCE.path + '؛ Python 3.11+ مع unittest، أربع حالات اصطناعية منها فشلان مقصودان. تشغيله يدوي وليس دليل اختبار مشروعك.',
         '- مختبر عقد المسودة والمصدر للمحاضرة 16 في ' + PRODUCTION_DRAFT_LAB_RESOURCE.path + '؛ Python 3.11+ مع json وdatetime. 12 حالة اصطناعية، دون نموذج أو API أو حفظ.',
         '- مختبر دليل التشغيل للمحاضرة 17 في ' + PRODUCTION_CLEAN_START_LAB_RESOURCE.path + '؛ Python 3.11+، تطبيق طرفية اصطناعي ومجلدان مؤقتان منفصلان. إعادة آلية لا تختبر فهم زميل جديد أو تثبيت حزم أو خادم.',
+        '- مختبر توافق الرجوع للمحاضرة 18 في ' + PRODUCTION_ROLLBACK_LAB_RESOURCE.path + '؛ Python 3.11+ مع sqlite3. ثلاث قواعد اصطناعية بالذاكرة، دون نشر أو استعادة أو تعديل مشروعك.',
         '- فهرس أدلة ملف الإنجاز الفارغ ملف منفصل في ' + portfolioEvidenceResource.path + '، ويمكن فتحه من الفهرس قرب القوالب السبعة.',
         ...(availability.includedLocalLabExamples.length ? ['- فهرس مختبرات التشغيل المحلي يوصلك للكود داخل الدروس المرفقة. ' + (availability.includedStandaloneBrowserLabs.length || availability.includedStandalonePythonLabs.length || availability.includedStandaloneNodeLabs.length || availability.includedStandaloneBashLabs.length || availability.includedStandaloneFrameworkLabs.length || availability.includedStandaloneComposeLabs.length || availability.includedBuildLabSourcePacks.length ? [
           availability.includedStandaloneBrowserLabs.length ? `توجد ${availability.includedStandaloneBrowserLabs.length} ملفات HTML تدريبية مستقلة في مجلدات labs داخل الدروس؛ افتحها يدويًا بعد قراءة التعليمات.` : '',
@@ -1244,6 +1252,7 @@ export function buildLearningExportFiles(
         '- مختبر التحقّق الإضافي للمحاضرة 15 في ' + PRODUCTION_ASSERTION_LAB_RESOURCE.path + '؛ Python 3.11+ مع unittest، أربع حالات اصطناعية منها فشلان مقصودان. تشغيله يدوي وليس دليل اختبار مشروعك.',
         '- مختبر عقد المسودة والمصدر للمحاضرة 16 في ' + PRODUCTION_DRAFT_LAB_RESOURCE.path + '؛ Python 3.11+ مع json وdatetime. 12 حالة اصطناعية، دون نموذج أو API أو حفظ.',
         '- مختبر دليل التشغيل للمحاضرة 17 في ' + PRODUCTION_CLEAN_START_LAB_RESOURCE.path + '؛ Python 3.11+، تطبيق طرفية اصطناعي ومجلدان مؤقتان منفصلان. إعادة آلية لا تختبر فهم زميل جديد أو تثبيت حزم أو خادم.',
+        '- مختبر توافق الرجوع للمحاضرة 18 في ' + PRODUCTION_ROLLBACK_LAB_RESOURCE.path + '؛ Python 3.11+ مع sqlite3. ثلاث قواعد اصطناعية بالذاكرة، دون نشر أو استعادة أو تعديل مشروعك.',
       '- الدروس المرفقة مجمّعة داخل `course/topics/`. فهرس `index.html` خاص بحزمة مواد المسار فقط، ومش مرفق بهالحزمة.',
       '- ملفات التدريب المرفقة في مجلدات labs داخل الدروس، وحزم مصادر البناء في build-sources عند توفرها. اقرأ تعليمات الدرس وجهّز الأدوات قبل تشغيل أي ملف في مجلد تدريب مستقل. إذا لم يُرفق مصدر مستقل، اتبع تعليمات نسخ الكود من الشرح.',
       ...(availability.includedLabEvidenceStudentWorksheet && availability.includedLabEvidenceHostCard ? labEvidenceArchiveReadmeLines : []),

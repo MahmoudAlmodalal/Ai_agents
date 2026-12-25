@@ -5,7 +5,7 @@ import { CopyTextWithFallback } from '@/src/components/CopyTextWithFallback';
 import { BidiText } from '@/src/components/BidiText';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import { AUTHORED_PROJECT_DRAFTS, PROJECT_CONTEXT_EXAMPLE_ID, PROJECT_SKETCH_EVIDENCE_ID, PROJECT_DESIGN_EVIDENCE_DRAFT, PROJECT_HANDOFF_DRAFT, PROJECT_STARTER_DRAFTS, PROJECT_TEST_RESULTS_DRAFT } from '@/src/data/projectStarterDrafts';
-import { PRODUCTION_VERSION_LAB_LOOKUP, PRODUCTION_ASSERTION_LAB_LOOKUP, PRODUCTION_DRAFT_LAB_LOOKUP, PRODUCTION_CLEAN_START_LAB_LOOKUP } from '@/src/data/productionSupplement';
+import { PRODUCTION_VERSION_LAB_LOOKUP, PRODUCTION_ASSERTION_LAB_LOOKUP, PRODUCTION_DRAFT_LAB_LOOKUP, PRODUCTION_CLEAN_START_LAB_LOOKUP, PRODUCTION_ROLLBACK_LAB_LOOKUP } from '@/src/data/productionSupplement';
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import { REFERENCE_TEMPLATE_GROUPS, referenceCardId } from '@/src/lib/templateStages';
 import { READER_ANCHORS } from '@/src/lib/readerAnchors';
@@ -419,6 +419,11 @@ export default function TemplatesPage() {
           <h3 id="production-clean-guide-lab-card-title" className="font-bold">مختبر إضافي للمحاضرة 17: دليل التشغيل</h3>
           <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">ملف Python يشغّل تطبيق طرفية اصطناعيًا من مجلدين مؤقتين، ويفصل التشغيل بمساعدة عن إعادة الدليل المصحّح. لا تثبيت حزم أو خادم. منفصل عن القوالب ومختبرات المواضيع.</p>
           <a href={PRODUCTION_CLEAN_START_LAB_LOOKUP.href} className={`inline-flex min-h-[44px] min-w-0 flex-wrap items-center gap-x-1 rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>افتح شرح المختبر <bdi dir="ltr" className="[overflow-wrap:anywhere]">{PRODUCTION_CLEAN_START_LAB_LOOKUP.title}</bdi></a>
+        </aside>
+        <aside id="production-rollback-lab-card" tabIndex={-1} aria-labelledby="production-rollback-lab-card-title" className={`mt-4 scroll-mt-28 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 ${focusRing}`}>
+          <h3 id="production-rollback-lab-card-title" className="font-bold">مختبر إضافي للمحاضرة 18: توافق الرجوع</h3>
+          <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">ملف Python يفحص ثلاث قواعد SQLite اصطناعية بالذاكرة: تغيير اسم العمود، إضافة دون مزامنة، ومسار تعديل متوافق. لا نشر أو استعادة. منفصل عن قوالب ومختبرات المواضيع.</p>
+          <a href={PRODUCTION_ROLLBACK_LAB_LOOKUP.href} className={`inline-flex min-h-[44px] min-w-0 flex-wrap items-center gap-x-1 rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>افتح شرح المختبر <bdi dir="ltr" className="[overflow-wrap:anywhere]">{PRODUCTION_ROLLBACK_LAB_LOOKUP.title}</bdi></a>
         </aside>
         <aside aria-label="فهرس أدلة ملف الإنجاز" className="mt-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
           <p className="text-sm leading-7 text-[var(--text-muted)]">إذا جهّزت أدلة من أكثر من محاضرة، اجمع روابطها في ملف واحد: <bdi dir="ltr"><code>portfolio-evidence.md</code></bdi>. هو فهرس فارغ للتعبئة، مش بديل عن قوالب المحاضرات السبعة ولا حزمة تنزيل.</p>

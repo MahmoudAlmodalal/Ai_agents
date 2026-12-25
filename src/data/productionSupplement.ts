@@ -66,9 +66,27 @@ export const PRODUCTION_CLEAN_START_LAB_LOOKUP = {
   href: `/learn/production/${PRODUCTION_CLEAN_START_LAB_RESOURCE.lesson}#${PRODUCTION_CLEAN_START_LAB_ID}`,
 } as const;
 
+export const PRODUCTION_ROLLBACK_LAB_FILENAME = 'rollback_compatibility_lab.py';
+export const PRODUCTION_ROLLBACK_LAB_ID = 'release-rollback-compatibility-lab';
+export const PRODUCTION_ROLLBACK_LAB_RESOURCE = {
+  lesson: 18,
+  filename: PRODUCTION_ROLLBACK_LAB_FILENAME,
+  path: `resources/production-labs/${PRODUCTION_ROLLBACK_LAB_FILENAME}`,
+  runtime: 'Python 3.11+ (sqlite3 standard library)',
+  scope: 'three-isolated-in-memory-schema-compatibility-scenarios',
+  execution: 'manual-terminal',
+} as const;
+
+export const PRODUCTION_ROLLBACK_LAB_LOOKUP = {
+  number: String(PRODUCTION_ROLLBACK_LAB_RESOURCE.lesson),
+  title: PRODUCTION_ROLLBACK_LAB_FILENAME,
+  href: `/learn/production/${PRODUCTION_ROLLBACK_LAB_RESOURCE.lesson}#${PRODUCTION_ROLLBACK_LAB_ID}`,
+} as const;
+
 export const PRODUCTION_SUPPLEMENT_CATALOG = [
   { resource: PRODUCTION_VERSION_LAB_RESOURCE, lookup: PRODUCTION_VERSION_LAB_LOOKUP, id: PRODUCTION_VERSION_LAB_ID },
   { resource: PRODUCTION_ASSERTION_LAB_RESOURCE, lookup: PRODUCTION_ASSERTION_LAB_LOOKUP, id: PRODUCTION_ASSERTION_LAB_ID },
   { resource: PRODUCTION_DRAFT_LAB_RESOURCE, lookup: PRODUCTION_DRAFT_LAB_LOOKUP, id: PRODUCTION_DRAFT_LAB_ID },
   { resource: PRODUCTION_CLEAN_START_LAB_RESOURCE, lookup: PRODUCTION_CLEAN_START_LAB_LOOKUP, id: PRODUCTION_CLEAN_START_LAB_ID },
+  { resource: PRODUCTION_ROLLBACK_LAB_RESOURCE, lookup: PRODUCTION_ROLLBACK_LAB_LOOKUP, id: PRODUCTION_ROLLBACK_LAB_ID },
 ] as const;

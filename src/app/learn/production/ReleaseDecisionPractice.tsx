@@ -1,5 +1,6 @@
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import Link from 'next/link';
+import { PRODUCTION_ROLLBACK_LAB_ID } from '@/src/data/productionSupplement';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import { RELEASE_CASE_INDEX_ID as decisionIndex, CODE_ROLLBACK_GLOSSARY_ID, RELEASE_CODE_ROLLBACK_ID, QA_RETEST_EXAMPLE_PATH, RELEASE_COMPATIBILITY_STATUS_ID, RELEASE_FLAG_EXAMPLE_ID, RELEASE_FLAG_GLOSSARY_ID, RELEASE_SIDE_EFFECT_ID, RELEASE_WORKSHEET_ID, RELEASE_FIRST_DECISION_ID, RELEASE_BLANK_ID, RELEASE_EXPORT_DAY_ID, QA_LOCALE_SWITCH_PATH, RELEASE_MISSING_INTERVAL_ID, INCIDENT_COVERAGE_EXAMPLE_PATH } from '@/src/lib/productionAnchors';
 import { MarkdownTemplateCopy } from './MarkdownTemplateCopy';
@@ -157,6 +158,7 @@ export function ReleaseDecisionPractice() {
           <div><dt>بعد الترحيل</dt><dd>النسخة الجديدة تقرأ من <code dir="ltr">due_date</code>، والعمود <code dir="ltr">due_on</code> انحذف في المثال. رجوع الكود ما بيرجّع العمود؛ النسخة القديمة ما رح تلاقيه.</dd></div>
           <div><dt>القرار</dt><dd>أجّل النشر إذا كانت خطة الرجوع شرطًا وما ثبتت. اختبر القديم والجديد على مخطط بيئة اختبار مماثل، أو اختر ترحيلًا يحافظ على التوافق. ما تعتبر استرجاع نسخة احتياطية حلًا فوريًا: افحصه منفصلًا، وراجع أثره على البيانات اللي انكتبت بعدها.</dd></div>
         </dl>
+        <a href={`#${PRODUCTION_ROLLBACK_LAB_ID}`} className={`${styles.secondary} mt-2`}>جرّب مختبر SQLite لتوافق القراءة والرجوع</a>
         <a href={`/glossary#${CODE_ROLLBACK_GLOSSARY_ID}`} className={`${styles.secondary} mt-2`}>اقرأ تعريف الرجوع عن إصدار الكود</a>
         {' '}
         <ReleaseExampleReturn caseId={RELEASE_CODE_ROLLBACK_ID} />

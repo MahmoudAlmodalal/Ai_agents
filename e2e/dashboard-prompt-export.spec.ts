@@ -1,3 +1,4 @@
+import { PRODUCTION_ROLLBACK_LAB_RESOURCE, PRODUCTION_ROLLBACK_LAB_SOURCE } from '../src/data/productionRollbackLab';
 import { PRODUCTION_CLEAN_START_LAB_RESOURCE, PRODUCTION_CLEAN_START_LAB_SOURCE } from '../src/data/productionCleanStartLab';
 import { PRODUCTION_DRAFT_LAB_RESOURCE, PRODUCTION_DRAFT_LAB_SOURCE } from '../src/data/productionDraftLab';
 import { PRODUCTION_ASSERTION_LAB_RESOURCE, PRODUCTION_ASSERTION_LAB_SOURCE } from '../src/data/productionAssertionLab';
@@ -598,8 +599,8 @@ test.describe('Learner dashboard and export', () => {
       expect(files.get('README.md')).toContain(taskStudentPath);
       expect(files.get('README.md')).toContain(taskProjectPath);
     }
-    expect([...publicFiles.keys()].filter(path => /\.(sh|py|mjs|cjs)$/.test(path)).sort()).toEqual([...STANDALONE_PYTHON_LABS.map(standalonePythonLabArchivePath), ...STANDALONE_NODE_LABS.map(standaloneNodeLabArchivePath), ...STANDALONE_BASH_LABS.map(standaloneBashLabArchivePath), ...STANDALONE_FRAMEWORK_LABS.map(standaloneFrameworkLabArchivePath), standaloneComposeLabArchivePath(STANDALONE_COMPOSE_LAB), PRODUCTION_VERSION_LAB_RESOURCE.path, PRODUCTION_ASSERTION_LAB_RESOURCE.path, PRODUCTION_DRAFT_LAB_RESOURCE.path, PRODUCTION_CLEAN_START_LAB_RESOURCE.path].sort());
-    expect(availability.includedProductionSupplementLabs).toEqual([PRODUCTION_VERSION_LAB_RESOURCE, PRODUCTION_ASSERTION_LAB_RESOURCE, PRODUCTION_DRAFT_LAB_RESOURCE, PRODUCTION_CLEAN_START_LAB_RESOURCE]);
+    expect([...publicFiles.keys()].filter(path => /\.(sh|py|mjs|cjs)$/.test(path)).sort()).toEqual([...STANDALONE_PYTHON_LABS.map(standalonePythonLabArchivePath), ...STANDALONE_NODE_LABS.map(standaloneNodeLabArchivePath), ...STANDALONE_BASH_LABS.map(standaloneBashLabArchivePath), ...STANDALONE_FRAMEWORK_LABS.map(standaloneFrameworkLabArchivePath), standaloneComposeLabArchivePath(STANDALONE_COMPOSE_LAB), PRODUCTION_VERSION_LAB_RESOURCE.path, PRODUCTION_ASSERTION_LAB_RESOURCE.path, PRODUCTION_DRAFT_LAB_RESOURCE.path, PRODUCTION_CLEAN_START_LAB_RESOURCE.path, PRODUCTION_ROLLBACK_LAB_RESOURCE.path].sort());
+    expect(availability.includedProductionSupplementLabs).toEqual([PRODUCTION_VERSION_LAB_RESOURCE, PRODUCTION_ASSERTION_LAB_RESOURCE, PRODUCTION_DRAFT_LAB_RESOURCE, PRODUCTION_CLEAN_START_LAB_RESOURCE, PRODUCTION_ROLLBACK_LAB_RESOURCE]);
     for (const files of [publicFiles, personalFiles]) {
       expect(files.get(PRODUCTION_VERSION_LAB_RESOURCE.path)).toBe(PRODUCTION_VERSION_LAB_SOURCE);
       expect(files.get('README.md')).toContain(PRODUCTION_VERSION_LAB_RESOURCE.path);
@@ -609,6 +610,8 @@ test.describe('Learner dashboard and export', () => {
       expect(files.get('README.md')).toContain(PRODUCTION_DRAFT_LAB_RESOURCE.path);
       expect(files.get(PRODUCTION_CLEAN_START_LAB_RESOURCE.path)).toBe(PRODUCTION_CLEAN_START_LAB_SOURCE);
       expect(files.get('README.md')).toContain(PRODUCTION_CLEAN_START_LAB_RESOURCE.path);
+      expect(files.get(PRODUCTION_ROLLBACK_LAB_RESOURCE.path)).toBe(PRODUCTION_ROLLBACK_LAB_SOURCE);
+      expect(files.get('README.md')).toContain(PRODUCTION_ROLLBACK_LAB_RESOURCE.path);
     }
     for (const lab of STANDALONE_PYTHON_LABS) {
       const path = standalonePythonLabArchivePath(lab);
