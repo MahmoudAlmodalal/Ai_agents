@@ -975,6 +975,64 @@ with closing(sqlite3.connect(":memory:")) as db:
       <!-- reader-example-return:migration-unique-local-lab -->
     </section>
 
+    <section class="callout note my-6" aria-labelledby="migration-default-unknown-proof">
+      <h4 id="migration-default-unknown-proof" class="text-lg font-black">ترحيل ناجح، لكن القيمة الافتراضية أخفت بيانات مجهولة</h4>
+      <p class="mt-2 leading-7">مثال اصطناعي مستقل: سجلّا معدّتين قديمين 101 و102 بلا حقل للكمية المتاحة. المصدر التدريبي المراجع يثبت أن كمية 101 تساوي صفرًا، لكن كمية 102 غير معروفة. لو أضفنا الحقل إلزاميًا مع صفر افتراضي، هل ظهور الصفر عند السجلين يعني أننا عدّينا القطع فعلًا؟</p>
+      <p class="mt-2 leading-7"><strong>توقّع ثم جرّب:</strong> قارن مسار إضافة العمود بالقيمة الافتراضية مع إضافة عمود يسمح بالمجهول، ثم تعبئة القيمة المؤكدة فقط. هذا تدريب SQLite داخل الذاكرة على جدولين اصطناعيين؛ لا تغيّر قاعدة مشروعك أو بيانات الإنتاج. انسخ الكود لملف مستقل وشغّله بـPython 3.11+ دون <bdi dir="ltr"><code>-O</code></bdi>. ما في تنزيل ملف مستقل لهذا المثال.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">Python / SQLite · migration default vs known data</span><button class="copy-btn" type="button" aria-label="نسخ مثال ترحيل القيم المجهولة">نسخ</button></div>
+        <pre class="code-content"><code>import sqlite3
+from contextlib import closing
+
+# Only one count has independent evidence in this synthetic fixture.
+verified_counts = {101: 0}
+
+with closing(sqlite3.connect(":memory:")) as db:
+    db.executescript("""
+        CREATE TABLE direct_items (id INTEGER PRIMARY KEY);
+        INSERT INTO direct_items VALUES (101), (102);
+        CREATE TABLE staged_items (id INTEGER PRIMARY KEY);
+        INSERT INTO staged_items VALUES (101), (102);
+    """)
+
+    db.execute("ALTER TABLE direct_items ADD COLUMN "
+               "available_count INTEGER NOT NULL DEFAULT 0")
+    direct = db.execute("SELECT id, available_count FROM direct_items "
+                        "ORDER BY id").fetchall()
+    assert direct == [(101, 0), (102, 0)]
+    print("default:", direct)
+    invented = [item_id for item_id, value in direct
+                if item_id not in verified_counts and value is not None]
+    assert invented == [102]
+    print("values without evidence:", invented)
+
+    db.execute("ALTER TABLE staged_items ADD COLUMN available_count INTEGER")
+    with db:
+        db.executemany("UPDATE staged_items SET available_count = ? WHERE id = ?",
+                       [(count, item_id) for item_id, count in verified_counts.items()])
+    staged = db.execute("SELECT id, available_count FROM staged_items "
+                        "ORDER BY id").fetchall()
+    assert staged == [(101, 0), (102, None)]
+    print("staged:", staged)
+    pending = [item_id for item_id, value in staged if value is None]
+    assert pending == [102]
+    print("unresolved IDs:", pending)
+    print("required constraint: deferred")</code></pre>
+      </div>
+      <details class="mt-3 -mx-2 rounded-xl border border-[var(--border-color)] px-1 py-2 sm:mx-0 sm:p-3">
+        <summary class="min-h-11 cursor-pointer py-2 font-bold">اعرض النتائج المتوقعة قبل ما تقارن تشغيلك</summary>
+        <pre dir="ltr" class="max-w-full whitespace-pre-wrap text-left text-xs leading-6 [overflow-wrap:anywhere]" tabindex="0" aria-label="مخرجات ترحيل القيم المجهولة المتوقعة">default: [(101, 0), (102, 0)]
+values without evidence: [102]
+staged: [(101, 0), (102, None)]
+unresolved IDs: [102]
+required constraint: deferred</pre>
+        <p class="mt-2 leading-7">الأمر الأول ينجح، وقراءة العمود ترجع صفرًا في السجلين، لكن ما في دليل كمية للسجل 102. هذا استنتاج من قراءة القيم، لا ادعاء بأن SQLite كتب كل سجل قديم ماديًا. المسار المرحلي يحفظ الصفر المؤكد والمجهول منفصلين. الحقل الثاني بقي يسمح بـNULL لأن الإلزام لم يُعتمد أو يُنفّذ بعد في هذه العينة.</p>
+      </details>
+      <p class="mt-2 leading-7"><strong>دليل الخطة:</strong> في <bdi dir="ltr"><code>docs/MIGRATION_STRATEGY.md</code></bdi> سجّل مصدر كل قيمة تُعبّأ، المعرّفات المجهولة، وطريقة التعامل مع القراءات خلال المرحلة الانتقالية: لا تعرض المجهول كأنه صفر. إذا كانت قاعدة العمل تتطلب كمية معلومة، لا تعتمد المرحلة النهائية حتى يُراجع المصدر وتُختبر القيود والرحلات بعد الترحيل على هدف معزول. القيمة الافتراضية للسجلات الجديدة تحتاج قرارًا منفصلًا؛ لا تجعلها دليلًا على بيانات قديمة. هذا المثال لا ينفذ ترحيل PostgreSQL أو ORM، ولا يحدد قيمة حقيقية لمشروع الطالب. <a href="https://www.sqlite.org/lang_altertable.html" target="_blank" rel="noopener noreferrer">مرجع SQLite لإضافة الأعمدة</a>.</p>
+      <a href="#migration-unique-local-lab" class="inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4">ارجع لفحص تكرارات القيد الفريد قبل الترحيل</a>
+      <!-- reader-example-return:migration-default-unknown-proof -->
+    </section>
+
     <p class="leading-8 text-[var(--text-muted)]"><strong>لاحقًا فقط:</strong> بعد اختيار الإطار وتجهيز النماذج، افتح بديلًا واحدًا للرجوع لأوامره. توليد ملف ترحيل ليس تطبيقه؛ اقرأ الملف الناتج وتحقق من بيئة التطوير قبل أمر التطبيق. هذا ليس مسار نشر للإنتاج.</p>
 
     <div class="my-4 grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -1682,7 +1740,7 @@ export const t13Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt', 'diagram'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 6,
+    codeSnippetCount: 7,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic39PostgreSqlHtml),
     htmlContent: topic39PostgreSqlHtml,
