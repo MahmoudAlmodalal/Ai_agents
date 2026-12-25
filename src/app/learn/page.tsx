@@ -249,7 +249,7 @@ export default function LearnOverviewPage() {
           <a href="#learn-quick-files" className="mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لاختصار ملفات البداية</a>
         </section>
 
-        <section aria-labelledby="learn-local-labs" className="mb-8 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-5">
+        <section aria-labelledby="learn-local-labs" className="mb-8 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 sm:p-5">
           <h2 id="learn-local-labs" tabIndex={-1} className="scroll-mt-28 rounded-md text-lg font-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">مختبرات برمجية للتشغيل المحلي ({localLabs.length})</h2>
           <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">هاي مجموعة مختارة من أمثلة فيها كود كامل قابل للتشغيل خارج الموقع، باستخدام ملفات تدريبية جديدة؛ بعض المختبرات تحتاج مشروع تدريب مهيأ بالاعتماديات. اختَر المختبر حسب الأداة الموجودة عندك والفكرة اللي بدك تفهمها. الروابط بتفتح الشرح والكود فقط؛ ما بتشغّل أو تنزّل إشي تلقائيًا.</p>
           <p id="learn-lab-file-availability" className="mt-2 rounded-lg border border-[var(--border-color)] p-2 text-sm leading-7 text-[var(--text-muted)]">
@@ -281,7 +281,7 @@ export default function LearnOverviewPage() {
               {numberedLabs.map(lab => <a key={lab.slug} href={`#${localLabDirectoryLinkId(lab.slug)}`} className="flex min-h-[44px] min-w-0 items-baseline gap-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-bold leading-6 text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"><span className="shrink-0"><span className="sr-only">الموضوع </span><bdi dir="ltr" className="font-mono">{lab.number}</bdi></span><span className="min-w-0 [overflow-wrap:anywhere]"><BidiText text={lab.name} /></span></a>)}
             </nav>
           </details>
-          {runtimeGroups.map(group => <section key={group.id} aria-labelledby={`learn-lab-runtime-${group.id}`} className="mt-4 rounded-xl border border-[var(--border-color)] p-3">
+          {runtimeGroups.map(group => <section key={group.id} aria-labelledby={`learn-lab-runtime-${group.id}`} className="mt-4 rounded-xl border border-[var(--border-color)] p-2 sm:p-3">
             <h3 id={`learn-lab-runtime-${group.id}`} tabIndex={-1} className="scroll-mt-28 text-sm font-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"><bdi dir="ltr">{group.label}</bdi> ({group.members.length})</h3>
             <p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">{group.note}</p>
             {group.commands.length > 0 && <details className="mt-2 rounded-lg border border-[var(--border-color)] px-2">
@@ -295,13 +295,13 @@ export default function LearnOverviewPage() {
               const scope = `learn-lab-scope-${topic.number}`;
               const file = labFiles.get(lab.slug);
               const pack = sourcePacks.get(lab.slug);
-              return <li key={lab.anchor} className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
+              return <li key={lab.anchor} className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-2 sm:p-3">
                 <a id={localLabDirectoryLinkId(lab.slug)} href={`/learn/${topic.slug}#${lab.anchor}`} aria-describedby={scope}
                   className="flex min-h-[44px] min-w-0 scroll-mt-28 items-baseline gap-2 rounded-lg px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 target:outline-2 target:outline-offset-2 target:outline-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                   <span className="shrink-0"><span className="sr-only">الموضوع </span><bdi dir="ltr" className="font-mono">{topic.number}</bdi></span>
                   <span className="min-w-0 [overflow-wrap:anywhere]"><BidiText text={lab.name} /></span>
                 </a>
-                <div id={scope} className="space-y-1 px-1 text-xs leading-6 text-[var(--text-muted)]">
+                <div id={scope} className="space-y-1 sm:px-1 text-xs leading-6 text-[var(--text-muted)]">
                   <p><strong className="text-[var(--text-main)]">البيئة:</strong> <bdi dir="ltr" className="[overflow-wrap:anywhere]">{lab.runtime}</bdi></p>
                   <p><strong className="text-[var(--text-main)]">شو تقيس:</strong> {lab.evidence}</p>
                   <p><strong className="text-[var(--text-main)]">حدود الدليل:</strong> {lab.limit}</p>

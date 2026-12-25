@@ -11,7 +11,7 @@ import { STANDALONE_NODE_LABS } from '../src/data/standaloneNodeLabs';
 const files = new Map<string, { filename: string; anchor: string }>([...STANDALONE_BROWSER_LABS, ...STANDALONE_PYTHON_LABS, ...STANDALONE_NODE_LABS, ...STANDALONE_BASH_LABS, ...STANDALONE_FRAMEWORK_LABS, STANDALONE_COMPOSE_LAB].map(file => [file.slug, file]));
 
 for (const javaScriptEnabled of [true, false]) {
-  test(`lab file availability matches the exact lesson links in the directory and starter cards (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+  test(`lab file availability matches the exact lesson links in the directory and starter cards (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }, testInfo) => {
     const context = await browser.newContext({ baseURL, viewport: { width: 320, height: 800 }, javaScriptEnabled });
     try {
       const page = await context.newPage();
@@ -42,6 +42,35 @@ for (const javaScriptEnabled of [true, false]) {
         } else {
           await expect(availability).toContainText('لا يوجد ملف مستقل للتنزيل لهذا المختبر');
         }
+        if (file || isPack) {
+          const name = availability.locator('bdi');
+          const measured = await name.evaluate(element => {
+            const range = document.createRange();
+            range.selectNodeContents(element);
+            const boxes = [...range.getClientRects()];
+            const bounds = element.getBoundingClientRect();
+            const style = getComputedStyle(element);
+            return {
+              fragments: boxes.length,
+              within: boxes.every(box => box.left >= bounds.left - 1 && box.right <= bounds.right + 1),
+              font: parseFloat(style.fontSize),
+              direction: style.direction,
+              alignment: style.textAlign,
+              display: style.display,
+              text: element.textContent,
+            };
+          });
+          expect(measured, lab.slug + ': ' + JSON.stringify(measured)).toMatchObject({
+            within: true, direction: 'ltr', alignment: 'left', display: 'block',
+          });
+          expect(measured.font).toBeGreaterThanOrEqual(13.5);
+          // Every standalone filename fits one line at 320px. The longest
+          // hyphenated source-pack filename may wrap without clipping.
+          expect(measured.fragments).toBeLessThanOrEqual(file ? 1 : 2);
+          if (file?.filename === 'reference_refinement_lab.py' || isPack?.filename === 'next-public-build-sources.zip') {
+            await availability.screenshot({ path: testInfo.outputPath((file?.filename ?? isPack?.filename) + '-320.png') });
+          }
+        }
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
       // Follow each first-lab choice through the directory, to the actual source.
@@ -53,6 +82,14 @@ for (const javaScriptEnabled of [true, false]) {
         const link = starters.locator(`a[href="/learn#${localLabDirectoryLinkId(slug)}"]`);
         const file = files.get(slug);
         await expect(link.locator('..').locator('[data-lab-file-kind]')).toHaveAttribute('data-lab-file-kind', file ? 'download' : 'copy');
+        if (file) {
+          const filename = link.locator('..').locator('[data-lab-file-kind] bdi');
+          expect(await filename.evaluate(el => {
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            return [range.getClientRects().length, getComputedStyle(el).textAlign];
+          })).toEqual([1, 'left']);
+        }
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
         await link.press('Enter');
