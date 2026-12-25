@@ -1465,6 +1465,101 @@ day as instant: rejected</pre>
       <!-- reader-example-return:api-calendar-date-proof -->
     </section>
 
+    <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="api-file-byte-contract-proof">
+      <h4 id="api-file-byte-contract-proof" class="text-lg font-black">مختبر: اسم ملف JSON مش دليل على محتواه</h4>
+      <p class="mt-2 leading-7">افترض عقدًا تدريبيًا لمعاينة ملاحظة من ملف صغير (ليس متطلبًا في BorrowHub): اسم ينتهي بـ <code dir="ltr">.json</code> ونوع معلن <code dir="ltr">application/json</code> وحد 64 بايت فقط لتسهيل التجربة. المحتوى UTF-8 وكائن JSON بمفتاح note ونص غير فارغ. الاسم والنوع المعلن شروط أولية يرسلها العميل؛ حتى لو تطابقا تمامًا، لسه لازم نفحص البايتات الفعلية قبل إنشاء المعاينة.</p>
+      <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+        <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3"><strong>نفس الاسم والنوع</strong><p>ملف حقيقي يحوي {"note":"ok"} وآخر يحوي plain text. لا يمكن التفريق بمجرد الامتداد أو Content-Type.</p></div>
+        <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3"><strong>حد الحجم بالبايت</strong><p>الحروف العربية قد تحتاج أكثر من بايت بترميز UTF-8. نفحص حجم المصدر قبل التحليل، لا عدد محارف النص ولا حجمًا صرّح به العميل.</p></div>
+      </div>
+      <p class="mt-3 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>file_contract_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python file_contract_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). كل عينة في الذاكرة بواسطة BytesIO، ولا تُستخدم قيمة الاسم كمسار. قِس عدد البايتات المقروءة، ثم قارنه بالنتيجة بدون أي رفع حقيقي.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">Python · file_contract_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر عقد الملف">نسخ الكود</button></div>
+        <pre class="code-content"><code>from io import BytesIO
+import json
+
+MAX_BYTES = 64  # Tiny limit chosen for this exercise.
+
+def unique_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("duplicate key")
+        result[key] = value
+    return result
+
+def preview_file(name, declared_type, stream):
+    # Metadata is supplied by the client, not proof of content.
+    if not name.endswith(".json") or declared_type != "application/json":
+        return "METADATA", None
+    raw = stream.read(MAX_BYTES + 1)  # BytesIO fixture
+    if len(raw) &gt; MAX_BYTES:
+        return "SIZE", None
+    try:
+        text = raw.decode("utf-8", errors="strict")
+    except UnicodeError:
+        return "ENCODING", None
+    try:
+        record = json.loads(text, object_pairs_hook=unique_object)
+    except ValueError:
+        return "JSON", None
+    if type(record) is not dict or set(record) != {"note"}:
+        return "SHAPE", None
+    note = record["note"]
+    if type(note) is not str or not note.strip():
+        return "SHAPE", None
+    try:
+        note.encode("utf-8", errors="strict")
+    except UnicodeError:
+        return "SHAPE", None
+    return "PREVIEW", {"note": note}
+
+# Same name and declared type, differing actual bytes.
+good = b'{"note":"ok"}'
+note = "م" * 26 + "a"
+edge = json.dumps({"note": note}, ensure_ascii=False,
+                  separators=(",", ":")).encode("utf-8")
+assert len(edge) == MAX_BYTES
+assert len(edge.decode("utf-8")) &lt; MAX_BYTES
+cases = [
+    ("valid", "note.json", "application/json", good, "PREVIEW", {"note":"ok"}),
+    ("wrong suffix", "note.txt", "application/json", good, "METADATA", None),
+    ("wrong type", "note.json", "text/plain", good, "METADATA", None),
+    ("not JSON", "note.json", "application/json", b"plain text", "JSON", None),
+    ("bad UTF8", "note.json", "application/json", bytes([255]), "ENCODING", None),
+    ("wrong shape", "note.json", "application/json", b'{"note":3}', "SHAPE", None),
+    ("duplicate", "note.json", "application/json",
+     b'{"note":"a","note":"b"}', "JSON", None),
+    ("exact limit", "note.json", "application/json", edge, "PREVIEW", {"note":note}),
+    ("over limit", "note.json", "application/json", edge + b" ", "SIZE", None),
+    ("large", "note.json", "application/json", b" " * 1000, "SIZE", None),
+]
+for label, name, declared, data, expected, expected_preview in cases:
+    stream = BytesIO(data)
+    result = preview_file(name, declared, stream)
+    assert result == (expected, expected_preview), label
+    expected_read = 0 if expected == "METADATA" else min(len(data), MAX_BYTES + 1)
+    assert stream.tell() == expected_read
+    print(f"{label}: {len(data)} bytes, read {stream.tell()} -&gt; {result[0]}")</code></pre>
+      </div>
+      <details class="mt-3 -mx-1 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:mx-0 sm:p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف النتائج المتوقعة</summary>
+        <pre dir="ltr" class="overflow-x-auto whitespace-pre-wrap break-words text-left text-sm leading-6" aria-label="مخرجات عقد الملف المتوقعة">valid: 13 bytes, read 13 -&gt; PREVIEW
+wrong suffix: 13 bytes, read 0 -&gt; METADATA
+wrong type: 13 bytes, read 0 -&gt; METADATA
+not JSON: 10 bytes, read 10 -&gt; JSON
+bad UTF8: 1 bytes, read 1 -&gt; ENCODING
+wrong shape: 10 bytes, read 10 -&gt; SHAPE
+duplicate: 23 bytes, read 23 -&gt; JSON
+exact limit: 64 bytes, read 64 -&gt; PREVIEW
+over limit: 65 bytes, read 65 -&gt; SIZE
+large: 1000 bytes, read 65 -&gt; SIZE</pre>
+        <p class="mt-2 leading-7">64 بايت مقبولة و65 مرفوضة، حتى مع مسافة صحيحة بعد JSON. العينة ذات 1000 بايت لم تحتج قراءة كل شيء: قرأنا 65 فقط. التطابق في الاسم والنوع لم يمنع رفض النص غير JSON أو الترميز الخاطئ أو الحقل العددي أو التكرار. الرفض لا ينتج معاينة، والقبول معاينة فقط، مش حفظًا.</p>
+      </details>
+      <p class="mt-3 text-sm leading-7">في عقد مشروعك حدّد أنواع الملفات والحدود والترميز والشكل وسياسة الأخطاء. هذا اختبار منطق محلي لـ BytesIO، وليس مدقق أمن ملفات شاملًا؛ استقبال تدفق حقيقي قد يعيد قراءات جزئية، وتحتاج حدًا قبل التحميل الكامل إلى الذاكرة وفي خادم HTTP والوسيط. لا تعتمد على MIME أو اسم الملف كإثبات، ولا تستخدم الاسم كمسار تخزين. افحص الصلاحيات والتخزين وفحوص المحتوى المناسبة بشكل مستقل في بيئة اختبار معزولة. لم نفحص HTTP أو multipart أو الصلاحيات أو برنامج مكافحة البرمجيات الضارة أو تخزينًا فعليًا. <a href="#api-request-contract-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع عقد JSON الخام وتكرار المفاتيح</a>.</p>
+      <!-- reader-example-return:api-file-byte-contract-proof -->
+    </section>
+
     <section class="callout note" aria-labelledby="api-no-content-example">
       <h4 id="api-no-content-example">مثال: ردّ 204 نجح، بس ما في JSON</h4>
       <p>نفترض مسارًا تدريبيًا لحفظ تفضيل عرض القائمة. العقد يحدد <code dir="ltr">204 No Content</code> إذا تأكد الحفظ دون ردّ ببيانات، أو <code dir="ltr">200</code> مع <code dir="ltr">{ "success": true }</code> في الحالة التي تُرجع تأكيدًا. المثال لا يغيّر مسارات BorrowHub أو عقودها.</p>
@@ -1922,7 +2017,7 @@ export const t13Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt', 'diagram'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 5,
+    codeSnippetCount: 6,
     checklistCount: 7,
     readingTimeMinutes: calculateReadingTime(topic40ApiArchitectureHtml),
     htmlContent: topic40ApiArchitectureHtml,
