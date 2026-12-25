@@ -1,3 +1,4 @@
+import { PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS, PROMPT_ARCHIVE_KEEP_TEXT, promptArchiveScope } from './promptArchiveScope';
 import { AGENT_TASK_PRINT_FILENAME, renderAgentTaskPrintSheet } from './agentTaskPrintSheet';
 import { getAllProposedGroups } from '@/src/lib/educationalRoadmap';
 import { prepareStandaloneLessonMarkup, standaloneLessonCss } from '@/src/lib/standaloneLessonPresentation';
@@ -440,7 +441,9 @@ export function summarizeLearningExport(snapshot: LearningExportSnapshot) {
     `- تقييمات عملية ذاتية: ${activityCount(snapshot.practicalAssessments.length, snapshot.storageStatus.practicalAssessments ?? snapshot.storageStatus.learningRecords)}. أحكام المتعلم منفصلة عن التحقق المستقل.`,
     `- أحداث الشارات المحفوظة: ${activityCount(snapshot.badgeAwardEvents.length, snapshot.storageStatus.badgeAwards)}. تعرضها اللوحة فقط عند وجود سياسة معتمدة بقرار موثق.`,
     `- مجموعات قوائم التحقق التي تحتوي على اختيارات: ${activityCount(snapshot.checklistActivity.entries.length, snapshot.storageStatus.checklists)}. الاختيارات لا تثبت صحة مخرج المشروع.`,
-    `- تخصيصات البرومبتات المحفوظة في اللقطة: ${activityCount(Object.keys(snapshot.promptCustomizations).length, snapshot.storageStatus.promptCustomizations)}.`,
+    `- تخصيصات البرومبتات اليدوية المحفوظة في اللقطة: ${activityCount(Object.keys(snapshot.promptCustomizations).length, snapshot.storageStatus.promptCustomizations)}.`,
+    '',
+    PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS,
     '',
     '## حالة التخزين المحلي وقت إنشاء الحزمة',
     '',
@@ -1110,6 +1113,7 @@ export function buildCourseMaterialsExportFiles(
         '',
         'تتضمن مواد الدروس والبرومبتات الأصلية ومصادر المخططات والحقول المرجعية ومسودات Markdown التعليمية.',
         'لا تتضمن سجلات التعلّم أو المفضلة أو المحاولات أو تخصيصات البرومبت أو ملفات مشروعك.',
+        PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS,
         'ليست نسخة لاستيراد التقدّم أو مزامنته.',
         '',
         '## من وين تبدأ؟',
@@ -1149,6 +1153,7 @@ export function buildCourseMaterialsExportFiles(
       packageSchemaVersion: 1,
       generatedAt,
       scope: 'course-materials-only',
+      promptDataScope: promptArchiveScope('materials'),
       fileCount: files.length + 1,
       files: [...files.map(file => file.path), 'manifest.json'],
     }, null, 2),
@@ -1192,7 +1197,10 @@ export function buildLearningExportFiles(
       '',
       `أُنشئت في ${snapshot.generatedAt} من سجلات هذا المتصفح على هذا الجهاز.`,
       '',
-      'تتضمن السجلات كما أمكن قراءتها وقت التصدير، ومحتوى الدروس وملخصات الاختبارات ومعايير التقييم ومصادر Mermaid المتاحة، وملخصات القوالب المرجعية، ومسودات Markdown التعليمية في `resources/project-drafts/` وقوالب محاضرات الإنتاج في `resources/production-worksheets/`، والنصوص الأصلية للبرومبتات والتخصيصات المحفوظة.',
+      'تتضمن السجلات كما أمكن قراءتها وقت التصدير، ومحتوى الدروس وملخصات الاختبارات ومعايير التقييم ومصادر Mermaid المتاحة، وملخصات القوالب المرجعية، ومسودات Markdown التعليمية في `resources/project-drafts/` وقوالب محاضرات الإنتاج في `resources/production-worksheets/`، والنصوص الأصلية للبرومبتات والتخصيصات اليدوية المحفوظة.',
+      '',
+      PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS,
+      PROMPT_ARCHIVE_KEEP_TEXT,
       '',
       '## من وين تبدأ بعد فك الضغط؟',
       '',
@@ -1248,6 +1256,7 @@ export function buildLearningExportFiles(
       packageSchemaVersion: 1,
       generatedAt: snapshot.generatedAt,
       scope: snapshot.scope,
+      promptDataScope: promptArchiveScope('personal'),
       recordsStatus: hasUnavailableStorage ? 'partial-or-unconfirmed' : 'readable-from-current-browser',
       recordStorageStatus: snapshot.storageStatus,
       fileCount: files.length + 1,

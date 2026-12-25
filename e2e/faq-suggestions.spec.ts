@@ -891,3 +891,23 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('FAQ prompt archive scope links to the shareable option without downloading private data', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  let downloads = 0;
+  page.on('download', () => downloads++);
+  await page.goto('/faq');
+  const search = page.getByRole('searchbox', { name: 'ابحث في الأسئلة الشائعة' });
+  await search.fill('متغيرات البرومبت');
+  const question = page.locator('#faq-question-course-archive');
+  await expect(question).toBeVisible();
+  await question.press('Enter');
+  const answer = question.locator('..');
+  await expect(answer).toContainText(/الحزمتان لا تضمّان قيم حقول المتغيرات.*مولّد الباك إند.*المسودات غير المحفوظة/);
+  await expect(answer).toContainText('نزّل النص المعدّل (خاص)');
+  await answer.getByRole('link', { name: 'انتقل لخيار مواد المسار فقط', exact: true }).press('Enter');
+  await expect(page).toHaveURL('/dashboard#course-materials-download');
+  await expect(page.locator('#course-materials-download')).toBeFocused();
+  await expect(page.getByRole('button', { name: 'تنزيل مواد المسار فقط', exact: true })).toHaveAccessibleDescription(/بدون سجلاتك أو تخصيصاتك أو قيم حقول مشروعك/);
+  expect(downloads).toBe(0);
+});

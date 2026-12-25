@@ -1,3 +1,4 @@
+import { PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS, PROMPT_ARCHIVE_KEEP_TEXT, promptArchiveScope } from './promptArchiveScope';
 import { AGENT_TASK_PRINT_FILENAME, renderAgentTaskPrintSheet } from './agentTaskPrintSheet';
 import { LAB_EVIDENCE_PRINT_FILENAME, renderLabEvidencePrintSheet } from './labEvidencePrintSheet';
 import { STANDALONE_FRAMEWORK_LABS, standaloneFrameworkLab, standaloneFrameworkLabArchivePath } from '@/src/data/standaloneFrameworkLabs';
@@ -207,6 +208,8 @@ test('course-only files are authored resources with no learner-record paths or m
   assert.ok(files.every(file => /^(README\.md$|index\.html$|manifest\.json$|course\/|prompts\/original\/|resources\/)/.test(file.path)));
   const manifest = JSON.parse(readTextFile(files, 'manifest.json'));
   assert.equal(manifest.scope, 'course-materials-only');
+  assert.deepEqual(manifest.promptDataScope, promptArchiveScope('materials'));
+  assert.equal(manifest.promptDataScope.savedManualCustomizations, 'not-exported');
   assert.equal(manifest.fileCount, files.length);
   assert.deepEqual(manifest.files, files.map(file => file.path));
   assert.equal('recordsStatus' in manifest, false);
@@ -216,6 +219,7 @@ test('course-only files are authored resources with no learner-record paths or m
   assert.match(readTextFile(files, 'index.html'), /href="course\/topics\/user-flow-modeling\/lesson\.html"/);
   assert.match(readme, /prompts\/original\//);
   assert.match(readme, /ليست نسخة لاستيراد التقدّم أو مزامنته/);
+  assert.ok(readme.includes(PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS));
   const availability = JSON.parse(readTextFile(files, 'resources/availability-manifest.json'));
   assert.equal('savedCustomizationsWithUnavailableSource' in availability, false);
 });
@@ -233,6 +237,9 @@ test('empty learner snapshot produces accurate zero-activity records and honest 
   const files = buildLearningExportFiles(snapshot(), [topic], [learningContent()], PROMPT_LIBRARY, REFERENCE_TEMPLATES);
   const manifest = JSON.parse(readTextFile(files, 'manifest.json'));
   assert.equal(manifest.recordsStatus, 'readable-from-current-browser');
+  assert.deepEqual(manifest.promptDataScope, promptArchiveScope('personal'));
+  assert.equal(manifest.promptDataScope.savedManualCustomizations, 'included-if-readable');
+  for (const part of [PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS, PROMPT_ARCHIVE_KEEP_TEXT]) assert.ok(readTextFile(files, 'README.md').includes(part));
   assert.equal(manifest.recordStorageStatus.quizAttempts, 'available');
   assert.equal(manifest.recordStorageStatus.practicalAssessments, 'available');
   assert.equal(manifest.recordStorageStatus.checklists, 'available');
@@ -246,6 +253,7 @@ test('empty learner snapshot produces accurate zero-activity records and honest 
   assert.deepEqual(records.promptCustomizations, {});
 
   const summary = readTextFile(files, 'learner-data/activity-summary.md');
+  assert.ok(summary.includes(PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS));
   assert.match(summary, /الموضوعات التي زرتها مؤخرًا: 0 معرّفًا/);
   assert.match(summary, /الموضوعات المفضلة: 0 معرّفًا/);
   assert.match(summary, /محاولات الاختبار المسجلة: 0/);

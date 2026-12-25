@@ -1,3 +1,6 @@
+import { PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS, PROMPT_ARCHIVE_KEEP_TEXT, promptArchiveScope } from '../src/lib/promptArchiveScope';
+import { BACKEND_PROMPT_PROJECT_KEY } from '../src/lib/backendPromptProjectStorage';
+import { LEARNER_PROFILE_STORAGE_KEY, PROMPT_VARIABLES_STORAGE_KEY } from '../src/lib/promptVariables';
 import { AGENT_TASK_PRINT_FILENAME, renderAgentTaskPrintSheet } from '../src/lib/agentTaskPrintSheet';
 import { NEXT_LAYOUT_SOURCE_PACK, NEXT_LAYOUT_SOURCE_README } from '../src/data/buildLabSourcePacks';
 import { STANDALONE_COMPOSE_LAB, standaloneComposeLabArchivePath } from '../src/data/standaloneComposeLab';
@@ -324,6 +327,13 @@ test.describe('Learner dashboard and export', () => {
     await page.goto('/dashboard');
     const exportButton = page.getByTestId('learning-export');
     await expect(exportButton).toHaveAccessibleDescription(/تخصيصات البرومبت.*تفاصيل مشروعك.*مش مزامنة أو استعادة.*راجع الملف قبل المشاركة/);
+    await expect(exportButton).toHaveAccessibleDescription(/الحزمتان لا تضمّان قيم حقول المتغيرات المشتركة أو الخاصة بالبرومبت.*مولّد الباك إند.*المسودات غير المحفوظة/);
+    await expect(page.locator('#learning-export-generated-text')).toHaveText(PROMPT_ARCHIVE_KEEP_TEXT);
+    const promptLibrary = page.getByRole('link', { name: 'افتح مكتبة البرومبتات', exact: true });
+    const backend = page.getByRole('link', { name: 'افتح مولّد الباك إند', exact: true });
+    await expect(promptLibrary).toHaveAttribute('href', '/prompts');
+    await expect(backend).toHaveAttribute('href', '/prompts#backend-generator');
+    for (const link of [promptLibrary, backend]) expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     const info = page.getByText('شو جوّا حزمة التعلّم؟', { exact: true });
     const details = info.locator('..');
     await expect(details).not.toHaveAttribute('open', '');
@@ -342,7 +352,22 @@ test.describe('Learner dashboard and export', () => {
     const privatePromptMarker = 'PRIVATE-COURSE-ONLY-PROMPT-673';
     const privateRecordMarker = 'private-course-only-bookmark-217';
     const privateQuizMarker = 'private-course-only-attempt-780';
-    await page.addInitScript(({ privatePromptMarker, privateRecordMarker, privateQuizMarker }) => {
+    const privateSharedMarker = 'PRIVATE-SHARED-VAR-629';
+    const privateOverrideMarker = 'PRIVATE-PROMPT-OVERRIDE-823';
+    const privateBackendMarker = 'PRIVATE-BACKEND-FIELD-091';
+    const privateDraftMarker = 'PRIVATE-UNSAVED-DRAFT-509';
+    const excludedKeys = [LEARNER_PROFILE_STORAGE_KEY, PROMPT_VARIABLES_STORAGE_KEY, BACKEND_PROMPT_PROJECT_KEY];
+    await page.addInitScript(({ privatePromptMarker, privateRecordMarker, privateQuizMarker, privateSharedMarker, privateOverrideMarker, privateBackendMarker, excludedKeys }) => {
+      localStorage.setItem(excludedKeys[0], JSON.stringify({ projectName: privateSharedMarker }));
+      localStorage.setItem(excludedKeys[1], JSON.stringify({ 'prompt-01-grill-me-product-discovery': { focusTopic: privateOverrideMarker } }));
+      localStorage.setItem(excludedKeys[2], JSON.stringify({ projectName: privateBackendMarker }));
+      const excludedReads: string[] = [];
+      Reflect.set(window, 'archiveExcludedReads', excludedReads);
+      const originalRead = Storage.prototype.getItem;
+      Storage.prototype.getItem = function(key) {
+        if (excludedKeys.includes(key)) excludedReads.push(key);
+        return originalRead.call(this, key);
+      };
       localStorage.setItem('engineering_guide_bookmarks', JSON.stringify(['project-idea-mvp', privateRecordMarker]));
       localStorage.setItem('ai-agents-quiz-attempts-v1', JSON.stringify({
         schemaVersion: 1,
@@ -367,10 +392,22 @@ test.describe('Learner dashboard and export', () => {
           },
         },
       }));
-    }, { privatePromptMarker, privateRecordMarker, privateQuizMarker });
+    }, { privatePromptMarker, privateRecordMarker, privateQuizMarker, privateSharedMarker, privateOverrideMarker, privateBackendMarker, excludedKeys });
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto('/dashboard');
     await expect(page.getByRole('button', { name: 'تنزيل الحزمة مع سجلاتي', exact: true })).toBeVisible();
+    const promptTab = await page.context().newPage();
+    await promptTab.goto('/prompts/prompt-01-grill-me-product-discovery');
+    const promptPanel = promptTab.getByRole('region', { name: 'نص البرومبت وأدواته' });
+    await promptPanel.getByRole('button', { name: /^تخصيص بالمتغيرات/ }).press('Enter');
+    const privatePreview = promptPanel.locator('pre').last();
+    await expect(privatePreview).toContainText(privateSharedMarker);
+    await expect(privatePreview).toContainText(privateOverrideMarker);
+    const [exactPrivateFile] = await Promise.all([promptTab.waitForEvent('download'), promptPanel.getByRole('button', { name: 'نزّل النص المعدّل (خاص)' }).press('Enter')]);
+    expect(exactPrivateFile.suggestedFilename()).toBe('prompt-01-grill-me-product-discovery-private.txt');
+    expect(readFileSync(await exactPrivateFile.path(), 'utf8')).toBe(await privatePreview.textContent());
+    await promptPanel.getByRole('button', { name: 'تخصيصي', exact: true }).press('Enter');
+    await promptPanel.getByRole('textbox', { name: /تخصيص منفصل/ }).fill(privateDraftMarker);
     const materials = page.getByRole('button', { name: 'تنزيل مواد المسار فقط', exact: true });
     await expect(materials).toBeEnabled();
     await expect(materials).toHaveAccessibleDescription(/بدون سجلاتك أو تخصيصاتك/);
@@ -415,6 +452,8 @@ test.describe('Learner dashboard and export', () => {
     });
     const manifest = JSON.parse(publicFiles.get('manifest.json')!);
     expect(manifest.scope).toBe('course-materials-only');
+    expect(manifest.promptDataScope).toEqual(promptArchiveScope('materials'));
+    expect(publicFiles.get('README.md')).toContain(PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS);
     expect(manifest.files).toEqual([...publicFiles.keys()]);
     expect([...publicFiles.keys()].some(path => path.startsWith('learner-data/') || path.startsWith('prompts/customiz'))).toBe(false);
     expect([...publicFiles.values()].join('')).not.toContain(privatePromptMarker);
@@ -425,6 +464,29 @@ test.describe('Learner dashboard and export', () => {
 
     const personalFiles = await downloadDashboardArchive(page);
     expect(personalFiles.get('prompts/customized/prompt-01-grill-me-product-discovery.txt')).toBe(privatePromptMarker);
+    expect(JSON.parse(personalFiles.get('manifest.json')!).promptDataScope).toEqual(promptArchiveScope('personal'));
+    expect(personalFiles.get('README.md')).toContain(PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS);
+    expect(personalFiles.get('README.md')).toContain(PROMPT_ARCHIVE_KEEP_TEXT);
+    expect(personalFiles.get('learner-data/activity-summary.md')).toContain(PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS);
+    for (const files of [publicFiles, personalFiles]) {
+      for (const marker of [privateSharedMarker, privateOverrideMarker, privateBackendMarker, privateDraftMarker]) {
+        expect([...files.values()].join('')).not.toContain(marker);
+      }
+    }
+    expect(await page.evaluate(() => Reflect.get(window, 'archiveExcludedReads'))).toEqual([]);
+    await expect(promptPanel.getByRole('textbox', { name: /تخصيص منفصل/ })).toHaveValue(privateDraftMarker);
+    await promptTab.close();
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    const backendTab = await page.context().newPage();
+    await backendTab.goto('/prompts#backend-generator');
+    const backendName = backendTab.getByRole('textbox', { name: 'اسم المشروع', exact: true });
+    await expect(backendName).toHaveValue(privateBackendMarker);
+    const backendPreview = backendTab.locator('#backend-generator pre code').first();
+    await expect(backendPreview).toContainText(privateBackendMarker);
+    await backendTab.getByRole('button', { name: 'نسخ البرومبت 1', exact: true }).press('Enter');
+    await expect(backendTab.getByRole('status', { name: 'حالة نسخ البرومبت 1', exact: true })).toContainText('تم نسخ النص');
+    expect(await backendTab.evaluate(() => navigator.clipboard.readText())).toBe(await backendPreview.textContent());
+    await backendTab.close();
     expect(personalFiles.get('learner-data/records.json')).toContain(privateRecordMarker);
     expect(personalFiles.get('learner-data/records.json')).toContain(privateQuizMarker);
     expect(personalFiles.get('learner-data/records.json')).toContain(privatePromptMarker);
