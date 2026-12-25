@@ -405,7 +405,10 @@ export function createPromptVariablesStore(getStorage: () => StorageLike) {
         const profileValue = (profile as unknown as Record<string, string>)[variable.key];
         values[variable.key] = profileValue ?? variable.defaultValue;
       } else {
-        values[variable.key] = overrides[variable.key] ?? variable.defaultValue;
+        // Other tabs may have written older or malformed local storage.
+        // Read only actual strings (including intentionally empty values).
+        const override = overrides[variable.key];
+        values[variable.key] = typeof override === 'string' ? override : variable.defaultValue;
       }
     });
 

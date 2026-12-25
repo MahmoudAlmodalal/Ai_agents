@@ -15,6 +15,8 @@ import {
   getBrowserPromptVariablesStore,
   getPromptVariableSchema,
   hasDedicatedVariableSchema,
+  LEARNER_PROFILE_STORAGE_KEY,
+  PROMPT_VARIABLES_STORAGE_KEY,
   PROMPT_VARIABLES_CHANGE_EVENT,
 } from '@/src/lib/promptVariables';
 
@@ -161,9 +163,24 @@ export function PromptCopyPanel({
       setVariableValues({ ...next.values, ...unsavedVariables.current });
     };
 
+    const onStorage = (event: StorageEvent) => {
+      // Read only the two localStorage namespaces (or a deliberate clear).
+      // Never write in response to a storage event; preserve pending edits in
+      // this tab even if another tab saved that same field.
+      if (event.key !== null && event.key !== LEARNER_PROFILE_STORAGE_KEY && event.key !== PROMPT_VARIABLES_STORAGE_KEY) return;
+      try {
+        if (event.storageArea !== window.localStorage) return;
+      } catch {
+        return;
+      }
+      onVarsChange();
+    };
+
     window.addEventListener(PROMPT_VARIABLES_CHANGE_EVENT, onVarsChange);
+    window.addEventListener('storage', onStorage);
     return () => {
       window.removeEventListener(PROMPT_VARIABLES_CHANGE_EVENT, onVarsChange);
+      window.removeEventListener('storage', onStorage);
     };
   }, [promptSlug, titleAr]);
 
@@ -564,9 +581,11 @@ export function PromptCopyPanel({
             <p className="mt-1 text-xs leading-6 text-slate-300">
               المعاينة بتتحدّث مع كل تعديل. القيم الجاهزة أمثلة من القالب، مش معلومات عن مشروعك. راجع النص قبل النسخ: الخانة الفارغة بتستخدم مثال القالب بدل ما تحذف السطر. لو بدك تشيل السطر، انقل النص للتخصيص الحر.
             </p>
+            <p className="mt-1 text-xs leading-6 text-slate-300">المدخلات المحفوظة بتتحدّث كمان في تبويبات هذا الموقع بنفس المتصفح؛ الحقول الخاصة بتضل لنفس البرومبت. ما في مزامنة بين الأجهزة.</p>
             {hasUnsavedVariables && <div className="mt-2 rounded-lg border border-amber-500/50 p-2 text-xs leading-6 text-amber-200">
               <p role="alert">تعذّر حفظ بعض المدخلات. تعديلاتك ظاهرة في المعاينة، لكن ممكن تختفي بعد إعادة التحميل. انسخ النص إذا بدك تحتفظ فيه.</p>
-              <button type="button" onClick={retryVariableSaves} className="mt-2 min-h-[44px] rounded-md border border-current px-3 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">
+              <p id="prompt-variable-retry-scope" className="mt-1">إعادة المحاولة تحفظ قيمك غير المحفوظة في هذا التبويب، وقد تستبدل قيمة حُفظت في تبويب آخر لنفس الخانة.</p>
+              <button type="button" onClick={retryVariableSaves} aria-describedby="prompt-variable-retry-scope" className="mt-2 min-h-[44px] rounded-md border border-current px-3 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">
                 أعد محاولة حفظ المدخلات
               </button>
             </div>}

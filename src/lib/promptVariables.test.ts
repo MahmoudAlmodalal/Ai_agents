@@ -216,3 +216,16 @@ test('intentional blank shared values survive other edits and rereading without 
   assert.ok(built.includes(DEFAULT_PROJECT_PROFILE.projectName), 'preview still uses the documented example');
   assert.ok(built.includes('new summary'));
 });
+
+test('non-string prompt overrides cannot break a preview reread and are not rewritten', () => {
+  const slug = 'prompt-16-project-specific-stitch-master-prompt-generator';
+  const raw = JSON.stringify({ [slug]: { representativeScreen: 12, visualDirection: '', primaryActions: { invalid: true } } });
+  const storage = createMockStorage({ 'ai-agents-prompt-vars-v1': raw });
+  const store = createPromptVariablesStore(() => storage);
+  const { schema, values } = store.getEffectiveVariables(slug, 'Stitch');
+  assert.equal(values.representativeScreen, schema.variables.find(v => v.key === 'representativeScreen')!.defaultValue);
+  assert.equal(values.visualDirection, '');
+  assert.equal(values.primaryActions, schema.variables.find(v => v.key === 'primaryActions')!.defaultValue);
+  assert.doesNotThrow(() => store.buildPrompt(slug, 'Stitch', 'Act as a Google Stitch Prompt Engineer.\nRead PRD, UX_BLUEPRINT.md, SCREEN_INVENTORY.md and approved branding.'));
+  assert.equal(storage.getItem('ai-agents-prompt-vars-v1'), raw);
+});
