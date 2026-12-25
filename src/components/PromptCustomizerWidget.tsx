@@ -13,6 +13,7 @@ import {
 } from '@/src/lib/promptCustomizer';
 import {
   Copy,
+  Download,
   Check,
   RotateCcw,
   Sparkles,
@@ -56,6 +57,7 @@ function ignoreRepeatedDialogEnter(event: React.KeyboardEvent<HTMLElement>) {
 
 export function PromptCustomizerWidget() {
   const [variables, setVariables] = useState<ProjectVariables>(BORROWHUB_PRESET);
+  const [downloadFeedback, setDownloadFeedback] = useState<{ promptId: string; filename: string; outcome: 'requested' | 'error' } | null>(null);
   const [copyStatus, setCopyStatus] = useState<{ promptId: string; outcome: 'copied' | 'manual' | 'selected' } | null>(null);
   const copyAttempt = useRef(0);
   const clipboardInFlight = useRef(false);
@@ -125,6 +127,7 @@ export function PromptCustomizerWidget() {
 
   const updateProject = (updated: ProjectVariables) => {
     clearCopyFeedback();
+    setDownloadFeedback(null);
     setVariables(updated);
     const result = projectStorage.save(updated);
     setStorageStatus(result === 'saved' ? 'normal' : result);
@@ -155,6 +158,7 @@ export function PromptCustomizerWidget() {
     setStorageStatus(result);
     if (result === 'cleared') {
       clearCopyFeedback();
+      setDownloadFeedback(null);
       setVariables(BORROWHUB_PRESET);
     }
   };
@@ -180,6 +184,31 @@ export function PromptCustomizerWidget() {
       setPendingPromptId(null);
     }
   };
+
+  function requestPrivateDownload(promptId: string, filename: string, rendered: string) {
+    if (!projectReady || !rendered.trim()) return;
+    let url: string | undefined;
+    try {
+      url = URL.createObjectURL(new Blob([rendered], { type: 'text/plain;charset=utf-8' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.append(link);
+      try {
+        link.click();
+        setDownloadFeedback({ promptId, filename, outcome: 'requested' });
+      } finally {
+        link.remove();
+      }
+    } catch {
+      setDownloadFeedback({ promptId, filename, outcome: 'error' });
+    } finally {
+      if (url) {
+        const downloadUrl = url;
+        window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 3000);
+      }
+    }
+  }
 
   const togglePromptExpand = (id: string) => {
     clearCopyFeedback();
@@ -242,7 +271,7 @@ export function PromptCustomizerWidget() {
       </div>
 
       <p id={`${fieldPrefix}-project-storage-scope`} className="mb-3 text-xs leading-6 text-[var(--text-muted)]">
-        حقول هالمولّد بتنحفظ تلقائيًا بهالمتصفح فقط. اختيار مثال بغيّر الحقول، أما نسخ البرومبت فما بغيّرها. بعد تأكيد «إعادة تعيين»، بتنمسح نسخة المولّد المحلية وبترجع حقول مثال BorrowHub. حقول هذا المولّد مش ضمن حزم ZIP. للاحتفاظ بالنص المولّد، انسخه إلى ملف خاص بنفسك.
+        حقول هالمولّد بتنحفظ تلقائيًا بهالمتصفح فقط. اختيار مثال بغيّر الحقول، أما نسخ البرومبت فما بغيّرها. بعد تأكيد «إعادة تعيين»، بتنمسح نسخة المولّد المحلية وبترجع حقول مثال BorrowHub. حقول هذا المولّد مش ضمن حزم ZIP. للاحتفاظ بالنص المولّد، افتح معاينة البرومبت المطلوب واضغط «نزّل كملف خاص». التنزيل ما بيغيّر حقولك، وما بيضيف الملف لحزم ZIP.
       </p>
       <dialog ref={replacementDialog} onClose={closeReplacement} onKeyDownCapture={ignoreRepeatedDialogEnter} aria-labelledby={`${fieldPrefix}-preset-title`} aria-describedby={`${fieldPrefix}-preset-description`}
         className="m-auto w-[calc(100%_-_2rem)] max-w-sm rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 text-start text-[var(--text-main)] backdrop:bg-black/60">
@@ -319,10 +348,13 @@ export function PromptCustomizerWidget() {
             const isReady = missingVariables.length === 0 && unreplacedTokens.length === 0;
             const isExpanded = expandedPrompts[template.id] ?? false;
             const panelId = `${fieldPrefix}-${template.id}`;
+            const filename = `backend-prompt-${String(template.number).padStart(2, '0')}-private.txt`;
+            const download = downloadFeedback?.promptId === template.id ? downloadFeedback : null;
 
             return (
               <div
                 key={template.id}
+                data-backend-prompt={template.number}
                 className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] overflow-hidden transition"
               >
                 {/* Accordion / Prompt Header */}
@@ -384,7 +416,7 @@ export function PromptCustomizerWidget() {
                     <button
                       type="button"
                       onClick={() => togglePromptExpand(template.id)}
-                      className="p-1.5 rounded-lg text-[var(--text-muted)] hover:bg-[var(--bg-card)] transition"
+                      className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--bg-card)] transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
                       aria-label={isExpanded ? 'إخفاء النص' : 'عرض النص'}
                       aria-expanded={isExpanded}
                       aria-controls={isExpanded ? panelId : undefined}
@@ -436,17 +468,26 @@ export function PromptCustomizerWidget() {
                       </div>
                     )}
 
-                    <div className="mt-3 flex items-center justify-between text-xs text-[var(--text-muted)]">
-                      <span>
-                        الحقول المطلوبة: {template.requiredVariables.map((v) => VARIABLE_PLACEHOLDERS[v].labelAr).join('، ')}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={event => copyToClipboard(template.id, rendered, event.currentTarget)}
-                        className="text-emerald-400 hover:underline font-bold"
-                      >
-                        نسخ هذا البرومبت
-                      </button>
+                    <div className="mt-3 space-y-2 text-xs text-[var(--text-muted)]">
+                      <p>الحقول المطلوبة: {template.requiredVariables.map((v) => VARIABLE_PLACEHOLDERS[v].labelAr).join('، ')}</p>
+                      <p id={panelId + '-private-download-help'} className="leading-6">
+                        الملف فيه النص الظاهر حاليًا كما هو، وقد يتضمّن تفاصيل مشروعك الخاصة. راجعه قبل المشاركة. {isReady ? 'التنزيل لا يثبت تنفيذ البرومبت أو صحة المشروع.' : 'النص لسه فيه حقول أو رموز غير مكتملة؛ التنزيل لا يكملها.'} اسم الملف: <bdi dir="ltr" className="[overflow-wrap:anywhere]">{filename}</bdi>.
+                      </p>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button type="button" onClick={() => requestPrivateDownload(template.id, filename, rendered)}
+                          disabled={!projectReady || !rendered.trim()} aria-label={`نزّل البرومبت ${template.number} كملف خاص`} aria-describedby={panelId + '-private-download-help'}
+                          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] disabled:opacity-60">
+                          <Download className="h-4 w-4 shrink-0" aria-hidden="true" /> نزّل كملف خاص
+                        </button>
+                        <button type="button" onClick={event => copyToClipboard(template.id, rendered, event.currentTarget)}
+                          aria-disabled={pendingPromptId !== null || undefined}
+                          className="min-h-[44px] rounded-lg px-2 text-[var(--primary)] hover:underline font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] aria-disabled:opacity-60">
+                          نسخ هذا البرومبت
+                        </button>
+                      </div>
+                      <p role="status" aria-label={`حالة تنزيل البرومبت ${template.number}`} className={download ? 'leading-6' : 'sr-only'}>
+                        {download?.outcome === 'requested' ? <>طلبت تنزيل <bdi dir="ltr">{download.filename}</bdi>. تأكّد من اكتماله في قائمة تنزيلات المتصفح.</> : download?.outcome === 'error' ? 'تعذّر بدء التنزيل. النص لسه ظاهر؛ استخدم النسخ إذا بدك تحتفظ فيه.' : ''}
+                      </p>
                     </div>
                   </div>
                 )}
