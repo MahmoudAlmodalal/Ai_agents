@@ -486,7 +486,7 @@ test.describe('production offline bundles', () => {
     await saveCurrentTopic(page);
     const savedBundle = await activeBundle(page, slug);
     expect(savedBundle?.manifest.complete).toBe(true);
-    expect(savedBundle?.payload.contentVersion).toBe(5);
+    expect(savedBundle?.payload.contentVersion).toBe(6);
     await page.close();
     await context.setOffline(true);
     const fresh = await context.newPage();
@@ -502,7 +502,7 @@ test.describe('production offline bundles', () => {
     await disclosure.press('Enter');
     await expect(disclosure).toBeFocused();
     await expect(types).toContainText('لا تمسح حقلاً صالحاً');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '5');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '6');
 
     const patchExample = fresh.getByRole('region', { name: 'فحص التكامل: هل بقي الحقل الذي لم تعدّله؟' });
     await expect(patchExample).toContainText('المحاولة الثانية لم تُحفظ');
@@ -513,6 +513,11 @@ test.describe('production offline bundles', () => {
     await replay.locator('summary').press('Enter');
     await expect(replay.locator('details')).toContainText('المفتاح الجديد قد ينشئ عملية ثانية');
     await expect(replay.locator('pre code')).toContainText('same key + changed body: 409 | original remains');
+    const calendar=fresh.locator('#integration-calendar-form-proof').locator('..');
+    await calendar.locator('summary').press('Enter');
+    await expect(calendar.getByLabel('معاينة جسم النموذج المتوقعة')).toContainText('{"dueDate":"2027-01-03"}');
+    await expect(calendar.locator('pre code')).toContainText('dueDate: day.value');
+    await expect(calendar).toContainText('المثال يفترض صلاحية الرد التمثيلي');
   });
 
   test('reopens the aligned backend plan offline', async ({ page, context }) => {

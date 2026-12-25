@@ -36,6 +36,7 @@ export const TOPIC_DRAFTS_GROUP_B_15: Record<string, TopicDraft> = {
     sections: [
       { id: 'inputs', heading: 'العقد يربط الطرفين', body: 'المدخل مخرجا الموضوع 39 pg-setup/pg-check، ومخرجا المسار المختار من الموضوع 41 django-models/django-migration أو الموضوع 42 api-schemas/alembic-record، ومخرجا الموضوع 40 api-contract/api-layers، ومخرجا الموضوع 43 permission-matrix/auth-tests، ومخرجا الموضوع 44 service-map/invariant-evidence مع حالة تنفيذ الخادم الفعلية. أنشئ client صغيراً مطابقاً للطلب/الاستجابة، وافحص status قبل تحليل body. NEXT_PUBLIC_ يصل للمتصفح، فلا تضع فيه اعتماد قاعدة بيانات.' },
       { id: 'example', heading: 'مثال محلول: قائمة عناصر', body: 'GET /items مع 200 [] يعرض empty؛ 401 يتبع سياسة الدخول؛ network failure يعرض رسالة عامة. لا تسجل token أو stack trace للمستخدم.' },
+      { id: 'calendar-form-roundtrip', heading: 'اختبار اليوم التقويمي في نموذج الواجهة', body: 'إذا كان العقد يحدد dueDate يومًا فقط، املأ حقل التاريخ بقيمة النص الأصلية ولا تحوّله إلى لحظة UTC. قد يبدو عرض new Date صحيحًا في منطقة ويظهر اليوم السابق في أخرى. في نموذج تدريبي محلي افحص قيمة 2027-01-02 الأصلية ثم تعديلها إلى 2027-01-03 ومعاينة JSON وإفراغ الحقل. لحظة savedAt تُعرض وفق المنطقة المقصودة. سجّل نتيجة العرض والجسم المرسل والقراءة بعد الحفظ من الاختبار الحقيقي؛ المعاينة المحلية لا تثبت API أو حفظًا.' },
       { id: 'exercise', heading: 'برومبت ومصفوفة تكامل', body: 'برومبت: «طابق client مع العقد واختبر 200/empty/401/validation/network. افحص CORS وbundle بحثاً عن أسرار. لا تسم mock اتصالاً حقيقياً». سلّم matrix الرحلة إلى اختبارات full-stack.' },
       { id: 'field-vs-conflict', heading: 'اختبار خطأ حقل مقابل تعارض حالة', body: 'إذا سمّى العقد الحقل المخطئ، اربط به رسالة نصية وحافظ على بقية المدخلات. عند تعارض التوفر اعرض رسالة على مستوى الطلب ولا تعاود الإرسال تلقائياً. عدم وصول الرد ليس أحد هذين الرفضين.' },
       { id: 'uncertain-write', heading: 'تحقّق من الكتابة التي لم يصل ردها', body: 'انتهاء المهلة بعد POST لا يثبت فشل الحفظ؛ لا تكرر الكتابة تلقائيًا. اعرض حالة غير مؤكدة، وتحقق بقراءة من العقد، ولا تعاود الكتابة إلا إذا ثبت عدم تطبيقها أو كانت إعادة المحاولة آمنة بضمان الخادم الموثق.' },
@@ -88,5 +89,5 @@ export const TOPIC_DRAFTS_GROUP_B_15: Record<string, TopicDraft> = {
 export const LEARNING_CONTENT_GROUP_B_15: Record<string, TopicLearningContent> =
   buildGroupB(TOPIC_DRAFTS_GROUP_B_15, QUESTION_IDS_GROUP_B_15, VIDEO_CANDIDATES_GROUP_B_15);
 
-LEARNING_CONTENT_GROUP_B_15['frontend-backend-integration'].contentVersion = 5;
+LEARNING_CONTENT_GROUP_B_15['frontend-backend-integration'].contentVersion = 6;
 LEARNING_CONTENT_GROUP_B_15['full-stack-journey-testing'].contentVersion = 5;

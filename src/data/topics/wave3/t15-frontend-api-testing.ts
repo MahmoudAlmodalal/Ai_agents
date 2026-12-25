@@ -45,6 +45,51 @@ const response = await fetch(apiUrl, {
 // Decode the success or error shape documented for this endpoint.
 const outcome = await mapResponseUsingContract(response, endpointContract);`;
 
+const calendarFormLab = `<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Calendar date preview</title>
+<p>Browser zone: <span id="zone"></span></p>
+<p>Wrong day display: <span id="wrong"></span></p>
+<p>Saved instant locally: <span id="saved"></span></p>
+<label for="day">Due date</label>
+<input type="date" id="day" required>
+<button type="button" id="preview">Preview JSON</button>
+<p>Local preview (not saved):</p>
+<output id="result" aria-label="Local preview"></output>
+<script>
+  // A synthetic, already validated API response.
+  const fixture = {
+    dueDate: "2027-01-02",
+    savedAt: "2027-01-02T00:30:00+02:00"
+  };
+  const byId = id => document.getElementById(id);
+  const formatDay = new Intl.DateTimeFormat("en-GB", {
+    year: "numeric", month: "2-digit", day: "2-digit"
+  });
+  const formatInstant = new Intl.DateTimeFormat("en-GB", {
+    year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+  });
+  byId("zone").textContent = formatDay.resolvedOptions().timeZone;
+  // Deliberately wrong: treating a day as UTC midnight.
+  byId("wrong").textContent =
+    formatDay.format(new Date(fixture.dueDate));
+  // Correct for an instant: format it in the viewer's zone.
+  byId("saved").textContent =
+    formatInstant.format(new Date(fixture.savedAt));
+  // A calendar day stays a string, not a Date instant.
+  byId("day").value = fixture.dueDate;
+  byId("preview").addEventListener("click", () => {
+    const day = byId("day");
+    byId("result").textContent = day.checkValidity()
+      ? JSON.stringify({ dueDate: day.value })
+      : "Date required";
+  });
+</script>
+</html>`;
+
 const fetchStatusLab = `import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { once } from "node:events";
@@ -223,6 +268,26 @@ export const topic45FrontendApiHtml = `
     <p class="leading-8 text-[var(--text-muted)]">وثيقة OpenAPI أو Swagger مفيدة لاكتشاف العقد، لكنها لا تثبت وحدها أن الخادم الذي يعمل يطابق الوثيقة. افحص إصدار العقد والتنفيذ الفعلي وبيئة الاختبار؛ لا تستخدم ردًا التقطته من بيانات تمثيلية على أنه رد الخادم.</p>
     ${copyableCode(contractWorksheet, 'نسخ ورقة مطابقة عقد API', 'قالب توثيق العقد · غيّر العناصر الوصفية وفق عقد مشروعك')}
   </div>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="integration-calendar-form-proof">
+    <h4 id="integration-calendar-form-proof" class="text-lg font-black">اختبر النموذج: هل تغيّر يوم الموعد في المتصفح؟</h4>
+    <p class="mt-2 leading-7">في موضوع 40 فرّقنا بين اليوم التقويمي ولحظة الحفظ. هون الرد التدريبي يحتوي <code dir="ltr">dueDate</code> بقيمة <bdi dir="ltr"><code>2027-01-02</code></bdi> و<code dir="ltr">savedAt</code> بقيمة <bdi dir="ltr"><code class="break-all">2027-01-02T00:30:00+02:00</code></bdi>. لو حوّلنا اليوم إلى <code dir="ltr">new Date("2027-01-02")</code> ثم عرضناه بتوقيت المتصفح، نكون افترضنا لحظة عند منتصف الليل UTC، وقد يظهر يوم سابق.</p>
+    <p class="mt-2 leading-7">انسخ المقطع كاملًا إلى ملف جديد <code dir="ltr">calendar_form.html</code> وافتحه في متصفحك. هذا نموذج محلي يملأ حقل التاريخ مباشرة بالقيمة الأصلية، ويعرض لحظة الحفظ بتوقيت المتصفح. زر المعاينة يبني JSON فقط ولا يرسل شيئًا. جرّب التاريخ الأصلي ثم غيّره إلى <bdi dir="ltr"><code>2027-01-03</code></bdi> واضغط المعاينة مرة ثانية.</p>
+    ${copyableCode(calendarFormLab, 'نسخ نموذج التاريخ المحلي', 'HTML · calendar_form.html')}
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">قارن النتائج المتوقعة في منطقتين</summary>
+      <div class="mt-2 grid gap-2 sm:grid-cols-2">
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-2"><strong dir="ltr" class="block break-all text-left">America/Los_Angeles</strong><p class="mt-1 text-sm leading-7">العرض الخاطئ لليوم: <bdi dir="ltr"><code>01/01/2027</code></bdi> · لحظة الحفظ: <bdi dir="ltr"><code>01/01/2027 14:30</code></bdi>.</p></div>
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-2"><strong dir="ltr" class="block break-all text-left">Asia/Tokyo</strong><p class="mt-1 text-sm leading-7">العرض الخاطئ للنوع: <bdi dir="ltr"><code>02/01/2027</code></bdi> (مصادفةً نفس اليوم) · لحظة الحفظ: <bdi dir="ltr"><code>02/01/2027 07:30</code></bdi>.</p></div>
+      </div>
+      <p class="mt-2 leading-7">قيمة الحقل قبل التعديل ومعاينة JSON الأصلية يجب أن تبقيا بنفس اليوم في المنطقتين. بعد اختيار اليوم الثالث، المعاينة تصبح القيمة المعدّلة؛ بعد إفراغ الحقل المطلوب يجب أن تظهر رسالة <code dir="ltr">Date required</code> بدل JSON.</p>
+      <pre dir="ltr" class="mt-2 whitespace-pre-wrap break-words text-left text-sm leading-6" aria-label="معاينة جسم النموذج المتوقعة">{"dueDate":"2027-01-02"}
+{"dueDate":"2027-01-03"}
+Date required</pre>
+    </details>
+    <p class="mt-3 text-sm leading-7">اختبر في مشروعك قيمة الرد، قيمة الحقل، الجسم المرسل فعلًا، والقراءة التالية في منطقتين مختلفتين. إذا نجح العرض في منطقتك فقط، فهذا لا يثبت صحة النوع. المثال يفترض صلاحية الرد التمثيلي ويختبر العرض والمعاينة فقط، لا API أو حفظًا أو صلاحيات. المنطقة المعروضة هنا منطقة المشاهد؛ إذا احتاج المشروع منطقة عمل محددة، وثّقها. <a href="/learn/backend-architecture-api-contracts#api-calendar-date-proof" class="underline">ارجع لعقد التاريخ في الموضوع 40</a> · <a href="https://tc39.es/ecma262/multipage/numbers-and-dates.html#sec-date.parse" class="underline">مرجع ECMAScript لتحليل التاريخ</a> · <a href="https://html.spec.whatwg.org/multipage/input.html#date-state-(type=date)" class="underline">مرجع حقل التاريخ في HTML</a>.</p>
+    <!-- reader-example-return:integration-calendar-form-proof -->
+  </section>
 
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">2. الجلسة وإثبات الهوية والصلاحية مفاهيم مختلفة</h3>
@@ -607,7 +672,7 @@ export const t15Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist'],
     diagramCount: 0,
     promptCount: 0,
-    codeSnippetCount: 4,
+    codeSnippetCount: 5,
     checklistCount: 7,
     readingTimeMinutes: calculateReadingTime(topic45FrontendApiHtml),
     htmlContent: topic45FrontendApiHtml,
