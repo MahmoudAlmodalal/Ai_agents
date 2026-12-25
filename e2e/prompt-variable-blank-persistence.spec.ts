@@ -1,6 +1,6 @@
 import { expect, test, type Locator } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { DEFAULT_PROJECT_PROFILE, getPromptVariableSchema, LEARNER_PROFILE_STORAGE_KEY, PROMPT_VARIABLES_STORAGE_KEY } from '../src/lib/promptVariables';
+import { DEFAULT_PROJECT_PROFILE, getPromptVariableSchema, PILOT_PROMPT_SCHEMAS, LEARNER_PROFILE_STORAGE_KEY, PROMPT_VARIABLES_STORAGE_KEY } from '../src/lib/promptVariables';
 
 const slug = 'prompt-01-grill-me-product-discovery';
 const stitch = 'prompt-16-project-specific-stitch-master-prompt-generator';
@@ -91,3 +91,72 @@ test('multiple intentionally blank shared and local prompt variables stay blank 
   await expect(preview).toHaveText(exact);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+for (const sampleSlug of [...Object.keys(PILOT_PROMPT_SCHEMAS), 'prompt-02-generate-prd-after-grill-me']) {
+  test('exact empty-variable examples agree with first load and reset: ' + sampleSlug, async ({ page, context }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.goto('/prompts/' + sampleSlug);
+    const panel = page.getByRole('region', { name: 'نص البرومبت وأدواته' });
+    const switcher = panel.getByRole('button', { name: /^تخصيص بالمتغيرات/ });
+    await expect(switcher).toBeEnabled();
+    await switcher.press('Enter');
+    const preview = panel.locator('pre').last();
+    const definitions = getPromptVariableSchema(sampleSlug).variables;
+    const fields = definitions.map(v => panel.getByLabel(v.label, { exact: true }));
+    const baseline = (await preview.textContent())!;
+    for (const [i, field] of fields.entries()) {
+      const definition = definitions[i];
+      const example = definition.defaultValue;
+      const fallback = panel.locator('#prompt-var-' + sampleSlug + '-' + definition.key + '-empty');
+      await expect(field).toHaveValue(example);
+      expect(baseline).toContain(example);
+      await field.fill('قيمة تدريبية خاصة ' + definition.key);
+      await expect(preview).toContainText('قيمة تدريبية خاصة ' + definition.key);
+      await field.fill(i % 2 ? '   ' : '');
+      await expect(field).toHaveValue(i % 2 ? '   ' : '');
+      await expect(fallback.locator('bdi')).toHaveText(example);
+      await expect(field).toHaveAccessibleDescription(/هذه الخانة فارغة؛ المعاينة تستخدم مثال القالب/);
+      expect(await fallback.locator('bdi').textContent()).toBe(example);
+      await expect.poll(() => preview.textContent()).toBe(baseline);
+    }
+
+    const stored = () => page.evaluate(({ profile, overrides, slug }) => ({
+      global: JSON.parse(localStorage.getItem(profile) ?? '{}'),
+      local: JSON.parse(localStorage.getItem(overrides) ?? '{}')[slug] ?? {},
+      manual: localStorage.getItem('ai-agents-prompt-customizations-v1'),
+    }), { profile: LEARNER_PROFILE_STORAGE_KEY, overrides: PROMPT_VARIABLES_STORAGE_KEY, slug: sampleSlug });
+    const before = await stored();
+    for (const [i, definition] of definitions.entries()) {
+      expect((definition.isGlobal ? before.global : before.local)[definition.key]).toBe(i % 2 ? '   ' : '');
+    }
+    await panel.getByRole('button', { name: 'نسخ البرومبت المخصص', exact: true }).press('Enter');
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(baseline);
+    const [file] = await Promise.all([page.waitForEvent('download'), panel.getByRole('button', { name: 'نزّل النص المعدّل (خاص)' }).press('Enter')]);
+    expect(await readFile(await file.path(), 'utf8')).toBe(baseline);
+    expect(await stored()).toEqual(before);
+    await page.reload();
+    await expect(switcher).toBeEnabled();
+    await switcher.press('Enter');
+    for (const [i, field] of fields.entries()) await expect(field).toHaveValue(i % 2 ? '   ' : '');
+    await expect.poll(() => preview.textContent()).toBe(baseline);
+    expect(await stored()).toEqual(before);
+    const reset = panel.getByRole('button', { name: 'إعادة ضبط مدخلات هذا البرومبت', exact: true });
+    if (definitions.some(v => !v.isGlobal)) {
+      await reset.press('Enter');
+      await panel.getByRole('button', { name: 'رجّع الخانات الخاصة', exact: true }).press('Enter');
+      await expect(reset).toBeFocused();
+      for (const [i, field] of fields.entries()) {
+        await expect(field).toHaveValue(definitions[i].isGlobal ? (i % 2 ? '   ' : '') : definitions[i].defaultValue);
+      }
+      await expect.poll(() => preview.textContent()).toBe(baseline);
+      const after = await stored();
+      expect(after.global).toEqual(before.global);
+      expect(after.local).toEqual({});
+      expect(after.manual).toBe(before.manual);
+    } else {
+      await expect(reset).toHaveCount(0);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  });
+}

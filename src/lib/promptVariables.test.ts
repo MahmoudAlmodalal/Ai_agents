@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getPromptLibraryRecord } from './promptLibrary';
+import { getPromptLibraryRecord, PROMPT_LIBRARY } from './promptLibrary';
 import {
   createPromptVariablesStore,
   DEFAULT_PROJECT_PROFILE,
@@ -247,5 +247,25 @@ test('all dedicated and generic prompt schemas preserve literal replacement toke
       expected = expected.split(marker(key)).join(literal(key));
     }
     assert.equal(schema.interpolate(prompt.body, literalValues), expected, slug);
+  }
+});
+
+test('missing or intentionally blank variables use the exact example displayed by the schema', () => {
+  for (const prompt of PROMPT_LIBRARY) {
+    const schema = getPromptVariableSchema(prompt.slug);
+    const examples = Object.fromEntries(schema.variables.map(v => [v.key, v.defaultValue]));
+    const allBlank = Object.fromEntries(schema.variables.map(v => [v.key, '']));
+    const allSpaces = Object.fromEntries(schema.variables.map(v => [v.key, '   ']));
+    const expected = schema.interpolate(prompt.body, examples);
+    assert.equal(schema.interpolate(prompt.body, {}), expected, prompt.slug + ' missing');
+    assert.equal(schema.interpolate(prompt.body, allBlank), expected, prompt.slug + ' blank');
+    assert.equal(schema.interpolate(prompt.body, allSpaces), expected, prompt.slug + ' whitespace');
+    for (const variable of schema.variables) {
+      const otherValues = Object.fromEntries(schema.variables.map(v => [v.key, '__USER_' + v.key + '__']));
+      const explicit = { ...otherValues, [variable.key]: variable.defaultValue };
+      const blank = { ...otherValues, [variable.key]: '' };
+      assert.equal(schema.interpolate(prompt.body, blank), schema.interpolate(prompt.body, explicit),
+        prompt.slug + ':' + variable.key);
+    }
   }
 });

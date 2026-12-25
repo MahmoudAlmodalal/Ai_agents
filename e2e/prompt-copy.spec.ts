@@ -882,7 +882,7 @@ test('an empty prompt variable explains its fallback without claiming the previe
   await focus.fill('   ');
   await expect(focus).toBeFocused();
   await expect(focus).toHaveAccessibleDescription(/هذه الخانة فارغة؛ المعاينة تستخدم مثال القالب/);
-  await expect(preview).toContainText('نقطة التركيز ذات الأولوية: قواعد حجز الأجهزة وصلاحيات الاعتماد.');
+  await expect(preview).toContainText('نقطة التركيز ذات الأولوية: قواعد حجز الأجهزة ومنع التعارض الزمني، وصلاحيات اعتماد مشرف المعمل.');
   await expect(preview).not.toContainText('تجربة تدريبية: موعد استلام معدة واحدة');
   await focus.fill('توضيح إجراء واحد');
   await expect(focus).not.toHaveAccessibleDescription(/تستخدم مثال القالب/);

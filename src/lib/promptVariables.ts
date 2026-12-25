@@ -33,6 +33,17 @@ export const DEFAULT_PROJECT_PROFILE: LearnerProjectProfile = {
   mvpScope: 'تصفح قائمة المعدات المتوفرة، تقديم طلب استعارة، موافقة المشرف، وسجل تتبع مواعيد الإرجاع النشطة.',
 };
 
+// Blank fields use the same examples shown on first load and reset.
+const LOCAL_PROMPT_EXAMPLES = {
+  focusTopic: 'قواعد حجز الأجهزة ومنع التعارض الزمني، وصلاحيات اعتماد مشرف المعمل.',
+  representativeScreen: 'لوحة التحكم الرئيسية (Dashboard) لعرض الأجهزة المتاحة وحالة الاستعارات الحالية.',
+  visualDirection: 'تصميم داكن ناعم (Dark mode slate/emerald)، بطاقات واضحة، وأزرار توجيهية خضراء مع دعم كامل للعربية RTL.',
+  primaryActions: 'بطاقات المعدات، زر «طلب استعارة»، شريط بحث وفلاتر المعامل، وتنبيهات مواعيد التسليم.',
+  firstTask: 'بناء Root Layout وشريط التنقل المتجاوب (Navbar) وعناصر التصميم المشتركة مع دعم RTL وبيانات تجريبية (Mock).',
+  techStack: 'Next.js 15 App Router، React 19، Tailwind CSS v4، TypeScript (Frontend فقط مع Mock Data دون Backend).',
+  verificationCommand: 'npm run lint (tsc --noEmit) ثم npm run build',
+} as const;
+
 export const PILOT_PROMPT_SCHEMAS: Record<string, PromptVariableSchema> = {
   'prompt-01-grill-me-product-discovery': {
     slug: 'prompt-01-grill-me-product-discovery',
@@ -77,7 +88,7 @@ export const PILOT_PROMPT_SCHEMAS: Record<string, PromptVariableSchema> = {
         label: 'نقطة التركيز في المقابلة',
         question: 'ما هو الجانب الأكثر غموضًا الذي تريد أن يركز عليه المساعد أولاً؟',
         placeholder: 'مثال: شروط الاستعارة، منع الحجز المزدوج، سياسة التأخير',
-        defaultValue: 'قواعد حجز الأجهزة ومنع التعارض الزمني، وصلاحيات اعتماد مشرف المعمل.',
+        defaultValue: LOCAL_PROMPT_EXAMPLES.focusTopic,
         isGlobal: false,
       },
     ],
@@ -86,7 +97,7 @@ export const PILOT_PROMPT_SCHEMAS: Record<string, PromptVariableSchema> = {
       const summary = values.projectSummary?.trim() || DEFAULT_PROJECT_PROFILE.projectSummary;
       const audience = values.targetAudience?.trim() || DEFAULT_PROJECT_PROFILE.targetAudience;
       const mvp = values.mvpScope?.trim() || DEFAULT_PROJECT_PROFILE.mvpScope;
-      const focus = values.focusTopic?.trim() || 'قواعد حجز الأجهزة وصلاحيات الاعتماد.';
+      const focus = values.focusTopic?.trim() || LOCAL_PROMPT_EXAMPLES.focusTopic;
 
       const contextHeader = [
         `Act as a Senior Product Manager and Business Analyst.`,
@@ -133,7 +144,7 @@ export const PILOT_PROMPT_SCHEMAS: Record<string, PromptVariableSchema> = {
         label: 'الشاشة الممثلة الأولى',
         question: 'ما هي الشاشة الرئيسية الأولى التي تريد بناءها وتثبيت نظام التصميم من خلالها؟',
         placeholder: 'مثال: لوحة التحكم الرئيسية Dashboard',
-        defaultValue: 'لوحة التحكم الرئيسية (Dashboard) لعرض الأجهزة المتاحة وحالة الاستعارات الحالية.',
+        defaultValue: LOCAL_PROMPT_EXAMPLES.representativeScreen,
         isGlobal: false,
       },
       {
@@ -141,7 +152,7 @@ export const PILOT_PROMPT_SCHEMAS: Record<string, PromptVariableSchema> = {
         label: 'الهوية البصرية وطابع الألوان',
         question: 'ما هي الألوان والطابع العام للواجهة؟',
         placeholder: 'مثال: طابع حديث وأنيق مع درجات الزمردي والرمادي الداكن ودعم RTL',
-        defaultValue: 'تصميم داكن ناعم (Dark mode slate/emerald)، بطاقات واضحة، وأزرار توجيهية خضراء مع دعم كامل للعربية RTL.',
+        defaultValue: LOCAL_PROMPT_EXAMPLES.visualDirection,
         isGlobal: false,
       },
       {
@@ -149,16 +160,16 @@ export const PILOT_PROMPT_SCHEMAS: Record<string, PromptVariableSchema> = {
         label: 'الإجراءات والتفاعلات الأساسية',
         question: 'ما هي الأزرار والتفاعلات التي يجب أن تظهر في الشاشة الأولى؟',
         placeholder: 'مثال: تصفح المعدات، طلب استعارة، فلترة الأقسام',
-        defaultValue: 'بطاقات المعدات، زر «طلب استعارة»، شريط بحث وفلاتر المعامل، وتنبيهات مواعيد التسليم.',
+        defaultValue: LOCAL_PROMPT_EXAMPLES.primaryActions,
         isGlobal: false,
       },
     ],
     interpolate: (baseBody, values) => {
       const name = values.projectName?.trim() || DEFAULT_PROJECT_PROFILE.projectName;
       const audience = values.targetAudience?.trim() || DEFAULT_PROJECT_PROFILE.targetAudience;
-      const screen = values.representativeScreen?.trim() || 'لوحة التحكم الرئيسية (Dashboard)';
-      const visual = values.visualDirection?.trim() || 'طابع داكن حديث متناسق مع دعم RTL';
-      const actions = values.primaryActions?.trim() || 'تصفح المعدات وطلب الاستعارة والفلترة';
+      const screen = values.representativeScreen?.trim() || LOCAL_PROMPT_EXAMPLES.representativeScreen;
+      const visual = values.visualDirection?.trim() || LOCAL_PROMPT_EXAMPLES.visualDirection;
+      const actions = values.primaryActions?.trim() || LOCAL_PROMPT_EXAMPLES.primaryActions;
 
       const contextBlock = [
         `Act as a Google Stitch Prompt Engineer.`,
@@ -207,7 +218,7 @@ export const PILOT_PROMPT_SCHEMAS: Record<string, PromptVariableSchema> = {
         label: 'المهمة الأولى الجاهزة للتنفيذ',
         question: 'ما هي المهمة الصغيرة المحددة التي تريد من الوكيل البدء بها فور اعتماد الخطة؟',
         placeholder: 'مثال: تجهيز Root Layout والـ Navbar وعناصر Design Tokens',
-        defaultValue: 'بناء Root Layout وشريط التنقل المتجاوب (Navbar) وعناصر التصميم المشتركة مع دعم RTL وبيانات تجريبية (Mock).',
+        defaultValue: LOCAL_PROMPT_EXAMPLES.firstTask,
         isGlobal: false,
       },
       {
@@ -215,7 +226,7 @@ export const PILOT_PROMPT_SCHEMAS: Record<string, PromptVariableSchema> = {
         label: 'حزمة التقنيات والقيود',
         question: 'ما هي حزمة الواجهة الأمامية المعتمدة؟',
         placeholder: 'مثال: Next.js 15 App Router، React 19، Tailwind CSS v4، TypeScript',
-        defaultValue: 'Next.js 15 App Router، React 19، Tailwind CSS v4، TypeScript (Frontend فقط مع Mock Data دون Backend).',
+        defaultValue: LOCAL_PROMPT_EXAMPLES.techStack,
         isGlobal: false,
       },
       {
@@ -223,16 +234,16 @@ export const PILOT_PROMPT_SCHEMAS: Record<string, PromptVariableSchema> = {
         label: 'أمر الفحص والتحقق الإلزامي',
         question: 'ما هي أوامر الفحص التي يجب تشغيلها للتأكد من خلو الكود من الأخطاء؟',
         placeholder: 'مثال: npm run lint و npm run build',
-        defaultValue: 'npm run lint (tsc --noEmit) ثم npm run build',
+        defaultValue: LOCAL_PROMPT_EXAMPLES.verificationCommand,
         isGlobal: false,
       },
     ],
     interpolate: (baseBody, values) => {
       const name = values.projectName?.trim() || DEFAULT_PROJECT_PROFILE.projectName;
       const scope = values.mvpScope?.trim() || DEFAULT_PROJECT_PROFILE.mvpScope;
-      const task = values.firstTask?.trim() || 'بناء Root Layout وشريط التنقل المشترك';
-      const stack = values.techStack?.trim() || 'Next.js App Router و Tailwind CSS (Frontend Only)';
-      const verify = values.verificationCommand?.trim() || 'npm run lint و npm run build';
+      const task = values.firstTask?.trim() || LOCAL_PROMPT_EXAMPLES.firstTask;
+      const stack = values.techStack?.trim() || LOCAL_PROMPT_EXAMPLES.techStack;
+      const verify = values.verificationCommand?.trim() || LOCAL_PROMPT_EXAMPLES.verificationCommand;
 
       const customContextSection = [
         `أنت Principal Frontend Architect وقائد تنفيذ Next.js. تعمل داخل مستودع مشروع "${name}".`,
