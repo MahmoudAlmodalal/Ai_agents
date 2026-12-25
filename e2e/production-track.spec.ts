@@ -1901,3 +1901,72 @@ for(const javaScriptEnabled of [true,false]){
     }finally{await context.close();}
   });
 }
+
+for(const javaScriptEnabled of [true,false]){
+  test(`lecture 19 data recovery cutoff requires older committed records not just latest timestamp (scripts ${javaScriptEnabled})`,async({browser,baseURL},testInfo)=>{
+    const context=await browser.newContext({baseURL,javaScriptEnabled,viewport:{width:320,height:800}});
+    try{
+      const page=await context.newPage();
+      await page.goto('/learn/production/19');
+      const worksheet=page.locator('#incident-runbook-worksheet');
+      await worksheet.press('Enter');
+      const panel=worksheet.locator('..');
+      const jump=panel.getByRole('link',{name:'راجع تغطية السجلات ونقطة فقد البيانات'});
+      expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await jump.press('Enter');
+      await expect(page).toHaveURL('/learn/production/19#incident-restore-point-coverage');
+      const summary=page.locator('#incident-restore-point-coverage');
+      await expect(summary).toBeFocused();
+      const example=summary.locator('..');
+      if(await example.getAttribute('open')===null)await summary.press('Enter');
+      const first=example.getByRole('list',{name:'السجلات في النسخة أ',exact:true});
+      const second=example.getByRole('list',{name:'السجلات في النسخة ب',exact:true});
+      await expect(first.getByRole('listitem')).toHaveCount(4);
+      await expect(second.getByRole('listitem')).toHaveCount(4);
+      await expect(first.getByRole('listitem').nth(1)).toContainText('B-102');
+      await expect(first.getByRole('listitem').nth(1)).toContainText('موجود بالقيمة المتوقعة');
+      await expect(second.getByRole('listitem').nth(1)).toContainText('B-102');
+      await expect(second.getByRole('listitem').nth(1)).toContainText('غير موجود في هذه النسخة');
+      await expect(second.getByRole('listitem').nth(1)).toContainText('ضمن البيانات المطلوب حفظها حتى الحد');
+      for(const set of [first,second]){
+        await expect(set.getByRole('listitem').nth(2)).toContainText('C-103');
+        await expect(set.getByRole('listitem').nth(2)).toContainText('10:24');
+        await expect(set.getByRole('listitem').nth(2)).toContainText('موجود بالقيمة المتوقعة');
+        await expect(set.getByRole('listitem').nth(3)).toContainText('غير موجود في هذه النسخة');
+        await expect(set.getByRole('listitem').nth(3)).toContainText('ضمن نافذة الفقد');
+      }
+      await expect(example).toContainText('٦ دقائق');
+      await first.locator('..').screenshot({path:testInfo.outputPath('recovery-point-a.png')});
+      await second.locator('..').screenshot({path:testInfo.outputPath('recovery-point-b.png')});
+      const reveal=example.getByText('اعرض المقارنة حسب السجل المرجعي',{exact:true});
+      await reveal.press('Enter');
+      await expect(reveal).toBeFocused();
+      const answer=reveal.locator('..');
+      await expect(answer).toContainText('تحقق شرط هذه العيّنة وحدها');
+      await expect(answer).toContainText('10:12');
+      await expect(answer).toContainText('10:15');
+      await expect(answer).toContainText('الشرط المتفق عليه لا يتحقق في هذه العيّنة');
+      await expect(answer).toContainText('النتيجة غير مؤكّدة، وليست نجاحًا أو صفر فقد');
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+      let downloads=0;
+      page.on('download',()=>downloads++);
+      await example.getByRole('link',{name:'افتح النص الفارغ لتسجيل التغطية'}).press('Enter');
+      await expect(page).toHaveURL('/learn/production/19#incident-runbook-blank');
+      await expect(page.locator('#incident-runbook-blank')).toBeFocused();
+      const template=panel.getByRole('textbox',{name:'قالب Markdown'});
+      await expect(template).toHaveValue(/اكتمال البيانات حتى حدّ RPO: \[مصدر السجل المرجعي/);
+      await expect(template).not.toHaveValue(/A-101|B-102|C-103|D-104|10:12|10:24/);
+      expect(downloads).toBe(0);
+      const [file]=await Promise.all([page.waitForEvent('download'),panel.getByRole('link',{name:'تنزيل القالب: runbook.md',exact:true}).press('Enter')]);
+      expect(readFileSync(await file.path(),'utf8')).toBe(await template.inputValue());
+      await panel.getByRole('link',{name:'راجع تغطية السجلات ونقطة فقد البيانات'}).press('Enter');
+      await expect(summary).toBeFocused();
+      await example.getByRole('link',{name:'قارن مع مثال زمن التعافي'}).press('Enter');
+      await expect(page.locator('#incident-restore-clock')).toBeFocused();
+      const clock=page.locator('#incident-restore-clock');
+      if(await clock.locator('..').getAttribute('open')===null)await clock.press('Enter');
+      await clock.locator('..').getByRole('link',{name:'قارن مع حالة فقد بيانات داخل الفترة'}).press('Enter');
+      await expect(summary).toBeFocused();
+    }finally{await context.close();}
+  });
+}

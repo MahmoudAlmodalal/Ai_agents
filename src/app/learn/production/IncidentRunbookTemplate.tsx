@@ -1,6 +1,6 @@
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { INCIDENT_COVERAGE_EXAMPLE_ID, INCIDENT_FIRST_REPORT_ID, INCIDENT_BLANK_ID, INCIDENT_VISIBILITY_EXAMPLE_ID, INCIDENT_WORKSHEET_ID, INCIDENT_RESTORE_CLOCK_ID } from '@/src/lib/productionAnchors';
+import { INCIDENT_COVERAGE_EXAMPLE_ID, INCIDENT_FIRST_REPORT_ID, INCIDENT_BLANK_ID, INCIDENT_VISIBILITY_EXAMPLE_ID, INCIDENT_WORKSHEET_ID, INCIDENT_RESTORE_CLOCK_ID, INCIDENT_RESTORE_POINT_ID } from '@/src/lib/productionAnchors';
 import { MarkdownTemplateCopy } from './MarkdownTemplateCopy';
 import styles from './production.module.css';
 
@@ -14,6 +14,7 @@ export function IncidentRunbookTemplate() {
       <p><strong>إذا مشروعك بحاجة لاستعادة بيانات:</strong> وجود نسخة احتياطية ما بثبت إنها ترجع. جرّب ببيانات اصطناعية في بيئة معزولة، وسجّل إمتى رجعت الرحلة وكم من البيانات ممكن يضيع. إذا ما جرّبت، اكتب «لم يُشغّل» والسبب. وإذا عندك تقرير للتمرين، اربطه بدل ما تكرر النتيجة.</p>
       <a href="/learn/project-operations-runbook#restore-drill-title" className={styles.secondary}>افتح المثال المحلول لاستعادة البيانات</a>
       <a href={`#${INCIDENT_RESTORE_CLOCK_ID}`} className={styles.secondary}>راجع متى يتوقف حساب زمن التعافي</a>
+      <a href={`#${INCIDENT_RESTORE_POINT_ID}`} className={styles.secondary}>راجع تغطية السجلات ونقطة فقد البيانات</a>
     </div>
     <details className={styles.releaseAnswer}>
       <summary>القالب طويل؟ ابدأ بسجل مراقبة واحد</summary>

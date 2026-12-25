@@ -1,6 +1,6 @@
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import { RESTORE_CLOCK_EXAMPLE as clock, restoreClockResult } from '@/src/data/recoveryClockExample';
-import { INCIDENT_BLANK_ID, INCIDENT_RESTORE_CLOCK_ID, INCIDENT_WORKSHEET_ID } from '@/src/lib/productionAnchors';
+import { INCIDENT_BLANK_ID, INCIDENT_RESTORE_CLOCK_ID, INCIDENT_RESTORE_POINT_ID, INCIDENT_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import styles from './production.module.css';
 
 function time(minutes: number) {
@@ -44,6 +44,7 @@ export function RecoveryClockExample(){
       </details>
       <div className={styles.evidenceSheetActions}>
         <a href="/learn/project-operations-runbook#restore-target-probe-proof" className={styles.secondary}>جرّب مثال هوية اتصال الاستعادة (الموضوع 55)</a>
+        <a href={`#${INCIDENT_RESTORE_POINT_ID}`} className={styles.secondary}>قارن مع حالة فقد بيانات داخل الفترة</a>
         <a href={`#${INCIDENT_WORKSHEET_ID}`} className={styles.secondary}>انتقل لقالب سجل المراقبة</a>
         <a href={`#${INCIDENT_BLANK_ID}`} className={styles.secondary}>افتح النص الفارغ لتسجيل دليلك</a>
       </div>
