@@ -32,7 +32,7 @@ import { PRODUCTION_WORKSHEETS } from './productionAnchors';
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import { AUTHORED_PROJECT_DRAFTS } from '@/src/data/projectStarterDrafts';
 import { REFERENCE_TEMPLATES } from '@/src/data/reference-templates';
-import { LOCAL_LABS, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, LOCAL_LAB_BEFORE_RUN_GUIDE, LOCAL_LAB_AFTER_RUN_GUIDE } from '@/src/data/localLabs';
+import { LOCAL_LABS, LAB_RUNTIME_GROUPS, LAB_RUNTIME_READINESS_HELP, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, LOCAL_LAB_BEFORE_RUN_GUIDE, LOCAL_LAB_AFTER_RUN_GUIDE } from '@/src/data/localLabs';
 import { authoredHeadingSections } from './readerPlace';
 import { MERMAID_MEANING_TOPIC, MERMAID_MEANING_EXAMPLES, mermaidMeaningArchivePath, mermaidMeaningCodeHtml, mermaidMeaningDataUrl } from '@/src/data/mermaidMeaningExamples';
 import { PLANTUML_TRAINING_SOURCES, plantUmlSourceArchivePath, plantUmlSourceDataUrl, plantUmlSourceHtml } from '@/src/data/plantumlTrainingSources';
@@ -1356,4 +1356,21 @@ test('recorded quantity lab example pins the exact authored source and observed 
     assert.ok(!files.some(item => item.path === lessonPath));
     if (files.some(item => item.path === 'index.html')) assert.doesNotMatch(readTextFile(files, 'index.html'), /archive-quantity-evidence/);
   }
+});
+
+
+test('archive runtime readiness examples are limited to actually included families and preserve blank student records', () => {
+  const topics = getAllTopics();
+  const all = readTextFile(buildCourseMaterialsExportFiles(snapshot().generatedAt, topics, [], [], []), 'index.html');
+  for (const group of LAB_RUNTIME_GROUPS) {
+    assert.ok(all.includes('data-runtime-readiness-example="' + group.id + '"'));
+    assert.ok(all.includes(group.readiness.observation));
+    assert.ok(all.includes(group.readiness.decision));
+  }
+  assert.ok(all.includes(LAB_RUNTIME_READINESS_HELP));
+  const quantity = topics.find(item => item.slug === 'python-backend-foundation')!;
+  const files = buildCourseMaterialsExportFiles(snapshot().generatedAt, [quantity], [], [], []);
+  const partial = readTextFile(files, 'index.html');
+  for (const group of LAB_RUNTIME_GROUPS) assert.equal(partial.includes('data-runtime-readiness-example="' + group.id + '"'), group.id === 'python');
+  assert.equal(readTextFile(files, 'resources/local-labs/' + LOCAL_LAB_LOG_FILENAME), LOCAL_LAB_LOG);
 });

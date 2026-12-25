@@ -25,7 +25,7 @@ import { CORE_TOPIC_NUMBER_INDEX_ID, COURSE_MATERIALS_DOWNLOAD_PATH, LEARN_MATER
 import { referenceCardId } from '@/src/lib/templateStages';
 import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 import { HOME_TOPIC_SEARCH_ID } from '@/src/lib/homeCatalog';
-import { includedLocalLabs, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, localLabDirectoryLinkId, localLabRuntimeGroups, localLabStartingQuestions, localLabQuestionGroups, localLabsByTopicNumber, localLabStarterOptions } from '@/src/data/localLabs';
+import { includedLocalLabs, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, LAB_RUNTIME_READINESS_HELP, localLabDirectoryLinkId, localLabRuntimeGroups, localLabStartingQuestions, localLabQuestionGroups, localLabsByTopicNumber, localLabStarterOptions } from '@/src/data/localLabs';
 
 import { QUANTITY_LAB_EVIDENCE } from '@/src/data/quantityLabEvidence';
 import { buildLabSourcePack } from '@/src/data/buildLabSourcePacks';
@@ -284,10 +284,18 @@ export default function LearnOverviewPage() {
           {runtimeGroups.map(group => <section key={group.id} aria-labelledby={`learn-lab-runtime-${group.id}`} className="mt-4 rounded-xl border border-[var(--border-color)] p-2 sm:p-3">
             <h3 id={`learn-lab-runtime-${group.id}`} tabIndex={-1} className="scroll-mt-28 text-sm font-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"><bdi dir="ltr">{group.label}</bdi> ({group.members.length})</h3>
             <p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">{group.note}</p>
-            {group.commands.length > 0 && <details className="mt-2 rounded-lg border border-[var(--border-color)] px-2">
+            {group.commands.length > 0 ? <details className="mt-2 rounded-lg border border-[var(--border-color)] px-2">
               <summary className="min-h-[44px] cursor-pointer py-2 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">كيف أتأكّد من أدوات <bdi dir="ltr">{group.label}</bdi>؟</summary>
-              <pre dir="ltr" tabIndex={0} aria-label={`أوامر التحقق من ${group.label}`} className="mb-2 whitespace-pre-wrap [overflow-wrap:anywhere] text-xs leading-6">{group.commands.join('\n')}</pre>
-            </details>}
+              <p className="text-xs leading-6 text-[var(--text-muted)]">{LAB_RUNTIME_READINESS_HELP}</p>
+              <pre dir="ltr" tabIndex={0} aria-label={`أوامر التحقق من ${group.label}`} className="my-2 whitespace-pre-wrap text-left text-sm leading-6 [overflow-wrap:anywhere]">{group.commands.join('\n')}</pre>
+              <div className="mb-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-2 text-sm leading-7" data-runtime-readiness-example={group.id}>
+                <p><strong>مثال افتراضي:</strong> <bdi dir="auto" className="block [overflow-wrap:anywhere]">{group.readiness.observation}</bdi></p>
+                <p className="mt-1"><strong>شو تسجّل؟</strong> <BidiText text={group.readiness.decision} /></p>
+              </div>
+            </details> : <div className="mt-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-2 text-sm leading-7" data-runtime-readiness-example={group.id}>
+              <p><strong>مثال افتراضي:</strong> {group.readiness.observation}</p>
+              <p className="mt-1"><strong>شو تسجّل؟</strong> {group.readiness.decision}</p>
+            </div>}
             <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {group.members.map(lab => {
               const topic = topicBySlug.get(lab.slug);
