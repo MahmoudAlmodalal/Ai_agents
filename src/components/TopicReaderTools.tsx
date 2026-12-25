@@ -42,6 +42,7 @@ import { compareSavedContentVersion } from '@/src/lib/savedContentVersion';
 import type { OfflineSaveRecovery } from '@/src/lib/offlineSaveFailure';
 import { savedLessonFragment } from '@/src/lib/savedLessonFragment';
 import { CopyLessonLink } from '@/src/components/CopyLessonLink';
+import { CopyPageLinkScope } from '@/src/components/CopyPageLink';
 import { CopyPublicSectionLink } from '@/src/components/CopyPublicSectionLink';
 import type { ReaderSection } from '@/src/lib/readerPlace';
 import { useToast } from '@/src/components/Toast';
@@ -462,8 +463,10 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
         <Heart className={`h-4 w-4 ${isBookmarked ? 'fill-rose-500 text-rose-500' : ''}`} aria-hidden="true" />
         {isBookmarked ? 'إزالة من المفضلة' : 'حفظ في المفضلة'}
       </button>
-      <CopyLessonLink slug={topic.slug} buttonClass={buttonClass} />
-      <CopyPublicSectionLink slug={topic.slug} sections={publicSections} buttonClass={buttonClass} />
+      <CopyPageLinkScope>
+        <CopyLessonLink slug={topic.slug} buttonClass={buttonClass} />
+        <CopyPublicSectionLink slug={topic.slug} sections={publicSections} buttonClass={buttonClass} />
+      </CopyPageLinkScope>
       {audioSupported && (
         <>
           <button ref={audioToggleRef} type="button" onClick={toggleAudio} aria-disabled={audioState === 'pending' || undefined} className={buttonClass}>

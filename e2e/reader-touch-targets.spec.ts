@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 test('representative reader touch targets at 320 including quiz and checklist labels', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
-  for (const slug of ['nextjs-app-router','frontend-backend-integration','vercel-frontend-deployment','project-portfolio-entry']) {
+  for (const slug of ['nextjs-app-router','frontend-backend-integration','full-stack-journey-testing','vercel-frontend-deployment','project-portfolio-entry']) {
     await page.goto('/learn/'+slug);
     await expect(page.getByRole('button',{name:'إرسال الإجابات',exact:true})).toBeEnabled();
     await page.evaluate(() => document.fonts.ready);

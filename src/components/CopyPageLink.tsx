@@ -1,7 +1,30 @@
 'use client';
 
-import { useEffect, useId, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Link2 } from 'lucide-react';
+
+// The reader has two public link controls, and changing its section replaces
+// one of them. The scope lives above both so an earlier browser write cannot
+// race with a newer one even if its original control unmounted.
+const CopyLinkScope = createContext<{
+  busy: boolean; begin: () => boolean; end: () => void;
+} | null>(null);
+
+export function CopyPageLinkScope({ children }: { children: ReactNode }) {
+  const inFlight = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const begin = useCallback(() => {
+    if (inFlight.current) return false;
+    inFlight.current = true;
+    setBusy(true);
+    return true;
+  }, []);
+  const end = useCallback(() => {
+    inFlight.current = false;
+    setBusy(false);
+  }, []);
+  return <CopyLinkScope.Provider value={{ busy, begin, end }}>{children}</CopyLinkScope.Provider>;
+}
 
 type CopyState = { kind: 'idle' } | { kind: 'copied'; manualUrl?: string } | { kind: 'manual'; url: string };
 
@@ -9,6 +32,7 @@ export function CopyPageLink({ path, label, buttonClass, describedBy, afterHydra
   path: string; label: string; buttonClass: string; describedBy?: string; afterHydration?: boolean;
 }) {
   const id = useId();
+  const scope = useContext(CopyLinkScope);
   const button = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const manualPanel = useRef<HTMLDivElement>(null);
@@ -19,6 +43,7 @@ export function CopyPageLink({ path, label, buttonClass, describedBy, afterHydra
   const [selectionFailed, setSelectionFailed] = useState(false);
   const [ready, setReady] = useState(!afterHydration);
   const manualUrl = state.kind === 'manual' ? state.url : state.kind === 'copied' ? state.manualUrl : undefined;
+  const waitingForOther = !!scope?.busy && !pending;
   useEffect(() => setReady(true), []);
 
   function selectLink() {
@@ -42,7 +67,7 @@ export function CopyPageLink({ path, label, buttonClass, describedBy, afterHydra
   }
 
   async function copy() {
-    if (inFlight.current) return;
+    if (inFlight.current || (scope && !scope.begin())) return;
     inFlight.current = true;
     setPending(true);
     const revision = ++request.current;
@@ -64,6 +89,7 @@ export function CopyPageLink({ path, label, buttonClass, describedBy, afterHydra
     } finally {
       inFlight.current = false;
       setPending(false);
+      scope?.end();
     }
   }
 
@@ -75,11 +101,11 @@ export function CopyPageLink({ path, label, buttonClass, describedBy, afterHydra
         // A held Enter must not write again after the first clipboard promise
         // settles, or when manual dismissal returns focus to this button.
         if (event.key === 'Enter' && event.repeat) event.preventDefault();
-      }} aria-disabled={pending || undefined} aria-describedby={describedBy} className={buttonClass}>
+      }} aria-disabled={pending || waitingForOther || undefined} aria-describedby={describedBy} className={buttonClass}>
         <Link2 className="h-4 w-4" aria-hidden="true" /> نسخ {label}
       </button>
-      <div role="status" className={!pending && state.kind === 'idle' ? 'sr-only' : 'basis-full text-xs leading-6 text-[var(--text-muted)]'}>
-        {pending ? `جارٍ نسخ ${label}…` : state.kind === 'copied' ? (selectionFailed && manualUrl
+      <div role="status" className={!pending && !waitingForOther && state.kind === 'idle' ? 'sr-only' : 'basis-full text-xs leading-6 text-[var(--text-muted)]'}>
+        {pending ? `جارٍ نسخ ${label}…` : waitingForOther ? 'في عملية نسخ رابط أخرى جارية. انتظر انتهاءها ثم اضغط النسخ من جديد.' : state.kind === 'copied' ? (selectionFailed && manualUrl
           ? `تم نسخ ${label}. تعذّر تحديد النص داخل الحقل؛ تقدر تحدّده بنفسك.`
           : `تم نسخ ${label}.`)
           : state.kind === 'manual' ? (selectionFailed

@@ -505,3 +505,79 @@ for (const denied of [false,true]) {
     }finally{await recipient.close();}
   });
 }
+
+for (const firstResult of ['resolve', 'reject'] as const) {
+  test('reader serializes public link requests across lesson and replaced section controls ('+firstResult+')', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.addInitScript(() => {
+      const pending: { url: string; finish: (result: string) => void }[] = [];
+      Reflect.set(window, 'readerShareWrites', pending);
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+        writeText: (url: string) => new Promise<void>((resolve, reject) => {
+          pending.push({url, finish: result => {
+            if (result === 'resolve') {
+              Reflect.set(window, 'readerShareValue', url);
+              resolve();
+            } else reject(new DOMException('Denied', 'NotAllowedError'));
+          }});
+        }),
+      } });
+    });
+    await page.goto(route+'?learner=synthetic-private-marker#'+section);
+    const tools=page.getByLabel('أدوات قراءة الموضوع');
+    const group=tools.getByRole('group',{name:'مشاركة قسم من الدرس'});
+    const picker=group.getByRole('combobox');
+    const part=group.getByRole('button',{name:'نسخ رابط القسم',exact:true});
+    const lesson=tools.getByRole('button',{name:'نسخ رابط الدرس',exact:true});
+    const origin=new URL(page.url()).origin;
+    const old=origin+route+'#'+section;
+    const next=origin+route+'#reader-outputs';
+    const lessonUrl=origin+route;
+    const writes=()=>page.evaluate(()=>Reflect.get(window,'readerShareWrites').map((r:{url:string})=>r.url));
+    const settle=(index:number,result:string)=>page.evaluate(({index,result})=>Reflect.get(window,'readerShareWrites')[index].finish(result),{index,result});
+
+    await part.press('Enter');
+    await expect.poll(writes).toEqual([old]);
+    await expect(part).toHaveAttribute('aria-disabled','true');
+    await expect(lesson).toHaveAttribute('aria-disabled','true');
+    await lesson.focus();
+    await page.keyboard.press('Enter');
+    expect(await writes()).toEqual([old]);
+    await picker.selectOption('reader-outputs');
+    await expect(part).toHaveAccessibleDescription(/المخرجات المطلوبة/);
+    await expect(part).toHaveAttribute('aria-disabled','true');
+    await expect(group.getByRole('status')).toContainText('انتظر انتهاءها ثم اضغط النسخ من جديد');
+    await part.focus();
+    await page.keyboard.press('Enter');
+    expect(await writes()).toEqual([old]);
+    await settle(0,firstResult);
+    await expect(part).toBeEnabled();
+    await expect(lesson).toBeEnabled();
+    await expect(part).toBeFocused();
+    await expect(group.getByRole('status')).toBeEmpty();
+    await expect(group.getByRole('textbox')).toHaveCount(0);
+    expect(await writes()).toEqual([old]);
+
+    // Now start the lesson link, then try the section in the opposite direction.
+    await lesson.press('Enter');
+    await expect.poll(writes).toEqual([old,lessonUrl]);
+    await expect(part).toHaveAttribute('aria-disabled','true');
+    await part.focus();
+    await page.keyboard.press('Enter');
+    expect(await writes()).toEqual([old,lessonUrl]);
+    await settle(1,'resolve');
+    await expect(part).toBeEnabled();
+    await expect(part).toBeFocused();
+    expect(await writes()).toEqual([old,lessonUrl]);
+    expect(await page.evaluate(()=>Reflect.get(window,'readerShareValue'))).toBe(lessonUrl);
+    await page.keyboard.press('Enter');
+    await expect.poll(writes).toEqual([old,lessonUrl,next]);
+    await settle(2,'resolve');
+    await expect(group.getByRole('status')).toHaveText('تم نسخ رابط القسم.');
+    expect(await page.evaluate(()=>Reflect.get(window,'readerShareValue'))).toBe(next);
+    await expect(part).toBeFocused();
+    await expect(page).toHaveURL(route+'?learner=synthetic-private-marker#'+section);
+    expect(await page.evaluate(()=>localStorage.getItem('ai-agents-reader-place-v1:srs'))).toBeNull();
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  });
+}

@@ -444,7 +444,7 @@ Date required</pre>
       </article>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
-      <summary class="min-h-11 cursor-pointer py-2 font-bold">كيف تفحص الرسالة بالكيبورد وما تخسّر الطالب مدخلاته؟</summary>
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold">كيف تفحص الرسالة بالكيبورد وما تخسّر الطالب مدخلاته؟</summary>
       <p class="mt-2 leading-7"><strong>في خطأ الحقل:</strong> اكتب شرحًا نصيًا بجانبه واربطه باستخدام <code dir="ltr">aria-describedby</code> وعلّم الحقل نفسه بـ<code dir="ltr">aria-invalid</code>. بعد الإرسال، خلي الوصول للحقل واضحًا وجربه بالكيبورد. اللون الأحمر لحاله ما بيحكي شو الغلط.</p>
       <p class="mt-2 leading-7"><strong>في التعارض:</strong> خلّي الطالب يوصل لرسالة الطلب وخيار تحديث التوفر. لا تمسح حقلاً صالحاً ولا تعيد الإرسال من دون اختياره. افحص بقاء المدخلات بالحالتين.</p>
       <p class="mt-2 leading-7">إذا ما وصل رد أصلاً، ما عندك تأكيد رفض: <a href="#uncertain-write-title" class="font-bold underline">شوف حالة انقطاع الاتصال بعد الإرسال</a>.</p>
@@ -486,7 +486,7 @@ Date required</pre>
     <p class="mt-2 leading-7">انسخ المقطع الجديد باسم <bdi dir="ltr">abort_write_lab.mjs</bdi> وشغّله بـ Node.js 22+ على جهاز تدريب محلي. الخادم على <bdi dir="ltr">127.0.0.1</bdi> ومنفذ يختاره النظام ويُغلق بعد الفحص؛ أربع طلبات فقط، بيانات اصطناعية وسجل في الذاكرة، لا اتصال خارجي ولا قاعدة بيانات.</p>
     ${copyableCode(abortWriteLab, 'نسخ مختبر إلغاء انتظار الكتابة', 'JavaScript · abort_write_lab.mjs · HTTP محلي فقط')}
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
-      <summary class="min-h-11 cursor-pointer py-2 font-bold">قارن نفس خطأ العميل بنتيجتين مختلفتين</summary>
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold">قارن نفس خطأ العميل بنتيجتين مختلفتين</summary>
       <ol class="mt-2 list-decimal list-inside space-y-2 text-sm leading-7">
         <li>الحالتان: جسم POST وصل، لا سجل بعد، ثم العميل يستقبل <bdi dir="ltr">AbortError</bdi>. عند هذه النقطة لا يعرف العميل قرار الخادم النهائي.</li>
         <li><bdi dir="ltr">stopped</bdi>: الخادم التدريبي لم يسجّل، والقراءة بعد إشارة انتهاء العمل تعطي 404 ولا توجد سجلات.</li>
@@ -497,8 +497,8 @@ Date required</pre>
     </details>
     <p class="mt-2 leading-7">سجّل ترتيب الأحداث ونتيجة القراءة وعدد عمليات الكتابة في <bdi dir="ltr">docs/FRONTEND_API_INTEGRATION.md</bdi>. لا يثبت المختبر rollback أو اتصال قاعدة بيانات أو ذرية معاملات أو مزامنة متعددة العمليات أو نتيجة عقد مشروعك الفعلي. المثال الإضافي قابل للنسخ وليس تنزيلًا مستقلاً.</p>
     <div class="flex flex-wrap gap-3 mt-2">
-      <a href="#fetch-status-local-lab" class="inline-flex min-h-11 items-center underline">راجع إلغاء القراءة قبل الإرسال</a>
-      <a href="#api-replay-key-proof" class="inline-flex min-h-11 items-center underline">راجع مفتاح منع التكرار بعد فقدان الرد</a>
+      <a href="#fetch-status-local-lab" class="inline-flex min-h-[44px] items-center underline">راجع إلغاء القراءة قبل الإرسال</a>
+      <a href="#api-replay-key-proof" class="inline-flex min-h-[44px] items-center underline">راجع مفتاح منع التكرار بعد فقدان الرد</a>
     </div>
     <!-- reader-example-return:api-abort-write-proof -->
   </section>
@@ -510,7 +510,7 @@ Date required</pre>
     <p class="mt-2 leading-7">انسخ الكود إلى ملف جديد <bdi dir="ltr"><code>replay_key_lab.mjs</code></bdi> وشغّله بـ <bdi dir="ltr"><code>node replay_key_lab.mjs</code></bdi> على Node.js 22 أو أحدث. يفتح خادمًا محليًا على <bdi dir="ltr"><code>127.0.0.1</code></bdi> بمنفذ عشوائي، ويقطع أول رد للمفتاح A عمدًا بعد تسجيله في الذاكرة. خمسة طلبات متسلسلة فقط، لا اتصال خارجي أو قاعدة بيانات أو بيانات حقيقية. لا تشغّله كخادم مشروعك.</p>
     ${copyableCode(replayKeyLab, 'نسخ مختبر مفتاح منع التكرار', 'JavaScript · replay_key_lab.mjs · HTTP محلي')}
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
-      <summary class="min-h-11 cursor-pointer py-2 font-bold">اكشف النتيجة المتوقعة لكل طلب</summary>
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold">اكشف النتيجة المتوقعة لكل طلب</summary>
       <ol class="mt-2 space-y-2 list-decimal list-inside text-sm leading-7">
         <li>أول POST بالمفتاح A: رفض fetch بعد قطع الاتصال. فحص الخادم يؤكد سجلًا واحدًا بالمعرّف 1.</li>
         <li>GET بالمفتاح A: 200 والمعرّف 1، من دون إنشاء إضافي. في هذا المثال يكفي عرض السجل للمستخدم بدل إعادة الكتابة.</li>
@@ -939,7 +939,7 @@ export const topic46TestingJourneysHtml = `
     <p class="mt-2 leading-7"><strong>جرّب:</strong> انسخ المقطع كاملًا لملف جديد <bdi dir="ltr"><code>rejection_snapshot_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python rejection_snapshot_lab.py</code></bdi> دون الخيار <code dir="ltr">-O</code> (Python 3.11+). كل حالة تحصل على قاعدة SQLite جديدة في الذاكرة وتُغلق بعدها. الدالتان تعيدان زوج رمز/جسم تمثيليًا فقط، وليستا endpoint فعليًا. لا تستخدم إعدادات مشروعك أو قاعدة الإنتاج.</p>
     ${copyableCode(rejectionSnapshotLab, 'نسخ مختبر فحص الصفوف قبل وبعد', 'Python · rejection_snapshot_lab.py · SQLite في الذاكرة')}
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
-      <summary class="min-h-11 cursor-pointer py-2 font-bold">قارن الاختبار الضعيف مع فحص الصفوف الكامل</summary>
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold">قارن الاختبار الضعيف مع فحص الصفوف الكامل</summary>
       <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
         <div class="rounded-lg border border-[var(--border-color)] p-3"><strong dir="ltr">correct / count: Passed</strong><p>الرفض متوقع والعدد 2.</p></div>
         <div class="rounded-lg border border-[var(--border-color)] p-3"><strong dir="ltr">bug / count: Passed</strong><p>الاختبار الضعيف نجح رغم الخلل؛ لم يراقب الحالة.</p></div>
@@ -977,7 +977,7 @@ export const topic46TestingJourneysHtml = `
     <p class="mt-2 leading-7">انسخ المثال الإضافي باسم <bdi dir="ltr">test_strength_lab.py</bdi> وشغّله بـ Python 3.11+ دون <code dir="ltr">-O</code>. نستخدم unittest الحقيقي وتتبع <bdi dir="ltr">sys.settrace</bdi> لرصد سطر جسم الدالة المحددة فقط. نسختا الدالة ثابتتان وبياناتهما اصطناعية؛ ما بنعدّل كود مشروعك أو تقريره.</p>
     ${copyableCode(testStrengthLab, 'نسخ مختبر قوة تأكيد الاختبار', 'Python · test_strength_lab.py · unittest')}
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
-      <summary class="min-h-11 cursor-pointer py-2 font-bold">قارن الفحوص الثلاثة على التنفيذ السليم والمعطوب</summary>
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold">قارن الفحوص الثلاثة على التنفيذ السليم والمعطوب</summary>
       <ol class="mt-2 list-decimal list-inside space-y-2 text-sm leading-7">
         <li>مدخل واحد وفحص دقيق <bdi dir="ltr">one-input</bdi>: كلا التنفيذين ينجح 1/1 لأننا فحصنا False فقط. رصدنا سطر الجسم الوحيد في كليهما.</li>
         <li>مدخلان وفحص ضعيف <bdi dir="ltr">weak-two-inputs</bdi>: كلاهما ينجح 2/2 رغم أن النسخة المعطوبة ترجع active عند True؛ مجرد عضوية الناتج في قائمة القيم المسموحة لا يكفي.</li>
@@ -985,7 +985,7 @@ export const topic46TestingJourneysHtml = `
       </ol>
       <p class="mt-2 leading-7">السكربت يتوقع فشلًا محددًا في النسخة المعطوبة ويتحقق منه؛ انتهاء سكربت المختبر بنجاح لا يلغي ذلك الفشل. <bdi dir="ltr">body-lines=1/1</bdi> هنا عدّ لسطر جسم الدالة المقصود فقط، وليس تقرير تغطية أداة لكل الفروع أو المشروع. اختبار المدخلين لا يعوض غياب تأكيد النتيجة الصحيحة.</p>
     </details>
-    <p class="mt-2 leading-7">في <bdi dir="ltr">docs/TEST_RESULTS.md</bdi> اربط كل مدخل بالنتيجة المطلوبة من العقد، وسجّل المتوقع والفعلي والفرق. في نسخة تدريب معزولة فقط، جرّب عيبًا معروفًا وتأكد أن فحصك يكشفه ثم أعد الفحص على النسخة الصحيحة. المثال يثبت قوة الفحص لهذا العيب المحدد فقط؛ لا يثبت تغطية المشروع أو عمل الأرشفة في التطبيق أو قاعدة البيانات أو الصلاحيات. <a href="/learn/production/15#qa-proof-line-coverage" class="inline-flex min-h-11 items-center underline">راجع مثال تغطية السطر في المحاضرة 15</a>.</p>
+    <p class="mt-2 leading-7">في <bdi dir="ltr">docs/TEST_RESULTS.md</bdi> اربط كل مدخل بالنتيجة المطلوبة من العقد، وسجّل المتوقع والفعلي والفرق. في نسخة تدريب معزولة فقط، جرّب عيبًا معروفًا وتأكد أن فحصك يكشفه ثم أعد الفحص على النسخة الصحيحة. المثال يثبت قوة الفحص لهذا العيب المحدد فقط؛ لا يثبت تغطية المشروع أو عمل الأرشفة في التطبيق أو قاعدة البيانات أو الصلاحيات. <a href="/learn/production/15#qa-proof-line-coverage" class="inline-flex min-h-[44px] items-center underline">راجع مثال تغطية السطر في المحاضرة 15</a>.</p>
     <!-- reader-example-return:test-assertion-strength-proof -->
   </section>
 
