@@ -175,17 +175,22 @@ export function InteractiveWorkflowExample({ className = '' }: InteractiveWorkfl
 
       {ready && <p id="workflow-tab-keys" className="mt-4 text-xs leading-6 text-[var(--text-muted)]">
         بالكيبورد: {wide ? 'سهم لليسار ينقلك للخطوة التالية، ولليمين يرجّعك للسابقة.' : 'سهم لتحت ينقلك للخطوة التالية، ولفوق يرجّعك للسابقة.'}
-        {' '}الأسهم ما بتفتح الخطوة؛ اضغط <kbd dir="ltr">Enter</kbd> أو المسافة لفتحها.
+        {' '}الأسهم ما بتفتح الخطوة؛ اضغط <kbd dir="ltr">Enter</kbd> أو المسافة لفتحها. عند الرجوع للشريط بالكيبورد بترجع للخطوة المفتوحة.
       </p>}
       <div role="tablist" aria-label="خطوات تحويل الفكرة إلى مشروع" aria-orientation={wide ? 'horizontal' : 'vertical'}
         aria-describedby={ready ? 'workflow-tab-keys' : undefined}
+        onBlur={event => {
+          // Manual activation: arrows may focus an unopened tab. Once focus
+          // leaves the group, the selected tab is the next keyboard entry.
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setTabStop(activeStep);
+        }}
         className={`${ready ? 'mt-2' : 'mt-5'} grid grid-cols-1 gap-2.5 sm:grid-cols-3`}>
         {steps.map(({ id, title, caption, icon: Icon, selected, badge }) => (
           <button type="button" role="tab" key={id} id={`step-tab-${id}`}
             ref={(element) => { tabs.current[id] = element; }}
             aria-selected={activeStep === id} aria-controls={`step-panel-${id}`}
             tabIndex={tabStop === id ? 0 : -1} disabled={!ready}
-            onClick={() => chooseStep(id)} onKeyDown={(event) => moveTab(event, id)}
+            onFocus={() => setTabStop(id)} onClick={() => chooseStep(id)} onKeyDown={(event) => moveTab(event, id)}
             className={`flex min-h-[44px] min-w-0 items-center gap-3 rounded-xl border p-3 text-start transition-all disabled:opacity-60 ${focusRing} ${
               activeStep === id ? selected : 'border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-[var(--text-muted)] hover:bg-[var(--bg-surface)]'
             }`}>

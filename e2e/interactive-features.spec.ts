@@ -413,3 +413,51 @@ test('starter workflow resource links remain touch-sized at all three steps', as
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   }
 });
+
+for (const { width, next } of [{ width: 320, next: 'ArrowDown' }, { width: 1280, next: 'ArrowLeft' }]) {
+  test(`leaving manual workflow tabs restores the open tab as the keyboard entry point at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 840 });
+    await page.goto('/start');
+    const demo = page.getByRole('region', { name: 'مثال تفاعلي مصغر' });
+    const tabs = demo.getByRole('tablist');
+    const first = tabs.getByRole('tab', { name: /1\. الفكرة/ });
+    const second = tabs.getByRole('tab', { name: /2\. شاشة التصميم/ });
+    const third = tabs.getByRole('tab', { name: /3\. مثال كود React/ });
+    await expect(first).toBeEnabled();
+    await first.press(next);
+    await expect(second).toBeFocused();
+    await expect(first).toHaveAttribute('aria-selected', 'true');
+    await expect(second).toHaveAttribute('aria-selected', 'false');
+    await expect(tabs.locator('[tabindex="0"]')).toHaveCount(1);
+    await page.keyboard.press('Tab');
+    await expect(demo.getByRole('tabpanel')).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(first).toBeFocused();
+    await expect(first).toHaveAttribute('tabindex', '0');
+
+    // Leave backward as well: reopening the tab group should lead to the selected tab.
+    await first.press(next);
+    await expect(second).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(demo.locator('summary#workflow-reading-mode')).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(first).toBeFocused();
+
+    await first.press(next);
+    await second.press('Space');
+    const panel = demo.getByRole('tabpanel');
+    await expect(second).toHaveAttribute('aria-selected', 'true');
+    await panel.getByRole('button', { name: /إضافة تصفية المهام/ }).press('Enter');
+    await expect(panel.getByRole('status')).toContainText('3 من أصل 3');
+    await second.press(next);
+    await expect(third).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(panel).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(second).toBeFocused();
+    await expect(second).toHaveAttribute('aria-selected', 'true');
+    await expect(third).toHaveAttribute('aria-selected', 'false');
+    await expect(panel.getByRole('status')).toContainText('3 من أصل 3');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  });
+}
