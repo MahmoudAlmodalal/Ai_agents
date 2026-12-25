@@ -1219,3 +1219,30 @@ test('both archives package reviewed Framework files separately from HTML and ot
   assert.ok(!partial.some(item => item.path === standaloneFrameworkLabArchivePath(file)));
   assert.doesNotMatch(readTextFile(partial, 'index.html'), /افتح مصدر Python للإطار المرفق/);
 });
+
+test('archive prerequisite references respect the authored alternatives and only link included lessons', () => {
+  const all = getAllTopics();
+  const auth = all.find(t => t.slug === 'auth-permissions')!;
+  const django = all.find(t => t.slug === 'django-backend')!;
+  const fastapi = all.find(t => t.slug === 'fastapi-backend')!;
+  const file = 'course/topics/auth-permissions/lesson.html';
+  for (const build of [
+    (topics: typeof all) => buildCourseMaterialsExportFiles(snapshot().generatedAt, topics, [], [], []),
+    (topics: typeof all) => buildLearningExportFiles(snapshot(), topics, [], [], []),
+  ]) {
+    const both = readTextFile(build([auth, django, fastapi]), file);
+    const section = both.match(/<aside aria-labelledby="archive-prerequisites-title">([\s\S]*?)<\/aside>/)?.[1];
+    assert.ok(section);
+    assert.ok(section.includes(auth.prerequisites[0]));
+    assert.match(section, /href="..\/django-backend\/lesson.html"/);
+    assert.match(section, /href="..\/fastapi-backend\/lesson.html"/);
+    assert.match(section, /الموضوع <bdi dir="ltr">40<\/bdi> · غير مرفق/);
+    const partial = readTextFile(build([auth, fastapi]), file);
+    const partialSection = partial.match(/<aside aria-labelledby="archive-prerequisites-title">([\s\S]*?)<\/aside>/)?.[1];
+    assert.ok(partialSection);
+    assert.match(partialSection, /الموضوع <bdi dir="ltr">41<\/bdi> · غير مرفق/);
+    assert.doesNotMatch(partialSection, /href="[^"]*django-backend/);
+    assert.match(partialSection, /href="..\/fastapi-backend\/lesson.html"/);
+    assert.doesNotMatch(partialSection, /https?:|href="\/learn\//);
+  }
+});

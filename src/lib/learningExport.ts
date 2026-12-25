@@ -1,3 +1,4 @@
+import { prerequisiteReferences } from './prerequisiteReferences';
 import { TRAINING_FILE_INDEX_PATH, renderTrainingFileIndex, trainingFileEntryId, type TrainingFileIndexEntry } from './trainingFileIndex';
 import { diagramDownloadFiles } from '@/src/data/diagramDownloadLookup';
 import { PRODUCTION_SUPPLEMENT_READER_PATH, PRODUCTION_SUPPLEMENT_READER_RESOURCE, PRODUCTION_SUPPLEMENT_READER_ENTRIES, productionSupplementReaderAnchor, renderProductionSupplementReader } from './productionSupplementReader';
@@ -205,6 +206,15 @@ function standaloneLesson(topic: TopicItem, included: ReadonlyMap<string, TopicI
   const groupLink = group ? `<nav class="archive-adjacent archive-group-return" aria-label="فهرس الحزمة">`
     + `<a href="../../../index.html#${escapeHtmlAttribute(group.id)}"><span>ارجع لمجموعة الدرس في الفهرس</span><strong>${escapeHtmlText(group.title)}</strong></a>`
     + `<a href="../../../index.html#${escapeHtmlAttribute(archiveLessonRowId(topic.slug))}"><span>ارجع لنفس الدرس في الفهرس</span><strong>${escapeHtmlText(topic.title)}</strong></a></nav>` : '';
+  const prerequisiteRows = (topic.prerequisites ?? []).map((text, index) => {
+    const refs = prerequisiteReferences(text, [...included.values()], topic.number);
+    const links = refs.length ? `<ul class="archive-adjacent" aria-label="مراجع البند ${index + 1}">${refs.map(ref => ref.topic
+      ? `<li><a href="../${encodeURIComponent(ref.topic.slug)}/lesson.html"><bdi dir="ltr">${ref.number}</bdi> · ${escapeHtmlText(ref.topic.title)}</a></li>`
+      : `<li>الموضوع <bdi dir="ltr">${ref.number}</bdi> · غير مرفق في هذه الحزمة</li>`).join('')}</ul>` : '';
+    const references = refs.length > 4 ? `<details><summary>افتح مراجع البند ${index + 1} (${refs.length} موضوعًا)</summary>${links}</details>` : links;
+    return `<li><p>${escapeHtmlText(text)}</p>${references}</li>`;
+  });
+  const prerequisites = prerequisiteRows.length ? `<aside aria-labelledby="archive-prerequisites-title"><h2 id="archive-prerequisites-title">المتطلبات السابقة (إرشادات استرشادية)</h2><p>مراجع للمراجعة حسب النص، وليست شروطًا لإكمال الدرس. إذا ذكر بدائل اختَر المناسب لمشروعك. الروابط تفتح فقط الدروس المرفقة في هذه الحزمة.</p><details><summary>افتح المتطلبات ومراجعها</summary><ol class="archive-prerequisite-rows">${prerequisiteRows.join('')}</ol></details></aside>` : '';
   const diagramSources = topic.diagramCount > 0 ? `<aside aria-labelledby="archive-mermaid-title">
     <h2 id="archive-mermaid-title">مصادر مخططات الدرس</h2>
     <p>هذه ملفات Mermaid نصية مرفقة بالحزمة، وليست صورًا جاهزة. افتح المصدر في محرر يدعم Mermaid إذا بدك تعدّله أو تعرضه.</p>
@@ -327,7 +337,7 @@ function standaloneLesson(topic: TopicItem, included: ReadonlyMap<string, TopicI
   const related = projectDraftResources.filter(draft => draft.topic === topic.slug);
   const drafts = related.length ? `<aside aria-label="مسودات الدرس في الحزمة"><ul>${related.map(draft =>
     `<li><a href="${localDraftLink(draft.id)}">اقرأ مسودة ${escapeHtmlText(draft.title)} من الحزمة</a></li>`).join('')}</ul></aside>` : '';
-  return `<!doctype html>\n<html lang="ar" dir="rtl">\n<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtmlAttribute(topic.title)}</title><style>${standaloneLessonCss}</style></head>\n<body><main><header class="archive-lesson-header"><span class="archive-label">درس من الحزمة المحلية</span><h1>${escapeHtmlText(topic.title)}</h1><p>${escapeHtmlText(topic.summary)}</p>${labJump}</header>${examples}${diagramSources}${drafts}<article>${content}${exampleFooter}</article>${navigation}${groupLink}</main></body>\n</html>\n`;
+  return `<!doctype html>\n<html lang="ar" dir="rtl">\n<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtmlAttribute(topic.title)}</title><style>${standaloneLessonCss}</style></head>\n<body><main><header class="archive-lesson-header"><span class="archive-label">درس من الحزمة المحلية</span><h1>${escapeHtmlText(topic.title)}</h1><p>${escapeHtmlText(topic.summary)}</p>${labJump}</header>${prerequisites}${examples}${diagramSources}${drafts}<article>${content}${exampleFooter}</article>${navigation}${groupLink}</main></body>\n</html>\n`;
 }
 
 function approvalSummary(approval: TopicLearningContent['quiz']['scoringPolicy']['approval']) {

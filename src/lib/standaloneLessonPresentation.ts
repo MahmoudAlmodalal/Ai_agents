@@ -28,6 +28,11 @@ export const standaloneLessonCss = `
   .archive-adjacent { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .75rem; }
   .archive-adjacent a { display: block; min-block-size: 44px; padding: .65rem .75rem; border: 1px solid var(--line); border-radius: .6rem; background: var(--surface); }
   .archive-group-return { margin-block-start: .75rem; }
+  .archive-prerequisite-rows { padding-inline-start: 1.15rem; margin-block: .5rem; }
+  .archive-prerequisite-rows > li { min-inline-size: 0; }
+  .archive-prerequisite-rows .archive-adjacent { list-style: none; padding: 0; margin-block: .4rem .8rem; gap: .4rem; }
+  .archive-prerequisite-rows .archive-adjacent a { padding: .5rem .6rem; }
+
   article a[data-archive-source] { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .5rem; min-block-size: 44px; padding: .35rem .65rem; border: 1px solid var(--line); border-radius: .5rem; }
   article a[data-training-file-return] { box-sizing: border-box; display: inline-flex; flex-wrap: wrap; align-items: center; min-block-size: 44px; min-inline-size: 44px; max-inline-size: 100%; padding: .35rem .65rem; margin: .2rem .15rem; border: 1px solid var(--line); border-radius: .5rem; overflow-wrap: anywhere; }
   .archive-example-return { display: inline-flex; align-items: center; min-block-size: 44px; padding: .25rem .5rem; }

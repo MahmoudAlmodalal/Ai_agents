@@ -2,6 +2,7 @@
 export const READER_ANCHORS = {
   contents: 'reader-contents',
   steps: 'reader-steps',
+  prerequisites: 'reader-prerequisites',
   outputs: 'reader-outputs',
   exampleIndex: 'reader-example-index',
   localLabJump: 'reader-local-lab-jump',

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ReaderGlossaryTerms } from '@/src/components/ReaderGlossaryTerms';
 import { ReaderPromptIndexJump, ReaderPromptReferences } from '@/src/components/ReaderPromptReferences';
+import { PrerequisiteLinks } from '@/src/components/PrerequisiteLinks';
 import { BidiText } from '@/src/components/BidiText';
 import { ApplicationChecklist } from '@/src/components/ApplicationChecklist';
 import { SearchReplyPractice } from '@/src/components/SearchReplyPractice';
@@ -261,6 +262,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
                 </a>
               </li>
             ))}
+            {!!topic.prerequisites?.length && <li><a href={`#${READER_ANCHORS.prerequisites}`} className={projectActionClass}>راجع المتطلبات السابقة</a></li>}
             {glossary.length > 0 && <li>
               <a href={`#${READER_ANCHORS.glossary}`} className={projectActionClass}>مصطلحات هذا الدرس</a>
             </li>}
@@ -331,20 +333,8 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
             </section>
           )}
 
-          {/* Prerequisites */}
-          {topic.prerequisites && topic.prerequisites.length > 0 && (
-            <section className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5">
-              <h3 className="text-sm font-bold text-[var(--text-main)] mb-1">المتطلبات السابقة (إرشادات استرشادية)</h3>
-              <p className="text-xs text-emerald-800 dark:text-emerald-300 font-medium mb-3">
-                إرشاد تعليمي: هذه المتطلبات للتوجيه والاسترشاد فقط؛ جميع المواضيع متاحة ويمكنك دراسة أي موضوع مباشرة دون اشتراط إكمال ما قبله.
-              </p>
-              <ul className="list-disc list-inside space-y-1 text-xs sm:text-sm text-[var(--text-muted)]">
-                {topic.prerequisites.map((req, idx) => (
-                  <li key={idx}>{req}</li>
-                ))}
-              </ul>
-            </section>
-          )}
+          {/* Prerequisites are review links, never completion requirements. */}
+          {!!topic.prerequisites?.length && <PrerequisiteLinks prerequisites={topic.prerequisites} allTopics={allTopics} current={topic.number} />}
 
           {/* Interactive Mermaid Diagram Section */}
           {diagramSources && (
