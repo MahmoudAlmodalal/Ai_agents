@@ -1,6 +1,6 @@
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { AI_COMPARISON_INPUT_REVISION_ID, AI_FIRST_CARD_ID, AI_EVALUATION_BLANK_ID, AI_EVALUATION_WORKSHEET_ID, NO_MODEL_ATTACHMENT_ID } from '@/src/lib/productionAnchors';
+import { AI_COMPARISON_INPUT_REVISION_ID, AI_FIRST_CARD_ID, AI_EVALUATION_BLANK_ID, AI_EVALUATION_WORKSHEET_ID, AI_EVALUATION_SOURCE_AUDIT_ID, NO_MODEL_ATTACHMENT_ID } from '@/src/lib/productionAnchors';
 import { MarkdownTemplateCopy } from './MarkdownTemplateCopy';
 import styles from './production.module.css';
 
@@ -55,6 +55,7 @@ export function AiEvaluationTemplate() {
       <p><strong>مثال افتراضي منفصل:</strong> استخدمت «سلّم التقرير يوم الخميس» لضبط البرومبت، وبعدها كتبت منها «يوم الخميس آخر موعد لتسليم التقرير». الجملة الثانية ما انحطّت حرفيًا في البرومبت، بس هي مشتقّة من نفس المصدر.</p>
       <p>سجّل الثانية كفحص لتغيّر الصياغة داخل نفس مجموعة المصدر. لو طابقت التوقع، هذا مفيد لهاي الصياغة، لكنه مش نتيجة من مصدر مستقل. لا تحط الأصل في مجموعة الضبط والمشتقّ في التقييم على إنه مستقل.</p>
       <p>قبل الضبط، خصّص مجموعة ملاحظات اصطناعية مختلفة، وخلي كل ملاحظة وصيغها مع بعض. مثلًا جهّز «ابدأ المسودة الخميس، والتسليم لسه غير محدّد» من حالة مستقلة: التاريخ فيها للبدء، مش للتسليم. بعد تثبيت البرومبت سجّل حكم كل مجموعة لحالها. ما استدعينا نموذجًا في المثال، ونتيجة الفحص لم تُختبر.</p>
+      <a href={`#${AI_EVALUATION_SOURCE_AUDIT_ID}`} className={styles.secondary}>جرّب تدقيق مجموعات الضبط والتقييم</a>
       <div className={styles.traceTakeaways}>
         <p><strong>مثال أرقام افتراضي:</strong> عندنا مصدران اصطناعيان مستقلان. كتبنا من الأول ٨ صياغات ومِن الثاني صياغتين. لو كانت نتائج الصياغات كلها كالتالي:</p>
         <dl className={styles.concepts}>

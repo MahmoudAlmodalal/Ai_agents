@@ -31,6 +31,7 @@ export const DRAFT_STALE_RESPONSE_ID = 'draft-case-stale';
 export const NO_MODEL_DECISION_ID = 'draft-no-model-decision';
 export const NO_MODEL_ATTACHMENT_ID = 'no-model-attachment-routing';
 export const AI_EVALUATION_WORKSHEET_ID = 'ai-evaluation-worksheet';
+export const AI_EVALUATION_SOURCE_AUDIT_ID = 'ai-evaluation-source-audit';
 export const AI_FIRST_CARD_ID = 'ai-first-review-card';
 export const AI_EVALUATION_BLANK_ID = 'ai-evaluation-blank';
 export const CLEAN_START_CASE_INDEX_ID = 'clean-start-cases';

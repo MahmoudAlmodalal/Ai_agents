@@ -10,6 +10,7 @@ import { TestLevelPractice } from '../TestLevelPractice';
 import { TestEvidenceTemplate } from '../TestEvidenceTemplate';
 import { DraftReviewExample } from '../DraftReviewExample';
 import { AiEvaluationTemplate } from '../AiEvaluationTemplate';
+import { SourceFamilyAuditExample } from '../SourceFamilyAuditExample';
 import { CleanStartExample } from '../CleanStartExample';
 import { ReleaseDecisionPractice } from '../ReleaseDecisionPractice';
 import { IncidentRateExample } from '../IncidentRateExample';
@@ -151,7 +152,7 @@ export default async function ProductionLessonPage({ params }: Props) {
 
         {lesson.number === 14 && <><SavePreviewPractice /><IntegrationReviewTemplate /></>}
         {lesson.number === 15 && <><TestLevelPractice /><AssertionReachLab /><TestEvidenceTemplate /></>}
-        {lesson.number === 16 && <><DraftReviewExample /><DraftSourceLab /><AiEvaluationTemplate /></>}
+        {lesson.number === 16 && <><DraftReviewExample /><DraftSourceLab /><SourceFamilyAuditExample /><AiEvaluationTemplate /></>}
         {lesson.number === 17 && <><CleanStartExample /><CleanGuideLab /></>}
         {lesson.number === 18 && <><ReleaseDecisionPractice /><RollbackCompatibilityLab /></>}
         {lesson.number === 19 && <><IncidentRateExample /><IncidentCoverageLab /><RecoveryClockExample /><RecoveryPointExample /><IncidentRunbookTemplate /></>}
