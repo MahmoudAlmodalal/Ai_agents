@@ -1,5 +1,5 @@
 import { ROUTING_FIXTURES,routingFixtureAttachments,simulateAttachmentRouting,ROUTING_TEST_DESTINATION, ROUTING_PAYLOAD } from '@/src/data/noModelRouting';
-import { AI_EVALUATION_WORKSHEET_ID,NO_MODEL_ROUTING_PROOF_ID } from '@/src/lib/productionAnchors';
+import { AI_EVALUATION_WORKSHEET_ID,NO_MODEL_ROUTING_PROOF_ID,NO_MODEL_REDELIVERY_ID } from '@/src/lib/productionAnchors';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import styles from './production.module.css';
 
@@ -41,6 +41,7 @@ export function NoModelRoutingExample(){
         <p>قارن المعرّف والوجهة والقيمة مع المتوقع، مش العدد وحده. هذه نتيجة القاعدة على عينة ثابتة في الذاكرة. ما اتصلنا بصندوق رسائل أو قناة أو API، وما تحققنا من نوع ملف حقيقي أو تكرار الأحداث أو وصول خارجي. فحص النموذج: لا ينطبق؛ تكامل المصدر والتسليم الحقيقي: لم يُختبرا.</p>
       </details>
       <a href={'#'+AI_EVALUATION_WORKSHEET_ID} className={styles.secondary+' no-print mt-2'}>افتح القالب لتوثيق تجربتك بدل نسخ نتيجة العينة</a>
+      <a href={'#'+NO_MODEL_REDELIVERY_ID} className={styles.secondary+' no-print mt-2'}>تابع لفحص إعادة تسليم الحدث</a>
     </section>
   </details>;
 }
