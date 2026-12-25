@@ -1,4 +1,4 @@
-import { TRAINING_FILE_INDEX_PATH, renderTrainingFileIndex, type TrainingFileIndexEntry } from './trainingFileIndex';
+import { TRAINING_FILE_INDEX_PATH, renderTrainingFileIndex, trainingFileEntryId, type TrainingFileIndexEntry } from './trainingFileIndex';
 import { diagramDownloadFiles } from '@/src/data/diagramDownloadLookup';
 import { PRODUCTION_SUPPLEMENT_READER_PATH, PRODUCTION_SUPPLEMENT_READER_RESOURCE, PRODUCTION_SUPPLEMENT_READER_ENTRIES, productionSupplementReaderAnchor, renderProductionSupplementReader } from './productionSupplementReader';
 import { ARCHIVE_PRODUCTION_SUPPLEMENT_ID, PRODUCTION_SUPPLEMENT_DIRECTORY_ENTRIES } from '@/src/data/productionSupplementDirectory';
@@ -226,54 +226,57 @@ function standaloneLesson(topic: TopicItem, included: ReadonlyMap<string, TopicI
 <nav class="archive-adjacent" aria-label="أمثلة هذا الملف">${exampleSections.map(([id, name]) =>
     `<a id="${escapeHtmlAttribute(entryId(id))}" href="#${escapeHtmlAttribute(id)}">${escapeHtmlText(name)}</a>`).join('')}</nav></aside>` : '';
   const exampleFooter = exampleSections.length ? '<a class="archive-example-return" href="#archive-example-index">ارجع لفهرس أمثلة هذا الملف</a>' : '';
+  const trainingFileReturn = (path: string, filename: string) => '<a class="back-link worksheet-file-link" data-training-file-return="true" href="../../../' +
+    TRAINING_FILE_INDEX_PATH + '#' + escapeHtmlAttribute(trainingFileEntryId(path)) + '" aria-label="ارجع لمدخل الملف في فهرس التدريب: ' +
+    escapeHtmlAttribute(filename) + '">ارجع لمدخل الملف في فهرس التدريب</a>';
   let authoredMarkup = focusReaderHeadings(topic.htmlContent, exampleSections);
   const standalone = standaloneBrowserLab(topic.slug, topic.htmlContent);
   if (standalone && exampleIds.has(standalone.anchor)) {
     const heading = new RegExp('(<h4\\b[^>]*\\sid="' + standalone.anchor + '"[^>]*>[\\s\\S]*?<\\/h4>)');
     const launch = '<aside aria-label="ملف المختبر المرفق"><p>هذا ملف HTML تدريبي مستقل مطابق للكود أدناه. فتح الملف يدويًا في المتصفح يعرض العينة وقد يشغّل JavaScript المحلية إذا كانت مفعّلة؛ قراءة الشرح وحدها لا تشغّل المختبر.</p>' +
-      '<a data-archive-source="true" class="back-link worksheet-file-link" href="./labs/' + escapeHtmlAttribute(standalone.filename) + '" aria-label="افتح ملف المختبر المرفق: ' + escapeHtmlAttribute(standalone.filename) + '">افتح ملف التدريب: <bdi dir="ltr">' + escapeHtmlText(standalone.filename) + '</bdi></a></aside>';
+      '<a data-archive-source="true" class="back-link worksheet-file-link" href="./labs/' + escapeHtmlAttribute(standalone.filename) + '" aria-label="افتح ملف المختبر المرفق: ' + escapeHtmlAttribute(standalone.filename) + '">افتح ملف التدريب: <bdi dir="ltr">' + escapeHtmlText(standalone.filename) + '</bdi></a>' + trainingFileReturn(standaloneBrowserLabArchivePath(standalone), standalone.filename) + '</aside>';
     authoredMarkup = authoredMarkup.replace(heading, (_, original: string) => original + launch);
   }
   const python = standalonePythonLab(topic.slug, topic.htmlContent);
   if (python && exampleIds.has(python.anchor)) {
     const heading = new RegExp('(<h4\\b[^>]*\\sid="' + python.anchor + '"[^>]*>[\\s\\S]*?<\\/h4>)');
     const link = '<aside aria-label="مصدر Python المرفق"><p>هذا ملف Python تدريبي مستقل مطابق للكود أدناه. فتح المصدر لا ينفّذه؛ اقرأ الكود وانسخ الملف إلى مجلد تدريب منفصل، ثم نفّذ أمر التشغيل في الشرح بنفسك. ' + standalonePythonLabSetup(python.slug) + '</p>' +
-      '<a data-archive-source="true" class="back-link worksheet-file-link" href="./labs/' + escapeHtmlAttribute(python.filename) + '" aria-label="افتح مصدر Python المرفق: ' + escapeHtmlAttribute(python.filename) + '">افتح مصدر التدريب: <bdi dir="ltr">' + escapeHtmlText(python.filename) + '</bdi></a></aside>';
+      '<a data-archive-source="true" class="back-link worksheet-file-link" href="./labs/' + escapeHtmlAttribute(python.filename) + '" aria-label="افتح مصدر Python المرفق: ' + escapeHtmlAttribute(python.filename) + '">افتح مصدر التدريب: <bdi dir="ltr">' + escapeHtmlText(python.filename) + '</bdi></a>' + trainingFileReturn(standalonePythonLabArchivePath(python), python.filename) + '</aside>';
     authoredMarkup = authoredMarkup.replace(heading, (_, original: string) => original + link);
   }
   const node = standaloneNodeLab(topic.slug, topic.htmlContent);
   if (node && exampleIds.has(node.anchor)) {
     const heading = new RegExp('(<h4\\b[^>]*\\sid="' + node.anchor + '"[^>]*>[\\s\\S]*?<\\/h4>)');
     const link = '<aside aria-label="مصدر Node.js المرفق"><p>هذا ملف Node.js تدريبي مستقل مطابق للكود أدناه. فتح المصدر لا ينفّذه؛ اقرأ الكود وانسخ الملف إلى مجلد تدريب منفصل، ثم نفّذ أمر التشغيل في الشرح بنفسك. ' + standaloneNodeLabSetup(node.setup) + '</p>' +
-      '<a data-archive-source="true" class="back-link worksheet-file-link" href="./labs/' + escapeHtmlAttribute(node.filename) + '" aria-label="افتح مصدر Node.js المرفق: ' + escapeHtmlAttribute(node.filename) + '">افتح مصدر التدريب: <bdi dir="ltr">' + escapeHtmlText(node.filename) + '</bdi></a></aside>';
+      '<a data-archive-source="true" class="back-link worksheet-file-link" href="./labs/' + escapeHtmlAttribute(node.filename) + '" aria-label="افتح مصدر Node.js المرفق: ' + escapeHtmlAttribute(node.filename) + '">افتح مصدر التدريب: <bdi dir="ltr">' + escapeHtmlText(node.filename) + '</bdi></a>' + trainingFileReturn(standaloneNodeLabArchivePath(node), node.filename) + '</aside>';
     authoredMarkup = authoredMarkup.replace(heading, (_, original: string) => original + link);
   }
   const bash = standaloneBashLab(topic.slug, topic.htmlContent);
   if (bash && exampleIds.has(bash.anchor)) {
     const heading = new RegExp('(<h4\\b[^>]*\\sid="' + bash.anchor + '"[^>]*>[\\s\\S]*?<\\/h4>)');
     const link = '<aside aria-label="مصدر Bash المرفق"><p>هذا ملف Bash تدريبي مستقل مطابق للكود أدناه. فتح المصدر لا ينفّذه؛ اقرأ الكود وانسخ الملف إلى مجلد تدريب منفصل، ثم نفّذ أمر التشغيل في الشرح بنفسك. ' + standaloneBashLabSetup(bash.setup) + '</p>' +
-      '<a data-archive-source="true" class="back-link worksheet-file-link" href="./labs/' + escapeHtmlAttribute(bash.filename) + '" aria-label="افتح مصدر Bash المرفق: ' + escapeHtmlAttribute(bash.filename) + '">افتح مصدر التدريب: <bdi dir="ltr">' + escapeHtmlText(bash.filename) + '</bdi></a></aside>';
+      '<a data-archive-source="true" class="back-link worksheet-file-link" href="./labs/' + escapeHtmlAttribute(bash.filename) + '" aria-label="افتح مصدر Bash المرفق: ' + escapeHtmlAttribute(bash.filename) + '">افتح مصدر التدريب: <bdi dir="ltr">' + escapeHtmlText(bash.filename) + '</bdi></a>' + trainingFileReturn(standaloneBashLabArchivePath(bash), bash.filename) + '</aside>';
     authoredMarkup = authoredMarkup.replace(heading, (_, original: string) => original + link);
   }
   const framework = standaloneFrameworkLab(topic.slug, topic.htmlContent);
   if (framework && exampleIds.has(framework.anchor)) {
     const heading = new RegExp('(<h4\\b[^>]*\\sid="' + framework.anchor + '"[^>]*>[\\s\\S]*?<\\/h4>)');
     const link = '<aside aria-label="مصدر Python للإطار المرفق"><p>هذا ملف Python تدريبي يحتاج الاعتماديات مطابق للكود أدناه. فتح المصدر لا ينفّذه؛ اقرأ الكود وانسخ الملف إلى مجلد تدريب منفصل، ثم نفّذ أمر التشغيل في الشرح بنفسك. ' + standaloneFrameworkLabSetup(framework.setup) + '</p>' +
-      '<a data-archive-source="true" class="back-link worksheet-file-link" href="./labs/' + escapeHtmlAttribute(framework.filename) + '" aria-label="افتح مصدر Python للإطار المرفق: ' + escapeHtmlAttribute(framework.filename) + '">افتح مصدر التدريب: <bdi dir="ltr">' + escapeHtmlText(framework.filename) + '</bdi></a></aside>';
+      '<a data-archive-source="true" class="back-link worksheet-file-link" href="./labs/' + escapeHtmlAttribute(framework.filename) + '" aria-label="افتح مصدر Python للإطار المرفق: ' + escapeHtmlAttribute(framework.filename) + '">افتح مصدر التدريب: <bdi dir="ltr">' + escapeHtmlText(framework.filename) + '</bdi></a>' + trainingFileReturn(standaloneFrameworkLabArchivePath(framework), framework.filename) + '</aside>';
     authoredMarkup = authoredMarkup.replace(heading, (_, original: string) => original + link);
   }
   const compose = standaloneComposeLab(topic.slug, topic.htmlContent);
   if (compose && exampleIds.has(compose.anchor)) {
     const heading = new RegExp('(<h4\\b[^>]*\\sid="' + compose.anchor + '"[^>]*>[\\s\\S]*?<\\/h4>)');
     const link = '<aside aria-label="مصدر Compose المرفق"><p>هذا ملف Compose تدريبي يحتاج الأداة مطابق للكود أدناه. فتح المصدر لا ينفّذه؛ اقرأ الكود وانسخ الملف إلى مجلد تدريب منفصل، ثم نفّذ أمر التشغيل في الشرح بنفسك. ' + COMPOSE_LAB_SETUP + '</p>' +
-      '<a data-archive-source="true" class="back-link worksheet-file-link" href="./labs/' + escapeHtmlAttribute(compose.filename) + '" aria-label="افتح مصدر Compose المرفق: ' + escapeHtmlAttribute(compose.filename) + '">افتح مصدر التدريب: <bdi dir="ltr">' + escapeHtmlText(compose.filename) + '</bdi></a></aside>';
+      '<a data-archive-source="true" class="back-link worksheet-file-link" href="./labs/' + escapeHtmlAttribute(compose.filename) + '" aria-label="افتح مصدر Compose المرفق: ' + escapeHtmlAttribute(compose.filename) + '">افتح مصدر التدريب: <bdi dir="ltr">' + escapeHtmlText(compose.filename) + '</bdi></a>' + trainingFileReturn(standaloneComposeLabArchivePath(compose), compose.filename) + '</aside>';
     authoredMarkup = authoredMarkup.replace(heading, (_, original: string) => original + link);
   }
   const pack = buildLabSourcePack(topic.slug, topic.htmlContent);
   if (pack && exampleIds.has(pack.anchor)) {
     const heading = new RegExp('(<h4\\b[^>]*\\sid="' + pack.anchor + '"[^>]*>[\\s\\S]*?<\\/h4>)');
     const links = '<aside aria-label="مصادر مشروع التدريب المرفقة"><p>هذه ' + pack.sources.length + ' من ملفات JSX وتعليمات؛ ليست مشروعًا جاهزًا للتشغيل. تحتاج مشروع تدريب جديدًا وRoot Layout واعتماديات مثبتة.</p>' +
-      buildLabSourcePackFiles(pack).map(file => '<a data-archive-source="true" class="back-link worksheet-file-link" href="./build-sources/' + escapeHtmlAttribute(file.path) + '" aria-label="افتح مصدر المختبر المرفق: ' + escapeHtmlAttribute(file.path) + '"><bdi dir="ltr">' + escapeHtmlText(file.path) + '</bdi></a>').join(' ') + '</aside>';
+      buildLabSourcePackFiles(pack).map(file => '<a data-archive-source="true" class="back-link worksheet-file-link" href="./build-sources/' + escapeHtmlAttribute(file.path) + '" aria-label="افتح مصدر المختبر المرفق: ' + escapeHtmlAttribute(file.path) + '"><bdi dir="ltr">' + escapeHtmlText(file.path) + '</bdi></a>').join(' ') + trainingFileReturn(buildLabSourcePackArchiveRoot(pack) + '/README.md', pack.filename) + '</aside>';
     authoredMarkup = authoredMarkup.replace(heading, (_, original: string) => original + links);
   }
   if (lab) {
@@ -300,6 +303,16 @@ function standaloneLesson(topic: TopicItem, included: ReadonlyMap<string, TopicI
       `href="${plantUmlSourceDataUrl(example)}" download="${example.filename}" aria-label="تنزيل مصدر PlantUML: ${example.filename}"`,
       `href="./examples/${example.filename}" data-archive-source="true" aria-label="فتح مصدر PlantUML: ${example.filename}"`,
     ).replace('نزّل مصدر PlantUML <bdi', 'افتح مصدر PlantUML <bdi');
+  }
+  for (const file of diagramDownloadFiles(topic)) {
+    // The native source was just routed to its exact example file. Append the
+    // reciprocal link beside it, without creating a second rendering action.
+    const prefix = `href="./examples/${file.filename}" data-archive-source="true"`;
+    const start = authoredMarkup.indexOf(prefix);
+    const end = start < 0 ? -1 : authoredMarkup.indexOf('</a>', start);
+    if (end < 0) continue;
+    const path = `course/topics/${topic.slug}/examples/${file.filename}`;
+    authoredMarkup = authoredMarkup.slice(0, end + 4) + trainingFileReturn(path, file.filename) + authoredMarkup.slice(end + 4);
   }
   const content = routeArchivedLessonLinks(prepareStandaloneLessonMarkup(authoredMarkup)
     .replace(/(إذا كنت متصلًا، افتح )?(<a\b[^>]*\shref=")\/templates#(starter-[a-z-]+)("[^>]*>[\s\S]*?<\/a>)( عند الاتصال)?/gi,

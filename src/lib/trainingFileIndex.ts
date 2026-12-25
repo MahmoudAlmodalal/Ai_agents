@@ -1,6 +1,8 @@
 // Compact, script-free shortcut index for the actual authored training files
 // placed in either ZIP. No learner snapshot or current-site URLs belong here.
 export const TRAINING_FILE_INDEX_PATH = 'resources/training-files.html';
+// Path-derived, collision-safe IDs even for repeated names such as README.md.
+export const trainingFileEntryId = (path: string) => 'training-file-' + path.replace(/[^a-z0-9-]/gi, char => '_' + char.charCodeAt(0).toString(16) + '_');
 
 const groups = [
   { id: 'core-files', title: 'ملفات المختبرات الأساسية المستقلة', note: 'اقرأ شرح المختبر ومتطلبات الأداة قبل فتح الملف أو تشغيل نسخة تدريبية منه يدويًا.' },
@@ -62,7 +64,7 @@ ${includeCourseIndex ? '<a class="action" href="../index.html">ارجع لفهر
 </header>
 ${availableGroups.map(group => `<section aria-labelledby="${group.id}"><h2 id="${group.id}" tabindex="-1">${group.title} (${group.files.length})</h2><p>${group.note}</p>
 <ul class="file-grid">${group.files.map(entry => `<li data-training-kind="${entry.kind}">
-<a class="action filename" href="${localHref(entry.path)}" aria-label="${entry.kind === 'core-packs' ? 'افتح تعليمات حزمة المصادر: ' : 'افتح الملف: '}${escape(entry.filename)}"><bdi dir="ltr">${escape(entry.filename)}</bdi></a>
+<a class="action filename" id="${escape(trainingFileEntryId(entry.path))}" href="${localHref(entry.path)}" aria-label="${entry.kind === 'core-packs' ? 'افتح تعليمات حزمة المصادر: ' : 'افتح الملف: '}${escape(entry.filename)}"><bdi dir="ltr">${escape(entry.filename)}</bdi></a>
 <p>${escape(entry.label)}${entry.kind === 'core-packs' ? ' · تعليمات README' : ''}</p>
 ${entry.explanation ? `<a class="action context" href="${localHref(entry.explanation.path)}" aria-label="${escape(entry.explanation.label)}">${entry.kind === 'production-files' ? 'اقرأ دليل المختبر' : 'افتح الشرح'}</a>` : ''}
 </li>`).join('\n')}</ul>${jump}</section>`).join('\n')}

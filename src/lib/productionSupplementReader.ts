@@ -1,5 +1,6 @@
 // Imported by the deferred archive builder only, never by the public catalog.
 import { LOCAL_LAB_LOG_FILENAME } from '@/src/data/localLabs';
+import { TRAINING_FILE_INDEX_PATH, trainingFileEntryId } from './trainingFileIndex';
 import { ARCHIVE_PRODUCTION_SUPPLEMENT_ID, PRODUCTION_SUPPLEMENT_DIRECTORY_ENTRIES } from '@/src/data/productionSupplementDirectory';
 import { PRODUCTION_VERSION_LAB_SOURCE, PRODUCTION_VERSION_LAB_OUTPUT } from '@/src/data/productionVersionLab';
 import { PRODUCTION_ASSERTION_LAB_SOURCE, PRODUCTION_ASSERTION_LAB_OUTPUT } from '@/src/data/productionAssertionLab';
@@ -96,7 +97,7 @@ ${PRODUCTION_SUPPLEMENT_READER_ENTRIES.map(item => `<article aria-labelledby="${
 <p><strong>حدّ الدليل:</strong> ${escape(item.limit)} ${escape(item.archiveNote)}. نتيجة اختبار مشروعك والعرض الفعلي لم تُنفّذ في هذا الدليل.</p>
 <p><strong>خطوتك في مشروعك:</strong> ${escape(item.projectNext)} النتيجة لا تُفترض مسبقًا.</p>
 <p><a class="action file" href="../production-worksheets/${item.worksheet.artifact}">افتح قالب فحص المحاضرة ${item.resource.lesson}: <bdi dir="ltr">${item.worksheet.artifact}</bdi></a></p>
-<div class="actions">${returnToIndex}${includeCourseIndex ? `<a class="action" href="../../index.html#${escape(item.archiveId)}">ارجع لنفس بطاقة المختبر في فهرس الحزمة</a>` : ''}</div>
+<div class="actions"><a class="action" href="../${TRAINING_FILE_INDEX_PATH.split("/").at(-1)}#${trainingFileEntryId(item.resource.path)}" aria-label="ارجع لمدخل الملف في فهرس التدريب: ${escape(item.resource.filename)}">ارجع لمدخل الملف في فهرس التدريب</a>${returnToIndex}${includeCourseIndex ? `<a class="action" href="../../index.html#${escape(item.archiveId)}">ارجع لنفس بطاقة المختبر في فهرس الحزمة</a>` : ''}</div>
 </article>`).join('\n')}
 </main></body></html>\n`;
 }

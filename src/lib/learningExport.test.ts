@@ -1,4 +1,4 @@
-import { TRAINING_FILE_INDEX_PATH } from '@/src/lib/trainingFileIndex';
+import { TRAINING_FILE_INDEX_PATH, trainingFileEntryId } from '@/src/lib/trainingFileIndex';
 import { PRODUCTION_SUPPLEMENT_READER_PATH, PRODUCTION_SUPPLEMENT_READER_RESOURCE } from '@/src/lib/productionSupplementReader';
 import { PRODUCTION_HANDOFF_LAB_RESOURCE, PRODUCTION_HANDOFF_LAB_SOURCE } from '@/src/data/productionHandoffLab';
 import { PRODUCTION_INCIDENT_LAB_RESOURCE, PRODUCTION_INCIDENT_LAB_SOURCE } from '@/src/data/productionIncidentLab';
@@ -348,6 +348,24 @@ test('both archives include the exact blank course drafts separately from refere
     assert.doesNotMatch(finder, /<script\b|<form\b|href="https?:|learner-data\/|prompts\/customized\//);
     assert.equal(finder.includes('../index.html'), files.some(file => file.path === 'index.html'));
     const hrefs = [...finder.matchAll(/href="\.\.\/([^"#]+)(?:#[^"]+)?"/g)].map(match => match[1]);
+    const filenameIds = [...finder.matchAll(/class="action filename" id="([^"]+)"/g)].map(match => match[1]);
+    assert.equal(new Set(filenameIds).size, 76);
+    let reciprocal = 0;
+    for (const [, row] of finder.matchAll(/<li data-training-kind="[^"]+">([\s\S]*?)<\/li>/g)) {
+      const file = row.match(/class="action filename" id="([^"]+)" href="\.\.\/([^"]+)"/);
+      assert.ok(file);
+      assert.equal(file[1], trainingFileEntryId(file[2]));
+      const explanation = row.match(/class="action context" href="\.\.\/([^"#]+)(?:#[^"]+)?"/);
+      if (!explanation) continue;
+      const reader = readTextFile(files, explanation[1]);
+      const relative = explanation[1].startsWith('course/') ? '../../../' + TRAINING_FILE_INDEX_PATH : '../training-files.html';
+      assert.ok(reader.includes(`href="${relative}#${file[1]}"`), file[2]);
+      reciprocal++;
+    }
+    assert.equal(reciprocal, 68);
+    assert.notEqual(trainingFileEntryId('course/topics/a/build-sources/README.md'), trainingFileEntryId('course/topics/b/build-sources/README.md'));
+    assert.notEqual(trainingFileEntryId('a/b'), trainingFileEntryId('a_2f_b'));
+
     for (const path of hrefs) assert.ok(files.some(file => file.path === path), path);
     assert.match(finder, /href="\.\.\/course\/topics\/nextjs-app-router\/build-sources\/README\.md" aria-label="افتح تعليمات حزمة المصادر: next-layout-lab-sources\.zip"/);
     const readme = readTextFile(files, 'README.md');
@@ -746,6 +764,8 @@ test('local lab indexes reference included lesson targets and only reviewed stan
   assert.deepEqual(partialAvailability.trainingFileIndex, { path: TRAINING_FILE_INDEX_PATH, entries: 15, scope: 'authored-training-file-shortcuts' });
   const partialFinder = readTextFile(partial, TRAINING_FILE_INDEX_PATH);
   assert.doesNotMatch(partialFinder, /data-training-kind="core-files"|quantity_lab.py/);
+  assert.doesNotMatch(readTextFile(partial, 'course/topics/python-backend-foundation/lesson.html'), /<a\b[^>]*data-training-file-return/);
+
   assert.equal((partialFinder.match(/data-training-kind=/g) ?? []).length, 15);
   assert.match(readTextFile(partial, 'README.md'), /أمثلة المختبرات الأساسية المرفقة: 0/);
   assert.match(readTextFile(partial, 'README.md'), /ملفات مختبرات الإنتاج الإضافية: 7/);

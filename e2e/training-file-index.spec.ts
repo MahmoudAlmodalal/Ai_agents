@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { readFileSync, existsSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
-import { TRAINING_FILE_INDEX_PATH } from '../src/lib/trainingFileIndex';
+import { TRAINING_FILE_INDEX_PATH, trainingFileEntryId } from '../src/lib/trainingFileIndex';
 
 for (const personal of [false, true]) {
   test(`extracted ${personal ? 'personal' : 'materials'} ZIP has a native exact filename index without private data`, async ({ page, browser }, testInfo) => {
@@ -90,6 +90,33 @@ for (const personal of [false, true]) {
         const { file } = await opened;
         if (file) expect(readFileSync((await file.path())!)).toEqual(readFileSync(root + '/' + path));
         else { await expect(finder).toHaveURL(dest); await finder.goBack(); }
+      }
+      // An exact return must focus the original filename even when opening
+      // the explanation in a fresh document, not only via browser Back.
+      const representatives = [
+        'quantity_lab.py', 'prototype_return_lab.html', 'mock_data_review_lab.mjs',
+        'git_ignore_history_lab.sh', 'django_choices_lab.py', 'compose_config_lab.py',
+        'next-layout-lab-sources.zip', 'expected-meaning.mmd', 'borrowhub-use-case.puml',
+        'handoff_evidence_lab.py',
+      ];
+      for (const filename of representatives) {
+        const source = finder.getByRole('link', { name: (filename.endsWith('.zip') ? 'افتح تعليمات حزمة المصادر: ' : 'افتح الملف: ') + filename, exact: true });
+        const row = source.locator('..');
+        const path = (await source.getAttribute('href'))!.slice(3);
+        const id = trainingFileEntryId(path);
+        await expect(source).toHaveAttribute('id', id);
+        const contextLink = row.locator('.context');
+        const target = new URL((await contextLink.getAttribute('href'))!, fileIndex).href;
+        await contextLink.press('Enter');
+        await expect(finder).toHaveURL(target);
+        const back = finder.getByRole('link', { name: 'ارجع لمدخل الملف في فهرس التدريب: ' + filename, exact: true });
+        expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await expect(back).toBeVisible();
+        await back.press('Enter');
+        await expect(finder).toHaveURL(fileIndex + '#' + id);
+        await expect(source).toBeFocused();
+        await expect(source).toBeInViewport();
+        expect(await finder.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
       }
       const guide = finder.getByRole('link', { name: 'اقرأ دليل مختبر المحاضرة 20' });
       await guide.press('Enter');
