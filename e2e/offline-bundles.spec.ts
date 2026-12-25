@@ -2431,6 +2431,13 @@ test.describe('production offline bundles', () => {
     await fresh.setViewportSize({width:320,height:800});
     await disableHttpCache(context,fresh);
     expect((await fresh.goto(route+'#reader-rubric'))?.fromServiceWorker()).toBe(true);
+    const footer=fresh.locator('#reader-lab-evidence');
+    const back=fresh.getByRole('link',{name:'ارجع لسجل المختبر وخطوة مشروعك'});
+    expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await back.press('Enter');
+    await expect(footer).toBeFocused();
+    await footer.getByRole('link',{name:'افتح معايير هذا الدرس وورقة الدليل الفارغة',exact:true}).press('Enter');
+    await expect(fresh.locator('#reader-rubric')).toBeFocused();
     const link=fresh.getByRole('link',{name:'تنزيل ورقة دليل التقييم الذاتي: '+sheet.filename,exact:true});
     const before=await fresh.evaluate(()=>localStorage.getItem('ai-agents-practical-assessments-v1'));
     const [download]=await Promise.all([fresh.waitForEvent('download'),link.press('Enter')]);

@@ -55,10 +55,11 @@ function oldRubricRatings(record: PracticalAssessmentRecord | null, content: Top
   ];
 }
 
-export function TopicLearningActivities({ topic, content: authoredContent, readerAnchors = false, onOpenFullLesson }: {
+export function TopicLearningActivities({ topic, content: authoredContent, readerAnchors = false, hasLabEvidence = false, onOpenFullLesson }: {
   topic: TopicItem;
   content: TopicLearningContent;
   readerAnchors?: boolean;
+  hasLabEvidence?: boolean;
   onOpenFullLesson?: () => void;
 }) {
   // E2E-only injection point that affects only what this browser renders
@@ -597,6 +598,10 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
           <p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">اسم الملف: <bdi dir="ltr" className="block font-mono text-left text-sm [overflow-wrap:anywhere]">{rubricWorksheet.filename}</bdi></p>
           <a href={`data:text/plain;charset=utf-8,${encodeURIComponent(rubricWorksheet.text)}`} download={rubricWorksheet.filename}
             aria-label={`تنزيل ورقة دليل التقييم الذاتي: ${rubricWorksheet.filename}`} aria-describedby="rubric-evidence-file-help" className={`no-print mt-1 ${rubricJump}`}>نزّل ورقة دليل التقييم الذاتي</a>
+          {hasLabEvidence && <div className="no-print mt-2 border-t border-[var(--border-color)] pt-2">
+            <p className="text-xs leading-6 text-[var(--text-muted)]">إذا جاي من تجربة المختبر، ارجع لسجلها وخطوة مشروعك. فتح الورقة أو تنزيلها ما بيغيّر حكم التقييم.</p>
+            <a href={`#${READER_ANCHORS.labEvidence}`} className={rubricJump}>ارجع لسجل المختبر وخطوة مشروعك</a>
+          </div>}
         </aside>}
         {rubricWorksheet && topic.slug === 'python-backend-foundation' && <a href="#reader-quantity-evidence" className={rubricJump}>راجع المثال المرجعي لحدود دليل التقييم</a>}
         <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4">

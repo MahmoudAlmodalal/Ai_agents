@@ -129,3 +129,18 @@ test('the historical quantity evidence is embedded only in its own reviewed sour
     assert.ok(!withReaderHeadingTargets(topic.htmlContent, sections.filter(([anchor]) => anchor !== quantityEvidence.anchor), topic.slug).includes('id="reader-quantity-evidence"'));
   }
 });
+
+test('lab footer offers its own rubric only when the worksheet is available and authored return slot is present',()=>{
+  const topics=getAllTopics();
+  for(const lab of LOCAL_LABS){
+    const topic=topics.find(item=>item.slug===lab.slug)!;
+    const sections=readerPlacesForTopic(topic,true);
+    const html=withReaderHeadingTargets(topic.htmlContent,sections,topic.slug,true);
+    assert.equal((html.match(/id="reader-lab-evidence"/g)||[]).length,1,lab.slug);
+    assert.match(html,/href="#reader-rubric">افتح معايير هذا الدرس وورقة الدليل الفارغة/);
+    const without=withReaderHeadingTargets(topic.htmlContent,sections,topic.slug,false);
+    assert.doesNotMatch(without,/افتح معايير هذا الدرس وورقة الدليل الفارغة/);
+    const noSlot=withReaderHeadingTargets(topic.htmlContent.replace(`<!-- reader-example-return:${lab.anchor} -->`,''),sections,topic.slug,true);
+    assert.doesNotMatch(noSlot,/id="reader-lab-evidence"|افتح معايير هذا الدرس وورقة الدليل الفارغة/);
+  }
+});

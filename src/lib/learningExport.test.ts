@@ -1604,3 +1604,30 @@ test('topic 38 historical run is a limited rubric teaching example rather than a
     assert.equal(readTextFile(files,sheet.path),sheet.text);
   }
 });
+
+test('archive lab evidence and rubric have reciprocal same-file links only when both resources exist',()=>{
+  const topics=getAllTopics();
+  const content=topics.flatMap(topic=>{const item=getTopicLearningContent(topic.slug);return item?[item]:[];});
+  const archives=[
+    buildCourseMaterialsExportFiles(snapshot().generatedAt,topics,content,[],[]),
+    buildLearningExportFiles(snapshot(),topics,content,[],[]),
+  ];
+  for(const files of archives){
+    for(const lab of LOCAL_LABS){
+      const topic=topics.find(item=>item.slug===lab.slug)!;
+      const sheet=rubricEvidenceWorksheet(topic,getTopicLearningContent(topic.slug))!;
+      const html=readTextFile(files,'course/topics/'+lab.slug+'/lesson.html');
+      assert.match(html,/id="archive-lab-evidence" tabindex="-1"/);
+      assert.match(html,/href="#archive-rubric-worksheet">افتح ورقة دليل هذا الدرس/);
+      assert.match(html,/href="#archive-lab-evidence">ارجع لسجل المختبر وخطوة مشروعك/);
+      assert.equal(readTextFile(files,sheet.path),sheet.text);
+    }
+  }
+  const topic=topics.find(item=>item.slug===LOCAL_LABS[0].slug)!;
+  const withNoWorksheet=buildCourseMaterialsExportFiles(snapshot().generatedAt,[topic],[],[],[]);
+  const path='course/topics/'+topic.slug+'/lesson.html';
+  assert.doesNotMatch(readTextFile(withNoWorksheet,path),/href="#archive-rubric-worksheet">افتح ورقة دليل هذا الدرس/);
+  const missingSlot={...topic,htmlContent:topic.htmlContent.replace(`<!-- reader-example-return:${LOCAL_LABS[0].anchor} -->`,'')};
+  const withNoFooter=buildCourseMaterialsExportFiles(snapshot().generatedAt,[missingSlot],[getTopicLearningContent(topic.slug)!],[],[]);
+  assert.doesNotMatch(readTextFile(withNoFooter,path),/href="#archive-lab-evidence"|id="archive-lab-evidence"/);
+});
