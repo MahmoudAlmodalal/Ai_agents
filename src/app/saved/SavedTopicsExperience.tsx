@@ -34,7 +34,7 @@ import { SavedLessonVersion, savedLessonVersionLabelId } from './SavedLessonVers
 import { SavedTrainingDownload } from './SavedTrainingDownload';
 import { matchSavedProductionMaterial } from '@/src/lib/savedProductionLookup';
 import type { RecoveryLecture } from '@/src/lib/topicRecovery';
-import { savedTrainingFilename, type SavedTrainingFile } from '@/src/lib/savedTrainingFiles';
+import { savedTrainingFilename, matchSavedCatalogTrainingFile, type SavedCatalogTrainingFile, type SavedTrainingFile } from '@/src/lib/savedTrainingFiles';
 import { buildTopicSearchFields, normalizeTopicNumber, parseTopicNumberQuery, topicMatches, matchSharedTrainingResource, matchRubricWorksheetFilename } from '@/src/utils/searchUtils';
 
 function ignoreRepeatedDialogEnter(event: React.KeyboardEvent<HTMLElement>) {
@@ -150,7 +150,7 @@ const savedReadingAttribute = (part: SavedReadingPart) => part === 'site'
   ? 'data-saved-online-reader-slug'
   : `data-saved-offline-${part}-slug`;
 
-export function SavedTopicsExperience({ currentPlaces, productionLectures }: { currentPlaces: CurrentReaderPlaces; productionLectures: readonly RecoveryLecture[] }) {
+export function SavedTopicsExperience({ currentPlaces, productionLectures, catalogTrainingFiles }: { currentPlaces: CurrentReaderPlaces; productionLectures: readonly RecoveryLecture[]; catalogTrainingFiles: readonly SavedCatalogTrainingFile[] }) {
   const [query, setQuery] = useState('');
   const [versionGuideSlug, setVersionGuideSlug] = useState<string | null>(null);
   const [order, setOrder] = useState<'recent' | 'course'>('recent');
@@ -217,9 +217,13 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures }: { c
   // A ZIP-relative path is catalog guidance only; the cached-file search uses
   // the complete filename and the links actually verified in that browser.
   const rubricPathQuery = Boolean(catalogRubric && !queryFilename);
+  const catalogTraining = matchSavedCatalogTrainingFile(searchTerm,catalogTrainingFiles);
+  const trainingPathQuery = Boolean(catalogTraining && !queryFilename);
+  const catalogTrainingTopic = catalogTraining ? currentPlaces[catalogTraining.topicSlug] : undefined;
+
   const matchingTrainingFile = (slug: string) => queryFilename && Object.hasOwn(trainingFiles, slug) ? trainingFiles[slug]?.find(file => file.filename.toLowerCase() === queryFilename) : undefined;
   const filteredTopics = searchTerm ? savedTopics.filter((item) =>
-    sharedResource || rubricPathQuery || productionMaterial?.kind === 'lecture' ? false : queryNumber !== null
+    sharedResource || rubricPathQuery || trainingPathQuery || productionMaterial?.kind === 'lecture' ? false : queryNumber !== null
       ? normalizeTopicNumber(item.number) === queryNumber
       : queryFilename ? Boolean(matchingTrainingFile(item.slug)) : topicMatches(searchTerm, buildTopicSearchFields([item.title, item.slug]))
   ) : savedTopics;
@@ -820,7 +824,7 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures }: { c
           const target = event.target;
           // Search Enter only moves focus. A held key must not click its destination.
           if (target === searchInput.current || target === searchRetry.current || target === noMatchReset.current
-            || (target instanceof HTMLElement && target.closest('a[data-saved-lesson-read], a[data-saved-offline-lab-slug], button[data-saved-training-download], a[data-saved-production-guide-link], a[data-saved-shared-guide-link], a[data-saved-rubric-guide-link], button[data-saved-rubric-name-search]'))) {
+            || (target instanceof HTMLElement && target.closest('a[data-saved-lesson-read], a[data-saved-offline-lab-slug], button[data-saved-training-download], a[data-saved-production-guide-link], a[data-saved-shared-guide-link], a[data-saved-rubric-guide-link], button[data-saved-rubric-name-search], a[data-saved-training-guide-link], button[data-saved-training-name-search]'))) {
             event.preventDefault();
           }
         }}>
@@ -885,7 +889,7 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures }: { c
                       // A partial scan is not a verified no-match. Offer the
                       // existing read-only recheck first, but don't activate it.
                       const cachedDownload = queryFilename ? card?.querySelector<HTMLButtonElement>('button[data-saved-training-download]') : null;
-                      const productionLink = noMatchPanel.current?.querySelector<HTMLElement>('a[data-saved-production-guide-link], a[data-saved-shared-guide-link], a[data-saved-rubric-guide-link], button[data-saved-rubric-name-search]');
+                      const productionLink = noMatchPanel.current?.querySelector<HTMLElement>('a[data-saved-production-guide-link], a[data-saved-shared-guide-link], a[data-saved-rubric-guide-link], button[data-saved-rubric-name-search], a[data-saved-training-guide-link], button[data-saved-training-name-search]');
                       const destination = fileShortcut ?? cachedDownload ?? read ?? searchRetry.current ?? productionLink ?? noMatchReset.current;
                       if (!destination) return;
                       event.preventDefault();
@@ -995,6 +999,8 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures }: { c
                 className="inline-flex min-h-[44px] items-center rounded-xl border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                 اختَر درسًا آخر من فهرس الأرقام
               </a>
+              <a href="/learn/training-files" aria-describedby="saved-empty-catalog-help"
+                className="inline-flex min-h-[44px] items-center rounded-xl border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح فهرس أسماء ملفات التدريب</a>
               <p id="saved-empty-catalog-help" className="basis-full text-xs leading-6 text-[var(--text-muted)]">{canSaveOffline
                 ? 'إذا بدك درسًا محدّدًا، افتحه من الفهرس واضغط زر الحفظ داخل الدرس. فتح الفهرس أو الدرس ما بحفظه تلقائيًا.'
                 : 'الفهرس بيفتح الدروس للقراءة أثناء الاتصال فقط في هذا المتصفح.'}</p>
@@ -1004,7 +1010,7 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures }: { c
         ) : matchedTopics.length === 0 ? (
           <div ref={noMatchPanel} className="rounded-2xl border border-dashed border-[var(--border-color)] bg-[var(--bg-surface)] p-6 text-center">
             <h2 className="font-bold text-[var(--text-main)]">
-              {rubricPathQuery ? 'هذا مسار في الحزمة المفكوكة' : catalogRubric ? (readStatus === 'ready' ? 'ما لقينا رابط الورقة في المحفوظات' : 'فحص الورقة في المحفوظات غير مكتمل') : readStatus === 'ready' ? 'ما في درس محفوظ مطابق' : 'ما في درس مطابق في القائمة المتاحة'}
+              {rubricPathQuery || trainingPathQuery ? 'هذا مسار في الحزمة المفكوكة' : catalogTraining ? (readStatus === 'ready' ? 'ما لقينا رابط الملف في المحفوظات' : 'فحص الملف في المحفوظات غير مكتمل') : catalogRubric ? (readStatus === 'ready' ? 'ما لقينا رابط الورقة في المحفوظات' : 'فحص الورقة في المحفوظات غير مكتمل') : readStatus === 'ready' ? 'ما في درس محفوظ مطابق' : 'ما في درس مطابق في القائمة المتاحة'}
             </h2>
             {readStatus !== 'ready' && <p className="mt-2 text-sm leading-6 text-[var(--text-muted)]">القائمة لسه مش مكتملة. عدم ظهور تطابق هون ما بيحسم إن الدرس مش محفوظ. أعد الفحص بنفس عبارة البحث قبل ما تغيّرها.</p>}
             <p className="mt-2 text-sm leading-6 text-[var(--text-muted)]">البحث هون في نسخ هذا المتصفح، مش في فهرس الدورة. مسح البحث ما بحذف أي نسخة.</p>
@@ -1056,6 +1062,26 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures }: { c
                   className="mt-1 inline-flex min-h-[44px] max-w-full items-center rounded-lg px-2 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح معايير الورقة على الموقع</a>}
               </aside>
             )}
+            {catalogTraining && catalogTrainingTopic && (
+              <aside aria-labelledby="saved-training-guidance-title" className="mt-3 rounded-xl border border-[var(--border-color)] p-3 text-start text-sm leading-7">
+                <h3 id="saved-training-guidance-title" className="font-bold text-[var(--text-main)]">ملف تدريب من الفهرس، مش نتيجة محفوظة</h3>
+                <p className="mt-1">موضوع <bdi dir="ltr">{catalogTrainingTopic.number}</bdi> · <bdi dir="auto">{catalogTrainingTopic.title}</bdi></p>
+                <bdi dir="ltr" className="block text-left font-mono text-xs [overflow-wrap:anywhere]">{catalogTraining.filename}</bdi>
+                <p className="mt-2">{trainingPathQuery ? 'هذا مسار داخل الحزمة المفكوكة، مش اسم ملف للبحث داخل المحفوظات. ابحث باسم الملف للتأكد من روابط النسخ المحلية.'
+                  : readStatus !== 'ready' ? 'فحص النسخ المحلية مش مكتمل؛ لسه ما بنقدر نحسم وجود الملف. أعد الفحص بنفس البحث.'
+                  : savedTopics.some(item => item.slug === catalogTraining.topicSlug) ? 'في نسخة من الموضوع في هذا المتصفح، لكن ما لقينا رابط تنزيل الملف المطلوب في النسخة المفحوصة. وجود الدرس أو رقم إصداره لا يعني وجود الملف.'
+                  : 'ما في نسخة محفوظة من هذا الموضوع في القائمة المفحوصة.'}</p>
+                {trainingPathQuery && <button type="button" data-saved-training-name-search onClick={() => { setQuery(catalogTraining.filename); searchInput.current?.focus(); }}
+                  className="mt-1 inline-flex min-h-[44px] max-w-full items-center rounded-lg border border-[var(--border-color)] px-2 font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ابحث باسم الملف في المحفوظات</button>}
+                <p className="mt-2">{catalogTraining.kind === 'core-packs'
+                  ? 'إذا كانت حزمة مواد المسار عندك وفكّيتها، افتح تعليمات README للمصادر المفكوكة. اسم ZIP أعلاه هو اسم التنزيل من الموقع، مش ZIP داخل الحزمة.'
+                  : 'إذا كانت عندك حزمة تضم الملف وفكّيت ضغطها، افتح هذا المسار من مجلدها:'}</p>
+                <bdi dir="ltr" className="block text-left font-mono text-xs [overflow-wrap:anywhere]">{catalogTraining.path}</bdi>
+                <p id="saved-training-guidance-help" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">هذا اسم ومسار من فهرس المواد المفتوح، مش فحصًا لملفات جهازك. {isOnline ? 'الرابط يفتح شرح الملف على الموقع؛ نزّله بنفسك بعد مراجعة الشرح. ما بيحفظ الدرس أو يستبدل نسختك تلقائيًا.' : 'تحتاج اتصالًا لفتح شرح الملف على الموقع إذا ما كانت الحزمة عندك.'}</p>
+                {isOnline && <a data-saved-no-match-online data-saved-training-guide-link href={catalogTraining.href} onClick={rememberSearchBeforeReading} aria-describedby="saved-training-guidance-help"
+                  className="mt-1 inline-flex min-h-[44px] max-w-full items-center rounded-lg px-2 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح شرح ملف التدريب على الموقع</a>}
+              </aside>
+            )}
             {productionMaterial && (
               <aside aria-labelledby="saved-production-guidance-title" className="mt-3 rounded-xl border border-[var(--border-color)] p-3 text-start text-sm leading-7">
                 <h3 id="saved-production-guidance-title" className="font-bold text-[var(--text-main)]">من فهرس الإنتاج، مش نتيجة محفوظة</h3>
@@ -1088,9 +1114,12 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures }: { c
               </div>
             )}
             {isOnline && (
+              <div className="mt-2 flex flex-wrap justify-center gap-1">
               <a data-saved-no-match-online href="/learn" onClick={rememberSearchBeforeReading} className="mx-2 mt-3 inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                 تصفّح فهرس الدورة على الموقع
               </a>
+              <a data-saved-no-match-online href="/learn/training-files" onClick={rememberSearchBeforeReading} className="mx-2 mt-3 inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح فهرس أسماء ملفات التدريب</a>
+              </div>
             )}
             <p ref={noMatchNetworkNotice} tabIndex={-1}
               className={isOnline ? 'sr-only focus:not-sr-only' : 'mt-3 rounded-md text-xs leading-6 text-[var(--text-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]'}>

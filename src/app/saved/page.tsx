@@ -5,6 +5,8 @@ import { rubricEvidenceWorksheet } from '@/src/lib/rubricEvidenceWorksheet';
 import { readerPlacesForTopic } from '@/src/lib/readerPlace';
 import { SavedTopicsExperience, type CurrentReaderPlaces } from './SavedTopicsExperience';
 import { productionLectureIndex } from '@/src/data/productionTrack';
+import { onlineTrainingFiles } from '@/src/lib/onlineTrainingFiles';
+import type { SavedCatalogTrainingFile } from '@/src/lib/savedTrainingFiles';
 
 export const metadata = coursePageMetadata(
   'المحتوى المحفوظ بدون إنترنت',
@@ -15,7 +17,8 @@ export default function SavedTopicsPage() {
   // The browser gets current titles, versions and safe destination labels.
   // Older saved lessons still take their headings from their verified bundle.
   const currentPlaces: CurrentReaderPlaces = {};
-  for (const topic of getAllTopics()) {
+  const topics=getAllTopics();
+  for (const topic of topics) {
     const content = getTopicLearningContent(topic.slug);
     if (!content) continue;
     const worksheet = rubricEvidenceWorksheet(topic, content);
@@ -28,5 +31,10 @@ export default function SavedTopicsPage() {
     };
   }
 
-  return <SavedTopicsExperience currentPlaces={currentPlaces} productionLectures={productionLectureIndex()} />;
+  const catalogTrainingFiles:SavedCatalogTrainingFile[]=onlineTrainingFiles(topics).flatMap(file=>{
+    if(file.kind!=='core-files'&&file.kind!=='core-packs'&&file.kind!=='diagram-files')return [];
+    const topicSlug=file.href.match(/^\/learn\/([a-z0-9-]+)#/)?.[1];
+    return topicSlug&&Object.hasOwn(currentPlaces,topicSlug)?[{filename:file.filename,path:file.path,href:file.href,kind:file.kind,topicSlug}]:[];
+  });
+  return <SavedTopicsExperience currentPlaces={currentPlaces} productionLectures={productionLectureIndex()} catalogTrainingFiles={catalogTrainingFiles} />;
 }

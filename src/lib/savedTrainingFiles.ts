@@ -3,6 +3,19 @@ import { normalizePastedFilename } from '@/src/utils/searchUtils';
 
 export type SavedTrainingFile = { filename: string; anchor: string; kind?: 'diagram' | 'rubric' };
 type SavedTrainingFileLink = SavedTrainingFile & { dataUrl: string };
+export type SavedCatalogTrainingFile = {
+  filename: string; path: string; href: string; topicSlug: string;
+  kind: 'core-files' | 'core-packs' | 'diagram-files';
+};
+
+// Catalog guidance only. This cannot produce a cached result or a download.
+export function matchSavedCatalogTrainingFile(input:string,catalog:readonly SavedCatalogTrainingFile[]){
+  const name=normalizePastedFilename(input);
+  if(!name)return null;
+  const matches=catalog.filter(file=>name===file.filename.toLowerCase()||name===file.path.toLowerCase());
+  return matches.length===1?matches[0]:null;
+}
+
 
 /** Search names only, never interpret a file path or URL as a destination. */
 export function savedTrainingFilename(input: string) {
