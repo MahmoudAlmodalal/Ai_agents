@@ -58,7 +58,10 @@ export function PromptCopyPanel({
   const unsavedVariables = useRef<Record<string, string>>({});
   const [copyInProgress, setCopyInProgress] = useState(false);
   const [copyFeedback, setCopyFeedback] = useState<{ revision: object; outcome: 'success' | 'error'; notice: string } | null>(null);
-  const [message, setMessage] = useState('');
+  const [notice, setNotice] = useState<{ text: string; savedRecord?: PromptCustomizationRecord }>({ text: '' });
+  function setMessage(text: string, savedRecord?: PromptCustomizationRecord) {
+    setNotice({ text, savedRecord });
+  }
   const [confirmReset, setConfirmReset] = useState(false);
   const [confirmTransfer, setConfirmTransfer] = useState(false);
   const [confirmVariableReset, setConfirmVariableReset] = useState(false);
@@ -88,6 +91,10 @@ export function PromptCopyPanel({
   const conflictId = `prompt-concurrent-change-${promptSlug}`;
   const staleCustomization = Boolean(customization && customization.sourceRevision !== sourceRevision);
   const draftChanged = draft !== (customization?.text ?? body);
+  const confirmedSaveNoticeCurrent = !notice.savedRecord || (mode === 'custom' && snapshot.status === 'available'
+    && !savedInAnotherTab && !draftChanged && samePromptCustomization(notice.savedRecord, customization));
+  const message = confirmedSaveNoticeCurrent ? notice.text : '';
+
   const draftSaveNote = draftChanged
     ? 'في تعديلات غير محفوظة. نسخها للحافظة ما بيحفظها.'
     : snapshot.status !== 'available'
@@ -107,6 +114,8 @@ export function PromptCopyPanel({
   const copyScopeId = `prompt-copy-scope-${promptSlug}`;
   const offEditorDraftId = `prompt-pending-custom-draft-${promptSlug}`;
   const showOffEditorDraft = ready && mode !== 'custom' && draftChanged;
+  const offEditorConflictId = `prompt-pending-custom-conflict-${promptSlug}`;
+  const showOffEditorConflict = ready && mode !== 'custom' && savedInAnotherTab;
   const copyScope = mode === 'variables'
     ? 'بينسخ المعاينة بقيم الحقول الحالية. راجع أمثلة القالب اللي ظهرت بدل الخانات الفارغة.'
     : mode === 'custom'
@@ -123,6 +132,14 @@ export function PromptCopyPanel({
   const copyRevision = useMemo(() => ({ promptSlug, mode, selectedText }), [mode, promptSlug, selectedText]);
   const feedback = copyFeedback?.revision === copyRevision ? copyFeedback : null;
   const copyStatus = copyInProgress ? 'copying' : feedback?.outcome ?? 'idle';
+
+  // Once invalidated, a previous save confirmation must not reappear if the
+  // same text or storage state comes back later.
+  useEffect(() => {
+    if (notice.savedRecord && !confirmedSaveNoticeCurrent) {
+      setNotice(current => current === notice ? { text: '' } : current);
+    }
+  }, [notice, confirmedSaveNoticeCurrent]);
 
   useLayoutEffect(() => {
     if (confirmReset) cancelResetButton.current?.focus();
@@ -369,6 +386,7 @@ export function PromptCopyPanel({
     focusManualEditorOnOpen.current = focusEditor;
     setMode('custom');
     setCopyFeedback(null);
+    setMessage('');
   }
 
   const transferToManualDraft = () => {
@@ -395,7 +413,7 @@ export function PromptCopyPanel({
     if (snapshot.status === 'available' && customization && !draftChanged) {
       // An unchanged, confirmed record does not adopt the current original's revision.
       // Storage-error states still take the normal retry path.
-      setMessage('التخصيص محفوظ من قبل. ما تغيّر النص ولا مرجع الأصل.');
+      setMessage('التخصيص محفوظ من قبل. ما تغيّر النص ولا مرجع الأصل.', customization);
       return;
     }
     const result = storeRef.current.save(promptSlug, draft, sourceRevision, { expected: savedEditingBase.current });
@@ -416,6 +434,7 @@ export function PromptCopyPanel({
           : result.status === 'invalid'
             ? 'بيانات التخصيص المحفوظة غير صالحة؛ تُركت دون تغيير.'
             : 'تعذرت قراءة التخزين المحلي؛ بقي التخصيص في هذه الجلسة فقط.',
+      result.status === 'available' ? result.records[promptSlug] : undefined,
     );
   };
 
@@ -497,6 +516,7 @@ export function PromptCopyPanel({
               setConfirmVariableReset(false);
               setMode('original');
               setCopyFeedback(null);
+              setMessage('');
             }}
             disabled={!ready}
             aria-pressed={mode === 'original'}
@@ -512,6 +532,7 @@ export function PromptCopyPanel({
               setConfirmVariableReset(false);
               setMode('variables');
               setCopyFeedback(null);
+              setMessage('');
             }}
             disabled={!ready}
             aria-pressed={mode === 'variables'}
@@ -530,7 +551,7 @@ export function PromptCopyPanel({
             onClick={() => openManualEditor()}
             disabled={!ready}
             aria-pressed={mode === 'custom'}
-            aria-describedby={showOffEditorDraft ? offEditorDraftId : undefined}
+            aria-describedby={[showOffEditorDraft ? offEditorDraftId : null, showOffEditorConflict ? offEditorConflictId : null].filter(Boolean).join(' ') || undefined}
             className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-slate-600 px-3 py-2 text-xs font-bold aria-pressed:border-emerald-400 aria-pressed:text-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 disabled:cursor-not-allowed disabled:opacity-60"
           >
             تخصيصي
@@ -563,6 +584,12 @@ export function PromptCopyPanel({
           النص ممكن يحتوي تفاصيل مشروعك. للمشاركة بدونها،
           {' '}<a href="#prompt-public-sharing" className="inline-flex min-h-[44px] items-center rounded px-1 font-bold text-emerald-300 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300">انتقل لنسخ الرابط العام</a>.
         </p>}
+      </div>}
+
+      {showOffEditorConflict && <div className="border-b border-amber-800/70 bg-amber-950/40 px-4 py-2 text-xs leading-6 text-amber-200">
+        <p id={offEditorConflictId} role="status">النسخة المحفوظة في «تخصيصي» تغيّرت من تبويب آخر. ارجع للمحرّر لمراجعتها؛ التبديل بين النسخ ما بيستبدل مسودتك أو يحفظها.</p>
+        <button type="button" onClick={() => openManualEditor(true)} aria-describedby={offEditorConflictId}
+          className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300">راجع تعارض التخصيص</button>
       </div>}
 
       {showOffEditorDraft && <div className="border-b border-amber-800/70 bg-amber-950/40 px-4 py-2 text-xs leading-6 text-amber-200">
