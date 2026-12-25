@@ -49,6 +49,7 @@ export const RELEASE_BLANK_ID = 'release-checklist-blank';
 export const RELEASE_COMPATIBILITY_STATUS_ID = 'release-compatibility-status';
 export const INCIDENT_CASE_INDEX_ID = 'incident-case-index';
 export const INCIDENT_WORKSHEET_ID = 'incident-runbook-worksheet';
+export const INCIDENT_RESTORE_CLOCK_ID = 'incident-restore-clock';
 export const INCIDENT_FIRST_REPORT_ID = 'incident-first-report';
 export const INCIDENT_BLANK_ID = 'incident-runbook-blank';
 export const INCIDENT_COVERAGE_EXAMPLE_ID = 'incident-coverage-example';

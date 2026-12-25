@@ -13,6 +13,7 @@ import { AiEvaluationTemplate } from '../AiEvaluationTemplate';
 import { CleanStartExample } from '../CleanStartExample';
 import { ReleaseDecisionPractice } from '../ReleaseDecisionPractice';
 import { IncidentRateExample } from '../IncidentRateExample';
+import { RecoveryClockExample } from '../RecoveryClockExample';
 import { IncidentRunbookTemplate } from '../IncidentRunbookTemplate';
 import { ThreeMinuteDemo } from '../ThreeMinuteDemo';
 import { DemoCaseStudyTemplate } from '../DemoCaseStudyTemplate';
@@ -152,7 +153,7 @@ export default async function ProductionLessonPage({ params }: Props) {
         {lesson.number === 16 && <><DraftReviewExample /><DraftSourceLab /><AiEvaluationTemplate /></>}
         {lesson.number === 17 && <><CleanStartExample /><CleanGuideLab /></>}
         {lesson.number === 18 && <><ReleaseDecisionPractice /><RollbackCompatibilityLab /></>}
-        {lesson.number === 19 && <><IncidentRateExample /><IncidentCoverageLab /><IncidentRunbookTemplate /></>}
+        {lesson.number === 19 && <><IncidentRateExample /><IncidentCoverageLab /><RecoveryClockExample /><IncidentRunbookTemplate /></>}
         {lesson.number === 20 && <><ThreeMinuteDemo /><HandoffEvidenceLab /><DemoCaseStudyTemplate /></>}
 
         {worksheet && <div className={`${styles.actions} mt-3 no-print`}>

@@ -1845,3 +1845,59 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for(const javaScriptEnabled of [true,false]){
+  test(`lecture 19 starts recovery clock at outage and ends only at verified target and journey (scripts ${javaScriptEnabled})`,async({browser,baseURL},testInfo)=>{
+    const context=await browser.newContext({baseURL,javaScriptEnabled,viewport:{width:320,height:800}});
+    try{
+      const page=await context.newPage();
+      await page.goto('/learn/production/19');
+      const worksheet=page.locator('#incident-runbook-worksheet');
+      const panel=worksheet.locator('..');
+      await worksheet.press('Enter');
+      const jump=panel.getByRole('link',{name:'راجع متى يتوقف حساب زمن التعافي'});
+      expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await jump.press('Enter');
+      await expect(page).toHaveURL('/learn/production/19#incident-restore-clock');
+      const top=page.locator('#incident-restore-clock');
+      await expect(top).toBeFocused();
+      const detail=top.locator('..');
+      if(await detail.getAttribute('open')===null)await top.press('Enter');
+      const timeline=detail.getByRole('list',{name:'التسلسل الزمني الافتراضي'});
+      await expect(timeline.getByRole('listitem')).toHaveCount(4);
+      for(const [index,label] of ['10:30','10:50','10:55','11:12'].entries())await expect(timeline.getByRole('listitem').nth(index)).toContainText(label);
+      await timeline.screenshot({path:testInfo.outputPath('recovery-clock-timeline.png')});
+      const reveal=detail.getByText('اعرض الحساب وحدود الدليل',{exact:true});
+      expect((await reveal.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await reveal.press('Enter');
+      await expect(reveal).toBeFocused();
+      const answer=reveal.locator('..');
+      await expect(answer).toContainText('٢٠ دقيقة من البداية؛ ليس تعافي الخدمة');
+      await expect(answer).toContainText('٢٥ دقيقة؛ فحص الرجوع غير مثبت');
+      await expect(answer).toContainText('٤٢ دقيقة من البداية. تجاوز هدف ٤٠ دقيقة بفرق ٢ دقيقة');
+      await expect(answer).toContainText('11:10');
+      await expect(answer).toContainText('وقت التعافي المثبت غير مؤكّد');
+      await expect(answer).toContainText('ما حسبناها هون');
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+      await answer.screenshot({path:testInfo.outputPath('recovery-clock-answer.png')});
+      let downloads=0;
+      page.on('download',()=>downloads++);
+      await detail.getByRole('link',{name:'افتح النص الفارغ لتسجيل دليلك'}).press('Enter');
+      await expect(page).toHaveURL('/learn/production/19#incident-runbook-blank');
+      await expect(page.locator('#incident-runbook-blank')).toBeFocused();
+      const template=panel.getByRole('textbox',{name:'قالب Markdown'});
+      await expect(template).toHaveValue(/انتهاء استعادة الملف مقابل التعافي: \[وقت انتهاء الإجراء، معرّف آمن لهدف الاستعادة، دليل هوية اتصال التطبيق/);
+      await expect(template).not.toHaveValue(/10:30|10:50|10:55|11:12|٤٢ دقيقة/);
+      expect(downloads).toBe(0);
+      const [file]=await Promise.all([page.waitForEvent('download'),panel.getByRole('link',{name:'تنزيل القالب: runbook.md',exact:true}).press('Enter')]);
+      expect(file.suggestedFilename()).toBe('runbook.md');
+      expect(readFileSync(await file.path(),'utf8')).toBe(await template.inputValue());
+      await panel.getByRole('link',{name:'راجع متى يتوقف حساب زمن التعافي'}).press('Enter');
+      await expect(top).toBeFocused();
+      const reference=detail.getByRole('link',{name:'جرّب مثال هوية اتصال الاستعادة (الموضوع 55)'});
+      await reference.press('Enter');
+      await expect(page).toHaveURL('/learn/project-operations-runbook#restore-target-probe-proof');
+      await expect(page.locator('#restore-target-probe-proof')).toBeFocused();
+    }finally{await context.close();}
+  });
+}
