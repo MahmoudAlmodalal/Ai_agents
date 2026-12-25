@@ -1,3 +1,4 @@
+import { TopicPromptFileRelations } from '@/src/components/TopicPromptFileRelations';
 import { reviewedOutputAnchorForRow } from '@/src/data/promptOutputRoutes';
 import Link from 'next/link';
 import { ReaderGlossaryTerms } from '@/src/components/ReaderGlossaryTerms';
@@ -35,7 +36,7 @@ import { readerPlacesForTopic, readerSectionsForTopic } from '@/src/lib/readerPl
 import { withReaderHeadingTargets } from '@/src/lib/readerHeadingTargets';
 import { READER_ANCHORS, readerExampleIndexEntryId } from '@/src/lib/readerAnchors';
 import { formatReadingTime } from '@/src/utils/searchUtils';
-import { getPromptLibraryRecord } from '@/src/lib/promptLibrary';
+import { getPromptLibraryRecord, PROMPT_LIBRARY } from '@/src/lib/promptLibrary';
 import { includedLocalLabs } from '@/src/data/localLabs';
 import { getGlossaryForLesson } from '@/src/data/courseGlossary';
 import { coursePageMetadata } from '@/src/app/metadata';
@@ -199,6 +200,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
             )}
             {localLab && <a href={`#${localLab.anchor}`} className={`no-print mt-2 ms-1 ${projectActionClass}`}>ارجع للمختبر التدريبي في الشرح</a>}
             <OutputReviewUses source={topic} topics={allTopics} />
+            <TopicPromptFileRelations topic={topic} prompts={PROMPT_LIBRARY} />
           </section>
         )}
         <div id={READER_ANCHORS.saveTools} tabIndex={-1} className={jumpTarget} role="group" aria-label="قسم حفظ نسخة الدرس">

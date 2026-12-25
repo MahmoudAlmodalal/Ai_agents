@@ -1,3 +1,4 @@
+import { promptFileRowAnchor } from '@/src/lib/topicPromptRelations';
 import { promptInputDestination } from '@/src/data/promptInputRoutes';
 import { promptOutputDestination } from '@/src/data/promptOutputRoutes';
 import { referencesForPrompt } from '@/src/data/referencePromptRoutes';
@@ -48,7 +49,7 @@ function PromptInputList({ items }: { items: string[] }) {
   return <section className="min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5">
     <h2 className="font-black text-[var(--text-main)]">المدخلات</h2>
     {rows.some(row => row.destination) && <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">تأكد من توفر المدخلات اللازمة ونسختها وصلاحية مشاركتها قبل إرسال البرومبت. هاي روابط إعداد ومراجعة، مش ملفات جاهزة من مشروعك. المدخل المشروط يظل اختياريًا حسب الشرط الأصلي؛ لا تطلب من الوكيل اختراع الناقص.</p>}
-    {rows.length ? <ul className="mt-3 space-y-2 text-sm leading-7 text-[var(--text-muted)]">{rows.map(({ item, destination }) => <li key={item} className="min-w-0 rounded-lg border border-[var(--border-color)] px-2 py-1" data-prompt-input={destination ? item : undefined}>
+    {rows.length ? <ul className="mt-3 space-y-2 text-sm leading-7 text-[var(--text-muted)]">{rows.map(({ item, destination }) => <li key={item} id={destination?.status === 'linked' ? promptFileRowAnchor('input', item) : undefined} tabIndex={destination?.status === 'linked' ? -1 : undefined} className="min-w-0 scroll-mt-28 rounded-lg border border-[var(--border-color)] px-2 py-1 target:outline-2 target:outline-offset-2 target:outline-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" data-prompt-input={destination ? item : undefined}>
       <span dir="auto" className="block [overflow-wrap:anywhere]">{item}</span>
       {destination?.status === 'linked' ? <>
         {destination.match === 'named-reference' && <p className="text-xs leading-6">اسم مرجع في النص، مش مسارًا محددًا في مشروعك.</p>}
@@ -66,7 +67,7 @@ function PromptOutputList({ items }: { items: string[] }) {
   return <section className="min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5">
     <h2 className="font-black text-[var(--text-main)]">المخرجات</h2>
     {rows.some(row => row.destination) && <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">روابط الشرح للمسارات الصريحة المطابقة لمخرجات الدروس. فتح الرابط لا ينزّل ملف مشروعك ولا يثبت أنه موجود أو معتمد.</p>}
-    {rows.length ? <ul className="mt-3 space-y-2 text-sm leading-7 text-[var(--text-muted)]">{rows.map(({ item, destination }) => <li key={item} className="min-w-0 rounded-lg border border-[var(--border-color)] px-2 py-1" data-prompt-output={destination ? item : undefined}>
+    {rows.length ? <ul className="mt-3 space-y-2 text-sm leading-7 text-[var(--text-muted)]">{rows.map(({ item, destination }) => <li key={item} id={destination?.status === 'linked' ? promptFileRowAnchor('output', item) : undefined} tabIndex={destination?.status === 'linked' ? -1 : undefined} className="min-w-0 scroll-mt-28 rounded-lg border border-[var(--border-color)] px-2 py-1 target:outline-2 target:outline-offset-2 target:outline-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" data-prompt-output={destination ? item : undefined}>
       <span dir={destination ? 'ltr' : 'auto'} className={`block [overflow-wrap:anywhere] ${destination ? 'font-mono text-left' : ''}`}>{item}</span>
       {destination?.status === 'linked' ? <a href={`/learn/${destination.slug}#${destination.anchor}`} aria-label={`شرح مخرج ${item} في الموضوع ${destination.number}`} className={`mt-1 ${jumpLinkClass}`}>شرح المخرج في الموضوع <bdi dir="ltr" className="ms-1">{destination.number}</bdi></a>
         : destination?.status === 'ambiguous' ? <p className="text-xs leading-6">الاسم مذكور في أكثر من درس؛ ما حددنا له مرجعًا واحدًا. راجع الدروس المرتبطة حسب سياقك.</p>

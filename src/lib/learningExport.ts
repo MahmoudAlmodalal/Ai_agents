@@ -1,3 +1,4 @@
+import { topicPromptRelations, type TopicPromptFileReference } from './topicPromptRelations';
 import { promptInputDestination } from '@/src/data/promptInputRoutes';
 import { promptOutputDestination } from '@/src/data/promptOutputRoutes';
 import { referencePromptRouteForOutline } from '@/src/data/referencePromptRoutes';
@@ -205,7 +206,7 @@ function archiveLabRowId(slug: string) {
   return `archive-lab-${encodeURIComponent(slug)}`;
 }
 
-function standaloneLesson(topic: TopicItem, included: ReadonlyMap<string, TopicItem>, previous?: TopicItem, next?: TopicItem, group?: CourseArchiveGroup) {
+function standaloneLesson(topic: TopicItem, included: ReadonlyMap<string, TopicItem>, prompts: readonly PromptLibraryRecord[], previous?: TopicItem, next?: TopicItem, group?: CourseArchiveGroup) {
   const adjacent = [
     previous && { item: previous, label: 'الدرس السابق' },
     next && { item: next, label: 'الدرس التالي' },
@@ -233,6 +234,9 @@ function standaloneLesson(topic: TopicItem, included: ReadonlyMap<string, TopicI
   const prerequisites = prerequisiteRows.length ? `<aside aria-labelledby="archive-prerequisites-title"><h2 id="archive-prerequisites-title">المتطلبات السابقة (إرشادات استرشادية)</h2><p>مراجع للمراجعة حسب النص، وليست شروطًا لإكمال الدرس. إذا ذكر بدائل اختَر المناسب لمشروعك. الروابط تفتح فقط الدروس المرفقة في هذه الحزمة.</p><details><summary id="archive-prerequisites">افتح المتطلبات ومراجعها</summary>${documentGuide}<ol class="archive-prerequisite-rows">${prerequisiteRows.map(row => row.markup).join('')}</ol></details></aside>` : '';
   const outputUses = outputReviewUses(topic, prerequisiteTopics);
   const laterUses = outputUses.length ? `<aside aria-labelledby="archive-output-uses-title"><h2 id="archive-output-uses-title">وين تُذكر مخرجات الدرس لاحقًا؟</h2><details><summary>افتح مراجع المخرجات (${outputUses.length})</summary><p>هذه الدروس المرفقة تذكر اسم الملف صراحةً في متطلباتها. مراجع اختيارية لا تُلزم بترتيب، ولا تثبت وجود الملف أو اعتماده. إذا كانت الحزمة جزئية، المراجع المفقودة لا تظهر هنا. افتح المتطلبات في الدرس المقصود للمراجعة.</p>${outputUses.map(group => `<details><summary>مراجع <bdi dir="ltr">${escapeHtmlText(group.path)}</bdi> (${group.lessons.length})</summary><ul class="archive-adjacent archive-output-use-links" aria-label="الدروس التي تذكر ${escapeHtmlAttribute(group.path)}">${group.lessons.map(lesson => `<li><a href="../${encodeURIComponent(lesson.slug)}/lesson.html#archive-prerequisites"><bdi dir="ltr">${lesson.number}</bdi> · ${escapeHtmlText(lesson.title)}</a></li>`).join('')}</ul></details>`).join('')}</details></aside>` : '';
+  const promptFileGroups = topicPromptRelations(topic, prompts);
+  const promptGroupMarkup = (role: 'input' | 'output', rows: TopicPromptFileReference[]) => rows.length ? `<div data-prompt-relation-role="${role}"><p><strong>${role === 'output' ? 'برومبتات تسميه مخرجًا' : 'برومبتات تذكره مدخلًا'} (${rows.length})</strong></p><ul class="archive-adjacent">${rows.map(row => `<li><a href="../../../prompts/original/${encodeURIComponent(row.slug)}.txt">${escapeHtmlText(row.title)} — افتح النص الأصلي</a><p>العملية: ${escapeHtmlText(row.operation)}</p><p>النص الأصلي: ${escapeHtmlText(row.label)}</p>${row.match === 'optional-path' ? '<p>عند توفره فقط.</p>' : row.match === 'named-reference' ? '<p>اسم مرجع، مش مسار مشروع مؤكد.</p>' : ''}</li>`).join('')}</ul></div>` : '';
+  const promptFileRelations = promptFileGroups.length ? `<aside aria-label="علاقة مخرجات الدرس بالبرومبتات المرفقة"><details><summary id="archive-prompt-file-relations">وين تظهر مخرجات الدرس في البرومبتات المرفقة؟ (${promptFileGroups.length} ملفات)</summary><p>هذه مطابقة لنصوص البرومبتات المرفقة فقط. الملف المذكور قد يكون مخرجًا للتوليد أو المراجعة أو مدخلًا مطلوبًا. لا يعني ذلك أنه موجود أو معتمد في مشروعك؛ فتح النص لا يرسله ولا يشغّله. لا تظهر البرومبتات الغائبة في الحزمة الجزئية.</p>${promptFileGroups.map(file => `<details data-prompt-file-relations="${escapeHtmlAttribute(file.path)}"><summary>اعرض البرومبتات (${file.inputs.length + file.outputs.length}) <bdi dir="ltr">${escapeHtmlText(file.path)}</bdi></summary>${promptGroupMarkup('output', file.outputs)}${promptGroupMarkup('input', file.inputs)}</details>`).join('')}</details></aside>` : '';
   const diagramSources = topic.diagramCount > 0 ? `<aside aria-labelledby="archive-mermaid-title">
     <h2 id="archive-mermaid-title">مصادر مخططات الدرس</h2>
     <p>هذه ملفات Mermaid نصية مرفقة بالحزمة، وليست صورًا جاهزة. افتح المصدر في محرر يدعم Mermaid إذا بدك تعدّله أو تعرضه.</p>
@@ -357,7 +361,7 @@ function standaloneLesson(topic: TopicItem, included: ReadonlyMap<string, TopicI
   const related = projectDraftResources.filter(draft => draft.topic === topic.slug);
   const drafts = related.length ? `<aside aria-label="مسودات الدرس في الحزمة"><ul>${related.map(draft =>
     `<li><a href="${localDraftLink(draft.id)}">اقرأ مسودة ${escapeHtmlText(draft.title)} من الحزمة</a></li>`).join('')}</ul></aside>` : '';
-  return `<!doctype html>\n<html lang="ar" dir="rtl">\n<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtmlAttribute(topic.title)}</title><style>${standaloneLessonCss}</style></head>\n<body><main><header class="archive-lesson-header"><span class="archive-label">درس من الحزمة المحلية</span><h1>${escapeHtmlText(topic.title)}</h1><p>${escapeHtmlText(topic.summary)}</p>${labJump}</header>${laterUses}${prerequisites}${examples}${diagramSources}${drafts}<article>${content}${exampleFooter}</article>${navigation}${groupLink}</main></body>\n</html>\n`;
+  return `<!doctype html>\n<html lang="ar" dir="rtl">\n<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtmlAttribute(topic.title)}</title><style>${standaloneLessonCss}</style></head>\n<body><main><header class="archive-lesson-header"><span class="archive-label">درس من الحزمة المحلية</span><h1>${escapeHtmlText(topic.title)}</h1><p>${escapeHtmlText(topic.summary)}</p>${labJump}</header>${laterUses}${promptFileRelations}${prerequisites}${examples}${diagramSources}${drafts}<article>${content}${exampleFooter}</article>${navigation}${groupLink}</main></body>\n</html>\n`;
 }
 
 function approvalSummary(approval: TopicLearningContent['quiz']['scoringPolicy']['approval']) {
@@ -687,7 +691,7 @@ function buildCourseMaterialContents(
   for (const [index, topic] of topics.entries()) {
     files.push({
       path: `course/topics/${topic.slug}/lesson.html`,
-      contents: standaloneLesson(topic, includedTopics, topics[index - 1], topics[index + 1], groupByTopic.get(topic.slug)),
+      contents: standaloneLesson(topic, includedTopics, prompts, topics[index - 1], topics[index + 1], groupByTopic.get(topic.slug)),
     });
     const content = learningContents.find((item) => item.topicSlug === topic.slug);
     files.push({ path: `course/topics/${topic.slug}/learning-summary.md`, contents: summarizeTopicLearning(topic, content) });

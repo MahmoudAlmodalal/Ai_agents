@@ -1455,3 +1455,26 @@ test('prompt input lesson guidance preserves original label and qualifier only f
   const metadata = JSON.parse(readTextFile(partial, 'prompts/original/' + optional.slug + '.json'));
   assert.deepEqual(metadata.inputLessonReferences, [{ input: 'docs/user-flow.md عند توفره', match: 'optional-path', guidancePath: 'docs/user-flow.md', topicSlug: 'user-flow-modeling', topicNumber: '08', lessonSummaryPath: 'course/topics/user-flow-modeling/learning-summary.md', scope: 'authored-input-guidance-only' }]);
 });
+
+test('extracted lesson reverse prompt references are scoped to the included original prompt texts', () => {
+  const all = getAllTopics();
+  const flow = all.find(item => item.slug === 'user-flow-modeling')!;
+  const optional = PROMPT_LIBRARY.find(item => item.slug === 'prompt-06-conceptual-domain-model-not-uml')!;
+  const builds = (prompts: typeof PROMPT_LIBRARY) => [
+    buildCourseMaterialsExportFiles(snapshot().generatedAt, [flow], [], prompts, []),
+    buildLearningExportFiles(snapshot(), [flow], [], prompts, []),
+  ];
+  const path = 'course/topics/user-flow-modeling/lesson.html';
+  for (const files of builds([optional])) {
+    const html = readTextFile(files, path);
+    assert.match(html, /id="archive-prompt-file-relations"/);
+    assert.match(html, /data-prompt-file-relations="docs\/user-flow.md"/);
+    assert.match(html, /data-prompt-relation-role="input"/);
+    assert.doesNotMatch(html, /data-prompt-relation-role="output"/);
+    assert.ok(html.includes('../../../prompts/original/' + optional.slug + '.txt'));
+    assert.ok(html.includes('docs/user-flow.md عند توفره'));
+    assert.ok(html.includes('عند توفره فقط'));
+    assert.equal(readTextFile(files, 'prompts/original/' + optional.slug + '.txt'), optional.body);
+  }
+  for (const files of builds([])) assert.doesNotMatch(readTextFile(files,path), /archive-prompt-file-relations/);
+});
