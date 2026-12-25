@@ -121,7 +121,7 @@ export default function StartPage() {
                 </li>)}
               </ul>
             </nav>
-            {starterLabs.length > 0 && <a id="shortcut-start-local-lab" href="#start-local-lab" className="mt-2 inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+            {starterLabs.length > 0 && <a id="shortcut-start-local-lab" href="#start-local-lab" className="mt-2 inline-flex min-h-[44px] scroll-mt-28 items-center rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
               بدك تجربة كود صغيرة قبل مشروعك؟ اختَر مختبرًا
             </a>}
             <details className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3">
