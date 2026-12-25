@@ -14,6 +14,7 @@ const descriptions = {
     archiveId: 'production-version-lab',
     archiveLinkTitle: 'افتح مصدر مختبر الإصدار',
     archiveNote: 'تجربة متسلسلة فقط؛ لا تُفحص قاعدة مشروعك.',
+    reviewHint: 'قارن عدد الصفوف المتأثرة والعنوان والموعد والإصدار بعد كل كتابة. إذا رُفضت محاولة B القديمة، لا تعِد إرسالها تلقائيًا؛ القراءة المستقلة هي دليل بقاء القيم.',
   },
   15: {
     title: 'وصول التحقّق',
@@ -26,6 +27,7 @@ const descriptions = {
     archiveId: 'production-assertion-lab',
     archiveLinkTitle: 'افتح مصدر مختبر التحقّق',
     archiveNote: 'نجاح التدريب لا يثبت نجاح كل حالة.',
+    reviewHint: 'قارن tests وskipped وpresence وtitle. الحالة الأولى نجحت شكليًا رغم عدّادَي التحقّق صفر. في الحالة الثانية فشل الوجود، لذلك العنوان لم يُفحص؛ الفشل الثالث عند العنوان.',
   },
   16: {
     title: 'عقد المسودة والمصدر',
@@ -38,6 +40,7 @@ const descriptions = {
     archiveId: 'production-draft-lab',
     archiveLinkTitle: 'افتح مصدر مختبر المسودة',
     archiveNote: 'لا استخراج من نص حر أو حفظ.',
+    reviewHint: 'قارن أعمدة JSON وcontract وevidence. فرّق بين UNSPECIFIED وUNRESOLVED وUNKNOWN_SOURCE. SUPPORTED تعني أن القيمة مدعومة للحالة الاصطناعية فقط، وليس إذنًا بالحفظ.',
   },
   17: {
     title: 'دليل التشغيل',
@@ -50,6 +53,7 @@ const descriptions = {
     archiveId: 'production-clean-guide-lab',
     archiveLinkTitle: 'افتح مصدر مختبر دليل التشغيل',
     archiveNote: 'الإعادة آلية وينظّف مجلده المؤقت فقط.',
+    reviewHint: 'احتفظ بعائق A في التقرير، ولا تمحُه بعد نجاح التلميح. في B سجّل دليل التشغيل المصحّح وقراءة نفس المعرّف والعنوان من عملية منفصلة؛ لا تعتبرها تجربة فهم زميل جديد.',
   },
   18: {
     title: 'توافق الرجوع',
@@ -62,6 +66,7 @@ const descriptions = {
     archiveId: 'production-rollback-lab',
     archiveLinkTitle: 'افتح مصدر مختبر توافق الرجوع',
     archiveNote: 'التوافق لمسار تعديل سجل موجود فقط؛ لا إضافة أو حذف أو تزامن.',
+    reviewHint: 'في A قارن الأعمدة والقيمة بعد فشل القارئ. في B قارن الموعد القديم والجديد بعد كتابة جديدة. C قاعدة جديدة وليست إصلاحًا لـB؛ قارن التعديل والمسح NULL في القراءتين.',
   },
   19: {
     title: 'تغطية القياس',
@@ -74,6 +79,7 @@ const descriptions = {
     archiveId: 'production-incident-lab',
     archiveLinkTitle: 'افتح مصدر مختبر تغطية الحادث',
     archiveNote: 'النسبة المقاسة منفصلة عن الحدود الممكنة والنتائج المجهولة.',
+    reviewHint: 'قارن intake وrows وmeasured ثم failed وunknown. لا تدمج نسب المحاولات مع العمليات النهائية. إذا الإجمالي المقاس صفر، النسبة لا تنطبق؛ خلّي شرط الإغلاق معلقًا عند نقص الدليل.',
   },
   20: {
     title: 'دليل حزمة الإنجاز',
@@ -86,6 +92,7 @@ const descriptions = {
     archiveId: 'production-handoff-lab',
     archiveLinkTitle: 'افتح مصدر مختبر حزمة الإنجاز',
     archiveNote: 'مطابقة الملف والمرجع لا تثبت التنفيذ أو إذن المشاركة. لا يفتح ملفات مشروعك.',
+    reviewHint: 'قارن file وreference وresult لكل حزمة. MATCH لا يكفي إذا النسخة أو الحالة غلط، وDECLARED_PASS لا يُثبت التنفيذ. افصل فحص الملف من تقرير العرض والقبول.',
   },
 } as const;
 

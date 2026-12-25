@@ -1,12 +1,13 @@
+import { PRODUCTION_SUPPLEMENT_READER_PATH, PRODUCTION_SUPPLEMENT_READER_RESOURCE, PRODUCTION_SUPPLEMENT_READER_ENTRIES, productionSupplementReaderAnchor, renderProductionSupplementReader } from './productionSupplementReader';
 import { ARCHIVE_PRODUCTION_SUPPLEMENT_ID, PRODUCTION_SUPPLEMENT_DIRECTORY_ENTRIES } from '@/src/data/productionSupplementDirectory';
-import { PRODUCTION_HANDOFF_LAB_RESOURCE, PRODUCTION_HANDOFF_LAB_SOURCE } from '@/src/data/productionHandoffLab';
-import { PRODUCTION_INCIDENT_LAB_RESOURCE, PRODUCTION_INCIDENT_LAB_SOURCE } from '@/src/data/productionIncidentLab';
-import { PRODUCTION_ROLLBACK_LAB_RESOURCE, PRODUCTION_ROLLBACK_LAB_SOURCE } from '@/src/data/productionRollbackLab';
-import { PRODUCTION_CLEAN_START_LAB_RESOURCE, PRODUCTION_CLEAN_START_LAB_SOURCE } from '@/src/data/productionCleanStartLab';
-import { PRODUCTION_DRAFT_LAB_RESOURCE, PRODUCTION_DRAFT_LAB_SOURCE } from '@/src/data/productionDraftLab';
-import { PRODUCTION_ASSERTION_LAB_RESOURCE, PRODUCTION_ASSERTION_LAB_SOURCE } from '@/src/data/productionAssertionLab';
+import { PRODUCTION_HANDOFF_LAB_RESOURCE } from '@/src/data/productionHandoffLab';
+import { PRODUCTION_INCIDENT_LAB_RESOURCE } from '@/src/data/productionIncidentLab';
+import { PRODUCTION_ROLLBACK_LAB_RESOURCE } from '@/src/data/productionRollbackLab';
+import { PRODUCTION_CLEAN_START_LAB_RESOURCE } from '@/src/data/productionCleanStartLab';
+import { PRODUCTION_DRAFT_LAB_RESOURCE } from '@/src/data/productionDraftLab';
+import { PRODUCTION_ASSERTION_LAB_RESOURCE } from '@/src/data/productionAssertionLab';
 import { PRODUCTION_SUPPLEMENT_CATALOG } from '@/src/data/productionSupplement';
-import { PRODUCTION_VERSION_LAB_RESOURCE, PRODUCTION_VERSION_LAB_SOURCE } from '@/src/data/productionVersionLab';
+import { PRODUCTION_VERSION_LAB_RESOURCE } from '@/src/data/productionVersionLab';
 import { PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS, PROMPT_ARCHIVE_KEEP_TEXT, promptArchiveScope } from './promptArchiveScope';
 import { AGENT_TASK_PRINT_FILENAME, renderAgentTaskPrintSheet } from './agentTaskPrintSheet';
 import { getAllProposedGroups } from '@/src/lib/educationalRoadmap';
@@ -633,13 +634,10 @@ function buildCourseMaterialContents(
     files.push({ path: draft.archivePath, contents: draft.markdown });
   }
   files.push({ path: portfolioEvidenceResource.path, contents: formatPortfolioEvidenceSheet() });
-  files.push({ path: PRODUCTION_VERSION_LAB_RESOURCE.path, contents: PRODUCTION_VERSION_LAB_SOURCE });
-  files.push({ path: PRODUCTION_ASSERTION_LAB_RESOURCE.path, contents: PRODUCTION_ASSERTION_LAB_SOURCE });
-  files.push({ path: PRODUCTION_DRAFT_LAB_RESOURCE.path, contents: PRODUCTION_DRAFT_LAB_SOURCE });
-  files.push({ path: PRODUCTION_CLEAN_START_LAB_RESOURCE.path, contents: PRODUCTION_CLEAN_START_LAB_SOURCE });
-  files.push({ path: PRODUCTION_ROLLBACK_LAB_RESOURCE.path, contents: PRODUCTION_ROLLBACK_LAB_SOURCE });
-  files.push({ path: PRODUCTION_INCIDENT_LAB_RESOURCE.path, contents: PRODUCTION_INCIDENT_LAB_SOURCE });
-  files.push({ path: PRODUCTION_HANDOFF_LAB_RESOURCE.path, contents: PRODUCTION_HANDOFF_LAB_SOURCE });
+  for (const item of PRODUCTION_SUPPLEMENT_READER_ENTRIES) {
+    files.push({ path: item.resource.path, contents: item.source });
+  }
+  files.push({ path: PRODUCTION_SUPPLEMENT_READER_PATH, contents: renderProductionSupplementReader(groups !== undefined) });
   for (const worksheet of productionWorksheetResources) {
     files.push({ path: worksheet.path, contents: PRODUCTION_WORKSHEET_TEXT[worksheet.lesson] });
   }
@@ -773,6 +771,7 @@ function buildCourseMaterialContents(
     })),
     includedProductionWorksheets: productionWorksheetResources,
     includedProductionSupplementLabs: PRODUCTION_SUPPLEMENT_CATALOG.map(({ resource }) => resource),
+    includedProductionSupplementReader: PRODUCTION_SUPPLEMENT_READER_RESOURCE,
     includedPortfolioEvidenceIndex: portfolioEvidenceResource,
     referenceTemplates: templateAvailability,
     learnerProjectOutputsNotIncluded: uniqueUnavailableLearnerOutputs(topics, prompts),
@@ -989,6 +988,7 @@ ${returnToSections}
 <h2 id="${ARCHIVE_PRODUCTION_SUPPLEMENT_ID}" tabindex="-1">مختبرات الإنتاج الإضافية (${PRODUCTION_SUPPLEMENT_DIRECTORY_ENTRIES.length})</h2>
 <p>مختبر واحد لكل محاضرة من 14 إلى 20. ملفات تدريب مستقلة، منفصلة عن مختبرات المواضيع الأساسية وقوالب المحاضرات السبعة الفارغة. كلها Python 3.11+ مع مكتبات قياسية؛ المفسّر نفسه غير مرفق. اقرأ المصدر، وانسخ الملف إلى مجلد تدريب مستقل، ثم شغّله يدويًا من ذلك المجلد. فتح الملف من الفهرس لا يُشغّله تلقائيًا.</p>
 <p>كل تجربة ببيانات اصطناعية. شروحات المحاضرات التفاعلية نفسها غير مرفقة؛ نتائج التدريب ليست دليلًا على اختبار مشروعك. الفهرس يعمل بعد فك الضغط بلا شبكة أو JavaScript.</p>
+<a class="back-link" href="./${PRODUCTION_SUPPLEMENT_READER_PATH}">افتح دليل قراءة الكود والمخرجات المتوقعة لكل المختبرات</a>
 <div class="supplement-grid">
 ${PRODUCTION_SUPPLEMENT_DIRECTORY_ENTRIES.map(item => `<aside class="supplement-card" aria-labelledby="${escapeHtmlAttribute(item.archiveId)}">
 <h3 id="${escapeHtmlAttribute(item.archiveId)}" tabindex="-1">مختبر إضافي للمحاضرة ${item.resource.lesson}: ${escapeHtmlText(item.title)}</h3>
@@ -998,6 +998,7 @@ ${PRODUCTION_SUPPLEMENT_DIRECTORY_ENTRIES.map(item => `<aside class="supplement-
 <p class="supplement-note"><strong>حدّ الدليل:</strong> ${escapeHtmlText(item.limit)} ${escapeHtmlText(item.archiveNote)}</p>
 <p class="supplement-command">أمر التشغيل اليدوي:<code dir="ltr" tabindex="0" aria-label="أمر تشغيل مختبر المحاضرة ${item.resource.lesson}">python3 ${escapeHtmlText(item.resource.filename)}</code></p>
 <a class="supplement-file" href="./${escapeHtmlAttribute(item.resource.path)}"><span>${escapeHtmlText(item.archiveLinkTitle)}:</span> <bdi dir="ltr">${escapeHtmlText(item.resource.filename)}</bdi></a>
+<a class="back-link" href="./${PRODUCTION_SUPPLEMENT_READER_PATH}#${productionSupplementReaderAnchor(item.resource.lesson)}">اقرأ الكود والمخرجات المتوقعة للمحاضرة ${item.resource.lesson}</a>
 </aside>`).join('\n')}
 </div>
 <a class="back-link" href="#production-worksheets">ارجع لقوالب المحاضرات الفارغة</a>
@@ -1173,6 +1174,7 @@ export function buildCourseMaterialsExportFiles(
         '- افتح مسودات Markdown من الفهرس أو في `resources/project-drafts/`. هي ملفات بداية فارغة من بيانات مشروعك، وليست القوالب المرجعية الأربعة عشر.',
         '- قوالب المحاضرات ١٤–٢٠ موجودة في الفهرس وفي `resources/production-worksheets/`، دون المحاضرات التفاعلية نفسها.',
         '- من `index.html` اختَر «مختبرات الإنتاج الإضافية» لمقارنة ملفات المحاضرات السبعة وحدودها وأوامر تشغيلها. هذه مصادر مستقلة في `resources/production-labs/`، لا تعمل تلقائيًا.',
+        '- دليل قراءة الكود والمخرجات المتوقعة للمختبرات السبعة: `' + PRODUCTION_SUPPLEMENT_READER_PATH + '`. افتحه بعد فك الضغط؛ لا يتطلب الاتصال أو JavaScript، وليس نسخة من المحاضرات التفاعلية.',
         '- مختبر الإصدار الإضافي للمحاضرة 14 في ' + PRODUCTION_VERSION_LAB_RESOURCE.path + '؛ ملف Python 3.11+ مع sqlite3 في الذاكرة، يشغَّل يدويًا وليس قالبًا أو مختبرًا أساسيًا.',
         '- مختبر التحقّق الإضافي للمحاضرة 15 في ' + PRODUCTION_ASSERTION_LAB_RESOURCE.path + '؛ Python 3.11+ مع unittest، أربع حالات اصطناعية منها فشلان مقصودان. تشغيله يدوي وليس دليل اختبار مشروعك.',
         '- مختبر عقد المسودة والمصدر للمحاضرة 16 في ' + PRODUCTION_DRAFT_LAB_RESOURCE.path + '؛ Python 3.11+ مع json وdatetime. 12 حالة اصطناعية، دون نموذج أو API أو حفظ.',
@@ -1271,6 +1273,7 @@ export function buildLearningExportFiles(
         '- مختبر توافق الرجوع للمحاضرة 18 في ' + PRODUCTION_ROLLBACK_LAB_RESOURCE.path + '؛ Python 3.11+ مع sqlite3. ثلاث قواعد اصطناعية بالذاكرة، دون نشر أو استعادة أو تعديل مشروعك.',
         '- مختبر تغطية القياس للمحاضرة 19 في ' + PRODUCTION_INCIDENT_LAB_RESOURCE.path + '؛ Python 3.11+، سبع حالات اصطناعية، دون مراقبة حيّة أو إغلاق حادث.',
         '- مختبر حزمة الإنجاز للمحاضرة 20 في ' + PRODUCTION_HANDOFF_LAB_RESOURCE.path + '؛ Python 3.11+، سبع حزم اصطناعية بالذاكرة، دون اختبار مشروع أو قبول تسليم.',
+      '- دليل قراءة مختبرات الإنتاج السبعة: `' + PRODUCTION_SUPPLEMENT_READER_PATH + '`. فيه الكود والمخرجات المتوقعة فقط وفهرس داخلي، بدون سجلاتك أو تخصيصاتك. افتحه بلا شبكة بعد فك الضغط.',
       '- الدروس المرفقة مجمّعة داخل `course/topics/`. فهرس `index.html` خاص بحزمة مواد المسار فقط، ومش مرفق بهالحزمة.',
       '- ملفات التدريب المرفقة في مجلدات labs داخل الدروس، وحزم مصادر البناء في build-sources عند توفرها. اقرأ تعليمات الدرس وجهّز الأدوات قبل تشغيل أي ملف في مجلد تدريب مستقل. إذا لم يُرفق مصدر مستقل، اتبع تعليمات نسخ الكود من الشرح.',
       ...(availability.includedLabEvidenceStudentWorksheet && availability.includedLabEvidenceHostCard ? labEvidenceArchiveReadmeLines : []),

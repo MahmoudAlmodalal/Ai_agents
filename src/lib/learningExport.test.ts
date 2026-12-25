@@ -1,3 +1,4 @@
+import { PRODUCTION_SUPPLEMENT_READER_PATH, PRODUCTION_SUPPLEMENT_READER_RESOURCE } from '@/src/lib/productionSupplementReader';
 import { PRODUCTION_HANDOFF_LAB_RESOURCE, PRODUCTION_HANDOFF_LAB_SOURCE } from '@/src/data/productionHandoffLab';
 import { PRODUCTION_INCIDENT_LAB_RESOURCE, PRODUCTION_INCIDENT_LAB_SOURCE } from '@/src/data/productionIncidentLab';
 import { PRODUCTION_ROLLBACK_LAB_RESOURCE, PRODUCTION_ROLLBACK_LAB_SOURCE } from '@/src/data/productionRollbackLab';
@@ -332,6 +333,12 @@ test('both archives include the exact blank course drafts separately from refere
     assert.equal(availability.includedProjectDrafts.length, drafts.length);
     assert.equal(availability.includedProductionWorksheets.length, 7);
     assert.deepEqual(availability.includedProductionSupplementLabs, [PRODUCTION_VERSION_LAB_RESOURCE, PRODUCTION_ASSERTION_LAB_RESOURCE, PRODUCTION_DRAFT_LAB_RESOURCE, PRODUCTION_CLEAN_START_LAB_RESOURCE, PRODUCTION_ROLLBACK_LAB_RESOURCE, PRODUCTION_INCIDENT_LAB_RESOURCE, PRODUCTION_HANDOFF_LAB_RESOURCE]);
+    assert.deepEqual(availability.includedProductionSupplementReader, PRODUCTION_SUPPLEMENT_READER_RESOURCE);
+    const guide = readTextFile(files, PRODUCTION_SUPPLEMENT_READER_PATH);
+    assert.ok(guide.includes('المخرجات المتوقعة'));
+    assert.match(guide, /id="read-production-lab-20" tabindex="-1"/);
+    assert.equal(guide.includes('../../index.html#archive-production-supplements'), files.some(file => file.path === 'index.html'));
+    assert.ok(readTextFile(files, 'README.md').includes(PRODUCTION_SUPPLEMENT_READER_PATH));
     assert.equal(readTextFile(files, PRODUCTION_VERSION_LAB_RESOURCE.path), PRODUCTION_VERSION_LAB_SOURCE);
     assert.ok(readTextFile(files, 'README.md').includes(PRODUCTION_VERSION_LAB_RESOURCE.path));
     assert.equal(readTextFile(files, PRODUCTION_ASSERTION_LAB_RESOURCE.path), PRODUCTION_ASSERTION_LAB_SOURCE);
