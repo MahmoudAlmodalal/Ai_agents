@@ -92,8 +92,11 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
   const [preSubmitQuestion, setPreSubmitQuestion] = React.useState<number | null>(null);
   const quizProgressRef = React.useRef<HTMLParagraphElement>(null);
   const [submittedAttemptId, setSubmittedAttemptId] = React.useState<string | null>(null);
+  const [submittedRecordMissing, setSubmittedRecordMissing] = React.useState(false);
   // Guard synchronous repeat submits before React commits the updated button.
   const submittedAnswers = React.useRef(false);
+  const submittedScope = React.useRef<string | null>(null);
+  const quizScope = JSON.stringify([topic.slug, content.quiz.id, content.quiz.version]);
   const quizResultRef = React.useRef<HTMLDivElement>(null);
   const quizReviewReturn = React.useRef<{ index: number; attemptId: string; button: HTMLButtonElement } | null>(null);
   const [showSavedFeedback, setShowSavedFeedback] = React.useState(true);
@@ -157,8 +160,10 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
   React.useEffect(() => {
     setAnswers({});
     submittedAnswers.current = false;
+    submittedScope.current = null;
     setSubmittedAttemptId(null);
     setShowSavedFeedback(true);
+    setSubmittedRecordMissing(false);
   }, [topic.slug, content.quiz.id, content.quiz.version]);
 
   const quizPolicyEnabled = isLearningPolicyEnabled(content.reviewState, content.quiz.scoringPolicy.approval, [
@@ -176,6 +181,8 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
     event.preventDefault();
     if (!ready || readingQuiz || submittedAnswers.current || content.quiz.questions.length === 0) return;
     submittedAnswers.current = true;
+    submittedScope.current = quizScope;
+    setSubmittedRecordMissing(false);
     setPreSubmitQuestion(null);
     const attemptAnswers = content.quiz.questions.map((question) => {
       const selectedOptionId = answers[question.id] ?? null;
@@ -265,8 +272,22 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
   const currentAttempts = quizAttempts.filter(attempt => attemptEdition(attempt) === 'current');
   const hasNonmatchingAttempts = currentAttempts.length !== quizAttempts.length;
   const latestAttempt = currentAttempts[currentAttempts.length - 1];
-  const displayedAttempt = currentAttempts.find((attempt) => attempt.attemptId === submittedAttemptId)
-    ?? (showSavedFeedback && Object.keys(answers).length === 0 ? latestAttempt : undefined);
+  const submittedAttempt = currentAttempts.find((attempt) => attempt.attemptId === submittedAttemptId);
+  const displayedAttempt = submittedAttemptId ? submittedAttempt
+    : (showSavedFeedback && Object.keys(answers).length === 0 ? latestAttempt : undefined);
+  const submittedRecordDisappeared = Boolean(submittedScope.current === quizScope && submittedAttemptId && !submittedAttempt && quizStorageStatus === 'available');
+  React.useEffect(() => {
+    // A successful read can reveal an external removal/replacement. Do not
+    // recreate the missing attempt or use another attempt as its feedback.
+    // Keep the selected answers, but another submission must be explicit.
+    if (!submittedRecordDisappeared) return;
+    submittedAnswers.current = false;
+    setSubmittedAttemptId(null);
+    setShowSavedFeedback(false);
+    setSubmittedRecordMissing(true);
+    setPreSubmitQuestion(null);
+    quizReviewReturn.current = null;
+  }, [submittedRecordDisappeared]);
   const answersToReview = displayedAttempt ? content.quiz.questions.flatMap((question, index) => {
     const answer = displayedAttempt.answers.find(item => item.questionId === question.id && item.questionVersion === question.version);
     return answer && answer.correctness !== 'correct' ? [{ index, correctness: answer.correctness }] : [];
@@ -403,6 +424,9 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
               : 'افتح شرح الأسئلة من غير إرسال إجاباتك.'}
           </p>
         </div>}
+        {(submittedRecordMissing || submittedRecordDisappeared) && <p role="status" className="no-print rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-7">
+          نتيجة محاولتك الأخيرة لم تعد موجودة في السجل المقروء لهذا الفحص. اختيارات الجلسة ما زالت متاحة، ولم نعد إرسالها. إذا بدك تصحّحها، اضغط إرسال الإجابات لتسجيل محاولة جديدة؛ النتائج الأخرى في السجل ليست نتيجة هذه المحاولة.
+        </p>}
         {content.quiz.questions.length === 0 ? <p className="text-sm text-[var(--text-muted)]">لا توجد أسئلة متاحة لهذا الموضوع حاليًا.</p> : readingQuiz ? (
           <div ref={quizReadingRef} className="space-y-3">
             <p className="no-print text-sm leading-7 text-[var(--text-muted)]"><strong>وضع المراجعة:</strong> فكّر في إجابتك، وبعدين افتح تفسير السؤال. هذا الوضع لا يسجّل محاولة أو نتيجة.</p>
