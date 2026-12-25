@@ -1121,8 +1121,19 @@ export async function readSavedTrainingDownload(item: Pick<SavedTopicMetadata, '
   const result = await readActiveBundleSafe(item.slug, false);
   if (result.status !== 'valid' || result.bundle.pointer.bundleId !== item.bundleId
     || result.bundle.payload.contentVersion !== item.contentVersion) return null;
-  try { return savedTrainingFileDownloadFromHtml(result.bundle.html, file); }
-  catch { return null; }
+  try {
+    const dataUrl = savedTrainingFileDownloadFromHtml(result.bundle.html, file);
+    if (!dataUrl) return null;
+    // Verification can take time. Re-read the pointer, without repairing or
+    // changing it, so a switch/removal during the check won't use stale bytes.
+    if (typeof window.caches.has === 'function' && !(await window.caches.has(OFFLINE_CACHE_NAMES.TOPICS))) return null;
+    const index = await window.caches.open(OFFLINE_CACHE_NAMES.TOPICS);
+    const response = await index.match(topicIndexUrl(item.slug));
+    const current = response ? await response.json() as OfflineBundlePointer : null;
+    if (!current || current.slug !== item.slug || current.bundleId !== item.bundleId
+      || current.cacheName !== result.bundle.pointer.cacheName) return null;
+    return dataUrl;
+  } catch { return null; }
 }
 
 /** Compatibility list for callers that only need topic metadata. */

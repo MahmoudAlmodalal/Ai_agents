@@ -4782,3 +4782,150 @@ test('an explicit saved filename download uses the verified local bytes even onl
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   expect((await activeBundle(page, slug))!.pointer).toEqual(bundle!.pointer);
 });
+
+test('saved file preparation cancels stale requests and rechecks the active pointer without writing it', async ({ page, context }, testInfo) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 320, height: 800 });
+  const slug = 'python-backend-foundation';
+  const name = 'quantity_lab.py';
+  await page.goto('/learn/' + slug);
+  await waitForController(page);
+  await saveCurrentTopic(page);
+  const original = (await activeBundle(page, slug))!;
+  expect(original.manifest.complete).toBe(true);
+
+  // These gates delay exactly one cache read at a time. The subsequent pointer
+  // read is separately observed, so the test never assumes a slow read ended.
+  const installGate = async (target: 'html' | 'pointer') => page.evaluate(({ slug, target }) => {
+    const state = window as typeof window & {
+      savedFileGate?: { entered: boolean; released: boolean; finalRead: boolean; release: () => void; restore: () => void };
+    };
+    state.savedFileGate?.restore();
+    const originalMatch = Cache.prototype.match;
+    const htmlPath = '/learn/' + slug;
+    const pointerPath = '/__ai_agents_offline_v2__/topics/' + slug;
+    let pointerReads = 0;
+    let resolveGate: () => void = () => {};
+    const gate = new Promise<void>(resolve => { resolveGate = resolve; });
+    const control = {
+      entered: false, released: false, finalRead: false,
+      release() { control.released = true; resolveGate(); },
+      restore() { control.release(); Cache.prototype.match = originalMatch; },
+    };
+    state.savedFileGate = control;
+    Cache.prototype.match = async function(request, options) {
+      const path = new URL(typeof request === 'string' ? request : request instanceof URL ? request.href : request.url, location.origin).pathname;
+      if (path === pointerPath) pointerReads += 1;
+      const mustDelay = target === 'html' ? path === htmlPath : path === pointerPath && pointerReads === 2;
+      if (mustDelay && !control.entered) {
+        control.entered = true;
+        await gate;
+        const response = await originalMatch.call(this, request, options);
+        if (target === 'pointer') control.finalRead = true;
+        return response;
+      }
+      const response = await originalMatch.call(this, request, options);
+      if (target === 'html' && control.released && path === pointerPath) control.finalRead = true;
+      return response;
+    };
+  }, { slug, target });
+  const waitForGate = async () => {
+    await expect.poll(() => page.evaluate(() => (window as any).savedFileGate?.entered)).toBe(true);
+  };
+  const releaseGate = async () => {
+    await page.evaluate(() => (window as any).savedFileGate.release());
+    await expect.poll(() => page.evaluate(() => (window as any).savedFileGate?.finalRead)).toBe(true);
+    // Let the completed cache response reach the awaiting click handler.
+    await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    await page.evaluate(() => (window as any).savedFileGate.restore());
+  };
+
+  await page.goto('/saved');
+  const search = page.getByRole('searchbox', { name: 'ابحث في الدروس المحفوظة' });
+  await search.fill(name);
+  const card = page.locator('article').filter({ has: page.locator('#saved-lesson-' + slug) });
+  const downloadButton = card.getByRole('button', { name: 'نزّل الملف من النسخة المحفوظة: ' + name, exact: true });
+  const cancel = card.getByRole('button', { name: 'إلغاء طلب تجهيز الملف', exact: true });
+  const status = card.locator('#saved-training-download-status-' + slug);
+  await expect(downloadButton).toBeVisible();
+  let downloads = 0;
+  page.on('download', () => downloads++);
+
+  await installGate('html');
+  await downloadButton.press('Enter');
+  await waitForGate();
+  await expect(downloadButton).toHaveAttribute('aria-disabled', 'true');
+  expect((await cancel.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await expect(status).toContainText('جارٍ التحقّق');
+  await cancel.screenshot({ path: testInfo.outputPath('cancel-320.png') });
+  await cancel.press('Enter');
+  await expect(downloadButton).toBeFocused();
+  await expect(status).toContainText('أُلغي تجهيز الملف');
+  await expect(search).toHaveValue(name);
+  // Retry while the cancelled operation is still blocked.
+  const [retry] = await Promise.all([page.waitForEvent('download'), downloadButton.press('Enter')]);
+  expect(retry.suggestedFilename()).toBe(name);
+  await expect(status).toContainText('طُلب تنزيل الملف');
+  await releaseGate();
+  expect(downloads).toBe(1);
+  await expect(status).toContainText('طُلب تنزيل الملف');
+
+  await installGate('html');
+  await downloadButton.press('Enter');
+  await waitForGate();
+  await search.fill('not-a-saved-filename');
+  await expect(downloadButton).toHaveCount(0);
+  await releaseGate();
+  expect(downloads).toBe(1);
+  await search.fill(name);
+  await expect(downloadButton).toBeVisible();
+  await expect(status).toContainText('يقرأ رابط الملف');
+
+  // Create a second coherent versioned copy in the test browser. The first
+  // copy remains readable; only the active index pointer switches from a
+  // second tab before the final check. No actual student files are involved.
+  const other = await context.newPage();
+  await other.goto('/learn/' + slug);
+  const nextPointer = await other.evaluate(async ({ slug, current }) => {
+    const id = current.pointer.bundleId + '-replacement';
+    const cacheName = 'ai-agents-topic-v2-' + slug + '-' + id;
+    const from = await caches.open(current.pointer.cacheName);
+    const to = await caches.open(cacheName);
+    const prefix = '/__ai_agents_offline_v2__/bundle/';
+    for (const request of await from.keys()) {
+      const response = await from.match(request);
+      if (!response) throw Error('copy incomplete');
+      if (new URL(request.url).pathname.startsWith(prefix)) continue;
+      await to.put(request, response);
+    }
+    const metadata = { ...current.payload.metadata, bundleId: id };
+    const payload = { ...current.payload, metadata, bundleId: id };
+    const manifest = { ...current.manifest, bundleId: id, payloadPath: prefix + encodeURIComponent(id) + '/payload.json' };
+    await to.put(new URL(prefix + encodeURIComponent(id) + '/payload.json', location.origin).href, new Response(JSON.stringify(payload)));
+    await to.put(new URL(prefix + encodeURIComponent(id) + '/manifest.json', location.origin).href, new Response(JSON.stringify(manifest)));
+    return { ...current.pointer, bundleId: id, cacheName, metadata };
+  }, { slug, current: original });
+  await installGate('pointer');
+  await downloadButton.press('Enter');
+  await waitForGate();
+  await other.evaluate(async ({ slug, nextPointer }) => {
+    const index = await caches.open('ai-agents-topic-index-v2');
+    await index.put(new URL('/__ai_agents_offline_v2__/topics/' + slug, location.origin).href, new Response(JSON.stringify(nextPointer)));
+  }, { slug, nextPointer });
+  await cancel.focus();
+  await releaseGate();
+  await expect(status).toContainText('لم نطلب تنزيلًا');
+  await expect(downloadButton).toBeFocused();
+  expect(downloads).toBe(1);
+  expect((await activeBundle(page, slug))!.pointer).toEqual(nextPointer);
+  expect(await other.evaluate(name => caches.has(name), original.pointer.cacheName)).toBe(true);
+  await page.reload();
+  await search.fill(name);
+  await expect(downloadButton).toBeVisible();
+  const [current] = await Promise.all([page.waitForEvent('download'), downloadButton.press('Enter')]);
+  expect(current.suggestedFilename()).toBe(name);
+  expect(downloads).toBe(2);
+  await expect(status).toContainText('طُلب تنزيل الملف');
+  expect((await activeBundle(page, slug))!.pointer).toEqual(nextPointer);
+  await other.close();
+});
