@@ -1335,6 +1335,65 @@ for label, raw, expected_status, expected_code in cases:
       <!-- reader-example-return:api-request-contract-proof -->
     </section>
 
+    <section class="callout note my-6" aria-labelledby="api-calendar-date-proof">
+      <h4 id="api-calendar-date-proof" class="text-lg font-black">عقد التاريخ: اليوم مش لحظة عند منتصف الليل</h4>
+      <p class="mt-2 leading-7">في مشروع تدريبي افترض أن <code dir="ltr">dueDate</code> يمثل يومًا على التقويم فقط، وأن <code dir="ltr">savedAt</code> يمثل لحظة حفظ محددة. لا تختر سياسة انتهاء الموعد من اسم الحقل؛ هل ينتهي عند بداية اليوم أو نهايته، وبأي منطقة زمنية؟ هذا قرار متطلبات مستقل.</p>
+      <div class="mt-3 grid gap-2 sm:grid-cols-2">
+        <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>يوم تقويمي</strong><p class="mt-1 text-sm leading-7"><bdi dir="ltr"><code>2027-01-02</code></bdi> يبقى نفس اليوم في العقد. لا تضف إليه منتصف الليل ولا تحوّله إلى UTC.</p></div>
+        <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>لحظة محددة</strong><p class="mt-1 text-sm leading-7"><bdi dir="ltr"><code class="break-all">2027-01-02T00:30:00+02:00</code></bdi> تمثل نفس اللحظة مثل <bdi dir="ltr"><code class="break-all">2027-01-01T22:30:00Z</code></bdi>، رغم اختلاف يوم العرض.</p></div>
+      </div>
+      <p class="mt-3 leading-7">انسخ المثال إلى ملف جديد <code dir="ltr">calendar_contract.py</code> وشغّله بـ <code dir="ltr">python calendar_contract.py</code> (Python 3.11+). الدالتان توضحان الفرق: فحص يوم بصيغته المحددة، ورفض لحظة لا تحتوي إزاحة صريحة. لا يوجد اتصال أو تخزين.</p>
+      <div class="code-container my-4" dir="ltr">
+        <div class="code-header"><span class="code-lang">Python · calendar_contract.py</span><button class="copy-btn" type="button" aria-label="نسخ مثال عقد التاريخ">نسخ الكود</button></div>
+        <pre class="code-content"><code>from datetime import date, datetime, timezone
+
+def calendar_day(value):
+    day = date.fromisoformat(value)
+    if day.isoformat() != value:
+        raise ValueError("expected YYYY-MM-DD")
+    return day.isoformat()
+
+def instant_utc(value):
+    instant = datetime.fromisoformat(value)
+    if instant.utcoffset() is None:
+        raise ValueError("offset required")
+    return instant.astimezone(timezone.utc)
+
+day = calendar_day("2027-01-02")
+saved = instant_utc("2027-01-02T00:30:00+02:00")
+same = instant_utc("2027-01-01T22:30:00Z")
+print("day:", day)
+print("UTC date:", saved.date())
+print("same instant:", saved == same)
+
+for label, parser, value in [
+    ("invalid day", calendar_day, "2027-02-29"),
+    ("time as day", calendar_day, "2027-01-02T00:00:00Z"),
+    ("no offset", instant_utc, "2027-01-02T00:30:00"),
+    ("day as instant", instant_utc, "2027-01-02"),
+]:
+    try:
+        parser(value)
+    except ValueError:
+        print(label + ": rejected")
+    else:
+        raise AssertionError(label)</code></pre>
+      </div>
+      <details class="mt-3 -mx-1 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:mx-0 sm:p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف النتائج المتوقعة</summary>
+        <pre dir="ltr" class="overflow-x-auto whitespace-pre-wrap break-words text-left text-sm leading-6" aria-label="مخرجات عقد التاريخ المتوقعة">day: 2027-01-02
+UTC date: 2027-01-01
+same instant: True
+invalid day: rejected
+time as day: rejected
+no offset: rejected
+day as instant: rejected</pre>
+        <p class="mt-2 leading-7">التحويل الصحيح للحظة غيّر تاريخ العرض إلى اليوم السابق، لكن اليوم التقويمي بقي كما هو. لا تستخدم UTC date بديلًا عن dueDate. وبدون إزاحة لا نعرف اللحظة التي قصدها المرسل.</p>
+      </details>
+      <p class="mt-3 text-sm leading-7">في <code dir="ltr">docs/API_CONTRACTS.md</code> سجّل معنى الحقل وصيغته المقبولة وسياسة أخطاء العقد، واختبر الرحلة نفسها من الإدخال إلى الرد والعرض والحفظ. هذا فحص Python لنصوص محددة، وليس مدقق RFC 3339 كاملًا أو فحصًا لتحويلات مناطق التوقيت الصيفي أو HTTP أو قاعدة بيانات. إذا لم تشغّل المثال سجّل «لم يُنفّذ». <a href="https://docs.python.org/3/library/datetime.html#aware-and-naive-objects" class="underline">مرجع Python: اللحظات مع معلومات زمنية وبدونها</a> · <a href="https://docs.python.org/3/library/datetime.html#datetime.date.fromisoformat" class="underline">تحليل اليوم التقويمي</a>.</p>
+      <!-- reader-example-return:api-calendar-date-proof -->
+    </section>
+
     <section class="callout note" aria-labelledby="api-no-content-example">
       <h4 id="api-no-content-example">مثال: ردّ 204 نجح، بس ما في JSON</h4>
       <p>نفترض مسارًا تدريبيًا لحفظ تفضيل عرض القائمة. العقد يحدد <code dir="ltr">204 No Content</code> إذا تأكد الحفظ دون ردّ ببيانات، أو <code dir="ltr">200</code> مع <code dir="ltr">{ "success": true }</code> في الحالة التي تُرجع تأكيدًا. المثال لا يغيّر مسارات BorrowHub أو عقودها.</p>
@@ -1792,7 +1851,7 @@ export const t13Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt', 'diagram'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 3,
+    codeSnippetCount: 4,
     checklistCount: 7,
     readingTimeMinutes: calculateReadingTime(topic40ApiArchitectureHtml),
     htmlContent: topic40ApiArchitectureHtml,

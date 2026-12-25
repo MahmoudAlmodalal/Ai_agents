@@ -2122,7 +2122,7 @@ test.describe('production offline bundles', () => {
     await saveCurrentTopic(page);
     const savedBundle = await activeBundle(page, slug);
     expect(savedBundle?.manifest.complete).toBe(true);
-    expect(savedBundle?.payload.contentVersion).toBe(7);
+    expect(savedBundle?.payload.contentVersion).toBe(8);
     await page.close();
 
     await context.setOffline(true);
@@ -2152,7 +2152,7 @@ test.describe('production offline bundles', () => {
     await expect(noBody).toContainText('فشل تحليل نص فارغ لا يعني أن الحفظ فشل');
     await expect(noBody).toContainText('هذه تجربة تفسير الرد، لا اختبار حفظ حقيقي');
     await expect(noBody.locator('pre')).toContainText("if (response.status === 204) return { kind: 'saved-no-body' };");
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '7');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '8');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
     const patchExample = fresh.getByRole('region', { name: 'قرّر معنى تحديث الحقل قبل كتابة المسار' });
     await expect(patchExample).toContainText('قارن القيمتين');
@@ -2163,6 +2163,11 @@ test.describe('production offline bundles', () => {
     await expect(review.locator('details')).toContainText('كل رفض ينتج');
     await expect(review.locator('pre code')).toContainText('assert draft is None');
     await expect(review).toContainText('لم يثبت HTTP');
+    const calendar=fresh.locator('#api-calendar-date-proof').locator('..');
+    await calendar.locator('summary').press('Enter');
+    await expect(calendar.getByLabel('مخرجات عقد التاريخ المتوقعة')).toContainText('UTC date: 2027-01-01');
+    await expect(calendar.locator('pre code')).toContainText('offset required');
+    await expect(calendar).toContainText('قاعدة بيانات');
   });
 
   test('the UX blueprint reopens the field versus service error example offline', async ({ page, context }) => {
