@@ -726,6 +726,57 @@ for name, implementation in [("correct", badge), ("broken", broken_badge)]:
         1 if name == "broken" else 0)
 print("application / database / whole-project coverage: NOT RUN")`;
 
+const testPairwiseLab = `from itertools import combinations, product
+
+# 0/1: language en/ar, layout wide/compact, connection online/offline.
+expected = {
+    (0, 0, 0): ("en", "wide", "online"),
+    (0, 0, 1): ("en", "wide", "offline"),
+    (0, 1, 0): ("en", "compact", "online"),
+    (0, 1, 1): ("en", "compact", "offline"),
+    (1, 0, 0): ("ar", "wide", "online"),
+    (1, 0, 1): ("ar", "wide", "offline"),
+    (1, 1, 0): ("ar", "compact", "online"),
+    (1, 1, 1): ("ar", "compact", "offline"),
+}
+
+def banner(ar, compact, offline):
+    return ("ar" if ar else "en",
+            "compact" if compact else "wide",
+            "offline" if offline else "online")
+
+def broken_banner(ar, compact, offline):
+    if ar and compact and offline:
+        return ("ar", "compact", "hidden")
+    return banner(ar, compact, offline)
+
+all_cases = list(product((0, 1), repeat=3))
+pairwise = [(0, 0, 0), (0, 1, 1), (1, 0, 1), (1, 1, 0)]
+assert set(all_cases) == set(expected)
+assert len(pairwise) == len(set(pairwise)) == 4
+
+for a, b in combinations(range(3), 2):
+    covered = {(case[a], case[b]) for case in pairwise}
+    assert covered == set(product((0, 1), repeat=2))
+    print(f"axes {a+1}-{b+1}: {len(covered)}/4 pairs")
+
+def label(case):
+    return "".join(map(str, case))
+
+missing = sorted(set(all_cases) - set(pairwise))
+print("not run in pairwise:", ", ".join(map(label, missing)))
+
+for name, fn in [("correct", banner), ("broken", broken_banner)]:
+    for suite, cases in [("pairwise", pairwise), ("all", all_cases)]:
+        failed = [case for case in cases if fn(*case) != expected[case]]
+        planned_failure = [(1, 1, 1)] if name == "broken" and suite == "all" else []
+        assert failed == planned_failure
+        print(f"{name}/{suite}: {len(cases)-len(failed)}/{len(cases)} passed")
+        for case in failed:
+            print(label(case), "expected", expected[case], "actual", fn(*case))
+
+print("browser / app / storage: NOT RUN")`;
+
 const pipelineStatusLab = `(
 set +e  # Continue only to compare the deliberate failures.
 set -u
@@ -938,6 +989,33 @@ export const topic46TestingJourneysHtml = `
     <!-- reader-example-return:test-assertion-strength-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="test-pairwise-coverage-proof">
+    <h4 id="test-pairwise-coverage-proof" class="text-lg font-black">مختبر: كل زوج من المدخلات مفحوص، بس تركيبة كاملة ناقصة</h4>
+    <p class="mt-2 leading-7">نفترض عقدًا تدريبيًا لشارة اتصال في واجهة: لغة English/Arabic، عرض واسع/مضغوط، متصل/بدون اتصال. لكل تركيبة لازم ترجع الدالة اللغة والعرض وحالة الاتصال المناسبة. هذه قيم المنطق فقط؛ لا نفحص تصميمًا حقيقيًا أو متصفحًا. مع 3 مدخلات لكل منها قيمتان عندنا <bdi dir="ltr">2 × 2 × 2 = 8</bdi> تركيبات.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>Pairwise · 4 تركيبات</strong><p><bdi dir="ltr">000, 011, 101, 110</bdi> (0/1 تمثل الخيارات بالترتيب المذكور). لو نظرت للغة والعرض فقط، أو اللغة والاتصال، أو العرض والاتصال: كل زوج من المحاور يرى الحالات 00 و01 و10 و11.</p></div>
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>كل التركيبات · 8</strong><p>التركيبات <bdi dir="ltr">001, 010, 100, 111</bdi> مش ضمن المجموعة الأولى. عيبنا المصطنع يخفي الشارة عند Arabic + compact + offline تحديدًا. توقّع هل تكتشفه المجموعة الأولى؟</p></div>
+    </div>
+    <p class="mt-3 leading-7">انسخ المثال إلى <bdi dir="ltr"><code>pairwise_coverage_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python pairwise_coverage_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). نحصّر كل التركيبات بـ itertools، ونقارن القيم المتوقعة المحددة لكل تركيبة من جدول العقد. لا تستخدم الدالة قيد الاختبار نفسها كمصدر للإجابة المتوقعة.</p>
+    ${copyableCode(testPairwiseLab, 'نسخ مختبر تغطية الأزواج', 'Python · pairwise_coverage_lab.py')}
+    <details class="mt-3 -mx-1 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:mx-0 sm:p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2">اكشف نتيجة تغطية الأزواج وكل التركيبات</summary>
+      <pre dir="ltr" class="overflow-x-auto whitespace-pre-wrap break-words text-left text-sm leading-6" aria-label="مخرجات تغطية الأزواج المتوقعة">axes 1-2: 4/4 pairs
+axes 1-3: 4/4 pairs
+axes 2-3: 4/4 pairs
+not run in pairwise: 001, 010, 100, 111
+correct/pairwise: 4/4 passed
+correct/all: 8/8 passed
+broken/pairwise: 4/4 passed
+broken/all: 7/8 passed
+111 expected ('ar', 'compact', 'offline') actual ('ar', 'compact', 'hidden')
+browser / app / storage: NOT RUN</pre>
+      <p class="mt-2 leading-7">كل زوج من المحاور مغطى 4/4، لكن المجموعة الأولى نجحت 4/4 حتى على النسخة المعطوبة. التركيبة 111 لم تُشغّل فيها. عند تجربة كل التركيبات فشلت هذه الحالة لأن المتوقع offline والفعلي hidden. نجاح سكربت المقارنة يعني أنه وجد الفشل المصطنع المتوقع، لا أن التنفيذ المعطوب نجح 8/8.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/TEST_RESULTS.md</code></bdi> سجّل المحاور وقيمها ومصدر العقد، التركيبات المختبرة وتلك التي لم تُشغّل، ثم أضف الحالات الثلاثية أو الأعلى ذات الأثر المهم حسب مخاطر مشروعك. Pairwise يقلّل عدد الحالات ولكنه ليس إثباتًا لكل التفاعلات. في العينة كل التركيبات الثماني قانونية؛ لو كان بعضها غير ممكن حسب المتطلبات، وثّق القيود ولا تحسب التركيبات غير الممكنة كاختبارات ناجحة. لم نفحص المتصفح أو الوصولية أو انقطاع الشبكة الحقيقي أو التخزين. <a href="#test-assertion-strength-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع الفرق بين تغطية المدخلات وقوة التأكيد</a>.</p>
+    <!-- reader-example-return:test-pairwise-coverage-proof -->
+  </section>
+
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="test-pipeline-status-proof">
     <h4 id="test-pipeline-status-proof" class="text-lg font-black">الاختبار فشل، بس أمر حفظ السجل رجّع صفر</h4>
     <p class="mt-2 leading-7">عند تشغيل اختبار باستخدام <code dir="ltr">test_command | tee report.log</code> في Bash، نجاح <code dir="ltr">tee</code> قد يخفي فشل أمر الاختبار من رمز خروج سلسلة الأوامر. وجود ملف السجل أو نجاح الخطوة الظاهري ليس دليلًا على نجاح الاختبار.</p>
@@ -1036,7 +1114,7 @@ export const t15Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist'],
     diagramCount: 0,
     promptCount: 0,
-    codeSnippetCount: 5,
+    codeSnippetCount: 6,
     checklistCount: 7,
     readingTimeMinutes: calculateReadingTime(topic46TestingJourneysHtml),
     htmlContent: topic46TestingJourneysHtml,
