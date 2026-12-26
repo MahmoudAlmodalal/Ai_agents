@@ -326,6 +326,78 @@ console.log("Synthetic objects only; API and permissions NOT RUN");</code></pre>
     <!-- reader-example-return:ts-object-projection-proof -->
   </section>
 
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="ts-indexed-lookup-proof">
+    <h4 id="ts-indexed-lookup-proof" class="text-lg font-black">مختبر TypeScript: معرّف نصي، هل السجل موجود فعلًا؟</h4>
+    <p class="mt-2 leading-7">قد تكتب <bdi dir="ltr"><code>Record&lt;string, Card&gt;</code></bdi> لقاموس فيه بطاقتان فقط. النوع يصف وصولًا بمفتاح نصي، لكن لا ينشئ بطاقة لكل نص ممكن. إذا جاء معرّف من مسار الشاشة مثل C غير موجود، قد يوافق المترجم مع strict وحده على قراءة <bdi dir="ltr"><code>table[id].name</code></bdi>، ثم يفشل الوصول في JavaScript. خيار <bdi dir="ltr"><code>noUncheckedIndexedAccess</code></bdi> يضيف احتمال undefined في الوصول غير المضمون، لكن لا يفحص بيانات API ولا يخلق السجل.</p>
+    <div class="my-3 grid gap-2 sm:grid-cols-2">
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>A موجودة، الكمية صفر</strong><p class="mt-1 text-sm leading-7">سجل معروف وقيمته 0. اعرض الحالة الموجودة وفق العقد.</p></div>
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>C غير موجودة في القاموس</strong><p class="mt-1 text-sm leading-7">لا يوجد سجل لهذه الهوية في العينة. لا تخترع بطاقة بكمية صفر أو تدّعي أن السجل غير موجود في الخادم.</p></div>
+    </div>
+    <p class="leading-7">نستخدم <bdi dir="ltr"><code>Map.get</code></bdi> لبحث قد يفشل: مع strictNullChecks (ضمن strict) النتيجة قد تكون Card أو undefined. ثم نرجع union باسم الحالة <bdi dir="ltr">found</bdi> أو <bdi dir="ltr">missing</bdi>. بيانات العينة معروفة وصالحة ومؤلفة محليًا، وهي ليست بيانات مستخدمين ولا سياسة وصول. مفتاح مثل <bdi dir="ltr">toString</bdi> ليس سجلًا في Map إلا إذا أضفته فعلًا.</p>
+    <p class="mt-3 leading-7">انسخ إلى <bdi dir="ltr"><code>indexed_lookup_lab.ts</code></bdi> في مجلد تدريب مستقل فيه TypeScript وNode.js مثبتان محليًا. شغّل المترجم بالخيار الإضافي المذكور ثم Node إذا نجحت الترجمة. استخدم مجلد إخراج جديد في كل تجربة ولا تشغّل ناتجًا قديمًا.</p>
+    <pre dir="ltr" class="whitespace-pre-wrap break-words text-left text-xs leading-6">npx --no-install tsc --strict --noUncheckedIndexedAccess --target ES2022 --module commonjs --skipLibCheck --noEmitOnError --outDir out-index indexed_lookup_lab.ts
+node out-index/indexed_lookup_lab.js</pre>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">TypeScript · indexed_lookup_lab.ts</span><button class="copy-btn" type="button" aria-label="نسخ مختبر معرّف TypeScript المفقود">نسخ الكود</button></div>
+      <pre class="code-content"><code>type Card = { id: string; name: string; quantity: number };
+const table: Record&lt;string, Card&gt; = {
+  A: { id: "A", name: "Camera", quantity: 0 },
+  B: { id: "B", name: "Tripod", quantity: 3 },
+};
+
+function unsafeName(id: string): string {
+  // @ts-expect-error Intentional counterexample with noUncheckedIndexedAccess.
+  return table[id].name;
+}
+
+const byId = new Map(Object.entries(table));
+type Lookup =
+  | { kind: "found"; id: string; quantity: number }
+  | { kind: "missing"; id: string };
+
+function lookup(id: string): Lookup {
+  const card = byId.get(id);
+  if (card === undefined) return { kind: "missing", id };
+  return { kind: "found", id: card.id, quantity: card.quantity };
+}
+
+try {
+  unsafeName("C");
+  throw new Error("missing lookup should throw");
+} catch (error) {
+  if (!(error instanceof TypeError)) throw error;
+  console.log("unsafe-missing TypeError");
+}
+
+const cases: [string, Lookup][] = [
+  ["A", { kind: "found", id: "A", quantity: 0 }],
+  ["B", { kind: "found", id: "B", quantity: 3 }],
+  ["C", { kind: "missing", id: "C" }],
+  ["toString", { kind: "missing", id: "toString" }],
+];
+for (const [id, expected] of cases) {
+  const actual = lookup(id);
+  if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+    throw new Error(id + ": " + JSON.stringify(actual));
+  }
+  console.log(id, JSON.stringify(actual));
+}
+console.log("Local objects only; API NOT RUN");</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">قارن فحص المترجم ونتيجة البحث</summary>
+      <ul class="space-y-2 text-sm leading-7">
+        <li>تعليق <bdi dir="ltr"><code>@ts-expect-error</code></bdi> مقصود لهذا السطر التدريبي فقط: نريد تشغيل المثال الخاطئ ومشاهدة TypeError. احذف التعليق من نسخة مستقلة، مع noUncheckedIndexedAccess، فيرفض المترجم الوصول المحتمل إلى undefined؛ لا تكتم التشخيص في كود التطبيق.</li>
+        <li>في نسخة أخرى بدون التعليق وبدون الخيار الإضافي، قد يوافق strict على الوصول؛ لكن نفس تشغيل C يعطي TypeError. هذا فرق حقيقي بين فحص النوع وسلوك التنفيذ.</li>
+        <li>البحث الآمن: A تعطي <bdi dir="ltr">found</bdi> وكمية 0، B تعطي found وكمية 3، C وtoString تعطيان missing. لا نتيجة كمية عند الغياب؛ الغياب في قاموس العينة ليس 404 من خادم.</li>
+      </ul>
+      <p class="mt-2 leading-7">غيّر شرط الغياب بحيث يعامل كمية صفر كأنها سجل ناقص، أو ارجع found بكمية صفر عند الغياب؛ الترجمة وحدها لا تكشف هذين الخطأين السلوكيين، لكن حالات التشغيل تكشفهما. استعد الكود الأصلي.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/TYPESCRIPT_GUIDELINES.md</code></bdi> وثّق خيارات المترجم الفعلية في مشروعك، وحالة الهوية الموجودة والمفقودة، وما يجب أن تعرضه الواجهة وفق العقد. فحص وجود سجل محلي لا يثبت حق المستخدم في قراءته أو وجوده في قاعدة البيانات؛ <bdi dir="ltr">API NOT RUN</bdi>.</p>
+    <p class="mt-2"><a href="#ts-json-list-local-lab" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع فحص شكل القائمة قبل البحث فيها</a></p>
+    <!-- reader-example-return:ts-indexed-lookup-proof -->
+  </section>
+
   <div class="callout tip my-6"><p class="leading-7">المواضيع 30–32 تجهز عقود البيانات وأمثلة المكونات وخريطة التنسيق قبل إنشاء التطبيق. اكتب المسودات الآن؛ بعد تهيئة مشروع Next.js في الموضوع 33 انقلها إلى ملفات المشروع وشغّل فحص الأنواع والعرض. لا تفترض وجود npm scripts أو Tailwind مهيأ قبل ذلك.</p></div>
 
   <!-- 2. Converting ERD & Domain Model to TS Interfaces -->
@@ -1904,7 +1976,7 @@ export const t11Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 5,
+    codeSnippetCount: 6,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic30TypeScriptHtml),
     htmlContent: topic30TypeScriptHtml,
