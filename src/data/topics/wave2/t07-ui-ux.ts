@@ -1532,6 +1532,102 @@ print("Design review only; implementation-test=not-run")</code></pre>
     <!-- reader-example-return:screen-case-trace-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="screen-address-state-proof">
+    <h4 id="screen-address-state-proof" class="text-lg font-black">مختبر: ستة عناوين، هل معناها ست شاشات؟</h4>
+    <p class="mt-2 leading-7">عند جرد الشاشات، لا تخلط عنوانًا محددًا في المتصفح مع معرّف الشاشة أو حالة عرضها. هاي عينة مستقلة بقرار تدريبي واضح: شاشتان للكتالوج والتفاصيل، وحوار داخل التفاصيل يبقى في نفس العنوان. في مشروع آخر ممكن يكون الحوار صفحة مستقلة بقرار موثق؛ لا تفرض نمط العينة على BorrowHub أو مشروعك.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2">
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>الكتالوج · <bdi dir="ltr">CATALOG</bdi></strong><p class="mt-1 text-sm leading-7"><bdi dir="ltr">/catalog</bdi> قالب الطريق. التحميل والنتائج والفراغ والخطأ أربع حالات مطلوبة، وقد تتغير مع البحث بلا شاشة جديدة.</p></div>
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>التفاصيل · <bdi dir="ltr">DETAIL</bdi></strong><p class="mt-1 text-sm leading-7"><bdi dir="ltr">/catalog/[id]</bdi> قالب واحد. كل معرّف تدريبي يطلب سجلًا مختلفًا، والحوار وحالة عدم العثور مذكوران كحالتي عرض في نفس الجرد.</p></div>
+    </div>
+    <p class="mt-2 leading-7">توقّع النتائج قبل التشغيل: إذا حذفنا صف الخطأ أو صف الحوار، هل يتغير عدد العناوين أو الشاشات؟ انسخ الكود إلى <bdi dir="ltr"><code>screen_inventory_states_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python screen_inventory_states_lab.py</code></bdi> (Python 3.11+، دون <code dir="ltr">-O</code>). الصفوف تمثّل ملاحظات موثّقة افتراضية، لا نتائج تصفح. مطابقة الطريق في Python محدودة بقالب العينة ومعرّفات <bdi dir="ltr">DEMO-</bdi>، وليست Next.js router أو تحقق صلاحيات أو وجود سجل.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · screen_inventory_states_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر عناوين الشاشات وحالاتها">نسخ الكود</button></div>
+      <pre class="code-content"><code># A small, approved *synthetic* inventory, not a real router.
+import re
+from urllib.parse import urlsplit
+
+EXPECTED = {
+    "CATALOG": {"loading", "ready", "empty", "error"},
+    "DETAIL": {"ready", "dialog-open", "not-found"},
+}
+
+
+def screen_for(url):
+    parts = urlsplit(url)
+    if parts.scheme or parts.netloc:
+        return None
+    path = parts.path
+    if path == "/catalog":
+        return "CATALOG"
+    if re.fullmatch(r"/catalog/DEMO-[0-9]+", path):
+        return "DETAIL"
+    return None
+
+
+def review(rows):
+    seen, covered, unknown = set(), set(), []
+    for case, url, state in rows:
+        screen = screen_for(url)
+        if screen is None:
+            unknown.append(case + ":route")
+            continue
+        seen.add(screen)
+        if state not in EXPECTED[screen]:
+            unknown.append(case + ":state")
+            continue
+        covered.add((screen, state))
+    required = {(screen, state) for screen, states in EXPECTED.items()
+                for state in states}
+    missing = sorted(screen + ":" + state
+                     for screen, state in required - covered)
+    return len({url for case, url, state in rows}), len(seen), missing, unknown
+
+
+ROWS = [
+    ("C1", "/catalog", "loading"),
+    ("C2", "/catalog?q=item", "ready"),
+    ("C3", "/catalog?q=none", "empty"),
+    ("C4", "/catalog", "error"),
+    ("D1", "/catalog/DEMO-01", "ready"),
+    ("D2", "/catalog/DEMO-02", "ready"),
+    ("D3", "/catalog/DEMO-01", "dialog-open"),
+    ("D4", "/catalog/DEMO-99", "not-found"),
+]
+
+cases = [
+    ("complete", ROWS, (6, 2, [], [])),
+    ("missing-error", [r for r in ROWS if r[0] != "C4"],
+     (6, 2, ["CATALOG:error"], [])),
+    ("missing-dialog", [r for r in ROWS if r[0] != "D3"],
+     (6, 2, ["DETAIL:dialog-open"], [])),
+    ("one-detail-instance", [r for r in ROWS if r[0] != "D2"],
+     (5, 2, [], [])),
+    ("extra-route", ROWS + [("X1", "/catalog/DEMO-01/history", "ready")],
+     (7, 2, [], ["X1:route"])),
+    ("extra-state", ROWS + [("X2", "/catalog/DEMO-01", "payment")],
+     (6, 2, [], ["X2:state"])),
+]
+for name, rows, expected in cases:
+    actual = review(rows)
+    assert actual == expected, (name, actual)
+    urls, screens, missing, unknown = actual
+    print(name, f"urls={urls}", f"screens={screens}", f"missing={missing}",
+          f"unknown={unknown}", "implementation-test=not-run")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">قارن عدد العناوين والشاشات والحالات الناقصة</summary>
+      <ul class="mt-2 space-y-2 text-sm leading-7">
+        <li><bdi dir="ltr">complete</bdi>: ستة عناوين محددة وشاشتان؛ سبعة أزواج شاشة/حالة بالتوقع التدريبي، وثمانية صفوف لأن هناك مثيلين للتفاصيل.</li>
+        <li><bdi dir="ltr">missing-error</bdi> و<bdi dir="ltr">missing-dialog</bdi>: يحافظ كل منهما على العددين نفسيهما، لكن التغطية ناقصة. حذف مثيل ثانٍ لنفس الحالة يقلل عدد العناوين دون إسقاط زوج شاشة/حالة في هذه العينة.</li>
+        <li><bdi dir="ltr">extra-route</bdi>: أضيف عنوان سجل/تاريخ، ولا يوجد قرار صفحة تاريخ في الجرد. <bdi dir="ltr">extra-state</bdi>: حالة دفع غير معتمدة داخل عنوان معروف. سجّل السؤالين، ولا تحول أيًا منهما إلى شاشة جديدة أو شرط مشروع تلقائيًا.</li>
+      </ul>
+      <p class="mt-2 leading-7">غيّر مؤقتًا مطابقة <bdi dir="ltr"><code>parts.path</code></bdi> إلى العنوان الكامل <bdi dir="ltr"><code>url</code></bdi>؛ يفشل فحص التصفية. وجرّب توسيع مطابقة التفاصيل لتقبل كل ما يبدأ بـ <bdi dir="ltr">/catalog/</bdi>؛ سيختفي تنبيه طريق التاريخ غير المعتمد ويُكشف الخلل. أعد الشفرة الأصلية بعد كل تجربة.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/SCREEN_INVENTORY.md</code></bdi> وثّق معرّف الشاشة وقالب الطريق، وحالة العرض والحدث والدور المطلوب، ومثال عنوان محدد ببيانات تدريب. افصل الحالات المتوقعة عن التي فُحصت فعلًا؛ هذه المطابقة لا تثبت أن الواجهة تعرض الحالة أو أن الخادم يمنع الوصول أو أن المعرف موجود. كل سطر يصرّح <bdi dir="ltr">implementation-test=not-run</bdi>.</p>
+    <p class="mt-2"><a href="#screen-case-trace-proof" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع فحص حالات المتطلبات</a> · <a href="#screen-inventory-template" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">افتح قالب جرد الشاشات</a></p>
+    <!-- reader-example-return:screen-address-state-proof -->
+  </section>
+
   <!-- 5. Target docs/SCREEN_INVENTORY.md Structure -->
   <div class="content-block mt-8">
     <h3 id="screen-inventory-template" class="scroll-mt-28 text-xl font-black text-[var(--text-main)] mb-3">5. هيكل وثيقة docs/SCREEN_INVENTORY.md المعتمدة</h3>
@@ -1694,7 +1790,7 @@ export const t07Entries: TopicItem[] = [
     contentTypes: ['prompt', 'code', 'checklist'],
     diagramCount: 0,
     promptCount: 1,
-    codeSnippetCount: 3,
+    codeSnippetCount: 4,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic20ScreenInventoryHtml),
     htmlContent: topic20ScreenInventoryHtml,
