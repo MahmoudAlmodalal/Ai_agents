@@ -56,11 +56,12 @@ function oldRubricRatings(record: PracticalAssessmentRecord | null, content: Top
   ];
 }
 
-export function TopicLearningActivities({ topic, content: authoredContent, readerAnchors = false, hasLabEvidence = false, onOpenFullLesson }: {
+export function TopicLearningActivities({ topic, content: authoredContent, readerAnchors = false, hasLabEvidence = false, hasSupplementalExampleEvidence = false, onOpenFullLesson }: {
   topic: TopicItem;
   content: TopicLearningContent;
   readerAnchors?: boolean;
   hasLabEvidence?: boolean;
+  hasSupplementalExampleEvidence?: boolean;
   onOpenFullLesson?: () => void;
 }) {
   // E2E-only injection point that affects only what this browser renders
@@ -689,8 +690,12 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
           <p className="no-print mt-2 text-xs leading-6 text-[var(--text-muted)]">للوصول إلى مكان ورقة الدليل ونسخة الطباعة بعد فك حزمة المسار، افتح نفس المدخل في الفهرس العام عند الاتصال.</p>
           <a href={rubricWorksheetDirectoryPath(topic.slug)} className={`no-print ${rubricJump}`}>افتح مدخل هذه الورقة في الفهرس العام</a>
           {hasLabEvidence && <div className="no-print mt-2 border-t border-[var(--border-color)] pt-2">
-            <p className="text-xs leading-6 text-[var(--text-muted)]">إذا جاي من تجربة المختبر، ارجع لسجلها وخطوة مشروعك. فتح الورقة أو تنزيلها ما بيغيّر حكم التقييم.</p>
+            <p className="text-xs leading-6 text-[var(--text-muted)]">إذا جاي من مختبر التشغيل المحلي الأساسي، ارجع لسجله وخطوة مشروعك. فتح الورقة أو تنزيلها ما بيغيّر حكم التقييم.</p>
             <a href={`#${READER_ANCHORS.labEvidence}`} className={rubricJump}>ارجع لسجل المختبر وخطوة مشروعك</a>
+          </div>}
+          {hasSupplementalExampleEvidence && <div className="no-print mt-2 border-t border-[var(--border-color)] pt-2">
+            <p className="text-xs leading-6 text-[var(--text-muted)]">إذا وصلت من مثال إضافي، اختَر المثال من فهرسه. هذه الورقة تخص مشروعك، مش نتيجة جاهزة من التدريب.</p>
+            <a href={`#${READER_ANCHORS.exampleIndexOpen}`} className={rubricJump}>ارجع لفهرس أمثلة الدرس من ورقة الدليل</a>
           </div>}
         </aside>}
         {rubricWorksheet && topic.slug === 'python-backend-foundation' && <a href="#reader-quantity-evidence" className={rubricJump}>راجع المثال المرجعي لحدود دليل التقييم</a>}

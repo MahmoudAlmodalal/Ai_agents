@@ -3,7 +3,7 @@
 import { QUANTITY_LAB_EVIDENCE } from '@/src/data/quantityLabEvidence';
 import { renderQuantityEvidence } from './quantityEvidenceMarkup';
 import { LOCAL_LABS, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, LOCAL_LAB_BEFORE_RUN_GUIDE, LOCAL_LAB_AFTER_RUN_GUIDE, localLabDirectoryLinkId } from '@/src/data/localLabs';
-import { focusReaderHeadings, type ReaderSection } from '@/src/lib/readerPlace';
+import { focusReaderHeadings, supplementaryExampleEvidenceIds, type ReaderSection } from '@/src/lib/readerPlace';
 import { READER_ANCHORS, readerExampleIndexEntryId } from '@/src/lib/readerAnchors';
 import { standaloneBrowserLab } from '@/src/data/standaloneBrowserLabs';
 import { standaloneComposeLab, COMPOSE_LAB_SETUP } from '@/src/data/standaloneComposeLab';
@@ -65,6 +65,7 @@ export function withReaderHeadingTargets(html: string, sections: readonly Reader
       encodeURIComponent(LOCAL_LAB_LOG) + '" download="' + LOCAL_LAB_LOG_FILENAME + '">نزّل سجل المختبر قبل التشغيل</a></aside>';
     headings = headings.replace(heading, (_, original: string) => original + guide);
   }
+  const supplemental = new Set(includeRubricLink ? supplementaryExampleEvidenceIds(html, sections, lessonLab?.anchor) : []);
   // Preview uses the original HTML: comments stay invisible when the index isn't present.
   return headings.replace(/<!-- reader-example-return:([a-z][a-z0-9_-]*) -->/g, (slot, id: string) => {
     if (!targets.has(id)) return slot;
@@ -90,6 +91,9 @@ export function withReaderHeadingTargets(html: string, sections: readonly Reader
       '<p class="mt-1 text-sm leading-7">' + text(lab.projectNext) + '</p>' +
       '<p class="mt-1 text-xs leading-6 text-[var(--text-muted)]">مخرج الدرس المرتبط: <bdi dir="auto"><code class="[overflow-wrap:anywhere]">' + text(lab.projectOutput) + '</code></bdi>. هذا مخرج بتجهّزه أنت؛ التجربة بالمختبر ليست دليل إنك نفّذته. إذا الفحص لم يُنفّذ، اكتبها كما هي.</p>' +
       '<a class="' + action + '" href="#' + READER_ANCHORS.outputs + '">شوف مخرجات الدرس المرتبطة بالمختبر</a></div>' + rubricLink + agentReviewLinks + referenceRun + '</div>' : '';
-    return '<div class="no-print mt-2">' + returnLink + labLinks + '</div>';
+    const supplementalLink = supplemental.has(id) ? '<div data-supplemental-example-evidence="' + id + '" class="mt-2 rounded-lg border border-[var(--border-color)] p-2">' +
+      '<p class="text-sm leading-7 text-[var(--text-muted)]">بعد المثال: جرّب الفكرة على مخرج مشروعك الفعلي. نتيجة التدريب أو قراءة المثال ليست دليل تنفيذ ولا حكم تقييم. سجّل ما شاهدته أو «لم يُنفّذ».</p>' +
+      '<a class="' + action + '" href="#' + READER_ANCHORS.rubric + '">افتح معايير مشروعك وورقة الدليل الفارغة</a></div>' : '';
+    return '<div class="no-print mt-2">' + returnLink + labLinks + supplementalLink + '</div>';
   });
 }

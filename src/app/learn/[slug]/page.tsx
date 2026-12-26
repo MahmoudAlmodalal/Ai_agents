@@ -33,7 +33,7 @@ import { getLearningStageForTopic, projectGroupAnchor, stageTopicAnchor } from '
 import { projectLessonAnchor } from '@/src/lib/projectGroupFinder';
 import { getTopicLearningContent } from '@/src/lib/learningContent';
 import { getSessionForTopic } from '@/src/lib/learningSessions';
-import { readerPlacesForTopic, readerSectionsForTopic } from '@/src/lib/readerPlace';
+import { readerPlacesForTopic, readerSectionsForTopic, supplementaryExampleEvidenceIds } from '@/src/lib/readerPlace';
 import { rubricEvidenceWorksheet } from '@/src/lib/rubricEvidenceWorksheet';
 import { withReaderHeadingTargets } from '@/src/lib/readerHeadingTargets';
 import { onlineTopicTrainingFiles } from '@/src/lib/onlineTrainingFiles';
@@ -112,6 +112,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
   const localLab = includedLocalLabs([topic])[0];
   const localExampleIds = new Set(exampleSections.map(([id]) => id));
   const hasRubricWorksheet = Boolean(rubricEvidenceWorksheet(topic, learningContent));
+  const hasSupplementalExampleEvidence = hasRubricWorksheet && supplementaryExampleEvidenceIds(topic.htmlContent, exampleSections, localLab?.anchor).length > 0;
   const hasLabEvidence = Boolean(localLab && localExampleIds.has(localLab.anchor) && topic.htmlContent.includes(`<!-- reader-example-return:${localLab.anchor} -->`));
   const lessonExamplePath = `/learn/${topic.slug}#`;
   const hasProjectNext = Boolean(topic.steps?.length && learningContent);
@@ -416,7 +417,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
           )}
           {learningContent && (
             <div id={READER_ANCHORS.practice} tabIndex={-1} className={jumpTarget}>
-              <TopicLearningActivities key={`${topic.slug}:${learningContent.contentVersion}`} topic={topic} content={learningContent} readerAnchors hasLabEvidence={hasLabEvidence} />
+              <TopicLearningActivities key={`${topic.slug}:${learningContent.contentVersion}`} topic={topic} content={learningContent} readerAnchors hasLabEvidence={hasLabEvidence} hasSupplementalExampleEvidence={hasSupplementalExampleEvidence} />
               {projectDraft && (
                 <section aria-labelledby="reader-first-project-output" className="no-print mt-4 space-y-2 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
                   {projectDraft.id === PROJECT_STARTER_DRAFTS[0].id ? <>

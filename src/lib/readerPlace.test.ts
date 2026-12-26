@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { LOCAL_LABS, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, LOCAL_LAB_BEFORE_RUN_GUIDE, LOCAL_LAB_AFTER_RUN_GUIDE, localLabDirectoryLinkId } from '../data/localLabs';
 import { getAllTopics } from './topicRegistry';
-import { authoredHeadingSections, readReaderPlace, readerPlaceKey, readerPlacesForTopic, type ReaderSection } from './readerPlace';
+import { authoredHeadingSections, supplementaryExampleEvidenceIds, readReaderPlace, readerPlaceKey, readerPlacesForTopic, type ReaderSection } from './readerPlace';
 import { withReaderHeadingTargets } from './readerHeadingTargets';
 
 const sections = [
@@ -145,5 +145,23 @@ test('lab footer offers its own rubric only when the worksheet is available and 
     assert.doesNotMatch(without,/افتح معايير هذا الدرس وورقة الدليل الفارغة/);
     const noSlot=withReaderHeadingTargets(topic.htmlContent.replace(`<!-- reader-example-return:${lab.anchor} -->`,''),sections,topic.slug,true);
     assert.doesNotMatch(noSlot,/id="reader-lab-evidence"|افتح معايير هذا الدرس وورقة الدليل الفارغة/);
+  }
+});
+
+test('supplemental evidence jumps require a unique opted-in heading and an existing worksheet', () => {
+  const html = '<h4 id="core">Core</h4><!-- reader-example-return:core -->'
+    + '<h4 id="extra">Extra</h4><!-- reader-example-return:extra -->'
+    + '<h4 id="twice">Twice</h4><!-- reader-example-return:twice --><!-- reader-example-return:twice -->'
+    + '<h4 id="no-slot">No slot</h4><!-- reader-example-return:missing -->';
+  assert.deepEqual(supplementaryExampleEvidenceIds(html, authoredHeadingSections(html), 'core'), ['extra']);
+  for (const topic of getAllTopics()) {
+    const listed=authoredHeadingSections(topic.htmlContent);
+    const lab=LOCAL_LABS.find(item=>item.slug===topic.slug);
+    const expected=supplementaryExampleEvidenceIds(topic.htmlContent,listed,lab?.anchor);
+    for(const include of [true,false]){
+      const rendered=withReaderHeadingTargets(topic.htmlContent,listed,topic.slug,include);
+      assert.deepEqual([...rendered.matchAll(/data-supplemental-example-evidence="([^"]+)"/g)].map(m=>m[1]).sort(),include?[...expected].sort():[]);
+      if(include && expected.length) assert.match(rendered,/href="#reader-rubric">افتح معايير مشروعك وورقة الدليل الفارغة/);
+    }
   }
 });

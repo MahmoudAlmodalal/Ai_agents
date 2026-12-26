@@ -49,6 +49,17 @@ export function readerPlacesForTopic(topic: TopicItem, hasLearningActivities: bo
   return sections;
 }
 
+/** Supplemental examples have an authored return slot and an actual indexed heading.
+ * The designated core lab has a separate evidence workflow; do not duplicate it.
+ */
+export function supplementaryExampleEvidenceIds(html: string, sections: readonly ReaderSection[], coreLabAnchor?: string): string[] {
+  const counts = new Map<string, number>();
+  for (const match of html.matchAll(/<!-- reader-example-return:([a-z][a-z0-9_-]*) -->/g)) {
+    counts.set(match[1], (counts.get(match[1]) ?? 0) + 1);
+  }
+  return sections.map(([id]) => id).filter(id => id !== coreLabAnchor && counts.get(id) === 1);
+}
+
 /** Make only actual indexed headings native, focusable fragment targets. */
 export function focusReaderHeadings(html: string, sections: readonly ReaderSection[]) {
   const targets = new Set(sections.map(([id]) => id));

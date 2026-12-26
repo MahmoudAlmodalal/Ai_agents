@@ -39,7 +39,7 @@ import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import { AUTHORED_PROJECT_DRAFTS } from '@/src/data/projectStarterDrafts';
 import { REFERENCE_TEMPLATES } from '@/src/data/reference-templates';
 import { LOCAL_LABS, LAB_RUNTIME_GROUPS, LAB_RUNTIME_READINESS_HELP, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, LOCAL_LAB_BEFORE_RUN_GUIDE, LOCAL_LAB_AFTER_RUN_GUIDE } from '@/src/data/localLabs';
-import { authoredHeadingSections } from './readerPlace';
+import { authoredHeadingSections, supplementaryExampleEvidenceIds } from './readerPlace';
 import { MERMAID_MEANING_TOPIC, MERMAID_MEANING_EXAMPLES, mermaidMeaningArchivePath, mermaidMeaningCodeHtml, mermaidMeaningDataUrl } from '@/src/data/mermaidMeaningExamples';
 import { PLANTUML_TRAINING_SOURCES, plantUmlSourceArchivePath, plantUmlSourceDataUrl, plantUmlSourceHtml } from '@/src/data/plantumlTrainingSources';
 
@@ -1658,4 +1658,33 @@ test('both ZIPs include exact blank print formats as a separate representation, 
   const missing=buildCourseMaterialsExportFiles(snapshot().generatedAt,[one],[],[],[]);
   assert.deepEqual(JSON.parse(readTextFile(missing,'resources/availability-manifest.json')).includedRubricPrintWorksheets,[]);
   assert.ok(!readTextFile(missing,'resources/rubric-worksheets.html').includes('rubric-evidence-'));
+});
+
+test('supplemental example-to-worksheet links and return index require actual included worksheet in either archive',()=>{
+  const topics=getAllTopics();
+  const contents=topics.map(topic=>getTopicLearningContent(topic.slug)!);
+  const modes=[
+    (included:typeof topics,content:typeof contents)=>buildCourseMaterialsExportFiles(snapshot().generatedAt,included,content,[],[]),
+    (included:typeof topics,content:typeof contents)=>buildLearningExportFiles(snapshot(),included,content,[],[]),
+  ];
+  for(const build of modes){
+    const files=build(topics,contents);
+    for(const topic of topics){
+      const lab=LOCAL_LABS.find(item=>item.slug===topic.slug);
+      const expected=supplementaryExampleEvidenceIds(topic.htmlContent,authoredHeadingSections(topic.htmlContent),lab?.anchor);
+      const path='course/topics/'+topic.slug+'/lesson.html';
+      const markup=readTextFile(files,path);
+      assert.deepEqual([...markup.matchAll(/data-supplemental-example-evidence="([^"]+)"/g)].map(m=>m[1]).sort(),[...expected].sort());
+      assert.equal(markup.includes('href="#archive-example-index">ارجع لفهرس أمثلة هذا الملف من ورقة الدليل'),expected.length>0);
+      if(expected.length){
+        assert.match(markup,/href="#archive-rubric-worksheet">افتح معايير مشروعك وورقة الدليل الفارغة/);
+        assert.equal(readTextFile(files,rubricEvidenceWorksheet(topic,getTopicLearningContent(topic.slug))!.path),rubricEvidenceWorksheet(topic,getTopicLearningContent(topic.slug))!.text);
+      }
+    }
+    const auth=topics.find(t=>t.slug==='auth-permissions')!;
+    const missing=readTextFile(build([auth],[]),'course/topics/auth-permissions/lesson.html');
+    assert.doesNotMatch(missing,/data-supplemental-example-evidence="/);
+    assert.doesNotMatch(missing,/href="#archive-rubric-worksheet"/);
+    assert.doesNotMatch(missing,/href="#archive-example-index">ارجع لفهرس أمثلة هذا الملف من ورقة الدليل/);
+  }
 });
