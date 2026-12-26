@@ -1318,7 +1318,7 @@ test.describe('production offline bundles', () => {
     await outputs.getByRole('link', { name: 'ارجع للمختبر التدريبي في الشرح' }).press('Enter');
     await expect(fresh).toHaveURL(route + '#migration-unique-local-lab');
     await expect(fresh.locator('#migration-unique-local-lab')).toBeFocused();
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '8');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', String(getTopicLearningContent('postgresql-database-setup')!.contentVersion));
     const defaults=fresh.locator('#migration-default-unknown-proof').locator('..');
     await defaults.locator('summary').press('Enter');
     await expect(defaults.getByLabel('مخرجات ترحيل القيم المجهولة المتوقعة')).toContainText('unresolved IDs: [102]');
