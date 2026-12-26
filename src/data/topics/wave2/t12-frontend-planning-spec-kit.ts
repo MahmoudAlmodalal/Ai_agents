@@ -529,6 +529,97 @@ for name, a, b, expected in cases:
       <!-- reader-example-return:frontend-parallel-scope-proof -->
     </section>
 
+    <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="frontend-change-impact-proof">
+      <h4 id="frontend-change-impact-proof" class="text-lg font-black">مختبر أثر التغيير: عدّلنا العقد، مين لازم يرجع للمراجعة؟</h4>
+      <p class="mt-2 leading-7">بعد اعتماد خطة مهام، قد يتغير مدخل مثل عقد البيانات أو توكن تصميم. مش كفاية تعيد فحص المهمة التي تعدلت وحدها إذا مهام ثانية تعتمد على مخرجها. وبالمقابل، ما بنقرر إعادة بناء كل المشروع لمجرد تغيير ملف. نريد قائمة مراجعة من الاعتماديات المعلنة، ثم نحدد الفحوص الفعلية المطلوبة.</p>
+      <div class="my-3 grid gap-2 sm:grid-cols-2">
+        <div class="rounded-xl border border-[var(--border-color)] p-3"><strong>سلسلة العقد</strong><pre dir="ltr" class="text-left whitespace-pre-wrap">A → B → C → D</pre><p class="mt-1 text-sm leading-7">A عقد، B بطاقة، C كتالوج، D مراجعة التكامل. تغيير A يؤثر مباشرة على B، وبشكل متعدٍ على C وD.</p></div>
+        <div class="rounded-xl border border-[var(--border-color)] p-3"><strong>سلسلة التصميم</strong><pre dir="ltr" class="text-left whitespace-pre-wrap">E → F → D
+G (independent)</pre><p class="mt-1 text-sm leading-7">E توكن، F شارة، D المراجعة نفسها. G دليل مستقل في الخريطة المعطاة. السهم من المخرج إلى مستهلكه.</p></div>
+      </div>
+      <p class="leading-7">هذه سبع مهام مستقلة عن أرقام BorrowHub المعتمدة. القاموس يسجّل المدخلات التي تعتمد عليها كل مهمة، والكود يبدأ من معرّف المخرج الذي تغيّر ويجمع المستهلكين المباشرين ثم يتابع اعتمادياتهم. <bdi dir="ltr">None</bdi> تعني أن قائمة الاعتماديات غير متاحة، وليس عدم وجودها؛ لا تعلن أن بقية المهام خارج الأثر إذا لم تعرف الخريطة.</p>
+      <p class="mt-3 leading-7">انسخ إلى <bdi dir="ltr"><code>frontend_change_impact_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python frontend_change_impact_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). توقّع النتائج الثماني. المصدر اصطناعي في الذاكرة؛ لا يقرأ Git أو كود المشروع، ولا ينفّذ المهام أو الاختبارات أو يعدل حالة الاعتماد.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">Python · frontend_change_impact_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر أثر تغيير المهام">نسخ الكود</button></div>
+        <pre class="code-content"><code># Declared output dependencies in an independent synthetic plan.
+DEPS = {
+    "A": set(),            # data contract
+    "B": {"A"},            # card
+    "C": {"B"},            # catalog
+    "D": {"C", "F"},       # integration review
+    "E": set(),            # design token
+    "F": {"E"},            # badge
+    "G": set(),            # independent guide
+}
+
+
+def report(state, direct=(), indirect=(), outside=(), issues=()):
+    return (state, *(tuple(sorted(group))
+                     for group in (direct, indirect, outside, issues)))
+
+
+def impact(deps, changed):
+    known = set(deps)
+    if changed - known:
+        return report("UNKNOWN_CHANGE", issues=changed - known)
+    unknown = {task for task, inputs in deps.items() if inputs is None}
+    if unknown:
+        return report("MAP_UNKNOWN", issues=unknown)
+    missing = {source for inputs in deps.values()
+               for source in (inputs or set())} - known
+    if missing:
+        return report("UNKNOWN_DEPENDENCY", issues=missing)
+
+    direct = {task for task, inputs in deps.items()
+              if task not in changed and (inputs or set()) &amp; changed}
+    affected = set(direct)
+    while True:
+        added = {task for task, inputs in deps.items()
+                 if task not in changed | affected
+                 and (inputs or set()) &amp; (changed | affected)}
+        if not added:
+            break
+        affected.update(added)
+    return report("REVIEW_PLAN", direct, affected - direct,
+                  known - changed - affected)
+
+
+cases = [
+    ("contract", DEPS, {"A"}, report("REVIEW_PLAN", {"B"}, {"C", "D"}, {"E", "F", "G"})),
+    ("token", DEPS, {"E"}, report("REVIEW_PLAN", {"F"}, {"D"}, {"A", "B", "C", "G"})),
+    ("both", DEPS, {"A", "E"}, report("REVIEW_PLAN", {"B", "F"}, {"C", "D"}, {"G"})),
+    ("catalog", DEPS, {"C"}, report("REVIEW_PLAN", {"D"}, (), {"A", "B", "E", "F", "G"})),
+    ("leaf", DEPS, {"D"}, report("REVIEW_PLAN", (), (), {"A", "B", "C", "E", "F", "G"})),
+    ("unknown-change", DEPS, {"Z"}, report("UNKNOWN_CHANGE", issues={"Z"})),
+    ("unknown-map", {**DEPS, "F": None}, {"A"}, report("MAP_UNKNOWN", issues={"F"})),
+    ("unknown-dependency", {**DEPS, "D": {"C", "X"}}, {"A"},
+     report("UNKNOWN_DEPENDENCY", issues={"X"})),
+]
+for name, deps, changed, expected in cases:
+    result = impact(deps, changed)
+    assert result == expected, (name, result, expected)
+    state, direct, indirect, outside, issues = result
+    print(name, state, "direct=" + (",".join(direct) or "-"),
+          "indirect=" + (",".join(indirect) or "-"),
+          "outside=" + (",".join(outside) or "-"),
+          "issues=" + (",".join(issues) or "-"), "tests-not-run")</code></pre>
+      </div>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">قارن أثر التغيير المباشر والمتعدي</summary>
+        <ul class="space-y-2 text-sm leading-7">
+          <li><bdi dir="ltr">contract</bdi>: مباشرة B، ثم C وD. <bdi dir="ltr">token</bdi>: مباشرة F ثم D؛ لا نخلط السلسلتين.</li>
+          <li><bdi dir="ltr">both</bdi>: عند تغيير A وE معًا، B وF مباشرة، وC وD بشكل متعدٍ؛ D تظهر مرة واحدة حتى لو يوجد أكثر من طريق للوصول إليها.</li>
+          <li><bdi dir="ltr">catalog</bdi>: مراجعة D فقط من المستهلكين. <bdi dir="ltr">leaf</bdi>: لا مستهلك معلن لـ D؛ ما زال تغيير D نفسه يحتاج مراجعة. المهام المتغيرة ليست ضمن عدّاد المستهلكين.</li>
+          <li>تغيير غير معروف، أو قائمة اعتماديات غير معروفة، أو مرجع لمهمة غير مدرجة: أوقف إعداد قائمة الأثر وراجع الخريطة. لا تحولها إلى قائمة ضمنية فارغة.</li>
+          <li><bdi dir="ltr">outside</bdi> تعني فقط عدم الوصول إليها عبر المسارات المعلنة من التغييرات المحددة. لا تعني أن الاختبارات نجحت أو أن هذه المهام آمنة دون مراجعة النطاق الحقيقي.</li>
+        </ul>
+        <p class="mt-2 leading-7">جرّب إيقاف المتابعة عند المجموعة المباشرة؛ تخسر C وD في حالة تغيير A. وجرّب اعتبار نطاق الاعتماد المجهول فارغًا؛ يفشل الفحص المعدّ لهذه الحالة. أعد الشفرة الأصلية.</p>
+      </details>
+      <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/FRONTEND_TASKS.md</code></bdi> اربط كل تغيير بنسخة المدخل، احتفظ بدليل المراجعة السابق منفصلًا، وحدد المهام والفحوص التي يلزم إعادة النظر فيها. لا تمسح قبولًا أو تعيد تشغيل مهام تلقائيًا لمجرد ظهورها في القائمة؛ تحقّق من التأثير الفعلي. كل سطر هنا <bdi dir="ltr">tests-not-run</bdi>، وتظل معرفة ترتيب التنفيذ مسألة منفصلة.</p>
+      <p class="mt-2"><a href="#frontend-task-dependency-proof" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع لفحص ترتيب الاعتماديات</a></p>
+      <!-- reader-example-return:frontend-change-impact-proof -->
+    </section>
+
     <!-- Visual Diagram: Frontend Planning Flow -->
     <div class="diagram-box my-6">
       <h4 class="font-bold text-[var(--text-main)] mb-3">الشكل (14): دورة التخطيط المعماري للفرونت إند من المتطلبات إلى المهام الذرية</h4>
@@ -1944,7 +2035,7 @@ export const t12Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 6,
+    codeSnippetCount: 7,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic34FrontendPlanningHtml),
     htmlContent: topic34FrontendPlanningHtml,
