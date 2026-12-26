@@ -1079,6 +1079,117 @@ const demoDayHtml = `
     <!-- reader-example-return:demo-repeatable-fixture-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="demo-browser-state-proof">
+    <h4 id="demo-browser-state-proof" class="text-lg font-black">مختبر العرض: فتحت متصفحًا جديدًا، هل بيانات الخادم رجعت للبداية؟</h4>
+    <p class="mt-2 leading-7">التجربة السابقة أعادت كائن بيانات في الذاكرة داخل صفحة واحدة. في عرض متصل بخادم، عنا مستويان منفصلان: بيانات المتصفح المحلية، وبيانات الخادم. ممكن نافذة العرض القديمة تحتفظ بعلامة جاهزية من بروفة سابقة، بينما نافذة جديدة لا تملكها. لكن فتح نافذة جديدة لا يمسح الطلب الذي سُجل بالخادم.</p>
+    <p class="mt-2 leading-7">استخدم مشروع Node.js 22+ تدريبيًا مستقلًا فيه Playwright وChromium جاهزان (راجع <a href="https://playwright.dev/docs/library" class="underline">تعليمات التثبيت</a>). احفظ <bdi dir="ltr"><code>demo_browser_state_lab.mjs</code></bdi> وشغّل <code dir="ltr">node demo_browser_state_lab.mjs</code>. خيار CHROMIUM_EXECUTABLE لمتصفح اختبار موثوق مثبت. المقطع يبدأ خادم HTTP على loopback ومنفذ تلقائي، بقائمة طلبات اصطناعية في ذاكرة العملية. السياقات جديدة ومعزولة ولا تستخدم ملف متصفحك. علامة ready ليست جلسة مصادقة، والمفتاح other تمثيل لقيمة لا تخص إعادة التجهيز؛ لا نقرأ أي بيانات حقيقية.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">JavaScript · demo_browser_state_lab.mjs · Node + Playwright</span><button class="copy-btn" type="button" aria-label="نسخ مختبر حالة المتصفح والخادم">نسخ</button></div>
+      <pre class="code-content"><code>import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { once } from "node:events";
+import { chromium } from "playwright";
+
+const records = [];
+let writes = 0;
+const server = createServer((req, res) =&gt; {
+  res.setHeader("Cache-Control", "no-store");
+  if (req.method === "GET" &amp;&amp; req.url === "/") {
+    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+    return res.end("&lt;h1&gt;Demo training only&lt;/h1&gt;");
+  }
+  res.setHeader("Content-Type", "application/json");
+  if (req.method === "GET" &amp;&amp; req.url === "/records") {
+    res.writeHead(200);
+    return res.end(JSON.stringify(records));
+  }
+  if (req.method === "POST" &amp;&amp; req.url === "/record") {
+    writes++;
+    const id = "DEMO-" + String(writes).padStart(3, "0");
+    records.push(id);
+    res.writeHead(201);
+    return res.end(JSON.stringify({ id }));
+  }
+  res.writeHead(404).end("{}");
+});
+server.listen(0, "127.0.0.1");
+await once(server, "listening");
+const base = "http://127.0.0.1:" + server.address().port;
+
+let browser;
+try {
+  browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_EXECUTABLE || undefined,
+  });
+  const a = await browser.newContext({ serviceWorkers: "block" });
+  const first = await a.newPage();
+  await first.goto(base);
+
+  async function check(label, page, expected) {
+    const result = await page.evaluate(async () =&gt; {
+      const response = await fetch("/records", { cache: "no-store" });
+      if (!response.ok) throw Error("Fixture read failed");
+      return [
+        localStorage.getItem("demo-lab:ready"),
+        await response.json(),
+        localStorage.getItem("demo-lab:other"),
+      ];
+    });
+    assert.deepEqual(result, expected, label);
+    console.log(label, JSON.stringify(result));
+  }
+
+  await check("A initial", first, [null, [], null]);
+  const created = await first.evaluate(async () =&gt; {
+    localStorage.setItem("demo-lab:ready", "ready");
+    localStorage.setItem("demo-lab:other", "keep");
+    const response = await fetch("/record", { method: "POST" });
+    return [response.status, await response.json()];
+  });
+  assert.deepEqual(created, [201, { id: "DEMO-001" }]);
+
+  const warm = ["ready", ["DEMO-001"], "keep"];
+  await check("A after", first, warm);
+  await first.reload();
+  await check("A reload", first, warm);
+  const tab = await a.newPage();
+  await tab.goto(base);
+  await check("A new tab", tab, warm);
+
+  const b = await browser.newContext({ serviceWorkers: "block" });
+  const fresh = await b.newPage();
+  await fresh.goto(base);
+  await check("B fresh context", fresh, [null, ["DEMO-001"], null]);
+
+  // Forget just the synthetic training flag, not all origin data.
+  await first.evaluate(() =&gt; localStorage.removeItem("demo-lab:ready"));
+  await check("A reset flag", first, [null, ["DEMO-001"], "keep"]);
+  const independent = await fetch(base + "/records");
+  assert.equal(independent.status, 200);
+  assert.deepEqual(await independent.json(), ["DEMO-001"]);
+  assert.equal(writes, 1);
+  console.log("Server readback: DEMO-001; writes=1");
+  console.log("Actual Chromium and in-memory HTTP fixture only; no real login or DB");
+} finally {
+  if (browser) await browser.close();
+  await new Promise(resolve =&gt; server.close(resolve));
+}</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm leading-7">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold">شو الذي تغير، وشو بقي من المحاولة الأولى؟</summary>
+      <ul class="list-disc ps-5 space-y-2">
+        <li>A أول مرة: العلامتان غائبتان، وقائمة الخادم فارغة. بعد تجهيز العرض وإرسال الطلب يصبح في الخادم DEMO-001.</li>
+        <li>إعادة تحميل A أو فتح تبويب آخر في نفس السياق والأصل: العلامتان والطلب ما زالوا موجودين؛ ما أعدنا تنفيذ الطلب.</li>
+        <li>B، سياق متصفح مستقل: لا ready ولا other، لكن القراءة من الخادم نفسه ترجع DEMO-001.</li>
+        <li>إزالة مفتاح ready فقط من A: other تبقى keep، والطلب يبقى في الخادم. القراءة المستقلة تثبت المعرّف نفسه وعدّاد معالجة POST يساوي 1.</li>
+      </ul>
+      <p class="mt-2">سجّل نطاق حالة البداية التي فُحصت فعلًا. إعادة تحميل الصفحة ليست تكرارًا مستقلًا، وغياب العلامة المحلية ليس دليلًا على مسح بيانات الخادم. هذه قيم اصطناعية في Chromium وخادم ذاكرة محلي، ليست تخزينًا حقيقيًا أو تجربة وصول بحساب جديد.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/DEMO_CHECKLIST.md</code></bdi> قبل البروفة حدد الحساب التدريبي المأذون، حالة المتصفح، وحالة البيانات الآمنة في الخادم بحيث لا تعيد عرض نتائج محفوظة وكأنها جديدة. جهّز بيانات مستقلة لكل محاولة أو استعد fixture معزولة وفق إذن واضح؛ لا تمسح localStorage كاملًا أو قاعدة مشتركة من أجل العرض. لا تستخدم حسابًا حقيقيًا أو تستنتج أن تجربة متصفح جديد اختبرت الدخول أو صلاحيات التطبيق أو قاعدة البيانات. <a href="https://playwright.dev/docs/browser-contexts" class="underline">مرجع عزل سياقات المتصفح</a> · <a href="https://html.spec.whatwg.org/multipage/webstorage.html" class="underline">مرجع Web Storage</a> · <a href="#demo-repeatable-fixture-proof" class="inline-flex min-h-[44px] items-center underline">ارجع لتجهيز محاولة العرض المحلية</a>.</p>
+    <!-- reader-example-return:demo-browser-state-proof -->
+  </section>
+
+
   <div class="overflow-x-auto my-6"><table class="min-w-full text-sm border-collapse"><thead><tr><th class="border p-3 text-right">الجزء</th><th class="border p-3 text-right">ما تقوله</th><th class="border p-3 text-right">الدليل</th></tr></thead><tbody><tr><td class="border p-3">المشكلة</td><td class="border p-3">من يواجهها وما هدف المشروع؟</td><td class="border p-3">PRD أو سياق المشروع</td></tr><tr><td class="border p-3">التجربة</td><td class="border p-3">ما الرحلة التي ستعرضها؟</td><td class="border p-3">رابط أو بيئة محددة وبيانات آمنة</td></tr><tr><td class="border p-3">القرار</td><td class="border p-3">ما المفاضلة التي حسمتها ولماذا؟</td><td class="border p-3">مخطط أو قرار موثق</td></tr><tr><td class="border p-3">القيود</td><td class="border p-3">ما غير المدعوم أو غير المختبر؟</td><td class="border p-3">قائمة فجوات ونتائج فحص</td></tr></tbody></table></div>
   <div class="code-container my-6" dir="ltr"><div class="code-header"><span class="code-lang">Prompt · سيناريو عرض صادق</span><button class="copy-btn" type="button" aria-label="نسخ برومبت إعداد العرض">نسخ البرومبت</button></div><pre class="code-content"><code>Write a [DURATION]-minute Demo Day script for [PROJECT_NAME].
 Use only evidence in the README, docs/PRD.md, and actual check results.
@@ -1239,7 +1350,7 @@ export const t19Entries: TopicItem[] = [
     category: 'reference', categoryName: 'العرض وPortfolio', stageTag: 'المرحلة النهائية · عرض حي',
     summary: 'حضّر عرضًا يبدأ بالمشكلة والمستخدم، ويشرح رحلة قابلة للتكرار وقرارًا وقيودًا بأدلة. افحص الرابط والبيانات مسبقًا، وسمّ اللقطات أو التسجيل أو التشغيل المحلي بديلًا لا تفاعلًا مباشرًا.',
     tags: ['Demo Day', 'Live Demo', 'Presentation', 'Fallback Plan', 'Limitations', 'Evidence'],
-    contentTypes: ['prompt', 'checklist', 'code'], diagramCount: 0, promptCount: 1, codeSnippetCount: 2, checklistCount: 6,
+    contentTypes: ['prompt', 'checklist', 'code'], diagramCount: 0, promptCount: 1, codeSnippetCount: 3, checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(demoDayHtml), htmlContent: demoDayHtml,
     goal: 'إعداد docs/DEMO_DAY_SCRIPT.md وdocs/DEMO_CHECKLIST.md لعرض يشرح الفكرة والقرارات والقيود ويملك خطة بديلة واضحة عند تعطل الاتصال أو الرابط.',
     prerequisites: ['حزمة تسليم وروابط قابلة للمراجعة (الموضوع 56).', 'رحلة أساسية اختبرها الطالب وبيانات عرض غير حساسة.', 'معرفة حالة النشر الفعلية: رابط حي أو تشغيل محلي مجرّب أو نموذج أولي.'],
