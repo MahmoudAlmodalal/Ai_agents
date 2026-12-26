@@ -14,6 +14,7 @@
   padding: clamp(1rem, 4vw, 3rem);
   color: var(--ink);
 }
+@media screen {
 :global(html[data-theme='dark']) .shell {
   --paper: #1b2420;
   --ink: #edf2ee;
@@ -25,6 +26,7 @@
   --blue: #b4d2ea;
   --button: #b8d7c2;
   --button-ink: #17251d;
+}
 }
 .shell a:focus-visible { outline: 2px solid var(--blue); outline-offset: 4px; }
 .breadcrumb { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin-block-end: 1rem; font-size: .875rem; color: var(--muted); }

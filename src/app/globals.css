@@ -1,7 +1,13 @@
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Manrope:wght@400;500;600;700;800&display=swap');
 @import "tailwindcss";
 @import "./responsive.css";
-@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+/* Dark variants are for reading on screen. Paper uses the same light
+   palette regardless of the saved preference, without changing the DOM. */
+@custom-variant dark {
+  @media screen {
+    &:where([data-theme="dark"], [data-theme="dark"] *) { @slot; }
+  }
+}
 
 /* CSS Custom Properties & Design Tokens for Next.js App Router */
 :root {
@@ -97,6 +103,7 @@
   --glass-blur: 12px;
 }
 
+@media screen {
 [data-theme="dark"] {
   --bg-body: #101613;
   --bg-surface: #151d19;
@@ -163,6 +170,7 @@
   --glass-bg: rgba(17,24,39,0.75);
   --glass-border: rgba(255,255,255,0.08);
   --glass-blur: 12px;
+}
 }
 
 /* The default 50%-opacity placeholder becomes too faint on pale fields.
@@ -420,7 +428,7 @@ body {
 /* Retain the authored green/blue meaning without allowing the old utility
    shades to fall below normal text contrast on the actual reader surfaces.
    Scope only to links rather than changing example swatches or code tokens. */
-@media screen {
+@media screen, print {
   .topic-authored-html a.text-emerald-600 { color: var(--authored-green); }
   .topic-authored-html a:is(.text-blue-500, .text-blue-600) { color: var(--authored-blue); }
   /* The old bright utility shades also occur on bold pedagogical labels,
@@ -1053,6 +1061,7 @@ details.example-accordion > .example-body {
   html, body {
     background-color: #ffffff !important;
     color: #0f172a !important;
+    color-scheme: light !important;
     overflow: visible !important;
     height: auto !important;
     font-size: 11pt !important;
@@ -1256,6 +1265,14 @@ details.example-accordion > .example-body {
     widows: 3;
   }
 
+  /* A fixed-dark, textual error example must remain legible even when
+     the browser is asked not to print its colored background. */
+  .topic-authored-html .bg-slate-900.text-rose-400.font-mono {
+    color: #9f1239 !important;
+    background-color: #fff !important;
+    border-color: #cbd5e1 !important;
+  }
+
   /* High contrast code, with no second box around the text inside a block. */
   pre, code {
     white-space: pre-wrap !important;
@@ -1300,17 +1317,17 @@ details.example-accordion > .example-body {
 .prompt-heading { display: flex; align-items: flex-start; gap: .75rem; flex-wrap: wrap; margin-bottom: .75rem; }
 .prompt-heading h3 { margin: 0; flex: 1; min-width: 12rem; }
 .prompt-index { direction: ltr; white-space: nowrap; color: #047857; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 999px; padding: .2rem .55rem; font: 800 .72rem/1.2 var(--font-mono); }
-[data-theme="dark"] .prompt-index { color: #6ee7b7; background: #064e3b; border-color: #047857; }
+@media screen { [data-theme="dark"] .prompt-index { color: #6ee7b7; background: #064e3b; border-color: #047857; } }
 .prompt-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .5rem; margin-bottom: .85rem; color: var(--text-muted); font-size: .82rem; }
 .prompt-meta span { padding: .45rem .6rem; border-radius: var(--radius-sm); background: var(--bg-card-subtle); }
 .prompt-warning { margin: .75rem 0 0; padding: .65rem .8rem; border-right: 3px solid var(--callout-warning-border); background: var(--callout-warning-bg); color: var(--callout-warning-text) !important; font-size: .84rem !important; }
 .status-badge { display: inline-flex; align-items: center; width: fit-content; border-radius: 999px; padding: .25rem .7rem; font-size: .78rem; font-weight: 800; }
 .status-pending { color: #92400e; background: #fef3c7; border: 1px solid #fbbf24; }
-[data-theme="dark"] .status-pending { color: #fde68a; background: #451a03; border-color: #b45309; }
+@media screen { [data-theme="dark"] .status-pending { color: #fde68a; background: #451a03; border-color: #b45309; } }
 .warning-callout { border-right: 4px solid var(--callout-warning-border); }
 .supplemental-content { margin: 1.5rem 0; padding: 1rem; border: 1px dashed #0f766e; border-radius: var(--radius-md); background: color-mix(in srgb, var(--brand-light) 55%, var(--bg-card)); }
 .supplemental-label { display: inline-flex; margin-bottom: .5rem; color: #0f766e; font-size: .78rem; font-weight: 800; }
-[data-theme="dark"] .supplemental-label { color: #5eead4; }
+@media screen { [data-theme="dark"] .supplemental-label { color: #5eead4; } }
 @media (max-width: 640px) { .prompt-section { padding: .75rem; margin: 1rem 0; } .prompt-meta { grid-template-columns: 1fr; } .prompt-heading h3 { min-width: 100%; } }
 
 /* Keep linked lesson examples below the sticky site header. */
