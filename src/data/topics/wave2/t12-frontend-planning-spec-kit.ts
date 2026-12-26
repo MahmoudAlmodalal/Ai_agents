@@ -1424,6 +1424,97 @@ for name, plan, tasks, report, expected in cases:
       <!-- reader-example-return:spec-trace-local-lab -->
     </section>
 
+    <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="spec-acceptance-matrix-proof">
+      <h4 id="spec-acceptance-matrix-proof" class="text-lg font-black">مختبر Spec Kit: سجل الاختبار أخضر، بس هل المتوقع صحيح؟</h4>
+      <p class="mt-2 leading-7">وجود معرّف معيار قبول في الخطة والمهمة والتقرير خطوة أولى؛ أحيانًا للمعيار الواحد عدة حالات أساسية وسالبة. لو كتبنا ثلاث نتائج لنفس الحالة أو عدّلنا المشاهدة والمتوقع معًا، قد يبدو التقرير متسقًا لكنه لا يغطي المعيار الأصلي. في هذا التمرين نفترض مصفوفة معتمدة من ثلاثة سيناريوهات لقراءة قائمة تدريبية، ليست قواعد API أو سياسة إعادة المحاولة في BorrowHub.</p>
+      <div class="my-3 grid gap-2 sm:grid-cols-3">
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong><bdi dir="ltr">initial-ok</bdi></strong><p class="mt-1 text-sm">تحميل أول ناجح: محاولة 1، ready.</p></div>
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong><bdi dir="ltr">retry-ok</bdi></strong><p class="mt-1 text-sm">بعد فشل الأول، محاولة يدوية ثانية ناجحة: 2، ready.</p></div>
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong><bdi dir="ltr">retry-fails</bdi></strong><p class="mt-1 text-sm">المحاولة اليدوية الثانية تفشل: 2، error.</p></div>
+      </div>
+      <p class="leading-7">المصفوفة الأصلية مصدر المتوقع؛ سجل الاختبار لا يملك صلاحية تغييره. نفترض أن هوية الميزة والنسخة والبناء سبق التحقق منها وفق المختبر السابق، ونفحص هنا تغطية الحالات والقيم فقط. عدد المحاولات يتبع هذه العينة للقراءة اليدوية؛ لا يعني إعادة طلب كتابة تلقائيًا أو صلاحية استدعاء خدمة.</p>
+      <p class="mt-3 leading-7">انسخ إلى <bdi dir="ltr"><code>spec_acceptance_matrix_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python spec_acceptance_matrix_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). توقّع الحالات الثماني. الملاحظات والنتائج مصطنعة في الذاكرة، لا محلل Spec Kit ولا تشغيل منتج فعلي.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">Python · spec_acceptance_matrix_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر مصفوفة شروط القبول">نسخ الكود</button></div>
+        <pre class="code-content"><code>from collections import Counter
+
+# Approved *for this fictional exercise*, not actual Spec Kit output.
+APPROVED = {
+    "initial-ok": (1, "ready"),
+    "retry-ok": (2, "ready"),
+    "retry-fails": (2, "error"),
+}
+
+
+def review(rows):
+    counts = Counter(row["case"] for row in rows)
+    issues = []
+    for case in sorted(APPROVED.keys() - counts.keys()):
+        issues.append("missing:" + case)
+    for case in sorted(counts.keys() - APPROVED.keys()):
+        issues.append("unexpected:" + case)
+    for case, count in sorted(counts.items()):
+        if count &gt; 1:
+            issues.append("duplicate:" + case)
+    for row in rows:
+        case = row["case"]
+        if case not in APPROVED or counts[case] != 1:
+            continue
+        want = APPROVED[case]
+        if row["expected"] != want:
+            issues.append("expectation-drift:" + case)
+        if row["observed"] is None:
+            issues.append("not-run:" + case)
+        elif row["observed"] != want:
+            issues.append("observed-mismatch:" + case)
+    return ("NEEDS_REVIEW", issues) if issues else ("MATCHES_FIXTURE", [])
+
+
+def record(case, expected, observed):
+    return {"case": case, "expected": expected, "observed": observed}
+
+
+initial = record("initial-ok", (1, "ready"), (1, "ready"))
+ok = record("retry-ok", (2, "ready"), (2, "ready"))
+fails = record("retry-fails", (2, "error"), (2, "error"))
+cases = [
+    ("complete", [initial, ok, fails], []),
+    ("missing", [initial, ok], ["missing:retry-fails"]),
+    ("same-count", [initial, initial, ok],
+     ["missing:retry-fails", "duplicate:initial-ok"]),
+    ("extra", [initial, ok, fails, record("extra", (1, "ready"), (1, "ready"))],
+     ["unexpected:extra"]),
+    ("self-consistent-wrong", [initial, record("retry-ok", (2, "error"), (2, "error")), fails],
+     ["expectation-drift:retry-ok", "observed-mismatch:retry-ok"]),
+    ("wrong-expectation-only", [initial, record("retry-ok", (2, "error"), (2, "ready")), fails],
+     ["expectation-drift:retry-ok"]),
+    ("wrong-attempt-count", [initial, ok, record("retry-fails", (2, "error"), (1, "error"))],
+     ["observed-mismatch:retry-fails"]),
+    ("unobserved", [initial, record("retry-ok", (2, "ready"), None), fails],
+     ["not-run:retry-ok"]),
+]
+for name, rows, reasons in cases:
+    result = review(rows)
+    expected = ("NEEDS_REVIEW", reasons) if reasons else ("MATCHES_FIXTURE", [])
+    assert result == expected, (name, result, expected)
+    print(name, result[0], ",".join(result[1]) or "-", "product-test=not-run")</code></pre>
+      </div>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">قارن عدد الحالات ومصدر المتوقع</summary>
+        <ul class="space-y-2 text-sm leading-7">
+          <li><bdi dir="ltr">complete</bdi>: الحالات الثلاث متطابقة مع المرجع التدريبي فقط. <bdi dir="ltr">missing</bdi>: حالة مطلوبة غائبة. <bdi dir="ltr">same-count</bdi>: عدد الصفوف نفسه (ثلاثة) لكن حالة مكررة وأخرى غائبة؛ لا يكفي العدد.</li>
+          <li><bdi dir="ltr">extra</bdi>: حالة إضافية غير معروفة في هذه المصفوفة. قد تكون اقتراحًا لفحص جديد، لا تعتمدها كبديل لحالة مطلوبة.</li>
+          <li><bdi dir="ltr">self-consistent-wrong</bdi>: المتوقع المكتوب والمرصود كلاهما error، لكن المرجع المعتمد للحالة retry-ok يتوقع ready. يظهر انحراف المتوقع ومخالفة المشاهدة معًا رغم تطابق تقرير الاختبار مع نفسه.</li>
+          <li><bdi dir="ltr">wrong-expectation-only</bdi>: المشاهدة تطابق المرجع لكن نص المتوقع في التقرير مخالف. أصلح الربط بعد المراجعة؛ لا تغيّر المشاهدة. <bdi dir="ltr">wrong-attempt-count</bdi>: حالة الخطأ متطابقة لكن عدد المحاولات غلط.</li>
+          <li><bdi dir="ltr">unobserved</bdi>: لا توجد مشاهدة لهذه الحالة؛ سجّل لم يُنفّذ، وليس ناجحًا أو فشل سلوك مؤكد.</li>
+        </ul>
+        <p class="mt-2 leading-7">جرّب مقارنة المرصود مع المتوقع داخل السجل بدل المرجع المستقل، أو تجاهل المكرر أو الغائب. تكشف الفحوص الخطأ. أعد الشفرة الأصلية بعد كل تجربة.</p>
+      </details>
+      <p class="mt-3 leading-7">في <bdi dir="ltr"><code>spec.md</code></bdi> وثّق معيار القبول والحالات المتفق عليها، واربط الحالات في <bdi dir="ltr"><code>plan.md</code></bdi> و<bdi dir="ltr"><code>tasks.md</code></bdi> بمصدر متوقع ثابت ونسخة بناء محددة. احتفظ بالمشاهدات المرفوضة منفصلة ولا تعيد كتابة التوقع دون قرار. التقرير المطابق لهذه السجلات لا يثبت تشغيل أداة Spec Kit أو اختبار المنتج؛ كل سطر <bdi dir="ltr">product-test=not-run</bdi>.</p>
+      <p class="mt-2"><a href="#spec-trace-local-lab" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع فحص هوية المعيار والنسخة والبناء</a></p>
+      <!-- reader-example-return:spec-acceptance-matrix-proof -->
+    </section>
+
     <!-- Visual Diagram: Spec Kit Lifecycle Flow -->
     <div class="diagram-box my-6">
       <h4 class="font-bold text-[var(--text-main)] mb-3">الشكل (16): حلقة التطوير القائم على المواصفات بـ GitHub Spec Kit</h4>
@@ -2223,7 +2314,7 @@ export const t12Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 3,
+    codeSnippetCount: 4,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic36SpecKitHtml),
     htmlContent: topic36SpecKitHtml,
