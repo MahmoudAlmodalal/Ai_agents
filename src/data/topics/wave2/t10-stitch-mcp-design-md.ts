@@ -337,6 +337,7 @@ for name, record, expected in cases:
       <p class="mt-2 leading-7">جرّب تغيير المسافة الطرفية في <bdi dir="ltr"><code>main</code></bdi> إلى 32px، ثم تغيير نقطة الانتقال إلى 900px. الفرق الأول يغيّر المسافة المحسوبة، والثاني يغيّر عدد الأعمدة عند 780، حتى لو ظل عرض ملف الصورة نفسه. أعد القيم الأصلية قبل المقارنة.</p>
     </details>
     <p class="mt-3 leading-7">سجّل في <bdi dir="ltr"><code>docs/STITCH_SCREEN_REFERENCES.md</code></bdi> معرّف الشاشة ونسخة المرجع وعرض CSS، وأبعاد الصورة الفعلية وكثافة الجهاز ومقياس الالتقاط إن كانت معروفة، ومرجع قيمة المسافة. إذا معك صورة فقط، اكتب UNKNOWN للحقول غير المثبتة. هذه تجربة متصفح محلية، لا تصديرًا من Stitch أو اعتمادًا لتصميم أو اختبارًا لكل الأجهزة.</p>
+    <p class="mt-2"><a href="#stitch-capture-record-template" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">افتح قالب سجل اللقطة لمشروعك</a></p>
     <p class="mt-2"><a href="#stitch-handoff-local-lab" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع مطابقة مرجع التصميم المعتمد</a></p>
     <!-- reader-example-return:stitch-screenshot-scale-proof -->
   </section>
@@ -474,6 +475,10 @@ for name, record, expected in cases:
       الهدف العملي من هذا الموضوع هو إنتاج ملف <code>docs/STITCH_SCREEN_REFERENCES.md</code> في مستودع مشروعك، ليصبح الجسر الحقيقي الذي يربط التصميم بكود الواجهة:
     </p>
 
+    <section class="my-4 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="stitch-capture-record-template">
+      <h4 id="stitch-capture-record-template" class="scroll-mt-28 text-lg font-black">قالب سجل اللقطة ضمن وثيقة مراجع الشاشات</h4>
+      <p class="mt-2 leading-7">انسخ الوثيقة التالية كما هي لمشروعك. أضف سجلًا اختياريًا لكل لقطة مأذون بمراجعتها؛ الحقول فيه تبدأ UNKNOWN وحالة الفحص Not Run. املأ كل حقل من مصدره الفعلي بدل استنتاج قيم مجهولة. لو المعلومة الوحيدة عرض صورة 780 بكسل، سجّل عرض الصورة فقط؛ ارتفاعها وعرض CSS وكثافة الجهاز وطريقة الالتقاط والتوكن المعتمد تبقى UNKNOWN حتى تجد دليلًا. لا تنقل أرقام مختبر المتصفح إلى سجل مشروعك.</p>
+      <p class="mt-2"><a href="#stitch-screenshot-scale-proof" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع لمختبر عرض اللقطة</a></p>
     <div class="code-container my-4" dir="ltr">
       <div class="code-header">
         <span class="code-lang">markdown</span>
@@ -499,6 +504,22 @@ for name, record, expected in cases:
 | SCR-06 | فحص الإرجاع والتلف | staff / ${screenRoute['SCR-06']} | UNKNOWN | UNKNOWN | Not Run |
 - Record role, state, direction and viewport; omit unapproved sources.
 
+## Optional Screenshot Capture Record — one actual capture per record
+- Local screen ID: UNKNOWN
+- Approved revision / reference: UNKNOWN
+- Visible role / state / direction: UNKNOWN
+- Image path / source: UNKNOWN
+- CSS viewport (width x height, CSS px) / evidence: UNKNOWN
+- Image dimensions (width x height, image px): UNKNOWN
+- Device pixel ratio (DPR) / evidence: UNKNOWN
+- Capture scale / method / evidence: UNKNOWN
+- Cropping / resizing: UNKNOWN
+- Observed spacing (value, unit, source): UNKNOWN
+- Approved spacing token / approval source: UNKNOWN
+- Unresolved fields / reason: UNKNOWN
+- Review status: Not Run
+- Duplicate this blank record for each actual capture. Record separately from Stitch connection status.
+
 ## Illustrative Palette — Replace From Your Approved Design
 - **Primary Brand:** #059669 (Emerald 600)
 - **Surface Background:** #f8fafc (Slate 50)
@@ -509,6 +530,7 @@ for name, record, expected in cases:
 - Never store API keys or authorization tokens here. Repository exclusion/track-history verification: Not Run.
 - Stitch MCP connection: Not Run in this example; record the observed result separately.</code></pre>
     </div>
+    </section>
   </div>
 </section>
 `;
