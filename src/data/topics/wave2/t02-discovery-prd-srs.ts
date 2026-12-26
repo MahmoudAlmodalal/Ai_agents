@@ -180,6 +180,99 @@ for name, entries, expected in cases:
     <!-- reader-example-return:discovery-decision-local-lab -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="discovery-decision-chain-proof">
+    <h4 id="discovery-decision-chain-proof" class="text-lg font-black">مختبر سجل القرارات: هل آخر قرار صالح إذا سلسلة الاستبدال نفسها فيها مشكلة؟</h4>
+    <p class="mt-2 leading-7">نكمل مثال حجز القاعة المستقل عن BorrowHub. نفترض أنّ صاحب القرار غيّر مدة الحجز في محاضر تدريبية من 30 إلى 45 ثم 60. لا نحذف D1 أو D2. كل قرار معتمد جديد يشير إلى القرار السابق الذي يستبدله. ما زال علينا مراجعة صحة المصدر وسلطة صاحب القرار يدويًا؛ الكود لا يعرفها بنفسه.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>سلسلة صحيحة</strong><p dir="ltr" class="font-mono text-left [overflow-wrap:anywhere]">D3 (60) → D2 (45) → D1 (30)</p><p>الأسهم تشير إلى القرار المستبدَل. D3 هو الوحيد الذي لم يُستبدَل.</p></div>
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>سلسلة غير صالحة</strong><p dir="ltr" class="font-mono text-left [overflow-wrap:anywhere]">D1 ↔ D2 · D3 (60)</p><p>D3 يبدو نشطًا، لكن وجود حلقة منفصلة يعني أن تاريخ السؤال بحاجة لمراجعة. لا نختاره تلقائيًا.</p></div>
+    </div>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> ماذا لو كان القرار السابق غير موجود، أو يشير إلى قرار سؤال آخر، أو كان مجرد اقتراح؟ ما الذي يجب أن يتوقف قبل صياغة PRD؟ وهل يظل عرض جدول القاعات المستقل قابلاً لصياغة مسودته؟</p>
+    <p class="mt-2 leading-7">انسخ الكود في ملف تدريب مستقل <bdi dir="ltr"><code>decision_chain_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python decision_chain_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). كلها مدخلات مصطنعة ومصنفة مسبقًا، لا ملفات مشروع أو محادثات حقيقية أو وكيل.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · decision_chain_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر سلسلة استبدال القرارات">نسخ</button></div>
+      <pre class="code-content"><code>from collections import Counter
+
+def record(id, value, replaces=None, question="duration",
+           status="confirmed", role="owner", source="synthetic-turn"):
+    return dict(id=id, value=value, replaces=replaces, question=question,
+                status=status, role=role, source=source)
+
+def resolve(records, question):
+    # Manually reviewed classification in this fictional fixture.
+    approved = [r for r in records if r["question"] == question
+                and r["status"] == "confirmed"
+                and r["role"] == "owner" and r["source"]]
+    if not approved:
+        return "open"
+
+    counts = Counter(r["id"] for r in records)
+    if any(counts[r["id"]] != 1 for r in approved):
+        return "hold:duplicate-id"
+    index = {r["id"]: r for r in approved}
+    for row in approved:
+        prev = row["replaces"]
+        if prev is not None and prev not in index:
+            return "hold:invalid-reference"
+
+    # Review every chain, not just the one with an apparent active tip.
+    for start in index:
+        seen = set()
+        cursor = start
+        while cursor is not None:
+            if cursor in seen:
+                return "hold:cycle"
+            seen.add(cursor)
+            cursor = index[cursor]["replaces"]
+
+    replaced = {r["replaces"] for r in approved if r["replaces"] is not None}
+    active = [r for r in approved if r["id"] not in replaced]
+    if len(active) != 1:
+        return "hold:multiple-active"
+    return "draft:" + active[0]["id"] + "=" + str(active[0]["value"])
+
+display = record("DISPLAY", "schedule", question="display")
+a = record("D1", 30)
+b = record("D2", 45, replaces="D1")
+c = record("D3", 60, replaces="D2")
+proposal = record("P1", 90, replaces="D3", status="proposed", role="agent")
+cases = [
+    ("empty", [], "open"),
+    ("valid unordered chain", [c, a, b], "draft:D3=60"),
+    ("late proposal", [c, a, proposal, b], "draft:D3=60"),
+    ("missing predecessor", [b], "hold:invalid-reference"),
+    ("other question", [record("D4", 60, replaces="DISPLAY")],
+     "hold:invalid-reference"),
+    ("unapproved predecessor", [proposal, record("D4", 90, replaces="P1")],
+     "hold:invalid-reference"),
+    ("duplicate id", [a, record("D1", 60)], "hold:duplicate-id"),
+    ("self reference", [record("D1", 30, replaces="D1")], "hold:cycle"),
+    ("cycle plus apparent active", [record("D1", 30, replaces="D2"), b,
+                                  record("D3", 60)], "hold:cycle"),
+    ("fork", [a, b, record("D3", 60, replaces="D1")], "hold:multiple-active"),
+]
+for label, rows, expected in cases:
+    all_rows = [display, *rows]
+    result = resolve(all_rows, "duration")
+    assert result == expected, (label, result, expected)
+    assert resolve(all_rows, "display") == "draft:DISPLAY=schedule"
+    print(label + ":", result, "display=draft", "product-test=not-run")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف قرار كل حالة</summary>
+      <ul class="mt-3 grid gap-2 text-sm leading-7 list-none">
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>السلسلة الصحيحة:</strong> تقبل D3=60 لصياغة مسودة فقط، حتى لو جاءت السجلات بترتيب مختلف. اقتراح أحدث لا يستبدل قرارًا مؤكدًا.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>مرجع غير صالح:</strong> D2 بلا D1، أو مرجع إلى سؤال مختلف أو اقتراح غير معتمد، كلها تستدعي المراجعة. لا نفترض أن السجل الناقص كان قرارًا صحيحًا.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>معرّف مكرر أو حلقة:</strong> لا نختار القيد الأخير، ولا نعتمد طرفًا نشطًا ظاهريًا قبل حل تاريخ الاستبدال. حتى الحلقة المنفصلة تمنع مسودة هذا السؤال.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>فرعان معتمدان بلا حسم:</strong> D2 وD3 يشيران إلى D1 دون أن يستبدل أحدهما الآخر؛ نسجل سؤالًا مفتوحًا لصاحب القرار، ولا نخمن الاختيار.</li>
+      </ul>
+      <p class="mt-3 leading-7">في كل الحالات، المتطلب المستقل المتعلق بعرض الجدول يبقى مسودة ممكنة. هذا لا يعني أن المدة اعتُمدت أو أن PRD ككل جاهز أو أن اختبارًا للمنتج نُفذ. نتيجة <bdi dir="ltr"><code>hold:...</code></bdi> سبب للمراجعة البشرية، وليست تعديلًا تلقائيًا للسجل.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>جرّب في مشروعك:</strong> راجع معرّفات <bdi dir="ltr"><code>docs/DECISIONS_LOG.md</code></bdi> ومصدر كل استبدال، وسجّل القرار غير المحسوم والمتطلبات التي تعتمد عليه دون حذف التاريخ. احتفظ بالأسئلة المستقلة التي يمكن صياغتها. هذا فحص بنيوي لعينة أحادية السؤال لا يتحقق من صحة المصدر أو صلاحية الشخص الحقيقية أو اكتمال جميع القرارات؛ إذا لم تُجرِ الفحص سجّل «لم يُنفّذ».</p>
+    <a href="#discovery-decision-local-lab" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">ارجع لمختبر تصنيف القرارات والاقتراحات</a>
+    <!-- reader-example-return:discovery-decision-chain-proof -->
+  </section>
+
   <!-- 4. Deliverable: Decisions Log -->
   <h3>4. مخرج المقابلة: سجل القرارات والأسئلة المفتوحة</h3>
   <p>
@@ -733,7 +826,7 @@ export const t02Entries: TopicItem[] = [
     contentTypes: ['prompt', 'checklist'],
     diagramCount: 0,
     promptCount: 1,
-    codeSnippetCount: 2,
+    codeSnippetCount: 3,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic02GrillMeHtml),
     htmlContent: topic02GrillMeHtml,

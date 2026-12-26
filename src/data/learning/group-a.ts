@@ -76,7 +76,7 @@ LEARNING_CONTENT_GROUP_A['mermaid-syntax'].contentVersion = 3;
 LEARNING_CONTENT_GROUP_A['user-flow-modeling'].contentVersion = 3;
 LEARNING_CONTENT_GROUP_A['srs'].contentVersion = 6;
 LEARNING_CONTENT_GROUP_A['prd-specification'].contentVersion = 5;
-LEARNING_CONTENT_GROUP_A['discovery-grill-me'].contentVersion = 3;
+LEARNING_CONTENT_GROUP_A['discovery-grill-me'].contentVersion = 4;
 LEARNING_CONTENT_GROUP_A['project-idea-mvp'].contentVersion = 3;
 
 LEARNING_CONTENT_GROUP_A['github-docs-collaboration'].contentVersion = 10;
