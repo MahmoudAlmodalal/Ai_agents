@@ -1830,6 +1830,65 @@ for name, classes, receiver, complete, expected in cases:
     <!-- reader-example-return:class-operation-local-lab -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="class-instance-history-proof">
+    <h4 id="class-instance-history-proof" class="text-lg font-black">مختبر الكلاسات: طلبان من نفس الكلاس، ليش ظهر سجل الأول عند الثاني؟</h4>
+    <p class="mt-2 leading-7">في الرسم أعلاه كل طلب له سجل إجراءات خاص به. لو اخترت تمثيل السجل بقائمة قابلة للتعديل داخل برنامج Python للتدريب، لازم تميّز بين خاصية للصنف كله <bdi dir="ltr"><code>Request.events</code></bdi> وخاصية لكل كائن <bdi dir="ltr"><code>self.events</code></bdi>. الكائنان عندهما معرّفان مختلفان، وقد تبدو القائمتان الفارغتان متساويتين (<code dir="ltr">==</code>) وهي في الحقيقة قائمة واحدة مشتركة (<code dir="ltr">is</code>). الرسم وحده لا يفرض كيفية تخصيص الذاكرة.</p>
+    <p class="mt-2 leading-7">انسخ المثال إلى ملف تدريبي جديد <bdi dir="ltr"><code>class_history_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python class_history_lab.py</code></bdi> (Python 3.11+ أو python3، دون <code dir="ltr">-O</code>). في كل تشغيل نبني صنفًا جديدًا وطلبين اصطناعيين <bdi dir="ltr">R101</bdi> و<bdi dir="ltr">R102</bdi>، ثم ننشئ طلبًا ثالثًا بعد تسجيل الأحداث. لا نعتمد توقيعات أو أنواعًا جديدة في مخطط BorrowHub؛ هذه مقارنة لحالتين برمجيتين في الذاكرة فقط.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · class_history_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر ملكية سجل الكائن">نسخ</button></div>
+      <pre class="code-content"><code># Fresh class for each synthetic run: no persistence or real records.
+def exercise(name, per_instance, expected_shared, first, final, new):
+    class Request:
+        events = []
+
+        def __init__(self, request_id):
+            self.request_id = request_id
+            if per_instance:
+                self.events = []
+
+        def record(self, action):
+            self.events.append(f"{self.request_id}:{action}")
+
+    a = Request("R101")
+    b = Request("R102")
+    assert a.events == b.events == []
+    shared = a.events is b.events
+    assert shared == expected_shared, (name, "identity", shared)
+    a.record("submitted")
+    observed = [a.events[:], b.events[:]]
+    assert observed == first, (name, "first", observed)
+    print(f"{name} after A: shared={shared} A={a.events} B={b.events}")
+
+    b.record("submitted")
+    a.record("reviewed")
+    observed = [a.events[:], b.events[:]]
+    assert observed == final, (name, "final", observed)
+    c = Request("R103")
+    assert c.events == new, (name, "new", c.events)
+    print(f"{name} final: A={a.events} B={b.events} C={c.events}")
+
+a1 = "R101:submitted"
+b1 = "R102:submitted"
+a2 = "R101:reviewed"
+exercise("class-level", False, True,
+         [[a1], [a1]], [[a1, b1, a2], [a1, b1, a2]], [a1, b1, a2])
+exercise("per-instance", True, False,
+         [[a1], []], [[a1, a2], [b1]], [])
+print("Synthetic Python objects only; persistence and API NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف السجل المتوقع لكل طلب</summary>
+      <div class="grid gap-3 sm:grid-cols-2 mt-2">
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong class="block">قائمة على مستوى الصنف</strong><p class="text-sm leading-7 mt-1">بعد إضافة حدث A، يظهر <bdi dir="ltr">R101:submitted</bdi> لدى الطلب B كذلك. في النهاية كل الطلبات الثلاثة تعرض نفس الأحداث الثلاثة، حتى الطلب الجديد الذي لم يسجّل أي حدث.</p></div>
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong class="block">قائمة لكل كائن</strong><p class="text-sm leading-7 mt-1">سجل A يصبح <bdi dir="ltr">R101:submitted</bdi> ثم <bdi dir="ltr">R101:reviewed</bdi>، وسجل B فقط <bdi dir="ltr">R102:submitted</bdi>، وسجل C فارغ بالفعل. الأحداث المتشابهة بالاسم ليست الحدث نفسه.</p></div>
+      </div>
+    </details>
+    <p class="mt-2 leading-7"><strong>غيّر شرطًا واحدًا:</strong> استبدل <bdi dir="ltr"><code>if per_instance:</code></bdi> بـ <bdi dir="ltr"><code>if False:</code></bdi>؛ يفشل فحص هوية القائمة في الحالة الثانية قبل الإضافة. ثم أعده وجرّب تسجيل كل حدث باسم <bdi dir="ltr">R101</bdi> بدل معرّف الكائن الفعلي؛ يفشل فحص السجل النهائي حتى لو بقي عدد الأحداث نفسه.</p>
+    <p class="mt-2 leading-7"><strong>سجّل دليلك:</strong> في <bdi dir="ltr"><code>docs/diagrams/class-diagram.md</code></bdi> اختر علاقة لها حالة قابلة للتعديل. اكتب هل هي حالة مشتركة عمدًا أم مستقلة لكل كائن، وما مصدر القرار، وجرّب كائنين ثم كائنًا جديدًا. سجّل المعرّفات والنتائج الفعلية لكل واحد (ولا تكتفِ بالمجموع). هذا تشغيل كائنات اصطناعية في الذاكرة، وليس دليلًا على تخزين أو صلاحية API أو خصوصية بين جلسات مستخدمين أو حذف السجلات. سياسة الاحتفاظ بالسجل قرار مستقل.</p>
+    <a href="#class-operation-local-lab" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">راجع دليل توزيع مسؤولية العملية</a>
+    <!-- reader-example-return:class-instance-history-proof -->
+  </section>
+
   <!-- 6. Approved Prompt 11 -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">6. البرومبت المعتمد لتوليد Class Diagram</h3>
@@ -2035,7 +2094,7 @@ export const t06Entries: TopicItem[] = [
     contentTypes: ['diagram', 'prompt', 'code', 'checklist'],
     diagramCount: 1,
     promptCount: 1,
-    codeSnippetCount: 2,
+    codeSnippetCount: 3,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic17Html),
     htmlContent: topic17Html,

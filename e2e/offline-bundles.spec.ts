@@ -942,6 +942,7 @@ test.describe('production offline bundles', () => {
     await page.goto(route);
     await waitForController(page);
     await saveCurrentTopic(page);
+    const expectedVersion = await assertFreshSavedRevision(page, slug);
     expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
     await page.close();
 
@@ -961,11 +962,16 @@ test.describe('production offline bundles', () => {
     await expect(question).toBeFocused();
     await expect(example.locator('details p')).toBeVisible();
     await expect(example.locator('details p')).toContainText('لا توقيت الاستعارة ولا توفر القطع');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', String(expectedVersion));
     const lab = fresh.getByRole('region', { name: 'مختبر محلي: هل العملية موجودة عند الكلاس المستقبِل؟' });
     await expect(lab.locator('pre code')).toContainText('parameters != PARAMETERS');
     await expect(lab.locator('pre code')).toContainText('mapping-unresolved');
     await expect(lab).toContainText('تبديل وسيطين من النوع نفسه يفشل مقارنة المعاني المرتّبة');
+    const history = fresh.getByRole('region', { name: 'مختبر الكلاسات: طلبان من نفس الكلاس، ليش ظهر سجل الأول عند الثاني؟' });
+    await expect(history.locator('pre code')).toContainText('shared = a.events is b.events');
+    await expect(history.locator('pre code')).toContainText('Synthetic Python objects only; persistence and API NOT RUN');
+    await history.locator('summary').press('Enter');
+    await expect(history).toContainText('وسجل C فارغ بالفعل');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
 
