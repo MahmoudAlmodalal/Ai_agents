@@ -1,0 +1,50 @@
+import {BidiText} from '@/src/components/BidiText';
+import {coursePageMetadata} from '@/src/app/metadata';
+import {getAllTopics} from '@/src/lib/topicRegistry';
+import {exampleDirectory,exampleDirectoryHref,exampleDirectoryTopicId,LEARN_EXAMPLE_DIRECTORY_LINK_ID} from '@/src/lib/exampleDirectory';
+import {ExampleFinder} from './ExampleFinder';
+
+export const metadata=coursePageMetadata('فهرس أمثلة وأقسام الشرح','ابحث بعناوين الأمثلة والأقسام المشروحة، وافتح عنوانها مباشرة داخل الموضوع الأساسي.');
+const focus='focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
+const action='inline-flex min-h-[44px] min-w-[44px] items-center rounded-md px-2 py-1.5 text-sm font-bold text-[var(--primary)] underline underline-offset-4 '+focus;
+
+export default function ExampleDirectoryPage(){
+  const topics=exampleDirectory(getAllTopics());
+  const entries=topics.flatMap(topic=>topic.entries);
+  const lastNumber=Math.max(0,...topics.map(topic=>Number(topic.number)));
+  const ranges=Array.from({length:Math.ceil(lastNumber/10)},(_,i)=>({start:i*10+1,end:Math.min(i*10+10,lastNumber),id:'examples-range-'+(i*10+1),topics:topics.filter(topic=>Number(topic.number)>i*10&&Number(topic.number)<=i*10+10)})).filter(range=>range.topics.length);
+  return <div dir="rtl" className="mx-auto max-w-6xl px-3 py-8 sm:px-6">
+    <a href={'/learn#'+LEARN_EXAMPLE_DIRECTORY_LINK_ID} className={action}>ارجع لمسار التعلم</a>
+    <header className="mt-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-6">
+      <h1 className="text-2xl font-black leading-relaxed">فهرس أمثلة وأقسام الشرح</h1>
+      <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]"><bdi dir="ltr">{entries.length}</bdi> عنوانًا داخل <bdi dir="ltr">{topics.length}</bdi> موضوعًا أساسيًا. ابحث أو اختَر نطاق الرقم لتفتح الشرح مباشرة. هاي روابط للشرح، مش ملفات أو نتائج تشغيل.</p>
+      <ExampleFinder entries={entries}/>
+      <details className="mt-3 rounded-lg border border-[var(--border-color)] px-3">
+        <summary className={'min-h-[44px] cursor-pointer py-2 text-sm font-bold leading-7 '+focus}>شو بيشمل هذا الفهرس؟</summary>
+        <p className="pb-2 text-sm leading-7 text-[var(--text-muted)]">العناوين الموجودة فعلًا في الشرح، مش كل الأدوات التفاعلية أو محاضرات الإنتاج. فتح الرابط ما بيشغّل مثالًا ولا ينزّل ملفًا ولا يحفظ موضع قراءتك. هاي قائمة الموقع الحالية، مش قائمة نسخك المحفوظة أو حزمة قديمة.</p>
+      </details>
+      <div className="mt-2 flex flex-wrap gap-1">
+        <a href="/learn/training-files" className={action}>فهرس أسماء ملفات التدريب</a>
+        <a href="/learn/rubric-worksheets" className={action}>فهرس أوراق دليل التقييم</a>
+        <a href="/saved#saved-local-library" className={action}>دروسي المحفوظة في هذا المتصفح</a>
+      </div>
+      <nav id="examples-ranges" tabIndex={-1} aria-label="نطاقات أرقام المواضيع" className={'mt-3 scroll-mt-28 grid grid-cols-2 gap-2 sm:grid-cols-6 '+focus}>
+        {ranges.map(range=><a key={range.id} href={'#'+range.id} className={action+' justify-center border border-[var(--border-color)]'}><bdi dir="ltr">{range.start}–{range.end}</bdi></a>)}
+      </nav>
+    </header>
+    {ranges.map(range=><section key={range.id} aria-labelledby={range.id} className="mt-5 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 sm:p-5">
+      <h2 id={range.id} tabIndex={-1} className={'scroll-mt-28 text-lg font-black '+focus}>المواضيع <bdi dir="ltr">{range.start}–{range.end}</bdi></h2>
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        {range.topics.map(topic=><section key={topic.slug} aria-labelledby={exampleDirectoryTopicId(topic.slug)} className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-2 sm:p-3">
+          <h3 id={exampleDirectoryTopicId(topic.slug)} tabIndex={-1} className={'scroll-mt-28 px-2 text-sm font-black leading-7 '+focus}>موضوع <bdi dir="ltr">{topic.number}</bdi> · <BidiText text={topic.title}/></h3>
+          <ul className="mt-1 divide-y divide-[var(--border-color)]">
+            {topic.entries.map(entry=><li key={entry.anchor} className="min-w-0">
+              <a data-authored-example={entry.slug+'#'+entry.anchor} href={exampleDirectoryHref(entry)} aria-label={'موضوع '+entry.number+': '+entry.label} className={action+' flex w-full min-w-0 [overflow-wrap:anywhere]'}><span className="min-w-0"><BidiText text={entry.label}/></span></a>
+            </li>)}
+          </ul>
+        </section>)}
+      </div>
+      <a href="#examples-ranges" className={action+' mt-2'}>ارجع لنطاقات الأرقام</a>
+    </section>)}
+  </div>;
+}

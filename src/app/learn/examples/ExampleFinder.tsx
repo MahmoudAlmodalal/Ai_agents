@@ -1,0 +1,71 @@
+'use client';
+import Link from 'next/link';
+import {useEffect,useRef,useState} from 'react';
+import {BidiText} from '@/src/components/BidiText';
+import {exampleDirectoryHref,exampleDirectoryKey,searchExampleDirectory,type ExampleDirectoryEntry} from '@/src/lib/exampleDirectory';
+import {createLocalNavigationReturn,internalSameTabLink,restoreResultFocus} from '@/src/lib/localNavigationReturn';
+
+const navigationReturn=createLocalNavigationReturn<{query:string;key:string}>();
+const focus='focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
+const action='inline-flex min-h-[44px] min-w-[44px] items-center rounded-md px-2 py-1.5 text-sm font-bold text-[var(--primary)] underline underline-offset-4 '+focus;
+
+export function ExampleFinder({entries}:{entries:readonly ExampleDirectoryEntry[]}){
+  const [ready,setReady]=useState(false);
+  const [query,setQuery]=useState('');
+  const [returnKey,setReturnKey]=useState<string|null>(null);
+  const input=useRef<HTMLInputElement>(null);
+  const list=useRef<HTMLUListElement>(null);
+  useEffect(()=>{
+    const previous=navigationReturn.take(window.location.href);
+    if(previous){setQuery(previous.query);setReturnKey(previous.key);}
+    setReady(true);
+  },[]);
+  useEffect(()=>{
+    if(!returnKey)return;
+    const frame=requestAnimationFrame(()=>{
+      const link=[...list.current?.querySelectorAll<HTMLAnchorElement>('a[data-example-result]')??[]].find(element=>element.dataset.exampleResult===returnKey);
+      if(link)restoreResultFocus(link,document.getElementById(window.location.hash.slice(1)));
+      setReturnKey(null);
+    });
+    return()=>cancelAnimationFrame(frame);
+  },[returnKey]);
+  const matches=searchExampleDirectory(query,entries);
+  function focusSearch(clear=false){
+    if(clear)setQuery('');
+    input.current?.focus({preventScroll:true});
+    input.current?.scrollIntoView({behavior:'instant',block:'center'});
+  }
+  if(!ready)return <p className="mt-3 rounded-lg border border-[var(--border-color)] p-3 text-sm leading-6 text-[var(--text-muted)]">القائمة الكاملة بالأسفل متاحة حتى بدون JavaScript؛ استخدم بحث المتصفح أو نطاقات الأرقام.</p>;
+  return <div role="search" aria-label="بحث أمثلة وأقسام الشرح" className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3"
+    onKeyDown={event=>{
+      if(event.nativeEvent.isComposing||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||!(event.target instanceof Element))return;
+      if(event.key==='Enter'&&event.repeat&&event.target.closest('a,button'))event.preventDefault();
+      if(event.key==='Escape'&&event.target!==input.current&&!event.repeat){event.preventDefault();focusSearch();}
+    }}>
+    <label htmlFor="course-example-query" className="block text-sm font-black">ابحث بعنوان المثال أو رقم الموضوع</label>
+    <div className="mt-2 flex flex-wrap items-center gap-2">
+      <input id="course-example-query" ref={input} type="search" dir="auto" value={query} aria-describedby="course-example-query-help" aria-keyshortcuts="Enter Escape" placeholder="مثل: الرابط الرمزي أو درس ٥١"
+        onChange={event=>setQuery(event.target.value)}
+        onKeyDown={event=>{
+          if(event.nativeEvent.isComposing||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
+          if(event.key==='Escape'&&query){event.preventDefault();if(!event.repeat)focusSearch(true);}
+          if(event.key==='Enter'){event.preventDefault();if(!event.repeat){
+            const first=list.current?.querySelector('a');first?.focus({preventScroll:true});first?.scrollIntoView({behavior:'instant',block:'center'});
+          }}
+        }}
+        className={'min-h-[44px] min-w-0 grow basis-40 rounded-lg border border-[var(--border-color)] bg-[var(--bg-body)] px-3 text-sm '+focus}/>
+      {query&&<button type="button" onClick={()=>focusSearch(true)} className={'min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold '+focus}>امسح البحث</button>}
+    </div>
+    <p id="course-example-query-help" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">بحث بالعناوين والمعرّفات فقط، مش كل النص. <bdi dir="ltr">Enter</bdi> لتركيز أول رابط؛ <bdi dir="ltr">Escape</bdi> للرجوع للحقل أو مسحه. القائمة الكاملة بالأسفل، والعبارة لا تُحفظ في سجلاتك.</p>
+    <p role="status" className="mt-2 text-sm font-bold leading-6">{!query.trim()?'':matches.length?<>عناوين مطابقة: <bdi dir="ltr">{matches.length}</bdi></>:'ما لقينا عنوان مطابق. جرّب رقم الموضوع أو كلمة من العنوان.'}</p>
+    {matches.length>0&&<ul ref={list} aria-label="نتائج بحث أمثلة وأقسام الشرح" className="mt-2 grid gap-2 sm:grid-cols-2">
+      {matches.map(entry=><li key={exampleDirectoryKey(entry)} className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2">
+        <p className="px-2 text-xs leading-6 text-[var(--text-muted)]">موضوع <bdi dir="ltr">{entry.number}</bdi> · <BidiText text={entry.topicTitle}/></p>
+        <Link prefetch={false} href={exampleDirectoryHref(entry)} data-example-result={exampleDirectoryKey(entry)} aria-label={'موضوع '+entry.number+': '+entry.label}
+          onClick={event=>{if(internalSameTabLink(event))navigationReturn.remember(window.location.href,{query,key:exampleDirectoryKey(entry)});}}
+          className={action+' flex w-full min-w-0 [overflow-wrap:anywhere]'}><span className="min-w-0"><BidiText text={entry.label}/></span></Link>
+      </li>)}
+    </ul>}
+    {matches.length>0&&<button type="button" onClick={()=>focusSearch()} className={action+' mt-2'}>ارجع لتعديل البحث</button>}
+  </div>;
+}
