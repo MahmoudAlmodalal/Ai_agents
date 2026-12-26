@@ -19,7 +19,7 @@ class Inspector(HTMLParser):
         values=dict(attrs); identifier=values.get('id')
         if identifier:
             self.ids[identifier]+=1
-            if tag in ('h3','h4') and values.get('tabindex')=='-1':
+            if tag in ('h2','h3','h4') and values.get('tabindex')=='-1':
                 self.focusable.add(identifier)
 parsed={}
 for item in expected:
@@ -30,6 +30,7 @@ for item in expected:
         parsed[slug]=p
     p=parsed[slug]
     assert p.ids[anchor]==1 and anchor in p.focusable,(slug,anchor)
+    assert p.ids['archive-example-index']==1 and 'archive-example-index' in p.focusable,slug
 print(len(expected),len(parsed))
 `;
 
@@ -78,6 +79,16 @@ test('both actual extracted course ZIPs have all native authored example destina
       expect(checked.status,checked.stderr).toBe(0);
       expect(checked.stdout.trim()).toBe(expected.length+' 58');
       expect(await links.evaluateAll(nodes=>nodes.every(node=>node.getBoundingClientRect().height>=44))).toBe(true);
+      const shortcuts=reader.locator('a[data-archive-topic-example-index]');
+      expect(await shortcuts.evaluateAll(nodes=>nodes.map(node=>({
+        slug:node.getAttribute('data-archive-topic-example-index'),
+        href:node.getAttribute('href'),name:node.getAttribute('aria-label'),
+      })))).toEqual(getAllTopics().map(topic=>({
+        slug:topic.slug,href:'../course/topics/'+topic.slug+'/lesson.html#archive-example-index',
+        name:'افتح فهرس أمثلة الملف · موضوع '+topic.number,
+      })));
+      expect(await shortcuts.evaluateAll(nodes=>nodes.every(node=>node.getBoundingClientRect().height>=44))).toBe(true);
+
       expect(await reader.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
       const ranges=reader.getByRole('navigation',{name:'نطاقات أرقام المواضيع المرفقة'});
       for(const start of [1,11,21,31,41,51]){
@@ -98,6 +109,18 @@ test('both actual extracted course ZIPs have all native authored example destina
           await back.press('Enter');
           await expect(reader).toHaveURL(url+'#examples-topic-'+slug);
           await expect(reader.locator('#examples-topic-'+slug)).toBeFocused();
+          const shortcut=reader.locator('a[data-archive-topic-example-index="'+slug+'"]');
+          await reader.keyboard.press('Tab');
+          await expect(shortcut).toBeFocused();
+          await shortcut.press('Enter');
+          await expect(reader).toHaveURL(pathToFileURL(root+'/course/topics/'+slug+'/lesson.html').href+'#archive-example-index');
+          const local=reader.locator('#archive-example-index');
+          await expect(local).toBeFocused();
+          await expect(local.locator('..').getByRole('navigation',{name:'أمثلة هذا الملف'})).toBeVisible();
+          await back.press('Enter');
+          await expect(reader).toHaveURL(url+'#examples-topic-'+slug);
+          await expect(reader.locator('#examples-topic-'+slug)).toBeFocused();
+
         }
         await range.getByRole('link',{name:'ارجع لنطاقات الأرقام',exact:true}).press('Enter');
         await expect(ranges).toBeFocused();

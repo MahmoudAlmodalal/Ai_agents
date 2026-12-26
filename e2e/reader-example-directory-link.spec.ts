@@ -23,6 +23,23 @@ for(const javaScriptEnabled of [true,false]){
       const group=page.locator('#examples-topic-'+slug);
       await expect(group).toBeFocused();
       await expect(group).toBeInViewport();
+      const shortcut=page.locator('a[data-topic-example-index="'+slug+'"]');
+      await page.keyboard.press('Tab');
+      await expect(shortcut).toBeFocused();
+      expect((await shortcut.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await expect(shortcut).toHaveAccessibleName('افتح فهرس أمثلة الدرس · موضوع 51');
+      await shortcut.press('Enter');
+      await expect(page).toHaveURL(index);
+      const local=page.locator('#reader-example-index-open');
+      await expect(local).toBeFocused();
+      await expect(local.locator('..')).toHaveAttribute('open','');
+      await expect(page.locator('#reader-example-index-link-'+example)).toBeVisible();
+      await expect(page.locator('#reader-example-index-link-'+example)).toHaveAttribute('aria-describedby',/.+/);
+      await expect(link).toBeVisible();
+      await link.press('Enter');
+      await expect(page).toHaveURL(catalog);
+      await expect(group).toBeFocused();
+
       const target=page.locator('a[data-authored-example="'+slug+'#'+example+'"]');
       await target.press('Enter');
       await expect(page).toHaveURL(route+'#'+example);
@@ -41,18 +58,29 @@ test('built native reader shortcuts target every actual authored topic group',as
   await page.goto('/learn/examples');
   const groupIds=await page.locator('h3[id^="examples-topic-"]').evaluateAll(nodes=>nodes.map(node=>node.id));
   expect(groupIds).toHaveLength(58);
+  const shortcuts=page.locator('a[data-topic-example-index]');
+  expect(await shortcuts.evaluateAll(nodes=>nodes.map(node=>({
+    slug:node.getAttribute('data-topic-example-index'),
+    href:node.getAttribute('href'),name:node.getAttribute('aria-label'),
+  })))).toEqual(topics.map(topic=>({
+    slug:topic.slug,href:'/learn/'+topic.slug+'#reader-example-index-open',
+    name:'افتح فهرس أمثلة الدرس · موضوع '+topic.number,
+  })));
+  expect(await shortcuts.evaluateAll(nodes=>nodes.every(node=>node.getBoundingClientRect().height>=44))).toBe(true);
+
   for(const topic of topics){
     const res=await request.get('/learn/'+topic.slug);
     expect(res.ok(),topic.slug).toBe(true);
     const html=await res.text();
-    const hrefs=await page.evaluate(source=>{
+    const {hrefs,targets}=await page.evaluate(source=>{
       const t=document.createElement('template');
       t.innerHTML=source;
-      return [...t.content.querySelectorAll('[data-reader-example-directory] a')].map(a=>a.getAttribute('href'));
+      return {hrefs:[...t.content.querySelectorAll('[data-reader-example-directory] a')].map(a=>a.getAttribute('href')),targets:[...t.content.querySelectorAll('#reader-example-index-open')].map(el=>({tabindex:el.getAttribute('tabindex'),hasExamples:!!el.closest('details')?.querySelector('li a[href^="#"]')}))};
     },html);
     const id='examples-topic-'+topic.slug;
     expect(groupIds).toContain(id);
     expect(hrefs,topic.slug).toEqual(['/learn/examples#'+id]);
+    expect(targets,topic.slug).toEqual([{tabindex:'-1',hasExamples:true}]);
   }
 });
 

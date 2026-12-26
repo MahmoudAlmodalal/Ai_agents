@@ -1813,6 +1813,13 @@ test('ZIP example directory is a native index of actually included authored head
     const actual=[...index.matchAll(/data-archive-authored-example="([^"]+)" href="\.\.\/course\/topics\/([^/]+)\/lesson\.html#([^"]+)"/g)];
     assert.deepEqual(actual.map(match=>match[1]),expected);
     assert.equal(new Set(actual.map(match=>match[1])).size,expected.length);
+    const groupIndexes=[...index.matchAll(/data-archive-topic-example-index="([^"]+)" href="\.\.\/course\/topics\/([^/]+)\/lesson\.html#archive-example-index"/g)];
+    assert.deepEqual(groupIndexes.map(match=>match[1]),topics.map(topic=>topic.slug));
+    for(const [,slug,pathSlug] of groupIndexes){
+      assert.equal(slug,pathSlug);
+      assert.match(readTextFile(files,'course/topics/'+slug+'/lesson.html'),/<h2 id="archive-example-index" tabindex="-1">/);
+    }
+
     assert.ok(expected.length>=209);
     assert.equal(files.filter(file=>file.path===path).length,1);
     const manifest=JSON.parse(readTextFile(files,'resources/availability-manifest.json'));
@@ -1845,6 +1852,9 @@ test('partial and empty ZIP example indexes never infer missing or duplicate aut
     const index=readTextFile(files,path);
     const included=files.some(file=>file.path==='course/topics/'+first.slug+'/lesson.html');
     assert.equal((index.match(/data-archive-authored-example=/g)||[]).length,included?1:0);
+    assert.equal((index.match(/data-archive-topic-example-index=/g)||[]).length,included?1:0);
+    if(included)assert.ok(index.includes('data-archive-topic-example-index="'+first.slug+'" href="../course/topics/'+first.slug+'/lesson.html#archive-example-index"'));
+
     assert.doesNotMatch(index,/duplicate|not-heading|unindexed|examples-topic-project-portfolio-entry/);
     const manifest=JSON.parse(readTextFile(files,'resources/availability-manifest.json'));
     assert.deepEqual(manifest.exampleDirectory,{path,topics:included?1:0,entries:included?1:0,scope:'authored-heading-shortcuts'});

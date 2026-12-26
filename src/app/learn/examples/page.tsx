@@ -3,6 +3,7 @@ import {coursePageMetadata} from '@/src/app/metadata';
 import {getAllTopics} from '@/src/lib/topicRegistry';
 import {exampleDirectory,exampleDirectoryHref,exampleDirectoryTopicId,LEARN_EXAMPLE_DIRECTORY_LINK_ID} from '@/src/lib/exampleDirectory';
 import {ExampleFinder} from './ExampleFinder';
+import {READER_ANCHORS} from '@/src/lib/readerAnchors';
 
 export const metadata=coursePageMetadata('فهرس أمثلة وأقسام الشرح','ابحث بعناوين الأمثلة والأقسام المشروحة، وافتح عنوانها مباشرة داخل الموضوع الأساسي.');
 const focus='focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
@@ -21,7 +22,7 @@ export default function ExampleDirectoryPage(){
       <ExampleFinder entries={entries}/>
       <details className="mt-3 rounded-lg border border-[var(--border-color)] px-3">
         <summary className={'min-h-[44px] cursor-pointer py-2 text-sm font-bold leading-7 '+focus}>شو بيشمل هذا الفهرس؟</summary>
-        <p className="pb-2 text-sm leading-7 text-[var(--text-muted)]">العناوين الموجودة فعلًا في الشرح، مش كل الأدوات التفاعلية أو محاضرات الإنتاج. فتح الرابط ما بيشغّل مثالًا ولا ينزّل ملفًا ولا يحفظ موضع قراءتك. هاي قائمة الموقع الحالية، مش قائمة نسخك المحفوظة أو حزمة قديمة. في الحزمة التي تضم الفهرس، افتح <bdi dir="ltr" className="[overflow-wrap:anywhere]"><code>resources/examples.html</code></bdi> بعد فكّها كاملة لاختيار عنوان من الدروس المرفقة فعلًا دون اتصال.</p>
+        <p className="pb-2 text-sm leading-7 text-[var(--text-muted)]">العناوين الموجودة فعلًا في الشرح، مش كل الأدوات التفاعلية أو محاضرات الإنتاج. من بطاقة الموضوع افتح فهرس الدرس نفسه لخياراته وتوضيح المواد. فتح الرابط ما بيشغّل مثالًا ولا ينزّل ملفًا ولا يحفظ موضع قراءتك. هاي قائمة الموقع الحالية، مش قائمة نسخك المحفوظة أو حزمة قديمة. في الحزمة التي تضم الفهرس، افتح <bdi dir="ltr" className="[overflow-wrap:anywhere]"><code>resources/examples.html</code></bdi> بعد فكّها كاملة لاختيار عنوان من الدروس المرفقة فعلًا دون اتصال.</p>
       </details>
       <div className="mt-2 flex flex-wrap gap-1">
         <a href="/learn/training-files" className={action}>فهرس أسماء ملفات التدريب</a>
@@ -37,6 +38,7 @@ export default function ExampleDirectoryPage(){
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         {range.topics.map(topic=><section key={topic.slug} aria-labelledby={exampleDirectoryTopicId(topic.slug)} className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-2 sm:p-3">
           <h3 id={exampleDirectoryTopicId(topic.slug)} tabIndex={-1} className={'scroll-mt-28 px-2 text-sm font-black leading-7 '+focus}>موضوع <bdi dir="ltr">{topic.number}</bdi> · <BidiText text={topic.title}/></h3>
+          <a data-topic-example-index={topic.slug} href={'/learn/'+topic.slug+'#'+READER_ANCHORS.exampleIndexOpen} aria-label={'افتح فهرس أمثلة الدرس · موضوع '+topic.number} className={action+' border border-[var(--border-color)] [overflow-wrap:anywhere]'}>افتح فهرس أمثلة الدرس</a>
           <ul className="mt-1 divide-y divide-[var(--border-color)]">
             {topic.entries.map(entry=><li key={entry.anchor} className="min-w-0">
               <a data-authored-example={entry.slug+'#'+entry.anchor} href={exampleDirectoryHref(entry)} aria-label={'موضوع '+entry.number+': '+entry.label} className={action+' flex w-full min-w-0 [overflow-wrap:anywhere]'}><span className="min-w-0"><BidiText text={entry.label}/></span></a>
