@@ -390,6 +390,77 @@ STITCH_API_KEY=your_stitch_api_key_here</code></pre>
       <p><a href="/learn/discovery-grill-me#grill-me-one-question-example">ارجع لمثال القرار المفتوح في درس Grill Me</a>.</p>
     </section>
 
+    <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="agent-context-budget-proof">
+      <h4 id="agent-context-budget-proof" class="text-lg font-black">مختبر ميزانية السياق: شو لازم يضل قبل ما نرسل الطلب؟</h4>
+      <p class="mt-2 leading-7">تخيّل نافذة مشتركة من ١٠٠٠ وحدة تدريبية للمدخل والمخرج. نحجز ١٠٠ للتعليمات وأغلفة الرسائل، و٢٠٠ للمخرج؛ يبقى ٧٠٠ للمحتوى. هاي أرقام مفترضة، مش قياس توكنات أو حدود نموذج معين. الواجهة الفعلية قد تحسب التعليمات والأدوات والسجل والمخرج بطريقة مختلفة؛ راجع قياسها وحدودها قبل الاستخدام.</p>
+      <div class="my-3 grid gap-2 sm:grid-cols-3">
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>١٠٠٠</strong><p class="text-sm">السعة المفترضة</p></div>
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>− ٣٠٠</strong><p class="text-sm">أغلفة وتعليمات + مخرج</p></div>
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>٧٠٠</strong><p class="text-sm">المتاح للمحتوى</p></div>
+      </div>
+      <p class="leading-7">في المهمة التدريبية، نص المهمة ١٨٠، وقواعد المشروع ٢٨٠، وسجل القرار المرتبط ٢٤٠: كلها ضرورية. سجل قديم ١٢٠ ومثال مساعد ٧٠ اختياريان. ما بصير نرسل نص المهمة ونقص سجل القرار بصمت حتى يتسع السجل القديم. إذا نقص مصدر ضروري، وقف وجهّز المرجع الصحيح؛ إذا الميزانية ما بتكفي، ضيّق المهمة أو اختَر سياقًا مناسبًا بعد مراجعة المصادر.</p>
+      <p class="mt-3 leading-7">توقّع الست نتائج قبل ما تنسخ المثال إلى <bdi dir="ltr"><code>agent_context_budget_lab.py</code></bdi> وتشغّله بـ <bdi dir="ltr"><code>python agent_context_budget_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). الأسماء والأعداد ثابتة؛ الخوارزمية تختار مصادر كاملة بالترتيب المعلن، مش tokenizer أو استراتيجية عامة لاختيار السياق.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">Python · agent_context_budget_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر ميزانية السياق">نسخ الكود</button></div>
+        <pre class="code-content"><code># Invented counts for this budget exercise, not measured tokens.
+REQUIRED = ("task", "rules", "decision")
+OPTIONAL = ("old-log", "example")
+COUNTS = {"task": 180, "rules": 280, "decision": 240,
+          "old-log": 120, "example": 70}
+
+
+def plan(limit, counts, overhead=100, reserve=200):
+    budget = limit - overhead - reserve
+    missing = [name for name in REQUIRED if counts.get(name) is None]
+    if missing:
+        return ("BLOCKED_MISSING", tuple(missing), 0)
+    used = sum(counts[name] for name in REQUIRED)
+    if used &gt; budget:
+        return ("BLOCKED_BUDGET", (), used)
+    chosen = list(REQUIRED)
+    for name in OPTIONAL:
+        size = counts.get(name)
+        if size is not None and used + size &lt;= budget:
+            chosen.append(name)
+            used += size
+    return ("PLAN_ONLY", tuple(chosen), used)
+
+
+cases = [
+    ("exact", 1000, COUNTS, ("PLAN_ONLY", REQUIRED, 700)),
+    ("space-for-example", 1070, COUNTS,
+     ("PLAN_ONLY", REQUIRED + ("example",), 770)),
+    ("space-for-both", 1190, COUNTS,
+     ("PLAN_ONLY", REQUIRED + OPTIONAL, 890)),
+    ("one-short", 999, COUNTS, ("BLOCKED_BUDGET", (), 700)),
+    ("missing-decision", 2000, {**COUNTS, "decision": None},
+     ("BLOCKED_MISSING", ("decision",), 0)),
+    ("unknown-old-log", 1190, {**COUNTS, "old-log": None},
+     ("PLAN_ONLY", REQUIRED + ("example",), 770)),
+]
+for name, limit, counts, expected in cases:
+    actual = plan(limit, counts)
+    assert actual == expected, (name, actual, expected)
+    state, files, used = actual
+    print(name, state, ",".join(files) or "-", used, "model-not-run")</code></pre>
+      </div>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">قارن السيناريوهات الستة</summary>
+        <ul class="space-y-2 text-sm leading-7">
+          <li><bdi dir="ltr">exact</bdi>: المصادر المطلوبة وحدها تستهلك ٧٠٠. لا نضيف السجل أو المثال.</li>
+          <li><bdi dir="ltr">space-for-example</bdi>: السجل لا يتسع، لكن المثال ٧٠ يتسع. عدم اختيار ملف اختياري مش خطأ بحد ذاته.</li>
+          <li><bdi dir="ltr">space-for-both</bdi>: يتسع الاثنان بعد حجز المخرج.</li>
+          <li><bdi dir="ltr">one-short</bdi>: نقص وحدة واحدة يوقف الخطة بدل حذف مرجع القرار. الـ ٧٠٠ هنا هي التكلفة المطلوبة، ليست مدخلًا مُرسلًا.</li>
+          <li><bdi dir="ltr">missing-decision</bdi>: السعة الأكبر لا تعوّض قرارًا غير متاح. <bdi dir="ltr">None</bdi> تعني غير متاح، مش صفر.</li>
+          <li><bdi dir="ltr">unknown-old-log</bdi>: لا ندعي أن حجم السجل صفر؛ نتركه خارج الخطة لأنه اختياري ونحتفظ بالمثال.</li>
+        </ul>
+        <p class="mt-2 leading-7">جرّب إزالة حجز المخرج من المعادلة، ثم تغيير شرط الفحص من <bdi dir="ltr"><code>&gt;</code></bdi> إلى <bdi dir="ltr"><code>&gt;=</code></bdi>؛ كلا التغييرين يكشف خطأ مختلفًا عند تشغيل الفحوص. أعد الكود الأصلي.</p>
+      </details>
+      <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/CODING_AGENT_SETUP.md</code></bdi> سجّل المصدر المطلوب وسبب اختياره، وما استبعدت ولماذا، وميزانية المدخل والمخرج بحسب أداتك. لا تدخل سرًا حتى لو في مساحة. كلمة <bdi dir="ltr">PLAN_ONLY</bdi> ليست نجاح طلب أو فهمًا للمواصفات؛ كل سطر يقول <bdi dir="ltr">model-not-run</bdi>. ما شغّلنا وكيلًا أو نموذجًا ولا قرأنا ملفات مشروع حقيقي في هذا المختبر.</p>
+      <p class="mt-2"><a href="#agent-resume-checkpoint" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع مثال استعادة قرار الجلسة</a></p>
+      <!-- reader-example-return:agent-context-budget-proof -->
+    </section>
+
     <!-- Visual Diagram: Permissions and Context Sandbox -->
     <div class="diagram-box my-6">
       <h4 class="font-bold text-[var(--text-main)] mb-3">الشكل (12): معمارية صلاحيات وكيل البرمجة وإدارة الأسرار والسياق في مشروع الطالب</h4>
@@ -1732,7 +1803,7 @@ export const t09Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 1,
     promptCount: 1,
-    codeSnippetCount: 3,
+    codeSnippetCount: 4,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic24CodingAgentHtml),
     htmlContent: topic24CodingAgentHtml,

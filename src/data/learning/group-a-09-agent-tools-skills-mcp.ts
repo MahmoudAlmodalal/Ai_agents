@@ -9,7 +9,7 @@ export const TOPIC_DRAFTS_GROUP_A_09: TopicDraft[] = [
         { id: 'agent-objective-safety', text: 'حماية الأسرار والتحقق من صلاحيات الأوامر والمخرجات قبل التنفيذ.' },
     ],
     sections: [
-        { heading: 'المدخل: مستودع وقواعد مكتوبة', body: 'وفر ملفات السياق مثل PRD وDESIGN.md والقواعد ذات الصلة. اطلب مهمة صغيرة ذات مخرج يمكن مراجعته. إذا استأنفت من ملخص، طابق القاعدة التي ستنفذها مع سجل القرارات أولًا؛ السؤال المفتوح لا يصبح قرارًا بمجرد اختصار الجلسة.' },
+        { heading: 'المدخل: مستودع وقواعد مكتوبة', body: 'وفر ملفات السياق مثل PRD وDESIGN.md والقواعد ذات الصلة. اطلب مهمة صغيرة ذات مخرج يمكن مراجعته. إذا استأنفت من ملخص، طابق القاعدة التي ستنفذها مع سجل القرارات أولًا؛ السؤال المفتوح لا يصبح قرارًا بمجرد اختصار الجلسة. في مختبر ميزانية السياق افصل السعة الكاملة عن المدخل المتاح بعد حجز المخرج؛ لا تحذف مصدر قرار ضروري حتى يتسع ملف اختياري. الأعداد التدريبية ليست قياس توكنات ولا تنفيذ نموذج.' },
         { heading: 'حدود التفويض', body: 'اختر أقل صلاحية وأدوات لازمة، واطلب خطة أو فرقاً قبل أوامر حذف أو نشر. راجع الملفات التي قرأها والملفات التي سيغيرها.' },
         { heading: 'الأسرار ليست سياقاً عاماً', body: 'ضع المتغيرات السرية في مكان محلي مستبعد من Git، واستخدم `.env.example` بأسماء وقيم placeholder. لا تطبع المفاتيح في السجل أو المحادثة.' },
     ],
@@ -124,7 +124,7 @@ const groupA09Content = buildReviewedGroup(TOPIC_DRAFTS_GROUP_A_09);
 
 export const LEARNING_CONTENT_GROUP_A_09: Record<string, TopicLearningContent> = {
   ...groupA09Content,
-  'ai-coding-agent': { ...groupA09Content['ai-coding-agent'], contentVersion: 7 },
+  'ai-coding-agent': { ...groupA09Content['ai-coding-agent'], contentVersion: 8 },
   'google-ai-studio': { ...groupA09Content['google-ai-studio'], contentVersion: 4 },
   'agent-skills': { ...groupA09Content['agent-skills'], contentVersion: 8 },
   'mcp-protocol': { ...groupA09Content['mcp-protocol'], contentVersion: 6 },
