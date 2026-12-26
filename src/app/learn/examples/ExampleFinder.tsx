@@ -35,7 +35,7 @@ export function ExampleFinder({entries}:{entries:readonly ExampleDirectoryEntry[
     input.current?.focus({preventScroll:true});
     input.current?.scrollIntoView({behavior:'instant',block:'center'});
   }
-  if(!ready)return <p className="mt-3 rounded-lg border border-[var(--border-color)] p-3 text-sm leading-6 text-[var(--text-muted)]">القائمة الكاملة بالأسفل متاحة حتى بدون JavaScript؛ استخدم بحث المتصفح أو نطاقات الأرقام.</p>;
+  if(!ready)return <p className="mt-3 rounded-lg border border-[var(--border-color)] p-3 text-sm leading-6 text-[var(--text-muted)]">القائمة الكاملة بالأسفل متاحة حتى بدون JavaScript؛ استخدم بحث المتصفح بعنوان المثال أو اسم الكود الظاهر أو نطاقات الأرقام.</p>;
   return <div role="search" aria-label="بحث أمثلة وأقسام الشرح" className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3"
     onKeyDown={event=>{
       if(event.nativeEvent.isComposing||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||!(event.target instanceof Element))return;
@@ -56,14 +56,15 @@ export function ExampleFinder({entries}:{entries:readonly ExampleDirectoryEntry[
         className={'min-h-[44px] min-w-0 grow basis-40 rounded-lg border border-[var(--border-color)] bg-[var(--bg-body)] px-3 text-sm '+focus}/>
       {query&&<button type="button" onClick={()=>focusSearch(true)} className={'min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold '+focus}>امسح البحث</button>}
     </div>
-    <p id="course-example-query-help" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">بحث بالعناوين والمعرّفات فقط، مش كل النص. تقدر كمان تلصق رابط قسم عام نسخته من نفس الموقع أو المسار المحلي مثل <bdi dir="ltr" className="[overflow-wrap:anywhere]">/learn/…#…</bdi>؛ المطابقة لعنوان موجود في الفهرس فقط وبدون معاملات إضافية. <bdi dir="ltr">Enter</bdi> لتركيز أول رابط؛ <bdi dir="ltr">Escape</bdi> للرجوع للحقل أو مسحه. القائمة الكاملة بالأسفل، والعبارة لا تُحفظ في سجلاتك.</p>
-    <p role="status" className="mt-2 text-sm font-bold leading-6">{!query.trim()?'':matches.length?<>عناوين مطابقة: <bdi dir="ltr">{matches.length}</bdi></>:'ما لقينا عنوان مطابق. جرّب رقم الموضوع أو كلمة من العنوان، أو انسخ رابط القسم العام من نفس الموقع.'}</p>
+    <p id="course-example-query-help" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">بحث بالعناوين والمعرّفات أو باسم ملف الكود الظاهر في رأس المثال، مش كل النص. أسماء الكود ليست تأكيدًا على وجود ملف جاهز للتنزيل. تقدر كمان تلصق رابط قسم عام نسخته من نفس الموقع أو المسار المحلي مثل <bdi dir="ltr" className="[overflow-wrap:anywhere]">/learn/…#…</bdi>؛ المطابقة لعنوان موجود في الفهرس فقط وبدون معاملات إضافية. <bdi dir="ltr">Enter</bdi> لتركيز أول رابط؛ <bdi dir="ltr">Escape</bdi> للرجوع للحقل أو مسحه. القائمة الكاملة بالأسفل، والعبارة لا تُحفظ في سجلاتك.</p>
+    <p role="status" className="mt-2 text-sm font-bold leading-6">{!query.trim()?'':matches.length?<>عناوين مطابقة: <bdi dir="ltr">{matches.length}</bdi></>:'ما لقينا عنوان مطابق. جرّب رقم الموضوع أو كلمة من العنوان أو اسم ملف الكود الظاهر، أو انسخ رابط القسم العام من نفس الموقع.'}</p>
     {matches.length>0&&<ul ref={list} aria-label="نتائج بحث أمثلة وأقسام الشرح" className="mt-2 grid gap-2 sm:grid-cols-2">
       {matches.map(entry=><li key={exampleDirectoryKey(entry)} className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2">
         <p className="px-2 text-xs leading-6 text-[var(--text-muted)]">موضوع <bdi dir="ltr">{entry.number}</bdi> · <BidiText text={entry.topicTitle}/></p>
         <Link prefetch={false} href={exampleDirectoryHref(entry)} data-example-result={exampleDirectoryKey(entry)} aria-label={'موضوع '+entry.number+': '+entry.label}
           onClick={event=>{if(internalSameTabLink(event))navigationReturn.remember(window.location.href,{query,key:exampleDirectoryKey(entry)});}}
           className={action+' flex w-full min-w-0 [overflow-wrap:anywhere]'}><span className="min-w-0"><BidiText text={entry.label}/></span></Link>
+        {entry.codeFilenames.length>0&&<p className="px-2 pb-1 text-xs leading-6 text-[var(--text-muted)]">اسم في رأس الكود (ليس رابط تنزيل): {entry.codeFilenames.map(name=><bdi key={name} data-example-code-filename dir="ltr" className="block font-mono [overflow-wrap:anywhere]">{name}</bdi>)}</p>}
       </li>)}
     </ul>}
     {matches.length>0&&<button type="button" onClick={()=>focusSearch()} className={action+' mt-2'}>ارجع لتعديل البحث</button>}

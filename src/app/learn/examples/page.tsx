@@ -22,7 +22,7 @@ export default function ExampleDirectoryPage(){
       <ExampleFinder entries={entries}/>
       <details className="mt-3 rounded-lg border border-[var(--border-color)] px-3">
         <summary className={'min-h-[44px] cursor-pointer py-2 text-sm font-bold leading-7 '+focus}>شو بيشمل هذا الفهرس؟</summary>
-        <p className="pb-2 text-sm leading-7 text-[var(--text-muted)]">العناوين الموجودة فعلًا في الشرح، مش كل الأدوات التفاعلية أو محاضرات الإنتاج. من بطاقة الموضوع افتح فهرس الدرس نفسه لخياراته وتوضيح المواد. فتح الرابط ما بيشغّل مثالًا ولا ينزّل ملفًا ولا يحفظ موضع قراءتك. هاي قائمة الموقع الحالية، مش قائمة نسخك المحفوظة أو حزمة قديمة. في الحزمة التي تضم الفهرس، افتح <bdi dir="ltr" className="[overflow-wrap:anywhere]"><code>resources/examples.html</code></bdi> بعد فكّها كاملة لاختيار عنوان من الدروس المرفقة فعلًا دون اتصال.</p>
+        <p className="pb-2 text-sm leading-7 text-[var(--text-muted)]">العناوين الموجودة فعلًا في الشرح، مش كل الأدوات التفاعلية أو محاضرات الإنتاج. نعرض أسماء ملفات كود بسيطة ومحددة في رؤوس الأمثلة كذلك؛ مش كل أسماء الملفات في النص ومش وعد بتنزيلها. من بطاقة الموضوع افتح فهرس الدرس نفسه لخياراته وتوضيح المواد. فتح الرابط ما بيشغّل مثالًا ولا ينزّل ملفًا ولا يحفظ موضع قراءتك. هاي قائمة الموقع الحالية، مش قائمة نسخك المحفوظة أو حزمة قديمة. في الحزمة التي تضم الفهرس، افتح <bdi dir="ltr" className="[overflow-wrap:anywhere]"><code>resources/examples.html</code></bdi> بعد فكّها كاملة لاختيار عنوان من الدروس المرفقة فعلًا دون اتصال.</p>
       </details>
       <div className="mt-2 flex flex-wrap gap-1">
         <a href="/learn/training-files" className={action}>فهرس أسماء ملفات التدريب</a>
@@ -42,6 +42,7 @@ export default function ExampleDirectoryPage(){
           <ul className="mt-1 divide-y divide-[var(--border-color)]">
             {topic.entries.map(entry=><li key={entry.anchor} className="min-w-0">
               <a data-authored-example={entry.slug+'#'+entry.anchor} href={exampleDirectoryHref(entry)} aria-label={'موضوع '+entry.number+': '+entry.label} className={action+' flex w-full min-w-0 [overflow-wrap:anywhere]'}><span className="min-w-0"><BidiText text={entry.label}/></span></a>
+              {entry.codeFilenames.length>0&&<p className="px-2 pb-2 text-xs leading-6 text-[var(--text-muted)]">اسم في رأس الكود (ليس رابط تنزيل): {entry.codeFilenames.map(name=><bdi key={name} data-example-code-filename dir="ltr" className="block font-mono [overflow-wrap:anywhere]">{name}</bdi>)}</p>}
             </li>)}
           </ul>
         </section>)}

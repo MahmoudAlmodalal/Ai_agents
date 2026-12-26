@@ -35,6 +35,12 @@ print(len(expected),len(parsed))
 `;
 
 test('both actual extracted course ZIPs have all native authored example destinations and topic returns',async({page,browser},testInfo)=>{
+  await page.goto('/learn/examples');
+  const onlineNames=await page.locator('a[data-authored-example]').evaluateAll(nodes=>nodes.flatMap(node=>{
+    const names=Array.from(node.parentElement!.querySelectorAll('[data-example-code-filename]')).map(el=>el.textContent);
+    return names.length?[{key:node.getAttribute('data-authored-example'),names}]:[];
+  }));
+  expect(onlineNames.length).toBeGreaterThan(100);
   await page.goto('/dashboard');
   await expect(page.getByTestId('archive-readiness')).toContainText('الحزمتان جاهزتان للتجهيز',{timeout:30000});
   const context=await browser.newContext({offline:true,javaScriptEnabled:false,viewport:{width:320,height:900}});
@@ -79,6 +85,19 @@ test('both actual extracted course ZIPs have all native authored example destina
       expect(checked.status,checked.stderr).toBe(0);
       expect(checked.stdout.trim()).toBe(expected.length+' 58');
       expect(await links.evaluateAll(nodes=>nodes.every(node=>node.getBoundingClientRect().height>=44))).toBe(true);
+      const named=await links.evaluateAll(nodes=>nodes.flatMap(node=>{
+        const names=Array.from(node.parentElement!.querySelectorAll('[data-example-code-filename]')).map(el=>el.textContent);
+        return names.length?[{key:node.getAttribute('data-archive-authored-example'),names}]:[];
+      }));
+      expect(named).toEqual(onlineNames);
+      const rc=reader.locator('a[data-archive-authored-example="frontend-backend-integration#api-read-revalidation-proof"]');
+      await expect(rc.locator('..').locator('[data-example-code-filename]')).toHaveText('read_revalidation_lab.mjs');
+      await expect(rc.locator('..')).toContainText('ليس رابط تنزيل');
+      await rc.press('Enter');
+      await expect(reader).toHaveURL(pathToFileURL(root+'/course/topics/frontend-backend-integration/lesson.html').href+'#api-read-revalidation-proof');
+      await expect(reader.locator('#api-read-revalidation-proof').locator('..').locator('.code-header .code-lang')).toContainText('read_revalidation_lab.mjs');
+      await reader.goBack();
+      await expect(reader).toHaveURL(url);
       const shortcuts=reader.locator('a[data-archive-topic-example-index]');
       expect(await shortcuts.evaluateAll(nodes=>nodes.map(node=>({
         slug:node.getAttribute('data-archive-topic-example-index'),

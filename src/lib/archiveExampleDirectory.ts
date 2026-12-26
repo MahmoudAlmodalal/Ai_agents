@@ -22,7 +22,7 @@ export function renderArchiveExampleDirectory(topics:readonly ExampleDirectoryTo
 :root{color-scheme:light dark}
 body{font:1rem/1.75 system-ui,sans-serif;margin:0;padding:1rem}main{max-width:64rem;margin:auto}
 h1{font-size:clamp(1.45rem,5vw,2rem);line-height:1.5}h2{font-size:1.2rem}h3{font-size:1rem}
-p,h1,h2,h3,li,a{overflow-wrap:anywhere}
+p,h1,h2,h3,li,a,bdi{overflow-wrap:anywhere}
 a{display:inline-flex;box-sizing:border-box;align-items:center;min-block-size:44px;min-inline-size:44px;max-inline-size:100%;padding:.25rem .55rem;overflow-wrap:anywhere}
 :focus-visible,:target{outline:2px solid currentColor;outline-offset:2px}:target{scroll-margin-block-start:.5rem}
 .links{display:flex;flex-wrap:wrap;gap:.5rem}.links a,.range-nav a{border:1px solid GrayText;border-radius:.45rem}
@@ -32,18 +32,19 @@ a{display:inline-flex;box-sizing:border-box;align-items:center;min-block-size:44
 .topic-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:.65rem}
 .topic{min-inline-size:0;border:1px solid GrayText;border-radius:.45rem;padding:.45rem}.topic h3{margin:.2rem .5rem}.topic>a{border:1px solid GrayText;border-radius:.45rem}
 .topic ul{list-style:none;padding:0;margin:.25rem 0}.topic li+li{border-block-start:1px solid GrayText}.topic li a{display:flex;inline-size:100%}
+.code-label{font-size:.85em;margin:.1rem .55rem .55rem}.code-label bdi{display:block;font-family:monospace}
 .notice{border:1px solid GrayText;padding:.6rem;border-radius:.45rem}
 </style></head><body><main>
 <header><h1>فهرس أمثلة وأقسام الشرح المرفقة</h1>
 <p><bdi dir="ltr">${inventory.entries}</bdi> عنوانًا داخل <bdi dir="ltr">${inventory.topics}</bdi> موضوعًا من الدروس الموجودة فعلًا في هذه الحزمة. افتح العنوان لتنتقل مباشرة إلى مكانه في ملف الدرس المحلي. من بطاقة الموضوع افتح فهرس أمثلة الملف نفسه لتوضيح مواده المرفقة.</p>
-<p class="notice">فك ضغط الحزمة كاملة واترك المجلدات كما هي. استخدم بحث المتصفح (<bdi dir="ltr">Ctrl+F / ⌘+F</bdi> أو «بحث في الصفحة») بعنوان المثال أو الموضوع، أو اختَر نطاق الرقم. لا يحتاج الفهرس إلى اتصال أو JavaScript. هذه روابط للشرح، مش ملفات جديدة أو نتائج تشغيل أو تقييم أو استعادة لسجلاتك. لا تشمل أدوات الموقع التفاعلية أو محاضرات الإنتاج.</p>
+<p class="notice">فك ضغط الحزمة كاملة واترك المجلدات كما هي. استخدم بحث المتصفح (<bdi dir="ltr">Ctrl+F / ⌘+F</bdi> أو «بحث في الصفحة») بعنوان المثال أو الموضوع أو اسم ملف الكود الظاهر، أو اختَر نطاق الرقم. أسماء رؤوس الكود ليست روابط تنزيل. لا يحتاج الفهرس إلى اتصال أو JavaScript. هذه روابط للشرح، مش ملفات جديدة أو نتائج تشغيل أو تقييم أو استعادة لسجلاتك. لا تشمل أدوات الموقع التفاعلية أو محاضرات الإنتاج.</p>
 <div class="links">${includeCourseIndex?'<a href="../index.html">ارجع لفهرس مواد المسار</a>':''}<a href="./training-files.html">افتح فهرس أسماء ملفات التدريب</a><a href="./rubric-worksheets.html">افتح فهرس أوراق دليل التقييم</a></div>
 ${ranges.length?'<nav id="examples-ranges" class="range-nav" tabindex="-1" aria-label="نطاقات أرقام المواضيع المرفقة">'+ranges.map(range=>'<a href="#'+range.id+'"><bdi dir="ltr">'+range.start+'–'+range.end+'</bdi></a>').join('')+'</nav>':''}
 </header>
 ${ranges.length?ranges.map(range=>`<section class="range" aria-labelledby="${range.id}"><h2 id="${range.id}" tabindex="-1">المواضيع <bdi dir="ltr">${range.start}–${range.end}</bdi></h2>
 <div class="topic-grid">${range.topics.map(topic=>`<section class="topic" aria-labelledby="${esc(exampleDirectoryTopicId(topic.slug))}"><h3 id="${esc(exampleDirectoryTopicId(topic.slug))}" tabindex="-1">موضوع <bdi dir="ltr">${esc(topic.number)}</bdi> · <bdi dir="auto">${esc(topic.title)}</bdi></h3>
 <a data-archive-topic-example-index="${esc(topic.slug)}" href="../course/topics/${esc(encodeURIComponent(topic.slug))}/lesson.html#archive-example-index" aria-label="${esc('افتح فهرس أمثلة الملف · موضوع '+topic.number)}">افتح فهرس أمثلة الملف</a>
-<ul>${topic.entries.map(entry=>`<li><a data-archive-authored-example="${esc(exampleDirectoryKey(entry))}" href="../course/topics/${esc(encodeURIComponent(entry.slug))}/lesson.html#${esc(encodeURIComponent(entry.anchor))}" aria-label="${esc('موضوع '+entry.number+': '+entry.label)}"><bdi dir="auto">${esc(entry.label)}</bdi></a></li>`).join('')}</ul></section>`).join('')}</div>
+<ul>${topic.entries.map(entry=>`<li><a data-archive-authored-example="${esc(exampleDirectoryKey(entry))}" href="../course/topics/${esc(encodeURIComponent(entry.slug))}/lesson.html#${esc(encodeURIComponent(entry.anchor))}" aria-label="${esc('موضوع '+entry.number+': '+entry.label)}"><bdi dir="auto">${esc(entry.label)}</bdi></a>${entry.codeFilenames.length?'<p class="code-label">اسم في رأس الكود (ليس رابط تنزيل): '+entry.codeFilenames.map(name=>'<bdi data-example-code-filename dir="ltr">'+esc(name)+'</bdi>').join('')+'</p>':''}</li>`).join('')}</ul></section>`).join('')}</div>
 <a href="#examples-ranges">ارجع لنطاقات الأرقام</a></section>`).join(''):'<p>لا توجد عناوين مؤلفة مرفقة في الدروس الموجودة في هذه الحزمة.</p>'}
 </main></body></html>
 `;

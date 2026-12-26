@@ -1,20 +1,40 @@
 import type {TopicItem} from '@/src/types/topic';
 import {authoredHeadingSections} from './readerPlace';
-import {normalizeTechnicalSearch,normalizeTopicNumber,parseTopicNumberQuery} from '@/src/utils/searchUtils';
+import {normalizePastedFilename,normalizeTechnicalSearch,normalizeTopicNumber,parseTopicNumberQuery,stripHtml} from '@/src/utils/searchUtils';
 
 export const EXAMPLE_DIRECTORY_PATH='/learn/examples';
 export const LEARN_EXAMPLE_DIRECTORY_LINK_ID='learn-example-directory';
 export const exampleDirectoryTopicId=(slug:string)=>'examples-topic-'+slug;
 
 export type ExampleDirectoryEntry={
-  slug:string; number:string; topicTitle:string; anchor:string; label:string;
+  slug:string; number:string; topicTitle:string; anchor:string; label:string; codeFilenames:string[];
 };
 export type ExampleDirectoryTopic={slug:string;number:string;title:string;entries:ExampleDirectoryEntry[]};
+
+// Index names explicitly written in the code-header of a bounded, opted-in
+// authored example. Do not infer names from code bodies, prose or filesystem paths.
+// Restrict to simple lowercase source filenames, not language names like Node.js.
+function exampleCodeFilenames(html:string,anchor:string):string[]{
+  const slot='<!-- reader-example-return:'+anchor+' -->';
+  if(html.split(slot).length!==2)return [];
+  const heading=new RegExp('<h[34]\\b[^>]*\\sid=(["\'])'+anchor+'\\1[^>]*>[\\s\\S]*?<\\/h[34]\\s*>','i').exec(html);
+  const end=html.indexOf(slot);
+  if(!heading||end<=heading.index+heading[0].length)return [];
+  const content=html.slice(heading.index+heading[0].length,end);
+  if(/<h[34]\b[^>]*\sid=/i.test(content)||!/<pre\b[^>]*>\s*<code\b/i.test(content))return [];
+  const names=new Set<string>();
+  for(const match of content.matchAll(/<div\b[^>]*\sclass=["']code-header["'][^>]*>\s*<span\b[^>]*\sclass=["']code-lang["'][^>]*>([\s\S]*?)<\/span\s*>/gi)){
+    for(const segment of stripHtml(match[1]).split('·').map(value=>value.trim())){
+      if(/^[a-z0-9][a-z0-9_-]{0,79}\.(?:py|mjs|cjs|js|jsx|ts|tsx|sh|html|css|sql|json|yaml|yml)$/.test(segment))names.add(segment);
+    }
+  }
+  return [...names];
+}
 
 export function exampleDirectory(topics:readonly Pick<TopicItem,'slug'|'number'|'title'|'htmlContent'>[]):ExampleDirectoryTopic[]{
   return topics.flatMap(topic=>{
     const entries=authoredHeadingSections(topic.htmlContent).map(([anchor,label])=>({
-      slug:topic.slug, number:topic.number,topicTitle:topic.title,anchor,label,
+      slug:topic.slug, number:topic.number,topicTitle:topic.title,anchor,label,codeFilenames:exampleCodeFilenames(topic.htmlContent,anchor),
     }));
     return entries.length?[{slug:topic.slug,number:topic.number,title:topic.title,entries}]:[];
   });
@@ -41,6 +61,11 @@ export function searchExampleDirectory(input:string,entries:readonly ExampleDire
   if(literal.startsWith('#'))return entries.filter(entry=>'#'+entry.anchor===literal);
   const exact=entries.filter(entry=>entry.anchor===literal||exampleDirectoryKey(entry)===literal);
   if(exact.length||/^[a-z0-9-]+#[a-z][a-z0-9_-]*$/.test(literal))return exact;
+  const filename=normalizePastedFilename(query);
+  if(filename&&!filename.includes('/')){
+    const codeMatches=entries.filter(entry=>entry.codeFilenames.some(name=>name.toLowerCase()===filename));
+    if(codeMatches.length)return codeMatches;
+  }
   const normalized=normalizeTechnicalSearch(query);
   if(!normalized)return [];
   const terms=normalized.split(' ');

@@ -11,7 +11,7 @@ test('authored directory has unique stable topic/heading destinations and projec
   assert.ok(entries.length>=209);
   assert.equal(new Set(entries.map(exampleDirectoryKey)).size,entries.length);
   for(const entry of entries){
-    assert.deepEqual(Object.keys(entry),['slug','number','topicTitle','anchor','label']);
+    assert.deepEqual(Object.keys(entry),['slug','number','topicTitle','anchor','label','codeFilenames']);
     assert.match(exampleDirectoryHref(entry),/^\/learn\/[a-z0-9-]+#[a-z][a-z0-9_-]*$/);
     assert.ok(!entry.anchor.startsWith('reader-'));
     assert.ok(!['react-search-practice','react-row-key-practice','frontend-catalog-practice'].includes(entry.anchor));
@@ -23,7 +23,7 @@ test('directory excludes ambiguous or absent headings and never invents an inter
     {slug:'one',number:'01',title:'One',htmlContent:'<h4 id="same">A</h4><div id="same"></div><h3 id="real">An <b>example</b></h3><h4 id="reader-only">Omit</h4><p id="not-a-heading">No</p><h4 id="empty"> </h4>'},
     {slug:'two',number:'02',title:'Two',htmlContent:'<div id="not-a-heading">No</div>'},
   ]);
-  assert.deepEqual(groups,[{slug:'one',number:'01',title:'One',entries:[{slug:'one',number:'01',topicTitle:'One',anchor:'real',label:'An example'}]}]);
+  assert.deepEqual(groups,[{slug:'one',number:'01',title:'One',entries:[{slug:'one',number:'01',topicTitle:'One',anchor:'real',label:'An example',codeFilenames:[]}]}]);
 });
 test('example search distinguishes topic numbers, exact anchor IDs and normalized public titles',()=>{
   const entries=exampleDirectory(getAllTopics()).flatMap(topic=>topic.entries);
@@ -60,4 +60,27 @@ test('pasted public section links resolve only exact indexed current-origin or l
     '/LEARN/linux-server-operations#linux-resolved-path-proof',
     'srs#linux-resolved-path-proof','linux-server-operations#reader-explanation',
   ])assert.deepEqual(searchExampleDirectory(query,entries,origin),[],query);
+});
+
+test('literal code filenames index only bounded opted-in code headers, not body text, inferred paths or language labels',()=>{
+  const code=(label:string)=>'<div class="code-header"><span class="code-lang">'+label+'</span></div><pre><code>unlisted.py</code></pre>';
+  const example=(id:string,label:string)=>'<section aria-labelledby="'+id+'"><h4 id="'+id+'">Example '+id+'</h4>'+code(label)+'<!-- reader-example-return:'+id+' --></section>';
+  const html=example('first','Node.js · alpha.mjs · path/hidden.py · beta.py')+example('second','Python · beta.py')+
+    '<h4 id="unslotted">No slot</h4>'+code('orphan.py')+
+    '<h4 id="no-code">No code</h4><span class="code-lang">not-code.py</span><!-- reader-example-return:no-code -->'+
+    '<h4 id="outside">Outside header</h4><span class="code-lang">outside.py</span><pre><code>test</code></pre><!-- reader-example-return:outside -->'+
+    '<h4 id="cross">Cross</h4><h4 id="other">Other</h4>'+code('wrong.py')+'<!-- reader-example-return:cross -->'+
+    example('duplicate','Python · duplicate.py')+'<!-- reader-example-return:duplicate -->';
+  const entries=exampleDirectory([{slug:'one',number:'01',title:'One',htmlContent:html}])[0].entries;
+  assert.deepEqual(entries.map(e=>[e.anchor,e.codeFilenames]),[
+    ['first',['alpha.mjs','beta.py']],['second',['beta.py']],['unslotted',[]],['no-code',[]],['outside',[]],['cross',[]],['other',[]],['duplicate',[]],
+  ]);
+  assert.deepEqual(searchExampleDirectory('“BETA.PY”',entries).map(e=>e.anchor),['first','second']);
+  assert.deepEqual(searchExampleDirectory('alpha.mjs',entries).map(e=>e.anchor),['first']);
+  for(const query of ['unlisted.py','orphan.py','not-code.py','outside.py','wrong.py','duplicate.py','Node.js','hidden.py','path/hidden.py','folder/beta.py','/beta.py','https://foreign.invalid/beta.py'])
+    assert.deepEqual(searchExampleDirectory(query,entries,'https://course.example'),[],query);
+  const course=exampleDirectory(getAllTopics()).flatMap(t=>t.entries);
+  assert.equal(searchExampleDirectory('read_revalidation_lab.mjs',course)[0]?.anchor,'api-read-revalidation-proof');
+  assert.equal(searchExampleDirectory('read_revalidation_lab.mjs',course).length,1);
+  assert.equal(searchExampleDirectory('quantity_lab.py',course)[0]?.number,'38');
 });

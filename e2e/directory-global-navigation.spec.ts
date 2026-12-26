@@ -11,11 +11,13 @@ async function expectKeyboardLink(link: Locator, path: string, width: number) {
   await expect(link).not.toHaveAttribute('download', /.*/);
   await link.focus();
   await expect(link).toBeFocused();
-  const box = (await link.boundingBox())!;
-  expect(box.height).toBeGreaterThanOrEqual(43.99);
-  expect(box.width).toBeGreaterThanOrEqual(44);
-  expect(box.x).toBeGreaterThanOrEqual(-0.1);
-  expect(box.x + box.width).toBeLessThanOrEqual(width + 0.1);
+  // The mobile drawer intentionally slides into the viewport. Wait for
+  // the actual geometry to settle instead of sampling mid-translation.
+  await expect.poll(async () => {
+    const box = (await link.boundingBox())!;
+    return box.height >= 43.99 && box.width >= 44 &&
+      box.x >= -0.1 && box.x + box.width <= width + 0.1;
+  }).toBe(true);
 }
 
 for (const width of [320, 1366]) {
