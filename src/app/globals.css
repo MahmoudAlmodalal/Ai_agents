@@ -855,10 +855,11 @@ pre.code-content code {
   line-height: 1.6;
   color: var(--text-muted);
 }
-.table-container[data-overflow-x] {
+.table-container[data-overflow-x],
+.authored-table-scroll-hint:not([hidden]) + .table-container[data-authored-table-fallback] {
   margin-top: 0;
 }
-.table-container[data-overflow-x]:focus-visible {
+.table-container:is([data-overflow-x], [data-authored-table-fallback][tabindex="0"]):focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 3px;
 }

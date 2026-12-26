@@ -3,7 +3,7 @@
 import React from 'react';
 import { useToast } from '@/src/components/Toast';
 import type { TopicItem } from '@/src/types/topic';
-import { attachAuthoredTableScroll } from '@/src/lib/authoredTableScroll';
+import { attachAuthoredTableScroll, prepareAuthoredTableFallback } from '@/src/lib/authoredTableScroll';
 import { attachAuthoredCodeWrap } from '@/src/lib/authoredCodeWrap';
 import { attachLegacyHtmlChecklist } from '@/src/lib/legacyHtmlChecklist';
 
@@ -86,7 +86,7 @@ export function TopicHtmlContent({ html, topic }: { html: string; topic: Pick<To
   const resetTimers = React.useRef(new Map<HTMLElement, ReturnType<typeof setTimeout>>());
   // Keep React from replacing authored DOM when toast context updates. That DOM
   // contains copy feedback, checklist state and native listeners installed below.
-  const markup = React.useMemo(() => ({ __html: html }), [html]);
+  const markup = React.useMemo(() => ({ __html: prepareAuthoredTableFallback(html, tableIdPrefix) }), [html, tableIdPrefix]);
   const hasCopyControls = /<button\b[^>]*\bclass=(['"])[^'"<>]*\bcopy-btn\b/i.test(html);
 
   React.useEffect(() => {
