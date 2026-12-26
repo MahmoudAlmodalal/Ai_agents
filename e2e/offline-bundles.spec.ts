@@ -813,6 +813,7 @@ test.describe('production offline bundles', () => {
     await page.goto(route);
     await waitForController(page);
     await saveCurrentTopic(page);
+    const expectedVersion=await assertFreshSavedRevision(page,slug);
     expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
     await page.close();
 
@@ -885,7 +886,11 @@ test.describe('production offline bundles', () => {
       await fresh.keyboard.press('Tab');
       await expect(second).toBeFocused();
     }
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '7');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', String(expectedVersion));
+    const intrinsic=fresh.locator('#tailwind-intrinsic-width-proof').locator('..');
+    await expect(intrinsic.locator('pre code')).toContainText('.fixed .info{min-inline-size:0}');
+    await intrinsic.locator('summary').press('Enter');
+    await expect(intrinsic).toContainText('محتواه أعرض من صندوقه');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 
     await fresh.evaluate(() => {

@@ -122,6 +122,7 @@ export const TOPIC_DRAFTS_GROUP_B_11: Record<string, TopicDraft> = {
     sections: [
       { id: 'inputs', heading: 'من الرمز إلى الفئة', body: 'المدخل DESIGN.md ومخرجا الموضوع 31 component-map وstate-fixtures، ثم مكونات React التي تريد تنسيقها. Utility-first لا يعني اختيار قيمة بلا ضابط. اربط tokens بمتغير أو فئة، وتحقق من إصدار Tailwind لأن إعداد theme يختلف بين النسخ.' },
       { id: 'example', heading: 'مثال محلول: بطاقة ثنائية الاتجاه', body: 'بطاقة تستخدم ps-4 وtext-start وms-auto عوض padding-left وmargin-left. يتغير ترتيبها مع dir. افحص العنصر المسبب لأي overflow قبل إخفائه.' },
+      { id: 'intrinsic-width', heading: 'عرض النص وحدود البطاقة', body: 'في عينة HTML/CSS بمرجع طويل، يظل عرض الصفحة 320px بسبب قص البطاقة رغم خروج رابط القراءة. break-word وحده لا يقلل الحد الأدنى التلقائي في هذه العينة؛ min-inline-size:0 يسمح بالانكماش لكنه لا يضمن التفاف النص. الجمع بينهما يحافظ على المعرّف ويجعل الرابط ضمن البطاقة، بينما العرض الكبير قد يخفي العيب. افحص حدود الحاوية والرابط وعرض محتوى النص وقيمته الأصلية في RTL/LTR، ولا تستنتج وصولية أو بناء Tailwind من الملف التدريبي.' },
       { id: 'exercise', heading: 'مهمة وبرومبت وتسليم', body: 'برومبت: «طبّق الرموز على هذا المكون، واستخدم خصائص منطقية، واعرض الفحص عند 390/768/1024/1366/1440px. لا تضف لوناً خارج DESIGN.md». سلّم جدول الرموز إلى هيكلة المسارات في الموضوع 33.' },
     ],
     practicalSteps: [
@@ -181,7 +182,7 @@ export const LEARNING_CONTENT_GROUP_B_11: Record<string, TopicLearningContent> =
   buildGroupB(TOPIC_DRAFTS_GROUP_B_11, QUESTION_IDS_GROUP_B_11, VIDEO_CANDIDATES_GROUP_B_11);
 
 // Refresh the saved Tailwind lesson to include the explicit theme token mapping.
-LEARNING_CONTENT_GROUP_B_11['tailwind-css-responsive'].contentVersion = 7;
+LEARNING_CONTENT_GROUP_B_11['tailwind-css-responsive'].contentVersion = 8;
 // Refresh the saved React lesson to include the scriptless search response walkthrough.
 LEARNING_CONTENT_GROUP_B_11['react-components-state'].contentVersion = 9;
 

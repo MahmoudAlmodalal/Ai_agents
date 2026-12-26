@@ -1128,6 +1128,78 @@ export const topic32TailwindHtml = `
     <!-- reader-example-return:tailwind-focus-order-proof -->
   </section>
 
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="tailwind-intrinsic-width-proof">
+    <h4 id="tailwind-intrinsic-width-proof" class="text-lg font-black">مختبر التجاوب: ليش المعرّف الطويل قصّ خيار القراءة رغم أن الصفحة ما بتتمرّر؟</h4>
+    <p class="mt-2 leading-7">في بطاقة بعرض صغير، عندنا مرجع تقني طويل لازم يظل كاملًا وقابلًا للقراءة والنسخ، ومعه رابط قراءة ثابت الحجم. Flex يحسب حدًا أدنى تلقائيًا للعنصر الذي يحتفظ بالنص غير القابل للكسر. إذا قصصنا تدفق البطاقة فقط، قد تختفي المشكلة من عرض الصفحة وتظل داخل البطاقة نفسها.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> هل يكفي التفاف النص؟ هل يكفي السماح لعنصر المعلومات بالانكماش باستخدام <bdi dir="ltr">min-inline-size:0</bdi> (مثل min-w-0 في التخطيط الأفقي)؟ نقارن أربعة نماذج: قص فقط، التفاف break-word فقط، انكماش فقط، ثم الاثنان معًا.</p>
+    <p class="mt-2 leading-7">انسخ المقطع باسم <bdi dir="ltr"><code>intrinsic_width_lab.html</code></bdi> وافتحه في المتصفح عند 320 ثم 1280 بكسل. الملف مستقل بلا JavaScript أو Tailwind أو شبكة. تستطيع تبديل <bdi dir="ltr">dir="rtl"</bdi> إلى <bdi dir="ltr">dir="ltr"</bdi> في HTML وإعادة التجربة؛ المرجع نفسه يبقى LTR. اخترنا عمدًا رمزًا متصلًا بدون مسافات أو شرطات؛ وجود نقطة كسر طبيعية يغيّر نتيجة المثال. الروابط تقرأ عنوانًا محليًا فقط ولا تكتب بيانات.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">HTML + CSS · intrinsic_width_lab.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر انكماش البطاقة والتفاف النص">نسخ الكود</button></div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="ar" dir="rtl"&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width,initial-scale=1"&gt;
+&lt;title&gt;بطاقة المعرّف الطويل&lt;/title&gt;
+&lt;style&gt;
+  *{box-sizing:border-box}
+  body{font:16px/1.5 system-ui,sans-serif;margin:12px}
+  .card{
+    display:flex;align-items:center;gap:8px;padding:8px;border:1px solid #64748b;
+    inline-size:100%;max-inline-size:40rem;overflow:hidden;
+  }
+  .info{flex:1 1 auto}
+  .serial{display:block;direction:ltr;font:15px/1.5 monospace}
+  .action{
+    display:inline-flex;align-items:center;justify-content:center;
+    flex:none;min-block-size:44px;min-inline-size:84px;
+    border:1px solid currentColor;padding:4px;text-decoration:underline;
+  }
+  .wrap .serial{overflow-wrap:break-word}
+  .shrink .info{min-inline-size:0}
+  .fixed .info{min-inline-size:0}
+  .fixed .serial{overflow-wrap:break-word}
+  :focus-visible{outline:2px solid #1d4ed8;outline-offset:2px}
+&lt;/style&gt;
+&lt;h1&gt;بطاقة تدريب لقراءة مرجع&lt;/h1&gt;
+&lt;p&gt;هذه روابط قراءة، لا تعديل أو حفظ. قارن البطاقات عند 320 ثم 1280.&lt;/p&gt;
+&lt;h2&gt;قص فقط&lt;/h2&gt;
+&lt;div class="card" data-case="clip"&gt;
+  &lt;div class="info"&gt;&lt;code class="serial"&gt;BHLAB2026QADEVICESERIAL000000001REVCABCDEF123456&lt;/code&gt;&lt;/div&gt;
+  &lt;a class="action" href="#record"&gt;اقرأ&lt;/a&gt;
+&lt;/div&gt;
+&lt;h2&gt;التفاف بدون تغيير الحد الأدنى&lt;/h2&gt;
+&lt;div class="card wrap" data-case="wrap"&gt;
+  &lt;div class="info"&gt;&lt;code class="serial"&gt;BHLAB2026QADEVICESERIAL000000001REVCABCDEF123456&lt;/code&gt;&lt;/div&gt;
+  &lt;a class="action" href="#record"&gt;اقرأ&lt;/a&gt;
+&lt;/div&gt;
+&lt;h2&gt;انكماش بدون التفاف&lt;/h2&gt;
+&lt;div class="card shrink" data-case="shrink"&gt;
+  &lt;div class="info"&gt;&lt;code class="serial"&gt;BHLAB2026QADEVICESERIAL000000001REVCABCDEF123456&lt;/code&gt;&lt;/div&gt;
+  &lt;a class="action" href="#record"&gt;اقرأ&lt;/a&gt;
+&lt;/div&gt;
+&lt;h2&gt;انكماش والتفاف&lt;/h2&gt;
+&lt;div class="card fixed" data-case="fixed"&gt;
+  &lt;div class="info"&gt;&lt;code class="serial"&gt;BHLAB2026QADEVICESERIAL000000001REVCABCDEF123456&lt;/code&gt;&lt;/div&gt;
+  &lt;a class="action" href="#record"&gt;اقرأ&lt;/a&gt;
+&lt;/div&gt;
+&lt;h2 id="record" tabindex="-1"&gt;مرجع تدريبي فقط&lt;/h2&gt;
+&lt;p&gt;لا يوجد أي سجل محفوظ.&lt;/p&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف سبب القص في العرض الضيق</summary>
+      <ul class="mt-2 list-disc space-y-2 ps-5 leading-7">
+        <li>قص فقط: عرض الصفحة يظل 320، بس رابط «اقرأ» خارج مساحة البطاقة المرئية بسبب الحد الأدنى التلقائي لمحتوى Flex.</li>
+        <li>الالتفاف باستخدام <bdi dir="ltr">break-word</bdi> وحده لا يصغّر الحد الأدنى المحسوب في هذا النموذج، فيظل الرابط مقصوصًا. <bdi dir="ltr">anywhere</bdi> له أثر مختلف على قياس الحجم الأدنى؛ ليست كل قواعد التفاف النص متطابقة.</li>
+        <li>الانكماش وحده يسمح بظهور الرابط ضمن حدود البطاقة، لكن النص الطويل لا يلتف؛ محتواه أعرض من صندوقه وقد يتجاوز مساحته.</li>
+        <li>الانكماش مع break-word يُظهر الرابط كاملًا ويلف النص على عدة أسطر مع الاحتفاظ بنفس قيمة المعرّف. افتح الرابط من الكيبورد وتحقق أن التركيز يصل لعنوان القراءة. عند 1280 تتوفر مساحة كافية للأمثلة الأربعة؛ فحص سطح المكتب وحده ما كان رح يكشف المشكلة.</li>
+      </ul>
+    </details>
+    <p class="mt-3 leading-7">في تقرير واجهتك قارن حدود الرابط بالحاوية، وعرض محتوى النص بصندوقه، وقراءة المعرّف كاملًا من المصدر بدون اقتطاع. لا تستخدم overflow-hidden كدليل نجاح أو تغيّر البيانات لتناسب التصميم. جرّب الخيارات الفعلية في اتجاهات مشروعك. هذا قياس CSS أصلي ببيانات ثابتة؛ لا يثبت بناء Tailwind أو وصولية كل الواجهة أو سلوك تطبيقك. <a href="#tailwind-clipped-control-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع اختبار القص المرئي قبل حلّ النص الطويل</a>.</p>
+    <!-- reader-example-return:tailwind-intrinsic-width-proof -->
+  </section>
+
   <!-- 3. The 5 Official Screen Breakpoints -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">3. نقاط كسر التجاوب الرسمية للمسار (390، 768، 1024، 1366، 1440 بكسل)</h3>
@@ -1817,7 +1889,7 @@ export const t11Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 3,
+    codeSnippetCount: 4,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic32TailwindHtml),
     htmlContent: topic32TailwindHtml,
