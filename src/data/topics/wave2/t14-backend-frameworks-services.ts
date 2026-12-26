@@ -2076,6 +2076,98 @@ connection.close()</code></pre>
     <!-- reader-example-return:services-on-commit-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="postgres-deferred-fk-proof">
+    <h4 id="postgres-deferred-fk-proof" class="text-lg font-black">مختبر PostgreSQL: نجحت الكتابة داخل المعاملة، هل ينجح COMMIT؟</h4>
+    <p class="mt-2 leading-7">في تمرين مرجع بين سجل معدّة وسجل استعارة، قد نحتاج ترتيب كتابة السجلين داخل نفس المعاملة. القيد المعرّف بـ <code dir="ltr">DEFERRABLE INITIALLY IMMEDIATE</code> يُفحص افتراضيًا عند نهاية كل تعليمة، لكنه يسمح بتأجيل فحصه في معاملة محددة عبر <code dir="ltr">SET CONSTRAINTS ... DEFERRED</code>. هذا لا يعني تعطيل القيد؛ إذا لم يتحقق المرجع بحلول الالتزام، قد يفشل COMMIT نفسه وتتراجع المعاملة. هذه تجربة لترتيب الكتابات وليست توصية بتغيير جميع قيود مشروعك.</p>
+    <p class="mt-2 leading-7">قارن القراءة من داخل المعاملة بقراءة جديدة بعد الالتزام أو التراجع. نجاح INSERT وظهور الصف لا يثبت أن الحفظ النهائي حصل. لا ترسل إشعارًا خارجيًا يعتمد على نجاح الكتابة قبل التحقق من الالتزام: <a href="#services-on-commit-proof" class="underline">راجع المختبر السابق حول التنبيه بعد الحفظ</a>. ولا تخلط التأجيل داخل معاملة مع <a href="/learn/postgresql-database-setup#postgres-not-valid-proof" class="underline">إضافة قيد غير متحقق من الصفوف القديمة في الموضوع 39</a>.</p>
+    <p class="mt-2 leading-7">التجهيز نفسه عند استخدام <bdi dir="ltr">PGlite 0.6.4</bdi> (محرك PostgreSQL مضمّن عبر WASM أبلغ عن <bdi dir="ltr">19.0</bdi> في تشغيل المرجع). في مجلد تدريب جديد مستقل مع Node.js 24 وnpm: <code dir="ltr">npm init -y</code> ثم <code dir="ltr">npm install --save-exact @electric-sql/pglite@0.6.4</code> (يحتاج إنترنت للتثبيت أول مرة). انسخ المقطع إلى <code dir="ltr">postgres_deferred_fk_lab.mjs</code> وشغّل <code dir="ltr">node postgres_deferred_fk_lab.mjs</code>. كل البيانات في الذاكرة؛ لا تستخدم عنوان اتصال حقيقي أو إعدادات مشروعك.</p>
+    <div class="code-container my-4" dir="ltr">
+      <div class="code-header"><span class="code-lang">Node.js / PostgreSQL WASM · postgres_deferred_fk_lab.mjs</span><button class="copy-btn" type="button" aria-label="نسخ مختبر المفتاح الأجنبي المؤجل">نسخ الكود</button></div>
+      <pre class="code-content"><code>import assert from "node:assert/strict";
+import { PGlite } from "@electric-sql/pglite";
+
+const db = new PGlite("memory://");
+const rows = async sql =&gt; (await db.query(sql)).rows;
+const items = () =&gt; rows("SELECT id FROM training_items ORDER BY id");
+const loans = () =&gt; rows("SELECT id, item_id FROM training_loans ORDER BY id");
+const rejected = sql =&gt; assert.rejects(() =&gt; db.query(sql), { code: "23503" });
+
+try {
+  await db.exec(
+    "CREATE TABLE training_items (id INTEGER PRIMARY KEY);" +
+    "CREATE TABLE training_loans (id INTEGER PRIMARY KEY, item_id INTEGER NOT NULL, " +
+    "CONSTRAINT loan_item_fk FOREIGN KEY (item_id) REFERENCES training_items(id) " +
+    "DEFERRABLE INITIALLY IMMEDIATE);" +
+    "INSERT INTO training_items VALUES (1);" +
+    "INSERT INTO training_loans VALUES (10, 1);"
+  );
+  const originalItems = [{ id: 1 }];
+  const originalLoans = [{ id: 10, item_id: 1 }];
+
+  await db.exec("BEGIN");
+  await rejected("INSERT INTO training_loans VALUES (20, 2)");
+  await db.exec("ROLLBACK");
+  assert.deepEqual(await items(), originalItems);
+  assert.deepEqual(await loans(), originalLoans);
+  console.log("immediate: child insert rejected 23503; unchanged");
+
+  await db.exec("BEGIN");
+  await db.exec("SET CONSTRAINTS loan_item_fk DEFERRED");
+  await db.exec("INSERT INTO training_loans VALUES (20, 2)");
+  assert.deepEqual(await loans(), [...originalLoans, { id: 20, item_id: 2 }]);
+  assert.deepEqual(await items(), originalItems);
+  await db.exec("INSERT INTO training_items VALUES (2)");
+  await db.exec("COMMIT");
+  const committedItems = [...originalItems, { id: 2 }];
+  const committedLoans = [...originalLoans, { id: 20, item_id: 2 }];
+  assert.deepEqual(await items(), committedItems);
+  assert.deepEqual(await loans(), committedLoans);
+  console.log("deferred: parent created before commit; both stored");
+
+  await db.exec("BEGIN");
+  await db.exec("SET CONSTRAINTS loan_item_fk DEFERRED");
+  await db.exec("INSERT INTO training_items VALUES (3)");
+  await db.exec("INSERT INTO training_loans VALUES (30, 99)");
+  assert.deepEqual(await items(), [...committedItems, { id: 3 }]);
+  assert.deepEqual(await loans(), [...committedLoans, { id: 30, item_id: 99 }]);
+  console.log("inside transaction: orphan and other parent both visible");
+  await rejected("COMMIT");
+  assert.deepEqual(await items(), committedItems);
+  assert.deepEqual(await loans(), committedLoans);
+  console.log("commit rejected 23503; BOTH new rows rolled back");
+
+  await db.exec("BEGIN");
+  await db.exec("SET CONSTRAINTS loan_item_fk DEFERRED");
+  await db.exec("INSERT INTO training_loans VALUES (40, 4)");
+  await rejected("SET CONSTRAINTS loan_item_fk IMMEDIATE");
+  await db.exec("ROLLBACK");
+  assert.deepEqual(await loans(), committedLoans);
+  console.log("early check: pending violation rejected 23503");
+
+  // The earlier DEFERRED mode did not change the next transaction's default.
+  await db.exec("BEGIN");
+  await rejected("INSERT INTO training_loans VALUES (50, 5)");
+  await db.exec("ROLLBACK");
+  assert.deepEqual(await items(), committedItems);
+  assert.deepEqual(await loans(), committedLoans);
+  console.log("next transaction immediate; exactly 2 items and 2 loans");
+} finally {
+  await db.close();
+}</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتائج التحقق قبل وبعد الالتزام</summary>
+      <ol class="list-decimal ps-6 space-y-2 leading-7">
+        <li>الفحص الفوري: إدخال الاستعارة 20 قبل المعدّة 2 يفشل بالرمز <bdi dir="ltr">23503</bdi>؛ بعد التراجع تبقى السجلات الأصلية فقط.</li>
+        <li>الفحص المؤجل: تظهر الاستعارة 20 داخل المعاملة قبل المعدّة 2، ثم تُنشأ المعدّة داخل المعاملة نفسها ويُلتزم بنجاح؛ القراءة اللاحقة تثبت وجود السجلين.</li>
+        <li>فشل الالتزام: أدخلنا المعدّة 3 والاستعارة 30 لمعدّة 99 غير الموجودة. ظهرا داخل المعاملة، لكن COMMIT يفشل بالرمز نفسه. اختفى السجلان الجديدان، وليس الاستعارة المخالفة وحدها.</li>
+        <li>يمكن إعادة الفحص مبكرًا باستخدام <code dir="ltr">SET CONSTRAINTS ... IMMEDIATE</code>؛ يفشل إذا بقي مرجع غير صالح. وبعد انتهاء المعاملة يعود الوضع الافتراضي الفوري في المعاملة التالية؛ القراءة النهائية معدّتان واستعارتان بمعرّفات محددة.</li>
+      </ol>
+    </details>
+    <p class="mt-3 text-sm leading-7">في مشروعك اعرف هل قاعدة العمل تحتاج مرجعًا مؤجلًا حقًا، وسجّل متى يتأكد نجاح المعاملة ومن يتعامل مع الالتزام الفاشل. الطريقة تخص القيود التي تدعم التأجيل؛ لا تنطبق على CHECK أو NOT NULL في PostgreSQL. المختبر يختبر محركًا مضمّنًا باتصال واحد ومعاملات متتالية؛ لا يقيس سلوك الأقفال، التزامن، زمن الالتزام، الحفظ الدائم، تشغيل خدمات خارجية أو نشر PostgreSQL. مراجع: <a href="https://www.postgresql.org/docs/19/sql-set-constraints.html" class="underline">PostgreSQL: توقيت فحص القيود</a> · <a href="https://pglite.dev/docs/about" class="underline">PGlite: المحرك المضمّن</a>. إذا تعذر التجهيز سجّل «لم يُنفّذ».</p>
+    <!-- reader-example-return:postgres-deferred-fk-proof -->
+  </section>
+
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="services-outbox-retry-proof">
     <h4 id="services-outbox-retry-proof" class="text-lg font-black">مختبر: الطلب محفوظ، بس كيف نضمن ما يضيع حدث التنبيه أو يتكرر أثره؟</h4>
     <p class="mt-2 leading-7">في المثال السابق تعلمنا أن التنبيه بعد الالتزام لا يرجع الحفظ إلى الوراء. لكن ماذا لو حفظنا الطلب بنجاح وتوقف التنفيذ قبل إرسال التنبيه؟ لو متطلبات مشروعك تقول إن الحدث لازم يبقى قابلًا للتسليم، فكّر في سجل إرسال دائم داخل نفس معاملة حفظ الطلب (<bdi dir="ltr">Transactional Outbox</bdi>). هذا قرار مشروط، مش ضرورة لكل ميزة.</p>
@@ -2659,7 +2751,7 @@ export const t14Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt', 'diagram'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 7,
+    codeSnippetCount: 8,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic44ServicesSelectorsHtml),
     htmlContent: topic44ServicesSelectorsHtml,

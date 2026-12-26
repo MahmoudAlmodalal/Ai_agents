@@ -128,7 +128,7 @@ export const TOPIC_DRAFTS_GROUP_B_14: Record<string, TopicDraft> = {
     objectives: ['ضع الكتابة وقاعدة العمل في service داخل حد transaction واجعل selectors للقراءة.', 'اختبر invariant عند التنافس وقس query count قبل أي تحسين.'],
     sections: [
       { id: 'inputs', heading: 'وزع المسؤولية', body: 'المدخل مخرجا الموضوع 40 api-contract وapi-layers، ومخرجا المسار المختار: الموضوع 41 django-models/django-migration أو الموضوع 42 api-schemas/alembic-record، وقواعد PRD/SRS، إضافة إلى مخرجي الموضوع 43 permission-matrix وauth-tests في docs/AUTH_PERMISSIONS_SPEC.md وسجل الاختبارات. استخدم نتيجة الفحص كما هي، بما فيها Not Run. Controller يتعامل مع HTTP، service تنسق الكتابة والمعاملة، selector يقرأ دون أثر جانبي. النمط وسيلة تنظيم تتبع المشروع لا قاعدة مكتبية مطلقة.' },
-      { id: 'example', heading: 'مثال محلول: حجز مورد', body: 'صادق على الهوية ثم نفذ فحص تفويض لا يكشف حالة المورد لمستخدم غير مصرح، وفق مصفوفة الموضوع 43. داخل transaction اقفل/اقرأ المورد المصرح به، وأعد فحص شرط التوفر الحساس للتنافس، ثم اكتب الطلب والتزم؛ عند التعارض rollback. selector يجلب القراءة؛ eager loading يستخدم إذا ظهر N+1 في القياس.' },
+      { id: 'example', heading: 'مثال محلول: حجز مورد', body: 'صادق على الهوية ثم نفذ فحص تفويض لا يكشف حالة المورد لمستخدم غير مصرح، وفق مصفوفة الموضوع 43. داخل transaction اقفل/اقرأ المورد المصرح به، وأعد فحص شرط التوفر الحساس للتنافس، ثم اكتب الطلب والتزم؛ عند التعارض rollback. selector يجلب القراءة؛ eager loading يستخدم إذا ظهر N+1 في القياس. مختبر PostgreSQL المضمّن للمفتاح الأجنبي المؤجل يميز نجاح الكتابة أثناء المعاملة من نجاح COMMIT، ويفحص التراجع عن السجلين عند فشل الالتزام؛ لا يثبت سلوك خادم الإنتاج.' },
       { id: 'seed-boundary', heading: 'افصل اختبار البيانات التجريبية عن بيانات المستخدمين', body: 'بيانات الاختبار اصطناعية. قبل الكتابة يرفض أمر التغذية أي قاعدة غير مثبتة كبيئة تطوير أو اختبار معزولة. اختبار تكرار الأمر لا يغني عن اختبار رفض الهدف الخاطئ أو بقاء الحسابات الأخرى دون تغيير.' },
       { id: 'exercise', heading: 'برومبت ومخرج', body: 'برومبت: «استخرج قاعدة الكتابة من PRD. اقترح service وselector، واختبر التنافس وقس query count قبل/بعد. لا تعمم قاعدة BorrowHub». الناتج يهيئ تكامل الواجهة.' },
     ],
@@ -157,4 +157,4 @@ export const LEARNING_CONTENT_GROUP_B_14: Record<string, TopicLearningContent> =
 LEARNING_CONTENT_GROUP_B_14['django-backend'].contentVersion = 6;
 LEARNING_CONTENT_GROUP_B_14['fastapi-backend'].contentVersion = 5;
 LEARNING_CONTENT_GROUP_B_14['auth-permissions'].contentVersion = 6;
-LEARNING_CONTENT_GROUP_B_14['services-selectors'].contentVersion = 7;
+LEARNING_CONTENT_GROUP_B_14['services-selectors'].contentVersion = 8;
