@@ -34,7 +34,7 @@ import { SavedLessonVersion, savedLessonVersionLabelId } from './SavedLessonVers
 import { SavedTrainingDownload } from './SavedTrainingDownload';
 import { matchSavedProductionMaterial } from '@/src/lib/savedProductionLookup';
 import type { RecoveryLecture } from '@/src/lib/topicRecovery';
-import { savedExampleAddress, savedExampleTitleQuery, matchSavedExampleTitles, type SavedReaderExample, savedTrainingFilename, matchSavedCatalogTrainingFile, matchSavedRubricPrintFilename, type SavedCatalogTrainingFile, type SavedTrainingFile } from '@/src/lib/savedTrainingFiles';
+import { savedExampleAddress, savedExampleTitleQuery, matchSavedExampleTitles, savedExampleCodeQuery, matchSavedExampleCode, type SavedReaderExample, savedTrainingFilename, matchSavedCatalogTrainingFile, matchSavedRubricPrintFilename, type SavedCatalogTrainingFile, type SavedTrainingFile } from '@/src/lib/savedTrainingFiles';
 import { buildTopicSearchFields, normalizeTopicNumber, parseTopicNumberQuery, topicMatches, matchSharedTrainingResource, matchRubricWorksheetFilename } from '@/src/utils/searchUtils';
 
 function ignoreRepeatedDialogEnter(event: React.KeyboardEvent<HTMLElement>) {
@@ -218,10 +218,12 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
   const queryFilename = savedTrainingFilename(searchTerm);
   const exampleAddress = savedExampleAddress(searchTerm, typeof window === 'undefined' ? undefined : window.location.origin);
   const exampleTitleTerms = savedExampleTitleQuery(searchTerm);
-  const exampleSearch = exampleAddress !== null || exampleTitleTerms !== null;
+  const exampleCodeQuery = savedExampleCodeQuery(searchTerm);
+  const exampleSearch = exampleAddress !== null || exampleTitleTerms !== null || exampleCodeQuery !== null;
   const matchingExamples = (slug: string) => {
     const examples = Object.hasOwn(savedReaderExamples, slug) ? savedReaderExamples[slug] : [];
     if (exampleAddress) return exampleAddress.slug === slug ? examples.filter(example => example.anchor === exampleAddress.anchor) : [];
+    if (exampleCodeQuery) return matchSavedExampleCode(exampleCodeQuery.filename, examples);
     return exampleTitleTerms ? matchSavedExampleTitles(exampleTitleTerms, examples) : [];
   };
   const productionMaterial = matchSavedProductionMaterial(searchTerm, productionLectures);
@@ -963,13 +965,13 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
               <p id="saved-lesson-order-help" className="basis-full text-xs leading-5 text-[var(--text-muted)]">«الأحدث حفظًا» حسب وقت حفظ النسخة، مش وقت آخر قراءة أو رقم إصدارها. الوقت بتوقيت هذا الجهاز. الترتيب للعرض بس وما بيغيّر النسخ.</p>
             </div>}
             <p id="saved-lesson-search-help" className="mt-2 text-xs leading-5 text-[var(--text-muted)]">
-              ابحث باسم ملف التدريب أو ورقة دليل التقييم (Markdown أو HTML للطباعة) الكامل الموجود في النسخة المحفوظة، أو الصق رابط قسم عام من نفس الموقع. رابط القسم يطابق عنوانًا موجودًا فعلًا في فهرس النسخة المحفوظة وتفتحه مباشرةً بدون اتصال. للبحث بكلمات من عناوين الأمثلة المحفوظة اكتب <bdi dir="auto">مثال: مختبر</bdi>؛ لا يبحث داخل نص الكود. الأسماء من روابط التنزيل في هذه النسخ، مش من فهرس الموقع. للنسخ الحديثة، يمكنك طلب تنزيل الملف مباشرة من المحفوظات حتى مع اتصال. <bdi dir="ltr">Enter</bdi> بينقلك لأول نتيجة جاهزة. إذا ما في نتيجة جاهزة، بينقلك لإعادة الفحص أو مسح البحث بدون ما يشغّل الزر. اضغط مرة جديدة عشان تفتح النتيجة أو تشغّل الزر. و<bdi dir="ltr">Escape</bdi> بمسح البحث فقط. إذا فتحت درسًا أو أدوات حفظه أو فهرس الدورة من البحث، زر الرجوع في نفس التبويب بيرجعك لنفس البحث والترتيب إذا المتصفح حفظهم. وإذا فتحت «قراءة الدرس»، بترجع لنفس الزر إذا لسه موجود.
+              ابحث باسم ملف التدريب أو ورقة دليل التقييم (Markdown أو HTML للطباعة) الكامل الموجود في النسخة المحفوظة، أو الصق رابط قسم عام من نفس الموقع. رابط القسم يطابق عنوانًا موجودًا فعلًا في فهرس النسخة المحفوظة وتفتحه مباشرةً بدون اتصال. للبحث بكلمات من عناوين الأمثلة المحفوظة اكتب <bdi dir="auto">مثال: مختبر</bdi>؛ لا يبحث داخل نص الكود. لاسترجاع شرح بالاسم المكتوب في رأس الكود اكتب <bdi dir="ltr">code: read_revalidation_lab.mjs</bdi> أو «كود:» مع الاسم الكامل. هذا يبحث رؤوس الكود المطابقة في النسخة، مش رابط تنزيل. البحث باسم ملف التدريب بدون بادئة يفحص روابط التنزيل، مش فهرس الموقع. للنسخ الحديثة، يمكنك طلب تنزيل الملف مباشرة من المحفوظات حتى مع اتصال. <bdi dir="ltr">Enter</bdi> بينقلك لأول نتيجة جاهزة. إذا ما في نتيجة جاهزة، بينقلك لإعادة الفحص أو مسح البحث بدون ما يشغّل الزر. اضغط مرة جديدة عشان تفتح النتيجة أو تشغّل الزر. و<bdi dir="ltr">Escape</bdi> بمسح البحث فقط. إذا فتحت درسًا أو أدوات حفظه أو فهرس الدورة من البحث، زر الرجوع في نفس التبويب بيرجعك لنفس البحث والترتيب إذا المتصفح حفظهم. وإذا فتحت «قراءة الدرس»، بترجع لنفس الزر إذا لسه موجود.
             </p>
             {savedTopics.length === 0 && readStatus === 'ready' && !loading && <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">حتى لو القائمة فاضية، ابحث باسم ملف معروف أو رقم موضوع لتشوف إرشادات الوصول له. نتيجة من الفهرس مش نسخة محفوظة.</p>}
             <p role="status" className="mt-2 text-sm text-[var(--text-muted)]">
               {!loading && <>
                 {`المعروض: ${matchedTopics.length} من ${savedTopics.length}${readStatus !== 'ready' ? ' · القائمة غير مكتملة' : ''}`}
-                {exampleTitleTerms !== null && <span className="mt-1 block leading-6">عناوين مطابقة من النسخ المتحقق منها: <bdi dir="ltr">{readableMatches.reduce((count,item) => count + matchingExamples(item.slug).length, 0)}</bdi>.</span>}
+                {(exampleTitleTerms !== null || exampleCodeQuery !== null) && <span className="mt-1 block leading-6">عناوين مطابقة من النسخ المتحقق منها: <bdi dir="ltr">{readableMatches.reduce((count,item) => count + matchingExamples(item.slug).length, 0)}</bdi>.</span>}
                 {searchTerm && readableMatches.length < matchedTopics.length &&
                   <span className="mt-1 block leading-6">{readableMatches.length === 0
                     ? 'في عناوين مطابقة من آخر بيانات محفوظة، بس ما في منها نسخة جاهزة للقراءة. أعد الفحص بدون مسح البحث؛ هذا مش دليل إن النسخ انحذفت.'
@@ -1062,7 +1064,10 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
             <p className="mt-2 text-sm leading-6 text-[var(--text-muted)]">البحث هون في نسخ هذا المتصفح، مش في فهرس الدورة. مسح البحث ما بحذف أي نسخة.</p>
             {exampleAddress && <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">ما لقينا عنوان القسم في نسخة متحقق منها هنا. قد يكون الدرس محفوظًا بإصدار ما فيه هذا العنوان أو يكون فحص النسخ غير مكتمل؛ ابحث باسم الدرس لقراءته، أو راجع فهرس أمثلة الموقع عند الاتصال.</p>}
             {exampleTitleTerms !== null && <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">{exampleTitleTerms.length ? 'ما لقينا عنوان مثال مطابق في فهارس النسخ المتحقق منها. ابحث بكلمات أخرى؛ نتائج الموقع الحالي ليست دليلًا على توفرها محليًا.' : 'اكتب كلمة من عنوان المثال بعد مثال:، مثل مثال: مختبر.'}</p>}
-            {queryFilename && !productionMaterial && <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">بحث اسم الملف يفحص روابط التنزيل في النسخ المتحقق منها. قد يكون الدرس محفوظًا بإصدار ما فيه هذا الملف؛ ابحث بعنوان الدرس إذا أردت قراءته.</p>}
+            {exampleCodeQuery && <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">{exampleCodeQuery.filename ? 'ما لقينا اسم الكود في رأس مثال له عنوان وفهرس متحقق منهما في النسخ المحلية. ممكن تكون النسخة أقدم أو الفحص غير مكتمل؛ لا نستنتج الاسم من الموقع.' : 'اكتب اسم ملف كود كاملًا بعد كود: أو code:، بدون مسار أو رابط.'}</p>}
+            {queryFilename && !productionMaterial && <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">بحث اسم الملف يفحص روابط التنزيل في النسخ المتحقق منها. قد يكون الدرس محفوظًا بإصدار ما فيه هذا الملف؛ ابحث بعنوان الدرس إذا أردت قراءته.
+              {savedExampleCodeQuery('code: '+queryFilename)?.filename && <button type="button" onClick={() => { setQuery('code: '+queryFilename); searchInput.current?.focus(); }} className="mt-1 inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2">ابحث عنه كاسم في رأس الكود</button>}
+            </p>}
             <button
               ref={noMatchReset}
               type="button"
@@ -1233,7 +1238,9 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
                     {verified && !!item.sizeBytes && <span>بيانات الدرس التقريبية: ~{Math.round(item.sizeBytes / 1024)} ك.ب</span>}
                   </div>
                   {matchedExamples.length > 0 && <div className="mt-2 rounded-lg border border-[var(--border-color)] p-2 text-xs leading-6 text-[var(--text-main)]">
-                    {matchedExamples.map(example => <p key={example.anchor} className="[overflow-wrap:anywhere]">عنوان مطابق في فهرس هذه النسخة المحفوظة: {example.label}.</p>)}
+                    {matchedExamples.map(example => <div key={example.anchor} className="[overflow-wrap:anywhere]"><p>عنوان مطابق في فهرس هذه النسخة المحفوظة: {example.label}.</p>
+                      {exampleCodeQuery?.filename && <p>اسم مطابق في رأس الكود: <bdi className="font-mono [overflow-wrap:anywhere]" dir="ltr">{exampleCodeQuery.filename}</bdi> · ليس رابط تنزيل.</p>}
+                    </div>)}
                     {isOnline && <p className="text-[var(--text-muted)]">القراءة مع اتصال قد تعرض نسخة الموقع. افصل الاتصال لفتح عنوان النسخة المحفوظة مباشرةً.</p>}
                   </div>}
                   {verified && trainingFile && <p className="mt-2 rounded-lg border border-[var(--border-color)] p-2 text-xs leading-6 text-[var(--text-main)]">

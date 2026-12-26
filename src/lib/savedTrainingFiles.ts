@@ -1,9 +1,10 @@
+import { codeFilenamesInHeader, isExampleCodeFilename } from './exampleCodeFilename';
 import { READER_ANCHORS, readerExampleIndexEntryId } from '@/src/lib/readerAnchors';
 import { normalizePastedFilename, matchRubricPrintFilename, normalizeTechnicalSearch } from '@/src/utils/searchUtils';
 
 export type SavedTrainingFile = { filename: string; anchor: string; kind?: 'diagram' | 'rubric' | 'rubric-print' | 'supplemental-example' };
 type SavedTrainingFileLink = SavedTrainingFile & { dataUrl: string };
-export type SavedReaderExample = { anchor: string; label: string };
+export type SavedReaderExample = { anchor: string; label: string; codeFilenames?: string[] };
 
 /** Accept only a canonical authored section address, not an arbitrary URL. */
 export function savedExampleAddress(input: string, origin?: string) {
@@ -27,6 +28,34 @@ export function matchSavedExampleTitles(terms: readonly string[], examples: read
     const label = normalizeTechnicalSearch(example.label);
     return terms.every(term => label.includes(term));
   });
+}
+
+/** Explicit mode so normal filenames still mean actual native downloads. */
+export function savedExampleCodeQuery(input:string):{filename:string|null}|null{
+  const match=input.trim().match(/^(?:كود|code)\s*[:：](.*)$/i);
+  if(!match)return null;
+  const filename=normalizePastedFilename(match[1]);
+  return {filename:filename&&isExampleCodeFilename(filename)?filename:null};
+}
+export function matchSavedExampleCode(filename:string|null,examples:readonly SavedReaderExample[]){
+  return filename?examples.filter(example=>example.codeFilenames?.includes(filename)):[];
+}
+
+/** Inspect a section's actual native cached code header and snippet. No
+ * current catalog data, body-text inference, or download controls involved. */
+function savedExampleCodeFilenames(heading:Element){
+  const region=heading.closest('[aria-labelledby="'+heading.id+'"]');
+  if(!region||!region.closest('.topic-authored-html')||
+     region.querySelectorAll(':is(h3,h4)[id][tabindex="-1"]').length!==1)return [];
+  const names=new Set<string>();
+  for(const header of region.querySelectorAll('.code-container > .code-header > .code-lang')){
+    if(header.closest('[hidden], [aria-hidden="true"], [inert]'))continue;
+    const container=header.closest('.code-container');
+    const code=container?.querySelectorAll('pre code');
+    if(!code||code.length!==1||!code[0].textContent?.trim()||code[0].closest('[hidden], [aria-hidden="true"], [inert]'))continue;
+    for(const name of codeFilenamesInHeader(header.textContent??''))names.add(name);
+  }
+  return [...names];
 }
 
 export type SavedCatalogTrainingFile = {
@@ -194,7 +223,10 @@ export function savedReaderMetadataFromHtml(html: string, slug: string) {
       || entry.closest('[hidden], [aria-hidden="true"], [inert]')
       || !entry.closest('details')?.querySelector('summary#' + READER_ANCHORS.exampleIndex)) continue;
     const label = heading.textContent?.replace(/\s+/g, ' ').trim();
-    if (label) examples.push({ anchor: id, label });
+    if (label) {
+      const codeFilenames=savedExampleCodeFilenames(heading);
+      examples.push({ anchor: id, label, ...(codeFilenames.length?{codeFilenames}:{}) });
+    }
   }
   // Only metadata; don't keep every cached data URL in the rendered UI state.
   const trainingFiles = savedTrainingFileLinks(template, slug).map(({ dataUrl: _dataUrl, ...file }) => file);

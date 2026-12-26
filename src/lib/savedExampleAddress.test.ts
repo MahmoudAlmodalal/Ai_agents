@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { savedExampleAddress, savedExampleTitleQuery, matchSavedExampleTitles } from './savedTrainingFiles';
+import { savedExampleAddress, savedExampleTitleQuery, matchSavedExampleTitles, savedExampleCodeQuery, matchSavedExampleCode } from './savedTrainingFiles';
 
 test('saved section query accepts only canonical authored heading addresses', () => {
   const origin='https://course.example';
@@ -29,4 +29,17 @@ test('explicit example title mode matches only actual cached labels with normali
   assert.deepEqual(matchSavedExampleTitles(['الرابط','الرمزي'],saved),[saved[0]]);
   assert.deepEqual(matchSavedExampleTitles(['secret'],saved),[]);
   assert.deepEqual(matchSavedExampleTitles([],saved),[]);
+});
+
+test('saved code lookup is explicit exact filename search and separate from download or title search',()=>{
+  for(const input of ['كود: sample.mjs','CODE： “SAMPLE.MJS”','code: «sample.mjs»،']){
+    assert.deepEqual(savedExampleCodeQuery(input),{filename:'sample.mjs'});
+  }
+  for(const input of ['sample.mjs','مثال: sample.mjs','/learn/srs#srs-trace-evidence-title'])assert.equal(savedExampleCodeQuery(input),null);
+  for(const input of ['code:','كود: folder/sample.mjs','كود: /sample.mjs','code: https://other.example/sample.mjs','code: sample.mjs.bak','code: sample','code: file.zip'])
+    assert.deepEqual(savedExampleCodeQuery(input),{filename:null});
+  const actual=[{anchor:'first',label:'First',codeFilenames:['sample.mjs']},{anchor:'second',label:'sample.mjs'},{anchor:'third',label:'Other',codeFilenames:['sample.mjs','other.py']}];
+  assert.deepEqual(matchSavedExampleCode('sample.mjs',actual),[actual[0],actual[2]]);
+  assert.deepEqual(matchSavedExampleCode('other.py',actual),[actual[2]]);
+  assert.deepEqual(matchSavedExampleCode(null,actual),[]);
 });

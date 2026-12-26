@@ -6347,3 +6347,121 @@ test('saved title search finds multiple verified cached examples and Back restor
   for(const item of slugs)expect(await activeBundle(page,item)).toEqual(originals[item]);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('saved code filename search reads the actual cached code header separately from download links',async({page,context})=>{
+  test.setTimeout(120000);
+  await page.setViewportSize({width:320,height:800});
+  const slug='frontend-backend-integration', anchor='api-read-revalidation-proof', name='read_revalidation_lab.mjs';
+  const path='/learn/'+slug+'#'+anchor;
+  const coreSlug='python-backend-foundation', coreName='quantity_lab.py';
+  for(const item of [slug,coreSlug]){
+    await page.goto('/learn/'+item);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+  }
+  const original=(await activeBundle(page,slug))!;
+  const coreOriginal=(await activeBundle(page,coreSlug))!;
+  expect(original.manifest.complete).toBe(true);
+  expect(coreOriginal.manifest.complete).toBe(true);
+  await page.goto('/saved');
+  const search=page.getByRole('searchbox',{name:'ابحث في الدروس المحفوظة'});
+  const cards=page.getByRole('region',{name:'المحفوظات المحلية'}).getByRole('article');
+  const link=page.locator('a[data-saved-offline-example-slug="'+slug+'"][href="'+path+'"]');
+  const result=page.locator('#saved-lesson-'+slug).locator('..');
+  await expect(cards).toHaveCount(2);
+  await search.fill(name);
+  await expect(cards).toHaveCount(0);
+  const convert=page.getByRole('button',{name:'ابحث عنه كاسم في رأس الكود',exact:true});
+  await convert.press('Enter');
+  await expect(search).toHaveValue('code: '+name);
+  await expect(cards).toHaveCount(1);
+  await expect(result).toContainText('اسم مطابق في رأس الكود:');
+  await expect(result).toContainText(name);
+  await expect(result).toContainText('ليس رابط تنزيل');
+  await expect(link).toHaveCount(0);
+  await expect(result).toContainText('افصل الاتصال لفتح عنوان النسخة المحفوظة مباشرةً');
+  await expect(page.locator('button[data-saved-training-download]')).toHaveCount(0);
+  await search.fill(coreName);
+  await expect(cards).toHaveCount(1);
+  await expect(page.locator('button[data-saved-training-download]')).toHaveCount(1);
+  await search.fill('code: '+coreName);
+  await expect(cards).toHaveCount(1);
+  await expect(page.locator('button[data-saved-training-download]')).toHaveCount(0);
+  await expect(page.locator('#saved-lesson-'+coreSlug).locator('..')).toContainText('اسم مطابق في رأس الكود:');
+  for(const invalid of ['code: folder/'+name,'كود: https://other.invalid/'+name,'code:','كود: unlisted.mjs']){
+    await search.fill(invalid);
+    await expect(cards).toHaveCount(0);
+    await expect(link).toHaveCount(0);
+  }
+
+  await context.addInitScript(()=>Object.defineProperty(navigator,'onLine',{configurable:true,value:false}));
+  await context.setOffline(true);
+  await disableHttpCache(context,page);
+  expect((await page.reload())?.fromServiceWorker()).toBe(true);
+  const query='كود: “READ_REVALIDATION_LAB.MJS”';
+  await search.fill(query);
+  await expect(link).toHaveCount(1);
+  await search.press('Enter');
+  await expect(link).toBeFocused();
+  expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  const [response]=await Promise.all([
+    page.waitForResponse(r=>r.request().isNavigationRequest()&&new URL(r.url()).pathname==='/learn/'+slug),
+    link.press('Enter'),
+  ]);
+  expect(response.fromServiceWorker()).toBe(true);
+  await expect(page).toHaveURL(path);
+  await expect(page.locator('#'+anchor)).toBeFocused();
+  await expect(page.locator('#'+anchor).locator('..').locator('.code-header .code-lang')).toContainText(name);
+  await page.goBack();
+  await expect(search).toHaveValue(query);
+  await expect(link).toBeFocused();
+
+  // Change only the true cached header. The current lesson catalog and
+  // cached learning payload still contain the original name, so a hit
+  // for the original name would indicate an unsupported inference.
+  const oldLabel='JavaScript · '+name+' · HTTP محلي';
+  const alternate='older_read_lab.mjs';
+  const originalHtml=await page.evaluate(async({cacheName,slug,oldLabel,name,alternate})=>{
+    const cache=await caches.open(cacheName);
+    const url=new URL('/learn/'+slug,location.origin).href;
+    const saved=await cache.match(url);
+    if(!saved)throw Error('missing saved HTML');
+    const html=await saved.text();
+    const exact='<span class="code-lang">'+oldLabel+'</span>';
+    const changed=html.replace(exact,exact.replace(name,alternate));
+    if(changed===html)throw Error('native header fixture absent');
+    await cache.put(url,new Response(changed,{headers:{'Content-Type':'text/html; charset=utf-8'}}));
+    return html;
+  },{cacheName:original.pointer.cacheName,slug,oldLabel,name,alternate});
+  expect((await page.reload())?.fromServiceWorker()).toBe(true);
+  await search.fill(query);
+  await expect(cards).toHaveCount(0);
+  await expect(link).toHaveCount(0);
+  await expect(page.getByText(/ما لقينا اسم الكود في رأس مثال/)).toBeVisible();
+  await search.fill('code: '+alternate);
+  await expect(link).toHaveCount(1);
+  await expect(result).toContainText(alternate);
+  await page.evaluate(async({cacheName,slug,oldLabel,html})=>{
+    const cache=await caches.open(cacheName);
+    const exact='<span class="code-lang">'+oldLabel+'</span>';
+    const changed=html.replace(exact,exact.replace('<span','<span hidden'));
+    if(changed===html)throw Error('hidden header fixture absent');
+    await cache.put(new URL('/learn/'+slug,location.origin).href,new Response(changed,{headers:{'Content-Type':'text/html; charset=utf-8'}}));
+  },{cacheName:original.pointer.cacheName,slug,oldLabel,html:originalHtml});
+  expect((await page.reload())?.fromServiceWorker()).toBe(true);
+  await search.fill(query);
+  await expect(link).toHaveCount(0);
+  await search.fill('مثال: 304');
+  await expect(link).toHaveCount(1); // actual native heading still readable, just not by hidden code name
+  await page.evaluate(async({cacheName,slug,html})=>{
+    const cache=await caches.open(cacheName);
+    await cache.put(new URL('/learn/'+slug,location.origin).href,new Response(html,{headers:{'Content-Type':'text/html; charset=utf-8'}}));
+  },{cacheName:original.pointer.cacheName,slug,html:originalHtml});
+  expect((await page.reload())?.fromServiceWorker()).toBe(true);
+  await search.fill(query);
+  await expect(link).toHaveCount(1);
+  expect(await activeBundle(page,slug)).toEqual(original);
+  expect(await activeBundle(page,coreSlug)).toEqual(coreOriginal);
+  expect(await page.evaluate(slug=>localStorage.getItem('ai-agents-reader-place-v1:'+slug),slug)).toBeNull();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+});

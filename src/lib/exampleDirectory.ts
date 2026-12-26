@@ -1,5 +1,6 @@
 import type {TopicItem} from '@/src/types/topic';
 import {authoredHeadingSections} from './readerPlace';
+import {codeFilenamesInHeader} from './exampleCodeFilename';
 import {normalizePastedFilename,normalizeTechnicalSearch,normalizeTopicNumber,parseTopicNumberQuery,stripHtml} from '@/src/utils/searchUtils';
 
 export const EXAMPLE_DIRECTORY_PATH='/learn/examples';
@@ -24,9 +25,7 @@ function exampleCodeFilenames(html:string,anchor:string):string[]{
   if(/<h[34]\b[^>]*\sid=/i.test(content)||!/<pre\b[^>]*>\s*<code\b/i.test(content))return [];
   const names=new Set<string>();
   for(const match of content.matchAll(/<div\b[^>]*\sclass=["']code-header["'][^>]*>\s*<span\b[^>]*\sclass=["']code-lang["'][^>]*>([\s\S]*?)<\/span\s*>/gi)){
-    for(const segment of stripHtml(match[1]).split('·').map(value=>value.trim())){
-      if(/^[a-z0-9][a-z0-9_-]{0,79}\.(?:py|mjs|cjs|js|jsx|ts|tsx|sh|html|css|sql|json|yaml|yml)$/.test(segment))names.add(segment);
-    }
+    for(const name of codeFilenamesInHeader(stripHtml(match[1])))names.add(name);
   }
   return [...names];
 }
