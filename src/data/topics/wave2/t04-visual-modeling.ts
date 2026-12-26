@@ -212,6 +212,49 @@ export const topic07Html = `
     <!-- reader-example-return:mermaid-meaning-review-example -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="mermaid-node-identity-proof">
+    <h4 id="mermaid-node-identity-proof" class="text-lg font-black">تجربة Mermaid: نفس المعرّف، هل هما عقدتان؟</h4>
+    <p class="mt-2 leading-7">في رحلة تدريبية مستقلة، الطالب يراجع مسودته ثم يرسل الطلب، والمسؤول يراجع الطلب المرسل ثم يسجل قراره. المراجعتان عمليتان مختلفتان. في Mermaid معرّف العقدة (مثل <bdi dir="ltr">Review</bdi>) غير النص داخل الشكل. إذا تكرر المعرّف في flowchart فهو مرجع للعقدة نفسها؛ وإذا عُرّف نصها أكثر من مرة، يستخدم المحرك النص الأخير.</p>
+    <p class="mt-2 leading-7">انسخ كل مقطع على حدة إلى محرّر Mermaid محلي مثبت مسبقًا. قبل المعاينة توقّع عدد العقد ومسار الأسهم من الفتح إلى تسجيل القرار. لا يوجد ملف تنزيل مستقل أو تشغيل تلقائي لهذين المقطعين؛ لا تضع مخططات مشروعك الخاصة في محرّر خارجي دون إذن.</p>
+    <div class="mt-3 space-y-4">
+      <div class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <h5 class="font-bold">أ. مراجعتان بنفس المعرّف</h5>
+        <div class="code-container my-2" dir="ltr">
+          <div class="code-header"><span class="code-lang">Mermaid · A · repeated node ID</span><button class="copy-btn" type="button" aria-label="نسخ مخطط المعرّف المكرر">نسخ</button></div>
+          <pre class="code-content"><code>flowchart TD
+    Open["فتح المسودة"] --&gt; Review["مراجعة الطالب"]
+    Review --&gt; Submit["إرسال الطلب"]
+    Submit --&gt; Review["مراجعة المسؤول"]
+    Review --&gt; Record["تسجيل القرار"]</code></pre>
+        </div>
+        <p class="text-sm leading-7">هل ترى صندوقين للمراجعة أم صندوقًا واحدًا؟ لو اتبعت سهم <bdi dir="ltr">Review → Record</bdi> مباشرة بعد فتح المسودة، وين ذهبت خطوة الإرسال؟</p>
+      </div>
+      <div class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <h5 class="font-bold">ب. معرّف مستقل لكل مراجعة</h5>
+        <div class="code-container my-2" dir="ltr">
+          <div class="code-header"><span class="code-lang">Mermaid · B · distinct node IDs</span><button class="copy-btn" type="button" aria-label="نسخ مخطط المعرّفات المستقلة">نسخ</button></div>
+          <pre class="code-content"><code>flowchart TD
+    Open["فتح المسودة"] --&gt; StudentReview["مراجعة الطالب"]
+    StudentReview --&gt; Submit["إرسال الطلب"]
+    Submit --&gt; StaffReview["مراجعة المسؤول"]
+    StaffReview --&gt; Record["تسجيل القرار"]</code></pre>
+        </div>
+        <p class="text-sm leading-7">نفس ترتيب القرارات المطلوب، لكن <bdi dir="ltr">StudentReview</bdi> و<bdi dir="ltr">StaffReview</bdi> عقدتان، وكل سهم يشير للمعرّف المقصود.</p>
+      </div>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف الفرق في العقد والمسار</summary>
+      <ul class="mt-2 space-y-2 text-sm leading-7">
+        <li><strong>أ:</strong> أربع عقد وأربعة أسهم. نص <bdi dir="ltr">Review</bdi> الأخير «مراجعة المسؤول». يظهر مسار من الفتح إلى القرار دون الإرسال، وتظهر حلقة غير مقصودة بين المراجعة والإرسال.</li>
+        <li><strong>ب:</strong> خمس عقد وأربعة أسهم. لا يصل المسار إلى تسجيل القرار إلا بعد المرور بالإرسال ومراجعة المسؤول في الرسم. عدد الأسهم وحده لم يكشف الخلل.</li>
+      </ul>
+      <p class="mt-2 leading-7">جرّب في نسخة ب جعل نص العقدتين «مراجعة» مع إبقاء معرّفيهما المختلفين: ستبقيان عقدتين، لكن وضوح الدور للإنسان يقل. أعد النصوص، ثم غيّر كل ظهور لـ <bdi dir="ltr">StaffReview</bdi> إلى <bdi dir="ltr">StudentReview</bdi> لترى الدمج. لا يكفي فصل المعرّفات أيضًا إذا أضفت سهمًا يتجاوز الإرسال.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/diagrams/README.md</code></bdi> اكتب معرّفًا ثابتًا لكل خطوة من المصدر، واستخدم المعرّف نفسه فقط حين تقصد الرجوع إلى العقدة نفسها. سجّل عدد العقد والمسارات الفعلية وتوافقها مع المصدر، لا المعاينة وحدها. راجع <a href="https://mermaid.js.org/syntax/flowchart.html" class="inline-flex min-h-[44px] items-center font-bold underline">توثيق Mermaid Flowchart: اسم العقدة ونصها</a>. نجاح التصيير لا يثبت تنفيذ رحلة أو صلاحيات الطالب والمسؤول أو حفظ طلب.</p>
+    <p class="mt-2"><a href="#mermaid-meaning-review-example" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع لفرق الصياغة والمعنى</a> · <a href="/learn/user-flow-modeling#user-flow-review-loop-proof" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع مثال الرجوع المقصود للتعديل</a></p>
+    <!-- reader-example-return:mermaid-node-identity-proof -->
+  </section>
+
   <!-- 5. Online Testing with Mermaid Live -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">5. بيئة التجربة: محرّر Mermaid Live</h3>
@@ -737,7 +780,7 @@ export const t04Entries: TopicItem[] = [
     contentTypes: ['diagram', 'prompt', 'code', 'checklist'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 2,
+    codeSnippetCount: 4,
     checklistCount: 5,
     readingTimeMinutes: calculateReadingTime(topic07Html),
     htmlContent: topic07Html,

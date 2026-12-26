@@ -2650,7 +2650,7 @@ test.describe('production offline bundles', () => {
     expect(await readFile(await download.path(), 'utf8')).toBe(await section.locator('pre code').nth(2).textContent());
     await section.locator('summary').press('Enter');
     await expect(section.locator('details')).toContainText('هذا لا يثبت وجود حجز فعلي');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', String(getTopicLearningContent(slug)!.contentVersion));
     expect(await fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   });
 
