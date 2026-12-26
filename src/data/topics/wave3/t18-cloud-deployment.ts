@@ -291,6 +291,106 @@ try {
     <!-- reader-example-return:netlify-deploy-identity-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="netlify-deep-route-proof">
+    <h4 id="netlify-deep-route-proof" class="text-lg font-black">مختبر المسارات: الرابط أعطى 200، بس هل هذه الصفحة المطلوبة؟</h4>
+    <p class="mt-2 leading-7">إعادة كتابة المسار (rewrite) قد تُرجع محتوى آخر مع بقاء عنوان المتصفح كما هو، بخلاف redirect الذي يوجّه المتصفح إلى عنوان جديد. قاعدة شاملة لإرجاع index.html قد تكون مناسبة لتطبيق SPA عندما يعالج موجّه العميل المسارات، لكنها ليست إصلاحًا عامًا لمشروع Next.js/OpenNext. قد تحجب مسار الخادم، أو تعيد HTML بدل ملف JavaScript أو JSON عند غياب المسار. نجاح رمز 200 لا يحسم ذلك.</p>
+    <p class="mt-2 leading-7">مشروع تدريب يتوقع صفحة مستقلّة للمعدّة CAM-01، وملف JavaScript موجودًا، وAPI يعيد JSON؛ CAM-99 غير موجودة. انسخ <bdi dir="ltr"><code>deep_route_lab.mjs</code></bdi> وشغّل <code dir="ltr">node deep_route_lab.mjs</code> (Node.js 22+). نستخدم خادم HTTP بالذاكرة على loopback ومنفذ تلقائي. سياسة wide تخدم الملفات المعروفة أولًا ثم ترجع الصفحة الرئيسية لكل المسارات الباقية؛ scoped تطابق المسارات المعروفة وتحافظ على خطأ المسار وفق نوعه. لا نحاكي كل قواعد Netlify أو موجّه Next، ولا نفتح مشروعًا أو نطاقًا فعليًا.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">JavaScript · deep_route_lab.mjs · HTTP محلي</span><button class="copy-btn" type="button" aria-label="نسخ مختبر المسار العميق">نسخ</button></div>
+      <pre class="code-content"><code>import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { once } from "node:events";
+
+const HTML = "text/html; charset=utf-8";
+const JS = "text/javascript; charset=utf-8";
+const JSON_TYPE = "application/json";
+const TEXT = "text/plain; charset=utf-8";
+const home = "&lt;h1&gt;BorrowHub home&lt;/h1&gt;";
+const details = "&lt;h1&gt;Equipment CAM-01&lt;/h1&gt;";
+const absent = "&lt;h1&gt;Page not found&lt;/h1&gt;";
+const script = 'export const revision = "A";';
+let wide = true;
+
+function respond(res, status, type, body) {
+  res.writeHead(status, {
+    "Content-Type": type, "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+  });
+  res.end(body);
+}
+
+// Local model only; not a Netlify or multi-route SPA implementation.
+const server = createServer((req, res) =&gt; {
+  const path = new URL(req.url, "http://fixture.invalid").pathname;
+  if (req.method !== "GET") return respond(res, 405, TEXT, "GET only");
+  if (path === "/") return respond(res, 200, HTML, home);
+  if (path === "/assets/app.js") return respond(res, 200, JS, script);
+  if (wide) return respond(res, 200, HTML, home);
+  if (path === "/equipment/CAM-01") return respond(res, 200, HTML, details);
+  if (path === "/api/equipment/CAM-01") {
+    return respond(res, 200, JSON_TYPE, '{"id":"CAM-01"}');
+  }
+  if (path.startsWith("/api/")) {
+    return respond(res, 404, JSON_TYPE, '{"error":"not found"}');
+  }
+  if (path.startsWith("/assets/")) {
+    return respond(res, 404, TEXT, "asset not found");
+  }
+  return respond(res, 404, HTML, absent);
+});
+server.listen(0, "127.0.0.1");
+await once(server, "listening");
+const base = "http://127.0.0.1:" + server.address().port;
+
+const rows = [
+  ["/", [200, HTML, home], [200, HTML, home]],
+  ["/equipment/CAM-01?lang=ar", [200, HTML, home], [200, HTML, details]],
+  ["/equipment/CAM-99", [200, HTML, home], [404, HTML, absent]],
+  ["/assets/app.js", [200, JS, script], [200, JS, script]],
+  ["/assets/missing.js", [200, HTML, home], [404, TEXT, "asset not found"]],
+  ["/api/equipment/CAM-01", [200, HTML, home], [200, JSON_TYPE, '{"id":"CAM-01"}']],
+  ["/api/equipment/CAM-99", [200, HTML, home], [404, JSON_TYPE, '{"error":"not found"}']],
+  ["/unknown", [200, HTML, home], [404, HTML, absent]],
+];
+
+try {
+  for (const policy of ["wide", "scoped"]) {
+    wide = policy === "wide";
+    for (const [path, broad, scoped] of rows) {
+      const response = await fetch(base + path, {
+        redirect: "error", signal: AbortSignal.timeout(5000),
+      });
+      assert.equal(response.url, base + path);
+      assert.equal(response.redirected, false);
+      const actual = [
+        response.status, response.headers.get("content-type"),
+        await response.text(),
+      ];
+      assert.deepEqual(actual, wide ? broad : scoped, policy + " " + path);
+      console.log(policy, path, actual[0], actual[1].split(";")[0], actual[2]);
+    }
+  }
+  console.log("16 exact local responses; provider and SPA rendering NOT RUN");
+} finally {
+  await new Promise((resolve, reject) =&gt; {
+    server.close(error =&gt; error ? reject(error) : resolve());
+  });
+}</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm leading-7">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold">شو يفيدنا مقارنة الحالة والنوع والمحتوى؟</summary>
+      <ul class="list-disc ps-5 space-y-2">
+        <li>المسار <bdi dir="ltr">/equipment/CAM-01?lang=ar</bdi>: في الحالتين 200 وHTML والعنوان نفسه بلا redirect، لكن wide ترجع اسم الصفحة الرئيسية، وscoped ترجع المعرف CAM-01.</li>
+        <li>المعدّة CAM-99 والمسار المجهول: wide ترجع الصفحة الرئيسية بحالة 200؛ scoped تحافظ على 404 وصفحة مفقودة.</li>
+        <li>app.js الموجود: 200 ومحتوى JavaScript نفسه في الحالتين. missing.js المفقود: wide ترجع HTML مع 200، وscoped ترجع نص خطأ مع 404.</li>
+        <li>API المطلوب: wide ترجع HTML بدل JSON؛ scoped تعيد JSON مع المعرّف الصحيح للموجود و404 JSON للمفقود. هذه استجابات اصطناعية وليست اختبار حفظ أو صلاحيات.</li>
+      </ul>
+      <p class="mt-2">سجّل المخرجات الست عشرة الفعلية وقارن عنوان الطلب ونوع المحتوى ورمزه وهوية المورد. إذا كان مشروعك SPA، قد تكون استجابة shell من HTML متوقعة لصفحة صحيحة؛ يلزم بعدها اختبار موجّه العميل والمحتوى الذي يظهر بعد تحميل JavaScript، وليس فرض 404 على كل مسار عميل. هذا المختبر لا يشغّل SPA أو Next.js حقيقيًا.</p>
+    </details>
+    <p class="mt-3 leading-7">في نشر Netlify المأذون، اختبر فتح مسار داخلي مباشرة ثم تحديث الصفحة في جلسة جديدة، وقارن العنوان والعنصر الظاهر وطلبات الملفات وAPI في Network، وافحص مسارًا غير موجود. قبل أي تعديل افهم ترتيب قواعد التوجيه ومجلد النشر وما يولّده محوّل الإطار؛ لا تنسخ قاعدة شاملة أو تفرض 200 لإخفاء 404. وثّق هوية النشر ونتيجة كل فحص. لا يثبت هذا النموذج عمل Netlify أو CDN أو DNS أو صلاحية خدمات مشروعك. <a href="https://docs.netlify.com/manage/routing/redirects/rewrites-proxies/" class="underline">مرجع Netlify لإعادة الكتابة</a> · <a href="https://docs.netlify.com/build/frameworks/framework-setup-guides/nextjs/overview/" class="underline">دليل إطار Next.js على Netlify</a> · <a href="#netlify-deploy-identity-proof" class="inline-flex min-h-[44px] items-center underline">ارجع لفحص هوية النشر</a>.</p>
+    <!-- reader-example-return:netlify-deep-route-proof -->
+  </section>
+
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">3. اضبط المتغيرات من إعدادات البيئة</h3>
     <p class="leading-8 text-[var(--text-muted)]">أضف المتغيرات التي يحتاجها بناء الواجهة في لوحة المشروع أو إعداد Netlify المناسب، واختر سياق البناء مثل Production أو Deploy Preview. إن غيّرت قيمة، أنشئ build جديداً ليتضمن الإعداد الجديد. متغيرات Next.js التي تبدأ بـ <code>NEXT_PUBLIC_</code> قد تُضمّن في كود المتصفح؛ لا تضع فيها كلمة مرور أو رمزاً خاصاً. خزّن أسرار API في إعدادات Backend، واتبع وثائق Netlify الحالية لمعرفة أي المتغيرات تُستخدم وقت البناء وأيها عند تشغيل وظائف الخادم.</p>
@@ -905,7 +1005,7 @@ export const t18Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist'],
     diagramCount: 0,
     promptCount: 0,
-    codeSnippetCount: 2,
+    codeSnippetCount: 3,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic53NetlifyHtml),
     htmlContent: topic53NetlifyHtml,
