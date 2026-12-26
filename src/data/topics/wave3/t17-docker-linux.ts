@@ -952,6 +952,81 @@ print("Sequential local files only; live service reload NOT RUN")</code></pre>
     <p class="leading-7 text-[var(--text-muted)]">إذا احتاج مشروعك رفع ملفات، افصل التخزين الدائم عن مجلد الكود. لا تجعل التطبيق يكتب إلى كل مسارات النظام. قد توفر المنصة المُدارة تخزينًا خارجيًا؛ تحقق من سياستها بدل الاعتماد على قرص مؤقت.</p>
   </div>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="linux-process-env-proof">
+    <h4 id="linux-process-env-proof" class="text-lg font-black">مختبر Linux: إعداد التشغيل تغيّر، هل وصل للعمّال الموجودين؟</h4>
+    <p class="mt-2 leading-7">لو غيّرت إعدادًا عند مشغّل التطبيق، لا تفترض أن كل عملية كانت تعمل قبله حصلت تلقائيًا على القيمة الجديدة. العملية الجديدة تُنشأ ببيئة تشغيل معينة، ويمكنها تغيير بيئتها الخاصة؛ تعديل قاموس إعدادات المشغّل بعد بدء عملية لا يُعيد حقن قيمها. هذا مختلف عن ملف إعداد على القرص، الذي قد يعيد التطبيق قراءته إذا صُمم لذلك.</p>
+    <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>linux_env_snapshot.py</code></bdi> وشغّل <code dir="ltr">python linux_env_snapshot.py</code> باستخدام Python 3.11+ على Linux (دون <code dir="ltr">-O</code>). المشغّل يمرر قاموسًا اصطناعيًا فيه مفتاح واحد، وليس نسخة من البيئة الحقيقية. نبدأ عملية A تنتظر مدخلًا من البرنامج، ثم نغيّر القاموس إلى B ونبدأ أخرى ونسمح للأولى أن تقرأ قيمتها. لا نستخدم sleep للتنبؤ بالترتيب؛ القراءة لا تحصل قبل أن نبعث المدخل عبر pipe. لا نطبع متغيرات جهازك أو نعدّل خدمة أو نقرأ ملف .env.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · linux_env_snapshot.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر بيئة العملية">نسخ</button></div>
+      <pre class="code-content"><code>import json
+import subprocess
+import sys
+
+if not sys.platform.startswith("linux"):
+    raise SystemExit("NOT RUN: use a Linux training environment")
+
+# Only this synthetic key is supplied/read, never the real environment.
+KEY = "LAB_REVISION"
+worker = (
+    "import os, sys, json; "
+    "sys.stdin.readline(); "
+    "print(json.dumps(os.getenv('LAB_REVISION')))"
+)
+command = [sys.executable, "-I", "-c", worker]
+
+
+def read_new(values):
+    result = subprocess.run(
+        command, env=values, input="read",
+        text=True, capture_output=True, timeout=5, check=True,
+    )
+    assert result.stderr == ""
+    return json.loads(result.stdout)
+
+
+launch = {KEY: "REV-A"}
+old = subprocess.Popen(
+    command, env=launch, stdin=subprocess.PIPE,
+    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+)
+try:
+    # Change the launch configuration before allowing the old child to read.
+    launch[KEY] = "REV-B"
+    current = read_new(launch)
+    out, err = old.communicate("read", timeout=5)
+    assert old.returncode == 0 and err == ""
+    previous = json.loads(out)
+    assert (previous, current) == ("REV-A", "REV-B")
+finally:
+    if old.poll() is None:
+        old.kill()  # Only the synthetic process created above.
+        old.communicate()
+
+launch[KEY] = ""
+blank = read_new(launch)
+del launch[KEY]
+missing = read_new(launch)
+assert blank == "" and missing is None
+
+print("old process:", previous)
+print("new process:", current)
+print("explicit empty:", json.dumps(blank))
+print("absent:", json.dumps(missing))
+print("Local Python processes only; service reload NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm leading-7">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold">أي قيمة قرأتها كل عملية؟</summary>
+      <pre dir="ltr" class="whitespace-pre-wrap break-words text-left text-sm leading-6" aria-label="نتائج بيئة العملية المتوقعة">old process: REV-A
+new process: REV-B
+explicit empty: ""
+absent: null
+Local Python processes only; service reload NOT RUN</pre>
+      <p class="mt-2 leading-7">حتى لو قرأت العملية القديمة بعد بدء الجديدة، تبقى القيمة A في هذه التجربة. في العملية الثالثة المفتاح موجود بقيمة نصية فارغة؛ في الرابعة المفتاح غير موجود و Python تعيد None، ممثلة بـ JSON null. لا تعتبر الفراغ نجاحًا لمجرد وجود المفتاح، ولا تدمج الحالتين في التقرير إذا كانت متطلبات مشروعك تفرّق بينهما.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/LINUX_RUNTIME_NOTES.md</code></bdi> سجّل إصدار الإعداد غير السري المتوقع، وهوية العمليات التي تحققت منها، وطريقة إدخال الإعداد. عند تغيير إعداد نشر حقيقي، ابحث عن آلية إعادة تحميل أو استبدال عمليات موثقة ومصرّح بها، ثم تحقق من إصدار الإعداد عند كل عامل ومن رحلات التطبيق وفق خطة التشغيل. لا تطبع الأسرار ولا تفترض أن عاملاً واحدًا محدث يعني أن البقية محدثة. لا يختبر هذا المثال systemd أو Docker أو توزيع الطلبات أو إعادة تحميل تطبيق حي. <a href="https://docs.python.org/3.12/library/subprocess.html#subprocess.run" class="underline">مرجع Python: بيئة العملية الجديدة</a> · <a href="#linux-open-config-proof" class="inline-flex min-h-[44px] items-center underline">راجع الفرق مع ملف الإعداد المفتوح</a>.</p>
+    <!-- reader-example-return:linux-process-env-proof -->
+  </section>
+
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. التطبيق على مسار مشروعك</h3>
     <ol class="list-decimal list-inside space-y-2 text-sm sm:text-base leading-7 text-[var(--text-muted)] pr-4">
@@ -1050,7 +1125,7 @@ export const t17Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 0,
     promptCount: 1,
-    codeSnippetCount: 8,
+    codeSnippetCount: 9,
     checklistCount: 7,
     readingTimeMinutes: calculateReadingTime(topic51LinuxHtml),
     htmlContent: topic51LinuxHtml,
