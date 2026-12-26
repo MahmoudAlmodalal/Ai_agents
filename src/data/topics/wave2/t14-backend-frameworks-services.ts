@@ -1232,6 +1232,101 @@ for mode, expected in [
     <!-- reader-example-return:auth-cache-scope-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="auth-response-fields-proof">
+    <h4 id="auth-response-fields-proof" class="text-lg font-black">مختبر: مسموح أقرأ طلبي، هل لازم يرجع الخادم كل حقوله؟</h4>
+    <p class="mt-2 leading-7">في عينة BorrowHub وهمية، الطالب A يقرأ طلبه فقط، والموظف يقرأ طلبات قسمه فقط. في سجل الطلب معلومات أساسية للطالب، وحالة مراجعة إضافية للموظف، وملاحظات داخلية لا يحتاجها أي منهما في رد هذا المسار. إذن قراءة السجل شيء، وإذن قراءة حقوله شيء آخر. إخفاء حقل في الشاشة بعد إرساله للمتصفح لا يحميه.</p>
+    <p class="mt-2 leading-7">قبل التشغيل توقّع: إذا عاد <bdi dir="ltr">200</bdi> في النسختين، كيف نفرّق بينهما؟ ماذا يحصل عندما يضيف الفريق حقلًا داخليًا جديدًا داخل الطلب أو داخل كائن المعدّات المتداخل؟</p>
+    <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>response_fields_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python response_fields_lab.py</code></bdi> دون <bdi dir="ltr"><code>-O</code></bdi> (Python 3.11+). يعتمد هوية ودورًا وقسمًا اصطناعيًا بعد مرحلة التحقق المفترضة، وينتج بايتات JSON فعلية من قواميس محلية؛ لا يوجد HTTP أو حسابات أو قاعدة بيانات أو أسرار.</p>
+    <div class="code-container my-4" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · response_fields_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر صلاحيات حقول الاستجابة">نسخ الكود</button></div>
+      <pre class="code-content"><code>import copy
+import json
+
+record = {
+    "id": "R-A", "owner": "A", "department": "Lab-1",
+    "state": "pending", "review_state": "awaiting-review",
+    "internal_note": "synthetic review note",
+    "equipment": {
+        "id": "E-1", "title": "Training kit",
+        "internal_tag": "synthetic internal tag",
+    },
+}
+
+def read(actor, requested_id, row, mode):
+    # Synthetic identity already established upstream; no real credentials.
+    if actor is None:
+        return 401, b'{"error":"unauthenticated"}'
+    can_read = (
+        actor["role"] == "student" and actor["id"] == row["owner"]
+        or actor["role"] == "staff" and actor["department"] == row["department"]
+    )
+    if requested_id != row["id"] or not can_read:
+        return 404, b'{"error":"not_found"}'
+
+    if mode == "whole-record":
+        result = row  # Deliberately wrong: the whole persistence record.
+    else:
+        result = {
+            "id": row["id"], "state": row["state"],
+            "equipment": {
+                "id": row["equipment"]["id"],
+                "title": row["equipment"]["title"],
+            },
+        }
+        if actor["role"] == "staff":
+            result["review_state"] = row["review_state"]
+    return 200, json.dumps(result, sort_keys=True).encode("utf-8")
+
+a = {"role": "student", "id": "A"}
+b = {"role": "student", "id": "B"}
+staff = {"role": "staff", "department": "Lab-1"}
+other_staff = {"role": "staff", "department": "Lab-2"}
+student_view = {
+    "id": "R-A", "state": "pending",
+    "equipment": {"id": "E-1", "title": "Training kit"},
+}
+staff_view = {**student_view, "review_state": "awaiting-review"}
+
+status, raw = read(a, "R-A", record, "whole-record")
+assert status == 200 and json.loads(raw) == record
+assert "internal_note" in json.loads(raw)
+assert "internal_tag" in json.loads(raw)["equipment"]
+print("Whole record: 200, extra top-level and nested fields exposed")
+
+before = copy.deepcopy(record)
+for actor, expected in [(a, student_view), (staff, staff_view)]:
+    status, raw = read(actor, "R-A", record, "allowlist")
+    assert status == 200 and json.loads(raw) == expected
+assert record == before
+print("Allowlist: student 200; staff 200 with review_state only")
+
+# Newly introduced fields must not silently become part of the API.
+record["future_internal_flag"] = "synthetic"
+record["equipment"]["future_internal_flag"] = "synthetic"
+for actor, expected in [(a, student_view), (staff, staff_view)]:
+    assert json.loads(read(actor, "R-A", record, "allowlist")[1]) == expected
+print("New fields: both response shapes unchanged")
+
+missing = read(a, "R-X", record, "allowlist")
+assert missing == (404, b'{"error":"not_found"}')
+assert read(b, "R-A", record, "allowlist") == missing
+assert read(other_staff, "R-A", record, "allowlist") == missing
+assert read(None, "R-A", record, "allowlist") == (401, b'{"error":"unauthenticated"}')
+print("Denied: other student, other department and missing 404; anonymous 401")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف ليش الاستجابة 200 مش دليل كافٍ</summary>
+      <ol class="mt-3 grid gap-2 text-sm leading-7">
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>إرجاع السجل الكامل (خلل متعمد):</strong> تحقق إذن الطالب لطلبه، لكن JSON يحتوي <bdi dir="ltr">internal_note</bdi> وكذلك <bdi dir="ltr">equipment.internal_tag</bdi>. مجرد إخفائهما من الشاشة لا يغيّر الرد.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>حقول محددة صراحة:</strong> رد الطالب يحتوي المعرّف والحالة ومعرّف المعدّة وعنوانها. الموظف ضمن القسم نفسه يرى <bdi dir="ltr">review_state</bdi> أيضًا. لا ترجع كائن المعدّة كاملًا ضمن الحقول المسموحة؛ حدّد حقوله المتداخلة.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>عند تطور النموذج:</strong> إضافة <bdi dir="ltr">future_internal_flag</bdi> على مستويين لا تغيّر شكل الرد. الاختبار يفك JSON ويقارن البنية والقيم كاملة، وليس عدد المفاتيح أو رمز الحالة فقط.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>خارج النطاق:</strong> في العقد التدريبي المختار، الطالب غير المالك والموظف خارج القسم والطلب غير الموجود يرجعون نفس رمز وجسم 404؛ المجهول يرجع 401. لا يثبت تماثل الجسم عدم كشف الوجود عبر التوقيت أو السجلات.</li>
+      </ol>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/AUTH_PERMISSIONS_SPEC.md</code></bdi> اربط حقول الرد المسموحة لكل دور ومسار بمصدرها من SRS، ثم افحص JSON الحقيقي في <bdi dir="ltr"><code>tests/test_auth_permissions.py</code></bdi> لحسابات تدريبية مأذونة. قارن الشكل والقيم والحقول المتداخلة، واختبر حقلًا داخليًا اصطناعيًا أضيف إلى النموذج. استعمل serializer أو response schema صريحًا في إطارك، وافصل صلاحيات القراءة عن صلاحيات الكتابة. هذه العينة اختبار تحويل محلي لا يثبت تطبيق serializer أو JWT أو حماية HTTP أو سلامة الإنتاج. <a href="#auth-scoped-pages-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع نطاق السجلات والعدد الكلي</a>.</p>
+    <!-- reader-example-return:auth-response-fields-proof -->
+  </section>
+
   <!-- 5. Case Study Boundary Note -->
   <div class="callout info my-6">
     <div class="callout-header">
@@ -2103,7 +2198,7 @@ export const t14Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt', 'diagram'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 4,
+    codeSnippetCount: 5,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic43AuthPermissionsHtml),
     htmlContent: topic43AuthPermissionsHtml,

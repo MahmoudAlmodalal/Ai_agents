@@ -103,7 +103,7 @@ export const TOPIC_DRAFTS_GROUP_B_14: Record<string, TopicDraft> = {
     objectives: ['فرّق authentication عن authorization وارسم الصلاحيات من SRS.', 'اختبر مستخدماً مجهولاً ومستخدماً بلا صلاحية ومالكاً مسموحاً عند API.'],
     sections: [
       { id: 'inputs', heading: 'المتطلب مصدر الإذن', body: 'المدخل مخرجا الموضوع 40 api-contract وapi-layers، وSRS وإطار Backend المختار، ومعه مخرجا الموضوع 41 django-models/django-migration أو الموضوع 42 api-schemas/alembic-record، بحسب المسار المنفذ وحده. Authentication يثبت الهوية؛ authorization يقرر الفعل. سجل الدور وملكية المورد وفق النموذج المختار. طريقة JWT أو session تتبع التهديدات ومتطلبات المشروع.' },
-      { id: 'example', heading: 'مثال محلول: تعديل سجل', body: 'قراءة حمولة JWT الموقّع ليست تحقّقًا من هويته أو إذنًا. حتى لو تحقّق الخادم من الرمز وأثبت الهوية، قد يختلف owner_id فيرفض التفويض؛ إخفاء زر الواجهة لا يحمي endpoint. اختَر 403 أو 404 حسب العقد وسياسة الخصوصية.' },
+      { id: 'example', heading: 'مثال محلول: تعديل سجل', body: 'قراءة حمولة JWT الموقّع ليست تحقّقًا من هويته أو إذنًا. حتى لو تحقّق الخادم من الرمز وأثبت الهوية، قد يختلف owner_id فيرفض التفويض؛ إخفاء زر الواجهة لا يحمي endpoint. اختَر 403 أو 404 حسب العقد وسياسة الخصوصية. حتى عند السماح بالقراءة، حدّد حقول الرد المسموحة لكل دور بما فيها الحقول المتداخلة. افحص JSON الفعلي كاملًا بعد إضافة حقل داخلي اصطناعي؛ رمز 200 وحده لا يكشف تسريب حقل.' },
       { id: 'exercise', heading: 'برومبت ومخرج أمني', body: 'برومبت: «اشتق مصفوفة permission من SRS. اختبر anonymous وrole-missing وowner. لا تطبع token أو كلمة مرور». الناتج يضبط حدود طبقة الخدمة في الموضوع 44.' },
     ],
     practicalSteps: [
@@ -156,5 +156,5 @@ export const LEARNING_CONTENT_GROUP_B_14: Record<string, TopicLearningContent> =
 
 LEARNING_CONTENT_GROUP_B_14['django-backend'].contentVersion = 5;
 LEARNING_CONTENT_GROUP_B_14['fastapi-backend'].contentVersion = 3;
-LEARNING_CONTENT_GROUP_B_14['auth-permissions'].contentVersion = 5;
+LEARNING_CONTENT_GROUP_B_14['auth-permissions'].contentVersion = 6;
 LEARNING_CONTENT_GROUP_B_14['services-selectors'].contentVersion = 6;
