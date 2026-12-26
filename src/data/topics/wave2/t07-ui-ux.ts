@@ -1263,6 +1263,98 @@ for name, row, inspection, expected in cases:
     <!-- reader-example-return:screen-inventory-local-lab -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="screen-case-trace-proof">
+    <h4 id="screen-case-trace-proof" class="text-lg font-black">مختبر التتبع: كل معرّفات المتطلبات موجودة، بس هل كل الحالات مغطاة؟</h4>
+    <p class="mt-2 leading-7">وجود مرجع لكل متطلب في جرد الشاشات لا يثبت أن التصميم غطّى كل فروعه. في حالة تدريبية صغيرة مستوحاة من BorrowHub نستخدم معرّفين اصطناعيين REQ-A وREQ-B، وليس هذان معرّفين من وثيقة المشروع. نراجع أربع حالات مقررة للعينة فقط ثم نفحص جدول التصميم باتجاهين: ما الذي ينقصنا، وما الذي أضيف دون مصدر؟</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong><bdi dir="ltr">REQ-A · SCR-03</bdi></strong><p>C1: الطالب المؤهل يقدّم؛ انتظار المراجعة.</p><p>C2: الحساب غير المعتمد يحاول؛ يظهر المنع.</p></div>
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong><bdi dir="ltr">REQ-B · SCR-05</bdi></strong><p>C3: المسؤول يوافق؛ انتظار التسليم الفعلي.</p><p>C4: المسؤول يرفض؛ حالة رفض واضحة.</p></div>
+    </div>
+    <p class="mt-2 leading-7"><strong>توقّع قبل التشغيل:</strong> لو صممنا حالتي النجاح C1 وC3 فقط، كم معرّف متطلب يظهر في الجدول؟ ماذا لو بقيت كل المعرفات، لكن جعلنا الموافقة تبدأ الإعارة مباشرة، أو أعطينا الموافقة للطالب بدل المسؤول؟</p>
+    <p class="mt-2 leading-7">انسخ المقطع إلى ملف تدريبي <bdi dir="ltr"><code>screen_trace_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python screen_trace_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). السطور عقود تصميم مصطنعة ثابتة الحقول وليست API أو شاشات منفّذة. قائمة التوقع مستقلة عن صفوف المسودة حتى لا نقيس التصميم بنفس الخطأ الذي ولّده.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · screen_trace_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تغطية حالات الشاشة">نسخ</button></div>
+      <pre class="code-content"><code>from collections import Counter
+
+# Fictional approved scenario list for this exercise only.
+# case ID, requirement, screen, role, scenario, outcome
+EXPECTED = [
+    ("C1", "REQ-A", "SCR-03", "student", "eligible-submit", "pending-review"),
+    ("C2", "REQ-A", "SCR-03", "student", "unapproved-submit", "blocked"),
+    ("C3", "REQ-B", "SCR-05", "staff", "approve", "await-handover"),
+    ("C4", "REQ-B", "SCR-05", "staff", "reject", "rejected"),
+]
+FIELDS = ("requirement", "screen", "role", "scenario", "outcome")
+expected = {row[0]: row[1:] for row in EXPECTED}
+
+def review(rows):
+    assert all(len(row) == len(FIELDS) + 1 for row in rows), "row shape"
+    # A weak check: all requirement IDs appear, regardless of coverage.
+    ids_only = {row[1] for row in EXPECTED} &lt;= {row[1] for row in rows}
+    counts = Counter(row[0] for row in rows)
+    missing = sorted(expected.keys() - counts.keys())
+    unexpected = sorted(counts.keys() - expected.keys())
+    duplicate = sorted(key for key, count in counts.items() if count &gt; 1)
+    changed = sorted(
+        case_id + ":" + field
+        for case_id, *values in rows
+        if case_id in expected
+        for field, actual, target in zip(FIELDS, values, expected[case_id])
+        if actual != target
+    )
+    return ids_only, missing, unexpected, duplicate, changed
+
+def change(case_id, field, value):
+    position = FIELDS.index(field) + 1
+    return [tuple(value if i == position else item
+                  for i, item in enumerate(row))
+            if row[0] == case_id else row for row in EXPECTED]
+
+cases = [
+    ("complete", EXPECTED, (True, [], [], [], [])),
+    ("happy paths only", [EXPECTED[0], EXPECTED[2]],
+     (True, ["C2", "C4"], [], [], [])),
+    ("wrong role", change("C3", "role", "student"),
+     (True, [], [], [], ["C3:role"])),
+    ("premature active", change("C3", "outcome", "active"),
+     (True, [], [], [], ["C3:outcome"])),
+    ("wrong screen", change("C4", "screen", "SCR-03"),
+     (True, [], [], [], ["C4:screen"])),
+    ("wrong scenario", change("C2", "scenario", "eligible-submit"),
+     (True, [], [], [], ["C2:scenario"])),
+    ("unapproved action", EXPECTED + [
+        ("C5", "REQ-B", "SCR-05", "staff", "auto-approve", "active")],
+     (True, [], ["C5"], [], [])),
+    ("duplicate case", EXPECTED + [EXPECTED[2]],
+     (True, [], [], ["C3"], [])),
+    ("empty", [], (False, ["C1", "C2", "C3", "C4"], [], [], [])),
+]
+for label, rows, expected_result in cases:
+    actual = review(rows)
+    assert actual == expected_result, (label, actual)
+    ids_only, missing, extra, duplicates, changed = actual
+    aligned = ids_only and not (missing or extra or duplicates or changed)
+    print(label, "ids-only=" + str(ids_only),
+          "missing=" + str(missing), "extra=" + str(extra),
+          "duplicate=" + str(duplicates), "changed=" + str(changed),
+          "draft=" + ("aligned" if aligned else "hold"))
+print("Design review only; implementation-test=not-run")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف الفروق بين تغطية المعرفات وتغطية الحالات</summary>
+      <ul class="mt-3 grid gap-2 text-sm leading-7 list-none">
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>النجاحات فقط:</strong> معرّفا المتطلبين موجودان لكن C2 وC4 مفقودتان. ليست تغطية كاملة.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>المعرف مطابق، والمضمون مختلف:</strong> مسؤولية C3 للموظف، ونتيجة الموافقة انتظار التسليم، لا إعارة نشطة. يحدد الفحص الحقل المختلف: الدور أو النتيجة أو الشاشة أو السيناريو.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>تتبع عكسي:</strong> C5 للموافقة التلقائية ليس ضمن الحالات المعتمدة للعينة. وجود REQ-B معه لا يجعله معتمدًا. لا تقرر إزالته أو اعتماده تلقائيًا؛ اطلب مراجعة المصدر.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>التكرار:</strong> ظهور C3 مرتين لا يضيف حالة جديدة، وقد يخفي تعارضًا. راجع صف التكرار ولا تستعمل عدد الصفوف بديلًا عن التغطية.</li>
+      </ul>
+      <p class="mt-3 leading-7">المصفوفة الكاملة في هذه العينة فقط تعطي <bdi dir="ltr"><code>draft=aligned</code></bdi>. هذا يعني أن المسودة مطابقة لصفوف التوقع المدرجة، وليس أن المتطلبات كلها اكتملت أو الواجهة تعمل أو أن الخادم يطبق الصلاحيات.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> اكتب من PRD وUser Flow قائمة حالات مستقلة بمعرّفاتها، وأضف في <bdi dir="ltr"><code>docs/SCREEN_INVENTORY.md</code></bdi> معرّف الحالة والشاشة والدور والسلوك والنتيجة المتوقعة لكل صف. راجع الفراغ والتكرار والمراجع غير المعتمدة. سجّل ناتج فحص التصميم منفصلًا عن اختبار التنفيذ والقبول الفعلي؛ إذا لم يُنفّذ الفحص اكتب ذلك.</p>
+    <a href="#screen-inventory-local-lab" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">راجع مختبر البيانات المطلوبة حسب فرع الإرجاع</a>
+    <!-- reader-example-return:screen-case-trace-proof -->
+  </section>
+
   <!-- 5. Target docs/SCREEN_INVENTORY.md Structure -->
   <div class="content-block mt-8">
     <h3 id="screen-inventory-template" class="scroll-mt-28 text-xl font-black text-[var(--text-main)] mb-3">5. هيكل وثيقة docs/SCREEN_INVENTORY.md المعتمدة</h3>
@@ -1425,7 +1517,7 @@ export const t07Entries: TopicItem[] = [
     contentTypes: ['prompt', 'code', 'checklist'],
     diagramCount: 0,
     promptCount: 1,
-    codeSnippetCount: 2,
+    codeSnippetCount: 3,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic20ScreenInventoryHtml),
     htmlContent: topic20ScreenInventoryHtml,
