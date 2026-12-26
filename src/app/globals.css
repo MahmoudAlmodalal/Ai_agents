@@ -700,6 +700,21 @@ body {
   min-block-size: 44px;
   min-inline-size: 44px;
 }
+/* Authored inline-flex shortcuts are intentional control surfaces, unlike
+   ordinary inline prose references. Preserve their full touch target even
+   when responsive rem-based spacing falls below 44 CSS pixels. */
+@media screen {
+  .topic-authored-html a.inline-flex {
+    min-block-size: 44px;
+    min-inline-size: 44px;
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+  }
+  .topic-authored-html a.inline-flex:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+}
 .topic-authored-html:not([data-code-copy-ready]) .copy-btn { display: none; }
 .topic-authored-html .copy-btn[aria-disabled="true"] { cursor: wait; opacity: 0.65; }
 .topic-authored-html .code-header {
