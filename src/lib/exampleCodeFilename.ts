@@ -4,6 +4,22 @@ export function isExampleCodeFilename(name:string){
   return /^[a-z0-9][a-z0-9_-]{0,79}\.(?:py|mjs|cjs|js|jsx|ts|tsx|sh|html|css|sql|json|yaml|yml)$/.test(name);
 }
 
-export function codeFilenamesInHeader(label:string){
-  return [...new Set(label.split('·').map(value=>value.trim()).filter(isExampleCodeFilename))];
+// These copy-only training paths have a complete literal header segment on
+// the specified example. Do not infer basenames, arbitrary paths, or pack
+// contents: those have their own separate native file inventory.
+const OPTIONAL_CODE_PATHS=[
+  {slug:'nextjs-app-router',anchor:'next-template-boundary-proof',name:'app/layout-lab/template.jsx'},
+  {slug:'vercel-frontend-deployment',anchor:'next-server-render-env-proof',name:'app/render-dynamic-lab/page.jsx'},
+] as const;
+type ExampleLocation={slug:string;anchor:string};
+export function isExampleCodeReference(name:string){
+  return isExampleCodeFilename(name)||OPTIONAL_CODE_PATHS.some(entry=>entry.name===name);
+}
+
+export function codeFilenamesInHeader(label:string,location?:ExampleLocation){
+  return [...new Set(label.split('·').map(value=>value.trim()).filter(name=>
+    isExampleCodeFilename(name)||Boolean(location&&OPTIONAL_CODE_PATHS.some(entry=>
+      entry.slug===location.slug&&entry.anchor===location.anchor&&entry.name===name
+    ))
+  ))];
 }

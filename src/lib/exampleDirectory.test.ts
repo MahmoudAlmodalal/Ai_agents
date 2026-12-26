@@ -84,3 +84,27 @@ test('literal code filenames index only bounded opted-in code headers, not body 
   assert.equal(searchExampleDirectory('read_revalidation_lab.mjs',course).length,1);
   assert.equal(searchExampleDirectory('quantity_lab.py',course)[0]?.number,'38');
 });
+
+test('explicit optional Next training paths are scoped to their authored header and heading, not inferred variants',()=>{
+  const entries=exampleDirectory(getAllTopics()).flatMap(t=>t.entries);
+  const paths=[
+    ['app/layout-lab/template.jsx','nextjs-app-router','next-template-boundary-proof'],
+    ['app/render-dynamic-lab/page.jsx','vercel-frontend-deployment','next-server-render-env-proof'],
+  ];
+  for(const [path,slug,anchor] of paths){
+    const expected=entries.filter(e=>e.slug===slug&&e.anchor===anchor);
+    assert.equal(expected.length,1);
+    for(const query of [path,'“'+path.toUpperCase()+'”','«'+path+'»،'])
+      assert.deepEqual(searchExampleDirectory(query,entries),expected);
+    assert.ok(expected[0].codeFilenames.includes(path));
+    for(const query of ['src/'+path,'/tmp/'+path,'./'+path,'other/'+path,path+'.bak','https://else.invalid/'+path])
+      assert.deepEqual(searchExampleDirectory(query,entries),[],query);
+    const header='<h4 id="'+anchor+'">Example</h4><div class="code-header"><span class="code-lang">'+path+'</span></div><pre><code>fixture</code></pre><!-- reader-example-return:'+anchor+' -->';
+    assert.deepEqual(exampleDirectory([{slug:'other-topic',number:'01',title:'One',htmlContent:header}])[0].entries[0].codeFilenames,[]);
+    assert.deepEqual(exampleDirectory([{slug,number:'01',title:'One',htmlContent:header.replaceAll(anchor,'different-anchor')}])[0].entries[0].codeFilenames,[]);
+    assert.deepEqual(exampleDirectory([{slug,number:'01',title:'One',htmlContent:header.replace(path,'template.jsx')}])[0].entries[0].codeFilenames,['template.jsx']);
+  }
+  assert.deepEqual(searchExampleDirectory('app/page.jsx',entries),[]);
+  assert.equal(searchExampleDirectory('template.jsx',entries)[0]?.anchor,'next-template-boundary-proof');
+  assert.ok(searchExampleDirectory('UI/UX',entries).length>0);
+});

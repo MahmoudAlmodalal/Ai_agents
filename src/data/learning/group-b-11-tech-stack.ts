@@ -190,4 +190,4 @@ LEARNING_CONTENT_GROUP_B_11['react-components-state'].contentVersion = 11;
 LEARNING_CONTENT_GROUP_B_11['typescript-types'].contentVersion = 6;
 
 // Refresh the saved Next.js lesson to include the route-state distinctions.
-LEARNING_CONTENT_GROUP_B_11['nextjs-app-router'].contentVersion = 9;
+LEARNING_CONTENT_GROUP_B_11['nextjs-app-router'].contentVersion = 10;

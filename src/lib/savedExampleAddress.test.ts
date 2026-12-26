@@ -43,3 +43,19 @@ test('saved code lookup is explicit exact filename search and separate from down
   assert.deepEqual(matchSavedExampleCode('other.py',actual),[actual[2]]);
   assert.deepEqual(matchSavedExampleCode(null,actual),[]);
 });
+
+test('saved code lookup accepts only the two explicit optional paths and matches cached literal metadata',()=>{
+  const examples=[
+    {anchor:'next-template-boundary-proof',label:'Template',codeFilenames:['template.jsx','app/layout-lab/template.jsx']},
+    {anchor:'next-server-render-env-proof',label:'Runtime',codeFilenames:['app/render-dynamic-lab/page.jsx']},
+  ];
+  for(const [index,path] of ['app/layout-lab/template.jsx','app/render-dynamic-lab/page.jsx'].entries()){
+    assert.deepEqual(savedExampleCodeQuery('كود: “'+path.toUpperCase()+'”'),{filename:path});
+    assert.deepEqual(matchSavedExampleCode(path,examples),[examples[index]]);
+    assert.deepEqual(matchSavedExampleCode(path,[{...examples[index],codeFilenames:[]}]),[]);
+    for(const invalid of ['src/'+path,'./'+path,'/tmp/'+path,'https://other.example/'+path,path+'.bak']){
+      assert.deepEqual(savedExampleCodeQuery('code: '+invalid),{filename:null});
+    }
+  }
+  assert.deepEqual(savedExampleCodeQuery('code: app/page.jsx'),{filename:null});
+});

@@ -53,3 +53,19 @@ test('copy-only exact code-header matches are separate from actual downloads and
   const ambiguous=trainingCodeReferences([first,{...first,slug:'different-topic',anchor:'other-example'}],files);
   assert.equal(findTrainingCodeReferences(first.codeFilenames[0],ambiguous).length,2);
 });
+
+test('explicit optional training paths resolve to copy-only explanation, never a guessed archive path',async()=>{
+  const {exampleDirectory}=await import('./exampleDirectory');
+  const {trainingCodeReferences,findTrainingCodeReferences}=await import('./trainingFileSearch');
+  const references=trainingCodeReferences(exampleDirectory(getAllTopics()).flatMap(t=>t.entries),entries);
+  for(const [path,href] of [
+    ['app/layout-lab/template.jsx','/learn/nextjs-app-router#next-template-boundary-proof'],
+    ['app/render-dynamic-lab/page.jsx','/learn/vercel-frontend-deployment#next-server-render-env-proof'],
+  ]){
+    assert.equal(searchTrainingFiles(path,entries).mode,'none');
+    assert.deepEqual(findTrainingCodeReferences('“'+path.toUpperCase()+'”',references).map(e=>e.href),[href]);
+    for(const query of ['src/'+path,'./'+path,'/tmp/'+path,path+'.bak','https://else.invalid/'+path])
+      assert.deepEqual(findTrainingCodeReferences(query,references),[]);
+  }
+  assert.deepEqual(findTrainingCodeReferences('app/page.jsx',references),[]);
+});

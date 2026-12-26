@@ -1,4 +1,4 @@
-import { codeFilenamesInHeader, isExampleCodeFilename } from './exampleCodeFilename';
+import { codeFilenamesInHeader, isExampleCodeReference } from './exampleCodeFilename';
 import { READER_ANCHORS, readerExampleIndexEntryId } from '@/src/lib/readerAnchors';
 import { normalizePastedFilename, matchRubricPrintFilename, normalizeTechnicalSearch } from '@/src/utils/searchUtils';
 
@@ -35,7 +35,7 @@ export function savedExampleCodeQuery(input:string):{filename:string|null}|null{
   const match=input.trim().match(/^(?:كود|code)\s*[:：](.*)$/i);
   if(!match)return null;
   const filename=normalizePastedFilename(match[1]);
-  return {filename:filename&&isExampleCodeFilename(filename)?filename:null};
+  return {filename:filename&&isExampleCodeReference(filename)?filename:null};
 }
 export function matchSavedExampleCode(filename:string|null,examples:readonly SavedReaderExample[]){
   return filename?examples.filter(example=>example.codeFilenames?.includes(filename)):[];
@@ -43,7 +43,7 @@ export function matchSavedExampleCode(filename:string|null,examples:readonly Sav
 
 /** Inspect a section's actual native cached code header and snippet. No
  * current catalog data, body-text inference, or download controls involved. */
-function savedExampleCodeFilenames(heading:Element){
+function savedExampleCodeFilenames(heading:Element,slug:string){
   const region=heading.closest('[aria-labelledby="'+heading.id+'"]');
   if(!region||!region.closest('.topic-authored-html')||
      region.querySelectorAll(':is(h3,h4)[id][tabindex="-1"]').length!==1)return [];
@@ -53,7 +53,7 @@ function savedExampleCodeFilenames(heading:Element){
     const container=header.closest('.code-container');
     const code=container?.querySelectorAll('pre code');
     if(!code||code.length!==1||!code[0].textContent?.trim()||code[0].closest('[hidden], [aria-hidden="true"], [inert]'))continue;
-    for(const name of codeFilenamesInHeader(header.textContent??''))names.add(name);
+    for(const name of codeFilenamesInHeader(header.textContent??'',{slug,anchor:heading.id}))names.add(name);
   }
   return [...names];
 }
@@ -224,7 +224,7 @@ export function savedReaderMetadataFromHtml(html: string, slug: string) {
       || !entry.closest('details')?.querySelector('summary#' + READER_ANCHORS.exampleIndex)) continue;
     const label = heading.textContent?.replace(/\s+/g, ' ').trim();
     if (label) {
-      const codeFilenames=savedExampleCodeFilenames(heading);
+      const codeFilenames=savedExampleCodeFilenames(heading,slug);
       examples.push({ anchor: id, label, ...(codeFilenames.length?{codeFilenames}:{}) });
     }
   }

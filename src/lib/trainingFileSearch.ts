@@ -1,5 +1,6 @@
 import type { OnlineTrainingListing } from './onlineTrainingFiles';
 import type { ExampleDirectoryEntry } from './exampleDirectory';
+import { isExampleCodeReference } from './exampleCodeFilename';
 import { normalizePastedFilename, normalizeTechnicalSearch } from '@/src/utils/searchUtils';
 
 export function searchTrainingFiles(query:string,entries:readonly OnlineTrainingListing[]){
@@ -38,6 +39,6 @@ export function trainingCodeReferences(examples:readonly ExampleDirectoryEntry[]
 export function findTrainingCodeReferences(query:string,entries:readonly TrainingCodeReference[]){
   const name=normalizePastedFilename(query);
   // Never use a basename extracted from an arbitrary path, or fuzzy prose.
-  if(!name||!/^[a-z0-9][a-z0-9_-]{0,79}\.[a-z0-9]+$/.test(name))return [];
+  if(!name||!isExampleCodeReference(name))return [];
   return entries.filter(entry=>entry.filename.toLowerCase()===name);
 }

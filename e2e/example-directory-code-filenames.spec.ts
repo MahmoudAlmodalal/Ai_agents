@@ -31,7 +31,9 @@ for(const javaScriptEnabled of [true,false]){
           while(comments.nextNode())slots.push(comments.currentNode.nodeValue!.trim());
           if(slots.filter(value=>value==='reader-example-return:'+heading.id).length!==1)return [];
           const names=[...new Set([...region.querySelectorAll('.code-header .code-lang')].flatMap(el=>
-            el.textContent!.split('·').map(part=>part.trim()).filter(part=>/^[a-z0-9][a-z0-9_-]{0,79}\.(?:py|mjs|cjs|js|jsx|ts|tsx|sh|html|css|sql|json|yaml|yml)$/.test(part))))];
+            el.textContent!.split('·').map(part=>part.trim()).filter(part=>/^[a-z0-9][a-z0-9_-]{0,79}\.(?:py|mjs|cjs|js|jsx|ts|tsx|sh|html|css|sql|json|yaml|yml)$/.test(part)||
+              (topic.slug==='nextjs-app-router'&&heading.id==='next-template-boundary-proof'&&part==='app/layout-lab/template.jsx')||
+              (topic.slug==='vercel-frontend-deployment'&&heading.id==='next-server-render-env-proof'&&part==='app/render-dynamic-lab/page.jsx'))))];
           return names.length?[{key:topic.slug+'#'+heading.id,names}]:[];
         });
       }),getAllTopics().map(topic=>({slug:topic.slug,html:topic.htmlContent})));

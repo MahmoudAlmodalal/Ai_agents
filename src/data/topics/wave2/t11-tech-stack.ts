@@ -1961,7 +1961,7 @@ export default function Two() {
       <p class="mt-2 leading-7">بعد تشغيل المختبر السابق، احتفظ بملفاته الأربعة دون تعديل وبنفس مشروع التدريب وإصداره. أوقف خادم التدريب فقط إذا احتجت إعادة تشغيله. أضف ملفًا جديدًا باسم <bdi dir="ltr"><code>app/layout-lab/template.jsx</code></bdi> (أو تحت src/app إن كان ذلك هيكل تدريبك). هذا ملف اختياري للنسخ، ليس جزءًا إضافيًا من ZIP ولا تعديلًا على المشروع الحقيقي.</p>
       <p class="mt-2"><a href="#next-navigation-state-example" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع حزمة الملفات الأربعة الأصلية</a></p>
       <div class="code-container my-3" dir="ltr">
-        <div class="code-header"><span class="code-lang">Next.js JSX · template.jsx · optional extension</span><button class="copy-btn" type="button" aria-label="نسخ قالب التنقل الاختياري">نسخ الكود</button></div>
+        <div class="code-header"><span class="code-lang">Next.js JSX · template.jsx · app/layout-lab/template.jsx · optional extension</span><button class="copy-btn" type="button" aria-label="نسخ قالب التنقل الاختياري">نسخ الكود</button></div>
         <pre class="code-content"><code>import Link from 'next/link';
 import Counter from './Counter';
 

@@ -24,6 +24,7 @@ const examples=[
   ['frontend-backend-integration','integration-conditional-write-proof','conditional_write_lab.mjs','supplemental-examples'],
   ['frontend-backend-integration','api-read-revalidation-proof','read_revalidation_lab.mjs','copy'],
   ['database-performance-engineering','db-left-join-filter-proof','outer_join_lab.py','copy'],
+  ['vercel-frontend-deployment','next-server-render-env-proof','app/render-dynamic-lab/page.jsx','copy'],
 ] as const;
 
 for(const javaScriptEnabled of [true,false]){
