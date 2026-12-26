@@ -1785,6 +1785,114 @@ print("Denied: other student, other department and missing 404; anonymous 401")<
     <!-- reader-example-return:auth-response-fields-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="auth-action-scope-proof">
+    <h4 id="auth-action-scope-proof" class="text-lg font-black">مختبر: يقدر يقرأ سجله، هل يعني أنه يقدر يعدّله؟</h4>
+    <p class="mt-2 leading-7">مصادقة الهوية وملكية السجل لا تكفيان وحدهما لمنح كل الأفعال على المورد. نفترض عقدًا تدريبيًا لملاحظتين: A مالك N-A لكنه يملك إذن القراءة فقط، وB مالك N-B ويملك القراءة والتعديل. نفحص GET وPATCH على نفس المورد، ثم نغيّر إذن B بين طلبين. منطق الخادم يتأكد من المورد والعملية والإذن الحالي قبل أي تعديل، وليس من أن المستخدم شاف السجل أو زر التعديل في الواجهة.</p>
+    <p class="mt-2 leading-7">العقد المصطنع هنا: مجهول 401 مع تحدي Bearer؛ مورد غير موجود أو خارج ملكية الحساب 404 بنفس الجسم؛ مالك بلا إذن للفعل 403. هذه سياسة المثال فقط. لا نحسم سياسة عدم كشف الموارد في مشروعك ولا نثبت أن تماثل حالة 404 يمنع كشفها عبر التوقيت.</p>
+    <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>auth_action_scope_lab.py</code></bdi> في مجلد تدريب مستقل فيه FastAPI وPydantic v2 وhttpx، وشغّل <code dir="ltr">python auth_action_scope_lab.py</code> دون <code dir="ltr">-O</code>. TestClient يعمل داخل عملية Python. استبدال تبعية الهوية داخل الاختبار فقط، ونسجل الهوية من العينة الداخلية لا من أي بيانات يرسلها العميل؛ لا يوجد تنفيذ تسجيل دخول أو JWT. تغيير إذن B يحدث في العينة وليس عبر مسار إداري. البيانات بالذاكرة ولا اتصال أو كتابة لقاعدة خارجية.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / FastAPI · auth_action_scope_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر إذن القراءة والتعديل">نسخ الكود</button></div>
+      <pre class="code-content"><code>from copy import deepcopy
+from fastapi import FastAPI, Depends, HTTPException
+from fastapi.testclient import TestClient
+from pydantic import BaseModel, ConfigDict
+
+app = FastAPI()
+records = {
+    "N-A": {"owner": "A", "note": "alpha"},
+    "N-B": {"owner": "B", "note": "beta"},
+}
+permissions = {"A": {"read"}, "B": {"read", "edit"}}
+writes = []
+
+def identity():
+    # No real login in this standalone fixture.
+    raise HTTPException(401, "Authentication required",
+                        headers={"WWW-Authenticate": "Bearer"})
+
+def authorized(actor, note_id, action):
+    row = records.get(note_id)
+    if row is None or row["owner"] != actor:
+        raise HTTPException(404, "Not found")
+    if action not in permissions.get(actor, set()):
+        raise HTTPException(403, "Forbidden")
+    return row
+
+class PatchNote(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    note: str
+
+@app.get("/training/notes/{note_id}")
+def read(note_id: str, actor: str = Depends(identity)):
+    row = authorized(actor, note_id, "read")
+    return {"id": note_id, "note": row["note"]}
+
+@app.patch("/training/notes/{note_id}")
+def edit(note_id: str, body: PatchNote, actor: str = Depends(identity)):
+    row = authorized(actor, note_id, "edit")
+    row["note"] = body.note
+    writes.append((actor, note_id))
+    return {"id": note_id, "note": row["note"]}
+
+initial = deepcopy(records)
+changed = deepcopy(initial)
+changed["N-B"]["note"] = "revised"
+
+def check(client, name, method, note_id, status, payload, state, changes):
+    path = "/training/notes/" + note_id
+    response = (client.get(path) if method == "GET"
+                else client.patch(path, json={"note": payload}))
+    assert response.status_code == status, name
+    if status == 200:
+        assert response.json() == {"id": note_id, "note": state[note_id]["note"]}, name
+    else:
+        messages = {401: "Authentication required", 403: "Forbidden", 404: "Not found"}
+        assert response.json() == {"detail": messages[status]}, name
+        if status == 401:
+            assert response.headers["www-authenticate"] == "Bearer", name
+    assert records == state, name + " stored fixture"
+    assert writes == changes, name + " write log"
+    print(name + ": " + str(status) + ", writes=" + str(len(writes)))
+
+with TestClient(app) as client:
+    try:
+        check(client, "anonymous read", "GET", "N-A", 401, None, initial, [])
+        check(client, "anonymous edit", "PATCH", "N-A", 401, "wrong", initial, [])
+        # Fixture-only verified identities; never supplied by HTTP parameters.
+        app.dependency_overrides[identity] = lambda: "A"
+        check(client, "A read own", "GET", "N-A", 200, None, initial, [])
+        check(client, "A edit own", "PATCH", "N-A", 403, "wrong", initial, [])
+        check(client, "A read other", "GET", "N-B", 404, None, initial, [])
+        check(client, "A edit other", "PATCH", "N-B", 404, "wrong", initial, [])
+        app.dependency_overrides[identity] = lambda: "B"
+        check(client, "B edit other", "PATCH", "N-A", 404, "wrong", initial, [])
+        check(client, "B edit missing", "PATCH", "N-X", 404, "wrong", initial, [])
+        check(client, "B read own", "GET", "N-B", 200, None, initial, [])
+        check(client, "B edit own", "PATCH", "N-B", 200, "revised", changed, [("B", "N-B")])
+        check(client, "B readback", "GET", "N-B", 200, None, changed, [("B", "N-B")])
+        # Simulate a policy change between requests, not a public endpoint.
+        permissions["B"].remove("edit")
+        check(client, "B read after revoke", "GET", "N-B", 200, None, changed, [("B", "N-B")])
+        check(client, "B edit after revoke", "PATCH", "N-B", 403, "wrong", changed, [("B", "N-B")])
+        check(client, "B read after denial", "GET", "N-B", 200, None, changed, [("B", "N-B")])
+    finally:
+        app.dependency_overrides.clear()
+    check(client, "override removed", "PATCH", "N-B", 401, "wrong", changed, [("B", "N-B")])
+print("Exact two memory records and one authorized edit; real auth and database NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتيجة 15 طلبًا وحالة السجل بعد الرفض</summary>
+      <ol class="list-decimal ps-6 space-y-2 leading-7">
+        <li>المجهول لا يقرأ ولا يعدل. A يقرأ ملاحظته 200، لكنه يتلقى 403 عند محاولة تعديلها؛ معرفة المورد أو ملكيته لا تمنح إذن edit. محاولات A على ملاحظة B ترجع 404.</li>
+        <li>B يملك edit لكنه لا يملك N-A؛ محاولة تعديلها والمورد المفقود ترجعان 404 بنفس الجسم. لم تتغير الملاحظتان ولم يضف سجل كتابة.</li>
+        <li>B يقرأ ملاحظته ثم يعدلها: نجاح 200، وقراءة مباشرة تؤكد revised. تغيرت ملاحظة B وحدها وسجل التغييرات يحتوي تعديلًا واحدًا مرتبطًا بـB وN-B.</li>
+        <li>بعد سحب إذن edit من B، القراءة لا تزال 200 بينما التعديل 403، وتؤكد إعادة القراءة أن revised لم تتغير. بعد إزالة استبدال الهوية يرجع PATCH إلى 401. نقارن قيم السجل الكامل وسجل الكتابات بعد كل طلب؛ مجرد رمز رفض لا يثبت أن التعديل لم يحصل قبله.</li>
+      </ol>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/AUTH_PERMISSIONS_SPEC.md</code></bdi> اربط كل فعل ومسار ودور وملكية بالمصدر؛ اختبر الرفض ببيانات اختبار مأذونة، واقرأ السجل نفسه بعد الرفض من سياق مسموح أو تحقق مستقل من قاعدة الاختبار، وليس بإعادة طلب مرفوض. هذا نموذج متسلسل بذاكرة مشتركة داخل الاختبار، ليس دليلًا على مصادقة حقيقية أو تحديث الأدوار بين خدمات أو معرف جلسة أو معاملة قاعدة بيانات أو التزامن أو منع تغيّر الإذن بين الفحص والكتابة المتزامنين. سجّل كل طبقة لم تُختبر. مراجع: <a href="https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html" class="underline">OWASP: التحقق من الصلاحيات لكل طلب</a> · <a href="https://fastapi.tiangolo.com/advanced/testing-dependencies/" class="underline">FastAPI: استبدال التبعيات في الاختبار</a>.</p>
+    <!-- reader-example-return:auth-action-scope-proof -->
+  </section>
+
   <!-- 5. Case Study Boundary Note -->
   <div class="callout info my-6">
     <div class="callout-header">
@@ -2875,7 +2983,7 @@ export const t14Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt', 'diagram'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 5,
+    codeSnippetCount: 6,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic43AuthPermissionsHtml),
     htmlContent: topic43AuthPermissionsHtml,
