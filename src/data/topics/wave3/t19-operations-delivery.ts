@@ -817,6 +817,121 @@ print("Report bytes only; application tests NOT RUN")</code></pre>
     <!-- reader-example-return:handoff-independent-digest-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="handoff-submodule-proof">
+    <h4 id="handoff-submodule-proof" class="text-lg font-black">مختبر التسليم: الكود في commit فرعي، ليش الملف غايب من النسخة؟</h4>
+    <p class="mt-2 leading-7">بعض المشاريع تستخدم Git Submodule لمستودع مستقل. المستودع الرئيسي لا يخزّن كل ملفات الفرعي في شجرته؛ يسجل مرجع gitlink إلى commit معين، ومعه ملف .gitmodules يصف موقع المستودع. لذلك قد يطابق clone الرئيسي المعرّف المطلوب ويظل دليل فرعي مفقودًا إلى أن يُسترجع المستودع المطلوب وcommit المحدد. كذلك ZIP الناتج عن git archive للمستودع الرئيسي لا يجمع تلقائيًا ملفات مستودعه الفرعي.</p>
+    <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>handoff_submodule_lab.py</code></bdi> وشغّل <code dir="ltr">python handoff_submodule_lab.py</code> بـ Python 3.11+ وGit 2.32+ على Linux/macOS/WSL، دون <code dir="ltr">-O</code>. ينشئ مستودعين مؤقتين وclone منفصلًا. نسمح ببروتوكول file داخل بيئة السكربت فقط لمستودعات التدريب التي أنشأناها، ولا نقرأ إعدادات Git الشخصية أو نستخدم عنوانًا خارجيًا. لا تنقل هذا الإعداد إلى Git العام، ولا تسترجع مستودعًا فرعيًا مجهول المصدر. الملف النصي التدريبي ليس كود مشروعك.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / Git · handoff_submodule_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر المستودع الفرعي">نسخ</button></div>
+      <pre class="code-content"><code>import os
+import subprocess
+from io import BytesIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from zipfile import ZipFile
+
+with TemporaryDirectory(prefix="handoff-submodule-") as folder:
+    root = Path(folder)
+    template = root / "empty-template"
+    template.mkdir()
+    env = {
+        "PATH": os.environ["PATH"], "HOME": folder,
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_CONFIG_GLOBAL": str(root / "empty-gitconfig"),
+        "GIT_TEMPLATE_DIR": str(template),
+        "GIT_ALLOW_PROTOCOL": "file",  # only our two temporary repos
+        "GIT_TERMINAL_PROMPT": "0", "LC_ALL": "C",
+    }
+
+    def git_bytes(repo, *args):
+        return subprocess.run(
+            ["git", "-C", str(repo), *args], env=env,
+            capture_output=True, check=True, timeout=15,
+        ).stdout
+
+    def git(repo, *args):
+        return git_bytes(repo, *args).decode("utf-8").strip()
+
+    def init(repo):
+        repo.mkdir()
+        git(repo, "init", "--quiet", "-b", "lab")
+        git(repo, "config", "user.name", "Training")
+        git(repo, "config", "user.email", "training@example.invalid")
+
+    def commit(repo, message, *paths):
+        git(repo, "add", "--", *paths)
+        git(repo, "commit", "--quiet", "-m", message)
+        return git(repo, "rev-parse", "HEAD")
+
+    child, parent, review = (root / n for n in ("assets", "project", "review"))
+    init(child)
+    init(parent)
+    guide = "GUIDE.md"
+    path = "assets/examples"
+    body_a = b"# Training A"
+    body_b = b"# Training B"
+    (child / guide).write_bytes(body_a)
+    a = commit(child, "Assets A", guide)
+
+    (parent / "README.md").write_text("[Guide](assets/examples/GUIDE.md)")
+    git(parent, "submodule", "add", "--name", "training-assets", "--", str(child), path)
+    pinned = commit(parent, "Record assets A", "README.md", ".gitmodules", path)
+    expected_entry = "160000 commit " + a + chr(9) + path
+    assert git(parent, "ls-tree", pinned, "--", path) == expected_entry
+    print("parent:", pinned)
+    print("recorded child A:", a, "mode=160000")
+
+    (child / guide).write_bytes(body_b)
+    b = commit(child, "Assets B", guide)
+    assert b != a
+    print("available child B:", b)
+
+    git(root, "clone", "--quiet", "--no-hardlinks", "--no-recurse-submodules",
+        str(parent), str(review))
+    nested = review / path / guide
+    assert git(review, "rev-parse", "HEAD") == pinned
+    assert not nested.exists()
+    assert git(review, "ls-tree", "HEAD", "--", path) == expected_entry
+    print("plain clone: parent pinned; guide missing")
+
+    def archive_names(repo):
+        blob = git_bytes(repo, "archive", "--format=zip", pinned)
+        with ZipFile(BytesIO(blob)) as archive:
+            return archive.namelist()
+
+    names = archive_names(review)
+    assert "README.md" in names and ".gitmodules" in names
+    assert path + "/" + guide not in names
+    print("parent ZIP: README and .gitmodules present; guide missing")
+
+    # Verify the fixture URL before using the explicit local checkout.
+    url = git(review, "config", "-f", ".gitmodules", "--get",
+              "submodule.training-assets.url")
+    assert url == str(child)
+    git(review, "submodule", "update", "--init", "--checkout", "--", path)
+    assert git(review / path, "rev-parse", "HEAD") == a
+    assert nested.read_bytes() == body_a
+    assert (child / guide).read_bytes() == body_b
+    assert git(review, "rev-parse", "HEAD") == pinned
+    print("initialized child: recorded A, not latest B; guide present")
+    assert archive_names(review) == names
+    print("parent ZIP after initialization: guide still missing")
+    print("Local Git fixtures only; remote access and project run NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm leading-7">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold">ما الذي استلمه المراجع في كل طريقة؟</summary>
+      <ol class="list-decimal ps-5 space-y-2">
+        <li>في commit الرئيسي نجد مدخل <bdi dir="ltr">160000 commit</bdi> يشير إلى A، ثم يضيف المستودع الفرعي B دون تحديث المؤشر في المستودع الرئيسي.</li>
+        <li>clone عادي دون استرجاع الفرعي: يطابق commit الرئيسي، لكن GUIDE.md غير موجود. ZIP الرئيسي يحتوي README و.gitmodules دون GUIDE.md.</li>
+        <li>بعد التحقق من عنوان المصدر المحلي التدريبي، نسترجع الفرعي باستخدام checkout للمعرّف المثبّت. الملف الآن محتواه A لا B، ومعرّف الرئيسي لم يتغير.</li>
+        <li>حتى بعد وجود GUIDE.md في مجلد العمل، ZIP جديد لنفس commit الرئيسي ما زال لا يحتويه؛ git archive يعتمد على شجرة commit الرئيسي.</li>
+      </ol>
+      <p class="mt-2">سجّل معرفات commits الفعلية التي ظهرت، وما كان موجودًا أو غائبًا ومحتوى المرجع التدريبي. لا تستبدل الحالة بآخر نسخة للفرعي دون قرار؛ أحدث B ليست النسخة المتفق عليها A.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/HANDOFF.md</code></bdi> إذا كان مشروعك يستعمل مستودعات فرعية، سجّل مساراتها ومصادرها ومعرّفاتها المثبتة وصلاحية المراجع للوصول إليها. إذا كان المقصود حزمة ZIP مستقلة، حدد طريقة تجميع المصادر المسموح توزيعها وتحقق من الملفات في الحزمة نفسها؛ لا تفرض إنشاء submodule لمشروع بسيط. إذا تعذر الوصول فالحالة Not Run مع سبب، لا تطلب تجاوز إذن المستودع الفرعي. هذا مثال Git محلي ولم يفحص صلاحيات GitHub أو توافر أي مصدر بعيد أو بناء التطبيق. <a href="https://git-scm.com/docs/gitsubmodules" class="underline">مرجع Git للمستودعات الفرعية والـ gitlink</a> · <a href="https://git-scm.com/docs/git-submodule" class="underline">معنى checkout للمعرّف المثبّت</a> · <a href="#handoff-archive-attribute-proof" class="inline-flex min-h-[44px] items-center underline">راجع الفرق مع الملفات المستثناة من الأرشيف</a>.</p>
+    <!-- reader-example-return:handoff-submodule-proof -->
+  </section>
+
   <section id="handoff-three-deliverables" aria-labelledby="handoff-three-deliverables-title" class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5">
     <h3 id="handoff-three-deliverables-title" class="text-lg font-black">استلم الكود، بس هل استلم الموقع والنشر؟</h3>
     <p class="mt-2 text-sm leading-7">مثال افتراضي: فريق جديد يستلم نسخة BorrowHub وصفحة عرض مبنية بـ GitHub Pages. فتح رابط المستودع القديم لا يثبت أن رابط الصفحة ما زال يعمل. <a href="https://docs.github.com/en/repositories/creating-and-managing-repositories/transferring-a-repository" class="font-bold underline" target="_blank" rel="noopener noreferrer">توثيق GitHub لنقل المستودعات</a> يفرّق بين تحويل روابط المستودع وعدم تحويل روابط Pages المرتبطة به. سجّل كل نتيجة لحالها:</p>
@@ -1101,7 +1216,7 @@ export const t19Entries: TopicItem[] = [
     category: 'reference', categoryName: 'التشغيل والتسليم', stageTag: 'المرحلة النهائية · تسليم قابل للمراجعة',
     summary: 'جهّز README وحزمة تجمع وثائق المتطلبات والمخططات ودليل الاستخدام والتشغيل ونتائج فحص دقيقة. اربط كل ادعاء بدليل، واذكر Failed وNot Run والقيود، واحمِ الأسرار وبيانات المستخدمين.',
     tags: ['Handoff', 'README', 'Documentation', 'Runbook', 'QA Evidence', 'Secrets', 'Known Limitations'],
-    contentTypes: ['checklist', 'code'], diagramCount: 0, promptCount: 0, codeSnippetCount: 5, checklistCount: 6,
+    contentTypes: ['checklist', 'code'], diagramCount: 0, promptCount: 0, codeSnippetCount: 6, checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(handoffHtml), htmlContent: handoffHtml,
     goal: 'إعداد README.md وdocs/HANDOFF.md وdocs/TEST_RESULTS.md لتمكين مراجع من فهم المشروع وتشغيله ومراجعة وثائقه ونتائجه دون تخمين أو كشف أسرار.',
     prerequisites: ['وثائق المتطلبات والمخططات والتصميم ونتائج الفحص المتاحة.', 'دليل التشغيل وإجراءات بيئة الاستضافة إن توفرت (الموضوع 55).', 'معرفة ما يحق مشاركته من المستودع والحسابات والبيانات.'],
