@@ -401,6 +401,115 @@ connection.close()</code></pre>
     <!-- reader-example-return:django-choices-constraint-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="django-partial-save-proof">
+    <h4 id="django-partial-save-proof" class="text-lg font-black">مختبر Django: هل حفظ العنوان يحفظ الحقل المشتق معه؟</h4>
+    <p class="mt-2 leading-7">نفترض في تمرين بسيط أن المعدّة تحمل عنوانًا ومفتاح بحث مشتقًا منه بأحرف إنجليزية صغيرة. استبدلنا سلوك <code dir="ltr">save()</code> لحساب المفتاح. لكن عند تحديد <code dir="ltr">update_fields</code> في الحفظ، لا تُكتب الحقول الأخرى حتى لو تغيرت داخل كائن Python. وعند استخدام <code dir="ltr">QuerySet.update()</code> أصلاً، لا يمر التعديل بدالّة الحفظ المخصصة أو إشارات الحفظ.</p>
+    <p class="mt-2 leading-7">توقّع الفرق بين قراءة المفتاح من الكائن وبين قراءته من قاعدة البيانات. قيمة عدد الصفوف المطابقة التي يعيدها <code dir="ltr">update()</code> لا تثبت صحة الحقل المشتق. في المثال إصلاح صريح بتحديد الحقلين معًا، دون تغيير حقل عرض المعدّة أو الصف الثاني. هذه قاعدة تدريبية، وليست سياسة بحث كاملة أو قاعدة مفروضة في BorrowHub.</p>
+    <p class="mt-2 leading-7">انسخ إلى ملف مستقل <code dir="ltr">django_partial_save_lab.py</code> وشغّله بـ <code dir="ltr">python django_partial_save_lab.py</code> دون <code dir="ltr">-O</code> في بيئة Django 5.2 منفصلة، لا داخل <code dir="ltr">manage.py shell</code>. الإعداد يصرّح بـ SQLite بالذاكرة وينشئ جدولًا تجريبيًا وصفّين فقط؛ لا يقرأ إعدادات مشروعك ولا يتصل بقاعدة خارجية.</p>
+    <div class="code-container my-4" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / Django 5.2 · django_partial_save_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر حفظ الحقول في Django">نسخ الكود</button></div>
+      <pre class="code-content"><code># Standalone file, never inside manage.py shell.
+import django
+from django.conf import settings
+
+settings.configure(
+    INSTALLED_APPS=[],
+    DATABASES={"default": {
+        "ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"
+    }},
+    DEFAULT_AUTO_FIELD="django.db.models.AutoField",
+)
+django.setup()
+
+from django.db import models, connection
+from django.db.models.signals import post_save
+
+calls = []
+signals = []
+
+class Equipment(models.Model):
+    title = models.CharField(max_length=80)
+    lookup_key = models.CharField(max_length=80)
+    listed = models.BooleanField(default=True)
+
+    class Meta:
+        app_label = "training"
+
+    def save(self, *args, **kwargs):
+        calls.append(self.title)
+        self.lookup_key = self.title.lower()
+        return super().save(*args, **kwargs)
+
+def observe_save(sender, instance, **kwargs):
+    signals.append(instance.title)
+
+post_save.connect(observe_save, sender=Equipment)
+
+assert connection.vendor == "sqlite"
+assert connection.settings_dict["NAME"] == ":memory:"
+with connection.schema_editor() as schema:
+    schema.create_model(Equipment)
+
+item = Equipment.objects.create(title="Camera")
+other = Equipment.objects.create(title="Stand")
+target = Equipment.objects.filter(pk=item.pk)
+
+def stored():
+    return target.values_list("title", "lookup_key", "listed").get()
+
+assert stored() == ("Camera", "camera", True)
+print("created: Camera / camera / True")
+item.title = "Mic"
+item.save()
+assert stored() == ("Mic", "mic", True)
+print("full save: Mic / mic / True")
+
+# The override computes the key, but the SQL write excludes it.
+item.title = "Tripod"
+item.listed = False
+item.save(update_fields=["title"])
+assert item.lookup_key == "tripod"
+assert stored() == ("Tripod", "mic", True)
+print("partial save: object tripod, stored mic, listed True")
+
+# Deliberately persist the two related fields, not the unrelated flag.
+item.save(update_fields=["title", "lookup_key"])
+assert stored() == ("Tripod", "tripod", True)
+print("explicit fields: Tripod / tripod / True")
+
+before = (calls.copy(), signals.copy())
+matched = target.update(title="Light")
+assert matched == 1
+assert (calls, signals) == before
+assert stored() == ("Light", "tripod", True)
+print("query update: 1 matched, no save or signal, stored tripod")
+
+# For this ASCII-only exercise, update both together explicitly.
+matched = target.update(title="Light", lookup_key="light")
+assert matched == 1
+assert (calls, signals) == before
+assert stored() == ("Light", "light", True)
+assert Equipment.objects.filter(pk=other.pk).values_list(
+    "title", "lookup_key", "listed"
+).get() == ("Stand", "stand", True)
+assert Equipment.objects.count() == 2
+assert calls == signals == ["Camera", "Stand", "Mic", "Tripod", "Tripod"]
+print("explicit query update: Light / light; second row unchanged")
+connection.close()</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتائج الحفظ والقراءة الفعلية المتوقعة</summary>
+      <ol class="list-decimal ps-6 space-y-2 leading-7">
+        <li>إنشاء <bdi dir="ltr">Camera</bdi> وحفظ <bdi dir="ltr">Mic</bdi> بالكامل: المفتاح المخزّن يتطابق مع العنوان الجديد.</li>
+        <li>حفظ حقل العنوان <bdi dir="ltr">Tripod</bdi> وحده: الكائن يحمل <bdi dir="ltr">tripod</bdi>، لكن القيمة المقروءة من الجدول لا تزال <bdi dir="ltr">mic</bdi>. خيار العرض يبقى true في الجدول رغم تغييره محليًا.</li>
+        <li>تحديد العنوان والمفتاح معًا في <code dir="ltr">update_fields</code> يصحح المفتاح ويحافظ على خيار العرض المخزّن؛ لا نستخدم حفظًا كاملًا لاختصار الاختبار.</li>
+        <li>مع <code dir="ltr">QuerySet.update(title="Light")</code> صف مطابق واحد، لكن المفتاح يبقى <bdi dir="ltr">tripod</bdi> ولم تحصل استدعاءات حفظ أو إشارة <code dir="ltr">post_save</code> إضافية. تحديد الحقلين في التحديث يصحح المفتاح دون تغيير الصف الثاني.</li>
+      </ol>
+    </details>
+    <p class="mt-3 text-sm leading-7">في مشروعك حدّد ما إذا كنت تحتاج حقلًا مشتقًا مخزّنًا أصلًا، ثم راجع كلّ مسارات الكتابة، بما فيها التحديث الجماعي والترحيل. هذا الإصلاح الصريح لا يفرض قيدًا دائمًا على كل كتابة؛ إذا كان الحقل قاعدة تخزين واجبة فصمّم آلية مناسبة لها واختبرها. لم نختبر PostgreSQL أو التنافس أو Unicode أو الترحيلات. سجّل ما قرأته فعليًا وما بقي Not Run. مراجع: <a href="https://docs.djangoproject.com/en/5.2/ref/models/instances/#specifying-which-fields-to-save" class="underline">Django: تحديد الحقول المحفوظة</a> · <a href="https://docs.djangoproject.com/en/5.2/ref/models/querysets/#update" class="underline">Django: تحديث الصفوف</a>.</p>
+    <!-- reader-example-return:django-partial-save-proof -->
+  </section>
+
   <!-- 4. Native Migrations Mechanism -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. آلية التهجيرات الأصلية (Django Native Migrations)</h3>
@@ -2284,7 +2393,7 @@ export const t14Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt', 'diagram'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 3,
+    codeSnippetCount: 4,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic41DjangoHtml),
     htmlContent: topic41DjangoHtml,
