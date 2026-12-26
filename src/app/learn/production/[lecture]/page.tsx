@@ -68,7 +68,7 @@ export default async function ProductionLessonPage({ params }: Props) {
   const next = PRODUCTION_LESSONS[index + 1];
 
   return (
-    <article className={styles.shell}>
+    <article className={`${styles.shell} ${styles.lecture}`}>
       <nav aria-label="مسار التنقل" className={styles.breadcrumb}>
         <Link href={productionLessonCardPath(lesson.number)}>مسار الإنتاج</Link><span aria-hidden="true">/</span><span aria-current="page">المحاضرة <bdi dir="ltr">{lesson.number}</bdi></span>
       </nav>
