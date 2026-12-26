@@ -518,6 +518,100 @@ export const topic22DesignSystemHtml = `
     <!-- reader-example-return:design-token-local-lab -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="design-text-resize-proof">
+    <h4 id="design-text-resize-proof" class="text-lg font-black">مختبر التايبوجرافي: نفس رسالة الخطأ عند تكبير النص</h4>
+    <p class="mt-2 leading-7">قد تكون الرسالة واضحة في صورة التصميم على حجم 16 بكسل، ثم يختفي جزء منها عندما يكبر النص. في هذه العينة نثبّت عرض الحاوية ونقارن النص نفسه بحجمَي <bdi dir="ltr">16px</bdi> و<bdi dir="ltr">32px</bdi>، بالعربية والإنجليزية. قيمة 72 بكسل هنا مثال تدريبي، وليست ارتفاعًا مطلوبًا لكل رسالة.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2">
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>ارتفاع ثابت</strong><p class="mt-1 text-sm leading-7">خاصية <bdi dir="ltr"><code>block-size: 72px</code></bdi> مع <bdi dir="ltr"><code>overflow: hidden</code></bdi> يمكن أن تخفي السطر التالي؛ النص لا يزال موجودًا في DOM.</p></div>
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>حد أدنى قابل للتمدد</strong><p class="mt-1 text-sm leading-7">خاصية <bdi dir="ltr"><code>min-block-size: 72px</code></bdi> تسمح للحاوية أن تكبر حسب المحتوى، مع التفاف النص.</p></div>
+    </div>
+    <p class="mt-2 leading-7">انسخ المقطع باسم <bdi dir="ltr"><code>design_text_resize_lab.html</code></bdi> وافتحه محليًا دون JavaScript. توقّع أي نسخة ستحافظ على الرسالة كاملة عند مضاعفة حجمها. افحص العرض عند 320 و1280 بكسل، وسجّل حجم الخط المحسوب وارتفاع الحاوية وحالة القص في كل مثال. هذه مضاعفة مضبوطة لحجم الخط في العينة، وليست اختبار زوم المتصفح أو إعدادات المستخدم الفعلية.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">HTML + CSS · design_text_resize_lab.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تكبير النص">نسخ الكود</button></div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="ar" dir="rtl"&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+&lt;title&gt;مختبر تكبير نص رسالة الخطأ&lt;/title&gt;
+&lt;style&gt;
+  * { box-sizing: border-box; }
+  body { margin: 12px; font: 1rem/1.6 system-ui, sans-serif; }
+  main { max-inline-size: 580px; margin: auto; }
+  .samples {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+    gap: 12px;
+  }
+  figure { margin: 0; max-inline-size: 280px; min-inline-size: 0; }
+  figcaption { margin-block: 4px; font-weight: bold; }
+  .message {
+    padding: 8px; border: 1px solid #963629; border-radius: 8px;
+    color: #782a21; background: #fff2ed;
+    font-size: 16px; line-height: 1.5; overflow-wrap: anywhere;
+  }
+  .large { font-size: 32px; }
+  .fixed { block-size: 72px; overflow: hidden; }
+  .fluid { min-block-size: 72px; }
+&lt;/style&gt;
+&lt;main&gt;
+  &lt;h1&gt;نفس النص، حجم مختلف&lt;/h1&gt;
+  &lt;p&gt;هذه مقارنة محلية لمضاعفة حجم النص عند نفس عرض الحاوية، وليست تغيير زوم المتصفح أو تنفيذ حفظ.&lt;/p&gt;
+  &lt;section aria-labelledby="ar-title"&gt;
+    &lt;h2 id="ar-title"&gt;رسالة عربية&lt;/h2&gt;
+    &lt;div class="samples"&gt;
+      &lt;figure&gt;
+        &lt;figcaption&gt;ثابت · 16px&lt;/figcaption&gt;
+        &lt;div id="ar-fixed-100" class="message fixed" lang="ar" dir="rtl"&gt;&lt;span&gt;تعذّر حفظ الطلب. راجع القيم ثم أعد المحاولة.&lt;/span&gt;&lt;/div&gt;
+      &lt;/figure&gt;
+      &lt;figure&gt;
+        &lt;figcaption&gt;مرن · 16px&lt;/figcaption&gt;
+        &lt;div id="ar-fluid-100" class="message fluid" lang="ar" dir="rtl"&gt;&lt;span&gt;تعذّر حفظ الطلب. راجع القيم ثم أعد المحاولة.&lt;/span&gt;&lt;/div&gt;
+      &lt;/figure&gt;
+      &lt;figure&gt;
+        &lt;figcaption&gt;ثابت · 32px&lt;/figcaption&gt;
+        &lt;div id="ar-fixed-200" class="message fixed large" lang="ar" dir="rtl"&gt;&lt;span&gt;تعذّر حفظ الطلب. راجع القيم ثم أعد المحاولة.&lt;/span&gt;&lt;/div&gt;
+      &lt;/figure&gt;
+      &lt;figure&gt;
+        &lt;figcaption&gt;مرن · 32px&lt;/figcaption&gt;
+        &lt;div id="ar-fluid-200" class="message fluid large" lang="ar" dir="rtl"&gt;&lt;span&gt;تعذّر حفظ الطلب. راجع القيم ثم أعد المحاولة.&lt;/span&gt;&lt;/div&gt;
+      &lt;/figure&gt;
+    &lt;/div&gt;
+  &lt;/section&gt;
+  &lt;section aria-labelledby="en-title"&gt;
+    &lt;h2 id="en-title"&gt;رسالة إنجليزية&lt;/h2&gt;
+    &lt;div class="samples"&gt;
+      &lt;figure&gt;
+        &lt;figcaption&gt;ثابت · 16px&lt;/figcaption&gt;
+        &lt;div id="en-fixed-100" class="message fixed" lang="en" dir="ltr"&gt;&lt;span&gt;Save failed. Review the fields and try again.&lt;/span&gt;&lt;/div&gt;
+      &lt;/figure&gt;
+      &lt;figure&gt;
+        &lt;figcaption&gt;مرن · 16px&lt;/figcaption&gt;
+        &lt;div id="en-fluid-100" class="message fluid" lang="en" dir="ltr"&gt;&lt;span&gt;Save failed. Review the fields and try again.&lt;/span&gt;&lt;/div&gt;
+      &lt;/figure&gt;
+      &lt;figure&gt;
+        &lt;figcaption&gt;ثابت · 32px&lt;/figcaption&gt;
+        &lt;div id="en-fixed-200" class="message fixed large" lang="en" dir="ltr"&gt;&lt;span&gt;Save failed. Review the fields and try again.&lt;/span&gt;&lt;/div&gt;
+      &lt;/figure&gt;
+      &lt;figure&gt;
+        &lt;figcaption&gt;مرن · 32px&lt;/figcaption&gt;
+        &lt;div id="en-fluid-200" class="message fluid large" lang="en" dir="ltr"&gt;&lt;span&gt;Save failed. Review the fields and try again.&lt;/span&gt;&lt;/div&gt;
+      &lt;/figure&gt;
+    &lt;/div&gt;
+  &lt;/section&gt;
+  &lt;p&gt;الرسائل كلها اصطناعية؛ لم يحدث حفظ أو إرسال.&lt;/p&gt;
+&lt;/main&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">قارن النتيجة المتوقعة وحدود القياس</summary>
+      <p class="mt-2 leading-7">في الحجم العادي يفترض أن تظهر الرسالة كاملة في النسختين. عند الحجم المضاعف، يزداد عدد الأسطر؛ الحاوية الثابتة تقص جزءًا منها رغم أن النص الكامل موجود في HTML، أما المرنة فتزيد ارتفاعها. افحص أن النص لا يتجاوز حافة الحاوية ولا يتداخل مع المحتوى التالي. قارن <bdi dir="ltr"><code>scrollHeight</code></bdi> و<bdi dir="ltr"><code>clientHeight</code></bdi> مع شكل النص الحقيقي؛ وجود النص في DOM أو غياب شريط تمرير وحده لا يثبت أنه ظاهر.</p>
+      <p class="mt-2 leading-7">غيّر مؤقتًا النسخة المرنة إلى ارتفاع ثابت مع إخفاء الفائض لترى الفشل. ثم أعدها. لو أبقيت الخط 16px في العينة المكتوب عليها 32px، فالمقارنة مضللة حتى لو بدت كل الرسائل سليمة.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/DESIGN_SYSTEM_EVIDENCE.md</code></bdi> وثّق رمز حجم النص وارتفاع السطر وقاعدة التمدد، مع لقطة أو قياس فعلي في أكثر من لغة وعرض عند انطباقها. معيار <a href="https://www.w3.org/WAI/WCAG22/Understanding/resize-text.html" class="inline-flex min-h-[44px] items-center font-bold underline">WCAG 2.2 · 1.4.4 Resize Text</a> يطلب عدم فقدان المحتوى أو الوظيفة عند تكبير النص حتى 200% ضمن نطاقه، و<a href="https://www.w3.org/WAI/WCAG22/Understanding/reflow.html" class="inline-flex min-h-[44px] items-center font-bold underline">1.4.10 Reflow</a> يراجع إعادة تدفق المحتوى دون تمرير في اتجاهين عند انطباقه. افحص إعدادات التكبير الفعلية في مشروعك أيضًا، وكل عناصر التحكم والوظائف. تجربة HTML المحلية لا تثبت اجتياز أي معيار على مستوى المشروع، ولا تختبر قارئ الشاشة أو تحفظ طلبًا حقيقيًا.</p>
+    <p class="mt-2"><a href="#design-token-local-lab" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع لمختبر فصل الرموز الدلالية</a> · <a href="/learn/tailwind-css-responsive#tailwind-intrinsic-width-proof" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع التفاف النص والعرض الضيق</a></p>
+    <!-- reader-example-return:design-text-resize-proof -->
+  </section>
+
   <!-- 2. Stitch Design System Prompt (PROMPT 17) -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">2. برومبت استخراج نظام التصميم (PROMPT 17)</h3>
@@ -1158,7 +1252,7 @@ export const t08Entries: TopicItem[] = [
     contentTypes: ['prompt', 'code', 'checklist'],
     diagramCount: 0,
     promptCount: 2,
-    codeSnippetCount: 2,
+    codeSnippetCount: 3,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic22DesignSystemHtml),
     htmlContent: topic22DesignSystemHtml,

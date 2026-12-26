@@ -39,7 +39,7 @@ export const TOPIC_DRAFTS_GROUP_A_08: TopicDraft[] = [
     ],
     sections: [
         { heading: 'المدخل: دليل شاشة قابل للفحص', body: 'استخدم الشاشة المرجعية المتاحة وحالة مراجعتها وملاحظات فحصها. إن لم تتوفر قيمة فعلية فلا تستنتج لوناً أو مسافة من الذاكرة، واترك قرار الاعتماد مفتوحاً.' },
-        { heading: 'نظام تصميم مصدره واضح', body: 'سجل اللون أو الخط أو المقياس ومصدره وشاشة ظهوره وحالة الثقة. افصل توكن معتمد عن مقترح يحتاج قراراً.' },
+        { heading: 'نظام تصميم مصدره واضح', body: 'سجل اللون أو الخط أو المقياس ومصدره وشاشة ظهوره وحالة الثقة. افصل توكن معتمد عن مقترح يحتاج قراراً. افحص تمدد الحاوية عند مضاعفة حجم النص؛ وجود النص في HTML لا يثبت أن الرسالة ظاهرة كاملة.' },
         { heading: 'برومبتات الشاشات', body: 'اكتب برومبتاً لكل شاشة من الرحلة، واطلب إعادة استخدام التوكنز المعتمدة. لا تكتب كوداً في مرحلة التصميم ولا تجعل البرومبت يضيف شاشة أو ميزة.' },
     ],
     practicalSteps: [
@@ -96,6 +96,6 @@ const groupA08Content = buildReviewedGroup(TOPIC_DRAFTS_GROUP_A_08);
 export const LEARNING_CONTENT_GROUP_A_08: Record<string, TopicLearningContent> = {
   ...groupA08Content,
   'stitch-reference-screen': { ...groupA08Content['stitch-reference-screen'], contentVersion: 4 },
-  'design-system-rules': { ...groupA08Content['design-system-rules'], contentVersion: 3 },
+  'design-system-rules': { ...groupA08Content['design-system-rules'], contentVersion: 4 },
   'interactive-prototype': { ...groupA08Content['interactive-prototype'], contentVersion: 7 },
 };
