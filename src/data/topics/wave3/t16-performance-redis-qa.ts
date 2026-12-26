@@ -1318,6 +1318,83 @@ export const topic49QaHtml = `
     <!-- reader-example-return:qa-row-action-name-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="qa-focus-after-removal-proof">
+    <h4 id="qa-focus-after-removal-proof" class="text-lg font-black">مختبر QA: وين يروح التركيز لما يختفي الصف؟</h4>
+    <p class="mt-2 leading-7">في قائمة معدات مختارة مؤقتًا، المستخدم يزيل عنصرًا بواسطة الكيبورد. اختفاء الصف صحيح، لكن العنصر المركّز نفسه اختفى. في نسخة «قبل» لا نحدد وجهة جديدة؛ في Chromium يرجع <code dir="ltr">document.activeElement</code> إلى <code dir="ltr">body</code>. هذا مش دليل على بقاء التركيز في القائمة.</p>
+    <p class="mt-2 leading-7">في هذه القائمة قررنا أن ننتقل إلى زر الصف التالي إن بقي، وإلا إلى السابق، وإذا فرغت القائمة نركّز عنوانها. العنوان له <code dir="ltr">tabindex="-1"</code> حتى يقبل التركيز البرمجي من دون إضافة محطة Tab دائمة. القرار خاص بهذا التفاعل؛ في عملية حساسة قد يكون إجراء غير حذفي أو عنوان المجموعة وجهة أنسب. سجل الوجهة قبل إزالة الصف، وغيّر التركيز بعد الإزالة المؤكدة.</p>
+    <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>qa_focus_after_removal.html</code></bdi> وافتح محليًا. جرّب Tab وEnter، ثم Space، من دون النقر بين الخطوات. أعد تحميل الصفحة للبدء من نفس المعرفات الثلاثة. المختبر يزيل عقد DOM من قائمة اصطناعية فقط، بدون طلب API أو تخزين أو تعديل معدات فعلية.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">HTML / JavaScript · qa_focus_after_removal.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر التركيز بعد إزالة الصف">نسخ</button></div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="ar" dir="rtl"&gt;
+&lt;head&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+&lt;title&gt;QA focus after removal&lt;/title&gt;
+&lt;style&gt;
+  body { font: 1rem system-ui; margin: 12px; }
+  section { border: 1px solid #777; padding: 8px; margin-block: 12px; }
+  li { margin-block: 8px; }
+  button { min-width: 44px; min-height: 44px; font: inherit; }
+  :focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;p&gt;قائمة تدريب مؤقتة. لا حذف حقيقي؛ أعد تحميل الملف لاسترجاعها.&lt;/p&gt;
+&lt;main&gt;
+  &lt;section aria-labelledby="before" data-policy="none"&gt;
+    &lt;h2 id="before" tabindex="-1"&gt;قبل الإصلاح&lt;/h2&gt;
+    &lt;ul&gt;&lt;/ul&gt;
+    &lt;p role="status"&gt;لم يُزل أي عنصر.&lt;/p&gt;
+  &lt;/section&gt;
+  &lt;section aria-labelledby="after" data-policy="restore"&gt;
+    &lt;h2 id="after" tabindex="-1"&gt;بعد الإصلاح&lt;/h2&gt;
+    &lt;ul&gt;&lt;/ul&gt;
+    &lt;p role="status"&gt;لم يُزل أي عنصر.&lt;/p&gt;
+  &lt;/section&gt;
+&lt;/main&gt;
+&lt;script&gt;
+  for (const section of document.querySelectorAll("section")) {
+    const list = section.querySelector("ul");
+    const heading = section.querySelector("h2");
+    const status = section.querySelector('[role="status"]');
+    for (const id of ["CAM-01", "CAM-02", "CAM-03"]) {
+      const row = document.createElement("li");
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.id = id;
+      button.textContent = "إزالة " + id;
+      row.append(button);
+      list.append(row);
+      button.addEventListener("click", () =&gt; {
+        const neighbor = row.nextElementSibling ?? row.previousElementSibling;
+        const destination = neighbor?.querySelector("button") ?? heading;
+        row.remove();
+        status.textContent = "أزيل " + id + "؛ المتبقي " + list.children.length;
+        if (section.dataset.policy === "restore") {
+          destination.focus();
+        }
+      });
+    }
+  }
+&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm leading-7">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold">قارن مسار التركيز مع الصفوف الباقية</summary>
+      <ul class="list-disc ps-5 space-y-2">
+        <li>ابدأ في نسخة «قبل» من CAM-02. بعد الإزالة يبقى CAM-01 وCAM-03؛ في Chromium التركيز على body، رغم أن الصف الصحيح أزيل.</li>
+        <li>في نسخة «بعد» أزل CAM-02؛ يبقى CAM-01 وCAM-03 بالترتيب ويركّز CAM-03.</li>
+        <li>أزل CAM-03 بواسطة Space؛ يبقى CAM-01 ويركّز CAM-01. هذه حالة إزالة آخر صف مع بقاء صف سابق.</li>
+        <li>أزل CAM-01؛ القائمة فارغة والتركيز على عنوان «بعد الإصلاح»، مع مؤشر مرئي ورسالة المتبقي 0. في تجربة جديدة أزل CAM-01 أولًا وتحقق أن الوجهة CAM-02.</li>
+      </ul>
+      <p class="mt-2">التحقق من عدد الصفوف وحده لا يكفي. اقرأ المعرفات بالترتيب، ومعرف العنصر المركّز، ونص الحالة؛ تأكد أن التركيز لم ينتقل لزر في المجموعة الأخرى. هذه توقعات لبيانات التدريب، سجّل ما شاهدته في متصفحك.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/FINAL_QA_REPORT.md</code></bdi> وثّق البداية والفعل والصفوف المتبقية والوجهة الفعلية للتركيز وإصدار المتصفح. عند الحفظ غير الفوري في مشروعك اختبر الرفض أيضًا ولا تزل الصف قبل تأكيد القرار المناسب؛ لم نختبر ذلك هنا. فحص DOM محلي، لا يثبت قارئ شاشة محددًا أو الامتثال الكامل لـ WCAG أو حذفًا في الخادم. <a href="https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/" class="underline">مرجع WAI لإدارة استمرار التركيز</a>.</p>
+    <!-- reader-example-return:qa-focus-after-removal-proof -->
+  </section>
+
   <div class="content-block mt-8">
     <h3>5. أعد اختبار التكامل على بيانات حقيقية للمشروع</h3>
     <p>نفّذ الرحلات الأساسية من الواجهة إلى API ثم قاعدة البيانات، بما فيها تسجيل الدخول والصلاحيات والنجاح والرفض وحالات الخطأ وإعادة المحاولة. تحقق من أن الحفظ والاسترجاع يعكسان الحالة الصحيحة ولا يعتمد المسار على بيانات تمثيلية فقط. إذا كانت البيئة المتكاملة غير متاحة، سجّل حالات التكامل Not Run بدل استنتاج نجاحها من اختبار الواجهة وحده.</p>
@@ -1471,7 +1548,7 @@ export const t16Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist'],
     diagramCount: 0,
     promptCount: 0,
-    codeSnippetCount: 2,
+    codeSnippetCount: 3,
     checklistCount: 7,
     readingTimeMinutes: calculateReadingTime(topic49QaHtml),
     htmlContent: topic49QaHtml,
