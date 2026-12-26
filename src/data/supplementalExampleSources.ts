@@ -18,7 +18,7 @@ export function supplementalExampleSources(slug: string | undefined, html: strin
   });
 }
 
-export function supplementalExampleSourcePath(file: Pick<Entry, 'slug' | 'filename'>) {
+export function supplementalExampleSourcePath(file: { slug: string; filename: string }) {
   return `course/topics/${file.slug}/examples/${file.filename}`;
 }
 

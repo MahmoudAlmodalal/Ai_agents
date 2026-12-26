@@ -35,3 +35,13 @@ test('saved print catalog metadata resolves exact name/path separately without c
   for(const query of ['/tmp/'+filename,'https://example.test/'+path,'wrong/'+path,filename+'.bak','rubric-evidence-'+slug+'.md'])
     assert.equal(matchSavedRubricPrintFilename(query,[topic]),null);
 });
+
+test('catalog guidance for additional example uses exact basename or archive path without claiming it is cached',()=>{
+  const example={filename:'row_identity_lab.mjs',path:'course/topics/full-stack-journey-testing/examples/row_identity_lab.mjs',href:'/learn/full-stack-journey-testing#test-row-identity-proof',topicSlug:'full-stack-journey-testing',kind:'supplemental-examples' as const};
+  const files=[...catalog,example];
+  assert.equal(matchSavedCatalogTrainingFile('«ROW_IDENTITY_LAB.MJS»،',files),example);
+  assert.equal(matchSavedCatalogTrainingFile(example.path,files),example);
+  assert.equal(savedTrainingFilename(example.path),null);
+  assert.equal(matchSavedCatalogTrainingFile('/tmp/'+example.filename,files),null);
+  assert.equal(matchSavedCatalogTrainingFile(example.filename,[example,example]),null);
+});

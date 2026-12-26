@@ -1091,9 +1091,10 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
             )}
             {catalogTraining && catalogTrainingTopic && (
               <aside aria-labelledby="saved-training-guidance-title" className="mt-3 rounded-xl border border-[var(--border-color)] p-3 text-start text-sm leading-7">
-                <h3 id="saved-training-guidance-title" className="font-bold text-[var(--text-main)]">ملف تدريب من الفهرس، مش نتيجة محفوظة</h3>
+                <h3 id="saved-training-guidance-title" className="font-bold text-[var(--text-main)]">{catalogTraining.kind === 'supplemental-examples' ? 'مصدر مثال إضافي من الدرس، مش نتيجة محفوظة' : 'ملف تدريب من الفهرس، مش نتيجة محفوظة'}</h3>
                 <p className="mt-1">موضوع <bdi dir="ltr">{catalogTrainingTopic.number}</bdi> · <bdi dir="auto">{catalogTrainingTopic.title}</bdi></p>
                 <bdi dir="ltr" className="block text-left font-mono text-xs [overflow-wrap:anywhere]">{catalogTraining.filename}</bdi>
+                {catalogTraining.kind === 'supplemental-examples' && <p>هذا مثال إضافي منفصل عن المختبر الأساسي. وجود اسم الملف في الموقع لا يثبت وجود رابط التنزيل في النسخة المحلية.</p>}
                 <p className="mt-2">{trainingPathQuery ? 'هذا مسار داخل الحزمة المفكوكة، مش اسم ملف للبحث داخل المحفوظات. ابحث باسم الملف للتأكد من روابط النسخ المحلية.'
                   : readStatus !== 'ready' ? 'فحص النسخ المحلية مش مكتمل؛ لسه ما بنقدر نحسم وجود الملف. أعد الفحص بنفس البحث.'
                   : savedTopics.some(item => item.slug === catalogTraining.topicSlug) ? 'في نسخة من الموضوع في هذا المتصفح، لكن ما لقينا رابط تنزيل الملف المطلوب في النسخة المفحوصة. وجود الدرس أو رقم إصداره لا يعني وجود الملف.'
@@ -1106,7 +1107,7 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
                 <bdi dir="ltr" className="block text-left font-mono text-xs [overflow-wrap:anywhere]">{catalogTraining.path}</bdi>
                 <p id="saved-training-guidance-help" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">هذا اسم ومسار من فهرس المواد المفتوح، مش فحصًا لملفات جهازك. {isOnline ? 'الرابط يفتح شرح الملف على الموقع؛ نزّله بنفسك بعد مراجعة الشرح. ما بيحفظ الدرس أو يستبدل نسختك تلقائيًا.' : 'تحتاج اتصالًا لفتح شرح الملف على الموقع إذا ما كانت الحزمة عندك.'}</p>
                 {isOnline && <a data-saved-no-match-online data-saved-training-guide-link href={catalogTraining.href} onClick={rememberSearchBeforeReading} aria-describedby="saved-training-guidance-help"
-                  className="mt-1 inline-flex min-h-[44px] max-w-full items-center rounded-lg px-2 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح شرح ملف التدريب على الموقع</a>}
+                  className="mt-1 inline-flex min-h-[44px] max-w-full items-center rounded-lg px-2 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">{catalogTraining.kind === 'supplemental-examples' ? 'افتح شرح المثال الإضافي على الموقع' : 'افتح شرح ملف التدريب على الموقع'}</a>}
               </aside>
             )}
             {productionMaterial && (
@@ -1209,6 +1210,7 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
                   </div>
                   {verified && trainingFile && <p className="mt-2 rounded-lg border border-[var(--border-color)] p-2 text-xs leading-6 text-[var(--text-main)]">
                     ملف مطابق في هذه النسخة: <bdi dir="ltr" className="[overflow-wrap:anywhere] font-mono">{trainingFile.filename}</bdi>.
+                    {trainingFile.kind === 'supplemental-example' && <span className="block text-[var(--text-muted)]">مصدر مثال إضافي مطابق للكود المعروض في نفس الحفظ، مش المختبر الأساسي أو ملف مشروع.</span>}
                     {trainingFile.kind === 'rubric' && <span className="block text-[var(--text-muted)]">ورقة دليل تقييم ذاتي فارغة من نفس الحفظ، مش اختيارات تقييمك أو ملف مشروع.</span>}
                     {trainingFile.kind === 'rubric-print' && <span className="block text-[var(--text-muted)]">نسخة HTML فارغة للطباعة من نفس الحفظ، منفصلة عن Markdown؛ لا تقييمات شخصية.</span>}
                     {isOnline && <span className="block text-[var(--text-muted)]">القراءة أثناء الاتصال قد تعرض نسخة الموقع المختلفة. {item.bundleId ? 'التنزيل من النسخ المحفوظة يفحص نفس النسخة.' : 'للوصول لنفس النسخة المحفوظة بالضبط، افتحها بدون اتصال.'}</span>}
@@ -1302,7 +1304,7 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
                     data-saved-offline-lab-slug={item.slug} onClick={rememberSearchBeforeReading}
                     aria-describedby={savedLessonVersionLabelId(item.slug)}
                     className="inline-flex min-h-[44px] max-w-full items-center rounded-xl border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
-                    <span className="min-w-0 [overflow-wrap:anywhere]">{trainingFile.kind === 'rubric-print' ? 'افتح خيار الطباعة المحفوظ:' : trainingFile.kind === 'rubric' ? 'افتح معايير الورقة المحفوظة:' : trainingFile.kind === 'diagram' ? 'افتح مصدر المخطط المحفوظ:' : 'افتح مختبر الملف المحفوظ:'} <bdi dir="ltr" className={(trainingFile.kind === 'rubric' || trainingFile.kind === 'rubric-print') ? 'block text-left font-mono text-xs leading-6' : undefined}>{trainingFile.filename}</bdi></span>
+                    <span className="min-w-0 [overflow-wrap:anywhere]">{trainingFile.kind === 'rubric-print' ? 'افتح خيار الطباعة المحفوظ:' : trainingFile.kind === 'rubric' ? 'افتح معايير الورقة المحفوظة:' : trainingFile.kind === 'diagram' ? 'افتح مصدر المخطط المحفوظ:' : trainingFile.kind === 'supplemental-example' ? 'افتح شرح المثال الإضافي المحفوظ:' : 'افتح مختبر الملف المحفوظ:'} <bdi dir="ltr" className={(trainingFile.kind === 'rubric' || trainingFile.kind === 'rubric-print') ? 'block text-left font-mono text-xs leading-6' : undefined}>{trainingFile.filename}</bdi></span>
                   </a>}
                   <SavedReaderPlace key={item.bundleId ?? item.contentVersion} item={item} isOnline={isOnline} current={currentPlaces[item.slug]} onOpen={rememberSearchBeforeReading} />
 

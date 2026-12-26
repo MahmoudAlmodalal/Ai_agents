@@ -5868,3 +5868,149 @@ test('offline section shortcuts require unique focusable actual anchors even whe
   expect(after).toBe(htmlFixture);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('saved additional example sources use exact cached bytes and open their own lesson section offline',async({page,context})=>{
+  test.setTimeout(180_000);
+  await page.setViewportSize({width:320,height:800});
+  const {SUPPLEMENTAL_EXAMPLE_SOURCES,supplementalExampleSources,supplementalExampleSourcePath}=await import('../src/data/supplementalExampleSources');
+  const saved=[];
+  for(const example of SUPPLEMENTAL_EXAMPLE_SOURCES){
+    await page.goto('/learn/'+example.slug);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    const bundle=(await activeBundle(page,example.slug))!;
+    expect(bundle.manifest.complete).toBe(true);
+    const source=supplementalExampleSources(example.slug,getTopicBySlug(example.slug)!.htmlContent)[0].source;
+    saved.push({example,bundle,source});
+  }
+  await page.goto('/saved');
+  const search=page.getByRole('searchbox',{name:'ابحث في الدروس المحفوظة'});
+  const cards=page.getByRole('region',{name:'المحفوظات المحلية'}).getByRole('article');
+  await expect(cards).toHaveCount(3);
+  const first=saved[0].example;
+  await search.fill(supplementalExampleSourcePath(first));
+  const guide=page.getByRole('complementary',{name:'مصدر مثال إضافي من الدرس، مش نتيجة محفوظة'});
+  await expect(cards).toHaveCount(0);
+  await expect(guide).toContainText('هذا مسار داخل الحزمة المفكوكة');
+  await expect(guide.getByRole('link',{name:'افتح شرح المثال الإضافي على الموقع'})).toHaveAttribute('href','/learn/'+first.slug+'#'+first.anchor);
+  await search.press('Enter');
+  const nameSearch=guide.getByRole('button',{name:'ابحث باسم الملف في المحفوظات'});
+  await expect(nameSearch).toBeFocused();
+  await nameSearch.press('Enter');
+  await expect(search).toHaveValue(first.filename);
+  await expect(cards).toHaveCount(1);
+  const online=cards.getByRole('button',{name:'نزّل مصدر المثال الإضافي من النسخة المحفوظة: '+first.filename,exact:true});
+  const [onlineFile]=await Promise.all([page.waitForEvent('download'),online.press('Enter')]);
+  expect(await readFile(await onlineFile.path(),'utf8')).toBe(saved[0].source);
+  await search.fill('');
+  await disableHttpCache(context,page);
+  await context.addInitScript(()=>Object.defineProperty(navigator,'onLine',{configurable:true,value:false}));
+  await context.setOffline(true);
+  expect((await page.reload())?.fromServiceWorker()).toBe(true);
+  await expect(cards).toHaveCount(3);
+  let downloads=0;
+  page.on('download',()=>downloads++);
+  for(const {example,bundle,source} of saved){
+    const {slug,anchor,filename}=example;
+    const query='«'+filename.toUpperCase()+'»،';
+    await search.fill(query);
+    await expect(cards).toHaveCount(1);
+    await expect(cards.first()).toContainText('مصدر مثال إضافي مطابق للكود المعروض في نفس الحفظ');
+    const direct=cards.getByRole('button',{name:'نزّل مصدر المثال الإضافي من النسخة المحفوظة: '+filename,exact:true});
+    const shortcut=cards.getByRole('link',{name:'افتح شرح المثال الإضافي المحفوظ: '+filename,exact:true});
+    await expect(shortcut).toHaveAttribute('href','/learn/'+slug+'#'+anchor);
+    expect((await direct.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect((await shortcut.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    const before=downloads;
+    await search.press('Enter');
+    await expect(shortcut).toBeFocused();
+    const [response]=await Promise.all([page.waitForResponse(r=>r.request().isNavigationRequest()&&new URL(r.url()).pathname==='/learn/'+slug),shortcut.press('Enter')]);
+    expect(response.fromServiceWorker()).toBe(true);
+    await expect(page.locator('#'+anchor)).toBeFocused();
+    expect(downloads).toBe(before);
+    const native=page.getByRole('link',{name:'تنزيل مصدر المثال الإضافي: '+filename,exact:true});
+    const [file]=await Promise.all([page.waitForEvent('download'),native.press('Enter')]);
+    expect(file.suggestedFilename()).toBe(filename);
+    expect(await readFile(await file.path(),'utf8')).toBe(source);
+    await page.goBack();
+    await expect(search).toHaveValue(query);
+    await expect(shortcut).toBeFocused();
+    const [directFile]=await Promise.all([page.waitForEvent('download'),direct.press('Enter')]);
+    expect(directFile.suggestedFilename()).toBe(filename);
+    expect(await readFile(await directFile.path(),'utf8')).toBe(source);
+    expect(downloads).toBe(before+2);
+    expect((await activeBundle(page,slug))!.pointer).toEqual(bundle.pointer);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  }
+});
+
+test('saved extra example search refuses absent or mismatching native source in an otherwise readable same-version cache',async({page,context})=>{
+  test.setTimeout(120_000);
+  await page.setViewportSize({width:320,height:800});
+  const slug='auth-permissions',filename='response_fields_lab.py',anchor='auth-response-fields-proof';
+  await page.goto('/learn/'+slug);
+  await waitForController(page);
+  await saveCurrentTopic(page);
+  const bundle=(await activeBundle(page,slug))!;
+  await page.goto('/saved');
+  const search=page.getByRole('searchbox',{name:'ابحث في الدروس المحفوظة'});
+  const cards=page.getByRole('region',{name:'المحفوظات المحلية'}).getByRole('article');
+  await search.fill(filename);
+  await expect(cards).toHaveCount(1);
+  const direct=cards.getByRole('button',{name:'نزّل مصدر المثال الإضافي من النسخة المحفوظة: '+filename,exact:true});
+  await expect(direct).toBeVisible();
+  let downloads=0;
+  page.on('download',()=>downloads++);
+  const fixture=await page.evaluate(async({cacheName,slug,filename})=>{
+    const cache=await caches.open(cacheName);
+    const url=new URL('/learn/'+slug,location.origin).href;
+    const response=await cache.match(url);
+    if(!response)throw Error('missing saved fixture');
+    const html=await response.text();
+    const template=document.createElement('template');
+    template.innerHTML=html;
+    const link=template.content.querySelector('a[download="'+filename+'"]');
+    const href=link?.getAttribute('href');
+    if(!href?.startsWith('data:application/octet-stream;charset=utf-8,'))throw Error('missing native source');
+    const bad=html.replace(href,'data:application/octet-stream;charset=utf-8,'+encodeURIComponent('print("different source")'));
+    if(bad===html)throw Error('fixture not changed');
+    await cache.put(url,new Response(bad,{headers:{'Content-Type':'text/html; charset=utf-8'}}));
+    return {html,bad};
+  },{cacheName:bundle.pointer.cacheName,slug,filename});
+  // A stale visible button must revalidate, and not substitute current online code.
+  await direct.press('Enter');
+  await expect(cards.locator('#saved-training-download-status-'+slug)).toContainText('لم نطلب تنزيلًا');
+  expect(downloads).toBe(0);
+  await search.fill('');
+  await disableHttpCache(context,page);
+  await context.addInitScript(()=>Object.defineProperty(navigator,'onLine',{configurable:true,value:false}));
+  await context.setOffline(true);
+  expect((await page.reload())?.fromServiceWorker()).toBe(true);
+  await expect(cards).toHaveCount(1);
+  await search.fill(filename);
+  await expect(cards).toHaveCount(0);
+  const guide=page.getByRole('complementary',{name:'مصدر مثال إضافي من الدرس، مش نتيجة محفوظة'});
+  await expect(guide).toContainText('ما لقينا رابط تنزيل الملف المطلوب في النسخة المفحوصة');
+  await expect(guide.getByRole('link')).toHaveCount(0);
+  // Same revision with the link missing models a copy made before file support.
+  const variants=[
+    fixture.html.replace(/<a\b[^>]*\bdownload="response_fields_lab\.py"[^>]*>[\s\S]*?<\/a>/,''),
+    fixture.html.replace('id="reader-supplemental-source-'+filename+'"','id="reader-supplemental-source-'+filename+'" hidden'),
+    fixture.html.replace('</h4>','</h4><span id="'+anchor+'"></span>'),
+  ];
+  for(const html of variants){
+    expect(html).not.toBe(fixture.html);
+    await page.evaluate(async({cacheName,slug,html})=>{
+      const cache=await caches.open(cacheName);
+      await cache.put(new URL('/learn/'+slug,location.origin).href,new Response(html,{headers:{'Content-Type':'text/html; charset=utf-8'}}));
+    },{cacheName:bundle.pointer.cacheName,slug,html});
+    expect((await page.reload())?.fromServiceWorker()).toBe(true);
+    await search.fill(slug);
+    await expect(cards).toHaveCount(1);
+    await search.fill(filename);
+    await expect(cards).toHaveCount(0);
+    await expect(guide).toBeVisible();
+  }
+  expect(downloads).toBe(0);
+  expect((await activeBundle(page,slug))!.pointer).toEqual(bundle.pointer);
+});

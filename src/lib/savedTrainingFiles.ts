@@ -1,11 +1,11 @@
 import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 import { normalizePastedFilename, matchRubricPrintFilename } from '@/src/utils/searchUtils';
 
-export type SavedTrainingFile = { filename: string; anchor: string; kind?: 'diagram' | 'rubric' | 'rubric-print' };
+export type SavedTrainingFile = { filename: string; anchor: string; kind?: 'diagram' | 'rubric' | 'rubric-print' | 'supplemental-example' };
 type SavedTrainingFileLink = SavedTrainingFile & { dataUrl: string };
 export type SavedCatalogTrainingFile = {
   filename: string; path: string; href: string; topicSlug: string;
-  kind: 'core-files' | 'core-packs' | 'diagram-files';
+  kind: 'core-files' | 'core-packs' | 'diagram-files' | 'supplemental-examples';
 };
 
 // Catalog guidance only. This cannot produce a cached result or a download.
@@ -66,6 +66,27 @@ function savedTrainingFileLinks(template: HTMLTemplateElement, slug: string): Sa
       if (!/\.(?:py|mjs|cjs|html|sh)$/i.test(filename) || !href.startsWith('data:application/octet-stream;charset=utf-8,')) continue;
     } else if (label === 'تنزيل حزمة مصادر المختبر: ' + filename) {
       if (!filename.endsWith('.zip') || !href.startsWith('data:application/zip;base64,')) continue;
+    } else if (label === 'تنزيل مصدر المثال الإضافي: ' + filename) {
+      // Additional examples have their own native control and exactly one
+      // displayed source. A same-version copy may predate this control.
+      const prefix = 'data:application/octet-stream;charset=utf-8,';
+      if (!/^[a-z0-9_-]+\.(?:py|mjs)$/.test(filename) || !href.startsWith(prefix)
+        || link.id !== 'reader-supplemental-source-' + filename
+        || !link.closest('aside[aria-label="مصدر المثال الإضافي"]')
+        || link.closest('[hidden], [aria-hidden="true"], [inert]')
+        || template.content.querySelectorAll('[id="' + link.id + '"]').length !== 1) continue;
+      const section = link.closest('section[aria-labelledby]');
+      const anchor = section?.getAttribute('aria-labelledby') ?? '';
+      if (!/^[a-z][a-z0-9_-]*$/.test(anchor)
+        || template.content.querySelectorAll('#' + anchor).length !== 1
+        || !section?.querySelector('h4#' + anchor + '[tabindex="-1"]')) continue;
+      const code = section.querySelectorAll('pre code');
+      if (code.length !== 1 || !code[0].textContent) continue;
+      try {
+        if (decodeURIComponent(href.slice(prefix.length)) !== code[0].textContent) continue;
+      } catch { continue; }
+      files.push({ filename, anchor, dataUrl: href, kind: 'supplemental-example' });
+      continue;
     } else if ((filename.endsWith('.mmd') && ['A', 'B', 'C'].some(id => label === `تنزيل مصدر المثال ${id}: ${filename}`))
       || (filename.endsWith('.puml') && label === 'تنزيل مصدر PlantUML: ' + filename)) {
       if (!href.startsWith('data:text/plain;charset=utf-8,')) continue;

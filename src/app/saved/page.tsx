@@ -7,6 +7,8 @@ import { readerPlacesForTopic } from '@/src/lib/readerPlace';
 import { SavedTopicsExperience, type CurrentReaderPlaces } from './SavedTopicsExperience';
 import { productionLectureIndex } from '@/src/data/productionTrack';
 import { onlineTrainingFiles } from '@/src/lib/onlineTrainingFiles';
+import { supplementalExampleDownloadFiles } from '@/src/lib/homeCatalogServer';
+import { supplementalExampleSourcePath } from '@/src/data/supplementalExampleSources';
 import type { SavedCatalogTrainingFile } from '@/src/lib/savedTrainingFiles';
 
 export const metadata = coursePageMetadata(
@@ -37,5 +39,19 @@ export default function SavedTopicsPage() {
     const topicSlug=file.href.match(/^\/learn\/([a-z0-9-]+)#/)?.[1];
     return topicSlug&&Object.hasOwn(currentPlaces,topicSlug)?[{filename:file.filename,path:file.path,href:file.href,kind:file.kind,topicSlug}]:[];
   });
+  // Separate suggestions for reviewed extra examples; not part of the 77
+  // regular training directory. This metadata never makes cached files exist.
+  for (const topic of topics) {
+    if (!Object.hasOwn(currentPlaces,topic.slug)) continue;
+    for (const file of supplementalExampleDownloadFiles(topic)) {
+      catalogTrainingFiles.push({
+        filename: file.filename,
+        path: supplementalExampleSourcePath({slug: topic.slug, filename: file.filename}),
+        href: '/learn/' + topic.slug + '#' + file.anchor,
+        topicSlug: topic.slug,
+        kind: 'supplemental-examples',
+      });
+    }
+  }
   return <SavedTopicsExperience currentPlaces={currentPlaces} productionLectures={productionLectureIndex()} catalogTrainingFiles={catalogTrainingFiles} />;
 }
