@@ -653,6 +653,87 @@ print("accepted responses: exact public fields")</code></pre>
     <!-- reader-example-return:fastapi-strict-contract-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="fastapi-partial-patch-proof">
+    <h4 id="fastapi-partial-patch-proof" class="text-lg font-black">مختبر FastAPI: غياب الحقل وnull والقيمة الافتراضية في PATCH</h4>
+    <p class="mt-2 leading-7">لنفترض عقد تعديل جزئي لمعدّة اصطناعية. إذا غاب حقل ملاحظة الاستلام، احتفظ بالقيمة القديمة؛ إذا أرسل العميل <code dir="ltr">null</code> امسحها، وإذا أرسل <code dir="ltr">""</code> احتفظ بالنص الفارغ كقيمة مختلفة. خيار إظهار التلميح يبدأ في السجل <code dir="ltr">true</code>، بينما قيمته الافتراضية في نموذج الطلب <code dir="ltr">false</code>. هل الغياب يعني تغيير الخيار؟ لا، هذا العقد هو الذي يحدد المعنى، وليس اسم الطريقة وحده.</p>
+    <p class="mt-2 leading-7"><code dir="ltr">model_dump(exclude_unset=True)</code> يختار الحقول التي أُرسلت فعلًا عند إنشاء النموذج، حتى لو ساوت قيمها الافتراضية. أما <code dir="ltr">exclude_none=True</code> فيحذف null الصريح، و<code dir="ltr">exclude_defaults=True</code> قد يحذف false الصريح. وبدون استبعاد الحقول الغائبة، تتسرّب قيم النموذج الافتراضية إلى السجل القديم. من المثال السابق <a href="/learn/fastapi-backend#fastapi-strict-contract-proof" class="underline">اختبار عقد الطلب الصارم</a> نضيف منع الحقول الزائدة والأنواع غير المطابقة.</p>
+    <p class="mt-2 leading-7">انسخ إلى <code dir="ltr">fastapi_patch_lab.py</code> وشغّل <code dir="ltr">python fastapi_patch_lab.py</code> بلا <code dir="ltr">-O</code> في بيئة تدريبية فيها FastAPI وPydantic v2 وعميل TestClient متوافق. كل حالة تعيد السجل الخيالي لنفس القيمة الابتدائية؛ ثم ترسل PATCH وتقرأ السجل بطلب GET مستقل. لا توجد قاعدة بيانات أو خادم شبكة أو بيانات مشروع.</p>
+    <div class="code-container my-4" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · fastapi_patch_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر التعديل الجزئي في FastAPI">نسخ الكود</button></div>
+      <pre class="code-content"><code>from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from pydantic import BaseModel, ConfigDict
+
+app = FastAPI()
+initial = {"id": "EQ-1", "pickup_note": "Bring bag", "show_hint": True}
+record = initial.copy()
+applied = []
+
+class ItemPatch(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    pickup_note: str | None = None
+    show_hint: bool = False
+
+class ItemView(BaseModel):
+    id: str
+    pickup_note: str | None
+    show_hint: bool
+
+@app.patch("/demo/item", response_model=ItemView)
+def patch_item(body: ItemPatch):
+    changes = body.model_dump(exclude_unset=True)
+    applied.append(changes.copy())
+    record.update(changes)
+    return record.copy()
+
+@app.get("/demo/item", response_model=ItemView)
+def read_item():
+    return record.copy()
+
+# Each case starts from the same fictional record.
+# name, JSON, status, exact expected note, exact expected flag
+cases = [
+    ("omitted", {}, 200, "Bring bag", True),
+    ("null", {"pickup_note": None}, 200, None, True),
+    ("empty", {"pickup_note": ""}, 200, "", True),
+    ("false", {"show_hint": False}, 200, "Bring bag", False),
+    ("both", {"pickup_note": None, "show_hint": False}, 200, None, False),
+    ("invalid-null", {"show_hint": None}, 422, "Bring bag", True),
+    ("invalid-type", {"show_hint": "false"}, 422, "Bring bag", True),
+    ("extra", {"id": "EQ-2"}, 422, "Bring bag", True),
+]
+with TestClient(app) as client:
+    for name, payload, status, note, hint in cases:
+        record.clear()
+        record.update(initial)
+        applied.clear()
+        reply = client.patch("/demo/item", json=payload)
+        assert reply.status_code == status, name
+        expected = {"id": "EQ-1", "pickup_note": note, "show_hint": hint}
+        if status == 200:
+            assert reply.json() == expected, name
+            assert applied == [payload], name
+        else:
+            assert applied == [], name
+        readback = client.get("/demo/item")
+        assert readback.status_code == 200
+        assert readback.json() == record == expected, name
+        print(name, status, "GET:", repr(note), hint)
+print("8 PATCH + 8 GET; exact in-memory readback")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف المقارنة بين الطلبات ونتائج القراءة</summary>
+      <ul class="list-disc ps-6 space-y-2 leading-7">
+        <li>الطلب الفارغ <code dir="ltr">{}</code> يرجع 200 ويحافظ على الملاحظة والتلميح القديمين؛ الدالة اشتغلت لكن قائمة الحقول المرسلة فارغة.</li>
+        <li><code dir="ltr">pickup_note: null</code> يمسح الملاحظة، والنص الفارغ <code dir="ltr">""</code> يبقى نصًا فارغًا، دون تغيير خيار التلميح.</li>
+        <li><code dir="ltr">show_hint: false</code> يغيّر التلميح رغم أن false هي القيمة الافتراضية لنموذج الطلب. أرسل الحقلين معًا لتختبر التغييرين في الطلب نفسه.</li>
+        <li>قيمة null للتلميح، النص "false"، ومحاولة تغيير المعرّف: 422 ولا يدخل الطلب المرفوض دالة التعديل. القراءة بعد كل حالة تؤكد السجل الكامل، وليس الرمز وحده.</li>
+      </ul>
+    </details>
+    <p class="mt-3 text-sm leading-7">في مشروعك حدّد معنى الغياب وnull والقيم الفارغة لكل حقل في عقد API واختبر القراءة بعد التعديل. المختبر ينفذ ثمانية طلبات PATCH وثمانية GET عبر ASGI داخل العملية: لا يثبت حفظًا في PostgreSQL أو صلاحيات مستخدم أو تزامنًا أو نجاح اتصال HTTP خارجيًا. لو تعذر تشغيل الحزم لديك سجّل «لم يُنفّذ». مراجع: <a href="https://fastapi.tiangolo.com/tutorial/body-updates/" class="underline">FastAPI: التعديل الجزئي</a> · <a href="https://docs.pydantic.dev/latest/concepts/serialization/" class="underline">Pydantic: استبعاد الحقول عند إخراج البيانات</a>.</p>
+    <!-- reader-example-return:fastapi-partial-patch-proof -->
+  </section>
+
   <!-- SVG Architecture Diagram: FastAPI Flow -->
   <div class="diagram-box my-8 bg-[var(--bg-card)] p-4 rounded-2xl border border-[var(--border-subtle)]">
     <div class="text-sm font-bold text-[var(--text-main)] mb-2 flex items-center justify-between">
@@ -2263,7 +2344,7 @@ export const t14Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt', 'diagram'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 3,
+    codeSnippetCount: 4,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic42FastApiHtml),
     htmlContent: topic42FastApiHtml,
