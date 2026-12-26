@@ -866,6 +866,39 @@ console.log("Local JavaScript objects only; React render and API NOT RUN");</cod
     <!-- reader-example-return:react-nested-state-proof -->
   </section>
 
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="react-derived-selection-proof">
+    <h4 id="react-derived-selection-proof" class="text-lg font-black">مثال React: بقيت البطاقة نفسها بالمعرّف، بس ليش بياناتها قديمة؟</h4>
+    <p class="mt-2 leading-7">في قائمة تدريبية فيها كاميرا A بكمية 2 وحامل B بكمية 3، اختَر A. لو خزّنت كائنها عند الاختيار في state، ثم وصلت قائمة جديدة فيها نفس المعرّف بكمية صفر، فالكائن المخزن لا يتجدد تلقائيًا. المشكلة ليست في key أو تعديل كائن قديم، بل في وجود نسختين من بيانات القراءة يمكن أن تتعارضا.</p>
+    <p class="mt-2 leading-7">في هذه العينة نحفظ اختيار المستخدم كمعرّف، ونشتق كائن العرض من القائمة الحالية. إذا غاب A، نبقي المعرّف ونوضح أن السجل غير موجود في القائمة الحالية؛ إذا عاد بكمية 4 يظهر مجددًا. يمكن أن يقرر مشروع آخر مسح الاختيار عند الحذف. هذا مثال عرض قراءة، لا مسودة تحرير تحتاج الحفاظ على تغييرات المتعلم.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">React JSX · derived selection inside a component</span><button class="copy-btn" type="button" aria-label="نسخ مقارنة اشتقاق اختيار React">نسخ الكود</button></div>
+      <pre class="code-content"><code>// Partial example inside a component, not a standalone app.
+const [selectedId, setSelectedId] = useState(INITIAL[0].id);
+const [copied, setCopied] = useState(INITIAL[0]);
+
+// rows is the current list, replaced by its owner.
+const current = rows.find(row =&gt; row.id === selectedId);
+
+function select(row) {
+  setSelectedId(row.id);
+  setCopied(row);
+}
+// Compare copied (at selection time) and current (derived now).</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">توقّع القيم بعد تغيّر القائمة دون إعادة الاختيار</summary>
+      <ul class="space-y-2 text-sm leading-7">
+        <li>قبل التحديث: A موجودة والكمية 2 في العرضين.</li>
+        <li>تحديث القائمة إلى A بكمية صفر: المخزّن 2 والمشتق صفر. صفر قيمة لسجل موجود، مش غياب سجل.</li>
+        <li>قائمة بدون A: المخزّن ما زال 2، والمشتق غير موجود ضمن القائمة الحالية؛ لا نخترع صفرًا أو نختار أول بطاقة بدلًا من A بصمت.</li>
+        <li>إعادة A بكمية 4: المشتق 4، والمخزّن 2 حتى تختار البطاقة مجددًا. اختيار B صراحةً يغيّر العرضين إلى B بكمية 3.</li>
+      </ul>
+    </details>
+    <p class="mt-3 leading-7">افتح التمرين التفاعلي لتجرب هذه الانتقالات بترتيبها. لا تحسب عدد مرات render من النتيجة المرئية، ولا تعتبرها فحص API أو حفظًا أو تحققًا من صلاحية. في <bdi dir="ltr"><code>docs/REACT_ARCHITECTURE.md</code></bdi> وثّق مالك القائمة، ما تخزّنه كاختيار، وطريقة التعامل مع المعرّف المفقود بحسب عقد مشروعك. إذا ما شغّلت التمرين سجّل «لم يُنفّذ».</p>
+    <a href="/learn/react-components-state#react-derived-selection-practice" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">جرّب الاختيار مع تحديث القائمة في الموقع</a>
+    <!-- reader-example-return:react-derived-selection-proof -->
+  </section>
+
   <!-- 3. Server vs Client Components in React 19 -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">3. مكونات الخادم والعميل في React 19 وتوجيه <code>'use client'</code></h3>
@@ -2029,7 +2062,7 @@ export const t11Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 6,
+    codeSnippetCount: 7,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic31ReactHtml),
     htmlContent: topic31ReactHtml,

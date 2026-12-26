@@ -61,6 +61,9 @@ test('the separately rendered React exercise is offered only for its own lesson'
   assert.ok(sections('react-components-state').some(([id]) => id === 'react-state-queue-practice'));
   assert.ok(!authoredHeadingSections(react.htmlContent).some(([id]) => id === 'react-state-queue-practice'));
   assert.ok(!sections('tailwind-css-responsive').some(([id]) => id === 'react-state-queue-practice'));
+  assert.ok(sections('react-components-state').some(([id]) => id === 'react-derived-selection-practice'));
+  assert.ok(!authoredHeadingSections(react.htmlContent).some(([id]) => id === 'react-derived-selection-practice'));
+  assert.ok(!sections('tailwind-css-responsive').some(([id]) => id === 'react-derived-selection-practice'));
   assert.ok(!sections('tailwind-css-responsive').some(([id]) => id === exercise[0]));
 });
 
