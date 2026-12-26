@@ -2005,6 +2005,92 @@ with closing(sqlite3.connect(":memory:")) as db:
       <!-- reader-example-return:api-pagination-tie-local-lab -->
     </section>
 
+    <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="api-pagination-mutable-proof">
+      <h4 id="api-pagination-mutable-proof" class="text-lg font-black">مختبر الصفحات: المؤشر المركّب صحيح، لكن ترتيب السجلات تغيّر</h4>
+      <p class="mt-2 leading-7">في المثال السابق أدخلنا سجلًا جديدًا مع ترتيب ثابت للسجلات القديمة. هالمرة قائمة معدات اصطناعية مرتبة تنازليًا حسب أولوية قابلة للتعديل <bdi dir="ltr"><code>priority_score</code></bdi> ثم المعرّف لكسر التعادل. بعد الصفحة الأولى، خفّضنا أولوية سجل كان ظاهرًا (104) فنزل مكانه بعد حدّ المؤشر، ورفعنا أولوية سجل لم يظهر بعد (102) فانتقل قبله. أرقام الأولوية من عقد تدريبي مصطنع، مش سياسة معتمدة في BorrowHub.</p>
+      <p class="mt-2 leading-7"><strong>توقّع:</strong> إذا استأنف العميل من نفس الزوج (قيمة الفرز، معرّف)، هل يضمن عدم تكرار 104 أو ظهور 102؟ وهل استخدام وقت إنشاء ثابت بدل الأولوية يحافظ على نسخة قيم السجلات القديمة؟</p>
+      <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>mutable_cursor_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python mutable_cursor_lab.py</code></bdi> (Python 3.11+ دون <bdi dir="ltr">-O</bdi>). استعلامات SQLite فعلية على أربعة صفوف في الذاكرة، ومعاملات متسلسلة محددة. نقارن طريقتين مختلفتين للفرز بنفس حجم الصفحة، ونغيّر العينة بين القراءات بدون إضافة أو حذف. اختيار عمود ترتيب في الكود مقيد باسمين ثابتين، ليس مدخل SQL من المستخدم.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">Python / SQLite · mutable_cursor_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تغيّر مفتاح المؤشر">نسخ الكود</button></div>
+        <pre class="code-content"><code>import sqlite3
+from contextlib import closing
+
+with closing(sqlite3.connect(":memory:")) as db:
+    db.execute("""CREATE TABLE equipment (
+      id INTEGER PRIMARY KEY, created_tick INTEGER NOT NULL,
+      priority_score INTEGER NOT NULL, label TEXT NOT NULL)""")
+    db.executemany("INSERT INTO equipment VALUES (?, ?, ?, ?)", [
+        (104, 40, 40, "Camera"),
+        (103, 30, 30, "Tripod"),
+        (102, 30, 30, "Mic"),
+        (101, 10, 10, "Sensor"),
+    ])
+    db.commit()
+
+    def page(column, cursor=None):
+        # Only these two fixed identifiers, never input from a user.
+        if column not in ("created_tick", "priority_score"):
+            raise ValueError("unsupported ordering")
+        sql = "SELECT id, " + column + ", label FROM equipment"
+        parameters = ()
+        if cursor is not None:
+            item_id, tick, _ = cursor
+            sql += f" WHERE {column} &lt; ? OR ({column} = ? AND id &lt; ?)"
+            parameters = (tick, tick, item_id)
+        sql += f" ORDER BY {column} DESC, id DESC LIMIT 2"
+        return db.execute(sql, parameters).fetchall()
+
+    def ids(rows):
+        return [row[0] for row in rows]
+
+    live_first = page("priority_score")
+    stable_first = page("created_tick")
+    assert ids(live_first) == [104, 103]
+    assert stable_first == live_first
+
+    # Controlled changes between reads, not a concurrent load test.
+    db.execute("UPDATE equipment SET priority_score=?, label=? WHERE id=?",
+               (15, "Camera reviewed", 104))
+    db.execute("UPDATE equipment SET priority_score=?, label=? WHERE id=?",
+               (50, "Mic reviewed", 102))
+    db.commit()
+
+    live_second = page("priority_score", live_first[-1])
+    assert ids(live_second) == [104, 101], "mutable order"
+    assert page("priority_score", live_second[-1]) == []
+    seen = ids(live_first + live_second)
+    assert len(seen) == 4 and len(set(seen)) == 3
+    assert set([104, 103, 102, 101]) - set(seen) == {102}
+    print("Mutable pages:", ids(live_first), ids(live_second))
+    print("4 positions, 3 distinct IDs; duplicate 104, missing 102")
+
+    stable_second = page("created_tick", stable_first[-1])
+    assert ids(stable_second) == [102, 101], "stable order"
+    assert page("created_tick", stable_second[-1]) == []
+    assert ids(stable_first + stable_second) == [104, 103, 102, 101]
+    assert stable_second[0] == (102, 30, "Mic reviewed"), "new value"
+    print("Stable pages:", ids(stable_first), ids(stable_second))
+    print("All 4 original IDs; 102 label is new, not a snapshot")
+    assert live_first[0][2] == "Camera"
+    assert live_second[0][2] == "Camera reviewed"
+
+    fresh = page("priority_score")
+    assert ids(fresh) == [102, 103]
+    print("Refresh mutable first:", ids(fresh))
+    print("Sequential SQLite only; concurrent/API tests NOT RUN")</code></pre>
+      </div>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف النتائج حسب مفتاح ترتيب كل جولة</summary>
+        <ul class="mt-2 list-disc ps-5 space-y-2 text-sm leading-7">
+          <li><strong>الصفحة الأولى:</strong> <bdi dir="ltr">104, 103</bdi> في الطريقتين، والمؤشر عند (30، 103)، قيمة الفرز ثم المعرّف.</li>
+          <li><strong>الأولوية المتغيرة:</strong> بعد التغيير الصفحة الثانية ترجع <bdi dir="ltr">104, 101</bdi> ثم تنتهي الجولة. أربع خانات معروضة لكن ثلاثة معرّفات مختلفة فقط؛ كررنا 104 وفقدنا 102 من هذه الجولة. بدء قراءة جديدة يعرض <bdi dir="ltr">102, 103</bdi> أولًا.</li>
+          <li><strong>وقت الإنشاء الثابت:</strong> الصفحة الثانية ترجع <bdi dir="ltr">102, 101</bdi> دون تكرار في هذه العينة. لكن اسم 102 أصبح <bdi dir="ltr">Mic reviewed</bdi>؛ ما رجعت قيمة الاسم القديمة. هذا ليس إثباتًا للقطة بيانات ثابتة.</li>
+        </ul>
+      </details>
+      <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/API_CONTRACTS.md</code></bdi> وثّق هل القائمة حية أو تتطلب لقطة ثابتة، حقول الفرز وما إذا كانت تتغير، وسلوك استئناف الجولة أو إعادة القراءة من البداية. قد يختلف الاختيار حسب معنى القائمة للمستخدم، والمفتاح الثابت لا يحقق تلقائيًا ترتيب الأولوية أو ضمانًا عند الحذف أو الإضافة أو تغير الصلاحيات والفلاتر. إذا احتجت لقطة ثابتة عبر الطلبات صمّم عقدًا وآلية اتساق وافحصها، لا تفترض أن المؤشر يوفّرها. هذا اختبار محلي متسلسل دون API أو صلاحيات أو PostgreSQL أو أداء أو تزامن حقيقي؛ المثال قابل للنسخ وليس ملف تنزيل مستقلًا. <a href="#api-pagination-tie-local-lab" class="inline-flex min-h-[44px] items-center font-bold underline">ارجع لمختبر تعادل الوقت والإضافة</a>.</p>
+      <!-- reader-example-return:api-pagination-mutable-proof -->
+    </section>
+
     <!-- Deep API Contracts, camelCase & Prompt 3 Section -->
     <div class="p-5 my-6 rounded-2xl border-2 border-[var(--accent)] bg-[var(--bg-card)]">
       <div class="flex items-center gap-2 mb-2 text-[var(--accent)] font-bold text-base">
@@ -2333,7 +2419,7 @@ export const t13Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt', 'diagram'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 7,
+    codeSnippetCount: 8,
     checklistCount: 7,
     readingTimeMinutes: calculateReadingTime(topic40ApiArchitectureHtml),
     htmlContent: topic40ApiArchitectureHtml,
