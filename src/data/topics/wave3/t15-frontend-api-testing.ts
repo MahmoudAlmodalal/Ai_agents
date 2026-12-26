@@ -1353,6 +1353,109 @@ try {
   await browser.close();
 }`;
 
+const mockEvidenceBrowserLab = `import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { once } from "node:events";
+import { chromium } from "playwright";
+
+const item = { id: "N-1", note: "Camera" };
+const html = '<!doctype html><html lang="en">' +
+  '<label>Note <input id="note"></label><button id="save">Save note</button>' +
+  '<p role="status">Ready</p><script>' +
+  'document.getElementById("save").onclick=async()=>{' +
+  'const note=document.getElementById("note").value;' +
+  'const res=await fetch("/api/notes",{method:"POST",' +
+  'headers:{"Content-Type":"application/json"},body:JSON.stringify({note})});' +
+  'const out=await res.json();' +
+  'document.querySelector("[role=status]").textContent=' +
+  'res.status===201?"Saved "+out.id:"Not saved";};</script></html>';
+
+function json(res, status, data) {
+  res.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+  res.end(JSON.stringify(data));
+}
+
+const executablePath = process.env.CHROMIUM_EXECUTABLE;
+const browser = await chromium.launch(executablePath ? { executablePath } : {});
+
+async function scenario(mode, expectedPosts, expectedMock, expectedRows) {
+  const rows = [], posts = [], mocks = [];
+  let reads = 0;
+  const server = createServer(async (req, res) => {
+    if (req.method === "GET" && req.url === "/") {
+      res.writeHead(200, { "Content-Type": "text/html" });
+      return res.end(html);
+    }
+    if (req.url === "/api/notes" && req.method === "POST") {
+      const chunks = [];
+      for await (const chunk of req) chunks.push(chunk);
+      const body = JSON.parse(Buffer.concat(chunks).toString());
+      posts.push(body);
+      // The no-write server variant deliberately violates the storage contract.
+      if (mode === "store") rows.push({ id: "N-1", note: body.note });
+      return json(res, 201, { id: "N-1", note: body.note });
+    }
+    if (req.url === "/api/notes" && req.method === "GET") {
+      reads++;
+      return json(res, 200, rows);
+    }
+    res.writeHead(404).end();
+  });
+
+  let context;
+  try {
+    server.listen(0, "127.0.0.1");
+    await once(server, "listening");
+    const origin = "http://127.0.0.1:" + server.address().port;
+    const endpoint = origin + "/api/notes";
+    context = await browser.newContext({ serviceWorkers: "block" });
+    const page = await context.newPage();
+    if (mode === "mock") {
+      await page.route(endpoint, async route => {
+        if (route.request().method() !== "POST") return route.continue();
+        mocks.push(route.request().postDataJSON());
+        await route.fulfill({ status: 201, contentType: "application/json",
+                              body: JSON.stringify(item) });
+      });
+    }
+    await page.goto(origin);
+    await page.getByRole("textbox", { name: "Note" }).fill("Camera");
+    const responsePromise = page.waitForResponse(r =>
+      r.url() === endpoint && r.request().method() === "POST");
+    await page.getByRole("button", { name: "Save note" }).click();
+    const reply = await responsePromise;
+    assert.equal(reply.status(), 201);
+    assert.deepEqual(await reply.json(), item);
+    await page.getByText("Saved N-1", { exact: true }).waitFor();
+    assert.equal(await page.getByRole("status").textContent(), "Saved N-1");
+
+    // Independent read, outside the mocked browser page.
+    const recovered = await fetch(endpoint, { signal: AbortSignal.timeout(5000) });
+    assert.equal(recovered.status, 200);
+    const actual = await recovered.json();
+    assert.deepEqual(posts, expectedPosts, mode + " POST log");
+    assert.deepEqual(mocks, expectedMock, mode + " mock log");
+    assert.equal(reads, 1, mode + " GET log");
+    assert.deepEqual(actual, expectedRows, mode + " independent read");
+    assert.deepEqual(rows, expectedRows, mode + " stored rows");
+    console.log(mode + ": UI Saved N-1, 201; POST=" + posts.length +
+      ", mock=" + mocks.length + ", GET=" + reads + ", rows=" + actual.length);
+  } finally {
+    if (context) await context.close();
+    server.closeAllConnections();
+    await new Promise(resolve => server.close(resolve));
+  }
+}
+
+try {
+  await scenario("mock", [], [{ note: "Camera" }], []);
+  await scenario("no-write", [{ note: "Camera" }], [], []);
+  await scenario("store", [{ note: "Camera" }], [], [item]);
+  console.log("Actual Chromium and loopback HTTP; memory only; production DB/API NOT RUN");
+} finally {
+  await browser.close();
+}`;
+
 export const topic46TestingJourneysHtml = `
 <section id="topic-46-testing-journeys" class="topic-section">
   <div class="step-badge-group">
@@ -1387,6 +1490,24 @@ export const topic46TestingJourneysHtml = `
     <p class="leading-8 text-[var(--text-muted)]">اختبار Playwright الذي يستخدم <code>page.route</code> لاستبدال رد API يختبر سلوك Frontend مع الرد المعطى. حتى لو فتح متصفحًا ونقر الأزرار فهو لا يصبح Full-Stack بمجرد تسميته E2E. أثبت نوعه بحدود بيئته وشبكته، لا باسم الملف أو الأداة.</p>
     ${copyableCode(frontendMockTest, 'نسخ مثال اختبار Frontend مع Mock', 'Playwright · الاختبار المعترض يثبت Frontend فقط')}
   </div>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="test-mock-evidence-proof">
+    <h4 id="test-mock-evidence-proof" class="text-lg font-black">مختبر Playwright: ثلاث رسائل نجاح متطابقة. أي طلب وصل وحُفظ؟</h4>
+    <p class="mt-2 leading-7">في شاشة حفظ ملاحظة تدريبية، قد يُرجع اختبار Frontend ردًا معترضًا 201 ويظهر «Saved N-1»، بينما مسار الخادم لم يصل إليه الطلب أصلًا. وقد يصل الطلب فعلًا ويُرجع الخادم 201، لكنه يفشل في تحقيق عقد التخزين. نحتاج إلى ثلاث ملاحظات مستقلة: ما ظهر في الواجهة والرد الذي قرأته، أثر الطلب في سجل الخادم، والبيانات المقروءة لاحقًا من مصدر غير معترض.</p>
+    <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>mock_evidence_lab.mjs</code></bdi> في مجلد تدريب مستقل مع Node.js 24 وPlaywright 1.64.1 ومتصفح Chromium متوافق (التثبيت الأول يحتاج إنترنت)، ثم شغّل <code dir="ltr">node mock_evidence_lab.mjs</code>. يمكن تحديد متصفح محلي عبر CHROMIUM_EXECUTABLE. ينشئ لكل حالة خادم HTTP مؤقتًا على 127.0.0.1 وسياق Chromium جديدًا ويغلقهما، ويمنع service workers في سياق التدريب. التطبيق صفحة HTML صغيرة وذاكرة محلية اصطناعية لعملية الخادم؛ لا قاعدة بيانات أو حسابات حقيقية أو اتصال خارجي.</p>
+    ${copyableCode(mockEvidenceBrowserLab, 'نسخ مختبر دليل Mock والطلب الفعلي', 'JavaScript / Playwright · mock_evidence_lab.mjs')}
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف ما يثبته كل تشغيل</summary>
+      <ol class="mt-3 grid gap-2 text-sm leading-7">
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>Mock للـPOST فقط:</strong> UI Saved N-1 ورد 201 والجسم الصحيح؛ الاعتراض واحد، وسجل POST على خادم التدريب صفر، وقراءة GET المستقلة فارغة. هذا نجاح واجهة مع استجابة مصطنعة، لا إثبات كتابة.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>خادم حقيقي مصغّر مع عيب متعمّد:</strong> نفس الواجهة والرد 201؛ POST وصل مرة واحدة بجسمه الصحيح، ولا اعتراض. لكن GET المستقل يعيد []؛ بلغ الطلب الخادم ولم يحقق عقد التسجيل. لا تعتبر 201 دليل حفظ لمجرد أن الرد صدر من الخادم.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>خادم التدريب الذي يسجّل:</strong> 201 والواجهة نفسها، POST=1 بلا Mock، وGET=1 يعيد N-1 مع Camera ويؤكد صف الذاكرة نفسه. هذا يثبت المسار المحلي لهذه العينة حتى ذاكرة الخادم، وليس قاعدة بيانات دائمة.</li>
+      </ol>
+      <p class="mt-3 leading-7">المقارنة تنجح إذا أعدنا إنتاج الاختلافات الثلاثة المتوقعة؛ لا تسم الحالة الثانية نجاح عقد التخزين. القراءة المستقلة خارج صفحة الاعتراض، وسجل الخادم يميّز POST عن GET.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/TEST_RESULTS.md</code></bdi> سجّل مصدر الرد، إعدادات الاعتراض وService Worker، وسجل الطلب الفعلي والمعرّف والقيم المقروءة من قاعدة اختبار معزولة إن تطلب المعيار حفظًا دائمًا. الواجهة ورمز الحالة وحدهما لا يثبتان الحفظ. هذه تجربة Chromium HTTP محلية تصل إلى ذاكرة خادم تعليمي، لا تثبت مصادقة أو ORM أو قاعدة بيانات أو استمرارًا بعد إعادة التشغيل أو مشروعك أو الإنتاج. سجّل كل طبقة لم تُختبر. <a href="https://playwright.dev/docs/mock" class="underline">Playwright: اعتراض طلبات API</a> · <a href="https://playwright.dev/docs/network#missing-network-events-and-service-workers" class="underline">Service Workers وأحداث الشبكة</a>.</p>
+    <!-- reader-example-return:test-mock-evidence-proof -->
+  </section>
 
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">2. حوّل متطلباتك إلى رحلة نجاح ورحلة فشل</h3>
@@ -1677,7 +1798,7 @@ export const t15Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist'],
     diagramCount: 0,
     promptCount: 0,
-    codeSnippetCount: 7,
+    codeSnippetCount: 8,
     checklistCount: 7,
     readingTimeMinutes: calculateReadingTime(topic46TestingJourneysHtml),
     htmlContent: topic46TestingJourneysHtml,
