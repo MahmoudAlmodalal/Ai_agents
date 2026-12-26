@@ -6,6 +6,7 @@ import {LOCAL_LAB_LOG,LOCAL_LAB_LOG_FILENAME} from '../src/data/localLabs';
 import {supplementalTrainingLogId} from '../src/lib/supplementalTrainingLog';
 
 const samples=[
+  ['database-performance-engineering','db-date-range-index-proof','db-query-count-lab'],
   ['python-backend-foundation','python-iterator-validation-proof','python-type-hints-lab'],
   ['database-performance-engineering','db-left-join-filter-proof','db-query-count-lab'],
   ['auth-permissions','auth-response-fields-proof','auth-current-role-local-lab'],

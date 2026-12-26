@@ -202,6 +202,93 @@ with closing(sqlite3.connect(":memory:", cached_statements=0)) as db:
     <!-- reader-example-return:db-index-plan-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="db-date-range-index-proof">
+    <h4 id="db-date-range-index-proof" class="text-lg font-black">مختبر الفهرس: خطة فلترة اليوم تغيّرت، بس هل النتيجة نفسها؟</h4>
+    <p class="mt-2 leading-7">نفترض تقرير أحداث يوم 2027-01-02 بتوقيت UTC، لا اليوم المحلي للمستخدم. على بيانات تاريخ موحدة كنص UTC ثابت العرض، يمكن مقارنة <code dir="ltr">date(created_at)=?</code> مع نطاق نصف مفتوح يبدأ بمنتصف الليل المطلوب وينتهي حصريًا بمنتصف الليل التالي. الفهرس العادي على وقت الإنشاء قد يُمسح بدل البحث عن نطاق إذا طُبقت الدالة على العمود. قارن خطة الاستعلام والقيم، لا تستنتج السرعة من الاسم.</p>
+    <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>date_range_index_lab.py</code></bdi> وشغّل <code dir="ltr">python date_range_index_lab.py</code> (Python 3.11+ دون <code dir="ltr">-O</code>). SQLite بالذاكرة فقط. 72 حدثًا تدريبيًا بمعدل حدث كل ساعة، وفهرس واحد على created_at ثم id؛ الاستعلامان يعيدان نفس ترتيب النتائج. بعد ذلك نضيف نصين بإزاحتين مختلفتين عمداً لنرى حدود افتراض صيغة UTC الموحدة. اطبع إصدار SQLite والنص الفعلي للخطة. تأكيدات الخطة هنا تناسب المحرك والبيانات المقاسة؛ إذا اختلفت في إصدارك سجّل الخطة الفعلية ولا تغيّر الاختبار لمجرد إجباره على النجاح.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / SQLite · date_range_index_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر خطة نطاق التاريخ">نسخ الكود</button></div>
+      <pre class="code-content"><code>import sqlite3
+from contextlib import closing
+from datetime import datetime, timedelta, timezone
+
+DAY = "2027-01-02"
+START = DAY + "T00:00:00Z"
+END = "2027-01-03T00:00:00Z"
+DATE_QUERY = ("SELECT id FROM events WHERE date(created_at)=? "
+              "ORDER BY created_at, id")
+RANGE_QUERY = ("SELECT id FROM events WHERE created_at&gt;=? AND created_at&lt;? "
+               "ORDER BY created_at, id")
+
+def ids(db, sql, args):
+    return [row[0] for row in db.execute(sql, args)]
+
+def plan(db, sql, args):
+    return [row[3] for row in db.execute("EXPLAIN QUERY PLAN " + sql, args)]
+
+def utc_text(value):
+    return value.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+with closing(sqlite3.connect(":memory:", cached_statements=0)) as db:
+    db.execute("CREATE TABLE events (id INTEGER PRIMARY KEY, created_at TEXT NOT NULL)")
+    day_one = datetime(2027, 1, 1, tzinfo=timezone.utc)
+    db.executemany("INSERT INTO events VALUES (?, ?)", [
+        (i + 1, utc_text(day_one + timedelta(hours=i))) for i in range(72)
+    ])
+    db.execute("CREATE INDEX idx_created ON events(created_at, id)")
+    # Independently expected IDs for UTC day 2, one event per hour.
+    expected = list(range(25, 49))
+    assert ids(db, DATE_QUERY, (DAY,)) == expected
+    assert ids(db, RANGE_QUERY, (START, END)) == expected
+    date_plan = plan(db, DATE_QUERY, (DAY,))
+    range_plan = plan(db, RANGE_QUERY, (START, END))
+    assert any("SCAN events" in step and "idx_created" in step for step in date_plan), date_plan
+    assert any("SEARCH events" in step and "idx_created" in step for step in range_plan), range_plan
+    print("SQLite", sqlite3.sqlite_version)
+    print("function plan:", date_plan)
+    print("range plan:", range_plan)
+    print("canonical UTC: exact IDs 25..48 in both; 24 rows")
+    inclusive = RANGE_QUERY.replace("created_at&lt;?", "created_at&lt;=?")
+    assert ids(db, inclusive, (START, END)) == expected + [49]
+    print("inclusive upper bound: wrongly includes 49 at next midnight")
+
+    # Two known instants with noncanonical offset strings.
+    mixed = [(73, "2027-01-01T23:30:00-02:00"),
+             (74, "2027-01-02T00:15:00+02:00")]
+    db.executemany("INSERT INTO events VALUES (?, ?)", mixed)
+    by_date = ids(db, DATE_QUERY, (DAY,))
+    by_range = ids(db, RANGE_QUERY, (START, END))
+    assert set(by_date) == set(expected + [73])
+    assert set(by_range) == set(expected + [74])
+    assert len(by_date) == len(by_range) == 25
+    print("mixed offsets: both 25; date includes 73, range includes 74")
+
+    # Normalize these two synthetic instants, not a real migration.
+    normalized = [(utc_text(datetime.fromisoformat(raw)), ident)
+                  for ident, raw in mixed]
+    assert normalized == [("2027-01-02T01:30:00Z", 73),
+                          ("2027-01-01T22:15:00Z", 74)]
+    db.executemany("UPDATE events SET created_at=? WHERE id=?", normalized)
+    fixed = expected[:2] + [73] + expected[2:]
+    assert ids(db, DATE_QUERY, (DAY,)) == fixed
+    assert ids(db, RANGE_QUERY, (START, END)) == fixed
+    assert db.execute("SELECT COUNT(*) FROM events").fetchone()[0] == 74
+    print("normalized: exact same 25 IDs including 73, not 74; 74 stored rows")
+    print("SQLite plans and fixture results only; timing and PostgreSQL NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف الخطة والفارق في معرّفات النتائج</summary>
+      <ol class="mt-3 grid gap-2 text-sm leading-7">
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>UTC موحد:</strong> 24 معرّفًا من 25 إلى 48 في الاستعلامين بنفس الترتيب. في SQLite المقاسة، date() تستخدم SCAN للفهرس، والنطاق يستخدم SEARCH على idx_created؛ الفهرس نفسه موجود في كليهما.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>الحد الأعلى الحصري:</strong> استعمال &lt;= بدل &lt; يضيف 49 عند منتصف ليلة اليوم التالي. هذا ليس تحسينًا مكافئًا، مهما كانت الخطة.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>إزاحات مختلطة:</strong> 73 يمثل 01:30 UTC في يوم 2، و74 يمثل 22:15 UTC في يوم 1. تاريخ SQLite المحوّل إلى UTC يعيد 73 ويستبعد 74؛ مقارنة النص بالنطاق تُسقط 73 وتضيف 74. العدد 25 متساوٍ في الحالتين، لكن المعرّفات مختلفة.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>تصحيح مدخلات العينة:</strong> نحول النصين ذوي الإزاحة المعلومة إلى UTC ثابت العرض، ثم نعيد الفحص؛ نفس 25 معرّفًا تشمل 73 ولا تشمل 74 وبنفس الترتيب، وكل 74 صفًا ما زالت موجودة. لا نعمم تحويل بيانات الإنتاج دون معرفة المعنى الأصلي.</li>
+      </ol>
+    </details>
+    <p class="mt-3 leading-7">في مشروعك ثبّت نوع الوقت/صيغة التخزين ومنطقة التقرير ومعنى الحدود قبل تغيير الاستعلام. إذا كان التقرير لليوم المحلي، احسب حدود اللحظات وفق المنطقة المطلوبة ولا تفترض أن كل يوم 24 ساعة. سجّل المعرّفات والنتيجة والخطة الفعلية في <bdi dir="ltr"><code>docs/DATABASE_PERFORMANCE_REPORT.md</code></bdi>، ثم قِس الأداء على بيانات ممثلة. قد تختلف الخطة مع إصدار أو إحصاءات أو نوع فهرس آخر؛ لا توجد هنا خطة PostgreSQL أو قياس زمن/تكلفة كتابة أو ترحيل بيانات إنتاج. المراجع: <a href="https://www.sqlite.org/eqp.html" class="underline">SQLite: SCAN وSEARCH</a> · <a href="https://www.sqlite.org/lang_datefunc.html" class="underline">SQLite: دوال التاريخ والإزاحة</a> · <a href="/learn/backend-architecture-api-contracts#api-local-wall-time-proof" class="inline-flex min-h-[44px] items-center underline">راجع معنى الوقت المحلي في عقد API</a>.</p>
+    <!-- reader-example-return:db-date-range-index-proof -->
+  </section>
+
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="db-join-aggregate-proof">
     <h4 id="db-join-aggregate-proof" class="text-lg font-black">مختبر: JOIN واحد بدل عدة استعلامات، بس الأعداد تضاعفت</h4>
     <p class="mt-2 leading-7">في تقرير تدريبي لمعدات BorrowHub نريد لكل معدّة عدد سجلات الإعارة، مجموع كمياتها، وعدد سجلات الصيانة. المعدّة A لها إعارتان بكميّة 2 لكل واحدة، وسجلا صيانة. B لها إعارة واحدة بكمية 1 ولا صيانة. C لا سجلات لها. كل البيانات معروفة وكاملة في هذه العينة فقط.</p>
@@ -1194,7 +1281,7 @@ export const t16Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist'],
     diagramCount: 0,
     promptCount: 0,
-    codeSnippetCount: 8,
+    codeSnippetCount: 9,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic47DatabasePerformanceHtml),
     htmlContent: topic47DatabasePerformanceHtml,
