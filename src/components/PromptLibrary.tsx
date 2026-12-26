@@ -68,9 +68,9 @@ function FileMatchLabels({ matches, role }: { matches?: PromptFileMatches; role:
   </span>;
 }
 
-function SupportingCard({ prompt, fileMatches, fileRole, fileQueryActive }: { prompt: PromptLibraryRecord; fileMatches?: PromptFileMatches; fileRole: PromptFileRole; fileQueryActive: boolean }) {
+function SupportingCard({ prompt, fileMatches, fileRole, fileQueryActive, keyboardReady }: { prompt: PromptLibraryRecord; fileMatches?: PromptFileMatches; fileRole: PromptFileRole; fileQueryActive: boolean; keyboardReady: boolean }) {
   return (
-    <Link id={promptCatalogCardId(prompt.slug)} href={`/prompts/${prompt.slug}${fileQueryActive ? '#prompt-use-details' : ''}`} className="group scroll-mt-28 target:border-[var(--primary)] flex flex-col rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 transition hover:border-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">
+    <Link id={promptCatalogCardId(prompt.slug)} aria-keyshortcuts={keyboardReady ? "Escape" : undefined} href={`/prompts/${prompt.slug}${fileQueryActive ? '#prompt-use-details' : ''}`} className="group scroll-mt-28 target:border-[var(--primary)] flex flex-col rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 transition hover:border-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <PromptIdentityBadges prompt={prompt} />
         <span className="text-xs text-[var(--text-muted)]">{SOURCE_LABELS[prompt.sourceGroup]}</span>
@@ -342,13 +342,17 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
             if (event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
             const target = event.target;
             if (!(target instanceof HTMLElement)) return;
-            const recovery = target.closest('[data-prompt-search-recovery]');
-            if (event.key === 'Enter' && event.repeat && (recovery || target === searchInput.current || target.closest('a[href^="/prompts/"]'))) {
+            const recovery = target.closest('[data-prompt-search-recovery], [data-prompt-return-search]');
+            const result = target.closest('a[href^="/prompts/"]');
+            if (event.key === 'Enter' && event.repeat && (recovery || target === searchInput.current || result)) {
               event.preventDefault();
             }
-            if (event.key === 'Escape' && recovery) {
+            if (event.key === 'Escape' && (recovery || result) && searchInput.current) {
               event.preventDefault();
-              searchInput.current?.focus();
+              if (!event.repeat) {
+                searchInput.current.focus({ preventScroll: true });
+                searchInput.current.scrollIntoView({ behavior: 'instant', block: 'center' });
+              }
             }
           }} className="space-y-6 scroll-mt-28 focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]">
           {ready ? <section className="mb-7 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-5" aria-label="البحث والتصفية">
@@ -368,7 +372,7 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
                     if (event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
                     if (event.key === 'Escape' && query) {
                       event.preventDefault();
-                      clearQuery();
+                      if (!event.repeat) clearQuery();
                     }
                     if (event.key === 'Enter' && !event.repeat && (query.trim() || hasActiveFilters)) {
                       const first = catalogue.current?.querySelector<HTMLElement>('a[href^="/prompts/"], [data-prompt-search-recovery]');
@@ -387,15 +391,15 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
               </span>
               <span id="prompt-search-hint" className="mt-1.5 block text-xs leading-6 text-[var(--text-muted)]">
                 «٢٦» يبحث عن الخطوة ٢٦. «برومبت ٢٦» يبحث عن رقم النص في المصدر.
-                <span className="block"><bdi dir="ltr">Enter</bdi> ينقلك لأول نتيجة أو لخيار بحث مناسب بدون تفعيله. <bdi dir="ltr">Escape</bdi> من خيار البحث بيرجعك للحقل بدون تغيير، ومن الحقل بيمسح العبارة فقط.</span>
+                <span className="block"><bdi dir="ltr">Enter</bdi> ينقلك لأول نتيجة أو لخيار بحث مناسب بدون تفعيله. <bdi dir="ltr">Escape</bdi> من بطاقة نتيجة أو خيار تعديل البحث بيرجعك للحقل بدون تغيير. ضغطة جديدة من الحقل بتمسح العبارة فقط.</span>
               </span>
             </label>
-            {query && <button type="button" onClick={clearQuery} aria-describedby="prompt-clear-search-help"
+            {query && <button type="button" data-prompt-return-search aria-keyshortcuts="Escape" onClick={clearQuery} aria-describedby="prompt-clear-search-help"
               className="mt-2 min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">امسح عبارة البحث</button>}
             {query && <span id="prompt-clear-search-help" className="sr-only">بيمسح النص فقط وبيترك الفلاتر وطريقة العرض مثل ما هم.</span>}
             {previousSuggestionQuery !== null && <div className="mt-2 flex flex-wrap items-center gap-x-2">
               <p className="text-xs leading-6 text-[var(--text-muted)]">عم بتجرّب اقتراح بحث.</p>
-              <button type="button" onClick={undoSuggestion} className="min-h-[44px] rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لعبارة البحث السابقة</button>
+              <button type="button" data-prompt-return-search aria-keyshortcuts="Escape" onClick={undoSuggestion} className="min-h-[44px] rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لعبارة البحث السابقة</button>
             </div>}
         {fileQuery && <div className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3" aria-label="مطابقة اسم ملف البرومبت">
           <p className="text-sm font-bold text-[var(--text-main)]">اسم الوثيقة المطابق: <bdi dir="ltr" className="block font-mono text-left [overflow-wrap:anywhere]">{fileQuery.path}</bdi></p>
@@ -507,7 +511,7 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
                 <ol className="space-y-2" aria-label="مسار البرومبتات لبناء المشروع خطوة بخطوة">
                   {visibleSteps.map((prompt) => (
                     <li key={prompt.slug}>
-                      <Link id={promptCatalogCardId(prompt.slug)} href={`/prompts/${prompt.slug}${fileQuery ? '#prompt-use-details' : ''}`} className="group scroll-mt-28 target:border-[var(--primary)] flex items-start gap-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3.5 transition hover:border-emerald-400 hover:bg-[var(--bg-card-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 sm:items-center sm:gap-4">
+                      <Link id={promptCatalogCardId(prompt.slug)} aria-keyshortcuts={ready ? "Escape" : undefined} href={`/prompts/${prompt.slug}${fileQuery ? '#prompt-use-details' : ''}`} className="group scroll-mt-28 target:border-[var(--primary)] flex items-start gap-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3.5 transition hover:border-emerald-400 hover:bg-[var(--bg-card-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 sm:items-center sm:gap-4">
                         <span className="min-w-0 flex-1">
                           <span className="flex flex-wrap items-center gap-2">
                             <span className="text-base font-black text-[var(--text-main)] group-hover:text-emerald-600">{prompt.titleAr}</span>
@@ -527,7 +531,7 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
               ) : (
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                   {visibleSteps.map((prompt) => (
-                    <Link key={prompt.slug} id={promptCatalogCardId(prompt.slug)} href={`/prompts/${prompt.slug}${fileQuery ? '#prompt-use-details' : ''}`} className="group scroll-mt-28 target:border-[var(--primary)] flex min-h-52 flex-col rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-400 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2">
+                    <Link key={prompt.slug} id={promptCatalogCardId(prompt.slug)} aria-keyshortcuts={ready ? "Escape" : undefined} href={`/prompts/${prompt.slug}${fileQuery ? '#prompt-use-details' : ''}`} className="group scroll-mt-28 target:border-[var(--primary)] flex min-h-52 flex-col rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-400 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <PromptIdentityBadges prompt={prompt} />
                         <span className="rounded-full bg-[var(--bg-card-subtle)] px-2.5 py-1 text-xs text-[var(--text-muted)]">{prompt.difficulty}</span>
@@ -564,7 +568,7 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
               <h2 id="prompt-templates" tabIndex={-1} className="scroll-mt-28 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] text-lg font-black text-[var(--text-main)]">قوالب مساعدة تتكرر مع كل خطوة</h2>
               <p className="mt-1 text-sm leading-6 text-[var(--text-muted)]">لا تدخل الترقيم لأنها ليست خطوة تُنفّذ مرة واحدة؛ استخدمها داخل أي خطوة.</p>
               <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {visibleTemplates.map((prompt) => <SupportingCard key={prompt.slug} prompt={prompt} fileMatches={fileQuery?.prompts.get(prompt.slug)} fileRole={fileRole} fileQueryActive={Boolean(fileQuery)} />)}
+                {visibleTemplates.map((prompt) => <SupportingCard key={prompt.slug} prompt={prompt} fileMatches={fileQuery?.prompts.get(prompt.slug)} fileRole={fileRole} fileQueryActive={Boolean(fileQuery)} keyboardReady={ready} />)}
               </div>
             </section>
           )}
@@ -574,12 +578,12 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
               <h2 id="prompt-examples" tabIndex={-1} className="scroll-mt-28 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] text-lg font-black text-[var(--text-main)]">أمثلة مكمّلة — غير مرقّمة</h2>
               <p className="mt-1 text-sm leading-6 text-[var(--text-muted)]">تعيد تنفيذ مراحل موجودة في المسار كاملة؛ افتحها لرؤية الشكل النهائي، ولا تعدّها خطوة إضافية.</p>
               <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {visibleExamples.map((prompt) => <SupportingCard key={prompt.slug} prompt={prompt} fileMatches={fileQuery?.prompts.get(prompt.slug)} fileRole={fileRole} fileQueryActive={Boolean(fileQuery)} />)}
+                {visibleExamples.map((prompt) => <SupportingCard key={prompt.slug} prompt={prompt} fileMatches={fileQuery?.prompts.get(prompt.slug)} fileRole={fileRole} fileQueryActive={Boolean(fileQuery)} keyboardReady={ready} />)}
               </div>
             </section>
           )}
           {ready && (query.trim() || hasActiveFilters) && <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[var(--border-color)] pt-3">
-            <button type="button" onClick={() => {
+            <button type="button" data-prompt-return-search aria-keyshortcuts="Escape" onClick={() => {
               const input = searchInput.current;
               input?.focus({ preventScroll: true });
               input?.scrollIntoView({ behavior: 'instant', block: 'center' });
@@ -596,18 +600,18 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
           <p id="prompt-no-results-help" className="mt-2 text-sm text-[var(--text-muted)]">{queryHiddenByFilters ? <>عدد النتائج بدون تصفية: <bdi dir="ltr">{hiddenMatchCount}</bdi>. اعرضها مع الاحتفاظ بعبارة البحث وطريقة العرض.</> : 'غيّر كلمات البحث أو أعد ضبط خيارات التصفية.'}</p>
           {suggestions.length > 0 && <div role="group" aria-label="أمثلة للبحث في البرومبتات" className="mt-3 flex flex-wrap items-center justify-center gap-2">
             <span className="text-sm text-[var(--text-muted)]">{hasActiveFilters ? 'جرّب عبارة تطابق التصفية الحالية:' : 'جرّب رقم خطوة أو مصطلح:'}</span>
-            {suggestions.map(phrase => <button key={phrase} type="button" data-prompt-search-recovery="" onClick={() => trySuggestion(phrase)}
+            {suggestions.map(phrase => <button key={phrase} type="button" aria-keyshortcuts="Escape" data-prompt-search-recovery="" onClick={() => trySuggestion(phrase)}
               className="min-h-[44px] min-w-[44px] rounded-lg border border-[var(--border-color)] px-3 font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"><bdi dir="ltr">{phrase}</bdi></button>)}
           </div>}
           {canKeepSomeFilters && <p id="prompt-blocking-filters" className="mt-3 text-sm leading-6 text-[var(--text-muted)]">الفلاتر اللي مخبّية النتيجة: {blockingFilters.map(filter => filter.label).join('، ')}. تقدر تشيلها وتخلي باقي الفلاتر زي ما هي.</p>}
           <div className="mt-4 flex flex-wrap justify-center gap-2">
-            {canKeepSomeFilters && <button type="button" data-prompt-search-recovery="" onClick={() => {
+            {canKeepSomeFilters && <button type="button" aria-keyshortcuts="Escape" data-prompt-search-recovery="" onClick={() => {
               blockingFilters.forEach(filter => filter.clear());
               searchInput.current?.focus();
             }} aria-describedby="prompt-blocking-filters" className="min-h-[44px] rounded-lg border border-[var(--border-color)] px-4 py-2 text-sm font-bold text-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">شيل الفلاتر اللي مخبّية النتيجة بس</button>}
-            {queryHiddenByFilters && <button type="button" data-prompt-search-recovery="" onClick={clearFilters} aria-describedby="prompt-no-results-help" className="min-h-[44px] rounded-lg border border-[var(--border-color)] px-4 py-2 text-sm font-bold text-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">اعرض نتائج البحث بدون تصفية</button>}
-            {hasActiveFilters && query.trim() && <button type="button" onClick={clearQuery} className="min-h-[44px] rounded-lg border border-[var(--border-color)] px-4 py-2 text-sm font-bold text-[var(--text-main)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">امسح عبارة البحث فقط</button>}
-            <button type="button" onClick={resetFilters} className="min-h-[44px] rounded-lg border border-[var(--border-color)] px-4 py-2 text-sm font-bold text-[var(--text-main)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">إعادة ضبط البحث والتصفية</button>
+            {queryHiddenByFilters && <button type="button" aria-keyshortcuts="Escape" data-prompt-search-recovery="" onClick={clearFilters} aria-describedby="prompt-no-results-help" className="min-h-[44px] rounded-lg border border-[var(--border-color)] px-4 py-2 text-sm font-bold text-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">اعرض نتائج البحث بدون تصفية</button>}
+            {hasActiveFilters && query.trim() && <button type="button" data-prompt-return-search aria-keyshortcuts="Escape" onClick={clearQuery} className="min-h-[44px] rounded-lg border border-[var(--border-color)] px-4 py-2 text-sm font-bold text-[var(--text-main)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">امسح عبارة البحث فقط</button>}
+            <button type="button" data-prompt-return-search aria-keyshortcuts="Escape" onClick={resetFilters} className="min-h-[44px] rounded-lg border border-[var(--border-color)] px-4 py-2 text-sm font-bold text-[var(--text-main)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">إعادة ضبط البحث والتصفية</button>
           </div>
         </section>
       )}

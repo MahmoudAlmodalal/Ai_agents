@@ -15,6 +15,18 @@ for (const display of ['قائمة مرقّمة', 'شبكة']) {
     await expect(page).toHaveURL('/prompts');
     await expect(result).toBeFocused();
     await expect(result).toBeInViewport();
+    await expect(result).toHaveAttribute('aria-keyshortcuts','Escape');
+    await page.keyboard.down('Escape');
+    try{
+      await expect(search).toBeFocused();
+      await expect(search).toHaveValue('٢٦');
+      await page.keyboard.down('Escape');
+      await expect(search).toHaveValue('٢٦');
+    } finally {await page.keyboard.up('Escape');}
+    await expect(search).toBeInViewport();
+    await expect(page).toHaveURL('/prompts');
+    await search.press('Enter');
+    await expect(result).toBeFocused();
     await result.press('Enter');
     await expect(page).toHaveURL('/prompts/prompt-31-frontend-phased-implementation-plan');
   });
@@ -33,9 +45,13 @@ test('Enter offers a suggestion without applying it, and Escape returns to the e
   await page.keyboard.up('Enter');
   await expect(search).toHaveValue('عبارة غير موجودة zzyxx');
   await expect(suggestion).toBeFocused();
-  await page.keyboard.press('Escape');
-  await expect(search).toBeFocused();
-  await expect(search).toHaveValue('عبارة غير موجودة zzyxx');
+  await page.keyboard.down('Escape');
+  try {
+    await expect(search).toBeFocused();
+    await expect(search).toHaveValue('عبارة غير موجودة zzyxx');
+    await page.keyboard.down('Escape');
+    await expect(search).toHaveValue('عبارة غير موجودة zzyxx');
+  } finally { await page.keyboard.up('Escape'); }
   await page.keyboard.press('Enter');
   await expect(suggestion).toBeFocused();
   await page.keyboard.press('Enter');
@@ -77,4 +93,55 @@ test('the prompt search field has a touch-sized clear action that keeps filters 
   expect(await ids()).toEqual(filtered);
   await expect(page).toHaveURL('/prompts');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('Escape from a supporting card, document result and query actions preserves the real filters until a fresh Escape',async({page})=>{
+  await page.setViewportSize({width:320,height:800});
+  await page.goto('/prompts');
+  const search=page.getByRole('searchbox',{name:'ابحث في البرومبتات'});
+  const source=page.getByRole('combobox',{name:'صفِّ حسب نوع المصدر'});
+  const role=page.getByRole('combobox',{name:'دور الوثيقة في البرومبت'});
+  const grid=page.getByRole('button',{name:'شبكة',exact:true});
+  const links=page.locator('#prompt-catalog a[href^="/prompts/"]');
+  const currentUrl=page.url();
+  const initialHistory=await page.evaluate(()=>history.length);
+  async function returnFrom(control:import('@playwright/test').Locator,query:string){
+    await expect(control).toHaveAttribute('aria-keyshortcuts','Escape');
+    await control.focus();
+    await page.keyboard.down('Escape');
+    try{
+      await expect(search).toBeFocused();
+      await expect(search).toHaveValue(query);
+      await page.keyboard.down('Escape');
+      await expect(search).toHaveValue(query);
+    } finally{await page.keyboard.up('Escape');}
+    await expect(search).toBeInViewport();
+    await expect(page).toHaveURL(currentUrl);
+    expect(await page.evaluate(()=>history.length)).toBe(initialHistory);
+  }
+  await grid.press('Enter');
+  await source.selectOption('all');
+  await search.fill('docs/PRD.md');
+  await role.selectOption('output');
+  await expect(links).toHaveCount(1);
+  await returnFrom(links.first(),'docs/PRD.md');
+  await expect(role).toHaveValue('output');
+  await returnFrom(page.getByRole('button',{name:'ارجع لعبارة البحث',exact:true}),'docs/PRD.md');
+  await returnFrom(page.getByRole('button',{name:'امسح عبارة البحث',exact:true}),'docs/PRD.md');
+  await expect(role).toHaveValue('output');
+  await expect(grid).toHaveAttribute('aria-pressed','true');
+  await search.press('Escape');
+  await expect(search).toHaveValue('');
+  await expect(role).toHaveCount(0);
+  await source.selectOption('cheatsheet-core');
+  await expect(links.first()).toBeVisible();
+  const supporting=links.first();
+  await search.fill('SRS');
+  await expect(links.first()).toBeVisible();
+  await returnFrom(supporting,'SRS');
+  await expect(source).toHaveValue('cheatsheet-core');
+  await search.press('Escape');
+  await expect(search).toHaveValue('');
+  await expect(source).toHaveValue('cheatsheet-core');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
