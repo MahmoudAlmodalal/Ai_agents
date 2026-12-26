@@ -954,6 +954,85 @@ for (const [id, fg, bg] of cases) {
       <!-- reader-example-return:ux-focus-obscured-proof -->
     </section>
 
+    <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="ux-label-in-name-proof">
+      <h4 id="ux-label-in-name-proof" class="text-lg font-black">مختبر المراجعة: النص المكتوب على الرابط، هل هو داخل اسم الوصول؟</h4>
+      <p class="mt-2 leading-7">لما المستخدم يشوف «تفاصيل المعدة» على زر أو رابط لكنه يحمل اسم وصول مختلفًا بالكامل، قد يصعب استهدافه بعبارة يقرأها على الشاشة. في <a href="https://www.w3.org/WAI/WCAG22/Understanding/label-in-name.html" class="underline font-bold">WCAG 2.2، معيار 2.5.3 Label in Name</a> من المستوى A، يجب أن يتضمن الاسم المحسوب النص المرئي عندما يكون للمكوّن تسمية نصية. وضع النص المرئي في بداية الاسم ممارسة موصى بها. وجود اسم فريد وحده لا يثبت المطابقة مع النص الظاهر.</p>
+      <div class="my-3 grid gap-2 sm:grid-cols-2">
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>الاسم يختلف</strong><p class="mt-1 text-sm leading-7">المستخدم يقرأ «تفاصيل المعدة»، بينما اسم الوصول «اقرأ الكاميرا». اسم موجود لكنه لا يتضمن التسمية.</p></div>
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>الاسم يحمل النص والسياق</strong><p class="mt-1 text-sm leading-7">«تفاصيل المعدة CAM-01» يحتفظ بالتسمية المرئية ويضيف سياق الهوية. الوصف الإضافي له وظيفة أخرى غير الاسم.</p></div>
+      </div>
+      <p class="leading-7">انسخ إلى <bdi dir="ltr"><code>ux_label_in_name_lab.html</code></bdi> وافتح الملف محليًا دون JavaScript. الروابط الخمسة تقرأ نفس المرجع التدريبي فقط. افحص النص الظاهر واسم الوصول والوصف المحسوب في أدوات الوصول للمتصفح، وجرّب Tab وEnter. لا تكتفِ بفحص وجود aria-label في المصدر؛ قد تؤثر <bdi dir="ltr">aria-labelledby</bdi> على الاسم المحسوب بدلها.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">HTML + CSS · ux_label_in_name_lab.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر التسمية المرئية واسم الوصول">نسخ الكود</button></div>
+        <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="ar" dir="rtl"&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+&lt;title&gt;التسمية المرئية واسم الوصول&lt;/title&gt;
+&lt;style&gt;
+  * { box-sizing: border-box; }
+  body { margin: 12px; font: 16px/1.5 system-ui, sans-serif;
+    color: #172033; background: #f8fafc; }
+  main { max-inline-size: 560px; margin-inline: auto; }
+  section { border: 1px solid #64748b; background: white;
+    padding: 12px; margin-block: 12px; border-radius: 8px; }
+  h2, p { margin: 0 0 8px; }
+  a { display: inline-flex; min-block-size: 44px; min-inline-size: 44px;
+    align-items: center; justify-content: center; padding: 6px 12px;
+    color: #1d4ed8; border: 1px solid currentColor; }
+  :focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+&lt;/style&gt;
+&lt;main&gt;
+  &lt;h1&gt;أسماء روابط تدريبية&lt;/h1&gt;
+  &lt;section&gt;
+    &lt;h2&gt;A: اسم مختلف عن النص&lt;/h2&gt;
+    &lt;a id="bad" href="#reference" aria-label="اقرأ الكاميرا"&gt;تفاصيل المعدة&lt;/a&gt;
+  &lt;/section&gt;
+  &lt;section&gt;
+    &lt;h2&gt;B: الاسم يبدأ بالنص&lt;/h2&gt;
+    &lt;a id="good" href="#reference" aria-label="تفاصيل المعدة CAM-01"&gt;تفاصيل المعدة&lt;/a&gt;
+  &lt;/section&gt;
+  &lt;section&gt;
+    &lt;h2&gt;C: ترتيب مراجع الاسم&lt;/h2&gt;
+    &lt;p id="context" dir="ltr"&gt;CAM-02&lt;/p&gt;
+    &lt;a id="ordered" href="#reference" aria-labelledby="context visible-label"
+      aria-label="تفاصيل المعدة"&gt;&lt;span id="visible-label"&gt;تفاصيل المعدة&lt;/span&gt;&lt;/a&gt;
+  &lt;/section&gt;
+  &lt;section&gt;
+    &lt;h2&gt;D: وصف إضافي&lt;/h2&gt;
+    &lt;a id="described" href="#reference" aria-describedby="detail"&gt;تفاصيل المعدة&lt;/a&gt;
+    &lt;p id="detail"&gt;معرف المعدة &lt;bdi&gt;CAM-03&lt;/bdi&gt;&lt;/p&gt;
+  &lt;/section&gt;
+  &lt;section&gt;
+    &lt;h2&gt;E: أيقونة بلا تسمية نصية&lt;/h2&gt;
+    &lt;a id="icon" href="#reference" aria-label="تفاصيل المعدة CAM-04"&gt;
+      &lt;svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"&gt;
+        &lt;circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/&gt;
+        &lt;path d="M12 10v7M12 6v2" stroke="currentColor" stroke-width="2"/&gt;
+      &lt;/svg&gt;
+    &lt;/a&gt;
+  &lt;/section&gt;
+  &lt;h2 id="reference" tabindex="-1"&gt;مرجع تدريبي&lt;/h2&gt;
+  &lt;p&gt;كل رابط يقرأ نفس المثال، لا يوجد حفظ أو طلب API.&lt;/p&gt;
+&lt;/main&gt;
+&lt;/html&gt;</code></pre>
+      </div>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">قارن الاسم والوصف في الحالات الخمس</summary>
+        <ul class="space-y-2 text-sm leading-7">
+          <li>A: الاسم «اقرأ الكاميرا»، لا يحتوي النص «تفاصيل المعدة». مشكلة في هذا الشرط رغم أن الرابط يعمل بالكيبورد.</li>
+          <li>B: الاسم «تفاصيل المعدة CAM-01» يبدأ بالنص المرئي. يحقق علاقة التسمية بالاسم في هذا المثال فقط.</li>
+          <li>C: الاسم «CAM-02 تفاصيل المعدة» حسب ترتيب مراجع aria-labelledby؛ يتضمن النص المرئي، لكن وضعه أولًا أفضل عادة. وجود aria-label آخر لا يجمع النصين معًا.</li>
+          <li>D: الاسم «تفاصيل المعدة»، والوصف «معرف المعدة CAM-03». الوصف لا يضاف تلقائيًا إلى الاسم؛ إذا عندك أزرار متكررة وتحتاج تمييزها بالأسماء، افحص ذلك كمطلب مستقل.</li>
+          <li>E: لا توجد تسمية نصية مرئية على الأيقونة، لذلك معيار Label in Name لا ينطبق عليها بنفس الحالة؛ لكن لا تزال بحاجة لاسم وصول مفهوم وفحص بقية المتطلبات.</li>
+        </ul>
+        <p class="mt-2 leading-7">جرّب تبديل ترتيب معرّفات aria-labelledby في C، وحذف aria-describedby من D أو تغيير aria-label في B إلى اسم آخر؛ راجع الاسم والوصف المحسوبين بعد كل تعديل. أعد النسخة الأصلية قبل المقارنة.</p>
+      </details>
+      <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/UI_UX_PRO_MAX_AUDIT.md</code></bdi> سجّل المرجع والعنصر والنص الظاهر والاسم والوصف المحسوبين، ثم الحكم على العلاقة فقط. إذا لم تختبر التعرف الصوتي أو قارئ الشاشة فلا تدّعِ تشغيلهما؛ هذه معاينة شجرة وصول في متصفح محلي مع تنقل لوحة المفاتيح، ليست شهادة امتثال WCAG أو فحصًا كاملًا لمنتجك.</p>
+      <p class="mt-2"><a href="#ux-focus-obscured-proof" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع ظهور مؤشر التركيز أيضًا</a></p>
+      <!-- reader-example-return:ux-label-in-name-proof -->
+    </section>
+
     <!-- Visual Diagram: UI/UX Pro Max Protocol Flow -->
     <div class="diagram-box my-6">
       <h4 class="font-bold text-[var(--text-main)] mb-3">الشكل (15): مسار مراجعة الجودة البصرية بـ UI/UX Pro Max قبل الكود وبعده</h4>
@@ -2092,7 +2171,7 @@ export const t12Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 1,
     promptCount: 1,
-    codeSnippetCount: 4,
+    codeSnippetCount: 5,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic35UiUxProMaxHtml),
     htmlContent: topic35UiUxProMaxHtml,

@@ -78,7 +78,7 @@ export const TOPIC_DRAFTS_GROUP_B_12: Record<string, TopicDraft> = {
     slug: 'ui-ux-pro-max-review',
     objectives: ['راجع توصيات UI/UX مقابل المستخدم والمتطلب ونظام التصميم قبل قبولها.', 'سجل قرارات تصميم وأسبابها بحيث يستطيع المطور تطبيقها واختبارها.'],
     sections: [
-      { id: 'inputs', heading: 'حدد السياق قبل تشغيل الأداة', body: 'المدخل DESIGN.md ومخرجا تخطيط الواجهة في الموضوع 34 front-map وtask-slice، مع مهمة المستخدم والعرض والاتجاه. أداة التوصية لا تعتمد القرارات نيابة عن مالك المشروع. احذف البيانات الشخصية ولا ترسل أسراراً.' },
+      { id: 'inputs', heading: 'حدد السياق قبل تشغيل الأداة', body: 'المدخل DESIGN.md ومخرجا تخطيط الواجهة في الموضوع 34 front-map وtask-slice، مع مهمة المستخدم والعرض والاتجاه. أداة التوصية لا تعتمد القرارات نيابة عن مالك المشروع. احذف البيانات الشخصية ولا ترسل أسراراً. في مختبر التسمية المرئية افحص احتواء الاسم المحسوب على النص المرئي، وميّز الاسم عن الوصف وفحص التحكم الصوتي الفعلي.'  },
       { id: 'example', heading: 'مثال محلول: اقتراح يخالف الرمز', body: 'إذا اقترحت الأداة لون زر غير موجود في DESIGN.md، احتفظ باللون المعتمد أو افتح قرار تغيير. افحص تباين ومساحة النقر عند الحاجة؛ لا تدّع WCAG compliant من رأي آلي. مؤشر التركيز وحده لا يكفي؛ افحص هل يغطي الرأس أو غيره العنصر بعد الانتقال الداخلي على أكثر من عرض.' },
       { id: 'exercise', heading: 'برومبت مراجعة ومخرج', body: 'برومبت: «لكل توصية اذكر العنصر والدليل والأثر. ميّز الاقتراح عن معيار الوصولية، ولا تعدل الكود. أخرج قرار قبول/رفض وسؤالاً مفتوحاً». سلّم جدول القرار إلى Spec Kit.' },
     ],
@@ -157,5 +157,5 @@ export const LEARNING_CONTENT_GROUP_B_12: Record<string, TopicLearningContent> =
 LEARNING_CONTENT_GROUP_B_12['frontend-incremental-implementation'].contentVersion = 5;
 LEARNING_CONTENT_GROUP_B_12['frontend-architecture-planning'].contentVersion = 8;
 
-LEARNING_CONTENT_GROUP_B_12['ui-ux-pro-max-review'].contentVersion = 3;
+LEARNING_CONTENT_GROUP_B_12['ui-ux-pro-max-review'].contentVersion = 4;
 LEARNING_CONTENT_GROUP_B_12['spec-kit-workflow'].contentVersion = 4;
