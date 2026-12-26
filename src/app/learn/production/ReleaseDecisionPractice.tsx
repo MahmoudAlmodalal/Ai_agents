@@ -43,6 +43,7 @@ const cases = [
 
 const observedBuildId = 'release-observed-build';
 const sampleCsv = 'assignment_id,title\r\n00017,واجب المختبر\r\n17,واجب القراءة\r\n';
+const lfSampleCsv = sampleCsv.replaceAll('\r\n', '\n');
 const multilineCsv = 'assignment_id,note\r\nHW-21,"راجع المسودة, ثم أكمل\r\nالفقرة الثانية"\r\nHW-22,تمت المراجعة\r\n';
 const decisionCaseGroups = [
   {
@@ -409,8 +410,23 @@ export function ReleaseDecisionPractice() {
           <p>دوّن معرّف الصف، والترميز المطلوب، والقيمة المقروءة في الملف، والقيمة اللي عرضها برنامج المراجع. إذا ما قدرت تتحقق من الأصل، اترك سبب الاختلاف غير مؤكّد. ما فتحنا ملفًا فعليًا ببرنامج جداول في هالحالتين.</p>
           <a href={`#${RELEASE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق قراءة النص العربي</a>
         </section>
+        <section className={styles.traceTakeaways} aria-labelledby="release-csv-byte-proof">
+          <h3 id="release-csv-byte-proof" tabIndex={-1} className={styles.jumpTarget}>هل الملفان مختلفان بالبايتات أو بالسجلات؟</h3>
+          <p>جرّب نسختين اصطناعيتين من عينة المعرّفات نفسها، مش ملفين صادرين من مشروع. الأولى بنهايات أسطر <bdi dir="ltr">CRLF</bdi>، والثانية بنهايات <bdi dir="ltr">LF</bdi> فقط. نتوقّع اختلاف البايتات والبصمة مع بقاء المعرّفين وعنوانَي الواجبين كما هما لدى قارئ CSV يقبل الشكلين؛ الأداة التي سيستخدمها المراجع لم تُفحص هنا.</p>
+          <dl className={styles.concepts}>
+            <div><dt>فحص الملف الأصلي</dt><dd>احتفظ بالأصل كما نزل وسجّل مرجع المحاولة وبصمة الملف أو مقارنة بايتاته قبل فتحه وإعادة حفظه. تطابق الاسم أو طول الملف وحده لا يثبت أنه نفس الملف.</dd></div>
+            <div><dt>فحص السجلات والقيم</dt><dd>استخدم قارئ CSV مع الترميز والفاصل المتفق عليهما، وطابق الرأس والسجلات والمعرّفات والنصوص؛ اختلاف البصمة لا يثبت وحده أن قيم السجلات تغيّرت. إذا كان شكل نهايات الأسطر جزءًا من العقد، اختلافه قد يفشل هذا الشرط حتى مع تطابق القيم.</dd></div>
+            <div><dt>فحص برنامج المراجع</dt><dd>افتح الأصل بطريقة الفتح المطلوبة وسجّل القيم المعروضة. إذا أعاد البرنامج تصدير ملف، احتفظ به منفصلًا وقارنه بالأصل. نجاح قارئ Python لا يحلّ محل فحص الأداة المطلوبة، ولا يثبت أن التصدير الحقيقي في مشروعك نجح.</dd></div>
+          </dl>
+          <p>مختبر Python في الموضوع 38 يشرح طريقة قراءة CSV بالأسماء النصية والحقول متعددة الأسطر بعينة أخرى في الذاكرة. لا تفترض أن تشغيله فحص هذين الملفين؛ افحصهما هما أيضًا إذا استخدمتهما في دليلك.</p>
+          <div className={styles.evidenceSheetActions}>
+            <a href={`data:text/csv;charset=utf-8,${encodeURIComponent(sampleCsv)}`} download="assignment-id-sample.csv" className={styles.secondary}>نزّل عينة CSV للتجربة</a>
+            <a href={`data:text/csv;charset=utf-8,${encodeURIComponent(lfSampleCsv)}`} download="assignment-id-lf-sample.csv" className={styles.secondary}>نزّل العينة بنهايات LF</a>
+            <a href="/learn/python-backend-foundation#python-csv-roundtrip-proof" className={styles.secondary}>افتح مختبر Python لقراءة CSV في الموضوع 38</a>
+            <a href={`#${RELEASE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق مقارنة الملف والقيم</a>
+          </div>
+        </section>
         <div className={styles.evidenceSheetActions}>
-          <a href={`data:text/csv;charset=utf-8,${encodeURIComponent(sampleCsv)}`} download="assignment-id-sample.csv" className={styles.secondary}>نزّل عينة CSV للتجربة</a>
           <a href={`#${RELEASE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق فحص المعرّف</a>
           <ReleaseExampleReturn caseId="release-csv-id-preview" />
         </div>
