@@ -22,6 +22,7 @@ import { AGENT_TASK_PRINT_FILENAME, renderAgentTaskPrintSheet } from './agentTas
 import { getAllProposedGroups } from '@/src/lib/educationalRoadmap';
 import { prepareStandaloneLessonMarkup, standaloneLessonCss } from '@/src/lib/standaloneLessonPresentation';
 import { supplementalExampleSources, supplementalExampleSourcePath, supplementalExampleSetup } from '@/src/data/supplementalExampleSources';
+import { exampleIndexHints, exampleIndexHintId, EXAMPLE_INDEX_HINT_LABELS, type ExampleFileKind } from './exampleIndexHints';
 import { exampleNeighborNavigation } from './exampleNeighborNavigation';
 import { authoredHeadingSections, focusReaderHeadings, supplementaryExampleEvidenceIds } from '@/src/lib/readerPlace';
 import { normalizeTopicNumber } from '@/src/utils/searchUtils';
@@ -261,11 +262,6 @@ function standaloneLesson(topic: TopicItem, included: ReadonlyMap<string, TopicI
   const supplementalEvidence = new Set(rubricWorksheet ? supplementaryExampleEvidenceIds(topic.htmlContent, exampleSections, lab?.anchor) : []);
   const entryId = (id: string) => `archive-example-link-${id}`;
   const returnToExample = (id: string) => `<a class="archive-example-return" href="#${escapeHtmlAttribute(entryId(id))}">ارجع لنفس المثال في فهرس هذا الملف</a>`;
-  const examples = exampleSections.length ? `<aside class="archive-example-index" aria-labelledby="archive-example-index">
-<h2 id="archive-example-index" tabindex="-1">أمثلة وتمارين مرفقة (${exampleSections.length})</h2>
-<p>هاي روابط داخل نفس الملف المحلي. اختَر مثالًا واقرأ الشرح؛ فتح الرابط لا يشغّل كودًا أو يحفظ موضع القراءة.</p>
-<nav class="archive-adjacent" aria-label="أمثلة هذا الملف">${exampleSections.map(([id, name]) =>
-    `<a id="${escapeHtmlAttribute(entryId(id))}" href="#${escapeHtmlAttribute(id)}">${escapeHtmlText(name)}</a>`).join('')}</nav></aside>` : '';
   const exampleFooter = exampleSections.length ? '<a class="archive-example-return" href="#archive-example-index">ارجع لفهرس أمثلة هذا الملف</a>' : '';
   const trainingFileReturn = (path: string, filename: string) => '<a class="back-link worksheet-file-link" data-training-file-return="true" href="../../../' +
     TRAINING_FILE_INDEX_PATH + '#' + escapeHtmlAttribute(trainingFileEntryId(path)) + '" aria-label="ارجع لمدخل الملف في فهرس التدريب: ' +
@@ -371,6 +367,26 @@ function standaloneLesson(topic: TopicItem, included: ReadonlyMap<string, TopicI
     const path = `course/topics/${topic.slug}/examples/${file.filename}`;
     authoredMarkup = authoredMarkup.slice(0, end + 4) + trainingFileReturn(path, file.filename) + authoredMarkup.slice(end + 4);
   }
+  const hintFiles: {anchor:string;kind:ExampleFileKind}[] = [];
+  for (const file of [standalone,python,node,bash,framework,compose]) {
+    if (file && exampleIds.has(file.anchor) && authoredMarkup.includes('href="./labs/'+file.filename+'"')) {
+      hintFiles.push({anchor:file.anchor,kind:'core-files'});
+    }
+  }
+  if (pack && exampleIds.has(pack.anchor) && authoredMarkup.includes('href="./build-sources/README.md"')) hintFiles.push({anchor:pack.anchor,kind:'core-packs'});
+  for(const file of diagramDownloadFiles(topic)) {
+    if (authoredMarkup.includes('href="./examples/'+file.filename+'" data-archive-source="true"')) hintFiles.push({anchor:file.anchor,kind:'diagram-files'});
+  }
+  for(const file of supplementalExampleSources(topic.slug, topic.htmlContent)) {
+    if (exampleIds.has(file.anchor) && authoredMarkup.includes('href="./examples/'+file.filename+'"')) hintFiles.push({anchor:file.anchor,kind:'supplemental-examples'});
+  }
+  const rubricAnchors = new Set(rubricWorksheet ? [...supplementalEvidence, ...(hasLabEvidence && lab ? [lab.anchor] : [])] : []);
+  const indexHints = exampleIndexHints(topic.htmlContent, exampleSections, hintFiles, rubricAnchors);
+  const examples = exampleSections.length ? `<aside class="archive-example-index" aria-labelledby="archive-example-index">
+<h2 id="archive-example-index" tabindex="-1">أمثلة وتمارين مرفقة (${exampleSections.length})</h2>
+<p>هاي روابط داخل نفس الملف المحلي. اختَر مثالًا واقرأ الشرح؛ فتح الرابط لا يشغّل كودًا أو يحفظ موضع القراءة. أوصاف المواد تبيّن ما هو مرفق أو قابل للنسخ، لا نتيجة تشغيل أو تقييم.</p>
+<nav class="archive-adjacent" aria-label="أمثلة هذا الملف">${exampleSections.map(([id, name]) =>
+    `<div class="archive-example-entry"><a id="${escapeHtmlAttribute(entryId(id))}" href="#${escapeHtmlAttribute(id)}"${indexHints.has(id) ? ' aria-describedby="' + escapeHtmlAttribute(exampleIndexHintId(id, 'archive')) + '"' : ''}>${escapeHtmlText(name)}</a>${indexHints.has(id) ? `<p id="${escapeHtmlAttribute(exampleIndexHintId(id, 'archive'))}" class="archive-example-hints">${indexHints.get(id)!.map(kind=>'<span data-example-hint-kind="'+kind+'">'+escapeHtmlText(EXAMPLE_INDEX_HINT_LABELS[kind])+'</span>').join(' · ')}</p>` : ''}</div>`).join('')}</nav></aside>` : '';
   const content = routeArchivedLessonLinks(prepareStandaloneLessonMarkup(authoredMarkup)
     .replace(/(إذا كنت متصلًا، افتح )?(<a\b[^>]*\shref=")\/templates#(starter-[a-z-]+)("[^>]*>[\s\S]*?<\/a>)( عند الاتصال)?/gi,
       (original, lead, start, id, tail) => projectDraftResources.some(draft => draft.id === id)

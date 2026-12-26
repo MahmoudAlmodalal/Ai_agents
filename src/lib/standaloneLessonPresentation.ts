@@ -38,6 +38,9 @@ export const standaloneLessonCss = `
   .archive-example-return { display: inline-flex; align-items: center; min-block-size: 44px; padding: .25rem .5rem; }
   .archive-example-neighbors { margin-block: .6rem; }
   .archive-example-neighbors p { color: var(--muted); font-size: .9rem; margin-block: .45rem; }
+  .archive-example-entry { min-inline-size: 0; }
+  .archive-example-hints { font-size: .8rem; line-height: 1.5; margin: .25rem .5rem; color: var(--muted); }
+  .archive-example-hints span { display: inline; }
   .archive-example-index :is(a, h2):target { outline: 2px solid var(--accent); outline-offset: .2rem; }
 
   .archive-adjacent span { display: block; font-size: .85rem; color: var(--muted); }

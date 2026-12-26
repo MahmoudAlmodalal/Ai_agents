@@ -1,3 +1,4 @@
+import { exampleIndexHints, exampleIndexHintId, EXAMPLE_INDEX_HINT_LABELS, type ExampleFileKind } from '@/src/lib/exampleIndexHints';
 import { supplementalExampleSources, supplementalExampleLinkId, supplementalExampleIndexId } from '@/src/data/supplementalExampleSources';
 import { TopicPromptFileRelations } from '@/src/components/TopicPromptFileRelations';
 import { reviewedOutputAnchorForRow } from '@/src/data/promptOutputRoutes';
@@ -121,6 +122,16 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
   const lessonFiles = addReaderTrainingFileLinks(withReaderHeadingTargets(topic.htmlContent, exampleSections, topic.slug, hasRubricWorksheet), onlineTopicTrainingFiles([topic]));
   const supplementalFiles = supplementalExampleSources(topic.slug, topic.htmlContent)
     .filter(file => localExampleIds.has(file.anchor) && lessonFiles.html.includes('id="' + supplementalExampleLinkId(file.filename) + '"'));
+  const hintFiles: {anchor: string; kind: ExampleFileKind}[] = [
+    ...lessonFiles.entries.flatMap(file => (file.kind === 'core-files' || file.kind === 'core-packs' || file.kind === 'diagram-files')
+      ? [{anchor: file.href.split('#')[1], kind: file.kind}] : []),
+    ...supplementalFiles.map(file => ({anchor: file.anchor, kind: 'supplemental-examples' as const})),
+  ];
+  const rubricAnchors = new Set(hasRubricWorksheet ? [
+    ...(hasLabEvidence && localLab ? [localLab.anchor] : []),
+    ...supplementaryExampleEvidenceIds(topic.htmlContent, exampleSections, localLab?.anchor),
+  ] : []);
+  const indexHints = exampleIndexHints(topic.htmlContent, exampleSections, hintFiles, rubricAnchors);
   const projectActionClass = 'inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 
   return (
@@ -325,13 +336,16 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
               <summary id={READER_ANCHORS.exampleIndex} className="min-h-[44px] scroll-mt-28 cursor-pointer rounded-lg py-2 text-sm font-bold leading-6 text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                 أمثلة وتمارين داخل الدرس <bdi dir="ltr">({exampleSections.length})</bdi>
               </summary>
-              <p id={READER_ANCHORS.exampleIndexOpen} tabIndex={-1} className="scroll-mt-28 rounded-md border-t border-[var(--border-color)] pt-2 text-xs leading-6 text-[var(--text-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"><strong className="text-[var(--text-main)]">اختَر مثالًا من القائمة.</strong> هاي روابط مباشرة داخل الدرس. فتح الرابط ما بيحفظ موضع القراءة.</p>
+              <p id={READER_ANCHORS.exampleIndexOpen} tabIndex={-1} className="scroll-mt-28 rounded-md border-t border-[var(--border-color)] pt-2 text-xs leading-6 text-[var(--text-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"><strong className="text-[var(--text-main)]">اختَر مثالًا من القائمة.</strong> هاي روابط مباشرة داخل الدرس. فتح الرابط ما بيحفظ موضع القراءة. أوصاف المواد تُبيّن ما هو موجود في الشرح، مش إن الكود اشتغل أو إن تقييمك محفوظ.</p>
               <ul className="mb-2 mt-1 grid gap-1 sm:grid-cols-2">
                 {exampleSections.map(([id, label]) => (
                   <li key={id} className="min-w-0">
-                    <a id={readerExampleIndexEntryId(id)} href={`#${id}`} className="flex min-h-[44px] scroll-mt-28 items-center rounded-lg px-2 py-1.5 text-sm font-bold text-[var(--primary)] underline underline-offset-4 [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                    <a id={readerExampleIndexEntryId(id)} href={`#${id}`} aria-describedby={indexHints.has(id) ? exampleIndexHintId(id, 'reader') : undefined} className="flex min-h-[44px] scroll-mt-28 items-center rounded-lg px-2 py-1.5 text-sm font-bold text-[var(--primary)] underline underline-offset-4 [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                       <span className="min-w-0"><BidiText text={label} /></span>
                     </a>
+                    {indexHints.has(id) && <p id={exampleIndexHintId(id, 'reader')} className="flex flex-wrap gap-1 px-2 pb-2 text-xs leading-6 text-[var(--text-muted)]">
+                      {indexHints.get(id)!.map(kind => <span key={kind} data-example-hint-kind={kind} className="min-w-0 rounded border border-[var(--border-color)] px-1.5 [overflow-wrap:anywhere]">{EXAMPLE_INDEX_HINT_LABELS[kind]}</span>)}
+                    </p>}
                   </li>
                 ))}
               </ul>

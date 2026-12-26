@@ -1751,3 +1751,27 @@ test('example adjacency in both archives follows actual opted-in authored headin
     }
   }
 });
+
+test('archive example index labels distinguish actual attached sources and blank project evidence from copy-only text',()=>{
+  const topics=getAllTopics().filter(topic=>['database-performance-engineering','auth-permissions','mermaid-syntax','nextjs-app-router'].includes(topic.slug));
+  const cases=[
+    ['database-performance-engineering','db-query-count-lab',['core-files']],
+    ['database-performance-engineering','db-left-join-filter-proof',['copy']],
+    ['auth-permissions','auth-response-fields-proof',['supplemental-examples']],
+    ['mermaid-syntax','mermaid-meaning-review-example',['diagram-files']],
+    ['nextjs-app-router','next-navigation-state-example',['core-packs']],
+  ] as const;
+  const files=buildCourseMaterialsExportFiles(snapshot().generatedAt,topics,[],[],[]);
+  for(const [slug,id,kinds] of cases){
+    const html=readTextFile(files,'course/topics/'+slug+'/lesson.html');
+    const match=html.match(new RegExp('id="archive-example-hint-'+id+'"[^>]*>([\\s\\S]*?)<\\/p>'));
+    assert.ok(match,id);
+    assert.deepEqual([...match[1].matchAll(/data-example-hint-kind="([^"]+)"/g)].map(m=>m[1]),kinds);
+    assert.ok(html.includes('aria-describedby="archive-example-hint-'+id+'"'));
+  }
+  const topic=topics.find(t=>t.slug==='auth-permissions')!;
+  const broken={...topic,htmlContent:topic.htmlContent.replace('<!-- reader-example-return:auth-response-fields-proof -->','')};
+  const partial=buildCourseMaterialsExportFiles(snapshot().generatedAt,[broken],[],[],[]);
+  const html=readTextFile(partial,'course/topics/auth-permissions/lesson.html');
+  assert.ok(!html.includes('id="archive-example-hint-auth-response-fields-proof"'));
+});
