@@ -1738,7 +1738,10 @@ test('example adjacency in both archives follows actual opted-in authored headin
   const omitted='db-null-exclusion-proof';
   const partial={...topic,htmlContent:topic.htmlContent.replace('<!-- reader-example-return:'+omitted+' -->','')};
   const expected=navigableExampleSections(partial.htmlContent,authoredHeadingSections(partial.htmlContent));
-  assert.equal(expected.length,5);
+  assert.deepEqual(expected.map(([id])=>id),[
+    'db-query-count-lab','db-index-plan-proof','db-join-aggregate-proof',
+    'db-coverage-aggregate-proof','db-left-join-filter-proof','db-literal-like-proof',
+  ]);
   for(const files of [
     buildCourseMaterialsExportFiles(snapshot().generatedAt,[partial],[],[],[]),
     buildLearningExportFiles(snapshot(),[partial],[],[],[]),
@@ -1786,7 +1789,10 @@ test('supplemental example logs point to the shared blank file even in a partial
   const omitted='db-null-exclusion-proof';
   const partial={...topic,htmlContent:topic.htmlContent.replace('<!-- reader-example-return:'+omitted+' -->','')};
   const expected=supplementalTrainingLogSections(partial.htmlContent,authoredHeadingSections(partial.htmlContent),lab.anchor);
-  assert.equal(expected.length,4);
+  assert.deepEqual(expected.map(([id])=>id),[
+    'db-index-plan-proof','db-join-aggregate-proof','db-coverage-aggregate-proof',
+    'db-left-join-filter-proof','db-literal-like-proof',
+  ]);
   for(const files of [
     buildCourseMaterialsExportFiles(snapshot().generatedAt,[partial],[],[],[]),
     buildLearningExportFiles(snapshot(),[partial],[],[],[]),

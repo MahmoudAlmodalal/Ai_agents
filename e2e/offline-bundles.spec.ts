@@ -2746,6 +2746,11 @@ test.describe('production offline bundles', () => {
     await indexLab.locator('summary').press('Enter');
     await expect(indexLab.locator('details')).toContainText('خطوة الترتيب المؤقت تبقى');
     await expect(indexLab.locator('pre code')).toContainText('assert rows == expected');
+    const literalSearch = fresh.locator('#db-literal-like-proof').locator('..');
+    await expect(literalSearch.locator('pre code')).toContainText("ESCAPE '!'");
+    await literalSearch.locator('summary').press('Enter');
+    await expect(literalSearch).toContainText('السجل 9 اسمه NULL');
+
   });
 
   test('reopens the neutral prototype usability test example on mobile offline', async ({ page, context }) => {

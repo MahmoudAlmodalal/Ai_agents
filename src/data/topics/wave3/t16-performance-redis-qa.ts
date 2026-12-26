@@ -534,6 +534,80 @@ print("SQLite fixture only; availability and performance NOT RUN")</code></pre>
     <!-- reader-example-return:db-left-join-filter-proof -->
   </section>
 
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="db-literal-like-proof">
+    <h4 id="db-literal-like-proof" class="text-lg font-black">مختبر البحث: القيمة وصلت كمعامل، ليش الرمز % رجّع كل النتائج؟</h4>
+    <p class="mt-2 leading-7">في كتالوج تدريبي مستقل، اتفقنا أن الطالب يبحث عن جزء من اسم المعدّة، وأن الرموز المكتوبة <bdi dir="ltr">%</bdi> و<bdi dir="ltr">_</bdi> لازم تُعامل كأحرف داخل الاسم، مش كأنماط بحث خاصة. لكن SQL <bdi dir="ltr">LIKE</bdi> يفسّر % كأي سلسلة و_ كمحرف واحد؛ تمرير القيمة كمعامل لا يلغي هذا المعنى.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> أي معدّة لازم تظهر عند البحث عن <bdi dir="ltr">Rack_</bdi>؟ هل <bdi dir="ltr">RackXA</bdi> مطابقة حرفية؟ وماذا إذا كان الاسم يحتوي !، وهو حرف الهروب الذي اخترناه في هذا المثال؟</p>
+    <p class="mt-2 leading-7">انسخ المقطع باسم <bdi dir="ltr"><code>literal_search_lab.py</code></bdi> وشغّله بـ Python 3.11+ بدون <code dir="ltr">-O</code>. قاعدة SQLite جديدة في الذاكرة. في الطريقتين نمرر النمط كمعامل <bdi dir="ltr">?</bdi> ولا ندمج مدخل المستخدم بنص SQL. الفرق أن البحث الحرفي يهرب ! أولًا ثم % و_، ويعلن <bdi dir="ltr">ESCAPE '!'</bdi>، ويضيف علامتي % المقصودتين حول النص بعد الهروب.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · literal_search_lab.py · SQLite</span><button class="copy-btn" type="button" aria-label="نسخ مختبر البحث الحرفي">نسخ الكود</button></div>
+      <pre class="code-content"><code>import sqlite3
+from contextlib import closing
+
+fixture = [
+    (1, "Cable 100%"), (2, "Cable 100X"), (3, "Rack_A"), (4, "RackXA"),
+    (5, "Kit!1"), (6, "Kit1"), (7, "O'Reilly"), (8, "Cable 50%"),
+    (9, None), (10, "Kit!_"), (11, "Kit!%"), (12, "Plain_100%"),
+]
+non_null = [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12]
+# Hand-written expectations for this fictional literal-substring contract.
+cases = [
+    ("percent", "%", non_null, [1, 8, 11, 12]),
+    ("underscore", "_", non_null, [3, 10, 12]),
+    ("prefix and symbol", "Rack_", [3, 4], [3]),
+    ("escape char", "!", [5, 10, 11], [5, 10, 11]),
+    ("escape and underscore", "!_", [5, 10, 11], [10]),
+    ("text and percent", "100%", [1, 2, 12], [1, 12]),
+    ("apostrophe", "O'Reilly", [7], [7]),
+    ("missing", "missing", [], []),
+    ("empty", "", [], []),
+]
+
+def literal_pattern(query):
+    # Escape the escape character first, then LIKE wildcards.
+    escaped = query.replace("!", "!!").replace("%", "!%").replace("_", "!_")
+    return "%" + escaped + "%"
+
+with closing(sqlite3.connect(":memory:")) as db:
+    db.execute("CREATE TABLE items (id INTEGER PRIMARY KEY, label TEXT)")
+    db.executemany("INSERT INTO items VALUES (?, ?)", fixture)
+
+    def search(query, literal):
+        if query == "":
+            return []  # This fixture requires an explicit nonempty search.
+        base = "SELECT id FROM items WHERE label LIKE ?"
+        sql = base + (" ESCAPE '!'" if literal else "") + " ORDER BY id"
+        pattern = literal_pattern(query) if literal else "%" + query + "%"
+        return [row[0] for row in db.execute(sql, (pattern,))]
+
+    for label, query, raw_expected, literal_expected in cases:
+        raw = search(query, literal=False)
+        exact = search(query, literal=True)
+        assert raw == raw_expected, ("raw", label, raw)
+        assert exact == literal_expected, ("literal", label, exact)
+        print(f"{label}: pattern={raw} literal={exact}")
+
+    db.execute("INSERT INTO items VALUES (?, ?)", (13, "Spare !_%"))
+    assert search("!_%", literal=False) == [5, 10, 11, 13]
+    assert search("!_%", literal=True) == [13], ("mixed symbols", "literal")
+    assert search("%", literal=True) == [1, 8, 11, 12, 13]
+    print("mixed symbols after insert: pattern=[5, 10, 11, 13] literal=[13]")
+    print("SQLite fixture only; performance and product tests NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف معرّفات النتائج قبل وبعد الهروب</summary>
+      <ul class="mt-2 list-disc space-y-2 ps-5 leading-7">
+        <li>البحث عن % أو _ كنمط يرجع الأحد عشر اسمًا غير المجهول. البحث الحرفي عن % يرجع 1 و8 و11 و12 فقط. البحث الحرفي عن _ يرجع 3 و10 و12. السجل 9 اسمه NULL، وليس اسمًا فارغًا أو مطابقًا.</li>
+        <li><bdi dir="ltr">Rack_</bdi> كنمط يُطابق 3 و4، والحرفي يطابق 3 فقط. البحث عن <bdi dir="ltr">!_</bdi> حرفيًا يرجع 10 لا كل أسماء Kit!. وبعد إضافة سجل 13 يحوي <bdi dir="ltr">!_%</bdi>، تظهر نتيجة حرفية واحدة لهذا النص المركب.</li>
+        <li>الأسماء التي تحتوي علامات خاصة لا تحتاج تركيب نص SQL من المدخل. الاسم <bdi dir="ltr">O'Reilly</bdi> يمر في الطريقتين كبيانات. عدم وجود تطابق يختلف عن عقد البحث الفارغ؛ في هذه العينة الفراغ وحده يرجع قائمة فارغة صراحةً.</li>
+      </ul>
+      <p class="mt-2 leading-7">نقارن المعرّفات المرتبة مع توقعات مكتوبة قبل التشغيل، وليس مجرد حصولنا على استجابة أو عدد كبير من الصفوف. لو كان عقدك يقصد السماح بالأنماط، لا تغير معناه من نفسك. المثال لا يحسم حساسية حالة الأحرف أو اللهجات أو تطبيع Unicode، ولا يثبت سلوك البحث في PostgreSQL أو ORM آخر.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr">docs/DATABASE_PERFORMANCE_REPORT.md</bdi> سجّل معنى البحث، الرموز المسموح بها، قرار الفراغ وNULL، ومعرّفات النتائج المتوقعة والمرصودة. جرّب % و_ وحرف الهروب معًا قبل مقارنة خطط الفهرس وزمن الاستعلام. نجاح ربط المعاملات لا يثبت قواعد البحث كلها أو صلاحيات السجلات. لم نقس الأداء أو نفحص قاعدة حقيقية أو أمان تطبيق كامل. <a href="#db-index-plan-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع فحص الفهرس بعد تثبيت صحة النتائج</a>.</p>
+    <!-- reader-example-return:db-literal-like-proof -->
+  </section>
+
   <div class="content-block mt-8">
     <h3>4. افحص التزامن فقط عندما يظهر الاختناق تحت حمل ممثل</h3>
     <p>ارفع عدد الطلبات المتزامنة تدريجيًا حتى الحمل المتوقع الموثق، وراقب p95 ومعدل الأخطاء وانتظار حوض الاتصالات واستهلاك قاعدة البيانات والانتظار على الأقفال. زيادة الاتصالات لا تصلح تلقائيًا بطء SQL، وقد تزيد ضغط قاعدة البيانات. إذا لم يظهر اختناق قابل للتكرار عند الحمل المتوقع، سجّل القياس واترك الإعداد كما هو.</p>
@@ -1073,7 +1147,7 @@ export const t16Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist'],
     diagramCount: 0,
     promptCount: 0,
-    codeSnippetCount: 6,
+    codeSnippetCount: 7,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic47DatabasePerformanceHtml),
     htmlContent: topic47DatabasePerformanceHtml,
