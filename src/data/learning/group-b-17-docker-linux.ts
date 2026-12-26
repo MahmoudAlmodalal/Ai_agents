@@ -37,6 +37,7 @@ export const TOPIC_DRAFTS_GROUP_B_17: Record<string, TopicDraft> = {
     sections: [
       { id: 'inputs', heading: 'حدد من يبني الصورة', body: 'المدخل مستودع المشروع وإصدار Node أو Python ومزود النشر ومخرجا الموضوع 49 qa-matrix وqa-gaps لتحديد الرحلة والمخاطر التي يجب أن تبقى مرئية. بعض المنصات تبني من Git مباشرة؛ لا تضف Docker لمجرد أنه شائع. صورة الحاوية artifact قابل للنقل، والحاوية عملية تشغيل منها؛ Compose خيار تطوير لخدمات متعددة وليس شرطاً.' },
       { id: 'example', heading: 'مثال محلول: خادم يحتاج صورة', body: 'اختر Dockerfile يطابق lockfile ونسخة runtime، وانسخ ملفات التشغيل فقط، واجعل مجلد الأسرار خارج build context عبر .dockerignore. شغل العملية بمستخدم غير root، ومرر الإعداد عبر آلية أسرار runtime لا ARG أو طبقة صورة.' },
+      { id: 'readiness-budget', heading: 'ميزانية انتظار الجاهزية', body: 'مهلة كل قراءة لا تساوي المهلة الإجمالية مع فواصل الانتظار. في مختبر الساعة التدريبية 5000ms، قراءة كل مرة حتى 2000 مع فواصل1000 قد تبدأ محاولة ثالثة عند6000. حساب الباقي قبل القراءة والانتظار يمنع بدء محاولة بعد الحد، ويخفض سقف القراءة عند4500 إلى500. وفق عقد المثال نقبل الجاهزية عند5000 بالضبط، ونرفض الرد المتأخر؛ رفضه لا يثبت إلغاء عملية تجاهلت المهلة. سجّل تعريف الجاهزية وميزانية الوقت وحدود الإلغاء، ثم افحص الرحلة الفعلية. لم نشغّل Docker أو اتصالًا حقيقيًا.' },
       { id: 'exercise', heading: 'مهمة وبرومبت ومخرج', body: 'برومبت: «افحص المنصة وإعداد المشروع؛ قارن البناء المُدار وصورة OCI. إن اخترت Docker فسجل السياق والنسخ والأمر والمستخدم ومصدر الأسرار، ولا تبنِ أو تنشر صورة بإعداد إنتاجي. إذا احتاجت الخدمة حفظ بيانات محلية، خطّط لفحص في بيئة اختبار مع نفس وحدة التخزين؛ لا تحذفها ضمن إعادة التشغيل». سلّم قرار التشغيل إلى فحص Linux أو سجّل سبب تجاوز إدارته.' },
     ],
     practicalSteps: [
@@ -99,6 +100,6 @@ export const LEARNING_CONTENT_GROUP_B_17: Record<string, TopicLearningContent> =
 // Review evidence is part of the saved content snapshot; refresh older offline copies.
 for (const content of Object.values(LEARNING_CONTENT_GROUP_B_17)) content.contentVersion = 2;
 
-LEARNING_CONTENT_GROUP_B_17['docker-container-workflow'].contentVersion = 7;
+LEARNING_CONTENT_GROUP_B_17['docker-container-workflow'].contentVersion = 8;
 
 LEARNING_CONTENT_GROUP_B_17['linux-server-operations'].contentVersion = 5;

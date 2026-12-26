@@ -322,6 +322,100 @@ with TemporaryDirectory(prefix="course-compose-net-") as folder:
     <!-- reader-example-return:docker-compose-network-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="docker-readiness-budget-proof">
+    <h4 id="docker-readiness-budget-proof" class="text-lg font-black">مختبر الجاهزية: مهلة كل محاولة مش مهلة الانتظار كاملة</h4>
+    <p class="mt-2 leading-7">نفترض أن تطبيقًا تدريبيًا ينتظر خدمة اختبار محلية قبل بدء رحلة المستخدم. عقدنا هنا يتيح خمس ثوانٍ إجمالًا للتحقق بالقراءة فقط، حتى محاولات متعددة: حد كل قراءة ثانيتان، وانتظار ثانية بين المحاولات. الجاهزية تُقبل إن وصل رد ready عند الحد أو قبله، ولا نبدأ قراءة جديدة عند الحد نفسه. هذه الأرقام للتدريب، وليست إعدادات Docker الافتراضية أو وصفة إنتاج عامة.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>مهلة لكل طلب فقط</strong><p>قراءتان تستنفدان ثانيتين لكل واحدة، وانتظار ثانية بعد كل منهما. تبدأ الثالثة عند 6000ms وترجع ready عند 6500ms. النتيجة خارج مهلة الخمس ثوانٍ.</p></div>
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>موعد نهائي واحد</strong><p>نحسب الباقي قبل كل قراءة وانتظار. إذا بقي 500ms، سقف القراءة 500ms، مش ثانيتين كاملتين. عند انتهاء الميزانية دون رد ready مناسب نسجل عدم تحقق الجاهزية خلال المهلة، وليس أن الخدمة ستبقى معطلة.</p></div>
+    </div>
+    <p class="mt-3 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>readiness_budget_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python readiness_budget_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). نستخدم ساعة رتيبة تدريبية بالميلي ثانية بدل الساعة الفعلية. مدة القراءة والرد واحترام المهلة قيم مصطنعة من جدول الحالات. في التطبيق الحقيقي قِس من ساعة رتيبة مثل <code dir="ltr">time.monotonic()</code>، ولا تقارن وقت التقويم بعد تغييره.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · readiness_budget_lab.py · simulated clock</span><button class="copy-btn" type="button" aria-label="نسخ مختبر ميزانية الجاهزية">نسخ الكود</button></div>
+      <pre class="code-content"><code>BUDGET = 5000
+PER_TRY = 2000
+PAUSE = 1000
+
+def run(probes, bounded):
+    now = 0  # Simulated monotonic clock, milliseconds
+    trace = []
+    for index, (duration, reply, honors_timeout) in enumerate(probes):
+        remaining = BUDGET - now
+        if bounded and remaining &lt;= 0:
+            break
+        limit = min(PER_TRY, remaining) if bounded else PER_TRY
+        start = now
+        if honors_timeout and duration &gt; limit:
+            now += limit
+            observed = "timeout"
+        else:
+            now += duration
+            observed = reply
+        trace.append((start, limit, now, observed))
+        if bounded and now &gt; BUDGET:
+            return "late", now, trace
+        if observed == "ready":
+            return "ready", now, trace
+        if index + 1 &lt; len(probes):
+            delay = min(PAUSE, max(0, BUDGET - now)) if bounded else PAUSE
+            now += delay
+    return "not_ready", now, trace
+
+# Each probe is (duration, reply, honors the timeout cap).
+slow = [(3000, "ready", True), (3000, "ready", True),
+        (500, "ready", True)]
+edge = [(500, "not_ready", True), (2000, "not_ready", True),
+        (500, "ready", True)]
+beyond = edge[:2] + [(501, "ready", True)]
+uncooperative = [(5500, "ready", False)]
+
+cases = [
+    ("per try only", slow, False, ("ready", 6500, [
+        (0, 2000, 2000, "timeout"), (3000, 2000, 5000, "timeout"),
+        (6000, 2000, 6500, "ready")])),
+    ("overall limit", slow, True, ("not_ready", 5000, [
+        (0, 2000, 2000, "timeout"), (3000, 2000, 5000, "timeout")])),
+    ("exact deadline", edge, True, ("ready", 5000, [
+        (0, 2000, 500, "not_ready"), (1500, 2000, 3500, "not_ready"),
+        (4500, 500, 5000, "ready")])),
+    ("beyond deadline", beyond, True, ("not_ready", 5000, [
+        (0, 2000, 500, "not_ready"), (1500, 2000, 3500, "not_ready"),
+        (4500, 500, 5000, "timeout")])),
+    ("ignored timeout", uncooperative, True, ("late", 5500, [
+        (0, 2000, 5500, "ready")])),
+]
+for label, probes, bounded, expected in cases:
+    actual = run(probes, bounded)
+    assert actual == expected, (label, actual)
+    print(label + ":", actual[0], str(actual[1]) + "ms")
+    for start, cap, end, result in actual[2]:
+        print(f"  {start} + cap {cap} -&gt; {end}: {result}")</code></pre>
+    </div>
+    <details class="mt-3 -mx-1 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:mx-0 sm:p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف بدايات المحاولات وحدودها والنتيجة</summary>
+      <pre dir="ltr" class="overflow-x-auto whitespace-pre-wrap break-words text-left text-sm leading-6" aria-label="مخرجات ميزانية الجاهزية المتوقعة">per try only: ready 6500ms
+  0 + cap 2000 -&gt; 2000: timeout
+  3000 + cap 2000 -&gt; 5000: timeout
+  6000 + cap 2000 -&gt; 6500: ready
+overall limit: not_ready 5000ms
+  0 + cap 2000 -&gt; 2000: timeout
+  3000 + cap 2000 -&gt; 5000: timeout
+exact deadline: ready 5000ms
+  0 + cap 2000 -&gt; 500: not_ready
+  1500 + cap 2000 -&gt; 3500: not_ready
+  4500 + cap 500 -&gt; 5000: ready
+beyond deadline: not_ready 5000ms
+  0 + cap 2000 -&gt; 500: not_ready
+  1500 + cap 2000 -&gt; 3500: not_ready
+  4500 + cap 500 -&gt; 5000: timeout
+ignored timeout: late 5500ms
+  0 + cap 2000 -&gt; 5500: ready</pre>
+      <p class="mt-2 leading-7">المحاولات عند 4500ms يحصل آخرها على سقف 500ms؛ الرد الجاهز عند 5000 مقبول وفق عقدنا، والرد الذي يحتاج 501ms يصل لخانة timeout عند الالتزام بالسقف. أما المصدر الذي تجاهل السقف فرجع ready بعد 5500ms؛ نرفض الدليل المتأخر لكن لا ندّعي أننا أوقفنا ذلك الطلب عند 5000ms.</p>
+    </details>
+    <p class="mt-3 leading-7">في بيئة تشغيل مأذونة، وثّق تعريف الجاهزية ومصدر الساعة وميزانية الانتظار والمحاولة وحدود الإلغاء، ثم اختبر الصلاحية الفعلية ونتيجة الرحلة بعد تحققها. نموذجنا لا يشغّل Docker أو HTTP أو قاعدة بيانات ولا يقيس وقتًا حقيقيًا أو يوقف عملية معلقة؛ المهلة الفعلية تحتاج تعاون طبقة الاتصال أو آلية عزل وإلغاء مناسبة. لا تطبّق إعادة المحاولة هذه على طلب كتابة غير مؤكد. <a href="/learn/backend-database-deployment#backend-schema-readiness-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع الفرق بين الاتصال وجاهزية المخطط</a>.</p>
+    <!-- reader-example-return:docker-readiness-budget-proof -->
+  </section>
+
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. Next.js والبدائل</h3>
     <p class="leading-7 text-[var(--text-muted)]">إذا كان هدف النشر يطلب صورة Next.js، أضف <code>output: 'standalone'</code> إلى إعداد Next الفعلي. الهيكل التالي يفترض npm و<code>package-lock.json</code> ونسخة Node متوافقة؛ غيّرها حسب مشروعك، وانسخ مجلد <code>public/</code> فقط إن كان موجودًا. كثير من منصات الواجهة تبني من Git دون أن تدير Docker بنفسك.</p>
@@ -684,7 +778,7 @@ export const t17Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 0,
     promptCount: 1,
-    codeSnippetCount: 7,
+    codeSnippetCount: 8,
     checklistCount: 7,
     readingTimeMinutes: calculateReadingTime(topic50DockerHtml),
     htmlContent: topic50DockerHtml,
