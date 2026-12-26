@@ -1,3 +1,4 @@
+import { supplementalExampleSources, supplementalExampleLinkId, supplementalExampleIndexId } from '@/src/data/supplementalExampleSources';
 import { TopicPromptFileRelations } from '@/src/components/TopicPromptFileRelations';
 import { reviewedOutputAnchorForRow } from '@/src/data/promptOutputRoutes';
 import Link from 'next/link';
@@ -118,6 +119,8 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
   const hasProjectNext = Boolean(topic.steps?.length && learningContent);
   const hasContents = sections.length > 1 || exampleSections.length > 0 || glossary.length > 0;
   const lessonFiles = addReaderTrainingFileLinks(withReaderHeadingTargets(topic.htmlContent, exampleSections, topic.slug, hasRubricWorksheet), onlineTopicTrainingFiles([topic]));
+  const supplementalFiles = supplementalExampleSources(topic.slug, topic.htmlContent)
+    .filter(file => localExampleIds.has(file.anchor) && lessonFiles.html.includes('id="' + supplementalExampleLinkId(file.filename) + '"'));
   const projectActionClass = 'inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 
   return (
@@ -193,6 +196,18 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
             {lessonFiles.entries.map(file => <li key={file.path} className="min-w-0 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-2">
               <span className="block text-xs font-bold text-[var(--text-muted)]">{file.kind === 'core-packs' ? 'حزمة مصادر تحتاج مشروعًا مهيّأ' : file.kind === 'diagram-files' ? 'مصدر مخطط نصي' : 'ملف مختبر مستقل'}</span>
               <a id={readerTrainingFileIndexId(file.filename)} href={`#${readerTrainingFileLinkId(file.filename)}`} aria-label={`اعرض خيار تنزيل: ${file.filename}`} aria-describedby="reader-training-files-scope" className="flex min-h-[44px] min-w-[44px] scroll-mt-28 items-center rounded-md text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                <bdi dir="ltr" className="min-w-0 [overflow-wrap:anywhere] font-mono">{file.filename}</bdi>
+              </a>
+            </li>)}
+          </ul>
+        </nav>}
+
+        {supplementalFiles.length > 0 && <nav aria-label="مصادر أمثلة إضافية في هذا الدرس" className="no-print mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+          <h2 className="text-sm font-black">مصادر أمثلة إضافية</h2>
+          <p id="reader-supplemental-files-scope" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">ملفات مختارة خارج قائمة المختبرات الأساسية. اختَر الاسم للانتقال لزر التنزيل داخل المثال؛ لا يبدأ التنزيل أو التشغيل بمجرد فتح الرابط.</p>
+          <ul className="mt-1 grid gap-1">
+            {supplementalFiles.map(file => <li key={file.filename} className="min-w-0">
+              <a id={supplementalExampleIndexId(file.filename)} href={'#'+supplementalExampleLinkId(file.filename)} aria-label={'اعرض خيار تنزيل المصدر الإضافي: '+file.filename} aria-describedby="reader-supplemental-files-scope" className="inline-flex min-h-[44px] max-w-full min-w-[44px] scroll-mt-28 items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                 <bdi dir="ltr" className="min-w-0 [overflow-wrap:anywhere] font-mono">{file.filename}</bdi>
               </a>
             </li>)}

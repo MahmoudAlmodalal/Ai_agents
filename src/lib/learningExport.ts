@@ -21,6 +21,7 @@ import { PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS, PROMPT_ARCHIVE_KEEP_TEXT, promptArc
 import { AGENT_TASK_PRINT_FILENAME, renderAgentTaskPrintSheet } from './agentTaskPrintSheet';
 import { getAllProposedGroups } from '@/src/lib/educationalRoadmap';
 import { prepareStandaloneLessonMarkup, standaloneLessonCss } from '@/src/lib/standaloneLessonPresentation';
+import { supplementalExampleSources, supplementalExampleSourcePath, supplementalExampleSetup } from '@/src/data/supplementalExampleSources';
 import { authoredHeadingSections, focusReaderHeadings, supplementaryExampleEvidenceIds } from '@/src/lib/readerPlace';
 import { normalizeTopicNumber } from '@/src/utils/searchUtils';
 import { AUTHORED_PROJECT_DRAFTS, PROJECT_TEST_RESULTS_DRAFT } from '@/src/data/projectStarterDrafts';
@@ -309,6 +310,13 @@ function standaloneLesson(topic: TopicItem, included: ReadonlyMap<string, TopicI
     const link = '<aside aria-label="مصدر Compose المرفق"><p>هذا ملف Compose تدريبي يحتاج الأداة مطابق للكود أدناه. فتح المصدر لا ينفّذه؛ اقرأ الكود وانسخ الملف إلى مجلد تدريب منفصل، ثم نفّذ أمر التشغيل في الشرح بنفسك. ' + COMPOSE_LAB_SETUP + '</p>' +
       '<a data-archive-source="true" class="back-link worksheet-file-link" href="./labs/' + escapeHtmlAttribute(compose.filename) + '" aria-label="افتح مصدر Compose المرفق: ' + escapeHtmlAttribute(compose.filename) + '">افتح مصدر التدريب: <bdi dir="ltr">' + escapeHtmlText(compose.filename) + '</bdi></a>' + trainingFileReturn(standaloneComposeLabArchivePath(compose), compose.filename) + '</aside>';
     authoredMarkup = authoredMarkup.replace(heading, (_, original: string) => original + link);
+  }
+  for(const example of supplementalExampleSources(topic.slug, topic.htmlContent)) {
+    if(!exampleIds.has(example.anchor)) continue;
+    const heading = new RegExp('(<h4\\b[^>]*\\sid="' + example.anchor + '"[^>]*>[\\s\\S]*?<\\/h4>)');
+    const link = '<aside data-supplemental-source-link="true" aria-label="مصدر المثال الإضافي المرفق"><p>ملف مثال إضافي مطابق للكود أدناه، وليس مختبر الموضوع الأساسي أو نتيجة في مشروعك. ' + escapeHtmlText(supplementalExampleSetup(example.runtime)) + ' افتح أو انسخ المصدر النصي إلى مجلد تدريب؛ لا يشغّل نفسه.</p>' +
+      '<nav class="archive-adjacent"><a data-archive-source="true" href="./examples/' + escapeHtmlAttribute(example.filename) + '" aria-label="افتح مصدر المثال الإضافي: ' + escapeHtmlAttribute(example.filename) + '">افتح المصدر المرفق <bdi dir="ltr">' + escapeHtmlText(example.filename) + '</bdi></a></nav></aside>';
+    authoredMarkup = authoredMarkup.replace(heading, (_,original:string)=>original+link);
   }
   const pack = buildLabSourcePack(topic.slug, topic.htmlContent);
   if (pack && exampleIds.has(pack.anchor)) {
@@ -683,6 +691,7 @@ function buildCourseMaterialContents(
   const nodeFiles = topics.flatMap(topic => { const file = standaloneNodeLab(topic.slug, topic.htmlContent); return file ? [file] : []; });
   const bashFiles = topics.flatMap(topic => { const file = standaloneBashLab(topic.slug, topic.htmlContent); return file ? [file] : []; });
   const frameworkFiles = topics.flatMap(topic => { const file = standaloneFrameworkLab(topic.slug, topic.htmlContent); return file ? [file] : []; });
+  const supplementalFiles = topics.flatMap(topic => supplementalExampleSources(topic.slug,topic.htmlContent));
   const composeFiles = topics.flatMap(topic => { const file = standaloneComposeLab(topic.slug, topic.htmlContent); return file ? [file] : []; });
   const sourcePacks = topics.flatMap(topic => {
     const pack = buildLabSourcePack(topic.slug, topic.htmlContent);
@@ -744,6 +753,7 @@ function buildCourseMaterialContents(
   for (const file of nodeFiles) files.push({ path: standaloneNodeLabArchivePath(file), contents: file.source });
   for (const file of bashFiles) files.push({ path: standaloneBashLabArchivePath(file), contents: file.source });
   for (const file of frameworkFiles) files.push({ path: standaloneFrameworkLabArchivePath(file), contents: file.source });
+  for (const file of supplementalFiles) files.push({ path: supplementalExampleSourcePath(file), contents: file.source });
   for (const file of composeFiles) files.push({ path: standaloneComposeLabArchivePath(file), contents: file.source });
   for (const pack of sourcePacks) {
     for (const file of buildLabSourcePackFiles(pack)) files.push({ path: buildLabSourcePackArchiveRoot(pack) + '/' + file.path, contents: file.contents });
@@ -942,6 +952,11 @@ function buildCourseMaterialContents(
       topicSlug: pack.slug, anchor: pack.anchor, root: buildLabSourcePackArchiveRoot(pack),
       files: buildLabSourcePackFiles(pack).map(file => file.path),
       source: 'exact-authored-lesson-code-and-instructions', execution: 'requires-prepared-next-project',
+    })),
+    includedSupplementalExampleSources: supplementalFiles.map(file => ({
+      topicSlug: file.slug, anchor: file.anchor, filename: file.filename,
+      path: supplementalExampleSourcePath(file), runtime: file.runtime,
+      source: 'exact-authored-additional-example', execution: 'manual-terminal',
     })),
     includedProductionWorksheets: productionWorksheetResources,
     includedProductionSupplementLabs: PRODUCTION_SUPPLEMENT_READER_ENTRIES.map(({ resource }) => resource),
@@ -1408,6 +1423,7 @@ export function buildCourseMaterialsExportFiles(
         'ليست نسخة لاستيراد التقدّم أو مزامنته.',
         '',
         ...trainingInventoryReadme(availability.trainingInventory),
+        ...(availability.includedSupplementalExampleSources.length ? [`- مصادر أمثلة إضافية مختارة (${availability.includedSupplementalExampleSources.length}) بجانب الشرح داخل مجلدات examples: ليست ضمن عدد المختبرات الأساسية أو فهرس ملفات التدريب. تجد الاسم والمسار في قائمة التوفر وفي كل شرح؛ الاعتماديات لا ترفق ولا يُشغّل الملف تلقائيًا.`] : []),
         '## من وين تبدأ؟',
         '',
         '- اختصار أسماء ملفات التدريب في `' + TRAINING_FILE_INDEX_PATH + '`؛ استخدم بحث المتصفح باسم الملف بعد فك الضغط. هذه روابط محلية للملفات المرفقة فقط.',
@@ -1505,6 +1521,7 @@ export function buildLearningExportFiles(
       PROMPT_ARCHIVE_KEEP_TEXT,
       '',
       ...trainingInventoryReadme(availability.trainingInventory),
+        ...(availability.includedSupplementalExampleSources.length ? [`- مصادر أمثلة إضافية مختارة (${availability.includedSupplementalExampleSources.length}) بجانب الشرح داخل مجلدات examples: ليست ضمن عدد المختبرات الأساسية أو فهرس ملفات التدريب. تجد الاسم والمسار في قائمة التوفر وفي كل شرح؛ الاعتماديات لا ترفق ولا يُشغّل الملف تلقائيًا.`] : []),
       '## من وين تبدأ بعد فك الضغط؟',
       '',
       '- افتح `learner-data/activity-summary.md` لمراجعة ملخّص النشاط. تفاصيل السجلات وحالة قراءتها في `learner-data/records.json`؛ راجعها قبل مشاركة أي دليل.',

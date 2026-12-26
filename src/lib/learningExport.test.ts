@@ -1688,3 +1688,37 @@ test('supplemental example-to-worksheet links and return index require actual in
     assert.doesNotMatch(missing,/href="#archive-example-index">ارجع لفهرس أمثلة هذا الملف من ورقة الدليل/);
   }
 });
+
+test('selected supplementary sources ship exact bytes and links in both archives, outside the core training inventory', async()=>{
+  const {supplementalExampleSources,supplementalExampleSourcePath}=await import('@/src/data/supplementalExampleSources');
+  const topics=getAllTopics();
+  const selected=topics.flatMap(topic=>supplementalExampleSources(topic.slug,topic.htmlContent));
+  assert.equal(selected.length,3);
+  for(const files of [
+    buildCourseMaterialsExportFiles(snapshot().generatedAt,topics,[],[],[]),
+    buildLearningExportFiles(snapshot(),topics,[],[],[]),
+  ]){
+    const manifest=JSON.parse(readTextFile(files,'resources/availability-manifest.json'));
+    assert.equal(manifest.includedSupplementalExampleSources.length,3);
+    assert.equal(manifest.trainingFileIndex.entries,77);
+    assert.equal(manifest.includedLocalLabExamples.length,56);
+    for(const source of selected){
+      const path=supplementalExampleSourcePath(source);
+      assert.equal(readTextFile(files,path),source.source);
+      const reader=readTextFile(files,'course/topics/'+source.slug+'/lesson.html');
+      assert.ok(reader.includes('href="./examples/'+source.filename+'"'));
+      assert.ok(reader.includes('ملف مثال إضافي مطابق للكود أدناه'));
+      assert.ok(manifest.includedSupplementalExampleSources.some((x:{path:string})=>x.path===path));
+      assert.ok(readTextFile(files,'README.md').includes('مصادر أمثلة إضافية مختارة (3)'));
+    }
+  }
+  const topic=topics.find(t=>t.slug===selected[0].slug)!;
+  const broken={...topic,htmlContent:topic.htmlContent.replace('<!-- reader-example-return:'+selected[0].anchor+' -->','')};
+  for(const files of [
+    buildCourseMaterialsExportFiles(snapshot().generatedAt,[broken],[],[],[]),
+    buildLearningExportFiles(snapshot(),[broken],[],[],[]),
+  ]){
+    assert.ok(!files.some(file=>file.path===supplementalExampleSourcePath(selected[0])));
+    assert.ok(!readTextFile(files,'course/topics/'+topic.slug+'/lesson.html').includes('href="./examples/'+selected[0].filename+'"'));
+  }
+});

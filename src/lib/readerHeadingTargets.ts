@@ -1,5 +1,6 @@
 // Full-reader HTML generation is separate from the client-side reading-place
 // module. The local-lab catalog is needed here, not by the browser's storage UI.
+import { supplementalExampleSources, supplementalExampleSetup, supplementalExampleLinkId, supplementalExampleIndexId } from '@/src/data/supplementalExampleSources';
 import { QUANTITY_LAB_EVIDENCE } from '@/src/data/quantityLabEvidence';
 import { renderQuantityEvidence } from './quantityEvidenceMarkup';
 import { LOCAL_LABS, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, LOCAL_LAB_BEFORE_RUN_GUIDE, LOCAL_LAB_AFTER_RUN_GUIDE, localLabDirectoryLinkId } from '@/src/data/localLabs';
@@ -39,6 +40,16 @@ export function withReaderHeadingTargets(html: string, sections: readonly Reader
       '<a class="inline-flex min-h-[44px] max-w-full items-center gap-2 rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" href="' +
       file.dataUrl + '" download="' + file.filename + '" aria-label="تنزيل ملف المختبر: ' + file.filename + '">نزّل ملف التدريب <bdi dir="ltr">' +
       file.filename + '</bdi></a></div>';
+    headings = headings.replace(heading, (_, original: string) => original + download);
+  }
+  for (const example of supplementalExampleSources(topicSlug, html)) {
+    if (!targets.has(example.anchor)) continue;
+    const heading = new RegExp('(<h4\\b[^>]*\\sid="' + example.anchor + '"[^>]*>[\\s\\S]*?<\\/h4>)');
+    const action = 'inline-flex min-h-[44px] max-w-full items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
+    const download = '<aside class="no-print my-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3" aria-label="مصدر المثال الإضافي">' +
+      '<p class="text-sm leading-7">ملف مثال إضافي مطابق للكود أدناه، مش مختبر الموضوع الأساسي ولا اختبارًا منجَزًا في مشروعك. ' + supplementalExampleSetup(example.runtime) + ' التنزيل لا يشغّل الكود.</p>' +
+      '<a id="' + supplementalExampleLinkId(example.filename) + '" class="' + action + ' scroll-mt-28" href="' + example.dataUrl + '" download="' + example.filename + '" aria-label="تنزيل مصدر المثال الإضافي: ' + example.filename + '">نزّل المصدر <bdi dir="ltr">' + example.filename + '</bdi></a>' +
+      '<a class="' + action + '" href="#' + supplementalExampleIndexId(example.filename) + '" aria-label="ارجع لاختصار المصدر الإضافي: ' + example.filename + '">ارجع لاختصار المصدر الإضافي</a></aside>';
     headings = headings.replace(heading, (_, original: string) => original + download);
   }
   const pack = buildLabSourcePack(topicSlug, html);
