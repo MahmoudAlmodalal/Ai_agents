@@ -28,9 +28,13 @@
   --primary-hover: #4436c1;
   --primary-light: #efedff;
   --primary-border: #d5d0ff;
-  /* Authored link accents (solid reader surfaces, normal-size text). */
-  --authored-link-green: #047857;
-  --authored-link-blue: #1d4ed8;
+  /* Authored semantic accents (solid reader surfaces, normal-size text). */
+  --authored-green: #047857;
+  --authored-blue: #1d4ed8;
+  --authored-amber: #92400e;
+  --authored-rose: #9f1239;
+  --authored-red: #b91c1c;
+  --authored-purple: #6b21a8;
   --action-bg: #5547d8;
   --action-bg-hover: #4436c1;
   --action-text: #ffffff;
@@ -110,8 +114,12 @@
   --primary-hover: #c6c0ff;
   --primary-light: #2c2946;
   --primary-border: #554d7e;
-  --authored-link-green: #6ee7b7;
-  --authored-link-blue: #93c5fd;
+  --authored-green: #6ee7b7;
+  --authored-blue: #93c5fd;
+  --authored-amber: #fcd34d;
+  --authored-rose: #fda4af;
+  --authored-red: #fca5a5;
+  --authored-purple: #d8b4fe;
   --action-bg: #c7f36b;
   --action-bg-hover: #d9ff91;
   --action-text: #17231f;
@@ -413,8 +421,17 @@ body {
    shades to fall below normal text contrast on the actual reader surfaces.
    Scope only to links rather than changing example swatches or code tokens. */
 @media screen {
-  .topic-authored-html a.text-emerald-600 { color: var(--authored-link-green); }
-  .topic-authored-html a:is(.text-blue-500, .text-blue-600) { color: var(--authored-link-blue); }
+  .topic-authored-html a.text-emerald-600 { color: var(--authored-green); }
+  .topic-authored-html a:is(.text-blue-500, .text-blue-600) { color: var(--authored-blue); }
+  /* The old bright utility shades also occur on bold pedagogical labels,
+     table permissions and HTTP status text. Theme only those semantic
+     labels, not fixed dark code/error panels, code, links or color demos. */
+  .topic-authored-html .font-bold:is(.text-emerald-400,.text-emerald-500,.text-emerald-600):not(:where(a,a *,pre *,code,code *,svg *)) { color: var(--authored-green); }
+  .topic-authored-html .font-bold.text-blue-600:not(:where(a,a *,pre *,code,code *,svg *)) { color: var(--authored-blue); }
+  .topic-authored-html :is(.font-bold,strong):is(.text-amber-300,.text-amber-500,.text-amber-600):not(:where(a,a *,pre *,code,code *,svg *)) { color: var(--authored-amber); }
+  .topic-authored-html .font-bold:is(.text-rose-400,.text-rose-500,.text-rose-600):not(:where(a,a *,pre *,code,code *,svg *)) { color: var(--authored-rose); }
+  .topic-authored-html :is(.font-bold,strong):is(.text-red-500,.text-red-600):not(:where(a,a *,pre *,code,code *,svg *)) { color: var(--authored-red); }
+  .topic-authored-html .font-bold.text-purple-600:not(:where(a,a *,pre *,code,code *,svg *)) { color: var(--authored-purple); }
 }
 
 .content-area :where(pre, code) { font-family: var(--font-mono); }
