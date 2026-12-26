@@ -141,6 +141,24 @@ async function activeBundle(page: Page, topicSlug = TOPIC_SLUG) {
   }, topicSlug);
 }
 
+// Fresh saves must match the authored revision, the online reader, and the
+// bytes/metadata actually stored. Do not derive the expectation from the
+// browser itself or hardcode the number from the day a test was written.
+async function assertFreshSavedRevision(page: Page, slug: string) {
+  const expected = getTopicLearningContent(slug)?.contentVersion;
+  expect(Number.isSafeInteger(expected) && expected! > 0, slug + ': authored content revision').toBe(true);
+  await expect(page.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', String(expected));
+  const active = await activeBundle(page, slug);
+  expect(active?.manifest.complete, slug + ': complete saved manifest').toBe(true);
+  expect(active?.hasHtml).toBe(true);
+  expect(active?.missingAssets).toEqual([]);
+  expect(active?.payload.metadata.slug).toBe(slug);
+  expect(active?.payload.contentVersion).toBe(expected);
+  expect(active?.payload.metadata.contentVersion).toBe(expected);
+  expect(active?.payload.learningContent.contentVersion).toBe(expected);
+  return expected!;
+}
+
 async function expectFailedSaveStatus(page: Page, timeout: number) {
   try {
     const retry = page.getByRole('button', { name: 'فشل الحفظ - انقر لإعادة المحاولة', exact: true });
@@ -228,6 +246,7 @@ test.describe('production offline bundles', () => {
     await page.goto(route);
     await waitForController(page);
     await saveCurrentTopic(page);
+    const expectedVersion = await assertFreshSavedRevision(page, slug);
     const saved = await activeBundle(page, slug);
     expect(saved?.manifest.complete).toBe(true);
     expect(saved?.hasHtml).toBe(true);
@@ -241,7 +260,7 @@ test.describe('production offline bundles', () => {
     expect(response?.fromServiceWorker()).toBe(true);
     await expect(fresh.getByRole('region', { name: 'الشرح الكامل' })).toContainText('قفل المعدة وحدها لا يحميه');
     await expect(fresh.getByRole('region', { name: 'الشرح الكامل' })).toContainText('ارفض الإنتاج وأي هدف غير معلوم');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', String(expectedVersion));
     const localLab = fresh.locator('#services-transaction-rollback-lab').locator('..');
     const log = localLab.getByRole('link', { name: 'نزّل سجل المختبر قبل التشغيل', exact: true });
     const afterLog = localLab.getByRole('link', { name: 'نزّل سجل المختبر الفارغ', exact: true });
@@ -264,6 +283,7 @@ test.describe('production offline bundles', () => {
     await page.goto(route);
     await waitForController(page);
     await saveCurrentTopic(page);
+    const expectedVersion = await assertFreshSavedRevision(page, slug);
     const saved = await activeBundle(page, slug);
     expect(saved?.manifest.complete).toBe(true);
     expect(saved?.missingAssets).toEqual([]);
@@ -274,7 +294,7 @@ test.describe('production offline bundles', () => {
     await disableHttpCache(context, fresh);
     const response = await fresh.goto(`${route}#docker-volume-restart`);
     expect(response?.fromServiceWorker()).toBe(true);
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '6');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', String(expectedVersion));
     const example = fresh.locator('#docker-volume-restart');
     await example.getByText('راجع قرار إعادة التشغيل', { exact: true }).press('Enter');
     await expect(example.getByText('لا، حذف وحدة التخزين يمسح البيانات الموجودة فيها.', { exact: true })).toBeVisible();
@@ -359,6 +379,7 @@ test.describe('production offline bundles', () => {
     await page.goto(route);
     await waitForController(page);
     await saveCurrentTopic(page);
+    const expectedVersion = await assertFreshSavedRevision(page, slug);
     expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
     await page.close();
     await context.setOffline(true);
@@ -376,7 +397,7 @@ test.describe('production offline bundles', () => {
     await expect(decision).toContainText('رجع الرفض المتوقع، بس انضاف سجل');
     await expect(decision).toContainText('عند الاتصال');
     await expect(decision.getByRole('link', { name: /افتح مسودة نتائج الاختبارات/ })).toHaveAttribute('href', '/templates#starter-test-results');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '6');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', String(expectedVersion));
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 
     const snapshot = fresh.locator('#test-rejection-snapshot-proof').locator('..');
@@ -494,9 +515,10 @@ test.describe('production offline bundles', () => {
     await page.goto(route);
     await waitForController(page);
     await saveCurrentTopic(page);
+    const expectedVersion = await assertFreshSavedRevision(page, slug);
     const savedBundle = await activeBundle(page, slug);
     expect(savedBundle?.manifest.complete).toBe(true);
-    expect(savedBundle?.payload.contentVersion).toBe(6);
+    expect(savedBundle?.payload.contentVersion).toBe(expectedVersion);
     await page.close();
     await context.setOffline(true);
     const fresh = await context.newPage();
@@ -512,7 +534,7 @@ test.describe('production offline bundles', () => {
     await disclosure.press('Enter');
     await expect(disclosure).toBeFocused();
     await expect(types).toContainText('لا تمسح حقلاً صالحاً');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '6');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', String(expectedVersion));
 
     const patchExample = fresh.getByRole('region', { name: 'فحص التكامل: هل بقي الحقل الذي لم تعدّله؟' });
     await expect(patchExample).toContainText('المحاولة الثانية لم تُحفظ');
@@ -536,6 +558,7 @@ test.describe('production offline bundles', () => {
     await page.goto(route);
     await waitForController(page);
     await saveCurrentTopic(page);
+    const expectedVersion = await assertFreshSavedRevision(page, slug);
     expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
     await page.close();
     await context.setOffline(true);
@@ -545,7 +568,7 @@ test.describe('production offline bundles', () => {
     const plan = fresh.getByRole('list', { name: 'مراحل خطة الباك إند' });
     await expect(plan.getByRole('listitem')).toHaveCount(7);
     await expect(plan.getByRole('listitem').nth(3)).toContainText('عقود API مع الواجهة');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '6');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', String(expectedVersion));
     await fresh.setViewportSize({ width: 320, height: 800 });
     const mode = fresh.locator('#python-runtime-mode-proof').locator('..');
     await mode.locator('summary').press('Enter');
@@ -713,6 +736,7 @@ test.describe('production offline bundles', () => {
     await page.goto(route);
     await waitForController(page);
     await saveCurrentTopic(page);
+    const expectedVersion = await assertFreshSavedRevision(page, slug);
     expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
 
     await page.close();
@@ -740,7 +764,7 @@ test.describe('production offline bundles', () => {
     const environmentAnswer = environment.locator('details p').first();
     await expect(environmentAnswer).toBeVisible();
     await expect(environmentAnswer).toContainText('رحلة البيانات على البيئة المقصودة Not Run');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '6');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', String(expectedVersion));
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
     const readiness = fresh.locator('#backend-schema-readiness-proof').locator('..');
     await readiness.locator('summary').press('Enter');
@@ -1083,6 +1107,7 @@ test.describe('production offline bundles', () => {
     await page.goto(route);
     await waitForController(page);
     await saveCurrentTopic(page);
+    const expectedVersion = await assertFreshSavedRevision(page, slug);
     expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
     await page.close();
 
@@ -1095,7 +1120,7 @@ test.describe('production offline bundles', () => {
     await expect(example).toContainText('تظهر «قيد التجهيز»، لا «التقرير جاهز»');
     await expect(example).toContainText('تعذّر التجهيز» دون رابط تحميل وهمي');
     await expect(example).toContainText('اربط الحالتين بنفس الطلب');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', String(expectedVersion));
     const lab = fresh.getByRole('region', { name: 'مختبر محلي: افحص ترتيب الرسائل قبل عرض النتيجة' });
     await expect(lab.locator('pre code')).toContainText('messages == expected');
     await expect(lab.locator('pre code')).toContainText('wrong-request');
@@ -1109,6 +1134,7 @@ test.describe('production offline bundles', () => {
     await page.goto(route);
     await waitForController(page);
     await saveCurrentTopic(page);
+    const expectedVersion = await assertFreshSavedRevision(page, slug);
     expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
     await page.close();
 
@@ -1127,7 +1153,7 @@ test.describe('production offline bundles', () => {
     await expect(code).toContainText('تسجيل المسؤول التلف دون زيادة الكمية المتاحة');
     await expect(code).toContainText('إعادة القطعة السليمة إلى الكمية المتاحة');
     await expect(lesson).toContainText('وين ندمج فرعي الفحص؟');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', String(expectedVersion));
     const lab = fresh.getByRole('region', { name: 'مختبر محلي: متى تستمر بعد دمج أو مزامنة؟' });
     await expect(lab.locator('pre code')).toContainText('required.issubset(reached)');
     await expect(lab.locator('pre code')).toContainText('mixed-runs');
@@ -1191,6 +1217,7 @@ test.describe('production offline bundles', () => {
     await page.goto(route);
     await waitForController(page);
     await saveCurrentTopic(page);
+    const expectedVersion = await assertFreshSavedRevision(page, 'auth-permissions');
     await context.setOffline(true);
     const fresh = await context.newPage();
     await fresh.setViewportSize({ width: 390, height: 800 });
@@ -1217,7 +1244,7 @@ test.describe('production offline bundles', () => {
     await outputs.getByRole('link', { name: 'ارجع للمختبر التدريبي في الشرح' }).press('Enter');
     await expect(fresh).toHaveURL(route + '#auth-current-role-local-lab');
     await expect(fresh.locator('#auth-current-role-local-lab')).toBeFocused();
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', String(expectedVersion));
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
     const scoped = fresh.locator('#auth-scoped-pages-proof').locator('..');
     await scoped.locator('summary').press('Enter');
@@ -1764,9 +1791,10 @@ test.describe('production offline bundles', () => {
     await page.goto(route);
     await waitForController(page);
     await saveCurrentTopic(page);
+    const expectedVersion = await assertFreshSavedRevision(page, slug);
     const bundle = await activeBundle(page, slug);
     expect(bundle?.manifest.complete).toBe(true);
-    expect(bundle?.payload.contentVersion).toBe(5);
+    expect(bundle?.payload.contentVersion).toBe(expectedVersion);
     await page.close();
     await context.setOffline(true);
     const fresh = await context.newPage();
@@ -1781,7 +1809,7 @@ test.describe('production offline bundles', () => {
     await expect(example.locator('pre code')).toContainText('contract-review-stale');
     await expect(example.locator('pre code')).toContainText('card-tests=not-run');
     await expect(example).toContainText('task_readiness_lab.py');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '5');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', String(expectedVersion));
     expect(await fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   });
 
@@ -1791,6 +1819,7 @@ test.describe('production offline bundles', () => {
     await page.goto(route);
     await waitForController(page);
     await saveCurrentTopic(page);
+    const expectedVersion = await assertFreshSavedRevision(page, slug);
     expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
     await page.close();
 
@@ -1807,7 +1836,7 @@ test.describe('production offline bundles', () => {
     await expect(lab.locator('pre code')).toContainText('value.every(isCard)');
     await expect(lab).toContainText('لا فحص مترجم TypeScript');
     await expect(lab.getByRole('link', { name: 'شوف مخرجات الدرس المرتبطة بالمختبر' })).toHaveAttribute('href', '#reader-outputs');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '2');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', String(expectedVersion));
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
 
@@ -1817,6 +1846,7 @@ test.describe('production offline bundles', () => {
     await page.goto(route);
     await waitForController(page);
     await saveCurrentTopic(page);
+    const expectedVersion = await assertFreshSavedRevision(page, slug);
     expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
     const picker = page.getByRole('region', { name: 'موضع الرجوع في هذا الدرس' });
     await picker.locator('summary').press('Enter');
@@ -1883,7 +1913,7 @@ test.describe('production offline bundles', () => {
     expect([...files.keys()]).toEqual(['README.md', 'app/page.jsx']);
     expect(files.get('app/page.jsx')).toBe(await lab.locator('pre code').nth(REACT_ROW_SOURCE_PACK.blockIndex).textContent());
     await expect(pack).toBeFocused();
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '8');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', String(expectedVersion));
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
 
@@ -1970,6 +2000,7 @@ test.describe('production offline bundles', () => {
     await page.goto(route);
     await waitForController(page);
     await saveCurrentTopic(page);
+    const expectedVersion = await assertFreshSavedRevision(page, slug);
     expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
     await page.close();
 
@@ -1990,7 +2021,7 @@ test.describe('production offline bundles', () => {
     }
     await expect(example.locator('details')).toHaveCount(3);
     await expect(example).toContainText('فحص بيانات تمثيلية لا يثبت ربط API الحقيقي');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', String(expectedVersion));
     await expect(fresh.locator('#frontend-catalog-local-lab').locator('..').locator('pre code')).toContainText('Catalog state lab');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
     const lab = fresh.getByRole('region', { name: 'جرّب حالات تحميل الكتالوج وإعادة المحاولة' });
@@ -2072,6 +2103,7 @@ test.describe('production offline bundles', () => {
     await page.goto(route);
     await waitForController(page);
     await saveCurrentTopic(page);
+    const expectedVersion = await assertFreshSavedRevision(page, slug);
     expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
     await page.close();
 
@@ -2089,7 +2121,7 @@ test.describe('production offline bundles', () => {
     await expect(lab.locator('pre code')).toContainText('assert rows == expected_rows');
     await expect(lab).toContainText('لا نفترض إعداد SQLite الافتراضي');
     await expect(lab.getByRole('link', { name: 'نزّل سجل المختبر الفارغ', exact: true })).toHaveAttribute('download', LOCAL_LAB_LOG_FILENAME);
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', String(expectedVersion));
     const oldReferences=fresh.locator('#erd-existing-reference-proof').locator('..');
     await oldReferences.locator('summary').press('Enter');
     await expect(oldReferences.getByLabel('مخرجات فحص المراجع المتوقعة')).toContainText("foreign_key_check: [('items', 2, 'categories', 0)]");
@@ -2150,9 +2182,10 @@ test.describe('production offline bundles', () => {
     await page.goto(route);
     await waitForController(page);
     await saveCurrentTopic(page);
+    const expectedVersion = await assertFreshSavedRevision(page, slug);
     const savedBundle = await activeBundle(page, slug);
     expect(savedBundle?.manifest.complete).toBe(true);
-    expect(savedBundle?.payload.contentVersion).toBe(8);
+    expect(savedBundle?.payload.contentVersion).toBe(expectedVersion);
     await page.close();
 
     await context.setOffline(true);
@@ -2182,7 +2215,7 @@ test.describe('production offline bundles', () => {
     await expect(noBody).toContainText('فشل تحليل نص فارغ لا يعني أن الحفظ فشل');
     await expect(noBody).toContainText('هذه تجربة تفسير الرد، لا اختبار حفظ حقيقي');
     await expect(noBody.locator('pre')).toContainText("if (response.status === 204) return { kind: 'saved-no-body' };");
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '8');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', String(expectedVersion));
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
     const patchExample = fresh.getByRole('region', { name: 'قرّر معنى تحديث الحقل قبل كتابة المسار' });
     await expect(patchExample).toContainText('قارن القيمتين');
@@ -2250,6 +2283,7 @@ test.describe('production offline bundles', () => {
     await page.goto(route);
     await waitForController(page);
     await saveCurrentTopic(page);
+    const expectedVersion = await assertFreshSavedRevision(page, slug);
     expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
     await page.close();
 
@@ -2265,7 +2299,7 @@ test.describe('production offline bundles', () => {
     await expect(example).toContainText('كلمة «ممكن» ليست موافقة');
     await expect(example).toContainText('لا تضِف التوقيف إلى PRD كمتطلب مؤكد');
     await expect(fresh.getByRole('link', { name: 'مسودة سجل القرارات في صفحة القوالب' })).toHaveAttribute('href', '/templates#template-starters');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', String(expectedVersion));
     await expect(fresh.locator('#discovery-decision-local-lab').locator('..').locator('pre code')).toContainText('product-test=not-run');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
@@ -2629,6 +2663,7 @@ test.describe('production offline bundles', () => {
     await page.goto(route);
     await waitForController(page);
     await saveCurrentTopic(page);
+    const expectedVersion = await assertFreshSavedRevision(page, slug);
     expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
     await page.close();
 
@@ -2645,7 +2680,7 @@ test.describe('production offline bundles', () => {
     await expect(lab.locator('pre code')).toContainText('assert at60 == ("Camera and lenses", "miss", 2)');
     await expect(lab).toContainText('ما اختبرنا Redis الحقيقي أو التزامن');
     await expect(lab.getByRole('link', { name: 'نزّل سجل المختبر الفارغ', exact: true })).toHaveAttribute('download', LOCAL_LAB_LOG_FILENAME);
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', String(expectedVersion));
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 
     const late = fresh.locator('#cache-late-refill-proof').locator('..');
@@ -2660,6 +2695,7 @@ test.describe('production offline bundles', () => {
     await page.goto(route);
     await waitForController(page);
     await saveCurrentTopic(page);
+    const expectedVersion = await assertFreshSavedRevision(page, slug);
     expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
     await page.close();
 
@@ -2680,7 +2716,7 @@ test.describe('production offline bundles', () => {
     await lab.getByRole('link', { name: 'ارجع للمثال الخاص بتحميل العلاقات في ORM' }).press('Enter');
     await expect(example.getByRole('heading')).toBeFocused();
     await expect(fresh.locator('.learning-reader-header time')).toHaveAttribute('datetime', /^PT[1-9]\d*M$/);
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', String(expectedVersion));
 
     const indexLab = fresh.locator('#db-index-plan-proof').locator('..');
     await indexLab.locator('summary').press('Enter');
