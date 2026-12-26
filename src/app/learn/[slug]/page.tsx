@@ -1,4 +1,6 @@
 import { exampleIndexHints, exampleIndexHintId, EXAMPLE_INDEX_HINT_LABELS, type ExampleFileKind } from '@/src/lib/exampleIndexHints';
+import { EXAMPLE_DIRECTORY_PATH, exampleDirectoryTopicId } from '@/src/lib/exampleDirectory';
+import { ReaderExampleDirectoryLink } from '@/src/components/ReaderExampleDirectoryLink';
 import { supplementalExampleSources, supplementalExampleLinkId, supplementalExampleIndexId } from '@/src/data/supplementalExampleSources';
 import { TopicPromptFileRelations } from '@/src/components/TopicPromptFileRelations';
 import { reviewedOutputAnchorForRow } from '@/src/data/promptOutputRoutes';
@@ -35,7 +37,7 @@ import { getLearningStageForTopic, projectGroupAnchor, stageTopicAnchor } from '
 import { projectLessonAnchor } from '@/src/lib/projectGroupFinder';
 import { getTopicLearningContent } from '@/src/lib/learningContent';
 import { getSessionForTopic } from '@/src/lib/learningSessions';
-import { readerPlacesForTopic, readerSectionsForTopic, supplementaryExampleEvidenceIds } from '@/src/lib/readerPlace';
+import { authoredHeadingSections, readerPlacesForTopic, readerSectionsForTopic, supplementaryExampleEvidenceIds } from '@/src/lib/readerPlace';
 import { rubricEvidenceWorksheet } from '@/src/lib/rubricEvidenceWorksheet';
 import { withReaderHeadingTargets } from '@/src/lib/readerHeadingTargets';
 import { onlineTopicTrainingFiles } from '@/src/lib/onlineTrainingFiles';
@@ -105,6 +107,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
   const sections = readerSectionsForTopic(topic, Boolean(learningContent));
   const publicSections = readerPlacesForTopic(topic, Boolean(learningContent));
   const exampleSections = publicSections.slice(sections.length);
+  const hasAuthoredExamples = authoredHeadingSections(topic.htmlContent).length > 0;
   // Navigation-only share destinations do not become saved reading places.
   const shareableSections = [
     ...publicSections,
@@ -349,6 +352,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
                   </li>
                 ))}
               </ul>
+              {hasAuthoredExamples && <ReaderExampleDirectoryLink href={EXAMPLE_DIRECTORY_PATH+'#'+exampleDirectoryTopicId(topic.slug)} />}
             </details>
           )}
         </nav>

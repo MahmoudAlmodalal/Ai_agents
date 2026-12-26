@@ -22,8 +22,9 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(opened).toBeInViewport();
       await expect.poll(() => opened.evaluate(node => node.getBoundingClientRect().top >=
         (document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0))).toBe(true);
-      const entries = index.getByRole('link');
+      const entries = index.locator('a[id^="reader-example-index-link-"]');
       await expect(entries).toHaveCount(3);
+      await expect(index.locator('[data-reader-example-directory] a')).toHaveCount(1);
       await page.keyboard.press('Tab');
       await expect(entries.first()).toBeFocused();
       const exact = index.getByRole('link', { name: 'من قرار المتطلبات إلى اختبار تقدر تراجعه', exact: true });
