@@ -6131,3 +6131,99 @@ test('saved extra example search refuses absent or mismatching native source in 
   expect(downloads).toBe(0);
   expect((await activeBundle(page,slug))!.pointer).toEqual(bundle.pointer);
 });
+
+test('saved example address opens the exact verified authored heading offline and refuses missing index or heading', async ({ page, context }) => {
+  test.setTimeout(120_000);
+  const slug = 'srs';
+  const route = '/learn/' + slug;
+  const anchor = 'srs-trace-evidence-title';
+  const title = 'من قرار المتطلبات إلى اختبار تقدر تراجعه';
+  const path = route + '#' + anchor;
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(path);
+  await waitForController(page);
+  await saveCurrentTopic(page);
+  const original = (await activeBundle(page, slug))!;
+  expect(original.manifest.complete).toBe(true);
+  const address = new URL(page.url()).origin + path;
+  await page.goto('/saved');
+  const search = page.getByRole('searchbox', { name: 'ابحث في الدروس المحفوظة' });
+  const card = page.locator('#saved-lesson-' + slug).locator('xpath=ancestor::article');
+  const direct = card.getByRole('link', { name: 'افتح القسم المحفوظ: ' + title, exact: true });
+  await expect(card).toBeVisible();
+  await search.fill(address);
+  await expect(card).toContainText('عنوان مطابق في فهرس هذه النسخة المحفوظة: ' + title);
+  await expect(card).toContainText('افصل الاتصال لفتح عنوان النسخة المحفوظة مباشرةً');
+  await expect(direct).toHaveCount(0);
+  await context.addInitScript(() => Object.defineProperty(navigator, 'onLine', { configurable: true, value: false }));
+  await context.setOffline(true);
+  await disableHttpCache(context, page);
+  expect((await page.reload())?.fromServiceWorker()).toBe(true);
+  await search.fill(address);
+  await expect(direct).toHaveAttribute('href',path);
+  await expect(direct).toHaveAccessibleDescription(/إصدار المحتوى المحفوظ/);
+  await page.getByRole('combobox', { name: 'رتّب الدروس' }).selectOption('course');
+  await search.press('Enter');
+  await expect(direct).toBeFocused();
+  await expect(page).toHaveURL('/saved');
+  expect((await direct.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  const [response] = await Promise.all([
+    page.waitForResponse(r => r.request().isNavigationRequest() && new URL(r.url()).pathname === route),
+    direct.press('Enter'),
+  ]);
+  expect(response.fromServiceWorker()).toBe(true);
+  await expect(page).toHaveURL(path);
+  await expect(page.locator('#' + anchor)).toBeFocused();
+  await page.goBack();
+  await expect(search).toHaveValue(address);
+  await expect(direct).toBeFocused();
+  await expect(page.getByRole('combobox', { name: 'رتّب الدروس' })).toHaveValue('course');
+  expect(await activeBundle(page, slug)).toEqual(original);
+
+  // Cache-only synthetic fixtures. Recheck from the actual local HTML, not
+  // from today's catalog or the existence of a heading in the payload.
+  const html = await page.evaluate(async ({ cacheName, route }) => {
+    const cache = await caches.open(cacheName);
+    const response = await cache.match(new URL(route, location.origin).href);
+    if (!response) throw Error('missing saved HTML');
+    return response.text();
+  }, { cacheName: original.pointer.cacheName, route });
+  for (const kind of ['missing-index', 'hidden-heading', 'duplicate-heading'] as const) {
+    await page.evaluate(async ({ cacheName, route, html, anchor, kind }) => {
+      const cache = await caches.open(cacheName);
+      const url = new URL(route, location.origin).href;
+      const heading = new RegExp('<h[34]\\b[^>]*id="' + anchor + '"[^>]*>');
+      const index = new RegExp('<a\\b[^>]*id="reader-example-index-link-' + anchor + '"[^>]*>[\\s\\S]*?<\\/a>');
+      const modified = kind === 'missing-index' ? html.replace(index, '')
+        : kind === 'hidden-heading' ? html.replace(heading, tag => tag.slice(0, -1) + ' hidden>')
+        : html.replace(heading, tag => tag + '<span id="' + anchor + '"></span>');
+      if (modified === html) throw Error('fixture not applied: ' + kind);
+      await cache.put(url, new Response(modified, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
+    }, { cacheName: original.pointer.cacheName, route, html, anchor, kind });
+    expect((await page.reload())?.fromServiceWorker()).toBe(true);
+    await search.fill(path);
+    await expect(page.locator('a[data-saved-offline-example-slug]')).toHaveCount(0);
+    await expect(page.getByText(/ما لقينا عنوان القسم في نسخة متحقق منها هنا/)).toBeVisible();
+    await search.fill(slug);
+    await expect(card.getByRole('link', { name: /^قراءة الدرس/ })).toBeVisible();
+  }
+  await page.evaluate(async ({ cacheName, route, html }) => {
+    const cache = await caches.open(cacheName);
+    await cache.put(new URL(route, location.origin).href,new Response(html,{headers:{'Content-Type':'text/html; charset=utf-8'}}));
+  }, { cacheName: original.pointer.cacheName, route, html });
+  expect((await page.reload())?.fromServiceWorker()).toBe(true);
+  await search.fill(path);
+  await expect(direct).toBeVisible();
+  await search.press('Enter');
+  await expect(direct).toBeFocused();
+  expect(await activeBundle(page,slug)).toEqual(original);
+  expect(await page.evaluate(slug => localStorage.getItem('ai-agents-reader-place-v1:' + slug), slug)).toBeNull();
+  await context.setOffline(false);
+  await page.evaluate(() => {
+    Object.defineProperty(navigator,'onLine',{configurable:true,value:true});
+    window.dispatchEvent(new Event('online'));
+  });
+  await expect(direct).toHaveCount(0);
+  await expect(card.getByRole('link',{name:/^قراءة الدرس/})).toBeFocused();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+});

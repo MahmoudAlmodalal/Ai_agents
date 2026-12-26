@@ -1,8 +1,18 @@
-import { READER_ANCHORS } from '@/src/lib/readerAnchors';
+import { READER_ANCHORS, readerExampleIndexEntryId } from '@/src/lib/readerAnchors';
 import { normalizePastedFilename, matchRubricPrintFilename } from '@/src/utils/searchUtils';
 
 export type SavedTrainingFile = { filename: string; anchor: string; kind?: 'diagram' | 'rubric' | 'rubric-print' | 'supplemental-example' };
 type SavedTrainingFileLink = SavedTrainingFile & { dataUrl: string };
+export type SavedReaderExample = { anchor: string; label: string };
+
+/** Accept only a canonical authored section address, not an arbitrary URL. */
+export function savedExampleAddress(input: string, origin?: string) {
+  const query = input.trim();
+  const relative = origin && query.startsWith(origin + '/') ? query.slice(origin.length) : query;
+  const match = relative.match(/^(?:\/learn\/)?([a-z0-9-]+)#([a-z][a-z0-9_-]*)$/);
+  return match && !match[2].startsWith('reader-') ? { slug: match[1], anchor: match[2] } : null;
+}
+
 export type SavedCatalogTrainingFile = {
   filename: string; path: string; href: string; topicSlug: string;
   kind: 'core-files' | 'core-packs' | 'diagram-files' | 'supplemental-examples';
@@ -153,9 +163,26 @@ export function savedReaderMetadataFromHtml(html: string, slug: string) {
         matches[0].closest('[hidden], [aria-hidden="true"], [inert]')) return [];
     return [id];
   });
+  // An authored example shortcut must have a real unique focusable heading
+  // and its own native index entry in the actual cached HTML. Never infer
+  // the heading exists from today's topic version or from a pasted URL.
+  const examples: SavedReaderExample[] = [];
+  for (const heading of template.content.querySelectorAll('.topic-authored-html :is(h3,h4)[id][tabindex="-1"]')) {
+    const id = heading.id;
+    if (!/^[a-z][a-z0-9_-]*$/.test(id) || id.startsWith('reader-')
+      || heading.closest('[hidden], [aria-hidden="true"], [inert]')
+      || template.content.querySelectorAll('#' + id).length !== 1) continue;
+    const indexEntries = template.content.querySelectorAll('#' + readerExampleIndexEntryId(id));
+    const entry = indexEntries[0];
+    if (indexEntries.length !== 1 || !entry?.matches('a[href="#' + id + '"]')
+      || entry.closest('[hidden], [aria-hidden="true"], [inert]')
+      || !entry.closest('details')?.querySelector('summary#' + READER_ANCHORS.exampleIndex)) continue;
+    const label = heading.textContent?.replace(/\s+/g, ' ').trim();
+    if (label) examples.push({ anchor: id, label });
+  }
   // Only metadata; don't keep every cached data URL in the rendered UI state.
   const trainingFiles = savedTrainingFileLinks(template, slug).map(({ dataUrl: _dataUrl, ...file }) => file);
-  return { trainingFiles, anchors };
+  return { trainingFiles, anchors, examples };
 }
 
 /** Resolve the exact native link from a newly verified copy, not from search text. */
