@@ -24,6 +24,7 @@ import { dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { test, expect, type Page } from '@playwright/test';
 import { AUTHORED_PROJECT_DRAFTS } from '../src/data/projectStarterDrafts';
+import { getAllTopics } from '../src/lib/topicRegistry';
 import { PROMPT_LIBRARY } from '../src/lib/promptLibrary';
 import { dashboardPromptPath, dashboardPromptRevision } from '../src/lib/dashboardPromptPayload';
 import { PRODUCTION_WORKSHEET_TEXT } from '../src/data/productionWorksheets';
@@ -3067,11 +3068,48 @@ for (const javaScriptEnabled of [true, false]) {
   });
 }
 
-test('extracted lessons have their own authored example index with native returns and no fictitious interactive targets', async ({ page, browser }, testInfo) => {
+// Derive the expected inventory from the original authored HTML, NOT the
+// generated archive, rendered reader, or production heading/index helper.
+// A detached template is inert: no executable source, subresource loads, or
+// running interactive widgets. Its HTML parser treats code text and comments
+// as such. Pinned historical destinations below still cannot silently vanish.
+async function inspectAuthoredExampleTargets(page: Page, html: string) {
+  return page.evaluate(source => {
+    const template = document.createElement('template');
+    template.innerHTML = source;
+    const content = template.content;
+    const ids = new Map<string, number>();
+    for (const element of content.querySelectorAll('[id]')) {
+      ids.set(element.id, (ids.get(element.id) ?? 0) + 1);
+    }
+    const slots = new Map<string, number>();
+    const comments = document.createTreeWalker(content, NodeFilter.SHOW_COMMENT);
+    while (comments.nextNode()) {
+      const match = comments.currentNode.nodeValue?.match(/^ reader-example-return:([a-z][a-z0-9_-]*) $/);
+      if (match) slots.set(match[1], (slots.get(match[1]) ?? 0) + 1);
+    }
+    return [...content.querySelectorAll('h3[id], h4[id]')].flatMap(heading => {
+      const id = heading.id;
+      if (!/^[a-z][a-z0-9_-]*$/.test(id) || id.startsWith('reader-') || ids.get(id) !== 1) return [];
+      const textNodes = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT);
+      const parts: string[] = [];
+      while (textNodes.nextNode()) parts.push(textNodes.currentNode.nodeValue ?? '');
+      const label = parts.join(' ').replace(/\s+/g, ' ').trim();
+      return label ? [{id,label,returnSlots:slots.get(id) ?? 0}] : [];
+    });
+  }, html);
+}
+
+for (const [kind, button] of [
+  ['materials', 'تنزيل مواد المسار فقط'],
+  ['personal', 'تنزيل الحزمة مع سجلاتي'],
+] as const) {
+test('extracted lessons have their own authored example index with native returns and no fictitious interactive targets: ' + kind, async ({ page, browser }, testInfo) => {
   await page.goto('/dashboard');
+  await expect(page.getByTestId('archive-readiness')).toContainText('الحزمتان جاهزتان للتجهيز', {timeout:30000});
   const [archive] = await Promise.all([
     page.waitForEvent('download'),
-    page.getByRole('button', { name: 'تنزيل مواد المسار فقط', exact: true }).click(),
+    page.getByRole('button', { name: button, exact: true }).click(),
   ]);
   const root = testInfo.outputPath('authored examples archive');
   const extracted = spawnSync('python3', ['-m', 'zipfile', '-e', await archive.path(), root], { encoding: 'utf8' });
@@ -3082,7 +3120,7 @@ test('extracted lessons have their own authored example index with native return
     const requests: string[] = [];
     reader.on('request', request => { if (/^https?:/.test(request.url())) requests.push(request.url()); });
     const lesson = (slug: string) => pathToFileURL(`${root}/course/topics/${slug}/lesson.html`).href;
-    const cases = [
+    const pinnedExamples = [
       ['srs', ['srs-last-unit-example', 'srs-trace-evidence-title', 'srs-active-limit-local-lab']],
       ['postgresql-database-setup', ['postgres-uri-encoding-proof', 'postgres-tls-mode', 'postgres-provider-choice', 'postgres-target-check', 'migration-unique-local-lab', 'migration-default-unknown-proof']],
       ['python-backend-foundation', ['python-type-hints-lab', 'python-runtime-mode-proof']],
@@ -3113,31 +3151,62 @@ test('extracted lessons have their own authored example index with native return
       ['project-demo-day', ['demo-fallback-version-title', 'demo-repeatable-fixture-proof']],
       ['project-portfolio-entry', ['portfolio-benchmark-title', 'portfolio-latency-correctness-proof']],
     ] as const;
-    for (const [slug, ids] of cases) {
+    const topics = getAllTopics();
+    expect(topics).toHaveLength(58);
+    const pinned = new Map<string, readonly string[]>(pinnedExamples);
+    let checkedExamples = 0;
+    let checkedReturns = 0;
+    let checkedLessons = 0;
+    for (const topic of topics) {
+      const slug = topic.slug;
       const file = lesson(slug);
       await reader.goto(file);
+      const expected = await inspectAuthoredExampleTargets(reader, topic.htmlContent);
+      const ids = expected.map(example => example.id);
+      const old = pinned.get(slug);
+      if (old) {
+        expect(ids.filter(id => old.includes(id)), slug + ': preserve historical destinations and order').toEqual(old);
+      }
+      checkedLessons++;
+      if (!ids.length) {
+        await expect(reader.locator('#archive-example-index'), slug + ': no fictitious index').toHaveCount(0);
+        await expect(reader.locator('[id^="archive-example-link-"]')).toHaveCount(0);
+        continue;
+      }
       const index = reader.getByRole('complementary', { name: `أمثلة وتمارين مرفقة (${ids.length})` });
       const nav = index.getByRole('navigation', { name: 'أمثلة هذا الملف' });
-      await expect(nav.getByRole('link')).toHaveCount(ids.length);
+      await expect(nav.getByRole('link'), slug + ': exact authored count').toHaveCount(ids.length);
       await expect(index).toContainText('فتح الرابط لا يشغّل كودًا أو يحفظ موضع القراءة');
-      const links = await nav.getByRole('link').evaluateAll(nodes => nodes.map(node => node.getAttribute('href')));
-      expect(links).toEqual(ids.map(id => '#' + id));
-      for (const id of ids) {
+      const links = await nav.getByRole('link').evaluateAll(nodes => nodes.map(node => ({
+        href: node.getAttribute('href'), id: node.id,
+        label: node.textContent?.replace(/\s+/g, ' ').trim(),
+      })));
+      expect(links, slug + ': source inventory matched exactly').toEqual(expected.map(({id,label}) => ({
+        href:'#'+id, id:'archive-example-link-'+id, label,
+      })));
+      for (const {id, returnSlots} of expected) {
+        checkedExamples++;
+        expect(returnSlots, slug + '#' + id + ': duplicate authored return slot').toBeLessThanOrEqual(1);
         const link = nav.locator(`#archive-example-link-${id}`);
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         await link.press('Enter');
         await expect(reader).toHaveURL(file + '#' + id);
         const heading = reader.locator('#' + id);
+        await expect(heading).toHaveCount(1);
         await expect(heading).toBeFocused();
         await expect(heading).toBeInViewport();
-        if (slug === 'srs' || id === 'migration-unique-local-lab' || id === 'migration-default-unknown-proof' || id === 'react-list-key-identity' || id === 'tailwind-focus-order-proof' || id === 'next-navigation-state-example' || id === 'frontend-task-readiness-example' || id === 'ux-contrast-rounding-proof' || id === 'spec-change-impact-example' || id === 'spec-trace-local-lab' || id === 'frontend-empty-vs-failure' || id === 'frontend-catalog-local-lab' || id === 'frontend-visible-selection-proof' || id === 'python-type-hints-lab' || id === 'python-runtime-mode-proof' || id === 'postgres-uri-encoding-proof' || id === 'api-field-update-contract' || id === 'api-request-contract-proof' || id === 'api-calendar-date-proof' || id === 'api-pagination-tie-local-lab' || id === 'django-choices-constraint-proof' || id === 'fastapi-strict-contract-proof' || id === 'auth-current-role-local-lab' || id === 'auth-scoped-pages-proof' || id === 'auth-cache-scope-proof' || id === 'services-transaction-rollback-lab' || id === 'services-on-commit-proof' || id === 'integration-calendar-form-proof' || id === 'fetch-status-local-lab' || id === 'integration-field-update-check' || id === 'api-replay-key-proof' || id === 'test-rejection-snapshot-proof' || id === 'test-fixture-isolation-proof' || id === 'test-pipeline-status-proof' || id === 'db-query-count-lab' || id === 'db-index-plan-proof' || id === 'db-join-aggregate-proof' || id === 'cache-aside-clock-local-lab' || id === 'cache-late-refill-proof' || id === 'qa-row-action-name-proof' || id === 'docker-compose-config-proof' || id === 'linux-umask-local-lab' || id === 'linux-parent-traversal-proof' || id === 'linux-working-directory-proof' || id === 'next-public-build-proof' || id === 'netlify-deploy-identity-proof' || id === 'backend-schema-readiness-proof' || id === 'operations-restore-local-lab' || id === 'backup-identity-proof' || id === 'restore-target-probe-proof' || id === 'handoff-clean-clone-proof' || id === 'handoff-archive-attribute-proof' || id === 'handoff-archive-name-case-proof' || id === 'demo-repeatable-fixture-proof' || id === 'portfolio-latency-correctness-proof') {
+        if (returnSlots === 1) {
+          checkedReturns++;
           const back = heading.locator('..').getByRole('link', { name: 'ارجع لنفس المثال في فهرس هذا الملف', exact: true });
+          await expect(back).toHaveCount(1);
+          await expect(back).toHaveAttribute('href', '#archive-example-link-' + id);
           expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
           await back.press('Enter');
           await expect(reader).toHaveURL(file + '#archive-example-link-' + id);
           await expect(link).toBeFocused();
           await expect(link).toBeInViewport();
         } else {
+          await expect(reader.locator('article a[href="#archive-example-link-' + id + '"]')).toHaveCount(0);
           await reader.getByRole('link', { name: 'ارجع لفهرس أمثلة هذا الملف', exact: true }).press('Enter');
           await expect(reader).toHaveURL(file + '#archive-example-index');
           await expect(index.getByRole('heading')).toBeFocused();
@@ -3453,8 +3522,13 @@ test('extracted lessons have their own authored example index with native return
       await expect(reader.locator('#' + ids[0])).toBeVisible();
       await reader.emulateMedia({ media: 'screen' });
     }
+    expect(checkedLessons).toBe(58);
+    expect(checkedExamples).toBeGreaterThanOrEqual(pinnedExamples.reduce((sum, [, ids]) => sum + ids.length, 0));
+    expect(checkedReturns).toBeGreaterThanOrEqual(90);
+    console.log(`${kind}: reviewed ${checkedLessons} archived lessons, ${checkedExamples} exact authored destinations, ${checkedReturns} native per-example returns.`);
     expect(requests).toEqual([]);
   } finally {
     await context.close();
   }
 });
+}
