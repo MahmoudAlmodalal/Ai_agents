@@ -12,7 +12,7 @@ type CatalogCardTopic = Pick<TopicItem, 'id' | 'slug' | 'title' | 'subtitle' | '
 interface TopicCardProps {
   topic: CatalogCardTopic;
   searchQuery: string;
-  matchingOutput?: string;
+  matchingOutputs?: readonly string[];
   matchingLabFilename?: string;
   matchingDiagramFile?: { filename: string; anchor: string };
   onOpenTopic: (topicId: string, section?: 'diagram', opener?: HTMLElement) => void;
@@ -25,7 +25,7 @@ interface TopicCardProps {
 export const TopicCard: React.FC<TopicCardProps> = ({
   topic,
   searchQuery,
-  matchingOutput,
+  matchingOutputs,
   matchingLabFilename,
   matchingDiagramFile,
   onOpenTopic,
@@ -161,12 +161,13 @@ export const TopicCard: React.FC<TopicCardProps> = ({
           {renderBidiWithTechTerms(topic.subtitle, searchQuery, false)}
         </p>
 
-        {matchingOutput && (
+        {!!matchingOutputs?.length && (
           <div className="mb-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-2 py-1.5 text-xs leading-6 text-[var(--text-main)]">
             <p id={`catalog-output-match-${topic.slug}`}>
-              <strong>اسم الملف من مخرجات الدرس:</strong>{' '}
-              <code className="[overflow-wrap:anywhere]"><bdi dir="ltr">{matchingOutput}</bdi></code>
+              <strong>{matchingOutputs.length > 1 ? "مسارات ملفات من مخرجات الدرس:" : "اسم الملف من مخرجات الدرس:"}</strong>{' '}
+              {matchingOutputs.map(filename => <code key={filename} className="block [overflow-wrap:anywhere]"><bdi dir="ltr">{filename}</bdi></code>)}
             </p>
+            <p className="text-[var(--text-muted)]">مخرج مشروعك، مش تنزيلًا جاهزًا؛ راجع شروطه داخل الدرس.</p>
             <Link href={`/learn/${topic.slug}#${READER_ANCHORS.outputs}`} prefetch={false}
               data-catalog-result={`${topic.slug}:outputs`} aria-describedby={`catalog-output-match-${topic.slug}`}
               className="mt-1 inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">

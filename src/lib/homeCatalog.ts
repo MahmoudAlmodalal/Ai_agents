@@ -1,5 +1,6 @@
 import type { TopicItem } from '@/src/types/topic';
-import { buildTopicSearchFields, matchingMarkdownOutput, normalizePastedFilename, normalizeTechnicalSearch, stripHtml } from '@/src/utils/searchUtils';
+import { buildTopicSearchFields, normalizeTechnicalSearch, stripHtml } from '@/src/utils/searchUtils';
+import { matchingProjectOutputPaths } from './projectOutputFiles';
 
 export const HOME_TOPIC_SEARCH_ID = 'catalog-topic-search';
 
@@ -54,10 +55,10 @@ export function createHomeSearchIndex(topics: readonly HomeCatalogTopic[], bodyF
 /** All exact authored output matches available from the small initial catalog.
  * No body index is consulted, and ambiguous filenames are never collapsed. */
 export function matchCatalogOutputShortcuts(name: string | null, topics: readonly HomeCatalogTopic[]) {
-  if (!name?.endsWith('.md')) return [];
+  if (!name) return [];
   return topics.flatMap(topic => {
-    const output = matchingMarkdownOutput(name, topic.outputs);
-    return output ? [{ topic, output }] : [];
+    const outputs = matchingProjectOutputPaths(name, topic.outputs);
+    return outputs.length ? [{ topic, outputs }] : [];
   });
 }
 
@@ -67,11 +68,10 @@ export function matchCatalogOutputShortcuts(name: string | null, topics: readonl
 export function matchCatalogMetadataShortcut(input: string, topics: readonly HomeCatalogTopic[]) {
   const normalized = normalizeTechnicalSearch(input);
   if (!normalized) return null;
-  const filename = normalizePastedFilename(input);
   const matches = topics.flatMap(topic => {
     const exact = normalizeTechnicalSearch(topic.title) === normalized || normalizeTechnicalSearch(topic.slug) === normalized;
-    const output = filename ? matchingMarkdownOutput(filename, topic.outputs) : undefined;
-    return exact || output ? [{ topic, output }] : [];
+    const outputs = matchingProjectOutputPaths(input, topic.outputs);
+    return exact || outputs.length ? [{ topic, outputs }] : [];
   });
   return matches.length === 1 ? matches[0] : null;
 }

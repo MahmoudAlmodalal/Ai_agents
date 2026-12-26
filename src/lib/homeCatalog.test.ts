@@ -120,7 +120,7 @@ test('metadata rescue returns only unique exact title, slug or authored output m
   assert.equal(matchCatalogMetadataShortcut(project.slug, topics)?.topic.slug, project.slug);
   const output = matchCatalogMetadataShortcut('«docs/SRS.MD»،', topics);
   assert.equal(output?.topic.slug, 'srs');
-  assert.equal(output?.output, 'docs/SRS.md');
+  assert.deepEqual(output?.outputs, ['docs/SRS.md']);
   for (const query of ['TOKEN_UNDECIDED', 'SRS.md.old', 'SRS.md in text', 'project', '??']) {
     assert.equal(matchCatalogMetadataShortcut(query, topics), null);
   }
@@ -212,10 +212,35 @@ test('all 58 public print filename lookups resolve exact authored names and path
 
 test('metadata fallback offers all exact output choices even when the body index is unavailable', () => {
   const topics = getAllTopics().map(toHomeCatalogTopic);
-  const choice = (name: string) => matchCatalogOutputShortcuts(name, topics).map(({ topic, output })=>[topic.number, output]);
+  const choice = (name: string) => matchCatalogOutputShortcuts(name, topics).flatMap(({ topic, outputs })=>outputs.map(output=>[topic.number, output]));
   assert.deepEqual(choice('docs/test_results.md'), [['46','docs/TEST_RESULTS.md'],['56','docs/TEST_RESULTS.md']]);
   assert.deepEqual(choice('readme.md').map(([number])=>number), ['05','06','07','56']);
   assert.deepEqual(choice('docs/diagrams/readme.md'), [['07','docs/diagrams/README.md']]);
   for(const name of ['other/readme.md','never-mentioned.md','srs.md.old','srs']) assert.deepEqual(choice(name), []);
   assert.deepEqual(matchCatalogOutputShortcuts(null,topics), []);
+});
+
+test('home catalog shares exact non-Markdown output matching with the project map, grouping same-topic paths', () => {
+  const topics = getAllTopics().map(toHomeCatalogTopic);
+  const cases = [
+    ['docs/database.dbml', '15', ['docs/database.dbml']],
+    ['database.sql', '15', ['docs/database.sql']],
+    ['Dockerfile', '50', ['backend/Dockerfile','frontend/Dockerfile']],
+    ['frontend/Dockerfile', '50', ['frontend/Dockerfile']],
+    ['settings.py','41',['backend/config/settings.py']],
+    ['use-case.puml','11',['docs/diagrams/use-case.puml']],
+  ] as const;
+  for (const [query, number, outputs] of cases) {
+    const [hit,...others]=matchCatalogOutputShortcuts(query,topics);
+    assert.equal(others.length,0);
+    assert.equal(hit.topic.number,number);
+    assert.deepEqual(hit.outputs,outputs);
+    assert.deepEqual(matchCatalogMetadataShortcut(query,topics),hit);
+  }
+  assert.deepEqual(matchCatalogOutputShortcuts('.env.example',topics).map(hit=>hit.topic.number),['24','38']);
+  assert.equal(matchCatalogMetadataShortcut('.env.example',topics),null);
+  for(const invalid of ['models.py','backend/apps/*/models.py','../backend/config/settings.py','quantity_lab.py','broken.mmd']){
+    assert.deepEqual(matchCatalogOutputShortcuts(invalid,topics),[]);
+    assert.equal(matchCatalogMetadataShortcut(invalid,topics),null);
+  }
 });

@@ -7,6 +7,7 @@ import React from 'react';
 import { Search, HeartCrack, ArrowLeft, BookOpen, Eye, Route, Compass, Layers, Sparkles, GraduationCap } from 'lucide-react';
 import { CATEGORY_METADATA, countTopicCategories } from '@/src/data/topicCategories';
 import type { TopicCategory, ContentType } from '@/src/types/topic';
+import { projectOutputName } from '@/src/lib/projectOutputFiles';
 import { matchCatalogMetadataShortcut, matchCatalogOutputShortcuts, type HomeCatalogTopic } from '@/src/lib/homeCatalog';
 import type { HISTORICAL_TOPICS } from '@/src/lib/topicRegistry';
 
@@ -18,7 +19,7 @@ const CONTENT_TYPE_LABELS: Record<ContentType, string> = {
   checklist: 'قوائم فحص',
   glossary: 'مصطلحات',
 };
-import { compileTopicMatcher, normalizePastedFilename, normalizeTechnicalSearch, normalizeTopicNumber, parseProductionLectureNumber, parseLocalLabNumberQuery, parseTopicNumberQuery, parseCatalogLessonAddress, prioritizeExactTopicMatches } from '@/src/utils/searchUtils.ts';
+import { compileTopicMatcher, normalizeTechnicalSearch, normalizeTopicNumber, parseProductionLectureNumber, parseLocalLabNumberQuery, parseTopicNumberQuery, parseCatalogLessonAddress, prioritizeExactTopicMatches } from '@/src/utils/searchUtils.ts';
 import { SearchHeader } from '@/src/components/SearchHeader.tsx';
 import { FilterToolbar } from '@/src/components/FilterToolbar.tsx';
 import { TopicCard } from '@/src/components/TopicCard.tsx';
@@ -364,9 +365,9 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
   const metadataShortcut = searchIncomplete && fullSearch.status === 'error' ? matchCatalogMetadataShortcut(searchQuery, TOPICS) : null;
   const searchableTopics = hasTextSearch && !searchIncomplete && fullSearch.status === 'ready' ? fullSearch.index : null;
 
-  const markdownFilename = hasTextSearch ? normalizePastedFilename(searchQuery) : null;
-  const matchingOutputChoices = React.useMemo(() => matchCatalogOutputShortcuts(markdownFilename, TOPICS), [TOPICS, markdownFilename]);
-  const matchingOutputs = React.useMemo(() => new Map(matchingOutputChoices.map(({topic,output})=>[topic.id,output])), [matchingOutputChoices]);
+  const projectFilename = hasTextSearch ? projectOutputName(searchQuery) : null;
+  const matchingOutputChoices = React.useMemo(() => matchCatalogOutputShortcuts(projectFilename, TOPICS), [TOPICS, projectFilename]);
+  const matchingOutputs = React.useMemo(() => new Map(matchingOutputChoices.map(({topic,outputs})=>[topic.id,outputs])), [matchingOutputChoices]);
 
 
   const searchMatches = React.useMemo(() => {
@@ -1156,7 +1157,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
         {/* Dynamic Topic Grid */}
         {hiddenExactTopic && exactBlockingFilters.length > 0 && (
           <aside aria-label="الدرس المطابق مخفي بفلتر" className="mb-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-7 text-[var(--text-main)]">
-            <p>{hiddenOutput ? <>الملف <code className="[overflow-wrap:anywhere]"><bdi dir="ltr">{hiddenOutput}</bdi></code> من مخرجات درس: </> : 'في درس مطابق بالضبط: '}<bdi dir="auto" className="font-bold">{hiddenExactTopic.title}</bdi>. مخبّيه {exactBlockingFilters.join(' و')}.</p>
+            <p>{hiddenOutput ? <>الملف <code className="[overflow-wrap:anywhere]"><bdi dir="ltr">{hiddenOutput.join(" · ")}</bdi></code> من مخرجات درس: </> : 'في درس مطابق بالضبط: '}<bdi dir="auto" className="font-bold">{hiddenExactTopic.title}</bdi>. مخبّيه {exactBlockingFilters.join(' و')}.</p>
             {exactBlockedByFavorites && <p className="mt-1 text-xs text-[var(--text-muted)]">عرض الدرس خارج المفضلة ما بيمسح أي درس حفظته.</p>}
             <button type="button" onClick={() => {
               clearSharedTopicSearch();
@@ -1200,27 +1201,27 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
             </p>
             {metadataShortcut && <div className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
               <p className="text-sm leading-7 text-[var(--text-main)]">
-                {metadataShortcut.output ? <>لقينا اسم الملف <bdi className="[overflow-wrap:anywhere]" dir="ltr">{metadataShortcut.output}</bdi> ضمن مخرجات درس واحد في الفهرس.</> : 'لقينا اسمًا أو معرّفًا مطابقًا لدرس واحد في الفهرس.'}
+                {metadataShortcut.outputs.length ? <>لقينا {metadataShortcut.outputs.length > 1 ? "مسارات الملفات" : "اسم الملف"} <bdi className="[overflow-wrap:anywhere]" dir="ltr">{metadataShortcut.outputs.join(" · ")}</bdi> ضمن مخرجات درس واحد في الفهرس.</> : 'لقينا اسمًا أو معرّفًا مطابقًا لدرس واحد في الفهرس.'}
               </p>
-              <p id="catalog-shortcut-scope" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">هذا اختصار من الفهرس العام، مش نتيجة بحث كامل. ممكن يكون خارج الفلاتر أو المفضلة الحالية؛ فتحه لا يغيّرها ولا ينزّل ملفًا.</p>
+              <p id="catalog-shortcut-scope" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">هذا اختصار من الفهرس العام، مش نتيجة بحث كامل. ممكن يكون خارج الفلاتر أو المفضلة الحالية؛ فتحه لا يغيّرها ولا ينزّل ملفًا. راجع شروط المخرج في الدرس.</p>
               <Link id="catalog-exact-metadata-shortcut" prefetch={false}
-                href={`/learn/${metadataShortcut.topic.slug}${metadataShortcut.output ? '#' + READER_ANCHORS.outputs : ''}`}
-                data-catalog-result={`${metadataShortcut.topic.slug}:${metadataShortcut.output ? 'outputs' : 'title'}`}
+                href={`/learn/${metadataShortcut.topic.slug}${metadataShortcut.outputs.length ? '#' + READER_ANCHORS.outputs : ''}`}
+                data-catalog-result={`${metadataShortcut.topic.slug}:${metadataShortcut.outputs.length ? 'outputs' : 'title'}`}
                 aria-describedby="catalog-shortcut-scope"
                 className="mt-1 inline-flex min-h-[44px] max-w-full items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
-                <span className="min-w-0 [overflow-wrap:anywhere]">{metadataShortcut.output ? 'شوف مخرجات درس: ' : 'اقرأ الدرس: '}<bdi dir="auto">{metadataShortcut.topic.title}</bdi></span>
+                <span className="min-w-0 [overflow-wrap:anywhere]">{metadataShortcut.outputs.length ? 'شوف مخرجات درس: ' : 'اقرأ الدرس: '}<bdi dir="auto">{metadataShortcut.topic.title}</bdi></span>
               </Link>
             </div>}
             {fullSearch.status === 'error' && matchingOutputChoices.length > 1 && <div className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
               <p className="text-sm leading-7 text-[var(--text-main)]">لقينا اسم الملف ضمن مخرجات <bdi dir="ltr">{matchingOutputChoices.length}</bdi> موضوعًا في الفهرس. اختَر الدرس اللي تحتاجه، بدل ما نختار واحدًا عنك.</p>
-              <p id="catalog-output-choices-scope" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">هذه اختصارات من الفهرس العام، مش نتائج بحث كامل. ممكن تكون خارج الفلاتر أو المفضلة الحالية؛ فتحها لا يغيّرها ولا ينزّل ملفًا.</p>
+              <p id="catalog-output-choices-scope" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">هذه اختصارات من الفهرس العام، مش نتائج بحث كامل. ممكن تكون خارج الفلاتر أو المفضلة الحالية؛ فتحها لا يغيّرها ولا ينزّل ملفًا. راجع الشروط المرفقة بالمخرجات في الدرس.</p>
               <ul aria-label="مخرجات مطابقة من الفهرس العام" className="mt-2 grid gap-2 sm:grid-cols-2">
-                {matchingOutputChoices.map(({topic,output}) => <li key={topic.id} className="min-w-0 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-2">
+                {matchingOutputChoices.map(({topic,outputs}) => <li key={topic.id} className="min-w-0 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-2">
                   <Link prefetch={false} href={`/learn/${topic.slug}#${READER_ANCHORS.outputs}`} data-catalog-result={`${topic.slug}:outputs`}
                     aria-describedby="catalog-output-choices-scope"
                     className="flex min-h-[44px] min-w-0 flex-wrap items-center gap-x-1 rounded-md text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                     <span className="basis-full min-w-0 [overflow-wrap:anywhere]">شوف مخرجات الموضوع <bdi dir="ltr">{topic.number}</bdi>: <bdi dir="auto">{topic.title}</bdi></span>
-                    <bdi dir="ltr" className="min-w-0 [overflow-wrap:anywhere] font-mono">{output}</bdi>
+                    {outputs.map(output => <bdi key={output} dir="ltr" className="basis-full min-w-0 [overflow-wrap:anywhere] font-mono">{output}</bdi>)}
                   </Link>
                 </li>)}
               </ul>
@@ -1282,7 +1283,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
                   <TopicCard
                     topic={topic}
                     searchQuery={searchQuery}
-                    matchingOutput={matchingOutputs.get(topic.id)}
+                    matchingOutputs={matchingOutputs.get(topic.id)}
                     matchingLabFilename={requestedLabFile?.id === topic.id ? requestedLabFile.labDownloadFilename : undefined}
                     matchingDiagramFile={requestedDiagramFile?.topic.id === topic.id ? requestedDiagramFile.file : undefined}
                     onOpenTopic={handleOpenTopic}
@@ -1404,7 +1405,11 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
               إذا بتتذكّر المرحلة بس مش اسم الدرس، جرّب التصفّح بدل البحث.
               {' '}<Link prefetch={false} data-catalog-result="empty:stages" href="/learn#learn-stage-index" className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">تصفّح الدروس حسب المرحلة</Link>
             </p>}
-            {hasSearchQuery && !showFavoritesOnly && markdownFilename?.endsWith('.md') && <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">
+            {hasSearchQuery && !showFavoritesOnly && projectFilename && !projectFilename.endsWith('.md') && <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">
+              ما لقينا درسًا مطابقًا في العرض الحالي. لو تقصد ملف تدريب جاهز (مش مخرج مشروعك)، راجع أسماء ملفات التدريب المنشورة.
+              {' '}<Link prefetch={false} data-catalog-result="empty:training-files" href="/learn/training-files" className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح فهرس ملفات التدريب</Link>
+            </p>}
+            {hasSearchQuery && !showFavoritesOnly && projectFilename?.endsWith('.md') && <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">
               شكله اسم ملف. فهرس القوالب بيفصل المسودات المتاحة عن الملفات المرجعية غير المرفوعة.
               {' '}<Link prefetch={false} data-catalog-result="empty:files" href="/templates#project-drafts-file-index" className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح فهرس أسماء المسودات</Link>
             </p>}
