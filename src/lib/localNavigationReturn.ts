@@ -27,3 +27,12 @@ export function restoreResultFocus(link: HTMLElement, restoredFragment: HTMLElem
   link.focus({ preventScroll: true });
   link.scrollIntoView({ behavior: 'instant', block: 'center' });
 }
+
+// Read the native disclosure state at navigation time rather than guessing
+// from the search mode, which the learner may have manually overridden.
+export function expandedResultKeys(list: HTMLElement | null, attribute: string): string[] {
+  return Array.from(list?.querySelectorAll<HTMLAnchorElement>('a[' + attribute + ']') ?? []).flatMap(link => {
+    const key = link.getAttribute(attribute);
+    return key && link.closest('li')?.querySelector<HTMLDetailsElement>('details')?.open ? [key] : [];
+  });
+}

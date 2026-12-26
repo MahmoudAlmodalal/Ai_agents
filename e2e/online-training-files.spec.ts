@@ -159,6 +159,8 @@ test('filename finder supports partial names, exact archive paths, keyboard retu
   await expect(page).toHaveURL(route);
   await expect(field).toHaveValue('«QUANTITY_LAB.PY»،');
   await expect(link).toBeFocused();
+  await expect(pathDisclosure.locator('..')).toHaveAttribute('open','');
+  await expect(results.locator('[data-extracted-path]')).toBeVisible();
 
   const privateQuery='/tmp/private-project-8493/quantity_lab.py';
   await field.fill(privateQuery);

@@ -66,6 +66,8 @@ test('exact print name or extracted path targets the print option, not the Markd
   await expect(page).toHaveURL(route);
   await expect(field).toHaveValue('موضوع ٣٨');
   await expect(print).toBeFocused();
+  await expect(results.locator('[data-rubric-extracted-path="print"]')).toBeVisible();
+  await expect(results.locator('[data-rubric-extracted-path="markdown"]')).toBeVisible();
   for(const invalid of ['/tmp/'+form.filename,'https://example.test/'+form.path,'wrong/'+form.path,form.filename+'.bak']){
     await field.fill(invalid);
     await expect(search.getByRole('status')).toHaveText('ما لقينا ورقة مطابقة بالفهرس.');

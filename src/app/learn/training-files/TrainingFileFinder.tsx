@@ -6,21 +6,22 @@ import { BidiText } from '@/src/components/BidiText';
 import type { OnlineTrainingFile } from '@/src/lib/onlineTrainingFiles';
 import { searchTrainingFiles } from '@/src/lib/trainingFileSearch';
 import { TrainingFilePath } from './TrainingFilePath';
-import { createLocalNavigationReturn, internalSameTabLink, restoreResultFocus } from '@/src/lib/localNavigationReturn';
+import { createLocalNavigationReturn, internalSameTabLink, restoreResultFocus, expandedResultKeys } from '@/src/lib/localNavigationReturn';
 
 const focusRing='focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 const action='inline-flex min-h-[44px] min-w-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 '+focusRing;
-const navigationReturn=createLocalNavigationReturn<{query:string;path:string}>();
+const navigationReturn=createLocalNavigationReturn<{query:string;path:string;expanded:string[]}>();
 
 export function TrainingFileFinder({entries}:{entries:readonly OnlineTrainingFile[]}){
   const [ready,setReady]=useState(false);
   const [query,setQuery]=useState('');
   const [returnPath,setReturnPath]=useState<string|null>(null);
+  const [restoredExpanded,setRestoredExpanded]=useState<string[]|null>(null);
   const field=useRef<HTMLInputElement>(null);
   const list=useRef<HTMLUListElement>(null);
   useEffect(()=>{
     const previous=navigationReturn.take(window.location.href);
-    if(previous){setQuery(previous.query);setReturnPath(previous.path);}
+    if(previous){setQuery(previous.query);setReturnPath(previous.path);setRestoredExpanded(previous.expanded);}
     setReady(true);
   },[]);
   useEffect(()=>{
@@ -34,8 +35,9 @@ export function TrainingFileFinder({entries}:{entries:readonly OnlineTrainingFil
   },[returnPath]);
   const result=searchTrainingFiles(query,entries);
   const examples=['quantity_lab.py','next-layout-lab-sources.zip','runbook.md'].filter(name=>entries.some(file=>file.filename===name));
+  function updateQuery(value:string){setRestoredExpanded(null);setQuery(value);}
   function focusSearch(clear=false){
-    if(clear)setQuery('');
+    if(clear)updateQuery('');
     field.current?.focus({preventScroll:true});
     field.current?.scrollIntoView({behavior:'instant',block:'center'});
   }
@@ -52,7 +54,7 @@ export function TrainingFileFinder({entries}:{entries:readonly OnlineTrainingFil
     <div className="mt-2 flex flex-wrap items-center gap-2">
       <input id="training-file-query" ref={field} type="search" dir="auto" value={query} aria-describedby="training-file-query-help" aria-keyshortcuts="Enter Escape"
         placeholder="مثال: quantity_lab.py"
-        onChange={event=>setQuery(event.target.value)}
+        onChange={event=>updateQuery(event.target.value)}
         onKeyDown={event=>{
           if(event.nativeEvent.isComposing||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
           if(event.key==='Escape'&&query){event.preventDefault();if(!event.repeat)focusSearch(true);}
@@ -67,19 +69,19 @@ export function TrainingFileFinder({entries}:{entries:readonly OnlineTrainingFil
         className={'min-h-[44px] min-w-0 grow basis-40 rounded-lg border border-[var(--border-color)] bg-[var(--bg-body)] px-3 text-sm '+focusRing}/>
       {query&&<button type="button" onClick={()=>focusSearch(true)} className="min-h-[44px] shrink-0 rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2">امسح البحث</button>}
     </div>
-    <p id="training-file-query-help" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">اكتب جزءًا من الاسم أو الصقه كاملًا، أو الصق مسار الملف المطابق بعد فك حزمة المواد. <bdi dir="ltr">Enter</bdi> ينقلك لأول نتيجة دون فتحها؛ <bdi dir="ltr">Escape</bdi> يرجع لخانة البحث، ثم يمسحها من داخل الخانة. الفهرس الكامل بالأسفل لا يتغيّر.</p>
+    <p id="training-file-query-help" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">اكتب جزءًا من الاسم أو الصقه كاملًا، أو الصق مسار الملف المطابق بعد فك حزمة المواد. <bdi dir="ltr">Enter</bdi> ينقلك لأول نتيجة دون فتحها؛ <bdi dir="ltr">Escape</bdi> يرجع لخانة البحث، ثم يمسحها من داخل الخانة. عند الرجوع بزر المتصفح، بتظل مسارات النتائج اللي فتحتها أو أغلقتها كما كانت. الفهرس الكامل بالأسفل لا يتغيّر.</p>
     <p role="status" className="mt-2 text-sm font-bold leading-6">{result.mode==='idle'?'':result.mode==='none'?'ما لقينا اسم ملف مطابق في فهرس التدريب.':<>{result.mode==='exact-name'?'مطابقة اسم الملف':result.mode==='exact-path'?'مطابقة مسار داخل الحزمة':'أسماء ملفات مطابقة'}: <bdi dir="ltr">{result.files.length}</bdi></>}</p>
     {result.mode==='none'&&<p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">مش كل ملف مشروع أو ورقة تقييم جزء من هذا الفهرس. جرّب اسمًا من الملفات المتاحة بدل مسار من جهازك.</p>}
     {(result.mode==='none'||result.mode==='idle')&&<div className="mt-1 flex flex-wrap gap-1" role="group" aria-label="أسماء ملفات للتجربة">
-      {examples.map(name=><button key={name} type="button" dir="ltr" onClick={()=>{setQuery(name);focusSearch();}} className={action+' min-w-0 break-all text-left font-mono text-xs'}>{name}</button>)}
+      {examples.map(name=><button key={name} type="button" dir="ltr" onClick={()=>{updateQuery(name);focusSearch();}} className={action+' min-w-0 break-all text-left font-mono text-xs'}>{name}</button>)}
     </div>}
     {result.files.length>0&&<ul ref={list} aria-label="نتائج بحث أسماء الملفات" className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
       {result.files.map(file=><li key={file.path} className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2">
         <Link prefetch={false} href={file.href} data-file-result={file.path} aria-label={'افتح شرح نتيجة البحث: '+file.filename}
-          onClick={event=>{if(internalSameTabLink(event))navigationReturn.remember(window.location.href,{query,path:file.path});}}
+          onClick={event=>{if(internalSameTabLink(event))navigationReturn.remember(window.location.href,{query,path:file.path,expanded:expandedResultKeys(list.current,'data-file-result')});}}
           className={action.replace('text-sm','text-xs min-[380px]:text-sm').replace('px-2','px-1')+' flex w-full min-w-0 justify-start text-left font-mono'} dir="ltr"><bdi dir="ltr" className="min-w-0 break-all">{file.filename}</bdi></Link>
         <p className="px-1 text-xs leading-6 text-[var(--text-muted)]"><BidiText text={file.label}/></p>
-        <TrainingFilePath file={file} expanded={result.mode==='exact-path'}/>
+        <TrainingFilePath file={file} expanded={restoredExpanded?restoredExpanded.includes(file.path):result.mode==='exact-path'}/>
       </li>)}
     </ul>}
     {result.files.length>0&&<button type="button" onClick={()=>focusSearch()} className={action+' mt-2'}>ارجع لتعديل البحث</button>}

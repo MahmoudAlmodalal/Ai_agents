@@ -33,7 +33,8 @@ test('rubric directory search resolves exact topic numbers paths and names, rest
   await expect(search.getByRole('status')).toHaveText('مطابقة اسم الورقة: 1');
   await field.fill(sheet.path);
   await expect(search.getByRole('status')).toHaveText('مطابقة مسار داخل الحزمة: 1');
-  await expect(list.locator('p[dir="ltr"]')).toHaveText(sheet.path);
+  await expect(list.locator('[data-rubric-extracted-path="markdown"]')).toHaveText(sheet.path);
+  await expect(list.locator('[data-rubric-extracted-path="markdown"]')).toBeVisible();
   await list.screenshot({path:testInfo.outputPath('exact-path-320.png')});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
   expect((await result.boundingBox())!.height).toBeGreaterThanOrEqual(44);
