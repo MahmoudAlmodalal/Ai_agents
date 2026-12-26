@@ -780,6 +780,113 @@ A docs/SRS.md</pre><p>غياب PRD من رأس فرع التعديل لا يثب
           </details>
         </section>
 
+
+        <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="github-conflict-review-proof">
+          <h4 id="github-conflict-review-proof" class="text-lg font-black">مختبر Git: التعارض اختفى، بس هل النسخة المجهّزة تطابق القرار؟</h4>
+          <p class="mt-2 leading-7">نكمل المثال السابق بمستودع تدريبي جديد: القرار المستقل <bdi dir="ltr">DEC-014.txt</bdi> يقول إشعارًا واحدًا، بينما فرعا الوثيقة كتبا 2 و0. نسخة SRS القديمة لم تكن محسومة. نُحدث تعارضًا حقيقيًا في نفس السطر، ثم نراجع النسخة المجهّزة التي ستدخل الحفظ، لا الملف المفتوح في المحرر فقط.</p>
+          <p class="mt-2 leading-7"><strong>توقّع:</strong> إذا أبقينا 2 و0 ووضعنا السطر المعتمد 1 معهم، هل نجاح فحص Git يعني قرارًا واحدًا؟ وإذا عدّلنا ملف العمل بعدها لكن لم ننفذ <bdi dir="ltr">git add</bdi> مرة ثانية، أي نص سيبقى في المرحلة؟</p>
+          <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>conflict_review_lab.py</code></bdi> وشغّله بـ Python 3.11+ وGit 2.32+ دون <code dir="ltr">-O</code>. ينشئ مستودعًا اصطناعيًا في مجلد مؤقت وبيئة Git معزولة وقالب فارغ، ثم يحذف مجلده الخاص فقط. ينفذ محاولة دمج محلية داخل التجربة، ولا ينشئ merge commit أو يتصل بمستودع بعيد أو يغير ملفات مشروعك.</p>
+          <div class="code-container my-3" dir="ltr">
+            <div class="code-header"><span class="code-lang">Python / Git · conflict_review_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر مراجعة التعارض">نسخ الكود</button></div>
+            <pre class="code-content"><code>import os
+import subprocess
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+with TemporaryDirectory(prefix="conflict-review-training-") as folder:
+    root = Path(folder)
+    home, template, repo = [root / name for name in ("home", "template", "repo")]
+    for directory in (home, template, repo):
+        directory.mkdir()
+    env = {
+        "PATH": os.environ["PATH"], "HOME": str(home),
+        "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_ALLOW_PROTOCOL": "file", "LC_ALL": "C",
+    }
+
+    def git(*args, check=True):
+        return subprocess.run(
+            ["git", *args], cwd=repo, env=env, capture_output=True,
+            text=True, check=check, timeout=15,
+        )
+
+    def write(path, lines):
+        path.write_text(chr(10).join(lines) + chr(10), encoding="utf-8")
+
+    git("init", "--template=" + str(template), "--initial-branch=main")
+    git("config", "--local", "user.name", "Training Learner")
+    git("config", "--local", "user.email", "learner@example.invalid")
+    git("config", "--local", "core.autocrlf", "false")
+    (repo / "docs").mkdir()
+    srs = repo / "docs/SRS.md"
+    decision = repo / "docs/DEC-014.txt"
+    write(srs, ["Reminder count: undecided"])
+    write(decision, ["Reminder count: 1"])
+    git("add", "docs")
+    git("commit", "-m", "Synthetic approved decision and old draft")
+    base = git("rev-parse", "HEAD").stdout.strip()
+    approved = git("show", base + ":docs/DEC-014.txt").stdout.splitlines()
+    assert approved == ["Reminder count: 1"]
+
+    git("switch", "-c", "training-feature")
+    write(srs, ["Reminder count: 2"])
+    git("add", "docs/SRS.md")
+    git("commit", "-m", "Conflicting draft A")
+    feature = git("rev-parse", "HEAD").stdout.strip()
+
+    git("switch", "main")
+    write(srs, ["Reminder count: 0"])
+    git("add", "docs/SRS.md")
+    git("commit", "-m", "Conflicting draft B")
+    main = git("rev-parse", "HEAD").stdout.strip()
+    git("switch", "training-feature")
+
+    conflict = git("merge", "--no-commit", "--no-edit", "main", check=False)
+    stages = sorted(int(line.split()[2]) for line in
+                    git("ls-files", "-u", "--", "docs/SRS.md").stdout.splitlines())
+    assert conflict.returncode == 1 and stages == [1, 2, 3]
+    print("merge exit:", conflict.returncode, "unmerged stages:", stages)
+
+    def report(label, expected_staged, expected_worktree):
+        unmerged = git("ls-files", "-u").stdout.splitlines()
+        syntax = git("diff", "--cached", "--check", check=False).returncode
+        staged = git("show", ":docs/SRS.md").stdout.splitlines()
+        working = srs.read_text(encoding="utf-8").splitlines()
+        valid = staged == approved
+        assert not unmerged and syntax == 0
+        assert valid == expected_staged, (label, staged)
+        assert (working == approved) == expected_worktree
+        print(label, "unmerged=0 diff-check=0",
+              "staged-decision=" + ("PASS" if valid else "FAIL"),
+              "working-decision=" + ("PASS" if working == approved else "FAIL"))
+
+    # Keeping every proposed line is not a decision, even with the right line.
+    write(srs, ["Reminder count: 2", "Reminder count: 0", *approved])
+    git("add", "docs/SRS.md")
+    report("contradictory resolution:", False, False)
+    write(srs, approved)
+    report("working copy corrected:", False, True)
+    git("add", "docs/SRS.md")
+    report("reviewed and restaged:", True, True)
+
+    assert git("rev-parse", "HEAD").stdout.strip() == feature
+    assert git("rev-parse", "MERGE_HEAD").stdout.strip() == main
+    assert git("remote").stdout.strip() == ""
+    print("merge commit=NOT CREATED; push=NOT RUN; product tests=NOT RUN")</code></pre>
+          </div>
+          <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+            <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتائج الفحص قبل وبعد إعادة التجهيز</summary>
+            <ul class="mt-2 list-disc space-y-2 ps-5 leading-7">
+              <li>محاولة الدمج الأولى ترجع 1، ويُظهر <bdi dir="ltr">git ls-files -u</bdi> ثلاث مراحل للملف (الأصل والطرفان). التعارض حقيقي وليس صورة.</li>
+              <li>أزلنا العلامات وجهزنا ثلاثة أسطر متناقضة. لا يوجد ملف غير مدمج ونجح <bdi dir="ltr">git diff --cached --check</bdi>، لكن فحص القرار على المرحلة يفشل. وجود السطر الصحيح بين نصوص متناقضة لا يكفي.</li>
+              <li>صححنا ملف العمل فقط؛ ينجح فحص الملف المفتوح، لكن <bdi dir="ltr">git show :docs/SRS.md</bdi> لا يزال يقرأ النص المجهز القديم ويفشل. بعد إعادة التجهيز ينجح فحص المرحلة والملف معًا.</li>
+            </ul>
+            <p class="mt-2 leading-7">القرار قارناه بنسخته من الأصل المشترك، ولم نغيره ليطابق SRS. الفحص التدريبي البسيط يتوقع محتوى مطابقًا لسطر واحد؛ وثائق مشروعك تحتاج مراجعة معنى المتطلبات ومعايير القبول، وليس بحثًا عن كلمة أو رقم فقط.</p>
+          </details>
+          <p class="mt-3 leading-7">وثّق في مراجعة PR مصدر قرارك، فرق النص المجهّز ونتيجة اختبار القبول الفعلية أو Not Run. لا تعتمد على إزالة علامات التعارض أو فحص whitespace وحده. المثال لا ينشئ merge commit، ولا يثبت مراجعة GitHub أو صلاحية دمج أو نشرًا أو اختبار سلوك الإشعارات. <a href="#github-pr-conflict-title" class="inline-flex min-h-[44px] items-center font-bold underline">راجع مثال قرار DEC-014 قبل المختبر</a>.</p>
+          <!-- reader-example-return:github-conflict-review-proof -->
+        </section>
+
         <!-- Supplemental Review Prompt -->
         <section class="supplemental-content">
           <span class="supplemental-label">برومبت مراجعة هندسية — مراجعة Pull Request للوثائق</span>
@@ -882,7 +989,7 @@ export const topic06GitHub: TopicItem = {
   contentTypes: ['code', 'checklist', 'prompt'],
   diagramCount: 0,
   promptCount: 1,
-  codeSnippetCount: 8,
+  codeSnippetCount: 9,
   checklistCount: 5,
   readingTimeMinutes: calculateReadingTime(topic06GitHubHtml),
   htmlContent: topic06GitHubHtml,

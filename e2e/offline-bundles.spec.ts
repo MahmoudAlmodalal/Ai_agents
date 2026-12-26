@@ -2425,6 +2425,11 @@ test.describe('production offline bundles', () => {
     await expect(question).toBeFocused();
     await expect(conflict.locator('details p')).toBeVisible();
     await expect(conflict.locator('details p')).toContainText('يتوقع إشعارًا واحدًا لا أكثر');
+    const review=fresh.locator('#github-conflict-review-proof').locator('..');
+    await expect(review.locator('pre code')).toContainText('git("show", ":docs/SRS.md")');
+    await review.locator('summary').press('Enter');
+    await expect(review).toContainText('لا يزال يقرأ النص المجهز القديم ويفشل');
+
     const readme = fresh.locator('article pre code').filter({ hasText: 'الفرع والوجهة التي شملها الفحص' });
     await expect(readme).toContainText('المرجع الذي راجعناه، أو لم يُفحص');
     await expect(fresh.getByRole('link', { name: 'راجع الفرق بين قاعدة التجاهل والتتبّع' }))
