@@ -288,6 +288,59 @@ for name, record, expected in cases:
     <!-- reader-example-return:stitch-handoff-local-lab -->
   </section>
 
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="stitch-screenshot-scale-proof">
+    <h4 id="stitch-screenshot-scale-proof" class="text-lg font-black">مختبر لقطة التصميم: عرض الصورة مش دائمًا عرض الواجهة</h4>
+    <p class="mt-2 leading-7">لما تستلم PNG مرجعية من التصميم، عدد البكسلات في الصورة لا يكفي لمعرفة عرض CSS أو المسافة المعتمدة في <bdi dir="ltr">DESIGN.md</bdi>. قد تكون لقطة لعرض 390 CSS px بدقة جهاز 2×، أو لعرض 780 CSS px بدقة 1×؛ الصورتان ممكن تكونا 780 بكسل عرضًا مع تخطيط مختلف. نسبة كثافة الجهاز (<bdi dir="ltr">devicePixelRatio</bdi>) ليست وحدها دليلًا على طريقة تصدير أو تحجيم أو قصّ صورة خارجية.</p>
+    <div class="my-3 grid gap-2 sm:grid-cols-3">
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong><bdi dir="ltr">390 @ 1×</bdi></strong><p class="text-sm">لقطة الجهاز 390px؛ عمود واحد.</p></div>
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong><bdi dir="ltr">390 @ 2×</bdi></strong><p class="text-sm">لقطة الجهاز 780px؛ عمود واحد.</p></div>
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong><bdi dir="ltr">780 @ 1×</bdi></strong><p class="text-sm">لقطة الجهاز 780px؛ عمودان.</p></div>
+    </div>
+    <p class="leading-7">هاي عينة HTML مستقلة ببطاقتين RTL، ومسافة طرفية 16px ونقطة انتقال 600px. الأرقام تعليمية وليست توكنات BorrowHub. في الحالات الثلاث، نفس ملف CSS. انسخ إلى <bdi dir="ltr"><code>stitch_screenshot_scale_lab.html</code></bdi> وافتحه محليًا دون JavaScript. في أداة محاكاة الشاشة إن كانت تدعمها، اضبط العرض 390 وكثافة الجهاز 1 ثم 2، ثم العرض 780 وكثافة 1. التقط لقطة للعرض الكامل دون قص أو تحجيم وبمقياس الجهاز. إذا أداة الالتقاط لا تتيح هذه الإعدادات، سجّلها غير معروفة بدل تخمينها.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">HTML + CSS · stitch_screenshot_scale_lab.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر مقياس لقطة التصميم">نسخ الكود</button></div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="ar" dir="rtl"&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+&lt;title&gt;تجربة مقياس لقطة الشاشة&lt;/title&gt;
+&lt;style&gt;
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #dbeafe; color: #172554;
+    font: 16px/1.5 system-ui, sans-serif; }
+  main {
+    display: grid;
+    grid-template-columns: 1fr;
+    padding: 16px;
+    gap: 16px;
+  }
+  article { min-width: 0; min-height: 100px; background: #ffffff;
+    padding: 16px; }
+  h2, p { margin: 0; }
+  @media (min-width: 600px) {
+    main { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+&lt;/style&gt;
+&lt;main aria-label="بطاقتان تدريبيتان"&gt;
+  &lt;article&gt;&lt;h2&gt;الكتالوج&lt;/h2&gt;&lt;p&gt;محتوى تدريبي ثابت.&lt;/p&gt;&lt;/article&gt;
+  &lt;article&gt;&lt;h2&gt;التفاصيل&lt;/h2&gt;&lt;p&gt;محتوى تدريبي ثابت.&lt;/p&gt;&lt;/article&gt;
+&lt;/main&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">قارن عرض اللقطة والتخطيط والمسافة</summary>
+      <ul class="space-y-2 text-sm leading-7">
+        <li>عند 390 CSS px يبقى التخطيط عمودًا واحدًا في الحالتين؛ العرض بالبكسلات في لقطة الجهاز يتضاعف عند 2×، وتظهر مسافة CSS الـ 16px كـ 32 بكسل في اللقطة غير المحجّمة.</li>
+        <li>عند 780 CSS px تصبح البطاقتان في عمودين لأن العرض تجاوز 600px. لقطة الجهاز 780px أيضًا لكن المسافة الطرفية 16 بكسل عند 1×.</li>
+        <li>لقطة بمقياس CSS بدل مقياس الجهاز قد تبقى بعرض 390 حتى عند 2×. لا تُحوّل قياس الصورة إلى توكن قبل معرفة سياق الالتقاط وطريقة التصدير. افحص قيمة <bdi dir="ltr"><code>padding</code></bdi> المحسوبة من المصدر إذا توفر.</li>
+      </ul>
+      <p class="mt-2 leading-7">جرّب تغيير المسافة الطرفية في <bdi dir="ltr"><code>main</code></bdi> إلى 32px، ثم تغيير نقطة الانتقال إلى 900px. الفرق الأول يغيّر المسافة المحسوبة، والثاني يغيّر عدد الأعمدة عند 780، حتى لو ظل عرض ملف الصورة نفسه. أعد القيم الأصلية قبل المقارنة.</p>
+    </details>
+    <p class="mt-3 leading-7">سجّل في <bdi dir="ltr"><code>docs/STITCH_SCREEN_REFERENCES.md</code></bdi> معرّف الشاشة ونسخة المرجع وعرض CSS، وأبعاد الصورة الفعلية وكثافة الجهاز ومقياس الالتقاط إن كانت معروفة، ومرجع قيمة المسافة. إذا معك صورة فقط، اكتب UNKNOWN للحقول غير المثبتة. هذه تجربة متصفح محلية، لا تصديرًا من Stitch أو اعتمادًا لتصميم أو اختبارًا لكل الأجهزة.</p>
+    <p class="mt-2"><a href="#stitch-handoff-local-lab" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع مطابقة مرجع التصميم المعتمد</a></p>
+    <!-- reader-example-return:stitch-screenshot-scale-proof -->
+  </section>
+
   <!-- 5. Architecture SVG Diagram -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">5. المخطط المعماري لسير عمل Stitch MCP وعزل الأسرار</h3>
@@ -1060,7 +1113,7 @@ export const t10Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 1,
     promptCount: 1,
-    codeSnippetCount: 3,
+    codeSnippetCount: 4,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic28StitchMcpHtml),
     htmlContent: topic28StitchMcpHtml,

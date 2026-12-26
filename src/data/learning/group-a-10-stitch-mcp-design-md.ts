@@ -9,7 +9,7 @@ export const TOPIC_DRAFTS_GROUP_A_10: TopicDraft[] = [
         { id: 'stitchmcp-objective-fallback', text: 'توفير مسار يدوي عند غياب الاتصال وعدم كشف المفتاح.' },
     ],
     sections: [
-        { heading: 'المدخل: أصول تصميم موجودة', body: 'هذا التكامل يأتي بعد تصميم شاشة مرجعية وفهم MCP. لا تنشئ أو تغير تصميمات قبل التحقق من المشروع والشاشات.' },
+        { heading: 'المدخل: أصول تصميم موجودة', body: 'هذا التكامل يأتي بعد تصميم شاشة مرجعية وفهم MCP. لا تنشئ أو تغير تصميمات قبل التحقق من المشروع والشاشات. في مختبر مقياس لقطة التصميم افصل عرض CSS عن أبعاد الصورة الفعلية وكثافة الجهاز وطريقة الالتقاط؛ لا تستخرج توكنًا مؤكدًا من عرض الصورة وحده.'  },
         { heading: 'ربط القراءة بأمان', body: 'اتبع إعداد المضيف الموثق وأبقِ الأسرار خارج المستودع. اطلب قراءة الشاشات المعتمدة في مشروع مصرح به فقط. إذا لم تعرف المعرفات، اسأل عنها دون استعراض المشاريع.' },
         { heading: 'بديل يدوي كامل', body: 'عند غياب الاتصال، صدّر المرجع أو دوّن القيم التي يمكن فحصها ومصدرها في `docs/STITCH_SCREEN_REFERENCES.md`. سجل UNKNOWN لما لا يمكن التحقق منه.' },
     ],
@@ -65,6 +65,6 @@ export const TOPIC_DRAFTS_GROUP_A_10: TopicDraft[] = [
 const groupA10Content = buildReviewedGroup(TOPIC_DRAFTS_GROUP_A_10);
 export const LEARNING_CONTENT_GROUP_A_10: Record<string, TopicLearningContent> = {
   ...groupA10Content,
-  'stitch-mcp-integration': { ...groupA10Content['stitch-mcp-integration'], contentVersion: 3 },
+  'stitch-mcp-integration': { ...groupA10Content['stitch-mcp-integration'], contentVersion: 4 },
   'design-md-spec': { ...groupA10Content['design-md-spec'], contentVersion: 5 },
 };

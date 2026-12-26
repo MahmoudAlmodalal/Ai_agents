@@ -1646,7 +1646,7 @@ test.describe('production offline bundles', () => {
     });
     await expect(article).toContainText('Do not enumerate other projects.');
     await expect(article).toContainText('ليس دليلًا على نجاح الاتصال');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', String(getTopicLearningContent(slug)!.contentVersion));
     await fresh.locator('#reader-example-index').press('Enter');
     await fresh.getByRole('link', { name: 'مختبر محلي: هل الملف المسترجع هو مرجع التصميم المعتمد؟', exact: true }).press('Enter');
     await expect(fresh.locator('#stitch-handoff-local-lab')).toBeFocused();
