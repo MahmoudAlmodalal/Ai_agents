@@ -586,6 +586,125 @@ with TestClient(app) as client:
     <!-- reader-example-return:backend-cors-preflight-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="backend-browser-cors-proof">
+    <h4 id="backend-browser-cors-proof" class="text-lg font-black">مختبر متصفح حقيقي: CORS منع القراءة، هل منع الطلب من الوصول؟</h4>
+    <p class="mt-2 leading-7">مختبر FastAPI السابق فحص ردود OPTIONS وGET داخل العملية. هون نغطي القرار الذي يتخذه Chromium فعلًا. نبدأ أصلين A وB وخادم API ثالثًا، كلها على 127.0.0.1 بمنافذ مختلفة؛ المنفذ جزء من الأصل. واجهة A مسموحة لمشاركة الرد، B غير مسموحة. ما في حسابات أو ملفات تعريف ارتباط أو أسرار. رد 401 في المسار التدريبي مجرد استجابة ثابتة، مش فحص تسجيل دخول.</p>
+    <p class="mt-2 leading-7">أنشئ مشروع Node.js 22+ تدريبيًا مستقلاً، فيه Playwright وChromium جاهزان. راجع <a href="https://playwright.dev/docs/library" class="underline">دليل إعداد Playwright Library</a>؛ يمكنك تثبيت <code dir="ltr">playwright</code> في المشروع التدريبي ثم <code dir="ltr">npx playwright install chromium</code> إذا لم يكن متوفرًا. احفظ <bdi dir="ltr"><code>browser_cors_lab.mjs</code></bdi> وشغّل <code dir="ltr">node browser_cors_lab.mjs</code>. خيار CHROMIUM_EXECUTABLE فقط لاستخدام متصفح اختبار موثوق مثبت بالفعل. لا تعطّل سياسة أمن المتصفح. لو لم يتوفر المتصفح سجّل Not Run بدل اعتبار الاختبار الآلي السابق بديلًا عنه.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">JavaScript · browser_cors_lab.mjs · Node + Playwright</span><button class="copy-btn" type="button" aria-label="نسخ مختبر CORS في المتصفح">نسخ</button></div>
+      <pre class="code-content"><code>import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { once } from "node:events";
+import { chromium } from "playwright";
+
+const servers = [];
+const trace = [];
+async function listen(handler) {
+  const server = createServer(handler);
+  servers.push(server);
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  return "http://127.0.0.1:" + server.address().port;
+}
+function ui(req, res) {
+  res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+  res.end("&lt;h1&gt;CORS training page&lt;/h1&gt;");
+}
+
+let browser;
+try {
+  const allowed = await listen(ui);
+  const denied = await listen(ui);
+  const api = await listen((req, res) =&gt; {
+    const permitted = req.headers.origin === allowed;
+    const status = req.method === "OPTIONS"
+      ? (permitted ? 204 : 403)
+      : (req.url === "/restricted" ? 401 : 200);
+    const headers = {
+      "Content-Type": "application/json",
+      "Cache-Control": "no-store",
+      "Vary": "Origin",
+    };
+    if (permitted) {
+      headers["Access-Control-Allow-Origin"] = allowed;
+      headers["Access-Control-Allow-Methods"] = "GET";
+      headers["Access-Control-Allow-Headers"] = "X-Lab-Mode";
+    }
+    trace.push([req.method, req.url, permitted ? "A" : "B", status]);
+    res.writeHead(status, headers);
+    res.end(req.method === "OPTIONS" ? undefined : JSON.stringify(
+      status === 401 ? { error: "training unauthorized" } : { id: "CAM-01" },
+    ));
+  });
+
+  browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_EXECUTABLE || undefined,
+  });
+  async function check(label, origin, path, custom, expected, traffic) {
+    trace.length = 0;
+    const context = await browser.newContext({
+      serviceWorkers: "block",
+    });
+    try {
+      const page = await context.newPage();
+      await page.goto(origin);
+      const result = await page.evaluate(async ({ target, custom }) =&gt; {
+        try {
+          const response = await fetch(target, {
+            headers: custom ? { "X-Lab-Mode": "demo" } : {},
+            credentials: "omit",
+            signal: AbortSignal.timeout(5000),
+          });
+          return { status: response.status, body: await response.json() };
+        } catch (error) {
+          return { error: error.name };
+        }
+      }, { target: api + path, custom });
+      assert.deepEqual(result, expected, label + " browser");
+      assert.deepEqual(trace, traffic, label + " server");
+      console.log(label, JSON.stringify(result), JSON.stringify(trace));
+    } finally {
+      await context.close();
+    }
+  }
+
+  const data = { status: 200, body: { id: "CAM-01" } };
+  const blocked = { error: "TypeError" };
+  await check("A simple", allowed, "/item", false, data,
+    [["GET", "/item", "A", 200]]);
+  await check("B simple", denied, "/item", false, blocked,
+    [["GET", "/item", "B", 200]]);
+  await check("A preflight", allowed, "/item", true, data,
+    [["OPTIONS", "/item", "A", 204], ["GET", "/item", "A", 200]]);
+  await check("B preflight", denied, "/item", true, blocked,
+    [["OPTIONS", "/item", "B", 403]]);
+  await check("A 401", allowed, "/restricted", false,
+    { status: 401, body: { error: "training unauthorized" } },
+    [["GET", "/restricted", "A", 401]]);
+  console.log("Actual Chromium; synthetic HTTP only, no auth or deployment");
+} finally {
+  if (browser) await browser.close();
+  for (const server of servers) {
+    await new Promise(resolve =&gt; server.close(resolve));
+  }
+}</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm leading-7">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold">خمس حالات: ماذا شاهد المتصفح وماذا استقبل الخادم؟</summary>
+      <ul class="list-disc ps-5 space-y-2">
+        <li>A، GET بسيط: المتصفح يقرأ 200 وCAM-01؛ سجل الخادم GET 200.</li>
+        <li>B، GET بسيط: الخادم استقبل GET ورد 200، لكن fetch يُرفض بخطأ TypeError؛ لم يسمح CORS لشفرة الواجهة بقراءة الرد.</li>
+        <li>A، GET بترويسة X-Lab-Mode: المتصفح يقرأ 200؛ سجل الخادم OPTIONS 204 ثم GET 200.</li>
+        <li>B، نفس الترويسة: fetch يُرفض، وسجل الخادم OPTIONS 403 فقط؛ لم يصل GET الفعلي في هذه الحالة.</li>
+        <li>A، مسار restricted: المتصفح يستطيع قراءة رد 401 وتفاصيل الرفض؛ نجاح مشاركة الرد عبر CORS لا يعني نجاح المصادقة.</li>
+      </ul>
+      <p class="mt-2">نفتح سياق متصفح جديد لكل حالة ونسجل الطلبات على الخادم نفسه، لا نخمنها من رسالة الخطأ. TypeError لوحده لا يحدد سبب الفشل في مشروعك؛ هنا نعزله بسياسة معروفة ونقارن السجل الفعلي. لا تستنتج أن المنع من القراءة يمنع إرسال كل الطلبات.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/TEST_RESULTS.md</code></bdi> سجّل الأصل، نوع الطلب، نتيجة OPTIONS إن وُجد، رمز GET أو أنه لم يصل، ودليل المتصفح والخادم. لا تستخدم CORS كبديل للمصادقة أو الصلاحيات أو حماية CSRF. هذه تجربة Chromium عبر HTTP محلي وباستجابات وأصول اصطناعية؛ لا تثبت cookies أو TLS أو رفعًا أو تخزينًا أو نشرًا فعليًا. <a href="https://fetch.spec.whatwg.org/#http-cors-protocol" class="underline">مرجع Fetch لبروتوكول CORS</a> · <a href="#backend-cors-preflight-proof" class="inline-flex min-h-[44px] items-center underline">ارجع لمختبر FastAPI داخل العملية</a>.</p>
+    <!-- reader-example-return:backend-browser-cors-proof -->
+  </section>
+
+
   <section id="expected-api-environment" aria-labelledby="expected-api-environment-title" class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5">
     <h3 id="expected-api-environment-title" class="text-lg font-black">مثال: رجع 200، بس من بيئة ثانية</h3>
     <p class="mt-2 text-sm leading-7">مثال توضيحي من BorrowHub. فتحت معاينة الإصدار وظهرت قائمة المعدات. افحص طلب القراءة نفسه في تبويب Network، مش عنوان صفحة الواجهة ولا لون الحالة بس. الأسماء هون توضيحية، ما في خدمات حقيقية تتصل بها.</p>
@@ -1054,7 +1173,7 @@ export const t18Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist'],
     diagramCount: 0,
     promptCount: 0,
-    codeSnippetCount: 6,
+    codeSnippetCount: 7,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic54BackendDeploymentHtml),
     htmlContent: topic54BackendDeploymentHtml,
