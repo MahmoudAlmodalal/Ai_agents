@@ -87,6 +87,59 @@ Record **Passed**, **Failed**, or **Not Run** with the command and actual observ
 
 For a short human walkthrough of a pinned revision (MVP output, React update comparison, and extracted material), use the [course review card](docs/COURSE_REVIEW_CARD.md). Its observation fields start as Not Run; it is not a replacement for the affected browser suites.
 
+### Offline regression record (2026-12-26 UTC)
+
+**Passed: 118/118** in one Chromium run (5.3 minutes), using a clean checkout
+with the same source tree as
+[`a28d126c6e2ea23d26983509fcd4b9a73d320f95`](https://github.com/MahmoudAlmodalal/Ai_agents/commit/a28d126c6e2ea23d26983509fcd4b9a73d320f95)
+on the separate course branch. This is a dated local production-build
+observation, not an evergreen status or a deployment approval.
+
+Environment: Linux x86_64, Node 24.24.0, npm 11.21.3, Playwright 1.64.1,
+Chromium 158.0.8127.0. The local run used an installed Chromium binary
+through a temporary Playwright configuration extending the repository
+configuration (`executablePath`, `--no-sandbox`, `--disable-dev-shm-usage`
+for the isolated test environment). A reviewer with the standard installed
+Playwright Chromium can repeat the same suite selection on that revision:
+
+```sh
+npm ci
+npx playwright install chromium
+npm run verify:production
+E2E_SERVER=production E2E_PORT=3200 npm run test:e2e -- e2e/offline-bundles.spec.ts --fully-parallel --workers=5 --timeout=120000
+```
+
+Use fewer workers if the machine is constrained. Record the actual browser
+and options used. The observed run used five workers and a local production
+server, with actual network-disconnected contexts and cache checks in the
+relevant cases. It exercises saved readers, version/payload consistency,
+failure and rollback paths, keyboard navigation, local searches, worksheets,
+source files and quiz records with synthetic data. The previous full run on
+[`808e963c5df54c2d251af8c66edc15769a5abade`](https://github.com/MahmoudAlmodalal/Ai_agents/commit/808e963c5df54c2d251af8c66edc15769a5abade)
+recorded 115 passed and three failed: two fresh-save tests expected outdated
+lesson versions and one expected the old keyboard tab order before empty
+library search was available. The three passed individually after test
+correction; the 118/118 result above is the subsequent complete run, not a
+sum of separate runs. No application behavior was changed by those three
+test corrections.
+
+On the tested revision, the separate `npm run verify:production` gate also
+passed (422 unit tests, production build, three payload guards, 6,705 local
+fragment links across 196 built HTML pages). The earlier two actual archive
+index checks recorded at
+[`9fc8e402c2687b8d9d7ae87a16b51ad0479978c6`](https://github.com/MahmoudAlmodalal/Ai_agents/commit/9fc8e402c2687b8d9d7ae87a16b51ad0479978c6)
+passed for both the materials-only and personal ZIPs: 58 lessons, 209
+authored destinations, and 129 per-example returns in **each** extracted
+bundle, with native keyboard navigation, no JavaScript and no network.
+Those are two separate archive checks, not additional cases in the 118.
+
+**Not Run by this audit:** the entire Playwright repository suite, other
+browser engines or real student devices, live deployed hosting, external
+video playback, and cross-device restoration. The offline scope remains
+this browser profile; a test pass does not establish student mastery or
+content-owner acceptance. Re-run the affected checks at the actual candidate
+revision before relying on this evidence for a release.
+
 ### Recheck missing links on the production build
 
 Build first, then run the focused browser journeys on an unused port:
