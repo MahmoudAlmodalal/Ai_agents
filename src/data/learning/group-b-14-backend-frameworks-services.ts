@@ -77,7 +77,7 @@ export const TOPIC_DRAFTS_GROUP_B_14: Record<string, TopicDraft> = {
     slug: 'fastapi-backend',
     objectives: ['افصل Pydantic request/response schemas عن SQLAlchemy models.', 'جهز جلسة قاعدة البيانات وراجع Alembic upgrade/downgrade في التطوير.'],
     sections: [
-      { id: 'inputs', heading: 'FastAPI خيار مستقل', body: 'المدخل ERD وقرار الإطار، ومخرجا الموضوع 38 python-env/config-template، مخرجا الموضوع 39 pg-setup/pg-check، ومخرجا الموضوع 40 api-contract/api-layers. استخدم حالة اتصال التطوير الموثقة ولا تدّع migration منفذة قبل إعداد ORM. Pydantic يتحقق من الرسائل وSQLAlchemy يمثل التخزين؛ Alembic يدير الترحيلات. اختره أو Django ولا تبنِ الاثنين للمشروع نفسه.' },
+      { id: 'inputs', heading: 'FastAPI خيار مستقل', body: 'المدخل ERD وقرار الإطار، ومخرجا الموضوع 38 python-env/config-template، مخرجا الموضوع 39 pg-setup/pg-check، ومخرجا الموضوع 40 api-contract/api-layers. استخدم حالة اتصال التطوير الموثقة ولا تدّع migration منفذة قبل إعداد ORM. Pydantic يتحقق من الرسائل وSQLAlchemy يمثل التخزين؛ Alembic يدير الترحيلات. اختره أو Django ولا تبنِ الاثنين للمشروع نفسه. مختبر تبعية yield يتتبع فتح وإغلاق ستة موارد ذاكرة منفصلة في نجاح ورفض وفشل تحقق وتجهيز واستثناء، ولا يدّعي اختبار جلسة قاعدة البيانات.' },
       { id: 'example', heading: 'مثال محلول: schema مقابل ORM', body: 'CreateItemRequest يحتوي name/category_id، وصف ORM يمثل الصف، وItemResponse يعيد id وname فقط. لا ترجع حقلاً داخلياً من ORM لمجرد أنه موجود. مختبر التعديل الجزئي يميز الحقل الغائب عن null وfalse الصريحين، عبر ثمانية طلبات PATCH وثمانية GET داخل العملية وسجل اصطناعي بالذاكرة؛ لا يثبت حفظ قاعدة بيانات أو اتصال خادم خارجي.' },
       { id: 'exercise', heading: 'برومبت ومخرج', body: 'برومبت: «راجع فصل schema/ORM وربط Alembic metadata. اعرض migration وفرق الترقية والتراجع، ولا تطبقها حتى تفحص dev». الناتج يهيئ auth الموحد.' },
     ],
@@ -155,6 +155,6 @@ export const LEARNING_CONTENT_GROUP_B_14: Record<string, TopicLearningContent> =
   buildGroupB(TOPIC_DRAFTS_GROUP_B_14, QUESTION_IDS_GROUP_B_14, VIDEO_CANDIDATES_GROUP_B_14);
 
 LEARNING_CONTENT_GROUP_B_14['django-backend'].contentVersion = 6;
-LEARNING_CONTENT_GROUP_B_14['fastapi-backend'].contentVersion = 4;
+LEARNING_CONTENT_GROUP_B_14['fastapi-backend'].contentVersion = 5;
 LEARNING_CONTENT_GROUP_B_14['auth-permissions'].contentVersion = 6;
 LEARNING_CONTENT_GROUP_B_14['services-selectors'].contentVersion = 7;

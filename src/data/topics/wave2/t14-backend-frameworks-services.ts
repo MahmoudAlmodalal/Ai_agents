@@ -843,6 +843,92 @@ print("8 PATCH + 8 GET; exact in-memory readback")</code></pre>
     <!-- reader-example-return:fastapi-partial-patch-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="fastapi-dependency-cleanup-proof">
+    <h4 id="fastapi-dependency-cleanup-proof" class="text-lg font-black">مختبر FastAPI: هل ينغلق مورد الطلب عند الفشل أيضًا؟</h4>
+    <p class="mt-2 leading-7">في FastAPI يمكن لتبعية <code dir="ltr">Depends()</code> أن تهيّئ موردًا وتسلّمه إلى دالّة الطلب عبر <code dir="ltr">yield</code> ثم تنظّفه في <code dir="ltr">finally</code>. تخيّل اتصالًا أو ملفًا يحتاج إغلاقًا. بدل الاتصال بقاعدة بيانات هنا، نستخدم مورد <code dir="ltr">BytesIO</code> حقيقيًا في الذاكرة ونفحص خاصية الإغلاق لكل كائن منفصل؛ سجلّ كلمة close وحده ليس دليلًا على أن الإغلاق حصل.</p>
+    <p class="mt-2 leading-7">توقّع ترتيب الأحداث: فتح المورد، دخول دالّة الطلب (إذا وصلت إليها)، ثم الإغلاق. إذا فشل إعداد المورد بعد إنشائه وقبل yield، ضَع التجهيز داخل منطقة try المحمية أيضًا. لا تبتلع الخطأ لتظهر استجابة ناجحة؛ الإغلاق شيء ونتيجة الطلب أو المعاملة شيء آخر.</p>
+    <p class="mt-2 leading-7">انسخ المقطع إلى <code dir="ltr">fastapi_dependency_lab.py</code> وشغّل <code dir="ltr">python fastapi_dependency_lab.py</code> بلا <code dir="ltr">-O</code> في بيئة FastAPI المتوافقة مع Pydantic v2 وTestClient. السجل وقائمة الموارد للتجربة فقط، لا تحتفظ بموارد الطلبات السابقة في تطبيقك الحقيقي. لهذا المختبر ترتيب مرصود في الإصدار <bdi dir="ltr">FastAPI 0.141.1</bdi> باستخدام طلبات JSON متتالية داخل ASGI؛ افحصه على إصدار مشروعك بدل تعميم ترتيب التحقق في كل إصدار أو كل نوع طلب.</p>
+    <div class="code-container my-4" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · fastapi_dependency_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر إغلاق تبعيات FastAPI">نسخ الكود</button></div>
+      <pre class="code-content"><code>from io import BytesIO
+from typing import Annotated, Literal
+
+from fastapi import Depends, FastAPI, HTTPException
+from fastapi.testclient import TestClient
+from pydantic import BaseModel, Field
+
+app = FastAPI()
+resources = []  # Retained only to inspect closure in this exercise.
+events = []
+
+async def open_resource(fail_setup: bool = False):
+    handle = BytesIO(b"fixture")
+    resources.append(handle)
+    number = len(resources)
+    events.append(("open", number))
+    try:
+        if fail_setup:
+            events.append(("setup-failed", number))
+            raise HTTPException(status_code=503, detail="demo setup")
+        yield (number, handle)
+    finally:
+        handle.close()
+        events.append(("close", number))
+
+class DemoBody(BaseModel):
+    quantity: int = Field(gt=0, strict=True)
+
+@app.post("/demo")
+async def demo(
+    body: DemoBody,
+    resource: Annotated[tuple[int, BytesIO], Depends(open_resource)],
+    mode: Literal["ok", "reject", "unexpected"] = "ok",
+):
+    number, handle = resource
+    events.append(("handler", number))
+    assert not handle.closed
+    assert handle.read() == b"fixture"
+    if mode == "reject":
+        raise HTTPException(status_code=409, detail="demo rejection")
+    if mode == "unexpected":
+        raise RuntimeError("synthetic failure")
+    return {"quantity": body.quantity, "resource": number}
+
+# TestClient converts the deliberately unhandled exception to HTTP 500.
+cases = [
+    ("ok", "", {"quantity": 1}, 200, ["open", "handler", "close"]),
+    ("reject", "?mode=reject", {"quantity": 1}, 409, ["open", "handler", "close"]),
+    ("invalid", "", {"quantity": 0}, 422, ["open", "close"]),
+    ("unexpected", "?mode=unexpected", {"quantity": 1}, 500, ["open", "handler", "close"]),
+    ("setup-failed", "?fail_setup=true", {"quantity": 1}, 503, ["open", "setup-failed", "close"]),
+    ("ok-again", "", {"quantity": 2}, 200, ["open", "handler", "close"]),
+]
+with TestClient(app, raise_server_exceptions=False) as client:
+    for number, (name, suffix, payload, status, expected) in enumerate(cases, 1):
+        before = len(events)
+        reply = client.post("/demo" + suffix, json=payload)
+        assert reply.status_code == status, name
+        assert events[before:] == [(event, number) for event in expected], name
+        assert len(resources) == number and all(h.closed for h in resources), name
+        assert len({id(h) for h in resources}) == number, name
+        if status == 200:
+            assert reply.json() == {"quantity": payload["quantity"], "resource": number}
+        print(name, status, "-&gt;".join(expected), "closed")
+print("6 distinct memory resources closed")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف ترتيب الأحداث وحالة المورد بعد الطلب</summary>
+      <ol class="list-decimal ps-6 space-y-2 leading-7">
+        <li>النجاح 200 والرفض المقصود 409: دخلنا دالّة الطلب بعد الفتح، ثم أُغلق نفس المورد في الحالتين.</li>
+        <li>جسم غير صالح 422: في هذا التشغيل فُتح المورد وأُغلق دون دخول دالّة الطلب. رفض الجسم لا يعني بالضرورة أن كل تبعية لم تُستدعَ.</li>
+        <li>خطأ غير متوقع 500: نستخدم إعداد TestClient الخاص بالاختبار لنقرأ رمز الرد؛ الخطأ ليس نجاحًا والمورد أُغلق. لا تكتم الاستثناء في التطبيق الحقيقي.</li>
+        <li>فشل تجهيز 503 قبل yield: فتحنا المورد ثم فشل التجهيز داخل try، فتم الإغلاق ولم تدخل دالّة الطلب. الطلب الناجح التالي يستخدم موردًا جديدًا، وكل الموارد الستة المغلقة فُحصت فعليًا.</li>
+      </ol>
+    </details>
+    <p class="mt-3 text-sm leading-7">في مشروعك وثّق أين يُكتسب المورد ومن يملكه ومتى يُغلق، واختبر مساري النجاح والفشل في بيئة معزولة. فتح وإغلاق مورد ذاكرة لا يثبت <code dir="ltr">commit</code> أو <code dir="ltr">rollback</code> أو إطلاق اتصالات من pool أو سلوك streaming أو إلغاء الشبكة أو العمل المتزامن. لم نستعمل SQLAlchemy أو PostgreSQL أو خادم شبكة. راجع <a href="https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-with-yield/" class="underline">المرجع الرسمي: التبعيات مع yield وfinally</a>؛ لو تعذّر التشغيل سجّل «لم يُنفّذ».</p>
+    <!-- reader-example-return:fastapi-dependency-cleanup-proof -->
+  </section>
+
   <!-- SVG Architecture Diagram: FastAPI Flow -->
   <div class="diagram-box my-8 bg-[var(--bg-card)] p-4 rounded-2xl border border-[var(--border-subtle)]">
     <div class="text-sm font-bold text-[var(--text-main)] mb-2 flex items-center justify-between">
@@ -2453,7 +2539,7 @@ export const t14Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt', 'diagram'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 4,
+    codeSnippetCount: 5,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic42FastApiHtml),
     htmlContent: topic42FastApiHtml,
