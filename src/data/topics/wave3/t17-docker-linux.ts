@@ -721,6 +721,70 @@ anchored=APP-TRAINING</pre><p>المسار النسبي مفقود، والمل�
     <!-- reader-example-return:linux-working-directory-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="linux-resolved-path-proof">
+    <h4 id="linux-resolved-path-proof" class="text-lg font-black">مختبر: اسم المسار داخل المشروع، بس وين يشير الرابط الرمزي؟</h4>
+    <p class="mt-2 leading-7">قبل تعديل ملف إعداد أو اقتراح صلاحيات لمجلد، افحص الموقع الذي يشير له المسار فعلًا. الرابط الرمزي <bdi dir="ltr">(symlink)</bdi> يشبه سهمًا إلى مسار آخر. وجود اسم الرابط داخل مجلد المشروع لا يعني أن هدفه هناك. وحتى اسم مجلد مجاور مثل <bdi dir="ltr"><code>project-copy</code></bdi> يبدأ نصيًا بـ <bdi dir="ltr"><code>project</code></bdi> لكنهما مجلدان مختلفان.</p>
+    <p class="mt-2 leading-7">في هذه التجربة على Linux نقارن فحص بداية النص مع موقع المسار بعد حل المقاطع النسبية والروابط. ننشئ مجلدين وملفين اصطناعيين وروابط جديدة فقط داخل مجلد مؤقت. انسخ الكود إلى <bdi dir="ltr"><code>path_identity.py</code></bdi> وشغله بـ <bdi dir="ltr"><code>python path_identity.py</code></bdi> دون <bdi dir="ltr"><code>-O</code></bdi> (Python 3.11+، بيئة تدريب Linux تدعم الروابط الرمزية). لا يستخدم ملفات حقيقية أو sudo أو chmod أو اتصالًا بالخادم.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · path_identity.py · temporary fixture</span><button class="copy-btn" type="button" aria-label="نسخ مختبر هوية المسار الفعلي">نسخ الكود</button></div>
+      <pre class="code-content"><code>from pathlib import Path
+from tempfile import TemporaryDirectory
+
+def inspect(path, project):
+    textual = str(path).startswith(str(project))
+    try:
+        actual = path.resolve(strict=True)
+    except OSError:
+        return textual, "unknown"
+    location = "inside" if actual.is_relative_to(project) else "outside"
+    return textual, location
+
+with TemporaryDirectory(prefix="path-demo-") as folder:
+    root = Path(folder).resolve()
+    project = root / "project"
+    neighbor = root / "project-copy"
+    project.mkdir()
+    neighbor.mkdir()
+    local = project / "training.txt"
+    other = neighbor / "training.txt"
+    local.write_text("LOCAL", encoding="utf-8")
+    other.write_text("NEIGHBOR", encoding="utf-8")
+    (project / "inside-link").symlink_to(local)
+    (project / "outside-link").symlink_to(other)
+    (project / "broken-link").symlink_to(root / "missing")
+
+    cases = [
+        ("regular", local, (True, "inside")),
+        ("sibling-prefix", other, (True, "outside")),
+        ("parent-segment", project / ".." / neighbor.name / other.name,
+         (True, "outside")),
+        ("inside-link", project / "inside-link", (True, "inside")),
+        ("outside-link", project / "outside-link", (True, "outside")),
+        ("broken-link", project / "broken-link", (True, "unknown")),
+    ]
+    for label, path, expected in cases:
+        result = inspect(path, project)
+        print(label, "prefix=" + str(result[0]), "location=" + result[1])
+        assert result == expected, (label, result, expected)
+    print("Path identity only; access permissions NOT TESTED")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف أين يشير كل مسار</summary>
+      <p class="mt-2 leading-7">في الحالات الست، النتيجة <bdi dir="ltr">prefix=True</bdi>، لكن الموقع المحلول مختلف:</p>
+      <ul class="mt-3 grid gap-2 text-sm leading-7 sm:grid-cols-2">
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>ملف عادي:</strong> داخل المجلد (<bdi dir="ltr">inside</bdi>).</li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>مجلد مجاور:</strong> خارج المجلد (<bdi dir="ltr">outside</bdi>) حتى لو اسمه يبدأ بنفس النص.</li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>مقطع الأب:</strong> بعد حل <bdi dir="ltr"><code>..</code></bdi> الموقع خارج المجلد (<bdi dir="ltr">outside</bdi>).</li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>رابط هدفه داخلي:</strong> <bdi dir="ltr">inside</bdi>؛ الموقع داخل المجلد.</li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>رابط هدفه مجاور:</strong> <bdi dir="ltr">outside</bdi>؛ لا تغيّر صلاحياته باعتباره ملفًا داخل المشروع.</li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>رابط مكسور:</strong> <bdi dir="ltr">unknown</bdi>؛ لم نتحقق من وجود الهدف، لا نفترض أنه صالح.</li>
+      </ul>
+      <p class="mt-3 leading-7">هذا تشخيص للهوية في بنية ثابتة أنت أنشأتها، وليس sandbox أو حاجز صلاحيات. <bdi dir="ltr">inside</bdi> لا يثبت إذن القراءة أو الكتابة. ولو تغيّر الرابط أو المجلد بعد الفحص وقبل الفتح، قد يتغيّر الهدف؛ لا تستخدم هذا المقطع كحماية أمنية لمسارات يدخلها مستخدمون في تطبيق منشور.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/LINUX_RUNTIME_NOTES.md</code></bdi> سجّل المسار المتوقع وموقعه المراجَع بطريقة آمنة وهوية العملية التي تحتاجه. إذا اتضح أنه خارج النطاق أو أن هوية الهدف غير مؤكدة، توقف عن أي تغيير واطلب مراجعة صاحب البيئة. المثال لا يقرأ محتويات الهدف أثناء الفحص ولا يختبر صلاحية حساب الخدمة أو mount namespaces أو تغييرات متزامنة. <a href="#linux-working-directory-proof" class="inline-flex min-h-[44px] items-center font-bold underline">ارجع لمختبر مجلد العمل</a>.</p>
+    <!-- reader-example-return:linux-resolved-path-proof -->
+  </section>
+
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">3. إعدادات التطبيق والأسرار</h3>
     <p class="leading-8 text-[var(--text-muted)]">مفتاح Django وبيانات PostgreSQL وJWT أسرار تخص البيئة، وليست جزءًا من Git أو Docker image أو سجل الأوامر. في التطوير استخدم ملفًا محليًا مستثنى من Git وملف <code>.env.example</code> لقيم وصفية. في الاستضافة خزّن القيم في مدير أسرار المنصة بصلاحية أقل حساب يحتاجها التطبيق. لا تطبع السر في السجلات ولا ترسله إلى Issue. صلاحية الملف تحد من قراءته على القرص لكنها لا تخفيه عن العملية التي تقرأه أو مدير النظام، ولا تحمي النسخ الاحتياطية والسجلات تلقائيًا.</p>
@@ -825,7 +889,7 @@ export const t17Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 0,
     promptCount: 1,
-    codeSnippetCount: 6,
+    codeSnippetCount: 7,
     checklistCount: 7,
     readingTimeMinutes: calculateReadingTime(topic51LinuxHtml),
     htmlContent: topic51LinuxHtml,

@@ -340,12 +340,16 @@ test.describe('production offline bundles', () => {
     const fresh = await context.newPage();
     await disableHttpCache(context, fresh);
     expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '6');
     const lab = fresh.locator('#linux-parent-traversal-proof').locator('..');
     await lab.locator('summary').press('Enter');
     await expect(lab.locator('details')).toContainText('100: list=denied, open=ok');
     await expect(lab.locator('pre code')).toContainText('parent.chmod(0o700)');
     await expect(lab).toContainText('لا تفترض أن نجاح حسابك يثبت نجاحها');
+    const location = fresh.locator('#linux-resolved-path-proof').locator('..');
+    await location.locator('summary').press('Enter');
+    await expect(location).toContainText('ليس sandbox أو حاجز صلاحيات');
+    await expect(location.locator('pre code')).toContainText('path.resolve(strict=True)');
   });
 
   test('opens the full-stack proof practice without an internet connection', async ({ page, context }) => {
