@@ -176,4 +176,4 @@ for (const content of Object.values(LEARNING_CONTENT_GROUP_B_19)) content.conten
 LEARNING_CONTENT_GROUP_B_19['project-operations-runbook'].contentVersion = 8;
 LEARNING_CONTENT_GROUP_B_19['project-handoff-package'].contentVersion = 12;
 LEARNING_CONTENT_GROUP_B_19['project-demo-day'].contentVersion = 6;
-LEARNING_CONTENT_GROUP_B_19['project-portfolio-entry'].contentVersion = 4;
+LEARNING_CONTENT_GROUP_B_19['project-portfolio-entry'].contentVersion = 5;

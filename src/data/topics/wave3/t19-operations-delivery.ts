@@ -1277,6 +1277,86 @@ print("Different correctness: do not claim overall improvement")</code></pre>
     <p class="mt-3 leading-7"><strong>طبّق على مشروعك:</strong> قبل مقارنة نسختين، اتفق على تعريف النجاح بالرمز والمحتوى والسلوك، وثبّت نفس شروط الطلب ومصدر البيانات. احتفظ بكل المحاولات ونتائجها، واذكر حجم عينة الوسيط ومعدل الفشل وما استُبعد ولماذا. عند غياب النتائج الصحيحة اكتب أن وسيطها غير متاح، لا صفر. لا تعتبر زمن رد سريع بخطأ تحسينًا، ولا تعمم نتائج الاختبار المحلي على إنتاج أو مستخدمين لم تفحصهم.</p>
     <!-- reader-example-return:portfolio-latency-correctness-proof -->
   </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="portfolio-sample-mix-proof">
+    <h4 id="portfolio-sample-mix-proof" class="text-lg font-black">مختبر Portfolio: المتوسط انخفض، بس كل فئة صارت أبطأ</h4>
+    <p class="mt-2 leading-7">حتى لو نفترض صحة كل النتائج في بيانات التدريب، مقارنة متوسطين من عينتين مختلفتين في طبيعة الطلبات ممكن تعطي انطباعًا خاطئًا. في BorrowHub افترض طلب عرض قائمة سريعًا (list) وطلب فلترة أثقل (filter). قبل التعديل فيه 20 طلب قائمة و80 فلترة، وبعده فيه 80 قائمة و20 فلترة. العدد الإجمالي ثابت، لكن التركيب تغيّر. هذا مثال على انعكاس الاتجاه عند جمع مجموعات مختلفة (Simpson's paradox).</p>
+    <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>portfolio_sample_mix_lab.py</code></bdi> وشغّل <code dir="ltr">python portfolio_sample_mix_lab.py</code> (Python 3.11+ دون <code dir="ltr">-O</code>). نحسب على أزمنة اصطناعية ثابتة من قائمتين، وليس قياس أداء حقيقي. قبل قراءة النتائج حددنا مقارنة معيارية بوزن 50٪ لكل فئة لأغراض التدريب فقط. الوزن المناسب لمشروعك يجب أن يأتي من هدف القياس أو توزيع مرجعي مستقل، وليس من اختيار النسبة التي تجعل النتيجة أجمل.</p>
+    <div class="grid gap-2 sm:grid-cols-2 mt-3 text-sm leading-7">
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>قبل · 100 محاولة</strong><p>عرض القائمة: 20 × 10ms<br>بحث بالفلتر: 80 × 100ms</p></div>
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>بعد · 100 محاولة</strong><p>عرض القائمة: 80 × 12ms<br>بحث بالفلتر: 20 × 120ms</p></div>
+    </div>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · portfolio_sample_mix_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تركيب عينة الأداء">نسخ</button></div>
+      <pre class="code-content"><code>from fractions import Fraction
+
+# Fabricated durations; no network or measured user behavior.
+before = [("list", 10)] * 20 + [("filter", 100)] * 80
+after = [("list", 12)] * 80 + [("filter", 120)] * 20
+groups = ("list", "filter")
+weights = {"list": Fraction(1, 2), "filter": Fraction(1, 2)}
+
+
+def mean(values):
+    return Fraction(sum(values), len(values)) if values else None
+
+
+def by_group(rows):
+    result = {}
+    for group in groups:
+        values = [ms for kind, ms in rows if kind == group]
+        result[group] = (len(values), mean(values))
+    return result
+
+
+def fixed_mix(stats):
+    # Missing required cohort means no comparable weighted estimate.
+    if any(stats[group][0] == 0 for group in groups):
+        return None
+    return sum(weights[group] * stats[group][1] for group in groups)
+
+
+a, b = by_group(before), by_group(after)
+assert len(before) == len(after) == 100
+assert sum(weights.values()) == 1
+assert a == {"list": (20, 10), "filter": (80, 100)}
+assert b == {"list": (80, 12), "filter": (20, 120)}
+raw_a = mean([ms for _, ms in before])
+raw_b = mean([ms for _, ms in after])
+assert (raw_a, raw_b) == (82, Fraction(168, 5))
+fixed_a, fixed_b = fixed_mix(a), fixed_mix(b)
+assert (fixed_a, fixed_b) == (55, 66)
+assert all(b[group][1] &gt; a[group][1] for group in groups)
+
+print("before list=20 at 10ms; filter=80 at 100ms")
+print("after list=80 at 12ms; filter=20 at 120ms")
+print(f"raw mean: {float(raw_a):.1f} -&gt; {float(raw_b):.1f} ms")
+drop = (raw_a - raw_b) / raw_a * 100
+print(f"raw decrease: {float(drop):.1f}% (different mix)")
+increase = (fixed_b - fixed_a) / fixed_a * 100
+assert increase == 20
+print(f"fixed 50/50: {fixed_a} -&gt; {fixed_b} ms; increase={increase}%")
+
+# No filter observations in this separate candidate sample.
+missing = by_group([row for row in after if row[0] == "list"])
+assert missing == {"list": (80, 12), "filter": (0, None)}
+assert fixed_mix(missing) is None
+print("missing filter: comparable mean NOT AVAILABLE, not zero")
+print("Synthetic arithmetic only; no measured project or user impact")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm leading-7">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold">احسب الاتجاه داخل الفئات وبعد توحيد الوزن</summary>
+      <ul class="list-disc ps-5 space-y-2">
+        <li>متوسط كل المحاولات انخفض من 82 إلى 33.6ms، أي حوالي 59٪؛ هذه مقارنة وصفيّة لعينتين مختلفتي التركيب.</li>
+        <li>داخل فئة القائمة ارتفع المتوسط من 10 إلى 12ms، وداخل الفلترة من 100 إلى 120ms. الفئتان أبطأ بنسبة 20٪ في المثال.</li>
+        <li>لو حسبنا متوسطًا مرجعيًا بنفس الوزن 50/50 للنسختين، يكون قبل 55ms وبعد 66ms (زيادة 20٪). هذا تقدير معياري من الأرقام الاصطناعية، وليس نتيجة تشغيل 50 طلبًا جديدًا لكل فئة.</li>
+        <li>في عينة منفصلة فيها 80 قائمة ولا توجد أي فلترة، لا يوجد متوسط قابل للمقارنة وفق وزني التدريب. لا تستبدل فئة مفقودة بصفر ولا تعِد توزيع وزنها بصمت.</li>
+      </ul>
+      <p class="mt-2">في بطاقة المثال لا تكتب «تحسّن الاستعلام 59٪». اكتب أن العيّنتين مختلفتان، وأن كل فئة تراجعت وفق البيانات المصطنعة. أعد تجربة مقارنة بنفس نوع وعدد الطلبات والبيئة والإحماء، وافحص صحة الاستجابة قبل قياس الزمن.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/PORTFOLIO_ENTRY.md</code></bdi> سجّل مصدر كل عينة، تعريف الفئات، عدد الملاحظات فيها وطريقة التجميع والأوزان أو حالة الفئة غير المقاسة. المتوسط المعياري ليس متوسط إنتاج حقيقيًا، ولا تكفي هذه الحسابات لإثبات السببية أو أثر على المستخدم. إذا كنت تقيس طلبات فعلية مختلفة التركيب، اعرض المتوسط الملاحظ وحدود المقارنة منفصلًا عن نتيجة اختبار مضبوط. <a href="#portfolio-latency-correctness-proof" class="inline-flex min-h-[44px] items-center underline">راجع شرط صحة النتائج قبل المقارنة</a>.</p>
+    <!-- reader-example-return:portfolio-sample-mix-proof -->
+  </section>
   <div class="code-container my-6" dir="ltr"><div class="code-header"><span class="code-lang">Markdown · بطاقة Portfolio</span><button class="copy-btn" type="button" aria-label="نسخ قالب Portfolio">نسخ القالب</button></div><pre class="code-content"><code># [Project name]
 ## Problem and intended users
 [What the project addresses; avoid unsupported claims]
@@ -1373,7 +1453,7 @@ export const t19Entries: TopicItem[] = [
     category: 'reference', categoryName: 'العرض وPortfolio', stageTag: 'المرحلة النهائية · ملف مهني قابل للمشاركة',
     summary: 'اكتب بطاقة Portfolio تشرح سياق المشروع ومساهمتك الفردية والتعاون ومساعدة الأدوات والنتائج المثبتة. اربط الأرقام بطريقة القياس ومصدرها وتاريخها، وميز النسخة المنشورة عن النموذج الأولي وغير المختبر.',
     tags: ['Portfolio', 'Contribution', 'Evidence', 'Impact', 'Limitations', 'AI Assistance'],
-    contentTypes: ['checklist', 'code'], diagramCount: 0, promptCount: 0, codeSnippetCount: 2, checklistCount: 6,
+    contentTypes: ['checklist', 'code'], diagramCount: 0, promptCount: 0, codeSnippetCount: 3, checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(portfolioHtml), htmlContent: portfolioHtml,
     goal: 'إعداد docs/PORTFOLIO_ENTRY.md أو بطاقة شخصية تشرح المشروع ومساهمة الطالب وقراراته ونتائجه وحدوده مع دليل لكل رابط أو ادعاء قابل للقياس.',
     prerequisites: ['README وحزمة تسليم محدثة وروابط مشاركة مسموحة (الموضوع 56).', 'نص العرض والقيود والنتائج المراجعة (الموضوع 57).', 'سجل واقعي لمساهمات الفرد والفريق والأدوات ونتائج قياس متاحة.'],
