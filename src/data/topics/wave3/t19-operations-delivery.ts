@@ -561,6 +561,80 @@ with ZipFile(archive([(report, b"PACK-A"),
     <!-- reader-example-return:handoff-archive-name-case-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="handoff-independent-digest-proof">
+    <h4 id="handoff-independent-digest-proof" class="text-lg font-black">مختبر: الحزمة سليمة داخليًا، بس هل التقرير هو النسخة المتفق عليها؟</h4>
+    <p class="mt-2 leading-7">مراجع BorrowHub اتفق مع الفريق على تقرير اختبار لنسخة A، وحفظ بصمته من مصدر مراجَع مستقل عن ZIP القادم. وصله ملف بنفس الاسم والحجم، وفيه بصمة مطابقة للتقرير الموجود داخله، لكن النص أصبح REV-B. فحص CRC لمدخلات ZIP يكتشف بعض أخطاء النقل، ولا يعرف النسخة التي اتفقنا عليها. وحتى بصمة SHA-256 داخل الحزمة ممكن تكون محسوبة من تقرير آخر.</p>
+    <p class="mt-2 leading-7">انسخ المثال إلى <bdi dir="ltr"><code>handoff_digest.py</code></bdi> وشغله بـ <bdi dir="ltr"><code>python handoff_digest.py</code></bdi> دون <bdi dir="ltr"><code>-O</code></bdi> (Python 3.11+). خمسة ملفات ZIP اصطناعية في الذاكرة؛ لا استخراج أو قراءة أو إرسال لملفات مشروعك. نقارن البايتات نفسها ببصمتين: واحدة ممّا داخل الحزمة، وواحدة من التقرير المرجعي المراجَع قبل إنشاء أي حزمة.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · handoff_digest.py · in-memory ZIP</span><button class="copy-btn" type="button" aria-label="نسخ مختبر بصمة تقرير التسليم">نسخ الكود</button></div>
+      <pre class="code-content"><code>from hashlib import sha256
+from io import BytesIO
+from zipfile import ZipFile
+
+report = "docs/TEST_RESULTS.md"
+manifest = "REPORT.sha256"
+
+def digest(body):
+    return sha256(body).hexdigest()
+
+# Independent reviewed fixture, NOT read from a delivered ZIP.
+expected = digest(b"REV-A: Not Run")
+
+def archive(body, claimed):
+    buffer = BytesIO()
+    with ZipFile(buffer, "w") as bundle:
+        if body is not None:
+            bundle.writestr(report, body)
+        bundle.writestr(manifest, claimed)
+    return buffer
+
+def check(bundle):
+    # Fixed names in this exercise, no arbitrary ZIP extraction.
+    if (bundle.namelist().count(report) != 1
+            or bundle.namelist().count(manifest) != 1):
+        return ("missing-or-ambiguous", "unknown")
+    actual = digest(bundle.read(report))
+    claimed = bundle.read(manifest).decode("ascii")
+    internal = "match" if claimed == actual else "different"
+    reference = "match" if expected == actual else "different"
+    return (internal, reference)
+
+other = b"REV-B: Not Run"
+cases = [
+    ("reviewed", b"REV-A: Not Run", expected,
+     ("match", "match")),
+    ("wrong body", other, expected,
+     ("different", "different")),
+    ("both replaced", other, digest(other),
+     ("match", "different")),
+    ("wrong manifest", b"REV-A: Not Run", digest(other),
+     ("different", "match")),
+    ("report missing", None, expected,
+     ("missing-or-ambiguous", "unknown")),
+]
+for label, body, claimed, want in cases:
+    with ZipFile(archive(body, claimed)) as bundle:
+        assert bundle.testzip() is None
+        result = check(bundle)
+        print(label, "CRC=ok", *result)
+        assert result == want, (label, result, want)
+print("Report bytes only; application tests NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف لماذا نجحت سلامة ZIP لكن فشل قبول النسخة</summary>
+      <ul class="mt-3 grid gap-2 text-sm leading-7 sm:grid-cols-2">
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>التقرير المراجَع:</strong> <bdi dir="ltr">match / match</bdi>؛ البايتات تطابق المرجع والفهرس الداخلي.</li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>تقرير مختلف:</strong> <bdi dir="ltr">different / different</bdi>؛ نفس الاسم والحجم لا يكفيان.</li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>تغير التقرير والفهرس معًا:</strong> <bdi dir="ltr">match / different</bdi>؛ التناسق الداخلي صحيح، ولكن نسخة التسليم ليست المطلوبة.</li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>تقرير صحيح وفهرس مختلف:</strong> <bdi dir="ltr">different / match</bdi>؛ راجع الفهرس قبل قبول الحزمة.</li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>تقرير مفقود:</strong> <bdi dir="ltr">missing-or-ambiguous / unknown</bdi>؛ لا توجد بايتات تقرير للتحقق، رغم نجاح CRC للمدخل الموجود.</li>
+      </ul>
+      <p class="mt-3 leading-7">قبول التطابق هنا لتقرير واحد فقط، وليس لكل ملفات التسليم. الحالة <bdi dir="ltr">Not Run</bdi> في التقرير لا تتحول إلى Passed بسبب تطابق البصمة. المرجع المستقل ضروري: لو استخرجت البصمتين من الحزمة نفسها، لا يوجد دليل مستقل على النسخة. البصمة وحدها لا تثبت هوية المرسل أو إذن المشاركة.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/HANDOFF.md</code></bdi> سجل مسار التقرير، معرف النسخة، مصدر البصمة المرجعية المراجَعة، نتيجة المطابقة، وحالة الاختبار الأصلية. إذا لم يتوفر المرجع، اكتب أن تطابق النسخة غير متحقق بدل إنشاء مرجع من الملف المُسلَّم. المثال ليس مدقق ZIP عام، لا يختبر أمان الاستخراج أو صلاحيات الاستلام أو تشغيل التطبيق. <a href="#handoff-archive-name-case-proof" class="inline-flex min-h-[44px] items-center font-bold underline">ارجع لفحص اسم التقرير الحرفي</a>.</p>
+    <!-- reader-example-return:handoff-independent-digest-proof -->
+  </section>
+
   <section id="handoff-three-deliverables" aria-labelledby="handoff-three-deliverables-title" class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5">
     <h3 id="handoff-three-deliverables-title" class="text-lg font-black">استلم الكود، بس هل استلم الموقع والنشر؟</h3>
     <p class="mt-2 text-sm leading-7">مثال افتراضي: فريق جديد يستلم نسخة BorrowHub وصفحة عرض مبنية بـ GitHub Pages. فتح رابط المستودع القديم لا يثبت أن رابط الصفحة ما زال يعمل. <a href="https://docs.github.com/en/repositories/creating-and-managing-repositories/transferring-a-repository" class="font-bold underline" target="_blank" rel="noopener noreferrer">توثيق GitHub لنقل المستودعات</a> يفرّق بين تحويل روابط المستودع وعدم تحويل روابط Pages المرتبطة به. سجّل كل نتيجة لحالها:</p>
@@ -845,7 +919,7 @@ export const t19Entries: TopicItem[] = [
     category: 'reference', categoryName: 'التشغيل والتسليم', stageTag: 'المرحلة النهائية · تسليم قابل للمراجعة',
     summary: 'جهّز README وحزمة تجمع وثائق المتطلبات والمخططات ودليل الاستخدام والتشغيل ونتائج فحص دقيقة. اربط كل ادعاء بدليل، واذكر Failed وNot Run والقيود، واحمِ الأسرار وبيانات المستخدمين.',
     tags: ['Handoff', 'README', 'Documentation', 'Runbook', 'QA Evidence', 'Secrets', 'Known Limitations'],
-    contentTypes: ['checklist', 'code'], diagramCount: 0, promptCount: 0, codeSnippetCount: 4, checklistCount: 6,
+    contentTypes: ['checklist', 'code'], diagramCount: 0, promptCount: 0, codeSnippetCount: 5, checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(handoffHtml), htmlContent: handoffHtml,
     goal: 'إعداد README.md وdocs/HANDOFF.md وdocs/TEST_RESULTS.md لتمكين مراجع من فهم المشروع وتشغيله ومراجعة وثائقه ونتائجه دون تخمين أو كشف أسرار.',
     prerequisites: ['وثائق المتطلبات والمخططات والتصميم ونتائج الفحص المتاحة.', 'دليل التشغيل وإجراءات بيئة الاستضافة إن توفرت (الموضوع 55).', 'معرفة ما يحق مشاركته من المستودع والحسابات والبيانات.'],

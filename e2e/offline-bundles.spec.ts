@@ -612,7 +612,7 @@ test.describe('production offline bundles', () => {
     await expect(outcomes).toContainText('معرّف الـ commit مطابق');
     await expect(outcomes).toContainText('الرابط القديم لم يفتح في المثال');
     await expect(outcomes).toContainText('لم يُفحص في المثال');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '9');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '11');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
     const clone = fresh.locator('#handoff-clean-clone-proof').locator('..');
     await clone.locator('summary').press('Enter');
@@ -624,6 +624,11 @@ test.describe('production offline bundles', () => {
     await expect(archive.getByLabel('نتائج التصدير المتوقعة')).toContainText('uncommitted edit: still missing');
     await expect(archive.locator('pre code')).toContainText('archive(first)');
     await expect(archive).toContainText('ليس حماية للأسرار');
+    const digest = fresh.locator('#handoff-independent-digest-proof').locator('..');
+    await digest.locator('summary').press('Enter');
+    await expect(digest).toContainText('match / different');
+    await expect(digest).toContainText('لا يوجد دليل مستقل على النسخة');
+    await expect(digest.locator('pre code')).toContainText('expected = digest(b"REV-A: Not Run")');
   });
 
   test('the saved Demo Day example identifies the version and fixture limits of the recording', async ({ page, context }) => {
