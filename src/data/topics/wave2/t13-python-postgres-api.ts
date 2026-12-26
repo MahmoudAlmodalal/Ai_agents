@@ -1228,6 +1228,93 @@ class DatabaseConfig:
       </details>
     </section>
 
+    <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="postgres-schema-resolution-proof">
+      <h4 id="postgres-schema-resolution-proof" class="text-lg font-black">مختبر PostgreSQL: نفس القاعدة والدور، ليش قرأنا جدولًا مختلفًا؟</h4>
+      <p class="mt-2 leading-7">حتى بعد التحقق من هوية خدمة التطوير، قد يتكرر اسم الجدول داخل أكثر من مخطط (schema) في القاعدة نفسها. <code dir="ltr">search_path</code> يحدد مسار البحث عن الاسم غير المؤهل. في عينة BorrowHub، المخططان training_a وtraining_b فيهما جدول items بنفس المعرّف 101 وعدد الصفوف، لكن الكمية 2 في A و9 في B. نجاح الاتصال والعدّ لا يثبتان أي جدول قرأناه.</p>
+      <p class="mt-2 leading-7">المثال يستخدم PostgreSQL المضمّن عبر PGlite 0.6.4 في الذاكرة فقط. في مجلد تدريب مستقل مع Node.js 24 وnpm جهّز الاعتمادية بـ <code dir="ltr">npm init -y</code> ثم <code dir="ltr">npm install --save-exact @electric-sql/pglite@0.6.4</code> (يحتاج إنترنت أول مرة). انسخ الملف <bdi dir="ltr"><code>postgres_schema_resolution_lab.mjs</code></bdi> وشغّل <code dir="ltr">node postgres_schema_resolution_lab.mjs</code> هناك. لا عنوان اتصال أو كلمة مرور أو Docker؛ لا تطبّق هذه الأوامر على قاعدة مشروعك. الحزمة الدراسية لا ترفق اعتماديات npm.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">Node.js / PostgreSQL WASM · postgres_schema_resolution_lab.mjs</span><button class="copy-btn" type="button" aria-label="نسخ مختبر اختيار مخطط PostgreSQL">نسخ الكود</button></div>
+        <pre class="code-content"><code>import assert from "node:assert/strict";
+import { PGlite } from "@electric-sql/pglite";
+
+const db = new PGlite("memory://");
+const rows = async sql =&gt; (await db.query(sql)).rows;
+const identity = () =&gt; rows(
+  "SELECT current_database() AS db, current_user AS role"
+);
+const schema = async () =&gt;
+  (await rows("SELECT current_schema() AS name"))[0].name;
+
+// These names are fixed by the sample, never supplied by a user.
+const read = table =&gt; rows(
+  "SELECT n.nspname AS schema_name, i.id, i.available_count " +
+  "FROM " + table + " AS i " +
+  "JOIN pg_catalog.pg_class c ON c.oid = i.tableoid " +
+  "JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace " +
+  "ORDER BY i.id"
+);
+
+try {
+  await db.exec(
+    "CREATE SCHEMA training_a; CREATE SCHEMA training_b;" +
+    "CREATE TABLE training_a.items (id INT PRIMARY KEY, available_count INT);" +
+    "CREATE TABLE training_b.items (id INT PRIMARY KEY, available_count INT);" +
+    "CREATE TABLE training_b.only_b (id INT PRIMARY KEY, available_count INT);" +
+    "INSERT INTO training_a.items VALUES (101, 2);" +
+    "INSERT INTO training_b.items VALUES (101, 9);" +
+    "INSERT INTO training_b.only_b VALUES (102, 4);"
+  );
+  const A = [{ schema_name: "training_a", id: 101, available_count: 2 }];
+  const B = [{ schema_name: "training_b", id: 101, available_count: 9 }];
+  const initialIdentity = await identity();
+  await db.exec("SET search_path TO training_a, training_b");
+  assert.equal(await schema(), "training_a");
+  assert.deepEqual(await read("items"), A);
+  assert.deepEqual(await read("only_b"),
+    [{ schema_name: "training_b", id: 102, available_count: 4 }]);
+  console.log("A first: items=A:101:2; only_b=B:102:4");
+
+  for (const end of ["COMMIT", "ROLLBACK"]) {
+    await db.exec("BEGIN");
+    await db.exec("SET LOCAL search_path TO training_b, training_a");
+    assert.deepEqual(await identity(), initialIdentity);
+    assert.equal(await schema(), "training_b");
+    assert.deepEqual(await read("items"), B);
+    assert.deepEqual(await read("training_a.items"), A);
+    console.log(end + " pending: items=B:101:9; explicit A:101:2");
+    await db.exec(end);
+    assert.equal(await schema(), "training_a");
+    assert.deepEqual(await read("items"), A);
+    console.log(end + " ended: items=A:101:2");
+  }
+
+  await db.exec("BEGIN");
+  await db.exec("SET search_path TO training_b, training_a");
+  await db.exec("COMMIT");
+  assert.deepEqual(await identity(), initialIdentity);
+  assert.equal(await schema(), "training_b");
+  assert.deepEqual(await read("items"), B);
+  assert.deepEqual(await read("training_a.items"), A);
+  assert.deepEqual(await read("training_b.items"), B);
+  console.log("session SET + COMMIT: items=B:101:9; both exact tables intact");
+  console.log("same database and role; external PostgreSQL and pool NOT RUN");
+} finally {
+  await db.close();
+}</code></pre>
+      </div>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف المخطط الفعلي وقيمة الصف</summary>
+        <ol class="list-decimal ps-6 space-y-2 leading-7">
+          <li>عندما A أولًا نقرأ items من A: 101=2. لكن only_b موجود في B فقط، فيُقرأ منه 102=4 رغم أن <code dir="ltr">current_schema()</code> يرجع A. لهذا لا يكفي فحص أول مخطط لإثبات الجدول الفعلي؛ نستعمل OID الجدول للصف الموجود ونقرأ اسمه ومخططه من كتالوج PostgreSQL.</li>
+          <li>داخل المعاملة، <code dir="ltr">SET LOCAL</code> يجعل B أولًا: items يقرأ 101=9، بينما الاسم المؤهل training_a.items يرجع 101=2. اسم القاعدة والدور لم يتغيرا.</li>
+          <li>بعد COMMIT أو ROLLBACK يعود إعداد الجلسة A؛ تعود القراءة غير المؤهلة إلى 101=2. لم نغيّر صفوف الجداول.</li>
+          <li>في معاملة منفصلة، <code dir="ltr">SET</code> بدون LOCAL ثم COMMIT يبقى في الجلسة؛ items يرجع 101=9. القراءتان المؤهلتان تؤكدان أن الجدولين ما زالا مستقلين.</li>
+        </ol>
+      </details>
+      <p class="mt-3 leading-7">سجّل في <bdi dir="ltr"><code>docs/MIGRATION_STRATEGY.md</code></bdi> هوية الخدمة أولًا، ثم المخطط المستهدف ومسار البحث ونتيجة قراءة الجدول المقصود من نفس سياق الاتصال. الاسم المؤهل يقلل التباس الجدول، لكنه لا يثبت أن الخدمة صحيحة أو أن الدور مخوّل؛ لا تغيّر مسار البحث أو الصلاحيات في بيئة غير معتمدة. هذه تجربة اتصال واحد داخل الذاكرة، لا تفحص connection pool أو صلاحيات أدوار أو تزامن أو ترحيل خادم خارجي. لا تمرّر أسماء جداول من مدخلات المستخدم إلى تجميع SQL. عند تعذر التشغيل سجّل «لم يُنفّذ». مراجع: <a href="https://www.postgresql.org/docs/19/ddl-schemas.html" class="underline">PostgreSQL: المخططات ومسار البحث</a> · <a href="https://www.postgresql.org/docs/19/sql-set.html" class="underline">SET وSET LOCAL</a>.</p>
+      <!-- reader-example-return:postgres-schema-resolution-proof -->
+    </section>
+
     <section class="callout note my-6" aria-labelledby="migration-unique-local-lab">
       <h4 id="migration-unique-local-lab" class="text-lg font-black">جرّب قيدًا فريدًا على بيانات قديمة قبل اعتماد الترحيل</h4>
       <p class="mt-2 leading-7">افترض في عينة تدريبية من BorrowHub أنّ سياسة المشروع المعتمدة تطلب رقمًا تسلسليًا فريدًا لكل معدّة. في البيانات القديمة، سجلّا 101 و102 يحملان نفس الرقم DEMO-A. نجاح توليد ملف الترحيل لا يعني أن البيانات الموجودة ستقبل القيد الجديد.</p>
@@ -2535,7 +2622,7 @@ export const t13Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt', 'diagram'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 8,
+    codeSnippetCount: 9,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic39PostgreSqlHtml),
     htmlContent: topic39PostgreSqlHtml,
