@@ -275,6 +275,57 @@ for (const [name, raw, expected] of cases) {
     <!-- reader-example-return:ts-status-map-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="ts-object-projection-proof">
+    <h4 id="ts-object-projection-proof" class="text-lg font-black">مختبر TypeScript: النوع يذكر حقلين، ليش JSON فيه ثلاثة؟</h4>
+    <p class="mt-2 leading-7">في شاشة تدريبية نفترض بطاقة تحتاج <bdi dir="ltr">id</bdi> و<bdi dir="ltr">name</bdi> فقط. عند إسناد متغير يحوي هذين الحقلين وحقلًا إضافيًا لنوع البطاقة، قد يقبل المترجم الإسناد لأن شكل المتغير يلبّي المطلوب. هذا التوافق البنيوي <bdi dir="ltr">(structural typing)</bdi> لا يحذف الخصائص من الكائن أثناء التشغيل. كذلك <bdi dir="ltr"><code>satisfies</code></bdi> يتحقق من التوافق دون أن ينسخ أو يصفّي الكائن.</p>
+    <p class="mt-2 leading-7">نقارن ثلاثة أساليب: إسناد بنوع أضيق، تحقق satisfies، وإنشاء كائن جديد بالحقول المطلوبة صراحةً. ثم نحول كل واحد إلى نص JSON ونقارن النص كاملًا. الحقل الإضافي والقيم مصطنعة بالكامل، لا أسرار أو بيانات مستخدمين ولا متطلبات جديدة لـ BorrowHub. انسخ إلى <bdi dir="ltr"><code>card_projection_lab.ts</code></bdi> في مجلد تدريب مستقل فيه TypeScript وNode.js مثبتان محليًا. استخدم مجلد إخراج جديد في كل محاولة، وشغّل Node فقط إذا نجح المترجم.</p>
+    <pre dir="ltr" class="whitespace-pre-wrap break-words text-left text-xs leading-6">npx --no-install tsc --strict --target ES2022 --module commonjs --skipLibCheck --noEmitOnError --outDir out-projection card_projection_lab.ts
+node out-projection/card_projection_lab.js</pre>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">TypeScript · card_projection_lab.ts</span><button class="copy-btn" type="button" aria-label="نسخ مختبر حقول كائن TypeScript">نسخ الكود</button></div>
+      <pre class="code-content"><code>type Card = { id: string; name: string };
+const full = { id: "BH-01", name: "Meter", internalNote: "TRAINING-ONLY" };
+
+// Structural compatibility does not remove other own properties.
+const annotated: Card = full;
+const checked = full satisfies Card;
+const explicit: Card = { id: full.id, name: full.name };
+
+// In a separate copy, uncomment to see the excess-property diagnostic.
+// const direct: Card = { id: "BH-01", name: "Meter", internalNote: "TRAINING-ONLY" };
+
+if (annotated !== full || checked !== full || explicit === full) {
+  throw new Error("object identity");
+}
+console.log("annotated and satisfies refer to original: true");
+
+const fullJson = '{"id":"BH-01","name":"Meter","internalNote":"TRAINING-ONLY"}';
+const cardJson = '{"id":"BH-01","name":"Meter"}';
+const cases: [string, Card, string][] = [
+  ["annotated", annotated, fullJson],
+  ["satisfies", checked, fullJson],
+  ["projected", explicit, cardJson],
+];
+for (const [label, value, expected] of cases) {
+  const actual = JSON.stringify(value);
+  if (actual !== expected) throw new Error(label + ": " + actual);
+  console.log(label + ": " + actual);
+}
+console.log("Synthetic objects only; API and permissions NOT RUN");</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف أي حقول تظهر في JSON رغم نجاح المترجم</summary>
+      <div class="grid gap-2 sm:grid-cols-2 mt-2 text-sm leading-7">
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>إسناد النوع وsatisfies</strong><p>كلاهما يشير للكائن الأصلي. JSON الفعلي يحتوي الحقول الثلاثة، ومنها <bdi dir="ltr">internalNote: TRAINING-ONLY</bdi> رغم أن Card يصف حقلين.</p></div>
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>كائن جديد بالحقول المحددة</strong><p>JSON يحتوي <bdi dir="ltr">id: BH-01</bdi> و<bdi dir="ltr">name: Meter</bdi> فقط؛ هوية الكائن مختلفة ولم تُحذف الخصائص من المصدر.</p></div>
+      </div>
+      <p class="mt-2 leading-7">افتح التعليق عن سطر <bdi dir="ltr"><code>const direct: Card = …</code></bdi> في نسخة مستقلة؛ يتوقع أن يرفض المترجم خاصية زائدة في object literal مكتوب مباشرة. لا تشغّل ملف إخراج قديم. في نسخة أخرى، أعد التعليق وغيّر تعريف <bdi dir="ltr">explicit</bdi> إلى <bdi dir="ltr"><code>const explicit: Card = { ...full };</code></bdi>. الترجمة تنجح لكن فحص JSON يفشل؛ الانتشار ينسخ الحقول الإضافية كذلك.</p>
+    </details>
+    <p class="mt-2 leading-7"><strong>سجّل دليلك:</strong> في <bdi dir="ltr"><code>docs/TYPESCRIPT_GUIDELINES.md</code></bdi> اكتب الحقول التي تحتاجها نقطة حدود واحدة ومصدرها. افصل بين توافق النوع وفحص جسم JSON الفعلي، وافحص أسماء الحقول وقيمها، لا عددها فقط. لا تعتمد على النوع أو إخفاء الحقل في واجهة لحماية معلومات حساسة: إذا وصل الحقل إلى المتصفح فقد وصل بالفعل، وتصفيته لاحقًا ليست دليل صلاحيات. هذا مختبر كائنات محلية فقط؛ لا يتحقق من صحة مدخل مجهول أو HTTP أو صلاحيات API أو تخزين.</p>
+    <a href="#ts-runtime-input-example" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">راجع فحص شكل البيانات الواردة</a>
+    <!-- reader-example-return:ts-object-projection-proof -->
+  </section>
+
   <div class="callout tip my-6"><p class="leading-7">المواضيع 30–32 تجهز عقود البيانات وأمثلة المكونات وخريطة التنسيق قبل إنشاء التطبيق. اكتب المسودات الآن؛ بعد تهيئة مشروع Next.js في الموضوع 33 انقلها إلى ملفات المشروع وشغّل فحص الأنواع والعرض. لا تفترض وجود npm scripts أو Tailwind مهيأ قبل ذلك.</p></div>
 
   <!-- 2. Converting ERD & Domain Model to TS Interfaces -->
@@ -1783,7 +1834,7 @@ export const t11Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 4,
+    codeSnippetCount: 5,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic30TypeScriptHtml),
     htmlContent: topic30TypeScriptHtml,

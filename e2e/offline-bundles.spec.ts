@@ -1868,6 +1868,11 @@ test.describe('production offline bundles', () => {
     await coverage.locator('summary').press('Enter');
     await expect(coverage).toContainText('constructor وtoString ما زالتا UNKNOWN');
     await expect(coverage.locator('pre code')).toContainText('satisfies Record<Status, string>');
+    const projection = fresh.getByRole('region', { name: 'مختبر TypeScript: النوع يذكر حقلين، ليش JSON فيه ثلاثة؟' });
+    await expect(projection.locator('pre.code-content code')).toContainText('const checked = full satisfies Card;');
+    await expect(projection.locator('pre.code-content code')).toContainText('Synthetic objects only; API and permissions NOT RUN');
+    await projection.locator('summary').press('Enter');
+    await expect(projection).toContainText('الانتشار ينسخ الحقول الإضافية كذلك');
 
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
