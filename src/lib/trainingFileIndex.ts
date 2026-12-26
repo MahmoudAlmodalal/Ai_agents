@@ -1,3 +1,4 @@
+import {PRODUCTION_CSV_GUIDE_PATH,PRODUCTION_CSV_GUIDE_TITLE,PRODUCTION_CSV_SAMPLE_RESOURCES} from '@/src/data/productionCsvSamples';
 // Compact, script-free shortcut index for the actual authored training files
 // placed in either ZIP. No learner snapshot or current-site URLs belong here.
 export const TRAINING_FILE_INDEX_PATH = 'resources/training-files.html';
@@ -37,7 +38,7 @@ function escape(value: string) {
 }
 function localHref(path: string) { return '../' + escape(path); }
 
-export function renderTrainingFileIndex(entries: readonly TrainingFileIndexEntry[], includeCourseIndex: boolean, supplementary: readonly SupplementalTrainingEntry[] = []) {
+export function renderTrainingFileIndex(entries: readonly TrainingFileIndexEntry[], includeCourseIndex: boolean, supplementary: readonly SupplementalTrainingEntry[] = [],includeProductionCsvSamples=false) {
   const availableGroups = TRAINING_FILE_GROUPS.flatMap(group => {
     const files = entries.filter(entry => entry.kind === group.id)
       .sort((a, b) => a.filename.localeCompare(b.filename, 'en') || a.path.localeCompare(b.path, 'en'));
@@ -78,6 +79,7 @@ ${includeCourseIndex ? '<a class="action" href="../index.html">ارجع لفهر
 <a class="action" href="./examples.html">افتح فهرس أمثلة وأقسام الشرح المرفقة</a>
 <a class="action" href="./rubric-worksheets.html">افتح فهرس أوراق دليل التقييم المرفقة</a>
 <a class="action" href="./prompt-documents.html">افتح فهرس وثائق البرومبتات المرفقة</a>
+${includeProductionCsvSamples?'<p><a class="action" href="'+localHref(PRODUCTION_CSV_GUIDE_PATH)+'">افتح '+PRODUCTION_CSV_GUIDE_TITLE+'</a> · ثلاث عينات بيانات خارج عدد الفهرس الأساسي: '+PRODUCTION_CSV_SAMPLE_RESOURCES.map(sample=>'<bdi dir="ltr" style="overflow-wrap:anywhere">'+escape(sample.filename)+'</bdi>').join(' · ')+'</p>':''}
 ${supplementary.length ? '<p><a class="action" href="#' + SUPPLEMENTAL_TRAINING_SECTION_ID + '">مصادر أمثلة إضافية (' + supplementary.length + ')</a> · قسم منفصل عن عدد ملفات الفهرس الأساسي.</p>' : ''}
 <nav id="training-file-groups" tabindex="-1" aria-label="أنواع ملفات التدريب المرفقة"><ul>${availableGroups.map(group => `<li><a class="action" href="#${group.id}">${group.title} (<bdi dir="ltr">${group.files.length}</bdi>)</a></li>`).join('\n')}</ul></nav>
 </header>

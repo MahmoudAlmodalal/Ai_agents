@@ -1876,3 +1876,17 @@ test('partial and empty ZIP example indexes never infer missing or duplicate aut
     }
   }
 });
+
+test('CSV input samples and guide remain separate from the seven labs and blank worksheets in an archive without Topic38',async()=>{
+  const {PRODUCTION_CSV_SAMPLES,PRODUCTION_CSV_GUIDE_PATH}=await import('@/src/data/productionCsvSamples');
+  const files=buildCourseMaterialsExportFiles(snapshot().generatedAt,[],[],[],[]);
+  for(const sample of PRODUCTION_CSV_SAMPLES)assert.equal(readTextFile(files,sample.path),sample.contents);
+  const guide=readTextFile(files,PRODUCTION_CSV_GUIDE_PATH);
+  assert.doesNotMatch(guide,/href="[^"]*python-backend-foundation\/lesson.html/);
+  assert.match(guide,/الموضوع 38 غير مرفق/);
+  assert.match(guide,/\.\.\/production-worksheets\/release-checklist.md/);
+  assert.doesNotMatch(readTextFile(files,'resources/production-worksheets/release-checklist.md'),/00017|HW-21/);
+  const manifest=JSON.parse(readTextFile(files,'resources/availability-manifest.json'));
+  assert.equal(manifest.includedProductionCsvSamples.length,3);
+  assert.equal(manifest.includedProductionSupplementLabs.length,7);
+});

@@ -1,3 +1,5 @@
+import { PRODUCTION_CSV_GUIDE_PATH, PRODUCTION_CSV_GUIDE_TITLE, PRODUCTION_CSV_SAMPLES, PRODUCTION_CSV_SAMPLE_RESOURCES } from '@/src/data/productionCsvSamples';
+import { renderProductionCsvGuide } from './productionCsvGuide';
 import { rubricPrintSheet } from './rubricPrintSheet';
 import { rubricEvidenceWorksheet } from './rubricEvidenceWorksheet';
 import { RUBRIC_WORKSHEET_INDEX_PATH, rubricWorksheetEntryId, renderArchiveRubricWorksheetIndex } from './archiveRubricWorksheetIndex';
@@ -802,6 +804,8 @@ function buildCourseMaterialContents(
     files.push({ path: item.resource.path, contents: item.source });
   }
   files.push({ path: PRODUCTION_SUPPLEMENT_READER_PATH, contents: renderProductionSupplementReader(groups !== undefined) });
+  for(const sample of PRODUCTION_CSV_SAMPLES)files.push({path:sample.path,contents:sample.contents});
+  files.push({path:PRODUCTION_CSV_GUIDE_PATH,contents:renderProductionCsvGuide(groups!==undefined,topics.some(topic=>topic.slug==='python-backend-foundation'&&authoredHeadingSections(topic.htmlContent).some(([id])=>id==='python-csv-roundtrip-proof')))});
   for (const worksheet of productionWorksheetResources) {
     files.push({ path: worksheet.path, contents: PRODUCTION_WORKSHEET_TEXT[worksheet.lesson] });
   }
@@ -991,6 +995,8 @@ function buildCourseMaterialContents(
     includedProductionWorksheets: productionWorksheetResources,
     includedProductionSupplementLabs: PRODUCTION_SUPPLEMENT_READER_ENTRIES.map(({ resource }) => resource),
     includedProductionSupplementReader: PRODUCTION_SUPPLEMENT_READER_RESOURCE,
+    includedProductionCsvSamples: PRODUCTION_CSV_SAMPLE_RESOURCES,
+    productionCsvGuide: {path:PRODUCTION_CSV_GUIDE_PATH,scope:'synthetic-data-inputs-not-learner-evidence'},
     includedPortfolioEvidenceIndex: portfolioEvidenceResource,
     referenceTemplates: templateAvailability,
     learnerProjectOutputsNotIncluded: uniqueUnavailableLearnerOutputs(topics, prompts),
@@ -1046,7 +1052,7 @@ function buildCourseMaterialContents(
       ? [{ kind: 'supplemental-examples' as const, filename: file.filename, path, label: topicLabel(file.slug), explanation: reader }]
       : [];
   });
-  files.push({ path: TRAINING_FILE_INDEX_PATH, contents: renderTrainingFileIndex(directoryEntries, groups !== undefined, supplementalDirectory) });
+  files.push({ path: TRAINING_FILE_INDEX_PATH, contents: renderTrainingFileIndex(directoryEntries, groups !== undefined, supplementalDirectory, true) });
   files.push({ path: PROMPT_DOCUMENT_INDEX_PATH, contents: renderArchivePromptDocuments(prompts, topics, groups !== undefined) });
   files.push({ path: RUBRIC_WORKSHEET_INDEX_PATH, contents: renderArchiveRubricWorksheetIndex(rubricEvidenceWorksheets, topics, groups !== undefined, rubricPrintWorksheets) });
   const authoredExamples = exampleDirectory(topics);
@@ -1266,6 +1272,7 @@ ${productionWorksheetResources.map(item => `<details>
 <aside aria-label="ملفات التدريب منفصلة عن قوالب المحاضرات">
 <p>إذا بدك كود تدريب فعلي بدل قالب فارغ، انتقل للفهرس المستقل.</p>
 <a class="back-link" href="#${ARCHIVE_PRODUCTION_SUPPLEMENT_ID}">افتح مختبرات الإنتاج الإضافية السبعة</a>
+<a class="back-link" href="./${PRODUCTION_CSV_GUIDE_PATH}">افتح ${PRODUCTION_CSV_GUIDE_TITLE}</a>
 </aside>
 <aside aria-labelledby="portfolio-evidence-index">
 <h3 id="portfolio-evidence-index">فهرس أدلة ملف الإنجاز</h3>
@@ -1478,6 +1485,7 @@ export function buildCourseMaterialsExportFiles(
         '- سجل المختبر الفارغ المشترك للتدريب الأساسي والإضافي في ' + localLabLogResource.path + '؛ سجّل المرصود مستقلًا عن دليل مشروعك.',
         '- دليل قراءة الكود والمخرجات المتوقعة للمختبرات السبعة: `' + PRODUCTION_SUPPLEMENT_READER_PATH + '`. افتحه بعد فك الضغط؛ لا يتطلب الاتصال أو JavaScript، وليس نسخة من المحاضرات التفاعلية.',
         ...supplementReadmeLines,
+        '- عينات بيانات CSV الاصطناعية الثلاث للمحاضرة 18 مع دليل مقارنة محلي: `' + PRODUCTION_CSV_GUIDE_PATH + '`. منفصلة عن ملفات المختبرات والقوالب ودليل مشروعك.',
         '- فهرس أدلة ملف الإنجاز الفارغ ملف منفصل في ' + portfolioEvidenceResource.path + '، ويمكن فتحه من الفهرس قرب القوالب السبعة.',
         ...(availability.includedLocalLabExamples.length ? ['- فهرس مختبرات التشغيل المحلي يوصلك للكود داخل الدروس المرفقة. ' + (availability.includedStandaloneBrowserLabs.length || availability.includedStandalonePythonLabs.length || availability.includedStandaloneNodeLabs.length || availability.includedStandaloneBashLabs.length || availability.includedStandaloneFrameworkLabs.length || availability.includedStandaloneComposeLabs.length || availability.includedBuildLabSourcePacks.length ? [
           availability.includedStandaloneBrowserLabs.length ? `توجد ${availability.includedStandaloneBrowserLabs.length} ملفات HTML تدريبية مستقلة في مجلدات labs داخل الدروس؛ افتحها يدويًا بعد قراءة التعليمات.` : '',
@@ -1568,6 +1576,7 @@ export function buildLearningExportFiles(
       '- افتح `learner-data/activity-summary.md` لمراجعة ملخّص النشاط. تفاصيل السجلات وحالة قراءتها في `learner-data/records.json`؛ راجعها قبل مشاركة أي دليل.',
       '- ممكن تلاقي نص التخصيص نفسه في `prompts/customized/` وداخل `learner-data/records.json`. حذف ملف النص لا يزيله من السجلات. لمشاركة مواد الدورة، نزّل حزمة مواد المسار فقط من لوحة تعلّمي. لمشاركة دليل شغلك، افصل الملف المصرّح به وراجعه بدل إرسال الحزمة الخاصة.',
       ...supplementReadmeLines,
+      '- عينات بيانات CSV الاصطناعية الثلاث للمحاضرة 18 مع دليل مقارنة محلي: `' + PRODUCTION_CSV_GUIDE_PATH + '`. منفصلة عن ملفات المختبرات والقوالب ودليل مشروعك.',
       '- بطاقة خطوتي الجاية (فارغة) في `' + COURSE_NEXT_ACTION_RESOURCE.path + '`؛ شرحها في `' + draftReaderPath + '#' + COURSE_NEXT_ACTION_READER_ID + '` وملفها في فهرس أسماء التدريب. لا تستعيد سجلاتك.',
       '- سجل المختبر الفارغ المشترك للتدريب الأساسي والإضافي في ' + localLabLogResource.path + '؛ سجّل المرصود مستقلًا عن دليل مشروعك.',
       '- دليل قراءة مختبرات الإنتاج السبعة: `' + PRODUCTION_SUPPLEMENT_READER_PATH + '`. فيه الكود والمخرجات المتوقعة فقط وفهرس داخلي، بدون سجلاتك أو تخصيصاتك. افتحه بلا شبكة بعد فك الضغط.',

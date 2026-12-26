@@ -1,3 +1,4 @@
+import {PRODUCTION_CSV_ID_SAMPLE,PRODUCTION_CSV_LF_SAMPLE,PRODUCTION_CSV_MULTILINE_SAMPLE} from '@/src/data/productionCsvSamples';
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import Link from 'next/link';
 import { PRODUCTION_ROLLBACK_LAB_ID } from '@/src/data/productionSupplement';
@@ -42,9 +43,9 @@ const cases = [
 ] as const;
 
 const observedBuildId = 'release-observed-build';
-const sampleCsv = 'assignment_id,title\r\n00017,واجب المختبر\r\n17,واجب القراءة\r\n';
-const lfSampleCsv = sampleCsv.replaceAll('\r\n', '\n');
-const multilineCsv = 'assignment_id,note\r\nHW-21,"راجع المسودة, ثم أكمل\r\nالفقرة الثانية"\r\nHW-22,تمت المراجعة\r\n';
+const sampleCsv = PRODUCTION_CSV_ID_SAMPLE.contents;
+const lfSampleCsv = PRODUCTION_CSV_LF_SAMPLE.contents;
+const multilineCsv = PRODUCTION_CSV_MULTILINE_SAMPLE.contents;
 const decisionCaseGroups = [
   {
     id: 'candidate',
@@ -396,7 +397,7 @@ export function ReleaseDecisionPractice() {
           <pre dir="ltr" tabIndex={0} aria-label="عينة CSV بحقل ممتد على سطرين" className="my-2 max-w-full overflow-x-auto rounded-lg border border-[var(--border-color)] p-2 text-start text-xs"><code>{multilineCsv.replace(/\r\n/g, '\n')}</code></pre>
           <p>افحص بالبرنامج المطلوب إن الملف يطلع بسجلّين وعمودين، وإن قيمة <bdi dir="ltr">HW-21</bdi> احتفظت بالفاصلة والسطرين. العدّ حسب أسطر الملف أو تقسيم كل سطر عند كل فاصلة ما بكفي. إذا عدد السجلات طابق بس الملاحظة مبتورة، فحص المحتوى ما نجح. استيراد العينة في برنامجك لم يُفحص هون.</p>
           <div className={styles.evidenceSheetActions}>
-            <a href={`data:text/csv;charset=utf-8,${encodeURIComponent(multilineCsv)}`} download="assignment-multiline-sample.csv" className={styles.secondary}>نزّل عينة الحقل الممتد</a>
+            <a href={`data:text/csv;charset=utf-8,${encodeURIComponent(multilineCsv)}`} download={PRODUCTION_CSV_MULTILINE_SAMPLE.filename} className={styles.secondary}>نزّل عينة الحقل الممتد</a>
             <a href={`#${RELEASE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق السجلات والحقول</a>
           </div>
         </details>
@@ -420,8 +421,8 @@ export function ReleaseDecisionPractice() {
           </dl>
           <p>مختبر Python في الموضوع 38 يشرح طريقة قراءة CSV بالأسماء النصية والحقول متعددة الأسطر بعينة أخرى في الذاكرة. لا تفترض أن تشغيله فحص هذين الملفين؛ افحصهما هما أيضًا إذا استخدمتهما في دليلك.</p>
           <div className={styles.evidenceSheetActions}>
-            <a href={`data:text/csv;charset=utf-8,${encodeURIComponent(sampleCsv)}`} download="assignment-id-sample.csv" className={styles.secondary}>نزّل عينة CSV للتجربة</a>
-            <a href={`data:text/csv;charset=utf-8,${encodeURIComponent(lfSampleCsv)}`} download="assignment-id-lf-sample.csv" className={styles.secondary}>نزّل العينة بنهايات LF</a>
+            <a href={`data:text/csv;charset=utf-8,${encodeURIComponent(sampleCsv)}`} download={PRODUCTION_CSV_ID_SAMPLE.filename} className={styles.secondary}>نزّل عينة CSV للتجربة</a>
+            <a href={`data:text/csv;charset=utf-8,${encodeURIComponent(lfSampleCsv)}`} download={PRODUCTION_CSV_LF_SAMPLE.filename} className={styles.secondary}>نزّل العينة بنهايات LF</a>
             <a href="/learn/python-backend-foundation#python-csv-roundtrip-proof" className={styles.secondary}>افتح مختبر Python لقراءة CSV في الموضوع 38</a>
             <a href={`#${RELEASE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق مقارنة الملف والقيم</a>
           </div>
