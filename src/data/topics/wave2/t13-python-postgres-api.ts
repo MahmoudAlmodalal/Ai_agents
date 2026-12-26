@@ -373,6 +373,97 @@ print("Synthetic strings only; database collation and API NOT RUN")</code></pre>
     <!-- reader-example-return:python-unicode-search-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="python-csv-roundtrip-proof">
+    <h4 id="python-csv-roundtrip-proof" class="text-lg font-black">مختبر Python: ملف CSV فيه أربعة أسطر، قديش فيه سجلات؟</h4>
+    <p class="mt-2 leading-7">نفترض تصديرًا تدريبيًا لسجلّي ملاحظات من مشروع BorrowHub. المعرّف حقل نصي، والملاحظة تقبل الفاصلة وعلامة الاقتباس وكسر السطر والنص العربي أو النص الفارغ. حسب عقد هذه العينة الأعمدة <bdi dir="ltr"><code>id,note</code></bdi> بالترتيب، المعرّف غير فارغ وفريد، والترميز UTF-8. قيمة الملاحظة الفارغة نص فارغ وليست قيمة مجهولة أو حقلًا ناقصًا. لو مشروعك يميّز بينهما، لازم توثّق كيف يمثل الفرق.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> كم سجلًا يقرأ تقسيم الملف إلى أسطر ثم تقسيم كل سطر عند الفاصلة؟ وهل نجاح عدد السجلات والأعمدة يكفي للحكم إن الملاحظة بالمعرّف <bdi dir="ltr">00017</bdi> بقيت كما هي؟</p>
+    <p class="mt-2 leading-7">انسخ المثال إلى <bdi dir="ltr"><code>csv_roundtrip_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python csv_roundtrip_lab.py</code></bdi> (Python 3.11+ دون <bdi dir="ltr">-O</bdi>). نولّد البايتات في الذاكرة باستخدام مكتبة Python القياسية csv، ونقرأها بالترميز المحدد مع <bdi dir="ltr"><code>newline=""</code></bdi> حتى يتولى القارئ معالجة نهايات الأسطر. لا نقرأ ملفات جهازك ولا نكتب قاعدة بيانات. القارئ يتحقق من قواعد CSV التي تستخدمها المكتبة، ثم من رأس/شكل/معرّف السجل وفق عقد التدريب.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · csv_roundtrip_lab.py · UTF-8 / CSV</span><button class="copy-btn" type="button" aria-label="نسخ مختبر قراءة CSV">نسخ الكود</button></div>
+      <pre class="code-content"><code>import csv
+from io import StringIO
+
+HEADER = ["id", "note"]
+ROWS = [
+    ["00017", 'راجع, "القيمة"\\nسطر ثانٍ'],
+    ["17", ""],
+]
+
+def encode(rows):
+    out = StringIO(newline="")
+    writer = csv.writer(out, lineterminator="\\r\\n")
+    writer.writerow(HEADER)
+    writer.writerows(rows)
+    return out.getvalue().encode("utf-8")
+
+def decode(payload):
+    text = payload.decode("utf-8", errors="strict")
+    reader = csv.reader(StringIO(text, newline=""), strict=True)
+    if next(reader, None) != HEADER:
+        raise ValueError("header")
+    rows = list(reader)
+    if any(len(row) != len(HEADER) for row in rows):
+        raise ValueError("column count")
+    ids = [row[0] for row in rows]
+    if not all(ids) or len(set(ids)) != len(ids):
+        raise ValueError("id")
+    return rows
+
+payload = encode(ROWS)
+physical = payload.decode("utf-8").splitlines()
+naive = [line.split(",") for line in physical[1:]]
+assert len(physical) == 4 and len(naive) == 3
+assert len(naive[0]) == 3
+print("physical lines=4; naive records=3, first width=3")
+
+parsed = decode(payload)
+assert parsed == ROWS, "exact values"
+assert len(parsed) == 2 and all(len(row) == 2 for row in parsed)
+assert [row[0] for row in parsed] == ["00017", "17"]
+assert int(parsed[0][0]) == int(parsed[1][0])
+assert parsed[0][1].count("\\n") == 1 and parsed[1][1] == ""
+print("CSV records=2, columns=2; exact Arabic/quote/newline/empty")
+print("IDs: 00017 and 17 distinct as text")
+
+# Shape alone cannot confirm the expected content.
+truncated = [["00017", 'راجع, "القيمة"'], ["17", ""]]
+same_shape = decode(encode(truncated))
+assert len(same_shape) == len(parsed)
+assert [len(row) for row in same_shape] == [2, 2]
+assert same_shape != parsed, "content mismatch"
+print("same record/column counts, truncated note: content mismatch")
+
+for label, invalid in [
+    ("duplicate header", b"id,id\\r\\n00017,x\\r\\n"),
+    ("short row", b"id,note\\r\\n00017\\r\\n"),
+    ("extra column", b"id,note\\r\\n00017,x,y\\r\\n"),
+    ("duplicate id", b"id,note\\r\\n17,x\\r\\n17,y\\r\\n"),
+    ("unclosed quote", b'id,note\\r\\n00017,"open\\r\\n'),
+    ("invalid UTF-8", b"id,note\\r\\n17,\\xff\\r\\n"),
+]:
+    try:
+        decode(invalid)
+    except (ValueError, csv.Error):
+        print(label + ": rejected")
+    else:
+        raise AssertionError("accepted invalid: " + label)
+
+assert decode(payload) == ROWS
+print("Original bytes retained; spreadsheet, database and API NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف عدد السجلات ومعنى الحقول الأصلية</summary>
+      <ul class="mt-2 list-disc ps-5 space-y-2 text-sm leading-7">
+        <li><strong>التقسيم الخام:</strong> 4 أسطر مرئية (منها الرأس)، فيحسب 3 سجلات بدل 2، ويقسم أول سطر بيانات إلى 3 أعمدة بدل 2. الملاحظة تمتد على سطرين لكن هي حقل واحد.</li>
+        <li><strong>قارئ CSV:</strong> سجلان، عمودان لكل سجل، والمعرّفان <bdi dir="ltr">00017</bdi> و<bdi dir="ltr">17</bdi> يبقيان نصّين مختلفين. قيمة الملاحظة العربية وعلامتا الاقتباس والفاصلة والسطر الجديد والنص الفارغ تطابق الأصل. تحويل المعرّفين إلى int يزيل الفرق بينهما.</li>
+        <li><strong>شكل صحيح، محتوى مختلف:</strong> نولّد عينة بنفس عدد السجلات والأعمدة لكن نحذف السطر الثاني من الملاحظة. القارئ يقبل الشكل، بينما مقارنة القيمة بالمعرّف تفشل؛ ما نعتبر التصدير مطابقًا من العدّ وحده.</li>
+        <li><strong>مدخلات غير مقبولة:</strong> رأس مكرر، حقل ناقص، حقل إضافي، معرّف مكرر، اقتباس غير مغلق، أو UTF-8 غير صالح. يُرفض كل مدخل في هذا المختبر، ولا يُستبدل النص غير القابل للفك بعلامات استفهام. هذا عقد مصطنع محدود وليس محللًا أمنيًا لجميع ملفات CSV.</li>
+      </ul>
+    </details>
+    <p class="mt-2 leading-7">في مشروعك وثّق في <bdi dir="ltr"><code>docs/API_CONTRACTS.md</code></bdi> أو وثيقة التصدير الرأس والترميز والفاصل ونوع المعرّف ومعنى النص الفارغ، ثم افحص بايتات التصدير الفعلي وقارئه المطلوب. حتى لو نجح قارئ Python، فتح الملف في برنامج جداول قد يغيّر عرض المعرّف أو يفسر الخلايا بطريقة مختلفة؛ لم نفحص برنامج جداول أو معادلات الخلايا أو كتابة ملف فعلي أو استيراد قاعدة بيانات أو عقد API. سجّل كل فحص منفصلًا أو «لم يُنفّذ». مثال قابل للنسخ، ليس ملف تنزيل مستقلًا. <a href="/learn/production/18#release-csv-id-preview" class="inline-flex min-h-[44px] items-center font-bold underline">راجع قرار الإصدار وفحص CSV في محاضرة 18 عند الاتصال</a>.</p>
+    <!-- reader-example-return:python-csv-roundtrip-proof -->
+  </section>
+
   <!-- 2. Virtual Environments & Dependency Management -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">2. البيئة الافتراضية المعزولة وإدارة الاعتماديات</h3>
@@ -2138,7 +2229,7 @@ export const t13Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt', 'diagram'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 6,
+    codeSnippetCount: 7,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic38PythonHtml),
     htmlContent: topic38PythonHtml,

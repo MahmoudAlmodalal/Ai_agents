@@ -48,6 +48,7 @@ export const TOPIC_DRAFTS_GROUP_B_13: Record<string, TopicDraft> = {
       { id: 'example', heading: 'مثال محلول: هيكل مفاهيمي محايد للإطار', body: 'قبل اختيار Django أو FastAPI، وثق مسؤوليات الإعداد والمنطق والاختبارات من دون إنشاء ملفات إطار بعينه. هذا رسم مفاهيمي؛ لا تنشئ app/config.py أو main.py أو مسارات framework حتى يسجل قرار الإطار في الموضوع 41 أو 42. Type hints توضح التواقيع لكنها لا تتحقق وحدها من كل طلب خارجي.' },
       { id: 'quantity-evidence-to-rubric', heading: QUANTITY_RUBRIC_BRIDGE.heading, body: QUANTITY_RUBRIC_BRIDGE.paragraphs.join('\n\n') },
       { id: 'decimal-policy', heading: 'دقة القياس وسياسة التقريب', body: 'في مثال قياس تدريبي، Decimal من النص يحافظ على القيمة العشرية الأصلية ضمن دقة الحساب المحددة، بينما 0.1 + 0.2 باستخدام float لا تساوي 0.3 في هذه المقارنة. قياسان 1.005 kg يعطيان 2.02 عند تقريب السطرين أولًا و2.01 عند جمع المصدر أولًا بنفس ROUND_HALF_UP. وثّق النوع والوحدة وحدود الإدخال والتخزين والعرض وطريقة وموضع التقريب؛ لا تعتمد قاعدة المثال تلقائيًا. لا يثبت المختبر دقة جهاز القياس أو HTTP أو قاعدة بيانات أو التقرير. في مختبر الأسماء العربية، NFC يطابق التمثيلين المتكافئين لنفس الاسم دون دمج السجلين أو تغيير الأصل؛ البحث الحرفي بالمعرّف مستقل، وقد يدمج NFKC معرفين مختلفين في العينة. سياسة المطابقة والتطبيع تحتاج قرارًا خاصًا بكل حقل، ولا يثبت المثال collation أو API.' },
+      { id: 'csv-roundtrip', heading: 'فحص محتوى CSV وليس عدد الأسطر فقط', body: 'في تجربة Python ببايتات UTF-8 اصطناعية في الذاكرة، أربعة أسطر مرئية لا تعني ثلاثة سجلات: قارئ CSV يستعيد سجلين وعمودين مع المعرّفين النصيين 00017 و17 والملاحظة العربية والفاصلة والاقتباس والسطر الجديد والنص الفارغ. عينة مبتورة بنفس الأعداد تفشل مطابقة المحتوى؛ يرفض العقد المحدود الرأس غير الصحيح والأعمدة الناقصة/الإضافية والمعرّف المكرر والاقتباس غير المغلق والترميز غير الصالح. لم نختبر برنامج الجداول أو API أو قاعدة بيانات أو ملف مشروع.' },
       { id: 'phase-plan', heading: 'خطّة قبل التنفيذ', body: 'إذا اخترت Django، وحّد ترتيب المراحل بين مراجعة الدرس والبرومبت المولّد. قبل تنفيذ الرحلات، وثّق عقود API المطلوبة للواجهة وحدد المسار والطلب والاستجابة والخطأ والصلاحية، وسجّل أي عقد غير معلوم كسؤال. لا تكتب كود المرحلة قبل اعتماد الخطة.' },
       { id: 'exercise', heading: 'برومبت تأسيس وتسليم', body: 'برومبت: «افحص نسخة Python وملفات المشروع، وجهز هيكلاً صغيراً وإعداداً يتحقق من المتغيرات. لا تعرض الأسرار ولا تختَر إطاراً خارج القرار». الناتج يهيئ PostgreSQL.' },
     ],
@@ -127,6 +128,6 @@ export const TOPIC_DRAFTS_GROUP_B_13: Record<string, TopicDraft> = {
 export const LEARNING_CONTENT_GROUP_B_13: Record<string, TopicLearningContent> =
   buildGroupB(TOPIC_DRAFTS_GROUP_B_13, QUESTION_IDS_GROUP_B_13, VIDEO_CANDIDATES_GROUP_B_13);
 
-LEARNING_CONTENT_GROUP_B_13['python-backend-foundation'].contentVersion = 8;
+LEARNING_CONTENT_GROUP_B_13['python-backend-foundation'].contentVersion = 9;
 LEARNING_CONTENT_GROUP_B_13['postgresql-database-setup'].contentVersion = 8;
 LEARNING_CONTENT_GROUP_B_13['backend-architecture-api-contracts'].contentVersion = 11;
