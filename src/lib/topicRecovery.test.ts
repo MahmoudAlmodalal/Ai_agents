@@ -218,7 +218,7 @@ test('exact project output filenames return every authored match but not guessed
   const { matchRecoveryOutputFile } = await import('./topicRecovery');
   const catalog = getAllTopics().map(({ slug, title, number, outputs }) => ({ slug, title, number, outputs }));
   for (const query of ['TEST_RESULTS.md', '«docs/TEST_RESULTS.MD»،']) {
-    assert.deepEqual(matchRecoveryOutputFile(query,catalog)?.map(result=>[result.topic.number,result.filename,result.href]),[
+    assert.deepEqual(matchRecoveryOutputFile(query,catalog)?.map(result=>[result.topic.number,result.filenames[0],result.href]),[
       ['46','docs/TEST_RESULTS.md','/learn/full-stack-journey-testing#reader-outputs'],
       ['56','docs/TEST_RESULTS.md','/learn/project-handoff-package#reader-outputs'],
     ]);
@@ -230,4 +230,18 @@ test('exact project output filenames return every authored match but not guessed
   assert.deepEqual(matchRecoveryOutputFile('never-published.md',catalog),[]);
   assert.equal(matchRecoveryOutputFile('https://example.invalid/docs/README.md',catalog),null);
   assert.equal(matchRecoveryOutputFile('درس ٤٠',catalog),null);
+});
+
+test('recovery uses exact shared project file paths with one navigation link per topic', async () => {
+  const { matchRecoveryOutputFile } = await import('./topicRecovery');
+  const { getAllTopics } = await import('./topicRegistry');
+  const catalog = getAllTopics();
+  const hits = (query:string) => matchRecoveryOutputFile(query,catalog)?.map(result=>[result.topic.number,result.filenames,result.href]);
+  assert.deepEqual(hits('Dockerfile'),[['50',['backend/Dockerfile','frontend/Dockerfile'],'/learn/docker-container-workflow#reader-outputs']]);
+  assert.deepEqual(hits('frontend/Dockerfile'),[['50',['frontend/Dockerfile'],'/learn/docker-container-workflow#reader-outputs']]);
+  assert.deepEqual(hits('docs/database.dbml'),[['15',['docs/database.dbml'],'/learn/dbml-dbdiagram-io#reader-outputs']]);
+  assert.deepEqual(hits('settings.py'),[['41',['backend/config/settings.py'],'/learn/django-backend#reader-outputs']]);
+  assert.deepEqual(hits('.env.example')?.map(x=>x[0]),['24','38']);
+  for(const query of ['models.py','other/settings.py','quantity_lab.py','broken.mmd','nonexistent.py'])assert.deepEqual(hits(query),[],query);
+  for(const query of ['http://example.invalid/docs/database.dbml','../backend/config/settings.py','backend/apps/*/models.py','محاضرة ٢٠'])assert.equal(hits(query),undefined,query);
 });

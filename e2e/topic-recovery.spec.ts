@@ -332,8 +332,15 @@ test('recovery keeps the same index links when search loads and when no match ap
   const indexes = page.getByRole('list', { name: 'فهارس استعادة روابط الدورة' });
   const stage = indexes.getByRole('link', { name: 'كل الدروس حسب المرحلة', exact: true });
   const search = page.getByRole('searchbox', { name: 'اسم الدرس أو رقمه', exact: true });
+  const expectedIndexHrefs = [
+    '/learn#learn-stage-index', '/learn#learn-local-labs', '/learn#learn-diagram-sources',
+    '/learn/rubric-worksheets', '/learn/production#lectures',
+    '/learn/production#production-supplement-directory', '/prompts#prompt-catalog',
+  ];
+  const hrefs = () => indexes.getByRole('link').evaluateAll(links => links.map(link => link.getAttribute('href')));
   try {
     await expect(search).toHaveCount(0);
+    await expect.poll(hrefs).toEqual(expectedIndexHrefs);
     await stage.focus();
     await expect(stage).toBeFocused();
   } finally {
@@ -347,7 +354,7 @@ test('recovery keeps the same index links when search loads and when no match ap
   await expect(search).toBeFocused();
   await expect(search).toHaveValue('missing-course-example-xyzzy');
   await expect(page.getByRole('status').filter({ hasText: 'لم نجد درسًا مطابقًا' })).toBeVisible();
-  await expect(indexes.getByRole('link')).toHaveCount(5);
+  await expect.poll(hrefs).toEqual(expectedIndexHrefs);
   expect((await stage.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   await stage.press('Enter');

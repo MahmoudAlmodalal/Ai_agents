@@ -8,6 +8,7 @@ import { Search } from 'lucide-react';
 import { PRODUCTION_SUPPLEMENT_DIRECTORY_PATH } from '@/src/data/productionSupplement';
 import { matchProductionSupplementFilename } from '@/src/utils/searchUtils';
 import { createLocalNavigationReturn, internalSameTabLink, restoreResultFocus } from '@/src/lib/localNavigationReturn';
+import { projectOutputName } from '@/src/lib/projectOutputFiles';
 import { PRODUCTION_LECTURE_INDEX_PATH } from '@/src/lib/productionAnchors';
 import { PROMPT_CATALOG_ID } from '@/src/lib/promptLibrarySections';
 import { matchCurrentRecoveryPath, matchLegacyLessonGroup, matchLegacyLessonRecovery, matchLocalLabRecovery, matchProductionRecoveryLecture, matchPromptRecovery, matchRecoveryTopics, matchRecoveryOutputFile, type RecoveryTopic, type RecoveryPrompt, type RecoveryLecture, type RecoveryAliases, type RecoveryGroups } from '@/src/lib/topicRecovery';
@@ -78,6 +79,8 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups, lectures
   const legacyLesson = !blankResource && !promptLookup && !lectureLookup && !supplementLookup && !labLookup ? matchLegacyLessonRecovery(query, aliases, topics) : null;
   const legacyGroup = !blankResource && !promptLookup && !lectureLookup && !supplementLookup && !labLookup && !legacyLesson ? matchLegacyLessonGroup(query, groups, topics) : null;
   const outputLookup = blankResource || promptLookup || lectureLookup || supplementLookup || labLookup || legacyLesson || legacyGroup ? null : matchRecoveryOutputFile(query, topics);
+  const markdownOutputQuery = projectOutputName(query)?.endsWith('.md');
+  const outputPathCount = outputLookup?.reduce((count, result) => count + result.filenames.length, 0) ?? 0;
   const results = blankResource || promptLookup || lectureLookup || supplementLookup || labLookup || outputLookup !== null ? [] : legacyLesson ? [legacyLesson] : legacyGroup?.matches ?? matchRecoveryTopics(query, topics);
   const showExamples = ready && Boolean(query.trim()) && !blankResource && !promptLookup && !lectureLookup && !supplementLookup && !labLookup && !legacyGroup && outputLookup === null && results.length === 0;
   const canExpand = !legacyGroup && results.length > MAX_SHOWN;
@@ -96,13 +99,13 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups, lectures
       : labLookup.topic ? 'هذا الموضوع موجود، لكن لا يوجد له مختبر مفهرس. تقدر تقرأ الدرس أو تختار مختبرًا من الفهرس.'
         : 'لا يوجد موضوع بهذا الرقم في المسار الأساسي. افتح فهرس المختبرات المتاحة.')
     : outputLookup !== null
-    ? (outputLookup.length ? `لقينا اسم الملف ضمن مخرجات ${outputLookup.length} موضوعًا. هاي مخرجات بتجهّزها في مشروعك، مش ملفات جاهزة للتنزيل؛ اختَر الدرس المناسب.` : 'لم نجد اسم ملف Markdown مطابقًا ضمن مخرجات الدروس. جرّب اسم الملف المعتمد أو راجع فهرس القوالب.')
+    ? (outputLookup.length ? `لقينا اسم الملف ضمن مخرجات ${outputLookup.length} موضوعًا.${outputPathCount > outputLookup.length ? ` (${outputPathCount} مسارات ملفات)` : ''} هاي مخرجات بتجهّزها في مشروعك، مش ملفات جاهزة للتنزيل؛ اختَر الدرس المناسب وراجع شروط المخرج.` : markdownOutputQuery ? 'لم نجد اسم ملف Markdown مطابقًا ضمن مخرجات الدروس. جرّب اسم الملف المعتمد أو راجع فهرس القوالب.' : 'لم نجد اسم ملف مطابقًا ضمن مخرجات الدروس. لا نتوقع وجوده من مسار عام بعلامة النجمة. لو تقصد ملف تدريب جاهز راجع فهرس ملفات التدريب.')
     : legacyLesson
     ? 'لقينا الدرس المنشور المقابل للرابط القديم. الرابط بيفتح الدرس من بدايته، بدون الجزء القديم من الرابط.'
     : legacyGroup
     ? 'هالرابط القديم كان يجمع أكثر من درس. اختَر من الدروس المنشورة أدناه؛ ما اخترنا واحدًا عنك.'
     : !query.trim()
-    ? 'ابحث بعنوان الدرس أو رقمه، أو اكتب مختبر ٥٢، أو الصق رابط الدرس أو المحاضرة أو البرومبت.'
+    ? 'ابحث بعنوان الدرس أو رقمه، أو اسم ملف مخرج (مثل docs/database.dbml)، أو اكتب مختبر ٥٢، أو الصق رابط الدرس أو المحاضرة أو البرومبت.'
     : canExpand
       ? expanded
         ? `نعرض كل الدروس المطابقة: ${results.length}.`
@@ -200,16 +203,16 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups, lectures
     </div>}
     {outputLookup !== null && <div className="mt-3 space-y-2">
       {outputLookup.length > 0 ? <ul className="space-y-2" aria-label="مخرجات الدروس المطابقة">
-        {outputLookup.map(({topic, filename, href}, index) => <li key={topic.slug} className="min-w-0">
+        {outputLookup.map(({topic, filenames, href}, index) => <li key={topic.slug} className="min-w-0">
           <Link ref={index === 0 ? firstResult : undefined} data-recovery-result onClick={rememberResult} href={href} prefetch={false}
             className={`flex min-h-[44px] min-w-0 flex-wrap items-center gap-x-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>
             <span className="basis-full min-w-0 break-words">افتح مخرجات الموضوع <bdi dir="ltr">{topic.number}</bdi>: {topic.title}</span>
-            <bdi dir="ltr" className="min-w-0 [overflow-wrap:anywhere] font-mono">{filename}</bdi>
+            {filenames.map(filename => <bdi key={filename} dir="ltr" className="basis-full min-w-0 [overflow-wrap:anywhere] font-mono">{filename}</bdi>)}
           </Link>
         </li>)}
-      </ul> : <Link ref={firstResult} data-recovery-result onClick={rememberResult} href="/templates#project-drafts-file-index" prefetch={false}
-        className={`inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>افتح فهرس أسماء المسودات والقوالب</Link>}
-      <p className="text-xs leading-6 text-[var(--text-muted)]">لملفات التدريب الجاهزة للتنزيل، افتح <Link data-recovery-result onClick={rememberResult} href="/learn/training-files" prefetch={false} className={`inline-flex min-h-[44px] items-center rounded-lg px-1 font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>فهرس ملفات التدريب</Link>.</p>
+      </ul> : markdownOutputQuery ? <Link ref={firstResult} data-recovery-result onClick={rememberResult} href="/templates#project-drafts-file-index" prefetch={false}
+        className={`inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>افتح فهرس أسماء المسودات والقوالب</Link> : null}
+      <p className="text-xs leading-6 text-[var(--text-muted)]">لملفات التدريب الجاهزة للتنزيل، افتح <Link ref={!outputLookup.length && !markdownOutputQuery ? firstResult : undefined} data-recovery-result onClick={rememberResult} href="/learn/training-files" prefetch={false} className={`inline-flex min-h-[44px] items-center rounded-lg px-1 font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>فهرس ملفات التدريب</Link>.</p>
     </div>}
     {legacyGroup && <p className="mt-3 text-sm leading-7 text-[var(--text-muted)]">
       العنوان القديم: <bdi dir="auto" className="font-bold">{legacyGroup.title}</bdi>

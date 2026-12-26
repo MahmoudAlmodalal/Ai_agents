@@ -1,4 +1,5 @@
-import { matchDiagramDownloadFilename, matchLabDownloadFilename, matchingMarkdownOutput, normalizePastedFilename, normalizeTechnicalSearch, normalizeTopicNumber, parseProductionLectureNumber, parseLocalLabNumberQuery, parseTopicNumberQuery } from '@/src/utils/searchUtils';
+import { matchDiagramDownloadFilename, matchLabDownloadFilename, normalizeTechnicalSearch, normalizeTopicNumber, parseProductionLectureNumber, parseLocalLabNumberQuery, parseTopicNumberQuery } from '@/src/utils/searchUtils';
+import { matchingProjectOutputPaths, projectOutputName } from './projectOutputFiles';
 
 export type RecoveryTopic = { slug: string; title: string; number: string; outputs?: readonly string[]; rubricWorksheetFilename?: string; rubricPrintFilename?: string; localLabAnchor?: string; diagramSourceAnchor?: string; labDownloadFilename?: string; diagramDownloadFiles?: readonly { filename: string; anchor: string }[] };
 export type RecoveryPrompt = Pick<RecoveryTopic, 'slug' | 'title'>;
@@ -6,13 +7,13 @@ export type RecoveryLecture = { number: string; title: string; href: string };
 
 /** Exact authored output names are distinct from downloadable training files.
  * Return all matching lessons, not a guessed "best" one, and preserve the
- * original authored filename. An unknown explicit Markdown name yields []. */
+ * original authored paths. An unknown explicit supported name yields []. */
 export function matchRecoveryOutputFile(input: string, topics: readonly RecoveryTopic[]) {
-  const name = normalizePastedFilename(input);
-  if (!name?.endsWith('.md')) return null;
+  const name = projectOutputName(input);
+  if (!name) return null;
   return topics.flatMap(topic => {
-    const filename = matchingMarkdownOutput(name, topic.outputs ?? []);
-    return filename ? [{ topic, filename, href: '/learn/' + topic.slug + '#reader-outputs' }] : [];
+    const filenames = matchingProjectOutputPaths(name, topic.outputs ?? []);
+    return filenames.length ? [{ topic, filenames, href: '/learn/' + topic.slug + '#reader-outputs' }] : [];
   });
 }
 
