@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { getTopicLearningContent } from '../src/lib/learningContent';
 
 test('the worktree brief displays literal XML and copies all scope boundaries verbatim', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
@@ -50,7 +51,7 @@ test('the native skill note distinguishes its local commit from review and remot
     const source = note.getByRole('link', { name: 'راجع تعريف المهارة الأصلي' });
     await expect(source).toHaveAttribute('href', 'https://github.com/mattpocock/skills/blob/main/skills/engineering/implement/SKILL.md');
     expect((await source.boundingBox())?.height).toBeGreaterThanOrEqual(44);
-    await expect(page.locator('[data-offline-content-version]')).toHaveAttribute('data-offline-content-version', '8');
+    await expect(page.locator('[data-offline-content-version]')).toHaveAttribute('data-offline-content-version', String(getTopicLearningContent('agent-skills')!.contentVersion));
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();
@@ -79,7 +80,7 @@ test('the native specification note separates draft-only work from a configured 
     await page.keyboard.press('Tab');
     await expect(tracker).toBeFocused();
     for (const source of [skill, tracker]) expect((await source.boundingBox())?.height).toBeGreaterThanOrEqual(44);
-    await expect(page.locator('[data-offline-content-version]')).toHaveAttribute('data-offline-content-version', '8');
+    await expect(page.locator('[data-offline-content-version]')).toHaveAttribute('data-offline-content-version', String(getTopicLearningContent('agent-skills')!.contentVersion));
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();

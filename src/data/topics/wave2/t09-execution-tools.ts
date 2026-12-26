@@ -1181,6 +1181,78 @@ print("Fixture bytes only; skill loaded and behavior NOT RUN")</code></pre>
       <!-- reader-example-return:skill-reference-fingerprint-proof -->
     </section>
 
+    <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="skill-trigger-matrix-proof">
+      <h4 id="skill-trigger-matrix-proof" class="text-lg font-black">مختبر وصف المهارة: اختبر متى تشتغل ومتى لا</h4>
+      <p class="mt-2 leading-7">لو وصف المهارة يقول «تُستخدم للواجهات»، مش كفاية نجرب طلبًا واحدًا فيه كلمة frontend وتظهر المهارة. لازم نختبر طلبات داخل النطاق، وخارجه، وحالات ملتبسة. في عينة <bdi dir="ltr">frontend-standards</bdi> اخترنا سياسة تدريبية: مراجعة لوحة المفاتيح والاتجاه والألوان في الواجهة ضمن النطاق؛ توثيق فقط أو قاعدة بيانات فقط خارجه. إذا المهمة مختلطة وغير محددة اطلب توضيحًا قبل اختيار الإجراء؛ هذا قرار العيّنة، لا قاعدة لجميع الوكلاء.</p>
+      <div class="my-3 grid gap-2 sm:grid-cols-3">
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong><bdi dir="ltr">select</bdi></strong><p class="mt-1 text-sm">راجع تركيز زر داخل حوار عربي.</p></div>
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong><bdi dir="ltr">skip</bdi></strong><p class="mt-1 text-sm">عدّل توثيق تشغيل الواجهة فقط.</p></div>
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong><bdi dir="ltr">clarify</bdi></strong><p class="mt-1 text-sm">غيّر الواجهة وقاعدة البيانات دون تحديد المطلوب.</p></div>
+      </div>
+      <p class="leading-7">نكتب الإجابة المتوقعة مسبقًا لكل مهمة حسب الوصف، ثم نقارن بقرار خط أساس ضعيف يعتمد فقط على وجود كلمة <bdi dir="ltr">frontend</bdi>. هذا الكود ليس آلية تحميل مهارات أو نموذج AI، بل وسيلة تشوف لماذا الكلمة الواحدة لا تكفي. الحالة السابعة نتعمد عدم تشغيلها، لنفرق بين عدم القياس والنتيجة السالبة.</p>
+      <p class="mt-3 leading-7">انسخ إلى <bdi dir="ltr"><code>skill_trigger_matrix_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python skill_trigger_matrix_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). توقّع أي مهمة تُفقد وأي مهمة تستدعي المهارة رغم أنها خارج النطاق.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">Python · skill_trigger_matrix_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر مشغّل المهارة">نسخ الكود</button></div>
+        <pre class="code-content"><code># Training-only oracle: human-labelled cases, not an agent or skill loader.
+CASES = [
+    ("ui-obvious", "Review frontend form keyboard access", "select", True),
+    ("ui-no-keyword", "Check Arabic button focus in a modal", "select", True),
+    ("docs-only", "Fix frontend setup documentation only", "skip", True),
+    ("db-only", "Review a database migration", "skip", True),
+    ("mixed-unclear", "Change frontend and database", "clarify", True),
+    ("unclear", "Review it", "clarify", True),
+    ("not-observed", "Review frontend menu focus", "select", False),
+]
+
+
+def keyword_baseline(text):
+    return "select" if "frontend" in text.lower() else "skip"
+
+
+def assess(expected, observed):
+    if observed is None:
+        return "unknown"
+    if expected == observed:
+        return "match"
+    if expected == "clarify":
+        return "clarification-missed"
+    if expected == "select" and observed == "skip":
+        return "missed-selection"
+    if expected == "skip" and observed == "select":
+        return "unwanted-selection"
+    return "mismatch"
+
+
+WANT = ["match", "missed-selection", "unwanted-selection", "match",
+        "clarification-missed", "clarification-missed", "unknown"]
+results = []
+for (name, text, expected, run), want in zip(CASES, WANT, strict=True):
+    observed = keyword_baseline(text) if run else None
+    result = assess(expected, observed)
+    assert result == want, (name, result, want)
+    results.append(result)
+    print(name, expected, observed or "not-observed", result)
+
+measured = sum(item != "unknown" for item in results)
+matched = results.count("match")
+assert (measured, matched, len(results) - measured) == (6, 2, 1)
+print("measured=6/7", "matches=2/6", "unknown=1", "agent-not-run")</code></pre>
+      </div>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">قارن نتائج اختيار المهارة</summary>
+        <ul class="space-y-2 text-sm leading-7">
+          <li><bdi dir="ltr">ui-obvious</bdi> و<bdi dir="ltr">db-only</bdi> مطابقان للتوقع، لكن هذا لا يكفي للحكم.</li>
+          <li><bdi dir="ltr">ui-no-keyword</bdi>: المهمة مناسبة لكنها لا تذكر frontend، فيفوّتها خط الأساس. <bdi dir="ltr">docs-only</bdi>: الكلمة موجودة رغم أن المطلوب توثيق فقط.</li>
+          <li><bdi dir="ltr">mixed-unclear</bdi> و<bdi dir="ltr">unclear</bdi>: كلاهما يحتاج توضيحًا حسب العينة؛ اختيار مباشر أو تخطٍّ مباشر كلاهما يفوّت السؤال المطلوب.</li>
+          <li><bdi dir="ltr">not-observed</bdi>: لا توجد نتيجة. نقول فحصنا ٦ من ٧، وطابقت ٢ من ٦ المقاسة، وواحدة مجهولة. هذه ليست نسبة نجاح وكيل حقيقي.</li>
+        </ul>
+        <p class="mt-2 leading-7">جرّب جعل خط الأساس يختار دائمًا، أو يتخطّى دائمًا؛ يتغير نوع الخطأ ولا يحل المشكلة. ثم جرّب اعتبار <bdi dir="ltr">None</bdi> نتيجة نجاح: يفشل فحص الحالة غير المقاسة. أعد النسخة الأصلية بعد المقارنة.</p>
+      </details>
+      <p class="mt-3 leading-7">بمشروعك سجّل في <bdi dir="ltr"><code>docs/PROJECT_AGENT_SKILLS.md</code></bdi> الطلب، القرار المتوقع وسببه، إصدار الوصف وقرار الاختيار المشاهَد إن كان متاحًا. اختبر نفس الطلبات في جلسات مناسبة دون تلقين الجواب في الطلب. إذا الأداة لا تكشف قرار الاختيار سجّله غير معروف، ولا تستنتجه من رد جميل فقط. اختبر تنفيذ تعليمات المهارة وسلوكها بشكل منفصل؛ <bdi dir="ltr">agent-not-run</bdi> هنا يعني أننا شغّلنا خط أساس محليًا فقط.</p>
+      <p class="mt-2"><a href="#skill-discovery-version-proof" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع الفرق بين اكتشاف المهارة وتحميل النسخة والالتزام</a></p>
+      <!-- reader-example-return:skill-trigger-matrix-proof -->
+    </section>
+
     <!-- Visual Diagram: The Golden Rule Quadrant -->
     <div class="diagram-box my-6">
       <h4 class="font-bold text-[var(--text-main)] mb-3">الشكل (14): مصفوفة القاعدة الذهبية وتكامل المهارات مع الوكيل والمواصفات</h4>
@@ -1983,7 +2055,7 @@ export const t09Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 3,
+    codeSnippetCount: 4,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic26SkillsHtml),
     htmlContent: topic26SkillsHtml,
