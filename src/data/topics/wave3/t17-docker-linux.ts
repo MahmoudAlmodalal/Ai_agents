@@ -785,6 +785,69 @@ with TemporaryDirectory(prefix="path-demo-") as folder:
     <!-- reader-example-return:linux-resolved-path-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="linux-open-config-proof">
+    <h4 id="linux-open-config-proof" class="text-lg font-black">مختبر Linux: الملف على القرص صار جديد، ليش العملية لسه معها القيمة القديمة؟</h4>
+    <p class="mt-2 leading-7">تأكدنا من موقع المسار، لكن فتح الملف الآن ليس نفس القراءة من ملف فتحته عملية سابقًا. على Linux، قد يشير الاسم إلى ملف جديد بعد الاستبدال بينما وصف الملف المفتوح <bdi dir="ltr">(file descriptor)</bdi> ما زال يشير إلى الملف القديم. وحتى لو قرأ الوصف المفتوح قيمة جديدة بعد كتابة مباشرة في نفس الملف، فالعملية التي حمّلت القيمة في ذاكرتها سابقًا لن تتغير تلقائيًا.</p>
+    <p class="mt-2 leading-7">انسخ المثال إلى <bdi dir="ltr"><code>open_config_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python open_config_lab.py</code></bdi> (Linux، Python 3.11+ دون <code dir="ltr">-O</code>). ننشئ ملفين تدريبيين <bdi dir="ltr">REV-A</bdi> و<bdi dir="ltr">REV-B</bdi> في مجلد مؤقت جديد في كل حالة. نقيس هوية الملف بواسطة زوج رقم الجهاز ورقم <bdi dir="ltr">inode</bdi> ونقارن القراءة الجديدة، والملف المفتوح، والقيمة المحمّلة سابقًا. لا نطبع أو نقرأ إعدادات حقيقية، ولا نتصل بخدمة أو نعيد تشغيلها.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · open_config_lab.py · temporary fixture</span><button class="copy-btn" type="button" aria-label="نسخ مختبر ملف الإعداد المفتوح">نسخ الكود</button></div>
+      <pre class="code-content"><code>from pathlib import Path
+from tempfile import TemporaryDirectory
+import os
+import sys
+
+if not sys.platform.startswith("linux"):
+    raise SystemExit("NOT RUN: use a Linux training environment")
+
+def identity(stat):
+    return (stat.st_dev, stat.st_ino)
+
+def exercise(mode, expected):
+    with TemporaryDirectory(prefix="opened-config-") as directory:
+        root = Path(directory)
+        path = root / "training-config.txt"
+        staged = root / "training-next.txt"
+        path.write_bytes(b"REV-A")
+        staged.write_bytes(b"REV-B")
+        # Unbuffered binary file, seek again before the second read.
+        with path.open("rb", buffering=0) as held:
+            loaded = held.read().decode("ascii")
+            initial = identity(os.fstat(held.fileno()))
+            assert loaded == "REV-A"
+            assert initial == identity(path.stat())
+            if mode == "replace":
+                os.replace(staged, path)
+            else:
+                path.write_bytes(staged.read_bytes())
+
+            held.seek(0)
+            held_now = held.read().decode("ascii")
+            fresh = path.read_bytes().decode("ascii")
+            same = identity(os.fstat(held.fileno())) == identity(path.stat())
+            observed = (same, held_now, fresh, loaded)
+            assert observed == expected, (mode, observed)
+            print(f"{mode}: same-file={same} opened={held_now} "
+                  f"new-open={fresh} loaded={loaded}")
+        assert path.read_bytes() == b"REV-B"
+
+exercise("replace", (False, "REV-A", "REV-B", "REV-A"))
+exercise("in-place", (True, "REV-B", "REV-B", "REV-A"))
+print("Sequential local files only; live service reload NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">قارن القراءات الثلاث بعد كل تغيير</summary>
+      <div class="grid gap-2 sm:grid-cols-2 mt-2 text-sm leading-7">
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>استبدال اسم المسار بملف جديد</strong><p><bdi dir="ltr"><code>same-file=False</code></bdi>. الفتح الجديد يقرأ <bdi dir="ltr">REV-B</bdi>، بينما الوصف المفتوح سابقًا يقرأ <bdi dir="ltr">REV-A</bdi> حتى بعد الرجوع لأول الملف. القيمة المحمّلة سابقًا تبقى A.</p></div>
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>كتابة مباشرة على نفس الملف</strong><p><bdi dir="ltr"><code>same-file=True</code></bdi>. الفتح الجديد والوصف المفتوح سابقًا يقرآن B بعد انتهاء الكتابة، لكن القيمة المحمّلة سابقًا تبقى A أيضًا.</p></div>
+      </div>
+      <p class="mt-2 leading-7">الحالتان متتاليتان دون قارئ أو كاتب متزامن. تجربة الكتابة المباشرة للمقارنة فقط، ليست نصيحة لتغيير إعدادات خدمة تعمل أو إثباتًا لأمان الكتابة عند توقف العملية أو انقطاع الطاقة.</p>
+    </details>
+    <p class="mt-2 leading-7"><strong>غيّر شرطًا واحدًا:</strong> بدّل <bdi dir="ltr"><code>os.replace(staged, path)</code></bdi> بكتابة بايتات الملف الجديد إلى المسار الحالي. تختلف هوية الملف والقراءة من الوصف المفتوح ويفشل اختبار حالة الاستبدال. أعده وبدّل قراءة الوصف المفتوح بقراءة المسار من جديد؛ يفشل نفس الفحص لأنك قست مصدرًا آخر.</p>
+    <p class="mt-2 leading-7"><strong>سجّل دليلك:</strong> في <bdi dir="ltr"><code>docs/LINUX_RUNTIME_NOTES.md</code></bdi> دوّن نسخة الملف التي قُرئت من القرص، وما تعرفه عن طريقة تحميل إعدادات الخدمة وتحديثها. على بيئة اختبار مأذونة استخدم إجراء التحديث الموثق لخدمتك، وافحص أثر القيمة غير الحساسة أو معرّف النسخة من العملية نفسها قبل وبعده. لو لم تستطع قياسها من الخدمة سجّلها غير متحققة. هذا مختبر ملفات Linux متتالية فقط؛ لا يثبت إعادة تحميل تطبيق أو systemd أو Docker أو صلاحيات حساب آخر أو سلامة الاستبدال عند الأعطال.</p>
+    <a href="#linux-resolved-path-proof" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">راجع فحص هوية المسار قبل تعديل أي ملف</a>
+    <!-- reader-example-return:linux-open-config-proof -->
+  </section>
+
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">3. إعدادات التطبيق والأسرار</h3>
     <p class="leading-8 text-[var(--text-muted)]">مفتاح Django وبيانات PostgreSQL وJWT أسرار تخص البيئة، وليست جزءًا من Git أو Docker image أو سجل الأوامر. في التطوير استخدم ملفًا محليًا مستثنى من Git وملف <code>.env.example</code> لقيم وصفية. في الاستضافة خزّن القيم في مدير أسرار المنصة بصلاحية أقل حساب يحتاجها التطبيق. لا تطبع السر في السجلات ولا ترسله إلى Issue. صلاحية الملف تحد من قراءته على القرص لكنها لا تخفيه عن العملية التي تقرأه أو مدير النظام، ولا تحمي النسخ الاحتياطية والسجلات تلقائيًا.</p>
@@ -889,7 +952,7 @@ export const t17Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 0,
     promptCount: 1,
-    codeSnippetCount: 7,
+    codeSnippetCount: 8,
     checklistCount: 7,
     readingTimeMinutes: calculateReadingTime(topic51LinuxHtml),
     htmlContent: topic51LinuxHtml,

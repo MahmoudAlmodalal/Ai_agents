@@ -354,13 +354,14 @@ test.describe('production offline bundles', () => {
     await page.goto(route);
     await waitForController(page);
     await saveCurrentTopic(page);
+    const expectedVersion = await assertFreshSavedRevision(page, slug);
     expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
     await page.close();
     await context.setOffline(true);
     const fresh = await context.newPage();
     await disableHttpCache(context, fresh);
     expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '6');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', String(expectedVersion));
     const lab = fresh.locator('#linux-parent-traversal-proof').locator('..');
     await lab.locator('summary').press('Enter');
     await expect(lab.locator('details')).toContainText('100: list=denied, open=ok');
@@ -370,6 +371,11 @@ test.describe('production offline bundles', () => {
     await location.locator('summary').press('Enter');
     await expect(location).toContainText('ليس sandbox أو حاجز صلاحيات');
     await expect(location.locator('pre code')).toContainText('path.resolve(strict=True)');
+    const opened = fresh.getByRole('region', { name: 'مختبر Linux: الملف على القرص صار جديد، ليش العملية لسه معها القيمة القديمة؟' });
+    await expect(opened.locator('pre code')).toContainText('identity(os.fstat(held.fileno())) == identity(path.stat())');
+    await expect(opened.locator('pre code')).toContainText('Sequential local files only; live service reload NOT RUN');
+    await opened.locator('summary').press('Enter');
+    await expect(opened).toContainText('القيمة المحمّلة سابقًا تبقى A أيضًا');
   });
 
   test('opens the full-stack proof practice without an internet connection', async ({ page, context }) => {
