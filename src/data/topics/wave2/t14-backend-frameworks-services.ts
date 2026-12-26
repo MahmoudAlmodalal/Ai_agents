@@ -1031,6 +1031,86 @@ print("6 distinct memory resources closed")</code></pre>
     <!-- reader-example-return:fastapi-dependency-cleanup-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="fastapi-query-cardinality-proof">
+    <h4 id="fastapi-query-cardinality-proof" class="text-lg font-black">مختبر FastAPI: معامل query تكرر مرتين، هل هذا مسموح؟</h4>
+    <p class="mt-2 leading-7">في عقد تصفية كتالوج تدريبي، <code dir="ltr">category</code> قائمة تسمح بمعامل متكرر لكل فئة، لكن <code dir="ltr">limit</code> قيمة واحدة من 1 إلى 5. غياب الفئة يعني عدم تحديدها (None)، وليس نصًا فارغًا أو قائمة اختيرت تلقائيًا. تكرار معامل واحد قد يكون طبيعيًا للقائمة، لكنه يجعل الحد الأحادي ملتبسًا إذا ضاعت قيمة أثناء التحويل.</p>
+    <p class="mt-2 leading-7">افحص مسارين بنفس تعريف الأنواع: baseline يترك سلوك التحويل الافتراضي في الإصدار المفحوص، وcontract يقرأ القيم المتكررة للحد عبر <code dir="ltr">request.query_params.getlist("limit")</code> قبل قبول المدخل الأحادي. العقد هنا يرفض أكثر من قيمة للحد حتى لو متساويتان، ويسمح بتكرار فئات القائمة بالترتيب إلى طبقة المعاينة؛ سياسة إزالة التكرار أو دمج نتائج المعدات قرار آخر وليس جزءًا من المثال.</p>
+    <p class="mt-2 leading-7">انسخ الملف الكامل <bdi dir="ltr"><code>fastapi_query_cardinality_lab.py</code></bdi> في مجلد تدريب مستقل مع Python 3.12.16 وبيئة افتراضية فيها FastAPI 0.141.1 وStarlette 1.6.0 وPydantic 2.13.4 وhttpx 0.28.1، ثم شغّل <code dir="ltr">python fastapi_query_cardinality_lab.py</code> دون <code dir="ltr">-O</code>. يستخدم TestClient داخل عملية Python، لا يشغّل خادم شبكة ولا قاعدة خارجية. الإصدارات المذكورة هي التي فُحصت. ظهر تحذير إهمال اعتماد httpx من Starlette لكنه لم يمنع تنفيذ الحالات؛ عند تغيير الاعتمادية أعد الفحص، ولا تغير تبعيات مشروعك لمجرد مطابقة هذا المختبر.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / FastAPI · fastapi_query_cardinality_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر معاملات query في FastAPI">نسخ الكود</button></div>
+      <pre class="code-content"><code>from typing import Annotated, Literal
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from fastapi.testclient import TestClient
+
+app = FastAPI()
+
+def single_limit(request: Request):
+    if len(request.query_params.getlist("limit")) &gt; 1:
+        raise HTTPException(400, detail={"code": "LIMIT_REPEATED"})
+
+@app.get("/baseline")
+@app.get("/contract", dependencies=[Depends(single_limit)],
+         responses={400: {"description": "Repeated scalar limit"}})
+def preview(
+    category: Annotated[list[Literal["camera", "mic"]] | None, Query()] = None,
+    limit: Annotated[int, Query(ge=1, le=5)] = 2,
+):
+    return {"category": category, "limit": limit}
+
+def expected(category, limit=2):
+    return {"category": category, "limit": limit}
+
+CASES = [
+    ("absent", "/contract", 200, expected(None)),
+    ("two categories", "/contract?category=camera&amp;category=mic", 200,
+     expected(["camera", "mic"])),
+    ("reverse categories", "/contract?category=mic&amp;category=camera", 200,
+     expected(["mic", "camera"])),
+    ("same category twice", "/contract?category=camera&amp;category=camera", 200,
+     expected(["camera", "camera"])),
+    ("empty category", "/contract?category=", 422, ["query", "category", 0]),
+    ("comma category", "/contract?category=camera,mic", 422, ["query", "category", 0]),
+    ("unknown category", "/contract?category=unknown", 422, ["query", "category", 0]),
+    ("empty limit", "/contract?limit=", 422, ["query", "limit"]),
+    ("baseline 0 then 3", "/baseline?limit=0&amp;limit=3", 200, expected(None, 3)),
+    ("baseline 3 then 0", "/baseline?limit=3&amp;limit=0", 422, ["query", "limit"]),
+    ("contract 0 then 3", "/contract?limit=0&amp;limit=3", 400, "LIMIT_REPEATED"),
+    ("contract 3 then 0", "/contract?limit=3&amp;limit=0", 400, "LIMIT_REPEATED"),
+    ("contract equal limits", "/contract?limit=2&amp;limit=2", 400, "LIMIT_REPEATED"),
+    ("single limit", "/contract?category=mic&amp;limit=3", 200, expected(["mic"], 3)),
+]
+
+with TestClient(app) as client:
+    for name, path, status, want in CASES:
+        response = client.get(path)
+        assert response.status_code == status, name
+        body = response.json()
+        if status == 200:
+            assert body == want, name
+        elif status == 400:
+            assert body == {"detail": {"code": want}}, name
+        else:
+            assert body["detail"][0]["loc"] == want, name
+        print(name + ": " + str(status))
+    spec = client.get("/openapi.json").json()
+    assert "400" in spec["paths"]["/contract"]["get"]["responses"]
+    assert "400" not in spec["paths"]["/baseline"]["get"]["responses"]
+    print("400 documented explicitly for contract, not baseline")
+print("ASGI TestClient only; no external server, database or project API")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتائج 14 طلبًا ومواصفة الخطأ</summary>
+      <ol class="list-decimal ps-6 space-y-2 leading-7">
+        <li>غياب category يرجع None، وتكرارها يعيد القيم بالترتيب المرسل، حتى فئتين متساويتين في هذا العقد. النص الفارغ أو camera,mic كقيمة واحدة أو اسم غير معروف يرجع 422؛ الفاصلة ليست تلقائيًا فاصل قائمة. الحد الفارغ أيضًا 422.</li>
+        <li>مسار baseline في النسخة المفحوصة: limit=0 ثم limit=3 يرجع 200 وحدًا 3، رغم وجود قيمة صفر غير صالحة في الطلب الأصلي. عند عكس الترتيب يرجع 422. هذا سلوك مرصود في هذا الإصدار، لا قاعدة لجميع إطارات العمل.</li>
+        <li>مسار contract يرفض الحالتين وكذلك limit=2 مرتين بـ400 وجسم خطأ LIMIT_REPEATED، ولا يرفض تكرار category المسموح. حد واحد صحيح يرجع معاينة 200 بنفس القيم.</li>
+        <li>نسخة OpenAPI المولّدة تحتوي وصف 400 لأننا أضفناه صراحة للمسار contract، وليس نتيجة تلقائية من تعريف Query أو ضمانًا لسلوك الاستجابة. نقارن رمز الرد والجسم أو موضع الخطأ المقروء فعليًا.</li>
+      </ol>
+    </details>
+    <p class="mt-3 leading-7">وثّق في <bdi dir="ltr"><code>docs/API_CONTRACTS.md</code></bdi> لكل معامل هل هو قائمة أم قيمة واحدة، معنى الغياب والفارغ وكيف تُقرأ القيم المتكررة، وجرّب URL الأصلي عبر إطار مشروعك قبل تحويله إلى قاموس. لا تستخدم fallback يختار قيمة دون قرار واضح. لا يعالج هذا المختبر كل أنواع الرؤوس أو ترميز URL أو معاملات أخرى مجهولة أو قواعد الفرز والترقيم أو مصادقة أو صلاحيات؛ الاستجابة مجرد معاينة للمعاملات لا بحث فعلي ولا حفظ. لم نفحص SQLAlchemy أو PostgreSQL أو proxy أو API المشروع. سجّل «لم يُنفّذ» للفحص الحقيقي الغائب. مراجع: <a href="https://fastapi.tiangolo.com/tutorial/query-params-str-validations/#query-parameter-list-multiple-values" class="underline">FastAPI: قائمة معاملات query</a> · <a href="https://starlette.dev/requests/" class="underline">Starlette: query parameters</a>.</p>
+    <!-- reader-example-return:fastapi-query-cardinality-proof -->
+  </section>
+
   <!-- SVG Architecture Diagram: FastAPI Flow -->
   <div class="diagram-box my-8 bg-[var(--bg-card)] p-4 rounded-2xl border border-[var(--border-subtle)]">
     <div class="text-sm font-bold text-[var(--text-main)] mb-2 flex items-center justify-between">
@@ -2733,7 +2813,7 @@ export const t14Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt', 'diagram'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 5,
+    codeSnippetCount: 6,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic42FastApiHtml),
     htmlContent: topic42FastApiHtml,

@@ -11,6 +11,7 @@ export const FRAMEWORK_PRACTICE_CANDIDATES=[
   {slug:'services-selectors',anchor:'services-on-commit-proof',filename:'commit_callback_lab.py',runtime:'Django 5.2 · SQLite',question:'متى يبدأ التنبيه بعد الحفظ، وماذا إذا فشل؟',limit:'تنبيه ممثل بقائمة Python؛ لا يثبت وصول بريد أو رسالة.'},
   {slug:'fastapi-backend',anchor:'fastapi-partial-patch-proof',filename:'fastapi_patch_lab.py',runtime:'FastAPI · Pydantic v2 · TestClient',question:'هل غياب الحقل في PATCH يساوي null أو false؟',limit:'طلبات ASGI وسجل بالذاكرة؛ لا يثبت حفظ قاعدة بيانات.'},
   {slug:'fastapi-backend',anchor:'fastapi-dependency-cleanup-proof',filename:'fastapi_dependency_lab.py',runtime:'FastAPI · Pydantic v2 · TestClient',question:'هل ينغلق المورد في النجاح والفشل؟',limit:'موارد ذاكرة وطلبات متتالية؛ لا يثبت تحرير اتصال قاعدة بيانات أو التزامن.'},
+  {slug:'fastapi-backend',anchor:'fastapi-query-cardinality-proof',filename:'fastapi_query_cardinality_lab.py',runtime:'FastAPI · Pydantic v2 · TestClient',question:'متى يمثل معامل query المتكرر قائمة ومتى يصبح الحد الأحادي ملتبسًا؟',limit:'معاينة طلبات ASGI محلية؛ لا بحث قاعدة بيانات أو API أو proxy.'},
 ] as const;
 
 // Curate only destinations with a uniquely indexed authored heading and the
