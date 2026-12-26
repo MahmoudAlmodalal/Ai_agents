@@ -3121,7 +3121,7 @@ test('extracted lessons have their own authored example index with native return
     reader.on('request', request => { if (/^https?:/.test(request.url())) requests.push(request.url()); });
     const lesson = (slug: string) => pathToFileURL(`${root}/course/topics/${slug}/lesson.html`).href;
     const pinnedExamples = [
-      ['srs', ['srs-last-unit-example', 'srs-trace-evidence-title', 'srs-active-limit-local-lab']],
+      ['srs', ['srs-last-unit-example', 'srs-trace-evidence-title', 'srs-active-limit-local-lab', 'srs-missing-report-proof']],
       ['postgresql-database-setup', ['postgres-uri-encoding-proof', 'postgres-tls-mode', 'postgres-provider-choice', 'postgres-target-check', 'migration-unique-local-lab', 'migration-default-unknown-proof']],
       ['python-backend-foundation', ['python-type-hints-lab', 'python-runtime-mode-proof']],
       ['react-components-state', ['react-search-response-order', 'react-list-key-identity', 'react-first-html-example', 'react-shortcut-readiness']],

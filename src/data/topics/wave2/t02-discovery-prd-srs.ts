@@ -771,6 +771,89 @@ for name, before, (expected_reply, expected_rows) in cases:
     <!-- reader-example-return:srs-active-limit-local-lab -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="srs-missing-report-proof">
+    <h4 id="srs-missing-report-proof" class="text-lg font-black">مختبر قبول التقرير: صفر عمليات أم فترة لم تصل بياناتها؟</h4>
+    <p class="mt-2 leading-7">نفترض متطلبًا تدريبيًا مستقلًا لتقرير عدد عمليات الفحص في مختبر افتراضي: عند اختيار أربع فترات، تظهر كلها في الشاشة وملف CSV بنفس الحالة. الصفر قيمة مقاسة، أما الفترة التي لم تصل أو لم تتوفر قيمة لها فتظهر «غير معروف». هذا عقد المثال لا قاعدة BorrowHub أو سياسة لمشروعك.</p>
+    <ol class="mt-3 list-decimal space-y-2 ps-5 text-sm leading-7">
+      <li><strong>Given:</strong> أربع فترات تدريبية <bdi dir="ltr">09, 10, 11, 12</bdi>؛ عدد الفترة 09 صفر، و10 لم تصل، و11 عددها 3، ووصلت 12 بلا قيمة.</li>
+      <li><strong>When:</strong> يقرأ المستخدم التقرير للفترات نفسها ويفتح تصديره.</li>
+      <li><strong>Then:</strong> تظهر الفترات الأربع مرتبة في العرض والتصدير، وتبقى 09 صفرًا و11 ثلاثًا؛ 10 و12 غير معروفتين مع سبب مختلف، ويحتوي CSV على قيمة فارغة وحالة صريحة لهما. لا يتحول الفراغ إلى صفر ولا تختفي الفترة من أي سطح.</li>
+    </ol>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2">
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>الشاشة (توقّع)</strong><p class="mt-1 text-sm leading-7"><bdi dir="ltr">09: 0 · MEASURED</bdi><br/><bdi dir="ltr">10: Unknown · MISSING</bdi><br/><bdi dir="ltr">11: 3 · MEASURED</bdi><br/><bdi dir="ltr">12: Unknown · UNAVAILABLE</bdi></p></div>
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>CSV (توقّع)</strong><p class="mt-1 text-sm leading-7"><bdi dir="ltr">09,MEASURED,0</bdi><br/><bdi dir="ltr">10,MISSING,</bdi><br/><bdi dir="ltr">11,MEASURED,3</bdi><br/><bdi dir="ltr">12,UNAVAILABLE,</bdi></p></div>
+    </div>
+    <p class="mt-2 leading-7">انسخ الكود إلى <bdi dir="ltr"><code>srs_missing_report_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python srs_missing_report_lab.py</code></bdi> (Python 3.11+، بدون <code dir="ltr">-O</code>). يقارن تمثيلًا مصغرًا للعرض، ويولّد CSV في الذاكرة ويقرأ صفوفه بالمكتبة القياسية. لا يفتح متصفحًا أو جدول بيانات أو مستند تقرير حقيقيًا.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · srs_missing_report_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر التقرير الناقص">نسخ الكود</button></div>
+      <pre class="code-content"><code># Synthetic report contract; no real readings or network.
+import csv
+from io import StringIO
+
+SLOTS = ("09", "10", "11", "12")
+
+
+def canonical(readings):
+    rows = []
+    for slot in SLOTS:
+        if slot not in readings:
+            rows.append((slot, "MISSING", None))
+        elif readings[slot] is None:
+            rows.append((slot, "UNAVAILABLE", None))
+        else:
+            rows.append((slot, "MEASURED", readings[slot]))
+    return rows
+
+
+def screen(rows):
+    return [(slot, state, "Unknown" if value is None else str(value))
+            for slot, state, value in rows]
+
+
+def export_csv(rows):
+    buffer = StringIO(newline="")
+    writer = csv.writer(buffer)
+    writer.writerow(("slot", "state", "count"))
+    writer.writerows((slot, state, "" if value is None else str(value))
+                     for slot, state, value in rows)
+    return buffer.getvalue()
+
+
+cases = [
+    ("mixed", {"09": 0, "11": 3, "12": None},
+     [("09", "MEASURED", "0"), ("10", "MISSING", ""),
+      ("11", "MEASURED", "3"), ("12", "UNAVAILABLE", "")]),
+    ("all-zero", dict.fromkeys(SLOTS, 0),
+     [(slot, "MEASURED", "0") for slot in SLOTS]),
+    ("all-missing", {},
+     [(slot, "MISSING", "") for slot in SLOTS]),
+    ("unavailable", dict.fromkeys(SLOTS, None),
+     [(slot, "UNAVAILABLE", "") for slot in SLOTS]),
+]
+
+for name, readings, expected_csv in cases:
+    rows = canonical(readings)
+    # Independent expected rows preserve IDs, status and count in both views.
+    expected_screen = [(slot, state, display if state == "MEASURED" else "Unknown")
+                       for slot, state, display in expected_csv]
+    assert screen(rows) == expected_screen, (name, "screen")
+    reader = csv.reader(StringIO(export_csv(rows), newline=""))
+    assert next(reader) == ["slot", "state", "count"], (name, "header")
+    assert [tuple(row) for row in reader] == expected_csv, (name, "export")
+    known = sum(state == "MEASURED" for _, state, _ in rows)
+    print(name, f"intervals={len(rows)}", f"known={known}",
+          f"unknown={len(rows) - known}", "product-test=not-run")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">قارن الحالات الأربع قبل اعتماد معيار القبول</summary>
+      <p class="mt-2 leading-7"><bdi dir="ltr">mixed</bdi>: أربع فترات، قيمتان معروفتان واثنتان غير معروفتين. <bdi dir="ltr">all-zero</bdi>: أربع قيم مقاسة تساوي صفرًا، ولا فترة مجهولة. <bdi dir="ltr">all-missing</bdi> و<bdi dir="ltr">unavailable</bdi>: أربع فترات مجهولة، وليست أربعة أصفار. حتى لو بقي العدد أربعة، افحص كل معرّف وحالة وقيمة في السطحين.</p>
+      <p class="mt-2 leading-7">غيّر في نسخة التدريب <bdi dir="ltr"><code>readings[slot] is None</code></bdi> إلى <bdi dir="ltr"><code>not readings[slot]</code></bdi> لترى الصفر يُعامل خطأً كمجهول. جرّب حذف صف الفترة المفقودة، أو إرجاع صفر للفاقد في التصدير فقط؛ يجب أن يفشل فحص العقد حتى لو بدا العرض صحيحًا. أعد الكود الأصلي بعد كل تجربة.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/SRS.md</code></bdi> اربط كل حالة بمعرّف متطلب مصدر، وافصل قيمة صفر عن حالة غير معروفة، وحدّد معنى الفراغ وشكله في كل مخرج. معرّفات الفترات ليست عدد الصفوف فقط. اختبر الشاشة والملف الحقيقيين بنفس المدخل والفترة والنسخة، وسجّل الدليل لكل منهما أو «لم يُنفّذ». نجاح هذه المقارنة المحلية لا يثبت وصول بيانات الإنتاج ولا صحة التقرير الفعلي؛ كل نتيجة هنا تحمل <bdi dir="ltr">product-test=not-run</bdi>.</p>
+    <p class="mt-2"><a href="#srs-trace-evidence-title" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع لصف تتبع معيار القبول</a></p>
+    <!-- reader-example-return:srs-missing-report-proof -->
+  </section>
+
   <h3>5. برومبت استخراج مواصفات السلوك ومعايير القبول (SRS Generation)</h3>
   <div class="code-container">
     <div class="code-header">
@@ -930,7 +1013,7 @@ export const t02Entries: TopicItem[] = [
     contentTypes: ['prompt', 'checklist'],
     diagramCount: 0,
     promptCount: 1,
-    codeSnippetCount: 2,
+    codeSnippetCount: 3,
     checklistCount: 7,
     readingTimeMinutes: calculateReadingTime(topic04SrsHtml),
     htmlContent: topic04SrsHtml,

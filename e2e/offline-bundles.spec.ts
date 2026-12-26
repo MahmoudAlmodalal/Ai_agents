@@ -2436,7 +2436,7 @@ test.describe('production offline bundles', () => {
     await expect(summary).toBeFocused();
     await expect(trace.getByText(/سجّله كسؤال مفتوح/)).toBeVisible();
     await expect(trace.locator('pre code')).toContainText('[ID أو لم يُكتب]');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '6');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', String(getTopicLearningContent('srs')!.contentVersion));
     const lab = fresh.getByRole('region', { name: 'مختبر محلي: اختبر حد الطلبين والرفض بدون تغيير السجل' });
     await expect(lab.locator('pre code')).toContainText('assert after == expected_rows');
     await expect(lab.locator('pre code')).toContainText('product-test=not-run');
