@@ -1740,7 +1740,7 @@ test('example adjacency in both archives follows actual opted-in authored headin
   const expected=navigableExampleSections(partial.htmlContent,authoredHeadingSections(partial.htmlContent));
   assert.deepEqual(expected.map(([id])=>id),[
     'db-query-count-lab','db-index-plan-proof','db-join-aggregate-proof',
-    'db-coverage-aggregate-proof','db-left-join-filter-proof','db-literal-like-proof',
+    'db-coverage-aggregate-proof','db-left-join-filter-proof','db-literal-like-proof','db-pooled-percentile-proof',
   ]);
   for(const files of [
     buildCourseMaterialsExportFiles(snapshot().generatedAt,[partial],[],[],[]),
@@ -1791,7 +1791,7 @@ test('supplemental example logs point to the shared blank file even in a partial
   const expected=supplementalTrainingLogSections(partial.htmlContent,authoredHeadingSections(partial.htmlContent),lab.anchor);
   assert.deepEqual(expected.map(([id])=>id),[
     'db-index-plan-proof','db-join-aggregate-proof','db-coverage-aggregate-proof',
-    'db-left-join-filter-proof','db-literal-like-proof',
+    'db-left-join-filter-proof','db-literal-like-proof','db-pooled-percentile-proof',
   ]);
   for(const files of [
     buildCourseMaterialsExportFiles(snapshot().generatedAt,[partial],[],[],[]),

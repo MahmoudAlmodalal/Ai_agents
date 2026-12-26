@@ -2787,6 +2787,12 @@ test.describe('production offline bundles', () => {
     await expect(literalSearch.locator('pre code')).toContainText("ESCAPE '!'");
     await literalSearch.locator('summary').press('Enter');
     await expect(literalSearch).toContainText('السجل 9 اسمه NULL');
+    const pooled = fresh.getByRole('region', { name: 'مختبر الأداء: عندي p95 لكل مجموعة، هل متوسطهما هو p95 الكلي؟' });
+    await expect(pooled.locator('pre code')).toContainText('pooled = p95(combined)');
+    await pooled.locator('summary').press('Enter');
+    await expect(pooled).toContainText('109/110');
+    await expect(pooled).toContainText('95/110');
+    await expect(pooled).toContainText('p95 الكلي غير مؤكّد');
 
   });
 

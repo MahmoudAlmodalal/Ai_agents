@@ -46,7 +46,7 @@ export const TOPIC_DRAFTS_GROUP_B_16: Record<string, TopicDraft> = {
     sections: [
       { id: 'inputs', heading: 'قِس قبل التعديل', body: 'المدخل مسار القراءة وبياناته من مخرجي الموضوع 46 journey-spec وjourney-log، مع استعلام وبيانات ممثلة وبيئة آمنة. سجل الزمن والحجم وعدد الصفوف. EXPLAIN يوضح الخطة؛ EXPLAIN ANALYZE ينفذ العبارة، فاستخدمه على قراءة آمنة أو dev.' },
       { id: 'example', heading: 'مثال محلول: فلترة حسب الحالة', body: 'افحص استعلام status وcreated_at. قد يفيد index مركب إذا وافق pattern الفلترة والترتيب، لكنه يزيد مساحة وكلفة الكتابة. لا تضفه لمجرد ظهور العمود في WHERE. قبل مقارنة السرعة، افحص معرّفات النتائج على حالات NULL والصفوف غير المرتبطة؛ NOT IN قد يرجع نتيجة فارغة بسبب قيمة مجهولة لا بسبب تطابق قاعدة العمل.' },
-      { id: 'literal-search', heading: 'ثبّت معنى رموز البحث قبل قياسه', body: 'في SQLite تدريبية مع تمرير النمط كمعامل في الطريقتين، LIKE يفسر % و_ كرموز نمط حتى مع ربط المعامل. المثال يفترض بحث جزء من الاسم مع معاملة هذه الرموز حرفيًا؛ يهرب حرف ESCAPE نفسه أولًا ثم الرموز، ويضيف % المقصودة حول النص بعد ذلك. افحص المعرّفات الفعلية والمتوقعة، وحالات الاسم NULL والبحث الفارغ والأحرف المختلطة. هذا لا يثبت أداءً أو سياسة أحرف ولغات أو PostgreSQL أو صلاحيات وأمان التطبيق.' },
+      { id: 'literal-search', heading: 'ثبّت معنى رموز البحث قبل قياسه', body: 'في SQLite تدريبية مع تمرير النمط كمعامل في الطريقتين، LIKE يفسر % و_ كرموز نمط حتى مع ربط المعامل. المثال يفترض بحث جزء من الاسم مع معاملة هذه الرموز حرفيًا؛ يهرب حرف ESCAPE نفسه أولًا ثم الرموز، ويضيف % المقصودة حول النص بعد ذلك. افحص المعرّفات الفعلية والمتوقعة، وحالات الاسم NULL والبحث الفارغ والأحرف المختلطة. هذا لا يثبت أداءً أو سياسة أحرف ولغات أو PostgreSQL أو صلاحيات وأمان التطبيق. لا تجمع p95 بالمتوسط البسيط أو المرجّح؛ المجموعتان قد تتطابقان في عدد المحاولات وp95 مع اختلاف مئين العينات المجمعة. وثّق طريقة القياس والمدة الأصلية والتغطية أو سجّل المئين الكلي غير مؤكّد.' },
       { id: 'exercise', heading: 'برومبت مقارنة', body: 'برومبت: «اجمع query والخطة والحجم من test، اقترح تغييراً واحداً وقارن قبل/بعد. لا تنفذ كتابة ولا تعلن تحسناً من الخطة وحدها». سلّم القياس إلى قرار Redis.' },
     ],
     practicalSteps: [
@@ -136,7 +136,7 @@ export const LEARNING_CONTENT_GROUP_B_16: Record<string, TopicLearningContent> =
 // Review evidence is part of the saved content snapshot; refresh older offline copies.
 for (const content of Object.values(LEARNING_CONTENT_GROUP_B_16)) content.contentVersion = 2;
 // Topic 47 includes a new N+1 worked example in the saved lesson.
-LEARNING_CONTENT_GROUP_B_16['database-performance-engineering'].contentVersion = 9;
+LEARNING_CONTENT_GROUP_B_16['database-performance-engineering'].contentVersion = 10;
 // Topic 48's saved lesson adds a stale-cache timeline.
 LEARNING_CONTENT_GROUP_B_16['redis-optional-infrastructure'].contentVersion = 5;
 // Topic 49 includes keyboard defect evidence and a worked example for a filtered-out test.

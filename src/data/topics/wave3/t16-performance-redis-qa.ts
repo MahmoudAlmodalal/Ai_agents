@@ -614,6 +614,53 @@ with closing(sqlite3.connect(":memory:")) as db:
     <p>إذا ظهر التدهور، حدّد هل السبب استعلامًا بطيئًا أو انتظار اتصال أو معاملة طويلة أو قفلًا، ثم غيّر عاملًا واحدًا وأعد القياس. حافظ على invariants ومعاملات الكتابة؛ لا تستبدل التزامن بتخزين مؤقت لبيانات يلزم أن تكون حديثة.</p>
   </div>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="db-pooled-percentile-proof">
+    <h4 id="db-pooled-percentile-proof" class="text-lg font-black">مختبر الأداء: عندي p95 لكل مجموعة، هل متوسطهما هو p95 الكلي؟</h4>
+    <p class="mt-2 leading-7">افترض مجموعتين منفصلتين من محاولات نفس رحلة القراءة، في نفس الفترة وبنفس وحدة المللي ثانية ونفس بداية ونهاية القياس. نشرنا لكل مجموعة عدد المحاولات وقيمة <bdi dir="ltr">p95</bdi> فقط. تجميع المئينات ليس مثل تجميع العدادات: لا يكفي متوسط قيم p95 حتى لو وزنا كل قيمة بعدد محاولاتها. قد يتطابق ملخص المجموعتين في عينتين ويختلف المئين الكلي جذريًا.</p>
+    <p class="mt-2 leading-7">نستخدم طريقة الرتبة الأقرب: نرتب المدد ونأخذ عند الرتبة <bdi dir="ltr"><code>ceil(0.95 × n)</code></bdi> (فهرس القائمة يبدأ من صفر). نفترض معيارًا تدريبيًا: 95% على الأقل من المحاولات المقاسة ضمن 500 مللي ثانية. المجموعتان معًا 110 محاولات؛ الرتبة 105. انسخ إلى <bdi dir="ltr"><code>percentile_pool_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python percentile_pool_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). هذه مدد اصطناعية معروفة، ليست قياسًا لخدمة BorrowHub أو قاعدة بيانات حقيقية.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · percentile_pool_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر المئين المجمّع">نسخ الكود</button></div>
+      <pre class="code-content"><code># Fictional millisecond samples, disjoint groups in the same time window.
+def p95(values):
+    if not values:
+        return None
+    rank = (95 * len(values) + 99) // 100  # nearest rank, 1-based
+    return sorted(values)[rank - 1]
+
+def report(label, a, b, expected):
+    pa, pb = p95(a), p95(b)
+    assert (len(a), len(b), pa, pb) == (100, 10, 100, 1000), (label, "groups")
+    combined = a + b
+    pooled = p95(combined)
+    within = sum(ms &lt;= 500 for ms in combined)
+    passed = within * 100 &gt;= len(combined) * 95
+    assert (pooled, within, passed) == expected, (label, "combined", pooled, within)
+    mean_of_groups = (pa + pb) / 2
+    weighted = (len(a) * pa + len(b) * pb) / len(combined)
+    print(f"{label}: A=100/100ms B=10/1000ms "
+          f"mean={mean_of_groups:.0f}ms weighted={weighted:.2f}ms")
+    print(f"pooled={pooled}ms within={within}/{len(combined)} pass={passed}")
+
+report("low-tail", [100] * 100, [100] * 9 + [1000], (100, 109, True))
+report("higher-tail", [100] * 95 + [1000] * 5, [1000] * 10, (1000, 95, False))
+assert p95([]) is None
+print("empty: P95 UNKNOWN; no measured samples")
+print("Synthetic samples only; live performance NOT MEASURED")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف الملخص نفسه والنتيجتين الكليتين المختلفتين</summary>
+      <p class="mt-2 text-sm leading-7">في العينتين، ملخص A هو 100 محاولة وp95 = 100 ms؛ ملخص B هو 10 محاولات وp95 = 1000 ms. المتوسط البسيط 550 ms، والمرجّح بعدد المحاولات 181.82 ms تقريبًا؛ كلا الرقمين يبقى نفسه في العينتين.</p>
+      <div class="grid gap-2 sm:grid-cols-2 mt-2 text-sm leading-7">
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>العينة الأولى</strong><p>109 محاولات عند 100 ms وواحدة عند 1000 ms. الرتبة 105 هي 100 ms؛ <bdi dir="ltr">109/110</bdi> ضمن الحد، والشرط ينجح.</p></div>
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>العينة الثانية</strong><p>95 محاولة عند 100 ms و15 عند 1000 ms. الرتبة 105 هي 1000 ms؛ <bdi dir="ltr">95/110</bdi> ضمن الحد، والشرط يفشل.</p></div>
+      </div>
+      <p class="mt-2 leading-7">إذن حتى معرفة عدد المحاولات وp95 لكل مجموعة لا تكفي لاستنتاج p95 الكلي. وإذا لم تتوفر أي مدد، فالمئين مجهول وليس صفرًا.</p>
+    </details>
+    <p class="mt-2 leading-7"><strong>جرّب تغييرًا مقصودًا:</strong> استبدل <bdi dir="ltr"><code>pooled = p95(combined)</code></bdi> بمتوسط p95 للمجموعتين، ثم جرّب المتوسط المرجّح. فحص المئين الكلي يفشل رغم أن المدخلات المجمعة نفسها. لا تستنتج نتيجة المستخدمين من عدد المحاولات.</p>
+    <p class="mt-2 leading-7"><strong>سجّل دليلك:</strong> في <bdi dir="ltr"><code>docs/DATABASE_PERFORMANCE_REPORT.md</code></bdi> سجّل طريقة المئين والوحدة والفترة والتغطية وكيف ضمنت أن عينات المجموعات غير متكررة ومتجانسة القياس. اجمع المدد الأصلية المصرح بها أو توزيعًا قابلًا للدمج بطريقة موثقة؛ إن لم يتوفر إلا p95 لكل مجموعة، اكتب «p95 الكلي غير مؤكّد». لا تقارن أداء SQL أو تفتح/تغلق حادثًا من هذه العينات؛ لم نختبر قاعدة أو حملًا حقيقيًا. <a href="/learn/production/19#incident-latency-percentile" class="inline-flex min-h-[44px] items-center font-bold underline">راجع طريقة حساب المئين في محاضرة 19 عند الاتصال</a>.</p>
+    <!-- reader-example-return:db-pooled-percentile-proof -->
+  </section>
+
   <div class="content-block mt-8">
     <h3>5. اكتب تقريرًا يثبت قرارك</h3>
     <p>أنشئ <code>docs/DATABASE_PERFORMANCE_REPORT.md</code>. سجّل الرحلة والاستعلام والبيئة وحجم البيانات ومصدر القياس والنتائج قبل وبعد، والفرضية والتغيير ومخاطره. إذا لم تكشف القياسات مشكلة، اذكر ما قسته ولماذا لم تضف تحسينًا؛ هذا قرار مكتمل وليس فجوة يجب ملؤها بتحسين عشوائي.</p>
@@ -1147,7 +1194,7 @@ export const t16Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist'],
     diagramCount: 0,
     promptCount: 0,
-    codeSnippetCount: 7,
+    codeSnippetCount: 8,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic47DatabasePerformanceHtml),
     htmlContent: topic47DatabasePerformanceHtml,
