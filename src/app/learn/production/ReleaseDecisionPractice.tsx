@@ -1,4 +1,4 @@
-import { ReleaseCaseFinder } from './ReleaseCaseFinder';
+import { ProductionCaseFinder } from './ProductionCaseFinder';
 import {PRODUCTION_CSV_ID_SAMPLE,PRODUCTION_CSV_LF_SAMPLE,PRODUCTION_CSV_MULTILINE_SAMPLE,PRODUCTION_CSV_SAMPLE_PREFIX,productionCsvSampleAnchor} from '@/src/data/productionCsvSamples';
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import Link from 'next/link';
@@ -143,7 +143,7 @@ export function ReleaseDecisionPractice() {
       </div>
       <OpenDetailsFragment prefix="release-" />
       <OpenDetailsFragment prefix={PRODUCTION_CSV_SAMPLE_PREFIX} allowNestedTarget />
-      <ReleaseCaseFinder />
+      <ProductionCaseFinder kind="release" />
       <nav className={styles.lessonContents} aria-labelledby={decisionIndex}>
         <h3 id={decisionIndex} tabIndex={-1} className={styles.jumpTarget}>أمثلة قرار الإصدار</h3>
         <div className="grid w-full min-w-0 gap-3 sm:grid-cols-2">

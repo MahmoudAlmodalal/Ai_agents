@@ -1,6 +1,7 @@
 import { PRODUCTION_INCIDENT_LAB_ID } from '@/src/data/productionSupplement';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import { INCIDENT_CASE_INDEX_ID, INCIDENT_FIRST_REPORT_ID, INCIDENT_BLANK_ID, INCIDENT_COVERAGE_EXAMPLE_ID, INCIDENT_VISIBILITY_EXAMPLE_ID, INCIDENT_WORKSHEET_ID, RELEASE_MISSING_INTERVAL_PATH } from '@/src/lib/productionAnchors';
+import { ProductionCaseFinder } from './ProductionCaseFinder';
 import styles from './production.module.css';
 
 const deviceMix = [
@@ -89,6 +90,7 @@ export function IncidentRateExample() {
       </div>
       <OpenDetailsFragment prefix="incident-example-" />
       <OpenDetailsFragment prefix="incident-pending-before-recovery" />
+      <ProductionCaseFinder kind="incident" />
       <nav className={styles.lessonContents} aria-labelledby={INCIDENT_CASE_INDEX_ID}>
         <h3 id={INCIDENT_CASE_INDEX_ID} tabIndex={-1} className={styles.jumpTarget}>أمثلة قراءة الأعطال</h3>
         <ul>{incidentExamples.map(([id, label]) => <li key={id}><a id={incidentIndexLinkId(id)} className={styles.jumpTarget} href={`#${id}`}>{label}</a></li>)}</ul>

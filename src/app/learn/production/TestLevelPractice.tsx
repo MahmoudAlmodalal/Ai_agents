@@ -7,6 +7,7 @@ import { QA_CASE_INDEX_ID as qaExampleIndex, QA_FIRST_CARD_ID, QA_ASSERTION_EXAM
 import { PRODUCTION_ASSERTION_LAB_ID } from '@/src/data/productionSupplement';
 import { CollapseDraftExamples } from './CollapseDraftExamples';
 import { CancelRetryComparison } from './CancelRetryComparison';
+import { ProductionCaseFinder } from './ProductionCaseFinder';
 import styles from './production.module.css';
 
 const choices = {
@@ -169,6 +170,7 @@ export function TestLevelPractice() {
         <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق الاختبار بعد التمرين</a>
         <a href={`#${QA_FIRST_CARD_ID}`} className={`${styles.secondary} mt-2`}>شوف كيف تكتب بطاقة حالة قاعدة الاسم</a>
       </div>
+      <ProductionCaseFinder kind="qa" />
       <nav className={styles.lessonContents} aria-labelledby={qaExampleIndex}>
         <h3 id={qaExampleIndex} tabIndex={-1} className={styles.jumpTarget}>أمثلة أدلة الاختبار</h3>
         <CollapseDraftExamples ids={qaExampleIds} closedMessage="انطوت أمثلة أدلة الاختبار فقط. ورقة العمل والتمرين ما تغيّروا." />
