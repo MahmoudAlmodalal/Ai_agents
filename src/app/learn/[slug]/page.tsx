@@ -49,6 +49,7 @@ import { includedLocalLabs } from '@/src/data/localLabs';
 import { getGlossaryForLesson } from '@/src/data/courseGlossary';
 import { coursePageMetadata } from '@/src/app/metadata';
 import { AUTHORED_PROJECT_DRAFTS, PROJECT_STARTER_DRAFTS } from '@/src/data/projectStarterDrafts';
+import { COURSE_NEXT_ACTION_FILENAME, COURSE_NEXT_ACTION_TEXT } from '@/src/data/courseNextAction';
 
 // The registry includes aliases and retired routes. Unknown slugs should use
 // the server-rendered 404 rather than a streamed fallback that needs JavaScript.
@@ -447,6 +448,10 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
                 <a href={`#${READER_ANCHORS.quiz}`} className={projectActionClass}>افتح فحص المفاهيم</a>
                 <a href={`#${READER_ANCHORS.rubric}`} className={projectActionClass}>راجع مخرجات تمرينك</a>
                 <a href={`#${next ? READER_ANCHORS.nextNeighbor : READER_ANCHORS.neighbors}`} className={projectActionClass}>{next ? 'شوف بطاقة الموضوع التالي' : 'شوف خيارات متابعة مشروعك'}</a>
+              </div>
+              <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+                <p id="reader-project-next-card-help" className="text-xs leading-6 text-[var(--text-muted)]">لو بدك توقف هون أو تختار تجربة واحدة على مشروعك، نزّل نفس البطاقة النصية الفارغة. اكتب الإجراء والدليل المتوقع والعائق إن وُجد. ما بتحفظ إجاباتك أو تستعيد سجلاتك؛ احتفظ بنسخة خاصة ودوّن النتيجة الفعلية لما تجرّب.</p>
+                <a href={`data:text/plain;charset=utf-8,${encodeURIComponent(COURSE_NEXT_ACTION_TEXT)}`} download={COURSE_NEXT_ACTION_FILENAME} aria-describedby="reader-project-next-card-help" className={`${projectActionClass} mt-2 min-w-0 flex-wrap gap-x-1.5`}>نزّل بطاقة خطوتك الجاية الفارغة <bdi dir="ltr" className="min-w-0 [overflow-wrap:anywhere]">{COURSE_NEXT_ACTION_FILENAME}</bdi></a>
               </div>
             </nav>
           )}

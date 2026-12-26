@@ -1339,6 +1339,25 @@ test('both archive variants keep the same authored blank next-action card, separ
   assert.doesNotMatch(readTextFile(personal, 'resources/project-drafts/read.html'), /href="[^"]*index\.html#drafts"/);
 });
 
+test('each included reader can open the single blank next-action card without needing the course root index', () => {
+  const topics = getAllTopics().filter(item => ['srs','project-portfolio-entry'].includes(item.slug));
+  for (const files of [
+    buildCourseMaterialsExportFiles(snapshot().generatedAt, topics, [], [], []),
+    buildLearningExportFiles(snapshot(), topics, [], [], []),
+  ]) {
+    assert.equal(files.filter(file => file.path === COURSE_NEXT_ACTION_RESOURCE.path).length, 1);
+    for (const item of topics) {
+      const html = readTextFile(files, 'course/topics/' + item.slug + '/lesson.html');
+      const card = html.match(/<aside class="archive-project-next-card"[^>]*>[\s\S]*?<\/aside>/)?.[0];
+      assert.ok(card, item.slug);
+      assert.match(card, /href="..\/..\/..\/resources\/project-drafts\/course-next-action\.txt"/);
+      assert.match(card, /href="..\/..\/..\/resources\/project-drafts\/read\.html#course-next-action-card"/);
+      assert.match(card, /ليست سجلاً محفوظًا/);
+      assert.doesNotMatch(card, /href="(?:https?:|\/|[^"]*index\.html)/);
+    }
+  }
+});
+
 test('recorded quantity lab example pins the exact authored source and observed output without populating the blank log', () => {
   const evidence = QUANTITY_LAB_EVIDENCE;
   const quantity = getAllTopics().find(item => item.slug === evidence.slug)!;

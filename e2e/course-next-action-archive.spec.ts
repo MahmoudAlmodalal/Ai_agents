@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { COURSE_NEXT_ACTION_FILENAME, COURSE_NEXT_ACTION_READER_ID, COURSE_NEXT_ACTION_RESOURCE, COURSE_NEXT_ACTION_TEXT } from '../src/data/courseNextAction';
 import { TRAINING_FILE_INDEX_PATH, trainingFileEntryId } from '../src/lib/trainingFileIndex';
+import {getAllTopics} from '../src/lib/topicRegistry';
 
 test('the same blank Start action card is readable in both actual ZIPs with no network or learner data in public materials', async ({ page, browser }, testInfo) => {
   const marker = 'PRIVATE-ACTION-EXERCISE-BOOKMARK-0001';
@@ -28,6 +29,14 @@ test('the same blank Start action card is readable in both actual ZIPs with no n
     const manifest = JSON.parse(readFileSync(root + '/manifest.json', 'utf8'));
     expect(manifest.files.filter((path: string) => path === COURSE_NEXT_ACTION_RESOURCE.path)).toHaveLength(1);
     expect(readFileSync(root + '/' + COURSE_NEXT_ACTION_RESOURCE.path)).toEqual(onlineBytes);
+    for(const topic of getAllTopics()){
+      const html=readFileSync(root+'/course/topics/'+topic.slug+'/lesson.html','utf8');
+      const card=html.match(/<aside class="archive-project-next-card"[^>]*>[\s\S]*?<\/aside>/)?.[0];
+      expect(card,topic.slug).toBeTruthy();
+      expect(card).toContain('href="../../../'+COURSE_NEXT_ACTION_RESOURCE.path+'"');
+      expect(card).toContain('href="../../../resources/project-drafts/read.html#'+COURSE_NEXT_ACTION_READER_ID+'"');
+      expect(card).not.toContain(marker);
+    }
     const availability = JSON.parse(readFileSync(root + '/resources/availability-manifest.json', 'utf8'));
     expect(availability.includedCourseNextActionCard).toEqual({ ...COURSE_NEXT_ACTION_RESOURCE, scope: 'blank-authored-resume-plan' });
     expect(availability.trainingInventory).toMatchObject({ coreExamples: 56, sharedTrainingLogFiles: 1, productionWorksheetFiles: 7 });
@@ -83,6 +92,21 @@ test('the same blank Start action card is readable in both actual ZIPs with no n
       await expect(reader).toHaveURL(fileIndex + '#' + id);
       await expect(reader.locator('#' + id)).toBeFocused();
       expect(await reader.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      const lessonURL=pathToFileURL(root+'/course/topics/srs/lesson.html').href+'#archive-project-next-card';
+      await reader.goto(lessonURL);
+      const lessonCard=reader.getByRole('complementary',{name:'خطوة واحدة بعد شرح الدرس',exact:true});
+      await expect(lessonCard.getByRole('heading')).toBeFocused();
+      const lessonFile=lessonCard.getByRole('link',{name:'افتح بطاقة خطوتك الجاية الفارغة: '+COURSE_NEXT_ACTION_FILENAME});
+      expect((await lessonFile.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await expect(lessonFile).toHaveAccessibleDescription(/ليست سجلاً محفوظًا/);
+      await reader.emulateMedia({media:'print'});await expect(lessonCard).toBeHidden();
+      await reader.emulateMedia({media:'screen'});
+      await lessonFile.press('Enter');await expect(reader).toHaveURL(fileURL);
+      await expect(reader.locator('body')).toContainText('ما شاهدته فعلًا: لم تُنفّذ الخطوة بعد');
+      await reader.goBack();await expect(reader).toHaveURL(lessonURL);
+      await lessonCard.getByRole('link',{name:'اقرأ شرح البطاقة في الحزمة'}).press('Enter');
+      await expect(reader).toHaveURL(readerURL);await expect(reader.locator('#'+COURSE_NEXT_ACTION_READER_ID)).toBeFocused();
+      expect(await reader.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
       expect(requests).toEqual([]);
     } finally { await context.close(); }
   }
