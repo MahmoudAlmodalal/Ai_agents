@@ -13,7 +13,7 @@ import { COURSE_NEXT_ACTION_RESOURCE, COURSE_NEXT_ACTION_TEXT, COURSE_NEXT_ACTIO
 import { outputReviewUses } from './outputReviewUses';
 import { prerequisiteDocumentReferences } from './prerequisiteDocuments';
 import { prerequisiteReferences } from './prerequisiteReferences';
-import { TRAINING_FILE_INDEX_PATH, renderTrainingFileIndex, trainingFileEntryId, type TrainingFileIndexEntry } from './trainingFileIndex';
+import { TRAINING_FILE_INDEX_PATH, renderTrainingFileIndex, trainingFileEntryId, type TrainingFileIndexEntry, type SupplementalTrainingEntry } from './trainingFileIndex';
 import { diagramDownloadFiles } from '@/src/data/diagramDownloadLookup';
 import { PRODUCTION_SUPPLEMENT_READER_PATH, PRODUCTION_SUPPLEMENT_READER_RESOURCE, PRODUCTION_SUPPLEMENT_READER_ENTRIES, productionSupplementReaderAnchor, renderProductionSupplementReader } from './productionSupplementReader';
 import { ARCHIVE_PRODUCTION_SUPPLEMENT_ID, PRODUCTION_SUPPLEMENT_DIRECTORY_ENTRIES } from '@/src/data/productionSupplementDirectory';
@@ -315,7 +315,7 @@ function standaloneLesson(topic: TopicItem, included: ReadonlyMap<string, TopicI
     if(!exampleIds.has(example.anchor)) continue;
     const heading = new RegExp('(<h4\\b[^>]*\\sid="' + example.anchor + '"[^>]*>[\\s\\S]*?<\\/h4>)');
     const link = '<aside data-supplemental-source-link="true" aria-label="مصدر المثال الإضافي المرفق"><p>ملف مثال إضافي مطابق للكود أدناه، وليس مختبر الموضوع الأساسي أو نتيجة في مشروعك. ' + escapeHtmlText(supplementalExampleSetup(example.runtime)) + ' افتح أو انسخ المصدر النصي إلى مجلد تدريب؛ لا يشغّل نفسه.</p>' +
-      '<nav class="archive-adjacent"><a data-archive-source="true" href="./examples/' + escapeHtmlAttribute(example.filename) + '" aria-label="افتح مصدر المثال الإضافي: ' + escapeHtmlAttribute(example.filename) + '">افتح المصدر المرفق <bdi dir="ltr">' + escapeHtmlText(example.filename) + '</bdi></a></nav></aside>';
+      '<nav class="archive-adjacent"><a data-archive-source="true" href="./examples/' + escapeHtmlAttribute(example.filename) + '" aria-label="افتح مصدر المثال الإضافي: ' + escapeHtmlAttribute(example.filename) + '">افتح المصدر المرفق <bdi dir="ltr">' + escapeHtmlText(example.filename) + '</bdi></a><a href="../../../' + TRAINING_FILE_INDEX_PATH + '#' + escapeHtmlAttribute(trainingFileEntryId(supplementalExampleSourcePath(example))) + '" aria-label="ارجع لمدخل المصدر الإضافي في الفهرس: ' + escapeHtmlAttribute(example.filename) + '">ارجع لمدخل المصدر الإضافي في الفهرس</a></nav></aside>';
     authoredMarkup = authoredMarkup.replace(heading, (_,original:string)=>original+link);
   }
   const pack = buildLabSourcePack(topic.slug, topic.htmlContent);
@@ -691,7 +691,10 @@ function buildCourseMaterialContents(
   const nodeFiles = topics.flatMap(topic => { const file = standaloneNodeLab(topic.slug, topic.htmlContent); return file ? [file] : []; });
   const bashFiles = topics.flatMap(topic => { const file = standaloneBashLab(topic.slug, topic.htmlContent); return file ? [file] : []; });
   const frameworkFiles = topics.flatMap(topic => { const file = standaloneFrameworkLab(topic.slug, topic.htmlContent); return file ? [file] : []; });
-  const supplementalFiles = topics.flatMap(topic => supplementalExampleSources(topic.slug,topic.htmlContent));
+  const supplementalFiles = topics.flatMap(topic => {
+    const anchors = new Set(authoredHeadingSections(topic.htmlContent).map(([id]) => id));
+    return supplementalExampleSources(topic.slug, topic.htmlContent).filter(file => anchors.has(file.anchor));
+  });
   const composeFiles = topics.flatMap(topic => { const file = standaloneComposeLab(topic.slug, topic.htmlContent); return file ? [file] : []; });
   const sourcePacks = topics.flatMap(topic => {
     const pack = buildLabSourcePack(topic.slug, topic.htmlContent);
@@ -1009,7 +1012,14 @@ function buildCourseMaterialContents(
   ];
   const directoryEntries = entries.filter(entry => actualPaths.has(entry.path)).map(entry =>
     entry.explanation && !actualPaths.has(entry.explanation.path.split('#')[0]) ? { ...entry, explanation: undefined } : entry);
-  files.push({ path: TRAINING_FILE_INDEX_PATH, contents: renderTrainingFileIndex(directoryEntries, groups !== undefined) });
+  const supplementalDirectory: SupplementalTrainingEntry[] = supplementalFiles.flatMap(file => {
+    const path = supplementalExampleSourcePath(file);
+    const reader = explanation(file.slug, file.anchor);
+    return actualPaths.has(path) && actualPaths.has(reader.path.split('#')[0])
+      ? [{ kind: 'supplemental-examples' as const, filename: file.filename, path, label: topicLabel(file.slug), explanation: reader }]
+      : [];
+  });
+  files.push({ path: TRAINING_FILE_INDEX_PATH, contents: renderTrainingFileIndex(directoryEntries, groups !== undefined, supplementalDirectory) });
   files.push({ path: PROMPT_DOCUMENT_INDEX_PATH, contents: renderArchivePromptDocuments(prompts, topics, groups !== undefined) });
   files.push({ path: RUBRIC_WORKSHEET_INDEX_PATH, contents: renderArchiveRubricWorksheetIndex(rubricEvidenceWorksheets, topics, groups !== undefined, rubricPrintWorksheets) });
   return { files, availability: { ...availability, rubricWorksheetIndex: { path: RUBRIC_WORKSHEET_INDEX_PATH, entries: rubricEvidenceWorksheets.length, scope: 'blank-authored-rubric-evidence' }, trainingFileIndex: { path: TRAINING_FILE_INDEX_PATH, entries: directoryEntries.length, scope: 'authored-training-file-shortcuts' }, promptDocumentIndex: archivePromptDocumentInventory(prompts) } };
@@ -1423,7 +1433,7 @@ export function buildCourseMaterialsExportFiles(
         'ليست نسخة لاستيراد التقدّم أو مزامنته.',
         '',
         ...trainingInventoryReadme(availability.trainingInventory),
-        ...(availability.includedSupplementalExampleSources.length ? [`- مصادر أمثلة إضافية مختارة (${availability.includedSupplementalExampleSources.length}) بجانب الشرح داخل مجلدات examples: ليست ضمن عدد المختبرات الأساسية أو فهرس ملفات التدريب. تجد الاسم والمسار في قائمة التوفر وفي كل شرح؛ الاعتماديات لا ترفق ولا يُشغّل الملف تلقائيًا.`] : []),
+        ...(availability.includedSupplementalExampleSources.length ? [`- مصادر أمثلة إضافية مختارة (${availability.includedSupplementalExampleSources.length}) بجانب الشرح داخل مجلدات examples: ليست ضمن عدد المختبرات الأساسية أو عدد الفهرس الأساسي. تجدها في قسم منفصل في اختصار أسماء ملفات التدريب وفي قائمة التوفر وفي كل شرح؛ الاعتماديات لا ترفق ولا يُشغّل الملف تلقائيًا.`] : []),
         '## من وين تبدأ؟',
         '',
         '- اختصار أسماء ملفات التدريب في `' + TRAINING_FILE_INDEX_PATH + '`؛ استخدم بحث المتصفح باسم الملف بعد فك الضغط. هذه روابط محلية للملفات المرفقة فقط.',
@@ -1521,7 +1531,7 @@ export function buildLearningExportFiles(
       PROMPT_ARCHIVE_KEEP_TEXT,
       '',
       ...trainingInventoryReadme(availability.trainingInventory),
-        ...(availability.includedSupplementalExampleSources.length ? [`- مصادر أمثلة إضافية مختارة (${availability.includedSupplementalExampleSources.length}) بجانب الشرح داخل مجلدات examples: ليست ضمن عدد المختبرات الأساسية أو فهرس ملفات التدريب. تجد الاسم والمسار في قائمة التوفر وفي كل شرح؛ الاعتماديات لا ترفق ولا يُشغّل الملف تلقائيًا.`] : []),
+        ...(availability.includedSupplementalExampleSources.length ? [`- مصادر أمثلة إضافية مختارة (${availability.includedSupplementalExampleSources.length}) بجانب الشرح داخل مجلدات examples: ليست ضمن عدد المختبرات الأساسية أو عدد الفهرس الأساسي. تجدها في قسم منفصل في اختصار أسماء ملفات التدريب وفي قائمة التوفر وفي كل شرح؛ الاعتماديات لا ترفق ولا يُشغّل الملف تلقائيًا.`] : []),
       '## من وين تبدأ بعد فك الضغط؟',
       '',
       '- افتح `learner-data/activity-summary.md` لمراجعة ملخّص النشاط. تفاصيل السجلات وحالة قراءتها في `learner-data/records.json`؛ راجعها قبل مشاركة أي دليل.',

@@ -6,12 +6,27 @@ import { diagramDownloadFiles } from '@/src/data/diagramDownloadLookup';
 import { PRODUCTION_SUPPLEMENT_DIRECTORY_ENTRIES } from '@/src/data/productionSupplementDirectory';
 import { PRODUCTION_WORKSHEETS, productionWorksheetPath } from '@/src/lib/productionAnchors';
 import { COURSE_NEXT_ACTION_RESOURCE, LOCAL_LAB_LOG_RESOURCE } from '@/src/data/sharedTrainingResources';
-import type { TrainingFileIndexEntry } from './trainingFileIndex';
+import type { TrainingFileIndexEntry, SupplementalTrainingEntry } from './trainingFileIndex';
+import { supplementalExampleDownloadFiles } from './homeCatalogServer';
+import { supplementalExampleSourcePath } from '@/src/data/supplementalExampleSources';
 
 export const ONLINE_TRAINING_FILES_PATH = '/learn/training-files';
 export const LEARN_TRAINING_FILES_LINK_ID = 'learn-quick-training-files';
 
 export type OnlineTrainingFile = Pick<TrainingFileIndexEntry,'kind'|'filename'|'path'|'label'> & { href:string };
+
+export type OnlineSupplementalTrainingFile = Omit<SupplementalTrainingEntry, 'explanation'> & { href: string };
+export type OnlineTrainingListing = OnlineTrainingFile | OnlineSupplementalTrainingFile;
+
+// Separately discoverable; regular inventory remains unchanged.
+export function onlineSupplementalTrainingFiles(topics: readonly TopicItem[]): OnlineSupplementalTrainingFile[] {
+  return topics.flatMap(topic => supplementalExampleDownloadFiles(topic).map(file => ({
+    kind: 'supplemental-examples' as const,
+    filename: file.filename, path: supplementalExampleSourcePath({slug: topic.slug, filename: file.filename}),
+    label: 'موضوع ' + topic.number + ': ' + topic.title,
+    href: '/learn/' + topic.slug + '#' + file.anchor,
+  })));
+}
 
 // Only public metadata and validated authored file destinations are projected.
 // The archive path is for locating the file *after* extraction, not a site URL.

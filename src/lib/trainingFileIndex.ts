@@ -20,7 +20,12 @@ export type TrainingFileIndexEntry = {
   explanation?: { path: string; label: string };
 };
 
-export function trainingExtractionLabel(entry: Pick<TrainingFileIndexEntry, 'kind' | 'filename'>) {
+// A small separate section, not a new kind in the seven-group inventory.
+export const SUPPLEMENTAL_TRAINING_SECTION_ID = 'supplemental-example-sources';
+export type SupplementalTrainingEntry = { kind: 'supplemental-examples'; filename: string; label: string; path: string; explanation: { path: string; label: string } };
+export type TrainingFileListing = TrainingFileIndexEntry | SupplementalTrainingEntry;
+
+export function trainingExtractionLabel(entry: Pick<TrainingFileListing, 'kind' | 'filename'>) {
   return (entry.kind === 'core-packs' ? 'مسار تعليمات الحزمة بعد فكها: ' : 'مسار الملف بعد فك الحزمة: ') + entry.filename;
 }
 
@@ -32,7 +37,7 @@ function escape(value: string) {
 }
 function localHref(path: string) { return '../' + escape(path); }
 
-export function renderTrainingFileIndex(entries: readonly TrainingFileIndexEntry[], includeCourseIndex: boolean) {
+export function renderTrainingFileIndex(entries: readonly TrainingFileIndexEntry[], includeCourseIndex: boolean, supplementary: readonly SupplementalTrainingEntry[] = []) {
   const availableGroups = TRAINING_FILE_GROUPS.flatMap(group => {
     const files = entries.filter(entry => entry.kind === group.id)
       .sort((a, b) => a.filename.localeCompare(b.filename, 'en') || a.path.localeCompare(b.path, 'en'));
@@ -72,8 +77,13 @@ section { margin-block:1.25rem; border:1px solid GrayText; border-radius:.6rem; 
 ${includeCourseIndex ? '<a class="action" href="../index.html">ارجع لفهرس مواد المسار</a>' : '<p>هذا الاختصار مرفق في الحزمة الشخصية أيضًا. لا يعرض أي سجلات أو تخصيصات، ولا يوجد فيها فهرس مواد كامل.</p>'}
 <a class="action" href="./rubric-worksheets.html">افتح فهرس أوراق دليل التقييم المرفقة</a>
 <a class="action" href="./prompt-documents.html">افتح فهرس وثائق البرومبتات المرفقة</a>
+${supplementary.length ? '<p><a class="action" href="#' + SUPPLEMENTAL_TRAINING_SECTION_ID + '">مصادر أمثلة إضافية (' + supplementary.length + ')</a> · قسم منفصل عن عدد ملفات الفهرس الأساسي.</p>' : ''}
 <nav id="training-file-groups" tabindex="-1" aria-label="أنواع ملفات التدريب المرفقة"><ul>${availableGroups.map(group => `<li><a class="action" href="#${group.id}">${group.title} (<bdi dir="ltr">${group.files.length}</bdi>)</a></li>`).join('\n')}</ul></nav>
 </header>
+${supplementary.length ? `<section aria-labelledby="${SUPPLEMENTAL_TRAINING_SECTION_ID}"><h2 id="${SUPPLEMENTAL_TRAINING_SECTION_ID}" tabindex="-1">مصادر أمثلة إضافية (${supplementary.length})</h2><p>هذه مصادر مختارة مرفقة في مجلدات examples، خارج عدد الفهرس الأساسي. افتح الشرح أولًا؛ لا تشغيل أو تنزيل تلقائي.</p>
+<ul class="file-grid">${supplementary.map(entry => `<li data-supplemental-training-path="${escape(entry.path)}">
+<a class="action" id="${escape(trainingFileEntryId(entry.path))}" href="${localHref(entry.explanation.path)}" aria-label="افتح شرح المثال الإضافي: ${escape(entry.filename)}"><bdi dir="ltr">${escape(entry.filename)}</bdi></a>
+<p>${escape(entry.label)}</p><details class="path-details"><summary aria-label="${escape(trainingExtractionLabel(entry))}">وين الملف بعد الفك؟</summary><code dir="ltr" data-extracted-path>${escape(entry.path)}</code></details></li>`).join('')}</ul>${jump}</section>` : ''}
 ${availableGroups.map(group => `<section aria-labelledby="${group.id}"><h2 id="${group.id}" tabindex="-1">${group.title} (${group.files.length})</h2><p>${group.note}</p>
 <ul class="file-grid">${group.files.map(entry => `<li data-training-kind="${entry.kind}">
 <a class="action filename" id="${escape(trainingFileEntryId(entry.path))}" href="${localHref(entry.path)}" aria-label="${entry.kind === 'core-packs' ? 'افتح تعليمات حزمة المصادر: ' : 'افتح الملف: '}${escape(entry.filename)}"><bdi dir="ltr">${escape(entry.filename)}</bdi></a>

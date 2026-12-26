@@ -1,7 +1,7 @@
-import type { OnlineTrainingFile } from './onlineTrainingFiles';
+import type { OnlineTrainingListing } from './onlineTrainingFiles';
 import { normalizePastedFilename, normalizeTechnicalSearch } from '@/src/utils/searchUtils';
 
-export function searchTrainingFiles(query:string,entries:readonly OnlineTrainingFile[]){
+export function searchTrainingFiles(query:string,entries:readonly OnlineTrainingListing[]){
   if(!query.trim())return { mode:'idle' as const, files:[] };
   const name=normalizePastedFilename(query);
   if(name){

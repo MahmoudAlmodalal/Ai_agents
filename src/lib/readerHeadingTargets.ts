@@ -1,6 +1,8 @@
 // Full-reader HTML generation is separate from the client-side reading-place
 // module. The local-lab catalog is needed here, not by the browser's storage UI.
 import { supplementalExampleSources, supplementalExampleSetup, supplementalExampleLinkId, supplementalExampleIndexId } from '@/src/data/supplementalExampleSources';
+import { trainingFileEntryId } from './trainingFileIndex';
+import { supplementalExampleSourcePath } from '@/src/data/supplementalExampleSources';
 import { QUANTITY_LAB_EVIDENCE } from '@/src/data/quantityLabEvidence';
 import { renderQuantityEvidence } from './quantityEvidenceMarkup';
 import { LOCAL_LABS, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, LOCAL_LAB_BEFORE_RUN_GUIDE, LOCAL_LAB_AFTER_RUN_GUIDE, localLabDirectoryLinkId } from '@/src/data/localLabs';
@@ -49,7 +51,8 @@ export function withReaderHeadingTargets(html: string, sections: readonly Reader
     const download = '<aside class="no-print my-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3" aria-label="مصدر المثال الإضافي">' +
       '<p class="text-sm leading-7">ملف مثال إضافي مطابق للكود أدناه، مش مختبر الموضوع الأساسي ولا اختبارًا منجَزًا في مشروعك. ' + supplementalExampleSetup(example.runtime) + ' التنزيل لا يشغّل الكود.</p>' +
       '<a id="' + supplementalExampleLinkId(example.filename) + '" class="' + action + ' scroll-mt-28" href="' + example.dataUrl + '" download="' + example.filename + '" aria-label="تنزيل مصدر المثال الإضافي: ' + example.filename + '">نزّل المصدر <bdi dir="ltr">' + example.filename + '</bdi></a>' +
-      '<a class="' + action + '" href="#' + supplementalExampleIndexId(example.filename) + '" aria-label="ارجع لاختصار المصدر الإضافي: ' + example.filename + '">ارجع لاختصار المصدر الإضافي</a></aside>';
+      '<a class="' + action + '" href="#' + supplementalExampleIndexId(example.filename) + '" aria-label="ارجع لاختصار المصدر الإضافي: ' + example.filename + '">ارجع لاختصار المصدر الإضافي</a>' +
+      '<a class="' + action + '" href="/learn/training-files#' + trainingFileEntryId(supplementalExampleSourcePath(example)) + '" aria-label="ارجع لمدخل المصدر الإضافي في الفهرس: ' + example.filename + '">ارجع لمدخل المصدر الإضافي في الفهرس</a></aside>';
     headings = headings.replace(heading, (_, original: string) => original + download);
   }
   const pack = buildLabSourcePack(topicSlug, html);

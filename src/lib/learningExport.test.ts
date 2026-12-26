@@ -1708,6 +1708,11 @@ test('selected supplementary sources ship exact bytes and links in both archives
       const reader=readTextFile(files,'course/topics/'+source.slug+'/lesson.html');
       assert.ok(reader.includes('href="./examples/'+source.filename+'"'));
       assert.ok(reader.includes('ملف مثال إضافي مطابق للكود أدناه'));
+      const index = readTextFile(files, TRAINING_FILE_INDEX_PATH);
+      assert.equal((index.match(/data-supplemental-training-path=/g)??[]).length,3);
+      assert.ok(index.includes('data-supplemental-training-path="'+path+'"'));
+      assert.ok(index.includes('id="'+trainingFileEntryId(path)+'" href="../course/topics/'+source.slug+'/lesson.html#'+source.anchor+'"'));
+      assert.ok(reader.includes('href="../../../'+TRAINING_FILE_INDEX_PATH+'#'+trainingFileEntryId(path)+'"'));
       assert.ok(manifest.includedSupplementalExampleSources.some((x:{path:string})=>x.path===path));
       assert.ok(readTextFile(files,'README.md').includes('مصادر أمثلة إضافية مختارة (3)'));
     }
@@ -1720,5 +1725,6 @@ test('selected supplementary sources ship exact bytes and links in both archives
   ]){
     assert.ok(!files.some(file=>file.path===supplementalExampleSourcePath(selected[0])));
     assert.ok(!readTextFile(files,'course/topics/'+topic.slug+'/lesson.html').includes('href="./examples/'+selected[0].filename+'"'));
+    assert.doesNotMatch(readTextFile(files,TRAINING_FILE_INDEX_PATH),/data-supplemental-training-path=|id="supplemental-example-sources"/);
   }
 });

@@ -18,3 +18,23 @@ test('online filename directory projects all seven actual training resource grou
   const partial=onlineTrainingFiles(getAllTopics().filter(topic=>topic.slug!=='python-backend-foundation'));
   assert.equal(partial.some(entry=>entry.filename==='quantity_lab.py'),false);
 });
+
+test('additional sources are a separate discoverable group with exact verified heading links and no guessed absent entry',async()=>{
+  const {onlineSupplementalTrainingFiles}=await import('./onlineTrainingFiles');
+  const {searchTrainingFiles}=await import('./trainingFileSearch');
+  const topics=getAllTopics(), core=onlineTrainingFiles(topics), extra=onlineSupplementalTrainingFiles(topics);
+  assert.equal(core.length,77);
+  assert.equal(extra.length,3);
+  assert.equal(new Set([...core,...extra].map(file=>file.path)).size,80);
+  for(const file of extra){
+    assert.equal(file.kind,'supplemental-examples');
+    assert.match(file.path,/\/examples\//);
+    assert.deepEqual(searchTrainingFiles(file.filename,[...core,...extra]).files,[file]);
+    assert.deepEqual(searchTrainingFiles(file.path,[...core,...extra]).files,[file]);
+    assert.equal(searchTrainingFiles('/tmp/'+file.filename,[...core,...extra]).mode,'none');
+    const slug=file.href.split('#')[0].split('/').at(-1)!;
+    const topic=topics.find(topic=>topic.slug===slug)!;
+    assert.deepEqual(onlineSupplementalTrainingFiles([topic]),[file]);
+    assert.deepEqual(onlineSupplementalTrainingFiles([{...topic,htmlContent:topic.htmlContent.replace('<!-- reader-example-return:'+file.href.split('#')[1]+' -->','')}]),[]);
+  }
+});
