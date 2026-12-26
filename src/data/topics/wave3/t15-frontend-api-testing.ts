@@ -600,6 +600,114 @@ try {
   await new Promise(resolve => server.close(resolve));
 }`;
 
+const responseContractLab = `import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { once } from "node:events";
+
+const json = (data) => [200, "application/json", JSON.stringify(data)];
+const fixtures = {
+  "/zero": json({ id: "BH-01", availableCount: 0 }),
+  "/extra": json({ id: "BH-01", availableCount: 2, internal: "fixture" }),
+  "/other": json({ id: "BH-02", availableCount: 2 }),
+  "/string": json({ id: "BH-01", availableCount: "2" }),
+  "/negative": json({ id: "BH-01", availableCount: -1 }),
+  "/missing-count": json({ id: "BH-01" }),
+  "/array": json([{ id: "BH-01", availableCount: 2 }]),
+  "/plain": [200, "text/plain", '{"id":"BH-01","availableCount":2}'],
+  "/login": [200, "text/html", "<h1>Fixture login page</h1>"],
+  "/bad": [200, "application/json", "{"],
+  "/no-content": [204, "application/json", ""],
+  "/missing": [404, "application/json", '{"error":"not found"}'],
+};
+const seen = [];
+const server = createServer((req, res) => {
+  seen.push(req.url);
+  assert.equal(req.method, "GET");
+  if (req.url === "/redirect-html" || req.url === "/redirect-json") {
+    res.writeHead(302, { Location: req.url === "/redirect-html" ? "/login" : "/extra" });
+    return res.end();
+  }
+  const [status, type, raw] = fixtures[req.url];
+  res.writeHead(status, { "Content-Type": type });
+  res.end(raw);
+});
+
+const failed = reason => ({ kind: "failed", reason });
+const ready = availableCount => ({ kind: "ready", item: { id: "BH-01", availableCount } });
+
+try {
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const origin = "http://127.0.0.1:" + server.address().port;
+
+  async function read(path, expectedId) {
+    let response;
+    try {
+      response = await fetch(origin + path, {
+        redirect: "error", signal: AbortSignal.timeout(5000)
+      });
+    } catch {
+      // This failure alone does not reveal the cause (redirect, network, timeout).
+      return failed("FETCH_FAILED");
+    }
+    if (response.status !== 200) {
+      await response.body?.cancel();
+      return failed("HTTP_" + response.status);
+    }
+    const media = response.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
+    if (media !== "application/json") {
+      await response.body?.cancel();
+      return failed("MEDIA");
+    }
+    let data;
+    try { data = await response.json(); }
+    catch { return failed("BODY_UNREADABLE"); }
+    if (!data || typeof data !== "object" || Array.isArray(data) ||
+        typeof data.id !== "string" || !Number.isSafeInteger(data.availableCount) ||
+        data.availableCount < 0) return failed("SHAPE");
+    if (data.id !== expectedId) return failed("IDENTITY");
+    return { kind: "ready", item: { id: data.id, availableCount: data.availableCount } };
+  }
+
+  // Diagnostic only: no credentials; both redirects stay on this local server.
+  for (const [path, final, type] of [
+    ["/redirect-html", "/login", "text/html"],
+    ["/redirect-json", "/extra", "application/json"],
+  ]) {
+    const start = seen.length;
+    const reply = await fetch(origin + path);
+    assert.equal(reply.status, 200);
+    assert.equal(reply.redirected, true);
+    assert.equal(reply.url, origin + final);
+    assert.equal(reply.headers.get("content-type"), type);
+    await reply.text();
+    assert.deepEqual(seen.slice(start), [path, final]);
+    console.log("default follow: " + path + " -> " + final + " 200");
+  }
+
+  const cases = [
+    ["/zero", ready(0)], ["/extra", ready(2)],
+    ["/other", failed("IDENTITY")], ["/string", failed("SHAPE")],
+    ["/negative", failed("SHAPE")], ["/missing-count", failed("SHAPE")],
+    ["/array", failed("SHAPE")], ["/plain", failed("MEDIA")],
+    ["/login", failed("MEDIA")], ["/bad", failed("BODY_UNREADABLE")],
+    ["/no-content", failed("HTTP_204")], ["/missing", failed("HTTP_404")],
+    ["/redirect-html", failed("FETCH_FAILED")], ["/redirect-json", failed("FETCH_FAILED")],
+  ];
+  for (const [path, expected] of cases) {
+    const start = seen.length;
+    const value = await read(path, "BH-01");
+    assert.deepEqual(value, expected, path);
+    // In particular the strict client never follows the redirect.
+    assert.deepEqual(seen.slice(start), [path], path + " trace");
+    console.log(path + ": " + (value.kind === "ready" ? "ready " + value.item.availableCount : value.reason));
+  }
+  console.log("Actual loopback GET only; project API, browser CORS and storage NOT RUN");
+} finally {
+  server.closeAllConnections();
+  await new Promise(resolve => server.close(resolve));
+}`;
+
 export const topic45FrontendApiHtml = `
 <section id="topic-45-frontend-api-integration" class="topic-section">
   <div class="step-badge-group">
@@ -697,6 +805,24 @@ Date required</pre>
     <p class="mt-2 leading-7"><strong>سجّل دليلك:</strong> السطور أعلاه متوقعة؛ قارنها بمخرجات تشغيلك الفعلية. حلّل JSON هنا عمدًا حتى نرى الفرق، لكن في واجهة مشروعك افحص الحالة ونوع الجسم والعقد قبل تحليله، ولا تعرض HTML الخام أو تفاصيل داخلية للمستخدم. هذا الاختبار لعميل Node وخادم ردود ثابتة؛ لا يثبت CORS أو جلسات المتصفح أو التنفيذ الفعلي لميزة أو كتابة في قاعدة البيانات.</p>
     <a href="/learn/backend-architecture-api-contracts#api-no-content-example" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">قارن بحالة النجاح 204 بدون جسم في موضوع العقود</a>
     <!-- reader-example-return:fetch-status-local-lab -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="integration-response-contract-proof">
+    <h4 id="integration-response-contract-proof" class="text-lg font-black">مختبر HTTP: رجع 200، بس هل هو السجل اللي طلبناه؟</h4>
+    <p class="mt-2 leading-7">بعد فحص response.ok، افحص عقد الرد نفسه. نفترض مسار قراءة تدريبي محدد لمعدّة BH-01: يجب أن يرجع 200 مع JSON فيه المعرّف نفسه وكمية صحيحة غير سالبة، ولا يسمح العقد بإعادة التوجيه لهذا الطلب. قد يرجع الخادم 200 من صفحة تسجيل الدخول بعد تحويل، أو JSON صحيح لترميز سجل آخر، أو كمية "2" كنص بدل رقم. لا تعرض نتيجة ناجحة لمجرد نجاح النقل.</p>
+    <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>response_contract_lab.mjs</code></bdi> في مجلد تدريب مستقل واستخدم <code dir="ltr">node response_contract_lab.mjs</code> (Node.js 24). ينشئ خادم HTTP مصطنعًا على 127.0.0.1 فقط ويغلقه بعد التمرين. المقارنة الأولى تستعمل سلوك fetch الافتراضي بلا أسرار أو اعتماد؛ بعدها نطبّق <code dir="ltr">redirect: "error"</code> لأن عقد هذه القراءة لا يجيز التحويل. هذا قرار خاص بالمسار، وليس منعًا عامًا لكل redirect مشروع.</p>
+    ${copyableCode(responseContractLab, 'نسخ مختبر عقد رد القراءة', 'JavaScript · response_contract_lab.mjs · HTTP محلي فقط')}
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتائج الردود والتحويل الفعلي</summary>
+      <ol class="mt-2 list-decimal ps-5 space-y-2 text-sm leading-7">
+        <li><strong>التوجيه:</strong> fetch الافتراضي يتبع 302 إلى صفحة HTML أو إلى JSON شكله مطابق، وفي الحالتين يرى 200. نثبت عنوان الرد الأخير وredirected وسجل مساري GET. العميل الصارم لا يتبع التحويل وفق العقد؛ سجل الخادم يثبت وصول المسار الأول فقط. فشل fetch في التطبيق وحده لا يثبت السبب (تحويل أو مهلة أو شبكة).</li>
+        <li><strong>الكمية الصالحة:</strong> BH-01 بكمية 0 أو 2 هي ready، لا تخلط الصفر بالفشل. الرد الذي يحتوي حقلًا إضافيًا يمر حسب عقدنا ويخرج الحقلان المطلوبان فقط للعرض.</li>
+        <li><strong>رد قابل للقراءة لكنه غير مطابق:</strong> BH-02 ليس المورد المطلوب حتى إذا صحّت الكمية، والنص "2" أو السالب أو الحقل الغائب أو القائمة تُرفض بلا item. JSON معلن text/plain أو HTML مباشر يُرفض بسبب النوع، والجسم غير القابل للقراءة يفشل بدل إعلان قائمة فارغة.</li>
+        <li><strong>204 و404:</strong> لهذا العقد الذي يتوقع 200 بجسم سجل، لا يعتبر 204 بيانات ولا 404 success. في مشروع آخر قد يكون 204 نجاحًا موثّقًا لعملية مختلفة، أو 304 له مسار إعادة تحقق مستقل.</li>
+      </ol>
+    </details>
+    <p class="mt-3 leading-7">في مشروعك اربط الحالة المرئية برد مطابق للمورد والحقول المطلوبة، واحتفظ ببيانات قديمة فقط وفق سياسة واضحة مع وسمها كغير محدّثة. عند فشل النقل أو العقد لا تصف الكمية بأنها صفر أو أن المورد غير موجود بلا دليل، ولا تعرض HTML أو تفاصيل الشبكة الخام. هذا خادم ثابت لطلبات قراءة Node محلية، ليس اختبارًا لواجهة React أو CORS أو الجلسة أو إعادة التوجيه عبر وسيط حقيقي أو الحفظ أو حماية وصول البيانات. استعمل مصفوفة عقد مشروعك وسجّل الفحص الفعلي، أو «لم يُنفّذ» عند غيابه. <a href="https://fetch.spec.whatwg.org/#http-fetch" class="underline">Fetch Standard: معالجة التوجيه</a> · <a href="/learn/backend-architecture-api-contracts#api-http-media-proof" class="inline-flex min-h-[44px] items-center underline">راجع عقد نوع محتوى الطلب في الدرس 40</a>.</p>
+    <!-- reader-example-return:integration-response-contract-proof -->
   </section>
 
   <div class="callout tip my-6">
@@ -1499,7 +1625,7 @@ export const t15Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist'],
     diagramCount: 0,
     promptCount: 0,
-    codeSnippetCount: 9,
+    codeSnippetCount: 10,
     checklistCount: 7,
     readingTimeMinutes: calculateReadingTime(topic45FrontendApiHtml),
     htmlContent: topic45FrontendApiHtml,
