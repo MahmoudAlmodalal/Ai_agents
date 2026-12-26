@@ -29,7 +29,7 @@ export default function TrainingFileDirectory(){
   const searchable=[...entries,...extra,...data];
   const codeReferences=trainingCodeReferences(exampleDirectory(topics).flatMap(topic=>topic.entries),searchable);
   const groups=TRAINING_FILE_GROUPS.map(group=>({...group,entries:entries.filter(entry=>entry.kind===group.id).sort((a,b)=>a.filename.localeCompare(b.filename,'en')||a.path.localeCompare(b.path,'en'))})).filter(group=>group.entries.length);
-  return <div dir="rtl" className="mx-auto max-w-6xl px-3 py-8 sm:px-6">
+  return <div dir="rtl" className="mx-auto w-full min-w-0 max-w-6xl px-3 py-8 sm:px-6">
     <a href={'/learn#'+LEARN_TRAINING_FILES_LINK_ID} className={action}>ارجع لمسار التعلم</a>
     <header className="mt-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-6">
       <h1 className="text-2xl font-black leading-relaxed">فهرس أسماء ملفات التدريب</h1>
