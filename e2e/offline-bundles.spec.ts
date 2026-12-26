@@ -1626,6 +1626,7 @@ test.describe('production offline bundles', () => {
     await page.goto(route);
     await waitForController(page);
     await saveCurrentTopic(page);
+    const expectedVersion = await assertFreshSavedRevision(page, slug);
     expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
     await page.close();
 
@@ -1656,7 +1657,7 @@ test.describe('production offline bundles', () => {
     await expect(answer.locator('summary')).toBeFocused();
     await expect(answer).toContainText('مش إثباتًا لظهور مؤشر التركيز');
     await expect(example.getByRole('link', { name: /مرجع W3C/ })).toHaveAttribute('href', 'https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', String(expectedVersion));
     const evidence = fresh.getByRole('region', { name: 'معك لقطة للزر، شو بتقدر تثبت منها؟' });
     const summary = evidence.locator('summary');
     await summary.press('Enter');
@@ -1667,6 +1668,11 @@ test.describe('production offline bundles', () => {
     await fresh.getByRole('link', { name: 'مختبر محلي: قِس تباين الزر في حالته الفعلية', exact: true }).press('Enter');
     await expect(fresh.locator('#design-contrast-local-lab')).toBeFocused();
     await expect(fresh.locator('[aria-labelledby="design-contrast-local-lab"] pre code')).toContainText('ratio >= LIMIT');
+    const aliases = fresh.locator('#design-token-alias-proof').locator('..');
+    await aliases.locator('summary').press('Enter');
+    await expect(aliases).toContainText('تظل على اللون القديم');
+    await expect(aliases.locator('pre code')).toContainText('--button-bg: var(--brand)');
+
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
   });
 

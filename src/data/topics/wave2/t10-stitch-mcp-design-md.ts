@@ -923,6 +923,108 @@ measureAll();
     <!-- reader-example-return:design-contrast-local-lab -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="design-token-alias-proof">
+    <h4 id="design-token-alias-proof" class="text-lg font-black">مختبر: لون الزر مطابق، بس هل اتبع التوكن الصحيح؟</h4>
+    <p class="mt-2 leading-7">في وثيقة التصميم قد يرتبط لون المكوّن بتوكن دلالي بدل رقم HEX ثابت. اسم <bdi dir="ltr"><code>--button-bg</code></bdi> يمكن أن يشير إلى <bdi dir="ltr"><code>--brand</code></bdi>، بينما <bdi dir="ltr"><code>--danger</code></bdi> له وظيفة أخرى. لو اتفق اللونان مصادفة، فصورة الزر أو اللون المحسوب في لحظة واحدة لا تثبت أن الربط الدلالي صحيح. كذلك القيمة البديلة في <bdi dir="ltr"><code>var()</code></bdi> قد تخفي مرجعًا مفقودًا.</p>
+    <p class="mt-2 leading-7">انسخ الصفحة إلى <bdi dir="ltr"><code>token_alias_lab.html</code></bdi> وافتحها محليًا في متصفح حديث مع JavaScript. لا تحتاج خادمًا أو أي ملفات مشروع. اخترنا عمدًا قيمتين تدريبيتين متساويتين للعلامة والخطر؛ ليست ألوان هوية معتمدة. غيّر مرجع العلامة وحده إلى اللون الثاني بالزر وشاهد قيمة التوكن وخلفية كل عينة كما يحسبها المتصفح. مع تعطيل JavaScript تبقى العينات ظاهرة لكن القياس «لم يُقَس» والأزرار معطّلة.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">HTML · CSS custom properties · token_alias_lab.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر ربط توكن التصميم">نسخ الكود</button></div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="ar" dir="rtl"&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+&lt;title&gt;تتبّع توكن اللون&lt;/title&gt;
+&lt;style&gt;
+  * { box-sizing: border-box; }
+  :root { --brand: #047857; --danger: #047857; }
+  body { font: 16px/1.6 system-ui, sans-serif;
+    color: #172033; background: #fff; margin: 16px; }
+  main { max-width: 720px; margin: auto; }
+  .case { border: 1px solid #aab4c3; border-radius: 8px;
+    padding: 10px; margin-block: 8px; }
+  .swatch { min-height: 32px; border: 1px solid #172033;
+    background-color: var(--button-bg, #047857); }
+  #bound { --button-bg: var(--brand); }
+  #missing { --button-bg: var(--missing-token); }
+  #cycle { --button-bg: var(--cycle); --cycle: var(--button-bg); }
+  #wrong-role { --button-bg: var(--danger); }
+  #wrong-type { --button-bg: 12px; }
+  output { display: block; text-align: left; overflow-wrap: anywhere;
+    font: 14px/1.6 monospace; }
+  button { min-height: 44px; margin-block: 4px; font: inherit; }
+&lt;/style&gt;
+&lt;main&gt;
+  &lt;h1&gt;تتبّع توكن اللون&lt;/h1&gt;
+  &lt;p&gt;قيمة العلامة والخطر متساويتان أولًا. غيّر العلامة وحدها.&lt;/p&gt;
+  &lt;button id="change" type="button" disabled&gt;غيّر لون العلامة في التدريب&lt;/button&gt;
+  &lt;button id="reset" type="button" disabled&gt;أعد القيمة الأصلية&lt;/button&gt;
+  &lt;div class="case"&gt;
+    &lt;strong&gt;الربط المقصود&lt;/strong&gt;
+    &lt;div id="bound" class="swatch" aria-hidden="true"&gt;&lt;/div&gt;
+    &lt;output id="bound-result" dir="ltr"&gt;لم يُقَس&lt;/output&gt;
+  &lt;/div&gt;
+  &lt;div class="case"&gt;
+    &lt;strong&gt;مرجع غائب&lt;/strong&gt;
+    &lt;div id="missing" class="swatch" aria-hidden="true"&gt;&lt;/div&gt;
+    &lt;output id="missing-result" dir="ltr"&gt;لم يُقَس&lt;/output&gt;
+  &lt;/div&gt;
+  &lt;div class="case"&gt;
+    &lt;strong&gt;مراجع دائرية&lt;/strong&gt;
+    &lt;div id="cycle" class="swatch" aria-hidden="true"&gt;&lt;/div&gt;
+    &lt;output id="cycle-result" dir="ltr"&gt;لم يُقَس&lt;/output&gt;
+  &lt;/div&gt;
+  &lt;div class="case"&gt;
+    &lt;strong&gt;توكن دلالي مختلف&lt;/strong&gt;
+    &lt;div id="wrong-role" class="swatch" aria-hidden="true"&gt;&lt;/div&gt;
+    &lt;output id="wrong-role-result" dir="ltr"&gt;لم يُقَس&lt;/output&gt;
+  &lt;/div&gt;
+  &lt;div class="case"&gt;
+    &lt;strong&gt;قيمة ليست لونًا&lt;/strong&gt;
+    &lt;div id="wrong-type" class="swatch" aria-hidden="true"&gt;&lt;/div&gt;
+    &lt;output id="wrong-type-result" dir="ltr"&gt;لم يُقَس&lt;/output&gt;
+  &lt;/div&gt;
+&lt;/main&gt;
+&lt;script&gt;
+const samples = [...document.querySelectorAll(".swatch")];
+function measure() {
+  for (const sample of samples) {
+    const css = getComputedStyle(sample);
+    const token = css.getPropertyValue("--button-bg").trim();
+    document.getElementById(sample.id + "-result").textContent =
+      (token || "UNRESOLVED") + " | " + css.backgroundColor;
+  }
+}
+const root = document.documentElement;
+const change = document.getElementById("change");
+const reset = document.getElementById("reset");
+change.addEventListener("click", () =&gt; {
+  root.style.setProperty("--brand", "#065f46");
+  measure();
+});
+reset.addEventListener("click", () =&gt; {
+  root.style.removeProperty("--brand");
+  measure();
+});
+change.disabled = reset.disabled = false;
+measure();
+&lt;/script&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف النتيجة بعد تغيير مرجع العلامة فقط</summary>
+      <ul class="mt-3 grid gap-2 text-sm leading-7 sm:grid-cols-2">
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>الربط المقصود:</strong> أولًا <bdi dir="ltr">rgb(4, 120, 87)</bdi>، وبعد تغيير العلامة <bdi dir="ltr">rgb(6, 95, 70)</bdi>. التوكن يتبع مرجعه في الحالة المضبوطة.</li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>المرجع الغائب:</strong> التوكن غير محلول <bdi dir="ltr">UNRESOLVED</bdi>، لكن الخلفية تأخذ البديل الثابت. تبدو مطابقة أولًا وتظل على اللون القديم.</li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>المراجع الدائرية:</strong> دورة في العلاقات تجعل التوكن غير محلول، فيظهر نفس البديل الثابت. القراءة هنا لا تعرف سبب الغياب من اللون وحده؛ راجع تعريف العلاقة في المصدر.</li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>التوكن الدلالي المختلف:</strong> متساوٍ أولًا، وبعد تغيير العلامة يبقى <bdi dir="ltr">rgb(4, 120, 87)</bdi>. القيمة محلولة لكن الربط ليس المقصود.</li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>نوع غير صالح:</strong> قيمة التوكن <bdi dir="ltr">12px</bdi> موجودة؛ ليست لونًا. في هذه العينة تصبح خلفية العنصر شفافة، لا تأخذ البديل لمجرد أن القيمة لا تصلح للخاصية.</li>
+      </ul>
+      <p class="mt-3 leading-7">هذا تمرين CSS custom properties محلي؛ معنى UNRESOLVED هنا أن المتصفح لم يعط قيمة محسوبة لهذا التوكن، وليس تشخيصًا عامًا لكل أسباب تعذّر الحل. وجود قيمة صحيحة لا يثبت اختيار اسم التوكن أو مصدره. التغيير المضبوط لا يعتمد ألوانًا جديدة ولا يثبت تباين النص أو كل الحالات المرئية.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/DESIGN_TOKENS.md</code></bdi> دوّن اسم التوكن الدلالي ومرجعه والقيمة المحسوبة ووجود fallback من المصدر، ثم نتيجة اختبار تغيير مرجع واحد في نسخة تدريبية. راجع المجهول أو التعارض قبل التنفيذ؛ لا تفرض اللون البديل كقرار معتمد. لا تستخدم هذا المثال كدليل على اتصال Stitch أو سلوك واجهة مشروعك. <a href="#design-contrast-local-lab" class="inline-flex min-h-[44px] items-center font-bold underline">ارجع لمختبر قياس التباين في الحالات الفعلية</a>.</p>
+    <!-- reader-example-return:design-token-alias-proof -->
+  </section>
+
   <!-- 6. Educational Verification Review -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">6. مراجعة المطابقة البصرية وتوثيق الجودة قبل بدء الكود</h3>
@@ -1011,7 +1113,7 @@ export const t10Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 1,
     promptCount: 1,
-    codeSnippetCount: 3,
+    codeSnippetCount: 4,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic29DesignMdHtml),
     htmlContent: topic29DesignMdHtml,

@@ -39,7 +39,7 @@ export const TOPIC_DRAFTS_GROUP_A_10: TopicDraft[] = [
     ],
     sections: [
         { heading: 'المدخل: دليل مصمم أو شاشة', body: 'استخدم الشاشة المرجعية وتصديرها وملاحظات الفحص. لا تختر هوية جديدة إذا كان المطلوب توثيق الهوية الموجودة.' },
-        { heading: 'العقد لا التخمين', body: 'وثق الألوان والخطوط والمسافات والحواف والمكونات مع المصدر والشاشة والثقة. اكتب UNKNOWN وسبب النقص إذا لم يمكن قراءة قيمة. بكسل من لقطة ملاحظة بصرية، وليس توكناً مؤكداً؛ التنقل بالكيبورد لا يثبت من الصورة.' },
+        { heading: 'العقد لا التخمين', body: 'وثق الألوان والخطوط والمسافات والحواف والمكونات مع المصدر والشاشة والثقة. اكتب UNKNOWN وسبب النقص إذا لم يمكن قراءة قيمة. بكسل من لقطة ملاحظة بصرية، وليس توكناً مؤكداً؛ التنقل بالكيبورد لا يثبت من الصورة. في مختبر CSS محلي، قد يتطابق لون fallback أو توكن دلالي آخر مع اللون الحالي مصادفة؛ غيّر مرجع العلامة وحده في العينة وسجّل الربط والقيمة المحسوبة والمرجع المفقود أو الدائري. اللون المطابق وحده ليس اعتمادًا للعلاقة.' },
         { heading: 'يفصل الرمز عن المتطلب', body: 'DESIGN.md يصف قواعد الواجهة؛ لا يغير أدوار أو رحلات PRD. استخدمه في التنفيذ للمطابقة ثم حدثه فقط حين يظهر قرار تصميم جديد قابل للإثبات.' },
     ],
     practicalSteps: [
@@ -66,5 +66,5 @@ const groupA10Content = buildReviewedGroup(TOPIC_DRAFTS_GROUP_A_10);
 export const LEARNING_CONTENT_GROUP_A_10: Record<string, TopicLearningContent> = {
   ...groupA10Content,
   'stitch-mcp-integration': { ...groupA10Content['stitch-mcp-integration'], contentVersion: 3 },
-  'design-md-spec': { ...groupA10Content['design-md-spec'], contentVersion: 4 },
+  'design-md-spec': { ...groupA10Content['design-md-spec'], contentVersion: 5 },
 };
