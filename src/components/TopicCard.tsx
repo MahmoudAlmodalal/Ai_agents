@@ -15,6 +15,7 @@ interface TopicCardProps {
   matchingOutputs?: readonly string[];
   matchingLabFilename?: string;
   matchingDiagramFile?: { filename: string; anchor: string };
+  matchingExampleFile?: { filename: string; anchor: string };
   onOpenTopic: (topicId: string, section?: 'diagram', opener?: HTMLElement) => void;
   onListenTopic: (opener: HTMLButtonElement) => void;
   isCurrentlySpeaking: boolean;
@@ -28,6 +29,7 @@ export const TopicCard: React.FC<TopicCardProps> = ({
   matchingOutputs,
   matchingLabFilename,
   matchingDiagramFile,
+  matchingExampleFile,
   onOpenTopic,
   onListenTopic,
   isCurrentlySpeaking,
@@ -242,6 +244,16 @@ export const TopicCard: React.FC<TopicCardProps> = ({
           <span>قراءة الموضوع كاملاً</span>
           <span className="text-xs transition-transform group-hover:-translate-x-1">←</span>
         </Link>
+        {matchingExampleFile && <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-2">
+          <Link href={`/learn/${topic.slug}#${matchingExampleFile.anchor}`} prefetch={false}
+            data-catalog-result={`${topic.slug}:example-source:${matchingExampleFile.filename}`}
+            aria-label={`افتح مصدر المثال الإضافي للموضوع ${topic.number}: ${matchingExampleFile.filename}`}
+            className="flex min-h-[44px] min-w-0 items-center gap-2 rounded-md px-1 text-xs font-bold leading-6 text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+            <Code2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span className="min-w-0 [overflow-wrap:anywhere]">افتح مصدر المثال الإضافي<br/><bdi dir="ltr" className="font-mono">{matchingExampleFile.filename}</bdi></span>
+          </Link>
+          <p className="text-xs leading-6 text-[var(--text-muted)]">مش المختبر الأساسي؛ الرابط يفتح الشرح، بدون تنزيل أو تشغيل تلقائي.</p>
+        </div>}
         {topic.localLabAnchor && <Link
           href={`/learn/${topic.slug}#${topic.localLabAnchor}`}
           prefetch={false}

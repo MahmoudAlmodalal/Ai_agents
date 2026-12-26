@@ -94,6 +94,7 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups, lectures
     : labLookup
     ? (labLookup.kind === 'diagram-source' ? 'لقينا تمرين مصدر المخطط لهذا الموضوع، وهو منفصل عن المختبرات البرمجية. الرابط يفتح الشرح والمصادر، ما بيصيّر الرسم ولا بينزّل الملف تلقائيًا.'
       : labLookup.kind === 'diagram-file' ? 'لقينا مصدر المخطط النصي؛ الرابط يفتح الشرح والمصدر، ولا يصيّر الرسم أو ينزّل الملف تلقائيًا.'
+      : labLookup.kind === 'supplemental-example-file' ? 'لقينا مصدر مثال إضافي داخل الدرس، مش المختبر الأساسي ولا مخرج مشروع. الرابط بيفتح الشرح، والتنزيل والتشغيل بإجراء منفصل.'
       : labLookup.kind === 'lab-file' ? 'لقينا اسم ملف التدريب في الفهرس. افتح المختبر لتعريف الملف وتعليمات التشغيل؛ الرابط لا ينزّل أو يشغّل إشي تلقائيًا.'
       : labLookup.href ? 'لقينا مختبر التشغيل المحلي للموضوع الأساسي. الرابط يفتح الشرح والكود، ما بيشغّل المختبر.'
       : labLookup.topic ? 'هذا الموضوع موجود، لكن لا يوجد له مختبر مفهرس. تقدر تقرأ الدرس أو تختار مختبرًا من الفهرس.'
@@ -195,8 +196,8 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups, lectures
         href={labLookup.href ?? (labLookup.topic ? `/learn/${labLookup.topic.slug}` : '/learn#learn-local-labs')}
         prefetch={false}
         className={`flex min-h-[44px] min-w-0 items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>
-        <span className="min-w-0 break-words">{labLookup.href && labLookup.topic ? <>{(labLookup.kind === 'diagram-source' || labLookup.kind === 'diagram-file') ? 'تمرين مصدر مخطط للموضوع' : 'مختبر الموضوع'} <bdi dir="ltr">{labLookup.topic.number}</bdi> · {labLookup.topic.title}{(labLookup.kind === 'lab-file' || labLookup.kind === 'diagram-file') && <> · <bdi dir="ltr">{labLookup.filename ?? labLookup.topic.labDownloadFilename}</bdi></>}</>
-          : labLookup.topic ? <>اقرأ الموضوع <bdi dir="ltr">{labLookup.topic.number}</bdi> · {labLookup.topic.title}{(labLookup.kind === 'lab-file' || labLookup.kind === 'diagram-file') && <> · <bdi dir="ltr">{labLookup.filename ?? labLookup.topic.labDownloadFilename}</bdi></>}</> : 'افتح فهرس المختبرات المتاحة'}</span>
+        <span className="min-w-0 break-words">{labLookup.href && labLookup.topic ? <>{(labLookup.kind === 'diagram-source' || labLookup.kind === 'diagram-file') ? 'تمرين مصدر مخطط للموضوع' : labLookup.kind === 'supplemental-example-file' ? 'مصدر مثال إضافي للموضوع' : 'مختبر الموضوع'} <bdi dir="ltr">{labLookup.topic.number}</bdi> · {labLookup.topic.title}{(labLookup.kind === 'lab-file' || labLookup.kind === 'diagram-file' || labLookup.kind === 'supplemental-example-file') && <> · <bdi dir="ltr">{labLookup.filename ?? labLookup.topic.labDownloadFilename}</bdi></>}</>
+          : labLookup.topic ? <>اقرأ الموضوع <bdi dir="ltr">{labLookup.topic.number}</bdi> · {labLookup.topic.title}{(labLookup.kind === 'lab-file' || labLookup.kind === 'diagram-file' || labLookup.kind === 'supplemental-example-file') && <> · <bdi dir="ltr">{labLookup.filename ?? labLookup.topic.labDownloadFilename}</bdi></>}</> : 'افتح فهرس المختبرات المتاحة'}</span>
       </Link>
       {labLookup.topic && !labLookup.href && <Link data-recovery-result onClick={rememberResult} href="/learn#learn-local-labs" prefetch={false}
         className={`inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>افتح فهرس المختبرات المتاحة</Link>}

@@ -82,8 +82,12 @@ test('home lab shortcuts include only existing authored anchors and no full dire
   for (const topic of projected) {
     const source = topics.find(item => item.slug === topic.slug)!;
     const plain = toHomeCatalogTopic(source);
-    const { localLabAnchor, diagramSourceAnchor, labDownloadFilename, diagramDownloadFiles, rubricWorksheetFilename, rubricPrintFilename, ...rest } = topic;
+    const { localLabAnchor, diagramSourceAnchor, labDownloadFilename, diagramDownloadFiles, supplementalExampleDownloadFiles, rubricWorksheetFilename, rubricPrintFilename, ...rest } = topic;
     assert.deepEqual(rest, plain);
+    for (const file of supplementalExampleDownloadFiles ?? []) {
+      assert.deepEqual(Object.keys(file).sort(), ['anchor', 'filename']);
+      assert.ok(source.htmlContent.includes(`id="${file.anchor}"`));
+    }
     assert.equal(rubricWorksheetFilename, 'rubric-evidence-'+topic.slug+'.md');
     assert.equal(rubricPrintFilename, 'rubric-evidence-'+topic.slug+'-print.html');
     if (localLabAnchor) {

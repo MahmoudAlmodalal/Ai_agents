@@ -6,7 +6,7 @@ import { getAllTopics, HISTORICAL_TOPICS, LEGACY_ROUTE_DESTINATIONS } from '@/sr
 import { PROMPT_LIBRARY } from '@/src/lib/promptLibrary';
 import { PROMPT_CATALOG_ID } from '@/src/lib/promptLibrarySections';
 import { PRODUCTION_LECTURE_INDEX_PATH } from '@/src/lib/productionAnchors';
-import { labDownloadFilenames, rubricWorksheetFilename } from '@/src/lib/homeCatalogServer';
+import { labDownloadFilenames, rubricWorksheetFilename, supplementalExampleDownloadFiles } from '@/src/lib/homeCatalogServer';
 import { HOME_TOPIC_SEARCH_ID } from '@/src/lib/homeCatalog';
 import { productionLectureIndex } from '@/src/data/productionTrack';
 import { includedLocalLabs } from '@/src/data/localLabs';
@@ -34,8 +34,9 @@ export default function NotFound() {
     const diagramSourceAnchor = sourceAnchors.get(slug);
     const labDownloadFilename = filenames.get(slug);
     const diagramFiles = diagramDownloadFiles(topic);
+    const supplementalFiles = supplementalExampleDownloadFiles(topic);
     const rubricFilename = rubricWorksheetFilename(topic);
-    return { slug, title, number, outputs, ...(rubricFilename ? { rubricWorksheetFilename: rubricFilename, rubricPrintFilename: rubricPrintFilename(topic.slug) } : {}), ...(diagramFiles.length ? { diagramDownloadFiles: diagramFiles } : {}), ...(labDownloadFilename ? { labDownloadFilename } : {}), ...(localLabAnchor ? { localLabAnchor } : {}), ...(diagramSourceAnchor ? { diagramSourceAnchor } : {}) };
+    return { slug, title, number, outputs, ...(rubricFilename ? { rubricWorksheetFilename: rubricFilename, rubricPrintFilename: rubricPrintFilename(topic.slug) } : {}), ...(diagramFiles.length ? { diagramDownloadFiles: diagramFiles } : {}), ...(supplementalFiles.length ? { supplementalExampleDownloadFiles: supplementalFiles } : {}), ...(labDownloadFilename ? { labDownloadFilename } : {}), ...(localLabAnchor ? { localLabAnchor } : {}), ...(diagramSourceAnchor ? { diagramSourceAnchor } : {}) };
   });
   const legacyRoutes = { ...TOPIC_SLUG_ALIASES, ...LEGACY_TOPIC_ID_MAP };
   for (const [slug, destination] of Object.entries(LEGACY_ROUTE_DESTINATIONS)) {

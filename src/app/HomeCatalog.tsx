@@ -1,7 +1,7 @@
 'use client';
 
 import { PRODUCTION_SUPPLEMENT_DIRECTORY_PATH } from '@/src/data/productionSupplement';
-import { matchDiagramDownloadFilename, matchLabDownloadFilename, matchProductionSupplementFilename, matchSharedTrainingResource, matchRubricWorksheetFilename, matchRubricPrintFilename } from '@/src/utils/searchUtils';
+import { matchDiagramDownloadFilename, matchSupplementalExampleFilename, matchLabDownloadFilename, matchProductionSupplementFilename, matchSharedTrainingResource, matchRubricWorksheetFilename, matchRubricPrintFilename } from '@/src/utils/searchUtils';
 
 import React from 'react';
 import { Search, HeartCrack, ArrowLeft, BookOpen, Eye, Route, Compass, Layers, Sparkles, GraduationCap } from 'lucide-react';
@@ -328,6 +328,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
   const requestedAddress = parseCatalogLessonAddress(searchQuery);
   const requestedLabFile = matchLabDownloadFilename(searchQuery, TOPICS);
   const requestedDiagramFile = matchDiagramDownloadFilename(searchQuery, TOPICS);
+  const requestedExampleFile = matchSupplementalExampleFilename(searchQuery, TOPICS);
   const requestedLabNumber = parseLocalLabNumberQuery(searchQuery);
   const requestedLabTopic = requestedLabNumber === null ? undefined
     : TOPICS.find(topic => normalizeTopicNumber(topic.number) === requestedLabNumber);
@@ -341,7 +342,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
   const requestedProductionLecture = requestedSupplement ?? productionLectures.find(item => item.number === lectureNumber);
   const productionLecture = showFavoritesOnly ? undefined : requestedProductionLecture;
   const outsideFavoritesLecture = showFavoritesOnly ? requestedProductionLecture : undefined;
-  const hasTextSearch = hasSearchQuery && requestedLesson === null && requestedLabNumber === null && requestedAddress === null && !requestedProductionLecture && !requestedLabFile && !requestedDiagramFile && !blankResource;
+  const hasTextSearch = hasSearchQuery && requestedLesson === null && requestedLabNumber === null && requestedAddress === null && !requestedProductionLecture && !requestedLabFile && !requestedDiagramFile && !requestedExampleFile && !blankResource;
   // Load full authored search text only for textual queries. Number/lecture/lab
   // lookups and reading aloud remain available without this deferred chunk.
   const [fullSearch, setFullSearch] = React.useState<FullSearchState>({ status: 'idle' });
@@ -378,6 +379,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
       if (requestedAddress !== null) return topic.slug === requestedAddress;
       if (requestedLabFile) return topic.id === requestedLabFile.id;
       if (requestedDiagramFile) return topic.id === requestedDiagramFile.topic.id;
+      if (requestedExampleFile) return topic.id === requestedExampleFile.topic.id;
       if (requestedLabNumber !== null) return Boolean(topic.localLabAnchor || topic.diagramSourceAnchor) && normalizeTopicNumber(topic.number) === requestedLabNumber;
       const searchFields = searchableTopics?.get(topic.id);
       return matchingOutputs.has(topic.id) || !searchFields || matchesQuery(searchFields);
@@ -385,7 +387,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
     const ranked = hasTextSearch ? prioritizeExactTopicMatches(searchQuery, matches) : matches;
     if (!matchingOutputs.size) return ranked;
     return [...ranked.filter(topic => matchingOutputs.has(topic.id)), ...ranked.filter(topic => !matchingOutputs.has(topic.id))];
-  }, [hasTextSearch, searchIncomplete, searchQuery, searchableTopics, requestedLesson, requestedAddress, requestedLabNumber, requestedLabFile, requestedDiagramFile, requestedProductionLecture, blankResource, matchingOutputs, TOPICS]);
+  }, [hasTextSearch, searchIncomplete, searchQuery, searchableTopics, requestedLesson, requestedAddress, requestedLabNumber, requestedLabFile, requestedDiagramFile, requestedExampleFile, requestedProductionLecture, blankResource, matchingOutputs, TOPICS]);
 
   const searchScopedTopics = React.useMemo(() => showFavoritesOnly
     ? searchMatches.filter(topic => bookmarks.includes(topic.slug) || bookmarks.includes(topic.id))
@@ -1121,7 +1123,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
               )}
               {searchQuery.trim().length > 0 && (
                 <span className="min-w-0 break-all rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-2.5 py-1 font-semibold text-[var(--text-main)]">
-                  {rubricPrintResource ? 'بحث باسم نسخة الطباعة' : rubricResource ? 'بحث باسم ورقة دليل التقييم' : sharedResource ? 'بحث باسم قالب عام' : requestedSupplement ? 'بحث باسم ملف مختبر إضافي' : requestedProductionLecture ? 'بحث برقم محاضرة الإنتاج' : requestedLabFile ? 'بحث باسم ملف التدريب' : requestedDiagramFile ? 'بحث باسم مصدر المخطط' : requestedLabNumber !== null ? (requestedLabTopic?.diagramSourceAnchor ? 'بحث برقم تمرين المصدر' : 'بحث برقم المختبر') : requestedAddress !== null ? 'بحث برابط درس' : requestedLesson === null ? 'بحث' : 'بحث برقم الدرس'}: &quot;{searchQuery}&quot;
+                  {rubricPrintResource ? 'بحث باسم نسخة الطباعة' : rubricResource ? 'بحث باسم ورقة دليل التقييم' : sharedResource ? 'بحث باسم قالب عام' : requestedSupplement ? 'بحث باسم ملف مختبر إضافي' : requestedProductionLecture ? 'بحث برقم محاضرة الإنتاج' : requestedLabFile ? 'بحث باسم ملف التدريب' : requestedDiagramFile ? 'بحث باسم مصدر المخطط' : requestedExampleFile ? 'بحث باسم مصدر مثال إضافي' : requestedLabNumber !== null ? (requestedLabTopic?.diagramSourceAnchor ? 'بحث برقم تمرين المصدر' : 'بحث برقم المختبر') : requestedAddress !== null ? 'بحث برابط درس' : requestedLesson === null ? 'بحث' : 'بحث برقم الدرس'}: &quot;{searchQuery}&quot;
                 </span>
               )}
               {showFavoritesOnly && (
@@ -1286,6 +1288,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
                     matchingOutputs={matchingOutputs.get(topic.id)}
                     matchingLabFilename={requestedLabFile?.id === topic.id ? requestedLabFile.labDownloadFilename : undefined}
                     matchingDiagramFile={requestedDiagramFile?.topic.id === topic.id ? requestedDiagramFile.file : undefined}
+                    matchingExampleFile={requestedExampleFile?.topic.id === topic.id ? requestedExampleFile.file : undefined}
                     onOpenTopic={handleOpenTopic}
                     onListenTopic={(opener) => playTTSForTopic(topic, ttsRate, opener)}
                     isCurrentlySpeaking={ttsStatus === 'playing' && ttsCurrentTopic?.id === topic.id}

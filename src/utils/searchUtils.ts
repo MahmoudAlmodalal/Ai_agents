@@ -165,6 +165,21 @@ export function matchDiagramDownloadFilename<T extends { diagramDownloadFiles?: 
   return matches.length === 1 ? matches[0] : null;
 }
 
+/** An opted-in supplementary source, not a core lab or project output.
+ * Match only exact names or the archive path; never use the query as a URL. */
+export function matchSupplementalExampleFilename<T extends { slug: string; supplementalExampleDownloadFiles?: readonly { filename: string; anchor: string }[] }>(input: string, topics: readonly T[]) {
+  const name = normalizePastedFilename(input);
+  if (!name) return null;
+  const matches = topics.flatMap(topic => {
+    if (!/^[a-z0-9-]+$/.test(topic.slug)) return [];
+    return (topic.supplementalExampleDownloadFiles ?? [])
+      .filter(file => /^[a-z0-9_-]+\.(?:py|mjs)$/.test(file.filename) && /^[a-z][a-z0-9_-]*$/.test(file.anchor))
+      .filter(file => name === file.filename || name === 'course/topics/' + topic.slug + '/examples/' + file.filename)
+      .map(file => ({ topic, file }));
+  });
+  return matches.length === 1 ? matches[0] : null;
+}
+
 /** Match a Markdown file explicitly named as an output, not an incidental mention in the lesson. */
 export function matchingMarkdownOutput(name: string, outputs: readonly string[]) {
   if (!name.endsWith('.md')) return undefined;
