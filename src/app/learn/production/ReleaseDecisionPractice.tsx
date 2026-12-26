@@ -143,9 +143,9 @@ export function ReleaseDecisionPractice() {
       </div>
       <OpenDetailsFragment prefix="release-" />
       <OpenDetailsFragment prefix={PRODUCTION_CSV_SAMPLE_PREFIX} allowNestedTarget />
+      <h3 id={decisionIndex} tabIndex={-1} className={`${styles.caseIndexTitle} ${styles.jumpTarget}`}>أمثلة قرار الإصدار</h3>
       <ProductionCaseFinder kind="release" />
       <nav className={styles.lessonContents} aria-labelledby={decisionIndex}>
-        <h3 id={decisionIndex} tabIndex={-1} className={styles.jumpTarget}>أمثلة قرار الإصدار</h3>
         <div className="grid w-full min-w-0 gap-3 sm:grid-cols-2">
           {decisionCaseGroups.map(({ id, title, cases }) => (
             <section key={id} aria-labelledby={`release-case-group-${id}`} className="min-w-0 border-t border-[var(--border-color)] pt-2">

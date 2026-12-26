@@ -170,9 +170,9 @@ export function TestLevelPractice() {
         <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق الاختبار بعد التمرين</a>
         <a href={`#${QA_FIRST_CARD_ID}`} className={`${styles.secondary} mt-2`}>شوف كيف تكتب بطاقة حالة قاعدة الاسم</a>
       </div>
+      <h3 id={qaExampleIndex} tabIndex={-1} className={`${styles.caseIndexTitle} ${styles.jumpTarget}`}>أمثلة أدلة الاختبار</h3>
       <ProductionCaseFinder kind="qa" />
       <nav className={styles.lessonContents} aria-labelledby={qaExampleIndex}>
-        <h3 id={qaExampleIndex} tabIndex={-1} className={styles.jumpTarget}>أمثلة أدلة الاختبار</h3>
         <CollapseDraftExamples ids={qaExampleIds} closedMessage="انطوت أمثلة أدلة الاختبار فقط. ورقة العمل والتمرين ما تغيّروا." />
         <div className="grid w-full min-w-0 gap-3">
           {qaExampleGroups.map(({ title, examples }, index) => (

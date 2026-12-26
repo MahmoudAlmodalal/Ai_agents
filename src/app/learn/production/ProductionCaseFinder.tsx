@@ -27,6 +27,8 @@ export function ProductionCaseFinder({kind}:{kind:keyof typeof variants}){
     // Read only the existing native index and its uniquely identified SUMMARY
     // targets. Never infer a case from its body or invent a fragment.
     const nav=document.querySelector('nav[aria-labelledby="'+config.index+'"]');
+    const headings=document.querySelectorAll('#'+config.index);
+    const indexTitle=headings.length===1&&headings[0].tagName==='H3'?headings[0].textContent?.trim():undefined;
     const cases=Array.from(nav?.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')??[]).flatMap(link=>{
       const href=link.getAttribute('href')??'';
       const match=config.target.exec(href);
@@ -37,7 +39,7 @@ export function ProductionCaseFinder({kind}:{kind:keyof typeof variants}){
       const label=link.textContent?.trim()??'';
       const title=found[0].textContent?.replace(/\s+/g,' ').trim()??'';
       const section=link.closest('section');
-      const group=(section&&nav?.contains(section)?section.querySelector('h4')?.textContent?.trim():undefined)??(kind==='incident'?nav?.querySelector('h3')?.textContent?.trim():undefined)??'';
+      const group=(section&&nav?.contains(section)?section.querySelector('h4')?.textContent?.trim():undefined)??(kind==='incident'?indexTitle:undefined)??'';
       return label&&title&&group?[{id,label,title,group}]:[];
     });
     setEntries(cases.filter(item=>cases.filter(other=>other.id===item.id).length===1));

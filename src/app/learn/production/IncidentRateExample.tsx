@@ -90,9 +90,9 @@ export function IncidentRateExample() {
       </div>
       <OpenDetailsFragment prefix="incident-example-" />
       <OpenDetailsFragment prefix="incident-pending-before-recovery" />
+      <h3 id={INCIDENT_CASE_INDEX_ID} tabIndex={-1} className={`${styles.caseIndexTitle} ${styles.jumpTarget}`}>أمثلة قراءة الأعطال</h3>
       <ProductionCaseFinder kind="incident" />
       <nav className={styles.lessonContents} aria-labelledby={INCIDENT_CASE_INDEX_ID}>
-        <h3 id={INCIDENT_CASE_INDEX_ID} tabIndex={-1} className={styles.jumpTarget}>أمثلة قراءة الأعطال</h3>
         <ul>{incidentExamples.map(([id, label]) => <li key={id}><a id={incidentIndexLinkId(id)} className={styles.jumpTarget} href={`#${id}`}>{label}</a></li>)}</ul>
       </nav>
       <details className={styles.releaseAnswer}>
