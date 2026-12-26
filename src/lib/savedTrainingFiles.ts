@@ -1,5 +1,5 @@
 import { READER_ANCHORS, readerExampleIndexEntryId } from '@/src/lib/readerAnchors';
-import { normalizePastedFilename, matchRubricPrintFilename } from '@/src/utils/searchUtils';
+import { normalizePastedFilename, matchRubricPrintFilename, normalizeTechnicalSearch } from '@/src/utils/searchUtils';
 
 export type SavedTrainingFile = { filename: string; anchor: string; kind?: 'diagram' | 'rubric' | 'rubric-print' | 'supplemental-example' };
 type SavedTrainingFileLink = SavedTrainingFile & { dataUrl: string };
@@ -11,6 +11,22 @@ export function savedExampleAddress(input: string, origin?: string) {
   const relative = origin && query.startsWith(origin + '/') ? query.slice(origin.length) : query;
   const match = relative.match(/^(?:\/learn\/)?([a-z0-9-]+)#([a-z][a-z0-9_-]*)$/);
   return match && !match[2].startsWith('reader-') ? { slug: match[1], anchor: match[2] } : null;
+}
+
+/** An explicit example-title search leaves existing lesson/file searches alone.
+ * Only already verified cached heading labels are searchable. */
+export function savedExampleTitleQuery(input: string): string[] | null {
+  const match = input.trim().match(/^(?:مثال|example)\s*[:：](.*)$/i);
+  if (!match) return null;
+  const normalized = normalizeTechnicalSearch(match[1]);
+  return normalized ? normalized.split(' ') : [];
+}
+export function matchSavedExampleTitles(terms: readonly string[], examples: readonly SavedReaderExample[]) {
+  if (!terms.length) return [];
+  return examples.filter(example => {
+    const label = normalizeTechnicalSearch(example.label);
+    return terms.every(term => label.includes(term));
+  });
 }
 
 export type SavedCatalogTrainingFile = {

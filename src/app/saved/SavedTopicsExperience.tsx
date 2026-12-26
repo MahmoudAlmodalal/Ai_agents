@@ -34,7 +34,7 @@ import { SavedLessonVersion, savedLessonVersionLabelId } from './SavedLessonVers
 import { SavedTrainingDownload } from './SavedTrainingDownload';
 import { matchSavedProductionMaterial } from '@/src/lib/savedProductionLookup';
 import type { RecoveryLecture } from '@/src/lib/topicRecovery';
-import { savedExampleAddress, type SavedReaderExample, savedTrainingFilename, matchSavedCatalogTrainingFile, matchSavedRubricPrintFilename, type SavedCatalogTrainingFile, type SavedTrainingFile } from '@/src/lib/savedTrainingFiles';
+import { savedExampleAddress, savedExampleTitleQuery, matchSavedExampleTitles, type SavedReaderExample, savedTrainingFilename, matchSavedCatalogTrainingFile, matchSavedRubricPrintFilename, type SavedCatalogTrainingFile, type SavedTrainingFile } from '@/src/lib/savedTrainingFiles';
 import { buildTopicSearchFields, normalizeTopicNumber, parseTopicNumberQuery, topicMatches, matchSharedTrainingResource, matchRubricWorksheetFilename } from '@/src/utils/searchUtils';
 
 function ignoreRepeatedDialogEnter(event: React.KeyboardEvent<HTMLElement>) {
@@ -217,8 +217,13 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
   const queryNumber = parseTopicNumberQuery(searchTerm) ?? normalizeTopicNumber(searchTerm);
   const queryFilename = savedTrainingFilename(searchTerm);
   const exampleAddress = savedExampleAddress(searchTerm, typeof window === 'undefined' ? undefined : window.location.origin);
-  const matchingExample = (slug: string) => exampleAddress?.slug === slug && Object.hasOwn(savedReaderExamples, slug)
-    ? savedReaderExamples[slug].find(example => example.anchor === exampleAddress.anchor) : undefined;
+  const exampleTitleTerms = savedExampleTitleQuery(searchTerm);
+  const exampleSearch = exampleAddress !== null || exampleTitleTerms !== null;
+  const matchingExamples = (slug: string) => {
+    const examples = Object.hasOwn(savedReaderExamples, slug) ? savedReaderExamples[slug] : [];
+    if (exampleAddress) return exampleAddress.slug === slug ? examples.filter(example => example.anchor === exampleAddress.anchor) : [];
+    return exampleTitleTerms ? matchSavedExampleTitles(exampleTitleTerms, examples) : [];
+  };
   const productionMaterial = matchSavedProductionMaterial(searchTerm, productionLectures);
   const sharedResource = matchSharedTrainingResource(searchTerm);
   const catalogRubricPrint = React.useMemo(() => matchSavedRubricPrintFilename(searchTerm, Object.entries(currentPlaces).map(([slug, {title,number,rubricPrintFilename}])=>({slug,title,number,rubricPrintFilename}))), [searchTerm,currentPlaces]);
@@ -232,8 +237,8 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
 
   const matchingTrainingFile = (slug: string) => queryFilename && Object.hasOwn(trainingFiles, slug) ? trainingFiles[slug]?.find(file => file.filename.toLowerCase() === queryFilename) : undefined;
   const filteredTopics = searchTerm ? savedTopics.filter((item) =>
-    exampleAddress ? item.slug === exampleAddress.slug && (unverifiedSlugs.includes(item.slug)
-      || Boolean(item.bundleId && matchingExample(item.slug))) :
+    exampleSearch ? Boolean(item.bundleId && matchingExamples(item.slug).length)
+      || Boolean(exampleAddress?.slug === item.slug && unverifiedSlugs.includes(item.slug)) :
     sharedResource || rubricPathQuery || trainingPathQuery || productionMaterial?.kind === 'lecture' ? false : queryNumber !== null
       ? normalizeTopicNumber(item.number) === queryNumber
       : queryFilename ? Boolean(matchingTrainingFile(item.slug)) : topicMatches(searchTerm, buildTopicSearchFields([item.title, item.slug]))
@@ -307,7 +312,13 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
         setReturnToReader(null);
         return true;
       }
-      if (resumeAnchor && card && read) {
+      if (resumeAnchor && part === 'example' && card && read) {
+        // Multiple matches can belong to one lesson. Restore the exact
+        // shortcut only if its heading is still in the verified result.
+        const example = Array.from(card.querySelectorAll<HTMLAnchorElement>('a[data-saved-offline-example-slug]'))
+          .find(link => link.hash === resumeAnchor);
+        (example ?? read).focus();
+      } else if (resumeAnchor && card && read) {
         // The card may render before its bookmark data is ready. Wait for its
         // result rather than focusing the generic reading link prematurely.
         const resume = card.querySelector<HTMLAnchorElement>('a[data-saved-resume-slug]');
@@ -347,7 +358,7 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
     const part = savedReadingParts.find(kind => link.hasAttribute(savedReadingAttribute(kind)));
     const shortcutSlug = part ? link.getAttribute(savedReadingAttribute(part)) : null;
     const resumeSlug = link.dataset.savedResumeSlug;
-    keepSearchInCurrentEntry(query, resumeSlug ?? shortcutSlug ?? readingSlug, part, resumeSlug ? link.hash : undefined);
+    keepSearchInCurrentEntry(query, resumeSlug ?? shortcutSlug ?? readingSlug, part, resumeSlug || part === 'example' ? link.hash : undefined);
   };
 
   const clearSearch = () => {
@@ -915,7 +926,7 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
                       const firstReadable = readableMatches[0];
                       const card = firstReadable && document.getElementById(savedLessonFragment(firstReadable.slug))?.closest('article');
                       const read = card?.querySelector<HTMLAnchorElement>('a[data-saved-lesson-read]');
-                      const exampleShortcut = exampleAddress && !isOnline ? card?.querySelector<HTMLAnchorElement>('a[data-saved-offline-example-slug]') : null;
+                      const exampleShortcut = exampleSearch && !isOnline ? card?.querySelector<HTMLAnchorElement>('a[data-saved-offline-example-slug]') : null;
                       const fileShortcut = queryFilename && !isOnline ? card?.querySelector<HTMLAnchorElement>('a[data-saved-offline-lab-slug]') : null;
                       // A partial scan is not a verified no-match. Offer the
                       // existing read-only recheck first, but don't activate it.
@@ -952,12 +963,13 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
               <p id="saved-lesson-order-help" className="basis-full text-xs leading-5 text-[var(--text-muted)]">«الأحدث حفظًا» حسب وقت حفظ النسخة، مش وقت آخر قراءة أو رقم إصدارها. الوقت بتوقيت هذا الجهاز. الترتيب للعرض بس وما بيغيّر النسخ.</p>
             </div>}
             <p id="saved-lesson-search-help" className="mt-2 text-xs leading-5 text-[var(--text-muted)]">
-              ابحث باسم ملف التدريب أو ورقة دليل التقييم (Markdown أو HTML للطباعة) الكامل الموجود في النسخة المحفوظة، أو الصق رابط قسم عام من نفس الموقع. رابط القسم يطابق عنوانًا موجودًا فعلًا في فهرس النسخة المحفوظة وتفتحه مباشرةً بدون اتصال. الأسماء من روابط التنزيل في هذه النسخ، مش من فهرس الموقع. للنسخ الحديثة، يمكنك طلب تنزيل الملف مباشرة من المحفوظات حتى مع اتصال. <bdi dir="ltr">Enter</bdi> بينقلك لأول نتيجة جاهزة. إذا ما في نتيجة جاهزة، بينقلك لإعادة الفحص أو مسح البحث بدون ما يشغّل الزر. اضغط مرة جديدة عشان تفتح النتيجة أو تشغّل الزر. و<bdi dir="ltr">Escape</bdi> بمسح البحث فقط. إذا فتحت درسًا أو أدوات حفظه أو فهرس الدورة من البحث، زر الرجوع في نفس التبويب بيرجعك لنفس البحث والترتيب إذا المتصفح حفظهم. وإذا فتحت «قراءة الدرس»، بترجع لنفس الزر إذا لسه موجود.
+              ابحث باسم ملف التدريب أو ورقة دليل التقييم (Markdown أو HTML للطباعة) الكامل الموجود في النسخة المحفوظة، أو الصق رابط قسم عام من نفس الموقع. رابط القسم يطابق عنوانًا موجودًا فعلًا في فهرس النسخة المحفوظة وتفتحه مباشرةً بدون اتصال. للبحث بكلمات من عناوين الأمثلة المحفوظة اكتب <bdi dir="auto">مثال: مختبر</bdi>؛ لا يبحث داخل نص الكود. الأسماء من روابط التنزيل في هذه النسخ، مش من فهرس الموقع. للنسخ الحديثة، يمكنك طلب تنزيل الملف مباشرة من المحفوظات حتى مع اتصال. <bdi dir="ltr">Enter</bdi> بينقلك لأول نتيجة جاهزة. إذا ما في نتيجة جاهزة، بينقلك لإعادة الفحص أو مسح البحث بدون ما يشغّل الزر. اضغط مرة جديدة عشان تفتح النتيجة أو تشغّل الزر. و<bdi dir="ltr">Escape</bdi> بمسح البحث فقط. إذا فتحت درسًا أو أدوات حفظه أو فهرس الدورة من البحث، زر الرجوع في نفس التبويب بيرجعك لنفس البحث والترتيب إذا المتصفح حفظهم. وإذا فتحت «قراءة الدرس»، بترجع لنفس الزر إذا لسه موجود.
             </p>
             {savedTopics.length === 0 && readStatus === 'ready' && !loading && <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">حتى لو القائمة فاضية، ابحث باسم ملف معروف أو رقم موضوع لتشوف إرشادات الوصول له. نتيجة من الفهرس مش نسخة محفوظة.</p>}
             <p role="status" className="mt-2 text-sm text-[var(--text-muted)]">
               {!loading && <>
                 {`المعروض: ${matchedTopics.length} من ${savedTopics.length}${readStatus !== 'ready' ? ' · القائمة غير مكتملة' : ''}`}
+                {exampleTitleTerms !== null && <span className="mt-1 block leading-6">عناوين مطابقة من النسخ المتحقق منها: <bdi dir="ltr">{readableMatches.reduce((count,item) => count + matchingExamples(item.slug).length, 0)}</bdi>.</span>}
                 {searchTerm && readableMatches.length < matchedTopics.length &&
                   <span className="mt-1 block leading-6">{readableMatches.length === 0
                     ? 'في عناوين مطابقة من آخر بيانات محفوظة، بس ما في منها نسخة جاهزة للقراءة. أعد الفحص بدون مسح البحث؛ هذا مش دليل إن النسخ انحذفت.'
@@ -1049,6 +1061,7 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
             {readStatus !== 'ready' && <p className="mt-2 text-sm leading-6 text-[var(--text-muted)]">القائمة لسه مش مكتملة. عدم ظهور تطابق هون ما بيحسم إن الدرس مش محفوظ. أعد الفحص بنفس عبارة البحث قبل ما تغيّرها.</p>}
             <p className="mt-2 text-sm leading-6 text-[var(--text-muted)]">البحث هون في نسخ هذا المتصفح، مش في فهرس الدورة. مسح البحث ما بحذف أي نسخة.</p>
             {exampleAddress && <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">ما لقينا عنوان القسم في نسخة متحقق منها هنا. قد يكون الدرس محفوظًا بإصدار ما فيه هذا العنوان أو يكون فحص النسخ غير مكتمل؛ ابحث باسم الدرس لقراءته، أو راجع فهرس أمثلة الموقع عند الاتصال.</p>}
+            {exampleTitleTerms !== null && <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">{exampleTitleTerms.length ? 'ما لقينا عنوان مثال مطابق في فهارس النسخ المتحقق منها. ابحث بكلمات أخرى؛ نتائج الموقع الحالي ليست دليلًا على توفرها محليًا.' : 'اكتب كلمة من عنوان المثال بعد مثال:، مثل مثال: مختبر.'}</p>}
             {queryFilename && !productionMaterial && <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">بحث اسم الملف يفحص روابط التنزيل في النسخ المتحقق منها. قد يكون الدرس محفوظًا بإصدار ما فيه هذا الملف؛ ابحث بعنوان الدرس إذا أردت قراءته.</p>}
             <button
               ref={noMatchReset}
@@ -1170,7 +1183,7 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
             {matchedTopics.map((item) => {
               const verified = !unverifiedSlugs.includes(item.slug);
               const trainingFile = matchingTrainingFile(item.slug);
-              const matchedExample = verified && item.bundleId ? matchingExample(item.slug) : undefined;
+              const matchedExamples = verified && item.bundleId ? matchingExamples(item.slug) : [];
               const verifiedAnchors = Object.hasOwn(savedReaderAnchors, item.slug) ? savedReaderAnchors[item.slug] : [];
               const hasSavedSection = (anchor: string) => !isOnline && verified && Boolean(item.bundleId)
                 && verifiedAnchors.includes(anchor);
@@ -1219,10 +1232,10 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
                     <SavedCopyTime timestamp={item.savedAt} verified={verified} />
                     {verified && !!item.sizeBytes && <span>بيانات الدرس التقريبية: ~{Math.round(item.sizeBytes / 1024)} ك.ب</span>}
                   </div>
-                  {matchedExample && <p className="mt-2 rounded-lg border border-[var(--border-color)] p-2 text-xs leading-6 text-[var(--text-main)]">
-                    عنوان مطابق في فهرس هذه النسخة المحفوظة: {matchedExample.label}.
-                    {isOnline && <span className="block text-[var(--text-muted)]">القراءة مع اتصال قد تعرض نسخة الموقع. افصل الاتصال لفتح عنوان النسخة المحفوظة مباشرةً.</span>}
-                  </p>}
+                  {matchedExamples.length > 0 && <div className="mt-2 rounded-lg border border-[var(--border-color)] p-2 text-xs leading-6 text-[var(--text-main)]">
+                    {matchedExamples.map(example => <p key={example.anchor} className="[overflow-wrap:anywhere]">عنوان مطابق في فهرس هذه النسخة المحفوظة: {example.label}.</p>)}
+                    {isOnline && <p className="text-[var(--text-muted)]">القراءة مع اتصال قد تعرض نسخة الموقع. افصل الاتصال لفتح عنوان النسخة المحفوظة مباشرةً.</p>}
+                  </div>}
                   {verified && trainingFile && <p className="mt-2 rounded-lg border border-[var(--border-color)] p-2 text-xs leading-6 text-[var(--text-main)]">
                     ملف مطابق في هذه النسخة: <bdi dir="ltr" className="[overflow-wrap:anywhere] font-mono">{trainingFile.filename}</bdi>.
                     {trainingFile.kind === 'supplemental-example' && <span className="block text-[var(--text-muted)]">مصدر مثال إضافي مطابق للكود المعروض في نفس الحفظ، مش المختبر الأساسي أو ملف مشروع.</span>}
@@ -1315,12 +1328,12 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
 
                   {trainingFile && item.bundleId && <SavedTrainingDownload key={item.bundleId + ':' + item.contentVersion + ':' + trainingFile.filename} item={item} file={trainingFile} />}
 
-                  {!isOnline && matchedExample && <a href={`/learn/${item.slug}#${matchedExample.anchor}`}
+                  {!isOnline && matchedExamples.map(matchedExample => <a key={matchedExample.anchor} href={`/learn/${item.slug}#${matchedExample.anchor}`}
                     data-saved-offline-example-slug={item.slug} onClick={rememberSearchBeforeReading}
                     aria-describedby={savedLessonVersionLabelId(item.slug)}
                     className="inline-flex min-h-[44px] max-w-full items-center rounded-xl border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                     <span className="min-w-0 [overflow-wrap:anywhere]">افتح القسم المحفوظ: {matchedExample.label}</span>
-                  </a>}
+                  </a>)}
                   {!isOnline && trainingFile && <a href={`/learn/${item.slug}#${trainingFile.anchor}`}
                     data-saved-offline-lab-slug={item.slug} onClick={rememberSearchBeforeReading}
                     aria-describedby={savedLessonVersionLabelId(item.slug)}

@@ -6238,3 +6238,101 @@ test('saved example address opens the exact verified authored heading offline an
   await expect(card.getByRole('link',{name:/^قراءة الدرس/})).toBeFocused();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('saved title search finds multiple verified cached examples and Back restores the exact second result', async ({ page, context }) => {
+  test.setTimeout(120_000);
+  const slugs = ['database-performance-engineering','class-diagram-design'];
+  const expected: Record<string,{anchor:string;label:string}[]> = {};
+  const originals: Record<string,NonNullable<Awaited<ReturnType<typeof activeBundle>>>> = {};
+  await page.setViewportSize({width:320,height:800});
+  for (const slug of slugs) {
+    await page.goto('/learn/'+slug);
+    await waitForController(page);
+    expected[slug] = await page.locator('.topic-authored-html :is(h3,h4)[id][tabindex="-1"]').evaluateAll(elements=>elements.flatMap(el=>{
+      const label=el.textContent?.replace(/\s+/g,' ').trim()??'';
+      const native=document.getElementById('reader-example-index-link-'+el.id);
+      return label.includes('مختبر')&&native?.getAttribute('href')==='#'+el.id?[{anchor:el.id,label}]:[];
+    }));
+    expect(expected[slug].length).toBeGreaterThanOrEqual(2);
+    await saveCurrentTopic(page);
+    originals[slug]=(await activeBundle(page,slug))!;
+    expect(originals[slug].manifest.complete).toBe(true);
+  }
+  const total=slugs.reduce((n,slug)=>n+expected[slug].length,0);
+  await page.goto('/saved');
+  const search=page.getByRole('searchbox',{name:'ابحث في الدروس المحفوظة'});
+  const order=page.getByRole('combobox',{name:'رتّب الدروس'});
+  const cards=page.getByRole('region',{name:'المحفوظات المحلية'}).getByRole('article');
+  const status=page.getByRole('status').filter({hasText:'عناوين مطابقة من النسخ المتحقق منها'});
+  const query='مثال: مختبر';
+  await expect(cards).toHaveCount(2);
+  await search.fill(query);
+  await expect(status).toContainText(String(total));
+  await expect(page.locator('a[data-saved-offline-example-slug]')).toHaveCount(0);
+  for(const slug of slugs)await expect(page.locator('#saved-lesson-'+slug).locator('..')).toContainText('افصل الاتصال لفتح عنوان النسخة المحفوظة مباشرةً');
+  await context.addInitScript(()=>Object.defineProperty(navigator,'onLine',{configurable:true,value:false}));
+  await context.setOffline(true);
+  await disableHttpCache(context,page);
+  expect((await page.reload())?.fromServiceWorker()).toBe(true);
+  await search.fill(query);
+  await order.selectOption('course');
+  const links=page.locator('a[data-saved-offline-example-slug]');
+  await expect(links).toHaveCount(total);
+  const exactOrder=[...slugs].reverse().flatMap(slug=>expected[slug].map(example=>'/learn/'+slug+'#'+example.anchor));
+  expect(await links.evaluateAll(nodes=>nodes.map(n=>n.getAttribute('href')))).toEqual(exactOrder);
+  await search.press('Enter');
+  await expect(links.first()).toBeFocused();
+
+  const slug=slugs[0];
+  const selected=expected[slug][1]; // intentionally not the first result
+  const path='/learn/'+slug+'#'+selected.anchor;
+  const second=page.locator('a[data-saved-offline-example-slug="'+slug+'"][href="'+path+'"]');
+  await expect(second).toHaveCount(1);
+  const [response]=await Promise.all([
+    page.waitForResponse(r=>r.request().isNavigationRequest()&&new URL(r.url()).pathname==='/learn/'+slug),
+    second.press('Enter'),
+  ]);
+  expect(response.fromServiceWorker()).toBe(true);
+  await expect(page).toHaveURL(path);
+  await expect(page.locator('#'+selected.anchor)).toBeFocused();
+  await page.goBack();
+  await expect(search).toHaveValue(query);
+  await expect(order).toHaveValue('course');
+  await expect(second).toBeFocused();
+
+  // Change only the cached index row; current catalog/payload still contain
+  // the heading. The local search must omit that one result after rechecking.
+  const originalHtml=await page.evaluate(async({cacheName,slug,anchor})=>{
+    const cache=await caches.open(cacheName);
+    const url=new URL('/learn/'+slug,location.origin).href;
+    const response=await cache.match(url);
+    if(!response)throw Error('missing HTML');
+    const html=await response.text();
+    const pattern=new RegExp('<a\\b[^>]*id="reader-example-index-link-'+anchor+'"[^>]*>[\\s\\S]*?<\\/a>');
+    const modified=html.replace(pattern,'');
+    if(modified===html)throw Error('fixture not applied');
+    await cache.put(url,new Response(modified,{headers:{'Content-Type':'text/html; charset=utf-8'}}));
+    return html;
+  },{cacheName:originals[slug].pointer.cacheName,slug,anchor:selected.anchor});
+  expect((await page.reload())?.fromServiceWorker()).toBe(true);
+  await search.fill(query);
+  await expect(links).toHaveCount(total-1);
+  await expect(second).toHaveCount(0);
+  await expect(status).toContainText(String(total-1));
+  await search.fill('مثال:');
+  await expect(links).toHaveCount(0);
+  await expect(page.getByText('اكتب كلمة من عنوان المثال بعد مثال:، مثل مثال: مختبر.')).toBeVisible();
+  await search.fill('مثال: SELECT');
+  await expect(links).toHaveCount(0);
+  await search.fill(slug);
+  await expect(cards).toHaveCount(1); // conventional lesson search unchanged
+  await page.evaluate(async({cacheName,slug,html})=>{
+    const cache=await caches.open(cacheName);
+    await cache.put(new URL('/learn/'+slug,location.origin).href,new Response(html,{headers:{'Content-Type':'text/html; charset=utf-8'}}));
+  },{cacheName:originals[slug].pointer.cacheName,slug,html:originalHtml});
+  expect((await page.reload())?.fromServiceWorker()).toBe(true);
+  await search.fill(query);
+  await expect(links).toHaveCount(total);
+  for(const item of slugs)expect(await activeBundle(page,item)).toEqual(originals[item]);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+});
