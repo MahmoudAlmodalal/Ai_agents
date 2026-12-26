@@ -33,7 +33,9 @@ import { standaloneLabAvailability } from '@/src/data/standaloneLabAvailability'
 import { LabFileAvailability } from '@/src/components/LabFileAvailability';
 import { includedDiagramSourceExercises, includedRelatedDiagramSources } from '@/src/data/diagramSourceExercises';
 import { LEARN_TRAINING_FILES_LINK_ID, ONLINE_TRAINING_FILES_PATH } from '@/src/lib/onlineTrainingFiles';
-import { LEARN_EXAMPLE_DIRECTORY_LINK_ID, EXAMPLE_DIRECTORY_PATH } from '@/src/lib/exampleDirectory';
+import { LEARN_EXAMPLE_DIRECTORY_LINK_ID, EXAMPLE_DIRECTORY_PATH, exampleDirectory } from '@/src/lib/exampleDirectory';
+
+import {frameworkPracticeExamples,FRAMEWORK_PRACTICE_ID,FRAMEWORK_PRACTICE_LINK} from '@/src/lib/frameworkPracticeExamples';
 
 export const metadata = coursePageMetadata(
   'مسار التعلم الشامل',
@@ -78,6 +80,7 @@ export default function LearnOverviewPage() {
   const topicBySlug = new Map(topics.map(topic => [topic.slug, topic]));
   const localLabs = includedLocalLabs(topics);
   const runtimeGroups = localLabRuntimeGroups(localLabs);
+  const frameworkPracticeCount=frameworkPracticeExamples(exampleDirectory(topics.filter(topic=>['django-backend','fastapi-backend','services-selectors'].includes(topic.slug)))).length;
   const labFiles = standaloneLabAvailability(topics);
   const availableFiles = localLabs.filter(lab => labFiles.get(lab.slug)?.anchor === lab.anchor).length;
   const sourcePacks = new Map<string, NonNullable<ReturnType<typeof buildLabSourcePack>>>(topics.flatMap(topic => { const pack = buildLabSourcePack(topic.slug, topic.htmlContent); return pack ? [[topic.slug, pack] as const] : []; }));
@@ -324,6 +327,10 @@ export default function LearnOverviewPage() {
               </li>;
             })}
             </ul>
+            {group.id==='framework'&&frameworkPracticeCount>0&&<div className="mt-3 rounded-lg border border-[var(--border-color)] p-2 text-xs leading-6 text-[var(--text-muted)]">
+              <p>{frameworkPracticeCount} تجارب إضافية من الشرح عن الحفظ والتعديل ودورة حياة الطلب؛ منفصلة عن بطاقات المختبرات الأساسية أعلاه.</p>
+              <a href={EXAMPLE_DIRECTORY_PATH+'#'+FRAMEWORK_PRACTICE_ID} className="inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">{FRAMEWORK_PRACTICE_LINK}</a>
+            </div>}
             <a href="#learn-local-labs" className="mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-xs font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لاختيار البيئة</a>
           </section>)}
           <p className="mt-3 text-xs leading-6 text-[var(--text-muted)]">بعد التشغيل سجّل المخرجات اللي ظهرت عندك. نجاح كود التدريب لا يعني أنك اختبرت مشروعك الحقيقي. من نهاية كل مختبر بتقدر تنزّل القالب مباشرة أو ترجع لنفس بطاقته هون عند الاتصال.</p>

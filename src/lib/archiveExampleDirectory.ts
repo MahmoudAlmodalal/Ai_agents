@@ -1,5 +1,7 @@
 import {exampleDirectoryKey,exampleDirectoryTopicId,type ExampleDirectoryTopic} from './exampleDirectory';
 
+import {frameworkPracticeExamples,FRAMEWORK_PRACTICE_ID,FRAMEWORK_PRACTICE_TITLE,FRAMEWORK_PRACTICE_SCOPE,FRAMEWORK_PRACTICE_LINK} from './frameworkPracticeExamples';
+
 export const ARCHIVE_EXAMPLE_DIRECTORY_PATH='resources/examples.html';
 const esc=(s:string)=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 
@@ -10,6 +12,7 @@ export function archiveExampleDirectoryInventory(topics:readonly ExampleDirector
 /** A script-free index of the authored headings in this exact extracted bundle. */
 export function renderArchiveExampleDirectory(topics:readonly ExampleDirectoryTopic[],includeCourseIndex:boolean){
   const inventory=archiveExampleDirectoryInventory(topics);
+  const practices=frameworkPracticeExamples(topics);
   const end=Math.max(0,...topics.map(topic=>Number(topic.number)));
   const ranges=Array.from({length:Math.ceil(end/10)},(_,i)=>({
     id:'examples-range-'+(i*10+1),start:i*10+1,end:Math.min(i*10+10,end),
@@ -38,9 +41,12 @@ a{display:inline-flex;box-sizing:border-box;align-items:center;min-block-size:44
 <header><h1>فهرس أمثلة وأقسام الشرح المرفقة</h1>
 <p><bdi dir="ltr">${inventory.entries}</bdi> عنوانًا داخل <bdi dir="ltr">${inventory.topics}</bdi> موضوعًا من الدروس الموجودة فعلًا في هذه الحزمة. افتح العنوان لتنتقل مباشرة إلى مكانه في ملف الدرس المحلي. من بطاقة الموضوع افتح فهرس أمثلة الملف نفسه لتوضيح مواده المرفقة.</p>
 <p class="notice">فك ضغط الحزمة كاملة واترك المجلدات كما هي. استخدم بحث المتصفح (<bdi dir="ltr">Ctrl+F / ⌘+F</bdi> أو «بحث في الصفحة») بعنوان المثال أو الموضوع أو اسم ملف الكود الظاهر، أو اختَر نطاق الرقم. أسماء رؤوس الكود ليست روابط تنزيل. لا يحتاج الفهرس إلى اتصال أو JavaScript. هذه روابط للشرح، مش ملفات جديدة أو نتائج تشغيل أو تقييم أو استعادة لسجلاتك. لا تشمل أدوات الموقع التفاعلية أو محاضرات الإنتاج.</p>
-<div class="links">${includeCourseIndex?'<a href="../index.html">ارجع لفهرس مواد المسار</a>':''}<a href="./training-files.html">افتح فهرس أسماء ملفات التدريب</a><a href="./rubric-worksheets.html">افتح فهرس أوراق دليل التقييم</a></div>
+<div class="links">${includeCourseIndex?'<a href="../index.html">ارجع لفهرس مواد المسار</a>':''}<a href="./training-files.html">افتح فهرس أسماء ملفات التدريب</a><a href="./rubric-worksheets.html">افتح فهرس أوراق دليل التقييم</a>${practices.length?'<a href="#'+FRAMEWORK_PRACTICE_ID+'">'+esc(FRAMEWORK_PRACTICE_LINK)+'</a>':''}</div>
 ${ranges.length?'<nav id="examples-ranges" class="range-nav" tabindex="-1" aria-label="نطاقات أرقام المواضيع المرفقة">'+ranges.map(range=>'<a href="#'+range.id+'"><bdi dir="ltr">'+range.start+'–'+range.end+'</bdi></a>').join('')+'</nav>':''}
 </header>
+${practices.length?`<section class="range" aria-labelledby="${FRAMEWORK_PRACTICE_ID}"><h2 id="${FRAMEWORK_PRACTICE_ID}" tabindex="-1">${esc(FRAMEWORK_PRACTICE_TITLE)} (${practices.length})</h2>
+<p>${esc(FRAMEWORK_PRACTICE_SCOPE)}</p><div class="topic-grid">${practices.map(item=>`<div class="topic"><p><bdi dir="ltr">${esc(item.runtime)}</bdi> · الموضوع <bdi dir="ltr">${esc(item.entry.number)}</bdi></p><a data-framework-practice="${esc(exampleDirectoryKey(item.entry))}" href="../course/topics/${esc(encodeURIComponent(item.slug))}/lesson.html#${esc(encodeURIComponent(item.anchor))}">${esc(item.question)}</a><p class="code-label">انسخ الكود باسم <bdi dir="ltr">${esc(item.filename)}</bdi>${esc(item.limit)}</p></div>`).join('')}</div>
+${includeCourseIndex?'<a href="../index.html#archive-lab-runtime-framework">ارجع لفحص بيئة Python frameworks</a>':''}</section>`:''}
 ${ranges.length?ranges.map(range=>`<section class="range" aria-labelledby="${range.id}"><h2 id="${range.id}" tabindex="-1">المواضيع <bdi dir="ltr">${range.start}–${range.end}</bdi></h2>
 <div class="topic-grid">${range.topics.map(topic=>`<section class="topic" aria-labelledby="${esc(exampleDirectoryTopicId(topic.slug))}"><h3 id="${esc(exampleDirectoryTopicId(topic.slug))}" tabindex="-1">موضوع <bdi dir="ltr">${esc(topic.number)}</bdi> · <bdi dir="auto">${esc(topic.title)}</bdi></h3>
 <a data-archive-topic-example-index="${esc(topic.slug)}" href="../course/topics/${esc(encodeURIComponent(topic.slug))}/lesson.html#archive-example-index" aria-label="${esc('افتح فهرس أمثلة الملف · موضوع '+topic.number)}">افتح فهرس أمثلة الملف</a>

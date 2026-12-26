@@ -5,6 +5,7 @@ import { rubricEvidenceWorksheet } from './rubricEvidenceWorksheet';
 import { RUBRIC_WORKSHEET_INDEX_PATH, rubricWorksheetEntryId, renderArchiveRubricWorksheetIndex } from './archiveRubricWorksheetIndex';
 import { ARCHIVE_EXAMPLE_DIRECTORY_PATH, archiveExampleDirectoryInventory, renderArchiveExampleDirectory } from './archiveExampleDirectory';
 import { exampleDirectory, exampleDirectoryTopicId } from './exampleDirectory';
+import { frameworkPracticeExamples, FRAMEWORK_PRACTICE_ID, FRAMEWORK_PRACTICE_LINK } from './frameworkPracticeExamples';
 import { PROMPT_DOCUMENT_INDEX_PATH, archivePromptDocumentInventory, promptDocumentGroupId, renderArchivePromptDocuments } from './archivePromptDocuments';
 import { topicPromptRelations, type TopicPromptFileReference } from './topicPromptRelations';
 import { promptInputDestination } from '@/src/data/promptInputRoutes';
@@ -1103,6 +1104,7 @@ function courseArchiveIndex(groups: CourseArchiveGroup[], includePracticeSheet: 
     return pack ? [[pack.slug as string, pack] as const] : [];
   }));
   const runtimeGroups = localLabRuntimeGroups(labs);
+  const frameworkPracticeCount=frameworkPracticeExamples(exampleDirectory(groups.flatMap(group=>group.topics).filter(topic=>['django-backend','services-selectors','fastapi-backend'].includes(topic.slug)))).length;
   const starterLabs = localLabStarterOptions(labs);
   const startingQuestions = localLabStartingQuestions(labs);
   const questionGroups = localLabQuestionGroups(startingQuestions);
@@ -1391,6 +1393,7 @@ ${sourcePacks.has(lab.slug) ? (() => {
   return `<a class="back-link worksheet-file-link" href="./${escapeHtmlAttribute(buildLabSourcePackArchiveRoot(pack))}/README.md" aria-label="افتح تعليمات حزمة مصادر المختبر: ${escapeHtmlAttribute(pack.filename)}">افتح تعليمات حزمة المصادر <bdi dir="ltr">${escapeHtmlText(pack.filename)}</bdi></a><p>${pack.sources.length} من ملفات JSX مرفقة في build-sources؛ تحتاج مشروع Next.js تدريبيًا مجهزًا، وليست مشروعًا يعمل وحده.</p>`;
 })() : ''}
 </li>`).join('')}</ul>
+ ${group.id==='framework'&&frameworkPracticeCount?`<p>${frameworkPracticeCount} تجارب إضافية من الشرح؛ لا تزيد عدد ملفات المختبرات المرفقة.</p><a class="back-link" href="./${ARCHIVE_EXAMPLE_DIRECTORY_PATH}#${FRAMEWORK_PRACTICE_ID}">${escapeHtmlText(FRAMEWORK_PRACTICE_LINK)}</a>`:''}
 <a class="back-link" href="#archive-local-labs">ارجع لاختيار البيئة</a>
 </section>`).join('')}
 <aside aria-labelledby="archive-lab-log-title">

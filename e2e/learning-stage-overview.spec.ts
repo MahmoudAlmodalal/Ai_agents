@@ -716,6 +716,8 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(directory.getByRole('listitem')).toHaveCount(labs.length);
       const picker = directory.getByRole('navigation', { name: 'اختَر بيئة المختبر' });
       await page.keyboard.press('Tab');
+      await expect(directory.getByRole('link', { name: 'افتح فهرس مختبرات الإنتاج الإضافية', exact: true })).toBeFocused();
+      await page.keyboard.press('Tab');
       const starterLink = directory.getByRole('link', { name: 'أول تجربة؟ اختَر مختبرًا صغيرًا حسب الأداة اللي عندك' });
       await expect(starterLink).toBeFocused();
       await expect(starterLink).toHaveAttribute('href', '/start#start-local-lab');
@@ -767,7 +769,7 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(directory.getByRole('heading', { level: 2 })).toBeFocused();
       }
       for (const [href, number, runtime, limit] of labs) {
-        const link = directory.locator(`a[href="${href}"]`);
+        const link = directory.locator(`a[href="${href}"][aria-describedby="learn-lab-scope-${number}"]`);
         await expect(link).toHaveAccessibleName(new RegExp(number));
         await expect(link).toHaveAccessibleDescription(new RegExp(runtime.replaceAll('+', '\\+')));
         await expect(link).toHaveAccessibleDescription(new RegExp(limit));
