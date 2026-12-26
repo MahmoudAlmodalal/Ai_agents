@@ -2841,7 +2841,7 @@ test.describe('production offline bundles', () => {
     await matrix.focus();
     await matrix.press('ArrowLeft');
     await expect.poll(() => matrix.evaluate(el => el.scrollLeft)).toBeLessThan(0);
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '6');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', String(getTopicLearningContent(slug)!.contentVersion));
     const lab = fresh.getByRole('region', { name: 'مختبر محلي: الإلغاء والرجوع إلى نفس سياق الرحلة' });
     await expect(lab.locator('pre code')).toContainText('dialog.close("cancel")');
     await expect(lab).toContainText('إلغاء طلب مرسل إجراء آخر');

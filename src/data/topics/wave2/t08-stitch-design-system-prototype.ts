@@ -864,6 +864,102 @@ export const topic23PrototypeHtml = `
     <!-- reader-example-return:prototype-return-local-lab -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="prototype-disabled-action-proof">
+    <h4 id="prototype-disabled-action-proof" class="text-lg font-black">مختبر واجهة: زر غير متاح، هل يمنع التنفيذ فعلًا؟</h4>
+    <p class="mt-2 leading-7">في النموذج التفاعلي يمكن أن يبدو الزر رماديًا ولا يستجيب للمؤشر، لكنه ينفّذ الإجراء من الكيبورد. ابدأ بعنصر <code dir="ltr">button</code> الأصلي و<code dir="ltr">disabled</code> عندما يلزم تعطيله بالكامل. إذا اخترت عمدًا أن يبقى الزر قابلًا للتركيز لإظهار سبب عدم توفره، فـ <code dir="ltr">aria-disabled="true"</code> يصف الحالة لأدوات المساعدة، ولا يمنع تنفيذ الحدث برمجيًا وحده. يحتاج حارسًا مشتركًا يحمي الأثر من تفعيل الزر بأي طريقة.</p>
+    <p class="mt-2 leading-7">انسخ الملف إلى <code dir="ltr">prototype_disabled_lab.html</code> وافتحه محليًا في متصفح يدعم JavaScript. هذه تجربة مستقلة بأربعة نماذج وأعداد تبدأ من صفر؛ النموذجان الثاني والثالث خطآن مقصودان لتوضيح الفرق. لا توجد طلبات حقيقية أو اتصال شبكة. بدون JavaScript تبقى الأزرار غير متاحة وتظهر حالة «لم يُنفّذ».</p>
+    <div class="code-container my-4" dir="ltr">
+      <div class="code-header"><span class="code-lang">HTML · prototype_disabled_lab.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر الزر غير المتاح">نسخ الكود</button></div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="ar" dir="rtl"&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width,initial-scale=1"&gt;
+&lt;title&gt;تدريب: الزر غير المتاح&lt;/title&gt;
+&lt;style&gt;
+  * { box-sizing: border-box; }
+  body { font: 1rem/1.6 system-ui,sans-serif; margin: 0; padding: 12px; }
+  main { max-width: 560px; margin: auto; }
+  section { border: 1px solid #52647a; border-radius: 8px; padding: 10px; margin: 9px 0; }
+  button, a { min-height: 44px; max-width: 100%; padding: 8px 12px; font: inherit; }
+  button { color: #14283e; background: #fff; border: 1px solid #52647a; border-radius: 6px; }
+  button[aria-disabled="true"], button:disabled { color: #394858; background: #e3e9ef; }
+  #pointer-only { pointer-events: none; }
+  :focus-visible { outline: 3px solid #704000; outline-offset: 2px; }
+  output { font-weight: 700; }
+&lt;/style&gt;
+&lt;main&gt;
+  &lt;h1 id="intro"&gt;اختبار زر الطلب التدريبي&lt;/h1&gt;
+  &lt;p&gt;العدادات أثر محلي فقط. النماذج الخاطئة للتعلّم.&lt;/p&gt;
+  &lt;p id="ready" role="status"&gt;لم يُنفّذ: تحتاج JavaScript.&lt;/p&gt;
+  &lt;a href="#intro" id="start"&gt;ابدأ التنقل بالكيبورد&lt;/a&gt;
+  &lt;section&gt;
+    &lt;h2&gt;1. تعطيل HTML الأصلي&lt;/h2&gt;
+    &lt;button type="button" id="native" disabled&gt;زر أصلي غير متاح&lt;/button&gt;
+    &lt;p&gt;الأثر: &lt;output id="native-count"&gt;0&lt;/output&gt;&lt;/p&gt;
+  &lt;/section&gt;
+  &lt;section&gt;
+    &lt;h2&gt;2. وصف ARIA فقط (خطأ)&lt;/h2&gt;
+    &lt;button type="button" id="label-only" aria-disabled="true" disabled&gt;زر وصف فقط&lt;/button&gt;
+    &lt;p&gt;الأثر: &lt;output id="label-only-count"&gt;0&lt;/output&gt;&lt;/p&gt;
+  &lt;/section&gt;
+  &lt;section&gt;
+    &lt;h2&gt;3. منع المؤشر فقط (خطأ)&lt;/h2&gt;
+    &lt;button type="button" id="pointer-only" aria-disabled="true" disabled&gt;زر منع المؤشر&lt;/button&gt;
+    &lt;p&gt;الأثر: &lt;output id="pointer-only-count"&gt;0&lt;/output&gt;&lt;/p&gt;
+  &lt;/section&gt;
+  &lt;section&gt;
+    &lt;h2&gt;4. وصف وحارس تنفيذ&lt;/h2&gt;
+    &lt;button type="button" id="guarded" aria-disabled="true" aria-describedby="reason" disabled&gt;زر محمي&lt;/button&gt;
+    &lt;p id="reason"&gt;غير متاح: التجهيز غير مكتمل.&lt;/p&gt;
+    &lt;p&gt;الأثر: &lt;output id="guarded-count"&gt;0&lt;/output&gt;&lt;/p&gt;
+    &lt;button type="button" id="toggle" disabled&gt;فعّل الزر المحمي&lt;/button&gt;
+  &lt;/section&gt;
+&lt;/main&gt;
+&lt;script&gt;
+  const byId = id =&gt; document.getElementById(id);
+  function record(id) {
+    const count = byId(id + "-count");
+    count.value = String(Number(count.value) + 1);
+  }
+  byId("native").addEventListener("click", () =&gt; record("native"));
+  byId("label-only").addEventListener("click", () =&gt; record("label-only"));
+  byId("pointer-only").addEventListener("click", () =&gt; record("pointer-only"));
+  const guarded = byId("guarded");
+  guarded.addEventListener("click", event =&gt; {
+    if (guarded.getAttribute("aria-disabled") === "true") {
+      event.preventDefault();
+      return;
+    }
+    record("guarded");
+  });
+  byId("toggle").addEventListener("click", () =&gt; {
+    const currentlyDisabled = guarded.getAttribute("aria-disabled") === "true";
+    guarded.setAttribute("aria-disabled", String(!currentlyDisabled));
+    byId("reason").textContent = currentlyDisabled
+      ? "متاح في المحاكاة." : "غير متاح: التجهيز غير مكتمل.";
+    byId("toggle").textContent = currentlyDisabled
+      ? "عطّل الزر المحمي" : "فعّل الزر المحمي";
+  });
+  for (const id of ["label-only", "pointer-only", "guarded", "toggle"]) {
+    byId(id).disabled = false;
+  }
+  byId("ready").textContent = "المختبر جاهز. جرّب النقر وEnter وSpace.";
+&lt;/script&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">توقّع ثم افحص أثر النقر والكيبورد</summary>
+      <ol class="list-decimal ps-6 space-y-2 leading-7">
+        <li>الزر الأصلي غير المتاح: اضغط Tab من رابط البداية، يتخطّاه التركيز. النقر عليه بالمؤشر لا يزيد العداد.</li>
+        <li>زر وصف ARIA وحده: يظل قابلًا للتركيز، والنقر وEnter وSpace يزيد كل منها العداد. اللون أو وصف الحالة وحده ليس منعًا للعمل.</li>
+        <li>زر <code dir="ltr">pointer-events: none</code>: لا يصل النقر للزر، لكن التفعيل بالكيبورد يزيد العداد. منع المؤشر غير منع الإجراء.</li>
+        <li>الزر المحمي يبقى في ترتيب Tab ويشرح سبب تعطيله، دون زيادة العداد بالنقر أو Enter أو Space. بعد التفعيل الصريح تتغير الحالة والسبب وتعمل الطرق الثلاث، وبعد التعطيل مرة أخرى تتوقف الزيادات مع بقاء العدد السابق. استخدم حدث click للزر الأصلي بدل تكرار تنفيذ الأثر في keydown أيضًا.</li>
+      </ol>
+    </details>
+    <p class="mt-3 leading-7">سجّل في <code dir="ltr">docs/PROTOTYPE_JOURNEYS_AUDIT.md</code> وسيلة الإدخال، موضع التركيز، الحالة وسببها، والأثر قبل وبعد كل فعل. هذا مثال على سلوك HTML في متصفح، لا فحص قارئ شاشة أو لمس فعلي أو تشغيل Stitch أو صلاحية الخادم. لا تعتمد على تعطيل زر لحماية API. مراجع: <a href="https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#enabling-and-disabling-form-controls:-the-disabled-attribute" class="underline">HTML: تعطيل عناصر النموذج</a> · <a href="https://www.w3.org/TR/wai-aria-1.2/#aria-disabled" class="underline">WAI-ARIA: aria-disabled</a>.</p>
+    <!-- reader-example-return:prototype-disabled-action-proof -->
+  </section>
+
   <!-- 3. Prototype Prompt (PROMPT 20) -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">3. برومبت بناء النموذج التفاعلي في Stitch (PROMPT 20)</h3>
@@ -1056,7 +1152,7 @@ export const t08Entries: TopicItem[] = [
     contentTypes: ['prompt', 'code', 'checklist'],
     diagramCount: 0,
     promptCount: 2,
-    codeSnippetCount: 2,
+    codeSnippetCount: 3,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic23PrototypeHtml),
     htmlContent: topic23PrototypeHtml,

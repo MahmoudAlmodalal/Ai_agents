@@ -68,7 +68,7 @@ export const TOPIC_DRAFTS_GROUP_A_08: TopicDraft[] = [
     ],
     sections: [
         { heading: 'المدخل: شاشات وقرار تفاعل', body: 'ابدأ من مراجع الشاشات وحالتها ورحلات المنتج. النموذج إن توفر يحاكي مساراً ولا ينفذ backend؛ ويمكن التخطيط في جدول دون أداة.' },
-        { heading: 'الروابط والأزرار', body: 'حدد الوجهة أو الحالة المتوقعة لكل فعل. افحص التفاعل في نموذج متاح؛ إذا لم يتوفر، اكتب الحالة المطلوبة وسجل الفحص Not Run.' },
+        { heading: 'الروابط والأزرار', body: 'حدد الوجهة أو الحالة المتوقعة لكل فعل. افحص التفاعل في نموذج متاح؛ إذا لم يتوفر، اكتب الحالة المطلوبة وسجل الفحص Not Run. مختبر الزر غير المتاح يميز وصف aria-disabled ومنع المؤشر من حارس التنفيذ، ويقارن الأثر الفعلي بالنقر وEnter وSpace؛ لا يثبت صلاحية الخادم أو قارئ الشاشة.' },
         { heading: 'تدقيق يحدد حدوده', body: 'وثق ما جربته وما بقي Not Run في `docs/PROTOTYPE_JOURNEYS_AUDIT.md`. نجاح التفاعل النموذجي لا يثبت أن النظام البرمجي جاهز أو أن صلاحياته منفذة.' },
     ],
     practicalSteps: [
@@ -97,5 +97,5 @@ export const LEARNING_CONTENT_GROUP_A_08: Record<string, TopicLearningContent> =
   ...groupA08Content,
   'stitch-reference-screen': { ...groupA08Content['stitch-reference-screen'], contentVersion: 3 },
   'design-system-rules': { ...groupA08Content['design-system-rules'], contentVersion: 3 },
-  'interactive-prototype': { ...groupA08Content['interactive-prototype'], contentVersion: 6 },
+  'interactive-prototype': { ...groupA08Content['interactive-prototype'], contentVersion: 7 },
 };
