@@ -1549,7 +1549,7 @@ test.describe('production offline bundles', () => {
     await expect(fresh.locator('.code-container').filter({ hasText: 'Illustrative JSON placeholders — not runnable' })).toContainText('PLACEHOLDER_VERIFIED_EXECUTABLE');
     await expect(fresh.getByText('اخترت المسار اليدوي', { exact: true })).toBeVisible();
     await expect(fresh.locator('.learning-activities')).toContainText('Not Run لا يلغي المخرج اليدوي');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '5');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '6');
     const authority=fresh.locator('#mcp-result-authority-proof').locator('..');
     await authority.locator('summary').press('Enter');
     await expect(authority.getByLabel('نتائج تفويض رد الأداة المتوقعة')).toContainText('claimed: approval-required');

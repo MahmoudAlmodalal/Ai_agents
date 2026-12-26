@@ -1507,6 +1507,111 @@ A=reviewed B=pending</pre>
     <!-- reader-example-return:mcp-result-authority-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="mcp-page-coverage-proof">
+    <h4 id="mcp-page-coverage-proof" class="text-lg font-black">مختبر نتائج الأداة: الصفحة الأولى ما فيها الشاشة C، هل هذا دليل أنها غير موجودة؟</h4>
+    <p class="mt-2 leading-7">في أداة قراءة افتراضية لعرض شاشات مشروع تدريبي، قد ترجع البيانات على دفعات. لو شفت A وB في الدفعة الأولى وفيها مؤشر متابعة، لا تكتب «الشاشة C غير موجودة». نحتاج معرفة نطاق القراءة وتسلسل الصفحات وحدود اكتمالها. هذا سجل مراجعة مصطنع مبسّط، وليس شكل رسائل MCP المعياري أو تعريف أداة Stitch فعلية؛ صيغة الأداة الحقيقية تُراجع في توثيقها.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>صفحة أولى</strong><p dir="ltr" class="font-mono text-left">[A, B] · next=k2</p><p>نحتفظ بالمعرّفات التي ظهرت. وجود k2 يعني أن الفحص لم يكتمل.</p></div>
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>صفحة تالية</strong><p dir="ltr" class="font-mono text-left">cursor=k2 · [C] · next=null</p><p>نراجع أنها لنفس المشروع والإصدار وللمؤشر المتوقع. في عقد العينة فقط null الصريح يعني نهاية القائمة.</p></div>
+    </div>
+    <p class="mt-2 leading-7"><strong>توقّع قبل التشغيل:</strong> ما الفرق بين صفحة فارغة مع مؤشر متابعة وصفحة أخيرة فارغة؟ ماذا يحدث لو تكرر المؤشر، أو رجعت صفحة من إصدار آخر، أو تكرر معرّف داخل الصفحات؟</p>
+    <p class="mt-2 leading-7">انسخ المقطع إلى ملف تدريبي <bdi dir="ltr"><code>mcp_page_review_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python mcp_page_review_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). لا اتصال بالأدوات أو بالشبكة؛ نفحص سجلات معدّة يدويًا داخل الذاكرة، ولا نطلب صلاحيات إضافية أو نتبع مؤشرًا من مصدر حقيقي.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · mcp_page_review_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر اكتمال صفحات الأداة">نسخ</button></div>
+      <pre class="code-content"><code># Simplified, synthetic review transcript; NOT the MCP wire format.
+SCOPE = ("training-project-A", "revision-2")
+TARGET = "C"
+
+def page(cursor, next_cursor, ids, scope=SCOPE, error=False):
+    return dict(cursor=cursor, next_cursor=next_cursor,
+                ids=ids, scope=scope, error=error)
+
+def assess(pages):
+    wanted = None
+    visited_cursors = {None}
+    observed = []
+
+    def finish(status):
+        target = ("observed" if TARGET in observed else
+                  "not-in-completed-scope" if status == "complete" else "unknown")
+        return status, observed, target
+
+    for position, item in enumerate(pages):
+        if item.get("error") is True:
+            return finish("tool-error")
+        if item.get("error") is not False:
+            return finish("incomplete-record")
+        if item.get("scope") != SCOPE:
+            return finish("scope-mismatch")
+        if "cursor" not in item or item["cursor"] != wanted:
+            return finish("cursor-mismatch")
+        if "next_cursor" not in item or "ids" not in item:
+            return finish("incomplete-record")
+        ids = item["ids"]
+        if len(set(ids)) != len(ids) or set(ids).intersection(observed):
+            return finish("duplicate-id")
+        observed.extend(ids)
+        nxt = item["next_cursor"]
+        if nxt is None:
+            return finish("complete" if position == len(pages) - 1
+                          else "extra-after-end")
+        if nxt in visited_cursors:
+            return finish("cursor-loop")
+        visited_cursors.add(nxt)
+        wanted = nxt
+
+    return finish("incomplete")
+
+first = page(None, "k2", ["A", "B"])
+last = page("k2", None, ["C"])
+missing_next = {k: v for k, v in first.items() if k != "next_cursor"}
+cases = [
+    ("no page", [], ("incomplete", [], "unknown")),
+    ("first only", [first], ("incomplete", ["A", "B"], "unknown")),
+    ("two valid pages", [first, last], ("complete", ["A", "B", "C"], "observed")),
+    ("final without C", [page(None, None, ["A", "B"])],
+     ("complete", ["A", "B"], "not-in-completed-scope")),
+    ("empty page continues", [page(None, "k2", []), last],
+     ("complete", ["C"], "observed")),
+    ("wrong cursor", [first, page("other", None, ["C"])],
+     ("cursor-mismatch", ["A", "B"], "unknown")),
+    ("wrong revision", [first, page("k2", None, ["C"], ("training-project-A", "revision-3"))],
+     ("scope-mismatch", ["A", "B"], "unknown")),
+    ("page error", [first, page("k2", None, ["C"], error=True)],
+     ("tool-error", ["A", "B"], "unknown")),
+    ("duplicate row", [first, page("k2", None, ["B", "C"])],
+     ("duplicate-id", ["A", "B"], "unknown")),
+    ("loop", [first, page("k2", "k2", ["C"])],
+     ("cursor-loop", ["A", "B", "C"], "observed")),
+    ("missing continuation", [missing_next],
+     ("incomplete-record", [], "unknown")),
+    ("missing error marker", [{k: v for k, v in first.items() if k != "error"}],
+     ("incomplete-record", [], "unknown")),
+    ("extra after end", [page(None, None, ["A", "B"]), last],
+     ("extra-after-end", ["A", "B"], "unknown")),
+]
+for label, pages, expected in cases:
+    actual = assess(pages)
+    assert actual == expected, (label, actual, expected)
+    print(label, "|", *actual)
+
+print("Synthetic transcript only; live MCP and access checks NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف النتائج: اكتمال القائمة غير ظهور عنصر واحد</summary>
+      <ul class="mt-3 grid gap-2 text-sm leading-7 list-none">
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>ناقص:</strong> غياب الصفحات أو وصول الأولى فقط لا يحسم وجود C. الصفحة الفارغة مع مؤشر متابعة ليست نهاية؛ لو وصلت الصفحة التالية الصحيحة، تسجل C كما ظهرت.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>نهاية صريحة:</strong> إذا اكتمل التسلسل الصحيح ضمن نطاق العينة دون C، التقرير يقول <bdi dir="ltr">not-in-completed-scope</bdi>، وليس أنها غير موجودة عالميًا أو غير قابلة للوصول بأي حساب.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>صفحة غير مطابقة:</strong> المؤشر الخطأ، تبدل الإصدار، الخطأ أو تكرار معرّف: توقف المراجعة، احتفظ بالمعرّفات المقبولة السابقة، ولا تدمج محتوى الصفحة المخالفة.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>مؤشر مكرر:</strong> لا تكرر الاستدعاء بلا نهاية. في العينة C ظهرت في صفحة مقبولة لكن المؤشر عاد لنفسه؛ نسجّل ظهورها مع بقاء القائمة غير مكتملة. غياب حقل المتابعة ليس null صريحًا.</li>
+      </ul>
+      <p class="mt-3 leading-7">هذه نتائج تصنيف سجلات معروفة، لا ضمان لقطة ثابتة من خدمة حقيقية. حتى لو كانت القائمة مكتملة، لازم نعرف نطاق الحساب والفلاتر ومصدر البيانات وهل تتغير بين الطلبات.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>سجّل دليلك:</strong> في <bdi dir="ltr"><code>docs/MCP_CONFIG_REVIEW.md</code></bdi> وثّق نطاق القراءة المأذون، المؤشرات المستهلكة وحالة كل صفحة والنتيجة الناقصة أو المكتملة، بدون بيانات خاصة أو أسرار. إذا ما في نهاية مؤكدة لا تتوسع تلقائيًا في صلاحيات القراءة. هذا الفحص لا يختبر MCP أو صلاحيات حقيقية أو استدعاء فعلي؛ سجّل الفحص الحقيقي «لم يُنفّذ» إذا لم تجرّبه.</p>
+    <a href="#mcp-tool-result-local-lab" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">ارجع لمختبر نتيجة طلب القراءة المفرد</a>
+    <!-- reader-example-return:mcp-page-coverage-proof -->
+  </section>
+
   <!-- 4. Security & Configuration -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. أمان التكوين وحماية الأسرار في MCP</h3>
@@ -1787,7 +1892,7 @@ export const t09Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 1,
     promptCount: 1,
-    codeSnippetCount: 3,
+    codeSnippetCount: 4,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic27McpHtml),
     htmlContent: topic27McpHtml,
