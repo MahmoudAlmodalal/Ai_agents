@@ -510,6 +510,108 @@ connection.close()</code></pre>
     <!-- reader-example-return:django-partial-save-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="django-queryset-cache-proof">
+    <h4 id="django-queryset-cache-proof" class="text-lg font-black">مختبر Django: البيانات تغيّرت، ليش القائمة لسه قديمة؟</h4>
+    <p class="mt-2 leading-7">في Django، إنشاء QuerySet يصف الاستعلام ولا يعني تشغيله فورًا. بعد تقييمه كاملًا يمكن أن يعيد نفس النتائج المخزنة داخل كائن QuerySet نفسه. إذا تغيّرت بيانات قاعدة البيانات باستعلام آخر، إعادة استعمال المجموعة المقروءة سابقًا قد تعرض قيمًا ومعرّفات قديمة بلا استعلام جديد. هذا ليس cache موزعًا ولا قفلًا أو لقطة معاملات.</p>
+    <p class="mt-2 leading-7">تخيّل كتالوج معدات اصطناعيًا يعرض كل صف كميته موجبة. في البداية A=2 وB=0. ننشئ مجموعتي استعلام بالشروط نفسها: نقيم الأولى فقط، ثم نغيّر A إلى 0 وB إلى 3 ونضيف C=5. هل القراءة التالية من كل مجموعة ترجع نفس النتائج؟ وهل تحديث كائن واحد يعيد حساب أعضاء القائمة؟</p>
+    <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>django_queryset_cache_lab.py</code></bdi> في مجلد تدريب مستقل، جهّز Django 5.2 في بيئة افتراضية منفصلة، ثم شغّل <code dir="ltr">python django_queryset_cache_lab.py</code> دون <code dir="ltr">-O</code>. لا تشغّله داخل manage.py shell. الإعداد صريح لـ SQLite بالذاكرة فقط. نستخدم CaptureQueriesContext لقياس استعلامات كل عملية قراءة، لا عدّ الاستعلامات الكلي أو زمن الاستجابة.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / Django 5.2 · django_queryset_cache_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر نتائج QuerySet">نسخ الكود</button></div>
+      <pre class="code-content"><code># Standalone file, never inside manage.py shell.
+import django
+from django.conf import settings
+
+settings.configure(
+    INSTALLED_APPS=[],
+    DATABASES={"default": {
+        "ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"
+    }},
+    DEFAULT_AUTO_FIELD="django.db.models.AutoField",
+)
+django.setup()
+from django.db import models, connection
+from django.test.utils import CaptureQueriesContext
+
+class Equipment(models.Model):
+    code = models.CharField(max_length=20, primary_key=True)
+    available_count = models.PositiveIntegerField()
+
+    class Meta:
+        app_label = "training"
+
+assert connection.vendor == "sqlite"
+assert connection.settings_dict["NAME"] == ":memory:"
+with connection.schema_editor() as schema:
+    schema.create_model(Equipment)
+
+def available():
+    return Equipment.objects.filter(available_count__gt=0).order_by("code")
+
+def snapshot(queryset):
+    return [(item.code, item.available_count) for item in queryset]
+
+try:
+    Equipment.objects.create(code="A", available_count=2)
+    Equipment.objects.create(code="B", available_count=0)
+    with CaptureQueriesContext(connection) as q:
+        cached = available()
+        delayed = available()
+    assert len(q) == 0
+    print("construct two querysets: 0 queries")
+    with CaptureQueriesContext(connection) as q:
+        assert snapshot(cached) == [("A", 2)]
+    assert len(q) == 1
+    print("first evaluation: A:2; 1 query")
+
+    # Separate querysets perform these serial fixture writes.
+    assert Equipment.objects.filter(code="A").update(available_count=0) == 1
+    assert Equipment.objects.filter(code="B").update(available_count=3) == 1
+    Equipment.objects.create(code="C", available_count=5)
+
+    with CaptureQueriesContext(connection) as q:
+        assert snapshot(cached) == [("A", 2)]
+        assert cached.count() == 1
+    assert len(q) == 0
+    print("cached after writes: A:2, count=1; 0 queries")
+
+    with CaptureQueriesContext(connection) as q:
+        assert snapshot(delayed) == [("B", 3), ("C", 5)]
+    assert len(q) == 1
+    print("first evaluation of delayed: B:3,C:5; 1 query")
+
+    with CaptureQueriesContext(connection) as q:
+        cached[0].refresh_from_db()
+        assert snapshot(cached) == [("A", 0)]
+        assert cached.count() == 1
+    assert len(q) == 1
+    print("refresh instance: A:0 still in old queryset; 1 query")
+
+    fresh = cached.all()
+    with CaptureQueriesContext(connection) as q:
+        assert snapshot(fresh) == [("B", 3), ("C", 5)]
+        assert fresh.count() == 2
+    assert len(q) == 1
+    print("fresh clone: B:3,C:5, count=2; 1 query")
+    assert snapshot(cached) == [("A", 0)]
+    assert list(Equipment.objects.order_by("code").values_list(
+        "code", "available_count")) == [("A", 0), ("B", 3), ("C", 5)]
+    print("exact database rows; PostgreSQL, API and concurrency NOT RUN")
+finally:
+    connection.close()</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف الصفوف والاستعلامات بعد كل خطوة</summary>
+      <ol class="list-decimal ps-6 space-y-2 leading-7">
+        <li>إنشاء مجموعتي QuerySet: صفر استعلام. تقييم الأولى: استعلام واحد وA=2. التعديلات اللاحقة فعلًا تغيّر الجدول باستعلامات مستقلة.</li>
+        <li>تقييم المجموعة المقروءة سابقًا مرة أخرى مع count يرجع A=2 وعددًا 1 من cache الداخلي، بلا استعلام. المجموعة التي لم تُقرأ سابقًا ترجع B=3 وC=5 عند أول تقييم؛ استعلام واحد.</li>
+        <li>تحديث كائن A من قاعدة البيانات بـ <code dir="ltr">refresh_from_db()</code> يقرأ قيمته الحالية A=0 باستعلام واحد، لكنه ما زال ضمن المجموعة القديمة التي كان شرطها الكمية الموجبة. تحديث حقل الكائن لا يعيد تقييم عضوية القائمة.</li>
+        <li>استعمال <code dir="ltr">cached.all()</code> ثم تقييم المجموعة الجديدة يقرأ B=3 وC=5 ويعطي count=2 باستعلام واحد للقراءة والعدّ المخزّن بعد التقييم. المجموعة السابقة لم تتغير إلى القائمة الجديدة. قراءة الجدول النهائي تثبت A=0 وB=3 وC=5.</li>
+      </ol>
+    </details>
+    <p class="mt-3 leading-7">في مشروعك سجّل وقت ومصدر قراءة القائمة بعد عملية تغيير في سجل التدريب، وجرّب فحص المعرّفات والقيم والعدد الفعلي بدل عدّ الاستعلامات وحده. لا تلغِ cache عشوائيًا؛ إعادة القراءة تحتاج أن تتبع عقد الحداثة ونطاق الصلاحية. هذا المثال يقيس QuerySet واحدة كاملة القراءة باستعلامات متسلسلة إلى SQLite، وليس كل أنواع الاستعلام أو تخزين العلاقات أو قاعدة PostgreSQL أو تغيرات متزامنة أو API أو cache التطبيق. سجّل «لم يُنفّذ» للطبقة التي لم تُختبر. مراجع: <a href="https://docs.djangoproject.com/en/5.2/topics/db/queries/#caching-and-querysets" class="underline">Django: تقييم QuerySet والتخزين المؤقت</a> · <a href="https://docs.djangoproject.com/en/5.2/ref/models/querysets/#all" class="underline">all()</a> · <a href="https://docs.djangoproject.com/en/5.2/ref/models/instances/#refreshing-objects-from-database" class="underline">تحديث الكائن من قاعدة البيانات</a>.</p>
+    <!-- reader-example-return:django-queryset-cache-proof -->
+  </section>
+
   <!-- 4. Native Migrations Mechanism -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. آلية التهجيرات الأصلية (Django Native Migrations)</h3>
@@ -2571,7 +2673,7 @@ export const t14Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt', 'diagram'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 4,
+    codeSnippetCount: 5,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic41DjangoHtml),
     htmlContent: topic41DjangoHtml,

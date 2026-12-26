@@ -5,6 +5,7 @@ export const FRAMEWORK_PRACTICE_TITLE='تجارب إضافية في أطر Pytho
 export const FRAMEWORK_PRACTICE_LINK='افتح تجارب أطر Python الإضافية';
 export const FRAMEWORK_PRACTICE_SCOPE='هاي اختصارات لأمثلة الكود الكاملة الموجودة داخل الشرح، وليست مختبرات جديدة في عدّاد الملفات الجاهزة. انسخ الكود إلى ملف تدريبي مستقل؛ لا يوجد ملف تنزيل مستقل لهذه الأمثلة. اختَر الإطار الذي تستخدمه فقط، وسجّل «لم يُنفّذ» إذا تعذر التشغيل. لا تحتاج قاعدة بيانات خارجية أو خادم شبكة.';
 export const FRAMEWORK_PRACTICE_CANDIDATES=[
+  {slug:'django-backend',anchor:'django-queryset-cache-proof',filename:'django_queryset_cache_lab.py',runtime:'Django 5.2 · SQLite',question:'هل تحديث كائن واحد يعيد تقييم عضوية QuerySet قديمة؟',limit:'قياس قراءات متسلسلة في SQLite بالذاكرة؛ لا PostgreSQL أو API أو cache موزع.'},
   {slug:'django-backend',anchor:'django-partial-save-proof',filename:'django_partial_save_lab.py',runtime:'Django 5.2 · SQLite',question:'هل تغيّر الحقل في الكائن أم حُفظ فعلًا؟',limit:'صفّان في SQLite بالذاكرة؛ لا يثبت ترحيل PostgreSQL أو التزامن.'},
   {slug:'services-selectors',anchor:'services-atomic-catch-proof',filename:'atomic_catch_lab.py',runtime:'Django 5.2 · SQLite',question:'أين نلتقط الخطأ حتى تبقى المعاملة قابلة للاستخدام؟',limit:'معاملات على SQLite بالذاكرة؛ لا يثبت قفل صفوف PostgreSQL.'},
   {slug:'services-selectors',anchor:'services-on-commit-proof',filename:'commit_callback_lab.py',runtime:'Django 5.2 · SQLite',question:'متى يبدأ التنبيه بعد الحفظ، وماذا إذا فشل؟',limit:'تنبيه ممثل بقائمة Python؛ لا يثبت وصول بريد أو رسالة.'},

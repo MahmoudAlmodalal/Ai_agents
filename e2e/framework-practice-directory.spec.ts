@@ -19,9 +19,9 @@ for(const javaScriptEnabled of [true,false]){
       await expect(page.getByRole('region',{name:'مختبرات برمجية للتشغيل المحلي (56)'}).getByRole('listitem')).toHaveCount(56);
       await runtime.getByRole('link',{name:FRAMEWORK_PRACTICE_LINK,exact:true}).press('Enter');
       await expect(page).toHaveURL(examplePath);
-      const catalog=page.getByRole('region',{name:'تجارب إضافية في أطر Python (5)'});
+      const catalog=page.getByRole('region',{name:'تجارب إضافية في أطر Python (6)'});
       const links=catalog.locator('a[data-framework-practice]');
-      await expect(links).toHaveCount(5);
+      await expect(links).toHaveCount(6);
       await expect(catalog.getByRole('heading')).toBeFocused();
       await expect(catalog.getByRole('heading')).toBeInViewport();
       await expect(catalog).toContainText('لا يوجد ملف تنزيل مستقل لهذه الأمثلة');
@@ -49,7 +49,7 @@ for(const javaScriptEnabled of [true,false]){
   });
 }
 
-test('five framework practice shortcuts remain local and copy-only in both extracted archives',async({page,browser},testInfo)=>{
+test('six framework practice shortcuts remain local and copy-only in both extracted archives',async({page,browser},testInfo)=>{
   await page.goto('/dashboard');
   await expect(page.getByTestId('archive-readiness')).toContainText('الحزمتان جاهزتان للتجهيز',{timeout:30000});
   const context=await browser.newContext({offline:true,javaScriptEnabled:false,viewport:{width:320,height:800}});
@@ -76,9 +76,9 @@ test('five framework practice shortcuts remain local and copy-only in both extra
         await reader.getByRole('link',{name:FRAMEWORK_PRACTICE_LINK,exact:true}).press('Enter');
       }
       await expect(reader).toHaveURL(url);
-      const catalog=reader.getByRole('region',{name:'تجارب إضافية في أطر Python (5)'});
+      const catalog=reader.getByRole('region',{name:'تجارب إضافية في أطر Python (6)'});
       const links=catalog.locator('a[data-framework-practice]');
-      await expect(links).toHaveCount(5);
+      await expect(links).toHaveCount(6);
       await expect(reader.locator('#'+FRAMEWORK_PRACTICE_ID)).toBeInViewport();
       await expect(catalog).toContainText('لا يوجد ملف تنزيل مستقل لهذه الأمثلة');
       for(const [index,item] of FRAMEWORK_PRACTICE_CANDIDATES.entries()){
