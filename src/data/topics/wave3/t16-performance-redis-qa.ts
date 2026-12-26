@@ -1050,6 +1050,108 @@ next hit: no additional source read</pre>
     <!-- reader-example-return:cache-shared-miss-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="cache-confirmed-absence-proof">
+    <h4 id="cache-confirmed-absence-proof" class="text-lg font-black">مختبر Cache: المفتاح غائب، ولا العنصر مش موجود، ولا المصدر تعطل؟</h4>
+    <p class="mt-2 leading-7">قد تريد تخزين نتيجة «العنصر غير موجود» مؤقتًا لتقليل قراءات مصدر متكررة. هذا يسمى تخزين الغياب المؤكد (negative cache). لكنه يختلف عن فقدان مفتاح المخبأ وعن فشل قراءة المصدر، كما أن كمية صفر لعنصر موجود ليست غيابًا. في Redis، رجوع GET بلا قيمة يعني أن مفتاح Redis غير موجود؛ لا يحسم وحده وجود العنصر في قاعدة البيانات.</p>
+    <p class="mt-2 leading-7">في نموذج كتالوج عام اصطناعي، نستخدم حالات موجود بكمية (قد تكون صفرًا)، غياب مؤكد بعد قراءة ناجحة، ومجهول عند فشل المصدر. نخزّن الغياب المؤكد 5 ثوانٍ والقيمة الموجودة 60 ثانية افتراضيًا، ولا نخزّن المجهول. هذه قرارات تدريبية وليست سياسة ملزمة لكل تطبيق. شغّل <bdi dir="ltr"><code>negative_cache_lab.py</code></bdi> بـ <code dir="ltr">python negative_cache_lab.py</code> (Python 3.11+ دون <code dir="ltr">-O</code>). قاموسان وساعة تدريب تمرّر كرقم، لا Redis أو مصدر شبكة حقيقي.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · negative_cache_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر الغياب المؤكد في المخبأ">نسخ الكود</button></div>
+      <pre class="code-content"><code>source = {"A": 0}
+unavailable = set()
+cache = {}
+reads = []
+
+FOUND = "found"
+ABSENT = "not_found"
+UNKNOWN = "unknown"
+
+def from_source(key, now):
+    reads.append((key, now))
+    if key in unavailable:
+        raise TimeoutError("synthetic source failure")
+    if key in source:
+        return FOUND, source[key]
+    return ABSENT, None
+
+def lookup(key, now):
+    entry = cache.get(key)
+    if entry is not None:
+        expires, outcome = entry
+        if now &lt; expires:
+            return "hit", *outcome
+        del cache[key]
+    try:
+        outcome = from_source(key, now)
+    except TimeoutError:
+        # Absence is not established. Never cache this as not_found.
+        return "source", UNKNOWN, None
+    ttl = 5 if outcome[0] == ABSENT else 60
+    cache[key] = (now + ttl, outcome)
+    return "source", *outcome
+
+def committed_create(key, count, invalidate=True):
+    # Source write is assumed committed in this deterministic fixture.
+    source[key] = count
+    if invalidate:
+        cache.pop(key, None)
+
+assert lookup("A", 0) == ("source", FOUND, 0)
+assert lookup("A", 1) == ("hit", FOUND, 0)
+assert cache["A"] == (60, (FOUND, 0))
+print("A: valid zero, then positive-cache hit; expiry=60")
+
+assert lookup("B", 2) == ("source", ABSENT, None)
+assert cache["B"] == (7, (ABSENT, None))
+committed_create("B", 3, invalidate=False)
+assert lookup("B", 4) == ("hit", ABSENT, None)
+assert lookup("B", 6) == ("hit", ABSENT, None)
+assert cache["B"][0] == 7
+assert lookup("B", 7) == ("source", FOUND, 3)
+print("B: cached absence after create, expires at 7, then found 3")
+
+assert lookup("C", 8) == ("source", ABSENT, None)
+committed_create("C", 4)
+assert "C" not in cache
+assert lookup("C", 9) == ("source", FOUND, 4)
+print("C: invalidate confirmed absence on create; found 4")
+
+unavailable.add("D")
+assert lookup("D", 10) == ("source", UNKNOWN, None)
+assert "D" not in cache
+unavailable.remove("D")
+source["D"] = 2
+assert lookup("D", 11) == ("source", FOUND, 2)
+print("D: source failure unknown, never cached; recovery found 2")
+
+assert lookup("E", 12) == ("source", ABSENT, None)
+unavailable.add("E")
+assert lookup("E", 17) == ("source", UNKNOWN, None)
+assert "E" not in cache
+unavailable.remove("E")
+source["E"] = 5
+assert lookup("E", 18) == ("source", FOUND, 5)
+print("E: expired absence + source failure is unknown; recovery found 5")
+assert reads == [
+    ("A", 0), ("B", 2), ("B", 7), ("C", 8), ("C", 9),
+    ("D", 10), ("D", 11), ("E", 12), ("E", 17), ("E", 18),
+]
+print("exact source reads=10; cache hits do not extend TTL")
+print("Simulated clock and source only; Redis, real DB and latency NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف الحالات وقراءات المصدر الفعلية في النموذج</summary>
+      <ol class="mt-3 grid gap-2 text-sm leading-7">
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>A:</strong> الكمية 0 قيمة موجودة. إعادة القراءة hit بقيمة 0، لا not_found. نهاية صلاحية القيمة 60 ولا تمددها الإصابة.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>B:</strong> عند الثانية 2 أكد المصدر الغياب. أُنشئ B بكمية 3 دون إبطال متعمد؛ في 4 و6 نرى الغياب القديم، وفي 7 تنتهي الصلاحية ويظهر 3. العقد الذي يحتاج ظهور السجل فور إنشائه لا يقبل هذه النافذة.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>C:</strong> الغياب المؤكد مخزّن عند 8، وبعد الإنشاء المؤكد والإبطال نقرأ 4 عند 9؛ لا ننتظر انتهاء مدة الغياب.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>D وE:</strong> فشل D عند 10 يعني مجهولًا بلا cache، ونجاح القراءة 11 يعيد 2. وعند انتهاء غياب E في 17 مع فشل المصدر، لا نعيد الغياب المنتهي؛ مجهول ثم موجود بكمية 5 عند 18.</li>
+      </ol>
+      <p class="mt-3 leading-7">نفحص القيم والحالات ومواعيد الصلاحية وسجل عشر قراءات للمصدر؛ عددها ليس زمن أداء. لا نعطي المصدر الفاشل مهلة غياب اصطناعية ولا نمددها عند hit.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/REDIS_DECISION.md</code></bdi> وثّق معنى missing cache key مقابل غياب موثوق ومجهولًا، وكيف تميّز الصفر، وتمثيل نتيجة الغياب وTTL والإبطال بعد كتابة مؤكدة أو حد عدم الحداثة المقبول. لا تخزّن 401/403 أو 404 الذي يخفي الصلاحيات كمعلومة عامة عن وجود المورد، ولا تستخدم النموذج لضمان قرار حجز أو صلاحيات. هذه محاكاة متسلسلة بوقت اصطناعي، لا فحص Redis أو فشل شبكة حقيقي أو DB أو تزامن أو زمن أو نشر. راجع <a href="https://redis.io/docs/latest/commands/get/" class="underline">Redis GET</a> و<a href="https://redis.io/docs/latest/develop/use-cases/cache-aside/" class="underline">cache-aside</a>، واختبر <a href="#cache-late-refill-proof" class="inline-flex min-h-[44px] items-center underline">التداخل مع الإبطال وإعادة الملء المتأخر</a> بشكل منفصل. إن لم تُشغّل Redis الحقيقي سجل «لم يُنفّذ».</p>
+    <!-- reader-example-return:cache-confirmed-absence-proof -->
+  </section>
+
   <div class="content-block mt-8">
     <h3>إن اخترت مهمة خلفية: وثّق سلوك التسليم</h3>
     <p>حدّد ما يجب أن يحدث داخل طلب المستخدم وما يمكن تأجيله، ومعرّف المهمة وحالاتها، وسياسة إعادة المحاولة، والتعامل مع التكرار (idempotency)، ومراقبة الأعمال العالقة والفشل. لا تعرض للمستخدم نجاح إرسال أو تنفيذ قبل أن يضمن عقد المنتج معنى «تم القبول» و«اكتمل التنفيذ». لا تضع العمل المطلوب لصحة المعاملة بعد الاستجابة لمجرد تقصير زمنها.</p>
@@ -1325,7 +1427,7 @@ export const t16Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist'],
     diagramCount: 0,
     promptCount: 0,
-    codeSnippetCount: 5,
+    codeSnippetCount: 6,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic48RedisHtml),
     htmlContent: topic48RedisHtml,

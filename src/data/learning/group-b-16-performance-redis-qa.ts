@@ -73,6 +73,7 @@ export const TOPIC_DRAFTS_GROUP_B_16: Record<string, TopicDraft> = {
     sections: [
       { id: 'inputs', heading: 'قرار مشروط', body: 'المدخل مخرجا الموضوع 47 db-baseline وdb-change وقياس الوصول ومتطلبات التوافر. قارن Redis بتحسين SQL أو cache داخل العملية أو عدم cache، مع كلفة التشغيل والمراقبة والخصوصية.' },
       { id: 'example', heading: 'مثال محلول: cache-aside', body: 'افحص key مع TTL؛ عند miss اقرأ المصدر ثم خزّن. عند التحديث أبطل key أو اتبع TTL محدداً. في هذا النمط تبقى قاعدة البيانات المعتمدة مصدر الكتابة، وRedis نسخة cache قابلة لإعادة البناء. لا تخبئ بيانات أشخاص بلا عزل.' },
+      { id: 'confirmed-absence', heading: 'غياب مؤكد مقابل مصدر مجهول', body: 'مختبر الغياب المؤكد في المخبأ: الصفر قيمة موجودة، ونتيجة الغياب الموثوقة تخزّن بمدة 5 ثوانٍ في العينة مقابل 60 للقيمة؛ لا تخزّن فشل المصدر كمعلومة غياب. الإنشاء دون إبطال يبقي نتيجة غياب قديمة حتى حدها، والإبطال بعد إنشاء مؤكد يسمح بالقراءة الجديدة. انتهاء نتيجة الغياب مع فشل المصدر يعني مجهولًا؛ سجّل عشر قراءات مصدر اصطناعية، لا قياس Redis أو أداء حقيقي.' },
       { id: 'shared-miss', heading: 'قراءات متزامنة لمفتاح غائب', body: 'وجود cache لا يضمن قراءة المصدر مرة لكل مفتاح عند غيابه. في مختبر asyncio ثلاث مهام تتزامن بحاجز قبل رد المصدر المحلي؛ ثلاث قراءات مستقلة مقابل قراءة مشتركة واحدة. عند فشل المصدر يفشل المنتظرون ولا تُخزّن القيمة ولا تبقى المهمة الفاشلة؛ محاولة لاحقة صريحة تستعيد القيمة. سجّل عدد طلبات المصدر ونطاق المفتاح وحدود الفشل، ولا تستنتج تحسن الزمن أو تنسيق العمليات الموزعة؛ الإلغاء والمهل والإبطال وتغير المصدر تحتاج فحوصًا مستقلة.' },
       { id: 'exercise', heading: 'برومبت قرار', body: 'برومبت: «استخدم القياس لتقرر هل يلزم Redis. قارن البدائل وكلفة التشغيل. إن أوصيت به فحدد key/TTL/invalidation/failure behavior واختبر stale data». قد يكون القرار تأجيله.' },
     ],
@@ -139,6 +140,6 @@ for (const content of Object.values(LEARNING_CONTENT_GROUP_B_16)) content.conten
 // Topic 47 includes a new N+1 worked example in the saved lesson.
 LEARNING_CONTENT_GROUP_B_16['database-performance-engineering'].contentVersion = 11;
 // Topic 48's saved lesson adds a stale-cache timeline.
-LEARNING_CONTENT_GROUP_B_16['redis-optional-infrastructure'].contentVersion = 5;
+LEARNING_CONTENT_GROUP_B_16['redis-optional-infrastructure'].contentVersion = 6;
 // Topic 49 includes keyboard defect evidence and a worked example for a filtered-out test.
 LEARNING_CONTENT_GROUP_B_16['integrated-project-qa'].contentVersion = 5;
