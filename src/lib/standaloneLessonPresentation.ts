@@ -50,6 +50,8 @@ export const standaloneLessonCss = `
   .archive-example-entry { min-inline-size: 0; }
   .archive-example-hints { font-size: .8rem; line-height: 1.5; margin: .25rem .5rem; color: var(--muted); }
   .archive-example-hints span { display: inline; }
+  .archive-example-hints .archive-example-code-label { display: block; min-width: 0; margin-block-start: .25rem; }
+  .archive-example-code-label bdi { display: block; font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
   .archive-example-index :is(a, h2):target { outline: 2px solid var(--accent); outline-offset: .2rem; }
 
   .archive-adjacent span { display: block; font-size: .85rem; color: var(--muted); }
