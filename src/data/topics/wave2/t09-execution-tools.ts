@@ -941,6 +941,102 @@ for label, captured_bytes, observation, expected in fixtures:
       <!-- reader-example-return:skill-version-evidence-local-lab -->
     </section>
 
+    <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="skill-reference-fingerprint-proof">
+      <h4 id="skill-reference-fingerprint-proof" class="text-lg font-black">مختبر: نص SKILL.md مطابق، لكن هل الملفات المرجعية هي نفس النسخة؟</h4>
+      <p class="mt-2 leading-7">أحيانًا تعليمات المهارة بتطلب ملف مرجع أو سكربتًا مساعدًا. لو قارنت بصمة النص الرئيسي وحده، ممكن ما تلاحظ تغييرًا في الملف الذي يحمل قاعدة التصميم أو المراجعة. نفترض هنا أن قائمة الملفات المطلوبة للتمرين اتُّفق عليها مسبقًا، وليس أن الأداة اكتشفتها تلقائيًا.</p>
+      <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>مجلد التدريب المتوقع</strong><pre dir="ltr" class="text-left whitespace-pre-wrap [overflow-wrap:anywhere]">SKILL.md
+references/rules.txt
+scripts/check.py</pre><p>نقارن بصمة البايتات لكل مسار باسمه داخل المجلد.</p></div>
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>نسخة تدريب ثانية</strong><p>قد يبقى SKILL.md مطابقًا بينما يتغير المرجع، يغيب ملف مطلوب، أو تتبادل الملفات محتواها. لا يكفي عدد الملفات أو مجموعة بصمات بلا أسماء.</p></div>
+      </div>
+      <p class="mt-2 leading-7"><strong>توقّع:</strong> لو النص الرئيسي مطابق والمرجع ناقص، هل نكتب match أو incomplete؟ ولو نفس مجموعة البايتات موجودة لكن تبدلت مساراتها، ماذا يجب أن يظهر؟</p>
+      <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>skill_package_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python skill_package_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). ينشئ مجلدًا تدريبيًا مؤقتًا جديدًا فيه الملفات المصطنعة، ويقرأ فقط المسارات الثلاثة المحددة فيه؛ لا يقرأ مهاراتك المثبتة ولا يشغّل السكربت أو وكيلًا. ليس ماسحًا آمنًا لمسارات خارجية أو روابط رمزية غير موثوقة.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">Python · skill_package_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر بصمة مرفقات المهارة">نسخ</button></div>
+        <pre class="code-content"><code>from hashlib import sha256
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+# Explicit trusted fixture paths, not discovery of an installed skill.
+SCOPE = ("SKILL.md", "references/rules.txt", "scripts/check.py")
+BASE = {
+    SCOPE[0]: b"Use references/rules.txt and scripts/check.py.",
+    SCOPE[1]: b"Missing token: report TOKEN_UNDECIDED.",
+    SCOPE[2]: b"# Training source only; do not execute.\\n",
+}
+
+def write_fixture(root, files):
+    for name, data in files.items():
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+
+def manifest(root):
+    result = {}
+    for name in SCOPE:
+        try:
+            result[name] = sha256((root / name).read_bytes()).hexdigest()
+        except FileNotFoundError:
+            result[name] = None
+    return result
+
+def review(expected, captured):
+    assert all(expected[name] is not None for name in SCOPE)
+    missing = [name for name in SCOPE if captured[name] is None]
+    changed = [name for name in SCOPE
+               if captured[name] is not None and captured[name] != expected[name]]
+    main = ("unknown" if captured["SKILL.md"] is None else
+            "different" if "SKILL.md" in changed else "match")
+    package = "incomplete" if missing else ("different" if changed else "match")
+    return main, package, missing, changed
+
+with TemporaryDirectory(prefix="skill-scope-training-") as directory:
+    root = Path(directory)
+    write_fixture(root / "expected", BASE)
+    expected = manifest(root / "expected")
+    swapped = {**BASE, SCOPE[1]: BASE[SCOPE[2]], SCOPE[2]: BASE[SCOPE[1]]}
+    assert sorted(swapped.values()) == sorted(BASE.values())
+    cases = [
+        ("same", BASE, ("match", "match", [], [])),
+        ("reference changed", {**BASE, SCOPE[1]: b"Suggest a token."},
+         ("match", "different", [], [SCOPE[1]])),
+        ("reference missing", {k: v for k, v in BASE.items() if k != SCOPE[1]},
+         ("match", "incomplete", [SCOPE[1]], [])),
+        ("swapped paths", swapped, ("match", "different", [], [SCOPE[1], SCOPE[2]])),
+        ("main changed", {**BASE, SCOPE[0]: b"Different instructions."},
+         ("different", "different", [], [SCOPE[0]])),
+        ("outside scope", {**BASE, "notes.txt": b"Other bytes."},
+         ("match", "match", [], [])),
+        ("missing and changed", {SCOPE[0]: BASE[SCOPE[0]], SCOPE[2]: b"# changed"},
+         ("match", "incomplete", [SCOPE[1]], [SCOPE[2]])),
+    ]
+    for number, (label, files, wanted) in enumerate(cases, start=1):
+        folder = root / str(number)
+        write_fixture(folder, files)
+        actual = review(expected, manifest(folder))
+        assert actual == wanted, (label, actual, wanted)
+        main, package, missing, changed = actual
+        print(label, "main=" + main, "scope=" + package,
+              "missing=" + str(missing), "changed=" + str(changed))
+
+print("Fixture bytes only; skill loaded and behavior NOT RUN")</code></pre>
+      </div>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتائج مقارنة ملفات المهارة</summary>
+        <ul class="mt-3 grid gap-2 text-sm leading-7 list-none">
+          <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>تغيير المرجع:</strong> main=match لكن scope=different، مع مسار المرجع المختلف.</li>
+          <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>غياب المرجع:</strong> scope=incomplete، وليس match أو تأكيدًا أن البايتات متطابقة. لو تغيّر السكربت أيضًا، نسجّل الناقص والمختلف معًا.</li>
+          <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>تبادل الملفات:</strong> نفس مجموعة البايتات لكن البصمات المرتبطة بمساري المرجع والسكربت تختلف؛ تطابق العدد لا يكفي.</li>
+          <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>ملف إضافي خارج النطاق:</strong> match في المسارات الثلاثة فقط، لا ادعاء تطابق المجلد كله أو صلاحية أي ملف آخر.</li>
+        </ul>
+        <p class="mt-3 leading-7">في كل الحالات تحميل المهارة وسلوك الوكيل لم يُختبرا. لو قرأت ملفات المجلد المحلي وبصماتها مطابقة، لا تعتبر ذلك دليلًا أنها وصلت للوكيل أو أنه اتبعها. إذا تعذّر الوصول إلى ملف أو سجل، لا تخترع بصمة.</p>
+      </details>
+      <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> في <bdi dir="ltr"><code>docs/PROJECT_AGENT_SKILLS.md</code></bdi> حدّد قائمة الملفات التي تتوقع مراجعتها ومصدرها، البصمات بعناوين المسارات، حدود النطاق، وما ظهر فعلًا في تشغيل الوكيل عند الاختبار. افصل تطابق المصدر عن دليل التحميل وعن الالتزام السلوكي.</p>
+      <a href="#skill-version-evidence-local-lab" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">ارجع لمختبر بصمة النص مقابل الالتزام</a>
+      <!-- reader-example-return:skill-reference-fingerprint-proof -->
+    </section>
+
     <!-- Visual Diagram: The Golden Rule Quadrant -->
     <div class="diagram-box my-6">
       <h4 class="font-bold text-[var(--text-main)] mb-3">الشكل (14): مصفوفة القاعدة الذهبية وتكامل المهارات مع الوكيل والمواصفات</h4>
@@ -1638,7 +1734,7 @@ export const t09Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 2,
+    codeSnippetCount: 3,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic26SkillsHtml),
     htmlContent: topic26SkillsHtml,
