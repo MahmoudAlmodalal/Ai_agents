@@ -22,15 +22,25 @@ export function exampleDirectory(topics:readonly Pick<TopicItem,'slug'|'number'|
 export const exampleDirectoryKey=(entry:ExampleDirectoryEntry)=>entry.slug+'#'+entry.anchor;
 export const exampleDirectoryHref=(entry:ExampleDirectoryEntry)=>'/learn/'+exampleDirectoryKey(entry);
 
-export function searchExampleDirectory(input:string,entries:readonly ExampleDirectoryEntry[]){
+export function searchExampleDirectory(input:string,entries:readonly ExampleDirectoryEntry[],currentOrigin?:string){
   const query=input.trim();
   if(!query)return [];
+  // A pasted public reader link is a literal lookup, not a fuzzy title
+  // search or a destination supplied by the input. Only this origin (as
+  // supplied by the browser) and canonical relative paths are eligible.
+  // No query parameters, dot segments, credentials, encoded aliases or
+  // unindexed fragments are silently normalized into a different link.
+  if(query.startsWith('/')||/^[a-z][a-z0-9+.-]*:\/\//i.test(query)){
+    const path=query.startsWith('/')?query:
+      currentOrigin&&query.startsWith(currentOrigin+'/')?query.slice(currentOrigin.length):null;
+    return path===null?[]:entries.filter(entry=>exampleDirectoryHref(entry)===path);
+  }
   const number=parseTopicNumberQuery(query)??normalizeTopicNumber(query);
   if(number!==null)return entries.filter(entry=>normalizeTopicNumber(entry.number)===number);
   const literal=query.toLowerCase();
   if(literal.startsWith('#'))return entries.filter(entry=>'#'+entry.anchor===literal);
   const exact=entries.filter(entry=>entry.anchor===literal||exampleDirectoryKey(entry)===literal);
-  if(exact.length)return exact;
+  if(exact.length||/^[a-z0-9-]+#[a-z][a-z0-9_-]*$/.test(literal))return exact;
   const normalized=normalizeTechnicalSearch(query);
   if(!normalized)return [];
   const terms=normalized.split(' ');

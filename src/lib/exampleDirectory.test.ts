@@ -37,3 +37,27 @@ test('example search distinguishes topic numbers, exact anchor IDs and normalize
   assert.ok(searchExampleDirectory('CRC ZIP',entries).length===0); // body text isn't indexed
   for(const query of ['','    ','!!','#unknown-id','محاضرة ٢٠','موضوع 999'])assert.deepEqual(searchExampleDirectory(query,entries),[]);
 });
+
+test('pasted public section links resolve only exact indexed current-origin or local paths',()=>{
+  const entries=exampleDirectory(getAllTopics()).flatMap(topic=>topic.entries);
+  const origin='https://course.example';
+  const path='/learn/linux-server-operations#linux-resolved-path-proof';
+  const expected=entries.filter(entry=>exampleDirectoryHref(entry)===path);
+  assert.equal(expected.length,1);
+  for(const query of [path,origin+path,'  '+origin+path+'  ']){
+    assert.deepEqual(searchExampleDirectory(query,entries,origin),expected);
+  }
+  assert.deepEqual(searchExampleDirectory(path,entries),expected);
+  assert.deepEqual(searchExampleDirectory(origin+path,entries),[]);
+  for(const query of [
+    'https://elsewhere.example'+path,'http://course.example'+path,
+    origin+'.elsewhere.example'+path,'https://course.example@elsewhere.example'+path,
+    'https://elsewhere.example@course.example'+path,'//course.example'+path,
+    origin+'/learn/../'+path.slice(1),origin+path+'?private=marker',
+    origin+'/learn/linux-server-operations?learner=marker#linux-resolved-path-proof',
+    '/learn/linux-server-operations','/learn/srs#linux-resolved-path-proof',
+    '/learn/linux-server-operations#reader-explanation',origin+'/learn/linux-server-operations#%6cinux-resolved-path-proof',
+    '/LEARN/linux-server-operations#linux-resolved-path-proof',
+    'srs#linux-resolved-path-proof','linux-server-operations#reader-explanation',
+  ])assert.deepEqual(searchExampleDirectory(query,entries,origin),[],query);
+});

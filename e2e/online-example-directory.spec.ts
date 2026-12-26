@@ -108,3 +108,82 @@ test('example directory layout on narrow and wide screens',async({page},testInfo
     await page.screenshot({path:testInfo.outputPath('example-directory-'+width+'.png')});
   }
 });
+
+test('pasted copied section link resolves only its exact local indexed heading without following the input',async({page,context})=>{
+  await context.grantPermissions(['clipboard-read','clipboard-write']);
+  await page.setViewportSize({width:320,height:800});
+  const lesson='/learn/srs';
+  const anchor='srs-trace-evidence-title';
+  const path=lesson+'#'+anchor;
+  await page.goto(lesson+'?volatile=private-search-fixture#'+anchor);
+  const copy=page.getByLabel('أدوات قراءة الموضوع').getByRole('button',{name:'نسخ رابط القسم',exact:true});
+  await copy.press('Enter');
+  const origin=new URL(page.url()).origin;
+  const copied=origin+path;
+  await expect.poll(()=>page.evaluate(()=>navigator.clipboard.readText())).toBe(copied);
+  await page.goto(route);
+  const search=page.getByRole('search',{name:'بحث أمثلة وأقسام الشرح'});
+  const field=search.getByRole('searchbox');
+  const status=search.getByRole('status');
+  const results=search.locator('a[data-example-result]');
+  const expected=page.locator('a[data-authored-example="srs#'+anchor+'"]');
+  await expect(expected).toHaveAttribute('href',path);
+  const nativeCount=await page.locator('a[data-authored-example]').count();
+  const externalRequests:string[]=[];
+  page.on('request',request=>{
+    if(/^https?:/.test(request.url())&&new URL(request.url()).origin!==origin)externalRequests.push(request.url());
+  });
+  for(const query of [copied,path]){
+    await field.fill(query);
+    await expect(results).toHaveCount(1);
+    await expect(results.first()).toHaveAttribute('href',path);
+    await expect(results.first()).toHaveAccessibleName(await expected.getAttribute('aria-label')??'');
+    await expect(status).toContainText('1');
+    await field.press('Enter');
+    await expect(results.first()).toBeFocused();
+    await expect(page).toHaveURL(route);
+    await results.first().press('Escape');
+    await expect(field).toBeFocused();
+  }
+  for(const query of [
+    'https://foreign-course.invalid'+path,
+    origin+'.foreign-course.invalid'+path,
+    origin+lesson+'?volatile=private-search-fixture#'+anchor,
+    origin+lesson+'#reader-explanation',
+    origin+lesson,
+    '/learn/project-idea-mvp#'+anchor,
+    'srs#reader-explanation',
+  ]){
+    await field.fill(query);
+    await expect(results).toHaveCount(0);
+    await expect(status).toContainText('ما لقينا عنوان مطابق');
+    await field.press('Enter');
+    await expect(field).toBeFocused();
+    await expect(page).toHaveURL(route);
+    await expect(page.locator('a[data-authored-example]')).toHaveCount(nativeCount);
+  }
+  expect(externalRequests).toEqual([]);
+  const storageContainsPrivate=await page.evaluate(()=>[localStorage,sessionStorage].some(storage=>{
+    for(let i=0;i<storage.length;i++){
+      const key=storage.key(i)!;
+      if((key+' '+storage.getItem(key)).includes('private-search-fixture'))return true;
+    }
+    return false;
+  }));
+  expect(storageContainsPrivate).toBe(false);
+  await field.fill(copied);
+  await expect(results).toHaveCount(1);
+  await field.press('Enter');
+  await results.first().press('Enter');
+  await expect(page).toHaveURL(path);
+  await expect(page.locator('#'+anchor)).toBeFocused();
+  await page.goBack();
+  await expect(page).toHaveURL(route);
+  await expect(field).toHaveValue(copied);
+  await expect(results.first()).toBeFocused();
+  await results.first().press('Escape');
+  await field.press('Escape');
+  await expect(field).toHaveValue('');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  expect(externalRequests).toEqual([]);
+});

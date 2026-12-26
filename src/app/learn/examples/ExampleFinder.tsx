@@ -29,7 +29,7 @@ export function ExampleFinder({entries}:{entries:readonly ExampleDirectoryEntry[
     });
     return()=>cancelAnimationFrame(frame);
   },[returnKey]);
-  const matches=searchExampleDirectory(query,entries);
+  const matches=searchExampleDirectory(query,entries,ready?window.location.origin:undefined);
   function focusSearch(clear=false){
     if(clear)setQuery('');
     input.current?.focus({preventScroll:true});
@@ -56,8 +56,8 @@ export function ExampleFinder({entries}:{entries:readonly ExampleDirectoryEntry[
         className={'min-h-[44px] min-w-0 grow basis-40 rounded-lg border border-[var(--border-color)] bg-[var(--bg-body)] px-3 text-sm '+focus}/>
       {query&&<button type="button" onClick={()=>focusSearch(true)} className={'min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold '+focus}>امسح البحث</button>}
     </div>
-    <p id="course-example-query-help" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">بحث بالعناوين والمعرّفات فقط، مش كل النص. <bdi dir="ltr">Enter</bdi> لتركيز أول رابط؛ <bdi dir="ltr">Escape</bdi> للرجوع للحقل أو مسحه. القائمة الكاملة بالأسفل، والعبارة لا تُحفظ في سجلاتك.</p>
-    <p role="status" className="mt-2 text-sm font-bold leading-6">{!query.trim()?'':matches.length?<>عناوين مطابقة: <bdi dir="ltr">{matches.length}</bdi></>:'ما لقينا عنوان مطابق. جرّب رقم الموضوع أو كلمة من العنوان.'}</p>
+    <p id="course-example-query-help" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">بحث بالعناوين والمعرّفات فقط، مش كل النص. تقدر كمان تلصق رابط قسم عام نسخته من نفس الموقع أو المسار المحلي مثل <bdi dir="ltr" className="[overflow-wrap:anywhere]">/learn/…#…</bdi>؛ المطابقة لعنوان موجود في الفهرس فقط وبدون معاملات إضافية. <bdi dir="ltr">Enter</bdi> لتركيز أول رابط؛ <bdi dir="ltr">Escape</bdi> للرجوع للحقل أو مسحه. القائمة الكاملة بالأسفل، والعبارة لا تُحفظ في سجلاتك.</p>
+    <p role="status" className="mt-2 text-sm font-bold leading-6">{!query.trim()?'':matches.length?<>عناوين مطابقة: <bdi dir="ltr">{matches.length}</bdi></>:'ما لقينا عنوان مطابق. جرّب رقم الموضوع أو كلمة من العنوان، أو انسخ رابط القسم العام من نفس الموقع.'}</p>
     {matches.length>0&&<ul ref={list} aria-label="نتائج بحث أمثلة وأقسام الشرح" className="mt-2 grid gap-2 sm:grid-cols-2">
       {matches.map(entry=><li key={exampleDirectoryKey(entry)} className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2">
         <p className="px-2 text-xs leading-6 text-[var(--text-muted)]">موضوع <bdi dir="ltr">{entry.number}</bdi> · <BidiText text={entry.topicTitle}/></p>
