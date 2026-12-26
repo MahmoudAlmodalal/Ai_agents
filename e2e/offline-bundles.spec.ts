@@ -1766,7 +1766,7 @@ test.describe('production offline bundles', () => {
     }
     await expect(packLink).toBeFocused();
 
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '8');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', String(getTopicLearningContent(slug)!.contentVersion));
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   });
 

@@ -1955,6 +1955,41 @@ export default function Two() {
       <!-- reader-example-return:next-navigation-state-example -->
     </section>
 
+    <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="next-template-boundary-proof">
+      <h4 id="next-template-boundary-proof" class="text-lg font-black">مختبر إضافي: Layout يبقى، متى يعاد تركيب Template؟</h4>
+      <p class="mt-2 leading-7">في المختبر السابق وضعنا العداد المشترك في layout. أحيانًا نحتاج غلافًا يعاد تركيبه عند تغيّر المسار الفرعي بدلاً من استمرار حالته بين الصفحات. في Next.js 15 App Router يستطيع الملف <bdi dir="ltr"><code>template.jsx</code></bdi> في نفس المجلد أن يضيف هذه الحدود. هذا مثال مستقل عن سياسة الاحتفاظ بمسودات المستخدم: لا تستبدل layout كله أو تضع بيانات تحتاج الحفظ داخل قالب يعاد تركيبه بلا قرار واضح.</p>
+      <p class="mt-2 leading-7">بعد تشغيل المختبر السابق، احتفظ بملفاته الأربعة دون تعديل وبنفس مشروع التدريب وإصداره. أوقف خادم التدريب فقط إذا احتجت إعادة تشغيله. أضف ملفًا جديدًا باسم <bdi dir="ltr"><code>app/layout-lab/template.jsx</code></bdi> (أو تحت src/app إن كان ذلك هيكل تدريبك). هذا ملف اختياري للنسخ، ليس جزءًا إضافيًا من ZIP ولا تعديلًا على المشروع الحقيقي.</p>
+      <p class="mt-2"><a href="#next-navigation-state-example" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع حزمة الملفات الأربعة الأصلية</a></p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">Next.js JSX · template.jsx · optional extension</span><button class="copy-btn" type="button" aria-label="نسخ قالب التنقل الاختياري">نسخ الكود</button></div>
+        <pre class="code-content"><code>import Link from 'next/link';
+import Counter from './Counter';
+
+export default function Template({ children }) {
+  return &lt;section aria-label="قالب التنقل التدريبي"&gt;
+    &lt;Counter label="القالب" /&gt;
+    &lt;Link href="/layout-lab/one?view=compact" prefetch={false}
+      style={{ display: 'flex', alignItems: 'center', minHeight: 44 }}&gt;
+      غيّر الاستعلام في الصفحة الأولى
+    &lt;/Link&gt;
+    {children}
+  &lt;/section&gt;;
+}</code></pre>
+      </div>
+      <p class="mt-2 leading-7">شغّل التطبيق المحلي وافتح <bdi dir="ltr"><code>/layout-lab/one</code></bdi>. عند جاهزية JavaScript زِد العدادات الثلاثة إلى 1. أولًا افتح رابط تغيير الاستعلام في الصفحة الأولى (نفس المسار، تغير <bdi dir="ltr">?view=compact</bdi> فقط)، ثم افتح الصفحة الثانية باستخدام Link، ثم ارجع عبر رابط HTML عادي. سجّل القيم الفعلية وعدّ طلبات المستند الكامل؛ لا تقارن بانتظار عشوائي أو بعد تحديث الصفحة يدويًا.</p>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">قارن العدادات الثلاثة</summary>
+        <ul class="space-y-2 text-sm leading-7">
+          <li>التوقع في هذه العينة، بالترتيب: التخطيط / القالب / الصفحة. قبل الانتقال: 1 / 1 / 1.</li>
+          <li>تغيير الاستعلام في نفس المسار: نتوقع 1 / 1 / 1؛ لم ننتقل إلى مسار فرعي آخر، ولا نتوقع تحميل مستند كامل.</li>
+          <li>من الأولى إلى الثانية باستخدام Link: 1 / 0 / 0. التخطيط المشترك يبقى، لكن القالب والصفحة يُركّبان في هذه العينة من جديد. هذا لا يعني أن كل انتقال أو كل حالة في Next.js تُصفّر تلقائيًا.</li>
+          <li>الرجوع برابط HTML عادي: 0 / 0 / 0 بعد تحميل مستند جديد. لا يوجد حفظ أو طلب شبكة خارجي في العدادات.</li>
+        </ul>
+      </details>
+      <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/NEXTJS_ROUTING_SPEC.md</code></bdi> سجّل مسار البداية والنهاية، هل تغيّر segment أو query فقط، نوع التنقل، موضع الحالة والقيم قبل وبعد. اذكر إصدار Next.js وReact ونتيجة التشغيل الفعلية أو «لم يُنفّذ». هذه تجربة تنقل محلية؛ لا تثبت صلاحيات المسار أو بقاء مسودة بعد الإغلاق أو أداءً أو حفظًا على الخادم. إذا تريد العودة إلى المختبر الأصلي، أزل فقط الملف الجديد من نسخة التدريب التي أنشأتها بنفسك.</p>
+      <!-- reader-example-return:next-template-boundary-proof -->
+    </section>
+
     <!-- Code Block: Next.js Layout Sample -->
     <div class="code-container my-6" dir="ltr">
       <div class="code-header">
@@ -2243,7 +2278,7 @@ export const t11Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 6,
+    codeSnippetCount: 7,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic33NextjsHtml),
     htmlContent: topic33NextjsHtml,
