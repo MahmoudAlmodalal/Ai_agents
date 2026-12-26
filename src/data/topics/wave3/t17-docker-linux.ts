@@ -65,6 +65,104 @@ CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]</code></p
       <p class="leading-7">لا تستخدم <code>COPY .env</code> أو <code>ARG SECRET</code> أو <code>ENV SECRET</code> لتضمين سر في طبقة الصورة؛ قد يبقى في تاريخ الطبقات أو metadata. لأسرار البناء مثل اعتماد مستودع حزم، استخدم BuildKit secret mount. لأسرار تشغيل التطبيق، استخدم مدير أسرار منصة النشر.</p>
     </div>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="docker-layer-removal-proof">
+    <h4 id="docker-layer-removal-proof" class="text-lg font-black">مختبر طبقات الصورة: الملف اختفى، هل اختفت بياناته من الطبقة القديمة؟</h4>
+    <p class="mt-2 leading-7">تخيّل بناءً نسخ ملفًا مؤقتًا ثم أزاله في خطوة لاحقة. قد تكون نتيجة نظام الملفات الظاهر في الحاوية مطابقة لصورة لم يُنسخ الملف إليها أصلًا، لكن الطبقة السفلى لا تُعاد كتابتها لمجرد إضافة طبقة إزالة. وفق صيغة طبقات OCI، ملف فارغ اسمه يبدأ بـ <code dir="ltr">.wh.</code> يمثّل إزالة مسار من الطبقات الأقدم (whiteout)، وليس مسح محتوى أرشيفها.</p>
+    <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>oci_layer_lab.py</code></bdi> وشغّله بـ Python 3.11+ دون <code dir="ltr">-O</code>. نص <bdi dir="ltr">TRAINING_ONLY</bdi> علامة تدريب غير سرية. نبني أرشيفات tar فعلية بالذاكرة، ونطبّق فقط قاعدة الملفات العادية المسطّحة التي أنشأناها نحن. لا فتح أرشيف خارجي أو استخراج ملفات إلى الجهاز أو الاتصال بـ Docker أو registry.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · oci_layer_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر إزالة ملف من طبقة الصورة">نسخ</button></div>
+      <pre class="code-content"><code>from hashlib import sha256
+from io import BytesIO
+from tarfile import TarInfo, open as tar_open
+
+# Synthetic marker, NOT a credential. Only flat regular files.
+MARKER = b"TRAINING_ONLY"
+NAME = "training-note.txt"
+WHITEOUT = ".wh." + NAME
+APP = ("app.txt", b"BorrowHub demo")
+
+
+def layer(entries):
+    buffer = BytesIO()
+    with tar_open(fileobj=buffer, mode="w") as archive:
+        for name, data in entries:
+            info = TarInfo(name)
+            info.size = len(data)
+            archive.addfile(info, BytesIO(data))
+    return buffer.getvalue()
+
+
+def files(blob):
+    # Read only our own generated regular entries; nothing extracted.
+    with tar_open(fileobj=BytesIO(blob), mode="r:") as archive:
+        return {
+            member.name: archive.extractfile(member).read()
+            for member in archive
+        }
+
+
+def merged(layers):
+    visible = {}
+    for blob in layers:
+        entries = files(blob)
+        # Whiteouts only hide files in earlier layers.
+        for name in entries:
+            if name.startswith(".wh."):
+                visible.pop(name[4:], None)
+        for name, data in entries.items():
+            if not name.startswith(".wh."):
+                visible[name] = data
+    return visible
+
+
+def marker_layers(layers):
+    return [
+        i for i, blob in enumerate(layers, 1)
+        if MARKER in files(blob).values()
+    ]
+
+
+lower = layer([APP, (NAME, MARKER)])
+original_digest = sha256(lower).hexdigest()
+upper = layer([(WHITEOUT, b"")])
+removed = [lower, upper]
+clean = [layer([APP])]
+
+assert files(upper) == {WHITEOUT: b""}
+assert merged(removed) == merged(clean) == dict([APP])
+assert files(lower)[NAME] == MARKER
+assert sha256(lower).hexdigest() == original_digest
+assert marker_layers(removed) == [1]
+assert marker_layers(clean) == []
+print("removed: visible app.txt only; marker layers=[1]")
+print("clean: visible app.txt only; marker layers=[]")
+print("lower tar digest unchanged:", original_digest)
+
+# The marker affects lower layers, not a new file in its own layer.
+for entries in (
+    [(WHITEOUT, b""), (NAME, b"public example")],
+    [(NAME, b"public example"), (WHITEOUT, b"")],
+):
+    replacement = [lower, layer(entries)]
+    assert merged(replacement) == dict([APP, (NAME, b"public example")])
+    assert marker_layers(replacement) == [1]
+print("replacement: both entry orders keep new file; old marker remains")
+print("Generated tar bytes only; no Docker, real image, or credential checked")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm leading-7">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold">قارن العرض النهائي مع الأرشيفات الأصلية</summary>
+      <ul class="list-disc ps-5 space-y-2">
+        <li>البناء الأول: الطبقة الثانية تخفي training-note.txt؛ العرض النهائي يحتوي app.txt فقط. قراءة الطبقة الأولى تكشف أن علامة التدريب لا تزال فيها.</li>
+        <li>البناء المقارن: لم نضع training-note.txt في أي طبقة. العرض النهائي مطابق، لكن قائمة الطبقات المحتوية على العلامة فارغة.</li>
+        <li>نحسب SHA-256 لأرشيف الطبقة السفلى قبل تطبيق النموذج وبعده؛ القيمة نفسها، لأننا لم نُعد كتابة الأرشيف.</li>
+        <li>إذا وضعت الطبقة الجديدة ملفًا بديلًا بالاسم نفسه، فالملف الجديد يبقى ظاهرًا في الحالتين، حتى لو جاءت علامة whiteout بعده داخل الأرشيف؛ الإزالة تستهدف الطبقات السابقة. العلامة القديمة ما زالت في الطبقة الأولى.</li>
+      </ul>
+      <p class="mt-2">المخرجات المتوقعة لهذه العينة: <bdi dir="ltr">marker layers=[1]</bdi> في الحالة الأولى و<bdi dir="ltr">marker layers=[]</bdi> في البناء المقارن. احفظ القيمة الفعلية للـ SHA-256 في سجلك. مطابقة الملفات الظاهرة وحدها ليست فحص طبقات.</p>
+    </details>
+    <p class="mt-3 leading-7">في مشروعك، لا تضف سرًا للبناء ولا تحاول إصلاح التسريب بحذف الملف فقط في طبقة لاحقة. استخدم BuildKit secret mount عندما يلزم السر للبناء، ولا تنسخه أو تطبعه. لو تسرّب اعتماد فعلي تعامل معه كحادث: اتبع سياسة الإبطال والتدوير ومراجعة النسخ والأرشيفات مع المسؤول، لا تعتبر إعادة البناء وحدها معالجة كاملة. في <bdi dir="ltr"><code>docs/DOCKER_DECISION.md</code></bdi> سجّل ما فحصته ونسخة الدليل والحدود. هذه ليست أداة تدقيق صور OCI كاملة: لم نفحص المجلدات أو الروابط أو metadata أو cache أو أي صورة Docker حقيقية، ولا تمثل قائمة العلامات مسحًا للأسرار. <a href="https://github.com/opencontainers/image-spec/blob/main/layer.md#whiteouts" class="underline">مواصفة OCI للطبقات وعلامات الإزالة</a> · <a href="https://docs.docker.com/build/building/secrets/" class="underline">مرجع Docker لأسرار البناء</a>.</p>
+    <!-- reader-example-return:docker-layer-removal-proof -->
+  </section>
+
     <!-- AI Agent Docker, Supabase & Prompt 4 Deep Section -->
     <div class="p-5 my-6 rounded-2xl border-2 border-[var(--accent)] bg-[var(--bg-card)]">
       <div class="flex items-center gap-2 mb-2 text-[var(--accent)] font-bold text-base">
@@ -905,7 +1003,7 @@ export const t17Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 0,
     promptCount: 1,
-    codeSnippetCount: 8,
+    codeSnippetCount: 9,
     checklistCount: 7,
     readingTimeMinutes: calculateReadingTime(topic50DockerHtml),
     htmlContent: topic50DockerHtml,
