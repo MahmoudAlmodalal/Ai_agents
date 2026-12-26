@@ -98,6 +98,9 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
   const submittedScope = React.useRef<string | null>(null);
   const quizScope = JSON.stringify([topic.slug, content.quiz.id, content.quiz.version]);
   const quizResultRef = React.useRef<HTMLDivElement>(null);
+  const quizSectionRef = React.useRef<HTMLElement>(null);
+  const missingAttemptNoticeRef = React.useRef<HTMLParagraphElement>(null);
+  const quizFeedbackFocusBeforeRead = React.useRef<HTMLElement | null>(null);
   const quizReviewReturn = React.useRef<{ index: number; attemptId: string; button: HTMLButtonElement } | null>(null);
   const [showSavedFeedback, setShowSavedFeedback] = React.useState(true);
   const [ratings, setRatings] = React.useState<Record<string, string>>({});
@@ -110,6 +113,11 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
   const activityHeadingClass = 'text-lg font-black text-[var(--text-main)] scroll-mt-28 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]';
 
   const refreshQuiz = React.useCallback(() => {
+    const active = document.activeElement;
+    // Capture the actual focused element before a storage refresh can remove
+    // it. A different surviving control must keep its own focus.
+    quizFeedbackFocusBeforeRead.current = active instanceof HTMLElement &&
+      quizSectionRef.current?.contains(active) && active.closest('[data-quiz-feedback]') ? active : null;
     const snapshot = getQuizAttempts(topic.slug);
     setQuizAttempts(snapshot.attempts);
     setQuizStorageStatus(snapshot.storageStatus);
@@ -276,6 +284,16 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
   const displayedAttempt = submittedAttemptId ? submittedAttempt
     : (showSavedFeedback && Object.keys(answers).length === 0 ? latestAttempt : undefined);
   const submittedRecordDisappeared = Boolean(submittedScope.current === quizScope && submittedAttemptId && !submittedAttempt && quizStorageStatus === 'available');
+  React.useLayoutEffect(() => {
+    const prior = quizFeedbackFocusBeforeRead.current;
+    quizFeedbackFocusBeforeRead.current = null;
+    const notice = missingAttemptNoticeRef.current;
+    if (!submittedRecordDisappeared || !prior || prior.isConnected || !notice ||
+        document.activeElement !== document.body) return;
+    notice.focus({ preventScroll: true });
+    notice.scrollIntoView({ block: 'center', behavior: 'instant' });
+  }, [quizAttempts, quizStorageStatus, submittedRecordDisappeared]);
+
   React.useEffect(() => {
     // A successful read can reveal an external removal/replacement. Do not
     // recreate the missing attempt or use another attempt as its feedback.
@@ -403,7 +421,7 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
         </> : <ExternalVideoResource topicTitle={topic.title} />}
       </section>
 
-      <section aria-labelledby={quizHeadingId} className="space-y-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-4 sm:p-5">
+      <section ref={quizSectionRef} aria-labelledby={quizHeadingId} className="space-y-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-4 sm:p-5">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h3 id={quizHeadingId} tabIndex={readerAnchors ? -1 : undefined} className={activityHeadingClass}>{content.quiz.title}</h3>
@@ -424,7 +442,7 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
               : 'افتح شرح الأسئلة من غير إرسال إجاباتك.'}
           </p>
         </div>}
-        {(submittedRecordMissing || submittedRecordDisappeared) && <p role="status" className="no-print rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-7">
+        {(submittedRecordMissing || submittedRecordDisappeared) && <p ref={missingAttemptNoticeRef} tabIndex={-1} role="status" className="no-print scroll-mt-28 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-7 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
           نتيجة محاولتك الأخيرة لم تعد موجودة في السجل المقروء لهذا الفحص. اختيارات الجلسة ما زالت متاحة، ولم نعد إرسالها. إذا بدك تصحّحها، اضغط إرسال الإجابات لتسجيل محاولة جديدة؛ النتائج الأخرى في السجل ليست نتيجة هذه المحاولة.
         </p>}
         {content.quiz.questions.length === 0 ? <p className="text-sm text-[var(--text-muted)]">لا توجد أسئلة متاحة لهذا الموضوع حاليًا.</p> : readingQuiz ? (
@@ -504,7 +522,7 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
                   ارجع لملخّص الإجابات قبل الإرسال
                 </button>
               )}
-              {feedback && <div className="no-print rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm leading-7">
+              {feedback && <div data-quiz-feedback className="no-print rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm leading-7">
                 <div role="status" aria-live="polite">
                   <p className="font-bold text-[var(--text-main)]">{feedback.correctness === 'correct' ? 'إجابة صحيحة في هذا الفحص الذاتي' : feedback.correctness === 'incorrect' ? 'الإجابة تحتاج إلى مراجعة' : 'لم تُجب عن هذا السؤال'}</p>
                   {feedback.selectedOptionId !== null && <p className="mt-1 text-[var(--text-muted)] [overflow-wrap:anywhere]">
@@ -573,7 +591,7 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
           </div>
         </form>}
 
-        {!readingQuiz && displayedAttempt && <div className="no-print rounded-xl border border-amber-300 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-950/40">
+        {!readingQuiz && displayedAttempt && <div data-quiz-feedback className="no-print rounded-xl border border-amber-300 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-950/40">
           <div ref={quizResultRef} role="status" aria-labelledby={`${quizResultId}-title`} aria-describedby={`${quizResultId}-counts`} tabIndex={-1} className="scroll-mt-28 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]">
             <p id={`${quizResultId}-title`} className="font-black text-amber-950 dark:text-amber-100">{displayedAttempt.previewOnly ? (content.quiz.scoringPolicy.approval.state === 'approved' ? 'نتيجة معاينة فحص ذاتي' : 'نتيجة معاينة مقترحة') : 'نتيجة الفحص الذاتي'}: {displayedAttempt.score} / {displayedAttempt.maxScore}</p>
             <p id={`${quizResultId}-counts`} className="mt-1 text-sm leading-6 text-amber-900 dark:text-amber-200">صحيح: {displayedAttempt.correctCount} · غير صحيح: {displayedAttempt.incorrectCount} · بلا إجابة: {displayedAttempt.unansweredCount}. هذه النتيجة لا تثبت صحة التطبيق أو إتقان المشروع.</p>

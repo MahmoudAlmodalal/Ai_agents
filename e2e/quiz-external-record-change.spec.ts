@@ -4,8 +4,12 @@ const slug = 'project-idea-mvp';
 const key = 'ai-agents-quiz-attempts-v1';
 const answerLabel = 'افتراض يحتاج تحققاً مع ذكر من يمكن سؤاله';
 
-for (const allUnanswered of [false, true]) {
-  test(`a vanished submitted quiz stays distinct from another attempt (all unanswered=${allUnanswered})`, async ({ context }) => {
+for (const {allUnanswered,focusTarget} of [
+  {allUnanswered:false,focusTarget:'feedback'},
+  {allUnanswered:true,focusTarget:'result'},
+  {allUnanswered:false,focusTarget:'answer'},
+] as const) {
+  test(`a vanished submitted quiz stays distinct from another attempt and preserves focus (all unanswered=${allUnanswered}, focus=${focusTarget})`, async ({ context }) => {
     const learner = await context.newPage();
     const other = await context.newPage();
     await learner.setViewportSize({ width: 320, height: 800 });
@@ -25,6 +29,13 @@ for (const allUnanswered of [false, true]) {
     const second = (await read()).find((a: { attemptId: string }) => a.attemptId !== own.attemptId);
     expect(second).toBeDefined();
     await expect(result(learner)).toContainText(allUnanswered ? 'بلا إجابة: 2' : 'صحيح: 1');
+    let previousFocus= result(learner);
+    if (focusTarget==='feedback') {
+      await quiz(learner).getByRole('button',{name:'راجع السؤال 2',exact:true}).press('Enter');
+      previousFocus=quiz(learner).getByRole('button',{name:'ارجع لملخّص نتيجة الفحص',exact:true});
+    } else if (focusTarget==='answer') previousFocus=radio;
+    await previousFocus.focus();
+    await expect(previousFocus).toBeFocused();
     // Remove just the first attempt in a synthetic external browser action.
     // No application action should silently recreate it or display B as A.
     const changed = await other.evaluate(({ key, slug, id }) => {
@@ -35,7 +46,15 @@ for (const allUnanswered of [false, true]) {
       return raw;
     }, { key, slug, id: own.attemptId });
     const region = quiz(learner);
-    await expect(region.getByText(/نتيجة محاولتك الأخيرة لم تعد موجودة في السجل المقروء/)).toBeVisible();
+    const notice=region.getByText(/نتيجة محاولتك الأخيرة لم تعد موجودة في السجل المقروء/);
+    await expect(notice).toBeVisible();
+    if(focusTarget==='answer') {
+      await expect(radio).toBeFocused();
+    } else {
+      await expect(notice).toBeFocused();
+      await expect(notice).toBeInViewport();
+      await expect(notice).toHaveAttribute('tabindex','-1');
+    }
     await expect(result(learner)).toHaveCount(0);
     await expect(region.getByText('عرض سجل المحاولات (1)', { exact: true })).toBeVisible();
     const submit = region.getByRole('button', { name: 'إرسال الإجابات', exact: true });
