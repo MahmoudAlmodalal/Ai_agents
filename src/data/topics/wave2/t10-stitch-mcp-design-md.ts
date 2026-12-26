@@ -1100,6 +1100,66 @@ measure();
     <!-- reader-example-return:design-token-alias-proof -->
   </section>
 
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="design-box-model-proof">
+    <h4 id="design-box-model-proof" class="text-lg font-black">مختبر مواصفات المكوّن: 240px للداخل ولا للخارج؟</h4>
+    <p class="mt-2 leading-7">في عينة تصميم مستقلة، حدّد صاحب القرار المقاس الخارجي للمكوّن بـ 240 × 48 CSS px، مع padding أفقي 16px لكل طرف، ورأسي 8px لكل طرف، وحدّ 2px لكل طرف. لما نكتب <bdi dir="ltr"><code>width: 240px</code></bdi> أو <bdi dir="ltr"><code>inline-size: 240px</code></bdi> لازم نعرف الـ box model قبل ما نحكم أنه طابق المرجع. الأبعاد هنا قيم تدريبية ثابتة، مش مواصفات BorrowHub ولا ارتفاعًا إلزاميًا لكل نص.</p>
+    <div class="my-3 grid gap-2 sm:grid-cols-2">
+      <div class="rounded-xl border border-[var(--border-color)] p-3"><strong><bdi dir="ltr">content-box</bdi></strong><p class="mt-1 text-sm leading-7">المقاس المكتوب للمحتوى. العرض الخارجي = 240 + 2×16 + 2×2 = 276px. الارتفاع = 48 + 2×8 + 2×2 = 68px.</p></div>
+      <div class="rounded-xl border border-[var(--border-color)] p-3"><strong><bdi dir="ltr">border-box</bdi></strong><p class="mt-1 text-sm leading-7">المقاس المكتوب يشمل المحتوى والحشو والحد. الخارجي 240×48، والمتاح للمحتوى 204×28. الـ margin مش جزءًا من أي واحد منهما.</p></div>
+    </div>
+    <p class="leading-7">انسخ إلى <bdi dir="ltr"><code>design_box_model_lab.html</code></bdi> وافتحه دون JavaScript. الخط المتقطع يرسم إطارًا تدريبيًا عرضه 240px؛ ليس حدًا إضافيًا داخل المعادلة. اللون الأبيض يمثل منطقة المحتوى. قارن A وB وC على عرض 320px ثم 1280px، وافحص المستطيل الخارجي و<code dir="ltr">padding</code> و<code dir="ltr">border</code> من القيم المحسوبة. توقّع لماذا <bdi dir="ltr"><code>inline-size: 100%</code></bdi> في C قد يبقى أكبر من الإطار.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">HTML + CSS · design_box_model_lab.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر مقاس صندوق التصميم">نسخ الكود</button></div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="ar" dir="rtl"&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+&lt;title&gt;مقاس المكوّن الخارجي والمحتوى&lt;/title&gt;
+&lt;style&gt;
+  :root { --outer-width: 240px; --outer-height: 48px;
+    --pad-inline: 16px; --pad-block: 8px; --edge: 2px; }
+  body { margin: 0; background: #f8fafc; color: #172033;
+    font: 16px/1.25 system-ui, sans-serif; }
+  .frame { inline-size: var(--outer-width); margin: 16px auto;
+    outline: 1px dashed #475569; }
+  .sample {
+    inline-size: var(--outer-width);
+    block-size: var(--outer-height);
+    padding-inline: var(--pad-inline);
+    padding-block: var(--pad-block);
+    border: var(--edge) solid #1e40af;
+    background: #dbeafe;
+  }
+  #content { box-sizing: content-box; }
+  #border { box-sizing: border-box; }
+  #percent { box-sizing: content-box; inline-size: 100%; }
+  .inner { inline-size: 100%; block-size: 100%; background: #ffffff; }
+  h2 { font-size: 16px; text-align: center; margin: 12px 4px 0; }
+&lt;/style&gt;
+&lt;main&gt;
+  &lt;h2&gt;A: المقاس الداخلي&lt;/h2&gt;
+  &lt;div class="frame"&gt;&lt;div class="sample" id="content"&gt;&lt;div class="inner"&gt;محتوى تدريبي&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+  &lt;h2&gt;B: المقاس الخارجي&lt;/h2&gt;
+  &lt;div class="frame"&gt;&lt;div class="sample" id="border"&gt;&lt;div class="inner"&gt;محتوى تدريبي&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+  &lt;h2&gt;C: العرض النسبي&lt;/h2&gt;
+  &lt;div class="frame"&gt;&lt;div class="sample" id="percent"&gt;&lt;div class="inner"&gt;محتوى تدريبي&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;/main&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">قارن المقاس الخارجي والمحتوى</summary>
+      <ul class="space-y-2 text-sm leading-7">
+        <li>A: عرض خارجي 276 وارتفاع 68، مقابل محتوى 240×48؛ يتجاوز إطار العرض 36px.</li>
+        <li>B: عرض خارجي 240 وارتفاع 48، مقابل محتوى 204×28. يطابق المقاس الخارجي المحدد في العينة.</li>
+        <li>C: 100% من عرض الإطار تعني 240 للمحتوى في <bdi dir="ltr">content-box</bdi>، ثم تُضاف الحواف والحشو؛ لذلك يتجاوز الإطار مثل A.</li>
+      </ul>
+      <p class="mt-2 leading-7">غيّر الحشو الأفقي إلى 24px، أو الحد إلى صفر، أو بدّل B إلى content-box. قِس من جديد: مع border-box المقاس الخارجي ثابت في هذه العينة لكن مساحة المحتوى تتغير. لا تجعل المحتوى ينقص بصمت إذا كانت متطلبات الخط والتكبير تحتاج مساحة أكبر. أعد القيم الأصلية.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>DESIGN.md</code></bdi> حدد هل قيمة العرض والارتفاع تصف الصندوق الخارجي أم المحتوى، ومصدر قيم الحشو والحد، وكيف يتغير المكوّن عند نص أطول أو شاشة أضيق. قارن القيم المحسوبة بمرجعك الفعلي ولا تعتمد أرقام العينة. هذا قياس هندسة CSS محلي، وليس اختبار كل المحتويات أو تكبير النص أو اعتماد المكوّن الفعلي.</p>
+    <p class="mt-2"><a href="/learn/stitch-mcp-integration#stitch-capture-record-template" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع سجل قياس مرجع التصميم</a></p>
+    <!-- reader-example-return:design-box-model-proof -->
+  </section>
+
   <!-- 6. Educational Verification Review -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">6. مراجعة المطابقة البصرية وتوثيق الجودة قبل بدء الكود</h3>
@@ -1188,7 +1248,7 @@ export const t10Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 1,
     promptCount: 1,
-    codeSnippetCount: 4,
+    codeSnippetCount: 5,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic29DesignMdHtml),
     htmlContent: topic29DesignMdHtml,

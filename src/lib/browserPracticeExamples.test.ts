@@ -9,7 +9,7 @@ import {BROWSER_PRACTICE_ID,BROWSER_PRACTICE_LINK,browserPracticeExamples,BROWSE
 test('browser practice shortcuts require the actual unique included heading and exact copy-only filename',()=>{
   const topics=exampleDirectory(getAllTopics());
   const practices=browserPracticeExamples(topics);
-  assert.equal(practices.length,14);
+  assert.equal(practices.length,15);
   assert.deepEqual(practices.map(item=>[item.entry.slug,item.entry.anchor,item.entry.codeFilenames[0]]),BROWSER_PRACTICE_CANDIDATES.map(item=>[item.slug,item.anchor,item.filename]));
   const subset=topics.filter(topic=>topic.slug==='stitch-reference-screen');
   assert.equal(browserPracticeExamples(subset).length,1);
