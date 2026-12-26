@@ -2270,6 +2270,122 @@ print("PostgreSQL / HTTP / production service: NOT RUN")</code></pre>
     <!-- reader-example-return:services-atomic-catch-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="services-rollback-instance-proof">
+    <h4 id="services-rollback-instance-proof" class="text-lg font-black">مختبر Django: تراجعت المعاملة، لكن الكائن لسه approved!</h4>
+    <p class="mt-2 leading-7">في مثال تدريبي، اعتماد طلب يحتاج تغيير حالته وإضافة سجل تدقيق ضمن معاملة واحدة. لو حدث فشل داخلي بعد الكتابتين، تراجع قاعدة البيانات عنهما لا يعيد بالضرورة قيم كائنات Python التي حملناها أثناء المعاملة. حتى كائن السجل الجديد قد يحتفظ بمعرّف حصل عليه قبل التراجع رغم أن صفه لم يعد موجودًا.</p>
+    <p class="mt-2 leading-7">نفترض R-A بحالة pending وR-B بحالة approved وسجل تدقيق قديم له. نجرب تغيير R-A إلى approved وإنشاء تدقيق مؤقت ثم نثير فشلًا داخليًا مصطنعًا. نلتقطه خارج atomic؛ نقرأ حالة السجل الفعلية من قاعدة البيانات ونقارن بالكائن القديم قبل تصحيحه. لا توجد هنا مصادقة أو شروط قبول منتج حقيقي، ولا أثر خارجي.</p>
+    <p class="mt-2 leading-7">انسخ الملف الكامل <bdi dir="ltr"><code>django_rollback_instance_lab.py</code></bdi> في مجلد تدريب مستقل مع Django 5.2 وSQLite بالذاكرة وشغّل <code dir="ltr">python django_rollback_instance_lab.py</code> دون <code dir="ltr">-O</code>. لا تستخدم shell مشروعك؛ الإعداد لا يقرأ قاعدة خارجية.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / Django 5.2 · django_rollback_instance_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر كائن Django بعد التراجع">نسخ الكود</button></div>
+      <pre class="code-content"><code># Standalone file, never inside manage.py shell.
+import django
+from django.conf import settings
+
+settings.configure(
+    INSTALLED_APPS=[],
+    DATABASES={"default": {
+        "ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"
+    }},
+    DEFAULT_AUTO_FIELD="django.db.models.AutoField",
+)
+django.setup()
+from django.db import models, connection, transaction
+
+class LoanRequest(models.Model):
+    code = models.CharField(max_length=20, primary_key=True)
+    status = models.CharField(max_length=20)
+
+    class Meta:
+        app_label = "training"
+
+class Audit(models.Model):
+    request_code = models.CharField(max_length=20)
+    event = models.CharField(max_length=40)
+
+    class Meta:
+        app_label = "training"
+
+class TrainingAbort(Exception):
+    pass
+
+assert connection.vendor == "sqlite"
+assert connection.settings_dict["NAME"] == ":memory:"
+with connection.schema_editor() as schema:
+    schema.create_model(LoanRequest)
+    schema.create_model(Audit)
+
+def records():
+    return list(LoanRequest.objects.order_by("code").values_list("code", "status"))
+
+def events():
+    return list(Audit.objects.order_by("request_code").values_list("request_code", "event"))
+
+try:
+    item = LoanRequest.objects.create(code="R-A", status="pending")
+    LoanRequest.objects.create(code="R-B", status="approved")
+    Audit.objects.create(request_code="R-B", event="previous")
+    before = [("R-A", "pending"), ("R-B", "approved")]
+    old_events = [("R-B", "previous")]
+    assert records() == before
+    assert events() == old_events
+
+    provisional = None
+    try:
+        with transaction.atomic():
+            item.status = "approved"
+            item.save(update_fields=["status"])
+            provisional = Audit.objects.create(request_code=item.code, event="provisional")
+            assert records() == [("R-A", "approved"), ("R-B", "approved")]
+            assert provisional.pk is not None
+            print("inside: approved, audit has pk, not committed")
+            # Simulated later internal failure; no network or permission change.
+            raise TrainingAbort("simulated internal failure")
+    except TrainingAbort:
+        assert not connection.in_atomic_block
+        assert records() == before
+        assert events() == old_events
+        assert item.status == "approved"
+        assert provisional is not None and provisional.pk is not None
+        assert not Audit.objects.filter(pk=provisional.pk).exists()
+        print("rollback: database pending, object approved, provisional pk absent")
+        try:
+            provisional.refresh_from_db()
+        except Audit.DoesNotExist:
+            print("refresh new object: row does not exist; discard it")
+        else:
+            raise AssertionError("rolled back row unexpectedly exists")
+        item.refresh_from_db()
+        assert item.status == "pending"
+        provisional = None
+        print("refresh existing object: pending; rejected attempt, no new audit")
+
+    # A separate deliberate approval in the fixture, not automatic retry.
+    assert item.status == "pending"
+    with transaction.atomic():
+        item.status = "approved"
+        item.save(update_fields=["status"])
+        accepted = Audit.objects.create(request_code=item.code, event="approved")
+    assert records() == [("R-A", "approved"), ("R-B", "approved")]
+    assert events() == [("R-A", "approved"), ("R-B", "previous")]
+    assert Audit.objects.get(pk=accepted.pk).event == "approved"
+    print("separate success: approved, exact audit present, unrelated request unchanged")
+    print("SQLite memory; external database, API and concurrency NOT RUN")
+finally:
+    connection.close()</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف حالة الكائن والصف بعد rollback</summary>
+      <ol class="list-decimal ps-6 space-y-2 leading-7">
+        <li>داخل atomic نقرأ R-A approved ويظهر معرّف لسجل التدقيق المؤقت. هذه ليست نتيجة اعتماد نهائية. يخرج الفشل من المعاملة قبل التقاطه.</li>
+        <li>بعد التراجع: قراءة قاعدة البيانات تعيد R-A pending وتدقيق R-B الأصلي فقط، بينما كائن item يبقى approved ومعرّف الكائن المؤقت موجود في Python. قراءة الصف بحسب المعرّف لا تجده؛ رقم المعرّف في الكائن ليس دليل حفظ.</li>
+        <li><code dir="ltr">refresh_from_db()</code> للكائن الجديد المرفوض يثير DoesNotExist؛ نتخلى عنه. إعادة قراءة item الموجود تعيد pending. لا نحول رفض المحاولة إلى نجاح ولا نُخزّن حالة approved القديمة في الرد.</li>
+        <li>قرار تدريب منفصل ومقصود بالاعتماد: معاملة جديدة تنجح، والقراءة الجديدة تثبت R-A approved وتدقيق approved الحقيقي وR-B وتدقيقه السابق كما هما. لا نفترض أن معرّفًا رقميًا غير ملتزم لا يمكن إعادة استخدامه.</li>
+      </ol>
+    </details>
+    <p class="mt-3 leading-7">في طبقة service حدد ماذا يُعاد عند إخفاق المعاملة وكيف تُزال الحالة المؤقتة قبل استخدام كائن قديم. اكتب في <bdi dir="ltr"><code>docs/TEST_RESULTS.md</code></bdi> حالة الكائن والصف وسجل التدقيق بعد الفشل، ثم افحص القرار والرد من قراءة مؤكدة. إعادة قراءة القيم لا تعني إعادة محاولة الكتابة تلقائيًا، ولا تُراجع اعتماد طلب حقيقي من هذا المثال. لم نفحص PostgreSQL أو أقفال أو API أو تزامن أو cache موزع؛ ولا تدّعي المعاملة التراجع عن بريد أو تنبيه أو أثر خارجي. <a href="#services-on-commit-proof" class="inline-flex min-h-[44px] items-center underline">راجع متى نطلق التنبيه بعد الالتزام</a> · <a href="https://docs.djangoproject.com/en/5.2/topics/db/transactions/" class="underline">مرجع Django: حالة كائنات التطبيق بعد rollback</a>. سجّل «لم يُنفّذ» عند غياب الفحص الفعلي.</p>
+    <!-- reader-example-return:services-rollback-instance-proof -->
+  </section>
+
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="services-on-commit-proof">
     <h4 id="services-on-commit-proof" class="text-lg font-black">مختبر Django: متى نطلق التنبيه بعد الحفظ؟</h4>
     <p class="mt-2 leading-7">افترض أن الحفظ يحتاج إرسال تنبيه بعد نجاح المعاملة. إذا أرسلناه قبل نجاحها ثم تراجعت الكتابة، لن تتراجع الرسالة التي خرجت بالفعل. <code dir="ltr">transaction.on_commit()</code> يؤجل استدعاء الدالة حتى نجاح المعاملة الخارجية، لكنه لا يضمن وصول التنبيه ولا يعكس حفظًا نجح إذا فشلت الدالة بعده.</p>
@@ -3041,7 +3157,7 @@ export const t14Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt', 'diagram'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 8,
+    codeSnippetCount: 9,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic44ServicesSelectorsHtml),
     htmlContent: topic44ServicesSelectorsHtml,
