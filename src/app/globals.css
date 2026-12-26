@@ -28,6 +28,9 @@
   --primary-hover: #4436c1;
   --primary-light: #efedff;
   --primary-border: #d5d0ff;
+  /* Authored link accents (solid reader surfaces, normal-size text). */
+  --authored-link-green: #047857;
+  --authored-link-blue: #1d4ed8;
   --action-bg: #5547d8;
   --action-bg-hover: #4436c1;
   --action-text: #ffffff;
@@ -107,6 +110,8 @@
   --primary-hover: #c6c0ff;
   --primary-light: #2c2946;
   --primary-border: #554d7e;
+  --authored-link-green: #6ee7b7;
+  --authored-link-blue: #93c5fd;
   --action-bg: #c7f36b;
   --action-bg-hover: #d9ff91;
   --action-text: #17231f;
@@ -404,6 +409,14 @@ body {
   border-color: var(--border-color);
 }
 .content-area a { text-underline-offset: .2em; }
+/* Retain the authored green/blue meaning without allowing the old utility
+   shades to fall below normal text contrast on the actual reader surfaces.
+   Scope only to links rather than changing example swatches or code tokens. */
+@media screen {
+  .topic-authored-html a.text-emerald-600 { color: var(--authored-link-green); }
+  .topic-authored-html a:is(.text-blue-500, .text-blue-600) { color: var(--authored-link-blue); }
+}
+
 .content-area :where(pre, code) { font-family: var(--font-mono); }
 .content-area :where(pre) {
   border: 1px solid var(--code-border);
