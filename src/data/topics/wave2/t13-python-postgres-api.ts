@@ -1845,6 +1845,122 @@ for label, raw, expected_status, expected_code in cases:
       <!-- reader-example-return:api-request-contract-proof -->
     </section>
 
+    <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="api-http-media-proof">
+      <h4 id="api-http-media-proof" class="text-lg font-black">مختبر HTTP: نفس جسم الطلب، ليش مرة 200 ومرة 415؟</h4>
+      <p class="mt-2 leading-7">بعد مثال فحص JSON في الذاكرة، نجرّب هذه المرة HTTP فعليًا على عنوان loopback في جهازك. افترض مسار معاينة تدريبي يستقبل كمية صحيحة موجبة وملاحظة نصية فقط. العقد يقبل JSON بترميز UTF-8 مع حد 128 بايت؛ لا يتعامل مع أنواع محتوى أخرى. نوع محتوى الطلب هو تصريح عن تمثيله، وليس دليلًا أن البايتات أو قيم الحقول صحيحة.</p>
+      <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+        <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3"><strong dir="ltr">415 · MEDIA_TYPE</strong><p>نوع غير مدعوم، أو غائب حسب سياسة هذا المسار.</p></div>
+        <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3"><strong dir="ltr">400 · BAD_JSON</strong><p>نوع مقبول لكن البايتات ليست UTF-8 صالحة أو تركيب JSON تالف.</p></div>
+        <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3"><strong dir="ltr">422 · INVALID_FIELDS</strong><p>JSON مقروء لكن الكمية أو شكل الحقول لا يطابق العقد.</p></div>
+        <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3"><strong dir="ltr">413 · BODY_TOO_LARGE</strong><p>تجاوز حد البايتات المتفق عليه قبل تحليل النص.</p></div>
+      </div>
+      <p class="mt-3 leading-7">انسخ الملف الكامل <bdi dir="ltr"><code>http_media_contract_lab.mjs</code></bdi> في مجلد تدريب مستقل وشغّل <code dir="ltr">node http_media_contract_lab.mjs</code> بواسطة Node.js 24. لا حزم إضافية ولا إنترنت؛ الخادم يختار منفذًا محليًا عابرًا على 127.0.0.1، يرسل إليه الطلبات ثم يُغلقه. هذا عقد ضيق متعمد: application/json أو صيغة charset=utf-8 البسيطة المقبولة اختيارًا للتوافق؛ معيار JSON لا يعرّف معامل charset. لا نفترض أن تحليل الأنواع هنا شامل لجميع رؤوس HTTP.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">Node.js · http_media_contract_lab.mjs</span><button class="copy-btn" type="button" aria-label="نسخ مختبر نوع محتوى HTTP">نسخ الكود</button></div>
+        <pre class="code-content"><code>import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { once } from "node:events";
+
+const LIMIT = 128;
+function supportsMedia(raw) {
+  const parts = (raw ?? "").toLowerCase().split(";").map(s =&gt; s.trim());
+  return parts[0] === "application/json" &amp;&amp;
+    (parts.length === 1 || (parts.length === 2 &amp;&amp; parts[1] === "charset=utf-8"));
+}
+function reply(res, status, value) {
+  res.writeHead(status, { "Content-Type": "application/json" });
+  res.end(JSON.stringify(value));
+}
+const server = createServer(async (req, res) =&gt; {
+  if (req.method !== "POST" || req.url !== "/preview") {
+    req.resume();
+    return reply(res, 404, { code: "UNKNOWN_ROUTE" });
+  }
+  if (!supportsMedia(req.headers["content-type"])) {
+    req.resume();
+    return reply(res, 415, { code: "MEDIA_TYPE" });
+  }
+
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size &lt;= LIMIT) chunks.push(chunk);
+  }
+  if (size &gt; LIMIT) return reply(res, 413, { code: "BODY_TOO_LARGE" });
+
+  let data;
+  try {
+    const text = new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks));
+    data = JSON.parse(text);
+  } catch {
+    return reply(res, 400, { code: "BAD_JSON" });
+  }
+  if (!data || typeof data !== "object" || Array.isArray(data) ||
+      Object.keys(data).length !== 2 ||
+      !Number.isSafeInteger(data.quantity) || data.quantity &lt; 1 ||
+      typeof data.note !== "string") {
+    return reply(res, 422, { code: "INVALID_FIELDS" });
+  }
+  return reply(res, 200, { code: "PREVIEW", preview: data });
+});
+
+const valid = '{"quantity":2,"note":"ملاحظة"}';
+const approved = { code: "PREVIEW", preview: { quantity: 2, note: "ملاحظة" } };
+const invalidUtf8 = Buffer.concat([
+  Buffer.from('{"quantity":2,"note":"'), Buffer.from([0xff]), Buffer.from('"}')
+]);
+const exact = valid + " ".repeat(LIMIT - Buffer.byteLength(valid));
+
+const CASES = [
+  ["JSON", "application/json", valid, 200, approved],
+  ["UTF-8 label", "Application/JSON; charset=UTF-8", valid, 200, approved],
+  ["plain text", "text/plain", valid, 415, { code: "MEDIA_TYPE" }],
+  ["missing type", null, valid, 415, { code: "MEDIA_TYPE" }],
+  ["prefix only", "application/jsonx", valid, 415, { code: "MEDIA_TYPE" }],
+  ["other charset", "application/json; charset=utf-16", valid, 415, { code: "MEDIA_TYPE" }],
+  ["bad syntax", "application/json", "{", 400, { code: "BAD_JSON" }],
+  ["bad UTF-8", "application/json", invalidUtf8, 400, { code: "BAD_JSON" }],
+  ["wrong type", "application/json", '{"quantity":"2","note":"ok"}', 422, { code: "INVALID_FIELDS" }],
+  ["zero", "application/json", '{"quantity":0,"note":"ok"}', 422, { code: "INVALID_FIELDS" }],
+  ["extra", "application/json", '{"quantity":2,"note":"ok","extra":true}', 422, { code: "INVALID_FIELDS" }],
+  ["128 bytes", "application/json", exact, 200, approved],
+  ["129 bytes", "application/json", exact + " ", 413, { code: "BODY_TOO_LARGE" }],
+];
+
+server.listen(0, "127.0.0.1");
+await once(server, "listening");
+try {
+  const url = "http://127.0.0.1:" + server.address().port + "/preview";
+  for (const [name, type, body, expectedStatus, expectedBody] of CASES) {
+    const response = await fetch(url, {
+      method: "POST", body: Buffer.from(body),
+      headers: type === null ? {} : { "Content-Type": type }
+    });
+    assert.equal(response.status, expectedStatus, name + " status");
+    assert.equal(response.headers.get("content-type"), "application/json", name + " response type");
+    const value = await response.json();
+    assert.deepEqual(value, expectedBody, name + " body");
+    console.log(name + ": " + response.status + " " + value.code);
+  }
+  console.log("Actual loopback HTTP; preview only; database and project API NOT RUN");
+} finally {
+  await new Promise(resolve =&gt; server.close(resolve));
+}</code></pre>
+      </div>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتيجة الطلبات الثلاثة عشر</summary>
+        <ol class="mt-2 list-decimal ps-5 space-y-2 text-sm leading-7">
+          <li>نفس البايتات الصالحة مع application/json أو صيغة UTF-8 المقبولة ترجع 200 ومعاينة بالقيم الأصلية، بما فيها الملاحظة العربية. text/plain، غياب النوع، application/jsonx، وcharset آخر ترجع 415. مجرد بداية الاسم بـ application/json لا تكفي.</li>
+          <li>نوع صحيح مع JSON تالف أو بايت غير صالح داخل نص الملاحظة يرجع 400؛ لا تستبدل البايت غير الصالح بحرف بديل ثم تقبل الطلب.</li>
+          <li>الكمية النصية "2" أو صفر أو الحقل الزائد ترجع 422 وليست خطأ تركيب JSON. نفحص رمز HTTP ونوع الرد وجسمه كاملاً.</li>
+          <li>الجسم العربي مع فراغات حتى 128 بايت يُقبل، و129 بايت يرفض بـ413. الحد بالبايت لا عدد حروف النص. الرد 200 معاينة في الذاكرة فقط.</li>
+        </ol>
+      </details>
+      <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/API_CONTRACTS.md</code></bdi> حدّد الأنواع والترميز وحد الحجم ورمز الخطأ وجسم الرد، ثم اختبر نفس البايتات مع رؤوس مختلفة على إطار مشروعك. لا تنسخ الرمز لمجرد أن المثال اختاره؛ قرار الغياب أو المعاملات الإضافية خاص بالعقد. هذه خدمة تدريب تقرأ فقط أجسامًا صغيرة مصطنعة، لا حصر شامل للرؤوس أو المفاتيح المكررة أو content coding أو مهلات/حماية من حجم غير محدود؛ الحد هنا يمنع تجميع أكثر من 128 بايت في chunks لكنه لا يوقف قراءة التدفق أو يضمن حدود كل الذاكرة. لم نفحص مصادقة أو API حقيقي للمشروع أو قاعدة بيانات أو كتابة أو خادم خارجي. سجّل «لم يُنفّذ» لأي فحص غير مشغّل. مراجع: <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-15.5" class="underline">RFC 9110: حالات أخطاء العميل</a> · <a href="https://www.rfc-editor.org/rfc/rfc8259.html#section-8.1" class="underline">RFC 8259: ترميز JSON</a>.</p>
+      <!-- reader-example-return:api-http-media-proof -->
+    </section>
+
     <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="api-list-duplicate-proof">
       <h4 id="api-list-duplicate-proof" class="text-lg font-black">مختبر: قائمة JSON سليمة، بس المعرّف موجود مرتين</h4>
       <p class="mt-2 leading-7">عقد تدريبي جديد لمعاينة قائمة معدات فقط: القائمة غير فارغة، وكل سطر يحوي معرّفًا من BH-01 وBH-02 وكمية صحيحة موجبة. اتفقنا في هذا المثال أن لكل معرّف سطرًا واحدًا، وأن ترتيب الأسطر يبقى كما أرسله الطالب. هذه ليست قاعدة BorrowHub الفعلية. قد يختار مشروع آخر جمع الكميات أو السماح بسطور مستقلة؛ لا تختر السلوك من بنية البيانات وحدها.</p>
@@ -2674,7 +2790,7 @@ export const t13Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt', 'diagram'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 8,
+    codeSnippetCount: 9,
     checklistCount: 7,
     readingTimeMinutes: calculateReadingTime(topic40ApiArchitectureHtml),
     htmlContent: topic40ApiArchitectureHtml,
