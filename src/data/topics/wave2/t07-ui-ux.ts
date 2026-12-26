@@ -260,6 +260,96 @@ export const topic18UiUxHtml = `
     <!-- reader-example-return:role-navigation-local-lab -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="role-panel-visibility-proof">
+    <h4 id="role-panel-visibility-proof" class="text-lg font-black">مختبر واجهة: إخفاء اللوحة أو منع التفاعل معها؟</h4>
+    <p class="mt-2 leading-7">إذا تغيّر سياق التنقل أو توقّف جزء من الواجهة مؤقتًا، لا يكفي أن تبدو الشاشة صحيحة. افصل ثلاثة قرارات: هل اللوحة مرئية؟ هل يستطيع المستخدم التنقل داخلها وتنفيذ عناصرها؟ وهل هي معروضة لأدوات المساعدة؟ <code dir="ltr">aria-hidden="true"</code> يصف الإخفاء عن أدوات المساعدة، لكنه لا يخفي المحتوى بصريًا ولا يزيل عناصره القابلة للتركيز. لا تضعه على محتوى تفاعلي ما زال متاحًا للمستخدم.</p>
+    <p class="mt-2 leading-7"><code dir="ltr">inert</code> يوقف التفاعل والتركيز على الشجرة الفرعية ويستبعدها من العرض لأدوات المساعدة، لكن اللوحة قد تظل مرئية؛ وضّح سبب التوقف خارج الشجرة المتوقفة. <code dir="ltr">hidden</code> يخفي اللوحة من العرض في هذا المثال دون إزالة عنصرها من DOM. لا تستخدم أيًا منها لإخفاء بيانات سرية أو لتنفيذ تفويض الأدوار على الخادم.</p>
+    <p class="mt-2 leading-7">انسخ إلى ملف جديد <code dir="ltr">nav_panel_visibility_lab.html</code> وافتحه محليًا في متصفح يدعم JavaScript وinert. اللوحة الأولى خطأ مقصود للفحص، والعدادات أثر تدريبي فقط. لا يوجد اتصال API أو بيانات مستخدم. بدون JavaScript تبقى وسائل التفعيل غير متاحة وتظهر حالة عدم التنفيذ.</p>
+    <div class="code-container my-4" dir="ltr">
+      <div class="code-header"><span class="code-lang">HTML · nav_panel_visibility_lab.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر إخفاء اللوحات والتفاعل">نسخ الكود</button></div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="ar" dir="rtl"&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width,initial-scale=1"&gt;
+&lt;title&gt;تدريب: ظهور اللوحة والتفاعل&lt;/title&gt;
+&lt;style&gt;
+  * { box-sizing: border-box; }
+  body { font: 1rem/1.7 system-ui,sans-serif; margin: 0; padding: 12px; }
+  main { max-width: 560px; margin: auto; }
+  article { border: 1px solid #52647a; border-radius: 8px; padding: 10px; margin: 9px 0; }
+  button, a { min-height: 44px; max-width: 100%; padding: 8px 12px; font: inherit; }
+  button { color: #14283e; background: #fff; border: 1px solid #52647a; border-radius: 6px; }
+  div[inert] { background: #e3e9ef; padding: 8px; border-radius: 6px; }
+  :focus-visible { outline: 3px solid #704000; outline-offset: 2px; }
+  output { font-weight: 700; }
+&lt;/style&gt;
+&lt;main&gt;
+  &lt;h1 id="intro"&gt;تدريب اللوحات&lt;/h1&gt;
+  &lt;p id="ready" role="status"&gt;لم يُنفّذ: تحتاج JavaScript.&lt;/p&gt;
+  &lt;a id="start" href="#intro"&gt;ابدأ التنقل بالكيبورد&lt;/a&gt;
+  &lt;article&gt;
+    &lt;h2&gt;1. إخفاء عن أدوات المساعدة فقط (خطأ مقصود)&lt;/h2&gt;
+    &lt;div id="aria-panel" aria-hidden="true"&gt;
+      &lt;button type="button" id="aria-action" disabled&gt;إجراء اللوحة الأولى&lt;/button&gt;
+    &lt;/div&gt;
+    &lt;p&gt;الأثر: &lt;output id="aria-action-count"&gt;0&lt;/output&gt;&lt;/p&gt;
+  &lt;/article&gt;
+  &lt;article&gt;
+    &lt;h2&gt;2. لوحة مرئية متوقفة مؤقتًا&lt;/h2&gt;
+    &lt;p id="reason" role="status"&gt;اللوحة متوقفة للتجهيز.&lt;/p&gt;
+    &lt;div id="paused-panel" inert&gt;
+      &lt;button type="button" id="paused-action" disabled&gt;إجراء اللوحة الثانية&lt;/button&gt;
+    &lt;/div&gt;
+    &lt;p&gt;الأثر: &lt;output id="paused-action-count"&gt;0&lt;/output&gt;&lt;/p&gt;
+  &lt;/article&gt;
+  &lt;article&gt;
+    &lt;h2&gt;3. لوحة لا نعرضها الآن&lt;/h2&gt;
+    &lt;div id="hidden-panel" hidden&gt;
+      &lt;button type="button" id="hidden-action" disabled&gt;إجراء اللوحة الثالثة&lt;/button&gt;
+    &lt;/div&gt;
+    &lt;p&gt;الأثر: &lt;output id="hidden-action-count"&gt;0&lt;/output&gt;&lt;/p&gt;
+  &lt;/article&gt;
+  &lt;button type="button" id="toggle" disabled&gt;استأنف اللوحة الثانية&lt;/button&gt;
+  &lt;button type="button" id="ordinary" disabled&gt;إجراء آخر متاح&lt;/button&gt;
+  &lt;p&gt;الأثر: &lt;output id="ordinary-count"&gt;0&lt;/output&gt;&lt;/p&gt;
+&lt;/main&gt;
+&lt;script&gt;
+  const byId = id =&gt; document.getElementById(id);
+  for (const id of ["aria-action", "paused-action", "hidden-action", "ordinary"]) {
+    const button = byId(id);
+    button.addEventListener("click", () =&gt; {
+      const count = byId(id + "-count");
+      count.value = String(Number(count.value) + 1);
+    });
+    button.disabled = false;
+  }
+  const panel = byId("paused-panel");
+  const toggle = byId("toggle");
+  toggle.addEventListener("click", () =&gt; {
+    panel.inert = !panel.inert;
+    byId("reason").textContent = panel.inert
+      ? "اللوحة متوقفة للتجهيز." : "اللوحة متاحة للتجربة.";
+    toggle.textContent = panel.inert
+      ? "استأنف اللوحة الثانية" : "أوقف اللوحة الثانية";
+  });
+  toggle.disabled = false;
+  byId("ready").textContent = "المختبر جاهز للنقر والكيبورد.";
+&lt;/script&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتائج الظهور وترتيب التركيز والأثر</summary>
+      <ol class="list-decimal ps-6 space-y-2 leading-7">
+        <li>قبل انتقال التركيز، اللوحة الأولى مرئية لكن عنصرها مستبعد من استعلام الدور القابل للوصول. عند الضغط على Tab من رابط البداية يصل التركيز إلى زرها ويعمل بـEnter؛ النقر يعمل كذلك. هذا تناقض خاطئ، وقد يغيّر المتصفح تعامله مع الإخفاء عند انتقال التركيز إليها.</li>
+        <li>اللوحة الثانية مرئية لكن inert يمنع التركيز والتفعيل من المستخدم. Tab يتخطّاها، والنقر لا يزيد العداد. اللوحة الثالثة hidden غير مرئية ولا يوجد زرها ضمن مسار Tab، لكنها لا تزال في DOM.</li>
+        <li>استأنف اللوحة الثانية: يعود الزر إلى التفاعل وترتيب Tab والعرض لأدوات المساعدة. تختبر النقر والكيبورد، ثم توقّفها مرة أخرى من الزر خارجها؛ يبقى العداد السابق ولا يحدث تفعيل إضافي من المستخدم.</li>
+        <li>هذه سمات واجهة، لا حراس صلاحية. تغيير السمة من أدوات التطوير أو تشغيل الكود مباشرة لا يُمنع بهذه الخصائص؛ لا ترسل إلى المتصفح بيانات غير مخوّلة أصلًا.</li>
+      </ol>
+    </details>
+    <p class="mt-3 leading-7">في <code dir="ltr">docs/UI_UX_REQUIREMENTS.md</code> وثّق سبب إخفاء أو إيقاف كل لوحة، وما يظهر للمستخدم، وإلى أين ينتقل التركيز عند تغيير السياق. قارن أيضًا <a href="/learn/interactive-prototype#prototype-disabled-action-proof" class="underline">مختبر تعطيل زر واحد</a>. الفحص هنا لسلوك متصفح Chromium واستعلامات الأدوار والتركيز، لا تجربة قارئ شاشة فعلي أو لمس أو صلاحيات الخادم. مراجع: <a href="https://html.spec.whatwg.org/multipage/interaction.html#the-inert-attribute" class="underline">HTML: inert</a> · <a href="https://www.w3.org/TR/using-aria/" class="underline">W3C: استخدام ARIA</a>.</p>
+    <!-- reader-example-return:role-panel-visibility-proof -->
+  </section>
+
   <!-- 4. UI/UX Grill Me Methodology & PROMPT 14 -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. منهجية استكشاف التجربة: برومبت UI/UX Grill Me (PROMPT 14)</h3>
@@ -1505,7 +1595,7 @@ export const t07Entries: TopicItem[] = [
     contentTypes: ['diagram', 'prompt', 'code', 'checklist'],
     diagramCount: 1,
     promptCount: 1,
-    codeSnippetCount: 3,
+    codeSnippetCount: 4,
     checklistCount: 5,
     readingTimeMinutes: calculateReadingTime(topic18UiUxHtml),
     htmlContent: topic18UiUxHtml,

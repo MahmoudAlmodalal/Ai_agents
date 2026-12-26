@@ -10,7 +10,7 @@ export const TOPIC_DRAFTS_GROUP_A_07: TopicDraft[] = [
     ],
     sections: [
         { heading: 'المدخل: دور ومهمة وصلاحية', body: 'ابدأ بأدوار PRD ثم سمّ المهمات المسموحة لكل دور. افصل ما يفعله المستخدم عما يفعله النظام وما يراه فقط.' },
-        { heading: 'المعلومات والتنقل', body: 'اجمع الوجهات بحسب المهمة والعلاقة، ثم اقترح تنقلاً يتيح العثور على الخطوة التالية ويبين أين يوجد المستخدم.' },
+        { heading: 'المعلومات والتنقل', body: 'اجمع الوجهات بحسب المهمة والعلاقة، ثم اقترح تنقلاً يتيح العثور على الخطوة التالية ويبين أين يوجد المستخدم. مختبر اللوحات يميز aria-hidden عن inert وhidden، ويختبر ظهور اللوحة والتركيز والنقر عند إيقافها واستئنافها؛ لا يثبت صلاحية الخادم أو تجربة قارئ الشاشة.' },
         { heading: 'مصفوفة قبل رسم الواجهة', body: 'سجل الدور والإجراء ومرجعه وحالة الوصول. إذا غاب قرار الصلاحية، اتركه سؤالاً ولا تضف زر إدارة لكل مستخدم.' },
     ],
     practicalSteps: [
@@ -95,6 +95,6 @@ const groupA07Content = buildReviewedGroup(TOPIC_DRAFTS_GROUP_A_07);
 
 export const LEARNING_CONTENT_GROUP_A_07: Record<string, TopicLearningContent> = {
   ...groupA07Content,
-  'ui-ux-roles-navigation': { ...groupA07Content['ui-ux-roles-navigation'], contentVersion: 3 },
+  'ui-ux-roles-navigation': { ...groupA07Content['ui-ux-roles-navigation'], contentVersion: 4 },
   'screen-inventory': { ...groupA07Content['screen-inventory'], contentVersion: 6 },
 };
