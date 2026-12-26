@@ -372,6 +372,94 @@ with closing(sqlite3.connect(":memory:")) as db:
     <!-- reader-example-return:db-coverage-aggregate-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="db-null-exclusion-proof">
+    <h4 id="db-null-exclusion-proof" class="text-lg font-black">مختبر: ليش NOT IN رجّع قائمة فارغة بعد وصول طلب غير مرتبط؟</h4>
+    <p class="mt-2 leading-7">في عينة معزولة مستوحاة من BorrowHub، نفترض وجود قائمة انتظار تدريبية تسمح بطلب معلق بلا معدّة محددة بعد. المطلوب تقرير «معرّفات المعدات التي لا يوجد لها طلب معلق مرتبط بها». الطلب غير المرتبط يسجّل في عدّاد منفصل، ولا ينسب لأي معدّة في هذا التقرير. هذا تعريف تدريبي فقط، مش قاعدة توفر أو إذن استعارة في نظامك.</p>
+    <p class="mt-2 leading-7">قبل التشغيل توقّع: عندنا المعدات 1–4، وطلبان معلقان للمعدّة 1، وطلب مغلق للمعدّة 2 وملغي للمعدّة 3. إذا وصل طلب معلق جديد وقيمة مرجعه <bdi dir="ltr">NULL</bdi>، هل لازم تختفي المعدات 2 و3 و4 من التقرير؟ وهل القائمة الفارغة تعني دائمًا أن كل المعدّات لها طلبات معلقة؟</p>
+    <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>null_exclusion_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python null_exclusion_lab.py</code></bdi> دون <bdi dir="ltr"><code>-O</code></bdi> (Python 3.11+). ينشئ قاعدة SQLite جديدة بالذاكرة لكل حالة، بمفتاح أجنبي مفعّل ومرجع يقبل NULL حسب فرضية العينة. لا يتصل بقاعدة مشروعك ولا ينفّذ تغييرًا عليها.</p>
+    <div class="code-container my-4" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / SQLite · null_exclusion_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر NULL واستبعاد السجلات">نسخ الكود</button></div>
+      <pre class="code-content"><code>import sqlite3
+from contextlib import closing
+
+def compare(rows):
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.execute("PRAGMA foreign_keys=ON")
+        db.executescript(
+            "CREATE TABLE equipment(id INTEGER PRIMARY KEY);"
+            "CREATE TABLE requests(id INTEGER PRIMARY KEY,"
+            " equipment_id INTEGER REFERENCES equipment(id),"
+            " state TEXT NOT NULL);"
+        )
+        db.executemany("INSERT INTO equipment VALUES (?)",
+                       [(1,), (2,), (3,), (4,)])
+        db.executemany("INSERT INTO requests VALUES (?, ?, ?)", rows)
+        db.commit()
+
+        def ids(sql):
+            return [row[0] for row in db.execute(sql)]
+
+        naive = ids(
+            "SELECT e.id FROM equipment e WHERE e.id NOT IN ("
+            "SELECT equipment_id FROM requests WHERE state='pending')"
+            " ORDER BY e.id"
+        )
+        safe = ids(
+            "SELECT e.id FROM equipment e WHERE NOT EXISTS ("
+            "SELECT 1 FROM requests r WHERE r.state='pending'"
+            " AND r.equipment_id=e.id) ORDER BY e.id"
+        )
+        filtered = ids(
+            "SELECT e.id FROM equipment e WHERE e.id NOT IN ("
+            "SELECT equipment_id FROM requests WHERE state='pending'"
+            " AND equipment_id IS NOT NULL) ORDER BY e.id"
+        )
+        truth = db.execute(
+            "SELECT e.id, e.id NOT IN (SELECT equipment_id FROM requests"
+            " WHERE state='pending') FROM equipment e ORDER BY e.id"
+        ).fetchall()
+        unassigned = db.execute(
+            "SELECT COUNT(*) FROM requests"
+            " WHERE state='pending' AND equipment_id IS NULL"
+        ).fetchone()[0]
+        assert db.execute("PRAGMA foreign_keys").fetchone() == (1,)
+        assert db.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+        return naive, safe, filtered, truth, unassigned
+
+assigned = [(10, 1, "pending"), (11, 1, "pending"),
+            (12, 2, "closed"), (13, 3, "cancelled")]
+cases = [
+    ("no NULL", assigned, [2, 3, 4], [2, 3, 4], 0),
+    ("with NULL", assigned + [(14, None, "pending")], [], [2, 3, 4], 1),
+    ("no pending", [(12, 2, "closed")], [1, 2, 3, 4], [1, 2, 3, 4], 0),
+    ("all assigned", [(i, i, "pending") for i in (1, 2, 3, 4)]
+     + [(14, None, "pending")], [], [], 1),
+]
+for label, rows, expected_naive, expected_safe, expected_unassigned in cases:
+    naive, safe, filtered, truth, unassigned = compare(rows)
+    assert naive == expected_naive, label
+    assert safe == filtered == expected_safe, label
+    assert unassigned == expected_unassigned, label
+    print(label, "NOT IN:", naive, "NOT EXISTS:", safe, "unassigned:", unassigned)
+    if label == "with NULL":
+        assert truth == [(1, 0), (2, None), (3, None), (4, None)]
+        print("Predicate:", truth)
+print("SQLite fixture only; live availability and latency NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف النتائج ولماذا القائمة الفارغة لا تكفي</summary>
+      <ol class="mt-3 grid gap-2 text-sm leading-7">
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>بدون NULL:</strong> كلا الاستعلامين يعيدان <bdi dir="ltr">[2, 3, 4]</bdi>. تكرار الطلب المعلق للمعدّة 1 لا يغيّر عضويتها في المجموعة المستبعدة.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>بعد وصول طلب غير مرتبط:</strong> <bdi dir="ltr">NOT IN</bdi> ينتج قائمة فارغة. للمعرّف 1 الشرط false، وللمعرّفات 2 و3 و4 يصبح unknown بسبب NULL؛ WHERE يحتفظ بالصفوف التي شرطها true فقط. <bdi dir="ltr">NOT EXISTS</bdi> يبحث عن طلب معلق مرتبط بالمعرّف نفسه، فيعيد <bdi dir="ltr">[2, 3, 4]</bdi>. الطلب غير المرتبط يبقى في العدّاد (1).</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>لا طلبات معلقة:</strong> كل المعدات الأربع تظهر. هذه ليست نفس حالة وجود طلب معلق بمرجع مجهول.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>كل المعدات لها طلب معلق:</strong> كلا الاستعلامين يعيدان قائمة فارغة فعلًا. نفس شكل الرد الفارغ في الحالة الثانية هنا له سبب مختلف.</li>
+      </ol>
+      <p class="mt-3 leading-7">في هذا المثال فقط، فلترة <bdi dir="ltr"><code>equipment_id IS NOT NULL</code></bdi> داخل <bdi dir="ltr">NOT IN</bdi> تكافئ النتيجة الصحيحة لأن معرّف المعدّة غير قابل لـ NULL وتعريف التقرير يستبعد الطلب غير المرتبط من المقارنة. لا تحذف الصف المجهول أو تغيّر قيمته ولا تضف قيد NOT NULL لتصحيح استعلام دون موافقة على نموذج البيانات.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/DATABASE_PERFORMANCE_REPORT.md</code></bdi> سجّل تعريف النتيجة، معرّفات الصفوف المتوقعة والمشاهدة، قاعدة التعامل مع NULL والطلبات غير المرتبطة، وحالة الاختبار قبل أي مقارنة للسرعة. لا تستنتج أن المعدات متاحة للاستعارة لمجرد غياب طلب معلق؛ قد توجد حجوزات أو شروط أخرى. هذه نتائج SQLite على بيانات اصطناعية، لا اختبار PostgreSQL أو قياس زمن أو توفر حقيقي. <a href="#db-coverage-aggregate-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع الفرق بين NULL والصفر وغياب الصف</a>.</p>
+    <!-- reader-example-return:db-null-exclusion-proof -->
+  </section>
+
   <div class="content-block mt-8">
     <h3>4. افحص التزامن فقط عندما يظهر الاختناق تحت حمل ممثل</h3>
     <p>ارفع عدد الطلبات المتزامنة تدريجيًا حتى الحمل المتوقع الموثق، وراقب p95 ومعدل الأخطاء وانتظار حوض الاتصالات واستهلاك قاعدة البيانات والانتظار على الأقفال. زيادة الاتصالات لا تصلح تلقائيًا بطء SQL، وقد تزيد ضغط قاعدة البيانات. إذا لم يظهر اختناق قابل للتكرار عند الحمل المتوقع، سجّل القياس واترك الإعداد كما هو.</p>
@@ -911,7 +999,7 @@ export const t16Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist'],
     diagramCount: 0,
     promptCount: 0,
-    codeSnippetCount: 4,
+    codeSnippetCount: 5,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic47DatabasePerformanceHtml),
     htmlContent: topic47DatabasePerformanceHtml,
