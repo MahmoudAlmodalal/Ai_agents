@@ -217,6 +217,64 @@ for (const [name, raw, expected] of cases) {
     <!-- reader-example-return:ts-optional-patch-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="ts-status-map-proof">
+    <h4 id="ts-status-map-proof" class="text-lg font-black">مختبر TypeScript: أضفنا حالة جديدة للعقد، هل شاشة العرض تغطيها؟</h4>
+    <p class="mt-2 leading-7">لنفترض نفس الاتحاد التوضيحي بأربع حالات: <bdi dir="ltr">draft, submitted, accepted, cancelled</bdi>، وليس حالات الاستعارة المعتمدة في BorrowHub. لكل حالة نريد نصًا واضحًا في الواجهة. لو أُضيفت حالة خامسة للعقد بعد موافقة صاحب القرار، يجب أن يكشف المترجم خريطة العرض الناقصة. وفي النسخة القديمة من الواجهة قد يصل JSON يحتوي حالة لم تُعرف وقت بنائها، فلا يجوز إظهارها على أنها Draft.</p>
+    <p class="mt-2 leading-7">هنا <bdi dir="ltr"><code>satisfies Record&lt;Status, string&gt;</code></bdi> يفحص أن كائن الخريطة الثابت يغطي كل الحالات المعلنة بالنوع. أما فحص القيمة القادمة وقت التشغيل فيستخدم <bdi dir="ltr"><code>Object.hasOwn</code></bdi> للتأكد أن اسم الحالة مفتاح فعلي في الخريطة، مش خاصية موروثة مثل constructor. الناتج null يعني «حالة عرض غير معروفة»، لا حالة عمل جديدة.</p>
+    <p class="mt-2 leading-7">انسخ الكود إلى <bdi dir="ltr"><code>status_labels_lab.ts</code></bdi> داخل مجلد تدريب مستقل فيه TypeScript وNode.js مثبتان محليًا. شغّل الأمرين بالترتيب، ولا تستخدم JavaScript قديمًا إذا فشل التحقق. لا API أو شبكة أو قاعدة بيانات.</p>
+    <pre dir="ltr" class="whitespace-pre-wrap break-words text-left text-xs leading-6">npx --no-install tsc --strict --target ES2022 --module commonjs --skipLibCheck --noEmitOnError --outDir out status_labels_lab.ts
+node out/status_labels_lab.js</pre>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">TypeScript · status_labels_lab.ts · exhaustive labels</span><button class="copy-btn" type="button" aria-label="نسخ مختبر خريطة الحالات">نسخ الكود</button></div>
+      <pre class="code-content"><code>// Synthetic display contract; not the BorrowHub workflow.
+type Status = "draft" | "submitted" | "accepted" | "cancelled";
+const labels = {
+  draft: "Draft",
+  submitted: "Submitted",
+  accepted: "Accepted",
+  cancelled: "Cancelled",
+} satisfies Record&lt;Status, string&gt;;
+
+function isStatus(value: unknown): value is Status {
+  return typeof value === "string" &amp;&amp; Object.hasOwn(labels, value);
+}
+
+function display(raw: string): string | null {
+  const value: unknown = JSON.parse(raw); // valid JSON fixtures only
+  return isStatus(value) ? labels[value] : null;
+}
+
+const cases: [string, string, string | null][] = [
+  ["draft", '"draft"', "Draft"],
+  ["submitted", '"submitted"', "Submitted"],
+  ["accepted", '"accepted"', "Accepted"],
+  ["cancelled", '"cancelled"', "Cancelled"],
+  ["new status", '"paused"', null],
+  ["constructor", '"constructor"', null],
+  ["toString", '"toString"', null],
+  ["null", "null", null],
+  ["object", '{"status":"draft"}', null],
+];
+for (const [name, raw, expected] of cases) {
+  const actual = display(raw);
+  if (actual !== expected) throw new Error(name);
+  console.log(name, actual === null ? "UNKNOWN" : actual);
+}</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف النتائج وكيف يتغيّر فحص المترجم</summary>
+      <ul class="mt-3 space-y-2 text-sm leading-7">
+        <li>في النسخة الأولى: الحالات الأربع لها نصوصها الصحيحة؛ paused وconstructor وtoString وnull وكائن status غير صالح لهذا العقد كلها UNKNOWN.</li>
+        <li>في نسخة مستقلة من الملف، أضف <bdi dir="ltr"><code>| "paused"</code></bdi> إلى تعريف Status فقط. شغّل المترجم في مجلد إخراج جديد. يتوقع أن يفشل لأن الخريطة لا تحتوي paused. لا تشغيل لملف قديم عند الفشل.</li>
+        <li>إذا كان القرار التدريبي يقبل الحالة الجديدة، أضف <bdi dir="ltr"><code>paused: "Paused"</code></bdi> إلى الخريطة، وعدّل توقع حالة new status إلى <bdi dir="ltr"><code>"Paused"</code></bdi>. أعد التحقق والتشغيل: الخريطة الجديدة تغطي الحالات الخمس، لكن constructor وtoString ما زالتا UNKNOWN.</li>
+        <li>إذا استبدلت فحص المفتاح الفعلي بـ <bdi dir="ltr"><code>value in labels</code></bdi> في النسخة الأولى، قد يمر المترجم رغم قبول خاصية موروثة. اختبار constructor يلتقط الخلل عند التشغيل. أعد النسخة الأصلية.</li>
+      </ul>
+      <p class="mt-3 leading-7">دليل المترجم هنا يخص اكتمال خريطة ثابتة لعقد محدد؛ ودليل التشغيل يخص حالات JSON الصالحة نحويًا المذكورة فقط. لا يثبت تغطية انتقالات الحالة أو صلاحيات المستخدمين أو وصول API حقيقي. لا تضف paused إلى مشروعك لمجرد أنها موجودة في هذا التدريب.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/TYPESCRIPT_GUIDELINES.md</code></bdi> وثّق الحالات من مصدر العقد ونسخته، وخريطة العرض وفحص المترجم، وماذا يرى المستخدم عند قيمة مجهولة من نسخة أقدم أو أحدث. افحص عرض كل حالة في React وربطها بالعقد في خطوة مستقلة. <a href="#ts-runtime-input-example" class="inline-flex min-h-[44px] items-center font-bold underline">ارجع لفحص بيانات البطاقة وقت التشغيل</a>.</p>
+    <!-- reader-example-return:ts-status-map-proof -->
+  </section>
+
   <div class="callout tip my-6"><p class="leading-7">المواضيع 30–32 تجهز عقود البيانات وأمثلة المكونات وخريطة التنسيق قبل إنشاء التطبيق. اكتب المسودات الآن؛ بعد تهيئة مشروع Next.js في الموضوع 33 انقلها إلى ملفات المشروع وشغّل فحص الأنواع والعرض. لا تفترض وجود npm scripts أو Tailwind مهيأ قبل ذلك.</p></div>
 
   <!-- 2. Converting ERD & Domain Model to TS Interfaces -->
@@ -1653,7 +1711,7 @@ export const t11Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 3,
+    codeSnippetCount: 4,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic30TypeScriptHtml),
     htmlContent: topic30TypeScriptHtml,

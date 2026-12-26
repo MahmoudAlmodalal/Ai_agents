@@ -1842,6 +1842,11 @@ test.describe('production offline bundles', () => {
     await expect(lab).toContainText('لا فحص مترجم TypeScript');
     await expect(lab.getByRole('link', { name: 'شوف مخرجات الدرس المرتبطة بالمختبر' })).toHaveAttribute('href', '#reader-outputs');
     await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', String(expectedVersion));
+    const coverage=fresh.locator('#ts-status-map-proof').locator('..');
+    await coverage.locator('summary').press('Enter');
+    await expect(coverage).toContainText('constructor وtoString ما زالتا UNKNOWN');
+    await expect(coverage.locator('pre code')).toContainText('satisfies Record<Status, string>');
+
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
 
