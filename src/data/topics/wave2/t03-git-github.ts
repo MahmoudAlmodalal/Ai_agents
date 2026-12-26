@@ -551,6 +551,103 @@ LAB
           <a href="#github-remote-branch-evidence" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">ارجع للتحقّق من فرعك على GitHub</a>
           <!-- reader-example-return:github-local-remote-lab -->
         </section>
+        <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="github-stale-remote-proof">
+          <h4 id="github-stale-remote-proof" class="text-lg font-black">مختبر: ليش رفض Git الرفع مع إن origin يبدو قديمًا؟</h4>
+          <p class="mt-2 leading-7">نسختان من نفس مستودع BorrowHub التدريبي بدأتَا من النسخة A. زميلك رفع تعديل B على الطرف البعيد، وأنت حفظت تعديل C من A دون جلب B. المرجع المحلي <bdi dir="ltr"><code>origin/training</code></bdi> ما زال A: هو آخر قراءة معروفة في نسختك، وليس قراءة حيّة للطرف البعيد.</p>
+          <p class="mt-2 leading-7">قبل التشغيل توقّع: هل يكفي أن يكون C امتدادًا لـ A؟ ماذا يحدث لنسختَي B وC لو رفض الطرف البعيد الدفع؟ وهل <bdi dir="ltr"><code>git fetch</code></bdi> يدمج التغييرات داخل فرع عملك؟</p>
+          <p class="mt-2 leading-7">احفظ المقطع الكامل باسم <bdi dir="ltr"><code>remote_tracking_lab.py</code></bdi> وشغّله باستخدام <bdi dir="ltr"><code>python3 remote_tracking_lab.py</code></bdi> دون <bdi dir="ltr"><code>-O</code></bdi> على Linux أو WSL (Python 3.11+ وGit 2.32+). ينشئ طرفًا بعيدًا محليًا ونسختين داخل مجلد مؤقت مع إعدادات Git معزولة وملفات اصطناعية، ثم ينظف مجلده الخاص. لا يدخل مشروعك أو يتصل بـ GitHub.</p>
+          <div class="code-container my-3" dir="ltr">
+            <div class="code-header"><span class="code-lang">Python / Git · remote_tracking_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر المرجع البعيد القديم">نسخ الكود</button></div>
+            <pre class="code-content"><code>import os
+import subprocess
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+with TemporaryDirectory(prefix="git-remote-training-") as folder:
+    root = Path(folder)
+    home, template = root / "home", root / "empty"
+    home.mkdir()
+    template.mkdir()
+    remote, alice, bob = [root / name for name in ("remote.git", "alice", "bob")]
+    env = {
+        "PATH": os.environ["PATH"], "HOME": str(home),
+        "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_ALLOW_PROTOCOL": "file", "LC_ALL": "C",
+    }
+
+    def run(where, *args, check=True):
+        return subprocess.run(
+            ["git", *args], cwd=where, env=env,
+            capture_output=True, text=True, check=check, timeout=15,
+        )
+
+    def git(where, *args):
+        return run(where, *args).stdout.strip()
+
+    def identity(repo):
+        git(repo, "config", "--local", "user.name", "Training Learner")
+        git(repo, "config", "--local", "user.email", "learner@example.invalid")
+
+    def commit(repo, filename, body):
+        (repo / filename).write_text(body, encoding="utf-8")
+        git(repo, "add", "--", filename)
+        git(repo, "commit", "-m", filename)
+        return git(repo, "rev-parse", "HEAD")
+
+    git(root, "init", "--bare", "--initial-branch=training",
+        "--template=" + str(template), str(remote))
+    git(root, "clone", "--template=" + str(template), str(remote), str(alice))
+    identity(alice)
+    base = commit(alice, "README.md", "Synthetic starting point")
+    git(alice, "push", "-u", "origin", "training")
+    git(root, "clone", "--template=" + str(template), str(remote), str(bob))
+    identity(bob)
+    reference = "refs/heads/training"
+    bob_tip = commit(bob, "PRD.md", "Synthetic product decision")
+    git(bob, "push", "origin", "training")
+    alice_tip = commit(alice, "SRS.md", "Synthetic requirement")
+
+    def actual_remote():
+        return git(alice, "ls-remote", "--exit-code", "origin", reference).split()[0]
+
+    assert git(alice, "rev-parse", "origin/training") == base
+    assert actual_remote() == bob_tip
+    print("Before fetch: cached A; remote B; local C")
+
+    rejected = run(alice, "push", "origin", "training", check=False)
+    assert rejected.returncode != 0
+    assert "[rejected]" in rejected.stderr
+    assert "fetch first" in rejected.stderr or "non-fast-forward" in rejected.stderr
+    assert actual_remote() == bob_tip
+    assert git(alice, "rev-parse", "HEAD") == alice_tip
+    print("Push rejected: remote B and local C preserved")
+
+    git(alice, "fetch", "origin")
+    assert git(alice, "rev-parse", "origin/training") == bob_tip
+    assert git(alice, "rev-parse", "HEAD") == alice_tip
+    counts = git(alice, "rev-list", "--left-right", "--count",
+                 "HEAD...origin/training").split()
+    assert counts == ["1", "1"]
+    assert git(alice, "merge-base", "HEAD", "origin/training") == base
+    assert git(alice, "show", "HEAD:SRS.md") == "Synthetic requirement"
+    assert git(alice, "show", "origin/training:PRD.md") == "Synthetic product decision"
+    assert git(alice, "status", "--porcelain") == ""
+    print("After fetch: local only 1; remote only 1")
+    print("Both changes inspectable; no merge or force push")</code></pre>
+          </div>
+          <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+            <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف القراءات الثلاث وسبب الرفض</summary>
+            <ol class="mt-3 grid gap-2 text-sm leading-7">
+              <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>قبل الجلب:</strong> المرجع المحلي A، القراءة المباشرة للطرف البعيد B، ورأس فرعك C. لا تستنتج حالة الطرف البعيد من المرجع المخزن وحده.</li>
+              <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>بعد رفض الدفع:</strong> الطرف البعيد لا يزال B، والنسخة المحلية لا تزال C. الرفض يحمي التاريخ من استبدال B بدفعة ليست امتدادًا له.</li>
+              <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>بعد الجلب:</strong> تحدّث المرجع المحلي إلى B، لكن HEAD بقي C. العد مع <bdi dir="ltr"><code>HEAD...origin/training</code></bdi> يعرض <bdi dir="ltr">1 1</bdi>: تعديل واحد حصري في كل جهة، وأصلهما المشترك A. تحقق المقطع من محتوى الملفين كلٌ في نسخته، وليس من العد فقط.</li>
+            </ol>
+            <p class="mt-3 leading-7">في مشروعك، افحص الوجهة والفرع ثم اقرأ آخر رأس فعلي، واحفظ معرّفاتك وفروق الفرعين بعد الجلب. اتفق على طريقة دمج التعديلات ومراجعتها بدل رفع إجباري أو إعادة دفع عمياء. لا يفترض المثال أن التعديلين متوافقان لمجرد أنهما في ملفين مختلفين.</p>
+          </details>
+          <p class="mt-3 leading-7">هذا تشغيل Git فعلي على ملفات محلية فقط، وليس اختبارًا لصلاحيات GitHub أو حماية الفرع أو الشبكة أو الدمج أو النشر. إذا فشل اتصال مشروعك الحقيقي، سجّل ما أمكن التحقق منه دون افتراض أن الطرف البعيد لم يتغير. <a href="#github-remote-branch-evidence" class="inline-flex min-h-[44px] items-center font-bold underline">ارجع لفحص الفرع البعيد الصحيح</a>.</p>
+          <!-- reader-example-return:github-stale-remote-proof -->
+        </section>
+
         <section class="callout note" aria-labelledby="github-pr-base-example">
           <h4 id="github-pr-base-example">مثال: ليش ظهر ملف PRD وأنا عدّلت SRS بس؟</h4>
           <p>في مستودع BorrowHub تجريبي، <code dir="ltr">main</code> فيه <code dir="ltr">docs/PRD.md</code> أصلًا، لكن فرع <code dir="ltr">preview</code> تفرّع قبل إضافته. أنشأت فرع <code dir="ltr">docs/srs-specification</code> من <code dir="ltr">main</code> وأضفت إليه <code dir="ltr">docs/SRS.md</code> فقط. الهدف المتفق عليه هو <code dir="ltr">main</code>.</p>
@@ -785,7 +882,7 @@ export const topic06GitHub: TopicItem = {
   contentTypes: ['code', 'checklist', 'prompt'],
   diagramCount: 0,
   promptCount: 1,
-  codeSnippetCount: 7,
+  codeSnippetCount: 8,
   checklistCount: 5,
   readingTimeMinutes: calculateReadingTime(topic06GitHubHtml),
   htmlContent: topic06GitHubHtml,
