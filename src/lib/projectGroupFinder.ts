@@ -1,4 +1,4 @@
-import { buildTopicSearchFields, matchingMarkdownOutput, normalizePastedFilename, normalizeArabic, normalizeTopicNumber, parseTopicNumberQuery, topicMatches } from '@/src/utils/searchUtils';
+import { buildTopicSearchFields, normalizePastedFilename, normalizeArabic, normalizeTopicNumber, parseTopicNumberQuery, topicMatches } from '@/src/utils/searchUtils';
 
 export type ProjectGroupLink = {
   anchor: string;
@@ -20,19 +20,40 @@ export function projectGroupIndex(groups: readonly ProjectGroupLink[]) {
   }));
 }
 
-// Exact authored Markdown outputs only. Keep every matching lesson when a
-// file is authored in more than one group; an output is not a download.
+// These are the literal file kinds named by the course's authored output rows.
+// Treat wildcard examples, directories and arbitrary paths as non-destinations.
+const outputLeaf = /^(?:[a-z0-9_.-]+\.(?:md|mmd|puml|dbml|sql|ts|tsx|css|json|py|ya?ml)|dockerfile|\.env\.example|\.gitignore|\.dockerignore)$/i;
+const outputPath = /(?:^|[^a-z0-9_./*?\\-])([a-z0-9_.-]+(?:\/[a-z0-9_.-]+)*)(?![a-z0-9_./*?\\-])/gi;
+
+function isOutputFile(name: string) {
+  const segments = name.split('/');
+  return segments.every(segment => segment && segment !== '.' && segment !== '..') &&
+    outputLeaf.test(segments[segments.length - 1]);
+}
+
 export function projectOutputName(query: string) {
   const name = normalizePastedFilename(query);
-  return name?.endsWith('.md') ? name : null;
+  return name && isOutputFile(name) ? name : null;
 }
 
 export function matchingProjectOutputLessons(query: string, group: ProjectGroupLink) {
   const name = projectOutputName(query);
   if (!name) return [];
   return group.lessons.flatMap(lesson => {
-    const filename = matchingMarkdownOutput(name, lesson.outputs ?? []);
-    return filename ? [{ lesson, filename }] : [];
+    const seen = new Set<string>();
+    const hits: { lesson: typeof lesson; filename: string }[] = [];
+    for (const row of lesson.outputs ?? []) {
+      for (const match of row.matchAll(outputPath)) {
+        const filename = match[1];
+        const path = filename.toLowerCase();
+        if (!isOutputFile(path) || seen.has(path)) continue;
+        if (path === name || (!name.includes('/') && path.split('/').at(-1) === name)) {
+          seen.add(path);
+          hits.push({ lesson, filename });
+        }
+      }
+    }
+    return hits;
   });
 }
 

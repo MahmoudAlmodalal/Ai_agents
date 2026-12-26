@@ -42,3 +42,36 @@ test('the finder resolves all exact authored Markdown output lessons without gue
   assert.deepEqual(search('docs/NOT_TEST_RESULTS.md'), []);
   assert.deepEqual(search('docs/NOT_PRD.md'), []);
 });
+
+test('literal non-Markdown outputs include every distinct authored path without inventing wildcard files', async () => {
+  const { matchingProjectOutputLessons, projectOutputName } = await import('./projectGroupFinder');
+  const { getAllTopics } = await import('./topicRegistry');
+  const group = { anchor: 'all', title: 'All course lessons', number: '01', lessons: getAllTopics() };
+  const matches = (query: string) => matchingProjectOutputLessons(query, group).map(hit => [hit.lesson.number, hit.filename]);
+  for (const [query, expected] of [
+    ['docs/database.dbml', [['15', 'docs/database.dbml']]],
+    ['database.sql', [['15', 'docs/database.sql']]],
+    ['use-case.puml', [['11', 'docs/diagrams/use-case.puml']]],
+    ['«src/components/common/StatusBadge.tsx»', [['31', 'src/components/common/StatusBadge.tsx']]],
+    ['src/types/project.ts', [['30', 'src/types/project.ts']]],
+    ['.env.example', [['24', '.env.example'], ['38', '.env.example']]],
+    ['.gitignore', [['05', '.gitignore'], ['24', '.gitignore']]],
+    ['dockerfile', [['50', 'backend/Dockerfile'], ['50', 'frontend/Dockerfile']]],
+    ['frontend/Dockerfile', [['50', 'frontend/Dockerfile']]],
+    ['compose.yaml', [['50', 'compose.yaml']]],
+    ['settings.py', [['41', 'backend/config/settings.py']]],
+    ['permissions.py', [['43', 'backend/apps/users/permissions.py']]],
+    ['models.py', []],
+    ['services.py', []],
+    ['wrong/settings.py', []],
+    ['../backend/config/settings.py', []],
+    ['/backend/config/settings.py', []],
+    ['database.dbml.bak', []],
+    ['quantity_lab.py', []],
+  ] as const) assert.deepEqual(matches(query), expected, query);
+  assert.equal(projectOutputName('backend/apps/*/models.py'), null);
+  const repeated = { ...group, lessons: [{ slug: 'fixture', number: '01', title: 'Fixture',
+    outputs: ['docs/README.md docs/README.md', 'README.md', 'docs/../unsafe.py', '/root/unsafe.py', 'examples/*/unsafe.py', 'examples?unsafe.py', 'C:\\private\\unsafe.py'] }] };
+  assert.deepEqual(matchingProjectOutputLessons('README.md', repeated).map(x=>x.filename), ['docs/README.md', 'README.md']);
+  assert.deepEqual(matchingProjectOutputLessons('unsafe.py', repeated), []);
+});

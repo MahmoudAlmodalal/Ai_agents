@@ -71,3 +71,61 @@ test('exact project output filename reveals each matching lesson without changin
   expect(await page.evaluate(() => JSON.stringify([history.state,{...localStorage},{...sessionStorage}]))).not.toContain('PERMISSIONS_MATRIX.md');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('project map finds named diagram and code outputs, keeps same-topic paths distinct, and never invents wildcard files', async ({page}) => {
+  await page.setViewportSize({width:320,height:800});
+  await page.goto('/start#project-path');
+  await page.locator('#project-group-index').press('Enter');
+  const index=page.getByRole('navigation',{name:'فهرس مجموعات خارطة المشروع'});
+  const query=index.getByRole('searchbox');
+  const matches=index.locator('a[data-project-output-match]');
+  for (const [value,number,filename] of [
+    ['docs/database.dbml','15','docs/database.dbml'],
+    ['use-case.puml','11','docs/diagrams/use-case.puml'],
+    ['database.sql','15','docs/database.sql'],
+    ['statusbadge.tsx','31','src/components/common/StatusBadge.tsx'],
+    ['settings.py','41','backend/config/settings.py'],
+    ['compose.yaml','50','compose.yaml'],
+  ]) {
+    await query.fill(value);
+    await expect(matches).toHaveCount(1);
+    await expect(matches.first()).toContainText(number);
+    await expect(matches.first().locator(':scope > bdi')).toHaveText(filename);
+    await query.press('Enter');
+    await expect(matches.first()).toBeFocused();
+    expect((await matches.first().boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await matches.first().press('Escape');
+    await expect(query).toBeFocused();
+    await expect(query).toHaveValue(value);
+  }
+  await query.fill('Dockerfile');
+  await expect(matches).toHaveCount(2);
+  await expect(matches.nth(0).locator(':scope > bdi')).toHaveText('backend/Dockerfile');
+  await expect(matches.nth(1).locator(':scope > bdi')).toHaveText('frontend/Dockerfile');
+  await expect(index.getByRole('status')).toContainText('1 موضوعًا ضمن 1 مجموعة. (2 مسارات ملفات)');
+  await expect(matches.first()).toHaveAccessibleDescription(/الاختياري أو Not Run/);
+  await query.fill('frontend/Dockerfile');
+  await expect(matches).toHaveCount(1);
+  await matches.first().press('Enter');
+  const target=page.locator((await matches.first().getAttribute('href'))!);
+  await expect(target).toBeFocused();
+  const card=target.locator('xpath=ancestor::li[1]');
+  await expect(card.locator('dl')).toContainText('backend/Dockerfile أو frontend/Dockerfile (اختياري)');
+  const output=card.getByRole('link',{name:/افتح شرح مخرجات الموضوع 50:/});
+  await expect(output).toHaveAttribute('href','/learn/docker-container-workflow#reader-outputs');
+  await query.fill('models.py');
+  await expect(matches).toHaveCount(0);
+  await expect(index.getByRole('status')).toContainText('ما لقينا ملف مطابقًا');
+  const training=index.getByRole('link',{name:'فهرس ملفات التدريب'});
+  await training.press('Escape');
+  await expect(query).toBeFocused();
+  await expect(query).toHaveValue('models.py');
+  await query.fill('quantity_lab.py');
+  await expect(matches).toHaveCount(0);
+  await expect(training).toHaveAttribute('href','/learn/training-files');
+  await query.fill('.env.example');
+  await expect(matches).toHaveCount(2);
+  await expect(page.locator('.project-map-lesson-card')).toHaveCount(58);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  expect(await page.evaluate(()=>JSON.stringify([history.state,{...localStorage},{...sessionStorage}]))).not.toContain('quantity_lab.py');
+});

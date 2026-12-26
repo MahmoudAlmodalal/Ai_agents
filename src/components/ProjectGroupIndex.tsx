@@ -27,7 +27,8 @@ export function ProjectGroupIndex({ groups }: { groups: readonly ProjectGroupLin
   const results = query.trim() ? findProjectGroups(query, index) : groups;
   const exactLessonNumber = parseTopicNumberQuery(query);
   const outputName = projectOutputName(query);
-  const matchingOutputCount = outputName ? results.reduce((count, group) => count + matchingProjectOutputLessons(query, group).length, 0) : 0;
+  const matchedOutputPaths = outputName ? results.flatMap(group => matchingProjectOutputLessons(query, group)) : [];
+  const matchingOutputCount = new Set(matchedOutputPaths.map(hit => hit.lesson.slug)).size;
   const bareNumber = results.length === 0 ? normalizeTopicNumber(query.trim()) : null;
   const lessonSuggestion = bareNumber !== null && index.some(({ numbers }) => numbers.has(bareNumber))
     ? `درس ${query.trim()}`
@@ -79,14 +80,14 @@ export function ProjectGroupIndex({ groups }: { groups: readonly ProjectGroupLin
         {query && <button type="button" onClick={clearQuery} onKeyDown={handleResultKey} aria-keyshortcuts="Escape"
           className={`min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] ${focus}`}>مسح بحث المجموعات</button>}
       </div>
-      <p id="project-group-query-hint" className="mt-1 text-xs leading-5 text-[var(--text-muted)]">رقم وحده يعني مجموعة. اكتب «درس ٣١» لتجد مجموعته، أو اسم/مسار ملف Markdown كامل لتجد كل الدروس التي تذكره ضمن مخرجاتها. <bdi dir="ltr">Enter</bdi> بيركّز رابط بطاقة الدرس عند البحث برقم درس صريح، أو أول مخرج مطابق عند البحث بملف، أو أول مجموعة أو اقتراح في البحث العام، بدون ما يفعّله. رابط المجموعة بيظل متاحًا قبل رابط البطاقة. من النتيجة أو الاقتراح أو زر المسح، <bdi dir="ltr">Escape</bdi> بيرجعك لخانة البحث بدون مسح النص. من الخانة نفسها، ضغطة جديدة على <bdi dir="ltr">Escape</bdi> بتمسح العبارة.</p>
+      <p id="project-group-query-hint" className="mt-1 text-xs leading-5 text-[var(--text-muted)]">رقم وحده يعني مجموعة. اكتب «درس ٣١» لتجد مجموعته، أو اسم/مسار ملف مخرج كامل (مثل Markdown أو DBML أو Python أو Dockerfile) لتجد كل الدروس التي تذكره ضمن مخرجاتها بالاسم، وليس أمثلة المسارات العامة بعلامة النجمة. <bdi dir="ltr">Enter</bdi> بيركّز رابط بطاقة الدرس عند البحث برقم درس صريح، أو أول مخرج مطابق عند البحث بملف، أو أول مجموعة أو اقتراح في البحث العام، بدون ما يفعّله. رابط المجموعة بيظل متاحًا قبل رابط البطاقة. من النتيجة أو الاقتراح أو زر المسح، <bdi dir="ltr">Escape</bdi> بيرجعك لخانة البحث بدون مسح النص. من الخانة نفسها، ضغطة جديدة على <bdi dir="ltr">Escape</bdi> بتمسح العبارة.</p>
       <p role="status" className="mt-1 text-xs leading-5 text-[var(--text-muted)]">
-        {results.length ? (outputName ? `المعروض: ${matchingOutputCount} موضوعًا ضمن ${results.length} مجموعة.` : `المعروض: ${results.length} من ${groups.length} مجموعة.`)
+        {results.length ? (outputName ? `المعروض: ${matchingOutputCount} موضوعًا ضمن ${results.length} مجموعة.${matchedOutputPaths.length > matchingOutputCount ? ` (${matchedOutputPaths.length} مسارات ملفات)` : ""}` : `المعروض: ${results.length} من ${groups.length} مجموعة.`)
           : lessonSuggestion ? 'ما لقينا مجموعة بهالرقم، بس في درس بنفس الرقم.'
-          : outputName ? 'ما لقينا ملف Markdown مطابقًا ضمن مخرجات الدروس. تفاصيل المسار ما زالت كاملة أدناه.'
+          : outputName ? `ما لقينا ملف${outputName.endsWith('.md') ? ' Markdown' : ''} مطابقًا ضمن مخرجات الدروس. تفاصيل المسار ما زالت كاملة أدناه.`
           : 'ما لقينا مجموعة مطابقة. جرّب كلمة ثانية؛ تفاصيل المسار ما زالت كاملة أدناه.'}
       </p>
-      {outputName && <p id="project-output-search-scope" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">هذه نتائج لمخرجات بتجهّزها في مشروعك، مش ملفات جاهزة للتنزيل. إذا تكرر الاسم بدروس مختلفة بتظهر كلها. للملفات التدريبية الجاهزة افتح <a href="/learn/training-files" className={`inline-flex min-h-[44px] items-center font-bold text-[var(--primary)] underline underline-offset-4 ${focus}`}>فهرس ملفات التدريب</a>.</p>}
+      {outputName && <p id="project-output-search-scope" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">هذه نتائج لمخرجات بتجهّزها في مشروعك، مش ملفات جاهزة للتنزيل. إذا تكرر الاسم بمسارات أو دروس مختلفة بتظهر كلها؛ راجع وصف المخرج وشروطه (مثل الاختياري أو Not Run). للملفات التدريبية الجاهزة افتح <a href="/learn/training-files" onKeyDown={handleResultKey} aria-keyshortcuts="Escape" className={`inline-flex min-h-[44px] items-center font-bold text-[var(--primary)] underline underline-offset-4 ${focus}`}>فهرس ملفات التدريب</a>.</p>}
       {lessonSuggestion && <button ref={suggestion} type="button" onKeyDown={handleResultKey} aria-keyshortcuts="Escape" onClick={() => {
         setQuery(lessonSuggestion);
         focusInView(field.current);
@@ -110,7 +111,7 @@ export function ProjectGroupIndex({ groups }: { groups: readonly ProjectGroupLin
             <span>اذهب لبطاقة درس <bdi dir="ltr">{lesson.number}</bdi>:</span>
             <BidiText text={lesson.title} className="min-w-0 break-words" />
           </a>}
-          {matchedOutputs.map(({ lesson: item, filename }) => <a key={item.slug} data-project-output-match href={`#${projectLessonAnchor(group.anchor, item.slug)}`} onKeyDown={handleResultKey} aria-keyshortcuts={ready ? "Escape" : undefined} aria-describedby="project-output-search-scope"
+          {matchedOutputs.map(({ lesson: item, filename }) => <a key={item.slug + ":" + filename} data-project-output-match href={`#${projectLessonAnchor(group.anchor, item.slug)}`} onKeyDown={handleResultKey} aria-keyshortcuts={ready ? "Escape" : undefined} aria-describedby="project-output-search-scope"
             className={`mt-1 flex min-h-[44px] min-w-0 flex-wrap items-center gap-x-1 rounded-lg px-2 py-1 text-sm font-bold leading-6 text-[var(--primary)] underline underline-offset-4 ${focus}`}>
             <span>مخرج الموضوع <bdi dir="ltr">{item.number}</bdi>:</span>
             <bdi dir="ltr" className="min-w-0 [overflow-wrap:anywhere]">{filename}</bdi>
