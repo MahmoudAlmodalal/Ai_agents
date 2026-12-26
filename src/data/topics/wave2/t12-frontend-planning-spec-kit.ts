@@ -454,6 +454,81 @@ for label, rows, expected in cases:
       <!-- reader-example-return:frontend-task-dependency-proof -->
     </section>
 
+    <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="frontend-parallel-scope-proof">
+      <h4 id="frontend-parallel-scope-proof" class="text-lg font-black">مختبر المهام: جاهزتين للبدء، هل نقدر نشتغل عليهما بالتوازي؟</h4>
+      <p class="mt-2 leading-7">نفترض مهمتين تدريبيتين بلا اعتماد ترتيب مباشر. وكيل A يعدّل عقد البيانات، ووكيل B يقرأه لبناء المكوّن. في مخطط الاعتماد السابق قد تكون المهام في المجموعة نفسها لو لم تُسجّل العلاقة، لكن هذا لا يثبت أن المدخلات والمخرجات مستقلة. قبل تحديد التنفيذ المتوازي دوّن نطاق القراءة والكتابة لكل مهمة.</p>
+      <div class="mt-3 grid gap-2 sm:grid-cols-2">
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>قراءة مشتركة</strong><p class="mt-1 text-sm leading-7">قراءة نفس <bdi dir="ltr">docs/DESIGN.md</bdi> مع كتابة مكوّنين مختلفين لا تكشف تقاطع كتابة في النطاق المعلن.</p></div>
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>كتابة مشتركة أو كتابة/قراءة</strong><p class="mt-1 text-sm leading-7">لو المهمة تكتب <bdi dir="ltr">src/types/project.ts</bdi> والأخرى تكتبه أو تقرأه، راجع سبب الاعتماد وحدود المراجعة قبل البدء؛ اختلاف اسم المهمة لا يكفي.</p></div>
+      </div>
+      <p class="mt-2 leading-7">انسخ الكود إلى <bdi dir="ltr"><code>frontend_parallel_scope_lab.py</code></bdi> وشغّله باستخدام <bdi dir="ltr"><code>python frontend_parallel_scope_lab.py</code></bdi> (Python 3.11+، دون <code dir="ltr">-O</code>). قوائم المسارات اصطناعية، كاملة ومطابقة في العينة؛ لا يقرأ النظام ملفات المشروع ولا يشغّل وكيلًا. <bdi dir="ltr">None</bdi> يعني نطاقًا غير معلوم وليس مجموعة فارغة.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">Python · frontend_parallel_scope_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تقاطع نطاق المهام">نسخ الكود</button></div>
+        <pre class="code-content"><code># Declared synthetic paths only; no filesystem, agents or concurrent writes.
+def inspect(a, b):
+    unknown = sorted(
+        name + ":" + field
+        for name, task in (("A", a), ("B", b))
+        for field in ("reads", "writes") if task[field] is None
+    )
+    if unknown:
+        return "SCOPE_UNKNOWN", unknown
+
+    ar, aw = a["reads"] or set(), a["writes"] or set()
+    br, bw = b["reads"] or set(), b["writes"] or set()
+    conflicts = []
+    for kind, paths in (
+        ("WW", aw &amp; bw),
+        ("A-W/B-R", aw &amp; br),
+        ("B-W/A-R", bw &amp; ar),
+    ):
+        conflicts.extend(kind + ":" + path for path in sorted(paths))
+    return ("REVIEW_REQUIRED", conflicts) if conflicts else (
+        "NO_DECLARED_OVERLAP", [])
+
+
+DESIGN = "docs/DESIGN.md"
+TYPES = "src/types/project.ts"
+CARD = "src/components/Card.tsx"
+BADGE = "src/components/Badge.tsx"
+
+
+def task(reads, writes):
+    return {"reads": reads, "writes": writes}
+
+
+cases = [
+    ("read-read", task({DESIGN}, {CARD}), task({DESIGN}, {BADGE}),
+     ("NO_DECLARED_OVERLAP", [])),
+    ("write-write", task(set(), {TYPES}), task(set(), {TYPES}),
+     ("REVIEW_REQUIRED", ["WW:" + TYPES])),
+    ("reader-needs-input", task(set(), {TYPES}), task({TYPES}, {CARD}),
+     ("REVIEW_REQUIRED", ["A-W/B-R:" + TYPES])),
+    ("reverse-reader", task({TYPES}, {CARD}), task(set(), {TYPES}),
+     ("REVIEW_REQUIRED", ["B-W/A-R:" + TYPES])),
+    ("both-kinds", task({TYPES}, {CARD}), task(set(), {TYPES, CARD}),
+     ("REVIEW_REQUIRED", ["WW:" + CARD, "B-W/A-R:" + TYPES])),
+    ("unknown", task(None, {CARD}), task({DESIGN}, None),
+     ("SCOPE_UNKNOWN", ["A:reads", "B:writes"])),
+    ("same-basename", task(set(), {"src/ui/Button.tsx"}),
+     task(set(), {"src/features/Button.tsx"}), ("NO_DECLARED_OVERLAP", [])),
+]
+for name, a, b, expected in cases:
+    result = inspect(a, b)
+    assert result == expected, (name, result)
+    status, reasons = result
+    print(name, status, ",".join(reasons) or "-", "executed=0")</code></pre>
+      </div>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">قارن التقاطعات وأسباب المراجعة</summary>
+        <p class="mt-2 leading-7"><bdi dir="ltr">WW</bdi>: كتابتان لنفس الملف. <bdi dir="ltr">A-W/B-R</bdi> أو <bdi dir="ltr">B-W/A-R</bdi>: أحدهما يكتب مدخل الآخر. الحالات الأربع التي فيها تقاطع تحتاج مراجعة، وقد يكون الملف نفسه سببًا لتعديل الخطة أو تجميع مهمة واحدة بدل تعارض التنفيذ. وجود اسم ملف متطابق في مجلّدين مختلفين لا يكفي لإثبات تقاطع.</p>
+        <p class="mt-2 leading-7"><bdi dir="ltr">SCOPE_UNKNOWN</bdi>: لم تُعرف قائمة القراءة أو الكتابة؛ لا تتعامل معها كقائمة فارغة. <bdi dir="ltr">NO_DECLARED_OVERLAP</bdi> تعني فقط عدم وجود تقاطع بين المسارات المعلنة. سجّل سبب القرار. جرّب تجاهل أحد اتجاهي كتابة/قراءة أو تجاهل النطاق المجهول؛ يفشل فحص الحالة المقابلة.</p>
+      </details>
+      <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/FRONTEND_TASKS.md</code></bdi> ضع قائمة المدخلات التي تُقرأ والمخرجات التي تتغير ومعرّفات الاعتماديات. راجع مع الفريق/المستخدم المسارات الفعلية والملفات المولّدة والموارد المشتركة، وحدد من يعتمد العقد وأي نسخة. الفحص المحلي لا يحل روابط الملفات أو اختلاف حساسية الأحرف أو تعارض عمليات البناء أو الفروع؛ كل نتيجة <bdi dir="ltr">executed=0</bdi> ولا تمنح إذنًا بالتنفيذ المتوازي أو قبول الكود.</p>
+      <p class="mt-2"><a href="#frontend-task-dependency-proof" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع لترتيب اعتماديات المهام</a> · <a href="#frontend-task-readiness-example" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع جاهزية المدخلات واعتماد نسختها</a></p>
+      <!-- reader-example-return:frontend-parallel-scope-proof -->
+    </section>
+
     <!-- Visual Diagram: Frontend Planning Flow -->
     <div class="diagram-box my-6">
       <h4 class="font-bold text-[var(--text-main)] mb-3">الشكل (14): دورة التخطيط المعماري للفرونت إند من المتطلبات إلى المهام الذرية</h4>
@@ -1800,7 +1875,7 @@ export const t12Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 5,
+    codeSnippetCount: 6,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic34FrontendPlanningHtml),
     htmlContent: topic34FrontendPlanningHtml,
