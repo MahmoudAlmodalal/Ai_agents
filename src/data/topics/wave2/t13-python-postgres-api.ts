@@ -464,6 +464,81 @@ print("Original bytes retained; spreadsheet, database and API NOT RUN")</code></
     <!-- reader-example-return:python-csv-roundtrip-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="python-iterator-validation-proof">
+    <h4 id="python-iterator-validation-proof" class="text-lg font-black">مختبر Python: التحقق نجح، ليش ما ظل ولا صف للعرض؟</h4>
+    <p class="mt-2 leading-7">إذا كانت البيانات قائمة يمكن الرجوع إليها، لكن المولّد (generator) في Python مصدر أحادي المرور: كل قراءة تستهلك العنصر التالي. في مثال BorrowHub الاصطناعي نريد تجهيز دفعة صغيرة من معرّفات وكميات صحيحة قبل عرضها. إذا مرّرنا المولّد إلى <code dir="ltr">all()</code> ثم قرأناه مرة ثانية، لا نسترجع تلقائيًا نفس الصفوف. قد يفرغ كليًا عند النجاح، أو تبقى عناصر لم يتحقق منها أصلًا بعد أول مخالفة. كذلك <code dir="ltr">all([])</code> ترجع True؛ هذا لا يعني أن دفعة فارغة صالحة حسب عقدنا.</p>
+    <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>iterator_validation_lab.py</code></bdi> إلى مجلد تدريب جديد وشغّل <code dir="ltr">python3 iterator_validation_lab.py</code> (Python 3، مكتبات قياسية فقط). افترض عقدًا محددًا: دفعة من 1 إلى 3 صفوف زوجية ثابتة الشكل في هذه العينة، كمية int موجبة لا تشمل bool. نحتفظ بلقطة محدودة من الصفوف قبل التحقق؛ إذا ظهرت رابعة نرفض الدفعة بدل قصّها بصمت. لا نقرأ المصدر كاملًا بلا حد، ولا نجري أي كتابة عند قبول الدفعة.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · iterator_validation_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر التحقق من المولّد">نسخ الكود</button></div>
+      <pre class="code-content"><code>from itertools import islice
+
+def source(rows, seen):
+    for row in rows:
+        seen.append(row[0])
+        yield row
+
+def valid(row):
+    return type(row[1]) is int and row[1] &gt; 0
+
+def two_pass(rows):
+    seen = []
+    stream = source(rows, seen)
+    ok = all(valid(row) for row in stream)
+    remainder = list(stream)
+    return ok, remainder, seen
+
+GOOD = [("BH-01", 2), ("BH-02", 1), ("BH-03", 4)]
+BAD = [("BH-01", 2), ("BH-02", 0), ("BH-03", 4)]
+
+assert two_pass(GOOD) == (True, [], ["BH-01", "BH-02", "BH-03"])
+print("all valid: True, second pass=[]")
+assert two_pass(BAD) == (False, [("BH-03", 4)], ["BH-01", "BH-02", "BH-03"])
+print("invalid middle: False, remainder=BH-03 (not a validated batch)")
+assert two_pass([]) == (True, [], [])
+print("empty: all=True, no input rows")
+
+LIMIT = 3
+def prepare(stream):
+    # Read at most LIMIT + 1 rows, not an unbounded list.
+    rows = list(islice(stream, LIMIT + 1))
+    if len(rows) &gt; LIMIT:
+        return "TOO_MANY", []
+    if not rows:
+        return "EMPTY", []
+    if not all(valid(row) for row in rows):
+        return "INVALID", []
+    return "READY", rows
+
+CASES = [
+    ("one", GOOD[:1], ("READY", GOOD[:1]), ["BH-01"]),
+    ("exact limit", GOOD, ("READY", GOOD), ["BH-01", "BH-02", "BH-03"]),
+    ("empty", [], ("EMPTY", []), []),
+    ("bad middle", BAD, ("INVALID", []), ["BH-01", "BH-02", "BH-03"]),
+    ("boolean", [("BH-01", True)], ("INVALID", []), ["BH-01"]),
+    ("too many", GOOD + [("BH-04", 1), ("BH-05", 1)],
+     ("TOO_MANY", []), ["BH-01", "BH-02", "BH-03", "BH-04"]),
+]
+for name, rows, expected, expected_reads in CASES:
+    seen = []
+    result = prepare(source(rows, seen))
+    assert result == expected, (name, result)
+    assert seen == expected_reads, (name, seen)
+    print(name + ": " + result[0] + ", returned=" + str(len(result[1])) +
+          ", read=" + str(len(seen)))
+print("Memory fixture only; file, API and database NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف الفرق بين الصفوف المقروءة والمُعادة</summary>
+      <ul class="mt-2 list-disc ps-5 space-y-2 text-sm leading-7">
+        <li><strong>التحقق على مولّد مباشرةً:</strong> 3 صفوف صالحة، <code dir="ltr">all=True</code>، ثم القراءة الثانية فارغة. عند كمية صفر في الصف الثاني، <code dir="ltr">all=False</code> ويتوقف مبكرًا؛ القراءة الثانية ترجع BH-03 الذي لم يتحقق منه all. المصدر الفارغ يعطي all=True بلا صفوف.</li>
+        <li><strong>الدالة المحدودة:</strong> صف واحد أو ثلاثة صالحة ترجع نفس الصفوف بقيمها وترتيبها. الفراغ أو الكمية غير الصالحة، بما فيها True، ترجع حالة رفض واضحة بلا صفوف جاهزة.</li>
+        <li><strong>الدفعة الكبيرة:</strong> من خمسة صفوف تقرأ أربعة فقط وتعلن TOO_MANY، وترجع صفر صف جاهز. لا تعتبر أول ثلاثة دفعة كاملة، ولا تدّعي أنها تحققت من الصف الخامس.</li>
+      </ul>
+    </details>
+    <p class="mt-2 leading-7">في مشروعك حدّد إن كان المصدر قابلًا لإعادة القراءة، وما الحد المسموح للدفعة، وما سياسة الرفض والفراغ قبل تجهيز التصدير أو الكتابة. طلب دفعة واحدة ليس حلًا عامًا لجميع البيانات الكبيرة؛ تدفق غير محدود أو ملفات ضخمة تحتاج تصميمًا مختلفًا وحدودًا للحجم والوقت ومعالجة أخطاء القراءة. المثال يفترض شكل الصف والمعرّف معروفين ويختبر الكمية وعدد الصفوف فقط؛ لا يتحقق من تفرد المعرّف أو صلاحياته أو بايتات ملف أو API أو قاعدة بيانات. سجّل فحص المصدر الفعلي منفصلًا أو «لم يُنفّذ». هذا مثال كامل للنسخ، وليس ملف تنزيل مستقلًا.</p>
+    <!-- reader-example-return:python-iterator-validation-proof -->
+  </section>
+
   <!-- 2. Virtual Environments & Dependency Management -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">2. البيئة الافتراضية المعزولة وإدارة الاعتماديات</h3>
@@ -2408,7 +2483,7 @@ export const t13Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt', 'diagram'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 7,
+    codeSnippetCount: 8,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic38PythonHtml),
     htmlContent: topic38PythonHtml,

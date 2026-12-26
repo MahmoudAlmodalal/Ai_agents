@@ -18,6 +18,7 @@ async function readLocal(page:Page,slug:string,mode:'reader'|'archive'):Promise<
 }
 
 const examples=[
+  ['python-backend-foundation','python-iterator-validation-proof','iterator_validation_lab.py','copy'],
   ['python-backend-foundation','python-type-hints-lab','quantity_lab.py','core-files'],
   ['python-backend-foundation','python-csv-roundtrip-proof','csv_roundtrip_lab.py','copy'],
   ['frontend-backend-integration','integration-conditional-write-proof','conditional_write_lab.mjs','supplemental-examples'],
