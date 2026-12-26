@@ -1,6 +1,8 @@
 import { rubricPrintSheet } from './rubricPrintSheet';
 import { rubricEvidenceWorksheet } from './rubricEvidenceWorksheet';
 import { RUBRIC_WORKSHEET_INDEX_PATH, rubricWorksheetEntryId, renderArchiveRubricWorksheetIndex } from './archiveRubricWorksheetIndex';
+import { ARCHIVE_EXAMPLE_DIRECTORY_PATH, archiveExampleDirectoryInventory, renderArchiveExampleDirectory } from './archiveExampleDirectory';
+import { exampleDirectory, exampleDirectoryTopicId } from './exampleDirectory';
 import { PROMPT_DOCUMENT_INDEX_PATH, archivePromptDocumentInventory, promptDocumentGroupId, renderArchivePromptDocuments } from './archivePromptDocuments';
 import { topicPromptRelations, type TopicPromptFileReference } from './topicPromptRelations';
 import { promptInputDestination } from '@/src/data/promptInputRoutes';
@@ -390,6 +392,7 @@ function standaloneLesson(topic: TopicItem, included: ReadonlyMap<string, TopicI
   const examples = exampleSections.length ? `<aside class="archive-example-index" aria-labelledby="archive-example-index">
 <h2 id="archive-example-index" tabindex="-1">أمثلة وتمارين مرفقة (${exampleSections.length})</h2>
 <p>هاي روابط داخل نفس الملف المحلي. اختَر مثالًا واقرأ الشرح؛ فتح الرابط لا يشغّل كودًا أو يحفظ موضع القراءة. أوصاف المواد تبيّن ما هو مرفق أو قابل للنسخ، لا نتيجة تشغيل أو تقييم.</p>
+<p><a class="back-link" href="../../../${ARCHIVE_EXAMPLE_DIRECTORY_PATH}#${escapeHtmlAttribute(exampleDirectoryTopicId(topic.slug))}">افتح مجموعة هذا الموضوع في فهرس أمثلة الحزمة</a></p>
 <nav class="archive-adjacent" aria-label="أمثلة هذا الملف">${exampleSections.map(([id, name]) =>
     `<div class="archive-example-entry"><a id="${escapeHtmlAttribute(entryId(id))}" href="#${escapeHtmlAttribute(id)}"${indexHints.has(id) ? ' aria-describedby="' + escapeHtmlAttribute(exampleIndexHintId(id, 'archive')) + '"' : ''}>${escapeHtmlText(name)}</a>${indexHints.has(id) ? `<p id="${escapeHtmlAttribute(exampleIndexHintId(id, 'archive'))}" class="archive-example-hints">${indexHints.get(id)!.map(kind=>'<span data-example-hint-kind="'+kind+'">'+escapeHtmlText(EXAMPLE_INDEX_HINT_LABELS[kind])+'</span>').join(' · ')}</p>` : ''}</div>`).join('')}</nav></aside>` : '';
   const content = routeArchivedLessonLinks(prepareStandaloneLessonMarkup(authoredMarkup)
@@ -1045,7 +1048,9 @@ function buildCourseMaterialContents(
   files.push({ path: TRAINING_FILE_INDEX_PATH, contents: renderTrainingFileIndex(directoryEntries, groups !== undefined, supplementalDirectory) });
   files.push({ path: PROMPT_DOCUMENT_INDEX_PATH, contents: renderArchivePromptDocuments(prompts, topics, groups !== undefined) });
   files.push({ path: RUBRIC_WORKSHEET_INDEX_PATH, contents: renderArchiveRubricWorksheetIndex(rubricEvidenceWorksheets, topics, groups !== undefined, rubricPrintWorksheets) });
-  return { files, availability: { ...availability, rubricWorksheetIndex: { path: RUBRIC_WORKSHEET_INDEX_PATH, entries: rubricEvidenceWorksheets.length, scope: 'blank-authored-rubric-evidence' }, trainingFileIndex: { path: TRAINING_FILE_INDEX_PATH, entries: directoryEntries.length, scope: 'authored-training-file-shortcuts' }, promptDocumentIndex: archivePromptDocumentInventory(prompts) } };
+  const authoredExamples = exampleDirectory(topics);
+  files.push({ path: ARCHIVE_EXAMPLE_DIRECTORY_PATH, contents: renderArchiveExampleDirectory(authoredExamples, groups !== undefined) });
+  return { files, availability: { ...availability, rubricWorksheetIndex: { path: RUBRIC_WORKSHEET_INDEX_PATH, entries: rubricEvidenceWorksheets.length, scope: 'blank-authored-rubric-evidence' }, trainingFileIndex: { path: TRAINING_FILE_INDEX_PATH, entries: directoryEntries.length, scope: 'authored-training-file-shortcuts' }, promptDocumentIndex: archivePromptDocumentInventory(prompts), exampleDirectory: archiveExampleDirectoryInventory(authoredExamples) } };
 }
 
 function worksheetSummaryId(lesson: number) {
@@ -1199,6 +1204,7 @@ ${numberIndex ? '<a class="back-link" href="#archive-number-index">ارجع لف
 <p>فكّ ضغط الحزمة أولًا واترك المجلدات في أماكنها. هذه روابط لقراءة الدروس من الملفات المحلية. ما هو مرفق في الحزمة يفتح كملف محلي. إذا ظهر «على الموقع» داخل درس، افتح المسار المذكور من موقع المسار.</p>
 ${includePracticeSheet ? `<aside class="archive-group" aria-label="بداية اختيارية"><a class="back-link" href="${archivePracticeSheet.path}">${archivePracticeSheet.title}</a><p>تمرين قصير على دليل اختبار واحد، مع مساحة للكتابة على الورق.</p></aside>` : ''}
 ${starterLabs.length ? '<aside class="archive-group" aria-label="أول مختبر"><a class="back-link" href="#archive-first-lab">ابدأ بمختبر صغير حسب الأداة المتوفرة</a><p>اختَر تجربة واحدة من المختبرات المرفقة. ما بتحتاج مشروعًا كاملًا للبدء.</p></aside>' : ''}
+<p><a class="back-link" href="./${ARCHIVE_EXAMPLE_DIRECTORY_PATH}">افتح فهرس أمثلة وأقسام الشرح المرفقة</a> للوصول إلى العنوان المطلوب مباشرة داخل الدروس المحلية.</p>
 <p><a class="back-link" href="./${TRAINING_FILE_INDEX_PATH}">افتح اختصار أسماء ملفات التدريب</a> للوصول لاسم ملف محدد بلا فتح الشروحات واحدًا واحدًا.</p>
 <p><a class="back-link" href="./${RUBRIC_WORKSHEET_INDEX_PATH}">افتح فهرس أوراق دليل التقييم المرفقة</a> للوصول للورقة حسب اسمها أو رقم موضوعها.</p>
 <p><a class="back-link" href="./${PROMPT_DOCUMENT_INDEX_PATH}">افتح فهرس وثائق البرومبتات المرفقة</a> لاختيار مدخل أو مخرج حسب الاسم.</p>
@@ -1459,7 +1465,8 @@ export function buildCourseMaterialsExportFiles(
         ...(availability.includedSupplementalExampleSources.length ? [`- مصادر أمثلة إضافية مختارة (${availability.includedSupplementalExampleSources.length}) بجانب الشرح داخل مجلدات examples: ليست ضمن عدد المختبرات الأساسية أو عدد الفهرس الأساسي. تجدها في قسم منفصل في اختصار أسماء ملفات التدريب وفي قائمة التوفر وفي كل شرح؛ الاعتماديات لا ترفق ولا يُشغّل الملف تلقائيًا.`] : []),
         '## من وين تبدأ؟',
         '',
-        '- اختصار أسماء ملفات التدريب في `' + TRAINING_FILE_INDEX_PATH + '`؛ استخدم بحث المتصفح باسم الملف بعد فك الضغط. هذه روابط محلية للملفات المرفقة فقط.',
+        '- فهرس أمثلة وأقسام الشرح في `' + ARCHIVE_EXAMPLE_DIRECTORY_PATH + '`؛ افتحه بعد فك الحزمة كاملة، واستخدم بحث المتصفح بالعناوين أو رقم الموضوع. روابط للدروس المرفقة فقط، لا نتائج تشغيل أو سجلات.',
+      '- اختصار أسماء ملفات التدريب في `' + TRAINING_FILE_INDEX_PATH + '`؛ استخدم بحث المتصفح باسم الملف بعد فك الضغط. هذه روابط محلية للملفات المرفقة فقط.',
         '- فكّ ضغط الحزمة وافتح `index.html` للتنقل بين مجموعات الدروس. داخل الدرس تلاقي روابط للدروس المرفقة قبله وبعده وروابط ترجعك لنفس الدرس أو لمجموعته في الفهرس. تجد `lesson.html` و`learning-summary.md` لكل موضوع داخل `course/topics/<topic-slug>/`.',
         ...(includePracticeSheet ? [`- إذا بدك تبدأ بتطبيق واحد، افتح \`${archivePracticeSheet.path}\`: تمرين قصير قابل للطباعة.`] : []),
         '- افتح مسودات Markdown من الفهرس أو في `resources/project-drafts/`. هي ملفات بداية فارغة من بيانات مشروعك، وليست القوالب المرجعية الأربعة عشر.',
@@ -1563,6 +1570,7 @@ export function buildLearningExportFiles(
       '- بطاقة خطوتي الجاية (فارغة) في `' + COURSE_NEXT_ACTION_RESOURCE.path + '`؛ شرحها في `' + draftReaderPath + '#' + COURSE_NEXT_ACTION_READER_ID + '` وملفها في فهرس أسماء التدريب. لا تستعيد سجلاتك.',
       '- سجل المختبر الفارغ المشترك للتدريب الأساسي والإضافي في ' + localLabLogResource.path + '؛ سجّل المرصود مستقلًا عن دليل مشروعك.',
       '- دليل قراءة مختبرات الإنتاج السبعة: `' + PRODUCTION_SUPPLEMENT_READER_PATH + '`. فيه الكود والمخرجات المتوقعة فقط وفهرس داخلي، بدون سجلاتك أو تخصيصاتك. افتحه بلا شبكة بعد فك الضغط.',
+      '- فهرس أمثلة وأقسام الشرح في `' + ARCHIVE_EXAMPLE_DIRECTORY_PATH + '`؛ افتحه بعد فك الحزمة كاملة، واستخدم بحث المتصفح بالعناوين أو رقم الموضوع. روابط للدروس المرفقة فقط، لا نتائج تشغيل أو سجلات.',
       '- اختصار أسماء ملفات التدريب في `' + TRAINING_FILE_INDEX_PATH + '`؛ فهرس أسماء الملفات المرفقة فقط، بلا سجلات شخصية. استخدم بحث المتصفح بعد فك الضغط.',
       '- فهرس أوراق دليل التقييم الفارغة في `' + RUBRIC_WORKSHEET_INDEX_PATH + '`؛ افتحه بعد فك الضغط لاختيار الورقة حسب اسمها أو رقم الموضوع، بلا سجلات شخصية.',
       '- فهرس مدخلات ومخرجات البرومبتات في `' + PROMPT_DOCUMENT_INDEX_PATH + '`: أسماء الوثائق وروابط النصوص الأصلية المرفقة فقط، دون تخصيصات أو سجلات.',

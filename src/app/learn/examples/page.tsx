@@ -21,7 +21,7 @@ export default function ExampleDirectoryPage(){
       <ExampleFinder entries={entries}/>
       <details className="mt-3 rounded-lg border border-[var(--border-color)] px-3">
         <summary className={'min-h-[44px] cursor-pointer py-2 text-sm font-bold leading-7 '+focus}>شو بيشمل هذا الفهرس؟</summary>
-        <p className="pb-2 text-sm leading-7 text-[var(--text-muted)]">العناوين الموجودة فعلًا في الشرح، مش كل الأدوات التفاعلية أو محاضرات الإنتاج. فتح الرابط ما بيشغّل مثالًا ولا ينزّل ملفًا ولا يحفظ موضع قراءتك. هاي قائمة الموقع الحالية، مش قائمة نسخك المحفوظة أو حزمة قديمة.</p>
+        <p className="pb-2 text-sm leading-7 text-[var(--text-muted)]">العناوين الموجودة فعلًا في الشرح، مش كل الأدوات التفاعلية أو محاضرات الإنتاج. فتح الرابط ما بيشغّل مثالًا ولا ينزّل ملفًا ولا يحفظ موضع قراءتك. هاي قائمة الموقع الحالية، مش قائمة نسخك المحفوظة أو حزمة قديمة. في الحزمة التي تضم الفهرس، افتح <bdi dir="ltr" className="[overflow-wrap:anywhere]"><code>resources/examples.html</code></bdi> بعد فكّها كاملة لاختيار عنوان من الدروس المرفقة فعلًا دون اتصال.</p>
       </details>
       <div className="mt-2 flex flex-wrap gap-1">
         <a href="/learn/training-files" className={action}>فهرس أسماء ملفات التدريب</a>

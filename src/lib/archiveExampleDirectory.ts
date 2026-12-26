@@ -1,0 +1,49 @@
+import {exampleDirectoryKey,exampleDirectoryTopicId,type ExampleDirectoryTopic} from './exampleDirectory';
+
+export const ARCHIVE_EXAMPLE_DIRECTORY_PATH='resources/examples.html';
+const esc=(s:string)=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+
+export function archiveExampleDirectoryInventory(topics:readonly ExampleDirectoryTopic[]){
+  return {path:ARCHIVE_EXAMPLE_DIRECTORY_PATH,topics:topics.length,entries:topics.reduce((sum,topic)=>sum+topic.entries.length,0),scope:'authored-heading-shortcuts' as const};
+}
+
+/** A script-free index of the authored headings in this exact extracted bundle. */
+export function renderArchiveExampleDirectory(topics:readonly ExampleDirectoryTopic[],includeCourseIndex:boolean){
+  const inventory=archiveExampleDirectoryInventory(topics);
+  const end=Math.max(0,...topics.map(topic=>Number(topic.number)));
+  const ranges=Array.from({length:Math.ceil(end/10)},(_,i)=>({
+    id:'examples-range-'+(i*10+1),start:i*10+1,end:Math.min(i*10+10,end),
+    topics:topics.filter(topic=>Number(topic.number)>i*10&&Number(topic.number)<=i*10+10),
+  })).filter(range=>range.topics.length);
+  return `<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>فهرس أمثلة وأقسام الشرح المرفقة</title>
+<style>
+:root{color-scheme:light dark}
+body{font:1rem/1.75 system-ui,sans-serif;margin:0;padding:1rem}main{max-width:64rem;margin:auto}
+h1{font-size:clamp(1.45rem,5vw,2rem);line-height:1.5}h2{font-size:1.2rem}h3{font-size:1rem}
+p,h1,h2,h3,li,a{overflow-wrap:anywhere}
+a{display:inline-flex;box-sizing:border-box;align-items:center;min-block-size:44px;min-inline-size:44px;max-inline-size:100%;padding:.25rem .55rem;overflow-wrap:anywhere}
+:focus-visible,:target{outline:2px solid currentColor;outline-offset:2px}:target{scroll-margin-block-start:.5rem}
+.links{display:flex;flex-wrap:wrap;gap:.5rem}.links a,.range-nav a{border:1px solid GrayText;border-radius:.45rem}
+.range-nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:.4rem;margin-block:1rem}
+.range-nav a{justify-content:center}
+.range{border:1px solid GrayText;border-radius:.6rem;padding:.6rem;margin-block:1rem}
+.topic-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:.65rem}
+.topic{min-inline-size:0;border:1px solid GrayText;border-radius:.45rem;padding:.45rem}.topic h3{margin:.2rem .5rem}
+.topic ul{list-style:none;padding:0;margin:.25rem 0}.topic li+li{border-block-start:1px solid GrayText}.topic li a{display:flex;inline-size:100%}
+.notice{border:1px solid GrayText;padding:.6rem;border-radius:.45rem}
+</style></head><body><main>
+<header><h1>فهرس أمثلة وأقسام الشرح المرفقة</h1>
+<p><bdi dir="ltr">${inventory.entries}</bdi> عنوانًا داخل <bdi dir="ltr">${inventory.topics}</bdi> موضوعًا من الدروس الموجودة فعلًا في هذه الحزمة. افتح العنوان لتنتقل مباشرة إلى مكانه في ملف الدرس المحلي.</p>
+<p class="notice">فك ضغط الحزمة كاملة واترك المجلدات كما هي. استخدم بحث المتصفح (<bdi dir="ltr">Ctrl+F / ⌘+F</bdi> أو «بحث في الصفحة») بعنوان المثال أو الموضوع، أو اختَر نطاق الرقم. لا يحتاج الفهرس إلى اتصال أو JavaScript. هذه روابط للشرح، مش ملفات جديدة أو نتائج تشغيل أو تقييم أو استعادة لسجلاتك. لا تشمل أدوات الموقع التفاعلية أو محاضرات الإنتاج.</p>
+<div class="links">${includeCourseIndex?'<a href="../index.html">ارجع لفهرس مواد المسار</a>':''}<a href="./training-files.html">افتح فهرس أسماء ملفات التدريب</a><a href="./rubric-worksheets.html">افتح فهرس أوراق دليل التقييم</a></div>
+${ranges.length?'<nav id="examples-ranges" class="range-nav" tabindex="-1" aria-label="نطاقات أرقام المواضيع المرفقة">'+ranges.map(range=>'<a href="#'+range.id+'"><bdi dir="ltr">'+range.start+'–'+range.end+'</bdi></a>').join('')+'</nav>':''}
+</header>
+${ranges.length?ranges.map(range=>`<section class="range" aria-labelledby="${range.id}"><h2 id="${range.id}" tabindex="-1">المواضيع <bdi dir="ltr">${range.start}–${range.end}</bdi></h2>
+<div class="topic-grid">${range.topics.map(topic=>`<section class="topic" aria-labelledby="${esc(exampleDirectoryTopicId(topic.slug))}"><h3 id="${esc(exampleDirectoryTopicId(topic.slug))}" tabindex="-1">موضوع <bdi dir="ltr">${esc(topic.number)}</bdi> · <bdi dir="auto">${esc(topic.title)}</bdi></h3>
+<ul>${topic.entries.map(entry=>`<li><a data-archive-authored-example="${esc(exampleDirectoryKey(entry))}" href="../course/topics/${esc(encodeURIComponent(entry.slug))}/lesson.html#${esc(encodeURIComponent(entry.anchor))}" aria-label="${esc('موضوع '+entry.number+': '+entry.label)}"><bdi dir="auto">${esc(entry.label)}</bdi></a></li>`).join('')}</ul></section>`).join('')}</div>
+<a href="#examples-ranges">ارجع لنطاقات الأرقام</a></section>`).join(''):'<p>لا توجد عناوين مؤلفة مرفقة في الدروس الموجودة في هذه الحزمة.</p>'}
+</main></body></html>
+`;
+}

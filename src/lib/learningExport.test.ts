@@ -1799,3 +1799,62 @@ test('supplemental example logs point to the shared blank file even in a partial
     assert.doesNotMatch(html,/data-supplemental-training-log="db-null-exclusion-proof"|data-supplemental-training-log="db-query-count-lab"/);
   }
 });
+
+test('ZIP example directory is a native index of actually included authored heading targets, not learner records',()=>{
+  const topics=getAllTopics();
+  const contents=topics.flatMap(topic=>{const learning=getTopicLearningContent(topic.slug);return learning?[learning]:[];});
+  for(const files of [
+    buildCourseMaterialsExportFiles(snapshot().generatedAt,topics,contents,[],[]),
+    buildLearningExportFiles(snapshot(),topics,contents,[],[]),
+  ]){
+    const path='resources/examples.html';
+    const index=readTextFile(files,path);
+    const expected=topics.flatMap(topic=>authoredHeadingSections(topic.htmlContent).map(([anchor])=>topic.slug+'#'+anchor));
+    const actual=[...index.matchAll(/data-archive-authored-example="([^"]+)" href="\.\.\/course\/topics\/([^/]+)\/lesson\.html#([^"]+)"/g)];
+    assert.deepEqual(actual.map(match=>match[1]),expected);
+    assert.equal(new Set(actual.map(match=>match[1])).size,expected.length);
+    assert.ok(expected.length>=209);
+    assert.equal(files.filter(file=>file.path===path).length,1);
+    const manifest=JSON.parse(readTextFile(files,'resources/availability-manifest.json'));
+    assert.deepEqual(manifest.exampleDirectory,{path,topics:58,entries:expected.length,scope:'authored-heading-shortcuts'});
+    assert.equal(manifest.trainingFileIndex.entries,77);
+    assert.doesNotMatch(index,/<script\b|<form\b|href="https?:|learner-data\/|prompts\/customized\//);
+    assert.equal(index.includes('../index.html'),files.some(file=>file.path==='index.html'));
+    if(files.some(file=>file.path==='index.html'))assert.ok(readTextFile(files,'index.html').includes('./'+path));
+    assert.ok(readTextFile(files,'README.md').includes('resources/examples.html'));
+    assert.ok(readTextFile(files,'resources/training-files.html').includes('href="./examples.html"'));
+    for(const [,key,slug,anchor] of actual){
+      assert.equal(key,slug+'#'+anchor);
+      const html=readTextFile(files,'course/topics/'+slug+'/lesson.html');
+      assert.match(html,new RegExp('<h[34][^>]*id="'+anchor+'"[^>]*tabindex="-1"'));
+      assert.ok(html.includes('href="../../../'+path+'#examples-topic-'+slug+'"'));
+    }
+  }
+});
+
+test('partial and empty ZIP example indexes never infer missing or duplicate authored destinations',()=>{
+  const all=getAllTopics();
+  const first={...all[0],htmlContent:'<h4 id="only-real">Only real</h4><h3 id="duplicate">No</h3><div id="duplicate"></div><p id="not-heading">No</p>'};
+  const last={...all.at(-1)!,htmlContent:'<p id="unindexed">Plain text</p>'};
+  for(const files of [
+    buildCourseMaterialsExportFiles(snapshot().generatedAt,[first,last],[],[],[]),
+    buildLearningExportFiles(snapshot(),[first,last],[],[],[]),
+    buildCourseMaterialsExportFiles(snapshot().generatedAt,[],[],[],[]),
+  ]){
+    const path='resources/examples.html';
+    const index=readTextFile(files,path);
+    const included=files.some(file=>file.path==='course/topics/'+first.slug+'/lesson.html');
+    assert.equal((index.match(/data-archive-authored-example=/g)||[]).length,included?1:0);
+    assert.doesNotMatch(index,/duplicate|not-heading|unindexed|examples-topic-project-portfolio-entry/);
+    const manifest=JSON.parse(readTextFile(files,'resources/availability-manifest.json'));
+    assert.deepEqual(manifest.exampleDirectory,{path,topics:included?1:0,entries:included?1:0,scope:'authored-heading-shortcuts'});
+    if(included){
+      assert.ok(index.includes('../course/topics/'+first.slug+'/lesson.html#only-real'));
+      assert.ok(readTextFile(files,'course/topics/'+first.slug+'/lesson.html').includes('../../../'+path+'#examples-topic-'+first.slug));
+      assert.ok(!readTextFile(files,'course/topics/'+last.slug+'/lesson.html').includes('../../../'+path+'#'));
+    }else{
+      assert.match(index,/لا توجد عناوين مؤلفة مرفقة/);
+      assert.doesNotMatch(index,/#examples-range-/);
+    }
+  }
+});
