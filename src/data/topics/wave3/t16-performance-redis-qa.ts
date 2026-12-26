@@ -460,6 +460,80 @@ print("SQLite fixture only; live availability and latency NOT RUN")</code></pre>
     <!-- reader-example-return:db-null-exclusion-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="db-left-join-filter-proof">
+    <h4 id="db-left-join-filter-proof" class="text-lg font-black">مختبر التقرير: LEFT JOIN موجود، ليش اختفت المعدّات اللي عدد طلباتها صفر؟</h4>
+    <p class="mt-2 leading-7">في تقرير تدريبي لـ BorrowHub، المطلوب صف لكل واحدة من أربع معدات مع عدد طلباتها المعلّقة فقط، حتى المعدّات بلا طلب معلّق. هذه قاعدة التقرير في المثال، مش قاعدة توفر المعدات. كل المعدات والطلبات في قاعدة SQLite اصطناعية كاملة للتمرين فقط.</p>
+    <ul class="mt-3 grid gap-2 text-sm leading-7 sm:grid-cols-2 list-none">
+      <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>المعدّة 1:</strong> طلبان معلّقان وطلب مقبول.</li>
+      <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>المعدّة 2:</strong> طلب مغلق فقط.</li>
+      <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>المعدّة 3:</strong> لا طلبات مرتبطة.</li>
+      <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>المعدّة 4:</strong> طلب معلّق واحد.</li>
+    </ul>
+    <p class="mt-2 leading-7"><strong>توقّع قبل التشغيل:</strong> ما معرّفات الصفوف والأعداد إذا وضعنا شرط الحالة في <bdi dir="ltr"><code>WHERE</code></bdi>؟ وهل إضافة <bdi dir="ltr"><code>OR r.id IS NULL</code></bdi> تكفي؟ في الربط الذي يحفظ الصفوف اليسرى، ما الفرق بين عدّ الصفوف الناتجة وعدّ معرّف الطلب غير الفارغ؟</p>
+    <p class="mt-2 leading-7">انسخ المقطع إلى ملف تدريبي جديد <bdi dir="ltr"><code>outer_join_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python outer_join_lab.py</code></bdi> (Python 3.11+، بدون <code dir="ltr">-O</code>). لا يستعمل خادمًا أو بيانات مشروعك.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / SQLite · outer_join_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر شرط الربط الخارجي">نسخ</button></div>
+      <pre class="code-content"><code>import sqlite3
+from contextlib import closing
+
+fixture = [
+    (101, 1, "pending"), (102, 1, "pending"),
+    (103, 1, "approved"), (201, 2, "closed"),
+    (401, 4, "pending"),
+]
+
+with closing(sqlite3.connect(":memory:")) as db:
+    db.execute("PRAGMA foreign_keys = ON")
+    db.execute("CREATE TABLE equipment (id INTEGER PRIMARY KEY)")
+    db.execute("CREATE TABLE requests (id INTEGER PRIMARY KEY, "
+               "equipment_id INTEGER NOT NULL REFERENCES equipment(id), "
+               "state TEXT NOT NULL)")
+    db.executemany("INSERT INTO equipment VALUES (?)",
+                   [(1,), (2,), (3,), (4,)])
+    db.executemany("INSERT INTO requests VALUES (?, ?, ?)", fixture)
+
+    select = "SELECT e.id, COUNT(r.id) FROM equipment e "
+    join = "LEFT JOIN requests r ON r.equipment_id=e.id "
+    group = " GROUP BY e.id ORDER BY e.id"
+    where_filter = select + join + "WHERE r.state='pending'" + group
+    where_or_null = (select + join +
+                     "WHERE r.state='pending' OR r.id IS NULL" + group)
+    on_filter = select + join + "AND r.state='pending'" + group
+    count_star = on_filter.replace("COUNT(r.id)", "COUNT(*)")
+
+    def check(label, sql, expected):
+        actual = db.execute(sql).fetchall()
+        assert actual == expected, (label, actual, expected)
+        print(label + ":", actual)
+
+    check("WHERE", where_filter, [(1, 2), (4, 1)])
+    check("WHERE OR NULL", where_or_null, [(1, 2), (3, 0), (4, 1)])
+    check("ON COUNT(id)", on_filter, [(1, 2), (2, 0), (3, 0), (4, 1)])
+    check("ON COUNT(*)", count_star, [(1, 2), (2, 1), (3, 1), (4, 1)])
+
+    # Only the synthetic input changes; the intended output shape stays.
+    db.execute("UPDATE requests SET state='closed' WHERE state='pending'")
+    check("all closed", on_filter, [(1, 0), (2, 0), (3, 0), (4, 0)])
+    db.execute("UPDATE requests SET state='pending' WHERE id=201")
+    check("one pending for item 2", on_filter, [(1, 0), (2, 1), (3, 0), (4, 0)])
+
+print("SQLite fixture only; availability and performance NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف النتائج: هل رجعت الأربع معدات؟</summary>
+      <ol class="mt-3 grid gap-2 text-sm leading-7 list-none">
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>الفلترة في WHERE:</strong> تظهر 1 و4 فقط. الصف الناتج للمعدّة 3 يحمل NULL فأصبح الشرط غير محقق، وصف المعدّة 2 يحمل closed فلا يمر أيضًا.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>WHERE OR NULL:</strong> تعود 3 بعد إضافة شرط NULL، لكن المعدّة 2 تظل غائبة. كانت لها مطابقة لطلب مغلق أثناء الربط؛ لذلك لم يُنشئ الربط صفًا فارغًا بديلًا لها.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>شرط الحالة داخل ON:</strong> يحصر الطلبات المطابقة بالمعلّقة قبل أن يولّد LEFT JOIN الصفوف الفارغة. النتيجة المطلوبة المرتبة: <bdi dir="ltr">[(1, 2), (2, 0), (3, 0), (4, 1)]</bdi>.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>COUNT(*) ليس الحل:</strong> يعدّ صف الربط الفارغ نفسه، فيعطي 1 للمعدّتين 2 و3. عدّ <bdi dir="ltr"><code>COUNT(r.id)</code></bdi> يتجاهل NULL؛ معرّف الطلب الحقيقي لا يقبل NULL.</li>
+      </ol>
+      <p class="mt-3 leading-7">عند إغلاق جميع المعلّقات، يجب أن تظهر الأربع معدات بأصفار. وبعد إعادة طلب المعدّة 2 إلى pending في البيانات التدريبية، يجب أن يظهر عددها 1 فقط. لا تكفي مقارنة المجموع: تحقّق من المعرّفات والأعداد بالترتيب. ليست كل شروط WHERE خطأ؛ اختيار مكان الشرط يعتمد على ما يجب أن يحتويه التقرير.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> في <bdi dir="ltr"><code>docs/DATABASE_PERFORMANCE_REPORT.md</code></bdi> سجّل قاعدة الصفوف المطلوبة، عينة تتضمن معدّة بلا طلب وأخرى لها طلب غير مطابق، والنتيجة المتوقعة والمرصودة لكل معرّف. جرّب تغيير عبارة العدّ إلى COUNT(*) وتحقق أن التأكيد يرفضها. النتائج أعلاه توقع لهذه العينة؛ سجّل «لم يُنفّذ» إذا لم تختبر فعليًا. لا قياس أداء أو PostgreSQL أو توفر حقيقي؛ صحة الأعداد أولًا ثم قياس الأداء منفصلًا.</p>
+    <a href="#db-join-aggregate-proof" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">راجع مثال تضاعف الصفوف عند الربط</a>
+    <!-- reader-example-return:db-left-join-filter-proof -->
+  </section>
+
   <div class="content-block mt-8">
     <h3>4. افحص التزامن فقط عندما يظهر الاختناق تحت حمل ممثل</h3>
     <p>ارفع عدد الطلبات المتزامنة تدريجيًا حتى الحمل المتوقع الموثق، وراقب p95 ومعدل الأخطاء وانتظار حوض الاتصالات واستهلاك قاعدة البيانات والانتظار على الأقفال. زيادة الاتصالات لا تصلح تلقائيًا بطء SQL، وقد تزيد ضغط قاعدة البيانات. إذا لم يظهر اختناق قابل للتكرار عند الحمل المتوقع، سجّل القياس واترك الإعداد كما هو.</p>
@@ -999,7 +1073,7 @@ export const t16Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist'],
     diagramCount: 0,
     promptCount: 0,
-    codeSnippetCount: 5,
+    codeSnippetCount: 6,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic47DatabasePerformanceHtml),
     htmlContent: topic47DatabasePerformanceHtml,
