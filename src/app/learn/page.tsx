@@ -37,6 +37,7 @@ import { LEARN_EXAMPLE_DIRECTORY_LINK_ID, EXAMPLE_DIRECTORY_PATH, exampleDirecto
 
 import {frameworkPracticeExamples,FRAMEWORK_PRACTICE_ID,FRAMEWORK_PRACTICE_LINK} from '@/src/lib/frameworkPracticeExamples';
 import {postgresPracticeExamples,POSTGRES_PRACTICE_ID,POSTGRES_PRACTICE_LINK} from '@/src/lib/postgresPracticeExamples';
+import {browserPracticeExamples,BROWSER_PRACTICE_CANDIDATES,BROWSER_PRACTICE_ID,BROWSER_PRACTICE_LINK} from '@/src/lib/browserPracticeExamples';
 
 export const metadata = coursePageMetadata(
   'مسار التعلم الشامل',
@@ -83,6 +84,7 @@ export default function LearnOverviewPage() {
   const runtimeGroups = localLabRuntimeGroups(localLabs);
   const frameworkPracticeCount=frameworkPracticeExamples(exampleDirectory(topics.filter(topic=>['django-backend','fastapi-backend','services-selectors'].includes(topic.slug)))).length;
   const postgresPracticeCount=postgresPracticeExamples(exampleDirectory(topics.filter(topic=>['relational-erd-design','postgresql-database-setup','services-selectors'].includes(topic.slug)))).length;
+  const browserPracticeCount=browserPracticeExamples(exampleDirectory(topics.filter(topic=>BROWSER_PRACTICE_CANDIDATES.some(candidate=>candidate.slug===topic.slug)))).length;
   const labFiles = standaloneLabAvailability(topics);
   const availableFiles = localLabs.filter(lab => labFiles.get(lab.slug)?.anchor === lab.anchor).length;
   const sourcePacks = new Map<string, NonNullable<ReturnType<typeof buildLabSourcePack>>>(topics.flatMap(topic => { const pack = buildLabSourcePack(topic.slug, topic.htmlContent); return pack ? [[topic.slug, pack] as const] : []; }));
@@ -336,6 +338,10 @@ export default function LearnOverviewPage() {
             {group.id==='node'&&postgresPracticeCount>0&&<div className="mt-3 rounded-lg border border-[var(--border-color)] p-2 text-xs leading-6 text-[var(--text-muted)]">
               <p>{postgresPracticeCount} تجارب PostgreSQL إضافية عبر PGlite، تحتاج Node.js 24 وحزمة npm منفصلة؛ لا تحتاج خادمًا أو اتصالًا بقاعدة مشروع. انسخ الكود من شرحها، لا تزيد عدّاد المختبرات الأساسية.</p>
               <a href={EXAMPLE_DIRECTORY_PATH+'#'+POSTGRES_PRACTICE_ID} className="inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">{POSTGRES_PRACTICE_LINK}</a>
+            </div>}
+            {group.id==='browser'&&browserPracticeCount>0&&<div className="mt-3 rounded-lg border border-[var(--border-color)] p-2 text-xs leading-6 text-[var(--text-muted)]">
+              <p>{browserPracticeCount} تجربة إضافية عن التركيز والحقول والتحديد وعرض التصميم. انسخ الكود من الشرح؛ هذه ليست ملفات تنزيل مستقلة ولا تزيد عدّاد المختبرات الأساسية.</p>
+              <a href={EXAMPLE_DIRECTORY_PATH+'#'+BROWSER_PRACTICE_ID} className="inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">{BROWSER_PRACTICE_LINK}</a>
             </div>}
             <a href="#learn-local-labs" className="mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-xs font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لاختيار البيئة</a>
           </section>)}

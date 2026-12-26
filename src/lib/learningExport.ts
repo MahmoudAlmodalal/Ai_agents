@@ -7,6 +7,7 @@ import { ARCHIVE_EXAMPLE_DIRECTORY_PATH, archiveExampleDirectoryInventory, rende
 import { exampleDirectory, exampleDirectoryTopicId } from './exampleDirectory';
 import { frameworkPracticeExamples, FRAMEWORK_PRACTICE_ID, FRAMEWORK_PRACTICE_LINK } from './frameworkPracticeExamples';
 import { postgresPracticeExamples, POSTGRES_PRACTICE_ID, POSTGRES_PRACTICE_LINK } from './postgresPracticeExamples';
+import { browserPracticeExamples, BROWSER_PRACTICE_CANDIDATES, BROWSER_PRACTICE_ID, BROWSER_PRACTICE_LINK } from './browserPracticeExamples';
 import { PROMPT_DOCUMENT_INDEX_PATH, archivePromptDocumentInventory, promptDocumentGroupId, renderArchivePromptDocuments } from './archivePromptDocuments';
 import { topicPromptRelations, type TopicPromptFileReference } from './topicPromptRelations';
 import { promptInputDestination } from '@/src/data/promptInputRoutes';
@@ -1107,6 +1108,7 @@ function courseArchiveIndex(groups: CourseArchiveGroup[], includePracticeSheet: 
   const runtimeGroups = localLabRuntimeGroups(labs);
   const frameworkPracticeCount=frameworkPracticeExamples(exampleDirectory(groups.flatMap(group=>group.topics).filter(topic=>['django-backend','services-selectors','fastapi-backend'].includes(topic.slug)))).length;
   const postgresPracticeCount=postgresPracticeExamples(exampleDirectory(groups.flatMap(group=>group.topics).filter(topic=>['relational-erd-design','postgresql-database-setup','services-selectors'].includes(topic.slug)))).length;
+  const browserPracticeCount=browserPracticeExamples(exampleDirectory(groups.flatMap(group=>group.topics).filter(topic=>BROWSER_PRACTICE_CANDIDATES.some(candidate=>candidate.slug===topic.slug)))).length;
   const starterLabs = localLabStarterOptions(labs);
   const startingQuestions = localLabStartingQuestions(labs);
   const questionGroups = localLabQuestionGroups(startingQuestions);
@@ -1216,6 +1218,7 @@ ${numberIndex ? '<a class="back-link" href="#archive-number-index">ارجع لف
 ${includePracticeSheet ? `<aside class="archive-group" aria-label="بداية اختيارية"><a class="back-link" href="${archivePracticeSheet.path}">${archivePracticeSheet.title}</a><p>تمرين قصير على دليل اختبار واحد، مع مساحة للكتابة على الورق.</p></aside>` : ''}
 ${starterLabs.length ? '<aside class="archive-group" aria-label="أول مختبر"><a class="back-link" href="#archive-first-lab">ابدأ بمختبر صغير حسب الأداة المتوفرة</a><p>اختَر تجربة واحدة من المختبرات المرفقة. ما بتحتاج مشروعًا كاملًا للبدء.</p></aside>' : ''}
 <p><a class="back-link" href="./${ARCHIVE_EXAMPLE_DIRECTORY_PATH}">افتح فهرس أمثلة وأقسام الشرح المرفقة</a> للوصول إلى العنوان المطلوب مباشرة داخل الدروس المحلية.</p>
+${browserPracticeCount?`<p><a id="archive-browser-practice-entry" class="back-link" href="./${ARCHIVE_EXAMPLE_DIRECTORY_PATH}#${BROWSER_PRACTICE_ID}">${escapeHtmlText(BROWSER_PRACTICE_LINK)}</a> · ${browserPracticeCount} تجربة HTML للنسخ من الشرح، وليست ملفات تنزيل مستقلة.</p>`:''}
 <p><a class="back-link" href="./${TRAINING_FILE_INDEX_PATH}">افتح اختصار أسماء ملفات التدريب</a> للوصول لاسم ملف محدد بلا فتح الشروحات واحدًا واحدًا.</p>
 <p><a class="back-link" href="./${RUBRIC_WORKSHEET_INDEX_PATH}">افتح فهرس أوراق دليل التقييم المرفقة</a> للوصول للورقة حسب اسمها أو رقم موضوعها.</p>
 <p><a class="back-link" href="./${PROMPT_DOCUMENT_INDEX_PATH}">افتح فهرس وثائق البرومبتات المرفقة</a> لاختيار مدخل أو مخرج حسب الاسم.</p>
@@ -1397,6 +1400,7 @@ ${sourcePacks.has(lab.slug) ? (() => {
 </li>`).join('')}</ul>
  ${group.id==='framework'&&frameworkPracticeCount?`<p>${frameworkPracticeCount} تجارب إضافية من الشرح؛ لا تزيد عدد ملفات المختبرات المرفقة.</p><a class="back-link" href="./${ARCHIVE_EXAMPLE_DIRECTORY_PATH}#${FRAMEWORK_PRACTICE_ID}">${escapeHtmlText(FRAMEWORK_PRACTICE_LINK)}</a>`:''}
  ${group.id==='node'&&postgresPracticeCount?`<p>${postgresPracticeCount} تجارب PostgreSQL مضمّنة تحتاج Node.js 24 وPGlite؛ انسخ الكود من الشرح ولا تزيد عدّاد ملفات المختبرات المرفقة.</p><a class="back-link" href="./${ARCHIVE_EXAMPLE_DIRECTORY_PATH}#${POSTGRES_PRACTICE_ID}">${escapeHtmlText(POSTGRES_PRACTICE_LINK)}</a>`:''}
+ ${group.id==='browser'&&browserPracticeCount?`<p>${browserPracticeCount} تجربة HTML إضافية؛ انسخ الكود من الشرح ولا تزيد عدّاد ملفات المختبرات المرفقة.</p><a class="back-link" href="./${ARCHIVE_EXAMPLE_DIRECTORY_PATH}#${BROWSER_PRACTICE_ID}">${escapeHtmlText(BROWSER_PRACTICE_LINK)}</a>`:''}
 <a class="back-link" href="#archive-local-labs">ارجع لاختيار البيئة</a>
 </section>`).join('')}
 <aside aria-labelledby="archive-lab-log-title">

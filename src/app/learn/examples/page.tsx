@@ -6,6 +6,7 @@ import {ExampleFinder} from './ExampleFinder';
 import {READER_ANCHORS} from '@/src/lib/readerAnchors';
 import {frameworkPracticeExamples,FRAMEWORK_PRACTICE_ID,FRAMEWORK_PRACTICE_TITLE,FRAMEWORK_PRACTICE_SCOPE,FRAMEWORK_PRACTICE_LINK} from '@/src/lib/frameworkPracticeExamples';
 import {postgresPracticeExamples,POSTGRES_PRACTICE_ID,POSTGRES_PRACTICE_TITLE,POSTGRES_PRACTICE_SCOPE,POSTGRES_PRACTICE_LINK} from '@/src/lib/postgresPracticeExamples';
+import {browserPracticeExamples,BROWSER_PRACTICE_ID,BROWSER_PRACTICE_TITLE,BROWSER_PRACTICE_SCOPE,BROWSER_PRACTICE_LINK} from '@/src/lib/browserPracticeExamples';
 
 export const metadata=coursePageMetadata('فهرس أمثلة وأقسام الشرح','ابحث بعناوين الأمثلة والأقسام المشروحة، وافتح عنوانها مباشرة داخل الموضوع الأساسي.');
 const focus='focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
@@ -17,6 +18,7 @@ export default function ExampleDirectoryPage(){
   const practiceGroups=[
     {kind:'framework',id:FRAMEWORK_PRACTICE_ID,title:FRAMEWORK_PRACTICE_TITLE,scope:FRAMEWORK_PRACTICE_SCOPE,link:FRAMEWORK_PRACTICE_LINK,items:frameworkPracticeExamples(topics),returnHref:'/learn#learn-lab-runtime-framework',returnLabel:'ارجع لفحص بيئة Python frameworks'},
     {kind:'postgres',id:POSTGRES_PRACTICE_ID,title:POSTGRES_PRACTICE_TITLE,scope:POSTGRES_PRACTICE_SCOPE,link:POSTGRES_PRACTICE_LINK,items:postgresPracticeExamples(topics),returnHref:'/learn#learn-lab-runtime-node',returnLabel:'ارجع لفحص بيئة Node.js'},
+    {kind:'browser',id:BROWSER_PRACTICE_ID,title:BROWSER_PRACTICE_TITLE,scope:BROWSER_PRACTICE_SCOPE,link:BROWSER_PRACTICE_LINK,items:browserPracticeExamples(topics),returnHref:'/learn#learn-lab-runtime-browser',returnLabel:'ارجع لفحص بيئة المتصفح'},
   ].filter(group=>group.items.length>0);
   const lastNumber=Math.max(0,...topics.map(topic=>Number(topic.number)));
   const ranges=Array.from({length:Math.ceil(lastNumber/10)},(_,i)=>({start:i*10+1,end:Math.min(i*10+10,lastNumber),id:'examples-range-'+(i*10+1),topics:topics.filter(topic=>Number(topic.number)>i*10&&Number(topic.number)<=i*10+10)})).filter(range=>range.topics.length);
@@ -46,7 +48,7 @@ export default function ExampleDirectoryPage(){
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         {group.items.map(item=><div key={item.anchor} className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
           <p className="text-xs font-bold text-[var(--text-muted)]"><bdi dir="ltr">{item.runtime}</bdi> · الموضوع <bdi dir="ltr">{item.entry.number}</bdi></p>
-          <a data-framework-practice={group.kind==='framework'?item.slug+'#'+item.anchor:undefined} data-postgres-practice={group.kind==='postgres'?item.slug+'#'+item.anchor:undefined} href={exampleDirectoryHref(item.entry)} className={action+' flex min-w-0 [overflow-wrap:anywhere]'}><span className="min-w-0"><BidiText text={item.question}/></span></a>
+          <a data-framework-practice={group.kind==='framework'?item.slug+'#'+item.anchor:undefined} data-postgres-practice={group.kind==='postgres'?item.slug+'#'+item.anchor:undefined} data-browser-practice={group.kind==='browser'?item.slug+'#'+item.anchor:undefined} href={exampleDirectoryHref(item.entry)} className={action+' flex min-w-0 [overflow-wrap:anywhere]'}><span className="min-w-0"><BidiText text={item.question}/></span></a>
           <p className="text-xs leading-6 text-[var(--text-muted)]">انسخ الكود باسم <bdi dir="ltr" className="block font-mono [overflow-wrap:anywhere]">{item.filename}</bdi>{item.limit}</p>
         </div>)}
       </div>
