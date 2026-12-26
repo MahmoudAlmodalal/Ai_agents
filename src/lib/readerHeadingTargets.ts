@@ -1,6 +1,7 @@
 // Full-reader HTML generation is separate from the client-side reading-place
 // module. The local-lab catalog is needed here, not by the browser's storage UI.
 import { supplementalExampleSources, supplementalExampleSetup, supplementalExampleLinkId, supplementalExampleIndexId } from '@/src/data/supplementalExampleSources';
+import { exampleNeighborNavigation } from './exampleNeighborNavigation';
 import { trainingFileEntryId } from './trainingFileIndex';
 import { supplementalExampleSourcePath } from '@/src/data/supplementalExampleSources';
 import { QUANTITY_LAB_EVIDENCE } from '@/src/data/quantityLabEvidence';
@@ -80,6 +81,7 @@ export function withReaderHeadingTargets(html: string, sections: readonly Reader
     headings = headings.replace(heading, (_, original: string) => original + guide);
   }
   const supplemental = new Set(includeRubricLink ? supplementaryExampleEvidenceIds(html, sections, lessonLab?.anchor) : []);
+  const exampleNeighbors = exampleNeighborNavigation(html, sections, 'reader');
   // Preview uses the original HTML: comments stay invisible when the index isn't present.
   return headings.replace(/<!-- reader-example-return:([a-z][a-z0-9_-]*) -->/g, (slot, id: string) => {
     if (!targets.has(id)) return slot;
@@ -108,6 +110,6 @@ export function withReaderHeadingTargets(html: string, sections: readonly Reader
     const supplementalLink = supplemental.has(id) ? '<div data-supplemental-example-evidence="' + id + '" class="mt-2 rounded-lg border border-[var(--border-color)] p-2">' +
       '<p class="text-sm leading-7 text-[var(--text-muted)]">بعد المثال: جرّب الفكرة على مخرج مشروعك الفعلي. نتيجة التدريب أو قراءة المثال ليست دليل تنفيذ ولا حكم تقييم. سجّل ما شاهدته أو «لم يُنفّذ».</p>' +
       '<a class="' + action + '" href="#' + READER_ANCHORS.rubric + '">افتح معايير مشروعك وورقة الدليل الفارغة</a></div>' : '';
-    return '<div class="no-print mt-2">' + returnLink + labLinks + supplementalLink + '</div>';
+    return '<div class="no-print mt-2">' + returnLink + labLinks + supplementalLink + (exampleNeighbors.get(id) ?? '') + '</div>';
   });
 }

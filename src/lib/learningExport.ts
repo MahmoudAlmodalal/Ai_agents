@@ -22,6 +22,7 @@ import { AGENT_TASK_PRINT_FILENAME, renderAgentTaskPrintSheet } from './agentTas
 import { getAllProposedGroups } from '@/src/lib/educationalRoadmap';
 import { prepareStandaloneLessonMarkup, standaloneLessonCss } from '@/src/lib/standaloneLessonPresentation';
 import { supplementalExampleSources, supplementalExampleSourcePath, supplementalExampleSetup } from '@/src/data/supplementalExampleSources';
+import { exampleNeighborNavigation } from './exampleNeighborNavigation';
 import { authoredHeadingSections, focusReaderHeadings, supplementaryExampleEvidenceIds } from '@/src/lib/readerPlace';
 import { normalizeTopicNumber } from '@/src/utils/searchUtils';
 import { AUTHORED_PROJECT_DRAFTS, PROJECT_TEST_RESULTS_DRAFT } from '@/src/data/projectStarterDrafts';
@@ -255,6 +256,7 @@ function standaloneLesson(topic: TopicItem, included: ReadonlyMap<string, TopicI
   // interactive widgets (such as the React search simulation) are excluded.
   const exampleSections = authoredHeadingSections(topic.htmlContent);
   const exampleIds = new Set(exampleSections.map(([id]) => id));
+  const exampleNeighbors = exampleNeighborNavigation(topic.htmlContent, exampleSections, 'archive');
   const hasLabEvidence = Boolean(lab && exampleIds.has(lab.anchor) && topic.htmlContent.includes(`<!-- reader-example-return:${lab.anchor} -->`));
   const supplementalEvidence = new Set(rubricWorksheet ? supplementaryExampleEvidenceIds(topic.htmlContent, exampleSections, lab?.anchor) : []);
   const entryId = (id: string) => `archive-example-link-${id}`;
@@ -338,11 +340,11 @@ function standaloneLesson(topic: TopicItem, included: ReadonlyMap<string, TopicI
       ? renderQuantityEvidence('archive', Boolean(rubricWorksheet)) : '';
     const rubricLink = rubricWorksheet ? '<aside aria-label="من المختبر لمعايير الدرس"><p>سجل المختبر يخص التجربة فقط. اربط دليل مشروعك الفعلي بمعايير ورقة الدرس الفارغة؛ لا تحسب نجاح المختبر حكمًا على مشروعك.</p><nav class="archive-adjacent" aria-label="الانتقال لورقة الدليل"><a href="#archive-rubric-worksheet">افتح ورقة دليل هذا الدرس</a></nav></aside>' : '';
     authoredMarkup = authoredMarkup.replace(`<!-- reader-example-return:${lab.anchor} -->`,
-      `<div id="archive-lab-evidence" tabindex="-1" role="group" aria-label="بعد المختبر: سجّل الدليل وراجع المعايير"><p>${escapeHtmlText(LOCAL_LAB_AFTER_RUN_GUIDE)}</p><nav class="archive-adjacent archive-group-return" aria-label="سجل المختبر والفهرس"><a href="../../../${localLabLogResource.path}">افتح سجل المختبر الفارغ المرفق</a>${directoryReturn}<a href="#archive-local-lab-jump">ارجع لاختصار المختبر أعلى الدرس</a></nav><aside aria-label="خطوتك في مشروعك بعد التدريب"><strong>خطوتك في مشروعك بعد التدريب</strong><p>${escapeHtmlText(lab.projectNext)}</p><p>مخرج الدرس المرتبط: <bdi dir="auto"><code>${escapeHtmlText(lab.projectOutput)}</code></bdi>. مخرج تجهّزه أنت؛ التجربة بالمختبر ليست دليل تنفيذ. إذا لم تُنفّذ الفحص سجّل ذلك.</p><nav class="archive-adjacent"><a href="./learning-summary.md">اقرأ مخرجات وخطوات الدرس من الملخص المرفق</a></nav></aside>${rubricLink}${agentReview}${referenceRun}</div>${exampleIds.has(lab.anchor) ? returnToExample(lab.anchor) : ''}`);
+      `<div id="archive-lab-evidence" tabindex="-1" role="group" aria-label="بعد المختبر: سجّل الدليل وراجع المعايير"><p>${escapeHtmlText(LOCAL_LAB_AFTER_RUN_GUIDE)}</p><nav class="archive-adjacent archive-group-return" aria-label="سجل المختبر والفهرس"><a href="../../../${localLabLogResource.path}">افتح سجل المختبر الفارغ المرفق</a>${directoryReturn}<a href="#archive-local-lab-jump">ارجع لاختصار المختبر أعلى الدرس</a></nav><aside aria-label="خطوتك في مشروعك بعد التدريب"><strong>خطوتك في مشروعك بعد التدريب</strong><p>${escapeHtmlText(lab.projectNext)}</p><p>مخرج الدرس المرتبط: <bdi dir="auto"><code>${escapeHtmlText(lab.projectOutput)}</code></bdi>. مخرج تجهّزه أنت؛ التجربة بالمختبر ليست دليل تنفيذ. إذا لم تُنفّذ الفحص سجّل ذلك.</p><nav class="archive-adjacent"><a href="./learning-summary.md">اقرأ مخرجات وخطوات الدرس من الملخص المرفق</a></nav></aside>${rubricLink}${agentReview}${referenceRun}</div>${exampleIds.has(lab.anchor) ? returnToExample(lab.anchor) + (exampleNeighbors.get(lab.anchor) ?? '') : ''}`);
   }
   authoredMarkup = authoredMarkup.replace(/<!-- reader-example-return:([a-z][a-z0-9_-]*) -->/g,
     (slot, id: string) => exampleIds.has(id) ? returnToExample(id) + (supplementalEvidence.has(id)
-      ? '<aside data-supplemental-example-evidence="' + escapeHtmlAttribute(id) + '"><p>بعد المثال: جرّب الفكرة على مخرج مشروعك الفعلي. نتيجة التدريب أو قراءة المثال ليست دليل تنفيذ ولا حكم تقييم. سجّل ما شاهدته أو «لم يُنفّذ».</p><nav class="archive-adjacent" aria-label="الانتقال لورقة الدليل"><a href="#archive-rubric-worksheet">افتح معايير مشروعك وورقة الدليل الفارغة</a></nav></aside>' : '') : slot);
+      ? '<aside data-supplemental-example-evidence="' + escapeHtmlAttribute(id) + '"><p>بعد المثال: جرّب الفكرة على مخرج مشروعك الفعلي. نتيجة التدريب أو قراءة المثال ليست دليل تنفيذ ولا حكم تقييم. سجّل ما شاهدته أو «لم يُنفّذ».</p><nav class="archive-adjacent" aria-label="الانتقال لورقة الدليل"><a href="#archive-rubric-worksheet">افتح معايير مشروعك وورقة الدليل الفارغة</a></nav></aside>' : '') + (exampleNeighbors.get(id) ?? '') : slot);
   // Authored example sources are separate from the three application perspectives.
   // Replace only our exact native URLs with matching files shipped in this archive.
   if (topic.slug === MERMAID_MEANING_TOPIC) {

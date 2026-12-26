@@ -1728,3 +1728,26 @@ test('selected supplementary sources ship exact bytes and links in both archives
     assert.doesNotMatch(readTextFile(files,TRAINING_FILE_INDEX_PATH),/data-supplemental-training-path=|id="supplemental-example-sources"/);
   }
 });
+
+test('example adjacency in both archives follows actual opted-in authored headings and omits a removed target',async()=>{
+  const {navigableExampleSections}=await import('./exampleNeighborNavigation');
+  const topic=getAllTopics().find(item=>item.slug==='database-performance-engineering')!;
+  const omitted='db-null-exclusion-proof';
+  const partial={...topic,htmlContent:topic.htmlContent.replace('<!-- reader-example-return:'+omitted+' -->','')};
+  const expected=navigableExampleSections(partial.htmlContent,authoredHeadingSections(partial.htmlContent));
+  assert.equal(expected.length,5);
+  for(const files of [
+    buildCourseMaterialsExportFiles(snapshot().generatedAt,[partial],[],[],[]),
+    buildLearningExportFiles(snapshot(),[partial],[],[],[]),
+  ]){
+    const html=readTextFile(files,'course/topics/'+topic.slug+'/lesson.html');
+    const navs=[...html.matchAll(/<nav\b[^>]*data-example-neighbors="([^"]+)"[^>]*>([\s\S]*?)<\/nav>/g)];
+    assert.deepEqual(navs.map(match=>match[1]),expected.map(([id])=>id));
+    for(const [position,match] of navs.entries()){
+      const actual=[...match[2].matchAll(/data-example-direction="(prev|next)" href="#([^"]+)"/g)].map(m=>[m[1],m[2]]);
+      const adjacent=[...(expected[position-1]?[['prev',expected[position-1][0]]]:[]),...(expected[position+1]?[['next',expected[position+1][0]]]:[])];
+      assert.deepEqual(actual,adjacent);
+      assert.ok(!match[2].includes('href="#'+omitted+'"'));
+    }
+  }
+});
