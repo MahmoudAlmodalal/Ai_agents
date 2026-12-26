@@ -3931,6 +3931,90 @@ test.describe('production offline bundles', () => {
     expect(await fresh.evaluate(() => localStorage.getItem('engineering_guide_bookmarks'))).toBe(bookmark);
   });
 
+  test('single remove preflight refuses a silently switched offline bundle and an unreadable index before any purge', async ({ page, context }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await openTopic(page);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    const before = (await activeBundle(page))!;
+    await page.getByRole('button', { name: 'تحديث النسخة المحفوظة', exact: true }).press('Enter');
+    await expect(page.getByRole('button', { name: 'إزالة النسخة المحفوظة بدون إنترنت', exact: true })).toBeVisible({ timeout: 45000 });
+    const after = (await activeBundle(page))!;
+    expect(after.pointer.bundleId).not.toBe(before.pointer.bundleId);
+    await page.evaluate(() => localStorage.setItem('engineering_guide_bookmarks', JSON.stringify(['user-flow-modeling'])));
+    const other = await context.newPage();
+    await other.goto('/learn');
+    await page.goto('/saved');
+    const card = page.locator('#saved-lesson-'+TOPIC_SLUG).locator('xpath=ancestor::article');
+    const opener = card.getByRole('button',{name:/^إزالة موضوع/});
+    const dialog = page.getByRole('dialog',{name:'إزالة النسخة المحفوظة لهذا الدرس؟'});
+    const confirm = dialog.getByRole('button',{name:'إزالة نسخة هذا الدرس'});
+    const cancel = dialog.getByRole('button',{name:'إلغاء',exact:true});
+    await page.evaluate(() => {
+      Reflect.set(window,'savedRemovePurges',0);
+      const original=ServiceWorker.prototype.postMessage;
+      ServiceWorker.prototype.postMessage = function(message,...args:unknown[]){
+        if (message?.type==='PURGE_TOPIC_CACHE') Reflect.set(window,'savedRemovePurges',Reflect.get(window,'savedRemovePurges')+1);
+        return Reflect.apply(original,this,[message,...args]);
+      };
+    });
+    const purges = () => page.evaluate(()=>Reflect.get(window,'savedRemovePurges'));
+    await opener.press('Enter');
+    await expect(confirm).toBeEnabled();
+    // Simulated external pointer replacement, deliberately without change
+    // notifications. Both complete bundles are genuine saved fixtures.
+    await other.evaluate(async ({slug,pointer})=>{
+      const index=await caches.open('ai-agents-topic-index-v2');
+      await index.put(new URL('/__ai_agents_offline_v2__/topics/'+slug,location.origin).href,
+        new Response(JSON.stringify(pointer),{headers:{'Content-Type':'application/json'}}));
+    },{slug:TOPIC_SLUG,pointer:before.pointer});
+    await expect(confirm).toBeEnabled();
+    await confirm.press('Enter');
+    await expect(dialog.getByRole('alert')).toContainText('تغيّرت النسخة التي كنت تراجعها');
+    await expect(dialog.getByRole('alert')).toContainText('لم نبدأ الحذف');
+    await expect(cancel).toBeFocused();
+    await expect(confirm).toHaveAttribute('aria-disabled','true');
+    expect(await purges()).toBe(0);
+    expect((await activeBundle(other))?.pointer.bundleId).toBe(before.pointer.bundleId);
+    expect(await other.evaluate(()=>caches.keys())).toEqual(expect.arrayContaining([before.pointer.cacheName,after.pointer.cacheName]));
+    await cancel.press('Enter');
+    await expect(opener).toBeFocused();
+
+    // A transient read error is distinct from a confirmed replacement.
+    await opener.press('Enter');
+    await expect(confirm).toBeEnabled();
+    await page.evaluate((slug)=>{
+      const original=Cache.prototype.match;
+      Cache.prototype.match=async function(request,options){
+        const url=request instanceof Request ? request.url : String(request);
+        if(url.endsWith('/__ai_agents_offline_v2__/topics/'+slug)){
+          Cache.prototype.match=original;
+          throw new Error('synthetic preflight read failure');
+        }
+        return original.call(this,request,options);
+      };
+    },TOPIC_SLUG);
+    await confirm.press('Enter');
+    await expect(dialog.getByRole('alert')).toContainText('لم نتمكّن من تأكيد النسخة الحالية قبل الإزالة');
+    await expect(cancel).toBeFocused();
+    await expect(confirm).toHaveAttribute('aria-disabled','true');
+    expect(await purges()).toBe(0);
+    expect((await activeBundle(other))?.pointer.bundleId).toBe(before.pointer.bundleId);
+    expect(await other.evaluate(()=>caches.keys())).toEqual(expect.arrayContaining([before.pointer.cacheName,after.pointer.cacheName]));
+    await cancel.press('Enter');
+
+    // Fresh explicit approval works if the verified copy remains the same.
+    await opener.press('Enter');
+    await expect(confirm).toBeEnabled();
+    await confirm.press('Enter');
+    await expect(dialog).toBeHidden();
+    await expect(card).toHaveCount(0);
+    expect(await purges()).toBe(1);
+    expect(await activeBundle(other)).toBeNull();
+    expect(await other.evaluate(()=>localStorage.getItem('engineering_guide_bookmarks'))).toBe('["user-flow-modeling"]');
+    await other.close();
+  });
+
   test('an evicted rollback candidate refreshes the saved card without replacing its active copy', async ({ page }) => {
     await openTopic(page);
     await waitForController(page);

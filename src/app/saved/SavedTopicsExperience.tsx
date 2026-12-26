@@ -177,6 +177,7 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
   const [removeCandidate, setRemoveCandidate] = useState<SavedTopicMetadata | null>(null);
   const [removing, setRemoving] = useState(false);
   const [removeFailed, setRemoveFailed] = useState(false);
+  const [removePreflightRefused, setRemovePreflightRefused] = useState<'changed' | 'unverified' | null>(null);
   const savedHeading = useRef<HTMLHeadingElement>(null);
   const actionFocusTargets = useRef<string[] | null>(null);
   const recoverRetryFocus = useRef(false);
@@ -535,7 +536,8 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
   }, [loading, savedTopics]);
 
   const currentRemoveCandidate = removeCandidate
-    && readableMatches.find(item => item.slug === removeCandidate.slug && item.bundleId === removeCandidate.bundleId);
+    && readableMatches.find(item => item.slug === removeCandidate.slug && item.bundleId === removeCandidate.bundleId
+      && item.savedAt === removeCandidate.savedAt && item.contentVersion === removeCandidate.contentVersion);
 
   function openRemoveDialog(item: SavedTopicMetadata, trigger: HTMLButtonElement) {
     const dialog = removeDialog.current;
@@ -546,6 +548,7 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
     }
     setRemoveCandidate(item);
     setRemoveFailed(false);
+    setRemovePreflightRefused(null);
     removeAfter.current = null;
     removeOpener.current = trigger;
     dialog.showModal();
@@ -567,7 +570,7 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
   }
 
   async function confirmRemove() {
-    if (!removeDialog.current?.open || !currentRemoveCandidate || removeInFlight.current || loading) return;
+    if (!removeDialog.current?.open || !currentRemoveCandidate || removeInFlight.current || loading || removePreflightRefused) return;
     const { slug, title } = currentRemoveCandidate;
     removeInFlight.current = true;
     setRemoving(true);
@@ -578,6 +581,19 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
       ...matchedTopics.slice(0, index).reverse().map(item => item.slug),
     ];
     try {
+      // The displayed card may be stale when a storage notification was
+      // missed. Re-read WITHOUT repair or deletion at confirmation time.
+      // This is a sequential preflight, not an atomic cross-tab purge lock.
+      const fresh = await readSavedTopicsOffline({ repairCopies: false });
+      const actual = fresh.topics.find(item => item.slug === slug);
+      const verified = fresh.status === 'ready' && !fresh.unverifiedSlugs.includes(slug);
+      if (!verified || !actual || actual.bundleId !== currentRemoveCandidate.bundleId ||
+          actual.savedAt !== currentRemoveCandidate.savedAt || actual.contentVersion !== currentRemoveCandidate.contentVersion) {
+        setRemovePreflightRefused(verified ? 'changed' : 'unverified');
+        await loadTopics(true);
+        removeCancel.current?.focus();
+        return;
+      }
       const result = await removeTopicOffline(slug);
       await loadTopics();
       if (!result.success) {
@@ -809,12 +825,15 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
           <p>بتنحذف كل النسخ المحلية لهذا الدرس من هذا المتصفح، بما فيها أي نسخة سابقة كانت متاحة للاستعادة. نسخة الموقع مش جزء من الحذف.</p>
           <p>المفضلة وموضع القراءة وإجاباتك ما بتنحذف. لقراءته بدون نت مرة ثانية، احفظه وأنت متصل.</p>
         </div>
-        {removing && <p role="status" className="mt-2 text-sm">جارٍ إزالة النسخة…</p>}
+        {removing && <p role="status" className="mt-2 text-sm">جارٍ التحقق من النسخة ثم إزالتها…</p>}
         {removeFailed && <p role="alert" className="mt-2 text-sm">لم تتأكد إزالة النسخة. راجع القائمة بعد إغلاق النافذة.</p>}
-        {!currentRemoveCandidate && !removing && !removeFailed && <p className="mt-2 text-sm">تغيّرت حالة النسخة. ألغِ وراجع بطاقة الدرس قبل إعادة المحاولة.</p>}
+        {removePreflightRefused && <p role="alert" className="mt-2 text-sm">{removePreflightRefused === 'changed'
+          ? 'تغيّرت النسخة التي كنت تراجعها قبل بدء الإزالة.'
+          : 'لم نتمكّن من تأكيد النسخة الحالية قبل الإزالة.'} لم نبدأ الحذف. ألغِ وراجع القائمة وافتح تأكيدًا جديدًا.</p>}
+        {!currentRemoveCandidate && !removing && !removeFailed && !removePreflightRefused && <p className="mt-2 text-sm">تغيّرت حالة النسخة. ألغِ وراجع بطاقة الدرس قبل إعادة المحاولة.</p>}
         <div className="mt-4 flex flex-wrap gap-2">
           <button ref={removeCancel} type="button" aria-disabled={removing} onClick={() => { if (!removeInFlight.current) removeDialog.current?.close(); }} className="min-h-[44px] rounded-lg border border-[var(--border-color)] px-4 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] aria-disabled:opacity-60">إلغاء</button>
-          <button type="button" aria-disabled={removing || loading || !currentRemoveCandidate} onClick={() => void confirmRemove()} className="min-h-[44px] rounded-lg bg-rose-700 px-4 text-sm font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] aria-disabled:opacity-60">إزالة نسخة هذا الدرس</button>
+          <button type="button" aria-disabled={removing || loading || !currentRemoveCandidate || Boolean(removePreflightRefused)} onClick={() => void confirmRemove()} className="min-h-[44px] rounded-lg bg-rose-700 px-4 text-sm font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] aria-disabled:opacity-60">إزالة نسخة هذا الدرس</button>
         </div>
       </dialog>
 
