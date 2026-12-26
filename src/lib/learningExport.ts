@@ -22,6 +22,7 @@ import { AGENT_TASK_PRINT_FILENAME, renderAgentTaskPrintSheet } from './agentTas
 import { getAllProposedGroups } from '@/src/lib/educationalRoadmap';
 import { prepareStandaloneLessonMarkup, standaloneLessonCss } from '@/src/lib/standaloneLessonPresentation';
 import { supplementalExampleSources, supplementalExampleSourcePath, supplementalExampleSetup } from '@/src/data/supplementalExampleSources';
+import { addSupplementalTrainingLogs, supplementalTrainingLogSections } from './supplementalTrainingLog';
 import { exampleIndexHints, exampleIndexHintId, EXAMPLE_INDEX_HINT_LABELS, type ExampleFileKind } from './exampleIndexHints';
 import { exampleNeighborNavigation } from './exampleNeighborNavigation';
 import { authoredHeadingSections, focusReaderHeadings, supplementaryExampleEvidenceIds } from '@/src/lib/readerPlace';
@@ -31,7 +32,7 @@ import { formatPortfolioEvidenceSheet, PORTFOLIO_SHEET_FILENAME } from '@/src/da
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import { AGENT_TASK_REVIEW_FILENAME, AGENT_TASK_REVIEW_TEXT, AGENT_TASK_STUDENT_FILENAME, AGENT_TASK_STUDENT_TEXT, AGENT_TASK_PROJECT_FILENAME, AGENT_TASK_PROJECT_TEXT, hasAgentTaskReviewLabs, isAgentTaskReviewLab } from '@/src/data/agentTaskReview';
 import { LAB_EVIDENCE_ACTIVITY_FILENAME, LAB_EVIDENCE_HOST_TEXT, LAB_EVIDENCE_STUDENT_FILENAME, LAB_EVIDENCE_STUDENT_TEXT, hasLabEvidenceRounds } from '@/src/data/labEvidenceActivity';
-import { includedLocalLabs, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, LAB_RUNTIME_READINESS_HELP, LOCAL_LAB_BEFORE_RUN_GUIDE, LOCAL_LAB_AFTER_RUN_GUIDE, localLabRuntimeGroups, localLabStartingQuestions, localLabQuestionGroups, localLabsByTopicNumber, localLabStarterOptions } from '@/src/data/localLabs';
+import { includedLocalLabs, LOCAL_LABS, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, LAB_RUNTIME_READINESS_HELP, LOCAL_LAB_BEFORE_RUN_GUIDE, LOCAL_LAB_AFTER_RUN_GUIDE, localLabRuntimeGroups, localLabStartingQuestions, localLabQuestionGroups, localLabsByTopicNumber, localLabStarterOptions } from '@/src/data/localLabs';
 import { PRODUCTION_WORKSHEETS, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import { archivePracticeSheet, renderArchivePracticeSheet } from '@/src/lib/archivePracticeSheet';
 import { LAB_EVIDENCE_PRINT_FILENAME, renderLabEvidencePrintSheet } from '@/src/lib/labEvidencePrintSheet';
@@ -338,8 +339,12 @@ function standaloneLesson(topic: TopicItem, included: ReadonlyMap<string, TopicI
     authoredMarkup = authoredMarkup.replace(`<!-- reader-example-return:${lab.anchor} -->`,
       `<div id="archive-lab-evidence" tabindex="-1" role="group" aria-label="بعد المختبر: سجّل الدليل وراجع المعايير"><p>${escapeHtmlText(LOCAL_LAB_AFTER_RUN_GUIDE)}</p><nav class="archive-adjacent archive-group-return" aria-label="سجل المختبر والفهرس"><a href="../../../${localLabLogResource.path}">افتح سجل المختبر الفارغ المرفق</a>${directoryReturn}<a href="#archive-local-lab-jump">ارجع لاختصار المختبر أعلى الدرس</a></nav><aside aria-label="خطوتك في مشروعك بعد التدريب"><strong>خطوتك في مشروعك بعد التدريب</strong><p>${escapeHtmlText(lab.projectNext)}</p><p>مخرج الدرس المرتبط: <bdi dir="auto"><code>${escapeHtmlText(lab.projectOutput)}</code></bdi>. مخرج تجهّزه أنت؛ التجربة بالمختبر ليست دليل تنفيذ. إذا لم تُنفّذ الفحص سجّل ذلك.</p><nav class="archive-adjacent"><a href="./learning-summary.md">اقرأ مخرجات وخطوات الدرس من الملخص المرفق</a></nav></aside>${rubricLink}${agentReview}${referenceRun}</div>${exampleIds.has(lab.anchor) ? returnToExample(lab.anchor) + (exampleNeighbors.get(lab.anchor) ?? '') : ''}`);
   }
+  const catalogLab = LOCAL_LABS.find(item => item.slug === topic.slug);
+  const trainingLogs = addSupplementalTrainingLogs(authoredMarkup, catalogLab
+    ? supplementalTrainingLogSections(topic.htmlContent, exampleSections, catalogLab.anchor) : [], 'archive');
+  authoredMarkup = trainingLogs.markup;
   authoredMarkup = authoredMarkup.replace(/<!-- reader-example-return:([a-z][a-z0-9_-]*) -->/g,
-    (slot, id: string) => exampleIds.has(id) ? returnToExample(id) + (supplementalEvidence.has(id)
+    (slot, id: string) => exampleIds.has(id) ? returnToExample(id) + (trainingLogs.returns.get(id) ?? '') + (supplementalEvidence.has(id)
       ? '<aside data-supplemental-example-evidence="' + escapeHtmlAttribute(id) + '"><p>بعد المثال: جرّب الفكرة على مخرج مشروعك الفعلي. نتيجة التدريب أو قراءة المثال ليست دليل تنفيذ ولا حكم تقييم. سجّل ما شاهدته أو «لم يُنفّذ».</p><nav class="archive-adjacent" aria-label="الانتقال لورقة الدليل"><a href="#archive-rubric-worksheet">افتح معايير مشروعك وورقة الدليل الفارغة</a></nav></aside>' : '') + (exampleNeighbors.get(id) ?? '') : slot);
   // Authored example sources are separate from the three application perspectives.
   // Replace only our exact native URLs with matching files shipped in this archive.

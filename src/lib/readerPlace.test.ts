@@ -1,3 +1,4 @@
+import { supplementalTrainingLogSections } from './supplementalTrainingLog';
 import { QUANTITY_LAB_EVIDENCE as quantityEvidence } from '../data/quantityLabEvidence';
 import { AGENT_TASK_PROJECT_FILENAME, AGENT_TASK_PROJECT_TEXT, AGENT_TASK_REVIEW_ID, AGENT_TASK_REVIEW_STEPS } from '../data/agentTaskReview';
 import assert from 'node:assert/strict';
@@ -93,7 +94,7 @@ test('only a curated lab in its own topic links to the matching directory card a
     const header = html.indexOf('id="' + lab.anchor + '"');
     const source = html.indexOf('data:application/', start);
     assert.ok(header >= 0 && start > header && source > start, lab.slug);
-    assert.equal(html.split(log).length - 1, 2, lab.slug);
+    assert.equal(html.split(log).length - 1, 2 + supplementalTrainingLogSections(topic.htmlContent, sections, lab.anchor).length, lab.slug);
     assert.ok(html.slice(start, source).includes(LOCAL_LAB_BEFORE_RUN_GUIDE));
     assert.ok(html.slice(start, source).includes('نزّل سجل المختبر قبل التشغيل'));
     assert.ok(html.slice(source).includes(LOCAL_LAB_AFTER_RUN_GUIDE));

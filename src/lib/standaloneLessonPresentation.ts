@@ -98,7 +98,7 @@ export const standaloneLessonCss = `
     main { max-inline-size: none; padding: 0; }
     table:has(tr > :nth-child(4)) { min-inline-size: 100%; }
     pre, pre code { white-space: pre-wrap !important; overflow-wrap: anywhere !important; }
-    article a[data-archive-source], article a[data-training-file-return], .archive-local-lab-jump, .archive-copy-note, .archive-adjacent, .archive-keyboard-copy, .archive-code-wrap, .archive-copy-direction, .archive-example-index, .archive-example-return, .archive-example-neighbors, .archive-table-help, [data-supplemental-example-evidence], .archive-supplemental-evidence-return, [data-supplemental-source-link] { display: none; }
+    article a[data-archive-source], article a[data-training-file-return], .archive-local-lab-jump, .archive-copy-note, .archive-adjacent, .archive-keyboard-copy, .archive-code-wrap, .archive-copy-direction, .archive-example-index, .archive-example-return, .archive-example-neighbors, .archive-extra-training-log, .archive-table-help, [data-supplemental-example-evidence], .archive-supplemental-evidence-return, [data-supplemental-source-link] { display: none; }
   }
 `;
 

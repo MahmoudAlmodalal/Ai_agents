@@ -1,3 +1,4 @@
+import { addSupplementalTrainingLogs, supplementalTrainingLogSections } from './supplementalTrainingLog';
 // Full-reader HTML generation is separate from the client-side reading-place
 // module. The local-lab catalog is needed here, not by the browser's storage UI.
 import { supplementalExampleSources, supplementalExampleSetup, supplementalExampleLinkId, supplementalExampleIndexId } from '@/src/data/supplementalExampleSources';
@@ -80,6 +81,10 @@ export function withReaderHeadingTargets(html: string, sections: readonly Reader
       encodeURIComponent(LOCAL_LAB_LOG) + '" download="' + LOCAL_LAB_LOG_FILENAME + '">نزّل سجل المختبر قبل التشغيل</a></aside>';
     headings = headings.replace(heading, (_, original: string) => original + guide);
   }
+  const catalogLab = LOCAL_LABS.find(item => item.slug === topicSlug);
+  const trainingLogs = addSupplementalTrainingLogs(headings, catalogLab
+    ? supplementalTrainingLogSections(html, sections, catalogLab.anchor) : [], 'reader');
+  headings = trainingLogs.markup;
   const supplemental = new Set(includeRubricLink ? supplementaryExampleEvidenceIds(html, sections, lessonLab?.anchor) : []);
   const exampleNeighbors = exampleNeighborNavigation(html, sections, 'reader');
   // Preview uses the original HTML: comments stay invisible when the index isn't present.
@@ -110,6 +115,6 @@ export function withReaderHeadingTargets(html: string, sections: readonly Reader
     const supplementalLink = supplemental.has(id) ? '<div data-supplemental-example-evidence="' + id + '" class="mt-2 rounded-lg border border-[var(--border-color)] p-2">' +
       '<p class="text-sm leading-7 text-[var(--text-muted)]">بعد المثال: جرّب الفكرة على مخرج مشروعك الفعلي. نتيجة التدريب أو قراءة المثال ليست دليل تنفيذ ولا حكم تقييم. سجّل ما شاهدته أو «لم يُنفّذ».</p>' +
       '<a class="' + action + '" href="#' + READER_ANCHORS.rubric + '">افتح معايير مشروعك وورقة الدليل الفارغة</a></div>' : '';
-    return '<div class="no-print mt-2">' + returnLink + labLinks + supplementalLink + (exampleNeighbors.get(id) ?? '') + '</div>';
+    return '<div class="no-print mt-2">' + returnLink + labLinks + (trainingLogs.returns.get(id) ?? '') + supplementalLink + (exampleNeighbors.get(id) ?? '') + '</div>';
   });
 }

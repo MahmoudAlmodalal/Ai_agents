@@ -811,7 +811,10 @@ test('local lab indexes reference included lesson targets and only reviewed stan
   assert.deepEqual(partialAvailability.includedLocalLabWorksheet, { filename: LOCAL_LAB_LOG_FILENAME, path: worksheetPath });
   assert.equal(readTextFile(partial, worksheetPath), LOCAL_LAB_LOG);
   assert.ok(readTextFile(partial, PRODUCTION_SUPPLEMENT_READER_PATH).includes(`../local-labs/${LOCAL_LAB_LOG_FILENAME}`));
-  assert.ok(!readTextFile(partial, 'course/topics/python-backend-foundation/lesson.html').includes(worksheetPath));
+  const partialLesson=readTextFile(partial, 'course/topics/python-backend-foundation/lesson.html');
+  assert.doesNotMatch(partialLesson,/id="archive-lab-evidence"|aria-label="جهّز سجل التدريب قبل التشغيل"/);
+  assert.deepEqual([...partialLesson.matchAll(/data-supplemental-training-log="([^"]+)"/g)].map(m=>m[1]),['python-decimal-policy-proof','python-runtime-mode-proof']);
+  assert.equal(partialLesson.split('href="../../../'+worksheetPath+'"').length-1,2);
   const personal = buildLearningExportFiles(snapshot(), [python], [], [], []);
   assert.ok(!personal.some(file => file.path === 'index.html'));
   assert.doesNotMatch(readTextFile(personal, 'course/topics/python-backend-foundation/lesson.html'), /index\.html#archive-lab-/);
@@ -1774,4 +1777,25 @@ test('archive example index labels distinguish actual attached sources and blank
   const partial=buildCourseMaterialsExportFiles(snapshot().generatedAt,[broken],[],[],[]);
   const html=readTextFile(partial,'course/topics/auth-permissions/lesson.html');
   assert.ok(!html.includes('id="archive-example-hint-auth-response-fields-proof"'));
+});
+
+test('supplemental example logs point to the shared blank file even in a partial archive without rubric', async()=>{
+  const {supplementalTrainingLogSections,supplementalTrainingLogId}=await import('./supplementalTrainingLog');
+  const topic=getAllTopics().find(t=>t.slug==='database-performance-engineering')!;
+  const lab=LOCAL_LABS.find(l=>l.slug===topic.slug)!;
+  const omitted='db-null-exclusion-proof';
+  const partial={...topic,htmlContent:topic.htmlContent.replace('<!-- reader-example-return:'+omitted+' -->','')};
+  const expected=supplementalTrainingLogSections(partial.htmlContent,authoredHeadingSections(partial.htmlContent),lab.anchor);
+  assert.equal(expected.length,4);
+  for(const files of [
+    buildCourseMaterialsExportFiles(snapshot().generatedAt,[partial],[],[],[]),
+    buildLearningExportFiles(snapshot(),[partial],[],[],[]),
+  ]){
+    const html=readTextFile(files,'course/topics/'+topic.slug+'/lesson.html');
+    assert.deepEqual([...html.matchAll(/data-supplemental-training-log="([^"]+)"/g)].map(m=>m[1]),expected.map(([id])=>id));
+    assert.deepEqual([...html.matchAll(/data-supplemental-training-return="([^"]+)"/g)].map(m=>m[1]),expected.map(([id])=>id));
+    assert.equal(readTextFile(files,'resources/local-labs/'+LOCAL_LAB_LOG_FILENAME),LOCAL_LAB_LOG);
+    for(const [id] of expected)assert.ok(html.includes('href="#'+supplementalTrainingLogId(id,'archive')+'"'));
+    assert.doesNotMatch(html,/data-supplemental-training-log="db-null-exclusion-proof"|data-supplemental-training-log="db-query-count-lab"/);
+  }
 });
