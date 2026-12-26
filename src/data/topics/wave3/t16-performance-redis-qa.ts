@@ -578,6 +578,108 @@ trial(True)</code></pre>
     <!-- reader-example-return:cache-late-refill-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="cache-shared-miss-proof">
+    <h4 id="cache-shared-miss-proof" class="text-lg font-black">مختبر: ثلاث قراءات لمفتاح غائب، كم مرة وصلنا للمصدر؟</h4>
+    <p class="mt-2 leading-7">نفترض مفتاحًا عامًا لاسم فئة ثابتة أثناء التجربة. ثلاثة طلبات وصلت والمخبأ فارغ، أو بعد انتهاء صلاحية مفتاح سابق. لو كل طلب قرأ المصدر قبل اكتمال أي ملء، قد تتكرر القراءة المكلفة لنفس المفتاح (cache stampede). وجود cache وحده لا يضمن أن أول دفعة من الطلبات تشغل قراءة واحدة.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>قراءات منفصلة</strong><p>A وB وC تجد miss. كل واحدة تبدأ قراءة من المصدر قبل وصول أي نتيجة. المخبأ يمتلئ لاحقًا.</p></div>
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>قراءة مشتركة للمفتاح نفسه</strong><p>A تبدأ مهمة واحدة، وB وC تنتظران نفس المهمة الموجودة. إذا فشلت القراءة، لا نخزّن نتيجة نجاح أو خطأ بدل القيمة، وتُزال المهمة المنتهية حتى يمكن المحاولة لاحقًا. هذا هو نمط مشاركة القراءة (single-flight) ضمن هذا المثال.</p></div>
+    </div>
+    <p class="mt-3 leading-7">انسخ المثال إلى <bdi dir="ltr"><code>cache_shared_miss_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python cache_shared_miss_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). نشغّل ثلاث مهام asyncio فعلية داخل عملية واحدة، ونثبت بحاجز Event أن الثلاثة وصلوا إلى miss قبل إطلاق استجابة مصدر اصطناعي. لا نعتمد على sleep أو توقيت الحاسوب للتسلسل، والمهلة توقف المختبر لو لم يصل للحاجز. نعد قراءات المصدر الفعلية في الدالة المحلية، لا زمن الاستجابة.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · cache_shared_miss_lab.py · asyncio</span><button class="copy-btn" type="button" aria-label="نسخ مختبر دمج قراءة المخبأ">نسخ الكود</button></div>
+      <pre class="code-content"><code>import asyncio
+
+async def experiment(shared, fail=False):
+    cache, pending = {}, {}
+    key = "public-category"
+    joined = asyncio.Event()
+    source_started = asyncio.Event()
+    release_source = asyncio.Event()
+    misses = reads = 0
+    expected_reads = 1 if shared else 3
+
+    async def source():
+        nonlocal reads
+        reads += 1
+        if reads == expected_reads:
+            source_started.set()
+        await release_source.wait()
+        if fail:
+            raise RuntimeError("synthetic source failure")
+        return "Camera"
+
+    async def get():
+        nonlocal misses
+        if key in cache:
+            return cache[key]
+        misses += 1
+        task = pending.get(key) if shared else None
+        if task is None:
+            task = asyncio.create_task(source())
+            if shared:
+                pending[key] = task
+        if misses == 3:
+            joined.set()
+        try:
+            value = await task
+            cache[key] = value
+            return value
+        finally:
+            if shared and pending.get(key) is task:
+                pending.pop(key)
+
+    callers = [asyncio.create_task(get()) for _ in range(3)]
+    # All three callers miss before any source response is released.
+    await joined.wait()
+    await source_started.wait()
+    assert misses == 3 and reads == expected_reads and not cache
+    release_source.set()
+    results = await asyncio.gather(*callers, return_exceptions=True)
+    assert reads == expected_reads and not pending
+    name = "shared" if shared else "separate"
+    if fail:
+        assert all(isinstance(r, RuntimeError) for r in results)
+        assert not cache
+        print(f"{name}/failure: 3 errors, {reads} source read, no cache")
+        fail = False
+        # This new call is explicit, after the failed batch finished.
+        assert await get() == "Camera"
+        assert reads == expected_reads + 1 and not pending
+        print("after recovery: source reads", reads, "cached", cache[key])
+    else:
+        assert results == ["Camera"] * 3
+        assert cache == {key: "Camera"}
+        print(f"{name}: 3 results, {reads} source reads")
+    before = reads
+    assert await get() == "Camera" and reads == before
+    print("next hit: no additional source read")
+
+async def main():
+    await experiment(shared=False)
+    await experiment(shared=True)
+    await experiment(shared=True, fail=True)
+
+async def bounded():
+    await asyncio.wait_for(main(), timeout=5)
+
+asyncio.run(bounded())</code></pre>
+    </div>
+    <details class="mt-3 -mx-1 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:mx-0 sm:p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف عدد قراءات المصدر والحالة بعد الفشل</summary>
+      <pre dir="ltr" class="overflow-x-auto whitespace-pre-wrap break-words text-left text-sm leading-6" aria-label="مخرجات دمج قراءة المخبأ المتوقعة">separate: 3 results, 3 source reads
+next hit: no additional source read
+shared: 3 results, 1 source reads
+next hit: no additional source read
+shared/failure: 3 errors, 1 source read, no cache
+after recovery: source reads 2 cached Camera
+next hit: no additional source read</pre>
+      <p class="mt-2 leading-7">في الحالتين الناجحتين وصل نفس الاسم لكل طالب، لكن قراءة المصدر كانت 3 مقابل 1. عند فشل المهمة المشتركة تلقى الثلاثة خطأ من قراءة واحدة، ولم تبقَ قيمة أو مهمة فاشلة في المخبأ. بعد تعافي المصدر، طلب جديد صريح جلب القيمة؛ لم نكرر الطلبات السابقة آليًا. الإصابة التالية لم تضف قراءة.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/REDIS_DECISION.md</code></bdi> سجّل عدد الطلبات وقراءات المصدر ونطاق المفتاح، وخطة فحص زمن الاستجابة والفشل تحت حمل ممثل. هذه مهام داخل حلقة أحداث واحدة، ولا تثبت تنسيقًا بين عمليات أو أجهزة، أو تحسّن زمن الاستجابة، أو Redis أو قاعدة بيانات حقيقية. لم نختبر إلغاء أحد المنتظرين أو حد الانتظار لكل طلب أو عدد المنتظرين أو تغيير المصدر أثناء القراءة؛ صمّم هذه الحالات بشكل مستقل قبل استعمال النمط في مشروعك، ولا تدمج طلبات مختلفة الصلاحيات بمفتاح عام. <a href="#cache-late-refill-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع مشكلة إعادة ملء قيمة قديمة بعد الإبطال</a>.</p>
+    <!-- reader-example-return:cache-shared-miss-proof -->
+  </section>
+
   <div class="content-block mt-8">
     <h3>إن اخترت مهمة خلفية: وثّق سلوك التسليم</h3>
     <p>حدّد ما يجب أن يحدث داخل طلب المستخدم وما يمكن تأجيله، ومعرّف المهمة وحالاتها، وسياسة إعادة المحاولة، والتعامل مع التكرار (idempotency)، ومراقبة الأعمال العالقة والفشل. لا تعرض للمستخدم نجاح إرسال أو تنفيذ قبل أن يضمن عقد المنتج معنى «تم القبول» و«اكتمل التنفيذ». لا تضع العمل المطلوب لصحة المعاملة بعد الاستجابة لمجرد تقصير زمنها.</p>
@@ -853,7 +955,7 @@ export const t16Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist'],
     diagramCount: 0,
     promptCount: 0,
-    codeSnippetCount: 4,
+    codeSnippetCount: 5,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic48RedisHtml),
     htmlContent: topic48RedisHtml,
