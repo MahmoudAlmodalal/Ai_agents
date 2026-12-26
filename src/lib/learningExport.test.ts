@@ -959,6 +959,10 @@ test('extracted example indexes address only authored headings in each shipped f
       assert.match(html, new RegExp('<h[34][^>]*id="' + id + '"[^>]*tabindex="-1"'));
     }
     if (topic.slug === 'srs') assert.match(html, /href="#archive-example-link-srs-trace-evidence-title">ارجع لنفس المثال/);
+    for (const [id] of authoredHeadingSections(topic.htmlContent)) {
+      if (!topic.htmlContent.includes('<!-- reader-example-return:' + id + ' -->')) continue;
+      assert.match(html, new RegExp('aria-describedby="' + id + '" href="#archive-example-link-' + id + '"'));
+    }
     if (topic.slug === 'postgresql-database-setup') assert.match(html, /href="#archive-example-link-migration-unique-local-lab">ارجع لنفس المثال/);
     if (topic.slug === 'react-components-state') assert.doesNotMatch(html, /id="archive-example-link-react-search-practice"/);
   }

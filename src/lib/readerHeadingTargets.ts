@@ -8,7 +8,7 @@ import { supplementalExampleSourcePath } from '@/src/data/supplementalExampleSou
 import { QUANTITY_LAB_EVIDENCE } from '@/src/data/quantityLabEvidence';
 import { renderQuantityEvidence } from './quantityEvidenceMarkup';
 import { LOCAL_LABS, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, LOCAL_LAB_BEFORE_RUN_GUIDE, LOCAL_LAB_AFTER_RUN_GUIDE, localLabDirectoryLinkId } from '@/src/data/localLabs';
-import { focusReaderHeadings, supplementaryExampleEvidenceIds, type ReaderSection } from '@/src/lib/readerPlace';
+import { authoredHeadingSections, focusReaderHeadings, supplementaryExampleEvidenceIds, type ReaderSection } from '@/src/lib/readerPlace';
 import { READER_ANCHORS, readerExampleIndexEntryId } from '@/src/lib/readerAnchors';
 import { standaloneBrowserLab } from '@/src/data/standaloneBrowserLabs';
 import { standaloneComposeLab, COMPOSE_LAB_SETUP } from '@/src/data/standaloneComposeLab';
@@ -87,11 +87,15 @@ export function withReaderHeadingTargets(html: string, sections: readonly Reader
   headings = trainingLogs.markup;
   const supplemental = new Set(includeRubricLink ? supplementaryExampleEvidenceIds(html, sections, lessonLab?.anchor) : []);
   const exampleNeighbors = exampleNeighborNavigation(html, sections, 'reader');
+  const actualHeadings = new Set(authoredHeadingSections(html).map(([id]) => id));
   // Preview uses the original HTML: comments stay invisible when the index isn't present.
   return headings.replace(/<!-- reader-example-return:([a-z][a-z0-9_-]*) -->/g, (slot, id: string) => {
     if (!targets.has(id)) return slot;
     const action = 'inline-flex min-h-[44px] items-center rounded-md px-2 py-2 text-sm font-bold leading-6 text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
-    const returnLink = '<a href="#' + readerExampleIndexEntryId(id) +
+    // Keep the short visible label (and existing keyboard target), but give
+    // the focused link context from the actual unique authored heading.
+    const description = actualHeadings.has(id) ? ' aria-describedby="' + id + '"' : '';
+    const returnLink = '<a' + description + ' href="#' + readerExampleIndexEntryId(id) +
       '" class="' + action + '">ارجع لنفس المثال في فهرس الدرس</a>';
     const lab = LOCAL_LABS.find(item => item.slug === topicSlug && item.anchor === id);
     const text = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');

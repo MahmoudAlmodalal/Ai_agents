@@ -74,6 +74,9 @@ test('only opt-in slots for indexed examples produce reader returns', () => {
   const html = '<h4 id="example">مثال</h4><!-- reader-example-return:example --><!-- reader-example-return:unknown -->';
   const result = withReaderHeadingTargets(html, [['example', 'مثال']]);
   assert.match(result, /href="#reader-example-index-link-example"/);
+  assert.match(result, /aria-describedby="example" href="#reader-example-index-link-example"/);
+  const malformed='<h4 id="example">first</h4><div id="example">duplicate</div><!-- reader-example-return:example -->';
+  assert.doesNotMatch(withReaderHeadingTargets(malformed, [['example', 'first']]), /aria-describedby="example"/);
   assert.doesNotMatch(result, /href="#reader-example-index-link-unknown"/);
   assert.equal(withReaderHeadingTargets(html, []), html);
 });

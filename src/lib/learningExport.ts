@@ -269,7 +269,7 @@ function standaloneLesson(topic: TopicItem, included: ReadonlyMap<string, TopicI
   const hasLabEvidence = Boolean(lab && exampleIds.has(lab.anchor) && topic.htmlContent.includes(`<!-- reader-example-return:${lab.anchor} -->`));
   const supplementalEvidence = new Set(rubricWorksheet ? supplementaryExampleEvidenceIds(topic.htmlContent, exampleSections, lab?.anchor) : []);
   const entryId = (id: string) => `archive-example-link-${id}`;
-  const returnToExample = (id: string) => `<a class="archive-example-return" href="#${escapeHtmlAttribute(entryId(id))}">ارجع لنفس المثال في فهرس هذا الملف</a>`;
+  const returnToExample = (id: string) => `<a class="archive-example-return" aria-describedby="${escapeHtmlAttribute(id)}" href="#${escapeHtmlAttribute(entryId(id))}">ارجع لنفس المثال في فهرس هذا الملف</a>`;
   const exampleFooter = exampleSections.length ? '<a class="archive-example-return" href="#archive-example-index">ارجع لفهرس أمثلة هذا الملف</a>' : '';
   const trainingFileReturn = (path: string, filename: string) => '<a class="back-link worksheet-file-link" data-training-file-return="true" href="../../../' +
     TRAINING_FILE_INDEX_PATH + '#' + escapeHtmlAttribute(trainingFileEntryId(path)) + '" aria-label="ارجع لمدخل الملف في فهرس التدريب: ' +
