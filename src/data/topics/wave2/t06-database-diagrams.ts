@@ -498,6 +498,88 @@ print("SQLite fixture only; product tests NOT RUN")</code></pre>
     <!-- reader-example-return:erd-partial-unique-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="erd-postgres-null-unique-proof">
+    <h4 id="erd-postgres-null-unique-proof" class="text-lg font-black">مختبر PostgreSQL: هل UNIQUE يمنع تكرار NULL؟</h4>
+    <p class="mt-2 leading-7">لنفترض سجلات تدريبية تخص فرقًا ولها مرجع خارجي اختياري. المرجع المعروف يجب أن يكون فريدًا داخل الفريق. لكن ماذا تريد للمرجع المجهول (NULL)؟ هل يسمح بعدّة سجلات مؤقتة للفريق أم سجل واحد فقط بانتظار المرجع؟ أم المرجع مطلوب من البداية؟ هذه ثلاث قواعد مختلفة يجب أن يحددها المتطلب قبل اختيار القيد المركب، لا افتراض في BorrowHub.</p>
+    <p class="mt-2 leading-7">في PostgreSQL، <code dir="ltr">UNIQUE (team, ref)</code> افتراضيًا يسمح بتكرار NULL في المكوّن الاختياري. <code dir="ltr">UNIQUE NULLS NOT DISTINCT (team, ref)</code> (متاح منذ PostgreSQL 15) يعامل NULL كغير متميز عند فحص التفرد، فيسمح بمرجع مجهول واحد لكل فريق في هذا المثال. هذا لا يعني تحويل NULL إلى نص أو قيمة رقمية، ولا يغيّر قواعد مقارنة SQL الأخرى. وإذا كان المرجع يجب أن يكون موجودًا منذ الإدخال، استخدم قيد <code dir="ltr">NOT NULL</code> وفق المتطلب.</p>
+    <p class="mt-2 leading-7">جرّب محرك PostgreSQL مضمّنًا عبر WASM: في تشغيل المرجع <bdi dir="ltr">PGlite 0.6.4</bdi> ومحرك يبلغ عن <bdi dir="ltr">19.0</bdi> على Node.js 24. في مجلد تدريب جديد مستقل، جهّز npm، ثم نفّذ <code dir="ltr">npm init -y</code> و<code dir="ltr">npm install --save-exact @electric-sql/pglite@0.6.4</code> (يحتاج إنترنت أول تثبيت). انسخ إلى <code dir="ltr">postgres_unique_null_lab.mjs</code> وشغّل <code dir="ltr">node postgres_unique_null_lab.mjs</code>. قاعدة الذاكرة لا تتصل بمشروعك ولا تحتاج Docker أو خادم خارجي.</p>
+    <div class="code-container my-4" dir="ltr">
+      <div class="code-header"><span class="code-lang">Node.js / PostgreSQL WASM · postgres_unique_null_lab.mjs</span><button class="copy-btn" type="button" aria-label="نسخ مختبر PostgreSQL للتفرّد وNULL">نسخ الكود</button></div>
+      <pre class="code-content"><code>import assert from "node:assert/strict";
+import { PGlite } from "@electric-sql/pglite";
+
+const db = new PGlite("memory://");
+const cases = [
+  // ID, team, optional external reference, default accepts, strict accepts
+  [1, "A", null, true, true],
+  [2, "A", null, true, false],
+  [3, "B", null, true, true],
+  [4, "A", "R-1", true, true],
+  [5, "A", "R-1", false, false],
+  [6, "B", "R-1", true, true],
+  [7, "A", "", true, true],
+  [8, "A", "", false, false],
+];
+
+try {
+  await db.exec(
+    "CREATE TABLE ordinary (id INTEGER PRIMARY KEY, team TEXT NOT NULL, ref TEXT, " +
+    "UNIQUE (team, ref));" +
+    "CREATE TABLE one_pending (id INTEGER PRIMARY KEY, team TEXT NOT NULL, ref TEXT, " +
+    "UNIQUE NULLS NOT DISTINCT (team, ref));" +
+    "CREATE TABLE required_ref (id INTEGER PRIMARY KEY, ref TEXT NOT NULL UNIQUE);"
+  );
+  for (const [id, team, ref, ordinaryOK, pendingOK] of cases) {
+    const params = [id, team, ref];
+    // Table names are fixed lab identifiers, not user inputs.
+    for (const [table, accepted] of [["ordinary", ordinaryOK], ["one_pending", pendingOK]]) {
+      const insert = () =&gt; db.query(
+        "INSERT INTO " + table + " VALUES ($1, $2, $3)", params
+      );
+      if (accepted) await insert();
+      else await assert.rejects(insert, { code: "23505" });
+    }
+    console.log(id, team, JSON.stringify(ref),
+      ordinaryOK ? "accepted" : "rejected",
+      pendingOK ? "accepted" : "rejected");
+  }
+
+  const ordinary = (await db.query("SELECT id, team, ref FROM ordinary ORDER BY id")).rows;
+  const pending = (await db.query("SELECT id, team, ref FROM one_pending ORDER BY id")).rows;
+  assert.deepEqual(ordinary, [
+    { id: 1, team: "A", ref: null }, { id: 2, team: "A", ref: null },
+    { id: 3, team: "B", ref: null }, { id: 4, team: "A", ref: "R-1" },
+    { id: 6, team: "B", ref: "R-1" }, { id: 7, team: "A", ref: "" },
+  ]);
+  assert.deepEqual(pending, [
+    { id: 1, team: "A", ref: null }, { id: 3, team: "B", ref: null },
+    { id: 4, team: "A", ref: "R-1" }, { id: 6, team: "B", ref: "R-1" },
+    { id: 7, team: "A", ref: "" },
+  ]);
+  await assert.rejects(
+    () =&gt; db.query("INSERT INTO required_ref VALUES (1, NULL)"),
+    { code: "23502" }
+  );
+  assert.deepEqual((await db.query("SELECT id FROM required_ref")).rows, []);
+  console.log("NOT NULL rejects first missing ref; no row stored");
+  console.log("exact rows: ordinary=6, one_pending=5, required=0");
+} finally {
+  await db.close();
+}</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف الصفوف المقبولة تحت كل قاعدة</summary>
+      <ol class="list-decimal ps-6 space-y-2 leading-7">
+        <li>سجلان بمرجع NULL للفريق A: يقبلهما UNIQUE الافتراضي، ويقبل القيد الثاني الأول فقط ويرفض الثاني بالرمز <bdi dir="ltr">23505</bdi>. يُقبل NULL للفريق B أيضًا تحت القيدين لأن المفتاح مركب.</li>
+        <li>المرجع <bdi dir="ltr">R-1</bdi> يتكرر داخل الفريق A فيُرفض تحت القيدين، لكنه يقبل للفريق B. لا تحوّل القيد إلى فريد على ref وحده إذا كان نطاقه الفريق.</li>
+        <li>النص الفارغ <bdi dir="ltr">""</bdi> قيمة غير NULL؛ يقبله المثال مرة واحدة ثم يرفض تكراره في نفس الفريق. إذا كان النص الفارغ غير صالح، فهذه قاعدة أخرى تحتاج تحققًا خاصًا.</li>
+        <li>قيد NOT NULL في الجدول الثالث يرفض أول مرجع مجهول بالرمز <bdi dir="ltr">23502</bdi>. القراءة النهائية تتحقق من كل المعرّفات والقيم: 6 صفوف تحت القيد الافتراضي، و5 تحت القيد الثاني، ولا صف في الجدول الثالث.</li>
+      </ol>
+    </details>
+    <p class="mt-3 leading-7">اكتب في <code dir="ltr">docs/database-review.md</code> هل الغياب مسموح، وكم سجلًا يُسمح به لكل نطاق، وما معنى النص الفارغ، ثم اختبر القيم نفسها على محرك مشروعك. <a href="#erd-partial-unique-proof" class="underline">قارن الفهرس الفريد المشروط لتاريخ التعيينات</a> فهو يحمي قاعدة مختلفة. المختبر متسلسل على محرك مضمّن في الذاكرة؛ لا يثبت ترحيلًا أو قفلًا أو أداءً أو خادم PostgreSQL شبكيًا. مرجع: <a href="https://www.postgresql.org/docs/19/ddl-constraints.html" class="underline">PostgreSQL: القيود الفريدة</a> · <a href="https://pglite.dev/docs/about" class="underline">PGlite</a>. إذا تعذر التشغيل سجّل «لم يُنفّذ».</p>
+    <!-- reader-example-return:erd-postgres-null-unique-proof -->
+  </section>
+
   <!-- 3. Critical Audit Questions & Concurrency / Race Conditions -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">3. أسئلة التدقيق الهندسي وحالات التزامن (Concurrency & Race Conditions)</h3>
@@ -1940,7 +2022,7 @@ export const t06Entries: TopicItem[] = [
     contentTypes: ['diagram', 'prompt', 'code', 'checklist'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 6,
+    codeSnippetCount: 7,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic14Html),
     htmlContent: topic14Html,
