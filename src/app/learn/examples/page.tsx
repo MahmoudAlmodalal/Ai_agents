@@ -5,6 +5,7 @@ import {exampleDirectory,exampleDirectoryHref,exampleDirectoryTopicId,LEARN_EXAM
 import {ExampleFinder} from './ExampleFinder';
 import {READER_ANCHORS} from '@/src/lib/readerAnchors';
 import {frameworkPracticeExamples,FRAMEWORK_PRACTICE_ID,FRAMEWORK_PRACTICE_TITLE,FRAMEWORK_PRACTICE_SCOPE,FRAMEWORK_PRACTICE_LINK} from '@/src/lib/frameworkPracticeExamples';
+import {postgresPracticeExamples,POSTGRES_PRACTICE_ID,POSTGRES_PRACTICE_TITLE,POSTGRES_PRACTICE_SCOPE,POSTGRES_PRACTICE_LINK} from '@/src/lib/postgresPracticeExamples';
 
 export const metadata=coursePageMetadata('فهرس أمثلة وأقسام الشرح','ابحث بعناوين الأمثلة والأقسام المشروحة، وافتح عنوانها مباشرة داخل الموضوع الأساسي.');
 const focus='focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
@@ -13,7 +14,10 @@ const action='inline-flex min-h-[44px] min-w-[44px] items-center rounded-md px-2
 export default function ExampleDirectoryPage(){
   const topics=exampleDirectory(getAllTopics());
   const entries=topics.flatMap(topic=>topic.entries);
-  const practices=frameworkPracticeExamples(topics);
+  const practiceGroups=[
+    {kind:'framework',id:FRAMEWORK_PRACTICE_ID,title:FRAMEWORK_PRACTICE_TITLE,scope:FRAMEWORK_PRACTICE_SCOPE,link:FRAMEWORK_PRACTICE_LINK,items:frameworkPracticeExamples(topics),returnHref:'/learn#learn-lab-runtime-framework',returnLabel:'ارجع لفحص بيئة Python frameworks'},
+    {kind:'postgres',id:POSTGRES_PRACTICE_ID,title:POSTGRES_PRACTICE_TITLE,scope:POSTGRES_PRACTICE_SCOPE,link:POSTGRES_PRACTICE_LINK,items:postgresPracticeExamples(topics),returnHref:'/learn#learn-lab-runtime-node',returnLabel:'ارجع لفحص بيئة Node.js'},
+  ].filter(group=>group.items.length>0);
   const lastNumber=Math.max(0,...topics.map(topic=>Number(topic.number)));
   const ranges=Array.from({length:Math.ceil(lastNumber/10)},(_,i)=>({start:i*10+1,end:Math.min(i*10+10,lastNumber),id:'examples-range-'+(i*10+1),topics:topics.filter(topic=>Number(topic.number)>i*10&&Number(topic.number)<=i*10+10)})).filter(range=>range.topics.length);
   return <div dir="rtl" className="mx-auto max-w-6xl px-3 py-8 sm:px-6">
@@ -27,7 +31,7 @@ export default function ExampleDirectoryPage(){
         <p className="pb-2 text-sm leading-7 text-[var(--text-muted)]">العناوين الموجودة فعلًا في الشرح، مش كل الأدوات التفاعلية أو محاضرات الإنتاج. نعرض أسماء ملفات كود بسيطة ومحددة في رؤوس الأمثلة كذلك؛ مش كل أسماء الملفات في النص ومش وعد بتنزيلها. من بطاقة الموضوع افتح فهرس الدرس نفسه لخياراته وتوضيح المواد. فتح الرابط ما بيشغّل مثالًا ولا ينزّل ملفًا ولا يحفظ موضع قراءتك. هاي قائمة الموقع الحالية، مش قائمة نسخك المحفوظة أو حزمة قديمة. في الحزمة التي تضم الفهرس، افتح <bdi dir="ltr" className="[overflow-wrap:anywhere]"><code>resources/examples.html</code></bdi> بعد فكّها كاملة لاختيار عنوان من الدروس المرفقة فعلًا دون اتصال.</p>
       </details>
       <div className="mt-2 flex flex-wrap gap-1">
-        {practices.length>0&&<a href={'#'+FRAMEWORK_PRACTICE_ID} className={action}>{FRAMEWORK_PRACTICE_LINK}</a>}
+        {practiceGroups.map(group=><a key={group.id} href={'#'+group.id} className={action}>{group.link}</a>)}
         <a href="/learn/training-files" className={action}>فهرس أسماء ملفات التدريب</a>
         <a href="/learn/rubric-worksheets" className={action}>فهرس أوراق دليل التقييم</a>
         <a href="/saved#saved-local-library" className={action}>دروسي المحفوظة في هذا المتصفح</a>
@@ -36,18 +40,18 @@ export default function ExampleDirectoryPage(){
         {ranges.map(range=><a key={range.id} href={'#'+range.id} className={action+' justify-center border border-[var(--border-color)]'}><bdi dir="ltr">{range.start}–{range.end}</bdi></a>)}
       </nav>
     </header>
-    {practices.length>0&&<section aria-labelledby={FRAMEWORK_PRACTICE_ID} className="mt-5 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 sm:p-5">
-      <h2 id={FRAMEWORK_PRACTICE_ID} tabIndex={-1} className={'scroll-mt-28 text-lg font-black '+focus}>{FRAMEWORK_PRACTICE_TITLE} ({practices.length})</h2>
-      <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">{FRAMEWORK_PRACTICE_SCOPE}</p>
+    {practiceGroups.map(group=><section key={group.id} aria-labelledby={group.id} className="mt-5 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 sm:p-5">
+      <h2 id={group.id} tabIndex={-1} className={'scroll-mt-28 text-lg font-black '+focus}>{group.title} ({group.items.length})</h2>
+      <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">{group.scope}</p>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        {practices.map(item=><div key={item.anchor} className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
+        {group.items.map(item=><div key={item.anchor} className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
           <p className="text-xs font-bold text-[var(--text-muted)]"><bdi dir="ltr">{item.runtime}</bdi> · الموضوع <bdi dir="ltr">{item.entry.number}</bdi></p>
-          <a data-framework-practice={item.slug+'#'+item.anchor} href={exampleDirectoryHref(item.entry)} className={action+' flex min-w-0 [overflow-wrap:anywhere]'}><span className="min-w-0"><BidiText text={item.question}/></span></a>
+          <a data-framework-practice={group.kind==='framework'?item.slug+'#'+item.anchor:undefined} data-postgres-practice={group.kind==='postgres'?item.slug+'#'+item.anchor:undefined} href={exampleDirectoryHref(item.entry)} className={action+' flex min-w-0 [overflow-wrap:anywhere]'}><span className="min-w-0"><BidiText text={item.question}/></span></a>
           <p className="text-xs leading-6 text-[var(--text-muted)]">انسخ الكود باسم <bdi dir="ltr" className="block font-mono [overflow-wrap:anywhere]">{item.filename}</bdi>{item.limit}</p>
         </div>)}
       </div>
-      <a href="/learn#learn-lab-runtime-framework" className={action+' mt-2'}>ارجع لفحص بيئة Python frameworks</a>
-    </section>}
+      <a href={group.returnHref} className={action+' mt-2'}>{group.returnLabel}</a>
+    </section>)}
     {ranges.map(range=><section key={range.id} aria-labelledby={range.id} className="mt-5 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 sm:p-5">
       <h2 id={range.id} tabIndex={-1} className={'scroll-mt-28 text-lg font-black '+focus}>المواضيع <bdi dir="ltr">{range.start}–{range.end}</bdi></h2>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">

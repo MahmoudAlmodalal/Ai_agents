@@ -6,6 +6,7 @@ import { RUBRIC_WORKSHEET_INDEX_PATH, rubricWorksheetEntryId, renderArchiveRubri
 import { ARCHIVE_EXAMPLE_DIRECTORY_PATH, archiveExampleDirectoryInventory, renderArchiveExampleDirectory } from './archiveExampleDirectory';
 import { exampleDirectory, exampleDirectoryTopicId } from './exampleDirectory';
 import { frameworkPracticeExamples, FRAMEWORK_PRACTICE_ID, FRAMEWORK_PRACTICE_LINK } from './frameworkPracticeExamples';
+import { postgresPracticeExamples, POSTGRES_PRACTICE_ID, POSTGRES_PRACTICE_LINK } from './postgresPracticeExamples';
 import { PROMPT_DOCUMENT_INDEX_PATH, archivePromptDocumentInventory, promptDocumentGroupId, renderArchivePromptDocuments } from './archivePromptDocuments';
 import { topicPromptRelations, type TopicPromptFileReference } from './topicPromptRelations';
 import { promptInputDestination } from '@/src/data/promptInputRoutes';
@@ -1105,6 +1106,7 @@ function courseArchiveIndex(groups: CourseArchiveGroup[], includePracticeSheet: 
   }));
   const runtimeGroups = localLabRuntimeGroups(labs);
   const frameworkPracticeCount=frameworkPracticeExamples(exampleDirectory(groups.flatMap(group=>group.topics).filter(topic=>['django-backend','services-selectors','fastapi-backend'].includes(topic.slug)))).length;
+  const postgresPracticeCount=postgresPracticeExamples(exampleDirectory(groups.flatMap(group=>group.topics).filter(topic=>['relational-erd-design','postgresql-database-setup','services-selectors'].includes(topic.slug)))).length;
   const starterLabs = localLabStarterOptions(labs);
   const startingQuestions = localLabStartingQuestions(labs);
   const questionGroups = localLabQuestionGroups(startingQuestions);
@@ -1394,6 +1396,7 @@ ${sourcePacks.has(lab.slug) ? (() => {
 })() : ''}
 </li>`).join('')}</ul>
  ${group.id==='framework'&&frameworkPracticeCount?`<p>${frameworkPracticeCount} تجارب إضافية من الشرح؛ لا تزيد عدد ملفات المختبرات المرفقة.</p><a class="back-link" href="./${ARCHIVE_EXAMPLE_DIRECTORY_PATH}#${FRAMEWORK_PRACTICE_ID}">${escapeHtmlText(FRAMEWORK_PRACTICE_LINK)}</a>`:''}
+ ${group.id==='node'&&postgresPracticeCount?`<p>${postgresPracticeCount} تجارب PostgreSQL مضمّنة تحتاج Node.js 24 وPGlite؛ انسخ الكود من الشرح ولا تزيد عدّاد ملفات المختبرات المرفقة.</p><a class="back-link" href="./${ARCHIVE_EXAMPLE_DIRECTORY_PATH}#${POSTGRES_PRACTICE_ID}">${escapeHtmlText(POSTGRES_PRACTICE_LINK)}</a>`:''}
 <a class="back-link" href="#archive-local-labs">ارجع لاختيار البيئة</a>
 </section>`).join('')}
 <aside aria-labelledby="archive-lab-log-title">

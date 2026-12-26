@@ -15,11 +15,15 @@ export const FRAMEWORK_PRACTICE_CANDIDATES=[
 // Curate only destinations with a uniquely indexed authored heading and the
 // exact filename explicitly present in that bounded code header. The archive
 // passes only topics actually included in that bundle.
-export function frameworkPracticeExamples(topics:readonly ExampleDirectoryTopic[]){
+export function resolvePracticeExamples<T extends {slug:string;anchor:string;filename:string}>(topics:readonly ExampleDirectoryTopic[],candidates:readonly T[]){
   const entries=topics.flatMap(topic=>topic.entries);
-  return FRAMEWORK_PRACTICE_CANDIDATES.flatMap(candidate=>{
+  return candidates.flatMap(candidate=>{
     const matches=entries.filter(entry=>entry.slug===candidate.slug&&entry.anchor===candidate.anchor);
     return matches.length===1&&matches[0].codeFilenames.length===1&&matches[0].codeFilenames[0]===candidate.filename
       ? [{...candidate,entry:matches[0]}]:[];
   });
+}
+
+export function frameworkPracticeExamples(topics:readonly ExampleDirectoryTopic[]){
+  return resolvePracticeExamples(topics,FRAMEWORK_PRACTICE_CANDIDATES);
 }

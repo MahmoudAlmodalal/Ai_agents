@@ -1,0 +1,15 @@
+import type {ExampleDirectoryTopic} from './exampleDirectory';
+import {resolvePracticeExamples} from './frameworkPracticeExamples';
+
+export const POSTGRES_PRACTICE_ID='example-postgres-practice';
+export const POSTGRES_PRACTICE_TITLE='تجارب PostgreSQL المضمّنة';
+export const POSTGRES_PRACTICE_LINK='افتح تجارب PostgreSQL المضمّنة';
+export const POSTGRES_PRACTICE_SCOPE='هذه تجارب اختيارية على محرك PostgreSQL عبر PGlite في الذاكرة؛ ليست SQLite ولا خادم PostgreSQL خارجيًا. تحتاج Node.js 24 وnpm في مجلد تدريب مستقل، وPGlite 0.6.4 (التثبيت الأول يحتاج إنترنت). بعد تجهيز الاعتمادية شغّل كل مثال يدويًا حسب شرحه. لا يوجد ملف تنزيل مستقل لهذه الأمثلة ولا حزم npm مرفقة؛ انسخ الكود. النتائج لا تثبت ترحيل مشروع أو تزامنًا أو نشرًا.';
+export const POSTGRES_PRACTICE_CANDIDATES=[
+  {slug:'relational-erd-design',anchor:'erd-postgres-null-unique-proof',filename:'postgres_unique_null_lab.mjs',runtime:'Node.js 24 · PGlite 0.6.4',question:'هل التفرد يمنع مرجعًا مجهولًا ثانيًا داخل نفس الفريق؟',limit:'يقارن ثلاث سياسات لغياب القيمة؛ بيانات اصطناعية لا قواعد مشروع معتمدة.'},
+  {slug:'postgresql-database-setup',anchor:'postgres-not-valid-proof',filename:'postgres_not_valid_lab.mjs',runtime:'Node.js 24 · PGlite 0.6.4',question:'هل إضافة CHECK تعني أن السجلات القديمة أصبحت صالحة؟',limit:'يتحقق من حالة القيد والصفوف قبل التصحيح وبعده؛ لا يثبت ترحيل PostgreSQL خارجي.'},
+  {slug:'services-selectors',anchor:'postgres-deferred-fk-proof',filename:'postgres_deferred_fk_lab.mjs',runtime:'Node.js 24 · PGlite 0.6.4',question:'هل إدخال سجل داخل المعاملة يعني أن COMMIT سينجح؟',limit:'يفصل التحقق الفوري والمؤجل والالتزام؛ اتصال واحد في الذاكرة لا تزامن أو أقفال.'},
+] as const;
+export function postgresPracticeExamples(topics:readonly ExampleDirectoryTopic[]){
+  return resolvePracticeExamples(topics,POSTGRES_PRACTICE_CANDIDATES);
+}
