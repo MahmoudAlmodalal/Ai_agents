@@ -28,3 +28,28 @@ test('training file partial search finds actual filenames only, with technical s
   assert.deepEqual(searchTrainingFiles('quantity lab',entries).files.map(f=>f.filename),['quantity_lab.py']);
   assert.equal(searchTrainingFiles('الموضوع ٣٨',entries).mode,'none');
 });
+
+test('copy-only exact code-header matches are separate from actual downloads and do not guess a path',async()=>{
+  const {exampleDirectory}=await import('./exampleDirectory');
+  const {onlineSupplementalTrainingFiles,onlineProductionDataFiles}=await import('./onlineTrainingFiles');
+  const {trainingCodeReferences,findTrainingCodeReferences}=await import('./trainingFileSearch');
+  const topics=getAllTopics(),files=[...entries,...onlineSupplementalTrainingFiles(topics),...onlineProductionDataFiles()];
+  const examples=exampleDirectory(topics).flatMap(topic=>topic.entries);
+  const references=trainingCodeReferences(examples,files);
+  assert.ok(references.length>50);
+  assert.equal(new Set(references.map(ref=>ref.key)).size,references.length);
+  for(const ref of references){
+    assert.ok(!files.some(file=>file.filename.toLowerCase()===ref.filename.toLowerCase()));
+    const original=examples.find(entry=>'/learn/'+entry.slug+'#'+entry.anchor===ref.href);
+    assert.ok(original?.codeFilenames.includes(ref.filename));
+  }
+  for(const query of ['read_revalidation_lab.mjs','«READ_REVALIDATION_LAB.MJS»،','\u200eread_revalidation_lab.mjs\u200f']){
+    assert.deepEqual(findTrainingCodeReferences(query,references).map(ref=>ref.href),['/learn/frontend-backend-integration#api-read-revalidation-proof']);
+  }
+  for(const query of ['folder/read_revalidation_lab.mjs','/tmp/read_revalidation_lab.mjs','https://example.test/read_revalidation_lab.mjs','read_revalidation','read_revalidation_lab.mjs.bak','quantity_lab.py','runbook.md']){
+    assert.deepEqual(findTrainingCodeReferences(query,references),[],query);
+  }
+  const first=examples.find(entry=>entry.codeFilenames.includes('read_revalidation_lab.mjs'))!;
+  const ambiguous=trainingCodeReferences([first,{...first,slug:'different-topic',anchor:'other-example'}],files);
+  assert.equal(findTrainingCodeReferences(first.codeFilenames[0],ambiguous).length,2);
+});

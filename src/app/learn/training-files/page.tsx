@@ -6,6 +6,8 @@ import { TRAINING_FILE_GROUPS, trainingFileEntryId, SUPPLEMENTAL_TRAINING_SECTIO
 import { COURSE_MATERIALS_DOWNLOAD_PATH } from '@/src/lib/productionAnchors';
 import { TrainingFileFinder } from './TrainingFileFinder';
 import { TrainingFilePath } from './TrainingFilePath';
+import { exampleDirectory } from '@/src/lib/exampleDirectory';
+import { trainingCodeReferences } from '@/src/lib/trainingFileSearch';
 
 export const metadata=coursePageMetadata('فهرس أسماء ملفات التدريب','اختَر نوع الملف أو ابحث باسمه؛ افتح الشرح المتصل بالمختبر أو القالب الفارغ قبل تنزيله.');
 const action='inline-flex min-h-[44px] min-w-[44px] items-center rounded-md px-2 py-1.5 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
@@ -24,6 +26,8 @@ export default function TrainingFileDirectory(){
   const entries=onlineTrainingFiles(topics);
   const extra=onlineSupplementalTrainingFiles(topics);
   const data=onlineProductionDataFiles();
+  const searchable=[...entries,...extra,...data];
+  const codeReferences=trainingCodeReferences(exampleDirectory(topics).flatMap(topic=>topic.entries),searchable);
   const groups=TRAINING_FILE_GROUPS.map(group=>({...group,entries:entries.filter(entry=>entry.kind===group.id).sort((a,b)=>a.filename.localeCompare(b.filename,'en')||a.path.localeCompare(b.path,'en'))})).filter(group=>group.entries.length);
   return <div dir="rtl" className="mx-auto max-w-6xl px-3 py-8 sm:px-6">
     <a href={'/learn#'+LEARN_TRAINING_FILES_LINK_ID} className={action}>ارجع لمسار التعلم</a>
@@ -33,6 +37,7 @@ export default function TrainingFileDirectory(){
       <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">هذا الاختصار ليس فهرسًا لكل مواد المسار ولا يعرض ملفات مشروعك أو سجلاتك. بعد فك حزمة المواد أو الحزمة الشخصية كليًا، ستجد فهرسًا مطابقًا للأسماء في <bdi dir="ltr" className="break-all"><code>resources/training-files.html</code></bdi>.</p>
       <div className="mt-2 flex flex-wrap gap-1">
         <a href="/learn/rubric-worksheets" className={action}>فهرس أوراق دليل التقييم</a>
+        <a href="/learn/examples" className={action}>فهرس أمثلة الشرح وأسماء الكود للنسخ</a>
         <a href="/templates" className={action}>القوالب ومسودات المشروع</a>
         <a href={COURSE_MATERIALS_DOWNLOAD_PATH} className={action}>افتح خيار حزمة المواد فقط</a>
       </div>
@@ -40,7 +45,7 @@ export default function TrainingFileDirectory(){
         <p id="directory-saved-help">إذا حفظت درسًا قبل هيك، افحص اسم ملف التدريب في المحفوظات من نفس المتصفح. وجود الاسم في هذا الفهرس مش دليل إنه محفوظ عندك؛ المحفوظات تفحص الروابط الموجودة بالنسخة المحلية.</p>
         <a href="/saved#saved-local-library" aria-describedby="directory-saved-help" className={action}>افحص المحفوظات في هذا المتصفح</a>
       </aside>
-      <TrainingFileFinder entries={[...entries,...extra,...data]}/>
+      <TrainingFileFinder entries={searchable} codeReferences={codeReferences}/>
       {extra.length>0&&<a href={'#'+SUPPLEMENTAL_TRAINING_SECTION_ID} className={action+' mt-2'}>مصادر أمثلة إضافية (<bdi dir="ltr">{extra.length}</bdi>) · قسم منفصل</a>}
       <a href={'#'+PRODUCTION_DATA_TRAINING_SECTION_ID} className={action+' mt-2'}>عينات بيانات محاضرة 18 (<bdi dir="ltr">{data.length}</bdi>) · قسم منفصل</a>
       <nav id="online-training-file-groups" tabIndex={-1} aria-label="أنواع ملفات التدريب" className="mt-3 grid scroll-mt-28 gap-2 sm:grid-cols-2 lg:grid-cols-3">

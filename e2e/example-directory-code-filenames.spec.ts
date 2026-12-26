@@ -60,7 +60,8 @@ test('a copy-only filename can be recovered from training-file search through th
   await page.goto('/learn/training-files');
   const training=page.getByRole('search',{name:'بحث أسماء ملفات التدريب'});
   await training.getByRole('searchbox').fill(name);
-  await expect(training.getByRole('status')).toHaveText('ما لقينا اسم ملف مطابق في فهرس التدريب.');
+  await expect(training.getByRole('status')).toContainText('أسماء رؤوس الكود المطابقة:');
+  await expect(training.locator('a[data-training-code-result]')).toHaveAttribute('href',target);
   const alternative=training.getByRole('link',{name:'فهرس أمثلة الشرح',exact:true});
   await alternative.press('Enter');
   await expect(page).toHaveURL(route);

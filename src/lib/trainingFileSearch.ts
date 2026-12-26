@@ -1,4 +1,5 @@
 import type { OnlineTrainingListing } from './onlineTrainingFiles';
+import type { ExampleDirectoryEntry } from './exampleDirectory';
 import { normalizePastedFilename, normalizeTechnicalSearch } from '@/src/utils/searchUtils';
 
 export function searchTrainingFiles(query:string,entries:readonly OnlineTrainingListing[]){
@@ -18,4 +19,25 @@ export function searchTrainingFiles(query:string,entries:readonly OnlineTraining
   const files=entries.filter(file=>normalizeTechnicalSearch(file.filename).includes(parts))
     .sort((a,b)=>a.filename.localeCompare(b.filename,'en')||a.path.localeCompare(b.path,'en'));
   return {mode:files.length?'partial' as const:'none' as const,files};
+}
+
+// Exact public code-header references only, separate from downloadable files.
+export type TrainingCodeReference={key:string;filename:string;number:string;label:string;href:string};
+export function trainingCodeReferences(examples:readonly ExampleDirectoryEntry[],files:readonly OnlineTrainingListing[]):TrainingCodeReference[]{
+  const downloads=new Set(files.map(file=>file.filename.toLowerCase()));
+  const references=new Map<string,TrainingCodeReference>();
+  for(const example of examples){
+    for(const filename of example.codeFilenames){
+      if(downloads.has(filename.toLowerCase()))continue;
+      const key='code:'+filename+':'+example.slug+'#'+example.anchor;
+      references.set(key,{key,filename,number:example.number,label:example.label,href:'/learn/'+example.slug+'#'+example.anchor});
+    }
+  }
+  return [...references.values()];
+}
+export function findTrainingCodeReferences(query:string,entries:readonly TrainingCodeReference[]){
+  const name=normalizePastedFilename(query);
+  // Never use a basename extracted from an arbitrary path, or fuzzy prose.
+  if(!name||!/^[a-z0-9][a-z0-9_-]{0,79}\.[a-z0-9]+$/.test(name))return [];
+  return entries.filter(entry=>entry.filename.toLowerCase()===name);
 }
