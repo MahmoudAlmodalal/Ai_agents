@@ -1800,6 +1800,133 @@ connection.close()</code></pre>
     <!-- reader-example-return:services-on-commit-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="services-outbox-retry-proof">
+    <h4 id="services-outbox-retry-proof" class="text-lg font-black">مختبر: الطلب محفوظ، بس كيف نضمن ما يضيع حدث التنبيه أو يتكرر أثره؟</h4>
+    <p class="mt-2 leading-7">في المثال السابق تعلمنا أن التنبيه بعد الالتزام لا يرجع الحفظ إلى الوراء. لكن ماذا لو حفظنا الطلب بنجاح وتوقف التنفيذ قبل إرسال التنبيه؟ لو متطلبات مشروعك تقول إن الحدث لازم يبقى قابلًا للتسليم، فكّر في سجل إرسال دائم داخل نفس معاملة حفظ الطلب (<bdi dir="ltr">Transactional Outbox</bdi>). هذا قرار مشروط، مش ضرورة لكل ميزة.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>معاملة المصدر</strong><p>حفظ الطلب R1 وحدث E1 مع حالة pending أو تراجع الاثنين. توقف العامل بعد الالتزام لا يحذف الحدث.</p><bdi dir="ltr" class="font-mono">R1 + E1 · sent=0</bdi></div>
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>معاملة المستقبِل</strong><p>يسجل معرّف الحدث والأثر المحلي في معاملة واحدة؛ إعادة E1 لا تضيف أثرًا ثانيًا. المصدر يعلّم الحدث sent بعد نجاح المستقبِل.</p><bdi dir="ltr" class="font-mono">E1 → receipt + effect</bdi></div>
+    </div>
+    <p class="mt-2 leading-7"><strong>توقّع قبل التشغيل:</strong> لو فشلت معاملة الطلب، هل يبقى حدث؟ لو التزم المستقبِل بالأثر ولم تصل للمصدر علامة النجاح، كم محاولة وكم أثرًا تتوقع بعد إعادة إرسال نفس E1؟</p>
+    <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>outbox_lab.py</code></bdi> داخل مجلد تدريب منفصل وشغّله بـ <bdi dir="ltr"><code>python outbox_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). ينشئ ملفي SQLite مؤقتين جديدين ويحذفهما عند خروج سياق المجلد المؤقت؛ لا يفتح ملفات مشروعك ولا يرسل تنبيهات حقيقية.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / SQLite · outbox_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر سجل الإرسال المؤجل">نسخ</button></div>
+      <pre class="code-content"><code>import sqlite3
+from contextlib import closing, contextmanager
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+@contextmanager
+def transaction(path):
+    with closing(sqlite3.connect(path)) as db:
+        db.execute("PRAGMA foreign_keys = ON")
+        with db:
+            yield db
+
+with TemporaryDirectory(prefix="borrowhub-training-") as folder:
+    source = Path(folder) / "source.db"
+    receiver = Path(folder) / "receiver.db"
+    with transaction(source) as db:
+        db.execute("CREATE TABLE requests (id TEXT PRIMARY KEY)")
+        db.execute("CREATE TABLE outbox (event_id TEXT PRIMARY KEY, "
+                   "request_id TEXT NOT NULL REFERENCES requests(id), "
+                   "sent INTEGER NOT NULL DEFAULT 0)")
+    with transaction(receiver) as db:
+        db.execute("CREATE TABLE receipts (event_id TEXT PRIMARY KEY, "
+                   "request_id TEXT NOT NULL)")
+        db.execute("CREATE TABLE effects (id INTEGER PRIMARY KEY, "
+                   "event_id TEXT NOT NULL REFERENCES receipts(event_id), "
+                   "request_id TEXT NOT NULL)")
+
+    def save(request_id, event_id, fail=False):
+        with transaction(source) as db:
+            db.execute("INSERT INTO requests VALUES (?)", (request_id,))
+            db.execute("INSERT INTO outbox(event_id,request_id) VALUES (?,?)",
+                       (event_id, request_id))
+            if fail:
+                raise RuntimeError("synthetic rollback")
+
+    def snapshot():
+        # Reopen both files for readback instead of using in-memory lists.
+        with transaction(source) as db:
+            requests = db.execute("SELECT id FROM requests ORDER BY id").fetchall()
+            events = db.execute("SELECT event_id,request_id,sent FROM outbox "
+                                "ORDER BY event_id").fetchall()
+        with transaction(receiver) as db:
+            receipts = db.execute("SELECT event_id,request_id FROM receipts "
+                                  "ORDER BY event_id").fetchall()
+            effects = db.execute("SELECT event_id,request_id FROM effects "
+                                 "ORDER BY id").fetchall()
+        return requests, events, receipts, effects
+
+    attempts = []
+    def deliver_one(mark_sent):
+        with transaction(source) as db:
+            event = db.execute("SELECT event_id,request_id FROM outbox "
+                               "WHERE sent=0 ORDER BY event_id LIMIT 1").fetchone()
+        if event is None:
+            return False
+        attempts.append(event)
+        with transaction(receiver) as db:
+            inserted = db.execute("INSERT INTO receipts VALUES (?,?) "
+                                  "ON CONFLICT(event_id) DO NOTHING", event).rowcount
+            if inserted:
+                db.execute("INSERT INTO effects(event_id,request_id) VALUES (?,?)", event)
+            assert db.execute("SELECT event_id,request_id FROM receipts "
+                              "WHERE event_id=?", (event[0],)).fetchone() == event
+        # Simulate stopping here, after receiver commit and before source ack.
+        if mark_sent:
+            with transaction(source) as db:
+                db.execute("UPDATE outbox SET sent=1 WHERE event_id=?", (event[0],))
+        return True
+
+    try:
+        save("R-bad", "E-bad", fail=True)
+    except RuntimeError as error:
+        assert str(error) == "synthetic rollback"
+    else:
+        raise AssertionError("Expected rollback")
+    assert snapshot() == ([], [], [], [])
+    print("rollback: no request or event")
+
+    save("R1", "E1")
+    expected = [("E1", "R1")]
+    assert snapshot() == ([("R1",)], [("E1", "R1", 0)], [], [])
+    print("committed, before delivery: pending E1")
+
+    delivered = deliver_one(mark_sent=False)
+    assert delivered
+    assert snapshot() == ([("R1",)], [("E1", "R1", 0)], expected, expected)
+    print("receiver committed, source still pending: one effect")
+
+    delivered = deliver_one(mark_sent=True)
+    assert delivered
+    assert snapshot() == ([("R1",)], [("E1", "R1", 1)], expected, expected)
+    assert attempts == expected * 2
+    print("retry: two attempts, one effect, source sent")
+
+    delivered = deliver_one(mark_sent=True)
+    assert not delivered
+    assert attempts == expected * 2
+    print("next scan: no pending event")
+
+print("Synthetic sequential SQLite only; network and OS crash NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتائج كل مرحلة بعد إعادة فتح الملفات</summary>
+      <ol class="mt-3 grid gap-2 text-sm leading-7 list-none">
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>فشل الحفظ:</strong> لا طلب ولا حدث معلق، ولا إيصال أو أثر في قاعدة المستقبِل.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>تم الالتزام ولم يبدأ إرسال:</strong> R1 وE1 محفوظان، وE1 معلق. لا يوجد أثر عند المستقبِل بعد.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>توقف تمثيلي بعد التزام المستقبِل:</strong> E1 ما زال معلقًا عند المصدر، لكن المستقبِل عنده إيصال وأثر واحد. ما بنقدر نحكم من pending وحدها أنه لم يصل.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>إعادة محاولة بنفس E1:</strong> محاولتان، إيصال واحد، أثر واحد. الآن يُعلّم المصدر الحدث sent؛ الفحص التالي لا يرسل حدثًا. لا ننشئ طلبًا أو معرّف حدث جديدًا لمجرد فقد تأكيد التسليم.</li>
+      </ol>
+      <p class="mt-3 leading-7">رصدنا العودة لنفس الصفوف في ملفين محليين بعد إغلاق الاتصالات. قارن لو غيّرت <bdi dir="ltr"><code>if inserted:</code></bdi> إلى <bdi dir="ltr"><code>if True:</code></bdi> في نسخة تدريبية؛ نتوقع أن يكتشف التأكيد تسجيل أثر ثانٍ في المستقبِل.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>حدود الدليل:</strong> تنفيذ متسلسل محلي ببيانات تمثيلية، توقف منطقي بين خطوتين وليس انهيار عملية OS مُنفّذًا. لا شبكة أو وسيط رسائل أو عاملان متزامنان أو بريد حقيقي. إزالة التكرار هنا تخص أثر SQLite الملتزم مع إيصال الحدث فقط؛ لا تَعِد بتسليم خارجي exactly-once. في مشروعك وثّق المعرّف الثابت، تخزين الحالة، سياسة إعادة المحاولة والتعامل مع الفشل النهائي، وكيف تتحقق من أثر المستقبِل. سجّل الأدلة في <bdi dir="ltr"><code>docs/SERVICES_SELECTORS_ARCHITECTURE.md</code></bdi> وفحصها في الاختبارات، أو «لم يُنفّذ» إذا لم تجرب.</p>
+    <a href="#services-on-commit-proof" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">ارجع لمثال فشل التنبيه بعد الالتزام</a>
+    <!-- reader-example-return:services-outbox-retry-proof -->
+  </section>
+
   <!-- SVG Clean Architecture Diagram: Services vs Selectors -->
   <div class="diagram-box my-8 bg-[var(--bg-card)] p-4 rounded-2xl border border-[var(--border-subtle)]">
     <div class="text-sm font-bold text-[var(--text-main)] mb-2 flex items-center justify-between">
@@ -2256,7 +2383,7 @@ export const t14Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt', 'diagram'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 6,
+    codeSnippetCount: 7,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic44ServicesSelectorsHtml),
     htmlContent: topic44ServicesSelectorsHtml,
