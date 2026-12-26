@@ -68,7 +68,7 @@ export const TOPIC_DRAFTS_GROUP_A_06: TopicDraft[] = [
     ],
     sections: [
         { heading: 'المدخل: سيناريو سلوكي', body: 'اختر use case ومعيار قبول. حدد المشاركين الضروريين فقط وابدأ من الحدث الأول.' },
-        { heading: 'الترتيب والرسالة', body: 'رتب lifelines من اليسار لليمين والرسائل من أعلى لأسفل. سمّ الطلب والرد والتحقق؛ لا تخلط بين ترتيب الرسائل وعلاقات الكيانات.' },
+        { heading: 'الترتيب والرسالة', body: 'رتب lifelines من اليسار لليمين والرسائل من أعلى لأسفل. سمّ الطلب والرد والتحقق؛ لا تخلط بين ترتيب الرسائل وعلاقات الكيانات. إذا كان فرعان مستقلين، فحدّد الترتيب الجزئي باستخدام par والقيود بين كل طلب ورده والنتيجة المشتركة بدل فرض ترتيب كامل غير موجود في المواصفات.' },
         { heading: 'بدائل الخطأ', body: 'استخدم مقطع alt أو فرعاً مشابهاً عندما تتغير الرسائل في النجاح والخطأ. المصدر يحدد أي استجابة أو retry موجودة؛ لا تضفها لتجميل الرسم.' },
     ],
     practicalSteps: [
@@ -128,4 +128,4 @@ export const LEARNING_CONTENT_GROUP_A_06: Record<string, TopicLearningContent> =
 };
 
 // Refresh the saved sequence lesson to include the acceptance versus completion example.
-LEARNING_CONTENT_GROUP_A_06['sequence-diagram-modeling'].contentVersion = 3;
+LEARNING_CONTENT_GROUP_A_06['sequence-diagram-modeling'].contentVersion = 4;

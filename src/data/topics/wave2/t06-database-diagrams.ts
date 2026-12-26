@@ -1222,6 +1222,103 @@ for name, events, complete, expected in cases:
     <!-- reader-example-return:sequence-message-local-lab -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="sequence-parallel-order-proof">
+    <h4 id="sequence-parallel-order-proof" class="text-lg font-black">مختبر: فرعان في Sequence Diagram، هل لازم يخلص الأول قبل الثاني؟</h4>
+    <p class="mt-2 leading-7">نفترض شاشة تدريبية تحتاج نتيجتين مستقلتين للعرض نفسه: قراءة بيانات الكتالوج وقراءة معلومة توفر. المشاركان منطقيان، مش خدمات جديدة مفروضة على BorrowHub أو مشروعك. في مسار النجاح، تُرسل كل قراءة قبل ردها، وتظهر النتيجة المجمّعة بعد الردين الصحيحين لنفس العرض. لا يوجد شرط أن ينتهي الكتالوج أولًا.</p>
+    <p class="mt-2 leading-7">في Mermaid، يوضح مقطع <bdi dir="ltr"><code>par ... and ... end</code></bdi> الفرعين المستقلين، بينما <bdi dir="ltr"><code>alt ... else ... end</code></bdi> يختار بين مسارات بديلة وفق الشرط. هذا رسم مسار نجاح فقط؛ عند فقدان نتيجة أو فشلها يلزم سلوك معتمد منفصل، ولا نعرض نجاحًا كاملًا من نصف الردود.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Mermaid · parallel-read-demo</span><button class="copy-btn" type="button" aria-label="نسخ مخطط تسلسل القراءتين المستقلتين">نسخ المخطط</button></div>
+      <pre class="code-content"><code>sequenceDiagram
+    participant App
+    participant Catalog
+    participant Availability
+    actor User
+    par Catalog read
+        App-&gt;&gt;Catalog: request(view-1)
+        Catalog--&gt;&gt;App: valid result(view-1)
+    and Availability read
+        App-&gt;&gt;Availability: request(view-1)
+        Availability--&gt;&gt;App: valid result(view-1)
+    end
+    App--&gt;&gt;User: show combined view(view-1)</code></pre>
+    </div>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> سجل فيه طلب ونتيجة الكتالوج (<bdi dir="ltr">A, a</bdi>)، وطلب ونتيجة التوفر (<bdi dir="ltr">B, b</bdi>)، ورسالة عرض نهائية (<bdi dir="ltr">SHOW</bdi>). من 120 ترتيبًا للرسائل الخمس، كم ترتيبًا يحافظ على القيود؟ هل ترتيب واحد مرسوم يعني أن بقية التداخلات خطأ؟</p>
+    <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>parallel_sequence_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python parallel_sequence_lab.py</code></bdi> دون <bdi dir="ltr"><code>-O</code></bdi> (Python 3.11+). يولّد ترتيبات سجل اصطناعي مكتمل، ويفحص اتجاه الرسائل والمعرّف والترتيب الجزئي. قائمة التوقعات الستة مستقلة عن شرط الفحص. لا يشغّل عملًا متزامنًا أو يتصل بخادم.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · parallel_sequence_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر الترتيب الجزئي للرسائل">نسخ الكود</button></div>
+      <pre class="code-content"><code>from itertools import permutations
+
+VIEW = "view-1"
+A = ("App", "Catalog", "request")
+a = ("Catalog", "App", "result")
+B = ("App", "Availability", "request")
+b = ("Availability", "App", "result")
+SHOW = ("App", "User", "show-combined")
+MESSAGES = (A, a, B, b, SHOW)
+EDGES = ((A, a), (B, b), (a, SHOW), (b, SHOW))
+
+def trace(messages, view=VIEW):
+    return [(view, *message) for message in messages]
+
+def review(events, complete):
+    if not complete:
+        return "incomplete-evidence"
+    if any(view != VIEW for view, *_ in events):
+        return "wrong-view"
+    messages = [(sender, receiver, action)
+                for _, sender, receiver, action in events]
+    if len(messages) != len(MESSAGES) or set(messages) != set(MESSAGES):
+        return "unexpected-message-set"
+    positions = {message: index for index, message in enumerate(messages)}
+    if any(positions[first] &gt;= positions[second] for first, second in EDGES):
+        return "ordering-violation"
+    return "success-message-order"
+
+# Expected sequences listed independently of the edge checker.
+expected = {
+    (A, a, B, b, SHOW),
+    (A, B, a, b, SHOW),
+    (A, B, b, a, SHOW),
+    (B, b, A, a, SHOW),
+    (B, A, b, a, SHOW),
+    (B, A, a, b, SHOW),
+}
+all_orders = list(permutations(MESSAGES))
+correct = {order for order in all_orders
+           if review(trace(order), True) == "success-message-order"}
+assert correct == expected
+print("All orders:", len(all_orders), "valid interleavings:", len(correct))
+print("Only one drawn order:", 1, "valid cases lost:", len(expected) - 1)
+
+cases = [
+    ("A first", trace((A, B, a, b, SHOW)), True, "success-message-order"),
+    ("B first", trace((A, B, b, a, SHOW)), True, "success-message-order"),
+    ("early show", trace((A, a, B, SHOW, b)), True, "ordering-violation"),
+    ("reply before request", trace((a, A, B, b, SHOW)), True, "ordering-violation"),
+    ("duplicate reply", trace((A, B, a, b, b, SHOW)), True, "unexpected-message-set"),
+    ("other view", trace((A, B, a)) + trace((b,), "view-2") + trace((SHOW,)),
+     True, "wrong-view"),
+    ("partial record", trace((A, B, a)), False, "incomplete-evidence"),
+]
+for label, events, complete, result in cases:
+    actual = review(events, complete)
+    assert actual == result, label
+    print(label, actual)
+print("Synthetic traces only; real concurrency and product test NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف كيف نميز التداخل الصحيح عن الخلل</summary>
+      <ol class="mt-3 grid gap-2 text-sm leading-7">
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>ستة تداخلات صحيحة من 120:</strong> كل طلب قبل رده، وكلا الردين قبل العرض. لا نشترط تزامن التنفيذ في الزمن الحقيقي؛ يمكن أن يكمل أحد الفرعين قبل أن يبدأ الآخر في سجل مرصود.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>الرد الأول من أي جهة:</strong> <bdi dir="ltr">A B a b SHOW</bdi> و<bdi dir="ltr">A B b a SHOW</bdi> كلاهما صالح. تثبيت ترتيب واحد يرفض خمسة ترتيبات صحيحة، وفحص مجموعة أسماء الرسائل فقط يقبل ترتيبات غير آمنة.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>عرض قبل آخر رد، رد قبل طلبه، تكرار غير متفق عليه أو نتيجة عرض آخر:</strong> حالات خارج العقد التدريبي. إذا كان التسجيل ناقصًا، اكتب «دليل غير مكتمل» لا تستنتج أن العرض أو الرد لم يحدث.</li>
+      </ol>
+      <p class="mt-3 leading-7">هذا اختبار دلالة الترتيب، وليس نموذجًا لكل بروتوكول أو سياسة إعادة المحاولة. في مشروعك لو في اعتماد بين القراءتين، ارسمه صراحة؛ وإذا كانت إحداهما تفشل فوثّق متى يُسمح بعرض جزئي بدل نجاح كامل.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/diagrams/sequence-diagrams.md</code></bdi> وملف المصدر المرفق بمشروعك، سجّل القيود التي يجب أن تحافظ عليها كل الرسائل، وجرب ترتيبين صالحين على الأقل وحالة مخالفة. لا تعتبر مطابقة سجل التدريب اختبار منتج أو إثبات تشغيل متوازٍ أو صحة HTTP أو النتائج الحقيقية. <a href="#sequence-message-local-lab" class="inline-flex min-h-[44px] items-center font-bold underline">راجع مختبر التسلسل المحدد لطلب واحد</a>.</p>
+    <!-- reader-example-return:sequence-parallel-order-proof -->
+  </section>
+
   <!-- 4. Case Study: BorrowHub Equipment Loan Sequence -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. دراسة حالة BorrowHub: مخطط تسلسل استعارة معدة وفحص القواعد</h3>
@@ -1800,7 +1897,7 @@ export const t06Entries: TopicItem[] = [
     contentTypes: ['diagram', 'prompt', 'code', 'checklist'],
     diagramCount: 1,
     promptCount: 1,
-    codeSnippetCount: 2,
+    codeSnippetCount: 4,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic16Html),
     htmlContent: topic16Html,
