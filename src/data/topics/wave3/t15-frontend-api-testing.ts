@@ -324,6 +324,107 @@ try {
   });
 }`;
 
+const conditionalWriteLab = `import assert from "node:assert/strict";
+import { createServer } from "node:http";
+
+let record = { id: "T-1", title: "Old title", due: "Monday" };
+let revision = 1;
+let reads = 0, patches = 0, writes = 0;
+const tag = () => '"r' + revision + '"';
+const send = (res, status, body, includeTag = false) => {
+  res.writeHead(status, {
+    "Content-Type": "application/json",
+    "Cache-Control": "no-store",
+    ...(includeTag ? { ETag: tag() } : {}),
+  });
+  res.end(JSON.stringify(body));
+};
+const server = createServer(async (req, res) => {
+  if (req.url !== "/training-record") return send(res, 404, {});
+  if (req.method === "GET") {
+    reads++;
+    return send(res, 200, record, true);
+  }
+  if (req.method !== "PATCH") return send(res, 405, {});
+  patches++;
+  // Controlled local fixture; only the known strong tag is supported.
+  let raw = "";
+  for await (const chunk of req) raw += chunk.toString();
+  let body;
+  try { body = JSON.parse(raw); }
+  catch { return send(res, 400, { error: "bad_json" }); }
+  const fields = body && typeof body === "object" ? Object.keys(body) : [];
+  if (fields.length !== 1 || !["title", "due"].includes(fields[0]) ||
+      typeof body[fields[0]] !== "string" || !body[fields[0]].trim()) {
+    return send(res, 422, { error: "invalid_field" });
+  }
+  const expected = req.headers["if-match"];
+  if (!expected) return send(res, 428, { error: "precondition_required" });
+  if (expected !== tag()) return send(res, 412, { error: "stale_revision" });
+  // No await between version check and change in this single process.
+  record = { ...record, ...body };
+  revision++;
+  writes++;
+  return send(res, 200, record, true);
+});
+
+try {
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const url = "http://127.0.0.1:" + server.address().port + "/training-record";
+  async function request(method, body, etag) {
+    const response = await fetch(url, {
+      method, signal: AbortSignal.timeout(5000),
+      headers: {
+        ...(body ? { "Content-Type": "application/json" } : {}),
+        ...(etag ? { "If-Match": etag } : {}),
+      },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    });
+    return { status: response.status, tag: response.headers.get("etag"),
+             body: await response.json() };
+  }
+  const read = () => request("GET");
+  const patch = (body, etag) => request("PATCH", body, etag);
+  const original = { id: "T-1", title: "Old title", due: "Monday" };
+  const a = await read(), b = await read();
+  assert.deepEqual(a, { status: 200, tag: '"r1"', body: original });
+  assert.deepEqual(b, a);
+  const draftB = { due: "Tuesday" };
+  const changed = { ...original, title: "Reviewed title" };
+
+  assert.deepEqual(await patch({ title: "Reviewed title" }, a.tag),
+                   { status: 200, tag: '"r2"', body: changed });
+  assert.deepEqual(await patch(draftB, b.tag),
+                   { status: 412, tag: null, body: { error: "stale_revision" } });
+  const afterConflict = await read();
+  assert.deepEqual(afterConflict, { status: 200, tag: '"r2"', body: changed });
+  assert.deepEqual(draftB, { due: "Tuesday" });
+  assert.equal(writes, 1);
+  console.log("A: 200 r2; B: 412; read: title kept, due Monday");
+
+  assert.deepEqual(await patch(draftB),
+                   { status: 428, tag: null, body: { error: "precondition_required" } });
+  const reviewed = await read();
+  assert.deepEqual(reviewed, afterConflict);
+  assert.equal(writes, 1);
+  console.log("Missing If-Match: 428; read still r2");
+
+  // Explicit reviewed action in the exercise, not an automatic retry.
+  const confirmed = { ...changed, due: "Tuesday" };
+  assert.deepEqual(await patch(draftB, reviewed.tag),
+                   { status: 200, tag: '"r3"', body: confirmed });
+  assert.deepEqual(await read(), { status: 200, tag: '"r3"', body: confirmed });
+  assert.deepEqual([reads, patches, writes], [5, 4, 2]);
+  console.log("Explicit reapply: 200 r3; both fields kept");
+  console.log("GET=5; PATCH=4; applied writes=2; no automatic retry");
+} finally {
+  server.closeAllConnections();
+  await new Promise(resolve => server.close(resolve));
+}`;
+
 export const topic45FrontendApiHtml = `
 <section id="topic-45-frontend-api-integration" class="topic-section">
   <div class="step-badge-group">
@@ -466,6 +567,26 @@ Date required</pre>
       <a href="/learn/production/14#integration-field-patch-sequence" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">افتح تجربة الحقلين في محاضرة 14 (على الموقع عند الاتصال)</a>
     </div>
     <!-- reader-example-return:integration-field-update-check -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="integration-conditional-write-proof">
+    <h4 id="integration-conditional-write-proof" class="text-lg font-black">مختبر HTTP: نسختي قديمة، كيف أحمي تعديل زميلي؟</h4>
+    <p class="mt-2 leading-7">في مثال تدريبي، التبويبان A وB يقرآن نفس سجل مهمة وهمي: العنوان القديم والموعد Monday. الخادم يرسل مع رد القراءة علامة النسخة <bdi dir="ltr"><code>ETag: "r1"</code></bdi>. عقد هذه العينة يطلب الشرط <bdi dir="ltr"><code>If-Match</code></bdi> مع كل PATCH، ويقبل علامة النسخة القوية المطابقة فقط. نسخ الحقول التي تغيّرت مفيد، لكنه لا يحل وحده سياسة التعارض.</p>
+    <p class="mt-2 leading-7">قبل التشغيل توقّع: A عدّل العنوان، ثم B أرسل الموعد بناءً على النسخة r1. هل يحق للواجهة إرسال B مرة ثانية تلقائيًا بعد الرفض؟ ماذا لو حاولت إرسال التعديل دون شرط النسخة؟</p>
+    <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>conditional_write_lab.mjs</code></bdi> وشغّله بـ <bdi dir="ltr"><code>node conditional_write_lab.mjs</code></bdi> على Node.js 22+. ينشئ خادمًا تدريبيًا على <bdi dir="ltr">127.0.0.1</bdi> بمنفذ يختاره النظام، يتحقق من خمسة طلبات قراءة وأربع محاولات تعديل متسلسلة ثم يغلقه. سجل واحد في الذاكرة، لا خادم إنتاج أو اتصال خارجي أو قاعدة بيانات. الكود يختبر علامة واحدة محددة وليس محللًا عامًا لجميع صيغ If-Match.</p>
+    ${copyableCode(conditionalWriteLab, 'نسخ مختبر شرط نسخة السجل', 'JavaScript · conditional_write_lab.mjs · HTTP محلي')}
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف النتيجة قبل المراجعة وبعدها</summary>
+      <ol class="mt-3 grid gap-2 text-sm leading-7">
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>A:</strong> يحفظ العنوان بالنسخة r1، ويستلم 200 والنسخة r2 مع العنوان الجديد والموعد Monday.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>B بالنسخة القديمة:</strong> يرجع 412. القراءة التالية تؤكد بقاء r2 والعنوان المعدّل والموعد الأصلي. مسودة B ما زالت Tuesday؛ لا تُعرض كمحفوظة.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>بدون If-Match:</strong> يرجع 428 حسب عقد المثال. ما صار تغيير ولا تُعاد المحاولة بإزالة الشرط؛ قراءة جديدة تؤكد نفس r2.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>بعد مراجعة مقصودة:</strong> B يقرأ النسخة الحالية ويراجع التغيير ثم يؤكد تطبيق مسودته على r2. النتيجة 200 والنسخة r3. قراءة جديدة تطابق معرّف السجل والحقلين معًا؛ محاولات PATCH الأربع نتج عنها تعديلان فقط، دون إعادة إرسال تلقائية.</li>
+      </ol>
+      <p class="mt-3 leading-7">لو تغيّرت النسخة بعد المراجعة وقبل الحفظ الجديد، يجب فحص الشرط من جديد. اختَر في مشروعك سياسة التعارض من العقد، وحافظ على المسودة، ولا تستبدل نسخة أحدث دون موافقة مقصودة. العلامة وحدها ليست إذنًا ولا مفتاح منع تكرار.</p>
+    </details>
+    <p class="mt-3 leading-7">وثّق في <bdi dir="ltr"><code>docs/FRONTEND_API_INTEGRATION.md</code></bdi> علامة كل قراءة، الشرط المرسل، حالة HTTP، القيم الفعلية قبل/بعد وعدد التعديلات المقبولة. هذه استجابات HTTP فعلية بخادم تدريبي داخل عملية واحدة، لا تثبت ذرية معاملة أو تزامن عمليات متعددة أو تخزينًا دائمًا أو صلاحيات أو CORS في المتصفح. طبّق مقارنة النسخة والكتابة بشكل ذري في خادمك، واختبر ذلك منفصلًا؛ لا تستخدم خادم العينة في الإنتاج. <a href="#integration-field-update-check" class="inline-flex min-h-[44px] items-center font-bold underline">ارجع لفحص بقاء الحقل الأول</a>.</p>
+    <!-- reader-example-return:integration-conditional-write-proof -->
   </section>
 
   <div class="content-block mt-8" role="region" aria-labelledby="uncertain-write-title">
@@ -1062,7 +1183,7 @@ export const t15Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist'],
     diagramCount: 0,
     promptCount: 0,
-    codeSnippetCount: 6,
+    codeSnippetCount: 7,
     checklistCount: 7,
     readingTimeMinutes: calculateReadingTime(topic45FrontendApiHtml),
     htmlContent: topic45FrontendApiHtml,

@@ -38,7 +38,7 @@ export const TOPIC_DRAFTS_GROUP_B_15: Record<string, TopicDraft> = {
       { id: 'example', heading: 'مثال محلول: قائمة عناصر', body: 'GET /items مع 200 [] يعرض empty؛ 401 يتبع سياسة الدخول؛ network failure يعرض رسالة عامة. لا تسجل token أو stack trace للمستخدم.' },
       { id: 'calendar-form-roundtrip', heading: 'اختبار اليوم التقويمي في نموذج الواجهة', body: 'إذا كان العقد يحدد dueDate يومًا فقط، املأ حقل التاريخ بقيمة النص الأصلية ولا تحوّله إلى لحظة UTC. قد يبدو عرض new Date صحيحًا في منطقة ويظهر اليوم السابق في أخرى. في نموذج تدريبي محلي افحص قيمة 2027-01-02 الأصلية ثم تعديلها إلى 2027-01-03 ومعاينة JSON وإفراغ الحقل. لحظة savedAt تُعرض وفق المنطقة المقصودة. سجّل نتيجة العرض والجسم المرسل والقراءة بعد الحفظ من الاختبار الحقيقي؛ المعاينة المحلية لا تثبت API أو حفظًا.' },
       { id: 'exercise', heading: 'برومبت ومصفوفة تكامل', body: 'برومبت: «طابق client مع العقد واختبر 200/empty/401/validation/network. افحص CORS وbundle بحثاً عن أسرار. لا تسم mock اتصالاً حقيقياً». سلّم matrix الرحلة إلى اختبارات full-stack.' },
-      { id: 'field-vs-conflict', heading: 'اختبار خطأ حقل مقابل تعارض حالة', body: 'إذا سمّى العقد الحقل المخطئ، اربط به رسالة نصية وحافظ على بقية المدخلات. عند تعارض التوفر اعرض رسالة على مستوى الطلب ولا تعاود الإرسال تلقائياً. عدم وصول الرد ليس أحد هذين الرفضين.' },
+      { id: 'field-vs-conflict', heading: 'اختبار خطأ حقل مقابل تعارض حالة', body: 'إذا سمّى العقد الحقل المخطئ، اربط به رسالة نصية وحافظ على بقية المدخلات. عند تعارض التوفر اعرض رسالة على مستوى الطلب ولا تعاود الإرسال تلقائياً. عدم وصول الرد ليس أحد هذين الرفضين. في العقد التدريبي الذي يشترط علامة نسخة ETag مع If-Match، يرفض الخادم النسخة القديمة بـ412 والشرط الغائب بـ428. اقرأ السجل الحالي وحافظ على المسودة، ولا تعد الإرسال إلا بعد مراجعة مقصودة للنسخة الجديدة وفحص شرطها من جديد.' },
       { id: 'uncertain-write', heading: 'تحقّق من الكتابة التي لم يصل ردها', body: 'انتهاء المهلة بعد POST لا يثبت فشل الحفظ؛ لا تكرر الكتابة تلقائيًا. اعرض حالة غير مؤكدة، وتحقق بقراءة من العقد، ولا تعاود الكتابة إلا إذا ثبت عدم تطبيقها أو كانت إعادة المحاولة آمنة بضمان الخادم الموثق.' },
     ],
     practicalSteps: [
@@ -91,5 +91,5 @@ export const TOPIC_DRAFTS_GROUP_B_15: Record<string, TopicDraft> = {
 export const LEARNING_CONTENT_GROUP_B_15: Record<string, TopicLearningContent> =
   buildGroupB(TOPIC_DRAFTS_GROUP_B_15, QUESTION_IDS_GROUP_B_15, VIDEO_CANDIDATES_GROUP_B_15);
 
-LEARNING_CONTENT_GROUP_B_15['frontend-backend-integration'].contentVersion = 7;
+LEARNING_CONTENT_GROUP_B_15['frontend-backend-integration'].contentVersion = 8;
 LEARNING_CONTENT_GROUP_B_15['full-stack-journey-testing'].contentVersion = 9;
