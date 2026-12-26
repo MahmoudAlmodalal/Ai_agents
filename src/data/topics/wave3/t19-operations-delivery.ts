@@ -198,6 +198,102 @@ with TemporaryDirectory(prefix="backup-identity-") as folder:
     <p class="mt-3 leading-7"><strong>حدود الفحص:</strong> تطابق بصمة bytes مع مرجع محفوظ من مصدر موثوق يربط الملف بالمرجع، وليس توقيعًا على هوية من أنشأه أو إثباتًا لحداثته أو اكتمال بيانات التطبيق. إذا جاء الملف والبصمة من مصدر غير موثوق معًا، لا تعتبرهما دليلًا مستقلًا. عند نسخ مشروعك سجّل معرّف النسخة والبيئة ونقطة البيانات والبصمة أو دليل المزود الموثوق؛ افحص القيم والعلاقات ورحلة التطبيق داخل هدف معزول قبل اعتماد الاستعادة. لا تفتح ملفات قواعد بيانات مجهولة المصدر لمجرد أن اسمها صحيح. لا نقيس RPO/RTO أو نفحص PostgreSQL في هذا المختبر. <a href="https://www.sqlite.org/pragma.html#pragma_integrity_check" class="underline">مرجع سلامة بنية SQLite</a> · <a href="https://docs.python.org/3/library/hashlib.html" class="underline">مرجع حساب البصمة</a>.</p>
     <!-- reader-example-return:backup-identity-proof -->
   </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="restore-relation-proof">
+    <h4 id="restore-relation-proof" class="text-lg font-black">مختبر الاستعادة: سلامة الملف ok، شو وضع العلاقات؟</h4>
+    <p class="mt-2 leading-7">لو استعدنا نسخة BorrowHub وفيها طلب إعارة رقمه 10، المفروض يرتبط بالمعدّة 1 (Camera). كل النسخ في هذه التجربة فيها معدّتان وطلب واحد. فحص <code dir="ltr">integrity_check</code> في SQLite يتحقق من سلامة بنية القاعدة، لكنه لا يكتشف مخالفة المفتاح الأجنبي. وفحص <code dir="ltr">foreign_key_check</code> يراجع القيود الموجودة فعلًا؛ لو تعريف القيد نفسه غائب من المخطط، القائمة الفارغة لا تثبت وجوده. ولو العلاقة صحيحة بنيويًا لكنها تربط الطلب بمعدّة أخرى، نحتاج دليل القيم المتوقع.</p>
+    <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>restore_relations_lab.py</code></bdi> وشغّل <code dir="ltr">python restore_relations_lab.py</code> بـ Python 3.11+ دون <code dir="ltr">-O</code>. ننشئ أربعة ملفات تدريبية مستقلة داخل مجلد مؤقت، ونستعيد كل ملف لاسم هدف جديد، ثم نفتح الهدف للقراءة فقط. حالة dangling المعيبة تُنشأ خصيصًا بقيود غير مفعّلة عند تجهيز بيانات النموذج، وليست توصية بإلغاء القيود أثناء ترحيل فعلي. لا يقرأ السكربت قاعدة مشروعك ولا يصلح البيانات ولا ينشئ اتصالًا خارجيًا.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / SQLite · restore_relations_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر علاقات البيانات المستعادة">نسخ</button></div>
+      <pre class="code-content"><code>import sqlite3
+from contextlib import closing
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+ITEMS = [(1, "Camera"), (2, "Mic")]
+EXPECTED = [(10, 1)]
+EXPECTED_FK = [("items", "item_id", "id")]
+
+
+def readonly(path):
+    return sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)
+
+
+def inspect(db):
+    integrity = db.execute("PRAGMA integrity_check").fetchall()
+    violations = db.execute("PRAGMA foreign_key_check").fetchall()
+    schema = [
+        (r[2], r[3], r[4])
+        for r in db.execute("PRAGMA foreign_key_list(loans)")
+    ]
+    items = db.execute("SELECT id, title FROM items ORDER BY id").fetchall()
+    loans = db.execute("SELECT id, item_id FROM loans ORDER BY id").fetchall()
+    assert items == ITEMS and len(loans) == 1
+    checks = (
+        integrity == [("ok",)],
+        violations == [],
+        schema == EXPECTED_FK,
+        loans == EXPECTED,
+    )
+    return checks, violations, loans
+
+
+# All four databases are intentionally generated fixtures.
+cases = [
+    ("complete", True, 1, True, (True, True, True, True), []),
+    ("dangling", True, 99, False, (True, False, True, False),
+     [("loans", 10, "items", 0)]),
+    ("missing constraint", False, 1, True, (True, True, False, True), []),
+    ("wrong valid item", True, 2, True, (True, True, True, False), []),
+]
+
+with TemporaryDirectory(prefix="restore-relations-") as folder:
+    root = Path(folder)
+    for index, (name, has_fk, item, enforce, expected, expected_errors) in enumerate(cases):
+        backup_path = root / ("backup-" + str(index) + ".sqlite3")
+        target_path = root / ("restored-" + str(index) + ".sqlite3")
+        with closing(sqlite3.connect(backup_path)) as backup:
+            # OFF only for the intentionally invalid new training fixture.
+            backup.execute("PRAGMA foreign_keys = " + ("ON" if enforce else "OFF"))
+            backup.execute("CREATE TABLE items(id INTEGER PRIMARY KEY, title TEXT)")
+            fk = ", FOREIGN KEY(item_id) REFERENCES items(id)" if has_fk else ""
+            backup.execute("CREATE TABLE loans(id INTEGER PRIMARY KEY, item_id INTEGER NOT NULL" + fk + ")")
+            backup.executemany("INSERT INTO items VALUES (?, ?)", ITEMS)
+            backup.execute("INSERT INTO loans VALUES (10, ?)", (item,))
+            backup.commit()
+
+        assert not target_path.exists()
+        with closing(readonly(backup_path)) as backup:
+            with closing(sqlite3.connect(target_path)) as restored:
+                backup.backup(restored)
+        with closing(readonly(target_path)) as restored:
+            restored.execute("PRAGMA foreign_keys = ON")
+            observed = inspect(restored)
+        assert observed == (expected, expected_errors, [(10, item)]), (name, observed)
+        # The source fixture was not repaired or overwritten.
+        with closing(readonly(backup_path)) as backup:
+            assert inspect(backup) == observed
+        checks, violations, loans = observed
+        decision = "sample passes" if all(checks) else "reject"
+        assert decision == ("sample passes" if name == "complete" else "reject")
+        print(name, checks, violations, loans, decision)
+
+print("Four local restores only; app, PostgreSQL and RPO/RTO NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm leading-7">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold">قارن أربعة شروط مستقلة قبل قرار قبول العينة</summary>
+      <p class="mt-2">ترتيب القيم المنطقية في المخرجات: سلامة البنية، عدم وجود مخالفة FK، وجود تعريف العلاقة المتوقع، ثم مطابقة طلب الإعارة للقيمة المرجعية.</p>
+      <ul class="list-disc ps-5 space-y-2">
+        <li><strong>complete:</strong> الشروط الأربعة True؛ الطلب 10 يرتبط بالمعدّة 1.</li>
+        <li><strong>dangling:</strong> البنية سليمة، لكن الطلب 10 يرتبط بمعدّة 99 غير موجودة. يظهر سجل المخالفة <bdi dir="ltr"><code>('loans', 10, 'items', 0)</code></bdi>.</li>
+        <li><strong>missing constraint:</strong> القيم الحالية مطابقة ولا تظهر مخالفة FK، لكن المخطط لا يعرّف المرجع المطلوب؛ نرفض اعتماد العينة.</li>
+        <li><strong>wrong valid item:</strong> القيد موجود ولا توجد مخالفة، والبنية سليمة؛ مع ذلك الطلب 10 مربوط بالمعدّة 2 بدل 1، فنرفض العينة وفق مرجع البيانات المعتمد.</li>
+      </ul>
+      <p class="mt-2">نفس العدد في الحالات الأربع. تشغيل التمرين الصحيح يكشف العيوب الثلاثة المصطنعة؛ لا يعني أن كل النسخ اجتازت بوابة الاستعادة. تفعيل foreign_keys في اتصال التحقق لا يصلح تلقائيًا مخالفات قديمة.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/RESTORE_DRILL.md</code></bdi> سجّل نسخة المخطط المتوقعة ومصدر المرجع الموثوق للبيانات ونتائج سلامة البنية والعلاقات والقيم منفصلة، ثم اختبر رحلات التطبيق على هدف معزول. إذا ظهر خلل لا تُصلح النسخة المحفوظة أو بيانات الإنتاج في أثناء الفحص؛ احتفظ بالدليل وراجع مالك الاستعادة. المثال يراجع علاقة واحدة وقيمتين تدريبيتين وملفات SQLite فقط؛ لا يثبت كل المخطط أو PostgreSQL أو جاهزية التطبيق أو الزمن الفعلي لـ RPO/RTO. <a href="https://sqlite.org/pragma.html#pragma_integrity_check" class="underline">مرجع SQLite لفحص البنية</a> · <a href="https://sqlite.org/pragma.html#pragma_foreign_key_check" class="underline">فحص مخالفات المفتاح الأجنبي</a> · <a href="#backup-identity-proof" class="inline-flex min-h-[44px] items-center underline">راجع هوية النسخة قبل الاستعادة</a>.</p>
+    <!-- reader-example-return:restore-relation-proof -->
+  </section>
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="backup-export-snapshot-proof">
     <h4 id="backup-export-snapshot-proof" class="text-lg font-black">مختبر الاستعادة: القراءتان نجحتا، بس هل تمثلان نفس نقطة البيانات؟</h4>
     <p class="mt-2 leading-7">افترض تصديرًا تدريبيًا يدويًا لجدولين مرتبطين. عند البداية قطعة واحدة متاحة وطلب بحالة pending؛ ثم تغيّر الجدولان معًا في معاملة كتابة واحدة إلى صفر وapproved. لو قرأنا المخزون قبل الالتزام والطلب بعده بقراءتين منفصلتين فقد نجمع حالة لم توجد أصلاً في المصدر. ترتيب التجربة مقصود ولا يفترض قاعدة استعارة جديدة في BorrowHub.</p>
@@ -981,7 +1077,7 @@ export const t19Entries: TopicItem[] = [
     category: 'architecture', categoryName: 'التشغيل والتسليم', stageTag: 'المرحلة النهائية · تشغيل المشروع',
     summary: 'أنشئ دليلًا لمسار CI/CD والسجلات والتنبيه والنسخ والاستعادة والتراجع وفق إعدادك الفعلي. افصل تراجع الكود عن استعادة البيانات، واكتب ما توفر وما لم يُختبر دون افتراض ميزات من مزود الاستضافة.',
     tags: ['CI/CD', 'Operations', 'Logs', 'Monitoring', 'Backup', 'Restore', 'Rollback', 'Hosting Capabilities'],
-    contentTypes: ['prompt', 'checklist', 'code'], diagramCount: 0, promptCount: 1, codeSnippetCount: 5, checklistCount: 6,
+    contentTypes: ['prompt', 'checklist', 'code'], diagramCount: 0, promptCount: 1, codeSnippetCount: 6, checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(operationsHtml), htmlContent: operationsHtml,
     goal: 'إعداد docs/OPERATIONS_RUNBOOK.md وdocs/RESTORE_DRILL.md يميزان بين المتاح والمتحقق وغير المتاح أو غير المجرّب، ويصفان التحديث والتراجع والاستعادة وفق بيئة المشروع.',
     prerequisites: ['توثيق حالة نشر الواجهة والخادم وقاعدة البيانات (الموضوع 54).', 'نتائج فحوص واختبارات المشروع المتاحة (الموضوعان 46 و49).', 'معرفة مزود الاستضافة والخطة والإعدادات؛ إذا لم يُحسم الاختيار فسجّل أسئلة التحقق بدل افتراض الإجابات.'],
