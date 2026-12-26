@@ -320,3 +320,28 @@
 .worksheetDownloadLabel { min-width: 0; }
 .worksheetFilename { display: block; color: var(--muted); font-family: monospace; font-size: .8rem; text-align: start; overflow-wrap: anywhere; }
 .workedTrace :is(summary, textarea, button):focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+
+/* Keep the overview readable when a narrow display has larger root text.
+   Cap nested gutters by available space, not by the font size alone. */
+.overview { overflow-wrap: anywhere; }
+.overview :is(.primary, .secondary) { min-width: 0; max-width: 100%; flex-wrap: wrap; }
+.overview .boardBar { flex-wrap: wrap; }
+.overview .arc a { grid-template-columns: 1.1rem minmax(0, 1fr) auto; }
+.overview .traceTakeaways { grid-template-columns: minmax(0, 1fr); }
+.overview .traceTakeaways > * { min-width: 0; }
+@media (max-width: 34rem) {
+  .overview { padding-inline: min(1rem, 5vw); }
+  .overview :is(.hero, .agenda, .workedTrace) { padding-inline: min(1.25rem, 6%); }
+  .overview .board { padding-inline: min(.9rem, 6%); }
+  .overview .arc a { column-gap: min(.8rem, 6%); }
+  .overview .agenda ol { grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.5rem), 1fr)); }
+  .overview .agenda li { padding-inline-start: min(.7rem, 6%); }
+  .overview .workshopHelp { padding-inline: min(.85rem, 6%); }
+  .overview .traceTakeaways { padding-inline-start: min(.75rem, 6%); }
+  .overview .traceTakeaways .concepts > div { padding-inline: min(1.15rem, 10%); }
+  .overview :is(.primary, .secondary) { padding-inline: min(1rem, 8%); }
+  .overview .lessonContents { padding-inline: min(.85rem, 6%); }
+  .overview .lessonContents a { padding-inline: min(.65rem, 8%); }
+  .overview .worksheetReading { padding-inline: min(.65rem, 7%); }
+  .overview .worksheetReadingText { padding-inline: min(.65rem, 7%); }
+}

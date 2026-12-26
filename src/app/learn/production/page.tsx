@@ -23,7 +23,7 @@ const arc = [
 
 export default function ProductionTrackPage() {
   return (
-    <div className={styles.shell}>
+    <div className={`${styles.shell} ${styles.overview}`}>
       <nav aria-label="مسار التنقل" className={styles.breadcrumb}>
         <Link href="/learn">مسار التعلم</Link><span aria-hidden="true">/</span><span aria-current="page">مسار الإنتاج</span>
       </nav>
