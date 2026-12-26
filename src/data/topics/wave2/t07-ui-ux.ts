@@ -844,6 +844,93 @@ export const topic19UxBlueprintHtml = `
     <!-- reader-example-return:ux-form-snapshot-proof -->
   </section>
 
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="ux-form-multivalue-proof">
+    <h4 id="ux-form-multivalue-proof" class="text-lg font-black">مختبر النموذج: اخترت فئتين، ليش جسم المعاينة فيه فئة واحدة؟</h4>
+    <p class="mt-2 leading-7">في نموذج تدريبي مستقل لتعديل تفضيلات الفئات، عندنا أكثر من checkbox بنفس الاسم <bdi dir="ltr">category</bdi>. اخترنا A وB، والخيار C ظاهر كمحدد لكنه معطّل لأنه غير متاح. عقد المعاينة يسمح بتغيير قائمة الفئات فقط، حتى لو كانت فارغة عن قصد؛ معرّف السجل R-1 ليس حقلًا مسموحًا للكتابة.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> شو بتكون عناصر FormData الأصلية؟ هل <bdi dir="ltr">Object.fromEntries</bdi> بيحتفظ بالقيمتين تحت الاسم نفسه؟ ولو عطّلنا مجموعة الخيارات مؤقتًا، هل غياب category يعني أن المستخدم أزال كل اختياراته؟</p>
+    <p class="mt-2 leading-7">انسخ الملف <bdi dir="ltr"><code>form_multivalue.html</code></bdi> وافتحه محليًا. اضغط Compare values، ثم عطّل المجموعة وأعد المقارنة، وأعد تمكينها وجرّب إزالة الاختيارين. كل تغيير يُبطل نتيجة المعاينة القديمة حتى تعيد المقارنة. التجربة تقرأ DOM الحقيقي فقط، بلا خدمة أو إرسال أو حفظ.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">HTML · form_multivalue.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر خيارات النموذج المتعددة">نسخ الكود</button></div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="en"&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width,initial-scale=1"&gt;
+&lt;title&gt;Multiple choices: local preview&lt;/title&gt;
+&lt;style&gt;
+  body{font:16px/1.5 system-ui;margin:12px}
+  fieldset{min-width:0;padding:8px}
+  label,button{min-height:44px;box-sizing:border-box}
+  label{display:flex;align-items:center;gap:8px}
+  button{margin:4px;max-width:100%}
+  output{display:block;white-space:pre-wrap;overflow-wrap:anywhere}
+  :focus-visible{outline:2px solid #1d4ed8;outline-offset:2px}
+&lt;/style&gt;
+&lt;p&gt;Training record R-1&lt;/p&gt;
+&lt;form id="form"&gt;
+  &lt;input type="hidden" name="recordId" value="R-1"&gt;
+  &lt;fieldset id="choices"&gt;
+    &lt;legend&gt;Equipment categories&lt;/legend&gt;
+    &lt;label&gt;&lt;input type="checkbox" name="category" value="A" checked&gt; Camera&lt;/label&gt;
+    &lt;label&gt;&lt;input type="checkbox" name="category" value="B" checked&gt; Audio&lt;/label&gt;
+    &lt;label&gt;&lt;input type="checkbox" name="category" value="C" checked disabled&gt; Lighting (unavailable)&lt;/label&gt;
+  &lt;/fieldset&gt;
+  &lt;button type="button" id="compare" disabled&gt;Compare values&lt;/button&gt;
+  &lt;button type="button" id="lock" disabled&gt;Toggle group lock&lt;/button&gt;
+&lt;/form&gt;
+&lt;p&gt;Native entries:&lt;/p&gt;
+&lt;output id="entries" aria-label="Native entries" aria-live="off"&gt;Not measured&lt;/output&gt;
+&lt;p&gt;Flattened object:&lt;/p&gt;
+&lt;output id="flat" aria-label="Flattened object" aria-live="off"&gt;Not measured&lt;/output&gt;
+&lt;p&gt;Allowed local preview:&lt;/p&gt;
+&lt;output id="allowed" aria-label="Allowed preview" aria-live="off"&gt;Not measured&lt;/output&gt;
+&lt;p role="status" id="status"&gt;JavaScript needed to compare values. No measurement.&lt;/p&gt;
+&lt;script&gt;
+  const byId = id =&gt; document.getElementById(id);
+  const form = byId("form"), group = byId("choices");
+  const compare = byId("compare"), lock = byId("lock");
+  form.addEventListener("submit", event =&gt; event.preventDefault());
+
+  function invalidate(message) {
+    for (const id of ["entries", "flat", "allowed"]) byId(id).textContent = "Not measured";
+    byId("status").textContent = message;
+  }
+  form.addEventListener("change", () =&gt; invalidate("Selection changed. Compare again."));
+  lock.addEventListener("click", () =&gt; {
+    group.disabled = !group.disabled;
+    invalidate("Group state changed. Compare again.");
+  });
+  compare.addEventListener("click", () =&gt; {
+    const data = new FormData(form);
+    byId("entries").textContent = JSON.stringify([...data.entries()]);
+    byId("flat").textContent = JSON.stringify(Object.fromEntries(data));
+    // Contract: only editable category selections may be previewed.
+    const allowed = group.disabled ? null : { categoryIds: data.getAll("category") };
+    byId("allowed").textContent = JSON.stringify(allowed);
+    byId("status").textContent = allowed === null
+      ? "Group locked. No preview."
+      : "Previewed, not submitted.";
+  });
+  compare.disabled = false;
+  lock.disabled = false;
+  byId("status").textContent = "Ready. No submission.";
+&lt;/script&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتيجة الخيارات المتعددة والقفل والفراغ</summary>
+      <ul class="mt-2 list-disc space-y-2 ps-5 leading-7">
+        <li>عناصر النموذج الأصلية تحتوي recordId ثم category بقيمة A وcategory بقيمة B؛ الخيار C غائب رغم علامة الاختيار. التحويل إلى كائن عادي يبقي B فقط، آخر قيمة لنفس المفتاح؛ <bdi dir="ltr">getAll("category")</bdi> يعطي A وB بترتيب عناصر النموذج، لا ترتيب نقر المستخدم.</li>
+        <li>المعاينة المسموحة عند الاختيارين: <bdi dir="ltr"><code>{"categoryIds":["A","B"]}</code></bdi>. لا يدخل recordId ولا الخيار المعطّل في جسم المعاينة.</li>
+        <li>أثناء تعطيل المجموعة: تغيب category من البيانات رغم بقاء علامات الاختيار، لكن المعاينة تصبح <bdi dir="ltr">null</bdi> في هذا العقد، أي لا توجد معاينة مسموحة، لا أمرًا بمسح قائمة الفئات.</li>
+        <li>بعد إعادة التمكين تبقى الخيارات كما كانت. وإذا أزال المستخدم A وB عمدًا والمجموعة مفعّلة، تعود قائمة معرّفات فارغة <bdi dir="ltr"><code>{"categoryIds":[]}</code></bdi>. هذه حالة مختلفة عن القفل، حتى إذا تشابهت عناصر FormData الخام.</li>
+      </ul>
+      <p class="mt-2 leading-7">هذا المثال لحقول checkbox نصية محددة؛ لا يحوّل كل قيمة FormData إلى JSON بنفس الطريقة. إذا كان عقدك لا يسمح بترك الفئات فارغة أو يطلب ترتيبًا مختلفًا، وثّق ذلك واختبره بدل اعتماد قاعدة العينة.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr">docs/UX_BLUEPRINT.md</bdi> وعقد الطلب سجّل الشكل الفعلي للقائمة ومعنى عدم وجود الحقل والقائمة الفارغة، واختبر التحديد من الكيبورد، والقفل، وإعادة التمكين، والقيمة التي غيّرها المستخدم. الخادم يراجع المعرّفات والحقول والصلاحيات بشكل مستقل. لا نتعامل مع معرّف مخفي أو خيار معطّل كضمان صلاحية. المثال لا يثبت API أو حفظًا أو فحص صلاحيات. <a href="#ux-form-snapshot-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع مثال لقطة الحقول قبل القفل</a>.</p>
+    <!-- reader-example-return:ux-form-multivalue-proof -->
+  </section>
+
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="ux-form-button-type-proof">
     <h4 id="ux-form-button-type-proof" class="text-lg font-black">تمرين: ضغطت معاينة أو Enter، ليش النموذج حاول الإرسال؟</h4>
     <p class="mt-2 leading-7">في نموذج فيه زر للمعاينة وزر للحفظ، التصميم ممكن يكون متطابقًا لكن سلوك HTML مختلف. زر <code dir="ltr">button</code> عادي داخل النموذج بلا تحديد نوعه يكون زر إرسال في هذه العينة. إذا كان زر المعاينة أول زر إرسال، قد يصبح هو الزر الذي يفعّله Enter من حقل نصي.</p>
@@ -1466,7 +1553,7 @@ export const t07Entries: TopicItem[] = [
     contentTypes: ['diagram', 'prompt', 'code', 'checklist'],
     diagramCount: 1,
     promptCount: 1,
-    codeSnippetCount: 6,
+    codeSnippetCount: 7,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic19UxBlueprintHtml),
     htmlContent: topic19UxBlueprintHtml,

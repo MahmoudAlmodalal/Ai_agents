@@ -2294,6 +2294,11 @@ test.describe('production offline bundles', () => {
     await expect(snapshot.getByLabel('بيانات النموذج أثناء القفل')).toHaveText('{}');
     await expect(snapshot.locator('pre code')).toContainText('new FormData(form)');
     await expect(snapshot).toContainText('الخادم يحتاج تحققًا مستقلاً');
+    const multivalue=fresh.locator('#ux-form-multivalue-proof').locator('..');
+    await expect(multivalue.locator('pre code')).toContainText('data.getAll("category")');
+    await multivalue.locator('summary').press('Enter');
+    await expect(multivalue).toContainText('هذه حالة مختلفة عن القفل');
+
   });
 
   test('the saved Grill Me example asks one question per turn and marks proposals', async ({ page, context }) => {
