@@ -56,7 +56,7 @@ export const TOPIC_DRAFTS_GROUP_B_19: Record<string, TopicDraft> = {
       { id: 'inputs', heading: 'افحص البيئة المختارة', body: 'المدخل مخرجا الموضوع 54 backend-topology/backend-smoke-report، ومخرجا مضيف الواجهة المختار: الموضوع 52 vercel-config-record/vercel-preview-evidence أو الموضوع 53 netlify-compatibility-record/netlify-preview-report، ومخرجا الموضوع 51 linux-ownership/linux-change-plan عند انطباقه، ومخرجا الموضوع 49 qa-matrix/qa-gaps. تحقق من مصادر CI والسجلات والتنبيه والنسخ وحدود الاحتفاظ. اسم زر backup لا يثبت أن نسخة قابلة للاستعادة؛ لا تخترع RPO/RTO.' },
       { id: 'example', heading: 'مثال محلول: تراجع التطبيق', body: 'إذا فشل إصدار واجهة، أعد آخر إصدار محفوظاً، ثم اختبر landing والroute الحرجة وسجل version. تغيير قاعدة بيانات منفصل: راجع compatibility migration وخطة restore مجربة خارج الإنتاج. لا تعكس كتابة البيانات بمجرد الرجوع إلى code.' },
       { id: 'recovery-objectives', heading: 'قارن هدف الاستعادة بنتيجة التمرين', body: 'في المثال الافتراضي، فقد بيانات محتمل لمدة ٩٠ دقيقة لا يحقق هدف RPO البالغ ٦٠ دقيقة. مرور ٣٣ دقيقة من الانقطاع المحاكى إلى نجاح الفحوص يحقق هدف RTO البالغ ٤٠ دقيقة في التمرين فقط. احسب الزمن من الانقطاع لا من بدء الاستعادة.' },
-      { id: 'restore-target-identity', heading: 'تحقق من هدف الاتصال بعد الاستعادة', body: 'في مختبر SQLite التدريبي يوجد نفس السجل في المصدر والهدف. قراءة السجل المتوقع قد تنجح من المصدر الخطأ، لذلك افحص هوية الاتصال الفعلية إلى جانب المعرّف والقيم المتوقعة. هوية ملف النسخة قبل الاستعادة لا تثبت أن فحص التطبيق قرأ من الهدف بعدها. في تقرير مشروعك سجل هوية آمنة للهدف المعزول ودليل القراءة من اتصال التطبيق نفسه؛ إذا لم تُتحقق الهوية، لا تعتمد الفحص كدليل تعافٍ. المثال لا يثبت تشغيل التطبيق أو PostgreSQL أو زمن التعافي، ولا يعكس تراجع إصدار الكود.' },
+      { id: 'restore-target-identity', heading: 'تحقق من هدف الاتصال بعد الاستعادة', body: 'في مختبر SQLite التدريبي يوجد نفس السجل في المصدر والهدف. قراءة السجل المتوقع قد تنجح من المصدر الخطأ، لذلك افحص هوية الاتصال الفعلية إلى جانب المعرّف والقيم المتوقعة. هوية ملف النسخة قبل الاستعادة لا تثبت أن فحص التطبيق قرأ من الهدف بعدها. في تقرير مشروعك سجل هوية آمنة للهدف المعزول ودليل القراءة من اتصال التطبيق نفسه؛ إذا لم تُتحقق الهوية، لا تعتمد الفحص كدليل تعافٍ. المثال لا يثبت تشغيل التطبيق أو PostgreSQL أو زمن التعافي، ولا يعكس تراجع إصدار الكود. قد تجمع قراءتان منفصلتان صفوفًا من نقطتي بيانات مختلفتين. في مختبر SQLite بمعاملة قراءة واحدة، اللقطة متسقة أثناء التزام كاتب منفصل؛ سلامة البنية والمفتاح الأجنبي وحدهما لا يثبتان قاعدة الزوج. لا يختبر المثال أداة نسخ حقيقية أو تعافي الإنتاج.' },
       { id: 'exercise', heading: 'برومبت تشغيل', body: 'برومبت: «استخدم إعدادات ووثائق المزود الفعلية. سجّل CI وlogs/alerts/backup/restore/deploy/rollback كـ verified أو available-not-tested أو unavailable أو unknown. احمِ الأسرار، ولا تغير production». سلّم الإجراءات إلى حزمة handoff في الموضوع 56.' },
     ],
     practicalSteps: [
@@ -173,7 +173,7 @@ export const LEARNING_CONTENT_GROUP_B_19: Record<string, TopicLearningContent> =
 
 // Review evidence is part of the saved content snapshot; refresh older offline copies.
 for (const content of Object.values(LEARNING_CONTENT_GROUP_B_19)) content.contentVersion = 2;
-LEARNING_CONTENT_GROUP_B_19['project-operations-runbook'].contentVersion = 6;
+LEARNING_CONTENT_GROUP_B_19['project-operations-runbook'].contentVersion = 7;
 LEARNING_CONTENT_GROUP_B_19['project-handoff-package'].contentVersion = 11;
 LEARNING_CONTENT_GROUP_B_19['project-demo-day'].contentVersion = 5;
 LEARNING_CONTENT_GROUP_B_19['project-portfolio-entry'].contentVersion = 4;

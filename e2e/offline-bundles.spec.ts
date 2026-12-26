@@ -703,6 +703,7 @@ test.describe('production offline bundles', () => {
     await page.goto(route);
     await waitForController(page);
     await saveCurrentTopic(page);
+    const expectedVersion = await assertFreshSavedRevision(page, slug);
     expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
 
     await page.close();
@@ -723,7 +724,7 @@ test.describe('production offline bundles', () => {
     await summary.press('Enter');
     await expect(summary).toBeFocused();
     await expect(trace.getByText(/لا يحدّد السبب الجذري/)).toBeVisible();
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '6');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', String(expectedVersion));
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
     const backup = fresh.locator('#backup-identity-proof').locator('..');
     await backup.locator('summary').press('Enter');
@@ -733,6 +734,11 @@ test.describe('production offline bundles', () => {
     await expect(targetProbe.locator('details')).toContainText("wrong: ('source.sqlite3', True, False, False)");
     await expect(targetProbe.locator('pre code')).toContainText('PRAGMA database_list');
     await expect(backup.locator('pre code')).toContainText('assert not restored.exists()');
+    const exportSnapshot = fresh.getByRole('region', { name: 'مختبر الاستعادة: القراءتان نجحتا، بس هل تمثلان نفس نقطة البيانات؟' });
+    await expect(exportSnapshot.locator('pre code')).toContainText('PRAGMA journal_mode=WAL');
+    await exportSnapshot.locator('summary').press('Enter');
+    await expect(exportSnapshot).toContainText('rule-valid=False');
+    await expect(exportSnapshot).toContainText('available=1 status=pending');
 
   });
 

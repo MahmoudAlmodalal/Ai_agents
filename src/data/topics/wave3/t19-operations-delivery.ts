@@ -198,6 +198,92 @@ with TemporaryDirectory(prefix="backup-identity-") as folder:
     <p class="mt-3 leading-7"><strong>حدود الفحص:</strong> تطابق بصمة bytes مع مرجع محفوظ من مصدر موثوق يربط الملف بالمرجع، وليس توقيعًا على هوية من أنشأه أو إثباتًا لحداثته أو اكتمال بيانات التطبيق. إذا جاء الملف والبصمة من مصدر غير موثوق معًا، لا تعتبرهما دليلًا مستقلًا. عند نسخ مشروعك سجّل معرّف النسخة والبيئة ونقطة البيانات والبصمة أو دليل المزود الموثوق؛ افحص القيم والعلاقات ورحلة التطبيق داخل هدف معزول قبل اعتماد الاستعادة. لا تفتح ملفات قواعد بيانات مجهولة المصدر لمجرد أن اسمها صحيح. لا نقيس RPO/RTO أو نفحص PostgreSQL في هذا المختبر. <a href="https://www.sqlite.org/pragma.html#pragma_integrity_check" class="underline">مرجع سلامة بنية SQLite</a> · <a href="https://docs.python.org/3/library/hashlib.html" class="underline">مرجع حساب البصمة</a>.</p>
     <!-- reader-example-return:backup-identity-proof -->
   </section>
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="backup-export-snapshot-proof">
+    <h4 id="backup-export-snapshot-proof" class="text-lg font-black">مختبر الاستعادة: القراءتان نجحتا، بس هل تمثلان نفس نقطة البيانات؟</h4>
+    <p class="mt-2 leading-7">افترض تصديرًا تدريبيًا يدويًا لجدولين مرتبطين. عند البداية قطعة واحدة متاحة وطلب بحالة pending؛ ثم تغيّر الجدولان معًا في معاملة كتابة واحدة إلى صفر وapproved. لو قرأنا المخزون قبل الالتزام والطلب بعده بقراءتين منفصلتين فقد نجمع حالة لم توجد أصلاً في المصدر. ترتيب التجربة مقصود ولا يفترض قاعدة استعارة جديدة في BorrowHub.</p>
+    <p class="mt-2 leading-7">نكرر التجربة في ملف SQLite جديد بوضع <bdi dir="ltr">WAL</bdi> لكل حالة، باتصال قارئ وآخر كاتب. نُدخل نفس معاملة الكتابة بين القراءتين، ونقارن قراءة منفصلة بمعاملة قراءة واحدة أنشأت لقطة قبل الالتزام. ثم نبني من الصفين قاعدة تدريبية مستقلة في الذاكرة ونفحص سلامة بنيتها والمفتاح الأجنبي وقاعدة الزوج المتفق عليها لهذا المثال. انسخ إلى <bdi dir="ltr"><code>export_snapshot_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python export_snapshot_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>، SQLite محلية تدعم WAL). يعمل فقط في مجلدات مؤقتة وذاكرة؛ لا تستخدم ملف مشروعك أو بيانات حقيقية.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / SQLite · export_snapshot_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر اتساق لقطة التصدير">نسخ الكود</button></div>
+      <pre class="code-content"><code>import sqlite3
+from contextlib import closing
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+def schema(db):
+    db.execute("PRAGMA foreign_keys=ON")
+    db.executescript("""
+        CREATE TABLE equipment(id TEXT PRIMARY KEY, available INTEGER CHECK(available&gt;=0));
+        CREATE TABLE requests(id TEXT PRIMARY KEY, equipment_id TEXT REFERENCES equipment(id),
+            status TEXT CHECK(status IN ('pending','approved')));
+    """)
+
+def stock(db):
+    return db.execute("SELECT id, available FROM equipment").fetchone()
+
+def request(db):
+    return db.execute("SELECT id, equipment_id, status FROM requests").fetchone()
+
+def inspect_copy(equipment_row, request_row):
+    with closing(sqlite3.connect(":memory:")) as restored:
+        schema(restored)
+        restored.execute("INSERT INTO equipment VALUES (?,?)", equipment_row)
+        restored.execute("INSERT INTO requests VALUES (?,?,?)", request_row)
+        restored.commit()
+        integrity = restored.execute("PRAGMA integrity_check").fetchone()[0]
+        foreign_errors = restored.execute("PRAGMA foreign_key_check").fetchall()
+        assert stock(restored) == equipment_row and request(restored) == request_row
+        pair = (equipment_row[1], request_row[2])
+        valid_pair = pair in [(1, "pending"), (0, "approved")]
+        assert integrity == "ok" and not foreign_errors
+        return pair, valid_pair
+
+def export(label, use_snapshot, expected):
+    with TemporaryDirectory(prefix="snapshot-training-") as folder:
+        path = Path(folder) / "training.sqlite3"
+        with closing(sqlite3.connect(path, isolation_level=None)) as writer:
+            assert writer.execute("PRAGMA journal_mode=WAL").fetchone()[0] == "wal"
+            schema(writer)
+            writer.execute("INSERT INTO equipment VALUES ('BH-01',1)")
+            writer.execute("INSERT INTO requests VALUES ('R101','BH-01','pending')")
+            with closing(sqlite3.connect(path, isolation_level=None)) as reader:
+                if use_snapshot:
+                    reader.execute("BEGIN")
+                equipment_row = stock(reader)
+                # Deterministic interleaving: one atomic writer commit.
+                writer.execute("BEGIN IMMEDIATE")
+                writer.execute("UPDATE equipment SET available=0 WHERE id='BH-01'")
+                writer.execute("UPDATE requests SET status='approved' WHERE id='R101'")
+                writer.execute("COMMIT")
+                request_row = request(reader)
+                if reader.in_transaction:
+                    reader.execute("COMMIT")
+                fresh = (stock(reader)[1], request(reader)[2])
+                assert fresh == (0, "approved"), ("fresh source", fresh)
+            observed = inspect_copy(equipment_row, request_row)
+            assert observed == expected, (label, "export", observed)
+            pair, valid = observed
+            print(f"{label}: available={pair[0]} status={pair[1]} "
+                  f"integrity=ok fk-errors=0 rule-valid={valid}")
+            print(f"fresh source: available={fresh[0]} status={fresh[1]}")
+
+export("separate reads", False, ((1, "approved"), False))
+export("one read transaction", True, ((1, "pending"), True))
+print("Synthetic sequential export only; real backup and service restore NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتيجة سلامة البنية واتساق الزوج</summary>
+      <div class="grid gap-2 sm:grid-cols-2 mt-2 text-sm leading-7">
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>قراءتان منفصلتان</strong><p><bdi dir="ltr">available=1 status=approved</bdi>. البنية سليمة ولا أخطاء مفاتيح أجنبية، لكن الزوج لم يمثل نقطة البيانات قبل الكتابة أو بعدها؛ <bdi dir="ltr">rule-valid=False</bdi>.</p></div>
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>معاملة قراءة واحدة</strong><p><bdi dir="ltr">available=1 status=pending</bdi>، زوج يطابق لقطة البداية، وتنجح القاعدة. بعد انتهاء معاملة القراءة، القراءة الجديدة في المثال تقرأ <bdi dir="ltr">available=0 status=approved</bdi>.</p></div>
+      </div>
+      <p class="mt-2 leading-7">سلامة البنية والعلاقات المصرح بها لا تثبت اتساق القيم عبر جداول التقرير أو أن التصدير حديث. معاملة القراءة هنا تضمن اللقطة لهذه القراءتين في الظروف المحددة، لا كل قاعدة أو تخزين خارجي.</p>
+    </details>
+    <p class="mt-2 leading-7"><strong>جرّب تغييرًا مقصودًا:</strong> أوقف بدء معاملة القراءة في الحالة الثانية؛ يفشل توقع الزوج الموافق للقطة. أعده واعتبر أي ملف مرّ من فحص integrity والمفتاح الأجنبي زوجًا صحيحًا؛ تفشل حالة القراءتين المنفصلتين. لا تجعل قاعدة الزوج أكثر تساهلاً لمجرد جعل التقرير أخضر.</p>
+    <p class="mt-2 leading-7"><strong>سجّل دليلك:</strong> في <bdi dir="ltr"><code>docs/RESTORE_DRILL.md</code></bdi> وثّق مصدر اللقطة ونقطتها وطريقة نسخ البيانات والعلاقات التي يجب أن تتوافق بعد الاستعادة، ثم افحص رحلة من نفس نقطة البيانات داخل هدف معزول وفق طريقة المزود الموثقة. هذه مقارنة تصدير صفين ثم إعادة بنائهما محليًا بتداخل متتالٍ، وليست اختبار أداة backup حقيقية أو تعافٍ أو نسخ ملفات SQLite قيد التشغيل أو PostgreSQL أو RPO/RTO أو حمل متزامن.</p>
+    <a href="#backup-identity-proof" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">راجع التحقق من هوية النسخة قبل الاستعادة</a>
+    <!-- reader-example-return:backup-export-snapshot-proof -->
+  </section>
+
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="restore-target-probe-proof">
     <h4 id="restore-target-probe-proof" class="text-lg font-black">فحص الاستعادة: التطبيق بيقرأ من أي قاعدة؟</h4>
     <p class="mt-2 leading-7">بعد استعادة النسخة الصحيحة إلى هدف معزول، ممكن يضل إعداد التطبيق يشير للمصدر القديم. لو نفس السجل موجود بالقاعدتين، فحص القراءة ممكن ينجح وهو ما قرأ من الهدف أصلًا. مثالنا يحاكي دالة القراءة فقط، مش خادمًا أو اتصال تطبيق حقيقي.</p>
@@ -895,7 +981,7 @@ export const t19Entries: TopicItem[] = [
     category: 'architecture', categoryName: 'التشغيل والتسليم', stageTag: 'المرحلة النهائية · تشغيل المشروع',
     summary: 'أنشئ دليلًا لمسار CI/CD والسجلات والتنبيه والنسخ والاستعادة والتراجع وفق إعدادك الفعلي. افصل تراجع الكود عن استعادة البيانات، واكتب ما توفر وما لم يُختبر دون افتراض ميزات من مزود الاستضافة.',
     tags: ['CI/CD', 'Operations', 'Logs', 'Monitoring', 'Backup', 'Restore', 'Rollback', 'Hosting Capabilities'],
-    contentTypes: ['prompt', 'checklist', 'code'], diagramCount: 0, promptCount: 1, codeSnippetCount: 4, checklistCount: 6,
+    contentTypes: ['prompt', 'checklist', 'code'], diagramCount: 0, promptCount: 1, codeSnippetCount: 5, checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(operationsHtml), htmlContent: operationsHtml,
     goal: 'إعداد docs/OPERATIONS_RUNBOOK.md وdocs/RESTORE_DRILL.md يميزان بين المتاح والمتحقق وغير المتاح أو غير المجرّب، ويصفان التحديث والتراجع والاستعادة وفق بيئة المشروع.',
     prerequisites: ['توثيق حالة نشر الواجهة والخادم وقاعدة البيانات (الموضوع 54).', 'نتائج فحوص واختبارات المشروع المتاحة (الموضوعان 46 و49).', 'معرفة مزود الاستضافة والخطة والإعدادات؛ إذا لم يُحسم الاختيار فسجّل أسئلة التحقق بدل افتراض الإجابات.'],
