@@ -1426,6 +1426,81 @@ export const topic32TailwindHtml = `
     <!-- reader-example-return:tailwind-intrinsic-width-proof -->
   </section>
 
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="tailwind-container-query-proof">
+    <h4 id="tailwind-container-query-proof" class="text-lg font-black">مختبر التجاوب: شاشة واسعة، بس البطاقة داخل عمود ضيق</h4>
+    <p class="mt-2 leading-7">مكوّن الكتالوج قد يظهر مرة في مساحة رئيسية واسعة، ومرة داخل شريط جانبي أو حوار ضيق على نفس الشاشة. لو اخترت تخطيط الصف بناءً على عرض المتصفح فقط، ممكن يفرض عمودين على بطاقة ما عندها مساحة تكفيهما. في هذه العينة المستقلة، نريد معلومات ورابطًا متراصين عموديًا داخل حاوية أصغر من 360px، وصفًا في الحاوية الأوسع. الأبعاد والحدود تدريبية وليست نقاط كسر معتمدة لمشروعك.</p>
+    <div class="my-3 grid gap-2 sm:grid-cols-2">
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong><bdi dir="ltr">@media</bdi> · عرض المتصفح</strong><p class="mt-1 text-sm leading-7"> عند عرض 1280، الشرط 600px يتحقق للبطاقتين حتى لو الحاوية 240px. حدّا العمودين 144 و120، مع الفجوة والحشو، يتجاوزان عرض الضيقة.</p></div>
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong><bdi dir="ltr">@container</bdi> · عرض الحاوية</strong><p class="mt-1 text-sm leading-7">نعرّف الأب <bdi dir="ltr"><code>container-type: inline-size</code></bdi> ونسمّيه؛ يختار الابن تخطيطًا حسب المساحة الفعلية لأبيه: 240 عموديًا، و480 أفقيًا على الشاشة نفسها.</p></div>
+    </div>
+    <p class="leading-7">انسخ إلى <bdi dir="ltr"><code>container_query_lab.html</code></bdi> وافتحه محليًا في متصفح حديث يدعم CSS Container Queries، بدون JavaScript أو شبكة أو Tailwind. التصميم يبدأ بعمود واحد؛ لو استعلام الحاوية لم يعمل يبقى هذا التخطيط في العينة. جرّب عرض 320 ثم 1280، وقارن عرض الحاوية وحدود الرابط وعدد الأعمدة، لا عرض الصفحة وحده. بدّل <bdi dir="ltr">dir="rtl"</bdi> إلى <bdi dir="ltr">dir="ltr"</bdi> وكرّر القياس.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">HTML + CSS · container_query_lab.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تجاوب الحاوية">نسخ الكود</button></div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="ar" dir="rtl"&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+&lt;title&gt;التجاوب حسب الحاوية&lt;/title&gt;
+&lt;style&gt;
+  * { box-sizing: border-box; }
+  body { margin: 12px; font: 16px/1.5 system-ui, sans-serif;
+    color: #172033; background: #f8fafc; }
+  main { max-inline-size: 700px; margin-inline: auto; }
+  .frame { inline-size: 100%; max-inline-size: 480px;
+    margin: 16px auto; container-name: card-frame;
+    container-type: inline-size; }
+  .narrow { max-inline-size: 240px; }
+  h2 { font-size: 16px; margin: 0 0 4px; }
+  .card { display: grid; grid-template-columns: 1fr; gap: 8px;
+    border: 1px solid #64748b; padding: 8px; background: white; }
+  .info { min-inline-size: 0; padding: 4px; background: #dbeafe; }
+  .action { display: flex; min-block-size: 44px; align-items: center;
+    justify-content: center; padding: 4px;
+    border: 1px solid currentColor; color: #1d4ed8; }
+  @media (min-width: 600px) {
+    .media-card { grid-template-columns: minmax(144px,1fr) minmax(120px,1fr); }
+  }
+  @container card-frame (min-width: 360px) {
+    .local-card { grid-template-columns: minmax(144px,1fr) minmax(120px,1fr); }
+  }
+  :focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+&lt;/style&gt;
+&lt;main&gt;
+  &lt;section class="frame narrow" id="media-narrow"&gt;
+    &lt;h2&gt;عرض الشاشة · حاوية ضيقة&lt;/h2&gt;
+    &lt;article class="card media-card"&gt;&lt;div class="info"&gt;معاينة المعدّة&lt;/div&gt;&lt;a class="action" href="#reference"&gt;اقرأ المرجع&lt;/a&gt;&lt;/article&gt;
+  &lt;/section&gt;
+  &lt;section class="frame" id="media-wide"&gt;
+    &lt;h2&gt;عرض الشاشة · حاوية واسعة&lt;/h2&gt;
+    &lt;article class="card media-card"&gt;&lt;div class="info"&gt;معاينة المعدّة&lt;/div&gt;&lt;a class="action" href="#reference"&gt;اقرأ المرجع&lt;/a&gt;&lt;/article&gt;
+  &lt;/section&gt;
+  &lt;section class="frame narrow" id="local-narrow"&gt;
+    &lt;h2&gt;عرض الحاوية · حاوية ضيقة&lt;/h2&gt;
+    &lt;article class="card local-card"&gt;&lt;div class="info"&gt;معاينة المعدّة&lt;/div&gt;&lt;a class="action" href="#reference"&gt;اقرأ المرجع&lt;/a&gt;&lt;/article&gt;
+  &lt;/section&gt;
+  &lt;section class="frame" id="local-wide"&gt;
+    &lt;h2&gt;عرض الحاوية · حاوية واسعة&lt;/h2&gt;
+    &lt;article class="card local-card"&gt;&lt;div class="info"&gt;معاينة المعدّة&lt;/div&gt;&lt;a class="action" href="#reference"&gt;اقرأ المرجع&lt;/a&gt;&lt;/article&gt;
+  &lt;/section&gt;
+  &lt;h2 id="reference" tabindex="-1"&gt;مرجع تدريبي للقراءة&lt;/h2&gt;
+  &lt;p&gt;لا يوجد إجراء كتابة أو حفظ.&lt;/p&gt;
+&lt;/main&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">قارن التخطيطات الأربعة</summary>
+      <ul class="space-y-2 text-sm leading-7">
+        <li>عرض المتصفح 320: كلا الشرطين لا ينطبقان هنا؛ كل البطاقات بعمود واحد مع المساحة المتاحة.</li>
+        <li>عرض المتصفح 1280: استعلام الشاشة يجعل الضيقة والواسعة عمودين. في الضيقة، الرابط أو المحتوى يتجاوز حدود البطاقة رغم اتساع الصفحة نفسها.</li>
+        <li>استعلام الحاوية في نفس العرض: الضيقة تبقى عمودًا واحدًا، والواسعة عمودين؛ الرابط داخل بطاقته في الحالتين. هذه نتيجة شرط محلي، ليست قاعدة أن كل مكوّن يجب أن يستخدم container query.</li>
+      </ul>
+      <p class="mt-2 leading-7">جرّب حذف نوع الحاوية فتبقى العينة المحلية عمودًا واحدًا، ثم أعده وغيّر الحد إلى 200px؛ يصبح تخطيط الضيقة صفًا وقد يتجاوز الإطار. قِس فعليًا وأعد القيم الأصلية. جرّب Enter على الرابط في التخطيط المحلي، فهو قراءة لمرجع تدريبي دون حفظ.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/TAILWIND_DESIGN_MAPPING.md</code></bdi> سجّل ما يحتاج عرض المتصفح وما يحتاج عرض الحاوية، وحدود المكوّن حسب محتواه، ونتيجة الفحص داخل المساحتين. إذا تستخدم Tailwind، طابق طريقة container queries مع إصدار المشروع المثبّت وفحوصه؛ المثال CSS أصلي، ما اختبرنا بناء Tailwind أو توافقًا مع كل المتصفحات أو تطبيقك.</p>
+    <p class="mt-2"><a href="#tailwind-intrinsic-width-proof" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع فحص خروج محتوى البطاقة من حدودها</a></p>
+    <!-- reader-example-return:tailwind-container-query-proof -->
+  </section>
+
   <!-- 3. The 5 Official Screen Breakpoints -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">3. نقاط كسر التجاوب الرسمية للمسار (390، 768، 1024، 1366، 1440 بكسل)</h3>
@@ -2115,7 +2190,7 @@ export const t11Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 4,
+    codeSnippetCount: 5,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic32TailwindHtml),
     htmlContent: topic32TailwindHtml,
