@@ -302,6 +302,77 @@ JSON number: reject</pre>
     <!-- reader-example-return:python-decimal-policy-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="python-unicode-search-proof">
+    <h4 id="python-unicode-search-proof" class="text-lg font-black">مختبر Python: الكلمتان تظهران بنفس الشكل، ليش البحث لقى نتيجة واحدة؟</h4>
+    <p class="mt-2 leading-7">قد يظهر اسم <strong>أداة</strong> للمستخدم بالشكل نفسه تقريبًا، لكن تمثيل الهمزة قد يكون محرفًا واحدًا <bdi dir="ltr"><code>U+0623</code></bdi>، أو ألفًا <bdi dir="ltr"><code>U+0627</code></bdi> متبوعة بعلامة الهمزة <bdi dir="ltr"><code>U+0654</code></bdi>. المقارنة النصية الخام قد تعتبرهما مختلفين. نفترض عقد بحث تدريبيًا يطابق الاسم كاملًا بعد التطبيع القياسي <bdi dir="ltr">NFC</bdi>، مع الإبقاء على الاسم الأصلي والبحث عن المعرّف المطابق حرفيًا. ليس هذا قرارًا عامًا لكل بحث عربي أو حقل معرّف.</p>
+    <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>unicode_search_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python unicode_search_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). نولّد التمثيلين باستخدام chr حتى لا يتبدّل الكود بسبب الخط أو المحرّر، ونقارن عدد نقاط Unicode والقيم، لا عرض الحروف أو عدد الأشكال المرئية. الأمثلة أسماء ومعرّفات اصطناعية في الذاكرة، لا ملفات أو بيانات مستخدمين أو قاعدة بيانات.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · unicode_search_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تطبيع النص العربي">نسخ الكود</button></div>
+      <pre class="code-content"><code>from unicodedata import normalize
+
+# Two canonically equivalent spellings of the same displayed label.
+composed = chr(0x0623) + "داة"
+decomposed = chr(0x0627) + chr(0x0654) + "داة"
+wide_id = chr(0xFF22) + chr(0xFF28) + "-01"
+
+def nfc(text):
+    return normalize("NFC", text)
+
+assert composed != decomposed and nfc(composed) == nfc(decomposed), "canonical equality"
+assert len(composed) == 4 and len(decomposed) == 5
+print("raw equal=False NFC equal=True codepoints=4/5")
+
+records = [
+    ("E-01", composed), ("E-02", decomposed), ("E-03", "اداة"),
+    ("E-04", "معدة"), ("E-05", "معده"),
+    ("BH-01", "Meter"), (wide_id, "Other meter"),
+]
+before = tuple(records)
+
+def by_name(query):
+    return [item_id for item_id, name in records if nfc(name) == nfc(query)]
+
+def by_id(raw):
+    return [name for item_id, name in records if item_id == raw]
+
+for label, query, expected in [
+    ("composed", composed, ["E-01", "E-02"]),
+    ("decomposed", decomposed, ["E-01", "E-02"]),
+    ("plain alif", "اداة", ["E-03"]),
+    ("taa marbuta", "معدة", ["E-04"]),
+    ("heh", "معده", ["E-05"]),
+    ("empty", "", []),
+]:
+    actual = by_name(query)
+    assert actual == expected, (label, actual)
+    print(label + ":", actual)
+
+assert normalize("NFKC", wide_id) == "BH-01"
+for label, query, expected in [
+    ("ascii id", "BH-01", ["Meter"]),
+    ("wide id", wide_id, ["Other meter"]),
+    ("lowercase id", "bh-01", []),
+]:
+    actual = by_id(query)
+    assert actual == expected, (label, actual)
+    print(label + ":", actual)
+assert tuple(records) == before
+print("NFKC would merge the two ID spellings; original rows unchanged")
+print("Synthetic strings only; database collation and API NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتائج الاسم والمعرّف كلٌ على حدة</summary>
+      <ul class="mt-2 list-disc ps-5 space-y-2 text-sm leading-7">
+        <li>تمثيلا كلمة أداة: غير متساويين خامًا، ومتساويان بعد NFC؛ البحث بأحدهما يرجع <bdi dir="ltr">E-01, E-02</bdi> بالترتيب. هذان سجلان مختلفان رغم تطابق الاسم بعد التطبيع؛ لا ندمجهما.</li>
+        <li>«اداة» دون همزة ترجع <bdi dir="ltr">E-03</bdi> فقط وفق هذا العقد. «معدة» ترجع <bdi dir="ltr">E-04</bdi>، و«معده» ترجع <bdi dir="ltr">E-05</bdi>، والبحث الفارغ لا يرجع شيئًا. NFC ليس حذف همزات أو تحويل تاء مربوطة إلى هاء.</li>
+        <li>المعرّف <bdi dir="ltr">BH-01</bdi> والمعرّف ذو الحرفين العريضين التوافقيين <bdi dir="ltr">ＢＨ-01</bdi> مختلفان خامًا في عينة التدريب؛ NFKC يجعلهما متساويين. البحث الحرفي بالمعرّف يرجع كل اسم على حدة، و<strong>bh-01</strong> لا يطابقهما. اختيار سياسة تطبيع المعرّفات يحتاج قرارًا مستقلًا قبل التخزين أو التحقق من الفردية.</li>
+      </ul>
+    </details>
+    <p class="mt-2 leading-7"><strong>جرّب تغييرًا مقصودًا:</strong> اجعل nfc ترجع النص الخام؛ يفشل فحص التمثيلين المتكافئين. أعدها ثم طبّق NFKC على طرفي مقارنة المعرّف؛ يفشل فحص <bdi dir="ltr">ascii id</bdi> لأن المعرّفين يطابقان نفس المدخل. جرّب أيضًا تحويل ة إلى ه داخل nfc؛ تتغير نتائج الأسماء وفق سياسة لم نعتمدها.</p>
+    <p class="mt-2 leading-7">في مشروعك وثّق في <bdi dir="ltr"><code>docs/BACKEND_SETUP.md</code></bdi> أو عقد البحث معنى المساواة، طريقة التطبيع والحقول التي تطبق عليها وكيف تحافظ على القيمة الأصلية، وافحص الحالات بالمعرّفات الفعلية لا العدد فقط. لا تعمم سياسة البحث على معرّفات أو رموز اعتماد أو كلمات مرور. المثال لا يفحص الأشكال المشابهة بصريًا أو الحروف الخفية أو الترتيب اللغوي أو collation في PostgreSQL أو Django أو API. <a href="/learn/database-performance-engineering#db-literal-like-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع معنى الرموز في البحث بقاعدة البيانات عند الاتصال</a>.</p>
+    <!-- reader-example-return:python-unicode-search-proof -->
+  </section>
+
   <!-- 2. Virtual Environments & Dependency Management -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">2. البيئة الافتراضية المعزولة وإدارة الاعتماديات</h3>
@@ -2067,7 +2138,7 @@ export const t13Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt', 'diagram'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 5,
+    codeSnippetCount: 6,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic38PythonHtml),
     htmlContent: topic38PythonHtml,

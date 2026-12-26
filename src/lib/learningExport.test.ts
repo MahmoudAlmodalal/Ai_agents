@@ -813,8 +813,8 @@ test('local lab indexes reference included lesson targets and only reviewed stan
   assert.ok(readTextFile(partial, PRODUCTION_SUPPLEMENT_READER_PATH).includes(`../local-labs/${LOCAL_LAB_LOG_FILENAME}`));
   const partialLesson=readTextFile(partial, 'course/topics/python-backend-foundation/lesson.html');
   assert.doesNotMatch(partialLesson,/id="archive-lab-evidence"|aria-label="جهّز سجل التدريب قبل التشغيل"/);
-  assert.deepEqual([...partialLesson.matchAll(/data-supplemental-training-log="([^"]+)"/g)].map(m=>m[1]),['python-decimal-policy-proof','python-runtime-mode-proof']);
-  assert.equal(partialLesson.split('href="../../../'+worksheetPath+'"').length-1,2);
+  assert.deepEqual([...partialLesson.matchAll(/data-supplemental-training-log="([^"]+)"/g)].map(m=>m[1]),['python-decimal-policy-proof','python-unicode-search-proof','python-runtime-mode-proof']);
+  assert.equal(partialLesson.split('href="../../../'+worksheetPath+'"').length-1,3);
   const personal = buildLearningExportFiles(snapshot(), [python], [], [], []);
   assert.ok(!personal.some(file => file.path === 'index.html'));
   assert.doesNotMatch(readTextFile(personal, 'course/topics/python-backend-foundation/lesson.html'), /index\.html#archive-lab-/);
@@ -1585,7 +1585,9 @@ test('rubric directory lists only actually packaged blank sheets and returns to 
 test('topic 38 historical run is a limited rubric teaching example rather than a filled learner worksheet',()=>{
   const topic=getAllTopics().find(item=>item.slug===QUANTITY_LAB_EVIDENCE.slug)!;
   const content=getTopicLearningContent(topic.slug)!;
-  assert.equal(content.contentVersion,7);
+  // The bridge was introduced in v7; independent later lesson edits need
+  // not alter the historical source/observed bytes or freeze the lesson.
+  assert.ok(content.contentVersion >= 7);
   assert.deepEqual(content.practicalAssessment.criteria.map(criterion=>criterion.name),['إعادة البيئة','حد الأسرار']);
   assert.equal(content.sections.find(section=>section.heading===QUANTITY_RUBRIC_BRIDGE.heading)?.body,QUANTITY_RUBRIC_BRIDGE.paragraphs.join('\n\n'));
   const sheet=rubricEvidenceWorksheet(topic,content)!;

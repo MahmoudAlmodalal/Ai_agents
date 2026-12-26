@@ -581,6 +581,11 @@ test.describe('production offline bundles', () => {
     await expect(mode.locator('summary')).toBeFocused();
     await expect(mode.locator('pre code')).toContainText('DEBUG must be disabled in production');
     await expect(mode.locator('details')).toContainText('لا تستنتج الوضع الفعلي من قراءة الملف وحده');
+    const unicode = fresh.getByRole('region', { name: 'مختبر Python: الكلمتان تظهران بنفس الشكل، ليش البحث لقى نتيجة واحدة؟' });
+    await expect(unicode.locator('pre code')).toContainText('normalize("NFC", text)');
+    await unicode.locator('summary').press('Enter');
+    await expect(unicode).toContainText('لا ندمجهما');
+    await expect(unicode).toContainText('البحث الحرفي بالمعرّف يرجع كل اسم على حدة');
     expect(await fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   });
 
