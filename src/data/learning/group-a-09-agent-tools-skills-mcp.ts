@@ -97,7 +97,7 @@ export const TOPIC_DRAFTS_GROUP_A_09: TopicDraft[] = [
     ],
     sections: [
         { heading: 'المدخل: حاجة لتكامل محدد', body: 'حدد ما الذي يحتاجه الوكيل قبل إضافة خادم MCP. لا تضف الخادم لمجرد أن البروتوكول متاح.' },
-        { heading: 'الأدوار والرسائل', body: 'Host يضم تجربة الوكيل، client يتولى اتصال MCP، وserver يعرض أدوات أو موارد أو prompts. يكتشف المضيف ما يتيحه الخادم ويتفاعل معه بحسب الإعداد.' },
+        { heading: 'الأدوار والرسائل', body: 'Host يضم تجربة الوكيل، client يتولى اتصال MCP، وserver يعرض أدوات أو موارد أو prompts. يكتشف المضيف ما يتيحه الخادم ويتفاعل معه بحسب الإعداد. في مختبر سجلات MCP اربط معرّف الطلب بالعميل والتشغيل من سجل المضيف قبل مطابقة المحتوى؛ الأسماء محلية للتمرين وليست حقول بروتوكول جديدة.' },
         { heading: 'الأمان محلي أولاً', body: 'راجع العمليات والأذونات والمصادر قبل التشغيل، واحفظ الاعتمادات محلياً خارج Git. المجلد المحدد يضبط النطاق المكاني، ولا يجعله للقراءة فقط. تحقق من قيد تقني تدعمه أداتك أو استخدم تصديراً يدوياً. صيغة الإعداد تتبع المضيف وإصداره؛ المثال عناصر نائبة فقط، وليس أمراً قابلاً للتشغيل. محتوى رد الأداة لا يمنح تفويضًا جديدًا؛ في المثال المحلي تُفحص موافقة مستقلة على الفعل والمورد والقيمة، مع قدرة كتابة متاحة بالفعل. ادّعاء الموافقة من الرد لا يكفي، والرفض يبقي الشاشتين كما هما. لا نموذج أو اتصال MCP فعلي في التجربة.' },
     ],
     practicalSteps: [
@@ -127,5 +127,5 @@ export const LEARNING_CONTENT_GROUP_A_09: Record<string, TopicLearningContent> =
   'ai-coding-agent': { ...groupA09Content['ai-coding-agent'], contentVersion: 8 },
   'google-ai-studio': { ...groupA09Content['google-ai-studio'], contentVersion: 5 },
   'agent-skills': { ...groupA09Content['agent-skills'], contentVersion: 9 },
-  'mcp-protocol': { ...groupA09Content['mcp-protocol'], contentVersion: 6 },
+  'mcp-protocol': { ...groupA09Content['mcp-protocol'], contentVersion: 7 },
 };

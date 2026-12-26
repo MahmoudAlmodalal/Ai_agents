@@ -1828,6 +1828,79 @@ print("Synthetic transcript only; live MCP and access checks NOT RUN")</code></p
     <!-- reader-example-return:mcp-page-coverage-proof -->
   </section>
 
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="mcp-trace-scope-proof">
+    <h4 id="mcp-trace-scope-proof" class="text-lg font-black">مختبر سجلات MCP: رقم الطلب نفسه، بس من أي اتصال؟</h4>
+    <p class="mt-2 leading-7">المضيف قد يجمع سجلات من أكثر من عميل واتصال، أو من تشغيل سابق. في عينة التدريب سنسجل مع كل ردٍّ معرّف العميل والتشغيل ومعرّف الطلب كما ربطها المضيف نفسه. لا نفترض أن الرقم ٧ وحده مفتاح عالمي لكل السجلات. هذه أسماء اصطناعية لسجل مراجعة محلي، مش حقولًا إضافية إلزامية في رسالة بروتوكول MCP، ومش معلومات تسجيل دخول أو معرّفات جلسات حقيقية.</p>
+    <div class="my-3 grid gap-2 sm:grid-cols-2">
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>المطلوب</strong><p class="mt-1 break-all text-sm" dir="ltr"><code>design-client / run-2 / 7</code></p><p class="mt-1 text-sm leading-7">نحتاج إثبات قراءة الشاشة A على V2 من هذا التشغيل.</p></div>
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>سجلات أخرى</strong><p class="mt-1 break-all text-sm" dir="ltr"><code>docs-client / run-2 / 7</code><br><code>design-client / run-1 / 7</code></p><p class="mt-1 text-sm leading-7">حتى لو كانت الشاشة والنسخة متطابقتين، لا تثبتان طلب العميل المطلوب في التشغيل الثاني.</p></div>
+    </div>
+    <p class="leading-7">تخيّل أن سجلًا جمع الردود المكتملة فقط. بعد مطابقة المصدر والتشغيل والرقم، افحص المحتوى. لو سجلنا صفين لنفس الطلب، ما بنعرف من الصفوف وحدها إذا كان إعادة تسجيل أو تعارضًا؛ احتفظ بالمشاهدتين وراجع المصدر بدل اختيار أول أو آخر صف بصمت.</p>
+    <p class="mt-3 leading-7">انسخ إلى <bdi dir="ltr"><code>mcp_trace_scope_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python mcp_trace_scope_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). البيانات مؤلفة في الذاكرة؛ يجري فحص المطابقة على سجلات افتراضية، لا إرسال طلب ولا قراءة سجل فعلي.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · mcp_trace_scope_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر نطاق سجل MCP">نسخ الكود</button></div>
+      <pre class="code-content"><code># Synthetic host log, not MCP wire messages or actual credentials.
+TARGET = ("design-client", "run-2", 7)
+EXPECTED = ("screen-A", "V2")
+GOOD = (*TARGET, *EXPECTED)
+
+
+def review(rows):
+    matches = [
+        row for row in rows
+        if row[0] == TARGET[0]
+        and row[1] == TARGET[1]
+        and row[2] == TARGET[2]
+    ]
+    if not matches:
+        if any(row[2] == TARGET[2] and None in row[:2] for row in rows):
+            return "provenance-unknown"
+        return "no-target-reply"
+    if len(matches) &gt; 1:
+        values = {row[3:] for row in matches}
+        return "conflicting-log" if len(values) &gt; 1 else "duplicate-log"
+    if matches[0][3:] != EXPECTED:
+        return "content-mismatch"
+    return "matches-fixture"
+
+
+other_client = ("docs-client", "run-2", 7, "screen-A", "V2")
+old_run = ("design-client", "run-1", 7, "screen-A", "V2")
+other_id = ("design-client", "run-2", 8, "screen-A", "V2")
+unknown = (None, None, 7, "screen-A", "V2")
+old_value = (*TARGET, "screen-A", "V1")
+cases = [
+    ("right-among-others", [other_client, GOOD, old_run], "matches-fixture"),
+    ("other-client-only", [other_client], "no-target-reply"),
+    ("old-run-only", [old_run], "no-target-reply"),
+    ("other-id-only", [other_id], "no-target-reply"),
+    ("missing-provenance", [unknown], "provenance-unknown"),
+    ("duplicate-log", [GOOD, GOOD], "duplicate-log"),
+    ("conflicting-log", [GOOD, old_value], "conflicting-log"),
+    ("wrong-revision", [old_value], "content-mismatch"),
+    ("no-record", [], "no-target-reply"),
+]
+for name, rows, expected in cases:
+    result = review(rows)
+    assert result == expected, (name, result, expected)
+    print(name, result, "mcp-not-run")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">قارن الحالات التسع</summary>
+      <ul class="space-y-2 text-sm leading-7">
+        <li><bdi dir="ltr">right-among-others</bdi>: الرد المطلوب موجود ضمن سجلات أخرى بنفس الرقم؛ نربطه بالمصدر الصحيح فقط.</li>
+        <li><bdi dir="ltr">other-client-only</bdi> و<bdi dir="ltr">old-run-only</bdi> و<bdi dir="ltr">other-id-only</bdi>: ما عندنا رد للطلب المحدد في العينة. عدم وجود رد في السجل لا يثبت أن الخادم لم ينفّذ.</li>
+        <li><bdi dir="ltr">missing-provenance</bdi>: المحتوى يبدو صحيحًا والرقم نفسه لكن المصدر غير معروف؛ لا تنسبه للاتصال الصحيح.</li>
+        <li><bdi dir="ltr">duplicate-log</bdi>: صفان متطابقان ليسا دليلين مستقلين. <bdi dir="ltr">conflicting-log</bdi>: صفان لنفس مفتاح السجل بقيم مختلفة؛ افحص مصدر الالتباس. لا نقرر أيهما الرد الصحيح من الترتيب هنا.</li>
+        <li><bdi dir="ltr">wrong-revision</bdi>: المصدر صحيح لكن النسخة غلط. <bdi dir="ltr">no-record</bdi>: لا يوجد رد مسجل للطلب، والنتيجة الفعلية غير مثبتة.</li>
+      </ul>
+      <p class="mt-2 leading-7">جرّب حذف قيد العميل أو التشغيل أو رقم الطلب من المطابقة، ثم تجاهل شرط وجود أكثر من صف؛ الفحوص تكشف الفرق. أعد الشفرة الأصلية.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/MCP_CONFIG_REVIEW.md</code></bdi> سجّل معرّفات تدريبية محلية غير حساسة تربط الدليل بالطلب والاتصال والتشغيل، وحالة السجل ومطابقة الإصدار. خذ الربط من سجل المضيف الموثوق، مش من ادّعاء داخل المحتوى. افصل فحص السجل عن صلاحية القراءة وعن نتيجة تشغيل الخدمة؛ كل سطر <bdi dir="ltr">mcp-not-run</bdi>.</p>
+    <p class="mt-2"><a href="#mcp-tool-result-local-lab" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع نتيجة طلب الأداة المفرد</a></p>
+    <!-- reader-example-return:mcp-trace-scope-proof -->
+  </section>
+
   <!-- 4. Security & Configuration -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. أمان التكوين وحماية الأسرار في MCP</h3>
@@ -2108,7 +2181,7 @@ export const t09Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 1,
     promptCount: 1,
-    codeSnippetCount: 4,
+    codeSnippetCount: 5,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic27McpHtml),
     htmlContent: topic27McpHtml,
