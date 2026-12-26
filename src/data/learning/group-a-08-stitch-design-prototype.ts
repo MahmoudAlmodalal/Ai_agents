@@ -11,7 +11,7 @@ export const TOPIC_DRAFTS_GROUP_A_08: TopicDraft[] = [
     sections: [
         { heading: 'المدخل: شاشة ممثلة لا كل التطبيق', body: 'اختر شاشة أساسية وأرفق دورها وبياناتها وحالاتها من المتطلبات. الشاشة المرجعية تدعم اقتراح لغة بصرية أولية؛ لا تصبح قراراً معتمداً قبل مراجعته.' },
         { heading: 'برومبت يحافظ على الدليل', body: 'اذكر المهمة والمستخدم والاتجاه RTL والمعلومات والمكونات والنبرة. لا تطلب من الأداة اختراع حقيقة عن منتج أو لون من مرجع لم تقدمه.' },
-        { heading: 'توثيق الحالة', body: 'احفظ البرومبت ورابط/معرف الشاشة إذا أنشئت، وصنّفها مقترحاً أو معتمدة بعد قرار حقيقي. لا تستبدل نموذج الواجهة بمصدر المتطلبات.' },
+        { heading: 'توثيق الحالة', body: 'احفظ البرومبت ورابط/معرف الشاشة إذا أنشئت، وصنّفها مقترحاً أو معتمدة بعد قرار حقيقي. لا تستبدل نموذج الواجهة بمصدر المتطلبات. مختبر عرض المرجع يقارن contain وcover وfill في إطار ثابت ومصدر اصطناعي واحد؛ افحص القص ونسبة الأبعاد والجزء الظاهر، ولا تعتبر مقاس العنصر دليل مطابقة الواجهة.' },
     ],
     practicalSteps: [
         { instruction: 'اختر شاشة من Screen Inventory واكتب برومبتاً لأداة تصميم متاحة يصف مهمة المستخدم والأدوار والمحتوى والاتجاه.', expectedOutput: '`docs/STITCH_MASTER_PROMPT.md` يضم البرومبت ومصدر مواصفاته حتى إن لم يُشغّل؛ سجّل التوليد Not Run عند تعذر الأداة.' },
@@ -95,7 +95,7 @@ const groupA08Content = buildReviewedGroup(TOPIC_DRAFTS_GROUP_A_08);
 
 export const LEARNING_CONTENT_GROUP_A_08: Record<string, TopicLearningContent> = {
   ...groupA08Content,
-  'stitch-reference-screen': { ...groupA08Content['stitch-reference-screen'], contentVersion: 3 },
+  'stitch-reference-screen': { ...groupA08Content['stitch-reference-screen'], contentVersion: 4 },
   'design-system-rules': { ...groupA08Content['design-system-rules'], contentVersion: 3 },
   'interactive-prototype': { ...groupA08Content['interactive-prototype'], contentVersion: 7 },
 };

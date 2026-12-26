@@ -257,6 +257,68 @@ for name, candidate, expected in cases:
     <!-- reader-example-return:reference-refinement-local-lab -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="reference-image-fit-proof">
+    <h4 id="reference-image-fit-proof" class="text-lg font-black">مختبر التصميم: نفس مقاس الإطار، هل الصورة نفسها كاملة؟</h4>
+    <p class="mt-2 leading-7">إذا كانت الشاشة المرجعية أو صورة المنتج بنسبة 2:1 ووضعناها في بطاقة مربعة، لا يكفي أن تقيس عرض البطاقة وارتفاعها لتقبل أنها مطابقة. يمكن أن يكون الإطار نفسه في كل النسخ، بينما تُقص أجزاء من المحتوى أو تتشوّه نسبه. نستخدم رسمة اصطناعية واحدة 600×300 فيها علامتان عند الحافتين ودائرة وسطية، داخل أربعة إطارات 240×240 في هذا التمرين.</p>
+    <p class="mt-2 leading-7">توقّع نتيجة <code dir="ltr">object-fit: contain</code> التي تُبقي الصورة كاملة مع المساحة الفارغة، مقابل <code dir="ltr">cover</code> الذي يملأ الإطار محافظًا على النسبة لكن يقصّ الزائد. <code dir="ltr">object-position</code> يغيّر موضع الجزء الظاهر ولا يُعيد الجزء المقطوع. أما <code dir="ltr">fill</code> فيمدد المصدر إلى المقاس المطلوب؛ قد تتشوّه النسبة. اختر بناءً على معنى الصورة لا رغبة ملء المساحة فقط.</p>
+    <p class="mt-2 leading-7">انسخ إلى ملف <code dir="ltr">reference_image_fit_lab.html</code> وافتحه محليًا. المصدر SVG اصطناعي مضمّن في بيانات الصورة نفسها مع السماح بالتمدد في حالة fill. لا يوجد أصل خارجي أو JavaScript أو اعتماديات. افحص النسخة على عرض 320px وعلى شاشة أوسع، وقارن كل صورة بالمصدر: الشكل والحدود والمحتوى الظاهر، وليس أبعاد العنصر وحدها.</p>
+    <div class="code-container my-4" dir="ltr">
+      <div class="code-header"><span class="code-lang">HTML / CSS · reference_image_fit_lab.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر مقاس وقص الصورة المرجعية">نسخ الكود</button></div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="ar" dir="rtl"&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width,initial-scale=1"&gt;
+&lt;title&gt;المرجع البصري في إطار ثابت&lt;/title&gt;
+&lt;style&gt;
+  * { box-sizing: border-box; }
+  body { font: 1rem/1.7 system-ui,sans-serif; padding: 12px; margin: 0; }
+  main { max-width: 1100px; margin: auto; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,260px),1fr)); gap: 12px; }
+  figure { min-width: 0; border: 1px solid #65758c; padding: 8px; margin: 0; border-radius: 8px; }
+  img { display: block; width: 240px; height: 240px; max-width: 100%; background: white; outline: 1px solid #65758c; }
+  #contain { object-fit: contain; object-position: center; }
+  #cover { object-fit: cover; object-position: center; }
+  #cover-left { object-fit: cover; object-position: left center; }
+  #fill { object-fit: fill; object-position: center; }
+  figcaption { margin-bottom: 8px; font-weight: 700; }
+&lt;/style&gt;
+&lt;main&gt;
+  &lt;h1&gt;مرجع واحد، أربعة إطارات&lt;/h1&gt;
+  &lt;p&gt;المصدر الاصطناعي 600×300. العلامتان عند الحافتين والدائرة في الوسط.&lt;/p&gt;
+  &lt;div class="grid"&gt;
+    &lt;figure&gt;
+      &lt;figcaption&gt;contain — إظهار الصورة كاملة&lt;/figcaption&gt;
+      &lt;img id="contain" alt="مرجع تدريبي بحافتين ودائرة مركزية" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22600%22%20height%3D%22300%22%20viewBox%3D%220%200%20600%20300%22%20preserveAspectRatio%3D%22none%22%3E%3Crect%20width%3D%22600%22%20height%3D%22300%22%20fill%3D%22%23303030%22%2F%3E%3Crect%20width%3D%22100%22%20height%3D%22300%22%20fill%3D%22%23e11d48%22%2F%3E%3Crect%20x%3D%22500%22%20width%3D%22100%22%20height%3D%22300%22%20fill%3D%22%23164eae%22%2F%3E%3Ccircle%20cx%3D%22300%22%20cy%3D%22150%22%20r%3D%2260%22%20fill%3D%22%2310a650%22%2F%3E%3C%2Fsvg%3E"&gt;
+    &lt;/figure&gt;
+    &lt;figure&gt;
+      &lt;figcaption&gt;cover center — قص حول الوسط&lt;/figcaption&gt;
+      &lt;img id="cover" alt="مرجع تدريبي بحافتين ودائرة مركزية" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22600%22%20height%3D%22300%22%20viewBox%3D%220%200%20600%20300%22%20preserveAspectRatio%3D%22none%22%3E%3Crect%20width%3D%22600%22%20height%3D%22300%22%20fill%3D%22%23303030%22%2F%3E%3Crect%20width%3D%22100%22%20height%3D%22300%22%20fill%3D%22%23e11d48%22%2F%3E%3Crect%20x%3D%22500%22%20width%3D%22100%22%20height%3D%22300%22%20fill%3D%22%23164eae%22%2F%3E%3Ccircle%20cx%3D%22300%22%20cy%3D%22150%22%20r%3D%2260%22%20fill%3D%22%2310a650%22%2F%3E%3C%2Fsvg%3E"&gt;
+    &lt;/figure&gt;
+    &lt;figure&gt;
+      &lt;figcaption&gt;cover left — تقديم الحافة اليسرى&lt;/figcaption&gt;
+      &lt;img id="cover-left" alt="مرجع تدريبي بحافتين ودائرة مركزية" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22600%22%20height%3D%22300%22%20viewBox%3D%220%200%20600%20300%22%20preserveAspectRatio%3D%22none%22%3E%3Crect%20width%3D%22600%22%20height%3D%22300%22%20fill%3D%22%23303030%22%2F%3E%3Crect%20width%3D%22100%22%20height%3D%22300%22%20fill%3D%22%23e11d48%22%2F%3E%3Crect%20x%3D%22500%22%20width%3D%22100%22%20height%3D%22300%22%20fill%3D%22%23164eae%22%2F%3E%3Ccircle%20cx%3D%22300%22%20cy%3D%22150%22%20r%3D%2260%22%20fill%3D%22%2310a650%22%2F%3E%3C%2Fsvg%3E"&gt;
+    &lt;/figure&gt;
+    &lt;figure&gt;
+      &lt;figcaption&gt;fill — تمديد الصورة إلى الإطار&lt;/figcaption&gt;
+      &lt;img id="fill" alt="مرجع تدريبي بحافتين ودائرة مركزية" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22600%22%20height%3D%22300%22%20viewBox%3D%220%200%20600%20300%22%20preserveAspectRatio%3D%22none%22%3E%3Crect%20width%3D%22600%22%20height%3D%22300%22%20fill%3D%22%23303030%22%2F%3E%3Crect%20width%3D%22100%22%20height%3D%22300%22%20fill%3D%22%23e11d48%22%2F%3E%3Crect%20x%3D%22500%22%20width%3D%22100%22%20height%3D%22300%22%20fill%3D%22%23164eae%22%2F%3E%3Ccircle%20cx%3D%22300%22%20cy%3D%22150%22%20r%3D%2260%22%20fill%3D%22%2310a650%22%2F%3E%3C%2Fsvg%3E"&gt;
+    &lt;/figure&gt;
+  &lt;/div&gt;
+&lt;/main&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف المقارنة البصرية المتوقعة</summary>
+      <ol class="list-decimal ps-6 space-y-2 leading-7">
+        <li><code dir="ltr">contain</code>: الصورة الفعلية 240×120 في المنتصف، والعلامتان الحمراء والزرقاء ظاهرتان؛ فراغ أبيض أعلى وأسفل. الدائرة تبقى دائرة.</li>
+        <li><code dir="ltr">cover center</code>: الصورة تُقاس 480×240 ثم تُقص حول المنتصف، فتختفي العلامتان الطرفيتان. لا يعني بقاء الدائرة سليمة أن كل المحتوى موجود.</li>
+        <li><code dir="ltr">cover left</code>: تظهر الحافة الحمراء، لكن الطرف الأزرق يظل خارج الإطار. تغيير المحاذاة لا يجعل الصورة كاملة.</li>
+        <li><code dir="ltr">fill</code>: تظهر العلامتان، لكن الدائرة تمددت في الاتجاه الرأسي إلى شكل بيضاوي لأن نسبة الإطار مختلفة عن المصدر. في الأمثلة الأربعة مقاس عنصر الصورة نفسه 240×240.</li>
+      </ol>
+    </details>
+    <p class="mt-3 leading-7">في <code dir="ltr">docs/STITCH_SCREEN_REFERENCES.md</code> سجّل معرّف المرجع وعرض العرض وقياس الإطار وطريقة العرض وما بقي ظاهرًا، وأي قصّ أو تشوّه غير مقبول. إذا كانت اللقطة تتضمن نصًا أو حالة مطلوبة فلا تقبل قصّها لمجرد ملء البطاقة؛ اختبر أيضًا القراءة والتكبير والتفاعلات في الواجهة الحقيقية. هذا فحص CSS وصورة تدريبية فقط، لا تشغيل Google Stitch أو اعتماد تصميم أو فحص قارئ شاشة أو نص داخل لقطة حقيقية. مراجع: <a href="https://www.w3.org/TR/css-images-3/#the-object-fit" class="underline">CSS Images: object-fit</a> · <a href="https://www.w3.org/TR/css-images-3/#the-object-position" class="underline">object-position</a>.</p>
+    <!-- reader-example-return:reference-image-fit-proof -->
+  </section>
+
   <!-- 5. Single Screen Refinement (PROMPT 19) -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">5. تنقيح الشاشة المرجعية حتى الاعتماد (PROMPT 19)</h3>
@@ -1042,7 +1104,7 @@ export const t08Entries: TopicItem[] = [
     contentTypes: ['prompt', 'code', 'checklist'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 2,
+    codeSnippetCount: 3,
     checklistCount: 5,
     readingTimeMinutes: calculateReadingTime(topic21StitchHtml),
     htmlContent: topic21StitchHtml,

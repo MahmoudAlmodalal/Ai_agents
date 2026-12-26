@@ -1078,7 +1078,7 @@ test.describe('production offline bundles', () => {
     await saveCurrentTopic(page);
     const bundle = await activeBundle(page, slug);
     expect(bundle?.manifest.complete).toBe(true);
-    expect(bundle?.payload.contentVersion).toBe(3);
+    expect(bundle?.payload.contentVersion).toBe(getTopicLearningContent(slug)!.contentVersion);
     await page.close();
     await context.setOffline(true);
     const fresh = await context.newPage();
@@ -1089,7 +1089,7 @@ test.describe('production offline bundles', () => {
     await expect(lab.locator('pre code')).toContainText('candidate[key] != BEFORE[key]');
     await expect(lab.locator('pre code')).toContainText('stitch-run=not-run');
     await expect(lab).toContainText('لا تثبت تطابق كل بكسل');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', String(getTopicLearningContent(slug)!.contentVersion));
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
 
