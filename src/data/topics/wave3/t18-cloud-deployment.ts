@@ -101,6 +101,39 @@ NEXT_PUBLIC_LAB_TARGET=preview-v2 npm run start -- --hostname 127.0.0.1 --port 3
     <!-- reader-example-return:next-public-build-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="next-server-render-env-proof">
+    <h4 id="next-server-render-env-proof" class="text-lg font-black">مختبر Next.js: حتى مكوّن الخادم ممكن يعرض قيمة البناء القديمة</h4>
+    <p class="mt-2 leading-7">في المثال السابق قرأنا قيمة NEXT_PUBLIC_ من كود المتصفح. هنا المكوّنان على الخادم، والمفتاح ليس له بادئة عامة. رغم ذلك يمكن أن تُقرأ القيمة أثناء بناء صفحة ثابتة وتُحفظ النتيجة في خرج البناء، أو تُقرأ أثناء عرض صفحة ديناميكية عند الطلب. عدم وجود البادئة لا يجعل القيمة المعروضة في HTML سرية؛ ما نعرضه أو نرسله للعميل يراه العميل.</p>
+    <p class="mt-2 leading-7">استعمل مشروع تدريب مستقل مع App Router وNext.js 15 (اختبرنا 15.5.28)، واعتمادياته المثبتة وRoot Layout وأوامر build/start الجاهزة. لا تستخدم مصدر مشروعك الفعلي أو متغيراته. احفظ المصدر في <bdi dir="ltr"><code>app/render-dynamic-lab/page.jsx</code></bdi>، ثم انسخه إلى <bdi dir="ltr"><code>app/render-static-lab/page.jsx</code></bdi> وغيّر فقط قيمة <code dir="ltr">dynamic</code> إلى <code dir="ltr">"force-static"</code>. لو كان App Router عندك تحت src استخدم src/app بدل app في المسارين. لا تضف use client.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">JSX · app/render-dynamic-lab/page.jsx · مشروع مستقل</span><button class="copy-btn" type="button" aria-label="نسخ مختبر وقت عرض الخادم">نسخ</button></div>
+      <pre class="code-content"><code>export const dynamic = "force-dynamic";
+
+export default function Page() {
+  // Only a non-secret training marker may be rendered here.
+  const marker = process.env.LAB_RENDER_MARKER ?? "missing";
+  return (
+    &lt;main&gt;
+      &lt;h1&gt;فحص وقت العرض&lt;/h1&gt;
+      &lt;p&gt;قيمة التدريب:&lt;/p&gt;
+      &lt;output aria-label="قيمة العرض" dir="ltr"&gt;{marker}&lt;/output&gt;
+    &lt;/main&gt;
+  );
+}</code></pre>
+    </div>
+    <p class="mt-2 leading-7">في Linux/macOS/WSL، من مجلد التدريب شغّل <bdi dir="ltr"><code>LAB_RENDER_MARKER=build-A npm run build</code></bdi> مرة واحدة. بعدها شغّل <bdi dir="ltr"><code>LAB_RENDER_MARKER=run-B npm run start -- --hostname 127.0.0.1 --port 3100</code></bdi> (اختر منفذًا محليًا شاغرًا). افتح المسارين من المتصفح في نافذة جديدة. أوقف فقط خادم التدريب عبر Ctrl+C، ثم شغّل أمر start نفسه مع run-C بدل run-B دون build جديد. افتح المسارين من نافذة جديدة مجددًا. لا تستخدم next dev أو static export في هذه المقارنة.</p>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm leading-7">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold">قارن الصفحتين من نفس البناء في جولتي التشغيل</summary>
+      <dl class="mt-2 grid gap-3 sm:grid-cols-2">
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><dt class="font-bold">تشغيل B</dt><dd>العرض الثابت: <bdi dir="ltr">build-A</bdi>، العرض الديناميكي: <bdi dir="ltr">run-B</bdi>.</dd></div>
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><dt class="font-bold">تشغيل C دون إعادة بناء</dt><dd>العرض الثابت: <bdi dir="ltr">build-A</bdi>، العرض الديناميكي: <bdi dir="ltr">run-C</bdi>.</dd></div>
+      </dl>
+      <p class="mt-2">تحقق من قيمة كل مسار في استجابة HTML أيضًا، أو عطّل JavaScript وافتح الصفحة مباشرة. القيم المتوقعة هي علامات اصطناعية، وليست إعدادات API. لا تفسّر ظهور القيمة القديمة تلقائيًا على أنه خلل cache في المتصفح؛ حتى النافذة الجديدة قد تستلم صفحة ثابتة بُنيت مسبقًا.</p>
+    </details>
+    <p class="mt-3 leading-7">سجّل إصدار Next.js ومعرّف البناء ونمط العرض وقيمة التدريب التي ظهرت لكل مسار. في مشروع حقيقي لا تغيّر نمط العرض لمجرد إخفاء مشكلة إعداد؛ راجع حاجتك للتحديث وتكلفة العرض والتخزين المؤقت وقواعد المنصة وإصدار الإطار. لا تعرض السر في مكوّن خادم أو تمرّره إلى العميل، حتى بدون NEXT_PUBLIC_. لا تستخدم تجربة محلية كدليل على نشر Vercel أو Netlify أو تجديد كاش CDN أو وصول API. هذه التجربة تخص Next.js 15 وApp Router مع إعداد dynamic، وليست وصفة لكل إصدارات Next أو كل نمط عرض. <a href="https://nextjs.org/docs/15/app/guides/environment-variables" class="underline">مرجع Next.js 15 للبيئة وقت التشغيل</a> · <a href="https://nextjs.org/docs/15/app/api-reference/file-conventions/route-segment-config" class="underline">إعداد نمط العرض</a> · <a href="#next-public-build-proof" class="inline-flex min-h-[44px] items-center underline">راجع قيمة كود المتصفح المبنية</a>.</p>
+    <!-- reader-example-return:next-server-render-env-proof -->
+  </section>
+
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. افحص رابط النشر وHTTPS والسجلات</h3>
     <ul class="list-disc list-inside space-y-2 text-sm sm:text-base leading-7 text-[var(--text-muted)] pr-4">
@@ -823,7 +856,7 @@ export const t18Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist'],
     diagramCount: 0,
     promptCount: 0,
-    codeSnippetCount: 3,
+    codeSnippetCount: 4,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic52VercelHtml),
     htmlContent: topic52VercelHtml,

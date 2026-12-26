@@ -139,6 +139,6 @@ for (const content of Object.values(LEARNING_CONTENT_GROUP_B_18)) content.conten
 
 LEARNING_CONTENT_GROUP_B_18['backend-database-deployment'].contentVersion = 9;
 
-LEARNING_CONTENT_GROUP_B_18['vercel-frontend-deployment'].contentVersion = 3;
+LEARNING_CONTENT_GROUP_B_18['vercel-frontend-deployment'].contentVersion = 4;
 
 LEARNING_CONTENT_GROUP_B_18['netlify-frontend-deployment'].contentVersion = 3;
