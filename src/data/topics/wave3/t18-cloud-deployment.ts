@@ -665,6 +665,109 @@ after fixture update: A/200/r2, B/200/r2, C/200/r2
     </details>
   </section>
 
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="backend-column-rename-proof">
+    <h4 id="backend-column-rename-proof" class="text-lg font-black">مختبر الترحيل: نسخنا القيم القديمة، بس هل ضاع آخر تعديل؟</h4>
+    <p class="mt-2 leading-7">نكمل مثال تغيير اسم عمود الملاحظة. في عينة SQLite مستقلة أضفنا <bdi dir="ltr">handover_note</bdi> وأبقينا <bdi dir="ltr">pickup_note</bdi> مع محفزين لتحديث العمود الجديد عند إدخال أو تعديل القديم. قرأنا لقطة من القيم قبل نسخها، ثم عدّلت النسخة القديمة الملاحظة 104، ومسحت 105 إلى NULL، وأنشأت 106.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> إن نسخنا اللقطة التي قرأناها قبل التغييرات، هل يبقى عدد الصفوف الصحيح رغم تغيّر القيم؟ وهل المقارنة باستخدام <bdi dir="ltr">&lt;&gt;</bdi> تكشف اختلاف NULL؟</p>
+    <p class="mt-2 leading-7">انسخ الكود باسم <bdi dir="ltr"><code>column_rename_lab.py</code></bdi> وشغّله بـ Python 3.11+ دون <code dir="ltr">-O</code>. التجربتان تستخدمان قاعدتين جديدتين في الذاكرة؛ التسلسل مقصود وليس اختبار تزامن. نقارن كل رقم وملاحظتيه، وليس عدد السجلات. أثناء فترة التداخل كلتا النسختين تكتبان في العمود القديم، حتى عندما تقرأ الجديدة من الجديد.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · column_rename_lab.py · SQLite</span><button class="copy-btn" type="button" aria-label="نسخ مختبر توافق تغيير العمود">نسخ الكود</button></div>
+      <pre class="code-content"><code>import sqlite3
+from contextlib import closing
+
+def rows(db):
+    return db.execute("""
+        SELECT id, pickup_note, handover_note FROM requests ORDER BY id
+    """).fetchall()
+
+def mismatches(db):
+    # In SQLite IS NOT compares NULL values without an unknown result.
+    return [row[0] for row in db.execute("""
+        SELECT id FROM requests
+        WHERE pickup_note IS NOT handover_note ORDER BY id
+    """)]
+
+for stale_backfill in (True, False):
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.executescript("""
+            CREATE TABLE requests (id INTEGER PRIMARY KEY, pickup_note TEXT);
+            INSERT INTO requests VALUES (101, NULL), (104, 'front desk'),
+                                        (105, 'locker');
+            ALTER TABLE requests ADD COLUMN handover_note TEXT;
+            CREATE TRIGGER sync_insert AFTER INSERT ON requests
+            BEGIN
+                UPDATE requests SET handover_note=NEW.pickup_note
+                WHERE id=NEW.id;
+            END;
+            CREATE TRIGGER sync_update AFTER UPDATE OF pickup_note ON requests
+            BEGIN
+                UPDATE requests SET handover_note=NEW.pickup_note
+                WHERE id=NEW.id;
+            END;
+        """)
+        snapshot = db.execute("SELECT pickup_note, id FROM requests").fetchall()
+        with db:
+            # Old writer changes a value, clears one, and creates a row.
+            db.execute("UPDATE requests SET pickup_note='side door' WHERE id=104")
+            db.execute("UPDATE requests SET pickup_note=NULL WHERE id=105")
+            db.execute("INSERT INTO requests(id,pickup_note) VALUES (106,'gate')")
+
+        with db:
+            if stale_backfill:
+                db.executemany("UPDATE requests SET handover_note=? WHERE id=?",
+                               snapshot)
+            else:
+                db.execute("UPDATE requests SET handover_note=pickup_note")
+
+        if stale_backfill:
+            assert mismatches(db) == [104, 105], ("stale mismatch", mismatches(db))
+            assert rows(db) == [(101, None, None), (104, "side door", "front desk"),
+                                (105, None, "locker"), (106, "gate", "gate")]
+            print("stale backfill: 4 rows, mismatches", mismatches(db))
+            continue
+
+        expected = [(101, None, None), (104, "side door", "side door"),
+                    (105, None, None), (106, "gate", "gate")]
+        assert rows(db) == expected and mismatches(db) == [], ("current backfill", rows(db))
+        print("current backfill: 4 rows, mismatches", mismatches(db))
+        print("current rows:", rows(db))
+
+        # Both writer versions use pickup_note during this overlap.
+        with db:
+            db.execute("UPDATE requests SET pickup_note='desk two' WHERE id=104")
+            db.execute("UPDATE requests SET pickup_note=NULL WHERE id=106")
+            db.execute("INSERT INTO requests(id,pickup_note) VALUES (107,'new')")
+        expected = [(101, None, None), (104, "desk two", "desk two"),
+                    (105, None, None), (106, None, None), (107, "new", "new")]
+        assert rows(db) == expected and mismatches(db) == [], ("overlap writes", rows(db))
+        print("overlap writes:", rows(db))
+
+        # Demonstrate a bad early switch inside a reversible training savepoint.
+        db.execute("SAVEPOINT early_switch")
+        db.execute("UPDATE requests SET handover_note='new only' WHERE id=104")
+        assert mismatches(db) == [104]
+        print("new-only write: mismatches", mismatches(db))
+        db.execute("ROLLBACK TO early_switch")
+        db.execute("RELEASE early_switch")
+        assert rows(db) == expected and mismatches(db) == [], ("fixture rollback", rows(db))
+        print("after fixture rollback: mismatches", mismatches(db))
+
+print("SQLite sequential fixture; PostgreSQL/deployment NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف الفرق بين اللقطة القديمة والقيمة الحالية</summary>
+      <ul class="mt-2 list-disc space-y-2 ps-5 leading-7">
+        <li>نسخ اللقطة القديمة يبقي 4 صفوف، لكنه يعيد ملاحظة 104 إلى front desk في العمود الجديد، ويعيد locker للسجل 105 الذي مسح ملاحظته. الفرق الفعلي في 104 و105. في SQLite المقارنة <bdi dir="ltr">IS NOT</bdi> هنا تكشف اختلافًا مع NULL؛ المقارنة العادية &lt;&gt; لا تكفي.</li>
+        <li>نسخ القيم الحالية من العمود القديم في نفس جملة UPDATE في هذه التجربة يحافظ على side door وNULL وgate كما هي. بعد التعديلات التالية والإدخال الجديد، لازم تطابق الصفوف الخمسة المتوقعة بين القراء.</li>
+        <li>إذا بدّلنا الكتابة للعمود الجديد قبل انتهاء الحاجة للقديم، تختلف قراءة السجل 104 رغم نجاح جملة SQL. أرجعنا هذا التعديل المتعمّد داخل savepoint في العينة فقط، ولم نحذف أي عمود.</li>
+      </ul>
+      <p class="mt-2 leading-7">المحفزات هنا لتوضيح كتابة مشتركة خلال فترة التداخل. نجاحها لا يثبت خطة ترحيل بمحرك آخر أو كتابة متنافسة. تحديد آلية المزامنة والمعاملات وفترة الرجوع يحتاج فحصًا مستقلًا على المحرك المقصود.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr">docs/BACKEND_DEPLOYMENT_PLAN.md</bdi> سجّل إصدار كل قارئ وكاتب، ترتيب إضافة العمود والمزامنة والنسخ، أدلة القراءة بعد الإدخال والتعديل والمسح، وشروط تبديل الكتابة وإنهاء الرجوع. لا تحذف العمود القديم أو تنشر تغييرًا لمجرد تطابق العينة. لم نفحص PostgreSQL أو تزامن الطلبات أو أي تطبيق وبيئة نشر حقيقية. <a href="#compatible-column-rename-title" class="inline-flex min-h-[44px] items-center font-bold underline">راجع خطة تغيير العمود قبل المختبر</a>.</p>
+    <!-- reader-example-return:backend-column-rename-proof -->
+  </section>
+
   <section aria-label="قرار النشر حسب البيئة" class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5">
     <h3 class="text-lg font-black text-[var(--text-main)]">أي بيئة؟ وأي دليل؟</h3>
     <p class="mt-2 text-sm leading-7 text-[var(--text-muted)]">نجاح التشغيل المحلي لا يثبت نجاح النشر. اربط كل فحص ببيئته، واكتب النتيجة التي شاهدتها بدل نسخ نتيجة من بيئة ثانية.</p>
@@ -818,7 +921,7 @@ export const t18Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist'],
     diagramCount: 0,
     promptCount: 0,
-    codeSnippetCount: 5,
+    codeSnippetCount: 6,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic54BackendDeploymentHtml),
     htmlContent: topic54BackendDeploymentHtml,

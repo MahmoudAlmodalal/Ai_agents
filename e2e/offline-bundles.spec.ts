@@ -758,6 +758,11 @@ test.describe('production offline bundles', () => {
     await expect(question).toBeFocused();
     await expect(answer).toContainText('تساوي عدد الصفوف ونجاح فحص الصحة لا يكشفان اختلاف القيمة');
     await expect(rename.locator('details')).toContainText('لا يعيد العمود المحذوف أو قيمه');
+    const renameProof=fresh.locator('#backend-column-rename-proof').locator('..');
+    await expect(renameProof.locator('pre code')).toContainText('WHERE pickup_note IS NOT handover_note');
+    await renameProof.locator('summary').press('Enter');
+    await expect(renameProof).toContainText('الفرق الفعلي في 104 و105');
+
     const environment = fresh.getByRole('region', { name: 'مثال: رجع 200، بس من بيئة ثانية' });
     await expect(environment).toContainText('العنوان الخطأ');
     await environment.locator('summary').press('Enter');
