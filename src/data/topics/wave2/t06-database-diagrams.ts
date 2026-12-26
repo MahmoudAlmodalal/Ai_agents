@@ -411,6 +411,93 @@ for label, required, extra, accepted in cases:
     <!-- reader-example-return:erd-optional-pair-proof -->
   </section>
 
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="erd-partial-unique-proof">
+    <h4 id="erd-partial-unique-proof" class="text-lg font-black">مختبر ERD: كيف نمنع تعيينين نشطين ونحتفظ بتاريخ المعدّة؟</h4>
+    <p class="mt-2 leading-7">نفترض عقدًا تدريبيًا لوحدة مادية تحمل رقمًا تسلسليًا: يسمح بتعيين نشط واحد فقط للوحدة، سواء كانت محجوزة <bdi dir="ltr">held</bdi> أو خرجت <bdi dir="ltr">out</bdi>. بعد إغلاق التعيين <bdi dir="ltr">closed</bdi> يبقى سجله محفوظًا ويمكن تعيين الوحدة من جديد. هذه قاعدة افتراضية وليست سياسة BorrowHub أو مشروعك.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> لو جعلنا الرقم التسلسلي فريدًا في جدول التاريخ، هل نقبل سجلين مغلقين؟ ولو جعلنا الزوج (الرقم، الحالة) فريدًا، هل يمنع ذلك وجود held وout في نفس الوقت لنفس الوحدة؟</p>
+    <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>active_assignment_lab.py</code></bdi> وشغّله بـ Python 3.11+ دون <code dir="ltr">-O</code>. كل تجربة تستخدم SQLite جديدة في الذاكرة. نقارن المعرّفات والصفوف كاملة، لا عدد الصفوف فقط. حالة السجل إلزامية ومحصورة بالقيم الثلاث؛ لا نسمح بقيمة مجهولة تتجاوز شرط الفهرس.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · active_assignment_lab.py · SQLite</span><button class="copy-btn" type="button" aria-label="نسخ مختبر التفرّد المشروط">نسخ</button></div>
+      <pre class="code-content"><code>import sqlite3
+from contextlib import closing
+
+# Fictional single-unit assignment history, not a product policy.
+attempts = [
+    (1, "S1", "closed"), (2, "S1", "closed"),
+    (3, "S1", "held"), (4, "S1", "out"),
+    (5, "S2", "held"), (6, "S3", "other"),
+    (7, "S4", None),
+]
+partial = """CREATE UNIQUE INDEX only_active ON assignments(serial)
+             WHERE state IN ('held', 'out')"""
+cases = [
+    ("no index", "", [1, 2, 3, 4, 5]),
+    ("unique serial", "CREATE UNIQUE INDEX u ON assignments(serial)", [1, 5]),
+    ("unique pair", "CREATE UNIQUE INDEX u ON assignments(serial, state)", [1, 3, 4, 5]),
+    ("active only", partial, [1, 2, 3, 5]),
+]
+
+def insert(db, row):
+    try:
+        with db:
+            db.execute("INSERT INTO assignments VALUES (?, ?, ?)", row)
+        return True
+    except sqlite3.IntegrityError:
+        return False
+
+def rows(db):
+    return db.execute("SELECT * FROM assignments ORDER BY id").fetchall()
+
+for label, index, accepted in cases:
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.execute("""CREATE TABLE assignments (
+            id INTEGER PRIMARY KEY,
+            serial TEXT NOT NULL,
+            state TEXT NOT NULL CHECK (state IN ('held', 'out', 'closed'))
+        )""")
+        if index:
+            db.execute(index)
+        actual = [row[0] for row in attempts if insert(db, row)]
+        assert actual == accepted, (label, actual, accepted)
+        assert rows(db) == [r for r in attempts if r[0] in accepted]
+        print(label + ":", actual)
+        if label != "active only":
+            continue
+        # Closing the previous assignment frees the active slot.
+        with db:
+            db.execute("UPDATE assignments SET state='closed' WHERE id=3")
+        assert insert(db, attempts[3])
+        before = [(1, "S1", "closed"), (2, "S1", "closed"),
+                  (3, "S1", "closed"), (4, "S1", "out"),
+                  (5, "S2", "held")]
+        assert rows(db) == before
+        print("after close and reassign:", rows(db))
+        rejected = False
+        try:
+            with db:
+                db.execute("UPDATE assignments SET state='held' WHERE id=2")
+        except sqlite3.IntegrityError:
+            rejected = True
+        assert rejected and rows(db) == before
+        print("reopen conflict: rejected; history unchanged")
+
+print("SQLite fixture only; product tests NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتيجة كل قيد وتغيّر الحالة</summary>
+      <ul class="mt-2 list-disc space-y-2 ps-5 leading-7">
+        <li>بلا فهرس فريد: تُقبل المعرّفات 1 و2 و3 و4 و5. الوحدة S1 لها تعيينان نشطان؛ القاعدة لم تتحقق.</li>
+        <li><bdi dir="ltr">UNIQUE(serial)</bdi>: يُقبل 1 و5 فقط. منعنا حتى تاريخًا مغلقًا ثانيًا وتعيين S1 الجديد.</li>
+        <li><bdi dir="ltr">UNIQUE(serial, state)</bdi>: يُقبل 1 و3 و4 و5. يفشل في حفظ التاريخ المغلق المتكرر، ويسمح بحالتين نشطتين مختلفتين لنفس الوحدة.</li>
+        <li>الفهرس الفريد المشروط <bdi dir="ltr">WHERE state IN ('held', 'out')</bdi>: يُقبل 1 و2 و3 و5، ويُرفض 4؛ التاريخ لا يدخل الفهرس بينما الحالتان النشطتان تتنافسان على الرقم نفسه. بعد إغلاق 3 يقبل 4؛ محاولة إعادة فتح 2 تُرفض وتظل الصفوف السابقة كما هي. القيد يطبق على الإدخال والتعديل.</li>
+      </ul>
+      <p class="mt-2 leading-7">المحاولتان 6 و7 تُرفضان في كل التجارب بسبب قيود الحالة، وليس بسبب التفرد. إذا تغيرت قائمة الحالات النشطة، راجع شرط الفهرس وحالات الفحص معًا.</p>
+    </details>
+    <p class="mt-3 leading-7">في مشروعك وثّق معنى «نشط»، وحدد هوية الوحدة، وجرّب تعيينين مغلقين، حالتين نشطتين مختلفتين، إغلاقًا وإعادة فتح متعارضة في <bdi dir="ltr">docs/database-review.md</bdi>. هذا فحص SQLite متسلسل ببيانات اصطناعية؛ لم نفحص PostgreSQL أو طلبين متزامنين أو انتقالات الحالة الكاملة أو ترحيلًا. لا يحل الفهرس محل قواعد الانتقال أو الصلاحيات. <a href="#erd-one-to-one-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع الفرق عن التفرّد الدائم (واحد لواحد)</a>.</p>
+    <!-- reader-example-return:erd-partial-unique-proof -->
+  </section>
+
   <!-- 3. Critical Audit Questions & Concurrency / Race Conditions -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">3. أسئلة التدقيق الهندسي وحالات التزامن (Concurrency & Race Conditions)</h3>
@@ -1794,7 +1881,7 @@ export const t06Entries: TopicItem[] = [
     contentTypes: ['diagram', 'prompt', 'code', 'checklist'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 5,
+    codeSnippetCount: 6,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic14Html),
     htmlContent: topic14Html,

@@ -2136,6 +2136,11 @@ test.describe('production offline bundles', () => {
     await oldReferences.locator('summary').press('Enter');
     await expect(oldReferences.getByLabel('مخرجات فحص المراجع المتوقعة')).toContainText("foreign_key_check: [('items', 2, 'categories', 0)]");
     await expect(oldReferences).toContainText('لا يصلح الصف القديم 2 تلقائيًا');
+    const partialUnique = fresh.locator('#erd-partial-unique-proof').locator('..');
+    await expect(partialUnique.locator('pre code')).toContainText("WHERE state IN ('held', 'out')");
+    await partialUnique.locator('summary').press('Enter');
+    await expect(partialUnique).toContainText('محاولة إعادة فتح 2 تُرفض');
+
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
 
