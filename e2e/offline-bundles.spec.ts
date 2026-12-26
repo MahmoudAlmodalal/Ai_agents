@@ -4375,11 +4375,12 @@ test('an interrupted saved-version update keeps keyboard focus on the cached les
   await expect(read).toBeFocused();
   await expect(read).toBeInViewport();
   await expect(read).toHaveAccessibleDescription(/بدون نت، بتفتح النسخة المحفوظة في هذا المتصفح/);
-  await expect(card.getByRole('link', { name: /^افتح فحص المفاهيم المحفوظ/ })).toHaveCount(0);
-  await expect(read).toHaveAccessibleDescription(/فحص المفاهيم موجود في هذا الحفظ.*فهرس النسخة المحفوظة/);
-  await expect(card.getByRole('link', { name: /^افتح الشرح المحفوظ مباشرة/ })).toHaveCount(0);
-  await expect(card.getByRole('link', { name: /^افتح المخطط المحفوظ/ })).toHaveCount(0);
-  await expect(read).toHaveAccessibleDescription(/معاينات المخططات محفوظة، بس رابط القسم المباشر مش مؤكّد/);
+  // The older fixture retains the actual native reader targets. Read them
+  // from its cached HTML rather than withholding them based on edition alone.
+  await expect(card.getByRole('link', { name: /^افتح فحص المفاهيم المحفوظ/ })).toHaveAttribute('href', TOPIC + '#reader-quiz');
+  await expect(card.getByRole('link', { name: /^افتح الشرح المحفوظ مباشرة/ })).toHaveAttribute('href', TOPIC + '#reader-explanation');
+  await expect(card.getByRole('link', { name: /^افتح المخطط المحفوظ/ })).toHaveAttribute('href', TOPIC + '#reader-diagram');
+  await expect(read).not.toHaveAccessibleDescription(/رابط القسم المباشر مش مؤكّد/);
   expect(await activeBundle(page)).toEqual(fixture);
   const resume = card.getByRole('link', { name: /^تابع من: خطوات التطبيق/ });
   await expect(resume).toHaveAttribute('href', TOPIC + '#reader-steps');
@@ -5812,5 +5813,58 @@ test('saved print name rechecks actual scriptless HTML, distinct from Markdown, 
   expect((await activeBundle(page,slug))!.pointer).toEqual(original.pointer);
   expect((await activeBundle(page,oldSlug))!.pointer).toEqual(older.pointer);
   expect(await activeBundle(page,otherSlug)).toBeNull();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('offline section shortcuts require unique focusable actual anchors even when catalog version matches',async({page,context})=>{
+  test.setTimeout(120000);
+  await page.setViewportSize({width:320,height:800});
+  await openTopic(page);
+  await waitForController(page);
+  await saveCurrentTopic(page);
+  const saved=await activeBundle(page);
+  expect(saved?.manifest.complete).toBe(true);
+  const htmlFixture=await page.evaluate(async({cacheName,path})=>{
+    const cache=await caches.open(cacheName);
+    const url=new URL(path,location.origin).href;
+    const response=await cache.match(url);
+    if(!response)throw Error('Missing fixture');
+    const actual=await response.text();
+    // Keep a valid saved bundle/edition. Omit quiz target, duplicate
+    // diagram target, and hide steps. Other real sections stay intact.
+    const one=actual.replace(/<h3\b([^>]*\bid="reader-quiz"[^>]*)>/,'<h3$1 data-fixture="no-quiz-target">').replace('id="reader-quiz"','id="fixture-quiz-no-anchor"');
+    const two=one.replace(/(<h2\b[^>]*\bid="reader-diagram"[^>]*>)/,'<span id="reader-diagram" tabindex="-1">duplicate fixture</span>$1');
+    const three=two.replace(/(<h2\b[^>]*\bid="reader-steps"[^>]*)(>)/,'$1 hidden$2');
+    if(!three.includes('id="fixture-quiz-no-anchor"')||!three.includes('duplicate fixture')||!three.match(/<h2[^>]*id="reader-steps"[^>]* hidden>/))throw Error('Missing source targets');
+    await cache.put(url,new Response(three,{headers:{'Content-Type':'text/html; charset=utf-8'}}));
+    return three;
+  },{cacheName:saved!.pointer.cacheName,path:TOPIC});
+  await page.goto('/saved');
+  const card=page.locator('#saved-lesson-'+TOPIC_SLUG).locator('xpath=ancestor::article');
+  await expect(card.getByRole('link',{name:/^قراءة الدرس/})).toBeVisible();
+  await disableHttpCache(context,page);
+  await context.addInitScript(() => Object.defineProperty(navigator, 'onLine', { configurable: true, value: false }));
+  await context.setOffline(true);
+  expect((await page.reload())?.fromServiceWorker()).toBe(true);
+  const read=card.getByRole('link',{name:/^قراءة الدرس/});
+  await expect(card.getByRole('link',{name:/^افتح فحص المفاهيم المحفوظ/})).toHaveCount(0);
+  await expect(card.getByRole('link',{name:/^افتح المخطط المحفوظ/})).toHaveCount(0);
+  await expect(card.getByRole('link',{name:/^افتح خطوات التطبيق المحفوظة/})).toHaveCount(0);
+  await expect(read).toHaveAccessibleDescription(/فحص المفاهيم موجود في هذا الحفظ.*رابط القسم المباشر مش مؤكّد.*معاينات المخططات محفوظة/);
+  const explanation=card.getByRole('link',{name:/^افتح الشرح المحفوظ مباشرة/});
+  await expect(explanation).toHaveAttribute('href',TOPIC+'#reader-explanation');
+  const rubric=card.getByRole('link',{name:/^افتح معايير التمرين المحفوظة/});
+  await expect(rubric).toHaveAttribute('href',TOPIC+'#reader-rubric');
+  const [response]=await Promise.all([
+    page.waitForResponse(r=>r.request().isNavigationRequest()&&new URL(r.url()).pathname===TOPIC),
+    explanation.press('Enter'),
+  ]);
+  expect(response.fromServiceWorker()).toBe(true);
+  await expect(page.locator('#reader-explanation')).toBeFocused();
+  await page.goBack();
+  await expect(explanation).toBeFocused();
+  expect(await activeBundle(page)).toEqual(saved);
+  const after=await page.evaluate(async({cacheName,path})=>(await (await caches.open(cacheName)).match(new URL(path,location.origin).href))?.text(),{cacheName:saved!.pointer.cacheName,path:TOPIC});
+  expect(after).toBe(htmlFixture);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });

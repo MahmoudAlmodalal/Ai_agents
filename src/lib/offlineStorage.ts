@@ -2,7 +2,7 @@ import type { TopicItem } from '@/src/types/topic';
 import { DIAGRAM_PERSPECTIVES, type DiagramPerspective, type DiagramSources } from '@/src/utils/diagramPerspectives';
 import type { TopicLearningContent } from '@/src/types/learning';
 import { resolveCanonicalSlug } from '@/src/lib/topicIdentity';
-import { savedTrainingFilesFromHtml, savedTrainingFileDownloadFromHtml, type SavedTrainingFile } from '@/src/lib/savedTrainingFiles';
+import { savedReaderMetadataFromHtml, savedTrainingFileDownloadFromHtml, type SavedTrainingFile } from '@/src/lib/savedTrainingFiles';
 import { offlineSaveFailure, type OfflineSaveRecovery } from '@/src/lib/offlineSaveFailure';
 
 export type TopicOfflineStatus = 'unsaved' | 'saving' | 'saved' | 'updating' | 'failed' | 'unsupported' | 'unverified';
@@ -1024,6 +1024,7 @@ export interface SavedTopicsReadResult {
   topics: SavedTopicMetadata[];
   unverifiedSlugs: string[];
   trainingFiles?: Record<string, SavedTrainingFile[]>;
+  readerAnchors?: Record<string, string[]>;
 }
 
 /** Report when the local index could not be read or not every entry could be checked. */
@@ -1032,11 +1033,19 @@ export async function readSavedTopicsOffline({ repairCopies = true, includeTrain
   if (typeof window === 'undefined' || !('caches' in window)) return unavailable;
   const saved = new Map<string, SavedTopicMetadata>();
   const trainingFiles: Record<string, SavedTrainingFile[]> = Object.create(null);
+  const readerAnchors: Record<string, string[]> = Object.create(null);
   const unverified = new Set<string>();
   let incomplete = false;
   function recordTrainingFiles(slug: string, html: string | undefined) {
     if (!includeTrainingFiles) return;
-    try { if (html === undefined) incomplete = true; else trainingFiles[slug] = savedTrainingFilesFromHtml(html, slug); }
+    try {
+      if (html === undefined) incomplete = true;
+      else {
+        const metadata = savedReaderMetadataFromHtml(html, slug);
+        trainingFiles[slug] = metadata.trainingFiles;
+        readerAnchors[slug] = metadata.anchors;
+      }
+    }
     catch { incomplete = true; }
   }
   try {
@@ -1110,7 +1119,7 @@ export async function readSavedTopicsOffline({ repairCopies = true, includeTrain
     status: incomplete ? 'partial' : 'ready',
     topics: Array.from(saved.values()).sort((a, b) => b.savedAt - a.savedAt),
     unverifiedSlugs: Array.from(unverified),
-    ...(includeTrainingFiles ? { trainingFiles } : {}),
+    ...(includeTrainingFiles ? { trainingFiles, readerAnchors } : {}),
   };
 }
 

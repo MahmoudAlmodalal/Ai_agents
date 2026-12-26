@@ -54,9 +54,7 @@ export function savedTrainingFilename(input: string) {
  * inert template markup does not visit links or execute the lesson. This
  * deliberately never projects filenames from the current authored catalog.
  */
-function savedTrainingFileLinks(html: string, slug: string): SavedTrainingFileLink[] {
-  const template = document.createElement('template');
-  template.innerHTML = html;
+function savedTrainingFileLinks(template: HTMLTemplateElement, slug: string): SavedTrainingFileLink[] {
   const files: SavedTrainingFileLink[] = [];
   for (const link of template.content.querySelectorAll('a[download]')) {
     const filename = link.getAttribute('download') ?? '';
@@ -108,13 +106,39 @@ function savedTrainingFileLinks(html: string, slug: string): SavedTrainingFileLi
   return files.filter(file => files.filter(other => other.filename.toLowerCase() === file.filename.toLowerCase()).length === 1);
 }
 
-/** Metadata only: never retain every saved file's encoded source in UI state. */
-export function savedTrainingFilesFromHtml(html: string, slug: string): SavedTrainingFile[] {
-  return savedTrainingFileLinks(html, slug).map(({ dataUrl: _dataUrl, ...file }) => file);
+function savedTemplate(html: string) {
+  const template = document.createElement('template');
+  template.innerHTML = html;
+  return template;
+}
+
+/** Only known reader targets, present exactly once as a focusable real
+ * heading/section in this inert cached document. A catalog version match
+ * is not a substitute for checking the saved HTML itself.
+ */
+const savedSectionTargets = [
+  [READER_ANCHORS.explanation, 'section'],
+  [READER_ANCHORS.steps, 'h2'],
+  [READER_ANCHORS.diagram, 'h2'],
+  [READER_ANCHORS.quiz, 'h3'],
+  [READER_ANCHORS.rubric, 'h3'],
+] as const;
+
+export function savedReaderMetadataFromHtml(html: string, slug: string) {
+  const template = savedTemplate(html);
+  const anchors = savedSectionTargets.flatMap(([id, tag]) => {
+    const matches = template.content.querySelectorAll('#' + id);
+    if (matches.length !== 1 || !matches[0].matches(tag + '[tabindex="-1"]') ||
+        matches[0].closest('[hidden], [aria-hidden="true"], [inert]')) return [];
+    return [id];
+  });
+  // Only metadata; don't keep every cached data URL in the rendered UI state.
+  const trainingFiles = savedTrainingFileLinks(template, slug).map(({ dataUrl: _dataUrl, ...file }) => file);
+  return { trainingFiles, anchors };
 }
 
 /** Resolve the exact native link from a newly verified copy, not from search text. */
 export function savedTrainingFileDownloadFromHtml(html: string, slug: string, expected: SavedTrainingFile) {
-  return savedTrainingFileLinks(html, slug).find(file => file.filename === expected.filename
+  return savedTrainingFileLinks(savedTemplate(html), slug).find(file => file.filename === expected.filename
     && file.anchor === expected.anchor && file.kind === expected.kind)?.dataUrl ?? null;
 }

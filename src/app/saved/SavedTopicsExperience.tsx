@@ -186,6 +186,7 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
   const [clearing, setClearing] = useState(false);
   const [clearFailed, setClearFailed] = useState(false);
   const [savedTopics, setSavedTopics] = useState<SavedTopicMetadata[]>([]);
+  const [savedReaderAnchors, setSavedReaderAnchors] = useState<Record<string, string[]>>({});
   const [trainingFiles, setTrainingFiles] = useState<Record<string, SavedTrainingFile[]>>({});
   const [readStatus, setReadStatus] = useState<SavedTopicsReadResult['status']>('ready');
   const [unverifiedSlugs, setUnverifiedSlugs] = useState<string[]>([]);
@@ -353,7 +354,7 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
     const id = ++readId.current;
     setLocalCheckStarted(true);
     if (!background) setLoading(true);
-    const { topics: list, status, unverifiedSlugs: unverified, trainingFiles: files } = await readSavedTopicsOffline({ repairCopies: !background, includeTrainingFiles: true });
+    const { topics: list, status, unverifiedSlugs: unverified, trainingFiles: files, readerAnchors: anchors } = await readSavedTopicsOffline({ repairCopies: !background, includeTrainingFiles: true });
     if (id !== readId.current) return;
     if (retryTrigger && status === 'ready' && document.activeElement === retryTrigger) {
       recoverRetryFocus.current = true;
@@ -362,6 +363,7 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
     setUnverifiedSlugs(unverified);
     setSavedTopics(list);
     setTrainingFiles(files ?? {});
+    setSavedReaderAnchors(anchors ?? {});
     setLoading(false);
 
     const candidates: typeof rollbackCandidates = {};
@@ -1157,9 +1159,9 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
             {matchedTopics.map((item) => {
               const verified = !unverifiedSlugs.includes(item.slug);
               const trainingFile = matchingTrainingFile(item.slug);
-              const current = currentPlaces[item.slug];
+              const verifiedAnchors = Object.hasOwn(savedReaderAnchors, item.slug) ? savedReaderAnchors[item.slug] : [];
               const hasSavedSection = (anchor: string) => !isOnline && verified && Boolean(item.bundleId)
-                && current?.version === item.contentVersion && current.sections.some(([id]) => id === anchor);
+                && verifiedAnchors.includes(anchor);
               const showQuizShortcut = Boolean(item.quiz) && hasSavedSection(READER_ANCHORS.quiz);
               const offlineQuizWithoutShortcut = !isOnline && verified && item.quiz && !showQuizShortcut;
               const quizReadHintId = `saved-quiz-reading-${item.slug}`;
