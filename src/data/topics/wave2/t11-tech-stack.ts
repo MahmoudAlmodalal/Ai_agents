@@ -724,6 +724,76 @@ next click: 2 → 3 → 4</pre><p>بعد أول نقرة 2، وبعد الثان
     <!-- reader-example-return:react-state-snapshot-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="react-nested-state-proof">
+    <h4 id="react-nested-state-proof" class="text-lg font-black">مختبر الحالة المتداخلة: نسخت الصف، ليش تغيّرت اللقطة السابقة؟</h4>
+    <p class="mt-2 leading-7">في المثال السابق طلبنا تحديثًا نقيًا من الحالة السابقة. لو state قائمة طلبات فيها كائن تفاصيل داخل كل صف، فإن الانتشار <bdi dir="ltr"><code>{...row}</code></bdi> ينسخ المستوى الخارجي فقط. كائن <bdi dir="ltr">details</bdi> يبقى نفس المرجع ما لم تنشئ نسخة جديدة منه أيضًا. لو عدّلت ملاحظة فيه، قد تتغير بيانات اللقطة السابقة رغم وجود مصفوفة وصف جديدين.</p>
+    <p class="mt-2 leading-7">نفترض طلبين تدريبيين فقط، <bdi dir="ltr">R-A</bdi> و<bdi dir="ltr">R-B</bdi>؛ نريد تعديل ملاحظة B دون تغيير كمية B أو الصف A أو حالة العرض السابقة. المطلوب في المثال الحفاظ على مرجع الصف غير المعدّل، وإنشاء المراجع الجديدة على مسار التغيير. انسخ إلى <bdi dir="ltr"><code>nested_state_lab.mjs</code></bdi> وشغّل <bdi dir="ltr"><code>node nested_state_lab.mjs</code></bdi> (Node.js 22+). هذا اختبار كائنات JavaScript صرفة قبل ربط دالة التحديث بـ React، ليس فحص عرض أو طلب شبكة.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">JavaScript / Node · nested_state_lab.mjs</span><button class="copy-btn" type="button" aria-label="نسخ مختبر نسخة الحالة المتداخلة">نسخ الكود</button></div>
+      <pre class="code-content"><code>import assert from "node:assert/strict";
+
+function fixture() {
+  return [
+    { id: "R-A", details: { note: "first", quantity: 1 } },
+    { id: "R-B", details: { note: "second", quantity: 2 } },
+  ];
+}
+
+function shallow(rows, id) {
+  return rows.map(row =&gt; {
+    if (row.id !== id) return row;
+    const next = { ...row };
+    next.details.note = "updated";
+    return next;
+  });
+}
+
+function immutable(rows, id) {
+  return rows.map(row =&gt; row.id !== id ? row : {
+    ...row,
+    details: { ...row.details, note: "updated" },
+  });
+}
+
+function run(label, update, expected) {
+  const previous = fixture();
+  const snapshot = JSON.stringify(previous);
+  const next = update(previous, "R-B");
+  const facts = [
+    previous === next,
+    previous[0] === next[0],
+    previous[1] === next[1],
+    previous[1].details === next[1].details,
+    JSON.stringify(previous) === snapshot,
+  ];
+  assert.deepEqual(facts, expected, label + " references/snapshot");
+  assert.deepEqual(next, [
+    { id: "R-A", details: { note: "first", quantity: 1 } },
+    { id: "R-B", details: { note: "updated", quantity: 2 } },
+  ], label + " exact rows");
+  console.log(label + ": previous B=" + previous[1].details.note +
+    " next B=" + next[1].details.note + " snapshot-preserved=" + facts[4]);
+  console.log("same identity: array=" + facts[0] + " A=" + facts[1] +
+    " B=" + facts[2] + " B.details=" + facts[3]);
+}
+run("shallow", shallow, [false, true, false, true, false]);
+run("immutable", immutable, [false, true, false, false, true]);
+console.log("Local JavaScript objects only; React render and API NOT RUN");</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف أي مرجع تغيّر وأي لقطة بقيت كما كانت</summary>
+      <div class="grid gap-2 sm:grid-cols-2 mt-2 text-sm leading-7">
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>نسخ سطحي للصف</strong><p>المصفوفة وصف B جديدان، لكن <bdi dir="ltr">B.details</bdi> نفس المرجع. ملاحظة B في اللقطة السابقة والجديدة أصبحت <bdi dir="ltr">updated</bdi>. لقطة البداية تغيرت.</p></div>
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>نسخ مسار التغيير</strong><p>المصفوفة وصف B وتفاصيله مراجع جديدة؛ A يبقى كما كان. اللقطة السابقة تحتفظ بـ <bdi dir="ltr">second</bdi>، والجديدة <bdi dir="ltr">updated</bdi>، والكمية 2 لم تتغير.</p></div>
+      </div>
+      <p class="mt-2 leading-7">هذا يختبر هوية الكائنات والقيم قبل وبعد، ولا يحسب عدد مرات render أو يثبت سلوك memo. الحفاظ على مرجع A مقصود في هذا المثال؛ ليس شرطًا لكل بنية أو تحسين أداء مثبتًا.</p>
+    </details>
+    <p class="mt-2 leading-7"><strong>جرّب تغييرًا مقصودًا:</strong> في الدالة الثانية استبدل إنشاء details الجديدة بتعديل تفاصيل الصف القديم داخل نسخة سطحية؛ يفشل فحص اللقطة والمراجع. وجرّب تحديث A بدل B أو حذف الكمية من details الجديدة؛ لا يكفي نجاح التحقق من وجود صفين، لازم تتطابق هوية الصف والقيم المقصودة.</p>
+    <p class="mt-2 leading-7"><strong>طبّق على مشروعك:</strong> إذا كانت هذه دالة التحديث النقية المعتمدة لديك، مرّرها مثل <bdi dir="ltr"><code>setRows(previous =&gt; immutable(previous, selectedId))</code></bdi> في مكوّنك بعد تعريفها وفق عقد مشروعك. اختبر بعدها المكوّن الفعلي وما ظهر عند تحديث B، والصف الآخر، والرجوع أو الإلغاء إن وُجد. وثّق في <bdi dir="ltr"><code>docs/REACT_ARCHITECTURE.md</code></bdi> ما بقي من بيانات اللقطة السابقة وأي فحوص لم تُنفذ. لم نختبر React render أو حفظًا أو API أو تزامن طلبات.</p>
+    <a href="#react-state-snapshot-proof" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">ارجع لفحص التحديث من لقطة الحالة السابقة</a>
+    <!-- reader-example-return:react-nested-state-proof -->
+  </section>
+
   <!-- 3. Server vs Client Components in React 19 -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">3. مكونات الخادم والعميل في React 19 وتوجيه <code>'use client'</code></h3>
@@ -1887,7 +1957,7 @@ export const t11Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 5,
+    codeSnippetCount: 6,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic31ReactHtml),
     htmlContent: topic31ReactHtml,

@@ -1950,6 +1950,11 @@ test.describe('production offline bundles', () => {
     expect([...files.keys()]).toEqual(['README.md', 'app/page.jsx']);
     expect(files.get('app/page.jsx')).toBe(await lab.locator('pre code').nth(REACT_ROW_SOURCE_PACK.blockIndex).textContent());
     await expect(pack).toBeFocused();
+    const nested = fresh.getByRole('region', { name: 'مختبر الحالة المتداخلة: نسخت الصف، ليش تغيّرت اللقطة السابقة؟' });
+    await expect(nested.locator('pre code')).toContainText('details: { ...row.details, note: "updated" }');
+    await expect(nested.locator('pre code')).toContainText('Local JavaScript objects only; React render and API NOT RUN');
+    await nested.locator('summary').press('Enter');
+    await expect(nested).toContainText('لقطة البداية تغيرت');
     await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', String(expectedVersion));
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });

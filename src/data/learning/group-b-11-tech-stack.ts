@@ -90,7 +90,7 @@ export const TOPIC_DRAFTS_GROUP_B_11: Record<string, TopicDraft> = {
     sections: [
       { id: 'inputs', heading: 'من العقود إلى مكونات', body: 'ابدأ بمخرجي الموضوع 30 types-file وtype-evidence، وجرد الشاشات وبيانات تجريبية. المكون الذي يعرض props فقط أسهل للفحص؛ الحدث يصعد كـ callback. لا تعدل prop ولا تحفظ نسختين متعارضتين من الحالة.' },
       { id: 'example', heading: 'مثال محلول: بحث قائمة', body: 'احتفظ query في CatalogPage، ومرر items وonSelect إلى CatalogList. اشتق النتائج من items وquery. اعرض loading وsuccess وempty وerror، وعلّم مصدر البيانات إن كان fixture محلياً.' },
-      { id: 'state-snapshot-queue', heading: 'التحديث من لقطة الحالة', body: 'في تمرين العدادين، طلبا تعويض القيمة في معالج حدث واحد يحسبان من نفس لقطة العرض، لذلك من صفر تكون النتيجة 1. دالتا تحديث نقيتان تأخذان القيمة المعلقة بالترتيب فتعطيان 2. في نقرة مستقلة تالية يزيدان إلى 2 و4. قارن المتوقع بالقيمة المرصودة بعد الحدث، لا بلقطات عرض وسطية مفترضة. لا تضع آثارًا جانبية في دالة التحديث؛ عداد React لا يثبت حفظ قاعدة بيانات أو حماية التزامن.' },
+      { id: 'state-snapshot-queue', heading: 'التحديث من لقطة الحالة', body: 'في تمرين العدادين، طلبا تعويض القيمة في معالج حدث واحد يحسبان من نفس لقطة العرض، لذلك من صفر تكون النتيجة 1. دالتا تحديث نقيتان تأخذان القيمة المعلقة بالترتيب فتعطيان 2. في نقرة مستقلة تالية يزيدان إلى 2 و4. قارن المتوقع بالقيمة المرصودة بعد الحدث، لا بلقطات عرض وسطية مفترضة. لا تضع آثارًا جانبية في دالة التحديث؛ عداد React لا يثبت حفظ قاعدة بيانات أو حماية التزامن. وعند تعديل كائن متداخل، نسخ المصفوفة والصف لا يكفي إذا بقي كائن التفاصيل مشتركًا؛ افحص هوية المراجع والقيم في اللقطة السابقة والجديدة. اختبار كائنات JavaScript لا يثبت React render.' },
       { id: 'exercise', heading: 'مهمة وبرومبت وتسليم', body: 'برومبت: «قسّم الشاشة إلى عرض ومالك حالة، واستخدم الأنواع، وبيّن أربع حالات ببيانات محلية. لا تضف طلب شبكة، واذكر أين يلزم use client ولماذا». سلّم خريطة المكونات إلى التنسيق في الموضوع 32.' },
     ],
     practicalSteps: [
@@ -184,7 +184,7 @@ export const LEARNING_CONTENT_GROUP_B_11: Record<string, TopicLearningContent> =
 // Refresh the saved Tailwind lesson to include the explicit theme token mapping.
 LEARNING_CONTENT_GROUP_B_11['tailwind-css-responsive'].contentVersion = 8;
 // Refresh the saved React lesson to include the scriptless search response walkthrough.
-LEARNING_CONTENT_GROUP_B_11['react-components-state'].contentVersion = 9;
+LEARNING_CONTENT_GROUP_B_11['react-components-state'].contentVersion = 10;
 
 // Refresh the saved TypeScript lesson to include the runtime data check.
 LEARNING_CONTENT_GROUP_B_11['typescript-types'].contentVersion = 5;
