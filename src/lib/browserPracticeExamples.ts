@@ -23,6 +23,7 @@ export const BROWSER_PRACTICE_CANDIDATES=[
   {slug:'ui-ux-pro-max-review',anchor:'ux-focus-obscured-proof',filename:'ux_focus_obscured_lab.html',runtime:'HTML + CSS',question:'هل ترى الرابط المركّز بعد انتقال داخلي بجانب رأس ثابت؟',limit:'قياس تداخل الرأس والتركيز في عينة واحدة؛ لا اختبار قارئ شاشة أو امتثال كامل.'},
   {slug:'ui-ux-pro-max-review',anchor:'ux-label-in-name-proof',filename:'ux_label_in_name_lab.html',runtime:'HTML + CSS',question:'هل يتضمن اسم الوصول نص التسمية المرئية؟',limit:'قياس اسم ووصف الوصول والكيبورد؛ لا تشغيل Voice Control أو قارئ شاشة أو امتثال كامل.'},
   {slug:'frontend-incremental-implementation',anchor:'frontend-visible-selection-proof',filename:'visible_selection.html',runtime:'HTML + JS',question:'هل الاختيار الجماعي يقصد كل المحدد أم المرئي فقط؟',limit:'معاينة نطاق بمعرّفات اصطناعية؛ لا تنفيذ إجراء جماعي.'},
+  {slug:'frontend-incremental-implementation',anchor:'frontend-draft-snapshot-proof',filename:'draft_snapshot_lab.html',runtime:'HTML + JS',question:'أي نسخة يؤكد رد النجاح إذا تغيّرت المسودة أثناء الانتظار؟',limit:'لقطة طلب وحالة ذاكرة اصطناعية؛ لا API أو حفظ دائم.'},
   {slug:'frontend-backend-integration',anchor:'integration-calendar-form-proof',filename:'calendar_form.html',runtime:'HTML + JS',question:'هل اليوم التقويمي يبقى نفسه عندما يتغير توقيت العرض؟',limit:'معاينة الحقل وJSON محليًا؛ لا إرسال أو قراءة من API.'},
 ] as const;
 export function browserPracticeExamples(topics:readonly ExampleDirectoryTopic[]){

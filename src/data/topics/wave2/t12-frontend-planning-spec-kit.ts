@@ -2063,6 +2063,93 @@ export const MOCK_EQUIPMENT: Equipment[] = [
     <!-- reader-example-return:frontend-visible-selection-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="frontend-draft-snapshot-proof">
+    <h4 id="frontend-draft-snapshot-proof" class="text-lg font-black">تمرين: عدّلت المسودة أثناء انتظار الرد. أي نسخة نجحت؟</h4>
+    <p class="mt-2 leading-7">في شاشة تعديل عنوان، المستخدم قد يكمل الكتابة بينما الطلب السابق ينتظر الرد. إذا قلنا «تم حفظ كل التعديلات» بعد نجاح الطلب السابق، أو استبدلنا الحقل بالرد، نخسر تعديلًا جديدًا أو نعطي تأكيدًا خاطئًا. نفصل هنا ثلاث قيم: آخر قيمة مؤكدة، لقطة الطلب الثابتة لحظة الضغط، والمسودة التي ما زال المستخدم يعدلها.</p>
+    <p class="mt-2 leading-7">انسخ الملف الكامل <bdi dir="ltr"><code>draft_snapshot_lab.html</code></bdi> إلى مجلد تدريب مستقل وافتحه بمتصفح مع JavaScript. هذا نموذج ذاكرة لا يرسل شيئًا؛ يبدأ بقيمة A مؤكدة اصطناعيًا، يسمح بطلب واحد في الانتظار، ويترك الحقل قابلاً للتعديل أثناء الانتظار. زر الرفض يفترض صراحةً أن المصدر التمثيلي لم يكتب شيئًا.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">HTML / JavaScript · draft_snapshot_lab.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر لقطة المسودة">نسخ الكود</button></div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="ar" dir="rtl"&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+&lt;title&gt;Draft snapshot lab&lt;/title&gt;
+&lt;style&gt;
+  body { font: 1rem system-ui; margin: 12px; max-width: 36rem; }
+  fieldset { min-width: 0; margin: 0; }
+  label, output { display: block; overflow-wrap: anywhere; }
+  input, button { box-sizing: border-box; max-width: 100%; min-height: 44px; font: inherit; }
+  button { margin: 4px 0; }
+  :focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+&lt;/style&gt;
+&lt;h1&gt;مسودة ولقطة طلب&lt;/h1&gt;
+&lt;p id="note"&gt;التفاعل يحتاج JavaScript. لا يوجد حفظ حقيقي.&lt;/p&gt;
+&lt;fieldset id="controls" disabled&gt;
+  &lt;legend&gt;تعديل عنوان تدريبي&lt;/legend&gt;
+  &lt;label for="draft"&gt;المسودة الحالية&lt;/label&gt;
+  &lt;input id="draft" value="A" maxlength="60"&gt;
+  &lt;button id="send" type="button"&gt;ابدأ إرسال المسودة&lt;/button&gt;
+  &lt;p&gt;لقطة الطلب الجاري: &lt;output id="pending" aria-label="اللقطة الجارية"&gt;—&lt;/output&gt;&lt;/p&gt;
+  &lt;p&gt;آخر قيمة مؤكدة تمثيليًا: &lt;output id="confirmed" aria-label="القيمة المؤكدة"&gt;A&lt;/output&gt;&lt;/p&gt;
+  &lt;button id="accept" type="button" disabled&gt;رد نجاح تمثيلي&lt;/button&gt;
+  &lt;button id="reject" type="button" disabled&gt;رد رفض تمثيلي بلا كتابة&lt;/button&gt;
+  &lt;p id="status" role="status"&gt;لم يبدأ التدريب.&lt;/p&gt;
+&lt;/fieldset&gt;
+&lt;script&gt;
+  const byId = id =&gt; document.getElementById(id);
+  const draft = byId("draft");
+  let confirmed = "A";
+  let pending = null;
+  let result = "جاهز";
+  function render() {
+    const dirty = draft.value !== confirmed;
+    byId("pending").textContent = pending === null ? "—" : pending;
+    byId("confirmed").textContent = confirmed;
+    byId("send").disabled = pending !== null || !dirty || !draft.value.trim();
+    byId("accept").disabled = pending === null;
+    byId("reject").disabled = pending === null;
+    byId("status").textContent = result + "؛ " +
+      (dirty ? "المسودة غير مؤكدة." : "المسودة تطابق القيمة المؤكدة.");
+  }
+  draft.oninput = render;
+  byId("send").onclick = () =&gt; {
+    if (pending !== null || draft.value === confirmed || !draft.value.trim()) return;
+    pending = draft.value;
+    result = "بانتظار رد اللقطة";
+    render();
+  };
+  byId("accept").onclick = () =&gt; {
+    if (pending === null) return;
+    confirmed = pending;
+    pending = null;
+    result = "نجحت اللقطة تمثيليًا";
+    render();
+  };
+  byId("reject").onclick = () =&gt; {
+    if (pending === null) return;
+    pending = null;
+    result = "رُفضت اللقطة تمثيليًا بلا كتابة";
+    render();
+  };
+  byId("controls").disabled = false;
+  byId("note").textContent = "حالة في الذاكرة فقط؛ لا API ولا تخزين.";
+  render();
+&lt;/script&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف القيم الثلاث بعد كل رد</summary>
+      <ol class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>ابدأ B ثم اكتب C</strong><p>المؤكدة A، لقطة الطلب B، المسودة C. لا طلب ثانٍ في الانتظار؛ الحقل قابل للتعديل.</p></li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>رد نجاح B</strong><p>المؤكدة B، لا طلب جارٍ، المسودة C غير مؤكدة؛ لا تُستبدل C ولا تُعتبر محفوظة.</p></li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>ابدأ C ثم اكتب D ورد بالرفض</strong><p>المؤكدة B، لا طلب جارٍ، المسودة D غير مؤكدة. الرفض هنا يعني بلا كتابة حسب عقد التدريب.</p></li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>ابدأ D ثم رد بالنجاح</strong><p>المؤكدة D، المسودة D تطابقها؛ زر بدء الإرسال معطل. تغيير المسودة بعد ذلك لا يغير المؤكدة.</p></li>
+      </ol>
+    </details>
+    <p class="mt-3 leading-7">جرّب كل مسار بالكيبورد، وسجّل القيم الثلاث والنص المرئي وحالة زر الإرسال في <bdi dir="ltr"><code>docs/FRONTEND_EXECUTION_LOG.md</code></bdi> قبل الانتقال للمهمة التالية. التطابق هنا مقارنة نصية للقيمة الواحدة، لا كشف شامل لتعديلات نموذج متعدد الحقول. لا يوجد اتصال API أو قاعدة بيانات أو حفظ بعد إعادة التحميل. عند فقدان رد شبكة حقيقي قد تكون الكتابة تمت؛ لا تفسّر انتهاء المهلة كرفض بلا كتابة. ارجع إلى <a href="/learn/frontend-backend-integration" class="inline-flex min-h-[44px] items-center underline">درس ربط الواجهة بالخلفية</a> لتصميم قراءة تحقق قبل إعادة إرسال مجهولة النتيجة.</p>
+    <!-- reader-example-return:frontend-draft-snapshot-proof -->
+  </section>
+
   <!-- 4. The Strict Execution Loop -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. حلقة التنفيذ الهندسية الصارمة (The Execution Loop)</h3>
@@ -2369,7 +2456,7 @@ export const t12Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 1,
     promptCount: 3,
-    codeSnippetCount: 5,
+    codeSnippetCount: 6,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic37FrontendImplementationHtml),
     htmlContent: topic37FrontendImplementationHtml,
