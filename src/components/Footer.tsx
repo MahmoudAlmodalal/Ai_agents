@@ -186,6 +186,17 @@ export const Footer: React.FC = () => {
                   <span aria-hidden="true" className="shrink-0 text-slate-600">›</span> القوالب المرجعية ومسودات للنسخ
                 </Link>
               </li>
+              {[
+                ['فهرس أمثلة وأقسام الشرح', '/learn/examples'],
+                ['فهرس أسماء ملفات التدريب', '/learn/training-files'],
+                ['فهرس أوراق دليل التقييم', '/learn/rubric-worksheets'],
+              ].map(([title, href]) => (
+                <li key={href}>
+                  <Link prefetch={false} href={href} className={footerLinkClass}>
+                    <span aria-hidden="true" className="shrink-0 text-slate-600">›</span> {title}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
 
