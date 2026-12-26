@@ -197,8 +197,12 @@ export function TopicHtmlContent({ html, topic }: { html: string; topic: Pick<To
     const previousFeedback = resetTimers.current.get(button);
     if (previousFeedback) clearTimeout(previousFeedback);
     resetTimers.current.delete(button);
-    if (button.dataset.originalCopyLabel !== undefined) button.textContent = button.dataset.originalCopyLabel;
+    const originalText = button.dataset.originalCopyLabel ?? button.textContent ?? 'نسخ';
+    button.dataset.originalCopyLabel = originalText;
     button.classList.remove('copied');
+    // Show which exact code block is awaiting the browser. The other copy
+    // controls remain in keyboard order, but cannot launch a competing write.
+    button.textContent = 'بانتظار الحافظة…';
     const attempt = Symbol();
     copyAttempts.current.set(button, attempt);
     const stillCurrent = () => !!root.current?.contains(button) && copyAttempts.current.get(button) === attempt;
@@ -209,8 +213,6 @@ export function TopicHtmlContent({ html, topic }: { html: string; topic: Pick<To
       if (!stillCurrent()) return;
       const fallback = block.querySelector('.manual-code-copy');
       if (fallback && !fallback.contains(block.ownerDocument.activeElement)) fallback.remove();
-      const originalText = button.dataset.originalCopyLabel ?? button.textContent ?? 'نسخ';
-      button.dataset.originalCopyLabel = originalText;
       button.textContent = '✓ تم النسخ!';
       button.classList.add('copied');
       const previousTimer = resetTimers.current.get(button);
@@ -226,11 +228,14 @@ export function TopicHtmlContent({ html, topic }: { html: string; topic: Pick<To
       const previousTimer = resetTimers.current.get(button);
       if (previousTimer) clearTimeout(previousTimer);
       resetTimers.current.delete(button);
-      if (button.dataset.originalCopyLabel !== undefined) button.textContent = button.dataset.originalCopyLabel;
+      button.textContent = originalText;
       button.classList.remove('copied');
       revealManualCodeCopy(block);
       showToast('تعذّر النسخ التلقائي. خيار تحديد الكود موجود قبل الكود مباشرةً.', 'error');
     } finally {
+      // A dismissed recovery panel can invalidate the attempt while the
+      // browser is still pending. Restore the original label in that case too.
+      if (!button.classList.contains('copied')) button.textContent = originalText;
       clipboardInFlight.current = false;
       for (const control of buttons) control.removeAttribute('aria-disabled');
       setCopyPending(false);
