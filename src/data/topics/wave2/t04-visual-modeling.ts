@@ -397,6 +397,75 @@ print("unanswered", result, "product-test=not-run")</code></pre>
     <!-- reader-example-return:user-flow-coverage-local-lab -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="user-flow-review-loop-proof">
+    <h4 id="user-flow-review-loop-proof" class="text-lg font-black">مختبر: الرجوع للتعديل هل هو خطأ في المسار؟</h4>
+    <p class="mt-2 leading-7">في المختبر السابق، تكرار عقدة دون جواب جديد أوقف التتبّع. لكن في رحلة حقيقية، المستخدم ممكن يرجع من المراجعة للتعديل أكثر من مرة. المثال التالي عقد تدريبي مستقل لمسودة، وليس سياسة جديدة لـ BorrowHub: كل انتقال يستهلك حدثًا محددًا، والتعديل الصحيح يرجع إلى المراجعة. الوصول للمراجعة لا يساوي قرار التأكيد.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2">
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>المراجعة</strong><p class="mt-1 text-sm leading-7">تعديل ← يفتح التحرير. تأكيد صريح ← جاهز للإرسال. إلغاء ← خروج بلا إرسال.</p></div>
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>التحرير</strong><p class="mt-1 text-sm leading-7">مدخل غير صالح ← يبقى في التحرير. مدخل صالح ← يرجع للمراجعة. إلغاء ← خروج بلا إرسال.</p></div>
+    </div>
+    <p class="mt-2 leading-7">توقّع النتيجة والمسار قبل التشغيل. انسخ الكود إلى <bdi dir="ltr"><code>user_flow_review_loop_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python user_flow_review_loop_lab.py</code></bdi> (Python 3.11+، بدون <code dir="ltr">-O</code>). قائمة الأحداث محدودة ومرتبة؛ ليست نقرات متصفح أو مؤقتًا أو سياسة إعادة محاولة للشبكة.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · user_flow_review_loop_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر الرجوع للتعديل">نسخ الكود</button></div>
+      <pre class="code-content"><code># Finite, synthetic event log; no UI, API or writes.
+FLOW = {
+    "review": {"edit": "edit", "confirm": "ready", "cancel": "cancelled"},
+    "edit": {"invalid": "edit", "valid": "review", "cancel": "cancelled"},
+}
+ENDS = {"ready", "cancelled"}
+
+
+def trace(events):
+    state = "review"
+    path = [state]
+    for event in events:
+        if state in ENDS:
+            return "event-after-end", path
+        if event not in FLOW[state]:
+            return "event-not-allowed", path
+        state = FLOW[state][event]
+        path.append(state)
+    if state in ENDS:
+        return state, path
+    return "waiting-for-event", path
+
+
+cases = [
+    ("confirm", ["confirm"], "ready", ["review", "ready"]),
+    ("correct", ["edit", "invalid", "valid", "confirm"], "ready",
+     ["review", "edit", "edit", "review", "ready"]),
+    ("correct-twice", ["edit", "valid", "edit", "valid", "confirm"], "ready",
+     ["review", "edit", "review", "edit", "review", "ready"]),
+    ("cancel-in-edit", ["edit", "cancel"], "cancelled",
+     ["review", "edit", "cancelled"]),
+    ("cancel-in-review", ["cancel"], "cancelled", ["review", "cancelled"]),
+    ("incomplete", ["edit", "invalid"], "waiting-for-event",
+     ["review", "edit", "edit"]),
+    ("confirm-in-edit", ["edit", "confirm"], "event-not-allowed",
+     ["review", "edit"]),
+    ("after-cancel", ["cancel", "confirm"], "event-after-end",
+     ["review", "cancelled"]),
+]
+
+for name, events, expected, expected_path in cases:
+    result, path = trace(events)
+    assert (result, path) == (expected, expected_path), (name, result, path)
+    print(name, result, "→".join(path), "product-test=not-run")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">قارن توقعاتك بالمسار والنتيجة</summary>
+      <ul class="mt-2 space-y-2 text-sm leading-7">
+        <li><bdi dir="ltr">correct-twice</bdi>: زيارة المراجعة ثلاث مرات، ثم الوصول إلى <bdi dir="ltr">ready</bdi> بعد التأكيد فقط.</li>
+        <li><bdi dir="ltr">incomplete</bdi>: آخر حدث مدخل غير صالح؛ انتهت قائمة الأحداث والمستخدم ينتظر خطوة لاحقة. لا نعدّه فشل تطبيق أو نجاحًا.</li>
+        <li><bdi dir="ltr">confirm-in-edit</bdi>: الحدث لا يطابق الخطوة الحالية. <bdi dir="ltr">after-cancel</bdi>: الحدث بعد الخروج ليس استئنافًا مشروعًا لهذه الرحلة. يسجل النموذج التعارض بدل إرسال جديد.</li>
+      </ul>
+      <p class="mt-2 text-sm leading-7">غيّر مؤقتًا وجهة <bdi dir="ltr"><code>"valid": "review"</code></bdi> إلى <bdi dir="ltr"><code>"valid": "ready"</code></bdi> وتوقّع فشل الاختبار: التصحيح ليس موافقة. أعدها ثم جرّب توجيه الإلغاء أثناء التحرير إلى المراجعة بدل الإنهاء. لو تجاهل التتبّع الأحداث الباقية بعد الإلغاء سيفشل فحص <bdi dir="ltr">after-cancel</bdi>.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/user-flow.md</code></bdi> سمّ سهم الرجوع بالحدث الذي يسببه، واكتب ما يبقى من المسودة وما يتطلب تأكيدًا جديدًا. وثّق سلوك الإلغاء والاستئناف من مصدر متطلبات مشروعك بدل نسخ قاعدة العينة. <bdi dir="ltr">ready</bdi> يعني جاهز للإرسال فقط؛ لا طلب مرسل أو سجل محفوظ. كل نتيجة تحمل <bdi dir="ltr">product-test=not-run</bdi>، لأننا فحصنا نموذجًا يدويًا، لا واجهة أو خادمًا فعليًا.</p>
+    <p class="mt-2"><a href="#user-flow-coverage-local-lab" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع لتمرين تغطية الفروع</a> · <a href="/learn/ux-blueprint#ux-form-recovery-example" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع استعادة النموذج بعد الخطأ</a></p>
+    <!-- reader-example-return:user-flow-review-loop-proof -->
+  </section>
+
   <!-- 4. Official PROMPT 05 -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. برومبت توليد مسار المستخدم (PROMPT 05 المعتمد)</h3>
@@ -715,7 +784,7 @@ export const t04Entries: TopicItem[] = [
     contentTypes: ['diagram', 'prompt', 'code', 'checklist'],
     diagramCount: 1,
     promptCount: 1,
-    codeSnippetCount: 2,
+    codeSnippetCount: 3,
     checklistCount: 5,
     readingTimeMinutes: calculateReadingTime(topic08Html),
     htmlContent: topic08Html,
