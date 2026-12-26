@@ -930,6 +930,87 @@ echo "logs: identical"
 echo "fixture check: OK"
 )`;
 
+const rowIdentityBrowserLab = `import assert from "node:assert/strict";
+import { chromium } from "playwright";
+
+// Use the project's installed Playwright browser, or an explicit local binary.
+const executablePath = process.env.CHROMIUM_EXECUTABLE;
+const browser = await chromium.launch(executablePath ? { executablePath } : {});
+const target = "R-B";
+const expected = { "R-A": "active", "R-B": "archived" };
+
+async function scenario(order, selector, broken = false) {
+  const context = await browser.newContext({ offline: true });
+  try {
+    const page = await context.newPage();
+    const rows = order.map(id =>
+      '<tr data-id="' + id + '"><td>' + id + '</td>' +
+      '<td data-state>active</td><td><button>Archive</button></td></tr>'
+    ).join("");
+    await page.setContent(
+      '<table aria-label="Training records"><thead><tr><th>ID</th>' +
+      '<th>State</th><th>Action</th></tr></thead><tbody>' + rows +
+      '</tbody></table><p role="status">Ready</p>' +
+      '<script>for(const button of document.querySelectorAll("button")){' +
+      'button.addEventListener("click",()=>{' +
+      (broken ? 'const row=document.querySelector("tbody tr");' :
+                'const row=button.closest("tr");') +
+      'row.querySelector("[data-state]").textContent="archived";' +
+      'document.querySelector("[role=status]").textContent="Archived";' +
+      '});}</script>'
+    );
+    const table = page.getByRole("table", { name: "Training records" });
+    const rowFor = id => table.getByRole("row").filter({
+      has: page.getByRole("cell", { name: id, exact: true }),
+    });
+    async function snapshot() {
+      const values = {};
+      for (const id of ["R-A", "R-B"]) {
+        assert.equal(await rowFor(id).count(), 1);
+        values[id] = await rowFor(id).locator("[data-state]").textContent();
+      }
+      return values;
+    }
+    assert.deepEqual(await snapshot(), { "R-A": "active", "R-B": "active" });
+    if (selector === "first") {
+      // Deliberately weak: both buttons have the same accessible name.
+      await table.getByRole("button", { name: "Archive", exact: true }).first().click();
+    } else {
+      const row = rowFor(target);
+      assert.equal(await row.count(), 1);
+      const action = row.getByRole("button", { name: "Archive", exact: true });
+      assert.equal(await action.count(), 1);
+      await action.click();
+    }
+    const toast = await page.getByRole("status").textContent();
+    assert.equal(toast, "Archived");
+    const actual = await snapshot();
+    if (selector === "scoped") assert.deepEqual(actual, expected);
+    return actual;
+  } finally {
+    await context.close();
+  }
+}
+
+try {
+  const ab = ["R-A", "R-B"], ba = ["R-B", "R-A"];
+  assert.deepEqual(await scenario(ab, "first"), { "R-A": "archived", "R-B": "active" });
+  assert.deepEqual(await scenario(ba, "first"), expected);
+  console.log("Weak toast check: passes both orders; wrong row in A,B");
+
+  assert.deepEqual(await scenario(ab, "scoped"), expected);
+  assert.deepEqual(await scenario(ba, "scoped"), expected);
+  console.log("Scoped ID plus both rows: passes both orders");
+
+  // The deliberate defect archives the first row regardless of clicked button.
+  await assert.rejects(() => scenario(ab, "scoped", true), { code: "ERR_ASSERTION" });
+  assert.deepEqual(await scenario(ba, "scoped", true), expected);
+  console.log("Broken handler: A,B detected; B,A hides defect");
+  console.log("Local DOM fixture only; backend and database NOT RUN");
+} finally {
+  await browser.close();
+}`;
+
 export const topic46TestingJourneysHtml = `
 <section id="topic-46-testing-journeys" class="topic-section">
   <div class="step-badge-group">
@@ -1110,6 +1191,25 @@ export const topic46TestingJourneysHtml = `
     <!-- reader-example-return:test-assertion-strength-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="test-row-identity-proof">
+    <h4 id="test-row-identity-proof" class="text-lg font-black">مختبر Playwright: ضغطت Archive وظهرت رسالة النجاح، بس أي سجل تغيّر؟</h4>
+    <p class="mt-2 leading-7">جدول تدريبي فيه سجلان <bdi dir="ltr">R-A</bdi> و<bdi dir="ltr">R-B</bdi>، ولكل سجل زر بنفس اسم الوصول <bdi dir="ltr">Archive</bdi>. المطلوب أرشفة B فقط. إذا اختار الاختبار أول زر مطابق ثم اكتفى برسالة Archived العامة، فقد يسجّل نجاحًا بينما الصف الخطأ تغيّر.</p>
+    <p class="mt-2 leading-7">قبل التشغيل توقّع نتيجة نفس الاختبار بترتيب الصفوف A ثم B وبالترتيب العكسي. وبعد تحديد الصف B بالمعرّف، ماذا لو كان معالج الزر نفسه معطوبًا ويعدّل الصف الأول دائمًا؟ اختيار العنصر الصحيح والتأكد من أثره شرطان مختلفان.</p>
+    <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>row_identity_lab.mjs</code></bdi> في مجلد تدريب منفصل فيه Node.js 22+ وحزمة <bdi dir="ltr">playwright</bdi> ومتصفح Chromium متوافق مثبتان. شغّله بـ <bdi dir="ltr"><code>node row_identity_lab.mjs</code></bdi>. إذا كنت تستخدم متصفحًا محليًا محددًا، يدعم المثال متغير <bdi dir="ltr"><code>CHROMIUM_EXECUTABLE</code></bdi> لمساره. يفتح سياق متصفح جديدًا لكل تجربة ويضع HTML اصطناعيًا في صفحة فارغة مع الشبكة معطلة. لا يفتح مشروعك أو قاعدة بيانات أو بيانات شخصية.</p>
+    ${copyableCode(rowIdentityBrowserLab, 'نسخ مختبر هوية صف الاختبار', 'JavaScript / Playwright · row_identity_lab.mjs')}
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف الفرق بين نجاح الرسالة وصحة هوية السجل</summary>
+      <ol class="mt-3 grid gap-2 text-sm leading-7">
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>اختبار ضعيف:</strong> رسالة Archived ظهرت بالترتيبين. عند A ثم B، تغيّر A وبقي B active؛ عند B ثم A تغيّر B مصادفةً. استخدام <bdi dir="ltr"><code>first()</code></bdi> لا يتبع المعرّف المطلوب هنا.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>اختبار محدد الهوية:</strong> حدّد صف B بخلية المعرّف بالاسم المطابق، وتحقّق أنه وحيد، ثم اختر زره داخل الصف. افحص بعد النقر أن B أصبح archived وأن A ظل active، في كلا الترتيبين.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>عيب متعمد في المعالج:</strong> حتى مع تحديد B الصحيح، معالج الأرشفة المعطوب يعدّل الصف الأول. الاختبار يكشفه عندما A أولًا، لكنه يمرّ عندما B أولًا. لذلك نحتفظ بالترتيبين وبالتأكيدات المستقلة على السجل المستهدف والسجل غير المستهدف.</li>
+      </ol>
+      <p class="mt-3 leading-7">ليس كل استخدام <bdi dir="ltr">first()</bdi> خطأ؛ إذا العقد يطلب الإجراء على العنصر الأول تحديدًا، فالترتيب جزء من الشرط. التجربة تبيّن خطورة استخدامه بدل هوية سجل محددة. لا تغيّر أسماء الأزرار أو بيانات البداية فقط لتجعل الاختبار يمر.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/TEST_RESULTS.md</code></bdi> سجّل المعرّف المقصود وترتيب البداية والنتيجة لكل صف والمتوقع والمشاهد، ووضّح مصدر البيانات وطبقة الاختبار. شغّل القراءة الفعلية من خادم اختبار منفصل إذا أردت إثبات الحفظ. هذه تجربة Chromium لواجهة HTML محلية وسلوك DOM، لا تثبت HTTP أو ORM أو قاعدة بيانات أو حفظًا دائمًا أو صلاحيات. <a href="#test-assertion-strength-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع قوة تأكيد النتيجة</a>.</p>
+    <!-- reader-example-return:test-row-identity-proof -->
+  </section>
+
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="test-pairwise-coverage-proof">
     <h4 id="test-pairwise-coverage-proof" class="text-lg font-black">مختبر: كل زوج من المدخلات مفحوص، بس تركيبة كاملة ناقصة</h4>
     <p class="mt-2 leading-7">نفترض عقدًا تدريبيًا لشارة اتصال في واجهة: لغة English/Arabic، عرض واسع/مضغوط، متصل/بدون اتصال. لكل تركيبة لازم ترجع الدالة اللغة والعرض وحالة الاتصال المناسبة. هذه قيم المنطق فقط؛ لا نفحص تصميمًا حقيقيًا أو متصفحًا. مع 3 مدخلات لكل منها قيمتان عندنا <bdi dir="ltr">2 × 2 × 2 = 8</bdi> تركيبات.</p>
@@ -1235,7 +1335,7 @@ export const t15Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist'],
     diagramCount: 0,
     promptCount: 0,
-    codeSnippetCount: 6,
+    codeSnippetCount: 7,
     checklistCount: 7,
     readingTimeMinutes: calculateReadingTime(topic46TestingJourneysHtml),
     htmlContent: topic46TestingJourneysHtml,
