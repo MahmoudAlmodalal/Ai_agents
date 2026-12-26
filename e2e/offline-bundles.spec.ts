@@ -1805,7 +1805,7 @@ test.describe('production offline bundles', () => {
     await saveCurrentTopic(page);
     const bundle = await activeBundle(page, slug);
     expect(bundle?.manifest.complete).toBe(true);
-    expect(bundle?.payload.contentVersion).toBe(2);
+    expect(bundle?.payload.contentVersion).toBe(getTopicLearningContent(slug)!.contentVersion);
     await page.close();
     await context.setOffline(true);
     const fresh = await context.newPage();
@@ -1819,7 +1819,7 @@ test.describe('production offline bundles', () => {
     await expect(example.locator('details')).toContainText('4.4781:1');
     await expect(example.locator('details')).toContainText('4.5422:1');
     await expect(example.locator('pre code')).toContainText("ratio >= 4.5");
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '2');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', String(getTopicLearningContent(slug)!.contentVersion));
     expect(await fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   });
 

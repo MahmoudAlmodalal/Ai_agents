@@ -794,6 +794,75 @@ for (const [id, fg, bg] of cases) {
       <!-- reader-example-return:ux-contrast-rounding-proof -->
     </section>
 
+    <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="ux-focus-obscured-proof">
+      <h4 id="ux-focus-obscured-proof" class="text-lg font-black">مختبر المراجعة: الرابط عليه تركيز، بس وينه على الشاشة؟</h4>
+      <p class="mt-2 leading-7">اقتراح الأداة قال إن كل رابط يملك <bdi dir="ltr"><code>:focus-visible</code></bdi>، لكن بعد انتقال داخلي قد يكون الرابط نفسه وراء رأس ثابت. وجود التركيز في DOM أو مساحة هدف 44 بكسل لا يكفي لرؤية موضعه. هاي صفحة تدريبية مستقلة تقارن رابطين لهما نفس مؤشر التركيز.</p>
+      <div class="mt-3 grid gap-2 sm:grid-cols-2">
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>أ. انتقال بلا هامش</strong><p class="mt-1 text-sm leading-7">الرأس ثابت أعلى الصفحة. ينتقل التركيز إلى رابط A ويُحاذى بأعلى نافذة العرض؛ قد يغطيه الرأس.</p></div>
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>ب. مجال للرأس</strong><p class="mt-1 text-sm leading-7">الهامش <bdi dir="ltr"><code>scroll-margin-block-start</code></bdi> يتبع ارتفاع الرأس، ويترك مسافة للعنصر ومؤشره عند الانتقال الداخلي.</p></div>
+      </div>
+      <p class="mt-2 leading-7">انسخ الكود باسم <bdi dir="ltr"><code>ux_focus_obscured_lab.html</code></bdi> وافتحه محليًا دون JavaScript. انتقل بالكيبورد إلى رابط الرأس A واضغط Enter، ثم قارن مع B. جرّب عرض 320 و1280: ارتفاع الرأس التدريبي يتغير من 96 إلى 64 بكسل. افحص العنصر المركّز وموضعه الفعلي مقابل نهاية الرأس، مش لون الإطار وحده.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">HTML + CSS · ux_focus_obscured_lab.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر ظهور التركيز">نسخ الكود</button></div>
+        <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="ar" dir="rtl"&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+&lt;title&gt;مختبر ظهور التركيز بعد الانتقال&lt;/title&gt;
+&lt;style&gt;
+  :root { --bar-height: 64px; }
+  @media (max-width: 400px) {
+    :root { --bar-height: 96px; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: #142136; background: #fff; }
+  header {
+    position: fixed; inset-block-start: 0; inset-inline: 0; z-index: 10;
+    block-size: var(--bar-height); padding: 8px;
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    background: #182740; color: #fff;
+  }
+  header a { color: #fff; padding: 6px; }
+  main { padding: calc(var(--bar-height) + 12px) 12px 12px; }
+  a { display: inline-flex; min-block-size: 44px; align-items: center; }
+  .target {
+    display: flex; inline-size: min(240px, 100%); min-block-size: 44px;
+    padding: 6px; border: 1px solid #274e89; border-radius: 6px;
+    background: #e8f0ff; color: #173a78;
+  }
+  :focus-visible { outline: 3px solid #b54700; outline-offset: 2px; }
+  header a:focus-visible { outline-color: #fff; }
+  .spacer { min-block-size: 70vh; }
+  #clear { scroll-margin-block-start: calc(var(--bar-height) + 12px); }
+&lt;/style&gt;
+&lt;header id="bar"&gt;
+  &lt;a id="jump-covered" href="#covered"&gt;انتقل إلى A&lt;/a&gt;
+  &lt;a id="jump-clear" href="#clear"&gt;انتقل إلى B&lt;/a&gt;
+&lt;/header&gt;
+&lt;main&gt;
+  &lt;h1&gt;هل يظهر الرابط الذي عليه التركيز؟&lt;/h1&gt;
+  &lt;p&gt;مثال محلي: استخدم Tab ثم Enter من الرأس. A معطوب عمدًا، B يترك مجالًا للرأس. يمكن التمرير يدويًا للعودة إلى موضع التركيز.&lt;/p&gt;
+  &lt;div class="spacer" aria-hidden="true"&gt;&lt;/div&gt;
+  &lt;a id="covered" class="target" href="#done"&gt;افتح دليل A&lt;/a&gt;
+  &lt;p&gt;A: بلا هامش تمرير للهدف.&lt;/p&gt;
+  &lt;div class="spacer" aria-hidden="true"&gt;&lt;/div&gt;
+  &lt;a id="clear" class="target" href="#done"&gt;افتح دليل B&lt;/a&gt;
+  &lt;p&gt;B: الهامش يتبع ارتفاع الرأس.&lt;/p&gt;
+  &lt;div class="spacer" aria-hidden="true"&gt;&lt;/div&gt;
+  &lt;p id="done" tabindex="-1"&gt;نهاية المثال المحلي، لا يحدث إرسال أو حفظ.&lt;/p&gt;
+&lt;/main&gt;
+&lt;/html&gt;</code></pre>
+      </div>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">قارن موضع التركيز وحدود القياس</summary>
+        <p class="mt-2 leading-7">توقّع أن يبقى تركيز A على الرابط لكنه يقع خلف الرأس، بينما B يبقى ظاهرًا تحته. قارن <bdi dir="ltr"><code>document.activeElement</code></bdi> وحدود العنصر والرأس من أدوات المتصفح؛ يمكن فحص ما يغطي نقاط العنصر عبر <bdi dir="ltr"><code>elementFromPoint</code></bdi>. اختبر أيضًا ما يراه المستخدم بصريًا، لأن فحص نقطة واحدة لا يثبت رؤية العنصر كله.</p>
+        <p class="mt-2 leading-7">جرّب إزالة هامش B ثم أعده. لو ثبّت الهامش على 72px، قد يكفي للرأس 64px لكنه يغطّي جزءًا من العنصر عند 96px. هذا فحص عدم التداخل بالكامل كهدف تصميم للعينة، لا حكم تلقائي على معيار WCAG لمجرد تغطية جزء من العنصر.</p>
+      </details>
+      <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/UI_UX_PRO_MAX_AUDIT.md</code></bdi> سجّل رابط الانتقال والخطوات بالكيبورد والعرض وارتفاع الرأس وحدود العنصر، وحدّد إن كان مغطّى كليًا أو جزئيًا أو ظاهرًا. معيار <a href="https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html" class="inline-flex min-h-[44px] items-center font-bold underline">WCAG 2.2 · 2.4.11</a> يعالج عدم إخفاء العنصر المركّز بالكامل بسبب محتوى الصفحة ضمن نطاقه. راجع طرق المعالجة وإمكانية كشفه، وافصل فحص الانتقال الداخلي عن باقي ترتيب Tab وShift+Tab ومناطق التمرير. التجربة ليست اختبار قارئ شاشة أو امتثالًا كاملًا أو تشغيلًا لمهارة UI/UX أو مشروع فعلي.</p>
+      <p class="mt-2"><a href="#ux-contrast-rounding-proof" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع لفحص تباين الألوان الفعلي</a> · <a href="/learn/tailwind-css-responsive#tailwind-focus-order-proof" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع ترتيب التركيز بالكيبورد</a></p>
+      <!-- reader-example-return:ux-focus-obscured-proof -->
+    </section>
+
     <!-- Visual Diagram: UI/UX Pro Max Protocol Flow -->
     <div class="diagram-box my-6">
       <h4 class="font-bold text-[var(--text-main)] mb-3">الشكل (15): مسار مراجعة الجودة البصرية بـ UI/UX Pro Max قبل الكود وبعده</h4>
@@ -1932,7 +2001,7 @@ export const t12Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 1,
     promptCount: 1,
-    codeSnippetCount: 3,
+    codeSnippetCount: 4,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic35UiUxProMaxHtml),
     htmlContent: topic35UiUxProMaxHtml,
