@@ -732,6 +732,79 @@ for (const [name, raw, expected, ids] of cases) {
     <!-- reader-example-return:mock-data-review-local-lab -->
   </section>
 
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="mock-id-precision-proof">
+    <h4 id="mock-id-precision-proof" class="text-lg font-black">مختبر JSON: معرّفان مختلفان، كيف صاروا معرّفًا واحدًا؟</h4>
+    <p class="mt-2 leading-7">هاي عينة مستقلة لمعرّفات معدات مكوّنة من أرقام فقط. العقد في العينة يعرّف المعرّف كنص يحافظ على كل خانة، مش ككمية للحساب. قد يكون JSON صالحًا نحويًا، لكن JavaScript يقرأ الأعداد العادية كـ <bdi dir="ltr">Number</bdi>؛ خارج مجال الأعداد الصحيحة الآمنة قد تضيع دقة الخانات قبل التحقق من الحقول.</p>
+    <div class="my-3 grid gap-3 sm:grid-cols-2">
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3"><h5 class="font-bold">أعداد في الرد الخام</h5><p class="mt-1 break-all text-sm" dir="ltr"><code>9007199254740992</code><br><code>9007199254740993</code></p><p class="mt-2 text-sm leading-7">في Node.js العادي، بعد <bdi dir="ltr"><code>JSON.parse</code></bdi> كلاهما <bdi dir="ltr">9007199254740992</bdi>. لو استخدمتهما كمفتاح، بيبقى مفتاح واحد.</p></div>
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3"><h5 class="font-bold">نصوص حسب عقد العيّنة</h5><p class="mt-1 break-all text-sm" dir="ltr"><code>"9007199254740992"</code><br><code>"9007199254740993"</code></p><p class="mt-2 text-sm leading-7">يبقي النصان الخانات مختلفة. كذلك <bdi dir="ltr">"00017"</bdi> غير <bdi dir="ltr">"17"</bdi> وفق هذا العقد.</p></div>
+    </div>
+    <p class="leading-7">اختبار <bdi dir="ltr"><code>Number.isSafeInteger</code></bdi> يساعد في حقول حسابية صحيحة، لكنه لا يسترجع الخانة الضائعة ولا يجعل المعرّف الرقمي موافقًا لعقد النص. لا تحوّل الرقم الذي قُرئ إلى نص وتدّعي أنك استعدت المصدر؛ ارجع للرد الخام والمصدر واطلب نصوصًا مطابقة، أو استخدم تحليلًا دقيقًا مناسبًا للعقد. قواعد مشروع آخر قد تختلف.</p>
+    <p class="mt-3 leading-7">انسخ الشفرة إلى <bdi dir="ltr"><code>mock_id_precision_lab.mjs</code></bdi> وشغّلها بـ <bdi dir="ltr"><code>node mock_id_precision_lab.mjs</code></bdi> (Node.js 22+). راقب أول سطر: يقارن الرد الخام بنتيجة إعادة تحويل القيمة المحللة إلى JSON. ثم يفحص ثماني دفعات تدريبية. لا يطلب نموذجًا أو قاعدة بيانات أو اتصالًا.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Node.js · mock_id_precision_lab.mjs</span><button class="copy-btn" type="button" aria-label="نسخ مختبر دقة معرّفات JSON">نسخ الكود</button></div>
+      <pre class="code-content"><code>import assert from "node:assert/strict";
+
+// Independent fictional source: IDs are digit strings, never quantities.
+const rawNumbers = "[9007199254740992,9007199254740993]";
+const parsedNumbers = JSON.parse(rawNumbers);
+assert.equal(parsedNumbers[0], parsedNumbers[1]);
+assert.equal(new Set(parsedNumbers).size, 1);
+assert.equal(Number.isSafeInteger(parsedNumbers[0]), false);
+assert.equal(JSON.stringify(parsedNumbers),
+  "[9007199254740992,9007199254740992]");
+console.log("numeric-pair", rawNumbers, JSON.stringify(parsedNumbers),
+  "distinct-after-parse=1");
+
+const expected = ["9007199254740992", "9007199254740993", "00017", "17"];
+const rawStrings = JSON.stringify(expected);
+
+function review(raw) {
+  let ids;
+  try { ids = JSON.parse(raw); }
+  catch { return "invalid-json"; }
+  if (!Array.isArray(ids)) return "not-array";
+  if (ids.some(id =&gt; typeof id !== "string")) return "wrong-type";
+  if (ids.some(id =&gt; !/^[0-9]+$/.test(id))) return "bad-format";
+  // Do not convert, trim or otherwise rewrite these identifiers.
+  const seen = new Set(ids);
+  if (seen.size !== ids.length) return "duplicate-id";
+  if (ids.some(id =&gt; !expected.includes(id))) return "unknown-id";
+  if (expected.some(id =&gt; !seen.has(id))) return "incomplete";
+  return "matches-source";
+}
+
+const cases = [
+  ["exact-strings", rawStrings, "matches-source"],
+  ["reversed", JSON.stringify([...expected].reverse()), "matches-source"],
+  ["unsafe-numbers", rawNumbers, "wrong-type"],
+  ["safe-number", JSON.stringify([...expected.slice(0, 3), 17]), "wrong-type"],
+  ["coerced-leading-zero", JSON.stringify([...expected.slice(0, 2), "17", "17"]), "duplicate-id"],
+  ["invented-id", JSON.stringify([...expected.slice(0, 3), "18"]), "unknown-id"],
+  ["missing", JSON.stringify(expected.slice(0, 3)), "incomplete"],
+  ["blank", JSON.stringify([...expected.slice(0, 3), ""]), "bad-format"],
+];
+for (const [name, raw, want] of cases) {
+  const result = review(raw);
+  assert.equal(result, want, name);
+  console.log(name, result, "provider-run=not-run");
+}</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">قارن النتيجة والمصدر</summary>
+      <ul class="space-y-2 text-sm leading-7">
+        <li><bdi dir="ltr">numeric-pair</bdi>: المدخل فيه رقمين مختلفين، لكن القيمة المحللة فيها رقم واحد متميز؛ إعادة ترميزها لا ترجع الخام الأصلي.</li>
+        <li><bdi dir="ltr">exact-strings</bdi> و<bdi dir="ltr">reversed</bdi>: أربع هويات نصية صحيحة؛ ترتيب الدفعة غير مهم بحسب عقد هذه العيّنة.</li>
+        <li><bdi dir="ltr">unsafe-numbers</bdi> و<bdi dir="ltr">safe-number</bdi>: الاثنان يرفضان لأن النوع غلط هنا، حتى لو كان ١٧ عددًا آمنًا.</li>
+        <li><bdi dir="ltr">coerced-leading-zero</bdi>: التحويل الخاطئ جعل معرفين متساويين. <bdi dir="ltr">invented-id</bdi> لا يطابق المصدر؛ <bdi dir="ltr">missing</bdi> دفعة ناقصة؛ و<bdi dir="ltr">blank</bdi> لا يطابق صيغة المعرّف.</li>
+      </ul>
+      <p class="mt-2 leading-7">جرّب حذف فحص النوع، أو تغيير <bdi dir="ltr"><code>new Set(ids)</code></bdi> إلى <bdi dir="ltr"><code>new Set(ids.map(Number))</code></bdi> داخل المدقق؛ الفحوص تكشف الفرق. أعد الكود الأصلي بعد التجربة.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/AI_STUDIO_WORKFLOW.md</code></bdi> وثّق نوع المعرّف كما في العقد ومرجع المصدر، وعينة خام اصطناعية قبل التحليل، ونتيجة التحقق بعده. افصل فحص JSON عن فحص الهوية والتغطية. هذا اختبار محلي لقيم مؤلفة يدويًا، لا تقييم Gemini أو واجهة أو تخزين حقيقي؛ <bdi dir="ltr">provider-run=not-run</bdi>.</p>
+    <p class="mt-2"><a href="#mock-data-review-local-lab" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع مختبر مطابقة البيانات للمصدر</a></p>
+    <!-- reader-example-return:mock-id-precision-proof -->
+  </section>
+
   <!-- 4. API Key Security and Isolation -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. إذا استخدمت Gemini API: أمّن المفتاح واعزله عن المتصفح</h3>
@@ -1857,7 +1930,7 @@ export const t09Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 1,
     promptCount: 1,
-    codeSnippetCount: 2,
+    codeSnippetCount: 3,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic25AiStudioHtml),
     htmlContent: topic25AiStudioHtml,
