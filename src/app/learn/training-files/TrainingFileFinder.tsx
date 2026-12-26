@@ -35,6 +35,7 @@ export function TrainingFileFinder({entries}:{entries:readonly OnlineTrainingLis
   },[returnPath]);
   const result=searchTrainingFiles(query,entries);
   const extraCount=result.files.filter(file=>file.kind==='supplemental-examples').length;
+  const dataCount=result.files.filter(file=>file.kind==='production-data').length;
   const examples=['quantity_lab.py','next-layout-lab-sources.zip','runbook.md'].filter(name=>entries.some(file=>file.filename===name));
   function updateQuery(value:string){setRestoredExpanded(null);setQuery(value);}
   function focusSearch(clear=false){
@@ -70,8 +71,8 @@ export function TrainingFileFinder({entries}:{entries:readonly OnlineTrainingLis
         className={'min-h-[44px] min-w-0 grow basis-40 rounded-lg border border-[var(--border-color)] bg-[var(--bg-body)] px-3 text-sm '+focusRing}/>
       {query&&<button type="button" onClick={()=>focusSearch(true)} className="min-h-[44px] shrink-0 rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2">امسح البحث</button>}
     </div>
-    <p id="training-file-query-help" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">اكتب جزءًا من الاسم أو الصقه كاملًا، أو الصق مسار الملف المطابق بعد فك حزمة المواد. <bdi dir="ltr">Enter</bdi> ينقلك لأول نتيجة دون فتحها؛ <bdi dir="ltr">Escape</bdi> يرجع لخانة البحث، ثم يمسحها من داخل الخانة. عند الرجوع بزر المتصفح، بتظل مسارات النتائج اللي فتحتها أو أغلقتها كما كانت. الفهرس الكامل بالأسفل لا يتغيّر؛ المصادر الإضافية تظهر بنوع منفصل.</p>
-    <p role="status" className="mt-2 text-sm font-bold leading-6">{result.mode==='idle'?'':result.mode==='none'?'ما لقينا اسم ملف مطابق في فهرس التدريب.':<>{result.mode==='exact-name'?'مطابقة اسم الملف':result.mode==='exact-path'?'مطابقة مسار داخل الحزمة':'أسماء ملفات مطابقة'}: <bdi dir="ltr">{result.files.length}</bdi>{extraCount>0&&<> · منها <bdi dir="ltr">{extraCount}</bdi> من مصادر الأمثلة الإضافية</>}</>}</p>
+    <p id="training-file-query-help" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">اكتب جزءًا من الاسم أو الصقه كاملًا، أو الصق مسار الملف المطابق بعد فك حزمة المواد. <bdi dir="ltr">Enter</bdi> ينقلك لأول نتيجة دون فتحها؛ <bdi dir="ltr">Escape</bdi> يرجع لخانة البحث، ثم يمسحها من داخل الخانة. عند الرجوع بزر المتصفح، بتظل مسارات النتائج اللي فتحتها أو أغلقتها كما كانت. الفهرس الكامل بالأسفل لا يتغيّر؛ المصادر الإضافية وعينات البيانات تظهر بأنواع منفصلة.</p>
+    <p role="status" className="mt-2 text-sm font-bold leading-6">{result.mode==='idle'?'':result.mode==='none'?'ما لقينا اسم ملف مطابق في فهرس التدريب.':<>{result.mode==='exact-name'?'مطابقة اسم الملف':result.mode==='exact-path'?'مطابقة مسار داخل الحزمة':'أسماء ملفات مطابقة'}: <bdi dir="ltr">{result.files.length}</bdi>{extraCount>0&&<> · منها <bdi dir="ltr">{extraCount}</bdi> من مصادر الأمثلة الإضافية</>}{dataCount>0&&<> · منها <bdi dir="ltr">{dataCount}</bdi> من عينات بيانات محاضرة 18</>}</>}</p>
     {result.mode==='none'&&<p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">مش كل ملف مشروع أو ورقة تقييم جزء من هذا الفهرس. جرّب اسمًا من الملفات المتاحة بدل مسار من جهازك. إذا كان الاسم مكتوبًا في رأس كود مثال للنسخ، جرّب <a href="/learn/examples" className={action}>فهرس أمثلة الشرح</a> وابحث بنفس الاسم.</p>}
     {(result.mode==='none'||result.mode==='idle')&&<div className="mt-1 flex flex-wrap gap-1" role="group" aria-label="أسماء ملفات للتجربة">
       {examples.map(name=><button key={name} type="button" dir="ltr" onClick={()=>{updateQuery(name);focusSearch();}} className={action+' min-w-0 break-all text-left font-mono text-xs'}>{name}</button>)}
@@ -81,7 +82,7 @@ export function TrainingFileFinder({entries}:{entries:readonly OnlineTrainingLis
         <Link prefetch={false} href={file.href} data-file-result={file.path} aria-label={'افتح شرح نتيجة البحث: '+file.filename}
           onClick={event=>{if(internalSameTabLink(event))navigationReturn.remember(window.location.href,{query,path:file.path,expanded:expandedResultKeys(list.current,'data-file-result')});}}
           className={action.replace('text-sm','text-xs min-[380px]:text-sm').replace('px-2','px-1')+' flex w-full min-w-0 justify-start text-left font-mono'} dir="ltr"><bdi dir="ltr" className="min-w-0 break-all">{file.filename}</bdi></Link>
-        <p className="px-1 text-xs leading-6 text-[var(--text-muted)]">{file.kind==='supplemental-examples'&&<strong className="block">مصدر مثال إضافي، مش مختبر أساسي</strong>}<BidiText text={file.label}/></p>
+        <p className="px-1 text-xs leading-6 text-[var(--text-muted)]">{file.kind==='supplemental-examples'&&<strong className="block">مصدر مثال إضافي، مش مختبر أساسي</strong>}{file.kind==='production-data'&&<strong className="block">عينة بيانات اصطناعية، مش كود أو اختبار مشروع</strong>}<BidiText text={file.label}/></p>
         <TrainingFilePath file={file} expanded={restoredExpanded?restoredExpanded.includes(file.path):result.mode==='exact-path'}/>
       </li>)}
     </ul>}

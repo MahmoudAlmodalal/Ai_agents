@@ -1,8 +1,8 @@
 import { BidiText } from '@/src/components/BidiText';
 import { coursePageMetadata } from '@/src/app/metadata';
 import { getAllTopics } from '@/src/lib/topicRegistry';
-import { LEARN_TRAINING_FILES_LINK_ID, onlineTrainingFiles, onlineSupplementalTrainingFiles } from '@/src/lib/onlineTrainingFiles';
-import { TRAINING_FILE_GROUPS, trainingFileEntryId, SUPPLEMENTAL_TRAINING_SECTION_ID } from '@/src/lib/trainingFileIndex';
+import { LEARN_TRAINING_FILES_LINK_ID, onlineTrainingFiles, onlineSupplementalTrainingFiles, onlineProductionDataFiles } from '@/src/lib/onlineTrainingFiles';
+import { TRAINING_FILE_GROUPS, trainingFileEntryId, SUPPLEMENTAL_TRAINING_SECTION_ID, PRODUCTION_DATA_TRAINING_SECTION_ID } from '@/src/lib/trainingFileIndex';
 import { COURSE_MATERIALS_DOWNLOAD_PATH } from '@/src/lib/productionAnchors';
 import { TrainingFileFinder } from './TrainingFileFinder';
 import { TrainingFilePath } from './TrainingFilePath';
@@ -23,6 +23,7 @@ export default function TrainingFileDirectory(){
   const topics=getAllTopics();
   const entries=onlineTrainingFiles(topics);
   const extra=onlineSupplementalTrainingFiles(topics);
+  const data=onlineProductionDataFiles();
   const groups=TRAINING_FILE_GROUPS.map(group=>({...group,entries:entries.filter(entry=>entry.kind===group.id).sort((a,b)=>a.filename.localeCompare(b.filename,'en')||a.path.localeCompare(b.path,'en'))})).filter(group=>group.entries.length);
   return <div dir="rtl" className="mx-auto max-w-6xl px-3 py-8 sm:px-6">
     <a href={'/learn#'+LEARN_TRAINING_FILES_LINK_ID} className={action}>ارجع لمسار التعلم</a>
@@ -39,8 +40,9 @@ export default function TrainingFileDirectory(){
         <p id="directory-saved-help">إذا حفظت درسًا قبل هيك، افحص اسم ملف التدريب في المحفوظات من نفس المتصفح. وجود الاسم في هذا الفهرس مش دليل إنه محفوظ عندك؛ المحفوظات تفحص الروابط الموجودة بالنسخة المحلية.</p>
         <a href="/saved#saved-local-library" aria-describedby="directory-saved-help" className={action}>افحص المحفوظات في هذا المتصفح</a>
       </aside>
-      <TrainingFileFinder entries={[...entries,...extra]}/>
+      <TrainingFileFinder entries={[...entries,...extra,...data]}/>
       {extra.length>0&&<a href={'#'+SUPPLEMENTAL_TRAINING_SECTION_ID} className={action+' mt-2'}>مصادر أمثلة إضافية (<bdi dir="ltr">{extra.length}</bdi>) · قسم منفصل</a>}
+      <a href={'#'+PRODUCTION_DATA_TRAINING_SECTION_ID} className={action+' mt-2'}>عينات بيانات محاضرة 18 (<bdi dir="ltr">{data.length}</bdi>) · قسم منفصل</a>
       <nav id="online-training-file-groups" tabIndex={-1} aria-label="أنواع ملفات التدريب" className="mt-3 grid scroll-mt-28 gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {groups.map(group=><a key={group.id} href={'#'+group.id} className={action+' justify-between gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)]'}><span className="min-w-0">{group.title}</span><bdi dir="ltr" className="shrink-0">{group.entries.length}</bdi></a>)}
       </nav>
@@ -57,6 +59,18 @@ export default function TrainingFileDirectory(){
       </ul>
       <a href="#online-training-file-groups" className={action+' mt-2'}>ارجع لفهرس الأنواع</a>
     </section>}
+    <section aria-labelledby={PRODUCTION_DATA_TRAINING_SECTION_ID} className="mt-5 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 sm:p-5">
+      <h2 id={PRODUCTION_DATA_TRAINING_SECTION_ID} tabIndex={-1} className="scroll-mt-28 text-lg font-black">عينات بيانات محاضرة 18 (<bdi dir="ltr">{data.length}</bdi>)</h2>
+      <p className="mt-1 text-sm leading-6 text-[var(--text-muted)]">عينات CSV اصطناعية خارج عدد الفهرس الأساسي. ليست كودًا أو مختبرات جديدة أو ملف مشروعك. الرابط يفتح خيار تنزيل العينة المحددة؛ بعد فك أي حزمة جديدة تجد الملفات في المسارات المبينة ودليل المقارنة المرفق. حفظ الدروس لا يحفظ المحاضرة التفاعلية.</p>
+      <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        {data.map(entry=><li key={entry.path} data-production-data-path={entry.path} className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-2">
+          <a id={trainingFileEntryId(entry.path)} href={entry.href} aria-label={'افتح خيار تنزيل عينة البيانات: '+entry.filename} className={action+' flex w-full min-w-0 justify-start text-left font-mono [overflow-wrap:anywhere]'} dir="ltr"><bdi dir="ltr" className="min-w-0 [overflow-wrap:anywhere]">{entry.filename}</bdi></a>
+          <p className="px-1 text-xs leading-6 text-[var(--text-muted)]"><BidiText text={entry.label}/></p>
+          <TrainingFilePath file={entry}/>
+        </li>)}
+      </ul>
+      <a href="#online-training-file-groups" className={action+' mt-2'}>ارجع لفهرس الأنواع</a>
+    </section>
     {groups.map(group=><section key={group.id} aria-labelledby={group.id} className="mt-5 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 sm:p-5">
       <h2 id={group.id} tabIndex={-1} className="scroll-mt-28 text-lg font-black">{group.title} <bdi dir="ltr">({group.entries.length})</bdi></h2>
       <p className="mt-1 text-sm leading-6 text-[var(--text-muted)]">{groupNotes[group.id]}</p>

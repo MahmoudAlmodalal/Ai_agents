@@ -24,7 +24,9 @@ export type TrainingFileIndexEntry = {
 // A small separate section, not a new kind in the seven-group inventory.
 export const SUPPLEMENTAL_TRAINING_SECTION_ID = 'supplemental-example-sources';
 export type SupplementalTrainingEntry = { kind: 'supplemental-examples'; filename: string; label: string; path: string; explanation: { path: string; label: string } };
-export type TrainingFileListing = TrainingFileIndexEntry | SupplementalTrainingEntry;
+export const PRODUCTION_DATA_TRAINING_SECTION_ID='production-data-samples';
+export type ProductionDataTrainingEntry={kind:'production-data';filename:string;label:string;path:string};
+export type TrainingFileListing = TrainingFileIndexEntry | SupplementalTrainingEntry | ProductionDataTrainingEntry;
 
 export function trainingExtractionLabel(entry: Pick<TrainingFileListing, 'kind' | 'filename'>) {
   return (entry.kind === 'core-packs' ? 'مسار تعليمات الحزمة بعد فكها: ' : 'مسار الملف بعد فك الحزمة: ') + entry.filename;

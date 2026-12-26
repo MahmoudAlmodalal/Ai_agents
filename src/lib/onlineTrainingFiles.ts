@@ -1,3 +1,4 @@
+import {PRODUCTION_CSV_SAMPLE_RESOURCES,productionCsvSampleAnchor} from '@/src/data/productionCsvSamples';
 import type { TopicItem } from '@/src/types/topic';
 import { standaloneLabAvailability } from '@/src/data/standaloneLabAvailability';
 import { buildLabSourcePack, buildLabSourcePackArchiveRoot } from '@/src/data/buildLabSourcePacks';
@@ -6,7 +7,7 @@ import { diagramDownloadFiles } from '@/src/data/diagramDownloadLookup';
 import { PRODUCTION_SUPPLEMENT_DIRECTORY_ENTRIES } from '@/src/data/productionSupplementDirectory';
 import { PRODUCTION_WORKSHEETS, productionWorksheetPath } from '@/src/lib/productionAnchors';
 import { COURSE_NEXT_ACTION_RESOURCE, LOCAL_LAB_LOG_RESOURCE } from '@/src/data/sharedTrainingResources';
-import type { TrainingFileIndexEntry, SupplementalTrainingEntry } from './trainingFileIndex';
+import type { TrainingFileIndexEntry, SupplementalTrainingEntry, ProductionDataTrainingEntry } from './trainingFileIndex';
 import { supplementalExampleDownloadFiles } from './homeCatalogServer';
 import { supplementalExampleSourcePath } from '@/src/data/supplementalExampleSources';
 
@@ -16,7 +17,15 @@ export const LEARN_TRAINING_FILES_LINK_ID = 'learn-quick-training-files';
 export type OnlineTrainingFile = Pick<TrainingFileIndexEntry,'kind'|'filename'|'path'|'label'> & { href:string };
 
 export type OnlineSupplementalTrainingFile = Omit<SupplementalTrainingEntry, 'explanation'> & { href: string };
-export type OnlineTrainingListing = OnlineTrainingFile | OnlineSupplementalTrainingFile;
+export type OnlineProductionDataFile=ProductionDataTrainingEntry & {href:string};
+export type OnlineTrainingListing = OnlineTrainingFile | OnlineSupplementalTrainingFile | OnlineProductionDataFile;
+
+export function onlineProductionDataFiles():OnlineProductionDataFile[]{
+  return PRODUCTION_CSV_SAMPLE_RESOURCES.map(sample=>({
+    kind:'production-data',filename:sample.filename,path:sample.path,
+    label:'محاضرة 18: '+sample.title,href:'/learn/production/18#'+productionCsvSampleAnchor(sample.filename),
+  }));
+}
 
 // Separately discoverable; regular inventory remains unchanged.
 export function onlineSupplementalTrainingFiles(topics: readonly TopicItem[]): OnlineSupplementalTrainingFile[] {

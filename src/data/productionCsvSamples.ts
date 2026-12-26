@@ -2,6 +2,8 @@
 // and extracted archives. Keep CRLF/LF explicit; never normalize their bytes.
 const folder='resources/production-data';
 export const PRODUCTION_CSV_GUIDE_PATH=folder+'/csv-comparison.html';
+export const PRODUCTION_CSV_SAMPLE_PREFIX='release-csv-sample-';
+export const productionCsvSampleAnchor=(filename:string)=>PRODUCTION_CSV_SAMPLE_PREFIX+filename.replace(/\.csv$/,'');
 export const PRODUCTION_CSV_GUIDE_TITLE='عينات بيانات CSV للمحاضرة 18';
 const original='assignment_id,title\r\n00017,واجب المختبر\r\n17,واجب القراءة\r\n';
 

@@ -38,3 +38,19 @@ test('additional sources are a separate discoverable group with exact verified h
     assert.deepEqual(onlineSupplementalTrainingFiles([{...topic,htmlContent:topic.htmlContent.replace('<!-- reader-example-return:'+file.href.split('#')[1]+' -->','')}]),[]);
   }
 });
+
+test('production CSV inputs are separate metadata-only entries with exact archive paths and destinations',async()=>{
+  const {onlineProductionDataFiles}=await import('./onlineTrainingFiles');
+  const {searchTrainingFiles}=await import('./trainingFileSearch');
+  const {PRODUCTION_CSV_SAMPLE_RESOURCES,productionCsvSampleAnchor}=await import('@/src/data/productionCsvSamples');
+  const entries=onlineProductionDataFiles();
+  assert.equal(entries.length,3);
+  assert.deepEqual(entries.map(x=>[x.filename,x.path,x.href,x.kind]),PRODUCTION_CSV_SAMPLE_RESOURCES.map(x=>[x.filename,x.path,'/learn/production/18#'+productionCsvSampleAnchor(x.filename),'production-data']));
+  for(const entry of entries){
+    assert.deepEqual(Object.keys(entry),['kind','filename','path','label','href']);
+    assert.deepEqual(searchTrainingFiles(entry.filename,entries).files,[entry]);
+    assert.deepEqual(searchTrainingFiles(entry.path,entries).files,[entry]);
+    assert.equal(searchTrainingFiles('/tmp/'+entry.filename,entries).mode,'none');
+  }
+  assert.equal(searchTrainingFiles('assignment',entries).files.length,3);
+});

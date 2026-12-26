@@ -2,15 +2,18 @@
 
 import { useEffect } from 'react';
 
-export function OpenDetailsFragment({ prefix, openBeforeNavigation = false }: { prefix: string; openBeforeNavigation?: boolean }) {
+export function OpenDetailsFragment({ prefix, openBeforeNavigation = false, allowNestedTarget = false }: { prefix: string; openBeforeNavigation?: boolean; allowNestedTarget?: boolean }) {
   useEffect(() => {
     let frame = 0;
     function reveal(fragment: string) {
       if (!fragment.startsWith(prefix)) return;
       const summary = document.getElementById(fragment);
       const details = summary?.closest('details');
-      if (!(summary instanceof HTMLElement) || summary.tagName !== 'SUMMARY' || !details) return;
+      if (!(summary instanceof HTMLElement) || (!allowNestedTarget && summary.tagName !== 'SUMMARY') || !details) return;
       details.open = true;
+      if(allowNestedTarget){
+        for(let ancestor=details.parentElement?.closest('details');ancestor;ancestor=ancestor.parentElement?.closest('details'))ancestor.open=true;
+      }
       return { summary, details };
     }
     function openLinkedDetails(fromNavigation: boolean) {
@@ -56,6 +59,6 @@ export function OpenDetailsFragment({ prefix, openBeforeNavigation = false }: { 
       window.removeEventListener('hashchange', onHashChange);
       document.removeEventListener('click', onAnchorClick);
     };
-  }, [prefix, openBeforeNavigation]);
+  }, [prefix, openBeforeNavigation, allowNestedTarget]);
   return null;
 }
