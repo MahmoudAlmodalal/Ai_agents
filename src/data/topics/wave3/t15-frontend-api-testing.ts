@@ -511,6 +511,95 @@ try {
   await new Promise(resolve => server.close(resolve));
 }`;
 
+const rateRetryLab = `import assert from "node:assert/strict";
+import { createServer } from "node:http";
+
+const ok = [200, null];
+const rejected = (header) => [429, header];
+const cases = [
+  ["recover", [rejected("2"), ok], 5000, "ready", [0, 2100], 2200],
+  ["too long", [rejected("8")], 5000, "budget", [0], 100],
+  ["exact limit", [rejected("2")], 2100, "budget", [0], 100],
+  ["absent", [rejected(null)], 5000, "no_delay", [0], 100],
+  ["date unsupported", [rejected("Wed, 21 Oct 2015 07:28:00 GMT")],
+    5000, "no_delay", [0], 100],
+  ["fraction invalid", [rejected("0.5")], 5000, "no_delay", [0], 100],
+  ["huge delay", [rejected("9999999999999999")], 5000, "no_delay", [0], 100],
+  ["zero repeatedly", [rejected("0"), rejected("0"), rejected("0")],
+    5000, "attempt_limit", [0, 100, 200], 300],
+  ["forbidden", [[403, null]], 5000, "http_error", [0], 100],
+];
+
+let replies = [], starts = [], now = 0;
+const server = createServer((req, res) => {
+  if (req.method !== "GET" || req.url !== "/catalog") {
+    res.writeHead(405).end();
+    return;
+  }
+  const planned = replies[starts.length];
+  starts.push(now);
+  if (!planned) {
+    res.writeHead(500).end();
+    return;
+  }
+  const [status, header] = planned;
+  res.writeHead(status, {
+    "Content-Type": "application/json", "Cache-Control": "no-store",
+    ...(header === null ? {} : { "Retry-After": header }),
+  });
+  res.end(JSON.stringify(status === 200 ? [{ id: "E-01" }] : { error: status }));
+});
+
+try {
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const url = "http://127.0.0.1:" + server.address().port + "/catalog";
+
+  async function load(budget) {
+    // Simulated time only: every real request costs 100 virtual ms.
+    // No sleeping, no actual end-to-end deadline measurement.
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      if (now >= budget) return "budget";
+      const reply = await fetch(url, { signal: AbortSignal.timeout(5000) });
+      const body = await reply.text();
+      now += 100;
+      if (now > budget) return "budget";
+      if (reply.status === 200) {
+        assert.deepEqual(JSON.parse(body), [{ id: "E-01" }]);
+        return "ready";
+      }
+      if (reply.status !== 429) return "http_error";
+      if (attempt === 3) return "attempt_limit";
+
+      const raw = reply.headers.get("retry-after");
+      // This limited exercise supports decimal seconds only.
+      if (raw === null || !/^[0-9]+$/.test(raw)) return "no_delay";
+      const delay = Number(raw) * 1000;
+      if (!Number.isSafeInteger(delay)) return "no_delay";
+      if (now + delay >= budget) return "budget";
+      now += delay; // Advance fixture clock, not a real wait.
+    }
+    throw new Error("unreachable");
+  }
+
+  for (const [label, sequence, budget, expected, times, end] of cases) {
+    replies = sequence;
+    starts = [];
+    now = 0;
+    const result = await load(budget);
+    assert.equal(result, expected, label + " outcome");
+    assert.deepEqual(starts, times, label + " starts");
+    assert.equal(now, end, label + " clock");
+    console.log(label + ": " + result + " | GET " + starts.join(",") + " | end " + now);
+  }
+  console.log("Actual loopback replies, virtual clock; provider and real delay NOT RUN");
+} finally {
+  server.closeAllConnections();
+  await new Promise(resolve => server.close(resolve));
+}`;
+
 export const topic45FrontendApiHtml = `
 <section id="topic-45-frontend-api-integration" class="topic-section">
   <div class="step-badge-group">
@@ -694,6 +783,26 @@ Date required</pre>
     </details>
     <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/FRONTEND_API_INTEGRATION.md</code></bdi> وثّق حالة HTTP والعلامة المرسلة والراجعة، عدد بايتات الجسم، وجود تمثيل مطابق للطلب وماذا عرضت الواجهة عند تغيّر البيانات أو فقدها. لم نفحص مخبأ المتصفح أو الوسيط أو Vary أو صلاحيات أو زمن الأداء أو قاعدة بيانات؛ لا تستخدم عينة عامة كهذه للبيانات الخاصة ولا تتجاوز فحص الصلاحية. المثال قابل للنسخ وليس تنزيلًا مستقلًا. <a href="#integration-conditional-write-proof" class="inline-flex min-h-[44px] items-center font-bold underline">قارن If-None-Match للقراءة مع If-Match للتعديل</a> · <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-13.1.2" class="underline">مرجع شرط If-None-Match</a> · <a href="https://www.rfc-editor.org/rfc/rfc9111.html#section-4.3" class="underline">مرجع التحقق من الرد المحتفظ به</a>.</p>
     <!-- reader-example-return:api-read-revalidation-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="api-rate-retry-proof">
+    <h4 id="api-rate-retry-proof" class="text-lg font-black">مختبر HTTP: 429، متى تحاول القراءة مرة ثانية؟</h4>
+    <p class="mt-2 leading-7">قد يرد خادم بـ <bdi dir="ltr"><code>429 Too Many Requests</code></bdi> بسبب كثرة الطلبات. يمكن أن يرسل <bdi dir="ltr"><code>Retry-After</code></bdi> ليشير إلى وقت الانتظار؛ الترويسة قد تكون عدد ثوانٍ صحيحًا غير سالب أو تاريخ HTTP. عدم وجودها لا يعني الانتظار صفرًا. في هذا العقد التدريبي نختار طلب GET عامًا للقراءة فقط، ثلاث محاولات إجمالًا، وميزانية انتظار افتراضية 5000ms (حالة الحد 2100ms). نُعيد القراءة فقط إذا وصل تأخير عددي صالح وتوفّرت محاولة ووقت، وإلا نعرض حالة غير جاهزة ولا نكرر تلقائيًا.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> لو قال الخادم انتظر ثانيتين ثم رد بنجاح، شو أوقات المحاولات؟ ولو طلب 8 ثوانٍ والميزانية 5؟ ولو كرر 429 مع تأخير صفر؟</p>
+    <p class="mt-2 leading-7">انسخ المثال إلى <bdi dir="ltr"><code>rate_retry_lab.mjs</code></bdi> وشغّله بـ <bdi dir="ltr"><code>node rate_retry_lab.mjs</code></bdi> (Node.js 22+). خادم تدريبي على <bdi dir="ltr">127.0.0.1</bdi> بمنفذ مؤقت، يعطي استجابات HTTP فعلية محددة مسبقًا. ساعة الانتظار اصطناعية: نضيف 100ms افتراضية لكل قراءة ونقدّم الساعة عند قبول التأخير. لا ننتظر الثواني فعليًا ولا نقيس مهلة الخادم الحقيقية. مهلة Fetch في الكود تحدّ طلب المختبر نفسه وليست تطبيقًا لميزانية الساعة الافتراضية.</p>
+    ${copyableCode(rateRetryLab, 'نسخ مختبر إعادة القراءة بعد 429', 'JavaScript · rate_retry_lab.mjs · HTTP محلي')}
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold">اكشف الطلبات المقبولة وتلك التي لم تُرسل</summary>
+      <ul class="mt-2 grid gap-2 text-sm leading-7">
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>تعافٍ:</strong> GET عند 0، ثم رد 429 بعد 100 افتراضية مع تأخير 2s. القراءة الثانية عند 2100، و200 عند 2200 مع القائمة المحددة. لم نعتبر الرد الأول قائمة فارغة.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>لا وقت للمحاولة:</strong> تأخير 8s يتجاوز الميزانية. وحين تكون الميزانية 2100ms، انتظار 2s بعد الرد الأول يصل للحد نفسه بلا وقت متبقٍ لمحاولة جديدة. في الحالتين طلب واحد فقط.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>لا تأخير مدعوم:</strong> الترويسة مفقودة، أو تاريخ HTTP (صيغة موجودة بالمعيار لكنها خارج دعم هذه العينة)، أو 0.5، أو عدد ضخم غير آمن حسابيًا. نوقف إعادة القراءة التلقائية في هذه الحالات؛ لا نفسّرها كصفر أو نخفض المدة المفروضة من الخادم.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>صفر متكرر:</strong> ثلاث استجابات 429؛ تبدأ القراءات عند 0 و100 و200 افتراضيًا، ثم تتوقف المحاولات عند 300. لا توجد محاولة رابعة ولو بقي وقت.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>403:</strong> فشل مختلف عن حد الطلبات؛ لم نكرر القراءة. لا نفترض إذنًا جديدًا أو أن الانتظار يعالج الصلاحية.</li>
+      </ul>
+    </details>
+    <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/FRONTEND_API_INTEGRATION.md</code></bdi> وثّق قواعد الخدمة الفعلية، مدة التأخير، عدد المحاولات والمخرج النهائي، وافحص مهلة كل طلب والوقت المنقضي الفعلي بساعة رتيبة. استخدم سياسة انتظار محدودة متوافقة مع العقد، وتجنّب إعادة كتابة POST أو عمل مدفوع تلقائيًا. لا تلتف على حدود الخدمة أو تبدّل حسابات لتجاوزها. هذه استجابات محلية اصطناعية؛ لم نفحص مزود AI أو حصة/تكلفة فعلية أو تزامنًا أو انتظارًا حقيقيًا أو تواريخ HTTP أو تخزينًا. <a href="/learn/docker-container-workflow#docker-readiness-budget-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع مهلة المحاولة والميزانية الكلية في درس Docker</a> · <a href="https://www.rfc-editor.org/rfc/rfc6585.html#section-4" class="underline">مرجع 429</a> · <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-10.2.3" class="underline">مرجع Retry-After</a>.</p>
+    <!-- reader-example-return:api-rate-retry-proof -->
   </section>
 
   <div class="content-block mt-8" role="region" aria-labelledby="uncertain-write-title">
@@ -1390,7 +1499,7 @@ export const t15Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist'],
     diagramCount: 0,
     promptCount: 0,
-    codeSnippetCount: 8,
+    codeSnippetCount: 9,
     checklistCount: 7,
     readingTimeMinutes: calculateReadingTime(topic45FrontendApiHtml),
     htmlContent: topic45FrontendApiHtml,
