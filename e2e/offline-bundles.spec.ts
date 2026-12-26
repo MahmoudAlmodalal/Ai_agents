@@ -1064,13 +1064,12 @@ test.describe('production offline bundles', () => {
     const slug = 'screen-inventory';
     const route = `/learn/${slug}`;
     await page.goto(route);
-    const version = await page.locator('.learning-activities').getAttribute('data-offline-content-version');
-    expect(version).toBe('5');
     await waitForController(page);
     await saveCurrentTopic(page);
+    const expectedVersion = await assertFreshSavedRevision(page, slug);
     const bundle = await activeBundle(page, slug);
     expect(bundle?.manifest.complete).toBe(true);
-    expect(bundle?.payload.contentVersion).toBe(Number(version));
+    expect(bundle?.payload.contentVersion).toBe(expectedVersion);
     await page.close();
 
     await context.setOffline(true);
@@ -1093,7 +1092,7 @@ test.describe('production offline bundles', () => {
     await expect(reference).toContainText('دوّن ملاحظة، مش ميزة معتمدة');
     const template = fresh.locator('.code-container').filter({ has: fresh.getByRole('button', { name: 'نسخ نموذج Screen Inventory', exact: true }) });
     await expect(template.locator('pre code')).toContainText('[غير محسوم حتى يُعتمد]');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', version!);
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', String(expectedVersion));
     const lab = fresh.getByRole('region', { name: 'مختبر محلي: هل جرد الشاشة يغطي الإجراء دون شروط مخترعة؟' });
     await expect(lab.locator('pre code')).toContainText('fields - required');
     await expect(lab.locator('pre code')).toContainText('photo-decision-unconfirmed');
@@ -2237,13 +2236,12 @@ test.describe('production offline bundles', () => {
     const slug = 'ux-blueprint';
     const route = `/learn/${slug}`;
     await page.goto(route);
-    const version = await page.locator('.learning-activities').getAttribute('data-offline-content-version');
-    expect(version).toBe('5');
     await waitForController(page);
     await saveCurrentTopic(page);
+    const expectedVersion = await assertFreshSavedRevision(page, slug);
     const bundle = await activeBundle(page, slug);
     expect(bundle?.manifest.complete).toBe(true);
-    expect(bundle?.payload.contentVersion).toBe(Number(version));
+    expect(bundle?.payload.contentVersion).toBe(expectedVersion);
     await page.close();
 
     await context.setOffline(true);
@@ -2256,7 +2254,7 @@ test.describe('production offline bundles', () => {
     await expect(example).toContainText('لا تعلّم المدة بأنها خاطئة');
     await expect(example).toContainText('لم تستطع التأكد من التسجيل');
     await expect(example).toContainText('لا يثبت وحده سلوك قارئ الشاشة');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', version!);
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', String(expectedVersion));
     const lab = fresh.getByRole('region', { name: 'مختبر محلي: صحّح الخطأ واحتفظ بالمسودة' });
     await expect(lab.locator('pre code')).toContainText('if (locked) return;');
     await expect(lab).toContainText('زر التحقق يحاكي نتيجة ما زالت مجهولة');
@@ -2930,6 +2928,12 @@ test.describe('production offline bundles', () => {
 
     await context.setOffline(true);
     await expect(recovery).toBeFocused();
+    // Even an empty verified library can search public catalog guidance.
+    // This native search input now precedes the guide in the tab order.
+    const emptySearch = page.getByRole('searchbox', { name: 'ابحث في الدروس المحفوظة' });
+    await expect(emptySearch).toBeVisible();
+    await page.keyboard.press('Tab');
+    await expect(emptySearch).toBeFocused();
     await page.keyboard.press('Tab');
     const guide = page.getByRole('link', { name: 'افتح دليل تجربة الدرس بدون نت', exact: true });
     await expect(guide).toBeFocused();
