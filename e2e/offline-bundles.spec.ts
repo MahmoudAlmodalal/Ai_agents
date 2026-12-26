@@ -2262,6 +2262,11 @@ test.describe('production offline bundles', () => {
     await expect(calendar.getByLabel('مخرجات عقد التاريخ المتوقعة')).toContainText('UTC date: 2027-01-01');
     await expect(calendar.locator('pre code')).toContainText('offset required');
     await expect(calendar).toContainText('قاعدة بيانات');
+    const wall = fresh.getByRole('region', { name: 'مختبر الموعد: نفس الساعة المحلية ممكن ما تكون موجودة أو تصير مرتين' });
+    await expect(wall.locator('pre code')).toContainText('if back == wall:');
+    await expect(wall.locator('pre code')).toContainText('Historical fixture only; scheduling, HTTP and storage NOT RUN');
+    await wall.locator('summary').press('Enter');
+    await expect(wall).toContainText('الاختيار معلّق حتى يحدد المستخدم المقصود');
   });
 
   test('the UX blueprint reopens the field versus service error example offline', async ({ page, context }) => {

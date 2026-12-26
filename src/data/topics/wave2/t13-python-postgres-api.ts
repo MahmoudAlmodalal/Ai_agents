@@ -1558,6 +1558,67 @@ day as instant: rejected</pre>
       <!-- reader-example-return:api-calendar-date-proof -->
     </section>
 
+    <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="api-local-wall-time-proof">
+      <h4 id="api-local-wall-time-proof" class="text-lg font-black">مختبر الموعد: نفس الساعة المحلية ممكن ما تكون موجودة أو تصير مرتين</h4>
+      <p class="mt-2 leading-7">في المثال السابق فرّقنا بين اليوم التقويمي واللحظة. هنا افترض حقلًا تدريبيًا لمعاينة موعد، يدخل المستخدم تاريخًا وساعة محلية ويختار منطقة زمنية بالاسم. حتى مع معرفة المنطقة، قد يكون هناك صفر أو لحظة واحدة أو لحظتان توافقان الوقت المحلي عند تبديل التوقيت. هذا ليس شرط موعد الاستلام في BorrowHub، ولا قاعدة مواعيد مشروعك.</p>
+      <div class="mt-3 grid gap-2 sm:grid-cols-2">
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>ساعة غير موجودة</strong><p class="mt-1 text-sm leading-7">في عينة تاريخية ثابتة لمنطقة <bdi dir="ltr">Europe/Berlin</bdi>، يوم <bdi dir="ltr">2025-03-30</bdi> الساعة <bdi dir="ltr">02:30</bdi> لا تقابل أي لحظة. اطلب ساعة صالحة بدل تحريك الموعد دون قرار.</p></div>
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>ساعة لها لحظتان</strong><p class="mt-1 text-sm leading-7">يوم <bdi dir="ltr">2025-10-26</bdi> الساعة <bdi dir="ltr">02:30</bdi> تقابل <bdi dir="ltr">00:30 UTC</bdi> أو <bdi dir="ltr">01:30 UTC</bdi>. اعرض الخيارين مع الإزاحة واطلب تحديد المقصود، ولا تختَر الأول تلقائيًا في هذا العقد التدريبي.</p></div>
+      </div>
+      <p class="mt-3 leading-7">انسخ الكود إلى ملف تدريبي <bdi dir="ltr"><code>wall_time_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python wall_time_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>، مع قاعدة مناطق IANA المتاحة لبيئة Python). جرّب <bdi dir="ltr"><code>fold=0</code></bdi> و<bdi dir="ltr"><code>fold=1</code></bdi>؛ إرفاق المنطقة بـ <code dir="ltr">replace</code> لا يفحص وجود الوقت. نحول المرشح إلى UTC ثم نعيده للمنطقة ونقارن الساعة المحلية الأصلية، ونزيل تكرار اللحظات في UTC لا بمقارنة الساعتين المحليتين. إذا لم تتوفر بيانات المنطقة فالتشغيل غير منفذ، مش نتيجة نجاح أو رفض موعد.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">Python · wall_time_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر الساعة المحلية">نسخ الكود</button></div>
+        <pre class="code-content"><code>from datetime import datetime, timezone
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+try:
+    zone = ZoneInfo("Europe/Berlin")
+except ZoneInfoNotFoundError:
+    raise SystemExit("NOT RUN: zone database unavailable")
+
+def possible_instants(wall):
+    assert wall.tzinfo is None
+    candidates = set()
+    for fold in (0, 1):
+        local = wall.replace(tzinfo=zone, fold=fold)
+        utc = local.astimezone(timezone.utc)
+        back = utc.astimezone(zone).replace(tzinfo=None)
+        if back == wall:
+            candidates.add(utc)
+    return [utc.isoformat() for utc in sorted(candidates)]
+
+cases = [
+    ("winter", "2025-01-15T10:00", ["2025-01-15T09:00:00+00:00"]),
+    ("spring before", "2025-03-30T01:30", ["2025-03-30T00:30:00+00:00"]),
+    ("spring gap", "2025-03-30T02:30", []),
+    ("spring after", "2025-03-30T03:30", ["2025-03-30T01:30:00+00:00"]),
+    ("autumn overlap", "2025-10-26T02:30",
+        ["2025-10-26T00:30:00+00:00", "2025-10-26T01:30:00+00:00"]),
+    ("autumn after", "2025-10-26T03:30", ["2025-10-26T02:30:00+00:00"]),
+]
+for label, text, expected in cases:
+    actual = possible_instants(datetime.fromisoformat(text))
+    assert actual == expected, (label, actual)
+    verdict = {0: "nonexistent", 1: "unique", 2: "ambiguous"}[len(actual)]
+    print(f"{label}: {verdict} {actual}")
+
+print("Historical fixture only; scheduling, HTTP and storage NOT RUN")</code></pre>
+      </div>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف عدد اللحظات المرشحة وقيمة كل لحظة</summary>
+        <ul class="list-disc ps-5 mt-2 space-y-2 text-sm leading-7">
+          <li><bdi dir="ltr">winter → 09:00 UTC</bdi>، وقبل تبديل الربيع <bdi dir="ltr">01:30 → 00:30 UTC</bdi>، وبعده <bdi dir="ltr">03:30 → 01:30 UTC</bdi>: مرشح واحد لكل حالة.</li>
+          <li><bdi dir="ltr">spring gap → []</bdi>: لا توجد لحظة صحيحة توافق المدخل؛ لا نُنشئ مسودة موعد.</li>
+          <li><bdi dir="ltr">autumn overlap → 00:30 UTC / 01:30 UTC</bdi>: لحظتان في نفس التاريخ، والاختيار معلّق حتى يحدد المستخدم المقصود.</li>
+          <li><bdi dir="ltr">autumn after → 02:30 UTC</bdi>: بعد التبديل، الساعة المحلية 03:30 تقابل لحظة واحدة.</li>
+        </ul>
+      </details>
+      <p class="mt-2 leading-7"><strong>جرّب تغييرًا مقصودًا:</strong> تجاهل شرط <bdi dir="ltr"><code>back == wall</code></bdi>؛ تفشل عينة الوقت غير الموجود. افحص <bdi dir="ltr"><code>fold=0</code></bdi> وحده؛ تفقد أحد مرشحي الخريف. لو خزّنت المرشحين بقائمة بدل مجموعة دون إزالة التكرار، تصبح الساعة العادية وكأنها ملتبسة.</p>
+      <p class="mt-2 leading-7"><strong>سجّل دليلك:</strong> في <bdi dir="ltr"><code>docs/API_CONTRACTS.md</code></bdi> وثّق معنى حقل الموعد، المنطقة المقصودة، معالجة الوقت غير الموجود والساعة المتكررة وكيف تؤكَّد الإزاحة واللحظة قبل أي حفظ. سجّل تاريخ العينة، مصدر/نسخة بيانات المنطقة إن عُرفت، المرشحين الفعليين وأي اختلاف. هذه عينات تاريخية محددة على Python فقط؛ لم نفحص قواعد سنة مستقبلية أو محلل إدخال كاملًا أو HTTP أو تخزينًا أو واجهة اختيار.</p>
+      <a href="#api-calendar-date-proof" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">ارجع لتمييز اليوم التقويمي عن اللحظة</a>
+      <!-- reader-example-return:api-local-wall-time-proof -->
+    </section>
+
     <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="api-file-byte-contract-proof">
       <h4 id="api-file-byte-contract-proof" class="text-lg font-black">مختبر: اسم ملف JSON مش دليل على محتواه</h4>
       <p class="mt-2 leading-7">افترض عقدًا تدريبيًا لمعاينة ملاحظة من ملف صغير (ليس متطلبًا في BorrowHub): اسم ينتهي بـ <code dir="ltr">.json</code> ونوع معلن <code dir="ltr">application/json</code> وحد 64 بايت فقط لتسهيل التجربة. المحتوى UTF-8 وكائن JSON بمفتاح note ونص غير فارغ. الاسم والنوع المعلن شروط أولية يرسلها العميل؛ حتى لو تطابقا تمامًا، لسه لازم نفحص البايتات الفعلية قبل إنشاء المعاينة.</p>
@@ -2110,7 +2171,7 @@ export const t13Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt', 'diagram'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 6,
+    codeSnippetCount: 7,
     checklistCount: 7,
     readingTimeMinutes: calculateReadingTime(topic40ApiArchitectureHtml),
     htmlContent: topic40ApiArchitectureHtml,
