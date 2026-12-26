@@ -2461,6 +2461,11 @@ test.describe('production offline bundles', () => {
     await expect(review.locator('pre code')).toContainText('git("show", ":docs/SRS.md")');
     await review.locator('summary').press('Enter');
     await expect(review).toContainText('لا يزال يقرأ النص المجهز القديم ويفشل');
+    const revert = fresh.getByRole('region', { name: 'مختبر Git: ألغي تعديلًا غير معتمد، كيف أحافظ على شغل الفريق اللي بعده؟' });
+    await expect(revert.locator('pre code')).toContainText('git("revert", "--no-edit", bad)');
+    await expect(revert.locator('pre code')).toContainText('Local revert only; push, deployment and product tests NOT RUN');
+    await revert.locator('summary').press('Enter');
+    await expect(revert).toContainText('لم نرجع كل الشجرة إلى الأصل');
 
     const readme = fresh.locator('article pre code').filter({ hasText: 'الفرع والوجهة التي شملها الفحص' });
     await expect(readme).toContainText('المرجع الذي راجعناه، أو لم يُفحص');

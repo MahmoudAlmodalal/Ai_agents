@@ -887,6 +887,93 @@ with TemporaryDirectory(prefix="conflict-review-training-") as folder:
           <!-- reader-example-return:github-conflict-review-proof -->
         </section>
 
+        <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="github-revert-scope-proof">
+          <h4 id="github-revert-scope-proof" class="text-lg font-black">مختبر Git: ألغي تعديلًا غير معتمد، كيف أحافظ على شغل الفريق اللي بعده؟</h4>
+          <p class="mt-2 leading-7">افترض تاريخًا تدريبيًا من ثلاث نسخ: الأصل قرر إشعارًا واحدًا، تعديل لاحق جعله إشعارين دون اعتماد، وبعده جاء قرار مستقل ومعتمد في PRD لتصفية الكتالوج. لو استعدنا نسخة الأصل كاملة هنرجع الإشعار الصحيح لكن هنفقد القرار اللاحق أيضًا. عند الحاجة لعكس تغيير محدد في تاريخ مشترك، <bdi dir="ltr"><code>git revert</code></bdi> ينشئ commit جديدًا بعكس التغيير بدل محو commits السابقة. إذا تغيّر نفس الموضع في نسخ لاحقة قد يحدث تعارض، فلا تعتمد التراجع الآلي من غير مراجعة.</p>
+          <p class="mt-2 leading-7">انسخ إلى ملف تدريبي <bdi dir="ltr"><code>revert_scope_lab.py</code></bdi> وشغّل بـ Python 3.11+ وGit 2.32+ دون <code dir="ltr">-O</code>. ينشئ مستودعًا جديدًا مستقلًا في مجلد مؤقت وبيئة Git معزولة وقالبًا فارغًا، ويعمل فقط على فرع <bdi dir="ltr">training-review</bdi>. لا ينفذ reset أو force push أو دمجًا ولا يقرأ مستودع مشروعك. المعرّفات والقرارات اصطناعية للتجربة وليست قواعد BorrowHub المعتمدة.</p>
+          <div class="code-container my-3" dir="ltr">
+            <div class="code-header"><span class="code-lang">Python / Git · revert_scope_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر عكس تغيير Git">نسخ الكود</button></div>
+            <pre class="code-content"><code>import os
+import subprocess
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+with TemporaryDirectory(prefix="revert-training-") as folder:
+    root = Path(folder)
+    home, template, repo = [root / n for n in ("home", "template", "repo")]
+    for directory in (home, template, repo):
+        directory.mkdir()
+    env = {
+        "PATH": os.environ["PATH"], "HOME": str(home),
+        "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_ALLOW_PROTOCOL": "file", "LC_ALL": "C",
+    }
+
+    def git(*args):
+        return subprocess.run(
+            ["git", *args], cwd=repo, env=env, capture_output=True,
+            text=True, check=True, timeout=15,
+        ).stdout.strip()
+
+    def write(name, text):
+        (repo / "docs" / name).write_text(text + chr(10), encoding="utf-8")
+
+    def commit(message):
+        git("add", "docs")
+        git("commit", "-m", message)
+        return git("rev-parse", "HEAD")
+
+    def stored(revision, name):
+        return git("show", revision + ":docs/" + name)
+
+    git("init", "--template=" + str(template), "--initial-branch=training-review")
+    git("config", "--local", "user.name", "Training Learner")
+    git("config", "--local", "user.email", "learner@example.invalid")
+    git("config", "--local", "core.autocrlf", "false")
+    (repo / "docs").mkdir()
+
+    write("SRS.md", "Reminder count: 1")
+    write("PRD.md", "Catalog filter: unresolved")
+    base = commit("Synthetic baseline")
+    write("SRS.md", "Reminder count: 2")
+    bad = commit("Unapproved reminder change")
+    write("PRD.md", "Catalog filter: approved")
+    later = commit("Independent approved catalog decision")
+    assert stored(later, "SRS.md") == "Reminder count: 2"
+    assert stored(later, "PRD.md") == "Catalog filter: approved"
+    assert stored(base, "PRD.md") == "Catalog filter: unresolved"
+    print("before: reminder=2 catalog=approved; old snapshot catalog=unresolved")
+
+    git("revert", "--no-edit", bad)
+    head = git("rev-parse", "HEAD")
+    assert stored(head, "SRS.md") == "Reminder count: 1", "SRS not restored"
+    assert stored(head, "PRD.md") == "Catalog filter: approved", "later decision lost"
+    changed = git("diff", "--name-only", later, head).splitlines()
+    assert changed == ["docs/SRS.md"], ("changed", changed)
+    assert git("rev-parse", "HEAD^") == later
+    git("merge-base", "--is-ancestor", bad, head)
+    assert stored(bad, "SRS.md") == "Reminder count: 2"
+    assert git("rev-list", "--count", "HEAD") == "4"
+    assert git("status", "--porcelain") == ""
+    assert git("remote") == ""
+    print("after: reminder=1 catalog=approved; changed=docs/SRS.md")
+    print("history: 4 commits; bad commit still reachable; parent=previous HEAD")
+    print("Local revert only; push, deployment and product tests NOT RUN")</code></pre>
+          </div>
+          <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+            <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف التغيير والتاريخ بعد عكسه</summary>
+            <ul class="mt-2 list-disc ps-5 space-y-2 text-sm leading-7">
+              <li>قبل العكس: <bdi dir="ltr">reminder=2 catalog=approved</bdi>. النسخة الأصلية وحدها فيها <bdi dir="ltr">catalog=unresolved</bdi>.</li>
+              <li>بعد العكس: <bdi dir="ltr">reminder=1 catalog=approved</bdi>، وفرق آخر نسختين هو <bdi dir="ltr">docs/SRS.md</bdi> فقط. لم نرجع كل الشجرة إلى الأصل.</li>
+              <li>أصبح التاريخ أربع نسخ؛ أب النسخة الأخيرة هو رأس الفرع السابق، والـcommit غير المعتمد ما زال في التاريخ ويحتوي نص إشعارين. عكس التغيير ليس حذفًا للتاريخ ولا طريقة لإزالة سر سبق تسجيله.</li>
+            </ul>
+          </details>
+          <p class="mt-3 leading-7"><strong>جرّب تغييرًا مقصودًا في المستودع التدريبي فقط:</strong> اختر معرّف commit القرار اللاحق بدل التغيير غير المعتمد؛ سيفشل فحص SRS. قارن قيمة PRD في الأصل مع نسخته بعد العكس؛ استعادة كل الملفات من الأصل كانت ستفقد القرار المستقل. في مشروعك سجّل معرّف التغيير المراد عكسه وسبب القرار والملفات التي يجب ألا تتغير، راجع فرق commit الجديد ونتيجة الاختبارات، واطلب المراجعة قبل دمجه أو رفعه إلى هدف آخر. لا تستخدم التراجع وسيلة لمسح أسرار مسرّبة؛ يلزم التعامل مع حادث السر وما بقي في التاريخ بشكل منفصل وفق الصلاحيات.</p>
+          <p class="mt-2 leading-7">التجربة تنفذ revert محليًا حقيقيًا في مستودع اصطناعي فقط؛ لا تثبت مراجعة GitHub أو التراجع عن نشر أو تغيير قاعدة بيانات أو نجاح اختبار المنتج.</p>
+          <a href="#github-conflict-review-proof" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">راجع فحص القرار عند تعارض النص</a>
+          <!-- reader-example-return:github-revert-scope-proof -->
+        </section>
+
         <!-- Supplemental Review Prompt -->
         <section class="supplemental-content">
           <span class="supplemental-label">برومبت مراجعة هندسية — مراجعة Pull Request للوثائق</span>
@@ -989,7 +1076,7 @@ export const topic06GitHub: TopicItem = {
   contentTypes: ['code', 'checklist', 'prompt'],
   diagramCount: 0,
   promptCount: 1,
-  codeSnippetCount: 9,
+  codeSnippetCount: 10,
   checklistCount: 5,
   readingTimeMinutes: calculateReadingTime(topic06GitHubHtml),
   htmlContent: topic06GitHubHtml,
