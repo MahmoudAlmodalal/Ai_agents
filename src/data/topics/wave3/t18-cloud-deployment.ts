@@ -557,6 +557,99 @@ for label, ddl, closed, expected in cases:
     <!-- reader-example-return:backend-schema-readiness-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="backend-replica-readback-proof">
+    <h4 id="backend-replica-readback-proof" class="text-lg font-black">مختبر: كل الطلبات رجعت 200، هل كل نسخ الخدمة تحدّثت؟</h4>
+    <p class="mt-2 leading-7">نفترض نشرًا تدريبيًا لخدمة هدفها الإصدار r2، وقائمة تشغيل معروفة مسبقًا تضم A وB وC. الأسماء رموز مصطنعة لنسخ الخدمة وليست عنوان شبكة حقيقيًا. ممكن أن يذهب أكثر من طلب لنفس النسخة (ارتباط جلسة أو توزيع حركة مرور)، فيرجع 200 من الإصدار الجديد ثلاث مرات بينما ما زلنا نجهل حالة النسختين الأخريين.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>ثلاث استجابات ناجحة</strong><p><bdi dir="ltr">A/r2 · A/r2 · A/r2</bdi>. العدد 3 طلبات، مش 3 نسخ من الخدمة. B وC غير مفحوستين في هذه الجولة.</p></div>
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>توزيع مُعرّف في العينة</strong><p><bdi dir="ltr">A/r2 · B/r1 · C/503</bdi>. B مختلفة عن الهدف، وC أرجعت خطأ بلا هوية إصدار؛ لا نخترع لها r1 أو r2. فحصنا هذه الطلبات، ولم نثبت اكتمال النشر.</p></div>
+    </div>
+    <p class="mt-3 leading-7">انسخ المثال إلى <bdi dir="ltr"><code>replica_readback_lab.mjs</code></bdi> وشغّله بـ <bdi dir="ltr"><code>node replica_readback_lab.mjs</code></bdi> (Node.js 22+). يشغّل خادم HTTP واحدًا على <bdi dir="ltr">127.0.0.1</bdi> بمنفذ يختاره النظام، ويمثّل النسخ الثلاث بقيم ثابتة في الذاكرة. كل الطلبات لنفس المسار المحلي ولها مهلة؛ لا تتصل بأي مزود أو خدمة إنتاجية. تُقارن كل استجابة فعلية بقائمة النسخ والنتائج المحددة مسبقًا.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Node.js · replica_readback_lab.mjs · local HTTP</span><button class="copy-btn" type="button" aria-label="نسخ مختبر هوية نسخ الخدمة">نسخ الكود</button></div>
+      <pre class="code-content"><code>import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { once } from "node:events";
+
+// Fictional roster and routing inside ONE local HTTP server.
+const roster = ["A", "B", "C"];
+const target = "r2";
+const revisions = new Map([["A", "r2"], ["B", "r1"], ["C", null]]);
+let sticky = true;
+let index = 0;
+
+const server = createServer((request, response) =&gt; {
+  if (request.method !== "GET" || request.url !== "/version") {
+    response.writeHead(404).end();
+    return;
+  }
+  const replica = sticky ? "A" : roster[index++ % roster.length];
+  const revision = revisions.get(replica);
+  response.writeHead(revision === null ? 503 : 200, {
+    "Content-Type": "application/json",
+    "Cache-Control": "no-store",
+  });
+  response.end(JSON.stringify({ replica, revision }));
+});
+server.listen(0, "127.0.0.1");
+await once(server, "listening");
+const url = "http://127.0.0.1:" + server.address().port + "/version";
+
+async function inspect(label, expectedRows, expectedCounts) {
+  const rows = [];
+  for (let i = 0; i &lt; 3; i++) {
+    const response = await fetch(url, { signal: AbortSignal.timeout(5000) });
+    const body = await response.json();
+    rows.push([body.replica, response.status, body.revision]);
+  }
+  assert.deepEqual(rows, expectedRows);
+  const matches = roster.filter(id =&gt; rows.some(r =&gt; r[0] === id &amp;&amp;
+    r[1] === 200 &amp;&amp; r[2] === target));
+  const old = roster.filter(id =&gt; rows.some(r =&gt; r[0] === id &amp;&amp;
+    r[1] === 200 &amp;&amp; typeof r[2] === "string" &amp;&amp; r[2] !== target));
+  const unknown = roster.filter(id =&gt; !matches.includes(id) &amp;&amp; !old.includes(id));
+  assert.deepEqual([matches, old, unknown], expectedCounts);
+  console.log(label + ": " + rows.map(r =&gt; r.map(cell =&gt; cell ?? "unknown").join("/")).join(", "));
+  console.log("200 responses=" + rows.filter(r =&gt; r[1] === 200).length +
+    " | matching=" + matches.join(",") + " | old=" + old.join(",") +
+    " | unknown=" + unknown.join(","));
+}
+try {
+  await inspect("sticky", [
+    ["A", 200, "r2"], ["A", 200, "r2"], ["A", 200, "r2"]
+  ], [["A"], [], ["B", "C"]]);
+
+  sticky = false;
+  await inspect("routed", [
+    ["A", 200, "r2"], ["B", 200, "r1"], ["C", 503, null]
+  ], [["A"], ["B"], ["C"]]);
+
+  // Synthetic rollout completion; this does not deploy a real replica.
+  revisions.set("B", "r2");
+  revisions.set("C", "r2");
+  await inspect("after fixture update", [
+    ["A", 200, "r2"], ["B", 200, "r2"], ["C", 200, "r2"]
+  ], [["A", "B", "C"], [], []]);
+} finally {
+  await new Promise((resolve, reject) =&gt; {
+    server.close(error =&gt; error ? reject(error) : resolve());
+  });
+}</code></pre>
+    </div>
+    <details class="mt-3 -mx-1 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:mx-0 sm:p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتيجة الطلبات وهويات النسخ المعروفة</summary>
+      <pre dir="ltr" class="overflow-x-auto whitespace-pre-wrap break-words text-left text-sm leading-6" aria-label="مخرجات هوية نسخ الخدمة المتوقعة">sticky: A/200/r2, A/200/r2, A/200/r2
+200 responses=3 | matching=A | old= | unknown=B,C
+routed: A/200/r2, B/200/r1, C/503/unknown
+200 responses=2 | matching=A | old=B | unknown=C
+after fixture update: A/200/r2, B/200/r2, C/200/r2
+200 responses=3 | matching=A,B,C | old= | unknown=</pre>
+      <p class="mt-2 leading-7">بعد تغيير بيانات العينة فقط، رأينا r2 من A وB وC. التغطية هنا تستند إلى قائمة ثابتة معروفة ومطابقة الردود، وليس إلى تكرار 200. لم ننشر ثلاث عمليات حقيقية. إذا ظهرت هويتان متعارضتان لنفس النسخة أثناء الفحص الفعلي، احتفظ بالمشاهدتين ولا تخفِ القديمة تحت أحدث رد.</p>
+    </details>
+    <p class="mt-3 leading-7">في تقرير مشروعك، اربط هدف النشر (commit/build أو معرّف نسخة موثوق) بسجل تشغيل مأذون ومعلومات توزيع الحركة، وافصل النسخ المطابقة والمختلفة والغير مؤكدة. إذا لم تتوفر قائمة النسخ من مصدر موثوق فلا تدّع تغطيتها كلها. اجعل فحص الهوية في بيئة اختبار أو تشخيص معتمد دون كشف معلومات تشغيل حساسة للعموم؛ افحص الرحلة والمخطط والصلاحيات مستقلًا. المثال HTTP محلي داخل عملية واحدة ولا يثبت موازن حمل أو جلسات أو CDN أو نشرًا حقيقيًا أو تحقق قاعدة البيانات. <a href="#compatible-column-rename" class="inline-flex min-h-[44px] items-center font-bold underline">راجع توافق المخطط خلال وجود نسختين من التطبيق</a>.</p>
+    <!-- reader-example-return:backend-replica-readback-proof -->
+  </section>
+
   <section id="compatible-column-rename" aria-labelledby="compatible-column-rename-title" class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5">
     <h3 id="compatible-column-rename-title" class="text-lg font-black text-[var(--text-main)]">مثال: غيّر اسم العمود من غير ما تكسر النسخة القديمة</h3>
     <p class="mt-2 text-sm leading-7 text-[var(--text-muted)]">سيناريو BorrowHub توضيحي على بيانات اختبار. النسخة القديمة تقرأ وتكتب <code dir="ltr">pickup_note</code>، ونريد أن يصبح الاسم <code dir="ltr">handover_note</code>. تغيير الاسم مباشرة يترك الطلبات التي ما زالت تصل إلى النسخة القديمة تبحث عن عمود غير موجود.</p>
@@ -725,7 +818,7 @@ export const t18Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist'],
     diagramCount: 0,
     promptCount: 0,
-    codeSnippetCount: 4,
+    codeSnippetCount: 5,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic54BackendDeploymentHtml),
     htmlContent: topic54BackendDeploymentHtml,
