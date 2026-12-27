@@ -33,3 +33,25 @@ test('editable project documents download the exact preview and survive cancelle
   await docs.getByRole('button', { name: 'إعادة توليد المسودة' }).first().click();
   await expect(docs.getByLabel('نص PRD.md')).toHaveValue('تعديل خاص\n& كيف؟');
 });
+
+test('story, screen and runbook keep references and warn on deletion', async ({ page }) => {
+  const docs = await create(page);
+  await docs.getByLabel('المتطلب', { exact: true }).fill('إنشاء واجب');
+  await docs.getByLabel('اسم الشاشة').fill('قائمة الواجبات');
+  await docs.getByLabel('دور المستخدم').fill('طالب');
+  await docs.getByLabel('الهدف').fill('إضافة واجب');
+  await docs.getByLabel('الفائدة').fill('متابعة الدروس');
+  await docs.getByLabel('شرط القبول').fill('ظهور الواجب\nمرة واحدة');
+  await docs.getByLabel('حالة الرفض').fill('لا تقبل الاسم الفارغ');
+  for (const name of ['STORIES.md', 'SCREENS.md', 'README.md']) {
+    await docs.locator('summary').filter({ hasText: name }).click();
+    const file = page.waitForEvent('download');
+    await docs.getByRole('link', { name: 'تنزيل ' + name }).click();
+    const text = await readFile(await (await file).path(), 'utf8');
+    expect(text).toBe(await docs.getByLabel('نص ' + name).inputValue());
+    expect(text).toContain('FR-001');
+    expect(text).toContain('UI-001');
+  }
+  await docs.getByLabel('المتطلب', { exact: true }).clear();
+  await expect(docs.getByRole('alert').first()).toContainText('مرجع المتطلب معطّل');
+});

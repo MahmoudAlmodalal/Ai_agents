@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { documentWarnings, generators, requirementFields } from '@/src/lib/workspace/documents';
+import { documentWarnings, generators, requirementFields, runChoices } from '@/src/lib/workspace/documents';
 import type { ProjectV1 } from '@/src/lib/workspace/schema';
 import styles from './projects.module.css';
 
@@ -37,6 +37,14 @@ export function Documents({ project, save }: Props) {
               onChange={e => { setInputs({ ...inputs, [key]: e.target.value }); setNotice(''); }}/>
           </label>)}
         </div>
+        <label>أمر التشغيل المؤكّد من ملفات المشروع
+          <select dir="ltr" value={pending.decisions.run ?? ''}
+            onChange={e => { setInputs({ ...inputs, run: e.target.value }); setNotice(''); }}>
+            <option dir="rtl" value="">غير محدد</option>
+            {runChoices.map(command => <option key={command}>{command}</option>)}
+          </select>
+        </label>
+        <p>أضف المسودات التي تريدها ثم احفظها. راجع المتطلب <bdi dir="ltr">FR-001</bdi> والشاشة <bdi dir="ltr">UI-001</bdi> قبل مشاركة القصة.</p>
         {Object.entries(generators).map(([key, generate]) => {
           const doc = pending.documents[key];
           const generated = generate(pending);

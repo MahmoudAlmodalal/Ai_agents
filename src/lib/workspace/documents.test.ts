@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { documentWarnings, generatePRD, generateSRS } from './documents';
+import { documentWarnings, generators, generatePRD, generateSRS } from './documents';
 import { newProject } from './store';
 
 test('empty fields stay explicit, Arabic and Markdown symbols stay text', () => {
@@ -25,4 +25,34 @@ test('only changed inputs trigger review and never overwrite the edit', () => {
   p.launch.idea = 'فكرة أخرى';
   assert.match(documentWarnings(p, 'PRD')[0], /راجع/);
   assert.equal(p.documents.PRD.edited, 'تعديلي');
+});
+
+
+test('linked homework story, screens and runbook distinguish acceptance from observation', () => {
+  const p = newProject('واجباتي', 'قائمة', 'static');
+  p.decisions = {
+    role: 'طالب', goal: 'إضافة واجب', benefit: 'تنظيم وقتي',
+    requirement: 'أدخل اسمًا', accept: 'أضف واجبًا\nثم راجع القائمة',
+    reject: 'ارفض الاسم الفارغ', screen: 'قائمة الواجبات', run: 'TOKEN=private npm start',
+  };
+  p.launch.note = 'private observation';
+  for (const key of ['STORIES', 'SCREENS', 'README'] as const) {
+    const text = generators[key](p);
+    assert.match(text, /FR-001/);
+    assert.match(text, /UI-001/);
+    assert.doesNotMatch(text, /private/);
+    assert.deepEqual(documentWarnings(p, key), []);
+    if (key !== 'README') {
+      assert.match(text, /ارفض الاسم الفارغ/);
+      assert.match(text, /أضف واجبًا\n> ثم راجع القائمة/);
+    }
+  }
+  assert.match(generators.README(p), /غير محدد/);
+  p.decisions.run = 'npm start';
+  assert.match(generators.README(p), /```sh\nnpm start/);
+  p.documents.SRS = { generated: generateSRS(p), sourceRevision: 1, edited: 'حُذف المتطلب' };
+  assert.match(documentWarnings(p, 'STORIES')[0], /مرجع المتطلب/);
+  delete p.documents.SRS;
+  p.decisions.screen = '';
+  assert.match(documentWarnings(p, 'STORIES')[0], /مرجع الشاشة/);
 });
