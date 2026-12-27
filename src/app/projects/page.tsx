@@ -8,6 +8,7 @@ import {hostingLabels,PROJECT_LIMIT} from '@/src/lib/launchGuide';
 import {LegacyImport} from './LegacyImport';
 import {Documents} from "./Documents";
 import {Tasks} from "./Tasks";
+import {Restore} from "./Restore";
 import {Exports} from "./Exports";
 import {Blueprints} from "./Blueprints";
 import styles from './projects.module.css';
@@ -89,6 +90,7 @@ export default function Projects(){
       <button onClick={()=>create({...unsaved,id:crypto.randomUUID()})}>حفظ نسخة مستقلة</button>
     </section>}
     <LegacyImport key={String(persistent)} store={store} refresh={reload}/>
+    <Restore key={"restore"+persistent} store={store} refresh={reload}/>
     <Blueprints create={create}/>
     <div className={styles.grid}>
       <section><h2>مشروع جديد</h2>

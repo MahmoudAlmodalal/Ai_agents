@@ -87,14 +87,15 @@ export class ProjectStore {
       return ok(p);
     });
   }
-  save(p:ProjectV1,expectedRevision:number){
+  save(p:ProjectV1,expectedRevision:number,restore=false){
     return this.run<ProjectV1>(async a=>{
       const current:ProjectV1=await a.read('projects',p.id);
       if(current!==undefined && !parseProject(current).ok)return {status:'invalid'};
       if(!current || current.revision!==expectedRevision || await a.read('meta','archived:'+p.id))return {status:'conflict'};
-      const next={...p,createdAt:current.createdAt,updatedAt:new Date().toISOString(),revision:expectedRevision+1};
+      const next={...p,createdAt:current.createdAt,updatedAt:new Date().toISOString(),revision:Math.max(expectedRevision,restore?p.revision:0)+1};
       if(!parseProject(next).ok)return {status:'invalid'};
       a.write('projects',p.id,next);
+      if(restore)a.write("meta","active",p.id);
       return ok(next);
     });
   }

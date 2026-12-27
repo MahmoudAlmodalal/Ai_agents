@@ -27,3 +27,16 @@ test('only selected Markdown enters a shared ZIP, private backup retains the who
   assert.deepEqual(files,{'PRD.md':'محتوى عربي','manifest.json':'{"version":1,"files":["PRD.md"]}'});
   assert.doesNotMatch(bytes.toString(),/PRIVATE|admin/);
 });
+
+import {maxBytes,readBackup} from './transfer';
+test('reject malformed backups before persistence, including unknown fields, formats and versions',async()=>{
+  const p=newProject('أ','ب','server');
+  const valid=backup(p);
+  assert.deepEqual(await readBackup(new Blob([valid])),p);
+  for(const invalid of ['',new Uint8Array(maxBytes+1),'PK','ملخص','{}',
+    valid.replace('"schemaVersion":1','"schemaVersion":2'),
+    valid.replace('"project":','"other":1,"project":'),
+    valid.replace('"documents":{}','"documents":{"evil":1}')]){
+    await assert.rejects(()=>readBackup(new Blob([invalid])));
+  }
+});

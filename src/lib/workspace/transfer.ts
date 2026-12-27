@@ -1,4 +1,4 @@
-import {documentKeys,parseProject,type DocumentKey,type ProjectV1} from './schema';
+import {isRecord,utc,documentKeys,parseProject,type DocumentKey,type ProjectV1} from './schema';
 import {documentWarnings} from './documents';
 import {createStoredZip} from '../zipArchive';
 
@@ -34,4 +34,16 @@ export function downloadFile(filename:string,blob:Blob){
     link.download=filename;
     link.click();
   }finally{setTimeout(()=>URL.revokeObjectURL(url),1000);}
+}
+
+export async function readBackup(file:Blob):Promise<ProjectV1>{
+  if(!file.size||file.size>maxBytes)throw Error('اختر ملفًا غير فارغ لا يتجاوز 5 ميبيبايت.');
+  let envelope:unknown;
+  try{
+    envelope=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer()));
+  }catch{throw Error('اختر نسخة JSON الخاصة، لا حزمة الوثائق أو الملخّص النصي.');}
+  if(!isRecord(envelope)||Object.keys(envelope).length!==2||!utc(envelope.exportedAt))throw Error('اختر ملف مشروع خاصًا يتضمن وقت التصدير والمشروع فقط.');
+  const parsed=parseProject(envelope.project);
+  if(parsed.ok===false)throw Error(parsed.reason+' ('+parsed.path+')');
+  return parsed.value;
 }
