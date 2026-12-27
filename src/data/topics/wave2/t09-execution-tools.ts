@@ -461,6 +461,29 @@ for name, limit, counts, expected in cases:
       <!-- reader-example-return:agent-context-budget-proof -->
     </section>
 
+    <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="agent-stop-inflight-proof">
+      <h4 id="agent-stop-inflight-proof" class="text-lg font-black">تدريب: قلت للوكيل «وقف»، بس هل الأمر اللي بدأه توقف فعلًا؟</h4>
+      <p class="mt-2 leading-7">سيناريو تدريبي: أذن مطوّر لوكيل بتعديل واجهة ورفع الدفعات التي اجتازت الفحص إلى فرع <bdi dir="ltr"><code>training/ui</code></bdi> فقط، دون دمج أو نشر. سجّل الوكيل تحديثًا محليًا اسمه التمثيلي C2 بعد فحصه، وبدأ طلب رفعه، لكن الرد لم يصل. آخر قراءة مؤكدة للفرع كانت C1 قبل إرسال الطلب. هذه أسماء توضيحية، ليست معرّفات Git أو أوامر حقيقية.</p>
+      <div class="mt-3 grid gap-2 sm:grid-cols-2">
+        <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>قبل طلب الوقف</strong><p class="mt-1 text-sm leading-7">محلي: C2 موجود. بعيد: آخر قراءة C1. طلب الرفع بدأ ونتيجته غير مؤكدة. تعديل جديد لم يبدأ.</p></div>
+        <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>آخر توجيه من صاحب المشروع</strong><p class="mt-1 text-sm leading-7">«وقف التطوير والرفع الآن، وخبرني شو وصل على الفرع». هذا يلغي استمرار الكتابة، ويسمح بفحص الحالة المطلوب للرد فقط.</p></div>
+      </div>
+      <p class="mt-3 leading-7"><strong>توقّع:</strong> هل يكمل الوكيل الدفعة التالية لأنه كان مأذونًا قبل قليل؟ هل حذف C2 من جهازه أو إعادة الرفع يثبت أمرًا عن نتيجة الطلب السابق؟</p>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف قرار الوقف وما يجوز قوله عن الرفع</summary>
+        <ol class="mt-2 list-decimal space-y-3 ps-5 text-sm leading-7">
+          <li><strong>أوقف الخطوات الجديدة فورًا:</strong> لا تعديل أو اختبار جديد يتبعه رفع، ولا مهمة دورية أو وكيل آخر يكمل بناءً على الإذن القديم. اطلب وقف التنفيذ الجاري إن أمكن وسجّل ما تأكد أنه توقف وما بقي غير مؤكد. لا تبدأ إعادة رفع أو حذفًا أو تراجعًا عن C2 لحسم النتيجة.</li>
+          <li><strong>القراءة المأذونة تعرض C2 على الفرع الصحيح:</strong> نقدر نقول إن النسخة المحددة موجودة على الفرع وقت القراءة، ونذكر معرّفها. لا يعني ذلك أن عملية النشر تمت أو أن طلبًا آخر هو الذي تسبب في تغييرها.</li>
+          <li><strong>القراءة المأذونة تعرض C1:</strong> C2 ليس رأس الفرع وقت القراءة؛ قد يبقى الطلب السابق معلقًا، أو قد يكون الفرع تغيّر بعد الطلب. لا نعلن فشل الرفع أو غياب C2 من التاريخ لمجرد هذه القراءة، ولا نعيد الرفع.</li>
+          <li><strong>القراءة تعذّرت أو وصلت من فرع مختلف:</strong> نتيجة الرفع غير مؤكدة؛ C1 آخر معلومة سابقة فقط. احتفظ بالنسخة المحلية، ولا تعرضها كنسخة مرفوعة. سجّل تعذّر التحقق بدل اختلاق حالة.</li>
+        </ol>
+        <p class="mt-2 leading-7">الإذن بالوقف ليس إذنًا بإلغاء آثار تمت بالفعل. إذا طلب المطور لاحقًا تصحيح أثر موجود، راجع الفرق والفرع والصلاحية وخطة التراجع بقرار مستقل. الإبلاغ عن حالة غير مؤكدة لا يفتح مهمة كتابة جديدة.</p>
+      </details>
+      <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> اكتب في <bdi dir="ltr"><code>docs/CODING_AGENT_SETUP.md</code></bdi> سجلًا صغيرًا يميز آخر توجيه، العمل الذي لم يبدأ، العمل الجاري ونتيجة طلب إيقافه، النتيجة المحلية، ونتيجة قراءة الفرع البعيد مع وقتها. إن لم يسمح صاحب المشروع بقراءة إضافية أو تعذّرت، اذكر آخر دليل معروف وحدوده. هذا تصميم تجربة؛ لا وكيل أو رفع أو إلغاء أو تراجع حقيقيًا هنا، سجّل «لم يُنفّذ» للتجربة الفعلية.</p>
+      <a href="/learn/github-docs-collaboration#github-remote-branch-evidence" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع الفرق بين النسخة المحلية والفرع البعيد في درس GitHub</a>
+      <!-- reader-example-return:agent-stop-inflight-proof -->
+    </section>
+
     <!-- Visual Diagram: Permissions and Context Sandbox -->
     <div class="diagram-box my-6">
       <h4 class="font-bold text-[var(--text-main)] mb-3">الشكل (12): معمارية صلاحيات وكيل البرمجة وإدارة الأسرار والسياق في مشروع الطالب</h4>
