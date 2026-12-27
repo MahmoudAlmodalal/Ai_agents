@@ -402,3 +402,28 @@ button {
   .site-header-sub .catalog-desktop-search > form { flex: 1 1 min(14rem, 100%); min-width: min(14rem, 100%); }
   .site-header-sub .catalog-desktop-search > a { max-width: 100%; flex-wrap: wrap; overflow-wrap: anywhere; }
 }
+/* Card actions must not consume the entire row and hide lesson metadata.
+   Only the text-only subtitle and summary retain their intentional previews. */
+#topics { min-width: 0; }
+#topics > div { min-width: 0; }
+.topic-card { min-width: 0; overflow-wrap: anywhere; }
+.topic-card :is(bdi, code, .break-words) { overflow-wrap: anywhere; }
+.topic-card .topic-card-header { flex-wrap: wrap; align-items: flex-start; }
+.topic-card .topic-card-identity { flex: 1 1 min(12rem, 100%); min-width: 0; max-width: 100%; align-items: flex-start; }
+.topic-card .topic-card-metadata { flex: 1 1 auto; min-width: 0; max-width: 100%; }
+.topic-card .topic-card-stage,
+.topic-card .topic-card-category { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+.topic-card .topic-card-detail { flex-wrap: wrap; overflow: visible; white-space: normal; }
+.topic-card .topic-card-category { min-width: 0; max-width: 100%; }
+.topic-card .topic-card-reading-time { max-width: 100%; flex-wrap: wrap; }
+.topic-card .topic-card-actions { flex-wrap: wrap; max-width: 100%; }
+.topic-card .flex > :is(div, p, h3, span, a):not(.shrink-0) { min-width: 0; max-width: 100%; }
+.topic-card :is(a, button) { max-width: 100%; }
+.topic-card :is(a, button):is(.flex, .inline-flex) { flex-wrap: wrap; }
+.topic-card :is(a, button) > :is(span, bdi) { min-width: 0; }
+.topic-card :is(a, button) > svg { flex-shrink: 0; }
+@media (max-width: 639.98px) {
+  .topic-card.p-4 { padding-inline: min(1rem, 5%); }
+  .topic-card .p-2, .topic-card .px-2 { padding-inline: min(.5rem, 6%); }
+  .topic-card .px-3 { padding-inline: min(.75rem, 6%); }
+}

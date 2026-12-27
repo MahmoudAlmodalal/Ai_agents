@@ -41,20 +41,20 @@ export const TopicCard: React.FC<TopicCardProps> = ({
     <article className="topic-card group flex flex-col justify-between bg-[var(--bg-surface)] border border-[var(--border-color)] hover:border-[var(--brand-primary)] rounded-2xl p-4 sm:p-5 transition-[border-color,box-shadow] duration-200 ease-out shadow-xs hover:shadow-lg relative">
       {/* Top Header Row */}
       <div>
-        <div className="flex items-center justify-between gap-2 mb-2.5">
+        <div className="topic-card-header flex items-center justify-between gap-2 mb-2.5">
           {/* Badge & Stage Info */}
-          <div className="flex items-center gap-2.5 min-w-0">
+          <div className="topic-card-identity flex items-center gap-2.5 min-w-0">
             <span className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-blue-600 dark:bg-blue-800 text-white font-mono font-bold text-xs sm:text-sm flex items-center justify-center shrink-0 shadow-2xs select-none">
               {topic.number}
             </span>
-            <div className="min-w-0">
-              <span className="text-xs font-bold text-[var(--brand-primary)] block truncate">
+            <div className="topic-card-metadata min-w-0">
+              <span className="topic-card-stage text-xs font-bold text-[var(--brand-primary)] block">
                 <BidiText text={topic.stageTag} />
               </span>
-              <div className="flex items-center gap-1.5 text-xs text-[var(--text-muted)] truncate">
-                <span className="truncate"><BidiText text={topic.categoryName} /></span>
+              <div className="topic-card-detail flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
+                <span className="topic-card-category"><BidiText text={topic.categoryName} /></span>
                 <span aria-hidden="true" className="opacity-40 shrink-0">·</span>
-                <span className="inline-flex items-center gap-0.5 text-slate-700 dark:text-slate-300 font-medium shrink-0" title={`وقت القراءة التقديري: ${formatReadingTime(topic.readingTimeMinutes)}`}>
+                <span className="topic-card-reading-time inline-flex items-center gap-0.5 text-slate-700 dark:text-slate-300 font-medium shrink-0" title={`وقت القراءة التقديري: ${formatReadingTime(topic.readingTimeMinutes)}`}>
                   <Clock className="w-3 h-3" />
                   <span>{formatReadingTime(topic.readingTimeMinutes)}</span>
                 </span>
