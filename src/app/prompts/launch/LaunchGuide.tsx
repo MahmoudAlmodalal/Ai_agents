@@ -96,7 +96,7 @@ export function LaunchGuide() {
   }, [index]);
 
   return (
-    <div dir="rtl" className={styles.shell}>
+    <div dir="rtl" className={styles.shell + " studio-launch"}>
       <Link href="/prompts" className={styles.link}>مكتبة البرومبتات</Link>
       <header className={styles.hero}>
         <div>
@@ -111,6 +111,17 @@ export function LaunchGuide() {
           <a href="#launch-save" className={styles.link}><Save size={18} aria-hidden />خيارات حفظ التقدّم</a>
         </div>
       </header>
+      <ol className="studio-phases" aria-label="مراحل بناء المشروع">
+        {phases.map((phase, i) => {
+          const start = steps.findIndex(item => item.phase === phase);
+          const length = steps.filter(item => item.phase === phase).length;
+          const passed = index >= start + length;
+          return <li key={phase} data-complete={passed} aria-current={!passed && index >= start ? 'step' : undefined}>
+            <span>{passed ? <Check size={18} aria-label="مكتملة" /> : i + 1}</span>
+            <strong>{phase}</strong>
+          </li>;
+        })}
+      </ol>
       <noscript>فعّل JavaScript لتخصيص البرومبتات وحفظ التقدّم. يمكنك قراءة خطوات المسار في الخطة أدناه.</noscript>
       <div className={styles.layout}>
         <div className={styles.stack}>
@@ -144,7 +155,7 @@ export function LaunchGuide() {
                 <label htmlFor="launch-problem">شو توقعت وشو صار؟ احذف الأسرار أولًا.</label>
                 <textarea id="launch-problem" rows={2} maxLength={500} value={problem} onChange={e => setProblem(e.target.value)} />
               </>}
-              <textarea dir="rtl" key={step.id + String(repair)} id="launch-text" readOnly rows={8} value={prompt} onFocus={e => e.currentTarget.select()} />
+              <textarea dir="rtl" key={step.id + String(repair)} id="launch-text" readOnly rows={7} value={prompt} onFocus={e => e.currentTarget.select()} />
               <div className={styles.row}>
                 <CopyTextDirectoryScope>
                   <CopyTextWithFallback key={prompt} text={prompt} contextLabel={repair ? 'حل العائق' : step.title} />

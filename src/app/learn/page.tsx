@@ -134,7 +134,7 @@ export default function LearnOverviewPage() {
         </nav>
 
         {/* Hero Section */}
-        <header className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 sm:p-10 mb-8 sm:mb-12 shadow-sm">
+        <header className="studio-heading rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 sm:p-10 mb-8 sm:mb-12 shadow-sm">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
             <div className="max-w-3xl">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-xs font-bold mb-4">
@@ -147,24 +147,9 @@ export default function LearnOverviewPage() {
               <p className="mt-4 text-sm sm:text-base leading-7 sm:leading-8 text-[var(--text-muted)]">
                 خارطة طريق تعليمية عملية منظمة عبر <strong className="text-[var(--text-main)]">{stages.length} مراحل عامة</strong> تغطي <strong className="text-[var(--text-main)]">{topicCount} موضوعًا</strong>. تبدأ معك من صياغة المشكلة وتحديد نطاق النسخة الأولى (MVP)، مروراً بالنمذجة المعمارية وتصميم قواعد البيانات وبناء واجهات المستخدم والخادم، وانتهاءً بضمان الجودة والنشر السحابي وملف الإنجاز.
               </p>
-              <p className="mt-3 max-w-3xl text-sm leading-7 text-[var(--text-muted)]">المراحل الست نظرة عامة. في خارطة المشروع ستجد {groupCount} مجموعة تفصيلية للمواضيع نفسها، مع مخرجات كل درس وترتيب الاعتماديات. الروابط متاحة من أي مرحلة؛ الترتيب إرشادي وليس شرطًا للفتح.</p>
-              <a href="#guided-practice" className="inline-flex min-h-11 items-center font-bold text-[var(--primary)] underline">انتقل إلى الدروس التطبيقية</a>
-              <nav aria-labelledby="learn-quick-routes" className="mt-5 border-t border-[var(--border-color)] pt-4">
-                <h2 id="learn-quick-routes" tabIndex={-1} className="scroll-mt-28 rounded-md text-base font-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">وين بدك تروح؟</h2>
-                <p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">اختَر حسب هدفك الآن. ما في شرط إنك تبدأ من أول درس.</p>
-                <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                  {quickRoutes.map(route => <div key={route.id} className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 py-2">
-                    <a id={route.id} href={route.href} aria-describedby={`${route.id}-help`} className="flex min-h-[44px] scroll-mt-28 items-center justify-between gap-2 rounded-md text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
-                      <span className="min-w-0 [overflow-wrap:anywhere]">{route.label}</span>
-                      <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
-                    </a>
-                    <p id={`${route.id}-help`} className="text-xs leading-6 text-[var(--text-muted)]">{route.detail}</p>
-                  </div>)}
-                </div>
-              </nav>
-              <div className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 py-1">
-                <a id={LEARN_MATERIALS_LINK_ID} href={COURSE_MATERIALS_DOWNLOAD_PATH} aria-describedby="learn-materials-scope" className="inline-flex min-h-[44px] scroll-mt-28 items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح خيار مواد المسار للمشاركة</a>
-                <p id="learn-materials-scope" className="px-1 pb-2 text-xs leading-6 text-[var(--text-muted)]">حزمة الدروس والبرومبتات الأصلية والقوالب وملفات التدريب، بدون محاولاتك أو مفضّلتك أو تخصيصاتك. أدوات التشغيل والاعتماديات مش مرفقة. الرابط بيفتح الخيار؛ التنزيل ما ببلّش لحاله.</p>
+              <div className="studio-actions">
+                <a className="studio-button secondary" href="#learn-stage-index">تصفّح المراحل</a>
+                <a className="studio-last" href="#learn-quick-routes">الأدوات والمراجع</a>
               </div>
             </div>
 
@@ -223,27 +208,185 @@ export default function LearnOverviewPage() {
             </nav>
           </details>
 
-          {/* Quick Metrics Bar */}
-          <div className="learn-overview-responsive-cards mt-8 pt-6 border-t border-[var(--border-color)] grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
-            <div className="p-3 rounded-2xl bg-[var(--bg-body)] border border-[var(--border-color)]">
-              <span className="block text-2xl font-black text-[var(--text-main)]">{stages.length}</span>
-              <span className="text-xs text-[var(--text-muted)] font-semibold">مراحل هندسية</span>
-            </div>
-            <div className="p-3 rounded-2xl bg-[var(--bg-body)] border border-[var(--border-color)]">
-              <span className="block text-2xl font-black text-[var(--text-main)]">{topicCount}</span>
-              <span className="text-xs text-[var(--text-muted)] font-semibold">موضوعاً تطبيقياً</span>
-            </div>
-            <div className="p-3 rounded-2xl bg-[var(--bg-body)] border border-[var(--border-color)]">
-              <span className="block text-2xl font-black text-[var(--text-main)]">40</span>
-              <span className="text-xs text-[var(--text-muted)] font-semibold">ساعة تدريبية</span>
-            </div>
-            <div className="p-3 rounded-2xl bg-[var(--bg-body)] border border-[var(--border-color)]">
-              <span className="block text-2xl font-black text-[var(--text-main)]">{groupCount}</span>
-              <span className="text-xs text-[var(--text-muted)] font-semibold">مجموعة تفصيلية</span>
-            </div>
-          </div>
+
         </header>
 
+        {/* The 6 Stages Grid */}
+        <section aria-label="المراحل الست للمسار">
+          <div className="mb-6 flex items-center justify-between">
+            <div>
+              <h2 id="learn-stage-index" tabIndex={-1} className="scroll-mt-28 rounded-md text-xl font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] sm:text-2xl">
+                المراحل التعليمية الست بالترتيب
+              </h2>
+              <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-1">
+                تدرج هندسي منطقي من الفكرة حتى إطلاق المنتج وتسليمه.
+              </p>
+            </div>
+          </div>
+
+          <nav aria-label="اختصارات المراحل الست" className="learn-overview-responsive-cards mb-5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+            {stages.map((stage) => <a key={stage.overviewId} id={`learn-stage-shortcut-${stage.stageNumber}`} href={`#${stage.overviewId}`} className="inline-flex min-h-[44px] scroll-mt-28 items-center gap-1.5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-bold hover:border-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"><bdi dir="ltr" className="font-mono text-[var(--primary)]">{stage.stageNumber}</bdi> {stage.shortTitle}</a>)}
+          </nav>
+          <a href={`#${CORE_TOPIC_NUMBER_INDEX_OPEN_ID}`} className="mb-5 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">انتقل لفهرس أرقام المواضيع</a>
+          <a href="#learn-quick-stage" className="mb-5 ms-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لاختصار المراحل أعلى الصفحة</a>
+          <div className="space-y-6">
+            {stages.map((stage) => {
+              const resource = stageWorkingResources[stage.stageNumber];
+              const stageTopics = stage.groups.flatMap(group => group.topicSlugs).map(slug => {
+                const topic = topicBySlug.get(slug);
+                if (!topic) throw new Error(`Unknown topic in stage overview: ${slug}`);
+                return topic;
+              });
+              return (
+                <article 
+                  key={stage.stageNumber}
+                  className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 sm:p-8 hover:border-[var(--primary-border)] transition-colors shadow-xs"
+                >
+                  <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-6">
+                    {/* Header: Number, Icon, Title, Duration */}
+                    <div className="flex-1">
+                      <div className="flex flex-wrap items-center gap-2 mb-3">
+                        <span className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-[var(--primary)] text-white font-mono text-sm font-black">
+                          {stage.stageNumber}
+                        </span>
+                        <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[var(--bg-card-subtle)] text-[var(--primary)] border border-[var(--border-color)]">
+                          المواضيع <bdi dir="ltr">{stage.firstTopic.number}–{stage.lastTopic.number}</bdi>
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-xs text-[var(--text-muted)] font-semibold">
+                          <Clock className="w-3.5 h-3.5" />
+                          <span>المدة التقديرية: {stage.duration}</span>
+                        </span>
+                      </div>
+
+                      <h3 id={stage.overviewId} tabIndex={-1} className="mb-3 scroll-mt-28 text-lg font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)] sm:text-xl">
+                        {stage.title}
+                      </h3>
+
+                      <p className="text-xs sm:text-sm leading-6 sm:leading-7 text-[var(--text-muted)] mb-5">
+                        {stage.goal}
+                      </p>
+
+                      <details className="studio-disclosure">
+                        <summary>أهداف المرحلة ومخرجاتها</summary>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-[var(--border-color)]/70">
+                        {/* What You Learn */}
+                        <div className="rounded-2xl bg-[var(--bg-body)]/60 border border-[var(--border-color)] p-4 sm:p-5">
+                          <h4 className="text-xs sm:text-sm font-black text-[var(--text-main)] mb-3 flex items-center gap-2">
+                            <BookOpen className="w-4 h-4 text-[var(--primary)]" />
+                            <span>ما ستتعلمه في هذه المرحلة:</span>
+                          </h4>
+                          <ul className="space-y-2 text-xs leading-6 text-[var(--text-muted)]">
+                            {stage.whatYouLearn.map((item, i) => (
+                              <li key={i} className="flex items-start gap-2">
+                                <span className="text-[var(--primary)] font-bold mt-0.5 shrink-0">•</span>
+                                <span>{item}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+
+                        {/* Tangible Deliverables */}
+                        <div className="rounded-2xl bg-[var(--bg-body)]/60 border border-[var(--border-color)] p-4 sm:p-5 flex flex-col justify-between">
+                          <div>
+                            <h4 className="text-xs sm:text-sm font-black text-[var(--text-main)] mb-3 flex items-center gap-2">
+                              <Sparkles className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                              <span>مخرجات تبنيها في مشروعك:</span>
+                            </h4>
+                            <ul className="space-y-2 text-xs leading-6 text-[var(--text-muted)]">
+                              {stage.deliverables.map((item, i) => (
+                                <li key={i} className="flex items-start gap-2">
+                                  <span className="text-emerald-600 dark:text-emerald-400 font-bold mt-0.5 shrink-0">✓</span>
+                                  <StageDeliverable text={item} />
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+
+                          {resource && <div className="mt-3 border-t border-[var(--border-color)]/60 pt-2">
+                            <p id={`${stage.overviewId}-resource-help`} className="text-xs leading-6 text-[var(--text-muted)]">{resource.detail}</p>
+                            <a href={resource.href} aria-describedby={`${stage.overviewId}-resource-help`} className="inline-flex min-h-[44px] items-center rounded-lg px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">{resource.action}</a>
+                          </div>}
+                          <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-color)]/60 pt-3">
+                            <span className="text-[11px] text-[var(--text-muted)]">
+                              أول موضوع: <bdi dir="ltr">{stage.firstTopic.number}</bdi> <strong className="text-[var(--text-main)]">{stage.startTopicTitle}</strong>
+                            </span>
+                            <Link
+                              href={`/learn/${stage.startSlug}`}
+                              aria-label={`افتح الموضوع ${stage.firstTopic.number}: ${stage.startTopicTitle}`}
+                              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg text-xs font-bold text-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+                            >
+                              <span>افتح الموضوع</span>
+                              <ArrowLeft className="w-3.5 h-3.5" />
+                            </Link>
+                            <a href={stage.projectPathHref} aria-label={`افتح بداية المرحلة في الخارطة: ${stage.shortTitle}`} className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-xs font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح بداية المرحلة في الخارطة</a>
+                          </div>
+                        </div>
+                      </div>
+                      </details>
+                    </div>
+                  </div>
+                  <details className="mt-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3">
+                    <summary className="min-h-[44px] cursor-pointer rounded-md py-2 text-sm font-bold leading-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                      مجموعات «{stage.shortTitle}» ({stage.groups.length})
+                    </summary>
+                    <ul className="grid gap-2 border-t border-[var(--border-color)] py-3 sm:grid-cols-2">
+                      {stage.groups.map(group => <li key={group.id} className="min-w-0">
+                        <a href={`/start#${projectGroupAnchor(group.id)}`} className="flex min-h-[44px] items-center gap-2 rounded-md px-2 py-1.5 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                          <bdi dir="ltr" className="shrink-0 font-mono text-xs">{group.number}</bdi>
+                          <span className="min-w-0 [overflow-wrap:anywhere]"><BidiText text={group.titleAr} /></span>
+                        </a>
+                      </li>)}
+                    </ul>
+                  </details>
+                  <details className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3">
+                    <summary id={stageTopicListAnchor(stage.stageNumber)} className="scroll-mt-28 min-h-[44px] cursor-pointer rounded-md py-2 text-sm font-bold leading-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                      كل دروس «{stage.shortTitle}» ({stageTopics.length})
+                    </summary>
+                    <nav aria-label={`دروس مرحلة ${stage.shortTitle}`} className="border-t border-[var(--border-color)] py-3">
+                      <p className="px-2 pb-2 text-xs leading-6 text-[var(--text-muted)]">اختَر درسًا من هذه المرحلة مباشرة، بدون ما تبدأ من أولها.</p>
+                      <ol className="grid gap-1 sm:grid-cols-2">
+                        {stageTopics.map(topic => <li key={topic.slug} className="min-w-0">
+                          <Link id={stageTopicAnchor(topic.slug)} href={`/learn/${topic.slug}`} prefetch={false} className="group flex min-h-[44px] scroll-mt-28 items-baseline gap-2 rounded-md px-2 py-1.5 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline target:bg-[var(--bg-surface)] target:outline-2 target:outline-offset-2 target:outline-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                            <span className="sr-only">موضوع </span><bdi dir="ltr" className="shrink-0 font-mono text-xs">{topic.number}</bdi>
+                            <span className="min-w-0 self-center [overflow-wrap:anywhere]">
+                              <BidiText text={topic.title} />
+                              <span className="mt-1 hidden w-fit rounded-md border border-[var(--border-color)] px-1.5 text-xs leading-5 text-[var(--text-main)] group-target:block">موضع الرابط في الفهرس</span>
+                            </span>
+                          </Link>
+                          <PracticeLinks number={topic.number} />
+                        </li>)}
+                      </ol>
+                      <a href={`#${stage.overviewId}`} className="mt-2 inline-flex min-h-[44px] items-center rounded-md px-2 text-xs font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لبداية المرحلة</a>
+                    </nav>
+                  </details>
+                  <a href={`#learn-stage-shortcut-${stage.stageNumber}`} className="mt-3 inline-flex min-h-[44px] items-center rounded-md px-1 text-xs font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لاختصارات المراحل</a>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+
+        <div className="studio-resources">
+              <p className="mt-3 max-w-3xl text-sm leading-7 text-[var(--text-muted)]">المراحل الست نظرة عامة. في خارطة المشروع ستجد {groupCount} مجموعة تفصيلية للمواضيع نفسها، مع مخرجات كل درس وترتيب الاعتماديات. الروابط متاحة من أي مرحلة؛ الترتيب إرشادي وليس شرطًا للفتح.</p>
+              <a href="#guided-practice" className="inline-flex min-h-11 items-center font-bold text-[var(--primary)] underline">انتقل إلى الدروس التطبيقية</a>
+              <nav aria-labelledby="learn-quick-routes" className="mt-5 border-t border-[var(--border-color)] pt-4">
+                <h2 id="learn-quick-routes" tabIndex={-1} className="scroll-mt-28 rounded-md text-base font-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">وين بدك تروح؟</h2>
+                <p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">اختَر حسب هدفك الآن. ما في شرط إنك تبدأ من أول درس.</p>
+                <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                  {quickRoutes.map(route => <div key={route.id} className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 py-2">
+                    <a id={route.id} href={route.href} aria-describedby={`${route.id}-help`} className="flex min-h-[44px] scroll-mt-28 items-center justify-between gap-2 rounded-md text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                      <span className="min-w-0 [overflow-wrap:anywhere]">{route.label}</span>
+                      <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
+                    </a>
+                    <p id={`${route.id}-help`} className="text-xs leading-6 text-[var(--text-muted)]">{route.detail}</p>
+                  </div>)}
+                </div>
+              </nav>
+              <div className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 py-1">
+                <a id={LEARN_MATERIALS_LINK_ID} href={COURSE_MATERIALS_DOWNLOAD_PATH} aria-describedby="learn-materials-scope" className="inline-flex min-h-[44px] scroll-mt-28 items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح خيار مواد المسار للمشاركة</a>
+                <p id="learn-materials-scope" className="px-1 pb-2 text-xs leading-6 text-[var(--text-muted)]">حزمة الدروس والبرومبتات الأصلية والقوالب وملفات التدريب، بدون محاولاتك أو مفضّلتك أو تخصيصاتك. أدوات التشغيل والاعتماديات مش مرفقة. الرابط بيفتح الخيار؛ التنزيل ما ببلّش لحاله.</p>
+              </div>
+        </div>
         <ProductionTrackCallout returnToLearnOverview />
 
         <PracticeDirectory />
@@ -428,157 +571,7 @@ export default function LearnOverviewPage() {
         <AgentTaskReview />
         <LabEvidenceAuction />
 
-        {/* The 6 Stages Grid */}
-        <section aria-label="المراحل الست للمسار">
-          <div className="mb-6 flex items-center justify-between">
-            <div>
-              <h2 id="learn-stage-index" tabIndex={-1} className="scroll-mt-28 rounded-md text-xl font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] sm:text-2xl">
-                المراحل التعليمية الست بالترتيب
-              </h2>
-              <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-1">
-                تدرج هندسي منطقي من الفكرة حتى إطلاق المنتج وتسليمه.
-              </p>
-            </div>
-          </div>
 
-          <nav aria-label="اختصارات المراحل الست" className="learn-overview-responsive-cards mb-5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-            {stages.map((stage) => <a key={stage.overviewId} id={`learn-stage-shortcut-${stage.stageNumber}`} href={`#${stage.overviewId}`} className="inline-flex min-h-[44px] scroll-mt-28 items-center gap-1.5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-bold hover:border-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"><bdi dir="ltr" className="font-mono text-[var(--primary)]">{stage.stageNumber}</bdi> {stage.shortTitle}</a>)}
-          </nav>
-          <a href={`#${CORE_TOPIC_NUMBER_INDEX_OPEN_ID}`} className="mb-5 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">انتقل لفهرس أرقام المواضيع</a>
-          <a href="#learn-quick-stage" className="mb-5 ms-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لاختصار المراحل أعلى الصفحة</a>
-          <div className="space-y-6">
-            {stages.map((stage) => {
-              const resource = stageWorkingResources[stage.stageNumber];
-              const stageTopics = stage.groups.flatMap(group => group.topicSlugs).map(slug => {
-                const topic = topicBySlug.get(slug);
-                if (!topic) throw new Error(`Unknown topic in stage overview: ${slug}`);
-                return topic;
-              });
-              return (
-                <article 
-                  key={stage.stageNumber}
-                  className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 sm:p-8 hover:border-[var(--primary-border)] transition-colors shadow-xs"
-                >
-                  <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-6">
-                    {/* Header: Number, Icon, Title, Duration */}
-                    <div className="flex-1">
-                      <div className="flex flex-wrap items-center gap-2 mb-3">
-                        <span className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-[var(--primary)] text-white font-mono text-sm font-black">
-                          {stage.stageNumber}
-                        </span>
-                        <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[var(--bg-card-subtle)] text-[var(--primary)] border border-[var(--border-color)]">
-                          المواضيع <bdi dir="ltr">{stage.firstTopic.number}–{stage.lastTopic.number}</bdi>
-                        </span>
-                        <span className="inline-flex items-center gap-1 text-xs text-[var(--text-muted)] font-semibold">
-                          <Clock className="w-3.5 h-3.5" />
-                          <span>المدة التقديرية: {stage.duration}</span>
-                        </span>
-                      </div>
-
-                      <h3 id={stage.overviewId} tabIndex={-1} className="mb-3 scroll-mt-28 text-lg font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)] sm:text-xl">
-                        {stage.title}
-                      </h3>
-
-                      <p className="text-xs sm:text-sm leading-6 sm:leading-7 text-[var(--text-muted)] mb-5">
-                        {stage.goal}
-                      </p>
-
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-[var(--border-color)]/70">
-                        {/* What You Learn */}
-                        <div className="rounded-2xl bg-[var(--bg-body)]/60 border border-[var(--border-color)] p-4 sm:p-5">
-                          <h4 className="text-xs sm:text-sm font-black text-[var(--text-main)] mb-3 flex items-center gap-2">
-                            <BookOpen className="w-4 h-4 text-[var(--primary)]" />
-                            <span>ما ستتعلمه في هذه المرحلة:</span>
-                          </h4>
-                          <ul className="space-y-2 text-xs leading-6 text-[var(--text-muted)]">
-                            {stage.whatYouLearn.map((item, i) => (
-                              <li key={i} className="flex items-start gap-2">
-                                <span className="text-[var(--primary)] font-bold mt-0.5 shrink-0">•</span>
-                                <span>{item}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-
-                        {/* Tangible Deliverables */}
-                        <div className="rounded-2xl bg-[var(--bg-body)]/60 border border-[var(--border-color)] p-4 sm:p-5 flex flex-col justify-between">
-                          <div>
-                            <h4 className="text-xs sm:text-sm font-black text-[var(--text-main)] mb-3 flex items-center gap-2">
-                              <Sparkles className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                              <span>مخرجات تبنيها في مشروعك:</span>
-                            </h4>
-                            <ul className="space-y-2 text-xs leading-6 text-[var(--text-muted)]">
-                              {stage.deliverables.map((item, i) => (
-                                <li key={i} className="flex items-start gap-2">
-                                  <span className="text-emerald-600 dark:text-emerald-400 font-bold mt-0.5 shrink-0">✓</span>
-                                  <StageDeliverable text={item} />
-                                </li>
-                              ))}
-                            </ul>
-                          </div>
-
-                          {resource && <div className="mt-3 border-t border-[var(--border-color)]/60 pt-2">
-                            <p id={`${stage.overviewId}-resource-help`} className="text-xs leading-6 text-[var(--text-muted)]">{resource.detail}</p>
-                            <a href={resource.href} aria-describedby={`${stage.overviewId}-resource-help`} className="inline-flex min-h-[44px] items-center rounded-lg px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">{resource.action}</a>
-                          </div>}
-                          <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-color)]/60 pt-3">
-                            <span className="text-[11px] text-[var(--text-muted)]">
-                              أول موضوع: <bdi dir="ltr">{stage.firstTopic.number}</bdi> <strong className="text-[var(--text-main)]">{stage.startTopicTitle}</strong>
-                            </span>
-                            <Link
-                              href={`/learn/${stage.startSlug}`}
-                              aria-label={`افتح الموضوع ${stage.firstTopic.number}: ${stage.startTopicTitle}`}
-                              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg text-xs font-bold text-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
-                            >
-                              <span>افتح الموضوع</span>
-                              <ArrowLeft className="w-3.5 h-3.5" />
-                            </Link>
-                            <a href={stage.projectPathHref} aria-label={`افتح بداية المرحلة في الخارطة: ${stage.shortTitle}`} className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-xs font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح بداية المرحلة في الخارطة</a>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                  <details className="mt-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3">
-                    <summary className="min-h-[44px] cursor-pointer rounded-md py-2 text-sm font-bold leading-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
-                      مجموعات «{stage.shortTitle}» ({stage.groups.length})
-                    </summary>
-                    <ul className="grid gap-2 border-t border-[var(--border-color)] py-3 sm:grid-cols-2">
-                      {stage.groups.map(group => <li key={group.id} className="min-w-0">
-                        <a href={`/start#${projectGroupAnchor(group.id)}`} className="flex min-h-[44px] items-center gap-2 rounded-md px-2 py-1.5 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
-                          <bdi dir="ltr" className="shrink-0 font-mono text-xs">{group.number}</bdi>
-                          <span className="min-w-0 [overflow-wrap:anywhere]"><BidiText text={group.titleAr} /></span>
-                        </a>
-                      </li>)}
-                    </ul>
-                  </details>
-                  <details className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3">
-                    <summary id={stageTopicListAnchor(stage.stageNumber)} className="scroll-mt-28 min-h-[44px] cursor-pointer rounded-md py-2 text-sm font-bold leading-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
-                      كل دروس «{stage.shortTitle}» ({stageTopics.length})
-                    </summary>
-                    <nav aria-label={`دروس مرحلة ${stage.shortTitle}`} className="border-t border-[var(--border-color)] py-3">
-                      <p className="px-2 pb-2 text-xs leading-6 text-[var(--text-muted)]">اختَر درسًا من هذه المرحلة مباشرة، بدون ما تبدأ من أولها.</p>
-                      <ol className="grid gap-1 sm:grid-cols-2">
-                        {stageTopics.map(topic => <li key={topic.slug} className="min-w-0">
-                          <Link id={stageTopicAnchor(topic.slug)} href={`/learn/${topic.slug}`} prefetch={false} className="group flex min-h-[44px] scroll-mt-28 items-baseline gap-2 rounded-md px-2 py-1.5 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline target:bg-[var(--bg-surface)] target:outline-2 target:outline-offset-2 target:outline-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
-                            <span className="sr-only">موضوع </span><bdi dir="ltr" className="shrink-0 font-mono text-xs">{topic.number}</bdi>
-                            <span className="min-w-0 self-center [overflow-wrap:anywhere]">
-                              <BidiText text={topic.title} />
-                              <span className="mt-1 hidden w-fit rounded-md border border-[var(--border-color)] px-1.5 text-xs leading-5 text-[var(--text-main)] group-target:block">موضع الرابط في الفهرس</span>
-                            </span>
-                          </Link>
-                          <PracticeLinks number={topic.number} />
-                        </li>)}
-                      </ol>
-                      <a href={`#${stage.overviewId}`} className="mt-2 inline-flex min-h-[44px] items-center rounded-md px-2 text-xs font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لبداية المرحلة</a>
-                    </nav>
-                  </details>
-                  <a href={`#learn-stage-shortcut-${stage.stageNumber}`} className="mt-3 inline-flex min-h-[44px] items-center rounded-md px-1 text-xs font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لاختصارات المراحل</a>
-                </article>
-              );
-            })}
-          </div>
-        </section>
 
         <section aria-labelledby="learn-production-bridge" className="mt-10 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 sm:p-6">
           <h2 id="learn-production-bridge" className="text-lg font-black">عندك ميزة جاهزة للفحص؟</h2>

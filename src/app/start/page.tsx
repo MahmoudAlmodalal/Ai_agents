@@ -86,7 +86,7 @@ export default function StartPage() {
         <Link href="/" className="mb-6 inline-flex min-h-[44px] min-w-[44px] items-center gap-2 rounded-md px-1 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
           → العودة إلى الرئيسية
         </Link>
-        <header className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 sm:p-10">
+        <header className="studio-heading rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 sm:p-10">
           <h1 className="text-3xl font-black text-[var(--text-main)] sm:text-5xl">
             ابدأ من المرحلة اللي وصلها مشروعك
           </h1>
@@ -519,6 +519,8 @@ export default function StartPage() {
                       <BidiText text={group.descriptionAr} />
                     </p>
                   </header>
+                  <details className="studio-disclosure">
+                    <summary>دروس المجموعة ({group.topicSlugs.length})</summary>
 
                   <ol className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     {group.topicSlugs.map((slug) => {
@@ -587,6 +589,7 @@ export default function StartPage() {
                     })}
                   </ol>
                   <a href="#project-group-index-results" aria-label={`ارجع لفهرس اختيار المجموعات من المجموعة ${group.number}`} className="no-print mt-3 inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لفهرس اختيار المجموعات</a>
+                  </details>
                 </article>
               );
             })}

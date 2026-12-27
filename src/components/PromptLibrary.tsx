@@ -82,7 +82,7 @@ function SupportingCard({ prompt, fileMatches, fileRole, fileQueryActive, keyboa
   );
 }
 
-export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
+export function PromptLibrary({ prompts, guides }: { prompts: PromptLibraryRecord[]; guides?: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   const [query, setQuery] = useState('');
   const [fileRole, setFileRole] = useState<PromptFileRole>('both');
@@ -268,7 +268,7 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8" dir="rtl">
-      <header className="mb-8 rounded-3xl bg-[var(--action-bg)] p-7 text-[var(--action-text)] sm:p-10">
+      <header className="studio-heading studio-prompts">
         <div className="mb-3 flex flex-wrap items-center gap-2 opacity-80">
           <Sparkles className="h-5 w-5" aria-hidden="true" />
           <span className="text-sm font-bold" data-testid="prompt-library-count">
@@ -276,6 +276,9 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
           </span>
         </div>
         <h1 className="text-3xl font-black sm:text-5xl">مكتبة البرومبتات</h1>
+        <Link className="studio-last" href="/prompts/launch">افتح ورشة مشروعي <ArrowLeft size={17} aria-hidden /></Link>
+        <details className="studio-disclosure">
+          <summary>كيف أستخدم المكتبة؟</summary>
         <p className="mt-4 max-w-3xl leading-8 opacity-90">
           ابدأ من الخطوة 1 وامشِ بالترتيب لبناء مشروع جديد: {buildSteps.length} خطوة مرقّمة، كل خطوة بفائدتها في سطر واحد.
           القوالب العامة والأمثلة المكمّلة ({supporting.length} قالب ومثال مساند) خارج الترقيم لأنها تتكرر مع أي خطوة. النصوص تبقى كما وردت في مصادرها؛ راجع قواعد مشروعك قبل اعتماد أي نتيجة.
@@ -283,6 +286,7 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
         <p className="mt-2 max-w-3xl text-sm leading-7 opacity-80">
           إجمالي النصوص المتوفرة: {prompts.length} نصًا محسوبًا آليًا ({buildSteps.length} خطوة بناء أساسية + {supporting.length} قوالب وأمثلة مساندة).
         </p>
+        </details>
       </header>
 
       <nav className="mb-6 flex flex-wrap border-b border-[var(--border-color)]" aria-label="أقسام مكتبة البرومبتات">
@@ -479,6 +483,7 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
         </p>
       </section> : <p className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 text-sm leading-7 text-[var(--text-muted)]">البحث والتصفية بحاجة إلى JavaScript. تقدر تتصفّح الأقسام وتفتح نص أي برومبت من الروابط أدناه.</p>}
 
+      {guides}
       {visibleCount > 0 && <nav aria-label="انتقل داخل كتالوج البرومبتات" className="flex flex-wrap gap-2">
         {sectionLinks.filter(([, , count]) => count > 0).map(([id, title, count]) => (
           <Link key={id} href={`/prompts#${id}`} prefetch={false} onClick={event => prepareAnchorFocus(event, id)} className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">

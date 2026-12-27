@@ -1,5 +1,6 @@
 'use client';
 
+import { ProjectAction } from '@/src/components/ProjectAction';
 import styles from './dashboard-experience.module.css';
 
 import { PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS, PROMPT_ARCHIVE_KEEP_TEXT, PROMPT_ARCHIVE_PENDING_CUSTOMIZATIONS, WORKSHOP_ARCHIVE_EXCLUSION, WORKSHOP_ARCHIVE_GUIDE_PATH } from '@/src/lib/promptArchiveScope';
@@ -546,11 +547,13 @@ export function DashboardExperience({ topics, promptRevision }: { topics: Dashbo
     : storageStatusLabel(status);
 
   return <div className={`${styles.page} mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8`} dir="rtl">
-    <header className="rounded-[2rem] border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 shadow-sm sm:p-9">
+    <header className="studio-heading rounded-[2rem] border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 shadow-sm sm:p-9">
       <div className="flex flex-wrap items-start justify-between gap-5">
         <div className="max-w-3xl">
           <p className="inline-flex items-center gap-2 rounded-full bg-[var(--bg-card-subtle)] px-3 py-1 text-xs font-bold text-[var(--primary)]"><BookOpen className="h-4 w-4" aria-hidden="true" /> سجلات هذا المتصفح فقط</p>
           <h1 className="mt-4 text-3xl font-black text-[var(--text-main)] sm:text-5xl">لوحة تعلّمي</h1>
+          <ProjectAction dashboard />
+          <a href="#dashboard-downloads-title" className="studio-last">التنزيل والتصدير ↓</a>
           <p className="mt-4 text-sm leading-8 text-[var(--text-muted)] sm:text-base">فتح الدرس يسجّل زيارة فقط. إرسال فحص المفاهيم يسجّل محاولة، واختيار حكم على تمرين يسجّل تقييمك أنت. هذه سجلات منفصلة على هذا المتصفح، وليست نسبة إكمال للمقرر أو تقييمًا مستقلًا لمشروعك.</p>
           {latestVisitedTopic && <div data-dashboard-reading-entry="" className="mt-4 max-w-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
             <Link id="dashboard-latest-visit-shortcut" href={`/learn/${latestVisitedTopic.slug}`} prefetch={false} aria-describedby="dashboard-last-visit-help"
@@ -570,98 +573,7 @@ export function DashboardExperience({ topics, promptRevision }: { topics: Dashbo
             <a href={`#${DASHBOARD_RECENT_VISITS_ID}`} aria-describedby="dashboard-unlinked-visit-help" className={storageStatusLinkClass}>افتح سجل الزيارات الأخيرة</a>
           </div>}
         </div>
-        <section aria-labelledby="dashboard-downloads-title" className="w-full max-w-md space-y-2">
-          <h2 id="dashboard-downloads-title" className="text-base font-black text-[var(--text-main)]">أي حزمة بدك تنزّل؟</h2>
-          <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
-            <h3 id={COURSE_MATERIALS_DOWNLOAD_ID} tabIndex={-1} className="scroll-mt-28 rounded-sm text-sm font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">مواد للمشاركة</h3>
-            <p id="course-materials-export-scope" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">للمشاركة: الدروس والبرومبتات الأصلية ومسودات Markdown وملفات المختبرات وحزم مصادر البناء، بدون سجلاتك أو تخصيصاتك أو قيم حقول مشروعك. أدوات التشغيل والمكتبات مش مرفقة. اسم الملف ببلّش بـ <bdi dir="ltr" className="[overflow-wrap:anywhere]"><code>ai-agents-course-materials-</code></bdi> وبعده التاريخ.</p>
-            <button data-testid="course-materials-export" aria-describedby="course-materials-export-scope archive-readiness" type="button" onClick={() => { void downloadArchive('materials'); }} disabled={archiveReadiness === 'script-required'} aria-disabled={archiveReadiness === 'script-required' || exportState === 'working'}
-              className="mt-2 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-4 py-2 text-sm font-bold text-[var(--text-main)] hover:border-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] aria-disabled:cursor-wait aria-disabled:opacity-60">
-            <Download className="h-4 w-4" aria-hidden="true" /> تنزيل مواد المسار فقط
-            </button>
-            <nav aria-labelledby="dashboard-individual-materials" className="mt-2 border-t border-[var(--border-color)] pt-2">
-              <h4 id="dashboard-individual-materials" className="text-sm font-black text-[var(--text-main)]">بدك ملف واحد بدل الحزمة؟</h4>
-              <p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">اختَر من الفهارس العامة مع وجود اتصال. فتح رابط ما بيبدأ تنزيل الحزمة أو الملف، وما بينقل سجلاتك.</p>
-              <a href="/learn/training-files" aria-describedby="individual-filename-option" className={storageStatusLinkClass}>ابحث باسم ملف التدريب</a>
-              <p id="individual-filename-option" className="text-xs leading-6 text-[var(--text-muted)]">ملفات المختبرات وحزم المصادر ومصادر المخططات وقوالب التدريب؛ افتح شرح الاسم المطابق أولًا.</p>
-              <a href="/learn/rubric-worksheets" aria-describedby="individual-rubric-option" className={storageStatusLinkClass}>اختَر ورقة دليل التقييم</a>
-              <p id="individual-rubric-option" className="text-xs leading-6 text-[var(--text-muted)]">ورقة فارغة حسب الموضوع لتسجيل المتوقع والمرصود وحدود الدليل. ليست تقييمك المحفوظ.</p>
-              <a href={PRODUCTION_WORKSHEET_DIRECTORY_PATH} aria-describedby="individual-worksheet-option" className={storageStatusLinkClass}>افتح فهرس القوالب المنفردة</a>
-              <p id="individual-worksheet-option" className="text-xs leading-6 text-[var(--text-muted)]">إذا بدك قالب واحد، اختَره من المحاضرات ونزّل ملفه بدل الحزمة الكاملة.</p>
-              <a href="/learn#learn-local-labs" aria-describedby="individual-lab-option" className={storageStatusLinkClass}>افتح فهرس ملفات المختبرات</a>
-              <p id="individual-lab-option" className="text-xs leading-6 text-[var(--text-muted)]">إذا بدك ملف مختبر واحد، اختَر البيئة وافتح شرحه للتنزيل بدل الحزمة الكاملة. ملفات التدريب لا تعمل تلقائيًا.</p>
-              <a href={PRODUCTION_SUPPLEMENT_DIRECTORY_PATH} aria-describedby="production-supplement-option" className={storageStatusLinkClass}>افتح فهرس مختبرات الإنتاج الإضافية</a>
-              <p id="production-supplement-option" className="text-xs leading-6 text-[var(--text-muted)]">سبعة ملفات Python للمحاضرات 14–20، منفصلة عن ملفات المواضيع والقوالب الفارغة. افتح شرح كل ملف قبل تنزيله.</p>
-              <a href={`/learn#${LEARN_MATERIALS_LINK_ID}`} className={storageStatusLinkClass}>ارجع لفهرس الدروس</a>
-            </nav>
-          </div>
-          <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
-            <h3 id={PERSONAL_ARCHIVE_ID} tabIndex={-1} className="scroll-mt-28 rounded-sm text-sm font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نسخة لسجلاتك الخاصة</h3>
-            <p id="learning-export-scope" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">بتضمّ سجلات هذا المتصفح وتخصيصات البرومبت اليدوية اللي طلبت حفظها وأمكن قراءتها، وقد يكون فيها تفاصيل مشروعك. هاي لقطة قابلة للقراءة، مش مزامنة أو استعادة. راجع الملف قبل المشاركة. اسم الملف ببلّش بـ <bdi dir="ltr" className="[overflow-wrap:anywhere]"><code>ai-agents-learning-</code></bdi> وبعده التاريخ.</p>
-            <p id="learning-export-read-only" className="mt-2 text-xs leading-6 font-medium text-[var(--text-muted)]">{LEARNER_EXPORT_READ_ONLY_NOTICE}</p>
-            <p id="learning-export-private-copies" className="mt-2 text-xs leading-6 font-medium text-[var(--text-muted)]">نص التخصيص ممكن يكون موجودًا كملف منفصل وداخل السجلات كمان. حذف ملف واحد بعد فك الضغط ما بيحوّل الحزمة الشخصية لمواد مشاركة.</p>
-            <p id="learning-export-variable-scope" className="mt-2 text-xs leading-6 font-medium text-[var(--text-muted)]">{PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS}</p>
-            <p id="learning-export-pending-customizations" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">{PROMPT_ARCHIVE_PENDING_CUSTOMIZATIONS}</p>
-            <p id="learning-export-generated-text" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">{PROMPT_ARCHIVE_KEEP_TEXT}</p>
-            <div className="flex flex-wrap gap-x-2">
-              <a href="/prompts" aria-describedby="learning-export-generated-text" className={storageStatusLinkClass}>افتح مكتبة البرومبتات</a>
-              <a href="/prompts#backend-generator" aria-describedby="learning-export-generated-text" className={storageStatusLinkClass}>افتح مولّد الباك إند</a>
-            </div>
-            <p id="learning-export-workshop-scope" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">{WORKSHOP_ARCHIVE_EXCLUSION}</p>
-            <a href={WORKSHOP_ARCHIVE_GUIDE_PATH} aria-describedby="learning-export-workshop-scope" className={storageStatusLinkClass}>افتح دليل تنزيل ملخّص ورشة البداية</a>
-            <div><a href={`#${COURSE_MATERIALS_DOWNLOAD_ID}`} aria-describedby="course-materials-export-scope" className={storageStatusLinkClass}>افتح خيار المشاركة بدون سجلاتك</a></div>
-            <button data-testid="learning-export" aria-describedby="learning-export-scope learning-export-read-only learning-export-private-copies learning-export-variable-scope learning-export-pending-customizations learning-export-workshop-scope archive-readiness" type="button" onClick={() => { if (snapshot.loaded) void downloadArchive('personal'); }} disabled={!snapshot.loaded} aria-disabled={!snapshot.loaded || exportState === 'working'} className="mt-2 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[var(--action-bg)] px-5 py-3 text-sm font-black text-[var(--action-text)] hover:bg-[var(--action-bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:cursor-wait disabled:opacity-60 aria-disabled:cursor-wait aria-disabled:opacity-60"><Download className="h-4 w-4" aria-hidden="true" />تنزيل الحزمة مع سجلاتي</button>
-          </div>
-          <p id="archive-readiness" data-testid="archive-readiness" className="text-xs leading-6 text-[var(--text-muted)]">
-            {archiveReadiness === 'script-required'
-              ? <>تنزيل الحزم يحتاج JavaScript. مع وجود اتصال، استخدم فهرس القوالب أو المختبرات أو أوراق دليل التقييم في بطاقة «مواد للمشاركة» لتنزيل ملف واحد حتى بدون JavaScript.
-                <span className="flex"><Link href="/#topics" className={storageStatusLinkClass}>تفتح فهرس الدروس</Link></span></>
-              : archiveReadiness === 'ready' ? 'الحزمتان جاهزتان للتجهيز حتى لو انقطع النت وأبقيت هذه الصفحة مفتوحة.'
-              : archiveReadiness === 'unavailable' ? 'ملفات تجهيز الحزم غير جاهزة. تحتاج اتصالاً لتحميلها أول مرة في هذه الصفحة.'
-                : 'جارٍ تحميل ملفات تجهيز الحزم في الخلفية؛ سجلاتك لا تُرفع.'}
-          </p>
-        </section>
       </div>
-      <div role="status" aria-live="polite" className={`mt-3 min-h-6 text-sm leading-6 ${exportState === 'error' ? 'text-red-700 dark:text-red-300' : 'text-[var(--text-muted)]'}`}>
-        {requestedFile ? <>
-          <p>
-            {requestedFile.mode === 'materials' ? 'طلبت تنزيل مواد المسار فقط، بدون سجلاتك أو تخصيصات البرومبت.' : 'طلبت تنزيل حزمة سجلاتك الخاصة.'}
-            {' '}اسم الملف: <bdi dir="ltr"><code className="[overflow-wrap:anywhere]">{requestedFile.filename}</code></bdi>.
-            {requestedFile.mode === 'personal' && ' راجع محتواها قبل مشاركتها.'}
-            {' '}{CHECK_BROWSER_DOWNLOADS}
-          </p>
-          {requestedFile.mode === 'personal' && requestedFile.partial
-            ? <p id="partial-archive-record-status">ملف السجلات يوضّح حالة التخزين، وقد تكون بعض البيانات غير متاحة. إذا اكتمل التنزيل، فكّ الضغط وراجع <bdi dir="ltr"><code className="[overflow-wrap:anywhere]">storageStatus</code></bdi> داخل <bdi dir="ltr"><code className="[overflow-wrap:anywhere]">learner-data/records.json</code></bdi>. سجلّ فارغ مع تعذّر القراءة ما بيثبت إن البيانات انمسحت.</p>
-            : <p>إذا اكتمل التنزيل، فكّ الضغط وافتح <bdi dir="ltr"><code>{requestedFile.mode === 'materials' ? 'index.html' : 'README.md'}</code></bdi>
-                {requestedFile.mode === 'materials' ? ' لفهرس مواد المسار.' : ' وقائمة توفر الموارد داخل الحزمة.'}</p>}
-        </> : exportMessage}
-      </div>
-      {requestedFile?.mode === 'personal' && requestedFile.partial && <a href="#section-storage-status"
-        aria-describedby="partial-archive-record-status" className={storageStatusLinkClass}>راجع حالة السجلات هون بدون إعادة تنزيل</a>}
-      <details className="mt-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-7">
-        <summary className="min-h-[44px] cursor-pointer rounded-md py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شو جوّا حزمة التعلّم؟</summary>
-        <p className="text-[var(--text-muted)]"><strong>مواد المسار فقط:</strong> الدروس والبرومبتات الأصلية والقوالب، وملفات التدريب ومصادر المخططات وحزم مصادر البناء، بدون سجلاتك أو تخصيصاتك. أدوات التشغيل والاعتماديات تحتاج تجهيزًا منفصلًا حسب الشرح.</p>
-        <p className="mt-1 text-[var(--text-muted)]"><strong>إذا نزّلت مواد المسار:</strong> فكّ ضغط الحزمة كاملة، وافتح <bdi dir="ltr"><code>index.html</code></bdi> من المجلد الناتج. خلّي المجلدات مع الفهرس؛ نقل الفهرس لحاله بيقطع روابط الملفات. الدروس المرفقة بتفتح من الجهاز، أما الروابط المكتوب عليها «على الموقع» والفيديوهات الخارجية فبتحتاج اتصالًا. اختَر «مختبرات التشغيل المحلي» لفتح الشرح وملف التدريب أو تعليمات حزمة المصادر المرفقة؛ فتح الفهرس لا يشغّل الكود.</p>
-        <p className="mt-1 text-[var(--text-muted)]"><strong>إذا نزّلت الحزمة مع سجلاتك:</strong> بعد فك الضغط، ابدأ بملف <bdi dir="ltr"><code>README.md</code></bdi>. ملخّص النشاط في <bdi dir="ltr" className="[overflow-wrap:anywhere]"><code>learner-data/activity-summary.md</code></bdi>، وتفاصيل السجلات وحالة قراءتها في <bdi dir="ltr" className="[overflow-wrap:anywhere]"><code>learner-data/records.json</code></bdi>. فهرس مواد المسار مش مرفق بهالحزمة.</p>
-        <div className="mt-2 rounded-lg border border-[var(--border-color)] p-2 text-[var(--text-muted)]" data-testid="archive-local-index-help">
-          <p><strong>إذا بتدور على ملف معيّن بعد فكّ أي حزمة:</strong> افتح الملف من مدير الملفات داخل المجلد الناتج بالمتصفح، مش كرابط على الموقع. الفهارس الأربعة بتشتغل بدون شبكة أو JavaScript:</p>
-          <ul className="mt-1 space-y-1">
-            <li>اسم ملف التدريب: <bdi dir="ltr" className="block [overflow-wrap:anywhere]"><code>resources/training-files.html</code></bdi></li>
-            <li>عنوان مثال أو تمرين: <bdi dir="ltr" className="block [overflow-wrap:anywhere]"><code>resources/examples.html</code></bdi></li>
-            <li>ورقة دليل التقييم الفارغة: <bdi dir="ltr" className="block [overflow-wrap:anywhere]"><code>resources/rubric-worksheets.html</code></bdi></li>
-            <li>مدخلات ومخرجات البرومبتات الأصلية: <bdi dir="ltr" className="block [overflow-wrap:anywhere]"><code>resources/prompt-documents.html</code></bdi></li>
-          </ul>
-          <p className="mt-1">الفهارس نفسها بلا سجلات شخصية، لكن وجودها في الحزمة الخاصة ما بيجعل مشاركة الحزمة آمنة. فتح الفهرس ما بيشغّل المختبرات.</p>
-        </div>
-        <p className="mt-1 text-[var(--text-muted)]"><strong>الحزمة مع سجلاتي:</strong> تضيف سجلات هذا المتصفح، مثل محاولات الفحص والتقييمات وتخصيصات البرومبت اليدوية اللي طلبت حفظها، والمعلّقة تظهر غير مؤكدة. إذا كتبت معلومات خاصة في تخصيص، ممكن تكون موجودة في الحزمة.</p>
-        <p className="mt-1 text-[var(--text-muted)]">{PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS} {PROMPT_ARCHIVE_PENDING_CUSTOMIZATIONS} {PROMPT_ARCHIVE_KEEP_TEXT}</p>
-        <p className="mt-1 text-[var(--text-muted)]">{WORKSHOP_ARCHIVE_EXCLUSION}</p>
-        <p className="mt-1 text-[var(--text-muted)]"><strong>ليش حذف ملف البرومبت مش كفاية؟</strong> نصّه ممكن يظل موجودًا في <bdi dir="ltr" className="[overflow-wrap:anywhere]"><code>learner-data/records.json</code></bdi>. لمشاركة مواد الدورة، <a href={`#${COURSE_MATERIALS_DOWNLOAD_ID}`} className={storageStatusLinkClass}>ارجع لخيار مواد المسار فقط</a>. إذا بدك تشارك دليلًا من شغلك، افصل الملف المسموح وراجعه قبل الإرسال.</p>
-        <p className="mt-1 text-[var(--text-muted)]">ليست نسخة تستوردها لاسترجاع تقدمك. ولا تتضمن ملفات مشروعك من خارج المنصة. إذا بدك تشارك دليلًا محددًا، اختر الملف المطلوب من الحزمة بدل إرسالها كاملة.</p>
-        <p className="mt-1 text-[var(--text-muted)]">مثال: بدك تبعت قالب اختبار لزميل؟ نزّل مواد المسار فقط. بدك تسلّم دليل من شغلك؟ اختَر الملف المطلوب وراجعه قبل الإرسال، بدل ما تبعت كل محاولاتك وتخصيصاتك.</p>
-        <p className="mt-1 text-[var(--text-muted)]">قالب الدورة مرجع تبدأ منه، مش دليل إنك نفّذت الاختبار. في التسليم، أرفق نتيجتك الفعلية واذكر ما لم تفحصه.</p>
-        <Link href="/learn/production/20#demo-sharing-check" className="mt-1 inline-flex min-h-[44px] items-center rounded-lg px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">راجع مثال مشاركة الدليل في يوم العرض</Link>
-      </details>
       <nav aria-labelledby={DASHBOARD_PROJECT_EVIDENCE_ID} className="mt-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-4">
         <h2 id={DASHBOARD_PROJECT_EVIDENCE_ID} tabIndex={-1} className="scroll-mt-28 rounded-md text-base font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">بدك توثّق شغل مشروعك؟</h2>
         <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">زيارة الدرس أو التقييم الذاتي مش دليل على نتيجة في مشروعك. الروابط بتوصلك لقوالب فارغة، من غير ما ينقلوا سجلات المتصفح أو يبدؤوا تنزيلًا.</p>
@@ -986,6 +898,99 @@ export function DashboardExperience({ topics, promptRevision }: { topics: Dashbo
       </ActivitySection>
     </div>
 
+    <div className="studio-downloads">
+        <section aria-labelledby="dashboard-downloads-title" className="w-full  space-y-2">
+          <h2 id="dashboard-downloads-title" tabIndex={-1} className="text-base font-black text-[var(--text-main)]">أي حزمة بدك تنزّل؟</h2>
+          <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+            <h3 id={COURSE_MATERIALS_DOWNLOAD_ID} tabIndex={-1} className="scroll-mt-28 rounded-sm text-sm font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">مواد للمشاركة</h3>
+            <p id="course-materials-export-scope" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">للمشاركة: الدروس والبرومبتات الأصلية ومسودات Markdown وملفات المختبرات وحزم مصادر البناء، بدون سجلاتك أو تخصيصاتك أو قيم حقول مشروعك. أدوات التشغيل والمكتبات مش مرفقة. اسم الملف ببلّش بـ <bdi dir="ltr" className="[overflow-wrap:anywhere]"><code>ai-agents-course-materials-</code></bdi> وبعده التاريخ.</p>
+            <button data-testid="course-materials-export" aria-describedby="course-materials-export-scope archive-readiness" type="button" onClick={() => { void downloadArchive('materials'); }} disabled={archiveReadiness === 'script-required'} aria-disabled={archiveReadiness === 'script-required' || exportState === 'working'}
+              className="mt-2 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-4 py-2 text-sm font-bold text-[var(--text-main)] hover:border-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] aria-disabled:cursor-wait aria-disabled:opacity-60">
+            <Download className="h-4 w-4" aria-hidden="true" /> تنزيل مواد المسار فقط
+            </button>
+            <nav aria-labelledby="dashboard-individual-materials" className="mt-2 border-t border-[var(--border-color)] pt-2">
+              <h4 id="dashboard-individual-materials" className="text-sm font-black text-[var(--text-main)]">بدك ملف واحد بدل الحزمة؟</h4>
+              <p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">اختَر من الفهارس العامة مع وجود اتصال. فتح رابط ما بيبدأ تنزيل الحزمة أو الملف، وما بينقل سجلاتك.</p>
+              <a href="/learn/training-files" aria-describedby="individual-filename-option" className={storageStatusLinkClass}>ابحث باسم ملف التدريب</a>
+              <p id="individual-filename-option" className="text-xs leading-6 text-[var(--text-muted)]">ملفات المختبرات وحزم المصادر ومصادر المخططات وقوالب التدريب؛ افتح شرح الاسم المطابق أولًا.</p>
+              <a href="/learn/rubric-worksheets" aria-describedby="individual-rubric-option" className={storageStatusLinkClass}>اختَر ورقة دليل التقييم</a>
+              <p id="individual-rubric-option" className="text-xs leading-6 text-[var(--text-muted)]">ورقة فارغة حسب الموضوع لتسجيل المتوقع والمرصود وحدود الدليل. ليست تقييمك المحفوظ.</p>
+              <a href={PRODUCTION_WORKSHEET_DIRECTORY_PATH} aria-describedby="individual-worksheet-option" className={storageStatusLinkClass}>افتح فهرس القوالب المنفردة</a>
+              <p id="individual-worksheet-option" className="text-xs leading-6 text-[var(--text-muted)]">إذا بدك قالب واحد، اختَره من المحاضرات ونزّل ملفه بدل الحزمة الكاملة.</p>
+              <a href="/learn#learn-local-labs" aria-describedby="individual-lab-option" className={storageStatusLinkClass}>افتح فهرس ملفات المختبرات</a>
+              <p id="individual-lab-option" className="text-xs leading-6 text-[var(--text-muted)]">إذا بدك ملف مختبر واحد، اختَر البيئة وافتح شرحه للتنزيل بدل الحزمة الكاملة. ملفات التدريب لا تعمل تلقائيًا.</p>
+              <a href={PRODUCTION_SUPPLEMENT_DIRECTORY_PATH} aria-describedby="production-supplement-option" className={storageStatusLinkClass}>افتح فهرس مختبرات الإنتاج الإضافية</a>
+              <p id="production-supplement-option" className="text-xs leading-6 text-[var(--text-muted)]">سبعة ملفات Python للمحاضرات 14–20، منفصلة عن ملفات المواضيع والقوالب الفارغة. افتح شرح كل ملف قبل تنزيله.</p>
+              <a href={`/learn#${LEARN_MATERIALS_LINK_ID}`} className={storageStatusLinkClass}>ارجع لفهرس الدروس</a>
+            </nav>
+          </div>
+          <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
+            <h3 id={PERSONAL_ARCHIVE_ID} tabIndex={-1} className="scroll-mt-28 rounded-sm text-sm font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نسخة لسجلاتك الخاصة</h3>
+            <p id="learning-export-scope" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">بتضمّ سجلات هذا المتصفح وتخصيصات البرومبت اليدوية اللي طلبت حفظها وأمكن قراءتها، وقد يكون فيها تفاصيل مشروعك. هاي لقطة قابلة للقراءة، مش مزامنة أو استعادة. راجع الملف قبل المشاركة. اسم الملف ببلّش بـ <bdi dir="ltr" className="[overflow-wrap:anywhere]"><code>ai-agents-learning-</code></bdi> وبعده التاريخ.</p>
+            <p id="learning-export-read-only" className="mt-2 text-xs leading-6 font-medium text-[var(--text-muted)]">{LEARNER_EXPORT_READ_ONLY_NOTICE}</p>
+            <p id="learning-export-private-copies" className="mt-2 text-xs leading-6 font-medium text-[var(--text-muted)]">نص التخصيص ممكن يكون موجودًا كملف منفصل وداخل السجلات كمان. حذف ملف واحد بعد فك الضغط ما بيحوّل الحزمة الشخصية لمواد مشاركة.</p>
+            <p id="learning-export-variable-scope" className="mt-2 text-xs leading-6 font-medium text-[var(--text-muted)]">{PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS}</p>
+            <p id="learning-export-pending-customizations" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">{PROMPT_ARCHIVE_PENDING_CUSTOMIZATIONS}</p>
+            <p id="learning-export-generated-text" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">{PROMPT_ARCHIVE_KEEP_TEXT}</p>
+            <div className="flex flex-wrap gap-x-2">
+              <a href="/prompts" aria-describedby="learning-export-generated-text" className={storageStatusLinkClass}>افتح مكتبة البرومبتات</a>
+              <a href="/prompts#backend-generator" aria-describedby="learning-export-generated-text" className={storageStatusLinkClass}>افتح مولّد الباك إند</a>
+            </div>
+            <p id="learning-export-workshop-scope" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">{WORKSHOP_ARCHIVE_EXCLUSION}</p>
+            <a href={WORKSHOP_ARCHIVE_GUIDE_PATH} aria-describedby="learning-export-workshop-scope" className={storageStatusLinkClass}>افتح دليل تنزيل ملخّص ورشة البداية</a>
+            <div><a href={`#${COURSE_MATERIALS_DOWNLOAD_ID}`} aria-describedby="course-materials-export-scope" className={storageStatusLinkClass}>افتح خيار المشاركة بدون سجلاتك</a></div>
+            <button data-testid="learning-export" aria-describedby="learning-export-scope learning-export-read-only learning-export-private-copies learning-export-variable-scope learning-export-pending-customizations learning-export-workshop-scope archive-readiness" type="button" onClick={() => { if (snapshot.loaded) void downloadArchive('personal'); }} disabled={!snapshot.loaded} aria-disabled={!snapshot.loaded || exportState === 'working'} className="mt-2 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[var(--action-bg)] px-5 py-3 text-sm font-black text-[var(--action-text)] hover:bg-[var(--action-bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:cursor-wait disabled:opacity-60 aria-disabled:cursor-wait aria-disabled:opacity-60"><Download className="h-4 w-4" aria-hidden="true" />تنزيل الحزمة مع سجلاتي</button>
+          </div>
+          <p id="archive-readiness" data-testid="archive-readiness" className="text-xs leading-6 text-[var(--text-muted)]">
+            {archiveReadiness === 'script-required'
+              ? <>تنزيل الحزم يحتاج JavaScript. مع وجود اتصال، استخدم فهرس القوالب أو المختبرات أو أوراق دليل التقييم في بطاقة «مواد للمشاركة» لتنزيل ملف واحد حتى بدون JavaScript.
+                <span className="flex"><Link href="/#topics" className={storageStatusLinkClass}>تفتح فهرس الدروس</Link></span></>
+              : archiveReadiness === 'ready' ? 'الحزمتان جاهزتان للتجهيز حتى لو انقطع النت وأبقيت هذه الصفحة مفتوحة.'
+              : archiveReadiness === 'unavailable' ? 'ملفات تجهيز الحزم غير جاهزة. تحتاج اتصالاً لتحميلها أول مرة في هذه الصفحة.'
+                : 'جارٍ تحميل ملفات تجهيز الحزم في الخلفية؛ سجلاتك لا تُرفع.'}
+          </p>
+        </section>
+      <div role="status" aria-live="polite" className={`mt-3 min-h-6 text-sm leading-6 ${exportState === 'error' ? 'text-red-700 dark:text-red-300' : 'text-[var(--text-muted)]'}`}>
+        {requestedFile ? <>
+          <p>
+            {requestedFile.mode === 'materials' ? 'طلبت تنزيل مواد المسار فقط، بدون سجلاتك أو تخصيصات البرومبت.' : 'طلبت تنزيل حزمة سجلاتك الخاصة.'}
+            {' '}اسم الملف: <bdi dir="ltr"><code className="[overflow-wrap:anywhere]">{requestedFile.filename}</code></bdi>.
+            {requestedFile.mode === 'personal' && ' راجع محتواها قبل مشاركتها.'}
+            {' '}{CHECK_BROWSER_DOWNLOADS}
+          </p>
+          {requestedFile.mode === 'personal' && requestedFile.partial
+            ? <p id="partial-archive-record-status">ملف السجلات يوضّح حالة التخزين، وقد تكون بعض البيانات غير متاحة. إذا اكتمل التنزيل، فكّ الضغط وراجع <bdi dir="ltr"><code className="[overflow-wrap:anywhere]">storageStatus</code></bdi> داخل <bdi dir="ltr"><code className="[overflow-wrap:anywhere]">learner-data/records.json</code></bdi>. سجلّ فارغ مع تعذّر القراءة ما بيثبت إن البيانات انمسحت.</p>
+            : <p>إذا اكتمل التنزيل، فكّ الضغط وافتح <bdi dir="ltr"><code>{requestedFile.mode === 'materials' ? 'index.html' : 'README.md'}</code></bdi>
+                {requestedFile.mode === 'materials' ? ' لفهرس مواد المسار.' : ' وقائمة توفر الموارد داخل الحزمة.'}</p>}
+        </> : exportMessage}
+      </div>
+      {requestedFile?.mode === 'personal' && requestedFile.partial && <a href="#section-storage-status"
+        aria-describedby="partial-archive-record-status" className={storageStatusLinkClass}>راجع حالة السجلات هون بدون إعادة تنزيل</a>}
+      <details className="mt-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-7">
+        <summary className="min-h-[44px] cursor-pointer rounded-md py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شو جوّا حزمة التعلّم؟</summary>
+        <p className="text-[var(--text-muted)]"><strong>مواد المسار فقط:</strong> الدروس والبرومبتات الأصلية والقوالب، وملفات التدريب ومصادر المخططات وحزم مصادر البناء، بدون سجلاتك أو تخصيصاتك. أدوات التشغيل والاعتماديات تحتاج تجهيزًا منفصلًا حسب الشرح.</p>
+        <p className="mt-1 text-[var(--text-muted)]"><strong>إذا نزّلت مواد المسار:</strong> فكّ ضغط الحزمة كاملة، وافتح <bdi dir="ltr"><code>index.html</code></bdi> من المجلد الناتج. خلّي المجلدات مع الفهرس؛ نقل الفهرس لحاله بيقطع روابط الملفات. الدروس المرفقة بتفتح من الجهاز، أما الروابط المكتوب عليها «على الموقع» والفيديوهات الخارجية فبتحتاج اتصالًا. اختَر «مختبرات التشغيل المحلي» لفتح الشرح وملف التدريب أو تعليمات حزمة المصادر المرفقة؛ فتح الفهرس لا يشغّل الكود.</p>
+        <p className="mt-1 text-[var(--text-muted)]"><strong>إذا نزّلت الحزمة مع سجلاتك:</strong> بعد فك الضغط، ابدأ بملف <bdi dir="ltr"><code>README.md</code></bdi>. ملخّص النشاط في <bdi dir="ltr" className="[overflow-wrap:anywhere]"><code>learner-data/activity-summary.md</code></bdi>، وتفاصيل السجلات وحالة قراءتها في <bdi dir="ltr" className="[overflow-wrap:anywhere]"><code>learner-data/records.json</code></bdi>. فهرس مواد المسار مش مرفق بهالحزمة.</p>
+        <div className="mt-2 rounded-lg border border-[var(--border-color)] p-2 text-[var(--text-muted)]" data-testid="archive-local-index-help">
+          <p><strong>إذا بتدور على ملف معيّن بعد فكّ أي حزمة:</strong> افتح الملف من مدير الملفات داخل المجلد الناتج بالمتصفح، مش كرابط على الموقع. الفهارس الأربعة بتشتغل بدون شبكة أو JavaScript:</p>
+          <ul className="mt-1 space-y-1">
+            <li>اسم ملف التدريب: <bdi dir="ltr" className="block [overflow-wrap:anywhere]"><code>resources/training-files.html</code></bdi></li>
+            <li>عنوان مثال أو تمرين: <bdi dir="ltr" className="block [overflow-wrap:anywhere]"><code>resources/examples.html</code></bdi></li>
+            <li>ورقة دليل التقييم الفارغة: <bdi dir="ltr" className="block [overflow-wrap:anywhere]"><code>resources/rubric-worksheets.html</code></bdi></li>
+            <li>مدخلات ومخرجات البرومبتات الأصلية: <bdi dir="ltr" className="block [overflow-wrap:anywhere]"><code>resources/prompt-documents.html</code></bdi></li>
+          </ul>
+          <p className="mt-1">الفهارس نفسها بلا سجلات شخصية، لكن وجودها في الحزمة الخاصة ما بيجعل مشاركة الحزمة آمنة. فتح الفهرس ما بيشغّل المختبرات.</p>
+        </div>
+        <p className="mt-1 text-[var(--text-muted)]"><strong>الحزمة مع سجلاتي:</strong> تضيف سجلات هذا المتصفح، مثل محاولات الفحص والتقييمات وتخصيصات البرومبت اليدوية اللي طلبت حفظها، والمعلّقة تظهر غير مؤكدة. إذا كتبت معلومات خاصة في تخصيص، ممكن تكون موجودة في الحزمة.</p>
+        <p className="mt-1 text-[var(--text-muted)]">{PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS} {PROMPT_ARCHIVE_PENDING_CUSTOMIZATIONS} {PROMPT_ARCHIVE_KEEP_TEXT}</p>
+        <p className="mt-1 text-[var(--text-muted)]">{WORKSHOP_ARCHIVE_EXCLUSION}</p>
+        <p className="mt-1 text-[var(--text-muted)]"><strong>ليش حذف ملف البرومبت مش كفاية؟</strong> نصّه ممكن يظل موجودًا في <bdi dir="ltr" className="[overflow-wrap:anywhere]"><code>learner-data/records.json</code></bdi>. لمشاركة مواد الدورة، <a href={`#${COURSE_MATERIALS_DOWNLOAD_ID}`} className={storageStatusLinkClass}>ارجع لخيار مواد المسار فقط</a>. إذا بدك تشارك دليلًا من شغلك، افصل الملف المسموح وراجعه قبل الإرسال.</p>
+        <p className="mt-1 text-[var(--text-muted)]">ليست نسخة تستوردها لاسترجاع تقدمك. ولا تتضمن ملفات مشروعك من خارج المنصة. إذا بدك تشارك دليلًا محددًا، اختر الملف المطلوب من الحزمة بدل إرسالها كاملة.</p>
+        <p className="mt-1 text-[var(--text-muted)]">مثال: بدك تبعت قالب اختبار لزميل؟ نزّل مواد المسار فقط. بدك تسلّم دليل من شغلك؟ اختَر الملف المطلوب وراجعه قبل الإرسال، بدل ما تبعت كل محاولاتك وتخصيصاتك.</p>
+        <p className="mt-1 text-[var(--text-muted)]">قالب الدورة مرجع تبدأ منه، مش دليل إنك نفّذت الاختبار. في التسليم، أرفق نتيجتك الفعلية واذكر ما لم تفحصه.</p>
+        <Link href="/learn/production/20#demo-sharing-check" className="mt-1 inline-flex min-h-[44px] items-center rounded-lg px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">راجع مثال مشاركة الدليل في يوم العرض</Link>
+      </details>
+    </div>
     <section id="section-storage-status" data-testid="section-storage-status" tabIndex={-1} aria-labelledby="storage-status-title" className="mt-6 scroll-mt-28 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)] sm:p-6">
       <h2 id="storage-status-title" className="text-lg font-black">حالة السجلات المحلية</h2>
       <p className="mt-1 text-sm leading-6 text-[var(--text-muted)]">المصدر هو التخزين المحلي في المتصفح الحالي. عند تعذر القراءة، تُعرض لقطة الجلسة المتاحة مع توضيح أنها قد تكون ناقصة.</p>

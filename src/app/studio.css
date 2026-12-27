@@ -141,3 +141,80 @@ body .site-header-main { box-shadow:0 3px 14px #10235305; }
  .studio-path li small {position:static}
  .studio-resume {gap:.6rem}
 }
+
+.studio-heading,main .learning-reader-header, .studio-resources, .studio-downloads {
+  border:var(--studio-line);border-radius:1.4rem;background:var(--studio-wash);box-shadow:var(--studio-depth);
+  padding:clamp(1.2rem,3.2vw,2.5rem);margin-block-end:1.7rem;min-width:0;
+}
+.studio-heading h1,main .learning-reader-header h1 {font-size:clamp(1.8rem,3.5vw,2.85rem);line-height:1.4;letter-spacing:normal}
+.studio-disclosure {background:var(--bg-surface);border:var(--studio-line);border-radius:14px;padding:.25rem 1rem;margin-top:.8rem}
+.studio-disclosure summary {font-size:.94rem;font-weight:600;line-height:1.7;color:var(--primary);min-height:44px;padding:.65rem 0;cursor:pointer}
+.studio-disclosure[open] {padding-bottom:1rem}
+.studio-disclosure summary::marker {color:var(--primary)}
+.studio-heading .studio-last {margin-inline:0;padding:0;width:fit-content}
+.studio-prompts {padding-block:1.4rem}
+.studio-prompts > div:first-child {color:var(--primary);opacity:1;margin-bottom:.25rem}
+.studio-guides {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.studio-guides aside:first-child {background:var(--studio-wash);border-color:var(--primary-border)}
+.studio-guides h2 {font-size:1.1rem}
+.studio-heading + nav a {min-height:44px}
+.studio-prompts + nav a[aria-current] {color:var(--primary);border-color:var(--primary)}
+.studio-downloads {margin-block:2rem;background:var(--bg-surface)}
+.studio-downloads h2 {font-size:1.5rem;margin-bottom:1rem;scroll-margin-top:6rem}
+#dashboard-activity-summary li > a {background:var(--bg-surface);border-radius:1rem}
+#dashboard-activity-summary strong {color:var(--primary)}
+#dashboard-activity-summary li > a:hover {border-color:var(--primary)}
+.studio-heading .studio-resume {background:var(--bg-surface)}
+.studio-heading .studio-actions {margin-bottom:.75rem}
+:is(.learn-overview-page,#project-path) article {position:relative;box-shadow:var(--studio-depth);background:var(--bg-surface);border-inline-start:4px solid var(--primary);}
+:is(.learn-overview-page,#project-path) article:nth-of-type(3n+2) {border-inline-start-color:#8c69ed}
+:is(.learn-overview-page,#project-path) article:nth-of-type(3n+3) {border-inline-start-color:var(--studio-mint)}
+:is(.learn-overview-page,#project-path) article h3 {font-size:1.23rem}
+:is(.learn-overview-page,#project-path) article summary {display:list-item;min-height:44px;cursor:pointer}
+main .learn-overview-page {padding-top:1rem}
+main .learn-overview-page .studio-heading {margin-bottom:2rem}
+main .learn-overview-page .studio-heading h1 {max-width:29ch}
+.studio-reading-progress {position:fixed;z-index:51;top:64px;inset-inline:0;height:3px;pointer-events:none}
+.studio-reading-progress > div {height:100%;background:linear-gradient(90deg,#14d9b5,#315efb);transform:scaleX(0);transform-origin:right}
+.studio-rail {margin:1rem 0;min-width:0}
+.studio-rail button {display:flex;align-items:center;gap:.5rem;color:var(--primary);font-size:.94rem;font-weight:700;min-height:44px}
+.studio-rail button[aria-expanded=false] svg:last-child {transform:rotate(90deg)}
+.studio-rail ol:not([hidden]) {display:flex;flex-wrap:wrap;gap:.5rem}
+.studio-rail a {font-size:.94rem;display:flex;align-items:center;gap:.6rem;min-height:46px;border:var(--studio-line);border-radius:.8rem;background:var(--bg-surface);padding:.45rem .75rem;font-weight:600}
+.studio-rail a span {border-radius:50%;background:var(--primary-light);color:var(--primary);display:grid;place-items:center;min-width:1.55rem;min-height:1.55rem;font-size:.8rem}
+.studio-rail a:hover,.studio-rail a[aria-current] {color:var(--primary);border-color:var(--primary);background:var(--primary-light)}
+.studio-rail a[aria-current] span {background:var(--action-bg);color:var(--action-text)}
+@media screen and (min-width:1440px){
+ main .reader-page-shell {max-width:90rem;padding-inline-start:16rem}
+ .studio-rail {position:fixed;inset-inline-start:calc((100vw - 90rem)/2 + 1.25rem);top:5.2rem;width:13rem;max-height:70vh;overflow:auto;margin:0;z-index:5}
+ .studio-rail ol:not([hidden]) {display:grid}
+}
+.studio-launch header {background:var(--studio-wash);border:var(--studio-line);padding:clamp(1rem,3vw,2rem);border-radius:1.35rem;margin:.65rem 0 1rem}
+.studio-launch header a {font-size:.9rem}
+.studio-launch section,.studio-launch aside nav {box-shadow:var(--studio-depth)}
+.studio-launch #launch-text {direction:rtl;border-color:var(--primary-border);border-radius:12px;background:var(--bg-surface);line-height:2;font-size:1rem}
+.studio-launch [aria-labelledby=launch-step] {border-top:4px solid var(--action-bg)}
+.studio-launch [aria-labelledby=launch-step] h2 {font-size:1.65rem}
+.studio-phases {display:grid;gap:.65rem;grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:1.5rem}
+.studio-phases li {display:flex;gap:.75rem;align-items:center;padding:.75rem;border-radius:1rem;border:var(--studio-line);background:var(--bg-surface);font-size:.92rem;color:var(--text-muted)}
+.studio-phases span {display:grid;place-items:center;flex:none;width:2.1rem;height:2.1rem;border-radius:50%;font-weight:700;background:var(--bg-card-subtle)}
+.studio-phases li[aria-current] {background:var(--primary-light);border-color:var(--primary-border);color:var(--primary)}
+.studio-phases li[aria-current] span {background:var(--action-bg);color:var(--action-text)}
+.studio-phases li[data-complete=true] span {background:var(--accent-light);color:var(--accent)}
+@media(max-width:820px){
+ .studio-guides {grid-template-columns:minmax(0,1fr)}
+ .studio-rail a {font-size:.84rem;padding:.45rem .6rem}
+ .studio-phases {gap:.35rem}
+ .studio-phases li {flex-direction:column;gap:.3rem;font-size:.77rem;text-align:center;padding:.6rem .15rem}
+ .studio-phases span {width:1.7rem;height:1.7rem}
+ .studio-launch header > div:nth-child(2) {display:grid;grid-template-columns:1fr 1fr;gap:0 .6rem}
+ .studio-launch header :is(progress,strong) {grid-column:1/-1}
+ .studio-launch header a {font-size:.82rem}
+ .studio-prompts + nav a {padding:.6rem;font-size:.85rem}
+ .studio-prompts {margin-bottom:.6rem}
+}
+@media print {
+ .studio-dock,.studio-rail,.studio-art,.studio-reading-progress {display:none}
+ .studio-heading,main .learning-reader-header,.studio-downloads {box-shadow:none;background:white}
+ .studio-disclosure::details-content {content-visibility:visible}
+}

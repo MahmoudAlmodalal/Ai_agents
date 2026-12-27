@@ -1,3 +1,4 @@
+import { ReadingRail } from '@/src/components/ReadingRail';
 import { BorrowHubStatuses } from '@/src/components/BorrowHubStatuses';
 import { LessonCheckpoint } from '@/src/components/LessonCheckpoint';
 import { PracticeLinks } from '@/src/components/PracticeLinks';
@@ -160,30 +161,23 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
           <span className="rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-bold text-blue-800 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-300">
             {topic.categoryName} · موضوع {topic.number}
           </span>
-          <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
-            {topic.stageTag}
-          </span>
-          <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
-            حالة التوفر: {status.availabilityLabel}
-          </span>
-          <span className="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-medium text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
-            حالة التحسين: {status.improvementLabel}
-          </span>
-          <span className="rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-800 dark:border-indigo-900 dark:bg-indigo-950/40 dark:text-indigo-300">
-            {status.groupProposalLabel}
-          </span>
         </div>
-
         <h1 className="text-3xl font-black tracking-tight text-[var(--text-main)] sm:text-5xl">{topic.title}</h1>
-        {learningContent && <p id="reader-opened-edition" className="no-print mt-2 text-xs leading-6 text-[var(--text-muted)]">
-          إصدار محتوى التبويب المفتوح: <bdi dir="ltr">{learningContent.contentVersion}</bdi>. الرقم يخصّ اللي عم تقرأه، مش إثبات إن النسخة محفوظة أو إنها آخر إصدار على الموقع.
-        </p>}
-        <p className="mt-2 hidden break-words text-xs leading-6 text-slate-700 print:block">
-          مرجع الدرس على الموقع: <a href={'/learn/' + topic.slug} className="underline underline-offset-2"><bdi dir="ltr" className="[overflow-wrap:anywhere]">{'/learn/' + topic.slug}</bdi></a>
-          {learningContent && <> · إصدار محتوى الدرس: <bdi dir="ltr">{learningContent.contentVersion}</bdi></>}
-        </p>
         <p className="mt-2 text-base font-semibold text-[var(--brand-primary)] sm:text-lg">{topic.subtitle}</p>
         <p className="mt-4 max-w-3xl text-base leading-8 text-[var(--text-muted)]">{topic.summary}</p>
+        {topic.goal && (
+          <div className="mt-6 rounded-2xl border border-emerald-200/80 bg-emerald-50/60 p-4 text-sm leading-7 text-emerald-950 dark:border-emerald-900/80 dark:bg-emerald-950/20 dark:text-emerald-200">
+            <strong className="font-black">الهدف من الموضوع: </strong>
+            <span>{topic.goal}</span>
+          </div>
+        )}
+        <ReadingRail key={topic.slug} items={[
+          [READER_ANCHORS.explanation, 'افهم'],
+          ...(diagramSources ? [[READER_ANCHORS.diagram, 'شاهد المخطط'] as [string,string]] : exampleSections.length ? [[READER_ANCHORS.exampleIndexOpen, 'شاهد مثالًا'] as [string,string]] : []),
+          ...(topic.steps?.length ? [[READER_ANCHORS.steps, 'طبّق'] as [string,string]] : []),
+          ...(learningContent ? [[READER_ANCHORS.practice, 'اختبر نفسك'] as [string,string]] : []),
+          ...(hasChecklist ? [[READER_ANCHORS.checklist, 'تحقّق من إنجازك'] as [string,string]] : []),
+        ]} />
         <p className="no-print mt-4 flex items-start gap-2.5 text-sm leading-6 text-[var(--text-muted)]">
           <Clock className="mt-1 h-4 w-4 shrink-0 text-[var(--primary)]" aria-hidden="true" />
           <span>
@@ -211,6 +205,29 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
           <strong className="text-[var(--text-main)]">بيئة المختبر:</strong>{' '}<bdi dir="ltr" className="[overflow-wrap:anywhere]">{localLab.runtime}</bdi>. فتح الرابط للشرح والكود فقط؛ لا يشغّل شيئًا ولا يحفظ موضع القراءة.
         </p>}
 
+        <details className="studio-disclosure">
+          <summary>ملفات الدرس وتفاصيل الإصدار</summary>
+          <div className="mt-3 flex flex-wrap gap-2">
+          <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
+            {topic.stageTag}
+          </span>
+          <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
+            حالة التوفر: {status.availabilityLabel}
+          </span>
+          <span className="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-medium text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
+            حالة التحسين: {status.improvementLabel}
+          </span>
+          <span className="rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-800 dark:border-indigo-900 dark:bg-indigo-950/40 dark:text-indigo-300">
+            {status.groupProposalLabel}
+          </span>
+        </div>
+        {learningContent && <p id="reader-opened-edition" className="no-print mt-2 text-xs leading-6 text-[var(--text-muted)]">
+          إصدار محتوى التبويب المفتوح: <bdi dir="ltr">{learningContent.contentVersion}</bdi>. الرقم يخصّ اللي عم تقرأه، مش إثبات إن النسخة محفوظة أو إنها آخر إصدار على الموقع.
+        </p>}
+        <p className="mt-2 hidden break-words text-xs leading-6 text-slate-700 print:block">
+          مرجع الدرس على الموقع: <a href={'/learn/' + topic.slug} className="underline underline-offset-2"><bdi dir="ltr" className="[overflow-wrap:anywhere]">{'/learn/' + topic.slug}</bdi></a>
+          {learningContent && <> · إصدار محتوى الدرس: <bdi dir="ltr">{learningContent.contentVersion}</bdi></>}
+        </p>
         {lessonFiles.entries.length > 0 && <nav aria-label="ملفات التدريب في هذا الدرس" className="no-print mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
           <h2 className="text-sm font-black">ملفات التدريب في هذا الدرس</h2>
           <p id="reader-training-files-scope" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">اختَر الاسم للانتقال إلى خيار تنزيله داخل الشرح. لا يبدأ تنزيل أو تشغيل تلقائيًا. هذه ملفات تدريب، مش مخرجات مشروعك.</p>
@@ -235,13 +252,9 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
             </li>)}
           </ul>
         </nav>}
+        </details>
 
-        {topic.goal && (
-          <div className="mt-6 rounded-2xl border border-emerald-200/80 bg-emerald-50/60 p-4 text-sm leading-7 text-emerald-950 dark:border-emerald-900/80 dark:bg-emerald-950/20 dark:text-emerald-200">
-            <strong className="font-black">الهدف من الموضوع: </strong>
-            <span>{topic.goal}</span>
-          </div>
-        )}
+
 
         {topic.outputs && topic.outputs.length > 0 && (
           <section id={READER_ANCHORS.outputs} aria-labelledby="reader-outputs-label" tabIndex={-1} className={`mt-6 rounded-md ${jumpTarget}`}>

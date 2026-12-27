@@ -461,9 +461,9 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
         </div>
       </header>
       {navigationReady && <nav className="studio-dock" aria-label="اختصارات الهاتف">
-        {primaryItems.map(({href, icon: Icon, title}) => (
+        {primaryItems.filter(item => item.href !== '/glossary').map(({href, icon: Icon, title}) => (
           <Link key={href} href={href} prefetch={false} aria-current={isRouteActive(href) ? currentKind : undefined}>
-            <Icon size={21} aria-hidden />
+            <Icon className="size-[21px]" aria-hidden />
             {href === '/learn' ? 'التعلّم' : href === '/prompts' ? 'البرومبتات' : title}
           </Link>
         ))}
