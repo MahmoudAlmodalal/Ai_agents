@@ -30,7 +30,7 @@ function StarterExampleReturn({ id }: { id: (typeof starterExamples)[number][0] 
 
 export default function ProjectStarterPage() {
   return (
-    <div className={styles.shell}>
+    <div className={`${styles.shell} ${styles.starterPage}`}>
       <nav aria-label="مسار التنقل" className={styles.breadcrumb}>
         <Link href="/learn/production">مسار الإنتاج</Link><span aria-hidden="true">/</span><span aria-current="page">البداية من الصفر</span>
       </nav>
