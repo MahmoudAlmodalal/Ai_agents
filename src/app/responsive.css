@@ -562,3 +562,47 @@ button {
     padding-inline-start: min(1.25rem,10%);
   }
 }
+
+@media screen {
+/* Preview: fixed tools and neighbors must not take over the reading area.
+   The full identity lives at the start of the existing scrollable region. */
+.modal-container-box .preview-toolbar { padding: 6px 12px; min-width: 0; }
+.modal-container-box .preview-toolbar-actions { gap: 4px; justify-content: flex-end; }
+.modal-container-box .preview-toolbar-actions > :is(a,button) {
+  max-width: 100%; padding-inline: 8px; flex-wrap: wrap; justify-content: center;
+  overflow-wrap: anywhere; gap: 4px;
+}
+.modal-container-box .preview-toolbar-actions > :is(a,button) > svg {
+  width: 20px; height: 20px; flex-shrink: 0;
+}
+.modal-container-box .preview-topic-number { min-width: 44px; min-height: 44px; padding-inline: 4px; }
+.modal-container-box .preview-neighbors {
+  gap: 4px; padding: 6px 12px; min-width: 0; overflow-wrap: anywhere;
+}
+.modal-container-box .preview-neighbor-status { line-height: 1.35; }
+.modal-container-box .preview-neighbors > button { padding: 4px 6px; }
+.modal-container-box .preview-neighbors > button > span:first-child { gap: 4px; }
+.modal-container-box .preview-destination { overflow-wrap: anywhere; }
+.modal-container-box .modal-content-area > :not(.topic-authored-html) { overflow-wrap: anywhere; }
+.modal-container-box .modal-content-area > :not(.topic-authored-html) :is(bdi,code,.break-words) { overflow-wrap: anywhere; }
+.modal-container-box .modal-content-area .grid > :not(.topic-authored-html *) { min-width: 0; }
+.modal-container-box .modal-content-area .flex > :is(div,span,p,h2,h3,h4,section,ul,a,li):not(.topic-authored-html *,.shrink-0,.min-w-\[44px\]) { min-width: 0; max-width: 100%; }
+.modal-container-box .modal-content-area :is(a,button,input,select,textarea,pre,summary,fieldset):not(.topic-authored-html *) { max-width: 100%; }
+.modal-container-box .modal-content-area :is(a,button):is(.flex,.inline-flex):not(.topic-authored-html *) { flex-wrap: wrap; }
+.modal-container-box .modal-content-area :is(a,button):not(.topic-authored-html *) > svg { flex-shrink: 0; }
+.modal-container-box .modal-content-area .learning-activities ul.list-disc:has(> li[dir="auto"]) { list-style-position: inside; }
+}
+@media screen and (max-width: 767.98px) {
+  .modal-container-box .preview-toolbar { padding-inline: 8px; }
+  .modal-container-box .preview-toolbar-actions > :is(a,button) { padding-inline: 6px; }
+  .modal-container-box .preview-neighbors { padding-inline: 8px; }
+  .modal-container-box .modal-content-area { padding-inline: min(.875rem,4vw); }
+  .modal-container-box .modal-content-area :is(.p-6,.px-6):not(.topic-authored-html *) { padding-inline: min(1.5rem,6%); }
+  .modal-container-box .modal-content-area :is(.p-4,.px-4):not(.topic-authored-html *) { padding-inline: min(1rem,6%); }
+  .modal-container-box .modal-content-area :is(.p-3,.px-3,.p-3\.5):not(.topic-authored-html *) { padding-inline: min(.875rem,6%); }
+  .modal-container-box .modal-content-area :is(.p-2\.5,.px-2\.5):not(.topic-authored-html *) { padding-inline: min(.625rem,6%); }
+  .modal-container-box .modal-content-area :is(.p-2,.px-2):not(.topic-authored-html *) { padding-inline: min(.5rem,6%); }
+  .modal-container-box .modal-content-area :is(ul,ol).ps-5:not(.topic-authored-html *) { padding-inline-start: min(1.25rem,10%); }
+  .modal-container-box .modal-content-area .grid:not(.topic-authored-html *) { grid-template-columns: minmax(0,1fr); }
+  .modal-container-box .modal-content-area .flex.justify-between:not(.topic-authored-html *) { flex-wrap: wrap; }
+}

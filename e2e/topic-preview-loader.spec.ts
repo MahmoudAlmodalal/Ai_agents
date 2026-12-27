@@ -116,6 +116,8 @@ test('an error after a delayed preview load does not interrupt search or hijack 
     expect(await page.evaluate(key => localStorage.getItem(key), recentKey)).toBeNull();
   } finally {
     fail();
+    // Finish the instrumented chunk requests before Playwright disposes their responses.
+    await page.unrouteAll({ behavior: 'wait' });
   }
 });
 

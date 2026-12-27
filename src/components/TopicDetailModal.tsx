@@ -243,34 +243,10 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
         className="relative w-full h-full sm:h-auto sm:max-h-[92vh] max-w-5xl bg-[var(--bg-surface)] sm:border sm:border-[var(--border-color)] sm:rounded-2xl flex flex-col overflow-hidden z-10 transition-colors modal-container-box"
         style={{ boxShadow: 'var(--shadow-modal, 0 25px 50px -12px rgba(0,0,0,0.25))' }}
       >
-        {/* Sticky Modal Header (hidden during print) */}
-        <div className="px-3 sm:px-6 py-2.5 sm:py-3.5 bg-[var(--bg-surface)] flex flex-wrap items-center justify-between gap-2.5 shrink-0 no-print">
-          <div className="flex w-full sm:w-auto items-center gap-2 sm:gap-3 min-w-0 sm:flex-1">
-            <span className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-linear-to-br from-blue-700 to-blue-500 text-white font-mono font-black text-xs sm:text-base flex items-center justify-center shadow-xs shrink-0">
-              {topic.number}
-            </span>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--brand-primary)]">
-                <span className="truncate">{topic.stageTag}</span>
-                <span aria-hidden="true" className="opacity-40">·</span>
-                <span className="text-[var(--text-muted)] truncate hidden xs:inline">{topic.categoryName}</span>
-                <span aria-hidden="true" className="opacity-40 hidden sm:inline">·</span>
-                <span className="inline-flex items-center gap-1 text-xs font-mono text-[var(--text-muted)] bg-[var(--bg-card-subtle)] px-1.5 py-0.2 rounded">
-                  <span>⏱️</span>
-                  <span>{formatReadingTime(topic.readingTimeMinutes)}</span>
-                </span>
-                <span aria-hidden="true" className="opacity-40 hidden sm:inline">·</span>
-                <span className="hidden sm:inline-flex items-center gap-1 text-xs font-mono text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-1.5 py-0.2 rounded font-bold">
-                  {Math.round(readingProgress)}% تمرير
-                </span>
-              </div>
-              <h2 className="text-sm sm:text-base font-black text-[var(--text-main)] sm:truncate leading-snug">
-                {topic.title}
-              </h2>
-            </div>
-          </div>
-
-          <div className="flex w-full sm:w-auto flex-wrap items-center justify-end gap-1.5 shrink-0">
+        {/* Keep the tools fixed, but let the full lesson identity scroll with
+            the explanation so enlarged titles cannot consume its viewport. */}
+        <div className="preview-toolbar bg-[var(--bg-surface)] shrink-0 no-print">
+          <div className="preview-toolbar-actions flex flex-wrap items-center justify-end">
             {/* Visual Mermaid Diagram Toggle Button */}
             {topic.diagramCount > 0 && <button
               onClick={() => {
@@ -351,6 +327,7 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
                   : 'bg-[var(--bg-card-subtle)] text-[var(--text-main)] border-[var(--border-color)] hover:border-[var(--brand-primary)]'
               }`}
               title="الاستماع الصوتي لهذا الموضوع"
+              aria-label={isCurrentlySpeaking ? 'جاري القراءة' : 'الاستماع الصوتي لهذا الموضوع'}
             >
               {isCurrentlySpeaking ? <Volume2 className="w-4 h-4" /> : <Headphones className="w-4 h-4" />}
               <span className="hidden sm:inline">
@@ -431,7 +408,18 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
           tabIndex={0}
           className="min-h-0 flex-1 overflow-y-auto p-3.5 sm:p-6 md:p-8 bg-[var(--bg-body)] content-area modal-content-area space-y-6 focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-[var(--focus-ring)]"
         >
-          <section className="space-y-3" aria-label="ملخص الموضوع">
+          <section className="preview-identity space-y-3" aria-label="ملخص الموضوع">
+            <div className="no-print flex flex-wrap items-center gap-2 text-xs font-bold text-[var(--brand-primary)]">
+              <bdi dir="ltr" className="preview-topic-number rounded-xl bg-linear-to-br from-blue-700 to-blue-500 text-white font-mono font-black flex items-center justify-center shrink-0">{topic.number}</bdi>
+              <span>{topic.stageTag}</span>
+              <span aria-hidden="true" className="opacity-40">·</span>
+              <span className="text-[var(--text-muted)]">{topic.categoryName}</span>
+              <span aria-hidden="true" className="opacity-40">·</span>
+              <span className="inline-flex items-center gap-1 text-[var(--text-muted)] bg-[var(--bg-card-subtle)] px-1.5 py-1 rounded">
+                <span aria-hidden="true">⏱️</span><span>{formatReadingTime(topic.readingTimeMinutes)}</span>
+              </span>
+            </div>
+            <h2 className="no-print text-lg sm:text-2xl font-black text-[var(--text-main)] leading-snug">{topic.title}</h2>
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-full border border-emerald-200 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/40 px-2.5 py-0.5 text-xs font-bold text-emerald-800 dark:text-emerald-300">
                 حالة التوفر: {status.availabilityLabel}
@@ -461,7 +449,7 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
                 <Link
                   href={`/learn/${topic.slug}`}
                   onNavigate={onOpenFullLesson}
-                  className="text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:underline inline-flex items-center gap-1"
+                  className="min-h-[44px] min-w-[44px] text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:underline inline-flex items-center gap-1"
                 >
                   <span>عرض في صفحة التعلم الكاملة</span>
                   <ArrowLeft className="w-3.5 h-3.5" />
@@ -547,7 +535,7 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
 
               <button
                 onClick={() => setShowDiagram((prev) => !prev)}
-                className="text-xs font-bold text-[var(--brand-primary)] hover:underline flex items-center gap-1 cursor-pointer"
+                className="min-h-[44px] min-w-[44px] text-xs font-bold text-[var(--brand-primary)] hover:underline flex items-center gap-1 cursor-pointer"
                 title={showDiagram ? 'طي المخطط' : 'إظهار المخطط'}
               >
                 <span>{showDiagram ? 'طي المخطط' : 'إظهار المخطط'}</span>
@@ -574,8 +562,8 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
         </div>
 
         {/* Preview neighbors use the course order, not the filtered cards beneath the dialog. */}
-        <div className="grid shrink-0 grid-cols-2 items-center gap-x-2 gap-y-1.5 border-t border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2.5 sm:grid-cols-3 sm:px-6 no-print">
-          <div className="col-span-2 text-center text-[11px] text-[var(--text-muted)] sm:col-span-1 sm:col-start-2 sm:row-start-1 sm:text-xs">
+        <div className="preview-neighbors grid shrink-0 grid-cols-2 items-center gap-x-2 gap-y-1.5 border-t border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2.5 sm:grid-cols-3 sm:px-6 no-print">
+          <div className="preview-neighbor-status col-span-2 text-center text-[11px] text-[var(--text-muted)] sm:col-span-1 sm:col-start-2 sm:row-start-1 sm:text-xs">
             <span>موضوع {topic.number} · {totalTopics} موضوعًا متاحًا</span>
             <span className="mx-1 opacity-40">·</span>
             <span className="font-bold text-[var(--brand-primary)]">{Math.round(readingProgress)}%</span>
@@ -611,7 +599,7 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
                 <span>{label}</span>
                 {direction === 'next' && <span aria-hidden="true" dir="ltr">{arrow}</span>}
               </span>
-              {destination && <span id={`preview-${direction}-destination`} className="mt-0.5 line-clamp-2 break-words text-[10px] font-medium leading-4 text-[var(--text-muted)]">
+              {destination && <span id={`preview-${direction}-destination`} className="preview-destination mt-0.5 line-clamp-2 break-words text-[.6875rem] font-medium leading-snug text-[var(--text-muted)]">
                 موضوع <bdi dir="ltr">{destination.number}</bdi>: <BidiText text={destination.title} />
               </span>}
             </button>;

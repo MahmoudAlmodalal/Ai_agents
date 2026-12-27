@@ -616,7 +616,9 @@ test('holding Enter on preview navigation does not reverse direction at the fina
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   const header = page.locator('.site-header-sub');
-  await header.getByRole('button', { name: 'البحث', exact: true }).press('Enter');
+  const searchOpener = header.getByRole('button', { name: 'البحث', exact: true });
+  await expect(searchOpener).toBeEnabled();
+  await searchOpener.press('Enter');
   const search = header.getByRole('searchbox', { name: 'ابحث في المواضيع' });
   await search.fill('project-demo-day');
   const card = page.locator('article.topic-card').filter({ has: page.locator('h3 a[href="/learn/project-demo-day"]') });
