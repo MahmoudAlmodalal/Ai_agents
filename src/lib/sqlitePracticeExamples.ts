@@ -1,9 +1,5 @@
 import type {ExampleDirectoryTopic} from './exampleDirectory';
-import {resolvePracticeExamples} from './frameworkPracticeExamples';
-import {LOCAL_LABS} from '../data/localLabs';
-import {STANDALONE_PYTHON_LABS} from '../data/standalonePythonLabs';
-import {STANDALONE_FRAMEWORK_LABS} from '../data/standaloneFrameworkLabs';
-import {SUPPLEMENTAL_EXAMPLE_SOURCES} from '../data/supplementalExampleSources';
+import {resolvePythonCopyOnlyPracticeExamples} from './pythonPracticeSelection';
 
 export const SQLITE_PRACTICE_ID='example-sqlite-practice';
 export const SQLITE_PRACTICE_TITLE='تجارب Python وSQLite إضافية';
@@ -25,9 +21,5 @@ export const SQLITE_PRACTICE_CANDIDATES=[
 ] as const;
 
 export function sqlitePracticeExamples(topics:readonly ExampleDirectoryTopic[]){
-  const key=(entry:{slug:string;anchor:string})=>entry.slug+'#'+entry.anchor;
-  // Optional copy-only examples may later be promoted. Keep any canonical
-  // lab or separate source out of this directory even before file rendering.
-  const excluded=new Set([...LOCAL_LABS,...STANDALONE_PYTHON_LABS,...STANDALONE_FRAMEWORK_LABS,...SUPPLEMENTAL_EXAMPLE_SOURCES].map(key));
-  return resolvePracticeExamples(topics,SQLITE_PRACTICE_CANDIDATES.filter(candidate=>!excluded.has(key(candidate))));
+  return resolvePythonCopyOnlyPracticeExamples(topics,SQLITE_PRACTICE_CANDIDATES);
 }

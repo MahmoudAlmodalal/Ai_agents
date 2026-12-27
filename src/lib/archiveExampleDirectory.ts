@@ -1,5 +1,6 @@
 import {exampleDirectoryKey,exampleDirectoryTopicId,EXAMPLE_DIRECTORY_LOG_ID,type ExampleDirectoryTopic} from './exampleDirectory';
 
+import {pythonDataPracticeExamples,PYTHON_DATA_PRACTICE_ID,PYTHON_DATA_PRACTICE_TITLE,PYTHON_DATA_PRACTICE_SCOPE,PYTHON_DATA_PRACTICE_LINK,PYTHON_DATA_PRACTICE_ARCHIVE_ENTRY_ID} from './pythonDataPracticeExamples';
 import {sqlitePracticeExamples,SQLITE_PRACTICE_ID,SQLITE_PRACTICE_TITLE,SQLITE_PRACTICE_SCOPE,SQLITE_PRACTICE_LINK,SQLITE_PRACTICE_ARCHIVE_ENTRY_ID} from './sqlitePracticeExamples';
 import {frameworkPracticeExamples,FRAMEWORK_PRACTICE_ID,FRAMEWORK_PRACTICE_TITLE,FRAMEWORK_PRACTICE_SCOPE,FRAMEWORK_PRACTICE_LINK} from './frameworkPracticeExamples';
 import {postgresPracticeExamples,POSTGRES_PRACTICE_ID,POSTGRES_PRACTICE_TITLE,POSTGRES_PRACTICE_SCOPE,POSTGRES_PRACTICE_LINK} from './postgresPracticeExamples';
@@ -19,6 +20,7 @@ export function archiveExampleDirectoryInventory(topics:readonly ExampleDirector
 export function renderArchiveExampleDirectory(topics:readonly ExampleDirectoryTopic[],includeCourseIndex:boolean,runtimeAvailability:{framework?:boolean;node?:boolean}={}){
   const inventory=archiveExampleDirectoryInventory(topics);
   const practiceGroups=[
+    {kind:'python-data',id:PYTHON_DATA_PRACTICE_ID,title:PYTHON_DATA_PRACTICE_TITLE,scope:PYTHON_DATA_PRACTICE_SCOPE,link:PYTHON_DATA_PRACTICE_LINK,items:pythonDataPracticeExamples(topics),returnHref:'../index.html#'+PYTHON_DATA_PRACTICE_ARCHIVE_ENTRY_ID,returnLabel:'ارجع لاختيار تجارب Python لعقود البيانات في الحزمة'},
     {kind:'sqlite',id:SQLITE_PRACTICE_ID,title:SQLITE_PRACTICE_TITLE,scope:SQLITE_PRACTICE_SCOPE,link:SQLITE_PRACTICE_LINK,items:sqlitePracticeExamples(topics),returnHref:'../index.html#'+SQLITE_PRACTICE_ARCHIVE_ENTRY_ID,returnLabel:'ارجع لاختيار تجارب Python وSQLite في الحزمة'},
     {kind:'framework',id:FRAMEWORK_PRACTICE_ID,title:FRAMEWORK_PRACTICE_TITLE,scope:FRAMEWORK_PRACTICE_SCOPE,link:FRAMEWORK_PRACTICE_LINK,items:frameworkPracticeExamples(topics),returnHref:runtimeAvailability.framework?'../index.html#archive-lab-runtime-framework':'../index.html#archive-framework-practice-entry',returnLabel:runtimeAvailability.framework?'ارجع لفحص بيئة Python frameworks':'ارجع لاختيار تجارب أطر Python في الحزمة'},
     {kind:'postgres',id:POSTGRES_PRACTICE_ID,title:POSTGRES_PRACTICE_TITLE,scope:POSTGRES_PRACTICE_SCOPE,link:POSTGRES_PRACTICE_LINK,items:postgresPracticeExamples(topics),returnHref:runtimeAvailability.node?'../index.html#archive-local-labs':'../index.html#archive-postgres-practice-entry',returnLabel:runtimeAvailability.node?'ارجع لاختيار بيئة المختبر':'ارجع لاختيار تجارب PostgreSQL في الحزمة'},

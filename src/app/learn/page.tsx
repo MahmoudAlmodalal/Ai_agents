@@ -35,6 +35,7 @@ import { includedDiagramSourceExercises, includedRelatedDiagramSources } from '@
 import { LEARN_TRAINING_FILES_LINK_ID, ONLINE_TRAINING_FILES_PATH } from '@/src/lib/onlineTrainingFiles';
 import { LEARN_EXAMPLE_DIRECTORY_LINK_ID, EXAMPLE_DIRECTORY_PATH, exampleDirectory } from '@/src/lib/exampleDirectory';
 
+import {pythonDataPracticeExamples,PYTHON_DATA_PRACTICE_CANDIDATES,PYTHON_DATA_PRACTICE_ID,PYTHON_DATA_PRACTICE_LINK} from '@/src/lib/pythonDataPracticeExamples';
 import {sqlitePracticeExamples,SQLITE_PRACTICE_CANDIDATES,SQLITE_PRACTICE_ID,SQLITE_PRACTICE_LINK} from '@/src/lib/sqlitePracticeExamples';
 import {frameworkPracticeExamples,FRAMEWORK_PRACTICE_CANDIDATES,FRAMEWORK_PRACTICE_ID,FRAMEWORK_PRACTICE_LINK} from '@/src/lib/frameworkPracticeExamples';
 import {postgresPracticeExamples,POSTGRES_PRACTICE_CANDIDATES,POSTGRES_PRACTICE_ID,POSTGRES_PRACTICE_LINK} from '@/src/lib/postgresPracticeExamples';
@@ -84,6 +85,7 @@ export default function LearnOverviewPage() {
   const topicBySlug = new Map(topics.map(topic => [topic.slug, topic]));
   const localLabs = includedLocalLabs(topics);
   const runtimeGroups = localLabRuntimeGroups(localLabs);
+  const pythonDataPracticeCount=pythonDataPracticeExamples(exampleDirectory(topics.filter(topic=>PYTHON_DATA_PRACTICE_CANDIDATES.some(candidate=>candidate.slug===topic.slug)))).length;
   const sqlitePracticeCount=sqlitePracticeExamples(exampleDirectory(topics.filter(topic=>SQLITE_PRACTICE_CANDIDATES.some(candidate=>candidate.slug===topic.slug)))).length;
   const frameworkPracticeCount=frameworkPracticeExamples(exampleDirectory(topics.filter(topic=>FRAMEWORK_PRACTICE_CANDIDATES.some(candidate=>candidate.slug===topic.slug)))).length;
   const postgresPracticeCount=postgresPracticeExamples(exampleDirectory(topics.filter(topic=>POSTGRES_PRACTICE_CANDIDATES.some(candidate=>candidate.slug===topic.slug)))).length;
@@ -335,6 +337,10 @@ export default function LearnOverviewPage() {
               </li>;
             })}
             </ul>
+            {group.id==='python'&&pythonDataPracticeCount>0&&<div className="mt-3 rounded-lg border border-[var(--border-color)] p-2 text-xs leading-6 text-[var(--text-muted)]">
+              <p>{pythonDataPracticeCount} تجارب إضافية عن التقريب والنصوص وCSV والتحقق قبل الربط، بمكتبات Python القياسية فقط. أمثلة اصطناعية للنسخ من الشرح وليست ضمن عدّاد المختبرات الأساسية.</p>
+              <a href={EXAMPLE_DIRECTORY_PATH+'#'+PYTHON_DATA_PRACTICE_ID} className="inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">{PYTHON_DATA_PRACTICE_LINK}</a>
+            </div>}
             {group.id==='python'&&sqlitePracticeCount>0&&<div className="mt-3 rounded-lg border border-[var(--border-color)] p-2 text-xs leading-6 text-[var(--text-muted)]">
               <p>{sqlitePracticeCount} تجارب إضافية عن قيود العلاقات وسلامة الكتابة وصحة التقارير باستخدام Python وsqlite3 فقط؛ راجع البطاقة لمعرفة الذاكرة أو الملفات المؤقتة. انسخ الكود من الشرح، ولا تزيد عدّاد المختبرات الأساسية.</p>
               <a href={EXAMPLE_DIRECTORY_PATH+'#'+SQLITE_PRACTICE_ID} className="inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">{SQLITE_PRACTICE_LINK}</a>

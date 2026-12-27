@@ -5,6 +5,7 @@ import {exampleDirectory,exampleDirectoryHref,exampleDirectoryTopicId,LEARN_EXAM
 import {ExampleFinder} from './ExampleFinder';
 import {READER_ANCHORS} from '@/src/lib/readerAnchors';
 import {LOCAL_LAB_LOG,LOCAL_LAB_LOG_FILENAME,LOCAL_LAB_BEFORE_RUN_GUIDE,LOCAL_LAB_AFTER_RUN_GUIDE} from '@/src/data/localLabs';
+import {pythonDataPracticeExamples,PYTHON_DATA_PRACTICE_ID,PYTHON_DATA_PRACTICE_TITLE,PYTHON_DATA_PRACTICE_SCOPE,PYTHON_DATA_PRACTICE_LINK} from '@/src/lib/pythonDataPracticeExamples';
 import {sqlitePracticeExamples,SQLITE_PRACTICE_ID,SQLITE_PRACTICE_TITLE,SQLITE_PRACTICE_SCOPE,SQLITE_PRACTICE_LINK} from '@/src/lib/sqlitePracticeExamples';
 import {frameworkPracticeExamples,FRAMEWORK_PRACTICE_ID,FRAMEWORK_PRACTICE_TITLE,FRAMEWORK_PRACTICE_SCOPE,FRAMEWORK_PRACTICE_LINK} from '@/src/lib/frameworkPracticeExamples';
 import {postgresPracticeExamples,POSTGRES_PRACTICE_ID,POSTGRES_PRACTICE_TITLE,POSTGRES_PRACTICE_SCOPE,POSTGRES_PRACTICE_LINK} from '@/src/lib/postgresPracticeExamples';
@@ -19,6 +20,7 @@ export default function ExampleDirectoryPage(){
   const topics=exampleDirectory(getAllTopics());
   const entries=topics.flatMap(topic=>topic.entries);
   const practiceGroups=[
+    {kind:'python-data',id:PYTHON_DATA_PRACTICE_ID,title:PYTHON_DATA_PRACTICE_TITLE,scope:PYTHON_DATA_PRACTICE_SCOPE,link:PYTHON_DATA_PRACTICE_LINK,items:pythonDataPracticeExamples(topics),returnHref:'/learn#learn-lab-runtime-python',returnLabel:'ارجع لفحص بيئة Python'},
     {kind:'sqlite',id:SQLITE_PRACTICE_ID,title:SQLITE_PRACTICE_TITLE,scope:SQLITE_PRACTICE_SCOPE,link:SQLITE_PRACTICE_LINK,items:sqlitePracticeExamples(topics),returnHref:'/learn#learn-lab-runtime-python',returnLabel:'ارجع لفحص بيئة Python وSQLite'},
     {kind:'framework',id:FRAMEWORK_PRACTICE_ID,title:FRAMEWORK_PRACTICE_TITLE,scope:FRAMEWORK_PRACTICE_SCOPE,link:FRAMEWORK_PRACTICE_LINK,items:frameworkPracticeExamples(topics),returnHref:'/learn#learn-lab-runtime-framework',returnLabel:'ارجع لفحص بيئة Python frameworks'},
     {kind:'postgres',id:POSTGRES_PRACTICE_ID,title:POSTGRES_PRACTICE_TITLE,scope:POSTGRES_PRACTICE_SCOPE,link:POSTGRES_PRACTICE_LINK,items:postgresPracticeExamples(topics),returnHref:'/learn#learn-lab-runtime-node',returnLabel:'ارجع لفحص بيئة Node.js'},
@@ -57,7 +59,7 @@ export default function ExampleDirectoryPage(){
       const renderCards=(items:readonly PracticeCard[]) => <div className="mt-3 grid gap-3 sm:grid-cols-2">
         {items.map(item=><div key={item.anchor} className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
           <p className="text-xs font-bold text-[var(--text-muted)]"><bdi dir="ltr">{item.runtime}</bdi> · الموضوع <bdi dir="ltr">{item.entry.number}</bdi></p>
-          <a data-sqlite-practice={group.kind==='sqlite'?item.slug+'#'+item.anchor:undefined} data-framework-practice={group.kind==='framework'?item.slug+'#'+item.anchor:undefined} data-postgres-practice={group.kind==='postgres'?item.slug+'#'+item.anchor:undefined} data-browser-practice={group.kind==='browser'?item.slug+'#'+item.anchor:undefined} data-node-practice={group.kind==='node'?item.slug+'#'+item.anchor:undefined} href={exampleDirectoryHref(item.entry)} className={action+' flex min-w-0 [overflow-wrap:anywhere]'}><span className="min-w-0"><BidiText text={item.question}/></span></a>
+          <a data-python-data-practice={group.kind==='python-data'?item.slug+'#'+item.anchor:undefined} data-sqlite-practice={group.kind==='sqlite'?item.slug+'#'+item.anchor:undefined} data-framework-practice={group.kind==='framework'?item.slug+'#'+item.anchor:undefined} data-postgres-practice={group.kind==='postgres'?item.slug+'#'+item.anchor:undefined} data-browser-practice={group.kind==='browser'?item.slug+'#'+item.anchor:undefined} data-node-practice={group.kind==='node'?item.slug+'#'+item.anchor:undefined} href={exampleDirectoryHref(item.entry)} className={action+' flex min-w-0 [overflow-wrap:anywhere]'}><span className="min-w-0"><BidiText text={item.question}/></span></a>
           <p className="text-xs leading-6 text-[var(--text-muted)]">انسخ الكود باسم <bdi dir="ltr" className="block font-mono [overflow-wrap:anywhere]">{item.filename}</bdi>{item.limit}</p>
         </div>)}
       </div>;
