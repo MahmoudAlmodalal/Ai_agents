@@ -29,7 +29,7 @@ test('training file partial search finds actual filenames only, with technical s
   assert.equal(searchTrainingFiles('الموضوع ٣٨',entries).mode,'none');
 });
 
-test('copy-only exact code-header matches are separate from actual downloads and do not guess a path',async()=>{
+test('copy-only code-header matches are separate from actual downloads and do not guess a path',async()=>{
   const {exampleDirectory}=await import('./exampleDirectory');
   const {onlineSupplementalTrainingFiles,onlineProductionDataFiles}=await import('./onlineTrainingFiles');
   const {trainingCodeReferences,findTrainingCodeReferences}=await import('./trainingFileSearch');
@@ -46,9 +46,16 @@ test('copy-only exact code-header matches are separate from actual downloads and
   for(const query of ['read_revalidation_lab.mjs','«READ_REVALIDATION_LAB.MJS»،','\u200eread_revalidation_lab.mjs\u200f']){
     assert.deepEqual(findTrainingCodeReferences(query,references).map(ref=>ref.href),['/learn/frontend-backend-integration#api-read-revalidation-proof']);
   }
-  for(const query of ['folder/read_revalidation_lab.mjs','/tmp/read_revalidation_lab.mjs','https://example.test/read_revalidation_lab.mjs','read_revalidation','read_revalidation_lab.mjs.bak','quantity_lab.py','runbook.md']){
+  for(const query of ['folder/read_revalidation_lab.mjs','/tmp/read_revalidation_lab.mjs','https://example.test/read_revalidation_lab.mjs','read_revalidation_lab.mjs.bak','quantity_lab.py','runbook.md']){
     assert.deepEqual(findTrainingCodeReferences(query,references),[],query);
   }
+  for(const [query,href] of [
+    ['read_revalidation','/learn/frontend-backend-integration#api-read-revalidation-proof'],
+    ['cache_filter_key_lab','/learn/redis-optional-infrastructure#cache-filter-key-proof'],
+    ['csv_literal_cells_lab.p','/learn/python-backend-foundation#python-csv-literal-cells-proof'],
+  ])assert.deepEqual(findTrainingCodeReferences(query,references).map(ref=>ref.href),[href],query);
+  for(const query of ['folder/cache_filter_key_lab','cache_filter_key_lab.js','app/layout-lab/template','/tmp/csv_literal_cells_lab'])
+    assert.deepEqual(findTrainingCodeReferences(query,references),[],query);
   const first=examples.find(entry=>entry.codeFilenames.includes('read_revalidation_lab.mjs'))!;
   const ambiguous=trainingCodeReferences([first,{...first,slug:'different-topic',anchor:'other-example'}],files);
   assert.equal(findTrainingCodeReferences(first.codeFilenames[0],ambiguous).length,2);

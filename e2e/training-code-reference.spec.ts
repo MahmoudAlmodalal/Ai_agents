@@ -4,14 +4,14 @@ const route='/learn/training-files';
 const name='read_revalidation_lab.mjs';
 const target='/learn/frontend-backend-integration#api-read-revalidation-proof';
 
-test('exact public code-header name offers a direct separate result, not a download, and restores Back',async({page})=>{
+test('exact or partial public code-header name offers a direct separate result, not a download, and restores Back',async({page})=>{
   await page.setViewportSize({width:320,height:800});
   let downloads=0;page.on('download',()=>downloads++);
   await page.goto(route);
   const search=page.getByRole('search',{name:'بحث أسماء ملفات التدريب'});
   const field=search.getByRole('searchbox'),status=search.getByRole('status');
   const code=search.locator('a[data-training-code-result]'),files=search.locator('a[data-file-result]');
-  for(const query of [name,'«READ_REVALIDATION_LAB.MJS»،']){
+  for(const query of [name,'«READ_REVALIDATION_LAB.MJS»،','read_revalidation','read_revalidation_lab.m']){
     await field.fill(query);
     await expect(status).toContainText('لا يوجد ملف تنزيل مطابق في الفهرس');
     await expect(status).toContainText('أسماء رؤوس الكود المطابقة: 1');
@@ -28,7 +28,7 @@ test('exact public code-header name offers a direct separate result, not a downl
     await page.goBack();await expect(page).toHaveURL(route);await expect(field).toHaveValue(query);await expect(code).toBeFocused();
     await code.press('Escape');await expect(field).toBeFocused();
   }
-  for(const query of ['folder/'+name,'/tmp/'+name,'https://foreign.invalid/'+name,name+'.bak','read_revalidation']){
+  for(const query of ['folder/'+name,'/tmp/'+name,'https://foreign.invalid/'+name,name+'.bak','folder/read_revalidation','unlisted_revalidation_lab']){
     await field.fill(query);await expect(code).toHaveCount(0);await expect(files).toHaveCount(0);
     await expect(status).toHaveText('ما لقينا اسم ملف مطابق في فهرس التدريب.');
     await field.press('Enter');await expect(field).toBeFocused();await expect(page).toHaveURL(route);

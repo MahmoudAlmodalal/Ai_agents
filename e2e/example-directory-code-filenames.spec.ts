@@ -116,6 +116,22 @@ test('README copy-only Python examples resolve to their exact indexed headings w
   let downloads=0;page.on('download',()=>downloads++);
   await context.grantPermissions(['clipboard-read','clipboard-write']);
   for(const item of items){
+    await page.goto('/learn/training-files');
+    const training=page.getByRole('search',{name:'بحث أسماء ملفات التدريب'});
+    const trainingField=training.getByRole('searchbox');
+    await trainingField.fill(item.file.replace(/\.py$/,''));
+    const codeResult=training.locator('a[data-training-code-result]');
+    await expect(training.getByRole('status')).toContainText('أسماء رؤوس الكود المطابقة:');
+    await expect(codeResult).toHaveCount(1);
+    await expect(codeResult).toHaveAttribute('href',item.href);
+    await expect(training.locator('a[data-file-result]')).toHaveCount(0);
+    await trainingField.press('Enter');
+    await expect(codeResult).toBeFocused();
+    await codeResult.press('Enter');
+    await expect(page).toHaveURL(item.href);
+    await page.goBack();
+    await expect(trainingField).toHaveValue(item.file.replace(/\.py$/,''));
+    await expect(codeResult).toBeFocused();
     await page.goto(route);
     const search=page.getByRole('search',{name:'بحث أمثلة وأقسام الشرح'});
     const field=search.getByRole('searchbox');

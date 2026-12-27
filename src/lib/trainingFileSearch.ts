@@ -1,6 +1,6 @@
 import type { OnlineTrainingListing } from './onlineTrainingFiles';
 import type { ExampleDirectoryEntry } from './exampleDirectory';
-import { isExampleCodeReference } from './exampleCodeFilename';
+import { isExampleCodeReference, isPartialExampleCodeReference, matchesIndexedExampleCodeName } from './exampleCodeFilename';
 import { normalizePastedFilename, normalizeTechnicalSearch } from '@/src/utils/searchUtils';
 
 export function searchTrainingFiles(query:string,entries:readonly OnlineTrainingListing[]){
@@ -22,7 +22,7 @@ export function searchTrainingFiles(query:string,entries:readonly OnlineTraining
   return {mode:files.length?'partial' as const:'none' as const,files};
 }
 
-// Exact public code-header references only, separate from downloadable files.
+// Public code-header references only, separate from downloadable files.
 export type TrainingCodeReference={key:string;filename:string;number:string;label:string;href:string};
 export function trainingCodeReferences(examples:readonly ExampleDirectoryEntry[],files:readonly OnlineTrainingListing[]):TrainingCodeReference[]{
   const downloads=new Set(files.map(file=>file.filename.toLowerCase()));
@@ -38,7 +38,8 @@ export function trainingCodeReferences(examples:readonly ExampleDirectoryEntry[]
 }
 export function findTrainingCodeReferences(query:string,entries:readonly TrainingCodeReference[]){
   const name=normalizePastedFilename(query);
-  // Never use a basename extracted from an arbitrary path, or fuzzy prose.
-  if(!name||!isExampleCodeReference(name))return [];
-  return entries.filter(entry=>entry.filename.toLowerCase()===name);
+  // Same actual-header matching as the example finder. An arbitrary
+  // pasted path, wrong full extension or fuzzy prose must not invent a result.
+  if(!name||(!isExampleCodeReference(name)&&!isPartialExampleCodeReference(name)))return [];
+  return entries.filter(entry=>matchesIndexedExampleCodeName(entry.filename,name));
 }

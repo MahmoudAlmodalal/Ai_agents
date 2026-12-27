@@ -16,6 +16,16 @@ export function isExampleCodeReference(name:string){
   return isExampleCodeFilename(name)||OPTIONAL_CODE_PATHS.some(entry=>entry.name===name);
 }
 
+/** Partial simple names never infer a path or match a full wrong extension. */
+export function isPartialExampleCodeReference(name:string){
+  return /^[a-z0-9][a-z0-9_-]{3,79}(?:\.[a-z]{1,3})?$/.test(name);
+}
+export function matchesIndexedExampleCodeName(indexedName:string,query:string){
+  const name=indexedName.toLowerCase();
+  if(isExampleCodeReference(query))return name===query;
+  return isPartialExampleCodeReference(query)&&!name.includes('/')&&name.includes(query);
+}
+
 export function codeFilenamesInHeader(label:string,location?:ExampleLocation){
   return [...new Set(label.split('·').map(value=>value.trim()).filter(name=>
     isExampleCodeFilename(name)||Boolean(location&&OPTIONAL_CODE_PATHS.some(entry=>

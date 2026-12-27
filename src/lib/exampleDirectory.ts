@@ -1,6 +1,6 @@
 import type {TopicItem} from '@/src/types/topic';
 import {authoredHeadingSections} from './readerPlace';
-import {codeFilenamesInHeader,isExampleCodeReference} from './exampleCodeFilename';
+import {codeFilenamesInHeader,isExampleCodeReference,isPartialExampleCodeReference,matchesIndexedExampleCodeName} from './exampleCodeFilename';
 import {normalizePastedFilename,normalizeTechnicalSearch,normalizeTopicNumber,parseTopicNumberQuery,stripHtml} from '@/src/utils/searchUtils';
 
 export const EXAMPLE_DIRECTORY_PATH='/learn/examples';
@@ -63,7 +63,7 @@ export function searchExampleDirectory(input:string,entries:readonly ExampleDire
   if(exact.length||/^[a-z0-9-]+#[a-z][a-z0-9_-]*$/.test(literal))return exact;
   const filename=normalizePastedFilename(query);
   if(filename&&isExampleCodeReference(filename)){
-    return entries.filter(entry=>entry.codeFilenames.some(name=>name.toLowerCase()===filename));
+    return entries.filter(entry=>entry.codeFilenames.some(name=>matchesIndexedExampleCodeName(name,filename)));
   }
   // Full relative paths require an exact opt-in above. Never guess from
   // a basename inside a pasted path. Plain paired terms such as UI/UX
@@ -72,10 +72,10 @@ export function searchExampleDirectory(input:string,entries:readonly ExampleDire
   // A learner may remember a source name without its extension, or
   // stop typing the extension. Match only actual simple indexed names,
   // never inferred paths or filenames inside lesson text.
-  const partialSourceName=filename&&/^[a-z0-9][a-z0-9_-]{3,79}(?:\.[a-z]{1,3})?$/.test(filename)
+  const partialSourceName=filename&&isPartialExampleCodeReference(filename)
     ?filename:null;
   const codeMatches=partialSourceName?entries.filter(entry=>entry.codeFilenames.some(name=>
-    !name.includes('/')&&name.toLowerCase().includes(partialSourceName))):[];
+    matchesIndexedExampleCodeName(name,partialSourceName))):[];
   if(partialSourceName?.includes('.'))return codeMatches;
   const normalized=normalizeTechnicalSearch(query);
   if(!normalized)return codeMatches;
