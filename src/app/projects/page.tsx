@@ -1,0 +1,130 @@
+'use client';
+import Link from 'next/link';
+import {useEffect,useRef,useState} from 'react';
+import {useWorkspace} from '@/src/lib/workspace/useWorkspace';
+import {newProject,type Result} from '@/src/lib/workspace/store';
+import {type ProjectV1} from '@/src/lib/workspace/schema';
+import {hostingLabels,PROJECT_LIMIT} from '@/src/lib/launchGuide';
+import {LegacyImport} from './LegacyImport';
+import styles from './projects.module.css';
+
+const errors={
+  invalid:'بيانات غير صالحة. راجع الحقول أو استعد نسخة سليمة.',
+  blocked:'تعذّر الوصول إلى المخزن. احتفظ بنسخة وأعد المحاولة.',
+  conflict:'تغيّر المشروع في تبويب آخر. نزّل مسودتك ثم أعد تحميل القائمة أو احفظ نسخة مستقلة.',
+  quota:'المساحة غير كافية. نزّل نسخة وحرّر بعض المساحة ثم أعد المحاولة.'
+};
+
+function ProjectEditor({project,save}:{project:ProjectV1,save:(p:ProjectV1)=>Promise<boolean>}){
+  return <form onSubmit={e=>{
+    e.preventDefault();
+    const data=new FormData(e.currentTarget);
+    void save({...project,title:String(data.get('title')).trim(),launch:{...project.launch,idea:String(data.get('idea'))}});
+  }}>
+    <label>عنوان المشروع النشط<input name="title" required maxLength={100} defaultValue={project.title}/></label>
+    <label>فكرة المشروع النشط<textarea name="idea" required maxLength={PROJECT_LIMIT} defaultValue={project.launch.idea}/></label>
+    <button type="submit">حفظ التعديلات</button>
+  </form>;
+}
+
+export default function Projects(){
+  const {ready,store,active,persistent,error,enable,refresh}=useWorkspace();
+  const [projects,setProjects]=useState<ProjectV1[]>([]);
+  const [archived,setArchived]=useState<string[]>([]);
+  const [message,setMessage]=useState('');
+  const [failure,setFailure]=useState('');
+  const [unsaved,setUnsaved]=useState<ProjectV1|null>(null);
+  const [deleting,setDeleting]=useState<ProjectV1|null>(null);
+  const dialog=useRef<HTMLDialogElement>(null);
+  const locked=useRef(false);
+  const [loaded,setLoaded]=useState(false);
+
+  async function list(){
+    const rows=await store.list();
+    if(rows.status!=='ok'){setLoaded(false);setFailure(errors[rows.status]);return;}
+    const flags=await Promise.all(rows.value.map(p=>store.readMeta<boolean>('archived:'+p.id)));
+    if(flags.some(x=>x.status!=='ok')){setFailure(errors.blocked);return;}
+    setArchived(rows.value.filter((_,i)=>flags[i].value).map(p=>p.id));
+    setProjects(rows.value);
+    setLoaded(true);
+  }
+  useEffect(()=>{if(ready)void list();},[ready,store]);
+  async function reload(){setFailure('');await refresh();await list();}
+  async function act(operation:()=>Promise<Result<unknown>>,success:string,draft?:ProjectV1){
+    if(locked.current)return false;
+    locked.current=true;
+    try {
+      setMessage('');
+      const result=await operation();
+      if(result.status!=='ok'){
+        setFailure(errors[result.status]);
+        if(draft)setUnsaved(draft);
+        return false;
+      }
+      setUnsaved(null);
+      await reload();
+      setMessage(success);
+      return true;
+    }finally{locked.current=false;}
+  }
+  const create=(p:ProjectV1)=>act(()=>store.create(p),'أُضيف المشروع إلى القائمة.',p);
+  const save=(p:ProjectV1)=>act(()=>store.save(p,p.revision),'تم تحديث المشروع.',p);
+  if(!ready)return <p role="status">جارٍ فتح مشاريعي…</p>;
+  return <div className={styles.shell} dir="rtl">
+    <Link href="/dashboard">لوحة الطالب</Link><Link href="/plan">خطة التعلّم</Link>
+    <h1>مشاريعي</h1>
+    <p>{persistent?'الحفظ المحلي مفعّل على هذا المتصفح فقط.':'جلسة مؤقتة. نزّل نسخة قبل التحديث أو المغادرة.'}</p>
+    {error&&<p role="alert">{error}</p>}
+    {!persistent&&!projects.length&&<button onClick={enable}>تفعيل الحفظ على هذا الجهاز</button>}
+    {!persistent&&projects.length>0&&<p>للحفظ الدائم نزّل نسختك أولًا ثم فعّل الحفظ في جلسة جديدة واستعدها.</p>}
+    <button onClick={reload}>إعادة تحميل القائمة</button>
+    <p role="status">{message}</p>
+    {failure&&<p role="alert">{failure}</p>}
+    {unsaved&&<section><h2>مسودة لم تُحفظ</h2>
+      <a download="project.v1.json" href={'data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify({project:unsaved,exportedAt:new Date().toISOString()}))}>تنزيل المسودة</a>
+      <button onClick={()=>create({...unsaved,id:crypto.randomUUID()})}>حفظ نسخة مستقلة</button>
+    </section>}
+    <LegacyImport key={String(persistent)} store={store} refresh={reload}/>
+    <div className={styles.grid}>
+      <section><h2>مشروع جديد</h2>
+        <form onSubmit={async e=>{
+          e.preventDefault();
+          const form=e.currentTarget, data=new FormData(form);
+          const p=newProject(String(data.get('title')),String(data.get('idea')).trim(),data.get('kind') as ProjectV1['kind']);
+          if(!p.launch.idea){setFailure('اكتب فكرة قصيرة أولًا.');return;}
+          if(await create(p))form.reset();
+        }}>
+          <label>عنوان المشروع<input name="title" maxLength={100} required/></label>
+          <label>فكرة المشروع<textarea name="idea" maxLength={PROJECT_LIMIT} required/></label>
+          <label>نوع المشروع<select name="kind">{Object.entries(hostingLabels).map(([id,title])=><option key={id} value={id}>{title}</option>)}</select></label>
+          <button type="submit">إنشاء مشروع</button>
+        </form>
+      </section>
+      <section><h2>قائمة المشاريع</h2>
+        {loaded&&!projects.length&&<p>لا مشاريع بعد. أنشئ مشروعك الأول.</p>}
+        {projects.map(p=><article key={p.id} aria-current={p.id===active?.id}>
+          <h3>{p.title}</h3>
+          <p>{p.launch.results.length} من 16 · {hostingLabels[p.kind]}</p>
+          {archived.includes(p.id)?<button onClick={()=>act(()=>store.archive(p,false),'عاد المشروع إلى القائمة.')}>تراجع عن الأرشفة</button>:<>
+            {active?.id===p.id?<strong>المشروع النشط </strong>:<button onClick={()=>act(()=>store.select(p.id),'تم تبديل المشروع.')}>اختيار المشروع</button>}
+            <button onClick={()=>act(()=>store.archive(p),'تمت الأرشفة.')}>أرشفة</button>
+          </>}
+          <button onClick={()=>{setDeleting(p);dialog.current.showModal();}}>حذف نهائي</button>
+        </article>)}
+      </section>
+    </div>
+    <dialog ref={dialog} aria-labelledby="delete-title" onClose={()=>setDeleting(null)}>
+      <h2 id="delete-title">حذف «{deleting?.title}» نهائيًا؟</h2>
+      <p>لن تتمكن من استرجاع هذا المشروع دون نسخة احتياطية.</p>
+      <button onClick={()=>dialog.current.close()}>إلغاء</button>
+      <button onClick={()=>{void act(()=>store.remove(deleting.id,deleting.revision),'حُذف المشروع.');dialog.current.close();}}>تأكيد الحذف</button>
+    </dialog>
+    {active&&<div key={active.id}>
+      <section><h2>{active.title}</h2>
+        <Link className={styles.primary} href="/prompts/launch">متابعة ورشة الإطلاق</Link>
+        <Link href="/prompts/studio">استوديو البرومبتات</Link>
+        <ProjectEditor key={active.revision} project={active} save={save}/>
+      </section>
+    </div>}
+  </div>;
+}
