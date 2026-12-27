@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import {useEffect,useRef,useState} from 'react';
 import {BidiText} from '@/src/components/BidiText';
-import {exampleDirectoryHref,exampleDirectoryKey,searchExampleDirectory,type ExampleDirectoryEntry} from '@/src/lib/exampleDirectory';
+import {exampleDirectoryHref,exampleDirectoryContextId,exampleDirectoryKey,searchExampleDirectory,type ExampleDirectoryEntry} from '@/src/lib/exampleDirectory';
 import {savedLessonFragment} from '@/src/lib/savedLessonFragment';
 import {createLocalNavigationReturn,internalSameTabLink,restoreResultFocus} from '@/src/lib/localNavigationReturn';
 
@@ -71,10 +71,10 @@ export function ExampleFinder({entries}:{entries:readonly ExampleDirectoryEntry[
     {matches.length>0&&<ul ref={list} aria-label="نتائج بحث أمثلة وأقسام الشرح" className="mt-2 grid gap-2 sm:grid-cols-2">
       {matches.map(entry=><li key={exampleDirectoryKey(entry)} className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2">
         <p className="px-2 text-xs leading-6 text-[var(--text-muted)]">موضوع <bdi dir="ltr">{entry.number}</bdi> · <BidiText text={entry.topicTitle}/></p>
-        <Link prefetch={false} href={exampleDirectoryHref(entry)} data-example-result={exampleDirectoryKey(entry)} aria-label={'موضوع '+entry.number+': '+entry.label}
+        <Link prefetch={false} href={exampleDirectoryHref(entry)} data-example-result={exampleDirectoryKey(entry)} aria-label={'موضوع '+entry.number+': '+entry.label} aria-describedby={entry.codeFilenames.length?exampleDirectoryContextId(entry,'search','code'):undefined}
           onClick={event=>{if(internalSameTabLink(event))navigationReturn.remember(window.location.href,{query,key:exampleDirectoryKey(entry),codeOnly});}}
           className={action+' flex w-full min-w-0 [overflow-wrap:anywhere]'}><span className="min-w-0"><BidiText text={entry.label}/></span></Link>
-        {entry.codeFilenames.length>0&&<p className="px-2 pb-1 text-xs leading-6 text-[var(--text-muted)]">اسم في رأس الكود (ليس رابط تنزيل): {entry.codeFilenames.map(name=><bdi key={name} data-example-code-filename dir="ltr" className="block font-mono [overflow-wrap:anywhere]">{name}</bdi>)}</p>}
+        {entry.codeFilenames.length>0&&<p id={exampleDirectoryContextId(entry,"search","code")} className="px-2 pb-1 text-xs leading-6 text-[var(--text-muted)]">اسم في رأس الكود (ليس رابط تنزيل): {entry.codeFilenames.map(name=><bdi key={name} data-example-code-filename dir="ltr" className="block font-mono [overflow-wrap:anywhere]">{name}</bdi>)}</p>}
         <Link prefetch={false} href={'/saved#'+savedLessonFragment(entry.slug)} data-example-saved-result={exampleDirectoryKey(entry)}
           aria-label={'افحص نسخة الدرس المحفوظة · موضوع '+entry.number+': '+entry.label}
           onClick={event=>{if(internalSameTabLink(event))navigationReturn.remember(window.location.href,{query,key:exampleDirectoryKey(entry),codeOnly,destination:'saved'});}}

@@ -1,7 +1,7 @@
 import {BidiText} from '@/src/components/BidiText';
 import {coursePageMetadata} from '@/src/app/metadata';
 import {getAllTopics} from '@/src/lib/topicRegistry';
-import {exampleDirectory,exampleDirectoryHref,exampleDirectoryTopicId,LEARN_EXAMPLE_DIRECTORY_LINK_ID,EXAMPLE_DIRECTORY_LOG_ID} from '@/src/lib/exampleDirectory';
+import {exampleDirectory,exampleDirectoryHref,exampleDirectoryContextId,exampleDirectoryTopicId,LEARN_EXAMPLE_DIRECTORY_LINK_ID,EXAMPLE_DIRECTORY_LOG_ID} from '@/src/lib/exampleDirectory';
 import {ExampleFinder} from './ExampleFinder';
 import {READER_ANCHORS} from '@/src/lib/readerAnchors';
 import {LOCAL_LAB_LOG,LOCAL_LAB_LOG_FILENAME,LOCAL_LAB_BEFORE_RUN_GUIDE,LOCAL_LAB_AFTER_RUN_GUIDE} from '@/src/data/localLabs';
@@ -58,9 +58,9 @@ export default function ExampleDirectoryPage(){
       const purposes=group.kind==='browser'?browserPracticePurposeGroups(group.items):[];
       const renderCards=(items:readonly PracticeCard[]) => <div className="mt-3 grid gap-3 sm:grid-cols-2">
         {items.map(item=><div key={item.anchor} className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
-          <p className="text-xs font-bold text-[var(--text-muted)]"><bdi dir="ltr">{item.runtime}</bdi> · الموضوع <bdi dir="ltr">{item.entry.number}</bdi></p>
-          <a data-python-data-practice={group.kind==='python-data'?item.slug+'#'+item.anchor:undefined} data-sqlite-practice={group.kind==='sqlite'?item.slug+'#'+item.anchor:undefined} data-framework-practice={group.kind==='framework'?item.slug+'#'+item.anchor:undefined} data-postgres-practice={group.kind==='postgres'?item.slug+'#'+item.anchor:undefined} data-browser-practice={group.kind==='browser'?item.slug+'#'+item.anchor:undefined} data-node-practice={group.kind==='node'?item.slug+'#'+item.anchor:undefined} href={exampleDirectoryHref(item.entry)} className={action+' flex min-w-0 [overflow-wrap:anywhere]'}><span className="min-w-0"><BidiText text={item.question}/></span></a>
-          <p className="text-xs leading-6 text-[var(--text-muted)]">انسخ الكود باسم <bdi dir="ltr" className="block font-mono [overflow-wrap:anywhere]">{item.filename}</bdi>{item.limit}</p>
+          <p id={exampleDirectoryContextId(item.entry,"practice-"+group.kind,"runtime")} className="text-xs font-bold text-[var(--text-muted)]"><bdi dir="ltr">{item.runtime}</bdi> · الموضوع <bdi dir="ltr">{item.entry.number}</bdi></p>
+          <a data-python-data-practice={group.kind==='python-data'?item.slug+'#'+item.anchor:undefined} data-sqlite-practice={group.kind==='sqlite'?item.slug+'#'+item.anchor:undefined} data-framework-practice={group.kind==='framework'?item.slug+'#'+item.anchor:undefined} data-postgres-practice={group.kind==='postgres'?item.slug+'#'+item.anchor:undefined} data-browser-practice={group.kind==='browser'?item.slug+'#'+item.anchor:undefined} data-node-practice={group.kind==='node'?item.slug+'#'+item.anchor:undefined} href={exampleDirectoryHref(item.entry)} aria-describedby={exampleDirectoryContextId(item.entry,"practice-"+group.kind,"runtime")+" "+exampleDirectoryContextId(item.entry,"practice-"+group.kind,"code")} className={action+' flex min-w-0 [overflow-wrap:anywhere]'}><span className="min-w-0"><BidiText text={item.question}/></span></a>
+          <p id={exampleDirectoryContextId(item.entry,"practice-"+group.kind,"code")} className="text-xs leading-6 text-[var(--text-muted)]">انسخ الكود باسم <bdi dir="ltr" className="block font-mono [overflow-wrap:anywhere]">{item.filename}</bdi>{' '}{item.limit}</p>
         </div>)}
       </div>;
       return <section key={group.id} aria-labelledby={group.id} className="mt-5 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 sm:p-5">
@@ -84,8 +84,8 @@ export default function ExampleDirectoryPage(){
           <a data-topic-example-index={topic.slug} href={'/learn/'+topic.slug+'#'+READER_ANCHORS.exampleIndexOpen} aria-label={'افتح فهرس أمثلة الدرس · موضوع '+topic.number} className={action+' border border-[var(--border-color)] [overflow-wrap:anywhere]'}>افتح فهرس أمثلة الدرس</a>
           <ul className="mt-1 divide-y divide-[var(--border-color)]">
             {topic.entries.map(entry=><li key={entry.anchor} className="min-w-0">
-              <a data-authored-example={entry.slug+'#'+entry.anchor} href={exampleDirectoryHref(entry)} aria-label={'موضوع '+entry.number+': '+entry.label} className={action+' flex w-full min-w-0 [overflow-wrap:anywhere]'}><span className="min-w-0"><BidiText text={entry.label}/></span></a>
-              {entry.codeFilenames.length>0&&<p className="px-2 pb-2 text-xs leading-6 text-[var(--text-muted)]">اسم في رأس الكود (ليس رابط تنزيل): {entry.codeFilenames.map(name=><bdi key={name} data-example-code-filename dir="ltr" className="block font-mono [overflow-wrap:anywhere]">{name}</bdi>)}</p>}
+              <a data-authored-example={entry.slug+'#'+entry.anchor} href={exampleDirectoryHref(entry)} aria-label={'موضوع '+entry.number+': '+entry.label} aria-describedby={entry.codeFilenames.length?exampleDirectoryContextId(entry,'directory','code'):undefined} className={action+' flex w-full min-w-0 [overflow-wrap:anywhere]'}><span className="min-w-0"><BidiText text={entry.label}/></span></a>
+              {entry.codeFilenames.length>0&&<p id={exampleDirectoryContextId(entry,"directory","code")} className="px-2 pb-2 text-xs leading-6 text-[var(--text-muted)]">اسم في رأس الكود (ليس رابط تنزيل): {entry.codeFilenames.map(name=><bdi key={name} data-example-code-filename dir="ltr" className="block font-mono [overflow-wrap:anywhere]">{name}</bdi>)}</p>}
             </li>)}
           </ul>
         </section>)}

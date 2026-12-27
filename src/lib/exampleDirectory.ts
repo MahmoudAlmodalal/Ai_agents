@@ -42,6 +42,11 @@ export function exampleDirectory(topics:readonly Pick<TopicItem,'slug'|'number'|
 }
 export const exampleDirectoryKey=(entry:ExampleDirectoryEntry)=>entry.slug+'#'+entry.anchor;
 export const exampleDirectoryHref=(entry:ExampleDirectoryEntry)=>'/learn/'+exampleDirectoryKey(entry);
+// Separate descriptions for the static directory, live search results and
+// curated cards. All can display the same lesson simultaneously.
+export const exampleDirectoryContextId=(entry:Pick<ExampleDirectoryEntry,'slug'|'anchor'>,surface:string,part:'code'|'runtime')=>
+  'example-context:'+surface+':'+entry.slug+':'+entry.anchor+':'+part;
+
 
 export function searchExampleDirectory(input:string,entries:readonly ExampleDirectoryEntry[],currentOrigin?:string){
   const query=input.trim();
