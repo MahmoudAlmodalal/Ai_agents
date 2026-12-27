@@ -1432,6 +1432,67 @@ for name, fn in [("correct", banner), ("broken", broken_banner)]:
 
 print("browser / app / storage: NOT RUN")`;
 
+const testExpectedFailureLab = `import unittest
+
+def run(label, mode, marked):
+    seen = []
+
+    class Cases(unittest.TestCase):
+        def test_catalog(self):
+            seen.append("catalog")
+            self.assertEqual(["R1"], ["R1"])
+
+        def test_saved_title(self):
+            seen.append("saved-title")
+            if mode == "unavailable":
+                raise RuntimeError("synthetic reader unavailable")
+            actual = "draft" if mode == "broken" else "approved"
+            self.assertEqual(actual, "approved")
+
+        @unittest.skip("second role fixture not prepared")
+        def test_second_role(self):
+            seen.append("second-role")
+            self.fail("skipped body must not execute")
+
+    if marked:
+        Cases.test_saved_title = unittest.expectedFailure(Cases.test_saved_title)
+    suite = unittest.TestSuite([
+        Cases("test_catalog"), Cases("test_saved_title"),
+        Cases("test_second_role"),
+    ])
+    class RecordedResult(unittest.TestResult):
+        def __init__(self):
+            super().__init__()
+            self.expected_failure_types = []
+
+        def addExpectedFailure(self, test, err):
+            self.expected_failure_types.append(err[0].__name__)
+            super().addExpectedFailure(test, err)
+
+    result = RecordedResult()
+    suite.run(result)
+    # These five fixtures have exactly one outcome per test, no subtests.
+    failed, errors, skipped = (len(result.failures), len(result.errors),
+                               len(result.skipped))
+    xfail, xpass = len(result.expectedFailures), len(result.unexpectedSuccesses)
+    normal = result.testsRun - failed - errors - skipped - xfail - xpass
+    kind = result.expected_failure_types[0] if xfail else "-"
+    assert seen == ["catalog", "saved-title"]
+    actual = (result.testsRun, normal, failed, errors, skipped,
+              xfail, xpass, result.wasSuccessful(), kind)
+    print(f"{label}: tests={result.testsRun} pass={normal} fail={failed} "
+          f"errors={errors} skipped={skipped} xfail={xfail} xpass={xpass} "
+          f"suite_ok={result.wasSuccessful()} reason={kind}")
+    return actual
+
+assert run("plain-broken", "broken", False) == (3,1,1,0,1,0,0,False,"-")
+assert run("marked-broken", "broken", True) == (3,1,0,0,1,1,0,True,"AssertionError")
+assert run("marked-unavailable", "unavailable", True) == (3,1,0,0,1,1,0,True,"RuntimeError")
+assert run("marked-fixed", "fixed", True) == (3,1,0,0,1,0,1,False,"-")
+assert run("reviewed-fixed", "fixed", False) == (3,2,0,0,1,0,0,True,"-")
+print("second-role body: NOT RUN in all cases")
+print("application / database / CI: NOT RUN")`;
+
 const pipelineStatusLab = `(
 set +e  # Continue only to compare the deliberate failures.
 set -u
@@ -1984,6 +2045,32 @@ browser / app / storage: NOT RUN</pre>
     <!-- reader-example-return:test-pairwise-coverage-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="test-expected-failure-proof">
+    <h4 id="test-expected-failure-proof" class="text-lg font-black">مختبر: المجموعة خضراء، بس اختبار معروف إنه يفشل</h4>
+    <p class="mt-2 leading-7">في عينة تدريبية، المطلوب أن يقرأ اختبار العنوان الحالة <bdi dir="ltr">approved</bdi> بعد إجراء الحفظ؛ النسخة المعيبة ترجع <bdi dir="ltr">draft</bdi>. يوجد اختبار قراءة آخر ينجح، واختبار دور ثانٍ متخطّى لأن بياناته غير مجهزة. في Python unittest، قد يسمح <bdi dir="ltr"><code>@unittest.expectedFailure</code></bdi> للمجموعة أن تُعتبر ناجحة رغم فشل اختبار معلّم. هذا لا يعني أن الشرط نجح، ولا أن كل اختبار في العداد دخل جسمه.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>فشل متوقّع</strong><p>الاختبار المعلّم يدخل جسمه ويفشل، لكن نتيجة المجموعة قد تكون خضراء. سجّل العيب والدليل وسبب العلامة، لا Passed.</p></div>
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>متخطّى</strong><p>الاختبار موجود في المجموعة، لكن جسمه لا يعمل. سجّل Not Run وسبب تعذّر التجهيز.</p></div>
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>نجاح غير متوقّع</strong><p>بعد إصلاح الحالة قد ينجح التأكيد وهو معلّم؛ unittest يصنّفه Unexpected Success، والمجموعة لا تُعتبر ناجحة.</p></div>
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>فشل مختلف</strong><p>قد تسجّل العلامة خطأً آخر مثل تعذّر قراءة العينة كفشل متوقع أيضًا. افحص نوع الخطأ ومكانه قبل نسبة النتيجة للعيب المعروف.</p></div>
+    </div>
+    <p class="mt-3 leading-7"><strong>توقّع قبل التشغيل:</strong> هل نقدر نكتب 3/3 Passed عندما تكون <bdi dir="ltr"><code>wasSuccessful()</code></bdi> صحيحة؟ ماذا لو رجع العنوان الصحيح لكن العلامة القديمة بقيت؟ انسخ المقطع لملف تدريبي <bdi dir="ltr"><code>expected_failure_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python expected_failure_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). خمس مجموعات unittest في الذاكرة بتسلسل ثابت؛ لا خادم أو قاعدة بيانات أو ملفات مشروع. نحصي النتائج العادية من الفئات المتمايزة في هذه العينة فقط، وليس طريقة عامة لكل subtest أو أداة.</p>
+    ${copyableCode(testExpectedFailureLab, 'نسخ مختبر الفشل المتوقّع', 'Python · expected_failure_lab.py · unittest')}
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتائج فئات الاختبارات</summary>
+      <pre dir="ltr" class="whitespace-pre-wrap break-words text-left text-xs leading-6" aria-label="مخرجات الفشل المتوقّع">plain-broken: tests=3 pass=1 fail=1 errors=0 skipped=1 xfail=0 xpass=0 suite_ok=False reason=-
+marked-broken: tests=3 pass=1 fail=0 errors=0 skipped=1 xfail=1 xpass=0 suite_ok=True reason=AssertionError
+marked-unavailable: tests=3 pass=1 fail=0 errors=0 skipped=1 xfail=1 xpass=0 suite_ok=True reason=RuntimeError
+marked-fixed: tests=3 pass=1 fail=0 errors=0 skipped=1 xfail=0 xpass=1 suite_ok=False reason=-
+reviewed-fixed: tests=3 pass=2 fail=0 errors=0 skipped=1 xfail=0 xpass=0 suite_ok=True reason=-
+second-role body: NOT RUN in all cases
+application / database / CI: NOT RUN</pre>
+      <p class="mt-2 leading-7">في marked-broken لدينا نجاح عادي واحد وفشل متوقّع واحد ومتخطّى واحد، لا 3 نجاحات. وفي marked-unavailable النتيجة المجمعة نفسها لكن السبب مختلف: خطأ القراءة لا يثبت حدوث عيب العنوان. بعد وصول العنوان الصحيح، راجع العقد والعيب وعلامة expectedFailure، ثم أعد تشغيل التأكيد العادي دون إضعافه. حتى reviewed-fixed يبقى الدور الثاني Not Run. نجاح سكربت التدريب يعني أنه لاحظ الفئات الخمس كما توقّعنا، لا أن عيب النسخة الأولى أُصلح فعليًا.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> في <bdi dir="ltr"><code>docs/TEST_RESULTS.md</code></bdi> سجّل معرّف الحالة، النوع الفعلي للنتيجة (Passed / Failed / Not Run مع تفصيل Expected Failure أو Unexpected Success أو Skipped)، السبب والسجل المنقّح والنسخة. إذا فشل تأكيد العقد كما هو متوقع فهو Failed معلوم لا Passed؛ خطأ تجهيز أو قراءة يمنع الحكم على الشرط يبقى دليلًا ناقصًا مع ذكر الخطأ، لا تأكيدًا لنفس العيب. راجع العلامات مع صاحب القرار، ولا تستخدمها لإخفاء فشل بوابة الإصدار. لم نفحص CI أو واجهة أو API أو قاعدة مشروعك. <a href="#test-assertion-strength-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع قوة تأكيد الاختبار</a>.</p>
+    <!-- reader-example-return:test-expected-failure-proof -->
+  </section>
+
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="test-pipeline-status-proof">
     <h4 id="test-pipeline-status-proof" class="text-lg font-black">الاختبار فشل، بس أمر حفظ السجل رجّع صفر</h4>
     <p class="mt-2 leading-7">عند تشغيل اختبار باستخدام <code dir="ltr">test_command | tee report.log</code> في Bash، نجاح <code dir="ltr">tee</code> قد يخفي فشل أمر الاختبار من رمز خروج سلسلة الأوامر. وجود ملف السجل أو نجاح الخطوة الظاهري ليس دليلًا على نجاح الاختبار.</p>
@@ -2082,7 +2169,7 @@ export const t15Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist'],
     diagramCount: 0,
     promptCount: 0,
-    codeSnippetCount: 9,
+    codeSnippetCount: 10,
     checklistCount: 7,
     readingTimeMinutes: calculateReadingTime(topic46TestingJourneysHtml),
     htmlContent: topic46TestingJourneysHtml,
