@@ -803,3 +803,27 @@ button {
     outline: 2px solid var(--focus-ring); outline-offset: 2px;
   }
 }
+
+/* Course overview: preserve the native section and starting-route links
+   even when Arabic and technical text get larger. */
+@media screen {
+  .course-about-surface { min-width: 0; overflow-wrap: anywhere; }
+  .course-about-surface :is(bdi,code,.break-words) { overflow-wrap: anywhere; }
+  .course-about-surface .grid > * { min-width: 0; }
+  .course-about-surface .flex > :is(div,span,p,h2,h3,h4,section,ul,a,li):not(.shrink-0,.min-w-\[44px\]) { min-width: 0; max-width: 100%; }
+  .course-about-surface a { max-width: 100%; }
+  .course-about-surface a:is(.flex,.inline-flex) { flex-wrap: wrap; }
+  .course-about-surface a > :is(span,bdi) { min-width: 0; }
+}
+@media screen and (max-width: 639.98px) {
+  .course-about-surface { padding-inline: min(1rem,4vw); }
+  .course-about-surface :is(.p-6,.px-6) { padding-inline: min(1.5rem,6%); }
+  .course-about-surface :is(.p-5,.px-5) { padding-inline: min(1.25rem,6%); }
+  .course-about-surface :is(.p-4,.px-4) { padding-inline: min(1rem,6%); }
+  .course-about-surface :is(.p-3,.px-3) { padding-inline: min(.75rem,6%); }
+  .course-about-surface :is(.p-2,.px-2) { padding-inline: min(.5rem,6%); }
+  .course-about-surface .grid { grid-template-columns: minmax(0,1fr); }
+  .course-about-surface nav:has(> #about-overview-index) .grid {
+    grid-template-columns: repeat(auto-fit,minmax(min(8rem,100%),1fr));
+  }
+}
