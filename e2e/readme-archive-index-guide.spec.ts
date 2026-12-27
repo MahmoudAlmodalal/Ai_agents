@@ -31,7 +31,7 @@ for(const javaScriptEnabled of [true,false]){
       for(const [index,row] of rows.entries()){
         expect((await page.goto(row.route))?.status()).toBe(200);
         if(row.route==='/learn/training-files')await expect(page.locator('[data-training-kind]')).toHaveCount(77);
-        else if(row.route==='/learn/examples')await expect(page.locator('a[data-authored-example]')).toHaveCount(287);
+        else if(row.route==='/learn/examples')await expect(page.locator('a[data-authored-example]')).toHaveCount(288);
         else if(row.route==='/learn/rubric-worksheets')await expect(page.locator('[data-rubric-topic]')).toHaveCount(58);
         else if(javaScriptEnabled){
           await page.getByRole('searchbox',{name:'ابحث في البرومبتات'}).fill('docs/PRD.md');
@@ -82,7 +82,7 @@ for(const personal of [false,true]){
           await expect(reader).toHaveURL(pathToFileURL(root+'/course/topics/nextjs-app-router/build-sources/README.md').href);
           await expect(reader.locator('body')).toContainText('Next.js');
         }else if(row.route==='/learn/examples'){
-          await expect(reader.locator('a[data-archive-authored-example]')).toHaveCount(287);
+          await expect(reader.locator('a[data-archive-authored-example]')).toHaveCount(288);
           const link=reader.locator('a[data-archive-authored-example="frontend-backend-integration#api-read-revalidation-proof"]');
           await expect(link).toHaveAttribute('href','../course/topics/frontend-backend-integration/lesson.html#api-read-revalidation-proof');
           await link.press('Enter');

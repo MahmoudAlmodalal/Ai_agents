@@ -294,6 +294,80 @@ print("Four local restores only; app, PostgreSQL and RPO/RTO NOT RUN")</code></p
     <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/RESTORE_DRILL.md</code></bdi> سجّل نسخة المخطط المتوقعة ومصدر المرجع الموثوق للبيانات ونتائج سلامة البنية والعلاقات والقيم منفصلة، ثم اختبر رحلات التطبيق على هدف معزول. إذا ظهر خلل لا تُصلح النسخة المحفوظة أو بيانات الإنتاج في أثناء الفحص؛ احتفظ بالدليل وراجع مالك الاستعادة. المثال يراجع علاقة واحدة وقيمتين تدريبيتين وملفات SQLite فقط؛ لا يثبت كل المخطط أو PostgreSQL أو جاهزية التطبيق أو الزمن الفعلي لـ RPO/RTO. <a href="https://sqlite.org/pragma.html#pragma_integrity_check" class="underline">مرجع SQLite لفحص البنية</a> · <a href="https://sqlite.org/pragma.html#pragma_foreign_key_check" class="underline">فحص مخالفات المفتاح الأجنبي</a> · <a href="#backup-identity-proof" class="inline-flex min-h-[44px] items-center underline">راجع هوية النسخة قبل الاستعادة</a>.</p>
     <!-- reader-example-return:restore-relation-proof -->
   </section>
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="restore-id-history-proof">
+    <h4 id="restore-id-history-proof" class="text-lg font-black">مختبر الاستعادة: الصفوف نفسها، ليش المعرّف الجديد تكرّر؟</h4>
+    <p class="mt-2 leading-7">في نظام تدريبي يصدر أرقام تذاكر دعم، نتفق أن الرقم الذي سبق إصداره لا يعود لتذكرة جديدة حتى بعد حذف القديمة. نصدر 1 و2 و3 ونلتزم بها، ثم نحذف 3 من عينة التدريب فقط ونلتزم بالحذف. بقيت تذكرتان. العقد هنا يمنع إعادة استخدام الرقم 3؛ ليس كل مشروع يحتاج هذا الشرط، وليس قاعدة فعلية لـ BorrowHub.</p>
+    <p class="mt-2 leading-7">نعيد إنشاء جدول بنفس تعريفه وننسخ الصفوف الحالية إليه فقط، ونقارنه بنسخ قاعدة SQLite كاملة باستخدام backup. توقّع: هل تطابق الصفوف والمخطط يعني أن مولّد الرقم يحتفظ بتاريخ آخر رقم صدر؟ نعتمد <bdi dir="ltr"><code>INTEGER PRIMARY KEY AUTOINCREMENT</code></bdi> في هذه العينة، ونقرأ <bdi dir="ltr"><code>sqlite_sequence</code></bdi> دون تعديلها. الرقم الداخلي هنا يختلف عن عدد التذاكر الحالية.</p>
+    <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>restore_id_history_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python restore_id_history_lab.py</code></bdi> بـ Python 3.11+ دون <bdi dir="ltr"><code>-O</code></bdi>. ثلاث قواعد جديدة في الذاكرة فقط. فحص الإنشاء بعد الاستعادة يكتب على الهدفين الاصطناعيين فقط؛ لا يكتب على المصدر بعد النسخ ولا يستخدم قاعدة مشروعك.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / SQLite · restore_id_history_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تاريخ المعرّفات المستعادة">نسخ الكود</button></div>
+      <pre class="code-content"><code>import sqlite3
+from contextlib import closing
+
+SCHEMA = "CREATE TABLE tickets (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL)"
+EXPECTED = [(1, "Camera"), (2, "Mic")]
+ISSUED = {1, 2, 3}
+
+def rows(db):
+    return db.execute("SELECT id, title FROM tickets ORDER BY id").fetchall()
+
+def schema(db):
+    return db.execute("SELECT sql FROM sqlite_schema WHERE name='tickets' AND type='table'").fetchone()[0]
+
+def sequence(db):
+    return db.execute("SELECT seq FROM sqlite_sequence WHERE name='tickets'").fetchone()[0]
+
+def copy_rows(source, target):
+    target.execute(schema(source))
+    target.executemany("INSERT INTO tickets VALUES (?, ?)", rows(source))
+    target.commit()
+
+with (closing(sqlite3.connect(":memory:")) as source,
+      closing(sqlite3.connect(":memory:")) as row_only,
+      closing(sqlite3.connect(":memory:")) as full):
+    source.execute(SCHEMA)
+    source.executemany("INSERT INTO tickets(title) VALUES (?)",
+                       [("Camera",), ("Mic",), ("Old",)])
+    source.commit()
+    assert {item for item, _ in rows(source)} == ISSUED
+    source.execute("DELETE FROM tickets WHERE id=3")
+    source.commit()
+    assert rows(source) == EXPECTED and sequence(source) == 3
+
+    copy_rows(source, row_only)
+    source.backup(full)
+    for label, target, expected_seq, expected_new in [
+        ("rows-only", row_only, 2, 3),
+        ("full-backup", full, 3, 4),
+    ]:
+        assert schema(target) == schema(source), label
+        assert rows(target) == EXPECTED, label
+        assert target.execute("PRAGMA integrity_check").fetchall() == [("ok",)]
+        before = sequence(target)
+        assert before == expected_seq, label
+        new_id = target.execute("INSERT INTO tickets(title) VALUES ('New')").lastrowid
+        target.commit()
+        assert new_id == expected_new, label
+        assert rows(target) == EXPECTED + [(new_id, "New")], label
+        decision = "reject" if new_id in ISSUED else "sample passes"
+        assert decision == ("reject" if label == "rows-only" else "sample passes"), label
+        print(label, "rows and schema match; seq:", before, "new id:", new_id, decision)
+
+    assert rows(source) == EXPECTED and sequence(source) == 3
+    print("source unchanged; app, PostgreSQL and RPO/RTO NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold">اكشف الرقم الجديد وقرار الفحص</summary>
+      <div class="grid gap-2 sm:grid-cols-2 mt-2 text-sm leading-7">
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>نسخ الصفوف فقط</strong><p><bdi dir="ltr">seq=2 → new id=3</bdi></p><p>المخطط والصفوف وفحص السلامة نجحوا. الاختبار يرفض العينة لأن الرقم 3 صدر سابقًا. ليس هناك صفان يحملان الرقم نفسه الآن.</p></div>
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>نسخ القاعدة كاملة</strong><p><bdi dir="ltr">seq=3 → new id=4</bdi></p><p>تاريخ إصدار الأرقام بقي في هذه العينة، والإنشاء التجريبي اجتاز شرط عدم إعادة الاستخدام.</p></div>
+      </div>
+      <p class="mt-2 leading-7">هذا فرق بين نسخ الصفوف وحدها ونسخ القاعدة كاملة في هذه التجربة، وليس حكمًا على كل تصدير منطقي. AUTOINCREMENT يتعلق بالأرقام التي ينتجها SQLite تلقائيًا من إدخالات ملتزم بها، ولا يضمن أرقامًا بلا فجوات أو منع إدخال رقم يدوي وفق سياسة التطبيق. لا تعِد ضبط المولّد من أكبر معرّف موجود لمجرد أن الصفوف تطابق.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> إذا كان عدم إعادة استخدام المعرّفات شرطًا، وثّق مرجع آخر معرّف صدر وسياسة المولّد وطريقة النسخ المدعومة بمحركك. بعد استعادة هدف معزول وافق مالكه على الكتابة إليه، سجّل المعرّفات والقيم قبل الفحص، ثم أنشئ سجلًا اصطناعيًا واقرأه ثانية وسجّل المعرّف الذي خُصص فعليًا. لا تنفذ هذا على المصدر ولا الإنتاج ولا تغير جدول المولّد الداخلي يدويًا. إذا لم تنفذ الإنشاء سجّل «لم يُفحص». هذا مختبر SQLite في الذاكرة، لا يختبر PostgreSQL أو API أو استعادة مزود أو زمن التعافي. <a href="https://sqlite.org/autoinc.html" class="underline">مرجع SQLite: AUTOINCREMENT</a> · <a href="#restore-relation-proof" class="inline-flex min-h-[44px] items-center font-bold underline">ارجع لفحص العلاقات والقيم بعد الاستعادة</a>. مثال للنسخ وليس ملف تنزيل مستقلًا.</p>
+    <!-- reader-example-return:restore-id-history-proof -->
+  </section>
+
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="backup-export-snapshot-proof">
     <h4 id="backup-export-snapshot-proof" class="text-lg font-black">مختبر الاستعادة: القراءتان نجحتا، بس هل تمثلان نفس نقطة البيانات؟</h4>
     <p class="mt-2 leading-7">افترض تصديرًا تدريبيًا يدويًا لجدولين مرتبطين. عند البداية قطعة واحدة متاحة وطلب بحالة pending؛ ثم تغيّر الجدولان معًا في معاملة كتابة واحدة إلى صفر وapproved. لو قرأنا المخزون قبل الالتزام والطلب بعده بقراءتين منفصلتين فقد نجمع حالة لم توجد أصلاً في المصدر. ترتيب التجربة مقصود ولا يفترض قاعدة استعارة جديدة في BorrowHub.</p>

@@ -57,6 +57,7 @@ export const TOPIC_DRAFTS_GROUP_B_19: Record<string, TopicDraft> = {
       { id: 'example', heading: 'مثال محلول: تراجع التطبيق', body: 'إذا فشل إصدار واجهة، أعد آخر إصدار محفوظاً، ثم اختبر landing والroute الحرجة وسجل version. تغيير قاعدة بيانات منفصل: راجع compatibility migration وخطة restore مجربة خارج الإنتاج. لا تعكس كتابة البيانات بمجرد الرجوع إلى code.' },
       { id: 'recovery-objectives', heading: 'قارن هدف الاستعادة بنتيجة التمرين', body: 'في المثال الافتراضي، فقد بيانات محتمل لمدة ٩٠ دقيقة لا يحقق هدف RPO البالغ ٦٠ دقيقة. مرور ٣٣ دقيقة من الانقطاع المحاكى إلى نجاح الفحوص يحقق هدف RTO البالغ ٤٠ دقيقة في التمرين فقط. احسب الزمن من الانقطاع لا من بدء الاستعادة.' },
       { id: 'restore-target-identity', heading: 'تحقق من هدف الاتصال بعد الاستعادة', body: 'في مختبر SQLite التدريبي يوجد نفس السجل في المصدر والهدف. قراءة السجل المتوقع قد تنجح من المصدر الخطأ، لذلك افحص هوية الاتصال الفعلية إلى جانب المعرّف والقيم المتوقعة. هوية ملف النسخة قبل الاستعادة لا تثبت أن فحص التطبيق قرأ من الهدف بعدها. في تقرير مشروعك سجل هوية آمنة للهدف المعزول ودليل القراءة من اتصال التطبيق نفسه؛ إذا لم تُتحقق الهوية، لا تعتمد الفحص كدليل تعافٍ. المثال لا يثبت تشغيل التطبيق أو PostgreSQL أو زمن التعافي، ولا يعكس تراجع إصدار الكود. قد تجمع قراءتان منفصلتان صفوفًا من نقطتي بيانات مختلفتين. في مختبر SQLite بمعاملة قراءة واحدة، اللقطة متسقة أثناء التزام كاتب منفصل؛ سلامة البنية والمفتاح الأجنبي وحدهما لا يثبتان قاعدة الزوج. لا يختبر المثال أداة نسخ حقيقية أو تعافي الإنتاج.' },
+      { id: 'restore-id-history', heading: 'فحص مولّد المعرّف بعد الاستعادة', body: 'في SQLite تدريبية مع AUTOINCREMENT صدر 1 و2 و3 ثم حُذف 3 بعد الالتزام. إعادة إنشاء نفس الجدول من الصفين الحاليين وحدهما تعطي المعرّف الجديد 3؛ النسخ الكامل بواجهة backup يحتفظ بتاريخ المولّد ويعطي 4 رغم تطابق الصفوف والمخطط قبل الإنشاء. الشرط الافتراضي منع إعادة إصدار رقم سابق، لا أرقام بلا فجوات. افحص مولّد محرك مشروعك في هدف استعادة معزول وبإذن للكتابة إليه، لا المصدر؛ لا تعِد ضبط المولّد من أكبر معرّف فقط. الاختبار في الذاكرة، وليس استعادة PostgreSQL أو فحص تطبيق أو RPO/RTO.' },
       { id: 'exercise', heading: 'برومبت تشغيل', body: 'برومبت: «استخدم إعدادات ووثائق المزود الفعلية. سجّل CI وlogs/alerts/backup/restore/deploy/rollback كـ verified أو available-not-tested أو unavailable أو unknown. احمِ الأسرار، ولا تغير production». سلّم الإجراءات إلى حزمة handoff في الموضوع 56.' },
     ],
     practicalSteps: [
@@ -173,7 +174,7 @@ export const LEARNING_CONTENT_GROUP_B_19: Record<string, TopicLearningContent> =
 
 // Review evidence is part of the saved content snapshot; refresh older offline copies.
 for (const content of Object.values(LEARNING_CONTENT_GROUP_B_19)) content.contentVersion = 2;
-LEARNING_CONTENT_GROUP_B_19['project-operations-runbook'].contentVersion = 8;
+LEARNING_CONTENT_GROUP_B_19['project-operations-runbook'].contentVersion = 9;
 LEARNING_CONTENT_GROUP_B_19['project-handoff-package'].contentVersion = 12;
 LEARNING_CONTENT_GROUP_B_19['project-demo-day'].contentVersion = 6;
 LEARNING_CONTENT_GROUP_B_19['project-portfolio-entry'].contentVersion = 5;
