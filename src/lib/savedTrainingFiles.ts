@@ -1,4 +1,4 @@
-import { codeFilenamesInHeader, isExampleCodeReference } from './exampleCodeFilename';
+import { codeFilenamesInHeader, isExampleCodeReference, isPartialExampleCodeReference, matchesIndexedExampleCodeName } from './exampleCodeFilename';
 import { READER_ANCHORS, readerExampleIndexEntryId } from '@/src/lib/readerAnchors';
 import { normalizePastedFilename, matchRubricPrintFilename, normalizeTechnicalSearch } from '@/src/utils/searchUtils';
 
@@ -35,10 +35,13 @@ export function savedExampleCodeQuery(input:string):{filename:string|null}|null{
   const match=input.trim().match(/^(?:كود|code)\s*[:：](.*)$/i);
   if(!match)return null;
   const filename=normalizePastedFilename(match[1]);
-  return {filename:filename&&isExampleCodeReference(filename)?filename:null};
+  return {filename:filename&&(isExampleCodeReference(filename)||isPartialExampleCodeReference(filename))?filename:null};
+}
+export function matchedSavedExampleCodeNames(filename:string|null,example:SavedReaderExample){
+  return filename?(example.codeFilenames??[]).filter(name=>matchesIndexedExampleCodeName(name,filename)):[];
 }
 export function matchSavedExampleCode(filename:string|null,examples:readonly SavedReaderExample[]){
-  return filename?examples.filter(example=>example.codeFilenames?.includes(filename)):[];
+  return filename?examples.filter(example=>matchedSavedExampleCodeNames(filename,example).length>0):[];
 }
 
 /** Inspect a section's actual native cached code header and snippet. No

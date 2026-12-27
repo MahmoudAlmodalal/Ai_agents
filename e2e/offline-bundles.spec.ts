@@ -6398,7 +6398,18 @@ test('saved code filename search reads the actual cached code header separately 
   await context.setOffline(true);
   await disableHttpCache(context,page);
   expect((await page.reload())?.fromServiceWorker()).toBe(true);
-  const query='كود: “READ_REVALIDATION_LAB.MJS”';
+  await search.fill('كود: “READ_REVALIDATION_LAB.MJS”');
+  await expect(link).toHaveCount(1);
+  const partial='كود: “READ_REVALIDATION_LAB”';
+  await search.fill(partial);
+  await expect(link).toHaveCount(1);
+  await expect(result).toContainText('اسم مطابق في رأس الكود: '+name);
+  await expect(page.locator('button[data-saved-training-download]')).toHaveCount(0);
+  await search.fill('code: read_revalidation_lab.m');
+  await expect(link).toHaveCount(1);
+  await search.fill('code: read_revalidation_lab.py');
+  await expect(link).toHaveCount(0);
+  const query=partial;
   await search.fill(query);
   await expect(link).toHaveCount(1);
   await search.press('Enter');
@@ -6438,7 +6449,7 @@ test('saved code filename search reads the actual cached code header separately 
   await expect(cards).toHaveCount(0);
   await expect(link).toHaveCount(0);
   await expect(page.getByText(/ما لقينا اسم الكود في رأس مثال/)).toBeVisible();
-  await search.fill('code: '+alternate);
+  await search.fill('code: older_read_lab');
   await expect(link).toHaveCount(1);
   await expect(result).toContainText(alternate);
   await page.evaluate(async({cacheName,slug,oldLabel,html})=>{

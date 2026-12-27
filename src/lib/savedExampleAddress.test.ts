@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { savedExampleAddress, savedExampleTitleQuery, matchSavedExampleTitles, savedExampleCodeQuery, matchSavedExampleCode } from './savedTrainingFiles';
+import { savedExampleAddress, savedExampleTitleQuery, matchSavedExampleTitles, savedExampleCodeQuery, matchSavedExampleCode, matchedSavedExampleCodeNames } from './savedTrainingFiles';
 
 test('saved section query accepts only canonical authored heading addresses', () => {
   const origin='https://course.example';
@@ -31,12 +31,12 @@ test('explicit example title mode matches only actual cached labels with normali
   assert.deepEqual(matchSavedExampleTitles([],saved),[]);
 });
 
-test('saved code lookup is explicit exact filename search and separate from download or title search',()=>{
+test('saved code lookup is explicit filename search and separate from download or title search',()=>{
   for(const input of ['كود: sample.mjs','CODE： “SAMPLE.MJS”','code: «sample.mjs»،']){
     assert.deepEqual(savedExampleCodeQuery(input),{filename:'sample.mjs'});
   }
   for(const input of ['sample.mjs','مثال: sample.mjs','/learn/srs#srs-trace-evidence-title'])assert.equal(savedExampleCodeQuery(input),null);
-  for(const input of ['code:','كود: folder/sample.mjs','كود: /sample.mjs','code: https://other.example/sample.mjs','code: sample.mjs.bak','code: sample','code: file.zip'])
+  for(const input of ['code:','كود: folder/sample.mjs','كود: /sample.mjs','code: https://other.example/sample.mjs','code: sample.mjs.bak','code: sam','code: file.xlsx'])
     assert.deepEqual(savedExampleCodeQuery(input),{filename:null});
   const actual=[{anchor:'first',label:'First',codeFilenames:['sample.mjs']},{anchor:'second',label:'sample.mjs'},{anchor:'third',label:'Other',codeFilenames:['sample.mjs','other.py']}];
   assert.deepEqual(matchSavedExampleCode('sample.mjs',actual),[actual[0],actual[2]]);
@@ -58,4 +58,25 @@ test('saved code lookup accepts only the two explicit optional paths and matches
     }
   }
   assert.deepEqual(savedExampleCodeQuery('code: app/page.jsx'),{filename:null});
+});
+
+test('explicit partial cached code names match simple real names only, never inferred paths or labels',()=>{
+  const actual=[
+    {anchor:'a',label:'Cache',codeFilenames:['cache_filter_key_lab.py','cache_filter_key_lab.mjs']},
+    {anchor:'b',label:'cache_filter_key_lab.py'},
+    {anchor:'c',label:'Path',codeFilenames:['app/layout-lab/template.jsx']},
+    {anchor:'d',label:'Older',codeFilenames:['older_read_lab.mjs']},
+  ];
+  for(const query of ['cache_filter_key_lab','filter_key','CACHE_FILTER_KEY_LAB.P']){
+    const parsed=savedExampleCodeQuery('كود: “'+query+'”');
+    assert.deepEqual(parsed,{filename:query.toLowerCase()});
+    assert.deepEqual(matchSavedExampleCode(parsed?.filename??null,actual),[actual[0]]);
+  }
+  assert.deepEqual(matchedSavedExampleCodeNames('filter_key',actual[0]),actual[0].codeFilenames);
+  assert.deepEqual(matchedSavedExampleCodeNames('cache_filter_key_lab.py',actual[0]),['cache_filter_key_lab.py']);
+  assert.deepEqual(matchSavedExampleCode('cache_filter_key_lab.py',actual),[actual[0]]);
+  assert.deepEqual(matchSavedExampleCode('cache_filter_key_lab.ts',actual),[]);
+  assert.deepEqual(matchSavedExampleCode('template',actual),[]);
+  assert.deepEqual(matchSavedExampleCode('app/layout-lab/template.jsx',actual),[actual[2]]);
+  assert.deepEqual(matchSavedExampleCode('older_read_lab',actual),[actual[3]]);
 });
