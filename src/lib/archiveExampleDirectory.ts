@@ -2,6 +2,7 @@ import {exampleDirectoryKey,exampleDirectoryTopicId,type ExampleDirectoryTopic} 
 
 import {frameworkPracticeExamples,FRAMEWORK_PRACTICE_ID,FRAMEWORK_PRACTICE_TITLE,FRAMEWORK_PRACTICE_SCOPE,FRAMEWORK_PRACTICE_LINK} from './frameworkPracticeExamples';
 import {postgresPracticeExamples,POSTGRES_PRACTICE_ID,POSTGRES_PRACTICE_TITLE,POSTGRES_PRACTICE_SCOPE,POSTGRES_PRACTICE_LINK} from './postgresPracticeExamples';
+import {nodePracticeExamples,NODE_PRACTICE_ID,NODE_PRACTICE_TITLE,NODE_PRACTICE_SCOPE,NODE_PRACTICE_LINK} from './nodePracticeExamples';
 import {browserPracticeExamples,BROWSER_PRACTICE_ID,BROWSER_PRACTICE_TITLE,BROWSER_PRACTICE_SCOPE,BROWSER_PRACTICE_LINK} from './browserPracticeExamples';
 
 export const ARCHIVE_EXAMPLE_DIRECTORY_PATH='resources/examples.html';
@@ -17,6 +18,7 @@ export function renderArchiveExampleDirectory(topics:readonly ExampleDirectoryTo
   const practiceGroups=[
     {kind:'framework',id:FRAMEWORK_PRACTICE_ID,title:FRAMEWORK_PRACTICE_TITLE,scope:FRAMEWORK_PRACTICE_SCOPE,link:FRAMEWORK_PRACTICE_LINK,items:frameworkPracticeExamples(topics),returnHref:'../index.html#archive-lab-runtime-framework',returnLabel:'ارجع لفحص بيئة Python frameworks'},
     {kind:'postgres',id:POSTGRES_PRACTICE_ID,title:POSTGRES_PRACTICE_TITLE,scope:POSTGRES_PRACTICE_SCOPE,link:POSTGRES_PRACTICE_LINK,items:postgresPracticeExamples(topics),returnHref:'../index.html#archive-local-labs',returnLabel:'ارجع لاختيار بيئة المختبر'},
+    {kind:'node',id:NODE_PRACTICE_ID,title:NODE_PRACTICE_TITLE,scope:NODE_PRACTICE_SCOPE,link:NODE_PRACTICE_LINK,items:nodePracticeExamples(topics),returnHref:'../index.html#archive-node-practice-entry',returnLabel:'ارجع لاختيار تجارب Node.js في الحزمة'},
     {kind:'browser',id:BROWSER_PRACTICE_ID,title:BROWSER_PRACTICE_TITLE,scope:BROWSER_PRACTICE_SCOPE,link:BROWSER_PRACTICE_LINK,items:browserPracticeExamples(topics),returnHref:'../index.html#archive-browser-practice-entry',returnLabel:'ارجع لاختيار تجارب الواجهة في الحزمة'},
   ].filter(group=>group.items.length>0);
   const end=Math.max(0,...topics.map(topic=>Number(topic.number)));

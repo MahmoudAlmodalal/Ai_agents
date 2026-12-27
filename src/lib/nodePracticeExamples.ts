@@ -1,0 +1,24 @@
+import type {ExampleDirectoryTopic} from './exampleDirectory';
+import {resolvePracticeExamples} from './frameworkPracticeExamples';
+import {STANDALONE_NODE_LABS} from '../data/standaloneNodeLabs';
+import {SUPPLEMENTAL_EXAMPLE_SOURCES} from '../data/supplementalExampleSources';
+
+export const NODE_PRACTICE_ID='example-node-practice';
+export const NODE_PRACTICE_TITLE='تجارب Node.js إضافية للقراءة والاختبار';
+export const NODE_PRACTICE_LINK='افتح تجارب Node.js الإضافية';
+export const NODE_PRACTICE_SCOPE='اختَر السؤال والبيئة المكتوبة على بطاقته: الأمثلة المكتوب عليها دون حزم إضافية تستخدم Node.js وحده؛ أمثلة Playwright تحتاج الحزمة ومتصفح Chromium متوافقًا في مجلد تدريب مستقل (التثبيت الأول يحتاج إنترنت). بعض الأمثلة تشغّل خادم HTTP محليًا مؤقتًا فقط، وبعضها يفحص بيانات أو DOM اصطناعيًا بلا شبكة. انسخ الكود من الشرح واتبع تعليماته؛ لا ملفات تنزيل مستقلة لهذه الأمثلة ولا زيادة في عدّاد المختبرات الأساسية. لا تثبت النتائج API أو قاعدة بيانات أو تحميلًا حيًا لمشروعك. سجّل المخرجات المرصودة أو «لم يُنفّذ».';
+
+export const NODE_PRACTICE_CANDIDATES=[
+  {slug:'backend-architecture-api-contracts',anchor:'api-json-id-precision-proof',filename:'json_id_precision_lab.mjs',runtime:'Node.js 24 · built-in',question:'هل معرّفان مختلفان في JSON يصيران نفس الرقم بعد التحليل؟',limit:'دون حزم إضافية؛ JSON وخريطة محلية، لا API أو قاعدة بيانات فعلية.'},
+  {slug:'frontend-backend-integration',anchor:'integration-response-contract-proof',filename:'response_contract_lab.mjs',runtime:'Node.js 24 · HTTP loopback',question:'هل رد 200 يحمل المعرّف نفسه والكمية الصحيحة؟',limit:'دون حزم إضافية؛ 19 حالة قراءة HTTP محلية، لا API المشروع أو CORS.'},
+  {slug:'frontend-backend-integration',anchor:'api-read-revalidation-proof',filename:'read_revalidation_lab.mjs',runtime:'Node.js 22+ · HTTP loopback',question:'هل 304 بلا جسم يعني أن القائمة فارغة؟',limit:'دون حزم إضافية؛ ست قراءات وتمثيل محفوظ بالذاكرة، لا مخبأ متصفح أو كتابة.'},
+  {slug:'frontend-backend-integration',anchor:'api-rate-retry-proof',filename:'rate_retry_lab.mjs',runtime:'Node.js 22+ · HTTP loopback',question:'هل يتسع وقت المحاولة القادمة بعد 429 ضمن الميزانية المحددة؟',limit:'دون حزم إضافية؛ ردود HTTP محلية وزمن افتراضي، لا انتظار أو حصة أو تكلفة فعلية.'},
+  {slug:'full-stack-journey-testing',anchor:'test-mock-evidence-proof',filename:'mock_evidence_lab.mjs',runtime:'Node.js 24 · Playwright + Chromium',question:'نفس رسالة Saved، هل وصل الطلب إلى الخادم وهل حُفظ السجل؟',limit:'متصفح وخادم HTTP تدريبيان محليان بذاكرة فقط؛ لا ORM أو قاعدة بيانات دائمة.'},
+  {slug:'full-stack-journey-testing',anchor:'test-empty-loop-proof',filename:'empty_loop_lab.mjs',runtime:'Node.js 24 · Playwright + Chromium',question:'هل مرّ الاختبار لأن الحلقة لم تفحص أي صف؟',limit:'ست صفحات DOM ثابتة؛ لا اختبار انتظار تحميل حي أو API أو قاعدة بيانات.'},
+] as const;
+
+export function nodePracticeExamples(topics:readonly ExampleDirectoryTopic[]){
+  const key=(item:{slug:string;anchor:string;filename:string})=>[item.slug,item.anchor,item.filename].join('#');
+  const downloadable=new Set([...STANDALONE_NODE_LABS,...SUPPLEMENTAL_EXAMPLE_SOURCES].map(key));
+  return resolvePracticeExamples(topics,NODE_PRACTICE_CANDIDATES.filter(candidate=>!downloadable.has(key(candidate))));
+}
