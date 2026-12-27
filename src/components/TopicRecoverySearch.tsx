@@ -1,6 +1,6 @@
 'use client';
 
-import { matchSharedTrainingResource, matchRubricWorksheetFilename, matchRubricPrintFilename } from '@/src/utils/searchUtils';
+import { matchSharedTrainingResource, matchRubricWorksheetFilename, matchRubricPrintFilename, normalizePastedFilename } from '@/src/utils/searchUtils';
 
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import Link from 'next/link';
@@ -11,6 +11,9 @@ import { createLocalNavigationReturn, internalSameTabLink, restoreResultFocus } 
 import { projectOutputName } from '@/src/lib/projectOutputFiles';
 import { PRODUCTION_LECTURE_INDEX_PATH } from '@/src/lib/productionAnchors';
 import { PROMPT_CATALOG_ID } from '@/src/lib/promptLibrarySections';
+import { findTrainingCodeReferences } from '@/src/lib/trainingFileSearch';
+import { isExampleCodeReference, isPartialExampleCodeReference } from '@/src/lib/exampleCodeFilename';
+import { useCourseCodeReferences } from '@/src/lib/useCourseCodeReferences';
 import { matchCurrentRecoveryPath, matchLegacyLessonGroup, matchLegacyLessonRecovery, matchLocalLabRecovery, matchProductionRecoveryLecture, matchPromptRecovery, matchRecoveryTopics, matchRecoveryOutputFile, type RecoveryTopic, type RecoveryPrompt, type RecoveryLecture, type RecoveryAliases, type RecoveryGroups } from '@/src/lib/topicRecovery';
 
 const MAX_SHOWN = 5;
@@ -36,6 +39,7 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups, lectures
   function replaceQuery(value: string) {
     setQuery(value);
     setExpanded(false);
+    setReturnHref(null);
     searchInput.current?.focus();
   }
   const clearQuery = () => replaceQuery('');
@@ -49,17 +53,6 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups, lectures
     }
     setReady(true);
   }, []);
-  useEffect(() => {
-    if (!returnHref) return;
-    const frame = window.requestAnimationFrame(() => {
-      const result = Array.from(panel.current?.querySelectorAll<HTMLAnchorElement>('a[data-recovery-result]') ?? [])
-        .find(link => link.getAttribute('href') === returnHref);
-      if (result) restoreResultFocus(result);
-      setReturnHref(null);
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, [returnHref]);
-
   function rememberResult(event: MouseEvent<HTMLAnchorElement>) {
     const link = internalSameTabLink(event);
     const href = link?.getAttribute('href');
@@ -78,12 +71,38 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups, lectures
   const labLookup = !blankResource && !promptLookup && !lectureLookup && !supplementLookup ? matchLocalLabRecovery(query, topics) : null;
   const legacyLesson = !blankResource && !promptLookup && !lectureLookup && !supplementLookup && !labLookup ? matchLegacyLessonRecovery(query, aliases, topics) : null;
   const legacyGroup = !blankResource && !promptLookup && !lectureLookup && !supplementLookup && !labLookup && !legacyLesson ? matchLegacyLessonGroup(query, groups, topics) : null;
-  const outputLookup = blankResource || promptLookup || lectureLookup || supplementLookup || labLookup || legacyLesson || legacyGroup ? null : matchRecoveryOutputFile(query, topics);
+  const candidateCodeName = normalizePastedFilename(query);
+  const codeNameQuery = candidateCodeName && (isExampleCodeReference(candidateCodeName) ||
+    (isPartialExampleCodeReference(candidateCodeName) && /[_\-.]/.test(candidateCodeName)));
+  const possibleOutput = blankResource || promptLookup || lectureLookup || supplementLookup || labLookup || legacyLesson || legacyGroup ? null : matchRecoveryOutputFile(query, topics);
+  // A real named project output keeps its established meaning. Only
+  // offer public code examples when the other explicit lookups do not match.
+  const codeIndexNeeded = Boolean(!blankResource && !promptLookup && !lectureLookup && !supplementLookup && !labLookup && !legacyLesson && !legacyGroup && !possibleOutput?.length && codeNameQuery);
+  const {state:codeIndex,retry:retryCodeIndex}=useCourseCodeReferences(codeIndexNeeded);
+  const codeIndexPending=codeIndexNeeded&&codeIndex.status!=='ready';
+  useEffect(() => {
+    // A previous direct result or output fallback may not exist until the
+    // public index returns. Keep the return target while loading; don't
+    // lose keyboard focus by consuming the restoration prematurely.
+    if (!returnHref || (codeIndexPending && codeIndex.status!=='error')) return;
+    const frame = window.requestAnimationFrame(() => {
+      const result = Array.from(panel.current?.querySelectorAll<HTMLAnchorElement>('a[data-recovery-result]') ?? [])
+        .find(link => link.getAttribute('href') === returnHref);
+      if (result) {
+        restoreResultFocus(result);
+        setReturnHref(null);
+      } else if (!codeIndexPending) setReturnHref(null);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [returnHref, codeIndexPending, codeIndex.status]);
+  const codeLookup=codeIndexNeeded&&codeIndex.status==='ready'
+    ?findTrainingCodeReferences(query,codeIndex.entries):[];
+  const outputLookup = codeLookup.length || codeIndexPending ? null : possibleOutput;
   const markdownOutputQuery = projectOutputName(query)?.endsWith('.md');
   const outputPathCount = outputLookup?.reduce((count, result) => count + result.filenames.length, 0) ?? 0;
-  const results = blankResource || promptLookup || lectureLookup || supplementLookup || labLookup || outputLookup !== null ? [] : legacyLesson ? [legacyLesson] : legacyGroup?.matches ?? matchRecoveryTopics(query, topics);
-  const showExamples = ready && Boolean(query.trim()) && !blankResource && !promptLookup && !lectureLookup && !supplementLookup && !labLookup && !legacyGroup && outputLookup === null && results.length === 0;
-  const canExpand = !legacyGroup && results.length > MAX_SHOWN;
+  const results = blankResource || promptLookup || lectureLookup || supplementLookup || labLookup || codeLookup.length || codeIndexPending || outputLookup !== null ? [] : legacyLesson ? [legacyLesson] : legacyGroup?.matches ?? matchRecoveryTopics(query, topics);
+  const showExamples = ready && Boolean(query.trim()) && !blankResource && !promptLookup && !lectureLookup && !supplementLookup && !labLookup && !legacyGroup && !codeLookup.length && !codeIndexPending && outputLookup === null && results.length === 0;
+  const canExpand = !legacyGroup && (results.length > MAX_SHOWN || codeLookup.length > MAX_SHOWN);
   const shownResults = legacyGroup || expanded ? results : results.slice(0, MAX_SHOWN);
   const status = rubricPrintResource ? 'لقينا نسخة HTML فارغة للطباعة من معايير الموضوع، مش Markdown للتحرير ولا تقييمًا محفوظًا. الرابط يفتح خيار الطباعة بدون تنزيل تلقائي.' : rubricResource ? 'لقينا ورقة دليل تقييم ذاتي فارغة من معايير الموضوع، مش تقييمًا محفوظًا أو ملف مشروع. الرابط يفتح المعايير بدون تنزيل تلقائي.' : sharedResource ? 'لقينا قالب تدريب عام فارغ من فهرس المواد، مش درس أو ملف مشروع جاهز. الرابط يفتح الشرح بدون تنزيل تلقائي.' : promptLookup
     ? (promptLookup.prompt ? 'لقينا البرومبت في المكتبة. الرابط بيفتح نسخته المنشورة هون.' : 'لم نجد برومبت منشورًا بهذا الرابط. افتح مكتبة البرومبتات وابحث بالعنوان.')
@@ -99,6 +118,10 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups, lectures
       : labLookup.href ? 'لقينا مختبر التشغيل المحلي للموضوع الأساسي. الرابط يفتح الشرح والكود، ما بيشغّل المختبر.'
       : labLookup.topic ? 'هذا الموضوع موجود، لكن لا يوجد له مختبر مفهرس. تقدر تقرأ الدرس أو تختار مختبرًا من الفهرس.'
         : 'لا يوجد موضوع بهذا الرقم في المسار الأساسي. افتح فهرس المختبرات المتاحة.')
+    : codeIndexPending
+    ? (codeIndex.status==='error'?'تعذّر تحميل فهرس أسماء الكود. النتيجة غير مؤكّدة، وليست دليلًا أن المثال مش موجود.':'جارٍ تحميل فهرس أسماء الكود العامة…')
+    : codeLookup.length
+    ? `لقينا ${codeLookup.length} من أسماء الكود المفهرسة فعليًا. هاي أمثلة للقراءة والنسخ، مش ملفات تنزيل أو ملفات على جهازك.${canExpand && !expanded ? ' نعرض أول خمس نتائج.' : ''}`
     : outputLookup !== null
     ? (outputLookup.length ? `لقينا اسم الملف ضمن مخرجات ${outputLookup.length} موضوعًا.${outputPathCount > outputLookup.length ? ` (${outputPathCount} مسارات ملفات)` : ''} هاي مخرجات بتجهّزها في مشروعك، مش ملفات جاهزة للتنزيل؛ اختَر الدرس المناسب وراجع شروط المخرج.` : markdownOutputQuery ? 'لم نجد اسم ملف Markdown مطابقًا ضمن مخرجات الدروس. جرّب اسم الملف المعتمد أو راجع فهرس القوالب.' : 'لم نجد اسم ملف مطابقًا ضمن مخرجات الدروس. لا نتوقع وجوده من مسار عام بعلامة النجمة. لو تقصد ملف تدريب جاهز راجع فهرس ملفات التدريب.')
     : legacyLesson
@@ -106,7 +129,7 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups, lectures
     : legacyGroup
     ? 'هالرابط القديم كان يجمع أكثر من درس. اختَر من الدروس المنشورة أدناه؛ ما اخترنا واحدًا عنك.'
     : !query.trim()
-    ? 'ابحث بعنوان الدرس أو رقمه، أو اسم ملف مخرج (مثل docs/database.dbml)، أو اكتب مختبر ٥٢، أو الصق رابط الدرس أو المحاضرة أو البرومبت.'
+    ? 'ابحث بعنوان الدرس أو رقمه، أو اسم ملف مخرج (مثل docs/database.dbml)، أو اسم ملف كود (حتى بدون امتداد)، أو اكتب مختبر ٥٢، أو الصق رابط الدرس أو المحاضرة أو البرومبت.'
     : canExpand
       ? expanded
         ? `نعرض كل الدروس المطابقة: ${results.length}.`
@@ -151,7 +174,7 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups, lectures
       <div className="flex flex-wrap items-center gap-2">
         <input ref={searchInput} id="recovery-query" type="search" dir="auto" autoComplete="off" maxLength={240} value={query}
           aria-describedby="recovery-search-hint" aria-keyshortcuts="Enter Escape"
-          onChange={(event) => { setQuery(event.target.value); setExpanded(false); }}
+          onChange={(event) => { setQuery(event.target.value); setExpanded(false); setReturnHref(null); }}
           onKeyDown={(event) => {
             if (!isPlainKey(event, 'Escape') || !query) return;
             event.preventDefault();
@@ -202,6 +225,19 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups, lectures
       {labLookup.topic && !labLookup.href && <Link data-recovery-result onClick={rememberResult} href="/learn#learn-local-labs" prefetch={false}
         className={`inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>افتح فهرس المختبرات المتاحة</Link>}
     </div>}
+    {codeIndexPending && <div className="mt-3 rounded-lg border border-[var(--border-color)] p-2 text-sm leading-7">
+      {codeIndex.status==='error'&&<button type="button" data-recovery-result-control onClick={retryCodeIndex} className={`min-h-[44px] px-2 text-sm font-bold text-[var(--primary)] underline ${focusRing}`}>أعد تحميل فهرس أسماء الكود</button>}
+      <Link ref={codeIndex.status==='error'?firstResult:undefined} data-recovery-result onClick={rememberResult} href="/learn/examples" prefetch={false} className={`inline-flex min-h-[44px] items-center px-2 text-sm font-bold text-[var(--primary)] underline ${focusRing}`}>افتح فهرس أمثلة الشرح</Link>
+    </div>}
+    {codeLookup.length > 0 && <ul id="recovery-code-matches" aria-label="أمثلة الكود المطابقة" className="mt-3 space-y-2">
+      {(expanded ? codeLookup : codeLookup.slice(0,MAX_SHOWN)).map((reference,index)=><li key={reference.key} className="min-w-0">
+        <Link ref={index===0 ? firstResult : index===MAX_SHOWN ? firstAdditionalResult : undefined} data-recovery-result onClick={rememberResult} href={reference.href} prefetch={false}
+          className={`flex min-h-[44px] min-w-0 flex-wrap items-center gap-x-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>
+          <span className="basis-full min-w-0 break-words">افتح مثال الكود: موضوع <bdi dir="ltr">{reference.number}</bdi> · {reference.label}</span>
+          <bdi dir="ltr" className="basis-full min-w-0 [overflow-wrap:anywhere] font-mono">{reference.filename}</bdi>
+        </Link>
+      </li>)}
+    </ul>}
     {outputLookup !== null && <div className="mt-3 space-y-2">
       {outputLookup.length > 0 ? <ul className="space-y-2" aria-label="مخرجات الدروس المطابقة">
         {outputLookup.map(({topic, filenames, href}, index) => <li key={topic.slug} className="min-w-0">
@@ -219,10 +255,10 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups, lectures
       العنوان القديم: <bdi dir="auto" className="font-bold">{legacyGroup.title}</bdi>
     </p>}
     {canExpand && <div className="mt-3 flex flex-wrap gap-2">
-      <button type="button" data-recovery-result-control aria-expanded={expanded} aria-controls="recovery-matching-lessons"
+      <button type="button" data-recovery-result-control aria-expanded={expanded} aria-controls={codeLookup.length ? "recovery-code-matches" : "recovery-matching-lessons"}
         onClick={() => setExpanded(value => !value)}
         className={`min-h-[44px] rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-start text-sm font-bold text-[var(--primary)] ${focusRing}`}>
-        {expanded ? 'اعرض أول خمس نتائج فقط' : 'اعرض كل الدروس المطابقة'}
+        {expanded ? 'اعرض أول خمس نتائج فقط' : codeLookup.length ? 'اعرض كل أمثلة الكود المطابقة' : 'اعرض كل الدروس المطابقة'}
       </button>
       {expanded && <button type="button" data-recovery-result-control onClick={() => {
         firstAdditionalResult.current?.focus({ preventScroll: true });
@@ -245,6 +281,7 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups, lectures
         {[
           { href: '/learn#learn-stage-index', title: 'كل الدروس حسب المرحلة' },
           { href: '/learn#learn-local-labs', title: 'فهرس المختبرات المحلية' },
+          { href: '/learn/examples', title: 'فهرس أمثلة الشرح وأسماء الكود' },
           { href: '/learn#learn-diagram-sources', title: 'فهرس مصادر المخططات' },
           { href: '/learn/rubric-worksheets', title: 'فهرس أوراق دليل التقييم' },
           { href: PRODUCTION_LECTURE_INDEX_PATH, title: 'فهرس محاضرات الإنتاج' },

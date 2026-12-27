@@ -106,7 +106,7 @@ test.describe('without JavaScript', () => {
     expect(response?.status()).toBe(404);
     await expect(page.getByRole('searchbox', { name: 'اسم الدرس أو رقمه' })).toHaveCount(0);
     const routes = page.getByRole('list', { name: 'فهارس استعادة روابط الدورة' });
-    await expect(routes.getByRole('link')).toHaveCount(7);
+    await expect(routes.getByRole('link')).toHaveCount(8);
     for (const link of await routes.getByRole('link').all()) {
       expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     }
@@ -333,7 +333,7 @@ test('recovery keeps the same index links when search loads and when no match ap
   const stage = indexes.getByRole('link', { name: 'كل الدروس حسب المرحلة', exact: true });
   const search = page.getByRole('searchbox', { name: 'اسم الدرس أو رقمه', exact: true });
   const expectedIndexHrefs = [
-    '/learn#learn-stage-index', '/learn#learn-local-labs', '/learn#learn-diagram-sources',
+    '/learn#learn-stage-index', '/learn#learn-local-labs', '/learn/examples', '/learn#learn-diagram-sources',
     '/learn/rubric-worksheets', '/learn/production#lectures',
     '/learn/production#production-supplement-directory', '/prompts#prompt-catalog',
   ];
@@ -1037,4 +1037,86 @@ test('recovery lab index works without scripts from a wrong address', async ({ b
     await expect(page.locator('#learn-diagram-sources')).toBeFocused();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally { await context.close(); }
+});
+
+test('404 finds copy-only code examples directly by full or partial name without downloading',async({page})=>{
+  await page.setViewportSize({width:320,height:820});
+  const missing='/learn/unpublished-code-reference';
+  let downloads=0;
+  page.on('download',()=>downloads++);
+  expect((await page.goto(missing))?.status()).toBe(404);
+  const search=page.getByRole('searchbox',{name:'اسم الدرس أو رقمه'});
+  const matches=page.getByRole('list',{name:'أمثلة الكود المطابقة'});
+  for(const [query,href] of [
+    ['cache_filter_key_lab','/learn/redis-optional-infrastructure#cache-filter-key-proof'],
+    ['csv_literal_cells_lab.p','/learn/python-backend-foundation#python-csv-literal-cells-proof'],
+    ['read_revalidation_lab.mjs','/learn/frontend-backend-integration#api-read-revalidation-proof'],
+  ]){
+    await search.fill(query);
+    await expect(matches.getByRole('link')).toHaveCount(1);
+    const link=matches.getByRole('link');
+    await expect(link).toHaveAttribute('href',href);
+    await expect(link).not.toHaveAttribute('download');
+    await expect(page.getByRole('status')).toContainText('مش ملفات تنزيل');
+    await search.press('Enter');
+    await expect(link).toBeFocused();
+    await expect(page).toHaveURL(missing);
+    await link.press('Enter');
+    await expect(page).toHaveURL(href);
+    await expect(page.locator('#'+href.split('#')[1])).toBeFocused();
+    await page.goBack();
+    await expect(search).toHaveValue(query);
+    await expect(link).toBeFocused();
+    await link.press('Escape');
+    await expect(search).toBeFocused();
+  }
+  for(const query of ['folder/cache_filter_key_lab.py','/tmp/cache_filter_key_lab','cache_filter_key_lab.js','https://other.invalid/csv_literal_cells_lab.py']){
+    await search.fill(query);
+    await expect(matches).toHaveCount(0);
+  }
+  await search.fill('quantity_lab.py');
+  await expect(matches).toHaveCount(0);
+  await expect(page.locator('a[data-recovery-result][href="/learn/python-backend-foundation#python-type-hints-lab"]')).toBeVisible();
+  expect(downloads).toBe(0);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('scriptless 404 links to the native example index and exact copy-only heading',async({browser,baseURL})=>{
+  const context=await browser.newContext({baseURL,javaScriptEnabled:false,viewport:{width:320,height:820}});
+  try{
+    const page=await context.newPage();
+    expect((await page.goto('/learn/missing-example-without-scripts'))?.status()).toBe(404);
+    const link=page.getByRole('list',{name:'فهارس استعادة روابط الدورة'}).getByRole('link',{name:'فهرس أمثلة الشرح وأسماء الكود'});
+    await expect(link).toHaveAttribute('href','/learn/examples');
+    await link.press('Enter');
+    await expect(page).toHaveURL('/learn/examples');
+    await page.locator('a[data-authored-example="redis-optional-infrastructure#cache-filter-key-proof"]').press('Enter');
+    await expect(page).toHaveURL('/learn/redis-optional-infrastructure#cache-filter-key-proof');
+    await expect(page.locator('#cache-filter-key-proof')).toBeFocused();
+  }finally{await context.close();}
+});
+
+test('404 defers the public code index and distinguishes a failed index load from missing examples',async({page})=>{
+  await page.setViewportSize({width:320,height:820});
+  const requests:string[]=[];
+  await page.route('**/course-code-index.json',async route=>{
+    requests.push(route.request().url());
+    if(requests.length===1)await route.abort();
+    else await route.continue();
+  });
+  await page.goto('/learn/missing-code-fixture');
+  const search=page.getByRole('searchbox',{name:'اسم الدرس أو رقمه'});
+  await expect(search).toBeVisible();
+  expect(requests).toEqual([]);
+  await search.fill('cache_filter_key_lab');
+  const status=page.getByRole('status');
+  await expect(status).toContainText('النتيجة غير مؤكّدة');
+  await expect(page.getByRole('list',{name:'أمثلة الكود المطابقة'})).toHaveCount(0);
+  await expect(page.getByRole('link',{name:'افتح فهرس أمثلة الشرح',exact:true})).toHaveAttribute('href','/learn/examples');
+  await page.getByRole('button',{name:'أعد تحميل فهرس أسماء الكود'}).press('Enter');
+  const result=page.getByRole('list',{name:'أمثلة الكود المطابقة'}).getByRole('link');
+  await expect(result).toHaveAttribute('href','/learn/redis-optional-infrastructure#cache-filter-key-proof');
+  expect(requests).toHaveLength(2);
+  expect(requests.every(url=>new URL(url).pathname==='/course-code-index.json'&&new URL(url).search==='')).toBe(true);
+  await expect(search).toHaveValue('cache_filter_key_lab');
 });
