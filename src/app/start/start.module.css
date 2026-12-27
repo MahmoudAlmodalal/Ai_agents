@@ -1,0 +1,20 @@
+/* A narrow viewport should keep its available width when text grows.
+   Keep the existing type sizes; let long labels and paths wrap instead. */
+.page { min-width: 0; overflow-wrap: anywhere; }
+.page :is(bdi, :global(.break-words)) { overflow-wrap: anywhere; }
+.page :global(.grid) > * { min-width: 0; }
+.page :is(a, button, input, textarea, pre) { max-width: 100%; }
+.page :is(a, button):is(:global(.inline-flex), :global(.flex)) { flex-wrap: wrap; }
+.page :is(a, button) > :is(span, bdi) { min-width: 0; }
+
+@media (max-width: 639.98px) {
+  .page { padding-inline: min(1rem, 5vw); }
+  /* The original utility gutters stack across the page, group, card and
+     nested disclosure. Cap only their horizontal dimension here. */
+  .page :global(.p-6) { padding-inline: min(1.5rem, 6%); }
+  .page :global(.p-4), .page :global(.px-4) { padding-inline: min(1rem, 6%); }
+  .page :global(.p-3\.5) { padding-inline: min(.875rem, 6%); }
+  .page :global(.p-3), .page :global(.px-3) { padding-inline: min(.75rem, 6%); }
+  .page :global(.p-2), .page :global(.px-2) { padding-inline: min(.5rem, 6%); }
+  .page :global(.grid) { grid-template-columns: minmax(0, 1fr); }
+}
