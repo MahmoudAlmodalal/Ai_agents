@@ -59,6 +59,8 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
   const openerRef = React.useRef(opener);
   const contentContainerRef = React.useRef<HTMLDivElement>(null);
   const diagramSectionRef = React.useRef<HTMLDivElement>(null);
+  const diagramToggleRef = React.useRef<HTMLButtonElement>(null);
+  const diagramPanelId = React.useId();
   const dialogRef = React.useRef<HTMLDivElement>(null);
   const closeButtonRef = React.useRef<HTMLButtonElement>(null);
   const prevButtonRef = React.useRef<HTMLButtonElement>(null);
@@ -267,6 +269,8 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
               }`}
               title="عرض أو إخفاء المخطط البياني التفاعلي (Mermaid)"
               aria-label="عرض المخطط البياني"
+              aria-expanded={showDiagram}
+              aria-controls={diagramPanelId}
             >
               <BarChart3 className="w-4 h-4" />
               <span className="hidden sm:inline">المخطط البياني</span>
@@ -534,6 +538,10 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
               </div>
 
               <button
+                type="button"
+                ref={diagramToggleRef}
+                aria-expanded={showDiagram}
+                aria-controls={diagramPanelId}
                 onClick={() => setShowDiagram((prev) => !prev)}
                 className="min-h-[44px] min-w-[44px] text-xs font-bold text-[var(--brand-primary)] hover:underline flex items-center gap-1 cursor-pointer"
                 title={showDiagram ? 'طي المخطط' : 'إظهار المخطط'}
@@ -543,13 +551,19 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
               </button>
             </div>
 
-            {showDiagram ? (
-              <MermaidViewer topic={topic} sources={getTopicDiagramSources(topic)} contentVersion={learningContent?.contentVersion ?? null} />
-            ) : (
+            <div id={diagramPanelId} hidden={!showDiagram}>
+              {showDiagram && <MermaidViewer topic={topic} sources={getTopicDiagramSources(topic)} contentVersion={learningContent?.contentVersion ?? null} />}
+            </div>
+            {!showDiagram && (
               <button
                 type="button"
-                onClick={() => setShowDiagram(true)}
-                className="w-full p-3 rounded-xl border border-dashed border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-center text-xs text-[var(--text-muted)] cursor-pointer hover:border-[var(--brand-primary)] hover:text-[var(--text-main)] transition-colors"
+                onClick={() => {
+                  // The placeholder disappears upon expansion. Move focus to
+                  // the persistent disclosure button before removing it.
+                  diagramToggleRef.current?.focus({ preventScroll: true });
+                  setShowDiagram(true);
+                }}
+                className="min-h-[44px] w-full p-3 rounded-xl border border-dashed border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-center text-xs text-[var(--text-muted)] cursor-pointer hover:border-[var(--brand-primary)] hover:text-[var(--text-main)] transition-colors"
               >
                 المخطط مطوي حالياً. انقر هنا أو على زر «المخطط البياني» بالأعلى لفتحه فورياً.
               </button>

@@ -13,7 +13,8 @@ test.describe('Topic Navigation Journey', () => {
     await expect(page).toHaveURL(/\/learn\/project-idea-mvp\/?$/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('اختيار فكرة المشروع وتحديد MVP');
     await expect(page.getByText('خطوات التطبيق على مشروعك', { exact: true })).toBeVisible();
-    await expect(page.getByRole('complementary')).toContainText('قائمة تحقق التطبيق');
+    const checklist = page.getByRole('group', { name: 'قائمة تحقق التطبيق', exact: true });
+    await expect(checklist).toBeVisible();
 
     // Check bounds on the full reader before leaving it.
     const navigation = page.getByRole('navigation', { name: 'التنقل بين المواضيع' });
@@ -22,7 +23,7 @@ test.describe('Topic Navigation Journey', () => {
     await expect(nextLink).toHaveAttribute('href', '/learn/discovery-grill-me');
     await expect(nextLink).toHaveAccessibleName(/الموضوع التالي رقم 02/);
     // Navigation remains available with every self-assessment box unchecked.
-    await expect(page.getByRole('complementary').getByRole('checkbox').first()).not.toBeChecked();
+    await expect(checklist.getByRole('checkbox').first()).not.toBeChecked();
     await nextLink.click();
     await expect(page).toHaveURL(/\/learn\/discovery-grill-me\/?$/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('استجواب الفكرة واستكشاف المتطلبات (Grill Me)');
@@ -644,4 +645,47 @@ test('holding Enter on preview navigation does not reverse direction at the fina
   await page.keyboard.press('Escape');
   await expect(opener).toBeFocused();
   await expect(search).toHaveValue('project-demo-day');
+});
+
+test('opening a collapsed preview diagram keeps keyboard focus on its surviving control',async({page})=>{
+  await page.setViewportSize({width:320,height:800});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/');
+  await expect(page.locator('.site-header-sub kbd')).toHaveText('Alt+/');
+  const card=page.locator('article.topic-card').filter({has:page.locator('h3 a[href="/learn/mermaid-syntax"]')});
+  const opener=card.getByRole('button',{name:'معاينة سريعة',exact:false});
+  await opener.press('Enter');
+  const dialog=page.getByRole('dialog');
+  await expect(dialog.getByRole('button',{name:'إغلاق',exact:true})).toBeFocused();
+  const region=dialog.getByRole('region',{name:'المخطط الهندسي التفاعلي'});
+  const header=region.getByRole('button',{name:/طي المخطط|إظهار المخطط/});
+  const toolbar=dialog.getByRole('button',{name:'عرض المخطط البياني',exact:true});
+  await header.press('Enter');
+  const placeholder=region.getByRole('button',{name:/المخطط مطوي حالياً/});
+  await expect(placeholder).toBeVisible();
+  await placeholder.press('Enter');
+  await expect(placeholder).toHaveCount(0);
+  await expect(header).toBeFocused();
+  await expect(header).toHaveAttribute('aria-expanded','true');
+  await expect(toolbar).toHaveAttribute('aria-expanded','true');
+  const controlled=await header.getAttribute('aria-controls');
+  expect(controlled).toBeTruthy();
+  await expect(toolbar).toHaveAttribute('aria-controls',controlled!);
+  const panel=dialog.locator('[id="'+controlled+'"]');
+  await expect(panel).toBeVisible();
+  await toolbar.press('Enter');
+  await expect(toolbar).toBeFocused();
+  await expect(toolbar).toHaveAttribute('aria-expanded','false');
+  await expect(header).toHaveAttribute('aria-expanded','false');
+  await expect(panel).toBeHidden();
+  await expect(placeholder).toBeVisible();
+  expect((await placeholder.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await header.press('Enter');
+  await expect(header).toBeFocused();
+  await expect(toolbar).toHaveAttribute('aria-expanded','true');
+  await expect(panel).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(opener).toBeFocused();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
