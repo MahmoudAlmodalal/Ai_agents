@@ -1,18 +1,18 @@
 // A static reader for data inputs, separate from the seven Python labs and
 // the blank learner evidence worksheet.
-import { PRODUCTION_CSV_GUIDE_TITLE, PRODUCTION_CSV_SAMPLES } from '@/src/data/productionCsvSamples';
+import { PRODUCTION_CSV_GUIDE_TITLE, PRODUCTION_CSV_SAMPLES, PRODUCTION_CSV_NULL_RELEASE_CASE } from '@/src/data/productionCsvSamples';
 import { PRODUCTION_SUPPLEMENT_READER_PATH, productionSupplementReaderAnchor } from '@/src/data/productionSupplement';
 
 function esc(value:string){return value.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
 
-export function renderProductionCsvGuide(includeCourseIndex:boolean,includePythonLesson:boolean){
+export function renderProductionCsvGuide(includeCourseIndex:boolean,includePythonLesson:boolean,includeNullLab:boolean){
   return `<!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${PRODUCTION_CSV_GUIDE_TITLE}</title>
 <style>
 :root{color-scheme:light dark}body{font:1rem/1.8 system-ui,sans-serif;margin:0;padding:1rem}main{max-width:52rem;margin:auto}
-p,h1,h2,li,a,code,bdi{overflow-wrap:anywhere}h1{font-size:clamp(1.5rem,5vw,2rem);line-height:1.4}h2{font-size:1.15rem}
-section{border:1px solid GrayText;border-radius:.6rem;padding:.75rem;margin-block:1rem}ul{padding-inline-start:1.4rem}li{margin-block:.5rem}
+p,h1,h2,li,a,code,bdi,dd,dt{overflow-wrap:anywhere}h1{font-size:clamp(1.5rem,5vw,2rem);line-height:1.4}h2{font-size:1.15rem}
+section{border:1px solid GrayText;border-radius:.6rem;padding:.75rem;margin-block:1rem}ul{padding-inline-start:1.4rem}li{margin-block:.5rem}dd{margin-inline-start:1rem;margin-block-end:.5rem}
 a{box-sizing:border-box;display:inline-flex;min-block-size:44px;min-inline-size:44px;max-inline-size:100%;align-items:center;flex-wrap:wrap;gap:.3rem;padding:.3rem .55rem;border:1px solid GrayText;border-radius:.4rem}
 pre{box-sizing:border-box;max-inline-size:100%;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid GrayText;border-radius:.4rem;padding:.6rem;text-align:left;font:.85rem/1.6 monospace}
 :focus-visible,:target{outline:2px solid currentColor;outline-offset:2px}.actions{display:flex;gap:.4rem;flex-wrap:wrap}
@@ -31,6 +31,14 @@ pre{box-sizing:border-box;max-inline-size:100%;overflow:auto;white-space:pre-wra
 <p>عينة مستقلة: سطر عناوين وسجلّان وعمودان. الفاصلة وكسر السطر داخل ملاحظة <bdi dir="ltr">HW-21</bdi> جزءان من حقل واحد. قارن القيم المرتبطة بالمعرّف مع المصدر، لا عدد الأسطر أو عدد السجلات وحده.</p>
 <a href="./${esc(PRODUCTION_CSV_SAMPLES[2].filename)}" download="${esc(PRODUCTION_CSV_SAMPLES[2].filename)}" aria-label="افتح عينة البيانات المرفقة: ${esc(PRODUCTION_CSV_SAMPLES[2].filename)}"><bdi dir="ltr">${esc(PRODUCTION_CSV_SAMPLES[2].filename)}</bdi></a>
 <pre dir="ltr" tabindex="0" aria-label="معاينة الملاحظة متعددة الأسطر"><code>${esc(PRODUCTION_CSV_SAMPLES[2].contents.replaceAll('\r\n','\n'))}</code></pre>
+</section>
+<section aria-labelledby="csv-null-contract-heading">
+<h2 id="csv-null-contract-heading">${esc(PRODUCTION_CSV_NULL_RELEASE_CASE.title)}</h2>
+<p>${esc(PRODUCTION_CSV_NULL_RELEASE_CASE.context)}</p>
+<dl>${PRODUCTION_CSV_NULL_RELEASE_CASE.steps.map(step=>`<dt><strong>${esc(step.title)}</strong></dt><dd>${esc(step.body)}</dd>`).join('')}</dl>
+<p>${esc(PRODUCTION_CSV_NULL_RELEASE_CASE.evidence)}</p>
+<p>لا توجد عينة تنزيل رابعة لهذه الحالة الافتراضية. ${includeNullLab?'':'مختبر القيم المجهولة في الموضوع 38 غير مرفق في هذه الحزمة.'}</p>
+${includeNullLab?'<a href="../../course/topics/python-backend-foundation/lesson.html#python-csv-null-contract-proof">اقرأ مختبر Python للقيم المجهولة والفارغة</a>':''}
 </section>
 <section aria-labelledby="csv-evidence-heading">
 <h2 id="csv-evidence-heading">سجّل ما شاهدته بنفسك</h2>

@@ -1945,6 +1945,9 @@ test('CSV input samples and guide remain separate from the seven labs and blank 
   const guide=readTextFile(files,PRODUCTION_CSV_GUIDE_PATH);
   assert.doesNotMatch(guide,/href="[^"]*python-backend-foundation\/lesson.html/);
   assert.match(guide,/الموضوع 38 غير مرفق/);
+  assert.match(guide,/مختبر القيم المجهولة في الموضوع 38 غير مرفق/);
+  assert.match(guide,/فحص الملف نجح وشرط الاستعادة فشل/);
+  assert.doesNotMatch(guide,/href="[^"]*#python-csv-null-contract-proof/);
   assert.match(guide,/\.\.\/production-worksheets\/release-checklist.md/);
   assert.doesNotMatch(readTextFile(files,'resources/production-worksheets/release-checklist.md'),/00017|HW-21/);
   const manifest=JSON.parse(readTextFile(files,'resources/availability-manifest.json'));

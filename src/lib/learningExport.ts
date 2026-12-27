@@ -820,7 +820,7 @@ function buildCourseMaterialContents(
   }
   files.push({ path: PRODUCTION_SUPPLEMENT_READER_PATH, contents: renderProductionSupplementReader(groups !== undefined) });
   for(const sample of PRODUCTION_CSV_SAMPLES)files.push({path:sample.path,contents:sample.contents});
-  files.push({path:PRODUCTION_CSV_GUIDE_PATH,contents:renderProductionCsvGuide(groups!==undefined,topics.some(topic=>topic.slug==='python-backend-foundation'&&authoredHeadingSections(topic.htmlContent).some(([id])=>id==='python-csv-roundtrip-proof')))});
+  files.push({path:PRODUCTION_CSV_GUIDE_PATH,contents:renderProductionCsvGuide(groups!==undefined,topics.some(topic=>topic.slug==='python-backend-foundation'&&authoredHeadingSections(topic.htmlContent).some(([id])=>id==='python-csv-roundtrip-proof')),topics.some(topic=>topic.slug==='python-backend-foundation'&&authoredHeadingSections(topic.htmlContent).some(([id])=>id==='python-csv-null-contract-proof')))});
   for (const worksheet of productionWorksheetResources) {
     files.push({ path: worksheet.path, contents: PRODUCTION_WORKSHEET_TEXT[worksheet.lesson] });
   }

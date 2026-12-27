@@ -1,5 +1,5 @@
 import { ProductionCaseFinder } from './ProductionCaseFinder';
-import {PRODUCTION_CSV_ID_SAMPLE,PRODUCTION_CSV_LF_SAMPLE,PRODUCTION_CSV_MULTILINE_SAMPLE,PRODUCTION_CSV_SAMPLE_PREFIX,productionCsvSampleAnchor} from '@/src/data/productionCsvSamples';
+import {PRODUCTION_CSV_ID_SAMPLE,PRODUCTION_CSV_LF_SAMPLE,PRODUCTION_CSV_MULTILINE_SAMPLE,PRODUCTION_CSV_SAMPLE_PREFIX,PRODUCTION_CSV_NULL_RELEASE_CASE,productionCsvSampleAnchor} from '@/src/data/productionCsvSamples';
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import Link from 'next/link';
 import { PRODUCTION_ROLLBACK_LAB_ID } from '@/src/data/productionSupplement';
@@ -428,6 +428,18 @@ export function ReleaseDecisionPractice() {
             <a href={`data:text/csv;charset=utf-8,${encodeURIComponent(lfSampleCsv)}`} download={PRODUCTION_CSV_LF_SAMPLE.filename} id={productionCsvSampleAnchor(PRODUCTION_CSV_LF_SAMPLE.filename)} className={`${styles.secondary} ${styles.jumpTarget}`}>نزّل العينة بنهايات LF</a>
             <a href="/learn/python-backend-foundation#python-csv-roundtrip-proof" className={styles.secondary}>افتح مختبر Python لقراءة CSV في الموضوع 38</a>
             <a href={`#${RELEASE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق مقارنة الملف والقيم</a>
+          </div>
+        </section>
+        <section className={styles.traceTakeaways} aria-labelledby="release-csv-null-contract">
+          <h3 id="release-csv-null-contract" tabIndex={-1} className={styles.jumpTarget}>{PRODUCTION_CSV_NULL_RELEASE_CASE.title}</h3>
+          <p>{PRODUCTION_CSV_NULL_RELEASE_CASE.context}</p>
+          <dl className={styles.concepts}>
+            {PRODUCTION_CSV_NULL_RELEASE_CASE.steps.map(step=><div key={step.title}><dt>{step.title}</dt><dd>{step.body}</dd></div>)}
+          </dl>
+          <p>{PRODUCTION_CSV_NULL_RELEASE_CASE.evidence}</p>
+          <div className={styles.evidenceSheetActions}>
+            <a href="/learn/python-backend-foundation#python-csv-null-contract-proof" className={styles.secondary}>افتح مختبر Python للقيم المجهولة والفارغة</a>
+            <a href={`#${RELEASE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق استعادة معنى القيم</a>
           </div>
         </section>
         <div className={styles.evidenceSheetActions}>

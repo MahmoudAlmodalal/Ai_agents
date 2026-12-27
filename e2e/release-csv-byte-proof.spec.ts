@@ -98,3 +98,42 @@ test('both actual ZIPs retain the blank CSV comparison worksheet without sample 
     expect(sheet).not.toContain('assignment-id-lf-sample.csv');
   }
 });
+
+for(const javaScriptEnabled of [true,false]){
+  test('release evidence separates nullable source, actual file and restored record, scripts '+javaScriptEnabled,async({browser,baseURL})=>{
+    const context=await browser.newContext({baseURL,javaScriptEnabled,viewport:{width:320,height:800}});
+    try{
+      const page=await context.newPage();
+      await page.goto(route);
+      const summary=page.locator('#release-csv-id-preview');
+      if(javaScriptEnabled)await expect(summary.locator('..')).toHaveAttribute('open','');
+      else if(await summary.locator('..').getAttribute('open')===null)await summary.press('Enter');
+      const example=page.getByRole('region',{name:'رجع نفس عدد السجلات، هل رجع نفس معنى الملاحظات؟',exact:true});
+      await expect(example).toBeVisible();
+      await expect(example.locator('dt')).toHaveText(['المصدر قبل التصدير','الحالة أ: الفرق ضاع في الملف','الحالة ب: الملف صحيح، والاستيراد لا','قرار الإصدار']);
+      await expect(example).toContainText('N-01 ملاحظة مجهولة (None)، وN-02 نص فارغ مقصود، وN-03 النص الحرفي NULL');
+      await expect(example).toContainText('عدد السجلات يطابق المصدر، لكن عقد التصدير خالف الشرط');
+      await expect(example).toContainText('فحص الملف نجح وشرط الاستعادة فشل');
+      await expect(example).toContainText('ليست تشغيلًا لملف مشروع أو برنامج جداول أو قاعدة بيانات');
+      const lab=example.getByRole('link',{name:'افتح مختبر Python للقيم المجهولة والفارغة',exact:true});
+      expect((await lab.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await lab.press('Enter');
+      await expect(page).toHaveURL('/learn/python-backend-foundation#python-csv-null-contract-proof');
+      await expect(page.locator('#python-csv-null-contract-proof')).toBeFocused();
+      await page.goto(route);
+      if(javaScriptEnabled)await expect(summary.locator('..')).toHaveAttribute('open','');
+      else if(await summary.locator('..').getAttribute('open')===null)await summary.press('Enter');
+      const worksheet=example.getByRole('link',{name:'افتح قالب توثيق استعادة معنى القيم',exact:true});
+      expect((await worksheet.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await worksheet.press('Enter');
+      const sheet=page.locator('#release-decision-worksheet');
+      await expect(sheet).toBeFocused();
+      if(await sheet.locator('..').getAttribute('open')===null)await sheet.press('Enter');
+      const template=sheet.locator('..').getByRole('textbox',{name:'قالب Markdown'});
+      await expect(template).toHaveValue(PRODUCTION_WORKSHEET_TEXT[18]);
+      await expect(template).toHaveValue(/إذا اشترط عقد CSV التمييز بين القيمة المجهولة والنص الفارغ: .*نتيجة القراءة المستقلة بعد الاستيراد/);
+      await expect(template).not.toHaveValue(/N-01|N-02|N-03|note_present/);
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+    }finally{await context.close();}
+  });
+}
