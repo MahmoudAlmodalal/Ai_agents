@@ -135,8 +135,30 @@ export function createApplicationChecklistStore(getStorage: () => ChecklistStora
     reconcile(result.saved);
   }
 
+  function listForExport(slugs: string[]): Record<string, ApplicationChecklistSnapshot> {
+    const result = read();
+    return Object.fromEntries([...new Set(slugs)].map(slug => {
+      const entry = entries.get(slug);
+      const pending = entry?.pending;
+      const sessionOnlyChanges = pending ? [...pending].map(([itemKey, checked]) => ({ itemKey, checked })) : [];
+      if ('error' in result) return [slug, {
+        selected: new Set(entry?.snapshot.selected ?? []),
+        storageStatus: result.error,
+        sessionOnlyChanges,
+      }];
+      const selected = new Set(result.saved[slug] ?? []);
+      pending?.forEach((checked, key) => checked ? selected.add(key) : selected.delete(key));
+      return [slug, {
+        selected,
+        storageStatus: pending?.size ? 'write-error' : 'available',
+        sessionOnlyChanges,
+      }];
+    }));
+  }
+
   return {
     getSnapshot(slug: string) { return getEntry(slug).snapshot; },
+    listForExport,
     listSnapshots(slugs: string[]) {
       const uniqueSlugs = [...new Set(slugs)];
       uniqueSlugs.forEach(getEntry);
@@ -202,6 +224,7 @@ export function subscribeApplicationChecklist(slug: string, listener: () => void
 export const getApplicationChecklistSnapshot = store.getSnapshot;
 /** Read dashboard snapshots in one storage pass, including in-memory selections after a write failure. */
 export const listApplicationChecklistSnapshots = store.listSnapshots;
+export const listApplicationChecklistsForExport = store.listForExport;
 export const toggleApplicationChecklistItem = store.toggle;
 export const retryApplicationChecklistStorage = () => store.refresh();
 

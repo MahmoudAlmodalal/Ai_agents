@@ -2,9 +2,10 @@ import {
   APPLICATION_CHECKLIST_STORAGE_KEY,
   applicationChecklistItemKey,
   listApplicationChecklistSnapshots,
+  listApplicationChecklistsForExport,
   type ChecklistStorageStatus,
 } from '@/src/lib/applicationChecklist';
-import { listLegacyHtmlChecklistSnapshots } from '@/src/lib/legacyHtmlChecklist';
+import { listLegacyHtmlChecklistSnapshots, listLegacyHtmlChecklistsForExport } from '@/src/lib/legacyHtmlChecklist';
 import type { TopicItem } from '@/src/types/topic';
 
 export type DashboardChecklistEntry = {
@@ -31,8 +32,12 @@ function combinedStatus(statuses: ChecklistStorageStatus[]): ChecklistStorageSta
 }
 
 /** Reads the existing application checklist adapter, including its session-only snapshots. */
-export function readDashboardChecklistSnapshot(topics: readonly Pick<TopicItem, 'slug' | 'title' | 'checklist'>[]): DashboardChecklistSnapshot {
-  const snapshots = listApplicationChecklistSnapshots(topics.map((topic) => topic.slug));
+export function readDashboardChecklistSnapshot(
+  topics: readonly Pick<TopicItem, 'slug' | 'title' | 'checklist'>[],
+  mode: 'live' | 'export' = 'live',
+): DashboardChecklistSnapshot {
+  const slugs = topics.map((topic) => topic.slug);
+  const snapshots = mode === 'export' ? listApplicationChecklistsForExport(slugs) : listApplicationChecklistSnapshots(slugs);
   const entries: DashboardChecklistEntry[] = [];
   const statuses = Object.values(snapshots).map((snapshot) => snapshot.storageStatus);
 
@@ -106,7 +111,7 @@ export function readDashboardChecklistSnapshot(topics: readonly Pick<TopicItem, 
   // The mounted reader's store knows about current-session checkbox changes even
   // when localStorage.setItem failed, which a key scan alone cannot observe.
   const sessionEntriesByTopic = new Map<string, Array<{ item: string; checked: boolean }>>();
-  const htmlSnapshots = listLegacyHtmlChecklistSnapshots();
+  const htmlSnapshots = mode === 'export' ? listLegacyHtmlChecklistsForExport() : listLegacyHtmlChecklistSnapshots();
   for (const record of htmlSnapshots) {
     if (record.storageStatus !== 'available') historicalStatus = record.storageStatus;
     const topic = topicsBySlug.get(record.topicSlug);

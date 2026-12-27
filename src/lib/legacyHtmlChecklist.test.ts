@@ -78,3 +78,36 @@ test('corrupt stable HTML data is preserved and does not fall back to a position
   assert.equal(store.getSnapshot(identity).storageStatus, 'invalid');
   assert.equal(values.get(identity.key), 'invalid');
 });
+
+test('export observes pending legacy choices as session-only without writing or changing the mounted reader', () => {
+  const one = legacyHtmlChecklistIdentity({ id: 'topic-03', slug: 'requirements-prd' }, originalLabel);
+  const two = legacyHtmlChecklistIdentity({ id: 'topic-03', slug: 'requirements-prd' }, 'another item');
+  const values = new Map<string, string>([['checklist_topic-03_0', 'true'], [two.key, 'false']]);
+  let blocked = true;
+  const writes: string[] = [];
+  const store = createLegacyHtmlChecklistStore(() => ({
+    getItem: key => values.get(key) ?? null,
+    setItem(key, value) {
+      if (blocked) throw Error('Synthetic quota failure');
+      writes.push(key);
+      values.set(key, value);
+    },
+  }));
+  store.subscribe(one, () => {});
+  store.subscribe(two, () => {});
+  store.toggle(one, false);
+  const prior = store.getSnapshot(one);
+  blocked = false;
+  assert.deepEqual(store.listForExport().map(({ key, checked, storageStatus, sessionOnly }) => ({ key, checked, storageStatus, sessionOnly })), [
+    { key: one.key, checked: false, storageStatus: 'write-error', sessionOnly: true },
+    { key: two.key, checked: false, storageStatus: 'available', sessionOnly: false },
+  ]);
+  assert.deepEqual(writes, []);
+  assert.equal(values.get(one.key), undefined);
+  assert.equal(values.get('checklist_topic-03_0'), 'true');
+  assert.equal(store.getSnapshot(one), prior);
+  store.refresh();
+  assert.deepEqual(writes, [one.key]);
+  assert.equal(values.get(one.key), 'false');
+  assert.equal(values.get('checklist_topic-03_0'), 'true');
+});

@@ -154,3 +154,37 @@ test('storage getter failures and prototype-like topic keys cannot crash or muta
   store.toggle('__proto__', 'safe', true);
   assert.deepEqual(JSON.parse(saved.getItem(APPLICATION_CHECKLIST_STORAGE_KEY)!)['__proto__'], ['safe']);
 });
+
+test('export reads structured checklist choices without mutating subscriptions or retrying pending writes', () => {
+  const saved = storage(JSON.stringify({ 'topic-a': ['stored'], 'topic-b': ['other'] }));
+  let blocked = true;
+  const writes: string[] = [];
+  const store = createApplicationChecklistStore(() => ({
+    getItem: saved.getItem,
+    setItem(key, value) {
+      if (blocked) throw Error('Synthetic quota failure');
+      writes.push(key);
+      saved.setItem(key, value);
+    },
+  }));
+  store.toggle('topic-a', 'pending', true);
+  const prior = store.getSnapshot('topic-a');
+  let notifications = 0;
+  store.subscribe('topic-a', () => { notifications++; });
+  const before = saved.getItem(APPLICATION_CHECKLIST_STORAGE_KEY);
+  blocked = false;
+  notifications = 0;
+  const exported = store.listForExport(['topic-a', 'topic-b']);
+  assert.deepEqual([...exported['topic-a'].selected].sort(), ['pending', 'stored']);
+  assert.equal(exported['topic-a'].storageStatus, 'write-error');
+  assert.deepEqual(exported['topic-a'].sessionOnlyChanges, [{ itemKey: 'pending', checked: true }]);
+  assert.deepEqual([...exported['topic-b'].selected], ['other']);
+  assert.equal(exported['topic-b'].storageStatus, 'available');
+  assert.deepEqual(writes, []);
+  assert.equal(notifications, 0);
+  assert.equal(store.getSnapshot('topic-a'), prior);
+  assert.equal(saved.getItem(APPLICATION_CHECKLIST_STORAGE_KEY), before);
+  store.refresh();
+  assert.equal(store.getSnapshot('topic-a').storageStatus, 'available');
+  assert.deepEqual(writes, [APPLICATION_CHECKLIST_STORAGE_KEY]);
+});

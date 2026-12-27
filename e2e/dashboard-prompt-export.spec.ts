@@ -3767,3 +3767,70 @@ test('personal export snapshots pending quiz and rubric evidence without committ
   expect(records.storageStatus.practicalAssessments).toBe('write-error');
   expect(files.get('learner-data/activity-summary.md')).toContain('غير مؤكدة (write-error)');
 });
+
+test('personal export preserves pending structured and legacy checklist choices without silently saving them', async ({ page }) => {
+  const structuredKey = 'application-checklists-v1';
+  await page.addInitScript(key => {
+    const set = Storage.prototype.setItem;
+    Reflect.set(window, '__checklistExportProbe', { blocked: true, writes: [] });
+    Storage.prototype.setItem = function (k, value) {
+      const probe = Reflect.get(window, '__checklistExportProbe');
+      if (k === key || k.startsWith('application-html-checklist-v1:')) {
+        probe.writes.push(k);
+        if (probe.blocked) throw new DOMException('Synthetic quota failure', 'QuotaExceededError');
+      }
+      set.call(this, k, value);
+    };
+    const insertFixture = () => {
+      const prose = document.querySelector('main .prose');
+      if (!prose || prose.querySelector('[data-e2e-export-checklist]')) return Boolean(prose);
+      prose.insertAdjacentHTML('beforeend', `<div class="checklist-card" data-step="topic-03-flow" data-e2e-export-checklist>
+        <ul class="checklist-items"><li><input type="checkbox" id="export-fixture-check"><label for="export-fixture-check">Synthetic legacy checklist item for export.</label></li></ul>
+      </div>`);
+      // Legacy reader checks exact class on the item; fixture matches its format.
+      prose.querySelector('[data-e2e-export-checklist] li')?.classList.add('checklist-item');
+      return true;
+    };
+    const observer = new MutationObserver(() => { if (insertFixture()) observer.disconnect(); });
+    observer.observe(document, { childList: true, subtree: true });
+    document.addEventListener('DOMContentLoaded', () => { if (insertFixture()) observer.disconnect(); }, { once: true });
+    insertFixture();
+  }, structuredKey);
+  await page.goto('/learn/user-flow-modeling');
+  const structured = page.getByRole('group', { name: 'قائمة تحقق التطبيق', exact: true });
+  const structuredCheck = structured.getByRole('checkbox').first();
+  await structuredCheck.check();
+  await expect(structuredCheck).toBeChecked();
+  const legacyCheck = page.locator('[data-e2e-export-checklist] input[type="checkbox"]');
+  await legacyCheck.check();
+  await expect(page.locator('[data-e2e-export-checklist] [role="status"]')).toContainText('تعذر حفظ');
+  const legacyKey = await page.evaluate(() => (Reflect.get(window, '__checklistExportProbe').writes as string[]).find(k => k.startsWith('application-html-checklist-v1:')));
+  expect(legacyKey).toBeTruthy();
+  expect(await page.evaluate(keys => keys.map(k => localStorage.getItem(k)), [structuredKey, legacyKey!])).toEqual([null, null]);
+
+  await page.getByRole('banner').getByRole('button', { name: /عرض المزيد من أقسام Ai_agents/ }).click();
+  await page.getByRole('banner').getByRole('link', { name: /لوحة التقدم/ }).click();
+  await expect(page).toHaveURL('/dashboard');
+  await expect(page.getByTestId('archive-readiness')).toContainText('الحزمتان جاهزتان للتجهيز', { timeout: 30000 });
+  await expect(page.getByTestId('section-checklists')).toContainText('Synthetic legacy checklist item for export.');
+  expect(await page.evaluate(keys => keys.map(k => localStorage.getItem(k)), [structuredKey, legacyKey!])).toEqual([null, null]);
+  await page.evaluate(() => {
+    const probe = Reflect.get(window, '__checklistExportProbe');
+    probe.blocked = false;
+    probe.writes = [];
+  });
+  const files = await downloadDashboardArchive(page);
+  expect(await page.evaluate(keys => keys.map(k => localStorage.getItem(k)), [structuredKey, legacyKey!])).toEqual([null, null]);
+  expect(await page.evaluate(() => Reflect.get(window, '__checklistExportProbe').writes)).toEqual([]);
+  const manifest = JSON.parse(files.get('manifest.json')!);
+  const records = JSON.parse(files.get('learner-data/records.json')!);
+  expect(manifest.recordsStatus).toBe('partial-or-unconfirmed');
+  expect(records.storageStatus.checklists).toBe('write-error');
+  const structuredEntry = records.checklistActivity.entries.find((entry: { kind: string }) => entry.kind === 'application-checklist');
+  const legacyEntry = records.checklistActivity.entries.find((entry: { kind: string }) => entry.kind === 'saved-html-checklist');
+  expect(structuredEntry).toMatchObject({ topicSlug: 'user-flow-modeling', sessionOnly: true, storageStatus: 'write-error' });
+  expect(structuredEntry.selectedItems).toHaveLength(1);
+  expect(structuredEntry.sessionOnlyChanges).toEqual([{ item: structuredEntry.selectedItems[0], checked: true }]);
+  expect(legacyEntry).toMatchObject({ topicSlug: 'user-flow-modeling', sessionOnly: true, storageStatus: 'write-error', selectedItems: ['Synthetic legacy checklist item for export.'] });
+  expect(legacyEntry.sessionOnlyChanges).toEqual([{ item: 'Synthetic legacy checklist item for export.', checked: true }]);
+});

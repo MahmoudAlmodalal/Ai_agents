@@ -419,7 +419,7 @@ export function DashboardExperience({ topics, promptRevision }: { topics: Dashbo
       const recentlyViewed = localTopics.recentlyViewed.list;
       const latestBookmarks = localTopics.bookmarks.list;
       let latestChecklist = EMPTY_CHECKLIST;
-      try { latestChecklist = readDashboardChecklistSnapshot(topics); } catch { /* Keep export available */ }
+      try { latestChecklist = readDashboardChecklistSnapshot(topics, 'export'); } catch { /* Keep export available */ }
       const latestBadgeAwards = getBrowserBadgeAwardStore().refresh(BADGE_AWARD_POLICY, {
         recentlyViewedTopicSlugs: recentlyViewed,
         recentlyViewedStatus: localTopics.recentlyViewed.status,
@@ -465,6 +465,7 @@ export function DashboardExperience({ topics, promptRevision }: { topics: Dashbo
         recentStatus: localTopics.recentlyViewed.status,
         badgeAwards: latestBadgeAwards,
         customizations: latestCustomizations,
+        checklist: latestChecklist,
         quizAttempts: learning.quizAttempts,
         practicalAssessments: learning.practicalAssessments,
         quizStatus: learning.quizStorageStatus,
