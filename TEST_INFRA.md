@@ -185,6 +185,50 @@ restoration. The two subsets are dated evidence, not a release approval
 or a sum of all passing tests. Rerun relevant checks at the candidate
 revision before shipping.
 
+### Sequential project path regression (2026-12-27 UTC)
+
+**Passed: 247/247 in one Chromium run (4.8 minutes)** across all 20
+`e2e/path` files on
+[f63713fd72884f95e1cdf138f9cbf83716f2f0f8](https://github.com/MahmoudAlmodalal/Ai_agents/commit/f63713fd72884f95e1cdf138f9cbf83716f2f0f8).
+This uses the same local production server and isolated Chromium setup
+described above, with two workers and no retries:
+
+```sh
+E2E_SERVER=production E2E_PORT=3200 npm run test:e2e -- e2e/path --fully-parallel --workers=2 --timeout=150000
+```
+
+The first full run
+([748fa05eb8fb24fe6cd63b8253799fc19aa3a1cb](https://github.com/MahmoudAlmodalal/Ai_agents/commit/748fa05eb8fb24fe6cd63b8253799fc19aa3a1cb))
+recorded 233 passes and 14 failures. One exposed an inconsistent
+`DESIGN.md` path; Topic 29 produces the root file, while a Topic 34
+example and some planning surfaces incorrectly referenced
+`docs/DESIGN.md`. The content correction
+([787e5ca792530be7695deec4f6d30a828c57b4e8](https://github.com/MahmoudAlmodalal/Ai_agents/commit/787e5ca792530be7695deec4f6d30a828c57b4e8))
+passed 447 unit tests and six focused browser cases, including offline
+save and extracted archives. Only Topic 34's authored revision changed.
+A broader 55-case selection recorded 53 passes, one ambiguous test
+locator and one directory navigation timeout; both remaining cases
+passed on separate reruns (the isolated 56-lab directory case took
+2.3 minutes). That is not a single 55/55 run.
+
+The other 13 original path failures were test selectors targeting the
+first or wrong matching example/control after additional content or
+navigation had been added. They were corrected to verify the intended
+source, exact copied bytes, actual rendered SVG, named navigation,
+six reference screen IDs, and unapproved video status. All 13 passed
+in the focused run
+([0812223e4c6610a2c3fa140c82737ba222c90568](https://github.com/MahmoudAlmodalal/Ai_agents/commit/0812223e4c6610a2c3fa140c82737ba222c90568)).
+The next complete run had 246 passes and one failed keyboard-focus
+assertion in the diagram lab. Its test now waits for the actual
+enabled tabs and initial focus, since server-rendered tabs are
+deliberately disabled until hydration. Five focused repetitions
+passed; the complete 247/247 result above is the subsequent run,
+not a sum of earlier passes.
+
+These are simulated learner journeys and local browser observations,
+not a live deployment, real mobile device or independent educational
+acceptance. They do not exercise the entire Playwright suite.
+
 ### Recheck missing links on the production build
 
 Build first, then run the focused browser journeys on an unused port:

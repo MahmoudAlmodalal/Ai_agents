@@ -422,3 +422,96 @@ test('confirming an already absent visit leaves raw history from another tab unt
   assert.equal(writes, 0);
   assert.equal(storage.getItem(history), newer);
 });
+
+test('the latest revisit remains first when blocked history writes recover', () => {
+  const key = 'engineering_guide_recently_viewed';
+  const original = '["topic-04"]'; // unresolved legacy record
+  const storage = mockStorage({ [key]: original });
+  let blocked = true;
+  const store = createTopicStorage(() => ({
+    getItem: storage.getItem,
+    setItem(target, value) {
+      if (target === key && blocked) throw new Error('Synthetic quota failure');
+      storage.setItem(target, value);
+    },
+  }));
+  const a = 'project-idea-mvp', b = 'discovery-grill-me';
+  store.writeRecentlyViewed([a, 'topic-04']);
+  store.writeRecentlyViewed([b, a, 'topic-04']);
+  store.writeRecentlyViewed([a, b, 'topic-04']);
+  assert.equal(store.getRecentlyViewedStatus(), 'write-error');
+  assert.deepEqual(store.readRecentlyViewed(), [a, b, 'topic-04']);
+  assert.equal(storage.getItem(key), original);
+  blocked = false;
+  store.refresh();
+  assert.equal(store.getRecentlyViewedStatus(), 'available');
+  assert.deepEqual(store.readRecentlyViewed(), [a, b, 'topic-04']);
+  assert.deepEqual(JSON.parse(storage.getItem(key)!), [a, b, 'topic-04']);
+});
+
+test('a pending explicit full clear does not restore old visits after a fresh visit', () => {
+  const key = 'engineering_guide_recently_viewed';
+  const original = '["project-idea-mvp","topic-04"]';
+  const storage = mockStorage({ [key]: original, engineering_guide_bookmarks: '["project-idea-mvp"]' });
+  let blocked = true;
+  const store = createTopicStorage(() => ({
+    getItem: storage.getItem,
+    setItem(target, value) {
+      if (target === key && blocked) throw new Error('Synthetic quota failure');
+      storage.setItem(target, value);
+    },
+  }));
+  store.writeRecentlyViewed([]);
+  store.writeRecentlyViewed(['discovery-grill-me']);
+  assert.equal(store.getRecentlyViewedStatus(), 'write-error');
+  assert.deepEqual(store.readRecentlyViewed(), ['discovery-grill-me']);
+  assert.equal(storage.getItem(key), original);
+  blocked = false;
+  store.refresh();
+  assert.deepEqual(store.readRecentlyViewed(), ['discovery-grill-me']);
+  assert.equal(storage.getItem(key), '["discovery-grill-me"]');
+  assert.equal(storage.getItem('engineering_guide_bookmarks'), '["project-idea-mvp"]');
+});
+
+test('a failed scoped history clear does not queue deletion of a pending revisit or unrelated legacy records', () => {
+  const key = 'engineering_guide_recently_viewed';
+  const storage = mockStorage({ [key]: '["project-idea-mvp","topic-04"]' });
+  let blocked = true;
+  const store = createTopicStorage(() => ({
+    getItem: storage.getItem,
+    setItem(target, value) {
+      if (target === key && blocked) throw new Error('Synthetic quota failure');
+      storage.setItem(target, value);
+    },
+  }));
+  store.writeRecentlyViewed(['discovery-grill-me', 'project-idea-mvp', 'topic-04']);
+  const failed = store.clearKnownRecentlyViewed(['project-idea-mvp']);
+  assert.equal(failed.status, 'write-error');
+  assert.deepEqual(failed.list, ['discovery-grill-me', 'project-idea-mvp', 'topic-04']);
+  blocked = false;
+  store.refresh();
+  assert.deepEqual(store.readRecentlyViewed(), ['discovery-grill-me', 'project-idea-mvp', 'topic-04']);
+  assert.equal(store.clearKnownRecentlyViewed(['project-idea-mvp']).outcome, 'cleared');
+  assert.deepEqual(JSON.parse(storage.getItem(key)!), ['discovery-grill-me', 'topic-04']);
+});
+
+test('clearing a new pending visit after an explicit full clear never reintroduces pre-clear history', () => {
+  const key = 'engineering_guide_recently_viewed';
+  const storage = mockStorage({ [key]: '["project-idea-mvp","topic-04"]' });
+  let blocked = true;
+  const store = createTopicStorage(() => ({
+    getItem: storage.getItem,
+    setItem(target, value) {
+      if (target === key && blocked) throw new Error('Synthetic quota failure');
+      storage.setItem(target, value);
+    },
+  }));
+  store.writeRecentlyViewed([]);
+  store.writeRecentlyViewed(['discovery-grill-me']);
+  blocked = false;
+  const result = store.clearKnownRecentlyViewed(['discovery-grill-me']);
+  assert.equal(result.status, 'available');
+  assert.equal(result.outcome, 'cleared');
+  assert.deepEqual(result.list, []);
+  assert.equal(storage.getItem(key), '[]');
+});

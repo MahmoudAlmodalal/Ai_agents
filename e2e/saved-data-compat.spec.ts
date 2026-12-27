@@ -349,3 +349,49 @@ test('recent lesson cards never animate when reduced motion is requested', async
   await lesson.press('Enter');
   await expect(page).toHaveURL('/learn/project-idea-mvp');
 });
+
+test('recent preview revisits keep their displayed order when blocked storage writes recover', async ({ page }) => {
+  const key = 'engineering_guide_recently_viewed';
+  const a = 'project-idea-mvp', b = 'discovery-grill-me';
+  await page.setViewportSize({ width: 320, height: 812 });
+  await page.addInitScript((historyKey) => {
+    const originalSetItem = Storage.prototype.setItem;
+    if (localStorage.getItem(historyKey) === null) {
+      originalSetItem.call(localStorage, historyKey, '["topic-04"]');
+    }
+    Reflect.set(window, '__historyWriteBlocked', true);
+    Storage.prototype.setItem = function (k, v) {
+      if (k === historyKey && Reflect.get(window, '__historyWriteBlocked')) {
+        throw new DOMException('Synthetic quota failure', 'QuotaExceededError');
+      }
+      originalSetItem.call(this, k, v);
+    };
+  }, key);
+  await page.goto('/');
+  const recent = page.getByRole('region', { name: 'المواضيع التي شاهدتها مؤخراً' });
+  const visitOrder = () => recent.getByRole('article').getByRole('link').evaluateAll(links => links.map(link => link.getAttribute('href')));
+  for (const slug of [a, b, a]) {
+    const card = page.locator('article.topic-card').filter({ has: page.locator(`[data-catalog-result="${slug}:title"]`) });
+    const opener = card.getByRole('button', { name: 'معاينة سريعة', exact: true });
+    await expect(opener).toBeEnabled();
+    await opener.click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(opener).toBeFocused();
+  }
+  await expect.poll(visitOrder).toEqual(['/learn/' + a, '/learn/' + b]);
+  expect(await page.evaluate(k => localStorage.getItem(k), key)).toBe('["topic-04"]');
+
+  await page.evaluate(() => {
+    Reflect.set(window, '__historyWriteBlocked', false);
+    window.dispatchEvent(new Event('focus'));
+  });
+  await expect.poll(() => page.evaluate(k => JSON.parse(localStorage.getItem(k) || '[]'), key)).toEqual([a, b, 'topic-04']);
+  await expect.poll(visitOrder).toEqual(['/learn/' + a, '/learn/' + b]);
+  await page.reload();
+  await expect.poll(visitOrder).toEqual(['/learn/' + a, '/learn/' + b]);
+  expect(await page.evaluate(k => JSON.parse(localStorage.getItem(k) || '[]'), key)).toEqual([a, b, 'topic-04']);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

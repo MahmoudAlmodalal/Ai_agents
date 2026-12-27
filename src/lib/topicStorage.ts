@@ -41,7 +41,7 @@ export function createTopicStorage(getStorage: () => StorageAdapter) {
   let recentlyViewedStatus: TopicStorageStatus = 'loading';
   let recentlyViewedInitialRead = false;
   let sessionViewedOrder: string[] = [];
-  let historyCleared = false;
+  let fullHistoryClearPending = false;
   let hasPendingRecentlyViewed = false;
 
   const listeners = new Set<() => void>();
@@ -123,13 +123,12 @@ export function createTopicStorage(getStorage: () => StorageAdapter) {
     hasPendingRecentlyViewed = true;
 
     if (canonicalSlugs.length === 0) {
-      historyCleared = true;
+      fullHistoryClearPending = true;
       sessionViewedOrder = [];
     } else {
-      historyCleared = false;
-      // Prepend newest items
-      const newItems = canonicalSlugs.filter((id) => !sessionViewedOrder.includes(id));
-      sessionViewedOrder = [...newItems, ...sessionViewedOrder];
+      // The most recent ordered write wins, including revisits in this session.
+      // A pending explicit full clear remains in force until persistence succeeds.
+      sessionViewedOrder = Array.from(new Set([...canonicalSlugs, ...sessionViewedOrder]));
     }
   }
 
@@ -162,16 +161,14 @@ export function createTopicStorage(getStorage: () => StorageAdapter) {
   function attemptRecentlyViewedPersist(storage: StorageAdapter, currentPersistedList: string[]): boolean {
     let toPersist: string[];
     if (hasPendingRecentlyViewed) {
-      if (historyCleared) {
-        toPersist = [];
-      } else {
-        // Session viewed items have top recency, followed by other items
-        const combined = Array.from(new Set([...sessionViewedOrder, ...recentlyViewedSnapshot, ...currentPersistedList]));
-        toPersist = [
-          ...combined.filter((slug) => hasTopicIdentity(slug)).slice(0, 5),
-          ...combined.filter((slug) => !hasTopicIdentity(slug)),
-        ];
-      }
+      // A full clear excludes the old persisted list, not visits since the clear.
+      // Ordinary pending visits continue to merge unresolved and other-tab records.
+      const previous = fullHistoryClearPending ? [] : currentPersistedList;
+      const combined = Array.from(new Set([...sessionViewedOrder, ...recentlyViewedSnapshot, ...previous]));
+      toPersist = [
+        ...combined.filter((slug) => hasTopicIdentity(slug)).slice(0, 5),
+        ...combined.filter((slug) => !hasTopicIdentity(slug)),
+      ];
     } else {
       toPersist = currentPersistedList;
     }
@@ -181,7 +178,7 @@ export function createTopicStorage(getStorage: () => StorageAdapter) {
       recentlyViewedSnapshot = toPersist;
       recentlyViewedStatus = 'available';
       sessionViewedOrder = [];
-      historyCleared = false;
+      fullHistoryClearPending = false;
       hasPendingRecentlyViewed = false;
       return true;
     } catch {
@@ -313,8 +310,8 @@ export function createTopicStorage(getStorage: () => StorageAdapter) {
       // Use the exact set shown at confirmation. New entries from other tabs,
       // unresolved legacy identifiers, and unrelated pending visits are kept.
       const confirmed = new Set(confirmedSlugs.map(resolveCanonicalSlug).filter(hasTopicIdentity));
-      const current = hasPendingRecentlyViewed && !historyCleared
-        ? [...sessionViewedOrder, ...parsed.list]
+      const current = hasPendingRecentlyViewed
+        ? [...sessionViewedOrder, ...recentlyViewedSnapshot, ...(fullHistoryClearPending ? [] : parsed.list)]
         : parsed.list;
       if (!current.some(slug => confirmed.has(slug))) {
         // A different tab may have cleared the selection while confirmation was open.
@@ -330,7 +327,7 @@ export function createTopicStorage(getStorage: () => StorageAdapter) {
         recentlyViewedSnapshot = remaining;
         recentlyViewedStatus = 'available';
         sessionViewedOrder = [];
-        historyCleared = false;
+        fullHistoryClearPending = false;
         hasPendingRecentlyViewed = false;
       } catch {
         // Do not hide the current history or queue an unexpected later deletion.
