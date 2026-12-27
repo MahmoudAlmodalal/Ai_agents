@@ -1,5 +1,7 @@
 'use client';
 
+import styles from './dashboard-experience.module.css';
+
 import { PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS, PROMPT_ARCHIVE_KEEP_TEXT } from '@/src/lib/promptArchiveScope';
 import { DASHBOARD_CHECKLISTS_ID, DASHBOARD_RECENT_VISITS_ID, DASHBOARD_PROJECT_EVIDENCE_ID } from '@/src/lib/dashboardAnchors';
 import { PRODUCTION_SUPPLEMENT_DIRECTORY_PATH } from '@/src/data/productionSupplement';
@@ -115,7 +117,7 @@ function formatDate(value: string) {
 
 function TopicLink({ topic, prefix = '' }: { topic?: DashboardTopic; prefix?: string }) {
   if (!topic) return <span className="font-mono text-xs text-[var(--text-muted)]" dir="ltr">{prefix || 'موضوع غير محسوم'}</span>;
-  return <Link href={`/learn/${topic.slug}`} className="font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500" dir="auto">{prefix}{topic.title}</Link>;
+  return <Link href={`/learn/${topic.slug}`} className="inline-flex min-h-[44px] min-w-0 items-center rounded-md font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500" dir="auto">{prefix}{topic.title}</Link>;
 }
 
 function ReaderActivityLink({ topic, anchor, label, describedBy }: { topic: DashboardTopic; anchor: ReaderActivityAnchor; label: string; describedBy?: string }) {
@@ -489,7 +491,7 @@ export function DashboardExperience({ topics, promptRevision }: { topics: Dashbo
     ? 'قراءة السجل تحتاج JavaScript'
     : storageStatusLabel(status);
 
-  return <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8" dir="rtl">
+  return <div className={`${styles.page} mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8`} dir="rtl">
     <header className="rounded-[2rem] border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 shadow-sm sm:p-9">
       <div className="flex flex-wrap items-start justify-between gap-5">
         <div className="max-w-3xl">
