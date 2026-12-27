@@ -24,3 +24,17 @@ test('session records are independent and concurrent edits preserve the winner',
   assert.equal((await store.writeMeta('notes:1',['a'],undefined)).status,'ok');
   assert.equal((await store.writeMeta('notes:1',['b'],undefined)).status,'conflict');
 });
+test('duplicate imports serialize and preserve valid progress',async()=>{
+  const store=new ProjectStore();
+  for(const count of [0,2,3,15,16]){
+    const p=newProject('نسخة','فكرة','static');
+    p.launch={idea:'فكرة',hosting:'static',results:Array(count).fill('جرّبت'),note:'ملاحظتي',url:'https://example.org/'};
+    const key='legacy:'+count;
+    const copy={...p,id:crypto.randomUUID()};
+    const [a,b]=await Promise.all([store.create(p,key),store.create(copy,key)]);
+    assert.equal(a.status,'ok');
+    assert.equal(b.status,'conflict');
+    assert.deepEqual((await store.get(p.id)).value.launch,p.launch);
+  }
+  assert.equal((await store.list()).value.length,5);
+});
