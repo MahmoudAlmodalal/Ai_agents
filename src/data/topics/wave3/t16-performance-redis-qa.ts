@@ -1441,6 +1441,68 @@ export const topic49QaHtml = `
     <!-- reader-example-return:qa-focus-after-removal-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="qa-status-description-proof">
+    <h4 id="qa-status-description-proof" class="text-lg font-black">مختبر QA: رسالة فشل الحفظ ظاهرة، بس شو وصف الزر المحسوب؟</h4>
+    <p class="mt-2 leading-7">في نموذج تدريبي، زر «احفظ» في نسختين له نفس الاسم المحسوب، وبعد المحاولة تظهر نفس رسالة فشل الحفظ. لكن عقد الواجهة يطلب أيضًا أن يكون نص الحالة الفعلي متاحًا كوصف الزر، مش مجرد عنوان «حالة الحفظ». الاسم يعرّف الإجراء؛ الوصف يضيف المعلومة المرتبطة به. وظهور النص بصريًا لا يثبت دخوله في الوصف.</p>
+    <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>qa_status_description.html</code></bdi> وافتحه محليًا. النسخة الأولى تشير بواسطة <bdi dir="ltr"><code>aria-describedby</code></bdi> إلى عنصر حالة له اسم صريح <bdi dir="ltr"><code>aria-label</code></bdi>. الثانية تشير إلى عنصر النص الداخلي نفسه؛ تبقى منطقة الحالة موجودة. اضغط Tab ثم Enter في كل نسخة، وافحص الاسم والوصف المحسوبين في أدوات الوصول في متصفحك، ثم اضغط مرة ثانية لمحاكاة عودة التوافر. لا تكتفِ بفحص وجود السمة أو نص الرسالة.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">HTML / JavaScript · qa_status_description.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر وصف حالة الحفظ">نسخ</button></div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="ar" dir="rtl"&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+&lt;title&gt;QA status description lab&lt;/title&gt;
+&lt;style&gt;
+  body { font: 1rem system-ui; margin: 12px; }
+  section { padding: 10px; border: 1px solid #777; margin-block: 12px; }
+  button { font: inherit; min-height: 44px; min-width: 44px; }
+  button:focus-visible { outline: 3px solid #1d4ed8; }
+&lt;/style&gt;
+&lt;p&gt;محاكاة فقط: لا توجد كتابة أو قراءة من تخزين حقيقي.&lt;/p&gt;
+&lt;section aria-labelledby="before"&gt;
+  &lt;h2 id="before"&gt;قبل الإصلاح&lt;/h2&gt;
+  &lt;button type="button" aria-describedby="old-status"&gt;احفظ&lt;/button&gt;
+  &lt;p id="old-status" role="status" aria-label="حالة الحفظ"&gt;
+    &lt;span&gt;لم تُجرّب المحاولة بعد.&lt;/span&gt;
+  &lt;/p&gt;
+&lt;/section&gt;
+&lt;section aria-labelledby="after"&gt;
+  &lt;h2 id="after"&gt;بعد الإصلاح&lt;/h2&gt;
+  &lt;button type="button" aria-describedby="new-message"&gt;احفظ&lt;/button&gt;
+  &lt;p role="status" aria-label="حالة الحفظ"&gt;
+    &lt;span id="new-message"&gt;لم تُجرّب المحاولة بعد.&lt;/span&gt;
+  &lt;/p&gt;
+&lt;/section&gt;
+&lt;script&gt;
+  for (const section of document.querySelectorAll("section")) {
+    const button = section.querySelector("button");
+    const message = section.querySelector('[role="status"] span');
+    let failed = false;
+    button.addEventListener("click", () =&gt; {
+      failed = !failed;
+      message.textContent = failed
+        ? "محاكاة: تعذّر الحفظ؛ الاختيار مؤقت."
+        : "محاكاة: الحفظ متاح من جديد.";
+    });
+  }
+&lt;/script&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">قارن النص الظاهر والاسم والوصف قبل وبعد</summary>
+      <ol class="mt-2 list-decimal space-y-3 ps-5 text-sm leading-7">
+        <li>قبل المحاولة، الاسم المحسوب في النسختين «احفظ». في Chromium تتوقع وصف النسخة الأولى «حالة الحفظ»، ووصف الثانية «لم تُجرّب المحاولة بعد.».</li>
+        <li>فعّل كل زر من الكيبورد: يظهر «محاكاة: تعذّر الحفظ؛ الاختيار مؤقت.» في النسختين. الوصف الأول يبقى «حالة الحفظ»؛ الوصف الثاني يحمل رسالة الفشل الفعلية. الدور والاسم والتركيز الصحيح لا يكفون لفحص الوصف.</li>
+        <li>فعّل الزر مرة أخرى: الرسالة في النسختين «محاكاة: الحفظ متاح من جديد.». تحقق أن الوصف الثاني يتغير لنفس النص، ولا يظل يحمل الفشل القديم؛ الأول ما زال يحمل عنوان الحالة فقط.</li>
+        <li>غيّر في نسخة التدريب وحدها مرجع <bdi dir="ltr"><code>new-message</code></bdi> إلى معرّف غير موجود؛ قد يبقى الاسم والنص ظاهرين بينما يغيب الوصف المطلوب. أعد الأصل وقارن النتائج.</li>
+      </ol>
+      <p class="mt-2 leading-7">هذه توقعات من المثال المحدد؛ لا يعني ذلك أن استعمال اسم لمنطقة الحالة خاطئ دائمًا، أو أن كل عنصر حالة يحتاج أن يكون وصفًا لزر. افحص العقد المناسب لمشروعك. فحص الوصف المحسوب لا يثبت أن قارئ شاشة معين أعلن التحديث في اللحظة المطلوبة.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/FINAL_QA_REPORT.md</code></bdi> سجّل النص المعروض، الاسم والوصف المحسوبين، حالة التركيز، والتحديث بعد الخطأ والاستعادة. اذكر المتصفح وإصداره، ونتيجة فحص الإعلان بقارئ شاشة إن نفّذته. التجربة HTML وJavaScript مؤقتة، لا تخزين حقيقي أو API أو اتصال، ولا شهادة وصولية شاملة. سجّل «لم يُنفّذ» للفحوص التي لم تجرها.</p>
+    <a href="#qa-row-action-name-proof" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع الفرق مع فحص أسماء أزرار الصفوف</a>
+    <!-- reader-example-return:qa-status-description-proof -->
+  </section>
+
   <div class="content-block mt-8">
     <h3>5. أعد اختبار التكامل على بيانات حقيقية للمشروع</h3>
     <p>نفّذ الرحلات الأساسية من الواجهة إلى API ثم قاعدة البيانات، بما فيها تسجيل الدخول والصلاحيات والنجاح والرفض وحالات الخطأ وإعادة المحاولة. تحقق من أن الحفظ والاسترجاع يعكسان الحالة الصحيحة ولا يعتمد المسار على بيانات تمثيلية فقط. إذا كانت البيئة المتكاملة غير متاحة، سجّل حالات التكامل Not Run بدل استنتاج نجاحها من اختبار الواجهة وحده.</p>

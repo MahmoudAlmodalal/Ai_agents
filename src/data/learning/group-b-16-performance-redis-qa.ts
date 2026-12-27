@@ -101,6 +101,7 @@ export const TOPIC_DRAFTS_GROUP_B_16: Record<string, TopicDraft> = {
     sections: [
       { id: 'inputs', heading: 'ابدأ بالمتطلب والمخاطر', body: 'المدخل PRD/SRS وAPI contract والفحوص السابقة، ومنها مخرجا الموضوع 48 redis-decision/cache-policy ونتيجة فحص cache إن اعتمده المشروع. حدد رحلة ومخاطر ثم اختر فحصاً مناسباً. build ناجح لا يثبت الوصولية أو كل الرحلات.' },
       { id: 'example', heading: 'مثال محلول: عزل بيانات', body: 'متطلب "يرى المستخدم بياناته فقط" يرتبط باختبار API يطلب سجل غيره، وE2E يفحص رسالة الرفض، ومراجعة يدوية تمنع تسرب الاسم. لكل تجربة بيئة test.' },
+      { id: 'status-description', heading: 'رسالة مرئية ووصف محسوب', body: 'HTML تدريبي: زران باسم احفظ ورسالة مرئية مطابقة، لكن aria-describedby في الأول يشير لمنطقة حالة لها aria-label فيقرأ الوصف عنوان الحالة فقط؛ الثاني يشير للنص الداخلي ويعرض الوصف الفعلي قبل الخطأ وبعده وعند محاكاة الاستعادة. افحص النص والاسم والوصف والتركيز في متصفح محدد؛ مرجع غير موجود قد يبقي النص ظاهرًا دون وصف. لا يثبت هذا إعلان قارئ شاشة أو حفظًا حقيقيًا أو API أو امتثالًا شاملًا.' },
       { id: 'exercise', heading: 'برومبت تقرير', body: 'برومبت: «راجع traceability matrix والنتائج. لا تحول Not Run إلى Passed. أضف خطوات الإعادة والبيئة والتاريخ وأثر الفشل». سلّم الفجوات إلى خيار التشغيل التالي.' },
     ],
     practicalSteps: [
@@ -143,4 +144,4 @@ LEARNING_CONTENT_GROUP_B_16['database-performance-engineering'].contentVersion =
 // Topic 48's saved lesson adds a stale-cache timeline.
 LEARNING_CONTENT_GROUP_B_16['redis-optional-infrastructure'].contentVersion = 7;
 // Topic 49 includes keyboard defect evidence and a worked example for a filtered-out test.
-LEARNING_CONTENT_GROUP_B_16['integrated-project-qa'].contentVersion = 6;
+LEARNING_CONTENT_GROUP_B_16['integrated-project-qa'].contentVersion = 7;
