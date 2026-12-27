@@ -160,3 +160,75 @@ test('README copy-only Python examples resolve to their exact indexed headings w
   }
   expect(downloads).toBe(0);
 });
+
+test('directory code results lead to the exact local lesson card or honest missing-copy guidance',async({page,context})=>{
+  test.setTimeout(120000);
+  await page.setViewportSize({width:320,height:800});
+  const slug='frontend-backend-integration';
+  const savedHref='/saved#saved-lesson-'+slug;
+  const query='read_revalidation_lab';
+  const journeys=[
+    {route:'/learn/examples',search:'بحث أمثلة وأقسام الشرح',selector:'a[data-example-saved-result]'},
+    {route:'/learn/training-files',search:'بحث أسماء ملفات التدريب',selector:'a[data-training-code-saved-result]'},
+  ];
+  let downloads=0;page.on('download',()=>downloads++);
+  for(const journey of journeys){
+    await page.goto(journey.route);
+    const search=page.getByRole('search',{name:journey.search});
+    const input=search.getByRole('searchbox');
+    await input.fill(query);
+    const shortcut=search.locator(journey.selector);
+    await expect(shortcut).toHaveCount(1);
+    await expect(shortcut).toHaveAttribute('href',savedHref);
+    expect((await shortcut.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await shortcut.press('Enter');
+    await expect(page).toHaveURL(savedHref);
+    const missing=page.getByRole('region',{name:'النسخة المطلوبة مش موجودة هون'});
+    await expect(missing).toBeVisible();
+    await expect(missing).toBeFocused();
+    await expect(missing).toContainText('الرابط بحدّ ذاته ما بينقل النسخة');
+    await expect(missing.getByRole('link',{name:'افتح أدوات حفظ نفس الدرس'})).toHaveAttribute('href','/learn/'+slug+'#reader-save-tools');
+    await expect(page.locator('h2[id^="saved-lesson-"]')).toHaveCount(0);
+    await page.goBack();
+    await expect(input).toHaveValue(query);
+    await expect(shortcut).toBeFocused();
+  }
+  await page.goto('/learn/'+slug);
+  await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker?.controller)),{timeout:20000}).toBe(true);
+  const save=page.getByRole('button',{name:'حفظ للمطالعة بدون إنترنت',exact:true});
+  await expect(save).toBeEnabled();
+  await save.press('Enter');
+  await expect(page.getByRole('button',{name:'إزالة النسخة المحفوظة بدون إنترنت',exact:true})).toBeVisible({timeout:60000});
+  for(const journey of journeys){
+    await page.goto(journey.route);
+    const search=page.getByRole('search',{name:journey.search});
+    const input=search.getByRole('searchbox');
+    await input.fill(query);
+    const shortcut=search.locator(journey.selector);
+    await shortcut.press('Enter');
+    await expect(page).toHaveURL(savedHref);
+    const heading=page.locator('#saved-lesson-'+slug);
+    await expect(heading).toBeVisible();
+    await expect(heading).toBeFocused();
+    await expect(page.getByRole('region',{name:'النسخة المطلوبة مش موجودة هون'})).toHaveCount(0);
+    await expect(page.getByRole('searchbox',{name:'ابحث في الدروس المحفوظة'})).toHaveValue('');
+    await page.goBack();
+    await expect(input).toHaveValue(query);
+    await expect(shortcut).toBeFocused();
+  }
+  await page.goto(savedHref);
+  await expect(page.locator('#saved-lesson-'+slug)).toBeVisible();
+  await context.addInitScript(()=>Object.defineProperty(navigator,'onLine',{configurable:true,value:false}));
+  const cdp=await context.newCDPSession(page);
+  await cdp.send('Network.enable');await cdp.send('Network.setCacheDisabled',{cacheDisabled:true});
+  await context.setOffline(true);
+  expect((await page.reload())?.fromServiceWorker()).toBe(true);
+  const savedSearch=page.getByRole('searchbox',{name:'ابحث في الدروس المحفوظة'});
+  await savedSearch.fill('code: '+query);
+  const cached=page.locator('a[data-saved-offline-example-slug="'+slug+'"][href="'+target+'"]');
+  await expect(cached).toHaveCount(1);
+  await savedSearch.press('Enter');
+  await expect(cached).toBeFocused();
+  expect(downloads).toBe(0);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+});
