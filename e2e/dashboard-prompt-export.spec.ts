@@ -3712,3 +3712,58 @@ test('personal export does not silently commit a pending prompt customization', 
   const records = JSON.parse(files.get('learner-data/records.json')!);
   expect(records.storageStatus.promptCustomizations).toBe('write-error');
 });
+
+test('personal export snapshots pending quiz and rubric evidence without committing either record', async ({ page }) => {
+  const quizKey = 'ai-agents-quiz-attempts-v1', rubricKey = 'ai-agents-practical-assessments-v1';
+  await page.addInitScript(keys => {
+    const set = Storage.prototype.setItem;
+    Reflect.set(window, '__learningExportProbe', { blocked: true, writes: [] });
+    Storage.prototype.setItem = function (key, value) {
+      const probe = Reflect.get(window, '__learningExportProbe');
+      if (keys.includes(key)) {
+        probe.writes.push(key);
+        if (probe.blocked) throw new DOMException('Synthetic quota failure', 'QuotaExceededError');
+      }
+      set.call(this, key, value);
+    };
+  }, [quizKey, rubricKey]);
+  await page.goto('/learn/project-idea-mvp');
+  await page.getByLabel('افتراض يحتاج تحققاً مع ذكر من يمكن سؤاله').check();
+  await page.getByLabel('رحلة حجز واحدة من اختيار وقت إلى تأكيد واضح، مع تأجيل التوصيات').check();
+  await page.getByRole('button', { name: 'إرسال الإجابات' }).click();
+  const quiz = page.locator('section[aria-labelledby="reader-quiz"]');
+  await expect(quiz.getByText(/تعذر حفظ السجل على هذا الجهاز/)).toBeVisible();
+  await page.getByLabel('اختيارك للتقييم الذاتي').first().selectOption('in-progress');
+  const assessment = page.locator('section[aria-labelledby="reader-rubric"]');
+  await expect(assessment.getByText(/تعذر حفظ السجل على هذا الجهاز/)).toBeVisible();
+  expect(await page.evaluate(keys => keys.map(key => localStorage.getItem(key)), [quizKey, rubricKey])).toEqual([null, null]);
+
+  await page.getByRole('banner').getByRole('button', { name: /عرض المزيد من أقسام Ai_agents/ }).click();
+  await page.getByRole('banner').getByRole('link', { name: /لوحة التقدم/ }).click();
+  await expect(page).toHaveURL('/dashboard');
+  await expect(page.getByTestId('archive-readiness')).toContainText('الحزمتان جاهزتان للتجهيز', { timeout: 30000 });
+  await expect(page.getByTestId('quiz-attempt-row')).toHaveCount(1);
+  await expect(page.getByTestId('practical-assessment-row')).toHaveCount(1);
+  expect(await page.evaluate(keys => keys.map(key => localStorage.getItem(key)), [quizKey, rubricKey])).toEqual([null, null]);
+
+  await page.evaluate(() => {
+    const probe = Reflect.get(window, '__learningExportProbe');
+    probe.blocked = false;
+    probe.writes = [];
+  });
+  const files = await downloadDashboardArchive(page);
+  expect(await page.evaluate(keys => keys.map(key => localStorage.getItem(key)), [quizKey, rubricKey])).toEqual([null, null]);
+  expect(await page.evaluate(() => Reflect.get(window, '__learningExportProbe').writes)).toEqual([]);
+  const manifest = JSON.parse(files.get('manifest.json')!);
+  const records = JSON.parse(files.get('learner-data/records.json')!);
+  expect(manifest.recordsStatus).toBe('partial-or-unconfirmed');
+  expect(manifest.recordStorageStatus.quizAttempts).toBe('write-error');
+  expect(manifest.recordStorageStatus.practicalAssessments).toBe('write-error');
+  expect(records.quizAttempts).toHaveLength(1);
+  expect(records.quizAttempts[0]).toMatchObject({ topicSlug: 'project-idea-mvp', score: 2, maxScore: 2 });
+  expect(records.practicalAssessments).toHaveLength(1);
+  expect(records.practicalAssessments[0].ratings).toEqual([expect.objectContaining({ ratingId: 'in-progress' })]);
+  expect(records.storageStatus.quizAttempts).toBe('write-error');
+  expect(records.storageStatus.practicalAssessments).toBe('write-error');
+  expect(files.get('learner-data/activity-summary.md')).toContain('غير مؤكدة (write-error)');
+});

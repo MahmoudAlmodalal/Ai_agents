@@ -360,3 +360,79 @@ test('recovery never replaces a changed rubric edition or a record from an unkno
     assert.equal(other.getPracticalAssessment(base.topicSlug).record?.history.length, 1);
   }
 });
+
+test('the read-only export retains pending quiz and practical records without retrying either key', () => {
+  const backing = mockStorage();
+  let blocked = true;
+  const writes: string[] = [];
+  const store = createLearningRecordsStore(() => ({
+    getItem: backing.getItem,
+    setItem(key, value) {
+      if (blocked) throw Error('Synthetic quota failure');
+      writes.push(key);
+      backing.setItem(key, value);
+    },
+  }));
+  assert.equal(store.saveQuizAttempt(attempt()).storageStatus, 'write-error');
+  assert.equal(store.savePracticalAssessment(practical()).storageStatus, 'write-error');
+  blocked = false;
+  const exported = store.listLearningRecordsForExport();
+  assert.equal(exported.quizStorageStatus, 'write-error');
+  assert.equal(exported.practicalAssessmentStorageStatus, 'write-error');
+  assert.deepEqual(exported.quizAttempts, [attempt()]);
+  assert.deepEqual(exported.practicalAssessments, [practical()]);
+  assert.deepEqual(writes, []);
+  assert.equal(backing.getItem(QUIZ_ATTEMPTS_STORAGE_KEY), null);
+  assert.equal(backing.getItem(PRACTICAL_ASSESSMENTS_STORAGE_KEY), null);
+  // A subsequent normal refresh is still allowed to recover those saves.
+  assert.equal(store.listLearningRecords().storageStatus, 'available');
+  assert.deepEqual(writes, [QUIZ_ATTEMPTS_STORAGE_KEY, PRACTICAL_ASSESSMENTS_STORAGE_KEY]);
+});
+
+test('export rechecks each learning key and keeps a conflicting practical edit unconfirmed', () => {
+  const backing = mockStorage();
+  let blocked = false, readBlocked = false;
+  const writes: string[] = [];
+  const first = createLearningRecordsStore(() => ({
+    getItem(key) {
+      if (key === QUIZ_ATTEMPTS_STORAGE_KEY && readBlocked) throw Error('Synthetic read failure');
+      return backing.getItem(key);
+    },
+    setItem(key, value) {
+      if (blocked) throw Error('Synthetic quota failure');
+      writes.push(key);
+      backing.setItem(key, value);
+    },
+  }));
+  first.saveQuizAttempt(attempt());
+  const base = practical();
+  first.savePracticalAssessment(base);
+  blocked = true;
+  const pending = practical({
+    ratings: [{ ...base.ratings[0], ratingId: 'not-yet', ratedAt: '2026-10-19T12:10:00.000Z' }],
+    updatedAt: '2026-10-19T12:10:00.000Z',
+  });
+  first.savePracticalAssessment(pending);
+  const other = createLearningRecordsStore(() => backing);
+  const otherRecord = practical({
+    ratings: [{ ...base.ratings[0], ratingId: 'ready-with-evidence', ratedAt: '2026-10-19T12:20:00.000Z' }],
+    updatedAt: '2026-10-19T12:20:00.000Z',
+  });
+  other.savePracticalAssessment(otherRecord);
+  const persisted = backing.getItem(PRACTICAL_ASSESSMENTS_STORAGE_KEY);
+  blocked = false;
+  readBlocked = true;
+  writes.length = 0;
+  const exported = first.listLearningRecordsForExport();
+  assert.equal(exported.quizStorageStatus, 'read-error');
+  assert.equal(exported.practicalAssessmentStorageStatus, 'write-error');
+  assert.deepEqual(exported.quizAttempts, [attempt()]);
+  assert.equal(exported.practicalAssessments[0].ratings[0].ratingId, 'not-yet');
+  assert.deepEqual(writes, []);
+  assert.equal(backing.getItem(PRACTICAL_ASSESSMENTS_STORAGE_KEY), persisted);
+  // A real recovery attempt still detects the same-record conflict.
+  const recovery = first.getPracticalAssessment(base.topicSlug);
+  assert.equal(recovery.recoveryConflict, true);
+  assert.equal(recovery.recoveryStoredRecord?.ratings[0].ratingId, 'ready-with-evidence');
+  assert.equal(backing.getItem(PRACTICAL_ASSESSMENTS_STORAGE_KEY), persisted);
+});

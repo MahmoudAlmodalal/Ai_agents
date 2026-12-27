@@ -25,7 +25,7 @@ import { compareQuizAttemptEdition, QUIZ_ATTEMPT_EDITION_LABEL } from '@/src/lib
 import { matchesRubricRating } from '@/src/lib/rubricRatingEdition';
 import { READER_ANCHORS, type ReaderActivityAnchor } from '@/src/lib/readerAnchors';
 import { readReaderPlace, readerPlaceKey } from '@/src/lib/readerPlace';
-import { compareQuizAttemptTime, listLearningRecords, subscribeLearningRecords } from '@/src/lib/learningRecords';
+import { compareQuizAttemptTime, listLearningRecords, listLearningRecordsForExport, subscribeLearningRecords } from '@/src/lib/learningRecords';
 import { getBrowserPromptCustomizationStore, type PromptCustomizationSnapshot } from '@/src/lib/promptCustomization';
 import { readDashboardChecklistSnapshot, type DashboardChecklistSnapshot } from '@/src/lib/dashboardRecords';
 import { BADGE_AWARD_POLICY, BADGE_RULES, countTopicsWithSelfRatings, previewBadgeRules } from '@/src/lib/dashboardModel';
@@ -414,7 +414,7 @@ export function DashboardExperience({ topics, promptRevision }: { topics: Dashbo
       }
       const customizationStore = getBrowserPromptCustomizationStore();
       const latestCustomizations = customizationStore.readForExport();
-      const learning = listLearningRecords();
+      const learning = listLearningRecordsForExport();
       const localTopics = readTopicRecordsForExport();
       const recentlyViewed = localTopics.recentlyViewed.list;
       const latestBookmarks = localTopics.bookmarks.list;
@@ -465,6 +465,11 @@ export function DashboardExperience({ topics, promptRevision }: { topics: Dashbo
         recentStatus: localTopics.recentlyViewed.status,
         badgeAwards: latestBadgeAwards,
         customizations: latestCustomizations,
+        quizAttempts: learning.quizAttempts,
+        practicalAssessments: learning.practicalAssessments,
+        quizStatus: learning.quizStorageStatus,
+        practicalStatus: learning.practicalAssessmentStorageStatus,
+        learningStatus: learning.storageStatus,
       }));
       const archive = builder.createDashboardLearningArchive(currentExportSnapshot, prompts);
       const filename = `ai-agents-learning-${datePart}.zip`;
