@@ -870,6 +870,92 @@ with closing(sqlite3.connect(":memory:")) as db:
     <!-- reader-example-return:db-latest-reading-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="db-order-contract-proof">
+    <h4 id="db-order-contract-proof" class="text-lg font-black">مختبر SQL: ليش تغيّر أول طلبين رغم عدم تغيّر أي سجل؟</h4>
+    <p class="mt-2 leading-7">عندنا خمس طلبات اصطناعية. العقد التدريبي يطلب أعلى طلبين حسب الأولوية تنازليًا، وعند التعادل المعرّف الأصغر أولًا. الطلبات 102 و103 و104 جميعها أولويتها 8. لو اعتمدنا على <bdi dir="ltr"><code>LIMIT 2</code></bdi> دون ترتيب، أو رتبنا بالأولوية فقط، قد تتغيّر هوية الطلبين بعد تغير خطة القراءة، دون تغيير البيانات أو العدد. ترتيب الإدخال أو المفتاح الأساسي وحده ليس عقد ترتيب SQL.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2">
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>توقّع القراءة بلا ترتيب</strong><p class="mt-1 text-sm leading-7">نغيّر reverse_unordered_selects محليًا. نقارن الصفوف الخمسة بالمعرّفات والقيم، ثم أول صفين. قد يكشف الخيار اعتمادًا على ترتيب غير محدد، لكنه لا يعكس كل استعلام.</p></div>
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>توقّع التعادل</strong><p class="mt-1 text-sm leading-7">نجبر مسارين للفهرسة داخل المختبر فقط، مختلفين في اتجاه المعرّف عند نفس الأولوية. الأولوية وحدها لا تحدد من يبقى خارج حد الصفين. أضف المعرّف الفريد إلى ORDER BY وافحص القيم والهوية والترتيب.</p></div>
+    </div>
+    <p class="mt-3 leading-7">انسخ إلى <bdi dir="ltr"><code>order_contract_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python order_contract_lab.py</code></bdi> (Python 3.11+ دون <bdi dir="ltr"><code>-O</code></bdi>). قاعدة SQLite جديدة بالذاكرة، لا تغيّر فهارس مشروعك أو إعداداته. يطبع إصدار SQLite والمخرجات المرصودة وهل ظهر الاختلاف بالفعل. إذا لم يظهر الفرق في إصدارك فلا يعني أن الترتيب غير المحدد صار مضمونًا.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / SQLite · order_contract_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر عقد ترتيب SQL">نسخ الكود</button></div>
+      <pre class="code-content"><code>import sqlite3
+from contextlib import closing
+
+ROWS = [(101,2,"A"), (102,8,"B"), (103,8,"C"),
+        (104,8,"D"), (105,3,"E")]
+EXPECTED_TOP = [ROWS[1], ROWS[2]]
+
+def ids(rows):
+    return [row[0] for row in rows]
+
+with closing(sqlite3.connect(":memory:")) as db:
+    db.executescript("""
+      CREATE TABLE tasks (
+        id INTEGER PRIMARY KEY, priority INTEGER NOT NULL, label TEXT NOT NULL
+      );
+      CREATE INDEX asc_tie ON tasks(priority DESC,id ASC);
+      CREATE INDEX desc_tie ON tasks(priority DESC,id DESC);
+    """)
+    db.executemany("INSERT INTO tasks VALUES (?,?,?)", ROWS)
+    print("SQLite", sqlite3.sqlite_version)
+    full_scans, unordered_top = [], []
+    for mode in ("OFF", "ON"):
+        db.execute("PRAGMA reverse_unordered_selects=" + mode)
+        full = db.execute(
+            "SELECT id,priority,label FROM tasks NOT INDEXED"
+        ).fetchall()
+        limited = db.execute(
+            "SELECT id,priority,label FROM tasks NOT INDEXED LIMIT 2"
+        ).fetchall()
+        assert sorted(full) == ROWS, ("full content", full)
+        assert len(limited) == 2 and len(set(limited)) == 2
+        assert all(row in ROWS for row in limited)
+        full_scans.append(ids(full))
+        unordered_top.append(ids(limited))
+        print(f"unordered {mode}: all={ids(full)}; first two={ids(limited)}")
+    print("different full order:", full_scans[0] != full_scans[1])
+    print("different first-two set:", set(unordered_top[0]) != set(unordered_top[1]))
+    db.execute("PRAGMA reverse_unordered_selects=OFF")
+
+    tied_choices = []
+    for index in ("asc_tie", "desc_tie"):
+        # These fixed access paths expose an unspecified tie.
+        # INDEXED BY is not a production recommendation.
+        base = "SELECT id,priority,label FROM tasks INDEXED BY " + index
+        tied = db.execute(base + " ORDER BY priority DESC LIMIT 2").fetchall()
+        assert len(tied) == 2 and len(set(tied)) == 2
+        assert all(row in ROWS[1:4] for row in tied)
+        tied_choices.append(ids(tied))
+        print(index + " priority only: " + str(ids(tied)))
+        stable = db.execute(
+            base + " ORDER BY priority DESC,id ASC LIMIT 2"
+        ).fetchall()
+        assert stable == EXPECTED_TOP, ("stable top", index, stable)
+        print(index + " priority + id: " + str(ids(stable)))
+    print("different tied set:", set(tied_choices[0]) != set(tied_choices[1]))
+
+    # Same total order, no requested access path.
+    actual = db.execute(
+        "SELECT id,priority,label FROM tasks ORDER BY priority DESC,id ASC"
+    ).fetchall()
+    assert actual == [ROWS[1],ROWS[2],ROWS[3],ROWS[4],ROWS[0]], ("full order", actual)
+    print("ordered full set:", ids(actual))
+    print("SQLite fixture only; project database, API and speed NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف متى تغيّرت هوية الطلبين ومتى ثبتت</summary>
+      <ul class="mt-2 list-disc ps-5 space-y-2 text-sm leading-7">
+        <li><strong>القراءة بلا ترتيب:</strong> في التشغيل التدريبي المرصود مع SQLite 3.55.0 ظهر 101 ثم 102 مع OFF، و105 ثم 104 مع ON. قيم الصفوف الخمسة ثابتة لكن مجموعة أول صفين تغيرت.</li>
+        <li><strong>الأولوية وحدها:</strong> مع الفهرس الأول ظهر 102 ثم 103، ومع الثاني 104 ثم 103. كلاهما يطابق أولوية 8 وعدد صفين، لكن اختيار السجل عند تعادل الأولوية غير محدد.</li>
+        <li><strong>العقد الكامل:</strong> ORDER BY priority DESC, id ASC يعيد 102 ثم 103 مع المسارين، والقراءة كاملةً تعيد 102، 103، 104، 105، 101. افحص المعرّفات والقيم والترتيب، وليس COUNT=2 فقط.</li>
+      </ul>
+    </details>
+    <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/DATABASE_PERFORMANCE_REPORT.md</code></bdi> وثّق ترتيب القائمة ومعنى التعادل قبل تقييم الفهرس. اختبر بيانات تتعادل عند حد القائمة، وقارن القيم والترتيب والهوية قبل التغيير وبعده. لا نوصي بفرض INDEXED BY في المشروع. حتى الترتيب الكلي لا يجمّد حالة الصفوف بين الطلبات؛ <a href="/learn/backend-architecture-api-contracts#api-pagination-mutable-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع مثال تغير ترتيب المؤشر بين صفحتين</a>. هذه تجربة SQLite محلية بلا أداء أو PostgreSQL أو API أو قاعدة مشروع فعلية؛ مثال للنسخ فقط، لا تنزيل مستقل.</p>
+    <!-- reader-example-return:db-order-contract-proof -->
+  </section>
+
   <div class="content-block mt-8">
     <h3>4. افحص التزامن فقط عندما يظهر الاختناق تحت حمل ممثل</h3>
     <p>ارفع عدد الطلبات المتزامنة تدريجيًا حتى الحمل المتوقع الموثق، وراقب p95 ومعدل الأخطاء وانتظار حوض الاتصالات واستهلاك قاعدة البيانات والانتظار على الأقفال. زيادة الاتصالات لا تصلح تلقائيًا بطء SQL، وقد تزيد ضغط قاعدة البيانات. إذا لم يظهر اختناق قابل للتكرار عند الحمل المتوقع، سجّل القياس واترك الإعداد كما هو.</p>

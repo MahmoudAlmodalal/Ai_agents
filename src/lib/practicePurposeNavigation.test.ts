@@ -13,7 +13,7 @@ const topics=exampleDirectory(getAllTopics());
 test('Python, SQLite, framework and Node groups preserve all actual examples and their order',()=>{
   const specs=[
     ['python-data',pythonDataPracticeExamples(topics),[['values',2],['csv',3],['runtime',4],['api',4]]],
-    ['sqlite',sqlitePracticeExamples(topics),[['relations',3],['write',4],['report',5]]],
+    ['sqlite',sqlitePracticeExamples(topics),[['relations',3],['write',4],['report',6]]],
     ['framework',frameworkPracticeExamples(topics),[['django',5],['fastapi',4]]],
     ['node',nodePracticeExamples(topics),[['node-only',6],['playwright',2]]],
   ] as const;
@@ -36,7 +36,7 @@ test('focused material ZIPs show only purposes with included authentic examples 
   const cases=[
     ['backend-architecture-api-contracts','python-data','api',4],
     ['services-selectors','sqlite','write',4],
-    ['database-performance-engineering','sqlite','report',5],
+    ['database-performance-engineering','sqlite','report',6],
     ['auth-permissions','framework','fastapi',1],
     ['django-backend','framework','django',2],
     ['backend-architecture-api-contracts','node','node-only',1],
