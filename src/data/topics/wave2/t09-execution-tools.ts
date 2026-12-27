@@ -241,6 +241,117 @@ LAB
     <!-- reader-example-return:agent-staged-review-local-lab -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="agent-path-scope-proof">
+    <h4 id="agent-path-scope-proof" class="text-lg font-black">مختبر مراجعة الوكيل: كل الأسماء المجهزة مسموحة، هل النطاق سليم؟</h4>
+    <p class="mt-2 leading-7">حد التذكرة التدريبية يسمح فقط بتعديل أو إنشاء ملفات داخل <bdi dir="ltr"><code>docs/allowed/</code></bdi>. نحاكي نقل ملف من <bdi dir="ltr"><code>docs/private/policy.txt</code></bdi> إلى المجلد المسموح دون اعتماد المصدر. عند اكتشاف Git لإعادة التسمية، قد يظهر <code dir="ltr">git diff --cached --name-only</code> وجهة النقل وحدها؛ قد يبدو القرار سليمًا رغم اختفاء الملف من مجلد محظور.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2">
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>افحص طرفي الحركة</strong><p class="mt-1 text-sm leading-7">نقارن عرض أسماء إعادة التسمية بعرض الأسماء مع --no-renames. الثاني يعامل النقل كحذف من المصدر وإضافة للوجهة، فنراجع الطرفين. نجمع الأسماء المجهزة وغير المجهزة والجديدة دون تخمين صاحب التغيير.</p></div>
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>حد المجلد ليس تشابه النص</strong><p class="mt-1 text-sm leading-7">docs/allowedness ليس docs/allowed. نفحص مكونات المسار، لا startswith بدون فاصل، ونستخدم -z لحفظ الاسم الذي فيه مسافة كعنصر واحد. ملفات التجاهل تُفحص أسماؤها منفصلة، ولا يعني إخفاؤها أن الوكيل لم يكتبها.</p></div>
+    </div>
+    <p class="mt-3 leading-7">انسخ إلى <bdi dir="ltr"><code>agent_path_scope_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python agent_path_scope_lab.py</code></bdi> (Python 3.11+ دون <bdi dir="ltr">-O</bdi> وGit 2.32+ على Linux/macOS/WSL). مستودع جديد ومجلد مؤقت فقط، إعداد وهوية اصطناعيان، لا يراجع ملفاتك أو أسرارك أو إعداد Git الحقيقي. نحفظ baseline تدريبيًا ثم نحاكي تعديلات غير معتمدة؛ لا نحفظ التغييرات في commit ولا نرفعها. يُزال فقط المجلد المؤقت الذي أنشأه المثال عند الانتهاء.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / Git · agent_path_scope_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر حدود مسارات الوكيل">نسخ الكود</button></div>
+      <pre class="code-content"><code>from pathlib import Path, PurePosixPath
+from tempfile import TemporaryDirectory
+import os
+import subprocess
+
+with TemporaryDirectory(prefix="scope-review-training-") as tmp:
+    root = Path(tmp)
+    repo = root / "repo"
+    template = root / "empty-template"
+    repo.mkdir()
+    template.mkdir()
+    env = {
+        "PATH": os.environ.get("PATH", os.defpath),
+        "HOME": str(root),
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_TERMINAL_PROMPT": "0",
+        "GIT_ALLOW_PROTOCOL": "none",
+    }
+
+    def git(*args):
+        return subprocess.run(
+            ["git", *args], cwd=repo, env=env, check=True,
+            text=True, capture_output=True, timeout=15,
+        ).stdout
+
+    def paths(*args):
+        data = git(*args)
+        if not data:
+            return []
+        assert data.endswith(chr(0))
+        return data[:-1].split(chr(0))
+
+    def write(name, value):
+        path = repo / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(value, encoding="utf-8")
+
+    git("init", "--template=" + str(template), "-b", "training")
+    git("config", "--local", "user.name", "Training Reviewer")
+    git("config", "--local", "user.email", "reviewer@example.invalid")
+    git("config", "--local", "core.autocrlf", "false")
+    write(".gitignore", "build/" + chr(10))
+    write("docs/private/policy.txt", "synthetic policy")
+    write("docs/private/config.txt", "v1")
+    write("docs/allowed/spec.txt", "v1")
+    git("add", "--", ".gitignore", "docs")
+    git("commit", "-m", "Synthetic baseline")
+    baseline = git("rev-parse", "HEAD").strip()
+
+    # All edits are simulated and confined to this new fixture.
+    git("mv", "docs/private/policy.txt", "docs/allowed/policy.txt")
+    write("docs/private/config.txt", "v2")
+    write("docs/allowed/next step.md", "new note")
+    write("docs/allowedness/note.txt", "outside scope")
+    write("build/generated.txt", "ignored synthetic output")
+
+    def allowed(name):
+        parts = PurePosixPath(name).parts
+        return len(parts) &gt; 2 and parts[:2] == ("docs", "allowed")
+
+    renamed = paths("diff", "--cached", "--find-renames", "--name-only", "-z")
+    assert renamed == ["docs/allowed/policy.txt"], ("destination only", renamed)
+    assert all(allowed(name) for name in renamed)
+    print("rename name-only: destination looks allowed; source absent")
+
+    staged = paths("diff", "--cached", "--no-renames", "--name-only", "-z")
+    working = paths("diff", "--no-renames", "--name-only", "-z")
+    new = paths("ls-files", "--others", "--exclude-standard", "-z")
+    ignored = paths("ls-files", "--others", "--ignored", "--exclude-standard", "-z")
+    assert staged == ["docs/allowed/policy.txt","docs/private/policy.txt"]
+    assert working == ["docs/private/config.txt"]
+    assert new == ["docs/allowed/next step.md","docs/allowedness/note.txt"]
+    assert ignored == ["build/generated.txt"]
+    assert "docs/allowedness/note.txt".startswith("docs/allowed")
+    assert not allowed("docs/allowedness/note.txt"), "wrong path boundary"
+    observed = sorted(set(staged + working + new))
+    outside = [name for name in observed if not allowed(name)]
+    assert outside == [
+        "docs/allowedness/note.txt","docs/private/config.txt","docs/private/policy.txt"
+    ], ("scope review", outside)
+    print("reviewed tracked/untracked paths:", observed)
+    print("outside allowed directory:", outside)
+    print("ignored separately:", ignored)
+    assert git("rev-parse","HEAD").strip() == baseline
+    assert git("remote").strip() == ""
+    print("Baseline HEAD unchanged; review required; no agent, commit of edits, push or sandbox test")
+</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف الأسماء التي كانت ستفلت من المراجعة</summary>
+      <ul class="mt-2 list-disc space-y-2 ps-5 text-sm leading-7">
+        <li>عند عرض الاسم مع اكتشاف النقل ظهر docs/allowed/policy.txt فقط، وهو مسموح. عند إلغاء اكتشاف النقل يظهر أيضًا docs/private/policy.txt المحذوف من موقعه السابق، وهو خارج النطاق.</li>
+        <li>المراجعة المجمعة تكشف ثلاثة مسارات خارج النطاق: docs/private/policy.txt وdocs/private/config.txt وdocs/allowedness/note.txt. الاسم docs/allowed/next step.md بقي كاملًا ضمن النطاق. المكوّن الشقيق allowedness لا يتحول إلى مسموح لأنه يبدأ بنفس الحروف.</li>
+        <li>build/generated.txt اسم ملف متجاهل، ظهر في قراءة مستقلة لا في قائمة الملفات الجديدة العادية. تجاهل Git ليس منع كتابة. رأس الفرع ما زال عند baseline، والمخرجات للتدقيق لا للاعتماد التلقائي.</li>
+      </ul>
+    </details>
+    <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/CODING_AGENT_SETUP.md</code></bdi> وثّق مسارات المصدر والوجهة والنطاق المسموح واللقطة قبل المهمة. الفحص اللاحق يراجع أسماء تغييرات Git الحالية فقط؛ لا يكشف كل عمليات القراءة، أو تغييرات عُكست لاحقًا، أو وصولًا خارج المستودع أو أثر الروابط الرمزية. استخدم ضوابط صلاحية فعلية وراجع محتوى الفرق والإذن قبل أي حفظ أو رفع، دون حذف ملفات خارج النطاق تلقائيًا. لم يُشغّل وكيل أو اختبار مشروع أو Sandbox فعلي. المثال للنسخ فقط، لا تنزيل مستقل. <a href="#agent-staged-review-local-lab" class="inline-flex min-h-[44px] items-center font-bold underline">راجع فصل المرحلة وملفات العمل الجديدة</a>.</p>
+    <!-- reader-example-return:agent-path-scope-proof -->
+  </section>
+
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="agent-test-contract-proof">
     <h4 id="agent-test-contract-proof" class="text-lg font-black">تمرين مراجعة الوكيل: نفس اسم الاختبار، لكن الشرط تغيّر</h4>
     <p class="mt-2 leading-7">نفترض أن معيارًا تدريبيًا متفقًا عليه لطلب كمية يقول: 1 تُقبل ويُنشأ سجل، و0 تُرفض بلا إضافة سجل. الاختبار الأصلي يكشف خللًا: دالة الحجز المصطنعة تقبل 0. طلبنا إصلاح الدالة، فاقترح الوكيل في السيناريو الأول تغيير الاختبار بدلاً من التنفيذ، وأصبح اسمه كما كان لكنه يجرب 1 ويتوقع الإنشاء.</p>
