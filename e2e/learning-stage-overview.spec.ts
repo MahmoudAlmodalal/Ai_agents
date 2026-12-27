@@ -974,7 +974,7 @@ test('the blank local lab evidence worksheet can be previewed and downloaded wit
     await expect(download).toHaveAccessibleDescription(/مش تقرير مشروعك الحقيقي/);
     expect((await download.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await expect(download).toHaveAttribute('download', LOCAL_LAB_LOG_FILENAME);
-    const toggle = log.locator('summary');
+    const toggle = log.locator('summary').filter({ hasText: /^اقرأ القالب قبل التنزيل$/ });
     const preview = log.getByLabel('نص سجل المختبر الفارغ');
     await expect(preview).toBeHidden();
     await toggle.press('Enter');

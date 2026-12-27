@@ -116,7 +116,7 @@ export default function LearnOverviewPage() {
     end: topics[Math.min(index + NUMBERED_RANGE_SIZE, topicCount) - 1].number,
   }] : []);
   return (
-    <div className="min-h-screen bg-[var(--bg-body)] px-3 sm:px-6 lg:px-8 py-8 sm:py-12" dir="rtl">
+    <div className="learn-overview-page min-h-screen bg-[var(--bg-body)] px-3 sm:px-6 lg:px-8 py-8 sm:py-12" dir="rtl">
       <div className="max-w-6xl mx-auto">
         
         {/* Navigation Breadcrumb */}
@@ -193,7 +193,7 @@ export default function LearnOverviewPage() {
               <a href="#learn-stage-index" className="mt-1 flex min-h-[44px] w-fit items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">تصفّح المواضيع حسب المرحلة بدل الرقم</a>
               <h3 id="learn-numbered-ranges" tabIndex={-1} className="mt-3 scroll-mt-28 rounded-md px-1 text-xs font-bold leading-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">اقفز لنطاق الأرقام</h3>
               <p className="px-1 text-xs leading-6 text-[var(--text-muted)]">الاختصار بيوصّلك لأول رقم في النطاق هون، بدون ما يفتح الدرس.</p>
-              <ul aria-labelledby="learn-numbered-ranges" className="mt-1 grid grid-cols-3 gap-1.5 sm:grid-cols-6">
+              <ul aria-labelledby="learn-numbered-ranges" className="learn-overview-range-grid mt-1 grid grid-cols-3 gap-1.5 sm:grid-cols-6">
                 {numberedRanges.map(({ start, end }) => <li key={start} className="min-w-0">
                   <a id={`learn-numbered-range-${start}`} href={`#${numberedTopicAnchor(start)}`} className="flex scroll-mt-28 min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[var(--border-color)] px-1 text-xs font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                     <span className="sr-only">انتقل إلى الأرقام </span><bdi dir="ltr">{start}–{end}</bdi>
@@ -203,7 +203,7 @@ export default function LearnOverviewPage() {
               {numberedRanges.map(({ start, end }, i) => (
                 <section key={start} aria-labelledby={`learn-numbered-group-${start}`} className="mt-3 border-t border-[var(--border-color)] pt-2">
                   <h4 id={`learn-numbered-group-${start}`} className="px-1 text-xs font-bold">المواضيع <bdi dir="ltr">{start}–{end}</bdi></h4>
-                  <ol className="mt-2 grid grid-cols-4 gap-1.5 min-[380px]:grid-cols-5 sm:grid-cols-8 lg:grid-cols-10">
+                  <ol className="learn-overview-number-grid mt-2 grid grid-cols-4 gap-1.5 min-[380px]:grid-cols-5 sm:grid-cols-8 lg:grid-cols-10">
                     {topics.slice(i * NUMBERED_RANGE_SIZE, (i + 1) * NUMBERED_RANGE_SIZE).map(topic => <li key={topic.slug} className="min-w-0">
                       <a id={numberedTopicAnchor(topic.number)} href={`/learn/${topic.slug}`} className="flex min-h-[44px] min-w-[44px] scroll-mt-28 items-center justify-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-1 text-sm font-bold text-[var(--primary)] hover:border-[var(--primary)] target:outline-2 target:outline-offset-2 target:outline-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                         <span className="sr-only">الموضوع </span><bdi dir="ltr" className="font-mono">{topic.number}</bdi>
@@ -220,7 +220,7 @@ export default function LearnOverviewPage() {
           </details>
 
           {/* Quick Metrics Bar */}
-          <div className="mt-8 pt-6 border-t border-[var(--border-color)] grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
+          <div className="learn-overview-responsive-cards mt-8 pt-6 border-t border-[var(--border-color)] grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
             <div className="p-3 rounded-2xl bg-[var(--bg-body)] border border-[var(--border-color)]">
               <span className="block text-2xl font-black text-[var(--text-main)]">{stages.length}</span>
               <span className="text-xs text-[var(--text-muted)] font-semibold">مراحل هندسية</span>
@@ -431,7 +431,7 @@ export default function LearnOverviewPage() {
             </div>
           </div>
 
-          <nav aria-label="اختصارات المراحل الست" className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+          <nav aria-label="اختصارات المراحل الست" className="learn-overview-responsive-cards mb-5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
             {stages.map((stage) => <a key={stage.overviewId} id={`learn-stage-shortcut-${stage.stageNumber}`} href={`#${stage.overviewId}`} className="inline-flex min-h-[44px] scroll-mt-28 items-center gap-1.5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-bold hover:border-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"><bdi dir="ltr" className="font-mono text-[var(--primary)]">{stage.stageNumber}</bdi> {stage.shortTitle}</a>)}
           </nav>
           <a href={`#${CORE_TOPIC_NUMBER_INDEX_OPEN_ID}`} className="mb-5 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">انتقل لفهرس أرقام المواضيع</a>
