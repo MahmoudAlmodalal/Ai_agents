@@ -108,3 +108,20 @@ test('explicit optional Next training paths are scoped to their authored header 
   assert.equal(searchExampleDirectory('template.jsx',entries)[0]?.anchor,'next-template-boundary-proof');
   assert.ok(searchExampleDirectory('UI/UX',entries).length>0);
 });
+
+test('partial simple source names resolve actual indexed filenames without guessing paths or full extensions',()=>{
+  const entries=exampleDirectory(getAllTopics()).flatMap(t=>t.entries);
+  for(const [query,anchor] of [
+    ['csv_literal_cells_lab','python-csv-literal-cells-proof'],
+    ['“CACHE_FILTER_KEY_LAB”','cache-filter-key-proof'],
+    ['read_revalidation_lab','api-read-revalidation-proof'],
+    ['csv_literal_cells_lab.p','python-csv-literal-cells-proof'],
+  ]){
+    assert.deepEqual(searchExampleDirectory(query,entries).map(e=>e.anchor),[anchor],query);
+  }
+  const partial=searchExampleDirectory('cache_filter',entries);
+  assert.ok(partial.some(e=>e.anchor==='cache-filter-key-proof'));
+  assert.equal(new Set(partial.map(exampleDirectoryKey)).size,partial.length);
+  for(const query of ['folder/csv_literal_cells_lab','./cache_filter_key_lab','/tmp/cache_filter','cache_filter_key_lab.js','csv_literal_cells_lab.bak','app/layout-lab/template','https://other.invalid/cache_filter','unlisted_source_lab'])
+    assert.deepEqual(searchExampleDirectory(query,entries,'https://course.example'),[],query);
+});

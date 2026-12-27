@@ -101,7 +101,7 @@ test('example directory layout on narrow and wide screens',async({page},testInfo
   for(const width of [320,1280]){
     await page.setViewportSize({width,height:900});
     await page.goto(route);
-    const field=page.getByRole('searchbox',{name:'ابحث بعنوان المثال أو رقم الموضوع'});
+    const field=page.getByRole('searchbox',{name:'ابحث بعنوان المثال أو رقم الموضوع أو اسم ملف الكود'});
     await field.fill('الرابط الرمزي');
     await expect(page.getByRole('search',{name:'بحث أمثلة وأقسام الشرح'}).locator('a[data-example-result]')).not.toHaveCount(0);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);

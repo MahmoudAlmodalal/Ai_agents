@@ -119,13 +119,16 @@ test('README copy-only Python examples resolve to their exact indexed headings w
     await page.goto(route);
     const search=page.getByRole('search',{name:'بحث أمثلة وأقسام الشرح'});
     const field=search.getByRole('searchbox');
-    await field.fill(item.file);
+    await expect(field).toHaveAccessibleName('ابحث بعنوان المثال أو رقم الموضوع أو اسم ملف الكود');
     const result=search.locator('a[data-example-result]');
-    await expect(result).toHaveCount(1);
-    await expect(result).toHaveAttribute('href',item.href);
-    await expect(search).toContainText('ليس رابط تنزيل');
-    await field.press('Enter');
-    await expect(result).toBeFocused();
+    for(const query of [item.file,item.file.replace(/\.py$/,''),item.file.replace(/\.py$/,'.p')]){
+      await field.fill(query);
+      await expect(result).toHaveCount(1);
+      await expect(result).toHaveAttribute('href',item.href);
+      await expect(search).toContainText('ليس رابط تنزيل');
+      await field.press('Enter');
+      await expect(result).toBeFocused();
+    }
     await result.press('Enter');
     await expect(page).toHaveURL(item.href);
     const heading=page.locator('#'+item.href.split('#')[1]);

@@ -42,9 +42,9 @@ export function ExampleFinder({entries}:{entries:readonly ExampleDirectoryEntry[
       if(event.key==='Enter'&&event.repeat&&event.target.closest('a,button'))event.preventDefault();
       if(event.key==='Escape'&&event.target!==input.current&&!event.repeat){event.preventDefault();focusSearch();}
     }}>
-    <label htmlFor="course-example-query" className="block text-sm font-black">ابحث بعنوان المثال أو رقم الموضوع</label>
+    <label htmlFor="course-example-query" className="block text-sm font-black">ابحث بعنوان المثال أو رقم الموضوع أو اسم ملف الكود</label>
     <div className="mt-2 flex flex-wrap items-center gap-2">
-      <input id="course-example-query" ref={input} type="search" dir="auto" value={query} aria-describedby="course-example-query-help" aria-keyshortcuts="Enter Escape" placeholder="مثل: الرابط الرمزي أو درس ٥١"
+      <input id="course-example-query" ref={input} type="search" dir="auto" value={query} aria-describedby="course-example-query-help" aria-keyshortcuts="Enter Escape" placeholder="مثل: quantity_lab.py أو درس ٥١"
         onChange={event=>setQuery(event.target.value)}
         onKeyDown={event=>{
           if(event.nativeEvent.isComposing||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
@@ -56,7 +56,7 @@ export function ExampleFinder({entries}:{entries:readonly ExampleDirectoryEntry[
         className={'min-h-[44px] min-w-0 grow basis-40 rounded-lg border border-[var(--border-color)] bg-[var(--bg-body)] px-3 text-sm '+focus}/>
       {query&&<button type="button" onClick={()=>focusSearch(true)} className={'min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold '+focus}>امسح البحث</button>}
     </div>
-    <p id="course-example-query-help" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">بحث بالعناوين والمعرّفات أو باسم ملف الكود الظاهر في رأس المثال (بما فيه مسار تدريبي محدد عند عرضه)، مش كل النص. أسماء الكود ليست تأكيدًا على وجود ملف جاهز للتنزيل. تقدر كمان تلصق رابط قسم عام نسخته من نفس الموقع أو المسار المحلي مثل <bdi dir="ltr" className="[overflow-wrap:anywhere]">/learn/…#…</bdi>؛ المطابقة لعنوان موجود في الفهرس فقط وبدون معاملات إضافية. <bdi dir="ltr">Enter</bdi> لتركيز أول رابط؛ <bdi dir="ltr">Escape</bdi> للرجوع للحقل أو مسحه. القائمة الكاملة بالأسفل، والعبارة لا تُحفظ في سجلاتك.</p>
+    <p id="course-example-query-help" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">بحث بالعناوين والمعرّفات أو باسم ملف الكود الظاهر في رأس المثال؛ بإمكانك كتابة الاسم بدون امتداد أو جزء منه. المسار التدريبي يطابق الاسم الكامل المحدد عند عرضه، وليس مسارًا تتوقعه. مش بحث بكل النص. أسماء الكود ليست تأكيدًا على وجود ملف جاهز للتنزيل. تقدر كمان تلصق رابط قسم عام نسخته من نفس الموقع أو المسار المحلي مثل <bdi dir="ltr" className="[overflow-wrap:anywhere]">/learn/…#…</bdi>؛ المطابقة لعنوان موجود في الفهرس فقط وبدون معاملات إضافية. <bdi dir="ltr">Enter</bdi> لتركيز أول رابط؛ <bdi dir="ltr">Escape</bdi> للرجوع للحقل أو مسحه. القائمة الكاملة بالأسفل، والعبارة لا تُحفظ في سجلاتك.</p>
     <p role="status" className="mt-2 text-sm font-bold leading-6">{!query.trim()?'':matches.length?<>عناوين مطابقة: <bdi dir="ltr">{matches.length}</bdi></>:'ما لقينا عنوان مطابق. جرّب رقم الموضوع أو كلمة من العنوان أو اسم ملف الكود الظاهر، أو انسخ رابط القسم العام من نفس الموقع.'}</p>
     {matches.length>0&&<ul ref={list} aria-label="نتائج بحث أمثلة وأقسام الشرح" className="mt-2 grid gap-2 sm:grid-cols-2">
       {matches.map(entry=><li key={exampleDirectoryKey(entry)} className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2">

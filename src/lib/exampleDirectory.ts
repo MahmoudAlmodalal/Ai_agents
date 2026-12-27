@@ -63,16 +63,27 @@ export function searchExampleDirectory(input:string,entries:readonly ExampleDire
   if(exact.length||/^[a-z0-9-]+#[a-z][a-z0-9_-]*$/.test(literal))return exact;
   const filename=normalizePastedFilename(query);
   if(filename&&isExampleCodeReference(filename)){
-    const codeMatches=entries.filter(entry=>entry.codeFilenames.some(name=>name.toLowerCase()===filename));
-    if(codeMatches.length||filename.includes('/'))return codeMatches;
+    return entries.filter(entry=>entry.codeFilenames.some(name=>name.toLowerCase()===filename));
   }
-  // File-like relative paths must be exact indexed labels, never basename guesses.
-  if(filename?.includes('/')&&/\.[a-z0-9]+$/.test(filename))return [];
+  // Full relative paths require an exact opt-in above. Never guess from
+  // a basename inside a pasted path. Plain paired terms such as UI/UX
+  // still participate in public-title search.
+  if(filename?.includes('/')&&(/\.[a-z0-9]+$/.test(filename)||filename.split('/').length>2||filename.startsWith('.')||/[_-]/.test(filename)))return [];
+  // A learner may remember a source name without its extension, or
+  // stop typing the extension. Match only actual simple indexed names,
+  // never inferred paths or filenames inside lesson text.
+  const partialSourceName=filename&&/^[a-z0-9][a-z0-9_-]{3,79}(?:\.[a-z]{1,3})?$/.test(filename)
+    ?filename:null;
+  const codeMatches=partialSourceName?entries.filter(entry=>entry.codeFilenames.some(name=>
+    !name.includes('/')&&name.toLowerCase().includes(partialSourceName))):[];
+  if(partialSourceName?.includes('.'))return codeMatches;
   const normalized=normalizeTechnicalSearch(query);
-  if(!normalized)return [];
+  if(!normalized)return codeMatches;
   const terms=normalized.split(' ');
-  return entries.filter(entry=>{
+  const textMatches=entries.filter(entry=>{
     const haystack=normalizeTechnicalSearch([entry.label,entry.topicTitle,entry.anchor,entry.slug].join(' '));
     return terms.every(term=>haystack.includes(term));
   });
+  const codeKeys=new Set(codeMatches.map(exampleDirectoryKey));
+  return [...codeMatches,...textMatches.filter(entry=>!codeKeys.has(exampleDirectoryKey(entry)))];
 }
