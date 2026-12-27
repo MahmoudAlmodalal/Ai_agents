@@ -21,7 +21,10 @@ function verify(source:string){
     'filter before rank: A falsely appears available; after rank: B only',
     'late tick 19: A still reading 3',
     'new tick 22: A now reading 7',
-    'SQLite fixture only; performance, real status and API NOT RUN',
+    'at tick 27: A at boundary FRESH; B STALE; C MISSING; D FRESH; E FUTURE',
+    'same snapshot A: age 4 and 5 FRESH; age 6 STALE',
+    'CSV: 5 matching rows, including UNKNOWN reasons and evaluation tick',
+    'SQLite/CSV fixture only; screen, performance, real status and API NOT RUN',
   ]);
   for(const [before,after,diagnostic] of [
     ['ORDER BY observed_tick DESC, seq DESC','ORDER BY observed_tick DESC, seq ASC',"('latest'"],
@@ -29,6 +32,11 @@ function verify(source:string){
     ['PARTITION BY equipment_id','',"('latest'"],
     ['ON r.equipment_id=e.id AND r.rn=1','ON r.equipment_id=e.id WHERE r.rn=1',"('latest'"],
     ['if available_history_only else ""','if False else ""',"('historical'"],
+    ['elif tick > evaluated_tick:', 'elif False:',"('freshness'"],
+    ['evaluated_tick - tick > max_age:', 'evaluated_tick - tick >= max_age:',"('freshness'"],
+    ['current = status if reason == "FRESH" else "UNKNOWN"','current = status or "UNKNOWN"',"('freshness'"],
+    ['writer.writerows(display_rows)','writer.writerows([r for r in display_rows if r[5] != "MISSING"])',"('export coverage'"],
+
   ]){
     const mutation=source.replace(before,after);
     expect(mutation).not.toBe(source);
@@ -38,6 +46,28 @@ function verify(source:string){
   }
 }
 
+async function verifyFreshnessCards(lab:import('@playwright/test').Locator){
+  const cards=lab.locator('[data-reading-freshness]');
+  await expect(cards).toHaveCount(5);
+  const expected=[
+    ['A','A · AVAILABLE','عمرها 5 بالضبط'],
+    ['B','B · UNKNOWN / STALE','نحفظ AVAILABLE كتاريخ فقط'],
+    ['C','C · UNKNOWN / MISSING','لا معرّف أو وقت أو حالة تاريخية'],
+    ['D','D · MAINTENANCE','العمر صفر صالح'],
+    ['E','E · UNKNOWN / FUTURE','لا نستبدلها بصمت بقراءة 9 عند 26'],
+  ];
+  for(const [id,label,detail] of expected){
+    const card=lab.locator('[data-reading-freshness="'+id+'"]');
+    await expect(card.locator('strong')).toHaveText(label);
+    await expect(card).toContainText(detail);
+    const bounds=(await card.boundingBox())!;
+    expect(bounds.x).toBeGreaterThanOrEqual(0);
+    expect(bounds.x+bounds.width).toBeLessThanOrEqual(320);
+  }
+  await expect(lab).toContainText('نفس لقطة A تصبح قديمة حين يصبح وقت التقييم 28');
+  await expect(lab).toContainText('لا نستنتج أنها ظهرت في واجهة أو ملف مشروع فعلي');
+}
+
 for(const javaScriptEnabled of [true,false]){
   test('actual SQLite latest reading preserves per-item history and tie semantics scripts '+javaScriptEnabled, async({browser,baseURL})=>{
     const context=await browser.newContext({baseURL,javaScriptEnabled,viewport:{width:320,height:800}});
@@ -45,9 +75,10 @@ for(const javaScriptEnabled of [true,false]){
       const page=await context.newPage();
       await page.goto(route+'#'+id);
       const lab=page.getByRole('region',{name:title,exact:true});
-      await expect(lab.getByRole('heading')).toBeFocused();
+      await expect(lab.getByRole('heading',{name:title,exact:true,level:4})).toBeFocused();
       const source=(await lab.locator('pre code').textContent())!;
       verify(source);
+      await verifyFreshnessCards(lab);
       const summary=lab.locator('summary');
       expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await summary.press('Enter');
@@ -85,8 +116,9 @@ test('genuine saved database lesson keeps latest reading sample and authoritativ
   await context.setOffline(true);
   expect((await fresh.goto(route+'#'+id))?.fromServiceWorker()).toBe(true);
   const lab=fresh.getByRole('region',{name:title,exact:true});
-  await expect(lab.getByRole('heading')).toBeFocused();
+  await expect(lab.getByRole('heading',{name:title,exact:true,level:4})).toBeFocused();
   expect(await lab.locator('pre code').textContent()).toBe(source);
+  await verifyFreshnessCards(lab);
   await lab.locator('summary').press('Enter');
   await expect(lab.locator('details')).toContainText('فلتر الحالة بعد اختيار أحدث سجل');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
@@ -112,13 +144,15 @@ test('both extracted archives preserve latest reading source, example and blank 
       const entry=reader.locator('#archive-example-link-'+id);
       await entry.press('Enter');
       const lab=reader.getByRole('region',{name:title,exact:true});
-      await expect(lab.getByRole('heading')).toBeFocused();
+      await expect(lab.getByRole('heading',{name:title,exact:true,level:4})).toBeFocused();
       const code=(await lab.locator('pre code').textContent())!;
       expect(code).toBe(source);
       verify(code);
+      await verifyFreshnessCards(lab);
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('فلتر الحالة بعد اختيار أحدث سجل');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('مختبر أحدث قراءة');
+      expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('UNKNOWN يحتفظ بالسبب');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
       await expect(entry).toBeFocused();

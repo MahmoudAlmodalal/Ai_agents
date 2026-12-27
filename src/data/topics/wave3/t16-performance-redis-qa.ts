@@ -703,9 +703,12 @@ with closing(sqlite3.connect(":memory:")) as db:
       <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>المعدّتان B وC</strong><p class="mt-1 text-sm leading-7">B لها قراءة واحدة بحالة AVAILABLE. C بلا قراءة، فلا يجوز اعتبارها متاحة أو إخفاؤها من التقرير. نُبقي غياب القراءة واضحًا.</p></div>
     </div>
     <p class="mt-3 leading-7">انسخ إلى <bdi dir="ltr"><code>latest_reading_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python latest_reading_lab.py</code></bdi> (Python 3.11+ دون <bdi dir="ltr">-O</bdi> ومكتبة SQLite تدعم window functions منذ 3.25). قاعدة جديدة بالذاكرة فقط، دون ملفات مشروعك أو اتصال خارجي. نقارن ربط أكبر وقت، وأكبر معرّف، والترتيب داخل مجموعة كل معدّة بـ <bdi dir="ltr"><code>ROW_NUMBER()</code></bdi> ثم اختيار الرتبة الأولى.</p>
+    <p class="mt-2 leading-7"><strong>الجزء الثاني: هل القراءة الأحدث حديثة بما يكفي؟</strong> بعد اختيار السجل، ثبّت وقت تقييم التقرير عند 27 وحدّ العمر المسموح عند 5 وحدات زمنية (شامل الحد). وقت الرصد بعد 27 غير صالح لهذا التقييم؛ لا نرجع بصمت لحالة أقدم. نميّز عدم وجود قراءة عن قراءة قديمة أو مستقبلية؛ كل حالة غير صالحة تظهر UNKNOWN مع السبب ومعرّف آخر قراءة ووقتها إن وُجدا. نبني صفوف عرض مقترحة ونصدّر نفس اللقطة إلى CSV في الذاكرة، دون واجهة أو تنزيل فعلي.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python / SQLite · latest_reading_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر أحدث قراءة">نسخ الكود</button></div>
-      <pre class="code-content"><code>import sqlite3
+      <pre class="code-content"><code>import csv
+import io
+import sqlite3
 from contextlib import closing
 
 with closing(sqlite3.connect(":memory:")) as db:
@@ -786,7 +789,62 @@ with closing(sqlite3.connect(":memory:")) as db:
         ('A',7,22,'AVAILABLE'),('B',5,21,'AVAILABLE'),('C',None,None,None)
     ], ("newer observation", latest())
     print("new tick 22: A now reading 7")
-    print("SQLite fixture only; performance, real status and API NOT RUN")</code></pre>
+    # Extend the same synthetic snapshot with a reading at the
+    # evaluation tick and one future reading after an older valid one.
+    db.executescript("""
+      INSERT INTO equipment VALUES ('D'),('E');
+      INSERT INTO reading VALUES
+        (8,'D',27,'MAINTENANCE'),
+        (9,'E',26,'AVAILABLE'),(10,'E',28,'MAINTENANCE');
+    """)
+    snapshot = latest()
+    columns = ("equipment", "last_seq", "last_tick", "last_status",
+               "current_status", "reason", "evaluated_tick", "max_age")
+
+    def report_rows(rows, evaluated_tick, max_age):
+        report = []
+        for item, seq, tick, status in rows:
+            if tick is None:
+                reason = "MISSING"
+            elif tick &gt; evaluated_tick:
+                reason = "FUTURE"
+            elif evaluated_tick - tick &gt; max_age:
+                reason = "STALE"
+            else:
+                reason = "FRESH"
+            current = status if reason == "FRESH" else "UNKNOWN"
+            report.append((item, "" if seq is None else str(seq),
+                           "" if tick is None else str(tick),
+                           "" if status is None else status, current, reason,
+                           str(evaluated_tick), str(max_age)))
+        return report
+
+    expected_report = [
+        ('A','7','22','AVAILABLE','AVAILABLE','FRESH','27','5'),
+        ('B','5','21','AVAILABLE','UNKNOWN','STALE','27','5'),
+        ('C','','','','UNKNOWN','MISSING','27','5'),
+        ('D','8','27','MAINTENANCE','MAINTENANCE','FRESH','27','5'),
+        ('E','10','28','MAINTENANCE','UNKNOWN','FUTURE','27','5'),
+    ]
+    display_rows = report_rows(snapshot, 27, 5)
+    assert display_rows == expected_report, ("freshness", display_rows)
+    assert report_rows(snapshot, 26, 5)[0][4:6] == ('AVAILABLE','FRESH')
+    assert report_rows(snapshot, 28, 5)[0][4:6] == ('UNKNOWN','STALE')
+    print("at tick 27: A at boundary FRESH; B STALE; C MISSING; D FRESH; E FUTURE")
+    print("same snapshot A: age 4 and 5 FRESH; age 6 STALE")
+
+    # Render/export would consume this one report, not reread live time.
+    output = io.StringIO(newline="")
+    writer = csv.writer(output)
+    writer.writerow(columns)
+    writer.writerows(display_rows)
+    output.seek(0)
+    recovered = list(csv.reader(output))
+    assert recovered == [list(columns)] + [list(r) for r in expected_report], (
+        "export coverage", recovered
+    )
+    print("CSV: 5 matching rows, including UNKNOWN reasons and evaluation tick")
+    print("SQLite/CSV fixture only; screen, performance, real status and API NOT RUN")</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
       <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتيجة كل استعلام ولماذا ترتيب العمليات مهم</summary>
@@ -795,9 +853,20 @@ with closing(sqlite3.connect(":memory:")) as db:
         <li>الترتيب داخل كل معدّة حسب الوقت ثم المعرّف أعاد 3 و5 وغياب قراءة C. لو اخترنا AVAILABLE قبل ترتيب الصفوف فسوف نرى آخر قراءة متاحة تاريخيًا، لا حالة القراءة الأحدث. فلتر الحالة بعد اختيار أحدث سجل إذا كان ذلك معنى التقرير.</li>
         <li>القراءة 6 وصلت متأخرة عند 19 فلم تغيّر أحدث قراءة مرصودة، أما 7 عند 22 فغيّرتها. غياب أي قراءة لـ C يبقى NULL في الاستعلام ويظهر Unknown وفق العقد؛ لا يصبح صفرًا أو حالة متاحة.</li>
       </ul>
-      <p class="mt-2 leading-7">كسر التعادل بمعرّف الوصول اختيار صريح لهذا العقد، وليس إثبات أن المعرّف يدل على وقت حقيقي. في مشروعك قد تكون سياسة التعادل رفض القراءات المتضاربة أو طلب قرار مشرف. وقد تصبح أحدث قراءة قديمة جدًا بالنسبة للوقت الحالي؛ حداثة القراءة وصلاحية الحالة تحتاج شروطًا إضافية.</p>
+      <p class="mt-2 leading-7">كسر التعادل بمعرّف الوصول اختيار صريح لهذا العقد، وليس إثبات أن المعرّف يدل على وقت حقيقي. في مشروعك قد تكون سياسة التعادل رفض القراءات المتضاربة أو طلب قرار مشرف. والجزء الثاني يضيف عقدًا منفصلًا لعمر أحدث قراءة؛ قد تختلف مدة الصلاحية وتعامل الساعة غير المتزامنة في مشروعك.</p>
     </details>
-    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/DATABASE_PERFORMANCE_REPORT.md</code></bdi> وثّق معنى وقت الرصد ووقت الوصول، قاعدة التعادل والفقد، شرط حداثة القراءة، ومعرّفات الصفوف المتوقعة قبل قياس الاستعلام. اختبر الإدخال المتأخر والتعادل والغياب والفلترة معًا. لا تعتبر حالة القراءة دليلًا على إمكانية الاستعارة أو على سرعة الاستعلام. هذه تجربة SQLite اصطناعية متسلسلة، لا أداء أو PostgreSQL أو API أو قاعدة فعلية. مثال للنسخ وليس ملف تنزيل مستقلًا. <a href="#db-left-join-filter-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع موضع شرط الربط الخارجي</a>.</p>
+    <div class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <h5 class="font-black">توقّع التقرير عند وقت التقييم 27 وحدّ 5</h5>
+      <div class="mt-2 grid gap-2 sm:grid-cols-2">
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-2" data-reading-freshness="A"><strong><bdi dir="ltr">A · AVAILABLE</bdi></strong><p class="text-sm leading-7">القراءة 7 عند 22، عمرها 5 بالضبط؛ مقبولة.</p></div>
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-2" data-reading-freshness="B"><strong><bdi dir="ltr">B · UNKNOWN / STALE</bdi></strong><p class="text-sm leading-7">القراءة 5 عند 21 بعمر 6؛ نحفظ AVAILABLE كتاريخ فقط.</p></div>
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-2" data-reading-freshness="C"><strong><bdi dir="ltr">C · UNKNOWN / MISSING</bdi></strong><p class="text-sm leading-7">لا قراءة؛ لا معرّف أو وقت أو حالة تاريخية.</p></div>
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-2" data-reading-freshness="D"><strong><bdi dir="ltr">D · MAINTENANCE</bdi></strong><p class="text-sm leading-7">القراءة 8 عند 27؛ العمر صفر صالح.</p></div>
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-2" data-reading-freshness="E"><strong><bdi dir="ltr">E · UNKNOWN / FUTURE</bdi></strong><p class="text-sm leading-7">القراءة 10 عند 28؛ لا نستبدلها بصمت بقراءة 9 عند 26.</p></div>
+      </div>
+      <p class="mt-2 text-sm leading-7">نفس لقطة A تصبح قديمة حين يصبح وقت التقييم 28 حتى دون قراءة جديدة. نحافظ على القيم الخمس وأسباب UNKNOWN ووقت التقييم وحد العمر عند تحويل الصفوف إلى CSV، ولا نستنتج أنها ظهرت في واجهة أو ملف مشروع فعلي. إذا كانت الساعة المستقبلية خطأً يلزم التحقق من مصدرها وسياسة التصحيح؛ هذا المثال لا يصلحها أو يحسم متى يجب قبولها.</p>
+    </div>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/DATABASE_PERFORMANCE_REPORT.md</code></bdi> وثّق معنى وقت الرصد ووقت الوصول، قاعدة التعادل والفقد، شرط حداثة القراءة، ومعرّفات الصفوف المتوقعة قبل قياس الاستعلام. اختبر الإدخال المتأخر والتعادل والغياب والفلترة معًا، وفحص الحدود قبل/عند/بعد انقضاء العمر مع وقت ثابت. قارن نفس وقت التقييم والصفوف والأسباب بين الشاشة وملف التصدير الفعليين أو سجّل «لم يُنفّذ». لا تعتبر حالة القراءة دليلًا على إمكانية الاستعارة أو على سرعة الاستعلام. هذه تجربة SQLite اصطناعية متسلسلة، لا أداء أو PostgreSQL أو API أو قاعدة فعلية. مثال للنسخ وليس ملف تنزيل مستقلًا. <a href="#db-left-join-filter-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع موضع شرط الربط الخارجي</a>.</p>
     <!-- reader-example-return:db-latest-reading-proof -->
   </section>
 
