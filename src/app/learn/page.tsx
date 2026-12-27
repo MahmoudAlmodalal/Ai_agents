@@ -42,6 +42,8 @@ import {postgresPracticeExamples,POSTGRES_PRACTICE_CANDIDATES,POSTGRES_PRACTICE_
 import {nodePracticeExamples,NODE_PRACTICE_CANDIDATES,NODE_PRACTICE_ID,NODE_PRACTICE_LINK} from '@/src/lib/nodePracticeExamples';
 import {browserPracticeExamples,BROWSER_PRACTICE_CANDIDATES,BROWSER_PRACTICE_ID,BROWSER_PRACTICE_LINK} from '@/src/lib/browserPracticeExamples';
 
+import {gitPracticeExamples,GIT_PRACTICE_CANDIDATES,GIT_PRACTICE_ID,GIT_PRACTICE_LINK} from '@/src/lib/gitPracticeExamples';
+
 export const metadata = coursePageMetadata(
   'مسار التعلم الشامل',
   'خارطة طريق تعليمية توضح المراحل الـ 6 لبناء وبرمجة المشاريع ونمذجة الأنظمة بالذكاء الاصطناعي من الفكرة إلى الإنتاج.',
@@ -90,6 +92,7 @@ export default function LearnOverviewPage() {
   const frameworkPracticeCount=frameworkPracticeExamples(exampleDirectory(topics.filter(topic=>FRAMEWORK_PRACTICE_CANDIDATES.some(candidate=>candidate.slug===topic.slug)))).length;
   const postgresPracticeCount=postgresPracticeExamples(exampleDirectory(topics.filter(topic=>POSTGRES_PRACTICE_CANDIDATES.some(candidate=>candidate.slug===topic.slug)))).length;
   const nodePracticeCount=nodePracticeExamples(exampleDirectory(topics.filter(topic=>NODE_PRACTICE_CANDIDATES.some(candidate=>candidate.slug===topic.slug)))).length;
+  const gitPracticeCount=gitPracticeExamples(exampleDirectory(topics.filter(topic=>GIT_PRACTICE_CANDIDATES.some(candidate=>candidate.slug===topic.slug)))).length;
   const browserPracticeCount=browserPracticeExamples(exampleDirectory(topics.filter(topic=>BROWSER_PRACTICE_CANDIDATES.some(candidate=>candidate.slug===topic.slug)))).length;
   const labFiles = standaloneLabAvailability(topics);
   const availableFiles = localLabs.filter(lab => labFiles.get(lab.slug)?.anchor === lab.anchor).length;
@@ -356,6 +359,10 @@ export default function LearnOverviewPage() {
             {group.id==='node'&&nodePracticeCount>0&&<div className="mt-3 rounded-lg border border-[var(--border-color)] p-2 text-xs leading-6 text-[var(--text-muted)]">
               <p>{nodePracticeCount} تجارب إضافية عن JSON وردود HTTP وحالة الجلسة والاختبارات. بعضها Node.js وحده وبعضها يحتاج Playwright وChromium؛ بطاقة المثال تحدد البيئة. انسخ الكود من الشرح، ولا تزيد عدّاد المختبرات الأساسية.</p>
               <a href={EXAMPLE_DIRECTORY_PATH+'#'+NODE_PRACTICE_ID} className="inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">{NODE_PRACTICE_LINK}</a>
+            </div>}
+            {group.id==='bash'&&gitPracticeCount>0&&<div className="mt-3 rounded-lg border border-[var(--border-color)] p-2 text-xs leading-6 text-[var(--text-muted)]">
+              <p>{gitPracticeCount} تجارب Git إضافية لمراجعة الفروع والوكلاء والتسليم تحتاج Python 3.11+ وGit 2.32+. أمثلة في مجلدات مؤقتة للنسخ من الشرح، ليست ضمن عدّاد المختبرات الأساسية.</p>
+              <a href={EXAMPLE_DIRECTORY_PATH+'#'+GIT_PRACTICE_ID} className="inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">{GIT_PRACTICE_LINK}</a>
             </div>}
             {group.id==='browser'&&browserPracticeCount>0&&<div className="mt-3 rounded-lg border border-[var(--border-color)] p-2 text-xs leading-6 text-[var(--text-muted)]">
               <p>{browserPracticeCount} تجربة إضافية عن التركيز والحقول والتحديد وعرض التصميم. انسخ الكود من الشرح؛ هذه ليست ملفات تنزيل مستقلة ولا تزيد عدّاد المختبرات الأساسية.</p>

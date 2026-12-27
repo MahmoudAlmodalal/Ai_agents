@@ -12,6 +12,7 @@ import {postgresPracticeExamples,POSTGRES_PRACTICE_ID,POSTGRES_PRACTICE_TITLE,PO
 import {nodePracticeExamples,NODE_PRACTICE_ID,NODE_PRACTICE_TITLE,NODE_PRACTICE_SCOPE,NODE_PRACTICE_LINK} from '@/src/lib/nodePracticeExamples';
 import {browserPracticeExamples,BROWSER_PRACTICE_ID,BROWSER_PRACTICE_TITLE,BROWSER_PRACTICE_SCOPE,BROWSER_PRACTICE_LINK,type PracticeCard} from '@/src/lib/browserPracticeExamples';
 
+import {gitPracticeExamples,GIT_PRACTICE_ID,GIT_PRACTICE_TITLE,GIT_PRACTICE_SCOPE,GIT_PRACTICE_LINK} from '@/src/lib/gitPracticeExamples';
 import {practicePurposeNavigation} from '@/src/lib/practicePurposeNavigation';
 
 export const metadata=coursePageMetadata('فهرس أمثلة وأقسام الشرح','ابحث بعناوين الأمثلة والأقسام المشروحة، وافتح عنوانها مباشرة داخل الموضوع الأساسي.');
@@ -27,6 +28,7 @@ export default function ExampleDirectoryPage(){
     {kind:'framework',id:FRAMEWORK_PRACTICE_ID,title:FRAMEWORK_PRACTICE_TITLE,scope:FRAMEWORK_PRACTICE_SCOPE,link:FRAMEWORK_PRACTICE_LINK,items:frameworkPracticeExamples(topics),returnHref:'/learn#learn-lab-runtime-framework',returnLabel:'ارجع لفحص بيئة Python frameworks'},
     {kind:'postgres',id:POSTGRES_PRACTICE_ID,title:POSTGRES_PRACTICE_TITLE,scope:POSTGRES_PRACTICE_SCOPE,link:POSTGRES_PRACTICE_LINK,items:postgresPracticeExamples(topics),returnHref:'/learn#learn-lab-runtime-node',returnLabel:'ارجع لفحص بيئة Node.js'},
     {kind:'node',id:NODE_PRACTICE_ID,title:NODE_PRACTICE_TITLE,scope:NODE_PRACTICE_SCOPE,link:NODE_PRACTICE_LINK,items:nodePracticeExamples(topics),returnHref:'/learn#learn-lab-runtime-node',returnLabel:'ارجع لفحص بيئة Node.js'},
+    {kind:'git',id:GIT_PRACTICE_ID,title:GIT_PRACTICE_TITLE,scope:GIT_PRACTICE_SCOPE,link:GIT_PRACTICE_LINK,items:gitPracticeExamples(topics),returnHref:'/learn#learn-lab-runtime-bash',returnLabel:'ارجع لفحص بيئة Git'},
     {kind:'browser',id:BROWSER_PRACTICE_ID,title:BROWSER_PRACTICE_TITLE,scope:BROWSER_PRACTICE_SCOPE,link:BROWSER_PRACTICE_LINK,items:browserPracticeExamples(topics),returnHref:'/learn#learn-lab-runtime-browser',returnLabel:'ارجع لفحص بيئة المتصفح'},
   ].filter(group=>group.items.length>0);
   const lastNumber=Math.max(0,...topics.map(topic=>Number(topic.number)));
@@ -62,7 +64,7 @@ export default function ExampleDirectoryPage(){
       const renderCards=(items:readonly PracticeCard[]) => <div className="mt-3 grid gap-3 sm:grid-cols-2">
         {items.map(item=><div key={item.anchor} className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
           <p id={exampleDirectoryContextId(item.entry,"practice-"+group.kind,"runtime")} className="text-xs font-bold text-[var(--text-muted)]"><bdi dir="ltr">{item.runtime}</bdi> · الموضوع <bdi dir="ltr">{item.entry.number}</bdi></p>
-          <a data-python-data-practice={group.kind==='python-data'?item.slug+'#'+item.anchor:undefined} data-sqlite-practice={group.kind==='sqlite'?item.slug+'#'+item.anchor:undefined} data-framework-practice={group.kind==='framework'?item.slug+'#'+item.anchor:undefined} data-postgres-practice={group.kind==='postgres'?item.slug+'#'+item.anchor:undefined} data-browser-practice={group.kind==='browser'?item.slug+'#'+item.anchor:undefined} data-node-practice={group.kind==='node'?item.slug+'#'+item.anchor:undefined} href={exampleDirectoryHref(item.entry)} aria-describedby={exampleDirectoryContextId(item.entry,"practice-"+group.kind,"runtime")+" "+exampleDirectoryContextId(item.entry,"practice-"+group.kind,"code")} className={action+' flex min-w-0 [overflow-wrap:anywhere]'}><span className="min-w-0"><BidiText text={item.question}/></span></a>
+          <a data-python-data-practice={group.kind==='python-data'?item.slug+'#'+item.anchor:undefined} data-sqlite-practice={group.kind==='sqlite'?item.slug+'#'+item.anchor:undefined} data-framework-practice={group.kind==='framework'?item.slug+'#'+item.anchor:undefined} data-postgres-practice={group.kind==='postgres'?item.slug+'#'+item.anchor:undefined} data-browser-practice={group.kind==='browser'?item.slug+'#'+item.anchor:undefined} data-node-practice={group.kind==='node'?item.slug+'#'+item.anchor:undefined} data-git-practice={group.kind==='git'?item.slug+'#'+item.anchor:undefined} href={exampleDirectoryHref(item.entry)} aria-describedby={exampleDirectoryContextId(item.entry,"practice-"+group.kind,"runtime")+" "+exampleDirectoryContextId(item.entry,"practice-"+group.kind,"code")} className={action+' flex min-w-0 [overflow-wrap:anywhere]'}><span className="min-w-0"><BidiText text={item.question}/></span></a>
           <p id={exampleDirectoryContextId(item.entry,"practice-"+group.kind,"code")} className="text-xs leading-6 text-[var(--text-muted)]">انسخ الكود باسم <bdi dir="ltr" className="block font-mono [overflow-wrap:anywhere]">{item.filename}</bdi>{' '}{item.limit}</p>
         </div>)}
       </div>;

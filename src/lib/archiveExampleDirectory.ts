@@ -9,6 +9,7 @@ import {LOCAL_LAB_LOG_RESOURCE} from '@/src/data/sharedTrainingResources';
 import {LOCAL_LAB_BEFORE_RUN_GUIDE,LOCAL_LAB_AFTER_RUN_GUIDE} from '@/src/data/localLabs';
 import {browserPracticeExamples,BROWSER_PRACTICE_ID,BROWSER_PRACTICE_TITLE,BROWSER_PRACTICE_SCOPE,BROWSER_PRACTICE_LINK,type PracticeCard} from './browserPracticeExamples';
 
+import {gitPracticeExamples,GIT_PRACTICE_ID,GIT_PRACTICE_TITLE,GIT_PRACTICE_SCOPE,GIT_PRACTICE_LINK,GIT_PRACTICE_ARCHIVE_ENTRY_ID} from './gitPracticeExamples';
 import {practicePurposeNavigation} from './practicePurposeNavigation';
 
 export const ARCHIVE_EXAMPLE_DIRECTORY_PATH='resources/examples.html';
@@ -27,6 +28,7 @@ export function renderArchiveExampleDirectory(topics:readonly ExampleDirectoryTo
     {kind:'framework',id:FRAMEWORK_PRACTICE_ID,title:FRAMEWORK_PRACTICE_TITLE,scope:FRAMEWORK_PRACTICE_SCOPE,link:FRAMEWORK_PRACTICE_LINK,items:frameworkPracticeExamples(topics),returnHref:runtimeAvailability.framework?'../index.html#archive-lab-runtime-framework':'../index.html#archive-framework-practice-entry',returnLabel:runtimeAvailability.framework?'ارجع لفحص بيئة Python frameworks':'ارجع لاختيار تجارب أطر Python في الحزمة'},
     {kind:'postgres',id:POSTGRES_PRACTICE_ID,title:POSTGRES_PRACTICE_TITLE,scope:POSTGRES_PRACTICE_SCOPE,link:POSTGRES_PRACTICE_LINK,items:postgresPracticeExamples(topics),returnHref:runtimeAvailability.node?'../index.html#archive-local-labs':'../index.html#archive-postgres-practice-entry',returnLabel:runtimeAvailability.node?'ارجع لاختيار بيئة المختبر':'ارجع لاختيار تجارب PostgreSQL في الحزمة'},
     {kind:'node',id:NODE_PRACTICE_ID,title:NODE_PRACTICE_TITLE,scope:NODE_PRACTICE_SCOPE,link:NODE_PRACTICE_LINK,items:nodePracticeExamples(topics),returnHref:'../index.html#archive-node-practice-entry',returnLabel:'ارجع لاختيار تجارب Node.js في الحزمة'},
+    {kind:'git',id:GIT_PRACTICE_ID,title:GIT_PRACTICE_TITLE,scope:GIT_PRACTICE_SCOPE,link:GIT_PRACTICE_LINK,items:gitPracticeExamples(topics),returnHref:'../index.html#'+GIT_PRACTICE_ARCHIVE_ENTRY_ID,returnLabel:'ارجع لاختيار تجارب Git في الحزمة'},
     {kind:'browser',id:BROWSER_PRACTICE_ID,title:BROWSER_PRACTICE_TITLE,scope:BROWSER_PRACTICE_SCOPE,link:BROWSER_PRACTICE_LINK,items:browserPracticeExamples(topics),returnHref:'../index.html#archive-browser-practice-entry',returnLabel:'ارجع لاختيار تجارب الواجهة في الحزمة'},
   ].filter(group=>group.items.length>0);
   const end=Math.max(0,...topics.map(topic=>Number(topic.number)));

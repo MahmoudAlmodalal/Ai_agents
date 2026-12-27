@@ -3,6 +3,7 @@ import {PYTHON_DATA_PRACTICE_CANDIDATES} from './pythonDataPracticeExamples';
 import {SQLITE_PRACTICE_CANDIDATES} from './sqlitePracticeExamples';
 import {FRAMEWORK_PRACTICE_CANDIDATES} from './frameworkPracticeExamples';
 import {NODE_PRACTICE_CANDIDATES} from './nodePracticeExamples';
+import {GIT_PRACTICE_CANDIDATES} from './gitPracticeExamples';
 
 export type PracticePurposeGroup={id:string;label:string;items:readonly PracticeCard[]};
 export type PracticePurposeNavigation={
@@ -34,6 +35,13 @@ const NODE_PURPOSES=[
   {key:'other',label:'تجارب Node.js أخرى'},
 ] as const;
 
+const GIT_PURPOSES=[
+  {key:'branches',label:'الفروع والتعارض ومراجعة التاريخ'},
+  {key:'agent',label:'نطاق عمل الوكيل والتحقق من Worktree'},
+  {key:'delivery',label:'نسخة التسليم ومحتوى الأرشيف'},
+  {key:'other',label:'تجارب Git أخرى'},
+] as const;
+
 type PurposeConfig={
   candidates:readonly {slug:string;anchor:string;filename:string;purpose:string}[];
   purposes:readonly {key:string;label:string}[];
@@ -46,6 +54,8 @@ const CONFIGS:Readonly<Record<string,PurposeConfig>>={
     navLabel:'اختَر هدف تجربة SQLite',returnLabel:'ارجع لأهداف تجارب SQLite'},
   framework:{candidates:FRAMEWORK_PRACTICE_CANDIDATES,purposes:FRAMEWORK_PURPOSES,
     navLabel:'اختَر إطار Python للتجربة',returnLabel:'ارجع لاختيار إطار Python للتجربة'},
+  git:{candidates:GIT_PRACTICE_CANDIDATES,purposes:GIT_PURPOSES,
+    navLabel:'اختَر هدف تجربة Git',returnLabel:'ارجع لأهداف تجارب Git'},
   node:{candidates:NODE_PRACTICE_CANDIDATES,purposes:NODE_PURPOSES,
     navLabel:'اختَر بيئة وهدف تجربة Node.js',returnLabel:'ارجع لأهداف تجارب Node.js'},
 };
