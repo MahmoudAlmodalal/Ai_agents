@@ -866,6 +866,80 @@ console.log("Local JavaScript objects only; React render and API NOT RUN");</cod
     <!-- reader-example-return:react-nested-state-proof -->
   </section>
 
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="react-sort-snapshot-proof">
+    <h4 id="react-sort-snapshot-proof" class="text-lg font-black">مختبر ترتيب العرض: ليش ترتيب القائمة الأصلية تغيّر؟</h4>
+    <p class="mt-2 leading-7">عندنا قائمة طلبات تدريبية بترتيب وصول B ثم C ثم A، وقيم أولوية 10، 2، 2. بدنا عرضًا ثانيًا يرتبها تصاعديًا حسب الرقم، وعند التعادل حسب المعرّف، بدون تغيير ترتيب الوصول. دالة <code dir="ltr">sort()</code> تعيد ترتيب نفس المصفوفة وترجع مرجعها. فكّر في مكوّنين يشتركان بنفس القائمة: ترتيب العرض ليس إذنًا بتغيير بيانات المالك.</p>
+    <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>sort_snapshot_lab.mjs</code></bdi> وشغّل <bdi dir="ltr"><code>node sort_snapshot_lab.mjs</code></bdi> (Node.js 22+ دون حزم إضافية). التجربة تستخدم مصفوفتين مستقلتين للمقارنة؛ لا تشغّل React.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">JavaScript / Node · sort_snapshot_lab.mjs</span><button class="copy-btn" type="button" aria-label="نسخ مختبر ترتيب لقطة الحالة">نسخ الكود</button></div>
+      <pre class="code-content"><code>import assert from "node:assert/strict";
+
+function fixture() {
+  return [
+    { id: "B", priority: 10 },
+    { id: "C", priority: 2 },
+    { id: "A", priority: 2 },
+  ];
+}
+const ids = rows =&gt; rows.map(row =&gt; row.id);
+const byPriority = (a, b) =&gt; a.priority - b.priority;
+const byPriorityAndId = (a, b) =&gt;
+  byPriority(a, b) || a.id.localeCompare(b.id);
+
+function unsafePreview(rows) {
+  return rows.sort(byPriorityAndId);
+}
+function safePreview(rows) {
+  return [...rows].sort(byPriorityAndId);
+}
+
+const first = fixture();
+const firstView = first;
+const bad = unsafePreview(first);
+assert.deepEqual(ids(bad), ["A", "C", "B"]);
+assert.deepEqual(ids(firstView), ["A", "C", "B"]);
+assert.equal(bad, first);
+console.log("in place: preview=" + ids(bad) +
+  "; original=" + ids(firstView) + "; same array=true");
+
+const original = fixture();
+const snapshot = JSON.stringify(original);
+const secondView = original;
+const good = safePreview(original);
+assert.deepEqual(ids(good), ["A", "C", "B"], "preview order");
+assert.deepEqual(ids(secondView), ["B", "C", "A"], "source order");
+assert.notEqual(good, original, "new array");
+assert.equal(JSON.stringify(original), snapshot, "source values");
+assert.equal(good[0], original[2], "A identity");
+assert.equal(good[1], original[1], "C identity");
+assert.equal(good[2], original[0], "B identity");
+console.log("copied: preview=" + ids(good) +
+  "; original=" + ids(secondView) + "; same array=false");
+
+const ties = [...original].sort(byPriority);
+assert.deepEqual(ids(ties), ["C", "A", "B"], "stable ties");
+const numbers = original.map(row =&gt; row.priority);
+assert.deepEqual([...numbers].sort(), [10, 2, 2], "default sort");
+assert.deepEqual([...numbers].sort((a,b) =&gt; a-b), [2, 2, 10]);
+console.log("priority-only: " + ids(ties) +
+  "; default numbers=10,2,2; numeric=2,2,10");
+assert.equal(JSON.stringify(original), snapshot, "final source");
+console.log("Local arrays only; React render, API and database NOT RUN");</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف ترتيب العرضين وهوية المصفوفة</summary>
+      <div class="grid gap-2 sm:grid-cols-2 mt-2 text-sm leading-7">
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>ترتيب مباشر</strong><p>العرضان أصبحا <bdi dir="ltr">A,C,B</bdi>؛ نفس مرجع المصفوفة. ترتيب الوصول الأصلي ضاع في هذه اللقطة.</p></div>
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>نسخ ثم ترتيب</strong><p>العرض المرتب <bdi dir="ltr">A,C,B</bdi> لكن الأصل <bdi dir="ltr">B,C,A</bdi>. مصفوفة جديدة، ونفس مراجع الصفوف غير المعدّلة. النسخ السطحي كافٍ لإعادة ترتيب العناصر فقط، مش لتعديل حقولها المتداخلة.</p></div>
+      </div>
+      <p class="mt-2 leading-7">الترتيب الرقمي تصاعديًا دون كسر التعادل يبقي C قبل A لأن قيمتيهما متساويتان؛ الترتيب المستقر يحافظ على ترتيبهما السابق. أضفنا المعرّف لعقد العرض المحدد هنا. للأرقام، الترتيب الافتراضي يقارن تمثيلها النصي، لذلك <bdi dir="ltr">10,2,2</bdi> وليس <bdi dir="ltr">2,2,10</bdi>. لا تستنتج ترتيب قاعدة البيانات من هذه التجربة.</p>
+    </details>
+    <p class="mt-2 leading-7"><strong>جرّب فشلًا مقصودًا:</strong> احذف النسخ في <bdi dir="ltr">safePreview</bdi>، أو احذف كسر التعادل من comparator، أو قارن الأولوية كنص بدل الرقم. فحص ترتيب العرض والمصدر لازم يرفض التغيير غير المطابق للعقد؛ عدد الصفوف وحده لا يكفي.</p>
+    <p class="mt-2 leading-7"><strong>طبّق على مشروعك:</strong> اشتق قائمة العرض من state بدون تعديلها، وحدّد طريقة الترتيب والتعادل حسب قرار المنتج. افحص في مكوّنك الفعلي أن العرض الآخر بقي بترتيبه، والاختيار يظل مرتبطًا بالمعرّف. وثّق المتوقع والمرصود في <bdi dir="ltr"><code>docs/REACT_ARCHITECTURE.md</code></bdi>. لم يُنفّذ React render أو API أو قاعدة بيانات فعلية، ولا فحص أداء.</p>
+    <a href="#react-nested-state-proof" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold underline underline-offset-4">راجع حدود النسخ السطحي للكائنات</a>
+    <!-- reader-example-return:react-sort-snapshot-proof -->
+  </section>
+
   <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="react-derived-selection-proof">
     <h4 id="react-derived-selection-proof" class="text-lg font-black">مثال React: بقيت البطاقة نفسها بالمعرّف، بس ليش بياناتها قديمة؟</h4>
     <p class="mt-2 leading-7">في قائمة تدريبية فيها كاميرا A بكمية 2 وحامل B بكمية 3، اختَر A. لو خزّنت كائنها عند الاختيار في state، ثم وصلت قائمة جديدة فيها نفس المعرّف بكمية صفر، فالكائن المخزن لا يتجدد تلقائيًا. المشكلة ليست في key أو تعديل كائن قديم، بل في وجود نسختين من بيانات القراءة يمكن أن تتعارضا.</p>
