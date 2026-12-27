@@ -1,5 +1,6 @@
 'use client';
 
+import { useWorkspace } from '@/src/lib/workspace/useWorkspace';
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
 import { ArrowLeft, FolderOpen, Rocket } from 'lucide-react';
@@ -27,7 +28,9 @@ function useProjectStep(){
 }
 
 export function ProjectAction({dashboard=false}: {dashboard?:boolean}){
-  const count = useProjectStep();
+  const {active} = useWorkspace();
+  const legacy = useProjectStep();
+  const count = active?.launch.results.length ?? legacy;
   const stage = launchSteps('undecided')[count ?? 0];
   const title = count === null ? 'ابدأ مشروعك' : stage ? 'كمّل مشروعك' : 'اعرض ملخّصك';
   if (!dashboard) return <Link href="/prompts/launch" className="studio-button">
