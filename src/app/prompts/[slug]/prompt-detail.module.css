@@ -1,0 +1,22 @@
+/* Long button labels, file names and prompt text should reflow before the
+   editor's rounded clipping surface can hide their contents. */
+.page { min-width: 0; overflow-wrap: anywhere; }
+.page :is(bdi, :global(.break-words)) { overflow-wrap: anywhere; }
+.page :global(.grid) > * { min-width: 0; }
+.page :global(.flex) > :is(div, section, ul, span, p) { min-width: 0; max-width: 100%; }
+.page :is(a, button, input, textarea, pre) { max-width: 100%; }
+.page :global(#prompt-text-tools) input { min-height: 44px; }
+.page :is(a, button):is(:global(.inline-flex), :global(.flex)) { min-width: 0; flex-wrap: wrap; }
+.page :is(a, button) > :is(span, bdi) { min-width: 0; }
+
+@media (max-width: 639.98px) {
+  .page { padding-inline: min(1rem, 5vw); }
+  .page :global(.p-6) { padding-inline: min(1.5rem, 6%); }
+  .page :global(.p-5) { padding-inline: min(1.25rem, 6%); }
+  .page :global(.p-4), .page :global(.px-4) { padding-inline: min(1rem, 6%); }
+  .page :global(.p-3\.5) { padding-inline: min(.875rem, 6%); }
+  .page :global(.p-3), .page :global(.px-3) { padding-inline: min(.75rem, 6%); }
+  .page :global(.p-2), .page :global(.px-2) { padding-inline: min(.5rem, 6%); }
+  .page :global(.grid) { grid-template-columns: minmax(0, 1fr); }
+  .page :global(#prompt-text-tools) :global(.flex) { flex-wrap: wrap; }
+}

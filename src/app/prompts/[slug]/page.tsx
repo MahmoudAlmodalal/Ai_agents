@@ -1,3 +1,4 @@
+import styles from './prompt-detail.module.css';
 import { promptFileRowAnchor } from '@/src/lib/topicPromptRelations';
 import { promptInputDestination } from '@/src/data/promptInputRoutes';
 import { promptOutputDestination } from '@/src/data/promptOutputRoutes';
@@ -93,7 +94,7 @@ export default async function PromptDetailPage({ params }: { params: Promise<{ s
   const next = buildIndex >= 0 ? PROMPT_BUILD_STEPS[buildIndex + 1] : PROMPT_LIBRARY[index + 1];
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8" dir="rtl">
+    <div className={`${styles.page} mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8`} dir="rtl">
       <Link href="/prompts" className="mb-6 inline-flex min-h-[44px] items-center gap-2 rounded-lg text-sm font-bold text-[var(--primary)] hover:text-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">
         <ArrowRight className="h-4 w-4" aria-hidden="true" /> العودة إلى مكتبة البرومبتات
       </Link>
