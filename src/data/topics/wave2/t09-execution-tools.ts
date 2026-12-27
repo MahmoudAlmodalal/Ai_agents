@@ -2152,6 +2152,117 @@ for name, rows, expected in cases:
     <!-- reader-example-return:mcp-trace-scope-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="mcp-tool-binding-proof">
+    <h4 id="mcp-tool-binding-proof" class="text-lg font-black">مختبر MCP: نفس اسم الأداة، هل تعني نفس التفويض؟</h4>
+    <p class="mt-2 leading-7">في مضيف تدريبي، خادمان اصطناعيان يعلنان نفس الاسم <bdi dir="ltr"><code>set_review_state</code></bdi> ونفس مخطط المدخلات. المستخدم وافق على خطة تغيير شاشة A في الاتصال design-A / run-1، لا في design-B الذي يملك الاسم نفسه. اختيار أول أداة حسب الاسم قد يوجّه الخطة إلى اتصال مختلف. كذلك قد يعاد الاتصال أو تتغير مواصفات الأداة بعد المراجعة، حتى لو ظل اسمها نفسه والمدخلان نفسيهما.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2">
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>توقّع الاتجاه الخاطئ</strong><p class="mt-1 text-sm leading-7">قائمة المضيف في هذا المثال تبدأ بـ design-B. البحث باسم الأداة وحده يختار B. لا تنقل قرار المستخدم إلى B بسبب تطابق الاسم أو المخطط.</p></div>
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>مرجع المراجعة مستقل</strong><p class="mt-1 text-sm leading-7">نربط القرار بمفتاح الاتصال والتشغيل واسم الأداة وبصمة الوصف الفعلي والمعاملات الدقيقة. عند تغير وصف الأداة أو مخططها، أو انتهاء سياق الاتصال، نعيد المراجعة بدل استخدام الموافقة القديمة.</p></div>
+    </div>
+    <p class="mt-3 leading-7">انسخ إلى <bdi dir="ltr"><code>mcp_tool_binding_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python mcp_tool_binding_lab.py</code></bdi> (Python 3.11+ دون <bdi dir="ltr">-O</bdi>). كل القوائم والاتصالات والموافقات مصطنعة في ذاكرة البرنامج. البصمة من الوصف الذي سجّله المضيف في العينة، وليست حقلًا إلزاميًا في MCP أو إثبات هوية أو سلوك الخادم. نختار JSON مرتب المفاتيح لهذا العقد البسيط فقط؛ لا نعرّف تطبيع كل مدخلات MCP. حتى النجاح يعيد خطة محلية دون تنفيذ الأداة أو أي كتابة.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · mcp_tool_binding_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر ربط تفويض أداة MCP">نسخ الكود</button></div>
+      <pre class="code-content"><code>import json
+import hashlib
+
+TOOL = "set_review_state"
+A = ("design-A", TOOL)
+B = ("design-B", TOOL)
+ORIGINAL = {
+    "description": "Change a local review state",
+    "inputSchema": {
+        "type": "object",
+        "properties": {"screen": {"type": "string"}, "state": {"type": "string"}},
+        "required": ["screen", "state"],
+        "additionalProperties": False,
+    },
+}
+CHANGED = {
+    **ORIGINAL,
+    "inputSchema": {
+        **ORIGINAL["inputSchema"],
+        "properties": {
+            **ORIGINAL["inputSchema"]["properties"],
+            "notify": {"type": "boolean"},
+        },
+    },
+}
+ARGS = {"screen": "A", "state": "reviewed"}
+
+def canonical(value):
+    return json.dumps(value, sort_keys=True, separators=(",", ":"))
+
+def digest(descriptor):
+    return hashlib.sha256(canonical(descriptor).encode("utf-8")).hexdigest()
+
+def binding(key, session, descriptor, args):
+    return (key[0], session, key[1], digest(descriptor), canonical(args))
+
+# Trusted fixture of host-observed catalog and connections, not tool replies.
+CATALOG = {B: ORIGINAL, A: ORIGINAL}
+SESSIONS = {"design-A": "run-1", "design-B": "run-1"}
+GRANT = binding(A, SESSIONS["design-A"], ORIGINAL, ARGS)
+
+# Bad lookup: a tool name alone can resolve to the other connection.
+by_name = next(key for key in CATALOG if key[1] == TOOL)
+assert by_name == B
+print("name-only lookup: design-B, not the intended design-A")
+
+def review(key, args, catalog, sessions, approved, enabled):
+    # This is a local planning gate, not a transport or permission implementation.
+    descriptor = catalog.get(key)
+    session = sessions.get(key[0])
+    if descriptor is None or session is None:
+        return ("unavailable", None)
+    if key not in enabled:
+        return ("capability-disabled", None)
+    if approved is None:
+        return ("approval-required", None)
+    actual = binding(key, session, descriptor, args)
+    if actual[:3] != approved[:3]:
+        return ("connection-or-tool-mismatch", None)
+    if actual[3] != approved[3]:
+        return ("descriptor-changed", None)
+    if actual[4] != approved[4]:
+        return ("arguments-changed", None)
+    # A plan only. No dispatch, mutation or execution.
+    return ("planning-match", key)
+
+cases = [
+    ("exact", A, ARGS, CATALOG, SESSIONS, GRANT, {A,B}, ("planning-match",A)),
+    ("other server", B, ARGS, CATALOG, SESSIONS, GRANT, {A,B},
+     ("connection-or-tool-mismatch",None)),
+    ("new connection", A, ARGS, CATALOG, {**SESSIONS,"design-A":"run-2"}, GRANT, {A,B},
+     ("connection-or-tool-mismatch",None)),
+    ("changed descriptor", A, ARGS, {**CATALOG,A:CHANGED}, SESSIONS, GRANT, {A,B},
+     ("descriptor-changed",None)),
+    ("changed arguments", A, {"screen":"B","state":"reviewed"}, CATALOG, SESSIONS, GRANT, {A,B},
+     ("arguments-changed",None)),
+    ("disabled", A, ARGS, CATALOG, SESSIONS, GRANT, {B}, ("capability-disabled",None)),
+    ("missing", A, ARGS, {B:ORIGINAL}, SESSIONS, GRANT, {A,B}, ("unavailable",None)),
+    ("no approval", A, ARGS, CATALOG, SESSIONS, None, {A,B}, ("approval-required",None)),
+    ("same args different order", A, {"state":"reviewed","screen":"A"}, CATALOG, SESSIONS, GRANT,
+     {A,B}, ("planning-match",A)),
+]
+for label, key, args, catalog, sessions, approval, enabled, expected in cases:
+    result = review(key, args, catalog, sessions, approval, enabled)
+    assert result == expected, (label, result)
+    print(f"{label}: {result[0]}; route={result[1]}")
+
+print("Host fixture only; dispatch, MCP, identity and actual permissions NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف متى تبقى الخطة على اتصالها الصحيح</summary>
+      <ul class="mt-2 list-disc ps-5 space-y-2 text-sm leading-7">
+        <li>البحث بالاسم وحده اختار design-B. المطابقة الكاملة تسمح بخطة A فقط، وترفض الخادم الآخر وإعادة الاتصال حتى لو لم تتغير البيانات.</li>
+        <li>في الوصف الجديد أُضيف حقل اختياري notify. لا نثبت ما يفعله الخادم بهذا الحقل ولا نعيد استخدام التفويض القديم لأن نفس الأسماء ما زالت موجودة. تغيير الشاشة من A إلى B يرفض المعاملات أيضًا؛ إعادة ترتيب مفاتيح JSON في العينة وحدها لا تغير الخطة.</li>
+        <li>غياب الأداة أو تعطيل القدرة أو غياب الموافقة يمنع الخطة. لا يعني planning-match أن الأداة نُفّذت أو أن الصلاحية التقنية في خدمة فعلية تحققت.</li>
+      </ul>
+    </details>
+    <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/MCP_CONFIG_REVIEW.md</code></bdi> وثّق مصدر هوية الأداة كما يعرفه المضيف، ونسخة تعريفها ومن وافق على أي فعل وما الذي يبطل الموافقة. البصمة وحدها لا تمنع تبدّل سلوك خادم بنفس الوصف؛ يلزم تحقق فعلي من هوية المصدر وقدراته وحدود الصلاحيات. عند غموض المصدر أو تغيّر النطاق اطلب مراجعة مستقلة بدل استدعاء آخر بالاسم نفسه. هذا نموذج قرار افتراضي لا يختبر بروتوكولًا أو خادمًا أو إذنًا فعليًا. مثال للنسخ فقط، لا تنزيل مستقل. <a href="#mcp-result-authority-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع لماذا رد الأداة لا يمنح التفويض</a>.</p>
+    <!-- reader-example-return:mcp-tool-binding-proof -->
+  </section>
+
   <!-- 4. Security & Configuration -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. أمان التكوين وحماية الأسرار في MCP</h3>
