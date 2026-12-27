@@ -18,6 +18,7 @@ export const SQLITE_PRACTICE_CANDIDATES=[
   {slug:'database-performance-engineering',anchor:'db-null-exclusion-proof',filename:'null_exclusion_lab.py',runtime:memory,question:'لماذا قد يرجع NOT IN قائمة فارغة عند وجود مرجع NULL؟',limit:'قواعد تدريب جديدة لكل حالة؛ يقارن الاستبعاد ومعرّفات النتيجة، لا سياسة توفر فعلية.'},
   {slug:'database-performance-engineering',anchor:'db-left-join-filter-proof',filename:'outer_join_lab.py',runtime:memory,question:'لماذا تختفي الصفوف بلا طلب مطابق رغم LEFT JOIN؟',limit:'ست قراءات لصفوف اصطناعية وأعداد حسب المعرّف؛ لا اختبار PostgreSQL أو سرعة.'},
   {slug:'database-performance-engineering',anchor:'db-literal-like-proof',filename:'literal_search_lab.py',runtime:memory,question:'هل تمرير كلمة البحث كمعامل يجعل % و_ أحرفًا حرفية؟',limit:'بحث LIKE وهروب الرموز في بيانات محلية؛ لا API أو لغة بحث مشروعك.'},
+  {slug:'database-performance-engineering',anchor:'db-latest-reading-proof',filename:'latest_reading_lab.py',runtime:'Python 3.11+ · SQLite ≥3.25 :memory:',question:'هل آخر معرّف أو أكبر وقت يحددان أحدث حالة لكل معدّة؟',limit:'تسلسل قراءات اصطناعية، تعادل وتأخر وغياب؛ لا رصد فعلي أو توفر أو أداء.'},
 ] as const;
 
 export function sqlitePracticeExamples(topics:readonly ExampleDirectoryTopic[]){

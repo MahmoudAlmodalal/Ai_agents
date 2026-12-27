@@ -48,6 +48,7 @@ export const TOPIC_DRAFTS_GROUP_B_16: Record<string, TopicDraft> = {
       { id: 'example', heading: 'مثال محلول: فلترة حسب الحالة', body: 'افحص استعلام status وcreated_at. قد يفيد index مركب إذا وافق pattern الفلترة والترتيب، لكنه يزيد مساحة وكلفة الكتابة. لا تضفه لمجرد ظهور العمود في WHERE. قبل مقارنة السرعة، افحص معرّفات النتائج على حالات NULL والصفوف غير المرتبطة؛ NOT IN قد يرجع نتيجة فارغة بسبب قيمة مجهولة لا بسبب تطابق قاعدة العمل.' },
       { id: 'date-range-index', heading: 'صحة النتيجة قبل تحسين فلترة الوقت', body: 'مختبر خطة نطاق التاريخ يقارن date(column) مع نطاق نصف مفتوح على نفس فهرس SQLite: نص UTC ثابت العرض يعيد نفس 24 معرفًا، SCAN مقابل SEARCH. الحد الأعلى الشامل يضيف منتصف اليوم التالي، وإزاحتان مختلطتان تعطيان عدد 25 في كل استعلام مع معرف مختلف. بعد تحويل النصين ذوي المعنى المعلوم يعيد الاستعلامان نفس 25 معرفًا. لا يثبت ذلك سرعة أو خطة PostgreSQL أو صحة ترحيل بيانات مشروع.' },
       { id: 'literal-search', heading: 'ثبّت معنى رموز البحث قبل قياسه', body: 'في SQLite تدريبية مع تمرير النمط كمعامل في الطريقتين، LIKE يفسر % و_ كرموز نمط حتى مع ربط المعامل. المثال يفترض بحث جزء من الاسم مع معاملة هذه الرموز حرفيًا؛ يهرب حرف ESCAPE نفسه أولًا ثم الرموز، ويضيف % المقصودة حول النص بعد ذلك. افحص المعرّفات الفعلية والمتوقعة، وحالات الاسم NULL والبحث الفارغ والأحرف المختلطة. هذا لا يثبت أداءً أو سياسة أحرف ولغات أو PostgreSQL أو صلاحيات وأمان التطبيق. لا تجمع p95 بالمتوسط البسيط أو المرجّح؛ المجموعتان قد تتطابقان في عدد المحاولات وp95 مع اختلاف مئين العينات المجمعة. وثّق طريقة القياس والمدة الأصلية والتغطية أو سجّل المئين الكلي غير مؤكّد.' },
+      { id: 'latest-reading', heading: 'اختيار السجل الأحدث قبل فلترة الحالة', body: 'مختبر أحدث قراءة: MAX لوقت الرصد مع الربط قد يكرر المعدّة عند تعادل الوقت، وMAX لمعرّف الوصول قد يعيد قراءة أقدم وصلت متأخرة رغم صحة العدد. ROW_NUMBER لكل معدّة ووقت الرصد ثم معرّف الوصول وفق عقد تدريبي يختار القراءة 3، ويحفظ C بلا قراءة. فلترة AVAILABLE قبل الرتبة تعيد حالة تاريخية؛ بعد الرتبة تظهر B فقط. اختبر قراءة قديمة متأخرة وأخرى أحدث وتوثيق سياسة التعادل والغياب والحداثة. لا يثبت هذا التوفر الفعلي أو الأداء أو PostgreSQL أو API.' },
       { id: 'exercise', heading: 'برومبت مقارنة', body: 'برومبت: «اجمع query والخطة والحجم من test، اقترح تغييراً واحداً وقارن قبل/بعد. لا تنفذ كتابة ولا تعلن تحسناً من الخطة وحدها». سلّم القياس إلى قرار Redis.' },
     ],
     practicalSteps: [
@@ -140,7 +141,7 @@ export const LEARNING_CONTENT_GROUP_B_16: Record<string, TopicLearningContent> =
 // Review evidence is part of the saved content snapshot; refresh older offline copies.
 for (const content of Object.values(LEARNING_CONTENT_GROUP_B_16)) content.contentVersion = 2;
 // Topic 47 includes a new N+1 worked example in the saved lesson.
-LEARNING_CONTENT_GROUP_B_16['database-performance-engineering'].contentVersion = 11;
+LEARNING_CONTENT_GROUP_B_16['database-performance-engineering'].contentVersion = 12;
 // Topic 48's saved lesson adds a stale-cache timeline.
 LEARNING_CONTENT_GROUP_B_16['redis-optional-infrastructure'].contentVersion = 7;
 // Topic 49 includes keyboard defect evidence and a worked example for a filtered-out test.

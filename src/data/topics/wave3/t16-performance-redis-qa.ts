@@ -695,6 +695,112 @@ with closing(sqlite3.connect(":memory:")) as db:
     <!-- reader-example-return:db-literal-like-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="db-latest-reading-proof">
+    <h4 id="db-latest-reading-proof" class="text-lg font-black">مختبر التقرير: عندي تاريخ آخر قراءة، ليش حالة المعدّة غلط؟</h4>
+    <p class="mt-2 leading-7">في تقرير تدريبي مستقل نريد أحدث حالة مرصودة لكل معدّة، لا آخر مرة كانت حالتها AVAILABLE. افترض أن القراءات لها وقت رقمي تمثيلي <bdi dir="ltr"><code>observed_tick</code></bdi> معلوم ومعرّف وصول <bdi dir="ltr"><code>seq</code></bdi> فريد متزايد. قررنا في هذا العقد أن نرتب حسب وقت الرصد أولًا، وعند التعادل حسب معرّف الوصول الأكبر. قد تصل قراءة قديمة متأخرة بمعرّف أكبر؛ لذلك لا نستخدم أكبر معرّف وحده. هذه سياسة تدريبية وليست تعريفًا معتمدًا لتوفر BorrowHub.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2">
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>المعدّة A</strong><p class="mt-1 text-sm leading-7">أربع قراءات: 1 عند 10، و2 و3 عند 20 بحالتين مختلفتين، ثم 4 عند 15 وصلت متأخرة. أي معرف يمثّل الحالة الأحدث حسب العقد؟</p></div>
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>المعدّتان B وC</strong><p class="mt-1 text-sm leading-7">B لها قراءة واحدة بحالة AVAILABLE. C بلا قراءة، فلا يجوز اعتبارها متاحة أو إخفاؤها من التقرير. نُبقي غياب القراءة واضحًا.</p></div>
+    </div>
+    <p class="mt-3 leading-7">انسخ إلى <bdi dir="ltr"><code>latest_reading_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python latest_reading_lab.py</code></bdi> (Python 3.11+ دون <bdi dir="ltr">-O</bdi> ومكتبة SQLite تدعم window functions منذ 3.25). قاعدة جديدة بالذاكرة فقط، دون ملفات مشروعك أو اتصال خارجي. نقارن ربط أكبر وقت، وأكبر معرّف، والترتيب داخل مجموعة كل معدّة بـ <bdi dir="ltr"><code>ROW_NUMBER()</code></bdi> ثم اختيار الرتبة الأولى.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / SQLite · latest_reading_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر أحدث قراءة">نسخ الكود</button></div>
+      <pre class="code-content"><code>import sqlite3
+from contextlib import closing
+
+with closing(sqlite3.connect(":memory:")) as db:
+    db.executescript("""
+      PRAGMA foreign_keys = ON;
+      CREATE TABLE equipment (id TEXT PRIMARY KEY NOT NULL);
+      CREATE TABLE reading (
+        seq INTEGER PRIMARY KEY,
+        equipment_id TEXT NOT NULL REFERENCES equipment(id),
+        observed_tick INTEGER NOT NULL,
+        status TEXT NOT NULL CHECK(status IN ('AVAILABLE','MAINTENANCE'))
+      );
+      INSERT INTO equipment VALUES ('A'),('B'),('C');
+      INSERT INTO reading VALUES
+        (1,'A',10,'AVAILABLE'),(2,'A',20,'AVAILABLE'),
+        (3,'A',20,'MAINTENANCE'),(4,'A',15,'AVAILABLE'),
+        (5,'B',21,'AVAILABLE');
+    """)
+    by_time = db.execute("""
+      SELECT e.id,r.seq,r.observed_tick,r.status
+      FROM equipment e LEFT JOIN reading r ON r.equipment_id=e.id
+        AND r.observed_tick=(
+          SELECT MAX(observed_tick) FROM reading WHERE equipment_id=e.id
+        )
+      ORDER BY e.id,r.seq
+    """).fetchall()
+    assert by_time == [
+        ('A',2,20,'AVAILABLE'),('A',3,20,'MAINTENANCE'),
+        ('B',5,21,'AVAILABLE'),('C',None,None,None)
+    ], ("time ties", by_time)
+    print("MAX time: A appears twice; C has no reading")
+
+    by_arrival = db.execute("""
+      SELECT e.id,r.seq,r.observed_tick,r.status
+      FROM equipment e LEFT JOIN reading r ON r.equipment_id=e.id
+        AND r.seq=(SELECT MAX(seq) FROM reading WHERE equipment_id=e.id)
+      ORDER BY e.id
+    """).fetchall()
+    assert by_arrival == [
+        ('A',4,15,'AVAILABLE'),('B',5,21,'AVAILABLE'),('C',None,None,None)
+    ], ("arrival", by_arrival)
+    print("MAX seq: 3 rows, but A is the older tick 15")
+
+    def latest(available_history_only=False):
+        # Fixed SQL alternatives for the experiment, not user input.
+        before_rank = "WHERE status='AVAILABLE'" if available_history_only else ""
+        return db.execute("""
+          WITH ranked AS (
+            SELECT *, ROW_NUMBER() OVER (
+              PARTITION BY equipment_id
+              ORDER BY observed_tick DESC, seq DESC
+            ) AS rn FROM reading
+        """ + before_rank + """
+          )
+          SELECT e.id,r.seq,r.observed_tick,r.status
+          FROM equipment e LEFT JOIN ranked r
+            ON r.equipment_id=e.id AND r.rn=1
+          ORDER BY e.id
+        """).fetchall()
+
+    expected = [
+        ('A',3,20,'MAINTENANCE'),('B',5,21,'AVAILABLE'),('C',None,None,None)
+    ]
+    assert latest() == expected, ("latest", latest())
+    print("rank then select: A=3 MAINTENANCE; B=5 AVAILABLE; C=UNKNOWN")
+    historical = latest(available_history_only=True)
+    assert historical == [
+        ('A',2,20,'AVAILABLE'),('B',5,21,'AVAILABLE'),('C',None,None,None)
+    ], ("historical", historical)
+    assert [r[0] for r in latest() if r[3]=='AVAILABLE'] == ['B']
+    print("filter before rank: A falsely appears available; after rank: B only")
+
+    db.execute("INSERT INTO reading VALUES (6,'A',19,'AVAILABLE')")
+    assert latest() == expected, ("late observation", latest())
+    print("late tick 19: A still reading 3")
+    db.execute("INSERT INTO reading VALUES (7,'A',22,'AVAILABLE')")
+    assert latest() == [
+        ('A',7,22,'AVAILABLE'),('B',5,21,'AVAILABLE'),('C',None,None,None)
+    ], ("newer observation", latest())
+    print("new tick 22: A now reading 7")
+    print("SQLite fixture only; performance, real status and API NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتيجة كل استعلام ولماذا ترتيب العمليات مهم</summary>
+      <ul class="mt-2 list-disc space-y-2 ps-5 leading-7">
+        <li>أكبر وقت مع الربط أعاد أربع صفوف لثلاث معدات؛ A لها قراءتان بنفس الوقت. أكبر معرّف أعاد ثلاثة صفوف، لكنه اختار القراءة القديمة 4 للمعدّة A. عدد الصفوف وحده لم يكشف الخطأ.</li>
+        <li>الترتيب داخل كل معدّة حسب الوقت ثم المعرّف أعاد 3 و5 وغياب قراءة C. لو اخترنا AVAILABLE قبل ترتيب الصفوف فسوف نرى آخر قراءة متاحة تاريخيًا، لا حالة القراءة الأحدث. فلتر الحالة بعد اختيار أحدث سجل إذا كان ذلك معنى التقرير.</li>
+        <li>القراءة 6 وصلت متأخرة عند 19 فلم تغيّر أحدث قراءة مرصودة، أما 7 عند 22 فغيّرتها. غياب أي قراءة لـ C يبقى NULL في الاستعلام ويظهر Unknown وفق العقد؛ لا يصبح صفرًا أو حالة متاحة.</li>
+      </ul>
+      <p class="mt-2 leading-7">كسر التعادل بمعرّف الوصول اختيار صريح لهذا العقد، وليس إثبات أن المعرّف يدل على وقت حقيقي. في مشروعك قد تكون سياسة التعادل رفض القراءات المتضاربة أو طلب قرار مشرف. وقد تصبح أحدث قراءة قديمة جدًا بالنسبة للوقت الحالي؛ حداثة القراءة وصلاحية الحالة تحتاج شروطًا إضافية.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/DATABASE_PERFORMANCE_REPORT.md</code></bdi> وثّق معنى وقت الرصد ووقت الوصول، قاعدة التعادل والفقد، شرط حداثة القراءة، ومعرّفات الصفوف المتوقعة قبل قياس الاستعلام. اختبر الإدخال المتأخر والتعادل والغياب والفلترة معًا. لا تعتبر حالة القراءة دليلًا على إمكانية الاستعارة أو على سرعة الاستعلام. هذه تجربة SQLite اصطناعية متسلسلة، لا أداء أو PostgreSQL أو API أو قاعدة فعلية. مثال للنسخ وليس ملف تنزيل مستقلًا. <a href="#db-left-join-filter-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع موضع شرط الربط الخارجي</a>.</p>
+    <!-- reader-example-return:db-latest-reading-proof -->
+  </section>
+
   <div class="content-block mt-8">
     <h3>4. افحص التزامن فقط عندما يظهر الاختناق تحت حمل ممثل</h3>
     <p>ارفع عدد الطلبات المتزامنة تدريجيًا حتى الحمل المتوقع الموثق، وراقب p95 ومعدل الأخطاء وانتظار حوض الاتصالات واستهلاك قاعدة البيانات والانتظار على الأقفال. زيادة الاتصالات لا تصلح تلقائيًا بطء SQL، وقد تزيد ضغط قاعدة البيانات. إذا لم يظهر اختناق قابل للتكرار عند الحمل المتوقع، سجّل القياس واترك الإعداد كما هو.</p>
