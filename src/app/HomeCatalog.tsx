@@ -52,6 +52,10 @@ import { LearnerProgressBar } from '@/src/components/LearnerProgressBar.tsx';
 import { isTopicSearchFragment, readTopicSearchFragment } from '@/src/lib/topicSearchLink';
 import { TopicSearchShare } from '@/src/components/TopicSearchShare';
 import { READER_ANCHORS } from '@/src/lib/readerAnchors';
+import { normalizePastedFilename } from '@/src/utils/searchUtils';
+import { isExampleCodeReference, isPartialExampleCodeReference } from '@/src/lib/exampleCodeFilename';
+import { findTrainingCodeReferences, type TrainingCodeReference } from '@/src/lib/trainingFileSearch';
+import { useCourseCodeReferences } from '@/src/lib/useCourseCodeReferences';
 
 import { createLocalNavigationReturn, internalSameTabLink, restoreResultFocus } from '@/src/lib/localNavigationReturn';
 
@@ -355,13 +359,36 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
   const productionLecture = showFavoritesOnly ? undefined : requestedProductionLecture;
   const outsideFavoritesLecture = showFavoritesOnly ? requestedProductionLecture : undefined;
   const hasTextSearch = hasSearchQuery && requestedLesson === null && requestedLabNumber === null && requestedAddress === null && !requestedProductionLecture && !requestedLabFile && !requestedDiagramFile && !requestedExampleFile && !blankResource;
+  const projectFilename = hasTextSearch ? projectOutputName(searchQuery) : null;
+  const matchingOutputChoices = React.useMemo(() => matchCatalogOutputShortcuts(projectFilename, TOPICS), [TOPICS, projectFilename]);
+  const matchingOutputs = React.useMemo(() => new Map(matchingOutputChoices.map(({topic,outputs})=>[topic.id,outputs])), [matchingOutputChoices]);
+  const candidateCodeName=normalizePastedFilename(searchQuery);
+  const codeIndexNeeded=Boolean(hasTextSearch && !matchingOutputs.size && candidateCodeName &&
+    (isExampleCodeReference(candidateCodeName)||(isPartialExampleCodeReference(candidateCodeName)&&/[_\-.]/.test(candidateCodeName))));
+  const {state:codeIndex,retry:retryCodeIndex}=useCourseCodeReferences(codeIndexNeeded);
+  const codePending=codeIndexNeeded && codeIndex.status!=='ready' && codeIndex.status!=='error';
+  const codeLookup=React.useMemo(()=>codeIndexNeeded&&codeIndex.status==='ready'
+    ?findTrainingCodeReferences(searchQuery,codeIndex.entries):[],[codeIndexNeeded,codeIndex,searchQuery]);
+  const matchingCode=React.useMemo(()=>{
+    const result=new Map<string,TrainingCodeReference[]>();
+    for(const reference of codeLookup){
+      const slug=reference.href.slice('/learn/'.length).split('#')[0];
+      const group=result.get(slug)??[];
+      group.push(reference);result.set(slug,group);
+    }
+    return result;
+  },[codeLookup]);
+  // Exact or partial source matches need no authored-body search. If the
+  // public index cannot be loaded, fall back to ordinary text results and
+  // mark the code lookup unconfirmed rather than claiming a missing example.
+  const needsFullTextSearch=hasTextSearch&&!codePending&&!matchingCode.size;
   // Load full authored search text only for textual queries. Number/lecture/lab
   // lookups and reading aloud remain available without this deferred chunk.
   const [fullSearch, setFullSearch] = React.useState<FullSearchState>({ status: 'idle' });
   const [searchAttempt, retrySearch] = React.useState(0);
   const loadedIndex = React.useRef<{ topics: typeof TOPICS; index: SearchIndex } | null>(null);
   React.useEffect(() => {
-    if (!hasTextSearch || loadedIndex.current?.topics === TOPICS) return;
+    if (!needsFullTextSearch || loadedIndex.current?.topics === TOPICS) return;
     let active = true;
     setFullSearch({ status: 'loading' });
     void import('@/src/lib/homeSearchBodies').then(module => {
@@ -373,14 +400,10 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
       if (active) setFullSearch({ status: 'error' });
     });
     return () => { active = false; };
-  }, [hasTextSearch, searchAttempt, TOPICS]);
-  const searchIncomplete = hasTextSearch && (fullSearch.status !== 'ready' || loadedIndex.current?.topics !== TOPICS);
-  const metadataShortcut = searchIncomplete && fullSearch.status === 'error' ? matchCatalogMetadataShortcut(searchQuery, TOPICS) : null;
-  const searchableTopics = hasTextSearch && !searchIncomplete && fullSearch.status === 'ready' ? fullSearch.index : null;
-
-  const projectFilename = hasTextSearch ? projectOutputName(searchQuery) : null;
-  const matchingOutputChoices = React.useMemo(() => matchCatalogOutputShortcuts(projectFilename, TOPICS), [TOPICS, projectFilename]);
-  const matchingOutputs = React.useMemo(() => new Map(matchingOutputChoices.map(({topic,outputs})=>[topic.id,outputs])), [matchingOutputChoices]);
+  }, [needsFullTextSearch, searchAttempt, TOPICS]);
+  const searchIncomplete = codePending || (needsFullTextSearch && (fullSearch.status !== 'ready' || loadedIndex.current?.topics !== TOPICS));
+  const metadataShortcut = searchIncomplete && !codePending && fullSearch.status === 'error' ? matchCatalogMetadataShortcut(searchQuery, TOPICS) : null;
+  const searchableTopics = needsFullTextSearch && !searchIncomplete && fullSearch.status === 'ready' ? fullSearch.index : null;
 
 
   const searchMatches = React.useMemo(() => {
@@ -392,6 +415,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
       if (requestedLabFile) return topic.id === requestedLabFile.id;
       if (requestedDiagramFile) return topic.id === requestedDiagramFile.topic.id;
       if (requestedExampleFile) return topic.id === requestedExampleFile.topic.id;
+      if (matchingCode.size) return matchingCode.has(topic.slug);
       if (requestedLabNumber !== null) return Boolean(topic.localLabAnchor || topic.diagramSourceAnchor) && normalizeTopicNumber(topic.number) === requestedLabNumber;
       const searchFields = searchableTopics?.get(topic.id);
       return matchingOutputs.has(topic.id) || !searchFields || matchesQuery(searchFields);
@@ -399,7 +423,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
     const ranked = hasTextSearch ? prioritizeExactTopicMatches(searchQuery, matches) : matches;
     if (!matchingOutputs.size) return ranked;
     return [...ranked.filter(topic => matchingOutputs.has(topic.id)), ...ranked.filter(topic => !matchingOutputs.has(topic.id))];
-  }, [hasTextSearch, searchIncomplete, searchQuery, searchableTopics, requestedLesson, requestedAddress, requestedLabNumber, requestedLabFile, requestedDiagramFile, requestedExampleFile, requestedProductionLecture, blankResource, matchingOutputs, TOPICS]);
+  }, [hasTextSearch, searchIncomplete, searchQuery, searchableTopics, requestedLesson, requestedAddress, requestedLabNumber, requestedLabFile, requestedDiagramFile, requestedExampleFile, requestedProductionLecture, blankResource, matchingOutputs, matchingCode, TOPICS]);
 
   const searchScopedTopics = React.useMemo(() => showFavoritesOnly
     ? searchMatches.filter(topic => bookmarks.includes(topic.slug) || bookmarks.includes(topic.id))
@@ -429,7 +453,8 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
   const outputTopic = matchingOutputs.size > 0 && !visibleOutputMatch
     ? exactCandidates.find(topic => matchingOutputs.has(topic.id))
     : undefined;
-  const preferredTopic = exactTopic ?? outputTopic;
+  const codeTopic=matchingCode.size&&!filteredTopics.some(topic=>matchingCode.has(topic.slug))?exactCandidates.find(topic=>matchingCode.has(topic.slug)):undefined;
+  const preferredTopic = exactTopic ?? outputTopic ?? codeTopic;
   const hiddenExactTopic = preferredTopic && filteredTopics.length > 0 && !filteredTopics.includes(preferredTopic) ? preferredTopic : undefined;
   const hiddenOutput = hiddenExactTopic && matchingOutputs.get(hiddenExactTopic.id);
   const exactBlockedByCategory = hiddenExactTopic && selectedCategory !== 'all' && hiddenExactTopic.category !== selectedCategory;
@@ -526,7 +551,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
   }, []);
 
   React.useEffect(() => {
-    if (!returnTarget || (searchIncomplete && fullSearch.status !== 'error') || (showFavoritesOnly && storageStatus === 'loading')) return;
+    if (!returnTarget || (searchIncomplete && (codePending || fullSearch.status !== 'error')) || (showFavoritesOnly && storageStatus === 'loading')) return;
     const frame = window.requestAnimationFrame(() => {
       const grid = topicGrid.current;
       const links = [grid, emptyCatalogResults.current, fullSearchFallback.current].flatMap(region =>
@@ -544,7 +569,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
       setReturnTarget(null);
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [returnTarget, visibleTopics, requestedProductionLecture, blankResource, showFavoritesOnly, storageStatus, searchIncomplete, fullSearch.status]);
+  }, [returnTarget, visibleTopics, requestedProductionLecture, blankResource, showFavoritesOnly, storageStatus, searchIncomplete, fullSearch.status, codePending]);
 
   function rememberCatalogResult(event: React.MouseEvent<HTMLElement>) {
     rememberCatalogTarget(internalSameTabLink(event)?.dataset.catalogResult);
@@ -691,7 +716,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
       return;
     }
     const status = document.getElementById('active-filter-bar');
-    if (searchIncomplete && fullSearch.status !== 'error') {
+    if (searchIncomplete && (codePending || fullSearch.status !== 'error')) {
       if (!pending.waitingAt && status) {
         status.focus({ preventScroll: true });
         revealTopicResults(status);
@@ -704,7 +729,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
     if (!destination) return;
     destination.focus({ preventScroll: true });
     revealTopicResults(destination);
-  }, [gridFocusRequest, searchIncomplete, fullSearch.status]);
+  }, [gridFocusRequest, searchIncomplete, fullSearch.status, codePending]);
 
   const resetFiltersAndFocusResults = (keepFavorites: boolean) => {
     if (keepFavorites) clearTopicFilters();
@@ -1023,7 +1048,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
         onSelectContentType={handleSelectContentType}
         totalTopicsCount={TOPICS.length}
         filteredCount={searchIncomplete ? null : filteredTopics.length}
-        fullSearchPending={searchIncomplete ? (fullSearch.status === 'error' ? 'error' : 'loading') : undefined}
+        fullSearchPending={searchIncomplete ? (!codePending && fullSearch.status === 'error' ? 'error' : 'loading') : undefined}
         productionOutsideFavorites={Boolean(outsideFavoritesLecture)}
         hasSharedResource={Boolean(sharedResource)}
         hasRubricWorksheet={Boolean(rubricResource)}
@@ -1138,7 +1163,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
               )}
               {searchQuery.trim().length > 0 && (
                 <span className="min-w-0 break-all rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-2.5 py-1 font-semibold text-[var(--text-main)]">
-                  {rubricPrintResource ? 'بحث باسم نسخة الطباعة' : rubricResource ? 'بحث باسم ورقة دليل التقييم' : sharedResource ? 'بحث باسم قالب عام' : requestedSupplement ? 'بحث باسم ملف مختبر إضافي' : requestedProductionLecture ? 'بحث برقم محاضرة الإنتاج' : requestedLabFile ? 'بحث باسم ملف التدريب' : requestedDiagramFile ? 'بحث باسم مصدر المخطط' : requestedExampleFile ? 'بحث باسم مصدر مثال إضافي' : requestedLabNumber !== null ? (requestedLabTopic?.diagramSourceAnchor ? 'بحث برقم تمرين المصدر' : 'بحث برقم المختبر') : requestedAddress !== null ? 'بحث برابط درس' : requestedLesson === null ? 'بحث' : 'بحث برقم الدرس'}: &quot;{searchQuery}&quot;
+                  {rubricPrintResource ? 'بحث باسم نسخة الطباعة' : rubricResource ? 'بحث باسم ورقة دليل التقييم' : sharedResource ? 'بحث باسم قالب عام' : requestedSupplement ? 'بحث باسم ملف مختبر إضافي' : requestedProductionLecture ? 'بحث برقم محاضرة الإنتاج' : requestedLabFile ? 'بحث باسم ملف التدريب' : requestedDiagramFile ? 'بحث باسم مصدر المخطط' : requestedExampleFile ? 'بحث باسم مصدر مثال إضافي' : matchingCode.size ? 'بحث باسم كود داخل الشرح' : requestedLabNumber !== null ? (requestedLabTopic?.diagramSourceAnchor ? 'بحث برقم تمرين المصدر' : 'بحث برقم المختبر') : requestedAddress !== null ? 'بحث برابط درس' : requestedLesson === null ? 'بحث' : 'بحث برقم الدرس'}: &quot;{searchQuery}&quot;
                 </span>
               )}
               {showFavoritesOnly && (
@@ -1171,6 +1196,10 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
           className="mb-6"
         />
 
+        {codeIndexNeeded&&codeIndex.status==='error'&&<div className="mb-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-6" role="status">
+          تعذّر تحميل فهرس أسماء الكود. البحث النصي ممكن يلاقي درسًا، لكن نتيجة البحث باسم الكود غير مؤكّدة.
+          <button type="button" onClick={()=>{document.getElementById('active-filter-bar')?.focus({preventScroll:true});retryCodeIndex();}} className="ms-2 min-h-[44px] rounded-lg px-2 font-bold text-[var(--primary)] underline">أعد تحميل فهرس أسماء الكود</button>
+        </div>}
         {/* Dynamic Topic Grid */}
         {hiddenExactTopic && exactBlockingFilters.length > 0 && (
           <aside aria-label="الدرس المطابق مخفي بفلتر" className="mb-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-7 text-[var(--text-main)]">
@@ -1211,10 +1240,10 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
         ) : searchIncomplete ? (
           <section ref={fullSearchFallback} onClickCapture={rememberCatalogResult} aria-labelledby="catalog-full-search-title" className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4">
             <h3 id="catalog-full-search-title" className="font-black text-[var(--text-main)]">
-              {fullSearch.status === 'error' ? 'تعذّر تحميل نصوص البحث الكامل' : 'جارٍ تجهيز نصوص البحث الكامل…'}
+              {codePending ? 'جارٍ تجهيز فهرس أسماء الكود…' : fullSearch.status === 'error' ? 'تعذّر تحميل نصوص البحث الكامل' : 'جارٍ تجهيز نصوص البحث الكامل…'}
             </h3>
             <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">
-              {fullSearch.status === 'error' ? 'ما قدرنا نفحص كل نصوص الدروس. هذا لا يعني أن نتائج البحث صفر.' : 'سنبحث في نصوص الدروس كاملة على هذا الجهاز. عبارة البحث والفلاتر ستبقى كما هي.'}
+              {codePending ? 'نحمّل فهرس الأسماء العامة فقط؛ عبارة البحث تبقى على هذا الجهاز.' : fullSearch.status === 'error' ? 'ما قدرنا نفحص كل نصوص الدروس. هذا لا يعني أن نتائج البحث صفر.' : 'سنبحث في نصوص الدروس كاملة على هذا الجهاز. عبارة البحث والفلاتر ستبقى كما هي.'}
             </p>
             {metadataShortcut && <div className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
               <p className="text-sm leading-7 text-[var(--text-main)]">
@@ -1229,7 +1258,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
                 <span className="min-w-0 [overflow-wrap:anywhere]">{metadataShortcut.outputs.length ? 'شوف مخرجات درس: ' : 'اقرأ الدرس: '}<bdi dir="auto">{metadataShortcut.topic.title}</bdi></span>
               </Link>
             </div>}
-            {fullSearch.status === 'error' && matchingOutputChoices.length > 1 && <div className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
+            {!codePending && fullSearch.status === 'error' && matchingOutputChoices.length > 1 && <div className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
               <p className="text-sm leading-7 text-[var(--text-main)]">لقينا اسم الملف ضمن مخرجات <bdi dir="ltr">{matchingOutputChoices.length}</bdi> موضوعًا في الفهرس. اختَر الدرس اللي تحتاجه، بدل ما نختار واحدًا عنك.</p>
               <p id="catalog-output-choices-scope" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">هذه اختصارات من الفهرس العام، مش نتائج بحث كامل. ممكن تكون خارج الفلاتر أو المفضلة الحالية؛ فتحها لا يغيّرها ولا ينزّل ملفًا. راجع الشروط المرفقة بالمخرجات في الدرس.</p>
               <ul aria-label="مخرجات مطابقة من الفهرس العام" className="mt-2 grid gap-2 sm:grid-cols-2">
@@ -1243,12 +1272,12 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
                 </li>)}
               </ul>
             </div>}
-            {fullSearch.status === 'error' && <button type="button" onClick={() => {
+            {!codePending && fullSearch.status === 'error' && <button type="button" onClick={() => {
               document.getElementById('active-filter-bar')?.focus({ preventScroll: true });
               setFullSearch({ status: 'loading' });
               retrySearch(n => n + 1);
             }} className="mt-2 min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">جرّب تحميل البحث مرة ثانية</button>}
-            {fullSearch.status === 'error' && <div className="flex flex-wrap gap-2">
+            {!codePending && fullSearch.status === 'error' && <div className="flex flex-wrap gap-2">
               {editCatalogSearch()}
               <a href="/learn#learn-stage-index" data-catalog-result="empty:stages" className="mt-2 inline-flex min-h-[44px] items-center rounded-lg px-3 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">تصفّح الدروس حسب المرحلة</a>
             </div>}
@@ -1304,6 +1333,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
                     matchingLabFilename={requestedLabFile?.id === topic.id ? requestedLabFile.labDownloadFilename : undefined}
                     matchingDiagramFile={requestedDiagramFile?.topic.id === topic.id ? requestedDiagramFile.file : undefined}
                     matchingExampleFile={requestedExampleFile?.topic.id === topic.id ? requestedExampleFile.file : undefined}
+                    matchingCodeReferences={matchingCode.get(topic.slug)}
                     onOpenTopic={handleOpenTopic}
                     onListenTopic={(opener) => playTTSForTopic(topic, ttsRate, opener)}
                     isCurrentlySpeaking={ttsStatus === 'playing' && ttsCurrentTopic?.id === topic.id}

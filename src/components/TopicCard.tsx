@@ -6,6 +6,7 @@ import { normalizeArabic, formatReadingTime } from '@/src/utils/searchUtils.ts';
 import { renderBidiWithTechTerms } from '@/src/components/TechTermTooltip.tsx';
 import { BidiText } from '@/src/components/BidiText.tsx';
 import { READER_ANCHORS } from '@/src/lib/readerAnchors';
+import type { TrainingCodeReference } from '@/src/lib/trainingFileSearch';
 
 type CatalogCardTopic = Pick<TopicItem, 'id' | 'slug' | 'title' | 'subtitle' | 'summary' | 'number' | 'stageTag' | 'categoryName' | 'readingTimeMinutes' | 'diagramCount' | 'promptCount' | 'codeSnippetCount' | 'checklistCount'> & { localLabAnchor?: string; diagramSourceAnchor?: string };
 
@@ -16,6 +17,7 @@ interface TopicCardProps {
   matchingLabFilename?: string;
   matchingDiagramFile?: { filename: string; anchor: string };
   matchingExampleFile?: { filename: string; anchor: string };
+  matchingCodeReferences?: readonly TrainingCodeReference[];
   onOpenTopic: (topicId: string, section?: 'diagram', opener?: HTMLElement) => void;
   onListenTopic: (opener: HTMLButtonElement) => void;
   isCurrentlySpeaking: boolean;
@@ -30,6 +32,7 @@ export const TopicCard: React.FC<TopicCardProps> = ({
   matchingLabFilename,
   matchingDiagramFile,
   matchingExampleFile,
+  matchingCodeReferences,
   onOpenTopic,
   onListenTopic,
   isCurrentlySpeaking,
@@ -178,6 +181,18 @@ export const TopicCard: React.FC<TopicCardProps> = ({
           </div>
         )}
 
+        {!!matchingCodeReferences?.length && <div className="mb-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-2 text-xs leading-6">
+          <p id={`catalog-code-match-${topic.slug}`} className="text-[var(--text-muted)]">أسماء مطابقة في رؤوس الكود داخل الشرح؛ للقراءة والنسخ، مش ملفات تنزيل.</p>
+          <ul aria-label="أمثلة الكود المطابقة">
+            {matchingCodeReferences.map(reference=><li key={reference.key} className="min-w-0">
+              <Link href={reference.href} prefetch={false} data-catalog-result={`code:${reference.key}`} aria-describedby={`catalog-code-match-${topic.slug}`}
+                className="flex min-h-[44px] min-w-0 flex-col justify-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                <span className="min-w-0 [overflow-wrap:anywhere]">افتح مثال الكود: {reference.label}</span>
+                <bdi dir="ltr" className="min-w-0 [overflow-wrap:anywhere] font-mono">{reference.filename}</bdi>
+              </Link>
+            </li>)}
+          </ul>
+        </div>}
         {/* Student-facing Badges (Replacing internal editorial state) */}
         <div className="flex flex-wrap items-center gap-1.5 mb-2.5">
           <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
