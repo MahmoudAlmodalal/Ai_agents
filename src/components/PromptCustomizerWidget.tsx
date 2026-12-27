@@ -436,7 +436,7 @@ export function PromptCustomizerWidget() {
                   onClick={() => togglePromptExpand(template.id)}
                 >
                   <div className="flex items-center gap-3">
-                    <span className="flex items-center justify-center w-7 h-7 rounded-full bg-emerald-500/20 text-emerald-400 font-bold text-xs">
+                    <span className="flex shrink-0 items-center justify-center w-7 h-7 rounded-full bg-emerald-500/20 text-emerald-400 font-bold text-xs">
                       {template.number}
                     </span>
                     <div>
