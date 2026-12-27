@@ -39,7 +39,7 @@ const stages = [
   ['التنفيذ والتحقق', 'طبّق على رحلة واحدة في مشروعك. حدّد شو تحققت منه ببيانات تمثيلية وشو تحققت منه بعد الربط الفعلي.', '/learn/full-stack-journey-testing', 'اختبار الرحلة المتكاملة', 'docs/TEST_RESULTS.md'],
 ] as const;
 export default function BorrowHubPage() {
-  return <div className="min-h-screen bg-[var(--bg-body)] px-4 py-10 sm:px-6 lg:px-8" dir="rtl"><div className="mx-auto max-w-6xl">
+  return <div className="borrowhub-surface min-h-screen bg-[var(--bg-body)] px-4 py-10 sm:px-6 lg:px-8" dir="rtl"><div className="mx-auto max-w-6xl">
     <Link href="/" className={`mb-6 ${quickLink}`}>→ الرئيسية</Link>
     <header className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 sm:p-10">
       <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800">مثال تعليمي — ليس مشروعًا إلزاميًا</span>

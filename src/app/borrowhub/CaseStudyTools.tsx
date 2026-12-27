@@ -147,7 +147,7 @@ export default function CaseStudyTools() {
       <p className="mt-3 leading-8 text-[var(--text-muted)]">تسجيل واعتماد الحساب ← تسجيل الدخول ← تصفح المعدات واختيارها ← تقديم الطلب ← مراجعة المسؤول وقبول أو رفض ← تسليم بواسطة المسؤول ← متابعة الإعارة ← تأكيد الإرجاع بواسطة المسؤول.</p>
       <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">مثال محلول: طالبة معتمدة بلا طلبات نشطة تطلب كاميرا واحدة لخمسة أيام وتذكر سبب التصوير. يراجع المسؤول الطلب ثم يسلم الكاميرا فعليًا ويسجل التسليم؛ عند الإرجاع يفحصها ويسجل النتيجة. إذا كانت تالفة يسجل التلف ولا يعيدها إلى المتاح. المخرج المتوقع: طلب موثق وإجراءات المسؤول، لا تأكيد ذاتي من الطالبة.</p>
       {interactive && <button type="button" aria-controls={previewId} aria-expanded={open} aria-disabled={previewState === 'loading' || undefined}
-        onClick={togglePreview} className="mt-4 min-h-11 rounded-xl border border-[var(--border-color)] px-4 py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+        onClick={togglePreview} className="mt-4 min-h-[44px] rounded-xl border border-[var(--border-color)] px-4 py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
         {previewState === 'error' ? 'إعادة محاولة عرض المخطط' : open && svg ? 'إخفاء مخطط الاستعارة' : 'عرض مخطط الاستعارة'}
       </button>}
       <div id={previewId} hidden={!open}>
@@ -162,7 +162,7 @@ export default function CaseStudyTools() {
         <p className="mt-2 text-sm leading-6 text-[var(--text-muted)]">هذا نص المخطط الظاهر هون، مش صورة للمخطط ولا ملف من قائمة مخرجات الحالة غير المرفوعة.</p>
         <a href={sourceDownload(flow)} download="borrowhub-student-flow.mmd" className={`mt-2 ${nativeDownload}`}>نزّل مصدر المخطط <bdi dir="ltr" className="ms-1">.mmd</bdi></a>
       </details>
-      {interactive && <button ref={diagramCopyButton} type="button" aria-disabled={copying || undefined} onClick={() => copy('diagram')} className="mt-3 min-h-11 rounded-xl border border-[var(--border-color)] px-4 py-2 font-bold aria-disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نسخ كود مسار الطالب</button>}
+      {interactive && <button ref={diagramCopyButton} type="button" aria-disabled={copying || undefined} onClick={() => copy('diagram')} className="mt-3 min-h-[44px] rounded-xl border border-[var(--border-color)] px-4 py-2 font-bold aria-disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نسخ كود مسار الطالب</button>}
       <a href="https://mermaid.live" target="_blank" rel="noopener noreferrer" className="mx-3 inline-block py-3 font-bold text-[var(--primary)]">فتح Mermaid Live ↗</a>
       {copyFeedback('diagram')}
     </section>
