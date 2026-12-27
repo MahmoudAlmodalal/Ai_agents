@@ -10,6 +10,7 @@ import {
   emptyLaunch, LAUNCH_KEY, launchPrompt, launchReport, NOTE_LIMIT, PROJECT_LIMIT,
   publicAddress, readLaunch, resumeFrom, type LaunchDraft,
 } from '@/src/lib/launchGuide';
+import { StackAdvisor } from './StackAdvisor';
 import styles from './launch.module.css';
 
 const tracks: Array<[Hosting, string, string]> = [
@@ -167,13 +168,14 @@ export function LaunchGuide() {
               <small>النص يشمل ملخّصاتك السابقة. راجعه قبل النسخ. لا تكتب كلمات مرور أو مفاتيح أو بيانات شخصية.</small>
             </div>
             <p><strong>المطلوب منك · </strong><BidiText text={step.output} /></p>
+            {step.id === 'design' && <StackAdvisor hosting={draft.hosting} onAccept={hosting => update({ ...draft, hosting })} />}
             {step.id === 'design' && <fieldset className={styles.options}>
               <legend>أي طريق يناسب مشروعك؟</legend>
               {tracks.map(([value, title, detail]) => <label key={value}>
                 <input type="radio" name="hosting" checked={draft.hosting === value} onChange={() => update({...draft, hosting:value})} />
                 <span>{title}<small>{detail}</small></span>
               </label>)}
-              <small>إذا لسه محتار، انسخ البرومبت أولًا واسأل المرشد عن الفرق. الاختيار يغيّر خطوات الحفظ والنشر.</small>
+              <small>اختَر المسار بنفسك أو اعتمد الاقتراح أعلاه. يمكنك تغيير الاختيار قبل تأكيد الخطوة.</small>
             </fieldset>}
             {step.id === 'host' && <a className={styles.link} target="_blank" rel="noopener noreferrer"
               href={draft.hosting === 'server' ? 'https://render.com/docs/web-services' : 'https://docs.netlify.com/deploy/create-deploys/'}>

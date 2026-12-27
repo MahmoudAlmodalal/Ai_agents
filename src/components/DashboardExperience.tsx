@@ -553,6 +553,10 @@ export function DashboardExperience({ topics, promptRevision }: { topics: Dashbo
           <p className="inline-flex items-center gap-2 rounded-full bg-[var(--bg-card-subtle)] px-3 py-1 text-xs font-bold text-[var(--primary)]"><BookOpen className="h-4 w-4" aria-hidden="true" /> سجلات هذا المتصفح فقط</p>
           <h1 className="mt-4 text-3xl font-black text-[var(--text-main)] sm:text-5xl">لوحة تعلّمي</h1>
           <ProjectAction dashboard />
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Link href="/plan" prefetch={false} className="inline-flex min-h-11 items-center rounded-xl bg-[var(--primary-light)] px-4 font-bold text-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]">خطة اليوم</Link>
+            <Link href="/projects" prefetch={false} className="inline-flex min-h-11 items-center rounded-xl border border-[var(--border-color)] px-4 font-bold text-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]">مشاريعي</Link>
+          </div>
           <a href="#dashboard-downloads-title" className="studio-last">التنزيل والتصدير ↓</a>
           <p className="mt-4 text-sm leading-8 text-[var(--text-muted)] sm:text-base">فتح الدرس يسجّل زيارة فقط. إرسال فحص المفاهيم يسجّل محاولة، واختيار حكم على تمرين يسجّل تقييمك أنت. هذه سجلات منفصلة على هذا المتصفح، وليست نسبة إكمال للمقرر أو تقييمًا مستقلًا لمشروعك.</p>
           {latestVisitedTopic && <div data-dashboard-reading-entry="" className="mt-4 max-w-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
