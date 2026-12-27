@@ -3,7 +3,7 @@
 import styles from './tools.module.css';
 
 import Link from 'next/link';
-import { CopyTextWithFallback } from '@/src/components/CopyTextWithFallback';
+import { CopyTextDirectoryScope, CopyTextWithFallback } from '@/src/components/CopyTextWithFallback';
 import { useRef, type MouseEventHandler, type RefObject } from 'react';
 import {
   COURSE_TOOL_GUIDE,
@@ -409,7 +409,8 @@ export default function CourseToolsGuide({
         note="بتنتقل لبطاقة الأداة ضمن النتائج الحالية. الرابط ما بيفتح المصدر الخارجي ولا بيغيّر البحث."
         items={filteredTools.map(tool => ({ id: toolCardId(tool.name), name: tool.name }))} />
 
-      {/* قائمة بطاقات الأدوات أو رسالة الفراغ */}
+      {/* Keep the pending copy guard above the changing filtered cards. */}
+      <CopyTextDirectoryScope>
       {filteredTools.length === 0 ? (
         <div
           role="status"
@@ -570,6 +571,7 @@ export default function CourseToolsGuide({
           })}
         </div>
       )}
+      </CopyTextDirectoryScope>
     </section>
   );
 }

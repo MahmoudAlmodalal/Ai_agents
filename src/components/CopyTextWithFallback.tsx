@@ -1,10 +1,31 @@
 'use client';
 
-import { useEffect, useId, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 
 const buttonClass = 'min-h-[44px] rounded-lg border border-emerald-300 bg-white px-3 py-1.5 text-xs font-bold text-emerald-800 transition hover:bg-emerald-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] dark:border-emerald-800 dark:bg-slate-950 dark:text-emerald-300';
 
 const itemLabels = { prompt: 'البرومبت', draft: 'المسودة', fields: 'الحقول المرجعية', command: 'الأمر', code: 'الكود' };
+
+// One pending browser write per directory. A filtered-out card still has a
+// live promise, so the guard belongs above the list, not inside the card.
+const CopyTextScope = createContext<{ busy: boolean; begin: () => boolean; end: () => void } | null>(null);
+
+export function CopyTextDirectoryScope({children}:{children:ReactNode}){
+  const active = useRef(false);
+  const [busy,setBusy] = useState(false);
+  const begin = useCallback(()=>{
+    if(active.current)return false;
+    active.current=true;
+    setBusy(true);
+    return true;
+  },[]);
+  const end = useCallback(()=>{
+    active.current=false;
+    setBusy(false);
+  },[]);
+  return <CopyTextScope.Provider value={{busy,begin,end}}>{children}</CopyTextScope.Provider>;
+}
+
 
 export function CopyTextWithFallback({ text, kind = 'prompt', contextLabel, copyOriginalPrompt = false }: {
   text: string;
@@ -16,6 +37,7 @@ export function CopyTextWithFallback({ text, kind = 'prompt', contextLabel, copy
   const copyLabel = copyOriginalPrompt && kind === 'prompt' ? 'نسخ الأصل' : `نسخ ${item}`;
   const isCommand = kind === 'command';
   const id = useId();
+  const scope = useContext(CopyTextScope);
   const [ready, setReady] = useState(false);
   const [status, setStatus] = useState<'idle' | 'pending' | 'copied' | 'error'>('idle');
   const [manualOpen, setManualOpen] = useState(false);
@@ -26,6 +48,7 @@ export function CopyTextWithFallback({ text, kind = 'prompt', contextLabel, copy
   const revision = useRef(0);
   const writeInFlight = useRef(false);
   const resetTimer = useRef<number | undefined>(undefined);
+  const waitingForOther = !!scope?.busy && status !== 'pending';
 
   useEffect(() => {
     setReady(true);
@@ -57,7 +80,7 @@ export function CopyTextWithFallback({ text, kind = 'prompt', contextLabel, copy
   }
 
   async function copy() {
-    if (!ready || writeInFlight.current) return;
+    if (!ready || writeInFlight.current || (scope && !scope.begin())) return;
     writeInFlight.current = true;
     const attempt = ++revision.current;
     setStatus('pending');
@@ -81,6 +104,7 @@ export function CopyTextWithFallback({ text, kind = 'prompt', contextLabel, copy
       }
     } finally {
       writeInFlight.current = false;
+      scope?.end();
       if (copyButton.current?.isConnected && attempt !== revision.current) setStatus('idle');
     }
   }
@@ -90,11 +114,11 @@ export function CopyTextWithFallback({ text, kind = 'prompt', contextLabel, copy
       <button ref={copyButton} type="button" onClick={copy} onKeyDown={event => {
         // A completed write does not turn key repeat into another copy.
         if (event.key === 'Enter' && event.repeat) event.preventDefault();
-      }} disabled={!ready} aria-disabled={status === 'pending' || undefined} aria-label={contextLabel ? `${copyLabel}: ${contextLabel}` : undefined} className={`${buttonClass} disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-wait`}>
+      }} disabled={!ready} aria-disabled={status === 'pending' || waitingForOther || undefined} aria-describedby={waitingForOther ? id+'-status' : undefined} aria-label={contextLabel ? `${copyLabel}: ${contextLabel}` : undefined} className={`${buttonClass} disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-wait`}>
         {copyLabel}
       </button>
-      <p role="status" className={status !== 'idle' ? 'basis-full text-xs leading-6 text-[var(--text-muted)]' : 'sr-only'}>
-        {status === 'pending' ? 'بانتظار استجابة الحافظة…' : status === 'copied' ? (isCommand ? 'تم نسخ الأمر؛ راجع المصدر الرسمي قبل تشغيله.' : `تم نسخ ${item}.`) : status === 'error' ? (selectionFailed ? 'تعذّر تحديد النص تلقائيًا. حدّده بنفسك داخل الحقل وانسخه.' : 'تعذر النسخ التلقائي. حدّد النص أدناه وانسخه يدويًا.') : ''}
+      <p id={id+'-status'} role={waitingForOther ? undefined : "status"} className={status !== 'idle' || waitingForOther ? 'basis-full text-xs leading-6 text-[var(--text-muted)]' : 'sr-only'}>
+        {status === 'pending' ? 'بانتظار استجابة الحافظة…' : waitingForOther ? 'في عملية نسخ أخرى جارية. انتظر انتهاءها ثم اضغط النسخ من جديد.' : status === 'copied' ? (isCommand ? 'تم نسخ الأمر؛ راجع المصدر الرسمي قبل تشغيله.' : `تم نسخ ${item}.`) : status === 'error' ? (selectionFailed ? 'تعذّر تحديد النص تلقائيًا. حدّده بنفسك داخل الحقل وانسخه.' : 'تعذر النسخ التلقائي. حدّد النص أدناه وانسخه يدويًا.') : ''}
       </p>
       {manualOpen && (
         <div ref={manualPanel} className="min-w-0 basis-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"
