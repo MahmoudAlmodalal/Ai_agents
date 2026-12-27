@@ -2,6 +2,7 @@
 
 import React, { useEffect, useLayoutEffect, useRef, useState, type MouseEventHandler } from 'react';
 import Link from 'next/link';
+import { SavedPractice } from './SavedPractice';
 import {
   Trash2,
   BookOpen,
@@ -810,6 +811,7 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
           </span>
         </div>
       </header>
+      <SavedPractice />
 
       <dialog
         ref={clearDialog}
