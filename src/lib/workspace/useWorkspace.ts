@@ -12,8 +12,10 @@ export function useWorkspace(){
   const [state,set]=useState(initial);
   const load=useCallback(async (enable=false)=>{
     try {
-      if(enable)localStorage.setItem(consentKey,'yes');
-      const persistent=localStorage.getItem(consentKey)==='yes';
+      const requested=enable || localStorage.getItem(consentKey)==='yes';
+      // A tab with in-memory work must not silently switch data sources.
+      const persistent=requested && !await memory.hasSessionRecords();
+      if(enable && persistent)localStorage.setItem(consentKey,'yes');
       let store=memory;
       if(persistent){
         const opened=await (connection??=openStore());
@@ -26,7 +28,7 @@ export function useWorkspace(){
         set({ready:true,store,persistent,active:null,error:'تعذّرت قراءة المشروع النشط. راجع مشاريعي دون استبدال النسخة.'});
         return;
       }
-      set({ready:true,store,persistent,active:current?.value??null,error:''});
+      set({ready:true,store,persistent,active:current?.value??null,error:requested&&!persistent?'توجد بيانات مؤقتة في هذا التبويب. احتفظ بنسخة منها وفعّل الحفظ في تبويب جديد.':''});
     } catch {
       const id=await memory.readMeta<string>('active');
       set({...initial,ready:true,active:id.value?(await memory.get(id.value)).value:null,error:unavailable});

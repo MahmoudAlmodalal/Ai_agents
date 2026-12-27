@@ -132,3 +132,22 @@ test('two tabs import the same original only once and leave malformed text untou
   for(const p of [page,other])await expect(p.getByText('حذف نهائي')).toHaveCount(1);
   expect(await page.evaluate(k=>localStorage.getItem(k),LAUNCH_KEY)).toBe(raw);
 });
+
+test('refresh never rebases a conflicting document onto a newer revision',async({page,context})=>{
+  await start(page);
+  await create(page,'عمل');
+  const requirement=page.getByRole('textbox',{name:'المتطلب',exact:true});
+  await requirement.fill('تعديل أول');
+  const other=await context.newPage();
+  await other.goto('/projects');
+  await other.getByRole('textbox',{name:'المتطلب',exact:true}).fill('تعديل آخر');
+  await other.getByText('حفظ المدخلات والمسودات').click();
+  await expect(other.getByText(/حُفظت المدخلات/)).toBeVisible();
+  await page.getByText('إعادة تحميل القائمة').click();
+  await expect(page.getByText(/تغيّر مصدر الوثائق/)).toBeVisible();
+  await page.getByText('حفظ المدخلات والمسودات').click();
+  await expect(page.getByText('تنزيل المسودة')).toBeVisible();
+  await expect(requirement).toHaveValue('تعديل أول');
+  await other.reload();
+  await expect(other.getByRole('textbox',{name:'المتطلب',exact:true})).toHaveValue('تعديل آخر');
+});

@@ -29,6 +29,10 @@ export class ProjectStore {
   private meta=new Map<string,unknown>();
   private queue: Promise<unknown>=Promise.resolve();
   constructor(private db?:IDBDatabase){}
+  async hasSessionRecords(){
+    await this.queue;
+    return !this.db && (this.projects.size>0 || this.meta.size>0);
+  }
   private run<T>(work:Work<T>):Promise<Result<T>> {
     if (!this.db) {
       const result=this.queue.then(async()=>{
@@ -96,7 +100,7 @@ export class ProjectStore {
       const current:ProjectV1=await a.read('projects',p.id);
       if(current!==undefined && !parseProject(current).ok)return {status:'invalid'};
       if(!current || current.revision!==expectedRevision || await a.read('meta','archived:'+p.id))return {status:'conflict'};
-      const next={...p,createdAt:current.createdAt,updatedAt:new Date().toISOString(),revision:Math.max(expectedRevision,restore?p.revision:0)+1};
+      const next={...p,createdAt:current.createdAt,updatedAt:new Date(Math.max(Date.now(),Date.parse(current.updatedAt))).toISOString(),revision:Math.max(expectedRevision,restore?p.revision:0)+1};
       if(!parseProject(next).ok)return {status:'invalid'};
       a.write('projects',p.id,next);
       if(restore)a.write("meta","active",p.id);

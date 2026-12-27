@@ -38,3 +38,13 @@ test('duplicate imports serialize and preserve valid progress',async()=>{
   }
   assert.equal((await store.list()).value.length,5);
 });
+
+test('a restored project stays writable even if the local clock is behind',async()=>{
+  const store=new ProjectStore();
+  const p=newProject('تجربة','مهمة','static');
+  p.createdAt=p.updatedAt='2050-01-01T00:00:00.000Z';
+  assert.equal(await store.hasSessionRecords(),false);
+  await store.create(p);
+  assert.equal(await store.hasSessionRecords(),true);
+  assert.equal((await store.save(p,1)).value.updatedAt,p.updatedAt);
+});

@@ -5,9 +5,10 @@ import { documentWarnings, generators, requirementFields, runChoices } from '@/s
 import type { ProjectV1 } from '@/src/lib/workspace/schema';
 import styles from './projects.module.css';
 
-type Props = { project: ProjectV1; save: (p: ProjectV1) => Promise<boolean> };
+type Props = { project: ProjectV1; save: (p: ProjectV1, expected?: number) => Promise<boolean> };
 
 export function Documents({ project, save }: Props) {
+  const [base, setBase] = useState<ProjectV1 | null>(null);
   const [inputs, setInputs] = useState<ProjectV1['decisions']>({});
   const [drafts, setDrafts] = useState<ProjectV1['documents']>({});
   const [busy, setBusy] = useState(false);
@@ -15,10 +16,17 @@ export function Documents({ project, save }: Props) {
   const pending = {
     ...project, decisions: { ...project.decisions, ...inputs }, documents: { ...project.documents, ...drafts },
   };
+  // Only merge unrelated changes (for example task moves) into a dirty editor.
+  const overlap = base && (
+    JSON.stringify(base.documents) !== JSON.stringify(project.documents) ||
+    JSON.stringify(base.decisions) !== JSON.stringify(project.decisions) ||
+    base.launch.idea !== project.launch.idea || base.title !== project.title
+  );
   async function submit() {
     setBusy(true);
     try {
-      if (await save(pending)) {
+      if (await save(pending, overlap ? base.revision : project.revision)) {
+        setBase(null);
         setInputs({});
         setDrafts({});
         setNotice('حُفظت المدخلات والمسودات المختارة في المشروع.');
@@ -30,16 +38,17 @@ export function Documents({ project, save }: Props) {
     <section aria-labelledby="documents-title">
       <h2 id="documents-title">وثائقي</h2>
       <p>سجّل قراراتك ثم راجع المسودات. تظهر المعلومات الناقصة بعبارة «غير محدد». لا تدخل أسرارًا أو معلومات شخصية.</p>
+      {overlap && <p role="alert">تغيّر مصدر الوثائق بعد بدء التحرير. احفظ مسودتك كنسخة مستقلة قبل المتابعة.</p>}
       <fieldset disabled={busy}>
         <div className={styles.grid}>
           {Object.entries(requirementFields).map(([key, label]) => <label key={key}>{label}
             <textarea maxLength={2000} dir="auto" rows={2} value={pending.decisions[key] ?? ''}
-              onChange={e => { setInputs({ ...inputs, [key]: e.target.value }); setNotice(''); }}/>
+              onChange={e => { setBase(base ?? project); setInputs({ ...inputs, [key]: e.target.value }); setNotice(''); }}/>
           </label>)}
         </div>
         <label>أمر التشغيل المؤكّد من ملفات المشروع
           <select dir="ltr" value={pending.decisions.run ?? ''}
-            onChange={e => { setInputs({ ...inputs, run: e.target.value }); setNotice(''); }}>
+            onChange={e => { setBase(base ?? project); setInputs({ ...inputs, run: e.target.value }); setNotice(''); }}>
             <option dir="rtl" value="">غير محدد</option>
             {runChoices.map(command => <option key={command}>{command}</option>)}
           </select>
@@ -51,6 +60,7 @@ export function Documents({ project, save }: Props) {
           const text = doc?.edited ?? doc?.generated ?? generated;
           function update(edited: string | null) {
             const source = edited !== null && doc ? doc : { generated, sourceRevision: project.revision };
+            setBase(base ?? project);
             setDrafts({ ...drafts, [key]: { ...source, edited } });
             setNotice('');
           }

@@ -21,14 +21,25 @@ const errors={
   quota:'المساحة غير كافية. نزّل نسخة وحرّر بعض المساحة ثم أعد المحاولة.'
 };
 
-function ProjectEditor({project,save}:{project:ProjectV1,save:(p:ProjectV1)=>Promise<boolean>}){
-  return <form onSubmit={e=>{
+function ProjectEditor({project,save}:{project:ProjectV1,save:(p:ProjectV1,expected?:number)=>Promise<boolean>}){
+  const [base,setBase]=useState<ProjectV1|null>(null);
+  const [fields,setFields]=useState<{title:string;idea:string}|null>(null);
+  const values=fields??{title:project.title,idea:project.launch.idea};
+  function edit(change:Partial<typeof values>){
+    setBase(base??project);
+    setFields({...values,...change});
+  }
+  return <form onSubmit={async e=>{
     e.preventDefault();
-    const data=new FormData(e.currentTarget);
-    void save({...project,title:String(data.get('title')).trim(),launch:{...project.launch,idea:String(data.get('idea'))}});
+    const overlap=base&&(base.title!==project.title||base.launch.idea!==project.launch.idea);
+    const next={...project,title:values.title.trim(),launch:{...project.launch,idea:values.idea}};
+    if(await save(next,overlap?base.revision:project.revision)){
+      setBase(null);
+      setFields(null);
+    }
   }}>
-    <label>عنوان المشروع النشط<input name="title" required maxLength={100} defaultValue={project.title}/></label>
-    <label>فكرة المشروع النشط<textarea name="idea" required maxLength={PROJECT_LIMIT} defaultValue={project.launch.idea}/></label>
+    <label>عنوان المشروع النشط<input required maxLength={100} value={values.title} onChange={e=>edit({title:e.target.value})}/></label>
+    <label>فكرة المشروع النشط<textarea required maxLength={PROJECT_LIMIT} value={values.idea} onChange={e=>edit({idea:e.target.value})}/></label>
     <button type="submit">حفظ التعديلات</button>
   </form>;
 }
@@ -76,14 +87,14 @@ export default function Projects(){
         if(draft)setUnsaved(draft);
         return false;
       }
-      setUnsaved(null);
+      if(draft===unsaved)setUnsaved(null);
       await reload();
       setMessage(success);
       return true;
     }finally{locked.current=false;}
   }
   const create=(p:ProjectV1)=>act(()=>store.create(p),'أُضيف المشروع إلى القائمة.',p);
-  const save=(p:ProjectV1)=>act(()=>store.save(p,p.revision),'تم تحديث المشروع.',p);
+  const save=(p:ProjectV1,expected=p.revision)=>act(()=>store.save(p,expected),'تم تحديث المشروع.',p);
   if(!ready)return <p role="status">جارٍ فتح مشاريعي…</p>;
   return <div className={styles.shell} dir="rtl">
     <Link href="/dashboard">لوحة الطالب</Link><Link href="/plan">خطة التعلّم</Link>
@@ -107,7 +118,7 @@ export default function Projects(){
     {failure&&<p role="alert">{failure}</p>}
     {unsaved&&<section><h2>مسودة لم تُحفظ</h2>
       <a download="project.v1.json" href={'data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify({project:unsaved,exportedAt:new Date().toISOString()}))}>تنزيل المسودة</a>
-      <button onClick={()=>create({...unsaved,id:crypto.randomUUID()})}>حفظ نسخة مستقلة</button>
+      <button onClick={async()=>{if(await create({...unsaved,id:crypto.randomUUID()}))setUnsaved(null);}}>حفظ نسخة مستقلة</button>
     </section>}
     <LegacyImport key={String(persistent)} store={store} refresh={reload}/>
     <Blueprints create={create}/>
@@ -150,12 +161,12 @@ export default function Projects(){
       <section id="active-project"><h2>{active.title}</h2>
         <Link className={styles.primary} href="/prompts/launch">متابعة ورشة الإطلاق</Link>
         <Link href="/prompts/studio">استوديو البرومبتات</Link>
-        <ProjectEditor key={active.revision} project={active} save={save}/>
+        <ProjectEditor project={active} save={save}/>
       </section>
       <Documents project={active} save={save}/>
       <Tasks project={active} save={save}/>
       <Exports key={active.revision} project={active}/>
-      <Portfolio key={"public"+active.revision} project={active}/>
+      <Portfolio key={JSON.stringify([active.title,active.launch.url,active.launch.results.length])} project={active}/>
     </div>}
   </div>;
 }
