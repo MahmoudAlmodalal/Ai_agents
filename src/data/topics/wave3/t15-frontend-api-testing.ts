@@ -1283,6 +1283,74 @@ echo "logs: identical"
 echo "fixture check: OK"
 )`;
 
+const emptyLoopLab = `import assert from "node:assert/strict";
+import { chromium } from "playwright";
+
+const executablePath = process.env.CHROMIUM_EXECUTABLE;
+const browser = await chromium.launch(executablePath ? { executablePath } : {});
+const expectedRows = [["R-A", "active"], ["R-B", "active"]];
+
+async function verdict(check) {
+  try { await check(); return "pass"; }
+  catch (error) {
+    if (error.code !== "ERR_ASSERTION") throw error;
+    return "fail";
+  }
+}
+
+async function scenario(rows, status, wantedRows, wantedStatus) {
+  const context = await browser.newContext({ offline: true });
+  try {
+    const page = await context.newPage();
+    const html = rows.map(([id, state]) =>
+      "<tr><td>" + id + "</td><td data-state>" + state + "</td></tr>"
+    ).join("");
+    await page.setContent('<table aria-label="Records"><tbody>' + html +
+      '</tbody></table><p role="status">' + status + '</p>');
+    const matches = page.getByRole("table", { name: "Records" }).locator("tbody tr");
+    let visited = 0;
+    const weak = await verdict(async () => {
+      for (const row of await matches.all()) {
+        visited++;
+        assert.equal(await row.locator("[data-state]").textContent(), "active");
+      }
+    });
+    const count = await verdict(async () => {
+      assert.equal(await matches.count(), wantedRows.length);
+    });
+    const exact = await verdict(async () => {
+      const values = await matches.evaluateAll(items =>
+        items.map(row => [...row.querySelectorAll("td")].map(td => td.textContent))
+      );
+      assert.deepEqual(values, wantedRows);
+      assert.equal(await page.getByRole("status").textContent(), wantedStatus);
+    });
+    return { visited, weak, count, exact };
+  } finally {
+    await context.close();
+  }
+}
+
+try {
+  const cases = [
+    ["correct", expectedRows, "Ready", expectedRows, "Ready", [2,"pass","pass","pass"]],
+    ["missing", [], "Ready", expectedRows, "Ready", [0,"pass","fail","fail"]],
+    ["wrong-id", [["R-A","active"],["R-X","active"]], "Ready", expectedRows, "Ready", [2,"pass","pass","fail"]],
+    ["wrong-state", [["R-A","active"],["R-B","archived"]], "Ready", expectedRows, "Ready", [2,"fail","pass","fail"]],
+    ["empty-ok", [], "No records", [], "No records", [0,"pass","pass","pass"]],
+    ["empty-no-message", [], "Ready", [], "No records", [0,"pass","pass","fail"]],
+  ];
+  for (const [name, rows, status, wantedRows, wantedStatus, expected] of cases) {
+    const { visited, weak, count, exact } = await scenario(rows, status, wantedRows, wantedStatus);
+    assert.deepEqual([visited, weak, count, exact], expected, name);
+    console.log(name + ": checks=" + visited + " weak=" + weak +
+      " count=" + count + " exact=" + exact);
+  }
+  console.log("Static local DOM only; live loading, API and database NOT RUN");
+} finally {
+  await browser.close();
+}`;
+
 const rowIdentityBrowserLab = `import assert from "node:assert/strict";
 import { chromium } from "playwright";
 
@@ -1684,6 +1752,30 @@ export const topic46TestingJourneysHtml = `
     <!-- reader-example-return:test-row-identity-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="test-empty-loop-proof">
+    <h4 id="test-empty-loop-proof" class="text-lg font-black">مختبر Playwright: الاختبار نجح، بس ما فحص ولا صف</h4>
+    <p class="mt-2 leading-7">نفترض عقدًا تدريبيًا لقائمة يُفترض أن تعرض R-A ثم R-B وكلاهما active. كتب المختبِر حلقة تفحص حالة كل صف موجود. إذا تعطّل تحميل البيانات أو تغيّر المحدد ولم يجد أي صف، الحلقة لا تعمل أصلًا؛ لا يفشل تأكيد واحد لأن ما في تأكيد نُفّذ. لكن في رحلة أخرى يطلب العقد قائمة فارغة ورسالة واضحة. الفراغ نفسه لا يعني نجاحًا أو فشلًا بدون تحديد المتوقع.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>نتيجة متوقعة: سجلان</strong><pre dir="ltr" class="whitespace-pre-wrap break-words text-left">R-A · active
+R-B · active</pre><p>افحص العدد والهوية والحالة من معيار مستقل، وليس أي صف وجدته فقط.</p></div>
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>نتيجة متوقعة: فارغة</strong><pre dir="ltr" class="whitespace-pre-wrap text-left">[] · No records</pre><p>صفر صف متوقع هنا، لكن يلزم أيضًا فحص الرسالة المطلوبة بدل اعتبار فشل العرض فراغًا سليمًا.</p></div>
+    </div>
+    <p class="mt-3 leading-7">انسخ <bdi dir="ltr"><code>empty_loop_lab.mjs</code></bdi> إلى مجلد تدريب مستقل فيه Node.js 24 وحزمة Playwright ومتصفح Chromium متوافقان (التثبيت الأول يحتاج اتصالًا). شغّله بـ <bdi dir="ltr"><code>node empty_loop_lab.mjs</code></bdi>. يمكن تحديد مسار المتصفح المحلي عبر CHROMIUM_EXECUTABLE. المثال يعرض ست صفحات HTML اصطناعية ثابتة في سياقات بلا شبكة. نحصي مرات تنفيذ التأكيد داخل الحلقة، ثم نجرب العدد وحده، ثم نقارن القيم والرسالة مع العقد. لا نختبر انتظار التحميل في هذه الصفحة الثابتة.</p>
+    ${copyableCode(emptyLoopLab, 'نسخ مختبر الحلقة الفارغة', 'JavaScript / Playwright · empty_loop_lab.mjs')}
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold">اكشف عدد التأكيدات ونتيجة كل فحص</summary>
+      <ul class="mt-2 list-disc ps-5 space-y-2 leading-7">
+        <li>الحالة missing: الحلقة تمرّ مع صفر تأكيد، لكن توقع السجلين يفشل في فحص العدد والقيم. لا تسجّل نجاح الرحلة.</li>
+        <li>الحالة wrong-id: عدد الصفوف اثنان وحالتهما active، لكن R-X حل محل R-B. الحلقة والعدد ينجحان؛ فحص القيم الدقيقة يفشل.</li>
+        <li>الحالة wrong-state: المعرّفان والعدد صحيحان لكن واحدة archived، فيفشل فحص الحالة وفحص القيم.</li>
+        <li>الحالة empty-ok: صفر صف متوقع مع No records، فتنجح المقارنة الصريحة. أما empty-no-message فتمر الحلقة والعدد لكن الرسالة المطلوبة غائبة؛ تفشل المقارنة النهائية.</li>
+      </ul>
+      <p class="mt-2 leading-7">نجاح سكربت المختبر يعني أنه كشف الفروق المقصودة؛ لا يعني أن الحالات المعيبة نجحت وفق العقد. <bdi dir="ltr"><code>locator.all()</code></bdi> يُرجع العناصر المطابقة الموجودة وقت الاستدعاء ولا ينتظر ظهورها. هنا HTML ثابت؛ في مشروعك انتظر حالة اكتمال الطلب الموثقة، واستعمل تأكيدات Playwright التي تعيد التحقق مثل <bdi dir="ltr"><code>await expect(rows).toHaveCount(2)</code></bdi> حسب العقد بدل انتظار زمني عشوائي، ثم افحص القيم والرسالة. لا تجعل العدد اثنين قاعدة لكل القوائم.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> في <bdi dir="ltr"><code>docs/TEST_RESULTS.md</code></bdi> سجّل الحالة المطلوبة والصفوف المتوقعة والمشاهدة وعدد التأكيدات والرسالة ومصدر البيانات. افصل انتظار التحميل عن حالة الفراغ المعتمدة. هذا مختبر Chromium لصفحات DOM ثابتة فقط، لا API أو قاعدة بيانات أو اختبار تحميل حي أو صلاحيات. سجّل «لم يُنفّذ» لما لم تختبره. <a href="#test-assertion-strength-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع قوة تأكيد الاختبار</a> · <a href="https://playwright.dev/docs/api/class-locator#locator-all" class="underline">Playwright: locator.all</a> · <a href="https://playwright.dev/docs/test-assertions" class="underline">تأكيدات Playwright</a>. مثال قابل للنسخ وليس ملف تنزيل مستقلًا.</p>
+    <!-- reader-example-return:test-empty-loop-proof -->
+  </section>
+
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="test-pairwise-coverage-proof">
     <h4 id="test-pairwise-coverage-proof" class="text-lg font-black">مختبر: كل زوج من المدخلات مفحوص، بس تركيبة كاملة ناقصة</h4>
     <p class="mt-2 leading-7">نفترض عقدًا تدريبيًا لشارة اتصال في واجهة: لغة English/Arabic، عرض واسع/مضغوط، متصل/بدون اتصال. لكل تركيبة لازم ترجع الدالة اللغة والعرض وحالة الاتصال المناسبة. هذه قيم المنطق فقط؛ لا نفحص تصميمًا حقيقيًا أو متصفحًا. مع 3 مدخلات لكل منها قيمتان عندنا <bdi dir="ltr">2 × 2 × 2 = 8</bdi> تركيبات.</p>
@@ -1809,7 +1901,7 @@ export const t15Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist'],
     diagramCount: 0,
     promptCount: 0,
-    codeSnippetCount: 8,
+    codeSnippetCount: 9,
     checklistCount: 7,
     readingTimeMinutes: calculateReadingTime(topic46TestingJourneysHtml),
     htmlContent: topic46TestingJourneysHtml,
