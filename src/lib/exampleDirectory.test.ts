@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {getAllTopics} from './topicRegistry';
-import {exampleDirectory,exampleDirectoryHref,exampleDirectoryKey,searchExampleDirectory} from './exampleDirectory';
+import {exampleDirectory,exampleDirectoryHref,exampleDirectoryKey,exampleSearchPracticeContexts,searchExampleDirectory} from './exampleDirectory';
 
 test('authored directory has unique stable topic/heading destinations and projects metadata only',()=>{
   const topics=getAllTopics();
@@ -124,4 +124,21 @@ test('partial simple source names resolve actual indexed filenames without guess
   assert.equal(new Set(partial.map(exampleDirectoryKey)).size,partial.length);
   for(const query of ['folder/csv_literal_cells_lab','./cache_filter_key_lab','/tmp/cache_filter','cache_filter_key_lab.js','csv_literal_cells_lab.bak','app/layout-lab/template','https://other.invalid/cache_filter','unlisted_source_lab'])
     assert.deepEqual(searchExampleDirectory(query,entries,'https://course.example'),[],query);
+});
+
+test('search runtime descriptions come only from unique verified practice cards, not filename inference',()=>{
+  const entries=exampleDirectory(getAllTopics()).flatMap(topic=>topic.entries);
+  const entry=entries.find(item=>item.codeFilenames.includes('reset_baseline_lab.html'))!;
+  const other=entries.find(item=>item.codeFilenames.includes('order_contract_lab.py'))!;
+  const context={entry,filename:'reset_baseline_lab.html',runtime:'HTML + JS',limit:'local only'};
+  const second={entry:other,filename:'order_contract_lab.py',runtime:'Python / SQLite',limit:'memory only'};
+  assert.deepEqual(exampleSearchPracticeContexts([context,second]),[
+    {key:exampleDirectoryKey(entry),filename:context.filename,runtime:context.runtime,limit:context.limit},
+    {key:exampleDirectoryKey(other),filename:second.filename,runtime:second.runtime,limit:second.limit},
+  ]);
+  assert.deepEqual(exampleSearchPracticeContexts([context,{...context,runtime:'Other environment'},second]),[
+    {key:exampleDirectoryKey(other),filename:second.filename,runtime:second.runtime,limit:second.limit},
+  ]);
+  assert.deepEqual(exampleSearchPracticeContexts([{...context,filename:'not-in-header.html'}]),[]);
+  assert.deepEqual(exampleSearchPracticeContexts([{...context,runtime:''},{...second,limit:'  '}]),[]);
 });

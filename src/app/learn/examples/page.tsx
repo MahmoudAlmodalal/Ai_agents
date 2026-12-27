@@ -1,7 +1,7 @@
 import {BidiText} from '@/src/components/BidiText';
 import {coursePageMetadata} from '@/src/app/metadata';
 import {getAllTopics} from '@/src/lib/topicRegistry';
-import {exampleDirectory,exampleDirectoryHref,exampleDirectoryContextId,exampleDirectoryTopicId,LEARN_EXAMPLE_DIRECTORY_LINK_ID,EXAMPLE_DIRECTORY_LOG_ID} from '@/src/lib/exampleDirectory';
+import {exampleDirectory,exampleDirectoryHref,exampleDirectoryContextId,exampleDirectoryTopicId,exampleSearchPracticeContexts,LEARN_EXAMPLE_DIRECTORY_LINK_ID,EXAMPLE_DIRECTORY_LOG_ID} from '@/src/lib/exampleDirectory';
 import {ExampleFinder} from './ExampleFinder';
 import {READER_ANCHORS} from '@/src/lib/readerAnchors';
 import {LOCAL_LAB_LOG,LOCAL_LAB_LOG_FILENAME,LOCAL_LAB_BEFORE_RUN_GUIDE,LOCAL_LAB_AFTER_RUN_GUIDE} from '@/src/data/localLabs';
@@ -36,7 +36,7 @@ export default function ExampleDirectoryPage(){
     <header className="mt-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-6">
       <h1 className="text-2xl font-black leading-relaxed">فهرس أمثلة وأقسام الشرح</h1>
       <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]"><bdi dir="ltr">{entries.length}</bdi> عنوانًا داخل <bdi dir="ltr">{topics.length}</bdi> موضوعًا أساسيًا. ابحث أو اختَر نطاق الرقم لتفتح الشرح مباشرة. هاي روابط للشرح، مش ملفات أو نتائج تشغيل.</p>
-      <ExampleFinder entries={entries}/>
+      <ExampleFinder entries={entries} practiceContexts={exampleSearchPracticeContexts(practiceGroups.flatMap<PracticeCard>(group=>group.items))}/>
       <details className="mt-3 rounded-lg border border-[var(--border-color)] px-3">
         <summary className={'min-h-[44px] cursor-pointer py-2 text-sm font-bold leading-7 '+focus}>شو بيشمل هذا الفهرس؟</summary>
         <p className="pb-2 text-sm leading-7 text-[var(--text-muted)]">العناوين الموجودة فعلًا في الشرح، مش كل الأدوات التفاعلية أو محاضرات الإنتاج. نعرض أسماء ملفات ومسارات تدريبية محددة في رؤوس الأمثلة كذلك؛ مش كل أسماء الملفات في النص ومش وعد بتنزيلها. من بطاقة الموضوع افتح فهرس الدرس نفسه لخياراته وتوضيح المواد. فتح الرابط ما بيشغّل مثالًا ولا ينزّل ملفًا ولا يحفظ موضع قراءتك. هاي قائمة الموقع الحالية، مش قائمة نسخك المحفوظة أو حزمة قديمة. من نتائج البحث التفاعلي تقدر تفتح بطاقة الدرس في المحفوظات؛ وجود رابط ما بحفظ الدرس أو يؤكد وجود المثال فيها. في الحزمة التي تضم الفهرس، افتح <bdi dir="ltr" className="[overflow-wrap:anywhere]"><code>resources/examples.html</code></bdi> بعد فكّها كاملة لاختيار عنوان من الدروس المرفقة فعلًا دون اتصال.</p>

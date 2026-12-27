@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import {useEffect,useRef,useState} from 'react';
 import {BidiText} from '@/src/components/BidiText';
-import {exampleDirectoryHref,exampleDirectoryContextId,exampleDirectoryKey,searchExampleDirectory,type ExampleDirectoryEntry} from '@/src/lib/exampleDirectory';
+import {exampleDirectoryHref,exampleDirectoryContextId,exampleDirectoryKey,searchExampleDirectory,type ExampleDirectoryEntry,type ExampleSearchPracticeContext} from '@/src/lib/exampleDirectory';
 import {savedLessonFragment} from '@/src/lib/savedLessonFragment';
 import {createLocalNavigationReturn,internalSameTabLink,restoreResultFocus} from '@/src/lib/localNavigationReturn';
 
@@ -10,7 +10,7 @@ const navigationReturn=createLocalNavigationReturn<{query:string;key:string;code
 const focus='focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 const action='inline-flex min-h-[44px] min-w-[44px] items-center rounded-md px-2 py-1.5 text-sm font-bold text-[var(--primary)] underline underline-offset-4 '+focus;
 
-export function ExampleFinder({entries}:{entries:readonly ExampleDirectoryEntry[]}){
+export function ExampleFinder({entries,practiceContexts}:{entries:readonly ExampleDirectoryEntry[];practiceContexts:readonly ExampleSearchPracticeContext[]}){
   const [ready,setReady]=useState(false);
   const [query,setQuery]=useState('');
   const [codeOnly,setCodeOnly]=useState(false);
@@ -35,6 +35,7 @@ export function ExampleFinder({entries}:{entries:readonly ExampleDirectoryEntry[
   const allMatches=searchExampleDirectory(query,entries,ready?window.location.origin:undefined);
   const matches=codeOnly?allMatches.filter(entry=>entry.codeFilenames.length>0):allMatches;
   const hiddenCount=allMatches.length-matches.length;
+  const practiceByKey=new Map(practiceContexts.map(item=>[item.key,item]));
   function focusSearch(clear=false){
     if(clear)setQuery('');
     input.current?.focus({preventScroll:true});
@@ -65,21 +66,30 @@ export function ExampleFinder({entries}:{entries:readonly ExampleDirectoryEntry[
       <button type="button" aria-pressed={codeOnly} onClick={()=>setCodeOnly(value=>!value)} className={'min-h-[44px] min-w-0 rounded-lg border px-3 text-start text-sm font-bold [overflow-wrap:anywhere] '+(codeOnly?'border-[var(--primary)] bg-[var(--bg-surface)] text-[var(--primary)]':'border-[var(--border-color)]')+' '+focus}>فقط العناوين اللي فيها اسم ملف كود{codeOnly&&<span aria-hidden="true"> (مفعّل)</span>}</button>
       <p className="text-xs leading-6 text-[var(--text-muted)]">يضيّق نتائج البحث المكتوب، مش القائمة الكاملة. وجود اسم لا يعني أن الملف قابل للتنزيل أو أن كل كود قابل للتشغيل.</p>
     </div>
-    <p id="course-example-query-help" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">بحث بالعناوين والمعرّفات أو باسم ملف الكود الظاهر في رأس المثال؛ بإمكانك كتابة الاسم بدون امتداد أو جزء منه. المسار التدريبي يطابق الاسم الكامل المحدد عند عرضه، وليس مسارًا تتوقعه. مش بحث بكل النص. أسماء الكود ليست تأكيدًا على وجود ملف جاهز للتنزيل. تقدر كمان تلصق رابط قسم عام نسخته من نفس الموقع أو المسار المحلي مثل <bdi dir="ltr" className="[overflow-wrap:anywhere]">/learn/…#…</bdi>؛ المطابقة لعنوان موجود في الفهرس فقط وبدون معاملات إضافية. <bdi dir="ltr">Enter</bdi> لتركيز أول رابط؛ <bdi dir="ltr">Escape</bdi> للرجوع للحقل أو مسحه. القائمة الكاملة بالأسفل، والعبارة لا تُحفظ في سجلاتك. رابط فحص النسخة المحفوظة يفتح بطاقة الدرس إن وُجدت في هذا المتصفح، مش عنوان المثال تلقائيًا. هناك ابحث بعد «كود:» عن الاسم الظاهر أو الصق رابط القسم؛ نسخة الدرس قد تكون أقدم.</p>
+    <p id="course-example-query-help" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">بحث بالعناوين والمعرّفات أو باسم ملف الكود الظاهر في رأس المثال؛ بإمكانك كتابة الاسم بدون امتداد أو جزء منه. المسار التدريبي يطابق الاسم الكامل المحدد عند عرضه، وليس مسارًا تتوقعه. مش بحث بكل النص. أسماء الكود ليست تأكيدًا على وجود ملف جاهز للتنزيل. للأمثلة الإضافية المصنّفة نعرض بيئة التشغيل وحدود تجربة النسخ الحالية؛ لا نستنتجها من امتداد الملف. تقدر كمان تلصق رابط قسم عام نسخته من نفس الموقع أو المسار المحلي مثل <bdi dir="ltr" className="[overflow-wrap:anywhere]">/learn/…#…</bdi>؛ المطابقة لعنوان موجود في الفهرس فقط وبدون معاملات إضافية. <bdi dir="ltr">Enter</bdi> لتركيز أول رابط؛ <bdi dir="ltr">Escape</bdi> للرجوع للحقل أو مسحه. القائمة الكاملة بالأسفل، والعبارة لا تُحفظ في سجلاتك. رابط فحص النسخة المحفوظة يفتح بطاقة الدرس إن وُجدت في هذا المتصفح، مش عنوان المثال تلقائيًا. هناك ابحث بعد «كود:» عن الاسم الظاهر أو الصق رابط القسم؛ نسخة الدرس قد تكون أقدم.</p>
     <p ref={status} role="status" tabIndex={-1} className={'mt-2 text-sm font-bold leading-6 '+focus}>{!query.trim()?'':matches.length?<>عناوين مطابقة: <bdi dir="ltr">{matches.length}</bdi>{hiddenCount>0&&<> · أخفى الفلتر <bdi dir="ltr">{hiddenCount}</bdi> عنوانًا مطابقًا بلا اسم ملف كود.</>}</>:hiddenCount>0?<>لقينا <bdi dir="ltr">{hiddenCount}</bdi> عنوانًا مطابقًا، لكن الفلتر يخفيها لأنها بلا اسم ملف كود في الفهرس.</>:'ما لقينا عنوان مطابق. جرّب رقم الموضوع أو كلمة من العنوان أو اسم ملف الكود الظاهر، أو انسخ رابط القسم العام من نفس الموقع.'}</p>
     {hiddenCount>0&&<button type="button" onClick={()=>{setCodeOnly(false);status.current?.focus({preventScroll:true});}} className={action+' mt-1'}>اعرض كل العناوين المطابقة</button>}
     {matches.length>0&&<ul ref={list} aria-label="نتائج بحث أمثلة وأقسام الشرح" className="mt-2 grid gap-2 sm:grid-cols-2">
-      {matches.map(entry=><li key={exampleDirectoryKey(entry)} className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2">
+      {matches.map(entry=>{
+      const practice=practiceByKey.get(exampleDirectoryKey(entry));
+      const context=practice&&entry.codeFilenames.includes(practice.filename)?practice:undefined;
+      const codeId=exampleDirectoryContextId(entry,'search','code');
+      const runtimeId=exampleDirectoryContextId(entry,'search','runtime');
+      const description=[entry.codeFilenames.length?codeId:null,context?runtimeId:null].filter(Boolean).join(' ')||undefined;
+      return <li key={exampleDirectoryKey(entry)} className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2">
         <p className="px-2 text-xs leading-6 text-[var(--text-muted)]">موضوع <bdi dir="ltr">{entry.number}</bdi> · <BidiText text={entry.topicTitle}/></p>
-        <Link prefetch={false} href={exampleDirectoryHref(entry)} data-example-result={exampleDirectoryKey(entry)} aria-label={'موضوع '+entry.number+': '+entry.label} aria-describedby={entry.codeFilenames.length?exampleDirectoryContextId(entry,'search','code'):undefined}
+        <Link prefetch={false} href={exampleDirectoryHref(entry)} data-example-result={exampleDirectoryKey(entry)} aria-label={'موضوع '+entry.number+': '+entry.label} aria-describedby={description}
           onClick={event=>{if(internalSameTabLink(event))navigationReturn.remember(window.location.href,{query,key:exampleDirectoryKey(entry),codeOnly});}}
           className={action+' flex w-full min-w-0 [overflow-wrap:anywhere]'}><span className="min-w-0"><BidiText text={entry.label}/></span></Link>
-        {entry.codeFilenames.length>0&&<p id={exampleDirectoryContextId(entry,"search","code")} className="px-2 pb-1 text-xs leading-6 text-[var(--text-muted)]">اسم في رأس الكود (ليس رابط تنزيل): {entry.codeFilenames.map(name=><bdi key={name} data-example-code-filename dir="ltr" className="block font-mono [overflow-wrap:anywhere]">{name}</bdi>)}</p>}
+        {entry.codeFilenames.length>0&&<p id={codeId} className="px-2 pb-1 text-xs leading-6 text-[var(--text-muted)]">اسم في رأس الكود (ليس رابط تنزيل): {entry.codeFilenames.map(name=><bdi key={name} data-example-code-filename dir="ltr" className="block font-mono [overflow-wrap:anywhere]">{name}</bdi>)}</p>}
+        {context&&<p id={runtimeId} data-example-search-practice-context={context.key} className="mx-2 mb-1 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-2 text-xs leading-6 text-[var(--text-muted)] [overflow-wrap:anywhere]">
+          <strong className="text-[var(--text-main)]">بيئة تشغيل المثال الحالي: </strong><bdi dir="ltr">{context.runtime}</bdi> · {context.limit} <span>للنسخ من الشرح، مش تنزيل مستقل.</span>
+        </p>}
         <Link prefetch={false} href={'/saved#'+savedLessonFragment(entry.slug)} data-example-saved-result={exampleDirectoryKey(entry)}
           aria-label={'افحص نسخة الدرس المحفوظة · موضوع '+entry.number+': '+entry.label}
           onClick={event=>{if(internalSameTabLink(event))navigationReturn.remember(window.location.href,{query,key:exampleDirectoryKey(entry),codeOnly,destination:'saved'});}}
           className={action+' [overflow-wrap:anywhere]'}>افحص نسخة الدرس المحفوظة</Link>
-      </li>)}
+      </li>})}
     </ul>}
     {matches.length>0&&<button type="button" onClick={()=>focusSearch()} className={action+' mt-2'}>ارجع لتعديل البحث</button>}
   </div>;

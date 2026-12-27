@@ -48,6 +48,24 @@ export const exampleDirectoryContextId=(entry:Pick<ExampleDirectoryEntry,'slug'|
   'example-context:'+surface+':'+entry.slug+':'+entry.anchor+':'+part;
 
 
+// Project only confirmed copy-only practice cards into results. A source name
+// or language-like extension alone is not evidence of a runtime. Ambiguous
+// memberships are omitted instead of selecting whichever group comes first.
+export type ExampleSearchPracticeContext={key:string;filename:string;runtime:string;limit:string};
+export function exampleSearchPracticeContexts(items:readonly {
+  entry:ExampleDirectoryEntry;filename:string;runtime:string;limit:string;
+}[]):ExampleSearchPracticeContext[]{
+  const contexts=new Map<string,ExampleSearchPracticeContext>();
+  const ambiguous=new Set<string>();
+  for(const item of items){
+    if(!item.entry.codeFilenames.includes(item.filename)||!item.runtime.trim()||!item.limit.trim())continue;
+    const key=exampleDirectoryKey(item.entry);
+    if(contexts.has(key))ambiguous.add(key);
+    else contexts.set(key,{key,filename:item.filename,runtime:item.runtime,limit:item.limit});
+  }
+  return [...contexts.values()].filter(item=>!ambiguous.has(item.key));
+}
+
 export function searchExampleDirectory(input:string,entries:readonly ExampleDirectoryEntry[],currentOrigin?:string){
   const query=input.trim();
   if(!query)return [];
