@@ -235,7 +235,12 @@ for (const width of [360, 390, 400, 480, 768, 1024]) {
       expect(box.x).toBeGreaterThanOrEqual(0);
       expect(box.x + box.width).toBeLessThanOrEqual(width + 0.1);
       for (const previous of boxes) {
-        expect(box.x >= previous.x + previous.width - 0.1 || previous.x >= box.x + box.width - 0.1).toBe(true);
+        // The responsive header intentionally wraps onto multiple rows at
+        // intermediate widths. Shared horizontal space is safe when the
+        // rectangles are vertically separated; reject actual 2D overlap.
+        const separatedX = box.x >= previous.x + previous.width - 0.1 || previous.x >= box.x + box.width - 0.1;
+        const separatedY = box.y >= previous.y + previous.height - 0.1 || previous.y >= box.y + box.height - 0.1;
+        expect(separatedX || separatedY, JSON.stringify({box, previous})).toBe(true);
       }
       boxes.push(box);
     }

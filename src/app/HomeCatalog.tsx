@@ -1,5 +1,6 @@
 'use client';
 
+import { toggleSiteTheme } from '@/src/lib/siteThemePreference';
 import { PRODUCTION_SUPPLEMENT_DIRECTORY_PATH } from '@/src/data/productionSupplement';
 import { matchDiagramDownloadFilename, matchSupplementalExampleFilename, matchLabDownloadFilename, matchProductionSupplementFilename, matchSharedTrainingResource, matchRubricWorksheetFilename, matchRubricPrintFilename } from '@/src/utils/searchUtils';
 
@@ -307,13 +308,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
     return () => observer.disconnect();
   }, []);
 
-  const toggleTheme = () => {
-    const nextDark = document.documentElement.dataset.theme !== 'dark';
-    document.documentElement.dataset.theme = nextDark ? 'dark' : 'light';
-    document.documentElement.classList.toggle('dark', nextDark);
-    setIsDark(nextDark);
-    try { localStorage.setItem('theme', nextDark ? 'dark' : 'light'); } catch { /* Theme remains usable without storage. */ }
-  };
+  const toggleTheme = () => setIsDark(toggleSiteTheme());
 
   const clearAudioStartTimer = React.useCallback(() => {
     window.clearTimeout(audioStartTimer.current);

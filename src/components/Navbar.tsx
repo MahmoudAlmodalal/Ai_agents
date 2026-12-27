@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
+import { observeSiteThemePreference, toggleSiteTheme } from '@/src/lib/siteThemePreference';
 import {
   Menu,
   X,
@@ -105,43 +106,21 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
   const currentKind = pathname === currentHref ? 'page' : 'location';
   const isMoreActive = secondaryItems.some((item) => isRouteActive(item.href));
 
-  // Initialize theme from localStorage or system preference
+  // One owner for browser-local preference, while both toggles follow the
+  // current root theme via MutationObserver.
   useEffect(() => {
-    try {
-      const savedTheme = localStorage.getItem('theme');
-      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      const initialDark = savedTheme ? savedTheme === 'dark' : prefersDark;
-      setIsDark(initialDark);
-      if (initialDark) {
-        document.documentElement.setAttribute('data-theme', 'dark');
-        document.documentElement.classList.add('dark');
-      } else {
-        document.documentElement.setAttribute('data-theme', 'light');
-        document.documentElement.classList.remove('dark');
-      }
-    } catch {
-      // Graceful fallback for non-browser/restricted environments
-    }
+    const stopPreference = observeSiteThemePreference();
     const syncTheme = () => setIsDark(document.documentElement.dataset.theme === 'dark');
     const observer = new MutationObserver(syncTheme);
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     syncTheme();
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      stopPreference();
+    };
   }, []);
 
-  // Toggle Theme handler
-  const toggleTheme = () => {
-    const nextDark = document.documentElement.dataset.theme !== 'dark';
-    setIsDark(nextDark);
-    const themeVal = nextDark ? 'dark' : 'light';
-    document.documentElement.setAttribute('data-theme', themeVal);
-    document.documentElement.classList.toggle('dark', nextDark);
-    try {
-      localStorage.setItem('theme', themeVal);
-    } catch (e) {
-      console.warn('Failed to persist theme:', e);
-    }
-  };
+  const toggleTheme = () => setIsDark(toggleSiteTheme());
 
   // Close menus on route change
   useEffect(() => {
@@ -423,6 +402,7 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
               <button
                 type="button"
                 onClick={toggleTheme}
+                disabled={!navigationReady}
                 aria-label={isDark ? 'التحويل إلى النمط النهاري' : 'التحويل إلى النمط الليلي'}
                 title={isDark ? 'التحويل إلى النمط النهاري' : 'التحويل إلى النمط الليلي'}
                 className="size-[44px] shrink-0 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-[var(--text-main)] hover:bg-[var(--border-color)] transition-colors flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"

@@ -297,6 +297,8 @@ export const SearchHeader: React.FC<SearchHeaderProps> = ({
               <button
                 type="button"
                 onClick={onToggleTheme}
+                disabled={!shortcutReady}
+                aria-pressed={isDark}
                 className="size-[44px] rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-[var(--text-main)] hover:bg-[var(--border-color)] motion-safe:transition-[background-color,color,transform] motion-safe:active:scale-90 flex items-center justify-center text-sm cursor-pointer overflow-hidden"
                 title="تبديل النمط النهاري / الليلي"
                 aria-label="تبديل النمط"
