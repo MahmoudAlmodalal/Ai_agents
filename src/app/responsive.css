@@ -464,3 +464,29 @@ button {
   .catalog-result-shell :is(.p-2,.px-2):not(#topics *) { padding-inline: min(.5rem,6%); }
   .catalog-result-shell .grid:not(#topics,#topics *) { grid-template-columns: minmax(0,1fr); }
 }
+/* The reader intro and its nested output/reference indexes should reflow
+   without shrinking the lesson font. Authored content tables and code are
+   separate reading surfaces, not part of this intro layout. */
+.reader-page-shell { min-width: 0; }
+.reader-intro-surface { min-width: 0; overflow-wrap: anywhere; }
+.reader-intro-surface :is(bdi,code,.break-words) { overflow-wrap: anywhere; }
+.reader-intro-surface .grid > * { min-width: 0; }
+.reader-intro-surface .flex > :is(div,span,p,h2,h3,h4,section,ul,a,li):not(.min-w-\[44px\]) { min-width: 0; max-width: 100%; }
+.reader-intro-surface :is(a,button,input,select,textarea,pre,summary) { max-width: 100%; }
+.reader-intro-surface :is(a,button):is(.flex,.inline-flex) { flex-wrap: wrap; }
+.reader-intro-surface :is(a,button) > :is(span,bdi) { min-width: 0; }
+.reader-intro-surface :is(a,button) > svg { flex-shrink: 0; }
+
+@media (max-width: 639.98px) {
+  .reader-page-shell { padding-inline: min(1rem,5vw); }
+  .reader-intro-surface.p-6,.reader-intro-surface .p-6 { padding-inline: min(1.5rem,6%); }
+  .reader-intro-surface.p-5,.reader-intro-surface .p-5 { padding-inline: min(1.25rem,6%); }
+  .reader-intro-surface.p-4,.reader-intro-surface :is(.p-4,.px-4) { padding-inline: min(1rem,6%); }
+  .reader-intro-surface.p-3,.reader-intro-surface :is(.p-3,.px-3) { padding-inline: min(.75rem,6%); }
+  .reader-intro-surface :is(.p-2\.5,.px-2\.5) { padding-inline: min(.625rem,6%); }
+  .reader-intro-surface :is(.p-2,.px-2) { padding-inline: min(.5rem,6%); }
+  .reader-intro-surface :is(.p-1\.5,.px-1\.5) { padding-inline: min(.375rem,6%); }
+  .reader-intro-surface :is(ul,ol).ps-5 { padding-inline-start: min(1.25rem,10%); }
+  .reader-intro-surface .grid { grid-template-columns: minmax(0,1fr); }
+  .reader-intro-surface .flex.justify-between { flex-wrap: wrap; }
+}

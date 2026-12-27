@@ -141,9 +141,9 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
   const projectActionClass = 'inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8" dir="rtl">
+    <div className="reader-page-shell mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8" dir="rtl">
       {/* Breadcrumb Navigation */}
-      <nav className="mb-6 text-sm text-[var(--text-muted)] flex items-center flex-wrap gap-2" aria-label="مسار الصفحة">
+      <nav className="reader-intro-surface mb-6 text-sm text-[var(--text-muted)] flex items-center flex-wrap gap-2" aria-label="مسار الصفحة">
         <Link href="/" className="inline-flex min-h-[44px] min-w-[44px] items-center rounded-md px-1 font-medium underline underline-offset-4 hover:text-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">الرئيسية</Link>
         <span className="opacity-40" aria-hidden="true">/</span>
         <span>{topic.categoryName}</span>
@@ -152,7 +152,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
       </nav>
 
       {/* Main Topic Header */}
-      <header className="learning-reader-header rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 shadow-sm sm:p-10">
+      <header className="reader-intro-surface learning-reader-header rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 shadow-sm sm:p-10">
         <div className="mb-4 flex flex-wrap items-center gap-2">
           <span className="rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-bold text-blue-800 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-300">
             {topic.categoryName} · موضوع {topic.number}
@@ -270,7 +270,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
       </header>
 
       {group && (
-        <section aria-labelledby="reader-roadmap-heading" className="no-print mt-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-4 py-3">
+        <section aria-labelledby="reader-roadmap-heading" className="reader-intro-surface no-print mt-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-4 py-3">
           <h2 id="reader-roadmap-heading" className="text-base font-black text-[var(--text-main)]">موقع الدرس في خارطة المشروع</h2>
           <p className="mt-2 text-sm leading-6 text-[var(--text-muted)]"><BidiText text={group.titleAr} /></p>
           <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
@@ -304,7 +304,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
           id={READER_ANCHORS.contents}
           tabIndex={-1}
           aria-label="داخل الموضوع"
-          className={`no-print mt-5 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-4 ${jumpTarget}`}
+          className={`reader-intro-surface no-print mt-5 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-4 ${jumpTarget}`}
         >
           <p className="mb-1 text-sm font-bold text-[var(--text-main)]">فهرس الدرس</p>
           <p className="mb-3 text-sm leading-6 text-[var(--text-muted)]">
