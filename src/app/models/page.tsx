@@ -1,3 +1,4 @@
+import styles from './models.module.css';
 import Link from 'next/link';
 import { MODELS, MODEL_TASK_GUIDES, MODEL_COMPARISON_BASELINE, MODEL_STATUS_LAST_REVIEWED } from '@/src/data/models';
 import { coursePageMetadata } from '@/src/app/metadata';
@@ -14,7 +15,7 @@ const scoreColor: Record<string, string> = {
   'مقبول': 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
 };
 
-const pinnedModelColumn = 'sticky start-0 z-10 w-32 min-w-32 max-w-36 border-e border-[var(--border-color)] bg-[var(--bg-surface)] ps-2 pe-3 text-right [overflow-wrap:anywhere]';
+const pinnedModelColumn = styles.pinnedColumn + ' sticky start-0 z-10 w-32 min-w-32 max-w-36 border-e border-[var(--border-color)] bg-[var(--bg-surface)] ps-2 pe-3 text-right [overflow-wrap:anywhere]';
 
 function scoreClass(score: string, retired?: boolean) {
   return retired ? 'bg-[var(--bg-card-subtle)] text-[var(--text-muted)]' : scoreColor[score];
@@ -99,7 +100,7 @@ function ReturnToTrialExampleIndex({ id }: { id: (typeof trialExamples)[number][
 }
 
 export default function ModelsPage() {
-  return (<div className="min-h-screen bg-[var(--bg-body)] px-4 py-10 sm:px-6 lg:px-8" dir="rtl"><div className="mx-auto max-w-6xl">
+  return (<div className={`${styles.page} min-h-screen bg-[var(--bg-body)] px-4 py-10 sm:px-6 lg:px-8`} dir="rtl"><div className="mx-auto max-w-6xl">
     <Link href="/" className="mb-6 inline-flex min-h-[44px] min-w-[44px] items-center gap-2 rounded-md px-2 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">→ الرئيسية</Link>
     <OpenDetailsFragment prefix="model-trial-" />
     <header className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 sm:p-10">
