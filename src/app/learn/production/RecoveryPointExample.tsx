@@ -1,6 +1,6 @@
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import { RECOVERY_POINT_EXAMPLE as fixture, recoveryPointCoverage } from '@/src/data/recoveryPointExample';
-import { INCIDENT_BLANK_ID, INCIDENT_RESTORE_CLOCK_ID, INCIDENT_RESTORE_POINT_ID, INCIDENT_WORKSHEET_ID } from '@/src/lib/productionAnchors';
+import { INCIDENT_BLANK_ID, INCIDENT_RESTORE_CLOCK_ID, INCIDENT_RESTORE_POINT_ID, INCIDENT_RESTORE_WRITE_ID, INCIDENT_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import styles from './production.module.css';
 
 const ar = new Intl.NumberFormat('ar-u-nu-arab');
@@ -49,6 +49,7 @@ export function RecoveryPointExample(){
       </details>
       <div className={styles.evidenceSheetActions}>
         <a href={`#${INCIDENT_RESTORE_CLOCK_ID}`} className={styles.secondary}>قارن مع مثال زمن التعافي</a>
+        <a href={`#${INCIDENT_RESTORE_WRITE_ID}`} className={styles.secondary}>قارن مع فحص إنشاء سجل جديد</a>
         <a href={`#${INCIDENT_WORKSHEET_ID}`} className={styles.secondary}>انتقل لقالب سجل المراقبة</a>
         <a href={`#${INCIDENT_BLANK_ID}`} className={styles.secondary}>افتح النص الفارغ لتسجيل التغطية</a>
       </div>

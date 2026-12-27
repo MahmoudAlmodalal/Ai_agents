@@ -168,7 +168,8 @@ for (const javaScriptEnabled of [true, false]) {
       await back.press('Enter');
       const index = page.getByRole('navigation', { name: 'أمثلة قراءة الأعطال' });
       await expect(page).toHaveURL('/learn/production/19#incident-case-index');
-      await expect(index.getByRole('heading')).toBeFocused();
+      await expect(index).toHaveAttribute('aria-labelledby','incident-case-index');
+      await expect(page.locator('#incident-case-index')).toBeFocused();
       await index.getByRole('link', { name: 'التعافي في فترتين متتاليتين' }).press('Enter');
       const practiceSummary = page.locator('#incident-example-recovery-consecutive');
       const practice = practiceSummary.locator('..');
