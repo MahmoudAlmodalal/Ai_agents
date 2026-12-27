@@ -1051,6 +1051,8 @@ test('404 finds copy-only code examples directly by full or partial name without
     ['cache_filter_key_lab','/learn/redis-optional-infrastructure#cache-filter-key-proof'],
     ['csv_literal_cells_lab.p','/learn/python-backend-foundation#python-csv-literal-cells-proof'],
     ['read_revalidation_lab.mjs','/learn/frontend-backend-integration#api-read-revalidation-proof'],
+    ['json_id_precision_lab','/learn/backend-architecture-api-contracts#api-json-id-precision-proof'],
+    ['empty_loop_lab.m','/learn/full-stack-journey-testing#test-empty-loop-proof'],
   ]){
     await search.fill(query);
     await expect(matches.getByRole('link')).toHaveCount(1);

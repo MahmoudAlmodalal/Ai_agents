@@ -92,3 +92,40 @@ test('home reports code index failure separately and retries without putting the
   await expect(search).toHaveValue('cache_filter_key_lab.py');
   await expect(page).toHaveURL('/');
 });
+
+test('new README Node examples resolve by partial names on the home catalog, with exact return focus',async({page})=>{
+  test.setTimeout(90000);
+  await page.setViewportSize({width:320,height:820});
+  let downloads=0;const indexRequests:string[]=[];
+  page.on('download',()=>downloads++);
+  page.on('request',request=>{if(new URL(request.url()).pathname==='/course-code-index.json')indexRequests.push(new URL(request.url()).search);});
+  const cases=[
+    {query:'json_id_precision_lab',filename:'json_id_precision_lab.mjs',href:'/learn/backend-architecture-api-contracts#api-json-id-precision-proof'},
+    {query:'empty_loop_lab.m',filename:'empty_loop_lab.mjs',href:'/learn/full-stack-journey-testing#test-empty-loop-proof'},
+  ];
+  await page.goto('/');
+  const toggle=page.getByRole('button',{name:'البحث',exact:true});
+  await expect(toggle).toHaveAttribute('aria-keyshortcuts','Alt+/');
+  await toggle.press('Enter');
+  const search=page.getByRole('searchbox',{name:'ابحث في المواضيع',exact:true});
+  const grid=page.getByRole('group',{name:'المواضيع',exact:true});
+  for(const item of cases){
+    await search.fill(item.query);
+    const link=grid.locator('a[href="'+item.href+'"]');
+    await expect(link).toHaveCount(1);
+    await expect(link).toHaveAccessibleDescription(/مش ملفات تنزيل/);
+    await expect(grid.locator('article.topic-card')).toHaveCount(1);
+    await expect(link).toContainText(item.filename);
+    await link.press('Enter');
+    await expect(page).toHaveURL(item.href);
+    await expect(page.locator('#'+item.href.split('#')[1])).toBeFocused();
+    await page.goBack();
+    await expect(link).toBeFocused();
+    if(!await search.isVisible())await toggle.press('Enter');
+    await expect(search).toHaveValue(item.query);
+  }
+  expect(indexRequests.length).toBeGreaterThan(0);
+  expect(indexRequests.every(query=>query==='')).toBe(true);
+  expect(downloads).toBe(0);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+});

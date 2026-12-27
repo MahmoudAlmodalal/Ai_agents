@@ -105,21 +105,30 @@ test('a copy-only filename can be recovered from training-file search through th
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
 
-test('README copy-only Python examples resolve to their exact indexed headings without a download',async({page,context})=>{
+test('README copy-only Python and Node examples resolve to their exact indexed headings without a download',async({page,context})=>{
   await page.setViewportSize({width:320,height:800});
   const guide=readFileSync('README.md','utf8').split('**أمثلة للنسخ فقط**')[1]?.split('ملفات المخططات ليست صورًا جاهزة')[0]??'';
   const items=[...guide.matchAll(/^- `([\w.-]+)` → `(\/learn\/[\w-]+#[\w-]+)`:/gm)].map(([,file,href])=>({file,href}));
   expect(items).toEqual([
     {file:'cache_filter_key_lab.py',href:'/learn/redis-optional-infrastructure#cache-filter-key-proof'},
     {file:'csv_literal_cells_lab.py',href:'/learn/python-backend-foundation#python-csv-literal-cells-proof'},
+    {file:'json_id_precision_lab.mjs',href:'/learn/backend-architecture-api-contracts#api-json-id-precision-proof'},
+    {file:'empty_loop_lab.mjs',href:'/learn/full-stack-journey-testing#test-empty-loop-proof'},
   ]);
+  for(const item of items){
+    const line=guide.split('\n').find(line=>line.startsWith('- `'+item.file+'`'))!;
+    expect(line).toContain(item.file.endsWith('.py')?'Python 3.11+':'Node.js 24');
+    expect(line).toContain((item.file.endsWith('.py')?'python ':'node ')+item.file);
+    if(item.file==='empty_loop_lab.mjs')expect(line).toContain('Playwright وChromium');
+    if(item.file==='json_id_precision_lab.mjs')expect(line).toContain('دون حزم إضافية');
+  }
   let downloads=0;page.on('download',()=>downloads++);
   await context.grantPermissions(['clipboard-read','clipboard-write']);
   for(const item of items){
     await page.goto('/learn/training-files');
     const training=page.getByRole('search',{name:'بحث أسماء ملفات التدريب'});
     const trainingField=training.getByRole('searchbox');
-    await trainingField.fill(item.file.replace(/\.py$/,''));
+    await trainingField.fill(item.file.replace(/\.(?:py|mjs)$/,''));
     const codeResult=training.locator('a[data-training-code-result]');
     await expect(training.getByRole('status')).toContainText('أسماء رؤوس الكود المطابقة:');
     await expect(codeResult).toHaveCount(1);
@@ -130,14 +139,14 @@ test('README copy-only Python examples resolve to their exact indexed headings w
     await codeResult.press('Enter');
     await expect(page).toHaveURL(item.href);
     await page.goBack();
-    await expect(trainingField).toHaveValue(item.file.replace(/\.py$/,''));
+    await expect(trainingField).toHaveValue(item.file.replace(/\.(?:py|mjs)$/,''));
     await expect(codeResult).toBeFocused();
     await page.goto(route);
     const search=page.getByRole('search',{name:'بحث أمثلة وأقسام الشرح'});
     const field=search.getByRole('searchbox');
     await expect(field).toHaveAccessibleName('ابحث بعنوان المثال أو رقم الموضوع أو اسم ملف الكود');
     const result=search.locator('a[data-example-result]');
-    for(const query of [item.file,item.file.replace(/\.py$/,''),item.file.replace(/\.py$/,'.p')]){
+    for(const query of [item.file,item.file.replace(/\.(?:py|mjs)$/,''),item.file.replace(/\.(p|m)(?:y|js)$/,'.$1')]){
       await field.fill(query);
       await expect(result).toHaveCount(1);
       await expect(result).toHaveAttribute('href',item.href);
@@ -154,7 +163,9 @@ test('README copy-only Python examples resolve to their exact indexed headings w
     await expect(section.locator('a[download="'+item.file+'"]')).toHaveCount(0);
     await expect(section.getByRole('link',{name:/نزّل سجل التدريب الفارغ للمثال/})).toHaveCount(1);
     const source=await section.locator('pre code').textContent();
-    await section.locator('.code-header .copy-btn').press('Enter');
+    const copy=section.locator('.code-container .copy-btn');
+    await expect(copy).toHaveCount(1);
+    await copy.press('Enter');
     await expect.poll(()=>page.evaluate(()=>navigator.clipboard.readText())).toBe(source);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
   }
