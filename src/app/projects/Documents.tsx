@@ -66,7 +66,7 @@ export function Documents({ project, save }: Props) {
               update(null);
             }}>{doc ? 'إعادة توليد المسودة' : 'إضافة المسودة للمشروع'}</button>
             {text.trim() && <a download={key + '.md'}
-              href={'data:text/markdown;charset=utf-8,' + encodeURIComponent(text.toWellFormed())}>
+              href={'data:text/markdown;charset=utf-8,' + encodeURIComponent(text.replace(/[\uD800-\uDFFF]/gu, '�'))}>
               تنزيل <bdi dir="ltr">{key}.md</bdi>
             </a>}
           </details>;

@@ -115,7 +115,7 @@ export function SavedPrompts({ store, projectId, text, template }: {
         </label>
         <textarea dir="auto" readOnly rows={8} aria-label="نص النسخة الخاصة" value={selected.text}/>
         <footer>
-          <a download="prompt.md" href={'data:text/markdown;charset=utf-8,' + encodeURIComponent(selected.text.toWellFormed())}>
+          <a download="prompt.md" href={'data:text/markdown;charset=utf-8,' + encodeURIComponent(selected.text.replace(/[\uD800-\uDFFF]/gu, '�'))}>
             تنزيل <bdi dir="ltr">Markdown</bdi>
           </a>
           <button type="button" disabled={list.disabled} onClick={remove}>حذف النسخة</button>

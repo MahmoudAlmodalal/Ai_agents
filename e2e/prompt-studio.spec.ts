@@ -21,7 +21,7 @@ for (const width of [360, 1366]) {
       value: { writeText: async () => { throw Error('denied'); } },
     }));
     await page.goto('/prompts/studio#homework-testing');
-    await expect(page.getByLabel('الفئة', { exact: true })).toHaveValue('testing');
+    await expect(page.getByRole('combobox', { name: 'الفئة', exact: true })).toHaveValue('testing');
     const requests: string[] = [];
     page.on('request', request => {
       if (!request.url().includes('_rsc=') && ['fetch', 'xhr'].includes(request.resourceType())) requests.push(request.url());
@@ -56,12 +56,12 @@ test('switching tool and project clears stale copy responses and private fields'
   await copy.click();
   const preview = page.getByLabel('النص الجاهز للمراجعة');
   expect(await page.evaluate(() => (window as any).copied)).toBe(await preview.inputValue());
-  await page.getByLabel('الأداة', { exact: true }).selectOption('Codex');
+  await page.getByRole('combobox', { name: 'الأداة', exact: true }).selectOption('Codex');
   await page.evaluate(() => (window as any).finish());
   await expect(copy).not.toHaveAttribute('aria-disabled', 'true');
   await expect(page.getByText('تم نسخ البرومبت.')).toHaveCount(0);
   await copy.click();
-  const projects = page.getByLabel('المشروع النشط', { exact: true });
+  const projects = page.getByRole('combobox', { name: 'المشروع النشط', exact: true });
   await projects.selectOption({ label: '2 · الأول' });
   await expect(page.locator('#field-idea')).toHaveValue('');
   await page.evaluate(() => (window as any).finish());
