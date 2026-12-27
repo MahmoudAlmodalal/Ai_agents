@@ -57,6 +57,7 @@ const scenarioLessons: Partial<Record<BorrowHubScenario['id'], { href: string; l
   'confirmed-handover': { href: '/learn/state-diagram#state-guard-handover-title', label: 'في درس مخطط الحالات: شو شرط الانتقال بعد الموافقة؟' },
   'damaged-return': { href: '/learn/state-diagram#state-return-inventory-proof', label: 'في درس مخطط الحالات: كيف نفصل الإرجاع عن توافر القطعة؟' },
   'repeated-return-confirmation': { href: '/learn/state-diagram#state-transition-local-lab', label: 'في درس مخطط الحالات: افحص تاريخ الانتقالات وليس الحالة النهائية فقط' },
+  'handover-role-enforcement': { href: '/learn/full-stack-journey-testing#test-rejection-snapshot-proof', label: 'في درس الاختبار: تحقق من السجل عند الرفض، مش الرسالة وحدها' },
 };
 
 function ScenarioCard({ scenario, position, ready }: { scenario: BorrowHubScenario; position: number; ready: boolean }) {

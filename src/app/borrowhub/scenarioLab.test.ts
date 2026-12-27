@@ -5,7 +5,7 @@ import { ACCEPTANCE_SCENARIOS, reviewScenario } from './scenarioLab';
 
 test('each BorrowHub exercise checks a documented rule and has an observable acceptance case', () => {
   assert.equal(rules.length, 9);
-  assert.deepEqual(ACCEPTANCE_SCENARIOS.map(({ ruleNumbers }) => [...ruleNumbers]), [[4], [3], [7, 8], [6, 9], [1], [7], [6], [7, 8], [2, 5], [7], [7, 8]]);
+  assert.deepEqual(ACCEPTANCE_SCENARIOS.map(({ ruleNumbers }) => [...ruleNumbers]), [[4], [3], [7, 8], [6, 9], [1], [7], [6], [7, 8], [2, 5], [7], [7, 8], [7]]);
   for (const scenario of ACCEPTANCE_SCENARIOS) {
     assert.ok(scenario.ruleNumbers.every((number) => rules[number - 1]));
     assert.ok(Object.values(scenario.testCase).every((line) => line.length > 0));
@@ -83,4 +83,15 @@ test('repeated return confirmation requires one physical return effect without i
   assert.match(scenario.testCase.then,/حكم الرد الثاني حسب العقد.*اختبار التزامن غير منفّذ/);
   assert.equal(reviewScenario(scenario,'increment-twice')?.matches,false);
   assert.equal(reviewScenario(scenario,'one-return-effect')?.matches,true);
+});
+
+test('handover permission distinguishes hidden UI action, backend denial and allowed staff without assumed response code', () => {
+  const scenario=ACCEPTANCE_SCENARIOS.find(item=>item.id==='handover-role-enforcement')!;
+  assert.deepEqual(scenario.ruleNumbers,[7]);
+  assert.match(scenario.testCase.given,/حالتا بداية مستقلتان.*طالب فعّال صاحب الطلب.*مسؤول معمل مخوّل/);
+  assert.match(scenario.testCase.when,/إخفاء زر التسليم.*خادم الاختبار المعزول.*حساب المسؤول المخوّل/);
+  assert.match(scenario.testCase.then,/يرفض الخادم تأكيد الطالب حسب العقد.*لا ينشأ قيد تسليم أو حركة مخزون.*تسليمًا واحدًا.*فحص الخادم الحقيقي غير منفّذ/);
+  assert.match(reviewScenario(scenario,'check-server-and-records')!.explanation,/لا نخترع رمز HTTP/);
+  assert.equal(reviewScenario(scenario,'hidden-is-enough')?.matches,false);
+  assert.equal(reviewScenario(scenario,'check-server-and-records')?.matches,true);
 });

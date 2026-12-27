@@ -566,3 +566,63 @@ for(const javaScriptEnabled of [true,false]){
     }finally{await context.close();}
   });
 }
+
+for(const javaScriptEnabled of [true,false]){
+  test('student handover permission exercise separates hidden UI from actual denied write and allowed staff, scripts '+javaScriptEnabled,async({browser,baseURL})=>{
+    const context=await browser.newContext({baseURL,javaScriptEnabled,viewport:{width:320,height:800}});
+    try{
+      const page=await context.newPage();
+      await page.goto('/borrowhub#borrowhub-rule-7');
+      const rule=page.locator('#borrowhub-rule-7');
+      const title='زر التسليم مخفي عن الطالب: هل الصلاحية محمية؟';
+      const forward=rule.getByRole('link',{name:'تمرين: '+title,exact:true});
+      expect((await forward.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await forward.press('Enter');
+      await expect(page).toHaveURL('/borrowhub#borrowhub-case-handover-role-enforcement');
+      const heading=page.locator('#borrowhub-case-handover-role-enforcement');
+      await expect(heading).toBeFocused();
+      const card=heading.locator('..');
+      if(javaScriptEnabled){
+        const wrong=card.getByRole('radio',{name:'إخفاء الزر كافٍ؛ ما في داعي نختبر رفض العملية عند الخادم.',exact:true});
+        const correct=card.getByRole('radio',{name:'افحص رفض الطالب عند الخادم وبقاء السجل، وقارن بتأكيد مسؤول مخوّل.',exact:true});
+        const review=card.getByRole('button',{name:'راجع اختياري: '+title,exact:true});
+        await wrong.check();await review.press('Enter');
+        await expect(card).toContainText('هنا في شرط لازم تراجعه');
+        await expect(card).toContainText('لا يثبت أن الخادم يرفض إجراء التسليم');
+        await correct.check();
+        await expect(card.getByText('هنا في شرط لازم تراجعه.',{exact:true})).toHaveCount(0);
+        await review.press('Enter');
+        await expect(card).toContainText('اختيارك يطابق القاعدة');
+      }else{
+        await card.getByText('اقرأ الحل واختبار القبول',{exact:true}).press('Enter');
+        await expect(card).toContainText('افحص رفض الطالب عند الخادم وبقاء السجل');
+      }
+      await expect(card).toContainText('ملكية الطالب للطلب لا تمنحه صلاحية تأكيد التسليم');
+      await expect(card).toContainText('لا نخترع رمز HTTP');
+      await expect(card).toContainText('لا ينشأ قيد تسليم أو حركة مخزون');
+      await expect(card).toContainText('فحص الخادم الحقيقي غير منفّذ');
+      await card.getByRole('link',{name:'القاعدة 7',exact:true}).press('Enter');
+      await expect(rule).toBeFocused();
+      await forward.press('Enter');
+      await expect(heading).toBeFocused();
+      await card.getByText('افتح مسودة اختبار القبول',{exact:true}).press('Enter');
+      const draft=card.getByRole('textbox',{name:'نص مسودة اختبار القبول'});
+      await expect(draft).toHaveValue(/حالتا بداية مستقلتان/);
+      await expect(draft).toHaveValue(/يرفض الخادم تأكيد الطالب حسب العقد.*تسليمًا واحدًا مرتبطًا بمعرّف الطلب والوسم والمسؤول الصحيحين/);
+      await expect(draft).toHaveValue(/الحالة: لم يُنفّذ/);
+      await expect(draft).toHaveValue(/النتيجة التي شاهدتها: \[املأ بعد التنفيذ\]/);
+      await expect(draft).not.toHaveValue(/اختيارك يطابق القاعدة|نجح الاختبار/);
+      await context.setOffline(true);
+      const [download]=await Promise.all([page.waitForEvent('download'),card.getByRole('link',{name:'نزّل مسودة الاختبار (Markdown)'}).press('Enter')]);
+      expect(download.suggestedFilename()).toBe('borrowhub-handover-role-enforcement-acceptance.md');
+      expect(await readFile(await download.path(),'utf8')).toBe(await draft.inputValue());
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+      await context.setOffline(false);
+      const lab=card.getByRole('link',{name:'في درس الاختبار: تحقق من السجل عند الرفض، مش الرسالة وحدها',exact:true});
+      expect((await lab.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await lab.press('Enter');
+      await expect(page).toHaveURL('/learn/full-stack-journey-testing#test-rejection-snapshot-proof');
+      await expect(page.locator('#test-rejection-snapshot-proof')).toBeFocused();
+    }finally{await context.close();}
+  });
+}
