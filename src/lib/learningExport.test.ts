@@ -16,7 +16,7 @@ import { PRODUCTION_CLEAN_START_LAB_RESOURCE, PRODUCTION_CLEAN_START_LAB_SOURCE 
 import { PRODUCTION_DRAFT_LAB_RESOURCE, PRODUCTION_DRAFT_LAB_SOURCE } from '@/src/data/productionDraftLab';
 import { PRODUCTION_ASSERTION_LAB_RESOURCE, PRODUCTION_ASSERTION_LAB_SOURCE } from '@/src/data/productionAssertionLab';
 import { PRODUCTION_VERSION_LAB_RESOURCE, PRODUCTION_VERSION_LAB_SOURCE } from '@/src/data/productionVersionLab';
-import { PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS, PROMPT_ARCHIVE_KEEP_TEXT, promptArchiveScope } from './promptArchiveScope';
+import { PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS, PROMPT_ARCHIVE_KEEP_TEXT, PROMPT_ARCHIVE_PENDING_CUSTOMIZATIONS, promptArchiveScope } from './promptArchiveScope';
 import { AGENT_TASK_PRINT_FILENAME, renderAgentTaskPrintSheet } from './agentTaskPrintSheet';
 import { LAB_EVIDENCE_PRINT_FILENAME, renderLabEvidencePrintSheet } from './labEvidencePrintSheet';
 import { STANDALONE_FRAMEWORK_LABS, standaloneFrameworkLab, standaloneFrameworkLabArchivePath } from '@/src/data/standaloneFrameworkLabs';
@@ -228,6 +228,7 @@ test('course-only files are authored resources with no learner-record paths or m
   assert.equal(manifest.scope, 'course-materials-only');
   assert.deepEqual(manifest.promptDataScope, promptArchiveScope('materials'));
   assert.equal(manifest.promptDataScope.savedManualCustomizations, 'not-exported');
+  assert.equal(manifest.promptDataScope.pendingManualCustomizationSaveRequests, 'not-exported');
   assert.equal(manifest.fileCount, files.length);
   assert.deepEqual(manifest.files, files.map(file => file.path));
   assert.equal('recordsStatus' in manifest, false);
@@ -257,7 +258,8 @@ test('empty learner snapshot produces accurate zero-activity records and honest 
   assert.equal(manifest.recordsStatus, 'readable-from-current-browser');
   assert.deepEqual(manifest.promptDataScope, promptArchiveScope('personal'));
   assert.equal(manifest.promptDataScope.savedManualCustomizations, 'included-if-readable');
-  for (const part of [PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS, PROMPT_ARCHIVE_KEEP_TEXT]) assert.ok(readTextFile(files, 'README.md').includes(part));
+  assert.equal(manifest.promptDataScope.pendingManualCustomizationSaveRequests, 'included-if-retained-and-compatible-unconfirmed');
+  for (const part of [PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS, PROMPT_ARCHIVE_KEEP_TEXT, PROMPT_ARCHIVE_PENDING_CUSTOMIZATIONS]) assert.ok(readTextFile(files, 'README.md').includes(part));
   assert.equal(manifest.recordStorageStatus.quizAttempts, 'available');
   assert.equal(manifest.recordStorageStatus.practicalAssessments, 'available');
   assert.equal(manifest.recordStorageStatus.checklists, 'available');
@@ -272,6 +274,7 @@ test('empty learner snapshot produces accurate zero-activity records and honest 
 
   const summary = readTextFile(files, 'learner-data/activity-summary.md');
   assert.ok(summary.includes(PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS));
+  assert.ok(summary.includes(PROMPT_ARCHIVE_PENDING_CUSTOMIZATIONS));
   assert.match(summary, /الموضوعات التي زرتها مؤخرًا: 0 معرّفًا/);
   assert.match(summary, /الموضوعات المفضلة: 0 معرّفًا/);
   assert.match(summary, /محاولات الاختبار المسجلة: 0/);

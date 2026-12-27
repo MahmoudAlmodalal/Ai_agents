@@ -24,7 +24,7 @@ import { TRAINING_FILE_INDEX_PATH, renderTrainingFileIndex, trainingFileEntryId,
 import { diagramDownloadFiles } from '@/src/data/diagramDownloadLookup';
 import { PRODUCTION_SUPPLEMENT_READER_PATH, PRODUCTION_SUPPLEMENT_READER_RESOURCE, PRODUCTION_SUPPLEMENT_READER_ENTRIES, productionSupplementReaderAnchor, renderProductionSupplementReader } from './productionSupplementReader';
 import { ARCHIVE_PRODUCTION_SUPPLEMENT_ID, PRODUCTION_SUPPLEMENT_DIRECTORY_ENTRIES } from '@/src/data/productionSupplementDirectory';
-import { PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS, PROMPT_ARCHIVE_KEEP_TEXT, promptArchiveScope } from './promptArchiveScope';
+import { PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS, PROMPT_ARCHIVE_KEEP_TEXT, PROMPT_ARCHIVE_PENDING_CUSTOMIZATIONS, promptArchiveScope } from './promptArchiveScope';
 import { AGENT_TASK_PRINT_FILENAME, renderAgentTaskPrintSheet } from './agentTaskPrintSheet';
 import { getAllProposedGroups } from '@/src/lib/educationalRoadmap';
 import { prepareStandaloneLessonMarkup, standaloneLessonCss } from '@/src/lib/standaloneLessonPresentation';
@@ -595,9 +595,10 @@ export function summarizeLearningExport(snapshot: LearningExportSnapshot) {
     `- تقييمات عملية ذاتية: ${activityCount(snapshot.practicalAssessments.length, snapshot.storageStatus.practicalAssessments ?? snapshot.storageStatus.learningRecords)}. أحكام المتعلم منفصلة عن التحقق المستقل.`,
     `- أحداث الشارات المحفوظة: ${activityCount(snapshot.badgeAwardEvents.length, snapshot.storageStatus.badgeAwards)}. تعرضها اللوحة فقط عند وجود سياسة معتمدة بقرار موثق.`,
     `- مجموعات قوائم التحقق التي تحتوي على اختيارات: ${activityCount(snapshot.checklistActivity.entries.length, snapshot.storageStatus.checklists)}. الاختيارات لا تثبت صحة مخرج المشروع.`,
-    `- تخصيصات البرومبتات اليدوية المحفوظة في اللقطة: ${activityCount(Object.keys(snapshot.promptCustomizations).length, snapshot.storageStatus.promptCustomizations)}.`,
+    `- تخصيصات البرومبتات اليدوية في اللقطة: ${activityCount(Object.keys(snapshot.promptCustomizations).length, snapshot.storageStatus.promptCustomizations)}.`,
     '',
     PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS,
+    PROMPT_ARCHIVE_PENDING_CUSTOMIZATIONS,
     '',
     '## حالة التخزين المحلي وقت إنشاء الحزمة',
     '',
@@ -1581,10 +1582,11 @@ export function buildLearningExportFiles(
       '',
       `أُنشئت في ${snapshot.generatedAt} من سجلات هذا المتصفح على هذا الجهاز.`,
       '',
-      'تتضمن السجلات كما أمكن قراءتها وقت التصدير، ومحتوى الدروس وملخصات الاختبارات ومعايير التقييم ومصادر Mermaid المتاحة، وملخصات القوالب المرجعية، ومسودات Markdown التعليمية في `resources/project-drafts/` وقوالب محاضرات الإنتاج في `resources/production-worksheets/`، والنصوص الأصلية للبرومبتات والتخصيصات اليدوية المحفوظة.',
+      'تتضمن السجلات كما أمكن قراءتها وقت التصدير، ومحتوى الدروس وملخصات الاختبارات ومعايير التقييم ومصادر Mermaid المتاحة، وملخصات القوالب المرجعية، ومسودات Markdown التعليمية في `resources/project-drafts/` وقوالب محاضرات الإنتاج في `resources/production-worksheets/`، والنصوص الأصلية للبرومبتات والتخصيصات اليدوية التي طُلِب حفظها وأمكن قراءتها.',
       LEARNER_EXPORT_READ_ONLY_NOTICE,
       '',
       PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS,
+      PROMPT_ARCHIVE_PENDING_CUSTOMIZATIONS,
       PROMPT_ARCHIVE_KEEP_TEXT,
       '',
       ...trainingInventoryReadme(availability.trainingInventory),

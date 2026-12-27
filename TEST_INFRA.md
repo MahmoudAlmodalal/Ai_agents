@@ -264,6 +264,43 @@ synthetic browser profiles. These dated selections do not test the
 whole Playwright repository, deployed hosting, real student devices,
 or cross-device restoration.
 
+### Read-only personal exports and badge recovery (2026-12-27 UTC)
+
+**Passed: 53/53 dashboard/archive tests in one Chromium run (3.1 minutes)**
+on
+[589ccc6f18f14594658a7c631d62a2aff8817310](https://github.com/MahmoudAlmodalal/Ai_agents/commit/589ccc6f18f14594658a7c631d62a2aff8817310).
+The previous 47-case run is preserved as dated evidence above. Added
+regressions directly reproduced and then verified pending writes in
+history, manual prompt customization, quiz/practical assessment,
+legacy checklist and badge stores. The final focused-dashboard test
+spied on the seven learner keys and legacy checkbox prefix: the
+materials download performed no reads, writes or removals of those
+keys, and the personal download performed reads but no writes or
+removals. No window focus event occurred during those downloads.
+Separate tests confirmed that pending session evidence remains
+unconfirmed and that downloading is not a badge-award or revocation
+decision. Normal independent recovery can still persist intended
+changes afterward.
+
+**Passed: 71/71 in one Chromium run (3.5 minutes)** on
+[148b53e27511353b245e3c40985d97ddabfaeb5c](https://github.com/MahmoudAlmodalal/Ai_agents/commit/148b53e27511353b245e3c40985d97ddabfaeb5c),
+including all 54 dashboard/archive cases, status-navigation and
+dashboard text-enlargement files. This also verifies the separate
+badge-retry action: a previously blocked badge shows an unconfirmed
+local state, a deliberate retry writes only the badge key, keyboard
+focus remains on the action, and the 320px layout fits at 32px root
+text. The production gate passed with 463 unit tests, three payload
+guards and 7,445 local fragment links across 197 emitted pages.
+
+```sh
+E2E_SERVER=production E2E_PORT=3200 npm run test:e2e -- e2e/dashboard-prompt-export.spec.ts e2e/dashboard-status-navigation.spec.ts e2e/dashboard-text-enlargement.spec.ts --fully-parallel --workers=2 --timeout=300000
+```
+
+The evidence covers actual ZIP bytes and synthetic browser storage,
+not a deployed environment, real mobile device, cross-device restore,
+or all possible browser/storage behaviors. These records are separate
+runs; do not add their counts and call that a single suite pass.
+
 ### Recheck missing links on the production build
 
 Build first, then run the focused browser journeys on an unused port:

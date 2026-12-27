@@ -6,7 +6,7 @@ import { PRODUCTION_CLEAN_START_LAB_RESOURCE, PRODUCTION_CLEAN_START_LAB_SOURCE 
 import { PRODUCTION_DRAFT_LAB_RESOURCE, PRODUCTION_DRAFT_LAB_SOURCE } from '../src/data/productionDraftLab';
 import { PRODUCTION_ASSERTION_LAB_RESOURCE, PRODUCTION_ASSERTION_LAB_SOURCE } from '../src/data/productionAssertionLab';
 import { PRODUCTION_VERSION_LAB_RESOURCE, PRODUCTION_VERSION_LAB_SOURCE } from '../src/data/productionVersionLab';
-import { PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS, PROMPT_ARCHIVE_KEEP_TEXT, promptArchiveScope } from '../src/lib/promptArchiveScope';
+import { PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS, PROMPT_ARCHIVE_KEEP_TEXT, PROMPT_ARCHIVE_PENDING_CUSTOMIZATIONS, promptArchiveScope } from '../src/lib/promptArchiveScope';
 import { BACKEND_PROMPT_PROJECT_KEY } from '../src/lib/backendPromptProjectStorage';
 import { LEARNER_PROFILE_STORAGE_KEY, PROMPT_VARIABLES_STORAGE_KEY } from '../src/lib/promptVariables';
 import { AGENT_TASK_PRINT_FILENAME, renderAgentTaskPrintSheet } from '../src/lib/agentTaskPrintSheet';
@@ -340,6 +340,8 @@ test.describe('Learner dashboard and export', () => {
     await expect(exportButton).toHaveAccessibleDescription(/تخصيصات البرومبت.*تفاصيل مشروعك.*مش مزامنة أو استعادة.*راجع الملف قبل المشاركة/);
     await expect(exportButton).toHaveAccessibleDescription(/الحزمتان لا تضمّان قيم حقول المتغيرات المشتركة أو الخاصة بالبرومبت.*مولّد الباك إند.*المسودات غير المحفوظة/);
     await expect(page.locator('#learning-export-generated-text')).toHaveText(PROMPT_ARCHIVE_KEEP_TEXT);
+    await expect(page.locator('#learning-export-pending-customizations')).toHaveText(PROMPT_ARCHIVE_PENDING_CUSTOMIZATIONS);
+    await expect(exportButton).toHaveAccessibleDescription(/ضغطت «حفظ التخصيص» وفشل الحفظ.*وسم غير مؤكد/);
     const promptLibrary = page.getByRole('link', { name: 'افتح مكتبة البرومبتات', exact: true });
     const backend = page.getByRole('link', { name: 'افتح مولّد الباك إند', exact: true });
     await expect(promptLibrary).toHaveAttribute('href', '/prompts');
@@ -3710,6 +3712,10 @@ test('personal export does not silently commit a pending prompt customization', 
   expect(manifest.recordStorageStatus.promptCustomizations).toBe('write-error');
   expect(manifest.recordsStatus).toBe('partial-or-unconfirmed');
   expect(files.get('prompts/customized/prompt-01-grill-me-product-discovery.txt')).toBe(marker);
+  expect(manifest.promptDataScope.pendingManualCustomizationSaveRequests).toBe('included-if-retained-and-compatible-unconfirmed');
+  expect(manifest.promptDataScope.unsavedPromptDrafts).toBe('not-exported');
+  expect(files.get('README.md')).toContain(PROMPT_ARCHIVE_PENDING_CUSTOMIZATIONS);
+  expect(files.get('learner-data/activity-summary.md')).toContain(PROMPT_ARCHIVE_PENDING_CUSTOMIZATIONS);
   const records = JSON.parse(files.get('learner-data/records.json')!);
   expect(records.storageStatus.promptCustomizations).toBe('write-error');
 });
