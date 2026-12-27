@@ -72,7 +72,7 @@ test('no durable writes before opting in and stale save offers a separate copy',
   await expect(other.getByText('تنزيل المسودة')).toHaveAttribute('download','project.v1.json');
   await page.reload();
   await expect(field).toHaveValue('جديد');
-  await other.getByText('حفظ نسخة مستقلة').click();
+  await other.getByRole('button',{name:'حفظ نسخة مستقلة'}).click();
   await expect(other.getByText('حذف نهائي')).toHaveCount(2);
 });
 

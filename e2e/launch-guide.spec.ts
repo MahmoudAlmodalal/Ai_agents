@@ -119,6 +119,7 @@ test('project workshop isolates launch state, revisions and deletion from a seco
   await page.getByText('اختيار المشروع').click();
   await expect(page.getByLabel('فكرة المشروع النشط')).toHaveValue('static');
   await page.getByText('متابعة ورشة الإطلاق').click();
+  await expect(page).toHaveURL(/\/prompts\/launch$/);
   await page.reload();
   await expect(page.locator('#launch-step')).toHaveText('أكملت تجربة موقعك كزائر');
   await page.getByRole('button',{name:/3\. ارسم الرحلة/}).click();

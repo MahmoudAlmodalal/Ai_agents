@@ -27,7 +27,7 @@ export function Blueprints({ create }: { create: (project: ProjectV1) => Promise
             return <li key={stage.template}>
               <p>{stage.output}</p>
               <Link prefetch={false} href={'/learn/' + step.lesson}>الدرس</Link>
-              <Link prefetch={false} href={'/prompts/launch#launch-' + step.id}>{step.title}</Link>
+              <Link prefetch={false} href={'/prompts/launch#launch-jump-' + step.id}>{step.title}</Link>
               <Link prefetch={false} href={'/prompts/studio#' + stage.template}>قالب الاستوديو</Link>
             </li>;
           })}

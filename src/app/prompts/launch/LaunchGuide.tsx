@@ -291,7 +291,7 @@ function Workshop({workspace}:{workspace:ReturnType<typeof useWorkspace>}) {
             {phases.map(phase => <div key={phase} className={styles.phase}>
               <h3>{phase}</h3>
               {steps.map((item, i) => item.phase === phase && <div key={item.id}>
-                <button id={"launch-" + item.id} className={styles.jump} aria-current={index === i ? 'step' : undefined} aria-expanded={review === i}
+                <button id={"launch-jump-" + item.id} className={styles.jump} aria-current={index === i ? 'step' : undefined} aria-expanded={review === i}
                   onClick={() => setReview(review === i ? null : i)}>
                   {index > i ? <Check size={17} aria-label="مكتملة" /> : index === i ? <CircleDot size={17} aria-hidden /> : <Circle size={15} aria-hidden />}
                   <span>{i + 1}. {item.title}</span>
