@@ -1,0 +1,38 @@
+name: Local learning checks
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/local-learning.yml'
+      - 'src/lib/workspace/**'
+      - 'src/app/projects/**'
+      - 'src/app/plan/**'
+      - 'src/lib/promptStudio*'
+      - 'src/data/studioTemplates.ts'
+      - 'src/data/placement.ts'
+      - 'e2e/projects.spec.ts'
+      - 'e2e/plan.spec.ts'
+permissions:
+  contents: read
+concurrency:
+  group: learning-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      E2E_SERVER: production
+      E2E_PORT: '3200'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm run verify:production
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test --workers=2 --reporter=list e2e/projects.spec.ts e2e/plan.spec.ts e2e/launch-guide.spec.ts e2e/studio.spec.ts
