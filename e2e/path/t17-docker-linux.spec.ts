@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { getTopicLearningContent } from '../../src/lib/learningContent';
 
 test.describe('Sequential Project Path - Topic 17: Docker and Linux', () => {
   test.beforeEach(async ({ context }) => {
@@ -108,7 +109,7 @@ test('a successful Docker build and matching tag do not prove the running contai
   await expect(answer).toContainText('New runtime: Not Run');
   await expect(example).toContainText('ليس إذنًا لإيقاف حاوية مشتركة أو حذف وحدة تخزين');
   await expect(example.getByRole('link', { name: 'مرجع Docker: الصورة والحاوية والوسم' })).toHaveAttribute('href', 'https://docs.docker.com/learn/content/what-is-a-container/');
-  await expect(page.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '5');
+  await expect(page.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', String(getTopicLearningContent('docker-container-workflow')!.contentVersion));
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
 });
 

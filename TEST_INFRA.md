@@ -140,6 +140,51 @@ this browser profile; a test pass does not establish student mastery or
 content-owner acceptance. Re-run the affected checks at the actual candidate
 revision before relying on this evidence for a release.
 
+### Offline and text-enlargement regression records (2026-12-27 UTC)
+
+- **Offline bundles: 121/121 passed in one Chromium run (11.2 minutes)** on
+  [dd4817ed79f7fd22fa44d105dbf8cd201928b4a7](https://github.com/MahmoudAlmodalal/Ai_agents/commit/dd4817ed79f7fd22fa44d105dbf8cd201928b4a7).
+  An earlier complete run on
+  [c40a90671ab319b37a69791a17f512516fbfda07](https://github.com/MahmoudAlmodalal/Ai_agents/commit/c40a90671ab319b37a69791a17f512516fbfda07)
+  had 114 passes and seven failures: fresh saved lessons had the current
+  authored revision, but the tests expected old literal versions. Twelve
+  fresh-cache tests were changed to compare the emitted lesson and actual
+  stored manifest/payload against the independent authored registry, rather
+  than just a hardcoded number. All twelve passed in a focused run before
+  the successful full rerun. Intentional older-cache fixtures and scenario
+  assertions were retained; no application or lesson content changed in
+  that correction.
+- **Dedicated text-enlargement subset: 99/99 passed in one Chromium run
+  (5.8 minutes)** across 29 spec files on
+  [c40a90671ab319b37a69791a17f512516fbfda07](https://github.com/MahmoudAlmodalal/Ai_agents/commit/c40a90671ab319b37a69791a17f512516fbfda07).
+  This includes all 58 readers and representative public and interactive
+  surfaces, including script-disabled paths, 320px layouts, larger root
+  text, keyboard reachability and verified offline/download behavior where
+  specified by the tests. It does not certify every WCAG requirement.
+
+Both used Linux, Node 24.24.0, npm 11.21.3, Playwright 1.64.1 and installed
+Chromium 158.0.8127.0 with a local production server. The offline rerun
+used two workers and the existing isolated Chromium configuration
+described above. Use the following selections at their respective pinned
+revisions (with a standard installed Playwright Chromium):
+
+```sh
+npm run verify:production
+E2E_SERVER=production E2E_PORT=3200 npm run test:e2e -- e2e/offline-bundles.spec.ts --fully-parallel --workers=2 --timeout=150000
+E2E_SERVER=production E2E_PORT=3200 npm run test:e2e -- text-enlargement.spec.ts --fully-parallel --workers=2 --timeout=150000
+```
+
+The production gate passed on the offline test-correction tree: 446 unit
+tests, production build, three payload guards, and 7,445 local fragment
+links across 197 built HTML pages with none missing.
+
+**Not Run by these records:** the complete discovered 3,357-test / 466-spec
+Playwright suite, other browser engines, real mobile devices, human
+content and accessibility review, deployed hosting, or cross-device
+restoration. The two subsets are dated evidence, not a release approval
+or a sum of all passing tests. Rerun relevant checks at the candidate
+revision before shipping.
+
 ### Recheck missing links on the production build
 
 Build first, then run the focused browser journeys on an unused port:

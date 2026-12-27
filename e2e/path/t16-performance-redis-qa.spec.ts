@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { getTopicLearningContent } from '../../src/lib/learningContent';
 
 const officialLinks = {
   performance: [
@@ -47,8 +48,10 @@ test.describe('Sequential Project Path - Ticket 16: Performance, Redis, and QA',
     expect(copied).toContain('EXPLAIN (ANALYZE, BUFFERS)');
     expect(copied).toContain('FROM loan_requests');
 
+    const references = article.locator('.content-block').filter({ has: page.getByRole('heading', { name: 'مراجع رسمية', exact: true }) });
+    await expect(references).toHaveCount(1);
     for (const href of officialLinks.performance) {
-      const link = article.locator(`a[href="${href}"]`);
+      const link = references.locator(`a[href="${href}"]`);
       await expect(link).toBeVisible();
       await expect(link).toHaveAttribute('target', '_blank');
       await expect(link).toHaveAttribute('rel', /noreferrer/);
@@ -75,9 +78,14 @@ test.describe('Sequential Project Path - Ticket 16: Performance, Redis, and QA',
     const copied = await page.evaluate(() => navigator.clipboard.readText());
     expect(copied).toContain('Status: Not needed | Trial | Adopted');
     expect(copied).toContain('Evidence and baseline:');
+    const contextualCacheAside = article.getByRole('link', { name: 'cache-aside', exact: true });
+    await expect(contextualCacheAside).toBeVisible();
+    await expect(contextualCacheAside).toHaveAttribute('href', officialLinks.redis[0]);
 
+    const references = article.locator('.content-block').filter({ has: page.getByRole('heading', { name: 'مراجع رسمية', exact: true }) });
+    await expect(references).toHaveCount(1);
     for (const href of officialLinks.redis) {
-      const link = article.locator(`a[href="${href}"]`);
+      const link = references.locator(`a[href="${href}"]`);
       await expect(link).toBeVisible();
       await expect(link).toHaveAttribute('target', '_blank');
       await expect(link).toHaveAttribute('rel', /noreferrer/);
@@ -109,8 +117,10 @@ test.describe('Sequential Project Path - Ticket 16: Performance, Redis, and QA',
     expect(copied).toContain('| Status | Follow-up |');
     expect(copied).toContain('Not Run: 1');
 
+    const references = article.locator('.content-block').filter({ has: page.getByRole('heading', { name: 'مراجع رسمية', exact: true }) });
+    await expect(references).toHaveCount(1);
     for (const href of officialLinks.qa) {
-      const link = article.locator(`a[href="${href}"]`);
+      const link = references.locator(`a[href="${href}"]`);
       await expect(link).toBeVisible();
       await expect(link).toHaveAttribute('target', '_blank');
       await expect(link).toHaveAttribute('rel', /noreferrer/);
@@ -154,7 +164,7 @@ test('a green QA run does not pass a named case that the filter excluded', async
   await expect(answer).toBeVisible();
   await expect(answer).toContainText('QA-07: Not Run');
   await expect(example.locator('details')).toContainText('معرّفها موجود بين النتائج المنفّذة');
-  await expect(page.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '5');
+  await expect(page.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', String(getTopicLearningContent('integrated-project-qa')!.contentVersion));
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
 });
 

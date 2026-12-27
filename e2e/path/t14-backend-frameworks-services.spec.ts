@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { getTopicLearningContent } from '../../src/lib/learningContent';
 
 test.describe('Sequential Project Path - Ticket 14: Backend Frameworks, Auth & Permissions, Services & Selectors', () => {
 
@@ -110,7 +111,7 @@ test.describe('Sequential Project Path - Ticket 14: Backend Frameworks, Auth & P
     await expect(guide.getByRole('link', { name: 'المعاملات' })).toHaveAttribute('href', /docs.djangoproject.com/);
     await expect(django).not.toContainText('ضمان دقة الوكلاء بنسبة 100%');
     await expect(django.locator('.code-content').filter({ hasText: 'إذا احتاج قرارك قفل سجل مشترك' })).toHaveCount(1);
-    await expect(page.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '5');
+    await expect(page.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', String(getTopicLearningContent('django-backend')!.contentVersion));
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
     await page.goto('/learn/services-selectors');
@@ -122,7 +123,7 @@ test.describe('Sequential Project Path - Ticket 14: Backend Frameworks, Auth & P
     await expect(services).toContainText('لنفس الطالب على وحدتين مختلفتين');
     await expect(services.getByRole('link', { name: 'بناء خادم Django' })).toHaveAttribute('href', '/learn/django-backend');
     await expect(services.locator('a[href^="file:"]')).toHaveCount(0);
-    await expect(page.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
+    await expect(page.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', String(getTopicLearningContent('services-selectors')!.contentVersion));
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 

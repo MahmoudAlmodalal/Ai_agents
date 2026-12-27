@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { getTopicLearningContent } from '../../src/lib/learningContent';
 
 const deploymentTopics = [
   {
@@ -93,7 +94,7 @@ test('cloud deployment lesson separates evidence by environment and opens the pu
   await expect(environment.locator('details p').first()).toBeVisible();
   await expect(environment.locator('details')).toContainText('لا تجرّب الحفظ على العنوان الخطأ');
   await expect(environment.locator('details')).toContainText('صحة عنوان API لا تثبت أنه متصل بقاعدة الاختبار الصحيحة');
-  await expect(page.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '6');
+  await expect(page.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', String(getTopicLearningContent('backend-database-deployment')!.contentVersion));
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
   const practice = decision.getByRole('link', { name: /جرّب حالات قرار الإطلاق/ });
