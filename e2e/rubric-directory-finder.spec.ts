@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { getTopicBySlug } from '../src/lib/topicRegistry';
 import { getTopicLearningContent } from '../src/lib/learningContent';
 import { rubricEvidenceWorksheet } from '../src/lib/rubricEvidenceWorksheet';
+import { rubricPrintSheet } from '../src/lib/rubricPrintSheet';
 
 const route='/learn/rubric-worksheets';
 const slug='python-backend-foundation';
@@ -102,4 +103,90 @@ test('scriptless rubric directory leaves all 58 native topic links usable',async
     await expect(page.locator('#reader-rubric')).toBeFocused();
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
   }finally{await context.close();}
+});
+
+test('both rubric directory formats lead to the verified local lesson, return to their exact result, and download the actual offline files',async({page,context})=>{
+  test.setTimeout(120000);
+  await page.setViewportSize({width:320,height:800});
+  const print=rubricPrintSheet(getTopicBySlug(slug)!,getTopicLearningContent(slug))!;
+  const savedHref='/saved#saved-lesson-'+slug;
+  const cases=[{path:sheet.path,filename:sheet.filename,bytes:sheet.text,label:'نزّل ورقة الدليل من النسخة المحفوظة: '},
+    {path:print.path,filename:print.filename,bytes:print.html,label:'نزّل نسخة الطباعة من النسخة المحفوظة: '}];
+  let downloads=0;page.on('download',()=>downloads++);
+  const ratings=()=>page.evaluate(()=>localStorage.getItem('ai-agents-practical-assessments-v1'));
+  await page.goto(route);
+  const before=await ratings();
+  const search=page.getByRole('search',{name:'بحث أوراق دليل التقييم'});
+  const field=search.getByRole('searchbox');
+  const rows=search.getByRole('list',{name:'نتائج بحث أوراق التقييم'});
+  const shortcut=rows.locator('a[data-rubric-saved-result="'+slug+'"]');
+  for(const form of cases){
+    await field.fill(form.path);
+    await expect(shortcut).toHaveAccessibleName('افحص نسخة الدرس المحفوظة لورقة الموضوع 38: '+form.filename);
+    await expect(shortcut).toHaveAttribute('href',savedHref);
+    expect((await shortcut.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    const details=rows.locator('details');
+    await expect(details).toHaveAttribute('open','');
+    await details.locator('summary').press('Enter');
+    await expect(details).not.toHaveAttribute('open','');
+    await shortcut.press('Enter');
+    await expect(page).toHaveURL(savedHref);
+    const missing=page.getByRole('region',{name:'النسخة المطلوبة مش موجودة هون'});
+    await expect(missing).toBeFocused();
+    await expect(missing).toContainText('الرابط بحدّ ذاته ما بينقل النسخة');
+    await expect(missing.getByRole('link',{name:'افتح أدوات حفظ نفس الدرس'})).toHaveAttribute('href','/learn/'+slug+'#reader-save-tools');
+    await page.goBack();
+    await expect(field).toHaveValue(form.path);
+    await expect(shortcut).toBeFocused();
+    await expect(details).not.toHaveAttribute('open','');
+  }
+  expect(downloads).toBe(0);
+  expect(await ratings()).toBe(before);
+  await page.goto('/learn/'+slug);
+  await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker?.controller)),{timeout:20000}).toBe(true);
+  await page.getByRole('button',{name:'حفظ للمطالعة بدون إنترنت',exact:true}).press('Enter');
+  await expect(page.getByRole('button',{name:'إزالة النسخة المحفوظة بدون إنترنت',exact:true})).toBeVisible({timeout:60000});
+  for(const form of cases){
+    await page.goto(route);
+    await field.fill(form.path);
+    await shortcut.press('Enter');
+    await expect(page).toHaveURL(savedHref);
+    const heading=page.locator('#saved-lesson-'+slug);
+    await expect(heading).toBeFocused();
+    await expect(page.getByRole('searchbox',{name:'ابحث في الدروس المحفوظة'})).toHaveValue('');
+    await expect(page.getByRole('region',{name:'النسخة المطلوبة مش موجودة هون'})).toHaveCount(0);
+    await page.goBack();
+    await expect(field).toHaveValue(form.path);
+    await expect(shortcut).toBeFocused();
+    await expect(rows.locator('details')).toHaveAttribute('open','');
+  }
+  await shortcut.press('Enter');
+  await expect(page.locator('#saved-lesson-'+slug)).toBeFocused();
+  await context.addInitScript(()=>Object.defineProperty(navigator,'onLine',{configurable:true,value:false}));
+  const cdp=await context.newCDPSession(page);
+  await cdp.send('Network.enable');await cdp.send('Network.setCacheDisabled',{cacheDisabled:true});
+  await context.setOffline(true);
+  expect((await page.reload())?.fromServiceWorker()).toBe(true);
+  const localSearch=page.getByRole('searchbox',{name:'ابحث في الدروس المحفوظة'});
+  for(const form of cases){
+    await localSearch.fill(form.filename);
+    const card=page.locator('#saved-lesson-'+slug).locator('xpath=ancestor::article');
+    await expect(card).toContainText('ملف مطابق في هذه النسخة: '+form.filename);
+    const download=card.getByRole('button',{name:form.label+form.filename,exact:true});
+    await localSearch.press('Enter');
+    // Offline Enter prioritizes the verified reader anchor; downloading is a
+    // separate deliberate action on the same card, not an automatic action.
+    await expect(card.locator('a[data-saved-offline-lab-slug]')).toBeFocused();
+    expect(downloads).toBe(form===cases[0]?0:1);
+    await download.focus();
+    await expect(download).toBeFocused();
+    expect((await download.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    const [file]=await Promise.all([page.waitForEvent('download'),download.press('Enter')]);
+    expect(file.suggestedFilename()).toBe(form.filename);
+    expect(readFileSync(await file.path(),'utf8')).toBe(form.bytes);
+    await expect(card.locator('#saved-training-download-status-'+slug)).toContainText('ما تغيّر تقييمك');
+  }
+  expect(downloads).toBe(2);
+  expect(await ratings()).toBe(before);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });

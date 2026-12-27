@@ -25,7 +25,9 @@ test('exact print name or extracted path targets the print option, not the Markd
   await expect(results.locator('[data-rubric-extracted-path="print"]')).toHaveText(form.path);
   await expect(results.locator('[data-rubric-extracted-path="print"]')).toBeVisible();
   await expect(results.locator('[data-rubric-extracted-path="markdown"]')).toHaveCount(0);
-  await expect(results.getByRole('link')).toHaveCount(1);
+  await expect(results.getByRole('link')).toHaveCount(2);
+  await expect(results.locator('a[data-rubric-saved-result]')).toHaveAttribute('href','/saved#saved-lesson-'+slug);
+  await expect(results.locator('a[data-rubric-print-result]')).toHaveCount(0);
   await results.screenshot({path:testInfo.outputPath('print-path-320.png')});
   await field.press('Enter');
   await expect(first).toBeFocused();
