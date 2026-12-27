@@ -5,6 +5,7 @@ import { rubricEvidenceWorksheet } from './rubricEvidenceWorksheet';
 import { RUBRIC_WORKSHEET_INDEX_PATH, rubricWorksheetEntryId, renderArchiveRubricWorksheetIndex } from './archiveRubricWorksheetIndex';
 import { ARCHIVE_EXAMPLE_DIRECTORY_PATH, archiveExampleDirectoryInventory, renderArchiveExampleDirectory } from './archiveExampleDirectory';
 import { exampleDirectory, exampleDirectoryTopicId } from './exampleDirectory';
+import { sqlitePracticeExamples, SQLITE_PRACTICE_CANDIDATES, SQLITE_PRACTICE_ID, SQLITE_PRACTICE_LINK, SQLITE_PRACTICE_ARCHIVE_ENTRY_ID } from './sqlitePracticeExamples';
 import { frameworkPracticeExamples, FRAMEWORK_PRACTICE_CANDIDATES, FRAMEWORK_PRACTICE_ID, FRAMEWORK_PRACTICE_LINK } from './frameworkPracticeExamples';
 import { postgresPracticeExamples, POSTGRES_PRACTICE_CANDIDATES, POSTGRES_PRACTICE_ID, POSTGRES_PRACTICE_LINK } from './postgresPracticeExamples';
 import { nodePracticeExamples, NODE_PRACTICE_CANDIDATES, NODE_PRACTICE_ID, NODE_PRACTICE_LINK } from './nodePracticeExamples';
@@ -1122,6 +1123,7 @@ function courseArchiveIndex(groups: CourseArchiveGroup[], includePracticeSheet: 
     return pack ? [[pack.slug as string, pack] as const] : [];
   }));
   const runtimeGroups = localLabRuntimeGroups(labs);
+  const sqlitePracticeCount=sqlitePracticeExamples(exampleDirectory(groups.flatMap(group=>group.topics).filter(topic=>SQLITE_PRACTICE_CANDIDATES.some(candidate=>candidate.slug===topic.slug)))).length;
   const frameworkPracticeCount=frameworkPracticeExamples(exampleDirectory(groups.flatMap(group=>group.topics).filter(topic=>FRAMEWORK_PRACTICE_CANDIDATES.some(candidate=>candidate.slug===topic.slug)))).length;
   const postgresPracticeCount=postgresPracticeExamples(exampleDirectory(groups.flatMap(group=>group.topics).filter(topic=>POSTGRES_PRACTICE_CANDIDATES.some(candidate=>candidate.slug===topic.slug)))).length;
   const nodePracticeCount=nodePracticeExamples(exampleDirectory(groups.flatMap(group=>group.topics).filter(topic=>NODE_PRACTICE_CANDIDATES.some(candidate=>candidate.slug===topic.slug)))).length;
@@ -1235,6 +1237,7 @@ ${numberIndex ? '<a class="back-link" href="#archive-number-index">ارجع لف
 ${includePracticeSheet ? `<aside class="archive-group" aria-label="بداية اختيارية"><a class="back-link" href="${archivePracticeSheet.path}">${archivePracticeSheet.title}</a><p>تمرين قصير على دليل اختبار واحد، مع مساحة للكتابة على الورق.</p></aside>` : ''}
 ${starterLabs.length ? '<aside class="archive-group" aria-label="أول مختبر"><a class="back-link" href="#archive-first-lab">ابدأ بمختبر صغير حسب الأداة المتوفرة</a><p>اختَر تجربة واحدة من المختبرات المرفقة. ما بتحتاج مشروعًا كاملًا للبدء.</p></aside>' : ''}
 <p><a class="back-link" href="./${ARCHIVE_EXAMPLE_DIRECTORY_PATH}">افتح فهرس أمثلة وأقسام الشرح المرفقة</a> للوصول إلى العنوان المطلوب مباشرة داخل الدروس المحلية.</p>
+${sqlitePracticeCount?`<p><a id="${SQLITE_PRACTICE_ARCHIVE_ENTRY_ID}" class="back-link" href="./${ARCHIVE_EXAMPLE_DIRECTORY_PATH}#${SQLITE_PRACTICE_ID}">${escapeHtmlText(SQLITE_PRACTICE_LINK)}</a> · ${sqlitePracticeCount} تجربة Python وSQLite للنسخ من الشرح؛ لا حزم إضافية أو خادم قاعدة بيانات.</p>`:''}
 ${frameworkPracticeCount&&!runtimeGroups.some(group=>group.id==='framework')?`<p><a id="archive-framework-practice-entry" class="back-link" href="./${ARCHIVE_EXAMPLE_DIRECTORY_PATH}#${FRAMEWORK_PRACTICE_ID}">${escapeHtmlText(FRAMEWORK_PRACTICE_LINK)}</a> · ${frameworkPracticeCount} ${frameworkPracticeCount===1?'تجربة إضافية':'تجارب إضافية'} من الشرح؛ راجع الاعتماديات المكتوبة على بطاقة كل مثال. لا توجد مختبرات أساسية لأطر Python في هذه الحزمة.</p>`:''}
 ${postgresPracticeCount&&!runtimeGroups.some(group=>group.id==='node')?`<p><a id="archive-postgres-practice-entry" class="back-link" href="./${ARCHIVE_EXAMPLE_DIRECTORY_PATH}#${POSTGRES_PRACTICE_ID}">${escapeHtmlText(POSTGRES_PRACTICE_LINK)}</a> · ${postgresPracticeCount} ${postgresPracticeCount===1?'تجربة':'تجارب'} PostgreSQL مضمّنة للنسخ من الشرح؛ تحتاج Node.js 24 وPGlite 0.6.4 (التثبيت الأول يحتاج إنترنت). لا يوجد تنزيل مستقل لهذه الأمثلة ولا خادم قاعدة بيانات خارجي؛ لا توجد مختبرات Node.js أساسية في هذه الحزمة.</p>`:''}
 ${nodePracticeCount?`<p><a id="archive-node-practice-entry" class="back-link" href="./${ARCHIVE_EXAMPLE_DIRECTORY_PATH}#${NODE_PRACTICE_ID}">${escapeHtmlText(NODE_PRACTICE_LINK)}</a> · ${nodePracticeCount} تجربة Node.js للنسخ من الشرح؛ راجع البطاقة لمعرفة إن كان يلزم Playwright وChromium.</p>`:''}
@@ -1418,6 +1421,7 @@ ${sourcePacks.has(lab.slug) ? (() => {
   return `<a class="back-link worksheet-file-link" href="./${escapeHtmlAttribute(buildLabSourcePackArchiveRoot(pack))}/README.md" aria-label="افتح تعليمات حزمة مصادر المختبر: ${escapeHtmlAttribute(pack.filename)}">افتح تعليمات حزمة المصادر <bdi dir="ltr">${escapeHtmlText(pack.filename)}</bdi></a><p>${pack.sources.length} من ملفات JSX مرفقة في build-sources؛ تحتاج مشروع Next.js تدريبيًا مجهزًا، وليست مشروعًا يعمل وحده.</p>`;
 })() : ''}
 </li>`).join('')}</ul>
+ ${group.id==='python'&&sqlitePracticeCount?`<p>${sqlitePracticeCount} تجارب إضافية باستخدام Python وSQLite؛ راجع بطاقة الذاكرة أو الملفات المؤقتة ولا تزيد عدد ملفات المختبرات المرفقة.</p><a class="back-link" href="./${ARCHIVE_EXAMPLE_DIRECTORY_PATH}#${SQLITE_PRACTICE_ID}">${escapeHtmlText(SQLITE_PRACTICE_LINK)}</a>`:''}
  ${group.id==='framework'&&frameworkPracticeCount?`<p>${frameworkPracticeCount} تجارب إضافية من الشرح؛ لا تزيد عدد ملفات المختبرات المرفقة.</p><a class="back-link" href="./${ARCHIVE_EXAMPLE_DIRECTORY_PATH}#${FRAMEWORK_PRACTICE_ID}">${escapeHtmlText(FRAMEWORK_PRACTICE_LINK)}</a>`:''}
  ${group.id==='node'&&postgresPracticeCount?`<p>${postgresPracticeCount} تجارب PostgreSQL مضمّنة تحتاج Node.js 24 وPGlite؛ انسخ الكود من الشرح ولا تزيد عدّاد ملفات المختبرات المرفقة.</p><a class="back-link" href="./${ARCHIVE_EXAMPLE_DIRECTORY_PATH}#${POSTGRES_PRACTICE_ID}">${escapeHtmlText(POSTGRES_PRACTICE_LINK)}</a>`:''}
  ${group.id==='node'&&nodePracticeCount?`<p>${nodePracticeCount} تجارب Node.js إضافية؛ بعضها دون حزم وبعضها يحتاج Playwright وChromium. انسخ الكود من الشرح ولا تزيد عدّاد الملفات المرفقة.</p><a class="back-link" href="./${ARCHIVE_EXAMPLE_DIRECTORY_PATH}#${NODE_PRACTICE_ID}">${escapeHtmlText(NODE_PRACTICE_LINK)}</a>`:''}
