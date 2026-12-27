@@ -471,8 +471,13 @@ test.describe('Ticket 21 / 25: Diagram Lab (مختبر المخططات الثم
     const cards = list.getByRole('tab', { name: /بطاقات المخططات/ });
     const matrix = list.getByRole('tab', { name: /جدول المقارنة الشاملة/ });
     const side = list.getByRole('tab', { name: /المقارنة المزدوجة/ });
+    // The server markup intentionally disables interactive tabs until hydration.
+    // Wait for their actual enabled state before dispatching a keyboard event.
+    for (const tab of [cards, matrix, side]) await expect(tab).toBeEnabled();
     await expect(list.locator('[tabindex="0"]')).toHaveCount(1);
     await expect(cards).toHaveAttribute('aria-selected', 'true');
+    await cards.focus();
+    await expect(cards).toBeFocused();
     await cards.press('ArrowLeft');
     await expect(matrix).toBeFocused();
     await expect(matrix).toHaveAttribute('aria-selected', 'false');
