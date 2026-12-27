@@ -230,6 +230,133 @@ try {
   await new Promise(resolve => server.close(resolve));
 }`;
 
+const sessionSwitchLab = `import assert from "node:assert/strict";
+
+function deferred() {
+  let resolve, reject;
+  const promise = new Promise((yes, no) => {
+    resolve = yes;
+    reject = no;
+  });
+  return { promise, resolve, reject };
+}
+
+function createView() {
+  let account = null, generation = 0, latest = 0;
+  let view = ["signed-out"];
+  function changeSession(nextAccount) {
+    account = nextAccount;
+    generation++;
+    latest = 0;
+    view = account === null ? ["signed-out"] : ["pending"];
+  }
+  function read(source) {
+    assert.notEqual(account, null);
+    const session = generation, owner = account;
+    const request = ++latest;
+    view = ["pending"];
+    const isCurrent = () => session === generation &&
+      owner === account && request === latest;
+    return source.then(
+      note => {
+        if (isCurrent()) view = ["ready", note];
+      },
+      () => {
+        if (isCurrent()) view = ["error"];
+      },
+    );
+  }
+  return { changeSession, read, snapshot: () => [...view] };
+}
+
+function check(app, label, expected) {
+  const actual = app.snapshot();
+  assert.deepEqual(actual, expected, label);
+  console.log(label + ": " + actual.join(" "));
+}
+
+async function switchAccounts(release, failure = false) {
+  const app = createView();
+  app.changeSession("A");
+  await app.read(Promise.resolve("N-A"));
+  check(app, "A visible", ["ready", "N-A"]);
+  const old = deferred();
+  const oldRead = app.read(old.promise);
+  app.changeSession(null);
+  check(app, "signed out", ["signed-out"]);
+  app.changeSession("B");
+  const current = deferred();
+  const currentRead = app.read(current.promise);
+  check(app, "B waiting", ["pending"]);
+
+  async function releaseOld() {
+    if (failure) old.reject(new Error("synthetic failure"));
+    else old.resolve("N-A");
+    await oldRead;
+  }
+  if (release === "before") {
+    await releaseOld();
+    check(app, "old A before B", ["pending"]);
+  }
+  current.resolve("N-B");
+  await currentRead;
+  check(app, "B visible", ["ready", "N-B"]);
+  if (release === "after") {
+    await releaseOld();
+    check(app, failure ? "old A error" : "old A after B",
+          ["ready", "N-B"]);
+  }
+}
+
+await switchAccounts("after");
+await switchAccounts("before");
+await switchAccounts("after", true);
+
+// The same account and request number can recur in a NEW session.
+const again = createView();
+again.changeSession("A");
+const prior = deferred();
+const priorRead = again.read(prior.promise);
+again.changeSession(null);
+again.changeSession("A");
+const fresh = deferred();
+const freshRead = again.read(fresh.promise);
+prior.resolve("N-A-old");
+await priorRead;
+check(again, "A new session waiting", ["pending"]);
+fresh.resolve("N-A-new");
+await freshRead;
+check(again, "A new session", ["ready", "N-A-new"]);
+
+// With no session change, a later request still supersedes an older one.
+const same = createView();
+same.changeSession("B");
+const first = deferred(), second = deferred();
+const firstRead = same.read(first.promise);
+const secondRead = same.read(second.promise);
+second.resolve("N-B-new");
+await secondRead;
+first.resolve("N-B-old");
+await firstRead;
+check(same, "same session latest", ["ready", "N-B-new"]);
+
+// Signing out must clear even a completed view, without another read.
+same.changeSession(null);
+check(same, "sign out from ready", ["signed-out"]);
+same.changeSession("B");
+const afterExit = deferred();
+const exitRead = same.read(afterExit.promise);
+same.changeSession(null);
+afterExit.resolve("N-B-late");
+await exitRead;
+check(same, "late after sign out", ["signed-out"]);
+
+// A CURRENT error is not ignored.
+same.changeSession("B");
+await same.read(Promise.reject(new Error("synthetic current error")));
+check(same, "current error", ["error"]);
+console.log("In-memory view model only; real authentication, HTTP and browser NOT RUN");`;
+
 const replayKeyLab = `import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { once } from "node:events";
@@ -1033,6 +1160,10 @@ Date required</pre>
       <li>أكمل قراءة B أولًا حتى تظهر <bdi dir="ltr">N-B</bdi>، ثم حرّر رد A القديم، وهو 200 بجسم صحيح من منظور الطلب السابق.</li>
     </ol>
     <p class="mt-3 leading-7"><strong>توقّع:</strong> هل يكفي أنه آخر رد وصل؟ شو المفروض يظهر قبل وصول B وبعد وصول A؟</p>
+    <p class="mt-3 leading-7">انسخ <bdi dir="ltr"><code>session_switch_lab.mjs</code></bdi> إلى ملف جديد، وشغّله بـ <bdi dir="ltr"><code>node session_switch_lab.mjs</code></bdi> على Node.js 22 أو أحدث. النموذج يحتفظ بحالة عرض فقط في الذاكرة، ويستخدم وعودًا نتحكم في وقت حسمها لتجربة ترتيب الردود دون شبكة أو مؤقتات. كل دورة جلسة تزيد generation، وكل قراءة داخلها تزيد latest؛ العددان ليسا رموز مصادقة. نتحقق من الحالة كاملة، لا من ظهور B وحده.</p>
+    ${copyableCode(sessionSwitchLab, 'نسخ مختبر تبديل الجلسة', 'JavaScript · session_switch_lab.mjs · Node.js محلي')}
+    <p class="mt-2 leading-7"><strong>جرّب كسر النموذج:</strong> في نسخة التدريب فقط، أزل مقارنة generation مع إبقاء الحساب ورقم الطلب. سيكشف الاختبار عودة A في جلسة جديدة لها رقم طلب مطابق. أزل مقارنة latest وحدها لتلاحظ رجوع القراءة الأقدم من الجلسة نفسها. وأزل حماية مسار الخطأ لتلاحظ أثر خطأ A المتأخر. علامة الخروج غير الصفرية هنا تعني أن تأكيد الحالة لم يتحقق؛ أعد الكود الأصلي وقارن المخرجات.</p>
+    <p class="mt-2 text-sm leading-7">هذا نموذج حالة JavaScript مضبوط التسلسل، لا يفتح صفحة أو يجري طلب HTTP أو يسجل دخولًا. نجاحه لا يضمن أن كل مواضع عرض بيانات مشروعك تستخدم القاعدة، ولا يثبت إلغاء الجلسة من الخادم.</p>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:p-3">
       <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف المتوقع في حدود كل جلسة</summary>
       <ol class="mt-2 list-decimal space-y-3 ps-5 text-sm leading-7">
