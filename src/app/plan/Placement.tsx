@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 import { PLACEMENT, UNKNOWN, recommendStart, type Answers, type Start } from '@/src/data/placement';
 import styles from './plan.module.css';
 
-export function Placement({ starts }: { starts: Start[] }) {
+export function Placement({ starts, choose }: { starts: Start[]; choose: (stage: string) => void }) {
   const [mode, setMode] = useState<'intro' | 'test' | 'manual' | 'result'>('intro');
   const [answers, setAnswers] = useState<Answers>({});
   const heading = useRef<HTMLHeadingElement>(null);
@@ -31,9 +31,13 @@ export function Placement({ starts }: { starts: Start[] }) {
         <p>إجابات غير صحيحة {result.wrong} · دون إجابة أو «لا أعرف» {result.missing}</p>
         {result.missing > 0 && <p>الأدلة ناقصة في المواقف التي تركتها أو لم تعرفها. لم نحسبها أخطاء.</p>}
         <a className={styles.link} href={result.start.href}>ابدأ من {result.start.title}</a>
+        <button className="studio-button" onClick={() => choose(result.start.stage)}>خطّط من هذه المرحلة</button>
       </>}
       {mode === 'manual' && starts.map(start =>
-        <a key={start.stage} className={styles.link} href={start.href}>{start.title}</a>)}
+        <div className="flex flex-wrap items-center justify-between gap-2 my-3" key={start.stage}>
+          <a className={styles.link} href={start.href}>{start.title}</a>
+          <button className="studio-button secondary" onClick={() => choose(start.stage)}>خطّط من {start.title}</button>
+        </div>)}
       <div className="studio-actions">
         {mode !== 'test' && <button className="studio-button" onClick={() => { setAnswers({}); show('test'); }}>
           {result ? 'إعادة المحاولة' : 'ابدأ التشخيص'}

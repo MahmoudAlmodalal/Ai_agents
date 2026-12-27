@@ -1,7 +1,8 @@
 import { coursePageMetadata } from '@/src/app/metadata';
 import { PRODUCTION_LESSONS, productionLessonPath } from '@/src/data/productionTrack';
 import { getLearningStageSummaries } from '@/src/lib/learningStageMap';
-import { Placement } from './Placement';
+import { Planner } from './Planner';
+import { studyCatalog } from '@/src/lib/studyCatalog';
 import styles from './plan.module.css';
 
 export const metadata = coursePageMetadata('خطة التعلّم', 'اختر نقطة بداية أو جرّب اثني عشر موقفًا قصيرًا لتحديد أول درس تراجعه.');
@@ -14,6 +15,6 @@ export default function PlanPage() {
   return <div className={styles.shell}>
     <a className={styles.link} href="/learn">مسار التعلّم</a>
     <h1 className="text-3xl font-bold sm:text-4xl">خطة التعلّم</h1>
-    <Placement starts={starts} />
+    <Planner starts={starts} lessons={studyCatalog()} />
   </div>;
 }

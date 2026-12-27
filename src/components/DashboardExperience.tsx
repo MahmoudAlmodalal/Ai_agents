@@ -553,6 +553,7 @@ export function DashboardExperience({ topics, promptRevision }: { topics: Dashbo
           <p className="inline-flex items-center gap-2 rounded-full bg-[var(--bg-card-subtle)] px-3 py-1 text-xs font-bold text-[var(--primary)]"><BookOpen className="h-4 w-4" aria-hidden="true" /> سجلات هذا المتصفح فقط</p>
           <h1 className="mt-4 text-3xl font-black text-[var(--text-main)] sm:text-5xl">لوحة تعلّمي</h1>
           <ProjectAction dashboard />
+          <Link href="/plan#today" className="studio-last">خطة اليوم</Link>
           <a href="#dashboard-downloads-title" className="studio-last">التنزيل والتصدير ↓</a>
           <p className="mt-4 text-sm leading-8 text-[var(--text-muted)] sm:text-base">فتح الدرس يسجّل زيارة فقط. إرسال فحص المفاهيم يسجّل محاولة، واختيار حكم على تمرين يسجّل تقييمك أنت. هذه سجلات منفصلة على هذا المتصفح، وليست نسبة إكمال للمقرر أو تقييمًا مستقلًا لمشروعك.</p>
           {latestVisitedTopic && <div data-dashboard-reading-entry="" className="mt-4 max-w-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
