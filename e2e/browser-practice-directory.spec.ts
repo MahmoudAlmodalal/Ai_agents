@@ -19,13 +19,16 @@ for(const javaScriptEnabled of [true,false]){
       await expect(page.getByRole('region',{name:'مختبرات برمجية للتشغيل المحلي (56)'}).getByRole('listitem')).toHaveCount(56);
       await runtime.getByRole('link',{name:BROWSER_PRACTICE_LINK,exact:true}).press('Enter');
       await expect(page).toHaveURL(examplePath);
-      const catalog=page.getByRole('region',{name:'تجارب إضافية لفحص الواجهة في المتصفح (19)'});
+      const catalog=page.getByRole('region',{name:'تجارب إضافية لفحص الواجهة في المتصفح (20)'});
       const links=catalog.locator('a[data-browser-practice]');
-      await expect(links).toHaveCount(19);
+      await expect(links).toHaveCount(20);
       await expect(catalog.getByRole('heading')).toBeFocused();
       await expect(catalog.getByRole('heading')).toBeInViewport();
       await expect(catalog).toContainText('لا ملفات تنزيل مستقلة');
       await expect(catalog).toContainText('لا تحتاج Node.js أو خادمًا');
+      const status=links.filter({hasText:'هل رسالة حالة الحفظ الظاهرة هي نفسها وصف الزر في شجرة الوصول؟'});
+      await expect(status.locator('..')).toContainText('لا حفظ حقيقي أو API أو إعلان قارئ شاشة فعلي');
+      await expect(status.locator('..').locator('bdi').first()).toHaveText('HTML + JS');
       for(const [index,item] of BROWSER_PRACTICE_CANDIDATES.entries()){
         const link=links.nth(index),href='/learn/'+item.slug+'#'+item.anchor;
         await expect(link).toHaveAttribute('href',href);
@@ -50,7 +53,7 @@ for(const javaScriptEnabled of [true,false]){
   });
 }
 
-test('nineteen browser practice shortcuts remain local and copy-only in both extracted archives',async({page,browser},testInfo)=>{
+test('twenty browser practice shortcuts remain local and copy-only in both extracted archives',async({page,browser},testInfo)=>{
   await page.goto('/dashboard');
   await expect(page.getByTestId('archive-readiness')).toContainText('الحزمتان جاهزتان للتجهيز',{timeout:30000});
   const context=await browser.newContext({offline:true,javaScriptEnabled:false,viewport:{width:320,height:800}});
@@ -77,12 +80,15 @@ test('nineteen browser practice shortcuts remain local and copy-only in both ext
         await reader.getByRole('link',{name:BROWSER_PRACTICE_LINK,exact:true}).press('Enter');
       }
       await expect(reader).toHaveURL(url);
-      const catalog=reader.getByRole('region',{name:'تجارب إضافية لفحص الواجهة في المتصفح (19)'});
+      const catalog=reader.getByRole('region',{name:'تجارب إضافية لفحص الواجهة في المتصفح (20)'});
       const links=catalog.locator('a[data-browser-practice]');
-      await expect(links).toHaveCount(19);
+      await expect(links).toHaveCount(20);
       await expect(reader.locator('#'+BROWSER_PRACTICE_ID)).toBeInViewport();
       await expect(catalog).toContainText('لا ملفات تنزيل مستقلة');
       await expect(catalog).toContainText('لا تحتاج Node.js أو خادمًا');
+      const status=links.filter({hasText:'هل رسالة حالة الحفظ الظاهرة هي نفسها وصف الزر في شجرة الوصول؟'});
+      await expect(status.locator('..')).toContainText('لا حفظ حقيقي أو API أو إعلان قارئ شاشة فعلي');
+      await expect(status.locator('..').locator('bdi').first()).toHaveText('HTML + JS');
       for(const [index,item] of BROWSER_PRACTICE_CANDIDATES.entries()){
         const link=links.nth(index);
         await expect(link).toHaveAttribute('href','../course/topics/'+item.slug+'/lesson.html#'+item.anchor);

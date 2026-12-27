@@ -9,10 +9,20 @@ import {BROWSER_PRACTICE_ID,BROWSER_PRACTICE_LINK,browserPracticeExamples,BROWSE
 test('browser practice shortcuts require the actual unique included heading and exact copy-only filename',()=>{
   const topics=exampleDirectory(getAllTopics());
   const practices=browserPracticeExamples(topics);
-  assert.equal(practices.length,19);
+  assert.equal(practices.length,20);
   assert.deepEqual(practices.map(item=>[item.entry.slug,item.entry.anchor,item.entry.codeFilenames[0]]),BROWSER_PRACTICE_CANDIDATES.map(item=>[item.slug,item.anchor,item.filename]));
   const subset=topics.filter(topic=>topic.slug==='stitch-reference-screen');
   assert.equal(browserPracticeExamples(subset).length,1);
+  const qa=topics.filter(topic=>topic.slug==='integrated-project-qa');
+  const qaItems=browserPracticeExamples(qa);
+  assert.deepEqual(qaItems.map(item=>item.filename),['qa_focus_after_removal.html','qa_status_description.html']);
+  const status=qaItems.find(item=>item.anchor==='qa-status-description-proof')!;
+  assert.equal(status.runtime,'HTML + JS');
+  assert.match(status.limit,/لا حفظ حقيقي أو API أو إعلان قارئ شاشة فعلي/);
+  const unavailable=qa.map(topic=>({...topic,entries:topic.entries.map(entry=>entry.anchor===status.anchor?{...entry,codeFilenames:['different.html']}:entry)}));
+  assert.deepEqual(browserPracticeExamples(unavailable).map(item=>item.filename),['qa_focus_after_removal.html']);
+  assert.match(renderArchiveExampleDirectory(qa,true),/data-browser-practice="integrated-project-qa#qa-status-description-proof"/);
+  assert.doesNotMatch(renderArchiveExampleDirectory(unavailable,true),/data-browser-practice="integrated-project-qa#qa-status-description-proof"/);
   const html=renderArchiveExampleDirectory(subset,true);
   assert.match(html,new RegExp('id="'+BROWSER_PRACTICE_ID+'"'));
   assert.match(html,/data-browser-practice="stitch-reference-screen#reference-image-fit-proof"/);

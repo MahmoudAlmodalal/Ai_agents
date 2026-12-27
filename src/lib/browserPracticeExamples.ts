@@ -26,6 +26,7 @@ export const BROWSER_PRACTICE_CANDIDATES=[
   {slug:'frontend-incremental-implementation',anchor:'frontend-draft-snapshot-proof',filename:'draft_snapshot_lab.html',runtime:'HTML + JS',question:'أي نسخة يؤكد رد النجاح إذا تغيّرت المسودة أثناء الانتظار؟',limit:'لقطة طلب وحالة ذاكرة اصطناعية؛ لا API أو حفظ دائم.'},
   {slug:'frontend-backend-integration',anchor:'integration-calendar-form-proof',filename:'calendar_form.html',runtime:'HTML + JS',question:'هل اليوم التقويمي يبقى نفسه عندما يتغير توقيت العرض؟',limit:'معاينة الحقل وJSON محليًا؛ لا إرسال أو قراءة من API.'},
   {slug:'integrated-project-qa',anchor:'qa-focus-after-removal-proof',filename:'qa_focus_after_removal.html',runtime:'HTML + JS',question:'وين ينتقل تركيز الكيبورد إذا اختفى الصف المركّز؟',limit:'إزالة DOM اصطناعية وفحص التركيز والمعرفات؛ لا حذف فعلي أو قارئ شاشة.'},
+  {slug:'integrated-project-qa',anchor:'qa-status-description-proof',filename:'qa_status_description.html',runtime:'HTML + JS',question:'هل رسالة حالة الحفظ الظاهرة هي نفسها وصف الزر في شجرة الوصول؟',limit:'فحص اسم ووصف محسوبين وحالة اصطناعية؛ لا حفظ حقيقي أو API أو إعلان قارئ شاشة فعلي.'},
 ] as const;
 export function browserPracticeExamples(topics:readonly ExampleDirectoryTopic[]){
   // A candidate promoted into the independent-file allowlist belongs to that
