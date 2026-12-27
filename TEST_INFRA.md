@@ -400,6 +400,52 @@ other browser engines, deployed hosting, or real student-device
 behavior. The full repository/browser suite and the full offline-bundle
 suite were not rerun in this integrated 304-case selection.
 
+### Integrated learner workflows and recent regressions (2026-12-27 UTC, 12:02–12:20)
+
+**Passed: 351/351 in one Chromium run (18.4 minutes)** on
+[fb14635fc175c5d8b27a75f84a17cdb4f23a784e](https://github.com/MahmoudAlmodalal/Ai_agents/commit/fb14635fc175c5d8b27a75f84a17cdb4f23a784e).
+No application sources changed during the run. The local production build
+matched that exact source tree; the earlier build gate on the same tree
+passed TypeScript, 470 unit tests, three payload guards, and 7,491 local
+fragment checks across 197 built HTML pages.
+
+Reproduce on the pinned source revision with standard installed Chromium:
+
+```sh
+npm ci
+npx playwright install chromium
+npm run verify:production
+E2E_SERVER=production E2E_PORT=3200 npm run test:e2e -- \
+  e2e/path e2e/home-code-reference-search.spec.ts e2e/topic-recovery.spec.ts \
+  e2e/example-directory-code-filenames.spec.ts e2e/optional-code-path-search.spec.ts \
+  e2e/training-code-reference.spec.ts e2e/readme-archive-index-guide.spec.ts \
+  e2e/saved-card-mobile.spec.ts e2e/python-csv-null-contract.spec.ts \
+  e2e/restore-id-history.spec.ts e2e/frontend-card-action.spec.ts \
+  e2e/recovery-write-evidence.spec.ts e2e/release-csv-byte-proof.spec.ts \
+  e2e/rubric-directory-finder.spec.ts e2e/copy-directory-scope.spec.ts \
+  e2e/tools-copy-scope.spec.ts e2e/borrowhub-case-index.spec.ts \
+  --fully-parallel --workers=2 --timeout=180000
+```
+
+This selection includes all 20 sequential learner-path spec files and the
+code-discovery and recovery journeys, plus recent CSV, identifier-history,
+card-event, recovery evidence, rubric, BorrowHub, and clipboard regressions.
+Actual browser-local saved copies and extracted materials and personal
+ZIPs are exercised where those specs specify them. The three clipboard
+directory guards protect pending automatic writes **within their
+respective pages**, not the OS clipboard or navigation between pages.
+They use controlled synthetic clipboard responses; native download and
+manual selection are tested separately. The course now has 289 authored
+example headings and 11 interactive BorrowHub acceptance scenarios.
+
+The observed run used Linux, Node.js 24.24.0, Playwright 1.64.1 and isolated
+Chromium 158 with two workers and no retries. Expected unknown-address
+404 tests logged Next.js NoFallbackError while their assertions passed.
+This is a selected local production regression, not a full browser suite,
+cross-browser certification, production deployment, real API/DB recovery
+or student-device acceptance test. Do not add prior targeted counts to
+this 351-case run.
+
 ### Recheck missing links on the production build
 
 Build first, then run the focused browser journeys on an unused port:
