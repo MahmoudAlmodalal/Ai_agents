@@ -39,7 +39,7 @@ export const TOPIC_DRAFTS_GROUP_A_09: TopicDraft[] = [
     ],
     sections: [
         { heading: 'المدخل: مخطط وهدف تجربة', body: 'ابدأ من ERD وحدد السؤال الذي تختبره. سجل model/tool selection والتاريخ في وثيقتك لأن تفاصيل المنتج والخطط تتغير.' },
-        { heading: 'Mock data لا بيانات حقيقية', body: 'استخدم أسماء وقيم اصطناعية ولا تضع معلومات شخصية أو أسراراً. تحقق من JSON ومفاتيحه وعلاقاته مقابل ERD. في مختبر دقة معرّفات JSON قد تتساوى هويتان رقميتان بعد التحليل في JavaScript؛ إذا العقد يطلب نصًا، حافظ على الخانات وتحقق من المرجع الأصلي بدل تحويل العدد المحلل إلى نص.' },
+        { heading: 'Mock data لا بيانات حقيقية', body: 'استخدم أسماء وقيم اصطناعية ولا تضع معلومات شخصية أو أسراراً. تحقق من JSON ومفاتيحه وعلاقاته مقابل ERD. في مختبر دقة معرّفات JSON قد تتساوى هويتان رقميتان بعد التحليل في JavaScript؛ إذا العقد يطلب نصًا، حافظ على الخانات وتحقق من المرجع الأصلي بدل تحويل العدد المحلل إلى نص. مختبر اكتمال التوليد يعرض نفس JSON مع خطة مكتملة أو مستمرة أو توقف حد الميزانية أو حجب أو نهاية غير معروفة. في عقد المضيف التدريبي لا ينتقل النص للمراجعة قبل إشارة اكتمال مؤكدة، وبعدها ما زال يتحقق من JSON والمرجع والهوية والتغطية؛ غياب نتيجة مؤكدة لا يصبح قائمة فارغة. التسميات ليست حقول Gemini، ولا استدعاء أو استيراد أو حفظ فعلي.' },
         { heading: 'مفتاح API منفصل', body: 'إذا جربت API، خزن المفتاح محلياً خارج Git، وضع الاسم فقط في `.env.example`. لا تضع المفتاح داخل prompt أو سجل النتائج.' },
     ],
     practicalSteps: [
@@ -125,7 +125,7 @@ const groupA09Content = buildReviewedGroup(TOPIC_DRAFTS_GROUP_A_09);
 export const LEARNING_CONTENT_GROUP_A_09: Record<string, TopicLearningContent> = {
   ...groupA09Content,
   'ai-coding-agent': { ...groupA09Content['ai-coding-agent'], contentVersion: 10 },
-  'google-ai-studio': { ...groupA09Content['google-ai-studio'], contentVersion: 5 },
+  'google-ai-studio': { ...groupA09Content['google-ai-studio'], contentVersion: 6 },
   'agent-skills': { ...groupA09Content['agent-skills'], contentVersion: 10 },
   'mcp-protocol': { ...groupA09Content['mcp-protocol'], contentVersion: 8 },
 };

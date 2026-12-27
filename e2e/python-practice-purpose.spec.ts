@@ -12,7 +12,7 @@ const specs=[
   {kind:'sqlite',label:'اختَر هدف تجربة SQLite',back:'ارجع لأهداف تجارب SQLite',items:SQLITE_PRACTICE_CANDIDATES,groups:[['relations','قيود العلاقات والتفرّد',3],['write','سلامة الكتابة والمعاملات',4],['report','صحة التقارير والاستعلامات',7]]},
   {kind:'framework',label:'اختَر إطار Python للتجربة',back:'ارجع لاختيار إطار Python للتجربة',items:FRAMEWORK_PRACTICE_CANDIDATES,groups:[['django','Django · القراءات والمعاملات',5],['fastapi','FastAPI · عقود المدخلات والموارد والصلاحيات',4]]},
   {kind:'git',label:'اختَر هدف تجربة Git',back:'ارجع لأهداف تجارب Git',items:GIT_PRACTICE_CANDIDATES,groups:[['branches','الفروع والتعارض ومراجعة التاريخ',4],['agent','نطاق عمل الوكيل والتحقق من Worktree',2],['delivery','نسخة التسليم ومحتوى الأرشيف',2]]},
-  {kind:'node',label:'اختَر بيئة وهدف تجربة Node.js',back:'ارجع لأهداف تجارب Node.js',items:NODE_PRACTICE_CANDIDATES,groups:[['node-only','Node.js دون حزم إضافية · المنطق والعقود والاختبار',6],['playwright','Node.js مع Playwright · دليل الاختبار',2]]},
+  {kind:'node',label:'اختَر بيئة وهدف تجربة Node.js',back:'ارجع لأهداف تجارب Node.js',items:NODE_PRACTICE_CANDIDATES,groups:[['node-only','Node.js دون حزم إضافية · المنطق والعقود والاختبار',7],['playwright','Node.js مع Playwright · دليل الاختبار',2]]},
 ] as const;
 
 async function check(page:Page,archive:boolean,width:number,rootSize:number){

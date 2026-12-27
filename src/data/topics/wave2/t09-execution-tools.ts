@@ -939,6 +939,98 @@ for (const [name, raw, want] of cases) {
     <!-- reader-example-return:mock-id-precision-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="mock-generation-completion-proof">
+    <h4 id="mock-generation-completion-proof" class="text-lg font-black">مختبر مخرجات النموذج: JSON كامل، هل انتهى التوليد بنجاح؟</h4>
+    <p class="mt-2 leading-7">تخيّل تطبيقًا يستقبل بيانات Mock من نموذج على أجزاء. وصل نص JSON صالح فيه السجلان eq-101 وeq-102 كما طلبنا. لكن سجل المضيف يخبرنا أن التوليد لسه مستمر، أو توقف عند حد الميزانية، أو حُجب، أو لم تتأكد نهايته. وجود النص السليم ليس وحده دليل اكتمال محاولة النموذج. وبالعكس، إشارة الاكتمال لا تجعل كل مرجع داخل JSON صحيحًا.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2">
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>نفس النص، حالات مختلفة</strong><p class="mt-1 text-sm leading-7">نستخدم البايتات النصية نفسها للسجلين مع حالات نهاية مختلفة. طالما الحالة غير مؤكدة لا نسلم قائمة للمستورد، ولا نفسّرها كمصفوفة فارغة.</p></div>
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>اكتمال ثم مطابقة العقد</strong><p class="mt-1 text-sm leading-7">إذا تأكد الاكتمال، نفحص وجود النص وتركيب JSON وحقوله ومعرّفاته ومطابقة الفئة والتغطية. بعد كل الفحوص يصبح الناتج مرشحًا للمراجعة فقط، لا بيانات معتمدة أو محفوظة.</p></div>
+    </div>
+    <p class="mt-3 leading-7">انسخ إلى <bdi dir="ltr"><code>generation_completion_lab.mjs</code></bdi> وشغّله بـ <bdi dir="ltr"><code>node generation_completion_lab.mjs</code></bdi> (Node.js 24 دون حزم إضافية). جميع سجلات المحاولة والنصوص مصطنعة يدويًا. التسميات complete / streaming / budget-stop / blocked خاصة بالمضيف التدريبي وليست أسماء حقول Gemini أو قيم بروتوكول ملزمة. في تكامل حقيقي راجع تعريفات المزود والإصدار وسجّل إشارة الاكتمال الفعلية أو عدم توفرها. لا نستخدم حسابًا أو مفتاحًا أو نموذجًا أو اتصالًا.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">JavaScript / Node.js · generation_completion_lab.mjs</span><button class="copy-btn" type="button" aria-label="نسخ مختبر اكتمال مخرجات النموذج">نسخ الكود</button></div>
+      <pre class="code-content"><code>import assert from "node:assert/strict";
+
+const EXPECTED = new Map([["eq-101","cat-01"],["eq-102","cat-02"]]);
+const ROWS = [
+  {id:"eq-101",categoryId:"cat-01"},
+  {id:"eq-102",categoryId:"cat-02"},
+];
+const RAW = JSON.stringify(ROWS);
+const outcome = (state, rows=null) =&gt; ({state,rows});
+
+function review(record) {
+  // These are our illustrative host-side labels, not Gemini API fields.
+  if (record.state !== "complete") {
+    if (record.state === "streaming") return outcome("PENDING");
+    if (record.state === "budget-stop") return outcome("INCOMPLETE");
+    if (record.state === "blocked") return outcome("BLOCKED");
+    return outcome("COMPLETION_UNKNOWN");
+  }
+  if (typeof record.text !== "string") return outcome("NO_CONTENT");
+  let rows;
+  try { rows = JSON.parse(record.text); }
+  catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
+    return outcome("INVALID_JSON");
+  }
+  if (!Array.isArray(rows) || rows.length !== EXPECTED.size) {
+    return outcome("CONTRACT_MISMATCH");
+  }
+  const seen = new Set();
+  for (const row of rows) {
+    if (!row || typeof row !== "object" || Array.isArray(row) ||
+        Object.keys(row).length !== 2 ||
+        typeof row.id !== "string" || typeof row.categoryId !== "string" ||
+        !EXPECTED.has(row.id) || EXPECTED.get(row.id) !== row.categoryId ||
+        seen.has(row.id)) {
+      return outcome("CONTRACT_MISMATCH");
+    }
+    seen.add(row.id);
+  }
+  // A local reviewable candidate, not imported data or an approved result.
+  return outcome("READY_FOR_REVIEW", rows);
+}
+
+const cases = [
+  ["complete", {state:"complete",text:RAW}, outcome("READY_FOR_REVIEW",ROWS)],
+  ["same bytes while streaming", {state:"streaming",text:RAW}, outcome("PENDING")],
+  ["same bytes after limit", {state:"budget-stop",text:RAW}, outcome("INCOMPLETE")],
+  ["same bytes but blocked", {state:"blocked",text:RAW}, outcome("BLOCKED")],
+  ["same bytes unknown", {text:RAW}, outcome("COMPLETION_UNKNOWN")],
+  ["unknown state", {state:"unrecognized",text:RAW}, outcome("COMPLETION_UNKNOWN")],
+  ["no content", {state:"complete"}, outcome("NO_CONTENT")],
+  ["cut JSON", {state:"complete",text:RAW.slice(0,-1)}, outcome("INVALID_JSON")],
+  ["empty", {state:"complete",text:"[]"}, outcome("CONTRACT_MISMATCH")],
+  ["wrong reference", {state:"complete",text:JSON.stringify([
+    ROWS[0],{id:"eq-102",categoryId:"cat-01"}
+  ])}, outcome("CONTRACT_MISMATCH")],
+  ["duplicate", {state:"complete",text:JSON.stringify([ROWS[0],ROWS[0]])},
+    outcome("CONTRACT_MISMATCH")],
+  ["reordered", {state:"complete",text:JSON.stringify([...ROWS].reverse())},
+    outcome("READY_FOR_REVIEW",[...ROWS].reverse())],
+];
+
+for (const [label, record, expected] of cases) {
+  const actual = review(record);
+  assert.deepEqual(actual, expected, label);
+  console.log(label + ": " + actual.state + "; rows=" +
+    (actual.rows === null ? "not-confirmed" : actual.rows.length));
+}
+console.log("Host fixture only; provider, API, import and storage NOT RUN");</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف لماذا لم يصبح كل JSON صالح قائمة جاهزة</summary>
+      <ul class="mt-2 list-disc ps-5 space-y-2 text-sm leading-7">
+        <li>نفس النص الكامل في خمس حالات: complete يعيد مرشحًا، streaming يبقى PENDING، budget-stop غير مكتمل، blocked يستبعده، والحالة الغائبة غير مؤكدة. حالة غير مألوفة تظل غير مؤكدة كذلك؛ لا نحول null إلى صفر صف.</li>
+        <li>مع complete، غياب النص أو قطع قوس JSON أو قائمة فارغة أو فئة غير مطابقة أو تكرار المعرّف يمنع المرشح. الاكتمال لا يكفي لتجاوز فحص العقد.</li>
+        <li>عند تبديل ترتيب السجلين مع بقاء القيم والهوية والتغطية، يقبل عقد العينة الترتيب الجديد للمراجعة. لا يعني النجاح أن البيانات استوردت أو أن كل شرط للمشروع قد تحقق.</li>
+      </ul>
+    </details>
+    <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/AI_STUDIO_WORKFLOW.md</code></bdi> سجّل معرّف المحاولة ومصدر إشارة اكتمالها وتعريف الحقول ونسخة المُدخل والمخرجات المنقحة. لا تخمّن نهاية غائبة ولا تصلح نصًا مقطوعًا تلقائيًا ليصبح ملفًا صالحًا، ولا تعاود طلبًا قد يترتب عليه تكلفة بلا سياسة. هذا فحص عقد محدود على ناتج JSON.parse؛ لا يلتقط كل حالات النص الخام مثل تكرار مفاتيح الكائن، <a href="/learn/backend-architecture-api-contracts#api-request-contract-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع عقد JSON الخام</a>. لم يُنفّذ مزود أو API أو استيراد أو قاعدة بيانات فعلية. المثال للنسخ فقط، لا تنزيل مستقل.</p>
+    <!-- reader-example-return:mock-generation-completion-proof -->
+  </section>
+
   <!-- 4. API Key Security and Isolation -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. إذا استخدمت Gemini API: أمّن المفتاح واعزله عن المتصفح</h3>
