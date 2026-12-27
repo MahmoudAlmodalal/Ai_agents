@@ -190,7 +190,7 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
           </div>
 
           {/* Results Badge */}
-          <div className="flex items-center gap-1.5 shrink-0 text-[11px] text-[var(--text-muted)] font-medium">
+          <div className="catalog-filter-status flex items-center gap-1.5 shrink-0 text-[11px] text-[var(--text-muted)] font-medium">
             {hasRubricPrint ? <span aria-hidden="true" className="whitespace-nowrap font-bold text-[var(--text-main)]">نسخة طباعة</span> : hasRubricWorksheet ? <span aria-hidden="true" className="whitespace-nowrap font-bold text-[var(--text-main)]">ورقة تقييم</span> : hasSharedResource ? <span aria-hidden="true" className="whitespace-nowrap font-bold text-[var(--text-main)]">قالب عام</span> : hasProductionSupplement ? <span aria-hidden="true" className="whitespace-nowrap font-bold text-[var(--text-main)]">مختبر إضافي</span> : hasProductionLecture ? (
               <span aria-hidden="true" className="whitespace-nowrap font-bold text-[var(--text-main)]">محاضرة واحدة</span>
             ) : (

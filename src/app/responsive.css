@@ -427,3 +427,40 @@ button {
   .topic-card .p-2, .topic-card .px-2 { padding-inline: min(.5rem, 6%); }
   .topic-card .px-3 { padding-inline: min(.75rem, 6%); }
 }
+/* Search filters keep their intentional horizontal rows. The buttons outside
+   those rows, and every option in expanded mobile mode, must fit the page. */
+.filter-toolbar { min-width: 0; overflow-wrap: anywhere; }
+.filter-toolbar :is(#topic-category-options,#topic-content-type-options) { margin-inline: 0; min-width: 0; }
+.filter-toolbar .type-row { flex-wrap: wrap; min-width: 0; }
+.filter-toolbar .catalog-filter-status { min-width: 0; max-width: 100%; flex-wrap: wrap; }
+.filter-toolbar .catalog-filter-status > :is(button,span) { max-width: 100%; overflow-wrap: anywhere; }
+.filter-toolbar .catalog-filter-status > button { white-space: normal; }
+@media (max-width: 639.98px) {
+  .filter-toolbar { padding-inline: min(.75rem, 4vw); }
+  .filter-toolbar .catalog-filter-status { gap: min(.375rem, 3%); }
+  .filter-toolbar .catalog-filter-status > button { padding-inline: min(.5rem, 4%); }
+  .filter-toolbar[data-options-expanded="true"] :is(#topic-category-options,#topic-content-type-options) > button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; flex-wrap: wrap; }
+  .filter-toolbar[data-options-expanded="true"] :is(#topic-category-options,#topic-content-type-options) > button > span { min-width: 0; }
+}
+
+/* Keep the result summary, exact resource links and manual share panel
+   readable without altering the independently reflowed lesson cards. */
+.catalog-result-shell { min-width: 0; overflow-wrap: anywhere; }
+.catalog-result-shell :is(bdi,.break-words):not(#topics *) { overflow-wrap: anywhere; }
+.catalog-result-shell .grid > :not(#topics *) { min-width: 0; }
+.catalog-result-shell .flex > :is(div,span,p,h2,h3,a,li):not(#topics *) { min-width: 0; max-width: 100%; }
+.catalog-result-shell :is(a,button,input):not(#topics *) { max-width: 100%; }
+.catalog-result-shell :is(a,button):is(.flex,.inline-flex):not(#topics *) { flex-wrap: wrap; }
+.catalog-result-shell :is(a,button):not(#topics *) > :is(span,bdi) { min-width: 0; }
+.catalog-result-shell :is(a,button):not(#topics *) > svg { flex-shrink: 0; }
+.catalog-result-shell .flex > div:has(> h2, > h3):not(#topics *) { min-width: 0; }
+@media (max-width: 639.98px) {
+  .catalog-result-shell { padding-inline: min(.75rem,4vw); }
+  .catalog-result-shell :is(.p-6,.px-6):not(#topics *) { padding-inline: min(1.5rem,6%); }
+  .catalog-result-shell :is(.p-4,.px-4):not(#topics *) { padding-inline: min(1rem,6%); }
+  .catalog-result-shell :is(.p-3,.px-3):not(#topics *) { padding-inline: min(.75rem,6%); }
+  .catalog-result-shell :is(.px-3\.5,.p-3\.5):not(#topics *) { padding-inline: min(.875rem,6%); }
+  .catalog-result-shell :is(.p-2\.5,.px-2\.5):not(#topics *) { padding-inline: min(.625rem,6%); }
+  .catalog-result-shell :is(.p-2,.px-2):not(#topics *) { padding-inline: min(.5rem,6%); }
+  .catalog-result-shell .grid:not(#topics,#topics *) { grid-template-columns: minmax(0,1fr); }
+}
