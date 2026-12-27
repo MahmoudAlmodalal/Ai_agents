@@ -98,7 +98,7 @@ export default async function PromptDetailPage({ params }: { params: Promise<{ s
       <Link href="/prompts" className="mb-6 inline-flex min-h-[44px] items-center gap-2 rounded-lg text-sm font-bold text-[var(--primary)] hover:text-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">
         <ArrowRight className="h-4 w-4" aria-hidden="true" /> العودة إلى مكتبة البرومبتات
       </Link>
-      <header className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 sm:p-9">
+      <header className="studio-heading rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 sm:p-9">
         <div className="flex flex-wrap items-center gap-3">
           <PromptIdentityBadges prompt={prompt} totalSteps={PROMPT_BUILD_STEP_COUNT} />
           <span className="text-sm text-[var(--text-muted)]">{prompt.category}</span>

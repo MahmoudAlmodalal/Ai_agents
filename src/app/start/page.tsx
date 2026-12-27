@@ -519,7 +519,7 @@ export default function StartPage() {
                       <BidiText text={group.descriptionAr} />
                     </p>
                   </header>
-                  <details className="studio-disclosure">
+                  <details className="studio-disclosure" open={group.id === groups[0]?.id}>
                     <summary>دروس المجموعة ({group.topicSlugs.length})</summary>
 
                   <ol className="grid grid-cols-1 gap-3 sm:grid-cols-2">

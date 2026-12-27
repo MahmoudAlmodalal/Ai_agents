@@ -41,7 +41,7 @@ const stages = [
 export default function BorrowHubPage() {
   return <div className="borrowhub-surface min-h-screen bg-[var(--bg-body)] px-4 py-10 sm:px-6 lg:px-8" dir="rtl"><div className="mx-auto max-w-6xl">
     <Link href="/" className={`mb-6 ${quickLink}`}>→ الرئيسية</Link>
-    <header className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 sm:p-10">
+    <header className="studio-heading rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 sm:p-10">
       <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800">مثال تعليمي — ليس مشروعًا إلزاميًا</span>
       <h1 className="mt-4 text-3xl font-black sm:text-5xl">BorrowHub — من الفكرة إلى تصميم قابل للتنفيذ</h1>
       <p className="mt-4 leading-8 text-[var(--text-muted)]">نظام استعارة معدات جامعية. يبحث الطالب عن المعدات ويقدم طلبًا عند تحقق شروط الأهلية؛ يراجع مسؤول المعمل أو المستودع الطلبات ويسجل التسليم والإرجاع المادي ويتابع المخزون والتلف. استخدمه لمقارنة المنهج مع مشروعك الخاص.</p>

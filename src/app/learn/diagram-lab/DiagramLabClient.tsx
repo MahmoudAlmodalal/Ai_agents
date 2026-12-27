@@ -130,7 +130,7 @@ export default function DiagramLabClient({ topicLinks }: { topicLinks: DiagramTo
       {/* Main Header Hero */}
       <header
         data-testid="diagram-lab-hero"
-        className="diagram-lab-hero rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 sm:p-10 shadow-xs relative overflow-hidden min-w-0 max-w-full"
+        className="studio-heading diagram-lab-hero rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 sm:p-10 shadow-xs relative overflow-hidden min-w-0 max-w-full"
       >
 
         <div className="relative z-10 space-y-4 min-w-0">

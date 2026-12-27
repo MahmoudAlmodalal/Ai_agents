@@ -19,21 +19,21 @@ export const Footer: React.FC = () => {
   const prefetchNavigation = !pathname?.startsWith('/learn/') ? undefined : false;
   return (
     <footer
-      className="mt-auto border-t border-[var(--border-color)] bg-[#15231f] text-slate-300 transition-colors"
+      className="mt-auto border-t border-[var(--border-color)] bg-[#0c1934] text-slate-300 transition-colors"
       dir="rtl"
       role="contentinfo"
     >
       {/* 1. Top Slogan & Engineering Workflow Ribbon */}
-      <div className="border-b border-slate-800/80 bg-[#1e2f27]/70 py-4 px-4 sm:px-6 lg:px-8">
+      <div className="border-b border-slate-800/80 bg-[#14294e]/70 py-4 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-3 text-center md:text-right">
           <div className="flex items-center gap-2">
-            <span className="inline-block w-2.5 h-2.5 rounded-full bg-[#c7f36b]" />
+            <span className="inline-block w-2.5 h-2.5 rounded-full bg-[#72ecdb]" />
             <span className="text-xs sm:text-sm font-extrabold tracking-wide text-white font-mono">
               فكّر بوضوح. ابنِ بثقة.
             </span>
           </div>
           <div className="text-[11px] sm:text-xs text-slate-300 font-medium">
-            <span className="text-[#c7f36b] font-bold">رحلة المشروع:</span>{' '}
+            <span className="text-[#72ecdb] font-bold">رحلة المشروع:</span>{' '}
             فهم <span className="text-slate-500">←</span> توثيق{' '}
             <span className="text-slate-500">←</span> تحليل{' '}
             <span className="text-slate-500">←</span> تصميم{' '}
@@ -66,7 +66,7 @@ export const Footer: React.FC = () => {
             </p>
 
             <div className="pt-1">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-bold bg-slate-800 text-[#c7f36b] border border-slate-700">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-bold bg-slate-800 text-[#72ecdb] border border-slate-700">
                 <BookOpen className="w-3.5 h-3.5" />
                 <span>58 موضوعًا · حفظ محلي</span>
               </span>
@@ -75,7 +75,7 @@ export const Footer: React.FC = () => {
 
           {/* Column 2: المسار التعليمي */}
           <div className="space-y-3">
-            <h4 className="text-xs font-extrabold uppercase tracking-wider text-white border-r-2 border-[#c7f36b] pr-2">
+            <h4 className="text-xs font-extrabold uppercase tracking-wider text-white border-r-2 border-[#72ecdb] pr-2">
               المسار التعليمي
             </h4>
             <ul className="space-y-1 text-xs">
@@ -118,7 +118,7 @@ export const Footer: React.FC = () => {
 
           {/* Column 3: المختبرات والمكتبات */}
           <div className="space-y-3">
-            <h4 className="text-xs font-extrabold uppercase tracking-wider text-white border-r-2 border-[#c7f36b] pr-2">
+            <h4 className="text-xs font-extrabold uppercase tracking-wider text-white border-r-2 border-[#72ecdb] pr-2">
               المختبرات والمكتبات
             </h4>
             <ul className="space-y-1 text-xs">
@@ -202,7 +202,7 @@ export const Footer: React.FC = () => {
 
           {/* Column 4: المراجع والمعلومات */}
           <div className="space-y-3">
-            <h4 className="text-xs font-extrabold uppercase tracking-wider text-white border-r-2 border-[#c7f36b] pr-2">
+            <h4 className="text-xs font-extrabold uppercase tracking-wider text-white border-r-2 border-[#72ecdb] pr-2">
               المراجع والمعلومات
             </h4>
             <ul className="space-y-1 text-xs">
@@ -243,9 +243,9 @@ export const Footer: React.FC = () => {
             <div className="pt-2">
               <a
                 href="#main-content"
-                className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border border-slate-700 bg-slate-800/80 px-3 py-2 text-xs font-bold text-slate-300 transition-colors hover:bg-slate-700 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c7f36b]"
+                className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border border-slate-700 bg-slate-800/80 px-3 py-2 text-xs font-bold text-slate-300 transition-colors hover:bg-slate-700 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#72ecdb]"
               >
-                <ArrowUp aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-[#c7f36b]" />
+                <ArrowUp aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-[#72ecdb]" />
                 <span>العودة لبداية المحتوى</span>
               </a>
             </div>

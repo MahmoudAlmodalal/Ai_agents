@@ -709,7 +709,7 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
       </nav>
 
       {/* Header */}
-      <header className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 shadow-sm sm:p-8">
+      <header className="studio-heading rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 shadow-sm sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <div className="mb-2 flex flex-wrap items-center gap-2">

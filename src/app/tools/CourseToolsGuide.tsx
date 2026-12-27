@@ -114,7 +114,7 @@ export default function CourseToolsGuide({
 
   return (
     <section aria-label="دليل أدوات المسار" className="mb-10">
-      <header className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 sm:p-10">
+      <header className="studio-heading rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 sm:p-10">
         <h1 className="text-3xl font-black sm:text-5xl">الأدوات — ماذا تستخدم؟ ومتى؟ وكيف تبدأ؟</h1>
         <p className="mt-4 leading-8 text-[var(--text-muted)]">
           ابدأ بفكرة ومتطلبات ووثائق. استخدم أداة عندما تحتاج مخرجها، ولا تجعل تجهيز بيئة البرمجة شرطًا للتحليل.

@@ -1,5 +1,7 @@
 'use client';
 
+import { useStudioSearch } from '@/src/components/StudioSearch';
+
 import { PracticeDirectory } from '@/src/components/PracticeLinks';
 import { PRACTICE_INDEX, practicePath } from '@/src/data/sessions/practiceIndex';
 import { PRODUCTION_SUPPLEMENT_DIRECTORY_PATH } from '@/src/data/productionSupplement';
@@ -234,6 +236,14 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
     });
     return () => cancelAnimationFrame(frame);
   }, [pendingSharedSearch]);
+
+  useStudioSearch(true, value => {
+    setSearchQuery(value);
+    setSelectedCategory('all');
+    setSelectedContentType('all');
+    setShowFavoritesOnly(false);
+    setIsMobileSearchOpen(!window.matchMedia('(min-width: 48rem)').matches);
+  }, isMobileSearchOpen ? '#mobile-topic-search input' : '#catalog-search-desktop');
 
   // Track a visit only once there is something to show in the reader.
   const openLoadedTopic = React.useCallback((slug: string, section?: 'diagram') => {

@@ -64,7 +64,7 @@ export default function CheatsheetPage() {
         <Link href="/start#project-path" className="mb-6 inline-flex min-h-[44px] min-w-[44px] items-center gap-2 rounded-md px-2 text-sm font-bold text-[var(--primary)] hover:text-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
           <ArrowRight className="h-4 w-4" /> العودة إلى مسار المشروع
         </Link>
-        <header className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 shadow-sm sm:p-10">
+        <header className="studio-heading rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 shadow-sm sm:p-10">
           <div className="flex flex-wrap gap-2 text-xs font-bold">
             <span className="rounded-full bg-emerald-100 px-3 py-1 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">جاهز للنسخ</span>
             <span className="rounded-full bg-[var(--primary)]/10 px-3 py-1 text-[var(--primary)]">{topics.length} موضوعًا</span>

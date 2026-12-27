@@ -5,8 +5,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: studio-check
-  cancel-in-progress: true
+  group: studio-layout-validation
+  cancel-in-progress: false
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -14,16 +14,17 @@ jobs:
     env:
       NEXT_TELEMETRY_DISABLED: '1'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: '24'
       - run: npm ci
       - run: npm run verify:production
       - run: npx playwright install --with-deps chromium
-      - run: npx playwright test e2e/studio.spec.ts e2e/launch-guide.spec.ts e2e/guided-practice.spec.ts e2e/site-journey.spec.ts
+      - run: npx playwright test --workers=2 --reporter=list e2e/studio.spec.ts e2e/launch-guide.spec.ts e2e/guided-practice.spec.ts e2e/site-journey.spec.ts
         env:
           E2E_SERVER: production
           E2E_PORT: '3200'
+          STUDIO_VISUAL_REVIEW: '1'

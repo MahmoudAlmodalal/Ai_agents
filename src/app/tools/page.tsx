@@ -1,5 +1,7 @@
 'use client';
 
+import { useStudioSearch } from '@/src/components/StudioSearch';
+
 import styles from './tools.module.css';
 
 import React from 'react';
@@ -36,6 +38,11 @@ export default function ToolsPage() {
   const agentResultsHeading = React.useRef<HTMLHeadingElement>(null);
   const directorySearch = React.useRef<HTMLInputElement>(null);
   const references = React.useRef<HTMLElement>(null);
+  useStudioSearch(ready, value => {
+    setFilter('all');
+    setStage('all');
+    setSearchQuery(value);
+  }, '#unified-tools-search');
   const cats: AgentFilter[] = ['all', 'cli-agent', 'ide-agent', 'vscode-extension', 'autonomous-agent', 'free-tier'];
 
   React.useEffect(() => {

@@ -7,6 +7,7 @@ export function ReadingRail({ items }: {items: [string, string][]}) {
   const [expanded,setExpanded] = useState(true);
   const [active,setActive] = useState('');
   const progress = useRef<HTMLDivElement>(null);
+  const rail = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const elements = items.map(([id]) => document.getElementById(id)).filter((el): el is HTMLElement => !!el);
@@ -15,6 +16,8 @@ export function ReadingRail({ items }: {items: [string, string][]}) {
     const sync = () => {
       frame = 0;
       const rect = article?.getBoundingClientRect();
+      const pageEnd = document.querySelector('.reader-page-shell')?.getBoundingClientRect().bottom;
+      if (rail.current) rail.current.style.visibility = pageEnd !== undefined && pageEnd < rail.current.offsetHeight + 90 ? 'hidden' : '';
       const fraction = rect ? (window.innerHeight - rect.top) / Math.max(rect.height,1) : 0;
       if (progress.current) progress.current.style.transform = 'scaleX(' + Math.max(0, Math.min(1,fraction)) + ')';
       let top = -Infinity;
@@ -41,7 +44,7 @@ export function ReadingRail({ items }: {items: [string, string][]}) {
 
   return <>
     <div className="studio-reading-progress no-print" aria-hidden><div ref={progress} /></div>
-    <nav className="studio-rail no-print" aria-label="مراحل قراءة الدرس">
+    <nav ref={rail} className="studio-rail no-print" aria-label="مراحل قراءة الدرس">
       <button type="button" onClick={()=>setExpanded(!expanded)} aria-expanded={expanded} aria-controls="reading-stops">
         <ListTree size={19} aria-hidden/>مسار الدرس<ChevronDown size={16} aria-hidden/>
       </button>

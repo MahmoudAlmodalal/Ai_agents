@@ -72,7 +72,7 @@ export default function TemplatesPage() {
   <div className={`${styles.page} min-h-screen bg-[var(--bg-body)] px-4 py-10 sm:px-6 lg:px-8`} dir="rtl">
     <div className="mx-auto max-w-6xl">
       <Link href="/" className={`mb-6 inline-flex min-h-[44px] items-center text-sm font-bold text-[var(--primary)] ${focusRing}`}>→ الرئيسية</Link>
-      <header className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 sm:p-10">
+      <header className="studio-heading rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 sm:p-10">
         <span className="inline-flex items-center gap-2 rounded-full bg-[var(--bg-card-subtle)] px-3 py-1 text-xs font-bold text-[var(--primary)]"><FileText className="h-4 w-4" aria-hidden="true" /> مراجع لبناء مخرجات مشروعك</span>
         <h1 className="mt-4 text-3xl font-black sm:text-5xl">القوالب المرجعية الأربعة عشر</h1>
         <p className="mt-4 max-w-3xl leading-8 text-[var(--text-muted)]">اختَر حسب اللي بدك تعمله هلا: تقرأ الحقول، تبدأ ملف لمشروعك، توثّق تمرين محاضرة، أو تجهّز دليل تقييم لمعيار درس.</p>

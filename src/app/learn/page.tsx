@@ -306,6 +306,10 @@ export default function LearnOverviewPage() {
                             <p id={`${stage.overviewId}-resource-help`} className="text-xs leading-6 text-[var(--text-muted)]">{resource.detail}</p>
                             <a href={resource.href} aria-describedby={`${stage.overviewId}-resource-help`} className="inline-flex min-h-[44px] items-center rounded-lg px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">{resource.action}</a>
                           </div>}
+
+                        </div>
+                      </div>
+                      </details>
                           <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-color)]/60 pt-3">
                             <span className="text-[11px] text-[var(--text-muted)]">
                               أول موضوع: <bdi dir="ltr">{stage.firstTopic.number}</bdi> <strong className="text-[var(--text-main)]">{stage.startTopicTitle}</strong>
@@ -320,9 +324,6 @@ export default function LearnOverviewPage() {
                             </Link>
                             <a href={stage.projectPathHref} aria-label={`افتح بداية المرحلة في الخارطة: ${stage.shortTitle}`} className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-xs font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح بداية المرحلة في الخارطة</a>
                           </div>
-                        </div>
-                      </div>
-                      </details>
                     </div>
                   </div>
                   <details className="mt-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3">

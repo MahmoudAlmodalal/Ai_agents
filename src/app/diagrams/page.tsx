@@ -43,7 +43,7 @@ export default function DiagramsPage() {
         <Link href="/" className="mb-6 inline-flex min-h-[44px] min-w-[44px] items-center gap-2 rounded-md px-2 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
           → الرئيسية
         </Link>
-        <header className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 sm:p-10">
+        <header className="studio-heading rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 sm:p-10">
           <h1 className="text-3xl font-black text-[var(--text-main)] sm:text-5xl">دليل اختيار المخططات الثمانية</h1>
           <p className="mt-4 max-w-4xl text-base leading-8 text-[var(--text-muted)]">
             لا تولد كل المخططات معاً. ابدأ من وثيقة المتطلبات PRD، واختر المخطط المناسب للسؤال الهندسي، وتحقق من مدخلاته، ثم ارسمه في محرره المعتمد قبل الانتقال للمرحلة التالية.

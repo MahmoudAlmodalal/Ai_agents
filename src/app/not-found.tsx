@@ -54,7 +54,7 @@ export default function NotFound() {
   const prompts = PROMPT_LIBRARY.map(({ slug, titleAr }) => ({ slug, title: titleAr }));
   return <div className="w-full bg-[var(--bg-body)] px-4 py-9 sm:px-6 sm:py-12" dir="rtl">
     <div className="mx-auto max-w-3xl">
-      <header className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 sm:p-8">
+      <header className="studio-heading rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 sm:p-8">
         <span className="inline-flex items-center gap-2 rounded-full bg-[var(--bg-card-subtle)] px-3 py-1 text-xs font-bold text-[var(--primary)]"><bdi dir="ltr" className="font-mono">404</bdi> رابط غير موجود</span>
         <h1 className="mt-4 text-3xl font-black text-[var(--text-main)] sm:text-4xl">الصفحة غير موجودة</h1>
         <p className="mt-3 text-sm leading-7 text-[var(--text-muted)]">ممكن يكون الرابط قديم أو فيه حرف ناقص. إذا كنت تبحث عن درس، اكتب اسمه أو رقمه، أو اكتب اسم ملف مخرجه أو رقم موضوع المختبر. إذا كان الرابط لبرومبت، الصقه في البحث أو افتح مكتبته من الروابط أدناه.</p>

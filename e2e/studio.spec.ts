@@ -29,6 +29,10 @@ for (const width of [320, 360, 390, 768, 1024, 1366, 1440]) {
       if (width === 390 || width === 1366) {
         const theme = page.locator('.site-header-main button[title]').first();
         const before = await page.screenshot();
+        if (process.env.STUDIO_VISUAL_REVIEW && path === '/') {
+          const preview = await page.screenshot({type:'jpeg', quality:65});
+          for(const part of preview.toString('base64').match(/.{1,4000}/g) ?? []) console.log('studio-home-'+width+' '+part);
+        }
         await theme.click();
         await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
         const after = await page.screenshot();
@@ -49,4 +53,18 @@ test('mobile menu returns focus to its opener', async ({page})=>{
   await expect(page.locator('#mobile-nav-drawer')).toHaveAttribute('aria-hidden','false');
   await page.keyboard.press('Escape');
   await expect(opener).toBeFocused();
+});
+
+test('search dispatches to the three existing catalogues', async ({page}) => {
+  await page.setViewportSize({width:390,height:844});
+  test.setTimeout(90000);
+  await page.goto('/learn');
+  for (const [scope,field] of [['البرومبتات','#studio-prompt-search'],['الأدوات','#unified-tools-search'],['الدروس','#mobile-topic-search input']]) {
+    await page.getByRole('button',{name:'بحث سريع'}).click();
+    const modal = page.getByRole('dialog',{name:'وين بدّك تبحث؟'});
+    await modal.getByRole('searchbox').fill('واجهة');
+    await modal.getByRole('radio',{name:scope}).check();
+    await modal.getByRole('button',{name:'عرض النتائج'}).click();
+    await expect(page.locator(field)).toHaveValue('واجهة');
+  }
 });

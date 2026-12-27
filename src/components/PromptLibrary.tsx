@@ -1,5 +1,7 @@
 'use client';
 
+import { useStudioSearch } from '@/src/components/StudioSearch';
+
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent } from 'react';
 import { ArrowLeft, Download, ListOrdered, LayoutGrid, Search, Sparkles, Sliders } from 'lucide-react';
@@ -261,6 +263,12 @@ export function PromptLibrary({ prompts, guides }: { prompts: PromptLibraryRecor
     searchInput.current?.focus();
   }
 
+  useStudioSearch(ready, value => {
+    clearFilters();
+    setFileRole('both');
+    replaceQuery(value);
+  }, '#studio-prompt-search');
+
   function resetFilters() {
     replaceQuery('');
     clearFilters();
@@ -367,7 +375,7 @@ export function PromptLibrary({ prompts, guides }: { prompts: PromptLibraryRecor
               <span dir="rtl" className="flex min-w-0 items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 focus-within:ring-2 focus-within:ring-emerald-500">
                 <Search className="pointer-events-none h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
                 <input
-                  ref={searchInput}
+                  id="studio-prompt-search" ref={searchInput}
                   type="search"
                   dir="auto"
                   value={query}

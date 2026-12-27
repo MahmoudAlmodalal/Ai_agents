@@ -36,7 +36,7 @@ export default async function PracticePage({ params }: Props) {
   return (
     <article dir="rtl" className="mx-auto w-full min-w-0 max-w-3xl space-y-5 px-4 py-8 leading-8 text-[var(--text-muted)] [overflow-wrap:anywhere]">
       <Link className={link} href="/learn#guided-practice">كل الدروس التطبيقية</Link>
-      <header className={card}>
+      <header className={card + " studio-heading"}>
         <p className="text-sm font-bold text-[var(--primary)]">{previous ? 'تطبيق بعد الموضوع ' + previous.number : 'تمهيد قبل الموضوع الأول'}</p>
         <h1 className="text-3xl font-black leading-snug text-[var(--text-main)] sm:text-4xl"><LessonText text={session.title} /></h1>
         <p><LessonText text={lesson.goal} /></p>

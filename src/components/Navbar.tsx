@@ -3,9 +3,10 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { StudioSearch } from './StudioSearch';
 import { usePathname } from 'next/navigation';
 import {
-  Menu, Search, Ellipsis,
+  Menu, Ellipsis,
   X,
   Compass,
   GraduationCap,
@@ -416,9 +417,7 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
 
             {/* 3. Action Utility Controls (Left side in RTL) — isolated above nav layer */}
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 relative z-10 bg-[var(--bg-surface)]">
-              <Link href="/#catalog-topic-search" prefetch={false} className="studio-search" aria-label="البحث في الدروس">
-                <Search size={20} aria-hidden />
-              </Link>
+              {navigationReady && <StudioSearch />}
               <Link prefetch={prefetchNavigation}
                 href="/dashboard"
                 className="studio-dashboard hidden sm:inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-extrabold text-[var(--action-text)] bg-[var(--action-bg)] hover:bg-[var(--action-bg-hover)] shadow-xs transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
