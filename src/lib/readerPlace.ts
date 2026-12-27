@@ -1,6 +1,6 @@
 import type { TopicItem } from '@/src/types/topic';
 import { stripHtml } from '@/src/utils/searchUtils';
-import { REACT_SEARCH_PRACTICE, READER_ANCHORS } from '@/src/lib/readerAnchors';
+import { FRONTEND_CATALOG_PRACTICE, REACT_DERIVED_SELECTION_PRACTICE, REACT_ROW_KEY_PRACTICE, REACT_STATE_QUEUE_PRACTICE, REACT_SEARCH_PRACTICE, READER_ANCHORS } from '@/src/lib/readerAnchors';
 
 export type ReaderSection = readonly [id: string, label: string];
 
@@ -19,23 +19,53 @@ export function readerSectionsForTopic(
   return sections;
 }
 
-export function readerPlacesForTopic(topic: TopicItem, hasLearningActivities: boolean): ReaderSection[] {
-  const sections = readerSectionsForTopic(topic, hasLearningActivities);
+/** The actual stable, unique headings in authored HTML, excluding reader-only UI. */
+export function authoredHeadingSections(html: string): ReaderSection[] {
+  const sections: ReaderSection[] = [];
   const idCounts = new Map<string, number>();
-  for (const match of topic.htmlContent.matchAll(/\sid=(["'])([a-z][a-z0-9_-]*)\1/gi)) {
+  for (const match of html.matchAll(/\sid=(["'])([a-z][a-z0-9_-]*)\1/gi)) {
     const id = match[2];
     idCounts.set(id, (idCounts.get(id) ?? 0) + 1);
   }
-  // Only authored h3/h4 IDs, never generated offsets or section titles that can drift.
-  for (const match of topic.htmlContent.matchAll(/<h([34])\b[^>]*\sid=(["'])([a-z][a-z0-9_-]*)\2[^>]*>([\s\S]*?)<\/h\1\s*>/gi)) {
+  // Never generate destinations from offsets or titles that can drift.
+  for (const match of html.matchAll(/<h([34])\b[^>]*\sid=(["'])([a-z][a-z0-9_-]*)\2[^>]*>([\s\S]*?)<\/h\1\s*>/gi)) {
     const [, , , id, content] = match;
     const label = stripHtml(content);
     if (label && idCounts.get(id) === 1 && !id.startsWith('reader-')) sections.push([id, label]);
   }
-  if (topic.slug === 'react-components-state' && !idCounts.has(REACT_SEARCH_PRACTICE[0])) {
-    sections.push(REACT_SEARCH_PRACTICE);
+  return sections;
+}
+
+export function readerPlacesForTopic(topic: TopicItem, hasLearningActivities: boolean): ReaderSection[] {
+  const sections = [...readerSectionsForTopic(topic, hasLearningActivities), ...authoredHeadingSections(topic.htmlContent)];
+  const practices = topic.slug === 'react-components-state' ? [REACT_SEARCH_PRACTICE, REACT_ROW_KEY_PRACTICE, REACT_STATE_QUEUE_PRACTICE, REACT_DERIVED_SELECTION_PRACTICE]
+    : topic.slug === 'frontend-incremental-implementation' ? [FRONTEND_CATALOG_PRACTICE] : [];
+  if (practices.length) {
+    const ids = new Set(Array.from(topic.htmlContent.matchAll(/\sid=(["'])([a-z][a-z0-9_-]*)\1/gi), match => match[2]));
+    for (const practice of practices) {
+      if (!ids.has(practice[0])) sections.push(practice);
+    }
   }
   return sections;
+}
+
+/** Supplemental examples have an authored return slot and an actual indexed heading.
+ * The designated core lab has a separate evidence workflow; do not duplicate it.
+ */
+export function supplementaryExampleEvidenceIds(html: string, sections: readonly ReaderSection[], coreLabAnchor?: string): string[] {
+  const counts = new Map<string, number>();
+  for (const match of html.matchAll(/<!-- reader-example-return:([a-z][a-z0-9_-]*) -->/g)) {
+    counts.set(match[1], (counts.get(match[1]) ?? 0) + 1);
+  }
+  return sections.map(([id]) => id).filter(id => id !== coreLabAnchor && counts.get(id) === 1);
+}
+
+/** Make only actual indexed headings native, focusable fragment targets. */
+export function focusReaderHeadings(html: string, sections: readonly ReaderSection[]) {
+  const targets = new Set(sections.map(([id]) => id));
+  if (targets.size === 0) return html;
+  return html.replace(/<h[34]\b[^>]*\sid=(["'])([a-z][a-z0-9_-]*)\1[^>]*>/gi, (tag, _quote: string, id: string) =>
+    targets.has(id) && !/\stabindex\s*=/i.test(tag) ? tag.slice(0, -1) + ' tabindex="-1">' : tag);
 }
 
 export function readerPlaceKey(slug: string) {
@@ -43,7 +73,7 @@ export function readerPlaceKey(slug: string) {
 }
 
 export type ReaderPlace =
-  | { state: 'empty' | 'stale' | 'invalid' | 'unavailable' }
+  | { state: 'empty' | 'stale' | 'newer' | 'invalid' | 'unavailable' }
   | { state: 'saved'; anchor: string };
 
 export function readReaderPlace(
@@ -66,7 +96,8 @@ export function readReaderPlace(
     if (typeof anchor !== 'string' || typeof version !== 'number' || !Number.isSafeInteger(version) || version < 1) {
       return { state: 'invalid' };
     }
-    if (version !== contentVersion || !sections.some(([id]) => id === anchor)) return { state: 'stale' };
+    if (version > contentVersion) return { state: 'newer' };
+    if (version < contentVersion || !sections.some(([id]) => id === anchor)) return { state: 'stale' };
     return { state: 'saved', anchor };
   } catch {
     return { state: 'invalid' };

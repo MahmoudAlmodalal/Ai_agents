@@ -4,8 +4,8 @@ test('About shows one example from problem to acceptance evidence without callin
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto('/about');
   const overview = page.getByRole('region', { name: 'شو بتطلع بإيدك من المسار؟' });
-  await expect(overview.getByRole('listitem')).toHaveCount(3);
-  await expect(overview.locator('code')).toHaveText(['docs/PROJECT_CONTEXT.md', 'docs/SRS.md', 'qa-evidence.md']);
+  await expect(overview.getByRole('listitem')).toHaveCount(4);
+  await expect(overview.locator('code')).toHaveText(['docs/PROJECT_CONTEXT.md', 'docs/SRS.md', 'qa-evidence.md', 'case-study.md']);
   await expect(overview.getByText('المراجعة مش موافقة.', { exact: false })).toBeVisible();
   await expect(overview.getByText('لم يُنفّذ', { exact: false })).toBeVisible();
   const start = overview.getByRole('link', { name: 'ابدأ بتحديد أول ميزة' });
@@ -18,6 +18,30 @@ test('About shows one example from problem to acceptance evidence without callin
   const caseHeading = page.getByRole('heading', { name: 'عند حدّ مدة الاستعارة', exact: true });
   await expect(caseHeading).toBeInViewport();
   await expect(caseHeading).toBeFocused();
+});
+
+test('About leads from one test case to a blank Demo Day worksheet without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/about');
+    const handoff = page.getByRole('listitem').filter({ has: page.getByRole('link', { name: 'افتح قالب عرض الثلاث دقائق', exact: true }) });
+    await expect(handoff).toContainText('تسجيل لنسخة قديمة');
+    await expect(handoff).toContainText('اعرضها كخطة فحص مش نتيجة');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    const link = handoff.getByRole('link');
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    await expect(page).toHaveURL('/learn/production/20#demo-case-study-worksheet');
+    const summary = page.locator('#demo-case-study-worksheet');
+    await expect(summary).toBeInViewport();
+    await summary.press('Enter');
+    const draft = summary.locator('..');
+    await expect(draft.getByRole('link', { name: 'تنزيل القالب: case-study.md' })).toBeVisible();
+    await expect(draft.getByRole('textbox', { name: 'قالب Markdown' })).not.toHaveValue(/BorrowHub|١١ يومًا/);
+  } finally {
+    await context.close();
+  }
 });
 
 test('onboarding separates local document history from optional GitHub sharing', async ({ page }) => {
@@ -40,7 +64,8 @@ test('reading remains usable when speech synthesis is unavailable', async ({ pag
   expect(await page.evaluate(() => 'speechSynthesis' in window)).toBe(false);
   await expect(page.getByRole('heading', { level: 1 })).toContainText('اختيار فكرة المشروع');
   await expect(page.getByRole('button', { name: 'الاستماع للمقدمة', exact: true })).toHaveCount(0);
-  await expect(page.getByRole('link', { name: /الموضوع التالي/ })).toHaveAttribute('href', '/learn/discovery-grill-me');
+  const nextTopic = page.getByRole('navigation', { name: 'التنقل بين المواضيع' }).getByRole('link', { name: /الموضوع التالي/ });
+  await expect(nextTopic).toHaveAttribute('href', '/learn/discovery-grill-me');
   await page.getByRole('complementary').getByRole('checkbox').first().check();
   await expect(page.getByRole('complementary').getByRole('checkbox').first()).toBeChecked();
 });
@@ -113,7 +138,7 @@ for (const width of [390, 768, 1024, 1366, 1440]) {
     // Preserved navigation & checklist
     const topicNav = page.getByRole('navigation', { name: 'التنقل بين المواضيع' });
     await expect(topicNav.getByRole('link', { name: /الموضوع التالي/ })).toHaveAttribute('href', '/learn/discovery-grill-me');
-    await expect(page.getByRole('complementary')).toContainText('قائمة تحقق التطبيق');
+    await expect(page.getByRole('complementary').filter({ has: page.getByRole('group', { name: 'قائمة تحقق التطبيق' }) })).toContainText('قائمة تحقق التطبيق');
 
     // Keyboard focus on reader tool
     const bookmarkBtn = toolsRegion.getByRole('button', { name: /حفظ في المفضلة|إزالة من المفضلة/ });
@@ -165,14 +190,19 @@ test('the topic reader jumps to its applicable sections without touching saved c
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto('/learn/project-idea-mvp');
   const contents = page.getByRole('navigation', { name: 'داخل الموضوع' });
-  await expect(contents.getByRole('link')).toHaveCount(5);
-  for (const link of await contents.getByRole('link').all()) {
+  const sectionList = contents.locator(':scope > ul');
+  const sectionLinks = sectionList.getByRole('link');
+  await expect(sectionLinks).toHaveCount(9);
+  await expect(sectionList.getByRole('link', { name: 'راجع المتطلبات السابقة', exact: true })).toHaveAttribute('href', '#reader-prerequisites');
+  await expect(sectionList.getByRole('link', { name: 'مراجع الفيديو وبدائلها', exact: true })).toHaveAttribute('href', '#reader-video-resources');
+  await expect(sectionList.getByRole('link', { name: 'مصطلحات هذا الدرس' })).toHaveAttribute('href', '#reader-glossary-title');
+  for (const link of await sectionLinks.all()) {
     const href = await link.getAttribute('href');
     expect(href).toMatch(/^#reader-/);
     await expect(page.locator(href!)).toHaveCount(1);
   }
 
-  for (const [label, id] of [['فحص المفاهيم', 'reader-quiz'], ['تقييم التمرين', 'reader-rubric']]) {
+  for (const [label, id] of [['فحص المفاهيم', 'reader-quiz'], ['تقييم التمرين', 'reader-rubric'], ['التنقّل بين الدروس', 'reader-neighbors']]) {
     const link = contents.getByRole('link', { name: label, exact: true });
     await link.focus();
     await link.press('Enter');
@@ -324,6 +354,9 @@ test('a blocked diagram clipboard exposes selected source without claiming succe
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/learn/user-flow-modeling');
   const diagram = page.getByRole('region', { name: 'المخطط الهندسي التفاعلي' });
+  // Wait for the hydrated preview before testing a clipboard permission failure.
+  await diagram.locator('.mermaid-viewport').scrollIntoViewIfNeeded();
+  await expect(diagram.getByRole('button', { name: 'تنزيل كصورة SVG' })).toBeEnabled();
   const copy = diagram.getByRole('button', { name: 'نسخ كود Mermaid' });
   await copy.focus();
   await copy.press('Enter');
@@ -350,7 +383,7 @@ test('diagram perspective tools are touch-sized, explain the view, and copy its 
   const perspectives = diagram.getByRole('group', { name: 'مناظير المخطط' });
   const tools = diagram.getByRole('group', { name: 'أدوات المخطط' });
   await expect(perspectives.getByRole('button')).toHaveCount(3);
-  await expect(tools.getByRole('button')).toHaveCount(6);
+  await expect(tools.getByRole('button')).toHaveCount(7);
   for (const button of [...await perspectives.getByRole('button').all(), ...await tools.getByRole('button').all()]) {
     const bounds = await button.boundingBox();
     expect(bounds?.width).toBeGreaterThanOrEqual(44);
@@ -389,7 +422,230 @@ test('saved page distinguishes bookmarks from downloaded lessons and guides the 
     Reflect.deleteProperty(navigator, 'onLine');
     window.dispatchEvent(new Event('online'));
   });
+  await expect(firstLesson).toHaveAttribute('href', '/learn/project-idea-mvp#reader-save-tools');
   await firstLesson.click();
-  await expect(page).toHaveURL(/\/learn\/project-idea-mvp$/);
+  await expect(page).toHaveURL('/learn/project-idea-mvp#reader-save-tools');
   await expect(page.getByRole('button', { name: 'حفظ للمطالعة بدون إنترنت', exact: true })).toBeVisible();
+});
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`About leads to the correct index for topics or production lectures (JavaScript ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/about');
+      const scope = page.getByRole('navigation', { name: 'أي فهرس تفتح؟' });
+      await expect(scope.getByRole('heading', { name: 'فهرس التعلّم · ٥٨ موضوعًا' })).toBeVisible();
+      await expect(scope.getByRole('heading', { name: 'مسار الإنتاج · ٧ محاضرات' })).toBeVisible();
+      await expect(scope).toContainText('رقم المحاضرة يخص مسار الإنتاج المكمّل');
+      await expect(page.getByRole('main').locator('header')).toContainText('المدة الرسمية للبرنامج 40 ساعة');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      const topics = scope.getByRole('link', { name: 'افتح فهرس المواضيع' });
+      expect((await topics.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await topics.press('Enter');
+      await expect(page).toHaveURL('/learn');
+      await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible();
+      await page.goBack();
+      const production = scope.getByRole('link', { name: 'افتح مسار الإنتاج وشوف مثال الترقيم' });
+      expect((await production.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await production.press('Enter');
+      await expect(page).toHaveURL('/learn/production#production-numbering');
+      const distinction = page.getByRole('heading', { name: 'رقم الموضوع مش رقم المحاضرة' });
+      await expect(distinction).toBeInViewport();
+      await expect(page.getByRole('link', { name: 'محاضرة ٢٠: يوم العرض' })).toHaveAttribute('href', '/learn/production/20');
+      await expect(page.getByRole('link', { name: 'موضوع ٢٠: جرد الشاشات' })).toHaveAttribute('href', '/learn/screen-inventory');
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+test('arrow keys scroll the wide preview table instead of changing lessons', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const search = page.getByRole('button', { name: 'البحث', exact: true });
+  await expect(search).toBeEnabled();
+  await search.press('Enter');
+  await page.getByRole('searchbox', { name: 'ابحث في المواضيع', exact: true }).fill('interactive-prototype');
+  const card = page.locator('article.topic-card').filter({ has: page.locator('a[data-catalog-result="interactive-prototype:read"]') });
+  const opener = card.getByRole('button', { name: 'معاينة سريعة' });
+  await opener.press('Enter');
+  const dialog = page.getByRole('dialog');
+  const next = dialog.getByRole('button', { name: 'التالي في المسار', exact: true });
+  const previous = dialog.getByRole('button', { name: 'السابق في المسار', exact: true });
+  await expect(next).toBeEnabled();
+  await expect(previous).toBeEnabled();
+  const matrix = dialog.getByRole('region', { name: /^جدول: .*مصفوفة فحص الرحلات/ });
+  await expect(matrix).toHaveAccessibleDescription(/استخدم سهمَي اليمين واليسار/);
+  await expect(matrix).toHaveAttribute('data-overflow-x', '');
+  await matrix.focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(matrix).toBeFocused();
+  await expect.poll(() => matrix.evaluate(el => el.scrollLeft)).toBeLessThan(0);
+  const left = await matrix.evaluate(el => el.scrollLeft);
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(() => matrix.evaluate(el => el.scrollLeft)).toBeGreaterThan(left);
+  await expect(matrix).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await dialog.focus();
+  await expect(dialog).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
+  await expect(matrix).toHaveCount(0);
+  await expect(dialog).toHaveAccessibleName(/AI Coding Agent/);
+});
+
+test('the course overview separates its worked exercise from two blank project files without downloading', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    const downloads: string[] = [];
+    page.on('download', file => downloads.push(file.suggestedFilename()));
+    await page.goto('/about');
+    const overview = page.getByRole('region', { name: 'شو بتطلع بإيدك من المسار؟' });
+    await expect(overview).toContainText('روابط القوالب الفارغة منفصلة عن الأمثلة');
+    const projectContext = overview.getByRole('link', { name: 'افتح مسودة سياق مشروعك' });
+    expect((await projectContext.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await projectContext.press('Enter');
+    await expect(page).toHaveURL('/templates#starter-project-context');
+    const draft = page.locator('#starter-project-context');
+    await expect(draft).toBeFocused();
+    if (await draft.locator('..').getAttribute('open') === null) await draft.press('Enter');
+    await expect(draft.locator('..').locator('pre')).toContainText('[اسم المشروع]');
+    expect(downloads).toEqual([]);
+
+    await page.goBack();
+    const example = overview.getByRole('link', { name: 'شوف الحالة ومسودة الاختبار' });
+    await expect(example).toHaveAttribute('href', '/borrowhub#borrowhub-case-calendar-limit');
+    const testDraft = overview.getByRole('link', { name: 'افتح قالب دليل اختبار واحد الفارغ' });
+    expect((await testDraft.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await testDraft.press('Enter');
+    await expect(page).toHaveURL('/learn/production/15#qa-evidence-worksheet');
+    const worksheet = page.locator('#qa-evidence-worksheet');
+    await expect(worksheet).toBeFocused();
+    if (await worksheet.locator('..').getAttribute('open') === null) await worksheet.press('Enter');
+    const text = worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(text).toHaveValue(/الحالة: لم يُنفّذ/);
+    await expect(text).not.toHaveValue(/طلب 11 يومًا/);
+    expect(downloads).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`about shortcuts land on the learner's exact starting point (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      const routes = [
+        ['ابدأ باختيار فكرة', 'start-no-idea', /شخص ومشكلة وحدة/, /لسه ما عندك فكرة/],
+        ['ابدأ بمحاولة تشغيل موثّقة', 'start-existing-code-route', /محاولة تشغيل النسخة/, /لسه ما تأكّدت إنه بيشتغل/],
+        ['اختَر فحصًا للميزة الشغّالة', 'start-working-route', /مش دليل إن الميزة جاهزة للنشر/, /ميزة بتشتغل على جهازك/],
+        ['شوف باقي نقاط البداية للمتطلبات والتصميم', 'start-route-title', undefined, /اختَر نقطة البداية حسب مشروعك/],
+      ] as const;
+      for (const [label, id, description, title] of routes) {
+        await page.goto('/about');
+        const region = page.getByRole('navigation', { name: 'ابدأ من وضع مشروعك اليوم', exact: true });
+        const link = region.getByRole('link', { name: label, exact: true });
+        if (description) await expect(link).toHaveAccessibleDescription(description);
+        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+        await link.press('Enter');
+        await expect(page).toHaveURL('/start#' + id);
+        const destination = page.locator('#' + id);
+        await expect(destination).toHaveText(title);
+        await expect(destination).toBeFocused();
+        await expect(destination).toBeInViewport();
+      }
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+test('About leads to the no-model example and then the blank evidence worksheet without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/about');
+    const choice = page.getByRole('region', { name: 'هل لازم أضيف ذكاء اصطناعي للمنتج؟' });
+    await expect(choice).toContainText('أثناء كتابة الكود من غير ما تضيف نموذجًا للمنتج');
+    const link = choice.getByRole('link', { name: 'شوف كيف توثّق قرار الحل بدون نموذج' });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await link.press('Enter');
+    await expect(page).toHaveURL('/learn/production/16#draft-no-model-decision');
+    const example = page.getByRole('complementary', { name: 'مثال توثيق قرار بدون نموذج' });
+    const title = example.getByRole('heading', { name: 'اخترت الحل الأبسط؟ وثّقه بنفس الملف.' });
+    await expect(title).toBeInViewport();
+    await expect(title).toBeFocused();
+    await expect(example).toContainText('بقاء الواجب بعد إعادة التحميل: لم يُختبر');
+    await page.keyboard.press('Tab');
+    const worksheetLink = example.getByRole('link', { name: 'افتح قالب توثيق قرار الحل الأبسط' });
+    await expect(worksheetLink).toBeFocused();
+    await page.keyboard.press('Enter');
+    const summary = page.locator('#ai-evaluation-worksheet');
+    await expect(summary).toBeFocused();
+    const worksheet = summary.locator('..');
+    if (await worksheet.getAttribute('open') === null) await summary.press('Enter');
+    const source = worksheet.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(source).toBeVisible();
+    await expect(source).not.toHaveValue(/بقاء الواجب بعد إعادة التحميل/);
+  } finally {
+    await context.close();
+  }
+});
+
+
+test('planning tables with a shared section have distinct native names without extra tab stops when they fit', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/learn/frontend-architecture-planning');
+  const first = page.locator('.topic-authored-html .table-container').filter({ has: page.getByRole('columnheader', { name: 'الملف المعياري', exact: true }) });
+  const second = page.locator('.topic-authored-html .table-container').filter({ has: page.getByRole('columnheader', { name: 'المسار (Route)', exact: true }) });
+  const firstName = /^جدول: .*شجرة المسارات.*الملف المعياري.*الوظيفة الهندسية.*جدول 1$/;
+  const secondName = /^جدول: .*خريطة مسارات مشروع BorrowHub.*المسار \(Route\).*نوع الوصول.*جدول 2$/;
+  await expect(first.getByRole('table')).toHaveAccessibleName(firstName);
+  await expect(second.getByRole('table')).toHaveAccessibleName(secondName);
+  const actual = await Promise.all([first, second].map(region => region.evaluate(el => ({
+    name: el.querySelector('table')!.getAttribute('aria-label'), clientWidth: el.clientWidth, scrollWidth: el.scrollWidth,
+  }))));
+  expect(actual[0].name).not.toBe(actual[1].name);
+  for (const table of [first, second]) {
+    expect(await table.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    await expect(table).not.toHaveAttribute('tabindex');
+    await expect(table.locator('xpath=preceding-sibling::p[contains(@class, "authored-table-scroll-hint")][1]')).toBeHidden();
+    await expect(table.getByRole('columnheader')).toHaveCount(3);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('two overflowing Tailwind tables expose stable column-specific names and independent keyboard scroll', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/learn/tailwind-css-responsive');
+  const first = page.locator('.topic-authored-html .table-container').filter({ has: page.getByRole('columnheader', { name: 'عنصر التصميم', exact: true }) });
+  const second = page.locator('.topic-authored-html .table-container').filter({ has: page.getByRole('columnheader', { name: 'عرض الشاشة المستهدف', exact: true }) });
+  const names = [/عنصر التصميم.*قيم توضيحية.*جدول 1$/, /عرض الشاشة المستهدف.*بادئة Tailwind.*جدول 2$/];
+  for (const [index, table] of [first, second].entries()) {
+    await expect(table).toHaveAttribute('data-overflow-x', '');
+    await expect(table).toHaveAccessibleName(names[index]);
+    await expect(table.getByRole('table')).toHaveAccessibleName(names[index]);
+    await expect(table).toHaveAccessibleDescription(/استخدم سهمَي اليمين واليسار/);
+    await table.focus();
+    await table.press('ArrowLeft');
+    await expect.poll(() => table.evaluate(el => el.scrollLeft)).toBeLessThan(0);
+    await expect(table).toBeFocused();
+    const left = await table.evaluate(el => el.scrollLeft);
+    await table.press('ArrowRight');
+    await expect.poll(() => table.evaluate(el => el.scrollLeft)).toBeGreaterThan(left);
+    await expect(table).toBeFocused();
+    await expect(table.getByRole('columnheader')).toHaveCount(4);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await page.emulateMedia({ media: 'print' });
+  for (const table of [first, second]) {
+    await expect(table.locator('xpath=preceding-sibling::p[contains(@class, "authored-table-scroll-hint")][1]')).toBeHidden();
+    await expect(table.getByRole('table')).toBeVisible();
+  }
 });

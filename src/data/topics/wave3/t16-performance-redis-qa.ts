@@ -46,6 +46,77 @@ export const topic47DatabasePerformanceHtml = `
         <li><strong>التحقق:</strong> في قاعدة اختبار، شغّل الحالتين على البيانات نفسها. تأكد أن المعرّفات وأسماء الفئات وترتيب النتائج لم تتغيّر، ثم سجّل عدد الاستعلامات. إذا أردت القول إن الشاشة أصبحت أسرع، قِس زمن الرحلة أيضًا؛ عدد أقل لا يثبت زمنًا أقل.</li>
       </ul>
       <p class="text-sm text-[var(--text-muted)]">هذه أعداد توضيحية، وليست قياس أداء لمشروع بعينه.</p>
+      <a href="#db-query-count-lab" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">جرّب عدّ الاستعلامات فعليًا في مختبر محلي</a>
+    </section>
+    <section class="my-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4" aria-labelledby="db-query-count-lab">
+      <h4 id="db-query-count-lab" class="text-lg font-black">مختبر N+1: قِس عدد الاستعلامات وقارن النتائج بنفسك</h4>
+      <p class="mt-2 leading-7">نعمل جدول فئات وثاني لـ20 معدّة ببيانات اصطناعية في SQLite بالذاكرة. نقرأ المعرّف واسم الفئة بنفس ترتيب المعرّفات، مرة باستعلام منفصل للفئة لكل معدّة ومرة بـJOIN. لا نحتاج Django أو PostgreSQL أو حسابًا خارجيًا؛ هاد نموذج للفرق في الاستعلامات، مش اختبار ORM.</p>
+      <p class="mt-2 leading-7"><strong>توقّع قبل التشغيل:</strong> عند طلب 5 و20 معدّة، شو عدد عبارات <code dir="ltr">SELECT</code> في كل أسلوب؟ هل عدد أقل بكفي إذا تغيّرت الصفوف المعروضة؟</p>
+      <p class="mt-2 leading-7">انسخ المقطع كاملًا لملف تدريبي جديد <bdi dir="ltr"><code>query_count_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python query_count_lab.py</code></bdi> (Python 3.11 أو 3.12، بدون <code dir="ltr">-O</code>). ما بده قاعدة بيانات مشروعك. نفعّل تتبّع SQL فقط أثناء القراءة، وليس عند إنشاء الجداول أو إدخال البيانات.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header">
+          <span class="code-lang">Python / SQLite · query_count_lab.py</span>
+          <button class="copy-btn" type="button" aria-label="نسخ مختبر عد الاستعلامات N+1">نسخ</button>
+        </div>
+        <pre class="code-content"><code>import sqlite3
+from contextlib import closing
+
+with closing(sqlite3.connect(":memory:")) as db:
+    db.execute("PRAGMA foreign_keys = ON")
+    db.execute("CREATE TABLE categories (id INTEGER PRIMARY KEY, name TEXT NOT NULL)")
+    db.execute("CREATE TABLE equipment (id INTEGER PRIMARY KEY, category_id INTEGER NOT NULL REFERENCES categories(id))")
+    db.executemany("INSERT INTO categories VALUES (?, ?)", [
+        (1, "Camera"), (2, "Audio"), (3, "Sensors")
+    ])
+    db.executemany("INSERT INTO equipment VALUES (?, ?)", [
+        (i, 1 + (i % 3)) for i in range(1, 21)
+    ])
+    db.commit()
+
+    def per_row(limit):
+        items = db.execute(
+            "SELECT id, category_id FROM equipment ORDER BY id LIMIT ?",
+            (limit,)
+        ).fetchall()
+        return [
+            (item_id, db.execute(
+                "SELECT name FROM categories WHERE id = ?", (category_id,)
+            ).fetchone()[0])
+            for item_id, category_id in items
+        ]
+
+    def joined(limit):
+        return db.execute(
+            "SELECT e.id, c.name FROM equipment e "
+            "JOIN categories c ON c.id = e.category_id "
+            "ORDER BY e.id LIMIT ?", (limit,)
+        ).fetchall()
+
+    def measure(read, limit):
+        queries = []
+        db.set_trace_callback(queries.append)
+        try:
+            rows = read(limit)
+        finally:
+            db.set_trace_callback(None)
+        assert all(sql.lstrip().upper().startswith("SELECT ") for sql in queries)
+        return rows, len(queries)
+
+    for limit in (5, 20):
+        before, count_before = measure(per_row, limit)
+        after, count_after = measure(joined, limit)
+        assert len(before) == len(after) == limit
+        assert before == after
+        assert count_before == limit + 1 and count_after == 1
+        print(f"{limit} rows: {count_before} -&gt; {count_after}; same rows=True")</code></pre>
+      </div>
+      <div class="grid gap-2 sm:grid-cols-2 my-3 text-sm leading-7">
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong class="block">5 معدات</strong><bdi dir="ltr"><code>6 → 1</code></bdi> عبارة قراءة؛ نفس الصفوف ونفس الترتيب.</div>
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong class="block">20 معدّة</strong><bdi dir="ltr"><code>21 → 1</code></bdi> عبارة قراءة؛ نفس الصفوف ونفس الترتيب.</div>
+      </div>
+      <p class="mt-2 leading-7"><strong>سجّل دليلك:</strong> القيم أعلاه متوقعة من بيانات التدريب. انسخ سطرَي التشغيل الفعليين في تقريرك. إذا لم تتطابق الصفوف أو فشل عدّ الاستعلامات، لا تسجّل نجاح التحسين. تتبّعنا عبارات القراءة المنفّذة داخل الدالتين فقط، وليس الزمن أو استعلامات API أو الجلسات أو العدّ الكلي للصفحات. لا تستنتج سرعة شاشة أو تحسّنًا في PostgreSQL من هذا المختبر؛ قِس مشروعك الحقيقي في بيئة اختبار ممثلة.</p>
+      <a href="#db-n-plus-one-example" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">ارجع للمثال الخاص بتحميل العلاقات في ORM</a>
+      <!-- reader-example-return:db-query-count-lab -->
     </section>
     <div class="callout tip my-4">
       <div class="callout-header"><span class="callout-icon">🔎</span><span>علامة الدليل</span></div>
@@ -68,11 +139,614 @@ LIMIT 20;</code></pre>
     </div>
   </div>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="db-index-plan-proof">
+    <h4 id="db-index-plan-proof" class="text-lg font-black">مختبر الفهرس: البحث وحده مش نفس البحث والترتيب</h4>
+    <p class="mt-2 leading-7">نعمل 1000 طلب تمثيلي في SQLite: كل عاشر طلب بحالة pending، وبعض الطلبات لها نفس وقت الإنشاء التدريبي <bdi dir="ltr"><code>created_tick</code></bdi>. نطلب أحدث 20 طلبًا معلقًا، ونفصل تعادل الوقت بالمعرّف تنازليًا. بدنا نقارن الخطة نفسها على البيانات والاستعلام نفسيهما: بلا فهرس إضافي، ثم فهرس على الحالة فقط، ثم فهرس مركّب يدعم الحالة والترتيب.</p>
+    <p class="mt-2 leading-7"><strong>توقّع قبل التشغيل:</strong> إذا ظهر في الخطة أن المحرك يستخدم فهرسًا للحالة، هل هذا يعني أنه لا يحتاج ترتيب النتائج؟ وهل الفهرس المركّب لازم يغيّر النتائج؟</p>
+    <p class="mt-2 leading-7">انسخ المقطع إلى ملف تدريبي جديد <bdi dir="ltr"><code>index_plan_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python index_plan_lab.py</code></bdi> (Python 3.11+، دون <code dir="ltr">-O</code>). ينشئ قاعدة في الذاكرة فقط، ويزيل فهرس الحالة التدريبي قبل بناء المركّب للمقارنة. لا يتصل بقاعدة مشروعك ولا يحتاج حزمًا خارجية. تعطيل cache للعبارات هنا يجعل كل خطة تُحضّر من جديد بعد تغيير الفهرس.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / SQLite · index_plan_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر مقارنة خطة الفهرس">نسخ</button></div>
+      <pre class="code-content"><code>import sqlite3
+from contextlib import closing
+
+fixture = [
+    (i, "pending" if i % 10 == 0 else "approved", i // 20)
+    for i in range(1, 1001)
+]
+query = (
+    "SELECT id, status, created_tick FROM loans WHERE status = ? "
+    "ORDER BY created_tick DESC, id DESC LIMIT ?"
+)
+args = ("pending", 20)
+expected = [(i, "pending", i // 20) for i in range(1000, 800, -10)]
+print("SQLite:", sqlite3.sqlite_version)
+
+with closing(sqlite3.connect(":memory:", cached_statements=0)) as db:
+    db.execute(
+        "CREATE TABLE loans (id INTEGER PRIMARY KEY, "
+        "status TEXT NOT NULL, created_tick INTEGER NOT NULL)"
+    )
+    db.executemany("INSERT INTO loans VALUES (?, ?, ?)", fixture)
+    db.commit()
+
+    def inspect(label):
+        plan = db.execute("EXPLAIN QUERY PLAN " + query, args).fetchall()
+        rows = db.execute(query, args).fetchall()
+        assert rows == expected
+        print(label)
+        for node in plan:
+            print(" ", node[3])
+        print("rows:", len(rows), "first:", rows[0][0],
+              "last:", rows[-1][0], "exact match:", rows == expected)
+
+    inspect("baseline")
+    db.execute("CREATE INDEX idx_status ON loans(status)")
+    inspect("status only")
+    db.execute("DROP INDEX idx_status")
+    db.execute(
+        "CREATE INDEX idx_status_order "
+        "ON loans(status, created_tick DESC, id DESC)"
+    )
+    inspect("composite")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">كيف تقرأ الخطط الثلاث المتوقعة؟</summary>
+      <ol class="mt-3 grid gap-2 text-sm leading-7 list-none">
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>بلا فهرس إضافي:</strong> نتوقع <bdi dir="ltr"><code>SCAN loans</code></bdi> مع <bdi dir="ltr"><code>TEMP B-TREE FOR ORDER BY</code></bdi> (ترتيب مؤقت).</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>فهرس الحالة:</strong> نتوقع <bdi dir="ltr"><code>SEARCH ... idx_status</code></bdi> لتحديد الطلبات المعلقة، لكن خطوة الترتيب المؤقت تبقى.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>الفهرس المركّب:</strong> نتوقع <bdi dir="ltr"><code>SEARCH ... idx_status_order</code></bdi> دون خطوة ترتيب مؤقت؛ ضمن هذا الاستعلام يغطي الفهرس أيضًا الأعمدة المقروءة.</li>
+      </ol>
+      <p class="mt-2 leading-7">في كل حالة نتوقع نفس 20 صفًا بالكامل: أول معرّف 1000 وآخر معرّف 810. التأكيد يفحص كل معرّف وحالة ووقت وترتيب، مش العدد فقط. سجّل النص الفعلي للخطة وإصدار SQLite؛ قد تختلف صياغتها أو يختار المحرك خطة مختلفة حسب الإصدار والإحصاءات والبيانات، لذلك لا نعتمد على تحليل نص الخطة في التطبيق.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>حدود الدليل:</strong> فحصنا خطة SQLite لاستعلام قراءة واحد، لا وقت التنفيذ ولا خطة PostgreSQL أو كلفة تحديث الفهرس أو مساحة التخزين. غياب الترتيب المؤقت لا يثبت سرعة الشاشة. في مشروعك جرّب الفهرس الموافق لاستعلامك على بيانات اختبار ممثلة، وقارن النتائج والخطة والزمن وكلفة الكتابة قبل اعتماده. <a href="https://www.sqlite.org/eqp.html" class="underline">مرجع قراءة خطة SQLite</a> · <a href="https://www.sqlite.org/queryplanner.html" class="underline">مرجع الفهارس والبحث والترتيب</a>.</p>
+    <!-- reader-example-return:db-index-plan-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="db-date-range-index-proof">
+    <h4 id="db-date-range-index-proof" class="text-lg font-black">مختبر الفهرس: خطة فلترة اليوم تغيّرت، بس هل النتيجة نفسها؟</h4>
+    <p class="mt-2 leading-7">نفترض تقرير أحداث يوم 2027-01-02 بتوقيت UTC، لا اليوم المحلي للمستخدم. على بيانات تاريخ موحدة كنص UTC ثابت العرض، يمكن مقارنة <code dir="ltr">date(created_at)=?</code> مع نطاق نصف مفتوح يبدأ بمنتصف الليل المطلوب وينتهي حصريًا بمنتصف الليل التالي. الفهرس العادي على وقت الإنشاء قد يُمسح بدل البحث عن نطاق إذا طُبقت الدالة على العمود. قارن خطة الاستعلام والقيم، لا تستنتج السرعة من الاسم.</p>
+    <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>date_range_index_lab.py</code></bdi> وشغّل <code dir="ltr">python date_range_index_lab.py</code> (Python 3.11+ دون <code dir="ltr">-O</code>). SQLite بالذاكرة فقط. 72 حدثًا تدريبيًا بمعدل حدث كل ساعة، وفهرس واحد على created_at ثم id؛ الاستعلامان يعيدان نفس ترتيب النتائج. بعد ذلك نضيف نصين بإزاحتين مختلفتين عمداً لنرى حدود افتراض صيغة UTC الموحدة. اطبع إصدار SQLite والنص الفعلي للخطة. تأكيدات الخطة هنا تناسب المحرك والبيانات المقاسة؛ إذا اختلفت في إصدارك سجّل الخطة الفعلية ولا تغيّر الاختبار لمجرد إجباره على النجاح.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / SQLite · date_range_index_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر خطة نطاق التاريخ">نسخ الكود</button></div>
+      <pre class="code-content"><code>import sqlite3
+from contextlib import closing
+from datetime import datetime, timedelta, timezone
+
+DAY = "2027-01-02"
+START = DAY + "T00:00:00Z"
+END = "2027-01-03T00:00:00Z"
+DATE_QUERY = ("SELECT id FROM events WHERE date(created_at)=? "
+              "ORDER BY created_at, id")
+RANGE_QUERY = ("SELECT id FROM events WHERE created_at&gt;=? AND created_at&lt;? "
+               "ORDER BY created_at, id")
+
+def ids(db, sql, args):
+    return [row[0] for row in db.execute(sql, args)]
+
+def plan(db, sql, args):
+    return [row[3] for row in db.execute("EXPLAIN QUERY PLAN " + sql, args)]
+
+def utc_text(value):
+    return value.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+with closing(sqlite3.connect(":memory:", cached_statements=0)) as db:
+    db.execute("CREATE TABLE events (id INTEGER PRIMARY KEY, created_at TEXT NOT NULL)")
+    day_one = datetime(2027, 1, 1, tzinfo=timezone.utc)
+    db.executemany("INSERT INTO events VALUES (?, ?)", [
+        (i + 1, utc_text(day_one + timedelta(hours=i))) for i in range(72)
+    ])
+    db.execute("CREATE INDEX idx_created ON events(created_at, id)")
+    # Independently expected IDs for UTC day 2, one event per hour.
+    expected = list(range(25, 49))
+    assert ids(db, DATE_QUERY, (DAY,)) == expected
+    assert ids(db, RANGE_QUERY, (START, END)) == expected
+    date_plan = plan(db, DATE_QUERY, (DAY,))
+    range_plan = plan(db, RANGE_QUERY, (START, END))
+    assert any("SCAN events" in step and "idx_created" in step for step in date_plan), date_plan
+    assert any("SEARCH events" in step and "idx_created" in step for step in range_plan), range_plan
+    print("SQLite", sqlite3.sqlite_version)
+    print("function plan:", date_plan)
+    print("range plan:", range_plan)
+    print("canonical UTC: exact IDs 25..48 in both; 24 rows")
+    inclusive = RANGE_QUERY.replace("created_at&lt;?", "created_at&lt;=?")
+    assert ids(db, inclusive, (START, END)) == expected + [49]
+    print("inclusive upper bound: wrongly includes 49 at next midnight")
+
+    # Two known instants with noncanonical offset strings.
+    mixed = [(73, "2027-01-01T23:30:00-02:00"),
+             (74, "2027-01-02T00:15:00+02:00")]
+    db.executemany("INSERT INTO events VALUES (?, ?)", mixed)
+    by_date = ids(db, DATE_QUERY, (DAY,))
+    by_range = ids(db, RANGE_QUERY, (START, END))
+    assert set(by_date) == set(expected + [73])
+    assert set(by_range) == set(expected + [74])
+    assert len(by_date) == len(by_range) == 25
+    print("mixed offsets: both 25; date includes 73, range includes 74")
+
+    # Normalize these two synthetic instants, not a real migration.
+    normalized = [(utc_text(datetime.fromisoformat(raw)), ident)
+                  for ident, raw in mixed]
+    assert normalized == [("2027-01-02T01:30:00Z", 73),
+                          ("2027-01-01T22:15:00Z", 74)]
+    db.executemany("UPDATE events SET created_at=? WHERE id=?", normalized)
+    fixed = expected[:2] + [73] + expected[2:]
+    assert ids(db, DATE_QUERY, (DAY,)) == fixed
+    assert ids(db, RANGE_QUERY, (START, END)) == fixed
+    assert db.execute("SELECT COUNT(*) FROM events").fetchone()[0] == 74
+    print("normalized: exact same 25 IDs including 73, not 74; 74 stored rows")
+    print("SQLite plans and fixture results only; timing and PostgreSQL NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف الخطة والفارق في معرّفات النتائج</summary>
+      <ol class="mt-3 grid gap-2 text-sm leading-7">
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>UTC موحد:</strong> 24 معرّفًا من 25 إلى 48 في الاستعلامين بنفس الترتيب. في SQLite المقاسة، date() تستخدم SCAN للفهرس، والنطاق يستخدم SEARCH على idx_created؛ الفهرس نفسه موجود في كليهما.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>الحد الأعلى الحصري:</strong> استعمال &lt;= بدل &lt; يضيف 49 عند منتصف ليلة اليوم التالي. هذا ليس تحسينًا مكافئًا، مهما كانت الخطة.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>إزاحات مختلطة:</strong> 73 يمثل 01:30 UTC في يوم 2، و74 يمثل 22:15 UTC في يوم 1. تاريخ SQLite المحوّل إلى UTC يعيد 73 ويستبعد 74؛ مقارنة النص بالنطاق تُسقط 73 وتضيف 74. العدد 25 متساوٍ في الحالتين، لكن المعرّفات مختلفة.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>تصحيح مدخلات العينة:</strong> نحول النصين ذوي الإزاحة المعلومة إلى UTC ثابت العرض، ثم نعيد الفحص؛ نفس 25 معرّفًا تشمل 73 ولا تشمل 74 وبنفس الترتيب، وكل 74 صفًا ما زالت موجودة. لا نعمم تحويل بيانات الإنتاج دون معرفة المعنى الأصلي.</li>
+      </ol>
+    </details>
+    <p class="mt-3 leading-7">في مشروعك ثبّت نوع الوقت/صيغة التخزين ومنطقة التقرير ومعنى الحدود قبل تغيير الاستعلام. إذا كان التقرير لليوم المحلي، احسب حدود اللحظات وفق المنطقة المطلوبة ولا تفترض أن كل يوم 24 ساعة. سجّل المعرّفات والنتيجة والخطة الفعلية في <bdi dir="ltr"><code>docs/DATABASE_PERFORMANCE_REPORT.md</code></bdi>، ثم قِس الأداء على بيانات ممثلة. قد تختلف الخطة مع إصدار أو إحصاءات أو نوع فهرس آخر؛ لا توجد هنا خطة PostgreSQL أو قياس زمن/تكلفة كتابة أو ترحيل بيانات إنتاج. المراجع: <a href="https://www.sqlite.org/eqp.html" class="underline">SQLite: SCAN وSEARCH</a> · <a href="https://www.sqlite.org/lang_datefunc.html" class="underline">SQLite: دوال التاريخ والإزاحة</a> · <a href="/learn/backend-architecture-api-contracts#api-local-wall-time-proof" class="inline-flex min-h-[44px] items-center underline">راجع معنى الوقت المحلي في عقد API</a>.</p>
+    <!-- reader-example-return:db-date-range-index-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="db-join-aggregate-proof">
+    <h4 id="db-join-aggregate-proof" class="text-lg font-black">مختبر: JOIN واحد بدل عدة استعلامات، بس الأعداد تضاعفت</h4>
+    <p class="mt-2 leading-7">في تقرير تدريبي لمعدات BorrowHub نريد لكل معدّة عدد سجلات الإعارة، مجموع كمياتها، وعدد سجلات الصيانة. المعدّة A لها إعارتان بكميّة 2 لكل واحدة، وسجلا صيانة. B لها إعارة واحدة بكمية 1 ولا صيانة. C لا سجلات لها. كل البيانات معروفة وكاملة في هذه العينة فقط.</p>
+    <p class="mt-2 leading-7">عند ربط الإعارات والصيانة مباشرةً بنفس المعدّة، كل إعارة A تُقرَن بكل سجل صيانة لها؛ ينتج 4 صفوف بدل صفّين. قبل تشغيل الكود، توقّع هل <bdi dir="ltr"><code>COUNT(DISTINCT id)</code></bdi> و<bdi dir="ltr"><code>SUM(DISTINCT qty)</code></bdi> يحلان المشكلة نفسها؟ قارن بحساب مجموع كل علاقة قبل ربطها.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>ربط الصفوف التفصيلية للمعدّة A</strong><pre dir="ltr" class="whitespace-pre-wrap text-left">L1 × M1
+L1 × M2
+L2 × M1
+L2 × M2</pre><p>القيم تتكرر بسبب العلاقات، مش لأن معدات أو طلبات جديدة أُنشئت.</p></div>
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>ربط تجميع مستقل لكل علاقة</strong><pre dir="ltr" class="whitespace-pre-wrap text-left">A: (2 loans, qty 4)
+A: (2 maintenance)</pre><p>صف واحد لكل مفتاح في كل تجميع ثم ربطهما بالمعدّة.</p></div>
+    </div>
+    <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>join_aggregate_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python join_aggregate_lab.py</code></bdi> دون <bdi dir="ltr"><code>-O</code></bdi> (Python 3.11+). ينشئ ثلاث جداول SQLite معزولة في الذاكرة ولا يتصل بقاعدة مشروعك.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / SQLite · join_aggregate_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تجميع العلاقات">نسخ الكود</button></div>
+      <pre class="code-content"><code>import sqlite3
+from contextlib import closing
+
+with closing(sqlite3.connect(":memory:")) as db:
+    db.executescript('''
+        PRAGMA foreign_keys = ON;
+        CREATE TABLE equipment (id TEXT PRIMARY KEY);
+        CREATE TABLE loans (
+          id TEXT PRIMARY KEY,
+          item_id TEXT NOT NULL REFERENCES equipment(id),
+          qty INTEGER NOT NULL CHECK(qty &gt; 0)
+        );
+        CREATE TABLE maintenance (
+          id TEXT PRIMARY KEY,
+          item_id TEXT NOT NULL REFERENCES equipment(id)
+        );
+        INSERT INTO equipment VALUES ('A'), ('B'), ('C');
+        INSERT INTO loans VALUES ('L1','A',2), ('L2','A',2), ('L3','B',1);
+        INSERT INTO maintenance VALUES ('M1','A'), ('M2','A');
+    ''')
+    joined = '''
+        FROM equipment e
+        LEFT JOIN loans l ON l.item_id = e.id
+        LEFT JOIN maintenance m ON m.item_id = e.id
+        GROUP BY e.id ORDER BY e.id
+    '''
+    naive = db.execute('''
+      SELECT e.id, COUNT(l.id), COALESCE(SUM(l.qty),0),
+             COUNT(m.id)
+    ''' + joined).fetchall()
+    distinct = db.execute('''
+      SELECT e.id, COUNT(DISTINCT l.id),
+             COALESCE(SUM(DISTINCT l.qty),0),
+             COUNT(DISTINCT m.id)
+    ''' + joined).fetchall()
+    correct = db.execute('''
+      WITH loan_totals AS (
+        SELECT item_id, COUNT(*) AS n, SUM(qty) AS qty
+        FROM loans GROUP BY item_id
+      ), maintenance_totals AS (
+        SELECT item_id, COUNT(*) AS n
+        FROM maintenance GROUP BY item_id
+      )
+      SELECT e.id, COALESCE(l.n,0), COALESCE(l.qty,0),
+             COALESCE(m.n,0)
+      FROM equipment e
+      LEFT JOIN loan_totals l ON l.item_id = e.id
+      LEFT JOIN maintenance_totals m ON m.item_id = e.id
+      ORDER BY e.id
+    ''').fetchall()
+    print("naive:", naive)
+    print("distinct:", distinct)
+    print("pre-aggregate:", correct)
+    assert naive == [('A',4,8,4), ('B',1,1,0), ('C',0,0,0)]
+    assert distinct == [('A',2,2,2), ('B',1,1,0), ('C',0,0,0)]
+    assert correct == [('A',2,4,2), ('B',1,1,0), ('C',0,0,0)]</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف الأعداد والمجموع الفعلي المتوقع</summary>
+      <p class="mt-2 text-sm leading-7">ترتيب الأرقام: عدد سجلات الإعارة، مجموع كمياتها، عدد سجلات الصيانة.</p>
+      <ol class="mt-3 grid gap-2 sm:grid-cols-3 text-sm leading-7">
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>JOIN مباشر</strong><bdi dir="ltr" class="block">A: (4, 8, 4)</bdi> الأعداد والمجموع تضاعفوا.</li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>DISTINCT لكل القيم</strong><bdi dir="ltr" class="block">A: (2, 2, 2)</bdi> عدد المعرفات صحيح، لكن الكميتان متساويتان فاختفت كمية إعارة حقيقية من المجموع.</li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>تجميع قبل الربط</strong><bdi dir="ltr" class="block">A: (2, 4, 2)</bdi> يطابق البيانات الأصلية.</li>
+      </ol>
+      <p class="mt-3 leading-7">في الثلاثة تبقى B <bdi dir="ltr">(1, 1, 0)</bdi> وC <bdi dir="ltr">(0, 0, 0)</bdi>. بقاء عدد الصفوف النهائية صحيحًا أو صحة B وحدها لا يثبت صحة A. استخدام COALESCE للصفر هنا قرار لأن السجلات كاملة ولا سجلات مرتبطة تعني صفرًا في المثال؛ ليس بديلًا عن تمييز المجهول من الصفر.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/DATABASE_PERFORMANCE_REPORT.md</code></bdi> قارن المعرّفات والأعداد والمجاميع قبل تحسين الاستعلام وبعده، بما فيها حالتان متعددتان وقيمتان متساويتان وصف بلا علاقات. لا تعتمد تحسينًا إذا اختلفت النتيجة المطلوبة. هذا المختبر يثبت قيم استعلامات SQLite على البيانات المعطاة فقط، لا يقيس الزمن أو يختبر PostgreSQL أو يثبت أن التجميع هو الأسرع. هذه أعداد سجلات وكميات إعارة في تقرير تدريبي، لا رصيد المخزون الحالي.</p>
+    <!-- reader-example-return:db-join-aggregate-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="db-coverage-aggregate-proof">
+    <h4 id="db-coverage-aggregate-proof" class="text-lg font-black">مختبر: مجموع الطلبات صفر، ولا فترات ما انقاست؟</h4>
+    <p class="mt-2 leading-7">في تقرير اصطناعي لعدد الطلبات المستلمة بكل فترة منفصلة، نعرف مسبقًا الفترات المطلوبة من جدول مستقل. بعض الفترات فيها عدّ مؤكد صفر، وبعضها ما فيها سجل، وبعضها فيه سجل وقيمته <bdi dir="ltr"><code>NULL</code></bdi> (العدّ غير معلوم). القاعدة في هذا المثال: لا نعطي مجموعًا كاملًا إلا إذا اتقاست كل الفترات المطلوبة. الأعداد هنا للطلبات في فترات لا تتداخل، مش عدد الأشخاص أو مجموع رصيد مخزون.</p>
+    <p class="mt-2 leading-7">توقّع قبل التشغيل: المجموعة A فيها أربع فترات، منها صفر مؤكّد، فترة بلا سجل، فترة بسجل لكن العدد مجهول، وفترة فيها 3 طلبات. B فترتان مقاستا وكل واحدة صفر. C فترتان بلا أي قياس. D فترتان كاملتان (2 و3). لو بدأنا من جدول القياسات وحده، ممكن تختفي C. ولو استخدمنا <bdi dir="ltr"><code>COALESCE(SUM(...),0)</code></bdi> فسوف تتساوى B وC في الرقم المعروض رغم اختلاف الدليل.</p>
+    <p class="mt-2 leading-7">انسخ المقطع باسم <bdi dir="ltr"><code>coverage_aggregate.py</code></bdi> وشغّله بـ Python 3.11+ دون <bdi dir="ltr"><code>-O</code></bdi>. الجدولان في ذاكرة SQLite مع مفتاح فريد لكل فترة؛ لا شبكة ولا قاعدة مشروعك. يبدأ الربط من الفترات المتوقعة، ولا نستنتج الفترات المفقودة من القياسات وحدها.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / SQLite · coverage_aggregate.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تغطية الفترات">نسخ الكود</button></div>
+      <pre class="code-content"><code>import sqlite3
+from contextlib import closing
+
+with closing(sqlite3.connect(":memory:")) as db:
+    db.executescript("""
+      PRAGMA foreign_keys = ON;
+      CREATE TABLE expected (
+        batch TEXT NOT NULL, slot INTEGER NOT NULL,
+        PRIMARY KEY (batch, slot)
+      );
+      CREATE TABLE measured (
+        batch TEXT NOT NULL, slot INTEGER NOT NULL,
+        requests INTEGER CHECK(requests &gt;= 0),
+        PRIMARY KEY (batch, slot),
+        FOREIGN KEY (batch, slot) REFERENCES expected(batch, slot)
+      );
+      INSERT INTO expected VALUES
+        ('A',1),('A',2),('A',3),('A',4),
+        ('B',1),('B',2),('C',1),('C',2),('D',1),('D',2);
+      INSERT INTO measured VALUES
+        ('A',1,0),('A',3,NULL),('A',4,3),
+        ('B',1,0),('B',2,0),('D',1,2),('D',2,3);
+    """)
+    detail = db.execute("""
+      SELECT e.batch, e.slot,
+        CASE WHEN m.slot IS NULL THEN 'missing-row'
+             WHEN m.requests IS NULL THEN 'unknown-value'
+             ELSE 'measured' END,
+        m.requests
+      FROM expected e
+      LEFT JOIN measured m ON (m.batch,m.slot)=(e.batch,e.slot)
+      WHERE e.batch = 'A' ORDER BY e.slot
+    """).fetchall()
+    totals = db.execute("""
+      SELECT e.batch, COUNT(*) AS expected_slots,
+        COUNT(m.slot) AS received_slots,
+        COUNT(m.requests) AS measured_slots,
+        COUNT(*) - COUNT(m.slot) AS missing_rows,
+        COUNT(m.slot) - COUNT(m.requests) AS unknown_values,
+        SUM(m.requests) AS known_subtotal,
+        COALESCE(SUM(m.requests),0) AS naive_total,
+        CASE WHEN COUNT(m.requests) = COUNT(*)
+             THEN SUM(m.requests) ELSE NULL END AS complete_total
+      FROM expected e
+      LEFT JOIN measured m ON (m.batch,m.slot)=(e.batch,e.slot)
+      GROUP BY e.batch ORDER BY e.batch
+    """).fetchall()
+    assert detail == [
+        ('A',1,'measured',0), ('A',2,'missing-row',None),
+        ('A',3,'unknown-value',None), ('A',4,'measured',3),
+    ]
+    assert totals == [
+        ('A',4,3,2,1,1,3,3,None),
+        ('B',2,2,2,0,0,0,0,0),
+        ('C',2,0,0,2,0,None,0,None),
+        ('D',2,2,2,0,0,5,5,5),
+    ]
+    print("A slots:", detail)
+    for row in totals:
+        print(row)
+    print("SQLite fixtures only; real telemetry / PostgreSQL / speed: NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف تفسير العدّ والمجموع</summary>
+      <p class="mt-2 text-sm leading-7"><bdi dir="ltr"><code>COUNT(*)</code></bdi> يعد الفترات المتوقعة بعد الربط، و<bdi dir="ltr"><code>COUNT(m.slot)</code></bdi> يعد السجلات الواصلة، و<bdi dir="ltr"><code>COUNT(m.requests)</code></bdi> يعد القيم المعلومة بما فيها الصفر. الفرق بين الأول والثاني هو عدد السجلات الناقصة، وبين الثاني والثالث هو عدد القيم المجهولة في سجلات وصلت.</p>
+      <ul class="mt-2 space-y-2 list-disc ps-5 text-sm leading-7">
+        <li><strong>A:</strong> 2 من 4 فترات مقاسة؛ المجموع الجزئي 3، والمجموع الكامل غير معلوم.</li>
+        <li><strong>B:</strong> 2 من 2 فترات مقاسة؛ المجموع الكامل صفر مؤكّد.</li>
+        <li><strong>C:</strong> 0 من 2 فترات مقاسة؛ المجموع الجزئي والكامل غير معلومَين. تحويل المجموع إلى صفر يخفي غياب الدليل.</li>
+        <li><strong>D:</strong> 2 من 2 فترات مقاسة؛ المجموع الكامل 5.</li>
+      </ul>
+      <p class="mt-2 leading-7"><bdi dir="ltr"><code>None</code></bdi> في ناتج Python يمثّل <bdi dir="ltr"><code>NULL</code></bdi>، لا العدد صفر. اذكر التغطية والمجموع الجزئي إن وُجد، منفصلًا عن المجموع الكامل. افحص حالة وجود سجل بسجلته قيمة مجهولة وحالة عدم وصول سجل كل واحدة لحالها.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/DATABASE_PERFORMANCE_REPORT.md</code></bdi> سجّل القيم والتغطية قبل وبعد تحسين التقرير. تأكد أن الواجهة والتصدير يحتفظان بنفس الفترات الناقصة؛ هذه رحلة اختبار منفصلة لم تُنفّذ هنا. راجع <a href="#db-join-aggregate-proof" class="inline-flex min-h-[44px] items-center underline">مختبر التجميع قبل الربط</a> حيث البيانات كاملة، و<a href="/learn/production/19#incident-coverage-example" class="inline-flex min-h-[44px] items-center underline">مثال حدود تغطية القياس في المحاضرة 19</a>. هذا فحص SQLite اصطناعي، لا قياس زمن أو تشغيل PostgreSQL أو رصد حقيقي.</p>
+    <!-- reader-example-return:db-coverage-aggregate-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="db-null-exclusion-proof">
+    <h4 id="db-null-exclusion-proof" class="text-lg font-black">مختبر: ليش NOT IN رجّع قائمة فارغة بعد وصول طلب غير مرتبط؟</h4>
+    <p class="mt-2 leading-7">في عينة معزولة مستوحاة من BorrowHub، نفترض وجود قائمة انتظار تدريبية تسمح بطلب معلق بلا معدّة محددة بعد. المطلوب تقرير «معرّفات المعدات التي لا يوجد لها طلب معلق مرتبط بها». الطلب غير المرتبط يسجّل في عدّاد منفصل، ولا ينسب لأي معدّة في هذا التقرير. هذا تعريف تدريبي فقط، مش قاعدة توفر أو إذن استعارة في نظامك.</p>
+    <p class="mt-2 leading-7">قبل التشغيل توقّع: عندنا المعدات 1–4، وطلبان معلقان للمعدّة 1، وطلب مغلق للمعدّة 2 وملغي للمعدّة 3. إذا وصل طلب معلق جديد وقيمة مرجعه <bdi dir="ltr">NULL</bdi>، هل لازم تختفي المعدات 2 و3 و4 من التقرير؟ وهل القائمة الفارغة تعني دائمًا أن كل المعدّات لها طلبات معلقة؟</p>
+    <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>null_exclusion_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python null_exclusion_lab.py</code></bdi> دون <bdi dir="ltr"><code>-O</code></bdi> (Python 3.11+). ينشئ قاعدة SQLite جديدة بالذاكرة لكل حالة، بمفتاح أجنبي مفعّل ومرجع يقبل NULL حسب فرضية العينة. لا يتصل بقاعدة مشروعك ولا ينفّذ تغييرًا عليها.</p>
+    <div class="code-container my-4" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / SQLite · null_exclusion_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر NULL واستبعاد السجلات">نسخ الكود</button></div>
+      <pre class="code-content"><code>import sqlite3
+from contextlib import closing
+
+def compare(rows):
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.execute("PRAGMA foreign_keys=ON")
+        db.executescript(
+            "CREATE TABLE equipment(id INTEGER PRIMARY KEY);"
+            "CREATE TABLE requests(id INTEGER PRIMARY KEY,"
+            " equipment_id INTEGER REFERENCES equipment(id),"
+            " state TEXT NOT NULL);"
+        )
+        db.executemany("INSERT INTO equipment VALUES (?)",
+                       [(1,), (2,), (3,), (4,)])
+        db.executemany("INSERT INTO requests VALUES (?, ?, ?)", rows)
+        db.commit()
+
+        def ids(sql):
+            return [row[0] for row in db.execute(sql)]
+
+        naive = ids(
+            "SELECT e.id FROM equipment e WHERE e.id NOT IN ("
+            "SELECT equipment_id FROM requests WHERE state='pending')"
+            " ORDER BY e.id"
+        )
+        safe = ids(
+            "SELECT e.id FROM equipment e WHERE NOT EXISTS ("
+            "SELECT 1 FROM requests r WHERE r.state='pending'"
+            " AND r.equipment_id=e.id) ORDER BY e.id"
+        )
+        filtered = ids(
+            "SELECT e.id FROM equipment e WHERE e.id NOT IN ("
+            "SELECT equipment_id FROM requests WHERE state='pending'"
+            " AND equipment_id IS NOT NULL) ORDER BY e.id"
+        )
+        truth = db.execute(
+            "SELECT e.id, e.id NOT IN (SELECT equipment_id FROM requests"
+            " WHERE state='pending') FROM equipment e ORDER BY e.id"
+        ).fetchall()
+        unassigned = db.execute(
+            "SELECT COUNT(*) FROM requests"
+            " WHERE state='pending' AND equipment_id IS NULL"
+        ).fetchone()[0]
+        assert db.execute("PRAGMA foreign_keys").fetchone() == (1,)
+        assert db.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+        return naive, safe, filtered, truth, unassigned
+
+assigned = [(10, 1, "pending"), (11, 1, "pending"),
+            (12, 2, "closed"), (13, 3, "cancelled")]
+cases = [
+    ("no NULL", assigned, [2, 3, 4], [2, 3, 4], 0),
+    ("with NULL", assigned + [(14, None, "pending")], [], [2, 3, 4], 1),
+    ("no pending", [(12, 2, "closed")], [1, 2, 3, 4], [1, 2, 3, 4], 0),
+    ("all assigned", [(i, i, "pending") for i in (1, 2, 3, 4)]
+     + [(14, None, "pending")], [], [], 1),
+]
+for label, rows, expected_naive, expected_safe, expected_unassigned in cases:
+    naive, safe, filtered, truth, unassigned = compare(rows)
+    assert naive == expected_naive, label
+    assert safe == filtered == expected_safe, label
+    assert unassigned == expected_unassigned, label
+    print(label, "NOT IN:", naive, "NOT EXISTS:", safe, "unassigned:", unassigned)
+    if label == "with NULL":
+        assert truth == [(1, 0), (2, None), (3, None), (4, None)]
+        print("Predicate:", truth)
+print("SQLite fixture only; live availability and latency NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف النتائج ولماذا القائمة الفارغة لا تكفي</summary>
+      <ol class="mt-3 grid gap-2 text-sm leading-7">
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>بدون NULL:</strong> كلا الاستعلامين يعيدان <bdi dir="ltr">[2, 3, 4]</bdi>. تكرار الطلب المعلق للمعدّة 1 لا يغيّر عضويتها في المجموعة المستبعدة.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>بعد وصول طلب غير مرتبط:</strong> <bdi dir="ltr">NOT IN</bdi> ينتج قائمة فارغة. للمعرّف 1 الشرط false، وللمعرّفات 2 و3 و4 يصبح unknown بسبب NULL؛ WHERE يحتفظ بالصفوف التي شرطها true فقط. <bdi dir="ltr">NOT EXISTS</bdi> يبحث عن طلب معلق مرتبط بالمعرّف نفسه، فيعيد <bdi dir="ltr">[2, 3, 4]</bdi>. الطلب غير المرتبط يبقى في العدّاد (1).</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>لا طلبات معلقة:</strong> كل المعدات الأربع تظهر. هذه ليست نفس حالة وجود طلب معلق بمرجع مجهول.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>كل المعدات لها طلب معلق:</strong> كلا الاستعلامين يعيدان قائمة فارغة فعلًا. نفس شكل الرد الفارغ في الحالة الثانية هنا له سبب مختلف.</li>
+      </ol>
+      <p class="mt-3 leading-7">في هذا المثال فقط، فلترة <bdi dir="ltr"><code>equipment_id IS NOT NULL</code></bdi> داخل <bdi dir="ltr">NOT IN</bdi> تكافئ النتيجة الصحيحة لأن معرّف المعدّة غير قابل لـ NULL وتعريف التقرير يستبعد الطلب غير المرتبط من المقارنة. لا تحذف الصف المجهول أو تغيّر قيمته ولا تضف قيد NOT NULL لتصحيح استعلام دون موافقة على نموذج البيانات.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/DATABASE_PERFORMANCE_REPORT.md</code></bdi> سجّل تعريف النتيجة، معرّفات الصفوف المتوقعة والمشاهدة، قاعدة التعامل مع NULL والطلبات غير المرتبطة، وحالة الاختبار قبل أي مقارنة للسرعة. لا تستنتج أن المعدات متاحة للاستعارة لمجرد غياب طلب معلق؛ قد توجد حجوزات أو شروط أخرى. هذه نتائج SQLite على بيانات اصطناعية، لا اختبار PostgreSQL أو قياس زمن أو توفر حقيقي. <a href="#db-coverage-aggregate-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع الفرق بين NULL والصفر وغياب الصف</a>.</p>
+    <!-- reader-example-return:db-null-exclusion-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="db-left-join-filter-proof">
+    <h4 id="db-left-join-filter-proof" class="text-lg font-black">مختبر التقرير: LEFT JOIN موجود، ليش اختفت المعدّات اللي عدد طلباتها صفر؟</h4>
+    <p class="mt-2 leading-7">في تقرير تدريبي لـ BorrowHub، المطلوب صف لكل واحدة من أربع معدات مع عدد طلباتها المعلّقة فقط، حتى المعدّات بلا طلب معلّق. هذه قاعدة التقرير في المثال، مش قاعدة توفر المعدات. كل المعدات والطلبات في قاعدة SQLite اصطناعية كاملة للتمرين فقط.</p>
+    <ul class="mt-3 grid gap-2 text-sm leading-7 sm:grid-cols-2 list-none">
+      <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>المعدّة 1:</strong> طلبان معلّقان وطلب مقبول.</li>
+      <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>المعدّة 2:</strong> طلب مغلق فقط.</li>
+      <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>المعدّة 3:</strong> لا طلبات مرتبطة.</li>
+      <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>المعدّة 4:</strong> طلب معلّق واحد.</li>
+    </ul>
+    <p class="mt-2 leading-7"><strong>توقّع قبل التشغيل:</strong> ما معرّفات الصفوف والأعداد إذا وضعنا شرط الحالة في <bdi dir="ltr"><code>WHERE</code></bdi>؟ وهل إضافة <bdi dir="ltr"><code>OR r.id IS NULL</code></bdi> تكفي؟ في الربط الذي يحفظ الصفوف اليسرى، ما الفرق بين عدّ الصفوف الناتجة وعدّ معرّف الطلب غير الفارغ؟</p>
+    <p class="mt-2 leading-7">انسخ المقطع إلى ملف تدريبي جديد <bdi dir="ltr"><code>outer_join_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python outer_join_lab.py</code></bdi> (Python 3.11+، بدون <code dir="ltr">-O</code>). لا يستعمل خادمًا أو بيانات مشروعك.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / SQLite · outer_join_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر شرط الربط الخارجي">نسخ</button></div>
+      <pre class="code-content"><code>import sqlite3
+from contextlib import closing
+
+fixture = [
+    (101, 1, "pending"), (102, 1, "pending"),
+    (103, 1, "approved"), (201, 2, "closed"),
+    (401, 4, "pending"),
+]
+
+with closing(sqlite3.connect(":memory:")) as db:
+    db.execute("PRAGMA foreign_keys = ON")
+    db.execute("CREATE TABLE equipment (id INTEGER PRIMARY KEY)")
+    db.execute("CREATE TABLE requests (id INTEGER PRIMARY KEY, "
+               "equipment_id INTEGER NOT NULL REFERENCES equipment(id), "
+               "state TEXT NOT NULL)")
+    db.executemany("INSERT INTO equipment VALUES (?)",
+                   [(1,), (2,), (3,), (4,)])
+    db.executemany("INSERT INTO requests VALUES (?, ?, ?)", fixture)
+
+    select = "SELECT e.id, COUNT(r.id) FROM equipment e "
+    join = "LEFT JOIN requests r ON r.equipment_id=e.id "
+    group = " GROUP BY e.id ORDER BY e.id"
+    where_filter = select + join + "WHERE r.state='pending'" + group
+    where_or_null = (select + join +
+                     "WHERE r.state='pending' OR r.id IS NULL" + group)
+    on_filter = select + join + "AND r.state='pending'" + group
+    count_star = on_filter.replace("COUNT(r.id)", "COUNT(*)")
+
+    def check(label, sql, expected):
+        actual = db.execute(sql).fetchall()
+        assert actual == expected, (label, actual, expected)
+        print(label + ":", actual)
+
+    check("WHERE", where_filter, [(1, 2), (4, 1)])
+    check("WHERE OR NULL", where_or_null, [(1, 2), (3, 0), (4, 1)])
+    check("ON COUNT(id)", on_filter, [(1, 2), (2, 0), (3, 0), (4, 1)])
+    check("ON COUNT(*)", count_star, [(1, 2), (2, 1), (3, 1), (4, 1)])
+
+    # Only the synthetic input changes; the intended output shape stays.
+    db.execute("UPDATE requests SET state='closed' WHERE state='pending'")
+    check("all closed", on_filter, [(1, 0), (2, 0), (3, 0), (4, 0)])
+    db.execute("UPDATE requests SET state='pending' WHERE id=201")
+    check("one pending for item 2", on_filter, [(1, 0), (2, 1), (3, 0), (4, 0)])
+
+print("SQLite fixture only; availability and performance NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف النتائج: هل رجعت الأربع معدات؟</summary>
+      <ol class="mt-3 grid gap-2 text-sm leading-7 list-none">
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>الفلترة في WHERE:</strong> تظهر 1 و4 فقط. الصف الناتج للمعدّة 3 يحمل NULL فأصبح الشرط غير محقق، وصف المعدّة 2 يحمل closed فلا يمر أيضًا.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>WHERE OR NULL:</strong> تعود 3 بعد إضافة شرط NULL، لكن المعدّة 2 تظل غائبة. كانت لها مطابقة لطلب مغلق أثناء الربط؛ لذلك لم يُنشئ الربط صفًا فارغًا بديلًا لها.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>شرط الحالة داخل ON:</strong> يحصر الطلبات المطابقة بالمعلّقة قبل أن يولّد LEFT JOIN الصفوف الفارغة. النتيجة المطلوبة المرتبة: <bdi dir="ltr">[(1, 2), (2, 0), (3, 0), (4, 1)]</bdi>.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>COUNT(*) ليس الحل:</strong> يعدّ صف الربط الفارغ نفسه، فيعطي 1 للمعدّتين 2 و3. عدّ <bdi dir="ltr"><code>COUNT(r.id)</code></bdi> يتجاهل NULL؛ معرّف الطلب الحقيقي لا يقبل NULL.</li>
+      </ol>
+      <p class="mt-3 leading-7">عند إغلاق جميع المعلّقات، يجب أن تظهر الأربع معدات بأصفار. وبعد إعادة طلب المعدّة 2 إلى pending في البيانات التدريبية، يجب أن يظهر عددها 1 فقط. لا تكفي مقارنة المجموع: تحقّق من المعرّفات والأعداد بالترتيب. ليست كل شروط WHERE خطأ؛ اختيار مكان الشرط يعتمد على ما يجب أن يحتويه التقرير.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> في <bdi dir="ltr"><code>docs/DATABASE_PERFORMANCE_REPORT.md</code></bdi> سجّل قاعدة الصفوف المطلوبة، عينة تتضمن معدّة بلا طلب وأخرى لها طلب غير مطابق، والنتيجة المتوقعة والمرصودة لكل معرّف. جرّب تغيير عبارة العدّ إلى COUNT(*) وتحقق أن التأكيد يرفضها. النتائج أعلاه توقع لهذه العينة؛ سجّل «لم يُنفّذ» إذا لم تختبر فعليًا. لا قياس أداء أو PostgreSQL أو توفر حقيقي؛ صحة الأعداد أولًا ثم قياس الأداء منفصلًا.</p>
+    <a href="#db-join-aggregate-proof" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">راجع مثال تضاعف الصفوف عند الربط</a>
+    <!-- reader-example-return:db-left-join-filter-proof -->
+  </section>
+
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="db-literal-like-proof">
+    <h4 id="db-literal-like-proof" class="text-lg font-black">مختبر البحث: القيمة وصلت كمعامل، ليش الرمز % رجّع كل النتائج؟</h4>
+    <p class="mt-2 leading-7">في كتالوج تدريبي مستقل، اتفقنا أن الطالب يبحث عن جزء من اسم المعدّة، وأن الرموز المكتوبة <bdi dir="ltr">%</bdi> و<bdi dir="ltr">_</bdi> لازم تُعامل كأحرف داخل الاسم، مش كأنماط بحث خاصة. لكن SQL <bdi dir="ltr">LIKE</bdi> يفسّر % كأي سلسلة و_ كمحرف واحد؛ تمرير القيمة كمعامل لا يلغي هذا المعنى.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> أي معدّة لازم تظهر عند البحث عن <bdi dir="ltr">Rack_</bdi>؟ هل <bdi dir="ltr">RackXA</bdi> مطابقة حرفية؟ وماذا إذا كان الاسم يحتوي !، وهو حرف الهروب الذي اخترناه في هذا المثال؟</p>
+    <p class="mt-2 leading-7">انسخ المقطع باسم <bdi dir="ltr"><code>literal_search_lab.py</code></bdi> وشغّله بـ Python 3.11+ بدون <code dir="ltr">-O</code>. قاعدة SQLite جديدة في الذاكرة. في الطريقتين نمرر النمط كمعامل <bdi dir="ltr">?</bdi> ولا ندمج مدخل المستخدم بنص SQL. الفرق أن البحث الحرفي يهرب ! أولًا ثم % و_، ويعلن <bdi dir="ltr">ESCAPE '!'</bdi>، ويضيف علامتي % المقصودتين حول النص بعد الهروب.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · literal_search_lab.py · SQLite</span><button class="copy-btn" type="button" aria-label="نسخ مختبر البحث الحرفي">نسخ الكود</button></div>
+      <pre class="code-content"><code>import sqlite3
+from contextlib import closing
+
+fixture = [
+    (1, "Cable 100%"), (2, "Cable 100X"), (3, "Rack_A"), (4, "RackXA"),
+    (5, "Kit!1"), (6, "Kit1"), (7, "O'Reilly"), (8, "Cable 50%"),
+    (9, None), (10, "Kit!_"), (11, "Kit!%"), (12, "Plain_100%"),
+]
+non_null = [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12]
+# Hand-written expectations for this fictional literal-substring contract.
+cases = [
+    ("percent", "%", non_null, [1, 8, 11, 12]),
+    ("underscore", "_", non_null, [3, 10, 12]),
+    ("prefix and symbol", "Rack_", [3, 4], [3]),
+    ("escape char", "!", [5, 10, 11], [5, 10, 11]),
+    ("escape and underscore", "!_", [5, 10, 11], [10]),
+    ("text and percent", "100%", [1, 2, 12], [1, 12]),
+    ("apostrophe", "O'Reilly", [7], [7]),
+    ("missing", "missing", [], []),
+    ("empty", "", [], []),
+]
+
+def literal_pattern(query):
+    # Escape the escape character first, then LIKE wildcards.
+    escaped = query.replace("!", "!!").replace("%", "!%").replace("_", "!_")
+    return "%" + escaped + "%"
+
+with closing(sqlite3.connect(":memory:")) as db:
+    db.execute("CREATE TABLE items (id INTEGER PRIMARY KEY, label TEXT)")
+    db.executemany("INSERT INTO items VALUES (?, ?)", fixture)
+
+    def search(query, literal):
+        if query == "":
+            return []  # This fixture requires an explicit nonempty search.
+        base = "SELECT id FROM items WHERE label LIKE ?"
+        sql = base + (" ESCAPE '!'" if literal else "") + " ORDER BY id"
+        pattern = literal_pattern(query) if literal else "%" + query + "%"
+        return [row[0] for row in db.execute(sql, (pattern,))]
+
+    for label, query, raw_expected, literal_expected in cases:
+        raw = search(query, literal=False)
+        exact = search(query, literal=True)
+        assert raw == raw_expected, ("raw", label, raw)
+        assert exact == literal_expected, ("literal", label, exact)
+        print(f"{label}: pattern={raw} literal={exact}")
+
+    db.execute("INSERT INTO items VALUES (?, ?)", (13, "Spare !_%"))
+    assert search("!_%", literal=False) == [5, 10, 11, 13]
+    assert search("!_%", literal=True) == [13], ("mixed symbols", "literal")
+    assert search("%", literal=True) == [1, 8, 11, 12, 13]
+    print("mixed symbols after insert: pattern=[5, 10, 11, 13] literal=[13]")
+    print("SQLite fixture only; performance and product tests NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف معرّفات النتائج قبل وبعد الهروب</summary>
+      <ul class="mt-2 list-disc space-y-2 ps-5 leading-7">
+        <li>البحث عن % أو _ كنمط يرجع الأحد عشر اسمًا غير المجهول. البحث الحرفي عن % يرجع 1 و8 و11 و12 فقط. البحث الحرفي عن _ يرجع 3 و10 و12. السجل 9 اسمه NULL، وليس اسمًا فارغًا أو مطابقًا.</li>
+        <li><bdi dir="ltr">Rack_</bdi> كنمط يُطابق 3 و4، والحرفي يطابق 3 فقط. البحث عن <bdi dir="ltr">!_</bdi> حرفيًا يرجع 10 لا كل أسماء Kit!. وبعد إضافة سجل 13 يحوي <bdi dir="ltr">!_%</bdi>، تظهر نتيجة حرفية واحدة لهذا النص المركب.</li>
+        <li>الأسماء التي تحتوي علامات خاصة لا تحتاج تركيب نص SQL من المدخل. الاسم <bdi dir="ltr">O'Reilly</bdi> يمر في الطريقتين كبيانات. عدم وجود تطابق يختلف عن عقد البحث الفارغ؛ في هذه العينة الفراغ وحده يرجع قائمة فارغة صراحةً.</li>
+      </ul>
+      <p class="mt-2 leading-7">نقارن المعرّفات المرتبة مع توقعات مكتوبة قبل التشغيل، وليس مجرد حصولنا على استجابة أو عدد كبير من الصفوف. لو كان عقدك يقصد السماح بالأنماط، لا تغير معناه من نفسك. المثال لا يحسم حساسية حالة الأحرف أو اللهجات أو تطبيع Unicode، ولا يثبت سلوك البحث في PostgreSQL أو ORM آخر.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr">docs/DATABASE_PERFORMANCE_REPORT.md</bdi> سجّل معنى البحث، الرموز المسموح بها، قرار الفراغ وNULL، ومعرّفات النتائج المتوقعة والمرصودة. جرّب % و_ وحرف الهروب معًا قبل مقارنة خطط الفهرس وزمن الاستعلام. نجاح ربط المعاملات لا يثبت قواعد البحث كلها أو صلاحيات السجلات. لم نقس الأداء أو نفحص قاعدة حقيقية أو أمان تطبيق كامل. <a href="#db-index-plan-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع فحص الفهرس بعد تثبيت صحة النتائج</a>.</p>
+    <!-- reader-example-return:db-literal-like-proof -->
+  </section>
+
   <div class="content-block mt-8">
     <h3>4. افحص التزامن فقط عندما يظهر الاختناق تحت حمل ممثل</h3>
     <p>ارفع عدد الطلبات المتزامنة تدريجيًا حتى الحمل المتوقع الموثق، وراقب p95 ومعدل الأخطاء وانتظار حوض الاتصالات واستهلاك قاعدة البيانات والانتظار على الأقفال. زيادة الاتصالات لا تصلح تلقائيًا بطء SQL، وقد تزيد ضغط قاعدة البيانات. إذا لم يظهر اختناق قابل للتكرار عند الحمل المتوقع، سجّل القياس واترك الإعداد كما هو.</p>
     <p>إذا ظهر التدهور، حدّد هل السبب استعلامًا بطيئًا أو انتظار اتصال أو معاملة طويلة أو قفلًا، ثم غيّر عاملًا واحدًا وأعد القياس. حافظ على invariants ومعاملات الكتابة؛ لا تستبدل التزامن بتخزين مؤقت لبيانات يلزم أن تكون حديثة.</p>
   </div>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="db-pooled-percentile-proof">
+    <h4 id="db-pooled-percentile-proof" class="text-lg font-black">مختبر الأداء: عندي p95 لكل مجموعة، هل متوسطهما هو p95 الكلي؟</h4>
+    <p class="mt-2 leading-7">افترض مجموعتين منفصلتين من محاولات نفس رحلة القراءة، في نفس الفترة وبنفس وحدة المللي ثانية ونفس بداية ونهاية القياس. نشرنا لكل مجموعة عدد المحاولات وقيمة <bdi dir="ltr">p95</bdi> فقط. تجميع المئينات ليس مثل تجميع العدادات: لا يكفي متوسط قيم p95 حتى لو وزنا كل قيمة بعدد محاولاتها. قد يتطابق ملخص المجموعتين في عينتين ويختلف المئين الكلي جذريًا.</p>
+    <p class="mt-2 leading-7">نستخدم طريقة الرتبة الأقرب: نرتب المدد ونأخذ عند الرتبة <bdi dir="ltr"><code>ceil(0.95 × n)</code></bdi> (فهرس القائمة يبدأ من صفر). نفترض معيارًا تدريبيًا: 95% على الأقل من المحاولات المقاسة ضمن 500 مللي ثانية. المجموعتان معًا 110 محاولات؛ الرتبة 105. انسخ إلى <bdi dir="ltr"><code>percentile_pool_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python percentile_pool_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). هذه مدد اصطناعية معروفة، ليست قياسًا لخدمة BorrowHub أو قاعدة بيانات حقيقية.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · percentile_pool_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر المئين المجمّع">نسخ الكود</button></div>
+      <pre class="code-content"><code># Fictional millisecond samples, disjoint groups in the same time window.
+def p95(values):
+    if not values:
+        return None
+    rank = (95 * len(values) + 99) // 100  # nearest rank, 1-based
+    return sorted(values)[rank - 1]
+
+def report(label, a, b, expected):
+    pa, pb = p95(a), p95(b)
+    assert (len(a), len(b), pa, pb) == (100, 10, 100, 1000), (label, "groups")
+    combined = a + b
+    pooled = p95(combined)
+    within = sum(ms &lt;= 500 for ms in combined)
+    passed = within * 100 &gt;= len(combined) * 95
+    assert (pooled, within, passed) == expected, (label, "combined", pooled, within)
+    mean_of_groups = (pa + pb) / 2
+    weighted = (len(a) * pa + len(b) * pb) / len(combined)
+    print(f"{label}: A=100/100ms B=10/1000ms "
+          f"mean={mean_of_groups:.0f}ms weighted={weighted:.2f}ms")
+    print(f"pooled={pooled}ms within={within}/{len(combined)} pass={passed}")
+
+report("low-tail", [100] * 100, [100] * 9 + [1000], (100, 109, True))
+report("higher-tail", [100] * 95 + [1000] * 5, [1000] * 10, (1000, 95, False))
+assert p95([]) is None
+print("empty: P95 UNKNOWN; no measured samples")
+print("Synthetic samples only; live performance NOT MEASURED")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف الملخص نفسه والنتيجتين الكليتين المختلفتين</summary>
+      <p class="mt-2 text-sm leading-7">في العينتين، ملخص A هو 100 محاولة وp95 = 100 ms؛ ملخص B هو 10 محاولات وp95 = 1000 ms. المتوسط البسيط 550 ms، والمرجّح بعدد المحاولات 181.82 ms تقريبًا؛ كلا الرقمين يبقى نفسه في العينتين.</p>
+      <div class="grid gap-2 sm:grid-cols-2 mt-2 text-sm leading-7">
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>العينة الأولى</strong><p>109 محاولات عند 100 ms وواحدة عند 1000 ms. الرتبة 105 هي 100 ms؛ <bdi dir="ltr">109/110</bdi> ضمن الحد، والشرط ينجح.</p></div>
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>العينة الثانية</strong><p>95 محاولة عند 100 ms و15 عند 1000 ms. الرتبة 105 هي 1000 ms؛ <bdi dir="ltr">95/110</bdi> ضمن الحد، والشرط يفشل.</p></div>
+      </div>
+      <p class="mt-2 leading-7">إذن حتى معرفة عدد المحاولات وp95 لكل مجموعة لا تكفي لاستنتاج p95 الكلي. وإذا لم تتوفر أي مدد، فالمئين مجهول وليس صفرًا.</p>
+    </details>
+    <p class="mt-2 leading-7"><strong>جرّب تغييرًا مقصودًا:</strong> استبدل <bdi dir="ltr"><code>pooled = p95(combined)</code></bdi> بمتوسط p95 للمجموعتين، ثم جرّب المتوسط المرجّح. فحص المئين الكلي يفشل رغم أن المدخلات المجمعة نفسها. لا تستنتج نتيجة المستخدمين من عدد المحاولات.</p>
+    <p class="mt-2 leading-7"><strong>سجّل دليلك:</strong> في <bdi dir="ltr"><code>docs/DATABASE_PERFORMANCE_REPORT.md</code></bdi> سجّل طريقة المئين والوحدة والفترة والتغطية وكيف ضمنت أن عينات المجموعات غير متكررة ومتجانسة القياس. اجمع المدد الأصلية المصرح بها أو توزيعًا قابلًا للدمج بطريقة موثقة؛ إن لم يتوفر إلا p95 لكل مجموعة، اكتب «p95 الكلي غير مؤكّد». لا تقارن أداء SQL أو تفتح/تغلق حادثًا من هذه العينات؛ لم نختبر قاعدة أو حملًا حقيقيًا. <a href="/learn/production/19#incident-latency-percentile" class="inline-flex min-h-[44px] items-center font-bold underline">راجع طريقة حساب المئين في محاضرة 19 عند الاتصال</a>.</p>
+    <!-- reader-example-return:db-pooled-percentile-proof -->
+  </section>
 
   <div class="content-block mt-8">
     <h3>5. اكتب تقريرًا يثبت قرارك</h3>
@@ -135,6 +809,393 @@ export const topic48RedisHtml = `
     <p class="leading-7 text-[var(--text-muted)]"><strong class="text-[var(--text-main)]">جرّب الحالتين:</strong> في بيئة اختبار، تحقّق من الاسم الذي تعرضه الصفحة عند نجاح الإبطال وعند فشله. افحص أيضًا قراءة متزامنة قد تعيد تخزين الاسم القديم بعد الحذف. مدة الصلاحية تحدّ من عمر النسخة منذ تخزينها، ولا تضمن أن كل قراءة تعكس آخر تعديل. إذا تعذّر الاتصال بالمخبأ في هذا السيناريو، اقرأ من المصدر بمهلة وحدود حمل مناسبة؛ لا تتعامل مع بيانات الصلاحيات أو قرار الحجز كاسم فئة يمكن أن يتأخر.</p>
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="cache-aside-clock-local-lab">
+    <h4 id="cache-aside-clock-local-lab" class="text-lg font-black">مختبر cache-aside: قراءة قبل انتهاء الصلاحية وعند الحدّ</h4>
+    <p class="mt-2 leading-7">بدل انتظار دقيقة أو تشغيل Redis، خلّينا نمثّل مصدر اسم فئة عامة ومخبأ بقاموسين في الذاكرة. نمرّر وقتًا تدريبيًا بالثواني ونقارن حالتين منفصلتين: إبطال المفتاح بعد حفظ الاسم عند الثانية 20، وتجاوز الإبطال عمدًا. لا نغيّر ساعة الجهاز أو نستخدم بيانات حقيقية.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> إذا كانت مدة الصلاحية 60 ثانية من آخر ملء، هل القراءة عند الثانية 59 تجد النسخة القديمة عند تجاهل الإبطال؟ وماذا يحدث بالضبط عند الثانية 60؟ وهل الإصابة عند 59 تمدّد الصلاحية في هذا التصميم؟</p>
+    <p class="mt-2 leading-7">انسخ المقطع إلى ملف تدريبي جديد <bdi dir="ltr"><code>cache_clock_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python cache_clock_lab.py</code></bdi> (Python 3.11 أو أحدث، بدون <code dir="ltr">-O</code>). الكود لا يتصل بقاعدة أو شبكة ولا يحتاج حزمًا إضافية. اقرأ المخرجات؛ العمود الأخير عدد قراءات المصدر حتى تلك اللحظة.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · cache_clock_lab.py · simulated clock</span><button class="copy-btn" type="button" aria-label="نسخ مختبر المخبأ بساعة تدريبية">نسخ</button></div>
+      <pre class="code-content"><code>def trial(invalidate):
+    source = {"category": "Camera"}
+    cache = {}
+    source_reads = 0
+    ttl = 60
+
+    def read(now):
+        nonlocal source_reads
+        entry = cache.get("category")
+        if entry is not None and now &lt; entry[1]:
+            return entry[0], "hit", source_reads
+        source_reads += 1
+        value = source["category"]
+        cache["category"] = (value, now + ttl)
+        return value, "miss", source_reads
+
+    first = read(0)
+    # At t=20, update the source first.
+    source["category"] = "Camera and lenses"
+    if invalidate:
+        cache.pop("category", None)
+
+    at25 = read(25)
+    at59 = read(59)
+    at60 = read(60)
+    print("Invalidation:", invalidate)
+    for now, result in [(0, first), (25, at25),
+                        (59, at59), (60, at60)]:
+        print(now, *result)
+
+    assert first == ("Camera", "miss", 1)
+    if invalidate:
+        assert at25 == ("Camera and lenses", "miss", 2)
+        assert at59 == at60 == ("Camera and lenses", "hit", 2)
+    else:
+        assert at25 == at59 == ("Camera", "hit", 1)
+        assert at60 == ("Camera and lenses", "miss", 2)
+
+    # Clear only the training cache, not the source.
+    cache.clear()
+    assert source["category"] == "Camera and lenses"
+    after_clear = read(61)
+    assert after_clear == ("Camera and lenses", "miss", 3)
+    print(61, *after_clear)
+
+trial(True)
+trial(False)</code></pre>
+    </div>
+    <div class="grid gap-2 sm:grid-cols-2 mt-3 text-sm leading-7">
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong class="block">الإبطال بعد الحفظ</strong> عند 25 نحصل على الاسم الجديد (miss) وتنتهي صلاحيته عند 85. عند 59 و60 الاسم الجديد (hit).</div>
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong class="block">تجاوز الإبطال</strong> عند 25 و59 الاسم القديم (hit)، وعند 60 بالضبط الاسم الجديد (miss). الإصابة لا تمدّد TTL هنا.</div>
+    </div>
+    <p class="mt-2 leading-7"><strong>سجّل دليلك:</strong> هادي النتائج المتوقعة من الساعة التدريبية. في الحالتين، مسح المخبأ التدريبي بعد قراءة الثانية 60 يبقي المصدر الجديد؛ قراءة 61 تجلبه وتزيد عدّ القراءات إلى 3. قارن القيم وحالة hit/miss والعدّ مع تشغيلك الفعلي؛ إذا ما شغّلت المثال اكتب «لم يُنفّذ».</p>
+    <p class="mt-2 leading-7">تجاوز الإبطال في الكود مش فشل شبكة مرصود. ما اختبرنا Redis الحقيقي أو التزامن أو الإبطال المتأخر أو تحمّل ضغط القراءة بعد فقد المخبأ. العدّ لا يقيس زمن الأداء، والحدّ 60 قرار تدريبي مش ضمان حداثة لكل تصميم. لو حاجتك قراءة فورية للصلاحيات أو معاملة حجز، لا تعتمد على هاد النموذج كسياسة اتساق.</p>
+    <a href="#redis-stale-example" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">ارجع لتسلسل الاسم القديم والإبطال</a>
+    <!-- reader-example-return:cache-aside-clock-local-lab -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="cache-late-refill-proof">
+    <h4 id="cache-late-refill-proof" class="text-lg font-black">مختبر المخبأ: الإبطال نجح، لكن قراءة قديمة ملأت المفتاح من جديد</h4>
+    <p class="mt-2 leading-7">في المختبر السابق اختبرنا انتهاء الصلاحية من دون تزامن. هون بدنا نمثّل ترتيبًا متداخلًا ثابتًا لقراءات اسم فئة عامة: القراءة A تجلب النسخة 1 ثم تتأخر، وقراءة B تعبّئ الاسم نفسه. يحفظ الكاتب النسخة 2 ويحذف القيمة الموجودة بنجاح. بعدها تكمل A وتعيد ملء المخبأ بالنسخة 1. في هذه الحالة المشكلة مش فشل الحذف.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> إذا فتح المستخدم C القائمة بعد اكتمال A، شو بيشوف مع مفتاح واحد ثابت؟ وشو بيشوف إذا اختار مفتاحًا مرتبطًا بالإصدار الحالي من مصدر الحقيقة؟</p>
+    <p class="mt-2 leading-7">انسخ الكود إلى ملف جديد <bdi dir="ltr"><code>cache_late_fill_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python cache_late_fill_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). نمثّل البيانات بقيمة ومخبأ في الذاكرة وننفّذ خطوات التداخل بالترتيب يدويًا، بلا Redis أو قاعدة بيانات أو threads. لا نفترض زمنًا أو TTL في هذا المثال.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · cache_late_fill_lab.py · controlled interleaving</span><button class="copy-btn" type="button" aria-label="نسخ مختبر إعادة الملء المتأخر">نسخ</button></div>
+      <pre class="code-content"><code>def trial(versioned):
+    source = (1, "Camera")
+    cache = {}
+
+    def key(version):
+        return f"category:{version}" if versioned else "category"
+
+    # A misses and reads v1, but pauses before filling.
+    a_snapshot = source
+    a_key = key(a_snapshot[0])
+    assert a_key not in cache
+
+    # B completes a read and caches v1 while A is paused.
+    cache[key(source[0])] = source
+    assert cache[a_key] == a_snapshot
+
+    # Writer commits v2 and successfully deletes the old key.
+    source = (2, "Camera and lenses")
+    removed = cache.pop(a_key)
+    assert removed == a_snapshot and a_key not in cache
+
+    # A resumes with the old snapshot and its ORIGINAL key.
+    cache[a_key] = a_snapshot
+    assert cache[a_key] == (1, "Camera")
+
+    # C starts after A has completed; it reads the current
+    # version from the authoritative source in this model.
+    current_version = source[0]
+    c_key = key(current_version)
+    if c_key in cache:
+        result = ("hit", cache[c_key])
+    else:
+        result = ("miss", source)
+        cache[c_key] = source
+
+    print("versioned:", versioned)
+    print("writer removed:", removed)
+    print("late A:", a_snapshot)
+    print("C:", result)
+    print("source:", source)
+    print("keys:", sorted(cache))
+
+    assert a_snapshot == (1, "Camera")
+    assert source == (2, "Camera and lenses")
+    if versioned:
+        assert result == ("miss", source)
+        assert cache["category:1"] == a_snapshot
+        assert cache["category:2"] == source
+    else:
+        assert result == ("hit", a_snapshot)
+        assert sorted(cache) == ["category"]
+
+trial(False)
+trial(True)</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">شو تغيّر على القراءة C؟</summary>
+      <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>مفتاح ثابت</strong><p>الحذف فعليًا أزال النسخة 1، ثم A خزّنتها ثانية. C تصيب المخبأ (hit) وترى الاسم القديم، رغم أن المصدر يملك النسخة 2.</p></div>
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>مفتاح مرتبط بالإصدار</strong><p>تعبّئ A المفتاح <bdi dir="ltr"><code>category:1</code></bdi> بينما C تستخدم <bdi dir="ltr"><code>category:2</code></bdi> بعد قراءة الإصدار الحالي. C تجد miss وتقرأ الاسم الجديد؛ المفتاح القديم ما زال موجودًا.</p></div>
+      </div>
+      <p class="mt-2 leading-7">في الحالتين A نفسها أعادت الاسم القديم. صحّة C هنا مش ضمان أن كل قراءة لحظية أو إن القيمة القديمة اختفت. قارن النتيجة ومفاتيح المخبأ مع مخرجات تشغيلك بدل تسجيل المتوقع كدليل.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>حدود الحل:</strong> فصل المفتاح بالإصدار يفيد فقط إذا كانت القيمة وإصدارها مقترنين من نفس اللقطة، وكانت C تحصل على الإصدار الصحيح من مصدر موثوق. نموذجنا يعود للمصدر للحصول على الإصدار، وهذا له كلفة قراءة؛ إذا خزّنته في مخبأ قديم أيضًا فلن تحصل على هذا الضمان. يلزم تصميم انتهاء صلاحية وتنظيف المفاتيح القديمة واختبار التداخلات وفشل الإبطال في النظام الفعلي. هذا ترتيب محكوم بالدوال في الذاكرة، لا إثبات لاتساق Redis الموزّع أو التزامن الحقيقي أو تحسّن الأداء؛ لا تستخدمه لضمان صلاحيات أو صحة حجز.</p>
+    <!-- reader-example-return:cache-late-refill-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="cache-shared-miss-proof">
+    <h4 id="cache-shared-miss-proof" class="text-lg font-black">مختبر: ثلاث قراءات لمفتاح غائب، كم مرة وصلنا للمصدر؟</h4>
+    <p class="mt-2 leading-7">نفترض مفتاحًا عامًا لاسم فئة ثابتة أثناء التجربة. ثلاثة طلبات وصلت والمخبأ فارغ، أو بعد انتهاء صلاحية مفتاح سابق. لو كل طلب قرأ المصدر قبل اكتمال أي ملء، قد تتكرر القراءة المكلفة لنفس المفتاح (cache stampede). وجود cache وحده لا يضمن أن أول دفعة من الطلبات تشغل قراءة واحدة.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>قراءات منفصلة</strong><p>A وB وC تجد miss. كل واحدة تبدأ قراءة من المصدر قبل وصول أي نتيجة. المخبأ يمتلئ لاحقًا.</p></div>
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>قراءة مشتركة للمفتاح نفسه</strong><p>A تبدأ مهمة واحدة، وB وC تنتظران نفس المهمة الموجودة. إذا فشلت القراءة، لا نخزّن نتيجة نجاح أو خطأ بدل القيمة، وتُزال المهمة المنتهية حتى يمكن المحاولة لاحقًا. هذا هو نمط مشاركة القراءة (single-flight) ضمن هذا المثال.</p></div>
+    </div>
+    <p class="mt-3 leading-7">انسخ المثال إلى <bdi dir="ltr"><code>cache_shared_miss_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python cache_shared_miss_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). نشغّل ثلاث مهام asyncio فعلية داخل عملية واحدة، ونثبت بحاجز Event أن الثلاثة وصلوا إلى miss قبل إطلاق استجابة مصدر اصطناعي. لا نعتمد على sleep أو توقيت الحاسوب للتسلسل، والمهلة توقف المختبر لو لم يصل للحاجز. نعد قراءات المصدر الفعلية في الدالة المحلية، لا زمن الاستجابة.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · cache_shared_miss_lab.py · asyncio</span><button class="copy-btn" type="button" aria-label="نسخ مختبر دمج قراءة المخبأ">نسخ الكود</button></div>
+      <pre class="code-content"><code>import asyncio
+
+async def experiment(shared, fail=False):
+    cache, pending = {}, {}
+    key = "public-category"
+    joined = asyncio.Event()
+    source_started = asyncio.Event()
+    release_source = asyncio.Event()
+    misses = reads = 0
+    expected_reads = 1 if shared else 3
+
+    async def source():
+        nonlocal reads
+        reads += 1
+        if reads == expected_reads:
+            source_started.set()
+        await release_source.wait()
+        if fail:
+            raise RuntimeError("synthetic source failure")
+        return "Camera"
+
+    async def get():
+        nonlocal misses
+        if key in cache:
+            return cache[key]
+        misses += 1
+        task = pending.get(key) if shared else None
+        if task is None:
+            task = asyncio.create_task(source())
+            if shared:
+                pending[key] = task
+        if misses == 3:
+            joined.set()
+        try:
+            value = await task
+            cache[key] = value
+            return value
+        finally:
+            if shared and pending.get(key) is task:
+                pending.pop(key)
+
+    callers = [asyncio.create_task(get()) for _ in range(3)]
+    # All three callers miss before any source response is released.
+    await joined.wait()
+    await source_started.wait()
+    assert misses == 3 and reads == expected_reads and not cache
+    release_source.set()
+    results = await asyncio.gather(*callers, return_exceptions=True)
+    assert reads == expected_reads and not pending
+    name = "shared" if shared else "separate"
+    if fail:
+        assert all(isinstance(r, RuntimeError) for r in results)
+        assert not cache
+        print(f"{name}/failure: 3 errors, {reads} source read, no cache")
+        fail = False
+        # This new call is explicit, after the failed batch finished.
+        assert await get() == "Camera"
+        assert reads == expected_reads + 1 and not pending
+        print("after recovery: source reads", reads, "cached", cache[key])
+    else:
+        assert results == ["Camera"] * 3
+        assert cache == {key: "Camera"}
+        print(f"{name}: 3 results, {reads} source reads")
+    before = reads
+    assert await get() == "Camera" and reads == before
+    print("next hit: no additional source read")
+
+async def main():
+    await experiment(shared=False)
+    await experiment(shared=True)
+    await experiment(shared=True, fail=True)
+
+async def bounded():
+    await asyncio.wait_for(main(), timeout=5)
+
+asyncio.run(bounded())</code></pre>
+    </div>
+    <details class="mt-3 -mx-1 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:mx-0 sm:p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف عدد قراءات المصدر والحالة بعد الفشل</summary>
+      <pre dir="ltr" class="overflow-x-auto whitespace-pre-wrap break-words text-left text-sm leading-6" aria-label="مخرجات دمج قراءة المخبأ المتوقعة">separate: 3 results, 3 source reads
+next hit: no additional source read
+shared: 3 results, 1 source reads
+next hit: no additional source read
+shared/failure: 3 errors, 1 source read, no cache
+after recovery: source reads 2 cached Camera
+next hit: no additional source read</pre>
+      <p class="mt-2 leading-7">في الحالتين الناجحتين وصل نفس الاسم لكل طالب، لكن قراءة المصدر كانت 3 مقابل 1. عند فشل المهمة المشتركة تلقى الثلاثة خطأ من قراءة واحدة، ولم تبقَ قيمة أو مهمة فاشلة في المخبأ. بعد تعافي المصدر، طلب جديد صريح جلب القيمة؛ لم نكرر الطلبات السابقة آليًا. الإصابة التالية لم تضف قراءة.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/REDIS_DECISION.md</code></bdi> سجّل عدد الطلبات وقراءات المصدر ونطاق المفتاح، وخطة فحص زمن الاستجابة والفشل تحت حمل ممثل. هذه مهام داخل حلقة أحداث واحدة، ولا تثبت تنسيقًا بين عمليات أو أجهزة، أو تحسّن زمن الاستجابة، أو Redis أو قاعدة بيانات حقيقية. لم نختبر إلغاء أحد المنتظرين أو حد الانتظار لكل طلب أو عدد المنتظرين أو تغيير المصدر أثناء القراءة؛ صمّم هذه الحالات بشكل مستقل قبل استعمال النمط في مشروعك، ولا تدمج طلبات مختلفة الصلاحيات بمفتاح عام. <a href="#cache-late-refill-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع مشكلة إعادة ملء قيمة قديمة بعد الإبطال</a>.</p>
+    <!-- reader-example-return:cache-shared-miss-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="cache-confirmed-absence-proof">
+    <h4 id="cache-confirmed-absence-proof" class="text-lg font-black">مختبر Cache: المفتاح غائب، ولا العنصر مش موجود، ولا المصدر تعطل؟</h4>
+    <p class="mt-2 leading-7">قد تريد تخزين نتيجة «العنصر غير موجود» مؤقتًا لتقليل قراءات مصدر متكررة. هذا يسمى تخزين الغياب المؤكد (negative cache). لكنه يختلف عن فقدان مفتاح المخبأ وعن فشل قراءة المصدر، كما أن كمية صفر لعنصر موجود ليست غيابًا. في Redis، رجوع GET بلا قيمة يعني أن مفتاح Redis غير موجود؛ لا يحسم وحده وجود العنصر في قاعدة البيانات.</p>
+    <p class="mt-2 leading-7">في نموذج كتالوج عام اصطناعي، نستخدم حالات موجود بكمية (قد تكون صفرًا)، غياب مؤكد بعد قراءة ناجحة، ومجهول عند فشل المصدر. نخزّن الغياب المؤكد 5 ثوانٍ والقيمة الموجودة 60 ثانية افتراضيًا، ولا نخزّن المجهول. هذه قرارات تدريبية وليست سياسة ملزمة لكل تطبيق. شغّل <bdi dir="ltr"><code>negative_cache_lab.py</code></bdi> بـ <code dir="ltr">python negative_cache_lab.py</code> (Python 3.11+ دون <code dir="ltr">-O</code>). قاموسان وساعة تدريب تمرّر كرقم، لا Redis أو مصدر شبكة حقيقي.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · negative_cache_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر الغياب المؤكد في المخبأ">نسخ الكود</button></div>
+      <pre class="code-content"><code>source = {"A": 0}
+unavailable = set()
+cache = {}
+reads = []
+
+FOUND = "found"
+ABSENT = "not_found"
+UNKNOWN = "unknown"
+
+def from_source(key, now):
+    reads.append((key, now))
+    if key in unavailable:
+        raise TimeoutError("synthetic source failure")
+    if key in source:
+        return FOUND, source[key]
+    return ABSENT, None
+
+def lookup(key, now):
+    entry = cache.get(key)
+    if entry is not None:
+        expires, outcome = entry
+        if now &lt; expires:
+            return "hit", *outcome
+        del cache[key]
+    try:
+        outcome = from_source(key, now)
+    except TimeoutError:
+        # Absence is not established. Never cache this as not_found.
+        return "source", UNKNOWN, None
+    ttl = 5 if outcome[0] == ABSENT else 60
+    cache[key] = (now + ttl, outcome)
+    return "source", *outcome
+
+def committed_create(key, count, invalidate=True):
+    # Source write is assumed committed in this deterministic fixture.
+    source[key] = count
+    if invalidate:
+        cache.pop(key, None)
+
+assert lookup("A", 0) == ("source", FOUND, 0)
+assert lookup("A", 1) == ("hit", FOUND, 0)
+assert cache["A"] == (60, (FOUND, 0))
+print("A: valid zero, then positive-cache hit; expiry=60")
+
+assert lookup("B", 2) == ("source", ABSENT, None)
+assert cache["B"] == (7, (ABSENT, None))
+committed_create("B", 3, invalidate=False)
+assert lookup("B", 4) == ("hit", ABSENT, None)
+assert lookup("B", 6) == ("hit", ABSENT, None)
+assert cache["B"][0] == 7
+assert lookup("B", 7) == ("source", FOUND, 3)
+print("B: cached absence after create, expires at 7, then found 3")
+
+assert lookup("C", 8) == ("source", ABSENT, None)
+committed_create("C", 4)
+assert "C" not in cache
+assert lookup("C", 9) == ("source", FOUND, 4)
+print("C: invalidate confirmed absence on create; found 4")
+
+unavailable.add("D")
+assert lookup("D", 10) == ("source", UNKNOWN, None)
+assert "D" not in cache
+unavailable.remove("D")
+source["D"] = 2
+assert lookup("D", 11) == ("source", FOUND, 2)
+print("D: source failure unknown, never cached; recovery found 2")
+
+assert lookup("E", 12) == ("source", ABSENT, None)
+unavailable.add("E")
+assert lookup("E", 17) == ("source", UNKNOWN, None)
+assert "E" not in cache
+unavailable.remove("E")
+source["E"] = 5
+assert lookup("E", 18) == ("source", FOUND, 5)
+print("E: expired absence + source failure is unknown; recovery found 5")
+assert reads == [
+    ("A", 0), ("B", 2), ("B", 7), ("C", 8), ("C", 9),
+    ("D", 10), ("D", 11), ("E", 12), ("E", 17), ("E", 18),
+]
+print("exact source reads=10; cache hits do not extend TTL")
+print("Simulated clock and source only; Redis, real DB and latency NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف الحالات وقراءات المصدر الفعلية في النموذج</summary>
+      <ol class="mt-3 grid gap-2 text-sm leading-7">
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>A:</strong> الكمية 0 قيمة موجودة. إعادة القراءة hit بقيمة 0، لا not_found. نهاية صلاحية القيمة 60 ولا تمددها الإصابة.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>B:</strong> عند الثانية 2 أكد المصدر الغياب. أُنشئ B بكمية 3 دون إبطال متعمد؛ في 4 و6 نرى الغياب القديم، وفي 7 تنتهي الصلاحية ويظهر 3. العقد الذي يحتاج ظهور السجل فور إنشائه لا يقبل هذه النافذة.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>C:</strong> الغياب المؤكد مخزّن عند 8، وبعد الإنشاء المؤكد والإبطال نقرأ 4 عند 9؛ لا ننتظر انتهاء مدة الغياب.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>D وE:</strong> فشل D عند 10 يعني مجهولًا بلا cache، ونجاح القراءة 11 يعيد 2. وعند انتهاء غياب E في 17 مع فشل المصدر، لا نعيد الغياب المنتهي؛ مجهول ثم موجود بكمية 5 عند 18.</li>
+      </ol>
+      <p class="mt-3 leading-7">نفحص القيم والحالات ومواعيد الصلاحية وسجل عشر قراءات للمصدر؛ عددها ليس زمن أداء. لا نعطي المصدر الفاشل مهلة غياب اصطناعية ولا نمددها عند hit.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/REDIS_DECISION.md</code></bdi> وثّق معنى missing cache key مقابل غياب موثوق ومجهولًا، وكيف تميّز الصفر، وتمثيل نتيجة الغياب وTTL والإبطال بعد كتابة مؤكدة أو حد عدم الحداثة المقبول. لا تخزّن 401/403 أو 404 الذي يخفي الصلاحيات كمعلومة عامة عن وجود المورد، ولا تستخدم النموذج لضمان قرار حجز أو صلاحيات. هذه محاكاة متسلسلة بوقت اصطناعي، لا فحص Redis أو فشل شبكة حقيقي أو DB أو تزامن أو زمن أو نشر. راجع <a href="https://redis.io/docs/latest/commands/get/" class="underline">Redis GET</a> و<a href="https://redis.io/docs/latest/develop/use-cases/cache-aside/" class="underline">cache-aside</a>، واختبر <a href="#cache-late-refill-proof" class="inline-flex min-h-[44px] items-center underline">التداخل مع الإبطال وإعادة الملء المتأخر</a> بشكل منفصل. إن لم تُشغّل Redis الحقيقي سجل «لم يُنفّذ».</p>
+    <!-- reader-example-return:cache-confirmed-absence-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="cache-filter-key-proof">
+    <h4 id="cache-filter-key-proof" class="text-lg font-black">مختبر: نفس رابط القائمة، لكن الفلتر مختلف</h4>
+    <p class="mt-2 leading-7">نفترض قائمة معدات عامة ببيانات اصطناعية ثابتة: الفلتر <bdi dir="ltr"><code>available</code></bdi> يرجع <bdi dir="ltr">E-1, E-3</bdi>، والفلتر <bdi dir="ltr"><code>reserved</code></bdi> يرجع <bdi dir="ltr">E-2</bdi>. نفس المسار مش بالضرورة نفس النتيجة، حتى لو ما تغيّر المستخدم ولا البيانات ولا انتهت الصلاحية.</p>
+    <p class="mt-2 leading-7"><strong>توقّع قبل التشغيل:</strong> إذا خزّنّا قائمة المتاح بمفتاح المسار وحده، ماذا ترجع قراءة المحجوز؟ هل انخفاض عدد قراءات المصدر من اثنتين إلى واحدة يعتبر تحسّنًا إذا تغيّرت النتيجة؟</p>
+    <p class="mt-2 leading-7">انسخ المثال إلى ملف جديد <bdi dir="ltr"><code>cache_filter_key_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python cache_filter_key_lab.py</code></bdi> (Python 3.11+ دون <bdi dir="ltr"><code>-O</code></bdi>). القاموسان في الذاكرة، ولا اتصال أو بيانات فعلية. هذا مثال قابل للنسخ، مش ملف تنزيل مستقلًا.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · cache_filter_key_lab.py · response variants</span><button class="copy-btn" type="button" aria-label="نسخ مختبر مفتاح الفلتر">نسخ الكود</button></div>
+      <pre class="code-content"><code>source = {"available": ("E-1", "E-3"), "reserved": ("E-2",)}
+requests = ("available", "reserved", "available")
+expected = [source[status] for status in requests]
+
+def trial(key_for):
+    cache = {}
+    reads, results = 0, []
+    for status in requests:
+        key = key_for(status)
+        if key not in cache:
+            reads += 1
+            cache[key] = source[status]
+        results.append(cache[key])
+    return results, reads
+
+path_only = trial(lambda status: "/equipment")
+with_status = trial(lambda status: ("/equipment", status))
+
+assert path_only == ([source["available"]] * 3, 1)
+assert path_only[0] != expected
+assert with_status == (expected, 2)
+print("path-only:", path_only)
+print("with-status:", with_status)
+print("Redis, DB, authorization and latency NOT RUN")</code></pre>
+    </div>
+    <details class="my-3 rounded-lg border border-[var(--border-color)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold">شوف تفسير النتيجة</summary>
+      <ul class="mt-2 list-disc space-y-2 ps-5 leading-7">
+        <li>مفتاح المسار فقط: قراءة مصدر واحدة، لكن طلب المحجوز أعاد <bdi dir="ltr">E-1, E-3</bdi> بدل <bdi dir="ltr">E-2</bdi>. هذه نتيجة غير صحيحة، لا نجاح للأداء.</li>
+        <li>مفتاح المسار والفلتر: قراءتان للمصدر، وكل مجموعة معرّفات تطابق المتوقع. الطلب الثالث يعيد استخدام نتيجة المتاح.</li>
+        <li>في مشروعك، ضمّن في المفتاح كل عامل يغيّر الرد، مثل الفلتر والفرز والصفحة أو اللغة عند تأثيرها. وحّد القيم المتكافئة فقط حسب العقد، ولا تضع أسرارًا في المفاتيح.</li>
+      </ul>
+    </details>
+    <p class="mt-2 leading-7"><strong>سجّل دليلك:</strong> في <bdi dir="ltr"><code>docs/REDIS_DECISION.md</code></bdi> حدّد طلبين يختلفان بفلتر واحد، ومعرّفات النتائج المتوقعة والمرصودة مع مخبأ بارد ودافئ وعدد قراءات المصدر. إذا ما شغّلت النظام الفعلي اكتب «لم يُنفّذ». العدّ هنا لا يقيس الزمن ولا يثبت Redis أو قاعدة أو تزامنًا حقيقيًا. فصل الفلاتر لا يضمن عزل المستخدمين أو صلاحياتهم: <a href="/learn/auth-permissions#auth-cache-scope-proof" class="inline-flex min-h-[44px] items-center font-bold underline">جرّب مثال المخبأ عند تغيّر صلاحية المستخدم</a> بشكل منفصل.</p>
+    <!-- reader-example-return:cache-filter-key-proof -->
+  </section>
+
   <div class="content-block mt-8">
     <h3>إن اخترت مهمة خلفية: وثّق سلوك التسليم</h3>
     <p>حدّد ما يجب أن يحدث داخل طلب المستخدم وما يمكن تأجيله، ومعرّف المهمة وحالاتها، وسياسة إعادة المحاولة، والتعامل مع التكرار (idempotency)، ومراقبة الأعمال العالقة والفشل. لا تعرض للمستخدم نجاح إرسال أو تنفيذ قبل أن يضمن عقد المنتج معنى «تم القبول» و«اكتمل التنفيذ». لا تضع العمل المطلوب لصحة المعاملة بعد الاستجابة لمجرد تقصير زمنها.</p>
@@ -153,6 +1214,8 @@ Evidence and baseline:
 Chosen pattern: cache-aside | background task | none
 Source of truth and failure behavior:
 Expiry, invalidation, or retry policy:
+Key scope and response variants (if cache):
+Expected vs observed result IDs (if cache):
 Verification result:
 Revisit when:</code></pre>
     </div>
@@ -222,6 +1285,162 @@ export const topic49QaHtml = `
     <p>افحص التنقل بلوحة المفاتيح وترتيب التركيز ووضوح مؤشره وتسميات عناصر التحكم ورسائل الأخطاء والتباين والتكبير. راجع أسماء الأزرار والحقول بقارئ شاشة عند توفره. يمكن للفحص الآلي كشف بعض المشكلات، لكنه لا يثبت وحده الامتثال إلى WCAG؛ وثّق معيار الفحص والإصدار والأدوات والحالات التي بقيت غير متحققة.</p>
   </div>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="qa-row-action-name-proof">
+    <h4 id="qa-row-action-name-proof" class="text-lg font-black">مختبر QA: زرين باسم تفاصيل، كيف نعرف تفاصيل أي معدّة؟</h4>
+    <p class="mt-2 leading-7">في قائمة افتراضية تظهر كاميرتان بنفس الاسم ومعرّفين مختلفين: <bdi dir="ltr"><code>CAM-01</code></bdi> و<bdi dir="ltr"><code>CAM-02</code></bdi>. كل صف فيه زر «تفاصيل». الزران يعملان بصريًا، لكن لو استعرضنا الأزرار حسب أسمائها في شجرة الوصول، ممكن نلاقي اسم «تفاصيل» مرتين بدون تحديد المعدّة. وجود سياق بجانب الزر يساعد بعض طرق التنقل، لكنه لا يضمن دخوله في الاسم المحسوب للزر.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> إذا أضفنا مرجعًا للنص الظاهر داخل الزر واسم المعدّة مع معرّفها عبر <bdi dir="ltr"><code>aria-labelledby</code></bdi>، هل تظل كلمة «تفاصيل» ضمن الاسم؟ وهل اختيار CAM-02 يعرض CAM-02 فعلًا؟</p>
+    <p class="mt-2 leading-7">احفظ المقطع كاملًا في ملف تدريبي جديد <bdi dir="ltr"><code>qa_button_names.html</code></bdi> وافتحه بمتصفحك محليًا. ستجد نسختين للمقارنة، والنسخة «قبل» معيبة عمدًا من حيث وضوح الاسم خارج سياق القائمة. افحص الأسماء المحسوبة في أدوات الوصول بالمتصفح ثم جرّب <bdi dir="ltr"><code>Tab</code></bdi> و<bdi dir="ltr"><code>Enter</code></bdi>. JavaScript في الملف يحدّث نص النتيجة فقط، ولا يرسل طلبًا أو يحفظ بيانات أو يتصل بخادم.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">HTML / JavaScript · qa_button_names.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر أسماء الأزرار">نسخ</button></div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="ar" dir="rtl"&gt;
+&lt;head&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+&lt;title&gt;QA naming lab&lt;/title&gt;
+&lt;style&gt;
+  body { font: 1rem system-ui; margin: 12px; }
+  li { margin-block: 8px; }
+  button { min-width: 44px; min-height: 44px; font: inherit; }
+  button:focus-visible { outline: 3px solid #1d4ed8; }
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;main&gt;
+  &lt;section aria-labelledby="before-title"&gt;
+    &lt;h2 id="before-title"&gt;قبل الإصلاح&lt;/h2&gt;
+    &lt;ul&gt;
+      &lt;li&gt;كاميرا &lt;bdi&gt;CAM-01&lt;/bdi&gt;
+        &lt;button type="button" data-target="CAM-01"&gt;تفاصيل&lt;/button&gt;
+      &lt;/li&gt;
+      &lt;li&gt;كاميرا &lt;bdi&gt;CAM-02&lt;/bdi&gt;
+        &lt;button type="button" data-target="CAM-02"&gt;تفاصيل&lt;/button&gt;
+      &lt;/li&gt;
+    &lt;/ul&gt;
+    &lt;p role="status" dir="ltr"&gt;—&lt;/p&gt;
+  &lt;/section&gt;
+
+  &lt;section aria-labelledby="after-title"&gt;
+    &lt;h2 id="after-title"&gt;بعد الإصلاح&lt;/h2&gt;
+    &lt;ul&gt;
+      &lt;li&gt;
+        &lt;span id="cam-1"&gt;كاميرا &lt;bdi&gt;CAM-01&lt;/bdi&gt;&lt;/span&gt;
+        &lt;button type="button" data-target="CAM-01"
+                aria-labelledby="action-1 cam-1"&gt;
+          &lt;span id="action-1"&gt;تفاصيل&lt;/span&gt;
+        &lt;/button&gt;
+      &lt;/li&gt;
+      &lt;li&gt;
+        &lt;span id="cam-2"&gt;كاميرا &lt;bdi&gt;CAM-02&lt;/bdi&gt;&lt;/span&gt;
+        &lt;button type="button" data-target="CAM-02"
+                aria-labelledby="action-2 cam-2"&gt;
+          &lt;span id="action-2"&gt;تفاصيل&lt;/span&gt;
+        &lt;/button&gt;
+      &lt;/li&gt;
+    &lt;/ul&gt;
+    &lt;p role="status" dir="ltr"&gt;—&lt;/p&gt;
+  &lt;/section&gt;
+&lt;/main&gt;
+&lt;script&gt;
+  document.querySelectorAll("button[data-target]").forEach(button =&gt; {
+    button.addEventListener("click", () =&gt; {
+      const status = button.closest("section").querySelector('[role="status"]');
+      status.textContent = button.dataset.target;
+    });
+  });
+&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">قارن نتيجة فحص الاسم مع نتيجة تشغيل الإجراء</summary>
+      <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>قبل الإصلاح</strong><p>الاسمان المحسوبان: «تفاصيل» و«تفاصيل». في الفحص العام بالاسم يوجد تطابقان؛ اختيار الأول حسب ترتيبه لا يثبت أننا حدّدنا المعدّة المطلوبة.</p></div>
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>بعد الإصلاح</strong><p>الاسمان المتوقعان «تفاصيل كاميرا CAM-01» و«تفاصيل كاميرا CAM-02». كل اسم يحمل النص الظاهر نفسه ثم سياق المعدّة. بعد الوصول للزر الثاني بالكيبورد، يجب أن يظهر CAM-02 في منطقة النتيجة، لا CAM-01.</p></div>
+      </div>
+      <p class="mt-2 leading-7">سجّل الاسم المحسوب لكل زر ثم النتيجة الفعلية للإجراء. مجرد وصول تركيز الكيبورد للزر لا يثبت اختيار المعدّة الصحيحة، ومجرد اسم مختلف لا يثبت عمل الإجراء.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>طبّق على مشروعك:</strong> إذا أمكن جعل النص الظاهر نفسه أدق فذلك أفضل للجميع. عند الإبقاء على نص مختصر، أضف سياقًا حقيقيًا مرتبطًا بالصف وحافظ على نص الزر الظاهر ضمن اسمه. اختبر التكرار والأسماء والنتيجة مع تغيير بيانات الصف وترتيبه. في هذا المثال يمكن اختبار الاسم والنتيجة بنطاق HTML محلي؛ لا تُستنتج من نجاحه شهادة WCAG أو عمل قارئ شاشة محدد أو حفظ في قاعدة بيانات. <a href="https://www.w3.org/WAI/WCAG22/Techniques/aria/ARIA16.html" class="underline">مرجع ربط الاسم بنص الصفحة</a> · <a href="https://www.w3.org/WAI/WCAG22/Understanding/label-in-name.html" class="underline">مرجع النص الظاهر ضمن الاسم</a> · <a href="https://playwright.dev/docs/locators" class="underline">فحص Playwright بالاسم والدور</a>.</p>
+    <!-- reader-example-return:qa-row-action-name-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="qa-focus-after-removal-proof">
+    <h4 id="qa-focus-after-removal-proof" class="text-lg font-black">مختبر QA: وين يروح التركيز لما يختفي الصف؟</h4>
+    <p class="mt-2 leading-7">في قائمة معدات مختارة مؤقتًا، المستخدم يزيل عنصرًا بواسطة الكيبورد. اختفاء الصف صحيح، لكن العنصر المركّز نفسه اختفى. في نسخة «قبل» لا نحدد وجهة جديدة؛ في Chromium يرجع <code dir="ltr">document.activeElement</code> إلى <code dir="ltr">body</code>. هذا مش دليل على بقاء التركيز في القائمة.</p>
+    <p class="mt-2 leading-7">في هذه القائمة قررنا أن ننتقل إلى زر الصف التالي إن بقي، وإلا إلى السابق، وإذا فرغت القائمة نركّز عنوانها. العنوان له <code dir="ltr">tabindex="-1"</code> حتى يقبل التركيز البرمجي من دون إضافة محطة Tab دائمة. القرار خاص بهذا التفاعل؛ في عملية حساسة قد يكون إجراء غير حذفي أو عنوان المجموعة وجهة أنسب. سجل الوجهة قبل إزالة الصف، وغيّر التركيز بعد الإزالة المؤكدة.</p>
+    <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>qa_focus_after_removal.html</code></bdi> وافتح محليًا. جرّب Tab وEnter، ثم Space، من دون النقر بين الخطوات. أعد تحميل الصفحة للبدء من نفس المعرفات الثلاثة. المختبر يزيل عقد DOM من قائمة اصطناعية فقط، بدون طلب API أو تخزين أو تعديل معدات فعلية.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">HTML / JavaScript · qa_focus_after_removal.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر التركيز بعد إزالة الصف">نسخ</button></div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="ar" dir="rtl"&gt;
+&lt;head&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+&lt;title&gt;QA focus after removal&lt;/title&gt;
+&lt;style&gt;
+  body { font: 1rem system-ui; margin: 12px; }
+  section { border: 1px solid #777; padding: 8px; margin-block: 12px; }
+  li { margin-block: 8px; }
+  button { min-width: 44px; min-height: 44px; font: inherit; }
+  :focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;p&gt;قائمة تدريب مؤقتة. لا حذف حقيقي؛ أعد تحميل الملف لاسترجاعها.&lt;/p&gt;
+&lt;main&gt;
+  &lt;section aria-labelledby="before" data-policy="none"&gt;
+    &lt;h2 id="before" tabindex="-1"&gt;قبل الإصلاح&lt;/h2&gt;
+    &lt;ul&gt;&lt;/ul&gt;
+    &lt;p role="status"&gt;لم يُزل أي عنصر.&lt;/p&gt;
+  &lt;/section&gt;
+  &lt;section aria-labelledby="after" data-policy="restore"&gt;
+    &lt;h2 id="after" tabindex="-1"&gt;بعد الإصلاح&lt;/h2&gt;
+    &lt;ul&gt;&lt;/ul&gt;
+    &lt;p role="status"&gt;لم يُزل أي عنصر.&lt;/p&gt;
+  &lt;/section&gt;
+&lt;/main&gt;
+&lt;script&gt;
+  for (const section of document.querySelectorAll("section")) {
+    const list = section.querySelector("ul");
+    const heading = section.querySelector("h2");
+    const status = section.querySelector('[role="status"]');
+    for (const id of ["CAM-01", "CAM-02", "CAM-03"]) {
+      const row = document.createElement("li");
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.id = id;
+      button.textContent = "إزالة " + id;
+      row.append(button);
+      list.append(row);
+      button.addEventListener("click", () =&gt; {
+        const neighbor = row.nextElementSibling ?? row.previousElementSibling;
+        const destination = neighbor?.querySelector("button") ?? heading;
+        row.remove();
+        status.textContent = "أزيل " + id + "؛ المتبقي " + list.children.length;
+        if (section.dataset.policy === "restore") {
+          destination.focus();
+        }
+      });
+    }
+  }
+&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm leading-7">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold">قارن مسار التركيز مع الصفوف الباقية</summary>
+      <ul class="list-disc ps-5 space-y-2">
+        <li>ابدأ في نسخة «قبل» من CAM-02. بعد الإزالة يبقى CAM-01 وCAM-03؛ في Chromium التركيز على body، رغم أن الصف الصحيح أزيل.</li>
+        <li>في نسخة «بعد» أزل CAM-02؛ يبقى CAM-01 وCAM-03 بالترتيب ويركّز CAM-03.</li>
+        <li>أزل CAM-03 بواسطة Space؛ يبقى CAM-01 ويركّز CAM-01. هذه حالة إزالة آخر صف مع بقاء صف سابق.</li>
+        <li>أزل CAM-01؛ القائمة فارغة والتركيز على عنوان «بعد الإصلاح»، مع مؤشر مرئي ورسالة المتبقي 0. في تجربة جديدة أزل CAM-01 أولًا وتحقق أن الوجهة CAM-02.</li>
+      </ul>
+      <p class="mt-2">التحقق من عدد الصفوف وحده لا يكفي. اقرأ المعرفات بالترتيب، ومعرف العنصر المركّز، ونص الحالة؛ تأكد أن التركيز لم ينتقل لزر في المجموعة الأخرى. هذه توقعات لبيانات التدريب، سجّل ما شاهدته في متصفحك.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/FINAL_QA_REPORT.md</code></bdi> وثّق البداية والفعل والصفوف المتبقية والوجهة الفعلية للتركيز وإصدار المتصفح. عند الحفظ غير الفوري في مشروعك اختبر الرفض أيضًا ولا تزل الصف قبل تأكيد القرار المناسب؛ لم نختبر ذلك هنا. فحص DOM محلي، لا يثبت قارئ شاشة محددًا أو الامتثال الكامل لـ WCAG أو حذفًا في الخادم. <a href="https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/" class="underline">مرجع WAI لإدارة استمرار التركيز</a>.</p>
+    <!-- reader-example-return:qa-focus-after-removal-proof -->
+  </section>
+
   <div class="content-block mt-8">
     <h3>5. أعد اختبار التكامل على بيانات حقيقية للمشروع</h3>
     <p>نفّذ الرحلات الأساسية من الواجهة إلى API ثم قاعدة البيانات، بما فيها تسجيل الدخول والصلاحيات والنجاح والرفض وحالات الخطأ وإعادة المحاولة. تحقق من أن الحفظ والاسترجاع يعكسان الحالة الصحيحة ولا يعتمد المسار على بيانات تمثيلية فقط. إذا كانت البيئة المتكاملة غير متاحة، سجّل حالات التكامل Not Run بدل استنتاج نجاحها من اختبار الواجهة وحده.</p>
@@ -287,7 +1506,7 @@ export const t16Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist'],
     diagramCount: 0,
     promptCount: 0,
-    codeSnippetCount: 1,
+    codeSnippetCount: 9,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic47DatabasePerformanceHtml),
     htmlContent: topic47DatabasePerformanceHtml,
@@ -331,7 +1550,7 @@ export const t16Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist'],
     diagramCount: 0,
     promptCount: 0,
-    codeSnippetCount: 1,
+    codeSnippetCount: 7,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic48RedisHtml),
     htmlContent: topic48RedisHtml,
@@ -344,7 +1563,7 @@ export const t16Entries: TopicItem[] = [
       '1. راجع متطلبات الأداء والقياسات، وحدد إن كانت هناك قراءة متكررة مكلفة أو مهمة طويلة لا يلزم انتظارها.',
       '2. إذا لم تثبت الحاجة، سجّل القرار Not needed وسبب التجاوز ومؤشرًا يستدعي المراجعة لاحقًا.',
       '3. إذا ثبتت الحاجة، اختر cache-aside أو وسيط مهام مناسبًا لمتطلب محدد، وحدد مصدر الحقيقة وحدود الفشل.',
-      '4. عرّف TTL والإبطال ونطاق مفاتيح المستخدم أو المستأجر، أو سياسة حالة المهمة وإعادة المحاولة ومنع التكرار.',
+      '4. عرّف TTL والإبطال ونطاق مفاتيح المستخدم أو المستأجر وعوامل الرد مثل الفلتر، أو سياسة حالة المهمة وإعادة المحاولة ومنع التكرار.',
       '5. اختبر الحالة مع Redis وبدونه بما فيها انقطاع Redis أو إعادة تشغيله، وقارن النتيجة بخط الأساس.',
       '6. وثق القرار والاختبار والنتيجة في docs/REDIS_DECISION.md.'
     ],
@@ -354,7 +1573,7 @@ export const t16Entries: TopicItem[] = [
       'يرتبط الاختيار بمتطلب أو قياس ملموس، لا بالانتشار أو التفضيل الشخصي.',
       'لدى مسار التجاوز مبرر واضح وخطوة أو حد لإعادة النظر.',
       'المخبأ غير مرجعي وتوجد سياسة صلاحية وإبطال واتساق ومصدر حقيقة.',
-      'المفاتيح لا تكشف بيانات مستخدم أو مستأجر آخر عند وجود عزل بيانات.',
+      'المفاتيح تفصل الردود التي تختلف بالفلاتر والصفحات، ولا تكشف بيانات مستخدم أو مستأجر آخر عند وجود عزل بيانات.',
       'تحدد المهام الخلفية التكرار والفشل وإعادة المحاولة ومعنى الإقرار للمستخدم.',
       'سُجلت نتيجة الاختبار قبل الاعتماد أو تم توثيق سبب Not Run.'
     ],
@@ -375,7 +1594,7 @@ export const t16Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist'],
     diagramCount: 0,
     promptCount: 0,
-    codeSnippetCount: 1,
+    codeSnippetCount: 3,
     checklistCount: 7,
     readingTimeMinutes: calculateReadingTime(topic49QaHtml),
     htmlContent: topic49QaHtml,

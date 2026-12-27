@@ -392,3 +392,58 @@ test('repeated reloads do not duplicate or contradict awards', () => {
   assert.deepEqual(reload2.events.map((e) => e.awardId), firstPass.events.map((e) => e.awardId));
   assert.ok(reload2.rules.every((r) => r.state === 'awarded'));
 });
+
+test('export keeps an existing pending award unconfirmed without writing or mutating the live store', () => {
+  const backing = memoryStorage();
+  let blocked = true;
+  const writes: string[] = [];
+  const store = createBadgeAwardStore(() => ({
+    getItem: backing.getItem,
+    setItem(key, value) {
+      if (blocked) throw Error('Synthetic quota failure');
+      writes.push(key);
+      backing.setItem(key, value);
+    },
+  }), () => new Date(stamp));
+  const eligible = evidence([attempt('a', false), attempt('b', false)]);
+  const pending = store.refresh(policy(), eligible);
+  assert.equal(pending.storageStatus, 'write-error');
+  blocked = false;
+  const exported = store.readForExport(policy(), eligible);
+  assert.equal(exported.storageStatus, 'write-error');
+  assert.deepEqual(exported.events, pending.events);
+  assert.equal(exported.rules[0].state, 'unconfirmed');
+  assert.equal(exported.rules[0].activeAward, undefined);
+  assert.equal(backing.getItem(BADGE_AWARDS_STORAGE_KEY), null);
+  assert.deepEqual(writes, []);
+  assert.equal(store.getSnapshot(), pending);
+  assert.equal(store.refresh(policy(), eligible).storageStatus, 'available');
+  assert.deepEqual(writes, [BADGE_AWARDS_STORAGE_KEY]);
+});
+
+test('new evidence cannot generate or revoke a badge event during read-only export', () => {
+  const backing = memoryStorage();
+  const writes: string[] = [];
+  const store = createBadgeAwardStore(() => ({
+    getItem: backing.getItem,
+    setItem(key, value) { writes.push(key); backing.setItem(key, value); },
+  }), () => new Date(stamp));
+  const empty = store.refresh(policy(), evidence([]));
+  const eligible = evidence([attempt('a', false), attempt('b', false)]);
+  const exportWithoutAward = store.readForExport(policy(), eligible);
+  assert.equal(exportWithoutAward.storageStatus, 'available');
+  assert.deepEqual(exportWithoutAward.events, []);
+  assert.equal(exportWithoutAward.rules[0].state, 'unconfirmed');
+  assert.equal(store.getSnapshot(), empty);
+  assert.deepEqual(writes, []);
+  const awarded = store.refresh(policy(), eligible);
+  assert.equal(awarded.events.length, 1);
+  const stored = backing.getItem(BADGE_AWARDS_STORAGE_KEY);
+  writes.length = 0;
+  const exportBeforeRevocation = store.readForExport(policy(), evidence([]));
+  assert.equal(exportBeforeRevocation.rules[0].state, 'unconfirmed');
+  assert.deepEqual(exportBeforeRevocation.events, awarded.events);
+  assert.equal(backing.getItem(BADGE_AWARDS_STORAGE_KEY), stored);
+  assert.deepEqual(writes, []);
+  assert.equal(store.refresh(policy(), evidence([])).events[0].status, 'revoked');
+});

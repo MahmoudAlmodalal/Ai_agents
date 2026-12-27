@@ -1,0 +1,119 @@
+import { authoredLabDataUrl } from './authoredLabFileSource';
+
+export { PRODUCTION_DRAFT_LAB_FILENAME, PRODUCTION_DRAFT_LAB_ID, PRODUCTION_DRAFT_LAB_RESOURCE } from './productionSupplement';
+
+// Hand-reviewed synthetic source facts, not a language-model response or NLP parser.
+export const PRODUCTION_DRAFT_LAB_SOURCE = `# Training only: no model, API, real documents, database or writes.
+import json
+from datetime import date
+
+# Facts manually reviewed from three fictional notes, independently
+# of the proposed drafts. Proposed IDs do not decide which note to read.
+# NOTE-01: Submit report on June 15; prepare slides (no due date).
+# NOTE-02: Slides may be due June 16 OR June 17; not decided.
+# NOTE-03: Source could not be read (unknown, not "no date").
+FACTS = {
+    ("NOTE-01", "report"): ("confirmed", "2027-06-15"),
+    ("NOTE-01", "slides"): ("unspecified", None),
+    ("NOTE-02", "slides"): ("ambiguous", None),
+    ("NOTE-03", "slides"): ("unreadable", None),
+}
+
+
+def valid_date(value):
+    if value is None:
+        return True
+    if not isinstance(value, str):
+        return False
+    try:
+        return date.fromisoformat(value).isoformat() == value
+    except ValueError:
+        return False
+
+
+def evaluate(raw, source_id, task_id):
+    try:
+        draft = json.loads(raw)
+    except json.JSONDecodeError:
+        return ("FAIL", "NOT_RUN", "NOT_RUN")
+    if (not isinstance(draft, dict)
+            or set(draft) != {"sourceId", "taskId", "dueDate"}
+            or not isinstance(draft["sourceId"], str)
+            or not isinstance(draft["taskId"], str)
+            or not valid_date(draft["dueDate"])):
+        return ("PASS", "FAIL", "NOT_RUN")
+
+    if (draft["sourceId"], draft["taskId"]) != (source_id, task_id):
+        return ("PASS", "PASS", "WRONG_REFERENCE")
+    state, reviewed_date = FACTS[(source_id, task_id)]
+    proposed = draft["dueDate"]
+    if state == "unreadable":
+        return ("PASS", "PASS", "UNKNOWN_SOURCE")
+    if state == "ambiguous":
+        return ("PASS", "PASS", "UNRESOLVED" if proposed is None
+                else "UNSUPPORTED_CHOICE")
+    if state == "unspecified":
+        return ("PASS", "PASS", "UNSPECIFIED" if proposed is None
+                else "UNSUPPORTED_DATE")
+    if proposed is None:
+        return ("PASS", "PASS", "MISSING_CONFIRMED_DATE")
+    return ("PASS", "PASS", "SUPPORTED" if proposed == reviewed_date
+            else "UNSUPPORTED_DATE")
+
+
+def proposal(source, task, due):
+    return json.dumps({"sourceId": source, "taskId": task, "dueDate": due})
+
+
+cases = [
+    ("invalid JSON", "{", "NOTE-01", "slides",
+     ("FAIL", "NOT_RUN", "NOT_RUN")),
+    ("missing date key", '{"sourceId":"NOTE-01","taskId":"slides"}',
+     "NOTE-01", "slides", ("PASS", "FAIL", "NOT_RUN")),
+    ("text null", proposal("NOTE-01", "slides", "null"),
+     "NOTE-01", "slides", ("PASS", "FAIL", "NOT_RUN")),
+    ("impossible date", proposal("NOTE-01", "slides", "2027-04-31"),
+     "NOTE-01", "slides", ("PASS", "FAIL", "NOT_RUN")),
+    ("other task date", proposal("NOTE-01", "slides", "2027-06-15"),
+     "NOTE-01", "slides", ("PASS", "PASS", "UNSUPPORTED_DATE")),
+    ("wrong reference", proposal("NOTE-01", "report", "2027-06-15"),
+     "NOTE-01", "slides", ("PASS", "PASS", "WRONG_REFERENCE")),
+    ("no date stated", proposal("NOTE-01", "slides", None),
+     "NOTE-01", "slides", ("PASS", "PASS", "UNSPECIFIED")),
+    ("ambiguous choice", proposal("NOTE-02", "slides", "2027-06-17"),
+     "NOTE-02", "slides", ("PASS", "PASS", "UNSUPPORTED_CHOICE")),
+    ("ambiguous left blank", proposal("NOTE-02", "slides", None),
+     "NOTE-02", "slides", ("PASS", "PASS", "UNRESOLVED")),
+    ("source unreadable", proposal("NOTE-03", "slides", None),
+     "NOTE-03", "slides", ("PASS", "PASS", "UNKNOWN_SOURCE")),
+    ("confirmed omitted", proposal("NOTE-01", "report", None),
+     "NOTE-01", "report", ("PASS", "PASS", "MISSING_CONFIRMED_DATE")),
+    ("confirmed matches", proposal("NOTE-01", "report", "2027-06-15"),
+     "NOTE-01", "report", ("PASS", "PASS", "SUPPORTED")),
+]
+
+for label, raw, source, task, expected in cases:
+    actual = evaluate(raw, source, task)
+    if actual != expected:
+        raise AssertionError(f"{label}: {actual} != {expected}")
+    syntax, contract, evidence = actual
+    print(f"{label}: JSON={syntax}; contract={contract}; evidence={evidence}")
+
+print("REVIEW ONLY: 12 fixture checks; no model run or save performed")
+`;
+
+export const PRODUCTION_DRAFT_LAB_OUTPUT = `invalid JSON: JSON=FAIL; contract=NOT_RUN; evidence=NOT_RUN
+missing date key: JSON=PASS; contract=FAIL; evidence=NOT_RUN
+text null: JSON=PASS; contract=FAIL; evidence=NOT_RUN
+impossible date: JSON=PASS; contract=FAIL; evidence=NOT_RUN
+other task date: JSON=PASS; contract=PASS; evidence=UNSUPPORTED_DATE
+wrong reference: JSON=PASS; contract=PASS; evidence=WRONG_REFERENCE
+no date stated: JSON=PASS; contract=PASS; evidence=UNSPECIFIED
+ambiguous choice: JSON=PASS; contract=PASS; evidence=UNSUPPORTED_CHOICE
+ambiguous left blank: JSON=PASS; contract=PASS; evidence=UNRESOLVED
+source unreadable: JSON=PASS; contract=PASS; evidence=UNKNOWN_SOURCE
+confirmed omitted: JSON=PASS; contract=PASS; evidence=MISSING_CONFIRMED_DATE
+confirmed matches: JSON=PASS; contract=PASS; evidence=SUPPORTED
+REVIEW ONLY: 12 fixture checks; no model run or save performed`;
+
+export const PRODUCTION_DRAFT_LAB_URL = authoredLabDataUrl(PRODUCTION_DRAFT_LAB_SOURCE);

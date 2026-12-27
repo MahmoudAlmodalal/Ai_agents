@@ -1,0 +1,45 @@
+import type { OnlineTrainingListing } from './onlineTrainingFiles';
+import type { ExampleDirectoryEntry } from './exampleDirectory';
+import { isExampleCodeReference, isPartialExampleCodeReference, matchesIndexedExampleCodeName } from './exampleCodeFilename';
+import { normalizePastedFilename, normalizeTechnicalSearch } from '@/src/utils/searchUtils';
+
+export function searchTrainingFiles(query:string,entries:readonly OnlineTrainingListing[]){
+  if(!query.trim())return { mode:'idle' as const, files:[] };
+  const name=normalizePastedFilename(query);
+  if(name){
+    const paths=entries.filter(file=>file.path.toLowerCase()===name);
+    if(paths.length)return {mode:'exact-path' as const,files:paths};
+    const filenames=entries.filter(file=>file.filename.toLowerCase()===name);
+    if(filenames.length)return {mode:'exact-name' as const,files:filenames};
+  }
+  // Don't treat a path or URL as a filename merely because the last
+  // component matches. Only the complete published archive path is accepted.
+  if(/[\\/:]/.test(query))return {mode:'none' as const,files:[]};
+  const parts=normalizeTechnicalSearch(name??query);
+  if(!parts)return {mode:'none' as const,files:[]};
+  const files=entries.filter(file=>normalizeTechnicalSearch(file.filename).includes(parts))
+    .sort((a,b)=>a.filename.localeCompare(b.filename,'en')||a.path.localeCompare(b.path,'en'));
+  return {mode:files.length?'partial' as const:'none' as const,files};
+}
+
+// Public code-header references only, separate from downloadable files.
+export type TrainingCodeReference={key:string;filename:string;number:string;label:string;href:string};
+export function trainingCodeReferences(examples:readonly ExampleDirectoryEntry[],files:readonly OnlineTrainingListing[]):TrainingCodeReference[]{
+  const downloads=new Set(files.map(file=>file.filename.toLowerCase()));
+  const references=new Map<string,TrainingCodeReference>();
+  for(const example of examples){
+    for(const filename of example.codeFilenames){
+      if(downloads.has(filename.toLowerCase()))continue;
+      const key='code:'+filename+':'+example.slug+'#'+example.anchor;
+      references.set(key,{key,filename,number:example.number,label:example.label,href:'/learn/'+example.slug+'#'+example.anchor});
+    }
+  }
+  return [...references.values()];
+}
+export function findTrainingCodeReferences(query:string,entries:readonly TrainingCodeReference[]){
+  const name=normalizePastedFilename(query);
+  // Same actual-header matching as the example finder. An arbitrary
+  // pasted path, wrong full extension or fuzzy prose must not invent a result.
+  if(!name||(!isExampleCodeReference(name)&&!isPartialExampleCodeReference(name)))return [];
+  return entries.filter(entry=>matchesIndexedExampleCodeName(entry.filename,name));
+}

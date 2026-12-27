@@ -31,7 +31,7 @@ const INITIAL_TASKS: Task[] = [
   { id: '3', title: 'إضافة تصفية المهام وتأثيرات الإنجاز الحركية', priority: 'normal', priorityLabel: 'عادي', done: false },
 ];
 
-const CODE_SNIPPET = `// src/hooks/useTasks.ts
+export const CODE_SNIPPET = `// src/hooks/useTasks.ts
 import { useState } from 'react';
 
 export interface Task {
@@ -45,7 +45,6 @@ export function useTasks(initialTasks: Task[]) {
   const [tasks, setTasks] = useState(initialTasks);
 
   const toggleTask = (id: string) => {
-    setTasksReset(false);
     setTasks((prev) =>
       prev.map((task) => (task.id === id ? { ...task, done: !task.done } : task))
     );
@@ -109,6 +108,7 @@ export function InteractiveWorkflowExample({ className = '' }: InteractiveWorkfl
   }
 
   const toggleTask = (id: string) => {
+    setTasksReset(false);
     setTasks((prev) =>
       prev.map((t) => (t.id === id ? { ...t, done: !t.done } : t))
     );
@@ -152,9 +152,9 @@ export function InteractiveWorkflowExample({ className = '' }: InteractiveWorkfl
         </div>
       </div>
 
-      <noscript>
-        <section aria-labelledby="workflow-reading-mode" className="mt-5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
-          <h3 id="workflow-reading-mode" className="text-base font-black">تابع المثال بدون JavaScript</h3>
+      <details className="mt-5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-4">
+        <summary id="workflow-reading-mode" className={`min-h-[44px] cursor-pointer rounded-md py-2 text-base font-black ${focusRing}`}>اقرأ المثال من غير ما تشغّل المحاكاة</summary>
+        <section aria-labelledby="workflow-reading-mode" className="pb-4">
           <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">تبديل المهام داخل المعاينة يحتاج JavaScript. تقدَر تقرأ المثال وتفتح دروس المراحل، والكود أدناه للنسخ اليدوي فقط.</p>
           <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
             {[
@@ -164,20 +164,33 @@ export function InteractiveWorkflowExample({ className = '' }: InteractiveWorkfl
             ].map(([href, label]) => <li key={href}><Link href={href}
               className={`inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline ${focusRing}`}>{label}</Link></li>)}
           </ul>
-          <label htmlFor="workflow-plain-code" className="mt-2 block text-sm font-bold">كود تبديل الحالة للنسخ اليدوي</label>
-          <textarea id="workflow-plain-code" dir="ltr" rows={8} readOnly defaultValue={CODE_SNIPPET}
-            className={`mt-2 block w-full resize-y rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 text-left font-mono text-xs leading-6 ${focusRing}`} />
+          <p id="workflow-plain-code-label" className="mt-2 text-sm font-bold">كود تبديل الحالة للنسخ اليدوي</p>
+          <pre dir="ltr" tabIndex={0} aria-labelledby="workflow-plain-code-label"
+            className={`mt-2 max-h-56 max-w-full select-all overflow-auto rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 text-left font-mono text-xs leading-6 ${focusRing}`}><code>{CODE_SNIPPET}</code></pre>
+          <a href={`data:text/plain;charset=utf-8,${encodeURIComponent(CODE_SNIPPET)}`} download="useTasks.ts"
+            className={`mt-2 inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline ${focusRing}`}>نزّل ملف المثال <bdi dir="ltr" className="ms-1">useTasks.ts</bdi></a>
         </section>
-      </noscript>
+      </details>
+      {!ready && <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">إذا أدوات المحاكاة مش جاهزة، الشرح والكود متاحين من خيار القراءة أعلاه.</p>}
 
+      {ready && <p id="workflow-tab-keys" className="mt-4 text-xs leading-6 text-[var(--text-muted)]">
+        بالكيبورد: {wide ? 'سهم لليسار ينقلك للخطوة التالية، ولليمين يرجّعك للسابقة.' : 'سهم لتحت ينقلك للخطوة التالية، ولفوق يرجّعك للسابقة.'}
+        {' '}الأسهم ما بتفتح الخطوة؛ اضغط <kbd dir="ltr">Enter</kbd> أو المسافة لفتحها. عند الرجوع للشريط بالكيبورد بترجع للخطوة المفتوحة.
+      </p>}
       <div role="tablist" aria-label="خطوات تحويل الفكرة إلى مشروع" aria-orientation={wide ? 'horizontal' : 'vertical'}
-        className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+        aria-describedby={ready ? 'workflow-tab-keys' : undefined}
+        onBlur={event => {
+          // Manual activation: arrows may focus an unopened tab. Once focus
+          // leaves the group, the selected tab is the next keyboard entry.
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setTabStop(activeStep);
+        }}
+        className={`${ready ? 'mt-2' : 'mt-5'} grid grid-cols-1 gap-2.5 sm:grid-cols-3`}>
         {steps.map(({ id, title, caption, icon: Icon, selected, badge }) => (
           <button type="button" role="tab" key={id} id={`step-tab-${id}`}
             ref={(element) => { tabs.current[id] = element; }}
             aria-selected={activeStep === id} aria-controls={`step-panel-${id}`}
             tabIndex={tabStop === id ? 0 : -1} disabled={!ready}
-            onClick={() => chooseStep(id)} onKeyDown={(event) => moveTab(event, id)}
+            onFocus={() => setTabStop(id)} onClick={() => chooseStep(id)} onKeyDown={(event) => moveTab(event, id)}
             className={`flex min-h-[44px] min-w-0 items-center gap-3 rounded-xl border p-3 text-start transition-all disabled:opacity-60 ${focusRing} ${
               activeStep === id ? selected : 'border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-[var(--text-muted)] hover:bg-[var(--bg-surface)]'
             }`}>
@@ -263,15 +276,15 @@ export function InteractiveWorkflowExample({ className = '' }: InteractiveWorkfl
                 <div className="flex flex-wrap items-center gap-2">
                   <Link
                     href="/learn/discovery-grill-me"
-                    className="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400 hover:underline font-semibold"
+                    className={`inline-flex min-h-[44px] min-w-[44px] max-w-full items-center gap-1 rounded-md px-1 text-blue-600 dark:text-blue-400 hover:underline font-semibold ${focusRing}`}
                   >
                     <span>موضوع 02: استجواب الفكرة (Grill Me)</span>
                     <ExternalLink className="w-3 h-3" aria-hidden="true" />
                   </Link>
-                  <span className="text-[var(--text-muted)]">•</span>
+
                   <Link
                     href="/learn/prd-specification"
-                    className="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400 hover:underline font-semibold"
+                    className={`inline-flex min-h-[44px] min-w-[44px] max-w-full items-center gap-1 rounded-md px-1 text-blue-600 dark:text-blue-400 hover:underline font-semibold ${focusRing}`}
                   >
                     <span>موضوع 03: وثيقة متطلبات المنتج (PRD)</span>
                     <ExternalLink className="w-3 h-3" aria-hidden="true" />
@@ -362,15 +375,15 @@ export function InteractiveWorkflowExample({ className = '' }: InteractiveWorkfl
                 <div className="flex flex-wrap items-center gap-2">
                   <Link
                     href="/learn/stitch-reference-screen"
-                    className="inline-flex items-center gap-1 text-purple-600 dark:text-purple-400 hover:underline font-semibold"
+                    className={`inline-flex min-h-[44px] min-w-[44px] max-w-full items-center gap-1 rounded-md px-1 text-purple-600 dark:text-purple-400 hover:underline font-semibold ${focusRing}`}
                   >
                     <span>موضوع 21: الشاشة المرجعية في Stitch</span>
                     <ExternalLink className="w-3 h-3" aria-hidden="true" />
                   </Link>
-                  <span className="text-[var(--text-muted)]">•</span>
+
                   <Link
                     href="/learn/design-system-rules"
-                    className="inline-flex items-center gap-1 text-purple-600 dark:text-purple-400 hover:underline font-semibold"
+                    className={`inline-flex min-h-[44px] min-w-[44px] max-w-full items-center gap-1 rounded-md px-1 text-purple-600 dark:text-purple-400 hover:underline font-semibold ${focusRing}`}
                   >
                     <span>موضوع 22: قواعد نظام التصميم</span>
                     <ExternalLink className="w-3 h-3" aria-hidden="true" />
@@ -435,15 +448,15 @@ export function InteractiveWorkflowExample({ className = '' }: InteractiveWorkfl
               <div className="flex flex-wrap items-center gap-2">
                 <Link
                   href="/learn/react-components-state"
-                  className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 hover:underline font-semibold"
+                  className={`inline-flex min-h-[44px] min-w-[44px] max-w-full items-center gap-1 rounded-md px-1 text-emerald-600 dark:text-emerald-400 hover:underline font-semibold ${focusRing}`}
                 >
                   <span>موضوع 31: React المكونات والحالة</span>
                   <ExternalLink className="w-3 h-3" aria-hidden="true" />
                 </Link>
-                <span className="text-[var(--text-muted)]">•</span>
+
                 <Link
                   href="/learn/nextjs-app-router"
-                  className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 hover:underline font-semibold"
+                  className={`inline-flex min-h-[44px] min-w-[44px] max-w-full items-center gap-1 rounded-md px-1 text-emerald-600 dark:text-emerald-400 hover:underline font-semibold ${focusRing}`}
                 >
                   <span>موضوع 33: Next.js App Router</span>
                   <ExternalLink className="w-3 h-3" aria-hidden="true" />

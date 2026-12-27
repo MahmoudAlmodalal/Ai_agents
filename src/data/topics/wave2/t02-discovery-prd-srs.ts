@@ -112,6 +112,167 @@ Start with the first question only.</code></pre>
     <p><strong>جرّبها بمشروعك:</strong> خذ جوابًا مثل «غالبًا» أو «ممكن». قبل ما تحوّله إلى قاعدة، اسأل سؤالًا واحدًا يحدد المعلومات الناقصة أو الشخص اللي يقدر يحسمها.</p>
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="discovery-decision-local-lab">
+    <h4 id="discovery-decision-local-lab" class="text-lg font-black">مختبر محلي: متى يصير الجواب قاعدة معتمدة؟</h4>
+    <p class="mt-2 leading-7">مثال مستقل عن BorrowHub: نظام تدريبي لحجز قاعة. افترض أن صاحب النظام وافق على عرض جدول القاعات، وأن مدة الحجز لسه سؤال مفتوح. حين يقترح المحاور 30 دقيقة، لا يصبح الرقم قاعدة. بعد موافقة صريحة يمكن ربطه بمتطلب، وإذا اقترح لاحقًا 45 دقيقة يبقى القرار السابق إلى أن يُعتمد تغيير محدد.</p>
+    <p class="mt-2 leading-7">انسخ الكود إلى ملف جديد <bdi dir="ltr"><code>decision_review_lab.py</code></bdi> في مجلد تدريبي، وشغّل <bdi dir="ltr"><code>python decision_review_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). القيم كلها سجلات اصطناعية مع تصنيف ومعرّف ومصدر مفترض؛ البرنامج لا يفهم المحادثة ولا يتحقق من هوية أحد، ولا يوصل لوكيل أو يقرأ أو يعدّل ملفات مشروعك.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · decision_review_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر مراجعة القرارات">نسخ</button></div>
+      <pre class="code-content"><code># Fictional, manually classified interview records only.
+def record(id, question, value, status, role=None,
+           source=None, replaces=None):
+    return {"id": id, "question": question, "value": value,
+            "status": status, "role": role, "source": source,
+            "replaces": replaces}
+
+def current(records, question):
+    # The real reviewer must verify the source and authority.
+    approved = [row for row in records
+                if row["question"] == question
+                and row["status"] == "confirmed"
+                and row["role"] == "owner" and row["source"]]
+    known_ids = {row["id"] for row in approved}
+    replaced = {row["replaces"] for row in approved
+                if row["replaces"] in known_ids
+                and row["replaces"] != row["id"]}
+    active = [row for row in approved if row["id"] not in replaced]
+    if len(active) == 1:
+        row = active[0]
+        return "confirmed:" + row["id"] + "=" + str(row["value"])
+    if approved:
+        return "needs-review"
+    return "open"
+
+display = record("DEC-01", "display", "schedule", "confirmed",
+                 "owner", "turn-1")
+proposal = record("P-01", "duration", 30, "proposed", "agent")
+first = record("DEC-02", "duration", 30, "confirmed",
+               "owner", "turn-3")
+later = record("P-02", "duration", 45, "proposed", "agent",
+               replaces="DEC-02")
+new = record("DEC-03", "duration", 45, "confirmed",
+             "owner", "turn-5", replaces="DEC-02")
+
+cases = [
+    ("No answer", [], "open"),
+    ("Proposal", [proposal], "open"),
+    ("Missing source", [{**first, "source": None}], "open"),
+    ("Wrong role", [{**first, "role": "agent"}], "open"),
+    ("Approved", [first], "confirmed:DEC-02=30"),
+    ("Later proposal", [first, later], "confirmed:DEC-02=30"),
+    ("Explicit replacement", [first, new], "confirmed:DEC-03=45"),
+    ("Conflicting approvals", [first, {**new, "replaces": None}],
+     "needs-review"),
+]
+for name, entries, expected in cases:
+    records = [display, *entries]
+    assert current(records, "display") == "confirmed:DEC-01=schedule"
+    duration = current(records, "duration")
+    assert duration == expected
+    # Allow drafting requirements only; implementation not run.
+    duration_plan = "draft" if duration.startswith("confirmed:") else "hold"
+    print(name, duration, "display=draft",
+          "duration=" + duration_plan, "product-test=not-run")</code></pre>
+    </div>
+    <p class="mt-2 leading-7"><strong>توقّع قبل التشغيل:</strong> الحالات الأربع الأولى تترك المدة مفتوحة. الموافقة التدريبية الأولى تعطي 30؛ مجرد اقتراح لاحق لا يغيّرها. الاعتماد الصريح الذي يشير إلى القرار المستبدَل يعطي 45. قراران معتمدان متعارضان دون رابط استبدال يعطيان <bdi dir="ltr">needs-review</bdi>؛ لا تختَر آخر إجابة تلقائيًا. عرض الجدول المستقل يبقى ممكنًا لتوثيق متطلب مسودة، حتى لو كان متطلب المدة معلقًا.</p>
+    <p class="mt-2 leading-7">هذا نموذج مبسّط لقرار واحد لكل سؤال ومعرّفات فريدة واستبدال معلن؛ لا يعالج دورات الاستبدال أو صحة المصدر الحقيقية أو كل صلاحيات القرار. كلمة <bdi dir="ltr">draft</bdi> هنا تعني السماح بصياغة المسودة فقط، مش اعتماد PRD أو تنفيذ الميزة؛ كل الحالات تطبع <bdi dir="ltr">product-test=not-run</bdi>. إذا تعذّر التأكد من المصدر، سجّل العائق ولا تحوّله إلى موافقة. في مشروعك اربط المخرج الحقيقي بـ <bdi dir="ltr"><code>docs/DECISIONS_LOG.md</code></bdi>، واحتفظ بالقرار السابق مع مرجع استبداله، ثم راجع المخرجات المتأثرة قبل التنفيذ.</p>
+    <p class="mt-2"><a href="/templates#starter-decisions-log" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2">افتح مسودة سجل القرارات الفارغة</a></p>
+    <!-- reader-example-return:discovery-decision-local-lab -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="discovery-decision-chain-proof">
+    <h4 id="discovery-decision-chain-proof" class="text-lg font-black">مختبر سجل القرارات: هل آخر قرار صالح إذا سلسلة الاستبدال نفسها فيها مشكلة؟</h4>
+    <p class="mt-2 leading-7">نكمل مثال حجز القاعة المستقل عن BorrowHub. نفترض أنّ صاحب القرار غيّر مدة الحجز في محاضر تدريبية من 30 إلى 45 ثم 60. لا نحذف D1 أو D2. كل قرار معتمد جديد يشير إلى القرار السابق الذي يستبدله. ما زال علينا مراجعة صحة المصدر وسلطة صاحب القرار يدويًا؛ الكود لا يعرفها بنفسه.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>سلسلة صحيحة</strong><p dir="ltr" class="font-mono text-left [overflow-wrap:anywhere]">D3 (60) → D2 (45) → D1 (30)</p><p>الأسهم تشير إلى القرار المستبدَل. D3 هو الوحيد الذي لم يُستبدَل.</p></div>
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>سلسلة غير صالحة</strong><p dir="ltr" class="font-mono text-left [overflow-wrap:anywhere]">D1 ↔ D2 · D3 (60)</p><p>D3 يبدو نشطًا، لكن وجود حلقة منفصلة يعني أن تاريخ السؤال بحاجة لمراجعة. لا نختاره تلقائيًا.</p></div>
+    </div>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> ماذا لو كان القرار السابق غير موجود، أو يشير إلى قرار سؤال آخر، أو كان مجرد اقتراح؟ ما الذي يجب أن يتوقف قبل صياغة PRD؟ وهل يظل عرض جدول القاعات المستقل قابلاً لصياغة مسودته؟</p>
+    <p class="mt-2 leading-7">انسخ الكود في ملف تدريب مستقل <bdi dir="ltr"><code>decision_chain_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python decision_chain_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). كلها مدخلات مصطنعة ومصنفة مسبقًا، لا ملفات مشروع أو محادثات حقيقية أو وكيل.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · decision_chain_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر سلسلة استبدال القرارات">نسخ</button></div>
+      <pre class="code-content"><code>from collections import Counter
+
+def record(id, value, replaces=None, question="duration",
+           status="confirmed", role="owner", source="synthetic-turn"):
+    return dict(id=id, value=value, replaces=replaces, question=question,
+                status=status, role=role, source=source)
+
+def resolve(records, question):
+    # Manually reviewed classification in this fictional fixture.
+    approved = [r for r in records if r["question"] == question
+                and r["status"] == "confirmed"
+                and r["role"] == "owner" and r["source"]]
+    if not approved:
+        return "open"
+
+    counts = Counter(r["id"] for r in records)
+    if any(counts[r["id"]] != 1 for r in approved):
+        return "hold:duplicate-id"
+    index = {r["id"]: r for r in approved}
+    for row in approved:
+        prev = row["replaces"]
+        if prev is not None and prev not in index:
+            return "hold:invalid-reference"
+
+    # Review every chain, not just the one with an apparent active tip.
+    for start in index:
+        seen = set()
+        cursor = start
+        while cursor is not None:
+            if cursor in seen:
+                return "hold:cycle"
+            seen.add(cursor)
+            cursor = index[cursor]["replaces"]
+
+    replaced = {r["replaces"] for r in approved if r["replaces"] is not None}
+    active = [r for r in approved if r["id"] not in replaced]
+    if len(active) != 1:
+        return "hold:multiple-active"
+    return "draft:" + active[0]["id"] + "=" + str(active[0]["value"])
+
+display = record("DISPLAY", "schedule", question="display")
+a = record("D1", 30)
+b = record("D2", 45, replaces="D1")
+c = record("D3", 60, replaces="D2")
+proposal = record("P1", 90, replaces="D3", status="proposed", role="agent")
+cases = [
+    ("empty", [], "open"),
+    ("valid unordered chain", [c, a, b], "draft:D3=60"),
+    ("late proposal", [c, a, proposal, b], "draft:D3=60"),
+    ("missing predecessor", [b], "hold:invalid-reference"),
+    ("other question", [record("D4", 60, replaces="DISPLAY")],
+     "hold:invalid-reference"),
+    ("unapproved predecessor", [proposal, record("D4", 90, replaces="P1")],
+     "hold:invalid-reference"),
+    ("duplicate id", [a, record("D1", 60)], "hold:duplicate-id"),
+    ("self reference", [record("D1", 30, replaces="D1")], "hold:cycle"),
+    ("cycle plus apparent active", [record("D1", 30, replaces="D2"), b,
+                                  record("D3", 60)], "hold:cycle"),
+    ("fork", [a, b, record("D3", 60, replaces="D1")], "hold:multiple-active"),
+]
+for label, rows, expected in cases:
+    all_rows = [display, *rows]
+    result = resolve(all_rows, "duration")
+    assert result == expected, (label, result, expected)
+    assert resolve(all_rows, "display") == "draft:DISPLAY=schedule"
+    print(label + ":", result, "display=draft", "product-test=not-run")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف قرار كل حالة</summary>
+      <ul class="mt-3 grid gap-2 text-sm leading-7 list-none">
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>السلسلة الصحيحة:</strong> تقبل D3=60 لصياغة مسودة فقط، حتى لو جاءت السجلات بترتيب مختلف. اقتراح أحدث لا يستبدل قرارًا مؤكدًا.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>مرجع غير صالح:</strong> D2 بلا D1، أو مرجع إلى سؤال مختلف أو اقتراح غير معتمد، كلها تستدعي المراجعة. لا نفترض أن السجل الناقص كان قرارًا صحيحًا.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>معرّف مكرر أو حلقة:</strong> لا نختار القيد الأخير، ولا نعتمد طرفًا نشطًا ظاهريًا قبل حل تاريخ الاستبدال. حتى الحلقة المنفصلة تمنع مسودة هذا السؤال.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>فرعان معتمدان بلا حسم:</strong> D2 وD3 يشيران إلى D1 دون أن يستبدل أحدهما الآخر؛ نسجل سؤالًا مفتوحًا لصاحب القرار، ولا نخمن الاختيار.</li>
+      </ul>
+      <p class="mt-3 leading-7">في كل الحالات، المتطلب المستقل المتعلق بعرض الجدول يبقى مسودة ممكنة. هذا لا يعني أن المدة اعتُمدت أو أن PRD ككل جاهز أو أن اختبارًا للمنتج نُفذ. نتيجة <bdi dir="ltr"><code>hold:...</code></bdi> سبب للمراجعة البشرية، وليست تعديلًا تلقائيًا للسجل.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>جرّب في مشروعك:</strong> راجع معرّفات <bdi dir="ltr"><code>docs/DECISIONS_LOG.md</code></bdi> ومصدر كل استبدال، وسجّل القرار غير المحسوم والمتطلبات التي تعتمد عليه دون حذف التاريخ. احتفظ بالأسئلة المستقلة التي يمكن صياغتها. هذا فحص بنيوي لعينة أحادية السؤال لا يتحقق من صحة المصدر أو صلاحية الشخص الحقيقية أو اكتمال جميع القرارات؛ إذا لم تُجرِ الفحص سجّل «لم يُنفّذ».</p>
+    <a href="#discovery-decision-local-lab" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">ارجع لمختبر تصنيف القرارات والاقتراحات</a>
+    <!-- reader-example-return:discovery-decision-chain-proof -->
+  </section>
+
   <!-- 4. Deliverable: Decisions Log -->
   <h3>4. مخرج المقابلة: سجل القرارات والأسئلة المفتوحة</h3>
   <p>
@@ -300,6 +461,83 @@ Do not code, design screens or silently resolve conflicts.</code></pre>
     <p><strong>مش نفس مؤشر النجاح:</strong> سرعة ظهور النتائج شرط يمكن اختباره قبل الإطلاق. نسبة الطلاب الذين وجدوا المعدّة التي يريدونها مؤشر استخدام يحتاج قياسًا مع طلاب فعليين بعد التجربة. سجّل المتطلب بوصفه مقترحًا في <code dir="ltr">docs/PRD_REVIEW.md</code> إذا لم يوافق صاحب القرار بعد.</p>
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="prd-acceptance-local-lab">
+    <h4 id="prd-acceptance-local-lab" class="text-lg font-black">مختبر محلي: احسب نتيجة شرط البحث من السجل الكامل</h4>
+    <p class="mt-2 leading-7">حوّل معيار <bdi dir="ltr">NFR-001</bdi> المقترح أعلاه إلى مراجعة عددية. نفترض للتدريب أن معرّفات المحاولات من 1 إلى 100، وأن القياس بالميلي ثانية من إرسال البحث حتى ظهور النتيجة الصحيحة؛ عند 2000 تُحسب سريعة، وعند 2001 و5000 تُحسب بطيئة إن كانت صحيحة، وبعد 5000 تُحسب فاشلة. رد خاطئ سريع يُحسب فشلًا وليس نتيجة سريعة. الخطأ الموثّق بلا زمن نتيجة فاشلة أيضًا.</p>
+    <p class="mt-2 leading-7">انسخ المقطع الكامل إلى ملف تدريبي جديد <bdi dir="ltr"><code>prd_acceptance_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python prd_acceptance_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). يولّد الكود سجلات اصطناعية في الذاكرة؛ لا يقيس زمن أي طلب فعلي، ولا يشغّل متصفحًا أو خادمًا أو وكيلًا. علامة <bdi dir="ltr">scope_ok</bdi> مدخل تدريبي مفترض وليست فحصًا فعليًا للحمل أو الجهاز أو الشبكة.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · prd_acceptance_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر معيار PRD">نسخ</button></div>
+      <pre class="code-content"><code># Synthetic outcomes for a proposed training criterion.
+FAST = (True, 2000)
+SLOW = (True, 2001)
+AT_LIMIT = (True, 5000)
+OVER_LIMIT = (True, 5001)
+WRONG = (False, 20)
+ERROR = (False, None)
+
+def numbered(*groups):
+    values = [value for count, value in groups for _ in range(count)]
+    return [(i, ok, ms) for i, (ok, ms) in enumerate(values, 1)]
+
+def review(rows, scope_ok):
+    ids = [i for i, _, _ in rows]
+    if len(ids) != len(set(ids)) or not set(ids).issubset(range(1, 101)):
+        return ("invalid-ids", None)
+    fast = slow = failed = unknown = 0
+    for _, correct, ms in rows:
+        if correct is False:
+            failed += 1
+        elif correct is not True or type(ms) is not int or ms &lt; 0:
+            unknown += 1
+        elif ms &gt; 5000:
+            failed += 1
+        elif ms &lt;= 2000:
+            fast += 1
+        else:
+            slow += 1
+    unknown += 100 - len(rows)
+    counts = (fast, slow, failed, unknown)
+    if not scope_ok:
+        return ("conditions-unconfirmed", counts)
+    if unknown:
+        # This protocol requires all 100 outcomes before a verdict.
+        return ("incomplete-records", counts)
+    verdict = "criterion-met" if fast &gt;= 95 and failed &lt;= 2 else "criterion-not-met"
+    return (verdict, counts)
+
+valid = numbered((95, FAST), (2, SLOW), (1, AT_LIMIT),
+                 (1, OVER_LIMIT), (1, ERROR))
+cases = [
+    ("A", numbered((94, FAST), (4, SLOW), (2, ERROR)), True,
+     ("criterion-not-met", (94, 4, 2, 0))),
+    ("B", numbered((96, FAST), (4, ERROR)), True,
+     ("criterion-not-met", (96, 0, 4, 0))),
+    ("C boundaries", valid, True,
+     ("criterion-met", (95, 3, 2, 0))),
+    ("Fast wrong result", numbered((94, FAST), (3, SLOW),
+                                  (1, WRONG), (2, ERROR)), True,
+     ("criterion-not-met", (94, 3, 3, 0))),
+    ("Missing last outcomes", valid[:-2], True,
+     ("incomplete-records", (95, 3, 0, 2))),
+    ("Unknown time", numbered((95, FAST), (3, SLOW),
+                              (1, ERROR), (1, (True, None))), True,
+     ("incomplete-records", (95, 3, 1, 1))),
+    ("Duplicate attempt ID", valid[:-1] + [valid[0]], True,
+     ("invalid-ids", None)),
+    ("Different conditions", valid, False,
+     ("conditions-unconfirmed", (95, 3, 2, 0))),
+]
+for name, rows, scope_ok, expected in cases:
+    result = review(rows, scope_ok)
+    assert result == expected
+    print(name, *result, "product-test=not-run")</code></pre>
+    </div>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> النتائج أ وب لا تحقق الشرطين معًا. ج يحقق الحساب للسجل التدريبي المحدد؛ لاحظ انقطاع العدّ بالضبط عند 2000 و5000. الخطأ السريع لا يُحسب نجاحًا. عند غياب محاولتين لا تكتب «صفر فشل من 100»؛ المعروفة 98 والمجهولة 2، وحسب بروتوكول المثال لا نعطي حكم قبول نهائي قبل اكتمال السجل. مع زمن غير معلوم أو معرّف مكرر أو ظروف غير مؤكدة أظهر العائق ولا تغيّر المقام.</p>
+    <p class="mt-2 leading-7">ترتيب الأعداد في الناتج: سريعة صحيحة، بطيئة صحيحة، فاشلة، غير معلومة. نتيجة <bdi dir="ltr">criterion-met</bdi> مجرد مطابقة حسابية لمدخلات اصطناعية؛ كل الحالات <bdi dir="ltr">product-test=not-run</bdi>. في <bdi dir="ltr"><code>docs/PRD_REVIEW.md</code></bdi> وثّق المعيار ومصدر اعتماده وظروف القياس وطريقة عدّ المحاولات أو السؤال المفتوح قبل التنفيذ. في تقرير الاختبار سجّل ما قسته فعلًا على النسخة المحددة، ولا تستنتج رضا المستخدم من هذه الأرقام.</p>
+    <p class="mt-2"><a href="#prd-measurable-performance" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع إلى تعريف المعيار قبل تشغيل المختبر</a></p>
+    <!-- reader-example-return:prd-acceptance-local-lab -->
+  </section>
+
   <!-- PROMPT 03: PRD REVIEW -->
   <div class="code-container">
     <div class="code-header">
@@ -450,6 +688,7 @@ export const topic04SrsHtml = `
         </li>
       </ol>
       <p><strong>شو بتثبت؟</strong> نجاح الحالة الأولى يثبت التعامل مع عرض قديم، لكنه لا يثبت سلامة التزامن. في الثانية تحقّق من الردّين ومن بقاء حجز واحد في السجل بعد انتهاء العمليتين، مش من ترتيب وصول الردود.</p>
+    <!-- reader-example-return:srs-last-unit-example -->
     </section>
   </div>
 
@@ -485,6 +724,222 @@ export const topic04SrsHtml = `
 | [رابط أو ID] | [ID] | [ID] | [ID أو لم يُكتب] | لم يُشغّل — [السبب أو الدليل عند التشغيل] |</code></pre>
     </div>
     <p class="text-sm leading-7">انسخ الصف لقسم التتبّع في <code dir="ltr">docs/SRS.md</code>. بعد تشغيل الاختبار، اربطه بنتيجة مفصّلة بدل وضع «نجح» على السطر بدون دليل.</p>
+    <p class="no-print mt-2 text-sm leading-7">صف التتبّع بيوصلك للحالة، بس سجلّ الاختبار هو اللي فيه المحاولة والنتيجة. إذا عندك اتصال، افتح المسودة الفارغة واربط معرّف الحالة ومعيارها؛ اترك النتيجة «لم يُشغّل» لحد ما تجرّبها.</p>
+    <a href="/templates#starter-test-results" class="no-print mt-2 inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح مسودة سجلّ نتيجة الاختبار</a>
+    <!-- reader-example-return:srs-trace-evidence-title -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="srs-active-limit-local-lab">
+    <h4 id="srs-active-limit-local-lab" class="text-lg font-black">مختبر محلي: اختبر حد الطلبين والرفض بدون تغيير السجل</h4>
+    <p class="mt-2 leading-7">نطبّق جزءًا واحدًا من <bdi dir="ltr">BR-EX-01 → SRS-EX-01 → AC-EX-01B</bdi> أعلاه: في BorrowHub الافتراضي الحدّ طلبان نشطان. نفترض لجميع الحالات حسابًا مؤهلًا ومعدة متاحة وطلبًا صالحًا جديدًا، حتى يكون المتغيّر الوحيد هو عدد الطلبات النشطة قبل الإرسال. حالة وجود ثلاثة طلبات في البداية بيانات تدريب غير معتادة؛ لا نفترض حذفها أو نغيّرها تلقائيًا.</p>
+    <ol class="mt-3 list-decimal space-y-2 ps-5 text-sm leading-7">
+      <li><strong>Given:</strong> سجّل معرّفات الطلبات النشطة وحالاتها قبل الطلب (0، 1، 2، 3).</li>
+      <li><strong>When:</strong> يرسل الطالب طلبًا واحدًا جديدًا؛ نفّذ الحالة من نفس بيانات البداية المحددة.</li>
+      <li><strong>Then:</strong> قبل الحد، استجابة تأكيد وسجل إضافي واحد بمعرّف الطلب الجديد وحالة <bdi dir="ltr">PENDING_REVIEW</bdi>. عند الحد أو فوقه، رمز رفض مناسب للحد ونفس السجل تمامًا، بما فيه معرّفات وحالات الطلبات القديمة.</li>
+    </ol>
+    <p class="mt-2 leading-7">انسخ الكود إلى ملف تدريبي جديد <bdi dir="ltr"><code>srs_active_limit_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python srs_active_limit_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). هذا نموذج مصغّر بصفوف اصطناعية في الذاكرة، و<code dir="ltr">LIMIT_REACHED</code> رمز تدريبي وليس عقد API معتمدًا. لا يستخدم قاعدة بيانات ولا يحسب جميع حالات النشاط ولا يحجز معدات حقيقية.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · srs_active_limit_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر حد الطلبات SRS">نسخ</button></div>
+      <pre class="code-content"><code># Isolated synthetic model: only the active-request limit.
+A = ("loan-1", "APPROVED")
+B = ("loan-2", "ISSUED")
+C = ("loan-3", "APPROVED")
+NEW = ("new-request", "PENDING_REVIEW")
+
+def submit(active_rows):
+    if len(active_rows) &gt;= 2:
+        return ("LIMIT_REACHED", active_rows)
+    return ("SUBMITTED", active_rows + (NEW,))
+
+# Expected outcomes are defined independently of the function.
+cases = [
+    ("zero", (), ("SUBMITTED", (NEW,))),
+    ("one", (A,), ("SUBMITTED", (A, NEW))),
+    ("at-limit", (A, B), ("LIMIT_REACHED", (A, B))),
+    ("above-limit", (A, B, C), ("LIMIT_REACHED", (A, B, C))),
+]
+
+for name, before, (expected_reply, expected_rows) in cases:
+    reply, after = submit(before)
+    assert reply == expected_reply, (name, "response")
+    assert after == expected_rows, (name, "records")
+    print(name, reply, len(before), len(after), "product-test=not-run")</code></pre>
+    </div>
+    <p class="mt-2 leading-7"><strong>توقّع قبل التشغيل:</strong> صفر → واحد، واحد → اثنين، اثنان → اثنان (رفض)، وثلاثة → ثلاثة (رفض). غيّر في نسختك التدريبية فقط <code dir="ltr">&gt;= 2</code> إلى <code dir="ltr">&gt; 2</code> ثم أعد التشغيل: يفشل اختبار الحد بالضبط. أعد الشرط الصحيح. جرّب بدلًا من ذلك إرجاع رمز رفض صحيح مع استبدال معرّف أول طلب بمعرّف جديد؛ حتى لو بقي العدد نفسه، يجب أن يفشل فحص السجل.</p>
+    <p class="mt-2 leading-7">التحقق من العدد وحده لا يكشف استبدال سجل أو تغيير حالته. والرسالة الصحيحة وحدها لا تثبت أنه لم تُجرَ كتابة خاطئة. في <bdi dir="ltr"><code>docs/SRS.md</code></bdi> اربط قاعدة معتمدة بحالة تحت الحد وحالة عنده، وحدّد الرد والسجل قبل وبعد. إذا كانت القاعدة غير محسومة اتركها سؤالًا مفتوحًا. كل نتائج التدريب تُطبع معها <bdi dir="ltr">product-test=not-run</bdi>؛ لا تثبت صلاحيات التطبيق أو قاعدة البيانات أو سلامة التزامن.</p>
+    <p class="mt-2"><a href="#srs-trace-evidence-title" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع إلى صف تتبّع المتطلب للاختبار</a></p>
+    <!-- reader-example-return:srs-active-limit-local-lab -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="srs-missing-report-proof">
+    <h4 id="srs-missing-report-proof" class="text-lg font-black">مختبر قبول التقرير: صفر عمليات أم فترة لم تصل بياناتها؟</h4>
+    <p class="mt-2 leading-7">نفترض متطلبًا تدريبيًا مستقلًا لتقرير عدد عمليات الفحص في مختبر افتراضي: عند اختيار أربع فترات، تظهر كلها في الشاشة وملف CSV بنفس الحالة. الصفر قيمة مقاسة، أما الفترة التي لم تصل أو لم تتوفر قيمة لها فتظهر «غير معروف». هذا عقد المثال لا قاعدة BorrowHub أو سياسة لمشروعك.</p>
+    <ol class="mt-3 list-decimal space-y-2 ps-5 text-sm leading-7">
+      <li><strong>Given:</strong> أربع فترات تدريبية <bdi dir="ltr">09, 10, 11, 12</bdi>؛ عدد الفترة 09 صفر، و10 لم تصل، و11 عددها 3، ووصلت 12 بلا قيمة.</li>
+      <li><strong>When:</strong> يقرأ المستخدم التقرير للفترات نفسها ويفتح تصديره.</li>
+      <li><strong>Then:</strong> تظهر الفترات الأربع مرتبة في العرض والتصدير، وتبقى 09 صفرًا و11 ثلاثًا؛ 10 و12 غير معروفتين مع سبب مختلف، ويحتوي CSV على قيمة فارغة وحالة صريحة لهما. لا يتحول الفراغ إلى صفر ولا تختفي الفترة من أي سطح.</li>
+    </ol>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2">
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>الشاشة (توقّع)</strong><p class="mt-1 text-sm leading-7"><bdi dir="ltr">09: 0 · MEASURED</bdi><br/><bdi dir="ltr">10: Unknown · MISSING</bdi><br/><bdi dir="ltr">11: 3 · MEASURED</bdi><br/><bdi dir="ltr">12: Unknown · UNAVAILABLE</bdi></p></div>
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>CSV (توقّع)</strong><p class="mt-1 text-sm leading-7"><bdi dir="ltr">09,MEASURED,0</bdi><br/><bdi dir="ltr">10,MISSING,</bdi><br/><bdi dir="ltr">11,MEASURED,3</bdi><br/><bdi dir="ltr">12,UNAVAILABLE,</bdi></p></div>
+    </div>
+    <p class="mt-2 leading-7">انسخ الكود إلى <bdi dir="ltr"><code>srs_missing_report_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python srs_missing_report_lab.py</code></bdi> (Python 3.11+، بدون <code dir="ltr">-O</code>). يقارن تمثيلًا مصغرًا للعرض، ويولّد CSV في الذاكرة ويقرأ صفوفه بالمكتبة القياسية. لا يفتح متصفحًا أو جدول بيانات أو مستند تقرير حقيقيًا.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · srs_missing_report_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر التقرير الناقص">نسخ الكود</button></div>
+      <pre class="code-content"><code># Synthetic report contract; no real readings or network.
+import csv
+from io import StringIO
+
+SLOTS = ("09", "10", "11", "12")
+
+
+def canonical(readings):
+    rows = []
+    for slot in SLOTS:
+        if slot not in readings:
+            rows.append((slot, "MISSING", None))
+        elif readings[slot] is None:
+            rows.append((slot, "UNAVAILABLE", None))
+        else:
+            rows.append((slot, "MEASURED", readings[slot]))
+    return rows
+
+
+def screen(rows):
+    return [(slot, state, "Unknown" if value is None else str(value))
+            for slot, state, value in rows]
+
+
+def export_csv(rows):
+    buffer = StringIO(newline="")
+    writer = csv.writer(buffer)
+    writer.writerow(("slot", "state", "count"))
+    writer.writerows((slot, state, "" if value is None else str(value))
+                     for slot, state, value in rows)
+    return buffer.getvalue()
+
+
+cases = [
+    ("mixed", {"09": 0, "11": 3, "12": None},
+     [("09", "MEASURED", "0"), ("10", "MISSING", ""),
+      ("11", "MEASURED", "3"), ("12", "UNAVAILABLE", "")]),
+    ("all-zero", dict.fromkeys(SLOTS, 0),
+     [(slot, "MEASURED", "0") for slot in SLOTS]),
+    ("all-missing", {},
+     [(slot, "MISSING", "") for slot in SLOTS]),
+    ("unavailable", dict.fromkeys(SLOTS, None),
+     [(slot, "UNAVAILABLE", "") for slot in SLOTS]),
+]
+
+for name, readings, expected_csv in cases:
+    rows = canonical(readings)
+    # Independent expected rows preserve IDs, status and count in both views.
+    expected_screen = [(slot, state, display if state == "MEASURED" else "Unknown")
+                       for slot, state, display in expected_csv]
+    assert screen(rows) == expected_screen, (name, "screen")
+    reader = csv.reader(StringIO(export_csv(rows), newline=""))
+    assert next(reader) == ["slot", "state", "count"], (name, "header")
+    assert [tuple(row) for row in reader] == expected_csv, (name, "export")
+    known = sum(state == "MEASURED" for _, state, _ in rows)
+    print(name, f"intervals={len(rows)}", f"known={known}",
+          f"unknown={len(rows) - known}", "product-test=not-run")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">قارن الحالات الأربع قبل اعتماد معيار القبول</summary>
+      <p class="mt-2 leading-7"><bdi dir="ltr">mixed</bdi>: أربع فترات، قيمتان معروفتان واثنتان غير معروفتين. <bdi dir="ltr">all-zero</bdi>: أربع قيم مقاسة تساوي صفرًا، ولا فترة مجهولة. <bdi dir="ltr">all-missing</bdi> و<bdi dir="ltr">unavailable</bdi>: أربع فترات مجهولة، وليست أربعة أصفار. حتى لو بقي العدد أربعة، افحص كل معرّف وحالة وقيمة في السطحين.</p>
+      <p class="mt-2 leading-7">غيّر في نسخة التدريب <bdi dir="ltr"><code>readings[slot] is None</code></bdi> إلى <bdi dir="ltr"><code>not readings[slot]</code></bdi> لترى الصفر يُعامل خطأً كمجهول. جرّب حذف صف الفترة المفقودة، أو إرجاع صفر للفاقد في التصدير فقط؛ يجب أن يفشل فحص العقد حتى لو بدا العرض صحيحًا. أعد الكود الأصلي بعد كل تجربة.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/SRS.md</code></bdi> اربط كل حالة بمعرّف متطلب مصدر، وافصل قيمة صفر عن حالة غير معروفة، وحدّد معنى الفراغ وشكله في كل مخرج. معرّفات الفترات ليست عدد الصفوف فقط. اختبر الشاشة والملف الحقيقيين بنفس المدخل والفترة والنسخة، وسجّل الدليل لكل منهما أو «لم يُنفّذ». نجاح هذه المقارنة المحلية لا يثبت وصول بيانات الإنتاج ولا صحة التقرير الفعلي؛ كل نتيجة هنا تحمل <bdi dir="ltr">product-test=not-run</bdi>.</p>
+    <p class="mt-2"><a href="#srs-trace-evidence-title" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع لصف تتبع معيار القبول</a></p>
+    <!-- reader-example-return:srs-missing-report-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="srs-observation-case-proof">
+    <h4 id="srs-observation-case-proof" class="text-lg font-black">تدريب قبول: ملاحظة جديدة أم إعادة إرسال لنفس الملاحظة؟</h4>
+    <p class="mt-2 leading-7">في مختبر طباعة افتراضي، الطالب يبلغ عن خطوط تظهر على الورق من الطابعة <bdi dir="ltr">P-07</bdi>. نريد حفظ كل ملاحظة مستقلة، لكن لا نريد فتح مهمة فحص ثانية لنفس العيب بينما الأولى مفتوحة. هذه قاعدة متفق عليها داخل هذا المثال فقط، وليست ميزة معتمدة في BorrowHub.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2">
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>هوية الملاحظة</strong><p class="mt-1 text-sm leading-7">معرّف ثابت عند إعادة إرسال نفس الطلب، مثل <bdi dir="ltr">O-11</bdi>. ملاحظة جديدة لها معرّف جديد، حتى لو كان نصها مطابقًا. حفظ الملاحظة لا يثبت وجود العيب فعليًا.</p></div>
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>هوية مهمة الفحص</strong><p class="mt-1 text-sm leading-7">مثل <bdi dir="ltr">V-01</bdi>. في هذا التدريب تُربط الملاحظة الجديدة بالمهمة المفتوحة لنفس الطابعة ونوع العيب؛ الموظف المخوّل وحده يحسم نتيجة الفحص. بعد إغلاقها تفتح الملاحظة المستقلة الجديدة مهمة أخرى.</p></div>
+    </div>
+    <p class="mt-3 leading-7"><strong>Given:</strong> لا توجد ملاحظات أو مهام في البداية. كل الملاحظات أدناه مقبولة من ناحية الصلاحية والمدخلات، وتحمل نفس الطابعة ونوع العيب. افترض وصولها بالتسلسل، بلا تنفيذ متزامن.</p>
+    <ol class="mt-3 list-decimal space-y-2 ps-5 text-sm leading-7">
+      <li><strong>When:</strong> تصل <bdi dir="ltr">O-11</bdi> للمرة الأولى.</li>
+      <li>ينقطع الرد، فتُرسل <bdi dir="ltr">O-11</bdi> مرة أخرى بنفس البيانات.</li>
+      <li>تصل ملاحظة مستقلة <bdi dir="ltr">O-12</bdi> بالنص نفسه قبل أن يفحص الموظف الطابعة.</li>
+      <li>يفحص الموظف المهمة ويغلقها بنتيجة «لم يظهر العيب أثناء الفحص»؛ بعدها تصل إعادة إرسال قديمة لـ <bdi dir="ltr">O-11</bdi> بنفس البيانات.</li>
+      <li>تصل ملاحظة مستقلة <bdi dir="ltr">O-13</bdi> بعد الإغلاق.</li>
+    </ol>
+    <p class="mt-3 leading-7">قبل فتح الحل، اكتب لكل خطوة: معرّفات الملاحظات المحفوظة، ومعرّف مهمة الفحص وحالتها، وأي مهمة ترتبط بها الملاحظة. هل كل وصول جديد يعني مهمة جديدة؟ وهل تكرار النص يعني أنه نفس الحدث؟</p>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">قارن سجلات القبول المتوقعة بعد كل خطوة</summary>
+      <p class="mt-2 leading-7"><strong>Then:</strong> النتائج التالية متوقعة وفق قاعدة التدريب، وليست نتائج اختبار مُنفّذ.</p>
+      <ol class="mt-3 list-decimal space-y-3 ps-5 text-sm leading-7">
+        <li><bdi dir="ltr">O-11 → V-01</bdi>: ملاحظة واحدة، مهمة واحدة مفتوحة وغير محققة.</li>
+        <li><bdi dir="ltr">O-11 → V-01</bdi>: نفس الملاحظة ونفس المهمة؛ لا سجل جديد ولا تأكيد فحص.</li>
+        <li><bdi dir="ltr">O-11, O-12 → V-01</bdi>: ملاحظتان محفوظتان ومهمة واحدة مفتوحة؛ وجود ملاحظتين ليس إثباتًا أن العيب تحقق.</li>
+        <li><bdi dir="ltr">O-11, O-12 → V-01</bdi>: ملاحظتان ومهمة واحدة مغلقة؛ الإرسال القديم لا يعيد فتحها ولا ينشئ مهمة جديدة أو يغيّر نتيجة الموظف «لم يظهر العيب أثناء الفحص».</li>
+        <li><bdi dir="ltr">O-11, O-12 → V-01</bdi> (مغلقة)، و<bdi dir="ltr">O-13 → V-02</bdi> (مفتوحة وغير محققة): ثلاث ملاحظات ومهمتان تاريخيًا، واحدة مفتوحة فقط.</li>
+      </ol>
+      <p class="mt-3 leading-7">لو فحصت عدد المهام فقط فقد يمر حذف <bdi dir="ltr">O-12</bdi> بالخطأ. ولو اعتمدت على عدد الملاحظات فقط فقد لا ترى ازدواج مهمة الفحص. قارن المعرفات والروابط وحالات المهام ونتيجة الفحص بعد كل خطوة، لا الأعداد وحدها.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>جرّب نفس العقد بالكود:</strong> انسخ المثال إلى <bdi dir="ltr"><code>srs_observation_case_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python srs_observation_case_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). نستخدم قاموسين فقط في الذاكرة: الأول يربط معرّف الملاحظة بمعرّف المهمة ونصها، والثاني يحفظ حالة المهمة ونتيجة الفحص. كل المدخلات لطابعة واحدة ونوع عيب واحد وبنفس النص؛ ليست خوارزمية عامة لتحديد الحالات المتشابهة.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · srs_observation_case_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر ملاحظة ومهمة الفحص">نسخ الكود</button></div>
+      <pre class="code-content"><code># One synthetic printer and defect type; all actions sequential.
+observations = {}
+cases = {}
+TEXT = "paper streak"
+
+def observe(event_id, text):
+    if event_id in observations:
+        assert observations[event_id][1] == text, "outside training fixture"
+        return
+    open_id = next((key for key, row in cases.items()
+                    if row[0] == "OPEN"), None)
+    if open_id is None:
+        open_id = "V-%02d" % (len(cases) + 1)
+        cases[open_id] = ("OPEN", "UNVERIFIED")
+    observations[event_id] = (open_id, text)
+
+def check(step, expected_observations, expected_cases):
+    assert observations == expected_observations, (step, "observations")
+    assert cases == expected_cases, (step, "cases")
+    print(step, "observations=%d" % len(observations),
+          "cases=%d" % len(cases), "product-test=not-run")
+
+# Independent expected snapshots: IDs, links, text, status, result.
+one = {"O-11": ("V-01", "paper streak")}
+two = {"O-11": ("V-01", "paper streak"),
+       "O-12": ("V-01", "paper streak")}
+opened = {"V-01": ("OPEN", "UNVERIFIED")}
+closed = {"V-01": ("CLOSED", "NOT_REPRODUCED")}
+
+observe("O-11", TEXT)
+check("first", one, opened)
+observe("O-11", TEXT)
+check("retry", one, opened)
+observe("O-12", TEXT)
+check("independent", two, opened)
+
+# Simulated decision by an authorized reviewer; no real role check.
+cases["V-01"] = ("CLOSED", "NOT_REPRODUCED")
+check("staff-close", two, closed)
+observe("O-11", TEXT)
+check("closed-retry", two, closed)
+
+observe("O-13", TEXT)
+check("after-close",
+      {"O-11": ("V-01", "paper streak"),
+       "O-12": ("V-01", "paper streak"),
+       "O-13": ("V-02", "paper streak")},
+      {"V-01": ("CLOSED", "NOT_REPRODUCED"),
+       "V-02": ("OPEN", "UNVERIFIED")})</code></pre>
+    </div>
+    <p class="mt-2 leading-7">سترى 6 نقاط تحقق: الخطوات الخمس السابقة مع نقطة مستقلة بعد قرار الموظف وقبل إعادة الإرسال المتأخرة. بدّل في نسخة التدريب فقط البحث عن المهمة المفتوحة إلى <bdi dir="ltr"><code>open_id = None</code></bdi>؛ يفشل الاختبار عند الملاحظة المستقلة. حذف فحص معرّف الملاحظة يفشل عند إعادة الإرسال بعد الإغلاق، حتى لو مرّت الإعادة الأولى. أعد النسخة الصحيحة بين المحاولات.</p>
+    <p class="mt-2 leading-7">النتيجة هنا <bdi dir="ltr">product-test=not-run</bdi>: نموذج وحدة مصغّر يختبر الحالات المتسلسلة، لا تثبت نتائجه حفظًا دائمًا ولا مصادقة الموظف أو وصول الرد أو سلامة التزامن. معنى <bdi dir="ltr">NOT_REPRODUCED</bdi> نتيجة محاولة الفحص المحددة، وليس أن الطابعة سليمة دائمًا. انقل المعرفات والروابط والحالات المتوقعة إلى اختبار مشروعك، ثم اقرأ السجلات الحقيقية في بيئة اختبار معزولة قبل تسجيل النجاح.</p>
+    <p class="mt-3 leading-7">في مشروعك اطلب قرارًا واضحًا عن تعريف «نفس الحالة المفتوحة»، وماذا يحدث إذا تكرر المعرّف ببيانات مختلفة، أو وصلت ملاحظتان بالتزامن. هذه أسئلة مفتوحة خارج المثال، لا نخترع إجابتها. اربط الحالات بمعرّف المتطلب في <bdi dir="ltr"><code>docs/SRS.md</code></bdi> وسجّل «لم يُنفّذ» حتى تختبر السجل والواجهة في بيئة معزولة.</p>
+    <p class="mt-2"><a href="#srs-trace-evidence-title" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع لصف تتبع معيار القبول</a></p>
+    <!-- reader-example-return:srs-observation-case-proof -->
   </section>
 
   <h3>5. برومبت استخراج مواصفات السلوك ومعايير القبول (SRS Generation)</h3>
@@ -542,7 +997,7 @@ export const t02Entries: TopicItem[] = [
     contentTypes: ['prompt', 'checklist'],
     diagramCount: 0,
     promptCount: 1,
-    codeSnippetCount: 2,
+    codeSnippetCount: 3,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic02GrillMeHtml),
     htmlContent: topic02GrillMeHtml,
@@ -646,7 +1101,7 @@ export const t02Entries: TopicItem[] = [
     contentTypes: ['prompt', 'checklist'],
     diagramCount: 0,
     promptCount: 1,
-    codeSnippetCount: 2,
+    codeSnippetCount: 3,
     checklistCount: 7,
     readingTimeMinutes: calculateReadingTime(topic04SrsHtml),
     htmlContent: topic04SrsHtml,

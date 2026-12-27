@@ -1,26 +1,29 @@
 import React from 'react';
-import { motion } from 'motion/react';
+import Link from 'next/link';
+import styles from './AudioPlayerBar.module.css';
 import { SkipBack, SkipForward, Play, Pause, Square, X } from 'lucide-react';
+import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 import { TopicItem } from '@/src/types/topic.ts';
 
 interface AudioPlayerBarProps {
-  currentTopic: Pick<TopicItem, 'number' | 'title'> | null;
-  isPlaying: boolean;
-  isPaused: boolean;
+  currentTopic: Pick<TopicItem, 'slug' | 'number' | 'title'> | null;
+  status: 'idle' | 'pending' | 'playing' | 'paused' | 'failed' | 'start-timeout' | 'ended' | 'stopped';
   onPlay: () => void;
   onPause: () => void;
   onStop: () => void;
-  onNext: () => void;
-  onPrev: () => void;
+  onNext?: () => void;
+  onPrev?: () => void;
   onClose: () => void;
   rate: number;
   onRateChange: (rate: number) => void;
 }
 
+const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
+const iconControl = `size-[44px] shrink-0 rounded-full border border-[var(--border-color)] bg-[var(--bg-card-subtle)] hover:bg-[var(--border-color)] text-[var(--text-main)] flex items-center justify-center transition-colors cursor-pointer ${focusRing}`;
+
 export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
   currentTopic,
-  isPlaying,
-  isPaused,
+  status,
   onPlay,
   onPause,
   onStop,
@@ -30,99 +33,126 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
   rate,
   onRateChange,
 }) => {
-  if (!currentTopic && !isPlaying) return null;
+  const speedHelpId = React.useId();
+  const textHelpId = React.useId();
+  const sequenceHelpId = React.useId();
+  const playing = status === 'playing';
+  const pending = status === 'pending';
+  const failed = status === 'failed';
+  const startTimedOut = status === 'start-timeout';
+  const ended = status === 'ended';
+  const stopped = status === 'stopped';
+  if (!currentTopic && !playing) return null;
+  const playbackLabel = playing ? 'إيقاف مؤقت' : status === 'paused' ? 'استئناف القراءة' :
+    pending ? 'بانتظار بدء القراءة' : failed || startTimedOut ? 'جرّب تشغيل القراءة مرة ثانية' : ended ? 'أعد تشغيل المقطع' : 'تشغيل القراءة';
+  const sequenceHelp = !onPrev && !onNext ? 'ما في موضوع قبل أو بعد هذا الموضوع.' :
+    !onPrev ? 'هذا أول موضوع بترتيب الدورة.' : !onNext ? 'هذا آخر موضوع بترتيب الدورة.' : 'السابق والتالي بيمشوا حسب ترتيب الدورة، مش نتائج البحث.';
 
   return (
-    <motion.aside
-      initial={{ y: 100, opacity: 0, x: '-50%' }}
-      animate={{ y: 0, opacity: 1, x: '-50%' }}
-      exit={{ y: 100, opacity: 0, x: '-50%' }}
-      transition={{ type: "spring", stiffness: 300, damping: 30 }}
-      className="fixed bottom-2.5 left-1/2 z-[var(--z-audio)] w-[95%] sm:w-[92%] max-w-2xl bg-[var(--bg-surface)]/95 border border-[var(--border-color)] rounded-2xl shadow-2xl p-2.5 sm:px-4 sm:py-3 backdrop-blur-md flex items-center justify-between gap-2 transition-[bottom] no-print audio-player-bar"
+    <aside
+      className={`${styles.player} fixed inset-x-0 bottom-2.5 mx-auto z-[var(--z-audio)] w-[95%] sm:w-[92%] max-w-2xl bg-[var(--bg-surface)]/95 border border-[var(--border-color)] rounded-2xl shadow-2xl p-2 sm:px-4 sm:py-3 backdrop-blur-md flex flex-wrap items-center justify-between gap-1 sm:gap-2 motion-safe:transition-[bottom] no-print audio-player-bar`}
       aria-label="مشغل القراءة الصوتية الذكية"
+      onKeyDownCapture={(event) => {
+        // Holding Enter after a label/state change is not another activation.
+        if (event.key === 'Enter' && event.repeat && !event.nativeEvent.isComposing &&
+            event.target instanceof Element && event.target.closest('button')) event.preventDefault();
+      }}
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape' || event.nativeEvent.isComposing) return;
+        event.preventDefault();
+        event.stopPropagation();
+        onClose();
+      }}
     >
       {/* Left: Indicator & Title */}
-      <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
+      <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 basis-full sm:basis-0 sm:flex-1">
         {/* Animated Sound Wave */}
         <div className="flex items-end gap-0.5 h-4 sm:h-5 w-5 shrink-0" aria-hidden="true">
           <span
             className={`w-0.5 sm:w-1 rounded-full bg-[var(--brand-primary)] ${
-              isPlaying && !isPaused ? 'equalizer-bar-1 h-4 sm:h-5' : 'h-1.5'
+              playing ? 'equalizer-bar-1 h-4 sm:h-5' : 'h-1.5'
             }`}
           />
           <span
             className={`w-0.5 sm:w-1 rounded-full bg-emerald-500 ${
-              isPlaying && !isPaused ? 'equalizer-bar-2 h-3 sm:h-4' : 'h-1'
+              playing ? 'equalizer-bar-2 h-3 sm:h-4' : 'h-1'
             }`}
           />
           <span
             className={`w-0.5 sm:w-1 rounded-full bg-[var(--brand-primary)] ${
-              isPlaying && !isPaused ? 'equalizer-bar-3 h-4 sm:h-5' : 'h-2'
+              playing ? 'equalizer-bar-3 h-4 sm:h-5' : 'h-2'
             }`}
           />
         </div>
 
-        <div className="min-w-0">
-          <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 block truncate">
-            {currentTopic ? `موضوع ${currentTopic.number}` : 'القارئ الصوتي'}
-          </span>
-          <p className="text-xs font-bold text-[var(--text-main)] truncate max-w-[120px] xs:max-w-[170px] sm:max-w-xs">
-            {currentTopic ? currentTopic.title : 'جاهز للقراءة'}
-          </p>
-        </div>
+        {currentTopic ? <Link
+          href={`/learn/${encodeURIComponent(currentTopic.slug)}#${READER_ANCHORS.explanation}`}
+          prefetch={false}
+          aria-describedby={textHelpId}
+          className={`flex min-h-[44px] min-w-0 flex-col justify-center rounded-md px-1 py-0.5 ${focusRing}`}
+        >
+          <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">موضوع <bdi dir="ltr">{currentTopic.number}</bdi></span>
+          <span className="truncate text-xs font-bold text-[var(--text-main)] sm:max-w-xs" dir="auto">{currentTopic.title}</span>
+          <span className="text-[11px] font-bold text-[var(--primary)] underline underline-offset-4">اقرأ نص هذا الدرس</span>
+        </Link> : <p className="min-w-0 truncate text-xs font-bold text-[var(--text-main)]">جاهز للقراءة</p>}
       </div>
 
       {/* Center: Playback Controls */}
-      <div className="flex items-center gap-1 shrink-0">
+      <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
         <button
           onClick={onPrev}
-          className="w-7 h-7 sm:w-8 sm:h-8 rounded-full border border-[var(--border-color)] bg-[var(--bg-card-subtle)] hover:bg-[var(--border-color)] text-[var(--text-main)] flex items-center justify-center text-[10px] sm:text-xs transition-colors cursor-pointer"
+          type="button"
+          aria-disabled={!onPrev}
+          aria-describedby={sequenceHelpId}
+          className={`${iconControl} aria-disabled:cursor-default aria-disabled:opacity-50`}
           title="الموضوع السابق"
         >
-          <SkipBack className="w-3.5 h-3.5" />
+          <SkipBack aria-hidden="true" className="w-3.5 h-3.5" />
         </button>
 
-        {isPlaying && !isPaused ? (
-          <button
-            onClick={onPause}
-            className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#1e3a5f] dark:bg-[#162c46] hover:bg-blue-700 text-white flex items-center justify-center text-xs sm:text-sm font-bold shadow-md transition-transform hover:scale-105 cursor-pointer"
-            title="إيقاف مؤقت"
-          >
-            <Pause className="w-3.5 h-3.5 fill-current" />
-          </button>
-        ) : (
-          <button
-            onClick={onPlay}
-            className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#1e3a5f] dark:bg-[#162c46] hover:bg-blue-700 text-white flex items-center justify-center text-xs sm:text-sm font-bold shadow-md transition-transform hover:scale-105 cursor-pointer"
-            title="تشغيل القراءة"
-          >
-            <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={playing ? onPause : pending ? undefined : onPlay}
+          title={playbackLabel}
+          aria-label={playbackLabel}
+          aria-disabled={pending}
+          className={`size-[44px] shrink-0 rounded-full bg-[#1e3a5f] dark:bg-[#162c46] hover:bg-blue-700 text-white flex items-center justify-center font-bold shadow-md cursor-pointer aria-disabled:cursor-default aria-disabled:opacity-70 ${focusRing}`}
+        >
+          {playing ? <Pause aria-hidden="true" className="size-4 fill-current" /> : <Play aria-hidden="true" className="size-4 fill-current" />}
+        </button>
 
         <button
-          onClick={onStop}
-          className="w-7 h-7 sm:w-8 sm:h-8 rounded-full border border-[var(--border-color)] bg-[var(--bg-card-subtle)] hover:bg-[var(--border-color)] text-[var(--text-main)] flex items-center justify-center text-[10px] sm:text-xs transition-colors cursor-pointer"
+          onClick={stopped ? undefined : onStop}
+          type="button"
+          aria-disabled={stopped}
+          className={`${iconControl} aria-disabled:cursor-default aria-disabled:opacity-50`}
           title="إيقاف كامل"
         >
-          <Square className="w-3 h-3 fill-current" />
+          <Square aria-hidden="true" className="w-3 h-3 fill-current" />
         </button>
 
         <button
           onClick={onNext}
-          className="w-7 h-7 sm:w-8 sm:h-8 rounded-full border border-[var(--border-color)] bg-[var(--bg-card-subtle)] hover:bg-[var(--border-color)] text-[var(--text-main)] flex items-center justify-center text-[10px] sm:text-xs transition-colors cursor-pointer"
+          type="button"
+          aria-disabled={!onNext}
+          aria-describedby={sequenceHelpId}
+          className={`${iconControl} aria-disabled:cursor-default aria-disabled:opacity-50`}
           title="الموضوع التالي"
         >
-          <SkipForward className="w-3.5 h-3.5" />
+          <SkipForward aria-hidden="true" className="w-3.5 h-3.5" />
         </button>
       </div>
 
       {/* Right: Speed & Close */}
-      <div className="flex items-center gap-1 shrink-0">
+      <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
         <select
           value={rate}
           onChange={(e) => onRateChange(parseFloat(e.target.value))}
-          className="text-[11px] sm:text-xs bg-[var(--bg-card-subtle)] border border-[var(--border-color)] rounded-lg px-1 py-0.5 text-[var(--text-main)] font-mono cursor-pointer focus:outline-none"
+          aria-label="سرعة القراءة"
+          aria-describedby={speedHelpId}
+          title="تغيير السرعة يعيد قراءة الموضوع من بدايته"
+          dir="ltr"
+          className={`min-h-[44px] min-w-[44px] text-[11px] sm:text-xs bg-[var(--bg-card-subtle)] border border-[var(--border-color)] rounded-lg px-1 text-[var(--text-main)] font-mono cursor-pointer ${focusRing}`}
         >
           <option value="0.8">0.8x</option>
           <option value="1.0">1.0x</option>
@@ -132,12 +162,22 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
 
         <button
           onClick={onClose}
-          className="w-7 h-7 rounded-lg text-[var(--text-muted)] hover:text-red-600 flex items-center justify-center transition-colors cursor-pointer text-xs"
+          type="button"
+          className={`size-[44px] shrink-0 rounded-lg text-[var(--text-muted)] hover:text-red-600 flex items-center justify-center transition-colors cursor-pointer ${focusRing}`}
           title="إغلاق المشغل"
         >
-          <X className="w-3.5 h-3.5" />
+          <X aria-hidden="true" className="w-3.5 h-3.5" />
         </button>
       </div>
-    </motion.aside>
+      <div className={pending || failed || startTimedOut || ended || stopped ? 'flex basis-full flex-wrap items-center gap-x-3 px-1 text-xs leading-6' : 'sr-only'}>
+        <p role="status">{pending ? 'بانتظار بدء القراءة الصوتية.' : failed ? 'تعذّرت القراءة الصوتية لهذا الدرس.'
+          : startTimedOut ? 'المتصفح ما أكّد بدء الصوت خلال المهلة. جرّب مرة ثانية أو افتح الشرح المكتوب.'
+          : ended ? 'انتهى المقطع الصوتي، مش الدرس كامل. افتح النص لتكمّل الشرح.'
+          : stopped ? 'توقّفت القراءة. لما تشغّلها مرة ثانية، بتبدأ من أول المقطع.' : ''}</p>
+      </div>
+      <p id={sequenceHelpId} className={onPrev && onNext ? 'sr-only' : 'basis-full px-1 text-[11px] leading-5 text-[var(--text-muted)]'}>{sequenceHelp}</p>
+      <p id={textHelpId} className="sr-only">فتح الشرح في نفس التبويب يوقف القراءة الصوتية.</p>
+      <p id={speedHelpId} className="sr-only">تغيير السرعة يعيد القراءة من البداية. إذا القراءة موقوفة مؤقتًا، السرعة الجديدة بتتطبّق لما تستأنف.</p>
+    </aside>
   );
 };

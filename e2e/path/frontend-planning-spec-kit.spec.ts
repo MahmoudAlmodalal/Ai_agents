@@ -72,14 +72,14 @@ test.describe('Sequential Project Path - Ticket 12: Frontend Planning, UI/UX Pro
 
     // Practical steps and checklist
     await expect(page.locator('text=خطوات التطبيق على مشروعك')).toBeVisible();
-    await expect(page.locator('text=قائمة تحقق التطبيق')).toBeVisible();
+    await expect(page.getByText('قائمة تحقق التطبيق', { exact: true })).toBeVisible();
 
     // Navigation bounds
     const prevLink = page.getByRole('link', { name: /الموضوع السابق/ });
     await expect(prevLink).toBeVisible();
     await expect(prevLink).toHaveAttribute('href', '/learn/nextjs-app-router');
 
-    const nextLink = page.getByRole('link', { name: /الموضوع التالي/ });
+    const nextLink = page.getByRole('link', { name: /^الموضوع التالي رقم/ });
     await expect(nextLink).toBeVisible();
     await expect(nextLink).toHaveAttribute('href', '/learn/ui-ux-pro-max-review');
   });
@@ -130,7 +130,7 @@ test.describe('Sequential Project Path - Ticket 12: Frontend Planning, UI/UX Pro
     const prevLink = page.getByRole('link', { name: /الموضوع السابق/ });
     await expect(prevLink).toHaveAttribute('href', '/learn/frontend-architecture-planning');
 
-    const nextLink = page.getByRole('link', { name: /الموضوع التالي/ });
+    const nextLink = page.getByRole('link', { name: /^الموضوع التالي رقم/ });
     await expect(nextLink).toHaveAttribute('href', '/learn/spec-kit-workflow');
   });
 
@@ -182,7 +182,7 @@ test.describe('Sequential Project Path - Ticket 12: Frontend Planning, UI/UX Pro
     const prevLink = page.getByRole('link', { name: /الموضوع السابق/ });
     await expect(prevLink).toHaveAttribute('href', '/learn/ui-ux-pro-max-review');
 
-    const nextLink = page.getByRole('link', { name: /الموضوع التالي/ });
+    const nextLink = page.getByRole('link', { name: /^الموضوع التالي رقم/ });
     await expect(nextLink).toHaveAttribute('href', '/learn/frontend-incremental-implementation');
   });
 
@@ -233,7 +233,7 @@ test.describe('Sequential Project Path - Ticket 12: Frontend Planning, UI/UX Pro
     const prevLink = page.getByRole('link', { name: /الموضوع السابق/ });
     await expect(prevLink).toHaveAttribute('href', '/learn/spec-kit-workflow');
 
-    const nextLink = page.getByRole('link', { name: /الموضوع التالي/ });
+    const nextLink = page.getByRole('link', { name: /^الموضوع التالي رقم/ });
     await expect(nextLink).toBeVisible();
     await expect(nextLink).toHaveAttribute('href', '/learn/python-backend-foundation');
   });

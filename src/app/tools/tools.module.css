@@ -1,0 +1,30 @@
+/* Keep source names and examples readable when root text is enlarged.
+   The decision table may scroll, but its sticky stage must leave room for data. */
+.page { width: 100%; min-width: 0; overflow-wrap: anywhere; }
+.page :is(bdi, :global(.break-words)) { overflow-wrap: anywhere; }
+.page :global(.grid) > * { min-width: 0; }
+.page :global(.flex) > :is(div, span, p, h2, h3, h4, section, ul, a) { min-width: 0; max-width: 100%; }
+.page :is(a, button, input, select, textarea, pre) { max-width: 100%; }
+.page :is(a, button):is(:global(.inline-flex), :global(.flex)) { flex-wrap: wrap; }
+.page :is(a, button) > :is(span, bdi) { min-width: 0; }
+
+@media (max-width: 639.98px) {
+  .page { padding-inline: min(1rem, 5vw); }
+  .page :global(.p-6) { padding-inline: min(1.5rem, 6%); }
+  .page :global(.p-5) { padding-inline: min(1.25rem, 6%); }
+  .page :global(.p-4), .page :global(.px-4) { padding-inline: min(1rem, 6%); }
+  .page :global(.p-3), .page :global(.px-3) { padding-inline: min(.75rem, 6%); }
+  .page :global(.p-2\.5) { padding-inline: min(.625rem, 6%); }
+  .page :global(.p-2), .page :global(.px-2) { padding-inline: min(.5rem, 6%); }
+  .page :is(ul, ol):global(.pr-4) { padding-inline-start: min(1rem, 10%); }
+  .page :is(ul, ol):global(.ps-5) { padding-inline-start: min(1.25rem, 10%); }
+  .page :global(.grid) { grid-template-columns: minmax(0, 1fr); }
+  .page :global(.flex):global(.justify-between) { flex-wrap: wrap; }
+  .page td:global(.p-3), .page th:global(.p-3) { padding-inline: .75rem; }
+  .page th.pinnedStage {
+    width: min(7rem, 40vw);
+    min-width: min(7rem, 40vw);
+    max-width: min(8rem, 42vw);
+    padding-inline: min(.75rem, 2vw);
+  }
+}

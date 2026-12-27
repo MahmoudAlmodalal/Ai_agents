@@ -1,0 +1,33 @@
+import type {ExampleDirectoryTopic} from './exampleDirectory';
+
+export const FRAMEWORK_PRACTICE_ID='example-framework-practice';
+export const FRAMEWORK_PRACTICE_TITLE='تجارب إضافية في أطر Python';
+export const FRAMEWORK_PRACTICE_LINK='افتح تجارب أطر Python الإضافية';
+export const FRAMEWORK_PRACTICE_SCOPE='هاي اختصارات لأمثلة الكود الكاملة الموجودة داخل الشرح، وليست مختبرات جديدة في عدّاد الملفات الجاهزة. انسخ الكود إلى ملف تدريبي مستقل؛ لا يوجد ملف تنزيل مستقل لهذه الأمثلة. اختَر الإطار الذي تستخدمه فقط، وسجّل «لم يُنفّذ» إذا تعذر التشغيل. لا تحتاج قاعدة بيانات خارجية أو خادم شبكة.';
+export const FRAMEWORK_PRACTICE_CANDIDATES=[
+  {slug:'django-backend',anchor:'django-queryset-cache-proof',filename:'django_queryset_cache_lab.py',runtime:'Django 5.2 · SQLite',question:'هل تحديث كائن واحد يعيد تقييم عضوية QuerySet قديمة؟',limit:'قياس قراءات متسلسلة في SQLite بالذاكرة؛ لا PostgreSQL أو API أو cache موزع.'},
+  {slug:'django-backend',anchor:'django-partial-save-proof',filename:'django_partial_save_lab.py',runtime:'Django 5.2 · SQLite',question:'هل تغيّر الحقل في الكائن أم حُفظ فعلًا؟',limit:'صفّان في SQLite بالذاكرة؛ لا يثبت ترحيل PostgreSQL أو التزامن.'},
+  {slug:'services-selectors',anchor:'services-atomic-catch-proof',filename:'atomic_catch_lab.py',runtime:'Django 5.2 · SQLite',question:'أين نلتقط الخطأ حتى تبقى المعاملة قابلة للاستخدام؟',limit:'معاملات على SQLite بالذاكرة؛ لا يثبت قفل صفوف PostgreSQL.'},
+  {slug:'services-selectors',anchor:'services-rollback-instance-proof',filename:'django_rollback_instance_lab.py',runtime:'Django 5.2 · SQLite',question:'هل التراجع يعيد قيم الكائن أو يثبت أن معرّفه ما زال موجودًا؟',limit:'معاملة معزولة وتعاقب قراءة في SQLite؛ لا أثر خارجي أو تزامن أو API.'},
+  {slug:'services-selectors',anchor:'services-on-commit-proof',filename:'commit_callback_lab.py',runtime:'Django 5.2 · SQLite',question:'متى يبدأ التنبيه بعد الحفظ، وماذا إذا فشل؟',limit:'تنبيه ممثل بقائمة Python؛ لا يثبت وصول بريد أو رسالة.'},
+  {slug:'fastapi-backend',anchor:'fastapi-partial-patch-proof',filename:'fastapi_patch_lab.py',runtime:'FastAPI · Pydantic v2 · TestClient',question:'هل غياب الحقل في PATCH يساوي null أو false؟',limit:'طلبات ASGI وسجل بالذاكرة؛ لا يثبت حفظ قاعدة بيانات.'},
+  {slug:'fastapi-backend',anchor:'fastapi-dependency-cleanup-proof',filename:'fastapi_dependency_lab.py',runtime:'FastAPI · Pydantic v2 · TestClient',question:'هل ينغلق المورد في النجاح والفشل؟',limit:'موارد ذاكرة وطلبات متتالية؛ لا يثبت تحرير اتصال قاعدة بيانات أو التزامن.'},
+  {slug:'fastapi-backend',anchor:'fastapi-query-cardinality-proof',filename:'fastapi_query_cardinality_lab.py',runtime:'FastAPI · Pydantic v2 · TestClient',question:'متى يمثل معامل query المتكرر قائمة ومتى يصبح الحد الأحادي ملتبسًا؟',limit:'معاينة طلبات ASGI محلية؛ لا بحث قاعدة بيانات أو API أو proxy.'},
+  {slug:'auth-permissions',anchor:'auth-action-scope-proof',filename:'auth_action_scope_lab.py',runtime:'FastAPI · Pydantic v2 · TestClient',question:'هل السماح بالقراءة يجيز تعديل المورد نفسه؟',limit:'هوية اختبارية وسجل ذاكرة؛ إذن لكل فعل وإعادة فحص، لا مصادقة أو قاعدة حقيقية.'},
+] as const;
+
+// Curate only destinations with a uniquely indexed authored heading and the
+// exact filename explicitly present in that bounded code header. The archive
+// passes only topics actually included in that bundle.
+export function resolvePracticeExamples<T extends {slug:string;anchor:string;filename:string}>(topics:readonly ExampleDirectoryTopic[],candidates:readonly T[]){
+  const entries=topics.flatMap(topic=>topic.entries);
+  return candidates.flatMap(candidate=>{
+    const matches=entries.filter(entry=>entry.slug===candidate.slug&&entry.anchor===candidate.anchor);
+    return matches.length===1&&matches[0].codeFilenames.length===1&&matches[0].codeFilenames[0]===candidate.filename
+      ? [{...candidate,entry:matches[0]}]:[];
+  });
+}
+
+export function frameworkPracticeExamples(topics:readonly ExampleDirectoryTopic[]){
+  return resolvePracticeExamples(topics,FRAMEWORK_PRACTICE_CANDIDATES);
+}

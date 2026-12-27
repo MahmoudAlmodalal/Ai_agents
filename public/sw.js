@@ -179,11 +179,18 @@ function addAssetCandidate(candidate, baseUrl, into) {
   }
 }
 
-function assetsFromHtml(html, pageUrl) {
+function assetsFromHtml(html, pageUrl, insideScript = false) {
   const urls = new Set();
-  const pattern = /(?:src|href)\s*=\s*["']([^"']+)["']/gi;
+  const pattern = /(src|href)\s*=\s*["']([^"']+)["']/gi;
   let match;
-  while ((match = pattern.exec(html))) addAssetCandidate(match[1], pageUrl, urls);
+  while ((match = pattern.exec(html))) {
+    const [, attribute, candidate] = match;
+    // A relative JSON hyperlink in compiled archive markup points inside
+    // the extracted ZIP, not relative to the script in /_next/static/chunks.
+    if (insideScript && attribute.toLowerCase() === 'href' &&
+        !/^(?:\/|[a-z][\w+.-]*:)/i.test(candidate) && /^[^?#]+\.json(?:[?#]|$)/i.test(candidate)) continue;
+    addAssetCandidate(candidate, pageUrl, urls);
+  }
   return urls;
 }
 
@@ -198,9 +205,9 @@ function assetsFromCss(css, stylesheetUrl) {
 }
 
 function assetsFromJavaScript(js, scriptUrl) {
-  const urls = assetsFromHtml(js, scriptUrl);
+  const urls = assetsFromHtml(js, scriptUrl, true);
   // Next's webpack runtime stores lazy chunks as paths relative to /_next/.
-  const pattern = /(\/_next\/|_next\/|static\/)(?:static\/)?(?:chunks|css|media)\/[A-Za-z0-9_./@-]+\.(?:js|mjs|css|svg|png|webp|woff2?|ttf|otf)(?:\?[A-Za-z0-9_%=&-]+)?/gi;
+  const pattern = /(\/_next\/|_next\/|static\/)(?:static\/)?(?:chunks|css|media)\/[A-Za-z0-9_./@-]+\.(?:js|mjs|css|svg|png|webp|woff2?|ttf|otf)(?:\?[A-Za-z0-9_%=&-]+)?(?![A-Za-z0-9_./@%-])/gi;
   let match;
   while ((match = pattern.exec(js))) {
     let candidate = match[0];
@@ -412,7 +419,8 @@ function unavailableResponse(pathname, kind) {
     : kind === 'saved'
       ? {
           heading: 'تعذّر فتح صفحة المحفوظات بدون إنترنت',
-          description: 'تعذّر تحميل القائمة الآن، وهذا لا يعني أن الدروس المحفوظة اختفت. أعد الاتصال ثم افتح صفحة المحفوظات مرة ثانية.',
+          description: 'تعذّر تحميل القائمة الآن، وهذا لا يعني أن الدروس المحفوظة اختفت.',
+          recovery: 'إذا عندك عنوان درس سبق وحفظته بدون نت، جرّب تفتح عنوان الدرس مباشرةً من نفس ملف المتصفح، مثلًا من إشارة مرجعية فيه. إذا ما فتح أو ما عندك عنوانه، أعد الاتصال وافتح المحفوظات مرة ثانية بدون ما تمسح بيانات المتصفح.',
         }
       : {
           heading: 'هذه الصفحة غير متاحة بدون إنترنت',
@@ -420,6 +428,8 @@ function unavailableResponse(pathname, kind) {
         };
 
   const savedLink = kind === 'saved' ? '' : '<a href="/saved">استعراض المواضيع المحفوظة محلياً</a>';
+  // The native link still opens the page without scripts.
+  const retryLink = '<a id="offline-retry" href="">أعد فتح الصفحة بعد رجوع الاتصال</a>';
   const homeLink = pathname === '/' ? '' : '<a href="/">العودة للرئيسية</a>';
   const html = `<!doctype html><html lang="ar" dir="rtl">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -438,8 +448,30 @@ function unavailableResponse(pathname, kind) {
   <p>بدون اتصال بالإنترنت</p>
   <h1>${copy.heading}</h1>
   <p>${copy.description}</p>
-  <nav aria-label="خيارات القراءة بدون إنترنت">${savedLink}${homeLink}</nav>
-</main></html>`;
+  ${copy.recovery ? `<p>${copy.recovery}</p>` : ''}
+  <nav aria-label="خيارات القراءة بدون إنترنت">${savedLink}${retryLink}${homeLink}</nav>
+  <noscript><p>إذا كنت فاتح رابط لقسم محدّد، استخدم زر تحديث المتصفح بعد رجوع الاتصال عشان تضلّ على نفس العنوان.</p></noscript>
+</main>
+<script>
+  const retry = document.getElementById('offline-retry');
+  retry.href = window.location.href;
+  retry.addEventListener('click', (event) => {
+    if (event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    const destination = new URL(window.location.href);
+    if (!destination.hash) {
+      window.location.reload();
+      return;
+    }
+    // A same-document fragment jump would keep this fallback visible. Set a
+    // temporary address without fetching it, then replace it with the real URL
+    // so the browser loads the document and handles its fragment natively.
+    const temporary = new URL(destination);
+    temporary.searchParams.append('__offline_retry', '1');
+    window.history.replaceState(window.history.state, '', temporary);
+    window.location.replace(destination);
+  });
+</script></html>`;
   return new Response(html, {
     status: 200,
     headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Ai-Agents-Offline': 'unavailable' },

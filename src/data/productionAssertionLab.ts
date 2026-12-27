@@ -1,0 +1,68 @@
+import { authoredLabDataUrl } from './authoredLabFileSource';
+
+export { PRODUCTION_ASSERTION_LAB_FILENAME, PRODUCTION_ASSERTION_LAB_ID, PRODUCTION_ASSERTION_LAB_RESOURCE } from './productionSupplement';
+
+// A real unittest runner with four separate synthetic read results.
+// The enclosing exercise succeeds only if the intentionally failing tests fail.
+export const PRODUCTION_ASSERTION_LAB_SOURCE = `# Synthetic read-result exercise. No API, database, files or network.
+import unittest
+
+EXPECTED_ID = "HW-LOCAL-41"
+EXPECTED_TITLE = "Read chapter"
+
+
+def run_case(label, observed, strict):
+    reached = {"presence": 0, "title": 0}
+
+    class SaveEvidence(unittest.TestCase):
+        def test_saved_record(self):
+            if strict:
+                reached["presence"] += 1
+                self.assertIn(EXPECTED_ID, observed)
+            # Bad test: when the record is absent, the whole check is skipped.
+            elif EXPECTED_ID not in observed:
+                return
+
+            reached["title"] += 1
+            self.assertEqual(observed[EXPECTED_ID], EXPECTED_TITLE)
+
+    result = unittest.TestResult()
+    SaveEvidence("test_saved_record").run(result)
+    success = result.wasSuccessful()
+    outcome = (success, result.testsRun, len(result.failures),
+               len(result.errors), len(result.skipped),
+               reached["presence"], reached["title"])
+    print(f"{label}: {'PASS' if success else 'FAIL'}; "
+          f"tests={result.testsRun}; failures={len(result.failures)}; "
+          f"errors={len(result.errors)}; skipped={len(result.skipped)}; "
+          f"presence={reached['presence']}; title={reached['title']}")
+    return outcome
+
+
+# Same missing read result for the first two tests.
+missing = {}
+false_green = run_case("conditional / missing", missing, False)
+missing_strict = run_case("required / missing", missing, True)
+wrong_title = run_case("required / wrong title",
+                       {EXPECTED_ID: "Wrong chapter"}, True)
+matching = run_case("required / matching",
+                    {EXPECTED_ID: EXPECTED_TITLE}, True)
+
+expected = [
+    (True, 1, 0, 0, 0, 0, 0),
+    (False, 1, 1, 0, 0, 1, 0),
+    (False, 1, 1, 0, 0, 1, 1),
+    (True, 1, 0, 0, 0, 1, 1),
+]
+if [false_green, missing_strict, wrong_title, matching] != expected:
+    raise AssertionError("The training outcomes did not match the plan")
+print("TRAINING CHECKS OK (2 deliberate test failures, not a project pass)")
+`;
+
+export const PRODUCTION_ASSERTION_LAB_OUTPUT = `conditional / missing: PASS; tests=1; failures=0; errors=0; skipped=0; presence=0; title=0
+required / missing: FAIL; tests=1; failures=1; errors=0; skipped=0; presence=1; title=0
+required / wrong title: FAIL; tests=1; failures=1; errors=0; skipped=0; presence=1; title=1
+required / matching: PASS; tests=1; failures=0; errors=0; skipped=0; presence=1; title=1
+TRAINING CHECKS OK (2 deliberate test failures, not a project pass)`;
+
+export const PRODUCTION_ASSERTION_LAB_URL = authoredLabDataUrl(PRODUCTION_ASSERTION_LAB_SOURCE);

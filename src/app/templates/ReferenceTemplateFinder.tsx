@@ -1,52 +1,212 @@
 'use client';
 
+import Link from 'next/link';
+import { matchProductionSupplementFilename, matchSharedTrainingResource, matchRubricWorksheetFilename, matchRubricPrintFilename } from '@/src/utils/searchUtils';
 import { useEffect, useRef, useState } from 'react';
-import { findReferenceTemplates, referenceCardId } from '@/src/lib/templateStages';
+import { PORTFOLIO_SHEET_PATH, PRODUCTION_WORKSHEETS, productionWorksheetPath } from '@/src/lib/productionAnchors';
+import { PORTFOLIO_SHEET_FILENAME } from '@/src/data/productionTrack';
+import { findReferenceTemplates, normalizePastedTemplateFilename, referenceCardId } from '@/src/lib/templateStages';
+import { createLocalNavigationReturn, internalSameTabLink, restoreResultFocus } from '@/src/lib/localNavigationReturn';
 
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 const exampleQueries = ['جرد الشاشات', 'DESIGN.md', 'رحلة المستخدم'] as const;
+const templateFinderReturn = createLocalNavigationReturn<{ href: string; query: string; previous: string | null }>();
+const exampleFileQueries = [
+  ['مسودة مشروع', 'docs/TEST_RESULTS.md'],
+  ['قالب محاضرة', 'runbook.md'],
+  ['فهرس ملف الإنجاز', PORTFOLIO_SHEET_FILENAME],
+] as const;
 
-export function ReferenceTemplateFinder() {
+type RubricLookupTopic = { slug: string; title: string; number: string; rubricWorksheetFilename: string; rubricPrintFilename?: string };
+
+export function ReferenceTemplateFinder({ projectDrafts, rubricTopics }: { projectDrafts: readonly { id: string; path: string }[]; rubricTopics: readonly RubricLookupTopic[] }) {
   const [ready, setReady] = useState(false);
   const [query, setQuery] = useState('');
+  const [queryBeforeSuggestion, setQueryBeforeSuggestion] = useState<string | null>(null);
+  const [returnHref, setReturnHref] = useState<string | null>(null);
   const field = useRef<HTMLInputElement>(null);
   const resultsList = useRef<HTMLUListElement>(null);
-  useEffect(() => setReady(true), []);
+  const worksheetLink = useRef<HTMLAnchorElement>(null);
+  const firstSuggestion = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const previous = templateFinderReturn.take(window.location.href);
+    if (previous) {
+      setQuery(previous.query);
+      setQueryBeforeSuggestion(previous.previous);
+      setReturnHref(previous.href);
+    }
+    setReady(true);
+  }, []);
+  useEffect(() => {
+    if (!returnHref) return;
+    const frame = window.requestAnimationFrame(() => {
+      const link = worksheetLink.current;
+      if (link?.href === returnHref) restoreResultFocus(link, document.getElementById(window.location.hash.slice(1)));
+      setReturnHref(null);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [returnHref]);
+  useEffect(() => {
+    if (!ready) return;
+    let frame = 0;
+    let interacted = false;
+    const intent = () => { interacted = true; };
+    const inputEvents = ['keydown', 'pointerdown', 'touchstart', 'wheel'] as const;
+    for (const event of inputEvents) window.addEventListener(event, intent, { capture: true, passive: true });
+    function align(explicitNavigation = false) {
+      window.cancelAnimationFrame(frame);
+      // After the finder mounts, the stages are lower than in the static document.
+      const hash = window.location.hash;
+      if (!/^#template-(discovery|modeling|interface|build)$/.test(hash)) return;
+      frame = window.requestAnimationFrame(() => {
+        const target = document.getElementById(hash.slice(1));
+        const active = document.activeElement;
+        if (!target || window.location.hash !== hash) return;
+        if (explicitNavigation ? active !== target : interacted || (active !== target && active !== document.body)) return;
+        const heading = target.querySelector('h2');
+        const header = document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0;
+        const top = heading?.getBoundingClientRect().top ?? 0;
+        if (top < header || top >= window.innerHeight) target.scrollIntoView({ block: 'start', behavior: 'instant' });
+      });
+    }
+    const onHashChange = () => align(true);
+    const onLoad = () => align();
+    align();
+    window.addEventListener('load', onLoad, { once: true });
+    window.addEventListener('hashchange', onHashChange);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener('load', onLoad);
+      window.removeEventListener('hashchange', onHashChange);
+      for (const event of inputEvents) window.removeEventListener(event, intent, true);
+    };
+  }, [ready]);
   if (!ready) return null;
 
-  const results = findReferenceTemplates(query);
-  function chooseQuery(value: string) {
+  const sharedResource = matchSharedTrainingResource(query);
+  const rubricPrintResource = matchRubricPrintFilename(query, rubricTopics);
+  const rubricResource = matchRubricWorksheetFilename(query, rubricTopics) ?? rubricPrintResource;
+  const results = sharedResource || rubricResource ? [] : findReferenceTemplates(query);
+  // Accept a published Markdown name with or without its suffix; only an
+  // exact, published project path may contain a slash.
+  const fileQuery = normalizePastedTemplateFilename(query);
+  const matchesPublishedFilename = (filename: string) => fileQuery === filename
+    || (filename.endsWith('.md') && fileQuery === filename.slice(0, -3));
+  const exactProjectDraft = projectDrafts.find(({ path }) => {
+    const canonical = path.toLowerCase();
+    return fileQuery === canonical || matchesPublishedFilename(canonical.split('/').at(-1) ?? canonical);
+  });
+  const exactWorksheet = PRODUCTION_WORKSHEETS.find(item => matchesPublishedFilename(item.artifact));
+  const isPortfolioSheet = matchesPublishedFilename(PORTFOLIO_SHEET_FILENAME);
+  const supplement = matchProductionSupplementFilename(query);
+  const fileMatch = rubricResource ? {
+    href: rubricResource.href, label: 'افتح ' + rubricResource.title + ':', filename: rubricResource.filename,
+    status: rubricPrintResource ? 'نسخة HTML فارغة للطباعة، مش بطاقة مرجعية أو مسودة مشروع أو قالب محاضرة أو Markdown للتحرير. الرابط يفتح خيار الطباعة بدون تنزيل تلقائي أو تغيير تقييمك.' : 'ورقة دليل تقييم ذاتي فارغة من معايير الموضوع، مش بطاقة مرجعية أو مسودة مشروع أو قالب محاضرة. الرابط يفتح المعايير بدون تنزيل تلقائي أو تغيير تقييمك.',
+  } : sharedResource ? {
+    href: sharedResource.href, label: 'افتح ' + sharedResource.title + ':', filename: sharedResource.filename,
+    status: 'قالب تدريب عام فارغ، مش مرجعًا أو مسودة ملف مشروع أو قالب محاضرة. الرابط يفتح الشرح بدون تنزيل تلقائي.',
+  } : supplement ? {
+    href: supplement.href, label: `افتح مختبرًا إضافيًا للمحاضرة ${supplement.number}:`, filename: supplement.title,
+    status: `هذا مختبر Python إضافي للمحاضرة ${supplement.number}، مش قالبًا فارغًا ولا مختبرًا أساسيًا. الرابط بيفتح الشرح بدون تنزيل تلقائي.`,
+  } : exactProjectDraft ? {
+    href: `#${exactProjectDraft.id}`, label: 'افتح مسودة المشروع', filename: exactProjectDraft.path,
+    status: 'الاسم يطابق مسودة مشروع فارغة، مش بطاقة مرجعية أو قالب محاضرة.',
+  } : isPortfolioSheet ? {
+    href: PORTFOLIO_SHEET_PATH, label: 'افتح قالب فهرس أدلة ملف الإنجاز', filename: PORTFOLIO_SHEET_FILENAME,
+    status: 'اسم الملف يطابق فهرس أدلة ملف الإنجاز. هو قالب منفصل عن قوالب المحاضرات.',
+  } : exactWorksheet ? {
+    href: productionWorksheetPath(exactWorksheet.lesson, exactWorksheet.id), label: 'افتح قالب المحاضرة', filename: exactWorksheet.artifact,
+    status: 'اسم الملف يطابق قالب محاضرة. الرابط بيفتح القالب بدون تنزيل تلقائي.',
+  } : null;
+  const designDraft = !fileMatch && fileQuery === 'design.md' && results.some(result => result.id === 'design-md')
+    ? projectDrafts.find(({ id }) => id === 'starter-design-evidence')
+    : undefined;
+  const noMatch = Boolean(query.trim()) && results.length === 0 && !fileMatch;
+  const FileLink = fileMatch?.href.startsWith('#') ? 'a' : Link;
+
+  function setQueryAndFocus(value: string, previous: string | null = null) {
     setQuery(value);
+    setQueryBeforeSuggestion(previous);
     field.current?.focus();
   }
 
-  return <div role="search" aria-label="بحث القوالب المرجعية" className="mt-3">
-    <label htmlFor="reference-template-query" className="block text-sm font-bold">ابحث باسم المرجع أو اختصاره</label>
+  function trySuggestion(value: string) {
+    setQueryAndFocus(value, query.trim() ? query : null);
+  }
+
+  return <div role="search" aria-label="بحث القوالب المرجعية" className="mt-3"
+    onKeyDown={event => {
+      if (event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+          !(event.target instanceof Element)) return;
+      if (event.key === 'Enter' && event.repeat && event.target.closest('a[href], [data-template-suggestion], [data-template-edit]')) {
+        // Moving focus from the input is not consent to activate the new target.
+        event.preventDefault();
+      } else if (event.key === 'Escape' && event.target.closest('a[href], [data-template-suggestion], [data-template-edit]')) {
+        event.preventDefault();
+        if (!event.repeat) {
+          field.current?.focus({ preventScroll: true });
+          field.current?.scrollIntoView({ behavior: 'instant', block: 'center' });
+        }
+      }
+    }}>
+    <label htmlFor="reference-template-query" className="block text-sm font-bold">ابحث باسم المرجع أو اختصاره أو اسم الملف</label>
     <div className="mt-2 flex flex-wrap gap-2">
       <input ref={field} type="search" id="reference-template-query" value={query} dir="auto"
         aria-describedby="reference-template-keys" aria-keyshortcuts="Enter Escape"
-        onChange={event => setQuery(event.target.value)} onKeyDown={event => {
+        onChange={event => {
+          setQuery(event.target.value);
+          setQueryBeforeSuggestion(null);
+        }} onKeyDown={event => {
           if (event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-          if (event.key === 'Escape' && query) { event.preventDefault(); chooseQuery(''); }
+          if (event.key === 'Escape' && query) { event.preventDefault(); if (!event.repeat) setQueryAndFocus(''); }
           if (event.key === 'Enter') {
-            const first = resultsList.current?.querySelector('a');
+            const first = worksheetLink.current ?? resultsList.current?.querySelector('a') ?? firstSuggestion.current;
             if (!first) return;
             event.preventDefault();
+            if (event.repeat) return;
             first.focus({ preventScroll: true });
             first.scrollIntoView({ behavior: 'instant', block: 'center' });
           }
         }} placeholder="مثال: جرد الشاشات أو DESIGN.md"
         className={`min-h-[44px] min-w-0 grow basis-48 rounded-xl border border-[var(--border-color)] bg-[var(--bg-body)] px-3 text-sm ${focusRing}`} />
-      {query && <button type="button" onClick={() => chooseQuery('')} className={`min-h-[44px] rounded-xl border border-[var(--border-color)] px-3 text-sm font-bold ${focusRing}`}>امسح البحث</button>}
+      {query && <button type="button" onClick={() => setQueryAndFocus('')} className={`min-h-[44px] rounded-xl border border-[var(--border-color)] px-3 text-sm font-bold ${focusRing}`}>امسح البحث</button>}
     </div>
-    <p id="reference-template-keys" className="mt-2 text-xs leading-6 text-[var(--text-muted)]"><bdi dir="ltr">Enter</bdi> ينقلك لأول نتيجة، و<bdi dir="ltr">Escape</bdi> يمسح النص.</p>
+    {queryBeforeSuggestion !== null && <p className="mt-2">
+      <button type="button" onClick={() => setQueryAndFocus(queryBeforeSuggestion)}
+        className={`min-h-[44px] rounded-lg px-2 text-start text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>استرجع بحثك قبل الاقتراح</button>
+    </p>}
+    <p id="reference-template-keys" className="mt-2 text-xs leading-6 text-[var(--text-muted)]"><bdi dir="ltr">Enter</bdi> ينقلك لرابط الملف المطابق أو لأول نتيجة. إذا ما في نتيجة، بينقلك لأول اقتراح بدون ما يطبّقه. <bdi dir="ltr">Escape</bdi> من النتيجة أو الاقتراح أو زر تعديل البحث بيرجّعك لخانة البحث بدون مسح النص. ضغطة جديدة من خانة البحث بتمسح النص. ممكن تلصق اسمًا مقتبسًا مثل «<bdi dir="ltr">runbook.md</bdi>»، حتى مع الفاصلة بعده، أو تكتب بعض أسماء القوالب بدون <bdi dir="ltr">.md</bdi>. لورقة دليل التقييم أو نسخة HTML للطباعة استخدم اسم الملف الكامل أو مساره المطابق داخل حزمة المواد.</p>
     <p role="status" className="mt-2 text-sm text-[var(--text-muted)]">
-      {query.trim() ? (results.length ? `${results.length} مرجع مطابق` : 'ما لقينا مرجع مطابق. جرّب اسم الملف أو كلمة أقصر.') : ''}
+      {query.trim() ? (fileMatch?.status ?? (designDraft ? 'مطابقة DESIGN.md هون بطاقة مرجعية، مش ملف جاهز للتنزيل.' : results.length ? `${results.length} مرجع مطابق` : 'ما لقينا مرجع مطابق ضمن البطاقات. إذا بدك ملف قابل للتنزيل، شوف الأقسام تحت البحث.')) : ''}
     </p>
-    {query.trim() && results.length === 0 && <div role="group" aria-label="جرّب بحثًا عن مرجع معروف" className="mt-2 flex flex-wrap gap-2">
-      {exampleQueries.map(example => <button key={example} dir="auto" type="button" onClick={() => chooseQuery(example)}
-        className={`min-h-[44px] rounded-xl border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] ${focusRing}`}>{example}</button>)}
-    </div>}
+    {fileMatch && <FileLink ref={worksheetLink} href={fileMatch.href}
+      onClick={event => {
+        const link = internalSameTabLink(event);
+        if (link && !fileMatch.href.startsWith('#')) {
+          templateFinderReturn.remember(window.location.href, { href: link.href, query, previous: queryBeforeSuggestion });
+        }
+      }}
+      className={`mt-2 flex min-h-[44px] flex-wrap items-center gap-x-2 rounded-xl border border-[var(--border-color)] px-3 py-2 text-sm font-bold text-[var(--primary)] ${focusRing}`}>
+      {fileMatch.label} <bdi dir="ltr" className={rubricResource ? 'basis-full min-w-0 text-left font-mono text-xs leading-6 [overflow-wrap:anywhere]' : 'break-all'}>{fileMatch.filename}</bdi>
+    </FileLink>}
+    {noMatch && (
+      <div role="group" aria-label="جرّب بحثًا عن مرجع معروف" className="mt-2 flex flex-wrap gap-2">
+        {exampleQueries.map((example, index) => <button key={example} ref={index === 0 ? firstSuggestion : undefined} data-template-suggestion dir="auto" type="button" onClick={() => trySuggestion(example)}
+          className={`min-h-[44px] rounded-xl border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] ${focusRing}`}>{example}</button>)}
+      </div>
+    )}
+    {(!query.trim() || noMatch) && (
+      <div role="group" aria-labelledby="reference-file-examples" aria-describedby="reference-file-examples-help" className="mt-4">
+        <p id="reference-file-examples" className="text-xs font-bold">بدك ملف تشتغل عليه؟ جرّب اسم ملف متاح</p>
+        <p id="reference-file-examples-help" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">اختيار المثال بيحط اسم الملف في البحث. ما بيفتحه ولا بنزّله لحاله.</p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {[...exampleFileQueries, ...(rubricTopics[0] ? [['ورقة دليل التقييم', rubricTopics[0].rubricWorksheetFilename] as const] : []), ...(rubricTopics[0]?.rubricPrintFilename ? [['نسخة الطباعة',rubricTopics[0].rubricPrintFilename] as const] : [])].map(([kind, filename]) => <button key={filename} data-template-suggestion type="button" onClick={() => trySuggestion(filename)}
+            className={`inline-flex min-h-[44px] min-w-0 flex-wrap items-center gap-x-1.5 rounded-xl border border-[var(--border-color)] px-3 py-1 text-start text-sm font-bold text-[var(--primary)] ${focusRing}`}>
+            <span>{kind}:</span> <bdi dir="ltr" className="min-w-0 [overflow-wrap:anywhere]">{filename}</bdi>
+          </button>)}
+        </div>
+      </div>
+    )}
     {results.length > 0 && <ul ref={resultsList} className="mt-2 grid gap-2 sm:grid-cols-2" aria-label="نتائج بحث القوالب">
       {results.map(result => <li key={result.id}>
         <a href={`#${referenceCardId(result.id)}`} className={`flex min-h-[44px] flex-wrap items-center justify-between gap-x-3 rounded-xl border border-[var(--border-color)] px-3 py-2 text-sm font-bold ${focusRing}`}>
@@ -55,5 +215,19 @@ export function ReferenceTemplateFinder() {
         </a>
       </li>)}
     </ul>}
+    {designDraft && <aside aria-label="مسودة مرتبطة بمرجع التصميم" className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 py-2">
+      <p id="reference-design-draft-scope" className="text-sm leading-7 text-[var(--text-muted)]">إذا بدك توثّق من وين جبت قيم التصميم، افتح المسودة الفارغة. هي لتسجيل المصدر والقيم اللي تحقّقت منها، مش نسخة معتمدة من <bdi dir="ltr"><code>DESIGN.md</code></bdi>.</p>
+      <a href={`#${designDraft.id}`} aria-describedby="reference-design-draft-scope" className={`inline-flex min-h-[44px] min-w-0 flex-wrap items-center gap-x-2 rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>
+        <span>افتح مسودة أدلة التصميم:</span> <bdi dir="ltr" className="min-w-0 [overflow-wrap:anywhere]">{designDraft.path}</bdi>
+      </a>
+    </aside>}
+    {(fileMatch || results.length > 0) && query.trim() && <button type="button" data-template-edit
+      onClick={() => {
+        field.current?.focus({ preventScroll: true });
+        field.current?.scrollIntoView({ behavior: 'instant', block: 'center' });
+      }}
+      className={`no-print mt-2 min-h-[44px] rounded-lg px-2 text-start text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>
+      ارجع لتعديل البحث
+    </button>}
   </div>;
 }

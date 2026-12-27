@@ -24,7 +24,7 @@ button {
     padding-inline: 0.45rem;
   }
 
-  .header-actions > button:nth-child(4) {
+  .site-header-sub .catalog-print-control {
     display: none;
   }
 
@@ -37,7 +37,6 @@ button {
     justify-content: flex-start;
   }
 
-  .topic-card-actions > button,
   .recently-viewed-actions > button {
     min-width: 2.75rem;
     min-height: 2.75rem;
@@ -49,8 +48,8 @@ button {
   }
 }
 
-/* Keep the catalog controls fully visible on small RTL phones. */
-@media (max-width: 359px) {
+/* Give the heading sufficient room alongside 44px utility controls. */
+@media (max-width: 480px) {
   .catalog-heading > span {
     display: none;
   }
@@ -59,7 +58,9 @@ button {
     white-space: normal;
     overflow: visible;
   }
+}
 
+@media (max-width: 359px) {
   .site-header-sub .header-actions {
     gap: 0.25rem;
   }
@@ -98,7 +99,7 @@ button {
   }
 
   .header-actions > button {
-    min-width: 2.5rem;
+    min-width: 44px;
   }
 
   .header-actions > button > span:not(:first-child) {
@@ -168,11 +169,6 @@ button {
   .topic-card-actions {
     flex-wrap: wrap;
     justify-content: flex-end;
-  }
-
-  .topic-card-actions > button {
-    min-width: 2.75rem;
-    min-height: 2.75rem;
   }
 
   .topic-card-actions > button span {
@@ -273,10 +269,8 @@ button {
 }
 
 .mermaid-zoombox {
+  /* Zoom the layout box, so the scroll area includes both SVG edges. */
   width: max-content;
-  min-width: 100%;
-  max-width: none;
-  overflow: visible;
   flex: 0 0 auto;
 }
 
@@ -307,5 +301,529 @@ button {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+  }
+}
+
+/* The course index remains readable when learners enlarge text.
+   Keep the compact number grid, but give each shortcut its own touch target. */
+.learn-overview-page { width: 100%; min-width: 0; overflow-wrap: anywhere; }
+.learn-overview-page :is(bdi, code, .break-words) { overflow-wrap: anywhere; }
+.learn-overview-page .grid > * { min-width: 0; }
+.learn-overview-page .flex > :is(div, span, p, h2, h3, h4, section, ul, a):not(.min-w-\[44px\]) { min-width: 0; max-width: 100%; }
+.learn-overview-page :is(a, button, input, select, textarea, pre) { max-width: 100%; }
+.learn-overview-page :is(a, button):is(.inline-flex, .flex) { flex-wrap: wrap; }
+.learn-overview-page :is(a, button) > :is(span, bdi) { min-width: 0; }
+
+@media (max-width: 639.98px) {
+  .learn-overview-page { padding-inline: min(.75rem, 4vw); }
+  .learn-overview-page .p-8 { padding-inline: min(2rem, 6%); }
+  .learn-overview-page .p-6, .learn-overview-page .px-6 { padding-inline: min(1.5rem, 6%); }
+  .learn-overview-page .p-5 { padding-inline: min(1.25rem, 6%); }
+  .learn-overview-page .p-4 { padding-inline: min(1rem, 6%); }
+  .learn-overview-page .p-3, .learn-overview-page .px-3 { padding-inline: min(.75rem, 6%); }
+  .learn-overview-page .p-2\.5, .learn-overview-page .px-2\.5 { padding-inline: min(.625rem, 6%); }
+  .learn-overview-page .p-2, .learn-overview-page .px-2 { padding-inline: min(.5rem, 6%); }
+  .learn-overview-page .p-1\.5, .learn-overview-page .px-1\.5 { padding-inline: min(.375rem, 6%); }
+  .learn-overview-page :is(ul, ol).ps-5 { padding-inline-start: min(1.25rem, 10%); }
+  .learn-overview-page .grid { grid-template-columns: minmax(0, 1fr); }
+  .learn-overview-page .learn-overview-range-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(44px, 3rem)), 1fr)); }
+  .learn-overview-page .learn-overview-number-grid { grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); }
+  .learn-overview-page .learn-overview-responsive-cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); }
+  .learn-overview-page .flex.justify-between { flex-wrap: wrap; }
+}
+/* Preserve the onboarding reading order and controls at enlarged text.
+   The two-column hero keeps its decorative card, not its minimum text width. */
+.home-onboarding { width: 100%; min-width: 0; overflow-wrap: anywhere; }
+.home-onboarding :is(bdi, code, .break-words) { overflow-wrap: anywhere; }
+.home-onboarding .grid > * { min-width: 0; }
+.home-onboarding .home-hero > * { min-width: 0; }
+.home-onboarding .flex > :is(div, span, p, h2, h3, a, li) { min-width: 0; max-width: 100%; }
+.home-onboarding :is(a, button, input, textarea, pre) { max-width: 100%; }
+.home-onboarding :is(a, button):is(.flex, .inline-flex) { flex-wrap: wrap; }
+.home-onboarding :is(a, button) > :is(span, bdi) { min-width: 0; }
+.home-onboarding :is(a, button) > svg { flex-shrink: 0; }
+.home-onboarding :is(.home-hero-kicker, .home-hero-fact, .home-lesson-topline, .home-lesson-output) { max-width: 100%; flex-wrap: wrap; }
+.home-onboarding .home-hero-button { min-width: 0; flex-wrap: wrap; }
+.home-onboarding .home-hero-button > span { min-width: 0; }
+.home-onboarding .home-lesson-label { min-width: 0; flex-wrap: wrap; }
+.home-onboarding .home-lesson-output code { max-width: 100%; }
+.home-onboarding .home-lesson-card { min-width: 0; }
+
+@media (max-width: 767.98px) {
+  .home-onboarding { padding-inline: min(.75rem, 4vw); }
+  .home-onboarding .home-hero { padding-inline: min(1.25rem, 6%); }
+  .home-onboarding .home-hero-actions { grid-template-columns: minmax(0, 1fr); }
+  .home-onboarding .home-hero-button { padding-inline: min(1rem, 6%); }
+  .home-onboarding .home-lesson-card { padding-inline: min(1.2rem, 6%); }
+  .home-onboarding .home-lesson-output { padding-inline: min(.9rem, 6%); }
+  .home-onboarding .p-6 { padding-inline: min(1.5rem, 6%); }
+  .home-onboarding .p-5 { padding-inline: min(1.25rem, 6%); }
+  .home-onboarding .p-4, .home-onboarding .px-4 { padding-inline: min(1rem, 6%); }
+  .home-onboarding .p-3, .home-onboarding .px-3 { padding-inline: min(.75rem, 6%); }
+  .home-onboarding .p-2\.5, .home-onboarding .px-2\.5 { padding-inline: min(.625rem, 6%); }
+  .home-onboarding .p-2, .home-onboarding .px-2 { padding-inline: min(.5rem, 6%); }
+  .home-onboarding .p-1\.5 { padding-inline: min(.375rem, 6%); }
+  .home-onboarding .flex.justify-between { flex-wrap: wrap; }
+}
+@media (max-width: 639.98px) {
+  .home-onboarding .grid { grid-template-columns: minmax(0, 1fr); }
+}
+/* The catalog search must keep a real typing area even when enlarged
+   labels no longer fit on one row. Keep the DOM/keyboard order unchanged. */
+.site-header-sub .catalog-header-row {
+  height: auto;
+  min-height: 52px;
+  padding-block: .25rem;
+  flex-wrap: wrap;
+  gap: min(.75rem, 3vw);
+}
+.site-header-sub .catalog-heading { flex: 1 1 min(6rem, 100%); max-width: 100%; }
+.site-header-sub .catalog-heading-title,
+.site-header-sub .catalog-heading-title + span {
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+}
+.site-header-sub .header-actions { max-width: 100%; flex-wrap: wrap; }
+.site-header-sub .header-actions > button { max-width: 100%; flex-wrap: wrap; }
+.site-header-sub .header-actions > button > span { white-space: normal; overflow-wrap: anywhere; min-width: 0; }
+.site-header-sub .catalog-search-shell { gap: min(.5rem, 3%); padding-inline-start: min(.75rem, 4%); }
+.site-header-sub .catalog-search-slot { inline-size: max(44px, 2rem); min-inline-size: 44px; }
+.site-header-sub .catalog-search-shell input { min-width: 0; padding-inline: min(.25rem, 2%); }
+.site-header-sub #mobile-topic-search :is(a, button) { max-width: 100%; overflow-wrap: anywhere; }
+.site-header-sub #mobile-topic-search a > span { min-width: 0; }
+@media (max-width: 767.98px) {
+  .site-header-sub .header-inner { padding-inline: min(.75rem, 4vw); }
+}
+@media (min-width: 768px) {
+  .site-header-sub .catalog-header-row { min-height: 60px; }
+  .site-header-sub .catalog-heading { flex: 0 1 auto; }
+  .site-header-sub .catalog-desktop-search { flex: 1 1 min(20rem, 100%); margin-inline: 0; min-width: min(20rem, 100%); max-width: 100%; flex-wrap: wrap; }
+  .site-header-sub .catalog-desktop-search > form { flex: 1 1 min(14rem, 100%); min-width: min(14rem, 100%); }
+  .site-header-sub .catalog-desktop-search > a { max-width: 100%; flex-wrap: wrap; overflow-wrap: anywhere; }
+}
+/* Card actions must not consume the entire row and hide lesson metadata.
+   Only the text-only subtitle and summary retain their intentional previews. */
+#topics { min-width: 0; }
+#topics > div { min-width: 0; }
+.topic-card { min-width: 0; overflow-wrap: anywhere; }
+.topic-card :is(bdi, code, .break-words) { overflow-wrap: anywhere; }
+.topic-card .topic-card-header { flex-wrap: wrap; align-items: flex-start; }
+.topic-card .topic-card-identity { flex: 1 1 min(12rem, 100%); min-width: 0; max-width: 100%; align-items: flex-start; }
+.topic-card .topic-card-metadata { flex: 1 1 auto; min-width: 0; max-width: 100%; }
+.topic-card .topic-card-stage,
+.topic-card .topic-card-category { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+.topic-card .topic-card-detail { flex-wrap: wrap; overflow: visible; white-space: normal; }
+.topic-card .topic-card-category { min-width: 0; max-width: 100%; }
+.topic-card .topic-card-reading-time { max-width: 100%; flex-wrap: wrap; }
+.topic-card .topic-card-actions { flex-wrap: wrap; max-width: 100%; }
+.topic-card .flex > :is(div, p, h3, span, a):not(.shrink-0) { min-width: 0; max-width: 100%; }
+.topic-card :is(a, button) { max-width: 100%; }
+.topic-card :is(a, button):is(.flex, .inline-flex) { flex-wrap: wrap; }
+.topic-card :is(a, button) > :is(span, bdi) { min-width: 0; }
+.topic-card :is(a, button) > svg { flex-shrink: 0; }
+@media (max-width: 639.98px) {
+  .topic-card.p-4 { padding-inline: min(1rem, 5%); }
+  .topic-card .p-2, .topic-card .px-2 { padding-inline: min(.5rem, 6%); }
+  .topic-card .px-3 { padding-inline: min(.75rem, 6%); }
+}
+/* Search filters keep their intentional horizontal rows. The buttons outside
+   those rows, and every option in expanded mobile mode, must fit the page. */
+.filter-toolbar { min-width: 0; overflow-wrap: anywhere; }
+.filter-toolbar :is(#topic-category-options,#topic-content-type-options) { margin-inline: 0; min-width: 0; }
+.filter-toolbar .type-row { flex-wrap: wrap; min-width: 0; }
+.filter-toolbar .catalog-filter-status { min-width: 0; max-width: 100%; flex-wrap: wrap; }
+.filter-toolbar .catalog-filter-status > :is(button,span) { max-width: 100%; overflow-wrap: anywhere; }
+.filter-toolbar .catalog-filter-status > button { white-space: normal; }
+@media (max-width: 639.98px) {
+  .filter-toolbar { padding-inline: min(.75rem, 4vw); }
+  .filter-toolbar .catalog-filter-status { gap: min(.375rem, 3%); }
+  .filter-toolbar .catalog-filter-status > button { padding-inline: min(.5rem, 4%); }
+  .filter-toolbar[data-options-expanded="true"] :is(#topic-category-options,#topic-content-type-options) > button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; flex-wrap: wrap; }
+  .filter-toolbar[data-options-expanded="true"] :is(#topic-category-options,#topic-content-type-options) > button > span { min-width: 0; }
+}
+
+/* Keep the result summary, exact resource links and manual share panel
+   readable without altering the independently reflowed lesson cards. */
+.catalog-result-shell { min-width: 0; overflow-wrap: anywhere; }
+.catalog-result-shell :is(bdi,.break-words):not(#topics *) { overflow-wrap: anywhere; }
+.catalog-result-shell .grid > :not(#topics *) { min-width: 0; }
+.catalog-result-shell .flex > :is(div,span,p,h2,h3,a,li):not(#topics *) { min-width: 0; max-width: 100%; }
+.catalog-result-shell :is(a,button,input):not(#topics *) { max-width: 100%; }
+.catalog-result-shell :is(a,button):is(.flex,.inline-flex):not(#topics *) { flex-wrap: wrap; }
+.catalog-result-shell :is(a,button):not(#topics *) > :is(span,bdi) { min-width: 0; }
+.catalog-result-shell :is(a,button):not(#topics *) > svg { flex-shrink: 0; }
+.catalog-result-shell .flex > div:has(> h2, > h3):not(#topics *) { min-width: 0; }
+@media (max-width: 639.98px) {
+  .catalog-result-shell { padding-inline: min(.75rem,4vw); }
+  .catalog-result-shell :is(.p-6,.px-6):not(#topics *) { padding-inline: min(1.5rem,6%); }
+  .catalog-result-shell :is(.p-4,.px-4):not(#topics *) { padding-inline: min(1rem,6%); }
+  .catalog-result-shell :is(.p-3,.px-3):not(#topics *) { padding-inline: min(.75rem,6%); }
+  .catalog-result-shell :is(.px-3\.5,.p-3\.5):not(#topics *) { padding-inline: min(.875rem,6%); }
+  .catalog-result-shell :is(.p-2\.5,.px-2\.5):not(#topics *) { padding-inline: min(.625rem,6%); }
+  .catalog-result-shell :is(.p-2,.px-2):not(#topics *) { padding-inline: min(.5rem,6%); }
+  .catalog-result-shell .grid:not(#topics,#topics *) { grid-template-columns: minmax(0,1fr); }
+}
+/* The reader intro and its nested output/reference indexes should reflow
+   without shrinking the lesson font. Authored content tables and code are
+   separate reading surfaces, not part of this intro layout. */
+.reader-page-shell { min-width: 0; }
+.reader-intro-surface { min-width: 0; overflow-wrap: anywhere; }
+.reader-intro-surface :is(bdi,code,.break-words) { overflow-wrap: anywhere; }
+.reader-intro-surface .grid > * { min-width: 0; }
+.reader-intro-surface .flex > :is(div,span,p,h2,h3,h4,section,ul,a,li):not(.min-w-\[44px\]) { min-width: 0; max-width: 100%; }
+.reader-intro-surface :is(a,button,input,select,textarea,pre,summary) { max-width: 100%; }
+.reader-intro-surface :is(a,button):is(.flex,.inline-flex) { flex-wrap: wrap; }
+.reader-intro-surface :is(a,button) > :is(span,bdi) { min-width: 0; }
+.reader-intro-surface :is(a,button) > svg { flex-shrink: 0; }
+
+@media (max-width: 639.98px) {
+  .reader-page-shell { padding-inline: min(1rem,5vw); }
+  .reader-intro-surface.p-6,.reader-intro-surface .p-6 { padding-inline: min(1.5rem,6%); }
+  .reader-intro-surface.p-5,.reader-intro-surface .p-5 { padding-inline: min(1.25rem,6%); }
+  .reader-intro-surface.p-4,.reader-intro-surface :is(.p-4,.px-4) { padding-inline: min(1rem,6%); }
+  .reader-intro-surface.p-3,.reader-intro-surface :is(.p-3,.px-3) { padding-inline: min(.75rem,6%); }
+  .reader-intro-surface :is(.p-2\.5,.px-2\.5) { padding-inline: min(.625rem,6%); }
+  .reader-intro-surface :is(.p-2,.px-2) { padding-inline: min(.5rem,6%); }
+  .reader-intro-surface :is(.p-1\.5,.px-1\.5) { padding-inline: min(.375rem,6%); }
+  .reader-intro-surface :is(ul,ol).ps-5 { padding-inline-start: min(1.25rem,10%); }
+  .reader-intro-surface .grid { grid-template-columns: minmax(0,1fr); }
+  .reader-intro-surface .flex.justify-between { flex-wrap: wrap; }
+}
+/* The common reader practice panels and sidebar can nest several cards.
+   Lower horizontal gutter costs, not font sizes. The authored explanation
+   and its separately managed code/table wrappers are not changed here. */
+.reader-main-surface { min-width: 0; }
+.reader-main-surface > :not(#reader-explanation) { overflow-wrap: anywhere; }
+.reader-main-surface :is(bdi,code,.break-words):not(#reader-explanation *) { overflow-wrap: anywhere; }
+.reader-main-surface .grid > :not(#reader-explanation *) { min-width: 0; }
+.reader-main-surface .flex > :is(div,span,p,h2,h3,h4,section,ul,a,li):not(#reader-explanation *,.min-w-\[44px\],.shrink-0) { min-width: 0; max-width: 100%; }
+.reader-main-surface :is(a,button,input,select,textarea,pre,summary,fieldset):not(#reader-explanation *) { max-width: 100%; }
+.reader-main-surface :is(a,button):is(.flex,.inline-flex):not(#reader-explanation *) { flex-wrap: wrap; }
+.reader-main-surface :is(a,button):not(#reader-explanation *) > :is(span,bdi) { min-width: 0; }
+.reader-main-surface :is(a,button):not(#reader-explanation *) > svg { flex-shrink: 0; }
+
+@media (max-width: 639.98px) {
+  .reader-main-surface.p-5,.reader-main-surface .p-5:not(#reader-explanation *) { padding-inline: min(1.25rem,6%); }
+  .reader-main-surface :is(.p-6,.px-6):not(#reader-explanation *) { padding-inline: min(1.5rem,6%); }
+  .reader-main-surface :is(.p-4,.px-4):not(#reader-explanation *) { padding-inline: min(1rem,6%); }
+  .reader-main-surface :is(.p-3,.px-3):not(#reader-explanation *) { padding-inline: min(.75rem,6%); }
+  .reader-main-surface :is(.p-2\.5,.px-2\.5):not(#reader-explanation *) { padding-inline: min(.625rem,6%); }
+  .reader-main-surface :is(.p-2,.px-2):not(#reader-explanation *) { padding-inline: min(.5rem,6%); }
+  .reader-main-surface :is(.p-1\.5,.px-1\.5):not(#reader-explanation *) { padding-inline: min(.375rem,6%); }
+  .reader-main-surface :is(ul,ol).ps-5:not(#reader-explanation *) { padding-inline-start: min(1.25rem,10%); }
+  .reader-main-surface .grid:not(#reader-explanation *) { grid-template-columns: minmax(0,1fr); }
+  .reader-main-surface .flex.justify-between:not(#reader-explanation *) { flex-wrap: wrap; }
+}
+
+/* A scriptless answer can be LTR inside an RTL list. Keep its native marker
+   inside the reading column instead of protruding on the opposite edge. */
+.reader-main-surface .learning-activities ul.list-disc:has(> li[dir="auto"]) {
+  list-style-position: inside;
+}
+.reader-main-surface .flex > span.opacity-40:not(#reader-explanation *) { flex-shrink: 0; }
+
+/* Authored examples retain their wording and source bytes. Plain code and
+   directory trees scroll inside their own block rather than the page. */
+@media screen {
+  .topic-authored-html pre:not(.code-content) {
+    max-inline-size: 100%;
+    overflow-x: auto;
+  }
+  .topic-authored-html .grid-3col {
+    /* The authored inline grid uses a 280px lower bound. */
+    grid-template-columns: repeat(auto-fit,minmax(min(280px,100%),1fr)) !important;
+  }
+  .topic-authored-html section[aria-labelledby="ux-form-snapshot-proof"] details .grid {
+    grid-template-columns: minmax(0,1fr);
+  }
+  .topic-authored-html section[aria-labelledby="ux-form-snapshot-proof"] details .grid > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  /* Only the successful wrapping example shrinks; the deliberately clipped
+     comparison must still demonstrate why page width alone is insufficient. */
+  .topic-authored-html [data-toolbar-demo="wrapped"] > span {
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+  }
+  .topic-authored-html details:has(> #reader-quantity-evidence) > [role="group"] {
+    margin-inline: 0;
+  }
+}
+@media screen and (max-width: 639.98px) {
+  .topic-authored-html .card-inner:has(> [aria-labelledby="srs-last-unit-example"]) {
+    padding-inline: min(1.25rem,6%) !important;
+  }
+  .topic-authored-html section[aria-labelledby="srs-last-unit-example"] {
+    padding-inline: min(1.4rem,6%);
+  }
+  .topic-authored-html section[aria-labelledby="srs-last-unit-example"] ol {
+    padding-inline-start: min(1.25rem,10%);
+  }
+}
+
+@media screen {
+/* Preview: fixed tools and neighbors must not take over the reading area.
+   The full identity lives at the start of the existing scrollable region. */
+.modal-container-box .preview-toolbar { padding: 6px 12px; min-width: 0; }
+.modal-container-box .preview-toolbar-actions { gap: 4px; justify-content: flex-end; }
+.modal-container-box .preview-toolbar-actions > :is(a,button) {
+  max-width: 100%; padding-inline: 8px; flex-wrap: wrap; justify-content: center;
+  overflow-wrap: anywhere; gap: 4px;
+}
+.modal-container-box .preview-toolbar-actions > :is(a,button) > svg {
+  width: 20px; height: 20px; flex-shrink: 0;
+}
+.modal-container-box .preview-topic-number { min-width: 44px; min-height: 44px; padding-inline: 4px; }
+.modal-container-box .preview-neighbors {
+  gap: 4px; padding: 6px 12px; min-width: 0; overflow-wrap: anywhere;
+}
+.modal-container-box .preview-neighbor-status { line-height: 1.35; }
+.modal-container-box .preview-neighbors > button { padding: 4px 6px; }
+.modal-container-box .preview-neighbors > button > span:first-child { gap: 4px; }
+.modal-container-box .preview-destination { overflow-wrap: anywhere; }
+.modal-container-box .modal-content-area > :not(.topic-authored-html) { overflow-wrap: anywhere; }
+.modal-container-box .modal-content-area > :not(.topic-authored-html) :is(bdi,code,.break-words) { overflow-wrap: anywhere; }
+.modal-container-box .modal-content-area .grid > :not(.topic-authored-html *) { min-width: 0; }
+.modal-container-box .modal-content-area .flex > :is(div,span,p,h2,h3,h4,section,ul,a,li):not(.topic-authored-html *,.shrink-0,.min-w-\[44px\]) { min-width: 0; max-width: 100%; }
+.modal-container-box .modal-content-area :is(a,button,input,select,textarea,pre,summary,fieldset):not(.topic-authored-html *) { max-width: 100%; }
+.modal-container-box .modal-content-area :is(a,button):is(.flex,.inline-flex):not(.topic-authored-html *) { flex-wrap: wrap; }
+.modal-container-box .modal-content-area :is(a,button):not(.topic-authored-html *) > svg { flex-shrink: 0; }
+.modal-container-box .modal-content-area .learning-activities ul.list-disc:has(> li[dir="auto"]) { list-style-position: inside; }
+}
+@media screen and (max-width: 767.98px) {
+  .modal-container-box .preview-toolbar { padding-inline: 8px; }
+  .modal-container-box .preview-toolbar-actions > :is(a,button) { padding-inline: 6px; }
+  .modal-container-box .preview-neighbors { padding-inline: 8px; }
+  .modal-container-box .modal-content-area { padding-inline: min(.875rem,4vw); }
+  .modal-container-box .modal-content-area :is(.p-6,.px-6):not(.topic-authored-html *) { padding-inline: min(1.5rem,6%); }
+  .modal-container-box .modal-content-area :is(.p-4,.px-4):not(.topic-authored-html *) { padding-inline: min(1rem,6%); }
+  .modal-container-box .modal-content-area :is(.p-3,.px-3,.p-3\.5):not(.topic-authored-html *) { padding-inline: min(.875rem,6%); }
+  .modal-container-box .modal-content-area :is(.p-2\.5,.px-2\.5):not(.topic-authored-html *) { padding-inline: min(.625rem,6%); }
+  .modal-container-box .modal-content-area :is(.p-2,.px-2):not(.topic-authored-html *) { padding-inline: min(.5rem,6%); }
+  .modal-container-box .modal-content-area :is(ul,ol).ps-5:not(.topic-authored-html *) { padding-inline-start: min(1.25rem,10%); }
+  .modal-container-box .modal-content-area .grid:not(.topic-authored-html *) { grid-template-columns: minmax(0,1fr); }
+  .modal-container-box .modal-content-area .flex.justify-between:not(.topic-authored-html *) { flex-wrap: wrap; }
+}
+
+/* The saved library's exact technical query examples and local-copy
+   controls must fit without changing the query itself or truncating names. */
+@media screen {
+  .saved-page-surface { min-width: 0; overflow-wrap: anywhere; }
+  .saved-page-surface :is(bdi,code,.break-words) { overflow-wrap: anywhere; }
+  .saved-page-surface .grid > * { min-width: 0; }
+  .saved-page-surface .flex > :is(div,span,p,h2,h3,h4,section,ul,a,li):not(.shrink-0,.min-w-\[44px\]) { min-width: 0; max-width: 100%; }
+  .saved-page-surface :is(a,button,input,select,textarea,pre,summary) { max-width: 100%; }
+  .saved-page-surface :is(a,button):is(.flex,.inline-flex) { flex-wrap: wrap; }
+  .saved-page-surface :is(a,button) > :is(span,bdi) { min-width: 0; }
+  .saved-page-surface :is(a,button) > svg { flex-shrink: 0; }
+  .saved-page-surface dialog { overflow-wrap: anywhere; }
+  .saved-page-surface dialog button { min-inline-size: 44px; }
+}
+@media screen and (max-width: 639.98px) {
+  .saved-page-surface { padding-inline: min(1rem,4vw); }
+  .saved-page-surface :is(.p-6,.px-6) { padding-inline: min(1.5rem,6%); }
+  .saved-page-surface :is(.p-5,.px-5) { padding-inline: min(1.25rem,6%); }
+  .saved-page-surface :is(.p-4,.px-4) { padding-inline: min(1rem,6%); }
+  .saved-page-surface :is(.p-3\.5,.px-3\.5,.p-3,.px-3) { padding-inline: min(.875rem,6%); }
+  .saved-page-surface :is(.p-2\.5,.px-2\.5) { padding-inline: min(.625rem,6%); }
+  .saved-page-surface :is(.p-2,.px-2) { padding-inline: min(.5rem,6%); }
+  .saved-page-surface :is(ul,ol).ps-5 { padding-inline-start: min(1.25rem,10%); }
+  .saved-page-surface .flex.justify-between { flex-wrap: wrap; }
+  .saved-page-surface dialog {
+    width: calc(100% - min(2rem,8vw));
+    max-height: calc(100dvh - min(2rem,6vh));
+    padding-inline: min(1.25rem,5vw);
+  }
+}
+/* Keep the cancellation and confirmation controls in view as text or the
+   viewport changes; only the explanation scrolls, and it has a named Tab stop. */
+@media screen {
+  .saved-page-surface dialog[open] {
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .saved-page-surface .saved-dialog-body {
+    flex: 1 1 auto; min-height: 0; min-width: 0;
+    overflow-y: auto; overscroll-behavior: contain;
+    padding-inline: 2px;
+  }
+  .saved-page-surface .saved-dialog-actions { flex-shrink: 0; }
+}
+@media screen and (max-width: 639.98px) {
+  .saved-page-surface .saved-dialog-actions { margin-top: min(1rem,12px); gap: 6px; }
+}
+
+/* Diagram lab: let questions, source controls and descriptive cards reflow.
+   The matrix and code/diagram canvases retain their own scroll dimensions. */
+@media screen {
+  .diagram-lab-surface { min-width: 0; overflow-wrap: anywhere; }
+  .diagram-lab-surface table { overflow-wrap: normal; }
+  .diagram-lab-surface .diagram-lab-hero { background-image: radial-gradient(ellipse at top left, rgba(16,185,129,.10), transparent 58%); }
+  .diagram-lab-surface li.flex > span.text-emerald-600.font-bold { flex-shrink: 0; min-width: max-content; }
+  .diagram-lab-surface .diagram-lab-english-title { max-width: 100%; overflow-wrap: anywhere; }
+  .diagram-lab-surface .diagram-lab-metrics {
+    grid-template-columns: repeat(auto-fit,minmax(min(8rem,100%),1fr));
+  }
+  .diagram-lab-surface :is(bdi,code,.break-words):not(table *,pre *,svg *) { overflow-wrap: anywhere; }
+  .diagram-lab-surface .grid > :not(table *,pre *,svg *,[data-diagram-scroll] *) { min-width: 0; }
+  .diagram-lab-surface .flex > :is(div,span,p,h2,h3,h4,section,ul,a,li):not(table *,pre *,svg *,[data-diagram-scroll] *,.shrink-0) { min-width: 0; max-width: 100%; }
+  .diagram-lab-surface :is(a,button,input,select,textarea,summary):not(table *,svg *,[data-diagram-scroll] *) { max-width: 100%; }
+  .diagram-lab-surface :is(a,button):is(.flex,.inline-flex):not(table *,svg *,[data-diagram-scroll] *) { flex-wrap: wrap; }
+  .diagram-lab-surface :is(a,button) > svg { flex-shrink: 0; }
+  .diagram-lab-surface :is(a,button) > :is(span,bdi):not(table *,svg *,[data-diagram-scroll] *) { min-width: 0; }
+  .diagram-lab-surface pre { max-width: 100%; }
+}
+@media screen and (max-width: 639.98px) {
+  .diagram-lab-surface { padding-inline: min(1rem,4vw); }
+  .diagram-lab-surface :is(.p-6,.px-6):not(table *,pre *,svg *,[data-diagram-scroll] *) { padding-inline: min(1.5rem,6%); }
+  .diagram-lab-surface :is(.p-5,.px-5):not(table *,pre *,svg *,[data-diagram-scroll] *) { padding-inline: min(1.25rem,6%); }
+  .diagram-lab-surface :is(.p-4,.px-4):not(table *,pre *,svg *,[data-diagram-scroll] *) { padding-inline: min(1rem,6%); }
+  .diagram-lab-surface :is(.p-3\.5,.px-3\.5,.p-3,.px-3):not(table *,pre *,svg *,[data-diagram-scroll] *) { padding-inline: min(.875rem,6%); }
+  .diagram-lab-surface :is(.p-2\.5,.px-2\.5):not(table *,pre *,svg *,[data-diagram-scroll] *) { padding-inline: min(.625rem,6%); }
+  .diagram-lab-surface :is(.p-2,.px-2):not(table *,pre *,svg *,[data-diagram-scroll] *) { padding-inline: min(.5rem,6%); }
+  .diagram-lab-surface .grid:not(.diagram-lab-metrics,table *,pre *,svg *,[data-diagram-scroll] *) { grid-template-columns: minmax(0,1fr); }
+  .diagram-lab-surface .flex.justify-between:not(table *,pre *,svg *,[data-diagram-scroll] *) { flex-wrap: wrap; }
+  .diagram-lab-surface article > .flex > div.shrink-0 { max-width: 100%; }
+}
+
+/* The static selection guide is also usable before scripts load. Let the
+   questions, exact technical terms and native explanation panels wrap. */
+@media screen {
+  .diagram-guide-surface { min-width: 0; overflow-wrap: anywhere; }
+  .diagram-guide-surface :is(bdi,code,.break-words) { overflow-wrap: anywhere; }
+  .diagram-guide-surface .grid > * { min-width: 0; }
+  .diagram-guide-surface .flex > :is(div,span,p,h2,h3,h4,section,ul,a,li):not(.shrink-0,.min-w-\[44px\]) { min-width: 0; max-width: 100%; }
+  .diagram-guide-surface :is(a,button,summary,pre) { max-width: 100%; }
+  .diagram-guide-surface a:is(.flex,.inline-flex) { flex-wrap: wrap; }
+  .diagram-guide-surface a > :is(span,bdi) { min-width: 0; }
+  .diagram-guide-surface a > [aria-hidden="true"] { flex-shrink: 0; }
+}
+@media screen and (max-width: 639.98px) {
+  .diagram-guide-surface { padding-inline: min(1rem,4vw); }
+  .diagram-guide-surface :is(.p-6,.px-6) { padding-inline: min(1.5rem,6%); }
+  .diagram-guide-surface :is(.p-5,.px-5) { padding-inline: min(1.25rem,6%); }
+  .diagram-guide-surface :is(.p-4,.px-4) { padding-inline: min(1rem,6%); }
+  .diagram-guide-surface :is(.p-3\.5,.px-3\.5,.p-3,.px-3) { padding-inline: min(.875rem,6%); }
+  .diagram-guide-surface :is(.p-2\.5,.px-2\.5) { padding-inline: min(.625rem,6%); }
+  .diagram-guide-surface :is(.p-2,.px-2) { padding-inline: min(.5rem,6%); }
+  .diagram-guide-surface .grid { grid-template-columns: minmax(0,1fr); }
+}
+
+/* The hydrated example search must not set the intrinsic width of the
+   entire directory. Existing public addresses and exact source names wrap. */
+@media screen {
+  .example-directory-surface { min-width: 0; overflow-wrap: anywhere; }
+  .example-directory-surface :is(bdi,code,.break-words) { overflow-wrap: anywhere; }
+  .example-directory-surface .grid > * { min-width: 0; }
+  .example-directory-surface .flex > :is(div,span,p,h2,h3,h4,section,ul,a,li):not(.shrink-0,.min-w-\[44px\]) { min-width: 0; max-width: 100%; }
+  .example-directory-surface :is(a,button,input,select,textarea,summary) { max-width: 100%; }
+  .example-directory-surface :is(a,button):is(.flex,.inline-flex) { flex-wrap: wrap; }
+  .example-directory-surface :is(a,button) > :is(span,bdi) { min-width: 0; }
+  .example-directory-surface #course-example-query {
+    flex: 1 1 min(10rem,100%); min-width: 0; max-width: 100%;
+  }
+}
+@media screen and (max-width: 639.98px) {
+  .example-directory-surface { padding-inline: min(.75rem,4vw); }
+  .example-directory-surface :is(.p-6,.px-6) { padding-inline: min(1.5rem,6%); }
+  .example-directory-surface :is(.p-4,.px-4) { padding-inline: min(1rem,6%); }
+  .example-directory-surface :is(.p-3,.px-3) { padding-inline: min(.75rem,6%); }
+  .example-directory-surface :is(.p-2,.px-2) { padding-inline: min(.5rem,6%); }
+  .example-directory-surface .grid:not(#examples-ranges) { grid-template-columns: minmax(0,1fr); }
+  .example-directory-surface #examples-ranges { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+
+/* BorrowHub's teaching case and generated acceptance drafts keep the exact
+   source text. Give questions, database identifiers and actions real space. */
+@media screen {
+  .borrowhub-surface { min-width: 0; overflow-wrap: anywhere; }
+  .borrowhub-surface :is(bdi,code,.break-words):not(pre *,svg *) { overflow-wrap: anywhere; }
+  .borrowhub-surface .grid > :not(pre *,svg *) { min-width: 0; }
+  .borrowhub-surface fieldset { min-width: 0; max-width: 100%; }
+  .borrowhub-surface .flex > :is(div,span,p,h2,h3,h4,section,ul,a,li,label):not(.shrink-0,.min-w-\[44px\],pre *,svg *) { min-width: 0; max-width: 100%; }
+  .borrowhub-surface :is(a,button,textarea,input,select,summary,pre) { max-width: 100%; }
+  .borrowhub-surface :is(a,button):is(.flex,.inline-flex) { flex-wrap: wrap; }
+  .borrowhub-surface :is(a,button) > :is(span,bdi) { min-width: 0; }
+  .borrowhub-surface :is(a,button) > svg { flex-shrink: 0; }
+}
+@media screen and (max-width: 639.98px) {
+  .borrowhub-surface { padding-inline: min(1rem,4vw); }
+  .borrowhub-surface :is(.p-6,.px-6):not(pre *,svg *) { padding-inline: min(1.5rem,6%); }
+  .borrowhub-surface :is(.p-5,.px-5):not(pre *,svg *) { padding-inline: min(1.25rem,6%); }
+  .borrowhub-surface :is(.p-4,.px-4):not(pre *,svg *) { padding-inline: min(1rem,6%); }
+  .borrowhub-surface :is(.p-3,.px-3):not(pre *,svg *) { padding-inline: min(.75rem,6%); }
+  .borrowhub-surface :is(.p-2,.px-2):not(pre *,svg *) { padding-inline: min(.5rem,6%); }
+  .borrowhub-surface :is(ul,ol).ps-5 { padding-inline-start: min(1.25rem,10%); }
+  .borrowhub-surface .grid:not(pre *,svg *) { grid-template-columns: minmax(0,1fr); }
+  .borrowhub-surface .flex.justify-between:not(pre *,svg *) { flex-wrap: wrap; }
+}
+
+/* Integrated Stitch session: preserve its authored text/code and the
+   desktop reading/contents order while reducing nested mobile gutter cost. */
+@media screen {
+  .session-stitch-surface { min-width: 0; overflow-wrap: anywhere; }
+  .session-stitch-surface table { overflow-wrap: normal; }
+  .session-stitch-surface :is(bdi,code,.break-words):not(table *,pre *,svg *) { overflow-wrap: anywhere; }
+  .session-stitch-surface .grid > :not(table *,pre *,svg *) { min-width: 0; }
+  .session-stitch-surface .flex > :is(div,span,p,h2,h3,h4,section,ul,a,li,label,code):not(.shrink-0,.min-w-\[44px\],table *,pre *,svg *) { min-width: 0; max-width: 100%; }
+  .session-stitch-surface :is(a,button,input,select,textarea,summary,pre):not(table *,svg *) { max-width: 100%; }
+  .session-stitch-surface :is(a,button):is(.flex,.inline-flex):not(table *,svg *) { flex-wrap: wrap; }
+  .session-stitch-surface :is(a,button) > :is(span,bdi):not(table *,svg *) { min-width: 0; }
+  .session-stitch-surface :is(a,button) > svg { flex-shrink: 0; }
+  .session-stitch-surface .topic-authored-html .callout-header { flex-wrap: wrap; }
+  .session-stitch-surface .topic-authored-html .callout-icon { flex-shrink: 0; }
+}
+@media screen and (max-width: 639.98px) {
+  .session-stitch-surface { padding-inline: min(1rem,4vw); }
+  .session-stitch-surface :is(.p-6,.px-6,.p-5,.px-5,.p-4,.px-4):not(table *,pre *,svg *) { padding-inline: min(1.5rem,6%); }
+  .session-stitch-surface :is(.p-3,.px-3,.p-2,.px-2):not(table *,pre *,svg *) { padding-inline: min(.75rem,6%); }
+  .session-stitch-surface :is(ul,ol).pr-4 { padding-right: min(1rem,10%); }
+  .session-stitch-surface .grid:not(table *,pre *,svg *) { grid-template-columns: minmax(0,1fr); }
+  .session-stitch-surface .flex.justify-between:not(table *,pre *,svg *) { flex-wrap: wrap; }
+  .session-stitch-surface .topic-authored-html .callout { padding-inline: min(1.4rem,6%); }
+  .session-stitch-surface .topic-authored-html .code-header { padding-inline: min(1rem,6%); }
+}
+@media screen {
+  .session-stitch-surface .topic-authored-html a.inline-block[href^="/prompts/"] {
+    display: inline-flex; align-items: center; min-height: 44px; min-width: 44px;
+  }
+  .session-stitch-surface .checklist-item { min-height: 44px; }
+  .session-stitch-surface .checklist-item input { flex-shrink: 0; }
+  .session-stitch-surface .checklist-title { flex-wrap: wrap; }
+}
+@media screen and (max-width: 639.98px) {
+  .session-stitch-surface .checklist-card { padding-inline: min(1.25rem,6%); }
+}
+@media screen {
+  .session-stitch-surface #summary a.rounded-xl {
+    display: inline-flex; align-items: center; min-height: 44px; min-width: 44px;
+  }
+  .session-stitch-surface #summary a.rounded-xl:focus-visible {
+    outline: 2px solid var(--focus-ring); outline-offset: 2px;
+  }
+}
+
+/* Course overview: preserve the native section and starting-route links
+   even when Arabic and technical text get larger. */
+@media screen {
+  .course-about-surface { min-width: 0; overflow-wrap: anywhere; }
+  .course-about-surface :is(bdi,code,.break-words) { overflow-wrap: anywhere; }
+  .course-about-surface .grid > * { min-width: 0; }
+  .course-about-surface .flex > :is(div,span,p,h2,h3,h4,section,ul,a,li):not(.shrink-0,.min-w-\[44px\]) { min-width: 0; max-width: 100%; }
+  .course-about-surface a { max-width: 100%; }
+  .course-about-surface a:is(.flex,.inline-flex) { flex-wrap: wrap; }
+  .course-about-surface a > :is(span,bdi) { min-width: 0; }
+}
+@media screen and (max-width: 639.98px) {
+  .course-about-surface { padding-inline: min(1rem,4vw); }
+  .course-about-surface :is(.p-6,.px-6) { padding-inline: min(1.5rem,6%); }
+  .course-about-surface :is(.p-5,.px-5) { padding-inline: min(1.25rem,6%); }
+  .course-about-surface :is(.p-4,.px-4) { padding-inline: min(1rem,6%); }
+  .course-about-surface :is(.p-3,.px-3) { padding-inline: min(.75rem,6%); }
+  .course-about-surface :is(.p-2,.px-2) { padding-inline: min(.5rem,6%); }
+  .course-about-surface .grid { grid-template-columns: minmax(0,1fr); }
+  .course-about-surface nav:has(> #about-overview-index) .grid {
+    grid-template-columns: repeat(auto-fit,minmax(min(8rem,100%),1fr));
   }
 }

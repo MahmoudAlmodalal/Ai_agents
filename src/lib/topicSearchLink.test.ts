@@ -21,3 +21,15 @@ test('normal anchors, invalid options and oversized searches do not create unexp
     query: 'ERD', category: 'all', contentType: 'all',
   });
 });
+
+test('a pasted canonical lesson address shares only its local path and selected filters', () => {
+  const fragment = topicSearchFragment({
+    query: 'https://example.invalid/learn/%72eact-components-state/?token=private#draft',
+    category: 'all', contentType: 'code',
+  });
+  assert.ok(fragment);
+  assert.deepEqual(readTopicSearchFragment(fragment), {
+    query: '/learn/react-components-state', category: 'all', contentType: 'code',
+  });
+  assert.ok(!fragment.includes('private') && !fragment.includes('example.invalid') && !fragment.includes('draft'));
+});

@@ -111,7 +111,7 @@ export const PROPOSED_EDUCATIONAL_GROUPS: ProposedGroupRecord[] = [
     number: '10',
     titleAr: 'تكامل Stitch MCP وتوثيق التصميم DESIGN.md (Stitch MCP and design documentation)',
     titleEn: 'Stitch MCP and design documentation',
-    descriptionAr: 'ربط خادم Stitch MCP وتوثيق لغة ومواصفات التصميم في docs/DESIGN.md.',
+    descriptionAr: 'ربط خادم Stitch MCP وتوثيق لغة ومواصفات التصميم في DESIGN.md.',
     topicSlugs: ['stitch-mcp-integration', 'design-md-spec'],
     groupBoundariesApproved: true,
     templateApproved: true,

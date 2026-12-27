@@ -1,3 +1,4 @@
+import { PLANTUML_TRAINING_SOURCES, plantUmlSourceHtml, plantUmlSourceDataUrl } from '@/src/data/plantumlTrainingSources';
 import { TopicItem } from '@/src/types/topic.ts';
 import { calculateReadingTime } from '@/src/utils/searchUtils.ts';
 
@@ -177,8 +178,8 @@ export const topic10Html = `
   </div>
 
   <!-- 4. Copyable Live Example -->
-  <div class="content-block mt-8">
-    <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. مثال حي قياسي قابل للنسخ والتجربة المباشرة</h3>
+  <div class="content-block mt-8" aria-labelledby="plantuml-intro-source">
+    <h3 id="plantuml-intro-source" class="text-xl font-black text-[var(--text-main)] mb-3">4. مثال حي قياسي قابل للنسخ والتجربة المباشرة</h3>
     <p class="leading-8 text-[var(--text-muted)]">
       يمكنك نسخ الكود التالي ولصقه مباشرة في <a href="https://www.planttext.com/" target="_blank" rel="noopener noreferrer" class="text-blue-600 dark:text-blue-400 underline">PlantText</a> لمعاينته فورياً والتحقق من آلية عمل الأداة:
     </p>
@@ -188,29 +189,30 @@ export const topic10Html = `
         <span class="code-lang">PlantUML — كود نموذجي أساسي قابل للنسخ والتجربة</span>
         <button class="copy-btn" type="button" onclick="navigator.clipboard.writeText(this.closest('.code-container').querySelector('code').innerText).then(()=>{this.innerText='✓ تم النسخ!';setTimeout(()=>{this.innerText='نسخ';},2000);})" aria-label="نسخ كود PlantUML">نسخ</button>
       </div>
-      <pre class="code-content"><code>@startuml
-left to right direction
-skinparam packageStyle rectangle
-
-actor "طالب جامعي" as Student
-actor "مسؤول المعمل" as Staff
-
-rectangle "نظام إدارة العهد والمختبرات" {
-  usecase "تصفح كتالوج المعدات" as UC_Browse
-  usecase "تقديم طلب استعارة" as UC_Request
-  usecase "التحقق من أهلية الحساب" as UC_Verify
-  usecase "مراجعة واعتماد الطلب" as UC_Approve
-  
-  UC_Request ..&gt; UC_Verify : &lt;&lt;include&gt;&gt;
-}
-
-Student --&gt; UC_Browse
-Student --&gt; UC_Request
-Staff --&gt; UC_Approve
-
-@enduml</code></pre>
+      <pre class="code-content"><code>${plantUmlSourceHtml(PLANTUML_TRAINING_SOURCES[0])}</code></pre>
     </div>
+    <p class="mt-3 no-print"><a href="${plantUmlSourceDataUrl(PLANTUML_TRAINING_SOURCES[0])}" download="${PLANTUML_TRAINING_SOURCES[0].filename}" aria-label="تنزيل مصدر PlantUML: ${PLANTUML_TRAINING_SOURCES[0].filename}" class="inline-flex min-h-[44px] flex-wrap items-center gap-x-2 rounded-md border border-[var(--border-color)] px-3 py-2 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2">نزّل مصدر PlantUML <bdi dir="ltr">${PLANTUML_TRAINING_SOURCES[0].filename}</bdi></a></p>
   </div>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="plantuml-role-review-example">
+    <h4 id="plantuml-role-review-example" class="text-lg font-black">تجربة مراجعة: السهم يحدد الدور المقصود، مش الصلاحية الفعلية</h4>
+    <p class="mt-2 leading-7"><a href="#plantuml-intro-source" class="inline-flex min-h-[44px] items-center px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع لمصدر العينة النصية</a> ونزّلها أو انسخها إلى ملف تدريبي مستقل. اقرأ ثلاثة أسطر: <bdi dir="ltr">Student --&gt; UC_Request</bdi>، <bdi dir="ltr">Staff --&gt; UC_Approve</bdi>، و<bdi dir="ltr">UC_Request ..&gt; UC_Verify</bdi>. الطالب يقدّم الطلب، المسؤول يراجع ويعتمد، وفحص الأهلية سلوك ضمن التقديم لا فعل اعتماد بيد الطالب.</p>
+    <p class="mt-2 leading-7">في نسخة تدريبية، لو بدّلت Staff إلى Student على سهم الاعتماد، قد يقبل المصيّر التعديل من ناحية الصياغة. لكنه يخالف الدور في المثال. راجع السهم مع جدول الأدوار في PRD، واكتب من ينفّذ القرار، لا ترتيب الاستدعاءات التقنية. مخطط حالات الاستخدام لا يثبت منع الطالب فعليًا من استدعاء نقطة اعتماد في الخادم.</p>
+    <div class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <h5 class="font-bold">إذا عندك PlantUML مثبت محليًا مسبقًا</h5>
+      <p class="mt-2 text-sm leading-7">في مجلد تدريب منفصل يحتوي ملف العينة ونسخة <bdi dir="ltr">plantuml.jar</bdi> موثوقة، افحص Java وإصدار الأداة ثم جرّب تصيير الملف المحدد. قد تحتاج Graphviz لبعض المخططات حسب النسخة والإعداد، ولا يلزم رفع الملفات إلى خادم خارجي.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">Terminal · أوامر محلية إذا كانت الاعتماديات موجودة</span><button class="copy-btn" type="button" aria-label="نسخ أوامر معاينة PlantUML محليًا">نسخ</button></div>
+        <pre class="code-content"><code>java -version
+java -jar plantuml.jar -version
+java -jar plantuml.jar -charset UTF-8 plantuml-intro.puml</code></pre>
+      </div>
+      <p class="text-sm leading-7">افحص الرسم الناتج (PNG افتراضيًا)، والرسائل والإصدار الفعلي. إذا الأداة مش متوفرة، اكتب «التصيير لم يُشغّل» وافحص النص يدويًا؛ الموقع لا يرفق محرك PlantUML أو Java بهذه العينة. <a href="https://plantuml.com/command-line" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-[44px] items-center px-1 font-bold underline">مرجع أوامر PlantUML الرسمي</a>.</p>
+    </div>
+    <p class="mt-2 leading-7">للمخططات الحساسة استخدم بيئة محلية موثوقة ومصرح بها. لا تلصق مصادر مشروع خاص في خادم ويب دون إذن؛ الروابط والصور المصدّرة قد تحمل مصدر المخطط في بياناتها. راجع <a href="https://plantuml.com/faq" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-[44px] items-center px-1 font-bold underline">توضيح الخصوصية في PlantUML</a> قبل المشاركة.</p>
+    <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/diagrams/README-plantuml.md</code></bdi> سجّل إصدار المصيّر ونتيجة المعاينة إن شغّلتها، ومصدر قرار الدور، وأي سؤال مفتوح. لا تعتبر وجود ملف .puml أو صورة دليلًا أن الصلاحيات تعمل.</p>
+    <!-- reader-example-return:plantuml-role-review-example -->
+  </section>
 
   <!-- 5. Project Integration and File Placement -->
   <div class="content-block mt-8">
@@ -341,9 +343,73 @@ export const topic11Html = `
     </div>
   </div>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="use-case-relations-local-lab">
+    <h4 id="use-case-relations-local-lab" class="text-lg font-black">مختبر محلي: الإلزامي والمشروط حتى عند الرفض</h4>
+    <p class="mt-2 leading-7">راجع العلاقتين في BorrowHub التعليمي. في محاولة تقديم الطلب، فحص الأهلية إلزامي حتى لو انتهت المحاولة بالرفض. نجاح الفحص نفسه لا يعني موافقة المسؤول على الطلب. وفي تسجيل الإرجاع، تقرير التلف مطلوب عند وجود ضرر اكتشفه الفحص؛ أما الإرجاع السليم فلا يحتاج تقرير تلف.</p>
+    <ul class="mt-3 list-disc space-y-2 ps-5 text-sm leading-7">
+      <li><bdi dir="ltr">UC_Apply ..&gt; UC_Eligibility : &lt;&lt;include&gt;&gt;</bdi> اتجاه السهم من الحالة الأساسية إلى السلوك المضمّن.</li>
+      <li><bdi dir="ltr">UC_DamageReport ..&gt; UC_Return : &lt;&lt;extend&gt;&gt;</bdi> اتجاه السهم من التمديد إلى الحالة الأساسية، مع شرط اكتشاف الضرر.</li>
+    </ul>
+    <p class="mt-2 leading-7">انسخ المقطع إلى ملف تدريبي جديد <bdi dir="ltr"><code>use_case_relations_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python use_case_relations_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). المدخلات سجلات أحداث اصطناعية مصنفة، وليست استدعاءات للنظام. <bdi dir="ltr">complete</bdi> علامة مفترضة على أن سجل المحاولة كامل ضمن حدود الفحص المحددة. إذا السجل ناقص، لا نستنتج أن الحدث لم يحصل. ولا نعتبر نتيجة فحص غير معروفة إرجاعًا سليمًا.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · use_case_relations_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر include وextend">نسخ</button></div>
+      <pre class="code-content"><code># Review only the two documented relationships in a toy trace.
+def review(kind, condition, events, complete):
+    if kind == "include":
+        event = "eligibility-checked"
+        required = True
+    elif kind == "extend":
+        event = "damage-report"
+        if condition is None:
+            return "condition-unknown"
+        required = condition
+    else:
+        return "unknown-relation"
+    present = event in events
+    if not required and present:
+        return "unexpected-extension"
+    if not complete:
+        return "incomplete-trace"
+    if required and not present:
+        return "missing-include" if kind == "include" else "missing-extension"
+    return "trace-consistent"
+
+cases = [
+    ("submit-eligible", "include", True,
+     ["eligibility-checked", "submitted"], True, "trace-consistent"),
+    ("submit-ineligible", "include", False,
+     ["eligibility-checked", "rejected"], True, "trace-consistent"),
+    ("skipped-check", "include", True,
+     ["submitted"], True, "missing-include"),
+    ("partial-submission", "include", False,
+     ["rejected"], False, "incomplete-trace"),
+    ("sound-return", "extend", False,
+     ["return-inspected"], True, "trace-consistent"),
+    ("damaged-return", "extend", True,
+     ["return-inspected", "damage-report"], True, "trace-consistent"),
+    ("missing-report", "extend", True,
+     ["return-inspected"], True, "missing-extension"),
+    ("unnecessary-report", "extend", False,
+     ["return-inspected", "damage-report"], True, "unexpected-extension"),
+    ("unknown-inspection", "extend", None,
+     ["return-received"], True, "condition-unknown"),
+    ("partial-return", "extend", True,
+     ["return-inspected"], False, "incomplete-trace"),
+]
+for name, kind, condition, events, complete, expected in cases:
+    result = review(kind, condition, events, complete)
+    assert result == expected, (name, result)
+    print(name, result, "product-test=not-run")</code></pre>
+    </div>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> الرفض بعد الفحص متوافق مع <bdi dir="ltr">include</bdi> لأن الفحص حصل، أما تخطي الفحص في سجل كامل فمخالفة للمعيار. تقرير تلف لا يُفهم بمعزل عن نتيجة الفحص؛ تقرير مع إرجاع سليم يتعارض مع قاعدة المثال، وتقرير مفقود مع تلف مؤكد يحتاج مراجعة. نتيجة فحص مجهولة أو سجل ناقص يترك نتيجة المراجعة دون حسم.</p>
+    <p class="mt-2 leading-7">في نسختك التدريبية، بدّل <code dir="ltr">required = True</code> إلى <code dir="ltr">required = condition</code>: يجب أن يفشل اختبار الطلب غير المؤهل رغم أنه رُفض بعد الفحص. أعد الشرط ثم اجعل التمديد مطلوبًا دائمًا؛ يجب أن يفشل اختبار الإرجاع السليم. هذه المقارنة تفحص وجود حدث محدد فحسب، لا صحة الرد أو صلاحية المسؤول أو ترتيب الاستدعاءات أو كتابة قاعدة البيانات.</p>
+    <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/diagrams/use-case.md</code></bdi> سجّل لكل علاقة: الحالة الأساسية، السلوك المضاف، شرطه ومصدره، وحالتين متقابلتين للفحص. إذا السلوك غير مبرر بمصدر معتمد، ابقه في الوصف أو سؤال مفتوح. كل النتائج <bdi dir="ltr">product-test=not-run</bdi>؛ لا تثبت تنفيذ نظامك ولا تغني عن اختبارات الصلاحيات والبيانات.</p>
+    <!-- reader-example-return:use-case-relations-local-lab -->
+  </section>
+
   <!-- 4. Complete BorrowHub PlantUML Code -->
-  <div class="content-block mt-8">
-    <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. كود PlantUML المعتمد لمشروع BorrowHub</h3>
+  <div class="content-block mt-8" aria-labelledby="borrowhub-use-case-source">
+    <h3 id="borrowhub-use-case-source" class="text-xl font-black text-[var(--text-main)] mb-3">4. كود PlantUML المعتمد لمشروع BorrowHub</h3>
     <p class="leading-8 text-[var(--text-muted)]">
       فيما يلي كود PlantUML القياسي الكامل لمخطط حالات استخدام BorrowHub. يمكنك نسخه وتجربته فورياً عبر زر النسخ:
     </p>
@@ -353,58 +419,9 @@ export const topic11Html = `
         <span class="code-lang">PlantUML (use-case.puml) — كود حالات الاستخدام الكامل في BorrowHub</span>
         <button class="copy-btn" type="button" onclick="navigator.clipboard.writeText(this.closest('.code-container').querySelector('code').innerText).then(()=>{this.innerText='✓ تم النسخ!';setTimeout(()=>{this.innerText='نسخ';},2000);})" aria-label="نسخ كود حالات الاستخدام">نسخ</button>
       </div>
-      <pre class="code-content"><code>@startuml
-left to right direction
-skinparam packageStyle rectangle
-skinparam shadowing false
-skinparam actorStyle awesome
-
-actor "طالب معتمد\\n(Student)" as Student
-actor "مسؤول المعمل\\n(Staff)" as Staff
-actor "نظام المراقبة الآلي\\n(System Scheduler)" as System
-
-rectangle "حدود نظام BorrowHub (System Boundary)" {
-  ' حالات استخدام الطالب
-  usecase "تصفح كتالوج المعدات" as UC_Browse
-  usecase "تقديم طلب استعارة" as UC_Apply
-  usecase "التحقق من أهلية الحساب وسقف الإعارة" as UC_Eligibility
-  usecase "إلغاء طلب معلق" as UC_Cancel
-  usecase "متابعة حالة العهد الشخصية" as UC_MyLoans
-
-  ' حالات استخدام مسؤول المعمل
-  usecase "مراجعة واعتماد أو رفض الطلبات" as UC_Review
-  usecase "تسجيل التسليم المادي للأصل" as UC_Handover
-  usecase "تسجيل استلام وفحص المعدة" as UC_Return
-  usecase "توثيق تقرير التلف والأضرار" as UC_DamageReport
-  usecase "جرد ومراجعة رصيد المخزون" as UC_AuditStock
-
-  ' حالات النظام المؤتمتة
-  usecase "إلغاء الطلبات المتأخرة عن مهلة 48 ساعة" as UC_Expire
-  usecase "رصد العهد المتأخرة عن موعد الإرجاع" as UC_MarkOverdue
-
-  ' علاقات التضمين الإلزامي &lt;&lt;include&gt;&gt;
-  UC_Apply ..&gt; UC_Eligibility : &lt;&lt;include&gt;&gt;
-
-  ' علاقات التمديد الشرطي &lt;&lt;extend&gt;&gt;
-  UC_DamageReport ..&gt; UC_Return : &lt;&lt;extend&gt;&gt;\\n(عند اكتشاف ضرر مادي)
-}
-
-' ربط الفواعل بالصلاحيات
-Student --&gt; UC_Browse
-Student --&gt; UC_Apply
-Student --&gt; UC_Cancel
-Student --&gt; UC_MyLoans
-
-Staff --&gt; UC_Review
-Staff --&gt; UC_Handover
-Staff --&gt; UC_Return
-Staff --&gt; UC_AuditStock
-
-System --&gt; UC_Expire
-System --&gt; UC_MarkOverdue
-
-@enduml</code></pre>
+      <pre class="code-content"><code>${plantUmlSourceHtml(PLANTUML_TRAINING_SOURCES[1])}</code></pre>
     </div>
+    <p class="mt-3 no-print"><a href="${plantUmlSourceDataUrl(PLANTUML_TRAINING_SOURCES[1])}" download="${PLANTUML_TRAINING_SOURCES[1].filename}" aria-label="تنزيل مصدر PlantUML: ${PLANTUML_TRAINING_SOURCES[1].filename}" class="inline-flex min-h-[44px] flex-wrap items-center gap-x-2 rounded-md border border-[var(--border-color)] px-3 py-2 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2">نزّل مصدر PlantUML <bdi dir="ltr">${PLANTUML_TRAINING_SOURCES[1].filename}</bdi></a></p>
   </div>
 
   <!-- 5. Approved Prompt 07 -->
@@ -525,6 +542,124 @@ export const topic12Html = `
       </div>
     </div>
     <p class="leading-7 text-[var(--text-muted)]"><strong class="text-[var(--text-main)]">قبل اعتماد الرسم:</strong> اسأل «هل تستمر العملية لو اكتمل واحد فقط؟». لا تجعل مسارين بديلين ينتظر أحدهما الآخر، ولا تفترض التوازي إذا كان العمل الثاني يحتاج نتيجة الأول. الرسم يوضح اعتماد خطوات العمل، ولا يفرض أن البرنامج ينفذها على خيطين برمجيين.</p>
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="activity-join-local-lab">
+    <h4 id="activity-join-local-lab" class="text-lg font-black">مختبر محلي: متى تستمر بعد دمج أو مزامنة؟</h4>
+    <p class="mt-2 leading-7">طبّق المثال الافتراضي أعلاه: عند قرار إدخال المعرّف، تُختار طريقة واحدة (مسح أو إدخال يدوي) في المحاولة التدريبية. وفي التفريع المتوازي، نفترض أن فحص الجهاز وتجهيز البطاقة مطلوبان ويمكن اكتمالهما بأي ترتيب. لا ننقل هذه الإجراءات إلى BorrowHub كقواعد إضافية.</p>
+    <p class="mt-2 leading-7">تعامل مع كل حدث اكتمال باسم الفرع ومعرّف المحاولة، لا بالكميات فقط. لو وصلك حدث الفحص مرتين، ما يعني أن تجهيز البطاقة تم. ولو حدث تجهيز البطاقة في محاولة ثانية، لا يجوز ضمّه للمحاولة الأولى لتبدو مكتملة.</p>
+    <p class="mt-2 leading-7">انسخ الكود إلى ملف تدريبي جديد <bdi dir="ltr"><code>activity_join_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python activity_join_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). السجل والقرارات افتراضية في الذاكرة؛ <code dir="ltr">snapshot_complete</code> تعني أن قراءة أحداث المحاولة كاملة حتى لحظة الفحص، لا أن جميع الأعمال انتهت. لا يشغّل الكود خيوطًا متوازية أو خدمات أو عتادًا.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · activity_join_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر الدمج والمزامنة">نسخ</button></div>
+      <pre class="code-content"><code># Synthetic observations for one declared training run.
+RUN = "run-1"
+SCAN = (RUN, "scan")
+MANUAL = (RUN, "manual")
+INSPECT = (RUN, "inspect")
+CARD = (RUN, "card")
+
+def review(mode, selected, events, snapshot_complete):
+    if any(run != RUN for run, _ in events):
+        return "mixed-runs"
+    reached = {branch for _, branch in events}
+    if not snapshot_complete:
+        return "incomplete-evidence"
+    if mode == "merge":
+        if selected not in {"scan", "manual"}:
+            return "decision-unresolved"
+        if reached - {selected}:
+            return "unexpected-branch"
+        return "ready" if selected in reached else "waiting"
+    if mode == "join":
+        required = {"inspect", "card"}
+        if reached - required:
+            return "unexpected-branch"
+        return "ready" if required.issubset(reached) else "waiting"
+    return "unknown-mode"
+
+cases = [
+    ("scan-selected", "merge", "scan", [SCAN], True, "ready"),
+    ("manual-selected", "merge", "manual", [MANUAL], True, "ready"),
+    ("selected-not-done", "merge", "scan", [], True, "waiting"),
+    ("wrong-alternative", "merge", "scan", [MANUAL], True, "unexpected-branch"),
+    ("both-alternatives", "merge", "scan", [SCAN, MANUAL], True, "unexpected-branch"),
+    ("no-decision", "merge", None, [SCAN], True, "decision-unresolved"),
+    ("inspect-only", "join", None, [INSPECT], True, "waiting"),
+    ("duplicate-inspection", "join", None, [INSPECT, INSPECT], True, "waiting"),
+    ("both-in-reverse-order", "join", None, [CARD, INSPECT], True, "ready"),
+    ("different-runs", "join", None, [INSPECT, ("run-2", "card")], True, "mixed-runs"),
+    ("partial-snapshot", "join", None, [INSPECT], False, "incomplete-evidence"),
+]
+for name, mode, selected, events, snapshot_complete, expected in cases:
+    result = review(mode, selected, events, snapshot_complete)
+    assert result == expected, (name, result)
+    print(name, result, "product-test=not-run")</code></pre>
+    </div>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> الدمج يسمح بالاستمرار بعد المسار المختار فقط؛ لا ينتظر الفرع البديل غير المنفّذ. المزامنة تنتظر الفرعين المختلفين. وصول حدثين مكررين لا يكملها، ومجيء البطاقة قبل الفحص لا يمنعها إذا اكتمل الاثنان لنفس المحاولة. عند غياب القرار أو نقص قراءة السجل لا تحوّل المجهول إلى نجاح أو فشل.</p>
+    <p class="mt-2 leading-7">في نسختك التدريبية، بدّل <code dir="ltr">required.issubset(reached)</code> إلى <code dir="ltr">bool(reached)</code>؛ يفشل اختبار فحص واحد فقط. ثم أعد الشرط وجرّب اعتبار عدد مرات الوصول مساويًا لعدد الفروع المطلوبة؛ يفشل اختبار الفحص المكرر. هذه محاكاة اعتماد خطوات لا اختبار تزامن فعلي أو إثبات تسجيل تسليم.</p>
+    <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/diagrams/activity-diagram.md</code></bdi> حدّد عند كل نقطة هل تنتظر مسارًا واحدًا مسمّى أم كل الفروع المطلوبة، وما مصدر القاعدة، وكيف تميّز محاولتين مختلفتين. مثال الإرجاع في BorrowHub يدمج فرعي السليم والتالف عند إغلاق الإرجاع، لكن أثر كل فرع على توفر المعدة مختلف؛ لا تعمم زيادة المخزون. سجّل نتائج التنفيذ الفعلي لاحقًا، وكل هذه الحالات <bdi dir="ltr">product-test=not-run</bdi>.</p>
+    <p class="mt-2"><a href="#activity-alternative-or-parallel" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع إلى شرح القرار والدمج والمزامنة</a></p>
+    <!-- reader-example-return:activity-join-local-lab -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="activity-guard-coverage-proof">
+    <h4 id="activity-guard-coverage-proof" class="text-lg font-black">مختبر: رسمنا شروط القرار، بس هل كل حالة إلها نتيجة واحدة صحيحة؟</h4>
+    <p class="mt-2 leading-7">نأخذ أول ثلاث بوابات من مخطط النشاط التدريبي أدناه فقط: حساب معتمد، أقل من حد الإعارات، توفر المعدّة. الرسم يفحصها بالترتيب قبل إنشاء طلب Submitted للمراجعة؛ هذا ليس اعتمادًا نهائيًا ولا تسليمًا. لو تحوّل الرسم إلى شروط مستقلة غير مرتّبة، قد تنطبق نتيجتان على نفس الحالة أو لا تنطبق أي نتيجة.</p>
+    <p class="mt-2 leading-7">نفترض مسودة ناقصة: رفض الحساب إذا غير معتمد، رفض المخزون إذا غير متوفر، والسماح بالإرسال عند تحقق الشروط الثلاثة. قبل التشغيل، توقّع إذا الحساب غير معتمد والمعدّة غير متوفرة، أو إذا الحساب معتمد والمعدّة متوفرة لكن حد الإعارات مكتمل. وإذا انطبق سبب رفض واحد، هل بالضرورة هو السبب الصحيح وفق ترتيب الرسم؟</p>
+    <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>activity_guard_table.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python activity_guard_table.py</code></bdi> دون <bdi dir="ltr"><code>-O</code></bdi> (Python 3.11+). الكود يستخدم itertools لفحص كل 8 تركيبات للقيم المعروفة. ترتيب البتات <bdi dir="ltr"><code>a, l, s</code></bdi>، و1 تعني أن الشرط متحقق. لا توجد قاعدة بيانات أو سير عمل حقيقي.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · activity_guard_table.py · exhaustive Boolean fixture</span><button class="copy-btn" type="button" aria-label="نسخ مختبر جدول القرار">نسخ الكود</button></div>
+      <pre class="code-content"><code>from itertools import product
+
+# a = account approved, l = below active limit, s = available
+def draft(a, l, s):
+    return [name for name, match in [
+        ("account", not a),
+        ("stock", not s),
+        ("submit", a and l and s),
+    ] if match]
+
+def revised(a, l, s):
+    return [name for name, match in [
+        ("account", not a),
+        ("limit", a and not l),
+        ("stock", a and l and not s),
+        ("submit", a and l and s),
+    ] if match]
+
+# Expected from the training diagram's ordered three gates.
+expected = {
+    "000": "account", "001": "account",
+    "010": "account", "011": "account",
+    "100": "limit", "101": "limit",
+    "110": "stock", "111": "submit",
+}
+counts = {"overlap": 0, "gap": 0, "wrong-single": 0, "match": 0}
+for inputs in product((False, True), repeat=3):
+    key = "".join("1" if value else "0" for value in inputs)
+    old = draft(*inputs)
+    new = revised(*inputs)
+    kind = ("gap" if not old else "overlap" if len(old) &gt; 1
+            else "match" if old == [expected[key]] else "wrong-single")
+    counts[kind] += 1
+    print(key, "draft:", old, "revised:", new, kind)
+    assert new == [expected[key]]
+print("draft findings:", counts)
+assert counts == {"overlap": 2, "gap": 1, "wrong-single": 1, "match": 4}
+print("revised: 8/8 match, product test not run")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف التداخل والفجوة وسبب الرفض الخاطئ</summary>
+      <ul class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>تداخل: حالتان</strong> <bdi dir="ltr">000، 010</bdi>. الحساب غير معتمد والمخزون غير متوفر؛ المسودة تعطي سببين، والرسم يتوقف عند الحساب.</li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>فجوة: حالة واحدة</strong> <bdi dir="ltr">101</bdi>. لا توجد نتيجة في المسودة رغم اكتمال حد الإعارات.</li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>نتيجة وحيدة خاطئة: حالة واحدة</strong> <bdi dir="ltr">100</bdi>. المسودة ترفض بسبب المخزون رغم أن الرسم يتوقف قبل ذلك عند الحدّ.</li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>مطابقة: أربع حالات</strong> <bdi dir="ltr">001، 011، 110، 111</bdi>. المسودة توافق النتيجة المقصودة لهذه التركيبات فقط.</li>
+      </ul>
+      <p class="mt-3 leading-7">الشروط المعدّلة تتبع ترتيب الرسم الحالي وتعطي نتيجة واحدة مطابقة لكل 8 تركيبات. مثلاً شرط رفض المخزون يبقى بعد تحقق الحساب والحدّ. نجاح المقارنة يثبت جدول الشروط الثابت لهذه العينة، لا تنفيذ الرسم داخل تطبيق.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/diagrams/activity-diagram.md</code></bdi> وثّق مصدر ترتيب الفحص أو السؤال المفتوح، ثم احصر التركيبات المهمة وافحص التغطية والتداخل والنتيجة المتوقعة، لا عدد الفروع فقط. إذا قد تكون إجابة شرط مجهولة أو مصدر البيانات فشل، أضف سلوكًا معتمدًا لها؛ 8 حالات Boolean لا تغطيها. هذا لا يفرض أولوية جديدة لمشروعك أو يثبت معالجة تنافس/صلاحيات أو حفظ الطلب، واختبار المنتج لم يُنفّذ.</p>
+    <!-- reader-example-return:activity-guard-coverage-proof -->
   </section>
 
   <!-- 3. Copyable Mermaid Activity Diagram Code -->
@@ -840,6 +975,71 @@ export const topic13Html = `
     <p class="mt-3"><a href="/learn/production/15#qa-evidence-worksheet" class="underline">وثّق المتوقع والمشاهد في قالب دليل الاختبار</a>.</p>
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="state-transition-local-lab">
+    <h4 id="state-transition-local-lab" class="text-lg font-black">مختبر محلي: هل الحالة النهائية تثبت صحة الانتقالات؟</h4>
+    <p class="mt-2 leading-7">تخيّل أن طلبين يظهران بحالة <bdi dir="ltr">Returned</bdi>. الأول انتقل من <bdi dir="ltr">Approved</bdi> إلى <bdi dir="ltr">Active</bdi> بعد التسليم المؤكد، ثم أُعيد وفُحص. في سجل الثاني قفز الطلب مباشرة من الموافقة إلى الإرجاع. النتيجة الظاهرة واحدة لكن التاريخ مختلف؛ صحة آخر حالة وحدها لا تثبت صحة المسار.</p>
+    <p class="mt-2 leading-7">انسخ الكود إلى ملف تدريبي جديد <bdi dir="ltr"><code>state_transition_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python state_transition_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). نراجع جزءًا محددًا من المخطط: من نقطة بداية معروفة Approved، وحدثي التسليم والإرجاع المباشر فقط. كل صف يمثل تغييرًا مسجلًا، مش مجرد محاولة إجراء مرفوضة. نفترض ترتيب السجل كما قُرئ من المصدر، ونعرف هل القراءة كاملة منذ نقطة البداية. هذا ليس سجل BorrowHub حقيقيًا.</p>
+    <p class="mt-2 leading-7">لكل تغيير نراجع معرّف الطلب، الحالة السابقة، الحدث، الدور، نتيجة الشرط الحارس والحالة اللاحقة. القيمة <code dir="ltr">True</code> تعني افتراضيًا تحقق جميع شروط ذلك السهم (مثل الهوية والمهلة والتسليم، أو الفحص وتسجيل التلف عند الإرجاع). <code dir="ltr">False</code> شرط غير متحقق، و<code dir="ltr">None</code> دليل غير معلوم. لا نخترع قاعدة عند نقص الدليل.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · state_transition_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر سجل الانتقالات">نسخ</button></div>
+      <pre class="code-content"><code># Review recorded changes from a known Approved checkpoint.
+REQUEST = "training-1"
+RULES = {
+    ("Approved", "handover"): ("staff", "Active"),
+    ("Active", "inspect-return"): ("staff", "Returned"),
+}
+
+def review(events, snapshot, complete):
+    if not complete:
+        return "incomplete-evidence"
+    current = "Approved"
+    for request, before, event, actor, guard, after in events:
+        if request != REQUEST:
+            return "wrong-request"
+        if before != current:
+            return "broken-chain"
+        rule = RULES.get((current, event))
+        if rule is None:
+            return "invalid-transition"
+        required_actor, target = rule
+        if actor != required_actor:
+            return "wrong-actor"
+        if guard is None:
+            return "unknown-guard"
+        if guard is not True:
+            return "failed-guard"
+        if after != target:
+            return "wrong-target"
+        current = after
+    return "consistent" if current == snapshot else "snapshot-mismatch"
+
+HANDOVER = (REQUEST, "Approved", "handover", "staff", True, "Active")
+RETURN = (REQUEST, "Active", "inspect-return", "staff", True, "Returned")
+cases = [
+    ("valid-history", [HANDOVER, RETURN], "Returned", True, "consistent"),
+    ("skipped-handover", [(REQUEST, "Approved", "inspect-return", "staff", True, "Returned")], "Returned", True, "invalid-transition"),
+    ("student-handover", [(REQUEST, "Approved", "handover", "student", True, "Active"), RETURN], "Returned", True, "wrong-actor"),
+    ("failed-guard", [(REQUEST, "Approved", "handover", "staff", False, "Active"), RETURN], "Returned", True, "failed-guard"),
+    ("unknown-guard", [(REQUEST, "Approved", "handover", "staff", None, "Active"), RETURN], "Returned", True, "unknown-guard"),
+    ("wrong-target", [(REQUEST, "Approved", "handover", "staff", True, "Returned")], "Returned", True, "wrong-target"),
+    ("broken-chain", [RETURN], "Returned", True, "broken-chain"),
+    ("different-request", [HANDOVER, ("training-2", *RETURN[1:])], "Returned", True, "wrong-request"),
+    ("missing-history", [RETURN], "Returned", False, "incomplete-evidence"),
+    ("snapshot-mismatch", [HANDOVER], "Returned", True, "snapshot-mismatch"),
+    ("still-approved", [], "Approved", True, "consistent"),
+]
+for name, events, snapshot, complete, expected in cases:
+    result = review(events, snapshot, complete)
+    assert result == expected, (name, result)
+    print(name, result, "product-test=not-run")</code></pre>
+    </div>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> المسار الصحيح يطابق الحالة النهائية، بعكس القفز المباشر أو تغيير الطلب على يد دور غير مطلوب أو بشرط لم يتحقق. سجل ناقص لا يعني أن التسليم لم يحصل؛ نعيد النتيجة غير محسومة لهذا الفحص بدل إصدار حكم على المسار. حتى السجل المتسق لا يثبت حصول التسليم فعليًا أو صحة كل بيان في السجل.</p>
+    <p class="mt-2 leading-7">بدّل في نسختك التدريبية شرط <code dir="ltr">actor != required_actor</code> إلى <code dir="ltr">False</code>؛ ينبغي أن يفشل اختبار تسليم الطالب. ثم أعده وجرّب قبول الشرط المجهول كأنه محقق؛ يفشل اختبار الدليل المفقود.</p>
+    <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/diagrams/state-diagrams.md</code></bdi> اربط كل سهم بحدث ودور وشرط موثق، وسجّل في اختبار مشروعك الحالة قبل وبعد، والتغييرات المرتبطة بالطلب نفسه، وحدود قراءة المصدر. هذا المختبر لا يفحص صلاحيات الخادم أو قاعدة البيانات أو المخزون أو التزامن؛ كل الحالات <bdi dir="ltr">product-test=not-run</bdi>. ارجع إلى مثال رفض التسليم أعلاه لتوثيق ما بقي دون تغيير عند رفض إجراء غير مسموح.</p>
+    <p class="mt-2"><a href="#state-rejected-handover-proof" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع إلى اختبار رفض التسليم</a></p>
+    <!-- reader-example-return:state-transition-local-lab -->
+  </section>
+
   <!-- 5. Copyable Mermaid State Diagram Code -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">5. كود Mermaid الكامل لمخطط الحالات في BorrowHub</h3>
@@ -1013,7 +1213,7 @@ export const t05Entries: TopicItem[] = [
     contentTypes: ['diagram', 'prompt', 'code', 'checklist'],
     diagramCount: 1,
     promptCount: 1,
-    codeSnippetCount: 2,
+    codeSnippetCount: 3,
     checklistCount: 5,
     readingTimeMinutes: calculateReadingTime(topic12Html),
     htmlContent: topic12Html,

@@ -1,7 +1,13 @@
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Manrope:wght@400;500;600;700;800&display=swap');
 @import "tailwindcss";
 @import "./responsive.css";
-@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+/* Dark variants are for reading on screen. Paper uses the same light
+   palette regardless of the saved preference, without changing the DOM. */
+@custom-variant dark {
+  @media screen {
+    &:where([data-theme="dark"], [data-theme="dark"] *) { @slot; }
+  }
+}
 
 /* CSS Custom Properties & Design Tokens for Next.js App Router */
 :root {
@@ -20,13 +26,21 @@
 
   --text-main: #17231f;
   --text-muted: #52635b;
-  --text-faint: #85938b;
+  /* Secondary readable text: keep small labels distinct without making them low-contrast. */
+  --text-faint: #5d6b63;
 
   /* Ai_agents visual identity candidate: ink, indigo, and a lime signal. */
   --primary: #5547d8;
   --primary-hover: #4436c1;
   --primary-light: #efedff;
   --primary-border: #d5d0ff;
+  /* Authored semantic accents (solid reader surfaces, normal-size text). */
+  --authored-green: #047857;
+  --authored-blue: #1d4ed8;
+  --authored-amber: #92400e;
+  --authored-rose: #9f1239;
+  --authored-red: #b91c1c;
+  --authored-purple: #6b21a8;
   --action-bg: #5547d8;
   --action-bg-hover: #4436c1;
   --action-text: #ffffff;
@@ -89,6 +103,7 @@
   --glass-blur: 12px;
 }
 
+@media screen {
 [data-theme="dark"] {
   --bg-body: #101613;
   --bg-surface: #151d19;
@@ -100,12 +115,18 @@
 
   --text-main: #edf4ec;
   --text-muted: #bac8bd;
-  --text-faint: #86968b;
+  --text-faint: #98a69b;
 
   --primary: #aaa1ff;
   --primary-hover: #c6c0ff;
   --primary-light: #2c2946;
   --primary-border: #554d7e;
+  --authored-green: #6ee7b7;
+  --authored-blue: #93c5fd;
+  --authored-amber: #fcd34d;
+  --authored-rose: #fda4af;
+  --authored-red: #fca5a5;
+  --authored-purple: #d8b4fe;
   --action-bg: #c7f36b;
   --action-bg-hover: #d9ff91;
   --action-text: #17231f;
@@ -149,6 +170,16 @@
   --glass-bg: rgba(17,24,39,0.75);
   --glass-border: rgba(255,255,255,0.08);
   --glass-blur: 12px;
+}
+}
+
+/* The default 50%-opacity placeholder becomes too faint on pale fields.
+   Keep hints distinct from entered values; dark code panels can override. */
+@layer base {
+  input::placeholder, textarea::placeholder {
+    color: var(--text-faint);
+    opacity: 1;
+  }
 }
 
 /* Base Styles */
@@ -394,6 +425,23 @@ body {
   border-color: var(--border-color);
 }
 .content-area a { text-underline-offset: .2em; }
+/* Retain the authored green/blue meaning without allowing the old utility
+   shades to fall below normal text contrast on the actual reader surfaces.
+   Scope only to links rather than changing example swatches or code tokens. */
+@media screen, print {
+  .topic-authored-html a.text-emerald-600 { color: var(--authored-green); }
+  .topic-authored-html a:is(.text-blue-500, .text-blue-600) { color: var(--authored-blue); }
+  /* The old bright utility shades also occur on bold pedagogical labels,
+     table permissions and HTTP status text. Theme only those semantic
+     labels, not fixed dark code/error panels, code, links or color demos. */
+  .topic-authored-html .font-bold:is(.text-emerald-400,.text-emerald-500,.text-emerald-600):not(:where(a,a *,pre *,code,code *,svg *)) { color: var(--authored-green); }
+  .topic-authored-html .font-bold.text-blue-600:not(:where(a,a *,pre *,code,code *,svg *)) { color: var(--authored-blue); }
+  .topic-authored-html :is(.font-bold,strong):is(.text-amber-300,.text-amber-500,.text-amber-600):not(:where(a,a *,pre *,code,code *,svg *)) { color: var(--authored-amber); }
+  .topic-authored-html .font-bold:is(.text-rose-400,.text-rose-500,.text-rose-600):not(:where(a,a *,pre *,code,code *,svg *)) { color: var(--authored-rose); }
+  .topic-authored-html :is(.font-bold,strong):is(.text-red-500,.text-red-600):not(:where(a,a *,pre *,code,code *,svg *)) { color: var(--authored-red); }
+  .topic-authored-html .font-bold.text-purple-600:not(:where(a,a *,pre *,code,code *,svg *)) { color: var(--authored-purple); }
+}
+
 .content-area :where(pre, code) { font-family: var(--font-mono); }
 .content-area :where(pre) {
   border: 1px solid var(--code-border);
@@ -654,8 +702,10 @@ body {
 .code-lang {
   font-weight: 700;
   color: #38bdf8;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  /* Labels also contain exact, case-sensitive file paths. Show authored
+     casing instead of turning Counter.jsx into COUNTER.JSX visually. */
+  text-transform: none;
+  letter-spacing: normal;
 }
 .copy-btn {
   background-color: rgba(255, 255, 255, 0.08);
@@ -677,9 +727,39 @@ body {
   color: #ffffff;
 }
 .copy-btn.copied {
-  background-color: #059669;
+  /* Keep the transient success label readable on the dark code surface. */
+  background-color: #047857;
   border-color: #10b981;
   color: #ffffff;
+}
+/* The responsive root font can be below 16px (3rem/spacing utilities
+   are not guaranteed CSS pixel touch targets). Keep native disclosure
+   controls usable in readers and previews, including without JavaScript. */
+.topic-authored-html details > summary {
+  min-block-size: 44px;
+  min-inline-size: 44px;
+}
+/* Authored inline-flex shortcuts are intentional control surfaces, unlike
+   ordinary inline prose references. Preserve their full touch target even
+   when responsive rem-based spacing falls below 44 CSS pixels. */
+@media screen {
+  .topic-authored-html a.inline-flex {
+    min-block-size: 44px;
+    min-inline-size: 44px;
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+  }
+  .topic-authored-html a.inline-flex:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+}
+.topic-authored-html:not([data-code-copy-ready]) .copy-btn { display: none; }
+.topic-authored-html .copy-btn[aria-disabled="true"] {
+  cursor: wait;
+  background-color: #334155;
+  border-color: #94a3b8;
+  color: #e2e8f0;
 }
 .topic-authored-html .code-header {
   flex-wrap: wrap;
@@ -719,6 +799,26 @@ body {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+.authored-code-scroll-hint {
+  padding: 0.35rem 1rem;
+  text-align: right;
+  background: var(--code-header-bg);
+  color: #cbd5e1;
+  font-size: 0.75rem;
+}
+/* On a narrow screen with scripts disabled, retain indentation and fold long
+   display lines without changing the underlying source or the desktop view. */
+@media screen and (max-width: 480px) and (scripting: none) {
+  .topic-authored-html .code-container > pre.code-content,
+  .topic-authored-html .code-container > pre.code-content > code {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+}
+pre.code-content[data-code-overflow]:focus-visible {
+  outline: 2px solid #7dd3fc;
+  outline-offset: -3px;
+}
 pre.code-content {
   padding: 1.25rem 1.25rem;
   overflow-x: auto;
@@ -755,10 +855,11 @@ pre.code-content code {
   line-height: 1.6;
   color: var(--text-muted);
 }
-.table-container[data-overflow-x] {
+.table-container[data-overflow-x],
+.authored-table-scroll-hint:not([hidden]) + .table-container[data-authored-table-fallback] {
   margin-top: 0;
 }
-.table-container[data-overflow-x]:focus-visible {
+.table-container:is([data-overflow-x], [data-authored-table-fallback][tabindex="0"]):focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 3px;
 }
@@ -920,6 +1021,12 @@ details.example-accordion > .example-body {
   50% { background-position: 100% 50%; }
 }
 
+/* A native mounted mobile search stays focusable during its brief entry. */
+@media (prefers-reduced-motion: no-preference) {
+  .catalog-mobile-search-enter { animation: catalog-search-enter 150ms ease-out; }
+  @keyframes catalog-search-enter { from { opacity: .75; } to { opacity: 1; } }
+}
+
 /* Equalizer Animation Bars */
 @keyframes equalizer-1 {
   0%, 100% { height: 4px; }
@@ -961,6 +1068,7 @@ details.example-accordion > .example-body {
   html, body {
     background-color: #ffffff !important;
     color: #0f172a !important;
+    color-scheme: light !important;
     overflow: visible !important;
     height: auto !important;
     font-size: 11pt !important;
@@ -1002,6 +1110,25 @@ details.example-accordion > .example-body {
     border: solid currentColor;
     border-width: 0 1.5px 1.5px 0;
     transform: translateY(-0.04rem) rotate(45deg);
+  }
+
+  /* A print-only preference never changes the learner's checked inputs. */
+  body:has([data-print-blank-application-checklist]:checked) .application-checklist-row .print-checklist-mark::after {
+    content: none;
+  }
+
+  /* A blank handout replaces the personal count with a neutral caption. */
+  body:has([data-print-blank-application-checklist]:checked) [data-application-checklist-selection-count] {
+    display: none !important;
+  }
+
+  body:has([data-print-blank-application-checklist]:checked) [data-application-checklist-blank-handout] {
+    display: block !important;
+  }
+
+  /* A handout with intentionally blank boxes does not describe this device’s session. */
+  body:has([data-print-blank-application-checklist]:checked) [data-application-checklist-print-limitation] {
+    display: none !important;
   }
 
   /* Authored session checklists (and HTML without hydration) keep native boxes. */
@@ -1145,6 +1272,14 @@ details.example-accordion > .example-body {
     widows: 3;
   }
 
+  /* A fixed-dark, textual error example must remain legible even when
+     the browser is asked not to print its colored background. */
+  .topic-authored-html .bg-slate-900.text-rose-400.font-mono {
+    color: #9f1239 !important;
+    background-color: #fff !important;
+    border-color: #cbd5e1 !important;
+  }
+
   /* High contrast code, with no second box around the text inside a block. */
   pre, code {
     white-space: pre-wrap !important;
@@ -1189,20 +1324,57 @@ details.example-accordion > .example-body {
 .prompt-heading { display: flex; align-items: flex-start; gap: .75rem; flex-wrap: wrap; margin-bottom: .75rem; }
 .prompt-heading h3 { margin: 0; flex: 1; min-width: 12rem; }
 .prompt-index { direction: ltr; white-space: nowrap; color: #047857; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 999px; padding: .2rem .55rem; font: 800 .72rem/1.2 var(--font-mono); }
-[data-theme="dark"] .prompt-index { color: #6ee7b7; background: #064e3b; border-color: #047857; }
+@media screen { [data-theme="dark"] .prompt-index { color: #6ee7b7; background: #064e3b; border-color: #047857; } }
 .prompt-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .5rem; margin-bottom: .85rem; color: var(--text-muted); font-size: .82rem; }
 .prompt-meta span { padding: .45rem .6rem; border-radius: var(--radius-sm); background: var(--bg-card-subtle); }
 .prompt-warning { margin: .75rem 0 0; padding: .65rem .8rem; border-right: 3px solid var(--callout-warning-border); background: var(--callout-warning-bg); color: var(--callout-warning-text) !important; font-size: .84rem !important; }
 .status-badge { display: inline-flex; align-items: center; width: fit-content; border-radius: 999px; padding: .25rem .7rem; font-size: .78rem; font-weight: 800; }
 .status-pending { color: #92400e; background: #fef3c7; border: 1px solid #fbbf24; }
-[data-theme="dark"] .status-pending { color: #fde68a; background: #451a03; border-color: #b45309; }
+@media screen { [data-theme="dark"] .status-pending { color: #fde68a; background: #451a03; border-color: #b45309; } }
 .warning-callout { border-right: 4px solid var(--callout-warning-border); }
 .supplemental-content { margin: 1.5rem 0; padding: 1rem; border: 1px dashed #0f766e; border-radius: var(--radius-md); background: color-mix(in srgb, var(--brand-light) 55%, var(--bg-card)); }
 .supplemental-label { display: inline-flex; margin-bottom: .5rem; color: #0f766e; font-size: .78rem; font-weight: 800; }
-[data-theme="dark"] .supplemental-label { color: #5eead4; }
+@media screen { [data-theme="dark"] .supplemental-label { color: #5eead4; } }
 @media (max-width: 640px) { .prompt-section { padding: .75rem; margin: 1rem 0; } .prompt-meta { grid-template-columns: 1fr; } .prompt-heading h3 { min-width: 100%; } }
 
 /* Keep linked lesson examples below the sticky site header. */
 /* Native lesson jumps must settle even when an earlier fragment is still scrolling. */
+/* Keep the reader's keyboard focus scroll and fragment scroll from competing. */
+html:has(.learning-reader-header),
 html:has(.topic-authored-html :is(section, h2, h3, h4)[id]:target) { scroll-behavior: auto; }
+/* A long native return from a worksheet must settle at the contents, even without scripts. */
+html:has(#production-lesson-contents) { scroll-behavior: auto; }
+/* Dashboard fragment links move keyboard focus immediately, so keep scroll in sync. */
+html:has(#dashboard-activity-summary) { scroll-behavior: auto; }
+/* Restoring a filtered prompt result must not fight animated catalog-anchor scrolling. */
+html:has(#prompt-catalog) { scroll-behavior: auto; }
+/* Template index links move native focus; a previous smooth fragment scroll must not win. */
+html:has(#template-stages-heading) { scroll-behavior: auto; }
+/* Long lab cards use native fragment jumps in both script modes. */
+html:has(#diagram-lab-cards-index, #diagram-guide-index) { scroll-behavior: auto; }
+/* Problem and runtime jumps should reveal the focused lab card immediately. */
+html:has(#learn-local-labs:target, a[id^="learn-lab-"]:target, h3[id^="learn-lab-runtime-"]:target, #start-local-lab:target, #shortcut-start-local-lab:target) { scroll-behavior: auto; }
+html:has(#faq-stages-title:target, a[id^="faq-index-entry-"]:target, #stitch-session-contents:target, #start-next-action:target) { scroll-behavior: auto; }
+/* Keep BorrowHub's focused native anchors in view on rapid Back/forward and without scripts. */
+html:has(#borrowhub-scenario-lab:target, h3[id^="borrowhub-case-"]:target, li[id^="borrowhub-rule-"]:target) { scroll-behavior: auto; }
 .topic-authored-html :is(section, h2, h3, h4)[id]:target { scroll-margin-top: 7rem; }
+
+
+/* Only the definition selected by the native fragment offers this return.
+   A full glossary should not add one more Tab stop to every definition. */
+.glossary-index-return { display: none; }
+.glossary-definition:has(h2:target) .glossary-index-return { display: inline-flex; }
+html:has(#glossary-name-index:target, a[id^="glossary-index-entry-"]:target) { scroll-behavior: auto; }
+
+/* Native returns to a tool or agent should not animate across the long directory. */
+html:has(a[id^="tools-result-index-entry-"]:target) { scroll-behavior: auto; }
+
+/* Keep the deep-linked project card distinguishable without changing its link name. */
+.project-map-lesson-marker { display: none; }
+@media screen {
+  .project-map-lesson-card:has([data-project-card-link]:target) {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+  .project-map-lesson-card:has([data-project-card-link]:target) .project-map-lesson-marker { display: block; }
+}

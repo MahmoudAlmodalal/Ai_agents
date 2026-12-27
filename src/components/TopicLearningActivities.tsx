@@ -1,7 +1,12 @@
 'use client';
 
 import React from 'react';
+import { rubricPrintSheet } from '@/src/lib/rubricPrintSheet';
+import { rubricEvidenceWorksheet } from '@/src/lib/rubricEvidenceWorksheet';
+import { rubricWorksheetDirectoryPath } from '@/src/lib/rubricWorksheetDirectoryPaths';
+import Link from 'next/link';
 import { ExternalVideoResource } from '@/src/components/ExternalVideoResource';
+import { RubricRecoveryPanel } from './RubricRecoveryPanel';
 import {
   getPracticalAssessment,
   getQuizAttempts,
@@ -10,7 +15,9 @@ import {
   subscribeLearningRecords,
 } from '@/src/lib/learningRecords';
 import { isLearningPolicyEnabled } from '@/src/lib/learningPolicy';
+import { compareQuizAttemptEdition, QUIZ_ATTEMPT_EDITION_LABEL } from '@/src/lib/quizAttemptEdition';
 import { READER_ANCHORS } from '@/src/lib/readerAnchors';
+import { matchesRubricRating } from '@/src/lib/rubricRatingEdition';
 import type { PracticalAssessmentRecord, QuizAttemptRecord, TopicLearningContent } from '@/src/types/learning';
 import type { TopicItem } from '@/src/types/topic';
 
@@ -31,31 +38,31 @@ function formatTimestamp(value: string) {
 }
 
 function currentRubricRatings(record: PracticalAssessmentRecord | null, content: TopicLearningContent) {
-  if (!record || record.assessmentId !== content.practicalAssessment.id
-    || record.scaleId !== content.practicalAssessment.scale.id
-    || record.scaleVersion !== content.practicalAssessment.scale.version) return {};
-  const criteria = new Map(content.practicalAssessment.criteria.map((criterion) => [criterion.id, criterion.version]));
+  if (!record) return {};
   return Object.fromEntries(record.ratings
-    .filter((rating) => criteria.get(rating.criterionId) === rating.criterionVersion)
+    .filter(rating => matchesRubricRating(record, rating, content.practicalAssessment))
     .map((rating) => [rating.criterionId, rating.ratingId]));
 }
 
 function oldRubricRatings(record: PracticalAssessmentRecord | null, content: TopicLearningContent) {
   if (!record) return [];
-  const criteria = new Map(content.practicalAssessment.criteria.map((criterion) => [criterion.id, criterion.version]));
   return [
-    ...record.history,
-    ...record.ratings.filter((rating) => record.assessmentId !== content.practicalAssessment.id
-      || record.scaleId !== content.practicalAssessment.scale.id
-      || record.scaleVersion !== content.practicalAssessment.scale.version
-      || criteria.get(rating.criterionId) !== rating.criterionVersion),
+    ...record.history.map(rating => ({ rating, source: 'history' as const })),
+    ...record.ratings.filter(rating => !matchesRubricRating(record, rating, content.practicalAssessment))
+      .map(rating => ({
+        rating: { ...rating, assessmentId: record.assessmentId, assessmentVersion: record.assessmentVersion },
+        source: 'nonmatching' as const,
+      })),
   ];
 }
 
-export function TopicLearningActivities({ topic, content: authoredContent, readerAnchors = false }: {
+export function TopicLearningActivities({ topic, content: authoredContent, readerAnchors = false, hasLabEvidence = false, hasSupplementalExampleEvidence = false, onOpenFullLesson }: {
   topic: TopicItem;
   content: TopicLearningContent;
   readerAnchors?: boolean;
+  hasLabEvidence?: boolean;
+  hasSupplementalExampleEvidence?: boolean;
+  onOpenFullLesson?: () => void;
 }) {
   // E2E-only injection point that affects only what this browser renders
   // (it never changes the server-rendered content, a saved record, or an award).
@@ -73,21 +80,45 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
   }, [topic.slug, authoredContent]);
 
   const [ready, setReady] = React.useState(false);
+  const [readingQuizSlug, setReadingQuizSlug] = React.useState<string | null>(null);
+  const quizReadingRef = React.useRef<HTMLDivElement>(null);
+  const readingQuiz = !ready || readingQuizSlug === topic.slug;
   const [quizAttempts, setQuizAttempts] = React.useState<QuizAttemptRecord[]>([]);
   const [quizStorageStatus, setQuizStorageStatus] = React.useState<'loading' | 'available' | 'read-error' | 'write-error' | 'invalid'>('loading');
   const [practicalRecord, setPracticalRecord] = React.useState<PracticalAssessmentRecord | null>(null);
   const [practicalStorageStatus, setPracticalStorageStatus] = React.useState<'loading' | 'available' | 'read-error' | 'write-error' | 'invalid'>('loading');
+  const [practicalRecoveryConflict, setPracticalRecoveryConflict] = React.useState(false);
+  const [recoveryStoredRecord, setRecoveryStoredRecord] = React.useState<PracticalAssessmentRecord | null | undefined>(undefined);
   const [answers, setAnswers] = React.useState<Record<string, string>>({});
+  const [preSubmitQuestion, setPreSubmitQuestion] = React.useState<number | null>(null);
+  const quizProgressRef = React.useRef<HTMLParagraphElement>(null);
   const [submittedAttemptId, setSubmittedAttemptId] = React.useState<string | null>(null);
+  const [submittedRecordMissing, setSubmittedRecordMissing] = React.useState(false);
+  // Guard synchronous repeat submits before React commits the updated button.
+  const submittedAnswers = React.useRef(false);
+  const submittedScope = React.useRef<string | null>(null);
+  const quizScope = JSON.stringify([topic.slug, content.quiz.id, content.quiz.version]);
   const quizResultRef = React.useRef<HTMLDivElement>(null);
+  const quizSectionRef = React.useRef<HTMLElement>(null);
+  const missingAttemptNoticeRef = React.useRef<HTMLParagraphElement>(null);
+  const quizFeedbackFocusBeforeRead = React.useRef<HTMLElement | null>(null);
+  const quizReviewReturn = React.useRef<{ index: number; attemptId: string; button: HTMLButtonElement } | null>(null);
   const [showSavedFeedback, setShowSavedFeedback] = React.useState(true);
   const [ratings, setRatings] = React.useState<Record<string, string>>({});
   const instanceId = React.useId().replace(/:/gu, '');
   const quizHeadingId = readerAnchors ? READER_ANCHORS.quiz : `${instanceId}-quiz`;
   const rubricHeadingId = readerAnchors ? READER_ANCHORS.rubric : `${instanceId}-rubric`;
+  const videosHeadingId = readerAnchors ? READER_ANCHORS.videos : `${instanceId}-videos`;
+  const rubricOutputId = (id: string) => `${rubricHeadingId}-output-${id}`;
+  const rubricCriterionId = (id: string) => `${rubricHeadingId}-criterion-${id}`;
   const activityHeadingClass = 'text-lg font-black text-[var(--text-main)] scroll-mt-28 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]';
 
   const refreshQuiz = React.useCallback(() => {
+    const active = document.activeElement;
+    // Capture the actual focused element before a storage refresh can remove
+    // it. A different surviving control must keep its own focus.
+    quizFeedbackFocusBeforeRead.current = active instanceof HTMLElement &&
+      quizSectionRef.current?.contains(active) && active.closest('[data-quiz-feedback]') ? active : null;
     const snapshot = getQuizAttempts(topic.slug);
     setQuizAttempts(snapshot.attempts);
     setQuizStorageStatus(snapshot.storageStatus);
@@ -98,9 +129,15 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
     setPracticalRecord(snapshot.record);
     setRatings(currentRubricRatings(snapshot.record, content));
     setPracticalStorageStatus(snapshot.storageStatus);
+    setPracticalRecoveryConflict(Boolean(snapshot.recoveryConflict));
+    setRecoveryStoredRecord(snapshot.recoveryStoredRecord);
   }, [topic.slug, content]);
 
   React.useEffect(() => {
+    const reading = quizReadingRef.current;
+    if (reading?.querySelector('details[open]') || reading?.contains(document.activeElement)) {
+      setReadingQuizSlug(topic.slug);
+    }
     setReady(true);
     refreshQuiz();
     refreshPractical();
@@ -108,20 +145,21 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
       refreshQuiz();
       refreshPractical();
     });
-  }, [refreshQuiz, refreshPractical]);
+  }, [topic.slug, refreshQuiz, refreshPractical]);
 
   React.useEffect(() => {
     if (!ready || !readerAnchors) return;
 
-    // Saved quiz feedback can expand above the rubric or mobile checklist
-    // after the browser's initial fragment jump. Align once after hydration,
-    // without moving focus away from a learner who already started interacting.
+    // Initial client navigation may scroll without moving focus. Saved feedback
+    // can also move a later fragment after hydration. Align only if the reader
+    // has not already focused a different control.
     const fragment = window.location.hash.slice(1);
-    if (fragment !== READER_ANCHORS.quiz && fragment !== READER_ANCHORS.rubric && fragment !== READER_ANCHORS.checklist) return;
+    if (fragment !== READER_ANCHORS.explanation && fragment !== READER_ANCHORS.quiz && fragment !== READER_ANCHORS.rubric && fragment !== READER_ANCHORS.checklist) return;
     const frame = window.requestAnimationFrame(() => {
       if (window.location.hash !== `#${fragment}`) return;
       const target = document.getElementById(fragment);
-      if (!target || (document.activeElement !== document.body && document.activeElement !== target)) return;
+      const active = document.activeElement;
+      if (!target || (active !== document.body && active !== target && active?.id !== 'main-content')) return;
       target.focus({ preventScroll: true });
       target.scrollIntoView({ behavior: 'instant', block: 'start', inline: 'nearest' });
     });
@@ -130,8 +168,11 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
 
   React.useEffect(() => {
     setAnswers({});
+    submittedAnswers.current = false;
+    submittedScope.current = null;
     setSubmittedAttemptId(null);
     setShowSavedFeedback(true);
+    setSubmittedRecordMissing(false);
   }, [topic.slug, content.quiz.id, content.quiz.version]);
 
   const quizPolicyEnabled = isLearningPolicyEnabled(content.reviewState, content.quiz.scoringPolicy.approval, [
@@ -147,7 +188,11 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
 
   function submitQuiz(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!ready || content.quiz.questions.length === 0) return;
+    if (!ready || readingQuiz || submittedAnswers.current || content.quiz.questions.length === 0) return;
+    submittedAnswers.current = true;
+    submittedScope.current = quizScope;
+    setSubmittedRecordMissing(false);
+    setPreSubmitQuestion(null);
     const attemptAnswers = content.quiz.questions.map((question) => {
       const selectedOptionId = answers[question.id] ?? null;
       const correctness = selectedOptionId === null
@@ -183,18 +228,23 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
 
   function updateRating(criterionId: string, ratingId: string | null) {
     if (!ready) return;
-    const nextRatings = { ...ratings };
+    // Read the current local record at the point of the explicit edit. A
+    // rendered view can be stale when another tab's notification was missed.
+    // Apply just this criterion's change, preserving the others and their
+    // timestamps. This is not a cross-tab transaction or conflict lock.
+    const latestRecord = getPracticalAssessment(topic.slug).record;
+    const previousRatings = currentRubricRatings(latestRecord, content);
+    const nextRatings = { ...previousRatings };
     if (ratingId) nextRatings[criterionId] = ratingId;
     else delete nextRatings[criterionId];
     const assessment = content.practicalAssessment;
     const criteria = assessment.criteria.map((criterion) => ({ criterionId: criterion.id, criterionVersion: criterion.version }));
     const versionById = new Map(criteria.map((criterion) => [criterion.criterionId, criterion.criterionVersion]));
-    const previousRatings = currentRubricRatings(practicalRecord, content);
     const now = new Date().toISOString();
     const versionedRatings = Object.entries(nextRatings).flatMap(([id, selected]) => {
       const criterionVersion = versionById.get(id);
       if (criterionVersion === undefined) return [];
-      const previous = practicalRecord?.ratings.find((item) => item.criterionId === id
+      const previous = latestRecord?.ratings.find((item) => item.criterionId === id
         && item.criterionVersion === criterionVersion && item.scaleId === assessment.scale.id
         && item.scaleVersion === assessment.scale.version && previousRatings[id] === selected);
       return [{
@@ -214,7 +264,7 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
       scaleVersion: assessment.scale.version,
       criteria,
       ratings: versionedRatings,
-      history: practicalRecord?.history ?? [],
+      history: latestRecord?.history ?? [],
       updatedAt: now,
       selfAssessment: true,
       previewOnly: !rubricPolicyEnabled,
@@ -223,26 +273,49 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
     setRatings(nextRatings);
     setPracticalRecord(snapshot.record);
     setPracticalStorageStatus(snapshot.storageStatus);
+    setPracticalRecoveryConflict(Boolean(snapshot.recoveryConflict));
+    setRecoveryStoredRecord(snapshot.recoveryStoredRecord);
   }
 
-  const currentQuestionVersions = new Map(content.quiz.questions.map((question) => [question.id, question.version]));
-  const isCurrentAttempt = (attempt: QuizAttemptRecord) => attempt.quizId === content.quiz.id
-    && attempt.quizVersion === content.quiz.version
-    && attempt.policyId === content.quiz.scoringPolicy.id
-    && attempt.policyVersion === content.quiz.scoringPolicy.version
-    && attempt.answers.length === content.quiz.questions.length
-    && attempt.answers.every((answer) => currentQuestionVersions.get(answer.questionId) === answer.questionVersion);
-  const currentAttempts = quizAttempts.filter(isCurrentAttempt);
-  const olderAttempts = quizAttempts.filter((attempt) => !isCurrentAttempt(attempt));
+  const attemptEdition = (attempt: QuizAttemptRecord) => compareQuizAttemptEdition(attempt, content.quiz);
+  const currentAttempts = quizAttempts.filter(attempt => attemptEdition(attempt) === 'current');
+  const hasNonmatchingAttempts = currentAttempts.length !== quizAttempts.length;
   const latestAttempt = currentAttempts[currentAttempts.length - 1];
-  const displayedAttempt = currentAttempts.find((attempt) => attempt.attemptId === submittedAttemptId)
-    ?? (showSavedFeedback && Object.keys(answers).length === 0 ? latestAttempt : undefined);
-  const reviewIndex = displayedAttempt ? content.quiz.questions.findIndex((question) =>
-    displayedAttempt.answers.some((answer) => answer.questionId === question.id && answer.correctness !== 'correct')
-  ) : -1;
+  const submittedAttempt = currentAttempts.find((attempt) => attempt.attemptId === submittedAttemptId);
+  const displayedAttempt = submittedAttemptId ? submittedAttempt
+    : (showSavedFeedback && Object.keys(answers).length === 0 ? latestAttempt : undefined);
+  const submittedRecordDisappeared = Boolean(submittedScope.current === quizScope && submittedAttemptId && !submittedAttempt && quizStorageStatus === 'available');
+  React.useLayoutEffect(() => {
+    const prior = quizFeedbackFocusBeforeRead.current;
+    quizFeedbackFocusBeforeRead.current = null;
+    const notice = missingAttemptNoticeRef.current;
+    if (!submittedRecordDisappeared || !prior || prior.isConnected || !notice ||
+        document.activeElement !== document.body) return;
+    notice.focus({ preventScroll: true });
+    notice.scrollIntoView({ block: 'center', behavior: 'instant' });
+  }, [quizAttempts, quizStorageStatus, submittedRecordDisappeared]);
+
+  React.useEffect(() => {
+    // A successful read can reveal an external removal/replacement. Do not
+    // recreate the missing attempt or use another attempt as its feedback.
+    // Keep the selected answers, but another submission must be explicit.
+    if (!submittedRecordDisappeared) return;
+    submittedAnswers.current = false;
+    setSubmittedAttemptId(null);
+    setShowSavedFeedback(false);
+    setSubmittedRecordMissing(true);
+    setPreSubmitQuestion(null);
+    quizReviewReturn.current = null;
+  }, [submittedRecordDisappeared]);
+  const answersToReview = displayedAttempt ? content.quiz.questions.flatMap((question, index) => {
+    const answer = displayedAttempt.answers.find(item => item.questionId === question.id && item.questionVersion === question.version);
+    return answer && answer.correctness !== 'correct' ? [{ index, correctness: answer.correctness }] : [];
+  }) : [];
   const quizQuestionId = (index: number) => `${instanceId}-quiz-question-${index + 1}`;
   const quizResultId = `${instanceId}-quiz-result`;
-  const responseCount = content.quiz.questions.filter((question) => Boolean(answers[question.id])).length;
+  const unansweredNumbers = content.quiz.questions.flatMap((question, index) => answers[question.id] ? [] : [index + 1]);
+  const responseCount = content.quiz.questions.length - unansweredNumbers.length;
+  const firstUnansweredNumber = unansweredNumbers[0];
 
   React.useEffect(() => {
     // Only a submission in this view moves focus. Restoring a saved attempt
@@ -254,10 +327,13 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
   }, [submittedAttemptId, displayedAttempt?.attemptId]);
 
   const retiredRatings = oldRubricRatings(practicalRecord, content);
+  const rubricWorksheet = readerAnchors ? rubricEvidenceWorksheet(topic, content) : null;
+  const rubricPrint = readerAnchors ? rubricPrintSheet(topic, content) : null;
+  const rubricJump = 'no-print inline-flex min-h-[44px] min-w-0 items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] [overflow-wrap:anywhere]';
 
   return (
     <section
-      className="learning-activities space-y-6 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 shadow-sm sm:p-7"
+      className="learning-activities space-y-6 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 shadow-sm sm:p-7"
       data-topic-slug={content.topicSlug}
       data-offline-content-version={content.contentVersion}
       aria-labelledby={`${instanceId}-learning-title`}
@@ -314,8 +390,26 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
         </article>)}
       </section>}
 
-      <section aria-labelledby={`${instanceId}-videos`} className="space-y-3">
-        <h3 id={`${instanceId}-videos`} className="font-black text-[var(--text-main)]">موارد فيديو خارجية</h3>
+      <section aria-labelledby={videosHeadingId} className="space-y-3">
+        <h3 id={videosHeadingId} tabIndex={readerAnchors ? -1 : undefined} className={activityHeadingClass}>موارد فيديو خارجية</h3>
+        {readerAnchors && <nav aria-label="بدائل الفيديو في هذا الدرس" className="no-print min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
+          <p className="text-sm leading-6 text-[var(--text-muted)]">الفيديو اختياري. بتقدر تكمل نص الدرس أو تراجع فهمك من هون، بدون فتح مصدر خارجي.</p>
+          <div className="mt-1 flex flex-wrap gap-x-2">
+            <a href={`#${READER_ANCHORS.explanation}`} className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع للشرح المكتوب</a>
+            {content.quiz.questions.length > 0 && <a href={`#${quizHeadingId}`} className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">انتقل للفحص الذاتي</a>}
+            {content.candidateVideos.length > 0 && <a href={`#${READER_ANCHORS.contents}`} className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لفهرس الدرس</a>}
+          </div>
+        </nav>}
+        {!readerAnchors && onOpenFullLesson && content.candidateVideos.length > 0 && (
+          <div className="no-print rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
+            <p id={`${instanceId}-video-preview-text`} className="text-sm leading-6 text-[var(--text-muted)]">الفيديو اختياري. الرابط بيفتح الشرح المكتوب في صفحة الدرس، مش موقع الفيديو.</p>
+            <Link href={`/learn/${encodeURIComponent(topic.slug)}#${READER_ANCHORS.explanation}`} prefetch={false} onNavigate={onOpenFullLesson}
+              aria-describedby={`${instanceId}-video-preview-text`}
+              className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+              تابع للشرح المكتوب بدل الفيديو
+            </Link>
+          </div>
+        )}
         {content.candidateVideos.length > 0 ? <>
           <p className="text-xs leading-6 text-[var(--text-muted)]">مصادر الفيديو الخارجية تتطلب اتصالاً بالإنترنت ولا تتوفر دون اتصال.</p>
           {content.candidateVideos.map((video) => <ExternalVideoResource
@@ -328,7 +422,7 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
         </> : <ExternalVideoResource topicTitle={topic.title} />}
       </section>
 
-      <section aria-labelledby={quizHeadingId} className="space-y-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-4 sm:p-5">
+      <section ref={quizSectionRef} aria-labelledby={quizHeadingId} className="space-y-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-4 sm:p-5">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h3 id={quizHeadingId} tabIndex={readerAnchors ? -1 : undefined} className={activityHeadingClass}>{content.quiz.title}</h3>
@@ -337,15 +431,49 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
           <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]" dir="auto">{content.quiz.instructions}</p>
           <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]" dir="auto">{content.quiz.scoringPolicy.summary}</p>
         </div>
-        {content.quiz.questions.length === 0 ? <p className="text-sm text-[var(--text-muted)]">لا توجد أسئلة متاحة لهذا الموضوع حاليًا.</p> : <form onSubmit={submitQuiz} className="space-y-4">
+        {ready && content.quiz.questions.length > 0 && <div className="no-print flex flex-wrap items-center gap-x-3 gap-y-2">
+          <button type="button" aria-pressed={readingQuiz} aria-describedby={`${instanceId}-quiz-mode-help`}
+            onClick={() => setReadingQuizSlug(readingQuiz ? null : topic.slug)}
+            className="min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] aria-pressed:border-[var(--primary)] aria-pressed:bg-[var(--bg-card-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+            مراجعة بدون تسجيل نتيجة
+          </button>
+          <p id={`${instanceId}-quiz-mode-help`} className="text-xs leading-6 text-[var(--text-muted)]">
+            {readingQuiz
+              ? submittedAttemptId ? 'اضغط مرة ثانية للرجوع للفحص ونتيجتك. المراجعة ما بتسجّل محاولة جديدة.' : 'اضغط مرة ثانية للرجوع للفحص وإجاباتك غير المرسلة.'
+              : 'افتح شرح الأسئلة من غير إرسال إجاباتك.'}
+          </p>
+        </div>}
+        {(submittedRecordMissing || submittedRecordDisappeared) && <p ref={missingAttemptNoticeRef} tabIndex={-1} role="status" className="no-print scroll-mt-28 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-7 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+          نتيجة محاولتك الأخيرة لم تعد موجودة في السجل المقروء لهذا الفحص. اختيارات الجلسة ما زالت متاحة، ولم نعد إرسالها. إذا بدك تصحّحها، اضغط إرسال الإجابات لتسجيل محاولة جديدة؛ النتائج الأخرى في السجل ليست نتيجة هذه المحاولة.
+        </p>}
+        {content.quiz.questions.length === 0 ? <p className="text-sm text-[var(--text-muted)]">لا توجد أسئلة متاحة لهذا الموضوع حاليًا.</p> : readingQuiz ? (
+          <div ref={quizReadingRef} className="space-y-3">
+            <p className="no-print text-sm leading-7 text-[var(--text-muted)]"><strong>وضع المراجعة:</strong> فكّر في إجابتك، وبعدين افتح تفسير السؤال. هذا الوضع لا يسجّل محاولة أو نتيجة.</p>
+            {content.quiz.questions.map((question, index) => (
+              <section id={quizQuestionId(index)} tabIndex={-1} key={question.id} className="scroll-mt-28 space-y-2 rounded-xl border border-[var(--border-color)] p-4 focus-visible:outline-2 focus-visible:outline-offset-2">
+                <h4 className="text-sm font-bold leading-7" dir="auto">{index + 1}. {question.prompt}</h4>
+                <ul className="list-disc space-y-1 ps-5 text-sm leading-6 text-[var(--text-muted)]">
+                  {question.options.map(option => <li key={option.id} dir="auto">{option.text}</li>)}
+                </ul>
+                <details className="no-print" suppressHydrationWarning>
+                  <summary className="min-h-[44px] cursor-pointer rounded-md py-2 text-sm font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2">اقرأ تفسير السؤال {index + 1}</summary>
+                  <p className="text-sm leading-7" dir="auto">{question.explanation}</p>
+                </details>
+              </section>
+            ))}
+          </div>
+        ) : <form onSubmit={submitQuiz} className="space-y-4">
           {content.quiz.questions.map((question, questionIndex) => {
             const feedback = displayedAttempt?.answers.find((answer) => answer.questionId === question.id && answer.questionVersion === question.version);
+            const recordedOption = feedback?.selectedOptionId
+              ? question.options.find(option => option.id === feedback.selectedOptionId)
+              : undefined;
             return <fieldset id={quizQuestionId(questionIndex)} tabIndex={-1} key={`${question.id}-${question.version}`} className="scroll-mt-28 space-y-3 rounded-xl border border-[var(--border-color)] p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" disabled={!ready}>
               <legend className="max-w-full px-1 text-sm font-bold leading-7 text-[var(--text-main)]" dir="auto">{questionIndex + 1}. {question.prompt}</legend>
               <div className="space-y-2">
                 {question.options.map((option) => {
                   const inputId = `${instanceId}-${question.id}-${option.id}`;
-                  return <label key={option.id} htmlFor={inputId} className="flex min-h-11 items-start gap-3 rounded-lg px-2 py-2 text-sm leading-6 text-[var(--text-muted)] hover:bg-[var(--bg-card-subtle)]" dir="auto">
+                  return <label key={option.id} htmlFor={inputId} className="flex min-h-[44px] items-start gap-3 rounded-lg px-2 py-2 text-sm leading-6 text-[var(--text-muted)] hover:bg-[var(--bg-card-subtle)]" dir="auto">
                     <input
                       id={inputId}
                       type="radio"
@@ -354,6 +482,7 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
                       checked={answers[question.id] === option.id}
                       onChange={() => {
                         setAnswers((current) => ({ ...current, [question.id]: option.id }));
+                        submittedAnswers.current = false;
                         setSubmittedAttemptId(null);
                         setShowSavedFeedback(false);
                       }}
@@ -378,68 +507,167 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
                       delete updated[question.id];
                       return updated;
                     });
+                    submittedAnswers.current = false;
                     setSubmittedAttemptId(null);
                     setShowSavedFeedback(false);
                   }}
                 >مسح إجابة هذا السؤال</button>
               )}
-              {feedback && <div className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm leading-7" role="status" aria-live="polite">
-                <p className="font-bold text-[var(--text-main)]">{feedback.correctness === 'correct' ? 'إجابة صحيحة في هذا الفحص الذاتي' : feedback.correctness === 'incorrect' ? 'الإجابة تحتاج إلى مراجعة' : 'لم تُجب عن هذا السؤال'}</p>
-                <p className="mt-1 text-[var(--text-muted)]" dir="auto">{question.explanation}</p>
+              {!displayedAttempt && preSubmitQuestion === questionIndex + 1 && (
+                <button type="button" onClick={() => {
+                  const progress = quizProgressRef.current;
+                  progress?.focus({ preventScroll: true });
+                  progress?.scrollIntoView({ block: 'center', behavior: 'instant' });
+                  setPreSubmitQuestion(null);
+                }} className="no-print min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                  ارجع لملخّص الإجابات قبل الإرسال
+                </button>
+              )}
+              {feedback && <div data-quiz-feedback className="no-print rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm leading-7">
+                <div role="status" aria-live="polite">
+                  <p className="font-bold text-[var(--text-main)]">{feedback.correctness === 'correct' ? 'إجابة صحيحة في هذا الفحص الذاتي' : feedback.correctness === 'incorrect' ? 'الإجابة تحتاج إلى مراجعة' : 'لم تُجب عن هذا السؤال'}</p>
+                  {feedback.selectedOptionId !== null && <p className="mt-1 text-[var(--text-muted)] [overflow-wrap:anywhere]">
+                    {recordedOption ? <>إجابتك في المحاولة المعروضة: <bdi dir="auto">{recordedOption.text}</bdi></>
+                      : 'في إجابة مسجّلة، بس نص خيارها مش متاح في هذا الفحص.'}
+                  </p>}
+                  <p className="mt-1 text-[var(--text-muted)]" dir="auto">{question.explanation}</p>
+                </div>
+                {feedback.correctness !== 'correct' && (
+                  <button type="button" onClick={() => {
+                    const entry = quizReviewReturn.current;
+                    const sameReview = entry?.index === questionIndex && entry.attemptId === displayedAttempt?.attemptId
+                      && entry.button.isConnected;
+                    const destination = sameReview ? entry.button : quizResultRef.current;
+                    quizReviewReturn.current = null;
+                    destination?.focus({ preventScroll: true });
+                    destination?.scrollIntoView({ block: 'center', behavior: 'instant' });
+                  }} className="mt-2 min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                    ارجع لملخّص نتيجة الفحص
+                  </button>
+                )}
               </div>}
             </fieldset>;
           })}
-          <p aria-live="polite" className="text-sm leading-6 text-[var(--text-muted)]" id={`${instanceId}-quiz-progress`}>
+          <p ref={quizProgressRef} tabIndex={-1} aria-live="polite" className="no-print rounded-sm text-sm leading-6 text-[var(--text-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" id={`${instanceId}-quiz-progress`}>
             اخترت إجابة لـ {responseCount} من {content.quiz.questions.length}. الأسئلة المتروكة تُسجّل بلا إجابة.
+            {!displayedAttempt && unansweredNumbers.length > 0 && <span className="block font-bold text-[var(--text-main)]">
+              {responseCount === 0
+                ? 'كل الأسئلة لسه بلا إجابة.'
+                : <>بلا إجابة قبل الإرسال: {unansweredNumbers.map((number, index) => <React.Fragment key={number}>
+                    {index > 0 && '، '}<bdi dir="ltr">{number}</bdi>
+                  </React.Fragment>)}.</>}
+            </span>}
           </p>
-          <div className="flex flex-wrap items-center gap-3">
-            <button type="submit" aria-describedby={`${instanceId}-quiz-progress`} disabled={!ready} className="min-h-11 rounded-xl bg-[var(--action-bg)] px-5 py-2 font-bold text-[var(--action-text)] transition-colors hover:bg-[var(--action-bg-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-50">
-              إرسال الإجابات
+          <div className="no-print flex flex-wrap items-center gap-3">
+            <button type="submit" aria-describedby={submittedAttemptId ? `${instanceId}-quiz-submitted-help` : `${instanceId}-quiz-progress`} disabled={!ready || Boolean(submittedAttemptId)} className="min-h-[44px] rounded-xl bg-[var(--action-bg)] px-5 py-2 font-bold text-[var(--action-text)] transition-colors hover:bg-[var(--action-bg-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-50">
+              {submittedAttemptId ? 'تم تصحيح الإجابات' : 'إرسال الإجابات'}
             </button>
-            {displayedAttempt && <button type="button" onClick={() => { setAnswers({}); setSubmittedAttemptId(null); setShowSavedFeedback(false); }} className="min-h-11 rounded-xl border border-[var(--border-color)] px-4 py-2 text-sm font-semibold text-[var(--text-main)] hover:bg-[var(--bg-card-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
-              إعادة المحاولة
-            </button>}
+            {submittedAttemptId && <p className="basis-full text-xs leading-6 text-[var(--text-muted)]" id={`${instanceId}-quiz-submitted-help`}>
+              هاي الإجابات اتصحّحت. عدّل إجابة أو اختر «إعادة المحاولة» لإرسال محاولة جديدة.
+            </p>}
+            {ready && firstUnansweredNumber !== undefined && !displayedAttempt && (
+              <button type="button" onClick={() => {
+                const question = document.getElementById(quizQuestionId(firstUnansweredNumber - 1));
+                setPreSubmitQuestion(firstUnansweredNumber);
+                question?.querySelector<HTMLInputElement>('input[type="radio"]')?.focus({ preventScroll: true });
+                question?.scrollIntoView({ block: 'start', behavior: 'instant' });
+              }} className="min-h-[44px] rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                {responseCount === 0 ? 'ابدأ من السؤال الأول' : `انتقل للسؤال ${firstUnansweredNumber} بلا إجابة`}
+              </button>
+            )}
+            {(displayedAttempt || submittedAttemptId) && <>
+              <button type="button" aria-describedby={`${instanceId}-retry-help`} onClick={(event) => {
+                const firstQuestion = event.currentTarget.form?.querySelector('fieldset');
+                firstQuestion?.querySelector<HTMLInputElement>('input[type="radio"]')?.focus({ preventScroll: true });
+                firstQuestion?.scrollIntoView({ block: 'start', behavior: 'instant' });
+                setAnswers({});
+                submittedAnswers.current = false;
+                setSubmittedAttemptId(null);
+                setShowSavedFeedback(false);
+              }} className="min-h-[44px] rounded-xl border border-[var(--border-color)] px-4 py-2 text-sm font-semibold text-[var(--text-main)] hover:bg-[var(--bg-card-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                إعادة المحاولة
+              </button>
+              <p id={`${instanceId}-retry-help`} className="basis-full text-xs leading-6 text-[var(--text-muted)]">بترجع لأول سؤال بإجابات فارغة. المحاولات السابقة بتضل في السجل.</p>
+            </>}
           </div>
         </form>}
 
-        {displayedAttempt && <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-950/40">
+        {!readingQuiz && displayedAttempt && <div data-quiz-feedback className="no-print rounded-xl border border-amber-300 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-950/40">
           <div ref={quizResultRef} role="status" aria-labelledby={`${quizResultId}-title`} aria-describedby={`${quizResultId}-counts`} tabIndex={-1} className="scroll-mt-28 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]">
             <p id={`${quizResultId}-title`} className="font-black text-amber-950 dark:text-amber-100">{displayedAttempt.previewOnly ? (content.quiz.scoringPolicy.approval.state === 'approved' ? 'نتيجة معاينة فحص ذاتي' : 'نتيجة معاينة مقترحة') : 'نتيجة الفحص الذاتي'}: {displayedAttempt.score} / {displayedAttempt.maxScore}</p>
             <p id={`${quizResultId}-counts`} className="mt-1 text-sm leading-6 text-amber-900 dark:text-amber-200">صحيح: {displayedAttempt.correctCount} · غير صحيح: {displayedAttempt.incorrectCount} · بلا إجابة: {displayedAttempt.unansweredCount}. هذه النتيجة لا تثبت صحة التطبيق أو إتقان المشروع.</p>
+            {displayedAttempt.attemptId !== submittedAttemptId && <p className="mt-1 text-sm leading-6 text-amber-900 dark:text-amber-200">هاي نتيجة محاولة سابقة. خيارات الإجابة فوق فاضية للمحاولة الجديدة؛ راجع الإجابات المسجّلة تحت كل سؤال.</p>}
           </div>
-          {reviewIndex >= 0 && (
-            <button type="button" onClick={() => {
-              const question = document.getElementById(quizQuestionId(reviewIndex));
-              question?.focus({ preventScroll: true });
-              question?.scrollIntoView({ block: 'start', behavior: 'instant' });
-            }} className="mt-3 min-h-11 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-sm font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
-              راجع السؤال {reviewIndex + 1}
-            </button>
+          {answersToReview.length > 0 && (
+            <ul aria-label="الأسئلة اللي تحتاج مراجعة" className="mt-3 flex flex-wrap gap-2">
+              {answersToReview.map(({ index, correctness }) => (
+                <li key={index} className="max-w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-1">
+                  <button type="button" aria-describedby={`${quizResultId}-review-${index}`} onClick={(event) => {
+                    quizReviewReturn.current = { index, attemptId: displayedAttempt.attemptId, button: event.currentTarget };
+                    const question = document.getElementById(quizQuestionId(index));
+                    question?.focus({ preventScroll: true });
+                    question?.scrollIntoView({ block: 'start', behavior: 'instant' });
+                  }} className="min-h-[44px] rounded-lg px-2 text-sm font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                    راجع السؤال {index + 1}
+                  </button>
+                  <p id={`${quizResultId}-review-${index}`} className="px-2 pb-1 text-xs leading-6 text-[var(--text-muted)]">
+                    {correctness === 'unanswered' ? 'بلا إجابة' : 'إجابة تحتاج مراجعة'}
+                  </p>
+                </li>
+              ))}
+            </ul>
           )}
         </div>}
 
-        {latestAttempt && <div className="border-t border-[var(--border-color)] pt-3">
+        {latestAttempt && <div className="no-print border-t border-[var(--border-color)] pt-3">
           <p className="text-sm font-bold text-[var(--text-main)]">
             {quizStorageStatus === 'available' ? 'آخر نتيجة محفوظة في هذا المتصفح:' : 'آخر نتيجة في هذه الجلسة، وقد لا تبقى بعد إعادة التحميل:'}
             {' '}{latestAttempt.score} / {latestAttempt.maxScore}
           </p>
           <p className="mt-1 text-xs text-[var(--text-muted)]">نسخة الاختبار {latestAttempt.quizVersion} · {formatTimestamp(latestAttempt.submittedAt)}{latestAttempt.previewOnly ? ' · معاينة' : ''}</p>
         </div>}
-        {quizAttempts.length > 0 && <div className="border-t border-[var(--border-color)] pt-2">
-          {olderAttempts.length > 0 && <p className="mb-1 text-xs leading-6 text-[var(--text-muted)]">توجد محاولات من اختبارات أو نسخ سابقة؛ تبقى محفوظة بهويتها وإصداراتها ولا تُحتسب كإجابات للنسخة الحالية.</p>}
+        {quizAttempts.length > 0 && <div className="no-print border-t border-[var(--border-color)] pt-2">
+          {hasNonmatchingAttempts && <p className="mb-1 text-xs leading-6 text-[var(--text-muted)]">توجد محاولات لا تطابق الفحص المعروض؛ تبقى محفوظة بهويتها وإصداراتها ولا تُحتسب كإجابات للنسخة الحالية.</p>}
           <details className="text-sm text-[var(--text-muted)]">
-            <summary className="min-h-11 cursor-pointer py-2 font-semibold">عرض سجل المحاولات ({quizAttempts.length})</summary>
-            <ul className="space-y-1 ps-5">
-              {[...quizAttempts].reverse().map((attempt) => <li key={attempt.attemptId}>
-                {attempt.score}/{attempt.maxScore} · {attempt.quizId === content.quiz.id ? 'نسخة الاختبار' : `اختبار سابق: ${attempt.quizId}`} {attempt.quizVersion} · {isCurrentAttempt(attempt) ? 'النسخة الحالية' : 'نسخة سابقة'} · {formatTimestamp(attempt.submittedAt)}{attempt.previewOnly ? ' · معاينة' : ''}
-              </li>)}
+            <summary className="min-h-[44px] cursor-pointer rounded-md py-2 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">عرض سجل المحاولات ({quizAttempts.length})</summary>
+            <p className="mb-2 text-xs leading-6">الأحدث أولًا. فتح تفاصيل محاولة للقراءة فقط؛ ما بيغيّر إجاباتك الحالية ولا يعيد تصحيحها.</p>
+            <ul className="space-y-2">
+              {[...quizAttempts].reverse().map((attempt, index) => {
+                const edition = attemptEdition(attempt);
+                return <li key={attempt.attemptId} className="min-w-0 rounded-xl border border-[var(--border-color)] p-3">
+                  <p className="leading-6"><bdi dir="ltr">{attempt.score}/{attempt.maxScore}</bdi> · {attempt.quizId !== content.quiz.id && <>اختبار محفوظ: <bdi dir="ltr" className="[overflow-wrap:anywhere]">{attempt.quizId}</bdi> · </>}نسخة الاختبار {attempt.quizVersion} · {QUIZ_ATTEMPT_EDITION_LABEL[edition]} · {formatTimestamp(attempt.submittedAt)}{attempt.previewOnly ? ' · معاينة' : ''}</p>
+                  <details>
+                    <summary className="min-h-[44px] cursor-pointer rounded-md py-2 font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">تفاصيل المحاولة {index + 1}</summary>
+                    <p className="text-sm leading-6">المسجّل في هذه المحاولة: صحيح {attempt.correctCount} · غير صحيح {attempt.incorrectCount} · بلا إجابة {attempt.unansweredCount}.</p>
+                    {edition === 'current'
+                      ? <p className="mt-1 text-xs leading-6">الأسئلة وسياسة التصحيح تطابق الفحص المعروض. نعرض اختيارك ونتيجته المسجّلة، مش تصحيحًا جديدًا.</p>
+                      : <p className="mt-1 text-xs leading-6">النسخة لا تطابق الفحص المعروض. نص السؤال وخياراته القديمة غير محفوظَين في سجل المحاولة؛ نعرض المعرّفات والنتائج المسجّلة فقط، بدون استعارة نصوص النسخة الحالية.</p>}
+                    <ol className="mt-2 space-y-2">
+                      {attempt.answers.map(answer => {
+                        const questionIndex = edition === 'current' ? content.quiz.questions.findIndex(question => question.id === answer.questionId && question.version === answer.questionVersion) : -1;
+                        const question = questionIndex >= 0 ? content.quiz.questions[questionIndex] : undefined;
+                        const option = question?.options.find(item => item.id === answer.selectedOptionId);
+                        return <li key={answer.questionId} className="min-w-0 rounded-lg bg-[var(--bg-card-subtle)] p-2 text-xs leading-6">
+                          {question
+                            ? <p className="font-bold text-[var(--text-main)]" dir="auto">السؤال {questionIndex + 1}: {question.prompt}</p>
+                            : <p>معرّف السؤال: <bdi dir="ltr" className="[overflow-wrap:anywhere]">{answer.questionId}</bdi> · النسخة {answer.questionVersion}</p>}
+                          <p>{answer.correctness === 'correct' ? 'صحيح حسب السجل' : answer.correctness === 'incorrect' ? 'غير صحيح حسب السجل' : 'بلا إجابة حسب السجل'}</p>
+                          {answer.selectedOptionId !== null && <p>الاختيار المسجّل: {option
+                            ? <bdi dir="auto" className="[overflow-wrap:anywhere]">{option.text}</bdi>
+                            : <><bdi dir="ltr" className="[overflow-wrap:anywhere]">{answer.selectedOptionId}</bdi> (نص الخيار غير متاح)</>}</p>}
+                        </li>;
+                      })}
+                    </ol>
+                  </details>
+                </li>;
+              })}
             </ul>
           </details>
         </div>}
-        {quizStorageStatus in statusMessages && <p className="text-xs leading-6 text-amber-800 dark:text-amber-200" role="status" aria-live="polite">{statusMessages[quizStorageStatus as keyof typeof statusMessages]}</p>}
+        {quizStorageStatus in statusMessages && <p className="no-print text-xs leading-6 text-amber-800 dark:text-amber-200" role="status" aria-live="polite">{statusMessages[quizStorageStatus as keyof typeof statusMessages]}</p>}
       </section>
 
-      <section aria-labelledby={rubricHeadingId} className="space-y-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-4 sm:p-5">
+      <section aria-labelledby={rubricHeadingId} className="space-y-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-3 sm:p-5">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h3 id={rubricHeadingId} tabIndex={readerAnchors ? -1 : undefined} className={activityHeadingClass}>{content.practicalAssessment.title}</h3>
@@ -448,10 +676,46 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
           <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]" dir="auto">{content.practicalAssessment.scale.summary} التقييم الذاتي هو تقدير المتعلم الخاص وليس تحققًا مستقلًا؛ لا توجد عتبة إتقان أو شارة نتيجة هذا التقييم، ولا يُستنتج الإكمال أو الإتقان من الزيارات أو التمرير أو إجابات الاختبارات أو اختيارات قوائم التحقق.</p>
         </div>
 
+        {rubricWorksheet && <aside className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:p-3" aria-label="ورقة دليل التقييم الذاتي الفارغة">
+          <p id="rubric-evidence-file-help" className="text-sm leading-7 text-[var(--text-muted)]"><strong className="text-[var(--text-main)]">جهّز دليلك قبل التقييم:</strong> الورقة فيها نفس معايير هذا الدرس وأسئلة الدليل ونسخها، وحقل منفصل لما شاهدته فعلاً. ما فيها اختياراتك أو نتيجة مفترضة؛ عبّيها محليًا، وبعدها ارجع للتقييم إذا بدك. الموقع ما بيحفظ هاي الورقة ولا بيستعيدها.</p>
+          <p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">اسم الملف: <bdi dir="ltr" className="block font-mono text-left text-sm [overflow-wrap:anywhere]">{rubricWorksheet.filename}</bdi></p>
+          <a href={`data:text/plain;charset=utf-8,${encodeURIComponent(rubricWorksheet.text)}`} download={rubricWorksheet.filename}
+            aria-label={`تنزيل ورقة دليل التقييم الذاتي: ${rubricWorksheet.filename}`} aria-describedby="rubric-evidence-file-help" className={`no-print mt-1 ${rubricJump}`}>نزّل ورقة دليل التقييم الذاتي</a>
+          {rubricPrint && <div id={READER_ANCHORS.rubricPrint} tabIndex={-1} role="group" aria-labelledby="rubric-print-title" className="no-print mt-1 scroll-mt-28 rounded-md border-t border-[var(--border-color)] pt-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+            <h4 id="rubric-print-title" className="text-sm font-bold text-[var(--text-main)]">نسخة ورقة الدليل للطباعة</h4>
+            <bdi dir="ltr" className="block text-left font-mono text-xs leading-6 [overflow-wrap:anywhere]">{rubricPrint.filename}</bdi>
+            <p id="rubric-print-help" className="text-xs leading-6 text-[var(--text-muted)]">بدك تكتب بقلم؟ نزّل نسخة HTML مستقلة، افتحها بالمتصفح وراجع معاينة طباعة A4. المعايير نفسها ومساحات فارغة؛ لا تُرفق اختياراتك أو نتائجك. تعمل بلا شبكة.</p>
+            <a href={`data:text/html;charset=utf-8,${encodeURIComponent(rubricPrint.html)}`} download={rubricPrint.filename} aria-describedby="rubric-print-help" aria-label={`تنزيل ورقة دليل التقييم للطباعة: ${rubricPrint.filename}`} className={rubricJump}>نزّل نسخة للطباعة (HTML)</a>
+          </div>}
+          <p className="no-print mt-2 text-xs leading-6 text-[var(--text-muted)]">للوصول إلى مكان ورقة الدليل ونسخة الطباعة بعد فك حزمة المسار، افتح نفس المدخل في الفهرس العام عند الاتصال.</p>
+          <a href={rubricWorksheetDirectoryPath(topic.slug)} className={`no-print ${rubricJump}`}>افتح مدخل هذه الورقة في الفهرس العام</a>
+          {hasLabEvidence && <div className="no-print mt-2 border-t border-[var(--border-color)] pt-2">
+            <p className="text-xs leading-6 text-[var(--text-muted)]">إذا جاي من مختبر التشغيل المحلي الأساسي، ارجع لسجله وخطوة مشروعك. فتح الورقة أو تنزيلها ما بيغيّر حكم التقييم.</p>
+            <a href={`#${READER_ANCHORS.labEvidence}`} className={rubricJump}>ارجع لسجل المختبر وخطوة مشروعك</a>
+          </div>}
+          {hasSupplementalExampleEvidence && <div className="no-print mt-2 border-t border-[var(--border-color)] pt-2">
+            <p className="text-xs leading-6 text-[var(--text-muted)]">إذا وصلت من مثال إضافي، اختَر المثال من فهرسه. هذه الورقة تخص مشروعك، مش نتيجة جاهزة من التدريب.</p>
+            <a href={`#${READER_ANCHORS.exampleIndexOpen}`} className={rubricJump}>ارجع لفهرس أمثلة الدرس من ورقة الدليل</a>
+          </div>}
+        </aside>}
+        {rubricWorksheet && topic.slug === 'python-backend-foundation' && <a href="#reader-quantity-evidence" className={rubricJump}>راجع المثال المرجعي لحدود دليل التقييم</a>}
         <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4">
           <h4 className="font-bold text-[var(--text-main)]">مخرجات المشروع لمراجعتها</h4>
           <ul className="mt-2 list-disc space-y-1 pe-6 text-sm leading-7 text-[var(--text-muted)]">
-            {content.practicalAssessment.outputs.map((output) => <li key={output.id} dir="auto">{output.description}</li>)}
+            {content.practicalAssessment.outputs.map((output) => {
+              const relatedCriteria = readerAnchors ? content.practicalAssessment.criteria.filter(criterion => criterion.outputId === output.id) : [];
+              return <li key={output.id} id={readerAnchors ? rubricOutputId(output.id) : undefined} tabIndex={readerAnchors ? -1 : undefined}
+                className="scroll-mt-28 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                <p id={readerAnchors ? `${rubricOutputId(output.id)}-description` : undefined} dir="auto">{output.description}</p>
+                {readerAnchors && (relatedCriteria.length > 0 ? (
+                  <ul aria-label="معايير هذا المخرج" className="no-print mt-1 flex flex-wrap gap-x-1">
+                    {relatedCriteria.map(criterion => <li key={criterion.id} className="min-w-0">
+                      <a href={`#${rubricCriterionId(criterion.id)}`} className={rubricJump}>راجع معيار: <bdi dir="auto" className="ms-1">{criterion.name}</bdi></a>
+                    </li>)}
+                  </ul>
+                ) : <p className="no-print mt-1 text-xs leading-6">مخرج مطلوب، لكن ما إله معيار منفصل في هالمراجعة.</p>)}
+              </li>;
+            })}
           </ul>
           <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">BorrowHub مثال اختياري؛ استخدم مشروعك أنت في هذا التقييم.</p>
         </div>
@@ -459,33 +723,64 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
         <div className="grid gap-3">
           {content.practicalAssessment.criteria.map((criterion) => {
             const output = content.practicalAssessment.outputs.find((item) => item.id === criterion.outputId);
+            const ratingId = `${instanceId}-rating-${criterion.id}`;
+            const ratingDescription = [output && `${ratingId}-output`, `${ratingId}-criterion`, `${ratingId}-evidence`].filter(Boolean).join(' ');
             return <fieldset key={`${criterion.id}-${criterion.version}`} className="space-y-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4" disabled={!ready}>
-              <legend className="max-w-full px-1 font-bold text-[var(--text-main)]" dir="auto">{criterion.name}</legend>
-              {output && <p className="text-xs font-semibold text-[var(--text-muted)]" dir="auto">المخرج: {output.description}</p>}
-              <p className="text-sm leading-6 text-[var(--text-muted)]" dir="auto">{criterion.description}</p>
-              <p className="text-sm leading-6 text-[var(--text-muted)]" dir="auto"><strong className="text-[var(--text-main)]">اسأل نفسك: </strong>{criterion.evidencePrompt}</p>
-              <label htmlFor={`${instanceId}-rating-${criterion.id}`} className="block text-sm font-semibold text-[var(--text-main)]">اختيارك للتقييم الذاتي</label>
+              <legend id={readerAnchors ? rubricCriterionId(criterion.id) : undefined} tabIndex={readerAnchors ? -1 : undefined}
+                className="max-w-full scroll-mt-28 rounded-sm px-1 font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+                dir="auto">{criterion.name}</legend>
+              {output && <p id={`${ratingId}-output`} className="text-xs font-semibold text-[var(--text-muted)]" dir="auto">المخرج: {output.description}</p>}
+              <p id={`${ratingId}-criterion`} className="text-sm leading-6 text-[var(--text-muted)]" dir="auto">{criterion.description}</p>
+              <p id={`${ratingId}-evidence`} className="text-sm leading-6 text-[var(--text-muted)]" dir="auto"><strong className="text-[var(--text-main)]">اسأل نفسك: </strong>{criterion.evidencePrompt}</p>
+              {ready && <><label htmlFor={ratingId} className="block text-sm font-semibold text-[var(--text-main)]">اختيارك للتقييم الذاتي</label>
               <select
-                id={`${instanceId}-rating-${criterion.id}`}
+                id={ratingId}
+                aria-describedby={ratingDescription}
                 value={ratings[criterion.id] ?? ''}
                 onChange={(event) => updateRating(criterion.id, event.target.value || null)}
-                className="min-h-11 w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2"
+                className="min-h-[44px] w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2"
               >
                 <option value="">لم أحدد تقييماً</option>
                 {content.practicalAssessment.scale.levels.map((level) => <option key={level.id} value={level.id}>{level.label}</option>)}
-              </select>
+              </select></>}
               <ul className="space-y-1 text-xs leading-6 text-[var(--text-muted)]">
                 {content.practicalAssessment.scale.levels.map((level) => <li key={level.id}><strong className="text-[var(--text-main)]">{level.label}: </strong>{level.description}</li>)}
               </ul>
+              {readerAnchors && output && <a href={`#${rubricOutputId(output.id)}`} aria-describedby={`${rubricOutputId(output.id)}-description`} className={rubricJump}>
+                ارجع لوصف المخرج المرتبط
+              </a>}
             </fieldset>;
           })}
         </div>
 
-        {retiredRatings.length > 0 && <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm leading-6 text-[var(--text-muted)]">
-          توجد أحكام من نسخة rubric سابقة. تبقى في سجلها التاريخي ولا تُنقل تلقائيًا إلى المعايير أو المقياس الحالي.
+        {retiredRatings.length > 0 && <div className="no-print rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm leading-6 text-[var(--text-muted)]">
+          <p>توجد أحكام من نسخة rubric سابقة أو مختلفة. تبقى محفوظة كما هي ولا تُنقل تلقائيًا إلى المعايير أو المقياس الحالي.</p>
+          <details className="mt-1">
+            <summary className="min-h-[44px] cursor-pointer rounded-md py-2 font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">اعرض الأحكام غير المطابقة والسجل التاريخي ({retiredRatings.length})</summary>
+            <p className="text-xs leading-6">هاي تفاصيل مسجّلة للقراءة فقط. أسماء المعايير وأوصاف مستويات الحكم القديمة غير محفوظة كنصوص؛ نعرض هوياتها وإصداراتها دون تفسيرها وفق السلم الحالي. فتح التفاصيل ما بيكتب في السجل.</p>
+            <ul className="mt-2 space-y-2">
+              {retiredRatings.map(({ rating, source }, index) => (
+                <li key={`${rating.criterionId}-${rating.criterionVersion}-${rating.scaleId}-${rating.scaleVersion}-${rating.ratedAt}-${index}`} className="min-w-0 rounded-lg border border-[var(--border-color)] p-2 text-xs leading-6">
+                  <p className="font-bold text-[var(--text-main)]">{source === 'history' ? 'محفوظ في السجل التاريخي' : 'موجود في سجل الأحكام، لكن لا يطابق المعيار أو التقييم أو السلم المعروض'}</p>
+                  <p>معرّف المعيار: <bdi dir="ltr" className="[overflow-wrap:anywhere]">{rating.criterionId}</bdi> · إصدار {rating.criterionVersion}</p>
+                  <p>معرّف الحكم: <bdi dir="ltr" className="[overflow-wrap:anywhere]">{rating.ratingId}</bdi></p>
+                  <p>معرّف سلم التقدير: <bdi dir="ltr" className="[overflow-wrap:anywhere]">{rating.scaleId}</bdi> · إصدار {rating.scaleVersion}</p>
+                  <p>{rating.assessmentId !== undefined && rating.assessmentVersion !== undefined
+                    ? <>معرّف التقييم المصدر: <bdi dir="ltr" className="[overflow-wrap:anywhere]">{rating.assessmentId}</bdi> · إصدار {rating.assessmentVersion}</>
+                    : 'هوية التقييم المصدر وإصداره غير مسجّلين في هذا الحكم التاريخي.'}</p>
+                  <p>وقت تسجيل الحكم: <time dateTime={rating.ratedAt}>{formatTimestamp(rating.ratedAt)}</time></p>
+                </li>
+              ))}
+            </ul>
+          </details>
         </div>}
-        <p className="text-xs leading-6 text-[var(--text-muted)]" role="status" aria-live="polite">
-          {practicalStorageStatus === 'available'
+        {ready && practicalRecoveryConflict && practicalRecord && <RubricRecoveryPanel
+          session={practicalRecord} stored={recoveryStoredRecord} assessment={content.practicalAssessment} />}
+        <p className="no-print text-xs leading-6 text-[var(--text-muted)]" role="status" aria-live="polite">
+          {!ready ? 'المعايير قابلة للقراءة، واختيار تقييم أو قراءة تقييم محفوظ بحاجة إلى JavaScript.'
+            : practicalRecoveryConflict
+            ? 'تغيّر التقييم المحفوظ أثناء وجود اختيارات غير محفوظة في هذه الجلسة. تركنا المحفوظ دون تغيير وما زالت اختيارات الجلسة ظاهرة. راجع النسختين ونزّل ملاحظتك الخاصة قبل إعادة التحميل، ثم أعد اختيار ما تقصده. لم يتأكد حفظ هذه الاختيارات.'
+            : practicalStorageStatus === 'available'
             ? 'تُحفظ اختيارات التقييم الذاتي في هذا المتصفح على هذا الجهاز فقط.'
             : practicalStorageStatus === 'loading' ? 'جارٍ تحميل التقييم المحفوظ…' : statusMessages[practicalStorageStatus]}
         </p>

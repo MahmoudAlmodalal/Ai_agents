@@ -12,9 +12,7 @@ test('historical User Flow save keeps its content meaning, not its mislabeled PR
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('engineering_guide_bookmarks') || '[]')))
     .toEqual(['user-flow-modeling', 'topic-05', 'unknown-historical-topic', 'project-idea-mvp']);
   const expandBtn = page.getByRole('button', { name: /عرض باقي المواضيع/ });
-  if (await expandBtn.isVisible()) {
-    await expandBtn.click();
-  }
+  await expandBtn.click();
   await expect(page.locator('article.topic-card')).toHaveCount(58);
   await expect(page.getByText('المحاضرة الرابعة — بانتظار اعتماد المحتوى', { exact: true })).toHaveCount(0);
 });
@@ -95,9 +93,7 @@ test('prototype-like unknown persisted strings in bookmarks and history do not c
   // Homepage remains usable
   await expect(page.locator('article.topic-card').first()).toBeVisible();
   const expandBtn = page.getByRole('button', { name: /عرض باقي المواضيع/ });
-  if (await expandBtn.isVisible()) {
-    await expandBtn.click();
-  }
+  await expandBtn.click();
   await expect(page.locator('article.topic-card')).toHaveCount(58);
 
   // Explicit unresolved state for prototype-like unknown IDs
@@ -200,6 +196,28 @@ test('the server-rendered catalog does not advertise an unavailable search short
   }
 });
 
+test('without JavaScript the catalog gives keyboard paths to both course indexes', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    for (const [name, href, target] of [
+      ['تصفّح الدروس حسب المرحلة', '/learn#learn-stage-index', '#learn-stage-index'],
+      ['تصفّح محاضرات الإنتاج السبع', '/learn/production#lectures', '#lectures'],
+    ]) {
+      await page.goto('/');
+      await expect(page.getByText(/البحث والتصفية في هذه الصفحة ما بيشتغلوا/)).toBeVisible();
+      const link = page.getByRole('link', { name, exact: true });
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      await expect(page).toHaveURL(href);
+      await expect(page.locator(target)).toBeFocused();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    }
+  } finally {
+    await context.close();
+  }
+});
+
 test('the introductory answer marks the chosen option and offers a concrete next action', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 844 });
   await page.goto('/start');
@@ -228,3 +246,174 @@ test('the introductory answer marks the chosen option and offers a concrete next
   await expect(draft).toBeFocused();
   await expect(draft.locator('..')).toHaveAttribute('open', '');
 });
+
+test('mobile home search opens a production lecture only when asked for a lecture', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/');
+  const toggle = page.getByRole('button', { name: 'البحث', exact: true });
+  await expect(toggle).toBeEnabled();
+  await toggle.press('Enter');
+  const input = page.getByRole('searchbox', { name: 'ابحث في المواضيع' });
+  await input.fill('درس ٢٠');
+  const topic = page.locator('article.topic-card h3 a[href="/learn/screen-inventory"]');
+  await expect(topic).toBeVisible();
+  await expect(page.locator('#production-lecture-search-result')).toHaveCount(0);
+  await input.fill('محاضرة ۲۰');
+  const badge = page.locator('.filter-toolbar .type-row');
+  await expect(badge.getByText('محاضرة واحدة', { exact: true })).toBeVisible();
+  await expect(badge.getByText('نتيجة البحث: محاضرة واحدة من مسار الإنتاج', { exact: true })).toBeAttached();
+  await expect(badge).not.toContainText('0/58');
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  const results = page.getByRole('region', { name: 'محاضرة من مسار الإنتاج' });
+  const lecture = results.getByRole('link', { name: /محاضرة 20.*يوم العرض/ });
+  await expect(topic).toHaveCount(0);
+  await expect(lecture).toHaveAttribute('href', '/learn/production/20');
+  await input.press('Enter');
+  await expect(lecture).toBeFocused();
+  await expect(lecture).toBeInViewport();
+  await expect(page).toHaveURL('/');
+  await lecture.press('Enter');
+  await expect(page).toHaveURL(/\/learn\/production\/20$/);
+  await page.goBack();
+  await expect(page).toHaveURL('/');
+  await expect(lecture).toBeFocused();
+  await expect(lecture).toBeInViewport();
+  await expect(topic).toHaveCount(0);
+  await toggle.press('Enter');
+  await expect(input).toHaveValue('محاضرة ۲۰');
+  await input.fill('درس ٢٠');
+  await expect(topic).toBeVisible();
+  await expect(lecture).toHaveCount(0);
+});
+
+test('the entry question reveals an explanation and next action without JavaScript on both pages', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    for (const path of ['/', '/start']) {
+      await page.goto(path);
+      const area = page.getByRole('region', { name: 'سؤال الانطلاق: ما أول خطوة لبناء مشروعك؟' });
+      await expect(area.getByRole('button')).toHaveCount(0);
+      const options = area.locator('details');
+      await expect(options).toHaveCount(3);
+      await expect(area.locator('details[open]')).toHaveCount(0);
+      const start = area.getByText('أفهم المشكلة والمستخدم وأحدد نطاق النسخة الأولى', { exact: true });
+      const setup = area.getByText('أثبت وكيل البرمجة وSkills وMCP أولًا', { exact: true });
+      expect((await start.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await setup.press('Enter');
+      await expect(setup).toBeFocused();
+      await expect(setup.locator('..')).toContainText('دون تثبيتها');
+      await expect(setup.locator('..').getByRole('link')).toHaveAttribute('href', '/start#project-path');
+      await start.press('Enter');
+      await expect(start).toBeFocused();
+      await expect(start.locator('..')).toContainText('قبل صياغة PRD');
+      await expect(setup.locator('..')).not.toHaveAttribute('open', '');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await start.locator('..').getByRole('link', { name: 'اكتب أول مسودة لسياق مشروعك' }).press('Enter');
+      await expect(page).toHaveURL('/templates#starter-project-context');
+      await expect(page.locator('#starter-project-context')).toBeInViewport();
+    }
+  } finally {
+    await context.close();
+  }
+});
+
+test('starting the entry exercise before scripts load preserves the open choice and keyboard focus', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  let releaseScripts!: () => void;
+  const scriptsReady = new Promise<void>(resolve => { releaseScripts = resolve; });
+  await page.route('**/_next/**', async route => {
+    if (route.request().resourceType() === 'script') await scriptsReady;
+    await route.continue();
+  });
+  try {
+    await page.goto('/start', { waitUntil: 'commit' });
+    const area = page.getByRole('region', { name: 'سؤال الانطلاق: ما أول خطوة لبناء مشروعك؟' });
+    const first = area.getByText('أفهم المشكلة والمستخدم وأحدد نطاق النسخة الأولى', { exact: true });
+    await first.press('Enter');
+    await expect(first.locator('..')).toHaveAttribute('open', '');
+    const anotherReadyControl = page.getByRole('tablist', { name: 'خطوات تحويل الفكرة إلى مشروع' }).getByRole('tab').first();
+    await expect(anotherReadyControl).toBeDisabled();
+    releaseScripts();
+    await expect(anotherReadyControl).toBeEnabled();
+    await expect(first).toBeFocused();
+    await expect(first.locator('..').getByRole('link', { name: 'اكتب أول مسودة لسياق مشروعك' })).toBeVisible();
+  } finally {
+    releaseScripts();
+  }
+});
+
+test('returning from a filtered topic restores the lookup and exact keyboard opener', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/');
+  const input = page.getByRole('searchbox', { name: 'ابحث في المواضيع' });
+  const button = page.getByRole('button', { name: 'البحث', exact: true });
+  await expect(button).toBeEnabled();
+  await button.press('Enter');
+  await expect(input).toBeVisible();
+  await input.fill('discovery-grill-me');
+  await input.press('Enter');
+  const grid = page.getByRole('group', { name: 'المواضيع', exact: true });
+  const link = grid.getByRole('link', { name: 'قراءة الموضوع كاملاً' });
+  await expect(link).toHaveAttribute('href', '/learn/discovery-grill-me');
+  await link.press('Enter');
+  await expect(page).toHaveURL('/learn/discovery-grill-me');
+  await page.goBack();
+  await expect(page).toHaveURL('/');
+  await expect(link).toBeFocused();
+  await expect(link).toBeInViewport();
+  await expect(grid.locator('.topic-card')).toHaveCount(1);
+  if (await button.isVisible()) await button.press('Enter');
+  await expect(input).toHaveValue('discovery-grill-me');
+});
+
+for (const width of [320, 1280]) {
+  test(`catalog Escape leaves composition and modified shortcuts untouched at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 850 });
+    await page.goto('/');
+    const mobile = width === 320;
+    const toggle = page.getByRole('button', { name: 'البحث', exact: true });
+    const input = page.getByRole('searchbox', { name: 'ابحث في المواضيع' });
+    if (mobile) {
+      await expect(toggle).toHaveAttribute('aria-keyshortcuts', 'Alt+/');
+      await toggle.press('Enter');
+    } else {
+      await expect(input).toHaveAttribute('aria-keyshortcuts', 'Alt+/');
+    }
+    await expect(input).toHaveAccessibleDescription(mobile ? /Escape يغلق خانة البحث بدون مسح العبارة/ : /Escape يمسح عبارة البحث فقط/);
+    await input.fill('E.R.D.');
+    const target = page.locator('article.topic-card h3 a[href="/learn/relational-erd-design"]');
+    await expect(target).toBeVisible();
+    const optionsToCheck: Pick<KeyboardEventInit, 'isComposing' | 'keyCode' | 'ctrlKey' | 'altKey' | 'metaKey' | 'shiftKey'>[] = [
+      { isComposing: true }, { keyCode: 229 }, { ctrlKey: true },
+      { altKey: true }, { metaKey: true }, { shiftKey: true },
+    ];
+    for (const keyOptions of optionsToCheck) {
+      const allowed = await input.evaluate((field, options) => field.dispatchEvent(new KeyboardEvent('keydown', {
+        key: 'Escape', bubbles: true, cancelable: true, ...options,
+      })), keyOptions);
+      expect(allowed, JSON.stringify(keyOptions)).toBe(true);
+      await expect(input).toBeFocused();
+      await expect(input).toHaveValue('E.R.D.');
+      await expect(target).toBeVisible();
+      if (mobile) await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    }
+    // A repeated plain key remains inert; the next deliberate press operates normally.
+    expect(await input.evaluate(field => field.dispatchEvent(new KeyboardEvent('keydown', {
+      key: 'Escape', repeat: true, bubbles: true, cancelable: true,
+    })))).toBe(false);
+    await expect(input).toHaveValue('E.R.D.');
+    await expect(input).toBeFocused();
+    await input.press('Escape');
+    if (mobile) {
+      await expect(toggle).toBeFocused();
+      await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      await toggle.press('Enter');
+      await expect(input).toHaveValue('E.R.D.');
+    } else {
+      await expect(input).toHaveValue('');
+      await expect(input).toBeFocused();
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  });
+}

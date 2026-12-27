@@ -53,13 +53,36 @@ test('long titles and code panels stay within a 320px screen', async ({ page }) 
   await page.goto('/cheatsheet#cheatsheet-handoff');
   await expectInsideScreen(page.getByRole('heading', { name: 'الحفظ المحلي والتسليم', exact: true }));
   await expectInsideScreen(page.getByRole('heading', { name: 'فحص التغييرات قبل التسليم', exact: true }));
-  const code = page.locator('pre[aria-label="أوامر الحفظ المحلي"]');
-  await expectInsideScreen(code);
-  await code.focus();
-  await expect(code).toBeFocused();
+  const handoff = page.getByRole('region', { name: 'الحفظ المحلي والتسليم' });
+  const steps = [
+    ['أمر تجهيز الملف', 'git add -- path/to/reviewed-output'],
+    ['أوامر فحص الملفات المجهّزة', 'git diff --cached --name-only'],
+    ['أمر الحفظ المحلي', 'git commit -m "feat: complete topic output"'],
+  ] as const;
+  await expect(handoff.getByRole('heading')).toBeFocused();
+  for (const [label, command] of steps) {
+    await page.keyboard.press('Tab');
+    const panel = handoff.getByLabel(label, { exact: true });
+    await expect(panel).toBeFocused();
+    await expectInsideScreen(panel);
+    await expect(panel).toContainText(command);
+    await expect(panel).toHaveAttribute('dir', 'ltr');
+    await expect(panel).toHaveAccessibleDescription(/مرّر داخل صندوق الأمر.*التمرير ما بشغّل الأمر/);
+  }
+  const code = handoff.getByLabel('أمر الحفظ المحلي', { exact: true });
   expect(await code.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true);
   await code.press('ArrowRight');
   await expect.poll(() => code.evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
+  // Native arrow scrolling can be animated. Retry real key presses rather
+  // than assuming one left press undoes a right press still in flight.
+  await expect(async () => {
+    await code.press('ArrowLeft');
+    await expect.poll(() => code.evaluate(el => el.scrollLeft), { timeout: 500 }).toBe(0);
+  }).toPass({ timeout: 5000 });
+  await page.keyboard.press('Tab');
+  await expect(handoff.locator('summary')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(handoff.getByRole('link', { name: /كيف تتحقّق إن نفس النسخة/ })).toBeFocused();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
 });
 
@@ -97,9 +120,20 @@ test('320px filter layout can show every option without swiping and keeps select
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   expect(await categories.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true);
   expect(await types.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true);
-  await toggle.press('Enter');
+  const first = categories.getByRole('button', { name: 'المفضلة', exact: true });
+  await toggle.focus();
+  await page.keyboard.down('Enter');
+  try {
+    await expect(first).toBeFocused();
+    await page.keyboard.down('Enter');
+    await expect(first).toHaveAttribute('aria-pressed', 'false');
+  } finally {
+    await page.keyboard.up('Enter');
+  }
   const collapse = page.getByRole('button', { name: 'طي الفلاتر' });
-  await expect(collapse).toBeFocused();
+  await page.keyboard.press('Tab');
+  const afterFavorite = categories.getByRole('button').nth(1);
+  await expect(afterFavorite).toBeFocused();
   await expect(collapse).toHaveAttribute('aria-expanded', 'true');
   await expect.poll(() => categories.evaluate(el => el.scrollWidth === el.clientWidth)).toBe(true);
   await expect.poll(() => types.evaluate(el => el.scrollWidth === el.clientWidth)).toBe(true);
@@ -110,10 +144,16 @@ test('320px filter layout can show every option without swiping and keeps select
   const qa = categories.getByRole('button', { name: /الجودة والتحقق/ });
   await qa.press('Enter');
   await expect(qa).toHaveAttribute('aria-pressed', 'true');
-  await collapse.press('Enter');
+  await qa.press('Escape');
   await expect(toggle).toBeFocused();
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   await expect(qa).toHaveAttribute('aria-pressed', 'true');
+  await toggle.click();
+  await expect(collapse).toBeFocused();
+  await expect(collapse).toHaveAttribute('aria-expanded', 'true');
+  await collapse.press('Enter');
+  await expect(toggle).toBeFocused();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
 });
 
@@ -145,9 +185,20 @@ test('the phone navigation drawer owns keyboard focus and restores its opener on
   await expect(opener).toBeFocused();
 
   await opener.press('Enter');
-  await expect(drawer).toBeVisible();
+  await expect(drawer.getByRole('button', { name: 'إغلاق القائمة' })).toBeFocused();
+  const mobileLink = drawer.getByRole('link', { name: 'ابدأ رحلة التعلم', exact: true });
+  await mobileLink.focus();
+  await expect(mobileLink).toBeFocused();
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect(drawer).toBeHidden();
   await expect(page.locator('#main-content')).not.toHaveAttribute('inert');
+  const more = page.getByRole('button', { name: 'عرض المزيد من أقسام Ai_agents' });
+  await expect(more).toBeFocused();
+  await expect(more).toHaveAttribute('aria-expanded', 'false');
+  await expect(page).toHaveURL('/');
+  await more.press('Enter');
+  await expect(more).toHaveAttribute('aria-expanded', 'true');
+  await more.press('Escape');
+  await expect(more).toBeFocused();
   expect(await page.evaluate(() => document.body.style.overflow)).not.toBe('hidden');
 });

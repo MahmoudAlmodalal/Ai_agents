@@ -1,7 +1,8 @@
 import type { TopicItem } from '@/src/types/topic';
-import { DIAGRAM_PERSPECTIVES, type DiagramSources } from '@/src/utils/diagramPerspectives';
+import { DIAGRAM_PERSPECTIVES, type DiagramPerspective, type DiagramSources } from '@/src/utils/diagramPerspectives';
 import type { TopicLearningContent } from '@/src/types/learning';
 import { resolveCanonicalSlug } from '@/src/lib/topicIdentity';
+import { savedReaderMetadataFromHtml, savedTrainingFileDownloadFromHtml, type SavedTrainingFile, type SavedReaderExample } from '@/src/lib/savedTrainingFiles';
 import { offlineSaveFailure, type OfflineSaveRecovery } from '@/src/lib/offlineSaveFailure';
 
 export type TopicOfflineStatus = 'unsaved' | 'saving' | 'saved' | 'updating' | 'failed' | 'unsupported' | 'unverified';
@@ -37,6 +38,7 @@ export interface OfflineTopicPayload {
   metadata: SavedTopicMetadata;
   topic: TopicItem;
   diagramSnapshots?: Record<string, string>;
+  diagramSources?: DiagramSources;
   learningContent?: TopicLearningContent;
   contentVersion: number;
   bundleId?: string;
@@ -82,6 +84,7 @@ interface OfflineBundlePointer {
 }
 
 interface VerifiedBundle {
+  html: string;
   pointer: OfflineBundlePointer;
   payload: OfflineTopicPayload;
   cache: Cache;
@@ -391,7 +394,7 @@ async function verifyBundleSafe(
 
     return {
       status: 'valid',
-      bundle: { cache, payload, pointer: { slug, bundleId, cacheName, savedAt: payload.savedAt, metadata: payload.metadata } },
+      bundle: { cache, html, payload, pointer: { slug, bundleId, cacheName, savedAt: payload.savedAt, metadata: payload.metadata } },
     };
   } catch (error) {
     return { status: 'error', error };
@@ -487,6 +490,38 @@ export async function getSavedTopicOfflinePayload(
   if (bundleId) return (await readHistoricalBundle(slug, bundleId))?.payload ?? readLegacyPayload(slug);
   const active = await readActiveBundleSafe(slug, repairCopies);
   return active.status === 'valid' ? active.bundle.payload : readLegacyPayload(slug);
+}
+
+/** Only use a saved image if the opened lesson and this perspective's source both match. */
+export async function getMatchingSavedTopicDiagram(
+  slug: string, version: number | null, perspective: DiagramPerspective, source: string,
+): Promise<string | null> {
+  if (version === null) return null;
+  const active = await readActiveBundleSafe(slug, false);
+  if (active.status !== 'valid' || active.bundle.payload.contentVersion !== version) return null;
+  const { html, payload } = active.bundle;
+  const svg = payload.diagramSnapshots?.[perspective];
+  if (!svg) return null;
+  if (payload.diagramSources) return payload.diagramSources[perspective] === source ? svg : null;
+
+  // Existing complete bundles may not store the source alongside the image.
+  // Compare the exact native source download in their saved lesson instead.
+  const filename = slug + '-' + perspective + '.mmd';
+  try {
+    const template = document.createElement('template');
+    for (const section of html.matchAll(/<noscript\b[^>]*>([\s\S]*?)<\/noscript>/gi)) {
+      if (!section[1].includes(filename)) continue;
+      template.innerHTML = section[1];
+      const link = Array.from(template.content.querySelectorAll('a[download]'))
+        .find(anchor => anchor.getAttribute('download') === filename);
+      if (link?.getAttribute('href') === 'data:text/plain;charset=utf-8,' + encodeURIComponent(source)) {
+        return svg;
+      }
+    }
+  } catch {
+    // Do not show an image whose saved source could not be established.
+  }
+  return null;
 }
 
 function makeBundleId(contentVersion: number): string {
@@ -691,6 +726,7 @@ function loadedPageAssets(): string[] {
 async function legacyTopicBundleCheck(slug: string): Promise<{
   status: 'valid' | 'missing' | 'corrupt' | 'error';
   metadata?: SavedTopicMetadata;
+  html?: string;
 }> {
   if (typeof window === 'undefined' || !('caches' in window)) {
     return { status: 'error' };
@@ -743,7 +779,7 @@ async function legacyTopicBundleCheck(slug: string): Promise<{
         if (!visited.has(dependency)) queue.push(dependency);
       }
     }
-    return { status: 'valid', metadata };
+    return { status: 'valid', metadata, html };
   } catch {
     return { status: 'error' };
   }
@@ -833,7 +869,7 @@ export async function saveTopicOffline(
 
     const contentVersion = learningContent ? learningContent.contentVersion : 1;
     bundleId = makeBundleId(contentVersion);
-    const payloadText = JSON.stringify({ topic, diagramSnapshots, learningContent });
+    const payloadText = JSON.stringify({ topic, diagramSnapshots, diagramSources: options.diagramSources ?? undefined, learningContent });
     const savedAt = Date.now();
     const quiz = learningContent && learningContent.quiz ? {
       id: learningContent.quiz.id,
@@ -864,6 +900,7 @@ export async function saveTopicOffline(
       metadata,
       topic,
       diagramSnapshots,
+      diagramSources: options.diagramSources ?? undefined,
       learningContent,
       contentVersion,
       bundleId,
@@ -986,15 +1023,34 @@ export interface SavedTopicsReadResult {
   status: 'ready' | 'partial' | 'unavailable';
   topics: SavedTopicMetadata[];
   unverifiedSlugs: string[];
+  trainingFiles?: Record<string, SavedTrainingFile[]>;
+  readerAnchors?: Record<string, string[]>;
+  readerExamples?: Record<string, SavedReaderExample[]>;
 }
 
 /** Report when the local index could not be read or not every entry could be checked. */
-export async function readSavedTopicsOffline({ repairCopies = true }: { repairCopies?: boolean } = {}): Promise<SavedTopicsReadResult> {
+export async function readSavedTopicsOffline({ repairCopies = true, includeTrainingFiles = false }: { repairCopies?: boolean; includeTrainingFiles?: boolean } = {}): Promise<SavedTopicsReadResult> {
   const unavailable: SavedTopicsReadResult = { status: 'unavailable', topics: [], unverifiedSlugs: [] };
   if (typeof window === 'undefined' || !('caches' in window)) return unavailable;
   const saved = new Map<string, SavedTopicMetadata>();
+  const trainingFiles: Record<string, SavedTrainingFile[]> = Object.create(null);
+  const readerAnchors: Record<string, string[]> = Object.create(null);
+  const readerExamples: Record<string, SavedReaderExample[]> = Object.create(null);
   const unverified = new Set<string>();
   let incomplete = false;
+  function recordTrainingFiles(slug: string, html: string | undefined) {
+    if (!includeTrainingFiles) return;
+    try {
+      if (html === undefined) incomplete = true;
+      else {
+        const metadata = savedReaderMetadataFromHtml(html, slug);
+        trainingFiles[slug] = metadata.trainingFiles;
+        readerAnchors[slug] = metadata.anchors;
+        readerExamples[slug] = metadata.examples;
+      }
+    }
+    catch { incomplete = true; }
+  }
   try {
     const index = await window.caches.open(OFFLINE_CACHE_NAMES.TOPICS);
     const oldManifest = readOfflineManifest();
@@ -1011,6 +1067,7 @@ export async function readSavedTopicsOffline({ repairCopies = true }: { repairCo
       const result = await verifyBundleSafe(pointer.cacheName, pointer.slug, pointer.bundleId);
       if (result.status === 'valid') {
         saved.set(pointer.slug, result.bundle.payload.metadata);
+        recordTrainingFiles(pointer.slug, result.bundle.html);
       } else if (result.status === 'missing' || result.status === 'corrupt') {
         // A background reread from another tab must not repair shared copies.
         if (repairCopies) {
@@ -1037,6 +1094,7 @@ export async function readSavedTopicsOffline({ repairCopies = true }: { repairCo
         const legacy = await legacyTopicBundleCheck(slug);
         if (legacy.status === 'valid') {
           saved.set(slug, metadata);
+          recordTrainingFiles(slug, legacy.html);
         } else if (repairCopies && (legacy.status === 'missing' || legacy.status === 'corrupt')) {
           delete oldManifest[slug];
           manifestChanged = true;
@@ -1064,7 +1122,30 @@ export async function readSavedTopicsOffline({ repairCopies = true }: { repairCo
     status: incomplete ? 'partial' : 'ready',
     topics: Array.from(saved.values()).sort((a, b) => b.savedAt - a.savedAt),
     unverifiedSlugs: Array.from(unverified),
+    ...(includeTrainingFiles ? { trainingFiles, readerAnchors, readerExamples } : {}),
   };
+}
+
+/** Recheck the active exact bundle before requesting an explicit file download.
+ * This is a read-only operation; a missing/corrupt copy never repairs the index. */
+export async function readSavedTrainingDownload(item: Pick<SavedTopicMetadata, 'slug' | 'bundleId' | 'contentVersion'>, file: SavedTrainingFile): Promise<string | null> {
+  if (!item.bundleId) return null;
+  const result = await readActiveBundleSafe(item.slug, false);
+  if (result.status !== 'valid' || result.bundle.pointer.bundleId !== item.bundleId
+    || result.bundle.payload.contentVersion !== item.contentVersion) return null;
+  try {
+    const dataUrl = savedTrainingFileDownloadFromHtml(result.bundle.html, item.slug, file);
+    if (!dataUrl) return null;
+    // Verification can take time. Re-read the pointer, without repairing or
+    // changing it, so a switch/removal during the check won't use stale bytes.
+    if (typeof window.caches.has === 'function' && !(await window.caches.has(OFFLINE_CACHE_NAMES.TOPICS))) return null;
+    const index = await window.caches.open(OFFLINE_CACHE_NAMES.TOPICS);
+    const response = await index.match(topicIndexUrl(item.slug));
+    const current = response ? await response.json() as OfflineBundlePointer : null;
+    if (!current || current.slug !== item.slug || current.bundleId !== item.bundleId
+      || current.cacheName !== result.bundle.pointer.cacheName) return null;
+    return dataUrl;
+  } catch { return null; }
 }
 
 /** Compatibility list for callers that only need topic metadata. */
@@ -1154,7 +1235,7 @@ export async function getTopicRollbackCandidate(slugOrId: string, { repairCopies
 export async function rollbackTopicOffline(
   slugOrId: string,
   targetBundleId?: string
-): Promise<{ success: boolean; error?: string }> {
+): Promise<{ success: boolean; error?: string; reason?: 'target-unavailable' }> {
   if (typeof window === 'undefined' || !isOfflineStorageSupported()) {
     return { success: false, error: 'المتصفح لا يوفر دعم التخزين بدون إنترنت' };
   }
@@ -1166,14 +1247,14 @@ export async function rollbackTopicOffline(
     if (!resolvedBundleId) {
       const candidate = await getTopicRollbackCandidate(slug);
       if (!candidate || !candidate.bundleId) {
-        return { success: false, error: 'لا توجد نسخة سابقة مكتملة ومؤكدة لهذا الموضوع' };
+        return { success: false, reason: 'target-unavailable', error: 'لا توجد نسخة سابقة مكتملة ومؤكدة لهذا الموضوع' };
       }
       resolvedBundleId = candidate.bundleId;
     }
 
     const historical = await readHistoricalBundle(slug, resolvedBundleId);
     if (!historical) {
-      return { success: false, error: 'النسخة السابقة المطلوبة غير مكتملة أو غير متوفرة' };
+      return { success: false, reason: 'target-unavailable', error: 'النسخة السابقة المطلوبة غير مكتملة أو غير متوفرة' };
     }
 
     const worker = await getActiveWorker();

@@ -2,7 +2,7 @@ import type { ObjectiveQuiz, PracticalAssessment, RubricCriterion, RubricLevel }
 import type { ReaderSection } from '@/src/lib/readerPlace';
 import type { TopicItem } from '@/src/types/topic';
 
-export type DashboardTopic = Pick<TopicItem, 'slug' | 'title' | 'checklist'> & {
+export type DashboardTopic = Pick<TopicItem, 'slug' | 'title' | 'number' | 'checklist'> & {
   readingPlace?: { version: number; sections: ReaderSection[] };
   quiz?: Pick<ObjectiveQuiz, 'id' | 'version' | 'title'> & {
     scoringPolicy: Pick<ObjectiveQuiz['scoringPolicy'], 'id' | 'version'>;

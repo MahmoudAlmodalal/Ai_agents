@@ -159,6 +159,197 @@ export const topic18UiUxHtml = `
     </div>
   </div>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="role-navigation-local-lab">
+    <h4 id="role-navigation-local-lab" class="text-lg font-black">مختبر محلي: بدّل الدور وتحقّق من وجهة التنقل</h4>
+    <p class="mt-2 leading-7">راجع الرسم ومصفوفة الأدوار أعلاه معًا: المدير مذكور في المصفوفة، لكن مساره غير مرسوم في هذا الجزء من المخطط. ومسار الطالب قبل اعتماد الحساب يحتاج قرارًا. لا تخفِ هذه الفجوات ولا تستعمل قائمة الطالب المعتمد تلقائيًا. في نموذج مصغّر اخترنا للزائر والطالب الكتالوج كبداية، وللمشرف طلبات المراجعة، وهذه اختيارات تدريبية لا قرار منتج جديد.</p>
+    <p class="mt-2 leading-7">انسخ الكود إلى ملف جديد <bdi dir="ltr"><code>role_navigation_lab.html</code></bdi> وافتحه بمتصفح يدعم JavaScript. الأزرار تغيّر اسم وجهة منطقية داخل نفس الصفحة، وليست روابط تطبيق حقيقية. بدّل الدور وأنت في إعاراتي: يفترض أن تختفي وجهة الطالب وتبدأ تجربة المشرف من قائمة المراجعة. تبقى لوحة اختيار الدور قابلة للوصول وتنتقل بؤرة التركيز إلى العنوان عند اختيار وجهة.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">HTML + JavaScript · role_navigation_lab.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر قائمة الأدوار">نسخ</button></div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="ar" dir="rtl"&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+&lt;title&gt;مختبر قائمة الأدوار&lt;/title&gt;
+&lt;style&gt;
+  * { box-sizing: border-box; }
+  body { font: 1rem/1.6 system-ui, sans-serif; margin: 1rem; color: #172033; background: #f5f7fb; }
+  main { max-width: 42rem; margin: auto; }
+  section { background: white; padding: 1rem; border: 1px solid #bcc5d1; border-radius: 12px; }
+  select, button { font: inherit; min-height: 44px; max-width: 100%; padding: .5rem; }
+  nav { display: grid; gap: .5rem; margin-block: 1rem; }
+  button { background: #fff; color: #172033; border: 1px solid #69758a; border-radius: 8px; text-align: start; }
+  button[aria-current="true"] { background: #17427c; color: white; font-weight: bold; }
+  :focus-visible { outline: 3px solid #a34a00; outline-offset: 2px; }
+  code { overflow-wrap: anywhere; }
+&lt;/style&gt;
+&lt;main&gt;
+  &lt;h1&gt;قائمة الأدوار · نموذج تدريبي&lt;/h1&gt;
+  &lt;p&gt;الاختيار ليس تسجيل دخول أو صلاحية خادم.&lt;/p&gt;
+  &lt;label for="role"&gt;الدور التدريبي&lt;/label&gt;
+  &lt;select id="role" disabled&gt;
+    &lt;option value="guest"&gt;زائر&lt;/option&gt;
+    &lt;option value="student"&gt;طالب معتمد&lt;/option&gt;
+    &lt;option value="staff"&gt;مشرف المعمل&lt;/option&gt;
+    &lt;option value="admin"&gt;مدير النظام — مسار غير محدد&lt;/option&gt;
+    &lt;option value="pending"&gt;طالب بانتظار الاعتماد — مسار غير محدد&lt;/option&gt;
+  &lt;/select&gt;
+  &lt;nav id="menu" aria-label="وجهات الدور التدريبي"&gt;&lt;/nav&gt;
+  &lt;section aria-labelledby="screen"&gt;
+    &lt;h2 id="screen" tabindex="-1"&gt;لم يبدأ النموذج&lt;/h2&gt;
+    &lt;p&gt;معرّف الوجهة: &lt;code id="destination" dir="ltr"&gt;not-run&lt;/code&gt;&lt;/p&gt;
+    &lt;p id="feedback" role="status"&gt;فعّل JavaScript في النسخة التدريبية المحلية لتبديل القوائم. لم يُنفّذ الاختبار.&lt;/p&gt;
+  &lt;/section&gt;
+&lt;/main&gt;
+&lt;script&gt;
+  // Logical destinations, NOT real routes or privileges.
+  const menus = {
+    guest: [["catalog", "الكتالوج"], ["login", "تسجيل الدخول"]],
+    student: [["catalog", "الكتالوج"], ["my-loans", "إعاراتي"]],
+    staff: [["staff-requests", "طلبات المراجعة"], ["inspections", "الفحص والإرجاع"]]
+  };
+  const role = document.querySelector("#role");
+  const menu = document.querySelector("#menu");
+  const screen = document.querySelector("#screen");
+  const dest = document.querySelector("#destination");
+  const feedback = document.querySelector("#feedback");
+  function show(id, title, focus) {
+    screen.textContent = title;
+    dest.textContent = id;
+    for (const item of menu.children) {
+      if (item.dataset.id === id) item.setAttribute("aria-current", "true");
+      else item.removeAttribute("aria-current");
+    }
+    if (focus) screen.focus();
+  }
+  function render() {
+    menu.replaceChildren();
+    const choices = menus[role.value];
+    if (!choices) {
+      show("unresolved", "مسار غير محسوم", false);
+      feedback.textContent = "سجّل سؤالًا؛ لا تختر دورًا بديلًا.";
+      return;
+    }
+    for (const [id, title] of choices) {
+      const item = document.createElement("button");
+      item.type = "button";
+      item.dataset.id = id;
+      item.textContent = title;
+      item.addEventListener("click", () =&gt; show(id, title, true));
+      menu.append(item);
+    }
+    show(...choices[0], false);
+    feedback.textContent = "تم تحديث القائمة والوجهة لهذا الدور.";
+  }
+  role.addEventListener("change", render);
+  render();
+  role.disabled = false;
+&lt;/script&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <div class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 mt-3">
+      <h5 class="font-black mb-2">جربها بالماوس ثم بلوحة المفاتيح</h5>
+      <ol class="list-decimal ps-5 space-y-2 leading-7">
+        <li>الزائر يبدأ بالكتالوج، وله تسجيل الدخول لا إعاراتي.</li>
+        <li>اختر الطالب المعتمد ثم إعاراتي. تأكد أن عنوان الوجهة ومعرّفها والعنصر الحالي متطابقون.</li>
+        <li>بدّل للمشرف، ثم اختر الفحص والإرجاع؛ لا يبقى زر إعاراتي أو أي تحديد من الدور السابق.</li>
+        <li>اختر مدير النظام أو الطالب بانتظار الاعتماد: يظهر «مسار غير محسوم» دون إبقاء قائمة دور آخر.</li>
+      </ol>
+    </div>
+    <p class="mt-2 leading-7">احذف <code dir="ltr">menu.replaceChildren()</code> في نسخة التدريب لترى كيف تبقى وجهات دور سابق. ثم أعد السطر وجرب حذف تحديث الوجهة عند تبديل الدور؛ قد تبدو القائمة صحيحة لكن العنوان لا يطابقها. الصفحات المخفية ليست محمية تلقائيًا: لا توجد في هذا الملف جلسة أو API أو تسجيل دخول؛ فحص صلاحية الخادم منفصل ولم يُنفّذ.</p>
+    <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/UI_UX_REQUIREMENTS.md</code></bdi> اكتب دورًا ومهمته والوجهة الابتدائية والوجهات المطلوبة وما المتوقع عند تغيير الدور أو حالة الحساب. اربط كل قرار بالمصدر، وثّق غير المحسوم، ثم اختبر التنقل الفعلي وصلاحيات الخادم بشكل مستقل في بيئة اختبار معزولة.</p>
+    <!-- reader-example-return:role-navigation-local-lab -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="role-panel-visibility-proof">
+    <h4 id="role-panel-visibility-proof" class="text-lg font-black">مختبر واجهة: إخفاء اللوحة أو منع التفاعل معها؟</h4>
+    <p class="mt-2 leading-7">إذا تغيّر سياق التنقل أو توقّف جزء من الواجهة مؤقتًا، لا يكفي أن تبدو الشاشة صحيحة. افصل ثلاثة قرارات: هل اللوحة مرئية؟ هل يستطيع المستخدم التنقل داخلها وتنفيذ عناصرها؟ وهل هي معروضة لأدوات المساعدة؟ <code dir="ltr">aria-hidden="true"</code> يصف الإخفاء عن أدوات المساعدة، لكنه لا يخفي المحتوى بصريًا ولا يزيل عناصره القابلة للتركيز. لا تضعه على محتوى تفاعلي ما زال متاحًا للمستخدم.</p>
+    <p class="mt-2 leading-7"><code dir="ltr">inert</code> يوقف التفاعل والتركيز على الشجرة الفرعية ويستبعدها من العرض لأدوات المساعدة، لكن اللوحة قد تظل مرئية؛ وضّح سبب التوقف خارج الشجرة المتوقفة. <code dir="ltr">hidden</code> يخفي اللوحة من العرض في هذا المثال دون إزالة عنصرها من DOM. لا تستخدم أيًا منها لإخفاء بيانات سرية أو لتنفيذ تفويض الأدوار على الخادم.</p>
+    <p class="mt-2 leading-7">انسخ إلى ملف جديد <code dir="ltr">nav_panel_visibility_lab.html</code> وافتحه محليًا في متصفح يدعم JavaScript وinert. اللوحة الأولى خطأ مقصود للفحص، والعدادات أثر تدريبي فقط. لا يوجد اتصال API أو بيانات مستخدم. بدون JavaScript تبقى وسائل التفعيل غير متاحة وتظهر حالة عدم التنفيذ.</p>
+    <div class="code-container my-4" dir="ltr">
+      <div class="code-header"><span class="code-lang">HTML · nav_panel_visibility_lab.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر إخفاء اللوحات والتفاعل">نسخ الكود</button></div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="ar" dir="rtl"&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width,initial-scale=1"&gt;
+&lt;title&gt;تدريب: ظهور اللوحة والتفاعل&lt;/title&gt;
+&lt;style&gt;
+  * { box-sizing: border-box; }
+  body { font: 1rem/1.7 system-ui,sans-serif; margin: 0; padding: 12px; }
+  main { max-width: 560px; margin: auto; }
+  article { border: 1px solid #52647a; border-radius: 8px; padding: 10px; margin: 9px 0; }
+  button, a { min-height: 44px; max-width: 100%; padding: 8px 12px; font: inherit; }
+  button { color: #14283e; background: #fff; border: 1px solid #52647a; border-radius: 6px; }
+  div[inert] { background: #e3e9ef; padding: 8px; border-radius: 6px; }
+  :focus-visible { outline: 3px solid #704000; outline-offset: 2px; }
+  output { font-weight: 700; }
+&lt;/style&gt;
+&lt;main&gt;
+  &lt;h1 id="intro"&gt;تدريب اللوحات&lt;/h1&gt;
+  &lt;p id="ready" role="status"&gt;لم يُنفّذ: تحتاج JavaScript.&lt;/p&gt;
+  &lt;a id="start" href="#intro"&gt;ابدأ التنقل بالكيبورد&lt;/a&gt;
+  &lt;article&gt;
+    &lt;h2&gt;1. إخفاء عن أدوات المساعدة فقط (خطأ مقصود)&lt;/h2&gt;
+    &lt;div id="aria-panel" aria-hidden="true"&gt;
+      &lt;button type="button" id="aria-action" disabled&gt;إجراء اللوحة الأولى&lt;/button&gt;
+    &lt;/div&gt;
+    &lt;p&gt;الأثر: &lt;output id="aria-action-count"&gt;0&lt;/output&gt;&lt;/p&gt;
+  &lt;/article&gt;
+  &lt;article&gt;
+    &lt;h2&gt;2. لوحة مرئية متوقفة مؤقتًا&lt;/h2&gt;
+    &lt;p id="reason" role="status"&gt;اللوحة متوقفة للتجهيز.&lt;/p&gt;
+    &lt;div id="paused-panel" inert&gt;
+      &lt;button type="button" id="paused-action" disabled&gt;إجراء اللوحة الثانية&lt;/button&gt;
+    &lt;/div&gt;
+    &lt;p&gt;الأثر: &lt;output id="paused-action-count"&gt;0&lt;/output&gt;&lt;/p&gt;
+  &lt;/article&gt;
+  &lt;article&gt;
+    &lt;h2&gt;3. لوحة لا نعرضها الآن&lt;/h2&gt;
+    &lt;div id="hidden-panel" hidden&gt;
+      &lt;button type="button" id="hidden-action" disabled&gt;إجراء اللوحة الثالثة&lt;/button&gt;
+    &lt;/div&gt;
+    &lt;p&gt;الأثر: &lt;output id="hidden-action-count"&gt;0&lt;/output&gt;&lt;/p&gt;
+  &lt;/article&gt;
+  &lt;button type="button" id="toggle" disabled&gt;استأنف اللوحة الثانية&lt;/button&gt;
+  &lt;button type="button" id="ordinary" disabled&gt;إجراء آخر متاح&lt;/button&gt;
+  &lt;p&gt;الأثر: &lt;output id="ordinary-count"&gt;0&lt;/output&gt;&lt;/p&gt;
+&lt;/main&gt;
+&lt;script&gt;
+  const byId = id =&gt; document.getElementById(id);
+  for (const id of ["aria-action", "paused-action", "hidden-action", "ordinary"]) {
+    const button = byId(id);
+    button.addEventListener("click", () =&gt; {
+      const count = byId(id + "-count");
+      count.value = String(Number(count.value) + 1);
+    });
+    button.disabled = false;
+  }
+  const panel = byId("paused-panel");
+  const toggle = byId("toggle");
+  toggle.addEventListener("click", () =&gt; {
+    panel.inert = !panel.inert;
+    byId("reason").textContent = panel.inert
+      ? "اللوحة متوقفة للتجهيز." : "اللوحة متاحة للتجربة.";
+    toggle.textContent = panel.inert
+      ? "استأنف اللوحة الثانية" : "أوقف اللوحة الثانية";
+  });
+  toggle.disabled = false;
+  byId("ready").textContent = "المختبر جاهز للنقر والكيبورد.";
+&lt;/script&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتائج الظهور وترتيب التركيز والأثر</summary>
+      <ol class="list-decimal ps-6 space-y-2 leading-7">
+        <li>قبل انتقال التركيز، اللوحة الأولى مرئية لكن عنصرها مستبعد من استعلام الدور القابل للوصول. عند الضغط على Tab من رابط البداية يصل التركيز إلى زرها ويعمل بـEnter؛ النقر يعمل كذلك. هذا تناقض خاطئ، وقد يغيّر المتصفح تعامله مع الإخفاء عند انتقال التركيز إليها.</li>
+        <li>اللوحة الثانية مرئية لكن inert يمنع التركيز والتفعيل من المستخدم. Tab يتخطّاها، والنقر لا يزيد العداد. اللوحة الثالثة hidden غير مرئية ولا يوجد زرها ضمن مسار Tab، لكنها لا تزال في DOM.</li>
+        <li>استأنف اللوحة الثانية: يعود الزر إلى التفاعل وترتيب Tab والعرض لأدوات المساعدة. تختبر النقر والكيبورد، ثم توقّفها مرة أخرى من الزر خارجها؛ يبقى العداد السابق ولا يحدث تفعيل إضافي من المستخدم.</li>
+        <li>هذه سمات واجهة، لا حراس صلاحية. تغيير السمة من أدوات التطوير أو تشغيل الكود مباشرة لا يُمنع بهذه الخصائص؛ لا ترسل إلى المتصفح بيانات غير مخوّلة أصلًا.</li>
+      </ol>
+    </details>
+    <p class="mt-3 leading-7">في <code dir="ltr">docs/UI_UX_REQUIREMENTS.md</code> وثّق سبب إخفاء أو إيقاف كل لوحة، وما يظهر للمستخدم، وإلى أين ينتقل التركيز عند تغيير السياق. قارن أيضًا <a href="/learn/interactive-prototype#prototype-disabled-action-proof" class="underline">مختبر تعطيل زر واحد</a>. الفحص هنا لسلوك متصفح Chromium واستعلامات الأدوار والتركيز، لا تجربة قارئ شاشة فعلي أو لمس أو صلاحيات الخادم. مراجع: <a href="https://html.spec.whatwg.org/multipage/interaction.html#the-inert-attribute" class="underline">HTML: inert</a> · <a href="https://www.w3.org/TR/using-aria/" class="underline">W3C: استخدام ARIA</a>.</p>
+    <!-- reader-example-return:role-panel-visibility-proof -->
+  </section>
+
   <!-- 4. UI/UX Grill Me Methodology & PROMPT 14 -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. منهجية استكشاف التجربة: برومبت UI/UX Grill Me (PROMPT 14)</h3>
@@ -386,6 +577,513 @@ export const topic19UxBlueprintHtml = `
     </div>
     <p><strong>دليل التطبيق:</strong> في نموذجك، جرّب من لوحة المفاتيح إرسال مدة ١٢، ثم تغييرها إلى ٨. سجّل في <code dir="ltr">docs/UX_BLUEPRINT.md</code> أين انتقل التركيز، أي نص ظهر، وهل بقي السبب كما كتبته. أعد المحاولة مع رفض على مستوى الخدمة وقارن ما ظهر. هذا الفحص لا يثبت وحده سلوك قارئ الشاشة أو الحفظ في قاعدة البيانات.</p>
     <a href="https://www.w3.org/WAI/WCAG22/Techniques/aria/ARIA21.html" target="_blank" rel="noopener noreferrer">مرجع W3C لربط خطأ الحقل</a>
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="ux-recovery-local-lab">
+    <h4 id="ux-recovery-local-lab" class="text-lg font-black">مختبر محلي: صحّح الخطأ واحتفظ بالمسودة</h4>
+    <p class="mt-2 leading-7">نكمل المثال أعلاه بملف HTML كامل. انسخه إلى ملف تدريبي جديد <bdi dir="ltr"><code>ux_recovery_lab.html</code></bdi> وافتحه بمتصفح يدعم JavaScript. لا توجد فيه شبكة أو حفظ دائم؛ خانة نتيجة الخدمة تحدد ما نحاكيه فقط. استخدم سببًا وهميًا. نراجع مدة من ١ إلى ١٠ أيام صحيحة في هذه التجربة، ولا نختبر بقية متطلبات الطلب.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">HTML + JavaScript · ux_recovery_lab.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تعافي النموذج">نسخ</button></div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="ar" dir="rtl"&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+&lt;title&gt;مختبر تعافي النموذج&lt;/title&gt;
+&lt;style&gt;
+  * { box-sizing: border-box; }
+  body { font: 1rem/1.6 system-ui, sans-serif; margin: 1rem; background: #f5f7fb; color: #172033; }
+  main { max-width: 38rem; margin: auto; }
+  fieldset { min-width: 0; background: white; border: 1px solid #a5afbf; border-radius: 12px; padding: 1rem; }
+  label { display: block; font-weight: bold; margin-top: .75rem; }
+  textarea, input, select, button { font: inherit; padding: .5rem; min-height: 44px; max-width: 100%; }
+  textarea, input, select { display: block; width: 100%; border: 1px solid #6b7280; border-radius: 6px; }
+  button { background: #17427c; color: white; border: 0; border-radius: 8px; margin-top: .75rem; }
+  button:disabled { background: #d4dae2; color: #394154; }
+  [aria-invalid="true"] { border: 2px solid #a32121; }
+  .error { color: #a32121; font-weight: bold; }
+  :focus-visible { outline: 3px solid #a34a00; outline-offset: 2px; }
+&lt;/style&gt;
+&lt;main&gt;
+  &lt;h1&gt;تعافي نموذج الطلب · تدريب فقط&lt;/h1&gt;
+  &lt;p&gt;لا توجد شبكة أو حفظ. اختر نتيجة الخدمة الوهمية للتجربة؛ استخدم بيانات تدريبية فقط.&lt;/p&gt;
+  &lt;form id="form" novalidate&gt;
+    &lt;fieldset id="controls" disabled&gt;
+      &lt;legend&gt;مسودة تدريبية&lt;/legend&gt;
+      &lt;label for="reason"&gt;سبب الاستعارة&lt;/label&gt;
+      &lt;textarea id="reason" required aria-describedby="reason-hint"&gt;&lt;/textarea&gt;
+      &lt;p id="reason-hint"&gt;اكتب سببًا تدريبيًا قصيرًا.&lt;/p&gt;
+      &lt;p id="reason-error" class="error" hidden&gt;اكتب سبب الاستعارة.&lt;/p&gt;
+      &lt;label for="days"&gt;مدة الاستعارة (أيام)&lt;/label&gt;
+      &lt;input id="days" type="number" min="1" max="10" step="1" required value="12" aria-describedby="days-hint"&gt;
+      &lt;p id="days-hint"&gt;من ١ إلى ١٠ أيام صحيحة.&lt;/p&gt;
+      &lt;p id="days-error" class="error" hidden&gt;اختَر مدة صحيحة من يوم إلى ١٠ أيام.&lt;/p&gt;
+      &lt;label for="scenario"&gt;نتيجة الخدمة التدريبية&lt;/label&gt;
+      &lt;select id="scenario"&gt;
+        &lt;option value="rejected"&gt;رفض مؤكد: المعدة غير متاحة&lt;/option&gt;
+        &lt;option value="unknown"&gt;انقطاع: التسجيل غير مؤكد&lt;/option&gt;
+        &lt;option value="accepted"&gt;قبول مؤكد في المحاكاة&lt;/option&gt;
+      &lt;/select&gt;
+      &lt;button id="send" type="submit"&gt;أرسل للتجربة&lt;/button&gt;
+      &lt;button id="check" type="button" hidden&gt;مثّل التحقق من النتيجة&lt;/button&gt;
+    &lt;/fieldset&gt;
+  &lt;/form&gt;
+  &lt;p id="status" role="status" tabindex="-1"&gt;لم يبدأ النموذج؛ فعّل JavaScript.&lt;/p&gt;
+  &lt;p&gt;عدد المحاولات الوهمية بعد تحقق الحقول: &lt;output id="count"&gt;0&lt;/output&gt;&lt;/p&gt;
+&lt;/main&gt;
+&lt;script&gt;
+  const form = document.querySelector("#form");
+  const reason = document.querySelector("#reason");
+  const days = document.querySelector("#days");
+  const scenario = document.querySelector("#scenario");
+  const send = document.querySelector("#send");
+  const check = document.querySelector("#check");
+  const status = document.querySelector("#status");
+  const count = document.querySelector("#count");
+  let attempts = 0;
+  let locked = false;
+  function validDays() {
+    const n = days.valueAsNumber;
+    return Number.isInteger(n) &amp;&amp; n &gt;= 1 &amp;&amp; n &lt;= 10;
+  }
+  function mark(field, invalid) {
+    const error = document.querySelector("#" + field.id + "-error");
+    error.hidden = !invalid;
+    if (invalid) field.setAttribute("aria-invalid", "true");
+    else field.removeAttribute("aria-invalid");
+    field.setAttribute("aria-describedby", field.id + "-hint" +
+      (invalid ? " " + field.id + "-error" : ""));
+  }
+  for (const field of [reason, days]) {
+    field.addEventListener("input", () =&gt; {
+      if (!field.hasAttribute("aria-invalid")) return;
+      mark(field, field === reason ? !reason.value.trim() : !validDays());
+    });
+  }
+  function freeze() {
+    locked = true;
+    send.disabled = true;
+    reason.readOnly = true;
+    days.readOnly = true;
+    scenario.disabled = true;
+  }
+  form.addEventListener("submit", event =&gt; {
+    event.preventDefault();
+    if (locked) return;
+    const badReason = !reason.value.trim();
+    const badDays = !validDays();
+    mark(reason, badReason);
+    mark(days, badDays);
+    if (badReason || badDays) {
+      status.textContent = "راجع الحقول المحددة؛ لم تُحاكَ محاولة خدمة.";
+      (badReason ? reason : days).focus();
+      return;
+    }
+    count.value = String(++attempts);
+    if (scenario.value === "rejected") {
+      status.textContent = "رفض مؤكد في التدريب: المعدة غير متاحة. المدخلات باقية.";
+    } else if (scenario.value === "unknown") {
+      freeze();
+      status.textContent = "التسجيل غير مؤكد. تحقّق قبل إعادة الإرسال.";
+      check.hidden = false;
+      check.focus();
+    } else {
+      freeze();
+      status.textContent = "قبول مؤكد في المحاكاة: TRAIN-1042. لا يوجد طلب حقيقي.";
+      status.focus();
+    }
+  });
+  check.addEventListener("click", () =&gt; {
+    status.textContent = "نتيجة التحقق التدريبية ما زالت مجهولة؛ لا تعِد الإرسال.";
+  });
+  document.querySelector("#controls").disabled = false;
+  status.textContent = "جاهز للتجربة المحلية؛ لا توجد خدمة حقيقية.";
+&lt;/script&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <div class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 mt-3">
+      <h5 class="font-black mb-2">جرب أربعة مسارات في نفس الملف</h5>
+      <ol class="list-decimal ps-5 space-y-2 leading-7">
+        <li>اكتب سببًا وهميًا واترك المدة ١٢، ثم أرسل. يعود التركيز للمدة، يظهر خطؤها وترتبط الرسالة بها، ويبقى السبب؛ عدّاد المحاولات الوهمية صفر.</li>
+        <li>صحّح المدة إلى ٨. يزول الخطأ من وصف الحقل ويبقى تلميح المدة. اختر رفضًا مؤكدًا، ثم أرسل: تظهر رسالة النموذج والسبب والمدة باقيان دون خطأ على حقل صحيح.</li>
+        <li>اختر قبولًا مؤكدًا في المحاكاة وأرسل. يظهر معرّف تدريبي فقط. لا يسمح النموذج بإرسال آخر بعد القبول.</li>
+        <li>أعد فتح الملف لبدء تجربة محلية جديدة، واكتب سببًا وهميًا ومدة صحيحة واختر انقطاعًا. لا يظهر رقم طلب أو نجاح أو رفض مؤكد، وتتعطل الإرساليات. زر التحقق يحاكي نتيجة ما زالت مجهولة، ولا يعيد إرسال الطلب. إعادة فتح الملف تبدأ تدريبًا منفصلًا؛ ليست طريقة لإعادة إرسال عملية حقيقية.</li>
+      </ol>
+    </div>
+    <p class="mt-2 leading-7">في نسخة التدريب فقط، جرّب مسح السبب عند الرفض المؤكد، أو تجاهل حالة القفل عند انقطاع الرد. راقب ليش بتضيع المسودة أو بتزيد المحاولات دون دليل. النموذج يميّز فشل إدخال من رفض معروف ومن نتيجة غير محسومة. العدّاد هنا يحصي المحاولات الوهمية التي تجاوزت فحص الحقول، لا سجلات مخزنة أو مستخدمين.</p>
+    <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/UX_BLUEPRINT.md</code></bdi> اكتب لكل فرع الرسالة والحقل المرتبط بها وأين ينتقل التركيز والقيم التي يجب حفظها والخطوة التالية. عند عدم تأكد النتيجة، اتفق على آلية تحقق مأذونة قبل إعادة تنفيذ كتابة. فحص API وحفظ قاعدة البيانات وسلوك قارئ الشاشة الحقيقي لم يُنفّذ هنا.</p>
+    <p class="mt-2"><a href="#ux-form-recovery-example" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع إلى شرح ربط الخطأ بالحقل</a></p>
+    <!-- reader-example-return:ux-recovery-local-lab -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="ux-error-summary-proof">
+    <h4 id="ux-error-summary-proof" class="text-lg font-black">مختبر: ملخّص خطأين، هل كل رابط بوصل للحقل الصح؟</h4>
+    <p class="mt-2 leading-7">في نموذج قصير ممكن ننقل التركيز مباشرة للحقل الأول. لما تتوزع الأخطاء على عدة حقول، نقدر نعرض ملخّصًا فوق النموذج فيه روابط واضحة لكل خطأ، بالإضافة إلى الرسالة بجانب الحقل نفسه. في هذا النموذج التدريبي السبب فارغ والمدة ١٢، وفي ملاحظة اختيارية تبقى كما كتبها الطالب.</p>
+    <p class="mt-2 leading-7">انسخ المثال الإضافي باسم <bdi dir="ltr">error_summary_lab.html</bdi> وافتحه بمتصفح يدعم JavaScript. استخدم بيانات اصطناعية؛ لا توجد شبكة، تخزين أو تسجيل طلب. بدون JavaScript تبقى عناصر النموذج معطّلة مع رسالة واضحة.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">HTML + JS · error_summary_lab.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر ملخص الأخطاء">نسخ</button></div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="ar" dir="rtl"&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+&lt;title&gt;ملخص أخطاء النموذج · تدريب&lt;/title&gt;
+&lt;style&gt;
+  * { box-sizing: border-box; }
+  body { font: 1rem/1.6 system-ui, sans-serif; margin: 1rem;
+         background: #f5f7fb; color: #172033; }
+  main { max-width: 38rem; margin: auto; }
+  fieldset, section { min-width: 0; padding: 1rem; background: white;
+                      border: 1px solid #a5afbf; border-radius: 12px; }
+  label { display: block; font-weight: bold; margin-top: 1rem; }
+  input, button { font: inherit; min-height: 44px; padding: .5rem; }
+  input { width: 100%; border: 1px solid #6b7280; border-radius: 6px; }
+  button { background: #17427c; color: white; border: 0; border-radius: 8px;
+           margin-top: 1rem; }
+  button:disabled { background: #d4dae2; color: #394154; }
+  [aria-invalid="true"] { border: 2px solid #a32121; }
+  .error { color: #a32121; font-weight: bold; }
+  a { color: #17427c; display: inline-flex; align-items: center;
+      min-height: 44px; }
+  :focus { outline: 3px solid #a34a00; outline-offset: 2px; }
+&lt;/style&gt;
+&lt;main&gt;
+  &lt;h1&gt;فحص ملخص الأخطاء · تدريب فقط&lt;/h1&gt;
+  &lt;p&gt;هذا نموذج محلي؛ لا توجد خدمة أو حفظ.&lt;/p&gt;
+  &lt;section id="errors" aria-labelledby="error-heading" hidden&gt;
+    &lt;h2 id="error-heading" tabindex="-1"&gt;&lt;/h2&gt;
+    &lt;ul id="error-list"&gt;&lt;/ul&gt;
+  &lt;/section&gt;
+  &lt;form novalidate&gt;
+    &lt;fieldset id="controls" disabled&gt;
+      &lt;legend&gt;مسودة طلب افتراضي&lt;/legend&gt;
+      &lt;label for="reason"&gt;سبب الاستعارة&lt;/label&gt;
+      &lt;input id="reason" required aria-describedby="reason-hint"&gt;
+      &lt;p id="reason-hint"&gt;اكتب سببًا تدريبيًا.&lt;/p&gt;
+      &lt;p id="reason-error" class="error" hidden&gt;اكتب سبب الاستعارة.&lt;/p&gt;
+      &lt;label for="days"&gt;المدة (أيام)&lt;/label&gt;
+      &lt;input id="days" type="number" required min="1" max="10" step="1"
+             value="12" aria-describedby="days-hint"&gt;
+      &lt;p id="days-hint"&gt;اختر عددًا صحيحًا بين ١ و١٠.&lt;/p&gt;
+      &lt;p id="days-error" class="error" hidden&gt;صحّح المدة إلى عدد من ١ إلى ١٠.&lt;/p&gt;
+      &lt;label for="note"&gt;ملاحظة اختيارية&lt;/label&gt;
+      &lt;input id="note" value="مسودة تدريبية"&gt;
+      &lt;button type="submit"&gt;افحص الحقول&lt;/button&gt;
+    &lt;/fieldset&gt;
+  &lt;/form&gt;
+  &lt;p id="status" role="status"&gt;فعّل JavaScript للتدريب.&lt;/p&gt;
+  &lt;p&gt;مرات اجتياز الفحص المحلي: &lt;output id="count"&gt;0&lt;/output&gt;&lt;/p&gt;
+&lt;/main&gt;
+&lt;script&gt;
+  const byId = id =&gt; document.getElementById(id);
+  const reason = byId("reason");
+  const days = byId("days");
+  const fields = [reason, days];
+  const errors = byId("errors");
+  const heading = byId("error-heading");
+  const list = byId("error-list");
+  const status = byId("status");
+  let reviewing = false;
+  let passes = 0;
+  function renderErrors() {
+    const invalid = fields.filter(field =&gt;
+      field === reason ? !reason.value.trim() : !days.validity.valid);
+    list.replaceChildren();
+    for (const field of fields) {
+      const bad = invalid.includes(field);
+      const error = byId(field.id + "-error");
+      error.hidden = !bad;
+      field.setAttribute("aria-describedby",
+        field.id + "-hint" + (bad ? " " + error.id : ""));
+      if (bad) {
+        field.setAttribute("aria-invalid", "true");
+        const item = document.createElement("li");
+        const link = document.createElement("a");
+        link.href = "#" + field.id;
+        link.textContent = error.textContent;
+        link.addEventListener("click", event =&gt; {
+          event.preventDefault();
+          field.focus();
+        });
+        item.append(link);
+        list.append(item);
+      } else {
+        field.removeAttribute("aria-invalid");
+      }
+    }
+    heading.textContent = "عدد الحقول التي تحتاج تصحيحًا: " + invalid.length;
+    errors.hidden = invalid.length === 0;
+    return invalid.length;
+  }
+  for (const field of [...fields, byId("note")]) {
+    field.addEventListener("input", () =&gt; {
+      if (!reviewing) {
+        status.textContent = "المسودة تغيّرت؛ أعد الفحص.";
+        return;
+      }
+      const remaining = renderErrors();
+      status.textContent = remaining
+        ? "باقي أخطاء؛ راجع الملخص."
+        : "صحّحت الأخطاء الظاهرة؛ أعد الفحص.";
+    });
+  }
+  document.querySelector("form").addEventListener("submit", event =&gt; {
+    event.preventDefault();
+    reviewing = true;
+    if (renderErrors()) {
+      status.textContent = "";
+      heading.focus();
+      return;
+    }
+    reviewing = false;
+    byId("count").value = String(++passes);
+    status.textContent = "اجتازت القيم الفحص المحلي؛ لم يُرسل أو يُحفظ طلب.";
+  });
+  byId("controls").disabled = false;
+  status.textContent = "جاهز للفحص المحلي.";
+&lt;/script&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">جرّب المسار من لوحة المفاتيح</summary>
+      <ol class="mt-2 list-decimal list-inside space-y-2 text-sm leading-7">
+        <li>أرسل القيم الأولى: ينتقل التركيز إلى عنوان الملخّص، يظهر رابطان مختلفان وعدّاد الاجتياز صفر. اضغط Tab ثم Enter على رابط السبب: اختبر التركيز الفعلي، لا حركة الصفحة فقط.</li>
+        <li>أعد الفحص واضغط Tab مرتين ثم Enter على رابط المدة. يجب أن ينتقل التركيز إلى المدة وليس السبب. كل حقل غير صالح يحتفظ بتلميحه ويُضاف نص خطئه إلى وصفه.</li>
+        <li>صحّح المدة إلى ٨. يختفي رابط المدة وخطؤها ويبقى رابط السبب وتلميح المدة. لا ينتقل التركيز عند التصحيح؛ الملاحظة تبقى.</li>
+        <li>صحّح السبب. يختفي الملخّص لما ما يبقى أخطاء؛ العدّاد يظل صفرًا إلى أن تعيد الفحص صراحةً. بعد الفحص يظهر اجتياز محلي واحد، لا رقم طلب ولا ادعاء حفظ. غيّر قيمة بعده وتأكد أن الرسالة لا تظل تؤكد فحص المسودة القديمة.</li>
+      </ol>
+    </details>
+    <p class="mt-2 leading-7">في <bdi dir="ltr">docs/UX_BLUEPRINT.md</bdi> سجّل الحالة الابتدائية، رابط الخطأ، الحقل المتوقع والفعلي، الوصف قبل وبعد التصحيح، وهل بقيت القيم. وجود النص ونجاح التركيز والوصف البرمجي لا يثبتان ما نطق به قارئ شاشة فعلي ولا تطابق كل المتصفحات أو الحفظ. الاختبار الحقيقي في مشروعك يحتاج رحلة مستقلة.</p>
+    <div class="mt-2 flex flex-wrap gap-3">
+      <a href="#ux-recovery-local-lab" class="inline-flex min-h-11 items-center underline">راجع تعافي النموذج القصير</a>
+      <a href="/learn/production/15#qa-proof-error-summary-destination" class="inline-flex min-h-11 items-center underline">اربط المثال بفحص QA لوجهة روابط الأخطاء</a>
+    </div>
+    <!-- reader-example-return:ux-error-summary-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="ux-form-snapshot-proof">
+    <h4 id="ux-form-snapshot-proof" class="text-lg font-black">الحقل ظاهر، بس هل قيمته موجودة في بيانات النموذج؟</h4>
+    <p class="mt-2 leading-7">في نموذج تدريبي لتعديل عنوان سجل، نحتاج عرض معرّف السجل والمالك بدون السماح بتعديلهما في الواجهة. افترض أن عقد المثال يسمح بتعديل <code dir="ltr">title</code> فقط. عند الانتظار قد نجمّد حقول النموذج لمنع التحرير. إذا أخذنا <code dir="ltr">FormData</code> بعد تعطيلها فقد تختفي القيم من البيانات، رغم أنها ما زالت ظاهرة على الشاشة.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2">
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong dir="ltr">readonly</strong><p class="mt-1 text-sm leading-7">حقل نصي غير قابل للتحرير مباشرة، لكنه يبقى ضمن FormData إذا له اسم وغير معطّل. يمكن الوصول إليه بالكيبورد في المثال.</p></div>
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong dir="ltr">disabled</strong><p class="mt-1 text-sm leading-7">الحقل المعطّل هنا لا يظهر ضمن FormData ولا يدخل ترتيب Tab المعتاد؛ عدم وجوده لا يعني أن القيمة فارغة أو حُذفت من السجل.</p></div>
+    </div>
+    <p class="mt-3 leading-7">انسخ الملف <code dir="ltr">form_snapshot.html</code> وافتحه بمتصفح يدعم JavaScript. اضغط المقارنة ثم غيّر العنوان وأعدها. النموذج يلتقط القيم الفعلية قبل القفل، يقصر حمولة المعاينة على حقل العنوان، يجمّد مجموعة الحقول لحظيًا ثم يعيد تمكينها. لا توجد خدمة أو كتابة.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">HTML · form_snapshot.html</span><button class="copy-btn" type="button" aria-label="نسخ مثال لقطة الحقول">نسخ الكود</button></div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="en"&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width"&gt;
+&lt;title&gt;Form field snapshot&lt;/title&gt;
+&lt;form id="form"&gt;
+  &lt;fieldset id="fields"&gt;
+    &lt;legend&gt;Training draft&lt;/legend&gt;
+    &lt;label for="title"&gt;Title&lt;/label&gt;
+    &lt;input id="title" name="title" value="Draft" required&gt;
+    &lt;label for="record"&gt;Record ID (read only)&lt;/label&gt;
+    &lt;input id="record" name="recordId" value="R-1" readonly&gt;
+    &lt;label for="owner"&gt;Owner ID (disabled)&lt;/label&gt;
+    &lt;input id="owner" name="ownerId" value="O-1" disabled&gt;
+  &lt;/fieldset&gt;
+  &lt;button type="button" id="compare"&gt;Compare snapshots&lt;/button&gt;
+&lt;/form&gt;
+&lt;p&gt;Before lock:&lt;/p&gt;&lt;output id="before" aria-label="Before lock"&gt;&lt;/output&gt;
+&lt;p&gt;While locked:&lt;/p&gt;&lt;output id="locked" aria-label="While locked"&gt;&lt;/output&gt;
+&lt;p&gt;Allowed local preview:&lt;/p&gt;&lt;output id="allowed" aria-label="Allowed preview"&gt;&lt;/output&gt;
+&lt;p role="status" id="status"&gt;No submission.&lt;/p&gt;
+&lt;script&gt;
+  const byId = id =&gt; document.getElementById(id);
+  const form = byId("form");
+  const fields = byId("fields");
+  form.addEventListener("submit", event =&gt; event.preventDefault());
+  function snapshot() {
+    return Object.fromEntries(new FormData(form));
+  }
+  byId("compare").addEventListener("click", () =&gt; {
+    const before = snapshot();
+    byId("before").textContent = JSON.stringify(before);
+    if (!byId("title").checkValidity()) {
+      byId("locked").textContent = "";
+      byId("allowed").textContent = "";
+      byId("status").textContent = "Title required. No submission.";
+      return;
+    }
+    // Example contract: title is the only writable field.
+    const allowed = { title: before.title };
+    fields.disabled = true;
+    byId("locked").textContent = JSON.stringify(snapshot());
+    fields.disabled = false;
+    byId("allowed").textContent = JSON.stringify(allowed);
+    byId("status").textContent = "Previewed, not submitted.";
+  });
+&lt;/script&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتيجة اللقطة قبل القفل وبعده</summary>
+      <div class="mt-3 grid gap-2">
+        <div><strong>قبل القفل: المعرّف للقراءة موجود (تنسيق للعرض)</strong><pre dir="ltr" class="whitespace-pre-wrap break-words text-left text-sm leading-6" aria-label="بيانات النموذج قبل القفل">{
+  "title": "Draft",
+  "recordId": "R-1"
+}</pre></div>
+        <div><strong>أثناء تعطيل المجموعة: القيم غائبة</strong><pre dir="ltr" class="whitespace-pre-wrap text-left text-sm leading-6" aria-label="بيانات النموذج أثناء القفل">{}</pre></div>
+        <div><strong>معاينة العقد: الحقل المسموح فقط</strong><pre dir="ltr" class="whitespace-pre-wrap break-words text-left text-sm leading-6" aria-label="معاينة الحقل المسموح">{"title":"Draft"}</pre></div>
+      </div>
+      <p class="mt-2 leading-7">بعد إعادة تمكين المجموعة، يبقى العنوان المكتوب كما هو ويظل المالك معطّلًا. إذا مسحت العنوان المطلوب لا تتكوّن معاينة مسموحة. هذا قرار تدريبي لثلاثة حقول نصية بأسماء فريدة؛ لا يعمّم تحويل FormData إلى كائن على كل النماذج.</p>
+    </details>
+    <p class="mt-3 text-sm leading-7">وثّق في <code dir="ltr">docs/UX_BLUEPRINT.md</code> سبب القفل ومتى يحدث وماذا يبقى قابلًا للقراءة. في العقد حدّد الحقول القابلة للكتابة ومعنى الغياب مقابل النص الفارغ قبل بناء الطلب، وافحص جسمه الفعلي. لا تستخدم readonly أو disabled كحماية صلاحيات: الخادم يحتاج تحققًا مستقلاً من الحقول والهوية والمورد. مثال المتصفح لا يثبت API أو حفظًا أو فحص صلاحيات. <a href="/learn/backend-architecture-api-contracts#api-request-contract-proof" class="underline">راجع عقد الحقول المسموحة في الموضوع 40</a> · <a href="https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#constructing-the-entry-list" class="underline">مرجع HTML لتكوين بيانات النموذج</a> · <a href="https://html.spec.whatwg.org/multipage/input.html#the-readonly-attribute" class="underline">مرجع القراءة فقط</a>.</p>
+    <!-- reader-example-return:ux-form-snapshot-proof -->
+  </section>
+
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="ux-form-multivalue-proof">
+    <h4 id="ux-form-multivalue-proof" class="text-lg font-black">مختبر النموذج: اخترت فئتين، ليش جسم المعاينة فيه فئة واحدة؟</h4>
+    <p class="mt-2 leading-7">في نموذج تدريبي مستقل لتعديل تفضيلات الفئات، عندنا أكثر من checkbox بنفس الاسم <bdi dir="ltr">category</bdi>. اخترنا A وB، والخيار C ظاهر كمحدد لكنه معطّل لأنه غير متاح. عقد المعاينة يسمح بتغيير قائمة الفئات فقط، حتى لو كانت فارغة عن قصد؛ معرّف السجل R-1 ليس حقلًا مسموحًا للكتابة.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> شو بتكون عناصر FormData الأصلية؟ هل <bdi dir="ltr">Object.fromEntries</bdi> بيحتفظ بالقيمتين تحت الاسم نفسه؟ ولو عطّلنا مجموعة الخيارات مؤقتًا، هل غياب category يعني أن المستخدم أزال كل اختياراته؟</p>
+    <p class="mt-2 leading-7">انسخ الملف <bdi dir="ltr"><code>form_multivalue.html</code></bdi> وافتحه محليًا. اضغط Compare values، ثم عطّل المجموعة وأعد المقارنة، وأعد تمكينها وجرّب إزالة الاختيارين. كل تغيير يُبطل نتيجة المعاينة القديمة حتى تعيد المقارنة. التجربة تقرأ DOM الحقيقي فقط، بلا خدمة أو إرسال أو حفظ.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">HTML · form_multivalue.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر خيارات النموذج المتعددة">نسخ الكود</button></div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="en"&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width,initial-scale=1"&gt;
+&lt;title&gt;Multiple choices: local preview&lt;/title&gt;
+&lt;style&gt;
+  body{font:16px/1.5 system-ui;margin:12px}
+  fieldset{min-width:0;padding:8px}
+  label,button{min-height:44px;box-sizing:border-box}
+  label{display:flex;align-items:center;gap:8px}
+  button{margin:4px;max-width:100%}
+  output{display:block;white-space:pre-wrap;overflow-wrap:anywhere}
+  :focus-visible{outline:2px solid #1d4ed8;outline-offset:2px}
+&lt;/style&gt;
+&lt;p&gt;Training record R-1&lt;/p&gt;
+&lt;form id="form"&gt;
+  &lt;input type="hidden" name="recordId" value="R-1"&gt;
+  &lt;fieldset id="choices"&gt;
+    &lt;legend&gt;Equipment categories&lt;/legend&gt;
+    &lt;label&gt;&lt;input type="checkbox" name="category" value="A" checked&gt; Camera&lt;/label&gt;
+    &lt;label&gt;&lt;input type="checkbox" name="category" value="B" checked&gt; Audio&lt;/label&gt;
+    &lt;label&gt;&lt;input type="checkbox" name="category" value="C" checked disabled&gt; Lighting (unavailable)&lt;/label&gt;
+  &lt;/fieldset&gt;
+  &lt;button type="button" id="compare" disabled&gt;Compare values&lt;/button&gt;
+  &lt;button type="button" id="lock" disabled&gt;Toggle group lock&lt;/button&gt;
+&lt;/form&gt;
+&lt;p&gt;Native entries:&lt;/p&gt;
+&lt;output id="entries" aria-label="Native entries" aria-live="off"&gt;Not measured&lt;/output&gt;
+&lt;p&gt;Flattened object:&lt;/p&gt;
+&lt;output id="flat" aria-label="Flattened object" aria-live="off"&gt;Not measured&lt;/output&gt;
+&lt;p&gt;Allowed local preview:&lt;/p&gt;
+&lt;output id="allowed" aria-label="Allowed preview" aria-live="off"&gt;Not measured&lt;/output&gt;
+&lt;p role="status" id="status"&gt;JavaScript needed to compare values. No measurement.&lt;/p&gt;
+&lt;script&gt;
+  const byId = id =&gt; document.getElementById(id);
+  const form = byId("form"), group = byId("choices");
+  const compare = byId("compare"), lock = byId("lock");
+  form.addEventListener("submit", event =&gt; event.preventDefault());
+
+  function invalidate(message) {
+    for (const id of ["entries", "flat", "allowed"]) byId(id).textContent = "Not measured";
+    byId("status").textContent = message;
+  }
+  form.addEventListener("change", () =&gt; invalidate("Selection changed. Compare again."));
+  lock.addEventListener("click", () =&gt; {
+    group.disabled = !group.disabled;
+    invalidate("Group state changed. Compare again.");
+  });
+  compare.addEventListener("click", () =&gt; {
+    const data = new FormData(form);
+    byId("entries").textContent = JSON.stringify([...data.entries()]);
+    byId("flat").textContent = JSON.stringify(Object.fromEntries(data));
+    // Contract: only editable category selections may be previewed.
+    const allowed = group.disabled ? null : { categoryIds: data.getAll("category") };
+    byId("allowed").textContent = JSON.stringify(allowed);
+    byId("status").textContent = allowed === null
+      ? "Group locked. No preview."
+      : "Previewed, not submitted.";
+  });
+  compare.disabled = false;
+  lock.disabled = false;
+  byId("status").textContent = "Ready. No submission.";
+&lt;/script&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتيجة الخيارات المتعددة والقفل والفراغ</summary>
+      <ul class="mt-2 list-disc space-y-2 ps-5 leading-7">
+        <li>عناصر النموذج الأصلية تحتوي recordId ثم category بقيمة A وcategory بقيمة B؛ الخيار C غائب رغم علامة الاختيار. التحويل إلى كائن عادي يبقي B فقط، آخر قيمة لنفس المفتاح؛ <bdi dir="ltr">getAll("category")</bdi> يعطي A وB بترتيب عناصر النموذج، لا ترتيب نقر المستخدم.</li>
+        <li>المعاينة المسموحة عند الاختيارين: <bdi dir="ltr"><code>{"categoryIds":["A","B"]}</code></bdi>. لا يدخل recordId ولا الخيار المعطّل في جسم المعاينة.</li>
+        <li>أثناء تعطيل المجموعة: تغيب category من البيانات رغم بقاء علامات الاختيار، لكن المعاينة تصبح <bdi dir="ltr">null</bdi> في هذا العقد، أي لا توجد معاينة مسموحة، لا أمرًا بمسح قائمة الفئات.</li>
+        <li>بعد إعادة التمكين تبقى الخيارات كما كانت. وإذا أزال المستخدم A وB عمدًا والمجموعة مفعّلة، تعود قائمة معرّفات فارغة <bdi dir="ltr"><code>{"categoryIds":[]}</code></bdi>. هذه حالة مختلفة عن القفل، حتى إذا تشابهت عناصر FormData الخام.</li>
+      </ul>
+      <p class="mt-2 leading-7">هذا المثال لحقول checkbox نصية محددة؛ لا يحوّل كل قيمة FormData إلى JSON بنفس الطريقة. إذا كان عقدك لا يسمح بترك الفئات فارغة أو يطلب ترتيبًا مختلفًا، وثّق ذلك واختبره بدل اعتماد قاعدة العينة.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr">docs/UX_BLUEPRINT.md</bdi> وعقد الطلب سجّل الشكل الفعلي للقائمة ومعنى عدم وجود الحقل والقائمة الفارغة، واختبر التحديد من الكيبورد، والقفل، وإعادة التمكين، والقيمة التي غيّرها المستخدم. الخادم يراجع المعرّفات والحقول والصلاحيات بشكل مستقل. لا نتعامل مع معرّف مخفي أو خيار معطّل كضمان صلاحية. المثال لا يثبت API أو حفظًا أو فحص صلاحيات. <a href="#ux-form-snapshot-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع مثال لقطة الحقول قبل القفل</a>.</p>
+    <!-- reader-example-return:ux-form-multivalue-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="ux-form-button-type-proof">
+    <h4 id="ux-form-button-type-proof" class="text-lg font-black">تمرين: ضغطت معاينة أو Enter، ليش النموذج حاول الإرسال؟</h4>
+    <p class="mt-2 leading-7">في نموذج فيه زر للمعاينة وزر للحفظ، التصميم ممكن يكون متطابقًا لكن سلوك HTML مختلف. زر <code dir="ltr">button</code> عادي داخل النموذج بلا تحديد نوعه يكون زر إرسال في هذه العينة. إذا كان زر المعاينة أول زر إرسال، قد يصبح هو الزر الذي يفعّله Enter من حقل نصي.</p>
+    <p class="mt-2 leading-7">قبل التشغيل، توقّع عداد المعاينات وعداد أحداث الإرسال بعد الضغط على Preview ثم Enter داخل حقل العنوان، مرة لكل نموذج. العينة الثانية تحدد <bdi dir="ltr"><code>type="button"</code></bdi> للمعاينة و<bdi dir="ltr"><code>type="submit"</code></bdi> للحفظ. عداد الإرسال يرصد حدثًا محليًا فقط؛ معالج submit يمنع الإرسال الفعلي.</p>
+    <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>form_button_type.html</code></bdi> وافتحه في متصفح يدعم JavaScript. اضغط Preview، ثم ركّز حقل العنوان واضغط Enter. جرّب بعدها تفريغ العنوان المطلوب ثم الضغط على Save. هذه مسودة اصطناعية لا تتصل بخادم ولا تخزّن شيئًا.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">HTML · form_button_type.html</span><button class="copy-btn" type="button" aria-label="نسخ مثال نوع أزرار النموذج">نسخ الكود</button></div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="en"&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width"&gt;
+&lt;title&gt;Form button behavior&lt;/title&gt;
+&lt;form id="bad" aria-label="Implicit button type"&gt;
+  &lt;label for="badTitle"&gt;Title (implicit)&lt;/label&gt;
+  &lt;input id="badTitle" required value="Draft"&gt;
+  &lt;button id="badPreview"&gt;Preview&lt;/button&gt;
+  &lt;button type="submit"&gt;Save&lt;/button&gt;
+  &lt;output aria-label="Implicit result"&gt;preview=0; submit=0; last=-&lt;/output&gt;
+&lt;/form&gt;
+&lt;hr&gt;
+&lt;form id="good" aria-label="Explicit button type"&gt;
+  &lt;label for="goodTitle"&gt;Title (explicit)&lt;/label&gt;
+  &lt;input id="goodTitle" required value="Draft"&gt;
+  &lt;button type="button" id="goodPreview"&gt;Preview&lt;/button&gt;
+  &lt;button type="submit"&gt;Save&lt;/button&gt;
+  &lt;output aria-label="Explicit result"&gt;preview=0; submit=0; last=-&lt;/output&gt;
+&lt;/form&gt;
+&lt;script&gt;
+  for (const id of ["bad", "good"]) {
+    const form = document.getElementById(id);
+    const preview = form.querySelector("button");
+    const output = form.querySelector("output");
+    let previews = 0;
+    let submissions = 0;
+    let last = "-";
+    function show() {
+      output.textContent = "preview=" + previews +
+        "; submit=" + submissions + "; last=" + last;
+    }
+    preview.addEventListener("click", () =&gt; {
+      previews++;
+      show();
+    });
+    form.addEventListener("submit", event =&gt; {
+      event.preventDefault(); // Observe only; no network or save.
+      submissions++;
+      last = event.submitter?.textContent.trim() || "none";
+      show();
+    });
+  }
+&lt;/script&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف العدّادات واسم زر الإرسال</summary>
+      <div class="mt-3 grid gap-2 sm:grid-cols-2">
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3 text-sm leading-7"><strong>زر معاينة بلا نوع</strong><p>بعد Preview:</p><pre dir="ltr" class="whitespace-pre-wrap break-words text-left" aria-label="معاينة بنوع ضمني">preview=1; submit=1; last=Preview</pre><p>بعد Enter في الحقل:</p><pre dir="ltr" class="whitespace-pre-wrap break-words text-left" aria-label="إدخال بنوع ضمني">preview=2; submit=2; last=Preview</pre></div>
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3 text-sm leading-7"><strong>زر معاينة بنوع صريح</strong><p>بعد Preview:</p><pre dir="ltr" class="whitespace-pre-wrap break-words text-left" aria-label="معاينة بنوع صريح">preview=1; submit=0; last=-</pre><p>بعد Enter في الحقل:</p><pre dir="ltr" class="whitespace-pre-wrap break-words text-left" aria-label="إدخال بنوع صريح">preview=1; submit=1; last=Save</pre></div>
+      </div>
+      <p class="mt-3 leading-7">إذا كان العنوان فارغًا، يمنع تحقق required الأصلي حدث submit عند محاولة الحفظ في النموذجين. زر المعاينة الصريح لا يشغّل التحقق تلقائيًا؛ حدّد ما إذا كانت المعاينة تسمح بحقول غير مكتملة وفق التصميم. لا تعطل Enter لمجرد إخفاء مشكلة النوع.</p>
+    </details>
+    <p class="mt-3 text-sm leading-7">في <bdi dir="ltr"><code>docs/UX_BLUEPRINT.md</code></bdi> ميّز إجراءات المعاينة والحفظ والإلغاء حسب المتطلب. افحص النقر وEnter، واسم <bdi dir="ltr"><code>event.submitter</code></bdi>، وعند الحقول غير الصالحة، ثم افحص طلب API الحقيقي وأثره في بيئة اختبار مستقلة. هذه التجربة تثبت سلوك DOM وتحقق المتصفح على النموذجين فقط؛ لا تثبت حفظًا أو صلاحيات أو جميع المتصفحات.</p>
+    <!-- reader-example-return:ux-form-button-type-proof -->
   </section>
 
   <!-- 4. Official PROMPT 15 -->
@@ -673,6 +1371,263 @@ export const topic20ScreenInventoryHtml = `
     </div>
   </div>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="screen-inventory-local-lab">
+    <h4 id="screen-inventory-local-lab" class="text-lg font-black">مختبر محلي: هل جرد الشاشة يغطي الإجراء دون شروط مخترعة؟</h4>
+    <p class="mt-2 leading-7">خذ إجراء تأكيد الإرجاع داخل <bdi dir="ltr">SCR-06</bdi>، لا شاشة جديدة لتسجيل الصورة. من جدول الجرد أعلاه وقاعدة 8 نعرف أن المسؤول يؤكد الإرجاع بعد الفحص، ويوثّق التلف إن وُجد، والقطعة التالفة لا تزيد المتاح. في المراجعة نقارن صفًا للحالة السليمة وصفًا للتالفة؛ أسماء الحقول <bdi dir="ltr">loanId</bdi> و<bdi dir="ltr">inspectionResult</bdi> و<bdi dir="ltr">damageNote</bdi> اختصارات تعليمية للبيانات اللازمة وليست أسماء API أو قاعدة بيانات معتمدة.</p>
+    <p class="mt-2 leading-7">انسخ الكود إلى ملف تدريبي جديد <bdi dir="ltr"><code>screen_inventory_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python screen_inventory_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). نراجع مجموعة البيانات المطلوبة لكل فرع في العقد المصغّر فقط. إلزام الصور قرار مفتوح، لذلك يظهر كسؤال منفصل لا كبيان مطلوب. إذا تغير القرار فعلاً حدّث العقد ومصدره قبل إعادة المراجعة.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · screen_inventory_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر عقد الشاشة">نسخ</button></div>
+      <pre class="code-content"><code># One training inventory contract, not an implemented screen.
+BASE = {
+    "screen": "SCR-06", "route": "/staff/inspections",
+    "role": "staff", "action": "confirm-return",
+    "source": "rule-8", "result": "returned",
+    "photoDecision": "open",
+}
+DATA = {"loanId", "inspectionResult"}
+
+def review(row, inspection):
+    for key in ("screen", "route", "role", "action"):
+        if row.get(key) != BASE[key]:
+            return key + "-mismatch"
+    if not row.get("source"):
+        return "source-unconfirmed"
+    if row["source"] != BASE["source"]:
+        return "source-mismatch"
+    if inspection not in ("sound", "damaged"):
+        return "inspection-unconfirmed"
+    required = DATA | ({"damageNote"} if inspection == "damaged" else set())
+    fields = set(row.get("requiredData", []))
+    if required - fields:
+        return "missing-data"
+    if fields - required:
+        return "unapproved-required-data"
+    if row.get("photoDecision") != "open":
+        return "photo-decision-unconfirmed"
+    if row.get("result") != "returned":
+        return "result-mismatch"
+    stock = "no-increase" if inspection == "damaged" else "increase"
+    if row.get("stockEffect") != stock:
+        return "stock-effect-mismatch"
+    return "draft-aligned"
+
+SOUND = dict(BASE, requiredData=sorted(DATA), stockEffect="increase")
+DAMAGED = dict(BASE, requiredData=sorted(DATA | {"damageNote"}), stockEffect="no-increase")
+cases = [
+    ("sound", SOUND, "sound", "draft-aligned"),
+    ("damaged", DAMAGED, "damaged", "draft-aligned"),
+    ("missing-damage", dict(DAMAGED, requiredData=sorted(DATA)), "damaged", "missing-data"),
+    ("required-photo", dict(DAMAGED, requiredData=DAMAGED["requiredData"] + ["photo"]), "damaged", "unapproved-required-data"),
+    ("photo-assumed", dict(DAMAGED, photoDecision="required"), "damaged", "photo-decision-unconfirmed"),
+    ("invented-route", dict(DAMAGED, route="/staff/photos"), "damaged", "route-mismatch"),
+    ("wrong-role", dict(DAMAGED, role="student"), "damaged", "role-mismatch"),
+    ("wrong-action", dict(DAMAGED, action="confirm-handover"), "damaged", "action-mismatch"),
+    ("no-source", dict(DAMAGED, source=None), "damaged", "source-unconfirmed"),
+    ("wrong-source", dict(DAMAGED, source="rule-3"), "damaged", "source-mismatch"),
+    ("unknown-inspection", DAMAGED, None, "inspection-unconfirmed"),
+    ("wrong-result", dict(DAMAGED, result="active"), "damaged", "result-mismatch"),
+    ("wrong-stock", dict(DAMAGED, stockEffect="increase"), "damaged", "stock-effect-mismatch"),
+]
+for name, row, inspection, expected in cases:
+    result = review(row, inspection)
+    assert result == expected, (name, result)
+    print(name, result, "implementation-test=not-run")</code></pre>
+    </div>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> العقد الذي يطلب نفس الحقول للحالتين قد يفوّت تسجيل التلف. والعقد الذي يضيف صورة إلزامية يحوّل سؤالًا مفتوحًا إلى شرط. الإجراء داخل شاشة الفحص لا يتحول لمسار جديد فقط لتصوّره في التصميم. عند غياب نتيجة الفحص لا نفترض أن القطعة سليمة؛ وعند غياب رابط القاعدة لا ندّعي أنها معتمدة.</p>
+    <p class="mt-2 leading-7">في نسختك التدريبية، بدّل <code dir="ltr">if fields - required:</code> إلى <code dir="ltr">if False:</code>؛ يفشل اختبار الصورة الإلزامية. ثم أعده واحذف الفرق المشروط بين بيانات السليم والتالف؛ يفشل أحد اختبارات البيانات. هذه مراجعة صفوف جرد مصغّرة، لا اختبار تنفيذ الإرجاع أو المخزون الفعلي أو صلاحيات المستخدم.</p>
+    <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/SCREEN_INVENTORY.md</code></bdi> اربط إجراءً بشاشته ودوره ومصدره، وحدّد البيانات المطلوبة حسب الفرع والنتيجة المرئية والأثر المتوقع منفصلًا. اترك حقلًا أو مسارًا غير معتمد كسؤال. لا تنقل نتيجة هذا المختبر إلى تقرير اختبار مشروعك؛ الحالات جميعها <bdi dir="ltr">implementation-test=not-run</bdi>.</p>
+    <p class="mt-2"><a href="#screen-inventory-template" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2">افتح قالب جرد الشاشات</a></p>
+    <!-- reader-example-return:screen-inventory-local-lab -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="screen-case-trace-proof">
+    <h4 id="screen-case-trace-proof" class="text-lg font-black">مختبر التتبع: كل معرّفات المتطلبات موجودة، بس هل كل الحالات مغطاة؟</h4>
+    <p class="mt-2 leading-7">وجود مرجع لكل متطلب في جرد الشاشات لا يثبت أن التصميم غطّى كل فروعه. في حالة تدريبية صغيرة مستوحاة من BorrowHub نستخدم معرّفين اصطناعيين REQ-A وREQ-B، وليس هذان معرّفين من وثيقة المشروع. نراجع أربع حالات مقررة للعينة فقط ثم نفحص جدول التصميم باتجاهين: ما الذي ينقصنا، وما الذي أضيف دون مصدر؟</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong><bdi dir="ltr">REQ-A · SCR-03</bdi></strong><p>C1: الطالب المؤهل يقدّم؛ انتظار المراجعة.</p><p>C2: الحساب غير المعتمد يحاول؛ يظهر المنع.</p></div>
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong><bdi dir="ltr">REQ-B · SCR-05</bdi></strong><p>C3: المسؤول يوافق؛ انتظار التسليم الفعلي.</p><p>C4: المسؤول يرفض؛ حالة رفض واضحة.</p></div>
+    </div>
+    <p class="mt-2 leading-7"><strong>توقّع قبل التشغيل:</strong> لو صممنا حالتي النجاح C1 وC3 فقط، كم معرّف متطلب يظهر في الجدول؟ ماذا لو بقيت كل المعرفات، لكن جعلنا الموافقة تبدأ الإعارة مباشرة، أو أعطينا الموافقة للطالب بدل المسؤول؟</p>
+    <p class="mt-2 leading-7">انسخ المقطع إلى ملف تدريبي <bdi dir="ltr"><code>screen_trace_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python screen_trace_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). السطور عقود تصميم مصطنعة ثابتة الحقول وليست API أو شاشات منفّذة. قائمة التوقع مستقلة عن صفوف المسودة حتى لا نقيس التصميم بنفس الخطأ الذي ولّده.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · screen_trace_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تغطية حالات الشاشة">نسخ</button></div>
+      <pre class="code-content"><code>from collections import Counter
+
+# Fictional approved scenario list for this exercise only.
+# case ID, requirement, screen, role, scenario, outcome
+EXPECTED = [
+    ("C1", "REQ-A", "SCR-03", "student", "eligible-submit", "pending-review"),
+    ("C2", "REQ-A", "SCR-03", "student", "unapproved-submit", "blocked"),
+    ("C3", "REQ-B", "SCR-05", "staff", "approve", "await-handover"),
+    ("C4", "REQ-B", "SCR-05", "staff", "reject", "rejected"),
+]
+FIELDS = ("requirement", "screen", "role", "scenario", "outcome")
+expected = {row[0]: row[1:] for row in EXPECTED}
+
+def review(rows):
+    assert all(len(row) == len(FIELDS) + 1 for row in rows), "row shape"
+    # A weak check: all requirement IDs appear, regardless of coverage.
+    ids_only = {row[1] for row in EXPECTED} &lt;= {row[1] for row in rows}
+    counts = Counter(row[0] for row in rows)
+    missing = sorted(expected.keys() - counts.keys())
+    unexpected = sorted(counts.keys() - expected.keys())
+    duplicate = sorted(key for key, count in counts.items() if count &gt; 1)
+    changed = sorted(
+        case_id + ":" + field
+        for case_id, *values in rows
+        if case_id in expected
+        for field, actual, target in zip(FIELDS, values, expected[case_id])
+        if actual != target
+    )
+    return ids_only, missing, unexpected, duplicate, changed
+
+def change(case_id, field, value):
+    position = FIELDS.index(field) + 1
+    return [tuple(value if i == position else item
+                  for i, item in enumerate(row))
+            if row[0] == case_id else row for row in EXPECTED]
+
+cases = [
+    ("complete", EXPECTED, (True, [], [], [], [])),
+    ("happy paths only", [EXPECTED[0], EXPECTED[2]],
+     (True, ["C2", "C4"], [], [], [])),
+    ("wrong role", change("C3", "role", "student"),
+     (True, [], [], [], ["C3:role"])),
+    ("premature active", change("C3", "outcome", "active"),
+     (True, [], [], [], ["C3:outcome"])),
+    ("wrong screen", change("C4", "screen", "SCR-03"),
+     (True, [], [], [], ["C4:screen"])),
+    ("wrong scenario", change("C2", "scenario", "eligible-submit"),
+     (True, [], [], [], ["C2:scenario"])),
+    ("unapproved action", EXPECTED + [
+        ("C5", "REQ-B", "SCR-05", "staff", "auto-approve", "active")],
+     (True, [], ["C5"], [], [])),
+    ("duplicate case", EXPECTED + [EXPECTED[2]],
+     (True, [], [], ["C3"], [])),
+    ("empty", [], (False, ["C1", "C2", "C3", "C4"], [], [], [])),
+]
+for label, rows, expected_result in cases:
+    actual = review(rows)
+    assert actual == expected_result, (label, actual)
+    ids_only, missing, extra, duplicates, changed = actual
+    aligned = ids_only and not (missing or extra or duplicates or changed)
+    print(label, "ids-only=" + str(ids_only),
+          "missing=" + str(missing), "extra=" + str(extra),
+          "duplicate=" + str(duplicates), "changed=" + str(changed),
+          "draft=" + ("aligned" if aligned else "hold"))
+print("Design review only; implementation-test=not-run")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف الفروق بين تغطية المعرفات وتغطية الحالات</summary>
+      <ul class="mt-3 grid gap-2 text-sm leading-7 list-none">
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>النجاحات فقط:</strong> معرّفا المتطلبين موجودان لكن C2 وC4 مفقودتان. ليست تغطية كاملة.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>المعرف مطابق، والمضمون مختلف:</strong> مسؤولية C3 للموظف، ونتيجة الموافقة انتظار التسليم، لا إعارة نشطة. يحدد الفحص الحقل المختلف: الدور أو النتيجة أو الشاشة أو السيناريو.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>تتبع عكسي:</strong> C5 للموافقة التلقائية ليس ضمن الحالات المعتمدة للعينة. وجود REQ-B معه لا يجعله معتمدًا. لا تقرر إزالته أو اعتماده تلقائيًا؛ اطلب مراجعة المصدر.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>التكرار:</strong> ظهور C3 مرتين لا يضيف حالة جديدة، وقد يخفي تعارضًا. راجع صف التكرار ولا تستعمل عدد الصفوف بديلًا عن التغطية.</li>
+      </ul>
+      <p class="mt-3 leading-7">المصفوفة الكاملة في هذه العينة فقط تعطي <bdi dir="ltr"><code>draft=aligned</code></bdi>. هذا يعني أن المسودة مطابقة لصفوف التوقع المدرجة، وليس أن المتطلبات كلها اكتملت أو الواجهة تعمل أو أن الخادم يطبق الصلاحيات.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> اكتب من PRD وUser Flow قائمة حالات مستقلة بمعرّفاتها، وأضف في <bdi dir="ltr"><code>docs/SCREEN_INVENTORY.md</code></bdi> معرّف الحالة والشاشة والدور والسلوك والنتيجة المتوقعة لكل صف. راجع الفراغ والتكرار والمراجع غير المعتمدة. سجّل ناتج فحص التصميم منفصلًا عن اختبار التنفيذ والقبول الفعلي؛ إذا لم يُنفّذ الفحص اكتب ذلك.</p>
+    <a href="#screen-inventory-local-lab" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">راجع مختبر البيانات المطلوبة حسب فرع الإرجاع</a>
+    <!-- reader-example-return:screen-case-trace-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="screen-address-state-proof">
+    <h4 id="screen-address-state-proof" class="text-lg font-black">مختبر: ستة عناوين، هل معناها ست شاشات؟</h4>
+    <p class="mt-2 leading-7">عند جرد الشاشات، لا تخلط عنوانًا محددًا في المتصفح مع معرّف الشاشة أو حالة عرضها. هاي عينة مستقلة بقرار تدريبي واضح: شاشتان للكتالوج والتفاصيل، وحوار داخل التفاصيل يبقى في نفس العنوان. في مشروع آخر ممكن يكون الحوار صفحة مستقلة بقرار موثق؛ لا تفرض نمط العينة على BorrowHub أو مشروعك.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2">
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>الكتالوج · <bdi dir="ltr">CATALOG</bdi></strong><p class="mt-1 text-sm leading-7"><bdi dir="ltr">/catalog</bdi> قالب الطريق. التحميل والنتائج والفراغ والخطأ أربع حالات مطلوبة، وقد تتغير مع البحث بلا شاشة جديدة.</p></div>
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>التفاصيل · <bdi dir="ltr">DETAIL</bdi></strong><p class="mt-1 text-sm leading-7"><bdi dir="ltr">/catalog/[id]</bdi> قالب واحد. كل معرّف تدريبي يطلب سجلًا مختلفًا، والحوار وحالة عدم العثور مذكوران كحالتي عرض في نفس الجرد.</p></div>
+    </div>
+    <p class="mt-2 leading-7">توقّع النتائج قبل التشغيل: إذا حذفنا صف الخطأ أو صف الحوار، هل يتغير عدد العناوين أو الشاشات؟ انسخ الكود إلى <bdi dir="ltr"><code>screen_inventory_states_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python screen_inventory_states_lab.py</code></bdi> (Python 3.11+، دون <code dir="ltr">-O</code>). الصفوف تمثّل ملاحظات موثّقة افتراضية، لا نتائج تصفح. مطابقة الطريق في Python محدودة بقالب العينة ومعرّفات <bdi dir="ltr">DEMO-</bdi>، وليست Next.js router أو تحقق صلاحيات أو وجود سجل.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · screen_inventory_states_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر عناوين الشاشات وحالاتها">نسخ الكود</button></div>
+      <pre class="code-content"><code># A small, approved *synthetic* inventory, not a real router.
+import re
+from urllib.parse import urlsplit
+
+EXPECTED = {
+    "CATALOG": {"loading", "ready", "empty", "error"},
+    "DETAIL": {"ready", "dialog-open", "not-found"},
+}
+
+
+def screen_for(url):
+    parts = urlsplit(url)
+    if parts.scheme or parts.netloc:
+        return None
+    path = parts.path
+    if path == "/catalog":
+        return "CATALOG"
+    if re.fullmatch(r"/catalog/DEMO-[0-9]+", path):
+        return "DETAIL"
+    return None
+
+
+def review(rows):
+    seen, covered, unknown = set(), set(), []
+    for case, url, state in rows:
+        screen = screen_for(url)
+        if screen is None:
+            unknown.append(case + ":route")
+            continue
+        seen.add(screen)
+        if state not in EXPECTED[screen]:
+            unknown.append(case + ":state")
+            continue
+        covered.add((screen, state))
+    required = {(screen, state) for screen, states in EXPECTED.items()
+                for state in states}
+    missing = sorted(screen + ":" + state
+                     for screen, state in required - covered)
+    return len({url for case, url, state in rows}), len(seen), missing, unknown
+
+
+ROWS = [
+    ("C1", "/catalog", "loading"),
+    ("C2", "/catalog?q=item", "ready"),
+    ("C3", "/catalog?q=none", "empty"),
+    ("C4", "/catalog", "error"),
+    ("D1", "/catalog/DEMO-01", "ready"),
+    ("D2", "/catalog/DEMO-02", "ready"),
+    ("D3", "/catalog/DEMO-01", "dialog-open"),
+    ("D4", "/catalog/DEMO-99", "not-found"),
+]
+
+cases = [
+    ("complete", ROWS, (6, 2, [], [])),
+    ("missing-error", [r for r in ROWS if r[0] != "C4"],
+     (6, 2, ["CATALOG:error"], [])),
+    ("missing-dialog", [r for r in ROWS if r[0] != "D3"],
+     (6, 2, ["DETAIL:dialog-open"], [])),
+    ("one-detail-instance", [r for r in ROWS if r[0] != "D2"],
+     (5, 2, [], [])),
+    ("extra-route", ROWS + [("X1", "/catalog/DEMO-01/history", "ready")],
+     (7, 2, [], ["X1:route"])),
+    ("extra-state", ROWS + [("X2", "/catalog/DEMO-01", "payment")],
+     (6, 2, [], ["X2:state"])),
+]
+for name, rows, expected in cases:
+    actual = review(rows)
+    assert actual == expected, (name, actual)
+    urls, screens, missing, unknown = actual
+    print(name, f"urls={urls}", f"screens={screens}", f"missing={missing}",
+          f"unknown={unknown}", "implementation-test=not-run")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">قارن عدد العناوين والشاشات والحالات الناقصة</summary>
+      <ul class="mt-2 space-y-2 text-sm leading-7">
+        <li><bdi dir="ltr">complete</bdi>: ستة عناوين محددة وشاشتان؛ سبعة أزواج شاشة/حالة بالتوقع التدريبي، وثمانية صفوف لأن هناك مثيلين للتفاصيل.</li>
+        <li><bdi dir="ltr">missing-error</bdi> و<bdi dir="ltr">missing-dialog</bdi>: يحافظ كل منهما على العددين نفسيهما، لكن التغطية ناقصة. حذف مثيل ثانٍ لنفس الحالة يقلل عدد العناوين دون إسقاط زوج شاشة/حالة في هذه العينة.</li>
+        <li><bdi dir="ltr">extra-route</bdi>: أضيف عنوان سجل/تاريخ، ولا يوجد قرار صفحة تاريخ في الجرد. <bdi dir="ltr">extra-state</bdi>: حالة دفع غير معتمدة داخل عنوان معروف. سجّل السؤالين، ولا تحول أيًا منهما إلى شاشة جديدة أو شرط مشروع تلقائيًا.</li>
+      </ul>
+      <p class="mt-2 leading-7">غيّر مؤقتًا مطابقة <bdi dir="ltr"><code>parts.path</code></bdi> إلى العنوان الكامل <bdi dir="ltr"><code>url</code></bdi>؛ يفشل فحص التصفية. وجرّب توسيع مطابقة التفاصيل لتقبل كل ما يبدأ بـ <bdi dir="ltr">/catalog/</bdi>؛ سيختفي تنبيه طريق التاريخ غير المعتمد ويُكشف الخلل. أعد الشفرة الأصلية بعد كل تجربة.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/SCREEN_INVENTORY.md</code></bdi> وثّق معرّف الشاشة وقالب الطريق، وحالة العرض والحدث والدور المطلوب، ومثال عنوان محدد ببيانات تدريب. افصل الحالات المتوقعة عن التي فُحصت فعلًا؛ هذه المطابقة لا تثبت أن الواجهة تعرض الحالة أو أن الخادم يمنع الوصول أو أن المعرف موجود. كل سطر يصرّح <bdi dir="ltr">implementation-test=not-run</bdi>.</p>
+    <p class="mt-2"><a href="#screen-case-trace-proof" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع فحص حالات المتطلبات</a> · <a href="#screen-inventory-template" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">افتح قالب جرد الشاشات</a></p>
+    <!-- reader-example-return:screen-address-state-proof -->
+  </section>
+
   <!-- 5. Target docs/SCREEN_INVENTORY.md Structure -->
   <div class="content-block mt-8">
     <h3 id="screen-inventory-template" class="scroll-mt-28 text-xl font-black text-[var(--text-main)] mb-3">5. هيكل وثيقة docs/SCREEN_INVENTORY.md المعتمدة</h3>
@@ -736,7 +1691,7 @@ export const t07Entries: TopicItem[] = [
     contentTypes: ['diagram', 'prompt', 'code', 'checklist'],
     diagramCount: 1,
     promptCount: 1,
-    codeSnippetCount: 3,
+    codeSnippetCount: 4,
     checklistCount: 5,
     readingTimeMinutes: calculateReadingTime(topic18UiUxHtml),
     htmlContent: topic18UiUxHtml,
@@ -784,7 +1739,7 @@ export const t07Entries: TopicItem[] = [
     contentTypes: ['diagram', 'prompt', 'code', 'checklist'],
     diagramCount: 1,
     promptCount: 1,
-    codeSnippetCount: 3,
+    codeSnippetCount: 7,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic19UxBlueprintHtml),
     htmlContent: topic19UxBlueprintHtml,
@@ -835,7 +1790,7 @@ export const t07Entries: TopicItem[] = [
     contentTypes: ['prompt', 'code', 'checklist'],
     diagramCount: 0,
     promptCount: 1,
-    codeSnippetCount: 2,
+    codeSnippetCount: 4,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic20ScreenInventoryHtml),
     htmlContent: topic20ScreenInventoryHtml,

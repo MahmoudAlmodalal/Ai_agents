@@ -1,5 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { GLOSSARY_TOOLTIP_TERMS } from "../src/data/glossaryTerms";
+import { FAQ_QUESTION_COUNT } from "../src/app/faq/faqContent";
+import { ACCEPTANCE_SCENARIOS } from "../src/app/borrowhub/scenarioLab";
+
+const faqQuestion = 'details:has(> summary[id^="faq-question-"])';
 
 test('the reader opens the exact related glossary definition with keyboard and no JavaScript', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
@@ -10,9 +14,11 @@ test('the reader opens the exact related glossary definition with keyboard and n
     await expect(related).toHaveCount(0);
 
     await page.goto('/learn/relational-erd-design');
-    await expect(related.getByRole('link', { name: 'ERD', exact: true })).toHaveAttribute('href', '/glossary#erd');
-    const keys = related.getByRole('link', { name: 'PK / FK', exact: true });
+    await expect(related.getByRole('link', { name: 'ERD في القاموس', exact: true })).toHaveAttribute('href', '/glossary#erd');
+    const keys = related.getByRole('link', { name: 'PK / FK في القاموس', exact: true });
     await expect(keys).toHaveAttribute('href', '/glossary#term-pk-fk');
+    await expect(keys.locator('bdi')).toHaveAttribute('lang', 'en');
+    await expect(keys).toHaveAccessibleDescription(/يفتح صفحة ثانية ويحتاج اتصالًا/);
     await keys.focus();
     await keys.press('Enter');
     await expect(page).toHaveURL(/glossary#term-pk-fk$/);
@@ -41,13 +47,20 @@ test('glossary restores source terms and supports normalized Arabic and English 
   await expect(entries).toHaveCount(35);
 });
 
-test('glossary terms display read-topic links pointing to published topics returning 200', async ({ page, request }) => {
+test('glossary terms name each read-topic link and point to published topics returning 200', async ({ page, request }) => {
   await page.goto('/glossary');
   const entries = page.locator('main article');
   await expect(entries).toHaveCount(35);
 
-  const topicLinks = entries.getByRole('link', { name: 'اقرأ الموضوع' });
+  const topicLinks = entries.getByRole('link', { name: /^اقرأ الموضوع / });
   await expect(topicLinks).toHaveCount(35);
+  const terms = (await entries.getByRole('heading').allTextContents()).map(term => term.trim());
+  expect(new Set(terms).size).toBe(35);
+  for (const term of terms) {
+    const card = entries.and(page.getByRole('article', { name: term, exact: true }));
+    const link = card.getByRole('link', { name: `اقرأ الموضوع ${term}`, exact: true });
+    await expect(link).toHaveText('اقرأ الموضوع');
+  }
 
   const hrefs = await topicLinks.evaluateAll((elements) =>
     elements.map((el) => el.getAttribute('href'))
@@ -90,9 +103,12 @@ test('BorrowHub explains source rules, staff handover, diagrams and honest case 
   await expect(diagram.locator('svg')).toBeVisible();
   await page.getByRole('button', { name: 'نسخ برومبت مراجعة BorrowHub' }).click();
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('مسؤول المعمل');
-  await expect(page.locator('[download]')).toHaveCount(0);
-  await expect(page.getByRole('region', { name: 'ملفات دراسة الحالة' })).toContainText('غير متاح');
-  await page.getByRole('link', { name: 'تصميم الجداول و ERD', exact: true }).click();
+  const caseFiles = page.getByRole('region', { name: 'ملفات دراسة الحالة' });
+  await expect(caseFiles.locator('[download]')).toHaveCount(0);
+  await expect(caseFiles).toContainText('غير متاح');
+  const erdLesson = page.getByRole('link', { name: 'الدرس من البداية: تصميم الجداول و ERD', exact: true });
+  await expect(erdLesson).toHaveAttribute('href', '/learn/relational-erd-design');
+  await erdLesson.click();
   await expect(page).toHaveURL('/learn/relational-erd-design');
   await expect(page.locator('h1')).toContainText('ERD');
 });
@@ -108,7 +124,7 @@ test('BorrowHub scenario lab compares rule boundaries and leaves no saved grade'
   const labHeading = lab.getByRole('heading', { level: 2 });
   await expect(labHeading).toBeFocused();
   await expect(labHeading).toBeInViewport();
-  await expect(lab.getByRole('article')).toHaveCount(3);
+  await expect(lab.getByRole('article')).toHaveCount(ACCEPTANCE_SCENARIOS.length);
   const storageBefore = await page.evaluate(() => Object.fromEntries(Object.entries(localStorage)
     .filter(([key]) => /quiz|assessment/i.test(key))));
   for (const card of await lab.getByRole('article').all()) {
@@ -125,7 +141,7 @@ test('BorrowHub scenario lab compares rule boundaries and leaves no saved grade'
   await review.focus();
   await review.press('Enter');
   await expect(duration.locator('[aria-live=polite]')).toContainText('هنا في شرط لازم تراجعه.');
-  await expect(duration).toContainText('القاعدة 4:');
+  await expect(duration.getByRole('link', { name: 'القاعدة 4', exact: true })).toHaveAttribute('href', '#borrowhub-rule-4');
   await expect(duration).toContainText('يصل طلب 10 أيام إلى المراجعة؛ ولا يُرسل طلب 11 يومًا');
   await duration.getByRole('radio', { name: /طلب 10 أيام يمرّ إلى المراجعة/ }).check();
   await expect(duration.getByRole('heading', { name: 'من القاعدة إلى اختبار قبول' })).toHaveCount(0);
@@ -140,8 +156,8 @@ test('BorrowHub scenario lab compares rule boundaries and leaves no saved grade'
   const damaged = lab.getByRole('article').filter({ has: page.getByRole('heading', { name: 'إرجاع وحدة تالفة' }) });
   await damaged.getByRole('radio', { name: /تبقى 3، ويسجل المسؤول/ }).check();
   await damaged.getByRole('button', { name: 'راجع اختياري' }).click();
-  await expect(damaged).toContainText('القاعدة 7:');
-  await expect(damaged).toContainText('القاعدة 8:');
+  await expect(damaged.getByRole('link', { name: 'القاعدة 7', exact: true })).toHaveAttribute('href', '#borrowhub-rule-7');
+  await expect(damaged.getByRole('link', { name: 'القاعدة 8', exact: true })).toHaveAttribute('href', '#borrowhub-rule-8');
   await expect(damaged).toContainText('تبقى الكمية المتاحة ثلاث وحدات');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
@@ -172,8 +188,8 @@ test('FAQ groups blockers and opens shared questions at the answer on mobile', a
   await page.goto('/faq');
   const chooser = page.getByRole('navigation', { name: 'اختَر المرحلة اللي أنت فيها' });
   await expect(chooser.getByRole('link')).toHaveCount(4);
-  await expect(page.locator('details')).toHaveCount(19);
-  await expect(page.locator('details[open]')).toHaveCount(0);
+  await expect(page.locator(faqQuestion)).toHaveCount(FAQ_QUESTION_COUNT);
+  await expect(page.locator(`${faqQuestion}[open]`)).toHaveCount(0);
 
   const stage = chooser.getByRole('link', { name: /الفحص والمتابعة/ });
   await stage.focus();
@@ -225,18 +241,53 @@ test('the diagram source FAQ opens the answer and links to the exact downloadabl
 });
 
 test('the archive FAQ separates materials for a peer from browser records', async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 800 });
-  await page.goto('/faq#faq-question-course-archive');
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/faq');
+  const search = page.getByRole('searchbox', { name: 'ابحث في الأسئلة الشائعة' });
+  const query = 'حزمة بدون سجلاتي';
+  await search.fill(query);
+  await search.press('Enter');
   const summary = page.locator('#faq-question-course-archive');
   await expect(summary).toBeFocused();
   const detail = summary.locator('..');
+  await expect(detail).not.toHaveAttribute('open', '');
+  await summary.press('Enter');
   await expect(detail).toHaveAttribute('open', '');
   await expect(detail).toContainText('ولا واحدة منهما تسترجع تقدّمك على جهاز ثاني');
-  await detail.getByRole('link', { name: 'افتح خيارات تنزيل الحزم' }).press('Enter');
-  await expect(page).toHaveURL('/dashboard');
+  const downloadEvents: string[] = [];
+  page.on('download', event => downloadEvents.push(event.suggestedFilename()));
+  const link = detail.getByRole('link', { name: 'انتقل لخيار مواد المسار فقط' });
+  await link.press('Enter');
+  await expect(page).toHaveURL('/dashboard#course-materials-download');
+  await expect(page.getByRole('heading', { name: 'مواد للمشاركة', exact: true })).toBeFocused();
   await expect(page.getByRole('button', { name: 'تنزيل مواد المسار فقط', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'تنزيل الحزمة مع سجلاتي', exact: true })).toBeVisible();
-  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  expect(downloadEvents).toEqual([]);
+  await page.goBack();
+  await expect(search).toHaveValue(query);
+  await expect(link).toBeFocused();
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('the archive FAQ can reach the individual template fallback without JavaScript', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/faq#faq-question-course-archive');
+    const summary = page.locator('#faq-question-course-archive');
+    await expect(summary).toBeFocused();
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    await summary.locator('..').getByRole('link', { name: 'انتقل لخيار مواد المسار فقط' }).press('Enter');
+    await expect(page).toHaveURL('/dashboard#course-materials-download');
+    await expect(page.getByRole('heading', { name: 'مواد للمشاركة', exact: true })).toBeFocused();
+    await expect(page.getByRole('button', { name: 'تنزيل مواد المسار فقط', exact: true })).toBeDisabled();
+    await page.getByRole('link', { name: 'افتح فهرس القوالب المنفردة', exact: true }).press('Enter');
+    await expect(page).toHaveURL('/templates#production-worksheets');
+    await expect(page.locator('#production-worksheets')).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
 });
 
 test('saved lessons link to the exact troubleshooting answer and back at mobile width', async ({ page }) => {
@@ -250,7 +301,7 @@ test('saved lessons link to the exact troubleshooting answer and back at mobile 
   await expect(question).toBeFocused();
   const answer = question.locator('..');
   await expect(answer).toHaveAttribute('open', '');
-  await expect(answer).toContainText('أعد تحميله وأنت متصل');
+  await expect(answer).toContainText('أعد تحميل صفحة الدرس وأنت متصل');
   await expect(answer).toContainText('احذف فقط النسخ القديمة');
   await expect(answer).toContainText('ما في داعي تمسح كل بيانات المتصفح');
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
@@ -294,11 +345,15 @@ for (const width of [390, 768, 1024, 1366, 1440]) {
     const diagram = page.getByRole('region', { name: 'مسار الطالب الأساسي' });
     await diagram.getByRole('button', { name: 'عرض مخطط الاستعارة' }).click();
     await expect(diagram.locator('svg')).toBeVisible();
-    const copyBtn = page.getByRole('button', { name: 'نسخ برومبت مراجعة BorrowHub' });
+    const review = page.getByRole('region', { name: 'برومبت مراجعة الحالة', exact: true });
+    const copyBtn = review.getByRole('button', { name: 'نسخ برومبت مراجعة BorrowHub' });
     await copyBtn.focus();
     await expect(copyBtn).toBeFocused();
-    await copyBtn.click();
-    await expect(page.getByRole('status')).toContainText('تم النسخ');
+    await copyBtn.press('Enter');
+    await expect(review.getByRole('status')).toHaveText('تم النسخ إلى الحافظة.');
+    const source = await review.locator('pre').textContent();
+    expect(source).toBeTruthy();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(source);
 
     // 3. FAQ at width
     await page.goto('/faq');
@@ -363,7 +418,7 @@ test('the glossary anchors cover lesson tooltips and open the requested definiti
   const search = page.getByRole('searchbox', { name: 'ابحث في المصطلحات' });
   await search.fill('واجهة برمجة التطبيقات');
   await expect(api).toBeVisible();
-  await expect(page.getByRole('status')).toHaveText('تعريف إضافي واحد');
+  await expect(page.getByRole('status', { name: 'نتائج بحث القاموس' })).toHaveText('تعريف إضافي واحد');
 });
 
 test('added technical definitions find Arabic aliases and open the exact examples', async ({ page }) => {
@@ -380,7 +435,7 @@ test('added technical definitions find Arabic aliases and open the exact example
     await expect(definitions.locator(term)).toBeVisible();
     await expect(definitions.getByRole('complementary')).toHaveCount(1);
     await expect(definitions.getByRole('link')).toHaveAttribute('href', target);
-    await expect(page.getByRole('status')).toHaveText('تعريف إضافي واحد');
+    await expect(page.getByRole('status', { name: 'نتائج بحث القاموس' })).toHaveText('تعريف إضافي واحد');
   }
   const exampleLink = definitions.getByRole('link', { name: 'شوف مثال الرد بدون JSON' });
   await exampleLink.focus();
@@ -566,6 +621,43 @@ test('Hydration and Staging glossary aliases open the precise lesson examples by
 });
 
 
+test('reader focus returns to the picker when a second tab clears its reading place', async ({ page, context }) => {
+  const route = '/learn/project-idea-mvp';
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(route);
+  const other = await context.newPage();
+  try {
+    await other.goto(route);
+    const picker = other.getByRole('region', { name: 'موضع الرجوع في هذا الدرس' });
+    await picker.locator('summary').press('Enter');
+    const here = page.getByRole('region', { name: 'موضع الرجوع في هذا الدرس' });
+    const summary = here.locator('summary');
+    await summary.press('Enter');
+    const resume = here.getByRole('link', { name: 'تابع من: قائمة التحقق' });
+    const clear = here.getByRole('button', { name: 'امسح الموضع' });
+    for (const target of [resume, clear]) {
+      await picker.getByRole('combobox').selectOption('reader-checklist');
+      await picker.getByRole('button', { name: 'احفظ الموضع' }).press('Enter');
+      await expect(target).toBeVisible();
+      await target.focus();
+      await expect(target).toBeFocused();
+      await picker.getByRole('button', { name: 'امسح الموضع' }).press('Enter');
+      await expect(resume).toHaveCount(0);
+      await expect(summary).toBeFocused();
+    }
+    await here.getByRole('combobox').selectOption('reader-explanation');
+    const input = here.getByRole('combobox');
+    await input.focus();
+    await picker.getByRole('combobox').selectOption('reader-checklist');
+    await picker.getByRole('button', { name: 'احفظ الموضع' }).press('Enter');
+    await expect(resume).toBeVisible();
+    await expect(input).toBeFocused();
+    await expect(input).toHaveValue('reader-explanation');
+  } finally {
+    await other.close();
+  }
+});
+
 test('the reading place help distinguishes it from downloading the lesson and returns to the picker', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto('/learn/project-idea-mvp');
@@ -594,7 +686,7 @@ test('FAQ search finds colloquial and technical questions, hides no-result group
   const finder = page.getByRole('search', { name: 'الأسئلة الشائعة' });
   const field = finder.getByRole('searchbox');
   await field.fill('كيف أرجع للمثال؟');
-  await expect(finder.getByRole('status')).toHaveText('1 من 19 سؤالًا');
+  await expect(finder.getByRole('status')).toHaveText(`1 من ${FAQ_QUESTION_COUNT} سؤالًا`);
   await expect(page.locator('#faq-question-reading-place')).toBeVisible();
   await expect(page.locator('#faq-question-grill-me')).toBeHidden();
   await page.locator('#faq-question-reading-place').press('Enter');
@@ -605,11 +697,11 @@ test('FAQ search finds colloquial and technical questions, hides no-result group
   await field.fill('zzxq غير موجود');
   await expect(finder.getByRole('status')).toHaveText('ما لقينا سؤال مطابق.');
   await expect(page.getByRole('link', { name: 'ابحث في القاموس', exact: true })).toBeVisible();
-  await expect(page.locator('details:visible')).toHaveCount(0);
+  await expect(page.locator(`${faqQuestion}:visible`)).toHaveCount(0);
   await field.press('Escape');
   await expect(field).toBeFocused();
   await expect(field).toHaveValue('');
-  await expect(page.locator('details:visible')).toHaveCount(19);
+  await expect(page.locator(`${faqQuestion}:visible`)).toHaveCount(FAQ_QUESTION_COUNT);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
 });
 
@@ -640,13 +732,14 @@ test('FAQ questions and category navigation still work without JavaScript', asyn
   try {
     const page = await context.newPage();
     await page.goto('/faq');
-    await expect(page.locator('details:visible')).toHaveCount(19);
+    await expect(page.locator(`${faqQuestion}:visible`)).toHaveCount(FAQ_QUESTION_COUNT);
     await expect(page.getByRole('searchbox')).toHaveCount(0);
     await page.getByRole('navigation', { name: 'اختَر المرحلة اللي أنت فيها' }).getByRole('link', { name: /الفحص والمتابعة/ }).press('Enter');
     const summary = page.locator('#faq-question-reading-place');
     await summary.press('Enter');
     await expect(summary.locator('..')).toHaveAttribute('open', '');
     await expect(summary.locator('..').getByRole('link', { name: /افتح فهرس درس/ })).toHaveAttribute('href', '/learn/project-idea-mvp#reader-contents');
+    await expect(summary.locator('..').getByRole('button', { name: 'ارجع للبحث', exact: true })).toHaveCount(0);
   } finally {
     await context.close();
   }
@@ -695,7 +788,7 @@ test('FAQ copy failures keep an exact selectable address and never report succes
   await card.getByRole('button', { name: 'نسخ رابط السؤال' }).press('Enter');
   await expect(card.getByRole('status')).toContainText('تعذّر النسخ التلقائي');
   await expect(card.getByRole('status')).not.toHaveText('تم نسخ رابط السؤال.');
-  await card.getByRole('button', { name: 'تحديد الرابط' }).press('Enter');
+  await card.getByRole('button', { name: 'تحديد رابط السؤال' }).press('Enter');
   const manual = card.getByRole('textbox', { name: 'رابط السؤال للنسخ اليدوي' });
   await expect(manual).toBeFocused();
   expect(await manual.evaluate((el: HTMLInputElement) => el.value.slice(el.selectionStart!, el.selectionEnd!)))
@@ -749,4 +842,233 @@ test('FAQ Back reopens the exact answer and restores its search and link focus',
   await page.reload();
   await expect(search).toHaveValue('');
   await expect(answer).not.toHaveAttribute('open', '');
+});
+
+test('diagram worked examples are keyboard destinations on a narrow screen without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/diagrams');
+    const index = page.getByRole('navigation', { name: 'أمثلة اختيار المخطط' });
+    const links = index.getByRole('link');
+    await expect(links).toHaveCount(11);
+    await expect(index.getByRole('link', { name: 'خطأ تحميل الشاشة ولا تغيير حالة الطلب؟' })).toHaveAttribute('href', '#diagram-guide-screen-or-record');
+    for (const link of await links.all()) {
+      const hash = (await link.getAttribute('href'))!;
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      await expect(page).toHaveURL('/diagrams' + hash);
+      const destination = page.locator(hash);
+      await expect(destination).toBeFocused();
+      if (hash.endsWith('undocumented-clock')) {
+        await destination.press('Enter');
+        const panel = destination.locator('..');
+        const back = panel.getByRole('link', { name: 'ارجع لنفس المثال في فهرس المخططات' });
+        await expect(back).toBeVisible();
+        await expect(back).toHaveAccessibleDescription(await link.innerText());
+        await back.press('Enter');
+        await expect(panel).toHaveAttribute('open', '');
+      } else {
+        const back = destination.locator('..').getByRole('link', { name: 'ارجع لنفس المثال في فهرس المخططات' }).last();
+        await expect(back).toHaveAccessibleDescription(await link.innerText());
+        await back.press('Enter');
+      }
+      await expect(page).toHaveURL('/diagrams#diagram-index-entry-' + hash.slice(1));
+      await expect(link).toBeFocused();
+      await expect(link).toBeInViewport();
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test('Tab and Shift+Tab leave a term definition at its original reading position', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 780 });
+  await page.goto('/');
+  const card = page.locator('.home-lesson-card');
+  const term = card.getByRole('button', { name: 'MVP', exact: true }).first();
+  const dialog = page.getByRole('dialog', { name: /MVP/ });
+  await term.focus();
+  await term.press('Tab');
+  await page.evaluate(() => document.activeElement?.setAttribute('data-next-after-term', ''));
+  await term.focus();
+  await term.press('Shift+Tab');
+  await page.evaluate(() => document.activeElement?.setAttribute('data-previous-before-term', ''));
+
+  // Keyboard focus can return without scrolling, e.g. while restoring the
+  // previous inline position. The next activation must bring the term into view.
+  await page.evaluate(() => window.scrollTo({ top: 1600, behavior: 'instant' }));
+  await term.evaluate(element => (element as HTMLElement).focus({ preventScroll: true }));
+  await expect(term).not.toBeInViewport();
+  await page.keyboard.press('Enter');
+  await expect(term).toBeInViewport();
+  await expect(dialog).toBeFocused();
+  await page.keyboard.press('Tab');
+  const close = dialog.getByRole('button', { name: 'إغلاق التلميح' });
+  await expect(close).toBeFocused();
+  await page.keyboard.press('Tab');
+  const glossary = dialog.getByRole('link', { name: 'القاموس الكامل' });
+  await expect(glossary).toBeFocused();
+  for (const control of [close, glossary]) {
+    const bounds = await control.boundingBox();
+    expect(bounds?.width).toBeGreaterThanOrEqual(44);
+    expect(bounds?.height).toBeGreaterThanOrEqual(44);
+  }
+  await page.keyboard.press('Tab');
+  await expect(page.locator('[data-next-after-term]')).toBeFocused();
+  await expect(dialog).toHaveCount(0);
+
+  await term.press('Enter');
+  await expect(dialog).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(close).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.locator('[data-previous-before-term]')).toBeFocused();
+  await expect(dialog).toHaveCount(0);
+  await expect(term).toHaveAttribute('aria-expanded', 'false');
+
+  await term.press('Enter');
+  await expect(dialog).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.locator('[data-previous-before-term]')).toBeFocused();
+  await expect(dialog).toHaveCount(0);
+});
+
+test('catalog technical terms open their exact glossary definitions without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 780 } });
+  try {
+    const page = await context.newPage();
+    for (const [term, slug] of [['MVP', 'mvp'], ['PRD', 'prd']]) {
+      await page.goto('/');
+      const link = page.getByRole('main').getByRole('link', { name: term, exact: true }).first();
+      await expect(link).toHaveAttribute('href', `/glossary#${slug}`);
+      await expect(link).not.toHaveAttribute('aria-haspopup');
+      await link.focus();
+      await link.press('Enter');
+      await expect(page).toHaveURL(`/glossary#${slug}`);
+      const heading = page.locator(`#${slug}`);
+      await expect(heading).toHaveText(term);
+      await expect(heading).toBeInViewport();
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    }
+  } finally {
+    await context.close();
+  }
+});
+
+test('the offline preparation answer distinguishes diagram source and external tools', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/faq#faq-question-offline-preflight');
+    const question = page.locator('#faq-question-offline-preflight');
+    const panel = question.locator('..');
+    if (await panel.getAttribute('open') === null) await question.press('Enter');
+    await expect(panel).toContainText('افتح تبويب المصدر وتأكد إن النص ظاهر وقابل للتحديد');
+    await expect(panel).toContainText('الفيديو والمحرّر الخارجيان يحتاجان اتصالًا');
+    await expect(panel).toContainText('من نفس ملف المتصفح افتح صفحة المحفوظات من جديد');
+    await expect(panel).toContainText('مفضلة الدورة مش إشارة مرجعية بالمتصفح ولا بتحفظ نسخة بدون نت');
+    await expect(panel).toContainText('إذا قائمة المحفوظات ما فتحت، جرّب عنوان الدرس المحفوظ مباشرةً من نفس ملف المتصفح');
+    const back = panel.getByRole('link', { name: 'ارجع لقائمة الدروس المحفوظة', exact: true });
+    expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await back.press('Enter');
+    await expect(page).toHaveURL('/saved');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the lesson contents reaches its own definitions and back while disconnected (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      const contents = page.getByRole('navigation', { name: 'داخل الموضوع' });
+      const jump = contents.getByRole('link', { name: 'مصطلحات هذا الدرس', exact: true });
+      await page.goto('/learn/nextjs-app-router');
+      await expect(jump).toHaveCount(0);
+      const route = '/learn/relational-erd-design';
+      await page.goto(route);
+      await context.setOffline(true);
+      const terms = page.getByRole('region', { name: 'مصطلحات هذا الدرس' });
+      const back = terms.getByRole('link', { name: 'الرجوع إلى فهرس الدرس', exact: true });
+      for (const link of [jump, back]) expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await jump.press('Enter');
+      await expect(page).toHaveURL(route + '#reader-glossary-title');
+      await expect(terms.getByRole('heading')).toBeFocused();
+      await expect(terms.getByRole('heading')).toBeInViewport();
+      await expect(terms.locator('dd').first()).not.toBeEmpty();
+      const erd = terms.getByRole('link', { name: 'ERD في القاموس', exact: true });
+      await expect(erd).toHaveAttribute('href', '/glossary#erd');
+      await expect(erd).toHaveAccessibleDescription(/رابط «في القاموس» يفتح صفحة ثانية ويحتاج اتصالًا/);
+      await back.press('Enter');
+      await expect(page).toHaveURL(route + '#reader-contents');
+      await expect(contents).toBeFocused();
+      expect(await page.evaluate(() => localStorage.getItem('ai-agents-reader-place-v1:relational-erd-design'))).toBeNull();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+test('a term definition closes when scrolling leaves its trigger offscreen without undoing the scroll', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 780 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const term = page.locator('.home-lesson-card').getByRole('button', { name: 'MVP', exact: true }).first();
+  const dialog = page.getByRole('dialog', { name: /MVP/ });
+  await term.scrollIntoViewIfNeeded();
+  await term.press('Enter');
+  await expect(dialog).toBeFocused();
+  await expect(term).toHaveAttribute('aria-expanded', 'true');
+  const before = await page.evaluate(() => window.scrollY);
+  await page.mouse.move(319, 590);
+  await page.mouse.wheel(0, 1300);
+  await expect.poll(() => term.evaluate(element => element.getBoundingClientRect().bottom)).toBeLessThanOrEqual(0);
+  await expect(dialog).toHaveCount(0);
+  await expect(term).toBeFocused();
+  await expect(term).toHaveAttribute('aria-expanded', 'false');
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(before + 500);
+
+  await term.scrollIntoViewIfNeeded();
+  await term.press('Enter');
+  await expect(dialog).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(term).toBeFocused();
+});
+
+test('held Enter after dismissing a term definition does not reopen it', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 780 });
+  await page.goto('/');
+  const term = page.locator('.home-lesson-card').getByRole('button', { name: 'MVP', exact: true }).first();
+  const dialog = page.getByRole('dialog', { name: /MVP/ });
+  await expect(term).toHaveAttribute('aria-expanded', 'false');
+  await term.press('Enter');
+  await expect(dialog).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(dialog.getByRole('button', { name: 'إغلاق التلميح' })).toBeFocused();
+  await page.keyboard.down('Enter');
+  try {
+    await expect(dialog).toHaveCount(0);
+    await expect(term).toBeFocused();
+    await page.keyboard.down('Enter');
+    await page.keyboard.down('Enter');
+    await expect(term).toHaveAttribute('aria-expanded', 'false');
+    await expect(term).toBeFocused();
+    await expect(dialog).toHaveCount(0);
+  } finally {
+    await page.keyboard.up('Enter');
+  }
+  await page.keyboard.press('Enter');
+  await expect(dialog).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(term).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(dialog).toBeFocused();
+  await expect(page).toHaveURL('/');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });

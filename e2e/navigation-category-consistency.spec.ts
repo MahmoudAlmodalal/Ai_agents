@@ -173,8 +173,8 @@ test.describe('Navigation and Category Consistency (#29/#30/#31)', () => {
     await expect(footer).toContainText('منتجات Full-Stack قابلة للإنتاج والتسليم');
     await expect(footer).not.toContainText('وبناء واجهات احترافية قابلة للإنتاج');
 
-    const learningPathLink = footer.getByRole('link', { name: 'مسار مواضيع التعلم' });
-    await expect(learningPathLink).toHaveAttribute('href', '/learn/project-idea-mvp');
+    const learningPathLink = footer.getByRole('link', { name: 'فهرس مواضيع التعلم (٥٨ موضوعًا)' });
+    await expect(learningPathLink).toHaveAttribute('href', '/learn#learn-stage-index');
   });
 
   test('Searching body-only term displays matching cards and aligns category filter chip counts', async ({ page }) => {
@@ -217,8 +217,8 @@ test.describe('Navigation and Category Consistency (#29/#30/#31)', () => {
     await secondBookmarkBtn.click();
 
     // Activate favorites filter via dedicated chip
-    const favoritesChip = page.getByRole('button', { name: /^المفضلة\s*2/ });
-    await expect(favoritesChip).toBeVisible();
+    const favoritesChip = page.getByRole('button', { name: 'المفضلة', exact: true });
+    await expect(favoritesChip).toHaveAccessibleDescription('عدد المفضلة: 2');
     await favoritesChip.click();
 
     // Assert only 2 cards are shown and category chips derive from favorite candidates
@@ -277,6 +277,21 @@ test('native sections below the header can be opened when scripting is disabled'
     const tools = destinations.getByRole('link', { name: 'الأدوات والتثبيت', exact: true });
     await expect(tools).toBeVisible();
     expect((await tools.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    const reading = destinations.getByRole('list', { name: 'مسار الدورة', exact: true });
+    const references = destinations.getByRole('list', { name: 'الورش والمراجع', exact: true });
+    await expect(reading.getByRole('link', { name: 'خارطة تنفيذ المشروع', exact: true })).toHaveAttribute('href', '/start#project-path');
+    for (const [name, href] of [
+      ['ورشة BorrowHub', '/borrowhub'],
+      ['المحتوى المحفوظ', '/saved'],
+      ['لوحة التقدم', '/dashboard'],
+      ['مؤشر الموديلات', '/models'],
+      ['المتطلبات', '/learn/discovery-grill-me'],
+    ]) {
+      const link = references.getByRole('link', { name, exact: true });
+      await expect(link).toHaveAttribute('href', href);
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
+    await expect(destinations.locator('a[aria-current="page"]')).toHaveAttribute('href', '/');
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
     await tools.press('Enter');
     await expect(page).toHaveURL('/tools');
@@ -308,4 +323,77 @@ test('model and template navigation labels match what the student can actually d
   await expect(drawer.getByRole('link', { name: /الملفات والقوالب/ })).toContainText('مراجع ومسودات');
   await expect(drawer).not.toContainText('الأفضل الآن');
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+});
+
+test('narrowing an open desktop navigation menu closes it and focuses the mobile opener', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+  const desktop = page.getByRole('button', { name: 'عرض المزيد من أقسام Ai_agents', exact: true });
+  await expect(desktop).toBeEnabled();
+  await desktop.press('Enter');
+  const menu = page.locator('#desktop-more-navigation');
+  await expect(menu).toBeVisible();
+  const models = menu.getByRole('link', { name: /مؤشر الموديلات/ });
+  await models.focus();
+  await expect(models).toBeFocused();
+  await page.setViewportSize({ width: 320, height: 800 });
+  const phone = page.getByRole('button', { name: 'فتح قائمة التنقل الرئيسية', exact: true });
+  await expect(phone).toBeFocused();
+  await expect(phone).toHaveAttribute('aria-expanded', 'false');
+  await expect(menu).toBeHidden();
+  await expect(page).toHaveURL('/');
+  await expect(page.locator('#main-content')).not.toHaveAttribute('inert');
+  await phone.press('Enter');
+  const drawer = page.getByRole('dialog', { name: 'قائمة التنقل الجانبية' });
+  await expect(drawer.getByRole('button', { name: 'إغلاق القائمة' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(phone).toBeFocused();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(desktop).toHaveAttribute('aria-expanded', 'false');
+  await expect(menu).toBeHidden();
+});
+
+for (const width of [320, 1280]) {
+  test(`course navigation marks the most specific location once at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    for (const [path, current, kind] of [
+      ['/learn/production/18', '/learn/production', 'location'],
+      ['/learn/diagram-lab', '/learn/diagram-lab', 'page'],
+      ['/learn/react-components-state', '/learn', 'location'],
+      ['/start#project-path', '/start', 'page'],
+    ]) {
+      await page.goto(path);
+      const trigger = page.getByRole('button', { name: width === 320 ? 'فتح قائمة التنقل الرئيسية' : 'عرض المزيد من أقسام Ai_agents' });
+      await expect(trigger).toBeEnabled();
+      await trigger.press('Enter');
+      await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+      const menu = width === 320 ? page.locator('#mobile-nav-drawer') : page.getByRole('banner');
+      const active = menu.locator('a[aria-current]:visible');
+      await expect(active).toHaveCount(1);
+      await expect(active).toHaveAttribute('href', current);
+      await expect(active).toHaveAttribute('aria-current', kind);
+    }
+  });
+}
+
+test('the scriptless course navigation marks the production section for nested lessons', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/18');
+    await page.getByText('تصفّح الأقسام بدون JavaScript', { exact: true }).press('Enter');
+    const links = page.getByRole('navigation', { name: 'أقسام الموقع دون JavaScript' });
+    await expect(links.locator('a[aria-current]')).toHaveCount(1);
+    await expect(links.locator('a[aria-current="location"]')).toHaveAttribute('href', '/learn/production');
+    await expect(links.locator('a[href="/learn"]')).not.toHaveAttribute('aria-current', /./);
+    const discovery = links.getByRole('link', { name: 'المتطلبات', exact: true });
+    await discovery.press('Enter');
+    await expect(page).toHaveURL('/learn/discovery-grill-me');
+    await page.getByText('تصفّح الأقسام بدون JavaScript', { exact: true }).press('Enter');
+    await expect(links.locator('a[aria-current]')).toHaveCount(1);
+    await expect(discovery).toHaveAttribute('aria-current', 'page');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
 });

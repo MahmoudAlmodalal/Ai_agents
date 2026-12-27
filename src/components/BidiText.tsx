@@ -16,7 +16,7 @@ export function formatBidiString(text: string): string {
 }
 
 const LATIN_PHRASE_REGEX =
-  /([A-Za-z0-9#+]+(?:[-/.][A-Za-z0-9#+]+)*(?:\s+[A-Za-z0-9#+]+(?:[-/.][A-Za-z0-9#+]+)*)*)/g;
+  /([A-Za-z0-9_#+]+(?:[-/.][A-Za-z0-9_#+]+)*(?:\s+[A-Za-z0-9_#+]+(?:[-/.][A-Za-z0-9_#+]+)*)*)/g;
 
 export interface BidiPart {
   type: 'ar' | 'en';

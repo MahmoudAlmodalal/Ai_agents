@@ -21,9 +21,18 @@ export function createLocalNavigationReturn<T>() {
   };
 }
 
-export function restoreResultFocus(link: HTMLAnchorElement, restoredFragment: HTMLElement | null = null) {
+export function restoreResultFocus(link: HTMLElement, restoredFragment: HTMLElement | null = null) {
   const active = document.activeElement;
   if (active !== document.body && active !== document.documentElement && active !== link && active !== restoredFragment && active?.id !== 'main-content') return;
   link.focus({ preventScroll: true });
   link.scrollIntoView({ behavior: 'instant', block: 'center' });
+}
+
+// Read the native disclosure state at navigation time rather than guessing
+// from the search mode, which the learner may have manually overridden.
+export function expandedResultKeys(list: HTMLElement | null, attribute: string): string[] {
+  return Array.from(list?.querySelectorAll<HTMLAnchorElement>('a[' + attribute + ']') ?? []).flatMap(link => {
+    const key = link.getAttribute(attribute);
+    return key && link.closest('li')?.querySelector<HTMLDetailsElement>('details')?.open ? [key] : [];
+  });
 }

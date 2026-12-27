@@ -14,6 +14,7 @@
   padding: clamp(1rem, 4vw, 3rem);
   color: var(--ink);
 }
+@media screen {
 :global(html[data-theme='dark']) .shell {
   --paper: #1b2420;
   --ink: #edf2ee;
@@ -26,9 +27,10 @@
   --button: #b8d7c2;
   --button-ink: #17251d;
 }
+}
 .shell a:focus-visible { outline: 2px solid var(--blue); outline-offset: 4px; }
 .breadcrumb { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin-block-end: 1rem; font-size: .875rem; color: var(--muted); }
-.breadcrumb a { display: inline-flex; min-height: 2.75rem; align-items: center; text-decoration: underline; text-underline-offset: .2em; }
+.breadcrumb a { display: inline-flex; min-height: 44px; min-width: 44px; align-items: center; border-radius: .3rem; text-decoration: underline; text-underline-offset: .2em; }
 .hero, .lessonHero {
   border: 1px solid var(--line);
   background: var(--paper);
@@ -76,6 +78,8 @@
 .sectionHead > p:last-child { color: var(--muted); margin-block-start: .45rem; max-width: 55rem; line-height: 1.8; }
 .lessonList { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .85rem; }
 .lessonCard { height: 100%; display: flex; flex-direction: column; gap: .65rem; border: 1px solid var(--line); border-radius: 1.15rem; padding: 1.05rem; background: var(--paper); scroll-margin-block-start: 6rem; }
+.lessonEntry { display: flex; min-width: 0; flex-direction: column; gap: .45rem; }
+.lessonEntry .lessonCard { height: auto; flex: 1; }
 .lessonCard:hover { border-color: var(--accent); }
 .cardTop, .cardBottom { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .55rem; color: var(--muted); font-size: .78rem; }
 .cardTop svg { color: var(--accent); }
@@ -288,13 +292,15 @@
 .cardArtifact + .cardBottom { margin-block-start: 0; }
 .evidence .artifactSummary { color: var(--ink); margin-block-end: .3rem; font-weight: 700; }
 
+.caseIndexTitle { margin-block-start: 1rem; color: var(--ink); font-size: 1.05rem; font-weight: 850; line-height: 1.6; }
 .lessonContents { display: flex; flex-wrap: wrap; gap: .35rem .75rem; align-items: center; margin-block-start: 1rem; padding: .7rem .85rem; border: 1px solid var(--line); border-radius: .8rem; background: var(--wash); }
-.lessonContents p { color: var(--muted); font-size: .82rem; font-weight: 800; }
+.lessonContents h2 { color: var(--muted); font-size: .82rem; font-weight: 800; }
 .lessonContents ul { display: flex; flex-wrap: wrap; gap: .35rem; min-width: 0; }
-.lessonContents a { display: inline-flex; align-items: center; min-height: 2.75rem; padding-inline: .65rem; border: 1px solid var(--line); border-radius: .55rem; color: var(--accent); background: var(--paper); font-weight: 800; font-size: .85rem; }
+.lessonContents a { display: inline-flex; align-items: center; min-height: 44px; padding-inline: .65rem; border: 1px solid var(--line); border-radius: .55rem; color: var(--accent); background: var(--paper); font-weight: 800; font-size: .85rem; }
 .lessonContents a:hover { text-decoration: underline; text-underline-offset: .2em; }
 .jumpTarget { scroll-margin-block-start: 6rem; }
 .jumpTarget:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+.lessonContents .jumpTarget { scroll-margin-block-start: 8rem; }
 
 .noAiDecision { margin-block-start: .85rem; padding: .8rem; border: 1px solid var(--line); border-radius: .65rem; background: var(--soft); }
 .noAiDecision strong { color: var(--ink); font-weight: 850; }
@@ -302,5 +308,83 @@
 
 .evidenceSheetLabel { display: block; margin-block-start: .7rem; font-weight: 800; font-size: .88rem; }
 .evidenceSheetText { width: 100%; min-width: 0; margin-block-start: .25rem; padding: .65rem; border-radius: .55rem; border: 1px solid var(--line); background: var(--paper); color: var(--ink); line-height: 1.7; font-size: .88rem; resize: vertical; }
+.worksheetReading { min-width: 0; margin-block: .5rem; padding-inline: .65rem; border: 1px solid var(--line); border-radius: .55rem; background: var(--paper); }
+.worksheetReading summary { min-height: 44px; cursor: pointer; padding-block: .6rem; color: var(--accent); font-weight: 800; line-height: 1.55; }
+.worksheetReading summary:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.worksheetReading p { font-size: .84rem; color: var(--muted); line-height: 1.7; }
+.worksheetReadingText { margin-block: .65rem; max-width: 100%; padding: .65rem; border-radius: .45rem; background: var(--soft); color: var(--ink); font-family: inherit; font-size: .88rem; line-height: 1.85; white-space: pre-wrap; overflow-wrap: anywhere; unicode-bidi: plaintext; overflow: visible; }
+.worksheetReading > a { margin-block-end: .65rem; }
 .evidenceSheetActions { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem .7rem; margin-block: .55rem .8rem; color: var(--muted); font-size: .86rem; }
+.worksheetDownload { min-width: 0; max-width: 100%; text-align: start; }
+.worksheetDownloadIcon { flex: none; }
+.worksheetDownloadLabel { min-width: 0; }
+.worksheetFilename { display: block; color: var(--muted); font-family: monospace; font-size: .8rem; text-align: start; overflow-wrap: anywhere; }
 .workedTrace :is(summary, textarea, button):focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+
+/* Keep the overview readable when a narrow display has larger root text.
+   Cap nested gutters by available space, not by the font size alone. */
+.overview { overflow-wrap: anywhere; }
+.overview :is(.primary, .secondary) { min-width: 0; max-width: 100%; flex-wrap: wrap; }
+.overview .boardBar { flex-wrap: wrap; }
+.overview .arc a { grid-template-columns: 1.1rem minmax(0, 1fr) auto; }
+.overview .traceTakeaways { grid-template-columns: minmax(0, 1fr); }
+.overview .traceTakeaways > * { min-width: 0; }
+@media (max-width: 34rem) {
+  .overview { padding-inline: min(1rem, 5vw); }
+  .overview :is(.hero, .agenda, .workedTrace) { padding-inline: min(1.25rem, 6%); }
+  .overview .board { padding-inline: min(.9rem, 6%); }
+  .overview .arc a { column-gap: min(.8rem, 6%); }
+  .overview .agenda ol { grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.5rem), 1fr)); }
+  .overview .agenda li { padding-inline-start: min(.7rem, 6%); }
+  .overview .workshopHelp { padding-inline: min(.85rem, 6%); }
+  .overview .traceTakeaways { padding-inline-start: min(.75rem, 6%); }
+  .overview .traceTakeaways .concepts > div { padding-inline: min(1.15rem, 10%); }
+  .overview :is(.primary, .secondary) { padding-inline: min(1rem, 8%); }
+  .overview .lessonContents { padding-inline: min(.85rem, 6%); }
+  .overview .lessonContents a { padding-inline: min(.65rem, 8%); }
+  .overview .worksheetReading { padding-inline: min(.65rem, 7%); }
+  .overview .worksheetReadingText { padding-inline: min(.65rem, 7%); }
+}
+
+/* The seven full lectures have deeper cards and intrinsic grids than the
+   overview. Preserve readable text and intentional code scrolling. */
+.lecture { overflow-wrap: anywhere; }
+.lecture :is(.primary, .secondary) { min-width: 0; max-width: 100%; flex-wrap: wrap; }
+.lecture :is(.traceTakeaways, .traceCases dl, .practiceChoices) { grid-template-columns: minmax(0, 1fr); }
+.lecture :is(.traceTakeaways, .traceCases, .concepts, .detailGrid) > * { min-width: 0; }
+.lecture :is(pre, fieldset, textarea, input) { min-width: 0; max-width: 100%; }
+.lecture .lessonContents li { min-width: 0; max-width: 100%; }
+.lecture .lessonContents a { max-width: 100%; flex-wrap: wrap; }
+@media (max-width: 34rem) {
+  .lecture { padding-inline: min(1rem, 5vw); }
+  .lecture :is(.lessonHero, .workedTrace, .panel, .example, .evidence) { padding-inline: min(1.25rem, 6%); }
+  .lecture .workshopHelp { padding-inline: min(.85rem, 6%); }
+  .lecture .traceTakeaways { padding-inline-start: min(.75rem, 6%); }
+  .lecture :is(.concepts > div, .traceCases > div, .practiceCard, .starterCards li, .noAiDecision) { padding-inline: min(1rem, 8%); }
+  .lecture :is(.primary, .secondary) { padding-inline: min(1rem, 8%); }
+  .lecture .lessonContents { padding-inline: min(.85rem, 6%); }
+  .lecture .lessonContents a { padding-inline: min(.65rem, 8%); }
+  .lecture .worksheetReading, .lecture .worksheetReadingText { padding-inline: min(.65rem, 7%); }
+  .lecture .practiceChoices label { padding-inline: min(.5rem, 6%); }
+  .lecture .panel :is(ol, ul), .lecture .workshopHelp ul { padding-inline-start: min(1.25rem, 10%); }
+}
+
+/* A learner may enlarge the text before entering their first project.
+   Keep the workshop steps and inputs within the available inline space. */
+.starterPage { overflow-wrap: anywhere; }
+.starterPage :is(.primary, .secondary) { min-width: 0; max-width: 100%; flex-wrap: wrap; }
+.starterPage :is(.promptSteps, .workshopProgress, .workshopNext > div, .context label, .starterCards li) { grid-template-columns: minmax(0, 1fr); }
+.starterPage :is(.promptSteps, .workshopProgress, .context, .starterCards, .concepts) > * { min-width: 0; }
+.starterPage :is(fieldset, input, textarea, pre, progress) { min-width: 0; max-width: 100%; }
+.starterPage .workshopHelp nav > * { min-width: 0; }
+.starterPage .workshopHelp nav span { overflow-wrap: anywhere; }
+.starterPage .workshopNext > div { max-width: 100%; }
+@media (max-width: 34rem) {
+  .starterPage { padding-inline: min(1rem, 5vw); }
+  .starterPage :is(.lessonHero, .starterExample, .workedTrace, .workshop) { padding-inline: min(1.25rem, 6%); }
+  .starterPage :is(.concepts > div, .starterCards li, .context, .workshopProgress, .workshopNext, .promptBody, .workshopHelp) { padding-inline: min(.85rem, 6%); }
+  .starterPage .promptStep summary { padding-inline: min(.85rem, 6%); }
+  .starterPage :is(.primary, .secondary) { padding-inline: min(1rem, 8%); }
+  .starterPage .workshopHelp ul { padding-inline-start: min(1.2rem, 10%); }
+  .starterPage .starterTakeaway { padding-inline-start: min(.75rem, 6%); }
+}

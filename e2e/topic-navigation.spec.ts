@@ -20,6 +20,7 @@ test.describe('Topic Navigation Journey', () => {
     await expect(navigation.getByRole('link', { name: /الموضوع السابق/ })).toHaveCount(0);
     const nextLink = navigation.getByRole('link', { name: /الموضوع التالي/ });
     await expect(nextLink).toHaveAttribute('href', '/learn/discovery-grill-me');
+    await expect(nextLink).toHaveAccessibleName(/الموضوع التالي رقم 02/);
     // Navigation remains available with every self-assessment box unchecked.
     await expect(page.getByRole('complementary').getByRole('checkbox').first()).not.toBeChecked();
     await nextLink.click();
@@ -36,14 +37,31 @@ test.describe('Topic Navigation Journey', () => {
       await page.goto('/learn/srs');
       const related = page.getByRole('navigation', { name: 'برومبتات مرتبطة بالدرس' });
       await expect(related).toHaveCount(0);
+      await expect(page.locator('section[aria-labelledby="reader-steps"]').getByRole('link', { name: /برومبت/ })).toHaveCount(0);
       await expect(page.getByRole('complementary').getByRole('link', { name: 'مكتبة البرومبتات' })).toHaveAttribute('href', '/prompts');
 
       await page.goto('/learn/prd-specification');
       await expect(related.getByRole('link')).toHaveCount(2);
       await expect(related.getByRole('link').first()).toHaveAttribute('href', '/prompts/prompt-02-generate-prd-after-grill-me');
       await expect(related.getByRole('link').last()).toHaveAttribute('href', '/prompts/prompt-03-prd-review');
+      await page.getByRole('link', { name: 'اختَر من برومبتات التطبيق' }).press('Enter');
+      await expect(page.locator('#reader-related-prompts')).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(related.getByRole('link').first()).toBeFocused();
+
+      await expect(related).toContainText('الشرح والأمثلة بيوضّحوا الفكرة');
+      await expect(related).toContainText('اختَر حسب المخرج اللي بدك تعمله');
+      const back = page.getByRole('link', { name: 'ارجع من البرومبتات لخطوات التطبيق', exact: true });
+      expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await back.press('Enter');
+      await expect(page).toHaveURL('/learn/prd-specification#reader-steps');
+      await expect(page.locator('#reader-steps')).toBeFocused();
+      await expect(page.locator('#reader-steps')).toBeInViewport();
 
       await page.goto('/learn/discovery-grill-me');
+      const shortcut = page.getByRole('link', { name: /افتح برومبت التطبيق: Grill Me/ });
+      expect((await shortcut.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await expect(shortcut).toHaveAttribute('href', '/prompts/prompt-01-grill-me-product-discovery');
       const link = related.getByRole('link', { name: 'Grill Me: استكشاف المنتج' });
       await expect(related).toContainText('يحتاج اتصالًا بالإنترنت');
       await expect(link).toHaveAttribute('href', '/prompts/prompt-01-grill-me-product-discovery');
@@ -52,8 +70,7 @@ test.describe('Topic Navigation Journey', () => {
       await expect(related).toBeHidden();
       await page.emulateMedia({ media: 'screen' });
 
-      await link.focus();
-      await link.press('Enter');
+      await shortcut.press('Enter');
       await expect(page).toHaveURL(/prompt-01-grill-me-product-discovery$/);
       await expect(page.getByRole('heading', { level: 1, name: 'Grill Me: استكشاف المنتج' })).toBeVisible();
     } finally {
@@ -64,9 +81,77 @@ test.describe('Topic Navigation Journey', () => {
   test('last available topic has a previous link and no invented next topic', async ({ page }) => {
     await page.goto('/learn/project-portfolio-entry');
     const navigation = page.getByRole('navigation', { name: 'التنقل بين المواضيع' });
-    await expect(navigation.getByRole('link', { name: /الموضوع السابق/ })).toHaveAttribute('href', '/learn/project-demo-day');
+    const previous = navigation.getByRole('link', { name: /الموضوع السابق/ });
+    await expect(previous).toHaveAttribute('href', '/learn/project-demo-day');
+    await expect(previous).toHaveAccessibleName(/الموضوع السابق رقم 57/);
     await expect(navigation.getByRole('link', { name: /الموضوع التالي/ })).toHaveCount(0);
     await expect(navigation).toContainText('آخر موضوع متاح');
+  });
+
+  for (const javaScriptEnabled of [true, false]) {
+    test(`the final topic connects to evidence and the separate lecture index (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+      const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 780 } });
+      try {
+        const page = await context.newPage();
+        const route = '/learn/project-portfolio-entry';
+        await page.goto(route);
+        const nav = page.getByRole('navigation', { name: 'التنقل بين المواضيع' });
+        await expect(nav).toContainText('58 من 58');
+        await expect(nav).toContainText('محاضرات الإنتاج إلها ترقيم منفصل');
+        await expect(nav.getByRole('link', { name: /الموضوع التالي/ })).toHaveCount(0);
+        const evidence = nav.getByRole('link', { name: 'قالب أدلة ملف الإنجاز' });
+        const lectures = nav.getByRole('link', { name: 'فهرس محاضرات الإنتاج' });
+        for (const link of [evidence, lectures]) expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+        await evidence.press('Enter');
+        await expect(page).toHaveURL('/learn/production#portfolio-evidence');
+        await expect(page.locator('#portfolio-evidence')).toBeFocused();
+        await expect(page.getByRole('heading', { name: 'اجمع أدلة مشروعك لملف الإنجاز' })).toBeVisible();
+        await page.goto(route);
+        await lectures.press('Enter');
+        await expect(page).toHaveURL('/learn/production#lectures');
+        await expect(page.locator('#lectures')).toBeFocused();
+        await expect(page.getByRole('heading', { name: 'سبع خطوات لتسليم منتج' })).toBeVisible();
+      } finally {
+        await context.close();
+      }
+    });
+  }
+
+  test('the last topic hides online-only continuation links while disconnected', async ({ page, context }) => {
+    await page.goto('/learn/project-portfolio-entry');
+    const nav = page.getByRole('navigation', { name: 'التنقل بين المواضيع' });
+    const template = nav.getByRole('link', { name: 'قالب أدلة ملف الإنجاز' });
+    await expect(template).toBeVisible();
+    await context.setOffline(true);
+    await expect(nav).toContainText('روابط قالب الأدلة ومحاضرات الإنتاج تحتاج اتصالًا بالإنترنت');
+    await expect(template).toHaveCount(0);
+    await expect(nav.getByRole('link', { name: 'عرض الدروس المحفوظة' })).toHaveAttribute('href', '/saved');
+    await context.setOffline(false);
+    await expect(template).toBeVisible();
+  });
+
+  test('the mobile reader distinguishes lesson order from progress and links to the catalog without scripts', async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/project-idea-mvp');
+      const navigation = page.getByRole('navigation', { name: 'التنقل بين المواضيع' });
+      await expect(navigation).toContainText('1 من 58');
+      await expect(navigation).toContainText('مش تقدّمك بالدورة');
+      const next = navigation.getByRole('link', { name: /الموضوع التالي/ });
+      expect((await next.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await next.press('Enter');
+      await expect(page).toHaveURL('/learn/discovery-grill-me');
+      await expect(navigation).toContainText('2 من 58');
+      const catalog = navigation.getByRole('link', { name: 'افتح فهرس مواضيع المسار' });
+      expect((await catalog.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await catalog.press('Enter');
+      await expect(page).toHaveURL('/learn');
+    } finally {
+      await context.close();
+    }
   });
 
   test('optional preview traps keyboard focus and restores its opener', async ({ page }) => {
@@ -79,13 +164,13 @@ test.describe('Topic Navigation Journey', () => {
     await expect(dialog.getByRole('region', { name: 'المخطط الهندسي التفاعلي' })).toHaveCount(0);
     await expect(dialog.getByRole('link', { name: 'قراءة الموضوع كاملاً', exact: true })).toHaveAttribute('href', '/learn/project-idea-mvp');
 
-    const firstButton = dialog.getByRole('button').first();
+    const firstControl = dialog.getByRole('link', { name: 'افتح الدرس الكامل للطباعة', exact: true });
     const lastButton = dialog.getByRole('button').last();
-    await firstButton.focus();
+    await firstControl.focus();
     await page.keyboard.press('Shift+Tab');
     await expect(lastButton).toBeFocused();
     await page.keyboard.press('Tab');
-    await expect(firstButton).toBeFocused();
+    await expect(firstControl).toBeFocused();
 
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
@@ -93,11 +178,19 @@ test.describe('Topic Navigation Journey', () => {
   });
 
   test('mobile preview uses only dialog controls and restores the exact keyboard opener', async ({ page }) => {
-    await page.setViewportSize({ width: 360, height: 800 });
+    await page.setViewportSize({ width: 320, height: 800 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
     const card = page.locator('article.topic-card').first();
     const opener = card.getByRole('button', { name: 'معاينة سريعة' });
+    const fullLesson = card.getByRole('link', { name: /قراءة الموضوع كاملاً/ });
+    const bookmark = card.getByRole('button', { name: 'حفظ في المفضلة' });
+    for (const control of [opener, fullLesson, bookmark]) {
+      const bounds = (await control.boundingBox())!;
+      expect.soft(bounds.height).toBeGreaterThanOrEqual(44);
+      expect.soft(bounds.width).toBeGreaterThanOrEqual(44);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     await expect(opener).toHaveAttribute('aria-haspopup', 'dialog');
     await opener.focus();
     await opener.press('Enter');
@@ -112,6 +205,11 @@ test.describe('Topic Navigation Journey', () => {
     await cdp.detach();
     await expect(dialog.getByRole('progressbar')).toHaveAccessibleName('نسبة التمرير داخل المعاينة');
     await expect.poll(() => dialog.evaluate((element) => getComputedStyle(element).transform)).toBe('none');
+    for (const control of [close, dialog.getByRole('link', { name: 'قراءة الموضوع كاملاً' }), dialog.getByRole('button', { name: /التالي/ })]) {
+      const bounds = (await control.boundingBox())!;
+      expect.soft(bounds.height).toBeGreaterThanOrEqual(44);
+      expect.soft(bounds.width).toBeGreaterThanOrEqual(44);
+    }
     await page.locator('#main-content input').first().evaluate((element: HTMLElement) => element.focus());
     await expect(close).toBeFocused();
 
@@ -123,6 +221,42 @@ test.describe('Topic Navigation Journey', () => {
     await expect(page.locator('#main-content')).not.toHaveAttribute('inert', '');
     await expect(opener).toBeFocused();
     await expect(page.getByRole('main')).toHaveCount(1);
+  });
+
+  test('a narrow preview scrolls from a named keyboard stop and starts the next lesson at the top', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    const opener = page.locator('article.topic-card').first().getByRole('button', { name: 'معاينة سريعة' });
+    await opener.press('Enter');
+    const dialog = page.getByRole('dialog');
+    const close = dialog.getByRole('button', { name: 'إغلاق', exact: true });
+    const content = dialog.getByRole('region', { name: 'محتوى معاينة الدرس', exact: true });
+    const progress = dialog.getByRole('progressbar');
+    await expect(close).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(content).toBeFocused();
+    await expect(content).toHaveCSS('outline-width', '2px');
+    await expect(content).toBeInViewport();
+    await expect(progress).toHaveAttribute('aria-valuenow', '0');
+
+    await page.keyboard.press('End');
+    await expect(progress).toHaveAttribute('aria-valuenow', '100');
+    await expect.poll(() => content.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+    await expect(content).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(close).toBeFocused();
+
+    const next = dialog.getByRole('button', { name: 'التالي في المسار' });
+    await next.press('Enter');
+    await expect(dialog).toHaveAccessibleName(/Grill Me/);
+    await expect(next).toBeFocused();
+    await expect(progress).toHaveAttribute('aria-valuenow', '0');
+    await expect.poll(() => content.evaluate(el => el.scrollTop)).toBe(0);
+    await expect(dialog.getByRole('region', { name: 'ملخص الموضوع', exact: true })).toBeInViewport();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(opener).toBeFocused();
   });
 
   test('desktop backdrop dismisses preview and leaves the opener focused', async ({ page }) => {
@@ -181,7 +315,7 @@ test.describe('Topic Navigation Journey', () => {
     await expect(field).toHaveAttribute('readonly');
     await expect(field).toHaveAttribute('dir', 'ltr');
 
-    await page.getByRole('button', { name: 'تحديد الرابط', exact: true }).press('Enter');
+    await page.getByRole('button', { name: 'تحديد رابط الدرس', exact: true }).press('Enter');
     await expect(field).toBeFocused();
     expect(await field.evaluate((el: HTMLInputElement) => el.value.slice(el.selectionStart ?? 0, el.selectionEnd ?? 0))).toBe(url);
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
@@ -268,7 +402,7 @@ test.describe('Topic Navigation Journey', () => {
     await expect(dialog).toHaveCount(0);
     await expect(opener).toBeFocused();
     await page.evaluate(() => window.dispatchEvent(new Event('test-deny-clipboard')));
-    await expect(page.getByText('تعذّر النسخ التلقائي. خيار تحديد الكود موجود أسفل المثال.')).toHaveCount(0);
+    await expect(page.getByText('تعذّر النسخ التلقائي. خيار تحديد الكود موجود قبل الكود مباشرةً.')).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'تحديد الكود للنسخ' })).toHaveCount(0);
   });
 
@@ -276,9 +410,7 @@ test.describe('Topic Navigation Journey', () => {
     await page.goto('/learn/requirements-grill-me');
     await expect(page).toHaveURL(/\/#topics$/);
     const expandBtn = page.getByRole('button', { name: /عرض باقي المواضيع/ });
-    if (await expandBtn.isVisible()) {
-      await expandBtn.click();
-    }
+    await expandBtn.click();
     await expect(page.locator('article.topic-card')).toHaveCount(58);
     await expect(page.getByText('المحتوى متاح؛ خطوات التطبيق والمخرجات قيد الاستكمال', { exact: true })).toHaveCount(0);
   });
@@ -318,4 +450,198 @@ test.describe('Topic Navigation Journey', () => {
     await expect(inlineCheckbox).not.toBeChecked();
     expect(errors).toEqual([]);
   });
+});
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`mobile reader jumps to neighbor navigation and back without altering a reading marker (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      const route = '/learn/discovery-grill-me';
+      await page.goto(route);
+      const contents = page.getByRole('navigation', { name: 'داخل الموضوع' });
+      const jump = contents.getByRole('link', { name: 'التنقّل بين الدروس' });
+      const neighbors = page.getByRole('navigation', { name: 'التنقل بين المواضيع' });
+      const back = neighbors.getByRole('link', { name: 'الرجوع إلى فهرس الدرس' });
+      for (const link of [jump, back]) {
+        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      }
+
+      await jump.press('Enter');
+      await expect(page).toHaveURL(route + '#reader-neighbors');
+      await expect(neighbors).toBeFocused();
+      await expect.poll(() => neighbors.evaluate(node => node.getBoundingClientRect().top >=
+        (document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0))).toBe(true);
+      await page.keyboard.press('Tab');
+      await expect(neighbors.getByRole('link', { name: /الموضوع السابق/ })).toBeFocused();
+      await back.press('Enter');
+      await expect(page).toHaveURL(route + '#reader-contents');
+      await expect(contents).toBeFocused();
+      expect(await page.evaluate(() => localStorage.getItem('ai-agents-reader-place-v1:discovery-grill-me'))).toBeNull();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await page.emulateMedia({ media: 'print' });
+      await expect(jump).toBeHidden();
+      await expect(back).toBeHidden();
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`reader flags a real stage boundary without locking navigation (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/github-docs-collaboration');
+      const nav = page.getByRole('navigation', { name: 'التنقل بين المواضيع' });
+      const next = nav.getByRole('link', { name: /الموضوع التالي/ });
+      await expect(next).toHaveAccessibleName(/الموضوع التالي رقم 07.*بداية مرحلة «مسارات المستخدم»/);
+      await expect(next.locator('bdi[dir=ltr]')).toHaveText('07');
+      await expect(next).toHaveAttribute('href', '/learn/mermaid-syntax');
+      expect((await next.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await expect(nav.getByRole('link', { name: /الموضوع السابق/ })).not.toContainText('آخر موضوع من مرحلة');
+      await next.press('Enter');
+      await expect(page).toHaveURL('/learn/mermaid-syntax');
+      const previous = nav.getByRole('link', { name: /الموضوع السابق/ });
+      await expect(previous).toHaveAccessibleName(/الموضوع السابق رقم 06.*آخر موضوع من مرحلة «الفكرة والتوثيق»/);
+      await expect(previous.locator('bdi[dir=ltr]')).toHaveText('06');
+      await expect(nav.getByRole('link', { name: /الموضوع التالي/ })).not.toContainText('بداية مرحلة');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await page.emulateMedia({ media: 'print' });
+      await expect(previous.getByText(/آخر موضوع من مرحلة/)).toBeHidden();
+      await page.emulateMedia({ media: 'screen' });
+      await previous.press('Enter');
+      await expect(page).toHaveURL('/learn/github-docs-collaboration');
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+test('loss and return of the connection preserve the keyboard path between lesson indexes', async ({ page, context }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/learn/discovery-grill-me#reader-neighbors');
+  const nav = page.getByRole('navigation', { name: 'التنقل بين المواضيع' });
+  const stage = nav.getByRole('link', { name: /ارجع لموضع هذا الدرس/ });
+  const catalog = nav.getByRole('link', { name: 'افتح فهرس مواضيع المسار' });
+  const saved = nav.getByRole('link', { name: 'عرض الدروس المحفوظة' });
+  const previous = nav.getByRole('link', { name: /الموضوع السابق/ });
+  // Wait for a real hydrated control before using the connection listener.
+  await expect(page.getByRole('button', { name: 'طباعة كملف PDF', exact: true })).toBeEnabled();
+  await stage.focus();
+  await context.setOffline(true);
+  await expect(saved).toBeFocused();
+  await expect(stage).toHaveCount(0);
+  await expect(saved).toHaveAttribute('href', '/saved');
+  expect((await saved.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await context.setOffline(false);
+  await expect(stage).toBeFocused();
+
+  await catalog.focus();
+  await context.setOffline(true);
+  await expect(saved).toBeFocused();
+  await context.setOffline(false);
+  await expect(catalog).toBeFocused();
+
+  await stage.focus();
+  await context.setOffline(true);
+  await expect(saved).toBeFocused();
+  await previous.focus();
+  await context.setOffline(false);
+  await expect(stage).toBeVisible();
+  await expect(previous).toBeFocused();
+  await expect(page).toHaveURL('/learn/discovery-grill-me#reader-neighbors');
+  expect(await page.evaluate(() => localStorage.getItem('ai-agents-reader-place-v1:discovery-grill-me'))).toBeNull();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('the offline navigation returns focus to the final lesson’s exact continuation link', async ({ page, context }) => {
+  await page.goto('/learn/project-portfolio-entry#reader-neighbors');
+  const nav = page.getByRole('navigation', { name: 'التنقل بين المواضيع' });
+  const lectures = nav.getByRole('link', { name: 'فهرس محاضرات الإنتاج' });
+  const saved = nav.getByRole('link', { name: 'عرض الدروس المحفوظة' });
+  await expect(page.getByRole('button', { name: 'طباعة كملف PDF', exact: true })).toBeEnabled();
+  await lectures.focus();
+  await context.setOffline(true);
+  await expect(saved).toBeFocused();
+  await expect(lectures).toHaveCount(0);
+  await context.setOffline(false);
+  await expect(lectures).toBeFocused();
+  await expect(lectures).toHaveAttribute('href', '/learn/production#lectures');
+});
+
+test('keyboard preview stays on course navigation at both boundaries', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const firstOpener = page.locator('article.topic-card').first().getByRole('button', { name: 'معاينة سريعة' });
+  const dialog = page.getByRole('dialog');
+  const previous = dialog.getByRole('button', { name: 'السابق في المسار', exact: true });
+  const next = dialog.getByRole('button', { name: 'التالي في المسار', exact: true });
+  await firstOpener.press('Enter');
+  await expect(previous).toBeDisabled();
+  await next.press('Enter');
+  await expect(dialog).toHaveAccessibleName(/Grill Me/);
+  await expect(next).toBeFocused();
+  await previous.press('Enter');
+  await expect(dialog).toHaveAccessibleName('اختيار فكرة المشروع وتحديد MVP');
+  await expect(previous).toBeDisabled();
+  await expect(next).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(firstOpener).toBeFocused();
+
+  const searchHeader = page.locator('.site-header-sub');
+  await searchHeader.getByRole('button', { name: 'البحث', exact: true }).press('Enter');
+  await searchHeader.getByRole('searchbox', { name: 'ابحث في المواضيع' }).fill('project-demo-day');
+  const penultimate = page.locator('article.topic-card').filter({ has: page.locator('h3 a[href="/learn/project-demo-day"]') });
+  const tailOpener = penultimate.getByRole('button', { name: 'معاينة سريعة' });
+  await tailOpener.press('Enter');
+  await expect(next).toHaveAccessibleDescription(/موضوع 58/);
+  await next.press('Enter');
+  await expect(next).toBeDisabled();
+  await expect(previous).toHaveAccessibleDescription(/موضوع 57/);
+  await expect(previous).toBeFocused();
+  await expect(previous).toBeInViewport();
+  await page.keyboard.press('Enter');
+  await expect(next).toBeEnabled();
+  await expect(previous).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(tailOpener).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('holding Enter on preview navigation does not reverse direction at the final lesson', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const header = page.locator('.site-header-sub');
+  const searchOpener = header.getByRole('button', { name: 'البحث', exact: true });
+  await expect(searchOpener).toBeEnabled();
+  await searchOpener.press('Enter');
+  const search = header.getByRole('searchbox', { name: 'ابحث في المواضيع' });
+  await search.fill('project-demo-day');
+  const card = page.locator('article.topic-card').filter({ has: page.locator('h3 a[href="/learn/project-demo-day"]') });
+  const opener = card.getByRole('button', { name: 'معاينة سريعة' });
+  await opener.press('Enter');
+  const dialog = page.getByRole('dialog');
+  const previous = dialog.getByRole('button', { name: 'السابق في المسار', exact: true });
+  const next = dialog.getByRole('button', { name: 'التالي في المسار', exact: true });
+  await expect(next).toHaveAccessibleDescription(/موضوع 58/);
+  await next.focus();
+  await page.keyboard.down('Enter');
+  await expect(next).toBeDisabled();
+  await expect(previous).toBeFocused();
+  await expect(previous).toHaveAccessibleDescription(/موضوع 57/);
+  const finalTitle = await dialog.getAttribute('aria-label');
+  await page.keyboard.down('Enter');
+  await page.keyboard.up('Enter');
+  await expect(dialog).toHaveAccessibleName(finalTitle!);
+  await expect(previous).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(next).toHaveAccessibleDescription(/موضوع 58/);
+  await expect(previous).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(opener).toBeFocused();
+  await expect(search).toHaveValue('project-demo-day');
 });

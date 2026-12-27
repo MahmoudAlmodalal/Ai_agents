@@ -247,7 +247,7 @@ backend/<br />
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">3. تحويل مخطط ERD إلى نماذج Django Models دقيقة</h3>
     <p class="leading-8 text-[var(--text-muted)]">
-      تترجم كيانات <code>docs/ERD.md</code> إلى فئات ترث من <code>models.Model</code>. نطبق القيود العلائقية وفهارس الأداء والحقول النصية والخيارات المحددة بصرامة لمنع أي بيانات فاسدة في قاعدة البيانات:
+      تترجم كيانات <code>docs/ERD.md</code> إلى فئات ترث من <code>models.Model</code>. نحدد القيود العلائقية وفهارس الأداء والحقول النصية وخيارات النموذج. ليست كل قواعد التحقق في النموذج قيودًا تنفذها قاعدة البيانات، لذلك راجع كل طبقة واختبر الكتابة الفعلية:
     </p>
 
     <!-- Code Block: Django Models -->
@@ -297,12 +297,320 @@ class Equipment(models.Model):
         indexes = [
             models.Index(fields=['status', 'category']),
         ]
+        # Database-level invariant, separate from STATUS_CHOICES.
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(status__in=['available', 'borrowed', 'maintenance', 'retired']),
+                name="equipment_status_valid",
+            ),
+        ]
 
     def __str__(self):
         return f"{self.name} ({self.serial_number})"
 </code></pre>
     </div>
   </div>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="django-choices-constraint-proof">
+    <h4 id="django-choices-constraint-proof" class="text-lg font-black">مختبر Django: هل choices وحدها تمنع قيمة غير مسموحة من الحفظ؟</h4>
+    <p class="mt-2 leading-7">إذا كانت خيارات حالة المعدّة مضبوطة في <code dir="ltr">choices</code>، فإن فحص النموذج يستطيع رفض حالة غير معرفة. لكن في Django 5.2، <code dir="ltr">save()</code> لا يستدعي <code dir="ltr">full_clean()</code> تلقائيًا. وإذا كتب تطبيق آخر أو مسار تحديث مختلف إلى الجدول، نحتاج قيد قاعدة البيانات للقاعدة التي يجب أن تبقى صحيحة دائمًا. التحقق في النموذج والقيد في التخزين يتكاملان؛ لا يغنيان عن الصلاحيات أو منطق العمل.</p>
+    <p class="mt-2 leading-7">المختبر يستخدم حالتين تدريبيتين فقط، وليس إعادة تعريف حالات BorrowHub. إذا اخترت Django، استخدم بيئة تدريبية مستقلة فيها Django 5.2، وانسخ المقطع إلى ملف جديد <code dir="ltr">django_choices_lab.py</code> وشغّله بـ <code dir="ltr">python django_choices_lab.py</code> دون <code dir="ltr">-O</code>، وليس داخل <code dir="ltr">manage.py shell</code>. الإعداد يحدد SQLite بالذاكرة صراحةً، لا يقرأ إعدادات مشروعك ولا يتصل بـ PostgreSQL، ويُنشئ جدولين مؤقتين فقط. لا تستخدم schema_editor بهذه الطريقة لترحيلات مشروعك الحقيقي.</p>
+    <div class="code-container my-4" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / Django 5.2 · django_choices_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر خيارات Django وقيد التخزين">نسخ الكود</button></div>
+      <pre class="code-content"><code># New standalone file, not manage.py shell.
+import django
+from django.conf import settings
+
+settings.configure(
+    INSTALLED_APPS=[],
+    DATABASES={"default": {
+        "ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"
+    }},
+    DEFAULT_AUTO_FIELD="django.db.models.AutoField",
+)
+django.setup()
+
+from django.core.exceptions import ValidationError
+from django.db import models, connection, IntegrityError, transaction
+
+allowed = ["available", "maintenance"]
+choices = [(value, value) for value in allowed]
+
+class ChoiceOnly(models.Model):
+    status = models.CharField(max_length=20, choices=choices)
+
+    class Meta:
+        app_label = "training"
+
+class Checked(models.Model):
+    status = models.CharField(max_length=20, choices=choices)
+
+    class Meta:
+        app_label = "training"
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(status__in=allowed),
+                name="training_status_valid",
+            )
+        ]
+
+assert connection.vendor == "sqlite"
+assert connection.settings_dict["NAME"] == ":memory:"
+with connection.schema_editor() as schema:
+    schema.create_model(ChoiceOnly)
+    schema.create_model(Checked)
+
+bad = ChoiceOnly(status="not_defined")
+try:
+    bad.full_clean()
+except ValidationError:
+    print("choices full_clean: rejected")
+else:
+    raise AssertionError("Expected model validation error")
+
+# Intentionally unvalidated fixture; save() does not call full_clean().
+bad.save()
+assert ChoiceOnly.objects.get(pk=bad.pk).status == "not_defined"
+print("choices save: invalid row stored")
+
+try:
+    with transaction.atomic():
+        Checked(status="not_defined").save()
+except IntegrityError:
+    print("constraint save: rejected")
+else:
+    raise AssertionError("Expected database constraint error")
+assert Checked.objects.count() == 0
+
+good = Checked(status="available")
+good.full_clean()
+good.save()
+assert list(Checked.objects.values_list("status", flat=True)) == ["available"]
+print("constraint valid save: one exact row")
+connection.close()</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف النتائج المتوقعة في الجداول المؤقتة</summary>
+      <ol class="list-decimal ps-6 space-y-2 leading-7">
+        <li>النموذج الأول: <code dir="ltr">full_clean()</code> يرفض القيمة غير المعروفة. لكن الحفظ المتعمد بدون الفحص ينجح في الجدول الأول ويعيد نفس القيمة غير الصحيحة.</li>
+        <li>النموذج الثاني: <code dir="ltr">CheckConstraint</code> المطبق في الجدول يرفض حفظ نفس القيمة حتى دون فحص النموذج. التقط <code dir="ltr">IntegrityError</code> خارج atomic، وتأكد من أن الجدول لا يحتوي صفًا مرفوضًا.</li>
+        <li>الحالة المسموحة بعد الفحص والحفظ: صف واحد وقراءة قيمة <bdi dir="ltr">available</bdi> بالضبط، لا مجرد نجاح الاستدعاء.</li>
+      </ol>
+    </details>
+    <p class="mt-3 text-sm leading-7">في مشروعك اختر القيد من ERD والمتطلبات، وافحص مدخلات API باستقلال عن قيد الجدول. ولّد migration وراجعه ثم اختبر القيد على قاعدة تطوير معزولة قبل الإصدار؛ نجاح تشغيل هذا المختبر بالذاكرة ليس دليل تطبيق ترحيل PostgreSQL أو حماية من تعارض الحجوزات. سجّل نتائجك الفعلية أو Not Run. <a href="https://docs.djangoproject.com/en/5.2/ref/models/instances/#validating-objects" class="underline">مرجع Django 5.2: التحقق من النماذج</a> · <a href="https://docs.djangoproject.com/en/5.2/ref/models/constraints/#checkconstraint" class="underline">CheckConstraint</a>.</p>
+    <!-- reader-example-return:django-choices-constraint-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="django-partial-save-proof">
+    <h4 id="django-partial-save-proof" class="text-lg font-black">مختبر Django: هل حفظ العنوان يحفظ الحقل المشتق معه؟</h4>
+    <p class="mt-2 leading-7">نفترض في تمرين بسيط أن المعدّة تحمل عنوانًا ومفتاح بحث مشتقًا منه بأحرف إنجليزية صغيرة. استبدلنا سلوك <code dir="ltr">save()</code> لحساب المفتاح. لكن عند تحديد <code dir="ltr">update_fields</code> في الحفظ، لا تُكتب الحقول الأخرى حتى لو تغيرت داخل كائن Python. وعند استخدام <code dir="ltr">QuerySet.update()</code> أصلاً، لا يمر التعديل بدالّة الحفظ المخصصة أو إشارات الحفظ.</p>
+    <p class="mt-2 leading-7">توقّع الفرق بين قراءة المفتاح من الكائن وبين قراءته من قاعدة البيانات. قيمة عدد الصفوف المطابقة التي يعيدها <code dir="ltr">update()</code> لا تثبت صحة الحقل المشتق. في المثال إصلاح صريح بتحديد الحقلين معًا، دون تغيير حقل عرض المعدّة أو الصف الثاني. هذه قاعدة تدريبية، وليست سياسة بحث كاملة أو قاعدة مفروضة في BorrowHub.</p>
+    <p class="mt-2 leading-7">انسخ إلى ملف مستقل <code dir="ltr">django_partial_save_lab.py</code> وشغّله بـ <code dir="ltr">python django_partial_save_lab.py</code> دون <code dir="ltr">-O</code> في بيئة Django 5.2 منفصلة، لا داخل <code dir="ltr">manage.py shell</code>. الإعداد يصرّح بـ SQLite بالذاكرة وينشئ جدولًا تجريبيًا وصفّين فقط؛ لا يقرأ إعدادات مشروعك ولا يتصل بقاعدة خارجية.</p>
+    <div class="code-container my-4" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / Django 5.2 · django_partial_save_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر حفظ الحقول في Django">نسخ الكود</button></div>
+      <pre class="code-content"><code># Standalone file, never inside manage.py shell.
+import django
+from django.conf import settings
+
+settings.configure(
+    INSTALLED_APPS=[],
+    DATABASES={"default": {
+        "ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"
+    }},
+    DEFAULT_AUTO_FIELD="django.db.models.AutoField",
+)
+django.setup()
+
+from django.db import models, connection
+from django.db.models.signals import post_save
+
+calls = []
+signals = []
+
+class Equipment(models.Model):
+    title = models.CharField(max_length=80)
+    lookup_key = models.CharField(max_length=80)
+    listed = models.BooleanField(default=True)
+
+    class Meta:
+        app_label = "training"
+
+    def save(self, *args, **kwargs):
+        calls.append(self.title)
+        self.lookup_key = self.title.lower()
+        return super().save(*args, **kwargs)
+
+def observe_save(sender, instance, **kwargs):
+    signals.append(instance.title)
+
+post_save.connect(observe_save, sender=Equipment)
+
+assert connection.vendor == "sqlite"
+assert connection.settings_dict["NAME"] == ":memory:"
+with connection.schema_editor() as schema:
+    schema.create_model(Equipment)
+
+item = Equipment.objects.create(title="Camera")
+other = Equipment.objects.create(title="Stand")
+target = Equipment.objects.filter(pk=item.pk)
+
+def stored():
+    return target.values_list("title", "lookup_key", "listed").get()
+
+assert stored() == ("Camera", "camera", True)
+print("created: Camera / camera / True")
+item.title = "Mic"
+item.save()
+assert stored() == ("Mic", "mic", True)
+print("full save: Mic / mic / True")
+
+# The override computes the key, but the SQL write excludes it.
+item.title = "Tripod"
+item.listed = False
+item.save(update_fields=["title"])
+assert item.lookup_key == "tripod"
+assert stored() == ("Tripod", "mic", True)
+print("partial save: object tripod, stored mic, listed True")
+
+# Deliberately persist the two related fields, not the unrelated flag.
+item.save(update_fields=["title", "lookup_key"])
+assert stored() == ("Tripod", "tripod", True)
+print("explicit fields: Tripod / tripod / True")
+
+before = (calls.copy(), signals.copy())
+matched = target.update(title="Light")
+assert matched == 1
+assert (calls, signals) == before
+assert stored() == ("Light", "tripod", True)
+print("query update: 1 matched, no save or signal, stored tripod")
+
+# For this ASCII-only exercise, update both together explicitly.
+matched = target.update(title="Light", lookup_key="light")
+assert matched == 1
+assert (calls, signals) == before
+assert stored() == ("Light", "light", True)
+assert Equipment.objects.filter(pk=other.pk).values_list(
+    "title", "lookup_key", "listed"
+).get() == ("Stand", "stand", True)
+assert Equipment.objects.count() == 2
+assert calls == signals == ["Camera", "Stand", "Mic", "Tripod", "Tripod"]
+print("explicit query update: Light / light; second row unchanged")
+connection.close()</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتائج الحفظ والقراءة الفعلية المتوقعة</summary>
+      <ol class="list-decimal ps-6 space-y-2 leading-7">
+        <li>إنشاء <bdi dir="ltr">Camera</bdi> وحفظ <bdi dir="ltr">Mic</bdi> بالكامل: المفتاح المخزّن يتطابق مع العنوان الجديد.</li>
+        <li>حفظ حقل العنوان <bdi dir="ltr">Tripod</bdi> وحده: الكائن يحمل <bdi dir="ltr">tripod</bdi>، لكن القيمة المقروءة من الجدول لا تزال <bdi dir="ltr">mic</bdi>. خيار العرض يبقى true في الجدول رغم تغييره محليًا.</li>
+        <li>تحديد العنوان والمفتاح معًا في <code dir="ltr">update_fields</code> يصحح المفتاح ويحافظ على خيار العرض المخزّن؛ لا نستخدم حفظًا كاملًا لاختصار الاختبار.</li>
+        <li>مع <code dir="ltr">QuerySet.update(title="Light")</code> صف مطابق واحد، لكن المفتاح يبقى <bdi dir="ltr">tripod</bdi> ولم تحصل استدعاءات حفظ أو إشارة <code dir="ltr">post_save</code> إضافية. تحديد الحقلين في التحديث يصحح المفتاح دون تغيير الصف الثاني.</li>
+      </ol>
+    </details>
+    <p class="mt-3 text-sm leading-7">في مشروعك حدّد ما إذا كنت تحتاج حقلًا مشتقًا مخزّنًا أصلًا، ثم راجع كلّ مسارات الكتابة، بما فيها التحديث الجماعي والترحيل. هذا الإصلاح الصريح لا يفرض قيدًا دائمًا على كل كتابة؛ إذا كان الحقل قاعدة تخزين واجبة فصمّم آلية مناسبة لها واختبرها. لم نختبر PostgreSQL أو التنافس أو Unicode أو الترحيلات. سجّل ما قرأته فعليًا وما بقي Not Run. مراجع: <a href="https://docs.djangoproject.com/en/5.2/ref/models/instances/#specifying-which-fields-to-save" class="underline">Django: تحديد الحقول المحفوظة</a> · <a href="https://docs.djangoproject.com/en/5.2/ref/models/querysets/#update" class="underline">Django: تحديث الصفوف</a>.</p>
+    <!-- reader-example-return:django-partial-save-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="django-queryset-cache-proof">
+    <h4 id="django-queryset-cache-proof" class="text-lg font-black">مختبر Django: البيانات تغيّرت، ليش القائمة لسه قديمة؟</h4>
+    <p class="mt-2 leading-7">في Django، إنشاء QuerySet يصف الاستعلام ولا يعني تشغيله فورًا. بعد تقييمه كاملًا يمكن أن يعيد نفس النتائج المخزنة داخل كائن QuerySet نفسه. إذا تغيّرت بيانات قاعدة البيانات باستعلام آخر، إعادة استعمال المجموعة المقروءة سابقًا قد تعرض قيمًا ومعرّفات قديمة بلا استعلام جديد. هذا ليس cache موزعًا ولا قفلًا أو لقطة معاملات.</p>
+    <p class="mt-2 leading-7">تخيّل كتالوج معدات اصطناعيًا يعرض كل صف كميته موجبة. في البداية A=2 وB=0. ننشئ مجموعتي استعلام بالشروط نفسها: نقيم الأولى فقط، ثم نغيّر A إلى 0 وB إلى 3 ونضيف C=5. هل القراءة التالية من كل مجموعة ترجع نفس النتائج؟ وهل تحديث كائن واحد يعيد حساب أعضاء القائمة؟</p>
+    <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>django_queryset_cache_lab.py</code></bdi> في مجلد تدريب مستقل، جهّز Django 5.2 في بيئة افتراضية منفصلة، ثم شغّل <code dir="ltr">python django_queryset_cache_lab.py</code> دون <code dir="ltr">-O</code>. لا تشغّله داخل manage.py shell. الإعداد صريح لـ SQLite بالذاكرة فقط. نستخدم CaptureQueriesContext لقياس استعلامات كل عملية قراءة، لا عدّ الاستعلامات الكلي أو زمن الاستجابة.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / Django 5.2 · django_queryset_cache_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر نتائج QuerySet">نسخ الكود</button></div>
+      <pre class="code-content"><code># Standalone file, never inside manage.py shell.
+import django
+from django.conf import settings
+
+settings.configure(
+    INSTALLED_APPS=[],
+    DATABASES={"default": {
+        "ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"
+    }},
+    DEFAULT_AUTO_FIELD="django.db.models.AutoField",
+)
+django.setup()
+from django.db import models, connection
+from django.test.utils import CaptureQueriesContext
+
+class Equipment(models.Model):
+    code = models.CharField(max_length=20, primary_key=True)
+    available_count = models.PositiveIntegerField()
+
+    class Meta:
+        app_label = "training"
+
+assert connection.vendor == "sqlite"
+assert connection.settings_dict["NAME"] == ":memory:"
+with connection.schema_editor() as schema:
+    schema.create_model(Equipment)
+
+def available():
+    return Equipment.objects.filter(available_count__gt=0).order_by("code")
+
+def snapshot(queryset):
+    return [(item.code, item.available_count) for item in queryset]
+
+try:
+    Equipment.objects.create(code="A", available_count=2)
+    Equipment.objects.create(code="B", available_count=0)
+    with CaptureQueriesContext(connection) as q:
+        cached = available()
+        delayed = available()
+    assert len(q) == 0
+    print("construct two querysets: 0 queries")
+    with CaptureQueriesContext(connection) as q:
+        assert snapshot(cached) == [("A", 2)]
+    assert len(q) == 1
+    print("first evaluation: A:2; 1 query")
+
+    # Separate querysets perform these serial fixture writes.
+    assert Equipment.objects.filter(code="A").update(available_count=0) == 1
+    assert Equipment.objects.filter(code="B").update(available_count=3) == 1
+    Equipment.objects.create(code="C", available_count=5)
+
+    with CaptureQueriesContext(connection) as q:
+        assert snapshot(cached) == [("A", 2)]
+        assert cached.count() == 1
+    assert len(q) == 0
+    print("cached after writes: A:2, count=1; 0 queries")
+
+    with CaptureQueriesContext(connection) as q:
+        assert snapshot(delayed) == [("B", 3), ("C", 5)]
+    assert len(q) == 1
+    print("first evaluation of delayed: B:3,C:5; 1 query")
+
+    with CaptureQueriesContext(connection) as q:
+        cached[0].refresh_from_db()
+        assert snapshot(cached) == [("A", 0)]
+        assert cached.count() == 1
+    assert len(q) == 1
+    print("refresh instance: A:0 still in old queryset; 1 query")
+
+    fresh = cached.all()
+    with CaptureQueriesContext(connection) as q:
+        assert snapshot(fresh) == [("B", 3), ("C", 5)]
+        assert fresh.count() == 2
+    assert len(q) == 1
+    print("fresh clone: B:3,C:5, count=2; 1 query")
+    assert snapshot(cached) == [("A", 0)]
+    assert list(Equipment.objects.order_by("code").values_list(
+        "code", "available_count")) == [("A", 0), ("B", 3), ("C", 5)]
+    print("exact database rows; PostgreSQL, API and concurrency NOT RUN")
+finally:
+    connection.close()</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف الصفوف والاستعلامات بعد كل خطوة</summary>
+      <ol class="list-decimal ps-6 space-y-2 leading-7">
+        <li>إنشاء مجموعتي QuerySet: صفر استعلام. تقييم الأولى: استعلام واحد وA=2. التعديلات اللاحقة فعلًا تغيّر الجدول باستعلامات مستقلة.</li>
+        <li>تقييم المجموعة المقروءة سابقًا مرة أخرى مع count يرجع A=2 وعددًا 1 من cache الداخلي، بلا استعلام. المجموعة التي لم تُقرأ سابقًا ترجع B=3 وC=5 عند أول تقييم؛ استعلام واحد.</li>
+        <li>تحديث كائن A من قاعدة البيانات بـ <code dir="ltr">refresh_from_db()</code> يقرأ قيمته الحالية A=0 باستعلام واحد، لكنه ما زال ضمن المجموعة القديمة التي كان شرطها الكمية الموجبة. تحديث حقل الكائن لا يعيد تقييم عضوية القائمة.</li>
+        <li>استعمال <code dir="ltr">cached.all()</code> ثم تقييم المجموعة الجديدة يقرأ B=3 وC=5 ويعطي count=2 باستعلام واحد للقراءة والعدّ المخزّن بعد التقييم. المجموعة السابقة لم تتغير إلى القائمة الجديدة. قراءة الجدول النهائي تثبت A=0 وB=3 وC=5.</li>
+      </ol>
+    </details>
+    <p class="mt-3 leading-7">في مشروعك سجّل وقت ومصدر قراءة القائمة بعد عملية تغيير في سجل التدريب، وجرّب فحص المعرّفات والقيم والعدد الفعلي بدل عدّ الاستعلامات وحده. لا تلغِ cache عشوائيًا؛ إعادة القراءة تحتاج أن تتبع عقد الحداثة ونطاق الصلاحية. هذا المثال يقيس QuerySet واحدة كاملة القراءة باستعلامات متسلسلة إلى SQLite، وليس كل أنواع الاستعلام أو تخزين العلاقات أو قاعدة PostgreSQL أو تغيرات متزامنة أو API أو cache التطبيق. سجّل «لم يُنفّذ» للطبقة التي لم تُختبر. مراجع: <a href="https://docs.djangoproject.com/en/5.2/topics/db/queries/#caching-and-querysets" class="underline">Django: تقييم QuerySet والتخزين المؤقت</a> · <a href="https://docs.djangoproject.com/en/5.2/ref/models/querysets/#all" class="underline">all()</a> · <a href="https://docs.djangoproject.com/en/5.2/ref/models/instances/#refreshing-objects-from-database" class="underline">تحديث الكائن من قاعدة البيانات</a>.</p>
+    <!-- reader-example-return:django-queryset-cache-proof -->
+  </section>
 
   <!-- 4. Native Migrations Mechanism -->
   <div class="content-block mt-8">
@@ -393,7 +701,7 @@ export const topic42FastApiHtml = `
     </p>
     <ul class="list-disc list-inside space-y-2 text-sm sm:text-base leading-7 text-[var(--text-muted)] pr-4 mt-3">
       <li><strong>الأداء غير المتزامن الأصيل (Native Async I/O):</strong> كفاءة فائقة في معالجة آلاف الطلبات المتزامنة (Concurrent Requests) دون حجب خيوط المعالجة، بفضل محرك Starlette و <code>async/await</code>.</li>
-      <li><strong>التحقق الصارم عبر Pydantic:</strong> فحص تلقائي وفوري لبنية البيانات المدخلة في طلبات HTTP، وتحويل الأنواع، وإرجاع أخطاء التحقق بصيغة JSON واضحة ومقروءة.</li>
+      <li><strong>التحقق عبر Pydantic:</strong> فحص بنية الطلب وتحويل بعض الأنواع افتراضيًا؛ حدّد الصرامة وسياسة الحقول الإضافية وفق العقد واختبر أخطاء الاستجابة.</li>
       <li><strong>التوثيق التفاعلي الحي (Interactive API Docs):</strong> توليد فوري لمعياري OpenAPI و JSON Schema مع واجهتي Swagger UI و ReDoc بمجرد كتابة المسارات، دون أي إعداد يدوي.</li>
     </ul>
   </div>
@@ -461,6 +769,8 @@ class EquipmentModel(Base):
 # 2. Pydantic Schemas (API Data Contract Validation)
 # ============================================================================
 class EquipmentCreateSchema(BaseModel):
+    # This illustrative create contract rejects additional input fields.
+    model_config = ConfigDict(extra='forbid')
     name: str = Field(..., min_length=3, max_length=200)
     serial_number: str = Field(..., min_length=2, max_length=100)
     category_id: uuid.UUID
@@ -477,6 +787,329 @@ class EquipmentResponseSchema(BaseModel):
 </code></pre>
     </div>
   </div>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="fastapi-strict-contract-proof">
+    <h4 id="fastapi-strict-contract-proof" class="text-lg font-black">مختبر FastAPI: هل النص "2" والعدد 2 نفس الطلب؟</h4>
+    <p class="mt-2 leading-7">في Pydantic v2، الإعداد الافتراضي قد يحوّل قيمة إلى النوع المطلوب ويتجاهل حقولًا إضافية. هذا مفيد أحيانًا، لكن إذا كان عقدك يتطلب عددًا صحيحًا بصيغة JSON ولا يسمح بحقول زائدة، فعليك تحديد ذلك صراحة. المثال التالي معاينة تدريبية لكمية موجبة فقط، وليس قاعدة BorrowHub أو مسار حجز حقيقي.</p>
+    <p class="mt-2 leading-7">قارن مسارين في التطبيق المصطنع نفسه: الأول بالإعداد المرن، والثاني يستخدم <code dir="ltr">Field(strict=True)</code> للكمية و<code dir="ltr">ConfigDict(extra="forbid")</code> للحقول. كلاهما يحدد نموذج استجابة مستقلًا؛ لا يظهر الحقل الداخلي التجريبي في الرد المقبول. لا تعتمد على ذلك لحماية السجلات أو الردود المخصصة خارج هذا النموذج.</p>
+    <p class="mt-2 leading-7">انسخ المقطع لملف <code dir="ltr">fastapi_contract_lab.py</code> وشغّله بـ <code dir="ltr">python fastapi_contract_lab.py</code> دون <code dir="ltr">-O</code> في بيئة تدريبية منفصلة فيها FastAPI المتوافق مع Pydantic v2 وhttpx. يستخدم TestClient تطبيق ASGI داخل العملية دون تشغيل خادم شبكة، ولا يقرأ مشروعك أو يحفظ سجلات.</p>
+    <div class="code-container my-4" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · fastapi_contract_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر عقد FastAPI">نسخ الكود</button></div>
+      <pre class="code-content"><code>from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from pydantic import BaseModel, ConfigDict, Field
+
+app = FastAPI()
+called = []
+
+class FlexibleInput(BaseModel):
+    quantity: int = Field(ge=1)
+
+class StrictInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    quantity: int = Field(strict=True, ge=1)
+
+class PreviewOut(BaseModel):
+    quantity: int
+
+@app.post("/flexible", response_model=PreviewOut)
+def flexible(body: FlexibleInput):
+    called.append("flexible")
+    return {"quantity": body.quantity, "internalTag": "fixture-only"}
+
+@app.post("/strict", response_model=PreviewOut)
+def strict(body: StrictInput):
+    called.append("strict")
+    return {"quantity": body.quantity, "internalTag": "fixture-only"}
+
+cases = [
+    ("number", {"quantity": 2}, 200, 200),
+    ("numeric-string", {"quantity": "2"}, 200, 422),
+    ("boolean", {"quantity": True}, 200, 422),
+    ("extra", {"quantity": 2, "status": "approved"}, 200, 422),
+    ("zero", {"quantity": 0}, 422, 422),
+    ("fraction", {"quantity": 2.5}, 422, 422),
+    ("missing", {}, 422, 422),
+]
+with TestClient(app) as client:
+    for label, payload, flex_expected, strict_expected in cases:
+        before = len(called)
+        flex = client.post("/flexible", json=payload)
+        strict = client.post("/strict", json=payload)
+        assert (flex.status_code, strict.status_code) == (
+            flex_expected, strict_expected
+        ), label
+        assert called[before:] == (
+            (["flexible"] if flex_expected == 200 else [])
+            + (["strict"] if strict_expected == 200 else [])
+        )
+        for response in (flex, strict):
+            if response.status_code == 200:
+                expected = 1 if label == "boolean" else 2
+                assert response.json() == {"quantity": expected}
+            else:
+                assert response.json()["detail"]
+        print(label, flex.status_code, strict.status_code)
+print("accepted responses: exact public fields")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتائج المسارين المتوقعة</summary>
+      <ul class="list-disc ps-6 space-y-2 leading-7">
+        <li>العدد 2: كلاهما 200. النص "2" وtrue وحقل status الإضافي: المرن 200، والصارم 422. المرن يحوّل true إلى 1 في هذا المثال، وليس في كل نوع.</li>
+        <li>الصفر والكسر والحقل الغائب: كلاهما 422. تحققنا أن المسار المرفوض لم يستدعِ دالة المعاينة، وأن كل رد مقبول يحوي الكمية وحدها، وليس مجرد رمز نجاح.</li>
+        <li>اختر سياسة التحويل بحسب نوع الحقل: UUID في JSON قد يحتاج نصًا، فلا تجعل كل أنواع العقد صارمة دون اختبار. نموذج الرد يحدّد الحقول المعادة في هذا المسار فقط؛ لا يثبت الصلاحيات أو حماية قاعدة البيانات.</li>
+      </ul>
+    </details>
+    <p class="mt-3 text-sm leading-7">في مشروعك وثّق سياسة كل نوع وحقول الكتابة والرد في <code dir="ltr">docs/API_CONTRACTS.md</code>، وسجل الإصدار والطلب والرمز والجسم الفعلي. <a href="/learn/backend-architecture-api-contracts#api-request-contract-proof" class="underline">راجع التحقق من الجسم الخام في الموضوع 40</a>؛ هذا المختبر لا يختبر مفاتيح JSON المكررة أو قاعدة البيانات أو توثيق المستخدم. مراجع: <a href="https://docs.pydantic.dev/latest/concepts/strict_mode/" class="underline">Pydantic: الوضع الصارم</a> · <a href="https://fastapi.tiangolo.com/tutorial/testing/" class="underline">FastAPI TestClient</a> · <a href="https://fastapi.tiangolo.com/tutorial/response-model/" class="underline">نموذج الرد</a>.</p>
+    <!-- reader-example-return:fastapi-strict-contract-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="fastapi-partial-patch-proof">
+    <h4 id="fastapi-partial-patch-proof" class="text-lg font-black">مختبر FastAPI: غياب الحقل وnull والقيمة الافتراضية في PATCH</h4>
+    <p class="mt-2 leading-7">لنفترض عقد تعديل جزئي لمعدّة اصطناعية. إذا غاب حقل ملاحظة الاستلام، احتفظ بالقيمة القديمة؛ إذا أرسل العميل <code dir="ltr">null</code> امسحها، وإذا أرسل <code dir="ltr">""</code> احتفظ بالنص الفارغ كقيمة مختلفة. خيار إظهار التلميح يبدأ في السجل <code dir="ltr">true</code>، بينما قيمته الافتراضية في نموذج الطلب <code dir="ltr">false</code>. هل الغياب يعني تغيير الخيار؟ لا، هذا العقد هو الذي يحدد المعنى، وليس اسم الطريقة وحده.</p>
+    <p class="mt-2 leading-7"><code dir="ltr">model_dump(exclude_unset=True)</code> يختار الحقول التي أُرسلت فعلًا عند إنشاء النموذج، حتى لو ساوت قيمها الافتراضية. أما <code dir="ltr">exclude_none=True</code> فيحذف null الصريح، و<code dir="ltr">exclude_defaults=True</code> قد يحذف false الصريح. وبدون استبعاد الحقول الغائبة، تتسرّب قيم النموذج الافتراضية إلى السجل القديم. من المثال السابق <a href="/learn/fastapi-backend#fastapi-strict-contract-proof" class="underline">اختبار عقد الطلب الصارم</a> نضيف منع الحقول الزائدة والأنواع غير المطابقة.</p>
+    <p class="mt-2 leading-7">انسخ إلى <code dir="ltr">fastapi_patch_lab.py</code> وشغّل <code dir="ltr">python fastapi_patch_lab.py</code> بلا <code dir="ltr">-O</code> في بيئة تدريبية فيها FastAPI وPydantic v2 وعميل TestClient متوافق. كل حالة تعيد السجل الخيالي لنفس القيمة الابتدائية؛ ثم ترسل PATCH وتقرأ السجل بطلب GET مستقل. لا توجد قاعدة بيانات أو خادم شبكة أو بيانات مشروع.</p>
+    <div class="code-container my-4" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · fastapi_patch_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر التعديل الجزئي في FastAPI">نسخ الكود</button></div>
+      <pre class="code-content"><code>from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from pydantic import BaseModel, ConfigDict
+
+app = FastAPI()
+initial = {"id": "EQ-1", "pickup_note": "Bring bag", "show_hint": True}
+record = initial.copy()
+applied = []
+
+class ItemPatch(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    pickup_note: str | None = None
+    show_hint: bool = False
+
+class ItemView(BaseModel):
+    id: str
+    pickup_note: str | None
+    show_hint: bool
+
+@app.patch("/demo/item", response_model=ItemView)
+def patch_item(body: ItemPatch):
+    changes = body.model_dump(exclude_unset=True)
+    applied.append(changes.copy())
+    record.update(changes)
+    return record.copy()
+
+@app.get("/demo/item", response_model=ItemView)
+def read_item():
+    return record.copy()
+
+# Each case starts from the same fictional record.
+# name, JSON, status, exact expected note, exact expected flag
+cases = [
+    ("omitted", {}, 200, "Bring bag", True),
+    ("null", {"pickup_note": None}, 200, None, True),
+    ("empty", {"pickup_note": ""}, 200, "", True),
+    ("false", {"show_hint": False}, 200, "Bring bag", False),
+    ("both", {"pickup_note": None, "show_hint": False}, 200, None, False),
+    ("invalid-null", {"show_hint": None}, 422, "Bring bag", True),
+    ("invalid-type", {"show_hint": "false"}, 422, "Bring bag", True),
+    ("extra", {"id": "EQ-2"}, 422, "Bring bag", True),
+]
+with TestClient(app) as client:
+    for name, payload, status, note, hint in cases:
+        record.clear()
+        record.update(initial)
+        applied.clear()
+        reply = client.patch("/demo/item", json=payload)
+        assert reply.status_code == status, name
+        expected = {"id": "EQ-1", "pickup_note": note, "show_hint": hint}
+        if status == 200:
+            assert reply.json() == expected, name
+            assert applied == [payload], name
+        else:
+            assert applied == [], name
+        readback = client.get("/demo/item")
+        assert readback.status_code == 200
+        assert readback.json() == record == expected, name
+        print(name, status, "GET:", repr(note), hint)
+print("8 PATCH + 8 GET; exact in-memory readback")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف المقارنة بين الطلبات ونتائج القراءة</summary>
+      <ul class="list-disc ps-6 space-y-2 leading-7">
+        <li>الطلب الفارغ <code dir="ltr">{}</code> يرجع 200 ويحافظ على الملاحظة والتلميح القديمين؛ الدالة اشتغلت لكن قائمة الحقول المرسلة فارغة.</li>
+        <li><code dir="ltr">pickup_note: null</code> يمسح الملاحظة، والنص الفارغ <code dir="ltr">""</code> يبقى نصًا فارغًا، دون تغيير خيار التلميح.</li>
+        <li><code dir="ltr">show_hint: false</code> يغيّر التلميح رغم أن false هي القيمة الافتراضية لنموذج الطلب. أرسل الحقلين معًا لتختبر التغييرين في الطلب نفسه.</li>
+        <li>قيمة null للتلميح، النص "false"، ومحاولة تغيير المعرّف: 422 ولا يدخل الطلب المرفوض دالة التعديل. القراءة بعد كل حالة تؤكد السجل الكامل، وليس الرمز وحده.</li>
+      </ul>
+    </details>
+    <p class="mt-3 text-sm leading-7">في مشروعك حدّد معنى الغياب وnull والقيم الفارغة لكل حقل في عقد API واختبر القراءة بعد التعديل. المختبر ينفذ ثمانية طلبات PATCH وثمانية GET عبر ASGI داخل العملية: لا يثبت حفظًا في PostgreSQL أو صلاحيات مستخدم أو تزامنًا أو نجاح اتصال HTTP خارجيًا. لو تعذر تشغيل الحزم لديك سجّل «لم يُنفّذ». مراجع: <a href="https://fastapi.tiangolo.com/tutorial/body-updates/" class="underline">FastAPI: التعديل الجزئي</a> · <a href="https://docs.pydantic.dev/latest/concepts/serialization/" class="underline">Pydantic: استبعاد الحقول عند إخراج البيانات</a>.</p>
+    <!-- reader-example-return:fastapi-partial-patch-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="fastapi-dependency-cleanup-proof">
+    <h4 id="fastapi-dependency-cleanup-proof" class="text-lg font-black">مختبر FastAPI: هل ينغلق مورد الطلب عند الفشل أيضًا؟</h4>
+    <p class="mt-2 leading-7">في FastAPI يمكن لتبعية <code dir="ltr">Depends()</code> أن تهيّئ موردًا وتسلّمه إلى دالّة الطلب عبر <code dir="ltr">yield</code> ثم تنظّفه في <code dir="ltr">finally</code>. تخيّل اتصالًا أو ملفًا يحتاج إغلاقًا. بدل الاتصال بقاعدة بيانات هنا، نستخدم مورد <code dir="ltr">BytesIO</code> حقيقيًا في الذاكرة ونفحص خاصية الإغلاق لكل كائن منفصل؛ سجلّ كلمة close وحده ليس دليلًا على أن الإغلاق حصل.</p>
+    <p class="mt-2 leading-7">توقّع ترتيب الأحداث: فتح المورد، دخول دالّة الطلب (إذا وصلت إليها)، ثم الإغلاق. إذا فشل إعداد المورد بعد إنشائه وقبل yield، ضَع التجهيز داخل منطقة try المحمية أيضًا. لا تبتلع الخطأ لتظهر استجابة ناجحة؛ الإغلاق شيء ونتيجة الطلب أو المعاملة شيء آخر.</p>
+    <p class="mt-2 leading-7">انسخ المقطع إلى <code dir="ltr">fastapi_dependency_lab.py</code> وشغّل <code dir="ltr">python fastapi_dependency_lab.py</code> بلا <code dir="ltr">-O</code> في بيئة FastAPI المتوافقة مع Pydantic v2 وTestClient. السجل وقائمة الموارد للتجربة فقط، لا تحتفظ بموارد الطلبات السابقة في تطبيقك الحقيقي. لهذا المختبر ترتيب مرصود في الإصدار <bdi dir="ltr">FastAPI 0.141.1</bdi> باستخدام طلبات JSON متتالية داخل ASGI؛ افحصه على إصدار مشروعك بدل تعميم ترتيب التحقق في كل إصدار أو كل نوع طلب.</p>
+    <div class="code-container my-4" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · fastapi_dependency_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر إغلاق تبعيات FastAPI">نسخ الكود</button></div>
+      <pre class="code-content"><code>from io import BytesIO
+from typing import Annotated, Literal
+
+from fastapi import Depends, FastAPI, HTTPException
+from fastapi.testclient import TestClient
+from pydantic import BaseModel, Field
+
+app = FastAPI()
+resources = []  # Retained only to inspect closure in this exercise.
+events = []
+
+async def open_resource(fail_setup: bool = False):
+    handle = BytesIO(b"fixture")
+    resources.append(handle)
+    number = len(resources)
+    events.append(("open", number))
+    try:
+        if fail_setup:
+            events.append(("setup-failed", number))
+            raise HTTPException(status_code=503, detail="demo setup")
+        yield (number, handle)
+    finally:
+        handle.close()
+        events.append(("close", number))
+
+class DemoBody(BaseModel):
+    quantity: int = Field(gt=0, strict=True)
+
+@app.post("/demo")
+async def demo(
+    body: DemoBody,
+    resource: Annotated[tuple[int, BytesIO], Depends(open_resource)],
+    mode: Literal["ok", "reject", "unexpected"] = "ok",
+):
+    number, handle = resource
+    events.append(("handler", number))
+    assert not handle.closed
+    assert handle.read() == b"fixture"
+    if mode == "reject":
+        raise HTTPException(status_code=409, detail="demo rejection")
+    if mode == "unexpected":
+        raise RuntimeError("synthetic failure")
+    return {"quantity": body.quantity, "resource": number}
+
+# TestClient converts the deliberately unhandled exception to HTTP 500.
+cases = [
+    ("ok", "", {"quantity": 1}, 200, ["open", "handler", "close"]),
+    ("reject", "?mode=reject", {"quantity": 1}, 409, ["open", "handler", "close"]),
+    ("invalid", "", {"quantity": 0}, 422, ["open", "close"]),
+    ("unexpected", "?mode=unexpected", {"quantity": 1}, 500, ["open", "handler", "close"]),
+    ("setup-failed", "?fail_setup=true", {"quantity": 1}, 503, ["open", "setup-failed", "close"]),
+    ("ok-again", "", {"quantity": 2}, 200, ["open", "handler", "close"]),
+]
+with TestClient(app, raise_server_exceptions=False) as client:
+    for number, (name, suffix, payload, status, expected) in enumerate(cases, 1):
+        before = len(events)
+        reply = client.post("/demo" + suffix, json=payload)
+        assert reply.status_code == status, name
+        assert events[before:] == [(event, number) for event in expected], name
+        assert len(resources) == number and all(h.closed for h in resources), name
+        assert len({id(h) for h in resources}) == number, name
+        if status == 200:
+            assert reply.json() == {"quantity": payload["quantity"], "resource": number}
+        print(name, status, "-&gt;".join(expected), "closed")
+print("6 distinct memory resources closed")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف ترتيب الأحداث وحالة المورد بعد الطلب</summary>
+      <ol class="list-decimal ps-6 space-y-2 leading-7">
+        <li>النجاح 200 والرفض المقصود 409: دخلنا دالّة الطلب بعد الفتح، ثم أُغلق نفس المورد في الحالتين.</li>
+        <li>جسم غير صالح 422: في هذا التشغيل فُتح المورد وأُغلق دون دخول دالّة الطلب. رفض الجسم لا يعني بالضرورة أن كل تبعية لم تُستدعَ.</li>
+        <li>خطأ غير متوقع 500: نستخدم إعداد TestClient الخاص بالاختبار لنقرأ رمز الرد؛ الخطأ ليس نجاحًا والمورد أُغلق. لا تكتم الاستثناء في التطبيق الحقيقي.</li>
+        <li>فشل تجهيز 503 قبل yield: فتحنا المورد ثم فشل التجهيز داخل try، فتم الإغلاق ولم تدخل دالّة الطلب. الطلب الناجح التالي يستخدم موردًا جديدًا، وكل الموارد الستة المغلقة فُحصت فعليًا.</li>
+      </ol>
+    </details>
+    <p class="mt-3 text-sm leading-7">في مشروعك وثّق أين يُكتسب المورد ومن يملكه ومتى يُغلق، واختبر مساري النجاح والفشل في بيئة معزولة. فتح وإغلاق مورد ذاكرة لا يثبت <code dir="ltr">commit</code> أو <code dir="ltr">rollback</code> أو إطلاق اتصالات من pool أو سلوك streaming أو إلغاء الشبكة أو العمل المتزامن. لم نستعمل SQLAlchemy أو PostgreSQL أو خادم شبكة. راجع <a href="https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-with-yield/" class="underline">المرجع الرسمي: التبعيات مع yield وfinally</a>؛ لو تعذّر التشغيل سجّل «لم يُنفّذ».</p>
+    <!-- reader-example-return:fastapi-dependency-cleanup-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="fastapi-query-cardinality-proof">
+    <h4 id="fastapi-query-cardinality-proof" class="text-lg font-black">مختبر FastAPI: معامل query تكرر مرتين، هل هذا مسموح؟</h4>
+    <p class="mt-2 leading-7">في عقد تصفية كتالوج تدريبي، <code dir="ltr">category</code> قائمة تسمح بمعامل متكرر لكل فئة، لكن <code dir="ltr">limit</code> قيمة واحدة من 1 إلى 5. غياب الفئة يعني عدم تحديدها (None)، وليس نصًا فارغًا أو قائمة اختيرت تلقائيًا. تكرار معامل واحد قد يكون طبيعيًا للقائمة، لكنه يجعل الحد الأحادي ملتبسًا إذا ضاعت قيمة أثناء التحويل.</p>
+    <p class="mt-2 leading-7">افحص مسارين بنفس تعريف الأنواع: baseline يترك سلوك التحويل الافتراضي في الإصدار المفحوص، وcontract يقرأ القيم المتكررة للحد عبر <code dir="ltr">request.query_params.getlist("limit")</code> قبل قبول المدخل الأحادي. العقد هنا يرفض أكثر من قيمة للحد حتى لو متساويتان، ويسمح بتكرار فئات القائمة بالترتيب إلى طبقة المعاينة؛ سياسة إزالة التكرار أو دمج نتائج المعدات قرار آخر وليس جزءًا من المثال.</p>
+    <p class="mt-2 leading-7">انسخ الملف الكامل <bdi dir="ltr"><code>fastapi_query_cardinality_lab.py</code></bdi> في مجلد تدريب مستقل مع Python 3.12.16 وبيئة افتراضية فيها FastAPI 0.141.1 وStarlette 1.6.0 وPydantic 2.13.4 وhttpx 0.28.1، ثم شغّل <code dir="ltr">python fastapi_query_cardinality_lab.py</code> دون <code dir="ltr">-O</code>. يستخدم TestClient داخل عملية Python، لا يشغّل خادم شبكة ولا قاعدة خارجية. الإصدارات المذكورة هي التي فُحصت. ظهر تحذير إهمال اعتماد httpx من Starlette لكنه لم يمنع تنفيذ الحالات؛ عند تغيير الاعتمادية أعد الفحص، ولا تغير تبعيات مشروعك لمجرد مطابقة هذا المختبر.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / FastAPI · fastapi_query_cardinality_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر معاملات query في FastAPI">نسخ الكود</button></div>
+      <pre class="code-content"><code>from typing import Annotated, Literal
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from fastapi.testclient import TestClient
+
+app = FastAPI()
+
+def single_limit(request: Request):
+    if len(request.query_params.getlist("limit")) &gt; 1:
+        raise HTTPException(400, detail={"code": "LIMIT_REPEATED"})
+
+@app.get("/baseline")
+@app.get("/contract", dependencies=[Depends(single_limit)],
+         responses={400: {"description": "Repeated scalar limit"}})
+def preview(
+    category: Annotated[list[Literal["camera", "mic"]] | None, Query()] = None,
+    limit: Annotated[int, Query(ge=1, le=5)] = 2,
+):
+    return {"category": category, "limit": limit}
+
+def expected(category, limit=2):
+    return {"category": category, "limit": limit}
+
+CASES = [
+    ("absent", "/contract", 200, expected(None)),
+    ("two categories", "/contract?category=camera&amp;category=mic", 200,
+     expected(["camera", "mic"])),
+    ("reverse categories", "/contract?category=mic&amp;category=camera", 200,
+     expected(["mic", "camera"])),
+    ("same category twice", "/contract?category=camera&amp;category=camera", 200,
+     expected(["camera", "camera"])),
+    ("empty category", "/contract?category=", 422, ["query", "category", 0]),
+    ("comma category", "/contract?category=camera,mic", 422, ["query", "category", 0]),
+    ("unknown category", "/contract?category=unknown", 422, ["query", "category", 0]),
+    ("empty limit", "/contract?limit=", 422, ["query", "limit"]),
+    ("baseline 0 then 3", "/baseline?limit=0&amp;limit=3", 200, expected(None, 3)),
+    ("baseline 3 then 0", "/baseline?limit=3&amp;limit=0", 422, ["query", "limit"]),
+    ("contract 0 then 3", "/contract?limit=0&amp;limit=3", 400, "LIMIT_REPEATED"),
+    ("contract 3 then 0", "/contract?limit=3&amp;limit=0", 400, "LIMIT_REPEATED"),
+    ("contract equal limits", "/contract?limit=2&amp;limit=2", 400, "LIMIT_REPEATED"),
+    ("single limit", "/contract?category=mic&amp;limit=3", 200, expected(["mic"], 3)),
+]
+
+with TestClient(app) as client:
+    for name, path, status, want in CASES:
+        response = client.get(path)
+        assert response.status_code == status, name
+        body = response.json()
+        if status == 200:
+            assert body == want, name
+        elif status == 400:
+            assert body == {"detail": {"code": want}}, name
+        else:
+            assert body["detail"][0]["loc"] == want, name
+        print(name + ": " + str(status))
+    spec = client.get("/openapi.json").json()
+    assert "400" in spec["paths"]["/contract"]["get"]["responses"]
+    assert "400" not in spec["paths"]["/baseline"]["get"]["responses"]
+    print("400 documented explicitly for contract, not baseline")
+print("ASGI TestClient only; no external server, database or project API")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتائج 14 طلبًا ومواصفة الخطأ</summary>
+      <ol class="list-decimal ps-6 space-y-2 leading-7">
+        <li>غياب category يرجع None، وتكرارها يعيد القيم بالترتيب المرسل، حتى فئتين متساويتين في هذا العقد. النص الفارغ أو camera,mic كقيمة واحدة أو اسم غير معروف يرجع 422؛ الفاصلة ليست تلقائيًا فاصل قائمة. الحد الفارغ أيضًا 422.</li>
+        <li>مسار baseline في النسخة المفحوصة: limit=0 ثم limit=3 يرجع 200 وحدًا 3، رغم وجود قيمة صفر غير صالحة في الطلب الأصلي. عند عكس الترتيب يرجع 422. هذا سلوك مرصود في هذا الإصدار، لا قاعدة لجميع إطارات العمل.</li>
+        <li>مسار contract يرفض الحالتين وكذلك limit=2 مرتين بـ400 وجسم خطأ LIMIT_REPEATED، ولا يرفض تكرار category المسموح. حد واحد صحيح يرجع معاينة 200 بنفس القيم.</li>
+        <li>نسخة OpenAPI المولّدة تحتوي وصف 400 لأننا أضفناه صراحة للمسار contract، وليس نتيجة تلقائية من تعريف Query أو ضمانًا لسلوك الاستجابة. نقارن رمز الرد والجسم أو موضع الخطأ المقروء فعليًا.</li>
+      </ol>
+    </details>
+    <p class="mt-3 leading-7">وثّق في <bdi dir="ltr"><code>docs/API_CONTRACTS.md</code></bdi> لكل معامل هل هو قائمة أم قيمة واحدة، معنى الغياب والفارغ وكيف تُقرأ القيم المتكررة، وجرّب URL الأصلي عبر إطار مشروعك قبل تحويله إلى قاموس. لا تستخدم fallback يختار قيمة دون قرار واضح. لا يعالج هذا المختبر كل أنواع الرؤوس أو ترميز URL أو معاملات أخرى مجهولة أو قواعد الفرز والترقيم أو مصادقة أو صلاحيات؛ الاستجابة مجرد معاينة للمعاملات لا بحث فعلي ولا حفظ. لم نفحص SQLAlchemy أو PostgreSQL أو proxy أو API المشروع. سجّل «لم يُنفّذ» للفحص الحقيقي الغائب. مراجع: <a href="https://fastapi.tiangolo.com/tutorial/query-params-str-validations/#query-parameter-list-multiple-values" class="underline">FastAPI: قائمة معاملات query</a> · <a href="https://starlette.dev/requests/" class="underline">Starlette: query parameters</a>.</p>
+    <!-- reader-example-return:fastapi-query-cardinality-proof -->
+  </section>
 
   <!-- SVG Architecture Diagram: FastAPI Flow -->
   <div class="diagram-box my-8 bg-[var(--bg-card)] p-4 rounded-2xl border border-[var(--border-subtle)]">
@@ -719,22 +1352,23 @@ class IsStaffOrAdmin(permissions.BasePermission):
     """صلاحية خاصة بالمشرفين وموظفي النظام"""
     def has_permission(self, request, view):
         return bool(request.user and request.user.is_authenticated and (
-            request.user.role in ['admin', 'staff'] or request.user.is_staff
+            request.user.is_active and request.user.role in ['admin', 'staff']
         ))
 
 class IsOwnerOrAdminOnly(permissions.BasePermission):
     """صلاحية على مستوى الكائن: صاحب السجل فقط أو المشرف"""
     def has_object_permission(self, request, view, obj):
-        if not request.user or not request.user.is_authenticated:
+        if not request.user or not request.user.is_authenticated or not request.user.is_active:
             return False
-        if request.user.role in ['admin', 'staff']:
+        if request.user.role == 'admin':
             return True
         # التحقق من أن المستخدم هو صاحب الطلب نفسه
-        return obj.user_id == request.user.id
+        return request.user.role == 'student' and obj.user_id == request.user.id
 </code></pre>
     </div>
 
-    <p class="leading-7 text-[var(--text-muted)]">حارس JWT التالي مثال للتحقق من توقيع الرمز ووجود وقت انتهائه وبيانات هويته، وليس نظام دخول وتجديد مكتملًا. أدخل JWT_SECRET_KEY من بيئة الخادم، واضبط issuer وaudience بحسب عقدك، وتحقق من حساب المستخدم وحالة اعتماده قبل تنفيذ العملية؛ استمد الدور والصلاحيات الحالية من سجل الحساب الموثوق، لا من claim قديم في الرمز وحده. أضف إصدار الرموز وإبطالها وتجديدها واختبارات الرمز المنتهي والحساب المعطل؛ وجود الحارس وحده لا يثبت اكتمال المصادقة.</p>
+    <p class="leading-7 text-[var(--text-muted)]">هذا مثال لسياسة المالك أو الإدارة فقط. دور الموظف يحتاج سياسة نطاق منفصلة وفق متطلبات القسم، ولا يُمنح كل الطلبات تلقائيًا. علامة Django <code dir="ltr">is_staff</code> تخص دخول لوحة الإدارة وليست بديلًا عن دور العمل. في DRF صلاحية الكائن لا تُطبّق تلقائيًا لكل عنصر في قائمة؛ قيّد <code dir="ltr">get_queryset()</code> قبل العدّ والترقيم، واستعمل فحص الكائن المناسب عند قراءة التفاصيل. <a href="https://www.django-rest-framework.org/api-guide/permissions/#limitations-of-object-level-permissions" class="underline">مرجع DRF للصلاحيات على مستوى الكائن.</a></p>
+    <p class="leading-7 text-[var(--text-muted)]">حارس JWT التالي هيكل إرشادي غير مستقل للتحقق من الرمز، وليس نظام دخول وتجديد مكتملًا. أدخل JWT_SECRET_KEY وJWT_ISSUER وJWT_AUDIENCE من بيئة الخادم وفق عقدك. الدالة find_current_account مثال لواجهة مستودع حسابات مشروعك (عليك تنفيذها وربطها بقاعدة موثوقة): ترجع الحساب الحالي أو None. استمد الدور والصلاحيات الحالية من سجل الحساب بعد التحقق من نشاطه وشروط الاعتماد الخاصة بمشروعك، لا من claim قديم في الرمز وحده. أضف إصدار الرموز وإبطالها وتجديدها واختبارات الرمز المنتهي والحساب المعطل؛ وجود الحارس وحده لا يثبت اكتمال المصادقة.</p>
     <!-- Code Block: FastAPI OAuth2 & Dependencies -->
     <div class="code-container my-6" dir="ltr">
       <div class="code-header">
@@ -745,10 +1379,13 @@ class IsOwnerOrAdminOnly(permissions.BasePermission):
 from fastapi.security import OAuth2PasswordBearer
 import jwt
 import os
+from app.users.repository import find_current_account  # project adapter
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login")
 SECRET_KEY = os.environ["JWT_SECRET_KEY"]  # inject server-side; no fallback secret
 ALGORITHM = "HS256"
+ISSUER = os.environ["JWT_ISSUER"]
+AUDIENCE = os.environ["JWT_AUDIENCE"]
 
 async def get_current_user(token: str = Depends(oauth2_scheme)):
     credentials_exception = HTTPException(
@@ -757,14 +1394,21 @@ async def get_current_user(token: str = Depends(oauth2_scheme)):
         headers={"WWW-Authenticate": "Bearer"},
     )
     try:
-        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM], options={"require": ["exp", "sub", "role"]})
-        user_id: str = payload.get("sub")
-        role: str = payload.get("role")
-        if user_id is None or role is None:
+        payload = jwt.decode(
+            token, SECRET_KEY, algorithms=[ALGORITHM],
+            issuer=ISSUER, audience=AUDIENCE,
+            options={"require": ["exp", "sub", "iss", "aud"]},
+        )
+        user_id = payload.get("sub")
+        if not isinstance(user_id, str) or not user_id:
             raise credentials_exception
-        return {"id": user_id, "role": role}
     except jwt.InvalidTokenError:
         raise credentials_exception
+
+    account = await find_current_account(user_id)
+    if account is None or account.get("active") is not True:
+        raise credentials_exception
+    return {"id": user_id, "role": account.get("role")}
 
 def require_roles(allowed_roles: list[str]):
     """حارس الصلاحيات استناداً للأدوار (RBAC Guard)"""
@@ -823,6 +1467,431 @@ def require_roles(allowed_roles: list[str]):
       </table>
     </div>
   </div>
+
+  <section class="callout note my-6" aria-labelledby="auth-current-role-local-lab">
+    <h4 id="auth-current-role-local-lab" class="text-lg font-black">جرّب الصلاحية الحالية وملكية الطلب، مش مجرد الدور القديم</h4>
+    <p class="mt-2 leading-7">افترض سياسة قراءة تدريبية مستوحاة من BorrowHub: الطالب النشط يقرأ طلبه وحده، والموظف النشط يقرأ الطلبات في هذه العينة. لا نفرض هذه السياسة على مشروعك. هويتنا هنا مدخل اصطناعي يمثّل نتيجة تحقّق سابق؛ لا نقرأ JWT أو ننشئ جلسة.</p>
+    <p class="mt-2 leading-7"><strong>توقّع قبل التشغيل:</strong> حساب A كان يحمل دور الموظف في ادّعاء قديم، لكنه حاليًا طالب. هل يقرأ طلب B؟ ماذا لو صاحب الحساب نفسه غير نشط؟ قارن مع حساب S الذي أصبح موظفًا في السجل الحالي.</p>
+    <p class="mt-2 leading-7">انسخ المقطع لملف تدريبي جديد <bdi dir="ltr"><code>auth_policy_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python auth_policy_lab.py</code></bdi> (Python 3.11 أو أحدث، دون <code dir="ltr">-O</code>). القواميس داخل الملف بيانات وهمية؛ لا يتصل بأي خادم ولا يقرأ بياناتك أو رمزًا حقيقيًا.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header">
+        <span class="code-lang">Python · auth_policy_lab.py · synthetic policy</span>
+        <button class="copy-btn" type="button" aria-label="نسخ مختبر صلاحية الحساب الحالية">نسخ</button>
+      </div>
+      <pre class="code-content"><code># Fictional accounts and requests; the "identity" input is a test fixture.
+accounts = {
+    "A": {"role": "student", "active": True},
+    "B": {"role": "student", "active": True},
+    "S": {"role": "staff", "active": True},
+    "D": {"role": "staff", "active": False},
+}
+requests = {"R-A": "A", "R-B": "B"}
+
+
+def read_request(verified_identity, request_id):
+    account = accounts.get(verified_identity)
+    if account is None or not account["active"]:
+        return "denied", None
+    owner = requests.get(request_id)
+    if owner is None:
+        return "denied", None
+    if account["role"] == "staff":
+        return "allowed", request_id
+    if account["role"] == "student" and owner == verified_identity:
+        return "allowed", request_id
+    return "denied", None
+
+
+cases = [
+    ("anonymous", None, None, "R-A", ("denied", None)),
+    ("unknown-account", "X", "staff", "R-A", ("denied", None)),
+    ("owner", "A", "student", "R-A", ("allowed", "R-A")),
+    ("other-owner", "A", "student", "R-B", ("denied", None)),
+    ("old-staff-claim", "A", "staff", "R-B", ("denied", None)),
+    ("current-staff", "S", "student", "R-B", ("allowed", "R-B")),
+    ("disabled-staff", "D", "staff", "R-B", ("denied", None)),
+    ("missing-request", "A", "student", "R-X", ("denied", None)),
+]
+
+for name, identity, old_claim, request_id, expected in cases:
+    # old_claim is recorded for comparison, not used to grant access.
+    actual = read_request(identity, request_id)
+    print(name, "claim:", old_claim, "result:", actual)
+    assert actual == expected</code></pre>
+    </div>
+    <ol class="grid gap-2 sm:grid-cols-3 my-3 text-sm leading-7">
+      <li class="rounded-xl border border-[var(--border-color)] p-3"><strong class="block">١. المالك وغيره</strong> المالك A يستلم R-A فقط؛ طلب R-B لحساب آخر لا يرجع سجلًا حتى لو ادّعاء A القديم يقول staff.</li>
+      <li class="rounded-xl border border-[var(--border-color)] p-3"><strong class="block">٢. الدور الحالي</strong> S موظف نشط حسب سجل الحساب في العينة، فيرجع R-B ولو كان الادّعاء القديم student. حساب D المعطّل لا يرجع شيئًا.</li>
+      <li class="rounded-xl border border-[var(--border-color)] p-3"><strong class="block">٣. لا بيانات عند الرفض</strong> الهوية الغائبة أو الحساب المجهول أو الطلب المفقود كلّها ترجع <bdi dir="ltr"><code>('denied', None)</code></bdi> في هذا النموذج، بلا سجل.</li>
+    </ol>
+    <p class="mt-2 leading-7"><strong>حدّ الدليل:</strong> هذا فحص دالة سياسة فقط، مش اختبار JWT أو جلسة أو صلاحية endpoint حقيقي. لا نحسم هل رد HTTP يكون 401 أو 403 أو 404؛ حدد ذلك من عقدك وسياسة عدم كشف الموارد. نجاح الدالة لا يعني أن كل المسارات تستدعيها أو أن تغيير الدور يصل في الوقت المناسب.</p>
+    <p class="mt-2 leading-7"><strong>سجّل دليلك:</strong> اكتب المعرّف المسموح أو عدم إرجاع سجل من كل حالة بعد تشغيلك؛ في اختبار مشروعك المعزول استخدم حسابين وموظفًا تدريبيين، غيّر دور الحساب من مسار إداري مأذون، وافحص قراءة المورد فعليًا حسب سياسة الجلسة. لا تطبع رمزًا أو بيانات مستخدمين.</p>
+    <a href="/learn/production/15" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">تابع لمحاضرة 15: تسجيل أدلة الاختبار</a>
+    <!-- reader-example-return:auth-current-role-local-lab -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="auth-scoped-pages-proof">
+    <h4 id="auth-scoped-pages-proof" class="text-lg font-black">مختبر: صفحة الطلبات تعرض طلباتي فقط، شو عن العدد الكلي؟</h4>
+    <p class="mt-2 leading-7">لو أخفى الخادم طلبات زميلك في القائمة بعد حساب العدد وتقسيم الصفحات، فقد يبقى عدد سجلات الآخرين ظاهرًا، وقد تفقد الصفحة نتائج مسموحة. طبّق نطاق الصلاحية قبل العدّ والترقيم، واستعمله أيضًا عند قراءة سجل منفرد. هنا سياسة تدريبية لمسار طالب فقط، لا تغيّر صلاحيات الموظف في BorrowHub.</p>
+    <p class="mt-2 leading-7">أربع سجلات وهمية مرتبة بالتناوب بين A وB. لكل طالب صفحتان بحجم عنصر واحد ومجموع 2، لا 4. الحساب C لا يملك طلبات. في هذه السياسة نرجع نفس 404 لطلب خارج النطاق أو مفقود، و403 لدور لا يسمح له المسار التدريبي، و401 حين لا توجد هوية موثقة. لا نعمّم 404 على جميع العقود.</p>
+    <p class="mt-2 leading-7">انسخ المقطع لملف <code dir="ltr">scoped_requests_lab.py</code> وشغّله بـ <code dir="ltr">python scoped_requests_lab.py</code> دون <code dir="ltr">-O</code> في بيئة تدريبية فيها FastAPI وhttpx. يستخدم TestClient داخل العملية؛ استبدال <code dir="ltr">verified_actor</code> موجود داخل الاختبار فقط ويحذف بعده. لا تستخدم الهوية التمثيلية في خادم حقيقي، ولا تقبلها من طلب HTTP. لا يوجد JWT أو قاعدة بيانات أو حفظ.</p>
+    <div class="code-container my-4" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / FastAPI · scoped_requests_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر نطاق صلاحيات الطلبات">نسخ الكود</button></div>
+      <pre class="code-content"><code>from fastapi import FastAPI, Depends, HTTPException, Query
+from fastapi.testclient import TestClient
+
+app = FastAPI()
+records = [
+    {"id": "R-A1", "owner": "A"},
+    {"id": "R-B1", "owner": "B"},
+    {"id": "R-A2", "owner": "A"},
+    {"id": "R-B2", "owner": "B"},
+]
+
+def verified_actor():
+    # This standalone exercise has no login implementation.
+    raise HTTPException(401, "Authentication required",
+                        headers={"WWW-Authenticate": "Bearer"})
+
+def visible_records(actor):
+    if actor["role"] != "student":
+        raise HTTPException(403, "Forbidden")
+    return [row for row in records if row["owner"] == actor["id"]]
+
+@app.get("/training/requests")
+def listing(offset: int = Query(0, ge=0),
+            limit: int = Query(1, ge=1, le=10),
+            actor: dict = Depends(verified_actor)):
+    scoped = visible_records(actor)
+    return {
+        "total": len(scoped),
+        "items": [{"id": row["id"]} for row in scoped[offset:offset + limit]],
+    }
+
+@app.get("/training/requests/{request_id}")
+def detail(request_id: str, actor: dict = Depends(verified_actor)):
+    row = next((r for r in visible_records(actor) if r["id"] == request_id), None)
+    if row is None:
+        raise HTTPException(404, "Not found")
+    return {"id": row["id"]}
+
+def use_fixture(actor_id, role="student"):
+    # Test-only dependency override; no actor ID is accepted from HTTP input.
+    app.dependency_overrides[verified_actor] = lambda: {"id": actor_id, "role": role}
+
+base = "/training/requests"
+with TestClient(app) as client:
+    try:
+        anonymous = client.get(base)
+        assert anonymous.status_code == 401
+        assert anonymous.headers["www-authenticate"] == "Bearer"
+        print("anonymous: 401")
+        for actor_id, own_ids, other_id in [
+            ("A", ["R-A1", "R-A2"], "R-B1"),
+            ("B", ["R-B1", "R-B2"], "R-A1"),
+        ]:
+            use_fixture(actor_id)
+            for offset, expected_id in enumerate(own_ids):
+                response = client.get(base, params={"offset": offset, "limit": 1})
+                assert response.status_code == 200
+                assert response.json() == {"total": 2, "items": [{"id": expected_id}]}
+            own = client.get(base + "/" + own_ids[0])
+            assert own.status_code == 200 and own.json() == {"id": own_ids[0]}
+            other = client.get(base + "/" + other_id)
+            absent = client.get(base + "/R-MISSING")
+            assert other.status_code == absent.status_code == 404
+            assert other.json() == absent.json() == {"detail": "Not found"}
+            print(actor_id, "two scoped pages; own 200; other and missing 404")
+        use_fixture("C")
+        empty = client.get(base)
+        assert empty.status_code == 200 and empty.json() == {"total": 0, "items": []}
+        print("C: empty scope, total 0")
+        use_fixture("S", "staff")
+        assert client.get(base).status_code == 403
+        assert client.get(base + "/R-A1").status_code == 403
+        print("non-student route: 403")
+    finally:
+        app.dependency_overrides.clear()
+    assert client.get(base).status_code == 401
+    print("override removed: 401")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف النتائج وما لا يثبته المختبر</summary>
+      <ul class="list-disc ps-6 space-y-2 leading-7">
+        <li>لكل من A وB يظهر معرّفاه فقط عبر صفحتين، والعدد المسموح 2. C يرجع قائمة فارغة وعدد 0، وليس فشل التحميل.</li>
+        <li>تفاصيل الطلب المسموح 200؛ الطلب خارج النطاق والمفقود لهما نفس رمز وجسم 404 في هذه العينة. لا يثبت ذلك عدم كشف الوجود عبر التوقيت أو سجلات أخرى.</li>
+        <li>بعد إزالة الاستبدال يحصل الطلب على 401؛ ليس عندنا تنفيذ مصادقة أو إصدار جلسة. تحقق من مسارات الكتابة وحقول الرد والنطاق الفعلي في مشروعك بشكل مستقل.</li>
+      </ul>
+    </details>
+    <p class="mt-3 text-sm leading-7">في <code dir="ltr">tests/test_auth_permissions.py</code> سجّل رمز الحالة والجسم والمعرّفات والعدد لكل دور في بيئة اختبار مأذونة، وافحص ترقيم الصفحات على نفس النطاق الموثق. <a href="/learn/backend-architecture-api-contracts#api-pagination-tie-local-lab" class="underline">راجع ترقيم الصفحات</a> · <a href="https://fastapi.tiangolo.com/advanced/testing-dependencies/" class="underline">مرجع TestClient لاستبدال الاعتماديات</a> · <a href="https://www.django-rest-framework.org/api-guide/permissions/#limitations-of-object-level-permissions" class="underline">حدود صلاحية القائمة في DRF</a>. الاختبار تدريبي دون اتصال أو بيانات حقيقية.</p>
+    <!-- reader-example-return:auth-scoped-pages-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="auth-cache-scope-proof">
+    <h4 id="auth-cache-scope-proof" class="text-lg font-black">تمرين: نفس رابط الطلبات، لكن صلاحية المستخدم تغيّرت</h4>
+    <p class="mt-2 leading-7">نجح فحص الصلاحية على قاعدة البيانات، لكن ماذا لو أعاد التطبيق ردًا سبق تخزينه في Cache قبل فحص الإذن؟ في مثال طالبين وهميين، نفس المسار يعرض طلبات A أو B حسب الهوية الحالية. تخزين الرد باسم المسار وحده لا يعزل الحسابين. وحتى مفتاح منفصل لكل حساب لا يكفي إذا تغيّر إذنه بعد التخزين.</p>
+    <p class="mt-2 leading-7">قبل التشغيل، توقّع معرّفات الرد بعد أربع قراءات: A، ثم B، ثم A بعدما سُحب إذنه، ثم B مرة أخرى. نقارن نسختين معطوبتين عمدًا بحل بسيط لهذا المسار المحمي: لا نخزّن الرد النهائي ونفحص الإذن الحالي في كل قراءة.</p>
+    <p class="mt-2 leading-7">انسخ الكود إلى ملف تدريبي جديد باسم <bdi dir="ltr"><code>protected_cache_demo.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python protected_cache_demo.py</code></bdi> دون <bdi dir="ltr"><code>-O</code></bdi> (Python 3.11+). الهوية والردود اصطناعية، لا يوجد خادم أو بيانات حقيقية.</p>
+    <div class="code-container my-4" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · protected_cache_demo.py</span><button class="copy-btn" type="button" aria-label="نسخ تجربة cache والصلاحيات">نسخ الكود</button></div>
+      <pre class="code-content"><code>def scenario(mode):
+    allowed = {"A": True, "B": True}
+    records = {"A": ("R-A",), "B": ("R-B",)}
+    cache = {}
+    path = "/training/my-requests"
+
+    def current_response(actor):
+        if not allowed.get(actor, False):
+            return ("denied", ())
+        return ("allowed", records[actor])
+
+    def read(actor):
+        # Deliberately broken cache variants, only in this fixture.
+        if mode == "path-only":
+            key = path
+        elif mode == "actor-only":
+            key = (path, actor)
+        else:
+            return current_response(actor)
+        if key not in cache:
+            cache[key] = current_response(actor)
+        return cache[key]
+
+    before_a = read("A")
+    before_b = read("B")
+    allowed["A"] = False
+    after_a = read("A")
+    after_b = read("B")
+    return (before_a, before_b, after_a, after_b)
+
+a = ("allowed", ("R-A",))
+b = ("allowed", ("R-B",))
+denied = ("denied", ())
+for mode, expected in [
+    ("path-only", (a, a, a, a)),
+    ("actor-only", (a, b, a, b)),
+    ("no-protected-response-cache", (a, b, denied, b)),
+]:
+    actual = scenario(mode)
+    print(mode, actual)
+    assert actual == expected</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتيجة القراءات الأربع</summary>
+      <ol class="grid gap-2 sm:grid-cols-3 my-3 text-sm leading-7">
+        <li class="rounded-xl border border-[var(--border-color)] p-3"><strong class="block">حسب المسار فقط</strong><bdi dir="ltr" class="block break-words">R-A → R-A → R-A → R-A</bdi> يحصل B على طلب A، وA بعد سحب الإذن ما زال يحصل عليه. فشلان في السياسة.</li>
+        <li class="rounded-xl border border-[var(--border-color)] p-3"><strong class="block">حسب المسار والحساب</strong><bdi dir="ltr" class="block break-words">R-A → R-B → R-A → R-B</bdi> اختفى الخلط بين الحسابين لكن الرد القديم يتجاوز سحب الإذن.</li>
+        <li class="rounded-xl border border-[var(--border-color)] p-3"><strong class="block">رد محمي دون Cache</strong><bdi dir="ltr" class="block break-words">R-A → R-B → denied → R-B</bdi> يُرفض A بلا سجل بعد سحب الإذن، ويظل B قادرًا على قراءة طلبه.</li>
+      </ol>
+      <p class="leading-7">نجاح assertions يعني أن العينة أعادت إنتاج الخلل ونتيجة الحل المحدد، وليس أن النسختين المعطوبتين صالحتان للإنتاج.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>حد الدليل:</strong> القاموس محاكاة محلية، وليس Redis أو browser cache أو CDN أو اختبار HTTP حقيقيًا. لا يقيس الأداء أو التنافس أو تأخير انتشار تغيير الإذن. الحل هنا يتجنّب تخزين الرد المحمي؛ لو احتجت cache في مشروعك فحدّد النطاق والإبطال وسياسة الرد عند تغيّر الإذن واختبرها.</p>
+    <p class="mt-2 text-sm leading-7">في <bdi dir="ltr"><code>tests/test_auth_permissions.py</code></bdi> سجّل الرد الفعلي والـ IDs قبل وبعد تبديل حساب تدريبي وسحب الإذن في بيئة مأذونة، مع تمييز طبقة Cache التي اختبرتها. لا تعتبر ردّ 200 وحده نجاحًا، ولا تطبع بيانات حقيقية. <a href="/learn/redis-optional-infrastructure#cache-aside-clock-local-lab" class="inline-flex min-h-[44px] items-center underline">راجع تمرين TTL والإبطال في الموضوع 48</a>.</p>
+    <!-- reader-example-return:auth-cache-scope-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="auth-response-fields-proof">
+    <h4 id="auth-response-fields-proof" class="text-lg font-black">مختبر: مسموح أقرأ طلبي، هل لازم يرجع الخادم كل حقوله؟</h4>
+    <p class="mt-2 leading-7">في عينة BorrowHub وهمية، الطالب A يقرأ طلبه فقط، والموظف يقرأ طلبات قسمه فقط. في سجل الطلب معلومات أساسية للطالب، وحالة مراجعة إضافية للموظف، وملاحظات داخلية لا يحتاجها أي منهما في رد هذا المسار. إذن قراءة السجل شيء، وإذن قراءة حقوله شيء آخر. إخفاء حقل في الشاشة بعد إرساله للمتصفح لا يحميه.</p>
+    <p class="mt-2 leading-7">قبل التشغيل توقّع: إذا عاد <bdi dir="ltr">200</bdi> في النسختين، كيف نفرّق بينهما؟ ماذا يحصل عندما يضيف الفريق حقلًا داخليًا جديدًا داخل الطلب أو داخل كائن المعدّات المتداخل؟</p>
+    <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>response_fields_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python response_fields_lab.py</code></bdi> دون <bdi dir="ltr"><code>-O</code></bdi> (Python 3.11+). يعتمد هوية ودورًا وقسمًا اصطناعيًا بعد مرحلة التحقق المفترضة، وينتج بايتات JSON فعلية من قواميس محلية؛ لا يوجد HTTP أو حسابات أو قاعدة بيانات أو أسرار.</p>
+    <div class="code-container my-4" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · response_fields_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر صلاحيات حقول الاستجابة">نسخ الكود</button></div>
+      <pre class="code-content"><code>import copy
+import json
+
+record = {
+    "id": "R-A", "owner": "A", "department": "Lab-1",
+    "state": "pending", "review_state": "awaiting-review",
+    "internal_note": "synthetic review note",
+    "equipment": {
+        "id": "E-1", "title": "Training kit",
+        "internal_tag": "synthetic internal tag",
+    },
+}
+
+def read(actor, requested_id, row, mode):
+    # Synthetic identity already established upstream; no real credentials.
+    if actor is None:
+        return 401, b'{"error":"unauthenticated"}'
+    can_read = (
+        actor["role"] == "student" and actor["id"] == row["owner"]
+        or actor["role"] == "staff" and actor["department"] == row["department"]
+    )
+    if requested_id != row["id"] or not can_read:
+        return 404, b'{"error":"not_found"}'
+
+    if mode == "whole-record":
+        result = row  # Deliberately wrong: the whole persistence record.
+    else:
+        result = {
+            "id": row["id"], "state": row["state"],
+            "equipment": {
+                "id": row["equipment"]["id"],
+                "title": row["equipment"]["title"],
+            },
+        }
+        if actor["role"] == "staff":
+            result["review_state"] = row["review_state"]
+    return 200, json.dumps(result, sort_keys=True).encode("utf-8")
+
+a = {"role": "student", "id": "A"}
+b = {"role": "student", "id": "B"}
+staff = {"role": "staff", "department": "Lab-1"}
+other_staff = {"role": "staff", "department": "Lab-2"}
+student_view = {
+    "id": "R-A", "state": "pending",
+    "equipment": {"id": "E-1", "title": "Training kit"},
+}
+staff_view = {**student_view, "review_state": "awaiting-review"}
+
+status, raw = read(a, "R-A", record, "whole-record")
+assert status == 200 and json.loads(raw) == record
+assert "internal_note" in json.loads(raw)
+assert "internal_tag" in json.loads(raw)["equipment"]
+print("Whole record: 200, extra top-level and nested fields exposed")
+
+before = copy.deepcopy(record)
+for actor, expected in [(a, student_view), (staff, staff_view)]:
+    status, raw = read(actor, "R-A", record, "allowlist")
+    assert status == 200 and json.loads(raw) == expected
+assert record == before
+print("Allowlist: student 200; staff 200 with review_state only")
+
+# Newly introduced fields must not silently become part of the API.
+record["future_internal_flag"] = "synthetic"
+record["equipment"]["future_internal_flag"] = "synthetic"
+for actor, expected in [(a, student_view), (staff, staff_view)]:
+    assert json.loads(read(actor, "R-A", record, "allowlist")[1]) == expected
+print("New fields: both response shapes unchanged")
+
+missing = read(a, "R-X", record, "allowlist")
+assert missing == (404, b'{"error":"not_found"}')
+assert read(b, "R-A", record, "allowlist") == missing
+assert read(other_staff, "R-A", record, "allowlist") == missing
+assert read(None, "R-A", record, "allowlist") == (401, b'{"error":"unauthenticated"}')
+print("Denied: other student, other department and missing 404; anonymous 401")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف ليش الاستجابة 200 مش دليل كافٍ</summary>
+      <ol class="mt-3 grid gap-2 text-sm leading-7">
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>إرجاع السجل الكامل (خلل متعمد):</strong> تحقق إذن الطالب لطلبه، لكن JSON يحتوي <bdi dir="ltr">internal_note</bdi> وكذلك <bdi dir="ltr">equipment.internal_tag</bdi>. مجرد إخفائهما من الشاشة لا يغيّر الرد.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>حقول محددة صراحة:</strong> رد الطالب يحتوي المعرّف والحالة ومعرّف المعدّة وعنوانها. الموظف ضمن القسم نفسه يرى <bdi dir="ltr">review_state</bdi> أيضًا. لا ترجع كائن المعدّة كاملًا ضمن الحقول المسموحة؛ حدّد حقوله المتداخلة.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>عند تطور النموذج:</strong> إضافة <bdi dir="ltr">future_internal_flag</bdi> على مستويين لا تغيّر شكل الرد. الاختبار يفك JSON ويقارن البنية والقيم كاملة، وليس عدد المفاتيح أو رمز الحالة فقط.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>خارج النطاق:</strong> في العقد التدريبي المختار، الطالب غير المالك والموظف خارج القسم والطلب غير الموجود يرجعون نفس رمز وجسم 404؛ المجهول يرجع 401. لا يثبت تماثل الجسم عدم كشف الوجود عبر التوقيت أو السجلات.</li>
+      </ol>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/AUTH_PERMISSIONS_SPEC.md</code></bdi> اربط حقول الرد المسموحة لكل دور ومسار بمصدرها من SRS، ثم افحص JSON الحقيقي في <bdi dir="ltr"><code>tests/test_auth_permissions.py</code></bdi> لحسابات تدريبية مأذونة. قارن الشكل والقيم والحقول المتداخلة، واختبر حقلًا داخليًا اصطناعيًا أضيف إلى النموذج. استعمل serializer أو response schema صريحًا في إطارك، وافصل صلاحيات القراءة عن صلاحيات الكتابة. هذه العينة اختبار تحويل محلي لا يثبت تطبيق serializer أو JWT أو حماية HTTP أو سلامة الإنتاج. <a href="#auth-scoped-pages-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع نطاق السجلات والعدد الكلي</a>.</p>
+    <!-- reader-example-return:auth-response-fields-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="auth-action-scope-proof">
+    <h4 id="auth-action-scope-proof" class="text-lg font-black">مختبر: يقدر يقرأ سجله، هل يعني أنه يقدر يعدّله؟</h4>
+    <p class="mt-2 leading-7">مصادقة الهوية وملكية السجل لا تكفيان وحدهما لمنح كل الأفعال على المورد. نفترض عقدًا تدريبيًا لملاحظتين: A مالك N-A لكنه يملك إذن القراءة فقط، وB مالك N-B ويملك القراءة والتعديل. نفحص GET وPATCH على نفس المورد، ثم نغيّر إذن B بين طلبين. منطق الخادم يتأكد من المورد والعملية والإذن الحالي قبل أي تعديل، وليس من أن المستخدم شاف السجل أو زر التعديل في الواجهة.</p>
+    <p class="mt-2 leading-7">العقد المصطنع هنا: مجهول 401 مع تحدي Bearer؛ مورد غير موجود أو خارج ملكية الحساب 404 بنفس الجسم؛ مالك بلا إذن للفعل 403. هذه سياسة المثال فقط. لا نحسم سياسة عدم كشف الموارد في مشروعك ولا نثبت أن تماثل حالة 404 يمنع كشفها عبر التوقيت.</p>
+    <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>auth_action_scope_lab.py</code></bdi> في مجلد تدريب مستقل فيه FastAPI وPydantic v2 وhttpx، وشغّل <code dir="ltr">python auth_action_scope_lab.py</code> دون <code dir="ltr">-O</code>. TestClient يعمل داخل عملية Python. استبدال تبعية الهوية داخل الاختبار فقط، ونسجل الهوية من العينة الداخلية لا من أي بيانات يرسلها العميل؛ لا يوجد تنفيذ تسجيل دخول أو JWT. تغيير إذن B يحدث في العينة وليس عبر مسار إداري. البيانات بالذاكرة ولا اتصال أو كتابة لقاعدة خارجية.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / FastAPI · auth_action_scope_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر إذن القراءة والتعديل">نسخ الكود</button></div>
+      <pre class="code-content"><code>from copy import deepcopy
+from fastapi import FastAPI, Depends, HTTPException
+from fastapi.testclient import TestClient
+from pydantic import BaseModel, ConfigDict
+
+app = FastAPI()
+records = {
+    "N-A": {"owner": "A", "note": "alpha"},
+    "N-B": {"owner": "B", "note": "beta"},
+}
+permissions = {"A": {"read"}, "B": {"read", "edit"}}
+writes = []
+
+def identity():
+    # No real login in this standalone fixture.
+    raise HTTPException(401, "Authentication required",
+                        headers={"WWW-Authenticate": "Bearer"})
+
+def authorized(actor, note_id, action):
+    row = records.get(note_id)
+    if row is None or row["owner"] != actor:
+        raise HTTPException(404, "Not found")
+    if action not in permissions.get(actor, set()):
+        raise HTTPException(403, "Forbidden")
+    return row
+
+class PatchNote(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    note: str
+
+@app.get("/training/notes/{note_id}")
+def read(note_id: str, actor: str = Depends(identity)):
+    row = authorized(actor, note_id, "read")
+    return {"id": note_id, "note": row["note"]}
+
+@app.patch("/training/notes/{note_id}")
+def edit(note_id: str, body: PatchNote, actor: str = Depends(identity)):
+    row = authorized(actor, note_id, "edit")
+    row["note"] = body.note
+    writes.append((actor, note_id))
+    return {"id": note_id, "note": row["note"]}
+
+initial = deepcopy(records)
+changed = deepcopy(initial)
+changed["N-B"]["note"] = "revised"
+
+def check(client, name, method, note_id, status, payload, state, changes):
+    path = "/training/notes/" + note_id
+    response = (client.get(path) if method == "GET"
+                else client.patch(path, json={"note": payload}))
+    assert response.status_code == status, name
+    if status == 200:
+        assert response.json() == {"id": note_id, "note": state[note_id]["note"]}, name
+    else:
+        messages = {401: "Authentication required", 403: "Forbidden", 404: "Not found"}
+        assert response.json() == {"detail": messages[status]}, name
+        if status == 401:
+            assert response.headers["www-authenticate"] == "Bearer", name
+    assert records == state, name + " stored fixture"
+    assert writes == changes, name + " write log"
+    print(name + ": " + str(status) + ", writes=" + str(len(writes)))
+
+with TestClient(app) as client:
+    try:
+        check(client, "anonymous read", "GET", "N-A", 401, None, initial, [])
+        check(client, "anonymous edit", "PATCH", "N-A", 401, "wrong", initial, [])
+        # Fixture-only verified identities; never supplied by HTTP parameters.
+        app.dependency_overrides[identity] = lambda: "A"
+        check(client, "A read own", "GET", "N-A", 200, None, initial, [])
+        check(client, "A edit own", "PATCH", "N-A", 403, "wrong", initial, [])
+        check(client, "A read other", "GET", "N-B", 404, None, initial, [])
+        check(client, "A edit other", "PATCH", "N-B", 404, "wrong", initial, [])
+        app.dependency_overrides[identity] = lambda: "B"
+        check(client, "B edit other", "PATCH", "N-A", 404, "wrong", initial, [])
+        check(client, "B edit missing", "PATCH", "N-X", 404, "wrong", initial, [])
+        check(client, "B read own", "GET", "N-B", 200, None, initial, [])
+        check(client, "B edit own", "PATCH", "N-B", 200, "revised", changed, [("B", "N-B")])
+        check(client, "B readback", "GET", "N-B", 200, None, changed, [("B", "N-B")])
+        # Simulate a policy change between requests, not a public endpoint.
+        permissions["B"].remove("edit")
+        check(client, "B read after revoke", "GET", "N-B", 200, None, changed, [("B", "N-B")])
+        check(client, "B edit after revoke", "PATCH", "N-B", 403, "wrong", changed, [("B", "N-B")])
+        check(client, "B read after denial", "GET", "N-B", 200, None, changed, [("B", "N-B")])
+    finally:
+        app.dependency_overrides.clear()
+    check(client, "override removed", "PATCH", "N-B", 401, "wrong", changed, [("B", "N-B")])
+print("Exact two memory records and one authorized edit; real auth and database NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتيجة 15 طلبًا وحالة السجل بعد الرفض</summary>
+      <ol class="list-decimal ps-6 space-y-2 leading-7">
+        <li>المجهول لا يقرأ ولا يعدل. A يقرأ ملاحظته 200، لكنه يتلقى 403 عند محاولة تعديلها؛ معرفة المورد أو ملكيته لا تمنح إذن edit. محاولات A على ملاحظة B ترجع 404.</li>
+        <li>B يملك edit لكنه لا يملك N-A؛ محاولة تعديلها والمورد المفقود ترجعان 404 بنفس الجسم. لم تتغير الملاحظتان ولم يضف سجل كتابة.</li>
+        <li>B يقرأ ملاحظته ثم يعدلها: نجاح 200، وقراءة مباشرة تؤكد revised. تغيرت ملاحظة B وحدها وسجل التغييرات يحتوي تعديلًا واحدًا مرتبطًا بـB وN-B.</li>
+        <li>بعد سحب إذن edit من B، القراءة لا تزال 200 بينما التعديل 403، وتؤكد إعادة القراءة أن revised لم تتغير. بعد إزالة استبدال الهوية يرجع PATCH إلى 401. نقارن قيم السجل الكامل وسجل الكتابات بعد كل طلب؛ مجرد رمز رفض لا يثبت أن التعديل لم يحصل قبله.</li>
+      </ol>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/AUTH_PERMISSIONS_SPEC.md</code></bdi> اربط كل فعل ومسار ودور وملكية بالمصدر؛ اختبر الرفض ببيانات اختبار مأذونة، واقرأ السجل نفسه بعد الرفض من سياق مسموح أو تحقق مستقل من قاعدة الاختبار، وليس بإعادة طلب مرفوض. هذا نموذج متسلسل بذاكرة مشتركة داخل الاختبار، ليس دليلًا على مصادقة حقيقية أو تحديث الأدوار بين خدمات أو معرف جلسة أو معاملة قاعدة بيانات أو التزامن أو منع تغيّر الإذن بين الفحص والكتابة المتزامنين. سجّل كل طبقة لم تُختبر. مراجع: <a href="https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html" class="underline">OWASP: التحقق من الصلاحيات لكل طلب</a> · <a href="https://fastapi.tiangolo.com/advanced/testing-dependencies/" class="underline">FastAPI: استبدال التبعيات في الاختبار</a>.</p>
+    <!-- reader-example-return:auth-action-scope-proof -->
+  </section>
 
   <!-- 5. Case Study Boundary Note -->
   <div class="callout info my-6">
@@ -952,6 +2021,685 @@ export const topic44ServicesSelectorsHtml = `
       <p class="mt-2 text-sm leading-7">توقف عند حدود المثال: إنشاء طلب معلّق لا يخصص الوحدة ولا يثبت حماية حدّ طلبات الطالب. اختبر التخصيص الفعلي باختبارين منفصلين: ضد الطلب على الوحدة نفسها، وضد الحدّ لنفس الطالب على وحدتين مختلفتين.</p>
     </div>
   </div>
+
+  <section class="callout note my-6" aria-labelledby="services-transaction-rollback-lab">
+    <h4 id="services-transaction-rollback-lab" class="text-lg font-black">جرّب Rollback لما تنجح الكتابة الأولى وتفشل الثانية</h4>
+    <p class="mt-2 leading-7">تخيّل خطوة تخصيص وحدة في BorrowHub بعد الموافقة المطلوبة: بقيت وحدة واحدة، والخدمة لازم تنقص الكمية وتضيف سجل حركة بمعرّف فريد. هذا مختبر صغير لفكرة حفظ التغييرين معًا، مش تطبيق دورة الاستعارة نفسها ولا قاعدة تمنح الموافقة تلقائيًا.</p>
+    <p class="mt-2 leading-7"><strong>توقّع قبل التشغيل:</strong> إذا صارت الكمية داخل المعاملة صفرًا، وفشل إدخال سجل الحركة لأن المعرّف موجود من قبل، هل تضل الكمية صفرًا بعد الخروج من المعاملة؟ وإذا استخدمنا معرّفًا جديدًا ونجحت الكتابتان؟</p>
+    <p class="mt-2 leading-7">انسخ المقطع كاملًا لملف تدريبي جديد <bdi dir="ltr"><code>transaction_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python transaction_lab.py</code></bdi> (Python 3.11 أو 3.12، بدون <code dir="ltr">-O</code>). الاتصال بالعنوان <bdi dir="ltr"><code>:memory:</code></bdi> ينشئ قاعدة SQLite مؤقتة في الذاكرة ضمن العملية فقط؛ لا يقرأ أو يغيّر قاعدة مشروعك ولا يحتاج حسابًا أو حزمًا إضافية.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header">
+        <span class="code-lang">Python / SQLite · transaction_lab.py · قاعدة في الذاكرة</span>
+        <button class="copy-btn" type="button" aria-label="نسخ مختبر المعاملة والتراجع">نسخ</button>
+      </div>
+      <pre class="code-content"><code>import sqlite3
+from contextlib import closing
+
+with closing(sqlite3.connect(":memory:")) as db:
+    with db:
+        db.execute("CREATE TABLE stock (available INTEGER NOT NULL)")
+        db.execute("CREATE TABLE movements (id TEXT PRIMARY KEY)")
+        db.execute("INSERT INTO stock VALUES (1)")
+        db.execute("INSERT INTO movements VALUES ('M-OLD')")
+
+    def state():
+        count = db.execute("SELECT available FROM stock").fetchone()[0]
+        ids = [row[0] for row in db.execute(
+            "SELECT id FROM movements ORDER BY id"
+        )]
+        return count, ids
+
+    def allocate(event_id):
+        with db:
+            changed = db.execute(
+                "UPDATE stock SET available = available - 1 WHERE available &gt; 0"
+            ).rowcount
+            if changed != 1:
+                raise ValueError("No available unit")
+            print("Inside:", state())
+            db.execute("INSERT INTO movements VALUES (?)", (event_id,))
+
+    print("Before:", state())
+    assert state() == (1, ["M-OLD"])
+
+    try:
+        allocate("M-OLD")  # Duplicate key: second write fails.
+    except sqlite3.IntegrityError:
+        print("Duplicate movement: rollback")
+    else:
+        raise AssertionError("Expected duplicate rejection")
+
+    print("After failure:", state())
+    assert state() == (1, ["M-OLD"])
+
+    allocate("M-NEW")
+    print("After success:", state())
+    assert state() == (0, ["M-NEW", "M-OLD"])</code></pre>
+    </div>
+    <ol class="grid gap-2 sm:grid-cols-3 my-3 text-sm leading-7">
+      <li class="rounded-xl border border-[var(--border-color)] p-3">
+        <strong class="block">١. قبل التخصيص</strong>
+        وحدة متاحة، وسجل الحركة القديم <bdi dir="ltr"><code>M-OLD</code></bdi> موجود.
+      </li>
+      <li class="rounded-xl border border-[var(--border-color)] p-3">
+        <strong class="block">٢. بعد الكتابة الفاشلة</strong>
+        داخل المعاملة صارت الكمية صفرًا، لكن إدخال المعرّف المكرر يفشل؛ بعد التراجع تعود الكمية إلى 1 ولا يظهر سجل جديد.
+      </li>
+      <li class="rounded-xl border border-[var(--border-color)] p-3">
+        <strong class="block">٣. بعد الكتابة الناجحة</strong>
+        الكمية المتاحة 0 والسجل الجديد موجود إلى جانب القديم. نقرأ الحالتين بعد انتهاء المعاملة.
+      </li>
+    </ol>
+    <p class="mt-2 leading-7"><strong>ليش مو نفس الشيء مثل قيد أو قفل؟</strong> المفتاح يمنع تكرار معرّف الحركة، والمعاملة تتراجع عن نقص الكمية إذا فشلت الكتابة الثانية. فحصنا هنا اتصالًا واحدًا بترتيب متسلسل؛ لا نثبت قفل الصفوف أو طلبين متزامنين في PostgreSQL، ولا إرسال تنبيه أو صلاحية مستخدم أو استمرار البيانات بعد إغلاق القاعدة.</p>
+    <p class="mt-2 leading-7"><strong>سجّل دليلك:</strong> انسخ حالة ما قبل التغيير وبعد الفشل وبعد النجاح من تشغيلك. لو فشل التمرين، سجّل الفشل. في مشروعك اختبر الحالة الفعلية على قاعدة اختبار معزولة: اجعل الكتابة الثانية تفشل عمدًا في اختبار محلي ثم اقرأ التغييرين بعد المعاملة، بدل الاكتفاء باستجابة HTTP.</p>
+    <a href="/learn/production/15" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">تابع لمحاضرة 15: تسجيل أدلة الاختبار</a>
+    <!-- reader-example-return:services-transaction-rollback-lab -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="services-conditional-stock-proof">
+    <h4 id="services-conditional-stock-proof" class="text-lg font-black">مختبر: طلبان قرؤوا آخر وحدة. هل القيد يكفي؟</h4>
+    <p class="mt-2 leading-7">في خطوة تخصيص اصطناعية بعد الموافقة المطلوبة، الطلبان قرآ نفس الكمية (١)، ثم يكتبان بالتتابع. القاعدة هنا: الكمية المتاحة + عدد الحركات الناجحة لهذه الوحدة لازم يساوي الكمية الابتدائية (١). ما في إرجاع وحدات أو مخزون إضافي في هذه العيّنة. هذا ليس عقدًا كاملًا لنظام BorrowHub.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> لو كل طلب كتب القيمة ٠ المحسوبة من قراءته القديمة وأضاف حركة، قيد عدم السالب رح يمرّ. هل معناته تخصّصت وحدة واحدة فقط؟ قارن مع تحديث شرطي يحسب النقص من القيمة الحالية داخل المعاملة، ويتحقق من عدد الصفوف الذي يرجعه <bdi dir="ltr"><code>rowcount</code></bdi> قبل إضافة الحركة.</p>
+    <p class="mt-2 leading-7">احفظ المقطع الكامل باسم <bdi dir="ltr"><code>conditional_stock.py</code></bdi> وشغّله بـ Python 3.11 أو 3.12 دون <code dir="ltr">-O</code>. ينشئ قاعدتين SQLite في مجلّد مؤقت خاص، واتصالين لكل حالة وقراءة مستقلة بعد الكتابتين. المجلّد يُزال بعد إغلاق الاتصالات؛ لا يفتح قاعدة مشروعك ولا يحتاج شبكة أو حزمًا إضافية.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / SQLite · conditional_stock.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر التخصيص الشرطي">نسخ</button></div>
+      <pre class="code-content"><code>import sqlite3
+from contextlib import closing
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+
+def available(db):
+    return db.execute(
+        "SELECT available FROM stock WHERE id = ?", ("FIXTURE-01",)
+    ).fetchone()[0]
+
+
+def record(db, request_id, snapshot, guarded):
+    with db:
+        if guarded:
+            changed = db.execute(
+                "UPDATE stock SET available = available - 1 "
+                "WHERE id = ? AND available &gt; 0", ("FIXTURE-01",)
+            ).rowcount
+        else:
+            if snapshot &lt;= 0:
+                return 0
+            changed = db.execute(
+                "UPDATE stock SET available = ? WHERE id = ?",
+                (snapshot - 1, "FIXTURE-01")
+            ).rowcount
+        if changed == 1:
+            db.execute("INSERT INTO movement VALUES (?)", (request_id,))
+        return changed
+
+
+with TemporaryDirectory(prefix="stock-training-") as folder:
+    for mode in ("stale", "guarded"):
+        path = Path(folder) / (mode + ".sqlite")
+        with closing(sqlite3.connect(path)) as a, closing(sqlite3.connect(path)) as b:
+            with a:
+                a.execute("CREATE TABLE stock (id TEXT PRIMARY KEY, "
+                          "available INTEGER NOT NULL CHECK (available &gt;= 0))")
+                a.execute("CREATE TABLE movement (id TEXT PRIMARY KEY)")
+                a.execute("INSERT INTO stock VALUES (?, 1)", ("FIXTURE-01",))
+
+            snap_a, snap_b = available(a), available(b)
+            assert (snap_a, snap_b) == (1, 1)
+            # Controlled order: both reads finish before either write.
+            assert not a.in_transaction and not b.in_transaction
+            first = record(a, "REQ-A", snap_a, mode == "guarded")
+            second = record(b, "REQ-B", snap_b, mode == "guarded")
+            with closing(sqlite3.connect(path)) as observer:
+                final = available(observer)
+                ids = [r[0] for r in observer.execute(
+                    "SELECT id FROM movement ORDER BY id")]
+                integrity = observer.execute("PRAGMA integrity_check").fetchone()[0]
+            balanced = final + len(ids) == 1
+            assert first == 1 and final == 0 and integrity == "ok"
+            if mode == "stale":
+                assert second == 1 and ids == ["REQ-A", "REQ-B"] and not balanced
+            else:
+                assert second == 0 and ids == ["REQ-A"] and balanced
+            print(f"{mode}: reads={snap_a},{snap_b}; rows={first},{second}; "
+                  f"stock={final}; movements={ids}; balance={balanced}; integrity={integrity}")
+print("temporary SQLite only; simultaneous writes / PostgreSQL / HTTP: NOT RUN")</code></pre>
+    </div>
+    <details class="rounded-lg border border-[var(--border-color)] px-3">
+      <summary class="min-h-[44px] cursor-pointer rounded-md py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف تفسير النتيجة بعد توقّعك</summary>
+      <ul class="list-disc space-y-2 pb-3 ps-5 text-sm leading-7">
+        <li><strong>قراءة قديمة:</strong> كلا التحديثين يرجع <bdi dir="ltr"><code>rowcount = 1</code></bdi> رغم أن الإسناد الثاني لا يغيّر قيمة الصفر، والكمية النهائية صفر. لكن سجل الحركات فيه <bdi dir="ltr">REQ-A</bdi> و<bdi dir="ltr">REQ-B</bdi>. واحد من نجاحَي التخصيص غير مدعوم بوحدة متاحة؛ شرط التوازن فشل.</li>
+        <li><strong>تحديث شرطي:</strong> التحديث الأول يرجع صفًا واحدًا، والثاني صفر صفوف لأن الكمية الحالية صفر. تظهر حركة <bdi dir="ltr">REQ-A</bdi> فقط. في الحالتين فحص سلامة SQLite يرجع <bdi dir="ltr">ok</bdi>؛ هذا الفحص وقيد عدم السالب لا يختبران قاعدة العمل كاملة.</li>
+      </ul>
+    </details>
+    <p class="mt-2 leading-7">اكتب المتوقع وقيمة rowcount وحركات التخصيص المقروءة بعد الكتابتين. الأثر التجاري مربوط بنتيجة التحديث داخل نفس المعاملة، مش مجرد عدد الوحدات الظاهر. راجع <a href="#services-transaction-rollback-lab" class="inline-flex min-h-11 items-center underline">مختبر التراجع إذا فشلت كتابة الحركة</a>. لا تجعل عدد الصفوف وحده حكمًا عامًا على كل نوع تحديث؛ هنا شرط النقص وكتابة الحركة محددان.</p>
+    <p class="mt-2 leading-7"><strong>حدود الدليل:</strong> ترتيب مضبوط لاتصالين: القراءتان أولًا ثم الكتابتان، وليس اختبار كتابتين متزامنتين أو قفل صفوف. لا PostgreSQL أو HTTP أو صلاحيات مستخدم أو خدمة فعلية. فحص قاعدة الإنتاج يحتاج بيئة اختبار معزولة وطلبات متنافسة فعلًا، واختبار التخصيص والرصيد والحركات.</p>
+    <!-- reader-example-return:services-conditional-stock-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="services-atomic-catch-proof">
+    <h4 id="services-atomic-catch-proof" class="text-lg font-black">مختبر Django: وين نمسك الخطأ بالنسبة للمعاملة؟</h4>
+    <p class="mt-2 leading-7">الوكيل وضع أول كتابة داخل <bdi dir="ltr">transaction.atomic()</bdi>، وبعدها فشلت خطوة ثانية. لو التقط الخطأ <em>داخل</em> المعاملة ورجع من الدالة بطريقة عادية، هل المعاملة تتراجع بالضرورة؟ هنا نفترض أن الكتابة الأولى والثانية لازم تنجحا معًا، مش جزأين مستقلين.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> قارن خطأ Python عاديًا (<bdi dir="ltr">ValueError</bdi>) بخطأ قيد قاعدة البيانات (<bdi dir="ltr">IntegrityError</bdi>). جرّب التقاط كل واحد داخل المعاملة أو خارجها، واقرأ الصفوف بعد الخروج. انتبه لحالة القراءة قبل التراجع وبعده.</p>
+    <p class="mt-2 leading-7">انسخ المقطع الإضافي باسم <bdi dir="ltr">atomic_catch_lab.py</bdi> إلى بيئة تدريبية منفصلة فيها Django 5.2 وشغّله بـ Python دون <code dir="ltr">-O</code>. الإعداد محلي، SQLite بالذاكرة، وأربع مجموعات سجلات اصطناعية مع بادئة مستقلة لكل حالة. لا يقرأ إعدادات مشروعك أو قواعده، ولا يتصل بخدمة فعلية.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · atomic_catch_lab.py · Django 5.2 / SQLite</span><button class="copy-btn" type="button" aria-label="نسخ مختبر حدود المعاملة">نسخ</button></div>
+      <pre class="code-content"><code>import django
+from django.conf import settings
+
+settings.configure(INSTALLED_APPS=[], DATABASES={"default": {
+    "ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"
+}}, DEFAULT_AUTO_FIELD="django.db.models.AutoField")
+django.setup()
+
+from django.db import models, connection, transaction, IntegrityError
+from django.db.transaction import TransactionManagementError
+
+class Entry(models.Model):
+    label = models.CharField(max_length=100, unique=True)
+
+    class Meta:
+        app_label = "training"
+
+assert django.VERSION[:2] == (5, 2)
+assert connection.vendor == "sqlite"
+assert connection.settings_dict["NAME"] == ":memory:"
+with connection.schema_editor() as schema:
+    schema.create_model(Entry)
+
+for kind, error_type in [("python", ValueError), ("constraint", IntegrityError)]:
+    for inside in [True, False]:
+        prefix = kind + ("-inside" if inside else "-outside") + ":"
+        Entry.objects.create(label=prefix + "old")
+
+        def rows():
+            names = Entry.objects.filter(label__startswith=prefix).order_by("id")
+            return [label.removeprefix(prefix) for label in names.values_list("label", flat=True)]
+
+        def operation():
+            Entry.objects.create(label=prefix + "first")
+            if kind == "python":
+                raise ValueError("synthetic second step failure")
+            Entry.objects.create(label=prefix + "old")  # unique constraint
+
+        if inside:
+            with transaction.atomic():
+                try:
+                    operation()
+                except error_type:
+                    rollback = transaction.get_rollback()
+                    try:
+                        observed = rows()
+                        read = "allowed"
+                        assert observed == ["old", "first"]
+                    except TransactionManagementError:
+                        read = "blocked"
+                else:
+                    raise AssertionError("expected synthetic failure")
+                assert rollback == (kind == "constraint")
+                assert read == ("blocked" if kind == "constraint" else "allowed")
+                print(prefix, "caught inside", "rollback=" + str(rollback), "read=" + read)
+        else:
+            try:
+                with transaction.atomic():
+                    operation()
+            except error_type:
+                print(prefix, "caught outside")
+            else:
+                raise AssertionError("expected synthetic failure")
+
+        assert not connection.in_atomic_block
+        expected = ["old", "first"] if kind == "python" and inside else ["old"]
+        assert rows() == expected
+        print("after:", rows())
+
+connection.close()
+print("PostgreSQL / HTTP / production service: NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">اقرأ النتيجة المتوقعة للحالات الأربع</summary>
+      <ol class="mt-2 list-decimal list-inside space-y-2 text-sm leading-7">
+        <li><bdi dir="ltr">python-inside</bdi>: خطأ Python التقطناه داخل المعاملة، وعلم التراجع False؛ القراءة ممكنة والخروج العادي يثبت الصف first رغم فشل الخطوة الثانية. هذا عيب في تحقيق شرط الكتابتين معًا.</li>
+        <li><bdi dir="ltr">python-outside</bdi>: الخطأ خرج من atomic قبل التقاطه؛ يتراجع الصف first، ونقرأ الصف old فقط بعد انتهاء المعاملة.</li>
+        <li><bdi dir="ltr">constraint-inside</bdi>: القيد المكرر كسر المعاملة في ORM؛ علم التراجع True، ومحاولة القراءة قبل التراجع تُرفض بـ TransactionManagementError. بعد انتهاء atomic لا يبقى الصف first.</li>
+        <li><bdi dir="ltr">constraint-outside</bdi>: التقطنا خطأ القيد بعد انتهاء المعاملة، فأمكن قراءة old مباشرة دون محاولة قراءة معاملة مكسورة.</li>
+      </ol>
+    </details>
+    <p class="mt-2 leading-7">لا تعالج الخطأ بإزالة علم التراجع أو الادعاء بأن الالتقاط يعني إصلاح المشكلة. حدّد الحيز الذري من المتطلبات، والتقط الخطأ بعد الخروج منه. إذا كان الجزء الداخلي اختياريًا مستقلًا فعلًا، راجع <a href="#services-on-commit-proof" class="inline-flex min-h-11 items-center underline">مختبر نقطة الحفظ واستدعاء on_commit</a>؛ لا تفصل كتابة ضرورية عن كتابتها المرتبطة لمجرد تمرير الاختبار.</p>
+    <p class="mt-2 leading-7">وثّق موضع الالتقاط والاستثناء والصفوف بعد المعاملة في <bdi dir="ltr">docs/TEST_RESULTS.md</bdi>. هذه تجربة محلية لنوعَي خطأ ومخطط محددين في Django مع SQLite؛ لا تثبت PostgreSQL أو تنافس العمليات أو عقد HTTP أو خدمة مشروعك الحقيقية. إن لم يتوفر Django سجّل لم يُنفّذ. <a href="https://docs.djangoproject.com/en/5.2/topics/db/transactions/" class="underline">مرجع Django الرسمي: التقاط الأخطاء حول atomic</a>.</p>
+    <!-- reader-example-return:services-atomic-catch-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="services-rollback-instance-proof">
+    <h4 id="services-rollback-instance-proof" class="text-lg font-black">مختبر Django: تراجعت المعاملة، لكن الكائن لسه approved!</h4>
+    <p class="mt-2 leading-7">في مثال تدريبي، اعتماد طلب يحتاج تغيير حالته وإضافة سجل تدقيق ضمن معاملة واحدة. لو حدث فشل داخلي بعد الكتابتين، تراجع قاعدة البيانات عنهما لا يعيد بالضرورة قيم كائنات Python التي حملناها أثناء المعاملة. حتى كائن السجل الجديد قد يحتفظ بمعرّف حصل عليه قبل التراجع رغم أن صفه لم يعد موجودًا.</p>
+    <p class="mt-2 leading-7">نفترض R-A بحالة pending وR-B بحالة approved وسجل تدقيق قديم له. نجرب تغيير R-A إلى approved وإنشاء تدقيق مؤقت ثم نثير فشلًا داخليًا مصطنعًا. نلتقطه خارج atomic؛ نقرأ حالة السجل الفعلية من قاعدة البيانات ونقارن بالكائن القديم قبل تصحيحه. لا توجد هنا مصادقة أو شروط قبول منتج حقيقي، ولا أثر خارجي.</p>
+    <p class="mt-2 leading-7">انسخ الملف الكامل <bdi dir="ltr"><code>django_rollback_instance_lab.py</code></bdi> في مجلد تدريب مستقل مع Django 5.2 وSQLite بالذاكرة وشغّل <code dir="ltr">python django_rollback_instance_lab.py</code> دون <code dir="ltr">-O</code>. لا تستخدم shell مشروعك؛ الإعداد لا يقرأ قاعدة خارجية.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / Django 5.2 · django_rollback_instance_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر كائن Django بعد التراجع">نسخ الكود</button></div>
+      <pre class="code-content"><code># Standalone file, never inside manage.py shell.
+import django
+from django.conf import settings
+
+settings.configure(
+    INSTALLED_APPS=[],
+    DATABASES={"default": {
+        "ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"
+    }},
+    DEFAULT_AUTO_FIELD="django.db.models.AutoField",
+)
+django.setup()
+from django.db import models, connection, transaction
+
+class LoanRequest(models.Model):
+    code = models.CharField(max_length=20, primary_key=True)
+    status = models.CharField(max_length=20)
+
+    class Meta:
+        app_label = "training"
+
+class Audit(models.Model):
+    request_code = models.CharField(max_length=20)
+    event = models.CharField(max_length=40)
+
+    class Meta:
+        app_label = "training"
+
+class TrainingAbort(Exception):
+    pass
+
+assert connection.vendor == "sqlite"
+assert connection.settings_dict["NAME"] == ":memory:"
+with connection.schema_editor() as schema:
+    schema.create_model(LoanRequest)
+    schema.create_model(Audit)
+
+def records():
+    return list(LoanRequest.objects.order_by("code").values_list("code", "status"))
+
+def events():
+    return list(Audit.objects.order_by("request_code").values_list("request_code", "event"))
+
+try:
+    item = LoanRequest.objects.create(code="R-A", status="pending")
+    LoanRequest.objects.create(code="R-B", status="approved")
+    Audit.objects.create(request_code="R-B", event="previous")
+    before = [("R-A", "pending"), ("R-B", "approved")]
+    old_events = [("R-B", "previous")]
+    assert records() == before
+    assert events() == old_events
+
+    provisional = None
+    try:
+        with transaction.atomic():
+            item.status = "approved"
+            item.save(update_fields=["status"])
+            provisional = Audit.objects.create(request_code=item.code, event="provisional")
+            assert records() == [("R-A", "approved"), ("R-B", "approved")]
+            assert provisional.pk is not None
+            print("inside: approved, audit has pk, not committed")
+            # Simulated later internal failure; no network or permission change.
+            raise TrainingAbort("simulated internal failure")
+    except TrainingAbort:
+        assert not connection.in_atomic_block
+        assert records() == before
+        assert events() == old_events
+        assert item.status == "approved"
+        assert provisional is not None and provisional.pk is not None
+        assert not Audit.objects.filter(pk=provisional.pk).exists()
+        print("rollback: database pending, object approved, provisional pk absent")
+        try:
+            provisional.refresh_from_db()
+        except Audit.DoesNotExist:
+            print("refresh new object: row does not exist; discard it")
+        else:
+            raise AssertionError("rolled back row unexpectedly exists")
+        item.refresh_from_db()
+        assert item.status == "pending"
+        provisional = None
+        print("refresh existing object: pending; rejected attempt, no new audit")
+
+    # A separate deliberate approval in the fixture, not automatic retry.
+    assert item.status == "pending"
+    with transaction.atomic():
+        item.status = "approved"
+        item.save(update_fields=["status"])
+        accepted = Audit.objects.create(request_code=item.code, event="approved")
+    assert records() == [("R-A", "approved"), ("R-B", "approved")]
+    assert events() == [("R-A", "approved"), ("R-B", "previous")]
+    assert Audit.objects.get(pk=accepted.pk).event == "approved"
+    print("separate success: approved, exact audit present, unrelated request unchanged")
+    print("SQLite memory; external database, API and concurrency NOT RUN")
+finally:
+    connection.close()</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف حالة الكائن والصف بعد rollback</summary>
+      <ol class="list-decimal ps-6 space-y-2 leading-7">
+        <li>داخل atomic نقرأ R-A approved ويظهر معرّف لسجل التدقيق المؤقت. هذه ليست نتيجة اعتماد نهائية. يخرج الفشل من المعاملة قبل التقاطه.</li>
+        <li>بعد التراجع: قراءة قاعدة البيانات تعيد R-A pending وتدقيق R-B الأصلي فقط، بينما كائن item يبقى approved ومعرّف الكائن المؤقت موجود في Python. قراءة الصف بحسب المعرّف لا تجده؛ رقم المعرّف في الكائن ليس دليل حفظ.</li>
+        <li><code dir="ltr">refresh_from_db()</code> للكائن الجديد المرفوض يثير DoesNotExist؛ نتخلى عنه. إعادة قراءة item الموجود تعيد pending. لا نحول رفض المحاولة إلى نجاح ولا نُخزّن حالة approved القديمة في الرد.</li>
+        <li>قرار تدريب منفصل ومقصود بالاعتماد: معاملة جديدة تنجح، والقراءة الجديدة تثبت R-A approved وتدقيق approved الحقيقي وR-B وتدقيقه السابق كما هما. لا نفترض أن معرّفًا رقميًا غير ملتزم لا يمكن إعادة استخدامه.</li>
+      </ol>
+    </details>
+    <p class="mt-3 leading-7">في طبقة service حدد ماذا يُعاد عند إخفاق المعاملة وكيف تُزال الحالة المؤقتة قبل استخدام كائن قديم. اكتب في <bdi dir="ltr"><code>docs/TEST_RESULTS.md</code></bdi> حالة الكائن والصف وسجل التدقيق بعد الفشل، ثم افحص القرار والرد من قراءة مؤكدة. إعادة قراءة القيم لا تعني إعادة محاولة الكتابة تلقائيًا، ولا تُراجع اعتماد طلب حقيقي من هذا المثال. لم نفحص PostgreSQL أو أقفال أو API أو تزامن أو cache موزع؛ ولا تدّعي المعاملة التراجع عن بريد أو تنبيه أو أثر خارجي. <a href="#services-on-commit-proof" class="inline-flex min-h-[44px] items-center underline">راجع متى نطلق التنبيه بعد الالتزام</a> · <a href="https://docs.djangoproject.com/en/5.2/topics/db/transactions/" class="underline">مرجع Django: حالة كائنات التطبيق بعد rollback</a>. سجّل «لم يُنفّذ» عند غياب الفحص الفعلي.</p>
+    <!-- reader-example-return:services-rollback-instance-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="services-on-commit-proof">
+    <h4 id="services-on-commit-proof" class="text-lg font-black">مختبر Django: متى نطلق التنبيه بعد الحفظ؟</h4>
+    <p class="mt-2 leading-7">افترض أن الحفظ يحتاج إرسال تنبيه بعد نجاح المعاملة. إذا أرسلناه قبل نجاحها ثم تراجعت الكتابة، لن تتراجع الرسالة التي خرجت بالفعل. <code dir="ltr">transaction.on_commit()</code> يؤجل استدعاء الدالة حتى نجاح المعاملة الخارجية، لكنه لا يضمن وصول التنبيه ولا يعكس حفظًا نجح إذا فشلت الدالة بعده.</p>
+    <p class="mt-2 leading-7">جرّب أربع حالات داخل ملف جديد <code dir="ltr">commit_callback_lab.py</code> في بيئة تدريبية منفصلة فيها Django 5.2، باستخدام <code dir="ltr">python commit_callback_lab.py</code> دون <code dir="ltr">-O</code>. SQLite في الذاكرة فقط، لا تستخدم shell مشروعك. التنبيه عنصر في قائمة Python، لا بريد أو شبكة أو خدمة فعلية. فشل الجزء الداخلي الاختياري هنا مستقل؛ لا تفصل كتابات حجز يجب أن تكون ذرية معًا.</p>
+    <div class="code-container my-4" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / Django 5.2 · commit_callback_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر on_commit">نسخ الكود</button></div>
+      <pre class="code-content"><code>import django
+from django.conf import settings
+settings.configure(INSTALLED_APPS=[], DATABASES={"default": {
+    "ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"
+}}, DEFAULT_AUTO_FIELD="django.db.models.AutoField")
+django.setup()
+
+from django.db import models, connection, transaction, IntegrityError
+
+class Entry(models.Model):
+    label = models.CharField(max_length=40, unique=True)
+    class Meta:
+        app_label = "training"
+
+assert connection.vendor == "sqlite"
+assert connection.settings_dict["NAME"] == ":memory:"
+with connection.schema_editor() as schema:
+    schema.create_model(Entry)
+
+events = []  # simulated notifications only; no external side effect
+def rows():
+    return list(Entry.objects.order_by("id").values_list("label", flat=True))
+
+# Nested success: callback waits for the outer commit.
+with transaction.atomic():
+    Entry.objects.create(label="saved")
+    with transaction.atomic():
+        transaction.on_commit(lambda: events.append("saved"))
+    assert events == []
+assert rows() == ["saved"] and events == ["saved"]
+print("commit: row and callback")
+
+# Full failure: a unique constraint rejects the second write.
+try:
+    with transaction.atomic():
+        Entry.objects.create(label="rolled-back")
+        transaction.on_commit(lambda: events.append("rolled-back"))
+        Entry.objects.create(label="saved")
+except IntegrityError:
+    pass
+else:
+    raise AssertionError("Expected integrity error")
+assert rows() == ["saved"] and events == ["saved"]
+print("rollback: neither new row nor callback")
+
+# Optional, independent inner work fails; catch outside its savepoint.
+with transaction.atomic():
+    Entry.objects.create(label="outer")
+    transaction.on_commit(lambda: events.append("outer"))
+    try:
+        with transaction.atomic():
+            Entry.objects.create(label="optional")
+            transaction.on_commit(lambda: events.append("optional"))
+            Entry.objects.create(label="saved")
+    except IntegrityError:
+        pass
+    assert rows() == ["saved", "outer"] and events == ["saved"]
+assert rows() == ["saved", "outer"] and events == ["saved", "outer"]
+print("savepoint: outer only")
+
+# Callback failure occurs AFTER the row has committed.
+def simulated_delivery_failure():
+    events.append("delivery-attempt")
+    raise RuntimeError("synthetic delivery failure")
+
+try:
+    with transaction.atomic():
+        Entry.objects.create(label="committed-before-failure")
+        transaction.on_commit(simulated_delivery_failure)
+except RuntimeError:
+    pass
+else:
+    raise AssertionError("Expected callback failure")
+assert rows() == ["saved", "outer", "committed-before-failure"]
+assert events == ["saved", "outer", "delivery-attempt"]
+print("callback failure: committed row remains")
+connection.close()</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف النتائج المتوقعة بعد كل حالة</summary>
+      <ul class="list-disc ps-6 space-y-2 leading-7">
+        <li>نجاح المعاملة الخارجية: الصف محفوظ والتنبيه التمثيلي أضيف بعدها، لا عند خروج المعاملة الداخلية فقط.</li>
+        <li>فشل القيد في المعاملة: لا صف جديد ولا تنبيه. فشل جزء اختياري داخل savepoint: تراجع هذا الجزء فقط، والتقطنا الخطأ خارج حدّه؛ الصف الخارجي وتنبيهه يثبتان عند نجاح المعاملة الخارجية.</li>
+        <li>فشل callback بعد الالتزام: الصف الثالث محفوظ بالفعل. لا تعاود تنفيذ عملية الحفظ بسبب فشل التنبيه؛ افصل حالة التنبيه وأعد محاولته وفق سياسة آمنة. on_commit ليس طابورًا دائمًا ولا ضمان إرسال؛ إذا كانت الرسالة حرجة فناقش سجل خروج دائمًا (Outbox) ضمن تصميمك.</li>
+      </ul>
+    </details>
+    <p class="mt-3 text-sm leading-7">في مشروعك سجّل نتيجة الكتابة واستدعاء التنبيه كلًا على حدة، وجرّب فشل القيد وفشل التنبيه في بيئة معزولة دون رسائل حقيقية. لا تدّعِ ترحيل PostgreSQL أو إرسالًا مضمونًا من مختبر الذاكرة. <a href="https://docs.djangoproject.com/en/5.2/topics/db/transactions/#performing-actions-after-commit" class="underline">مرجع Django: on_commit ونقاط الحفظ</a>.</p>
+    <!-- reader-example-return:services-on-commit-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="postgres-deferred-fk-proof">
+    <h4 id="postgres-deferred-fk-proof" class="text-lg font-black">مختبر PostgreSQL: نجحت الكتابة داخل المعاملة، هل ينجح COMMIT؟</h4>
+    <p class="mt-2 leading-7">في تمرين مرجع بين سجل معدّة وسجل استعارة، قد نحتاج ترتيب كتابة السجلين داخل نفس المعاملة. القيد المعرّف بـ <code dir="ltr">DEFERRABLE INITIALLY IMMEDIATE</code> يُفحص افتراضيًا عند نهاية كل تعليمة، لكنه يسمح بتأجيل فحصه في معاملة محددة عبر <code dir="ltr">SET CONSTRAINTS ... DEFERRED</code>. هذا لا يعني تعطيل القيد؛ إذا لم يتحقق المرجع بحلول الالتزام، قد يفشل COMMIT نفسه وتتراجع المعاملة. هذه تجربة لترتيب الكتابات وليست توصية بتغيير جميع قيود مشروعك.</p>
+    <p class="mt-2 leading-7">قارن القراءة من داخل المعاملة بقراءة جديدة بعد الالتزام أو التراجع. نجاح INSERT وظهور الصف لا يثبت أن الحفظ النهائي حصل. لا ترسل إشعارًا خارجيًا يعتمد على نجاح الكتابة قبل التحقق من الالتزام: <a href="#services-on-commit-proof" class="underline">راجع المختبر السابق حول التنبيه بعد الحفظ</a>. ولا تخلط التأجيل داخل معاملة مع <a href="/learn/postgresql-database-setup#postgres-not-valid-proof" class="underline">إضافة قيد غير متحقق من الصفوف القديمة في الموضوع 39</a>.</p>
+    <p class="mt-2 leading-7">التجهيز نفسه عند استخدام <bdi dir="ltr">PGlite 0.6.4</bdi> (محرك PostgreSQL مضمّن عبر WASM أبلغ عن <bdi dir="ltr">19.0</bdi> في تشغيل المرجع). في مجلد تدريب جديد مستقل مع Node.js 24 وnpm: <code dir="ltr">npm init -y</code> ثم <code dir="ltr">npm install --save-exact @electric-sql/pglite@0.6.4</code> (يحتاج إنترنت للتثبيت أول مرة). انسخ المقطع إلى <code dir="ltr">postgres_deferred_fk_lab.mjs</code> وشغّل <code dir="ltr">node postgres_deferred_fk_lab.mjs</code>. كل البيانات في الذاكرة؛ لا تستخدم عنوان اتصال حقيقي أو إعدادات مشروعك.</p>
+    <div class="code-container my-4" dir="ltr">
+      <div class="code-header"><span class="code-lang">Node.js / PostgreSQL WASM · postgres_deferred_fk_lab.mjs</span><button class="copy-btn" type="button" aria-label="نسخ مختبر المفتاح الأجنبي المؤجل">نسخ الكود</button></div>
+      <pre class="code-content"><code>import assert from "node:assert/strict";
+import { PGlite } from "@electric-sql/pglite";
+
+const db = new PGlite("memory://");
+const rows = async sql =&gt; (await db.query(sql)).rows;
+const items = () =&gt; rows("SELECT id FROM training_items ORDER BY id");
+const loans = () =&gt; rows("SELECT id, item_id FROM training_loans ORDER BY id");
+const rejected = sql =&gt; assert.rejects(() =&gt; db.query(sql), { code: "23503" });
+
+try {
+  await db.exec(
+    "CREATE TABLE training_items (id INTEGER PRIMARY KEY);" +
+    "CREATE TABLE training_loans (id INTEGER PRIMARY KEY, item_id INTEGER NOT NULL, " +
+    "CONSTRAINT loan_item_fk FOREIGN KEY (item_id) REFERENCES training_items(id) " +
+    "DEFERRABLE INITIALLY IMMEDIATE);" +
+    "INSERT INTO training_items VALUES (1);" +
+    "INSERT INTO training_loans VALUES (10, 1);"
+  );
+  const originalItems = [{ id: 1 }];
+  const originalLoans = [{ id: 10, item_id: 1 }];
+
+  await db.exec("BEGIN");
+  await rejected("INSERT INTO training_loans VALUES (20, 2)");
+  await db.exec("ROLLBACK");
+  assert.deepEqual(await items(), originalItems);
+  assert.deepEqual(await loans(), originalLoans);
+  console.log("immediate: child insert rejected 23503; unchanged");
+
+  await db.exec("BEGIN");
+  await db.exec("SET CONSTRAINTS loan_item_fk DEFERRED");
+  await db.exec("INSERT INTO training_loans VALUES (20, 2)");
+  assert.deepEqual(await loans(), [...originalLoans, { id: 20, item_id: 2 }]);
+  assert.deepEqual(await items(), originalItems);
+  await db.exec("INSERT INTO training_items VALUES (2)");
+  await db.exec("COMMIT");
+  const committedItems = [...originalItems, { id: 2 }];
+  const committedLoans = [...originalLoans, { id: 20, item_id: 2 }];
+  assert.deepEqual(await items(), committedItems);
+  assert.deepEqual(await loans(), committedLoans);
+  console.log("deferred: parent created before commit; both stored");
+
+  await db.exec("BEGIN");
+  await db.exec("SET CONSTRAINTS loan_item_fk DEFERRED");
+  await db.exec("INSERT INTO training_items VALUES (3)");
+  await db.exec("INSERT INTO training_loans VALUES (30, 99)");
+  assert.deepEqual(await items(), [...committedItems, { id: 3 }]);
+  assert.deepEqual(await loans(), [...committedLoans, { id: 30, item_id: 99 }]);
+  console.log("inside transaction: orphan and other parent both visible");
+  await rejected("COMMIT");
+  assert.deepEqual(await items(), committedItems);
+  assert.deepEqual(await loans(), committedLoans);
+  console.log("commit rejected 23503; BOTH new rows rolled back");
+
+  await db.exec("BEGIN");
+  await db.exec("SET CONSTRAINTS loan_item_fk DEFERRED");
+  await db.exec("INSERT INTO training_loans VALUES (40, 4)");
+  await rejected("SET CONSTRAINTS loan_item_fk IMMEDIATE");
+  await db.exec("ROLLBACK");
+  assert.deepEqual(await loans(), committedLoans);
+  console.log("early check: pending violation rejected 23503");
+
+  // The earlier DEFERRED mode did not change the next transaction's default.
+  await db.exec("BEGIN");
+  await rejected("INSERT INTO training_loans VALUES (50, 5)");
+  await db.exec("ROLLBACK");
+  assert.deepEqual(await items(), committedItems);
+  assert.deepEqual(await loans(), committedLoans);
+  console.log("next transaction immediate; exactly 2 items and 2 loans");
+} finally {
+  await db.close();
+}</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتائج التحقق قبل وبعد الالتزام</summary>
+      <ol class="list-decimal ps-6 space-y-2 leading-7">
+        <li>الفحص الفوري: إدخال الاستعارة 20 قبل المعدّة 2 يفشل بالرمز <bdi dir="ltr">23503</bdi>؛ بعد التراجع تبقى السجلات الأصلية فقط.</li>
+        <li>الفحص المؤجل: تظهر الاستعارة 20 داخل المعاملة قبل المعدّة 2، ثم تُنشأ المعدّة داخل المعاملة نفسها ويُلتزم بنجاح؛ القراءة اللاحقة تثبت وجود السجلين.</li>
+        <li>فشل الالتزام: أدخلنا المعدّة 3 والاستعارة 30 لمعدّة 99 غير الموجودة. ظهرا داخل المعاملة، لكن COMMIT يفشل بالرمز نفسه. اختفى السجلان الجديدان، وليس الاستعارة المخالفة وحدها.</li>
+        <li>يمكن إعادة الفحص مبكرًا باستخدام <code dir="ltr">SET CONSTRAINTS ... IMMEDIATE</code>؛ يفشل إذا بقي مرجع غير صالح. وبعد انتهاء المعاملة يعود الوضع الافتراضي الفوري في المعاملة التالية؛ القراءة النهائية معدّتان واستعارتان بمعرّفات محددة.</li>
+      </ol>
+    </details>
+    <p class="mt-3 text-sm leading-7">في مشروعك اعرف هل قاعدة العمل تحتاج مرجعًا مؤجلًا حقًا، وسجّل متى يتأكد نجاح المعاملة ومن يتعامل مع الالتزام الفاشل. الطريقة تخص القيود التي تدعم التأجيل؛ لا تنطبق على CHECK أو NOT NULL في PostgreSQL. المختبر يختبر محركًا مضمّنًا باتصال واحد ومعاملات متتالية؛ لا يقيس سلوك الأقفال، التزامن، زمن الالتزام، الحفظ الدائم، تشغيل خدمات خارجية أو نشر PostgreSQL. مراجع: <a href="https://www.postgresql.org/docs/19/sql-set-constraints.html" class="underline">PostgreSQL: توقيت فحص القيود</a> · <a href="https://pglite.dev/docs/about" class="underline">PGlite: المحرك المضمّن</a>. إذا تعذر التجهيز سجّل «لم يُنفّذ».</p>
+    <!-- reader-example-return:postgres-deferred-fk-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="services-outbox-retry-proof">
+    <h4 id="services-outbox-retry-proof" class="text-lg font-black">مختبر: الطلب محفوظ، بس كيف نضمن ما يضيع حدث التنبيه أو يتكرر أثره؟</h4>
+    <p class="mt-2 leading-7">في المثال السابق تعلمنا أن التنبيه بعد الالتزام لا يرجع الحفظ إلى الوراء. لكن ماذا لو حفظنا الطلب بنجاح وتوقف التنفيذ قبل إرسال التنبيه؟ لو متطلبات مشروعك تقول إن الحدث لازم يبقى قابلًا للتسليم، فكّر في سجل إرسال دائم داخل نفس معاملة حفظ الطلب (<bdi dir="ltr">Transactional Outbox</bdi>). هذا قرار مشروط، مش ضرورة لكل ميزة.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>معاملة المصدر</strong><p>حفظ الطلب R1 وحدث E1 مع حالة pending أو تراجع الاثنين. توقف العامل بعد الالتزام لا يحذف الحدث.</p><bdi dir="ltr" class="font-mono">R1 + E1 · sent=0</bdi></div>
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>معاملة المستقبِل</strong><p>يسجل معرّف الحدث والأثر المحلي في معاملة واحدة؛ إعادة E1 لا تضيف أثرًا ثانيًا. المصدر يعلّم الحدث sent بعد نجاح المستقبِل.</p><bdi dir="ltr" class="font-mono">E1 → receipt + effect</bdi></div>
+    </div>
+    <p class="mt-2 leading-7"><strong>توقّع قبل التشغيل:</strong> لو فشلت معاملة الطلب، هل يبقى حدث؟ لو التزم المستقبِل بالأثر ولم تصل للمصدر علامة النجاح، كم محاولة وكم أثرًا تتوقع بعد إعادة إرسال نفس E1؟</p>
+    <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>outbox_lab.py</code></bdi> داخل مجلد تدريب منفصل وشغّله بـ <bdi dir="ltr"><code>python outbox_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). ينشئ ملفي SQLite مؤقتين جديدين ويحذفهما عند خروج سياق المجلد المؤقت؛ لا يفتح ملفات مشروعك ولا يرسل تنبيهات حقيقية.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / SQLite · outbox_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر سجل الإرسال المؤجل">نسخ</button></div>
+      <pre class="code-content"><code>import sqlite3
+from contextlib import closing, contextmanager
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+@contextmanager
+def transaction(path):
+    with closing(sqlite3.connect(path)) as db:
+        db.execute("PRAGMA foreign_keys = ON")
+        with db:
+            yield db
+
+with TemporaryDirectory(prefix="borrowhub-training-") as folder:
+    source = Path(folder) / "source.db"
+    receiver = Path(folder) / "receiver.db"
+    with transaction(source) as db:
+        db.execute("CREATE TABLE requests (id TEXT PRIMARY KEY)")
+        db.execute("CREATE TABLE outbox (event_id TEXT PRIMARY KEY, "
+                   "request_id TEXT NOT NULL REFERENCES requests(id), "
+                   "sent INTEGER NOT NULL DEFAULT 0)")
+    with transaction(receiver) as db:
+        db.execute("CREATE TABLE receipts (event_id TEXT PRIMARY KEY, "
+                   "request_id TEXT NOT NULL)")
+        db.execute("CREATE TABLE effects (id INTEGER PRIMARY KEY, "
+                   "event_id TEXT NOT NULL REFERENCES receipts(event_id), "
+                   "request_id TEXT NOT NULL)")
+
+    def save(request_id, event_id, fail=False):
+        with transaction(source) as db:
+            db.execute("INSERT INTO requests VALUES (?)", (request_id,))
+            db.execute("INSERT INTO outbox(event_id,request_id) VALUES (?,?)",
+                       (event_id, request_id))
+            if fail:
+                raise RuntimeError("synthetic rollback")
+
+    def snapshot():
+        # Reopen both files for readback instead of using in-memory lists.
+        with transaction(source) as db:
+            requests = db.execute("SELECT id FROM requests ORDER BY id").fetchall()
+            events = db.execute("SELECT event_id,request_id,sent FROM outbox "
+                                "ORDER BY event_id").fetchall()
+        with transaction(receiver) as db:
+            receipts = db.execute("SELECT event_id,request_id FROM receipts "
+                                  "ORDER BY event_id").fetchall()
+            effects = db.execute("SELECT event_id,request_id FROM effects "
+                                 "ORDER BY id").fetchall()
+        return requests, events, receipts, effects
+
+    attempts = []
+    def deliver_one(mark_sent):
+        with transaction(source) as db:
+            event = db.execute("SELECT event_id,request_id FROM outbox "
+                               "WHERE sent=0 ORDER BY event_id LIMIT 1").fetchone()
+        if event is None:
+            return False
+        attempts.append(event)
+        with transaction(receiver) as db:
+            inserted = db.execute("INSERT INTO receipts VALUES (?,?) "
+                                  "ON CONFLICT(event_id) DO NOTHING", event).rowcount
+            if inserted:
+                db.execute("INSERT INTO effects(event_id,request_id) VALUES (?,?)", event)
+            assert db.execute("SELECT event_id,request_id FROM receipts "
+                              "WHERE event_id=?", (event[0],)).fetchone() == event
+        # Simulate stopping here, after receiver commit and before source ack.
+        if mark_sent:
+            with transaction(source) as db:
+                db.execute("UPDATE outbox SET sent=1 WHERE event_id=?", (event[0],))
+        return True
+
+    try:
+        save("R-bad", "E-bad", fail=True)
+    except RuntimeError as error:
+        assert str(error) == "synthetic rollback"
+    else:
+        raise AssertionError("Expected rollback")
+    assert snapshot() == ([], [], [], [])
+    print("rollback: no request or event")
+
+    save("R1", "E1")
+    expected = [("E1", "R1")]
+    assert snapshot() == ([("R1",)], [("E1", "R1", 0)], [], [])
+    print("committed, before delivery: pending E1")
+
+    delivered = deliver_one(mark_sent=False)
+    assert delivered
+    assert snapshot() == ([("R1",)], [("E1", "R1", 0)], expected, expected)
+    print("receiver committed, source still pending: one effect")
+
+    delivered = deliver_one(mark_sent=True)
+    assert delivered
+    assert snapshot() == ([("R1",)], [("E1", "R1", 1)], expected, expected)
+    assert attempts == expected * 2
+    print("retry: two attempts, one effect, source sent")
+
+    delivered = deliver_one(mark_sent=True)
+    assert not delivered
+    assert attempts == expected * 2
+    print("next scan: no pending event")
+
+print("Synthetic sequential SQLite only; network and OS crash NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتائج كل مرحلة بعد إعادة فتح الملفات</summary>
+      <ol class="mt-3 grid gap-2 text-sm leading-7 list-none">
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>فشل الحفظ:</strong> لا طلب ولا حدث معلق، ولا إيصال أو أثر في قاعدة المستقبِل.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>تم الالتزام ولم يبدأ إرسال:</strong> R1 وE1 محفوظان، وE1 معلق. لا يوجد أثر عند المستقبِل بعد.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>توقف تمثيلي بعد التزام المستقبِل:</strong> E1 ما زال معلقًا عند المصدر، لكن المستقبِل عنده إيصال وأثر واحد. ما بنقدر نحكم من pending وحدها أنه لم يصل.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>إعادة محاولة بنفس E1:</strong> محاولتان، إيصال واحد، أثر واحد. الآن يُعلّم المصدر الحدث sent؛ الفحص التالي لا يرسل حدثًا. لا ننشئ طلبًا أو معرّف حدث جديدًا لمجرد فقد تأكيد التسليم.</li>
+      </ol>
+      <p class="mt-3 leading-7">رصدنا العودة لنفس الصفوف في ملفين محليين بعد إغلاق الاتصالات. قارن لو غيّرت <bdi dir="ltr"><code>if inserted:</code></bdi> إلى <bdi dir="ltr"><code>if True:</code></bdi> في نسخة تدريبية؛ نتوقع أن يكتشف التأكيد تسجيل أثر ثانٍ في المستقبِل.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>حدود الدليل:</strong> تنفيذ متسلسل محلي ببيانات تمثيلية، توقف منطقي بين خطوتين وليس انهيار عملية OS مُنفّذًا. لا شبكة أو وسيط رسائل أو عاملان متزامنان أو بريد حقيقي. إزالة التكرار هنا تخص أثر SQLite الملتزم مع إيصال الحدث فقط؛ لا تَعِد بتسليم خارجي exactly-once. في مشروعك وثّق المعرّف الثابت، تخزين الحالة، سياسة إعادة المحاولة والتعامل مع الفشل النهائي، وكيف تتحقق من أثر المستقبِل. سجّل الأدلة في <bdi dir="ltr"><code>docs/SERVICES_SELECTORS_ARCHITECTURE.md</code></bdi> وفحصها في الاختبارات، أو «لم يُنفّذ» إذا لم تجرب.</p>
+    <a href="#services-on-commit-proof" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">ارجع لمثال فشل التنبيه بعد الالتزام</a>
+    <!-- reader-example-return:services-outbox-retry-proof -->
+  </section>
 
   <!-- SVG Clean Architecture Diagram: Services vs Selectors -->
   <div class="diagram-box my-8 bg-[var(--bg-card)] p-4 rounded-2xl border border-[var(--border-subtle)]">
@@ -1229,7 +2977,7 @@ export const t14Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt', 'diagram'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 2,
+    codeSnippetCount: 5,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic41DjangoHtml),
     htmlContent: topic41DjangoHtml,
@@ -1289,7 +3037,7 @@ export const t14Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt', 'diagram'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 2,
+    codeSnippetCount: 6,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic42FastApiHtml),
     htmlContent: topic42FastApiHtml,
@@ -1351,7 +3099,7 @@ export const t14Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt', 'diagram'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 2,
+    codeSnippetCount: 6,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic43AuthPermissionsHtml),
     htmlContent: topic43AuthPermissionsHtml,
@@ -1409,7 +3157,7 @@ export const t14Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt', 'diagram'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 2,
+    codeSnippetCount: 9,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic44ServicesSelectorsHtml),
     htmlContent: topic44ServicesSelectorsHtml,

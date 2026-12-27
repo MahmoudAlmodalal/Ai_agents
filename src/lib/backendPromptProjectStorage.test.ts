@@ -54,3 +54,39 @@ test('describes unavailable reads, refused writes, and refused clears separately
   assert.equal(readOnly.reset(), 'clear-error');
   assert.equal(values.get(BACKEND_PROMPT_PROJECT_KEY), '{"projectName":"Old"}');
 });
+
+test('single-field patches merge with the newest readable record across separate store instances', () => {
+  const { storage, values } = memoryStorage('{"projectName":"Old","domainSummary":"","legacyKey":true}');
+  const a = createBackendPromptProjectStorage(() => storage);
+  const b = createBackendPromptProjectStorage(() => storage);
+  assert.equal(b.read().status, 'restored');
+  const first = a.savePatch({ projectName: 'new name' });
+  assert.equal(first.status, 'saved');
+  const second = b.savePatch({ domainSummary: 'new domain' });
+  assert.equal(second.status, 'saved');
+  if (second.status !== 'saved') return;
+  assert.deepEqual(second.variables, { ...EMPTY_BACKEND_PROMPT_PROJECT, projectName: 'new name', domainSummary: 'new domain' });
+  assert.equal(JSON.parse(values.get(BACKEND_PROMPT_PROJECT_KEY)!).legacyKey, true);
+  assert.equal(a.savePatch({ projectName: '' }).status, 'saved');
+  assert.equal(JSON.parse(values.get(BACKEND_PROMPT_PROJECT_KEY)!).projectName, '');
+  assert.equal(JSON.parse(values.get(BACKEND_PROMPT_PROJECT_KEY)!).domainSummary, 'new domain');
+  assert.equal(values.get('unrelated'), 'keep');
+});
+
+test('field patch refuses invalid or blocked storage and does not silently write pending fields', () => {
+  const bad = memoryStorage('{"projectName":23}');
+  const invalid = createBackendPromptProjectStorage(() => bad.storage);
+  assert.deepEqual(invalid.savePatch({ projectName: 'new' }), { status: 'invalid' });
+  assert.equal(bad.values.get(BACKEND_PROMPT_PROJECT_KEY), '{"projectName":23}');
+  const valid = memoryStorage('{"projectName":"saved A","domainSummary":"old domain"}');
+  const blocked = createBackendPromptProjectStorage(() => ({
+    ...valid.storage, setItem() { throw new Error('Quota'); },
+  }));
+  assert.deepEqual(blocked.savePatch({ projectName: 'pending B' }), { status: 'write-error' });
+  const recovered = createBackendPromptProjectStorage(() => valid.storage);
+  const unrelated = recovered.savePatch({ domainSummary: 'new domain' });
+  assert.equal(unrelated.status, 'saved');
+  assert.equal(JSON.parse(valid.values.get(BACKEND_PROMPT_PROJECT_KEY)!).projectName, 'saved A');
+  assert.equal(recovered.savePatch({ projectName: 'pending B' }).status, 'saved');
+  assert.equal(JSON.parse(valid.values.get(BACKEND_PROMPT_PROJECT_KEY)!).domainSummary, 'new domain');
+});

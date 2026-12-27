@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { test, expect } from '@playwright/test';
 
 test.describe('Interactive Mini-Example & Learner Progress Bar', () => {
@@ -136,12 +137,29 @@ for (const { width, orientation, next } of [
     const third = tabs.getByRole('tab', { name: /3\. مثال كود React/ });
     await expect(first).toBeEnabled();
     await expect(tabs.locator('[tabindex="0"]')).toHaveCount(1);
+    await expect(tabs).toHaveAccessibleDescription(orientation === 'horizontal'
+      ? /سهم لليسار ينقلك للخطوة التالية.*الأسهم ما بتفتح الخطوة/
+      : /سهم لتحت ينقلك للخطوة التالية.*الأسهم ما بتفتح الخطوة/);
+    await expect(tabs).toHaveAccessibleDescription(/Enter أو المسافة/);
     await first.press(next);
     await expect(second).toBeFocused();
     await expect(first).toHaveAttribute('aria-selected', 'true');
     await expect(second).toHaveAttribute('aria-selected', 'false');
     await second.press('Enter');
     await expect(second).toHaveAttribute('aria-selected', 'true');
+
+    const otherWidth = width === 360 ? 1280 : 360;
+    await page.setViewportSize({ width: otherWidth, height: 844 });
+    await expect(tabs).toHaveAttribute('aria-orientation', orientation === 'horizontal' ? 'vertical' : 'horizontal');
+    await expect(tabs).toHaveAccessibleDescription(orientation === 'horizontal' ? /سهم لتحت/ : /سهم لليسار/);
+    await expect(second).toBeFocused();
+    await expect(second).toHaveAttribute('aria-selected', 'true');
+    await second.press(orientation === 'horizontal' ? 'ArrowDown' : 'ArrowLeft');
+    await expect(third).toBeFocused();
+    await expect(second).toHaveAttribute('aria-selected', 'true');
+    await third.press(orientation === 'horizontal' ? 'ArrowUp' : 'ArrowRight');
+    await expect(second).toBeFocused();
+    await page.setViewportSize({ width, height: 844 });
 
     const preview = demo.getByRole('tabpanel');
     await expect(preview.getByRole('status')).toContainText('2 من أصل 3');
@@ -200,12 +218,17 @@ test('the workflow keeps lessons and selectable code available without JavaScrip
   try {
     const page = await context.newPage();
     await page.goto('/start');
-    const reading = page.getByRole('region', { name: 'تابع المثال بدون JavaScript' });
-    const code = reading.getByRole('textbox', { name: 'كود تبديل الحالة للنسخ اليدوي' });
+    await page.locator('summary#workflow-reading-mode').press('Enter');
+    const reading = page.getByRole('region', { name: 'اقرأ المثال من غير ما تشغّل المحاكاة' });
+    const code = reading.locator('pre');
     await expect(reading).toBeVisible();
-    await expect(code).toHaveAttribute('readonly', '');
-    await expect(code).toHaveValue(/does not persist tasks/);
-    await expect(reading.getByRole('link')).toHaveCount(3);
+    await expect(code).toHaveAccessibleName('كود تبديل الحالة للنسخ اليدوي');
+    await expect(code).toContainText('does not persist tasks');
+    await expect(reading.getByRole('link')).toHaveCount(4);
+    const downloadLink = reading.getByRole('link', { name: /نزّل ملف المثال/ });
+    const [file] = await Promise.all([page.waitForEvent('download'), downloadLink.press('Enter')]);
+    expect(file.suggestedFilename()).toBe('useTasks.ts');
+    expect(await readFile(await file.path(), 'utf8')).toBe(await code.textContent());
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
     await reading.getByRole('link', { name: 'اقرأ شرح حالة React' }).press('Enter');
     await expect(page).toHaveURL('/learn/react-components-state');
@@ -214,13 +237,14 @@ test('the workflow keeps lessons and selectable code available without JavaScrip
   }
 });
 
-test('the no-script reading alternative stays hidden after normal hydration', async ({ page }) => {
+test('the reading alternative starts closed after normal hydration', async ({ page }) => {
   const errors: Error[] = [];
   page.on('pageerror', error => errors.push(error));
   await page.goto('/start');
   const demo = page.getByRole('region', { name: 'مثال تفاعلي مصغر' });
   await expect(demo.getByRole('tab', { name: /1\. الفكرة/ })).toBeEnabled();
-  await expect(demo.getByRole('region', { name: 'تابع المثال بدون JavaScript' })).toHaveCount(0);
+  await expect(demo.locator('summary#workflow-reading-mode')).toBeVisible();
+  await expect(demo.getByRole('region', { name: 'اقرأ المثال من غير ما تشغّل المحاكاة' })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
@@ -247,5 +271,193 @@ test('the workflow resets only the temporary task examples and keeps the current
   await expect(reset).toBeFocused();
   await expect(reset).toHaveAttribute('aria-disabled', 'true');
   await expect(tab).toHaveAttribute('aria-selected', 'true');
+  await third.press('Enter');
+  await expect(third).toBeFocused();
+  await expect(panel.getByRole('status')).toHaveText('تم إنجاز 3 من أصل 3 مهام');
   expect(await page.evaluate(() => localStorage.getItem('devfocus_tasks'))).toBeNull();
 });
+
+for (const mode of ['disabled', 'blocked files'] as const) {
+  test(`home checklist summary stays truthful before local code runs (${mode})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({
+      baseURL, javaScriptEnabled: mode !== 'disabled', viewport: { width: 320, height: 800 },
+    });
+    try {
+      const page = await context.newPage();
+      if (mode === 'blocked files') {
+        await page.route('**/_next/**', route => route.request().resourceType() === 'script' ? route.abort() : route.continue());
+      }
+      await page.goto('/');
+      const summary = page.getByRole('region', { name: 'ملخص اختيارات قوائم التحقق' });
+      await expect(summary.getByRole('status')).toContainText('ما قرأنا العدد بعد');
+      await expect(summary.getByRole('status')).not.toContainText('جارٍ');
+      await expect(summary.getByRole('progressbar')).toHaveCount(0);
+      await expect(summary.getByRole('group', { name: 'نطاق قوائم التحقق' })).toHaveCount(0);
+      const index = summary.getByRole('link', { name: 'تصفّح فهرس المواضيع' });
+      expect((await index.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+
+      if (mode === 'blocked files') {
+        await page.unroute('**/_next/**');
+        await page.reload();
+        await expect(summary.getByRole('status')).toContainText('قوائم محدّدة بالكامل: 0 من 6');
+        await expect(summary.getByRole('group', { name: 'نطاق قوائم التحقق' })).toBeVisible();
+        await expect(summary.getByRole('link', { name: 'اعرض القوائم المحفوظة في لوحة تعلّمي' })).toHaveAttribute('href', '/dashboard#section-checklists');
+      } else {
+        await index.press('Enter');
+        await expect(page).toHaveURL('/learn');
+        await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible();
+      }
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+test('home checklist summary links to the saved checklist details without carrying the local scope filter', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  const topics = ['project-idea-mvp', 'user-flow-modeling'];
+  for (const slug of topics) {
+    await page.goto('/learn/' + slug);
+    const checkbox = page.getByRole('group', { name: 'قائمة تحقق التطبيق', exact: true }).getByRole('checkbox').first();
+    await expect(checkbox).toBeEnabled();
+    await checkbox.check();
+  }
+  const records = () => page.evaluate(() => localStorage.getItem('application-checklists-v1'));
+  await expect.poll(async () => Object.keys(JSON.parse((await records()) ?? '{}')).sort()).toEqual([...topics].sort());
+  const before = await records();
+  await page.goto('/');
+  const summary = page.getByRole('region', { name: 'ملخص اختيارات قوائم التحقق' });
+  const scope = summary.getByRole('group', { name: 'نطاق قوائم التحقق' });
+  const foundation = scope.getByRole('button', { name: 'المرحلة التأسيسية', exact: true });
+  await expect(foundation).toHaveAttribute('aria-pressed', 'true');
+  for (const control of await scope.getByRole('button').all()) {
+    expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+  const shortcut = summary.getByRole('link', { name: 'اعرض القوائم المحفوظة في لوحة تعلّمي', exact: true });
+  await expect(shortcut).toHaveAccessibleDescription(/الملخّص فقط.*كل الأقسام/);
+  expect((await shortcut.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await shortcut.press('Enter');
+  await expect(page).toHaveURL('/dashboard#section-checklists');
+  const details = page.getByRole('region', { name: 'قوائم التحقق العملية', exact: true });
+  await expect(details).toBeFocused();
+  await expect(details.getByRole('heading', { name: 'قوائم التحقق العملية', exact: true })).toBeInViewport();
+  for (const slug of topics) await expect(details.locator(`#dashboard-saved-checklist-${slug}`)).toContainText('1 اختيار ذاتي ظاهر');
+  expect(await records()).toBe(before);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('the workflow reading path stays open and keeps code selection while its scripts finish', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  let unblock!: () => void;
+  const gate = new Promise<void>(resolve => { unblock = resolve; });
+  let held = false;
+  await page.route(url => /\/_next\/static\/chunks\/app\/start\/page-[^/]+\.js$/.test(url.pathname), async route => {
+    held = true;
+    await gate;
+    await route.continue();
+  });
+  try {
+    await page.goto('/start', { waitUntil: 'commit' });
+    await expect.poll(() => held).toBe(true);
+    const demo = page.getByRole('region', { name: 'مثال تفاعلي مصغر' });
+    const first = demo.getByRole('tab', { name: /1\. الفكرة/ });
+    await expect(first).toBeDisabled();
+    const summary = demo.locator('summary#workflow-reading-mode');
+    await summary.press('Enter');
+    const reading = demo.getByRole('region', { name: 'اقرأ المثال من غير ما تشغّل المحاكاة' });
+    const code = reading.locator('pre');
+    await expect(code).toContainText('export function useTasks');
+    await code.click();
+    await expect(code).toBeFocused();
+    const selection = () => page.evaluate(() => window.getSelection()?.toString());
+    const before = await selection();
+    expect(before).toContain('export function useTasks');
+    unblock();
+    await expect(first).toBeEnabled();
+    await expect(summary.locator('..')).toHaveAttribute('open', '');
+    await expect(code).toBeFocused();
+    expect(await selection()).toEqual(before);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    unblock();
+  }
+});
+
+
+test('starter workflow resource links remain touch-sized at all three steps', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/start');
+  const demo = page.getByRole('region', { name: 'مثال تفاعلي مصغر' });
+  const tabs = demo.getByRole('tab');
+  const routes = [
+    ['/learn/discovery-grill-me', '/learn/prd-specification'],
+    ['/learn/stitch-reference-screen', '/learn/design-system-rules'],
+    ['/learn/react-components-state', '/learn/nextjs-app-router'],
+  ];
+  for (const [i, files] of routes.entries()) {
+    await tabs.nth(i).press('Enter');
+    await expect(tabs.nth(i)).toHaveAttribute('aria-selected', 'true');
+    const panel = demo.getByRole('tabpanel');
+    for (const href of files) {
+      const link = panel.locator(`a[href="${href}"]`);
+      await expect(link).toBeVisible();
+      const box = (await link.boundingBox())!;
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(320);
+      await link.focus();
+      await expect(link).toBeFocused();
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  }
+});
+
+for (const { width, next } of [{ width: 320, next: 'ArrowDown' }, { width: 1280, next: 'ArrowLeft' }]) {
+  test(`leaving manual workflow tabs restores the open tab as the keyboard entry point at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 840 });
+    await page.goto('/start');
+    const demo = page.getByRole('region', { name: 'مثال تفاعلي مصغر' });
+    const tabs = demo.getByRole('tablist');
+    const first = tabs.getByRole('tab', { name: /1\. الفكرة/ });
+    const second = tabs.getByRole('tab', { name: /2\. شاشة التصميم/ });
+    const third = tabs.getByRole('tab', { name: /3\. مثال كود React/ });
+    await expect(first).toBeEnabled();
+    await first.press(next);
+    await expect(second).toBeFocused();
+    await expect(first).toHaveAttribute('aria-selected', 'true');
+    await expect(second).toHaveAttribute('aria-selected', 'false');
+    await expect(tabs.locator('[tabindex="0"]')).toHaveCount(1);
+    await page.keyboard.press('Tab');
+    await expect(demo.getByRole('tabpanel')).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(first).toBeFocused();
+    await expect(first).toHaveAttribute('tabindex', '0');
+
+    // Leave backward as well: reopening the tab group should lead to the selected tab.
+    await first.press(next);
+    await expect(second).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(demo.locator('summary#workflow-reading-mode')).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(first).toBeFocused();
+
+    await first.press(next);
+    await second.press('Space');
+    const panel = demo.getByRole('tabpanel');
+    await expect(second).toHaveAttribute('aria-selected', 'true');
+    await panel.getByRole('button', { name: /إضافة تصفية المهام/ }).press('Enter');
+    await expect(panel.getByRole('status')).toContainText('3 من أصل 3');
+    await second.press(next);
+    await expect(third).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(panel).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(second).toBeFocused();
+    await expect(second).toHaveAttribute('aria-selected', 'true');
+    await expect(third).toHaveAttribute('aria-selected', 'false');
+    await expect(panel.getByRole('status')).toContainText('3 من أصل 3');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  });
+}

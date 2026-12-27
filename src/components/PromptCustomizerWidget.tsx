@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useId } from 'react';
-import { createBackendPromptProjectStorage, EMPTY_BACKEND_PROMPT_PROJECT } from '@/src/lib/backendPromptProjectStorage';
+import { BACKEND_PROMPT_PROJECT_KEY, createBackendPromptProjectStorage, EMPTY_BACKEND_PROMPT_PROJECT } from '@/src/lib/backendPromptProjectStorage';
 import {
   STUDENT_BACKEND_PROMPTS,
   BORROWHUB_PRESET,
@@ -13,6 +13,7 @@ import {
 } from '@/src/lib/promptCustomizer';
 import {
   Copy,
+  Download,
   Check,
   RotateCcw,
   Sparkles,
@@ -31,86 +32,257 @@ const storageMessages = {
   'write-error': 'تعذّر حفظ تعديلات المشروع على هذا المتصفح. ستبقى متاحة في الجلسة الحالية فقط.',
   'clear-error': 'تعذّر مسح بيانات المشروع المحفوظة. لم تتغير الحقول الحالية؛ يمكنك إعادة المحاولة.',
   cleared: 'مُسحت بيانات هذا المولّد من المتصفح وعادت حقول المثال.',
+  retried: 'تم حفظ الحقول المتبقية في هذا المتصفح.',
 };
 type StorageStatus = keyof typeof storageMessages | 'normal';
+const projectFields = Object.keys(VARIABLE_PLACEHOLDERS) as ProjectVariableKey[];
+const projectFieldExamples: Record<ProjectVariableKey, string> = {
+  projectName: 'مثال: BorrowHub أو متجر السعادة',
+  domainSummary: 'مثال: منصة استعارة أجهزة أو متجر إلكتروني',
+  targetUsers: 'مثال: طالب، مشرف، مدير',
+  coreEntities: 'مثال: مستخدمين، منتجات، طلبات، فواتير',
+  stateEntity: 'مثال: الطلب (Order) أو الإعارة (Loan)',
+  appName: 'مثال: loans أو orders أو catalog',
+};
+const sameProjectFields = (first: ProjectVariables, second: ProjectVariables) =>
+  projectFields.every(key => first[key] === second[key]);
+const presetActions = [
+  { label: 'مثال منصة BorrowHub', values: BORROWHUB_PRESET },
+  { label: 'مثال متجر Candy Loz', values: CANDYLOZ_PRESET },
+] as const;
+
+function ignoreRepeatedDialogEnter(event: React.KeyboardEvent<HTMLElement>) {
+  // Native buttons can activate again after focus moves, while Enter is still held.
+  if (event.key === 'Enter' && event.repeat) event.preventDefault();
+}
 
 export function PromptCustomizerWidget() {
   const [variables, setVariables] = useState<ProjectVariables>(BORROWHUB_PRESET);
-  const [copyStatus, setCopyStatus] = useState<{ promptId: string; outcome: 'copied' | 'manual' } | null>(null);
+  const visibleVariables = useRef<ProjectVariables>(BORROWHUB_PRESET);
+  const pendingFields = useRef<Partial<ProjectVariables>>({});
+  const [hasPendingFields, setHasPendingFields] = useState(false);
+  const [downloadFeedback, setDownloadFeedback] = useState<{ promptId: string; filename: string; outcome: 'requested' | 'error' } | null>(null);
+  const [copyStatus, setCopyStatus] = useState<{ promptId: string; outcome: 'copied' | 'manual' | 'selected' } | null>(null);
   const copyAttempt = useRef(0);
+  const clipboardInFlight = useRef(false);
+  const [pendingPromptId, setPendingPromptId] = useState<string | null>(null);
   const manualSource = useRef<HTMLTextAreaElement>(null);
+  const autoSelectFrom = useRef<HTMLButtonElement | null>(null);
   const fieldPrefix = useId();
   const [expandedPrompts, setExpandedPrompts] = useState<Record<string, boolean>>({
     'backend-01-phased-plan': true,
   });
   const [storageStatus, setStorageStatus] = useState<StorageStatus>('normal');
+  const [projectReady, setProjectReady] = useState(false);
+  const [pendingReplacement, setPendingReplacement] = useState<typeof presetActions[number] | 'reset' | null>(null);
+  const replacementDialog = useRef<HTMLDialogElement>(null);
+  const replacementCancel = useRef<HTMLButtonElement>(null);
+  const replacementOpener = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    if (!pendingReplacement || !replacementDialog.current) return;
+    try {
+      replacementDialog.current.showModal();
+      replacementCancel.current?.focus();
+    } catch {
+      // Do not replace the learner's inputs if confirmation cannot be shown.
+      setPendingReplacement(null);
+    }
+  }, [pendingReplacement]);
 
   useEffect(() => () => { copyAttempt.current += 1; }, []);
 
   useEffect(() => {
-    if (copyStatus?.outcome === 'manual') {
-      manualSource.current?.focus();
-      manualSource.current?.select();
+    const button = autoSelectFrom.current;
+    autoSelectFrom.current = null;
+    if (copyStatus?.outcome === 'manual' && button && document.activeElement === button && selectManualSource()) {
+      setCopyStatus({ ...copyStatus, outcome: 'selected' });
     }
   }, [copyStatus]);
 
+  function selectManualSource() {
+    const source = manualSource.current;
+    if (!source || !source.value) return false;
+    try {
+      source.focus();
+      source.select();
+      return document.activeElement === source && source.selectionStart === 0 && source.selectionEnd === source.value.length;
+    } catch {
+      return false;
+    }
+  }
+
   const clearCopyFeedback = () => {
     copyAttempt.current += 1;
+    autoSelectFrom.current = null;
     setCopyStatus(null);
   };
 
+  function showVariables(next: ProjectVariables) {
+    if (sameProjectFields(visibleVariables.current, next)) return;
+    clearCopyFeedback();
+    setDownloadFeedback(null);
+    visibleVariables.current = next;
+    setVariables(next);
+  }
+
+  function setPending(patch: Partial<ProjectVariables>) {
+    pendingFields.current = patch;
+    setHasPendingFields(Object.keys(patch).length > 0);
+  }
+
   useEffect(() => {
     const saved = projectStorage.read();
-    if (saved.status === 'restored') {
-      setVariables(saved.variables);
-    } else if (saved.status === 'invalid' || saved.status === 'read-error') {
-      setVariables(EMPTY_BACKEND_PROMPT_PROJECT);
+    if (saved.status === 'restored') showVariables(saved.variables);
+    else if (saved.status === 'invalid' || saved.status === 'read-error') {
+      showVariables(EMPTY_BACKEND_PROMPT_PROJECT);
       setStorageStatus(saved.status);
     }
+    setProjectReady(true);
+
+    const refresh = (event: StorageEvent) => {
+      if (event.key !== null && event.key !== BACKEND_PROMPT_PROJECT_KEY) return;
+      try {
+        if (event.storageArea !== window.localStorage) return;
+      } catch {
+        return;
+      }
+      const latest = projectStorage.read();
+      if (latest.status === 'invalid' || latest.status === 'read-error') {
+        // An unavailable saved record is not an empty project. Keep the view.
+        setStorageStatus(latest.status);
+        return;
+      }
+      const current = latest.status === 'restored' ? latest.variables : BORROWHUB_PRESET;
+      showVariables({ ...current, ...pendingFields.current });
+      setStorageStatus(Object.keys(pendingFields.current).length ? 'write-error' : 'normal');
+    };
+    window.addEventListener('storage', refresh);
+    return () => window.removeEventListener('storage', refresh);
   }, []);
 
   const updateProject = (updated: ProjectVariables) => {
-    clearCopyFeedback();
-    setVariables(updated);
+    // A preset is an intentional whole-project replacement, unlike typing.
+    showVariables(updated);
     const result = projectStorage.save(updated);
+    setPending(result === 'saved' ? {} : updated);
     setStorageStatus(result === 'saved' ? 'normal' : result);
   };
 
   const handleVariableChange = (key: ProjectVariableKey, value: string) => {
-    updateProject({ ...variables, [key]: value });
+    if (!projectReady) return;
+    const result = projectStorage.savePatch({ [key]: value });
+    if (result.status === 'saved') {
+      const remaining = { ...pendingFields.current };
+      delete remaining[key];
+      setPending(remaining);
+      showVariables({ ...result.variables, ...remaining });
+      setStorageStatus(Object.keys(remaining).length ? 'write-error' : 'normal');
+    } else {
+      setPending({ ...pendingFields.current, [key]: value });
+      showVariables({ ...visibleVariables.current, [key]: value });
+      setStorageStatus(result.status);
+    }
   };
 
-  const applyPreset = (preset: ProjectVariables) => {
-    updateProject(preset);
+  function retryPendingFields() {
+    const patch = pendingFields.current;
+    const first = Object.keys(patch)[0];
+    if (!first) return;
+    const result = projectStorage.savePatch(patch);
+    if (result.status !== 'saved') {
+      setStorageStatus(result.status);
+      return;
+    }
+    setPending({});
+    showVariables(result.variables);
+    setStorageStatus('retried');
+    document.getElementById(`${fieldPrefix}-${first}`)?.focus();
+  }
+
+  const choosePreset = (preset: typeof presetActions[number], opener: HTMLButtonElement) => {
+    const latest = projectStorage.read();
+    const persisted = latest.status === 'restored' ? latest.variables : latest.status === 'none' ? BORROWHUB_PRESET : null;
+    const current = persisted ? { ...persisted, ...pendingFields.current } : visibleVariables.current;
+    const hasPending = Object.keys(pendingFields.current).length > 0;
+    if (persisted) showVariables(current);
+    if (persisted && !hasPending && sameProjectFields(current, preset.values)) return;
+    if (persisted && !hasPending && presetActions.some(example => sameProjectFields(current, example.values))) {
+      updateProject(preset.values);
+      return;
+    }
+    replacementOpener.current = opener;
+    setPendingReplacement(preset);
+  };
+
+  const closeReplacement = () => {
+    setPendingReplacement(null);
+    replacementOpener.current?.focus();
+    replacementOpener.current = null;
   };
 
   const handleReset = () => {
     const result = projectStorage.reset();
     setStorageStatus(result);
     if (result === 'cleared') {
-      clearCopyFeedback();
-      setVariables(BORROWHUB_PRESET);
+      setPending({});
+      showVariables(BORROWHUB_PRESET);
     }
   };
 
-  const copyToClipboard = async (promptId: string, text: string) => {
+  const copyToClipboard = async (promptId: string, text: string, button: HTMLButtonElement) => {
+    // Prevent a slow earlier write from overwriting a later one in the actual clipboard.
+    if (!projectReady || clipboardInFlight.current) return;
+    clipboardInFlight.current = true;
+    setPendingPromptId(promptId);
     const id = ++copyAttempt.current;
+    autoSelectFrom.current = null;
     setCopyStatus(null);
     try {
       await navigator.clipboard.writeText(text);
       if (id === copyAttempt.current) setCopyStatus({ promptId, outcome: 'copied' });
     } catch {
       if (id !== copyAttempt.current) return;
+      autoSelectFrom.current = button;
       setExpandedPrompts(prev => ({ ...prev, [promptId]: true }));
       setCopyStatus({ promptId, outcome: 'manual' });
+    } finally {
+      clipboardInFlight.current = false;
+      setPendingPromptId(null);
     }
   };
+
+  function requestPrivateDownload(promptId: string, filename: string, rendered: string) {
+    if (!projectReady || !rendered.trim()) return;
+    let url: string | undefined;
+    try {
+      url = URL.createObjectURL(new Blob([rendered], { type: 'text/plain;charset=utf-8' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.append(link);
+      try {
+        link.click();
+        setDownloadFeedback({ promptId, filename, outcome: 'requested' });
+      } finally {
+        link.remove();
+      }
+    } catch {
+      setDownloadFeedback({ promptId, filename, outcome: 'error' });
+    } finally {
+      if (url) {
+        const downloadUrl = url;
+        window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 3000);
+      }
+    }
+  }
 
   const togglePromptExpand = (id: string) => {
     clearCopyFeedback();
     setExpandedPrompts((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
+  const confirmReset = pendingReplacement === 'reset';
   const prompts = STUDENT_BACKEND_PROMPTS.map(template => ({ template, ...renderPrompt(template, variables) }));
   const readyCount = prompts.filter(prompt => prompt.missingVariables.length === 0 && prompt.unreplacedTokens.length === 0).length;
 
@@ -132,25 +304,31 @@ export function PromptCustomizerWidget() {
         </div>
 
         {/* Action Presets */}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2" onKeyDownCapture={ignoreRepeatedDialogEnter}>
           <button
             type="button"
-            onClick={() => applyPreset(BORROWHUB_PRESET)}
-            className="px-3 py-1.5 text-xs font-bold rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20 transition"
+            disabled={!projectReady}
+            aria-describedby={`${fieldPrefix}-project-storage-scope`}
+            onClick={event => choosePreset(presetActions[0], event.currentTarget)}
+            className="min-h-[44px] px-3 py-1.5 text-xs font-bold rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
           >
-            مثال منصة BorrowHub
+            {presetActions[0].label}
           </button>
           <button
             type="button"
-            onClick={() => applyPreset(CANDYLOZ_PRESET)}
-            className="px-3 py-1.5 text-xs font-bold rounded-lg bg-indigo-500/10 border border-indigo-500/30 text-indigo-400 hover:bg-indigo-500/20 transition"
+            disabled={!projectReady}
+            aria-describedby={`${fieldPrefix}-project-storage-scope`}
+            onClick={event => choosePreset(presetActions[1], event.currentTarget)}
+            className="min-h-[44px] px-3 py-1.5 text-xs font-bold rounded-lg bg-indigo-500/10 border border-indigo-500/30 text-indigo-400 hover:bg-indigo-500/20 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
           >
-            مثال متجر Candy Loz
+            {presetActions[1].label}
           </button>
           <button
             type="button"
-            onClick={handleReset}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg border border-[var(--border-color)] text-[var(--text-muted)] hover:text-red-400 hover:border-red-500/30 transition"
+            disabled={!projectReady}
+            aria-haspopup="dialog"
+            onClick={event => { replacementOpener.current = event.currentTarget; setPendingReplacement('reset'); }}
+            className="inline-flex min-h-[44px] items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg border border-[var(--border-color)] text-[var(--text-muted)] hover:text-red-400 hover:border-red-500/30 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
             title="مسح بيانات المولّد المحفوظة والرجوع إلى مثال BorrowHub"
           >
             <RotateCcw className="h-3.5 w-3.5" />
@@ -159,12 +337,37 @@ export function PromptCustomizerWidget() {
         </div>
       </div>
 
-      <p className="mb-3 text-xs leading-6 text-[var(--text-muted)]">
-        تُحفظ تعديلات الحقول تلقائيًا على هذا المتصفح فقط. زر «إعادة تعيين» يمسح النسخة المحلية لهذا المولّد ويعيد مثال BorrowHub.
+      <p id={`${fieldPrefix}-project-storage-scope`} className="mb-3 text-xs leading-6 text-[var(--text-muted)]">
+        حقول هالمولّد بتنحفظ تلقائيًا بهالمتصفح فقط، وبتتحدّث بين تبويباته. كل تعديل عادي بيحفظ الخانة اللي غيّرتها فقط، مش مسودة من تبويب قديم. اختيار مثال بغيّر الحقول، أما نسخ البرومبت فما بغيّرها. بعد تأكيد «إعادة تعيين»، بتنمسح نسخة المولّد المحلية وبترجع حقول مثال BorrowHub. حقول هذا المولّد مش ضمن حزم ZIP. للاحتفاظ بالنص المولّد، افتح معاينة البرومبت المطلوب واضغط «نزّل كملف خاص». التنزيل ما بيغيّر حقولك، وما بيضيف الملف لحزم ZIP.
       </p>
+      <dialog ref={replacementDialog} onClose={closeReplacement} onKeyDownCapture={ignoreRepeatedDialogEnter} aria-labelledby={`${fieldPrefix}-preset-title`} aria-describedby={`${fieldPrefix}-preset-description`}
+        className="m-auto w-[calc(100%_-_2rem)] max-w-sm rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 text-start text-[var(--text-main)] backdrop:bg-black/60">
+        <h3 id={`${fieldPrefix}-preset-title`} className="font-black">{confirmReset ? 'تمسح حقول هذا المولّد؟' : 'تستبدل حقول مشروعك بالمثال؟'}</h3>
+        <p id={`${fieldPrefix}-preset-description`} className="mt-2 text-sm leading-7 text-[var(--text-muted)]">
+          {confirmReset
+            ? 'التأكيد بيمسح حقول هذا المولّد المحفوظة في هذا المتصفح وبيرجع مثال BorrowHub. تخصيصات البرومبتات الأخرى ما بتتغيّر، لكن تبويبات هذا المولّد بتتحدّث.'
+            : `التأكيد بيستبدل الحقول الحالية بـ «${pendingReplacement?.label ?? ''}» وبيحاول يحفظها بهالمتصفح بكل تبويباته.`}
+          {' '}الإلغاء بيترك حقولك والنسخة المحفوظة زي ما هم.
+        </p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button ref={replacementCancel} type="button" onClick={() => replacementDialog.current?.close()}
+            className="min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">خلّي حقولي</button>
+          <button type="button" onClick={() => {
+            if (pendingReplacement === 'reset') handleReset();
+            else if (pendingReplacement) updateProject(pendingReplacement.values);
+            replacementDialog.current?.close();
+          }}
+            className="min-h-[44px] rounded-lg bg-[var(--action-bg)] px-3 text-sm font-bold text-[var(--action-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">{confirmReset ? 'امسح الحقول وارجع للمثال' : 'استبدل الحقول بالمثال'}</button>
+        </div>
+      </dialog>
       <p role="status" aria-label="حالة حفظ بيانات المشروع" className={storageStatus === 'normal' ? 'sr-only' : 'mb-5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-6'}>
         {storageStatus === 'normal' ? '' : storageMessages[storageStatus]}
       </p>
+      {hasPendingFields && <div className="mb-5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-xs leading-6">
+        <p id={`${fieldPrefix}-retry-scope`} className="text-[var(--text-muted)]">الحقول اللي ما انحفظت بقيت في هذا التبويب فقط. إعادة المحاولة تحفظ هذه الحقول، وقد تستبدل قيمة حُفظت في تبويب آخر لنفس الخانة. راجعها أو نزّل النص الخاص قبل مغادرة الصفحة.</p>
+        <button type="button" onClick={retryPendingFields} aria-describedby={`${fieldPrefix}-retry-scope`}
+          className="mt-2 min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">أعد محاولة حفظ الحقول غير المحفوظة</button>
+      </div>}
 
       {/* Variables Input Grid */}
       <div className="mb-8 rounded-2xl bg-[var(--bg-card-subtle)] border border-[var(--border-color)] p-5">
@@ -174,113 +377,26 @@ export function PromptCustomizerWidget() {
         </h3>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {/* Project Name */}
-          <div>
-            <label htmlFor={`${fieldPrefix}-projectName`} className="block text-xs font-bold mb-1 text-[var(--text-main)]">
-              {VARIABLE_PLACEHOLDERS.projectName.labelAr}
-            </label>
-            <input
-              type="text"
-              id={`${fieldPrefix}-projectName`}
-              value={variables.projectName}
-              onChange={(e) => handleVariableChange('projectName', e.target.value)}
-              placeholder="مثال: BorrowHub أو متجر السعادة"
-              className="w-full px-3 py-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-sm focus:outline-none focus:border-emerald-500 transition"
-            />
-            <span className="text-[10px] text-[var(--text-muted)] mt-1 block">
-              {VARIABLE_PLACEHOLDERS.projectName.questionAr}
-            </span>
-          </div>
-
-          {/* Domain Summary */}
-          <div>
-            <label htmlFor={`${fieldPrefix}-domainSummary`} className="block text-xs font-bold mb-1 text-[var(--text-main)]">
-              {VARIABLE_PLACEHOLDERS.domainSummary.labelAr}
-            </label>
-            <input
-              type="text"
-              id={`${fieldPrefix}-domainSummary`}
-              value={variables.domainSummary}
-              onChange={(e) => handleVariableChange('domainSummary', e.target.value)}
-              placeholder="مثال: منصة استعارة أجهزة أو متجر إلكتروني"
-              className="w-full px-3 py-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-sm focus:outline-none focus:border-emerald-500 transition"
-            />
-            <span className="text-[10px] text-[var(--text-muted)] mt-1 block">
-              {VARIABLE_PLACEHOLDERS.domainSummary.questionAr}
-            </span>
-          </div>
-
-          {/* Target Users */}
-          <div>
-            <label htmlFor={`${fieldPrefix}-targetUsers`} className="block text-xs font-bold mb-1 text-[var(--text-main)]">
-              {VARIABLE_PLACEHOLDERS.targetUsers.labelAr}
-            </label>
-            <input
-              type="text"
-              id={`${fieldPrefix}-targetUsers`}
-              value={variables.targetUsers}
-              onChange={(e) => handleVariableChange('targetUsers', e.target.value)}
-              placeholder="مثال: طالب، مشرف، مدير"
-              className="w-full px-3 py-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-sm focus:outline-none focus:border-emerald-500 transition"
-            />
-            <span className="text-[10px] text-[var(--text-muted)] mt-1 block">
-              {VARIABLE_PLACEHOLDERS.targetUsers.questionAr}
-            </span>
-          </div>
-
-          {/* Core Entities */}
-          <div>
-            <label htmlFor={`${fieldPrefix}-coreEntities`} className="block text-xs font-bold mb-1 text-[var(--text-main)]">
-              {VARIABLE_PLACEHOLDERS.coreEntities.labelAr}
-            </label>
-            <input
-              type="text"
-              id={`${fieldPrefix}-coreEntities`}
-              value={variables.coreEntities}
-              onChange={(e) => handleVariableChange('coreEntities', e.target.value)}
-              placeholder="مثال: مستخدمين، منتجات، طلبات، فواتير"
-              className="w-full px-3 py-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-sm focus:outline-none focus:border-emerald-500 transition"
-            />
-            <span className="text-[10px] text-[var(--text-muted)] mt-1 block">
-              {VARIABLE_PLACEHOLDERS.coreEntities.questionAr}
-            </span>
-          </div>
-
-          {/* State Entity */}
-          <div>
-            <label htmlFor={`${fieldPrefix}-stateEntity`} className="block text-xs font-bold mb-1 text-[var(--text-main)]">
-              {VARIABLE_PLACEHOLDERS.stateEntity.labelAr}
-            </label>
-            <input
-              type="text"
-              id={`${fieldPrefix}-stateEntity`}
-              value={variables.stateEntity}
-              onChange={(e) => handleVariableChange('stateEntity', e.target.value)}
-              placeholder="مثال: الطلب (Order) أو الإعارة (Loan)"
-              className="w-full px-3 py-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-sm focus:outline-none focus:border-emerald-500 transition"
-            />
-            <span className="text-[10px] text-[var(--text-muted)] mt-1 block">
-              {VARIABLE_PLACEHOLDERS.stateEntity.questionAr}
-            </span>
-          </div>
-
-          {/* Django App Name */}
-          <div>
-            <label htmlFor={`${fieldPrefix}-appName`} className="block text-xs font-bold mb-1 text-[var(--text-main)]">
-              {VARIABLE_PLACEHOLDERS.appName.labelAr}
-            </label>
-            <input
-              type="text"
-              id={`${fieldPrefix}-appName`}
-              value={variables.appName}
-              onChange={(e) => handleVariableChange('appName', e.target.value)}
-              placeholder="مثال: loans أو orders أو catalog"
-              className="w-full px-3 py-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-sm focus:outline-none focus:border-emerald-500 transition"
-            />
-            <span className="text-[10px] text-[var(--text-muted)] mt-1 block">
-              {VARIABLE_PLACEHOLDERS.appName.questionAr}
-            </span>
-          </div>
+          {projectFields.map(field => {
+            const id = `${fieldPrefix}-${field}`;
+            const helpId = `${id}-help`;
+            const { labelAr, questionAr } = VARIABLE_PLACEHOLDERS[field];
+            return <div key={field} className="min-w-0">
+              <label htmlFor={id} className="mb-1 block text-xs font-bold text-[var(--text-main)]">{labelAr}</label>
+              <input
+                type="text"
+                disabled={!projectReady}
+                id={id}
+                dir={field === 'appName' ? 'ltr' : 'auto'}
+                aria-describedby={helpId}
+                value={variables[field]}
+                onChange={event => handleVariableChange(field, event.target.value)}
+                placeholder={projectFieldExamples[field]}
+                className="min-h-[44px] w-full min-w-0 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card)] px-3 py-2 text-start text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+              />
+              <p id={helpId} className="mt-1 text-xs leading-5 text-[var(--text-muted)]">{questionAr}</p>
+            </div>;
+          })}
         </div>
       </div>
 
@@ -300,14 +416,18 @@ export function PromptCustomizerWidget() {
           {prompts.map(({ template, rendered, missingVariables, unreplacedTokens }) => {
             const status = copyStatus?.promptId === template.id ? copyStatus.outcome : null;
             const isCopied = status === 'copied';
-            const manualCopy = status === 'manual';
+            const isPending = pendingPromptId === template.id;
+            const manualCopy = status === 'manual' || status === 'selected';
             const isReady = missingVariables.length === 0 && unreplacedTokens.length === 0;
             const isExpanded = expandedPrompts[template.id] ?? false;
             const panelId = `${fieldPrefix}-${template.id}`;
+            const filename = `backend-prompt-${String(template.number).padStart(2, '0')}-private.txt`;
+            const download = downloadFeedback?.promptId === template.id ? downloadFeedback : null;
 
             return (
               <div
                 key={template.id}
+                data-backend-prompt={template.number}
                 className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] overflow-hidden transition"
               >
                 {/* Accordion / Prompt Header */}
@@ -316,7 +436,7 @@ export function PromptCustomizerWidget() {
                   onClick={() => togglePromptExpand(template.id)}
                 >
                   <div className="flex items-center gap-3">
-                    <span className="flex items-center justify-center w-7 h-7 rounded-full bg-emerald-500/20 text-emerald-400 font-bold text-xs">
+                    <span className="flex shrink-0 items-center justify-center w-7 h-7 rounded-full bg-emerald-500/20 text-emerald-400 font-bold text-xs">
                       {template.number}
                     </span>
                     <div>
@@ -344,8 +464,9 @@ export function PromptCustomizerWidget() {
 
                     <button
                       type="button"
-                      onClick={() => copyToClipboard(template.id, rendered)}
-                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+                      onClick={event => copyToClipboard(template.id, rendered, event.currentTarget)}
+                      aria-disabled={!projectReady || pendingPromptId !== null || undefined}
+                      className={`flex min-h-[44px] items-center aria-disabled:opacity-60 gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition ${
                         isCopied
                           ? 'bg-emerald-600 text-white'
                           : 'bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30 border border-emerald-500/30'
@@ -368,7 +489,7 @@ export function PromptCustomizerWidget() {
                     <button
                       type="button"
                       onClick={() => togglePromptExpand(template.id)}
-                      className="p-1.5 rounded-lg text-[var(--text-muted)] hover:bg-[var(--bg-card)] transition"
+                      className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--bg-card)] transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
                       aria-label={isExpanded ? 'إخفاء النص' : 'عرض النص'}
                       aria-expanded={isExpanded}
                       aria-controls={isExpanded ? panelId : undefined}
@@ -378,8 +499,8 @@ export function PromptCustomizerWidget() {
                   </div>
                 </div>
 
-                <p role="status" aria-label={`حالة نسخ البرومبت ${template.number}`} className={manualCopy ? 'px-4 pb-3 text-sm leading-6 text-[var(--text-main)]' : 'sr-only'}>
-                  {manualCopy ? 'تعذّر النسخ التلقائي. النص محدد لتنسخه يدويًا.' : isCopied ? 'تم نسخ النص إلى الحافظة.' : ''}
+                <p role="status" aria-label={`حالة نسخ البرومبت ${template.number}`} className={manualCopy || isPending ? 'px-4 pb-3 text-sm leading-6 text-[var(--text-main)]' : 'sr-only'}>
+                  {isPending ? 'جارٍ نسخ النص الذي اخترته. يمكنك تعديل الحقول، وانتظر انتهاء النسخ قبل نسخ نص آخر.' : status === 'selected' ? 'تعذّر النسخ التلقائي. النص محدد لتنسخه يدويًا.' : manualCopy ? 'تعذّر النسخ التلقائي. حدّد النص أدناه وانسخه يدويًا.' : isCopied ? 'تم نسخ النص إلى الحافظة.' : ''}
                 </p>
 
                 {/* Collapsible Content */}
@@ -396,6 +517,11 @@ export function PromptCustomizerWidget() {
                       </p>
                     )}
                     {manualCopy ? (
+                      <>
+                      <button type="button" className="mb-2 min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+                        onClick={() => setCopyStatus({ promptId: template.id, outcome: selectManualSource() ? 'selected' : 'manual' })}>
+                        تحديد نص البرومبت {template.number}
+                      </button>
                       <textarea
                         ref={manualSource}
                         value={rendered}
@@ -406,6 +532,7 @@ export function PromptCustomizerWidget() {
                         aria-label={`نص البرومبت ${template.number} للنسخ اليدوي`}
                         className="w-full resize-y rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 font-mono text-sm leading-6"
                       />
+                      </>
                     ) : (
                       <div className="relative rounded-xl border border-[var(--border-color)] bg-[#0d1117] p-4" dir="ltr">
                         <pre className="font-mono text-xs sm:text-sm leading-6 text-slate-100 whitespace-pre-wrap overflow-x-auto max-h-[350px]">
@@ -414,17 +541,26 @@ export function PromptCustomizerWidget() {
                       </div>
                     )}
 
-                    <div className="mt-3 flex items-center justify-between text-xs text-[var(--text-muted)]">
-                      <span>
-                        الحقول المطلوبة: {template.requiredVariables.map((v) => VARIABLE_PLACEHOLDERS[v].labelAr).join('، ')}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => copyToClipboard(template.id, rendered)}
-                        className="text-emerald-400 hover:underline font-bold"
-                      >
-                        نسخ هذا البرومبت
-                      </button>
+                    <div className="mt-3 space-y-2 text-xs text-[var(--text-muted)]">
+                      <p>الحقول المطلوبة: {template.requiredVariables.map((v) => VARIABLE_PLACEHOLDERS[v].labelAr).join('، ')}</p>
+                      <p id={panelId + '-private-download-help'} className="leading-6">
+                        الملف فيه النص الظاهر حاليًا كما هو، وقد يتضمّن تفاصيل مشروعك الخاصة. راجعه قبل المشاركة. {isReady ? 'التنزيل لا يثبت تنفيذ البرومبت أو صحة المشروع.' : 'النص لسه فيه حقول أو رموز غير مكتملة؛ التنزيل لا يكملها.'} اسم الملف: <bdi dir="ltr" className="[overflow-wrap:anywhere]">{filename}</bdi>.
+                      </p>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button type="button" onClick={() => requestPrivateDownload(template.id, filename, rendered)}
+                          disabled={!projectReady || !rendered.trim()} aria-label={`نزّل البرومبت ${template.number} كملف خاص`} aria-describedby={panelId + '-private-download-help'}
+                          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] disabled:opacity-60">
+                          <Download className="h-4 w-4 shrink-0" aria-hidden="true" /> نزّل كملف خاص
+                        </button>
+                        <button type="button" onClick={event => copyToClipboard(template.id, rendered, event.currentTarget)}
+                          aria-disabled={!projectReady || pendingPromptId !== null || undefined}
+                          className="min-h-[44px] rounded-lg px-2 text-[var(--primary)] hover:underline font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] aria-disabled:opacity-60">
+                          نسخ هذا البرومبت
+                        </button>
+                      </div>
+                      <p role="status" aria-label={`حالة تنزيل البرومبت ${template.number}`} className={download ? 'leading-6' : 'sr-only'}>
+                        {download?.outcome === 'requested' ? <>طلبت تنزيل <bdi dir="ltr">{download.filename}</bdi>. تأكّد من اكتماله في قائمة تنزيلات المتصفح.</> : download?.outcome === 'error' ? 'تعذّر بدء التنزيل. النص لسه ظاهر؛ استخدم النسخ إذا بدك تحتفظ فيه.' : ''}
+                      </p>
                     </div>
                   </div>
                 )}

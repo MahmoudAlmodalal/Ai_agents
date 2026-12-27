@@ -23,7 +23,7 @@ test.describe('Sequential Project Path - Ticket 07: UI/UX, UX Blueprint & Screen
     // Goal and practical steps
     await expect(page.locator('text=الهدف من الموضوع:')).toBeVisible();
     await expect(page.locator('text=خطوات التطبيق على مشروعك')).toBeVisible();
-    await expect(page.locator('text=قائمة تحقق التطبيق')).toBeVisible();
+    await expect(page.getByText('قائمة تحقق التطبيق', { exact: true })).toBeVisible();
 
     // Content: Role-based matrix table
     const rolesTable = page.locator('table').filter({ hasText: 'الدور (User Role)' });
@@ -115,12 +115,10 @@ test.describe('Sequential Project Path - Ticket 07: UI/UX, UX Blueprint & Screen
     await expect(page.locator('text=المستقبلية (Future / Out of Scope)')).toBeVisible();
 
     // Verify all 6 MVP screens in the reference table using specific strong elements
-    await expect(page.locator('strong:has-text("SCR-01")')).toBeVisible();
-    await expect(page.locator('strong:has-text("SCR-02")')).toBeVisible();
-    await expect(page.locator('strong:has-text("SCR-03")')).toBeVisible();
-    await expect(page.locator('strong:has-text("SCR-04")')).toBeVisible();
-    await expect(page.locator('strong:has-text("SCR-05")')).toBeVisible();
-    await expect(page.locator('strong:has-text("SCR-06")')).toBeVisible();
+    const inventory = page.getByRole('table').filter({ has: page.getByRole('columnheader', { name: 'معرف الشاشة والاسم', exact: true }) });
+    await expect(inventory).toBeVisible();
+    const screenIds = inventory.locator('tbody tr > td:first-child > strong');
+    await expect(screenIds).toHaveText(['SCR-01', 'SCR-02', 'SCR-03', 'SCR-04', 'SCR-05', 'SCR-06']);
 
     // Verify traceability matrix for PRD Rules 3, 6, 8
     await expect(page.locator('h3:has-text("مصفوفة تدقيق التغطية الهندسية")')).toBeVisible();
@@ -146,7 +144,7 @@ test.describe('Sequential Project Path - Ticket 07: UI/UX, UX Blueprint & Screen
     await page.goto('/learn/ui-ux-roles-navigation');
 
     // Next should link to Topic 19 (UX Blueprint)
-    const nextFrom18 = page.getByRole('link', { name: /الموضوع التالي/ });
+    const nextFrom18 = page.getByRole('navigation', { name: 'التنقل بين المواضيع', exact: true }).getByRole('link', { name: /الموضوع التالي/ });
     await expect(nextFrom18).toBeVisible();
     await expect(nextFrom18).toContainText('UX Blueprint');
     await nextFrom18.click();
@@ -155,12 +153,12 @@ test.describe('Sequential Project Path - Ticket 07: UI/UX, UX Blueprint & Screen
     await expect(page).toHaveURL(/\/learn\/ux-blueprint/);
 
     // Prev should lead back to Topic 18
-    const prevFrom19 = page.getByRole('link', { name: /الموضوع السابق/ });
+    const prevFrom19 = page.getByRole('navigation', { name: 'التنقل بين المواضيع', exact: true }).getByRole('link', { name: /الموضوع السابق/ });
     await expect(prevFrom19).toBeVisible();
     await expect(prevFrom19).toContainText('الأدوار وهيكلية التنقل');
 
     // Next should link to Topic 20 (Screen Inventory)
-    const nextFrom19 = page.getByRole('link', { name: /الموضوع التالي/ });
+    const nextFrom19 = page.getByRole('navigation', { name: 'التنقل بين المواضيع', exact: true }).getByRole('link', { name: /الموضوع التالي/ });
     await expect(nextFrom19).toBeVisible();
     await expect(nextFrom19).toContainText('Screen Inventory');
     await nextFrom19.click();
@@ -169,7 +167,7 @@ test.describe('Sequential Project Path - Ticket 07: UI/UX, UX Blueprint & Screen
     await expect(page).toHaveURL(/\/learn\/screen-inventory/);
 
     // Prev should lead back to Topic 19
-    const prevFrom20 = page.getByRole('link', { name: /الموضوع السابق/ });
+    const prevFrom20 = page.getByRole('navigation', { name: 'التنقل بين المواضيع', exact: true }).getByRole('link', { name: /الموضوع السابق/ });
     await expect(prevFrom20).toBeVisible();
     await expect(prevFrom20).toContainText('UX Blueprint');
     await prevFrom20.click();
@@ -200,7 +198,10 @@ test.describe('Sequential Project Path - Ticket 07: UI/UX, UX Blueprint & Screen
     await expect(topic18Activities).toContainText('BorrowHub اختياري: طالب ومسؤول معمل');
     await expect(topic18Activities.getByRole('heading', { name: 'موارد فيديو خارجية' })).toBeVisible();
     await expect(topic18Activities).toContainText('Information Architecture: 3 Key Models');
-    await expect(topic18Activities.locator('section[aria-labelledby*="-videos"]')).toContainText('مرشح');
+    const candidate = topic18Activities.getByRole('region', { name: 'مورد فيديو خارجي: Information Architecture: 3 Key Models', exact: true });
+    await expect(candidate.getByRole('status')).toContainText('مرشح — بانتظار المراجعة');
+    await expect(candidate).toContainText('يتطلب المصدر الخارجي اتصالاً بالإنترنت');
+    await expect(candidate.getByRole('link')).toHaveCount(0);
     await expect(topic18Activities.getByRole('heading', { name: 'فحص ذاتي للمفاهيم' })).toBeVisible();
     await expect(topic18Activities.getByRole('heading', { name: 'مراجعة ذاتية لمخرجات التمرين' })).toBeVisible();
 
@@ -393,17 +394,19 @@ test.describe('Sequential Project Path - Ticket 07: UI/UX, UX Blueprint & Screen
 
     // 2. Verify quick preview modals on homepage have no horizontal overflow
     await page.goto('/');
-    const topics = [
-      'تصميم تجربة وواجهة المستخدم (UI/UX): الأدوار وهيكلية التنقل',
-      'مخطط تجربة المستخدم (UX Blueprint): الرحلات وحالات الواجهة الشاملة',
-      'جرد الشاشات (Screen Inventory): حصر الشاشات وربط الأهداف والبيانات والحالات',
-    ];
+    const topics = ['ui-ux-roles-navigation', 'ux-blueprint', 'screen-inventory'];
+    const expand = page.getByRole('button', { name: /^عرض باقي المواضيع/ });
+    await expect(expand).toHaveAttribute('aria-expanded', 'false');
+    await expand.click();
+    await expect(page.getByRole('button', { name: 'طي القائمة والعودة للمواضيع التأسيسية الأولى', exact: true })).toHaveAttribute('aria-expanded', 'true');
 
-    for (const title of topics) {
-      const card = page.locator('article.topic-card').filter({ hasText: title }).first();
-      await card.getByRole('button', { name: 'معاينة سريعة' }).click();
+    for (const slug of topics) {
+      const card = page.locator('article.topic-card').filter({ has: page.locator(`[data-catalog-result="${slug}:title"]`) });
+      const opener = card.getByRole('button', { name: 'معاينة سريعة', exact: true });
+      await expect(opener).toBeVisible();
+      await opener.click();
 
-      const modal = page.locator('.modal-container-box');
+      const modal = page.getByRole('dialog');
       await expect(modal).toBeVisible();
 
       const modalOverflow = await modal.evaluate((el) => el.scrollWidth > el.clientWidth);
@@ -411,6 +414,7 @@ test.describe('Sequential Project Path - Ticket 07: UI/UX, UX Blueprint & Screen
 
       await page.keyboard.press('Escape');
       await expect(modal).toBeHidden();
+      await expect(opener).toBeFocused();
     }
   });
 });

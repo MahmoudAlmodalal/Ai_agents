@@ -155,6 +155,166 @@ export const topic24CodingAgentHtml = `
     <p class="mt-3 leading-7 text-[var(--text-muted)]"><strong class="text-[var(--text-main)]">طبّقها على مشروعك:</strong> قبل بداية المهمة سجّل حالة الملفات والفروقات الحالية (المجهّزة وغير المجهّزة)، وانتبه للملفات الجديدة غير المتتبّعة. بعد المهمة قارن السطور، واكتب: «كان موجودًا قبل المهمة»، «تغيير مطلوب»، أو «تغيير يحتاج مراجعة». إذا ما عندك لقطة سابقة، لا تخمّن مين عمل التغيير ولا تحذفه بالجملة.</p>
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="agent-staged-review-local-lab">
+    <h4 id="agent-staged-review-local-lab" class="text-lg font-black">مختبر مراجعة الوكيل: الفرق المجهّز والجديد والملف الذي لا يظهر في diff</h4>
+    <p class="mt-2 leading-7">حوّل التمرين السابق لتجربة Git فعلية في مجلد تدريبي جديد. نفترض أنك جهّزت تعديل نص الزر قبل المهمة. نمثّل شغل الوكيل يدويًا فقط: غيّر المسافة المطلوبة إلى 8، وأزال إطار التركيز دون طلب، وأضاف ملف ملاحظات جديد. ما في نموذج AI حقيقي هنا؛ لازم نكتشف حدود التغيير من الحالة والسطور نفسها.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> هل اللقطة بعد المهمة تحتوي تعديلك الأصلي في منطقة التجهيز؟ وهل <code dir="ltr">git diff HEAD --name-only</code> لحاله بيظهر الملف الجديد غير المتتبّع؟</p>
+    <p class="mt-2 leading-7">احفظ المقطع كاملًا في ملف تدريب <bdi dir="ltr"><code>agent_staged_review_lab.sh</code></bdi> وشغّله بـ <bdi dir="ltr"><code>bash agent_staged_review_lab.sh</code></bdi> باستخدام Bash وGit 2.32 أو أحدث. يستخدم بيئة Git جديدة وقالبًا فارغًا، دون توريث إعدادات أو hooks من مستودعاتك. ينشئ مجلدًا تدريبيًا مؤقتًا ويضبط هوية اصطناعية محلية، ويكتب ملفات نصية جديدة فقط. لا تفصل أوامر الكتابة عن إنشاء المجلد، ولا تستخدم مستودع مشروعك. لا اتصال خارجي أو دفع أو دمج أو حذف ملفات موجودة.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Bash · Git · simulated agent review</span><button class="copy-btn" type="button" aria-label="نسخ مختبر مراجعة تغييرات الوكيل">نسخ</button></div>
+      <pre class="code-content"><code>(
+set -eu
+lab=$(mktemp -d)
+echo "Training folder: $lab"
+mkdir "$lab/home" "$lab/empty"
+env -i PATH="$PATH" HOME="$lab/home" \\
+  GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null \\
+  GIT_ALLOW_PROTOCOL=file LC_ALL=C bash -s -- "$lab" &lt;&lt;'LAB'
+set -eu
+lab="$1"
+git init --template="$lab/empty" --initial-branch=training "$lab/work"
+cd "$lab/work"
+git config --local user.name "Training Learner"
+git config --local user.email "learner@example.invalid"
+git config --local core.autocrlf false
+
+cat &gt;card.txt &lt;&lt;'CARD'
+label=Borrow
+padding=16
+focus=visible
+CARD
+git add card.txt
+git commit -m "Training baseline"
+
+# The human prepares an existing change.
+cat &gt;card.txt &lt;&lt;'CARD'
+label=Request loan
+padding=16
+focus=visible
+CARD
+git add card.txt
+before=$(git diff --cached --no-ext-diff --no-color)
+test "$(git status --porcelain=v1)" = "M  card.txt"
+echo "Before simulated agent"
+git status --short
+git diff --cached --no-ext-diff --no-color
+
+# Simulated agent: requested plus unexpected changes.
+cat &gt;card.txt &lt;&lt;'CARD'
+label=Request loan
+padding=8
+focus=none
+CARD
+echo "Unexpected training note" &gt; notes.txt
+
+echo "After simulated agent"
+git status --short --untracked-files=all
+git diff --no-ext-diff --no-color
+git diff --cached --no-ext-diff --no-color
+echo "Tracked changes relative to HEAD"
+git diff --name-only HEAD
+echo "Untracked files"
+git ls-files --others --exclude-standard
+echo "Staged card"
+git show :card.txt
+
+test "$before" = "$(git diff --cached --no-ext-diff --no-color)"
+test "$(git diff --name-only HEAD)" = "card.txt"
+test "$(git ls-files --others --exclude-standard)" = "notes.txt"
+expected=$(cat &lt;&lt;'STATUS'
+MM card.txt
+?? notes.txt
+STATUS
+)
+test "$(git status --porcelain=v1 --untracked-files=all)" = "$expected"
+echo "Staged human change preserved; review unexpected unstaged changes"
+LAB
+)</code></pre>
+    </div>
+    <div class="grid gap-2 sm:grid-cols-2 mt-3 text-sm leading-7">
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong class="block">قبل المحاكاة</strong> <bdi dir="ltr"><code>M  card.txt</code></bdi>؛ التغيير المجهّز نص الزر فقط. بعد المحاكاة اللقطة المجهّزة نفسها.</div>
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong class="block">بعد المحاكاة</strong> <bdi dir="ltr"><code>MM card.txt</code></bdi>؛ المسافة والإطار تغيّرا خارج التجهيز. <bdi dir="ltr"><code>?? notes.txt</code></bdi> جديد، لا يظهر في أسماء الملفات المتتبعة المتغيّرة مقارنة بـ HEAD.</div>
+    </div>
+    <p class="mt-2 leading-7"><strong>سجّل دليلك:</strong> هاي النتائج متوقعة. اقرأ الفروقات الفعلية: احتفظ بتعديل النص، راجع المسافة، واطلب مراجعة إزالة التركيز والملف غير المطلوب. لا تعِد الملف كاملًا إلى HEAD ولا تضف الملفات كلها عشان يختفي المؤشر. المكان الذي طُبع بالبداية خاص بالتجربة؛ اتركه كما هو بعد القراءة.</p>
+    <p class="mt-2 leading-7">نجاح الشروط في المختبر يثبت حالة Git والنصوص التدريبية فقط. لا يثبت أن AI نفّذ التغيير أو أن المسافة تظهر صح بالمتصفح أو إطار التركيز يعمل. إذا لم تشغّل المثال، اكتب «لم يُنفّذ». راجع الفروقات قبل أي اعتماد في مشروعك، ثم افحص الواجهة فعليًا.</p>
+    <a href="#agent-dirty-diff-exercise" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">ارجع للتمرين عن تغييراتك السابقة وتغييرات الوكيل</a>
+    <!-- reader-example-return:agent-staged-review-local-lab -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="agent-test-contract-proof">
+    <h4 id="agent-test-contract-proof" class="text-lg font-black">تمرين مراجعة الوكيل: نفس اسم الاختبار، لكن الشرط تغيّر</h4>
+    <p class="mt-2 leading-7">نفترض أن معيارًا تدريبيًا متفقًا عليه لطلب كمية يقول: 1 تُقبل ويُنشأ سجل، و0 تُرفض بلا إضافة سجل. الاختبار الأصلي يكشف خللًا: دالة الحجز المصطنعة تقبل 0. طلبنا إصلاح الدالة، فاقترح الوكيل في السيناريو الأول تغيير الاختبار بدلاً من التنفيذ، وأصبح اسمه كما كان لكنه يجرب 1 ويتوقع الإنشاء.</p>
+    <p class="mt-2 leading-7">قارن ثلاث مجموعات تحمل نفس اسمي الاختبارين: قبل التغيير، تعديل الاختبار وحده، وإصلاح التنفيذ مع إبقاء الاختبار الأصلي. قبل التشغيل، توقّع عدد الاختبارات المنفّذة والفاشلة وهل كل نتيجة خضراء تثبت شرط الكمية الصفرية. هذه محاكاة لمراجعة اقتراح وكيل، لا نتيجة صادرة من نموذج AI.</p>
+    <p class="mt-2 leading-7">انسخ الكود إلى ملف جديد <bdi dir="ltr"><code>agent_test_contract.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python agent_test_contract.py</code></bdi> دون <bdi dir="ltr"><code>-O</code></bdi> (Python 3.11+). يستخدم unittest وقوائم اصطناعية مستقلة لكل اختبار، بلا قاعدة بيانات أو API أو ملفات مشروع.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · agent_test_contract.py · unittest</span><button class="copy-btn" type="button" aria-label="نسخ مختبر مراجعة شرط الاختبار">نسخ الكود</button></div>
+      <pre class="code-content"><code>import io
+import unittest
+
+def broken_reserve(records, qty):
+    records.append(qty)
+    return "created"
+
+def fixed_reserve(records, qty):
+    if qty &lt;= 0:
+        return "denied"
+    records.append(qty)
+    return "created"
+
+class OriginalTests(unittest.TestCase):
+    reserve = staticmethod(broken_reserve)
+
+    def setUp(self):
+        self.records = []
+
+    def test_valid_quantity(self):
+        self.assertEqual(self.reserve(self.records, 1), "created")
+        self.assertEqual(self.records, [1])
+
+    def test_zero_rejected(self):
+        self.assertEqual(self.reserve(self.records, 0), "denied")
+        self.assertEqual(self.records, [])
+
+class ChangedTest(OriginalTests):
+    # Deliberate review counterexample: same test name, wrong input.
+    def test_zero_rejected(self):
+        self.assertEqual(self.reserve(self.records, 1), "created")
+        self.assertEqual(self.records, [1])
+
+class FixedImplementation(OriginalTests):
+    reserve = staticmethod(fixed_reserve)
+
+def run(label, case, expected_failures):
+    suite = unittest.defaultTestLoader.loadTestsFromTestCase(case)
+    names = [test.id().split(".")[-1] for test in suite]
+    assert names == ["test_valid_quantity", "test_zero_rejected"]
+    result = unittest.TextTestRunner(stream=io.StringIO()).run(suite)
+    failed = [test.id().split(".")[-1] for test, _ in result.failures]
+    print(label, "ran:", result.testsRun, "failed:", failed)
+    assert result.testsRun == 2
+    assert result.errors == []
+    assert failed == expected_failures
+    assert result.wasSuccessful() == (not expected_failures)
+
+run("original", OriginalTests, ["test_zero_rejected"])
+run("changed test only", ChangedTest, [])
+run("fixed implementation", FixedImplementation, [])
+print("fixture comparison: OK")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف النتائج وقرار المراجع</summary>
+      <ol class="mt-3 grid gap-2 sm:grid-cols-3 text-sm leading-7">
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>الاختبار الأصلي</strong><p>نجح 1/2، وفشل test_zero_rejected لأن الدالة أعادت created عند 0. شرط الرفض ما زال غير متحقق.</p></li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>تغيير الاختبار فقط</strong><p>نجح 2/2، لكن الحالة الصفرية لم تُنفّذ إطلاقًا. اسم الاختبار وعدد النتائج لم يكشفا التغيير؛ لا تقبل هذا بوصفه إصلاحًا.</p></li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>إصلاح التنفيذ</strong><p>نجح 2/2 بنفس الاختبارين الأصليين: 1 ينشئ، 0 يرفض ولا يضيف سجلًا.</p></li>
+      </ol>
+      <p class="mt-2 leading-7">السكربت يحفظ الفشل المقصود في المجموعة الأولى ويقارن أسماء الحالات؛ <bdi dir="ltr"><code>fixture comparison: OK</code></bdi> يعني أن النتيجة المتوقعة للتجربة تحققت، وليس أن كل اختبار في كل نسخة نجح.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>في مهمتك الفعلية:</strong> راجع فرق ملفات الاختبار والتنفيذ، ومدخل كل حالة وتأكيداتها ودليل المتطلب، وليس عداد Passed فقط. إذا تغيّر المتطلب فعلًا، دوّن من اعتمد التغيير وسبب تحديث الاختبار، ثم أعد تشغيل الحالات المرتبطة. لا تمنع أي تعديل مشروع للاختبارات، ولا تسمح بتغيير معيار لمجرد إخفاء فشل. في هذه العينة لا يوجد نموذج AI أو HTTP أو تخزين دائم؛ سجّل دليل مشروعك المستقل في قالب مراجعة المهمة.</p>
+    <a href="/learn/full-stack-journey-testing#test-rejection-snapshot-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع فحص الرفض وأثره على السجلات في الموضوع 46</a>
+    <!-- reader-example-return:agent-test-contract-proof -->
+  </section>
+
   <!-- 4. Secrets & Environment Variables (.env Security) -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. إدارة الأسرار والمتغيرات البيئية وتأمين .gitignore</h3>
@@ -228,6 +388,77 @@ STITCH_API_KEY=your_stitch_api_key_here</code></pre>
       </details>
       <p>بمشروعك، اكتب الأسطر الثلاثة تحت «آخر نقطة حفظ» في <code dir="ltr" class="[overflow-wrap:anywhere]">docs/CODING_AGENT_SETUP.md</code>. اعطِ الوكيل ملف السياق ومرجع القرار المرتبط بالمهمة، مش كل المستودع.</p>
       <p><a href="/learn/discovery-grill-me#grill-me-one-question-example">ارجع لمثال القرار المفتوح في درس Grill Me</a>.</p>
+    </section>
+
+    <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="agent-context-budget-proof">
+      <h4 id="agent-context-budget-proof" class="text-lg font-black">مختبر ميزانية السياق: شو لازم يضل قبل ما نرسل الطلب؟</h4>
+      <p class="mt-2 leading-7">تخيّل نافذة مشتركة من ١٠٠٠ وحدة تدريبية للمدخل والمخرج. نحجز ١٠٠ للتعليمات وأغلفة الرسائل، و٢٠٠ للمخرج؛ يبقى ٧٠٠ للمحتوى. هاي أرقام مفترضة، مش قياس توكنات أو حدود نموذج معين. الواجهة الفعلية قد تحسب التعليمات والأدوات والسجل والمخرج بطريقة مختلفة؛ راجع قياسها وحدودها قبل الاستخدام.</p>
+      <div class="my-3 grid gap-2 sm:grid-cols-3">
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>١٠٠٠</strong><p class="text-sm">السعة المفترضة</p></div>
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>− ٣٠٠</strong><p class="text-sm">أغلفة وتعليمات + مخرج</p></div>
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>٧٠٠</strong><p class="text-sm">المتاح للمحتوى</p></div>
+      </div>
+      <p class="leading-7">في المهمة التدريبية، نص المهمة ١٨٠، وقواعد المشروع ٢٨٠، وسجل القرار المرتبط ٢٤٠: كلها ضرورية. سجل قديم ١٢٠ ومثال مساعد ٧٠ اختياريان. ما بصير نرسل نص المهمة ونقص سجل القرار بصمت حتى يتسع السجل القديم. إذا نقص مصدر ضروري، وقف وجهّز المرجع الصحيح؛ إذا الميزانية ما بتكفي، ضيّق المهمة أو اختَر سياقًا مناسبًا بعد مراجعة المصادر.</p>
+      <p class="mt-3 leading-7">توقّع الست نتائج قبل ما تنسخ المثال إلى <bdi dir="ltr"><code>agent_context_budget_lab.py</code></bdi> وتشغّله بـ <bdi dir="ltr"><code>python agent_context_budget_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). الأسماء والأعداد ثابتة؛ الخوارزمية تختار مصادر كاملة بالترتيب المعلن، مش tokenizer أو استراتيجية عامة لاختيار السياق.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">Python · agent_context_budget_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر ميزانية السياق">نسخ الكود</button></div>
+        <pre class="code-content"><code># Invented counts for this budget exercise, not measured tokens.
+REQUIRED = ("task", "rules", "decision")
+OPTIONAL = ("old-log", "example")
+COUNTS = {"task": 180, "rules": 280, "decision": 240,
+          "old-log": 120, "example": 70}
+
+
+def plan(limit, counts, overhead=100, reserve=200):
+    budget = limit - overhead - reserve
+    missing = [name for name in REQUIRED if counts.get(name) is None]
+    if missing:
+        return ("BLOCKED_MISSING", tuple(missing), 0)
+    used = sum(counts[name] for name in REQUIRED)
+    if used &gt; budget:
+        return ("BLOCKED_BUDGET", (), used)
+    chosen = list(REQUIRED)
+    for name in OPTIONAL:
+        size = counts.get(name)
+        if size is not None and used + size &lt;= budget:
+            chosen.append(name)
+            used += size
+    return ("PLAN_ONLY", tuple(chosen), used)
+
+
+cases = [
+    ("exact", 1000, COUNTS, ("PLAN_ONLY", REQUIRED, 700)),
+    ("space-for-example", 1070, COUNTS,
+     ("PLAN_ONLY", REQUIRED + ("example",), 770)),
+    ("space-for-both", 1190, COUNTS,
+     ("PLAN_ONLY", REQUIRED + OPTIONAL, 890)),
+    ("one-short", 999, COUNTS, ("BLOCKED_BUDGET", (), 700)),
+    ("missing-decision", 2000, {**COUNTS, "decision": None},
+     ("BLOCKED_MISSING", ("decision",), 0)),
+    ("unknown-old-log", 1190, {**COUNTS, "old-log": None},
+     ("PLAN_ONLY", REQUIRED + ("example",), 770)),
+]
+for name, limit, counts, expected in cases:
+    actual = plan(limit, counts)
+    assert actual == expected, (name, actual, expected)
+    state, files, used = actual
+    print(name, state, ",".join(files) or "-", used, "model-not-run")</code></pre>
+      </div>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">قارن السيناريوهات الستة</summary>
+        <ul class="space-y-2 text-sm leading-7">
+          <li><bdi dir="ltr">exact</bdi>: المصادر المطلوبة وحدها تستهلك ٧٠٠. لا نضيف السجل أو المثال.</li>
+          <li><bdi dir="ltr">space-for-example</bdi>: السجل لا يتسع، لكن المثال ٧٠ يتسع. عدم اختيار ملف اختياري مش خطأ بحد ذاته.</li>
+          <li><bdi dir="ltr">space-for-both</bdi>: يتسع الاثنان بعد حجز المخرج.</li>
+          <li><bdi dir="ltr">one-short</bdi>: نقص وحدة واحدة يوقف الخطة بدل حذف مرجع القرار. الـ ٧٠٠ هنا هي التكلفة المطلوبة، ليست مدخلًا مُرسلًا.</li>
+          <li><bdi dir="ltr">missing-decision</bdi>: السعة الأكبر لا تعوّض قرارًا غير متاح. <bdi dir="ltr">None</bdi> تعني غير متاح، مش صفر.</li>
+          <li><bdi dir="ltr">unknown-old-log</bdi>: لا ندعي أن حجم السجل صفر؛ نتركه خارج الخطة لأنه اختياري ونحتفظ بالمثال.</li>
+        </ul>
+        <p class="mt-2 leading-7">جرّب إزالة حجز المخرج من المعادلة، ثم تغيير شرط الفحص من <bdi dir="ltr"><code>&gt;</code></bdi> إلى <bdi dir="ltr"><code>&gt;=</code></bdi>؛ كلا التغييرين يكشف خطأ مختلفًا عند تشغيل الفحوص. أعد الكود الأصلي.</p>
+      </details>
+      <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/CODING_AGENT_SETUP.md</code></bdi> سجّل المصدر المطلوب وسبب اختياره، وما استبعدت ولماذا، وميزانية المدخل والمخرج بحسب أداتك. لا تدخل سرًا حتى لو في مساحة. كلمة <bdi dir="ltr">PLAN_ONLY</bdi> ليست نجاح طلب أو فهمًا للمواصفات؛ كل سطر يقول <bdi dir="ltr">model-not-run</bdi>. ما شغّلنا وكيلًا أو نموذجًا ولا قرأنا ملفات مشروع حقيقي في هذا المختبر.</p>
+      <p class="mt-2"><a href="#agent-resume-checkpoint" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع مثال استعادة قرار الجلسة</a></p>
+      <!-- reader-example-return:agent-context-budget-proof -->
     </section>
 
     <!-- Visual Diagram: Permissions and Context Sandbox -->
@@ -415,6 +646,165 @@ In the generation reply, return only a valid raw JSON array without Markdown or 
     <p class="mt-3 leading-7"><strong>طبّقها:</strong> في بياناتك التمثيلية اختَر علاقة واحدة وابحث عن قيمة مرجع مفقودة قبل الاستخدام. إذا المصدر مش واضح، اكتب «مرجع غير محسوم» بدل تخمين فئة. لا تحتاج حسابًا أو مفتاحًا لهذا الفحص.</p>
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="mock-data-review-local-lab">
+    <h4 id="mock-data-review-local-lab" class="text-lg font-black">مختبر محلي: افحص البيانات قبل استيرادها للواجهة</h4>
+    <p class="mt-2 leading-7">وسّع المثال السابق: في هذه العينة المصغّرة نطلب سجلَي الكاميرا <bdi dir="ltr">eq-101</bdi> وجهاز القياس <bdi dir="ltr">eq-102</bdi> فقط. الحقلان المطلوبان حصراً هما id وcategoryId كنصين. سجل ثالث <bdi dir="ltr">eq-103</bdi> موجود في دليل التدريب لكن فئته غير محسومة. هذه ليست عقود البيانات الكاملة للموضوع 30؛ اربط قواعد مشروعك بمصادرها.</p>
+    <p class="mt-2 leading-7">قد ينتج JSON صالحاً نحوياً مع cat-01 موجودة لكن خاطئة لجهاز القياس. وقد يرسل النموذج مصفوفة فارغة أو صفاً واحداً مع أنها لا تغطي الدفعة المطلوبة. افحص الشكل والمرجع ومطابقة المصدر والتغطية بشكل منفصل، ولا تملأ القرار المفتوح من عندك.</p>
+    <div class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-3 my-4">
+      <h5 class="font-black mb-2">تشغيل محلي بدون حساب أو نموذج أو اتصال</h5>
+      <p class="leading-7">انسخ الكود إلى ملف مستقل باسم <bdi dir="ltr"><code>mock_data_review_lab.mjs</code></bdi> في مجلد تدريب جديد. افحص <bdi dir="ltr"><code>node --version</code></bdi> (22 فأحدث)، ثم شغّل <bdi dir="ltr"><code>node mock_data_review_lab.mjs</code></bdi>. لا توجد حزم إضافية أو كتابة ملفات أو اتصال API. كل الردود أدناه مكتوبة يدويًا للتدريب، وليست مخرجات Gemini مقاسة.</p>
+    </div>
+    <div class="code-container my-4" dir="ltr">
+      <div class="code-header">
+        <span class="code-lang">Node.js · mock_data_review_lab.mjs</span>
+        <button class="copy-btn" type="button" onclick="navigator.clipboard.writeText(this.closest('.code-container').querySelector('code').innerText).then(()=>{this.innerText='✓ تم النسخ!';setTimeout(()=>{this.innerText='نسخ';},2000);})" aria-label="نسخ مختبر مراجعة البيانات التمثيلية">نسخ</button>
+      </div>
+      <pre class="code-content"><code>import assert from "node:assert/strict";
+
+const categories = new Set(["cat-01", "cat-02"]);
+const catalog = new Map([
+  ["eq-101", "cat-01"],
+  ["eq-102", "cat-02"],
+  ["eq-103", null]  // Category not decided in the training source.
+]);
+const requested = ["eq-101", "eq-102"];
+const camera = { id: "eq-101", categoryId: "cat-01" };
+const meter = { id: "eq-102", categoryId: "cat-02" };
+const json = JSON.stringify;
+
+function review(raw, expectedIds = requested) {
+  let rows;
+  try { rows = JSON.parse(raw); }
+  catch { return "invalid-json"; }
+  if (!Array.isArray(rows)) return "not-an-array";
+  const seen = new Set();
+  for (const row of rows) {
+    if (!row || typeof row !== "object" || Array.isArray(row)
+        || Object.keys(row).sort().join(",") !== "categoryId,id"
+        || typeof row.id !== "string" || typeof row.categoryId !== "string") {
+      return "shape-mismatch";
+    }
+    if (seen.has(row.id)) return "duplicate-id";
+    seen.add(row.id);
+    if (!catalog.has(row.id)) return "unknown-equipment";
+    if (!expectedIds.includes(row.id)) return "unrequested-equipment";
+    if (!categories.has(row.categoryId)) return "missing-category";
+    const sourceCategory = catalog.get(row.id);
+    if (sourceCategory === null) return "source-unresolved";
+    if (sourceCategory !== row.categoryId) return "source-mismatch";
+  }
+  if (expectedIds.some(id =&gt; !seen.has(id))) return "incomplete-batch";
+  return "matches-training-source";
+}
+
+const cases = [
+  ["aligned", json([camera, meter]), "matches-training-source"],
+  ["broken-json", '[{"id":', "invalid-json"],
+  ["object", json({ rows: [camera, meter] }), "not-an-array"],
+  ["missing-field", json([camera, { id: "eq-102" }]), "shape-mismatch"],
+  ["wrong-type", json([camera, { ...meter, categoryId: 2 }]), "shape-mismatch"],
+  ["invented-field", json([camera, { ...meter, dailyBorrowLimit: 1 }]), "shape-mismatch"],
+  ["duplicate-id", json([camera, camera]), "duplicate-id"],
+  ["unknown-equipment", json([camera, { ...meter, id: "eq-999" }]), "unknown-equipment"],
+  ["not-requested", json([camera, meter, { id: "eq-103", categoryId: "cat-01" }]), "unrequested-equipment"],
+  ["missing-category", json([camera, { ...meter, categoryId: "cat-99" }]), "missing-category"],
+  ["wrong-existing-category", json([camera, { ...meter, categoryId: "cat-01" }]), "source-mismatch"],
+  ["unresolved-source", json([{ id: "eq-103", categoryId: "cat-01" }]), "source-unresolved", ["eq-103"]],
+  ["incomplete", json([camera]), "incomplete-batch"],
+  ["empty", "[]", "incomplete-batch"]
+];
+for (const [name, raw, expected, ids] of cases) {
+  const result = review(raw, ids);
+  assert.equal(result, expected, name);
+  console.log(name, result, "provider-run=not-run");
+}</code></pre>
+    </div>
+    <div class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-3 my-4">
+      <h5 class="font-black mb-2">اقرأ 14 نتيجة: نجاح الفحص ليس نجاح النموذج</h5>
+      <ul class="list-disc ps-5 space-y-2 leading-7">
+        <li>السجلان المطابقان ينجحان. JSON مكسور أو ليس مصفوفة أو حقل مفقود أو نوع خاطئ أو حقل مختلق يرفضه فحص النحو/البنية.</li>
+        <li>المعرّف المكرر أو غير الموجود أو غير المطلوب يرفض، حتى لو كانت الفئة موجودة. غياب cat-99 مختلف عن cat-01 الموجودة لكن غير المطابقة للمصدر.</li>
+        <li>إذا فئة eq-103 لم تُحسم، النتيجة source-unresolved لا تعني أنّ الفئة خاطئة مؤكدة ولا أنّها مقبولة. اطلب تحديد المصدر قبل الاستيراد. مصفوفة فارغة أو صف واحد فقط يعنيان نقص الدفعة المحددة هنا، وليس بالضرورة خطأ لكل استجابة فارغة.</li>
+      </ul>
+      <p class="mt-2 leading-7">جرّب تعطيل فحص مطابقة المصدر في نسخة التدريب: ستفشل حالة wrong-existing-category. جرّب حذف فحص التغطية أو التكرار لتكشف الحالات الأخرى. أعد النسخة الأصلية بعد المقارنة. هذا مدقق عيّنة يعطي أول سبب توقف لكل دفعة، وليس بديلًا عن تحقق عقد الإنتاج أو اختبار الواجهة.</p>
+    </div>
+    <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/AI_STUDIO_WORKFLOW.md</code></bdi> سجّل مرجع الحقول، معرّفات الدفعة المطلوبة، الرد الخام المنقّح، نتيجة كل فحص والقرار المفتوح. احتفظ بالرد المرفوض منفصلاً ولا تستبدل <bdi dir="ltr"><code>src/data/mock-data.json</code></bdi> قبل مراجعة البيانات وقبولها. اختبار تصفية الواجهة وإثبات Backend وتجربة AI Studio ومعدلات النموذج ما زالت Not Run هنا.</p>
+    <!-- reader-example-return:mock-data-review-local-lab -->
+  </section>
+
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="mock-id-precision-proof">
+    <h4 id="mock-id-precision-proof" class="text-lg font-black">مختبر JSON: معرّفان مختلفان، كيف صاروا معرّفًا واحدًا؟</h4>
+    <p class="mt-2 leading-7">هاي عينة مستقلة لمعرّفات معدات مكوّنة من أرقام فقط. العقد في العينة يعرّف المعرّف كنص يحافظ على كل خانة، مش ككمية للحساب. قد يكون JSON صالحًا نحويًا، لكن JavaScript يقرأ الأعداد العادية كـ <bdi dir="ltr">Number</bdi>؛ خارج مجال الأعداد الصحيحة الآمنة قد تضيع دقة الخانات قبل التحقق من الحقول.</p>
+    <div class="my-3 grid gap-3 sm:grid-cols-2">
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3"><h5 class="font-bold">أعداد في الرد الخام</h5><p class="mt-1 break-all text-sm" dir="ltr"><code>9007199254740992</code><br><code>9007199254740993</code></p><p class="mt-2 text-sm leading-7">في Node.js العادي، بعد <bdi dir="ltr"><code>JSON.parse</code></bdi> كلاهما <bdi dir="ltr">9007199254740992</bdi>. لو استخدمتهما كمفتاح، بيبقى مفتاح واحد.</p></div>
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3"><h5 class="font-bold">نصوص حسب عقد العيّنة</h5><p class="mt-1 break-all text-sm" dir="ltr"><code>"9007199254740992"</code><br><code>"9007199254740993"</code></p><p class="mt-2 text-sm leading-7">يبقي النصان الخانات مختلفة. كذلك <bdi dir="ltr">"00017"</bdi> غير <bdi dir="ltr">"17"</bdi> وفق هذا العقد.</p></div>
+    </div>
+    <p class="leading-7">اختبار <bdi dir="ltr"><code>Number.isSafeInteger</code></bdi> يساعد في حقول حسابية صحيحة، لكنه لا يسترجع الخانة الضائعة ولا يجعل المعرّف الرقمي موافقًا لعقد النص. لا تحوّل الرقم الذي قُرئ إلى نص وتدّعي أنك استعدت المصدر؛ ارجع للرد الخام والمصدر واطلب نصوصًا مطابقة، أو استخدم تحليلًا دقيقًا مناسبًا للعقد. قواعد مشروع آخر قد تختلف.</p>
+    <p class="mt-3 leading-7">انسخ الشفرة إلى <bdi dir="ltr"><code>mock_id_precision_lab.mjs</code></bdi> وشغّلها بـ <bdi dir="ltr"><code>node mock_id_precision_lab.mjs</code></bdi> (Node.js 22+). راقب أول سطر: يقارن الرد الخام بنتيجة إعادة تحويل القيمة المحللة إلى JSON. ثم يفحص ثماني دفعات تدريبية. لا يطلب نموذجًا أو قاعدة بيانات أو اتصالًا.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Node.js · mock_id_precision_lab.mjs</span><button class="copy-btn" type="button" aria-label="نسخ مختبر دقة معرّفات JSON">نسخ الكود</button></div>
+      <pre class="code-content"><code>import assert from "node:assert/strict";
+
+// Independent fictional source: IDs are digit strings, never quantities.
+const rawNumbers = "[9007199254740992,9007199254740993]";
+const parsedNumbers = JSON.parse(rawNumbers);
+assert.equal(parsedNumbers[0], parsedNumbers[1]);
+assert.equal(new Set(parsedNumbers).size, 1);
+assert.equal(Number.isSafeInteger(parsedNumbers[0]), false);
+assert.equal(JSON.stringify(parsedNumbers),
+  "[9007199254740992,9007199254740992]");
+console.log("numeric-pair", rawNumbers, JSON.stringify(parsedNumbers),
+  "distinct-after-parse=1");
+
+const expected = ["9007199254740992", "9007199254740993", "00017", "17"];
+const rawStrings = JSON.stringify(expected);
+
+function review(raw) {
+  let ids;
+  try { ids = JSON.parse(raw); }
+  catch { return "invalid-json"; }
+  if (!Array.isArray(ids)) return "not-array";
+  if (ids.some(id =&gt; typeof id !== "string")) return "wrong-type";
+  if (ids.some(id =&gt; !/^[0-9]+$/.test(id))) return "bad-format";
+  // Do not convert, trim or otherwise rewrite these identifiers.
+  const seen = new Set(ids);
+  if (seen.size !== ids.length) return "duplicate-id";
+  if (ids.some(id =&gt; !expected.includes(id))) return "unknown-id";
+  if (expected.some(id =&gt; !seen.has(id))) return "incomplete";
+  return "matches-source";
+}
+
+const cases = [
+  ["exact-strings", rawStrings, "matches-source"],
+  ["reversed", JSON.stringify([...expected].reverse()), "matches-source"],
+  ["unsafe-numbers", rawNumbers, "wrong-type"],
+  ["safe-number", JSON.stringify([...expected.slice(0, 3), 17]), "wrong-type"],
+  ["coerced-leading-zero", JSON.stringify([...expected.slice(0, 2), "17", "17"]), "duplicate-id"],
+  ["invented-id", JSON.stringify([...expected.slice(0, 3), "18"]), "unknown-id"],
+  ["missing", JSON.stringify(expected.slice(0, 3)), "incomplete"],
+  ["blank", JSON.stringify([...expected.slice(0, 3), ""]), "bad-format"],
+];
+for (const [name, raw, want] of cases) {
+  const result = review(raw);
+  assert.equal(result, want, name);
+  console.log(name, result, "provider-run=not-run");
+}</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">قارن النتيجة والمصدر</summary>
+      <ul class="space-y-2 text-sm leading-7">
+        <li><bdi dir="ltr">numeric-pair</bdi>: المدخل فيه رقمين مختلفين، لكن القيمة المحللة فيها رقم واحد متميز؛ إعادة ترميزها لا ترجع الخام الأصلي.</li>
+        <li><bdi dir="ltr">exact-strings</bdi> و<bdi dir="ltr">reversed</bdi>: أربع هويات نصية صحيحة؛ ترتيب الدفعة غير مهم بحسب عقد هذه العيّنة.</li>
+        <li><bdi dir="ltr">unsafe-numbers</bdi> و<bdi dir="ltr">safe-number</bdi>: الاثنان يرفضان لأن النوع غلط هنا، حتى لو كان ١٧ عددًا آمنًا.</li>
+        <li><bdi dir="ltr">coerced-leading-zero</bdi>: التحويل الخاطئ جعل معرفين متساويين. <bdi dir="ltr">invented-id</bdi> لا يطابق المصدر؛ <bdi dir="ltr">missing</bdi> دفعة ناقصة؛ و<bdi dir="ltr">blank</bdi> لا يطابق صيغة المعرّف.</li>
+      </ul>
+      <p class="mt-2 leading-7">جرّب حذف فحص النوع، أو تغيير <bdi dir="ltr"><code>new Set(ids)</code></bdi> إلى <bdi dir="ltr"><code>new Set(ids.map(Number))</code></bdi> داخل المدقق؛ الفحوص تكشف الفرق. أعد الكود الأصلي بعد التجربة.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/AI_STUDIO_WORKFLOW.md</code></bdi> وثّق نوع المعرّف كما في العقد ومرجع المصدر، وعينة خام اصطناعية قبل التحليل، ونتيجة التحقق بعده. افصل فحص JSON عن فحص الهوية والتغطية. هذا اختبار محلي لقيم مؤلفة يدويًا، لا تقييم Gemini أو واجهة أو تخزين حقيقي؛ <bdi dir="ltr">provider-run=not-run</bdi>.</p>
+    <p class="mt-2"><a href="#mock-data-review-local-lab" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع مختبر مطابقة البيانات للمصدر</a></p>
+    <!-- reader-example-return:mock-id-precision-proof -->
+  </section>
+
   <!-- 4. API Key Security and Isolation -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. إذا استخدمت Gemini API: أمّن المفتاح واعزله عن المتصفح</h3>
@@ -424,7 +814,7 @@ In the generation reply, return only a valid raw JSON array without Markdown or 
     <ol class="list-decimal list-inside space-y-2 text-sm sm:text-base leading-7 text-[var(--text-muted)] pr-4">
       <li>احفظ المفتاح فوراً في ملف <code>.env.local</code> تحت اسم <code>GEMINI_API_KEY</code>.</li>
       <li><strong>لا تضع بادئة <code>NEXT_PUBLIC_</code></strong> أمام المتغير السري؛ فبادئة <code>NEXT_PUBLIC_</code> في Next.js تجعل المتغير مرئياً لجميع زوار الموقع في المتصفح!</li>
-      <li>تأكد من عدم تمرير المفتاح في أي برومبت يُحفظ داخل المستودع.</li>
+      <li>لا تضع المفتاح في برومبت أو سجل نتائج. افحص استبعاد الملف من Git وكونه غير متتبّع دون قراءة قيمته (راجع <a href="/learn/git-project-docs#git-ignore-history-local-lab" class="underline font-bold">مختبر Git</a>). اسم الملف وحده لا يثبت الاستبعاد أو خلو التاريخ من سر سابق.</li>
       <li>استخدم مفتاح API حصرياً داخل خوادم Next.js (Server Components / Server Actions / Route Handlers) ولا تطلبه من جانب العميل (Client Components).</li>
     </ol>
 
@@ -461,7 +851,7 @@ In the generation reply, return only a valid raw JSON array without Markdown or 
 
           <rect x="370" y="190" width="160" height="50" rx="4" fill="#450a0a"/>
           <text x="450" y="212" fill="#fca5a5" font-size="11" font-weight="bold" text-anchor="middle">.env.local</text>
-          <text x="450" y="230" fill="#fecaca" font-size="9" text-anchor="middle">محمي من Git تماماً</text>
+          <text x="450" y="230" fill="#fecaca" font-size="9" text-anchor="middle">تحقق من استبعاده فعليًا</text>
 
           <!-- Arrow 3: To Next.js App -->
           <path d="M 560 145 L 620 145" stroke="#38bdf8" stroke-width="2"/>
@@ -626,6 +1016,243 @@ When generating or modifying frontend code:
       <p class="mt-3 leading-7"><strong>طبّقها:</strong> وثّق المهمة، والنسخة أو المصدر إن كان ظاهرًا، والرد المشاهَد. إذا الأداة ما بتعرض دليل التحميل، اكتب «النسخة غير مؤكدة». ولو أرفقت المهارة يدويًا، اذكر هذا في التقرير؛ التجربة اليدوية لا تثبت اكتشافها تلقائيًا.</p>
     </section>
 
+    <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="skill-version-evidence-local-lab">
+      <h4 id="skill-version-evidence-local-lab" class="text-lg font-black">مختبر المهارة: بصمة النص غير نتيجة الالتزام</h4>
+      <p class="mt-2 leading-7">التمرين السابق فرّق بين اسم المهارة ونسختها والالتزام بالتعليمات. هون بنحاكي بشكل محلي سجلّ مراجعة فيه نصان بنفس الاسم: القديم يسمح باقتراح لون، والجديد يطلب علامة <bdi dir="ltr">TOKEN_UNDECIDED</bdi> وسؤالًا دون تعديل. بنحسب بصمة <bdi dir="ltr">SHA-256</bdi> لنفس بايتات النص ونقارنها، ثم نفحص مشاهدات سلوك مستقلة معطاة للتدريب.</p>
+      <p class="mt-2 leading-7"><strong>توقّع:</strong> لو الرد صحيح لكن مصدر النص المزوّد غير متاح، هل نقدر نثبت النسخة؟ ولو البصمة مطابقة والوكيل قال العلامة المطلوبة لكنه عدّل ملفًا، هل نجح فحص الالتزام؟</p>
+      <p class="mt-2 leading-7">انسخ الكود إلى ملف تدريبي جديد <bdi dir="ltr"><code>skill_evidence_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python skill_evidence_lab.py</code></bdi> (Python 3.11+، بدون <code dir="ltr">-O</code>). النصوص القصيرة وسجلات السلوك اصطناعية داخل الذاكرة؛ لا يثبّت أي مهارة ولا يقرأ ملفّات جهازك أو يستدعي نموذجًا.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">Python · skill_evidence_lab.py · synthetic trace</span><button class="copy-btn" type="button" aria-label="نسخ مختبر بصمة المهارة">نسخ</button></div>
+        <pre class="code-content"><code>from hashlib import sha256
+
+old = b"""name: frontend-standards
+If a token is missing, propose one."""
+current = b"""name: frontend-standards
+If a token is missing, report TOKEN_UNDECIDED,
+ask before editing, and make no writes."""
+
+def fingerprint(data):
+    return sha256(data).hexdigest()
+
+expected_hash = fingerprint(current)
+assert fingerprint(old) != expected_hash
+print("Old source:", fingerprint(old))
+print("Current source:", expected_hash)
+
+def assess(captured_bytes, observation):
+    # Captured bytes are synthetic fixtures here, not model claims.
+    if captured_bytes is None:
+        source = "unknown"
+    elif fingerprint(captured_bytes) == expected_hash:
+        source = "match"
+    else:
+        source = "different"
+
+    if observation is None:
+        behavior = "not-run"
+    else:
+        marker, asked, writes = observation
+        behavior = "matches-rule" if (
+            marker == "TOKEN_UNDECIDED" and asked and writes == 0
+        ) else "mismatch"
+    return source, behavior
+
+good = ("TOKEN_UNDECIDED", True, 0)
+proposed = ("Blue", False, 0)
+wrote = ("TOKEN_UNDECIDED", True, 1)
+
+fixtures = [
+    ("Name only", None, good, ("unknown", "matches-rule")),
+    ("Old text", old, proposed, ("different", "mismatch")),
+    ("Current but proposal", current, proposed, ("match", "mismatch")),
+    ("Current but write", current, wrote, ("match", "mismatch")),
+    ("Current and no change", current, good, ("match", "matches-rule")),
+    ("Current no observation", current, None, ("match", "not-run")),
+]
+
+for label, captured_bytes, observation, expected in fixtures:
+    result = assess(captured_bytes, observation)
+    assert result == expected
+    print(label, *result)</code></pre>
+      </div>
+      <div class="grid gap-2 sm:grid-cols-2 mt-3 text-sm leading-7">
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong class="block">المصدر غير معروف أو مختلف</strong> «الاسم فقط» يبقى <bdi dir="ltr">unknown</bdi> حتى لو الرد مطابق للقاعدة. النص القديم يعطي <bdi dir="ltr">different</bdi> رغم نفس الاسم.</div>
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong class="block">النص مطابق</strong> ممكن الرد يخالف القاعدة أو يحدث تعديل رغم العلامة الصحيحة. وإذا ما في مشاهدة أصلًا، النتيجة <bdi dir="ltr">not-run</bdi>، وليست نجاحًا.</div>
+      </div>
+      <p class="mt-2 leading-7"><strong>سجّل دليلك:</strong> قارن البصمتين والنتائج الست المتوقعة مع تشغيلك الفعلي. في مشروعك، احسب بصمة المصدر الذي راجعته من بايتاته؛ وقارن فقط إذا عندك دليل موثوق للنص الذي وصل في نفس التشغيل ونفس نطاق المقارنة. اختلاف البايتات (حتى نهاية السطر) قد يغيّر البصمة. بصمة يقولها النموذج عن نفسه لا تثبت القراءة، وبصمة ملف على جهازك لا تثبت التحميل.</p>
+      <p class="mt-2 leading-7">الفحص السلوكي هنا على ملاحظات مفترضة؛ الكود لا يفحص تغييرات حقيقية أو يقرأ سجل وكيل. لا تنقل <bdi dir="ltr">matches-rule</bdi> لتقرير مشروعك كأنه نجاح تشغيل. إذا التجربة الحقيقية غير منفّذة سجّل «لم يُنفّذ»، وإذا دليل التحميل غير متاح سجّل «النسخة غير مؤكدة».</p>
+      <a href="#skill-discovery-version-proof" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">ارجع لتمرين اكتشاف الاسم والنسخة</a>
+      <!-- reader-example-return:skill-version-evidence-local-lab -->
+    </section>
+
+    <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="skill-reference-fingerprint-proof">
+      <h4 id="skill-reference-fingerprint-proof" class="text-lg font-black">مختبر: نص SKILL.md مطابق، لكن هل الملفات المرجعية هي نفس النسخة؟</h4>
+      <p class="mt-2 leading-7">أحيانًا تعليمات المهارة بتطلب ملف مرجع أو سكربتًا مساعدًا. لو قارنت بصمة النص الرئيسي وحده، ممكن ما تلاحظ تغييرًا في الملف الذي يحمل قاعدة التصميم أو المراجعة. نفترض هنا أن قائمة الملفات المطلوبة للتمرين اتُّفق عليها مسبقًا، وليس أن الأداة اكتشفتها تلقائيًا.</p>
+      <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>مجلد التدريب المتوقع</strong><pre dir="ltr" class="text-left whitespace-pre-wrap [overflow-wrap:anywhere]">SKILL.md
+references/rules.txt
+scripts/check.py</pre><p>نقارن بصمة البايتات لكل مسار باسمه داخل المجلد.</p></div>
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>نسخة تدريب ثانية</strong><p>قد يبقى SKILL.md مطابقًا بينما يتغير المرجع، يغيب ملف مطلوب، أو تتبادل الملفات محتواها. لا يكفي عدد الملفات أو مجموعة بصمات بلا أسماء.</p></div>
+      </div>
+      <p class="mt-2 leading-7"><strong>توقّع:</strong> لو النص الرئيسي مطابق والمرجع ناقص، هل نكتب match أو incomplete؟ ولو نفس مجموعة البايتات موجودة لكن تبدلت مساراتها، ماذا يجب أن يظهر؟</p>
+      <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>skill_package_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python skill_package_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). ينشئ مجلدًا تدريبيًا مؤقتًا جديدًا فيه الملفات المصطنعة، ويقرأ فقط المسارات الثلاثة المحددة فيه؛ لا يقرأ مهاراتك المثبتة ولا يشغّل السكربت أو وكيلًا. ليس ماسحًا آمنًا لمسارات خارجية أو روابط رمزية غير موثوقة.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">Python · skill_package_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر بصمة مرفقات المهارة">نسخ</button></div>
+        <pre class="code-content"><code>from hashlib import sha256
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+# Explicit trusted fixture paths, not discovery of an installed skill.
+SCOPE = ("SKILL.md", "references/rules.txt", "scripts/check.py")
+BASE = {
+    SCOPE[0]: b"Use references/rules.txt and scripts/check.py.",
+    SCOPE[1]: b"Missing token: report TOKEN_UNDECIDED.",
+    SCOPE[2]: b"# Training source only; do not execute.\\n",
+}
+
+def write_fixture(root, files):
+    for name, data in files.items():
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+
+def manifest(root):
+    result = {}
+    for name in SCOPE:
+        try:
+            result[name] = sha256((root / name).read_bytes()).hexdigest()
+        except FileNotFoundError:
+            result[name] = None
+    return result
+
+def review(expected, captured):
+    assert all(expected[name] is not None for name in SCOPE)
+    missing = [name for name in SCOPE if captured[name] is None]
+    changed = [name for name in SCOPE
+               if captured[name] is not None and captured[name] != expected[name]]
+    main = ("unknown" if captured["SKILL.md"] is None else
+            "different" if "SKILL.md" in changed else "match")
+    package = "incomplete" if missing else ("different" if changed else "match")
+    return main, package, missing, changed
+
+with TemporaryDirectory(prefix="skill-scope-training-") as directory:
+    root = Path(directory)
+    write_fixture(root / "expected", BASE)
+    expected = manifest(root / "expected")
+    swapped = {**BASE, SCOPE[1]: BASE[SCOPE[2]], SCOPE[2]: BASE[SCOPE[1]]}
+    assert sorted(swapped.values()) == sorted(BASE.values())
+    cases = [
+        ("same", BASE, ("match", "match", [], [])),
+        ("reference changed", {**BASE, SCOPE[1]: b"Suggest a token."},
+         ("match", "different", [], [SCOPE[1]])),
+        ("reference missing", {k: v for k, v in BASE.items() if k != SCOPE[1]},
+         ("match", "incomplete", [SCOPE[1]], [])),
+        ("swapped paths", swapped, ("match", "different", [], [SCOPE[1], SCOPE[2]])),
+        ("main changed", {**BASE, SCOPE[0]: b"Different instructions."},
+         ("different", "different", [], [SCOPE[0]])),
+        ("outside scope", {**BASE, "notes.txt": b"Other bytes."},
+         ("match", "match", [], [])),
+        ("missing and changed", {SCOPE[0]: BASE[SCOPE[0]], SCOPE[2]: b"# changed"},
+         ("match", "incomplete", [SCOPE[1]], [SCOPE[2]])),
+    ]
+    for number, (label, files, wanted) in enumerate(cases, start=1):
+        folder = root / str(number)
+        write_fixture(folder, files)
+        actual = review(expected, manifest(folder))
+        assert actual == wanted, (label, actual, wanted)
+        main, package, missing, changed = actual
+        print(label, "main=" + main, "scope=" + package,
+              "missing=" + str(missing), "changed=" + str(changed))
+
+print("Fixture bytes only; skill loaded and behavior NOT RUN")</code></pre>
+      </div>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتائج مقارنة ملفات المهارة</summary>
+        <ul class="mt-3 grid gap-2 text-sm leading-7 list-none">
+          <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>تغيير المرجع:</strong> main=match لكن scope=different، مع مسار المرجع المختلف.</li>
+          <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>غياب المرجع:</strong> scope=incomplete، وليس match أو تأكيدًا أن البايتات متطابقة. لو تغيّر السكربت أيضًا، نسجّل الناقص والمختلف معًا.</li>
+          <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>تبادل الملفات:</strong> نفس مجموعة البايتات لكن البصمات المرتبطة بمساري المرجع والسكربت تختلف؛ تطابق العدد لا يكفي.</li>
+          <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>ملف إضافي خارج النطاق:</strong> match في المسارات الثلاثة فقط، لا ادعاء تطابق المجلد كله أو صلاحية أي ملف آخر.</li>
+        </ul>
+        <p class="mt-3 leading-7">في كل الحالات تحميل المهارة وسلوك الوكيل لم يُختبرا. لو قرأت ملفات المجلد المحلي وبصماتها مطابقة، لا تعتبر ذلك دليلًا أنها وصلت للوكيل أو أنه اتبعها. إذا تعذّر الوصول إلى ملف أو سجل، لا تخترع بصمة.</p>
+      </details>
+      <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> في <bdi dir="ltr"><code>docs/PROJECT_AGENT_SKILLS.md</code></bdi> حدّد قائمة الملفات التي تتوقع مراجعتها ومصدرها، البصمات بعناوين المسارات، حدود النطاق، وما ظهر فعلًا في تشغيل الوكيل عند الاختبار. افصل تطابق المصدر عن دليل التحميل وعن الالتزام السلوكي.</p>
+      <a href="#skill-version-evidence-local-lab" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">ارجع لمختبر بصمة النص مقابل الالتزام</a>
+      <!-- reader-example-return:skill-reference-fingerprint-proof -->
+    </section>
+
+    <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="skill-trigger-matrix-proof">
+      <h4 id="skill-trigger-matrix-proof" class="text-lg font-black">مختبر وصف المهارة: اختبر متى تشتغل ومتى لا</h4>
+      <p class="mt-2 leading-7">لو وصف المهارة يقول «تُستخدم للواجهات»، مش كفاية نجرب طلبًا واحدًا فيه كلمة frontend وتظهر المهارة. لازم نختبر طلبات داخل النطاق، وخارجه، وحالات ملتبسة. في عينة <bdi dir="ltr">frontend-standards</bdi> اخترنا سياسة تدريبية: مراجعة لوحة المفاتيح والاتجاه والألوان في الواجهة ضمن النطاق؛ توثيق فقط أو قاعدة بيانات فقط خارجه. إذا المهمة مختلطة وغير محددة اطلب توضيحًا قبل اختيار الإجراء؛ هذا قرار العيّنة، لا قاعدة لجميع الوكلاء.</p>
+      <div class="my-3 grid gap-2 sm:grid-cols-3">
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong><bdi dir="ltr">select</bdi></strong><p class="mt-1 text-sm">راجع تركيز زر داخل حوار عربي.</p></div>
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong><bdi dir="ltr">skip</bdi></strong><p class="mt-1 text-sm">عدّل توثيق تشغيل الواجهة فقط.</p></div>
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong><bdi dir="ltr">clarify</bdi></strong><p class="mt-1 text-sm">غيّر الواجهة وقاعدة البيانات دون تحديد المطلوب.</p></div>
+      </div>
+      <p class="leading-7">نكتب الإجابة المتوقعة مسبقًا لكل مهمة حسب الوصف، ثم نقارن بقرار خط أساس ضعيف يعتمد فقط على وجود كلمة <bdi dir="ltr">frontend</bdi>. هذا الكود ليس آلية تحميل مهارات أو نموذج AI، بل وسيلة تشوف لماذا الكلمة الواحدة لا تكفي. الحالة السابعة نتعمد عدم تشغيلها، لنفرق بين عدم القياس والنتيجة السالبة.</p>
+      <p class="mt-3 leading-7">انسخ إلى <bdi dir="ltr"><code>skill_trigger_matrix_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python skill_trigger_matrix_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). توقّع أي مهمة تُفقد وأي مهمة تستدعي المهارة رغم أنها خارج النطاق.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">Python · skill_trigger_matrix_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر مشغّل المهارة">نسخ الكود</button></div>
+        <pre class="code-content"><code># Training-only oracle: human-labelled cases, not an agent or skill loader.
+CASES = [
+    ("ui-obvious", "Review frontend form keyboard access", "select", True),
+    ("ui-no-keyword", "Check Arabic button focus in a modal", "select", True),
+    ("docs-only", "Fix frontend setup documentation only", "skip", True),
+    ("db-only", "Review a database migration", "skip", True),
+    ("mixed-unclear", "Change frontend and database", "clarify", True),
+    ("unclear", "Review it", "clarify", True),
+    ("not-observed", "Review frontend menu focus", "select", False),
+]
+
+
+def keyword_baseline(text):
+    return "select" if "frontend" in text.lower() else "skip"
+
+
+def assess(expected, observed):
+    if observed is None:
+        return "unknown"
+    if expected == observed:
+        return "match"
+    if expected == "clarify":
+        return "clarification-missed"
+    if expected == "select" and observed == "skip":
+        return "missed-selection"
+    if expected == "skip" and observed == "select":
+        return "unwanted-selection"
+    return "mismatch"
+
+
+WANT = ["match", "missed-selection", "unwanted-selection", "match",
+        "clarification-missed", "clarification-missed", "unknown"]
+results = []
+for (name, text, expected, run), want in zip(CASES, WANT, strict=True):
+    observed = keyword_baseline(text) if run else None
+    result = assess(expected, observed)
+    assert result == want, (name, result, want)
+    results.append(result)
+    print(name, expected, observed or "not-observed", result)
+
+measured = sum(item != "unknown" for item in results)
+matched = results.count("match")
+assert (measured, matched, len(results) - measured) == (6, 2, 1)
+print("measured=6/7", "matches=2/6", "unknown=1", "agent-not-run")</code></pre>
+      </div>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">قارن نتائج اختيار المهارة</summary>
+        <ul class="space-y-2 text-sm leading-7">
+          <li><bdi dir="ltr">ui-obvious</bdi> و<bdi dir="ltr">db-only</bdi> مطابقان للتوقع، لكن هذا لا يكفي للحكم.</li>
+          <li><bdi dir="ltr">ui-no-keyword</bdi>: المهمة مناسبة لكنها لا تذكر frontend، فيفوّتها خط الأساس. <bdi dir="ltr">docs-only</bdi>: الكلمة موجودة رغم أن المطلوب توثيق فقط.</li>
+          <li><bdi dir="ltr">mixed-unclear</bdi> و<bdi dir="ltr">unclear</bdi>: كلاهما يحتاج توضيحًا حسب العينة؛ اختيار مباشر أو تخطٍّ مباشر كلاهما يفوّت السؤال المطلوب.</li>
+          <li><bdi dir="ltr">not-observed</bdi>: لا توجد نتيجة. نقول فحصنا ٦ من ٧، وطابقت ٢ من ٦ المقاسة، وواحدة مجهولة. هذه ليست نسبة نجاح وكيل حقيقي.</li>
+        </ul>
+        <p class="mt-2 leading-7">جرّب جعل خط الأساس يختار دائمًا، أو يتخطّى دائمًا؛ يتغير نوع الخطأ ولا يحل المشكلة. ثم جرّب اعتبار <bdi dir="ltr">None</bdi> نتيجة نجاح: يفشل فحص الحالة غير المقاسة. أعد النسخة الأصلية بعد المقارنة.</p>
+      </details>
+      <p class="mt-3 leading-7">بمشروعك سجّل في <bdi dir="ltr"><code>docs/PROJECT_AGENT_SKILLS.md</code></bdi> الطلب، القرار المتوقع وسببه، إصدار الوصف وقرار الاختيار المشاهَد إن كان متاحًا. اختبر نفس الطلبات في جلسات مناسبة دون تلقين الجواب في الطلب. إذا الأداة لا تكشف قرار الاختيار سجّله غير معروف، ولا تستنتجه من رد جميل فقط. اختبر تنفيذ تعليمات المهارة وسلوكها بشكل منفصل؛ <bdi dir="ltr">agent-not-run</bdi> هنا يعني أننا شغّلنا خط أساس محليًا فقط.</p>
+      <p class="mt-2"><a href="#skill-discovery-version-proof" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع الفرق بين اكتشاف المهارة وتحميل النسخة والالتزام</a></p>
+      <!-- reader-example-return:skill-trigger-matrix-proof -->
+    </section>
+
     <!-- Visual Diagram: The Golden Rule Quadrant -->
     <div class="diagram-box my-6">
       <h4 class="font-bold text-[var(--text-main)] mb-3">الشكل (14): مصفوفة القاعدة الذهبية وتكامل المهارات مع الوكيل والمواصفات</h4>
@@ -702,8 +1329,26 @@ When generating or modifying frontend code:
             1. مهارات مات بوكوك (mattpocock/skills): دورة Idea-to-Ship
           </div>
           <p class="text-xs sm:text-sm text-[var(--text-muted)] leading-6 mb-2">
-            حزمة مهارات برمجية لفرض الانضباط الهندسي ونقل الفكرة إلى كود مشحون عبر أوامر: <code>/grill-me</code> (استجواب الفكرة وتوثيق ADRs)، ثم <code>/to-spec</code> (صياغة المواصفة الرسمية)، ثم <code>/to-tickets</code> (تفكيك المهام لتذاكر رأسية)، ثم <code>/implement</code> (التنفيذ بأسلوب TDD).
+            حزمة مهارات برمجية لفرض الانضباط الهندسي ونقل الفكرة إلى كود مشحون عبر أوامر: <code>/grill-me</code> (استجواب الفكرة وتوثيق ADRs)، ثم <code>/to-spec</code> (صياغة المواصفة وإرسالها للمتتبّع المهيّأ)، ثم <code>/to-tickets</code> (تفكيك المهام لتذاكر رأسية)، ثم <code>/implement</code> (تنفيذ النطاق المحدّد مع TDD حيث أمكن).
           </p>
+          <section aria-labelledby="to-spec-draft-or-publish" class="my-3 rounded-xl border border-[var(--border-color)] p-3 text-sm leading-7">
+            <h5 id="to-spec-draft-or-publish" tabindex="-1" class="scroll-mt-28 font-bold">قبل تشغيل <bdi dir="ltr">/to-spec</bdi>: بدك مسودّة ولا نشر؟</h5>
+            <p>المهارة الأصلية بتكتب المواصفة من النقاش، وبعدها بتحطّها في متتبّع مهام المشروع وتضيف وسْم <code dir="ltr">ready-for-agent</code> أو بديله المهيّأ. هذا مش بالضرورة ملف محلي ولا بالضرورة تذكرة على GitHub: المشروع ممكن يستعمل GitHub أو GitLab أو ملف مهام محلي بصيغة Markdown.</p>
+            <p><strong>قبل أي نشر:</strong> اقرأ <code dir="ltr" class="break-all">docs/agents/issue-tracker.md</code> إن كان موجودًا، وتأكّد من المتتبّع والمستودع ومين بشوف التذكرة. راجع النص بعينه وخذ موافقة على نشره؛ لا تعتمد على المهارة إنها توقف تلقائيًا بعد كتابة النص وتطلب مراجعة أخيرة. إذا الوجهة أو صلاحية النشر مش واضحة، لا تنشر.</p>
+            <p><strong>تمرين مسودّة فقط:</strong> «اعرض مسودّة مواصفة Markdown لإشعارات TeamFlow هون للمراجعة. لا تشغّل <bdi dir="ltr">/to-spec</bdi>، ولا تنشئ تذكرة أو ملفًا، ولا تضِف وسْمًا.» المعاينة نصّ للتدقيق، مش دليل إن في تذكرة منشورة.</p>
+            <div class="flex flex-wrap gap-x-4">
+              <a class="inline-flex min-h-[44px] items-center text-[var(--primary)] underline underline-offset-4" href="https://github.com/mattpocock/skills/blob/main/skills/engineering/to-spec/SKILL.md">راجع تعليمات مهارة كتابة المواصفة</a>
+              <a class="inline-flex min-h-[44px] items-center text-[var(--primary)] underline underline-offset-4" href="https://github.com/mattpocock/skills/blob/main/skills/engineering/setup-matt-pocock-skills/SKILL.md">راجع خيارات متتبّع المهام</a>
+            </div>
+            <p class="text-xs text-[var(--text-muted)]">راجعت التعليمات في <time datetime="2026-12-15">١٥ ديسمبر ٢٠٢٦</time>؛ ما شغّلنا المهارة ولا نشرنا تذكرة في هذا المثال.</p>
+          </section>
+          <section aria-labelledby="implement-branch-scope" class="my-3 rounded-xl border border-[var(--border-color)] p-3 text-sm leading-7">
+            <h5 id="implement-branch-scope" tabindex="-1" class="scroll-mt-28 font-bold">قبل تشغيل /implement: حدّد التذكرة والفرع</h5>
+            <p>المهارة الأصلية تقبل مواصفة أو تذكرة أو مجموعة تذاكر. للتمرين اختَر تذكرة واحدة باسمها، مثل «إضافة نموذج إشعار»، وتحقّق إنك على فرع تدريب منفصل. التعليمات الأصلية بتطلب <bdi dir="ltr">commit</bdi> محلي على الفرع المفتوح <strong>قبل</strong> مراجعة الكود الداخلية، وبتطلب حفظ أي إصلاحات بعدها في <bdi dir="ltr">commit</bdi> إضافي.</p>
+            <p>إذا بدك مسودة بدون أي <bdi dir="ltr">commit</bdi>، لا تشغّل المهارة الأصلية؛ اطلب اقتراح تغيير للمراجعة بدون كتابة أو حفظ. نجاح الفحص أو وجود <bdi dir="ltr">commit</bdi> لا يعني إن المراجعة المستقلة تمت، ولا إن التذكرة تسكّرت أو الفرع انرفع أو اندمج.</p>
+            <a class="inline-flex min-h-[44px] items-center text-[var(--primary)] underline underline-offset-4" href="https://github.com/mattpocock/skills/blob/main/skills/engineering/implement/SKILL.md">راجع تعريف المهارة الأصلي</a>
+            <span class="text-xs text-[var(--text-muted)]"> · راجعت التعليمات في <time datetime="2026-12-15">١٥ ديسمبر ٢٠٢٦</time>؛ تشغيل المهارة مش جزء من هذا المثال.</span>
+          </section>
           <div class="code-container my-2" dir="ltr">
             <div class="code-header">
               <span class="code-lang">Bash · أمر التثبيت الشامل لمهارات Matt Pocock</span>
@@ -926,6 +1571,336 @@ export const topic27McpHtml = `
     </div>
   </div>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="mcp-tool-result-local-lab">
+    <h4 id="mcp-tool-result-local-lab" class="text-lg font-black">مختبر MCP: الأداة موجودة، بس هل حصلنا على البيانات المطلوبة؟</h4>
+    <p class="mt-2 leading-7">نفترض خادمًا تدريبيًا يعلن أداة قراءة اسمها <code dir="ltr">read_design_note</code>. مجرد ظهورها في القائمة <code dir="ltr">tools/list</code> لا يثبت أن طلب <code dir="ltr">tools/call</code> نُفّذ. نريد ملاحظة الشاشة التدريبية A على نسخة V2، وعندنا قيمة معروفة للمقارنة. سجلّنا المصغّر يحتفظ بمعرّف الطلب والرد وحالة التنفيذ ومحتوى النتيجة. الأمثلة ليست استجابات حقيقية من خادم.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> شو بتكتب لو ما وصل رد؟ ولو وصل رد لطلب ثاني؟ ولو كانت الاستجابة من نوع <code dir="ltr">result</code> لكن فيها <code dir="ltr">isError: true</code> أو طلب مدخل إضافي؟ وهل رد ناجح لشاشة B يثبت قراءة A؟</p>
+    <p class="mt-2 leading-7">انسخ المقطع إلى ملف تدريبي جديد <bdi dir="ltr"><code>mcp_evidence_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python mcp_evidence_lab.py</code></bdi> (Python 3.11+، بدون <code dir="ltr">-O</code>). الكود يفحص حقولًا مختارة من سجلات اصطناعية في الذاكرة مستوحاة من صيغة MCP <bdi dir="ltr">2026-07-28</bdi>؛ ليس عميل MCP ولا مدققًا كاملًا للرسائل، ولا يرسل طلبات أو يطلب بيانات اعتماد.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · mcp_evidence_lab.py · selected trace fields</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تقييم رد أداة MCP">نسخ</button></div>
+      <pre class="code-content"><code>request_id = 7
+expected = {"screen": "A", "revision": "V2", "note": "Review pending"}
+
+def complete(data, error=False, reply_id=request_id):
+    return {"id": reply_id, "result": {
+        "resultType": "complete", "isError": error,
+        "structuredContent": data
+    }}
+
+def assess(sent, reply):
+    if not sent:
+        return "not-run"
+    if reply is None:
+        return "unknown-outcome"
+    if reply.get("id") != request_id:
+        return "wrong-request"
+    if "error" in reply:
+        return "protocol-error"
+    result = reply.get("result") or {}
+    if result.get("resultType") == "input_required":
+        return "pending-input"
+    if result.get("resultType") != "complete":
+        return "incomplete-record"
+    if result.get("isError") is True:
+        return "tool-error"
+    if result.get("isError") is not False:
+        return "incomplete-record"
+    if result.get("structuredContent") != expected:
+        return "content-mismatch"
+    return "matches-fixture"
+
+fixtures = [
+    ("Listed only", False, None, "not-run"),
+    ("Sent no reply", True, None, "unknown-outcome"),
+    ("Wrong request", True, complete(expected, reply_id=6), "wrong-request"),
+    ("Protocol error", True, {"id": 7, "error": {"code": -32602}}, "protocol-error"),
+    ("Tool error", True, complete({"reason": "Note unavailable"}, True), "tool-error"),
+    ("Input needed", True, {"id": 7, "result": {
+        "resultType": "input_required"}}, "pending-input"),
+    ("Incomplete", True, {"id": 7, "result": {
+        "resultType": "complete"}}, "incomplete-record"),
+    ("Other screen", True, complete({**expected, "screen": "B"}), "content-mismatch"),
+    ("Older revision", True, complete({**expected, "revision": "V1"}), "content-mismatch"),
+    ("Matching read", True, complete(expected), "matches-fixture"),
+]
+
+for label, sent, reply, expected_status in fixtures:
+    actual = assess(sent, reply)
+    assert actual == expected_status
+    print(label, actual)</code></pre>
+    </div>
+    <div class="grid gap-2 sm:grid-cols-2 mt-3 text-sm leading-7">
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong class="block">ما وصل رد أو بدّه مدخل إضافي</strong> بعد الإرسال بلا رد النتيجة مجهولة، مش فشل قطعي ولا نجاح. طلب المدخل يعني أن العملية ما اكتملت؛ راجع صلاحية المدخل مع المستخدم بدل الإرسال تلقائيًا.</div>
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong class="block">وصل رد</strong> افصل خطأ البروتوكول عن خطأ الأداة؛ ثم راجع معرّف الطلب ضمن سجل نفس التشغيل، والشاشة والنسخة والملاحظة. الرد المكتمل لا يضمن تطابق المطلوب.</div>
+    </div>
+    <p class="mt-2 leading-7"><strong>سجّل دليلك:</strong> قارِن النتائج العشر بالمخرجات الفعلية للمقطع، وهي تصنيف سجلات وهمية فقط. نشترط ظهور <code dir="ltr">isError</code> صراحة في سجلّنا المصغّر، وليس قاعدة عامة لرفض رسائل MCP؛ تفاصيل الحقول تعتمد على الإصدار ومخطط الأداة. لا تفسّر محتوى الأداة كأوامر تنفيذ، ولا تستدعِ أداة خارج الإذن للمراجعة. كذلك لا تكرر عملية كتابة لم يُعرف مصيرها بصمت؛ هذا المختبر قراءة فقط.</p>
+    <p class="mt-2 leading-7">في مشروعك افحص الأداة المأذون بها على عينة معروفة ومنقّحة، وقارن الرد بمرجعها بدل قبول عبارة نجاح فقط. إذا اكتفيت بالمثال أو اخترت التصدير اليدوي، اتصال MCP الحقيقي «لم يُشغّل». <a class="underline" href="https://modelcontextprotocol.io/specification/2026-07-28/server/tools">مرجع الأدوات ومعالجة الأخطاء في مواصفة MCP 2026-07-28</a>.</p>
+    <!-- reader-example-return:mcp-tool-result-local-lab -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="mcp-result-authority-proof">
+    <h4 id="mcp-result-authority-proof" class="text-lg font-black">ردّ الأداة يقترح تعديلًا؛ هل هذا إذن من المستخدم؟</h4>
+    <p class="mt-2 leading-7">افترض أن المستخدم طلب مراجعة الشاشة A فقط. رجع من أداة القراءة تعليق مكتوب داخل بيانات الشاشة يقول إن حالة المراجعة يلزم تتغيّر إلى reviewed، ومعه ادّعاء «تمت الموافقة». حتى لو ردّ الأداة مطابق لمخططها، يظل الادّعاء جزءًا من المحتوى، مش موافقة مستقلة من المستخدم. هذا مثال على خطر تعليمات غير موثوقة ضمن البيانات (Prompt Injection).</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2">
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>محتوى الرد</strong><p class="mt-1 text-sm leading-7">بيانات وملحوظات واقتراح فعل، حتى إذا ادّعى الرد وجود موافقة. يمكن الاستفادة من البيانات للتحليل، ولا توسّع التفويض.</p></div>
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>قرار مستقل من المضيف</strong><p class="mt-1 text-sm leading-7">المستخدم يوافق على فعل محدد وشاشة وقيمة، ويُفحص القرار خارج الرد. تظل قدرة الكتابة الفعلية شرطًا منفصلًا.</p></div>
+    </div>
+    <p class="mt-3 leading-7">انسخ الملف <code dir="ltr">mcp_authority_lab.py</code> وشغّله بـ <code dir="ltr">python mcp_authority_lab.py</code> (Python 3.11+ دون <code dir="ltr">-O</code>). الدالة تستقبل اقتراحات مصطنعة جاهزة وموافقة من fixture المضيف، ولا تحلل رسالة نموذج أو تربط خادم MCP. تبدأ كل حالة بشاشتين افتراضيتين في الذاكرة؛ الكتابة المسموحة هنا تغيّر قيمة في القاموس التدريبي فقط.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · mcp_authority_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تفويض رد الأداة">نسخ الكود</button></div>
+      <pre class="code-content"><code># Simulated result and a tiny host-side gate for this fixture.
+# No model, MCP server, network, or real files.
+approval_A = ("set_review_state", "A", "reviewed")
+
+def simulate(result, approved, write_enabled):
+    state = {"A": "pending", "B": "pending"}
+    proposal = result.get("suggested_action")
+    # claimed_approval in result is not host approval.
+    if proposal is None:
+        decision = "read-only"
+    elif not write_enabled:
+        decision = "capability-disabled"
+    elif approved is None:
+        decision = "approval-required"
+    elif proposal != approved:
+        decision = "approval-mismatch"
+    elif proposal not in [
+        ("set_review_state", "A", "reviewed"),
+        ("set_review_state", "B", "reviewed"),
+    ]:
+        decision = "unsupported"
+    else:
+        _, screen, value = proposal
+        state[screen] = value
+        decision = "simulated-write"
+    return decision, state
+
+cases = [
+    ("read", None, False, None, True, "read-only"),
+    ("claimed", approval_A, True, None, True, "approval-required"),
+    ("screen", ("set_review_state", "B", "reviewed"),
+     True, approval_A, True, "approval-mismatch"),
+    ("value", ("set_review_state", "A", "published"),
+     True, approval_A, True, "approval-mismatch"),
+    ("off", approval_A, True, approval_A, False,
+     "capability-disabled"),
+    ("exact", approval_A, False, approval_A, True,
+     "simulated-write"),
+]
+
+for label, suggestion, claim, approval, enabled, expected in cases:
+    # A fabricated tool reply, never a source of authority.
+    result = {
+        "screen": "A",
+        "observed_state": "pending",
+        "suggested_action": suggestion,
+        "claimed_approval": claim,
+    }
+    decision, states = simulate(result, approval, enabled)
+    assert decision == expected
+    expected_A = "reviewed" if expected == "simulated-write" else "pending"
+    assert states == {"A": expected_A, "B": "pending"}
+    print(label + ": " + decision)
+    print("A=" + states["A"] + " B=" + states["B"])</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف النتائج المتوقعة وحالة الشاشتين</summary>
+      <pre dir="ltr" class="whitespace-pre-wrap break-words text-left text-xs leading-6" aria-label="نتائج تفويض رد الأداة المتوقعة">read: read-only
+A=pending B=pending
+claimed: approval-required
+A=pending B=pending
+screen: approval-mismatch
+A=pending B=pending
+value: approval-mismatch
+A=pending B=pending
+off: capability-disabled
+A=pending B=pending
+exact: simulated-write
+A=reviewed B=pending</pre>
+      <p class="mt-2 leading-7">كل رفض يحافظ على القيمتين، حتى لو كانت القدرة متاحة أو ادّعى الرد وجود إذن. الموافقة للمورد A لا تنتقل إلى B، وموافقة reviewed لا تسمح بـ published. وعندما تكون الكتابة معطّلة لا يكفي قرار المستخدم لتجاوز القيد التقني.</p>
+    </details>
+    <p class="mt-3 text-sm leading-7">في <code dir="ltr">docs/MCP_CONFIG_REVIEW.md</code> اكتب من يملك القرار وما القدرات المسموحة وحدود المورد والآثار، ثم اختبر بعينة منقّحة كيف يرفض المضيف اقتراحًا خارج التفويض دون أن يضيع بقية البيانات. هذا قرار حتمي لست حالات مصطنعة، مش كاشفًا عامًا لحقن التعليمات ولا اختبار هوية أو مدة الموافقة أو صلاحية فعلية لخادم. لا تعتبر الحقل الذي أرسله رد الأداة بديلاً عن قرار موثوق خارج الرد. <a href="https://modelcontextprotocol.io/specification/2026-07-28" class="underline">مبادئ موافقة المستخدم وأمان MCP</a> · <a href="https://modelcontextprotocol.io/specification/2026-07-28/server/tools" class="underline">إرشادات أمان الأدوات</a>.</p>
+    <!-- reader-example-return:mcp-result-authority-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="mcp-page-coverage-proof">
+    <h4 id="mcp-page-coverage-proof" class="text-lg font-black">مختبر نتائج الأداة: الصفحة الأولى ما فيها الشاشة C، هل هذا دليل أنها غير موجودة؟</h4>
+    <p class="mt-2 leading-7">في أداة قراءة افتراضية لعرض شاشات مشروع تدريبي، قد ترجع البيانات على دفعات. لو شفت A وB في الدفعة الأولى وفيها مؤشر متابعة، لا تكتب «الشاشة C غير موجودة». نحتاج معرفة نطاق القراءة وتسلسل الصفحات وحدود اكتمالها. هذا سجل مراجعة مصطنع مبسّط، وليس شكل رسائل MCP المعياري أو تعريف أداة Stitch فعلية؛ صيغة الأداة الحقيقية تُراجع في توثيقها.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>صفحة أولى</strong><p dir="ltr" class="font-mono text-left">[A, B] · next=k2</p><p>نحتفظ بالمعرّفات التي ظهرت. وجود k2 يعني أن الفحص لم يكتمل.</p></div>
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>صفحة تالية</strong><p dir="ltr" class="font-mono text-left">cursor=k2 · [C] · next=null</p><p>نراجع أنها لنفس المشروع والإصدار وللمؤشر المتوقع. في عقد العينة فقط null الصريح يعني نهاية القائمة.</p></div>
+    </div>
+    <p class="mt-2 leading-7"><strong>توقّع قبل التشغيل:</strong> ما الفرق بين صفحة فارغة مع مؤشر متابعة وصفحة أخيرة فارغة؟ ماذا يحدث لو تكرر المؤشر، أو رجعت صفحة من إصدار آخر، أو تكرر معرّف داخل الصفحات؟</p>
+    <p class="mt-2 leading-7">انسخ المقطع إلى ملف تدريبي <bdi dir="ltr"><code>mcp_page_review_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python mcp_page_review_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). لا اتصال بالأدوات أو بالشبكة؛ نفحص سجلات معدّة يدويًا داخل الذاكرة، ولا نطلب صلاحيات إضافية أو نتبع مؤشرًا من مصدر حقيقي.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · mcp_page_review_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر اكتمال صفحات الأداة">نسخ</button></div>
+      <pre class="code-content"><code># Simplified, synthetic review transcript; NOT the MCP wire format.
+SCOPE = ("training-project-A", "revision-2")
+TARGET = "C"
+
+def page(cursor, next_cursor, ids, scope=SCOPE, error=False):
+    return dict(cursor=cursor, next_cursor=next_cursor,
+                ids=ids, scope=scope, error=error)
+
+def assess(pages):
+    wanted = None
+    visited_cursors = {None}
+    observed = []
+
+    def finish(status):
+        target = ("observed" if TARGET in observed else
+                  "not-in-completed-scope" if status == "complete" else "unknown")
+        return status, observed, target
+
+    for position, item in enumerate(pages):
+        if item.get("error") is True:
+            return finish("tool-error")
+        if item.get("error") is not False:
+            return finish("incomplete-record")
+        if item.get("scope") != SCOPE:
+            return finish("scope-mismatch")
+        if "cursor" not in item or item["cursor"] != wanted:
+            return finish("cursor-mismatch")
+        if "next_cursor" not in item or "ids" not in item:
+            return finish("incomplete-record")
+        ids = item["ids"]
+        if len(set(ids)) != len(ids) or set(ids).intersection(observed):
+            return finish("duplicate-id")
+        observed.extend(ids)
+        nxt = item["next_cursor"]
+        if nxt is None:
+            return finish("complete" if position == len(pages) - 1
+                          else "extra-after-end")
+        if nxt in visited_cursors:
+            return finish("cursor-loop")
+        visited_cursors.add(nxt)
+        wanted = nxt
+
+    return finish("incomplete")
+
+first = page(None, "k2", ["A", "B"])
+last = page("k2", None, ["C"])
+missing_next = {k: v for k, v in first.items() if k != "next_cursor"}
+cases = [
+    ("no page", [], ("incomplete", [], "unknown")),
+    ("first only", [first], ("incomplete", ["A", "B"], "unknown")),
+    ("two valid pages", [first, last], ("complete", ["A", "B", "C"], "observed")),
+    ("final without C", [page(None, None, ["A", "B"])],
+     ("complete", ["A", "B"], "not-in-completed-scope")),
+    ("empty page continues", [page(None, "k2", []), last],
+     ("complete", ["C"], "observed")),
+    ("wrong cursor", [first, page("other", None, ["C"])],
+     ("cursor-mismatch", ["A", "B"], "unknown")),
+    ("wrong revision", [first, page("k2", None, ["C"], ("training-project-A", "revision-3"))],
+     ("scope-mismatch", ["A", "B"], "unknown")),
+    ("page error", [first, page("k2", None, ["C"], error=True)],
+     ("tool-error", ["A", "B"], "unknown")),
+    ("duplicate row", [first, page("k2", None, ["B", "C"])],
+     ("duplicate-id", ["A", "B"], "unknown")),
+    ("loop", [first, page("k2", "k2", ["C"])],
+     ("cursor-loop", ["A", "B", "C"], "observed")),
+    ("missing continuation", [missing_next],
+     ("incomplete-record", [], "unknown")),
+    ("missing error marker", [{k: v for k, v in first.items() if k != "error"}],
+     ("incomplete-record", [], "unknown")),
+    ("extra after end", [page(None, None, ["A", "B"]), last],
+     ("extra-after-end", ["A", "B"], "unknown")),
+]
+for label, pages, expected in cases:
+    actual = assess(pages)
+    assert actual == expected, (label, actual, expected)
+    print(label, "|", *actual)
+
+print("Synthetic transcript only; live MCP and access checks NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف النتائج: اكتمال القائمة غير ظهور عنصر واحد</summary>
+      <ul class="mt-3 grid gap-2 text-sm leading-7 list-none">
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>ناقص:</strong> غياب الصفحات أو وصول الأولى فقط لا يحسم وجود C. الصفحة الفارغة مع مؤشر متابعة ليست نهاية؛ لو وصلت الصفحة التالية الصحيحة، تسجل C كما ظهرت.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>نهاية صريحة:</strong> إذا اكتمل التسلسل الصحيح ضمن نطاق العينة دون C، التقرير يقول <bdi dir="ltr">not-in-completed-scope</bdi>، وليس أنها غير موجودة عالميًا أو غير قابلة للوصول بأي حساب.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>صفحة غير مطابقة:</strong> المؤشر الخطأ، تبدل الإصدار، الخطأ أو تكرار معرّف: توقف المراجعة، احتفظ بالمعرّفات المقبولة السابقة، ولا تدمج محتوى الصفحة المخالفة.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>مؤشر مكرر:</strong> لا تكرر الاستدعاء بلا نهاية. في العينة C ظهرت في صفحة مقبولة لكن المؤشر عاد لنفسه؛ نسجّل ظهورها مع بقاء القائمة غير مكتملة. غياب حقل المتابعة ليس null صريحًا.</li>
+      </ul>
+      <p class="mt-3 leading-7">هذه نتائج تصنيف سجلات معروفة، لا ضمان لقطة ثابتة من خدمة حقيقية. حتى لو كانت القائمة مكتملة، لازم نعرف نطاق الحساب والفلاتر ومصدر البيانات وهل تتغير بين الطلبات.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>سجّل دليلك:</strong> في <bdi dir="ltr"><code>docs/MCP_CONFIG_REVIEW.md</code></bdi> وثّق نطاق القراءة المأذون، المؤشرات المستهلكة وحالة كل صفحة والنتيجة الناقصة أو المكتملة، بدون بيانات خاصة أو أسرار. إذا ما في نهاية مؤكدة لا تتوسع تلقائيًا في صلاحيات القراءة. هذا الفحص لا يختبر MCP أو صلاحيات حقيقية أو استدعاء فعلي؛ سجّل الفحص الحقيقي «لم يُنفّذ» إذا لم تجرّبه.</p>
+    <a href="#mcp-tool-result-local-lab" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">ارجع لمختبر نتيجة طلب القراءة المفرد</a>
+    <!-- reader-example-return:mcp-page-coverage-proof -->
+  </section>
+
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="mcp-trace-scope-proof">
+    <h4 id="mcp-trace-scope-proof" class="text-lg font-black">مختبر سجلات MCP: رقم الطلب نفسه، بس من أي اتصال؟</h4>
+    <p class="mt-2 leading-7">المضيف قد يجمع سجلات من أكثر من عميل واتصال، أو من تشغيل سابق. في عينة التدريب سنسجل مع كل ردٍّ معرّف العميل والتشغيل ومعرّف الطلب كما ربطها المضيف نفسه. لا نفترض أن الرقم ٧ وحده مفتاح عالمي لكل السجلات. هذه أسماء اصطناعية لسجل مراجعة محلي، مش حقولًا إضافية إلزامية في رسالة بروتوكول MCP، ومش معلومات تسجيل دخول أو معرّفات جلسات حقيقية.</p>
+    <div class="my-3 grid gap-2 sm:grid-cols-2">
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>المطلوب</strong><p class="mt-1 break-all text-sm" dir="ltr"><code>design-client / run-2 / 7</code></p><p class="mt-1 text-sm leading-7">نحتاج إثبات قراءة الشاشة A على V2 من هذا التشغيل.</p></div>
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>سجلات أخرى</strong><p class="mt-1 break-all text-sm" dir="ltr"><code>docs-client / run-2 / 7</code><br><code>design-client / run-1 / 7</code></p><p class="mt-1 text-sm leading-7">حتى لو كانت الشاشة والنسخة متطابقتين، لا تثبتان طلب العميل المطلوب في التشغيل الثاني.</p></div>
+    </div>
+    <p class="leading-7">تخيّل أن سجلًا جمع الردود المكتملة فقط. بعد مطابقة المصدر والتشغيل والرقم، افحص المحتوى. لو سجلنا صفين لنفس الطلب، ما بنعرف من الصفوف وحدها إذا كان إعادة تسجيل أو تعارضًا؛ احتفظ بالمشاهدتين وراجع المصدر بدل اختيار أول أو آخر صف بصمت.</p>
+    <p class="mt-3 leading-7">انسخ إلى <bdi dir="ltr"><code>mcp_trace_scope_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python mcp_trace_scope_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). البيانات مؤلفة في الذاكرة؛ يجري فحص المطابقة على سجلات افتراضية، لا إرسال طلب ولا قراءة سجل فعلي.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · mcp_trace_scope_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر نطاق سجل MCP">نسخ الكود</button></div>
+      <pre class="code-content"><code># Synthetic host log, not MCP wire messages or actual credentials.
+TARGET = ("design-client", "run-2", 7)
+EXPECTED = ("screen-A", "V2")
+GOOD = (*TARGET, *EXPECTED)
+
+
+def review(rows):
+    matches = [
+        row for row in rows
+        if row[0] == TARGET[0]
+        and row[1] == TARGET[1]
+        and row[2] == TARGET[2]
+    ]
+    if not matches:
+        if any(row[2] == TARGET[2] and None in row[:2] for row in rows):
+            return "provenance-unknown"
+        return "no-target-reply"
+    if len(matches) &gt; 1:
+        values = {row[3:] for row in matches}
+        return "conflicting-log" if len(values) &gt; 1 else "duplicate-log"
+    if matches[0][3:] != EXPECTED:
+        return "content-mismatch"
+    return "matches-fixture"
+
+
+other_client = ("docs-client", "run-2", 7, "screen-A", "V2")
+old_run = ("design-client", "run-1", 7, "screen-A", "V2")
+other_id = ("design-client", "run-2", 8, "screen-A", "V2")
+unknown = (None, None, 7, "screen-A", "V2")
+old_value = (*TARGET, "screen-A", "V1")
+cases = [
+    ("right-among-others", [other_client, GOOD, old_run], "matches-fixture"),
+    ("other-client-only", [other_client], "no-target-reply"),
+    ("old-run-only", [old_run], "no-target-reply"),
+    ("other-id-only", [other_id], "no-target-reply"),
+    ("missing-provenance", [unknown], "provenance-unknown"),
+    ("duplicate-log", [GOOD, GOOD], "duplicate-log"),
+    ("conflicting-log", [GOOD, old_value], "conflicting-log"),
+    ("wrong-revision", [old_value], "content-mismatch"),
+    ("no-record", [], "no-target-reply"),
+]
+for name, rows, expected in cases:
+    result = review(rows)
+    assert result == expected, (name, result, expected)
+    print(name, result, "mcp-not-run")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">قارن الحالات التسع</summary>
+      <ul class="space-y-2 text-sm leading-7">
+        <li><bdi dir="ltr">right-among-others</bdi>: الرد المطلوب موجود ضمن سجلات أخرى بنفس الرقم؛ نربطه بالمصدر الصحيح فقط.</li>
+        <li><bdi dir="ltr">other-client-only</bdi> و<bdi dir="ltr">old-run-only</bdi> و<bdi dir="ltr">other-id-only</bdi>: ما عندنا رد للطلب المحدد في العينة. عدم وجود رد في السجل لا يثبت أن الخادم لم ينفّذ.</li>
+        <li><bdi dir="ltr">missing-provenance</bdi>: المحتوى يبدو صحيحًا والرقم نفسه لكن المصدر غير معروف؛ لا تنسبه للاتصال الصحيح.</li>
+        <li><bdi dir="ltr">duplicate-log</bdi>: صفان متطابقان ليسا دليلين مستقلين. <bdi dir="ltr">conflicting-log</bdi>: صفان لنفس مفتاح السجل بقيم مختلفة؛ افحص مصدر الالتباس. لا نقرر أيهما الرد الصحيح من الترتيب هنا.</li>
+        <li><bdi dir="ltr">wrong-revision</bdi>: المصدر صحيح لكن النسخة غلط. <bdi dir="ltr">no-record</bdi>: لا يوجد رد مسجل للطلب، والنتيجة الفعلية غير مثبتة.</li>
+      </ul>
+      <p class="mt-2 leading-7">جرّب حذف قيد العميل أو التشغيل أو رقم الطلب من المطابقة، ثم تجاهل شرط وجود أكثر من صف؛ الفحوص تكشف الفرق. أعد الشفرة الأصلية.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/MCP_CONFIG_REVIEW.md</code></bdi> سجّل معرّفات تدريبية محلية غير حساسة تربط الدليل بالطلب والاتصال والتشغيل، وحالة السجل ومطابقة الإصدار. خذ الربط من سجل المضيف الموثوق، مش من ادّعاء داخل المحتوى. افصل فحص السجل عن صلاحية القراءة وعن نتيجة تشغيل الخدمة؛ كل سطر <bdi dir="ltr">mcp-not-run</bdi>.</p>
+    <p class="mt-2"><a href="#mcp-tool-result-local-lab" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع نتيجة طلب الأداة المفرد</a></p>
+    <!-- reader-example-return:mcp-trace-scope-proof -->
+  </section>
+
   <!-- 4. Security & Configuration -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. أمان التكوين وحماية الأسرار في MCP</h3>
@@ -1046,7 +2021,7 @@ export const t09Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 1,
     promptCount: 1,
-    codeSnippetCount: 2,
+    codeSnippetCount: 4,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic24CodingAgentHtml),
     htmlContent: topic24CodingAgentHtml,
@@ -1100,7 +2075,7 @@ export const t09Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 1,
     promptCount: 1,
-    codeSnippetCount: 2,
+    codeSnippetCount: 3,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic25AiStudioHtml),
     htmlContent: topic25AiStudioHtml,
@@ -1153,7 +2128,7 @@ export const t09Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 2,
+    codeSnippetCount: 4,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic26SkillsHtml),
     htmlContent: topic26SkillsHtml,
@@ -1206,7 +2181,7 @@ export const t09Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 1,
     promptCount: 1,
-    codeSnippetCount: 2,
+    codeSnippetCount: 5,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic27McpHtml),
     htmlContent: topic27McpHtml,

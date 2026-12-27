@@ -111,6 +111,66 @@ export const topic01Html = `
     </div>
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="mvp-journey-local-lab">
+    <h4 id="mvp-journey-local-lab" class="text-lg font-black">مختبر اختياري: هل رحلة MVP توصل المستخدم لنتيجة مفيدة؟</h4>
+    <p class="mt-2 leading-7">مثال منفصل عن BorrowHub: فريق طلابي يريد تسليم ملف مهمة ومعرفة نتيجة مراجعته. نفترض للتدريب أن المسار المطلوب هو تسليم عضو الفريق ثم قبول أو رفض من المراجع ثم ظهور النتيجة للعضو. هذه خطوات مفترضة لهذا المثال، وليست متطلبات مشروعك أو قرارًا مثبتًا بمقابلة.</p>
+    <p class="mt-2 leading-7">بتقدر تراجع المسارين على الورق بدون برمجة. إذا عندك Python، انسخ الكود المحدد إلى ملف تدريبي جديد <bdi dir="ltr"><code>mvp_journey_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python mvp_journey_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). هذا المختبر الاختياري لا يستدعي وكيلًا، ولا يقرأ ملفات مشروعك، ولا يحتاج حزمًا أو اتصالًا. كل خطوة ممثلة بحالة البداية والدور والفعل وحالة النهاية.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · mvp_journey_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر رحلة MVP">نسخ</button></div>
+      <pre class="code-content"><code># Fictional team assignment journeys, not real requirements.
+submit = ("draft", "member", "submit", "pending")
+accept = ("pending", "reviewer", "accept", "accepted")
+reject = ("pending", "reviewer", "reject", "rejected")
+show_accept = ("accepted", "member", "view-result", "seen-accept")
+show_reject = ("rejected", "member", "view-result", "seen-reject")
+
+journeys = {
+    "accepted": [submit, accept, show_accept],
+    "rejected": [submit, reject, show_reject],
+}
+optional = {
+    ("draft", "member", "choose-theme", "draft"),
+    ("pending", "member", "view-chart", "pending"),
+}
+complete_scope = {submit, accept, reject, show_accept, show_reject}
+
+def check(scope):
+    missing = []
+    for name, steps in journeys.items():
+        for start, role, action, end in steps:
+            if (start, role, action, end) not in scope:
+                missing.append(name + ":" + action)
+    return missing
+
+cases = [
+    ("Submission only", {submit},
+     ["accepted:accept", "accepted:view-result",
+      "rejected:reject", "rejected:view-result"]),
+    ("Many actions, missing results",
+     {submit, accept, reject, *optional},
+     ["accepted:view-result", "rejected:view-result"]),
+    ("Happy path only", {submit, accept, show_accept},
+     ["rejected:reject", "rejected:view-result"]),
+    ("Wrong actor",
+     (complete_scope - {accept}) |
+     {("pending", "member", "accept", "accepted")},
+     ["accepted:accept"]),
+    ("Core paths", complete_scope, []),
+    ("Core plus extras", complete_scope | optional, []),
+]
+for name, scope, expected in cases:
+    missing = check(scope)
+    assert missing == expected
+    status = "incomplete" if missing else "listed-paths-present"
+    print(name, len(scope), status, ",".join(missing) or "-",
+          "product-test=not-run")</code></pre>
+    </div>
+    <p class="mt-2 leading-7"><strong>توقّع قبل التشغيل:</strong> إرسال الملف وحده لا يُغلق الرحلة. حالة «أفعال كثيرة» فيها خمسة أفعال، مثل النطاق الأساسي، لكنها لا تُظهر أي نتيجة للعضو. نجاح القبول لا يغطي مسار الرفض، ووضع القبول عند العضو بدل المراجع لا يطابق الخطوة المفترضة. النطاق الأساسي ذو الخمس خطوات، ونفسه مع ميزتين إضافيتين، يغطيان المسارين المحددين؛ العدد الأكبر ليس دليلًا أقوى.</p>
+    <p class="mt-2 leading-7">هذه مقارنة وجود الخطوات المكتوبة، مش محاكاة انتقالات حقيقية ولا فحص صلاحيات أو اختبار تطبيق. لا تتحول <bdi dir="ltr">listed-paths-present</bdi> إلى «MVP معتمد»؛ كل الحالات تطبع <bdi dir="ltr">product-test=not-run</bdi>. في مشروعك ارسم مسارين صغيرين وفق القرارات المعروفة وراجع مع صاحب المشكلة هل النتيجة مفيدة. سجّل الخطوة المفقودة أو سؤالًا لم يُحسم في <bdi dir="ltr"><code>docs/PROJECT_CONTEXT.md</code></bdi> واذكر ميزتين يمكن تأجيلهما مع السبب. لو قرأت الكود فقط لا تسجّل أنه اشتغل.</p>
+    <p class="mt-2"><a href="#own-project-exercise" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع لتمرين سياق مشروعك</a></p>
+    <!-- reader-example-return:mvp-journey-local-lab -->
+  </section>
+
   <section id="own-project-exercise" aria-labelledby="own-project-title">
     <h3 id="own-project-title">3. دورك: تمرين موجّه على مشروعك</h3>
     <p>اختر مشروعك أنت. إذا لم تختَر بعد، ابدأ بموقف تعرفه مثل تنظيم المواعيد أو متابعة مهام فريق. لا تختَر تقنية أولًا ثم تبحث لها عن مشكلة. يمكنك استخدام BorrowHub للتدرب، ثم إعادة التمرين على فكرة مستقلة.</p>

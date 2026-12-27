@@ -1,0 +1,111 @@
+import { authoredLabDataUrl } from './authoredLabFileSource';
+
+export { PRODUCTION_INCIDENT_LAB_FILENAME, PRODUCTION_INCIDENT_LAB_ID, PRODUCTION_INCIDENT_LAB_RESOURCE } from './productionSupplement';
+
+// Reconciliation, not live monitoring: independently supplied intake IDs
+// and final outcome rows, all synthetic and scoped to one agreed window.
+export const PRODUCTION_INCIDENT_LAB_SOURCE = `# Training only. Synthetic observations, no files, API or live logs.
+from collections import defaultdict
+
+
+def check(condition, message):
+    if not condition:
+        raise AssertionError(message)
+
+
+def summarize(intake, outcomes):
+    ids = set(intake)
+    check(len(ids) == len(intake), "intake must have unique IDs")
+    observed = defaultdict(set)
+    duplicates = outside = 0
+    for attempt, status in outcomes:
+        check(status in ("success", "failure"), "unknown outcome type")
+        if attempt not in ids:
+            outside += 1
+            continue
+        if status in observed[attempt]:
+            duplicates += 1
+        observed[attempt].add(status)
+
+    # Identical outcomes are duplicates. Conflicting outcomes stay unknown.
+    known = {key: next(iter(values)) for key, values in observed.items()
+             if len(values) == 1}
+    conflicts = sum(len(values) > 1 for values in observed.values())
+    measured = len(known)
+    failed = sum(value == "failure" for value in known.values())
+    unknown = len(ids) - measured
+    return (len(ids), len(outcomes), measured, failed,
+            unknown, duplicates, outside, conflicts)
+
+
+def percent(n, d):
+    return f"{100 * n / d:.1f}%" if d else "N/A"
+
+
+def report(label, intake, outcomes, expected):
+    data = summarize(intake, outcomes)
+    check(data == expected, f"{label}: {data} != {expected}")
+    total, raw, measured, failed, unknown, dup, outside, conflicts = data
+    coverage = percent(measured, total)
+    failure_rate = percent(failed, measured)
+    possible = (f"{percent(failed, total)}..{percent(failed + unknown, total)}"
+                if total else "N/A")
+    print(f"{label}: intake={total}; rows={raw}; measured={measured}; "
+          f"failed={failed}; unknown={unknown}; duplicate={dup}; "
+          f"outside={outside}; conflict={conflicts}")
+    print(f"  coverage={coverage}; measured failure={failure_rate}; "
+          f"all-outcome possible range={possible}")
+
+
+ids = [f"RUN-{n:03}" for n in range(1, 101)]
+report("partial", ids, [(key, "success") for key in ids[:60]],
+       (100, 60, 60, 0, 40, 0, 0, 0))
+
+same_count = [(key, "success") for key in ids[:98]]
+same_count += [(ids[0], "success"), ("PREVIOUS-WINDOW", "success")]
+report("equal raw count", ids, same_count, (100, 100, 98, 0, 2, 1, 1, 0))
+
+conflicting = [(key, "success") for key in ids[:8]]
+conflicting += [(ids[8], "failure"), (ids[8], "failure"),
+                (ids[9], "success"), (ids[9], "failure")]
+report("duplicates and conflict", ids[:10], conflicting,
+       (10, 12, 9, 1, 1, 1, 0, 1))
+
+report("empty window", [], [], (0, 0, 0, 0, 0, 0, 0, 0))
+
+# Ten independently known save operations. Two have a second network
+# attempt after a failed attempt. Final outcomes come from a separate
+# fictional confirmation log; never infer final success from a retry.
+operations = [f"OP-{n:02}" for n in range(1, 11)]
+attempts = [(key + "-A", key, "failure" if n < 2 else "success")
+            for n, key in enumerate(operations)]
+attempts += [(key + "-B", key, "success") for key in operations[:2]]
+check(all(op in operations for _, op, _ in attempts), "attempt linkage")
+report("network attempts", [key for key, _, _ in attempts],
+       [(key, status) for key, _, status in attempts],
+       (12, 12, 12, 2, 0, 0, 0, 0))
+
+finals = [(key, "success") for key in operations]
+report("final operations", operations, finals, (10, 10, 10, 0, 0, 0, 0, 0))
+report("one final missing", operations, finals[1:], (10, 9, 9, 0, 1, 0, 0, 0))
+
+print("TRAINING ONLY: unknown outcomes remain unknown; no incident closed")
+`;
+
+export const PRODUCTION_INCIDENT_LAB_OUTPUT = `partial: intake=100; rows=60; measured=60; failed=0; unknown=40; duplicate=0; outside=0; conflict=0
+  coverage=60.0%; measured failure=0.0%; all-outcome possible range=0.0%..40.0%
+equal raw count: intake=100; rows=100; measured=98; failed=0; unknown=2; duplicate=1; outside=1; conflict=0
+  coverage=98.0%; measured failure=0.0%; all-outcome possible range=0.0%..2.0%
+duplicates and conflict: intake=10; rows=12; measured=9; failed=1; unknown=1; duplicate=1; outside=0; conflict=1
+  coverage=90.0%; measured failure=11.1%; all-outcome possible range=10.0%..20.0%
+empty window: intake=0; rows=0; measured=0; failed=0; unknown=0; duplicate=0; outside=0; conflict=0
+  coverage=N/A; measured failure=N/A; all-outcome possible range=N/A
+network attempts: intake=12; rows=12; measured=12; failed=2; unknown=0; duplicate=0; outside=0; conflict=0
+  coverage=100.0%; measured failure=16.7%; all-outcome possible range=16.7%..16.7%
+final operations: intake=10; rows=10; measured=10; failed=0; unknown=0; duplicate=0; outside=0; conflict=0
+  coverage=100.0%; measured failure=0.0%; all-outcome possible range=0.0%..0.0%
+one final missing: intake=10; rows=9; measured=9; failed=0; unknown=1; duplicate=0; outside=0; conflict=0
+  coverage=90.0%; measured failure=0.0%; all-outcome possible range=0.0%..10.0%
+TRAINING ONLY: unknown outcomes remain unknown; no incident closed`;
+
+export const PRODUCTION_INCIDENT_LAB_URL = authoredLabDataUrl(PRODUCTION_INCIDENT_LAB_SOURCE);

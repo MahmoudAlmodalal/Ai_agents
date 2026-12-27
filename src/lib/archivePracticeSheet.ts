@@ -9,6 +9,7 @@ export const archivePracticeSheet = {
 
 export function renderArchivePracticeSheet(draftReaderPath: string): string {
   const { title, topicSlug, topicAnchor, draftId } = archivePracticeSheet;
+  const answerLabel = 'اكشف مثالًا للجواب بعد المحاولة';
   return `<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
@@ -30,12 +31,14 @@ export function renderArchivePracticeSheet(draftReaderPath: string): string {
   a, summary { display: inline-flex; align-items: center; min-block-size: 44px; }
   summary { display: list-item; cursor: pointer; font-weight: 700; padding-block: .55em; }
   :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+  .print-only { display: none; }
   @page { size: A4; margin: 16mm; }
   @media print {
     :root { color-scheme: light; }
     body { color: #000; background: #fff; padding: 0; font-size: 11pt; }
     main { max-width: none; }
     .screen-only { display: none; }
+    .print-only { display: block; break-inside: avoid; margin-block-start: 1em; }
     section { border-color: #555; break-inside: avoid; }
     dd { min-block-size: 1.65em; border-color: #555; }
   }
@@ -69,9 +72,12 @@ export function renderArchivePracticeSheet(draftReaderPath: string): string {
 <p>هاي الدرجة إلك، مش علامة ولا دليل على نجاح الاختبار.</p>
 </section>
 <details class="screen-only">
-<summary>اكشف مثالًا للجواب بعد المحاولة</summary>
+<summary>${answerLabel}</summary>
 <p><bdi dir="ltr">QA-07: Not Run</bdi>. الفلتر شغّل اختبارات المكوّنات فقط. الخطوة الجاية: شغّل حالة طلب الإعارة بدون جلسة بالمتصفح وسجّل النتيجة الفعلية. نجاح الـ١٢ يظل صحيح ضمن اللي اشتغل، وما بيحسم نتيجة <bdi dir="ltr">QA-07</bdi>.</p>
 </details>
+<footer class="print-only">
+<p><strong>للمراجعة بعد الحل:</strong> من حزمة مواد المسار افتح <bdi dir="ltr">index.html</bdi>. اختَر «${title}»، ثم «${answerLabel}».</p>
+</footer>
 </main></body></html>
 `;
 }

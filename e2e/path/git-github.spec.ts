@@ -62,16 +62,16 @@ test.describe('Sequential Project Path - Ticket 03 (Git & GitHub)', () => {
 
     // Outputs and Checklist
     await expect(page.getByText('المخرجات المطلوبة:')).toBeVisible();
-    await expect(page.getByText('قائمة تحقق التطبيق')).toBeVisible();
+    await expect(page.getByRole('group', { name: 'قائمة تحقق التطبيق', exact: true })).toBeVisible();
 
     // Navigation bounds:
     // Prev points to published Topic 4 (srs).
-    const prevLink = page.getByRole('link', { name: /الموضوع السابق/ });
+    const prevLink = page.getByRole('navigation', { name: 'التنقل بين المواضيع', exact: true }).getByRole('link', { name: /^الموضوع السابق رقم/ });
     await expect(prevLink).toBeVisible();
     await expect(prevLink).toHaveAttribute('href', '/learn/srs');
 
     // Next points to Topic 6 (github-docs-collaboration)
-    const nextLink = page.getByRole('link', { name: /الموضوع التالي/ });
+    const nextLink = page.getByRole('navigation', { name: 'التنقل بين المواضيع', exact: true }).getByRole('link', { name: /^الموضوع التالي رقم/ });
     await expect(nextLink).toBeVisible();
     await expect(nextLink).toHaveAttribute('href', '/learn/github-docs-collaboration');
   });
@@ -93,12 +93,12 @@ test.describe('Sequential Project Path - Ticket 03 (Git & GitHub)', () => {
 
     // Navigation bounds:
     // Prev points to Topic 5 (git-project-docs)
-    const prevLink = page.getByRole('link', { name: /الموضوع السابق/ });
+    const prevLink = page.getByRole('navigation', { name: 'التنقل بين المواضيع', exact: true }).getByRole('link', { name: /^الموضوع السابق رقم/ });
     await expect(prevLink).toBeVisible();
     await expect(prevLink).toHaveAttribute('href', '/learn/git-project-docs');
 
     // Next points to the following topic
-    const nextLink = page.getByRole('link', { name: /الموضوع التالي/ });
+    const nextLink = page.getByRole('navigation', { name: 'التنقل بين المواضيع', exact: true }).getByRole('link', { name: /^الموضوع التالي رقم/ });
     await expect(nextLink).toBeVisible();
   });
 
@@ -177,9 +177,10 @@ test.describe('Sequential Project Path - Ticket 03 (Git & GitHub)', () => {
     await expect(practical).toBeVisible();
 
     // Check declared outputs listed in outputs overview
-    const outputsCard = practical.locator('div').filter({ hasText: 'مخرجات المشروع لمراجعتها' });
-    await expect(outputsCard.locator('li').first()).toContainText('مستودع Git محلي');
-    await expect(outputsCard.locator('li').nth(1)).toContainText('وثائق');
+    const outputsCard = practical.getByRole('heading', { name: 'مخرجات المشروع لمراجعتها', exact: true }).locator('..');
+    const outputs = outputsCard.locator(':scope > ul > li');
+    await expect(outputs.nth(0)).toContainText('مستودع Git محلي');
+    await expect(outputs.nth(1)).toContainText('وثائق');
 
     const criterionIgnore = activity.getByRole('group', { name: 'فحص الأسرار قبل الحفظ' });
     const criterionHistory = activity.getByRole('group', { name: 'تاريخ قابل للمراجعة' });

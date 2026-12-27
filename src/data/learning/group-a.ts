@@ -67,12 +67,21 @@ for (const slug of ['class-diagram-design', 'project-idea-mvp', 'discovery-grill
 for (const slug of ['state-diagram', 'github-docs-collaboration']) {
   LEARNING_CONTENT_GROUP_A[slug].contentVersion = 3;
 }
-LEARNING_CONTENT_GROUP_A['conceptual-domain-model'].contentVersion = 3;
-LEARNING_CONTENT_GROUP_A['ux-blueprint'].contentVersion = 3;
-LEARNING_CONTENT_GROUP_A['use-case-diagram'].contentVersion = 2;
-LEARNING_CONTENT_GROUP_A['git-project-docs'].contentVersion = 4;
-LEARNING_CONTENT_GROUP_A['srs'].contentVersion = 4;
-LEARNING_CONTENT_GROUP_A['prd-specification'].contentVersion = 4;
+LEARNING_CONTENT_GROUP_A['conceptual-domain-model'].contentVersion = 4;
+LEARNING_CONTENT_GROUP_A['ux-blueprint'].contentVersion = 8;
+LEARNING_CONTENT_GROUP_A['plantuml'].contentVersion = 4;
+LEARNING_CONTENT_GROUP_A['use-case-diagram'].contentVersion = 5;
+LEARNING_CONTENT_GROUP_A['git-project-docs'].contentVersion = 6;
+LEARNING_CONTENT_GROUP_A['mermaid-syntax'].contentVersion = 4;
+LEARNING_CONTENT_GROUP_A['user-flow-modeling'].contentVersion = 4;
+LEARNING_CONTENT_GROUP_A['srs'].contentVersion = 9;
+LEARNING_CONTENT_GROUP_A['prd-specification'].contentVersion = 5;
+LEARNING_CONTENT_GROUP_A['discovery-grill-me'].contentVersion = 4;
+LEARNING_CONTENT_GROUP_A['project-idea-mvp'].contentVersion = 3;
 
-LEARNING_CONTENT_GROUP_A['github-docs-collaboration'].contentVersion = 6;
-LEARNING_CONTENT_GROUP_A['state-diagram'].contentVersion = 5;
+LEARNING_CONTENT_GROUP_A['github-docs-collaboration'].contentVersion = 12;
+LEARNING_CONTENT_GROUP_A['state-diagram'].contentVersion = 6;
+
+LEARNING_CONTENT_GROUP_A['class-diagram-design'].contentVersion = 4;
+
+LEARNING_CONTENT_GROUP_A['relational-erd-design'].contentVersion = 7;

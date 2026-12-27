@@ -244,7 +244,7 @@ export interface LoanRequestViewModel {
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">5. استراتيجية التفكيك إلى مهام ذرية صغيرة قابلة للتحقق (Small Verifiable Tasks)</h3>
     <p class="leading-8 text-[var(--text-muted)]">
-      الركيزة الجوهرية لمنهجية سلاح العصر هي <strong>«المهام الذرية الصغيرة القابلة للتحقق الفوري»</strong>. لا يُكلف الوكيل ببناء صفحة كاملة أو ميزة مجمعة، بل يتم تقسيم خطة التنفيذ إلى مهام لا تتجاوز الواحدة منها تعديل ملف أو ملفين، مع تحديد الشروط التالية لكل مهمة:
+      الركيزة الجوهرية لمنهجية سلاح العصر هي <strong>«المهام الذرية الصغيرة القابلة للتحقق الفوري»</strong>. لا يُكلف الوكيل ببناء صفحات كثيرة دفعة واحدة، بل يتم تقسيم خطة التنفيذ إلى مهام صغيرة ذات سلوك واحد قابل للمراجعة. ملف أو ملفان هدف مفيد لتقليل النطاق، وليس شرط قبول بحد ذاته؛ فقد تحتاج المهمة مكونًا وبيانات اختبار واختبارًا واحدًا. حدد الملفات المسموح بتعديلها صراحةً قبل التنفيذ، مع الشروط التالية:
     </p>
 
     <div class="table-container my-4">
@@ -289,12 +289,336 @@ export interface LoanRequestViewModel {
           </tr>
           <tr>
             <td><strong>أمر التحقق الفوري (Verification)</strong></td>
-            <td>أمر طرفية سريع يتأكد من سلامة الشيفرة</td>
-            <td><code>npx tsc --noEmit && npm run build</code></td>
+            <td>أوامر وفحوص سلوكية ترتبط بمعايير القبول</td>
+            <td><code>npx tsc --noEmit && npm run build</code> ثم فحص حالات البطاقة ببيانات تمثيلية وعلى الهاتف؛ البناء وحده لا يتحقق من هذا السلوك.</td>
           </tr>
         </tbody>
       </table>
     </div>
+
+    <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="frontend-task-readiness-example">
+      <h4 id="frontend-task-readiness-example" class="text-lg font-black">مثال: هل المهمة الثالثة جاهزة لمجرد أن البناء نجح؟</h4>
+      <p class="mt-2 leading-7">في سيناريو تدريبي قبل التنفيذ، الطالب يريد رؤية توفر المعدة من فهرس BorrowHub. في الخطة نربط <bdi dir="ltr">SCR-02</bdi> من جرد الشاشات بمسار <code dir="ltr">/equipment</code>، ثم بمكون <code dir="ltr">EquipmentCard</code>، ثم بحقلَي <code dir="ltr">status</code> و<code dir="ltr">availableQuantity</code> في عقد البيانات. الثلاث مهام التالية تستخدم أرقام الجدول السابق، لا أرقامًا جديدة لمتطلبات المشروع.</p>
+      <ol class="mt-3 space-y-2 list-none p-0">
+        <li class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 leading-7"><strong><bdi dir="ltr">TASK-FE-01</bdi> · المكونات القاعدية</strong><br/>في السيناريو: تمت مراجعة Button وBadge واعتمادهما.</li>
+        <li class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 leading-7"><strong><bdi dir="ltr">TASK-FE-02</bdi> · عقد البيانات</strong><br/>تم وضع علامة مكتمل لأن البناء نجح، لكن مسودة العقد لا تتضمن <code dir="ltr">status</code>، ولم تُقارن بحالات التوفر في المرجع المعتمد.</li>
+        <li class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 leading-7"><strong><bdi dir="ltr">TASK-FE-03</bdi> · بطاقة المعدة</strong><br/>تنتظر اعتماد المهمتين السابقتين. اقترح الوكيل البدء بها وعرض كل معدة على أنها متاحة ما دام الحقل ناقصًا.</li>
+      </ol>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف القرار وخطة الاختبار</summary>
+        <p class="leading-7"><strong>المهمة 03 غير جاهزة.</strong> أعد فتح 02 لمواءمة العقد مع <a href="/learn/typescript-types" class="underline">الموضوع 30</a> ومرجع الشاشة. لا تخترع قيمة توفر لمجرد أن البناء يقبل الكود. بعد مراجعة العقد واعتماده، أنجز البطاقة كخطوة واحدة بسلوك قابل للفحص.</p>
+        <ul class="mt-2 list-disc ps-6 space-y-2 leading-7">
+          <li>معطى تمثيلي لوحدة واحدة <bdi dir="ltr">BH-01 / available</bdi> والكمية المتاحة 1: المتوقع شارة «متاحة» وإجراء فتح التفاصيل.</li>
+          <li>معطى تمثيلي لوحدة واحدة <bdi dir="ltr">BH-02 / borrowed</bdi> والكمية المتاحة 0: المتوقع شارة «مستعارة»، وعدم إظهار إجراء يوحي بأنها قابلة للاستعارة الآن. لا تخلط عرض التفاصيل بصلاحية تقديم طلب.</li>
+          <li>افحص القيمتين في الواجهة نفسها، ثم افحص التنقل باللوحة وعرض 320px وحجم هدف اللمس. اكتب النتيجة المشاهدة منفصلة عن المتوقع.</li>
+          <li>في هذا السيناريو لم تُنفّذ اختبارات البطاقة: سجلها «لم يُشغّل». هذه خطة قبول للواجهة التمثيلية، وليست إثبات حجز أو صلاحيات أو قاعدة بيانات حقيقية.</li>
+        </ul>
+      </details>
+      <p class="mt-3 text-sm leading-7">على مشروعك: اختر شاشة واحدة، واذكر مصدرها ومسارها ومكونها وحقل البيانات المطلوب وأرقام الاعتماديات. إذا اكتشفت أن مدخلًا ناقص، سجّل المهمة كغير جاهزة بدل تعديل النطاق بصمت. <a href="/learn/spec-kit-workflow#spec-kit-analysis-example-title" class="underline">في الموضوع 36 ستراجع اتساق المواصفة والخطة والمهام قبل التنفيذ.</a></p>
+      <h5 class="mt-4 font-bold">مختبر محلي: هل اعتماديات TASK-FE-03 جاهزة؟</h5>
+      <p class="mt-2 leading-7">نفترض في الحالات السبع أن بناء المسودة نجح وأن علامة المهمة 02 «مكتمل» موجودة. لكن الجاهزية هنا تحتاج أيضًا اعتماد 01، وجود الحقلين المطلوبين، ومراجعة عقد 02 واعتماده على النسخة نفسها. نميّز الحقول الناقصة عن حالة عدم القدرة على قراءة الحقول أصلًا، ومراجعة نسخة قديمة عن مراجعة غير مؤكّدة. <code dir="ltr">accepted_revision</code> سجل اعتماد تدريبي مُعطى في المثال، وليس فحصًا تلقائيًا لمحتوى العقد.</p>
+      <p class="mt-2 leading-7">انسخ الكود الكامل إلى ملف تدريبي جديد <bdi dir="ltr"><code>task_readiness_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python task_readiness_lab.py</code></bdi> (Python 3.11+، أو python3، بدون <code dir="ltr">-O</code>). لا تحتاج حزمًا أو اتصالًا أو مشروع Frontend مهيأ؛ الكود يقرأ القيم الاصطناعية أعلاه في الذاكرة فقط، ولا يقرأ المستودع أو يشغّل بناءً أو وكيلًا فعليًا.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">Python · task_readiness_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر جاهزية المهمة">نسخ</button></div>
+        <pre class="code-content"><code># Synthetic review records only. No actual build, agent or repository.
+REQUIRED = {"status", "availableQuantity"}
+
+def assess(record):
+    reasons = []
+    if record["task01_accepted"] is not True:
+        reasons.append("TASK-FE-01-not-confirmed")
+
+    fields = record["fields"]
+    if fields is None:
+        reasons.append("contract-fields-unknown")
+    else:
+        for field in sorted(REQUIRED - fields):
+            reasons.append("missing:" + field)
+
+    revision = record["revision"]
+    reviewed = record["accepted_revision"]
+    if revision is None:
+        reasons.append("contract-revision-unknown")
+    elif reviewed is None:
+        reasons.append("contract-review-unconfirmed")
+    elif reviewed != revision:
+        reasons.append("contract-review-stale")
+
+    # Readiness to start is not acceptance of TASK-FE-03.
+    return ("blocked", reasons) if reasons else ("ready-to-start", [])
+
+base = {
+    "build_ok": True, "marked_done": True,
+    "task01_accepted": True,
+    "fields": REQUIRED, "revision": "draft-B",
+    "accepted_revision": "draft-B",
+}
+cases = [
+    ("Missing field", {"fields": {"availableQuantity"},
+                       "accepted_revision": None},
+     ["missing:status", "contract-review-unconfirmed"]),
+    ("Fields only", {"accepted_revision": None},
+     ["contract-review-unconfirmed"]),
+    ("Old review", {"accepted_revision": "draft-A"},
+     ["contract-review-stale"]),
+    ("Prerequisite pending", {"task01_accepted": False},
+     ["TASK-FE-01-not-confirmed"]),
+    ("Unknown fields", {"fields": None},
+     ["contract-fields-unknown"]),
+    ("Unknown revision", {"revision": None},
+     ["contract-revision-unknown"]),
+    ("Current accepted inputs", {}, []),
+]
+
+for name, change, expected_reasons in cases:
+    record = {**base, **change}
+    assert record["build_ok"] and record["marked_done"]
+    state, reasons = assess(record)
+    assert reasons == expected_reasons
+    assert state == ("blocked" if expected_reasons else "ready-to-start")
+    print(name, state, ",".join(reasons) or "-", "card-tests=not-run")</code></pre>
+      </div>
+      <p class="mt-2 leading-7"><strong>قارن المتوقع بالمشاهد:</strong> ست حالات تعطي <bdi dir="ltr">blocked</bdi> مع سبب محدد، واعتماد المدخلات الحالية فقط يعطي <bdi dir="ltr">ready-to-start</bdi> رغم أن علامة البناء نفسها في الحالات كلها. كل حالة تبقى <bdi dir="ltr">card-tests=not-run</bdi>؛ الجاهزية تسمح بالبدء، لا تعتبر تنفيذ البطاقة ناجحًا.</p>
+      <p class="mt-2 text-sm leading-7">القيم هنا لا تدقق أنواع الحقول أو قواعد التوفر أو موافقة المراجع الحقيقية. في مشروعك سجّل في <bdi dir="ltr"><code>docs/FRONTEND_TASKS.md</code></bdi> مصدر المدخل، نسخة العقد، نتيجة مراجعته وهوية المهمة التي تنتظره، ثم نفّذ اختبارات البطاقة مستقلة. إذا قرأت الكود فقط أو لم تتوفر الأدلة، اكتب «لم يُنفّذ» أو «غير مؤكّد» حسب الحالة، ولا تخترع اعتمادًا.</p>
+      <!-- reader-example-return:frontend-task-readiness-example -->
+    </section>
+
+    <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="frontend-task-dependency-proof">
+      <h4 id="frontend-task-dependency-proof" class="text-lg font-black">مختبر التخطيط: كل مهمة تنتظر الثانية، من وين نبدأ؟</h4>
+      <p class="mt-2 leading-7">نفترض خطة تدريبية منفصلة عن أرقام مهام BorrowHub: A عقد البيانات، B مكونات الواجهة الأساسية، C بطاقة المعدة، D فحص رحلة العرض. بطاقة المعدة تحتاج A وB، والفحص يحتاج C. هذه اعتماديات اكتمال قبل البدء، مش علاقات استدعاء بين مكونات الكود.</p>
+      <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>ترتيب قابل للتخطيط</strong><pre dir="ltr" class="whitespace-pre-wrap break-words text-left">A + B → C → D</pre><p>نفترض اكتمال كل مرحلة كي نعرف ترتيب المراحل التالية؛ لا يعني أنها نفذت فعليًا.</p></div>
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>دورة اعتماد</strong><pre dir="ltr" class="whitespace-pre-wrap break-words text-left">A → C → A
+C → D</pre><p>إذا A تنتظر C وC تنتظر A، لا يمكن البدء بأحدهما وفق القاعدة. D متوقفة خلفهما، لكنها ليست بالضرورة جزءًا من الدورة.</p></div>
+      </div>
+      <p class="mt-2 leading-7">الكود يفحص المعرّفات قبل ترتيب المهام، ثم يحاكي ترتيبًا عبر مجموعات افتراضية. انسخه إلى <bdi dir="ltr"><code>task_dependency_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python task_dependency_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). لا يقرأ مشروعك أو يشغّل المهام أو يغيّر ملفًا.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">Python · task_dependency_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر ترتيب اعتماديات المهام">نسخ الكود</button></div>
+        <pre class="code-content"><code># Synthetic plan metadata only. No tasks are executed.
+def inspect_plan(rows):
+    graph = {}
+    for task, dependencies in rows:
+        if task in graph:
+            return "DUPLICATE_ID", [], [task]
+        graph[task] = set(dependencies)
+
+    all_ids = set(graph)
+    missing = sorted({dep for deps in graph.values() for dep in deps} - all_ids)
+    if missing:
+        return "UNKNOWN_DEPENDENCY", [], missing
+
+    planned = set()
+    batches = []
+    while planned != all_ids:
+        ready = sorted(
+            task for task in all_ids - planned
+            if graph[task] &lt;= planned
+        )
+        if not ready:
+            # This set includes downstream tasks, not only cycle members.
+            return "CYCLE_OR_BLOCKED", batches, sorted(all_ids - planned)
+        batches.append(ready)
+        # Hypothetical completion for ordering only, not acceptance evidence.
+        planned.update(ready)
+    return "ORDERABLE", batches, []
+
+cases = [
+    ("normal", [("A", []), ("B", []), ("C", ["A", "B"]), ("D", ["C"])],
+     ("ORDERABLE", [["A", "B"], ["C"], ["D"]], [])),
+    ("missing", [("A", []), ("B", ["Z"])],
+     ("UNKNOWN_DEPENDENCY", [], ["Z"])),
+    ("duplicate", [("A", []), ("A", ["B"]), ("B", [])],
+     ("DUPLICATE_ID", [], ["A"])),
+    ("cycle", [("A", ["C"]), ("B", []), ("C", ["A", "B"]), ("D", ["C"])],
+     ("CYCLE_OR_BLOCKED", [["B"]], ["A", "C", "D"])),
+    ("self", [("A", ["A"])],
+     ("CYCLE_OR_BLOCKED", [], ["A"])),
+]
+for label, rows, expected in cases:
+    result = inspect_plan(rows)
+    assert result == expected, label
+    print(label, *result, "executed=0")</code></pre>
+      </div>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتيجة الحالات الخمس</summary>
+        <ul class="mt-2 space-y-2 text-sm leading-7">
+          <li><bdi dir="ltr"><code>ORDERABLE</code></bdi> · ترتيب افتراضي: A وB ثم C ثم D.</li>
+          <li><bdi dir="ltr"><code>UNKNOWN_DEPENDENCY · Z</code></bdi> · المرجع Z غير موجود بقائمة المهام؛ لا نخترع مهمة أو نفترض اكتمالها.</li>
+          <li><bdi dir="ltr"><code>DUPLICATE_ID · A</code></bdi> · نرفض المعرّف المكرر قبل أن يستبدل القاموس تعريف المهمة الأول.</li>
+          <li><bdi dir="ltr"><code>CYCLE_OR_BLOCKED · A, C, D</code></bdi> · B وحدها قابلة للترتيب افتراضيًا قبل توقف الخطة؛ A وC في الدورة بهذه العينة، D تعتمد على C. قائمة المتوقفين ليست قائمة أعضاء الدورة.</li>
+          <li><bdi dir="ltr"><code>CYCLE_OR_BLOCKED · A</code></bdi> · المهمة التي تنتظر نفسها أيضًا لا تملك ترتيبًا كاملاً.</li>
+        </ul>
+        <p class="mt-2 leading-7">لا تحذف اعتمادًا بس عشان يظهر ترتيب قابل للتنفيذ. راجع مخرج كل مهمة وسبب انتظارها، ثم اطلب قرارًا لتقسيم المدخلات أو تعديلها. حتى في ترتيب سليم، A وB لا تعنيان إذنًا بالتنفيذ المتزامن؛ راجع تعارض الملفات والموارد والأدلة واعتماد صاحب المشروع.</p>
+      </details>
+      <p class="mt-3 leading-7">سجّل في <bdi dir="ltr"><code>docs/FRONTEND_TASKS.md</code></bdi> معرّف كل مهمة واعتمادياتها وسببها والمخرجات المراجعة. كل الحالات تطبع <bdi dir="ltr"><code>executed=0</code></bdi>؛ هذا فحص بنية خطة فقط وليس دليلًا على اعتماد المدخلات أو تشغيل بناء أو قبول مهمة. <a href="#frontend-task-readiness-example" class="inline-flex min-h-[44px] items-center font-bold underline">راجع فحص جاهزية المدخلات بعد ترتيب الخطة</a>.</p>
+      <!-- reader-example-return:frontend-task-dependency-proof -->
+    </section>
+
+    <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="frontend-parallel-scope-proof">
+      <h4 id="frontend-parallel-scope-proof" class="text-lg font-black">مختبر المهام: جاهزتين للبدء، هل نقدر نشتغل عليهما بالتوازي؟</h4>
+      <p class="mt-2 leading-7">نفترض مهمتين تدريبيتين بلا اعتماد ترتيب مباشر. وكيل A يعدّل عقد البيانات، ووكيل B يقرأه لبناء المكوّن. في مخطط الاعتماد السابق قد تكون المهام في المجموعة نفسها لو لم تُسجّل العلاقة، لكن هذا لا يثبت أن المدخلات والمخرجات مستقلة. قبل تحديد التنفيذ المتوازي دوّن نطاق القراءة والكتابة لكل مهمة.</p>
+      <div class="mt-3 grid gap-2 sm:grid-cols-2">
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>قراءة مشتركة</strong><p class="mt-1 text-sm leading-7">قراءة نفس <bdi dir="ltr">DESIGN.md</bdi> في جذر المشروع مع كتابة مكوّنين مختلفين لا تكشف تقاطع كتابة في النطاق المعلن.</p></div>
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>كتابة مشتركة أو كتابة/قراءة</strong><p class="mt-1 text-sm leading-7">لو المهمة تكتب <bdi dir="ltr">src/types/project.ts</bdi> والأخرى تكتبه أو تقرأه، راجع سبب الاعتماد وحدود المراجعة قبل البدء؛ اختلاف اسم المهمة لا يكفي.</p></div>
+      </div>
+      <p class="mt-2 leading-7">انسخ الكود إلى <bdi dir="ltr"><code>frontend_parallel_scope_lab.py</code></bdi> وشغّله باستخدام <bdi dir="ltr"><code>python frontend_parallel_scope_lab.py</code></bdi> (Python 3.11+، دون <code dir="ltr">-O</code>). قوائم المسارات اصطناعية، كاملة ومطابقة في العينة؛ لا يقرأ النظام ملفات المشروع ولا يشغّل وكيلًا. <bdi dir="ltr">None</bdi> يعني نطاقًا غير معلوم وليس مجموعة فارغة.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">Python · frontend_parallel_scope_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تقاطع نطاق المهام">نسخ الكود</button></div>
+        <pre class="code-content"><code># Declared synthetic paths only; no filesystem, agents or concurrent writes.
+def inspect(a, b):
+    unknown = sorted(
+        name + ":" + field
+        for name, task in (("A", a), ("B", b))
+        for field in ("reads", "writes") if task[field] is None
+    )
+    if unknown:
+        return "SCOPE_UNKNOWN", unknown
+
+    ar, aw = a["reads"] or set(), a["writes"] or set()
+    br, bw = b["reads"] or set(), b["writes"] or set()
+    conflicts = []
+    for kind, paths in (
+        ("WW", aw &amp; bw),
+        ("A-W/B-R", aw &amp; br),
+        ("B-W/A-R", bw &amp; ar),
+    ):
+        conflicts.extend(kind + ":" + path for path in sorted(paths))
+    return ("REVIEW_REQUIRED", conflicts) if conflicts else (
+        "NO_DECLARED_OVERLAP", [])
+
+
+DESIGN = "DESIGN.md"
+TYPES = "src/types/project.ts"
+CARD = "src/components/Card.tsx"
+BADGE = "src/components/Badge.tsx"
+
+
+def task(reads, writes):
+    return {"reads": reads, "writes": writes}
+
+
+cases = [
+    ("read-read", task({DESIGN}, {CARD}), task({DESIGN}, {BADGE}),
+     ("NO_DECLARED_OVERLAP", [])),
+    ("write-write", task(set(), {TYPES}), task(set(), {TYPES}),
+     ("REVIEW_REQUIRED", ["WW:" + TYPES])),
+    ("reader-needs-input", task(set(), {TYPES}), task({TYPES}, {CARD}),
+     ("REVIEW_REQUIRED", ["A-W/B-R:" + TYPES])),
+    ("reverse-reader", task({TYPES}, {CARD}), task(set(), {TYPES}),
+     ("REVIEW_REQUIRED", ["B-W/A-R:" + TYPES])),
+    ("both-kinds", task({TYPES}, {CARD}), task(set(), {TYPES, CARD}),
+     ("REVIEW_REQUIRED", ["WW:" + CARD, "B-W/A-R:" + TYPES])),
+    ("unknown", task(None, {CARD}), task({DESIGN}, None),
+     ("SCOPE_UNKNOWN", ["A:reads", "B:writes"])),
+    ("same-basename", task(set(), {"src/ui/Button.tsx"}),
+     task(set(), {"src/features/Button.tsx"}), ("NO_DECLARED_OVERLAP", [])),
+]
+for name, a, b, expected in cases:
+    result = inspect(a, b)
+    assert result == expected, (name, result)
+    status, reasons = result
+    print(name, status, ",".join(reasons) or "-", "executed=0")</code></pre>
+      </div>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">قارن التقاطعات وأسباب المراجعة</summary>
+        <p class="mt-2 leading-7"><bdi dir="ltr">WW</bdi>: كتابتان لنفس الملف. <bdi dir="ltr">A-W/B-R</bdi> أو <bdi dir="ltr">B-W/A-R</bdi>: أحدهما يكتب مدخل الآخر. الحالات الأربع التي فيها تقاطع تحتاج مراجعة، وقد يكون الملف نفسه سببًا لتعديل الخطة أو تجميع مهمة واحدة بدل تعارض التنفيذ. وجود اسم ملف متطابق في مجلّدين مختلفين لا يكفي لإثبات تقاطع.</p>
+        <p class="mt-2 leading-7"><bdi dir="ltr">SCOPE_UNKNOWN</bdi>: لم تُعرف قائمة القراءة أو الكتابة؛ لا تتعامل معها كقائمة فارغة. <bdi dir="ltr">NO_DECLARED_OVERLAP</bdi> تعني فقط عدم وجود تقاطع بين المسارات المعلنة. سجّل سبب القرار. جرّب تجاهل أحد اتجاهي كتابة/قراءة أو تجاهل النطاق المجهول؛ يفشل فحص الحالة المقابلة.</p>
+      </details>
+      <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/FRONTEND_TASKS.md</code></bdi> ضع قائمة المدخلات التي تُقرأ والمخرجات التي تتغير ومعرّفات الاعتماديات. راجع مع الفريق/المستخدم المسارات الفعلية والملفات المولّدة والموارد المشتركة، وحدد من يعتمد العقد وأي نسخة. الفحص المحلي لا يحل روابط الملفات أو اختلاف حساسية الأحرف أو تعارض عمليات البناء أو الفروع؛ كل نتيجة <bdi dir="ltr">executed=0</bdi> ولا تمنح إذنًا بالتنفيذ المتوازي أو قبول الكود.</p>
+      <p class="mt-2"><a href="#frontend-task-dependency-proof" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع لترتيب اعتماديات المهام</a> · <a href="#frontend-task-readiness-example" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع جاهزية المدخلات واعتماد نسختها</a></p>
+      <!-- reader-example-return:frontend-parallel-scope-proof -->
+    </section>
+
+    <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="frontend-change-impact-proof">
+      <h4 id="frontend-change-impact-proof" class="text-lg font-black">مختبر أثر التغيير: عدّلنا العقد، مين لازم يرجع للمراجعة؟</h4>
+      <p class="mt-2 leading-7">بعد اعتماد خطة مهام، قد يتغير مدخل مثل عقد البيانات أو توكن تصميم. مش كفاية تعيد فحص المهمة التي تعدلت وحدها إذا مهام ثانية تعتمد على مخرجها. وبالمقابل، ما بنقرر إعادة بناء كل المشروع لمجرد تغيير ملف. نريد قائمة مراجعة من الاعتماديات المعلنة، ثم نحدد الفحوص الفعلية المطلوبة.</p>
+      <div class="my-3 grid gap-2 sm:grid-cols-2">
+        <div class="rounded-xl border border-[var(--border-color)] p-3"><strong>سلسلة العقد</strong><pre dir="ltr" class="text-left whitespace-pre-wrap">A → B → C → D</pre><p class="mt-1 text-sm leading-7">A عقد، B بطاقة، C كتالوج، D مراجعة التكامل. تغيير A يؤثر مباشرة على B، وبشكل متعدٍ على C وD.</p></div>
+        <div class="rounded-xl border border-[var(--border-color)] p-3"><strong>سلسلة التصميم</strong><pre dir="ltr" class="text-left whitespace-pre-wrap">E → F → D
+G (independent)</pre><p class="mt-1 text-sm leading-7">E توكن، F شارة، D المراجعة نفسها. G دليل مستقل في الخريطة المعطاة. السهم من المخرج إلى مستهلكه.</p></div>
+      </div>
+      <p class="leading-7">هذه سبع مهام مستقلة عن أرقام BorrowHub المعتمدة. القاموس يسجّل المدخلات التي تعتمد عليها كل مهمة، والكود يبدأ من معرّف المخرج الذي تغيّر ويجمع المستهلكين المباشرين ثم يتابع اعتمادياتهم. <bdi dir="ltr">None</bdi> تعني أن قائمة الاعتماديات غير متاحة، وليس عدم وجودها؛ لا تعلن أن بقية المهام خارج الأثر إذا لم تعرف الخريطة.</p>
+      <p class="mt-3 leading-7">انسخ إلى <bdi dir="ltr"><code>frontend_change_impact_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python frontend_change_impact_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). توقّع النتائج الثماني. المصدر اصطناعي في الذاكرة؛ لا يقرأ Git أو كود المشروع، ولا ينفّذ المهام أو الاختبارات أو يعدل حالة الاعتماد.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">Python · frontend_change_impact_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر أثر تغيير المهام">نسخ الكود</button></div>
+        <pre class="code-content"><code># Declared output dependencies in an independent synthetic plan.
+DEPS = {
+    "A": set(),            # data contract
+    "B": {"A"},            # card
+    "C": {"B"},            # catalog
+    "D": {"C", "F"},       # integration review
+    "E": set(),            # design token
+    "F": {"E"},            # badge
+    "G": set(),            # independent guide
+}
+
+
+def report(state, direct=(), indirect=(), outside=(), issues=()):
+    return (state, *(tuple(sorted(group))
+                     for group in (direct, indirect, outside, issues)))
+
+
+def impact(deps, changed):
+    known = set(deps)
+    if changed - known:
+        return report("UNKNOWN_CHANGE", issues=changed - known)
+    unknown = {task for task, inputs in deps.items() if inputs is None}
+    if unknown:
+        return report("MAP_UNKNOWN", issues=unknown)
+    missing = {source for inputs in deps.values()
+               for source in (inputs or set())} - known
+    if missing:
+        return report("UNKNOWN_DEPENDENCY", issues=missing)
+
+    direct = {task for task, inputs in deps.items()
+              if task not in changed and (inputs or set()) &amp; changed}
+    affected = set(direct)
+    while True:
+        added = {task for task, inputs in deps.items()
+                 if task not in changed | affected
+                 and (inputs or set()) &amp; (changed | affected)}
+        if not added:
+            break
+        affected.update(added)
+    return report("REVIEW_PLAN", direct, affected - direct,
+                  known - changed - affected)
+
+
+cases = [
+    ("contract", DEPS, {"A"}, report("REVIEW_PLAN", {"B"}, {"C", "D"}, {"E", "F", "G"})),
+    ("token", DEPS, {"E"}, report("REVIEW_PLAN", {"F"}, {"D"}, {"A", "B", "C", "G"})),
+    ("both", DEPS, {"A", "E"}, report("REVIEW_PLAN", {"B", "F"}, {"C", "D"}, {"G"})),
+    ("catalog", DEPS, {"C"}, report("REVIEW_PLAN", {"D"}, (), {"A", "B", "E", "F", "G"})),
+    ("leaf", DEPS, {"D"}, report("REVIEW_PLAN", (), (), {"A", "B", "C", "E", "F", "G"})),
+    ("unknown-change", DEPS, {"Z"}, report("UNKNOWN_CHANGE", issues={"Z"})),
+    ("unknown-map", {**DEPS, "F": None}, {"A"}, report("MAP_UNKNOWN", issues={"F"})),
+    ("unknown-dependency", {**DEPS, "D": {"C", "X"}}, {"A"},
+     report("UNKNOWN_DEPENDENCY", issues={"X"})),
+]
+for name, deps, changed, expected in cases:
+    result = impact(deps, changed)
+    assert result == expected, (name, result, expected)
+    state, direct, indirect, outside, issues = result
+    print(name, state, "direct=" + (",".join(direct) or "-"),
+          "indirect=" + (",".join(indirect) or "-"),
+          "outside=" + (",".join(outside) or "-"),
+          "issues=" + (",".join(issues) or "-"), "tests-not-run")</code></pre>
+      </div>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">قارن أثر التغيير المباشر والمتعدي</summary>
+        <ul class="space-y-2 text-sm leading-7">
+          <li><bdi dir="ltr">contract</bdi>: مباشرة B، ثم C وD. <bdi dir="ltr">token</bdi>: مباشرة F ثم D؛ لا نخلط السلسلتين.</li>
+          <li><bdi dir="ltr">both</bdi>: عند تغيير A وE معًا، B وF مباشرة، وC وD بشكل متعدٍ؛ D تظهر مرة واحدة حتى لو يوجد أكثر من طريق للوصول إليها.</li>
+          <li><bdi dir="ltr">catalog</bdi>: مراجعة D فقط من المستهلكين. <bdi dir="ltr">leaf</bdi>: لا مستهلك معلن لـ D؛ ما زال تغيير D نفسه يحتاج مراجعة. المهام المتغيرة ليست ضمن عدّاد المستهلكين.</li>
+          <li>تغيير غير معروف، أو قائمة اعتماديات غير معروفة، أو مرجع لمهمة غير مدرجة: أوقف إعداد قائمة الأثر وراجع الخريطة. لا تحولها إلى قائمة ضمنية فارغة.</li>
+          <li><bdi dir="ltr">outside</bdi> تعني فقط عدم الوصول إليها عبر المسارات المعلنة من التغييرات المحددة. لا تعني أن الاختبارات نجحت أو أن هذه المهام آمنة دون مراجعة النطاق الحقيقي.</li>
+        </ul>
+        <p class="mt-2 leading-7">جرّب إيقاف المتابعة عند المجموعة المباشرة؛ تخسر C وD في حالة تغيير A. وجرّب اعتبار نطاق الاعتماد المجهول فارغًا؛ يفشل الفحص المعدّ لهذه الحالة. أعد الشفرة الأصلية.</p>
+      </details>
+      <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/FRONTEND_TASKS.md</code></bdi> اربط كل تغيير بنسخة المدخل، احتفظ بدليل المراجعة السابق منفصلًا، وحدد المهام والفحوص التي يلزم إعادة النظر فيها. لا تمسح قبولًا أو تعيد تشغيل مهام تلقائيًا لمجرد ظهورها في القائمة؛ تحقّق من التأثير الفعلي. كل سطر هنا <bdi dir="ltr">tests-not-run</bdi>، وتظل معرفة ترتيب التنفيذ مسألة منفصلة.</p>
+      <p class="mt-2"><a href="#frontend-task-dependency-proof" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع لفحص ترتيب الاعتماديات</a></p>
+      <!-- reader-example-return:frontend-change-impact-proof -->
+    </section>
 
     <!-- Visual Diagram: Frontend Planning Flow -->
     <div class="diagram-box my-6">
@@ -485,22 +809,229 @@ npx ui-ux-pro-max-cli init --ai antigravity</code></pre>
           </tr>
           <tr>
             <td><strong>3. إمكانية الوصول وتباين الألوان (WCAG AA)</strong></td>
-            <td>نسبة تباين النص مع الخلفية لا تقل عن <strong>4.5:1</strong> للنصوص العادية، و<strong>3:1</strong> للعناوين الكبيرة.</td>
+            <td>نسبة تباين النص مع الخلفية لا تقل عن <strong>4.5:1</strong> للنصوص العادية، و<strong>3:1</strong> للنص الكبير (18pt عادي أو 14pt عريض على الأقل، لا مجرد كونه عنوانًا).</td>
             <td>تمكين ضعاف البصر والقراءة في ظروف الإضاءة القوية ومطابقة معايير الويب العالمية.</td>
           </tr>
           <tr>
             <td><strong>4. أهداف اللمس على الهواتف (Touch Targets)</strong></td>
-            <td>حجم منطقة النقر لا يقل عن <strong>44×44 بكسل</strong> (أو <code>min-h-[44px] min-w-[44px]</code> في Tailwind).</td>
+            <td>هدف المشروع التدريبي: مساحة النقر لا تقل عن <strong>44×44 بكسل</strong> (مثل <code>min-h-[44px] min-w-[44px]</code> في Tailwind). هذا الفحص وحده لا يثبت امتثال WCAG AA.</td>
             <td>منع أخطاء النقر المزعجة عند تصفح التطبيق من الهواتف الذكية والشاشات اللمسية.</td>
           </tr>
           <tr>
             <td><strong>5. مرونة التجاوب وانعدام التمرير الأفقي (Responsive)</strong></td>
-            <td>فحص الواجهة عند 390px، و768px، و1024px، و1440px مع صفر تمرير أفقي (Zero Horizontal Overflow).</td>
+            <td>فحص الواجهة عند 320px، و390px، و768px، و1024px، و1440px دون تمرير أفقي للصفحة. إذا كان الجدول يحتاج تمريرًا محليًا، تحقق من إتاحته باللوحة واللمس.</td>
             <td>عرض مرتب على كافة الأجهزة المحمولة والشاشات الكبيرة دون خروج أي عنصر خارج الشاشة.</td>
           </tr>
         </tbody>
       </table>
     </div>
+
+    <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="ux-contrast-rounding-proof">
+      <h4 id="ux-contrast-rounding-proof" class="text-lg font-black">تجربة: النتيجتان 4.5 في التقرير، هل نجح الاثنان؟</h4>
+      <p class="mt-2 leading-7">مراجع الواجهة اختبر وصف بطاقة BorrowHub كنص عادي 16px. هذه أربع عينات تدريبية ثابتة وغير شفافة (sRGB)، لا ألوان مقترحة لهوية المشروع. قارن العينتين A وB في الوضع الفاتح، ثم شوف ماذا يحصل عند نقل لون B إلى الخلفية الداكنة C. العينة D تستخدم توكنًا آخر للداكن. كل مربع مجرد عينة مرئية زخرفية؛ المعلومات المهمة مكتوبة تحته.</p>
+      <dl class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+          <dt class="font-bold"><bdi dir="ltr">A</bdi> · فاتح قبل التصحيح</dt>
+          <dd class="mt-2 leading-7"><span data-ux-contrast-sample="A" style="display:block;color:#777777;background-color:#FFFFFF;font-size:16px;font-weight:400;padding:12px;border:1px solid #64748b;border-radius:6px" aria-hidden="true">Aa · وصف</span><span class="block mt-2">النص <bdi dir="ltr">#777777</bdi> · الخلفية <bdi dir="ltr">#FFFFFF</bdi></span></dd>
+        </div>
+        <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+          <dt class="font-bold"><bdi dir="ltr">B</bdi> · فاتح بعد تعديل النص</dt>
+          <dd class="mt-2 leading-7"><span data-ux-contrast-sample="B" style="display:block;color:#767676;background-color:#FFFFFF;font-size:16px;font-weight:400;padding:12px;border:1px solid #64748b;border-radius:6px" aria-hidden="true">Aa · وصف</span><span class="block mt-2">النص <bdi dir="ltr">#767676</bdi> · الخلفية <bdi dir="ltr">#FFFFFF</bdi></span></dd>
+        </div>
+        <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+          <dt class="font-bold"><bdi dir="ltr">C</bdi> · نقل نفس اللون للداكن</dt>
+          <dd class="mt-2 leading-7"><span data-ux-contrast-sample="C" style="display:block;color:#767676;background-color:#0F172A;font-size:16px;font-weight:400;padding:12px;border:1px solid #64748b;border-radius:6px" aria-hidden="true">Aa · وصف</span><span class="block mt-2">النص <bdi dir="ltr">#767676</bdi> · الخلفية <bdi dir="ltr">#0F172A</bdi></span></dd>
+        </div>
+        <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+          <dt class="font-bold"><bdi dir="ltr">D</bdi> · داكن بتوكن مختلف</dt>
+          <dd class="mt-2 leading-7"><span data-ux-contrast-sample="D" style="display:block;color:#CBD5E1;background-color:#0F172A;font-size:16px;font-weight:400;padding:12px;border:1px solid #64748b;border-radius:6px" aria-hidden="true">Aa · وصف</span><span class="block mt-2">النص <bdi dir="ltr">#CBD5E1</bdi> · الخلفية <bdi dir="ltr">#0F172A</bdi></span></dd>
+        </div>
+      </dl>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف القياس والحكم الصحيح</summary>
+        <ul class="list-disc ps-6 space-y-2 leading-7">
+          <li><bdi dir="ltr">A: 4.4781:1</bdi> · تحت الحد (FAIL)، رغم أن العرض بمنزلة واحدة يظهر <bdi dir="ltr">4.5</bdi>.</li>
+          <li><bdi dir="ltr">B: 4.5422:1</bdi> · يحقق حد النص العادي (PASS)، وهو يظهر أيضًا <bdi dir="ltr">4.5</bdi> بعد التقريب.</li>
+          <li><bdi dir="ltr">C: 3.9304:1</bdi> · تحت الحد في الوضع الداكن رغم أن لون النص نفسه حقق الحد مع الأبيض.</li>
+          <li><bdi dir="ltr">D: 12.0243:1</bdi> · يحقق حد هذا الزوج الداكن.</li>
+        </ul>
+        <p class="mt-2 leading-7">لا تقرّب قبل اتخاذ القرار؛ قارن النسبة غير المقرّبة مع 4.5. لا تعمّم نجاح الوضع الفاتح على الداكن. تقارن النتائج هنا حد النص العادي فقط، لا وصولية الصفحة كلها أو توصية مهارة UI/UX.</p>
+      </details>
+      <p class="mt-3 leading-7">إذا حابب تعيد الحساب: انسخ المثال إلى ملف جديد <code dir="ltr">contrast-check.mjs</code> وشغّل <code dir="ltr">node contrast-check.mjs</code>. يستخدم أربع قيم ثابتة كما في العينات، ولا يحتاج حزمًا أو إنترنت أو تشغيل أداة UI/UX. لا يستخدمه مع صور أو خلفيات متدرجة أو شفافية دون معرفة الخلفية الفعلية.</p>
+      <div class="code-container my-4" dir="ltr">
+        <div class="code-header"><span class="code-lang">contrast-check.mjs</span><button type="button" class="copy-btn" aria-label="نسخ كود حساب التباين">نسخ الكود</button></div>
+        <pre class="code-content"><code>// contrast-check.mjs — opaque, fixed sRGB values only
+function luminance(hex) {
+  const [r, g, b] = hex.match(/../g).map(part =&gt; {
+    const c = parseInt(part, 16) / 255;
+    return c &lt;= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+const cases = [
+  ['A', '777777', 'FFFFFF'],
+  ['B', '767676', 'FFFFFF'],
+  ['C', '767676', '0F172A'],
+  ['D', 'CBD5E1', '0F172A'],
+];
+for (const [id, fg, bg] of cases) {
+  const a = luminance(fg), b = luminance(bg);
+  const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  const verdict = ratio &gt;= 4.5 ? 'PASS' : 'FAIL';
+  console.log(id, ratio.toFixed(1), ratio.toFixed(4), verdict);
+}</code></pre>
+      </div>
+      <p class="mt-2 text-sm leading-7">على مشروعك: اكتب عنصر الشاشة، الوضع، قيم النص والخلفية المطبقة فعليًا من أدوات المتصفح، النسبة غير المقرّبة والحكم، ثم إعادة القياس بعد مراجعة التوكن المعتمد. إذا ما فحصت الوضع الداكن اكتب «لم يُشغّل» بدل PASS. <a href="https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html" class="underline" target="_blank" rel="noopener noreferrer">مرجع W3C الرسمي لمعيار التباين 1.4.3 (يتطلب اتصالًا)</a>. <a href="/learn/design-md-spec#design-md-contrast-state" class="underline">راجع فحص التباين عند مرور المؤشر أيضًا.</a></p>
+      <!-- reader-example-return:ux-contrast-rounding-proof -->
+    </section>
+
+    <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="ux-focus-obscured-proof">
+      <h4 id="ux-focus-obscured-proof" class="text-lg font-black">مختبر المراجعة: الرابط عليه تركيز، بس وينه على الشاشة؟</h4>
+      <p class="mt-2 leading-7">اقتراح الأداة قال إن كل رابط يملك <bdi dir="ltr"><code>:focus-visible</code></bdi>، لكن بعد انتقال داخلي قد يكون الرابط نفسه وراء رأس ثابت. وجود التركيز في DOM أو مساحة هدف 44 بكسل لا يكفي لرؤية موضعه. هاي صفحة تدريبية مستقلة تقارن رابطين لهما نفس مؤشر التركيز.</p>
+      <div class="mt-3 grid gap-2 sm:grid-cols-2">
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>أ. انتقال بلا هامش</strong><p class="mt-1 text-sm leading-7">الرأس ثابت أعلى الصفحة. ينتقل التركيز إلى رابط A ويُحاذى بأعلى نافذة العرض؛ قد يغطيه الرأس.</p></div>
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>ب. مجال للرأس</strong><p class="mt-1 text-sm leading-7">الهامش <bdi dir="ltr"><code>scroll-margin-block-start</code></bdi> يتبع ارتفاع الرأس، ويترك مسافة للعنصر ومؤشره عند الانتقال الداخلي.</p></div>
+      </div>
+      <p class="mt-2 leading-7">انسخ الكود باسم <bdi dir="ltr"><code>ux_focus_obscured_lab.html</code></bdi> وافتحه محليًا دون JavaScript. انتقل بالكيبورد إلى رابط الرأس A واضغط Enter، ثم قارن مع B. جرّب عرض 320 و1280: ارتفاع الرأس التدريبي يتغير من 96 إلى 64 بكسل. افحص العنصر المركّز وموضعه الفعلي مقابل نهاية الرأس، مش لون الإطار وحده.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">HTML + CSS · ux_focus_obscured_lab.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر ظهور التركيز">نسخ الكود</button></div>
+        <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="ar" dir="rtl"&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+&lt;title&gt;مختبر ظهور التركيز بعد الانتقال&lt;/title&gt;
+&lt;style&gt;
+  :root { --bar-height: 64px; }
+  @media (max-width: 400px) {
+    :root { --bar-height: 96px; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: #142136; background: #fff; }
+  header {
+    position: fixed; inset-block-start: 0; inset-inline: 0; z-index: 10;
+    block-size: var(--bar-height); padding: 8px;
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    background: #182740; color: #fff;
+  }
+  header a { color: #fff; padding: 6px; }
+  main { padding: calc(var(--bar-height) + 12px) 12px 12px; }
+  a { display: inline-flex; min-block-size: 44px; align-items: center; }
+  .target {
+    display: flex; inline-size: min(240px, 100%); min-block-size: 44px;
+    padding: 6px; border: 1px solid #274e89; border-radius: 6px;
+    background: #e8f0ff; color: #173a78;
+  }
+  :focus-visible { outline: 3px solid #b54700; outline-offset: 2px; }
+  header a:focus-visible { outline-color: #fff; }
+  .spacer { min-block-size: 70vh; }
+  #clear { scroll-margin-block-start: calc(var(--bar-height) + 12px); }
+&lt;/style&gt;
+&lt;header id="bar"&gt;
+  &lt;a id="jump-covered" href="#covered"&gt;انتقل إلى A&lt;/a&gt;
+  &lt;a id="jump-clear" href="#clear"&gt;انتقل إلى B&lt;/a&gt;
+&lt;/header&gt;
+&lt;main&gt;
+  &lt;h1&gt;هل يظهر الرابط الذي عليه التركيز؟&lt;/h1&gt;
+  &lt;p&gt;مثال محلي: استخدم Tab ثم Enter من الرأس. A معطوب عمدًا، B يترك مجالًا للرأس. يمكن التمرير يدويًا للعودة إلى موضع التركيز.&lt;/p&gt;
+  &lt;div class="spacer" aria-hidden="true"&gt;&lt;/div&gt;
+  &lt;a id="covered" class="target" href="#done"&gt;افتح دليل A&lt;/a&gt;
+  &lt;p&gt;A: بلا هامش تمرير للهدف.&lt;/p&gt;
+  &lt;div class="spacer" aria-hidden="true"&gt;&lt;/div&gt;
+  &lt;a id="clear" class="target" href="#done"&gt;افتح دليل B&lt;/a&gt;
+  &lt;p&gt;B: الهامش يتبع ارتفاع الرأس.&lt;/p&gt;
+  &lt;div class="spacer" aria-hidden="true"&gt;&lt;/div&gt;
+  &lt;p id="done" tabindex="-1"&gt;نهاية المثال المحلي، لا يحدث إرسال أو حفظ.&lt;/p&gt;
+&lt;/main&gt;
+&lt;/html&gt;</code></pre>
+      </div>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">قارن موضع التركيز وحدود القياس</summary>
+        <p class="mt-2 leading-7">توقّع أن يبقى تركيز A على الرابط لكنه يقع خلف الرأس، بينما B يبقى ظاهرًا تحته. قارن <bdi dir="ltr"><code>document.activeElement</code></bdi> وحدود العنصر والرأس من أدوات المتصفح؛ يمكن فحص ما يغطي نقاط العنصر عبر <bdi dir="ltr"><code>elementFromPoint</code></bdi>. اختبر أيضًا ما يراه المستخدم بصريًا، لأن فحص نقطة واحدة لا يثبت رؤية العنصر كله.</p>
+        <p class="mt-2 leading-7">جرّب إزالة هامش B ثم أعده. لو ثبّت الهامش على 72px، قد يكفي للرأس 64px لكنه يغطّي جزءًا من العنصر عند 96px. هذا فحص عدم التداخل بالكامل كهدف تصميم للعينة، لا حكم تلقائي على معيار WCAG لمجرد تغطية جزء من العنصر.</p>
+      </details>
+      <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/UI_UX_PRO_MAX_AUDIT.md</code></bdi> سجّل رابط الانتقال والخطوات بالكيبورد والعرض وارتفاع الرأس وحدود العنصر، وحدّد إن كان مغطّى كليًا أو جزئيًا أو ظاهرًا. معيار <a href="https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html" class="inline-flex min-h-[44px] items-center font-bold underline">WCAG 2.2 · 2.4.11</a> يعالج عدم إخفاء العنصر المركّز بالكامل بسبب محتوى الصفحة ضمن نطاقه. راجع طرق المعالجة وإمكانية كشفه، وافصل فحص الانتقال الداخلي عن باقي ترتيب Tab وShift+Tab ومناطق التمرير. التجربة ليست اختبار قارئ شاشة أو امتثالًا كاملًا أو تشغيلًا لمهارة UI/UX أو مشروع فعلي.</p>
+      <p class="mt-2"><a href="#ux-contrast-rounding-proof" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع لفحص تباين الألوان الفعلي</a> · <a href="/learn/tailwind-css-responsive#tailwind-focus-order-proof" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع ترتيب التركيز بالكيبورد</a></p>
+      <!-- reader-example-return:ux-focus-obscured-proof -->
+    </section>
+
+    <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="ux-label-in-name-proof">
+      <h4 id="ux-label-in-name-proof" class="text-lg font-black">مختبر المراجعة: النص المكتوب على الرابط، هل هو داخل اسم الوصول؟</h4>
+      <p class="mt-2 leading-7">لما المستخدم يشوف «تفاصيل المعدة» على زر أو رابط لكنه يحمل اسم وصول مختلفًا بالكامل، قد يصعب استهدافه بعبارة يقرأها على الشاشة. في <a href="https://www.w3.org/WAI/WCAG22/Understanding/label-in-name.html" class="underline font-bold">WCAG 2.2، معيار 2.5.3 Label in Name</a> من المستوى A، يجب أن يتضمن الاسم المحسوب النص المرئي عندما يكون للمكوّن تسمية نصية. وضع النص المرئي في بداية الاسم ممارسة موصى بها. وجود اسم فريد وحده لا يثبت المطابقة مع النص الظاهر.</p>
+      <div class="my-3 grid gap-2 sm:grid-cols-2">
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>الاسم يختلف</strong><p class="mt-1 text-sm leading-7">المستخدم يقرأ «تفاصيل المعدة»، بينما اسم الوصول «اقرأ الكاميرا». اسم موجود لكنه لا يتضمن التسمية.</p></div>
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>الاسم يحمل النص والسياق</strong><p class="mt-1 text-sm leading-7">«تفاصيل المعدة CAM-01» يحتفظ بالتسمية المرئية ويضيف سياق الهوية. الوصف الإضافي له وظيفة أخرى غير الاسم.</p></div>
+      </div>
+      <p class="leading-7">انسخ إلى <bdi dir="ltr"><code>ux_label_in_name_lab.html</code></bdi> وافتح الملف محليًا دون JavaScript. الروابط الخمسة تقرأ نفس المرجع التدريبي فقط. افحص النص الظاهر واسم الوصول والوصف المحسوب في أدوات الوصول للمتصفح، وجرّب Tab وEnter. لا تكتفِ بفحص وجود aria-label في المصدر؛ قد تؤثر <bdi dir="ltr">aria-labelledby</bdi> على الاسم المحسوب بدلها.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">HTML + CSS · ux_label_in_name_lab.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر التسمية المرئية واسم الوصول">نسخ الكود</button></div>
+        <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="ar" dir="rtl"&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+&lt;title&gt;التسمية المرئية واسم الوصول&lt;/title&gt;
+&lt;style&gt;
+  * { box-sizing: border-box; }
+  body { margin: 12px; font: 16px/1.5 system-ui, sans-serif;
+    color: #172033; background: #f8fafc; }
+  main { max-inline-size: 560px; margin-inline: auto; }
+  section { border: 1px solid #64748b; background: white;
+    padding: 12px; margin-block: 12px; border-radius: 8px; }
+  h2, p { margin: 0 0 8px; }
+  a { display: inline-flex; min-block-size: 44px; min-inline-size: 44px;
+    align-items: center; justify-content: center; padding: 6px 12px;
+    color: #1d4ed8; border: 1px solid currentColor; }
+  :focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+&lt;/style&gt;
+&lt;main&gt;
+  &lt;h1&gt;أسماء روابط تدريبية&lt;/h1&gt;
+  &lt;section&gt;
+    &lt;h2&gt;A: اسم مختلف عن النص&lt;/h2&gt;
+    &lt;a id="bad" href="#reference" aria-label="اقرأ الكاميرا"&gt;تفاصيل المعدة&lt;/a&gt;
+  &lt;/section&gt;
+  &lt;section&gt;
+    &lt;h2&gt;B: الاسم يبدأ بالنص&lt;/h2&gt;
+    &lt;a id="good" href="#reference" aria-label="تفاصيل المعدة CAM-01"&gt;تفاصيل المعدة&lt;/a&gt;
+  &lt;/section&gt;
+  &lt;section&gt;
+    &lt;h2&gt;C: ترتيب مراجع الاسم&lt;/h2&gt;
+    &lt;p id="context" dir="ltr"&gt;CAM-02&lt;/p&gt;
+    &lt;a id="ordered" href="#reference" aria-labelledby="context visible-label"
+      aria-label="تفاصيل المعدة"&gt;&lt;span id="visible-label"&gt;تفاصيل المعدة&lt;/span&gt;&lt;/a&gt;
+  &lt;/section&gt;
+  &lt;section&gt;
+    &lt;h2&gt;D: وصف إضافي&lt;/h2&gt;
+    &lt;a id="described" href="#reference" aria-describedby="detail"&gt;تفاصيل المعدة&lt;/a&gt;
+    &lt;p id="detail"&gt;معرف المعدة &lt;bdi&gt;CAM-03&lt;/bdi&gt;&lt;/p&gt;
+  &lt;/section&gt;
+  &lt;section&gt;
+    &lt;h2&gt;E: أيقونة بلا تسمية نصية&lt;/h2&gt;
+    &lt;a id="icon" href="#reference" aria-label="تفاصيل المعدة CAM-04"&gt;
+      &lt;svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"&gt;
+        &lt;circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/&gt;
+        &lt;path d="M12 10v7M12 6v2" stroke="currentColor" stroke-width="2"/&gt;
+      &lt;/svg&gt;
+    &lt;/a&gt;
+  &lt;/section&gt;
+  &lt;h2 id="reference" tabindex="-1"&gt;مرجع تدريبي&lt;/h2&gt;
+  &lt;p&gt;كل رابط يقرأ نفس المثال، لا يوجد حفظ أو طلب API.&lt;/p&gt;
+&lt;/main&gt;
+&lt;/html&gt;</code></pre>
+      </div>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">قارن الاسم والوصف في الحالات الخمس</summary>
+        <ul class="space-y-2 text-sm leading-7">
+          <li>A: الاسم «اقرأ الكاميرا»، لا يحتوي النص «تفاصيل المعدة». مشكلة في هذا الشرط رغم أن الرابط يعمل بالكيبورد.</li>
+          <li>B: الاسم «تفاصيل المعدة CAM-01» يبدأ بالنص المرئي. يحقق علاقة التسمية بالاسم في هذا المثال فقط.</li>
+          <li>C: الاسم «CAM-02 تفاصيل المعدة» حسب ترتيب مراجع aria-labelledby؛ يتضمن النص المرئي، لكن وضعه أولًا أفضل عادة. وجود aria-label آخر لا يجمع النصين معًا.</li>
+          <li>D: الاسم «تفاصيل المعدة»، والوصف «معرف المعدة CAM-03». الوصف لا يضاف تلقائيًا إلى الاسم؛ إذا عندك أزرار متكررة وتحتاج تمييزها بالأسماء، افحص ذلك كمطلب مستقل.</li>
+          <li>E: لا توجد تسمية نصية مرئية على الأيقونة، لذلك معيار Label in Name لا ينطبق عليها بنفس الحالة؛ لكن لا تزال بحاجة لاسم وصول مفهوم وفحص بقية المتطلبات.</li>
+        </ul>
+        <p class="mt-2 leading-7">جرّب تبديل ترتيب معرّفات aria-labelledby في C، وحذف aria-describedby من D أو تغيير aria-label في B إلى اسم آخر؛ راجع الاسم والوصف المحسوبين بعد كل تعديل. أعد النسخة الأصلية قبل المقارنة.</p>
+      </details>
+      <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/UI_UX_PRO_MAX_AUDIT.md</code></bdi> سجّل المرجع والعنصر والنص الظاهر والاسم والوصف المحسوبين، ثم الحكم على العلاقة فقط. إذا لم تختبر التعرف الصوتي أو قارئ الشاشة فلا تدّعِ تشغيلهما؛ هذه معاينة شجرة وصول في متصفح محلي مع تنقل لوحة المفاتيح، ليست شهادة امتثال WCAG أو فحصًا كاملًا لمنتجك.</p>
+      <p class="mt-2"><a href="#ux-focus-obscured-proof" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع ظهور مؤشر التركيز أيضًا</a></p>
+      <!-- reader-example-return:ux-label-in-name-proof -->
+    </section>
 
     <!-- Visual Diagram: UI/UX Pro Max Protocol Flow -->
     <div class="diagram-box my-6">
@@ -588,8 +1119,8 @@ Do not replace approved identity or modify files yet.</code></pre>
           <tr>
             <td>تباين نص الوصف</td>
             <td><span class="text-amber-500 font-bold">FIXED</span></td>
-            <td>استخدام <code>text-slate-400</code> على خلفية بيضاء يعطي تباين 3.2:1</td>
-            <td>تصحيح الكلاس إلى <code>text-slate-600 dark:text-slate-300</code> (تباين 5.1:1)</td>
+            <td>نص فاتح على خلفية بيضاء؛ يلزم تحديد زوج ألوان sRGB المطبق وقياسه.</td>
+            <td>اقتراح توكن نص أغمق في الوضع الفاتح وآخر مناسب للداكن، ثم قياس كل زوج فعليًا؛ لا تعتمد رقمًا من اسم الكلاس.</td>
           </tr>
           <tr>
             <td>مؤشر التركيز للوحة المفاتيح</td>
@@ -720,7 +1251,7 @@ specify init --here --integration agy
             <td><code>/speckit-specify</code></td>
             <td>تخصيص الميزة</td>
             <td>تحديد أهداف وسلوكيات وحالات ميزة واحدة فقط، مع عزل أي عمل خارج النطاق</td>
-            <td><code>specs/001-equipment/spec.md</code></td>
+            <td><code>specs/001-equipment-browsing/spec.md</code></td>
           </tr>
           <tr>
             <td><code>/speckit-clarify</code></td>
@@ -732,13 +1263,13 @@ specify init --here --integration agy
             <td><code>/speckit-plan</code></td>
             <td>التخطيط الفني للميزة</td>
             <td>تخطيط المسارات، وهياكل المكونات، وعقود البيانات التمثيلية للميزة</td>
-            <td><code>specs/001-equipment/plan.md</code></td>
+            <td><code>specs/001-equipment-browsing/plan.md</code></td>
           </tr>
           <tr>
             <td><code>/speckit-tasks</code></td>
             <td>تفكيك المهام</td>
             <td>تقسيم الميزة إلى مهام ذرية صغيرة مرتبة حسب الاعتماديات ومعايير القبول</td>
-            <td><code>specs/001-equipment/tasks.md</code></td>
+            <td><code>specs/001-equipment-browsing/tasks.md</code></td>
           </tr>
           <tr>
             <td><code>/speckit-analyze</code></td>
@@ -774,6 +1305,214 @@ specify init --here --integration agy
         <p class="text-sm leading-7">جرّب حالة فشل التحميل، شغّل الزر بالكيبورد، وتحقق أن الواجهة تحاول التحميل مرة ثانية. تقرير الاتساق لا يُغني عن اختبار السلوك. وإذا استخدمت بيانات تمثيلية، سجّل أن الفحص واجهة فقط.</p>
       </details>
       <p class="mt-3 text-xs leading-6"><a href="https://github.github.io/spec-kit/reference/agentic-sdd.html" class="underline">مرجع مراحل Spec Kit الرسمي</a> · <a href="https://github.github.com/spec-kit/integrations/agy.html" class="underline">طريقة الاستدعاء مع Antigravity</a>. الشرطة في الأوامر المعروضة تناسب تركيب Antigravity الموثق؛ تحقق من الصيغة المدعومة في وكيلك.</p>
+    </section>
+
+    <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="spec-change-impact-example">
+      <h4 id="spec-change-impact-example" class="text-lg font-black">مثال: تغيّر شرط بعد اعتماد الخطة، هل نكمل المهام القديمة؟</h4>
+      <p class="mt-2 leading-7">في سيناريو تدريبي مستقل، نخطط لبحث كتالوج BorrowHub على <code dir="ltr">/equipment</code>. الشرط التالي افتراضي لطريقة مسح فلتر التصنيف، وليس قرارًا جديدًا في PRD الحقيقي. افترض أن وثائق الميزة كانت متسقة في النسخة V1، والآن اقترح المراجع تغييرًا محددًا.</p>
+      <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 leading-7">
+          <h5 class="font-bold">المواصفة V1 · المعتمدة سابقًا</h5>
+          <p>مسح التصنيف يمسح التصنيف وكلمة البحث معًا. معيار القبول التدريبي <bdi dir="ltr">AC-01</bdi> يتوقع عودة كل المعدات.</p>
+        </div>
+        <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 leading-7">
+          <h5 class="font-bold">المقترح V2 · تغيير واحد</h5>
+          <p>مسح التصنيف يمسح التصنيف فقط، ويبقي كلمة البحث المكتوبة. يتغير المتوقع لنفس <bdi dir="ltr">AC-01</bdi> بعد اعتماد التغيير.</p>
+        </div>
+      </div>
+      <p class="mt-3 leading-7">استخدم نفس البيانات التمثيلية في المقارنتين: <bdi dir="ltr">BH-01</bdi> كاميرا في تصنيف التصوير، <bdi dir="ltr">BH-02</bdi> كاميرا في تصنيف التدريب، <bdi dir="ltr">BH-03</bdi> حامل في تصنيف التصوير. ابدأ بكلمة «كاميرا» وتصنيف «التصوير». افترض أن سجل فحص V1 يبين ظهور المعدات الثلاث بعد مسح التصنيف. هل تكفي هذه النتيجة إذا وافق مالك الميزة على V2؟</p>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف أثر التغيير على المواصفة والخطة والاختبار</summary>
+        <ul class="list-disc ps-6 space-y-2 leading-7">
+          <li><strong>قبل الموافقة:</strong> V2 مقترح فقط. لا تغيّر سلوك الميزة ولا تحذف اختبار V1. سجل سؤال القرار وحدد من يعتمد التغيير.</li>
+          <li><strong>بعد موافقة المالك المفترضة:</strong> حدّث <code dir="ltr">spec.md</code> ومعيار <bdi dir="ltr">AC-01</bdi> واربطهما بمرجع القرار؛ إذا بقيت <code dir="ltr">plan.md</code> و<code dir="ltr">tasks.md</code> على V1 فالخطة ليست جاهزة للتنفيذ.</li>
+          <li><strong>راجع الأثر:</strong> حدّث وصف معالج مسح التصنيف في <code dir="ltr">plan.md</code> ومهمة <bdi dir="ltr">T-03</bdi> في <code dir="ltr">tasks.md</code> واختبار قبولها <bdi dir="ltr">TEST-01</bdi>. أعد تحليل الاتساق واعتماد النطاق قبل تنفيذ تلك المهمة. لا تعِد إنشاء كل المهام ولا تغيّر بيانات المشروع بلا سبب.</li>
+          <li><strong>دليل V2 المطلوب:</strong> بعد نفس الخطوات، المتوقع بقاء «كاميرا» وإزالة التصنيف وظهور <bdi dir="ltr">BH-01</bdi> و<bdi dir="ltr">BH-02</bdi> فقط، لا <bdi dir="ltr">BH-03</bdi>. نتيجة V1 تبقى دليلًا تاريخيًا للنسخة السابقة وليست دليل نجاح V2.</li>
+          <li>رابط تفاصيل المعدة لم يتغير في هذا المثال؛ راجع اعتماديته وحدد فحص الرجوع اللازم بدل اعتبار جميع الاختبارات قد نجحت للنسخة الجديدة. في هذا السيناريو <strong>V2 لم يُشغّل بعد</strong>، ولا يوجد ربط خادم أو قاعدة بيانات.</li>
+        </ul>
+      </details>
+      <p class="mt-3 leading-7">جرّب نفس المراجعة على ميزة مشروعك. انسخ السجل الفارغ التالي إلى وثائقها، مثل <code dir="ltr">docs/SPEC_CHANGE_REVIEW.md</code> (اسم مقترح وليس ملفًا يولّده Spec Kit تلقائيًا). لا تملأه بنتائج المثال؛ اكتب الأدلة الحقيقية بعد كل خطوة.</p>
+      <div class="code-container my-4" dir="ltr">
+        <div class="code-header"><span class="code-lang">SPEC_CHANGE_REVIEW.md</span><button class="copy-btn" type="button" aria-label="نسخ سجل مراجعة تغيير المواصفة">نسخ القالب</button></div>
+        <pre class="code-content"><code># Feature change review
+- Feature / change ID:
+- Proposal and reason:
+- Approval status / decision reference:
+- Previous spec revision / new spec revision:
+- Changed acceptance criterion (old / new):
+- Affected plan sections:
+- Affected task IDs / dependencies:
+- Historical evidence / revision:
+- New test input / expected result:
+- Regression checks and unaffected scope:
+- Consistency review / approval:
+- Observed result / tested build:
+- Status: Not Run
+- Remaining questions:</code></pre>
+      </div>
+      <p class="mt-2 text-sm leading-7">النسخة المنشورة من سجل الاختبار هي دليل ما شُغّل على نسخة محددة. لا يعتبر نسخ القالب أو تكرار أمر Analyze إثباتًا لسلوك الواجهة. <a href="/learn/frontend-architecture-planning#frontend-task-readiness-example" class="underline">راجع مثال جاهزية المهام في الموضوع 34</a> ثم <a href="/learn/frontend-incremental-implementation" class="underline">انتقل إلى التنفيذ التدريجي (37)</a>.</p>
+      <!-- reader-example-return:spec-change-impact-example -->
+    </section>
+
+    <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="spec-trace-local-lab">
+      <h4 id="spec-trace-local-lab" class="text-lg font-black">مختبر محلي: تتبّع المعيار من المواصفة إلى دليل الفحص</h4>
+      <p class="mt-2 leading-7">كمّل سيناريو البحث التدريبي السابق بعد اعتماد V2 افتراضيًا. كلا الميزتين <bdi dir="ltr">catalog</bdi> و<bdi dir="ltr">profile</bdi> قد تستخدمان الرقم <bdi dir="ltr">AC-01</bdi>؛ الرقم وحده ما بكفّي. نحتاج هوية الميزة والمعيار ونسخة المواصفة معًا، ثم نسخة البناء عند مراجعة دليل الاختبار.</p>
+      <p class="mt-2 leading-7">انسخ الكود إلى ملف جديد <bdi dir="ltr"><code>spec_trace_lab.py</code></bdi> في مجلد تدريب مستقل، وشغّل <bdi dir="ltr"><code>python spec_trace_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). كل القيم سجلات اصطناعية في الذاكرة؛ هذا نموذج تعليمي صغير وليس محلّل Spec Kit الحقيقي، ولا يقرأ المستودع أو يشغّل أداة أو يختبر كتالوجًا فعليًا.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">Python · spec_trace_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تتبع المواصفة">نسخ</button></div>
+        <pre class="code-content"><code># Synthetic trace records, not actual product tests.
+current = ("catalog", "AC-01", "V2")
+old = ("catalog", "AC-01", "V1")
+other = ("profile", "AC-01", "V2")
+build = "demo-B"
+
+def review(plan, tasks, report):
+    if current not in plan:
+        return ("missing-current-plan", "not-evaluated")
+    if current not in tasks:
+        return ("missing-current-task", "not-evaluated")
+
+    # Matching keys are only a structural trace, not approval.
+    if report is None:
+        result = "not-recorded"
+    elif report["key"] != current:
+        result = "different-criterion-or-revision"
+    elif report["build"] != build:
+        result = "different-build"
+    elif report["observed"] == report["expected"]:
+        result = "recorded-match"
+    else:
+        result = "recorded-mismatch"
+    return ("trace-present", result)
+
+matching = {
+    "key": current, "build": build,
+    "expected": ("BH-01", "BH-02"),
+    "observed": ("BH-01", "BH-02"),
+}
+cases = [
+    ("No plan", [], [current], None,
+     ("missing-current-plan", "not-evaluated")),
+    ("No task", [current], [], None,
+     ("missing-current-task", "not-evaluated")),
+    ("Other feature", [current], [other], None,
+     ("missing-current-task", "not-evaluated")),
+    ("Old task", [current], [old], None,
+     ("missing-current-task", "not-evaluated")),
+    ("No report", [current], [current], None,
+     ("trace-present", "not-recorded")),
+    ("Old report", [current], [current],
+     {**matching, "key": old},
+     ("trace-present", "different-criterion-or-revision")),
+    ("Other build", [current], [current],
+     {**matching, "build": "demo-A"},
+     ("trace-present", "different-build")),
+    ("Mismatch", [current], [current],
+     {**matching, "observed": ("BH-01", "BH-02", "BH-03")},
+     ("trace-present", "recorded-mismatch")),
+    ("Match", [current], [current], matching,
+     ("trace-present", "recorded-match")),
+]
+for name, plan, tasks, report, expected in cases:
+    result = review(plan, tasks, report)
+    assert result == expected
+    print(name, *result, "product-test=not-run")</code></pre>
+      </div>
+      <p class="mt-2 leading-7"><strong>المتوقع:</strong> أربع حالات فيها رابط الخطة أو المهمة الحالية ناقص، وخمس حالات فيها <bdi dir="ltr">trace-present</bdi> لكن سجل الفحص مفقود أو متعلق بمعيار/نسخة أو بناء مختلف أو نتيجة لا تطابق المتوقع أو تطابقه. حتى <bdi dir="ltr">recorded-match</bdi> يصف مقارنة سجل اصطناعي، وليس نجاح كتالوجك. كل سطر ينتهي بـ <bdi dir="ltr">product-test=not-run</bdi>.</p>
+      <p class="mt-2 leading-7">جرّب تغيير <bdi dir="ltr">observed</bdi> في الحالة الأخيرة إلى ثلاث معدات؛ سيفشل التحقق منها لأن المتوقع في قائمة الحالات ما زال «مطابق». لا تغيّر التوقع فقط حتى يمر الاختبار؛ اكتب لماذا اختلفت النتيجة. في مشروعك ارجع إلى <bdi dir="ltr"><code>spec.md</code></bdi> و<bdi dir="ltr"><code>plan.md</code></bdi> و<bdi dir="ltr"><code>tasks.md</code></bdi> وتحقق من معنى المعيار وموافقة المراجع ومصدر المدخلات والمشاهدة على البناء نفسه. وجود روابط متطابقة لا يثبت الاتساق الدلالي أو صحة تنفيذ السلوك.</p>
+      <p class="mt-2 text-sm leading-7"><a href="#spec-change-impact-example" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع لسجل مراجعة تغيير المواصفة الفارغ</a> وسجّل نتيجة فحصك الحقيقي أو «لم يُنفّذ».</p>
+      <!-- reader-example-return:spec-trace-local-lab -->
+    </section>
+
+    <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="spec-acceptance-matrix-proof">
+      <h4 id="spec-acceptance-matrix-proof" class="text-lg font-black">مختبر Spec Kit: سجل الاختبار أخضر، بس هل المتوقع صحيح؟</h4>
+      <p class="mt-2 leading-7">وجود معرّف معيار قبول في الخطة والمهمة والتقرير خطوة أولى؛ أحيانًا للمعيار الواحد عدة حالات أساسية وسالبة. لو كتبنا ثلاث نتائج لنفس الحالة أو عدّلنا المشاهدة والمتوقع معًا، قد يبدو التقرير متسقًا لكنه لا يغطي المعيار الأصلي. في هذا التمرين نفترض مصفوفة معتمدة من ثلاثة سيناريوهات لقراءة قائمة تدريبية، ليست قواعد API أو سياسة إعادة المحاولة في BorrowHub.</p>
+      <div class="my-3 grid gap-2 sm:grid-cols-3">
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong><bdi dir="ltr">initial-ok</bdi></strong><p class="mt-1 text-sm">تحميل أول ناجح: محاولة 1، ready.</p></div>
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong><bdi dir="ltr">retry-ok</bdi></strong><p class="mt-1 text-sm">بعد فشل الأول، محاولة يدوية ثانية ناجحة: 2، ready.</p></div>
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong><bdi dir="ltr">retry-fails</bdi></strong><p class="mt-1 text-sm">المحاولة اليدوية الثانية تفشل: 2، error.</p></div>
+      </div>
+      <p class="leading-7">المصفوفة الأصلية مصدر المتوقع؛ سجل الاختبار لا يملك صلاحية تغييره. نفترض أن هوية الميزة والنسخة والبناء سبق التحقق منها وفق المختبر السابق، ونفحص هنا تغطية الحالات والقيم فقط. عدد المحاولات يتبع هذه العينة للقراءة اليدوية؛ لا يعني إعادة طلب كتابة تلقائيًا أو صلاحية استدعاء خدمة.</p>
+      <p class="mt-3 leading-7">انسخ إلى <bdi dir="ltr"><code>spec_acceptance_matrix_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python spec_acceptance_matrix_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). توقّع الحالات الثماني. الملاحظات والنتائج مصطنعة في الذاكرة، لا محلل Spec Kit ولا تشغيل منتج فعلي.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">Python · spec_acceptance_matrix_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر مصفوفة شروط القبول">نسخ الكود</button></div>
+        <pre class="code-content"><code>from collections import Counter
+
+# Approved *for this fictional exercise*, not actual Spec Kit output.
+APPROVED = {
+    "initial-ok": (1, "ready"),
+    "retry-ok": (2, "ready"),
+    "retry-fails": (2, "error"),
+}
+
+
+def review(rows):
+    counts = Counter(row["case"] for row in rows)
+    issues = []
+    for case in sorted(APPROVED.keys() - counts.keys()):
+        issues.append("missing:" + case)
+    for case in sorted(counts.keys() - APPROVED.keys()):
+        issues.append("unexpected:" + case)
+    for case, count in sorted(counts.items()):
+        if count &gt; 1:
+            issues.append("duplicate:" + case)
+    for row in rows:
+        case = row["case"]
+        if case not in APPROVED or counts[case] != 1:
+            continue
+        want = APPROVED[case]
+        if row["expected"] != want:
+            issues.append("expectation-drift:" + case)
+        if row["observed"] is None:
+            issues.append("not-run:" + case)
+        elif row["observed"] != want:
+            issues.append("observed-mismatch:" + case)
+    return ("NEEDS_REVIEW", issues) if issues else ("MATCHES_FIXTURE", [])
+
+
+def record(case, expected, observed):
+    return {"case": case, "expected": expected, "observed": observed}
+
+
+initial = record("initial-ok", (1, "ready"), (1, "ready"))
+ok = record("retry-ok", (2, "ready"), (2, "ready"))
+fails = record("retry-fails", (2, "error"), (2, "error"))
+cases = [
+    ("complete", [initial, ok, fails], []),
+    ("missing", [initial, ok], ["missing:retry-fails"]),
+    ("same-count", [initial, initial, ok],
+     ["missing:retry-fails", "duplicate:initial-ok"]),
+    ("extra", [initial, ok, fails, record("extra", (1, "ready"), (1, "ready"))],
+     ["unexpected:extra"]),
+    ("self-consistent-wrong", [initial, record("retry-ok", (2, "error"), (2, "error")), fails],
+     ["expectation-drift:retry-ok", "observed-mismatch:retry-ok"]),
+    ("wrong-expectation-only", [initial, record("retry-ok", (2, "error"), (2, "ready")), fails],
+     ["expectation-drift:retry-ok"]),
+    ("wrong-attempt-count", [initial, ok, record("retry-fails", (2, "error"), (1, "error"))],
+     ["observed-mismatch:retry-fails"]),
+    ("unobserved", [initial, record("retry-ok", (2, "ready"), None), fails],
+     ["not-run:retry-ok"]),
+]
+for name, rows, reasons in cases:
+    result = review(rows)
+    expected = ("NEEDS_REVIEW", reasons) if reasons else ("MATCHES_FIXTURE", [])
+    assert result == expected, (name, result, expected)
+    print(name, result[0], ",".join(result[1]) or "-", "product-test=not-run")</code></pre>
+      </div>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">قارن عدد الحالات ومصدر المتوقع</summary>
+        <ul class="space-y-2 text-sm leading-7">
+          <li><bdi dir="ltr">complete</bdi>: الحالات الثلاث متطابقة مع المرجع التدريبي فقط. <bdi dir="ltr">missing</bdi>: حالة مطلوبة غائبة. <bdi dir="ltr">same-count</bdi>: عدد الصفوف نفسه (ثلاثة) لكن حالة مكررة وأخرى غائبة؛ لا يكفي العدد.</li>
+          <li><bdi dir="ltr">extra</bdi>: حالة إضافية غير معروفة في هذه المصفوفة. قد تكون اقتراحًا لفحص جديد، لا تعتمدها كبديل لحالة مطلوبة.</li>
+          <li><bdi dir="ltr">self-consistent-wrong</bdi>: المتوقع المكتوب والمرصود كلاهما error، لكن المرجع المعتمد للحالة retry-ok يتوقع ready. يظهر انحراف المتوقع ومخالفة المشاهدة معًا رغم تطابق تقرير الاختبار مع نفسه.</li>
+          <li><bdi dir="ltr">wrong-expectation-only</bdi>: المشاهدة تطابق المرجع لكن نص المتوقع في التقرير مخالف. أصلح الربط بعد المراجعة؛ لا تغيّر المشاهدة. <bdi dir="ltr">wrong-attempt-count</bdi>: حالة الخطأ متطابقة لكن عدد المحاولات غلط.</li>
+          <li><bdi dir="ltr">unobserved</bdi>: لا توجد مشاهدة لهذه الحالة؛ سجّل لم يُنفّذ، وليس ناجحًا أو فشل سلوك مؤكد.</li>
+        </ul>
+        <p class="mt-2 leading-7">جرّب مقارنة المرصود مع المتوقع داخل السجل بدل المرجع المستقل، أو تجاهل المكرر أو الغائب. تكشف الفحوص الخطأ. أعد الشفرة الأصلية بعد كل تجربة.</p>
+      </details>
+      <p class="mt-3 leading-7">في <bdi dir="ltr"><code>spec.md</code></bdi> وثّق معيار القبول والحالات المتفق عليها، واربط الحالات في <bdi dir="ltr"><code>plan.md</code></bdi> و<bdi dir="ltr"><code>tasks.md</code></bdi> بمصدر متوقع ثابت ونسخة بناء محددة. احتفظ بالمشاهدات المرفوضة منفصلة ولا تعيد كتابة التوقع دون قرار. التقرير المطابق لهذه السجلات لا يثبت تشغيل أداة Spec Kit أو اختبار المنتج؛ كل سطر <bdi dir="ltr">product-test=not-run</bdi>.</p>
+      <p class="mt-2"><a href="#spec-trace-local-lab" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع فحص هوية المعيار والنسخة والبناء</a></p>
+      <!-- reader-example-return:spec-acceptance-matrix-proof -->
     </section>
 
     <!-- Visual Diagram: Spec Kit Lifecycle Flow -->
@@ -1027,7 +1766,7 @@ export const MOCK_EQUIPMENT: Equipment[] = [
           <h4 class="font-bold text-[var(--text-main)]">1. حالة التحميل (Loading / Skeleton State)</h4>
         </div>
         <p class="text-xs text-[var(--text-muted)] leading-6">
-          استخدام واجهات الهيكل العظمي (Skeleton Loaders) في <code>loading.tsx</code> بدل شاشات الدوران التقليدية (Spinners). تمنع هذه الواجهات القفزات البصرية الفجائية (Layout Shifts) وتمنح المستخدم إحساساً فورياً بسرعة الاستجابة.
+          استخدام واجهات الهيكل العظمي (Skeleton Loaders) في <code>loading.tsx</code> بدل شاشات الدوران التقليدية (Spinners). قد تقلل هذه الواجهات القفزات البصرية إذا حجزت مساحة تناسب المحتوى؛ افحص الانتقال فعليًا ولا تعتبر وجود Skeleton وحده إثباتًا للسرعة.
         </p>
       </div>
 
@@ -1057,7 +1796,7 @@ export const MOCK_EQUIPMENT: Equipment[] = [
           <h4 class="font-bold text-[var(--text-main)]">4. حالة الخطأ (Error Boundary State)</h4>
         </div>
         <p class="text-xs text-[var(--text-muted)] leading-6">
-          معالجة استثناءات العرض في <code>error.tsx</code>، وعرض رسالة خطأ إنسانية مفهومة مع زر "إعادة المحاولة" (Try Again)، مما يضمن بقاء باقي أجزاء الصفحة وشريط التنقل يعمل بسلاسة دون انهيار التطبيق.
+          اعرض رسالة مفهومة مع إجراء قابل لإعادة المحاولة؛ ميّز أخطاء العرض التي يعالجها <code>error.tsx</code> عن فشل جلب بيانات يعالَج في حالة المكون. افحص بقاء الإدخال والتنقل بدل افتراض نجاحهما.
         </p>
       </div>
     </div>
@@ -1068,16 +1807,431 @@ export const MOCK_EQUIPMENT: Equipment[] = [
     <p>في كتالوج BorrowHub التدريبي، الشاشة فاضية في الحالات الثلاث. قبل ما تفتح الإجابة، قرّر شو الرسالة المناسبة، وشو الإجراء اللي بتعطيه للطالب.</p>
     <ol class="list-decimal space-y-3 ps-5">
       <li><strong>فتح الكتالوج دون أي فلتر:</strong> الرد ناجح وفيه قائمة <code dir="ltr">[]</code>.
-        <details class="mt-1 rounded-lg border border-[var(--border-color)] px-3"><summary class="min-h-11 cursor-pointer rounded-lg py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">راجع الحالة الأولى</summary><p class="pb-3">«ما في معدات معروضة حاليًا». الرسالة تصف الكتالوج لهذا المستخدم، مش قاعدة البيانات كلها. لا تعرض زر مسح فلتر مش موجود.</p></details>
+        <details class="mt-1 rounded-lg border border-[var(--border-color)] px-3"><summary class="min-h-[44px] cursor-pointer rounded-lg py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">راجع الحالة الأولى</summary><p class="pb-3">«ما في معدات معروضة حاليًا». الرسالة تصف الكتالوج لهذا المستخدم، مش قاعدة البيانات كلها. لا تعرض زر مسح فلتر مش موجود.</p></details>
       </li>
       <li><strong>بحث عن «كاميرا»:</strong> الرد ناجح وفيه قائمة <code dir="ltr">[]</code> للبحث الحالي.
-        <details class="mt-1 rounded-lg border border-[var(--border-color)] px-3"><summary class="min-h-11 cursor-pointer rounded-lg py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">راجع الحالة الثانية</summary><p class="pb-3">«ما في نتائج تطابق بحثك». اترك كلمة البحث والفلاتر ظاهرة واعرض «مسح الفلاتر» حتى يرجع للكتالوج. عدم التطابق لا يعني أن الكتالوج فاضي.</p></details>
+        <details class="mt-1 rounded-lg border border-[var(--border-color)] px-3"><summary class="min-h-[44px] cursor-pointer rounded-lg py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">راجع الحالة الثانية</summary><p class="pb-3">«ما في نتائج تطابق بحثك». اترك كلمة البحث والفلاتر ظاهرة واعرض «مسح الفلاتر» حتى يرجع للكتالوج. عدم التطابق لا يعني أن الكتالوج فاضي.</p></details>
       </li>
       <li><strong>بحث عن «كاميرا» والخدمة لم تُجب:</strong> الطلب فشل قبل وصول قائمة صالحة.
-        <details class="mt-1 rounded-lg border border-[var(--border-color)] px-3"><summary class="min-h-11 cursor-pointer rounded-lg py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">راجع الحالة الثالثة</summary><p class="pb-3">«ما قدرنا نحمّل النتائج». اعرض إعادة المحاولة على نفس البحث والفلاتر. لا تحوّل فشل الطلب إلى قائمة فارغة؛ حتى لو الشاشة ما فيها عناصر، ما عندك دليل أن نتائج البحث صفر.</p></details>
+        <details class="mt-1 rounded-lg border border-[var(--border-color)] px-3"><summary class="min-h-[44px] cursor-pointer rounded-lg py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">راجع الحالة الثالثة</summary><p class="pb-3">«ما قدرنا نحمّل النتائج». اعرض إعادة المحاولة على نفس البحث والفلاتر. لا تحوّل فشل الطلب إلى قائمة فارغة؛ حتى لو الشاشة ما فيها عناصر، ما عندك دليل أن نتائج البحث صفر.</p></details>
       </li>
     </ol>
     <p><strong>دليل التطبيق:</strong> سجّل لكل حالة الاستجابة الممثّلة، النص الظاهر، والإجراء الذي يمكن للطالب استخدامه في <code dir="ltr">docs/FRONTEND_SLICE_REVIEW.md</code>. في حالة الفشل، تأكد أن «إعادة المحاولة» تحتفظ بالبحث السابق. فحص بيانات تمثيلية لا يثبت ربط API الحقيقي.</p>
+    <a href="/learn/frontend-incremental-implementation#frontend-catalog-practice" class="inline-flex min-h-[44px] items-center rounded-md px-2 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">جرّب الحالات التمثيلية في الموقع</a>
+    <!-- reader-example-return:frontend-empty-vs-failure -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="frontend-catalog-local-lab">
+    <h4 id="frontend-catalog-local-lab" class="text-lg font-black">مختبر محلي: خمس حالات للكتالوج من ملف HTML مستقل</h4>
+    <p class="mt-2 leading-7">بعد تمرين الموقع، انسخ الملف الكامل <bdi dir="ltr"><code>catalog_states_lab.html</code></bdi> في مجلّد تدريب مستقل وافتحه بمتصفح مع JavaScript. لا تحتاج مشروع React أو Node.js أو شبكة. زرا الرد الناجح والفاشل يمثلان مصدرًا موثوقًا اصطناعيًا للتدريب فقط؛ لا يرسلان طلبًا. ما في قاعدة بيانات أو تخزين دائم، وقراءة الملف وحدها مش تشغيل.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">HTML / JavaScript · catalog_states_lab.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر حالات الكتالوج">نسخ</button></div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="ar" dir="rtl"&gt;
+&lt;head&gt;
+  &lt;meta charset="utf-8"&gt;
+  &lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+  &lt;title&gt;Catalog state lab&lt;/title&gt;
+  &lt;style&gt;
+    body { font: 1rem system-ui; margin: 12px auto; max-width: 36rem; padding: 0 12px; }
+    fieldset { min-width: 0; margin: 0 0 12px; }
+    label { display: block; margin: 8px 0; }
+    button, input, select { min-height: 44px; min-width: 44px; max-width: 100%; font: inherit; box-sizing: border-box; }
+    button { margin: 4px; }
+    :focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+    [hidden] { display: none !important; }
+    #request { overflow-wrap: anywhere; }
+  &lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;h1&gt;مختبر حالات الكتالوج&lt;/h1&gt;
+  &lt;p&gt;بيانات تمثيلية في الذاكرة فقط؛ لا خادم ولا طلبات HTTP.&lt;/p&gt;
+  &lt;p id="script-note"&gt;التفاعل يحتاج JavaScript؛ التجربة لم تُشغّل.&lt;/p&gt;
+  &lt;fieldset id="inputs" disabled&gt;
+    &lt;legend&gt;مدخلات التجربة القادمة&lt;/legend&gt;
+    &lt;label for="query"&gt;كلمة البحث&lt;/label&gt;
+    &lt;input id="query" type="search"&gt;
+    &lt;label for="fixture"&gt;بيانات التدريب&lt;/label&gt;
+    &lt;select id="fixture"&gt;
+      &lt;option value="present"&gt;معدتان تمثيليتان&lt;/option&gt;
+      &lt;option value="empty"&gt;قائمة فارغة&lt;/option&gt;
+    &lt;/select&gt;
+    &lt;button id="start" type="button"&gt;ابدأ طلبًا جديدًا&lt;/button&gt;
+  &lt;/fieldset&gt;
+  &lt;button id="succeed" type="button" hidden&gt;رد ناجح تمثيلي&lt;/button&gt;
+  &lt;button id="fail" type="button" hidden&gt;رد فاشل تمثيلي&lt;/button&gt;
+  &lt;h2 id="result" tabindex="-1"&gt;نتيجة الطلب&lt;/h2&gt;
+  &lt;p id="request" dir="auto"&gt;&lt;/p&gt;
+  &lt;p id="state" role="status"&gt;لم تبدأ التجربة.&lt;/p&gt;
+  &lt;ul id="rows" aria-label="المعدات المطابقة" hidden&gt;&lt;/ul&gt;
+  &lt;button id="retry" type="button" hidden&gt;أعد نفس الطلب&lt;/button&gt;
+  &lt;button id="clear" type="button" hidden&gt;امسح البحث وابدأ طلبًا جديدًا&lt;/button&gt;
+
+  &lt;script&gt;
+    const byId = id =&gt; document.getElementById(id);
+    const items = [
+      { id: "BH-01", name: "كاميرا" },
+      { id: "BH-02", name: "ميكروفون" }
+    ];
+    let snapshot = null;
+    let attempt = 0;
+    let state = "idle";
+    const query = byId("query");
+    const fixture = byId("fixture");
+
+    function render(message, rows = []) {
+      byId("state").textContent = message;
+      byId("rows").replaceChildren();
+      for (const item of rows) {
+        const li = document.createElement("li");
+        li.textContent = item.name + " — " + item.id;
+        byId("rows").append(li);
+      }
+      byId("rows").hidden = rows.length === 0;
+      byId("inputs").disabled = state === "loading";
+      byId("succeed").hidden = state !== "loading";
+      byId("fail").hidden = state !== "loading";
+      byId("retry").hidden = state !== "error";
+      byId("clear").hidden = state !== "no-match";
+    }
+    function begin(request) {
+      snapshot = { ...request };
+      attempt += 1;
+      state = "loading";
+      byId("request").textContent = "محاولة " + attempt +
+        " | البحث: " + (snapshot.query || "بدون بحث") +
+        " | البيانات: " + snapshot.fixture;
+      render("جارٍ التحميل؛ لم تصل قائمة صالحة بعد.");
+      byId("result").focus();
+    }
+    function draft() {
+      return { query: query.value.trim(), fixture: fixture.value };
+    }
+    function edited() {
+      if (state === "loading") return;
+      state = "idle";
+      byId("request").textContent = "";
+      render("مدخلات جديدة؛ لسه ما بدأ طلب لها.");
+    }
+    byId("start").onclick = () =&gt; begin(draft());
+    query.oninput = edited;
+    fixture.onchange = edited;
+    byId("retry").onclick = () =&gt; {
+      if (state === "error") begin(snapshot);
+    };
+    byId("clear").onclick = () =&gt; {
+      if (state !== "no-match") return;
+      query.value = "";
+      begin(draft());
+    };
+    byId("fail").onclick = () =&gt; {
+      if (state !== "loading") return;
+      state = "error";
+      render("فشل التحميل؛ عدد النتائج غير معروف.");
+      byId("result").focus();
+    };
+    byId("succeed").onclick = () =&gt; {
+      if (state !== "loading") return;
+      const data = snapshot.fixture === "empty" ? [] : items;
+      const matches = data.filter(item =&gt; item.name.includes(snapshot.query));
+      state = matches.length ? "success" : snapshot.query ? "no-match" : "empty";
+      const message = state === "success" ? "نجاح: " + matches.length + " نتيجة" :
+        state === "no-match" ? "لا نتائج تطابق البحث." : "القائمة المعروضة فارغة.";
+      render(message, matches);
+      byId("result").focus();
+    };
+    render("لم تبدأ التجربة.");
+    byId("script-note").hidden = true;
+  &lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <p class="mt-2 leading-7"><strong>قبل التشغيل توقّع:</strong></p>
+    <ol class="list-decimal ps-5 space-y-1 leading-7">
+      <li>اختَر القائمة الفارغة بدون بحث، ابدأ ثم أرسل ردًا ناجحًا. تظهر «القائمة المعروضة فارغة»، ولا يظهر مسح البحث أو إعادة المحاولة.</li>
+      <li>اختَر المعدتين وابحث عن «كاميرا». بعد بدء الطلب لا تظهر صفوف قبل الرد؛ النجاح يظهر <bdi dir="ltr">BH-01</bdi> فقط.</li>
+      <li>ابدأ نفس الطلب ثم أرسل فشلًا. تختفي الصفوف السابقة، وعدد النتائج غير معروف. إعادة المحاولة تحفظ البحث ومصدر البيانات وترفع رقم المحاولة؛ بعد رد ناجح تظهر <bdi dir="ltr">BH-01</bdi> مجددًا.</li>
+      <li>ابحث عن «غير موجود» وأرسل نجاحًا. تظهر رسالة عدم التطابق مع كلمة البحث، ومسح البحث يبدأ طلبًا جديدًا. بعد الرد الناجح تظهر المعدتان.</li>
+      <li>بعد فشل آخر غيّر كلمة البحث؛ يختفي زر إعادة المحاولة لطلب قديم. المدخل الجديد يحتاج بداية جديدة. تحديث الصفحة يمسح حالة التدريب فقط.</li>
+    </ol>
+    <p class="mt-2 leading-7">افحص النص والإجراء ومعرّف الصف فعليًا، حتى بالكيبورد وعلى عرض ضيق، وسجّل النتائج في سجل مختبرك. انتبه: هذا تصميم مبسّط يتحكم في وصول الرد يدويًا؛ لا يحاكي سباق الردود أو مهلة الشبكة، ولا يثبت بناء React أو ربط API. سجّل فحص مشروعك في <bdi dir="ltr"><code>docs/FRONTEND_EXECUTION_LOG.md</code></bdi> بصورة منفصلة؛ لو لم تشغّله اكتب «لم يُنفّذ».</p>
+    <!-- reader-example-return:frontend-catalog-local-lab -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="frontend-card-action-proof">
+    <h4 id="frontend-card-action-proof" class="text-lg font-black">مختبر البطاقة: ضغطت المفضلة، ليش فتحت التفاصيل كمان؟</h4>
+    <p class="mt-2 leading-7">في كتالوج تدريبي، بطاقة المعدات فيها زران مستقلان: «تفاصيل الكاميرا» و«مفضلة الكاميرا». عقد العينة يقول إن فتح التفاصيل لا يغيّر المفضلة، وإن تغيير المفضلة لا يفتح التفاصيل. في النموذج الأول يوجد معالج فتح على البطاقة كلها؛ عندما تضغط زر المفضلة يصل حدث click إلى معالج الزر ثم إلى معالج العنصر الأب. هذا خلل مقصود في التدريب، لا قاعدة BorrowHub فعلية.</p>
+    <p class="mt-2 leading-7">قبل التشغيل، توقّع عدّادي الإجراء إذا نقرت النص داخل زر المفضلة أو فعّلت الزر بلوحة المفاتيح. <bdi dir="ltr"><code>target</code></bdi> هو العنصر الذي استقبل الحدث، و<bdi dir="ltr"><code>currentTarget</code></bdi> العنصر المرتبط بمعالج الحدث الجاري. قد يكون النص داخل الزر هو الأول والزر نفسه هو الثاني. نفصل معالجي الزرين في النموذج الثاني دون جعل البطاقة كلها إجراءً إضافيًا.</p>
+    <p class="mt-2 leading-7">انسخ الملف إلى <bdi dir="ltr"><code>card_action_events_lab.html</code></bdi> وافتحه محليًا بمتصفح مع JavaScript. عدّادان لكل نموذج، وأحداث متصفح فعلية، لا API أو بيانات مستخدمين أو صفحة تفاصيل فعلية. عند تعطيل JavaScript لا يبدأ التدريب.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">HTML / JavaScript · card_action_events_lab.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر إجراءات البطاقة">نسخ الكود</button></div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="ar" dir="rtl"&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+&lt;title&gt;مختبر إجراءات البطاقة&lt;/title&gt;
+&lt;style&gt;
+  * { box-sizing: border-box; }
+  body { margin: 12px; font: 1rem/1.6 system-ui, sans-serif; color: #16243a; }
+  main { max-width: 38rem; margin: auto; }
+  article { border: 1px solid #63748a; border-radius: 12px; padding: 12px; margin-block: 12px; }
+  button { min-height: 44px; max-width: 100%; font: inherit; padding: .4rem .7rem; }
+  :focus-visible { outline: 3px solid #944400; outline-offset: 2px; }
+  code, output { overflow-wrap: anywhere; }
+&lt;/style&gt;
+&lt;main&gt;
+  &lt;h1&gt;إجراءات وهمية محلية · لا طلب حقيقي&lt;/h1&gt;
+  &lt;p id="ready"&gt;لم يُنفّذ: فعّل JavaScript.&lt;/p&gt;
+  &lt;article id="bad" aria-labelledby="bad-title"&gt;
+    &lt;h2 id="bad-title"&gt;معالج على البطاقة (خلل مقصود)&lt;/h2&gt;
+    &lt;button type="button" data-detail disabled&gt;تفاصيل الكاميرا&lt;/button&gt;
+    &lt;button type="button" data-favorite aria-pressed="false" disabled&gt;&lt;span&gt;مفضلة الكاميرا&lt;/span&gt;&lt;/button&gt;
+    &lt;p&gt;فتح التفاصيل: &lt;output data-opens&gt;0&lt;/output&gt; · تغييرات المفضلة: &lt;output data-changes&gt;0&lt;/output&gt;&lt;/p&gt;
+    &lt;p&gt;مسار الحدث: &lt;code dir="ltr" data-trace&gt;—&lt;/code&gt;&lt;/p&gt;
+  &lt;/article&gt;
+  &lt;article id="good" aria-labelledby="good-title"&gt;
+    &lt;h2 id="good-title"&gt;إجراءات منفصلة لكل زر&lt;/h2&gt;
+    &lt;button type="button" data-detail disabled&gt;تفاصيل الكاميرا&lt;/button&gt;
+    &lt;button type="button" data-favorite aria-pressed="false" disabled&gt;&lt;span&gt;مفضلة الكاميرا&lt;/span&gt;&lt;/button&gt;
+    &lt;p&gt;فتح التفاصيل: &lt;output data-opens&gt;0&lt;/output&gt; · تغييرات المفضلة: &lt;output data-changes&gt;0&lt;/output&gt;&lt;/p&gt;
+    &lt;p&gt;مسار الحدث: &lt;code dir="ltr" data-trace&gt;—&lt;/code&gt;&lt;/p&gt;
+  &lt;/article&gt;
+&lt;/main&gt;
+&lt;script&gt;
+  function setup(card, broken) {
+    const opens = card.querySelector("[data-opens]");
+    const changes = card.querySelector("[data-changes]");
+    const trace = card.querySelector("[data-trace]");
+    const detail = card.querySelector("[data-detail]");
+    const favorite = card.querySelector("[data-favorite]");
+    function log(event) {
+      const name = event.target.tagName + " → " + event.currentTarget.tagName;
+      trace.textContent = trace.textContent === "—" ? name : trace.textContent + " | " + name;
+    }
+    function openDetails(event) {
+      if (!broken) trace.textContent = "—";
+      opens.value = String(Number(opens.value) + 1);
+      log(event);
+    }
+    favorite.addEventListener("click", event =&gt; {
+      trace.textContent = "—";
+      const control = event.currentTarget;
+      control.setAttribute("aria-pressed", String(control.getAttribute("aria-pressed") !== "true"));
+      changes.value = String(Number(changes.value) + 1);
+      log(event);
+    });
+    if (broken) card.addEventListener("click", openDetails);
+    else detail.addEventListener("click", openDetails);
+    detail.disabled = favorite.disabled = false;
+  }
+  setup(document.getElementById("bad"), true);
+  setup(document.getElementById("good"), false);
+  document.getElementById("ready").textContent = "جاهز لمحاكاة محلية فقط.";
+&lt;/script&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold">اكشف الفرق بين الإجرائين</summary>
+      <ul class="list-disc ps-5 space-y-2 leading-7 mt-2">
+        <li>في البطاقة المعيبة، النقر على نص زر المفضلة يزيد كل عدّاد مرة. السجل يوضح <bdi dir="ltr">SPAN → BUTTON | SPAN → ARTICLE</bdi> عند النقر على العنصر الداخلي المحدد، وليس طلبين منفصلين من المستخدم.</li>
+        <li>في البطاقة المصححة، نفس النقر يزيد تغييرات المفضلة فقط ويبقى عدّاد التفاصيل صفرًا. عند تفعيل زر المفضلة بـ Enter أو Space يظل الأثر منفصلًا، وتظهر حالته عبر <bdi dir="ltr"><code>aria-pressed</code></bdi>.</li>
+        <li>جرّب زر التفاصيل في كل بطاقة، وتأكد أنه يحرك عدّاده وحده ويبقي حالة المفضلة كما كانت. لا يكفي أن تختبر الزر الثانوي وحده أو أن تمنع كل النقرات.</li>
+      </ul>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/FRONTEND_SLICE_REVIEW.md</code></bdi> وثّق الإجراء الذي قصده المستخدم والأثر المرصود لكل زر، بما فيه النقر على النص أو الأيقونة، والتفعيل بلوحة المفاتيح. لا تضع زرًا داخل زر أو رابطًا داخل رابط؛ افصل التحكمات الأصلية حسب الحاجة. التفويض لمعالج مشترك ممكن إذا تحقّق من الإجراء المحدد بوضوح. هذا فحص DOM وعدادات محلية فقط، لا يثبت الحفظ أو الانتقال بين صفحات حقيقية أو صلاحية الخادم أو قارئ شاشة فعلي. <a href="https://dom.spec.whatwg.org/#interface-event" class="underline">مرجع DOM للأحداث</a> · <a href="#frontend-catalog-local-lab" class="inline-flex min-h-[44px] items-center font-bold underline">ارجع لمختبر حالات الكتالوج</a>. مثال للنسخ وليس ملف تنزيل مستقلًا.</p>
+    <!-- reader-example-return:frontend-card-action-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="frontend-visible-selection-proof">
+    <h4 id="frontend-visible-selection-proof" class="text-lg font-black">تمرين: حدّدت معدات، وبعد الفلتر اختفت بعضها. شو نطاق الإجراء؟</h4>
+    <p class="mt-2 leading-7">في شاشة نتائج فيها تحديد متعدد، تبديل الفلتر لا يساوي بالضرورة إلغاء اختيار المستخدم. لكن زر «حدد الكل» أو إجراء جماعي قد يصبح غامضًا: هل يقصد كل السجلات المحددة أم الظاهرة فقط؟ هذا قرار UX وعقد يجب توثيقه، وليس قاعدة واحدة لكل مشروع.</p>
+    <p class="mt-2 leading-7">في هذا النموذج التدريبي نحتفظ بالاختيارات عند تبديل الفئة، لكن نعرّف الزر صراحةً بأنه يحدد كل المعروض، والمعاينة تشمل المحدد المرئي فقط. نعرض عدد المرئي والمخفي، وحالة تحديد جزئي عندما بعض المعروض محدد. أي تغيير في النطاق يمسح المعاينة القديمة. لا يوجد إجراء جماعي حقيقي أو إرسال.</p>
+    <p class="mt-2 leading-7">انسخ الكود إلى ملف جديد <bdi dir="ltr"><code>visible_selection.html</code></bdi> وافتحه في متصفح يدعم JavaScript. قبل تشغيله توقّع المعرّفات بعد اختيار BH-01 وBH-02، وتصفية الكاميرات، وتحديد الكل المرئي، ثم إلغاء التحديد المرئي.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">HTML · visible_selection.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر نطاق التحديد">نسخ الكود</button></div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="ar" dir="rtl"&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+&lt;title&gt;Visible selection lab&lt;/title&gt;
+&lt;style&gt;
+  body { font: 1rem system-ui; margin: 12px; max-width: 36rem; }
+  fieldset { min-width: 0; margin: 0; }
+  label { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+  select, button { min-height: 44px; max-width: 100%; font: inherit; }
+  :focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  output { display: block; overflow-wrap: anywhere; }
+&lt;/style&gt;
+&lt;h1&gt;تحديد النتائج المرئية&lt;/h1&gt;
+&lt;p id="note"&gt;التفاعل يحتاج JavaScript. لا توجد عملية حفظ.&lt;/p&gt;
+&lt;fieldset id="controls" disabled&gt;
+  &lt;legend&gt;كتالوج تدريبي&lt;/legend&gt;
+  &lt;label for="filter"&gt;الفئة&lt;/label&gt;
+  &lt;select id="filter"&gt;
+    &lt;option value="all"&gt;كل المعدات&lt;/option&gt;
+    &lt;option value="camera"&gt;كاميرات&lt;/option&gt;
+    &lt;option value="mic"&gt;ميكروفونات&lt;/option&gt;
+    &lt;option value="none"&gt;لا نتائج&lt;/option&gt;
+  &lt;/select&gt;
+  &lt;label&gt;&lt;input type="checkbox" id="all"&gt;حدد كل المعروض&lt;/label&gt;
+  &lt;div id="rows"&gt;
+    &lt;label data-category="camera"&gt;&lt;input type="checkbox" value="BH-01"&gt;&lt;bdi&gt;BH-01&lt;/bdi&gt; كاميرا&lt;/label&gt;
+    &lt;label data-category="mic"&gt;&lt;input type="checkbox" value="BH-02"&gt;&lt;bdi&gt;BH-02&lt;/bdi&gt; ميكروفون&lt;/label&gt;
+    &lt;label data-category="camera"&gt;&lt;input type="checkbox" value="BH-03"&gt;&lt;bdi&gt;BH-03&lt;/bdi&gt; كاميرا&lt;/label&gt;
+  &lt;/div&gt;
+  &lt;p id="empty" hidden&gt;لا توجد نتائج مرئية.&lt;/p&gt;
+  &lt;p id="counts" role="status"&gt;&lt;/p&gt;
+  &lt;button id="preview" type="button" disabled&gt;عاين المحدد المرئي&lt;/button&gt;
+  &lt;output id="result" aria-label="معرّفات المعاينة" dir="ltr"&gt;—&lt;/output&gt;
+&lt;/fieldset&gt;
+&lt;script&gt;
+  const byId = id =&gt; document.getElementById(id);
+  const rows = [...byId("rows").querySelectorAll("label")];
+  const boxes = rows.map(row =&gt; row.querySelector("input"));
+  const master = byId("all");
+  const preview = byId("preview");
+  function visible() {
+    return boxes.filter((box, i) =&gt; !rows[i].hidden);
+  }
+  function visibleSelected() {
+    return visible().filter(box =&gt; box.checked);
+  }
+  function update() {
+    const shown = visible();
+    const selected = visibleSelected();
+    const hidden = boxes.filter(box =&gt; box.checked).length - selected.length;
+    master.disabled = shown.length === 0;
+    master.checked = shown.length &gt; 0 &amp;&amp; selected.length === shown.length;
+    master.indeterminate = selected.length &gt; 0 &amp;&amp; selected.length &lt; shown.length;
+    preview.disabled = selected.length === 0;
+    byId("empty").hidden = shown.length !== 0;
+    byId("counts").textContent = "محدد مرئي: " + selected.length + "/" +
+      shown.length + "؛ محدد مخفي: " + hidden;
+    // Clear the old preview whenever its scope changes.
+    byId("result").textContent = "—";
+  }
+  byId("filter").onchange = event =&gt; {
+    const category = event.target.value;
+    for (const row of rows) {
+      row.hidden = category !== "all" &amp;&amp; row.dataset.category !== category;
+    }
+    update();
+  };
+  for (const box of boxes) box.onchange = update;
+  master.onchange = () =&gt; {
+    for (const box of visible()) box.checked = master.checked;
+    update();
+  };
+  preview.onclick = () =&gt; {
+    const ids = visibleSelected().map(box =&gt; box.value);
+    if (ids.length) byId("result").textContent = JSON.stringify(ids);
+  };
+  byId("controls").disabled = false;
+  byId("note").textContent = "اختيارات محلية فقط؛ المعاينة ليست إرسالًا.";
+  update();
+&lt;/script&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف الحالات والمعرّفات المتوقعة</summary>
+      <ol class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>كل المعدات، اختيار BH-01 وBH-02</strong><p>مرئي 2/3، مخفي 0. معاينة:</p><pre dir="ltr" class="whitespace-pre-wrap break-words text-left">["BH-01","BH-02"]</pre></li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>فلتر الكاميرات</strong><p>مرئي 1/2، مخفي 1، تحديد جزئي. المعاينة السابقة ممسوحة؛ معاينة جديدة:</p><pre dir="ltr" class="whitespace-pre-wrap break-words text-left">["BH-01"]</pre></li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>تحديد كل المعروض</strong><p>مرئي 2/2، مخفي 1. معاينة:</p><pre dir="ltr" class="whitespace-pre-wrap break-words text-left">["BH-01","BH-03"]</pre></li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>إلغاء تحديد المعروض</strong><p>مرئي 0/2، مخفي 1. زر المعاينة معطّل، وBH-02 ما زال محددًا. عند فلتر الميكروفونات، مرئي 1/1، مخفي 0.</p></li>
+      </ol>
+      <p class="mt-2 leading-7">عند فلتر «لا نتائج» تُعطّل أزرار تحديد المعروض والمعاينة، لكن لا تُحذف اختيارات مخفية. ارجع لكل المعدات وتأكد من معرّفات الاختيار. حالة indeterminate للعرض الجزئي وليست اختيارًا ثالثًا يُرسل للخادم.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/FRONTEND_EXECUTION_LOG.md</code></bdi> وثّق سياسة التحديد عند الفلترة والترقيم ومجموعة معرّفات الإجراء الفعلية، وكيف يراجعها المستخدم قبل إجراء له أثر. افحص لوحة المفاتيح وحالة القائمة عند عدم وجود نتائج. هذه العينة قائمة محلية صغيرة، لا تثبت تحديد جميع صفحات API أو صلاحيات الإجراء أو حفظه، ولا تفرض سياسة «المرئي فقط» إذا كان عقد مشروعك مختلفًا.</p>
+    <!-- reader-example-return:frontend-visible-selection-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="frontend-draft-snapshot-proof">
+    <h4 id="frontend-draft-snapshot-proof" class="text-lg font-black">تمرين: عدّلت المسودة أثناء انتظار الرد. أي نسخة نجحت؟</h4>
+    <p class="mt-2 leading-7">في شاشة تعديل عنوان، المستخدم قد يكمل الكتابة بينما الطلب السابق ينتظر الرد. إذا قلنا «تم حفظ كل التعديلات» بعد نجاح الطلب السابق، أو استبدلنا الحقل بالرد، نخسر تعديلًا جديدًا أو نعطي تأكيدًا خاطئًا. نفصل هنا ثلاث قيم: آخر قيمة مؤكدة، لقطة الطلب الثابتة لحظة الضغط، والمسودة التي ما زال المستخدم يعدلها.</p>
+    <p class="mt-2 leading-7">انسخ الملف الكامل <bdi dir="ltr"><code>draft_snapshot_lab.html</code></bdi> إلى مجلد تدريب مستقل وافتحه بمتصفح مع JavaScript. هذا نموذج ذاكرة لا يرسل شيئًا؛ يبدأ بقيمة A مؤكدة اصطناعيًا، يسمح بطلب واحد في الانتظار، ويترك الحقل قابلاً للتعديل أثناء الانتظار. زر الرفض يفترض صراحةً أن المصدر التمثيلي لم يكتب شيئًا.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">HTML / JavaScript · draft_snapshot_lab.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر لقطة المسودة">نسخ الكود</button></div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="ar" dir="rtl"&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+&lt;title&gt;Draft snapshot lab&lt;/title&gt;
+&lt;style&gt;
+  body { font: 1rem system-ui; margin: 12px; max-width: 36rem; }
+  fieldset { min-width: 0; margin: 0; }
+  label, output { display: block; overflow-wrap: anywhere; }
+  input, button { box-sizing: border-box; max-width: 100%; min-height: 44px; font: inherit; }
+  button { margin: 4px 0; }
+  :focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+&lt;/style&gt;
+&lt;h1&gt;مسودة ولقطة طلب&lt;/h1&gt;
+&lt;p id="note"&gt;التفاعل يحتاج JavaScript. لا يوجد حفظ حقيقي.&lt;/p&gt;
+&lt;fieldset id="controls" disabled&gt;
+  &lt;legend&gt;تعديل عنوان تدريبي&lt;/legend&gt;
+  &lt;label for="draft"&gt;المسودة الحالية&lt;/label&gt;
+  &lt;input id="draft" value="A" maxlength="60"&gt;
+  &lt;button id="send" type="button"&gt;ابدأ إرسال المسودة&lt;/button&gt;
+  &lt;p&gt;لقطة الطلب الجاري: &lt;output id="pending" aria-label="اللقطة الجارية"&gt;—&lt;/output&gt;&lt;/p&gt;
+  &lt;p&gt;آخر قيمة مؤكدة تمثيليًا: &lt;output id="confirmed" aria-label="القيمة المؤكدة"&gt;A&lt;/output&gt;&lt;/p&gt;
+  &lt;button id="accept" type="button" disabled&gt;رد نجاح تمثيلي&lt;/button&gt;
+  &lt;button id="reject" type="button" disabled&gt;رد رفض تمثيلي بلا كتابة&lt;/button&gt;
+  &lt;p id="status" role="status"&gt;لم يبدأ التدريب.&lt;/p&gt;
+&lt;/fieldset&gt;
+&lt;script&gt;
+  const byId = id =&gt; document.getElementById(id);
+  const draft = byId("draft");
+  let confirmed = "A";
+  let pending = null;
+  let result = "جاهز";
+  function render() {
+    const dirty = draft.value !== confirmed;
+    byId("pending").textContent = pending === null ? "—" : pending;
+    byId("confirmed").textContent = confirmed;
+    byId("send").disabled = pending !== null || !dirty || !draft.value.trim();
+    byId("accept").disabled = pending === null;
+    byId("reject").disabled = pending === null;
+    byId("status").textContent = result + "؛ " +
+      (dirty ? "المسودة غير مؤكدة." : "المسودة تطابق القيمة المؤكدة.");
+  }
+  draft.oninput = render;
+  byId("send").onclick = () =&gt; {
+    if (pending !== null || draft.value === confirmed || !draft.value.trim()) return;
+    pending = draft.value;
+    result = "بانتظار رد اللقطة";
+    render();
+  };
+  byId("accept").onclick = () =&gt; {
+    if (pending === null) return;
+    confirmed = pending;
+    pending = null;
+    result = "نجحت اللقطة تمثيليًا";
+    render();
+  };
+  byId("reject").onclick = () =&gt; {
+    if (pending === null) return;
+    pending = null;
+    result = "رُفضت اللقطة تمثيليًا بلا كتابة";
+    render();
+  };
+  byId("controls").disabled = false;
+  byId("note").textContent = "حالة في الذاكرة فقط؛ لا API ولا تخزين.";
+  render();
+&lt;/script&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف القيم الثلاث بعد كل رد</summary>
+      <ol class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>ابدأ B ثم اكتب C</strong><p>المؤكدة A، لقطة الطلب B، المسودة C. لا طلب ثانٍ في الانتظار؛ الحقل قابل للتعديل.</p></li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>رد نجاح B</strong><p>المؤكدة B، لا طلب جارٍ، المسودة C غير مؤكدة؛ لا تُستبدل C ولا تُعتبر محفوظة.</p></li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>ابدأ C ثم اكتب D ورد بالرفض</strong><p>المؤكدة B، لا طلب جارٍ، المسودة D غير مؤكدة. الرفض هنا يعني بلا كتابة حسب عقد التدريب.</p></li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>ابدأ D ثم رد بالنجاح</strong><p>المؤكدة D، المسودة D تطابقها؛ زر بدء الإرسال معطل. تغيير المسودة بعد ذلك لا يغير المؤكدة.</p></li>
+      </ol>
+    </details>
+    <p class="mt-3 leading-7">جرّب كل مسار بالكيبورد، وسجّل القيم الثلاث والنص المرئي وحالة زر الإرسال في <bdi dir="ltr"><code>docs/FRONTEND_EXECUTION_LOG.md</code></bdi> قبل الانتقال للمهمة التالية. التطابق هنا مقارنة نصية للقيمة الواحدة، لا كشف شامل لتعديلات نموذج متعدد الحقول. لا يوجد اتصال API أو قاعدة بيانات أو حفظ بعد إعادة التحميل. عند فقدان رد شبكة حقيقي قد تكون الكتابة تمت؛ لا تفسّر انتهاء المهلة كرفض بلا كتابة. ارجع إلى <a href="/learn/frontend-backend-integration" class="inline-flex min-h-[44px] items-center underline">درس ربط الواجهة بالخلفية</a> لتصميم قراءة تحقق قبل إعادة إرسال مجهولة النتيجة.</p>
+    <!-- reader-example-return:frontend-draft-snapshot-proof -->
   </section>
 
   <!-- 4. The Strict Execution Loop -->
@@ -1222,7 +2376,7 @@ export const t12Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 3,
+    codeSnippetCount: 7,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic34FrontendPlanningHtml),
     htmlContent: topic34FrontendPlanningHtml,
@@ -1274,12 +2428,12 @@ export const t12Entries: TopicItem[] = [
     category: 'frontend',
     categoryName: 'الواجهات وتطوير الفرونت إند',
     stageTag: 'مراجعة الواجهة والتجربة',
-    summary: 'توظيف أداة ومهارة UI/UX Pro Max في موضع استخدامها الطبيعي قبل بدء الكود وبعد بناء المكونات، لمراجعة خطة الواجهة وتدقيق المعايير البصرية وإمكانية الوصول (Accessibility: WCAG AA) وملاءمة اللمس وتجاوب الشاشات (390px, 768px, 1024px, 1440px). شرح التثبيت من المصدر الرسمي ومراجعة الأوامر مقابل المستودع المعتمد، وتطبيق بروتوكول المراجعة خطوة بخطوة لمنع التنافر البصري وتوليد توصيات تصحيحية دقيقة دون المساس بالهوية البصرية المعتمدة في DESIGN.md.',
+    summary: 'توظيف أداة ومهارة UI/UX Pro Max في موضع استخدامها الطبيعي قبل بدء الكود وبعد بناء المكونات، لمراجعة خطة الواجهة وتدقيق المعايير البصرية وإمكانية الوصول (Accessibility: WCAG AA) وملاءمة اللمس وتجاوب الشاشات (320px, 390px, 768px, 1024px, 1440px). شرح التثبيت من المصدر الرسمي ومراجعة الأوامر مقابل المستودع المعتمد، وتطبيق بروتوكول المراجعة خطوة بخطوة لمنع التنافر البصري وتوليد توصيات تصحيحية دقيقة دون المساس بالهوية البصرية المعتمدة في DESIGN.md.',
     tags: ['UI/UX Pro Max', 'Design Audit', 'Accessibility', 'WCAG AA', 'Responsive Design', 'Touch Targets', 'Official Sources Verification', 'Visual Polish'],
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 1,
     promptCount: 1,
-    codeSnippetCount: 2,
+    codeSnippetCount: 5,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic35UiUxProMaxHtml),
     htmlContent: topic35UiUxProMaxHtml,
@@ -1295,7 +2449,7 @@ export const t12Entries: TopicItem[] = [
       '1. راجع الأوامر مقابل المصادر الرسمية: افحص مستودع github.com/nextlevelbuilder/ui-ux-pro-max-skill واطلع على صيغ التثبيت المعتمدة رسميًا.',
       '2. ثبّت الأداة أو استدعِ المهارة: اختر بين التثبيت المعتمد (npm i -g ui-ux-pro-max-cli ثم uipro init --ai antigravity) أو التشغيل المباشر دون تثبيت عام (npx ui-ux-pro-max-cli init --ai antigravity).',
       '3. شغل بروتوكول مراجعة ما قبل الكود (Pre-Coding Audit): قارن مواصفات الشاشة الحالية في FRONTEND_PLAN.md مع DESIGN.md لضبط التباين والمسافات وهرمية الخطوط.',
-      '4. دقق معايير إمكانية الوصول (A11y): تأكد من توافق تباين الألوان مع معايير WCAG AA (نسبة 4.5:1 على الأقل) وتوفر وسوم aria-label ومؤشرات التركيز (focus-visible).',
+      '4. دقق معايير إمكانية الوصول (A11y): قس تباين النص في كل وضع (4.5:1 للنص العادي و3:1 للنص الكبير) دون تقريب قبل الحكم، وافحص الأسماء القابلة للإدراك ومؤشرات التركيز.',
       '5. افحص ملاءمة الهواتف والشاشات اللمسية: تأكد من أن جميع الأزرار وعناصر النقر تحقق الحجم الأدنى للأهداف اللمسية (44×44px على الأقل).',
       '6. وثّق نتائج المراجعة والتوصيات التصحيحية في docs/UI_UX_PRO_MAX_AUDIT.md مع وسم الأوامر والمصادر بوضوح.'
     ],
@@ -1309,8 +2463,8 @@ export const t12Entries: TopicItem[] = [
     checklist: [
       'مراجعة أوامر التثبيت والتشغيل مقابل المستودع الرسمي (github.com/nextlevelbuilder/ui-ux-pro-max-skill).',
       'تشغيل بروتوكول المراجعة الاستباقية للمكونات قبل كتابة الكود البرمجي.',
-      'التحقق من تباين النصوص والألوان وفق معيار WCAG AA (4.5:1 على الأقل).',
-      'فحص أهداف اللمس (Touch Targets >= 44x44px) وتجاوب المكونات على 390px و768px.',
+      'التحقق من تباين النص في كل وضع وفق معيار WCAG AA المناسب لحجمه ووزنه.',
+      'فحص أهداف اللمس (Touch Targets >= 44x44px) وتجاوب المكونات على 320px و390px و768px.',
       'عدم تغيير الهوية البصرية المعتمدة في DESIGN.md بل ضبط الاتساق معها.',
       'توثيق مخرجات الفحص في docs/UI_UX_PRO_MAX_AUDIT.md مع تصنيف المشكلات وإجراءات التصحيح.'
     ],
@@ -1331,7 +2485,7 @@ export const t12Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 2,
+    codeSnippetCount: 4,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic36SpecKitHtml),
     htmlContent: topic36SpecKitHtml,
@@ -1367,7 +2521,7 @@ export const t12Entries: TopicItem[] = [
       'صياغة دستور الفرونت إند في .specify/memory/constitution.md وفق قيود TypeScript ونظام التصميم.',
       'تشغيل خطوات Spec Kit منفصلة خطوة بخطوة وعدم دمج أوامر Slash في أمر طرفية واحد.',
       'تطبيق مرحلة Clarify لمنع التخمين وحسم الأسئلة المفتوحة بالمصادر المعتمدة.',
-      'إجراء مرحلة Analyze لفحص اتساق المواصفة مع الخطة والمهام قبل بدء الكود.'
+      'إجراء مرحلة Analyze لفحص اتساق المواصفة مع الخطة والمهام قبل بدء الكود، وإعادة المراجعة إذا اعتُمد تغيير لاحق.'
     ],
     publicationStatus: 'unified-complete',
     sequencePosition: 36,
@@ -1386,7 +2540,7 @@ export const t12Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 1,
     promptCount: 3,
-    codeSnippetCount: 4,
+    codeSnippetCount: 6,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic37FrontendImplementationHtml),
     htmlContent: topic37FrontendImplementationHtml,

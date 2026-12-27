@@ -1,3 +1,7 @@
+import { SHARED_TRAINING_RESOURCES } from '@/src/data/sharedTrainingResources';
+import { READER_ANCHORS } from '@/src/lib/readerAnchors';
+import { PRODUCTION_SUPPLEMENT_CATALOG } from '@/src/data/productionSupplement';
+
 /**
  * Normalizes Arabic text by removing diacritics, tatweel, and unifying similar characters
  */
@@ -19,11 +23,15 @@ export function normalizeArabic(text: string): string {
     .trim();
 }
 
-export function normalizeTechnicalSearch(value: string) {
-  return normalizeArabic(value)
+function technicalFromNormalized(value: string) {
+  return value
     .replace(/\b(?:[a-z]\.)+[a-z]\b\.?/g, acronym => acronym.replace(/\./g, ''))
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim();
+}
+
+export function normalizeTechnicalSearch(value: string) {
+  return technicalFromNormalized(normalizeArabic(value));
 }
 
 export function normalizeTopicNumber(value: string) {
@@ -41,15 +49,179 @@ export function parseTopicNumberQuery(query: string): string | null {
   return digits ? normalizeTopicNumber(digits) : null;
 }
 
+/** The exercise/lab number refers to a canonical topic, never a production lecture. */
+export function parseLocalLabNumberQuery(query: string): string | null {
+  const digits = normalizeArabic(query).match(/^(?:مختبر|lab|تمرين|exercise)(?:\s+رقم)?[\s:#]*([0-9٠-٩۰-۹]+)$/)?.[1];
+  return digits ? normalizeTopicNumber(digits) : null;
+}
+
+/** Recognize only explicit lecture wording; bare or core topic numbers stay separate. */
+export function parseProductionLectureNumber(query: string): string | null {
+  const digits = normalizeArabic(query).match(/^(?:محاضره|lecture)(?:\s+رقم)?[\s:#]*([0-9٠-٩۰-۹]+)$/)?.[1];
+  return digits ? normalizeTopicNumber(digits) : null;
+}
+
 export function buildTopicSearchFields(fields: readonly string[]) {
-  return fields.map(field => ({ raw: normalizeArabic(field), technical: normalizeTechnicalSearch(field) }));
+  return fields.map(field => {
+    const raw = normalizeArabic(field);
+    return { raw, technical: technicalFromNormalized(raw) };
+  });
+}
+
+/** A query is normalized once, even when matching many lessons. */
+export function compileTopicMatcher(query: string) {
+  const raw = normalizeArabic(query);
+  const technical = technicalFromNormalized(raw);
+  return (fields: ReturnType<typeof buildTopicSearchFields>) => !raw ||
+    fields.some(field => field.raw.includes(raw) || Boolean(technical && field.technical.includes(technical)));
 }
 
 export function topicMatches(query: string, fields: ReturnType<typeof buildTopicSearchFields>) {
-  const raw = normalizeArabic(query);
-  if (!raw) return true;
-  const technical = normalizeTechnicalSearch(query);
-  return fields.some(field => field.raw.includes(raw) || Boolean(technical && field.technical.includes(technical)));
+  return compileTopicMatcher(query)(fields);
+}
+
+const filenameWrappers = [
+  ['`', '`'], ['"', '"'], ["'", "'"], ['«', '»'], ['“', '”'], ['‘', '’'],
+] as const;
+
+function trimFilenameEdges(value: string) {
+  // RTL prose can wrap an LTR name with direction marks. Never remove
+  // characters inside a name: only the edges of the pasted value or quote.
+  return value.replace(/^[\s\u061c\u200e\u200f\u2066-\u2069]+|[\s\u061c\u200e\u200f\u2066-\u2069]+$/gu, '');
+}
+
+export function normalizePastedFilename(query: string): string | null {
+  let value = trimFilenameEdges(query);
+  // Sentence punctuation may follow a quoted name copied from prose.
+  // Only ignore it if the remaining value has a matching quote pair.
+  const quoted = trimFilenameEdges(value.replace(/[.,،؛;؟?!]+$/u, ''));
+  const pair = filenameWrappers.find(([opening, closing]) =>
+    quoted.length >= 2 && quoted.startsWith(opening) && quoted.endsWith(closing));
+  if (pair) value = trimFilenameEdges(quoted.slice(1, -1));
+  // This is only for matching indexed filenames, never for parsing
+  // URLs or arbitrary file paths as destinations.
+  return /^[a-z0-9_./-]+$/i.test(value) ? value.toLowerCase() : null;
+}
+
+/** Only the published supplementary filename or its exact archive path. */
+export function matchProductionSupplementFilename(input: string) {
+  const name = normalizePastedFilename(input);
+  return PRODUCTION_SUPPLEMENT_CATALOG.find(({ resource }) => name === resource.filename || name === resource.path)?.lookup ?? null;
+}
+
+/** Exact general-purpose blank course file; never a saved-result claim. */
+export function matchSharedTrainingResource(input: string) {
+  const name = normalizePastedFilename(input);
+  return SHARED_TRAINING_RESOURCES.find(item => name === item.filename || name === item.path) ?? null;
+}
+
+/** Exact blank worksheet name or its exact archive path. Never infer a
+ * filename from a partial slug, accept arbitrary local paths, or claim a
+ * saved learner rating. The server projects only real authored worksheets.
+ */
+export function matchRubricWorksheetFilename<T extends { slug: string; number: string; title: string; rubricWorksheetFilename?: string }>(input: string, topics: readonly T[]) {
+  const name = normalizePastedFilename(input);
+  if (!name) return null;
+  const matches = topics.flatMap(topic => {
+    if (!/^[a-z0-9-]+$/.test(topic.slug) || !topic.rubricWorksheetFilename) return [];
+    const filename = topic.rubricWorksheetFilename;
+    if (filename !== 'rubric-evidence-' + topic.slug + '.md') return [];
+    const path = 'course/topics/' + topic.slug + '/' + filename;
+    return name === filename || name === path ? [{ filename, path, href: '/learn/' + topic.slug + '#' + READER_ANCHORS.rubric, title: 'ورقة دليل التقييم للموضوع ' + topic.number, topic }] : [];
+  });
+  return matches.length === 1 ? matches[0] : null;
+}
+
+/** Exact published printable rubric name or archive-relative path only.
+ * The server projects names from authored criteria, not learner records. */
+export function matchRubricPrintFilename<T extends { slug:string; number:string; title:string; rubricPrintFilename?:string }>(input:string,topics:readonly T[]){
+  const name=normalizePastedFilename(input);
+  if(!name)return null;
+  const matches=topics.flatMap(topic=>{
+    const filename=topic.rubricPrintFilename;
+    if(!/^[a-z0-9-]+$/.test(topic.slug)||filename!=='rubric-evidence-'+topic.slug+'-print.html')return [];
+    const path='course/topics/'+topic.slug+'/'+filename;
+    return name===filename||name===path?[{filename,path,href:'/learn/'+topic.slug+'#'+READER_ANCHORS.rubricPrint,title:'نسخة الطباعة للموضوع '+topic.number,topic}]:[];
+  });
+  return matches.length===1?matches[0]:null;
+}
+
+/** Match only the unique published filename, not a pasted path or arbitrary URL. */
+export function matchLabDownloadFilename<T extends { labDownloadFilename?: string; localLabAnchor?: string }>(input: string, topics: readonly T[]) {
+  const name = normalizePastedFilename(input);
+  if (!name || !/^[a-z0-9_-]+\.(?:py|mjs|cjs|html|sh|zip)$/.test(name)) return null;
+  const matches = topics.filter(topic => topic.labDownloadFilename?.toLowerCase() === name
+    && /^[a-z][a-z0-9_-]*$/.test(topic.localLabAnchor ?? ''));
+  return matches.length === 1 ? matches[0] : null;
+}
+
+/** A diagram source is separate from a runnable programming lab. */
+export function matchDiagramDownloadFilename<T extends { diagramDownloadFiles?: readonly { filename: string; anchor: string }[] }>(input: string, topics: readonly T[]) {
+  const name = normalizePastedFilename(input);
+  if (!name || !/^[a-z0-9_-]+\.(?:mmd|puml)$/.test(name)) return null;
+  const matches = topics.flatMap(topic => (topic.diagramDownloadFiles ?? [])
+    .filter(file => file.filename.toLowerCase() === name && /^[a-z][a-z0-9_-]*$/.test(file.anchor))
+    .map(file => ({ topic, file })));
+  return matches.length === 1 ? matches[0] : null;
+}
+
+/** An opted-in supplementary source, not a core lab or project output.
+ * Match only exact names or the archive path; never use the query as a URL. */
+export function matchSupplementalExampleFilename<T extends { slug: string; supplementalExampleDownloadFiles?: readonly { filename: string; anchor: string }[] }>(input: string, topics: readonly T[]) {
+  const name = normalizePastedFilename(input);
+  if (!name) return null;
+  const matches = topics.flatMap(topic => {
+    if (!/^[a-z0-9-]+$/.test(topic.slug)) return [];
+    return (topic.supplementalExampleDownloadFiles ?? [])
+      .filter(file => /^[a-z0-9_-]+\.(?:py|mjs)$/.test(file.filename) && /^[a-z][a-z0-9_-]*$/.test(file.anchor))
+      .filter(file => name === file.filename || name === 'course/topics/' + topic.slug + '/examples/' + file.filename)
+      .map(file => ({ topic, file }));
+  });
+  return matches.length === 1 ? matches[0] : null;
+}
+
+/** Match a Markdown file explicitly named as an output, not an incidental mention in the lesson. */
+export function matchingMarkdownOutput(name: string, outputs: readonly string[]) {
+  if (!name.endsWith('.md')) return undefined;
+  for (const output of outputs) {
+    for (const match of output.matchAll(/(?:^|[^a-z0-9_./-])([a-z0-9_/-][a-z0-9_./-]*\.md)(?![a-z0-9_./-])/gi)) {
+      const original = match[1];
+      const path = original.toLowerCase();
+      if (path === name || (!name.includes('/') && path.split('/').at(-1) === name)) return original;
+    }
+  }
+  return undefined;
+}
+
+/** A pasted public lesson address is lookup text, never a navigation destination.
+ * Decode only the single slug segment, discarding host, query, and fragment.
+ */
+export function parseCatalogLessonAddress(input: string): string | null {
+  const segment = input.trim().match(/^(?:https?:\/\/[^/\s?#\\]+)?\/learn\/([a-z0-9%-]+)\/?(?:[?#][^\s]*)?$/i)?.[1];
+  if (!segment) return null;
+  try {
+    const slug = decodeURIComponent(segment).toLowerCase();
+    return /^[a-z0-9-]+$/.test(slug) ? slug : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Prefer explicit topic identities without hiding or reranking other matches. */
+export function prioritizeExactTopicMatches<T extends { title: string; slug: string }>(
+  query: string,
+  matches: readonly T[],
+): readonly T[] {
+  const normalized = normalizeTechnicalSearch(query);
+  if (!normalized) return matches;
+  const exact: T[] = [];
+  const other: T[] = [];
+  for (const topic of matches) {
+    const group = normalizeTechnicalSearch(topic.title) === normalized ||
+      normalizeTechnicalSearch(topic.slug) === normalized ? exact : other;
+    group.push(topic);
+  }
+  return exact.length ? [...exact, ...other] : matches;
 }
 
 /**

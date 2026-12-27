@@ -1,3 +1,4 @@
+import { BORROWHUB_SCREEN_ROUTES as screenRoute } from '@/src/data/borrowHubScreenRoutes';
 import { TopicItem } from '@/src/types/topic.ts';
 import { calculateReadingTime } from '@/src/utils/searchUtils.ts';
 
@@ -23,7 +24,7 @@ export const topic21StitchHtml = `
   <div class="content-block">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">1. قاعدة الشاشة المرجعية الواحدة: منع الانجراف البصري والتشتت</h3>
     <p class="leading-8 text-[var(--text-muted)]">
-      الخطأ الفادح الأكثر شيوعاً عند استخدام أدوات التصميم بالذكاء الاصطناعي (مثل <strong>Google Stitch</strong>) هو كتابة برومبت ضخم يطلب توليد كامل شاشات التطبيق دفعة واحدة. هذه الممارسة تؤدي حتماً إلى <strong>الانجراف البصري (Visual Drift)</strong>: تباين أحجام الأزرار وهوامش الحقول من شاشة لأخرى، اختلال لوحة الألوان، وتناقض التايبوجرافي وتجربة المستخدم بين الصفحات.
+      الخطأ الفادح الأكثر شيوعاً عند استخدام أدوات التصميم بالذكاء الاصطناعي (مثل <strong>Google Stitch</strong>) هو كتابة برومبت ضخم يطلب توليد كامل شاشات التطبيق دفعة واحدة. هذه الممارسة قد تؤدي إلى <strong>الانجراف البصري (Visual Drift)</strong>: تباين أحجام الأزرار وهوامش الحقول من شاشة لأخرى، اختلال لوحة الألوان، وتناقض التايبوجرافي وتجربة المستخدم بين الصفحات.
     </p>
     <p class="leading-8 text-[var(--text-muted)] mt-2">
       يقترح هذا التمرين البدء بشاشة مرجعية تمثيلية واحدة فقط (One Reference Screen First). اختر شاشة محورية من نطاق النسخة الأولى (MVP)، ثم وثّق قراراتها المرئية ومصدرها وحالتها قبل تطبيقها على شاشات أخرى؛ مثال BorrowHub اختياري ولا يثبت وجود تصميم مولد أو قرار معتمد.
@@ -194,6 +195,130 @@ Save docs/STITCH_MASTER_PROMPT.md.</code></pre>
     </div>
   </div>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="reference-refinement-local-lab">
+    <h4 id="reference-refinement-local-lab" class="text-lg font-black">مختبر محلي: هل التنقيح أصلح المشكلة وحافظ على المرجع؟</h4>
+    <p class="mt-2 leading-7">تخيّل نسختين تدريبيتين لنفس بطاقة الكتالوج <bdi dir="ltr">SCR-02</bdi> في وضع الطالب المعتمد وبعرض 390px. في مراجعة افتراضية اختار الفريق رفع ارتفاع الزر من 34 إلى 44px كحد أدنى للراحة خاص بهذه الشاشة، مش معيار WCAG عامًا. طلب التنقيح تغيير الارتفاع فقط، مع إبقاء المسافات الأخرى واللون ومعنى الإجراء (فتح التفاصيل SCR-03) وشارة التوفر كما هي. لا يثبت الرسم أعلاه هذه القياسات ولا أن وجهته تعمل.</p>
+    <p class="mt-2 leading-7">قارن في البداية معرّف النسخة السابقة واللاحقة وسياق المراجعة. لا تقارن شاشة الطالب بحالة الزائر أو لقطة الجوال بالديسكتوب ثم تحكم أن التعديل نجح. إذا تغيّر عرض الجهاز أو بيانات التوفر، أعد المقارنة في سياق مماثل بدل تفسير كل فرق على أنه عيب بصري.</p>
+    <p class="mt-2 leading-7">يمكنك حل التمرين على الورق. إن أردت تشغيل المقارنة، انسخ الكود إلى ملف تدريبي منفصل <bdi dir="ltr"><code>reference_refinement_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python reference_refinement_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). الأرقام والملصقات مسجّلة يدويًا وافتراضية؛ لا نولّد شاشة أو نقيس بكسلات أو نقرأ مشروع Stitch أو نبدأ تنفيذ المنتج.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · reference_refinement_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر مراجعة التنقيح">نسخ</button></div>
+      <pre class="code-content"><code># Manually recorded, synthetic design review observations.
+BEFORE = {
+    "revision": "reference-v1", "screen": "SCR-02",
+    "role": "approved-student", "viewport": 390,
+    "state": "available-card", "direction": "rtl",
+    "buttonHeight": 34, "spacing": 16,
+    "colorToken": "primary", "cta": "open-details",
+    "destination": "SCR-03", "stockLabel": "available-4"
+}
+CONTEXT = ("screen", "role", "viewport", "state", "direction")
+PRESERVE = ("spacing", "colorToken", "cta", "destination", "stockLabel")
+AFTER = dict(BEFORE, revision="reference-v2",
+             comparedAgainst="reference-v1", buttonHeight=44)
+
+def review(candidate):
+    needed = ("revision", "comparedAgainst", "buttonHeight") + CONTEXT + PRESERVE
+    if any(candidate.get(key) is None for key in needed):
+        return "evidence-incomplete"
+    if candidate["comparedAgainst"] != BEFORE["revision"]:
+        return "wrong-baseline"
+    if candidate["revision"] == BEFORE["revision"]:
+        return "candidate-not-identified"
+    if any(candidate[key] != BEFORE[key] for key in CONTEXT):
+        return "context-mismatch"
+    if candidate["buttonHeight"] &lt; 44:
+        return "target-not-met"
+    if any(candidate[key] != BEFORE[key] for key in PRESERVE):
+        return "unrequested-change"
+    return "review-subset-aligned"
+
+cases = [
+    ("only-height", AFTER, "review-subset-aligned"),
+    ("old-baseline", dict(AFTER, comparedAgainst="reference-v0"), "wrong-baseline"),
+    ("same-revision", dict(AFTER, revision="reference-v1"), "candidate-not-identified"),
+    ("different-screen", dict(AFTER, screen="SCR-05"), "context-mismatch"),
+    ("different-role", dict(AFTER, role="guest"), "context-mismatch"),
+    ("different-viewport", dict(AFTER, viewport=1440), "context-mismatch"),
+    ("different-state", dict(AFTER, state="unavailable-card"), "context-mismatch"),
+    ("too-short", dict(AFTER, buttonHeight=43), "target-not-met"),
+    ("changed-spacing", dict(AFTER, spacing=8), "unrequested-change"),
+    ("changed-destination", dict(AFTER, destination="favorites"), "unrequested-change"),
+    ("changed-label", dict(AFTER, stockLabel="available-0"), "unrequested-change"),
+    ("missing-observation", dict(AFTER, colorToken=None), "evidence-incomplete"),
+]
+for name, candidate, expected in cases:
+    result = review(candidate)
+    assert result == expected, (name, result)
+    print(name, result, "stitch-run=not-run", "approval=pending")</code></pre>
+    </div>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> وصول الارتفاع إلى 44 لا يكفي إذا تغيّر مسار الزر أو اختل لون أو هامش متفق عليه. النسخة ذات السياق المختلف أو القياس المفقود تحتاج مراجعة أخرى. النتيجة المتسقة هنا تخص الصفات المحددة فقط؛ لا تثبت تطابق كل بكسل أو قابلية الوصول أو صلاحية التنفيذ.</p>
+    <p class="mt-2 leading-7">في نسختك التدريبية، بدّل <code dir="ltr">if candidate["buttonHeight"] &lt; 44:</code> إلى <code dir="ltr">if candidate["buttonHeight"] &lt; 43:</code>؛ يفشل اختبار ارتفاع 43. ثم أعد الشرط وجرب حذف <code dir="ltr">destination</code> من المقارنة: سينكشف تنقيح بدّل وجهة الزر مع بقاء شكله.</p>
+    <p class="mt-2 leading-7">في وثيقة مراجعة الشاشة المرجعية سجّل معرّفي النسختين، الشاشة والدور والحالة والعرض المتفق عليه، القياس قبل وبعد، وما يجب أن يبقى ثابتًا، وحدود الملاحظة. اجعل القرار البصري منفصلًا عن الاختبارات لاحقًا. لا تتطلب هذه التجربة حسابًا أو مفاتيح، وكل الحالات <bdi dir="ltr">stitch-run=not-run</bdi> و<bdi dir="ltr">approval=pending</bdi>.</p>
+    <!-- reader-example-return:reference-refinement-local-lab -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="reference-image-fit-proof">
+    <h4 id="reference-image-fit-proof" class="text-lg font-black">مختبر التصميم: نفس مقاس الإطار، هل الصورة نفسها كاملة؟</h4>
+    <p class="mt-2 leading-7">إذا كانت الشاشة المرجعية أو صورة المنتج بنسبة 2:1 ووضعناها في بطاقة مربعة، لا يكفي أن تقيس عرض البطاقة وارتفاعها لتقبل أنها مطابقة. يمكن أن يكون الإطار نفسه في كل النسخ، بينما تُقص أجزاء من المحتوى أو تتشوّه نسبه. نستخدم رسمة اصطناعية واحدة 600×300 فيها علامتان عند الحافتين ودائرة وسطية، داخل أربعة إطارات 240×240 في هذا التمرين.</p>
+    <p class="mt-2 leading-7">توقّع نتيجة <code dir="ltr">object-fit: contain</code> التي تُبقي الصورة كاملة مع المساحة الفارغة، مقابل <code dir="ltr">cover</code> الذي يملأ الإطار محافظًا على النسبة لكن يقصّ الزائد. <code dir="ltr">object-position</code> يغيّر موضع الجزء الظاهر ولا يُعيد الجزء المقطوع. أما <code dir="ltr">fill</code> فيمدد المصدر إلى المقاس المطلوب؛ قد تتشوّه النسبة. اختر بناءً على معنى الصورة لا رغبة ملء المساحة فقط.</p>
+    <p class="mt-2 leading-7">انسخ إلى ملف <code dir="ltr">reference_image_fit_lab.html</code> وافتحه محليًا. المصدر SVG اصطناعي مضمّن في بيانات الصورة نفسها مع السماح بالتمدد في حالة fill. لا يوجد أصل خارجي أو JavaScript أو اعتماديات. افحص النسخة على عرض 320px وعلى شاشة أوسع، وقارن كل صورة بالمصدر: الشكل والحدود والمحتوى الظاهر، وليس أبعاد العنصر وحدها.</p>
+    <div class="code-container my-4" dir="ltr">
+      <div class="code-header"><span class="code-lang">HTML / CSS · reference_image_fit_lab.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر مقاس وقص الصورة المرجعية">نسخ الكود</button></div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="ar" dir="rtl"&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width,initial-scale=1"&gt;
+&lt;title&gt;المرجع البصري في إطار ثابت&lt;/title&gt;
+&lt;style&gt;
+  * { box-sizing: border-box; }
+  body { font: 1rem/1.7 system-ui,sans-serif; padding: 12px; margin: 0; }
+  main { max-width: 1100px; margin: auto; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,260px),1fr)); gap: 12px; }
+  figure { min-width: 0; border: 1px solid #65758c; padding: 8px; margin: 0; border-radius: 8px; }
+  img { display: block; width: 240px; height: 240px; max-width: 100%; background: white; outline: 1px solid #65758c; }
+  #contain { object-fit: contain; object-position: center; }
+  #cover { object-fit: cover; object-position: center; }
+  #cover-left { object-fit: cover; object-position: left center; }
+  #fill { object-fit: fill; object-position: center; }
+  figcaption { margin-bottom: 8px; font-weight: 700; }
+&lt;/style&gt;
+&lt;main&gt;
+  &lt;h1&gt;مرجع واحد، أربعة إطارات&lt;/h1&gt;
+  &lt;p&gt;المصدر الاصطناعي 600×300. العلامتان عند الحافتين والدائرة في الوسط.&lt;/p&gt;
+  &lt;div class="grid"&gt;
+    &lt;figure&gt;
+      &lt;figcaption&gt;contain — إظهار الصورة كاملة&lt;/figcaption&gt;
+      &lt;img id="contain" alt="مرجع تدريبي بحافتين ودائرة مركزية" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22600%22%20height%3D%22300%22%20viewBox%3D%220%200%20600%20300%22%20preserveAspectRatio%3D%22none%22%3E%3Crect%20width%3D%22600%22%20height%3D%22300%22%20fill%3D%22%23303030%22%2F%3E%3Crect%20width%3D%22100%22%20height%3D%22300%22%20fill%3D%22%23e11d48%22%2F%3E%3Crect%20x%3D%22500%22%20width%3D%22100%22%20height%3D%22300%22%20fill%3D%22%23164eae%22%2F%3E%3Ccircle%20cx%3D%22300%22%20cy%3D%22150%22%20r%3D%2260%22%20fill%3D%22%2310a650%22%2F%3E%3C%2Fsvg%3E"&gt;
+    &lt;/figure&gt;
+    &lt;figure&gt;
+      &lt;figcaption&gt;cover center — قص حول الوسط&lt;/figcaption&gt;
+      &lt;img id="cover" alt="مرجع تدريبي بحافتين ودائرة مركزية" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22600%22%20height%3D%22300%22%20viewBox%3D%220%200%20600%20300%22%20preserveAspectRatio%3D%22none%22%3E%3Crect%20width%3D%22600%22%20height%3D%22300%22%20fill%3D%22%23303030%22%2F%3E%3Crect%20width%3D%22100%22%20height%3D%22300%22%20fill%3D%22%23e11d48%22%2F%3E%3Crect%20x%3D%22500%22%20width%3D%22100%22%20height%3D%22300%22%20fill%3D%22%23164eae%22%2F%3E%3Ccircle%20cx%3D%22300%22%20cy%3D%22150%22%20r%3D%2260%22%20fill%3D%22%2310a650%22%2F%3E%3C%2Fsvg%3E"&gt;
+    &lt;/figure&gt;
+    &lt;figure&gt;
+      &lt;figcaption&gt;cover left — تقديم الحافة اليسرى&lt;/figcaption&gt;
+      &lt;img id="cover-left" alt="مرجع تدريبي بحافتين ودائرة مركزية" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22600%22%20height%3D%22300%22%20viewBox%3D%220%200%20600%20300%22%20preserveAspectRatio%3D%22none%22%3E%3Crect%20width%3D%22600%22%20height%3D%22300%22%20fill%3D%22%23303030%22%2F%3E%3Crect%20width%3D%22100%22%20height%3D%22300%22%20fill%3D%22%23e11d48%22%2F%3E%3Crect%20x%3D%22500%22%20width%3D%22100%22%20height%3D%22300%22%20fill%3D%22%23164eae%22%2F%3E%3Ccircle%20cx%3D%22300%22%20cy%3D%22150%22%20r%3D%2260%22%20fill%3D%22%2310a650%22%2F%3E%3C%2Fsvg%3E"&gt;
+    &lt;/figure&gt;
+    &lt;figure&gt;
+      &lt;figcaption&gt;fill — تمديد الصورة إلى الإطار&lt;/figcaption&gt;
+      &lt;img id="fill" alt="مرجع تدريبي بحافتين ودائرة مركزية" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22600%22%20height%3D%22300%22%20viewBox%3D%220%200%20600%20300%22%20preserveAspectRatio%3D%22none%22%3E%3Crect%20width%3D%22600%22%20height%3D%22300%22%20fill%3D%22%23303030%22%2F%3E%3Crect%20width%3D%22100%22%20height%3D%22300%22%20fill%3D%22%23e11d48%22%2F%3E%3Crect%20x%3D%22500%22%20width%3D%22100%22%20height%3D%22300%22%20fill%3D%22%23164eae%22%2F%3E%3Ccircle%20cx%3D%22300%22%20cy%3D%22150%22%20r%3D%2260%22%20fill%3D%22%2310a650%22%2F%3E%3C%2Fsvg%3E"&gt;
+    &lt;/figure&gt;
+  &lt;/div&gt;
+&lt;/main&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف المقارنة البصرية المتوقعة</summary>
+      <ol class="list-decimal ps-6 space-y-2 leading-7">
+        <li><code dir="ltr">contain</code>: الصورة الفعلية 240×120 في المنتصف، والعلامتان الحمراء والزرقاء ظاهرتان؛ فراغ أبيض أعلى وأسفل. الدائرة تبقى دائرة.</li>
+        <li><code dir="ltr">cover center</code>: الصورة تُقاس 480×240 ثم تُقص حول المنتصف، فتختفي العلامتان الطرفيتان. لا يعني بقاء الدائرة سليمة أن كل المحتوى موجود.</li>
+        <li><code dir="ltr">cover left</code>: تظهر الحافة الحمراء، لكن الطرف الأزرق يظل خارج الإطار. تغيير المحاذاة لا يجعل الصورة كاملة.</li>
+        <li><code dir="ltr">fill</code>: تظهر العلامتان، لكن الدائرة تمددت في الاتجاه الرأسي إلى شكل بيضاوي لأن نسبة الإطار مختلفة عن المصدر. في الأمثلة الأربعة مقاس عنصر الصورة نفسه 240×240.</li>
+      </ol>
+    </details>
+    <p class="mt-3 leading-7">في <code dir="ltr">docs/STITCH_SCREEN_REFERENCES.md</code> سجّل معرّف المرجع وعرض العرض وقياس الإطار وطريقة العرض وما بقي ظاهرًا، وأي قصّ أو تشوّه غير مقبول. إذا كانت اللقطة تتضمن نصًا أو حالة مطلوبة فلا تقبل قصّها لمجرد ملء البطاقة؛ اختبر أيضًا القراءة والتكبير والتفاعلات في الواجهة الحقيقية. هذا فحص CSS وصورة تدريبية فقط، لا تشغيل Google Stitch أو اعتماد تصميم أو فحص قارئ شاشة أو نص داخل لقطة حقيقية. مراجع: <a href="https://www.w3.org/TR/css-images-3/#the-object-fit" class="underline">CSS Images: object-fit</a> · <a href="https://www.w3.org/TR/css-images-3/#the-object-position" class="underline">object-position</a>.</p>
+    <!-- reader-example-return:reference-image-fit-proof -->
+  </section>
+
   <!-- 5. Single Screen Refinement (PROMPT 19) -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">5. تنقيح الشاشة المرجعية حتى الاعتماد (PROMPT 19)</h3>
@@ -332,6 +457,161 @@ export const topic22DesignSystemHtml = `
     </div>
   </div>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="design-token-local-lab">
+    <h4 id="design-token-local-lab" class="text-lg font-black">مختبر محلي: لون واحد، معنيان مختلفان</h4>
+    <p class="mt-2 leading-7">تخيّل أن زر فتح التفاصيل وشارة «متاح» في عينة تصميم لهما نفس اللون الأزرق. هل يجب ربطهما بنفس الرمز؟ ليس بمجرد تطابق اللون. نسمّي الرمز الدلالي بحسب وظيفته: لون الإجراء الأساسي ولون حالة التوفر قراران منفصلان في هذا المثال. عندما يتغير لون الإجراء، لا يلزم أن تتغير الشارة معه.</p>
+    <p class="mt-2 leading-7">جرّب الملف على متصفحك: انسخ الكود إلى <bdi dir="ltr"><code>design_tokens_lab.html</code></bdi> وافتحه محليًا حتى بدون JavaScript. الألوان أمثلة تدريبية وليست هوية BorrowHub المعتمدة. نستخدم عينة A وعينة B لعرض أثر قرار واحد، ورابطًا فعليًا إلى شرح داخل الملف بدل زر حجز وهمي. هذا توضيح مرئي للرموز وليس كود واجهة المشروع في هذه المرحلة.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">HTML + CSS · design_tokens_lab.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر الرموز الدلالية">نسخ</button></div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="ar" dir="rtl"&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+&lt;title&gt;مختبر الرموز الدلالية&lt;/title&gt;
+&lt;style&gt;
+  * { box-sizing: border-box; }
+  body { font: 1rem/1.6 system-ui, sans-serif; margin: 1rem; color: #172033; background: #f5f7fb; }
+  main { max-width: 44rem; margin: auto; }
+  .example {
+    --action-primary: #17427c;
+    --status-available: #17427c;
+    padding: 1rem; margin-block: 1rem;
+    background: white; border: 1px solid #a5afbf; border-radius: 12px;
+  }
+  .revision { --action-primary: #5b238d; }
+  .action, .literal, .badge {
+    padding: .5rem .75rem; border-radius: 8px; color: white;
+  }
+  .action { background: var(--action-primary); }
+  .literal { background: #17427c; }
+  .badge { background: var(--status-available); display: inline-block; }
+  .action, .literal { display: flex; align-items: center; min-height: 44px; margin-block: .5rem; }
+  .unknown { border: 1px solid currentColor; padding: .5rem; }
+  :focus-visible { outline: 3px solid #a34a00; outline-offset: 2px; }
+&lt;/style&gt;
+&lt;main&gt;
+  &lt;h1&gt;الرمز الدلالي قبل قيمة اللون&lt;/h1&gt;
+  &lt;p&gt;لون الإجراء وحالة التوفر متساويان في العينة الأولى فقط. الأسماء تعبّر عن المعنى، لا اللون.&lt;/p&gt;
+  &lt;section id="base" class="example" aria-labelledby="base-title"&gt;
+    &lt;h2 id="base-title"&gt;العينة A · مرجع تدريبي&lt;/h2&gt;
+    &lt;a class="action" href="#explanation"&gt;عرض التفاصيل&lt;/a&gt;
+    &lt;span class="badge"&gt;متاح · حالة تدريبية&lt;/span&gt;
+  &lt;/section&gt;
+  &lt;section id="changed" class="example revision" aria-labelledby="changed-title"&gt;
+    &lt;h2 id="changed-title"&gt;العينة B · تعديل لون الإجراء&lt;/h2&gt;
+    &lt;a class="action" href="#explanation"&gt;عرض التفاصيل&lt;/a&gt;
+    &lt;span class="badge"&gt;متاح · حالة تدريبية&lt;/span&gt;
+    &lt;p&gt;مقارنة خاطئة: رابط بلون ثابت من المرجع القديم.&lt;/p&gt;
+    &lt;a class="literal" href="#explanation"&gt;عرض التفاصيل · لون ثابت&lt;/a&gt;
+    &lt;p class="unknown"&gt;لون حالة الفحص غير محسوم (UNKNOWN). لا نعرض لونًا مقترحًا باعتباره معتمدًا.&lt;/p&gt;
+  &lt;/section&gt;
+  &lt;section id="explanation" aria-labelledby="explanation-title"&gt;
+    &lt;h2 id="explanation-title"&gt;نهاية الرابط التدريبي&lt;/h2&gt;
+    &lt;p&gt;هذا رابط داخل الملف نفسه للتوضيح، وليس صفحة معدات أو رحلة حجز حقيقية.&lt;/p&gt;
+  &lt;/section&gt;
+&lt;/main&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> في B تتغيّر خلفية رابط التفاصيل المبني على <code dir="ltr">--action-primary</code> إلى البنفسجي، بينما تبقى شارة التوفر على رمزها المستقل. الرابط ذو القيمة الثابتة لا يلتقط التغيير. حالة الفحص مجهولة اللون؛ نصها واضح ولا نختار قيمة نيابة عن صاحب التصميم.</p>
+    <p class="mt-2 leading-7">في نسخة التدريب غيّر <code dir="ltr">.badge</code> ليأخذ <code dir="ltr">var(--action-primary)</code> بدل رمز التوفر؛ لاحظ تغيير لون الشارة رغم أن معناها لم يتغيّر. ثم أعده واجعل الرابط ذا اللون الثابت يستخدم رمز الإجراء بدل القيمة المكررة. راجع اللون المحسوب في أدوات المتصفح، ولا تكتفِ بتشابه الصورة. افحص مسار Tab والوجهة المحلية، ولا تدّعِ اجتياز معايير التباين أو سلوك قارئ الشاشة من هذه التجربة وحدها.</p>
+    <p class="mt-2 leading-7">في قواعد تصميم مشروعك اكتب اسم الرمز، معناه، قيمته ومصدرها وحالة اعتمادها، ثم اربطه بكل مكوّن يحتاج المعنى نفسه. إذا تساوت قيمتان حاليًا لا توحّدهما لمجرد التشابه؛ قرار الفصل يعتمد على وظيفتيهما وإمكانية تغيير إحداهما باستقلال. القيمة غير المرصودة تبقى UNKNOWN.</p>
+    <!-- reader-example-return:design-token-local-lab -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="design-text-resize-proof">
+    <h4 id="design-text-resize-proof" class="text-lg font-black">مختبر التايبوجرافي: نفس رسالة الخطأ عند تكبير النص</h4>
+    <p class="mt-2 leading-7">قد تكون الرسالة واضحة في صورة التصميم على حجم 16 بكسل، ثم يختفي جزء منها عندما يكبر النص. في هذه العينة نثبّت عرض الحاوية ونقارن النص نفسه بحجمَي <bdi dir="ltr">16px</bdi> و<bdi dir="ltr">32px</bdi>، بالعربية والإنجليزية. قيمة 72 بكسل هنا مثال تدريبي، وليست ارتفاعًا مطلوبًا لكل رسالة.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2">
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>ارتفاع ثابت</strong><p class="mt-1 text-sm leading-7">خاصية <bdi dir="ltr"><code>block-size: 72px</code></bdi> مع <bdi dir="ltr"><code>overflow: hidden</code></bdi> يمكن أن تخفي السطر التالي؛ النص لا يزال موجودًا في DOM.</p></div>
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>حد أدنى قابل للتمدد</strong><p class="mt-1 text-sm leading-7">خاصية <bdi dir="ltr"><code>min-block-size: 72px</code></bdi> تسمح للحاوية أن تكبر حسب المحتوى، مع التفاف النص.</p></div>
+    </div>
+    <p class="mt-2 leading-7">انسخ المقطع باسم <bdi dir="ltr"><code>design_text_resize_lab.html</code></bdi> وافتحه محليًا دون JavaScript. توقّع أي نسخة ستحافظ على الرسالة كاملة عند مضاعفة حجمها. افحص العرض عند 320 و1280 بكسل، وسجّل حجم الخط المحسوب وارتفاع الحاوية وحالة القص في كل مثال. هذه مضاعفة مضبوطة لحجم الخط في العينة، وليست اختبار زوم المتصفح أو إعدادات المستخدم الفعلية.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">HTML + CSS · design_text_resize_lab.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تكبير النص">نسخ الكود</button></div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="ar" dir="rtl"&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+&lt;title&gt;مختبر تكبير نص رسالة الخطأ&lt;/title&gt;
+&lt;style&gt;
+  * { box-sizing: border-box; }
+  body { margin: 12px; font: 1rem/1.6 system-ui, sans-serif; }
+  main { max-inline-size: 580px; margin: auto; }
+  .samples {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+    gap: 12px;
+  }
+  figure { margin: 0; max-inline-size: 280px; min-inline-size: 0; }
+  figcaption { margin-block: 4px; font-weight: bold; }
+  .message {
+    padding: 8px; border: 1px solid #963629; border-radius: 8px;
+    color: #782a21; background: #fff2ed;
+    font-size: 16px; line-height: 1.5; overflow-wrap: anywhere;
+  }
+  .large { font-size: 32px; }
+  .fixed { block-size: 72px; overflow: hidden; }
+  .fluid { min-block-size: 72px; }
+&lt;/style&gt;
+&lt;main&gt;
+  &lt;h1&gt;نفس النص، حجم مختلف&lt;/h1&gt;
+  &lt;p&gt;هذه مقارنة محلية لمضاعفة حجم النص عند نفس عرض الحاوية، وليست تغيير زوم المتصفح أو تنفيذ حفظ.&lt;/p&gt;
+  &lt;section aria-labelledby="ar-title"&gt;
+    &lt;h2 id="ar-title"&gt;رسالة عربية&lt;/h2&gt;
+    &lt;div class="samples"&gt;
+      &lt;figure&gt;
+        &lt;figcaption&gt;ثابت · 16px&lt;/figcaption&gt;
+        &lt;div id="ar-fixed-100" class="message fixed" lang="ar" dir="rtl"&gt;&lt;span&gt;تعذّر حفظ الطلب. راجع القيم ثم أعد المحاولة.&lt;/span&gt;&lt;/div&gt;
+      &lt;/figure&gt;
+      &lt;figure&gt;
+        &lt;figcaption&gt;مرن · 16px&lt;/figcaption&gt;
+        &lt;div id="ar-fluid-100" class="message fluid" lang="ar" dir="rtl"&gt;&lt;span&gt;تعذّر حفظ الطلب. راجع القيم ثم أعد المحاولة.&lt;/span&gt;&lt;/div&gt;
+      &lt;/figure&gt;
+      &lt;figure&gt;
+        &lt;figcaption&gt;ثابت · 32px&lt;/figcaption&gt;
+        &lt;div id="ar-fixed-200" class="message fixed large" lang="ar" dir="rtl"&gt;&lt;span&gt;تعذّر حفظ الطلب. راجع القيم ثم أعد المحاولة.&lt;/span&gt;&lt;/div&gt;
+      &lt;/figure&gt;
+      &lt;figure&gt;
+        &lt;figcaption&gt;مرن · 32px&lt;/figcaption&gt;
+        &lt;div id="ar-fluid-200" class="message fluid large" lang="ar" dir="rtl"&gt;&lt;span&gt;تعذّر حفظ الطلب. راجع القيم ثم أعد المحاولة.&lt;/span&gt;&lt;/div&gt;
+      &lt;/figure&gt;
+    &lt;/div&gt;
+  &lt;/section&gt;
+  &lt;section aria-labelledby="en-title"&gt;
+    &lt;h2 id="en-title"&gt;رسالة إنجليزية&lt;/h2&gt;
+    &lt;div class="samples"&gt;
+      &lt;figure&gt;
+        &lt;figcaption&gt;ثابت · 16px&lt;/figcaption&gt;
+        &lt;div id="en-fixed-100" class="message fixed" lang="en" dir="ltr"&gt;&lt;span&gt;Save failed. Review the fields and try again.&lt;/span&gt;&lt;/div&gt;
+      &lt;/figure&gt;
+      &lt;figure&gt;
+        &lt;figcaption&gt;مرن · 16px&lt;/figcaption&gt;
+        &lt;div id="en-fluid-100" class="message fluid" lang="en" dir="ltr"&gt;&lt;span&gt;Save failed. Review the fields and try again.&lt;/span&gt;&lt;/div&gt;
+      &lt;/figure&gt;
+      &lt;figure&gt;
+        &lt;figcaption&gt;ثابت · 32px&lt;/figcaption&gt;
+        &lt;div id="en-fixed-200" class="message fixed large" lang="en" dir="ltr"&gt;&lt;span&gt;Save failed. Review the fields and try again.&lt;/span&gt;&lt;/div&gt;
+      &lt;/figure&gt;
+      &lt;figure&gt;
+        &lt;figcaption&gt;مرن · 32px&lt;/figcaption&gt;
+        &lt;div id="en-fluid-200" class="message fluid large" lang="en" dir="ltr"&gt;&lt;span&gt;Save failed. Review the fields and try again.&lt;/span&gt;&lt;/div&gt;
+      &lt;/figure&gt;
+    &lt;/div&gt;
+  &lt;/section&gt;
+  &lt;p&gt;الرسائل كلها اصطناعية؛ لم يحدث حفظ أو إرسال.&lt;/p&gt;
+&lt;/main&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">قارن النتيجة المتوقعة وحدود القياس</summary>
+      <p class="mt-2 leading-7">في الحجم العادي يفترض أن تظهر الرسالة كاملة في النسختين. عند الحجم المضاعف، يزداد عدد الأسطر؛ الحاوية الثابتة تقص جزءًا منها رغم أن النص الكامل موجود في HTML، أما المرنة فتزيد ارتفاعها. افحص أن النص لا يتجاوز حافة الحاوية ولا يتداخل مع المحتوى التالي. قارن <bdi dir="ltr"><code>scrollHeight</code></bdi> و<bdi dir="ltr"><code>clientHeight</code></bdi> مع شكل النص الحقيقي؛ وجود النص في DOM أو غياب شريط تمرير وحده لا يثبت أنه ظاهر.</p>
+      <p class="mt-2 leading-7">غيّر مؤقتًا النسخة المرنة إلى ارتفاع ثابت مع إخفاء الفائض لترى الفشل. ثم أعدها. لو أبقيت الخط 16px في العينة المكتوب عليها 32px، فالمقارنة مضللة حتى لو بدت كل الرسائل سليمة.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/DESIGN_SYSTEM_EVIDENCE.md</code></bdi> وثّق رمز حجم النص وارتفاع السطر وقاعدة التمدد، مع لقطة أو قياس فعلي في أكثر من لغة وعرض عند انطباقها. معيار <a href="https://www.w3.org/WAI/WCAG22/Understanding/resize-text.html" class="inline-flex min-h-[44px] items-center font-bold underline">WCAG 2.2 · 1.4.4 Resize Text</a> يطلب عدم فقدان المحتوى أو الوظيفة عند تكبير النص حتى 200% ضمن نطاقه، و<a href="https://www.w3.org/WAI/WCAG22/Understanding/reflow.html" class="inline-flex min-h-[44px] items-center font-bold underline">1.4.10 Reflow</a> يراجع إعادة تدفق المحتوى دون تمرير في اتجاهين عند انطباقه. افحص إعدادات التكبير الفعلية في مشروعك أيضًا، وكل عناصر التحكم والوظائف. تجربة HTML المحلية لا تثبت اجتياز أي معيار على مستوى المشروع، ولا تختبر قارئ الشاشة أو تحفظ طلبًا حقيقيًا.</p>
+    <p class="mt-2"><a href="#design-token-local-lab" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع لمختبر فصل الرموز الدلالية</a> · <a href="/learn/tailwind-css-responsive#tailwind-intrinsic-width-proof" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع التفاف النص والعرض الضيق</a></p>
+    <!-- reader-example-return:design-text-resize-proof -->
+  </section>
+
   <!-- 2. Stitch Design System Prompt (PROMPT 17) -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">2. برومبت استخراج نظام التصميم (PROMPT 17)</h3>
@@ -410,7 +690,7 @@ Do not generate frontend code.</code></pre>
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. تطبيق عملي: تفكيك برومبتات شاشات BorrowHub</h3>
     <p class="leading-8 text-[var(--text-muted)]">
-      في ملف <code>docs/STITCH_SCREEN_PROMPTS.md</code> لمشروع BorrowHub (كدراسة حالة تطبيقية استرشادية واختيارية؛ تطبق نفس الهيكلية المنفصلة على شاشات مشروعك الخاص دون التقيد ببيانات هذا المثال)، تم ترتيب برومبتات الشاشات وفق تسلسل مسار تدفق المستخدم (User Flow Order):
+      في ملف <code>docs/STITCH_SCREEN_PROMPTS.md</code> لمشروع BorrowHub (كدراسة حالة تطبيقية استرشادية واختيارية؛ تطبق نفس الهيكلية المنفصلة على شاشات مشروعك الخاص دون التقيد ببيانات هذا المثال)، نحافظ على معرّفات شاشات الجرد الست ومساراتها كما هي؛ نموذج الطلب داخل SCR-03 وتأكيد التسليم داخل SCR-05 إجراءان لا شاشتان جديدتان. الترتيب يبدأ بالمسارات العامة ثم الطالب ثم المشرف، دون أن نفرض المرور بكل الشاشات في رحلة واحدة:
     </p>
 
     <div class="table-container my-4">
@@ -418,7 +698,7 @@ Do not generate frontend code.</code></pre>
         <thead>
           <tr>
             <th>معرف الشاشة</th>
-            <th>اسم الشاشة</th>
+            <th>اسم الشاشة ومسارها</th>
             <th>الدور والمستخدم</th>
             <th>الحالات الحرجة المطلوب تمثيلها في البرومبت</th>
             <th>التسلسل في التدفق</th>
@@ -427,31 +707,45 @@ Do not generate frontend code.</code></pre>
         <tbody>
           <tr>
             <td><code>SCR-01</code></td>
-            <td>تصفح المعدات (Browse Equipment)</td>
-            <td>طالب جامعي معتمد</td>
-            <td>الحالة الممتلئة، نتيجة بحث فارغة، وفلترة حسب المعمل</td>
-            <td>نقطة الدخول الرئيسية (Entry Point)</td>
+            <td>الرئيسية والتعريف<br/><code>${screenRoute['SCR-01']}</code></td>
+            <td>الجميع</td>
+            <td>المحتوى التعريفي وإجراء التسجيل</td>
+            <td>نقطة الدخول العامة</td>
           </tr>
           <tr>
             <td><code>SCR-02</code></td>
-            <td>تفاصيل المعدة (Equipment Detail)</td>
-            <td>طالب جامعي معتمد</td>
-            <td>المواصفات الفنية، رصيد الوحدات، وزر الإجراء الأساسي</td>
-            <td>الانتقال المباشر بعد اختيار المعدة</td>
+            <td>تصفح المعدات (Browse Equipment)<br/><code>${screenRoute['SCR-02']}</code></td>
+            <td>الزائر، الطالب، المشرف</td>
+            <td>الحالة الممتلئة، نتيجة بحث فارغة، والتصفية</td>
+            <td>الكتالوج ثم التفاصيل</td>
           </tr>
           <tr>
             <td><code>SCR-03</code></td>
-            <td>نافذة طلب الاستعارة (Borrow Modal)</td>
-            <td>طالب جامعي معتمد</td>
-            <td>فحص الحد الأقصى (جهازين)، تحديد تاريخ الإرجاع، وحالة الخطأ</td>
-            <td>إجراء الحجز التفاعلي</td>
+            <td>تفاصيل المعدة ونموذج الطلب<br/><code>${screenRoute['SCR-03']}</code></td>
+            <td>طالب معتمد</td>
+            <td>المواصفات والرصيد والحد الأقصى، والخطأ وإرسال الطلب للمراجعة</td>
+            <td>فتح التفاصيل وإجراء الطلب داخل الشاشة</td>
           </tr>
           <tr>
             <td><code>SCR-04</code></td>
-            <td>لوحة اعتماد الطلبات (Staff Dashboard)</td>
-            <td>مسؤول المعمل / المستودع</td>
-            <td>قوائم الانتظار، أزرار الاعتماد والتسليم، وتوثيق فحص التلف</td>
-            <td>مسار إدارة العمليات والمخزون</td>
+            <td>لوحة إعارات الطالب<br/><code>${screenRoute['SCR-04']}</code></td>
+            <td>طالب مسجل</td>
+            <td>حالة الطلب وتواريخ الإرجاع والفراغ</td>
+            <td>متابعة الطلبات</td>
+          </tr>
+          <tr>
+            <td><code>SCR-05</code></td>
+            <td>لوحة مراجعة وتسليم المشرف<br/><code>${screenRoute['SCR-05']}</code></td>
+            <td>مشرف المستودع</td>
+            <td>قبول أو رفض الطلب وتأكيد التسليم الفعلي ضمن المهلة</td>
+            <td>مسار مراجعة وتسليم</td>
+          </tr>
+          <tr>
+            <td><code>SCR-06</code></td>
+            <td>فحص الاسترجاع وتوثيق الأضرار<br/><code>${screenRoute['SCR-06']}</code></td>
+            <td>مشرف المستودع</td>
+            <td>الفحص وتسجيل التلف؛ إلزام الصور قرار مفتوح</td>
+            <td>مسار الإرجاع والفحص</td>
           </tr>
         </tbody>
       </table>
@@ -520,18 +814,32 @@ export const topic23PrototypeHtml = `
         </thead>
         <tbody>
           <tr>
-            <td><strong>مسار النجاح الكامل (Happy Path)</strong></td>
-            <td>شاشة التصفح ← النقر على معدة متاحة ← النقر على "طلب استعارة" وتأكيد النموذج</td>
-            <td>شاشة تأكيد الحجز وصدور رمز الاستلام خلال مهلة 48 ساعة</td>
-            <td>زر الرجوع يعيد المستخدم إلى قائمة المعدات مع الحفاظ على موضع التمرير</td>
-            <td>قاعدة الاستعارة القياسية والمهلة 48 ساعة (PRD Rule 7)</td>
+            <td><strong>إرسال الطلب للمراجعة</strong></td>
+            <td>طالب معتمد يفتح معدّة متاحة ويُرسل طلبًا مستوفيًا للشروط.</td>
+            <td>تظهر حالة «قيد المراجعة». الإرسال ليس موافقة ولا تسليمًا.</td>
+            <td>الرجوع للتصفح لا يعيد الإرسال. إلغاء طلب مرسل إجراء منفصل بشروطه.</td>
+            <td>الأهلية والطلب: القواعد ١–٥.</td>
+          </tr>
+          <tr>
+            <td><strong>الموافقة وانتظار الاستلام</strong></td>
+            <td>المسؤول يوافق على الطلب من شاشة المراجعة.</td>
+            <td>تظهر حالة «بانتظار الاستلام». المهلة ٤٨ ساعة من تاريخ بداية الطلب حسب التعريف الموثق. لا تعتبر الإرسال أو الموافقة نقطة البداية من دون توثيق.</td>
+            <td>العودة لتفاصيل الطلب لا تغيّر حالته.</td>
+            <td>مهلة الاستلام: القاعدة ٦.</td>
+          </tr>
+          <tr>
+            <td><strong>تأكيد التسليم الفعلي</strong></td>
+            <td>مسؤول المعمل يؤكّد التسليم بعد تسليم المعدّة، لا بمجرد فتح الطالب للطلب.</td>
+            <td>تظهر حالة «تم التسليم» في النموذج. ظهور الحالة في النموذج لا يثبت أن نظامًا سجّل الحدث فعليًا.</td>
+            <td>العودة للقائمة لا تُلغي تأكيد التسليم.</td>
+            <td>تأكيد المسؤول بعد الإجراء الفعلي: القاعدة ٧.</td>
           </tr>
           <tr>
             <td><strong>حظر تجاوز الحد الأقصى (Limit Exceeded)</strong></td>
             <td>طالب لديه طلبان نشطان ← النقر على "طلب استعارة" على معدة جديدة</td>
             <td>ظهور إشعار خطأ صريح وحظر زر التأكيد: «بلغت الحد الأقصى لجهازين نشطين»</td>
             <td>إغلاق النافذة المنبثقة والعودة لشاشة تفاصيل المعدة دون إنشاء طلب معلق</td>
-            <td>حظر حجز أكثر من جهازين للطالب (PRD Rule 3)</td>
+            <td>الحد الأقصى طلبان نشطان للطالب: القاعدة ٣.</td>
           </tr>
           <tr>
             <td><strong>المعدة غير متوفرة (Out of Stock)</strong></td>
@@ -559,6 +867,9 @@ export const topic23PrototypeHtml = `
     </div>
   </div>
 
+  <p class="leading-7 text-[var(--text-muted)]">إذا قارنت النموذج مع قواعد BorrowHub، <a href="/borrowhub#borrowhub-case-confirmed-handover" class="underline">افتح تمرين فصل الموافقة عن التسليم</a>. لا تفترض وجود رمز استلام ما لم يوثّقه مصدر معتمد.</p>
+  <p class="leading-7 text-[var(--text-muted)]"><a href="/borrowhub#borrowhub-case-pickup-start-unknown" class="inline-flex min-h-[44px] items-center underline">افتح تمرين تحديد بداية مهلة الاستلام</a> وقارن بين وقت الإرسال ووقت الموافقة قبل الحكم بانتهاء المهلة.</p>
+
   <section class="content-block mt-8 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-6" aria-labelledby="prototype-user-test">
     <h3 id="prototype-user-test" class="mb-3 text-lg font-black text-[var(--text-main)]">تمرين إرشادي: هل يجد المستخدم طريقه بعد بحث بلا نتائج؟</h3>
     <p class="leading-8 text-[var(--text-muted)]">
@@ -572,6 +883,237 @@ export const topic23PrototypeHtml = `
     <p class="mt-3 leading-7 text-[var(--text-muted)]">
       سجّل نسخة النموذج والمهمة والنتيجة والمساعدة في <code dir="ltr">docs/PROTOTYPE_JOURNEYS_AUDIT.md</code>. هذه التجربة تقيس وضوح المسار في النموذج؛ لا تثبت أن البحث الفعلي يعمل ولا تعمّم نتيجة مشارك واحد على الجميع.
     </p>
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="prototype-return-local-lab">
+    <h4 id="prototype-return-local-lab" class="text-lg font-black">مختبر محلي: الإلغاء والرجوع إلى نفس سياق الرحلة</h4>
+    <p class="mt-2 leading-7">في نموذج تدريبي صغير لمسار BorrowHub اختر الكاميرات في الكتالوج، وافتح تفاصيل الكاميرا، ثم افتح نافذة التأكيد داخل شاشة التفاصيل. نقترح في هذا التدريب أن الإلغاء قبل الإرسال يغلق النافذة ويعيد التركيز لزر فتحها، والرجوع من التفاصيل يعيد نفس الفلتر ونفس زر المعدة. لا تفترض أن كل منتج اعتمد هذا السلوك؛ وثّقه في مصفوفة الانتقالات الخاصة به.</p>
+    <p class="mt-2 leading-7">انسخ الكود إلى ملف تدريبي جديد <bdi dir="ltr"><code>prototype_return_lab.html</code></bdi> وافتحه في متصفح يدعم JavaScript ونافذة <code dir="ltr">dialog</code>. هو نموذج محلي مستقل للتجربة، لا يربط مشروع Stitch أو API أو قاعدة بيانات ولا يختبر شروط الأهلية الفعلية.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">HTML + JavaScript · prototype_return_lab.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر الإلغاء والرجوع">نسخ</button></div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="ar" dir="rtl"&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+&lt;title&gt;مختبر الرجوع والإلغاء&lt;/title&gt;
+&lt;style&gt;
+  * { box-sizing: border-box; }
+  body { font: 1rem/1.6 system-ui, sans-serif; margin: 1rem; background: #f5f7fb; color: #172033; }
+  main { max-width: 38rem; margin: auto; }
+  section, dialog { background: white; border: 1px solid #a5afbf; border-radius: 12px; padding: 1rem; }
+  dialog { max-width: calc(100% - 2rem); width: 30rem; }
+  dialog::backdrop { background: #17203388; }
+  button, select { font: inherit; padding: .5rem .75rem; min-height: 44px; max-width: 100%; }
+  button { background: #17427c; color: white; border: 0; border-radius: 8px; margin-block: .25rem; }
+  button:disabled { background: #d4dae2; color: #394154; }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 3px solid #a34a00; outline-offset: 2px; }
+&lt;/style&gt;
+&lt;main&gt;
+  &lt;h1&gt;رحلة تدريبية · لا يوجد طلب حقيقي&lt;/h1&gt;
+  &lt;p id="status" role="status"&gt;لم يبدأ النموذج؛ فعّل JavaScript.&lt;/p&gt;
+  &lt;p&gt;تأكيدات المحاكاة: &lt;output id="count"&gt;0&lt;/output&gt;&lt;/p&gt;
+  &lt;section id="catalog" aria-labelledby="catalog-title"&gt;
+    &lt;h2 id="catalog-title" tabindex="-1"&gt;كتالوج التدريب&lt;/h2&gt;
+    &lt;label for="filter"&gt;التصنيف&lt;/label&gt;
+    &lt;select id="filter" disabled&gt;
+      &lt;option value="all"&gt;الكل&lt;/option&gt;
+      &lt;option value="camera"&gt;كاميرات&lt;/option&gt;
+      &lt;option value="laptop"&gt;حواسيب&lt;/option&gt;
+    &lt;/select&gt;
+    &lt;div&gt;
+      &lt;button id="camera" data-kind="camera" disabled&gt;تفاصيل كاميرا التدريب&lt;/button&gt;
+      &lt;button id="laptop" data-kind="laptop" disabled&gt;تفاصيل حاسوب التدريب&lt;/button&gt;
+    &lt;/div&gt;
+  &lt;/section&gt;
+  &lt;section id="detail" aria-labelledby="detail-title" hidden&gt;
+    &lt;h2 id="detail-title" tabindex="-1"&gt;&lt;/h2&gt;
+    &lt;button id="open" type="button"&gt;فتح تأكيد الطلب التدريبي&lt;/button&gt;
+    &lt;button id="back" type="button"&gt;الرجوع للكتالوج&lt;/button&gt;
+  &lt;/section&gt;
+  &lt;dialog id="confirm-dialog" aria-labelledby="dialog-title"&gt;
+    &lt;h2 id="dialog-title"&gt;تأكيد الطلب التدريبي&lt;/h2&gt;
+    &lt;p id="item"&gt;&lt;/p&gt;
+    &lt;form method="dialog"&gt;
+      &lt;button value="cancel" autofocus&gt;إلغاء قبل الإرسال&lt;/button&gt;
+      &lt;button value="confirm"&gt;تأكيد المحاكاة&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/dialog&gt;
+  &lt;section id="result" aria-labelledby="result-title" hidden&gt;
+    &lt;h2 id="result-title" tabindex="-1"&gt;قيد المراجعة · محاكاة&lt;/h2&gt;
+    &lt;p&gt;ليست موافقة أو تسليمًا فعليًا.&lt;/p&gt;
+    &lt;button id="browse" type="button"&gt;العودة للتصفح دون إلغاء&lt;/button&gt;
+  &lt;/section&gt;
+&lt;/main&gt;
+&lt;script&gt;
+  const byId = id =&gt; document.getElementById(id);
+  const catalog = byId("catalog");
+  const detail = byId("detail");
+  const result = byId("result");
+  const filter = byId("filter");
+  const dialog = byId("confirm-dialog");
+  const status = byId("status");
+  let opener = null;
+  let count = 0;
+  function applyFilter() {
+    for (const button of catalog.querySelectorAll("[data-kind]")) {
+      button.hidden = filter.value !== "all" &amp;&amp; button.dataset.kind !== filter.value;
+    }
+  }
+  filter.addEventListener("change", applyFilter);
+  for (const button of catalog.querySelectorAll("[data-kind]")) {
+    button.disabled = false;
+    button.addEventListener("click", () =&gt; {
+      opener = button;
+      byId("detail-title").textContent = button.textContent;
+      catalog.hidden = true;
+      detail.hidden = false;
+      byId("detail-title").focus();
+    });
+  }
+  function returnToCatalog() {
+    detail.hidden = true;
+    result.hidden = true;
+    catalog.hidden = false;
+    applyFilter();
+    if (opener &amp;&amp; !opener.hidden) opener.focus();
+    else byId("catalog-title").focus();
+  }
+  byId("back").addEventListener("click", returnToCatalog);
+  byId("browse").addEventListener("click", returnToCatalog);
+  byId("open").addEventListener("click", () =&gt; {
+    dialog.returnValue = "";
+    byId("item").textContent = byId("detail-title").textContent;
+    dialog.showModal();
+  });
+  dialog.addEventListener("cancel", event =&gt; {
+    event.preventDefault();
+    dialog.close("cancel");
+  });
+  dialog.addEventListener("close", () =&gt; {
+    if (dialog.returnValue === "confirm") {
+      byId("count").value = String(++count);
+      detail.hidden = true;
+      result.hidden = false;
+      status.textContent = "تم تأكيد المحاكاة فقط.";
+      byId("result-title").focus();
+    } else {
+      status.textContent = "أُغلق التأكيد قبل الإرسال.";
+      byId("open").focus();
+    }
+  });
+  filter.disabled = false;
+  status.textContent = "جاهز للتجربة المحلية.";
+&lt;/script&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <div class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 mt-3">
+      <h5 class="font-black mb-2">افحص الوجهة والأثر، مش مجرد اسم الزر</h5>
+      <ol class="list-decimal ps-5 space-y-2 leading-7">
+        <li>اختر الكاميرات وافتح التفاصيل، ثم افحص انتقال التركيز إلى عنوانها. افتح التأكيد وألغِه بزر الإلغاء، ثم جرّب Escape: تبقى التفاصيل والعداد صفر، ويعود التركيز لزر فتح التأكيد.</li>
+        <li>ارجع للكتالوج: بقي فلتر الكاميرات وزر تفاصيل الكاميرا هو موضع التركيز. جرّب الحاسوب أيضاً لتتأكد أن المسار ليس مثبتًا على الكاميرا.</li>
+        <li>أكّد في المحاكاة فقط؛ تظهر «قيد المراجعة»، ويرتفع العداد مرة واحدة. العودة للتصفح لا تلغي التأكيد ولا تزيد العداد. افتح التأكيد مرة أخرى وألغِه: يجب أن يبقى العداد كما هو، حتى بعد تأكيد سابق.</li>
+      </ol>
+    </div>
+    <p class="mt-2 leading-7">في نسخة التدريب جرّب تصفير قيمة الفلتر داخل <code dir="ltr">returnToCatalog()</code> قبل <code dir="ltr">applyFilter()</code>؛ سترجع إلى الكتالوج الصحيح لكن بسياق بحث خاطئ. أو جرّب معاملة إغلاق النافذة كأنه تأكيد دائمًا؛ سترى أثرًا لم يطلبه المستخدم. أعد النسخة الأصلية بعد المقارنة.</p>
+    <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/PROTOTYPE_JOURNEYS_AUDIT.md</code></bdi> سجّل إصدار النموذج والمصدر والمشغل والوجهة، وماذا بقي من سياق المستخدم وحالة التركيز والأثر قبل وبعد. العداد هنا محاكاة في الذاكرة، لا عدد طلبات مخزنة. إلغاء طلب مرسل إجراء آخر، وليس زر إغلاق نافذة. تشغيل Stitch وفحص التطبيق الحقيقي والجلسة مع مستخدم لم يُنفّذوا في هذا المختبر.</p>
+    <!-- reader-example-return:prototype-return-local-lab -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="prototype-disabled-action-proof">
+    <h4 id="prototype-disabled-action-proof" class="text-lg font-black">مختبر واجهة: زر غير متاح، هل يمنع التنفيذ فعلًا؟</h4>
+    <p class="mt-2 leading-7">في النموذج التفاعلي يمكن أن يبدو الزر رماديًا ولا يستجيب للمؤشر، لكنه ينفّذ الإجراء من الكيبورد. ابدأ بعنصر <code dir="ltr">button</code> الأصلي و<code dir="ltr">disabled</code> عندما يلزم تعطيله بالكامل. إذا اخترت عمدًا أن يبقى الزر قابلًا للتركيز لإظهار سبب عدم توفره، فـ <code dir="ltr">aria-disabled="true"</code> يصف الحالة لأدوات المساعدة، ولا يمنع تنفيذ الحدث برمجيًا وحده. يحتاج حارسًا مشتركًا يحمي الأثر من تفعيل الزر بأي طريقة.</p>
+    <p class="mt-2 leading-7">انسخ الملف إلى <code dir="ltr">prototype_disabled_lab.html</code> وافتحه محليًا في متصفح يدعم JavaScript. هذه تجربة مستقلة بأربعة نماذج وأعداد تبدأ من صفر؛ النموذجان الثاني والثالث خطآن مقصودان لتوضيح الفرق. لا توجد طلبات حقيقية أو اتصال شبكة. بدون JavaScript تبقى الأزرار غير متاحة وتظهر حالة «لم يُنفّذ».</p>
+    <div class="code-container my-4" dir="ltr">
+      <div class="code-header"><span class="code-lang">HTML · prototype_disabled_lab.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر الزر غير المتاح">نسخ الكود</button></div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="ar" dir="rtl"&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width,initial-scale=1"&gt;
+&lt;title&gt;تدريب: الزر غير المتاح&lt;/title&gt;
+&lt;style&gt;
+  * { box-sizing: border-box; }
+  body { font: 1rem/1.6 system-ui,sans-serif; margin: 0; padding: 12px; }
+  main { max-width: 560px; margin: auto; }
+  section { border: 1px solid #52647a; border-radius: 8px; padding: 10px; margin: 9px 0; }
+  button, a { min-height: 44px; max-width: 100%; padding: 8px 12px; font: inherit; }
+  button { color: #14283e; background: #fff; border: 1px solid #52647a; border-radius: 6px; }
+  button[aria-disabled="true"], button:disabled { color: #394858; background: #e3e9ef; }
+  #pointer-only { pointer-events: none; }
+  :focus-visible { outline: 3px solid #704000; outline-offset: 2px; }
+  output { font-weight: 700; }
+&lt;/style&gt;
+&lt;main&gt;
+  &lt;h1 id="intro"&gt;اختبار زر الطلب التدريبي&lt;/h1&gt;
+  &lt;p&gt;العدادات أثر محلي فقط. النماذج الخاطئة للتعلّم.&lt;/p&gt;
+  &lt;p id="ready" role="status"&gt;لم يُنفّذ: تحتاج JavaScript.&lt;/p&gt;
+  &lt;a href="#intro" id="start"&gt;ابدأ التنقل بالكيبورد&lt;/a&gt;
+  &lt;section&gt;
+    &lt;h2&gt;1. تعطيل HTML الأصلي&lt;/h2&gt;
+    &lt;button type="button" id="native" disabled&gt;زر أصلي غير متاح&lt;/button&gt;
+    &lt;p&gt;الأثر: &lt;output id="native-count"&gt;0&lt;/output&gt;&lt;/p&gt;
+  &lt;/section&gt;
+  &lt;section&gt;
+    &lt;h2&gt;2. وصف ARIA فقط (خطأ)&lt;/h2&gt;
+    &lt;button type="button" id="label-only" aria-disabled="true" disabled&gt;زر وصف فقط&lt;/button&gt;
+    &lt;p&gt;الأثر: &lt;output id="label-only-count"&gt;0&lt;/output&gt;&lt;/p&gt;
+  &lt;/section&gt;
+  &lt;section&gt;
+    &lt;h2&gt;3. منع المؤشر فقط (خطأ)&lt;/h2&gt;
+    &lt;button type="button" id="pointer-only" aria-disabled="true" disabled&gt;زر منع المؤشر&lt;/button&gt;
+    &lt;p&gt;الأثر: &lt;output id="pointer-only-count"&gt;0&lt;/output&gt;&lt;/p&gt;
+  &lt;/section&gt;
+  &lt;section&gt;
+    &lt;h2&gt;4. وصف وحارس تنفيذ&lt;/h2&gt;
+    &lt;button type="button" id="guarded" aria-disabled="true" aria-describedby="reason" disabled&gt;زر محمي&lt;/button&gt;
+    &lt;p id="reason"&gt;غير متاح: التجهيز غير مكتمل.&lt;/p&gt;
+    &lt;p&gt;الأثر: &lt;output id="guarded-count"&gt;0&lt;/output&gt;&lt;/p&gt;
+    &lt;button type="button" id="toggle" disabled&gt;فعّل الزر المحمي&lt;/button&gt;
+  &lt;/section&gt;
+&lt;/main&gt;
+&lt;script&gt;
+  const byId = id =&gt; document.getElementById(id);
+  function record(id) {
+    const count = byId(id + "-count");
+    count.value = String(Number(count.value) + 1);
+  }
+  byId("native").addEventListener("click", () =&gt; record("native"));
+  byId("label-only").addEventListener("click", () =&gt; record("label-only"));
+  byId("pointer-only").addEventListener("click", () =&gt; record("pointer-only"));
+  const guarded = byId("guarded");
+  guarded.addEventListener("click", event =&gt; {
+    if (guarded.getAttribute("aria-disabled") === "true") {
+      event.preventDefault();
+      return;
+    }
+    record("guarded");
+  });
+  byId("toggle").addEventListener("click", () =&gt; {
+    const currentlyDisabled = guarded.getAttribute("aria-disabled") === "true";
+    guarded.setAttribute("aria-disabled", String(!currentlyDisabled));
+    byId("reason").textContent = currentlyDisabled
+      ? "متاح في المحاكاة." : "غير متاح: التجهيز غير مكتمل.";
+    byId("toggle").textContent = currentlyDisabled
+      ? "عطّل الزر المحمي" : "فعّل الزر المحمي";
+  });
+  for (const id of ["label-only", "pointer-only", "guarded", "toggle"]) {
+    byId(id).disabled = false;
+  }
+  byId("ready").textContent = "المختبر جاهز. جرّب النقر وEnter وSpace.";
+&lt;/script&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">توقّع ثم افحص أثر النقر والكيبورد</summary>
+      <ol class="list-decimal ps-6 space-y-2 leading-7">
+        <li>الزر الأصلي غير المتاح: اضغط Tab من رابط البداية، يتخطّاه التركيز. النقر عليه بالمؤشر لا يزيد العداد.</li>
+        <li>زر وصف ARIA وحده: يظل قابلًا للتركيز، والنقر وEnter وSpace يزيد كل منها العداد. اللون أو وصف الحالة وحده ليس منعًا للعمل.</li>
+        <li>زر <code dir="ltr">pointer-events: none</code>: لا يصل النقر للزر، لكن التفعيل بالكيبورد يزيد العداد. منع المؤشر غير منع الإجراء.</li>
+        <li>الزر المحمي يبقى في ترتيب Tab ويشرح سبب تعطيله، دون زيادة العداد بالنقر أو Enter أو Space. بعد التفعيل الصريح تتغير الحالة والسبب وتعمل الطرق الثلاث، وبعد التعطيل مرة أخرى تتوقف الزيادات مع بقاء العدد السابق. استخدم حدث click للزر الأصلي بدل تكرار تنفيذ الأثر في keydown أيضًا.</li>
+      </ol>
+    </details>
+    <p class="mt-3 leading-7">سجّل في <code dir="ltr">docs/PROTOTYPE_JOURNEYS_AUDIT.md</code> وسيلة الإدخال، موضع التركيز، الحالة وسببها، والأثر قبل وبعد كل فعل. هذا مثال على سلوك HTML في متصفح، لا فحص قارئ شاشة أو لمس فعلي أو تشغيل Stitch أو صلاحية الخادم. لا تعتمد على تعطيل زر لحماية API. مراجع: <a href="https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#enabling-and-disabling-form-controls:-the-disabled-attribute" class="underline">HTML: تعطيل عناصر النموذج</a> · <a href="https://www.w3.org/TR/wai-aria-1.2/#aria-disabled" class="underline">WAI-ARIA: aria-disabled</a>.</p>
+    <!-- reader-example-return:prototype-disabled-action-proof -->
   </section>
 
   <!-- 3. Prototype Prompt (PROMPT 20) -->
@@ -656,7 +1198,7 @@ export const t08Entries: TopicItem[] = [
     contentTypes: ['prompt', 'code', 'checklist'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 2,
+    codeSnippetCount: 3,
     checklistCount: 5,
     readingTimeMinutes: calculateReadingTime(topic21StitchHtml),
     htmlContent: topic21StitchHtml,
@@ -710,7 +1252,7 @@ export const t08Entries: TopicItem[] = [
     contentTypes: ['prompt', 'code', 'checklist'],
     diagramCount: 0,
     promptCount: 2,
-    codeSnippetCount: 2,
+    codeSnippetCount: 3,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic22DesignSystemHtml),
     htmlContent: topic22DesignSystemHtml,
@@ -766,7 +1308,7 @@ export const t08Entries: TopicItem[] = [
     contentTypes: ['prompt', 'code', 'checklist'],
     diagramCount: 0,
     promptCount: 2,
-    codeSnippetCount: 2,
+    codeSnippetCount: 3,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic23PrototypeHtml),
     htmlContent: topic23PrototypeHtml,

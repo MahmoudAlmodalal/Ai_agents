@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { createApprovedTestTopic } from './fixtures/testTopicFixture';
+import { getTopicLearningContent } from '../src/lib/learningContent';
 
 const topicSlug = 'project-idea-mvp';
 const quizStorageKey = 'ai-agents-quiz-attempts-v1';
@@ -14,11 +15,77 @@ function practicalSection(page: import('@playwright/test').Page) {
   return page.locator(activitySelector).getByRole('heading', { name: 'مراجعة ذاتية لمخرجات التمرين' }).locator('xpath=ancestor::section[1]');
 }
 
+test('each self-assessment control describes its own deliverable and evidence prompt at 320px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(`/learn/${topicSlug}`);
+  const rubric = getTopicLearningContent(topicSlug)!.practicalAssessment;
+  const section = practicalSection(page);
+  const descriptions = new Set<string>();
+  expect(rubric.criteria.length).toBeGreaterThan(1);
+  for (const criterion of rubric.criteria) {
+    const choice = section.getByRole('group', { name: criterion.name, exact: true })
+      .getByRole('combobox', { name: 'اختيارك للتقييم الذاتي', exact: true });
+    const output = rubric.outputs.find(item => item.id === criterion.outputId);
+    const expected = [output && 'المخرج: ' + output.description, criterion.description, 'اسأل نفسك: ' + criterion.evidencePrompt].filter(Boolean).join(' ');
+    await expect(choice).toHaveAccessibleDescription(expected);
+    expect((await choice.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await choice.focus();
+    await expect(choice).toBeFocused();
+    await expect(choice).toHaveValue('');
+    descriptions.add(expected);
+  }
+  expect(descriptions.size).toBe(rubric.criteria.length);
+  expect(await page.evaluate(key => localStorage.getItem(key), practicalStorageKey)).toBeNull();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
 test.describe('objective quiz and practical self-assessment', () => {
   test.describe.configure({ timeout: 90_000 });
 
+  test('each wrong or unanswered question has a direct review link without adding an attempt', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto(`/learn/${topicSlug}`);
+    const quiz = quizSection(page);
+    const first = quiz.getByRole('group', { name: /لم تتحدث بعد/ });
+    const second = quiz.getByRole('group', { name: /أي اقتراح يصف MVP/ });
+    const correct = first.getByRole('radio', { name: 'افتراض يحتاج تحققاً مع ذكر من يمكن سؤاله', exact: true });
+    const correctId = await correct.getAttribute('id');
+    const options = await first.getByRole('radio').all();
+    for (const option of options) {
+      if (await option.getAttribute('id') !== correctId) { await option.check(); break; }
+    }
+
+    await quiz.getByRole('button', { name: 'إرسال الإجابات', exact: true }).press('Enter');
+    const result = quiz.getByRole('status', { name: /نتيجة .*فحص ذاتي|نتيجة الفحص الذاتي/ });
+    await expect(result).toBeFocused();
+    await expect(result).toContainText('غير صحيح: 1 · بلا إجابة: 1');
+    const review = quiz.getByRole('list', { name: 'الأسئلة اللي تحتاج مراجعة' });
+    const snapshot = await page.evaluate(key => localStorage.getItem(key), quizStorageKey);
+    expect(snapshot).not.toBeNull();
+    for (const [number, question, kind, feedback] of [
+      [1, first, 'إجابة تحتاج مراجعة', 'الإجابة تحتاج إلى مراجعة'],
+      [2, second, 'بلا إجابة', 'لم تُجب عن هذا السؤال'],
+    ] as const) {
+      const link = review.getByRole('button', { name: `راجع السؤال ${number}`, exact: true });
+      await expect(link).toHaveAccessibleDescription(kind);
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      await expect(question).toBeFocused();
+      await expect(question.getByRole('status')).toContainText(feedback);
+      await question.getByRole('button', { name: 'ارجع لملخّص نتيجة الفحص', exact: true }).press('Enter');
+      await expect(link).toBeFocused();
+      await expect(link).toBeInViewport();
+      if (number === 1) {
+        await page.keyboard.press('Tab');
+        await expect(review.getByRole('button', { name: 'راجع السؤال 2', exact: true })).toBeFocused();
+      }
+    }
+    expect(await page.evaluate(key => localStorage.getItem(key), quizStorageKey)).toBe(snapshot);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  });
+
   test('keyboard submission focuses the new result and offers the first question that needs review', async ({ page }) => {
-    await page.setViewportSize({ width: 360, height: 800 });
+    await page.setViewportSize({ width: 320, height: 800 });
     await page.goto(`/learn/${topicSlug}`);
     const quiz = quizSection(page);
     const evidence = quiz.getByRole('group', { name: /لم تتحدث بعد/ });
@@ -40,11 +107,22 @@ test.describe('objective quiz and practical self-assessment', () => {
     await expect(journey).toBeFocused();
     await expect(journey.getByRole('status')).toContainText('لم تُجب عن هذا السؤال');
     await expect(selected).toBeChecked();
+    const returnToResult = journey.getByRole('button', { name: 'ارجع لملخّص نتيجة الفحص', exact: true });
+    expect((await returnToResult.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await returnToResult.press('Enter');
+    await expect(review).toBeFocused();
+    await expect(review).toBeInViewport();
+    // Without an originating review shortcut, use the summary as the fallback.
+    await returnToResult.press('Enter');
+    await expect(result).toBeFocused();
+    await expect(result).toBeInViewport();
+    await expect(selected).toBeChecked();
+    await expect(quiz.getByText('عرض سجل المحاولات (1)', { exact: true })).toBeVisible();
 
     await page.reload();
     await expect(result).toBeVisible();
     await expect(result).not.toBeFocused();
-    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   });
 
   test('keyboard can leave one selected answer blank without losing the other answers', async ({ page }) => {
@@ -71,6 +149,7 @@ test.describe('objective quiz and practical self-assessment', () => {
     await expect(second).not.toBeChecked();
     await expect(first).toBeChecked();
     await expect(progress).toContainText('1 من 2');
+    await expect(progress).toContainText('بلا إجابة قبل الإرسال: 2');
 
     await quiz.getByRole('button', { name: 'إرسال الإجابات' }).click();
     await expect(quiz.getByText(/صحيح: 1 · غير صحيح: 0 · بلا إجابة: 1/)).toBeVisible();
@@ -81,7 +160,7 @@ test.describe('objective quiz and practical self-assessment', () => {
   test('grades answers, keeps retries and restores the latest attempt and rubric choices', async ({ page }) => {
     await page.goto(`/learn/${topicSlug}`);
     const activity = page.locator(activitySelector);
-    await expect(activity).toHaveAttribute('data-offline-content-version', '2');
+    await expect(activity).toHaveAttribute('data-offline-content-version', String(getTopicLearningContent(topicSlug)!.contentVersion));
 
     const quiz = quizSection(page);
     const evidenceQuestion = quiz.getByRole('group', { name: /لم تتحدث بعد/ });
@@ -92,6 +171,8 @@ test.describe('objective quiz and practical self-assessment', () => {
     await expect(quiz.getByText(/صحيح: 1 · غير صحيح: 1 · بلا إجابة: 0/)).toBeVisible();
     await expect(evidenceQuestion.getByRole('status')).toContainText('إجابة صحيحة');
     await expect(journeyQuestion.getByRole('status')).toContainText('الإجابة تحتاج إلى مراجعة');
+    await expect(journeyQuestion.getByRole('status')).toContainText('إجابتك في المحاولة المعروضة: ثلاث شاشات جميلة بلا حجز مكتمل');
+    await expect(quiz.getByText(/هاي نتيجة محاولة سابقة/)).toHaveCount(0);
 
     await quiz.getByRole('button', { name: 'إعادة المحاولة', exact: true }).click();
     await journeyQuestion.getByRole('radio', { name: /رحلة حجز واحدة من اختيار وقت إلى تأكيد واضح/ }).check();
@@ -116,6 +197,18 @@ test.describe('objective quiz and practical self-assessment', () => {
     const restoredQuiz = quizSection(page);
     await expect(restoredQuiz.getByText(/صحيح: 1 · غير صحيح: 0 · بلا إجابة: 1/)).toBeVisible();
     await expect(restoredQuiz.getByText(/آخر نتيجة محفوظة في هذا المتصفح/)).toBeVisible();
+    await expect(restoredQuiz.getByText(/هاي نتيجة محاولة سابقة.*خيارات الإجابة فوق فاضية/)).toBeVisible();
+    await expect(restoredQuiz.getByRole('radio', { checked: true })).toHaveCount(0);
+    const restoredJourney = restoredQuiz.getByRole('group', { name: /أي اقتراح يصف MVP/ });
+    await expect(restoredJourney.getByRole('status')).toContainText('إجابتك في المحاولة المعروضة: رحلة حجز واحدة من اختيار وقت إلى تأكيد واضح');
+    const restoredEvidence = restoredQuiz.getByRole('group', { name: /لم تتحدث بعد/ });
+    await expect(restoredEvidence.getByRole('status')).toContainText('لم تُجب عن هذا السؤال');
+    await expect(restoredEvidence.getByRole('status')).not.toContainText('إجابتك في المحاولة المعروضة');
+    const historyBeforeDraft = await page.evaluate(key => localStorage.getItem(key), quizStorageKey);
+    await restoredEvidence.getByRole('radio', { name: 'افتراض يحتاج تحققاً مع ذكر من يمكن سؤاله', exact: true }).check();
+    await expect(restoredQuiz.getByText(/هاي نتيجة محاولة سابقة/)).toHaveCount(0);
+    await expect(restoredJourney.getByRole('status')).toHaveCount(0);
+    expect(await page.evaluate(key => localStorage.getItem(key), quizStorageKey)).toBe(historyBeforeDraft);
     const restoredProblem = page.locator(activitySelector).getByRole('group', { name: 'صياغة المشكلة ودليلها' });
     const restoredScope = page.locator(activitySelector).getByRole('group', { name: 'اكتمال رحلة MVP وحدودها' });
     await expect(restoredProblem.getByLabel('اختيارك للتقييم الذاتي')).toHaveValue('ready-for-review');
@@ -144,7 +237,7 @@ test.describe('objective quiz and practical self-assessment', () => {
     const topicCard = page.locator('article.topic-card').filter({ hasText: 'اختيار فكرة المشروع' }).first();
     await topicCard.getByRole('button', { name: 'معاينة سريعة', exact: true }).click();
     const dialog = page.getByRole('dialog');
-    await expect(dialog.locator(activitySelector)).toHaveAttribute('data-offline-content-version', '2');
+    await expect(dialog.locator(activitySelector)).toHaveAttribute('data-offline-content-version', String(getTopicLearningContent(topicSlug)!.contentVersion));
     await expect(dialog.locator('#reader-quiz, #reader-rubric')).toHaveCount(0);
     const previewQuiz = quizSection(page);
     await expect(previewQuiz.getByText(/صحيح: 1 · غير صحيح: 0 · بلا إجابة: 1/)).toBeVisible();
@@ -263,15 +356,15 @@ test.describe('objective quiz and practical self-assessment', () => {
 
     await page.goto(`/learn/${topicSlug}`);
     const quiz = quizSection(page);
-    await expect(quiz.getByText(/محاولات من اختبارات أو نسخ سابقة/)).toBeVisible();
+    await expect(quiz.getByText(/محاولات لا تطابق الفحص المعروض/)).toBeVisible();
     await expect(quiz.getByText(/آخر نتيجة محفوظة|آخر نتيجة في هذه الجلسة/)).toHaveCount(0);
     await quiz.getByText(/عرض سجل المحاولات \(1\)/).click();
-    await expect(quiz.getByText(new RegExp(`اختبار سابق: ${topicSlug}-previous-objective-quiz`))).toBeVisible();
-    await expect(quiz.getByText(/نسخة سابقة/)).toBeVisible();
+    await expect(quiz.getByText(`${topicSlug}-previous-objective-quiz`, { exact: true })).toBeVisible();
+    await expect(quiz.getByText(/معرّف اختبار مختلف/)).toBeVisible();
     await quiz.getByRole('button', { name: 'إرسال الإجابات', exact: true }).click();
     await expect(quiz.getByText(/صحيح: 0 · غير صحيح: 0 · بلا إجابة: 2/)).toBeVisible();
     await expect(quiz.getByText(/عرض سجل المحاولات \(2\)/)).toBeVisible();
-    await expect(quiz.getByText(new RegExp(`اختبار سابق: ${topicSlug}-previous-objective-quiz`))).toBeVisible();
+    await expect(quiz.getByText(`${topicSlug}-previous-objective-quiz`, { exact: true })).toBeVisible();
     await expect(page.locator(activitySelector).getByText(/أحكام من نسخة rubric سابقة/)).toBeVisible();
     await expect(page.locator(activitySelector).getByRole('group', { name: 'صياغة المشكلة ودليلها' }).getByLabel('اختيارك للتقييم الذاتي')).toHaveValue('');
     expect(await page.evaluate(({ key, slug }) => {
@@ -408,15 +501,15 @@ test.describe('objective quiz and practical self-assessment', () => {
     await page.goto(`/learn/${topicSlug}`);
     const quiz = quizSection(page);
 
-    // Prior version attempt should be recognized as older, not current
-    await expect(quiz.getByText(/محاولات من اختبارات أو نسخ سابقة/)).toBeVisible();
+    // The same quiz number does not make a different question edition current
+    await expect(quiz.getByText(/محاولات لا تطابق الفحص المعروض/)).toBeVisible();
     await expect(quiz.getByText(/آخر نتيجة محفوظة في هذا المتصفح/)).toHaveCount(0);
     // Radio buttons must be unselected for the new version
     await expect(quiz.locator('input[type="radio"]:checked')).toHaveCount(0);
 
     // Expand history to see the prior attempt preserved
     await quiz.getByText(/عرض سجل المحاولات \(1\)/).click();
-    await expect(quiz.getByText(/نسخة سابقة/)).toBeVisible();
+    await expect(quiz.getByText(/رقم النسخة نفسه لكن الأسئلة أو سياسة التصحيح مختلفة/)).toBeVisible();
     await expect(quiz.getByText('1/2')).toBeVisible();
 
     // Now answer the current question version and submit
@@ -444,6 +537,7 @@ test.describe('objective quiz and practical self-assessment', () => {
 
     // Verify touch target sizing (minimum 44px height for interactive targets)
     const radioLabels = quiz.locator('label:has(input[type="radio"])');
+    await expect(radioLabels.first().getByRole('radio')).toBeEnabled();
     const count = await radioLabels.count();
     expect(count).toBeGreaterThan(0);
     for (let i = 0; i < count; i++) {
@@ -476,10 +570,17 @@ test.describe('objective quiz and practical self-assessment', () => {
     const retryBtn = quiz.getByRole('button', { name: 'إعادة المحاولة', exact: true });
     const retryBox = await retryBtn.boundingBox();
     expect(retryBox!.height).toBeGreaterThanOrEqual(44);
+    await expect(retryBtn).toHaveAccessibleDescription(/المحاولات السابقة بتضل في السجل/);
     await retryBtn.focus();
     await expect(retryBtn).toBeFocused();
     await page.keyboard.press('Enter');
+    await expect(firstRadio).toBeFocused();
+    await expect(firstRadio).toBeInViewport();
     await expect(firstRadio).not.toBeChecked();
+    await expect(quiz.getByText('عرض سجل المحاولات (1)', { exact: true })).toBeVisible();
+    await page.keyboard.press('Space');
+    await expect(firstRadio).toBeChecked();
+    await expect(quiz.getByText('عرض سجل المحاولات (1)', { exact: true })).toBeVisible();
   });
 
   test('Topic with accepted quiz policy but pending educational review shows accepted policy and pending statement, presented as self-check preview', async ({ page }) => {
@@ -812,4 +913,134 @@ test.describe('objective quiz and practical self-assessment', () => {
     const storageSection = page.getByTestId('section-storage-status');
     await expect(storageSection.getByText(/لا يُستنتج الإكمال أو الإتقان من الزيارات أو التمرير أو إجابات الاختبارات أو اختيارات قوائم التحقق/)).toBeVisible();
   });
+});
+
+test('before submitting, the learner can reach the first unanswered question without changing the draft or history', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(`/learn/${topicSlug}`);
+  const quiz = quizSection(page);
+  const first = quiz.getByRole('group', { name: /لم تتحدث بعد/ }).getByRole('radio').first();
+  const remaining = quiz.getByRole('group', { name: /أي اقتراح يصف MVP/ }).getByRole('radio').first();
+  const submit = quiz.getByRole('button', { name: 'إرسال الإجابات', exact: true });
+  await expect(submit).toHaveAccessibleDescription(/كل الأسئلة لسه بلا إجابة/);
+  await first.check();
+  await expect(submit).toHaveAccessibleDescription(/بلا إجابة قبل الإرسال: 2/);
+  const jump = quiz.getByRole('button', { name: 'انتقل للسؤال 2 بلا إجابة', exact: true });
+  expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  const before = await page.evaluate(key => localStorage.getItem(key), quizStorageKey);
+  await jump.press('Enter');
+  await expect(remaining).toBeFocused();
+  await expect(remaining).toBeInViewport();
+  await expect(remaining).not.toBeChecked();
+  await expect(first).toBeChecked();
+  expect(await page.evaluate(key => localStorage.getItem(key), quizStorageKey)).toBe(before);
+  const back = quiz.getByRole('button', { name: 'ارجع لملخّص الإجابات قبل الإرسال' });
+  const progress = quiz.getByText(/اخترت إجابة لـ/);
+  expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await back.press('Enter');
+  await expect(progress).toBeFocused();
+  await expect(progress).toContainText('بلا إجابة قبل الإرسال: 2');
+  await expect(remaining).not.toBeChecked();
+  expect(await page.evaluate(key => localStorage.getItem(key), quizStorageKey)).toBe(before);
+  await jump.press('Enter');
+  await expect(remaining).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(remaining).toBeChecked();
+  await expect(jump).toHaveCount(0);
+  await back.press('Enter');
+  await expect(progress).toBeFocused();
+  await expect(progress).toBeInViewport();
+  await expect(progress).toContainText('2 من 2');
+  await expect(submit).not.toHaveAccessibleDescription(/بلا إجابة قبل الإرسال/);
+  await expect(back).toHaveCount(0);
+  await expect(first).toBeChecked();
+  await expect(remaining).toBeChecked();
+  expect(await page.evaluate(key => localStorage.getItem(key), quizStorageKey)).toBe(before);
+  await page.keyboard.press('Tab');
+  await expect(submit).toBeFocused();
+  await page.keyboard.press('Enter');
+  const result = quiz.getByRole('status', { name: /نتيجة .*فحص ذاتي|نتيجة الفحص الذاتي/ });
+  await expect(result).toBeFocused();
+  await expect(result).toContainText('بلا إجابة: 0');
+  await expect(quiz.getByText('عرض سجل المحاولات (1)', { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('repeated quiz submit events produce one record, while editing starts a distinct attempt', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(`/learn/${topicSlug}`);
+  const quiz = quizSection(page);
+  const first = quiz.getByRole('group', { name: /لم تتحدث بعد/ });
+  const right = first.getByRole('radio', { name: 'افتراض يحتاج تحققاً مع ذكر من يمكن سؤاله', exact: true });
+  await right.check();
+  const submit = quiz.getByRole('button', { name: 'إرسال الإجابات', exact: true });
+  await submit.evaluate((button: HTMLButtonElement) => {
+    button.form!.requestSubmit();
+    button.form!.requestSubmit();
+  });
+  const result = quiz.getByRole('status', { name: /نتيجة .*فحص ذاتي|نتيجة الفحص الذاتي/ });
+  await expect(result).toBeFocused();
+  await expect(result).toContainText('صحيح: 1 · غير صحيح: 0 · بلا إجابة: 1');
+  const submitted = quiz.getByRole('button', { name: 'تم تصحيح الإجابات', exact: true });
+  await expect(submitted).toBeDisabled();
+  await expect(submitted).toHaveAccessibleDescription(/عدّل إجابة أو اختر «إعادة المحاولة»/);
+  const records = () => page.evaluate(({ key, slug }) =>
+    JSON.parse(localStorage.getItem(key) ?? '{}').byTopic?.[slug] ?? [], { key: quizStorageKey, slug: topicSlug });
+  const initial = await records();
+  expect(initial).toHaveLength(1);
+  // The submit handler also guards direct form submission after the render.
+  await submitted.evaluate((button: HTMLButtonElement) => button.form!.requestSubmit());
+  expect(await records()).toEqual(initial);
+  await expect(quiz.getByText('عرض سجل المحاولات (1)', { exact: true })).toBeVisible();
+
+  const rightId = await right.getAttribute('id');
+  const alternatives = await first.getByRole('radio').all();
+  for (const option of alternatives) {
+    if (await option.getAttribute('id') !== rightId) {
+      await option.check();
+      break;
+    }
+  }
+  await expect(submit).toBeEnabled();
+  await submit.press('Enter');
+  await expect(result).toBeFocused();
+  await expect(result).toContainText('صحيح: 0 · غير صحيح: 1 · بلا إجابة: 1');
+  const both = await records();
+  expect(both).toHaveLength(2);
+  expect(both[0]).toEqual(initial[0]);
+  expect(both[1].attemptId).not.toBe(initial[0].attemptId);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('an empty quiz summary jumps to the first answer and back without saving an attempt', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(`/learn/${topicSlug}`);
+  const quiz = quizSection(page);
+  const progress = quiz.getByText(/اخترت إجابة لـ/);
+  const start = quiz.getByRole('button', { name: 'ابدأ من السؤال الأول', exact: true });
+  const first = quiz.getByRole('group', { name: /لم تتحدث بعد/ });
+  const firstOption = first.getByRole('radio').first();
+  const back = first.getByRole('button', { name: 'ارجع لملخّص الإجابات قبل الإرسال', exact: true });
+  await expect(progress).toContainText('0 من 2');
+  expect((await start.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+
+  const submit = quiz.getByRole('button', { name: 'إرسال الإجابات', exact: true });
+  await submit.focus();
+  await page.keyboard.press('Tab');
+  await expect(start).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(firstOption).toBeFocused();
+  await expect(firstOption).toBeInViewport();
+  await expect(quiz.getByRole('radio', { checked: true })).toHaveCount(0);
+  await back.press('Enter');
+  await expect(progress).toBeFocused();
+  await expect(progress).toBeInViewport();
+
+  await start.press('Enter');
+  await page.keyboard.press('Space');
+  await expect(firstOption).toBeChecked();
+  await expect(start).toHaveCount(0);
+  await expect(quiz.getByRole('button', { name: 'انتقل للسؤال 2 بلا إجابة', exact: true })).toBeVisible();
+  expect(await page.evaluate(key => localStorage.getItem(key), quizStorageKey)).toBeNull();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });

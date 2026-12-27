@@ -45,7 +45,9 @@ export const TOPIC_DRAFTS_GROUP_B_16: Record<string, TopicDraft> = {
     objectives: ['حدد استعلاماً بطيئاً من قياس قابل لإعادة الفحص قبل اقتراح تحسين.', 'قارن query plan/count قبل وبعد ووازن الفهرس بكلفة الكتابة.'],
     sections: [
       { id: 'inputs', heading: 'قِس قبل التعديل', body: 'المدخل مسار القراءة وبياناته من مخرجي الموضوع 46 journey-spec وjourney-log، مع استعلام وبيانات ممثلة وبيئة آمنة. سجل الزمن والحجم وعدد الصفوف. EXPLAIN يوضح الخطة؛ EXPLAIN ANALYZE ينفذ العبارة، فاستخدمه على قراءة آمنة أو dev.' },
-      { id: 'example', heading: 'مثال محلول: فلترة حسب الحالة', body: 'افحص استعلام status وcreated_at. قد يفيد index مركب إذا وافق pattern الفلترة والترتيب، لكنه يزيد مساحة وكلفة الكتابة. لا تضفه لمجرد ظهور العمود في WHERE.' },
+      { id: 'example', heading: 'مثال محلول: فلترة حسب الحالة', body: 'افحص استعلام status وcreated_at. قد يفيد index مركب إذا وافق pattern الفلترة والترتيب، لكنه يزيد مساحة وكلفة الكتابة. لا تضفه لمجرد ظهور العمود في WHERE. قبل مقارنة السرعة، افحص معرّفات النتائج على حالات NULL والصفوف غير المرتبطة؛ NOT IN قد يرجع نتيجة فارغة بسبب قيمة مجهولة لا بسبب تطابق قاعدة العمل.' },
+      { id: 'date-range-index', heading: 'صحة النتيجة قبل تحسين فلترة الوقت', body: 'مختبر خطة نطاق التاريخ يقارن date(column) مع نطاق نصف مفتوح على نفس فهرس SQLite: نص UTC ثابت العرض يعيد نفس 24 معرفًا، SCAN مقابل SEARCH. الحد الأعلى الشامل يضيف منتصف اليوم التالي، وإزاحتان مختلطتان تعطيان عدد 25 في كل استعلام مع معرف مختلف. بعد تحويل النصين ذوي المعنى المعلوم يعيد الاستعلامان نفس 25 معرفًا. لا يثبت ذلك سرعة أو خطة PostgreSQL أو صحة ترحيل بيانات مشروع.' },
+      { id: 'literal-search', heading: 'ثبّت معنى رموز البحث قبل قياسه', body: 'في SQLite تدريبية مع تمرير النمط كمعامل في الطريقتين، LIKE يفسر % و_ كرموز نمط حتى مع ربط المعامل. المثال يفترض بحث جزء من الاسم مع معاملة هذه الرموز حرفيًا؛ يهرب حرف ESCAPE نفسه أولًا ثم الرموز، ويضيف % المقصودة حول النص بعد ذلك. افحص المعرّفات الفعلية والمتوقعة، وحالات الاسم NULL والبحث الفارغ والأحرف المختلطة. هذا لا يثبت أداءً أو سياسة أحرف ولغات أو PostgreSQL أو صلاحيات وأمان التطبيق. لا تجمع p95 بالمتوسط البسيط أو المرجّح؛ المجموعتان قد تتطابقان في عدد المحاولات وp95 مع اختلاف مئين العينات المجمعة. وثّق طريقة القياس والمدة الأصلية والتغطية أو سجّل المئين الكلي غير مؤكّد.' },
       { id: 'exercise', heading: 'برومبت مقارنة', body: 'برومبت: «اجمع query والخطة والحجم من test، اقترح تغييراً واحداً وقارن قبل/بعد. لا تنفذ كتابة ولا تعلن تحسناً من الخطة وحدها». سلّم القياس إلى قرار Redis.' },
     ],
     practicalSteps: [
@@ -71,11 +73,14 @@ export const TOPIC_DRAFTS_GROUP_B_16: Record<string, TopicDraft> = {
     sections: [
       { id: 'inputs', heading: 'قرار مشروط', body: 'المدخل مخرجا الموضوع 47 db-baseline وdb-change وقياس الوصول ومتطلبات التوافر. قارن Redis بتحسين SQL أو cache داخل العملية أو عدم cache، مع كلفة التشغيل والمراقبة والخصوصية.' },
       { id: 'example', heading: 'مثال محلول: cache-aside', body: 'افحص key مع TTL؛ عند miss اقرأ المصدر ثم خزّن. عند التحديث أبطل key أو اتبع TTL محدداً. في هذا النمط تبقى قاعدة البيانات المعتمدة مصدر الكتابة، وRedis نسخة cache قابلة لإعادة البناء. لا تخبئ بيانات أشخاص بلا عزل.' },
+      { id: 'confirmed-absence', heading: 'غياب مؤكد مقابل مصدر مجهول', body: 'مختبر الغياب المؤكد في المخبأ: الصفر قيمة موجودة، ونتيجة الغياب الموثوقة تخزّن بمدة 5 ثوانٍ في العينة مقابل 60 للقيمة؛ لا تخزّن فشل المصدر كمعلومة غياب. الإنشاء دون إبطال يبقي نتيجة غياب قديمة حتى حدها، والإبطال بعد إنشاء مؤكد يسمح بالقراءة الجديدة. انتهاء نتيجة الغياب مع فشل المصدر يعني مجهولًا؛ سجّل عشر قراءات مصدر اصطناعية، لا قياس Redis أو أداء حقيقي.' },
+      { id: 'shared-miss', heading: 'قراءات متزامنة لمفتاح غائب', body: 'وجود cache لا يضمن قراءة المصدر مرة لكل مفتاح عند غيابه. في مختبر asyncio ثلاث مهام تتزامن بحاجز قبل رد المصدر المحلي؛ ثلاث قراءات مستقلة مقابل قراءة مشتركة واحدة. عند فشل المصدر يفشل المنتظرون ولا تُخزّن القيمة ولا تبقى المهمة الفاشلة؛ محاولة لاحقة صريحة تستعيد القيمة. سجّل عدد طلبات المصدر ونطاق المفتاح وحدود الفشل، ولا تستنتج تحسن الزمن أو تنسيق العمليات الموزعة؛ الإلغاء والمهل والإبطال وتغير المصدر تحتاج فحوصًا مستقلة.' },
+      { id: 'filter-key', heading: 'مفتاح المخبأ حسب عوامل الرد', body: 'مختبر محلي لقائمة عامة ثابتة: مفتاح المسار وحده يجعل طلب المحجوز يرجع معرّفات المتاح مع قراءة مصدر واحدة، بينما مفتاح المسار والفلتر يرجع المعرّفات الصحيحة مع قراءتين. اختبر الطلبات المختلفة بالفلتر والفرز والصفحة عند تأثيرها على الرد قبل مقارنة الأداء. عدد القراءات ليس قياس زمن؛ لم يُشغّل Redis أو DB أو صلاحيات. راجع تمرين تغيّر الإذن في الموضوع 43 بشكل مستقل.' },
       { id: 'exercise', heading: 'برومبت قرار', body: 'برومبت: «استخدم القياس لتقرر هل يلزم Redis. قارن البدائل وكلفة التشغيل. إن أوصيت به فحدد key/TTL/invalidation/failure behavior واختبر stale data». قد يكون القرار تأجيله.' },
     ],
     practicalSteps: [
       { id: 'decision-record', instruction: 'اكتب المشكلة والقياس والبدائل وكلفة Redis وسلوك النظام عند التعطل.', expectedOutput: 'docs/REDIS_DECISION.md يقرر adopt/defer/no وسبباً أو فجوة.' },
-      { id: 'cache-contract', instruction: 'إذا اعتمدته كـ cache، حدد key غير شخصي وTTL وإبطالاً ومصدر الكتابة المرجعي في هذا التصميم.', expectedOutput: 'جدول key/value/TTL/invalidation/privacy؛ وإلا اكتب غير منطبق.' },
+      { id: 'cache-contract', instruction: 'إذا اعتمدته كـ cache، حدد key غير حساس يميّز عوامل الرد ونطاقه وTTL وإبطالاً ومصدر الكتابة المرجعي في هذا التصميم.', expectedOutput: 'جدول key/value/TTL/invalidation/privacy؛ وإلا اكتب غير منطبق.' },
       { id: 'failure-check', instruction: 'اختبر hit/miss/stale/unavailable على test إذا شغلت الخدمة.', expectedOutput: 'نتيجة حقيقية أو Not Run؛ المصدر الأصلي معروف عند failure.' },
     ],
     workedExample: { id: 'defer-redis', title: 'قرار تأجيل', context: 'قياس مشروع صغير لا يظهر bottleneck قراءة.', result: 'Decision=defer. Keep DB query and remeasure with representative growth; no cache dependency or code added.', caseStudy: 'learner-project' },
@@ -134,8 +139,8 @@ export const LEARNING_CONTENT_GROUP_B_16: Record<string, TopicLearningContent> =
 // Review evidence is part of the saved content snapshot; refresh older offline copies.
 for (const content of Object.values(LEARNING_CONTENT_GROUP_B_16)) content.contentVersion = 2;
 // Topic 47 includes a new N+1 worked example in the saved lesson.
-LEARNING_CONTENT_GROUP_B_16['database-performance-engineering'].contentVersion = 3;
+LEARNING_CONTENT_GROUP_B_16['database-performance-engineering'].contentVersion = 11;
 // Topic 48's saved lesson adds a stale-cache timeline.
-LEARNING_CONTENT_GROUP_B_16['redis-optional-infrastructure'].contentVersion = 3;
+LEARNING_CONTENT_GROUP_B_16['redis-optional-infrastructure'].contentVersion = 7;
 // Topic 49 includes keyboard defect evidence and a worked example for a filtered-out test.
-LEARNING_CONTENT_GROUP_B_16['integrated-project-qa'].contentVersion = 4;
+LEARNING_CONTENT_GROUP_B_16['integrated-project-qa'].contentVersion = 6;

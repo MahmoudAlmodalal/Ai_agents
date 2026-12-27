@@ -4,6 +4,7 @@ import {
   OFFLINE_CACHE_NAMES,
   OFFLINE_STORAGE_KEYS,
   getSavedTopicOfflinePayload,
+  getMatchingSavedTopicDiagram,
   getTopicRollbackCandidate,
   getTopicOfflineStatus,
   listSavedTopicsOffline,
@@ -193,6 +194,29 @@ async function seedCompleteBundle(storage: MemoryCacheStorage) {
   await index.put(indexUrl, new Response(JSON.stringify({ slug, bundleId, cacheName, savedAt: 123, metadata: payload.metadata })));
   return { slug, bundleId, cacheName, assetUrl, payloadUrl };
 }
+
+test('only the exact registered diagram source and lesson edition can reuse a saved SVG', async () => {
+  const browser = setupBrowser();
+  try {
+    const fixture = await seedCompleteBundle(browser.storage);
+    const cache = await browser.storage.open(fixture.cacheName);
+    const payload = await (await cache.match(fixture.payloadUrl))!.json();
+    const versionA = 'sequenceDiagram\nA->>B: old handover';
+    const versionB = 'sequenceDiagram\nA->>B: current handover';
+    const oldSvg = '<svg><text>old handover</text></svg>';
+    payload.diagramSources = { architecture: 'a', flow: 'b', sequence: versionA };
+    payload.diagramSnapshots.sequence = oldSvg;
+    await cache.put(fixture.payloadUrl, new Response(JSON.stringify(payload)));
+
+    assert.equal(await getMatchingSavedTopicDiagram(fixture.slug, 3, 'sequence', versionB), null);
+    assert.equal(await getMatchingSavedTopicDiagram(fixture.slug, 4, 'sequence', versionA), null);
+    assert.equal(await getMatchingSavedTopicDiagram(fixture.slug, 3, 'flow', versionA), null);
+    assert.equal(await getMatchingSavedTopicDiagram(fixture.slug, 3, 'sequence', versionA), oldSvg);
+    assert.equal((await getSavedTopicOfflinePayload(fixture.slug))?.bundleId, fixture.bundleId);
+  } finally {
+    browser.cleanup();
+  }
+});
 
 test('bundle readiness requires the real HTML, payload, and every recorded asset', async () => {
   const browser = setupBrowser();

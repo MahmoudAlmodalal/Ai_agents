@@ -46,7 +46,7 @@ export const topic14Html = `
           <tr>
             <td><strong>المفاتيح (PK / FK)</strong></td>
             <td>ممنوع منعاً باتاً: لا مفاتيح أساسية ولا أجنبية</td>
-            <td>إلزامي: كل جدول يملك مفتاحاً أساسياً (PK) ومفاتيح أجنبية (FK) للربط</td>
+            <td>حدّد مفتاحًا أساسيًا (PK) لكل جدول في تصميم المسار، وأضف FK عند الحاجة لتمثيل علاقة؛ الجدول المرجعي لا يحتاج FK لمجرد أن غيره يشير إليه.</td>
           </tr>
           <tr>
             <td><strong>أنواع البيانات والقيود</strong></td>
@@ -81,7 +81,7 @@ export const topic14Html = `
       </div>
       <div class="p-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)]">
         <h4 class="font-black text-[var(--brand-primary)] mb-1">المفتاح الأجنبي (Foreign Key - FK)</h4>
-        <p class="text-sm text-[var(--text-muted)] leading-relaxed">حقل يشير إلى المفتاح الأساسي في جدول آخر لإنشاء العلاقة العلائقية وفرض السلامة المرجعية (Referential Integrity).</p>
+        <p class="text-sm text-[var(--text-muted)] leading-relaxed">حقل أو مجموعة حقول تشير إلى مفتاح مرجعي فريد، وقد تكون العلاقة مع الجدول نفسه. تعريف القيد ليس بديلًا عن فحص تطبيقه فعليًا. إذا كان الارتباط إلزاميًا، حدّد عدم السماح بالقيمة المجهولة أيضًا.</p>
       </div>
       <div class="p-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)]">
         <h4 class="font-black text-[var(--brand-primary)] mb-1">درجات العلاقة (Cardinality)</h4>
@@ -130,6 +130,454 @@ INSERT INTO demo_count_known VALUES (0);
     </div>
     <p><strong>قرار قبل الترحيل:</strong> إذا في مخزون قديم كميته مجهولة، لا تعبّيه بصفر حتى تمر التهيئة. سجّل سبب غياب الكمية وطريقة التحقق منها. جرّب <code dir="ltr">NULL</code> و<code dir="ltr">0</code> و<code dir="ltr">-1</code> في قاعدة تدريب معزولة، ووثّق الفرق في مخططك؛ المثال لا يغيّر قاعدة مشروعك.</p>
     <a href="https://www.postgresql.org/docs/current/ddl-constraints.html" target="_blank" rel="noopener noreferrer">مرجع PostgreSQL لقيود الأعمدة</a>
+  </section>
+
+  <section class="callout note" aria-labelledby="erd-foreign-key-local-lab">
+    <h4 id="erd-foreign-key-local-lab" class="text-lg font-black">مختبر ERD: وجود مفتاح أجنبي لا يكفي لفحص العلاقة</h4>
+    <p class="mt-2 leading-7">في مخطط تدريبي بسيط، عندنا فئة رقم 1، ومعدّة تحتاج فئة موجودة. خلّينا نختبر قيدين: هل الفئة المشار إليها موجودة؟ وهل يمكن ترك الفئة مجهولة؟ بنستخدم SQLite داخل الذاكرة فقط لتوضيح الفكرة، قبل تطبيق مخطط مشروعنا الفعلي في PostgreSQL.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> شو بصير إذا كتبنا رقم فئة 99 وما في هيك فئة؟ وإذا كانت القيمة <code dir="ltr">NULL</code>؟ قارن مفتاحًا أجنبيًا وحده مع نفس المفتاح مضافًا إليه <code dir="ltr">NOT NULL</code>.</p>
+    <p class="mt-2 leading-7">انسخ المقطع إلى ملف تدريب جديد <bdi dir="ltr"><code>fk_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python fk_lab.py</code></bdi> (Python 3.11 أو 3.12، بدون <code dir="ltr">-O</code>). ننشئ اتصالًا جديدًا مستقلًا لكل حالة ونقرأ قيمة تفعيل القيد قبل أي إدخال. تعطيل المفتاح مقصود فقط في قاعدة الذاكرة الجديدة للمقارنة؛ لا تغيّر إعداد قاعدة مشروعك ولا تستخدم بياناتها.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / SQLite · fk_lab.py · two isolated memory databases</span><button class="copy-btn" type="button" aria-label="نسخ مختبر المفتاح الأجنبي">نسخ</button></div>
+      <pre class="code-content"><code>import sqlite3
+from contextlib import closing
+
+def trial(enabled):
+    with closing(sqlite3.connect(":memory:")) as db:
+        # Set and verify enforcement before transactions.
+        db.execute("PRAGMA foreign_keys = " + ("ON" if enabled else "OFF"))
+        assert db.execute("PRAGMA foreign_keys").fetchone() == (int(enabled),)
+        db.executescript("""
+            CREATE TABLE categories (id INTEGER PRIMARY KEY);
+            INSERT INTO categories VALUES (1);
+            CREATE TABLE optional_items (
+                id INTEGER PRIMARY KEY,
+                category_id INTEGER REFERENCES categories(id)
+            );
+            CREATE TABLE required_items (
+                id INTEGER PRIMARY KEY,
+                category_id INTEGER NOT NULL REFERENCES categories(id)
+            );
+        """)
+        print("Foreign keys:", int(enabled))
+        for table in ("optional_items", "required_items"):
+            statuses = []
+            for item_id, category_id in [(1, 1), (2, 99), (3, None)]:
+                try:
+                    with db:
+                        db.execute(f"INSERT INTO {table} VALUES (?, ?)",
+                                   (item_id, category_id))
+                    statuses.append("accepted")
+                except sqlite3.IntegrityError:
+                    statuses.append("rejected")
+            rows = db.execute(f"SELECT * FROM {table} ORDER BY id").fetchall()
+            expected_statuses = ["accepted",
+                                 "rejected" if enabled else "accepted",
+                                 "rejected" if table == "required_items"
+                                 else "accepted"]
+            expected_rows = [(1, 1)]
+            if not enabled:
+                expected_rows.append((2, 99))
+            if table == "optional_items":
+                expected_rows.append((3, None))
+            assert statuses == expected_statuses
+            assert rows == expected_rows
+            print(table, statuses, rows)
+
+trial(False)
+trial(True)</code></pre>
+    </div>
+    <div class="grid gap-2 sm:grid-cols-2 mt-3 text-sm leading-7">
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong class="block">القيد غير مفعّل في اتصال التدريب</strong> رقم 99 يدخل رغم وجود تعريف FK؛ الجدول الإلزامي يرفض NULL بسبب NOT NULL مستقلًا عن المفتاح.</div>
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong class="block">القيد مفعّل ومقروء</strong> رقم 1 يدخل، ورقم 99 يُرفض في الجدولين. NULL تدخل بالاختياري فقط.</div>
+    </div>
+    <p class="mt-2 leading-7"><strong>سجّل دليلك:</strong> هاي توقعات. اقرأ حالة التفعيل، والثلاث محاولات، ومعرّفات الصفوف وقيمها التي بقيت فعليًا في كل جدول. لا تكتفِ بأن الإدخال رجّع خطأ. لو ما شغّلت المثال، اكتب «لم يُنفّذ». لا نفترض إعداد SQLite الافتراضي؛ نضبطه ونقرأه في كل اتصال تدريبي.</p>
+    <p class="mt-2 leading-7">المثال الاختياري لتوضيح الفرق فقط، وليس قرارًا بجعل فئة المعدّة اختيارية في BorrowHub. نجاح التجربة لا يثبت تطبيق الترحيل أو قيود PostgreSQL الحقيقية أو سياسة حذف الفئات أو الصلاحيات والتزامن. نفّذ فحوصًا مستقلة على قاعدة اختبار مشروعك المتفق عليها بعد مراجعة المخطط.</p>
+    <!-- reader-example-return:erd-foreign-key-local-lab -->
+  </section>
+
+  <section class="callout note" aria-labelledby="erd-existing-reference-proof">
+    <h4 id="erd-existing-reference-proof" class="text-lg font-black">فحص ERD: القيد صار مفعّل، شو صار بالبيانات القديمة؟</h4>
+    <p class="mt-2 leading-7">المختبر السابق فحص الإدخالات الجديدة. لكن عند مراجعة بيانات قديمة أو نسخة مستعادة، رفض إدخال جديد لا يثبت أن كل المراجع الموجودة أصلًا صحيحة. خلّينا نحاكي سجلًا قديمًا يتيمًا: معدّة تشير إلى فئة رقم 99 غير موجودة.</p>
+    <p class="mt-2 leading-7"><strong>قبل التشغيل توقّع:</strong> هل تفعيل القيد بعد وجود السجل القديم يحذفه أو يصلحه؟ وهل فحص بنية قاعدة SQLite وحده يكشف المرجع المفقود؟ انسخ المثال إلى ملف تدريب مستقل وشغّله بمفسّر Python 3.11+ دون <bdi dir="ltr"><code>-O</code></bdi>. يستخدم قاعدة ذاكرة فارغة فقط؛ حالة التعطيل جزء من العيّنة الاصطناعية وليس خطوة مقترحة على مشروعك. ما في تنزيل ملف مستقل لهذا المثال.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / SQLite · existing rows vs enforcement</span><button class="copy-btn" type="button" aria-label="نسخ مثال فحص المراجع القديمة">نسخ</button></div>
+      <pre class="code-content"><code>import sqlite3
+from contextlib import closing
+
+with closing(sqlite3.connect(":memory:")) as db:
+    # Synthetic legacy fixture only. Do not disable constraints in a project.
+    db.execute("PRAGMA foreign_keys = OFF")
+    assert db.execute("PRAGMA foreign_keys").fetchone() == (0,)
+    db.executescript("""
+        CREATE TABLE categories (id INTEGER PRIMARY KEY);
+        INSERT INTO categories VALUES (1);
+        CREATE TABLE items (
+            id INTEGER PRIMARY KEY,
+            category_id INTEGER NOT NULL REFERENCES categories(id)
+        );
+        INSERT INTO items VALUES (1, 1), (2, 99);
+    """)
+    db.commit()
+
+    # Change this setting outside an active transaction.
+    db.execute("PRAGMA foreign_keys = ON")
+    assert db.execute("PRAGMA foreign_keys").fetchone() == (1,)
+
+    integrity = db.execute("PRAGMA integrity_check").fetchall()
+    violations = db.execute("PRAGMA foreign_key_check").fetchall()
+    assert integrity == [("ok",)]
+    assert violations == [("items", 2, "categories", 0)]
+    print("integrity_check:", integrity)
+    print("foreign_key_check:", violations)
+
+    try:
+        with db:
+            db.execute("INSERT INTO items VALUES (3, 99)")
+    except sqlite3.IntegrityError:
+        print("new invalid reference: rejected")
+    else:
+        raise AssertionError("new invalid reference was accepted")
+
+    rows = db.execute("SELECT * FROM items ORDER BY id").fetchall()
+    assert rows == [(1, 1), (2, 99)]
+    print("remaining rows:", rows)</code></pre>
+    </div>
+    <details class="mt-3 -mx-2 rounded-xl border border-[var(--border-color)] px-1 py-2 sm:mx-0 sm:p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">اعرض نتيجة الفحص المتوقعة</summary>
+      <pre dir="ltr" class="max-w-full whitespace-pre-wrap text-left text-xs leading-6 [overflow-wrap:anywhere]" tabindex="0" aria-label="مخرجات فحص المراجع المتوقعة">integrity_check: [('ok',)]
+foreign_key_check: [('items', 2, 'categories', 0)]
+new invalid reference: rejected
+remaining rows: [(1, 1), (2, 99)]</pre>
+      <p class="mt-2 leading-7">الفحص الأول يرجع <bdi dir="ltr"><code>ok</code></bdi>، لكن الثاني يحدد مخالفة في جدول <bdi dir="ltr"><code>items</code></bdi> عند الصف 2 الذي يشير إلى <bdi dir="ltr"><code>categories</code></bdi>. الرقم 0 هنا معرف تعريف القيد في نتيجة الفحص، وليس عدد الأخطاء. القيد المفعّل يرفض الصف الجديد 3، لكنه لا يصلح الصف القديم 2 تلقائيًا. حفظنا الصفوف لنراجعها بدل حذفها أو اختراع فئة بديلة.</p>
+    </details>
+    <p class="mt-2 leading-7"><strong>وثّقها في مشروعك:</strong> في <bdi dir="ltr"><code>docs/database-review.md</code></bdi> فرّق بين القيد المعلَن وسلوك الإدخالات الجديدة ومراجعة المراجع الموجودة. اعمل الفحص المناسب لمحرك قاعدة مشروعك على نسخة اختبار معزولة ومصرّح بها. سجّل المعرّفات الاصطناعية أو مرجعًا آمنًا، واطلب قرارًا واضحًا للتصحيح بدل إسقاط القيد أو تعبئة قيم مجهولة. المثال لا يفحص PostgreSQL أو الترحيلات أو التزامن لمشروعك، ولا يقرر سياسة تصحيح البيانات. <a href="https://www.sqlite.org/pragma.html#foreign_key_check" target="_blank" rel="noopener noreferrer">مرجع فحص المفاتيح الأجنبية في SQLite</a> · <a href="https://www.sqlite.org/pragma.html#pragma_integrity_check" target="_blank" rel="noopener noreferrer">مرجع فحص سلامة البنية</a>.</p>
+    <a href="#erd-foreign-key-local-lab" class="inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4">ارجع لمختبر تفعيل القيد والإدخالات الجديدة</a>
+    <!-- reader-example-return:erd-existing-reference-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="erd-one-to-one-proof">
+    <h4 id="erd-one-to-one-proof" class="text-lg font-black">مختبر ERD: المفتاح الأجنبي موجود، بس هل العلاقة واحد لواحد؟</h4>
+    <p class="mt-2 leading-7">في مثال تدريبي مستقل، كل إيصال تسليم لازم يرتبط بطلب واحد موجود، وكل طلب ممكن ما يكون إله إيصال بعد، أو يكون إله إيصال واحد على الأكثر. ليست قاعدة BorrowHub المعتمدة؛ استعملها لتفهم الحد الأدنى والحد الأقصى قبل تطبيق شروط مشروعك.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>من الإيصال إلى الطلب</strong><p><bdi dir="ltr"><code>1..1</code></bdi> · كل إيصال يحتاج طلبًا واحدًا. REFERENCES يتحقق من وجود المرجع غير الفارغ، وNOT NULL يفرض وجود قيمة.</p></div>
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>من الطلب إلى الإيصال</strong><p><bdi dir="ltr"><code>0..1</code></bdi> · UNIQUE على request_id يمنع إيصالين لنفس الطلب. لكنه لا يجبر الطلب على وجود إيصال.</p></div>
+    </div>
+    <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>receipt_cardinality_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python receipt_cardinality_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). كل مخطط يستخدم قاعدة SQLite جديدة بالذاكرة، مع تفعيل المفتاح الأجنبي والتحقق منه. نحاول إضافة إيصالين لنفس الطلب، إيصالين بلا قيمة مرجع، ثم إيصال لطلب غائب 99. نقارن الصفوف التي بقيت فعليًا والطلبات بلا إيصال.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / SQLite · receipt_cardinality_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تعددية الإيصال">نسخ الكود</button></div>
+      <pre class="code-content"><code>import sqlite3
+from contextlib import closing
+
+def trial(label, constraint, expected, expected_rows):
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.execute("PRAGMA foreign_keys = ON")
+        assert db.execute("PRAGMA foreign_keys").fetchone() == (1,)
+        db.executescript("""
+            CREATE TABLE requests (id INTEGER PRIMARY KEY);
+            INSERT INTO requests VALUES (1), (2);
+        """)
+        # Only the fixed, authored schema variants below are used.
+        db.execute("CREATE TABLE receipts (id INTEGER PRIMARY KEY, "
+                   "request_id INTEGER " + constraint +
+                   " REFERENCES requests(id))")
+        db.commit()
+
+        attempts = [(10, 1), (11, 1), (12, None), (13, None), (14, 99)]
+        outcomes = []
+        for row in attempts:
+            try:
+                with db:
+                    db.execute("INSERT INTO receipts VALUES (?, ?)", row)
+                outcomes.append("OK")
+            except sqlite3.IntegrityError:
+                outcomes.append("REJECT")
+
+        rows = db.execute("SELECT * FROM receipts ORDER BY id").fetchall()
+        without = db.execute("""
+            SELECT r.id FROM requests r
+            WHERE NOT EXISTS (
+                SELECT 1 FROM receipts s WHERE s.request_id = r.id
+            )
+            ORDER BY r.id
+        """).fetchall()
+        assert outcomes == expected
+        assert rows == expected_rows
+        assert without == [(2,)]
+        assert db.execute("PRAGMA foreign_key_check").fetchall() == []
+        print(label + ":", " / ".join(outcomes))
+        print("rows:", rows)
+        print("requests without receipt:", without)
+
+trial("FK + NOT NULL", "NOT NULL",
+      ["OK", "OK", "REJECT", "REJECT", "REJECT"],
+      [(10, 1), (11, 1)])
+trial("FK + UNIQUE", "UNIQUE",
+      ["OK", "REJECT", "OK", "OK", "REJECT"],
+      [(10, 1), (12, None), (13, None)])
+trial("FK + UNIQUE + NOT NULL", "UNIQUE NOT NULL",
+      ["OK", "REJECT", "REJECT", "REJECT", "REJECT"],
+      [(10, 1)])</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتيجة القيود الثلاثة</summary>
+      <ul class="mt-2 space-y-2 text-sm leading-7">
+        <li><bdi dir="ltr"><code>FK + NOT NULL</code></bdi> · يقبل 10 و11 لنفس الطلب 1. المرجع الصحيح لا يمنع التكرار.</li>
+        <li><bdi dir="ltr"><code>FK + UNIQUE</code></bdi> · يرفض الإيصال الثاني للطلب 1، لكن SQLite يقبل الإيصالين 12 و13 بقيمة NULL. التعددية الإلزامية من الإيصال لم تتحقق.</li>
+        <li><bdi dir="ltr"><code>FK + UNIQUE + NOT NULL</code></bdi> · يبقى الإيصال 10 فقط للطلب 1. كل القيود تمنع المرجع 99، لكن الطلب 2 يبقى بلا إيصال في الحالات الثلاث.</li>
+      </ul>
+      <p class="mt-2 leading-7">لو كان العقد يتطلب وجود إيصال لكل طلب بمجرد إنشائه، حتى المخطط الأخير لا يفرض الحد الأدنى من جهة الطلب. يلزم تصميم دورة الإنشاء والحالة والقيود أو المعاملة المناسبة، مع اختبار مستقل. لا تضف إيصالًا وهميًا لتمرير الفحص.</p>
+    </details>
+    <p class="mt-3 leading-7">وثّق الحدين في كل اتجاه في <bdi dir="ltr"><code>docs/ERD.md</code></bdi> ونتيجة الحالات في <bdi dir="ltr"><code>docs/database-review.md</code></bdi>. المثال يشغّل SQLite محليًا ببيانات اصطناعية متسلسلة، لا يثبت مخطط PostgreSQL أو التزامن أو سياسة حذف الإيصال أو تحقق حالة التسليم. <a href="#erd-foreign-key-local-lab" class="inline-flex min-h-[44px] items-center font-bold underline">راجع مختبر تفعيل المفتاح الأجنبي</a>.</p>
+    <!-- reader-example-return:erd-one-to-one-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="erd-optional-pair-proof">
+    <h4 id="erd-optional-pair-proof" class="text-lg font-black">مختبر ERD: موقع التسليم اختياري، بس هل بنقبل نصف المرجع؟</h4>
+    <p class="mt-2 leading-7">في نظام تدريبي مستقل، نفترض إن الطلب ممكن ينشأ قبل تحديد مكان التسليم، وإذا تحدّد لازم يشير إلى زوج موجود من الموقع والشباك <bdi dir="ltr">(site_id, counter_id)</bdi>. الزوجان الموجودان هما <bdi dir="ltr">(1, 10)</bdi> و<bdi dir="ltr">(2, 20)</bdi> فقط. لا نعتبر معرفة الموقع وحده تعيينًا لمكان التسليم في هذا العقد الافتراضي؛ لو مشروعك يحتاج تعيين الموقع قبل الشباك فهذه قاعدة مختلفة.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> هل وجود مرجع مركب يمنع <bdi dir="ltr">(1, NULL)</bdi> أو <bdi dir="ltr">(99, NULL)</bdi>؟ هل نضيف NOT NULL لكلا الحقلين حتى لو كان الربط اختياريًا؟</p>
+    <p class="mt-2 leading-7">انسخ المقطع الإضافي باسم <bdi dir="ltr">optional_pair_lab.py</bdi> وشغّله بـ Python 3.11+ دون <code dir="ltr">-O</code>. ثلاث قواعد SQLite جديدة بالذاكرة، مع تفعيل المفتاح الأجنبي وفحصه. في المخطط الأول لدينا المرجع المركب فقط، دون مرجع منفصل للموقع. في الثاني نضيف شرطًا يفرض غياب القيمتين معًا أو وجودهما معًا، وفي الثالث نجعلهما إلزاميتين.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · optional_pair_lab.py · SQLite</span><button class="copy-btn" type="button" aria-label="نسخ مختبر اكتمال المرجع المركب">نسخ</button></div>
+      <pre class="code-content"><code>import sqlite3
+from contextlib import closing
+
+# id, location site, pickup counter
+attempts = [
+    (1, 1, 10),       # existing pair
+    (2, 1, 20),       # wrong pair, both values exist separately
+    (3, None, None),  # no assignment yet
+    (4, 1, None),     # incomplete pair
+    (5, None, 20),    # incomplete pair
+    (6, 99, None),    # even an unknown site can bypass the FK
+    (7, 2, 20),       # second existing pair
+]
+cases = [
+    ("FK only", "", "", [1, 3, 4, 5, 6, 7]),
+    ("optional complete pair", "",
+     ", CHECK ((site_id IS NULL) = (counter_id IS NULL))", [1, 3, 7]),
+    ("required pair", "NOT NULL", "", [1, 7]),
+]
+for label, required, extra, accepted in cases:
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.execute("PRAGMA foreign_keys = ON")
+        assert db.execute("PRAGMA foreign_keys").fetchone() == (1,)
+        db.executescript("""
+            CREATE TABLE pickup_counters (
+                site_id INTEGER NOT NULL,
+                counter_id INTEGER NOT NULL,
+                PRIMARY KEY (site_id, counter_id)
+            );
+            INSERT INTO pickup_counters VALUES (1, 10), (2, 20);
+        """)
+        db.execute(f"""
+            CREATE TABLE requests (
+                id INTEGER PRIMARY KEY,
+                site_id INTEGER {required},
+                counter_id INTEGER {required},
+                FOREIGN KEY (site_id, counter_id)
+                    REFERENCES pickup_counters(site_id, counter_id)
+                {extra}
+            )
+        """)
+        outcomes = []
+        for row in attempts:
+            try:
+                with db:
+                    db.execute("INSERT INTO requests VALUES (?, ?, ?)", row)
+                outcomes.append("OK")
+            except sqlite3.IntegrityError:
+                outcomes.append("REJECT")
+        rows = db.execute("SELECT * FROM requests ORDER BY id").fetchall()
+        assert rows == [row for row in attempts if row[0] in accepted]
+        assert outcomes == ["OK" if row[0] in accepted else "REJECT"
+                            for row in attempts]
+        violations = db.execute("PRAGMA foreign_key_check").fetchall()
+        assert violations == []
+        print(label + ":", " / ".join(outcomes))
+        print("rows:", rows)
+        print("foreign_key_check:", violations)</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">اقرأ نتيجة ٧ محاولات لكل مخطط</summary>
+      <ol class="mt-2 list-decimal list-inside space-y-2 text-sm leading-7">
+        <li><bdi dir="ltr">FK only</bdi>: يرفض الزوج الكامل الخاطئ (1, 20)، لكنه يقبل الطلبات 3 و4 و5 و6 لأن عنصرًا واحدًا على الأقل NULL. حتى موقع 99 غير موجود يمر في الزوج الناقص هنا.</li>
+        <li><bdi dir="ltr">optional complete pair</bdi>: يبقى الطلبان 1 و7 ذوا الربط الصحيح والطلب 3 بلا تعيين. الطلبات الناقصة تُرفض. شرط <code dir="ltr">IS NULL</code> يفحص غياب كل قيمة بمنطق صحيح أو خاطئ، ثم يقارن النتيجتين.</li>
+        <li><bdi dir="ltr">required pair</bdi>: يبقى الطلبان 1 و7 فقط؛ هذا يرفض حتى غياب التعيين الكامل، لذلك لا يناسب العقد الاختياري المفترض.</li>
+      </ol>
+      <p class="mt-2 leading-7">فحص <bdi dir="ltr">foreign_key_check</bdi> فارغ في الحالات الثلاث، رغم أن المخطط الأول قبل بيانات تخالف قاعدة اكتمال الزوج. نجاح فحص المفتاح الأجنبي وحده ليس دليلًا على مطابقة المتطلب.</p>
+    </details>
+    <p class="mt-2 leading-7">وثّق معنى الغياب وقرار الإلزام في <bdi dir="ltr">docs/ERD.md</bdi> ونتائج الإدخالات الفعلية في <bdi dir="ltr">docs/database-review.md</bdi>. لا تختلق قيمة مكان مفقودة لتتجاوز القيد. المثال لا يثبت سلوك PostgreSQL أو تطبيق ترحيل أو صلاحيات أو تزامن أو سياسة مشروعك؛ اختبر المحرك المقصود مع قاعدة اختبار مأذونة. <a href="https://www.sqlite.org/foreignkeys.html" class="underline">مرجع SQLite للمفاتيح الأجنبية المركبة</a> · <a href="/learn/dbml-dbdiagram-io#dbml-composite-scope-proof" class="inline-flex min-h-11 items-center underline">قارن بالمرجع المركب في DBML</a>.</p>
+    <!-- reader-example-return:erd-optional-pair-proof -->
+  </section>
+
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="erd-partial-unique-proof">
+    <h4 id="erd-partial-unique-proof" class="text-lg font-black">مختبر ERD: كيف نمنع تعيينين نشطين ونحتفظ بتاريخ المعدّة؟</h4>
+    <p class="mt-2 leading-7">نفترض عقدًا تدريبيًا لوحدة مادية تحمل رقمًا تسلسليًا: يسمح بتعيين نشط واحد فقط للوحدة، سواء كانت محجوزة <bdi dir="ltr">held</bdi> أو خرجت <bdi dir="ltr">out</bdi>. بعد إغلاق التعيين <bdi dir="ltr">closed</bdi> يبقى سجله محفوظًا ويمكن تعيين الوحدة من جديد. هذه قاعدة افتراضية وليست سياسة BorrowHub أو مشروعك.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> لو جعلنا الرقم التسلسلي فريدًا في جدول التاريخ، هل نقبل سجلين مغلقين؟ ولو جعلنا الزوج (الرقم، الحالة) فريدًا، هل يمنع ذلك وجود held وout في نفس الوقت لنفس الوحدة؟</p>
+    <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>active_assignment_lab.py</code></bdi> وشغّله بـ Python 3.11+ دون <code dir="ltr">-O</code>. كل تجربة تستخدم SQLite جديدة في الذاكرة. نقارن المعرّفات والصفوف كاملة، لا عدد الصفوف فقط. حالة السجل إلزامية ومحصورة بالقيم الثلاث؛ لا نسمح بقيمة مجهولة تتجاوز شرط الفهرس.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · active_assignment_lab.py · SQLite</span><button class="copy-btn" type="button" aria-label="نسخ مختبر التفرّد المشروط">نسخ</button></div>
+      <pre class="code-content"><code>import sqlite3
+from contextlib import closing
+
+# Fictional single-unit assignment history, not a product policy.
+attempts = [
+    (1, "S1", "closed"), (2, "S1", "closed"),
+    (3, "S1", "held"), (4, "S1", "out"),
+    (5, "S2", "held"), (6, "S3", "other"),
+    (7, "S4", None),
+]
+partial = """CREATE UNIQUE INDEX only_active ON assignments(serial)
+             WHERE state IN ('held', 'out')"""
+cases = [
+    ("no index", "", [1, 2, 3, 4, 5]),
+    ("unique serial", "CREATE UNIQUE INDEX u ON assignments(serial)", [1, 5]),
+    ("unique pair", "CREATE UNIQUE INDEX u ON assignments(serial, state)", [1, 3, 4, 5]),
+    ("active only", partial, [1, 2, 3, 5]),
+]
+
+def insert(db, row):
+    try:
+        with db:
+            db.execute("INSERT INTO assignments VALUES (?, ?, ?)", row)
+        return True
+    except sqlite3.IntegrityError:
+        return False
+
+def rows(db):
+    return db.execute("SELECT * FROM assignments ORDER BY id").fetchall()
+
+for label, index, accepted in cases:
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.execute("""CREATE TABLE assignments (
+            id INTEGER PRIMARY KEY,
+            serial TEXT NOT NULL,
+            state TEXT NOT NULL CHECK (state IN ('held', 'out', 'closed'))
+        )""")
+        if index:
+            db.execute(index)
+        actual = [row[0] for row in attempts if insert(db, row)]
+        assert actual == accepted, (label, actual, accepted)
+        assert rows(db) == [r for r in attempts if r[0] in accepted]
+        print(label + ":", actual)
+        if label != "active only":
+            continue
+        # Closing the previous assignment frees the active slot.
+        with db:
+            db.execute("UPDATE assignments SET state='closed' WHERE id=3")
+        assert insert(db, attempts[3])
+        before = [(1, "S1", "closed"), (2, "S1", "closed"),
+                  (3, "S1", "closed"), (4, "S1", "out"),
+                  (5, "S2", "held")]
+        assert rows(db) == before
+        print("after close and reassign:", rows(db))
+        rejected = False
+        try:
+            with db:
+                db.execute("UPDATE assignments SET state='held' WHERE id=2")
+        except sqlite3.IntegrityError:
+            rejected = True
+        assert rejected and rows(db) == before
+        print("reopen conflict: rejected; history unchanged")
+
+print("SQLite fixture only; product tests NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتيجة كل قيد وتغيّر الحالة</summary>
+      <ul class="mt-2 list-disc space-y-2 ps-5 leading-7">
+        <li>بلا فهرس فريد: تُقبل المعرّفات 1 و2 و3 و4 و5. الوحدة S1 لها تعيينان نشطان؛ القاعدة لم تتحقق.</li>
+        <li><bdi dir="ltr">UNIQUE(serial)</bdi>: يُقبل 1 و5 فقط. منعنا حتى تاريخًا مغلقًا ثانيًا وتعيين S1 الجديد.</li>
+        <li><bdi dir="ltr">UNIQUE(serial, state)</bdi>: يُقبل 1 و3 و4 و5. يفشل في حفظ التاريخ المغلق المتكرر، ويسمح بحالتين نشطتين مختلفتين لنفس الوحدة.</li>
+        <li>الفهرس الفريد المشروط <bdi dir="ltr">WHERE state IN ('held', 'out')</bdi>: يُقبل 1 و2 و3 و5، ويُرفض 4؛ التاريخ لا يدخل الفهرس بينما الحالتان النشطتان تتنافسان على الرقم نفسه. بعد إغلاق 3 يقبل 4؛ محاولة إعادة فتح 2 تُرفض وتظل الصفوف السابقة كما هي. القيد يطبق على الإدخال والتعديل.</li>
+      </ul>
+      <p class="mt-2 leading-7">المحاولتان 6 و7 تُرفضان في كل التجارب بسبب قيود الحالة، وليس بسبب التفرد. إذا تغيرت قائمة الحالات النشطة، راجع شرط الفهرس وحالات الفحص معًا.</p>
+    </details>
+    <p class="mt-3 leading-7">في مشروعك وثّق معنى «نشط»، وحدد هوية الوحدة، وجرّب تعيينين مغلقين، حالتين نشطتين مختلفتين، إغلاقًا وإعادة فتح متعارضة في <bdi dir="ltr">docs/database-review.md</bdi>. هذا فحص SQLite متسلسل ببيانات اصطناعية؛ لم نفحص PostgreSQL أو طلبين متزامنين أو انتقالات الحالة الكاملة أو ترحيلًا. لا يحل الفهرس محل قواعد الانتقال أو الصلاحيات. <a href="#erd-one-to-one-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع الفرق عن التفرّد الدائم (واحد لواحد)</a>.</p>
+    <!-- reader-example-return:erd-partial-unique-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="erd-postgres-null-unique-proof">
+    <h4 id="erd-postgres-null-unique-proof" class="text-lg font-black">مختبر PostgreSQL: هل UNIQUE يمنع تكرار NULL؟</h4>
+    <p class="mt-2 leading-7">لنفترض سجلات تدريبية تخص فرقًا ولها مرجع خارجي اختياري. المرجع المعروف يجب أن يكون فريدًا داخل الفريق. لكن ماذا تريد للمرجع المجهول (NULL)؟ هل يسمح بعدّة سجلات مؤقتة للفريق أم سجل واحد فقط بانتظار المرجع؟ أم المرجع مطلوب من البداية؟ هذه ثلاث قواعد مختلفة يجب أن يحددها المتطلب قبل اختيار القيد المركب، لا افتراض في BorrowHub.</p>
+    <p class="mt-2 leading-7">في PostgreSQL، <code dir="ltr">UNIQUE (team, ref)</code> افتراضيًا يسمح بتكرار NULL في المكوّن الاختياري. <code dir="ltr">UNIQUE NULLS NOT DISTINCT (team, ref)</code> (متاح منذ PostgreSQL 15) يعامل NULL كغير متميز عند فحص التفرد، فيسمح بمرجع مجهول واحد لكل فريق في هذا المثال. هذا لا يعني تحويل NULL إلى نص أو قيمة رقمية، ولا يغيّر قواعد مقارنة SQL الأخرى. وإذا كان المرجع يجب أن يكون موجودًا منذ الإدخال، استخدم قيد <code dir="ltr">NOT NULL</code> وفق المتطلب.</p>
+    <p class="mt-2 leading-7">جرّب محرك PostgreSQL مضمّنًا عبر WASM: في تشغيل المرجع <bdi dir="ltr">PGlite 0.6.4</bdi> ومحرك يبلغ عن <bdi dir="ltr">19.0</bdi> على Node.js 24. في مجلد تدريب جديد مستقل، جهّز npm، ثم نفّذ <code dir="ltr">npm init -y</code> و<code dir="ltr">npm install --save-exact @electric-sql/pglite@0.6.4</code> (يحتاج إنترنت أول تثبيت). انسخ إلى <code dir="ltr">postgres_unique_null_lab.mjs</code> وشغّل <code dir="ltr">node postgres_unique_null_lab.mjs</code>. قاعدة الذاكرة لا تتصل بمشروعك ولا تحتاج Docker أو خادم خارجي.</p>
+    <div class="code-container my-4" dir="ltr">
+      <div class="code-header"><span class="code-lang">Node.js / PostgreSQL WASM · postgres_unique_null_lab.mjs</span><button class="copy-btn" type="button" aria-label="نسخ مختبر PostgreSQL للتفرّد وNULL">نسخ الكود</button></div>
+      <pre class="code-content"><code>import assert from "node:assert/strict";
+import { PGlite } from "@electric-sql/pglite";
+
+const db = new PGlite("memory://");
+const cases = [
+  // ID, team, optional external reference, default accepts, strict accepts
+  [1, "A", null, true, true],
+  [2, "A", null, true, false],
+  [3, "B", null, true, true],
+  [4, "A", "R-1", true, true],
+  [5, "A", "R-1", false, false],
+  [6, "B", "R-1", true, true],
+  [7, "A", "", true, true],
+  [8, "A", "", false, false],
+];
+
+try {
+  await db.exec(
+    "CREATE TABLE ordinary (id INTEGER PRIMARY KEY, team TEXT NOT NULL, ref TEXT, " +
+    "UNIQUE (team, ref));" +
+    "CREATE TABLE one_pending (id INTEGER PRIMARY KEY, team TEXT NOT NULL, ref TEXT, " +
+    "UNIQUE NULLS NOT DISTINCT (team, ref));" +
+    "CREATE TABLE required_ref (id INTEGER PRIMARY KEY, ref TEXT NOT NULL UNIQUE);"
+  );
+  for (const [id, team, ref, ordinaryOK, pendingOK] of cases) {
+    const params = [id, team, ref];
+    // Table names are fixed lab identifiers, not user inputs.
+    for (const [table, accepted] of [["ordinary", ordinaryOK], ["one_pending", pendingOK]]) {
+      const insert = () =&gt; db.query(
+        "INSERT INTO " + table + " VALUES ($1, $2, $3)", params
+      );
+      if (accepted) await insert();
+      else await assert.rejects(insert, { code: "23505" });
+    }
+    console.log(id, team, JSON.stringify(ref),
+      ordinaryOK ? "accepted" : "rejected",
+      pendingOK ? "accepted" : "rejected");
+  }
+
+  const ordinary = (await db.query("SELECT id, team, ref FROM ordinary ORDER BY id")).rows;
+  const pending = (await db.query("SELECT id, team, ref FROM one_pending ORDER BY id")).rows;
+  assert.deepEqual(ordinary, [
+    { id: 1, team: "A", ref: null }, { id: 2, team: "A", ref: null },
+    { id: 3, team: "B", ref: null }, { id: 4, team: "A", ref: "R-1" },
+    { id: 6, team: "B", ref: "R-1" }, { id: 7, team: "A", ref: "" },
+  ]);
+  assert.deepEqual(pending, [
+    { id: 1, team: "A", ref: null }, { id: 3, team: "B", ref: null },
+    { id: 4, team: "A", ref: "R-1" }, { id: 6, team: "B", ref: "R-1" },
+    { id: 7, team: "A", ref: "" },
+  ]);
+  await assert.rejects(
+    () =&gt; db.query("INSERT INTO required_ref VALUES (1, NULL)"),
+    { code: "23502" }
+  );
+  assert.deepEqual((await db.query("SELECT id FROM required_ref")).rows, []);
+  console.log("NOT NULL rejects first missing ref; no row stored");
+  console.log("exact rows: ordinary=6, one_pending=5, required=0");
+} finally {
+  await db.close();
+}</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف الصفوف المقبولة تحت كل قاعدة</summary>
+      <ol class="list-decimal ps-6 space-y-2 leading-7">
+        <li>سجلان بمرجع NULL للفريق A: يقبلهما UNIQUE الافتراضي، ويقبل القيد الثاني الأول فقط ويرفض الثاني بالرمز <bdi dir="ltr">23505</bdi>. يُقبل NULL للفريق B أيضًا تحت القيدين لأن المفتاح مركب.</li>
+        <li>المرجع <bdi dir="ltr">R-1</bdi> يتكرر داخل الفريق A فيُرفض تحت القيدين، لكنه يقبل للفريق B. لا تحوّل القيد إلى فريد على ref وحده إذا كان نطاقه الفريق.</li>
+        <li>النص الفارغ <bdi dir="ltr">""</bdi> قيمة غير NULL؛ يقبله المثال مرة واحدة ثم يرفض تكراره في نفس الفريق. إذا كان النص الفارغ غير صالح، فهذه قاعدة أخرى تحتاج تحققًا خاصًا.</li>
+        <li>قيد NOT NULL في الجدول الثالث يرفض أول مرجع مجهول بالرمز <bdi dir="ltr">23502</bdi>. القراءة النهائية تتحقق من كل المعرّفات والقيم: 6 صفوف تحت القيد الافتراضي، و5 تحت القيد الثاني، ولا صف في الجدول الثالث.</li>
+      </ol>
+    </details>
+    <p class="mt-3 leading-7">اكتب في <code dir="ltr">docs/database-review.md</code> هل الغياب مسموح، وكم سجلًا يُسمح به لكل نطاق، وما معنى النص الفارغ، ثم اختبر القيم نفسها على محرك مشروعك. <a href="#erd-partial-unique-proof" class="underline">قارن الفهرس الفريد المشروط لتاريخ التعيينات</a> فهو يحمي قاعدة مختلفة. المختبر متسلسل على محرك مضمّن في الذاكرة؛ لا يثبت ترحيلًا أو قفلًا أو أداءً أو خادم PostgreSQL شبكيًا. مرجع: <a href="https://www.postgresql.org/docs/19/ddl-constraints.html" class="underline">PostgreSQL: القيود الفريدة</a> · <a href="https://pglite.dev/docs/about" class="underline">PGlite</a>. إذا تعذر التشغيل سجّل «لم يُنفّذ».</p>
+    <!-- reader-example-return:erd-postgres-null-unique-proof -->
   </section>
 
   <!-- 3. Critical Audit Questions & Concurrency / Race Conditions -->
@@ -477,7 +925,7 @@ Table loan_action_logs {
   notes text
   created_at timestamp [not null, default: \`now()\`]
 
-  Note: 'سجل تدقيق الإجراءات والقرارات غير القابل للتعديل'
+  Note: 'سجل تدقيق الإجراءات والقرارات؛ سياسة الاحتفاظ والحذف تحتاج اعتماداً'
 }
 
 Ref: equipment.category_id > equipment_categories.id [delete: restrict]
@@ -487,6 +935,275 @@ Ref: loan_action_logs.loan_request_id > loan_requests.id [delete: cascade]
 Ref: loan_action_logs.actor_id > users.id [delete: restrict]</code></pre>
     </div>
   </div>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="dbml-relationship-local-lab">
+    <h4 id="dbml-relationship-local-lab" class="text-lg font-black">مختبر محلي: التصدير نجح، هل المفتاح الأجنبي صحيح؟</h4>
+    <p class="mt-2 leading-7">طالب في BorrowHub له طلبات، وكل طلب يشير إلى طالب موجود. لهذا المثال الجزئي اخترنا عدم السماح بحذف الطالب ما دام له طلب (RESTRICT) كقاعدة تدريبية، لا كقرار حذف معتمد للمشروع. إذا أشار الحقل إلى جدول المعدات بدل المستخدمين، يمكن أن تنجح صياغة DBML وتولّد DDL خاطئ المعنى، حتى لو كان نوع المعرف UUID في الجدولين.</p>
+    <p class="mt-2 leading-7">انتبه أيضًا للمخطط الأكبر أعلاه: <code dir="ltr">delete: cascade</code> على سجل الإجراءات قد يسمح بحذف السجلات التابعة عند حذف الطلب. وجود Note عن سجل التدقيق لا يفرض عدم الحذف أو التعديل. سياسة الاحتفاظ والصلاحيات تحتاج قرارًا مستقلًا من مالك المتطلبات، ومراجعة القيود الفعلية؛ لا تثبتها الصياغة.</p>
+    <div class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-3 my-4">
+      <h5 class="font-black mb-2">شغّل نسخة تدريبية جديدة، مش مجلد مشروعك</h5>
+      <p class="leading-7">استخدم Node.js 22+ وnpm. في مجلد فارغ مخصص للتجربة، افتح Terminal ونفّذ <bdi dir="ltr"><code>npm init -y</code></bdi> ثم <bdi dir="ltr"><code>npm install --save-exact @dbml/core@13.1.1</code></bdi> لتنزيل المحلل والمصدّر الحقيقي. احفظ الكود باسم <bdi dir="ltr"><code>dbml_relation_lab.cjs</code></bdi> وشغّل <bdi dir="ltr"><code>node dbml_relation_lab.cjs</code></bdi>. التثبيت الأول يحتاج وصولًا لـnpm؛ بعد تثبيته لا تحتاج خدمة dbdiagram.io أو اتصال قاعدة بيانات. إن تعذر التثبيت، قارن الحالات نصيًا وسجّل تشغيل الأداة Not Run.</p>
+      <p class="mt-2 leading-7">مرجع الصياغة: <a href="https://dbml.dbdiagram.io/docs/" target="_blank" rel="noopener noreferrer" class="font-bold underline">توثيق DBML الرسمي</a>. الأمثلة التالية تستعمل خرج إصدار محدد، وليست محلل SQL عامًّا.</p>
+    </div>
+    <div class="code-container my-4" dir="ltr">
+      <div class="code-header">
+        <span class="code-lang">Node.js · dbml_relation_lab.cjs</span>
+        <button class="copy-btn" type="button" onclick="navigator.clipboard.writeText(this.closest('.code-container').querySelector('code').innerText).then(()=>{this.innerText='✓ تم النسخ!';setTimeout(()=>{this.innerText='نسخ';},2000);})" aria-label="نسخ مختبر علاقات DBML">نسخ</button>
+      </div>
+      <pre class="code-content"><code>const assert = require("node:assert/strict");
+const { exporter } = require("@dbml/core");
+
+const base = [
+  "Table users {",
+  "  id uuid [pk]",
+  "}",
+  "Table equipment {",
+  "  id uuid [pk]",
+  "}",
+  "Table loan_requests {",
+  "  id uuid [pk]",
+  "  user_id uuid [not null]",
+  "}"
+].join("\\n");
+const ref = "Ref: loan_requests.user_id &gt; users.id [delete: restrict]";
+const source = (body, relationship) =&gt; body + "\\n" + relationship;
+const expectedRef = 'ALTER TABLE "loan_requests" ADD FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE RESTRICT';
+
+function review(dbml) {
+  let sql;
+  try {
+    sql = exporter.export(dbml, "postgres");
+  } catch (error) {
+    return { result: "export-rejected", diagnostics: error.diags?.map(d =&gt; d.message) || [String(error)] };
+  }
+  // Comparison for this exact training schema and exporter, not a SQL parser.
+  const relationship = sql.split("\\n").find(line =&gt;
+    line.startsWith('ALTER TABLE "loan_requests" ADD FOREIGN KEY ("user_id")'));
+  const result = !relationship ? "missing-fk"
+    : !relationship.includes('REFERENCES "users" ("id")') ? "wrong-target"
+    : !sql.includes('"user_id" uuid NOT NULL') ? "nullable-student"
+    : !relationship.startsWith(expectedRef) ? "wrong-delete-policy"
+    : "matches-training-rule";
+  return { result, relationship, sql };
+}
+
+const cases = [
+  ["A-correct", source(base, ref), "matches-training-rule"],
+  ["B-wrong-target", source(base, ref.replace("users.id", "equipment.id")), "wrong-target"],
+  ["C-no-fk", source(base, ""), "missing-fk"],
+  ["D-nullable", source(base.replace("user_id uuid [not null]", "user_id uuid"), ref), "nullable-student"],
+  ["E-cascade", source(base, ref.replace("restrict", "cascade")), "wrong-delete-policy"],
+  ["F-missing-column", source(base, ref.replace("users.id", "users.missing")), "export-rejected"],
+  ["G-broken-syntax", source(base.slice(0, -1), ref), "export-rejected"]
+];
+
+for (const [name, dbml, expected] of cases) {
+  const actual = review(dbml);
+  assert.equal(actual.result, expected, name);
+  console.log(name, actual.result, "database-test=not-run");
+  if (actual.sql) console.log(actual.sql.split("\\n").find(line =&gt; line.includes('"user_id" uuid')));
+  if (actual.relationship) console.log(actual.relationship);
+  if (actual.diagnostics) console.log(actual.diagnostics.join("; "));
+}</code></pre>
+    </div>
+    <div class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-3 my-4">
+      <h5 class="font-black mb-2">اقرأ النتيجة من SQL المولّد، وليس من نجاح التصدير وحده</h5>
+      <ul class="list-disc ps-5 space-y-2 leading-7">
+        <li>A: المرجع الصحيح يخرج إلى users مع NOT NULL وRESTRICT؛ B: التصدير ينجح لكن المرجع إلى equipment.</li>
+        <li>C: SQL للجدول موجود لكن بدون المفتاح الأجنبي؛ D: المرجع صحيح والحقل يسمح بـNULL؛ E: المرجع صحيح لكن سياسة الحذف CASCADE بدل RESTRICT.</li>
+        <li>F: رفض بسبب عمود غير موجود؛ G: رفض بسبب صياغة ناقصة. سجّل تشخيص الأداة لكل حالة، ولا تفسر غياب SQL على أنه قاعدة بيانات فارغة.</li>
+      </ul>
+      <p class="mt-2 leading-7">جرّب تعطيل فحص وجهة المرجع في نسخة تدريبية: ستفشل حالة B. وجرّب تعطيل فحص NULL أو سياسة الحذف؛ ستفشل D أو E. أعد الكود الأصلي بعد المقارنة.</p>
+    </div>
+    <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/database-review.md</code></bdi> سجّل قرار ERD ومصدره، النص المختبر، إصدار الأداة، مقتطف DDL الفعلي أو خطأ التصدير، والمطابقة والملاحظات. هذا تصدير PostgreSQL نصي محلي فقط؛ عرض المخطط وتوليد رابطه وتشغيل SQL أو migrations واختبار القيود داخل PostgreSQL لم تُنفّذ. لا تسجّل أيًا منها كمكتمل من هذه التجربة.</p>
+    <!-- reader-example-return:dbml-relationship-local-lab -->
+  </section>
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="dbml-delete-history-proof">
+    <h4 id="dbml-delete-history-proof" class="text-lg font-black">مختبر DBML: شو بصير بسجل الإجراءات عند حذف الطلب؟</h4>
+    <p class="mt-2 leading-7">في المخطط التدريبي أعلاه، سجل الإجراءات تابع للطلب. لو حذفنا الطلب 1 وله سجلان (10 و11)، ماذا يبقى؟ هل يكفي أن نكتب ملاحظة «سجل تدقيق»؟ هذه مقارنة لأربع سياسات اختبارية، وليست اعتمادًا لأي سياسة حذف في BorrowHub.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> قارن الطلب 1 وسجلاته مع الطلب 2 وسجله 30، قبل محاولة الحذف وبعدها. هل منع حذف الطلب يعني منع تعديل سجل التدقيق نفسه؟ وهل <bdi dir="ltr">SET NULL</bdi> ممكن مع <bdi dir="ltr">NOT NULL</bdi>؟</p>
+    <p class="mt-2 leading-7">بعد <a href="#dbml-relationship-local-lab" class="inline-flex min-h-11 items-center underline">مراجعة المفتاح في SQL المصدّر</a>، انسخ المثال الإضافي باسم <bdi dir="ltr">delete_history_lab.py</bdi> وشغّله بـ Python 3.11+ دون <code dir="ltr">-O</code>. أربع قواعد SQLite جديدة في الذاكرة فقط، بأرقام اصطناعية وقيود مفعّلة. لا تنفّذ أي حذف أو تعديل على قاعدة مشروعك. هذه صياغة SQL تدريبية مكافئة للسياسات المقارنة، وليست تنفيذًا مباشرًا للـ DDL المصدّر إلى PostgreSQL.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · delete_history_lab.py · SQLite in memory</span><button class="copy-btn" type="button" aria-label="نسخ مختبر سياسة الحذف">نسخ</button></div>
+      <pre class="code-content"><code>import sqlite3
+
+cases = [
+    ("CASCADE", "NOT NULL", "OK", [(2,)], [(30, 2)]),
+    ("RESTRICT", "NOT NULL", "REJECT", [(1,), (2,)],
+     [(10, 1), (11, 1), (30, 2)]),
+    ("SET NULL", "", "OK", [(2,)], [(10, None), (11, None), (30, 2)]),
+    ("SET NULL", "NOT NULL", "REJECT", [(1,), (2,)],
+     [(10, 1), (11, 1), (30, 2)]),
+]
+
+for policy, null_rule, expected, expected_requests, expected_logs in cases:
+    db = sqlite3.connect(":memory:")
+    try:
+        db.execute("PRAGMA foreign_keys = ON")
+        assert db.execute("PRAGMA foreign_keys").fetchone() == (1,)
+        db.executescript(f"""
+            CREATE TABLE requests (id INTEGER PRIMARY KEY);
+            CREATE TABLE action_logs (
+                id INTEGER PRIMARY KEY,
+                request_id INTEGER {null_rule}
+                    REFERENCES requests(id) ON DELETE {policy},
+                action TEXT NOT NULL
+            );
+            INSERT INTO requests VALUES (1), (2);
+            INSERT INTO action_logs VALUES
+                (10, 1, 'SUBMIT'), (11, 1, 'APPROVE'),
+                (30, 2, 'SUBMIT');
+        """)
+        try:
+            with db:
+                db.execute("DELETE FROM requests WHERE id = ?", (1,))
+            result = "OK"
+        except sqlite3.IntegrityError:
+            result = "REJECT"
+        requests = db.execute("SELECT id FROM requests ORDER BY id").fetchall()
+        logs = db.execute(
+            "SELECT id, request_id FROM action_logs ORDER BY id"
+        ).fetchall()
+        assert (result, requests, logs) == (expected, expected_requests, expected_logs)
+        assert db.execute("PRAGMA foreign_key_check").fetchall() == []
+        print(policy, null_rule or "nullable", result)
+        print("requests:", requests, "logs:", logs)
+        if policy == "RESTRICT":
+            # Does the parent deletion rule prevent editing the log itself?
+            with db:
+                db.execute("UPDATE action_logs SET action = ? WHERE id = ?",
+                           ("EDITED", 10))
+            action = db.execute("SELECT action FROM action_logs WHERE id = 10").fetchone()
+            assert action == ("EDITED",)
+            print("direct log edit:", action[0])
+    finally:
+        db.close()
+print("PostgreSQL / application / retention policy: NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">اقرأ أثر الحذف على الطلب والسجلات</summary>
+      <ol class="mt-2 list-decimal list-inside space-y-2 text-sm leading-7">
+        <li><bdi dir="ltr">CASCADE + NOT NULL</bdi>: ينجح حذف الطلب 1 وتختفي معه سجلات 10 و11؛ يبقى الطلب 2 وسجله 30.</li>
+        <li><bdi dir="ltr">RESTRICT + NOT NULL</bdi>: يُرفض حذف الطلب 1 وتبقى الطلبات والسجلات. لكن تعديل نص إجراء السجل 10 مباشرةً ينجح في هذا المخطط؛ القيد ليس حماية من العبث بسجل التدقيق.</li>
+        <li><bdi dir="ltr">SET NULL</bdi> مع حقل يقبل NULL: يُحذف الطلب 1 وتبقى سجلات 10 و11 لكن مرجع الطلب يصبح NULL. بقاء الصفوف لا يعني بقاء رابطها بالطلب المحذوف.</li>
+        <li><bdi dir="ltr">SET NULL + NOT NULL</bdi>: تُرفض محاولة حذف الطلب 1 لأن تحويل المرجع إلى NULL يخالف القيد، وتبقى كل الصفوف.</li>
+      </ol>
+      <p class="mt-2 leading-7">في الأربع حالات افحص أيضًا السجل 30 غير المستهدف ونتيجة <bdi dir="ltr">foreign_key_check</bdi>. حتى عدم وجود مخالفة مرجعية لا يثبت كفاية التاريخ: قد تختفي سجلات سليمة مع CASCADE.</p>
+    </details>
+    <p class="mt-2 leading-7">في <bdi dir="ltr">docs/database-review.md</bdi> وثّق قرار الاحتفاظ بالسجل واسترجاعه، ومعنى الإلغاء أو الحذف، ومن يملك حق تعديل البيانات، مع نتائج الاختبار. لا تستبدل سياسة الاحتفاظ تلقائيًا بـ RESTRICT أو Soft Delete؛ راجع المتطلبات والصلاحيات ونفّذ فحصًا منفصلًا على قاعدة اختبار معتمدة من نفس محرك مشروعك. سلوك PostgreSQL ومسارات التطبيق وصلاحيات التدقيق وسياسة الاحتفاظ لم تُختبر هنا. هذا المثال الإضافي للنسخ من الدرس وليس تنزيلًا مستقلًا.</p>
+    <!-- reader-example-return:dbml-delete-history-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="dbml-composite-scope-proof">
+    <h4 id="dbml-composite-scope-proof" class="text-lg font-black">مفتاحان صحيحان منفصلان، هل العلاقة صحيحة؟</h4>
+    <p class="mt-2 leading-7">مثال اصطناعي مستقل عن BorrowHub: في نظام تجريبي، وافق فريق المتطلبات على أن المعدّة والفئة يجب أن تنتميا للمؤسسة نفسها. المؤسسة 1 موجودة والفئة 20 موجودة لكنها تخص المؤسسة 2. مرجع للمؤسسة ومرجع للفئة كل واحد لحاله لا يعبّر عن شرط التطابق بينهما.</p>
+    <p class="mt-2 leading-7">نقارن مصدرَي DBML لهما نفس الجداول. الأول يربط المؤسسة والفئة منفصلتين، والثاني يضيف مرجعًا مركبًا إلى الزوج <bdi dir="ltr"><code>(organization_id, id)</code></bdi> الذي عُرّف فريدًا في جدول الفئات. هذا اختيار مناسب لهذه القاعدة المفترضة فقط؛ لا تضف مؤسسات أو قيودًا لمشروعك إذا ما تطلبها النطاق.</p>
+    <p class="mt-2 leading-7"><strong>أول دليل: التصدير المحلي.</strong> استخدم نفس تجهيز Node.js 22+ و<bdi dir="ltr"><code>@dbml/core@13.1.1</code></bdi> في مجلد التدريب المستقل للمختبر السابق. انسخ هذا المقطع في ملف تدريبي جديد وشغّله يدويًا. يقارن خرج PostgreSQL النصي الفعلي من المصدّر، ولا يتصل بقاعدة بيانات.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Node.js · DBML export comparison</span><button class="copy-btn" type="button" aria-label="نسخ مثال تصدير المرجع المركب">نسخ</button></div>
+      <pre class="code-content"><code>const assert = require("node:assert/strict");
+const { exporter } = require("@dbml/core");
+
+const base = [
+  "Table organizations {",
+  "  id int [pk]",
+  "}",
+  "Table categories {",
+  "  id int [pk]",
+  "  organization_id int [not null]",
+  "  indexes { (organization_id, id) [unique] }",
+  "}",
+  "Table items {",
+  "  id int [pk]",
+  "  organization_id int [not null]",
+  "  category_id int [not null]",
+  "}",
+  "Ref: categories.organization_id &gt; organizations.id",
+  "Ref: items.organization_id &gt; organizations.id"
+].join("\\n");
+
+const split = 'Ref: items.category_id &gt; categories.id';
+const paired = 'Ref: items.(organization_id, category_id) &gt; categories.(organization_id, id)';
+const singleFK = 'FOREIGN KEY ("category_id") REFERENCES "categories" ("id")';
+const pairFK = 'FOREIGN KEY ("organization_id", "category_id") REFERENCES "categories" ("organization_id", "id")';
+
+for (const [name, ref, expectedPair] of [
+  ["split", split, false],
+  ["paired", paired, true]
+]) {
+  const sql = exporter.export(base + "\\n" + ref, "postgres");
+  const lines = sql.split("\\n").filter(line =&gt;
+    line.startsWith('ALTER TABLE "items" ADD FOREIGN KEY'));
+  const hasSingle = lines.some(line =&gt; line.includes(singleFK));
+  const hasPair = lines.some(line =&gt; line.includes(pairFK));
+  assert.equal(hasSingle, !expectedPair);
+  assert.equal(hasPair, expectedPair);
+  assert.ok(sql.includes('CREATE UNIQUE INDEX ON "categories" ("organization_id", "id")'));
+  console.log(name + ": single=" + hasSingle + " pair=" + hasPair);
+  console.log(lines.find(line =&gt; line.includes(expectedPair ? pairFK : singleFK)));
+}
+console.log("postgres-database-test=not-run");</code></pre>
+    </div>
+    <p class="mt-2 leading-7"><strong>ثاني دليل مستقل: سلوك الإدخال في SQLite.</strong> هذه كتابة SQL يدوية مكافئة لفكرة القيد، وليست تنفيذ DDL المصدّر لـPostgreSQL. المقطع التالي يعمل بذاكرة SQLite فقط مع التفعيل المقروء للقيد، على مؤسستين وفئتين اصطناعيتين؛ لا يستخدم بيانات أو أسرار مشروعك. المتوقع أن يُرفض الربط بين المؤسسة 1 والفئة 20 في حالة الزوج فقط، وأن يظل الربط الصحيح مقبولًا في الحالتين. انسخه إلى ملف مستقل وشغّله بـPython 3.11+ دون <bdi dir="ltr"><code>-O</code></bdi>. لا يوجد ملف تنزيل مستقل لهذين المقطعين.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / SQLite · manually written fixture</span><button class="copy-btn" type="button" aria-label="نسخ مثال الإدخال بالمرجع المركب">نسخ</button></div>
+      <pre class="code-content"><code>import sqlite3
+from contextlib import closing
+
+def trial(name, constraint, expected):
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.execute("PRAGMA foreign_keys = ON")
+        assert db.execute("PRAGMA foreign_keys").fetchone() == (1,)
+        db.executescript("""
+            CREATE TABLE organizations (id INTEGER PRIMARY KEY);
+            INSERT INTO organizations VALUES (1), (2);
+            CREATE TABLE categories (
+                id INTEGER PRIMARY KEY,
+                organization_id INTEGER NOT NULL REFERENCES organizations(id),
+                UNIQUE (organization_id, id)
+            );
+            INSERT INTO categories VALUES (10, 1), (20, 2);
+        """)
+        db.execute("CREATE TABLE items (id INTEGER PRIMARY KEY, "
+                   "organization_id INTEGER NOT NULL REFERENCES organizations(id), "
+                   "category_id INTEGER NOT NULL, " + constraint + ")")
+        statuses = []
+        for row in [(1, 1, 10), (2, 1, 20), (3, 2, 20)]:
+            try:
+                with db:
+                    db.execute("INSERT INTO items VALUES (?, ?, ?)", row)
+                statuses.append("accepted")
+            except sqlite3.IntegrityError:
+                statuses.append("rejected")
+        rows = db.execute("SELECT * FROM items ORDER BY id").fetchall()
+        assert statuses == expected
+        candidates = [(1, 1, 10), (2, 1, 20), (3, 2, 20)]
+        assert rows == [row for row, status in zip(candidates, expected)
+                        if status == "accepted"]
+        print(name, statuses, rows)
+
+trial("split", "FOREIGN KEY (category_id) REFERENCES categories(id)",
+      ["accepted", "accepted", "accepted"])
+trial("paired", "FOREIGN KEY (organization_id, category_id) "
+      "REFERENCES categories(organization_id, id)",
+      ["accepted", "rejected", "accepted"])</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] p-2 sm:p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">قارن التصدير ونتائج الإدخال المتوقعة</summary>
+      <p class="mt-2 leading-7">في التصدير نتوقع:</p>
+      <pre dir="ltr" class="max-w-full whitespace-pre-wrap text-left text-xs leading-6 [overflow-wrap:anywhere]" tabindex="0" aria-label="مخرجات مقارنة التصدير المتوقعة">split: single=true pair=false
+paired: single=false pair=true</pre>
+      <p>ونراجع سطرَي FOREIGN KEY الفعليين والفهرس الفريد. هذا دليل على النص المصدّر فقط.</p>
+      <div class="grid gap-2 text-sm leading-7 sm:grid-cols-2">
+        <div class="rounded-lg border border-[var(--border-color)] p-2"><strong>مرجعان منفصلان</strong><p>الإدخال <bdi dir="ltr" class="font-mono text-xs">(2, 1, 20)</bdi> مقبول في عينة SQLite؛ المؤسسة والفئة موجودتان كلٌّ وحده.</p></div>
+        <div class="rounded-lg border border-[var(--border-color)] p-2"><strong>المرجع المركب</strong><p>الإدخال <bdi dir="ltr" class="font-mono text-xs">(2, 1, 20)</bdi> مرفوض؛ الزوج <bdi dir="ltr" class="font-mono text-xs">(1, 20)</bdi> غير موجود. الإدخالان الصحيحان <bdi dir="ltr" class="font-mono text-xs">(1, 1, 10)</bdi> و<bdi dir="ltr" class="font-mono text-xs">(3, 2, 20)</bdi> يبقيان.</p></div>
+      </div>
+      <p class="mt-2">هذه توقعات؛ سجّل مخرجات تشغيلك الفعلية بدل نسخ التوقع كأنه نتيجة. التحقق من القيد ليس تحقق صلاحيات المستخدم أو عزل كل استعلام؛ افحص الأدوار وحدود القراءة والكتابة منفصلة.</p>
+    </details>
+    <p class="mt-2 leading-7">في تقرير المراجعة اذكر قاعدة النطاق من المتطلبات، المصدرين، سطر المرجع المركب والفهرس الفعليين، نتيجة المثال اليدوي أو لم يُنفّذ، وحالة تطبيق DDL المصدّر في قاعدة PostgreSQL المعزولة. لا تدّعِ تشغيل PostgreSQL أو تصيير dbdiagram.io أو صلاحيات مشروع الطالب من العينة. <a href="https://dbml.dbdiagram.io/docs/#relationships--foreign-key-definitions" target="_blank" rel="noopener noreferrer">مرجع صياغة المراجع المركبة في DBML</a>.</p>
+    <a href="#dbml-relationship-local-lab" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4">ارجع لفحص وجهة المرجع وسياسة الحذف</a>
+    <!-- reader-example-return:dbml-composite-scope-proof -->
+  </section>
 
   <!-- 5. Step-by-Step Guide for dbdiagram.io -->
   <div class="content-block mt-8">
@@ -604,6 +1321,171 @@ export const topic16Html = `
       <li><strong class="text-[var(--text-main)]">اربط الحالتين بنفس الطلب:</strong> عندما تستعلم الواجهة عن الحالة، تستخدم المعرّف الذي أخذته في البداية. لا تعرض نتيجة طلب آخر على أنها نتيجة هذا الطلب.</li>
     </ol>
     <p class="leading-7 text-[var(--text-muted)]"><strong class="text-[var(--text-main)]">اختبر الرسم:</strong> ابدأ برد «تم الاستلام» ثم حاكِ فشل التجهيز. هل بقيت الواجهة تمنع التحميل وأظهرت سببًا مفهومًا؟ افصل رسالة الاستلام عن النتيجة في الرسم حتى لا يضطر القارئ لتخمين معناهما. لا يفرض المثال أداة طوابير أو طريقة محددة لإرسال التحديث.</p>
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="sequence-message-local-lab">
+    <h4 id="sequence-message-local-lab" class="text-lg font-black">مختبر محلي: افحص ترتيب الرسائل قبل عرض النتيجة</h4>
+    <p class="mt-2 leading-7">نكمل مثال التقرير التدريبي أعلاه بمشاركين منطقيين: المستخدم والواجهة والمنطق. قارن سجلين فيهما نفس خمس الرسائل: الأول يستقبل نتيجة ملف صالح ثم يعرض الرابط؛ الثاني يعرض الرابط قبل وصول النتيجة. نفس الكلمات وعدد الرسائل لا يكفيان؛ ترتيبها واتجاهها ومعرّف الطلب يغيّرون المعنى.</p>
+    <p class="mt-2 leading-7">انسخ الكود إلى ملف تدريبي جديد <bdi dir="ltr"><code>sequence_message_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python sequence_message_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). نختار تسلسلاً مبسطًا محددًا في هذه التجربة، بدون إعادة محاولات أو تحديثات متكررة. السجل الكامل هنا يعني قراءة الرسائل المعنية حتى لحظة محددة، لا أن العمل انتهى. حقل الملف الصالح افتراضي، لا يقرأ الكود ملفًا أو يشغّل خدمة أو يتصل بشبكة.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · sequence_message_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر ترتيب الرسائل">نسخ</button></div>
+      <pre class="code-content"><code># Exact expected message traces for one toy report request.
+REQUEST = "report-1"
+SUBMIT = ("User", "App", "submit")
+ACK = ("App", "User", "accepted")
+CHECK = ("App", "Logic", "check-result")
+READY = ("Logic", "App", "valid-file")
+FAILED = ("Logic", "App", "generation-failed")
+SHOW = ("App", "User", "show-ready-link")
+ERROR = ("App", "User", "show-error-no-link")
+BASE = [SUBMIT, ACK, CHECK]
+PATHS = [
+    ([SUBMIT], "awaiting-acceptance"),
+    ([SUBMIT, ACK], "accepted-not-ready"),
+    (BASE, "awaiting-result"),
+    (BASE + [READY], "ready-not-shown"),
+    (BASE + [FAILED], "failure-not-shown"),
+    (BASE + [READY, SHOW], "ready-shown"),
+    (BASE + [FAILED, ERROR], "failure-shown"),
+]
+
+def record(messages, request=REQUEST):
+    return [(request, *message) for message in messages]
+
+def review(events, complete):
+    if not complete:
+        return "incomplete-evidence"
+    if any(request != REQUEST for request, *_ in events):
+        return "wrong-request"
+    messages = [(sender, receiver, message)
+                for _, sender, receiver, message in events]
+    for expected, status in PATHS:
+        if messages == expected:
+            return status
+    return "unexpected-sequence"
+
+cases = [
+    ("submitted", record([SUBMIT]), True, "awaiting-acceptance"),
+    ("accepted-only", record([SUBMIT, ACK]), True, "accepted-not-ready"),
+    ("checking", record(BASE), True, "awaiting-result"),
+    ("result-not-shown", record(BASE + [READY]), True, "ready-not-shown"),
+    ("failure-not-shown", record(BASE + [FAILED]), True, "failure-not-shown"),
+    ("ready", record(BASE + [READY, SHOW]), True, "ready-shown"),
+    ("failed", record(BASE + [FAILED, ERROR]), True, "failure-shown"),
+    ("early-link", record(BASE + [SHOW, READY]), True, "unexpected-sequence"),
+    ("wrong-direction", record(BASE + [("App", "Logic", "valid-file"), SHOW]), True, "unexpected-sequence"),
+    ("wrong-branch", record(BASE + [FAILED, SHOW]), True, "unexpected-sequence"),
+    ("other-request", record(BASE) + record([READY, SHOW], "report-2"), True, "wrong-request"),
+    ("missing-response", record(BASE + [SHOW]), True, "unexpected-sequence"),
+    ("partial-read", record(BASE + [SHOW]), False, "incomplete-evidence"),
+]
+for name, events, complete, expected in cases:
+    result = review(events, complete)
+    assert result == expected, (name, result)
+    print(name, result, "product-test=not-run")</code></pre>
+    </div>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> القبول وحده ليس اكتمالًا، ووصول نتيجة صالحة للواجهة ليس دليلًا على عرض الرابط للمستخدم. في فرع الفشل نتوقع رسالة خطأ دون رابط، وفي سجل ناقص لا نحكم أن الاستجابة لم تحصل. تغيير المرسل أو المستلِم أو تقديم رسالة العرض قبل الرد يجعل التسلسل خارج مسارات التجربة.</p>
+    <p class="mt-2 leading-7">بدّل في نسختك التدريبية <code dir="ltr">messages == expected</code> إلى <code dir="ltr">set(messages) == set(expected)</code>؛ يفشل اختبار العرض المبكر حتى لو كانت الرسائل نفسها. ثم أعد الشرط وجرب تجاهل معرّف الطلب؛ يفشل اختبار نتيجة طلب آخر.</p>
+    <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/diagrams/sequence-diagrams.md</code></bdi> اكتب رسائل النجاح والفشل بالترتيب وبين من ومن، وحدّد متى يظهر التأكيد للمستخدم، وكيف تدقق أن النتيجة لنفس الطلب وأن القراءة كافية. لا تفترض أن نفس ترتيب هذه التجربة يناسب أي معمارية؛ اربط توقعات مشروعك الوثائقية بمصدرها. لم نختبر HTTP أو توفر ملف فعلي أو خدمة تقارير أو قاعدة بيانات؛ كل هذه الحالات <bdi dir="ltr">product-test=not-run</bdi>.</p>
+    <p class="mt-2"><a href="#sequence-accepted-vs-finished" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع إلى مثال قبول الطلب واكتماله</a></p>
+    <!-- reader-example-return:sequence-message-local-lab -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="sequence-parallel-order-proof">
+    <h4 id="sequence-parallel-order-proof" class="text-lg font-black">مختبر: فرعان في Sequence Diagram، هل لازم يخلص الأول قبل الثاني؟</h4>
+    <p class="mt-2 leading-7">نفترض شاشة تدريبية تحتاج نتيجتين مستقلتين للعرض نفسه: قراءة بيانات الكتالوج وقراءة معلومة توفر. المشاركان منطقيان، مش خدمات جديدة مفروضة على BorrowHub أو مشروعك. في مسار النجاح، تُرسل كل قراءة قبل ردها، وتظهر النتيجة المجمّعة بعد الردين الصحيحين لنفس العرض. لا يوجد شرط أن ينتهي الكتالوج أولًا.</p>
+    <p class="mt-2 leading-7">في Mermaid، يوضح مقطع <bdi dir="ltr"><code>par ... and ... end</code></bdi> الفرعين المستقلين، بينما <bdi dir="ltr"><code>alt ... else ... end</code></bdi> يختار بين مسارات بديلة وفق الشرط. هذا رسم مسار نجاح فقط؛ عند فقدان نتيجة أو فشلها يلزم سلوك معتمد منفصل، ولا نعرض نجاحًا كاملًا من نصف الردود.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Mermaid · parallel-read-demo</span><button class="copy-btn" type="button" aria-label="نسخ مخطط تسلسل القراءتين المستقلتين">نسخ المخطط</button></div>
+      <pre class="code-content"><code>sequenceDiagram
+    participant App
+    participant Catalog
+    participant Availability
+    actor User
+    par Catalog read
+        App-&gt;&gt;Catalog: request(view-1)
+        Catalog--&gt;&gt;App: valid result(view-1)
+    and Availability read
+        App-&gt;&gt;Availability: request(view-1)
+        Availability--&gt;&gt;App: valid result(view-1)
+    end
+    App--&gt;&gt;User: show combined view(view-1)</code></pre>
+    </div>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> سجل فيه طلب ونتيجة الكتالوج (<bdi dir="ltr">A, a</bdi>)، وطلب ونتيجة التوفر (<bdi dir="ltr">B, b</bdi>)، ورسالة عرض نهائية (<bdi dir="ltr">SHOW</bdi>). من 120 ترتيبًا للرسائل الخمس، كم ترتيبًا يحافظ على القيود؟ هل ترتيب واحد مرسوم يعني أن بقية التداخلات خطأ؟</p>
+    <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>parallel_sequence_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python parallel_sequence_lab.py</code></bdi> دون <bdi dir="ltr"><code>-O</code></bdi> (Python 3.11+). يولّد ترتيبات سجل اصطناعي مكتمل، ويفحص اتجاه الرسائل والمعرّف والترتيب الجزئي. قائمة التوقعات الستة مستقلة عن شرط الفحص. لا يشغّل عملًا متزامنًا أو يتصل بخادم.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · parallel_sequence_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر الترتيب الجزئي للرسائل">نسخ الكود</button></div>
+      <pre class="code-content"><code>from itertools import permutations
+
+VIEW = "view-1"
+A = ("App", "Catalog", "request")
+a = ("Catalog", "App", "result")
+B = ("App", "Availability", "request")
+b = ("Availability", "App", "result")
+SHOW = ("App", "User", "show-combined")
+MESSAGES = (A, a, B, b, SHOW)
+EDGES = ((A, a), (B, b), (a, SHOW), (b, SHOW))
+
+def trace(messages, view=VIEW):
+    return [(view, *message) for message in messages]
+
+def review(events, complete):
+    if not complete:
+        return "incomplete-evidence"
+    if any(view != VIEW for view, *_ in events):
+        return "wrong-view"
+    messages = [(sender, receiver, action)
+                for _, sender, receiver, action in events]
+    if len(messages) != len(MESSAGES) or set(messages) != set(MESSAGES):
+        return "unexpected-message-set"
+    positions = {message: index for index, message in enumerate(messages)}
+    if any(positions[first] &gt;= positions[second] for first, second in EDGES):
+        return "ordering-violation"
+    return "success-message-order"
+
+# Expected sequences listed independently of the edge checker.
+expected = {
+    (A, a, B, b, SHOW),
+    (A, B, a, b, SHOW),
+    (A, B, b, a, SHOW),
+    (B, b, A, a, SHOW),
+    (B, A, b, a, SHOW),
+    (B, A, a, b, SHOW),
+}
+all_orders = list(permutations(MESSAGES))
+correct = {order for order in all_orders
+           if review(trace(order), True) == "success-message-order"}
+assert correct == expected
+print("All orders:", len(all_orders), "valid interleavings:", len(correct))
+print("Only one drawn order:", 1, "valid cases lost:", len(expected) - 1)
+
+cases = [
+    ("A first", trace((A, B, a, b, SHOW)), True, "success-message-order"),
+    ("B first", trace((A, B, b, a, SHOW)), True, "success-message-order"),
+    ("early show", trace((A, a, B, SHOW, b)), True, "ordering-violation"),
+    ("reply before request", trace((a, A, B, b, SHOW)), True, "ordering-violation"),
+    ("duplicate reply", trace((A, B, a, b, b, SHOW)), True, "unexpected-message-set"),
+    ("other view", trace((A, B, a)) + trace((b,), "view-2") + trace((SHOW,)),
+     True, "wrong-view"),
+    ("partial record", trace((A, B, a)), False, "incomplete-evidence"),
+]
+for label, events, complete, result in cases:
+    actual = review(events, complete)
+    assert actual == result, label
+    print(label, actual)
+print("Synthetic traces only; real concurrency and product test NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف كيف نميز التداخل الصحيح عن الخلل</summary>
+      <ol class="mt-3 grid gap-2 text-sm leading-7">
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>ستة تداخلات صحيحة من 120:</strong> كل طلب قبل رده، وكلا الردين قبل العرض. لا نشترط تزامن التنفيذ في الزمن الحقيقي؛ يمكن أن يكمل أحد الفرعين قبل أن يبدأ الآخر في سجل مرصود.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>الرد الأول من أي جهة:</strong> <bdi dir="ltr">A B a b SHOW</bdi> و<bdi dir="ltr">A B b a SHOW</bdi> كلاهما صالح. تثبيت ترتيب واحد يرفض خمسة ترتيبات صحيحة، وفحص مجموعة أسماء الرسائل فقط يقبل ترتيبات غير آمنة.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>عرض قبل آخر رد، رد قبل طلبه، تكرار غير متفق عليه أو نتيجة عرض آخر:</strong> حالات خارج العقد التدريبي. إذا كان التسجيل ناقصًا، اكتب «دليل غير مكتمل» لا تستنتج أن العرض أو الرد لم يحدث.</li>
+      </ol>
+      <p class="mt-3 leading-7">هذا اختبار دلالة الترتيب، وليس نموذجًا لكل بروتوكول أو سياسة إعادة المحاولة. في مشروعك لو في اعتماد بين القراءتين، ارسمه صراحة؛ وإذا كانت إحداهما تفشل فوثّق متى يُسمح بعرض جزئي بدل نجاح كامل.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/diagrams/sequence-diagrams.md</code></bdi> وملف المصدر المرفق بمشروعك، سجّل القيود التي يجب أن تحافظ عليها كل الرسائل، وجرب ترتيبين صالحين على الأقل وحالة مخالفة. لا تعتبر مطابقة سجل التدريب اختبار منتج أو إثبات تشغيل متوازٍ أو صحة HTTP أو النتائج الحقيقية. <a href="#sequence-message-local-lab" class="inline-flex min-h-[44px] items-center font-bold underline">راجع مختبر التسلسل المحدد لطلب واحد</a>.</p>
+    <!-- reader-example-return:sequence-parallel-order-proof -->
   </section>
 
   <!-- 4. Case Study: BorrowHub Equipment Loan Sequence -->
@@ -737,7 +1619,7 @@ export const topic17Html = `
         1. <strong>PRD &amp; Domain Model:</strong> يحددان مفاهيم العمل ونطاق MVP.<br>
         2. <strong>ERD:</strong> يحدد الكيانات المخزنة، الخصائص الأساسية، والمفاتيح (لتغذية خصائص الكلاسات <code>attributes</code>).<br>
         3. <strong>Sequence Diagram:</strong> يحدد الرسائل المتبادلة بين المكونات لتنفيذ المهام (لتغذية وتبرير دوال الكلاسات <code>methods</code>).<br>
-        4. <strong>Class Diagram (الآن):</strong> يجمع البيانات والتفاعلات في كلاسات منضبطة ومبررة 100% دون أي تخمين!
+        4. <strong>Class Diagram (الآن):</strong> يجمع البيانات والتفاعلات في كلاسات ومسؤوليات مرتبطة بالمصادر، مع توثيق القرارات المفتوحة وعدم اعتماد التخمينات.
       </p>
     </div>
   </div>
@@ -791,9 +1673,9 @@ export const topic17Html = `
 
   <!-- 4. Case Study: BorrowHub Class Diagram -->
   <div class="content-block mt-8">
-    <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. دراسة حالة BorrowHub: كود Class Diagram الكامل والمتسق</h3>
+    <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. دراسة حالة BorrowHub: مسودة Class Diagram للمراجعة</h3>
     <p class="leading-8 text-[var(--text-muted)]">
-      لاحظ الاتساق التام في أسماء الكلاسات مع جداول ERD والرسائل المستخرجة من Sequence Diagram:
+      راجع أسماء الكلاسات والحقول والعمليات مقابل جداول ERD ورسائل Sequence Diagram؛ تشابه الأسماء وحده لا يثبت الاتساق أو اكتمال المسؤوليات:
     </p>
 
     <!-- Mermaid Class Diagram Code Block -->
@@ -914,7 +1796,7 @@ export const topic17Html = `
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">5. جدول اتساق الأسماء والمفردات بين المخططات الهندسية</h3>
     <p class="leading-8 text-[var(--text-muted)]">
-      دليل سلامة التصميم المعماري هو <strong>وحدة وتناغم المسميات</strong> عبر كافة المخططات دون أي تضارب أو اختراع لأسماء جديدة:
+      اتساق المسميات بداية للمراجعة. طابق أيضًا المعنى وأنواع البيانات والعمليات وتوزيع المسؤوليات، ودوّن الفجوات والقرارات غير المحسومة:
     </p>
 
     <div class="table-container my-4">
@@ -969,6 +1851,126 @@ export const topic17Html = `
     </div>
   </div>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="class-operation-local-lab">
+    <h4 id="class-operation-local-lab" class="text-lg font-black">مختبر محلي: هل العملية موجودة عند الكلاس المستقبِل؟</h4>
+    <p class="mt-2 leading-7">في مخطط Sequence السابق ترسل الواجهة <bdi dir="ltr"><code>submitLoanRequest(userId, equipmentId)</code></bdi> إلى المشارك المنطقي <bdi dir="ltr">LoanService</bdi>. مخطط الكلاسات أعلاه لا يعرض كلاسًا يطابق هذا المشارك مباشرة؛ لا يكفي وجود <bdi dir="ltr">LoanRequest</bdi> أو تشابه الأسماء. سجّل فجوة في توزيع المسؤوليات وراجعها مع صاحب التصميم، بدل افتراض أن كل مشارك لازم يصير كلاسًا بنفس الاسم.</p>
+    <p class="mt-2 leading-7">للتدريب فقط، افترض أن قرار توزيع المسؤولية في مثال مصغّر هو ربط الرسالة بكلاس <bdi dir="ltr">LoanService</bdi> وعملية عامة تستقبل معرّف المستخدم ثم معرّف المعدة من نوع UUID، وتعيد <bdi dir="ltr">SubmissionResult</bdi> (اسم نوع نتيجة مقترح في التدريب، وليس عقد API معتمدًا). الاسم وترتيب المعاني مهمان: لو عكست معرّفي UUID قد تبقى الأنواع صحيحة ويصبح العقد مختلفًا.</p>
+    <p class="mt-2 leading-7">انسخ الكود إلى ملف تدريبي جديد <bdi dir="ltr"><code>class_operation_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python class_operation_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). نمثّل توقيعات عمليات مرسومة بقواميس، ونقارنها بعقد مفترض؛ لا نستدعي أي طريقة حقيقية ولا نستنتج صلاحيات النظام من كون العملية عامة. اكتمال التصميم هنا يعني أن جزء المخطط المطلوب للمراجعة موجود، وليس اكتمال المشروع.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · class_operation_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر مسؤولية العملية">نسخ</button></div>
+      <pre class="code-content"><code># A proposed design-level contract, not implemented classes.
+OPERATION = "submitLoanRequest"
+PARAMETERS = (("userId", "UUID"), ("equipmentId", "UUID"))
+RESULT = "SubmissionResult"
+SIGNATURE = ("public", PARAMETERS, RESULT)
+OWNER = "LoanService"
+
+def review(classes, receiver, complete):
+    if receiver is None:
+        return "mapping-unresolved"
+    if not complete:
+        return "incomplete-design"
+    if receiver not in classes:
+        return "missing-receiver"
+    signature = classes[receiver].get(OPERATION)
+    if signature is None:
+        return "missing-operation"
+    visibility, parameters, result = signature
+    if visibility != "public":
+        return "not-public"
+    if parameters != PARAMETERS:
+        return "parameter-mismatch"
+    if result != RESULT:
+        return "result-mismatch"
+    return "contract-aligned"
+
+def design(signature, owner=OWNER):
+    return {owner: {OPERATION: signature}, "Equipment": {}}
+
+cases = [
+    ("aligned", design(SIGNATURE), OWNER, True, "contract-aligned"),
+    ("wrong-owner", {OWNER: {}, "LoanRequest": {OPERATION: SIGNATURE}}, OWNER, True, "missing-operation"),
+    ("receiver-absent", design(SIGNATURE, "LoanRequest"), OWNER, True, "missing-receiver"),
+    ("wrong-operation", {OWNER: {"approve": SIGNATURE}}, OWNER, True, "missing-operation"),
+    ("swapped-ids", design(("public", tuple(reversed(PARAMETERS)), RESULT)), OWNER, True, "parameter-mismatch"),
+    ("wrong-type", design(("public", (("userId", "int"), ("equipmentId", "UUID")), RESULT)), OWNER, True, "parameter-mismatch"),
+    ("missing-id", design(("public", PARAMETERS[:1], RESULT)), OWNER, True, "parameter-mismatch"),
+    ("wrong-result", design(("public", PARAMETERS, "void")), OWNER, True, "result-mismatch"),
+    ("private-method", design(("private", PARAMETERS, RESULT)), OWNER, True, "not-public"),
+    ("mapping-open", design(SIGNATURE), None, True, "mapping-unresolved"),
+    ("partial-diagram", {"Equipment": {}}, OWNER, False, "incomplete-design"),
+]
+for name, classes, receiver, complete, expected in cases:
+    result = review(classes, receiver, complete)
+    assert result == expected, (name, result)
+    print(name, result, "implementation-test=not-run")</code></pre>
+    </div>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> عملية بالاسم نفسه عند كلاس مختلف لا تسد الفجوة إذا بقي ربط المستقبِل المعتمد كما هو. تبديل وسيطين من النوع نفسه يفشل مقارنة المعاني المرتّبة. غياب قرار الربط أو جزء من المخطط لا يعني أن العملية غير موجودة؛ المراجعة غير محسومة.</p>
+    <p class="mt-2 leading-7">في نسختك التدريبية، بدّل <code dir="ltr">parameters != PARAMETERS</code> إلى مقارنة الأنواع فقط <code dir="ltr">tuple(t for _, t in parameters) != tuple(t for _, t in PARAMETERS)</code>؛ يفشل اختبار تبديل المعرّفين. أعد الشرط وجرّب البحث عن اسم العملية في كل الكلاسات دون احترام الكلاس المستقبِل؛ يفشل اختبار توزيع المسؤولية.</p>
+    <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/diagrams/class-diagram.md</code></bdi> اختَر رسالة من Sequence واكتب مصدرها، المستقبِل المنطقي، قرار توزيع المسؤولية، اسم العملية، معاني وأنواع المدخلات بالترتيب، والنتيجة. إذا بقي قرار التوزيع مفتوحًا لا تضف كلاسًا مفترضًا باعتباره معتمدًا. اتساق التوقيع وصف تصميمي فقط، وليس اختبار تنفيذ أو API أو قاعدة بيانات؛ كل الحالات <bdi dir="ltr">implementation-test=not-run</bdi>.</p>
+    <p class="mt-2"><a href="/learn/sequence-diagram-modeling#sequence-message-local-lab" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع مختبر الرسائل في Sequence Diagram</a></p>
+    <!-- reader-example-return:class-operation-local-lab -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="class-instance-history-proof">
+    <h4 id="class-instance-history-proof" class="text-lg font-black">مختبر الكلاسات: طلبان من نفس الكلاس، ليش ظهر سجل الأول عند الثاني؟</h4>
+    <p class="mt-2 leading-7">في الرسم أعلاه كل طلب له سجل إجراءات خاص به. لو اخترت تمثيل السجل بقائمة قابلة للتعديل داخل برنامج Python للتدريب، لازم تميّز بين خاصية للصنف كله <bdi dir="ltr"><code>Request.events</code></bdi> وخاصية لكل كائن <bdi dir="ltr"><code>self.events</code></bdi>. الكائنان عندهما معرّفان مختلفان، وقد تبدو القائمتان الفارغتان متساويتين (<code dir="ltr">==</code>) وهي في الحقيقة قائمة واحدة مشتركة (<code dir="ltr">is</code>). الرسم وحده لا يفرض كيفية تخصيص الذاكرة.</p>
+    <p class="mt-2 leading-7">انسخ المثال إلى ملف تدريبي جديد <bdi dir="ltr"><code>class_history_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python class_history_lab.py</code></bdi> (Python 3.11+ أو python3، دون <code dir="ltr">-O</code>). في كل تشغيل نبني صنفًا جديدًا وطلبين اصطناعيين <bdi dir="ltr">R101</bdi> و<bdi dir="ltr">R102</bdi>، ثم ننشئ طلبًا ثالثًا بعد تسجيل الأحداث. لا نعتمد توقيعات أو أنواعًا جديدة في مخطط BorrowHub؛ هذه مقارنة لحالتين برمجيتين في الذاكرة فقط.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · class_history_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر ملكية سجل الكائن">نسخ</button></div>
+      <pre class="code-content"><code># Fresh class for each synthetic run: no persistence or real records.
+def exercise(name, per_instance, expected_shared, first, final, new):
+    class Request:
+        events = []
+
+        def __init__(self, request_id):
+            self.request_id = request_id
+            if per_instance:
+                self.events = []
+
+        def record(self, action):
+            self.events.append(f"{self.request_id}:{action}")
+
+    a = Request("R101")
+    b = Request("R102")
+    assert a.events == b.events == []
+    shared = a.events is b.events
+    assert shared == expected_shared, (name, "identity", shared)
+    a.record("submitted")
+    observed = [a.events[:], b.events[:]]
+    assert observed == first, (name, "first", observed)
+    print(f"{name} after A: shared={shared} A={a.events} B={b.events}")
+
+    b.record("submitted")
+    a.record("reviewed")
+    observed = [a.events[:], b.events[:]]
+    assert observed == final, (name, "final", observed)
+    c = Request("R103")
+    assert c.events == new, (name, "new", c.events)
+    print(f"{name} final: A={a.events} B={b.events} C={c.events}")
+
+a1 = "R101:submitted"
+b1 = "R102:submitted"
+a2 = "R101:reviewed"
+exercise("class-level", False, True,
+         [[a1], [a1]], [[a1, b1, a2], [a1, b1, a2]], [a1, b1, a2])
+exercise("per-instance", True, False,
+         [[a1], []], [[a1, a2], [b1]], [])
+print("Synthetic Python objects only; persistence and API NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف السجل المتوقع لكل طلب</summary>
+      <div class="grid gap-3 sm:grid-cols-2 mt-2">
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong class="block">قائمة على مستوى الصنف</strong><p class="text-sm leading-7 mt-1">بعد إضافة حدث A، يظهر <bdi dir="ltr">R101:submitted</bdi> لدى الطلب B كذلك. في النهاية كل الطلبات الثلاثة تعرض نفس الأحداث الثلاثة، حتى الطلب الجديد الذي لم يسجّل أي حدث.</p></div>
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong class="block">قائمة لكل كائن</strong><p class="text-sm leading-7 mt-1">سجل A يصبح <bdi dir="ltr">R101:submitted</bdi> ثم <bdi dir="ltr">R101:reviewed</bdi>، وسجل B فقط <bdi dir="ltr">R102:submitted</bdi>، وسجل C فارغ بالفعل. الأحداث المتشابهة بالاسم ليست الحدث نفسه.</p></div>
+      </div>
+    </details>
+    <p class="mt-2 leading-7"><strong>غيّر شرطًا واحدًا:</strong> استبدل <bdi dir="ltr"><code>if per_instance:</code></bdi> بـ <bdi dir="ltr"><code>if False:</code></bdi>؛ يفشل فحص هوية القائمة في الحالة الثانية قبل الإضافة. ثم أعده وجرّب تسجيل كل حدث باسم <bdi dir="ltr">R101</bdi> بدل معرّف الكائن الفعلي؛ يفشل فحص السجل النهائي حتى لو بقي عدد الأحداث نفسه.</p>
+    <p class="mt-2 leading-7"><strong>سجّل دليلك:</strong> في <bdi dir="ltr"><code>docs/diagrams/class-diagram.md</code></bdi> اختر علاقة لها حالة قابلة للتعديل. اكتب هل هي حالة مشتركة عمدًا أم مستقلة لكل كائن، وما مصدر القرار، وجرّب كائنين ثم كائنًا جديدًا. سجّل المعرّفات والنتائج الفعلية لكل واحد (ولا تكتفِ بالمجموع). هذا تشغيل كائنات اصطناعية في الذاكرة، وليس دليلًا على تخزين أو صلاحية API أو خصوصية بين جلسات مستخدمين أو حذف السجلات. سياسة الاحتفاظ بالسجل قرار مستقل.</p>
+    <a href="#class-operation-local-lab" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">راجع دليل توزيع مسؤولية العملية</a>
+    <!-- reader-example-return:class-instance-history-proof -->
+  </section>
+
   <!-- 6. Approved Prompt 11 -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">6. البرومبت المعتمد لتوليد Class Diagram</h3>
@@ -1020,7 +2022,7 @@ export const t06Entries: TopicItem[] = [
     contentTypes: ['diagram', 'prompt', 'code', 'checklist'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 2,
+    codeSnippetCount: 7,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic14Html),
     htmlContent: topic14Html,
@@ -1072,7 +2074,7 @@ export const t06Entries: TopicItem[] = [
     contentTypes: ['diagram', 'prompt', 'code', 'checklist'],
     diagramCount: 1,
     promptCount: 1,
-    codeSnippetCount: 2,
+    codeSnippetCount: 5,
     checklistCount: 5,
     readingTimeMinutes: calculateReadingTime(topic15Html),
     htmlContent: topic15Html,
@@ -1123,7 +2125,7 @@ export const t06Entries: TopicItem[] = [
     contentTypes: ['diagram', 'prompt', 'code', 'checklist'],
     diagramCount: 1,
     promptCount: 1,
-    codeSnippetCount: 2,
+    codeSnippetCount: 4,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic16Html),
     htmlContent: topic16Html,
@@ -1174,7 +2176,7 @@ export const t06Entries: TopicItem[] = [
     contentTypes: ['diagram', 'prompt', 'code', 'checklist'],
     diagramCount: 1,
     promptCount: 1,
-    codeSnippetCount: 2,
+    codeSnippetCount: 3,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic17Html),
     htmlContent: topic17Html,

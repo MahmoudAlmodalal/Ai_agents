@@ -56,11 +56,13 @@ export const TOPIC_DRAFTS_GROUP_B_19: Record<string, TopicDraft> = {
       { id: 'inputs', heading: 'افحص البيئة المختارة', body: 'المدخل مخرجا الموضوع 54 backend-topology/backend-smoke-report، ومخرجا مضيف الواجهة المختار: الموضوع 52 vercel-config-record/vercel-preview-evidence أو الموضوع 53 netlify-compatibility-record/netlify-preview-report، ومخرجا الموضوع 51 linux-ownership/linux-change-plan عند انطباقه، ومخرجا الموضوع 49 qa-matrix/qa-gaps. تحقق من مصادر CI والسجلات والتنبيه والنسخ وحدود الاحتفاظ. اسم زر backup لا يثبت أن نسخة قابلة للاستعادة؛ لا تخترع RPO/RTO.' },
       { id: 'example', heading: 'مثال محلول: تراجع التطبيق', body: 'إذا فشل إصدار واجهة، أعد آخر إصدار محفوظاً، ثم اختبر landing والroute الحرجة وسجل version. تغيير قاعدة بيانات منفصل: راجع compatibility migration وخطة restore مجربة خارج الإنتاج. لا تعكس كتابة البيانات بمجرد الرجوع إلى code.' },
       { id: 'recovery-objectives', heading: 'قارن هدف الاستعادة بنتيجة التمرين', body: 'في المثال الافتراضي، فقد بيانات محتمل لمدة ٩٠ دقيقة لا يحقق هدف RPO البالغ ٦٠ دقيقة. مرور ٣٣ دقيقة من الانقطاع المحاكى إلى نجاح الفحوص يحقق هدف RTO البالغ ٤٠ دقيقة في التمرين فقط. احسب الزمن من الانقطاع لا من بدء الاستعادة.' },
+      { id: 'restore-target-identity', heading: 'تحقق من هدف الاتصال بعد الاستعادة', body: 'في مختبر SQLite التدريبي يوجد نفس السجل في المصدر والهدف. قراءة السجل المتوقع قد تنجح من المصدر الخطأ، لذلك افحص هوية الاتصال الفعلية إلى جانب المعرّف والقيم المتوقعة. هوية ملف النسخة قبل الاستعادة لا تثبت أن فحص التطبيق قرأ من الهدف بعدها. في تقرير مشروعك سجل هوية آمنة للهدف المعزول ودليل القراءة من اتصال التطبيق نفسه؛ إذا لم تُتحقق الهوية، لا تعتمد الفحص كدليل تعافٍ. المثال لا يثبت تشغيل التطبيق أو PostgreSQL أو زمن التعافي، ولا يعكس تراجع إصدار الكود. قد تجمع قراءتان منفصلتان صفوفًا من نقطتي بيانات مختلفتين. في مختبر SQLite بمعاملة قراءة واحدة، اللقطة متسقة أثناء التزام كاتب منفصل؛ سلامة البنية والمفتاح الأجنبي وحدهما لا يثبتان قاعدة الزوج. لا يختبر المثال أداة نسخ حقيقية أو تعافي الإنتاج.' },
+      { id: 'restore-id-history', heading: 'فحص مولّد المعرّف بعد الاستعادة', body: 'في SQLite تدريبية مع AUTOINCREMENT صدر 1 و2 و3 ثم حُذف 3 بعد الالتزام. إعادة إنشاء نفس الجدول من الصفين الحاليين وحدهما تعطي المعرّف الجديد 3؛ النسخ الكامل بواجهة backup يحتفظ بتاريخ المولّد ويعطي 4 رغم تطابق الصفوف والمخطط قبل الإنشاء. الشرط الافتراضي منع إعادة إصدار رقم سابق، لا أرقام بلا فجوات. افحص مولّد محرك مشروعك في هدف استعادة معزول وبإذن للكتابة إليه، لا المصدر؛ لا تعِد ضبط المولّد من أكبر معرّف فقط. الاختبار في الذاكرة، وليس استعادة PostgreSQL أو فحص تطبيق أو RPO/RTO.' },
       { id: 'exercise', heading: 'برومبت تشغيل', body: 'برومبت: «استخدم إعدادات ووثائق المزود الفعلية. سجّل CI وlogs/alerts/backup/restore/deploy/rollback كـ verified أو available-not-tested أو unavailable أو unknown. احمِ الأسرار، ولا تغير production». سلّم الإجراءات إلى حزمة handoff في الموضوع 56.' },
     ],
     practicalSteps: [
       { id: 'capability-inventory', instruction: 'اجمع اسم الخطة والخدمة والرابط الرسمي أو إعداد الحساب لكل قدرة تشغيل.', expectedOutput: 'docs/OPERATIONS_RUNBOOK.md فيه capability/source/status/owner/next-check.' },
-      { id: 'restore-drill', instruction: 'استعد نسخة تجريبية إلى قاعدة معزولة. طابق عدد السجلات المتوقعة وافحص قراءة سجل من التطبيق. إن لم تتوفر الصلاحية أو البيئة، أجّل الفحص.', expectedOutput: 'docs/RESTORE_DRILL.md بنقطة البيانات وأوقات الفحص ونتيجته، أو Not Run وسبب عدم التنفيذ.' },
+      { id: 'restore-drill', instruction: 'استعد نسخة تجريبية إلى قاعدة معزولة. طابق السجلات المتوقعة وتحقق من هوية اتصال التطبيق بالهدف المعزول عند قراءة سجل تجريبي. إن لم تتوفر الصلاحية أو البيئة، أجّل الفحص.', expectedOutput: 'docs/RESTORE_DRILL.md بنقطة البيانات وأوقات الفحص ونتيجته، أو Not Run وسبب عدم التنفيذ.' },
       { id: 'rollback-check', instruction: 'افصل rollback application عن restore database وأضف smoke-check لكل عملية.', expectedOutput: 'نسخة/خطوة/مالك/شرط توقف لكل إجراء، دون أوامر إنتاج غير مراجعة.' },
     ],
     workedExample: { id: 'unknown-backup', title: 'قدرة نسخ غير معلومة', context: 'خطة الاستضافة لم تُراجع بعد ولم يجر اختبار استعادة.', result: 'Backup status=unknown, restore drill=Not Run. المالك يراجع صفحة الخطة، ثم ينفذ نسخة إلى بيئة test إذا سمح المزود. لا وعد بسلامة أو زمن استعادة.', caseStudy: 'learner-project' },
@@ -81,6 +83,8 @@ export const TOPIC_DRAFTS_GROUP_B_19: Record<string, TopicDraft> = {
     sections: [
       { id: 'inputs', heading: 'حدد من يستلم ولماذا', body: 'المدخل مستندات PRD/SRS وERD وAPI وUX وQA، ومخرجا الموضوع 55 operations-capabilities وrestore-rollback-plan. حزمة التسليم مؤشر للموجود لا مخزن نسخ مضطربة؛ اربط النسخة المعتمدة ولا تنشئ ملفاً أو رابطاً افتراضياً. لا تضع .env أو بيانات مستخدم.' },
       { id: 'example', heading: 'مثال محلول: README موجز', body: 'يبدأ README بالمشكلة والحالة والميزات المنفذة، ثم quick start ومتغيرات البيئة بأسمائها فقط ورابط HANDOFF. تقرير QA يسجل commit وcommand وdate وPassed/Failed/Not Run. إذا API يستخدم fixtures فأظهر ذلك.' },
+      { id: 'archive-export-attributes', heading: 'الملف في commit لا يعني أنه داخل ZIP', body: 'في مثال Git مؤقت، تقرير Not Run متتبع في commit لكنه غائب من ZIP بسبب export-ignore. تعديل .gitattributes في مجلد العمل وحده لا يغيّر تصدير commit الأول بالطريقة الافتراضية؛ في commit ثانٍ بعد مراجعة التقرير الآمن تتضمن الحزمة الثانية نفس بايتات التقرير وتبقي الملاحظة الاصطناعية مستبعدة. سجّل طريقة إنشاء الحزمة ومعرّف النسخة ونتيجة فحص ملفات الحزمة الفعلية. لا تلغِ الاستثناءات دون مراجعة ولا تستخدم export-ignore لحماية الأسرار؛ فتح التقرير لا يثبت نجاح فحصه.' },
+      { id: 'independent-report-reference', heading: 'قارن التقرير بمرجع النسخة المستقل', body: 'في مختبر حزم ZIP اصطناعية، نجح فحص CRC لكل مدخل موجود، ووجدنا حزمة ذات تقرير مختلف وفهرس بصمة متوافق معه؛ لكنها لا تطابق بصمة التقرير المراجَع من مرجع مستقل. سجل حالة المطابقة ومصدر المرجع وحالة الاختبار الأصلية؛ Not Run تبقى Not Run. إذا غاب المرجع فلا تعتمد الملف المُسلّم نفسه مرجعًا مستقلًا. التطابق ليس إثباتًا للهوية أو الإذن أو بقية الحزمة.' },
       { id: 'exercise', heading: 'مهمة تسليم', body: 'برومبت: «أنشئ فهرس الحزمة من الملفات الموجودة. لكل رابط تحقق من المسار والصلاحية، ولكل نتيجة أرفق الأمر والنسخة. اذكر القيود والمالك والخطوة التالية. لا تنسخ الأسرار». سلّم نسخة مختصرة قابلة للعرض في Demo Day.' },
     ],
     practicalSteps: [
@@ -170,7 +174,7 @@ export const LEARNING_CONTENT_GROUP_B_19: Record<string, TopicLearningContent> =
 
 // Review evidence is part of the saved content snapshot; refresh older offline copies.
 for (const content of Object.values(LEARNING_CONTENT_GROUP_B_19)) content.contentVersion = 2;
-LEARNING_CONTENT_GROUP_B_19['project-operations-runbook'].contentVersion = 4;
-LEARNING_CONTENT_GROUP_B_19['project-handoff-package'].contentVersion = 7;
-LEARNING_CONTENT_GROUP_B_19['project-demo-day'].contentVersion = 4;
-LEARNING_CONTENT_GROUP_B_19['project-portfolio-entry'].contentVersion = 3;
+LEARNING_CONTENT_GROUP_B_19['project-operations-runbook'].contentVersion = 9;
+LEARNING_CONTENT_GROUP_B_19['project-handoff-package'].contentVersion = 12;
+LEARNING_CONTENT_GROUP_B_19['project-demo-day'].contentVersion = 6;
+LEARNING_CONTENT_GROUP_B_19['project-portfolio-entry'].contentVersion = 5;

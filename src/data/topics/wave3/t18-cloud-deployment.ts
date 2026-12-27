@@ -50,6 +50,90 @@ export const topic52VercelHtml = `
     <p class="leading-7 text-[var(--text-muted)]">هذا مثال اسم وعنوان عام للتوضيح؛ استبدل النطاق بعنوان API مشروعك بعد نشره. لا تضع قيمة سرية في هذا المتغير أو في ملف يصل إلى Git.</p>
   </div>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="next-public-build-proof">
+    <h4 id="next-public-build-proof" class="text-lg font-black">مختبر Next.js: غيّرت متغير البيئة، ليش المتصفح لسه شايف القديم؟</h4>
+    <p class="mt-2 leading-7">نفترض قيمة عامة تدريبية تمثّل هدف المعاينة، مش رابط API حقيقي. لما يكون الاستخدام مباشرًا مثل <bdi dir="ltr"><code>process.env.NEXT_PUBLIC_LAB_TARGET</code></bdi> في كود العميل، Next.js يضمّن القيمة في حزمة المتصفح وقت بناء الإنتاج. تغيير بيئة أمر تشغيل النسخة المبنية لا يعيد كتابة الحزمة السابقة.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> لو البناء أخذ preview-v1 ثم بدأنا تشغيل نفس البناء بقيمة preview-v2، ماذا يظهر بعد ضغط الزر؟ وماذا يتغير بعد إعادة البناء بالقيمة الجديدة؟</p>
+    <p class="mt-2 leading-7">استخدم مشروع Next.js تدريبيًا جديدًا ومستقلًا بنظام App Router ومع ملف قفل وتهيئة <code dir="ltr">npm run build</code> و<code dir="ltr">npm run start</code> جاهزين. لا تغيّر صفحة مشروعك الأصلي ولا تستخدم إعدادات Vercel حقيقية. في المشروع التدريبي ضع الكود في <bdi dir="ltr"><code>app/page.jsx</code></bdi> (أو مسار <code dir="ltr">src/app/page.jsx</code> إن اخترت src، واستبدل صفحة البدء التدريبية المقابلة فقط). تأكد أن مشروع التدريب يحوي Root Layout. الزر يقرأ القيمة في معالج النقر داخل المتصفح، ولا يجري اتصال API.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">JSX · app/page.jsx · مشروع مستقل</span><button class="copy-btn" type="button" aria-label="نسخ صفحة فحص قيمة البناء">نسخ</button></div>
+      <pre class="code-content"><code>"use client";
+
+import { useState } from "react";
+
+export default function Page() {
+  const [seen, setSeen] = useState(null);
+
+  return (
+    &lt;main&gt;
+      &lt;h1&gt;فحص قيمة البناء&lt;/h1&gt;
+      &lt;button type="button" onClick={() =&gt; {
+        setSeen(process.env.NEXT_PUBLIC_LAB_TARGET ?? "missing");
+      }}&gt;
+        اعرض قيمة المتصفح
+      &lt;/button&gt;
+      &lt;p role="status" dir="ltr"&gt;{seen ?? "Not checked"}&lt;/p&gt;
+    &lt;/main&gt;
+  );
+}</code></pre>
+    </div>
+    <p class="mt-2 leading-7">شغّل أوامر Linux/macOS/WSL الآتية من مجلد التدريب بعد تجهيز اعتمادياته. اختر منفذًا محليًا غير مستخدم مثل 3100. بعد البناء الأول والتشغيل، افتح <bdi dir="ltr"><code>http://127.0.0.1:3100</code></bdi> واضغط الزر. أوقف فقط خادم التدريب الجاري عبر Ctrl+C قبل تنفيذ السطرين التاليين. لا تستخدم next dev لهذا الفحص.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Shell · جولتان منفصلتان (قيمة عامة فقط)</span><button class="copy-btn" type="button" aria-label="نسخ أوامر جولتي البناء">نسخ</button></div>
+      <pre class="code-content"><code># Round 1: build v1, start with v2.
+NEXT_PUBLIC_LAB_TARGET=preview-v1 npm run build
+NEXT_PUBLIC_LAB_TARGET=preview-v2 npm run start -- --hostname 127.0.0.1 --port 3100
+
+# Observe the button in a fresh browser, then stop this lab server.
+# Only then run round 2: rebuild v2, start v2.
+NEXT_PUBLIC_LAB_TARGET=preview-v2 npm run build
+NEXT_PUBLIC_LAB_TARGET=preview-v2 npm run start -- --hostname 127.0.0.1 --port 3100</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">شو ننتظر من الجولتين؟</summary>
+      <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>بناء v1 + تشغيل v2</strong><p>نضغط الزر في صفحة جديدة؛ نتوقع <bdi dir="ltr"><code>preview-v1</code></bdi>، ليست قيمة أمر التشغيل.</p></div>
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>بناء جديد v2 + تشغيل v2</strong><p>نعيد فتح صفحة في متصفح جديد ونضغط الزر؛ نتوقع <bdi dir="ltr"><code>preview-v2</code></bdi>.</p></div>
+      </div>
+      <p class="mt-2 leading-7">سجّل إصدار Next.js، وقيمة البناء والتشغيل والنتيجة الفعلية لكل جولة. إذا لم تنفّذ جولة فاكتب Not Run. هذا الفحص لقيمة عامة مضمّنة في كود العميل؛ لا يثبت أن كل متغيرات خادم Next.js تُحسَم وقت البناء.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>في النشر:</strong> افحص بيئة Preview أو Production المرتبطة بالإصدار قبل البناء، وأنشئ نشرًا جديدًا بعد تعديل القيمة العامة. افتح رابط النسخة الصحيحة وراجع وجهة طلب قراءة مأذون في Network، لا تعتمد على نجاح build أو رابط الصفحة. لا تعرض أسرارًا أو تتصل ببيئة فعلية في هذا المختبر. تشغيل Next محليًا ليس نشرًا على Vercel أو فحصًا لقاعدة أو API تعمل. <a href="https://nextjs.org/docs/app/guides/environment-variables" class="underline">مرجع Next.js لقيم البناء</a> · <a href="https://vercel.com/docs/environment-variables/managing-environment-variables" class="underline">مرجع Vercel لتغيير البيئة وإعادة النشر</a>.</p>
+    <!-- reader-example-return:next-public-build-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="next-server-render-env-proof">
+    <h4 id="next-server-render-env-proof" class="text-lg font-black">مختبر Next.js: حتى مكوّن الخادم ممكن يعرض قيمة البناء القديمة</h4>
+    <p class="mt-2 leading-7">في المثال السابق قرأنا قيمة NEXT_PUBLIC_ من كود المتصفح. هنا المكوّنان على الخادم، والمفتاح ليس له بادئة عامة. رغم ذلك يمكن أن تُقرأ القيمة أثناء بناء صفحة ثابتة وتُحفظ النتيجة في خرج البناء، أو تُقرأ أثناء عرض صفحة ديناميكية عند الطلب. عدم وجود البادئة لا يجعل القيمة المعروضة في HTML سرية؛ ما نعرضه أو نرسله للعميل يراه العميل.</p>
+    <p class="mt-2 leading-7">استعمل مشروع تدريب مستقل مع App Router وNext.js 15 (اختبرنا 15.5.28)، واعتمادياته المثبتة وRoot Layout وأوامر build/start الجاهزة. لا تستخدم مصدر مشروعك الفعلي أو متغيراته. احفظ المصدر في <bdi dir="ltr"><code>app/render-dynamic-lab/page.jsx</code></bdi>، ثم انسخه إلى <bdi dir="ltr"><code>app/render-static-lab/page.jsx</code></bdi> وغيّر فقط قيمة <code dir="ltr">dynamic</code> إلى <code dir="ltr">"force-static"</code>. لو كان App Router عندك تحت src استخدم src/app بدل app في المسارين. لا تضف use client.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">JSX · app/render-dynamic-lab/page.jsx · مشروع مستقل</span><button class="copy-btn" type="button" aria-label="نسخ مختبر وقت عرض الخادم">نسخ</button></div>
+      <pre class="code-content"><code>export const dynamic = "force-dynamic";
+
+export default function Page() {
+  // Only a non-secret training marker may be rendered here.
+  const marker = process.env.LAB_RENDER_MARKER ?? "missing";
+  return (
+    &lt;main&gt;
+      &lt;h1&gt;فحص وقت العرض&lt;/h1&gt;
+      &lt;p&gt;قيمة التدريب:&lt;/p&gt;
+      &lt;output aria-label="قيمة العرض" dir="ltr"&gt;{marker}&lt;/output&gt;
+    &lt;/main&gt;
+  );
+}</code></pre>
+    </div>
+    <p class="mt-2 leading-7">في Linux/macOS/WSL، من مجلد التدريب شغّل <bdi dir="ltr"><code>LAB_RENDER_MARKER=build-A npm run build</code></bdi> مرة واحدة. بعدها شغّل <bdi dir="ltr"><code>LAB_RENDER_MARKER=run-B npm run start -- --hostname 127.0.0.1 --port 3100</code></bdi> (اختر منفذًا محليًا شاغرًا). افتح المسارين من المتصفح في نافذة جديدة. أوقف فقط خادم التدريب عبر Ctrl+C، ثم شغّل أمر start نفسه مع run-C بدل run-B دون build جديد. افتح المسارين من نافذة جديدة مجددًا. لا تستخدم next dev أو static export في هذه المقارنة.</p>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm leading-7">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold">قارن الصفحتين من نفس البناء في جولتي التشغيل</summary>
+      <dl class="mt-2 grid gap-3 sm:grid-cols-2">
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><dt class="font-bold">تشغيل B</dt><dd>العرض الثابت: <bdi dir="ltr">build-A</bdi>، العرض الديناميكي: <bdi dir="ltr">run-B</bdi>.</dd></div>
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><dt class="font-bold">تشغيل C دون إعادة بناء</dt><dd>العرض الثابت: <bdi dir="ltr">build-A</bdi>، العرض الديناميكي: <bdi dir="ltr">run-C</bdi>.</dd></div>
+      </dl>
+      <p class="mt-2">تحقق من قيمة كل مسار في استجابة HTML أيضًا، أو عطّل JavaScript وافتح الصفحة مباشرة. القيم المتوقعة هي علامات اصطناعية، وليست إعدادات API. لا تفسّر ظهور القيمة القديمة تلقائيًا على أنه خلل cache في المتصفح؛ حتى النافذة الجديدة قد تستلم صفحة ثابتة بُنيت مسبقًا.</p>
+    </details>
+    <p class="mt-3 leading-7">سجّل إصدار Next.js ومعرّف البناء ونمط العرض وقيمة التدريب التي ظهرت لكل مسار. في مشروع حقيقي لا تغيّر نمط العرض لمجرد إخفاء مشكلة إعداد؛ راجع حاجتك للتحديث وتكلفة العرض والتخزين المؤقت وقواعد المنصة وإصدار الإطار. لا تعرض السر في مكوّن خادم أو تمرّره إلى العميل، حتى بدون NEXT_PUBLIC_. لا تستخدم تجربة محلية كدليل على نشر Vercel أو Netlify أو تجديد كاش CDN أو وصول API. هذه التجربة تخص Next.js 15 وApp Router مع إعداد dynamic، وليست وصفة لكل إصدارات Next أو كل نمط عرض. <a href="https://nextjs.org/docs/15/app/guides/environment-variables" class="underline">مرجع Next.js 15 للبيئة وقت التشغيل</a> · <a href="https://nextjs.org/docs/15/app/api-reference/file-conventions/route-segment-config" class="underline">إعداد نمط العرض</a> · <a href="#next-public-build-proof" class="inline-flex min-h-[44px] items-center underline">راجع قيمة كود المتصفح المبنية</a>.</p>
+    <!-- reader-example-return:next-server-render-env-proof -->
+  </section>
+
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. افحص رابط النشر وHTTPS والسجلات</h3>
     <ul class="list-disc list-inside space-y-2 text-sm sm:text-base leading-7 text-[var(--text-muted)] pr-4">
@@ -117,6 +201,196 @@ export const topic53NetlifyHtml = `
     <p class="leading-7 text-[var(--text-muted)] mt-3">توفر Netlify Deploy Previews عنواناً مستقلاً لمراجعة تغييرات Pull Request قبل نشرها على موقع الإنتاج. يختلف عنوان المعاينة عن عنوان الإنتاج، ويمكن تخصيص قيم بيئة منفصلة لها.</p>
   </div>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="netlify-deploy-identity-proof">
+    <h4 id="netlify-deploy-identity-proof" class="text-lg font-black">مختبر المعاينة: نفس الرابط، لكن مش نفس الإصدار دائمًا</h4>
+    <p class="mt-2 leading-7">رابط Deploy Preview الخاص بطلب تغيير يتحدّث بعد نشر التغييرات الجديدة بنجاح. أما رابط النشر الخاص بإصدار ناجح واحد (deploy permalink) فلا يتغيّر مع تغييرات Git التالية، ما دام الإصدار متاحًا. رابط الإنتاج الرئيسي يشير للنسخة المنشورة على الموقع الفعلي؛ نجاح المعاينة لا يغيّره وحده. لا تستخدم رابط معاينة متحرك كدليل وحيد على نسخة راجعتها سابقًا.</p>
+    <p class="mt-2 leading-7">نفترض طلب تغيير رقم 7: راجعت نشر A المبني من c1، ثم دفع زميل c2 وفشل البناء أولًا. لاحقًا نجح نشر B، بينما إنتاج الموقع ما زال P من p0. هذه معرّفات تدريبية، مش حساب Netlify أو نتيجة نشر حقيقية.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> إذا فتحت رابط المعاينة بعد فشل c2 وحصلت على 200، هل هذا دليل أن c2 اشتغل؟ وإذا صار الرابط يعرض B لاحقًا، وين تلاقي النسخة A التي راجعتها؟</p>
+    <p class="mt-2 leading-7">انسخ المقطع إلى ملف <bdi dir="ltr"><code>deploy_identity_lab.mjs</code></bdi> وشغّله بـ <bdi dir="ltr"><code>node deploy_identity_lab.mjs</code></bdi> (Node.js 22+). نموذج HTTP بالذاكرة على <bdi dir="ltr"><code>127.0.0.1</code></bdi> ومنفذ تلقائي؛ يعيد معرّفات التدريب فقط. نغيّر مؤشر المعاينة يدويًا عندما نمثّل نجاح B؛ لا نبني أو ننشر تطبيقًا ولا نتصل بـ Netlify أو نختبر CDN أو DNS.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">JavaScript · deploy_identity_lab.mjs · HTTP محلي</span><button class="copy-btn" type="button" aria-label="نسخ مختبر هوية النشر">نسخ</button></div>
+      <pre class="code-content"><code>import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { once } from "node:events";
+
+// Fictional deploy artifacts, not a Netlify API.
+const artifacts = new Map([
+  ["P", Object.freeze({ deploy: "P", commit: "p0", context: "production" })],
+  ["A", Object.freeze({ deploy: "A", commit: "c1", context: "preview" })],
+]);
+let preview = "A";
+const production = "P";
+
+const server = createServer((request, response) =&gt; {
+  let id;
+  if (request.method === "GET") {
+    if (request.url === "/preview/7") id = preview;
+    if (request.url === "/production") id = production;
+    if (request.url === "/deploy/A") id = "A";
+    if (request.url === "/deploy/B") id = "B";
+  }
+  const artifact = artifacts.get(id);
+  response.writeHead(artifact ? 200 : 404, {
+    "Content-Type": "application/json",
+    "Cache-Control": "no-store",
+  });
+  response.end(JSON.stringify(artifact ?? { error: "not found" }));
+});
+server.listen(0, "127.0.0.1");
+await once(server, "listening");
+const url = "http://127.0.0.1:" + server.address().port;
+
+async function check(label, path, expected) {
+  const response = await fetch(url + path, {
+    signal: AbortSignal.timeout(5000),
+  });
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.deepEqual(body, expected);
+  console.log(label + ": " + body.deploy + " | " + body.commit + " | " + body.context);
+}
+
+const a = { deploy: "A", commit: "c1", context: "preview" };
+const b = { deploy: "B", commit: "c2", context: "preview" };
+const p = { deploy: "P", commit: "p0", context: "production" };
+try {
+  await check("reviewed", "/preview/7", a);
+  await check("recorded permalink", "/deploy/A", a);
+
+  // Model a failed candidate build: no artifact published;
+  // the preview pointer has NOT changed.
+  await check("candidate failed", "/preview/7", a);
+  const missing = await fetch(url + "/deploy/B", { signal: AbortSignal.timeout(5000) });
+  assert.equal(missing.status, 404);
+  assert.deepEqual(await missing.json(), { error: "not found" });
+
+  // Model a later successful preview deployment.
+  artifacts.set("B", Object.freeze({ ...b }));
+  preview = "B";
+  await check("preview updated", "/preview/7", b);
+  await check("old permalink", "/deploy/A", a);
+  await check("new permalink", "/deploy/B", b);
+  await check("production unchanged", "/production", p);
+} finally {
+  await new Promise((resolve, reject) =&gt; {
+    server.close(error =&gt; error ? reject(error) : resolve());
+  });
+}</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">قارن الإصدار الذي وصل فعلًا بالنسخة المطلوبة</summary>
+      <ul class="mt-3 space-y-2 text-sm leading-7">
+        <li><strong>المراجعة الأولى:</strong> <bdi dir="ltr"><code>/preview/7</code></bdi> و<bdi dir="ltr"><code>/deploy/A</code></bdi> يرجعان A/c1.</li>
+        <li><strong>بعد فشل المرشح:</strong> المعاينة ما زالت 200 من A/c1؛ رابط B التدريبي غير موجود. لا نكتب أن c2 اجتاز الفحص.</li>
+        <li><strong>بعد نجاح B:</strong> نفس رابط المعاينة يرجع B/c2، والرابط المثبّت A ما زال يرجع A/c1. الرابط المثبّت الجديد B يرجع B/c2.</li>
+        <li><strong>الإنتاج:</strong> يرجع P/p0؛ لم نغيّر مؤشر الإنتاج في أي خطوة.</li>
+      </ul>
+      <p class="mt-2 leading-7">المخرجات أعلاه متوقعة. سجّل ما ظهر فعلًا من تشغيل الكود، وافصل رمز HTTP عن هوية النشر والسياق ونتيجة الرحلة.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>في مشروع Netlify:</strong> اقرأ معرّف النشر وcommit والسياق والحالة من سجل المشروع المأذون، وسجّل رابط الإصدار المحدد وتاريخ التحقق، ثم افتح الرابط الذي تريد اختباره. اسأل هل الإصدار ما زال متاحًا ومحميًا وفق سياسة الاحتفاظ والوصول. حتى لو تطابق commit بين المعاينة والإنتاج فقد يختلف إعداد البيئة والبناء؛ أعد فحص الرحلة المطلوبة على الإصدار المقصود. فحص ملف هوية ثابت أو رابط لا يثبت اتصال البيانات ولا صلاحية المستخدم. <a href="https://docs.netlify.com/deploy/deploy-types/deploy-previews/" class="underline">مرجع المعاينات</a> · <a href="https://docs.netlify.com/manage/domains/domains-fundamentals/understand-domains/" class="underline">الفرق بين روابط النشر</a> · <a href="https://docs.netlify.com/deploy/manage-deploys/manage-deploys-overview/" class="underline">إدارة الإصدارات</a>.</p>
+    <!-- reader-example-return:netlify-deploy-identity-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="netlify-deep-route-proof">
+    <h4 id="netlify-deep-route-proof" class="text-lg font-black">مختبر المسارات: الرابط أعطى 200، بس هل هذه الصفحة المطلوبة؟</h4>
+    <p class="mt-2 leading-7">إعادة كتابة المسار (rewrite) قد تُرجع محتوى آخر مع بقاء عنوان المتصفح كما هو، بخلاف redirect الذي يوجّه المتصفح إلى عنوان جديد. قاعدة شاملة لإرجاع index.html قد تكون مناسبة لتطبيق SPA عندما يعالج موجّه العميل المسارات، لكنها ليست إصلاحًا عامًا لمشروع Next.js/OpenNext. قد تحجب مسار الخادم، أو تعيد HTML بدل ملف JavaScript أو JSON عند غياب المسار. نجاح رمز 200 لا يحسم ذلك.</p>
+    <p class="mt-2 leading-7">مشروع تدريب يتوقع صفحة مستقلّة للمعدّة CAM-01، وملف JavaScript موجودًا، وAPI يعيد JSON؛ CAM-99 غير موجودة. انسخ <bdi dir="ltr"><code>deep_route_lab.mjs</code></bdi> وشغّل <code dir="ltr">node deep_route_lab.mjs</code> (Node.js 22+). نستخدم خادم HTTP بالذاكرة على loopback ومنفذ تلقائي. سياسة wide تخدم الملفات المعروفة أولًا ثم ترجع الصفحة الرئيسية لكل المسارات الباقية؛ scoped تطابق المسارات المعروفة وتحافظ على خطأ المسار وفق نوعه. لا نحاكي كل قواعد Netlify أو موجّه Next، ولا نفتح مشروعًا أو نطاقًا فعليًا.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">JavaScript · deep_route_lab.mjs · HTTP محلي</span><button class="copy-btn" type="button" aria-label="نسخ مختبر المسار العميق">نسخ</button></div>
+      <pre class="code-content"><code>import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { once } from "node:events";
+
+const HTML = "text/html; charset=utf-8";
+const JS = "text/javascript; charset=utf-8";
+const JSON_TYPE = "application/json";
+const TEXT = "text/plain; charset=utf-8";
+const home = "&lt;h1&gt;BorrowHub home&lt;/h1&gt;";
+const details = "&lt;h1&gt;Equipment CAM-01&lt;/h1&gt;";
+const absent = "&lt;h1&gt;Page not found&lt;/h1&gt;";
+const script = 'export const revision = "A";';
+let wide = true;
+
+function respond(res, status, type, body) {
+  res.writeHead(status, {
+    "Content-Type": type, "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+  });
+  res.end(body);
+}
+
+// Local model only; not a Netlify or multi-route SPA implementation.
+const server = createServer((req, res) =&gt; {
+  const path = new URL(req.url, "http://fixture.invalid").pathname;
+  if (req.method !== "GET") return respond(res, 405, TEXT, "GET only");
+  if (path === "/") return respond(res, 200, HTML, home);
+  if (path === "/assets/app.js") return respond(res, 200, JS, script);
+  if (wide) return respond(res, 200, HTML, home);
+  if (path === "/equipment/CAM-01") return respond(res, 200, HTML, details);
+  if (path === "/api/equipment/CAM-01") {
+    return respond(res, 200, JSON_TYPE, '{"id":"CAM-01"}');
+  }
+  if (path.startsWith("/api/")) {
+    return respond(res, 404, JSON_TYPE, '{"error":"not found"}');
+  }
+  if (path.startsWith("/assets/")) {
+    return respond(res, 404, TEXT, "asset not found");
+  }
+  return respond(res, 404, HTML, absent);
+});
+server.listen(0, "127.0.0.1");
+await once(server, "listening");
+const base = "http://127.0.0.1:" + server.address().port;
+
+const rows = [
+  ["/", [200, HTML, home], [200, HTML, home]],
+  ["/equipment/CAM-01?lang=ar", [200, HTML, home], [200, HTML, details]],
+  ["/equipment/CAM-99", [200, HTML, home], [404, HTML, absent]],
+  ["/assets/app.js", [200, JS, script], [200, JS, script]],
+  ["/assets/missing.js", [200, HTML, home], [404, TEXT, "asset not found"]],
+  ["/api/equipment/CAM-01", [200, HTML, home], [200, JSON_TYPE, '{"id":"CAM-01"}']],
+  ["/api/equipment/CAM-99", [200, HTML, home], [404, JSON_TYPE, '{"error":"not found"}']],
+  ["/unknown", [200, HTML, home], [404, HTML, absent]],
+];
+
+try {
+  for (const policy of ["wide", "scoped"]) {
+    wide = policy === "wide";
+    for (const [path, broad, scoped] of rows) {
+      const response = await fetch(base + path, {
+        redirect: "error", signal: AbortSignal.timeout(5000),
+      });
+      assert.equal(response.url, base + path);
+      assert.equal(response.redirected, false);
+      const actual = [
+        response.status, response.headers.get("content-type"),
+        await response.text(),
+      ];
+      assert.deepEqual(actual, wide ? broad : scoped, policy + " " + path);
+      console.log(policy, path, actual[0], actual[1].split(";")[0], actual[2]);
+    }
+  }
+  console.log("16 exact local responses; provider and SPA rendering NOT RUN");
+} finally {
+  await new Promise((resolve, reject) =&gt; {
+    server.close(error =&gt; error ? reject(error) : resolve());
+  });
+}</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm leading-7">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold">شو يفيدنا مقارنة الحالة والنوع والمحتوى؟</summary>
+      <ul class="list-disc ps-5 space-y-2">
+        <li>المسار <bdi dir="ltr">/equipment/CAM-01?lang=ar</bdi>: في الحالتين 200 وHTML والعنوان نفسه بلا redirect، لكن wide ترجع اسم الصفحة الرئيسية، وscoped ترجع المعرف CAM-01.</li>
+        <li>المعدّة CAM-99 والمسار المجهول: wide ترجع الصفحة الرئيسية بحالة 200؛ scoped تحافظ على 404 وصفحة مفقودة.</li>
+        <li>app.js الموجود: 200 ومحتوى JavaScript نفسه في الحالتين. missing.js المفقود: wide ترجع HTML مع 200، وscoped ترجع نص خطأ مع 404.</li>
+        <li>API المطلوب: wide ترجع HTML بدل JSON؛ scoped تعيد JSON مع المعرّف الصحيح للموجود و404 JSON للمفقود. هذه استجابات اصطناعية وليست اختبار حفظ أو صلاحيات.</li>
+      </ul>
+      <p class="mt-2">سجّل المخرجات الست عشرة الفعلية وقارن عنوان الطلب ونوع المحتوى ورمزه وهوية المورد. إذا كان مشروعك SPA، قد تكون استجابة shell من HTML متوقعة لصفحة صحيحة؛ يلزم بعدها اختبار موجّه العميل والمحتوى الذي يظهر بعد تحميل JavaScript، وليس فرض 404 على كل مسار عميل. هذا المختبر لا يشغّل SPA أو Next.js حقيقيًا.</p>
+    </details>
+    <p class="mt-3 leading-7">في نشر Netlify المأذون، اختبر فتح مسار داخلي مباشرة ثم تحديث الصفحة في جلسة جديدة، وقارن العنوان والعنصر الظاهر وطلبات الملفات وAPI في Network، وافحص مسارًا غير موجود. قبل أي تعديل افهم ترتيب قواعد التوجيه ومجلد النشر وما يولّده محوّل الإطار؛ لا تنسخ قاعدة شاملة أو تفرض 200 لإخفاء 404. وثّق هوية النشر ونتيجة كل فحص. لا يثبت هذا النموذج عمل Netlify أو CDN أو DNS أو صلاحية خدمات مشروعك. <a href="https://docs.netlify.com/manage/routing/redirects/rewrites-proxies/" class="underline">مرجع Netlify لإعادة الكتابة</a> · <a href="https://docs.netlify.com/build/frameworks/framework-setup-guides/nextjs/overview/" class="underline">دليل إطار Next.js على Netlify</a> · <a href="#netlify-deploy-identity-proof" class="inline-flex min-h-[44px] items-center underline">ارجع لفحص هوية النشر</a>.</p>
+    <!-- reader-example-return:netlify-deep-route-proof -->
+  </section>
+
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">3. اضبط المتغيرات من إعدادات البيئة</h3>
     <p class="leading-8 text-[var(--text-muted)]">أضف المتغيرات التي يحتاجها بناء الواجهة في لوحة المشروع أو إعداد Netlify المناسب، واختر سياق البناء مثل Production أو Deploy Preview. إن غيّرت قيمة، أنشئ build جديداً ليتضمن الإعداد الجديد. متغيرات Next.js التي تبدأ بـ <code>NEXT_PUBLIC_</code> قد تُضمّن في كود المتصفح؛ لا تضع فيها كلمة مرور أو رمزاً خاصاً. خزّن أسرار API في إعدادات Backend، واتبع وثائق Netlify الحالية لمعرفة أي المتغيرات تُستخدم وقت البناء وأيها عند تشغيل وظائف الخادم.</p>
@@ -124,7 +398,7 @@ export const topic53NetlifyHtml = `
       <div class="code-header"><span class="code-lang">Next.js · عنوان API عام لا يتضمن سراً</span><button class="copy-btn" type="button" onclick="navigator.clipboard.writeText(this.closest('.code-container').querySelector('code').innerText).then(()=>{this.classList.add('copied');this.innerText='✓ تم النسخ!';setTimeout(()=>{this.classList.remove('copied');this.innerText='نسخ الكود';},2000);})" aria-label="نسخ مثال متغير Netlify">نسخ الكود</button></div>
       <pre class="code-content"><code>NEXT_PUBLIC_API_BASE_URL=https://api.example.com</code></pre>
     </div>
-    <p class="leading-7 text-[var(--text-muted)]">استخدم قيمة عنوان API الفعلي بعد تجهيز Backend. لا تضع <code>DATABASE_URL</code> أو مفاتيح التوقيع في إعدادات واجهة عامة.</p>
+    <p class="leading-7 text-[var(--text-muted)]">استخدم قيمة عنوان API الفعلي بعد تجهيز Backend. لا تضع <code>DATABASE_URL</code> أو مفاتيح التوقيع في إعدادات واجهة عامة. جرّب <a href="/learn/vercel-frontend-deployment#next-public-build-proof" class="underline">مختبر Next.js المحلي لقيمة البناء</a>؛ ينطبق على Next.js في هذا البديل أيضًا، دون نشر مشروعك على Vercel.</p>
   </div>
 
   <div class="content-block mt-8">
@@ -230,6 +504,207 @@ CORS_ALLOWED_ORIGINS=https://&lt;frontend-production-domain&gt;</code></pre>
     </ul>
   </div>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="backend-cors-preflight-proof">
+    <h4 id="backend-cors-preflight-proof" class="text-lg font-black">مختبر CORS: فحص OPTIONS نجح، هل الطالب مسموح له بالقراءة؟</h4>
+    <p class="mt-2 leading-7">الواجهة بعنوان تدريبي <bdi dir="ltr"><code>https://ui.example.invalid</code></bdi> تطلب معاينة معدّة من API. في المثال، السماح عبر CORS لهذا الأصل وللطريقة GET والترويسة التدريبية لا يعني أن المستخدم مخوّل. طلب يتطلب ترويسة غير بسيطة قد يسبقه طلب <bdi dir="ltr"><code>OPTIONS</code></bdi> للتحقق من السماح؛ خلّينا نفصل الرد على هذا الفحص عن نتيجة GET الفعلية.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>Preflight</strong><p>سؤال من المتصفح عن الأصل والطريقة والترويسات. نجاحه لا يشغّل معالج قراءة المعاينة في هذه التجربة.</p></div>
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>طلب القراءة</strong><p>الخادم يفحص سياق المستخدم مستقلاً. حتى الأصل المسموح قد يأخذ 401 في العقد التدريبي.</p></div>
+    </div>
+    <p class="mt-2 leading-7">انسخ الكود لملف <bdi dir="ltr"><code>cors_preflight_lab.py</code></bdi>، وشغّل <bdi dir="ltr"><code>python cors_preflight_lab.py</code></bdi> في بيئة تدريبية فيها FastAPI واعتماديات TestClient المتوافقة مع نسختك، دون <bdi dir="ltr"><code>-O</code></bdi>. TestClient يشغّل الطلبات داخل العملية؛ العناوين رمزية فقط ولا يتصل بها. الترويسة مجرد هوية تمثيلية ثابتة بلا سر، وليست طريقة مصادقة تصلح للإنتاج. سجّل نسخ الاعتماديات وأي تحذير تشغيل، لا تتجاهله باعتباره نجاحًا.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · FastAPI TestClient · cors_preflight_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر CORS والمصادقة">نسخ الكود</button></div>
+      <pre class="code-content"><code>from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from fastapi.testclient import TestClient
+
+allowed = "https://ui.example.invalid"
+other = "https://other.example.invalid"
+app = FastAPI()
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[allowed],
+    allow_methods=["GET"],
+    allow_headers=["X-Training-Actor"],
+)
+calls = []
+
+@app.get("/preview")
+def preview(request: Request):
+    calls.append("read")
+    # Synthetic fixture only. Never use this as real authentication.
+    if request.headers.get("X-Training-Actor") != "student-fixture":
+        return JSONResponse(status_code=401, content={"ok": False})
+    return {"ok": True, "item": "BH-01"}
+
+def check(label, response, status, origin, body=None):
+    actual_origin = response.headers.get("access-control-allow-origin")
+    assert response.status_code == status
+    assert actual_origin == origin
+    if body is not None:
+        assert response.json() == body
+    print(label, response.status_code, actual_origin or "NO-ACAO")
+
+with TestClient(app) as client:
+    for label, origin, header, status, expected_origin in [
+        ("allowed preflight", allowed, "x-training-actor", 200, allowed),
+        ("other preflight", other, "x-training-actor", 400, None),
+        ("unlisted header", allowed, "x-other", 400, allowed),
+    ]:
+        response = client.options("/preview", headers={
+            "Origin": origin,
+            "Access-Control-Request-Method": "GET",
+            "Access-Control-Request-Headers": header,
+        })
+        check(label, response, status, expected_origin)
+    assert calls == []
+    print("handler calls after preflight:", len(calls))
+
+    for label, headers, status, origin, body in [
+        ("allowed without actor", {"Origin": allowed}, 401, allowed, {"ok": False}),
+        ("allowed with fixture", {"Origin": allowed, "X-Training-Actor": "student-fixture"},
+         200, allowed, {"ok": True, "item": "BH-01"}),
+        ("other without actor", {"Origin": other}, 401, None, {"ok": False}),
+        ("without origin or actor", {}, 401, None, {"ok": False}),
+    ]:
+        check(label, client.get("/preview", headers=headers), status, origin, body)
+    assert calls == ["read"] * 4
+    print("handler calls after reads:", len(calls))</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتائج الفحص والقراءة بشكل منفصل</summary>
+      <ul class="space-y-2 text-sm leading-7 mt-2">
+        <li><bdi dir="ltr"><code>200</code></bdi> للفحص من الأصل المسموح بالترويسة المحددة، و<bdi dir="ltr"><code>400</code></bdi> للأصل الآخر أو ترويسة غير مدرجة، حسب إعداد هذا المثال.</li>
+        <li>قد يحتوي رد الفحص المرفوض للترويسة رأس <bdi dir="ltr"><code>Access-Control-Allow-Origin</code></bdi> رغم 400. افحص الرد كله، مش الرأس وحده. عدد استدعاءات معالج القراءة بعد الفحوص الثلاثة: صفر.</li>
+        <li>القراءة من الأصل المسموح بدون هوية تمثيلية ترجع 401 مع رأس السماح بالأصل. وجود الرأس لا يعني نجاح القراءة. مع الهوية التمثيلية ترجع 200 وجسم التدريب المتوقع.</li>
+        <li>طلب القراءة من الأصل الآخر أو بلا Origin وبلا هوية يرجع 401 ولا يحمل رأس السماح. غياب Origin ليس إثبات هوية. أربع قراءات وصلت المعالج في TestClient، بلا كتابة.</li>
+      </ul>
+      <p class="mt-2 leading-7">هذه نتائج خادم آلي داخل العملية، لا تثبت قرار متصفح حقيقي؛ TestClient لا يطبق سياسة CORS مثل المتصفح، ولا ينفذ تلقائيًا فحص OPTIONS قبل GET. في مشروعك اختبر أصلًا مسموحًا وغير مسموح في المتصفح، ومسار المصادقة والصلاحيات بشكل منفصل.</p>
+    </details>
+    <p class="mt-3 leading-7">سجّل في <bdi dir="ltr"><code>docs/TEST_RESULTS.md</code></bdi> مصدر الطلب والطريقة والترويسات غير الحساسة ورمز الرد ورأس السماح ونتيجة القراءة. عدم وجود اختبار متصفح فعلي يبقى Not Run. لا توسّع CORS عشوائيًا ولا تستبدل التوثيق بترويسة تدريبية. هذا المختبر لا يثبت CSRF أو جلسات cookies أو TLS أو نشرًا أو أي اتصال بقاعدة. <a href="#expected-api-environment-title" class="inline-flex min-h-[44px] items-center font-bold underline">راجع كمان هوية بيئة API</a>.</p>
+    <!-- reader-example-return:backend-cors-preflight-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="backend-browser-cors-proof">
+    <h4 id="backend-browser-cors-proof" class="text-lg font-black">مختبر متصفح حقيقي: CORS منع القراءة، هل منع الطلب من الوصول؟</h4>
+    <p class="mt-2 leading-7">مختبر FastAPI السابق فحص ردود OPTIONS وGET داخل العملية. هون نغطي القرار الذي يتخذه Chromium فعلًا. نبدأ أصلين A وB وخادم API ثالثًا، كلها على 127.0.0.1 بمنافذ مختلفة؛ المنفذ جزء من الأصل. واجهة A مسموحة لمشاركة الرد، B غير مسموحة. ما في حسابات أو ملفات تعريف ارتباط أو أسرار. رد 401 في المسار التدريبي مجرد استجابة ثابتة، مش فحص تسجيل دخول.</p>
+    <p class="mt-2 leading-7">أنشئ مشروع Node.js 22+ تدريبيًا مستقلاً، فيه Playwright وChromium جاهزان. راجع <a href="https://playwright.dev/docs/library" class="underline">دليل إعداد Playwright Library</a>؛ يمكنك تثبيت <code dir="ltr">playwright</code> في المشروع التدريبي ثم <code dir="ltr">npx playwright install chromium</code> إذا لم يكن متوفرًا. احفظ <bdi dir="ltr"><code>browser_cors_lab.mjs</code></bdi> وشغّل <code dir="ltr">node browser_cors_lab.mjs</code>. خيار CHROMIUM_EXECUTABLE فقط لاستخدام متصفح اختبار موثوق مثبت بالفعل. لا تعطّل سياسة أمن المتصفح. لو لم يتوفر المتصفح سجّل Not Run بدل اعتبار الاختبار الآلي السابق بديلًا عنه.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">JavaScript · browser_cors_lab.mjs · Node + Playwright</span><button class="copy-btn" type="button" aria-label="نسخ مختبر CORS في المتصفح">نسخ</button></div>
+      <pre class="code-content"><code>import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { once } from "node:events";
+import { chromium } from "playwright";
+
+const servers = [];
+const trace = [];
+async function listen(handler) {
+  const server = createServer(handler);
+  servers.push(server);
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  return "http://127.0.0.1:" + server.address().port;
+}
+function ui(req, res) {
+  res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+  res.end("&lt;h1&gt;CORS training page&lt;/h1&gt;");
+}
+
+let browser;
+try {
+  const allowed = await listen(ui);
+  const denied = await listen(ui);
+  const api = await listen((req, res) =&gt; {
+    const permitted = req.headers.origin === allowed;
+    const status = req.method === "OPTIONS"
+      ? (permitted ? 204 : 403)
+      : (req.url === "/restricted" ? 401 : 200);
+    const headers = {
+      "Content-Type": "application/json",
+      "Cache-Control": "no-store",
+      "Vary": "Origin",
+    };
+    if (permitted) {
+      headers["Access-Control-Allow-Origin"] = allowed;
+      headers["Access-Control-Allow-Methods"] = "GET";
+      headers["Access-Control-Allow-Headers"] = "X-Lab-Mode";
+    }
+    trace.push([req.method, req.url, permitted ? "A" : "B", status]);
+    res.writeHead(status, headers);
+    res.end(req.method === "OPTIONS" ? undefined : JSON.stringify(
+      status === 401 ? { error: "training unauthorized" } : { id: "CAM-01" },
+    ));
+  });
+
+  browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_EXECUTABLE || undefined,
+  });
+  async function check(label, origin, path, custom, expected, traffic) {
+    trace.length = 0;
+    const context = await browser.newContext({
+      serviceWorkers: "block",
+    });
+    try {
+      const page = await context.newPage();
+      await page.goto(origin);
+      const result = await page.evaluate(async ({ target, custom }) =&gt; {
+        try {
+          const response = await fetch(target, {
+            headers: custom ? { "X-Lab-Mode": "demo" } : {},
+            credentials: "omit",
+            signal: AbortSignal.timeout(5000),
+          });
+          return { status: response.status, body: await response.json() };
+        } catch (error) {
+          return { error: error.name };
+        }
+      }, { target: api + path, custom });
+      assert.deepEqual(result, expected, label + " browser");
+      assert.deepEqual(trace, traffic, label + " server");
+      console.log(label, JSON.stringify(result), JSON.stringify(trace));
+    } finally {
+      await context.close();
+    }
+  }
+
+  const data = { status: 200, body: { id: "CAM-01" } };
+  const blocked = { error: "TypeError" };
+  await check("A simple", allowed, "/item", false, data,
+    [["GET", "/item", "A", 200]]);
+  await check("B simple", denied, "/item", false, blocked,
+    [["GET", "/item", "B", 200]]);
+  await check("A preflight", allowed, "/item", true, data,
+    [["OPTIONS", "/item", "A", 204], ["GET", "/item", "A", 200]]);
+  await check("B preflight", denied, "/item", true, blocked,
+    [["OPTIONS", "/item", "B", 403]]);
+  await check("A 401", allowed, "/restricted", false,
+    { status: 401, body: { error: "training unauthorized" } },
+    [["GET", "/restricted", "A", 401]]);
+  console.log("Actual Chromium; synthetic HTTP only, no auth or deployment");
+} finally {
+  if (browser) await browser.close();
+  for (const server of servers) {
+    await new Promise(resolve =&gt; server.close(resolve));
+  }
+}</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm leading-7">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold">خمس حالات: ماذا شاهد المتصفح وماذا استقبل الخادم؟</summary>
+      <ul class="list-disc ps-5 space-y-2">
+        <li>A، GET بسيط: المتصفح يقرأ 200 وCAM-01؛ سجل الخادم GET 200.</li>
+        <li>B، GET بسيط: الخادم استقبل GET ورد 200، لكن fetch يُرفض بخطأ TypeError؛ لم يسمح CORS لشفرة الواجهة بقراءة الرد.</li>
+        <li>A، GET بترويسة X-Lab-Mode: المتصفح يقرأ 200؛ سجل الخادم OPTIONS 204 ثم GET 200.</li>
+        <li>B، نفس الترويسة: fetch يُرفض، وسجل الخادم OPTIONS 403 فقط؛ لم يصل GET الفعلي في هذه الحالة.</li>
+        <li>A، مسار restricted: المتصفح يستطيع قراءة رد 401 وتفاصيل الرفض؛ نجاح مشاركة الرد عبر CORS لا يعني نجاح المصادقة.</li>
+      </ul>
+      <p class="mt-2">نفتح سياق متصفح جديد لكل حالة ونسجل الطلبات على الخادم نفسه، لا نخمنها من رسالة الخطأ. TypeError لوحده لا يحدد سبب الفشل في مشروعك؛ هنا نعزله بسياسة معروفة ونقارن السجل الفعلي. لا تستنتج أن المنع من القراءة يمنع إرسال كل الطلبات.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/TEST_RESULTS.md</code></bdi> سجّل الأصل، نوع الطلب، نتيجة OPTIONS إن وُجد، رمز GET أو أنه لم يصل، ودليل المتصفح والخادم. لا تستخدم CORS كبديل للمصادقة أو الصلاحيات أو حماية CSRF. هذه تجربة Chromium عبر HTTP محلي وباستجابات وأصول اصطناعية؛ لا تثبت cookies أو TLS أو رفعًا أو تخزينًا أو نشرًا فعليًا. <a href="https://fetch.spec.whatwg.org/#http-cors-protocol" class="underline">مرجع Fetch لبروتوكول CORS</a> · <a href="#backend-cors-preflight-proof" class="inline-flex min-h-[44px] items-center underline">ارجع لمختبر FastAPI داخل العملية</a>.</p>
+    <!-- reader-example-return:backend-browser-cors-proof -->
+  </section>
+
+
   <section id="expected-api-environment" aria-labelledby="expected-api-environment-title" class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5">
     <h3 id="expected-api-environment-title" class="text-lg font-black">مثال: رجع 200، بس من بيئة ثانية</h3>
     <p class="mt-2 text-sm leading-7">مثال توضيحي من BorrowHub. فتحت معاينة الإصدار وظهرت قائمة المعدات. افحص طلب القراءة نفسه في تبويب Network، مش عنوان صفحة الواجهة ولا لون الحالة بس. الأسماء هون توضيحية، ما في خدمات حقيقية تتصل بها.</p>
@@ -251,6 +726,182 @@ CORS_ALLOWED_ORIGINS=https://&lt;frontend-production-domain&gt;</code></pre>
     <p class="leading-8 text-[var(--text-muted)]">بعد النشر، راجع سجل البناء لتشخيص التبعيات أو فشل الأمر، وسجل التشغيل لخطأ التطبيق أو اتصال PostgreSQL. ابحث عن أخطاء الحالة والاتصالات، مع حجب كلمات المرور والرموز والبيانات الشخصية. اتبع وصفة إصلاح واضحة، ثم أعد الاختبار. لا تُعد رفع سجل يحتوي أسراراً إلى تذكرة عامة.</p>
   </div>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="backend-schema-readiness-proof">
+    <h4 id="backend-schema-readiness-proof" class="text-lg font-black">مختبر الجاهزية: SELECT 1 نجح، بس المخطط مش جاهز</h4>
+    <p class="mt-2 leading-7">نفترض خدمة تحتاج قراءة id وstatus من جدول loans. فحص حيوية العملية يجيب 200 من التطبيق، وفحص اتصال بسيط <bdi dir="ltr"><code>SELECT 1</code></bdi> يتحقق من إمكانية تنفيذ استعلام. لكن لو الجدول غير موجود أو النسخة القديمة لا تحتوي status، الخدمة لا تستطيع تنفيذ القراءة المطلوبة. لهذا نقارن فحص اتصال بفحص قراءة الأعمدة المطلوبة دون قراءة سجلات.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> إذا كان الاتصال مفتوحًا والجدول ناقصًا، ما رموز الثلاثة مسارات؟ هل نصلح المشكلة داخل معالج فحص الصحة بتشغيل migration؟</p>
+    <p class="mt-2 leading-7">لو اخترت FastAPI، استخدم بيئة Python تدريبية مستقلة فيها FastAPI وhttpx متوافقان، وانسخ المقطع إلى <bdi dir="ltr"><code>schema_readiness_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python schema_readiness_lab.py</code></bdi> دون <code dir="ltr">-O</code>. ينشئ SQLite بالذاكرة لكل حالة، ثم يشغّل ثلاثة طلبات عبر TestClient داخل العملية. لا يستخدم DATABASE_URL ولا قاعدة مشروعك، ولا يفتح منفذًا أو يجري نشرًا. إنشاء المخطط هنا مجرد إعداد fixture سابق للفحوص، لا ترحيل عند وصول طلب الصحة.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · FastAPI TestClient / SQLite · schema_readiness_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر جاهزية المخطط">نسخ</button></div>
+      <pre class="code-content"><code>import sqlite3
+from contextlib import closing
+from fastapi import FastAPI
+from fastapi.responses import JSONResponse
+from fastapi.testclient import TestClient
+
+def make_app(db):
+    app = FastAPI()
+
+    def probe(sql):
+        try:
+            db.execute(sql).fetchall()
+        except sqlite3.Error:
+            # Do not expose connection details or database errors.
+            return JSONResponse(status_code=503, content={"ok": False})
+        return {"ok": True}
+
+    @app.get("/live")
+    def live():
+        return {"ok": True}
+
+    @app.get("/db-ping")
+    def db_ping():
+        return probe("SELECT 1")
+
+    @app.get("/ready")
+    def ready():
+        return probe("SELECT id, status FROM loans LIMIT 0")
+
+    return app
+
+cases = [
+    ("closed connection", None, True, (200, 503, 503)),
+    ("missing table", None, False, (200, 200, 503)),
+    ("old schema", "CREATE TABLE loans (id INTEGER PRIMARY KEY)",
+     False, (200, 200, 503)),
+    ("required columns", "CREATE TABLE loans (id INTEGER PRIMARY KEY, status TEXT)",
+     False, (200, 200, 200)),
+]
+for label, ddl, closed, expected in cases:
+    # One connection per isolated exercise; sequential TestClient requests.
+    with closing(sqlite3.connect(":memory:", check_same_thread=False)) as db:
+        if ddl:
+            db.execute(ddl)
+            db.commit()
+        # Prevent writes during the probes in this training connection.
+        db.execute("PRAGMA query_only = ON")
+        if closed:
+            db.close()
+
+        with TestClient(make_app(db)) as client:
+            actual = []
+            for path, code in zip(("/live", "/db-ping", "/ready"), expected):
+                response = client.get(path)
+                actual.append(response.status_code)
+                assert response.status_code == code
+                assert response.json() == {"ok": code == 200}
+        if not closed:
+            assert db.total_changes == 0
+        print(label + ": " + " | ".join(map(str, actual)))</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">قارن الحيوية والاتصال والمخطط في الحالات الأربع</summary>
+      <p class="mt-2 text-sm leading-7">ترتيب الرموز: <bdi dir="ltr"><code>/live | /db-ping | /ready</code></bdi>.</p>
+      <ul class="mt-2 space-y-2 text-sm leading-7">
+        <li><bdi dir="ltr"><code>200 | 503 | 503</code></bdi> — التطبيق يستجيب، لكن الاتصال التدريبي مغلق.</li>
+        <li><bdi dir="ltr"><code>200 | 200 | 503</code></bdi> — الاتصال يعمل والجدول غائب.</li>
+        <li><bdi dir="ltr"><code>200 | 200 | 503</code></bdi> — الجدول موجود، لكن العمود status غير موجود.</li>
+        <li><bdi dir="ltr"><code>200 | 200 | 200</code></bdi> — يمكن تنفيذ استعلام الأعمدة المحدد. لا يوجد سجل مطلوب لنجاح فحص المخطط في هذا المثال.</li>
+      </ul>
+      <p class="mt-2 leading-7">الكود يتوقع هذه القيم في 12 طلبًا تدريبيًا، ويفحص جسم الرد العام دون تفاصيل خطأ قاعدة البيانات. شغّله وسجّل النتائج التي ظهرت بالفعل. الفحص لا يضيف صفوفًا أو يشغّل تهجيرة؛ لا تُعدّل قاعدة البيانات تلقائيًا من مسار الصحة.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>حدود الدليل:</strong> في مثالنا 200 من /ready يعني تنفيذ استعلام خفيف يتحقق من وجود الأعمدة المطلوبة تحت اتصال التدريب، لا إثبات مطابقة المخطط كله أو هدف قاعدة البيانات أو نجاح الكتابة والصلاحيات. TestClient ليس اتصال HTTP خارجيًا، والاتصال الواحد المشارك مخصص لطلبات التدريب المتسلسلة؛ ليس تصميم حوض اتصالات أو مهلة إنتاج. افصل تشخيصاتك الداخلية عن مسار الصحة الفعلي، وحدد فحصًا خفيفًا بمهلة مناسبة واتبع عقد المزود، مع توثيق التهجيرات والإذن في خطوة إصدار منفصلة. <a href="https://render.com/docs/health-checks" class="underline">مرجع Render لفحوص الصحة</a> · <a href="https://fastapi.tiangolo.com/tutorial/testing/" class="underline">مرجع FastAPI TestClient</a>.</p>
+    <!-- reader-example-return:backend-schema-readiness-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="backend-replica-readback-proof">
+    <h4 id="backend-replica-readback-proof" class="text-lg font-black">مختبر: كل الطلبات رجعت 200، هل كل نسخ الخدمة تحدّثت؟</h4>
+    <p class="mt-2 leading-7">نفترض نشرًا تدريبيًا لخدمة هدفها الإصدار r2، وقائمة تشغيل معروفة مسبقًا تضم A وB وC. الأسماء رموز مصطنعة لنسخ الخدمة وليست عنوان شبكة حقيقيًا. ممكن أن يذهب أكثر من طلب لنفس النسخة (ارتباط جلسة أو توزيع حركة مرور)، فيرجع 200 من الإصدار الجديد ثلاث مرات بينما ما زلنا نجهل حالة النسختين الأخريين.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>ثلاث استجابات ناجحة</strong><p><bdi dir="ltr">A/r2 · A/r2 · A/r2</bdi>. العدد 3 طلبات، مش 3 نسخ من الخدمة. B وC غير مفحوستين في هذه الجولة.</p></div>
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>توزيع مُعرّف في العينة</strong><p><bdi dir="ltr">A/r2 · B/r1 · C/503</bdi>. B مختلفة عن الهدف، وC أرجعت خطأ بلا هوية إصدار؛ لا نخترع لها r1 أو r2. فحصنا هذه الطلبات، ولم نثبت اكتمال النشر.</p></div>
+    </div>
+    <p class="mt-3 leading-7">انسخ المثال إلى <bdi dir="ltr"><code>replica_readback_lab.mjs</code></bdi> وشغّله بـ <bdi dir="ltr"><code>node replica_readback_lab.mjs</code></bdi> (Node.js 22+). يشغّل خادم HTTP واحدًا على <bdi dir="ltr">127.0.0.1</bdi> بمنفذ يختاره النظام، ويمثّل النسخ الثلاث بقيم ثابتة في الذاكرة. كل الطلبات لنفس المسار المحلي ولها مهلة؛ لا تتصل بأي مزود أو خدمة إنتاجية. تُقارن كل استجابة فعلية بقائمة النسخ والنتائج المحددة مسبقًا.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Node.js · replica_readback_lab.mjs · local HTTP</span><button class="copy-btn" type="button" aria-label="نسخ مختبر هوية نسخ الخدمة">نسخ الكود</button></div>
+      <pre class="code-content"><code>import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { once } from "node:events";
+
+// Fictional roster and routing inside ONE local HTTP server.
+const roster = ["A", "B", "C"];
+const target = "r2";
+const revisions = new Map([["A", "r2"], ["B", "r1"], ["C", null]]);
+let sticky = true;
+let index = 0;
+
+const server = createServer((request, response) =&gt; {
+  if (request.method !== "GET" || request.url !== "/version") {
+    response.writeHead(404).end();
+    return;
+  }
+  const replica = sticky ? "A" : roster[index++ % roster.length];
+  const revision = revisions.get(replica);
+  response.writeHead(revision === null ? 503 : 200, {
+    "Content-Type": "application/json",
+    "Cache-Control": "no-store",
+  });
+  response.end(JSON.stringify({ replica, revision }));
+});
+server.listen(0, "127.0.0.1");
+await once(server, "listening");
+const url = "http://127.0.0.1:" + server.address().port + "/version";
+
+async function inspect(label, expectedRows, expectedCounts) {
+  const rows = [];
+  for (let i = 0; i &lt; 3; i++) {
+    const response = await fetch(url, { signal: AbortSignal.timeout(5000) });
+    const body = await response.json();
+    rows.push([body.replica, response.status, body.revision]);
+  }
+  assert.deepEqual(rows, expectedRows);
+  const matches = roster.filter(id =&gt; rows.some(r =&gt; r[0] === id &amp;&amp;
+    r[1] === 200 &amp;&amp; r[2] === target));
+  const old = roster.filter(id =&gt; rows.some(r =&gt; r[0] === id &amp;&amp;
+    r[1] === 200 &amp;&amp; typeof r[2] === "string" &amp;&amp; r[2] !== target));
+  const unknown = roster.filter(id =&gt; !matches.includes(id) &amp;&amp; !old.includes(id));
+  assert.deepEqual([matches, old, unknown], expectedCounts);
+  console.log(label + ": " + rows.map(r =&gt; r.map(cell =&gt; cell ?? "unknown").join("/")).join(", "));
+  console.log("200 responses=" + rows.filter(r =&gt; r[1] === 200).length +
+    " | matching=" + matches.join(",") + " | old=" + old.join(",") +
+    " | unknown=" + unknown.join(","));
+}
+try {
+  await inspect("sticky", [
+    ["A", 200, "r2"], ["A", 200, "r2"], ["A", 200, "r2"]
+  ], [["A"], [], ["B", "C"]]);
+
+  sticky = false;
+  await inspect("routed", [
+    ["A", 200, "r2"], ["B", 200, "r1"], ["C", 503, null]
+  ], [["A"], ["B"], ["C"]]);
+
+  // Synthetic rollout completion; this does not deploy a real replica.
+  revisions.set("B", "r2");
+  revisions.set("C", "r2");
+  await inspect("after fixture update", [
+    ["A", 200, "r2"], ["B", 200, "r2"], ["C", 200, "r2"]
+  ], [["A", "B", "C"], [], []]);
+} finally {
+  await new Promise((resolve, reject) =&gt; {
+    server.close(error =&gt; error ? reject(error) : resolve());
+  });
+}</code></pre>
+    </div>
+    <details class="mt-3 -mx-1 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:mx-0 sm:p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتيجة الطلبات وهويات النسخ المعروفة</summary>
+      <pre dir="ltr" class="overflow-x-auto whitespace-pre-wrap break-words text-left text-sm leading-6" aria-label="مخرجات هوية نسخ الخدمة المتوقعة">sticky: A/200/r2, A/200/r2, A/200/r2
+200 responses=3 | matching=A | old= | unknown=B,C
+routed: A/200/r2, B/200/r1, C/503/unknown
+200 responses=2 | matching=A | old=B | unknown=C
+after fixture update: A/200/r2, B/200/r2, C/200/r2
+200 responses=3 | matching=A,B,C | old= | unknown=</pre>
+      <p class="mt-2 leading-7">بعد تغيير بيانات العينة فقط، رأينا r2 من A وB وC. التغطية هنا تستند إلى قائمة ثابتة معروفة ومطابقة الردود، وليس إلى تكرار 200. لم ننشر ثلاث عمليات حقيقية. إذا ظهرت هويتان متعارضتان لنفس النسخة أثناء الفحص الفعلي، احتفظ بالمشاهدتين ولا تخفِ القديمة تحت أحدث رد.</p>
+    </details>
+    <p class="mt-3 leading-7">في تقرير مشروعك، اربط هدف النشر (commit/build أو معرّف نسخة موثوق) بسجل تشغيل مأذون ومعلومات توزيع الحركة، وافصل النسخ المطابقة والمختلفة والغير مؤكدة. إذا لم تتوفر قائمة النسخ من مصدر موثوق فلا تدّع تغطيتها كلها. اجعل فحص الهوية في بيئة اختبار أو تشخيص معتمد دون كشف معلومات تشغيل حساسة للعموم؛ افحص الرحلة والمخطط والصلاحيات مستقلًا. المثال HTTP محلي داخل عملية واحدة ولا يثبت موازن حمل أو جلسات أو CDN أو نشرًا حقيقيًا أو تحقق قاعدة البيانات. <a href="#compatible-column-rename" class="inline-flex min-h-[44px] items-center font-bold underline">راجع توافق المخطط خلال وجود نسختين من التطبيق</a>.</p>
+    <!-- reader-example-return:backend-replica-readback-proof -->
+  </section>
+
   <section id="compatible-column-rename" aria-labelledby="compatible-column-rename-title" class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5">
     <h3 id="compatible-column-rename-title" class="text-lg font-black text-[var(--text-main)]">مثال: غيّر اسم العمود من غير ما تكسر النسخة القديمة</h3>
     <p class="mt-2 text-sm leading-7 text-[var(--text-muted)]">سيناريو BorrowHub توضيحي على بيانات اختبار. النسخة القديمة تقرأ وتكتب <code dir="ltr">pickup_note</code>، ونريد أن يصبح الاسم <code dir="ltr">handover_note</code>. تغيير الاسم مباشرة يترك الطلبات التي ما زالت تصل إلى النسخة القديمة تبحث عن عمود غير موجود.</p>
@@ -264,6 +915,109 @@ CORS_ALLOWED_ORIGINS=https://&lt;frontend-production-domain&gt;</code></pre>
       <p class="mt-1 text-[var(--text-muted)]">لا. إذا عدّلت النسخة القديمة السجل رقم <bdi dir="ltr">104</bdi> إلى «عند الباب الجانبي»، لازم تقرأ النسختان «عند الباب الجانبي»، لا أن تُظهر الجديدة «عند الاستقبال». تساوي عدد الصفوف ونجاح فحص الصحة لا يكشفان اختلاف القيمة. افحص القيم سجلًا بسجل، بما فيها <code dir="ltr">NULL</code>، وسجّل النتيجة في تقرير بيئة التجربة.</p>
       <p class="mt-1 text-[var(--text-muted)]">الرجوع لإصدار سابق يبدّل الكود، ولا يعيد العمود المحذوف أو قيمه. هذا مثال تخطيط وفحص، وليس تنفيذًا لترحيل على قاعدة إنتاج.</p>
     </details>
+  </section>
+
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="backend-column-rename-proof">
+    <h4 id="backend-column-rename-proof" class="text-lg font-black">مختبر الترحيل: نسخنا القيم القديمة، بس هل ضاع آخر تعديل؟</h4>
+    <p class="mt-2 leading-7">نكمل مثال تغيير اسم عمود الملاحظة. في عينة SQLite مستقلة أضفنا <bdi dir="ltr">handover_note</bdi> وأبقينا <bdi dir="ltr">pickup_note</bdi> مع محفزين لتحديث العمود الجديد عند إدخال أو تعديل القديم. قرأنا لقطة من القيم قبل نسخها، ثم عدّلت النسخة القديمة الملاحظة 104، ومسحت 105 إلى NULL، وأنشأت 106.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> إن نسخنا اللقطة التي قرأناها قبل التغييرات، هل يبقى عدد الصفوف الصحيح رغم تغيّر القيم؟ وهل المقارنة باستخدام <bdi dir="ltr">&lt;&gt;</bdi> تكشف اختلاف NULL؟</p>
+    <p class="mt-2 leading-7">انسخ الكود باسم <bdi dir="ltr"><code>column_rename_lab.py</code></bdi> وشغّله بـ Python 3.11+ دون <code dir="ltr">-O</code>. التجربتان تستخدمان قاعدتين جديدتين في الذاكرة؛ التسلسل مقصود وليس اختبار تزامن. نقارن كل رقم وملاحظتيه، وليس عدد السجلات. أثناء فترة التداخل كلتا النسختين تكتبان في العمود القديم، حتى عندما تقرأ الجديدة من الجديد.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · column_rename_lab.py · SQLite</span><button class="copy-btn" type="button" aria-label="نسخ مختبر توافق تغيير العمود">نسخ الكود</button></div>
+      <pre class="code-content"><code>import sqlite3
+from contextlib import closing
+
+def rows(db):
+    return db.execute("""
+        SELECT id, pickup_note, handover_note FROM requests ORDER BY id
+    """).fetchall()
+
+def mismatches(db):
+    # In SQLite IS NOT compares NULL values without an unknown result.
+    return [row[0] for row in db.execute("""
+        SELECT id FROM requests
+        WHERE pickup_note IS NOT handover_note ORDER BY id
+    """)]
+
+for stale_backfill in (True, False):
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.executescript("""
+            CREATE TABLE requests (id INTEGER PRIMARY KEY, pickup_note TEXT);
+            INSERT INTO requests VALUES (101, NULL), (104, 'front desk'),
+                                        (105, 'locker');
+            ALTER TABLE requests ADD COLUMN handover_note TEXT;
+            CREATE TRIGGER sync_insert AFTER INSERT ON requests
+            BEGIN
+                UPDATE requests SET handover_note=NEW.pickup_note
+                WHERE id=NEW.id;
+            END;
+            CREATE TRIGGER sync_update AFTER UPDATE OF pickup_note ON requests
+            BEGIN
+                UPDATE requests SET handover_note=NEW.pickup_note
+                WHERE id=NEW.id;
+            END;
+        """)
+        snapshot = db.execute("SELECT pickup_note, id FROM requests").fetchall()
+        with db:
+            # Old writer changes a value, clears one, and creates a row.
+            db.execute("UPDATE requests SET pickup_note='side door' WHERE id=104")
+            db.execute("UPDATE requests SET pickup_note=NULL WHERE id=105")
+            db.execute("INSERT INTO requests(id,pickup_note) VALUES (106,'gate')")
+
+        with db:
+            if stale_backfill:
+                db.executemany("UPDATE requests SET handover_note=? WHERE id=?",
+                               snapshot)
+            else:
+                db.execute("UPDATE requests SET handover_note=pickup_note")
+
+        if stale_backfill:
+            assert mismatches(db) == [104, 105], ("stale mismatch", mismatches(db))
+            assert rows(db) == [(101, None, None), (104, "side door", "front desk"),
+                                (105, None, "locker"), (106, "gate", "gate")]
+            print("stale backfill: 4 rows, mismatches", mismatches(db))
+            continue
+
+        expected = [(101, None, None), (104, "side door", "side door"),
+                    (105, None, None), (106, "gate", "gate")]
+        assert rows(db) == expected and mismatches(db) == [], ("current backfill", rows(db))
+        print("current backfill: 4 rows, mismatches", mismatches(db))
+        print("current rows:", rows(db))
+
+        # Both writer versions use pickup_note during this overlap.
+        with db:
+            db.execute("UPDATE requests SET pickup_note='desk two' WHERE id=104")
+            db.execute("UPDATE requests SET pickup_note=NULL WHERE id=106")
+            db.execute("INSERT INTO requests(id,pickup_note) VALUES (107,'new')")
+        expected = [(101, None, None), (104, "desk two", "desk two"),
+                    (105, None, None), (106, None, None), (107, "new", "new")]
+        assert rows(db) == expected and mismatches(db) == [], ("overlap writes", rows(db))
+        print("overlap writes:", rows(db))
+
+        # Demonstrate a bad early switch inside a reversible training savepoint.
+        db.execute("SAVEPOINT early_switch")
+        db.execute("UPDATE requests SET handover_note='new only' WHERE id=104")
+        assert mismatches(db) == [104]
+        print("new-only write: mismatches", mismatches(db))
+        db.execute("ROLLBACK TO early_switch")
+        db.execute("RELEASE early_switch")
+        assert rows(db) == expected and mismatches(db) == [], ("fixture rollback", rows(db))
+        print("after fixture rollback: mismatches", mismatches(db))
+
+print("SQLite sequential fixture; PostgreSQL/deployment NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف الفرق بين اللقطة القديمة والقيمة الحالية</summary>
+      <ul class="mt-2 list-disc space-y-2 ps-5 leading-7">
+        <li>نسخ اللقطة القديمة يبقي 4 صفوف، لكنه يعيد ملاحظة 104 إلى front desk في العمود الجديد، ويعيد locker للسجل 105 الذي مسح ملاحظته. الفرق الفعلي في 104 و105. في SQLite المقارنة <bdi dir="ltr">IS NOT</bdi> هنا تكشف اختلافًا مع NULL؛ المقارنة العادية &lt;&gt; لا تكفي.</li>
+        <li>نسخ القيم الحالية من العمود القديم في نفس جملة UPDATE في هذه التجربة يحافظ على side door وNULL وgate كما هي. بعد التعديلات التالية والإدخال الجديد، لازم تطابق الصفوف الخمسة المتوقعة بين القراء.</li>
+        <li>إذا بدّلنا الكتابة للعمود الجديد قبل انتهاء الحاجة للقديم، تختلف قراءة السجل 104 رغم نجاح جملة SQL. أرجعنا هذا التعديل المتعمّد داخل savepoint في العينة فقط، ولم نحذف أي عمود.</li>
+      </ul>
+      <p class="mt-2 leading-7">المحفزات هنا لتوضيح كتابة مشتركة خلال فترة التداخل. نجاحها لا يثبت خطة ترحيل بمحرك آخر أو كتابة متنافسة. تحديد آلية المزامنة والمعاملات وفترة الرجوع يحتاج فحصًا مستقلًا على المحرك المقصود.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr">docs/BACKEND_DEPLOYMENT_PLAN.md</bdi> سجّل إصدار كل قارئ وكاتب، ترتيب إضافة العمود والمزامنة والنسخ، أدلة القراءة بعد الإدخال والتعديل والمسح، وشروط تبديل الكتابة وإنهاء الرجوع. لا تحذف العمود القديم أو تنشر تغييرًا لمجرد تطابق العينة. لم نفحص PostgreSQL أو تزامن الطلبات أو أي تطبيق وبيئة نشر حقيقية. <a href="#compatible-column-rename-title" class="inline-flex min-h-[44px] items-center font-bold underline">راجع خطة تغيير العمود قبل المختبر</a>.</p>
+    <!-- reader-example-return:backend-column-rename-proof -->
   </section>
 
   <section aria-label="قرار النشر حسب البيئة" class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5">
@@ -321,7 +1075,7 @@ export const t18Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist'],
     diagramCount: 0,
     promptCount: 0,
-    codeSnippetCount: 1,
+    codeSnippetCount: 4,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic52VercelHtml),
     htmlContent: topic52VercelHtml,
@@ -370,7 +1124,7 @@ export const t18Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist'],
     diagramCount: 0,
     promptCount: 0,
-    codeSnippetCount: 1,
+    codeSnippetCount: 3,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic53NetlifyHtml),
     htmlContent: topic53NetlifyHtml,
@@ -419,7 +1173,7 @@ export const t18Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist'],
     diagramCount: 0,
     promptCount: 0,
-    codeSnippetCount: 2,
+    codeSnippetCount: 7,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic54BackendDeploymentHtml),
     htmlContent: topic54BackendDeploymentHtml,

@@ -65,6 +65,104 @@ CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]</code></p
       <p class="leading-7">لا تستخدم <code>COPY .env</code> أو <code>ARG SECRET</code> أو <code>ENV SECRET</code> لتضمين سر في طبقة الصورة؛ قد يبقى في تاريخ الطبقات أو metadata. لأسرار البناء مثل اعتماد مستودع حزم، استخدم BuildKit secret mount. لأسرار تشغيل التطبيق، استخدم مدير أسرار منصة النشر.</p>
     </div>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="docker-layer-removal-proof">
+    <h4 id="docker-layer-removal-proof" class="text-lg font-black">مختبر طبقات الصورة: الملف اختفى، هل اختفت بياناته من الطبقة القديمة؟</h4>
+    <p class="mt-2 leading-7">تخيّل بناءً نسخ ملفًا مؤقتًا ثم أزاله في خطوة لاحقة. قد تكون نتيجة نظام الملفات الظاهر في الحاوية مطابقة لصورة لم يُنسخ الملف إليها أصلًا، لكن الطبقة السفلى لا تُعاد كتابتها لمجرد إضافة طبقة إزالة. وفق صيغة طبقات OCI، ملف فارغ اسمه يبدأ بـ <code dir="ltr">.wh.</code> يمثّل إزالة مسار من الطبقات الأقدم (whiteout)، وليس مسح محتوى أرشيفها.</p>
+    <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>oci_layer_lab.py</code></bdi> وشغّله بـ Python 3.11+ دون <code dir="ltr">-O</code>. نص <bdi dir="ltr">TRAINING_ONLY</bdi> علامة تدريب غير سرية. نبني أرشيفات tar فعلية بالذاكرة، ونطبّق فقط قاعدة الملفات العادية المسطّحة التي أنشأناها نحن. لا فتح أرشيف خارجي أو استخراج ملفات إلى الجهاز أو الاتصال بـ Docker أو registry.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · oci_layer_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر إزالة ملف من طبقة الصورة">نسخ</button></div>
+      <pre class="code-content"><code>from hashlib import sha256
+from io import BytesIO
+from tarfile import TarInfo, open as tar_open
+
+# Synthetic marker, NOT a credential. Only flat regular files.
+MARKER = b"TRAINING_ONLY"
+NAME = "training-note.txt"
+WHITEOUT = ".wh." + NAME
+APP = ("app.txt", b"BorrowHub demo")
+
+
+def layer(entries):
+    buffer = BytesIO()
+    with tar_open(fileobj=buffer, mode="w") as archive:
+        for name, data in entries:
+            info = TarInfo(name)
+            info.size = len(data)
+            archive.addfile(info, BytesIO(data))
+    return buffer.getvalue()
+
+
+def files(blob):
+    # Read only our own generated regular entries; nothing extracted.
+    with tar_open(fileobj=BytesIO(blob), mode="r:") as archive:
+        return {
+            member.name: archive.extractfile(member).read()
+            for member in archive
+        }
+
+
+def merged(layers):
+    visible = {}
+    for blob in layers:
+        entries = files(blob)
+        # Whiteouts only hide files in earlier layers.
+        for name in entries:
+            if name.startswith(".wh."):
+                visible.pop(name[4:], None)
+        for name, data in entries.items():
+            if not name.startswith(".wh."):
+                visible[name] = data
+    return visible
+
+
+def marker_layers(layers):
+    return [
+        i for i, blob in enumerate(layers, 1)
+        if MARKER in files(blob).values()
+    ]
+
+
+lower = layer([APP, (NAME, MARKER)])
+original_digest = sha256(lower).hexdigest()
+upper = layer([(WHITEOUT, b"")])
+removed = [lower, upper]
+clean = [layer([APP])]
+
+assert files(upper) == {WHITEOUT: b""}
+assert merged(removed) == merged(clean) == dict([APP])
+assert files(lower)[NAME] == MARKER
+assert sha256(lower).hexdigest() == original_digest
+assert marker_layers(removed) == [1]
+assert marker_layers(clean) == []
+print("removed: visible app.txt only; marker layers=[1]")
+print("clean: visible app.txt only; marker layers=[]")
+print("lower tar digest unchanged:", original_digest)
+
+# The marker affects lower layers, not a new file in its own layer.
+for entries in (
+    [(WHITEOUT, b""), (NAME, b"public example")],
+    [(NAME, b"public example"), (WHITEOUT, b"")],
+):
+    replacement = [lower, layer(entries)]
+    assert merged(replacement) == dict([APP, (NAME, b"public example")])
+    assert marker_layers(replacement) == [1]
+print("replacement: both entry orders keep new file; old marker remains")
+print("Generated tar bytes only; no Docker, real image, or credential checked")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm leading-7">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold">قارن العرض النهائي مع الأرشيفات الأصلية</summary>
+      <ul class="list-disc ps-5 space-y-2">
+        <li>البناء الأول: الطبقة الثانية تخفي training-note.txt؛ العرض النهائي يحتوي app.txt فقط. قراءة الطبقة الأولى تكشف أن علامة التدريب لا تزال فيها.</li>
+        <li>البناء المقارن: لم نضع training-note.txt في أي طبقة. العرض النهائي مطابق، لكن قائمة الطبقات المحتوية على العلامة فارغة.</li>
+        <li>نحسب SHA-256 لأرشيف الطبقة السفلى قبل تطبيق النموذج وبعده؛ القيمة نفسها، لأننا لم نُعد كتابة الأرشيف.</li>
+        <li>إذا وضعت الطبقة الجديدة ملفًا بديلًا بالاسم نفسه، فالملف الجديد يبقى ظاهرًا في الحالتين، حتى لو جاءت علامة whiteout بعده داخل الأرشيف؛ الإزالة تستهدف الطبقات السابقة. العلامة القديمة ما زالت في الطبقة الأولى.</li>
+      </ul>
+      <p class="mt-2">المخرجات المتوقعة لهذه العينة: <bdi dir="ltr">marker layers=[1]</bdi> في الحالة الأولى و<bdi dir="ltr">marker layers=[]</bdi> في البناء المقارن. احفظ القيمة الفعلية للـ SHA-256 في سجلك. مطابقة الملفات الظاهرة وحدها ليست فحص طبقات.</p>
+    </details>
+    <p class="mt-3 leading-7">في مشروعك، لا تضف سرًا للبناء ولا تحاول إصلاح التسريب بحذف الملف فقط في طبقة لاحقة. استخدم BuildKit secret mount عندما يلزم السر للبناء، ولا تنسخه أو تطبعه. لو تسرّب اعتماد فعلي تعامل معه كحادث: اتبع سياسة الإبطال والتدوير ومراجعة النسخ والأرشيفات مع المسؤول، لا تعتبر إعادة البناء وحدها معالجة كاملة. في <bdi dir="ltr"><code>docs/DOCKER_DECISION.md</code></bdi> سجّل ما فحصته ونسخة الدليل والحدود. هذه ليست أداة تدقيق صور OCI كاملة: لم نفحص المجلدات أو الروابط أو metadata أو cache أو أي صورة Docker حقيقية، ولا تمثل قائمة العلامات مسحًا للأسرار. <a href="https://github.com/opencontainers/image-spec/blob/main/layer.md#whiteouts" class="underline">مواصفة OCI للطبقات وعلامات الإزالة</a> · <a href="https://docs.docker.com/build/building/secrets/" class="underline">مرجع Docker لأسرار البناء</a>.</p>
+    <!-- reader-example-return:docker-layer-removal-proof -->
+  </section>
+
     <!-- AI Agent Docker, Supabase & Prompt 4 Deep Section -->
     <div class="p-5 my-6 rounded-2xl border-2 border-[var(--accent)] bg-[var(--bg-card)]">
       <div class="flex items-center gap-2 mb-2 text-[var(--accent)] font-bold text-base">
@@ -72,12 +170,12 @@ CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]</code></p
         <span>توجيه الوكيل: توليد Docker Compose و .env.example للبيئة المحلية والمُدارة</span>
       </div>
       <p class="text-sm leading-7 text-[var(--text-main)] mb-3">
-        يحتاج فريق التطوير ووكلاء الذكاء الاصطناعي لبيئة تشغيل متطابقة لا تعتمد على ما هو مثبت على نظام التشغيل. نحقق ذلك بتوجيه الوكيل لإعداد بيئة Docker متكاملة مع Supabase وحماية الأسرار:
+        إذا اختار الفريق Docker، صمّم إعدادًا قابلًا لإعادة التشغيل وفق الخدمات المطلوبة فعلًا. قاعدة PostgreSQL مُدارة أو محلية خياران بحسب المتطلبات، وRedis يبقى مشروطًا بقرار الموضوع 48:
       </p>
 
       <ul class="list-disc list-inside space-y-1.5 text-xs sm:text-sm text-[var(--text-muted)] leading-6 mb-3 pr-2">
-        <li><strong>حاوية PostgreSQL و Redis محلية:</strong> تشغيل الخدمات بضغطة زر عبر <code>docker compose up -d</code> لتوحيد بيئة الاختبارات.</li>
-        <li><strong>التوافق مع Supabase السحابي:</strong> كتابة كود الربط بحيث يقبل الاتصال بالحاوية المحلية أو قاعدة بيانات Supabase المدارة عبر متغير <code>DATABASE_URL</code> ومكتبة <code>dj-database-url</code>.</li>
+        <li><strong>خدمات محلية عند الحاجة:</strong> اقترح Compose لقاعدة تطوير معزولة إذا تطلّب المشروع ذلك؛ لا تضف Redis إلا إذا برّرته القياسات أو المهام الموثقة.</li>
+        <li><strong>هدف قاعدة البيانات:</strong> إن اخترت Django مع PostgreSQL، وثّق إعداد <code>DATABASE_URL</code> وفق أداة الربط المختارة، وميّز الهدف المحلي عن المُدار مثل Supabase. لا توصل اختبارات الكتابة بقاعدة الإنتاج.</li>
         <li><strong>حماية الأسرار و .gitignore:</strong> إبقاء <code>.env.example</code> كقالب نظيف وموثق داخل المستودع، وحظر رفع ملف <code>.env</code> الحقيقي أو مساحات العمل المؤقتة (<code>.worktrees/</code>).</li>
       </ul>
 
@@ -88,12 +186,12 @@ CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]</code></p
           <button class="copy-btn" type="button" onclick="navigator.clipboard.writeText(this.closest('.code-container').querySelector('code').innerText).then(()=>{this.classList.add('copied');this.innerText='✓ تم النسخ!';setTimeout(()=>{this.classList.remove('copied');this.innerText='نسخ البرومبت';},2000);})" aria-label="نسخ البرومبت">نسخ البرومبت</button>
         </div>
         <pre class="code-content"><code>أنت DevOps Engineer لمشروع [اسم_مشروعك] المبني بـ Django و PostgreSQL:
-1. أنشئ ملف docker-compose.yml لتشغيل خادم PostgreSQL محلي ومخزن Redis لتوحيد بيئة عمل المطورين والوكلاء.
-2. أنشئ قالب .env.example نظيف وموثق يوضح متغيرات التشغيل الآمنة، وكيفية الاتصال بقاعدة بيانات Supabase المدارة سحابياً عبر متغير DATABASE_URL ومكتبة dj-database-url، مع إعدادات JWT ومفاتيح التطبيق دون وضع أي أسرار حقيقية.
-3. أنشئ ملف .gitignore صارم يحظر تماماً رفع .env، ملفات sqlite، مخلفات pycache، ومجلدات مساحات العمل المؤقتة (.worktrees/).</code></pre>
+1. راجع قرار Docker وإعداد قاعدة الاختبار. اقترح compose.yaml لخدمات التطوير اللازمة فقط؛ لا تضف Redis إلا إذا اعتمدنا قرار الموضوع 48. لا تنفّذ تشغيلًا أو تغييرًا على قاعدة فعلية.
+2. اقترح .env.example بأسماء مفاتيح وإعدادات تدريبية فقط، ووضّح هدف قاعدة الاختبار المحلية أو المُدارة وآلية المصادقة المعتمدة. لا تضع أي أسرار حقيقية أو تفترض Supabase أو JWT إذا لم يخترهما المشروع.
+3. اقترح .gitignore و.dockerignore، وافحص نطاق سياق البناء والملفات المطلوبة. لا تعدّل ملفات أو تطبع أسرارًا أو تشغّل Compose قبل مراجعة المسودة.</code></pre>
       </div>
       <p class="text-xs text-[var(--text-muted)]">
-        💡 <strong>نصيحة للطالب:</strong> انسخ ملف <code>.env.example</code> إلى <code>.env</code> واملأ الرابط الحقيقي لـ Supabase ومفاتيحك محلياً فقط ولا ترفعه لـ GitHub أبداً.
+        💡 <strong>نصيحة للطالب:</strong> استخدم قالب <code>.env.example</code> لإنشاء إعداد تطوير محلي مستثنى من Git عند الحاجة؛ تحقق أن الهدف معزول، ولا تنقل أسرار الإنتاج أو ترفع ملف البيئة الحقيقي.
       </p>
     </div>
     <div class="code-container my-5" dir="ltr">
@@ -141,6 +239,280 @@ docker run --rm -p 127.0.0.1:3000:3000 learner-web:dev</code></pre>
       <p class="mt-2 text-sm leading-7"><a href="https://docs.docker.com/reference/cli/docker/compose/down/" class="underline">مرجع Docker: ماذا يزيل Compose؟</a> · <a href="https://docs.docker.com/engine/storage/volumes/" class="underline">كيف تبقى البيانات بعد حذف الحاوية؟</a></p>
     </section>
   </div>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="docker-compose-config-proof">
+    <h4 id="docker-compose-config-proof" class="text-lg font-black">مختبر Compose: متغير استبدال القالب مش بالضرورة متغير داخل الحاوية</h4>
+    <p class="mt-2 leading-7">في Compose عندنا مصدران مختلفان: ملف <bdi dir="ltr"><code>--env-file</code></bdi> يزوّد قيم استبدال المتغيرات في تعريف الخدمات؛ أما <bdi dir="ltr"><code>env_file:</code></bdi> داخل الخدمة فيحدد متغيرات بيئة الحاوية. في المثال اخترنا منفذ المضيف من LAB_PORT، وقيمة LAB_MODE من داخل الخدمة تتغلب على القيمة الموجودة في ملف بيئة الحاوية.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> إذا كان LAB_PORT في ملف الاستبدال 8081 وفي بيئة أمر Compose نفسه 8181، أي منفذ يظهر في النموذج؟ وهل LAB_INTERPOLATION_ONLY موجود تلقائيًا داخل الحاوية؟</p>
+    <p class="mt-2 leading-7">هذا مختبر إعداد فقط. تحتاج Python 3.11+ وDocker Compose مثبتًا على Linux/macOS/WSL. انسخ الملف باسم <bdi dir="ltr"><code>compose_config_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python compose_config_lab.py</code></bdi> دون <code dir="ltr">-O</code>. نعزل HOME وإعداد Docker في مجلد التدريب؛ لذلك قد لا يظهر ملحق Compose المثبّت لحسابك فقط. إذا لديك CLI مستقل رسمي موثوق ومثبت بالفعل، يمكن تمرير مساره المطلق كوسيط واحد. إذا لم تتوفر الأداة في البيئة المعزولة، سجّل «لم يُنفّذ» بدل استخدام إعدادات مشروعك. الملفات الأربعة تدريبية داخل مجلد مؤقت خاص بالمختبر، والصورة باسم نطاق غير صالح للاستخدام الحقيقي. ننفّذ <code dir="ltr">config</code> فقط، لا build ولا pull ولا up ولا حاجة لتشغيل محرك الحاويات.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · compose_config_lab.py · config only</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تحقق Compose">نسخ</button></div>
+      <pre class="code-content"><code>import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+# System-installed plugin, or an explicitly trusted existing CLI.
+if len(sys.argv) == 1:
+    cli = ["docker", "compose"]
+elif len(sys.argv) == 2 and Path(sys.argv[1]).is_absolute() and Path(sys.argv[1]).is_file():
+    cli = [sys.argv[1]]
+else:
+    raise SystemExit("Supply the absolute path of a trusted Compose CLI")
+
+with TemporaryDirectory(prefix="compose-config-lab-") as folder:
+    root = Path(folder)
+    (root / "compose.yaml").write_text("""services:
+  app:
+    image: example.invalid/learner:demo
+    env_file: [container.env]
+    environment:
+      LAB_MODE: service
+    ports:
+      - "127.0.0.1:\${LAB_PORT:?set LAB_PORT}:8000"
+""", encoding="utf-8")
+    (root / "compose-input.env").write_text(
+        "LAB_PORT=8081\\nLAB_INTERPOLATION_ONLY=fixture\\n",
+        encoding="utf-8",
+    )
+    (root / "container.env").write_text(
+        "LAB_MODE=from-file\\nLAB_RUNTIME_ONLY=fixture\\n",
+        encoding="utf-8",
+    )
+    (root / "missing.env").write_text(
+        "LAB_INTERPOLATION_ONLY=fixture\\n", encoding="utf-8"
+    )
+    # Do not inherit Docker contexts, config, HOME or project env.
+    home = root / "home"
+    docker_config = root / "docker-config"
+    home.mkdir()
+    docker_config.mkdir()
+    env = {
+        "PATH": os.environ["PATH"],
+        "HOME": str(home),
+        "DOCKER_CONFIG": str(docker_config),
+    }
+
+    def config(env_file, *flags, override=None):
+        active = {**env, **(override or {})}
+        return subprocess.run(
+            [*cli, "-p", "course-config-lab", "--env-file", env_file,
+             "-f", "compose.yaml", "config", *flags],
+            cwd=root, env=active, capture_output=True,
+            text=True, timeout=15,
+        )
+
+    def model(label, expected_port, override=None):
+        result = config("compose-input.env", "--format", "json", override=override)
+        result.check_returncode()
+        app = json.loads(result.stdout)["services"]["app"]
+        port = app["ports"][0]
+        assert port["host_ip"] == "127.0.0.1"
+        assert str(port["published"]) == expected_port and port["target"] == 8000
+        assert app["environment"] == {
+            "LAB_MODE": "service", "LAB_RUNTIME_ONLY": "fixture"
+        }
+        print(label + ": " + expected_port)
+        print("container env:", json.dumps(app["environment"], sort_keys=True))
+
+    config("compose-input.env", "--quiet").check_returncode()
+    model("file port", "8081")
+    model("shell port", "8181", {"LAB_PORT": "8181"})
+    missing = config("missing.env", "--quiet")
+    assert missing.returncode != 0 and "LAB_PORT" in missing.stderr
+    print("missing required port: rejected")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">اقرأ نتيجة النموذج قبل أي تشغيل</summary>
+      <ol class="mt-2 list-decimal list-inside space-y-2 text-sm leading-7">
+        <li>القالب مع ملف الاستبدال وحده: المضيف 8081، المنفذ داخل الحاوية 8000.</li>
+        <li>مع LAB_PORT في بيئة الأمر: المضيف 8181 بدل 8081، والمنفذ الداخلي ثابت.</li>
+        <li>بيئة الخدمة المحلولة تحتوي LAB_MODE=service من <code>environment</code> وLAB_RUNTIME_ONLY من <code>env_file</code>؛ LAB_INTERPOLATION_ONLY غير محقون تلقائيًا.</li>
+        <li>إذا غاب LAB_PORT المطلوب، يفشل التحقق من القالب قبل التشغيل بدل افتراض منفذ.</li>
+      </ol>
+      <p class="mt-2 leading-7">هذه نتائج متوقعة قبل التنفيذ. سجّل إصدار Compose ومخرجات التجربة الفعلية، أو اكتب «لم يُنفّذ» إذا الأداة غير متاحة. نجاح <code dir="ltr">config --quiet</code> يعني قبول نموذج الإعداد، لا أن منفذ المضيف متاح أو أن الصورة موجودة أو أن التطبيق اتصل بقاعدة البيانات.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>تنبيه:</strong> شغّل <code dir="ltr">config</code> على تعريفات موثوقة راجعت الملفات التي تشير إليها. الإخراج الكامل قد يكشف متغيرات وأسرارًا؛ نطبعه جزئيًا فقط لأن المدخلات هنا اصطناعية. في مشروعك استخدم <code dir="ltr">config --quiet</code> للتحقق دون طباعة النموذج، ولا ترفع إخراج إعداد حقيقي إلى تقرير أو Git قبل تنقيحه. <a href="https://docs.docker.com/reference/cli/docker/compose/config/" class="underline">مرجع config</a> · <a href="https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/" class="underline">مرجع استبدال المتغيرات</a> · <a href="https://docs.docker.com/compose/how-tos/environment-variables/envvars-precedence/" class="underline">مرجع أولوية بيئة الخدمة</a>.</p>
+    <!-- reader-example-return:docker-compose-config-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="docker-compose-network-proof">
+    <h4 id="docker-compose-network-proof" class="text-lg font-black">مختبر Compose: أي عنوان تستخدمه خدمة API للوصول للقاعدة؟</h4>
+    <p class="mt-2 leading-7">في BorrowHub نفترض خدمتين داخل شبكة Compose عادية، اسم القاعدة <bdi dir="ltr">db</bdi> ومنفذها الداخلي 5432. ربط <bdi dir="ltr">127.0.0.1:15432:5432</bdi> مخصص للوصول من المضيف المحلي؛ من حاوية API نفسها، <bdi dir="ltr">localhost</bdi> يشير للحاوية نفسها، وليس للقاعدة. إذا اشتركت الخدمتان في الشبكة فالوجهة المتوقعة هنا <bdi dir="ltr">db:5432</bdi>، مش منفذ المضيف. لا نحتاج نشر منفذ القاعدة أصلًا إذا كان الوصول المطلوب داخليًا فقط.</p>
+    <p class="mt-2 leading-7"><strong>توقّع قبل الفحص:</strong> هل يقبل Compose عنوانًا خاطئًا داخل متغير بيئة التطبيق؟ وهل يكفي كتابة اسم الخدمة إذا لم تشترك الخدمتان في شبكة؟</p>
+    <p class="mt-2 leading-7">انسخ الكود باسم <bdi dir="ltr">compose_network_lab.py</bdi> وشغّله بـ Python 3.11+ دون <code dir="ltr">-O</code> وبنفس شروط <a href="#docker-compose-config-proof" class="inline-flex min-h-11 items-center underline">مختبر الإعداد السابق</a>، مع CLI موثوق متوفر. المجلد وملف الإعداد وقيمه اصطناعية ومعزولة؛ نستخدم JSON المقبول كـ YAML. لا تُستخدم بيانات مشروعك، ولا تُنشأ شبكة أو حاوية أو اتصال فعلي.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · compose_network_lab.py · config only</span><button class="copy-btn" type="button" aria-label="نسخ مختبر شبكة Compose">نسخ</button></div>
+      <pre class="code-content"><code>import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+if len(sys.argv) == 1:
+    cli = ["docker", "compose"]
+elif len(sys.argv) == 2 and Path(sys.argv[1]).is_absolute() and Path(sys.argv[1]).is_file():
+    cli = [sys.argv[1]]
+else:
+    raise SystemExit("Supply the absolute path of a trusted Compose CLI")
+
+cases = [
+    ("loopback", "localhost:15432", "shared", False),
+    ("published", "db:15432", "shared", False),
+    ("internal", "db:5432", "shared", True),
+    ("isolated", "db:5432", "separate", False),
+]
+with TemporaryDirectory(prefix="course-compose-net-") as folder:
+    root = Path(folder)
+    (root / "home").mkdir()
+    (root / "docker-config").mkdir()
+    env = {"PATH": os.environ["PATH"], "HOME": str(root / "home"),
+           "DOCKER_CONFIG": str(root / "docker-config")}
+    for label, target, network, expected in cases:
+        # JSON is valid Compose YAML; all values below are synthetic.
+        model = {
+            "services": {
+                "api": {"image": "example.invalid/api:demo",
+                        "environment": {"DB_TARGET": target},
+                        "networks": [network]},
+                "db": {"image": "example.invalid/db:demo",
+                       "ports": ["127.0.0.1:15432:5432"],
+                       "networks": ["shared"]},
+            },
+            "networks": {"shared": {}, "separate": {}},
+        }
+        (root / "compose.yaml").write_text(json.dumps(model), encoding="utf-8")
+        result = subprocess.run(
+            [*cli, "-p", "course-net-lab", "-f", "compose.yaml",
+             "config", "--format", "json"],
+            cwd=root, env=env, capture_output=True, text=True, timeout=15,
+        )
+        result.check_returncode()
+        services = json.loads(result.stdout)["services"]
+        api, db = services["api"], services["db"]
+        port = db["ports"][0]
+        assert port["host_ip"] == "127.0.0.1"
+        assert str(port["published"]) == "15432" and port["target"] == 5432
+        shared = set(api["networks"]) &amp; set(db["networks"])
+        endpoint = api["environment"]["DB_TARGET"]
+        # A narrow static check for THIS fixture, not a connectivity probe.
+        matches = endpoint == "db:5432" and bool(shared)
+        assert endpoint == target and matches == expected
+        print(label, "config=accepted", endpoint,
+              "shared=" + (",".join(sorted(shared)) or "none"),
+              "assumption=" + ("matches" if matches else "mismatch"))
+    print("runtime connection: NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">قارن الإعداد المقبول بالعنوان المتوقع</summary>
+      <ol class="mt-2 list-decimal list-inside space-y-2 text-sm leading-7">
+        <li><bdi dir="ltr">localhost:15432</bdi> مع شبكة مشتركة: النموذج مقبول، لكن العنوان يشير إلى API نفسه في هذا التصميم.</li>
+        <li><bdi dir="ltr">db:15432</bdi> مع شبكة مشتركة: النموذج مقبول، لكن منفذ المضيف ليس منفذ القاعدة الداخلي.</li>
+        <li><bdi dir="ltr">db:5432</bdi> مع شبكة مشتركة: النموذج مقبول والفرضية المحددة للمثال متطابقة؛ الاتصال لم يُختبر.</li>
+        <li><bdi dir="ltr">db:5432</bdi> دون شبكة مشتركة: النموذج مقبول لكن شرط الشبكة لا يتحقق.</li>
+      </ol>
+      <p class="mt-2 leading-7">افصل نتيجتين: قبول نموذج <bdi dir="ltr">config</bdi> وفحصنا الساكن للعنوان والشبكة في هذه الحالات فقط. لا يثبت أي منهما DNS أو توفر المنفذ أو جاهزية القاعدة أو المصادقة أو حفظ سجل. سجّل إصدار CLI ومخرجاتك الفعلية، واحتفظ بـ <bdi dir="ltr">Runtime connection: Not Run</bdi> إلى أن تختبر اتصالًا ورحلة حفظ وقراءة في بيئة تدريب معتمدة. لا تغيّر شبكات أو منافذ مشروع مشترك لهذا التمرين.</p>
+    </details>
+    <p class="mt-2 text-sm leading-7"><a href="https://docs.docker.com/compose/how-tos/networking/" class="underline">مرجع Docker الرسمي: اسم الخدمة والمنفذ الداخلي وشبكات Compose</a>. هذا المثال الإضافي قابل للنسخ من الدرس، وليس ملف تنزيل مستقلًا.</p>
+    <!-- reader-example-return:docker-compose-network-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="docker-readiness-budget-proof">
+    <h4 id="docker-readiness-budget-proof" class="text-lg font-black">مختبر الجاهزية: مهلة كل محاولة مش مهلة الانتظار كاملة</h4>
+    <p class="mt-2 leading-7">نفترض أن تطبيقًا تدريبيًا ينتظر خدمة اختبار محلية قبل بدء رحلة المستخدم. عقدنا هنا يتيح خمس ثوانٍ إجمالًا للتحقق بالقراءة فقط، حتى محاولات متعددة: حد كل قراءة ثانيتان، وانتظار ثانية بين المحاولات. الجاهزية تُقبل إن وصل رد ready عند الحد أو قبله، ولا نبدأ قراءة جديدة عند الحد نفسه. هذه الأرقام للتدريب، وليست إعدادات Docker الافتراضية أو وصفة إنتاج عامة.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>مهلة لكل طلب فقط</strong><p>قراءتان تستنفدان ثانيتين لكل واحدة، وانتظار ثانية بعد كل منهما. تبدأ الثالثة عند 6000ms وترجع ready عند 6500ms. النتيجة خارج مهلة الخمس ثوانٍ.</p></div>
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>موعد نهائي واحد</strong><p>نحسب الباقي قبل كل قراءة وانتظار. إذا بقي 500ms، سقف القراءة 500ms، مش ثانيتين كاملتين. عند انتهاء الميزانية دون رد ready مناسب نسجل عدم تحقق الجاهزية خلال المهلة، وليس أن الخدمة ستبقى معطلة.</p></div>
+    </div>
+    <p class="mt-3 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>readiness_budget_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python readiness_budget_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). نستخدم ساعة رتيبة تدريبية بالميلي ثانية بدل الساعة الفعلية. مدة القراءة والرد واحترام المهلة قيم مصطنعة من جدول الحالات. في التطبيق الحقيقي قِس من ساعة رتيبة مثل <code dir="ltr">time.monotonic()</code>، ولا تقارن وقت التقويم بعد تغييره.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · readiness_budget_lab.py · simulated clock</span><button class="copy-btn" type="button" aria-label="نسخ مختبر ميزانية الجاهزية">نسخ الكود</button></div>
+      <pre class="code-content"><code>BUDGET = 5000
+PER_TRY = 2000
+PAUSE = 1000
+
+def run(probes, bounded):
+    now = 0  # Simulated monotonic clock, milliseconds
+    trace = []
+    for index, (duration, reply, honors_timeout) in enumerate(probes):
+        remaining = BUDGET - now
+        if bounded and remaining &lt;= 0:
+            break
+        limit = min(PER_TRY, remaining) if bounded else PER_TRY
+        start = now
+        if honors_timeout and duration &gt; limit:
+            now += limit
+            observed = "timeout"
+        else:
+            now += duration
+            observed = reply
+        trace.append((start, limit, now, observed))
+        if bounded and now &gt; BUDGET:
+            return "late", now, trace
+        if observed == "ready":
+            return "ready", now, trace
+        if index + 1 &lt; len(probes):
+            delay = min(PAUSE, max(0, BUDGET - now)) if bounded else PAUSE
+            now += delay
+    return "not_ready", now, trace
+
+# Each probe is (duration, reply, honors the timeout cap).
+slow = [(3000, "ready", True), (3000, "ready", True),
+        (500, "ready", True)]
+edge = [(500, "not_ready", True), (2000, "not_ready", True),
+        (500, "ready", True)]
+beyond = edge[:2] + [(501, "ready", True)]
+uncooperative = [(5500, "ready", False)]
+
+cases = [
+    ("per try only", slow, False, ("ready", 6500, [
+        (0, 2000, 2000, "timeout"), (3000, 2000, 5000, "timeout"),
+        (6000, 2000, 6500, "ready")])),
+    ("overall limit", slow, True, ("not_ready", 5000, [
+        (0, 2000, 2000, "timeout"), (3000, 2000, 5000, "timeout")])),
+    ("exact deadline", edge, True, ("ready", 5000, [
+        (0, 2000, 500, "not_ready"), (1500, 2000, 3500, "not_ready"),
+        (4500, 500, 5000, "ready")])),
+    ("beyond deadline", beyond, True, ("not_ready", 5000, [
+        (0, 2000, 500, "not_ready"), (1500, 2000, 3500, "not_ready"),
+        (4500, 500, 5000, "timeout")])),
+    ("ignored timeout", uncooperative, True, ("late", 5500, [
+        (0, 2000, 5500, "ready")])),
+]
+for label, probes, bounded, expected in cases:
+    actual = run(probes, bounded)
+    assert actual == expected, (label, actual)
+    print(label + ":", actual[0], str(actual[1]) + "ms")
+    for start, cap, end, result in actual[2]:
+        print(f"  {start} + cap {cap} -&gt; {end}: {result}")</code></pre>
+    </div>
+    <details class="mt-3 -mx-1 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:mx-0 sm:p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف بدايات المحاولات وحدودها والنتيجة</summary>
+      <pre dir="ltr" class="overflow-x-auto whitespace-pre-wrap break-words text-left text-sm leading-6" aria-label="مخرجات ميزانية الجاهزية المتوقعة">per try only: ready 6500ms
+  0 + cap 2000 -&gt; 2000: timeout
+  3000 + cap 2000 -&gt; 5000: timeout
+  6000 + cap 2000 -&gt; 6500: ready
+overall limit: not_ready 5000ms
+  0 + cap 2000 -&gt; 2000: timeout
+  3000 + cap 2000 -&gt; 5000: timeout
+exact deadline: ready 5000ms
+  0 + cap 2000 -&gt; 500: not_ready
+  1500 + cap 2000 -&gt; 3500: not_ready
+  4500 + cap 500 -&gt; 5000: ready
+beyond deadline: not_ready 5000ms
+  0 + cap 2000 -&gt; 500: not_ready
+  1500 + cap 2000 -&gt; 3500: not_ready
+  4500 + cap 500 -&gt; 5000: timeout
+ignored timeout: late 5500ms
+  0 + cap 2000 -&gt; 5500: ready</pre>
+      <p class="mt-2 leading-7">المحاولات عند 4500ms يحصل آخرها على سقف 500ms؛ الرد الجاهز عند 5000 مقبول وفق عقدنا، والرد الذي يحتاج 501ms يصل لخانة timeout عند الالتزام بالسقف. أما المصدر الذي تجاهل السقف فرجع ready بعد 5500ms؛ نرفض الدليل المتأخر لكن لا ندّعي أننا أوقفنا ذلك الطلب عند 5000ms.</p>
+    </details>
+    <p class="mt-3 leading-7">في بيئة تشغيل مأذونة، وثّق تعريف الجاهزية ومصدر الساعة وميزانية الانتظار والمحاولة وحدود الإلغاء، ثم اختبر الصلاحية الفعلية ونتيجة الرحلة بعد تحققها. نموذجنا لا يشغّل Docker أو HTTP أو قاعدة بيانات ولا يقيس وقتًا حقيقيًا أو يوقف عملية معلقة؛ المهلة الفعلية تحتاج تعاون طبقة الاتصال أو آلية عزل وإلغاء مناسبة. لا تطبّق إعادة المحاولة هذه على طلب كتابة غير مؤكد. <a href="/learn/backend-database-deployment#backend-schema-readiness-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع الفرق بين الاتصال وجاهزية المخطط</a>.</p>
+    <!-- reader-example-return:docker-readiness-budget-proof -->
+  </section>
 
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. Next.js والبدائل</h3>
@@ -254,11 +626,406 @@ sudo chmod 0640 /etc/project-api/app.env</code></pre>
     <p class="leading-7 text-[var(--text-muted)]">هذا النمط يجعل الملف مملوكًا لـ <code>root</code> وقابلًا للقراءة من مجموعة الخدمة فقط. إذا كانت المجموعة مختلفة فلن يقرأه التطبيق؛ وقد يقطع أمر على مسار خطأ الإعداد. بديلًا، قد يملك حساب الخدمة ملفًا بصلاحية <code>0600</code>. اختر النمط من إعداد الخدمة الفعلي، لا من المثال.</p>
   </div>
 
+  <section class="callout note my-6" aria-labelledby="linux-umask-local-lab">
+    <h4 id="linux-umask-local-lab" class="text-lg font-black">جرّب umask: وضع الملف الجديد مش نفس إذن الوصول الفعلي</h4>
+    <p class="mt-2 leading-7">قبل تعديل ملف إعدادات حقيقي، جرّب كيف تؤثر <code dir="ltr">umask</code> على الصلاحيات الافتراضية عند إنشاء الملفات والمجلدات. نستخدم مجلدًا مؤقتًا جديدًا من <code dir="ltr">mktemp -d</code> ونضع نصًا تدريبيًا غير سرّي. ما رح نستخدم <code dir="ltr">sudo</code> أو نغيّر ملكية أو صلاحيات ملف موجود.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> إذا طلب البرنامج وضع الملف المعتاد <code dir="ltr">0666</code> ووضع المجلد <code dir="ltr">0777</code>، شو ينتج مع <code dir="ltr">077</code> ومع <code dir="ltr">027</code>؟ هل تغيير القناع يغيّر وضع الملف السابق تلقائيًا؟</p>
+    <p class="mt-2 leading-7">احفظ المقطع الكامل في ملف تدريبي <bdi dir="ltr"><code>linux_umask_lab.sh</code></bdi> وشغّله بـ <bdi dir="ltr"><code>bash linux_umask_lab.sh</code></bdi> في Bash على Linux مع أمر <code dir="ltr">stat</code> من GNU coreutils (مثل WSL أو بيئة Linux تدريبية). الأقواس الخارجية تشغّله في عملية فرعية حتى يرجع قناع طرفيتك الأصلية كما كان. الأوامر تغيّر القناع داخل التدريب وتُنشئ ملفات جديدة فقط.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header">
+        <span class="code-lang">Bash / Linux · مختبر ملفات جديدة</span>
+        <button class="copy-btn" type="button" aria-label="نسخ مختبر umask المحلي">نسخ</button>
+      </div>
+      <pre class="code-content"><code>(
+set -eu
+umask 077
+lab=$(mktemp -d)
+echo "Training folder: $lab"
+
+mkdir "$lab/private"
+echo "training, not a secret" &gt; "$lab/private/sample.txt"
+
+umask 027
+mkdir "$lab/group-read"
+echo "training, not a secret" &gt; "$lab/group-read/sample.txt"
+
+echo "077 directory: $(stat -c '%a' "$lab/private")"
+echo "077 file: $(stat -c '%a' "$lab/private/sample.txt")"
+echo "027 directory: $(stat -c '%a' "$lab/group-read")"
+echo "027 file: $(stat -c '%a' "$lab/group-read/sample.txt")"
+
+umask 077
+echo "Previously created file: $(stat -c '%a' "$lab/group-read/sample.txt")"
+
+test "$(stat -c '%a' "$lab/private")" = 700
+test "$(stat -c '%a' "$lab/private/sample.txt")" = 600
+test "$(stat -c '%a' "$lab/group-read")" = 750
+test "$(stat -c '%a' "$lab/group-read/sample.txt")" = 640
+echo "Expected creation modes matched"
+)</code></pre>
+    </div>
+    <div class="grid gap-2 sm:grid-cols-2 mt-3 text-sm leading-7">
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong class="block">القناع <bdi dir="ltr"><code>077</code></bdi></strong> المجلد 700 والملف 600؛ باقي بتات المجموعة والآخرين غير متاحة.</div>
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong class="block">القناع <bdi dir="ltr"><code>027</code></bdi></strong> المجلد 750 والملف 640؛ القناع الجديد لا يغيّر ملف 600 السابق ولا يتغير الملف 640 عند إعادة القناع 077.</div>
+    </div>
+    <p class="mt-2 leading-7">هاي نتائج متوقّعة في نظام ملفات Linux يدعم أوضاع POSIX بدون قواعد ACL افتراضية تغيّر طريقتها. إذا ظهرت نتيجة مختلفة، سجّل الوضع اللي قرأته بدل توسيع الأذونات. المجلد الأب الخاص تحت عنوان التدريب يحدّ العبور؛ ظهور بتّ القراءة للمجموعة في ملف 640 لا يثبت أن مستخدم خدمة آخر يستطيع الوصول إليه.</p>
+    <p class="mt-2 leading-7"><strong>سجّل دليلك:</strong> انسخ أوضاع الملفات والمجلدات من تشغيلك. ما اختبرنا هوية خدمة مشروعك أو عضوية مجموعتها أو ACL أو سياسة المضيف أو قراءة السر. المقطع يترك المجلد التدريبي المطبوع في البداية، ولا يحذف ملفات. لا تنقل هذه الأوضاع تلقائيًا إلى خادمك.</p>
+    <!-- reader-example-return:linux-umask-local-lab -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="linux-parent-traversal-proof">
+    <h4 id="linux-parent-traversal-proof" class="text-lg font-black">مختبر Linux: الملف قابل للقراءة، بس المجلد الأب يمنع الوصول</h4>
+    <p class="mt-2 leading-7">بعد ما فهمت قناع الإنشاء، جرّب فتح الملف نفسه بدل الاكتفاء بوضعه. نستخدم ملفًا تدريبيًا ملك نفس الحساب بصلاحية 600. المجلد الأب يتغيّر بين 700 و400 و100. بتّ <code dir="ltr">r</code> للمجلد يتيح قراءة أسماء مدخلاته، وبتّ <code dir="ltr">x</code> للمجلد يعني البحث والعبور للوصول إلى اسم معروف. هذا مختلف عن إذن قراءة محتوى الملف نفسه.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> إذا أزلنا x عن المجلد، هل ظهور اسم sample.txt في القائمة يكفي لفتحه؟ وإذا تركنا x دون r، هل يمكن فتح ملف معروف الاسم رغم منع استعراض القائمة؟</p>
+    <p class="mt-2 leading-7">انسخ الكود إلى ملف جديد <bdi dir="ltr"><code>path_permission_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python path_permission_lab.py</code></bdi> على Linux (Python 3.11+، بدون <code dir="ltr">-O</code>) بحساب عادي غير root، وليس باستخدام sudo. المقطع يغيّر أذونات ملف ومجلد أنشأهما بنفسه داخل TemporaryDirectory فقط ويعيد وضع المجلد قبل تنظيف التدريب. لا يقرأ أو يعدّل ملف إعداد مشروعك أو ملفات النظام.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / Linux · path_permission_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر عبور المجلد">نسخ</button></div>
+      <pre class="code-content"><code>import os
+import stat
+import sys
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+if sys.platform != "linux" or os.geteuid() == 0:
+    raise SystemExit("Use an ordinary non-root Linux account.")
+
+with TemporaryDirectory(prefix="path-proof-") as folder:
+    parent = Path(folder) / "training"
+    parent.mkdir(mode=0o700)
+    sample = parent / "sample.txt"
+    sample.write_text("training sample", encoding="utf-8")
+    sample.chmod(0o600)
+
+    def file_mode():
+        return stat.S_IMODE(sample.stat().st_mode)
+
+    def list_names():
+        try:
+            names = os.listdir(parent)
+        except PermissionError:
+            return "denied"
+        assert names == ["sample.txt"]
+        return "ok"
+
+    def read_known_file():
+        try:
+            text = sample.read_text(encoding="utf-8")
+        except PermissionError:
+            return "denied"
+        assert text == "training sample"
+        return "ok"
+
+    before = file_mode()
+    print("file before:", format(before, "03o"))
+    try:
+        for mode, expected in [
+            (0o700, ("ok", "ok")),
+            (0o400, ("ok", "denied")),
+            (0o100, ("denied", "ok")),
+        ]:
+            # Only the new training directory is changed.
+            parent.chmod(mode)
+            actual = (list_names(), read_known_file())
+            print(f"{mode:03o}: list={actual[0]}, open={actual[1]}")
+            assert actual == expected, (mode, actual)
+    finally:
+        # Restore the training directory before temporary cleanup.
+        parent.chmod(0o700)
+
+    after = file_mode()
+    assert before == after == 0o600
+    assert sample.read_text(encoding="utf-8") == "training sample"
+    print("file after:", format(after, "03o"))</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">اقرأ الفرق بين استعراض الأسماء وفتح الملف</summary>
+      <ul class="mt-2 space-y-2 text-sm leading-7">
+        <li><bdi dir="ltr"><code>700: list=ok, open=ok</code></bdi> — المالك يستطيع استعراض الأسماء وفتح الملف المعروف.</li>
+        <li><bdi dir="ltr"><code>400: list=ok, open=denied</code></bdi> — يمكن قراءة الاسم، ولكن المجلد يمنع عبور المسار، فيفشل الفتح رغم وضع الملف 600.</li>
+        <li><bdi dir="ltr"><code>100: list=denied, open=ok</code></bdi> — ممنوع استعراض الأسماء، لكن الاسم المعروف للملف المملوك قابل للفتح.</li>
+      </ul>
+      <p class="mt-2 leading-7">نتوقع وضع 600 للملف قبل الفحص وبعده؛ نعيد وضع المجلد أولًا حتى نستطيع فحص الملف. لا تعني قراءة الأسماء مع 400 إمكانية قراءة metadata لكل مدخل. ولا تعني 100 حماية محتوى ملف معروف الاسم. إذا ظهرت قيم مختلفة، سجّلها ولا توسّع الإذن أو تشغّل root للحصول على المتوقع.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>طبّق على مشروعك:</strong> عند ظهور Permission denied، تأكد من هوية عملية الخدمة وافحص كل جزء من المسار مثل <code dir="ltr">namei -l</code> قبل تغيير أي إذن. اختبر فتحًا جديدًا لملف تدريب تحت هوية الخدمة المأذونة، لا تفترض أن نجاح حسابك يثبت نجاحها. المختبر يستخدم حسابًا عاديًا مالكًا للملف ونظام Linux يدعم صلاحيات POSIX؛ لا يفحص ACL أو الصلاحيات الخاصة أو ملفات سبق فتحها أو سياسة مضيف الإنتاج. <a href="https://man7.org/linux/man-pages/man7/path_resolution.7.html" class="underline">مرجع Linux لعبور المسار</a> · <a href="https://man7.org/linux/man-pages/man2/open.2.html" class="underline">مرجع أخطاء فتح الملف</a>.</p>
+    <!-- reader-example-return:linux-parent-traversal-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="linux-working-directory-proof">
+    <h4 id="linux-working-directory-proof" class="text-lg font-black">مختبر: نفس السكربت، ليش قرأ إعدادًا من مجلد ثاني؟</h4>
+    <p class="mt-2 leading-7">التطبيق الذي يعمل من الطرفية قد يفشل عند تشغيله كخدمة أو يقرأ ملفًا آخر يحمل نفس الاسم. تشغيل السكربت بمسار مطلق لا يعني أن المسار النسبي للملفات داخله يبدأ من مجلد السكربت. المسار النسبي يُحل من مجلد العمل الحالي للعملية.</p>
+    <p class="mt-2 leading-7">ننشئ ثلاثة مجلدات تدريبية: app يحتوي السكربت والملف المقصود، launcher يحتوي ملفًا اصطناعيًا آخر بالاسم نفسه، وempty لا يحتويه. نشغّل نفس السكربت بكل الحالات، ومجلد العمل هو المتغيّر الوحيد. في هذه العينة نختار ملفًا ملازمًا للسكربت، لذلك نحدد مساره باستخدام <bdi dir="ltr"><code>Path(__file__).resolve().parent</code></bdi> بدل المسار النسبي. ليس هذا الاختيار قاعدة لكل إعداد في الإنتاج.</p>
+    <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>working_directory_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python working_directory_lab.py</code></bdi> دون <bdi dir="ltr"><code>-O</code></bdi> (Python 3.11+). يجهّز مجلدًا مؤقتًا مستقلًا وملفات جديدة فقط، ويزيلها عند انتهاء التجربة. لا يقرأ .env أو إعدادات حقيقية ولا يتصل بخادم.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · working_directory_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر مجلد العمل">نسخ الكود</button></div>
+      <pre class="code-content"><code>from pathlib import Path
+from tempfile import TemporaryDirectory
+import subprocess
+import sys
+
+with TemporaryDirectory(prefix="cwd-training-") as folder:
+    root = Path(folder)
+    app = root / "app"
+    launcher = root / "launcher"
+    empty = root / "empty"
+    for directory in (app, launcher, empty):
+        directory.mkdir()
+    (app / "training-config.txt").write_text("APP-TRAINING", encoding="utf-8")
+    (launcher / "training-config.txt").write_text("OTHER-TRAINING", encoding="utf-8")
+
+    script = app / "read_config.py"
+    script.write_text('''
+from pathlib import Path
+
+def read(path):
+    try:
+        return path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return "MISSING"
+
+relative = Path("training-config.txt")
+anchored = Path(__file__).resolve().parent / "training-config.txt"
+print("relative=" + read(relative))
+print("anchored=" + read(anchored))
+''', encoding="utf-8")
+
+    for directory, expected in [
+        (app, ["relative=APP-TRAINING", "anchored=APP-TRAINING"]),
+        (launcher, ["relative=OTHER-TRAINING", "anchored=APP-TRAINING"]),
+        (empty, ["relative=MISSING", "anchored=APP-TRAINING"]),
+    ]:
+        result = subprocess.run(
+            [sys.executable, "-I", str(script.resolve())],
+            cwd=directory, capture_output=True, text=True, check=True,
+            timeout=10,
+        )
+        actual = result.stdout.strip().splitlines()
+        print(directory.name, *actual)
+        assert actual == expected, (directory.name, actual)
+        assert not result.stderr</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف الملفات التي قُرئت</summary>
+      <ol class="mt-3 grid gap-2 sm:grid-cols-3 text-sm leading-7">
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong dir="ltr">app</strong><pre dir="ltr" class="whitespace-pre-wrap break-words text-left">relative=APP-TRAINING
+anchored=APP-TRAINING</pre><p>الطريقتان تقرآن الملف المقصود.</p></li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong dir="ltr">launcher</strong><pre dir="ltr" class="whitespace-pre-wrap break-words text-left">relative=OTHER-TRAINING
+anchored=APP-TRAINING</pre><p>القراءة نجحت لكن الملف النسبي ليس المقصود.</p></li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong dir="ltr">empty</strong><pre dir="ltr" class="whitespace-pre-wrap break-words text-left">relative=MISSING
+anchored=APP-TRAINING</pre><p>المسار النسبي مفقود، والملف الملازم ما زال قابلاً للقراءة.</p></li>
+      </ol>
+      <p class="mt-3 leading-7">رمز خروج العملية وحده لا يثبت هوية الملف؛ العينة ترجع MISSING عن قصد لتمييز الحالة، لا لتشغيل تطبيق حقيقي بإعداد ناقص. في الإنتاج لا تجعل الإعداد المطلوب المفقود يتحول إلى إعداد افتراضي مجهول دون سياسة متفق عليها.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/LINUX_RUNTIME_NOTES.md</code></bdi> دوّن من أين تبدأ عملية التشغيل، والمسار المقصود لملفات الإعداد، ومن يملكها، دون عرض قيم حساسة. إذا كان الملف إعدادًا خارجيًا للخدمة، استخدم مسارًا صريحًا موثقًا وفق نشر المشروع، لا تنسخه إلى مجلد الكود لمجرد حل الخطأ. هذه تجربة عمليات Python محلية لا تختبر systemd أو Docker أو نشرًا حقيقيًا أو صلاحيات حساب آخر.</p>
+    <!-- reader-example-return:linux-working-directory-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="linux-resolved-path-proof">
+    <h4 id="linux-resolved-path-proof" class="text-lg font-black">مختبر: اسم المسار داخل المشروع، بس وين يشير الرابط الرمزي؟</h4>
+    <p class="mt-2 leading-7">قبل تعديل ملف إعداد أو اقتراح صلاحيات لمجلد، افحص الموقع الذي يشير له المسار فعلًا. الرابط الرمزي <bdi dir="ltr">(symlink)</bdi> يشبه سهمًا إلى مسار آخر. وجود اسم الرابط داخل مجلد المشروع لا يعني أن هدفه هناك. وحتى اسم مجلد مجاور مثل <bdi dir="ltr"><code>project-copy</code></bdi> يبدأ نصيًا بـ <bdi dir="ltr"><code>project</code></bdi> لكنهما مجلدان مختلفان.</p>
+    <p class="mt-2 leading-7">في هذه التجربة على Linux نقارن فحص بداية النص مع موقع المسار بعد حل المقاطع النسبية والروابط. ننشئ مجلدين وملفين اصطناعيين وروابط جديدة فقط داخل مجلد مؤقت. انسخ الكود إلى <bdi dir="ltr"><code>path_identity.py</code></bdi> وشغله بـ <bdi dir="ltr"><code>python path_identity.py</code></bdi> دون <bdi dir="ltr"><code>-O</code></bdi> (Python 3.11+، بيئة تدريب Linux تدعم الروابط الرمزية). لا يستخدم ملفات حقيقية أو sudo أو chmod أو اتصالًا بالخادم.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · path_identity.py · temporary fixture</span><button class="copy-btn" type="button" aria-label="نسخ مختبر هوية المسار الفعلي">نسخ الكود</button></div>
+      <pre class="code-content"><code>from pathlib import Path
+from tempfile import TemporaryDirectory
+
+def inspect(path, project):
+    textual = str(path).startswith(str(project))
+    try:
+        actual = path.resolve(strict=True)
+    except OSError:
+        return textual, "unknown"
+    location = "inside" if actual.is_relative_to(project) else "outside"
+    return textual, location
+
+with TemporaryDirectory(prefix="path-demo-") as folder:
+    root = Path(folder).resolve()
+    project = root / "project"
+    neighbor = root / "project-copy"
+    project.mkdir()
+    neighbor.mkdir()
+    local = project / "training.txt"
+    other = neighbor / "training.txt"
+    local.write_text("LOCAL", encoding="utf-8")
+    other.write_text("NEIGHBOR", encoding="utf-8")
+    (project / "inside-link").symlink_to(local)
+    (project / "outside-link").symlink_to(other)
+    (project / "broken-link").symlink_to(root / "missing")
+
+    cases = [
+        ("regular", local, (True, "inside")),
+        ("sibling-prefix", other, (True, "outside")),
+        ("parent-segment", project / ".." / neighbor.name / other.name,
+         (True, "outside")),
+        ("inside-link", project / "inside-link", (True, "inside")),
+        ("outside-link", project / "outside-link", (True, "outside")),
+        ("broken-link", project / "broken-link", (True, "unknown")),
+    ]
+    for label, path, expected in cases:
+        result = inspect(path, project)
+        print(label, "prefix=" + str(result[0]), "location=" + result[1])
+        assert result == expected, (label, result, expected)
+    print("Path identity only; access permissions NOT TESTED")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف أين يشير كل مسار</summary>
+      <p class="mt-2 leading-7">في الحالات الست، النتيجة <bdi dir="ltr">prefix=True</bdi>، لكن الموقع المحلول مختلف:</p>
+      <ul class="mt-3 grid gap-2 text-sm leading-7 sm:grid-cols-2">
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>ملف عادي:</strong> داخل المجلد (<bdi dir="ltr">inside</bdi>).</li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>مجلد مجاور:</strong> خارج المجلد (<bdi dir="ltr">outside</bdi>) حتى لو اسمه يبدأ بنفس النص.</li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>مقطع الأب:</strong> بعد حل <bdi dir="ltr"><code>..</code></bdi> الموقع خارج المجلد (<bdi dir="ltr">outside</bdi>).</li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>رابط هدفه داخلي:</strong> <bdi dir="ltr">inside</bdi>؛ الموقع داخل المجلد.</li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>رابط هدفه مجاور:</strong> <bdi dir="ltr">outside</bdi>؛ لا تغيّر صلاحياته باعتباره ملفًا داخل المشروع.</li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>رابط مكسور:</strong> <bdi dir="ltr">unknown</bdi>؛ لم نتحقق من وجود الهدف، لا نفترض أنه صالح.</li>
+      </ul>
+      <p class="mt-3 leading-7">هذا تشخيص للهوية في بنية ثابتة أنت أنشأتها، وليس sandbox أو حاجز صلاحيات. <bdi dir="ltr">inside</bdi> لا يثبت إذن القراءة أو الكتابة. ولو تغيّر الرابط أو المجلد بعد الفحص وقبل الفتح، قد يتغيّر الهدف؛ لا تستخدم هذا المقطع كحماية أمنية لمسارات يدخلها مستخدمون في تطبيق منشور.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/LINUX_RUNTIME_NOTES.md</code></bdi> سجّل المسار المتوقع وموقعه المراجَع بطريقة آمنة وهوية العملية التي تحتاجه. إذا اتضح أنه خارج النطاق أو أن هوية الهدف غير مؤكدة، توقف عن أي تغيير واطلب مراجعة صاحب البيئة. المثال لا يقرأ محتويات الهدف أثناء الفحص ولا يختبر صلاحية حساب الخدمة أو mount namespaces أو تغييرات متزامنة. <a href="#linux-working-directory-proof" class="inline-flex min-h-[44px] items-center font-bold underline">ارجع لمختبر مجلد العمل</a>.</p>
+    <!-- reader-example-return:linux-resolved-path-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="linux-open-config-proof">
+    <h4 id="linux-open-config-proof" class="text-lg font-black">مختبر Linux: الملف على القرص صار جديد، ليش العملية لسه معها القيمة القديمة؟</h4>
+    <p class="mt-2 leading-7">تأكدنا من موقع المسار، لكن فتح الملف الآن ليس نفس القراءة من ملف فتحته عملية سابقًا. على Linux، قد يشير الاسم إلى ملف جديد بعد الاستبدال بينما وصف الملف المفتوح <bdi dir="ltr">(file descriptor)</bdi> ما زال يشير إلى الملف القديم. وحتى لو قرأ الوصف المفتوح قيمة جديدة بعد كتابة مباشرة في نفس الملف، فالعملية التي حمّلت القيمة في ذاكرتها سابقًا لن تتغير تلقائيًا.</p>
+    <p class="mt-2 leading-7">انسخ المثال إلى <bdi dir="ltr"><code>open_config_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python open_config_lab.py</code></bdi> (Linux، Python 3.11+ دون <code dir="ltr">-O</code>). ننشئ ملفين تدريبيين <bdi dir="ltr">REV-A</bdi> و<bdi dir="ltr">REV-B</bdi> في مجلد مؤقت جديد في كل حالة. نقيس هوية الملف بواسطة زوج رقم الجهاز ورقم <bdi dir="ltr">inode</bdi> ونقارن القراءة الجديدة، والملف المفتوح، والقيمة المحمّلة سابقًا. لا نطبع أو نقرأ إعدادات حقيقية، ولا نتصل بخدمة أو نعيد تشغيلها.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · open_config_lab.py · temporary fixture</span><button class="copy-btn" type="button" aria-label="نسخ مختبر ملف الإعداد المفتوح">نسخ الكود</button></div>
+      <pre class="code-content"><code>from pathlib import Path
+from tempfile import TemporaryDirectory
+import os
+import sys
+
+if not sys.platform.startswith("linux"):
+    raise SystemExit("NOT RUN: use a Linux training environment")
+
+def identity(stat):
+    return (stat.st_dev, stat.st_ino)
+
+def exercise(mode, expected):
+    with TemporaryDirectory(prefix="opened-config-") as directory:
+        root = Path(directory)
+        path = root / "training-config.txt"
+        staged = root / "training-next.txt"
+        path.write_bytes(b"REV-A")
+        staged.write_bytes(b"REV-B")
+        # Unbuffered binary file, seek again before the second read.
+        with path.open("rb", buffering=0) as held:
+            loaded = held.read().decode("ascii")
+            initial = identity(os.fstat(held.fileno()))
+            assert loaded == "REV-A"
+            assert initial == identity(path.stat())
+            if mode == "replace":
+                os.replace(staged, path)
+            else:
+                path.write_bytes(staged.read_bytes())
+
+            held.seek(0)
+            held_now = held.read().decode("ascii")
+            fresh = path.read_bytes().decode("ascii")
+            same = identity(os.fstat(held.fileno())) == identity(path.stat())
+            observed = (same, held_now, fresh, loaded)
+            assert observed == expected, (mode, observed)
+            print(f"{mode}: same-file={same} opened={held_now} "
+                  f"new-open={fresh} loaded={loaded}")
+        assert path.read_bytes() == b"REV-B"
+
+exercise("replace", (False, "REV-A", "REV-B", "REV-A"))
+exercise("in-place", (True, "REV-B", "REV-B", "REV-A"))
+print("Sequential local files only; live service reload NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">قارن القراءات الثلاث بعد كل تغيير</summary>
+      <div class="grid gap-2 sm:grid-cols-2 mt-2 text-sm leading-7">
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>استبدال اسم المسار بملف جديد</strong><p><bdi dir="ltr"><code>same-file=False</code></bdi>. الفتح الجديد يقرأ <bdi dir="ltr">REV-B</bdi>، بينما الوصف المفتوح سابقًا يقرأ <bdi dir="ltr">REV-A</bdi> حتى بعد الرجوع لأول الملف. القيمة المحمّلة سابقًا تبقى A.</p></div>
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>كتابة مباشرة على نفس الملف</strong><p><bdi dir="ltr"><code>same-file=True</code></bdi>. الفتح الجديد والوصف المفتوح سابقًا يقرآن B بعد انتهاء الكتابة، لكن القيمة المحمّلة سابقًا تبقى A أيضًا.</p></div>
+      </div>
+      <p class="mt-2 leading-7">الحالتان متتاليتان دون قارئ أو كاتب متزامن. تجربة الكتابة المباشرة للمقارنة فقط، ليست نصيحة لتغيير إعدادات خدمة تعمل أو إثباتًا لأمان الكتابة عند توقف العملية أو انقطاع الطاقة.</p>
+    </details>
+    <p class="mt-2 leading-7"><strong>غيّر شرطًا واحدًا:</strong> بدّل <bdi dir="ltr"><code>os.replace(staged, path)</code></bdi> بكتابة بايتات الملف الجديد إلى المسار الحالي. تختلف هوية الملف والقراءة من الوصف المفتوح ويفشل اختبار حالة الاستبدال. أعده وبدّل قراءة الوصف المفتوح بقراءة المسار من جديد؛ يفشل نفس الفحص لأنك قست مصدرًا آخر.</p>
+    <p class="mt-2 leading-7"><strong>سجّل دليلك:</strong> في <bdi dir="ltr"><code>docs/LINUX_RUNTIME_NOTES.md</code></bdi> دوّن نسخة الملف التي قُرئت من القرص، وما تعرفه عن طريقة تحميل إعدادات الخدمة وتحديثها. على بيئة اختبار مأذونة استخدم إجراء التحديث الموثق لخدمتك، وافحص أثر القيمة غير الحساسة أو معرّف النسخة من العملية نفسها قبل وبعده. لو لم تستطع قياسها من الخدمة سجّلها غير متحققة. هذا مختبر ملفات Linux متتالية فقط؛ لا يثبت إعادة تحميل تطبيق أو systemd أو Docker أو صلاحيات حساب آخر أو سلامة الاستبدال عند الأعطال.</p>
+    <a href="#linux-resolved-path-proof" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">راجع فحص هوية المسار قبل تعديل أي ملف</a>
+    <!-- reader-example-return:linux-open-config-proof -->
+  </section>
+
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">3. إعدادات التطبيق والأسرار</h3>
     <p class="leading-8 text-[var(--text-muted)]">مفتاح Django وبيانات PostgreSQL وJWT أسرار تخص البيئة، وليست جزءًا من Git أو Docker image أو سجل الأوامر. في التطوير استخدم ملفًا محليًا مستثنى من Git وملف <code>.env.example</code> لقيم وصفية. في الاستضافة خزّن القيم في مدير أسرار المنصة بصلاحية أقل حساب يحتاجها التطبيق. لا تطبع السر في السجلات ولا ترسله إلى Issue. صلاحية الملف تحد من قراءته على القرص لكنها لا تخفيه عن العملية التي تقرأه أو مدير النظام، ولا تحمي النسخ الاحتياطية والسجلات تلقائيًا.</p>
     <p class="leading-7 text-[var(--text-muted)]">إذا احتاج مشروعك رفع ملفات، افصل التخزين الدائم عن مجلد الكود. لا تجعل التطبيق يكتب إلى كل مسارات النظام. قد توفر المنصة المُدارة تخزينًا خارجيًا؛ تحقق من سياستها بدل الاعتماد على قرص مؤقت.</p>
   </div>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="linux-process-env-proof">
+    <h4 id="linux-process-env-proof" class="text-lg font-black">مختبر Linux: إعداد التشغيل تغيّر، هل وصل للعمّال الموجودين؟</h4>
+    <p class="mt-2 leading-7">لو غيّرت إعدادًا عند مشغّل التطبيق، لا تفترض أن كل عملية كانت تعمل قبله حصلت تلقائيًا على القيمة الجديدة. العملية الجديدة تُنشأ ببيئة تشغيل معينة، ويمكنها تغيير بيئتها الخاصة؛ تعديل قاموس إعدادات المشغّل بعد بدء عملية لا يُعيد حقن قيمها. هذا مختلف عن ملف إعداد على القرص، الذي قد يعيد التطبيق قراءته إذا صُمم لذلك.</p>
+    <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>linux_env_snapshot.py</code></bdi> وشغّل <code dir="ltr">python linux_env_snapshot.py</code> باستخدام Python 3.11+ على Linux (دون <code dir="ltr">-O</code>). المشغّل يمرر قاموسًا اصطناعيًا فيه مفتاح واحد، وليس نسخة من البيئة الحقيقية. نبدأ عملية A تنتظر مدخلًا من البرنامج، ثم نغيّر القاموس إلى B ونبدأ أخرى ونسمح للأولى أن تقرأ قيمتها. لا نستخدم sleep للتنبؤ بالترتيب؛ القراءة لا تحصل قبل أن نبعث المدخل عبر pipe. لا نطبع متغيرات جهازك أو نعدّل خدمة أو نقرأ ملف .env.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · linux_env_snapshot.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر بيئة العملية">نسخ</button></div>
+      <pre class="code-content"><code>import json
+import subprocess
+import sys
+
+if not sys.platform.startswith("linux"):
+    raise SystemExit("NOT RUN: use a Linux training environment")
+
+# Only this synthetic key is supplied/read, never the real environment.
+KEY = "LAB_REVISION"
+worker = (
+    "import os, sys, json; "
+    "sys.stdin.readline(); "
+    "print(json.dumps(os.getenv('LAB_REVISION')))"
+)
+command = [sys.executable, "-I", "-c", worker]
+
+
+def read_new(values):
+    result = subprocess.run(
+        command, env=values, input="read",
+        text=True, capture_output=True, timeout=5, check=True,
+    )
+    assert result.stderr == ""
+    return json.loads(result.stdout)
+
+
+launch = {KEY: "REV-A"}
+old = subprocess.Popen(
+    command, env=launch, stdin=subprocess.PIPE,
+    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+)
+try:
+    # Change the launch configuration before allowing the old child to read.
+    launch[KEY] = "REV-B"
+    current = read_new(launch)
+    out, err = old.communicate("read", timeout=5)
+    assert old.returncode == 0 and err == ""
+    previous = json.loads(out)
+    assert (previous, current) == ("REV-A", "REV-B")
+finally:
+    if old.poll() is None:
+        old.kill()  # Only the synthetic process created above.
+        old.communicate()
+
+launch[KEY] = ""
+blank = read_new(launch)
+del launch[KEY]
+missing = read_new(launch)
+assert blank == "" and missing is None
+
+print("old process:", previous)
+print("new process:", current)
+print("explicit empty:", json.dumps(blank))
+print("absent:", json.dumps(missing))
+print("Local Python processes only; service reload NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm leading-7">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold">أي قيمة قرأتها كل عملية؟</summary>
+      <pre dir="ltr" class="whitespace-pre-wrap break-words text-left text-sm leading-6" aria-label="نتائج بيئة العملية المتوقعة">old process: REV-A
+new process: REV-B
+explicit empty: ""
+absent: null
+Local Python processes only; service reload NOT RUN</pre>
+      <p class="mt-2 leading-7">حتى لو قرأت العملية القديمة بعد بدء الجديدة، تبقى القيمة A في هذه التجربة. في العملية الثالثة المفتاح موجود بقيمة نصية فارغة؛ في الرابعة المفتاح غير موجود و Python تعيد None، ممثلة بـ JSON null. لا تعتبر الفراغ نجاحًا لمجرد وجود المفتاح، ولا تدمج الحالتين في التقرير إذا كانت متطلبات مشروعك تفرّق بينهما.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/LINUX_RUNTIME_NOTES.md</code></bdi> سجّل إصدار الإعداد غير السري المتوقع، وهوية العمليات التي تحققت منها، وطريقة إدخال الإعداد. عند تغيير إعداد نشر حقيقي، ابحث عن آلية إعادة تحميل أو استبدال عمليات موثقة ومصرّح بها، ثم تحقق من إصدار الإعداد عند كل عامل ومن رحلات التطبيق وفق خطة التشغيل. لا تطبع الأسرار ولا تفترض أن عاملاً واحدًا محدث يعني أن البقية محدثة. لا يختبر هذا المثال systemd أو Docker أو توزيع الطلبات أو إعادة تحميل تطبيق حي. <a href="https://docs.python.org/3.12/library/subprocess.html#subprocess.run" class="underline">مرجع Python: بيئة العملية الجديدة</a> · <a href="#linux-open-config-proof" class="inline-flex min-h-[44px] items-center underline">راجع الفرق مع ملف الإعداد المفتوح</a>.</p>
+    <!-- reader-example-return:linux-process-env-proof -->
+  </section>
 
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. التطبيق على مسار مشروعك</h3>
@@ -311,7 +1078,7 @@ export const t17Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 0,
     promptCount: 1,
-    codeSnippetCount: 5,
+    codeSnippetCount: 9,
     checklistCount: 7,
     readingTimeMinutes: calculateReadingTime(topic50DockerHtml),
     htmlContent: topic50DockerHtml,
@@ -358,7 +1125,7 @@ export const t17Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 0,
     promptCount: 1,
-    codeSnippetCount: 3,
+    codeSnippetCount: 9,
     checklistCount: 7,
     readingTimeMinutes: calculateReadingTime(topic51LinuxHtml),
     htmlContent: topic51LinuxHtml,

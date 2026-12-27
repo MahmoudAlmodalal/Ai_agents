@@ -11,21 +11,28 @@ const cheatsheetReturn = createLocalNavigationReturn<ReturnTarget & { query: str
 const subscribe = () => () => {};
 const onClient = () => true;
 const onServer = () => false;
+const recoveryQueries = ['درس ٣١', 'docs/SRS.md', 'خطة تنفيذ الواجهة على مراحل'] as const;
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 
 export function CheatsheetTopicFilter({ entries }: { entries: readonly Entry[] }) {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
+  const firstSuggestion = useRef<HTMLButtonElement>(null);
   const directory = useRef<HTMLDivElement>(null);
   const [returnTarget, setReturnTarget] = useState<ReturnTarget | null>(null);
   const interactive = useSyncExternalStore(subscribe, onClient, onServer);
   const [query, setQuery] = useState('');
   const index = useMemo(() => buildCheatsheetTopicIndex(entries), [entries]);
   const hits = useMemo(() => new Set(findCheatsheetTopics(query, index)), [index, query]);
+  const suggestions = useMemo(() => recoveryQueries.filter(value => findCheatsheetTopics(value, index).length > 0), [index]);
+
+  function replaceQuery(next: string) {
+    setQuery(next);
+    input.current?.focus();
+  }
 
   function clear() {
-    setQuery('');
-    input.current?.focus();
+    replaceQuery('');
   }
 
   useEffect(() => {
@@ -54,15 +61,21 @@ export function CheatsheetTopicFilter({ entries }: { entries: readonly Entry[] }
     return () => window.cancelAnimationFrame(frame);
   }, [returnTarget, hits]);
 
-  function rememberReference(event: MouseEvent<HTMLDivElement>) {
+  function handleDirectoryLink(event: MouseEvent<HTMLDivElement>) {
     const link = internalSameTabLink(event);
+    if (link?.hasAttribute('data-cheatsheet-return-to-finder') && input.current) {
+      event.preventDefault();
+      input.current.focus({ preventScroll: true });
+      input.current.scrollIntoView({ behavior: 'instant', block: 'center' });
+      return;
+    }
     const reference = link?.dataset.cheatsheetReference;
     const topic = link?.closest<HTMLElement>('details[data-cheatsheet-topic]')?.dataset.cheatsheetTopic;
     if (reference && topic) cheatsheetReturn.remember(window.location.href, { topic, reference, query });
   }
 
   return (
-    <div ref={directory} onClickCapture={rememberReference} className="mt-5 space-y-3">
+    <div ref={directory} onClickCapture={handleDirectoryLink} className="mt-5 space-y-3">
       {interactive && (
         <div role="search" aria-label="البحث في مخرجات الدروس" className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-4">
           <label htmlFor={id} className="flex items-center gap-2 text-sm font-bold text-[var(--text-main)]">
@@ -80,28 +93,60 @@ export function CheatsheetTopicFilter({ entries }: { entries: readonly Entry[] }
               aria-describedby={`${id}-hint`}
               onChange={(event) => setQuery(event.currentTarget.value)}
               onKeyDown={(event) => {
-                if (event.nativeEvent.isComposing || !query) return;
+                if (event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !query) return;
                 if (event.key === 'Escape') {
                   event.preventDefault();
-                  clear();
+                  if (!event.repeat) clear();
                 } else if (event.key === 'Enter' && query.trim()) {
-                  const result = directory.current?.querySelector<HTMLElement>('[data-cheatsheet-result]:not([hidden]) summary');
-                  if (!result) return;
+                  const destination = directory.current?.querySelector<HTMLElement>('[data-cheatsheet-result]:not([hidden]) summary')
+                    ?? firstSuggestion.current;
+                  if (!destination) return;
                   event.preventDefault();
-                  result.focus();
+                  destination.focus({ preventScroll: true });
+                  destination.scrollIntoView({ behavior: 'instant', block: 'center' });
                 }
               }}
-              className={`min-h-11 min-w-0 flex-1 basis-44 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-sm text-[var(--text-main)] ${focusRing}`}
+              className={`min-h-[44px] min-w-0 flex-1 basis-44 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-sm text-[var(--text-main)] [&::-webkit-search-cancel-button]:appearance-none ${focusRing}`}
             />
-            {query && <button type="button" onClick={clear} className={`min-h-11 rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] ${focusRing}`}>مسح البحث</button>}
+            {query && <button type="button" onClick={clear} className={`min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] ${focusRing}`}>مسح البحث</button>}
           </div>
-          <p id={`${id}-hint`} className="mt-2 text-xs leading-6 text-[var(--text-muted)]">اكتب اسم الدرس، أو رقمه مثل «درس ٣١»، أو اسم ملف المخرج أو البرومبت المرتبط. <kbd dir="ltr">Enter</kbd> ينقلك لأول بطاقة مطابقة بدون فتحها.</p>
+          <p id={`${id}-hint`} className="mt-2 text-xs leading-6 text-[var(--text-muted)]">اكتب اسم الدرس، أو رقمه مثل «درس ٣١»، أو اسم ملف المخرج أو المسودة أو البرومبت المرتبط. <kbd dir="ltr">Enter</kbd> ينقلك لأول بطاقة مطابقة بدون فتحها، أو لأول اقتراح إذا ما في نتائج. الاقتراح ما بيتطبّق لحد ما تختاره. <kbd dir="ltr">Escape</kbd> من الاقتراح بيرجعك للبحث بدون مسح النص، ومن الخانة بيمسحه.</p>
           <p role="status" className="text-xs leading-6 text-[var(--text-muted)]">
-            {hits.size === 0 ? 'ما لقينا درس مطابق. جرّب رقم الدرس أو امسح البحث.' : `المعروض: ${hits.size} من ${entries.length} درسًا`}
+            {hits.size === 0 ? 'ما لقينا درس مطابق.' : `المعروض: ${hits.size} من ${entries.length} درسًا`}
           </p>
+          {hits.size === 0 && suggestions.length > 0 && <section aria-labelledby={`${id}-examples`} className="mt-3" onKeyDown={event => {
+            if (event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+            // A held Enter that moved focus here is not consent to use the suggestion.
+            if (event.key === 'Enter' && event.repeat) event.preventDefault();
+            if (event.key === 'Escape') {
+              event.preventDefault();
+              event.stopPropagation();
+              if (event.repeat) return;
+              input.current?.focus({ preventScroll: true });
+              input.current?.scrollIntoView({ behavior: 'instant', block: 'center' });
+            }
+          }}>
+            <h3 id={`${id}-examples`} className="text-sm font-bold">جرّب البحث برقم أو ملف أو اسم برومبت</h3>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {suggestions.map((value, position) => <button key={value} ref={position === 0 ? firstSuggestion : undefined} type="button" dir="auto" onClick={() => replaceQuery(value)}
+                className={`min-h-[44px] max-w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-start text-sm font-bold text-[var(--primary)] [overflow-wrap:anywhere] ${focusRing}`}>
+                {value}
+              </button>)}
+            </div>
+          </section>}
         </div>
       )}
-      {entries.map(({ slug, content }) => <div key={slug} data-cheatsheet-result hidden={!hits.has(slug)}>{content}</div>)}
+      {!interactive && <p className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-7 text-[var(--text-muted)]">
+        إذا البحث مش متاح، كل الدروس موجودة بالقائمة أدناه. افتح عنوان الدرس لتشوف ملف المخرج والبرومبت المرتبط إذا وُجد.
+      </p>}
+      {entries.map(({ slug, content }) => <div key={slug} data-cheatsheet-result hidden={!hits.has(slug)}
+        onKeyDownCapture={interactive ? event => {
+          if (event.key !== 'Enter' || !event.repeat || event.nativeEvent.isComposing ||
+              event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+          // A held Enter can move from the finder to the native disclosure.
+          // Only a fresh press should open or close that result.
+          if (event.target instanceof HTMLElement && event.target.closest('summary')) event.preventDefault();
+        } : undefined}>{content}</div>)}
     </div>
   );
 }

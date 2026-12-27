@@ -32,7 +32,7 @@ test.describe('Sequential Project Path - Topic 02: Discovery, PRD, and SRS', () 
     await expect(page.locator('h1')).toContainText('اختيار فكرة المشروع وتحديد MVP');
 
     // Next link should lead to Topic 02 (discovery-grill-me)
-    const nextTo02 = page.getByRole('link', { name: /الموضوع التالي/ });
+    const nextTo02 = page.getByRole('navigation', { name: 'التنقل بين المواضيع', exact: true }).getByRole('link', { name: /^الموضوع التالي رقم/ });
     await expect(nextTo02).toBeVisible();
     await expect(nextTo02).toHaveAttribute('href', '/learn/discovery-grill-me');
     await nextTo02.click();
@@ -48,11 +48,11 @@ test.describe('Sequential Project Path - Topic 02: Discovery, PRD, and SRS', () 
     await expect(page.locator('article').first()).toContainText('لا يشترط تثبيت أي أدوات برمجية للواجهة أو مهارات Skills أو خوادم MCP');
 
     // Prev link points to Topic 01, Next link points to Topic 03
-    const prevTo01 = page.getByRole('link', { name: /الموضوع السابق/ });
+    const prevTo01 = page.getByRole('navigation', { name: 'التنقل بين المواضيع', exact: true }).getByRole('link', { name: /^الموضوع السابق رقم/ });
     await expect(prevTo01).toBeVisible();
     await expect(prevTo01).toHaveAttribute('href', '/learn/project-idea-mvp');
 
-    const nextTo03 = page.getByRole('link', { name: /الموضوع التالي/ });
+    const nextTo03 = page.getByRole('navigation', { name: 'التنقل بين المواضيع', exact: true }).getByRole('link', { name: /^الموضوع التالي رقم/ });
     await expect(nextTo03).toBeVisible();
     await expect(nextTo03).toHaveAttribute('href', '/learn/prd-specification');
     await nextTo03.click();
@@ -69,11 +69,11 @@ test.describe('Sequential Project Path - Topic 02: Discovery, PRD, and SRS', () 
     await expect(page.locator('table')).toContainText('Recommended Development Phases');
 
     // Prev link points to Topic 02, Next link points to Topic 04
-    const prevTo02 = page.getByRole('link', { name: /الموضوع السابق/ });
+    const prevTo02 = page.getByRole('navigation', { name: 'التنقل بين المواضيع', exact: true }).getByRole('link', { name: /^الموضوع السابق رقم/ });
     await expect(prevTo02).toBeVisible();
     await expect(prevTo02).toHaveAttribute('href', '/learn/discovery-grill-me');
 
-    const nextTo04 = page.getByRole('link', { name: /الموضوع التالي/ });
+    const nextTo04 = page.getByRole('navigation', { name: 'التنقل بين المواضيع', exact: true }).getByRole('link', { name: /^الموضوع التالي رقم/ });
     await expect(nextTo04).toBeVisible();
     await expect(nextTo04).toHaveAttribute('href', '/learn/srs');
     await nextTo04.click();
@@ -90,7 +90,7 @@ test.describe('Sequential Project Path - Topic 02: Discovery, PRD, and SRS', () 
     await expect(page.locator('article').first()).toContainText('Then');
 
     // Prev link points back to Topic 03
-    const prevTo03 = page.getByRole('link', { name: /الموضوع السابق/ });
+    const prevTo03 = page.getByRole('navigation', { name: 'التنقل بين المواضيع', exact: true }).getByRole('link', { name: /^الموضوع السابق رقم/ });
     await expect(prevTo03).toBeVisible();
     await expect(prevTo03).toHaveAttribute('href', '/learn/prd-specification');
   });

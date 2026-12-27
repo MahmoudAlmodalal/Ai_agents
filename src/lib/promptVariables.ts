@@ -33,6 +33,17 @@ export const DEFAULT_PROJECT_PROFILE: LearnerProjectProfile = {
   mvpScope: 'تصفح قائمة المعدات المتوفرة، تقديم طلب استعارة، موافقة المشرف، وسجل تتبع مواعيد الإرجاع النشطة.',
 };
 
+// Blank fields use the same examples shown on first load and reset.
+const LOCAL_PROMPT_EXAMPLES = {
+  focusTopic: 'قواعد حجز الأجهزة ومنع التعارض الزمني، وصلاحيات اعتماد مشرف المعمل.',
+  representativeScreen: 'لوحة التحكم الرئيسية (Dashboard) لعرض الأجهزة المتاحة وحالة الاستعارات الحالية.',
+  visualDirection: 'تصميم داكن ناعم (Dark mode slate/emerald)، بطاقات واضحة، وأزرار توجيهية خضراء مع دعم كامل للعربية RTL.',
+  primaryActions: 'بطاقات المعدات، زر «طلب استعارة»، شريط بحث وفلاتر المعامل، وتنبيهات مواعيد التسليم.',
+  firstTask: 'بناء Root Layout وشريط التنقل المتجاوب (Navbar) وعناصر التصميم المشتركة مع دعم RTL وبيانات تجريبية (Mock).',
+  techStack: 'Next.js 15 App Router، React 19، Tailwind CSS v4، TypeScript (Frontend فقط مع Mock Data دون Backend).',
+  verificationCommand: 'npm run lint (tsc --noEmit) ثم npm run build',
+} as const;
+
 export const PILOT_PROMPT_SCHEMAS: Record<string, PromptVariableSchema> = {
   'prompt-01-grill-me-product-discovery': {
     slug: 'prompt-01-grill-me-product-discovery',
@@ -77,7 +88,7 @@ export const PILOT_PROMPT_SCHEMAS: Record<string, PromptVariableSchema> = {
         label: 'نقطة التركيز في المقابلة',
         question: 'ما هو الجانب الأكثر غموضًا الذي تريد أن يركز عليه المساعد أولاً؟',
         placeholder: 'مثال: شروط الاستعارة، منع الحجز المزدوج، سياسة التأخير',
-        defaultValue: 'قواعد حجز الأجهزة ومنع التعارض الزمني، وصلاحيات اعتماد مشرف المعمل.',
+        defaultValue: LOCAL_PROMPT_EXAMPLES.focusTopic,
         isGlobal: false,
       },
     ],
@@ -86,7 +97,7 @@ export const PILOT_PROMPT_SCHEMAS: Record<string, PromptVariableSchema> = {
       const summary = values.projectSummary?.trim() || DEFAULT_PROJECT_PROFILE.projectSummary;
       const audience = values.targetAudience?.trim() || DEFAULT_PROJECT_PROFILE.targetAudience;
       const mvp = values.mvpScope?.trim() || DEFAULT_PROJECT_PROFILE.mvpScope;
-      const focus = values.focusTopic?.trim() || 'قواعد حجز الأجهزة وصلاحيات الاعتماد.';
+      const focus = values.focusTopic?.trim() || LOCAL_PROMPT_EXAMPLES.focusTopic;
 
       const contextHeader = [
         `Act as a Senior Product Manager and Business Analyst.`,
@@ -102,7 +113,8 @@ export const PILOT_PROMPT_SCHEMAS: Record<string, PromptVariableSchema> = {
 
       return baseBody.replace(
         /Act as a Senior Product Manager and Business Analyst\.\s*I want to discover the requirements for my web application\./,
-        contextHeader,
+        // A replacement callback keeps learner text literal (e.g. $& and $$).
+        () => contextHeader,
       );
     },
   },
@@ -132,7 +144,7 @@ export const PILOT_PROMPT_SCHEMAS: Record<string, PromptVariableSchema> = {
         label: 'الشاشة الممثلة الأولى',
         question: 'ما هي الشاشة الرئيسية الأولى التي تريد بناءها وتثبيت نظام التصميم من خلالها؟',
         placeholder: 'مثال: لوحة التحكم الرئيسية Dashboard',
-        defaultValue: 'لوحة التحكم الرئيسية (Dashboard) لعرض الأجهزة المتاحة وحالة الاستعارات الحالية.',
+        defaultValue: LOCAL_PROMPT_EXAMPLES.representativeScreen,
         isGlobal: false,
       },
       {
@@ -140,7 +152,7 @@ export const PILOT_PROMPT_SCHEMAS: Record<string, PromptVariableSchema> = {
         label: 'الهوية البصرية وطابع الألوان',
         question: 'ما هي الألوان والطابع العام للواجهة؟',
         placeholder: 'مثال: طابع حديث وأنيق مع درجات الزمردي والرمادي الداكن ودعم RTL',
-        defaultValue: 'تصميم داكن ناعم (Dark mode slate/emerald)، بطاقات واضحة، وأزرار توجيهية خضراء مع دعم كامل للعربية RTL.',
+        defaultValue: LOCAL_PROMPT_EXAMPLES.visualDirection,
         isGlobal: false,
       },
       {
@@ -148,16 +160,16 @@ export const PILOT_PROMPT_SCHEMAS: Record<string, PromptVariableSchema> = {
         label: 'الإجراءات والتفاعلات الأساسية',
         question: 'ما هي الأزرار والتفاعلات التي يجب أن تظهر في الشاشة الأولى؟',
         placeholder: 'مثال: تصفح المعدات، طلب استعارة، فلترة الأقسام',
-        defaultValue: 'بطاقات المعدات، زر «طلب استعارة»، شريط بحث وفلاتر المعامل، وتنبيهات مواعيد التسليم.',
+        defaultValue: LOCAL_PROMPT_EXAMPLES.primaryActions,
         isGlobal: false,
       },
     ],
     interpolate: (baseBody, values) => {
       const name = values.projectName?.trim() || DEFAULT_PROJECT_PROFILE.projectName;
       const audience = values.targetAudience?.trim() || DEFAULT_PROJECT_PROFILE.targetAudience;
-      const screen = values.representativeScreen?.trim() || 'لوحة التحكم الرئيسية (Dashboard)';
-      const visual = values.visualDirection?.trim() || 'طابع داكن حديث متناسق مع دعم RTL';
-      const actions = values.primaryActions?.trim() || 'تصفح المعدات وطلب الاستعارة والفلترة';
+      const screen = values.representativeScreen?.trim() || LOCAL_PROMPT_EXAMPLES.representativeScreen;
+      const visual = values.visualDirection?.trim() || LOCAL_PROMPT_EXAMPLES.visualDirection;
+      const actions = values.primaryActions?.trim() || LOCAL_PROMPT_EXAMPLES.primaryActions;
 
       const contextBlock = [
         `Act as a Google Stitch Prompt Engineer.`,
@@ -174,7 +186,8 @@ export const PILOT_PROMPT_SCHEMAS: Record<string, PromptVariableSchema> = {
 
       return baseBody.replace(
         /Act as a Google Stitch Prompt Engineer\.\s*Read PRD, UX_BLUEPRINT\.md, SCREEN_INVENTORY\.md and approved branding\./,
-        contextBlock,
+        // A replacement callback keeps learner text literal (e.g. $& and $$).
+        () => contextBlock,
       );
     },
   },
@@ -205,7 +218,7 @@ export const PILOT_PROMPT_SCHEMAS: Record<string, PromptVariableSchema> = {
         label: 'المهمة الأولى الجاهزة للتنفيذ',
         question: 'ما هي المهمة الصغيرة المحددة التي تريد من الوكيل البدء بها فور اعتماد الخطة؟',
         placeholder: 'مثال: تجهيز Root Layout والـ Navbar وعناصر Design Tokens',
-        defaultValue: 'بناء Root Layout وشريط التنقل المتجاوب (Navbar) وعناصر التصميم المشتركة مع دعم RTL وبيانات تجريبية (Mock).',
+        defaultValue: LOCAL_PROMPT_EXAMPLES.firstTask,
         isGlobal: false,
       },
       {
@@ -213,7 +226,7 @@ export const PILOT_PROMPT_SCHEMAS: Record<string, PromptVariableSchema> = {
         label: 'حزمة التقنيات والقيود',
         question: 'ما هي حزمة الواجهة الأمامية المعتمدة؟',
         placeholder: 'مثال: Next.js 15 App Router، React 19، Tailwind CSS v4، TypeScript',
-        defaultValue: 'Next.js 15 App Router، React 19، Tailwind CSS v4، TypeScript (Frontend فقط مع Mock Data دون Backend).',
+        defaultValue: LOCAL_PROMPT_EXAMPLES.techStack,
         isGlobal: false,
       },
       {
@@ -221,16 +234,16 @@ export const PILOT_PROMPT_SCHEMAS: Record<string, PromptVariableSchema> = {
         label: 'أمر الفحص والتحقق الإلزامي',
         question: 'ما هي أوامر الفحص التي يجب تشغيلها للتأكد من خلو الكود من الأخطاء؟',
         placeholder: 'مثال: npm run lint و npm run build',
-        defaultValue: 'npm run lint (tsc --noEmit) ثم npm run build',
+        defaultValue: LOCAL_PROMPT_EXAMPLES.verificationCommand,
         isGlobal: false,
       },
     ],
     interpolate: (baseBody, values) => {
       const name = values.projectName?.trim() || DEFAULT_PROJECT_PROFILE.projectName;
       const scope = values.mvpScope?.trim() || DEFAULT_PROJECT_PROFILE.mvpScope;
-      const task = values.firstTask?.trim() || 'بناء Root Layout وشريط التنقل المشترك';
-      const stack = values.techStack?.trim() || 'Next.js App Router و Tailwind CSS (Frontend Only)';
-      const verify = values.verificationCommand?.trim() || 'npm run lint و npm run build';
+      const task = values.firstTask?.trim() || LOCAL_PROMPT_EXAMPLES.firstTask;
+      const stack = values.techStack?.trim() || LOCAL_PROMPT_EXAMPLES.techStack;
+      const verify = values.verificationCommand?.trim() || LOCAL_PROMPT_EXAMPLES.verificationCommand;
 
       const customContextSection = [
         `أنت Principal Frontend Architect وقائد تنفيذ Next.js. تعمل داخل مستودع مشروع "${name}".`,
@@ -246,7 +259,8 @@ export const PILOT_PROMPT_SCHEMAS: Record<string, PromptVariableSchema> = {
 
       return baseBody.replace(
         /أنت Principal Frontend Architect وقائد تنفيذ Next\.js\. تعمل داخل مستودع موجود، وهدفك تحويل متطلبات المنتج والتصميم المعتمد إلى واجهة مستخدم قابلة للتنفيذ على مراحل صغيرة يمكن مراجعتها وقياسها\./,
-        customContextSection,
+        // A replacement callback keeps learner text literal (e.g. $& and $$).
+        () => customContextSection,
       );
     },
   },
@@ -312,109 +326,136 @@ export function hasDedicatedVariableSchema(slug: string): boolean {
 
 type StorageLike = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
+type VariableReadStatus = 'available' | 'missing' | 'invalid' | 'read-error';
+export type PromptVariableReadStatus = { shared: VariableReadStatus; local: VariableReadStatus | 'not-applicable' };
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+
 export function announcePromptVariablesChange() {
   if (typeof window === 'undefined') return;
   window.dispatchEvent(new CustomEvent(PROMPT_VARIABLES_CHANGE_EVENT));
 }
 
 export function createPromptVariablesStore(getStorage: () => StorageLike) {
+  function readNamespace(key: string): { data: Record<string, unknown>; status: VariableReadStatus } {
+    let raw: string | null;
+    try {
+      raw = getStorage().getItem(key);
+    } catch {
+      return { data: {}, status: 'read-error' };
+    }
+    if (raw === null) return { data: {}, status: 'missing' };
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      return isRecord(parsed) ? { data: parsed, status: 'available' } : { data: {}, status: 'invalid' };
+    } catch {
+      return { data: {}, status: 'invalid' };
+    }
+  }
+
+  function readFields(source: { data: Record<string, unknown>; status: VariableReadStatus }, fields: string[]) {
+    const values: Record<string, string> = {};
+    let status = source.status;
+    for (const key of fields) {
+      if (!Object.prototype.hasOwnProperty.call(source.data, key)) continue;
+      const value = source.data[key];
+      if (typeof value === 'string') values[key] = value;
+      else status = 'invalid';
+    }
+    return { values, status };
+  }
+
+  function readProfile() {
+    const { values, status } = readFields(readNamespace(LEARNER_PROFILE_STORAGE_KEY), Object.keys(DEFAULT_PROJECT_PROFILE));
+    // Empty strings are intentional edits. Missing and unreadable are different
+    // states, even when both use example values in the preview.
+    return { values: { ...DEFAULT_PROJECT_PROFILE, ...values }, status };
+  }
+
   function getProfile(): LearnerProjectProfile {
+    return readProfile().values;
+  }
+
+  function saveProfile(patch: Partial<LearnerProjectProfile>): boolean {
     try {
-      const raw = getStorage().getItem(LEARNER_PROFILE_STORAGE_KEY);
-      if (!raw) return { ...DEFAULT_PROJECT_PROFILE };
-      const parsed = JSON.parse(raw);
-      if (typeof parsed !== 'object' || !parsed) return { ...DEFAULT_PROJECT_PROFILE };
-      return {
-        projectName: typeof parsed.projectName === 'string' && parsed.projectName ? parsed.projectName : DEFAULT_PROJECT_PROFILE.projectName,
-        projectSummary: typeof parsed.projectSummary === 'string' && parsed.projectSummary ? parsed.projectSummary : DEFAULT_PROJECT_PROFILE.projectSummary,
-        targetAudience: typeof parsed.targetAudience === 'string' && parsed.targetAudience ? parsed.targetAudience : DEFAULT_PROJECT_PROFILE.targetAudience,
-        mvpScope: typeof parsed.mvpScope === 'string' && parsed.mvpScope ? parsed.mvpScope : DEFAULT_PROJECT_PROFILE.mvpScope,
-      };
+      const storage = getStorage();
+      const raw = storage.getItem(LEARNER_PROFILE_STORAGE_KEY);
+      const existing = raw === null ? {} : JSON.parse(raw);
+      if (!existing || typeof existing !== 'object' || Array.isArray(existing)) return false;
+      storage.setItem(LEARNER_PROFILE_STORAGE_KEY, JSON.stringify({ ...existing, ...patch }));
+      return true;
     } catch {
-      return { ...DEFAULT_PROJECT_PROFILE };
+      return false;
     }
   }
 
-  function saveProfile(patch: Partial<LearnerProjectProfile>): LearnerProjectProfile {
-    const current = getProfile();
-    const updated = { ...current, ...patch };
-    try {
-      getStorage().setItem(LEARNER_PROFILE_STORAGE_KEY, JSON.stringify(updated));
-    } catch {
-      // Storage unavailable or write blocked
-    }
-    return updated;
+  function readPromptOverrides(slug: string, fields: string[]) {
+    const source = readNamespace(PROMPT_VARIABLES_STORAGE_KEY);
+    if (source.status !== 'available') return { values: {}, status: source.status };
+    if (!Object.prototype.hasOwnProperty.call(source.data, slug)) return { values: {}, status: 'missing' as const };
+    const entry = source.data[slug];
+    if (!isRecord(entry)) return { values: {}, status: 'invalid' as const };
+    return readFields({ data: entry, status: 'available' }, fields);
   }
 
-  function getPromptOverrides(slug: string): Record<string, string> {
-    try {
-      const raw = getStorage().getItem(PROMPT_VARIABLES_STORAGE_KEY);
-      if (!raw) return {};
-      const parsed = JSON.parse(raw);
-      if (typeof parsed !== 'object' || !parsed || !parsed[slug]) return {};
-      return parsed[slug];
-    } catch {
-      return {};
-    }
-  }
-
-  function savePromptOverride(slug: string, key: string, value: string): void {
+  function savePromptOverride(slug: string, key: string, value: string): boolean {
     try {
       const storage = getStorage();
       const raw = storage.getItem(PROMPT_VARIABLES_STORAGE_KEY);
-      const allOverrides = raw ? JSON.parse(raw) : {};
-      const promptOverrides = allOverrides[slug] || {};
-      promptOverrides[key] = value;
-      allOverrides[slug] = promptOverrides;
+      const allOverrides = raw === null ? {} : JSON.parse(raw);
+      if (!allOverrides || typeof allOverrides !== 'object' || Array.isArray(allOverrides)) return false;
+      const entry = allOverrides[slug] ?? {};
+      if (typeof entry !== 'object' || Array.isArray(entry)) return false;
+      allOverrides[slug] = { ...entry, [key]: value };
       storage.setItem(PROMPT_VARIABLES_STORAGE_KEY, JSON.stringify(allOverrides));
+      return true;
     } catch {
-      // Ignore write errors
+      return false;
     }
   }
 
-  function resetPromptOverrides(slug: string): void {
+  function resetPromptOverrides(slug: string): boolean {
     try {
       const storage = getStorage();
       const raw = storage.getItem(PROMPT_VARIABLES_STORAGE_KEY);
-      if (!raw) return;
+      if (raw === null) return true;
       const allOverrides = JSON.parse(raw);
+      if (!allOverrides || typeof allOverrides !== 'object' || Array.isArray(allOverrides)) return false;
       delete allOverrides[slug];
       storage.setItem(PROMPT_VARIABLES_STORAGE_KEY, JSON.stringify(allOverrides));
+      return true;
     } catch {
-      // Ignore errors
+      return false;
     }
   }
 
-  function getEffectiveVariables(slug: string, titleAr: string): { schema: PromptVariableSchema; values: Record<string, string> } {
+  function getEffectiveVariables(slug: string, titleAr: string): {
+    schema: PromptVariableSchema; values: Record<string, string>; readStatus: PromptVariableReadStatus;
+  } {
     const schema = getPromptVariableSchema(slug, titleAr);
-    const profile = getProfile();
-    const overrides = getPromptOverrides(slug);
-
-    const values: Record<string, string> = {};
-    schema.variables.forEach((variable) => {
-      if (variable.isGlobal) {
-        // Read from profile first, allow fallback to defaultValue
-        const profileValue = (profile as unknown as Record<string, string>)[variable.key];
-        values[variable.key] = profileValue ?? variable.defaultValue;
-      } else {
-        values[variable.key] = overrides[variable.key] ?? variable.defaultValue;
-      }
-    });
-
-    return { schema, values };
+    const profile = readProfile();
+    const localFields = schema.variables.filter(variable => !variable.isGlobal).map(variable => variable.key);
+    const overrides = localFields.length ? readPromptOverrides(slug, localFields) : { values: {}, status: 'not-applicable' as const };
+    const localValues = overrides.values as Record<string, string>;
+    const sharedValues = profile.values as unknown as Record<string, string>;
+    const values = Object.fromEntries(schema.variables.map(variable => [
+      variable.key,
+      (variable.isGlobal ? sharedValues[variable.key] : localValues[variable.key]) ?? variable.defaultValue,
+    ]));
+    return { schema, values, readStatus: { shared: profile.status, local: overrides.status } };
   }
 
-  function setVariable(slug: string, titleAr: string, key: string, value: string): void {
+  function setVariable(slug: string, titleAr: string, key: string, value: string): boolean {
     const schema = getPromptVariableSchema(slug, titleAr);
     const target = schema.variables.find((v) => v.key === key);
-    if (!target) return;
+    if (!target) return false;
 
-    if (target.isGlobal) {
-      saveProfile({ [key]: value });
-    } else {
-      savePromptOverride(slug, key, value);
-    }
-    announcePromptVariablesChange();
+    const saved = target.isGlobal ? saveProfile({ [key]: value }) : savePromptOverride(slug, key, value);
+    if (saved) announcePromptVariablesChange();
+    return saved;
   }
 
   function buildPrompt(slug: string, titleAr: string, baseBody: string): string {

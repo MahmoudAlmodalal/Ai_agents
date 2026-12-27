@@ -21,6 +21,8 @@ test('delivering a stale success does not replace the narrower search', async ({
   await late.press('Enter');
   await expect(late).toBeFocused();
   await expect(late).toHaveAttribute('aria-disabled', 'true');
+  await expect(activity.locator('#search-practice-reply-2')).toContainText('ترتيب الوصول: 1');
+  await expect(activity.locator('#search-practice-reply-1')).toContainText('ترتيب الوصول: 2');
 
   const guarded = activity.getByRole('group', { name: 'مع فحص رقم الطلب' });
   const unguarded = activity.getByRole('group', { name: 'بدون فحص رقم الطلب' });
@@ -29,6 +31,12 @@ test('delivering a stale success does not replace the narrower search', async ({
   await expect(guarded.getByText('كامكودر للتصوير')).toHaveCount(0);
   await expect(unguarded).toContainText('نتائج «كام»');
   await expect(unguarded.getByText('كامكودر للتصوير')).toBeVisible();
+  await start.press('Enter');
+  const deliveredOld = late.locator('xpath=ancestor::li[1]');
+  const deliveredNew = activity.getByRole('button', { name: 'وصّل النجاح للطلب 2', exact: true }).locator('xpath=ancestor::li[1]');
+  await expect(deliveredOld).toContainText('عند وصوله: تجاهلته الواجهة');
+  await expect(deliveredNew).toContainText('هذا الطلب لم يعد نشطًا');
+  await expect(deliveredNew).toContainText('عند وصوله: حدّث النتائج');
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
 });
 
@@ -42,9 +50,15 @@ test('an old failure cannot hide newer loading; clearing prevents late repopulat
   const guarded = activity.getByRole('group', { name: 'مع فحص رقم الطلب' });
   const unguarded = activity.getByRole('group', { name: 'بدون فحص رقم الطلب' });
   await expect(guarded).toContainText('بانتظار رد «كاميرا»');
+  const old = activity.getByRole('button', { name: 'وصّل الخطأ للطلب 1', exact: true }).locator('xpath=ancestor::li[1]');
+  const active = activity.getByRole('button', { name: 'وصّل النجاح للطلب 2', exact: true }).locator('xpath=ancestor::li[1]');
+  await expect(old).toContainText('هذا الطلب لم يعد نشطًا');
+  await expect(active).toContainText('الطلب الحالي');
+  await expect(active).toContainText('بانتظار ردّ');
   await expect(unguarded).toContainText('تعذّر تحميل نتائج «كام»');
 
   await activity.getByRole('button', { name: 'امسح البحث' }).click();
+  await expect(active).toContainText('هذا الطلب لم يعد نشطًا');
   await activity.getByRole('button', { name: 'وصّل النجاح للطلب 2', exact: true }).click();
   await expect(guarded).toContainText('لا يوجد بحث نشط');
   await expect(unguarded).toContainText('نتائج «كاميرا»');
@@ -54,4 +68,184 @@ test('an old failure cannot hide newer loading; clearing prevents late repopulat
   await expect(reset).toBeFocused();
   await expect(activity.getByRole('status')).toContainText('لسّه ما أرسلت أي طلب');
   await expect(activity.getByRole('button', { name: 'وصّل النجاح للطلب 2', exact: true })).toHaveCount(0);
+});
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`written reply ordering works by keyboard before scripts and keeps its state (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 820 } });
+    try {
+      const page = await context.newPage();
+      let release = () => {};
+      const scripts = new Promise<void>(resolve => { release = resolve; });
+      if (javaScriptEnabled) await page.route('**/_next/static/**/*.js', async route => {
+        await scripts;
+        await route.continue();
+      });
+      const practice = page.getByRole('region', { name: title });
+      const cue = practice.getByText('اقرأ ترتيب الردود بدون تشغيل المحاكاة', { exact: true });
+      const details = cue.locator('..');
+      try {
+        await page.goto(route + '#react-search-practice', { waitUntil: 'commit' });
+        await expect(practice.getByText(/المثال المكتوب متاح الآن/)).toBeVisible();
+        await expect(practice.getByRole('button')).toHaveCount(0);
+        expect((await cue.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await cue.press('Enter');
+        await expect(details).toContainText('خليه بحالة التحميل');
+        await expect(details).toContainText('وصول خطأ لطلب قديم ما يعني إن البحث الحالي فشل');
+        await expect(cue).toBeFocused();
+        await expect(details.getByRole('listitem')).toHaveCount(4);
+        await expect(details.getByRole('listitem').nth(2)).toContainText('وصل الطلب ٢ أولًا');
+        await expect(details).toContainText('الواجهة تتجاهل ردّ ١');
+        await expect(details).toContainText('ما في طلب شبكة أو نتيجة محفوظة');
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      } finally {
+        release();
+      }
+      if (javaScriptEnabled) {
+        await expect(practice.getByRole('button', { name: 'ابدأ بحث «كام»', exact: true })).toBeEnabled();
+        await expect(details).toHaveAttribute('open', '');
+        await expect(cue).toBeFocused();
+        await expect(practice.getByRole('status')).toHaveText('لسّه ما أرسلت أي طلب.');
+      }
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+test('keyboard delivery records the different outcomes after the comparisons have moved on', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 820 });
+  await page.goto(route + '#react-search-practice');
+  const practice = page.getByRole('region', { name: title });
+  await practice.getByRole('button', { name: 'ابدأ بحث «كام»', exact: true }).press('Enter');
+  await practice.getByRole('button', { name: 'ابدأ بحث «كاميرا»', exact: true }).press('Enter');
+  const history = practice.getByRole('list', { name: 'ردود الطلبات' });
+  const error = history.getByRole('button', { name: 'وصّل الخطأ للطلب 1', exact: true });
+  const otherAction = history.getByRole('button', { name: 'وصّل النجاح للطلب 1', exact: true });
+  const success = history.getByRole('button', { name: 'وصّل النجاح للطلب 2', exact: true });
+  await expect(error).toHaveAccessibleDescription('بانتظار ردّ');
+  await error.press('Enter');
+  await expect(error).toBeFocused();
+  await expect(practice.getByRole('status')).toContainText('وصل ردّ خطأ للطلب 1');
+  await expect(otherAction).toBeDisabled();
+  await otherAction.press('Enter');
+  await expect(otherAction).toHaveAccessibleDescription('وصل ردّ خطأ · ترتيب الوصول: 1');
+  await success.press('Enter');
+  await expect(practice.getByRole('status')).toContainText('وصل ردّ نجاح للطلب 2');
+  await expect(success).toHaveAccessibleDescription('وصل ردّ نجاح · ترتيب الوصول: 2');
+  await practice.getByRole('button', { name: 'امسح البحث' }).press('Enter');
+  await expect(practice.getByRole('group', { name: 'مع فحص رقم الطلب' })).toContainText('لا يوجد بحث نشط');
+  await expect(history.getByRole('listitem').first()).toContainText('وصل ردّ خطأ');
+  await expect(history.getByRole('listitem').last()).toContainText('وصل ردّ نجاح');
+  await practice.getByRole('button', { name: 'ابدأ التجربة من جديد' }).press('Enter');
+  await expect(history).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('the project handoff opens a blank evidence worksheet by keyboard without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 820 } });
+  try {
+    const page = await context.newPage();
+    await page.goto(route + '#react-search-practice');
+    const practice = page.getByRole('region', { name: title });
+    await expect(practice.getByRole('heading', { name: 'انقل الفحص لمشروعك' })).toBeVisible();
+    await expect(practice.getByText(/سجّل فحص مشروعك «لم يُنفّذ»/)).toBeVisible();
+    const worksheet = practice.getByRole('link', { name: 'افتح ورقة توثيق الاختبار في المحاضرة ١٥' });
+    expect((await worksheet.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await worksheet.press('Enter');
+    await expect(page).toHaveURL('/learn/production/15#qa-evidence-worksheet');
+    const summary = page.locator('#qa-evidence-worksheet');
+    await expect(summary).toBeFocused();
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    const draft = summary.locator('..').locator('textarea');
+    await expect(draft).toBeVisible();
+    await expect(draft).not.toHaveValue(/كاميرا رقمية/);
+  } finally {
+    await context.close();
+  }
+});
+
+test('the shortcut focuses the current request without delivering a reply or changing the URL', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(route + '#react-search-practice');
+  const activity = page.getByRole('region', { name: title });
+  const jump = activity.getByRole('button', { name: 'انتقل للطلب الحالي', exact: true });
+  const startA = activity.getByRole('button', { name: 'ابدأ بحث «كام»', exact: true });
+  const startB = activity.getByRole('button', { name: 'ابدأ بحث «كاميرا»', exact: true });
+  await expect(startA).toBeEnabled();
+  await expect(jump).toHaveAttribute('aria-disabled', 'true');
+  await startA.press('Enter');
+  await startB.press('Enter');
+  await startA.press('Enter');
+  const current = activity.getByRole('listitem', { name: 'الطلب 3 · «كام»', exact: true });
+  expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await expect(jump).toHaveAccessibleDescription(/النص الحالي: «كام»/);
+  await jump.press('Enter');
+  await expect(current).toBeFocused();
+  await expect(current).toBeInViewport();
+  await expect(current).toContainText('بانتظار ردّ');
+  await expect(activity.getByRole('status')).toContainText('أُرسل الطلب 3');
+  await expect(page).toHaveURL(route + '#react-search-practice');
+  await page.keyboard.press('Tab');
+  await expect(current.getByRole('button', { name: 'وصّل النجاح للطلب 3' })).toBeFocused();
+
+  await activity.getByRole('button', { name: 'امسح البحث', exact: true }).press('Enter');
+  await expect(jump).toHaveAttribute('aria-disabled', 'true');
+  await expect(jump).toHaveAccessibleDescription(/ما في طلب حالي/);
+  await jump.press('Enter');
+  await expect(jump).toBeFocused();
+  await expect(current).toContainText('هذا الطلب لم يعد نشطًا');
+  await expect(current).toContainText('بانتظار ردّ');
+  await startB.press('Enter');
+  await jump.press('Enter');
+  await expect(activity.getByRole('listitem', { name: 'الطلب 5 · «كاميرا»', exact: true })).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('identical old and current search terms still have different request identities', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  const draft = '/learn/production/16#draft-case-stale';
+  await page.goto(draft);
+  const caseSummary = page.locator('#draft-case-stale');
+  await expect(caseSummary).toBeFocused();
+  await caseSummary.locator('..').getByRole('link', { name: 'جرّب رجوع عبارة البحث لمدخلها الأول' }).press('Enter');
+  await expect(page).toHaveURL(route + '#react-search-practice');
+  const activity = page.getByRole('region', { name: title });
+  await expect(activity.getByRole('heading', { name: title, exact: true })).toBeFocused();
+  const a = activity.getByRole('button', { name: 'ابدأ بحث «كام»', exact: true });
+  const b = activity.getByRole('button', { name: 'ابدأ بحث «كاميرا»', exact: true });
+  await expect(a).toBeEnabled();
+  await a.press('Enter');
+  await b.press('Enter');
+  await a.press('Enter');
+  await activity.getByRole('button', { name: 'وصّل النجاح للطلب 3' }).press('Enter');
+  await activity.getByRole('button', { name: 'وصّل الخطأ للطلب 1' }).press('Enter');
+  await expect(activity.getByRole('group', { name: 'مع فحص رقم الطلب' })).toContainText('نتائج «كام»');
+  await expect(activity.getByRole('group', { name: 'بدون فحص رقم الطلب' })).toContainText('تعذّر تحميل نتائج «كام»');
+  await expect(activity.getByRole('status')).toContainText('للطلب 1');
+  await expect(activity.getByRole('status')).toContainText('تجاهلته');
+  await activity.getByRole('link', { name: 'قارنها مع مثال مسودة الذكاء في المحاضرة ١٦' }).press('Enter');
+  await expect(page).toHaveURL(draft);
+  await expect(caseSummary).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('the matching-input examples and return links remain readable without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto(route + '#react-search-practice');
+    await expect(page.getByText(/النص في ١ و٣ نفسه، لكن الخطأ للطلب ١/)).toBeVisible();
+    await page.getByRole('link', { name: 'قارنها مع مثال مسودة الذكاء في المحاضرة ١٦' }).press('Enter');
+    const summary = page.locator('#draft-case-stale');
+    await expect(summary).toBeFocused();
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    await summary.locator('..').getByRole('link', { name: 'جرّب رجوع عبارة البحث لمدخلها الأول' }).press('Enter');
+    await expect(page).toHaveURL(route + '#react-search-practice');
+    await expect(page.getByRole('heading', { name: title, exact: true })).toBeFocused();
+    await expect(page.getByRole('button', { name: 'ابدأ بحث «كام»', exact: true })).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
 });

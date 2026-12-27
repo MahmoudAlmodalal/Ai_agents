@@ -60,10 +60,10 @@ test.describe('Sequential Project Path - Ticket 08: Google Stitch, Design System
 
     // Practical steps and checklist
     await expect(page.locator('text=خطوات التطبيق على مشروعك')).toBeVisible();
-    await expect(page.locator('text=قائمة تحقق التطبيق')).toBeVisible();
+    await expect(page.getByText('قائمة تحقق التطبيق', { exact: true })).toBeVisible();
 
     // Next navigation leads to Topic 22 (design-system-rules)
-    const nextLink = page.getByRole('link', { name: /الموضوع التالي/ });
+    const nextLink = page.locator('#reader-next-neighbor');
     await expect(nextLink).toBeVisible();
     await expect(nextLink).toHaveAttribute('href', '/learn/design-system-rules');
   });
@@ -115,9 +115,9 @@ test.describe('Sequential Project Path - Ticket 08: Google Stitch, Design System
     await expect(content).toContainText('منع كتابة أو توليد الكود في هذه المرحلة');
 
     // Navigation links (Prev -> 21, Next -> 23)
-    const prevLink = page.getByRole('link', { name: /الموضوع السابق/ });
+    const prevLink = page.locator('#reader-neighbors').getByRole('link', { name: /الموضوع السابق/ });
     await expect(prevLink).toHaveAttribute('href', '/learn/stitch-reference-screen');
-    const nextLink = page.getByRole('link', { name: /الموضوع التالي/ });
+    const nextLink = page.locator('#reader-next-neighbor');
     await expect(nextLink).toHaveAttribute('href', '/learn/interactive-prototype');
   });
 
@@ -136,7 +136,8 @@ test.describe('Sequential Project Path - Ticket 08: Google Stitch, Design System
     await expect(content).not.toHaveText('زر تجربة وهمي يعمل كرابط');
 
     // Journey verification matrix (Happy path, borrow limit, out of stock, empty search, role permission)
-    await expect(content).toContainText('مسار النجاح الكامل (Happy Path)');
+    await expect(content).toContainText('إرسال الطلب للمراجعة');
+    await expect(content).toContainText('الموافقة وانتظار الاستلام');
     await expect(content).toContainText('حظر تجاوز الحد الأقصى (Limit Exceeded)');
     await expect(content).toContainText('المعدة غير متوفرة (Out of Stock)');
     await expect(content).toContainText('الحالة الفارغة للبحث (Empty Search)');
@@ -162,12 +163,13 @@ test.describe('Sequential Project Path - Ticket 08: Google Stitch, Design System
     await expect(content).toContainText('docs/PROTOTYPE_JOURNEYS_AUDIT.md');
 
     // Prev navigation leads to Topic 22
-    const prevLink = page.getByRole('link', { name: /الموضوع السابق/ });
+    const prevLink = page.locator('#reader-neighbors').getByRole('link', { name: /الموضوع السابق/ });
     await expect(prevLink).toHaveAttribute('href', '/learn/design-system-rules');
   });
 
   test('Homepage displays topics 21, 22, 23 with working detail modal and keyboard escape', async ({ page }) => {
     await page.goto('/');
+    await page.getByRole('button', { name: /عرض باقي المواضيع/ }).click();
 
     const cards = page.locator('article.topic-card');
     const topic21Card = cards.filter({ hasText: 'تصميم الشاشة المرجعية في Google Stitch' });
@@ -391,6 +393,7 @@ test.describe('Sequential Project Path - Ticket 08: Google Stitch, Design System
 
     // Modal quick previews on homepage
     await page.goto('/');
+    await page.getByRole('button', { name: /عرض باقي المواضيع/ }).click();
     const cards = page.locator('article.topic-card');
 
     const topicsToTest = [
@@ -412,4 +415,40 @@ test.describe('Sequential Project Path - Ticket 08: Google Stitch, Design System
       await expect(modal).toBeHidden();
     }
   });
+});
+
+test('prototype handover states link to the matching BorrowHub rule exercise', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/learn/interactive-prototype');
+  const table = page.locator('table').filter({ has: page.getByRole('columnheader', { name: 'القاعدة المرتبطة في PRD' }) });
+  await expect(table.getByRole('row').filter({ hasText: 'إرسال الطلب للمراجعة' })).toContainText('الإرسال ليس موافقة ولا تسليمًا');
+  await expect(table.getByRole('row').filter({ hasText: 'الموافقة وانتظار الاستلام' })).toContainText('٤٨ ساعة من تاريخ بداية الطلب حسب التعريف الموثق. لا تعتبر الإرسال أو الموافقة نقطة البداية من دون توثيق');
+  await expect(table.getByRole('row').filter({ hasText: 'تأكيد التسليم الفعلي' })).toContainText('القاعدة ٧');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  const link = page.getByRole('link', { name: 'افتح تمرين فصل الموافقة عن التسليم' });
+  await link.press('Enter');
+  await expect(page).toHaveURL('/borrowhub#borrowhub-case-confirmed-handover');
+  await expect(page.getByRole('heading', { name: 'طلب موافَق عليه ولسه ما تسلّم' })).toBeVisible();
+});
+
+test('prototype pickup clock leads to the exact unresolved expiry case without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/interactive-prototype#topic-23-prototype');
+    const row = page.getByRole('row').filter({ hasText: 'الموافقة وانتظار الاستلام' });
+    await expect(row).toContainText('لا تعتبر الإرسال أو الموافقة نقطة البداية من دون توثيق');
+    const link = page.getByRole('link', { name: 'افتح تمرين تحديد بداية مهلة الاستلام' });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    await expect(page).toHaveURL('/borrowhub#borrowhub-case-pickup-start-unknown');
+    const card = page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'مهلة الاستلام وبدايتها مش واضحة', exact: true }) });
+    await card.getByText('اقرأ الحل واختبار القبول', { exact: true }).press('Enter');
+    await expect(card.getByRole('definition').filter({ hasText: 'النتيجة المتوقعة لانتهاء المهلة غير محسومة' })).toBeVisible();
+    await card.getByText('افتح مسودة اختبار القبول', { exact: true }).press('Enter');
+    await expect(card.getByRole('textbox', { name: 'نص مسودة اختبار القبول' })).toHaveValue(/الحالة: لم يُنفّذ/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
 });

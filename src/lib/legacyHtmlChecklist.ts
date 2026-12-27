@@ -87,8 +87,41 @@ export function createLegacyHtmlChecklistStore(getStorage: () => Pick<Storage, '
     }
   }
 
+  // A personal archive reads current legacy values and includes pending
+  // session choices as unconfirmed, without retrying any checkbox writes.
+  function listForExport(): LegacyHtmlChecklistRecordSnapshot[] {
+    const snapshots: LegacyHtmlChecklistRecordSnapshot[] = [];
+    for (const entry of entries.values()) {
+      let raw: string | null = null;
+      let storageStatus: ChecklistStorageStatus = 'available';
+      try {
+        const storage = getStorage();
+        raw = storage.getItem(entry.identity.key);
+        if (raw === null && entry.identity.legacyKey) raw = storage.getItem(entry.identity.legacyKey);
+      } catch {
+        storageStatus = 'read-error';
+      }
+      if (storageStatus === 'available' && raw !== null && raw !== 'true' && raw !== 'false') storageStatus = 'invalid';
+      const sessionOnly = entry.pending !== null;
+      const readable = storageStatus === 'available';
+      if (!sessionOnly && !(readable ? raw !== null : entry.hasStoredValue)) continue;
+      const checked = sessionOnly ? entry.pending! : readable ? raw === 'true' : entry.snapshot.checked;
+      if (readable && sessionOnly) storageStatus = 'write-error';
+      snapshots.push({
+        key: entry.identity.key,
+        topicSlug: entry.identity.topicSlug,
+        item: entry.identity.item,
+        checked,
+        storageStatus,
+        sessionOnly,
+      });
+    }
+    return snapshots;
+  }
+
   return {
     getSnapshot(identity: Identity) { return getEntry(identity).snapshot; },
+    listForExport,
     subscribe(identity: Identity, listener: () => void) {
       const entry = getEntry(identity);
       entry.listeners.add(listener);
@@ -122,6 +155,7 @@ const store = createLegacyHtmlChecklistStore(() => window.localStorage);
 
 /** Includes checked or unchecked HTML choices still pending after a blocked write. */
 export const listLegacyHtmlChecklistSnapshots = store.listSnapshots;
+export const listLegacyHtmlChecklistsForExport = store.listForExport;
 
 /** Retain authored HTML interactions in both readers, independently of React's checklist. */
 export function attachLegacyHtmlChecklist(container: HTMLElement, topic: { id: string; slug: string }) {

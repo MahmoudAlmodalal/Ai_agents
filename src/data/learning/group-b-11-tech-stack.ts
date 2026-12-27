@@ -57,6 +57,8 @@ export const TOPIC_DRAFTS_GROUP_B_11: Record<string, TopicDraft> = {
     sections: [
       { id: 'inputs', heading: 'ابدأ من البيانات المعتمدة', body: 'المدخل ERD وجرد الشاشات، لا تخمين من واجهة منفردة. حوّل الحقول والعلاقات إلى أنواع مشتركة؛ استخدم union لقيم الحالة، وحقلًا اختيارياً فقط عندما تسمح القاعدة بغيابه. TypeScript يفحص الشيفرة وقت التطوير ولا يتحقق وحده من JSON وقت التشغيل.' },
       { id: 'example', heading: 'مثال توضيحي: حالة طلب', body: "الاتحاد draft وsubmitted وaccepted وcancelled مثال تعليمي بأربع حالات فقط، وليس LoanStatus المعتمد ذي الحالات الخمس في BorrowHub. استبدل الحالات بما يحدده ERD لمشروعك. لا تجعل الحقل اختيارياً لإخفاء قيمة ناقصة. يفحص TypeScript الشيفرة المعلّمة وقت التطوير؛ أما JSON الوارد فيحتاج تحققاً وقت التشغيل عند حد النظام." },
+      { id: 'optional-patch-contract', heading: 'غياب الحقل يختلف عن null', body: 'في عقد تعديل الملاحظة التدريبي، note?: string | null يعبّر عن ثلاثة معانٍ متفق عليها: غياب الحقل يبقي النص، null صريحة تمسحه، ونص غير فارغ يستبدله. مع strict وexactOptionalPropertyTypes لا يسمح بإسناد undefined صراحةً إلى هذا الحقل؛ JSON.stringify لقيمة كائن فيها undefined يحذف الحقل. فحص TypeScript الساكن وفحص JSON وقت التشغيل مستقلان؛ لا تستنتج التعديل الفعلي من المعاينة.' },
+      { id: 'status-display-coverage', heading: 'غطّ كل حالة معلنة ولا تخترع حالة عند القراءة', body: 'في عقد توضيحي، satisfies Record<Status, string> يفحص خريطة نصوص ثابتة وقت الترجمة. إضافة حالة للعقد دون خريطة تكشف نقص التغطية؛ ثم نعيد الفحص بعد تعديل متعمد. JSON من نسخة أخرى يبقى unknown إذا لم يطابق مفتاحًا فعليًا. اختبار المفتاح الموروث يميز فحص التشغيل من فحص المترجم. لا يثبت انتقالات الحالة أو صلاحيات المنتج. التوافق البنيوي لا يحذف الخصائص الفعلية: متغير بنوع أضيق قد يحتفظ بحقول إضافية في JSON، وsatisfies لا يصفّيها. أنشئ جسمًا بالحقول المحددة وافحص ناتجه وقت التشغيل؛ لا يدّعي المثال حماية بيانات وصلت إلى المتصفح بالفعل. في مختبر معرّف TypeScript المفقود، Record بمفتاح string لا يخلق سجلًا لكل مفتاح؛ افصل فحص noUncheckedIndexedAccess عن سلوك Map.get وميّز الغياب عن كمية صفر.' },
       { id: 'exercise', heading: 'مهمة وبرومبت ومخرج', body: 'برومبت: «اشتق الأنواع من ERD والعينة؛ اعرض كل افتراض كسؤال، واكتب اختباراً يرفض حالة غير مدرجة، ولا تستخدم any». سلّم العقود وفحص البيانات إلى بناء المكونات في الموضوع 31.' },
     ],
     practicalSteps: [
@@ -87,7 +89,8 @@ export const TOPIC_DRAFTS_GROUP_B_11: Record<string, TopicDraft> = {
     ],
     sections: [
       { id: 'inputs', heading: 'من العقود إلى مكونات', body: 'ابدأ بمخرجي الموضوع 30 types-file وtype-evidence، وجرد الشاشات وبيانات تجريبية. المكون الذي يعرض props فقط أسهل للفحص؛ الحدث يصعد كـ callback. لا تعدل prop ولا تحفظ نسختين متعارضتين من الحالة.' },
-      { id: 'example', heading: 'مثال محلول: بحث قائمة', body: 'احتفظ query في CatalogPage، ومرر items وonSelect إلى CatalogList. اشتق النتائج من items وquery. اعرض loading وsuccess وempty وerror، وعلّم مصدر البيانات إن كان fixture محلياً.' },
+      { id: 'example', heading: 'مثال محلول: بحث قائمة', body: 'احتفظ query في CatalogPage، ومرر items وonSelect إلى CatalogList. اشتق النتائج من items وquery. في تمرين اختيار البطاقة، خزن المعرّف واشتق السجل من القائمة الحالية؛ قارن ذلك بكائن مخزن وقت الاختيار. صفر كمية لا يساوي غياب الهوية، والتعامل مع الغياب يعتمد على عقد المشروع. اعرض loading وsuccess وempty وerror، وعلّم مصدر البيانات إن كان fixture محلياً.' },
+      { id: 'state-snapshot-queue', heading: 'التحديث من لقطة الحالة', body: 'في تمرين العدادين، طلبا تعويض القيمة في معالج حدث واحد يحسبان من نفس لقطة العرض، لذلك من صفر تكون النتيجة 1. دالتا تحديث نقيتان تأخذان القيمة المعلقة بالترتيب فتعطيان 2. في نقرة مستقلة تالية يزيدان إلى 2 و4. قارن المتوقع بالقيمة المرصودة بعد الحدث، لا بلقطات عرض وسطية مفترضة. لا تضع آثارًا جانبية في دالة التحديث؛ عداد React لا يثبت حفظ قاعدة بيانات أو حماية التزامن. وعند تعديل كائن متداخل، نسخ المصفوفة والصف لا يكفي إذا بقي كائن التفاصيل مشتركًا؛ افحص هوية المراجع والقيم في اللقطة السابقة والجديدة. اختبار كائنات JavaScript لا يثبت React render.' },
       { id: 'exercise', heading: 'مهمة وبرومبت وتسليم', body: 'برومبت: «قسّم الشاشة إلى عرض ومالك حالة، واستخدم الأنواع، وبيّن أربع حالات ببيانات محلية. لا تضف طلب شبكة، واذكر أين يلزم use client ولماذا». سلّم خريطة المكونات إلى التنسيق في الموضوع 32.' },
     ],
     practicalSteps: [
@@ -119,6 +122,7 @@ export const TOPIC_DRAFTS_GROUP_B_11: Record<string, TopicDraft> = {
     sections: [
       { id: 'inputs', heading: 'من الرمز إلى الفئة', body: 'المدخل DESIGN.md ومخرجا الموضوع 31 component-map وstate-fixtures، ثم مكونات React التي تريد تنسيقها. Utility-first لا يعني اختيار قيمة بلا ضابط. اربط tokens بمتغير أو فئة، وتحقق من إصدار Tailwind لأن إعداد theme يختلف بين النسخ.' },
       { id: 'example', heading: 'مثال محلول: بطاقة ثنائية الاتجاه', body: 'بطاقة تستخدم ps-4 وtext-start وms-auto عوض padding-left وmargin-left. يتغير ترتيبها مع dir. افحص العنصر المسبب لأي overflow قبل إخفائه.' },
+      { id: 'intrinsic-width', heading: 'عرض النص وحدود البطاقة', body: 'في عينة HTML/CSS بمرجع طويل، يظل عرض الصفحة 320px بسبب قص البطاقة رغم خروج رابط القراءة. break-word وحده لا يقلل الحد الأدنى التلقائي في هذه العينة؛ min-inline-size:0 يسمح بالانكماش لكنه لا يضمن التفاف النص. الجمع بينهما يحافظ على المعرّف ويجعل الرابط ضمن البطاقة، بينما العرض الكبير قد يخفي العيب. افحص حدود الحاوية والرابط وعرض محتوى النص وقيمته الأصلية في RTL/LTR، ولا تستنتج وصولية أو بناء Tailwind من الملف التدريبي. في مختبر عرض الحاوية قارن مكوّنًا داخل حاوية ضيقة وأخرى واسعة على نفس الشاشة؛ استعلام العرض العام ليس ضمانًا لعرض المكوّن، واستعلام الحاوية يعتمد على الأب المعرّف ومساحته.' },
       { id: 'exercise', heading: 'مهمة وبرومبت وتسليم', body: 'برومبت: «طبّق الرموز على هذا المكون، واستخدم خصائص منطقية، واعرض الفحص عند 390/768/1024/1366/1440px. لا تضف لوناً خارج DESIGN.md». سلّم جدول الرموز إلى هيكلة المسارات في الموضوع 33.' },
     ],
     practicalSteps: [
@@ -148,7 +152,7 @@ export const TOPIC_DRAFTS_GROUP_B_11: Record<string, TopicDraft> = {
       'حدد حدود مكونات الخادم والعميل وسمّ البيانات المحلية fixtures بوضوح.',
     ],
     sections: [
-      { id: 'inputs', heading: 'من الجرد إلى الملفات', body: 'المدخل SCREEN_INVENTORY.md وعقود البيانات وخريطة المكونات، مع token-map من الموضوع 32 عند تنسيق shell؛ راجع responsive-report كحدود فحص موثقة. اكتب رابط الشاشة وملف page كل واحد لحاله: مجموعة مثل (dashboard) لا تظهر في الرابط ولا تمنح صلاحيات. [id] يمثّل قيمة متغيّرة؛ loading/not-found يعالجان حالات منفصلة.' },
+      { id: 'inputs', heading: 'من الجرد إلى الملفات', body: 'المدخل SCREEN_INVENTORY.md وعقود البيانات وخريطة المكونات، مع token-map من الموضوع 32 عند تنسيق shell؛ راجع responsive-report كحدود فحص موثقة. اكتب رابط الشاشة وملف page كل واحد لحاله: مجموعة مثل (dashboard) لا تظهر في الرابط ولا تمنح صلاحيات. [id] يمثّل قيمة متغيّرة؛ loading/not-found يعالجان حالات منفصلة. في مختبر القالب الاختياري قارن حالة layout المشترك مع template وpage عند تغيير المسار الفرعي وتغيير query فقط وإعادة تحميل المستند؛ لا تستنتج حفظًا أو إعادة تركيب دون فحص إصدارك.' },
       { id: 'example', heading: 'مثال محلول: قائمة وتفصيل BorrowHub', body: 'في مثال BorrowHub المسار /equipment يكون app/equipment/page.tsx والتفصيل /equipment/[id] يكون app/equipment/[id]/page.tsx؛ يعرضان معدات من fixtures محلية. استخدم Link للتنقل الداخلي. اتبع مسارات جرد مشروعك إذا اختلفت، والبيانات المحلية لا تثبت وجود API أو قاعدة حية.' },
       { id: 'exercise', heading: 'مهمة وبرومبت وتسليم', body: 'برومبت: «حوّل الجرد إلى شجرة App Router، وسم كل ملف ومصدر البيانات. حافظ على RTL، وضع use client عند hook/حدث فقط. لا تدّع وجود Backend». سلّم الشجرة لتخطيط المشروع التالي.' },
     ],
@@ -178,12 +182,12 @@ export const LEARNING_CONTENT_GROUP_B_11: Record<string, TopicLearningContent> =
   buildGroupB(TOPIC_DRAFTS_GROUP_B_11, QUESTION_IDS_GROUP_B_11, VIDEO_CANDIDATES_GROUP_B_11);
 
 // Refresh the saved Tailwind lesson to include the explicit theme token mapping.
-LEARNING_CONTENT_GROUP_B_11['tailwind-css-responsive'].contentVersion = 5;
-// Refresh the saved React lesson to include the local search response simulator.
-LEARNING_CONTENT_GROUP_B_11['react-components-state'].contentVersion = 5;
+LEARNING_CONTENT_GROUP_B_11['tailwind-css-responsive'].contentVersion = 9;
+// Refresh the saved React lesson to include the scriptless search response walkthrough.
+LEARNING_CONTENT_GROUP_B_11['react-components-state'].contentVersion = 11;
 
 // Refresh the saved TypeScript lesson to include the runtime data check.
-LEARNING_CONTENT_GROUP_B_11['typescript-types'].contentVersion = 2;
+LEARNING_CONTENT_GROUP_B_11['typescript-types'].contentVersion = 6;
 
 // Refresh the saved Next.js lesson to include the route-state distinctions.
-LEARNING_CONTENT_GROUP_B_11['nextjs-app-router'].contentVersion = 4;
+LEARNING_CONTENT_GROUP_B_11['nextjs-app-router'].contentVersion = 10;

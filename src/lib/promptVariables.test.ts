@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { getPromptLibraryRecord, PROMPT_LIBRARY } from './promptLibrary';
 import {
   createPromptVariablesStore,
   DEFAULT_PROJECT_PROFILE,
@@ -164,4 +165,150 @@ test('store safely handles malformed storage without throwing', () => {
 
   const vars = store.getEffectiveVariables('prompt-01-grill-me-product-discovery', 'Grill Me');
   assert.ok(vars.values.projectName);
+});
+
+
+test('failed variable writes and resets are reported without overwriting previous or unreadable storage', () => {
+  const storage = createMockStorage({
+    'ai-agents-learner-profile-v1': '{broken',
+    'ai-agents-prompt-vars-v1': '{"prompt-16-project-specific-stitch-master-prompt-generator":{"representativeScreen":"old"}}',
+  });
+  const store = createPromptVariablesStore(() => ({
+    ...storage,
+    setItem() { throw new Error('storage blocked'); },
+  }));
+  const slug = 'prompt-16-project-specific-stitch-master-prompt-generator';
+  assert.equal(store.setVariable(slug, 'Stitch', 'projectName', 'new'), false);
+  assert.equal(store.setVariable(slug, 'Stitch', 'representativeScreen', 'new'), false);
+  assert.equal(store.resetPromptOverrides(slug), false);
+  assert.equal(storage.getItem('ai-agents-learner-profile-v1'), '{broken');
+  assert.equal(store.getEffectiveVariables(slug, 'Stitch').values.representativeScreen, 'old');
+});
+
+test('intentional blank shared values survive other edits and rereading without replacing them with defaults', () => {
+  const storage = createMockStorage({
+    'ai-agents-learner-profile-v1': JSON.stringify({ projectName: '', projectSummary: 'old summary', targetAudience: 42, unrelated: 'keep me' }),
+    'ai-agents-prompt-vars-v1': JSON.stringify({ 'prompt-16-project-specific-stitch-master-prompt-generator': { representativeScreen: 'untouched screen' } }),
+  });
+  let store = createPromptVariablesStore(() => storage);
+  const slug = 'prompt-01-grill-me-product-discovery';
+  const stitch = 'prompt-16-project-specific-stitch-master-prompt-generator';
+  assert.equal(store.getProfile().projectName, '');
+  assert.equal(store.getProfile().targetAudience, DEFAULT_PROJECT_PROFILE.targetAudience);
+  assert.equal(store.getProfile().mvpScope, DEFAULT_PROJECT_PROFILE.mvpScope);
+  for (const field of ['projectSummary', 'targetAudience', 'mvpScope', 'focusTopic']) {
+    assert.equal(store.setVariable(slug, 'Grill Me', field, ''), true);
+  }
+  assert.deepEqual(store.getEffectiveVariables(slug, 'Grill Me').values, {
+    projectName: '', projectSummary: '', targetAudience: '', mvpScope: '', focusTopic: '',
+  });
+  assert.equal(store.setVariable(slug, 'Grill Me', 'projectSummary', 'new summary'), true);
+  store = createPromptVariablesStore(() => storage);
+  assert.deepEqual(store.getEffectiveVariables(slug, 'Grill Me').values, {
+    projectName: '', projectSummary: 'new summary', targetAudience: '', mvpScope: '', focusTopic: '',
+  });
+  assert.equal(store.getEffectiveVariables(stitch, 'Stitch').values.projectName, '');
+  assert.equal(store.getEffectiveVariables(stitch, 'Stitch').values.targetAudience, '');
+  assert.equal(store.getEffectiveVariables(stitch, 'Stitch').values.representativeScreen, 'untouched screen');
+  const profile = JSON.parse(storage.getItem('ai-agents-learner-profile-v1')!);
+  assert.equal(profile.unrelated, 'keep me');
+  assert.equal(profile.projectName, '');
+  const built = store.buildPrompt(slug, 'Grill Me', 'Act as a Senior Product Manager and Business Analyst.\nI want to discover the requirements for my web application.');
+  assert.ok(built.includes(DEFAULT_PROJECT_PROFILE.projectName), 'preview still uses the documented example');
+  assert.ok(built.includes('new summary'));
+});
+
+test('non-string prompt overrides cannot break a preview reread and are not rewritten', () => {
+  const slug = 'prompt-16-project-specific-stitch-master-prompt-generator';
+  const raw = JSON.stringify({ [slug]: { representativeScreen: 12, visualDirection: '', primaryActions: { invalid: true } } });
+  const storage = createMockStorage({ 'ai-agents-prompt-vars-v1': raw });
+  const store = createPromptVariablesStore(() => storage);
+  const { schema, values } = store.getEffectiveVariables(slug, 'Stitch');
+  assert.equal(values.representativeScreen, schema.variables.find(v => v.key === 'representativeScreen')!.defaultValue);
+  assert.equal(values.visualDirection, '');
+  assert.equal(values.primaryActions, schema.variables.find(v => v.key === 'primaryActions')!.defaultValue);
+  assert.doesNotThrow(() => store.buildPrompt(slug, 'Stitch', 'Act as a Google Stitch Prompt Engineer.\nRead PRD, UX_BLUEPRINT.md, SCREEN_INVENTORY.md and approved branding.'));
+  assert.equal(storage.getItem('ai-agents-prompt-vars-v1'), raw);
+});
+
+test('all dedicated and generic prompt schemas preserve literal replacement tokens in every authored field', () => {
+  for (const slug of [...Object.keys(PILOT_PROMPT_SCHEMAS), 'prompt-02-generate-prd-after-grill-me']) {
+    const prompt = getPromptLibraryRecord(slug);
+    assert.ok(prompt, slug);
+    const schema = getPromptVariableSchema(slug);
+    const marker = (key: string) => '__VALUE_' + key + '_END__';
+    const literal = (key: string) => 'تجربة ' + key + " $$ $& $` $' $1 $<name> [PROJECT_NAME]";
+    const baselineValues = Object.fromEntries(schema.variables.map(({key}) => [key, marker(key)]));
+    const literalValues = Object.fromEntries(schema.variables.map(({key}) => [key, literal(key)]));
+    let expected = schema.interpolate(prompt.body, baselineValues);
+    for (const {key} of schema.variables) {
+      assert.ok(expected.includes(marker(key)), slug + ': missing authored field ' + key);
+      // split/join is a literal replacement oracle, not String.replace's substitution rules.
+      expected = expected.split(marker(key)).join(literal(key));
+    }
+    assert.equal(schema.interpolate(prompt.body, literalValues), expected, slug);
+  }
+});
+
+test('missing or intentionally blank variables use the exact example displayed by the schema', () => {
+  for (const prompt of PROMPT_LIBRARY) {
+    const schema = getPromptVariableSchema(prompt.slug);
+    const examples = Object.fromEntries(schema.variables.map(v => [v.key, v.defaultValue]));
+    const allBlank = Object.fromEntries(schema.variables.map(v => [v.key, '']));
+    const allSpaces = Object.fromEntries(schema.variables.map(v => [v.key, '   ']));
+    const expected = schema.interpolate(prompt.body, examples);
+    assert.equal(schema.interpolate(prompt.body, {}), expected, prompt.slug + ' missing');
+    assert.equal(schema.interpolate(prompt.body, allBlank), expected, prompt.slug + ' blank');
+    assert.equal(schema.interpolate(prompt.body, allSpaces), expected, prompt.slug + ' whitespace');
+    for (const variable of schema.variables) {
+      const otherValues = Object.fromEntries(schema.variables.map(v => [v.key, '__USER_' + v.key + '__']));
+      const explicit = { ...otherValues, [variable.key]: variable.defaultValue };
+      const blank = { ...otherValues, [variable.key]: '' };
+      assert.equal(schema.interpolate(prompt.body, blank), schema.interpolate(prompt.body, explicit),
+        prompt.slug + ':' + variable.key);
+    }
+  }
+});
+
+test('prompt variable reads distinguish missing, blocked and invalid namespaces without writes', () => {
+  const slug = 'prompt-16-project-specific-stitch-master-prompt-generator';
+  const profile = 'ai-agents-learner-profile-v1';
+  const overrides = 'ai-agents-prompt-vars-v1';
+  const storage = createMockStorage();
+  let blocked = '';
+  let writes = 0;
+  const store = createPromptVariablesStore(() => ({
+    ...storage,
+    getItem(key) { if (key === blocked) throw new Error('blocked'); return storage.getItem(key); },
+    setItem(key, value) { writes++; storage.setItem(key, value); },
+  }));
+  assert.deepEqual(store.getEffectiveVariables(slug, 'Stitch').readStatus, { shared: 'missing', local: 'missing' });
+  storage.setItem(profile, JSON.stringify({ projectName: '', targetAudience: 'known audience' }));
+  storage.setItem(overrides, JSON.stringify({ [slug]: { representativeScreen: 'known screen' } }));
+  assert.deepEqual(store.getEffectiveVariables(slug, 'Stitch').readStatus, { shared: 'available', local: 'available' });
+  blocked = profile;
+  const first = store.getEffectiveVariables(slug, 'Stitch');
+  assert.deepEqual(first.readStatus, { shared: 'read-error', local: 'available' });
+  assert.equal(first.values.projectName, DEFAULT_PROJECT_PROFILE.projectName);
+  assert.equal(first.values.representativeScreen, 'known screen');
+  blocked = overrides;
+  const second = store.getEffectiveVariables(slug, 'Stitch');
+  assert.deepEqual(second.readStatus, { shared: 'available', local: 'read-error' });
+  assert.equal(second.values.projectName, '');
+  assert.equal(second.values.targetAudience, 'known audience');
+  assert.equal(store.getEffectiveVariables('prompt-02-generate-prd-after-grill-me', 'PRD').readStatus.local, 'not-applicable');
+  blocked = '';
+  storage.setItem(profile, JSON.stringify({ projectName: '', targetAudience: 42 }));
+  storage.setItem(overrides, JSON.stringify({ [slug]: { representativeScreen: null, visualDirection: 'valid style' } }));
+  const third = store.getEffectiveVariables(slug, 'Stitch');
+  assert.deepEqual(third.readStatus, { shared: 'invalid', local: 'invalid' });
+  assert.equal(third.values.projectName, '');
+  assert.equal(third.values.targetAudience, DEFAULT_PROJECT_PROFILE.targetAudience);
+  assert.equal(third.values.visualDirection, 'valid style');
+  storage.setItem(profile, '');
+  storage.setItem(overrides, 'null');
+  assert.deepEqual(store.getEffectiveVariables(slug, 'Stitch').readStatus, { shared: 'invalid', local: 'invalid' });
+  assert.equal(writes, 0);
+  assert.equal(storage.getItem(profile), '');
+  assert.equal(storage.getItem(overrides), 'null');
 });

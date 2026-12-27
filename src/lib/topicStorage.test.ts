@@ -359,7 +359,7 @@ test('externally repaired malformed storage safely recovers and merges session c
 
 
 
-test('clearing visible history preserves unresolved IDs from other tabs and favorites', () => {
+test('clearing confirmed history preserves newer visits, unresolved IDs and favorites', () => {
   const history = 'engineering_guide_recently_viewed';
   const favorites = 'engineering_guide_bookmarks';
   const storage = mockStorage({
@@ -368,11 +368,11 @@ test('clearing visible history preserves unresolved IDs from other tabs and favo
   });
   const store = createTopicStorage(() => storage);
   assert.deepEqual(store.readRecentlyViewed(), ['user-flow-modeling', 'topic-04']);
-  storage.setItem(history, JSON.stringify(['project-idea-mvp', 'topic-06']));
-  const cleared = store.clearKnownRecentlyViewed();
+  storage.setItem(history, JSON.stringify(['project-idea-mvp', 'topic-03', 'topic-06']));
+  const cleared = store.clearKnownRecentlyViewed(['topic-03', 'topic-06']);
   assert.equal(cleared.status, 'available');
-  assert.deepEqual(cleared.list, ['topic-06']);
-  assert.deepEqual(JSON.parse(storage.getItem(history)!), ['topic-06']);
+  assert.deepEqual(cleared.list, ['project-idea-mvp', 'topic-06']);
+  assert.deepEqual(JSON.parse(storage.getItem(history)!), ['project-idea-mvp', 'topic-06']);
   assert.equal(storage.getItem(favorites), '["topic-03"]');
   const subsequent = store.writeRecentlyViewed(['project-idea-mvp', ...cleared.list]);
   assert.deepEqual(subsequent, ['project-idea-mvp', 'topic-06']);
@@ -389,13 +389,238 @@ test('failed visible-history clear leaves history intact and does not schedule d
       storage.setItem(key, value);
     },
   }));
-  const attempt = store.clearKnownRecentlyViewed();
+  const attempt = store.clearKnownRecentlyViewed(['project-idea-mvp']);
   assert.deepEqual(attempt, { list: ['project-idea-mvp', 'topic-04'], status: 'write-error' });
   blocked = false;
   store.refresh();
   assert.deepEqual(store.readRecentlyViewed(), ['project-idea-mvp', 'topic-04']);
   assert.equal(storage.getItem(history), '["project-idea-mvp","topic-04"]');
   storage.setItem(history, '{not valid');
-  assert.equal(store.clearKnownRecentlyViewed().status, 'invalid');
+  assert.equal(store.clearKnownRecentlyViewed(['project-idea-mvp']).status, 'invalid');
   assert.equal(storage.getItem(history), '{not valid');
+});
+
+test('confirming an already absent visit leaves raw history from another tab untouched', () => {
+  const history = 'engineering_guide_recently_viewed';
+  const storage = mockStorage({ [history]: '["project-idea-mvp"]' });
+  let writes = 0;
+  const store = createTopicStorage(() => ({
+    getItem: storage.getItem,
+    setItem(key, value) {
+      writes++;
+      storage.setItem(key, value);
+    },
+  }));
+  assert.deepEqual(store.readRecentlyViewed(), ['project-idea-mvp']);
+  const newer = '[ "topic-03", "topic-04" ]';
+  storage.setItem(history, newer);
+  assert.deepEqual(store.clearKnownRecentlyViewed(['project-idea-mvp']), {
+    list: ['user-flow-modeling', 'topic-04'],
+    status: 'available',
+    outcome: 'absent',
+  });
+  assert.equal(writes, 0);
+  assert.equal(storage.getItem(history), newer);
+});
+
+test('the latest revisit remains first when blocked history writes recover', () => {
+  const key = 'engineering_guide_recently_viewed';
+  const original = '["topic-04"]'; // unresolved legacy record
+  const storage = mockStorage({ [key]: original });
+  let blocked = true;
+  const store = createTopicStorage(() => ({
+    getItem: storage.getItem,
+    setItem(target, value) {
+      if (target === key && blocked) throw new Error('Synthetic quota failure');
+      storage.setItem(target, value);
+    },
+  }));
+  const a = 'project-idea-mvp', b = 'discovery-grill-me';
+  store.writeRecentlyViewed([a, 'topic-04']);
+  store.writeRecentlyViewed([b, a, 'topic-04']);
+  store.writeRecentlyViewed([a, b, 'topic-04']);
+  assert.equal(store.getRecentlyViewedStatus(), 'write-error');
+  assert.deepEqual(store.readRecentlyViewed(), [a, b, 'topic-04']);
+  assert.equal(storage.getItem(key), original);
+  blocked = false;
+  store.refresh();
+  assert.equal(store.getRecentlyViewedStatus(), 'available');
+  assert.deepEqual(store.readRecentlyViewed(), [a, b, 'topic-04']);
+  assert.deepEqual(JSON.parse(storage.getItem(key)!), [a, b, 'topic-04']);
+});
+
+test('a pending explicit full clear does not restore old visits after a fresh visit', () => {
+  const key = 'engineering_guide_recently_viewed';
+  const original = '["project-idea-mvp","topic-04"]';
+  const storage = mockStorage({ [key]: original, engineering_guide_bookmarks: '["project-idea-mvp"]' });
+  let blocked = true;
+  const store = createTopicStorage(() => ({
+    getItem: storage.getItem,
+    setItem(target, value) {
+      if (target === key && blocked) throw new Error('Synthetic quota failure');
+      storage.setItem(target, value);
+    },
+  }));
+  store.writeRecentlyViewed([]);
+  store.writeRecentlyViewed(['discovery-grill-me']);
+  assert.equal(store.getRecentlyViewedStatus(), 'write-error');
+  assert.deepEqual(store.readRecentlyViewed(), ['discovery-grill-me']);
+  assert.equal(storage.getItem(key), original);
+  blocked = false;
+  store.refresh();
+  assert.deepEqual(store.readRecentlyViewed(), ['discovery-grill-me']);
+  assert.equal(storage.getItem(key), '["discovery-grill-me"]');
+  assert.equal(storage.getItem('engineering_guide_bookmarks'), '["project-idea-mvp"]');
+});
+
+test('a failed scoped history clear does not queue deletion of a pending revisit or unrelated legacy records', () => {
+  const key = 'engineering_guide_recently_viewed';
+  const storage = mockStorage({ [key]: '["project-idea-mvp","topic-04"]' });
+  let blocked = true;
+  const store = createTopicStorage(() => ({
+    getItem: storage.getItem,
+    setItem(target, value) {
+      if (target === key && blocked) throw new Error('Synthetic quota failure');
+      storage.setItem(target, value);
+    },
+  }));
+  store.writeRecentlyViewed(['discovery-grill-me', 'project-idea-mvp', 'topic-04']);
+  const failed = store.clearKnownRecentlyViewed(['project-idea-mvp']);
+  assert.equal(failed.status, 'write-error');
+  assert.deepEqual(failed.list, ['discovery-grill-me', 'project-idea-mvp', 'topic-04']);
+  blocked = false;
+  store.refresh();
+  assert.deepEqual(store.readRecentlyViewed(), ['discovery-grill-me', 'project-idea-mvp', 'topic-04']);
+  assert.equal(store.clearKnownRecentlyViewed(['project-idea-mvp']).outcome, 'cleared');
+  assert.deepEqual(JSON.parse(storage.getItem(key)!), ['discovery-grill-me', 'topic-04']);
+});
+
+test('clearing a new pending visit after an explicit full clear never reintroduces pre-clear history', () => {
+  const key = 'engineering_guide_recently_viewed';
+  const storage = mockStorage({ [key]: '["project-idea-mvp","topic-04"]' });
+  let blocked = true;
+  const store = createTopicStorage(() => ({
+    getItem: storage.getItem,
+    setItem(target, value) {
+      if (target === key && blocked) throw new Error('Synthetic quota failure');
+      storage.setItem(target, value);
+    },
+  }));
+  store.writeRecentlyViewed([]);
+  store.writeRecentlyViewed(['discovery-grill-me']);
+  blocked = false;
+  const result = store.clearKnownRecentlyViewed(['discovery-grill-me']);
+  assert.equal(result.status, 'available');
+  assert.equal(result.outcome, 'cleared');
+  assert.deepEqual(result.list, []);
+  assert.equal(storage.getItem(key), '[]');
+});
+
+test('a scoped history retry reads unchanged bytes without writing history or favorites', () => {
+  const history = 'engineering_guide_recently_viewed', favorites = 'engineering_guide_bookmarks';
+  const storage = mockStorage({ [history]: '[ "topic-03", "topic-04" ]', [favorites]: '["topic-03"]' });
+  let blocked = true;
+  const writes: string[] = [];
+  const store = createTopicStorage(() => ({
+    getItem(key) {
+      if (key === history && blocked) throw new Error('Synthetic read failure');
+      return storage.getItem(key);
+    },
+    setItem(key, value) {
+      writes.push(key);
+      storage.setItem(key, value);
+    },
+  }));
+  assert.equal(store.getRecentlyViewedStatus(), 'read-error');
+  assert.equal(store.getBookmarksStatus(), 'available');
+  assert.deepEqual(store.retryRecentlyViewed(), { list: [], status: 'read-error' });
+  blocked = false;
+  assert.deepEqual(store.retryRecentlyViewed(), { list: ['user-flow-modeling', 'topic-04'], status: 'available' });
+  assert.deepEqual(writes, []);
+  assert.equal(storage.getItem(history), '[ "topic-03", "topic-04" ]');
+  assert.equal(storage.getItem(favorites), '["topic-03"]');
+});
+
+test('a history-only retry persists pending visits without touching favorites', () => {
+  const history = 'engineering_guide_recently_viewed', favorites = 'engineering_guide_bookmarks';
+  const storage = mockStorage({ [history]: '["topic-04"]', [favorites]: '["topic-03"]' });
+  let blocked = true;
+  const writes: string[] = [];
+  const store = createTopicStorage(() => ({
+    getItem: storage.getItem,
+    setItem(key, value) {
+      if (key === history && blocked) throw new Error('Synthetic quota failure');
+      writes.push(key);
+      storage.setItem(key, value);
+    },
+  }));
+  store.writeRecentlyViewed(['project-idea-mvp', 'topic-04']);
+  assert.equal(store.retryRecentlyViewed().status, 'write-error');
+  assert.deepEqual(writes, []);
+  blocked = false;
+  assert.deepEqual(store.retryRecentlyViewed(), { list: ['project-idea-mvp', 'topic-04'], status: 'available' });
+  assert.deepEqual(writes, [history]);
+  assert.equal(storage.getItem(favorites), '["topic-03"]');
+});
+
+test('export probes each topic key freshly without mutating the live snapshot or stored bytes', () => {
+  const history = 'engineering_guide_recently_viewed', favorites = 'engineering_guide_bookmarks';
+  const storage = mockStorage({ [history]: '["project-idea-mvp","topic-04"]', [favorites]: '["discovery-grill-me"]' });
+  let unreadable = false;
+  const writes: string[] = [];
+  const store = createTopicStorage(() => ({
+    getItem(key) {
+      if (key === history && unreadable) throw new Error('Synthetic late read failure');
+      return storage.getItem(key);
+    },
+    setItem(key, value) {
+      writes.push(key);
+      storage.setItem(key, value);
+    },
+  }));
+  assert.deepEqual(store.readRecentlyViewed(), ['project-idea-mvp', 'topic-04']);
+  assert.deepEqual(store.readBookmarks(), ['discovery-grill-me']);
+  unreadable = true;
+  assert.deepEqual(store.readForExport(), {
+    recentlyViewed: { list: ['project-idea-mvp', 'topic-04'], status: 'read-error' },
+    bookmarks: { list: ['discovery-grill-me'], status: 'available' },
+  });
+  unreadable = false;
+  storage.setItem(history, '[ "prd-specification", "topic-04" ]');
+  assert.deepEqual(store.readForExport().recentlyViewed, { list: ['prd-specification', 'topic-04'], status: 'available' });
+  assert.deepEqual(store.readRecentlyViewed(), ['project-idea-mvp', 'topic-04']);
+  assert.equal(storage.getItem(history), '[ "prd-specification", "topic-04" ]');
+  assert.deepEqual(writes, []);
+});
+
+test('an export retains unconfirmed pending topic changes without retrying either key', () => {
+  const history = 'engineering_guide_recently_viewed', favorites = 'engineering_guide_bookmarks';
+  const storage = mockStorage({ [history]: '["topic-04"]', [favorites]: '["discovery-grill-me"]' });
+  let blocked = true;
+  const writes: string[] = [];
+  const store = createTopicStorage(() => ({
+    getItem: storage.getItem,
+    setItem(key, value) {
+      if (blocked) throw new Error('Synthetic quota failure');
+      writes.push(key);
+      storage.setItem(key, value);
+    },
+  }));
+  store.writeRecentlyViewed(['project-idea-mvp', 'topic-04']);
+  store.writeBookmarks(['prd-specification']);
+  blocked = false;
+  assert.deepEqual(store.readForExport(), {
+    recentlyViewed: { list: ['project-idea-mvp', 'topic-04'], status: 'write-error' },
+    bookmarks: { list: ['prd-specification'], status: 'write-error' },
+  });
+  assert.equal(storage.getItem(history), '["topic-04"]');
+  assert.equal(storage.getItem(favorites), '["discovery-grill-me"]');
+  assert.deepEqual(writes, []);
+
+  // Malformed persisted bytes stay untouched and take precedence as the
+  // relevant read limitation, even when a session change is pending.
+  storage.setItem(history, '{invalid');
+  assert.deepEqual(store.readForExport().recentlyViewed, { list: ['project-idea-mvp', 'topic-04'], status: 'invalid' });
+  assert.equal(storage.getItem(history), '{invalid');
+  assert.deepEqual(writes, []);
 });

@@ -1,6 +1,7 @@
 import { coursePageMetadata } from '@/src/app/metadata';
 import Link from 'next/link';
 import { FaqDirectory } from './FaqDirectory';
+import styles from './faq.module.css';
 
 export const metadata = coursePageMetadata(
   'الأسئلة الشائعة',
@@ -10,7 +11,7 @@ export const metadata = coursePageMetadata(
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 
 export default function FaqPage() {
-  return <div className="min-h-screen bg-[var(--bg-body)] px-4 py-10 sm:px-6 lg:px-8" dir="rtl">
+  return <div className={`${styles.page} min-h-screen bg-[var(--bg-body)] px-4 py-10 sm:px-6 lg:px-8`} dir="rtl">
     <div className="mx-auto max-w-6xl">
       <Link href="/" className={`mb-6 inline-flex min-h-[44px] items-center text-sm font-bold text-[var(--primary)] ${focusRing}`}>→ الرئيسية</Link>
       <header className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 sm:p-10">

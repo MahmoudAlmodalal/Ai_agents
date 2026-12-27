@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef, useEffect, useLayoutEffect, useId, ReactNode } from 'react';
+import React, { useState, useRef, useEffect, useLayoutEffect, useId, useSyncExternalStore, ReactNode } from 'react';
 import Link from 'next/link';
 import { createPortal } from 'react-dom';
 import { BookOpen, ExternalLink, X } from 'lucide-react';
@@ -15,16 +15,21 @@ interface TechTermTooltipProps {
   className?: string;
 }
 
+const subscribeToHydration = () => () => {};
+const onClient = () => true;
+const onServer = () => false;
+
 export const TechTermTooltip: React.FC<TechTermTooltipProps> = ({
   term,
   definition: customDef,
   children,
   className = '',
 }) => {
+  const interactive = useSyncExternalStore(subscribeToHydration, onClient, onServer);
   const [mode, setMode] = useState<'closed' | 'preview' | 'open'>('closed');
   const isOpen = mode !== 'closed';
   const containerRef = useRef<HTMLSpanElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
+  const triggerRef = useRef<HTMLAnchorElement>(null);
   const tooltipRef = useRef<HTMLDivElement>(null);
   const tooltipId = useId();
   const hoverTimer = useRef<number | null>(null);
@@ -60,6 +65,13 @@ export const TechTermTooltip: React.FC<TechTermTooltipProps> = ({
       const vw = document.documentElement.clientWidth;
       const vh = window.innerHeight;
       const anchor = trigger.getBoundingClientRect();
+      if (anchor.bottom <= 0 || anchor.top >= vh || anchor.right <= 0 || anchor.left >= vw) {
+        // Don't leave a detached term definition covering an unrelated card.
+        // If its controls had focus, keep keyboard order without undoing the scroll.
+        if (panel.contains(document.activeElement)) trigger.focus({ preventScroll: true });
+        setMode('closed');
+        return;
+      }
       const width = Math.min(vw - offset * 2, vw < 640 ? 288 : 320);
       panel.style.width = `${width}px`;
       panel.style.maxHeight = `${vh - offset * 2}px`;
@@ -102,7 +114,7 @@ export const TechTermTooltip: React.FC<TechTermTooltipProps> = ({
       if (!isInside(event.target as Node)) setMode('closed');
     }
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key !== 'Escape') return;
+      if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
       if (isInside(document.activeElement)) {
         event.preventDefault();
         closeAndRestoreFocus();
@@ -128,31 +140,57 @@ export const TechTermTooltip: React.FC<TechTermTooltipProps> = ({
       ref={containerRef}
       className={`relative inline-block ${className}`}
       onPointerEnter={(event) => {
-        if (event.pointerType !== 'mouse') return;
+        if (!interactive || event.pointerType !== 'mouse') return;
         clearHoverTimer();
         setMode(current => current === 'closed' ? 'preview' : current);
       }}
-      onPointerLeave={scheduleHoverClose}
+      onPointerLeave={interactive ? scheduleHoverClose : undefined}
       onBlur={(event) => {
         if (!isInside(event.relatedTarget as Node | null)) setMode('closed');
       }}
     >
-      <button
+      <a
         ref={triggerRef}
-        type="button"
-        onClick={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
+        href={def.href}
+        role={interactive ? 'button' : undefined}
+        onClick={(event) => {
+          // The same element is a native link until the popover is ready.
+          // Modified clicks can still open the definition directly.
+          if (!interactive || event.defaultPrevented || event.button !== 0 ||
+              event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+          event.preventDefault();
+          event.stopPropagation();
+          if (mode !== 'open' && event.detail === 0) {
+            const anchor = event.currentTarget.getBoundingClientRect();
+            // Focus can be restored without scrolling. Bring the trigger into
+            // view before anchoring the panel, but never undo user scrolling
+            // while the definition is already open.
+            if (anchor.bottom <= 0 || anchor.top >= window.innerHeight ||
+                anchor.right <= 0 || anchor.left >= document.documentElement.clientWidth) {
+              event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+            }
+          }
           setMode(current => current === 'open' ? 'closed' : 'open');
         }}
-        aria-expanded={isOpen}
-        aria-haspopup="dialog"
+        onKeyDown={(event) => {
+          if (!interactive || event.nativeEvent.isComposing) return;
+          // Closing by Enter restores focus here before that key is released.
+          if (event.key === ' ' || (event.key === 'Enter' && event.repeat)) event.preventDefault();
+        }}
+        onKeyUp={(event) => {
+          if (interactive && event.key === ' ' && !event.nativeEvent.isComposing) {
+            event.preventDefault();
+            event.currentTarget.click();
+          }
+        }}
+        aria-expanded={interactive ? isOpen : undefined}
+        aria-haspopup={interactive ? 'dialog' : undefined}
         aria-controls={isOpen ? tooltipId : undefined}
         title={`${def.term}: ${def.label}`}
         className="inline-flex items-center gap-0.5 border-b border-dashed border-emerald-500/70 dark:border-emerald-400/70 hover:border-solid hover:border-emerald-600 dark:hover:border-emerald-300 text-inherit font-inherit cursor-help transition-colors rounded-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
       >
         <span>{children}</span>
-      </button>
+      </a>
 
       {isOpen && createPortal(
         <div
@@ -163,6 +201,19 @@ export const TechTermTooltip: React.FC<TechTermTooltipProps> = ({
           aria-label={def.label}
           dir="rtl"
           onClick={(e) => e.stopPropagation()}
+          onKeyDown={(event) => {
+            if (event.key !== 'Tab' || event.defaultPrevented || event.nativeEvent.isComposing ||
+                event.altKey || event.ctrlKey || event.metaKey) return;
+            const panel = event.currentTarget;
+            const [first, last] = panel.querySelectorAll<HTMLElement>('[data-term-panel-control]');
+            const leavesPanel = event.shiftKey
+              ? event.target === panel || event.target === first
+              : event.target === last;
+            if (!leavesPanel) return;
+            // The panel is portaled to the end of the body. Resume native Tab
+            // from the inline term, not from the portal's position.
+            closeAndRestoreFocus();
+          }}
           onPointerEnter={clearHoverTimer}
           onPointerLeave={scheduleHoverClose}
           className="fixed z-[90] overflow-y-auto p-3 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 rounded-xl shadow-xl border border-zinc-200 dark:border-zinc-800 text-right pointer-events-auto"
@@ -180,7 +231,8 @@ export const TechTermTooltip: React.FC<TechTermTooltipProps> = ({
               type="button"
               onClick={closeAndRestoreFocus}
               aria-label="إغلاق التلميح"
-              className="p-0.5 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 rounded-sm transition-colors cursor-pointer"
+              data-term-panel-control
+              className="inline-flex size-[44px] shrink-0 items-center justify-center text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200 rounded-md transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -190,14 +242,15 @@ export const TechTermTooltip: React.FC<TechTermTooltipProps> = ({
             {def.description}
           </p>
 
-          <div className="flex items-center justify-between pt-1 border-t border-zinc-100 dark:border-zinc-800/60 text-[11px]">
+          <div className="flex flex-wrap items-center justify-between gap-x-2 pt-1 border-t border-zinc-100 dark:border-zinc-800/60 text-[11px]">
             <span className="text-emerald-600 dark:text-emerald-400 font-medium">
               شرح مبسط للمبتدئين
             </span>
             <Link
               href={def.href}
               onClick={() => setMode('closed')}
-              className="inline-flex items-center gap-1 text-zinc-500 hover:text-emerald-600 dark:text-zinc-400 dark:hover:text-emerald-400 transition-colors font-semibold"
+              data-term-panel-control
+              className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1 rounded-sm text-zinc-500 hover:text-emerald-600 dark:text-zinc-400 dark:hover:text-emerald-400 transition-colors font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
             >
               <span>القاموس الكامل</span>
               <ExternalLink className="w-3 h-3" />

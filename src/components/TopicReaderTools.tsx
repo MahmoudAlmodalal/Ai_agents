@@ -7,7 +7,6 @@ import {
   Heart,
   Pause,
   Play,
-  Printer,
   Square,
   Download,
   CheckCircle2,
@@ -16,6 +15,8 @@ import {
   Loader2,
 } from 'lucide-react';
 import type { TopicItem } from '@/src/types/topic';
+import { READER_ANCHORS } from '@/src/lib/readerAnchors';
+import { SPEECH_START_DEADLINE_MS } from '@/src/lib/speechPlayback';
 import type { DiagramSources } from '@/src/utils/diagramPerspectives';
 import type { TopicLearningContent } from '@/src/types/learning';
 import {
@@ -37,13 +38,19 @@ import {
   type TopicStorageStatus,
 } from '@/src/lib/topicStorage';
 import { stripHtml } from '@/src/utils/searchUtils';
+import { compareSavedContentVersion } from '@/src/lib/savedContentVersion';
 import type { OfflineSaveRecovery } from '@/src/lib/offlineSaveFailure';
 import { savedLessonFragment } from '@/src/lib/savedLessonFragment';
 import { CopyLessonLink } from '@/src/components/CopyLessonLink';
+import { CopyPageLinkScope } from '@/src/components/CopyPageLink';
 import { CopyPublicSectionLink } from '@/src/components/CopyPublicSectionLink';
 import type { ReaderSection } from '@/src/lib/readerPlace';
 import { useToast } from '@/src/components/Toast';
 import { LearnerPersistenceNotice } from '@/src/components/LearnerPersistenceNotice';
+
+const subscribe = () => () => {};
+const onClient = () => true;
+const onServer = () => false;
 
 export function TopicReaderTools({ topic, learningContent, diagramSources, publicSections }: {
   topic: TopicItem;
@@ -51,16 +58,55 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
   diagramSources: DiagramSources | null;
   publicSections: readonly ReaderSection[];
 }) {
+  const interactive = React.useSyncExternalStore(subscribe, onClient, onServer);
   const [isBookmarked, setIsBookmarked] = React.useState(false);
   const [offlineStatus, setOfflineStatus] = React.useState<TopicOfflineStatus>('unsaved');
   const [offlineContentVersion, setOfflineContentVersion] = React.useState<number | null>(null);
   const [offlineQuizSaved, setOfflineQuizSaved] = React.useState(false);
   const [saveFailure, setSaveFailure] = React.useState<{ message: string; recovery: OfflineSaveRecovery; updating: boolean; previousVerified: boolean } | null>(null);
+  const [localSaveAction, setLocalSaveAction] = React.useState<'save' | 'update' | null>(null);
+  const saveProgressRef = React.useRef<HTMLParagraphElement>(null);
+  const saveKeyboardOrigin = React.useRef<HTMLButtonElement | null>(null);
+  React.useLayoutEffect(() => {
+    const origin = saveKeyboardOrigin.current;
+    const status = saveProgressRef.current;
+    if (!origin || !status || status.hidden) return;
+    saveKeyboardOrigin.current = null;
+    if (document.activeElement === origin || (!origin.isConnected && document.activeElement === document.body)) {
+      status.focus();
+    }
+  }, [offlineStatus, localSaveAction]);
   const saveFailureId = React.useId();
+  const reloadConnectionId = React.useId();
+  const connectionNoticeId = React.useId();
+  const updateScopeId = React.useId();
+  const versionPairId = React.useId();
+  const bookmarkHelpId = React.useId();
+  const [disconnected, setDisconnected] = React.useState(false);
+  React.useEffect(() => {
+    const sync = () => setDisconnected(!navigator.onLine);
+    sync();
+    window.addEventListener('online', sync);
+    window.addEventListener('offline', sync);
+    return () => {
+      window.removeEventListener('online', sync);
+      window.removeEventListener('offline', sync);
+    };
+  }, []);
   const [storageStatus, setStorageStatus] = React.useState<TopicStorageStatus>('loading');
-  const [audioState, setAudioState] = React.useState<'stopped' | 'playing' | 'paused'>('stopped');
+  const [audioState, setAudioState] = React.useState<'stopped' | 'pending' | 'playing' | 'paused' | 'start-timeout'>('stopped');
   const [audioSupported, setAudioSupported] = React.useState(false);
+  const currentUtterance = React.useRef<SpeechSynthesisUtterance | null>(null);
+  const audioStartTimer = React.useRef<number | undefined>(undefined);
+  const clearAudioStartTimer = React.useCallback(() => {
+    window.clearTimeout(audioStartTimer.current);
+    audioStartTimer.current = undefined;
+  }, []);
+  const audioToggleRef = React.useRef<HTMLButtonElement>(null);
+  const audioStopRef = React.useRef<HTMLButtonElement>(null);
   const { showToast } = useToast();
+  const versionComparison = compareSavedContentVersion(offlineContentVersion, learningContent?.contentVersion);
+  const openedVersionIsOlder = versionComparison === 'opened-older';
 
   React.useEffect(() => {
     let active = true;
@@ -116,16 +162,18 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
     };
     update();
     writeSavedRecentlyViewed([topic.slug, ...readSavedRecentlyViewed().filter((slug) => slug !== topic.slug)]);
-    setAudioSupported('speechSynthesis' in window);
+    setAudioSupported(Boolean(window.speechSynthesis) && typeof window.SpeechSynthesisUtterance === 'function');
     setAudioState('stopped');
     const unsub = subscribeTopicStorage(update);
     window.addEventListener('storage', update);
     return () => {
       unsub();
       window.removeEventListener('storage', update);
+      currentUtterance.current = null;
+      clearAudioStartTimer();
       window.speechSynthesis?.cancel();
     };
-  }, [topic.slug]);
+  }, [topic.slug, clearAudioStartTimer]);
 
   const toggleBookmark = () => {
     const saved = readSavedBookmarks();
@@ -135,7 +183,17 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
     setIsBookmarked(updated.includes(topic.slug));
   };
 
+  const finishAudio = (next: 'stopped' | 'start-timeout' = 'stopped') => {
+    currentUtterance.current = null;
+    clearAudioStartTimer();
+    if (audioStopRef.current === document.activeElement) {
+      audioToggleRef.current?.focus({ preventScroll: true });
+    }
+    setAudioState(next);
+  };
+
   const toggleAudio = () => {
+    if (audioState === 'pending') return;
     if (audioState === 'playing') {
       window.speechSynthesis.pause();
       setAudioState('paused');
@@ -146,21 +204,51 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
       setAudioState('playing');
       return;
     }
+    currentUtterance.current = null;
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(`${topic.title}. ${topic.subtitle}. ${topic.summary}. ${stripHtml(topic.htmlContent).slice(0, 1500)}`);
     utterance.lang = 'ar-SA';
-    utterance.onend = () => setAudioState('stopped');
+    utterance.onstart = () => {
+      if (currentUtterance.current !== utterance) return;
+      utterance.onstart = null;
+      clearAudioStartTimer();
+      setAudioState('playing');
+    };
+    utterance.onend = () => {
+      if (currentUtterance.current === utterance) finishAudio();
+    };
     utterance.onerror = (event) => {
-      setAudioState('stopped');
+      if (currentUtterance.current !== utterance) return;
+      finishAudio();
       if (event.error !== 'interrupted' && event.error !== 'canceled') {
         showToast('تعذّر تشغيل القراءة الصوتية في هذا المتصفح.', 'error');
       }
     };
-    window.speechSynthesis.speak(utterance);
-    setAudioState('playing');
+    currentUtterance.current = utterance;
+    setAudioState('pending');
+    audioStartTimer.current = window.setTimeout(() => {
+      if (currentUtterance.current !== utterance) return;
+      finishAudio('start-timeout');
+      window.speechSynthesis.cancel();
+    }, SPEECH_START_DEADLINE_MS);
+    try {
+      window.speechSynthesis.speak(utterance);
+    } catch {
+      if (currentUtterance.current === utterance) {
+        finishAudio();
+        showToast('تعذّر تشغيل القراءة الصوتية في هذا المتصفح.', 'error');
+      }
+    }
   };
 
-  async function saveOffline(updating: boolean) {
+  async function saveOffline(updating: boolean, event: React.MouseEvent<HTMLButtonElement>) {
+    if (updating && openedVersionIsOlder) return;
+    if (!navigator.onLine) {
+      setDisconnected(true);
+      return;
+    }
+    saveKeyboardOrigin.current = event.detail === 0 && document.activeElement === event.currentTarget ? event.currentTarget : null;
+    setLocalSaveAction(updating ? 'update' : 'save');
     setSaveFailure(null);
     setOfflineStatus(updating ? 'updating' : 'saving');
     const result = await saveTopicOffline(topic, { learningContent, diagramSources, isUpdate: updating });
@@ -185,12 +273,13 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
     }
   }
 
-  const handleSaveOffline = () => saveOffline(false);
-  const handleUpdateOffline = () => saveOffline(true);
+  const handleSaveOffline = (event: React.MouseEvent<HTMLButtonElement>) => saveOffline(false, event);
+  const handleUpdateOffline = (event: React.MouseEvent<HTMLButtonElement>) => saveOffline(true, event);
 
   const handleRemoveOffline = async () => {
     const res = await removeTopicOffline(topic.slug);
     if (res.success) {
+      setLocalSaveAction(null);
       setOfflineStatus('unsaved');
       showToast('تمت إزالة النسخة المحفوظة من المتصفح (سجلاتك محفوظة)');
     } else {
@@ -198,15 +287,47 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
     }
   };
 
-  const buttonClass = 'inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 text-xs font-bold text-[var(--text-main)] hover:border-[var(--brand-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)] transition-colors cursor-pointer';
+  if (!interactive) {
+    return <div className="no-print mt-6 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-7 text-[var(--text-muted)]">
+      <p>أزرار الحفظ والمفضلة والنسخ تحتاج JavaScript. الشرح والفهرس بيضلّوا متاحين.</p>
+      <a href="#reader-explanation" className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">انتقل للشرح بدون JavaScript</a>
+      <noscript>
+        <div className="mt-2 border-t border-[var(--border-color)] pt-2">
+          <p id="scriptless-reader-share-help">للمشاركة، انسخ عنوان أحد الرابطين من قائمة المتصفّح. الرابط بيفتح على بداية الدرس أو على الشرح فقط؛ ما فيه استعلام الصفحة الحالية ولا موضع القراءة اللي حفظته.</p>
+          <nav aria-label="روابط مشاركة الدرس بدون JavaScript" aria-describedby="scriptless-reader-share-help" className="flex flex-wrap gap-x-3">
+            <a href={`/learn/${encodeURIComponent(topic.slug)}`} className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">رابط عام لبداية الدرس</a>
+            <a href={`/learn/${encodeURIComponent(topic.slug)}#reader-explanation`} className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">رابط عام للشرح الكامل</a>
+          </nav>
+        </div>
+      </noscript>
+    </div>;
+  }
+
+  const savingNow = offlineStatus === 'saving' || offlineStatus === 'updating';
+  const saveProgress = offlineStatus === 'saving' ? 'جاري تجهيز نسخة الدرس. الحفظ لسه ما اكتمل.' :
+    offlineStatus === 'updating' ? 'جاري تجهيز التحديث. التحديث لسه ما اكتمل.' :
+    localSaveAction && offlineStatus === 'saved' ?
+      (localSaveAction === 'update' ? 'اكتمل تحديث النسخة المحفوظة في هذا المتصفح.' : 'اكتمل حفظ نسخة الدرس في هذا المتصفح.') :
+    localSaveAction && offlineStatus === 'failed' ? 'الحفظ ما اكتمل. راجع رسالة الخطأ وخيارات المتابعة أدناه.' : '';
+  const networkAction = {
+    'aria-disabled': disconnected || undefined,
+    'aria-describedby': disconnected ? connectionNoticeId : undefined,
+  };
+  const buttonClass = 'inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 text-xs font-bold text-[var(--text-main)] hover:border-[var(--brand-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)] transition-colors cursor-pointer aria-disabled:opacity-60 aria-disabled:cursor-not-allowed';
 
   return (
-    <div className="mt-6 flex flex-wrap items-center gap-2 no-print" aria-label="أدوات قراءة الموضوع">
+    <div className="mt-6 flex flex-wrap items-center gap-2 no-print">
       {/* Offline Reading Controls */}
+      {disconnected && offlineStatus !== 'unsupported' && (
+        <p id={connectionNoticeId} role="status" className="basis-full text-sm leading-6 text-[var(--text-muted)]">
+          المتصفح بدون اتصال. تقدر تكمّل قراءة الصفحة المفتوحة، بس حفظ أو تحديث نسخة الدرس يحتاج إنترنت. انقطاع الاتصال ما بيحوّل التبويب المفتوح لنسخة محفوظة، ورجوعه ما بيحمّل إصدارًا جديدًا تلقائيًا.
+        </p>
+      )}
       {offlineStatus === 'unsaved' && (
         <button
           type="button"
           onClick={handleSaveOffline}
+          {...networkAction}
           className={buttonClass}
           aria-label="حفظ للمطالعة بدون إنترنت"
         >
@@ -215,20 +336,16 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
         </button>
       )}
 
-      {offlineStatus === 'saving' && (
-        <button
-          type="button"
-          disabled
-          className={`${buttonClass} opacity-80 cursor-wait`}
-          aria-label="جاري الحفظ بدون إنترنت"
-        >
-          <Loader2 className="h-4 w-4 animate-spin text-[var(--brand-primary)]" aria-hidden="true" />
-          <span>جاري الحفظ محلياً...</span>
-        </button>
-      )}
+      <p ref={saveProgressRef} role="status" tabIndex={-1} hidden={!saveProgress}
+        className="basis-full rounded-lg text-sm font-bold leading-7 text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+        {savingNow && <Loader2 className="me-1 inline h-4 w-4 animate-spin text-[var(--brand-primary)]" aria-hidden="true" />}
+        {saveProgress}
+      </p>
 
       {offlineStatus === 'saved' && (
         <>
+          {/* Use the cached document rather than a client-side route payload when offline. */}
+          <a href={`/saved#${savedLessonFragment(topic.slug)}`} className={buttonClass}>اعرض نسخة هذا الدرس في المحفوظات</a>
           <button
             type="button"
             onClick={handleRemoveOffline}
@@ -242,27 +359,30 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
           <button
             type="button"
             onClick={handleUpdateOffline}
+            {...networkAction}
+            aria-disabled={openedVersionIsOlder || disconnected || undefined}
             className={buttonClass}
             aria-label="تحديث النسخة المحفوظة"
+            aria-describedby={[versionComparison !== 'unknown' && versionPairId, updateScopeId, disconnected && connectionNoticeId].filter(Boolean).join(' ')}
             title="تحديث نص ومخططات الموضوع مع الحفاظ على النسخة السابقة في حال فشل التحديث"
           >
             <RefreshCw className="h-4 w-4" aria-hidden="true" />
-            <span>تحديث</span>
+            <span>تحديث النسخة المحفوظة</span>
           </button>
-          <Link href="/saved" prefetch={false} className={buttonClass}>افتح الدروس المحفوظة</Link>
+          {versionComparison !== 'unknown' && (
+            <p id={versionPairId} className="basis-full text-xs leading-6 text-[var(--text-muted)]">
+              الإصدار المفتوح: <bdi dir="ltr">{learningContent?.contentVersion}</bdi> · الإصدار المحفوظ في هذا المتصفح: <bdi dir="ltr">{offlineContentVersion}</bdi>.
+            </p>
+          )}
+          <p id={updateScopeId} className="basis-full text-xs leading-6 text-[var(--text-muted)]">
+            {openedVersionIsOlder
+              ? 'ما بنطلب تحديث من هاي الصفحة لأنها أقدم من نسختك المحفوظة. خَلّي النسخة الموجودة زي ما هي. لما تكون متصل، أعد فتح الدرس من الموقع وقارن الرقمين من جديد.'
+              : 'فتح أدوات الحفظ ما بيحدّث النسخة لحاله. اضغط «تحديث النسخة المحفوظة» وأنت متصل وانتظر تأكيد اكتمالها. إذا تعذّر التحديث، افحص النسخة السابقة من المحفوظات.'}
+          </p>
+          {openedVersionIsOlder && !disconnected && <a href="/faq#faq-question-offline-restore" className={buttonClass}>
+            ليش تحديث الدرس المحفوظ متوقّف؟
+          </a>}
         </>
-      )}
-
-      {offlineStatus === 'updating' && (
-        <button
-          type="button"
-          disabled
-          className={`${buttonClass} opacity-80 cursor-wait`}
-          aria-label="جاري تحديث النسخة المحفوظة"
-        >
-          <Loader2 className="h-4 w-4 animate-spin text-[var(--brand-primary)]" aria-hidden="true" />
-          <span>جاري التحديث...</span>
-        </button>
       )}
 
       {offlineStatus === 'failed' && (
@@ -271,11 +391,25 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
             {saveFailure?.message ?? 'تعذّر إكمال الحفظ بدون إنترنت. جرّب مرة ثانية.'}
             {saveFailure?.previousVerified && ' ما زالت في نسخة محفوظة يمكنك فتحها.'}
           </p>
+          {saveFailure?.recovery === 'reload' && disconnected && <p id={reloadConnectionId} className="mt-1">
+            خليك على الصفحة المفتوحة حتى يرجع الاتصال. إعادة التحميل الآن ممكن تضيّع الشرح المفتوح إذا الدرس مش محفوظ.
+          </p>}
           <div className="mt-2 flex flex-wrap gap-2">
-            {saveFailure?.recovery === 'reload' && <button type="button" onClick={() => window.location.reload()} className={buttonClass} aria-describedby={saveFailureId}><RefreshCw className="h-4 w-4" aria-hidden="true" /> أعد تحميل الدرس</button>}
+            {saveFailure?.recovery === 'reload' && <button type="button" onClick={() => {
+              if (!navigator.onLine) {
+                setDisconnected(true);
+                return;
+              }
+              window.location.reload();
+            }} className={buttonClass} aria-disabled={disconnected || undefined}
+              aria-describedby={disconnected ? `${saveFailureId} ${reloadConnectionId}` : saveFailureId}>
+              <RefreshCw className="h-4 w-4" aria-hidden="true" /> أعد تحميل الدرس
+            </button>}
+            {saveFailure?.recovery === 'reload' && !disconnected &&
+              <a href="/faq#faq-question-offline-recovery" className={buttonClass}>افتح شرح اختلاف نسخة الدرس</a>}
             {saveFailure?.recovery === 'storage' && <Link href="/saved" className={buttonClass}>إدارة النسخ المحفوظة</Link>}
-            {saveFailure?.previousVerified && saveFailure.recovery !== 'storage' && <Link href={`/saved#${savedLessonFragment(topic.slug)}`} prefetch={false} className={buttonClass}>عرض النسخة في المحفوظات</Link>}
-            {saveFailure?.recovery !== 'reload' && <button type="button" onClick={saveFailure?.updating ? handleUpdateOffline : handleSaveOffline} className={buttonClass} aria-describedby={saveFailureId} aria-label="فشل الحفظ - انقر لإعادة المحاولة">
+            {saveFailure?.previousVerified && saveFailure.recovery !== 'storage' && <a href={`/saved#${savedLessonFragment(topic.slug)}`} className={buttonClass}>عرض النسخة في المحفوظات</a>}
+            {saveFailure?.recovery !== 'reload' && <button type="button" onClick={saveFailure?.updating ? handleUpdateOffline : handleSaveOffline} className={buttonClass} aria-disabled={disconnected || undefined} aria-describedby={disconnected ? `${saveFailureId} ${connectionNoticeId}` : saveFailureId} aria-label="فشل الحفظ - انقر لإعادة المحاولة">
               <AlertCircle className="h-4 w-4" aria-hidden="true" /> إعادة المحاولة
             </button>}
           </div>
@@ -286,6 +420,7 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
         <button
           type="button"
           onClick={handleSaveOffline}
+          {...networkAction}
           className={`${buttonClass} border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-300 bg-amber-50/80 dark:bg-amber-950/30`}
           aria-label="حالة الحفظ غير مؤكدة - انقر لإعادة المحاولة"
           title="تعذر التحقق من اكتمال النسخة المحفوظة بسبب خطأ مؤقت في التخزين. انقر لإعادة التأكيد أو الحفظ."
@@ -294,6 +429,8 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
           <span>حالة الحفظ غير مؤكدة</span>
         </button>
       )}
+
+      {offlineStatus === 'unverified' && <a href="/faq#faq-question-offline-unverified" className="inline-flex min-h-[44px] items-center rounded-md px-1 text-xs font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شو يعني الحفظ غير مؤكد؟</a>}
 
       {offlineStatus === 'unsupported' && (
         <span
@@ -314,32 +451,38 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
           {offlineQuizSaved
             ? 'الاختبار محفوظ ضمن إصدار المحتوى ' + offlineContentVersion + '؛ أي نتيجة محفوظة ذاتياً وليست اعتماداً مستقلاً.'
             : 'لا يتضمن الإصدار المحفوظ اختباراً. الفيديوهات الخارجية تتطلب اتصالاً بالإنترنت.'}
-          {learningContent && offlineContentVersion !== learningContent.contentVersion
-            ? ' يوجد إصدار أحدث من الدرس أو الاختبار؛ حدّث النسخة عند الاتصال.'
-            : ''}
+          {versionComparison === 'opened-newer' && ' الصفحة المفتوحة تعرض إصدارًا أحدث من النسخة المحفوظة. تقدر تحدّثها عند الاتصال.'}
+          {versionComparison === 'opened-older' && ' الصفحة المفتوحة تعرض إصدارًا أقدم من نسختك المحفوظة؛ هاد مش دليل إن نسختك بحاجة لتحديث.'}
         </span>
       )}
 
-      <button type="button" onClick={toggleBookmark} aria-pressed={isBookmarked} className={buttonClass}>
+      <p id={bookmarkHelpId} className="basis-full text-xs leading-6 text-[var(--text-muted)]">
+        المفضلة بتضيف رابط الدرس لقائمتك، ما بتحفظ نسخة للقراءة بدون نت. لهالشي استخدم زر «حفظ للمطالعة بدون إنترنت» لما يكون متاحًا.
+      </p>
+      <button type="button" onClick={toggleBookmark} aria-pressed={isBookmarked} aria-describedby={bookmarkHelpId} className={buttonClass}>
         <Heart className={`h-4 w-4 ${isBookmarked ? 'fill-rose-500 text-rose-500' : ''}`} aria-hidden="true" />
         {isBookmarked ? 'إزالة من المفضلة' : 'حفظ في المفضلة'}
       </button>
-      <button type="button" onClick={() => window.print()} className={buttonClass}>
-        <Printer className="h-4 w-4" aria-hidden="true" /> طباعة كملف PDF
-      </button>
-      <CopyLessonLink slug={topic.slug} buttonClass={buttonClass} />
-      <CopyPublicSectionLink slug={topic.slug} sections={publicSections} buttonClass={buttonClass} />
+      <CopyPageLinkScope>
+        <CopyLessonLink slug={topic.slug} buttonClass={buttonClass} />
+        <CopyPublicSectionLink slug={topic.slug} sections={publicSections} buttonClass={buttonClass} />
+      </CopyPageLinkScope>
       {audioSupported && (
         <>
-          <button type="button" onClick={toggleAudio} className={buttonClass}>
+          <button ref={audioToggleRef} type="button" onClick={toggleAudio} aria-disabled={audioState === 'pending' || undefined} className={buttonClass}>
             {audioState === 'playing' ? <Pause className="h-4 w-4" aria-hidden="true" /> : audioState === 'paused' ? <Play className="h-4 w-4" aria-hidden="true" /> : <Headphones className="h-4 w-4" aria-hidden="true" />}
-            {audioState === 'playing' ? 'إيقاف مؤقت' : audioState === 'paused' ? 'استئناف الاستماع' : 'الاستماع للمقدمة'}
+            {audioState === 'playing' ? 'إيقاف مؤقت' : audioState === 'paused' ? 'استئناف الاستماع' : audioState === 'pending' ? 'بانتظار بدء المقدمة' : audioState === 'start-timeout' ? 'جرّب الاستماع للمقدمة مرة ثانية' : 'الاستماع للمقدمة'}
           </button>
-          {audioState !== 'stopped' && (
-            <button type="button" onClick={() => { window.speechSynthesis.cancel(); setAudioState('stopped'); }} className={buttonClass}>
+          {audioState !== 'stopped' && audioState !== 'start-timeout' && (
+            <button ref={audioStopRef} type="button" onClick={() => { finishAudio(); window.speechSynthesis.cancel(); }} className={buttonClass}>
               <Square className="h-4 w-4" aria-hidden="true" /> إيقاف القراءة
             </button>
           )}
+          <p role="status" aria-label="حالة صوت المقدمة" className={audioState === 'pending' || audioState === 'start-timeout' ? 'basis-full text-xs leading-6 text-[var(--text-muted)]' : 'sr-only'}>
+            {audioState === 'pending' ? 'بانتظار المتصفح يبدأ القراءة الصوتية.'
+              : audioState === 'start-timeout' ? 'المتصفح ما أكّد بدء صوت المقدمة خلال المهلة. جرّب مرة ثانية أو تابع بالشرح المكتوب.' : ''}
+          </p>
+          {audioState === 'start-timeout' && <a href={`#${READER_ANCHORS.explanation}`} className={buttonClass}>تابع بالشرح المكتوب</a>}
         </>
       )}
       <LearnerPersistenceNotice status={storageStatus} showExplanation={false} className="mt-2 w-full" />

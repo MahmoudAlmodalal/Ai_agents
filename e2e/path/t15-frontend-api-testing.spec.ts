@@ -51,10 +51,10 @@ test.describe('Sequential Project Path - Ticket 15: Frontend/API Integration and
     expect(copied).toContain('apiUrl');
     expect(copied).toContain('mapResponseUsingContract');
 
-    const nextLink = page.getByRole('link', { name: /الموضوع التالي/ });
+    const nextLink = page.getByRole('navigation', { name: 'التنقل بين المواضيع' }).getByRole('link', { name: /الموضوع التالي/ });
     await expect(nextLink).toBeVisible();
     await expect(nextLink).toHaveAttribute('href', '/learn/full-stack-journey-testing');
-    const previousLink = page.getByRole('link', { name: /الموضوع السابق/ });
+    const previousLink = page.getByRole('navigation', { name: 'التنقل بين المواضيع' }).getByRole('link', { name: /الموضوع السابق/ });
     await expect(previousLink).toBeVisible();
     await expect(previousLink).toHaveAttribute('href', '/learn/services-selectors');
 
@@ -91,7 +91,7 @@ test.describe('Sequential Project Path - Ticket 15: Frontend/API Integration and
     expect(copied).toContain('page.route');
     expect(copied).toContain('Frontend behavior only');
 
-    const previousLink = page.getByRole('link', { name: /الموضوع السابق/ });
+    const previousLink = page.getByRole('navigation', { name: 'التنقل بين المواضيع' }).getByRole('link', { name: /الموضوع السابق/ });
     await expect(previousLink).toBeVisible();
     await expect(previousLink).toHaveAttribute('href', '/learn/frontend-backend-integration');
 
@@ -156,3 +156,40 @@ test('a field validation error and a state conflict get distinct accessible guid
   await expect(page.getByRole('heading', { name: 'انقطع الاتصال بعد الإرسال: هل سجّل الخادم الطلب؟' })).toBeFocused();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the local fetch lab separates HTTP delivery, status and JSON parsing (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, viewport: { width: 320, height: 800 }, javaScriptEnabled });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/frontend-backend-integration#reader-example-index');
+      await page.locator('#reader-example-index').press('Enter');
+      const link = page.getByRole('link', { name: 'مختبر HTTP: وصل الرد، بس هل الطلب نجح؟', exact: true });
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      const lab = page.getByRole('region', { name: 'مختبر HTTP: وصل الرد، بس هل الطلب نجح؟' });
+      await expect(lab.getByRole('heading')).toBeFocused();
+      const source = await lab.locator('pre code').textContent();
+      expect(source).toContain('server.listen(0, "127.0.0.1")');
+      expect(source).toContain('["/missing", [404, false, "json"]]');
+      expect(source).toContain('["/gateway", [502, false, "parse-error"]]');
+      expect(source).toContain('assert.deepEqual(seen, ["/ok", "/missing", "/gateway"])');
+      expect(source).toContain('server.close(');
+      await expect(lab).toContainText('404 | false | json');
+      await expect(lab).toContainText('502 | false | parse-error');
+      await expect(lab).toContainText('إلغاء محلي، مش إثبات عطل شبكة');
+      await expect(lab).toContainText('لا يثبت CORS أو جلسات المتصفح');
+      if (javaScriptEnabled) {
+        await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+        await lab.getByRole('button', { name: 'نسخ مختبر استجابات fetch', exact: true }).press('Enter');
+        await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(source);
+      }
+      await expect(lab.getByRole('link', { name: 'قارن بحالة النجاح 204 بدون جسم في موضوع العقود' })).toHaveAttribute('href', '/learn/backend-architecture-api-contracts#api-no-content-example');
+      await lab.getByRole('link', { name: 'ارجع لنفس المثال في فهرس الدرس' }).press('Enter');
+      await expect(link).toBeFocused();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}

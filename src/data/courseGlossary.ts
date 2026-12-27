@@ -1,5 +1,5 @@
 import { GLOSSARY_TOOLTIP_TERMS } from './glossaryTerms';
-import { RELEASE_COMPATIBILITY_STATUS_ID } from '@/src/lib/productionAnchors';
+import { RECORD_VERSION_GLOSSARY_ID, SAVE_RESPONSE_AFTER_EDIT_ID, SAVE_VALUE_WITHOUT_REQUEST_ID, CODE_ROLLBACK_GLOSSARY_ID, RELEASE_CODE_ROLLBACK_ID, QA_STUB_EXAMPLE_ID, QA_STUB_GLOSSARY_ID, QA_ASSERTION_EXAMPLE_ID, QA_ASSERTION_GLOSSARY_ID, RELEASE_COMPATIBILITY_STATUS_ID, RELEASE_FLAG_EXAMPLE_ID, RELEASE_FLAG_GLOSSARY_ID } from '@/src/lib/productionAnchors';
 
 interface GlossaryTerm {
   term: string;
@@ -13,7 +13,8 @@ const sourceTerms: GlossaryTerm[] = [
   {
     term: "PRD",
     meaning: "لماذا وما المنتج الذي نبنيه ولمن.",
-    slug: "prd-specification"
+    slug: "prd-specification",
+    example: { anchor: "prd-source-vs-evidence-title", label: "شوف الفرق بين قرار المنتج ودليل اختباره" }
   },
   {
     term: "SRS",
@@ -50,7 +51,8 @@ const sourceTerms: GlossaryTerm[] = [
   {
     term: "GitHub",
     meaning: "استضافة المستودع والتعاون.",
-    slug: "github-docs-collaboration"
+    slug: "github-docs-collaboration",
+    example: { anchor: "github-remote-branch-evidence", label: "شوف كيف تتحقّق من الفرع البعيد" }
   },
   {
     term: "Commit",
@@ -65,7 +67,8 @@ const sourceTerms: GlossaryTerm[] = [
   {
     term: "Pull Request",
     meaning: "طلب دمج تغييرات مع مراجعة.",
-    slug: "github-docs-collaboration"
+    slug: "github-docs-collaboration",
+    example: { anchor: "github-after-merge-snapshot", label: "راجع مثال تعديل الفرع بعد دمج الطلب" }
   },
   {
     term: "User Flow",
@@ -160,22 +163,26 @@ const sourceTerms: GlossaryTerm[] = [
   {
     term: "AI Agent",
     meaning: "مساعد يمكنه تنفيذ مهام باستخدام سياق وأدوات.",
-    slug: "ai-coding-agent"
+    slug: "ai-coding-agent",
+    example: { anchor: "agent-scope-exercise", label: "شوف متى يحتاج الوكيل إذن قبل الإجراء" }
   },
   {
     term: "Skill",
     meaning: "تعليمات تخصصية مضافة للـAgent.",
-    slug: "agent-skills"
+    slug: "agent-skills",
+    example: { anchor: "skill-prompt-rule-title", label: "قارن بين البرومبت وقاعدة المشروع والمهارة" }
   },
   {
     term: "MCP",
     meaning: "آلية وصل الـAgent بخدمة أو بيانات خارجية.",
-    slug: "mcp-protocol"
+    slug: "mcp-protocol",
+    example: { anchor: "mcp-folder-scope-title", label: "شوف ليش اختيار المجلد ما بمنع الكتابة" }
   },
   {
     term: "Spec Kit",
     meaning: "تنظيم التطوير بالاعتماد على المواصفات.",
-    slug: "spec-kit-workflow"
+    slug: "spec-kit-workflow",
+    example: { anchor: "spec-kit-analysis-example-title", label: "تتبّع زر إعادة المحاولة من المواصفة للمهام" }
   },
   {
     term: "Mock Data",
@@ -205,6 +212,61 @@ export const SUPPLEMENTAL_API_GLOSSARY = {
 
 /** Lesson examples added separately from the 35 terms in the source. */
 export const SUPPLEMENTAL_LESSON_TERMS = [
+  {
+    term: 'API Contract',
+    label: 'عقد واجهة البرمجة (API Contract)',
+    meaning: 'اتفاق مكتوب بين الواجهة والخادم على شو يرسل العميل، وشو يستقبل في النجاح والخطأ: أسماء الحقول، أنواعها، ومتى تكون مطلوبة. العنوان يحدد وين تبعت الطلب؛ العقد بيحدد شكل التبادل. إذا تغيّر اسم حقل والواجهة القديمة لسه بتقرأ اسمه الأول، ردّ 200 لحاله ما بيثبت التوافق.',
+    aliases: ['عقد API', 'عقد الواجهة', 'توافق العميل القديم', 'API response contract', 'API compatibility'],
+    anchor: 'term-api-contract',
+    slug: 'backend-architecture-api-contracts',
+    href: '/learn/backend-architecture-api-contracts#api-old-client-example',
+    cta: 'شوف كيف تغيير اسم حقل بيأثر على الواجهة القديمة',
+  },
+  {
+    term: 'Code Rollback',
+    label: 'الرجوع عن إصدار الكود (Code Rollback)',
+    meaning: 'تشغيل نسخة سابقة من كود التطبيق بدل النسخة الحالية. رجوع الكود لحاله ما بيرجع أعمدة قاعدة البيانات أو البيانات التي تغيّرت، وما بيسحب إشعارًا وصل. قبل الاعتماد على الرجوع، افحص إن النسخة السابقة بتشتغل مع الحالة الحالية للبيانات في بيئة تجربة.',
+    aliases: ['rollback', 'رول باك', 'التراجع عن الإصدار', 'رجوع الكود', 'استعادة الإصدار'],
+    anchor: CODE_ROLLBACK_GLOSSARY_ID,
+    href: `/learn/production/18#${RELEASE_CODE_ROLLBACK_ID}`,
+    cta: 'شوف مثال رجوع الكود ومخطط القاعدة',
+  },
+  {
+    term: 'Synthetic Test Data',
+    label: 'بيانات اختبار اصطناعية (Synthetic Test Data)',
+    meaning: 'قيم وسجلات بتنشئها خصيصًا للفحص بدل نسخ بيانات المستخدمين. اختَر بيانات تمثّل الحالات المهمة، مثل واجب عنوانه موجود من قبل. تقدر تحفظ البيانات الاصطناعية في قاعدة اختبار فعلية؛ اصطناعية المدخل لا تعني أن ردّ الخدمة تمثيلي.',
+    aliases: ['بيانات اختبار اصطناعية', 'بيانات تجريبية اصطناعية', 'synthetic data', 'test fixture'],
+    anchor: 'term-synthetic-test-data',
+    href: '/learn/production/15#qa-proof-existing-record',
+    cta: 'شوف مثال بيانات البداية من اختبار الحفظ',
+  },
+  {
+    term: 'Request ID',
+    label: 'معرّف الطلب (Request ID)',
+    meaning: 'يعرّف الطلب الذي وصل للخدمة، أما معرّف السجل فيعرّف الواجب المخزّن. أكثر من طلب قد يتعامل مع نفس الواجب. معرّف الطلب يساعدك تربط نتيجة المتابعة بالطلب المقصود إذا كانت الخدمة توثّق هذه العلاقة. وجوده لحاله ما يثبت الحفظ ولا يمنع التكرار.',
+    aliases: ['معرف الطلب', 'request identifier'],
+    anchor: 'term-request-id',
+    href: '/learn/production/14#save-preview-title',
+    cta: 'راجع مثال مطابقة الطلب قبل تأكيد الحفظ',
+  },
+  {
+    term: 'Record ID',
+    label: 'معرّف السجل (Record ID)',
+    meaning: 'القيمة اللي بتحدد أي سجل تقرأ أو تعدّل. واجبان ممكن يكون لهم نفس العنوان، وكل واحد له معرّفه. أكثر من محاولة ممكن تعدّل نفس السجل، فمطابقة معرّف السجل بتأكد إنك بتقارن الواجب المقصود، مش إنك عرفت أي طلب غيّره أو إن كل حقل انحفظ صح.',
+    aliases: ['معرف السجل', 'معرف الواجب', 'رقم السجل', 'record identifier'],
+    anchor: 'term-record-id',
+    href: `/learn/production/14#${SAVE_VALUE_WITHOUT_REQUEST_ID}`,
+    cta: 'شوف كيف تقرأ نفس الواجب من غير ما تفترض أي طلب غيّره',
+  },
+  {
+    term: 'Record Version',
+    label: 'إصدار السجل (Record Version)',
+    meaning: 'يميّز حالة معيّنة من نفس السجل بعد الحفظ. معرّف السجل بيحدد أي واجب، ومعرّف الطلب بيحدد أي محاولة، أما الإصدار فيحدد أي حالة من الواجب. قارن ترتيب الإصدارات فقط إذا العقد يعرّف ترتيبها، وليس حسب وقت وصول الرد أو شكل المعرّف.',
+    aliases: ['نسخة السجل', 'رقم نسخة السجل', 'مراجعة السجل', 'record revision', 'row version'],
+    anchor: RECORD_VERSION_GLOSSARY_ID,
+    href: `/learn/production/14#${SAVE_RESPONSE_AFTER_EDIT_ID}`,
+    cta: 'راجع مثال ترتيب تأكيدات الحفظ',
+  },
   {
     term: 'HTTP 202',
     label: 'مقبول للمعالجة (HTTP 202)',
@@ -252,6 +314,15 @@ export const SUPPLEMENTAL_LESSON_TERMS = [
     cta: 'شوف وين تسجّل «لم يُفحص» في مسودة التسليم',
   },
   {
+    term: 'Feature Flag',
+    label: 'مفتاح تفعيل الميزة (Feature Flag)',
+    meaning: 'إعداد يحدّد إذا الميزة مفعّلة من غير تبديل نسخة الكود نفسها. ممكن يكون الكود موجود والميزة مطفّية؛ نجاح المسار القديم ما بفحصها وهي مفعّلة. إطفاء الميزة مش استرجاع للبيانات اللي كتبتها وهي شغّالة.',
+    aliases: ['feature toggle', 'فلاغ الميزة', 'زر تفعيل الميزة', 'إعداد التفعيل', 'مفتاح التفعيل'],
+    anchor: RELEASE_FLAG_GLOSSARY_ID,
+    href: `/learn/production/18#${RELEASE_FLAG_EXAMPLE_ID}`,
+    cta: 'شوف مثال ميزة مطفّية يوم الاختبار',
+  },
+  {
     term: 'Not Applicable',
     label: 'لا ينطبق (Not Applicable)',
     meaning: 'البند مش جزء من هذا الإصدار، مثل فحص ترحيل لنسخة ما بتغيّر قاعدة البيانات. سجّل السبب. إذا البند مطلوب لكن ما شغّلته، اكتب «لم يُفحص»؛ لا تستبعده كأنه غير مطلوب.',
@@ -259,6 +330,25 @@ export const SUPPLEMENTAL_LESSON_TERMS = [
     anchor: 'term-not-applicable',
     href: `/learn/production/18#${RELEASE_COMPATIBILITY_STATUS_ID}`,
     cta: 'شوف متى تكتب «لا ينطبق» في فحص الترحيل',
+  },
+  {
+    term: 'Test Stub',
+    label: 'ردّ تمثيلي في الاختبار (Test Stub)',
+    meaning: 'بديل للاعتماد الحقيقي يعطي ردًا محددًا أثناء الاختبار. ردّ حفظ تمثيلي يخلّيك تفحص إذا الواجهة عرضت الواجب، لكنه لا يفحص الخادم أو قاعدة البيانات. استخدام بيانات اصطناعية وحده مش ردّ تمثيلي؛ ممكن تحفظها فعلًا بخدمة حقيقية في بيئة الاختبار.',
+    aliases: ['Stub', 'رد تمثيلي', 'رد بديل', 'استجابة وهمية', 'mocked response'],
+    anchor: QA_STUB_GLOSSARY_ID,
+    href: `/learn/production/15#${QA_STUB_EXAMPLE_ID}`,
+    cta: 'شوف مثال ظهور الواجب مع ردّ تمثيلي',
+  },
+  {
+    term: 'Test Assertion',
+    label: 'شرط التحقّق في الاختبار (Test Assertion)',
+    meaning: 'خطوة تقارن اللي صار فعلًا بالنتيجة المتوقّعة، مثل التحقّق من ظهور الواجب الجديد بعد الحفظ. فتح الشاشة أو الضغط على الزر إجراء، مش تحقّق من النتيجة. إذا كود الاختبار مرّ بدون ما يوصل للمقارنة، لون التقرير الأخضر ما بيثبت تحقق الشرط.',
+    aliases: ['assertion', 'test assertion', 'توكيد الاختبار', 'تحقق داخل الاختبار', 'مقارنة الناتج المتوقع'],
+    anchor: QA_ASSERTION_GLOSSARY_ID,
+    slug: 'integrated-project-qa',
+    href: `/learn/production/15#${QA_ASSERTION_EXAMPLE_ID}`,
+    cta: 'شوف كيف صار التقرير أخضر بدون ما يفحص الحفظ',
   },
   {
     term: 'Skipped',

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
 
 const checklist = (page: Page) => page.getByRole('group', { name: 'قائمة تحقق التطبيق', exact: true });
@@ -23,6 +24,17 @@ test('shows checklist progress and lets a learner retry saving without leaving t
   await choices.first().check();
   await choices.nth(1).check();
   await expect(progress).toHaveText(`البنود المحدّدة: ٢ من ${total}`);
+  const exportLink = group.getByRole('link', { name: 'نزّل اختيارات الجلسة' });
+  expect((await exportLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  const [download] = await Promise.all([page.waitForEvent('download'), exportLink.press('Enter')]);
+  expect(download.suggestedFilename()).toBe('project-idea-mvp-checklist.txt');
+  const body = readFileSync((await download.path())!, 'utf8');
+  expect(body).toContain('ولا تثبت إنجاز التمرين');
+  expect(body).toContain(await choices.first().evaluate(el => el.closest('label')!.innerText.trim()));
+  expect(body).toContain(await choices.nth(1).evaluate(el => el.closest('label')!.innerText.trim()));
+  expect(body).not.toContain(await choices.nth(2).evaluate(el => el.closest('label')!.innerText.trim()));
+  await expect(choices.first()).toBeChecked();
+  await expect(group.getByRole('status')).toContainText('تعذر حفظ الاختيارات');
   const retry = group.getByRole('button', { name: 'إعادة محاولة الحفظ' });
   await retry.focus();
   await page.keyboard.press('Enter');
@@ -33,6 +45,7 @@ test('shows checklist progress and lets a learner retry saving without leaving t
   });
   await page.keyboard.press('Enter');
   await expect(retry).toHaveCount(0);
+  await expect(exportLink).toHaveCount(0);
   await expect(progress).toBeFocused();
   await expect(group.getByRole('status')).toHaveCount(0);
   const persisted = await page.evaluate(key => JSON.parse(localStorage.getItem(key)!)['project-idea-mvp'], storageKey);
@@ -76,6 +89,7 @@ test('keeps checklist criteria readable without JavaScript without claiming prog
     const group = checklist(page);
     await expect(group.getByText('يمكنك قراءة البنود، لكن تحديدها وحفظها يحتاج إلى تفعيل JavaScript.')).toBeVisible();
     await expect(group.getByText(/^البنود المحدّدة:/)).toBeHidden();
+    await expect(group.getByRole('button', { name: 'روح لأول بند مش محدّد' })).toHaveCount(0);
     await expect(group.getByRole('checkbox').first()).toBeDisabled();
   } finally {
     await context.close();
@@ -149,6 +163,10 @@ for (const method of ['getItem', 'setItem'] as const) {
       (window as Window & { checklistStorageBlocked?: boolean }).checklistStorageBlocked = false;
       window.dispatchEvent(new Event('focus'));
     });
+    const retry = checklist(page).getByRole('button', { name: 'إعادة محاولة الحفظ' });
+    await expect(retry).toBeVisible();
+    expect(await page.evaluate(key => localStorage.getItem(key), storageKey)).toBeNull();
+    await retry.press('Enter');
     await expect(checklist(page).getByRole('status')).toHaveCount(0);
     await expect(checklist(page).getByRole('checkbox').first()).not.toBeChecked();
     await expect(checklist(page).getByRole('checkbox').nth(1)).toBeChecked();
@@ -225,4 +243,164 @@ test('print keeps selected and blank checklist marks but not the controls', asyn
   await expect(choices.first()).toBeChecked();
   await expect(choices.nth(1)).not.toBeChecked();
   await expect(marks.first()).toBeHidden();
+});
+
+test('another tab updates saved checks without silently publishing pending edits', async ({ page, context }) => {
+  const route = '/learn/project-idea-mvp';
+  await page.addInitScript(key => {
+    const original = Storage.prototype.setItem;
+    const state = window as Window & { checklistWritesBlocked?: boolean };
+    state.checklistWritesBlocked = true;
+    Storage.prototype.setItem = function (name: string, value: string) {
+      if (name === key && state.checklistWritesBlocked) throw new Error('Storage quota');
+      return original.call(this, name, value);
+    };
+  }, storageKey);
+  await page.goto(route);
+  const first = checklist(page);
+  const localItems = first.getByRole('checkbox');
+  await localItems.first().check();
+  await expect(first.getByRole('status')).toContainText('تعذر حفظ الاختيارات');
+  await page.evaluate(() => { (window as Window & { checklistWritesBlocked?: boolean }).checklistWritesBlocked = false; });
+
+  const other = await context.newPage();
+  await other.goto(route);
+  const remoteItems = checklist(other).getByRole('checkbox');
+  await remoteItems.nth(1).check();
+  await expect(localItems.nth(1)).toBeChecked();
+  await expect(localItems.first()).toBeChecked();
+  await expect(remoteItems.first()).not.toBeChecked();
+  const stored = () => other.evaluate(key => JSON.parse(localStorage.getItem(key)!)['project-idea-mvp'], storageKey);
+  expect(await stored()).toHaveLength(1);
+
+  await first.getByRole('button', { name: 'إعادة محاولة الحفظ' }).press('Enter');
+  await expect(first.getByRole('status')).toHaveCount(0);
+  await expect(remoteItems.first()).toBeChecked();
+  expect(await stored()).toHaveLength(2);
+  await other.close();
+});
+
+test('selecting every checklist item prompts for evidence without recording a rubric judgment', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  const path = '/learn/project-idea-mvp#reader-checklist';
+  await page.goto(path);
+  const group = checklist(page);
+  await expect(group).toHaveAccessibleDescription(/علامة الاختيار تذكير إلك، مش دليل/);
+  const detail = group.getByText('حدّدت كل البنود.', { exact: true });
+  const boxes = group.getByRole('checkbox');
+  await expect(boxes.first()).toBeEnabled();
+  await expect(detail).toHaveCount(0);
+  const before = await page.evaluate(() => localStorage.getItem('ai-agents-practical-assessments-v1'));
+  const total = await boxes.count();
+  for (let i = 0; i < total; i++) {
+    await boxes.nth(i).focus();
+    await page.keyboard.press('Space');
+    await expect(boxes.nth(i)).toBeChecked();
+  }
+  await expect(detail).toBeVisible();
+  await expect(boxes.last()).toBeFocused();
+  await expect(detail.locator('..')).toContainText('اربطه بملف أو نتيجة شفتها فعلاً');
+  const evidence = group.getByRole('link', { name: 'افتح معايير مراجعة دليلك' });
+  await expect(evidence).toHaveAccessibleDescription(/ما بيسجّل حكمًا وما بيغيّر علاماتك/);
+  expect((await evidence.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await page.keyboard.press('Tab');
+  await expect(evidence).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL('/learn/project-idea-mvp#reader-rubric');
+  await expect(page.locator('#reader-rubric')).toBeFocused();
+  expect(await page.evaluate(() => localStorage.getItem('ai-agents-practical-assessments-v1'))).toBe(before);
+  await page.goBack();
+  await expect(page).toHaveURL(path);
+  for (const box of await boxes.all()) await expect(box).toBeChecked();
+  await page.reload();
+  await expect(detail).toBeVisible();
+  await page.emulateMedia({ media: 'print' });
+  await expect(detail).toBeHidden();
+  await expect(evidence).toBeHidden();
+  await page.emulateMedia({ media: 'screen' });
+  await boxes.last().uncheck();
+  await expect(detail).toHaveCount(0);
+  await expect(evidence).toHaveCount(0);
+  await expect(boxes.first()).toBeChecked();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('the checklist jumps to the first unchecked item without selecting or saving anything', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/learn/project-idea-mvp#reader-checklist');
+  const group = checklist(page);
+  const options = group.getByRole('checkbox');
+  const jump = group.getByRole('button', { name: 'روح لأول بند مش محدّد' });
+  const readSaved = () => page.evaluate(key => localStorage.getItem(key), storageKey);
+  await expect(jump).toBeEnabled();
+  expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await jump.press('Enter');
+  await expect(options.first()).toBeFocused();
+  await expect(options.first()).not.toBeChecked();
+  expect(await readSaved()).toBeNull();
+
+  await options.first().check();
+  await options.nth(2).check();
+  const before = await readSaved();
+  await jump.press('Enter');
+  await expect(options.nth(1)).toBeFocused();
+  await expect(options.nth(1)).toBeInViewport();
+  await expect(options.nth(1)).not.toBeChecked();
+  expect(await readSaved()).toBe(before);
+  await expect(page).toHaveURL('/learn/project-idea-mvp#reader-checklist');
+  for (const option of await options.all()) await option.check();
+  await expect(jump).toBeDisabled();
+  await jump.focus();
+  const completed = await readSaved();
+  await page.keyboard.press('Enter');
+  await expect(jump).toBeFocused();
+  expect(await readSaved()).toBe(completed);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await page.emulateMedia({ media: 'print' });
+  await expect(jump).toBeHidden();
+});
+
+test('when another tab removes the evidence shortcut, keyboard focus stays in the checklist', async ({ page, context }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  const path = '/learn/project-idea-mvp#reader-checklist';
+  await page.goto(path);
+  const group = checklist(page);
+  const localItems = group.getByRole('checkbox');
+  const total = await localItems.count();
+  expect(total).toBeGreaterThan(1);
+  for (const choice of await localItems.all()) await choice.check();
+  const shortcut = group.getByRole('link', { name: 'افتح معايير مراجعة دليلك', exact: true });
+  const progress = group.getByText(/^البنود المحدّدة:/);
+  const other = await context.newPage();
+  try {
+    await other.goto(path);
+    const remote = checklist(other).getByRole('checkbox').first();
+    await expect(remote).toBeChecked();
+    await shortcut.focus();
+    await expect(shortcut).toBeFocused();
+    await remote.uncheck();
+    await expect(shortcut).toHaveCount(0);
+    await expect(progress).toHaveText(`البنود المحدّدة: ${(total - 1).toLocaleString('ar-PS')} من ${total.toLocaleString('ar-PS')}`);
+    await expect(progress).toBeFocused();
+    await expect(progress).toBeInViewport();
+    const firstUnchecked = group.getByRole('button', { name: 'روح لأول بند مش محدّد' });
+    await page.keyboard.press('Tab');
+    await expect(firstUnchecked).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(localItems.first()).toBeFocused();
+    await expect(localItems.first()).not.toBeChecked();
+
+    // A further update must not steal focus from a control that remains usable.
+    await remote.check();
+    await expect(shortcut).toBeVisible();
+    await expect(localItems.first()).toBeFocused();
+    await remote.uncheck();
+    await expect(shortcut).toHaveCount(0);
+    await expect(localItems.first()).toBeFocused();
+    await expect(page).toHaveURL(path);
+    expect(await page.evaluate(() => localStorage.getItem('ai-agents-practical-assessments-v1'))).toBeNull();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await other.close();
+  }
 });

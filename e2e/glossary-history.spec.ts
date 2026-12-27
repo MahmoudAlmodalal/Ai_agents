@@ -15,7 +15,7 @@ test('backend glossary terms lead to exact worked examples and back to their def
     await expect(page).toHaveURL('/learn/' + lesson + '#' + example);
     await expect(page.locator('#' + example)).toBeInViewport();
     const lessonTerms = page.getByRole('region', { name: 'مصطلحات هذا الدرس' });
-    await lessonTerms.getByRole('link', { name: term, exact: true }).press('Enter');
+    await lessonTerms.getByRole('link', { name: `${term} في القاموس`, exact: true }).press('Enter');
     await expect(page).toHaveURL('/glossary#' + anchor);
     await expect(heading).toBeFocused();
     await expect(heading).toBeInViewport();
@@ -36,6 +36,7 @@ test('a glossary fragment restored by Back is visible even if the active search 
   await page.evaluate(() => { location.hash = '#term-http-204'; });
   await expect(noContent).toBeFocused();
   await expect(search).toHaveValue('٢٠٤');
+  await expect(page.getByRole('button', { name: 'ارجع للبحث السابق' })).toHaveCount(0);
   await page.evaluate(() => history.back());
   await expect(page).toHaveURL('/glossary#term-http-202');
   await expect(search).toHaveValue('');
@@ -43,4 +44,165 @@ test('a glossary fragment restored by Back is visible even if the active search 
   await expect(accepted).toBeInViewport();
   await expect(page.locator('main article')).toHaveCount(35);
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  const targetCard = accepted.locator('xpath=ancestor::aside[1]');
+  const restore = targetCard.getByRole('button', { name: 'ارجع للبحث السابق' });
+  await expect(page.getByRole('button', { name: 'ارجع للبحث السابق' })).toHaveCount(1);
+  await expect(restore).toBeInViewport();
+  await page.keyboard.press('Tab');
+  await expect(restore).toBeFocused();
+  await expect(restore).toHaveAccessibleDescription(/وقفنا الفلتر السابق عشان يفتح التعريف المطلوب/);
+  expect((await restore.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await restore.press('Enter');
+  await expect(page).toHaveURL('/glossary');
+  await expect(search).toHaveValue('٢٠٤');
+  await expect(search).toBeFocused();
+  await expect(noContent).toBeVisible();
+  await expect(accepted).toHaveCount(0);
+  await expect(restore).toHaveCount(0);
+});
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`lesson definitions return to exact in-lesson examples (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      for (const [term, lesson, id] of [
+        ['Acceptance Criteria', 'srs', 'srs-trace-evidence-title'],
+        ['Backward Compatibility', 'backend-architecture-api-contracts', 'api-old-client-example'],
+      ]) {
+        const route = '/learn/' + lesson;
+        await page.goto(route);
+        const terms = page.getByRole('region', { name: 'مصطلحات هذا الدرس' });
+        const example = terms.getByRole('link', { name: `شوف المثال في هذا الدرس: ${term}`, exact: true });
+        const glossary = terms.getByRole('link', { name: `${term} في القاموس`, exact: true });
+        await expect(glossary).toHaveAttribute('href', /^\/glossary#/);
+        await expect(glossary.getByText('في القاموس', { exact: true })).toBeVisible();
+        await expect(glossary.locator('bdi[dir="ltr"]')).toHaveText(term);
+        await expect(glossary).toHaveAccessibleDescription(/يفتح صفحة ثانية ويحتاج اتصالًا.*داخل نفس الدرس/);
+        const glossaryByHref = terms.locator(`a[href="${await glossary.getAttribute('href')}"]`);
+        const definition = glossaryByHref.locator('xpath=ancestor::dt[1]/following-sibling::dd[1]').locator('p');
+        await expect(definition).toBeVisible();
+        expect((await glossary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await glossary.focus();
+        await page.keyboard.press('Tab');
+        await expect(example).toBeFocused();
+        await expect(example).toHaveAttribute('href', '#' + id);
+        expect((await example.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await example.press('Enter');
+        await expect(page).toHaveURL(route + '#' + id);
+        const heading = page.locator('#' + id);
+        await expect(heading).toBeFocused();
+        await expect(heading).toBeInViewport();
+        expect(await page.evaluate(slug => localStorage.getItem('ai-agents-reader-place-v1:' + slug), lesson)).toBeNull();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+        await page.emulateMedia({ media: 'print' });
+        await expect(example).toBeHidden();
+        await expect(glossaryByHref.getByText('في القاموس', { exact: true })).toBeHidden();
+        await expect(definition).toBeVisible();
+        await page.emulateMedia({ media: 'screen' });
+      }
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+test('copying a glossary definition shares only its authored anchor and keeps the current search', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/glossary?temporary=example#term-http-202');
+  const search = page.getByRole('searchbox', { name: 'ابحث في المصطلحات' });
+  await search.fill('٢٠٤');
+  const card = page.locator('#term-http-204').locator('xpath=ancestor::aside[1]');
+  const copy = card.getByRole('button', { name: /^نسخ رابط تعريف/ });
+  expect((await copy.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await copy.press('Enter');
+  await expect(copy).toBeFocused();
+  await expect(card.getByRole('status')).toContainText('تم نسخ رابط تعريف');
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(new URL(copied).pathname + new URL(copied).search + new URL(copied).hash).toBe('/glossary#term-http-204');
+  await expect(search).toHaveValue('٢٠٤');
+  await expect(page).toHaveURL('/glossary?temporary=example#term-http-202');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  const recipient = await context.newPage();
+  await recipient.goto(copied);
+  await expect(recipient.locator('#term-http-204')).toBeFocused();
+});
+
+test('a blocked glossary clipboard offers the exact link and Escape returns focus', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => { throw new Error('blocked clipboard'); } } });
+  });
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/glossary');
+  const search = page.getByRole('searchbox', { name: 'ابحث في المصطلحات' });
+  await search.fill('٢٠٢');
+  const card = page.locator('#term-http-202').locator('xpath=ancestor::aside[1]');
+  const copy = card.getByRole('button', { name: /^نسخ رابط تعريف/ });
+  await copy.press('Enter');
+  await expect(card.getByRole('status')).toContainText('تعذّر النسخ التلقائي');
+  const manual = card.getByRole('textbox', { name: /رابط تعريف/ });
+  const url = new URL(await manual.inputValue());
+  expect(url.pathname + url.search + url.hash).toBe('/glossary#term-http-202');
+  await manual.press('Escape');
+  await expect(manual).toHaveCount(0);
+  await expect(copy).toBeFocused();
+  await expect(search).toHaveValue('٢٠٢');
+});
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`lesson definitions and the end of the explanation link back to each other (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      const route = '/learn/auth-permissions';
+      await page.goto(route);
+      const shortcut = page.getByRole('link', { name: 'راجع تعريفات الدرس هون', exact: true });
+      expect((await shortcut.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await shortcut.press('Enter');
+      await expect(page).toHaveURL(route + '#reader-glossary-title');
+      const terms = page.getByRole('region', { name: 'مصطلحات هذا الدرس' });
+      await expect(terms.getByRole('heading')).toBeFocused();
+      await expect(terms.getByRole('link', { name: 'JWT في القاموس', exact: true })).toHaveAttribute('href', '/glossary#term-jwt');
+      await expect(terms).toContainText('التعريفات هنا ضمن الدرس');
+      const back = terms.getByRole('link', { name: 'ارجع لنهاية الشرح', exact: true });
+      expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await back.press('Enter');
+      await expect(page).toHaveURL(route + '#reader-terms-shortcut');
+      await expect(shortcut).toBeFocused();
+      await expect(shortcut).toBeInViewport();
+      expect(await page.evaluate(() => localStorage.getItem('ai-agents-reader-place-v1:auth-permissions'))).toBeNull();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+test('Back from the glossary returns to the exact lesson term without saving a reading place', async ({ page, context }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  for (const [slug, term, anchor] of [
+    ['srs', 'Acceptance Criteria', 'term-acceptance-criteria'],
+    ['backend-architecture-api-contracts', 'Backward Compatibility', 'term-backward-compatibility'],
+  ] as const) {
+    const origin = '/learn/' + slug + '#reader-glossary-title';
+    await page.goto(origin);
+    const terms = page.getByRole('region', { name: 'مصطلحات هذا الدرس' });
+    const link = terms.getByRole('link', { name: `${term} في القاموس`, exact: true });
+    await expect(link).toHaveAttribute('href', '/glossary#' + anchor);
+    await expect(link).toHaveAccessibleDescription(/زر الرجوع في المتصفح/);
+    await link.press('Enter');
+    await expect(page).toHaveURL('/glossary#' + anchor);
+    await expect(page.locator('#' + anchor)).toBeFocused();
+    await page.goBack();
+    await expect(page).toHaveURL(origin);
+    await expect(link).toBeFocused();
+    await expect(link).toBeInViewport();
+    expect(await page.evaluate(slug => localStorage.getItem('ai-agents-reader-place-v1:' + slug), slug)).toBeNull();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  }
+  const fresh = await context.newPage();
+  await fresh.goto('/learn/srs');
+  const freshTerm = fresh.getByRole('region', { name: 'مصطلحات هذا الدرس' }).getByRole('link', { name: 'Acceptance Criteria في القاموس', exact: true });
+  await expect(freshTerm).not.toBeFocused();
 });

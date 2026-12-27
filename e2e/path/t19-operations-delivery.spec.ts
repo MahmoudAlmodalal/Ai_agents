@@ -50,8 +50,10 @@ test.describe('Sequential Project Path — Ticket 19: Operations and delivery', 
 
       const content = page.locator('article').first();
       for (const phrase of lesson.expected) await expect(content).toContainText(phrase);
-      await expect(content.locator('.code-container')).toBeVisible();
-      const copyButton = content.locator('.copy-btn').first();
+      const copyButton = lesson.slug === 'project-operations-runbook'
+        ? content.getByRole('button', { name: 'نسخ برومبت مراجعة التشغيل', exact: true })
+        : content.locator('.copy-btn').first();
+      await expect(copyButton).toBeVisible();
       const sourceText = await copyButton.locator('xpath=ancestor::*[contains(@class,"code-container")]').locator('code').textContent();
       await copyButton.click();
       await expect.poll(() => page.evaluate(() => (window as any).__copiedLessonText)).toBe(sourceText);
@@ -153,3 +155,32 @@ test('handoff opens the same test report draft and keeps old verification scoped
   await expect(page.getByRole('region', { name: 'مسودة لتوثيق الاختبارات' }).locator('pre')).toContainText('لا تنسخ نتيجة من نسخة قديمة على أنها لهذه النسخة');
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`local restore lab compares recovered and latest source records without production claims (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, viewport: { width: 320, height: 800 }, javaScriptEnabled });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/project-operations-runbook#reader-example-index');
+      await page.locator('#reader-example-index').press('Enter');
+      const link = page.getByRole('link', { name: 'مختبر الاستعادة: النسخة سليمة، بس هل رجعت كل البيانات؟', exact: true });
+      await link.press('Enter');
+      const lab = page.getByRole('region', { name: 'مختبر الاستعادة: النسخة سليمة، بس هل رجعت كل البيانات؟' });
+      await expect(lab.getByRole('heading')).toBeFocused();
+      const source = await lab.locator('pre code').textContent();
+      for (const line of ['TemporaryDirectory(prefix="restore-training-")', 'source.backup(backup)', 'backup.backup(restored)', 'PRAGMA integrity_check', 'assert recovered == expected', 'assert latest == expected + [(3, "Training C")]']) expect(source).toContain(line);
+      await expect(lab).toContainText('نجاح الاستعادة من النسخة لا يثبت استعادة C');
+      await expect(lab).toContainText('لا نقيس RPO أو RTO زمنيًا في هذا التمرين');
+      if (javaScriptEnabled) {
+        await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+        await lab.getByRole('button', { name: 'نسخ مختبر النسخ والاستعادة المحلي', exact: true }).press('Enter');
+        await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(source);
+      }
+      await lab.getByRole('link', { name: 'ارجع لنفس المثال في فهرس الدرس' }).press('Enter');
+      await expect(link).toBeFocused();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}

@@ -45,6 +45,679 @@ const response = await fetch(apiUrl, {
 // Decode the success or error shape documented for this endpoint.
 const outcome = await mapResponseUsingContract(response, endpointContract);`;
 
+const calendarFormLab = `<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Calendar date preview</title>
+<p>Browser zone: <span id="zone"></span></p>
+<p>Wrong day display: <span id="wrong"></span></p>
+<p>Saved instant locally: <span id="saved"></span></p>
+<label for="day">Due date</label>
+<input type="date" id="day" required>
+<button type="button" id="preview">Preview JSON</button>
+<p>Local preview (not saved):</p>
+<output id="result" aria-label="Local preview"></output>
+<script>
+  // A synthetic, already validated API response.
+  const fixture = {
+    dueDate: "2027-01-02",
+    savedAt: "2027-01-02T00:30:00+02:00"
+  };
+  const byId = id => document.getElementById(id);
+  const formatDay = new Intl.DateTimeFormat("en-GB", {
+    year: "numeric", month: "2-digit", day: "2-digit"
+  });
+  const formatInstant = new Intl.DateTimeFormat("en-GB", {
+    year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+  });
+  byId("zone").textContent = formatDay.resolvedOptions().timeZone;
+  // Deliberately wrong: treating a day as UTC midnight.
+  byId("wrong").textContent =
+    formatDay.format(new Date(fixture.dueDate));
+  // Correct for an instant: format it in the viewer's zone.
+  byId("saved").textContent =
+    formatInstant.format(new Date(fixture.savedAt));
+  // A calendar day stays a string, not a Date instant.
+  byId("day").value = fixture.dueDate;
+  byId("preview").addEventListener("click", () => {
+    const day = byId("day");
+    byId("result").textContent = day.checkValidity()
+      ? JSON.stringify({ dueDate: day.value })
+      : "Date required";
+  });
+</script>
+</html>`;
+
+const fetchStatusLab = `import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { once } from "node:events";
+
+const seen = [];
+const server = createServer((request, response) => {
+  seen.push(request.url);
+  if (request.url === "/ok") {
+    response.writeHead(200, { "Content-Type": "application/json" });
+    response.end(JSON.stringify({ id: "DEMO-01" }));
+  } else if (request.url === "/missing") {
+    response.writeHead(404, { "Content-Type": "application/json" });
+    response.end(JSON.stringify({ error: "Not found" }));
+  } else {
+    response.writeHead(502, { "Content-Type": "text/html" });
+    response.end("<h1>Bad gateway</h1>");
+  }
+});
+
+server.listen(0, "127.0.0.1");
+await once(server, "listening");
+const origin = "http://127.0.0.1:" + server.address().port;
+
+try {
+  for (const [path, expected] of [
+    ["/ok", [200, true, "json"]],
+    ["/missing", [404, false, "json"]],
+    ["/gateway", [502, false, "parse-error"]],
+  ]) {
+    const response = await fetch(origin + path, {
+      signal: AbortSignal.timeout(5000),
+    });
+    let bodyKind;
+    // Deliberate diagnostic, not production error handling.
+    try {
+      await response.json();
+      bodyKind = "json";
+    } catch (error) {
+      assert.equal(error.name, "SyntaxError");
+      bodyKind = "parse-error";
+    }
+    const result = [response.status, response.ok, bodyKind];
+    assert.deepEqual(result, expected);
+    console.log(path + ": " + result.join(" | "));
+  }
+
+  const controller = new AbortController();
+  controller.abort();
+  await assert.rejects(
+    fetch(origin + "/ok", { signal: controller.signal }),
+    { name: "AbortError" }
+  );
+  assert.deepEqual(seen, ["/ok", "/missing", "/gateway"]);
+  console.log("Pre-aborted: AbortError; no additional request");
+} finally {
+  await new Promise((resolve, reject) => {
+    server.close(error => error ? reject(error) : resolve());
+  });
+}`;
+
+const abortWriteLab = `import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { once } from "node:events";
+
+const steps = new Map(["stopped", "continued"].map(id => [id, {
+  received: Promise.withResolvers(),
+  release: Promise.withResolvers(),
+  finished: Promise.withResolvers(),
+}]));
+const records = new Map();
+const seen = [];
+function reply(response, code, body) {
+  response.writeHead(code, { "Content-Type": "application/json" });
+  response.end(JSON.stringify(body));
+}
+const server = createServer(async (request, response) => {
+  const id = request.url.slice(1);
+  const step = steps.get(id);
+  if (!step) return reply(response, 404, {});
+  seen.push([request.method, id]);
+  if (request.method === "GET") {
+    const record = records.get(id);
+    return reply(response, record ? 200 : 404, record ?? { missing: id });
+  }
+  if (request.method !== "POST") return reply(response, 405, {});
+  let body = "";
+  for await (const chunk of request) body += chunk.toString();
+  step.received.resolve(body);
+  // The test harness controls when the server decides, not a wall clock.
+  await step.release.promise;
+  if (id === "continued") records.set(id, { id, item: body });
+  step.finished.resolve();
+  // The client already cancelled its wait. This is not a rollback.
+  if (!response.destroyed) response.end();
+});
+
+server.listen(0, "127.0.0.1");
+await once(server, "listening");
+const origin = "http://127.0.0.1:" + server.address().port;
+try {
+  for (const [id, step] of steps) {
+    const controller = new AbortController();
+    const write = fetch(origin + "/" + id, {
+      method: "POST", body: "CAMERA",
+      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(5000)]),
+    });
+    // Wait until the server actually receives the body.
+    const received = await Promise.race([
+      step.received.promise,
+      write.then(() => { throw new Error("unexpected early response"); }),
+    ]);
+    assert.equal(received, "CAMERA");
+    assert.equal(records.has(id), false);
+    controller.abort();
+    await assert.rejects(write, { name: "AbortError" });
+    console.log(id, "client=AbortError", "server=received");
+    // Same client outcome, two explicitly chosen server outcomes.
+    step.release.resolve();
+    await step.finished.promise;
+    const read = await fetch(origin + "/" + id, {
+      signal: AbortSignal.timeout(5000),
+    });
+    const expected = id === "continued" ? 200 : 404;
+    assert.equal(read.status, expected);
+    assert.deepEqual(await read.json(),
+      id === "continued" ? { id, item: "CAMERA" } : { missing: id });
+    console.log(id, "read=" + read.status, "records=" + records.size);
+  }
+  assert.deepEqual(seen, [
+    ["POST", "stopped"], ["GET", "stopped"],
+    ["POST", "continued"], ["GET", "continued"],
+  ]);
+  assert.deepEqual([...records.keys()], ["continued"]);
+  console.log("POST=2; GET=2; automatic retries=0");
+} finally {
+  for (const step of steps.values()) step.release.resolve();
+  server.closeAllConnections();
+  await new Promise(resolve => server.close(resolve));
+}`;
+
+const replayKeyLab = `import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { once } from "node:events";
+
+// One fictional actor, one route, memory only. Not a production API.
+const records = new Map();
+const seen = [];
+let creations = 0;
+function reply(response, status, body) {
+  response.writeHead(status, { "Content-Type": "application/json" });
+  response.end(JSON.stringify(body));
+}
+const server = createServer(async (request, response) => {
+  const key = request.headers["idempotency-key"];
+  seen.push([request.method, key]);
+  if (request.url !== "/demo" || !["A", "B"].includes(key)) {
+    return reply(response, 400, { error: "fixture only" });
+  }
+  const existing = records.get(key);
+  if (request.method === "GET") {
+    return reply(response, existing ? 200 : 404,
+      existing ?? { error: "not found" });
+  }
+  if (request.method !== "POST") {
+    return reply(response, 405, { error: "method" });
+  }
+  let item = "";
+  for await (const chunk of request) item += chunk.toString();
+  if (!["CAMERA", "MIC"].includes(item)) {
+    return reply(response, 422, { error: "fixture item" });
+  }
+  if (existing) {
+    if (existing.item !== item) {
+      return reply(response, 409, { error: "key payload mismatch" });
+    }
+    return reply(response, 201, existing);
+  }
+
+  const record = { id: ++creations, item };
+  records.set(key, record);
+  // Deliberate fault: the first A is stored before the socket closes.
+  if (key === "A") return response.destroy();
+  reply(response, 201, record);
+});
+
+server.listen(0, "127.0.0.1");
+await once(server, "listening");
+const url = "http://127.0.0.1:" + server.address().port + "/demo";
+function send(method, key, item) {
+  return fetch(url, {
+    method, headers: { "Idempotency-Key": key,
+      "Content-Type": "text/plain" },
+    ...(item === undefined ? {} : { body: item }),
+    signal: AbortSignal.timeout(5000),
+  });
+}
+async function check(method, key, item, status, body) {
+  const response = await send(method, key, item);
+  assert.equal(response.status, status);
+  assert.deepEqual(await response.json(), body);
+}
+const first = { id: 1, item: "CAMERA" };
+try {
+  await assert.rejects(send("POST", "A", "CAMERA"), { name: "TypeError" });
+  assert.equal(creations, 1);
+  assert.deepEqual(records.get("A"), first);
+  console.log("lost response: one record already stored");
+
+  await check("GET", "A", undefined, 200, first);
+  assert.equal(creations, 1);
+  console.log("read: 200 | id 1 | one record");
+
+  // Deliberate replay test, not an automatic retry strategy.
+  await check("POST", "A", "CAMERA", 201, first);
+  assert.equal(creations, 1);
+  console.log("same key + same body: 201 | id 1 | one record");
+
+  await check("POST", "A", "MIC", 409, { error: "key payload mismatch" });
+  assert.deepEqual(records.get("A"), first);
+  assert.equal(creations, 1);
+  console.log("same key + changed body: 409 | original remains");
+
+  await check("POST", "B", "CAMERA", 201, { id: 2, item: "CAMERA" });
+  assert.equal(creations, 2);
+  assert.equal(records.size, 2);
+  assert.deepEqual(seen, [["POST", "A"], ["GET", "A"],
+    ["POST", "A"], ["POST", "A"], ["POST", "B"]]);
+  console.log("new key + same body: 201 | id 2 | two records");
+} finally {
+  await new Promise((resolve, reject) => {
+    server.close(error => error ? reject(error) : resolve());
+  });
+}`;
+
+const conditionalWriteLab = `import assert from "node:assert/strict";
+import { createServer } from "node:http";
+
+let record = { id: "T-1", title: "Old title", due: "Monday" };
+let revision = 1;
+let reads = 0, patches = 0, writes = 0;
+const tag = () => '"r' + revision + '"';
+const send = (res, status, body, includeTag = false) => {
+  res.writeHead(status, {
+    "Content-Type": "application/json",
+    "Cache-Control": "no-store",
+    ...(includeTag ? { ETag: tag() } : {}),
+  });
+  res.end(JSON.stringify(body));
+};
+const server = createServer(async (req, res) => {
+  if (req.url !== "/training-record") return send(res, 404, {});
+  if (req.method === "GET") {
+    reads++;
+    return send(res, 200, record, true);
+  }
+  if (req.method !== "PATCH") return send(res, 405, {});
+  patches++;
+  // Controlled local fixture; only the known strong tag is supported.
+  let raw = "";
+  for await (const chunk of req) raw += chunk.toString();
+  let body;
+  try { body = JSON.parse(raw); }
+  catch { return send(res, 400, { error: "bad_json" }); }
+  const fields = body && typeof body === "object" ? Object.keys(body) : [];
+  if (fields.length !== 1 || !["title", "due"].includes(fields[0]) ||
+      typeof body[fields[0]] !== "string" || !body[fields[0]].trim()) {
+    return send(res, 422, { error: "invalid_field" });
+  }
+  const expected = req.headers["if-match"];
+  if (!expected) return send(res, 428, { error: "precondition_required" });
+  if (expected !== tag()) return send(res, 412, { error: "stale_revision" });
+  // No await between version check and change in this single process.
+  record = { ...record, ...body };
+  revision++;
+  writes++;
+  return send(res, 200, record, true);
+});
+
+try {
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const url = "http://127.0.0.1:" + server.address().port + "/training-record";
+  async function request(method, body, etag) {
+    const response = await fetch(url, {
+      method, signal: AbortSignal.timeout(5000),
+      headers: {
+        ...(body ? { "Content-Type": "application/json" } : {}),
+        ...(etag ? { "If-Match": etag } : {}),
+      },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    });
+    return { status: response.status, tag: response.headers.get("etag"),
+             body: await response.json() };
+  }
+  const read = () => request("GET");
+  const patch = (body, etag) => request("PATCH", body, etag);
+  const original = { id: "T-1", title: "Old title", due: "Monday" };
+  const a = await read(), b = await read();
+  assert.deepEqual(a, { status: 200, tag: '"r1"', body: original });
+  assert.deepEqual(b, a);
+  const draftB = { due: "Tuesday" };
+  const changed = { ...original, title: "Reviewed title" };
+
+  assert.deepEqual(await patch({ title: "Reviewed title" }, a.tag),
+                   { status: 200, tag: '"r2"', body: changed });
+  assert.deepEqual(await patch(draftB, b.tag),
+                   { status: 412, tag: null, body: { error: "stale_revision" } });
+  const afterConflict = await read();
+  assert.deepEqual(afterConflict, { status: 200, tag: '"r2"', body: changed });
+  assert.deepEqual(draftB, { due: "Tuesday" });
+  assert.equal(writes, 1);
+  console.log("A: 200 r2; B: 412; read: title kept, due Monday");
+
+  assert.deepEqual(await patch(draftB),
+                   { status: 428, tag: null, body: { error: "precondition_required" } });
+  const reviewed = await read();
+  assert.deepEqual(reviewed, afterConflict);
+  assert.equal(writes, 1);
+  console.log("Missing If-Match: 428; read still r2");
+
+  // Explicit reviewed action in the exercise, not an automatic retry.
+  const confirmed = { ...changed, due: "Tuesday" };
+  assert.deepEqual(await patch(draftB, reviewed.tag),
+                   { status: 200, tag: '"r3"', body: confirmed });
+  assert.deepEqual(await read(), { status: 200, tag: '"r3"', body: confirmed });
+  assert.deepEqual([reads, patches, writes], [5, 4, 2]);
+  console.log("Explicit reapply: 200 r3; both fields kept");
+  console.log("GET=5; PATCH=4; applied writes=2; no automatic retry");
+} finally {
+  server.closeAllConnections();
+  await new Promise(resolve => server.close(resolve));
+}`;
+
+const readRevalidationLab = `import assert from "node:assert/strict";
+import { createServer } from "node:http";
+
+let items = [{ id: "EQ-1", name: "Camera" }];
+let revision = 1;
+const tag = () => '"v' + revision + '"';
+const requests = [];
+const server = createServer((req, res) => {
+  if (req.method !== "GET" || req.url !== "/public-catalog") {
+    res.writeHead(404).end();
+    return;
+  }
+  const sent = req.headers["if-none-match"] ?? null;
+  requests.push(sent);
+  const headers = { ETag: tag(), "Cache-Control": "no-cache" };
+  // Only one exact, strong training tag; not a general HTTP parser.
+  if (sent === tag()) {
+    res.writeHead(304, headers).end();
+    return;
+  }
+  res.writeHead(200, { ...headers, "Content-Type": "application/json" });
+  res.end(JSON.stringify(items));
+});
+
+try {
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const url = "http://127.0.0.1:" + server.address().port + "/public-catalog";
+  async function read(validator) {
+    const response = await fetch(url, {
+      headers: validator ? { "If-None-Match": validator } : {},
+      signal: AbortSignal.timeout(5000),
+    });
+    return { status: response.status, ok: response.ok,
+             tag: response.headers.get("etag"), raw: await response.text() };
+  }
+
+  function representation(reply, stored) {
+    if (reply.status === 304) {
+      assert.equal(reply.raw, "");
+      // Tag alone is not data. Only the matching retained bytes can be reused.
+      return stored?.tag === reply.tag ? stored : null;
+    }
+    assert.equal(reply.status, 200);
+    return { tag: reply.tag, items: JSON.parse(reply.raw) };
+  }
+
+  const first = await read();
+  const original = representation(first, null);
+  assert.deepEqual(original, { tag: '"v1"', items: [{ id: "EQ-1", name: "Camera" }] });
+  console.log("GET: 200 v1 Camera");
+
+  const unchanged = await read(original.tag);
+  assert.deepEqual(unchanged, { status: 304, ok: false, tag: '"v1"', raw: "" });
+  assert.deepEqual(representation(unchanged, original), original);
+  console.log("Conditional GET: 304 empty body, Camera retained");
+
+  const noBytes = await read(original.tag);
+  assert.equal(noBytes.status, 304);
+  assert.equal(representation(noBytes, null), null);
+  console.log("304 without stored bytes: unknown, not empty");
+  const recovered = representation(await read(), null);
+  assert.deepEqual(recovered, original);
+  console.log("Explicit unconditional GET: 200 v1 Camera");
+
+  // Fixture changes its public representation, not an HTTP write.
+  items = [{ id: "EQ-2", name: "Mic" }];
+  revision++;
+  const changed = representation(await read(recovered.tag), recovered);
+  assert.deepEqual(changed, { tag: '"v2"', items: [{ id: "EQ-2", name: "Mic" }] });
+  assert.equal(original.items[0].name, "Camera");
+  console.log("Old validator: 200 v2 Mic");
+
+  items = [];
+  revision++;
+  const empty = representation(await read(changed.tag), changed);
+  assert.deepEqual(empty, { tag: '"v3"', items: [] });
+  assert.deepEqual(requests, [null, '"v1"', '"v1"', null, '"v1"', '"v2"']);
+  console.log("200 []: actual empty catalog; GET=6, no HTTP writes");
+} finally {
+  server.closeAllConnections();
+  await new Promise(resolve => server.close(resolve));
+}`;
+
+const rateRetryLab = `import assert from "node:assert/strict";
+import { createServer } from "node:http";
+
+const ok = [200, null];
+const rejected = (header) => [429, header];
+const cases = [
+  ["recover", [rejected("2"), ok], 5000, "ready", [0, 2100], 2200],
+  ["too long", [rejected("8")], 5000, "budget", [0], 100],
+  ["exact limit", [rejected("2")], 2100, "budget", [0], 100],
+  ["absent", [rejected(null)], 5000, "no_delay", [0], 100],
+  ["date unsupported", [rejected("Wed, 21 Oct 2015 07:28:00 GMT")],
+    5000, "no_delay", [0], 100],
+  ["fraction invalid", [rejected("0.5")], 5000, "no_delay", [0], 100],
+  ["huge delay", [rejected("9999999999999999")], 5000, "no_delay", [0], 100],
+  ["zero repeatedly", [rejected("0"), rejected("0"), rejected("0")],
+    5000, "attempt_limit", [0, 100, 200], 300],
+  ["forbidden", [[403, null]], 5000, "http_error", [0], 100],
+];
+
+let replies = [], starts = [], now = 0;
+const server = createServer((req, res) => {
+  if (req.method !== "GET" || req.url !== "/catalog") {
+    res.writeHead(405).end();
+    return;
+  }
+  const planned = replies[starts.length];
+  starts.push(now);
+  if (!planned) {
+    res.writeHead(500).end();
+    return;
+  }
+  const [status, header] = planned;
+  res.writeHead(status, {
+    "Content-Type": "application/json", "Cache-Control": "no-store",
+    ...(header === null ? {} : { "Retry-After": header }),
+  });
+  res.end(JSON.stringify(status === 200 ? [{ id: "E-01" }] : { error: status }));
+});
+
+try {
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const url = "http://127.0.0.1:" + server.address().port + "/catalog";
+
+  async function load(budget) {
+    // Simulated time only: every real request costs 100 virtual ms.
+    // No sleeping, no actual end-to-end deadline measurement.
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      if (now >= budget) return "budget";
+      const reply = await fetch(url, { signal: AbortSignal.timeout(5000) });
+      const body = await reply.text();
+      now += 100;
+      if (now > budget) return "budget";
+      if (reply.status === 200) {
+        assert.deepEqual(JSON.parse(body), [{ id: "E-01" }]);
+        return "ready";
+      }
+      if (reply.status !== 429) return "http_error";
+      if (attempt === 3) return "attempt_limit";
+
+      const raw = reply.headers.get("retry-after");
+      // This limited exercise supports decimal seconds only.
+      if (raw === null || !/^[0-9]+$/.test(raw)) return "no_delay";
+      const delay = Number(raw) * 1000;
+      if (!Number.isSafeInteger(delay)) return "no_delay";
+      if (now + delay >= budget) return "budget";
+      now += delay; // Advance fixture clock, not a real wait.
+    }
+    throw new Error("unreachable");
+  }
+
+  for (const [label, sequence, budget, expected, times, end] of cases) {
+    replies = sequence;
+    starts = [];
+    now = 0;
+    const result = await load(budget);
+    assert.equal(result, expected, label + " outcome");
+    assert.deepEqual(starts, times, label + " starts");
+    assert.equal(now, end, label + " clock");
+    console.log(label + ": " + result + " | GET " + starts.join(",") + " | end " + now);
+  }
+  console.log("Actual loopback replies, virtual clock; provider and real delay NOT RUN");
+} finally {
+  server.closeAllConnections();
+  await new Promise(resolve => server.close(resolve));
+}`;
+
+const responseContractLab = `import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { once } from "node:events";
+
+const json = (data) => [200, "application/json", JSON.stringify(data)];
+const fixtures = {
+  "/zero": json({ id: "BH-01", availableCount: 0 }),
+  "/extra": json({ id: "BH-01", availableCount: 2, internal: "fixture" }),
+  "/other": json({ id: "BH-02", availableCount: 2 }),
+  "/string": json({ id: "BH-01", availableCount: "2" }),
+  "/negative": json({ id: "BH-01", availableCount: -1 }),
+  "/fractional-count": json({ id: "BH-01", availableCount: 2.5 }),
+  // Raw JSON avoids rounding the large number before sending it.
+  "/unsafe-count": [200, "application/json", '{"id":"BH-01","availableCount":9007199254740993}'],
+  "/long-numeric-id": [200, "application/json", '{"id":9007199254740993,"availableCount":2}'],
+  "/long-wrong-text-id": json({ id: "9007199254740992", availableCount: 2 }),
+  "/long-correct-text-id": json({ id: "9007199254740993", availableCount: 2 }),
+  "/missing-count": json({ id: "BH-01" }),
+  "/array": json([{ id: "BH-01", availableCount: 2 }]),
+  "/plain": [200, "text/plain", '{"id":"BH-01","availableCount":2}'],
+  "/login": [200, "text/html", "<h1>Fixture login page</h1>"],
+  "/bad": [200, "application/json", "{"],
+  "/no-content": [204, "application/json", ""],
+  "/missing": [404, "application/json", '{"error":"not found"}'],
+};
+const seen = [];
+const server = createServer((req, res) => {
+  seen.push(req.url);
+  assert.equal(req.method, "GET");
+  if (req.url === "/redirect-html" || req.url === "/redirect-json") {
+    res.writeHead(302, { Location: req.url === "/redirect-html" ? "/login" : "/extra" });
+    return res.end();
+  }
+  const [status, type, raw] = fixtures[req.url];
+  res.writeHead(status, { "Content-Type": type });
+  res.end(raw);
+});
+
+const failed = reason => ({ kind: "failed", reason });
+const ready = (availableCount, id = "BH-01") => ({ kind: "ready", item: { id, availableCount } });
+
+try {
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const origin = "http://127.0.0.1:" + server.address().port;
+
+  async function read(path, expectedId) {
+    let response;
+    try {
+      response = await fetch(origin + path, {
+        redirect: "error", signal: AbortSignal.timeout(5000)
+      });
+    } catch {
+      // This failure alone does not reveal the cause (redirect, network, timeout).
+      return failed("FETCH_FAILED");
+    }
+    if (response.status !== 200) {
+      await response.body?.cancel();
+      return failed("HTTP_" + response.status);
+    }
+    const media = response.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
+    if (media !== "application/json") {
+      await response.body?.cancel();
+      return failed("MEDIA");
+    }
+    let data;
+    try { data = await response.json(); }
+    catch { return failed("BODY_UNREADABLE"); }
+    if (!data || typeof data !== "object" || Array.isArray(data) ||
+        typeof data.id !== "string" || !Number.isSafeInteger(data.availableCount) ||
+        data.availableCount < 0) return failed("SHAPE");
+    if (data.id !== expectedId) return failed("IDENTITY");
+    return { kind: "ready", item: { id: data.id, availableCount: data.availableCount } };
+  }
+
+  // Diagnostic only: no credentials; both redirects stay on this local server.
+  for (const [path, final, type] of [
+    ["/redirect-html", "/login", "text/html"],
+    ["/redirect-json", "/extra", "application/json"],
+  ]) {
+    const start = seen.length;
+    const reply = await fetch(origin + path);
+    assert.equal(reply.status, 200);
+    assert.equal(reply.redirected, true);
+    assert.equal(reply.url, origin + final);
+    assert.equal(reply.headers.get("content-type"), type);
+    await reply.text();
+    assert.deepEqual(seen.slice(start), [path, final]);
+    console.log("default follow: " + path + " -> " + final + " 200");
+  }
+
+  const cases = [
+    ["/zero", ready(0)], ["/extra", ready(2)],
+    ["/other", failed("IDENTITY")], ["/string", failed("SHAPE")],
+    ["/negative", failed("SHAPE")], ["/fractional-count", failed("SHAPE")],
+    ["/unsafe-count", failed("SHAPE")], ["/missing-count", failed("SHAPE")],
+    ["/long-numeric-id", failed("SHAPE"), "9007199254740993"],
+    ["/long-wrong-text-id", failed("IDENTITY"), "9007199254740993"],
+    ["/long-correct-text-id", ready(2, "9007199254740993"), "9007199254740993"],
+    ["/array", failed("SHAPE")], ["/plain", failed("MEDIA")],
+    ["/login", failed("MEDIA")], ["/bad", failed("BODY_UNREADABLE")],
+    ["/no-content", failed("HTTP_204")], ["/missing", failed("HTTP_404")],
+    ["/redirect-html", failed("FETCH_FAILED")], ["/redirect-json", failed("FETCH_FAILED")],
+  ];
+  for (const [path, expected, expectedId = "BH-01"] of cases) {
+    const start = seen.length;
+    const value = await read(path, expectedId);
+    assert.deepEqual(value, expected, path);
+    // In particular the strict client never follows the redirect.
+    assert.deepEqual(seen.slice(start), [path], path + " trace");
+    console.log(path + ": " + (value.kind === "ready" ? "ready " + value.item.availableCount : value.reason));
+  }
+  console.log("Actual loopback GET only; project API, browser CORS and storage NOT RUN");
+} finally {
+  server.closeAllConnections();
+  await new Promise(resolve => server.close(resolve));
+}`;
+
 export const topic45FrontendApiHtml = `
 <section id="topic-45-frontend-api-integration" class="topic-section">
   <div class="step-badge-group">
@@ -69,6 +742,26 @@ export const topic45FrontendApiHtml = `
     <p class="leading-8 text-[var(--text-muted)]">وثيقة OpenAPI أو Swagger مفيدة لاكتشاف العقد، لكنها لا تثبت وحدها أن الخادم الذي يعمل يطابق الوثيقة. افحص إصدار العقد والتنفيذ الفعلي وبيئة الاختبار؛ لا تستخدم ردًا التقطته من بيانات تمثيلية على أنه رد الخادم.</p>
     ${copyableCode(contractWorksheet, 'نسخ ورقة مطابقة عقد API', 'قالب توثيق العقد · غيّر العناصر الوصفية وفق عقد مشروعك')}
   </div>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="integration-calendar-form-proof">
+    <h4 id="integration-calendar-form-proof" class="text-lg font-black">اختبر النموذج: هل تغيّر يوم الموعد في المتصفح؟</h4>
+    <p class="mt-2 leading-7">في موضوع 40 فرّقنا بين اليوم التقويمي ولحظة الحفظ. هون الرد التدريبي يحتوي <code dir="ltr">dueDate</code> بقيمة <bdi dir="ltr"><code>2027-01-02</code></bdi> و<code dir="ltr">savedAt</code> بقيمة <bdi dir="ltr"><code class="break-all">2027-01-02T00:30:00+02:00</code></bdi>. لو حوّلنا اليوم إلى <code dir="ltr">new Date("2027-01-02")</code> ثم عرضناه بتوقيت المتصفح، نكون افترضنا لحظة عند منتصف الليل UTC، وقد يظهر يوم سابق.</p>
+    <p class="mt-2 leading-7">انسخ المقطع كاملًا إلى ملف جديد <code dir="ltr">calendar_form.html</code> وافتحه في متصفحك. هذا نموذج محلي يملأ حقل التاريخ مباشرة بالقيمة الأصلية، ويعرض لحظة الحفظ بتوقيت المتصفح. زر المعاينة يبني JSON فقط ولا يرسل شيئًا. جرّب التاريخ الأصلي ثم غيّره إلى <bdi dir="ltr"><code>2027-01-03</code></bdi> واضغط المعاينة مرة ثانية.</p>
+    ${copyableCode(calendarFormLab, 'نسخ نموذج التاريخ المحلي', 'HTML · calendar_form.html')}
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">قارن النتائج المتوقعة في منطقتين</summary>
+      <div class="mt-2 grid gap-2 sm:grid-cols-2">
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-2"><strong dir="ltr" class="block break-all text-left">America/Los_Angeles</strong><p class="mt-1 text-sm leading-7">العرض الخاطئ لليوم: <bdi dir="ltr"><code>01/01/2027</code></bdi> · لحظة الحفظ: <bdi dir="ltr"><code>01/01/2027 14:30</code></bdi>.</p></div>
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-2"><strong dir="ltr" class="block break-all text-left">Asia/Tokyo</strong><p class="mt-1 text-sm leading-7">العرض الخاطئ للنوع: <bdi dir="ltr"><code>02/01/2027</code></bdi> (مصادفةً نفس اليوم) · لحظة الحفظ: <bdi dir="ltr"><code>02/01/2027 07:30</code></bdi>.</p></div>
+      </div>
+      <p class="mt-2 leading-7">قيمة الحقل قبل التعديل ومعاينة JSON الأصلية يجب أن تبقيا بنفس اليوم في المنطقتين. بعد اختيار اليوم الثالث، المعاينة تصبح القيمة المعدّلة؛ بعد إفراغ الحقل المطلوب يجب أن تظهر رسالة <code dir="ltr">Date required</code> بدل JSON.</p>
+      <pre dir="ltr" class="mt-2 whitespace-pre-wrap break-words text-left text-sm leading-6" aria-label="معاينة جسم النموذج المتوقعة">{"dueDate":"2027-01-02"}
+{"dueDate":"2027-01-03"}
+Date required</pre>
+    </details>
+    <p class="mt-3 text-sm leading-7">اختبر في مشروعك قيمة الرد، قيمة الحقل، الجسم المرسل فعلًا، والقراءة التالية في منطقتين مختلفتين. إذا نجح العرض في منطقتك فقط، فهذا لا يثبت صحة النوع. المثال يفترض صلاحية الرد التمثيلي ويختبر العرض والمعاينة فقط، لا API أو حفظًا أو صلاحيات. المنطقة المعروضة هنا منطقة المشاهد؛ إذا احتاج المشروع منطقة عمل محددة، وثّقها. <a href="/learn/backend-architecture-api-contracts#api-calendar-date-proof" class="underline">ارجع لعقد التاريخ في الموضوع 40</a> · <a href="https://tc39.es/ecma262/multipage/numbers-and-dates.html#sec-date.parse" class="underline">مرجع ECMAScript لتحليل التاريخ</a> · <a href="https://html.spec.whatwg.org/multipage/input.html#date-state-(type=date)" class="underline">مرجع حقل التاريخ في HTML</a>.</p>
+    <!-- reader-example-return:integration-calendar-form-proof -->
+  </section>
 
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">2. الجلسة وإثبات الهوية والصلاحية مفاهيم مختلفة</h3>
@@ -107,6 +800,42 @@ export const topic45FrontendApiHtml = `
     ${copyableCode(requestPattern, 'نسخ نمط طلب الواجهة', 'TypeScript · نمط توضيحي يعتمد على عقد مشروعك')}
   </div>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="fetch-status-local-lab">
+    <h4 id="fetch-status-local-lab" class="text-lg font-black">مختبر HTTP: وصل الرد، بس هل الطلب نجح؟</h4>
+    <p class="mt-2 leading-7">نفترض ثلاث استجابات تدريبية لطلبات قراءة فقط: سجل موجود، سجل غير موجود، وصفحة خطأ من وسيط. بدنا نميّز بين اكتمال <code dir="ltr">fetch</code>، حالة <code dir="ltr">response.ok</code> وإمكانية تحليل الجسم كـJSON. هذا خادم مصغّر يرسل ردودًا ثابتة، مش Backend مشروعك.</p>
+    <p class="mt-2 leading-7"><strong>توقّع قبل التشغيل:</strong> هل <code dir="ltr">fetch</code> يرفض الوعد عند <code dir="ltr">404</code> أو <code dir="ltr">502</code>؟ وهل إذا نجح <code dir="ltr">response.json()</code> معناها أن العملية نجحت؟</p>
+    <p class="mt-2 leading-7">انسخ المقطع كاملًا لملف جديد <bdi dir="ltr"><code>fetch_lab.mjs</code></bdi> وشغّله بـ<bdi dir="ltr"><code>node fetch_lab.mjs</code></bdi> (Node.js 22 أو أحدث). ينشئ خادم HTTP تجريبيًا بعنوان <bdi dir="ltr"><code>127.0.0.1</code></bdi> ومنفذ يختاره النظام، ثم يغلقه عند انتهاء التمرين. لا يرسل طلبًا للإنترنت، ولا يحتاج حزمًا أو أسرارًا أو قاعدة بيانات.</p>
+    ${copyableCode(fetchStatusLab, 'نسخ مختبر استجابات fetch', 'JavaScript · fetch_lab.mjs · HTTP محلي فقط')}
+    <ul class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+      <li class="rounded-lg border border-[var(--border-color)] p-3"><bdi dir="ltr"><code>200 | true | json</code></bdi><p>وصل رد نجاح ويمكن قراءة الجسم. في التطبيق الحقيقي افحص أيضًا مطابقته للعقد.</p></li>
+      <li class="rounded-lg border border-[var(--border-color)] p-3"><bdi dir="ltr"><code>404 | false | json</code></bdi><p>وصل رد HTTP وجسم JSON صالح، لكنه رد خطأ، مش نجاح العملية.</p></li>
+      <li class="rounded-lg border border-[var(--border-color)] p-3"><bdi dir="ltr"><code>502 | false | parse-error</code></bdi><p>وصل رد خطأ HTML. فشل التحليل لا يعني أن الرد ضاع؛ نعرف حالة HTTP فعلًا.</p></li>
+      <li class="rounded-lg border border-[var(--border-color)] p-3"><bdi dir="ltr"><code>AbortError</code></bdi><p>ألغينا الطلب الرابع قبل إرساله، لذلك لا يصل طلب إضافي للخادم التجريبي. هاد إلغاء محلي، مش إثبات عطل شبكة.</p></li>
+    </ul>
+    <p class="mt-2 leading-7"><strong>سجّل دليلك:</strong> السطور أعلاه متوقعة؛ قارنها بمخرجات تشغيلك الفعلية. حلّل JSON هنا عمدًا حتى نرى الفرق، لكن في واجهة مشروعك افحص الحالة ونوع الجسم والعقد قبل تحليله، ولا تعرض HTML الخام أو تفاصيل داخلية للمستخدم. هذا الاختبار لعميل Node وخادم ردود ثابتة؛ لا يثبت CORS أو جلسات المتصفح أو التنفيذ الفعلي لميزة أو كتابة في قاعدة البيانات.</p>
+    <a href="/learn/backend-architecture-api-contracts#api-no-content-example" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">قارن بحالة النجاح 204 بدون جسم في موضوع العقود</a>
+    <!-- reader-example-return:fetch-status-local-lab -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="integration-response-contract-proof">
+    <h4 id="integration-response-contract-proof" class="text-lg font-black">مختبر HTTP: رجع 200، بس هل هو السجل اللي طلبناه؟</h4>
+    <p class="mt-2 leading-7">بعد فحص response.ok، افحص عقد الرد نفسه. نفترض مسار قراءة تدريبي محدد لمعدّة BH-01: يجب أن يرجع 200 مع JSON فيه المعرّف نفسه كنص وكمية صحيحة آمنة غير سالبة بعد التحليل، ولا يسمح العقد بإعادة التوجيه لهذا الطلب. قد يرجع الخادم 200 من صفحة تسجيل الدخول بعد تحويل، أو JSON صحيح لترميز سجل آخر، أو كمية "2" كنص بدل رقم. لا تعرض نتيجة ناجحة لمجرد نجاح النقل.</p>
+    <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>response_contract_lab.mjs</code></bdi> في مجلد تدريب مستقل واستخدم <code dir="ltr">node response_contract_lab.mjs</code> (Node.js 24). ينشئ خادم HTTP مصطنعًا على 127.0.0.1 فقط ويغلقه بعد التمرين. المقارنة الأولى تستعمل سلوك fetch الافتراضي بلا أسرار أو اعتماد؛ بعدها نطبّق <code dir="ltr">redirect: "error"</code> لأن عقد هذه القراءة لا يجيز التحويل. هذا قرار خاص بالمسار، وليس منعًا عامًا لكل redirect مشروع.</p>
+    ${copyableCode(responseContractLab, 'نسخ مختبر عقد رد القراءة', 'JavaScript · response_contract_lab.mjs · HTTP محلي فقط')}
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتائج الردود والتحويل الفعلي</summary>
+      <ol class="mt-2 list-decimal ps-5 space-y-2 text-sm leading-7">
+        <li><strong>التوجيه:</strong> fetch الافتراضي يتبع 302 إلى صفحة HTML أو إلى JSON شكله مطابق، وفي الحالتين يرى 200. نثبت عنوان الرد الأخير وredirected وسجل مساري GET. العميل الصارم لا يتبع التحويل وفق العقد؛ سجل الخادم يثبت وصول المسار الأول فقط. فشل fetch في التطبيق وحده لا يثبت السبب (تحويل أو مهلة أو شبكة).</li>
+        <li><strong>الكمية الصالحة:</strong> BH-01 بكمية 0 أو 2 هي ready، لا تخلط الصفر بالفشل. الرد الذي يحتوي حقلًا إضافيًا يمر حسب عقدنا ويخرج الحقلان المطلوبان فقط للعرض.</li>
+        <li><strong>رد قابل للقراءة لكنه غير مطابق:</strong> BH-02 ليس المورد المطلوب حتى إذا صحّت الكمية، والنص "2" أو السالب أو الحقل الغائب أو القائمة تُرفض بلا item. JSON معلن text/plain أو HTML مباشر يُرفض بسبب النوع، والجسم غير القابل للقراءة يفشل بدل إعلان قائمة فارغة.</li>
+        <li><strong>حدود الأعداد وهوية المعرّف:</strong> الكمية 2.5 والكمية العددية الكبيرة 9007199254740993 ترفضان بسبب الشكل. وفي ثلاث قراءات منفصلة نطلب معرّفًا نصيًا محددًا هو 9007199254740993: الرد العددي يرفض بسبب النوع، والنص 9007199254740992 يرفض بسبب اختلاف الهوية، والنص 9007199254740993 يرجع ready بكمية 2. لا تحوّل المعرّف إلى Number للمقارنة. وجود الرقم في نص JSON لا يعني أن قيمته ستبقى دقيقة بعد التحليل.</li>
+        <li><strong>204 و404:</strong> لهذا العقد الذي يتوقع 200 بجسم سجل، لا يعتبر 204 بيانات ولا 404 success. في مشروع آخر قد يكون 204 نجاحًا موثّقًا لعملية مختلفة، أو 304 له مسار إعادة تحقق مستقل.</li>
+      </ol>
+    </details>
+    <p class="mt-3 leading-7">فحص العدد في هذا المثال لقيم JavaScript بعد التحليل، وليس إثباتًا أن كل صيغة رقمية في JSON الخام تحافظ على الدقة، أو أن الكمية تحقق قواعد المخزون الفعلية. افحص ذلك عند مصدر الرد حسب عقدك. في مشروعك اربط الحالة المرئية برد مطابق للمورد والحقول المطلوبة، واحتفظ ببيانات قديمة فقط وفق سياسة واضحة مع وسمها كغير محدّثة. عند فشل النقل أو العقد لا تصف الكمية بأنها صفر أو أن المورد غير موجود بلا دليل، ولا تعرض HTML أو تفاصيل الشبكة الخام. هذا خادم ثابت لطلبات قراءة Node محلية، ليس اختبارًا لواجهة React أو CORS أو الجلسة أو إعادة التوجيه عبر وسيط حقيقي أو الحفظ أو حماية وصول البيانات. استعمل مصفوفة عقد مشروعك وسجّل الفحص الفعلي، أو «لم يُنفّذ» عند غيابه. <a href="https://fetch.spec.whatwg.org/#http-fetch" class="underline">Fetch Standard: معالجة التوجيه</a> · <a href="/learn/backend-architecture-api-contracts#api-http-media-proof" class="inline-flex min-h-[44px] items-center underline">راجع عقد نوع محتوى الطلب في الدرس 40</a> · <a href="/learn/backend-architecture-api-contracts#api-json-id-precision-proof" class="inline-flex min-h-[44px] items-center underline">راجع لماذا يفقد JavaScript دقة بعض المعرّفات</a>.</p>
+    <!-- reader-example-return:integration-response-contract-proof -->
+  </section>
+
   <div class="callout tip my-6">
     <div class="callout-header"><span class="callout-icon">🔎</span><span>مثال BorrowHub اختياري</span></div>
     <p class="leading-7">في عقد دراسة BorrowHub السابق، تظهر عملية طلب الإعارة في <code dir="ltr">POST /api/v1/loans</code> وتظهر إضافة صنف في <code dir="ltr">POST /api/v1/equipment</code>. لا تستخدم هذين المسارين لمشروعك المختلف. الأدوار وقواعد التوفر تخص مثال BorrowHub، ويجب أن تطابق قواعد مشروعك PRD وSRS وعقوده.</p>
@@ -128,12 +857,89 @@ export const topic45FrontendApiHtml = `
       </article>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
-      <summary class="min-h-11 cursor-pointer py-2 font-bold">كيف تفحص الرسالة بالكيبورد وما تخسّر الطالب مدخلاته؟</summary>
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold">كيف تفحص الرسالة بالكيبورد وما تخسّر الطالب مدخلاته؟</summary>
       <p class="mt-2 leading-7"><strong>في خطأ الحقل:</strong> اكتب شرحًا نصيًا بجانبه واربطه باستخدام <code dir="ltr">aria-describedby</code> وعلّم الحقل نفسه بـ<code dir="ltr">aria-invalid</code>. بعد الإرسال، خلي الوصول للحقل واضحًا وجربه بالكيبورد. اللون الأحمر لحاله ما بيحكي شو الغلط.</p>
       <p class="mt-2 leading-7"><strong>في التعارض:</strong> خلّي الطالب يوصل لرسالة الطلب وخيار تحديث التوفر. لا تمسح حقلاً صالحاً ولا تعيد الإرسال من دون اختياره. افحص بقاء المدخلات بالحالتين.</p>
       <p class="mt-2 leading-7">إذا ما وصل رد أصلاً، ما عندك تأكيد رفض: <a href="#uncertain-write-title" class="font-bold underline">شوف حالة انقطاع الاتصال بعد الإرسال</a>.</p>
     </details>
     <p class="mt-3 text-sm leading-7"><a href="https://www.rfc-editor.org/rfc/rfc9110.html#name-409-conflict" target="_blank" rel="noopener noreferrer" class="font-bold underline">معنى تعارض 409</a> · <a href="https://www.rfc-editor.org/rfc/rfc9110.html#name-422-unprocessable-content" target="_blank" rel="noopener noreferrer" class="font-bold underline">معنى 422</a> · <a href="https://www.w3.org/WAI/WCAG22/Understanding/error-identification.html" target="_blank" rel="noopener noreferrer" class="font-bold underline">تحديد الخطأ في W3C</a>.</p>
+  </section>
+
+  <section aria-labelledby="integration-field-update-check" class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5">
+    <h3 id="integration-field-update-check" class="text-lg font-black">فحص التكامل: هل بقي الحقل الذي لم تعدّله؟</h3>
+    <p class="mt-2 leading-7">إذا فتح الطالب نفس الواجب بتبويبين وعدّل كل تبويب حقلًا مختلفًا، اقرأ عقد التعديل قبل الاختبار. إرسال النموذج القديم كله قد يرجّع الحقل الأول لقيمته القديمة إذا كانت الخدمة تقبل الاستبدال بدون فحص الإصدار. عقد الإصدار الكامل قد يرفض المحاولة بدل الدمج؛ إذا كان الرفض متوقعًا، سجّل أن المحاولة الثانية لم تُحفظ، وأن فحص شرط التعارض نجح فقط إذا تأكّد الرفض الصحيح وبقي التعديل الأول محفوظًا.</p>
+    <ol class="mt-3 list-decimal space-y-2 ps-6 leading-7">
+      <li>في بيئة اختبار مأذون بها، سجّل معرّف سجل اصطناعي ونسخة البداية والحقول الأصلية. احفظ تعديل التبويب الأول، واقرأ الحقلين من نفس السجل.</li>
+      <li>أرسل التعديل الثاني وفق العقد. سجّل الحقول المرسلة فعلًا ونسخة السجل إن طلبها العقد. اقرأ الحقلين مجدّدًا؛ وافصل ما حفظته الخدمة عمّا ظهر على الشاشة وما بقي مسودة.</li>
+      <li>لا تعتبر نجاح الموعد وحده دليل بقاء العنوان. إذا العقد رفض الإصدار القديم، وثّق الرفض والقيم المقروءة ثم المراجعة، بدون إعادة إرسال تلقائية. فحص تداخل الكتابات أو تعديل الحقل نفسه مستقلّ.</li>
+    </ol>
+    <p class="mt-2 text-sm leading-7">وثّق لكل حقل المتوقع والمشاهد في <code dir="ltr">docs/FRONTEND_API_INTEGRATION.md</code>، على نفس الإصدار ونفس السجل. هذا تصميم فحص، النتيجة «لم يُنفّذ» إلى أن تشغّله. محاكاة المحاضرة تقارن نموذجين في الذاكرة فقط، وليست اختبار API مشروعك.</p>
+    <div class="mt-2 flex flex-wrap gap-2">
+      <a href="/learn/backend-architecture-api-contracts#api-field-update-contract" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">ارجع لتعريف عقد تحديث الحقول في موضوع 40</a>
+      <a href="/learn/production/14#integration-field-patch-sequence" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">افتح تجربة الحقلين في محاضرة 14 (على الموقع عند الاتصال)</a>
+    </div>
+    <!-- reader-example-return:integration-field-update-check -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="integration-conditional-write-proof">
+    <h4 id="integration-conditional-write-proof" class="text-lg font-black">مختبر HTTP: نسختي قديمة، كيف أحمي تعديل زميلي؟</h4>
+    <p class="mt-2 leading-7">في مثال تدريبي، التبويبان A وB يقرآن نفس سجل مهمة وهمي: العنوان القديم والموعد Monday. الخادم يرسل مع رد القراءة علامة النسخة <bdi dir="ltr"><code>ETag: "r1"</code></bdi>. عقد هذه العينة يطلب الشرط <bdi dir="ltr"><code>If-Match</code></bdi> مع كل PATCH، ويقبل علامة النسخة القوية المطابقة فقط. نسخ الحقول التي تغيّرت مفيد، لكنه لا يحل وحده سياسة التعارض.</p>
+    <p class="mt-2 leading-7">قبل التشغيل توقّع: A عدّل العنوان، ثم B أرسل الموعد بناءً على النسخة r1. هل يحق للواجهة إرسال B مرة ثانية تلقائيًا بعد الرفض؟ ماذا لو حاولت إرسال التعديل دون شرط النسخة؟</p>
+    <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>conditional_write_lab.mjs</code></bdi> وشغّله بـ <bdi dir="ltr"><code>node conditional_write_lab.mjs</code></bdi> على Node.js 22+. ينشئ خادمًا تدريبيًا على <bdi dir="ltr">127.0.0.1</bdi> بمنفذ يختاره النظام، يتحقق من خمسة طلبات قراءة وأربع محاولات تعديل متسلسلة ثم يغلقه. سجل واحد في الذاكرة، لا خادم إنتاج أو اتصال خارجي أو قاعدة بيانات. الكود يختبر علامة واحدة محددة وليس محللًا عامًا لجميع صيغ If-Match.</p>
+    ${copyableCode(conditionalWriteLab, 'نسخ مختبر شرط نسخة السجل', 'JavaScript · conditional_write_lab.mjs · HTTP محلي')}
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف النتيجة قبل المراجعة وبعدها</summary>
+      <ol class="mt-3 grid gap-2 text-sm leading-7">
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>A:</strong> يحفظ العنوان بالنسخة r1، ويستلم 200 والنسخة r2 مع العنوان الجديد والموعد Monday.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>B بالنسخة القديمة:</strong> يرجع 412. القراءة التالية تؤكد بقاء r2 والعنوان المعدّل والموعد الأصلي. مسودة B ما زالت Tuesday؛ لا تُعرض كمحفوظة.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>بدون If-Match:</strong> يرجع 428 حسب عقد المثال. ما صار تغيير ولا تُعاد المحاولة بإزالة الشرط؛ قراءة جديدة تؤكد نفس r2.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>بعد مراجعة مقصودة:</strong> B يقرأ النسخة الحالية ويراجع التغيير ثم يؤكد تطبيق مسودته على r2. النتيجة 200 والنسخة r3. قراءة جديدة تطابق معرّف السجل والحقلين معًا؛ محاولات PATCH الأربع نتج عنها تعديلان فقط، دون إعادة إرسال تلقائية.</li>
+      </ol>
+      <p class="mt-3 leading-7">لو تغيّرت النسخة بعد المراجعة وقبل الحفظ الجديد، يجب فحص الشرط من جديد. اختَر في مشروعك سياسة التعارض من العقد، وحافظ على المسودة، ولا تستبدل نسخة أحدث دون موافقة مقصودة. العلامة وحدها ليست إذنًا ولا مفتاح منع تكرار.</p>
+    </details>
+    <p class="mt-3 leading-7">وثّق في <bdi dir="ltr"><code>docs/FRONTEND_API_INTEGRATION.md</code></bdi> علامة كل قراءة، الشرط المرسل، حالة HTTP، القيم الفعلية قبل/بعد وعدد التعديلات المقبولة. هذه استجابات HTTP فعلية بخادم تدريبي داخل عملية واحدة، لا تثبت ذرية معاملة أو تزامن عمليات متعددة أو تخزينًا دائمًا أو صلاحيات أو CORS في المتصفح. طبّق مقارنة النسخة والكتابة بشكل ذري في خادمك، واختبر ذلك منفصلًا؛ لا تستخدم خادم العينة في الإنتاج. <a href="#integration-field-update-check" class="inline-flex min-h-[44px] items-center font-bold underline">ارجع لفحص بقاء الحقل الأول</a>.</p>
+    <!-- reader-example-return:integration-conditional-write-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="api-read-revalidation-proof">
+    <h4 id="api-read-revalidation-proof" class="text-lg font-black">مختبر HTTP: رد 304 بلا جسم، هل القائمة فاضية؟</h4>
+    <p class="mt-2 leading-7">تخيّل قائمة عامة من معدات BorrowHub. قرأ العميل تمثيل القائمة وفيه Camera وعلامة <bdi dir="ltr"><code>ETag: "v1"</code></bdi>. يطلب نفس التمثيل لاحقًا مع <bdi dir="ltr"><code>If-None-Match: "v1"</code></bdi> للتحقق من النسخة المحتفظ بها. إذا لم تتغير، يرد الخادم 304 دون جسم؛ ليس 200 مع مصفوفة فارغة، ولا إثباتًا لحفظ أو تعديل. إذا تغيّرت، يمكن أن يعيد 200 مع تمثيل جديد وعلامته.</p>
+    <p class="mt-2 leading-7"><strong>توقّع قبل التشغيل:</strong> شو نعرض لو الجسم السابق موجود؟ ولو ظلّت العلامة فقط وضاعت بيانات القائمة؟ وفي أي حالة تصبح القائمة فارغة فعلاً؟</p>
+    <p class="mt-2 leading-7">انسخ المقطع إلى ملف تدريبي جديد <bdi dir="ltr"><code>read_revalidation_lab.mjs</code></bdi> وشغّله بـ <bdi dir="ltr"><code>node read_revalidation_lab.mjs</code></bdi> (Node.js 22+). ستة طلبات GET فعلية لخادم تدريبي محلي على <bdi dir="ltr">127.0.0.1</bdi> ومنفذ يختاره النظام. نحتفظ بالتمثيل والعلامة يدويًا في الذاكرة، ونغيّر بيانات العينة داخل العملية بين الطلبات (ليس عبر HTTP). لا يوجد مخبأ متصفح فعلي. الكود يقارن علامة واحدة قوية معروفة فقط، وليس تنفيذًا عامًا لمقارنة العلامات الضعيفة أو قوائم العلامات أو <bdi dir="ltr">*</bdi>.</p>
+    ${copyableCode(readRevalidationLab, 'نسخ مختبر إعادة التحقق من القراءة', 'JavaScript · read_revalidation_lab.mjs · HTTP محلي')}
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold">اكشف الفرق بين التحقق والبيانات الفارغة</summary>
+      <ol class="mt-2 grid gap-2 text-sm leading-7">
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>قراءة أولى:</strong> 200 و v1 و Camera. احتفظ بالتمثيل مع علامته.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>إعادة التحقق:</strong> 304 و v1، الجسم فارغ والخاصية <bdi dir="ltr"><code>response.ok</code></bdi> تساوي false لأن الرمز ليس 2xx. في هذا العميل اليدوي نطابق العلامة ونعيد استخدام Camera بدل محاولة تفسير الجسم كـ JSON أو إفراغ القائمة.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>العلامة بلا بيانات:</strong> 304 لكن التمثيل المحلي مفقود. النتيجة غير متاحة، مش قائمة فارغة. في المثال نُجري قراءة جديدة صريحة بلا الشرط فنستعيد 200 و Camera؛ لا حلقة إعادة محاولة.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>تغيّر التمثيل:</strong> أرسل v1 بعد تغيير العينة، فيرجع 200 و v2 و Mic. استبدل النسخة المحلية بالقيمة الجديدة؛ v1 ليست ضمانًا للحداثة.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>فارغة فعلًا:</strong> تغيرت العينة إلى []، وعاد 200 و v3 مع مصفوفة فارغة. هون فقط نعرض empty حسب عقد المثال. سجل الطلبات يؤكد ست قراءات دون طلب كتابة.</li>
+      </ol>
+      <p class="mt-2 leading-7">الترويسة <bdi dir="ltr"><code>Cache-Control: no-cache</code></bdi> لا تعني منع الاحتفاظ بالرد؛ تمنع إعادة استعماله دون تحقق ناجح لدى مخبأ HTTP. المتصفح قد يدير التحقق ويعيد تمثيلًا صالحًا من مخبئه دون أن يتلقى كود الواجهة 304 يدوياً. لا تفترض أن كل Fetch يرى 304.</p>
+    </details>
+    <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/FRONTEND_API_INTEGRATION.md</code></bdi> وثّق حالة HTTP والعلامة المرسلة والراجعة، عدد بايتات الجسم، وجود تمثيل مطابق للطلب وماذا عرضت الواجهة عند تغيّر البيانات أو فقدها. لم نفحص مخبأ المتصفح أو الوسيط أو Vary أو صلاحيات أو زمن الأداء أو قاعدة بيانات؛ لا تستخدم عينة عامة كهذه للبيانات الخاصة ولا تتجاوز فحص الصلاحية. المثال قابل للنسخ وليس تنزيلًا مستقلًا. <a href="#integration-conditional-write-proof" class="inline-flex min-h-[44px] items-center font-bold underline">قارن If-None-Match للقراءة مع If-Match للتعديل</a> · <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-13.1.2" class="underline">مرجع شرط If-None-Match</a> · <a href="https://www.rfc-editor.org/rfc/rfc9111.html#section-4.3" class="underline">مرجع التحقق من الرد المحتفظ به</a>.</p>
+    <!-- reader-example-return:api-read-revalidation-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="api-rate-retry-proof">
+    <h4 id="api-rate-retry-proof" class="text-lg font-black">مختبر HTTP: 429، متى تحاول القراءة مرة ثانية؟</h4>
+    <p class="mt-2 leading-7">قد يرد خادم بـ <bdi dir="ltr"><code>429 Too Many Requests</code></bdi> بسبب كثرة الطلبات. يمكن أن يرسل <bdi dir="ltr"><code>Retry-After</code></bdi> ليشير إلى وقت الانتظار؛ الترويسة قد تكون عدد ثوانٍ صحيحًا غير سالب أو تاريخ HTTP. عدم وجودها لا يعني الانتظار صفرًا. في هذا العقد التدريبي نختار طلب GET عامًا للقراءة فقط، ثلاث محاولات إجمالًا، وميزانية انتظار افتراضية 5000ms (حالة الحد 2100ms). نُعيد القراءة فقط إذا وصل تأخير عددي صالح وتوفّرت محاولة ووقت، وإلا نعرض حالة غير جاهزة ولا نكرر تلقائيًا.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> لو قال الخادم انتظر ثانيتين ثم رد بنجاح، شو أوقات المحاولات؟ ولو طلب 8 ثوانٍ والميزانية 5؟ ولو كرر 429 مع تأخير صفر؟</p>
+    <p class="mt-2 leading-7">انسخ المثال إلى <bdi dir="ltr"><code>rate_retry_lab.mjs</code></bdi> وشغّله بـ <bdi dir="ltr"><code>node rate_retry_lab.mjs</code></bdi> (Node.js 22+). خادم تدريبي على <bdi dir="ltr">127.0.0.1</bdi> بمنفذ مؤقت، يعطي استجابات HTTP فعلية محددة مسبقًا. ساعة الانتظار اصطناعية: نضيف 100ms افتراضية لكل قراءة ونقدّم الساعة عند قبول التأخير. لا ننتظر الثواني فعليًا ولا نقيس مهلة الخادم الحقيقية. مهلة Fetch في الكود تحدّ طلب المختبر نفسه وليست تطبيقًا لميزانية الساعة الافتراضية.</p>
+    ${copyableCode(rateRetryLab, 'نسخ مختبر إعادة القراءة بعد 429', 'JavaScript · rate_retry_lab.mjs · HTTP محلي')}
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold">اكشف الطلبات المقبولة وتلك التي لم تُرسل</summary>
+      <ul class="mt-2 grid gap-2 text-sm leading-7">
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>تعافٍ:</strong> GET عند 0، ثم رد 429 بعد 100 افتراضية مع تأخير 2s. القراءة الثانية عند 2100، و200 عند 2200 مع القائمة المحددة. لم نعتبر الرد الأول قائمة فارغة.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>لا وقت للمحاولة:</strong> تأخير 8s يتجاوز الميزانية. وحين تكون الميزانية 2100ms، انتظار 2s بعد الرد الأول يصل للحد نفسه بلا وقت متبقٍ لمحاولة جديدة. في الحالتين طلب واحد فقط.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>لا تأخير مدعوم:</strong> الترويسة مفقودة، أو تاريخ HTTP (صيغة موجودة بالمعيار لكنها خارج دعم هذه العينة)، أو 0.5، أو عدد ضخم غير آمن حسابيًا. نوقف إعادة القراءة التلقائية في هذه الحالات؛ لا نفسّرها كصفر أو نخفض المدة المفروضة من الخادم.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>صفر متكرر:</strong> ثلاث استجابات 429؛ تبدأ القراءات عند 0 و100 و200 افتراضيًا، ثم تتوقف المحاولات عند 300. لا توجد محاولة رابعة ولو بقي وقت.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>403:</strong> فشل مختلف عن حد الطلبات؛ لم نكرر القراءة. لا نفترض إذنًا جديدًا أو أن الانتظار يعالج الصلاحية.</li>
+      </ul>
+    </details>
+    <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/FRONTEND_API_INTEGRATION.md</code></bdi> وثّق قواعد الخدمة الفعلية، مدة التأخير، عدد المحاولات والمخرج النهائي، وافحص مهلة كل طلب والوقت المنقضي الفعلي بساعة رتيبة. استخدم سياسة انتظار محدودة متوافقة مع العقد، وتجنّب إعادة كتابة POST أو عمل مدفوع تلقائيًا. لا تلتف على حدود الخدمة أو تبدّل حسابات لتجاوزها. هذه استجابات محلية اصطناعية؛ لم نفحص مزود AI أو حصة/تكلفة فعلية أو تزامنًا أو انتظارًا حقيقيًا أو تواريخ HTTP أو تخزينًا. <a href="/learn/docker-container-workflow#docker-readiness-budget-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع مهلة المحاولة والميزانية الكلية في درس Docker</a> · <a href="https://www.rfc-editor.org/rfc/rfc6585.html#section-4" class="underline">مرجع 429</a> · <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-10.2.3" class="underline">مرجع Retry-After</a>.</p>
+    <!-- reader-example-return:api-rate-retry-proof -->
   </section>
 
   <div class="content-block mt-8" role="region" aria-labelledby="uncertain-write-title">
@@ -146,6 +952,51 @@ export const topic45FrontendApiHtml = `
     </ol>
     <p class="leading-8">إعادة قراءة <code dir="ltr">GET</code> عند عطل عابر تختلف عن إعادة كتابة؛ اجعل محاولاتها محدودة واتّبع العقد. في الاختبار، حاكِ حفظ الطلب ثم فقدان الرد، وتحقق أن الواجهة لا ترسل كتابة أخرى وأن القراءة تعرض سجلًا واحدًا. <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.2" class="underline">مرجع HTTP حول إعادة المحاولة</a>.</p>
   </div>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="api-abort-write-proof">
+    <h4 id="api-abort-write-proof" class="text-lg font-black">مختبر HTTP: ألغيت انتظار الحفظ، هل ألغيت الحفظ نفسه؟</h4>
+    <p class="mt-2 leading-7">في مختبر القراءة السابق ألغينا طلبًا قبل إرساله. هالمرة وصل جسم طلب الكتابة للخادم فعلًا، لكنه لم يُنهِ العمل بعد. ضغط الطالب إلغاء الانتظار في الواجهة. هل <bdi dir="ltr">AbortError</bdi> يثبت أن سجلًا لم يُنشأ؟ لا: إلغاء انتظار العميل ليس أمرًا مضمونًا بالتراجع عن كتابة الخادم.</p>
+    <p class="mt-2 leading-7">في المثال الاصطناعي نختار حالتين مستقلتين، <bdi dir="ltr">stopped</bdi> و<bdi dir="ltr">continued</bdi>. الخادم لا ينشئ شيئًا قبل إلغاء العميل، ثم يكمل قرارًا محددًا مسبقًا من المختبر: لا يسجّل الأولى ويسجّل الثانية. لا نعتمد على النوم أو سرعة الشبكة لتحديد الترتيب، بل نستخدم إشارات بين أجزاء التمرين. هذه الإشارات موجودة فقط لأننا نملك طرفي الخادم والعميل في نفس العملية التدريبية.</p>
+    <p class="mt-2 leading-7">انسخ المقطع الجديد باسم <bdi dir="ltr">abort_write_lab.mjs</bdi> وشغّله بـ Node.js 22+ على جهاز تدريب محلي. الخادم على <bdi dir="ltr">127.0.0.1</bdi> ومنفذ يختاره النظام ويُغلق بعد الفحص؛ أربع طلبات فقط، بيانات اصطناعية وسجل في الذاكرة، لا اتصال خارجي ولا قاعدة بيانات.</p>
+    ${copyableCode(abortWriteLab, 'نسخ مختبر إلغاء انتظار الكتابة', 'JavaScript · abort_write_lab.mjs · HTTP محلي فقط')}
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold">قارن نفس خطأ العميل بنتيجتين مختلفتين</summary>
+      <ol class="mt-2 list-decimal list-inside space-y-2 text-sm leading-7">
+        <li>الحالتان: جسم POST وصل، لا سجل بعد، ثم العميل يستقبل <bdi dir="ltr">AbortError</bdi>. عند هذه النقطة لا يعرف العميل قرار الخادم النهائي.</li>
+        <li><bdi dir="ltr">stopped</bdi>: الخادم التدريبي لم يسجّل، والقراءة بعد إشارة انتهاء العمل تعطي 404 ولا توجد سجلات.</li>
+        <li><bdi dir="ltr">continued</bdi>: الخادم سجّل بعد إلغاء الانتظار، والقراءة بعد انتهاء العمل تعطي 200 والسجل الصحيح. نفس خطأ العميل، أثر مختلف.</li>
+        <li>العدّاد النهائي: طلبا POST مستقلان وطلبا GET، دون إعادة كتابة تلقائية. هذا ليس اختبار إلغاء تجاري أو اختبار صلاحيات.</li>
+      </ol>
+      <p class="mt-2 leading-7">في مشروع حقيقي، لا تفسّر 404 من قراءة عابرة أو قائمة ناقصة بأنه لم يُحفظ: قد يكون العمل ما زال جاريًا أو محجوبًا. هنا نعرف انتهاء المعالج وطبيعة القراءة بسبب العقد الاصطناعي. سجّل «نتيجة الكتابة غير مؤكدة» عند إلغاء العميل، وتحقق من الحالة من مسار مأذون وفق عقد مشروعك؛ إذا كان إلغاء العملية نفسها مطلوبًا فله عقد وإثبات منفصلان.</p>
+    </details>
+    <p class="mt-2 leading-7">سجّل ترتيب الأحداث ونتيجة القراءة وعدد عمليات الكتابة في <bdi dir="ltr">docs/FRONTEND_API_INTEGRATION.md</bdi>. لا يثبت المختبر rollback أو اتصال قاعدة بيانات أو ذرية معاملات أو مزامنة متعددة العمليات أو نتيجة عقد مشروعك الفعلي. المثال الإضافي قابل للنسخ وليس تنزيلًا مستقلاً.</p>
+    <div class="flex flex-wrap gap-3 mt-2">
+      <a href="#fetch-status-local-lab" class="inline-flex min-h-[44px] items-center underline">راجع إلغاء القراءة قبل الإرسال</a>
+      <a href="#api-replay-key-proof" class="inline-flex min-h-[44px] items-center underline">راجع مفتاح منع التكرار بعد فقدان الرد</a>
+    </div>
+    <!-- reader-example-return:api-abort-write-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="api-replay-key-proof">
+    <h4 id="api-replay-key-proof" class="text-lg font-black">مختبر HTTP: نفس المفتاح، مش عملية جديدة</h4>
+    <p class="mt-2 leading-7">نفترض API تدريبيًا مستقلًا من مستخدم تمثيلي واحد. عقده يعرّف مفتاح منع التكرار <bdi dir="ltr"><code>Idempotency-Key</code></bdi> للطلب <bdi dir="ltr"><code>POST /demo</code></bdi>، وجسمًا نصيًا إما CAMERA أو MIC. الخادم يتذكر السجل والجسم في الذاكرة. في هذا العقد فقط يعيد نفس المفتاح ونفس الجسم نتيجة الإنشاء الأصلية 201، ويرفض تغيير الجسم بالمفتاح نفسه بـ409. المفتاح الجديد يمثل عملية مستقلة؛ هذه ليست قواعد BorrowHub ولا رموزًا إلزامية لكل API.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> لو سجّل الخادم CAMERA ثم قطع الاتصال قبل أي رد، هل يساوي رفض <code dir="ltr">fetch</code> عدم وجود سجل؟ وماذا يحدث إذا غيّرت المفتاح بدل الاحتفاظ به؟</p>
+    <p class="mt-2 leading-7">انسخ الكود إلى ملف جديد <bdi dir="ltr"><code>replay_key_lab.mjs</code></bdi> وشغّله بـ <bdi dir="ltr"><code>node replay_key_lab.mjs</code></bdi> على Node.js 22 أو أحدث. يفتح خادمًا محليًا على <bdi dir="ltr"><code>127.0.0.1</code></bdi> بمنفذ عشوائي، ويقطع أول رد للمفتاح A عمدًا بعد تسجيله في الذاكرة. خمسة طلبات متسلسلة فقط، لا اتصال خارجي أو قاعدة بيانات أو بيانات حقيقية. لا تشغّله كخادم مشروعك.</p>
+    ${copyableCode(replayKeyLab, 'نسخ مختبر مفتاح منع التكرار', 'JavaScript · replay_key_lab.mjs · HTTP محلي')}
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold">اكشف النتيجة المتوقعة لكل طلب</summary>
+      <ol class="mt-2 space-y-2 list-decimal list-inside text-sm leading-7">
+        <li>أول POST بالمفتاح A: رفض fetch بعد قطع الاتصال. فحص الخادم يؤكد سجلًا واحدًا بالمعرّف 1.</li>
+        <li>GET بالمفتاح A: 200 والمعرّف 1، من دون إنشاء إضافي. في هذا المثال يكفي عرض السجل للمستخدم بدل إعادة الكتابة.</li>
+        <li>نعيد POST عمدًا لاختبار العقد: المفتاح A والجسم نفسه يعيدان 201 والمعرّف 1، وما زال سجل واحد فقط.</li>
+        <li>نفس المفتاح A مع MIC: 409 ويبقى CAMERA محفوظًا. لا تغيّر المفتاح تلقائيًا لتجاوز التعارض.</li>
+        <li>طلب مستقل بالمفتاح B والجسم CAMERA: 201 والمعرّف 2، سجلان. المفتاح الجديد قد ينشئ عملية ثانية.</li>
+      </ol>
+      <p class="mt-2 text-sm leading-7">هذه النتائج متوقعة حتى تشغّل الكود بنفسك وتقارن الردود والمعرّفات وعدد عمليات الإنشاء الفعلية، لا تطابق رمز HTTP وحده.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>حدود الدليل:</strong> مفتاح منع التكرار ليس تصريح وصول ولا وعدًا من HTTP وحده. الاختبار متسلسل وفي ذاكرة عملية واحدة؛ لا يثبت التزامن أو الاستمرار بعد إعادة التشغيل أو انتهاء صلاحية المفتاح أو أثرًا في قاعدة بيانات. في مشروعك وثّق نطاق المفتاح حسب الهوية المصرّح لها والعملية، والحمولة، وفترة صلاحيته، وثبات تسجيل المفتاح والسجل معًا، واختبر الطلبات المتزامنة وفشل العملية وفق العقد. إذا لم يدعم الخادم ذلك، لا تفترض أن إرسال الترويسة كافٍ. <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.2" class="underline">مرجع HTTP لإعادة المحاولة</a>.</p>
+    <!-- reader-example-return:api-replay-key-proof -->
+  </section>
 
   <div class="callout warning my-6">
     <div class="callout-header"><span class="callout-icon">⚠️</span><span>الفشل ليس نجاحًا مخفيًا</span></div>
@@ -166,6 +1017,523 @@ const frontendMockTest = `test('shows the contract-defined conflict state', asyn
   await page.getByRole('button', { name: SUBMIT_LABEL }).click();
   await expect(page.getByRole('alert')).toContainText(EXPECTED_UI_MESSAGE);
 });`;
+
+const rejectionSnapshotLab = `import sqlite3
+from contextlib import closing
+
+FIXTURE = [
+    ("L-01", "CAMERA", "approved"),
+    ("L-02", "MIC", "approved"),
+]
+EXPECTED_REPLY = (409, {"error": "unavailable"})
+
+def snapshot(db):
+    return db.execute(
+        "SELECT id, item, status FROM loans ORDER BY id"
+    ).fetchall()
+
+def reject_correctly(db):
+    # Simulated rejection result, not an HTTP endpoint.
+    return 409, {"error": "unavailable"}
+
+def reject_with_bug(db):
+    # Intentional defect: changes an unrelated synthetic loan.
+    with db:
+        db.execute(
+            "UPDATE loans SET status = ? WHERE id = ?",
+            ("cancelled", "L-02"),
+        )
+    return 409, {"error": "unavailable"}
+
+def check_reply_and_count(db, reply, before):
+    assert reply == EXPECTED_REPLY
+    count = db.execute("SELECT COUNT(*) FROM loans").fetchone()[0]
+    assert count == len(before), "Row count changed"
+
+def check_reply_and_rows(db, reply, before):
+    check_reply_and_count(db, reply, before)
+    assert snapshot(db) == before, "Existing row changed"
+
+def run_once(handler, check):
+    # Independent fresh test database for every case.
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.execute(
+            "CREATE TABLE loans (id TEXT PRIMARY KEY, item TEXT, status TEXT)"
+        )
+        db.executemany("INSERT INTO loans VALUES (?, ?, ?)", FIXTURE)
+        db.commit()
+        before = snapshot(db)
+        assert before == FIXTURE
+        reply = handler(db)
+        try:
+            check(db, reply, before)
+        except AssertionError as error:
+            print("before:", before)
+            print("after: ", snapshot(db))
+            return "Failed: " + str(error)
+        return "Passed"
+
+for label, handler, check, expected in [
+    ("correct / count", reject_correctly, check_reply_and_count, "Passed"),
+    ("bug / count", reject_with_bug, check_reply_and_count, "Passed"),
+    ("correct / rows", reject_correctly, check_reply_and_rows, "Passed"),
+    ("bug / rows", reject_with_bug, check_reply_and_rows,
+     "Failed: Existing row changed"),
+]:
+    result = run_once(handler, check)
+    print(label + ": " + result)
+    assert result == expected, (label, result)
+`;
+
+const testIsolationLab = `import io
+import unittest
+
+def reserve(records, request_id):
+    if request_id in records:
+        return "duplicate"
+    records.add(request_id)
+    return "created"
+
+class SharedTests(unittest.TestCase):
+    records = set()
+
+    def test_create(self):
+        self.assertEqual(reserve(self.records, "R-01"), "created")
+        self.assertEqual(self.records, {"R-01"})
+
+    def test_duplicate(self):
+        # Wrong: assumes test_create already ran.
+        self.assertEqual(reserve(self.records, "R-01"), "duplicate")
+        self.assertEqual(self.records, {"R-01"})
+
+class IsolatedTests(unittest.TestCase):
+    def setUp(self):
+        self.records = set()
+
+    def test_create(self):
+        self.assertEqual(reserve(self.records, "R-01"), "created")
+        self.assertEqual(self.records, {"R-01"})
+
+    def test_duplicate(self):
+        # Given an existing training record.
+        self.records.add("R-01")
+        before = self.records.copy()
+        self.assertEqual(reserve(self.records, "R-01"), "duplicate")
+        self.assertEqual(self.records, before)
+
+def run(label, case, names, expected_failures):
+    # Reset only the shared synthetic set between runs.
+    SharedTests.records.clear()
+    suite = unittest.TestSuite(case(name) for name in names)
+    result = unittest.TextTestRunner(stream=io.StringIO()).run(suite)
+    failures = [test.id().split(".")[-1] for test, _ in result.failures]
+    print(label, "ran:", result.testsRun, "failed:", failures)
+    assert result.testsRun == len(names)
+    assert result.errors == []
+    assert failures == expected_failures
+    assert result.wasSuccessful() == (not expected_failures)
+
+forward = ["test_create", "test_duplicate"]
+reverse = list(reversed(forward))
+single = ["test_duplicate"]
+run("shared forward", SharedTests, forward, [])
+run("shared reverse", SharedTests, reverse, reverse)
+run("shared alone", SharedTests, single, single)
+run("isolated forward", IsolatedTests, forward, [])
+run("isolated reverse", IsolatedTests, reverse, [])
+run("isolated alone", IsolatedTests, single, [])
+print("fixture comparison: OK")`;
+
+const testStrengthLab = `import io
+import sys
+import unittest
+
+def badge(archived):
+    return "archived" if archived else "active"
+
+def broken_badge(archived):
+    return "active"
+
+def run(label, implementation, inputs, exact, expected_failures):
+    seen = []
+    lines = set()
+    check = unittest.TestCase()
+
+    def verify(flag):
+        seen.append(flag)
+        actual = implementation(flag)
+        if exact:
+            check.assertEqual(actual, "archived" if flag else "active")
+        else:
+            check.assertIn(actual, {"active", "archived"})
+
+    suite = unittest.TestSuite(
+        unittest.FunctionTestCase(lambda flag=flag: verify(flag))
+        for flag in inputs
+    )
+
+    def tracer(frame, event, arg):
+        if frame.f_code is implementation.__code__ and event == "line":
+            lines.add(frame.f_lineno)
+        return tracer
+
+    previous = sys.gettrace()
+    try:
+        sys.settrace(tracer)
+        result = unittest.TextTestRunner(stream=io.StringIO()).run(suite)
+    finally:
+        sys.settrace(previous)
+
+    # Each authored implementation has exactly one executable body line.
+    assert lines == {implementation.__code__.co_firstlineno + 1}
+    assert seen == inputs
+    assert result.testsRun == len(inputs) and not result.errors
+    assert len(result.failures) == expected_failures
+    print(label, "tests=" + str(result.testsRun),
+          "failures=" + str(len(result.failures)),
+          "body-lines=1/1", "inputs=" + str(seen))
+
+for name, implementation in [("correct", badge), ("broken", broken_badge)]:
+    run(name + "/one-input", implementation, [False], True, 0)
+    run(name + "/weak-two-inputs", implementation, [False, True], False, 0)
+    run(name + "/exact-two-inputs", implementation, [False, True], True,
+        1 if name == "broken" else 0)
+print("application / database / whole-project coverage: NOT RUN")`;
+
+const testPairwiseLab = `from itertools import combinations, product
+
+# 0/1: language en/ar, layout wide/compact, connection online/offline.
+expected = {
+    (0, 0, 0): ("en", "wide", "online"),
+    (0, 0, 1): ("en", "wide", "offline"),
+    (0, 1, 0): ("en", "compact", "online"),
+    (0, 1, 1): ("en", "compact", "offline"),
+    (1, 0, 0): ("ar", "wide", "online"),
+    (1, 0, 1): ("ar", "wide", "offline"),
+    (1, 1, 0): ("ar", "compact", "online"),
+    (1, 1, 1): ("ar", "compact", "offline"),
+}
+
+def banner(ar, compact, offline):
+    return ("ar" if ar else "en",
+            "compact" if compact else "wide",
+            "offline" if offline else "online")
+
+def broken_banner(ar, compact, offline):
+    if ar and compact and offline:
+        return ("ar", "compact", "hidden")
+    return banner(ar, compact, offline)
+
+all_cases = list(product((0, 1), repeat=3))
+pairwise = [(0, 0, 0), (0, 1, 1), (1, 0, 1), (1, 1, 0)]
+assert set(all_cases) == set(expected)
+assert len(pairwise) == len(set(pairwise)) == 4
+
+for a, b in combinations(range(3), 2):
+    covered = {(case[a], case[b]) for case in pairwise}
+    assert covered == set(product((0, 1), repeat=2))
+    print(f"axes {a+1}-{b+1}: {len(covered)}/4 pairs")
+
+def label(case):
+    return "".join(map(str, case))
+
+missing = sorted(set(all_cases) - set(pairwise))
+print("not run in pairwise:", ", ".join(map(label, missing)))
+
+for name, fn in [("correct", banner), ("broken", broken_banner)]:
+    for suite, cases in [("pairwise", pairwise), ("all", all_cases)]:
+        failed = [case for case in cases if fn(*case) != expected[case]]
+        planned_failure = [(1, 1, 1)] if name == "broken" and suite == "all" else []
+        assert failed == planned_failure
+        print(f"{name}/{suite}: {len(cases)-len(failed)}/{len(cases)} passed")
+        for case in failed:
+            print(label(case), "expected", expected[case], "actual", fn(*case))
+
+print("browser / app / storage: NOT RUN")`;
+
+const pipelineStatusLab = `(
+set +e  # Continue only to compare the deliberate failures.
+set -u
+umask 077
+lab=$(mktemp -d) || exit 1
+trap 'rm -f -- "$lab/without.log" "$lab/with.log"; rmdir -- "$lab"' EXIT
+
+fake_test() {
+  printf '%s\\n' 'CASE-01: FAILED (training)'
+  return 7
+}
+
+set +o pipefail
+fake_test | tee "$lab/without.log" > /dev/null
+before=("$?" "\${PIPESTATUS[@]}")
+
+set -o pipefail
+fake_test | tee "$lab/with.log" > /dev/null
+after=("$?" "\${PIPESTATUS[@]}")
+
+printf 'without: pipeline=%s\\n' "\${before[0]}"
+printf 'steps: test=%s tee=%s\\n' "\${before[1]}" "\${before[2]}"
+printf 'with: pipeline=%s\\n' "\${after[0]}"
+printf 'steps: test=%s tee=%s\\n' "\${after[1]}" "\${after[2]}"
+
+[[ "\${before[*]}" == "0 7 0" ]] || exit 1
+[[ "\${after[*]}" == "7 7 0" ]] || exit 1
+cmp -s "$lab/without.log" "$lab/with.log" || exit 1
+echo "logs: identical"
+echo "fixture check: OK"
+)`;
+
+const emptyLoopLab = `import assert from "node:assert/strict";
+import { chromium } from "playwright";
+
+const executablePath = process.env.CHROMIUM_EXECUTABLE;
+const browser = await chromium.launch(executablePath ? { executablePath } : {});
+const expectedRows = [["R-A", "active"], ["R-B", "active"]];
+
+async function verdict(check) {
+  try { await check(); return "pass"; }
+  catch (error) {
+    if (error.code !== "ERR_ASSERTION") throw error;
+    return "fail";
+  }
+}
+
+async function scenario(rows, status, wantedRows, wantedStatus) {
+  const context = await browser.newContext({ offline: true });
+  try {
+    const page = await context.newPage();
+    const html = rows.map(([id, state]) =>
+      "<tr><td>" + id + "</td><td data-state>" + state + "</td></tr>"
+    ).join("");
+    await page.setContent('<table aria-label="Records"><tbody>' + html +
+      '</tbody></table><p role="status">' + status + '</p>');
+    const matches = page.getByRole("table", { name: "Records" }).locator("tbody tr");
+    let visited = 0;
+    const weak = await verdict(async () => {
+      for (const row of await matches.all()) {
+        visited++;
+        assert.equal(await row.locator("[data-state]").textContent(), "active");
+      }
+    });
+    const count = await verdict(async () => {
+      assert.equal(await matches.count(), wantedRows.length);
+    });
+    const exact = await verdict(async () => {
+      const values = await matches.evaluateAll(items =>
+        items.map(row => [...row.querySelectorAll("td")].map(td => td.textContent))
+      );
+      assert.deepEqual(values, wantedRows);
+      assert.equal(await page.getByRole("status").textContent(), wantedStatus);
+    });
+    return { visited, weak, count, exact };
+  } finally {
+    await context.close();
+  }
+}
+
+try {
+  const cases = [
+    ["correct", expectedRows, "Ready", expectedRows, "Ready", [2,"pass","pass","pass"]],
+    ["missing", [], "Ready", expectedRows, "Ready", [0,"pass","fail","fail"]],
+    ["wrong-id", [["R-A","active"],["R-X","active"]], "Ready", expectedRows, "Ready", [2,"pass","pass","fail"]],
+    ["wrong-state", [["R-A","active"],["R-B","archived"]], "Ready", expectedRows, "Ready", [2,"fail","pass","fail"]],
+    ["empty-ok", [], "No records", [], "No records", [0,"pass","pass","pass"]],
+    ["empty-no-message", [], "Ready", [], "No records", [0,"pass","pass","fail"]],
+  ];
+  for (const [name, rows, status, wantedRows, wantedStatus, expected] of cases) {
+    const { visited, weak, count, exact } = await scenario(rows, status, wantedRows, wantedStatus);
+    assert.deepEqual([visited, weak, count, exact], expected, name);
+    console.log(name + ": checks=" + visited + " weak=" + weak +
+      " count=" + count + " exact=" + exact);
+  }
+  console.log("Static local DOM only; live loading, API and database NOT RUN");
+} finally {
+  await browser.close();
+}`;
+
+const rowIdentityBrowserLab = `import assert from "node:assert/strict";
+import { chromium } from "playwright";
+
+// Use the project's installed Playwright browser, or an explicit local binary.
+const executablePath = process.env.CHROMIUM_EXECUTABLE;
+const browser = await chromium.launch(executablePath ? { executablePath } : {});
+const target = "R-B";
+const expected = { "R-A": "active", "R-B": "archived" };
+
+async function scenario(order, selector, broken = false) {
+  const context = await browser.newContext({ offline: true });
+  try {
+    const page = await context.newPage();
+    const rows = order.map(id =>
+      '<tr data-id="' + id + '"><td>' + id + '</td>' +
+      '<td data-state>active</td><td><button>Archive</button></td></tr>'
+    ).join("");
+    await page.setContent(
+      '<table aria-label="Training records"><thead><tr><th>ID</th>' +
+      '<th>State</th><th>Action</th></tr></thead><tbody>' + rows +
+      '</tbody></table><p role="status">Ready</p>' +
+      '<script>for(const button of document.querySelectorAll("button")){' +
+      'button.addEventListener("click",()=>{' +
+      (broken ? 'const row=document.querySelector("tbody tr");' :
+                'const row=button.closest("tr");') +
+      'row.querySelector("[data-state]").textContent="archived";' +
+      'document.querySelector("[role=status]").textContent="Archived";' +
+      '});}</script>'
+    );
+    const table = page.getByRole("table", { name: "Training records" });
+    const rowFor = id => table.getByRole("row").filter({
+      has: page.getByRole("cell", { name: id, exact: true }),
+    });
+    async function snapshot() {
+      const values = {};
+      for (const id of ["R-A", "R-B"]) {
+        assert.equal(await rowFor(id).count(), 1);
+        values[id] = await rowFor(id).locator("[data-state]").textContent();
+      }
+      return values;
+    }
+    assert.deepEqual(await snapshot(), { "R-A": "active", "R-B": "active" });
+    if (selector === "first") {
+      // Deliberately weak: both buttons have the same accessible name.
+      await table.getByRole("button", { name: "Archive", exact: true }).first().click();
+    } else {
+      const row = rowFor(target);
+      assert.equal(await row.count(), 1);
+      const action = row.getByRole("button", { name: "Archive", exact: true });
+      assert.equal(await action.count(), 1);
+      await action.click();
+    }
+    const toast = await page.getByRole("status").textContent();
+    assert.equal(toast, "Archived");
+    const actual = await snapshot();
+    if (selector === "scoped") assert.deepEqual(actual, expected);
+    return actual;
+  } finally {
+    await context.close();
+  }
+}
+
+try {
+  const ab = ["R-A", "R-B"], ba = ["R-B", "R-A"];
+  assert.deepEqual(await scenario(ab, "first"), { "R-A": "archived", "R-B": "active" });
+  assert.deepEqual(await scenario(ba, "first"), expected);
+  console.log("Weak toast check: passes both orders; wrong row in A,B");
+
+  assert.deepEqual(await scenario(ab, "scoped"), expected);
+  assert.deepEqual(await scenario(ba, "scoped"), expected);
+  console.log("Scoped ID plus both rows: passes both orders");
+
+  // The deliberate defect archives the first row regardless of clicked button.
+  await assert.rejects(() => scenario(ab, "scoped", true), { code: "ERR_ASSERTION" });
+  assert.deepEqual(await scenario(ba, "scoped", true), expected);
+  console.log("Broken handler: A,B detected; B,A hides defect");
+  console.log("Local DOM fixture only; backend and database NOT RUN");
+} finally {
+  await browser.close();
+}`;
+
+const mockEvidenceBrowserLab = `import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { once } from "node:events";
+import { chromium } from "playwright";
+
+const item = { id: "N-1", note: "Camera" };
+const html = '<!doctype html><html lang="en">' +
+  '<label>Note <input id="note"></label><button id="save">Save note</button>' +
+  '<p role="status">Ready</p><script>' +
+  'document.getElementById("save").onclick=async()=>{' +
+  'const note=document.getElementById("note").value;' +
+  'const res=await fetch("/api/notes",{method:"POST",' +
+  'headers:{"Content-Type":"application/json"},body:JSON.stringify({note})});' +
+  'const out=await res.json();' +
+  'document.querySelector("[role=status]").textContent=' +
+  'res.status===201?"Saved "+out.id:"Not saved";};</script></html>';
+
+function json(res, status, data) {
+  res.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+  res.end(JSON.stringify(data));
+}
+
+const executablePath = process.env.CHROMIUM_EXECUTABLE;
+const browser = await chromium.launch(executablePath ? { executablePath } : {});
+
+async function scenario(mode, expectedPosts, expectedMock, expectedRows) {
+  const rows = [], posts = [], mocks = [];
+  let reads = 0;
+  const server = createServer(async (req, res) => {
+    if (req.method === "GET" && req.url === "/") {
+      res.writeHead(200, { "Content-Type": "text/html" });
+      return res.end(html);
+    }
+    if (req.url === "/api/notes" && req.method === "POST") {
+      const chunks = [];
+      for await (const chunk of req) chunks.push(chunk);
+      const body = JSON.parse(Buffer.concat(chunks).toString());
+      posts.push(body);
+      // The no-write server variant deliberately violates the storage contract.
+      if (mode === "store") rows.push({ id: "N-1", note: body.note });
+      return json(res, 201, { id: "N-1", note: body.note });
+    }
+    if (req.url === "/api/notes" && req.method === "GET") {
+      reads++;
+      return json(res, 200, rows);
+    }
+    res.writeHead(404).end();
+  });
+
+  let context;
+  try {
+    server.listen(0, "127.0.0.1");
+    await once(server, "listening");
+    const origin = "http://127.0.0.1:" + server.address().port;
+    const endpoint = origin + "/api/notes";
+    context = await browser.newContext({ serviceWorkers: "block" });
+    const page = await context.newPage();
+    if (mode === "mock") {
+      await page.route(endpoint, async route => {
+        if (route.request().method() !== "POST") return route.continue();
+        mocks.push(route.request().postDataJSON());
+        await route.fulfill({ status: 201, contentType: "application/json",
+                              body: JSON.stringify(item) });
+      });
+    }
+    await page.goto(origin);
+    await page.getByRole("textbox", { name: "Note" }).fill("Camera");
+    const responsePromise = page.waitForResponse(r =>
+      r.url() === endpoint && r.request().method() === "POST");
+    await page.getByRole("button", { name: "Save note" }).click();
+    const reply = await responsePromise;
+    assert.equal(reply.status(), 201);
+    assert.deepEqual(await reply.json(), item);
+    await page.getByText("Saved N-1", { exact: true }).waitFor();
+    assert.equal(await page.getByRole("status").textContent(), "Saved N-1");
+
+    // Independent read, outside the mocked browser page.
+    const recovered = await fetch(endpoint, { signal: AbortSignal.timeout(5000) });
+    assert.equal(recovered.status, 200);
+    const actual = await recovered.json();
+    assert.deepEqual(posts, expectedPosts, mode + " POST log");
+    assert.deepEqual(mocks, expectedMock, mode + " mock log");
+    assert.equal(reads, 1, mode + " GET log");
+    assert.deepEqual(actual, expectedRows, mode + " independent read");
+    assert.deepEqual(rows, expectedRows, mode + " stored rows");
+    console.log(mode + ": UI Saved N-1, 201; POST=" + posts.length +
+      ", mock=" + mocks.length + ", GET=" + reads + ", rows=" + actual.length);
+  } finally {
+    if (context) await context.close();
+    server.closeAllConnections();
+    await new Promise(resolve => server.close(resolve));
+  }
+}
+
+try {
+  await scenario("mock", [], [{ note: "Camera" }], []);
+  await scenario("no-write", [{ note: "Camera" }], [], []);
+  await scenario("store", [{ note: "Camera" }], [], [item]);
+  console.log("Actual Chromium and loopback HTTP; memory only; production DB/API NOT RUN");
+} finally {
+  await browser.close();
+}`;
 
 export const topic46TestingJourneysHtml = `
 <section id="topic-46-testing-journeys" class="topic-section">
@@ -201,6 +1569,24 @@ export const topic46TestingJourneysHtml = `
     <p class="leading-8 text-[var(--text-muted)]">اختبار Playwright الذي يستخدم <code>page.route</code> لاستبدال رد API يختبر سلوك Frontend مع الرد المعطى. حتى لو فتح متصفحًا ونقر الأزرار فهو لا يصبح Full-Stack بمجرد تسميته E2E. أثبت نوعه بحدود بيئته وشبكته، لا باسم الملف أو الأداة.</p>
     ${copyableCode(frontendMockTest, 'نسخ مثال اختبار Frontend مع Mock', 'Playwright · الاختبار المعترض يثبت Frontend فقط')}
   </div>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="test-mock-evidence-proof">
+    <h4 id="test-mock-evidence-proof" class="text-lg font-black">مختبر Playwright: ثلاث رسائل نجاح متطابقة. أي طلب وصل وحُفظ؟</h4>
+    <p class="mt-2 leading-7">في شاشة حفظ ملاحظة تدريبية، قد يُرجع اختبار Frontend ردًا معترضًا 201 ويظهر «Saved N-1»، بينما مسار الخادم لم يصل إليه الطلب أصلًا. وقد يصل الطلب فعلًا ويُرجع الخادم 201، لكنه يفشل في تحقيق عقد التخزين. نحتاج إلى ثلاث ملاحظات مستقلة: ما ظهر في الواجهة والرد الذي قرأته، أثر الطلب في سجل الخادم، والبيانات المقروءة لاحقًا من مصدر غير معترض.</p>
+    <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>mock_evidence_lab.mjs</code></bdi> في مجلد تدريب مستقل مع Node.js 24 وPlaywright 1.64.1 ومتصفح Chromium متوافق (التثبيت الأول يحتاج إنترنت)، ثم شغّل <code dir="ltr">node mock_evidence_lab.mjs</code>. يمكن تحديد متصفح محلي عبر CHROMIUM_EXECUTABLE. ينشئ لكل حالة خادم HTTP مؤقتًا على 127.0.0.1 وسياق Chromium جديدًا ويغلقهما، ويمنع service workers في سياق التدريب. التطبيق صفحة HTML صغيرة وذاكرة محلية اصطناعية لعملية الخادم؛ لا قاعدة بيانات أو حسابات حقيقية أو اتصال خارجي.</p>
+    ${copyableCode(mockEvidenceBrowserLab, 'نسخ مختبر دليل Mock والطلب الفعلي', 'JavaScript / Playwright · mock_evidence_lab.mjs')}
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف ما يثبته كل تشغيل</summary>
+      <ol class="mt-3 grid gap-2 text-sm leading-7">
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>Mock للـPOST فقط:</strong> UI Saved N-1 ورد 201 والجسم الصحيح؛ الاعتراض واحد، وسجل POST على خادم التدريب صفر، وقراءة GET المستقلة فارغة. هذا نجاح واجهة مع استجابة مصطنعة، لا إثبات كتابة.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>خادم حقيقي مصغّر مع عيب متعمّد:</strong> نفس الواجهة والرد 201؛ POST وصل مرة واحدة بجسمه الصحيح، ولا اعتراض. لكن GET المستقل يعيد []؛ بلغ الطلب الخادم ولم يحقق عقد التسجيل. لا تعتبر 201 دليل حفظ لمجرد أن الرد صدر من الخادم.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>خادم التدريب الذي يسجّل:</strong> 201 والواجهة نفسها، POST=1 بلا Mock، وGET=1 يعيد N-1 مع Camera ويؤكد صف الذاكرة نفسه. هذا يثبت المسار المحلي لهذه العينة حتى ذاكرة الخادم، وليس قاعدة بيانات دائمة.</li>
+      </ol>
+      <p class="mt-3 leading-7">المقارنة تنجح إذا أعدنا إنتاج الاختلافات الثلاثة المتوقعة؛ لا تسم الحالة الثانية نجاح عقد التخزين. القراءة المستقلة خارج صفحة الاعتراض، وسجل الخادم يميّز POST عن GET.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/TEST_RESULTS.md</code></bdi> سجّل مصدر الرد، إعدادات الاعتراض وService Worker، وسجل الطلب الفعلي والمعرّف والقيم المقروءة من قاعدة اختبار معزولة إن تطلب المعيار حفظًا دائمًا. الواجهة ورمز الحالة وحدهما لا يثبتان الحفظ. هذه تجربة Chromium HTTP محلية تصل إلى ذاكرة خادم تعليمي، لا تثبت مصادقة أو ORM أو قاعدة بيانات أو استمرارًا بعد إعادة التشغيل أو مشروعك أو الإنتاج. سجّل كل طبقة لم تُختبر. <a href="https://playwright.dev/docs/mock" class="underline">Playwright: اعتراض طلبات API</a> · <a href="https://playwright.dev/docs/network#missing-network-events-and-service-workers" class="underline">Service Workers وأحداث الشبكة</a>.</p>
+    <!-- reader-example-return:test-mock-evidence-proof -->
+  </section>
 
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">2. حوّل متطلباتك إلى رحلة نجاح ورحلة فشل</h3>
@@ -291,6 +1677,156 @@ export const topic46TestingJourneysHtml = `
     <p class="mt-3 text-sm leading-7"><a class="font-bold underline" href="/templates#starter-test-results">افتح مسودة نتائج الاختبارات (docs/TEST_RESULTS.md)</a> عند الاتصال، وانسخ بطاقة واحدة لكل حالة جرّبتها أو لسه بدك تشغّلها.</p>
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="test-rejection-snapshot-proof">
+    <h4 id="test-rejection-snapshot-proof" class="text-lg font-black">مختبر الاختبار: نفس الرد ونفس العدد، بس سجل تغيّر</h4>
+    <p class="mt-2 leading-7">تخيّل قاعدة تدريب فيها سجلان معتمدان: <bdi dir="ltr"><code>L-01 / CAMERA</code></bdi> و<bdi dir="ltr"><code>L-02 / MIC</code></bdi>. العقد الافتراضي لرفض طلب جديد يشترط نتيجة 409 وجسم <code dir="ltr">unavailable</code> وبقاء السجلين كما هما. في تنفيذ فيه خطأ، يُرجع الرفض نفسه لكن يغيّر حالة السجل الآخر L-02 إلى cancelled. عدد الصفوف ما تغيّر. هل فحص رمز الرد والعدد يكشفه؟</p>
+    <p class="mt-2 leading-7"><strong>جرّب:</strong> انسخ المقطع كاملًا لملف جديد <bdi dir="ltr"><code>rejection_snapshot_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python rejection_snapshot_lab.py</code></bdi> دون الخيار <code dir="ltr">-O</code> (Python 3.11+). كل حالة تحصل على قاعدة SQLite جديدة في الذاكرة وتُغلق بعدها. الدالتان تعيدان زوج رمز/جسم تمثيليًا فقط، وليستا endpoint فعليًا. لا تستخدم إعدادات مشروعك أو قاعدة الإنتاج.</p>
+    ${copyableCode(rejectionSnapshotLab, 'نسخ مختبر فحص الصفوف قبل وبعد', 'Python · rejection_snapshot_lab.py · SQLite في الذاكرة')}
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold">قارن الاختبار الضعيف مع فحص الصفوف الكامل</summary>
+      <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong dir="ltr">correct / count: Passed</strong><p>الرفض متوقع والعدد 2.</p></div>
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong dir="ltr">bug / count: Passed</strong><p>الاختبار الضعيف نجح رغم الخلل؛ لم يراقب الحالة.</p></div>
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong dir="ltr">correct / rows: Passed</strong><p>الرد والعدد والمعرّفات والقيم الثلاثة لكل صف بقيت كما هي.</p></div>
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong dir="ltr">bug / rows: Failed</strong><p>فحص القيم اكتشف أن سجلًا سابقًا تغيّر رغم بقاء العدد.</p></div>
+      </div>
+      <p class="mt-2 text-sm leading-7">هذه أربع نتائج متوقعة قبل التشغيل، ويطبع الفحص الذي يكتشف الخلل الصفوف قبل وبعد لتعرف أين اختلفت. في المختبر ننتظر فشل الفحص الرابع عمدًا لإثبات أنه يكتشف العيب المصطنع؛ ظهور Failed لا يعني أن سكربت التدريب نفسه تعطل. في تقرير مشروعك الحقيقي لا تتجاهل فشل التأكيد أو تعتبره قبولًا للميزة.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>طبّق على مشروعك:</strong> حدّد حسب المتطلب أي صفوف وحقول وعلاقات يجب أن تبقى ثابتة عند الرفض، وقارن قيمها قبل الطلب وبعده بترتيب مفاتيح محدد من قاعدة اختبار معزولة. راقب أيضًا التغيير المسموح مثل سجل تدقيق إذا نص عليه العقد، لا تشترط تجميد كل جداول النظام عشوائيًا. هذه التجربة تثبت مقارنة صفوف SQLite في أربع حالات متسلسلة لدالة تدريبية، لا تختبر HTTP أو المتصفح أو صلاحيات المشروع أو الآثار خارج الجدول. توثيق الاختبار الذي مرّ على الرد والعدد وحدهما لا يكفي لإثبات عدم التغيير.</p>
+    <!-- reader-example-return:test-rejection-snapshot-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="test-fixture-isolation-proof">
+    <h4 id="test-fixture-isolation-proof" class="text-lg font-black">مختبر: الاختبار بنجح مع المجموعة، وبيفشل لوحده</h4>
+    <p class="mt-2 leading-7">في عقد تدريبي بسيط: إنشاء المعرّف الجديد يرجع created، وتكرار المعرّف الموجود يرجع duplicate ولا يضيف سجلًا. لو اختبار الرفض يعتمد على سجل خلّفه اختبار الإنشاء، فالنتيجة مرتبطة بترتيب التشغيل بدل شروط الحالة. دالة الحجز نفسها لا تتغير في المقارنة.</p>
+    <p class="mt-2 leading-7">قبل التشغيل، توقّع نتيجة كل مجموعة عندما تبدأ بمخزن تدريب فارغ: الإنشاء ثم التكرار، التكرار ثم الإنشاء، والتكرار وحده. النسخة الأولى تشارك مجموعة سجلات بين الاختبارات، والثانية تبني بيانات البداية الخاصة بكل اختبار باستخدام <code dir="ltr">setUp</code>، وتجهّز السجل المطلوب داخل اختبار التكرار.</p>
+    <p class="mt-2 leading-7">انسخ الكود إلى ملف جديد <bdi dir="ltr"><code>test_isolation_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python test_isolation_lab.py</code></bdi> (Python 3.11+، دون <code dir="ltr">-O</code>). يستخدم unittest ومجموعات اصطناعية في الذاكرة فقط؛ لا يمس قاعدة بيانات مشروعك ولا يحذف منها أي شيء.</p>
+    ${copyableCode(testIsolationLab, 'نسخ مختبر استقلال الاختبارات', 'Python · test_isolation_lab.py · unittest')}
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2">اكشف نتائج التشغيل الثلاث لكل نسخة</summary>
+      <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>بيانات مشتركة بين الاختبارات</strong><ul class="mt-2 space-y-1 list-disc ps-5"><li>الترتيب الأول: نجح 2/2.</li><li>الترتيب المعكوس: فشل 2/2؛ اختبار التكرار أنشأ السجل بدل الرفض، ثم رآه اختبار الإنشاء موجودًا.</li><li>التكرار وحده: فشل 1/1.</li></ul></div>
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>تهيئة مستقلة لكل اختبار</strong><ul class="mt-2 space-y-1 list-disc ps-5"><li>الترتيب الأول: نجح 2/2.</li><li>الترتيب المعكوس: نجح 2/2.</li><li>التكرار وحده: نجح 1/1، ويقارن السجلات قبل وبعد.</li></ul></div>
+      </div>
+      <p class="mt-3 leading-7">يطبع runner أسماء الاختبارات الفاشلة وعدد المنفذة. علامة <bdi dir="ltr"><code>fixture comparison: OK</code></bdi> تعني أننا أعدنا إنتاج اعتماد الترتيب وأثبتنا الفرق المتوقع بين النسختين، لا أن كل اختبار في النسخة الأولى نجح.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>طبّق على مشروعك:</strong> في <bdi dir="ltr"><code>docs/TEST_RESULTS.md</code></bdi> سجّل تشغيل الحالة منفردة ومع المجموعة وترتيبها، وشروط البداية الفعلية وكيف عزلت بيانات الاختبار. لو فشلت حالة، احتفظ بنتيجتها ولا تعتبر إعادة التشغيل وحدها إصلاحًا. جرّب fixture مستقلًا في بيئة اختبار مأذونة بدل فرض ترتيب دائم. هذه العينة تختبر دالة ومجموعة في الذاكرة بتشغيل متسلسل؛ لا تثبت عزل قاعدة بيانات أو اختبارات متوازية أو Full-Stack حقيقي.</p>
+    <!-- reader-example-return:test-fixture-isolation-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="test-assertion-strength-proof">
+    <h4 id="test-assertion-strength-proof" class="text-lg font-black">مختبر: كل السطر اشتغل، بس هل الاختبار بيكشف العطل؟</h4>
+    <p class="mt-2 leading-7">نفترض دالّة تدريبية تختار شارة واجب: <bdi dir="ltr">False</bdi> يرجع active و<bdi dir="ltr">True</bdi> يرجع archived. النسخة المعطوبة ترجع active دائمًا. تشغيل سطر الدالة شيء، وتجربة المدخلين شيء ثاني، والتأكد من الناتج الصحيح لكل مدخل شيء ثالث.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> لو شغّلنا المدخلين وتأكدنا فقط إن الناتج واحد من النصين المسموحين، هل الفحص يكشف النسخة المعطوبة؟</p>
+    <p class="mt-2 leading-7">انسخ المثال الإضافي باسم <bdi dir="ltr">test_strength_lab.py</bdi> وشغّله بـ Python 3.11+ دون <code dir="ltr">-O</code>. نستخدم unittest الحقيقي وتتبع <bdi dir="ltr">sys.settrace</bdi> لرصد سطر جسم الدالة المحددة فقط. نسختا الدالة ثابتتان وبياناتهما اصطناعية؛ ما بنعدّل كود مشروعك أو تقريره.</p>
+    ${copyableCode(testStrengthLab, 'نسخ مختبر قوة تأكيد الاختبار', 'Python · test_strength_lab.py · unittest')}
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold">قارن الفحوص الثلاثة على التنفيذ السليم والمعطوب</summary>
+      <ol class="mt-2 list-decimal list-inside space-y-2 text-sm leading-7">
+        <li>مدخل واحد وفحص دقيق <bdi dir="ltr">one-input</bdi>: كلا التنفيذين ينجح 1/1 لأننا فحصنا False فقط. رصدنا سطر الجسم الوحيد في كليهما.</li>
+        <li>مدخلان وفحص ضعيف <bdi dir="ltr">weak-two-inputs</bdi>: كلاهما ينجح 2/2 رغم أن النسخة المعطوبة ترجع active عند True؛ مجرد عضوية الناتج في قائمة القيم المسموحة لا يكفي.</li>
+        <li>مدخلان وفحص ناتج دقيق <bdi dir="ltr">exact-two-inputs</bdi>: التنفيذ السليم ينجح 2/2، والمعطوب يفشل عند True (1 من 2). ما زال سطر الجسم مرصودًا 1/1 في كل تشغيل.</li>
+      </ol>
+      <p class="mt-2 leading-7">السكربت يتوقع فشلًا محددًا في النسخة المعطوبة ويتحقق منه؛ انتهاء سكربت المختبر بنجاح لا يلغي ذلك الفشل. <bdi dir="ltr">body-lines=1/1</bdi> هنا عدّ لسطر جسم الدالة المقصود فقط، وليس تقرير تغطية أداة لكل الفروع أو المشروع. اختبار المدخلين لا يعوض غياب تأكيد النتيجة الصحيحة.</p>
+    </details>
+    <p class="mt-2 leading-7">في <bdi dir="ltr">docs/TEST_RESULTS.md</bdi> اربط كل مدخل بالنتيجة المطلوبة من العقد، وسجّل المتوقع والفعلي والفرق. في نسخة تدريب معزولة فقط، جرّب عيبًا معروفًا وتأكد أن فحصك يكشفه ثم أعد الفحص على النسخة الصحيحة. المثال يثبت قوة الفحص لهذا العيب المحدد فقط؛ لا يثبت تغطية المشروع أو عمل الأرشفة في التطبيق أو قاعدة البيانات أو الصلاحيات. <a href="/learn/production/15#qa-proof-line-coverage" class="inline-flex min-h-[44px] items-center underline">راجع مثال تغطية السطر في المحاضرة 15</a>.</p>
+    <!-- reader-example-return:test-assertion-strength-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="test-row-identity-proof">
+    <h4 id="test-row-identity-proof" class="text-lg font-black">مختبر Playwright: ضغطت Archive وظهرت رسالة النجاح، بس أي سجل تغيّر؟</h4>
+    <p class="mt-2 leading-7">جدول تدريبي فيه سجلان <bdi dir="ltr">R-A</bdi> و<bdi dir="ltr">R-B</bdi>، ولكل سجل زر بنفس اسم الوصول <bdi dir="ltr">Archive</bdi>. المطلوب أرشفة B فقط. إذا اختار الاختبار أول زر مطابق ثم اكتفى برسالة Archived العامة، فقد يسجّل نجاحًا بينما الصف الخطأ تغيّر.</p>
+    <p class="mt-2 leading-7">قبل التشغيل توقّع نتيجة نفس الاختبار بترتيب الصفوف A ثم B وبالترتيب العكسي. وبعد تحديد الصف B بالمعرّف، ماذا لو كان معالج الزر نفسه معطوبًا ويعدّل الصف الأول دائمًا؟ اختيار العنصر الصحيح والتأكد من أثره شرطان مختلفان.</p>
+    <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>row_identity_lab.mjs</code></bdi> في مجلد تدريب منفصل فيه Node.js 22+ وحزمة <bdi dir="ltr">playwright</bdi> ومتصفح Chromium متوافق مثبتان. شغّله بـ <bdi dir="ltr"><code>node row_identity_lab.mjs</code></bdi>. إذا كنت تستخدم متصفحًا محليًا محددًا، يدعم المثال متغير <bdi dir="ltr"><code>CHROMIUM_EXECUTABLE</code></bdi> لمساره. يفتح سياق متصفح جديدًا لكل تجربة ويضع HTML اصطناعيًا في صفحة فارغة مع الشبكة معطلة. لا يفتح مشروعك أو قاعدة بيانات أو بيانات شخصية.</p>
+    ${copyableCode(rowIdentityBrowserLab, 'نسخ مختبر هوية صف الاختبار', 'JavaScript / Playwright · row_identity_lab.mjs')}
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف الفرق بين نجاح الرسالة وصحة هوية السجل</summary>
+      <ol class="mt-3 grid gap-2 text-sm leading-7">
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>اختبار ضعيف:</strong> رسالة Archived ظهرت بالترتيبين. عند A ثم B، تغيّر A وبقي B active؛ عند B ثم A تغيّر B مصادفةً. استخدام <bdi dir="ltr"><code>first()</code></bdi> لا يتبع المعرّف المطلوب هنا.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>اختبار محدد الهوية:</strong> حدّد صف B بخلية المعرّف بالاسم المطابق، وتحقّق أنه وحيد، ثم اختر زره داخل الصف. افحص بعد النقر أن B أصبح archived وأن A ظل active، في كلا الترتيبين.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>عيب متعمد في المعالج:</strong> حتى مع تحديد B الصحيح، معالج الأرشفة المعطوب يعدّل الصف الأول. الاختبار يكشفه عندما A أولًا، لكنه يمرّ عندما B أولًا. لذلك نحتفظ بالترتيبين وبالتأكيدات المستقلة على السجل المستهدف والسجل غير المستهدف.</li>
+      </ol>
+      <p class="mt-3 leading-7">ليس كل استخدام <bdi dir="ltr">first()</bdi> خطأ؛ إذا العقد يطلب الإجراء على العنصر الأول تحديدًا، فالترتيب جزء من الشرط. التجربة تبيّن خطورة استخدامه بدل هوية سجل محددة. لا تغيّر أسماء الأزرار أو بيانات البداية فقط لتجعل الاختبار يمر.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/TEST_RESULTS.md</code></bdi> سجّل المعرّف المقصود وترتيب البداية والنتيجة لكل صف والمتوقع والمشاهد، ووضّح مصدر البيانات وطبقة الاختبار. شغّل القراءة الفعلية من خادم اختبار منفصل إذا أردت إثبات الحفظ. هذه تجربة Chromium لواجهة HTML محلية وسلوك DOM، لا تثبت HTTP أو ORM أو قاعدة بيانات أو حفظًا دائمًا أو صلاحيات. <a href="#test-assertion-strength-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع قوة تأكيد النتيجة</a>.</p>
+    <!-- reader-example-return:test-row-identity-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="test-empty-loop-proof">
+    <h4 id="test-empty-loop-proof" class="text-lg font-black">مختبر Playwright: الاختبار نجح، بس ما فحص ولا صف</h4>
+    <p class="mt-2 leading-7">نفترض عقدًا تدريبيًا لقائمة يُفترض أن تعرض R-A ثم R-B وكلاهما active. كتب المختبِر حلقة تفحص حالة كل صف موجود. إذا تعطّل تحميل البيانات أو تغيّر المحدد ولم يجد أي صف، الحلقة لا تعمل أصلًا؛ لا يفشل تأكيد واحد لأن ما في تأكيد نُفّذ. لكن في رحلة أخرى يطلب العقد قائمة فارغة ورسالة واضحة. الفراغ نفسه لا يعني نجاحًا أو فشلًا بدون تحديد المتوقع.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>نتيجة متوقعة: سجلان</strong><pre dir="ltr" class="whitespace-pre-wrap break-words text-left">R-A · active
+R-B · active</pre><p>افحص العدد والهوية والحالة من معيار مستقل، وليس أي صف وجدته فقط.</p></div>
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>نتيجة متوقعة: فارغة</strong><pre dir="ltr" class="whitespace-pre-wrap text-left">[] · No records</pre><p>صفر صف متوقع هنا، لكن يلزم أيضًا فحص الرسالة المطلوبة بدل اعتبار فشل العرض فراغًا سليمًا.</p></div>
+    </div>
+    <p class="mt-3 leading-7">انسخ <bdi dir="ltr"><code>empty_loop_lab.mjs</code></bdi> إلى مجلد تدريب مستقل فيه Node.js 24 وحزمة Playwright ومتصفح Chromium متوافقان (التثبيت الأول يحتاج اتصالًا). شغّله بـ <bdi dir="ltr"><code>node empty_loop_lab.mjs</code></bdi>. يمكن تحديد مسار المتصفح المحلي عبر CHROMIUM_EXECUTABLE. المثال يعرض ست صفحات HTML اصطناعية ثابتة في سياقات بلا شبكة. نحصي مرات تنفيذ التأكيد داخل الحلقة، ثم نجرب العدد وحده، ثم نقارن القيم والرسالة مع العقد. لا نختبر انتظار التحميل في هذه الصفحة الثابتة.</p>
+    ${copyableCode(emptyLoopLab, 'نسخ مختبر الحلقة الفارغة', 'JavaScript / Playwright · empty_loop_lab.mjs')}
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold">اكشف عدد التأكيدات ونتيجة كل فحص</summary>
+      <ul class="mt-2 list-disc ps-5 space-y-2 leading-7">
+        <li>الحالة missing: الحلقة تمرّ مع صفر تأكيد، لكن توقع السجلين يفشل في فحص العدد والقيم. لا تسجّل نجاح الرحلة.</li>
+        <li>الحالة wrong-id: عدد الصفوف اثنان وحالتهما active، لكن R-X حل محل R-B. الحلقة والعدد ينجحان؛ فحص القيم الدقيقة يفشل.</li>
+        <li>الحالة wrong-state: المعرّفان والعدد صحيحان لكن واحدة archived، فيفشل فحص الحالة وفحص القيم.</li>
+        <li>الحالة empty-ok: صفر صف متوقع مع No records، فتنجح المقارنة الصريحة. أما empty-no-message فتمر الحلقة والعدد لكن الرسالة المطلوبة غائبة؛ تفشل المقارنة النهائية.</li>
+      </ul>
+      <p class="mt-2 leading-7">نجاح سكربت المختبر يعني أنه كشف الفروق المقصودة؛ لا يعني أن الحالات المعيبة نجحت وفق العقد. <bdi dir="ltr"><code>locator.all()</code></bdi> يُرجع العناصر المطابقة الموجودة وقت الاستدعاء ولا ينتظر ظهورها. هنا HTML ثابت؛ في مشروعك انتظر حالة اكتمال الطلب الموثقة، واستعمل تأكيدات Playwright التي تعيد التحقق مثل <bdi dir="ltr"><code>await expect(rows).toHaveCount(2)</code></bdi> حسب العقد بدل انتظار زمني عشوائي، ثم افحص القيم والرسالة. لا تجعل العدد اثنين قاعدة لكل القوائم.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> في <bdi dir="ltr"><code>docs/TEST_RESULTS.md</code></bdi> سجّل الحالة المطلوبة والصفوف المتوقعة والمشاهدة وعدد التأكيدات والرسالة ومصدر البيانات. افصل انتظار التحميل عن حالة الفراغ المعتمدة. هذا مختبر Chromium لصفحات DOM ثابتة فقط، لا API أو قاعدة بيانات أو اختبار تحميل حي أو صلاحيات. سجّل «لم يُنفّذ» لما لم تختبره. <a href="#test-assertion-strength-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع قوة تأكيد الاختبار</a> · <a href="https://playwright.dev/docs/api/class-locator#locator-all" class="underline">Playwright: locator.all</a> · <a href="https://playwright.dev/docs/test-assertions" class="underline">تأكيدات Playwright</a>. مثال قابل للنسخ وليس ملف تنزيل مستقلًا.</p>
+    <!-- reader-example-return:test-empty-loop-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="test-pairwise-coverage-proof">
+    <h4 id="test-pairwise-coverage-proof" class="text-lg font-black">مختبر: كل زوج من المدخلات مفحوص، بس تركيبة كاملة ناقصة</h4>
+    <p class="mt-2 leading-7">نفترض عقدًا تدريبيًا لشارة اتصال في واجهة: لغة English/Arabic، عرض واسع/مضغوط، متصل/بدون اتصال. لكل تركيبة لازم ترجع الدالة اللغة والعرض وحالة الاتصال المناسبة. هذه قيم المنطق فقط؛ لا نفحص تصميمًا حقيقيًا أو متصفحًا. مع 3 مدخلات لكل منها قيمتان عندنا <bdi dir="ltr">2 × 2 × 2 = 8</bdi> تركيبات.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>Pairwise · 4 تركيبات</strong><p><bdi dir="ltr">000, 011, 101, 110</bdi> (0/1 تمثل الخيارات بالترتيب المذكور). لو نظرت للغة والعرض فقط، أو اللغة والاتصال، أو العرض والاتصال: كل زوج من المحاور يرى الحالات 00 و01 و10 و11.</p></div>
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>كل التركيبات · 8</strong><p>التركيبات <bdi dir="ltr">001, 010, 100, 111</bdi> مش ضمن المجموعة الأولى. عيبنا المصطنع يخفي الشارة عند Arabic + compact + offline تحديدًا. توقّع هل تكتشفه المجموعة الأولى؟</p></div>
+    </div>
+    <p class="mt-3 leading-7">انسخ المثال إلى <bdi dir="ltr"><code>pairwise_coverage_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python pairwise_coverage_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). نحصّر كل التركيبات بـ itertools، ونقارن القيم المتوقعة المحددة لكل تركيبة من جدول العقد. لا تستخدم الدالة قيد الاختبار نفسها كمصدر للإجابة المتوقعة.</p>
+    ${copyableCode(testPairwiseLab, 'نسخ مختبر تغطية الأزواج', 'Python · pairwise_coverage_lab.py')}
+    <details class="mt-3 -mx-1 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:mx-0 sm:p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2">اكشف نتيجة تغطية الأزواج وكل التركيبات</summary>
+      <pre dir="ltr" class="overflow-x-auto whitespace-pre-wrap break-words text-left text-sm leading-6" aria-label="مخرجات تغطية الأزواج المتوقعة">axes 1-2: 4/4 pairs
+axes 1-3: 4/4 pairs
+axes 2-3: 4/4 pairs
+not run in pairwise: 001, 010, 100, 111
+correct/pairwise: 4/4 passed
+correct/all: 8/8 passed
+broken/pairwise: 4/4 passed
+broken/all: 7/8 passed
+111 expected ('ar', 'compact', 'offline') actual ('ar', 'compact', 'hidden')
+browser / app / storage: NOT RUN</pre>
+      <p class="mt-2 leading-7">كل زوج من المحاور مغطى 4/4، لكن المجموعة الأولى نجحت 4/4 حتى على النسخة المعطوبة. التركيبة 111 لم تُشغّل فيها. عند تجربة كل التركيبات فشلت هذه الحالة لأن المتوقع offline والفعلي hidden. نجاح سكربت المقارنة يعني أنه وجد الفشل المصطنع المتوقع، لا أن التنفيذ المعطوب نجح 8/8.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/TEST_RESULTS.md</code></bdi> سجّل المحاور وقيمها ومصدر العقد، التركيبات المختبرة وتلك التي لم تُشغّل، ثم أضف الحالات الثلاثية أو الأعلى ذات الأثر المهم حسب مخاطر مشروعك. Pairwise يقلّل عدد الحالات ولكنه ليس إثباتًا لكل التفاعلات. في العينة كل التركيبات الثماني قانونية؛ لو كان بعضها غير ممكن حسب المتطلبات، وثّق القيود ولا تحسب التركيبات غير الممكنة كاختبارات ناجحة. لم نفحص المتصفح أو الوصولية أو انقطاع الشبكة الحقيقي أو التخزين. <a href="#test-assertion-strength-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع الفرق بين تغطية المدخلات وقوة التأكيد</a>.</p>
+    <!-- reader-example-return:test-pairwise-coverage-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="test-pipeline-status-proof">
+    <h4 id="test-pipeline-status-proof" class="text-lg font-black">الاختبار فشل، بس أمر حفظ السجل رجّع صفر</h4>
+    <p class="mt-2 leading-7">عند تشغيل اختبار باستخدام <code dir="ltr">test_command | tee report.log</code> في Bash، نجاح <code dir="ltr">tee</code> قد يخفي فشل أمر الاختبار من رمز خروج سلسلة الأوامر. وجود ملف السجل أو نجاح الخطوة الظاهري ليس دليلًا على نجاح الاختبار.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2">
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>بدون pipefail</strong><p class="mt-1 text-sm leading-7">الاختبار المصطنع يرجع 7، وtee يرجع 0؛ رمز السلسلة 0 لأن Bash يأخذ رمز آخر أمر افتراضيًا.</p></div>
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>مع pipefail</strong><p class="mt-1 text-sm leading-7">ترجع السلسلة رمز آخر أمر فشل (من جهة اليمين)، وهو 7 في هذه الحالة، حتى لو حُفظ السجل.</p></div>
+    </div>
+    <p class="mt-3 leading-7">انسخ المقطع إلى ملف جديد <code dir="ltr">pipeline_status_lab.sh</code> وشغّله بـ <code dir="ltr">bash pipeline_status_lab.sh</code> في Bash على Linux أو WSL مع tee وcmp. المقطع يشغّل أمرًا وهميًا يرجع 7 عمدًا ويكتب ملفين فقط بمجلد مؤقت ينظّفه بعدها. الأقواس تحصر خيارات Bash في عملية فرعية؛ <code dir="ltr">set +e</code> هنا فقط لنستمر بعد الفشل المقصود ونقارن، وليس توصية لتجاهل أخطاء خطوات CI.</p>
+    ${copyableCode(pipelineStatusLab, 'نسخ مختبر رمز خروج الاختبار', 'Bash · pipeline_status_lab.sh')}
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف رموز الخروج المتوقعة</summary>
+      <pre dir="ltr" class="whitespace-pre-wrap break-words text-left text-sm leading-6" aria-label="نتائج سلسلة الأوامر المتوقعة">without: pipeline=0
+steps: test=7 tee=0
+with: pipeline=7
+steps: test=7 tee=0
+logs: identical
+fixture check: OK</pre>
+      <p class="mt-2 leading-7">الملفان متطابقان لكن رمز السلسلة مختلف. المصفوفة <code dir="ltr">PIPESTATUS</code> تعرض رمز كل أمر من آخر سلسلة أمامية، لذلك نحفظها مع <code dir="ltr">$?</code> مباشرة قبل تنفيذ أي أمر آخر. «fixture check: OK» يعني أن المثال كشف الإخفاء كما توقعنا، لا أن الاختبار الوهمي نجح.</p>
+    </details>
+    <p class="mt-3 text-sm leading-7">في <code dir="ltr">docs/TEST_RESULTS.md</code> سجّل أمر التشغيل الفعلي ونوع shell ورمز خروج أداة الاختبار والسلسلة، ومكان حفظ سجل خالٍ من الأسرار. في بيئة اختبار معزولة، جرّب فشلًا مقصودًا وتأكد أن خطوة CI نفسها تُسجّل الفشل ولا تسمح بمرور بوابة الإصدار. لا تنسخ set +e من المختبر إلى خط النشر. وجود pipefail وحده لا يثبت تنفيذ كل التأكيدات أو يمنع كل طرق تجاهل الفشل. المثال محلي، ولم يختبر CI أو مشروعك الحقيقي. <a href="https://www.gnu.org/software/bash//manual/bash.pdf#page=16" class="underline">مرجع Bash: Pipelines</a> · <a href="https://www.gnu.org/software/bash//manual/bash.pdf#page=93" class="underline">مرجع PIPESTATUS</a>.</p>
+    <!-- reader-example-return:test-pipeline-status-proof -->
+  </section>
+
+
   <div class="callout tip my-6">
     <div class="callout-header"><span class="callout-icon">📌</span><span>BorrowHub دراسة حالة فقط</span></div>
     <p class="leading-7">مسارات المعدات وطلبات الإعارة والأدوار والقيود الواردة هنا تشرح طريقة اشتقاق رحلة قابلة للاختبار. استخرج متطلبات مشروعك أنت من PRD وSRS وعقد API، ولا تنسخ أدوار BorrowHub أو حالات مخزونه أو قيمه الرقمية تلقائيًا.</p>
@@ -313,7 +1849,7 @@ export const t15Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist'],
     diagramCount: 0,
     promptCount: 0,
-    codeSnippetCount: 2,
+    codeSnippetCount: 10,
     checklistCount: 7,
     readingTimeMinutes: calculateReadingTime(topic45FrontendApiHtml),
     htmlContent: topic45FrontendApiHtml,
@@ -365,7 +1901,7 @@ export const t15Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist'],
     diagramCount: 0,
     promptCount: 0,
-    codeSnippetCount: 1,
+    codeSnippetCount: 9,
     checklistCount: 7,
     readingTimeMinutes: calculateReadingTime(topic46TestingJourneysHtml),
     htmlContent: topic46TestingJourneysHtml,

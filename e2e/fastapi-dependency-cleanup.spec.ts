@@ -1,0 +1,137 @@
+import {expect,test} from '@playwright/test';
+import {spawnSync} from 'node:child_process';
+import {readFileSync} from 'node:fs';
+import {pathToFileURL} from 'node:url';
+import {getTopicLearningContent} from '../src/lib/learningContent';
+
+const slug='fastapi-backend',route='/learn/'+slug,id='fastapi-dependency-cleanup-proof';
+const title='مختبر FastAPI: هل ينغلق مورد الطلب عند الفشل أيضًا؟';
+
+function run(source:string){
+  return spawnSync('python3',['-I','-c',source],{env:{NODE_ENV:'test',PATH:process.env.PATH!},encoding:'utf8',timeout:15000});
+}
+function verify(source:string){
+  const syntax=run('import ast,base64; ast.parse(base64.b64decode("'+Buffer.from(source).toString('base64')+'"))');
+  expect(syntax.status,syntax.stderr).toBe(0);
+  if(process.env.AI_FASTAPI_TEST!=='1')return;
+  const good=run(source);
+  expect(good.status,good.stderr).toBe(0);
+  expect(good.stdout.trim().split('\n')).toEqual([
+    "ok 200 open->handler->close closed",
+    "reject 409 open->handler->close closed",
+    "invalid 422 open->close closed",
+    "unexpected 500 open->handler->close closed",
+    "setup-failed 503 open->setup-failed->close closed",
+    "ok-again 200 open->handler->close closed",
+    "6 distinct memory resources closed",
+  ]);
+  for(const mutated of [
+    source.replace('handle.close()','pass  # falsely log closure'),
+    source.replace('    finally:\n        handle.close()', '    except Exception:\n        raise\n    else:\n        handle.close()'),
+    source.replace('    try:\n        if fail_setup:\n            events.append(("setup-failed", number))\n            raise HTTPException(status_code=503, detail="demo setup")\n        yield (number, handle)', '    if fail_setup:\n        events.append(("setup-failed", number))\n        raise HTTPException(status_code=503, detail="demo setup")\n    try:\n        yield (number, handle)'),
+    source.replace('handle = BytesIO(b"fixture")','handle = resources[0] if resources else BytesIO(b"fixture")'),
+  ]){
+    expect(mutated).not.toBe(source);
+    const bad=run(mutated);
+    expect(bad.status).not.toBe(0);
+    expect(bad.stderr).toContain('AssertionError');
+    expect(bad.stdout).not.toContain('6 distinct memory resources closed');
+  }
+}
+
+for(const javaScriptEnabled of [true,false]){
+  test('FastAPI dependency cleanup closes each distinct memory resource (scripts '+javaScriptEnabled+')',async({browser,baseURL})=>{
+    const context=await browser.newContext({baseURL,javaScriptEnabled,viewport:{width:320,height:800}});
+    try{
+      const page=await context.newPage();
+      await page.goto(route+'#'+id);
+      const lab=page.getByRole('region',{name:title,exact:true});
+      await expect(lab.getByRole('heading')).toBeFocused();
+      const code=(await lab.locator('pre code').textContent())!;
+      verify(code);
+      const summary=lab.locator('summary');
+      expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await summary.press('Enter');
+      await expect(lab.getByRole('listitem')).toHaveCount(4);
+      await expect(lab.locator('details')).toContainText('فُتح المورد وأُغلق دون دخول دالّة الطلب');
+      await expect(lab.locator('details')).toContainText('فشل تجهيز 503 قبل yield');
+      await expect(lab).toContainText('لم نستعمل SQLAlchemy أو PostgreSQL');
+      if(javaScriptEnabled){
+        await context.grantPermissions(['clipboard-read','clipboard-write']);
+        await lab.getByRole('button',{name:'نسخ مختبر إغلاق تبعيات FastAPI'}).press('Enter');
+        await expect.poll(()=>page.evaluate(()=>navigator.clipboard.readText())).toBe(code);
+      }
+      await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس الدرس'}).press('Enter');
+      await expect(page.locator('#reader-example-index-link-'+id)).toBeFocused();
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+    }finally{await context.close();}
+  });
+}
+
+test('FastAPI dependency cleanup source executes with the exact installed runtime',async({page})=>{
+  test.skip(process.env.AI_FASTAPI_TEST!=='1','Requires a local FastAPI/Pydantic v2/TestClient runtime.');
+  await page.goto(route+'#'+id);
+  verify((await page.getByRole('region',{name:title,exact:true}).locator('pre code').textContent())!);
+});
+
+test('FastAPI dependency cleanup is preserved by genuine saved lesson navigation',async({page,context})=>{
+  await page.setViewportSize({width:320,height:800});
+  await page.goto(route+'#'+id);
+  const code=(await page.getByRole('region',{name:title,exact:true}).locator('pre code').textContent())!;
+  await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker?.controller)),{timeout:20000}).toBe(true);
+  await page.getByRole('button',{name:'حفظ للمطالعة بدون إنترنت',exact:true}).click();
+  const saved=page.getByRole('button',{name:'إزالة النسخة المحفوظة بدون إنترنت',exact:true});
+  const error=page.locator('[aria-label="أدوات قراءة الموضوع"]').getByRole('alert');
+  await expect(saved.or(error)).toBeVisible({timeout:90000});
+  if(await error.isVisible())throw Error('Save refused: '+await error.innerText());
+  const fresh=await context.newPage();
+  await fresh.setViewportSize({width:320,height:800});
+  const cdp=await context.newCDPSession(fresh);
+  await cdp.send('Network.enable');
+  await cdp.send('Network.setCacheDisabled',{cacheDisabled:true});
+  await page.close();
+  await context.setOffline(true);
+  expect((await fresh.goto(route+'#'+id))?.fromServiceWorker()).toBe(true);
+  const lab=fresh.getByRole('region',{name:title,exact:true});
+  await expect(lab.getByRole('heading')).toBeFocused();
+  expect(await lab.locator('pre code').textContent()).toBe(code);
+  await lab.locator('summary').press('Enter');
+  await expect(lab.locator('details')).toContainText('كل الموارد الستة المغلقة فُحصت فعليًا');
+  await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
+  expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('both extracted archives preserve exact FastAPI dependency cleanup source and blank rubric',async({page,browser},testInfo)=>{
+  await page.goto(route+'#'+id);
+  const source=(await page.getByRole('region',{name:title,exact:true}).locator('pre code').textContent())!;
+  await page.goto('/dashboard');
+  await expect(page.getByTestId('archive-readiness')).toContainText('الحزمتان جاهزتان للتجهيز',{timeout:30000});
+  const context=await browser.newContext({offline:true,javaScriptEnabled:false,viewport:{width:320,height:800}});
+  try{
+    const reader=await context.newPage(),network:string[]=[];
+    reader.on('request',req=>{if(/^https?:/.test(req.url()))network.push(req.url());});
+    for(const [label,kind] of [['تنزيل مواد المسار فقط','materials'],['تنزيل الحزمة مع سجلاتي','personal']] as const){
+      const [file]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:label,exact:true}).press('Enter')]);
+      const root=testInfo.outputPath(kind);
+      const unzip=spawnSync('python3',['-m','zipfile','-e',await file.path(),root],{encoding:'utf8'});
+      expect(unzip.status,unzip.stderr).toBe(0);
+      const folder=root+'/course/topics/'+slug+'/';
+      await reader.goto(pathToFileURL(folder+'lesson.html').href);
+      const entry=reader.locator('#archive-example-link-'+id);
+      await entry.press('Enter');
+      const lab=reader.getByRole('region',{name:title,exact:true});
+      await expect(lab.getByRole('heading')).toBeFocused();
+      const code=(await lab.locator('pre code').textContent())!;
+      expect(code).toBe(source);
+      verify(code);
+      await lab.locator(':scope > details > summary').press('Enter');
+      await expect(lab).toContainText('كل الموارد الستة المغلقة فُحصت فعليًا');
+      expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('فتح وإغلاق ستة موارد ذاكرة منفصلة');
+      expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
+      await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
+      await expect(entry).toBeFocused();
+      expect(await reader.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+    }
+    expect(network).toEqual([]);
+  }finally{await context.close();}
+});

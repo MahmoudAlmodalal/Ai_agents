@@ -6,23 +6,36 @@ test.describe('Learning pilot integration', () => {
   for (const width of VIEWPORT_WIDTHS) {
     test(`search and filters still find the first topic and theme survives direct reading at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
+      await page.emulateMedia({ colorScheme: 'light' });
       await page.goto('/');
       const mobileSearchToggle = page.getByRole('button', { name: 'البحث', exact: true });
       if (await mobileSearchToggle.isVisible()) {
-        await mobileSearchToggle.click();
+        await expect(mobileSearchToggle).toHaveAttribute('aria-keyshortcuts', 'Alt+/');
+        await mobileSearchToggle.press('Enter');
       }
-      const search = page.locator('input[placeholder*="ابحث"]:visible');
-      await search.fill('اختيار فكرة المشروع');
+      const search = page.getByRole('search', { name: 'بحث المواضيع' }).getByRole('searchbox', { name: 'ابحث في المواضيع' });
+      await expect(search).toBeVisible();
+      await search.fill('درس ١');
+      const firstLesson = page.locator('article.topic-card h3 a[href="/learn/project-idea-mvp"]');
+      await expect(firstLesson).toBeVisible();
       await expect(page.locator('article.topic-card')).toHaveCount(1);
       const categories = page.getByRole('group', { name: 'تصفية حسب قسم الموضوع' });
       await categories.getByRole('button', { name: /^المرحلة التأسيسية/ }).click();
+      await expect(firstLesson).toBeVisible();
       await expect(page.locator('article.topic-card')).toHaveCount(1);
       await categories.getByRole('button', { name: /^قواعد البيانات والأداء/ }).click();
       await expect(page.locator('article.topic-card')).toHaveCount(0);
-      await page.getByRole('group', { name: 'نتائج تصفية المواضيع' }).getByRole('button', { name: 'إعادة ضبط الفلاتر', exact: true }).click();
+      await page.getByRole('group', { name: 'نتائج تصفية المواضيع' }).getByRole('button', { name: 'إعادة ضبط البحث والفلاتر', exact: true }).click();
+      await expect(firstLesson).toBeVisible();
       await expect(page.locator('article.topic-card').first()).toContainText('اختيار فكرة المشروع');
 
-      await page.getByRole('button', { name: 'تبديل النمط', exact: true }).click();
+      const themeToggle = page.getByRole('button', { name: 'تبديل النمط', exact: true });
+      await themeToggle.scrollIntoViewIfNeeded();
+      await expect(themeToggle).toBeInViewport();
+      const themeBox = (await themeToggle.boundingBox())!;
+      expect(themeBox.x).toBeGreaterThanOrEqual(0);
+      expect(themeBox.x + themeBox.width).toBeLessThanOrEqual(width);
+      await themeToggle.click();
       await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
       await expect(page.getByRole('button', { name: 'التحويل إلى النمط النهاري', exact: true })).toBeVisible();
       await page.getByRole('link', { name: 'ابدأ بالموضوع الأول', exact: true }).click();
@@ -78,7 +91,7 @@ test.describe('Learning pilot integration', () => {
         (window as typeof window & { pilotCalls: string[] }).pilotCalls = calls;
         window.print = () => { calls.push('print'); };
         Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
-          speak: (utterance: SpeechSynthesisUtterance) => { calls.push(`speak:${utterance.lang}:${utterance.text.slice(0, 60)}`); },
+          speak: (utterance: SpeechSynthesisUtterance) => { calls.push(`speak:${utterance.lang}:${utterance.text.slice(0, 60)}`); utterance.dispatchEvent(new Event('start')); },
           pause: () => { calls.push('pause'); },
           resume: () => { calls.push('resume'); },
           cancel: () => { calls.push('cancel'); },
@@ -128,7 +141,8 @@ test.describe('Learning pilot integration', () => {
       const technicalFilename = page.locator('article code[dir="ltr"]').first();
       expect(await technicalFilename.evaluate((element) => getComputedStyle(element).direction)).toBe('ltr');
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-      await expect(page.getByRole('link', { name: /الموضوع التالي/ })).toHaveAttribute('href', '/learn/discovery-grill-me');
+      const neighbors = page.getByRole('navigation', { name: 'التنقل بين المواضيع', exact: true });
+      await expect(neighbors.getByRole('link', { name: /الموضوع التالي/ })).toHaveAttribute('href', '/learn/discovery-grill-me');
       const checklist = page.getByRole('complementary').getByRole('checkbox').first();
       await checklist.focus();
       await checklist.press('Space');

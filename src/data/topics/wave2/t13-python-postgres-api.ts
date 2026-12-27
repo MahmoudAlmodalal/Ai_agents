@@ -8,6 +8,58 @@ import { calculateReadingTime } from '@/src/utils/searchUtils.ts';
  * TOPIC 38: PYTHON BACKEND FOUNDATION (أساسيات الخادم وتهيئة البيئة)
  * Sequence Position: 38
  * ========================================================================= */
+// Both the configuration sketch and the runnable exercise use the same parser.
+const runtimeModeParserHtml = `from collections.abc import Mapping
+
+def read_runtime_mode(env: Mapping[str, str]) -&gt; tuple[str, bool]:
+    mode = env.get("ENVIRONMENT", "").strip().lower()
+    if mode not in ("development", "test", "production"):
+        raise ValueError("ENVIRONMENT must be development, test or production")
+    flag = env.get("DEBUG", "false").strip().lower()
+    if flag in ("true", "1", "yes"):
+        debug = True
+    elif flag in ("false", "0", "no"):
+        debug = False
+    else:
+        raise ValueError("DEBUG must be a recognized boolean")
+    if mode == "production" and debug:
+        raise ValueError("DEBUG must be disabled in production")
+    return mode, debug`;
+
+// The same URI selection policy appears in the settings and the parser exercise.
+const databaseUriSelectorHtml = `import re
+from collections.abc import Mapping
+from urllib.parse import quote
+
+def select_database_uri(env: Mapping[str, str]) -&gt; tuple[str, str]:
+    if "DATABASE_URL" in env:
+        uri = env["DATABASE_URL"]
+        if not uri.strip():
+            raise ValueError("DATABASE_URL is empty")
+        return uri, "DATABASE_URL"
+
+    # Simple TCP hostname / IPv4 fixture: no multi-host or Unix socket.
+    host = env.get("DB_HOST", "localhost")
+    port_text = env.get("DB_PORT", "5432")
+    if not re.fullmatch(r"[A-Za-z0-9.-]+", host):
+        raise ValueError("Use a simple hostname or an explicit DATABASE_URL")
+    if not port_text.isascii() or not port_text.isdecimal() or len(port_text) &gt; 5:
+        raise ValueError("Invalid DB_PORT")
+    port = int(port_text)
+    if not 1 &lt;= port &lt;= 65535:
+        raise ValueError("Invalid DB_PORT")
+
+    user = env.get("DB_USER", "borrowhub_user")
+    password = env.get("DB_PASSWORD", "")
+    database = env.get("DB_NAME", "borrowhub_db")
+    if not user or not database:
+        raise ValueError("DB_USER and DB_NAME must be present")
+    uri = (
+        f"postgresql://{quote(user, safe='')}:{quote(password, safe='')}"
+        f"@{host}:{port}/{quote(database, safe='')}"
+    )
+    return uri, "DB_FIELDS"`;
+
 export const topic38PythonHtml = `
 <section id="topic-38-python" class="topic-section">
   <div class="step-badge-group">
@@ -41,7 +93,7 @@ export const topic38PythonHtml = `
     </p>
     <ul class="list-disc list-inside space-y-2 text-sm sm:text-base leading-7 text-[var(--text-muted)] pr-4 mt-3">
       <li><strong>لغة نظيفة وموجهة للذكاء الاصطناعي:</strong> تمتاز Python بوضوح تركيبها اللغوي وسهولة قراءتها، وتعد اللغة الأكثر دعماً من قبل وكلاء البرمجة (AI Coding Agents) ونماذج الذكاء الاصطناعي، مما يقلل احتمالية الأخطاء التركيبية.</li>
-      <li><strong>الأنواع التوثيقية (Type Hints):</strong> استخدام التلميحات النوعية الصارمة (مثل <code>str</code>, <code>int</code>, <code>UUID</code>, <code>Optional[T]</code>) لتوفير عقود بيانات داخلية واضحة تمنع هلوسة الوكيل وترفع موثوقية الكود.</li>
+      <li><strong>الأنواع التوثيقية (Type Hints):</strong> استخدام التلميحات النوعية الصارمة (مثل <code>str</code>, <code>int</code>, <code>UUID</code>, <code>Optional[T]</code>) لتوثيق عقود البيانات الداخلية وتمكين أدوات الفحص الساكن من اكتشاف بعض الأخطاء. التلميحات وحدها لا ترفض القيم وقت التشغيل ولا تضمن صحة كود الوكيل.</li>
       <li><strong>هيكلة الكود النمطي (Modular Structure):</strong> فصل الوظائف إلى حزم (Packages) ووحدات (Modules) تفصل المنطق التجاري عن نقاط النهاية وإعدادات النظام.</li>
       <li><strong>التعامل الصارم مع الاستثناءات (Error Handling):</strong> اعتراض الأخطاء غير المتوقعة ومنع انهيار الخادم، وتحويلها إلى رسائل خطأ مهيكلة ومفهومة للمستخدم.</li>
     </ul>
@@ -52,7 +104,7 @@ export const topic38PythonHtml = `
         <span>القاعدة الذهبية لـ Python في الخادم</span>
       </div>
       <p class="leading-7">
-        لا تكتب كوداً خادماً يعتمد على التخمين. اجعل كل دالة مصحوبة بنوع مدخلاتها ومخرجاتها (Type Annotations)، واستخدم بيئة افتراضية معزولة لتضمن أن كود مشروعك يعمل بنفس الدقة على حاسوبك الشخصي وعلى خوادم الإنتاج السحابية.
+        لا تكتب كوداً خادماً يعتمد على التخمين. اجعل كل دالة مصحوبة بنوع مدخلاتها ومخرجاتها (Type Annotations)، واستخدم بيئة افتراضية معزولة لتقليل تعارض الاعتماديات. افحص المدخلات وقت التشغيل واختبر الإصدارات والإعدادات الفعلية في كل بيئة.
       </p>
     </div>
 
@@ -95,6 +147,532 @@ ${BACKEND_PLAN_PHASE_LINES}
       </p>
     </div>
   </div>
+
+  <section class="callout note my-6" aria-labelledby="python-type-hints-lab">
+    <h4 id="python-type-hints-lab" class="text-lg font-black">جرّب الفرق بين Type Hint وفحص المدخل فعليًا</h4>
+    <p class="mt-2 leading-7">في BorrowHub التجريبي بدنا نعرض كمية مطلوبة. لنفترض أن عقد هالحقل هو <strong>عدد صحيح موجب بصيغة JSON</strong>، مش نصًا رقميًا ولا قيمة منطقية. هاي قاعدة تدريبية للحقل فقط، مش موافقة على طلب استعارة.</p>
+    <p class="mt-2 leading-7">توقّع قبل التشغيل: هل التلميح <bdi dir="ltr"><code>quantity: int</code></bdi> لحاله رح يمنع تمرير النص <bdi dir="ltr"><code>"abc"</code></bdi>؟ وشو الفرق بين <bdi dir="ltr"><code>2</code></bdi> و<bdi dir="ltr"><code>"2"</code></bdi> و<bdi dir="ltr"><code>true</code></bdi> بعد قراءة JSON؟</p>
+    <p class="mt-2 leading-7">انسخ المقطع كاملًا لملف تدريبي جديد اسمه <bdi dir="ltr"><code>quantity_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python quantity_lab.py</code></bdi> (Python 3.11 أو أحدث، بدون خيار <code dir="ltr">-O</code>). ما بده حزم إضافية أو اتصال أو قاعدة بيانات أو ملف أسرار.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header">
+        <span class="code-lang">Python · quantity_lab.py · تمرين محلي</span>
+        <button class="copy-btn" type="button" aria-label="نسخ تمرين فحص الكمية في Python">نسخ</button>
+      </div>
+      <pre class="code-content"><code>import json
+
+def quantity_label(quantity: int) -&gt; str:
+    return f"Quantity: {quantity}"
+
+# Deliberately wrong type: annotations alone do not reject it.
+print("Hint only:", quantity_label("abc"))
+
+def validate_quantity(raw: object) -&gt; int:
+    if type(raw) is not int or raw &lt;= 0:
+        raise ValueError("Expected a positive integer")
+    return raw
+
+cases = [
+    ("2", True),
+    ('"2"', False),
+    ("true", False),
+    ("0", False),
+    ("-1", False),
+    ("2.5", False),
+    ("null", False),
+]
+
+for literal, expected in cases:
+    try:
+        quantity_label(validate_quantity(json.loads(literal)))
+        accepted = True
+    except ValueError:
+        accepted = False
+
+    assert accepted == expected, literal
+    verdict = "accept" if accepted else "reject"
+    print(f"{literal}: {verdict}")</code></pre>
+    </div>
+    <div class="grid gap-2 sm:grid-cols-2 my-3 text-sm leading-7">
+      <div class="rounded-xl border border-[var(--border-color)] p-3">
+        <p class="font-bold">النتيجة المتوقّعة من التلميح فقط</p>
+        <p><bdi dir="ltr"><code>Hint only: Quantity: abc</code></bdi></p>
+        <p class="mt-1">النص مرّ رغم النوع المعلن. أداة فحص الأنواع ممكن تكشف هالاستدعاء، لكن Python ما رفضته لحالها.</p>
+      </div>
+      <div class="rounded-xl border border-[var(--border-color)] p-3">
+        <p class="font-bold">النتيجة المتوقّعة بعد الفحص</p>
+        <p><bdi dir="ltr"><code>2: accept</code></bdi></p>
+        <p class="mt-1">الست قيم الثانية مرفوضة. استخدمنا <bdi dir="ltr"><code>type(raw) is int</code></bdi> هنا لأن <code dir="ltr">bool</code> في Python نوع فرعي من <code dir="ltr">int</code>، لكن عقدنا لا يقبل <code dir="ltr">true</code> بدل العدد.</p>
+      </div>
+    </div>
+    <p class="mt-2 leading-7"><strong>سجّل دليلك:</strong> احفظ مخرجات تشغيلك الفعلية وأي اختلاف عن المتوقع. المقطع يفحص سبع قيم JSON سليمة نحويًا فقط؛ ما اختبرنا جسم طلب تالفًا أو توفر المخزون أو الصلاحيات أو نقطة API حقيقية. في مشروعك اتفق أولًا هل النص الرقمي مسموح، ثم طبّق نفس السياسة في تحقق إطار العمل واختبر عقد API.</p>
+    <a href="/learn/backend-architecture-api-contracts" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">تابع لعقود الطلبات والأخطاء في الموضوع 40</a>
+    <!-- reader-example-return:python-type-hints-lab -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="python-decimal-policy-proof">
+    <h4 id="python-decimal-policy-proof" class="text-lg font-black">مختبر: نفس القياسات، مجموع مختلف بعد التقريب</h4>
+    <p class="mt-2 leading-7">في مشروع تدريبي افترض قياسات وزن بالكيلوغرام (kg)، محفوظة بدقة حتى ثلاث خانات عشرية، وعرض التقرير بخانتين. هذه ليست قاعدة BorrowHub أو قاعدة عامة لكل القياسات. الأعداد من نوع float ثنائية التقريب؛ أحيانًا يكون الفرق غير ظاهر في الشاشة لكنه يؤثر على المقارنة. استخدم Decimal من النص الأصلي عندما يتطلب العقد حسابًا عشريًا محددًا، واتفق على الوحدة والدقة والحدود وسياسة التقريب قبل كتابة الحساب.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>تقريب كل سطر ثم جمعه</strong><p><bdi dir="ltr"><code>1.005 → 1.01</code></bdi> لكل قياس، فيظهر مجموع السطرين 2.02 kg.</p></div>
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>جمع المصدر ثم تقريب المجموع</strong><p><bdi dir="ltr"><code>1.005 + 1.005 = 2.010 → 2.01</code></bdi> kg. الصفوف المعروضة بخانتين وحدها قد لا تجمع لنفس الإجمالي؛ وضّح سياسة التقرير ولا تغيّر المصدر لتجبر التطابق.</p></div>
+    </div>
+    <p class="mt-3 leading-7">الحالتان تستخدمان هنا نفس طريقة التقريب ROUND_HALF_UP إلى 0.01، لكن توقيت التقريب هو المختلف. انسخ المثال إلى <bdi dir="ltr"><code>decimal_policy_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python decimal_policy_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). نختار عقدًا نصيًا محدودًا بحدود 0 إلى 999.999، ولا نقبل أعداد JSON أو قيمًا غير منتهية أو صيغًا أسية أو كسورًا بأكثر من ثلاث خانات في هذا العقد. هذا قرار المثال فقط، لا حظر عام على الأعداد الرقمية أو الصيغة الأسية.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · decimal_policy_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر سياسة التقريب">نسخ الكود</button></div>
+      <pre class="code-content"><code>from decimal import Decimal, ROUND_HALF_UP, localcontext
+import re
+
+# Fictional measurement contract: kg, text, 1-3 integer digits,
+# optional 1-3 fractional digits; 0 through 999.999.
+def read_kg(raw):
+    if type(raw) is not str or len(raw) &gt; 7:
+        raise ValueError("expected bounded decimal text")
+    if re.fullmatch(r"[0-9]{1,3}([.][0-9]{1,3})?", raw) is None:
+        raise ValueError("invalid decimal text")
+    return Decimal(raw)
+
+with localcontext() as ctx:
+    ctx.prec = 28  # Enough for all small fixtures here.
+    float_sum = 0.1 + 0.2
+    exact_sum = read_kg("0.1") + read_kg("0.2")
+    assert float_sum != 0.3
+    assert exact_sum == Decimal("0.3")
+    assert Decimal(0.1) != Decimal("0.1")
+    print("float sum:", repr(float_sum))
+    print("decimal sum:", exact_sum)
+    print("Decimal from float matches text:", Decimal(0.1) == Decimal("0.1"))
+
+    rows = [read_kg("1.005"), read_kg("1.005")]
+    def display_kg(value):
+        return value.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+    # Same stored inputs, two different reporting policies.
+    rounded_rows = [display_kg(row) for row in rows]
+    sum_of_rounded = sum(rounded_rows, Decimal("0"))
+    rounded_total = display_kg(sum(rows, Decimal("0")))
+    assert rounded_rows == [Decimal("1.01"), Decimal("1.01")]
+    assert sum_of_rounded == Decimal("2.02")
+    assert rounded_total == Decimal("2.01")
+    assert rows == [Decimal("1.005"), Decimal("1.005")]
+    print("rounded rows:", *rounded_rows)
+    print("round each then sum:", sum_of_rounded)
+    print("sum originals then round:", rounded_total)
+    print("originals unchanged:", *rows)
+
+    cases = [
+        ("zero", "0", Decimal("0")),
+        ("max", "999.999", Decimal("999.999")),
+        ("too large", "1000", None),
+        ("too precise", "0.0001", None),
+        ("negative", "-0.1", None),
+        ("not finite", "NaN", None),
+        ("exponent", "1e2", None),
+        ("boolean", True, None),
+        ("JSON number", 0.1, None),
+    ]
+    for label, raw, expected in cases:
+        try:
+            actual = read_kg(raw)
+        except ValueError:
+            actual = None
+        assert actual == expected, label
+        print(label + ":", "reject" if actual is None else "accept " + str(actual))</code></pre>
+    </div>
+    <details class="mt-3 -mx-1 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:mx-0 sm:p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتائج الدقة والتقريب المتوقعة</summary>
+      <pre dir="ltr" class="overflow-x-auto whitespace-pre-wrap break-words text-left text-sm leading-6" aria-label="مخرجات سياسة التقريب المتوقعة">float sum: 0.30000000000000004
+decimal sum: 0.3
+Decimal from float matches text: False
+rounded rows: 1.01 1.01
+round each then sum: 2.02
+sum originals then round: 2.01
+originals unchanged: 1.005 1.005
+zero: accept 0
+max: accept 999.999
+too large: reject
+too precise: reject
+negative: reject
+not finite: reject
+exponent: reject
+boolean: reject
+JSON number: reject</pre>
+      <p class="mt-2 leading-7">تحويل float إلى Decimal لاحقًا لا يستعيد بالضرورة القيمة العشرية المقصودة. هنا اختبرنا التحقق من قيمة النص وحدوده، واحتفظنا بالقياسين الأصليين عند التقريب. النتيجة 2.02 تختلف عن 2.01 لأن توقيت التقريب مختلف؛ لا تختَر السياسة فقط لأن رقمًا بدا مناسبًا في هذه العينة.</p>
+    </details>
+    <p class="mt-3 leading-7">في مشروعك وثّق نوع الحقل ووحدة القياس ودقة الإدخال والتخزين والعرض وحدوده وطريقة وموضع التقريب، واختبر حدود العقد ونتائج السير من الإدخال إلى التقرير. إذا احتجت عقدًا مختلفًا، اختبر محلل الإدخال المناسب بدل تحويله إلى float قبل Decimal. الدقة 28 تكفي لهذه العينات الصغيرة فقط. لم نختر مخططًا أو نختبر API أو PostgreSQL أو تقريرًا فعليًا، ولا يعني الحساب وحده دقة جهاز القياس. <a href="#python-type-hints-lab" class="inline-flex min-h-[44px] items-center font-bold underline">راجع فحص نوع الإدخال وقت التشغيل</a>.</p>
+    <!-- reader-example-return:python-decimal-policy-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="python-unicode-search-proof">
+    <h4 id="python-unicode-search-proof" class="text-lg font-black">مختبر Python: الكلمتان تظهران بنفس الشكل، ليش البحث لقى نتيجة واحدة؟</h4>
+    <p class="mt-2 leading-7">قد يظهر اسم <strong>أداة</strong> للمستخدم بالشكل نفسه تقريبًا، لكن تمثيل الهمزة قد يكون محرفًا واحدًا <bdi dir="ltr"><code>U+0623</code></bdi>، أو ألفًا <bdi dir="ltr"><code>U+0627</code></bdi> متبوعة بعلامة الهمزة <bdi dir="ltr"><code>U+0654</code></bdi>. المقارنة النصية الخام قد تعتبرهما مختلفين. نفترض عقد بحث تدريبيًا يطابق الاسم كاملًا بعد التطبيع القياسي <bdi dir="ltr">NFC</bdi>، مع الإبقاء على الاسم الأصلي والبحث عن المعرّف المطابق حرفيًا. ليس هذا قرارًا عامًا لكل بحث عربي أو حقل معرّف.</p>
+    <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>unicode_search_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python unicode_search_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). نولّد التمثيلين باستخدام chr حتى لا يتبدّل الكود بسبب الخط أو المحرّر، ونقارن عدد نقاط Unicode والقيم، لا عرض الحروف أو عدد الأشكال المرئية. الأمثلة أسماء ومعرّفات اصطناعية في الذاكرة، لا ملفات أو بيانات مستخدمين أو قاعدة بيانات.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · unicode_search_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تطبيع النص العربي">نسخ الكود</button></div>
+      <pre class="code-content"><code>from unicodedata import normalize
+
+# Two canonically equivalent spellings of the same displayed label.
+composed = chr(0x0623) + "داة"
+decomposed = chr(0x0627) + chr(0x0654) + "داة"
+wide_id = chr(0xFF22) + chr(0xFF28) + "-01"
+
+def nfc(text):
+    return normalize("NFC", text)
+
+assert composed != decomposed and nfc(composed) == nfc(decomposed), "canonical equality"
+assert len(composed) == 4 and len(decomposed) == 5
+print("raw equal=False NFC equal=True codepoints=4/5")
+
+records = [
+    ("E-01", composed), ("E-02", decomposed), ("E-03", "اداة"),
+    ("E-04", "معدة"), ("E-05", "معده"),
+    ("BH-01", "Meter"), (wide_id, "Other meter"),
+]
+before = tuple(records)
+
+def by_name(query):
+    return [item_id for item_id, name in records if nfc(name) == nfc(query)]
+
+def by_id(raw):
+    return [name for item_id, name in records if item_id == raw]
+
+for label, query, expected in [
+    ("composed", composed, ["E-01", "E-02"]),
+    ("decomposed", decomposed, ["E-01", "E-02"]),
+    ("plain alif", "اداة", ["E-03"]),
+    ("taa marbuta", "معدة", ["E-04"]),
+    ("heh", "معده", ["E-05"]),
+    ("empty", "", []),
+]:
+    actual = by_name(query)
+    assert actual == expected, (label, actual)
+    print(label + ":", actual)
+
+assert normalize("NFKC", wide_id) == "BH-01"
+for label, query, expected in [
+    ("ascii id", "BH-01", ["Meter"]),
+    ("wide id", wide_id, ["Other meter"]),
+    ("lowercase id", "bh-01", []),
+]:
+    actual = by_id(query)
+    assert actual == expected, (label, actual)
+    print(label + ":", actual)
+assert tuple(records) == before
+print("NFKC would merge the two ID spellings; original rows unchanged")
+print("Synthetic strings only; database collation and API NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتائج الاسم والمعرّف كلٌ على حدة</summary>
+      <ul class="mt-2 list-disc ps-5 space-y-2 text-sm leading-7">
+        <li>تمثيلا كلمة أداة: غير متساويين خامًا، ومتساويان بعد NFC؛ البحث بأحدهما يرجع <bdi dir="ltr">E-01, E-02</bdi> بالترتيب. هذان سجلان مختلفان رغم تطابق الاسم بعد التطبيع؛ لا ندمجهما.</li>
+        <li>«اداة» دون همزة ترجع <bdi dir="ltr">E-03</bdi> فقط وفق هذا العقد. «معدة» ترجع <bdi dir="ltr">E-04</bdi>، و«معده» ترجع <bdi dir="ltr">E-05</bdi>، والبحث الفارغ لا يرجع شيئًا. NFC ليس حذف همزات أو تحويل تاء مربوطة إلى هاء.</li>
+        <li>المعرّف <bdi dir="ltr">BH-01</bdi> والمعرّف ذو الحرفين العريضين التوافقيين <bdi dir="ltr">ＢＨ-01</bdi> مختلفان خامًا في عينة التدريب؛ NFKC يجعلهما متساويين. البحث الحرفي بالمعرّف يرجع كل اسم على حدة، و<strong>bh-01</strong> لا يطابقهما. اختيار سياسة تطبيع المعرّفات يحتاج قرارًا مستقلًا قبل التخزين أو التحقق من الفردية.</li>
+      </ul>
+    </details>
+    <p class="mt-2 leading-7"><strong>جرّب تغييرًا مقصودًا:</strong> اجعل nfc ترجع النص الخام؛ يفشل فحص التمثيلين المتكافئين. أعدها ثم طبّق NFKC على طرفي مقارنة المعرّف؛ يفشل فحص <bdi dir="ltr">ascii id</bdi> لأن المعرّفين يطابقان نفس المدخل. جرّب أيضًا تحويل ة إلى ه داخل nfc؛ تتغير نتائج الأسماء وفق سياسة لم نعتمدها.</p>
+    <p class="mt-2 leading-7">في مشروعك وثّق في <bdi dir="ltr"><code>docs/BACKEND_SETUP.md</code></bdi> أو عقد البحث معنى المساواة، طريقة التطبيع والحقول التي تطبق عليها وكيف تحافظ على القيمة الأصلية، وافحص الحالات بالمعرّفات الفعلية لا العدد فقط. لا تعمم سياسة البحث على معرّفات أو رموز اعتماد أو كلمات مرور. المثال لا يفحص الأشكال المشابهة بصريًا أو الحروف الخفية أو الترتيب اللغوي أو collation في PostgreSQL أو Django أو API. <a href="/learn/database-performance-engineering#db-literal-like-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع معنى الرموز في البحث بقاعدة البيانات عند الاتصال</a>.</p>
+    <!-- reader-example-return:python-unicode-search-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="python-csv-roundtrip-proof">
+    <h4 id="python-csv-roundtrip-proof" class="text-lg font-black">مختبر Python: ملف CSV فيه أربعة أسطر، قديش فيه سجلات؟</h4>
+    <p class="mt-2 leading-7">نفترض تصديرًا تدريبيًا لسجلّي ملاحظات من مشروع BorrowHub. المعرّف حقل نصي، والملاحظة تقبل الفاصلة وعلامة الاقتباس وكسر السطر والنص العربي أو النص الفارغ. حسب عقد هذه العينة الأعمدة <bdi dir="ltr"><code>id,note</code></bdi> بالترتيب، المعرّف غير فارغ وفريد، والترميز UTF-8. قيمة الملاحظة الفارغة نص فارغ وليست قيمة مجهولة أو حقلًا ناقصًا. لو مشروعك يميّز بينهما، لازم توثّق كيف يمثل الفرق.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> كم سجلًا يقرأ تقسيم الملف إلى أسطر ثم تقسيم كل سطر عند الفاصلة؟ وهل نجاح عدد السجلات والأعمدة يكفي للحكم إن الملاحظة بالمعرّف <bdi dir="ltr">00017</bdi> بقيت كما هي؟</p>
+    <p class="mt-2 leading-7">انسخ المثال إلى <bdi dir="ltr"><code>csv_roundtrip_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python csv_roundtrip_lab.py</code></bdi> (Python 3.11+ دون <bdi dir="ltr">-O</bdi>). نولّد البايتات في الذاكرة باستخدام مكتبة Python القياسية csv، ونقرأها بالترميز المحدد مع <bdi dir="ltr"><code>newline=""</code></bdi> حتى يتولى القارئ معالجة نهايات الأسطر. لا نقرأ ملفات جهازك ولا نكتب قاعدة بيانات. القارئ يتحقق من قواعد CSV التي تستخدمها المكتبة، ثم من رأس/شكل/معرّف السجل وفق عقد التدريب.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · csv_roundtrip_lab.py · UTF-8 / CSV</span><button class="copy-btn" type="button" aria-label="نسخ مختبر قراءة CSV">نسخ الكود</button></div>
+      <pre class="code-content"><code>import csv
+from io import StringIO
+
+HEADER = ["id", "note"]
+ROWS = [
+    ["00017", 'راجع, "القيمة"\\nسطر ثانٍ'],
+    ["17", ""],
+]
+
+def encode(rows):
+    out = StringIO(newline="")
+    writer = csv.writer(out, lineterminator="\\r\\n")
+    writer.writerow(HEADER)
+    writer.writerows(rows)
+    return out.getvalue().encode("utf-8")
+
+def decode(payload):
+    text = payload.decode("utf-8", errors="strict")
+    reader = csv.reader(StringIO(text, newline=""), strict=True)
+    if next(reader, None) != HEADER:
+        raise ValueError("header")
+    rows = list(reader)
+    if any(len(row) != len(HEADER) for row in rows):
+        raise ValueError("column count")
+    ids = [row[0] for row in rows]
+    if not all(ids) or len(set(ids)) != len(ids):
+        raise ValueError("id")
+    return rows
+
+payload = encode(ROWS)
+physical = payload.decode("utf-8").splitlines()
+naive = [line.split(",") for line in physical[1:]]
+assert len(physical) == 4 and len(naive) == 3
+assert len(naive[0]) == 3
+print("physical lines=4; naive records=3, first width=3")
+
+parsed = decode(payload)
+assert parsed == ROWS, "exact values"
+assert len(parsed) == 2 and all(len(row) == 2 for row in parsed)
+assert [row[0] for row in parsed] == ["00017", "17"]
+assert int(parsed[0][0]) == int(parsed[1][0])
+assert parsed[0][1].count("\\n") == 1 and parsed[1][1] == ""
+print("CSV records=2, columns=2; exact Arabic/quote/newline/empty")
+print("IDs: 00017 and 17 distinct as text")
+
+# Shape alone cannot confirm the expected content.
+truncated = [["00017", 'راجع, "القيمة"'], ["17", ""]]
+same_shape = decode(encode(truncated))
+assert len(same_shape) == len(parsed)
+assert [len(row) for row in same_shape] == [2, 2]
+assert same_shape != parsed, "content mismatch"
+print("same record/column counts, truncated note: content mismatch")
+
+for label, invalid in [
+    ("duplicate header", b"id,id\\r\\n00017,x\\r\\n"),
+    ("short row", b"id,note\\r\\n00017\\r\\n"),
+    ("extra column", b"id,note\\r\\n00017,x,y\\r\\n"),
+    ("duplicate id", b"id,note\\r\\n17,x\\r\\n17,y\\r\\n"),
+    ("unclosed quote", b'id,note\\r\\n00017,"open\\r\\n'),
+    ("invalid UTF-8", b"id,note\\r\\n17,\\xff\\r\\n"),
+]:
+    try:
+        decode(invalid)
+    except (ValueError, csv.Error):
+        print(label + ": rejected")
+    else:
+        raise AssertionError("accepted invalid: " + label)
+
+assert decode(payload) == ROWS
+print("Original bytes retained; spreadsheet, database and API NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف عدد السجلات ومعنى الحقول الأصلية</summary>
+      <ul class="mt-2 list-disc ps-5 space-y-2 text-sm leading-7">
+        <li><strong>التقسيم الخام:</strong> 4 أسطر مرئية (منها الرأس)، فيحسب 3 سجلات بدل 2، ويقسم أول سطر بيانات إلى 3 أعمدة بدل 2. الملاحظة تمتد على سطرين لكن هي حقل واحد.</li>
+        <li><strong>قارئ CSV:</strong> سجلان، عمودان لكل سجل، والمعرّفان <bdi dir="ltr">00017</bdi> و<bdi dir="ltr">17</bdi> يبقيان نصّين مختلفين. قيمة الملاحظة العربية وعلامتا الاقتباس والفاصلة والسطر الجديد والنص الفارغ تطابق الأصل. تحويل المعرّفين إلى int يزيل الفرق بينهما.</li>
+        <li><strong>شكل صحيح، محتوى مختلف:</strong> نولّد عينة بنفس عدد السجلات والأعمدة لكن نحذف السطر الثاني من الملاحظة. القارئ يقبل الشكل، بينما مقارنة القيمة بالمعرّف تفشل؛ ما نعتبر التصدير مطابقًا من العدّ وحده.</li>
+        <li><strong>مدخلات غير مقبولة:</strong> رأس مكرر، حقل ناقص، حقل إضافي، معرّف مكرر، اقتباس غير مغلق، أو UTF-8 غير صالح. يُرفض كل مدخل في هذا المختبر، ولا يُستبدل النص غير القابل للفك بعلامات استفهام. هذا عقد مصطنع محدود وليس محللًا أمنيًا لجميع ملفات CSV.</li>
+      </ul>
+    </details>
+    <p class="mt-2 leading-7">في مشروعك وثّق في <bdi dir="ltr"><code>docs/API_CONTRACTS.md</code></bdi> أو وثيقة التصدير الرأس والترميز والفاصل ونوع المعرّف ومعنى النص الفارغ، ثم افحص بايتات التصدير الفعلي وقارئه المطلوب. حتى لو نجح قارئ Python، فتح الملف في برنامج جداول قد يغيّر عرض المعرّف أو يفسر الخلايا بطريقة مختلفة؛ لم نفحص برنامج جداول أو معادلات الخلايا أو كتابة ملف فعلي أو استيراد قاعدة بيانات أو عقد API. سجّل كل فحص منفصلًا أو «لم يُنفّذ». مثال قابل للنسخ، ليس ملف تنزيل مستقلًا. <a href="/learn/production/18#release-csv-id-preview" class="inline-flex min-h-[44px] items-center font-bold underline">راجع قرار الإصدار وفحص CSV في محاضرة 18 عند الاتصال</a>.</p>
+    <!-- reader-example-return:python-csv-roundtrip-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="python-csv-literal-cells-proof">
+    <h4 id="python-csv-literal-cells-proof" class="text-lg font-black">مختبر Python: الاقتباس حافظ على نص CSV، هل يحدّد نوع الخلية؟</h4>
+    <p class="mt-2 leading-7">نفترض تصدير ملاحظات تدريبية. المعرّف <bdi dir="ltr"><code>00017</code></bdi> يجب أن يبقى نصًا، والملاحظة <bdi dir="ltr"><code>=1+1</code></bdi> نص حرفي بريء أراد الطالب الاحتفاظ به، وليس طلب حساب. علامات الاقتباس في CSV تضبط حدود الحقول؛ لا تعطي الخلية نوعًا نصيًا ملزمًا لكل برنامج جداول.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> هل يتغيّر النص الذي يستعيده قارئ Python إذا وضعنا اقتباسًا حول كل حقل؟ وهل فحص القارئ وحده يكشف إذا عرض برنامج الجداول الملاحظة كنص أو كصيغة؟</p>
+    <p class="mt-2 leading-7">انسخ المثال إلى <bdi dir="ltr"><code>csv_literal_cells_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python csv_literal_cells_lab.py</code></bdi> (Python 3.11+ دون <bdi dir="ltr"><code>-O</code></bdi>). نولّد CSV في الذاكرة بطريقتين ثم نستعيد نفس الحقول بمكتبة csv. لا نفتح جدول بيانات ولا ننفّذ صيغًا ولا نكتب ملفًا حقيقيًا.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · csv_literal_cells_lab.py · CSV field values</span><button class="copy-btn" type="button" aria-label="نسخ مختبر الخلايا النصية في CSV">نسخ الكود</button></div>
+      <pre class="code-content"><code>import csv
+import io
+
+rows = [("00017", "=1+1"), ("17", "note")]
+formats = [("minimal", csv.QUOTE_MINIMAL), ("quote-all", csv.QUOTE_ALL)]
+exports = {}
+for name, mode in formats:
+    stream = io.StringIO(newline="")
+    writer = csv.writer(stream, quoting=mode)
+    writer.writerows(rows)
+    raw = stream.getvalue()
+    exports[name] = raw
+    parsed = [tuple(row) for row in csv.reader(io.StringIO(raw))]
+    assert parsed == rows
+    print(name, repr(parsed[0]))
+
+assert exports["minimal"] != exports["quote-all"]
+assert '"00017","=1+1"' in exports["quote-all"]
+print("Both preserve IDs and formula-looking text as CSV values")
+print("Spreadsheet display and formula handling NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold">شوف شو ثبت وشو لسه ما فحصناه</summary>
+      <ul class="mt-2 list-disc ps-5 space-y-2 leading-7">
+        <li>التمثيلان النصّيان مختلفان، لكن القارئ يرجع نفس المعرّف والملاحظة بالحرف، حتى مع اقتباس جميع الحقول.</li>
+        <li>هذا لا يثبت أن برنامج جداول سيعرض المعرّف مع الأصفار أو أن الملاحظة ستبقى نصًا بدل تفسيرها كصيغة. الاقتباس وحده لا يكفي لإثبات المعالجة الآمنة في برنامج الجداول.</li>
+        <li>لو عقد الملف تبادل بيانات نصية، قارن الأصل بالحقول المقروءة. لو المطلوب عرض بشري في جدول، اختبر مسار الاستيراد/نوع الخلية في البرنامج المحدد بعينات تدريبية بريئة. لا تغيّر الحقول الأصلية أو تضيف بادئات بصمت لمجرد أن العرض تغيّر؛ وثّق أي تحويل مخصص للتصدير وحدوده.</li>
+      </ul>
+    </details>
+    <p class="mt-2 leading-7"><strong>دليل مشروعك:</strong> وثّق صيغة التصدير والقارئ المقصود وإصداره وإعداد الاستيراد، والمعرّف والملاحظة المتوقّعة كنص، وما ظهر ونوع الخلية إن كان مطلوبًا. إذا ما فحصت برنامج الجداول سجّل «لم يُنفّذ». استخدم بيانات اصطناعية فقط ولا تفعّل محتوى خارجيًا من ملفات غير موثوقة. هذه تجربة حقول CSV لا فحص أمان أو جدول بيانات أو استيراد قاعدة بيانات حقيقي. <a href="#python-csv-roundtrip-proof" class="inline-flex min-h-[44px] items-center font-bold underline">ارجع لفحص السجلات والحقول</a> · <a href="https://support.microsoft.com/en-us/excel/get-started/import-or-export-text-txt-or-csv-files" target="_blank" rel="noopener noreferrer" class="underline">مرجع إعداد استيراد CSV في Excel</a> · <a href="https://community.owasp.org/attacks/CSV_Injection" target="_blank" rel="noopener noreferrer" class="underline">مرجع OWASP لحدود معالجة صيغ CSV</a>. مثال قابل للنسخ وليس ملف تنزيل مستقلًا.</p>
+    <!-- reader-example-return:python-csv-literal-cells-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="python-csv-null-contract-proof">
+    <h4 id="python-csv-null-contract-proof" class="text-lg font-black">مختبر CSV: القيمة المجهولة والنص الفارغ صاروا نفس الخانة</h4>
+    <p class="mt-2 leading-7">نفترض ملاحظات تدريبية فيها أربع حالات: قيمة مجهولة في المصدر (None)، نص فارغ مقصود، نص حرفي NULL، وملاحظة عربية. عقد هذه العينة يطلب استعادة الفرق بين القيمة المجهولة والنص الفارغ حرفيًا مع المعرّف. قارئ CSV يرجع حقولًا نصية؛ إذا طبعنا None بالطريقة الافتراضية في Python تصبح خانة فارغة مثل النص الفارغ. صحة عدد الأعمدة والصفوف لا تضمن استعادة المعنى.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>تمثيل بلا حالة للحقل</strong><pre dir="ltr" class="whitespace-pre-wrap break-words text-left">id,note
+E-01,
+E-02,
+E-03,NULL</pre><p>القيمتان الأوليان صارتا خانتين فارغتين، وما بنقدر نعرف الأصل منهما.</p></div>
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>عقد صريح بثلاثة أعمدة</strong><pre dir="ltr" class="whitespace-pre-wrap break-words text-left">id,note_present,note
+E-01,0,
+E-02,1,
+E-03,1,NULL</pre><p>0 تعني مجهولة مع خانة نص فارغة، و1 تعني نصًا معلومًا حتى لو كان فارغًا. النص الحرفي NULL يبقى نصًا.</p></div>
+    </div>
+    <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>csv_null_contract_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python csv_null_contract_lab.py</code></bdi> (Python 3.11+ دون <bdi dir="ltr"><code>-O</code></bdi>). نولّد ونقرأ بايتات UTF-8 في الذاكرة. نختار في هذا العقد حقل حالة صريحًا حتى يستطيع القارئ استعادة النوع؛ ليست هذه قاعدة لكل CSV ولا نقول إن المصدر الحقيقي يحوي SQL NULL. الصف الغائب أو الناقص ليس قيمة مجهولة تلقائيًا.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · csv_null_contract_lab.py · nullable text</span><button class="copy-btn" type="button" aria-label="نسخ مختبر عقد القيم المجهولة في CSV">نسخ الكود</button></div>
+      <pre class="code-content"><code>import csv
+import io
+
+rows = [("E-01", None), ("E-02", ""), ("E-03", "NULL"), ("E-04", "ملاحظة")]
+
+def write(header, records):
+    stream = io.StringIO(newline="")
+    writer = csv.writer(stream)
+    writer.writerow(header)
+    writer.writerows(records)
+    return stream.getvalue().encode("utf-8")
+
+def read(raw):
+    stream = io.StringIO(raw.decode("utf-8"), newline="")
+    return list(csv.reader(stream, strict=True))
+
+plain = read(write(["id", "note"], rows))
+assert plain[1][1] == plain[2][1] == ""
+assert plain[3][1] == "NULL"
+print("plain:", repr(plain[1:4]))
+
+def encode(records):
+    return write(["id", "note_present", "note"], [
+        (item, "0" if note is None else "1", "" if note is None else note)
+        for item, note in records
+    ])
+
+def decode(raw):
+    table = read(raw)
+    if not table or table[0] != ["id", "note_present", "note"]:
+        raise ValueError("HEADER")
+    seen, decoded = set(), []
+    for fields in table[1:]:
+        if len(fields) != 3:
+            raise ValueError("WIDTH")
+        item, present, note = fields
+        if not item or item in seen:
+            raise ValueError("ID")
+        if present not in ("0", "1"):
+            raise ValueError("FLAG")
+        if present == "0" and note != "":
+            raise ValueError("CONTRADICTORY")
+        seen.add(item)
+        decoded.append((item, None if present == "0" else note))
+    return decoded
+
+raw = encode(rows)
+restored = decode(raw)
+assert restored == rows
+print("restored:", repr(restored))
+
+bad_cases = [
+    ("unknown-flag", [["E-01", "2", ""]], "FLAG"),
+    ("contradictory", [["E-01", "0", "text"]], "CONTRADICTORY"),
+    ("missing-column", [["E-01", "1"]], "WIDTH"),
+    ("duplicate-id", [["E-01", "1", ""], ["E-01", "0", ""]], "ID"),
+]
+for label, records, expected in bad_cases:
+    try:
+        decode(write(["id", "note_present", "note"], records))
+    except ValueError as exc:
+        assert str(exc) == expected, label
+        print(label, expected)
+    else:
+        raise AssertionError(label + " unexpectedly accepted")
+print("Spreadsheet, actual import and database NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold">اكشف القيم المستعادة والسبب في رفض العينة</summary>
+      <ul class="mt-2 list-disc ps-5 space-y-2 leading-7">
+        <li>القارئ العادي استعاد النص الفارغ للمعرّفين E-01 وE-02 رغم أن الأول None والثاني فارغ مقصود. لا يمكن حل الالتباس من الخانة نفسها.</li>
+        <li>العقد المضاف يعيد الأربع قيم كما كانت: None و"" و"NULL" والملاحظة العربية، مع نفس المعرفات والترتيب. لا يستخدم كلمة NULL كعلامة سرية قد تكون نصًا فعليًا.</li>
+        <li>القيمة 2 في عمود الحالة تُرفض، و0 مع نص غير فارغ تُرفض بسبب التناقض. العمود الناقص أو المعرّف المتكرر يُرفض بدل افتراض قيمة. رفض هذه الحالات لا يعني أن كل ملف مستورد صحيح أو أن قائمة كاملة موجودة.</li>
+      </ul>
+    </details>
+    <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> وثّق هل الحقل مجهول أو فارغ أو غير موجود في سجل أصلًا، وكيف يمثل ذلك في ملف التبادل وفق العقد المعتمد. اختبر بايتات المصدر والقارئ المقصود، ومعرّفات الصفوف والقيم والأنواع المتوقعة والمرصودة؛ لو كان مستهلك قديم يعتمد رأسًا من عمودين، راجع التوافق قبل تغييره. المثال محلي في الذاكرة، لا ملف مشروع أو برنامج جداول أو استيراد قاعدة بيانات حقيقي أو فحص أمان شامل. سجّل «لم يُنفّذ» لما لم تختبره. <a href="#python-csv-roundtrip-proof" class="inline-flex min-h-[44px] items-center font-bold underline">ارجع لفحص السجلات والحقول</a> · <a href="https://docs.python.org/3.11/library/csv.html#csv.writer" class="underline">مرجع Python لكتابة CSV</a>. مثال للنسخ وليس ملف تنزيل مستقلًا.</p>
+    <!-- reader-example-return:python-csv-null-contract-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="python-iterator-validation-proof">
+    <h4 id="python-iterator-validation-proof" class="text-lg font-black">مختبر Python: التحقق نجح، ليش ما ظل ولا صف للعرض؟</h4>
+    <p class="mt-2 leading-7">إذا كانت البيانات قائمة يمكن الرجوع إليها، لكن المولّد (generator) في Python مصدر أحادي المرور: كل قراءة تستهلك العنصر التالي. في مثال BorrowHub الاصطناعي نريد تجهيز دفعة صغيرة من معرّفات وكميات صحيحة قبل عرضها. إذا مرّرنا المولّد إلى <code dir="ltr">all()</code> ثم قرأناه مرة ثانية، لا نسترجع تلقائيًا نفس الصفوف. قد يفرغ كليًا عند النجاح، أو تبقى عناصر لم يتحقق منها أصلًا بعد أول مخالفة. كذلك <code dir="ltr">all([])</code> ترجع True؛ هذا لا يعني أن دفعة فارغة صالحة حسب عقدنا.</p>
+    <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>iterator_validation_lab.py</code></bdi> إلى مجلد تدريب جديد وشغّل <code dir="ltr">python3 iterator_validation_lab.py</code> (Python 3، مكتبات قياسية فقط). افترض عقدًا محددًا: دفعة من 1 إلى 3 صفوف زوجية ثابتة الشكل في هذه العينة، كمية int موجبة لا تشمل bool. نحتفظ بلقطة محدودة من الصفوف قبل التحقق؛ إذا ظهرت رابعة نرفض الدفعة بدل قصّها بصمت. لا نقرأ المصدر كاملًا بلا حد، ولا نجري أي كتابة عند قبول الدفعة.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · iterator_validation_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر التحقق من المولّد">نسخ الكود</button></div>
+      <pre class="code-content"><code>from itertools import islice
+
+def source(rows, seen):
+    for row in rows:
+        seen.append(row[0])
+        yield row
+
+def valid(row):
+    return type(row[1]) is int and row[1] &gt; 0
+
+def two_pass(rows):
+    seen = []
+    stream = source(rows, seen)
+    ok = all(valid(row) for row in stream)
+    remainder = list(stream)
+    return ok, remainder, seen
+
+GOOD = [("BH-01", 2), ("BH-02", 1), ("BH-03", 4)]
+BAD = [("BH-01", 2), ("BH-02", 0), ("BH-03", 4)]
+
+assert two_pass(GOOD) == (True, [], ["BH-01", "BH-02", "BH-03"])
+print("all valid: True, second pass=[]")
+assert two_pass(BAD) == (False, [("BH-03", 4)], ["BH-01", "BH-02", "BH-03"])
+print("invalid middle: False, remainder=BH-03 (not a validated batch)")
+assert two_pass([]) == (True, [], [])
+print("empty: all=True, no input rows")
+
+LIMIT = 3
+def prepare(stream):
+    # Read at most LIMIT + 1 rows, not an unbounded list.
+    rows = list(islice(stream, LIMIT + 1))
+    if len(rows) &gt; LIMIT:
+        return "TOO_MANY", []
+    if not rows:
+        return "EMPTY", []
+    if not all(valid(row) for row in rows):
+        return "INVALID", []
+    return "READY", rows
+
+CASES = [
+    ("one", GOOD[:1], ("READY", GOOD[:1]), ["BH-01"]),
+    ("exact limit", GOOD, ("READY", GOOD), ["BH-01", "BH-02", "BH-03"]),
+    ("empty", [], ("EMPTY", []), []),
+    ("bad middle", BAD, ("INVALID", []), ["BH-01", "BH-02", "BH-03"]),
+    ("boolean", [("BH-01", True)], ("INVALID", []), ["BH-01"]),
+    ("too many", GOOD + [("BH-04", 1), ("BH-05", 1)],
+     ("TOO_MANY", []), ["BH-01", "BH-02", "BH-03", "BH-04"]),
+]
+for name, rows, expected, expected_reads in CASES:
+    seen = []
+    result = prepare(source(rows, seen))
+    assert result == expected, (name, result)
+    assert seen == expected_reads, (name, seen)
+    print(name + ": " + result[0] + ", returned=" + str(len(result[1])) +
+          ", read=" + str(len(seen)))
+print("Memory fixture only; file, API and database NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف الفرق بين الصفوف المقروءة والمُعادة</summary>
+      <ul class="mt-2 list-disc ps-5 space-y-2 text-sm leading-7">
+        <li><strong>التحقق على مولّد مباشرةً:</strong> 3 صفوف صالحة، <code dir="ltr">all=True</code>، ثم القراءة الثانية فارغة. عند كمية صفر في الصف الثاني، <code dir="ltr">all=False</code> ويتوقف مبكرًا؛ القراءة الثانية ترجع BH-03 الذي لم يتحقق منه all. المصدر الفارغ يعطي all=True بلا صفوف.</li>
+        <li><strong>الدالة المحدودة:</strong> صف واحد أو ثلاثة صالحة ترجع نفس الصفوف بقيمها وترتيبها. الفراغ أو الكمية غير الصالحة، بما فيها True، ترجع حالة رفض واضحة بلا صفوف جاهزة.</li>
+        <li><strong>الدفعة الكبيرة:</strong> من خمسة صفوف تقرأ أربعة فقط وتعلن TOO_MANY، وترجع صفر صف جاهز. لا تعتبر أول ثلاثة دفعة كاملة، ولا تدّعي أنها تحققت من الصف الخامس.</li>
+      </ul>
+    </details>
+    <p class="mt-2 leading-7">في مشروعك حدّد إن كان المصدر قابلًا لإعادة القراءة، وما الحد المسموح للدفعة، وما سياسة الرفض والفراغ قبل تجهيز التصدير أو الكتابة. طلب دفعة واحدة ليس حلًا عامًا لجميع البيانات الكبيرة؛ تدفق غير محدود أو ملفات ضخمة تحتاج تصميمًا مختلفًا وحدودًا للحجم والوقت ومعالجة أخطاء القراءة. المثال يفترض شكل الصف والمعرّف معروفين ويختبر الكمية وعدد الصفوف فقط؛ لا يتحقق من تفرد المعرّف أو صلاحياته أو بايتات ملف أو API أو قاعدة بيانات. سجّل فحص المصدر الفعلي منفصلًا أو «لم يُنفّذ». هذا مثال كامل للنسخ، وليس ملف تنزيل مستقلًا.</p>
+    <!-- reader-example-return:python-iterator-validation-proof -->
+  </section>
 
   <!-- 2. Virtual Environments & Dependency Management -->
   <div class="content-block mt-8">
@@ -239,7 +817,7 @@ pip freeze > requirements.txt</code></pre>
 ENVIRONMENT=development
 DEBUG=True
 PORT=8000
-HOST=0.0.0.0
+HOST=127.0.0.1
 SECRET_KEY=change-this-to-a-super-secret-random-key-at-least-32-chars
 
 # Database Configuration (PostgreSQL)
@@ -249,7 +827,8 @@ DB_PORT=5432
 DB_NAME=borrowhub_db
 DB_USER=borrowhub_user
 DB_PASSWORD=your_secure_password_here
-DATABASE_URL=postgresql://borrowhub_user:your_secure_password_here@localhost:5432/borrowhub_db
+# Optional explicit URI (takes precedence over DB_* fields if enabled):
+# DATABASE_URL=postgresql://borrowhub_user:your_secure_password_here@localhost:5432/borrowhub_db
 
 # Security & Tokens
 ACCESS_TOKEN_EXPIRE_MINUTES=60
@@ -257,7 +836,7 @@ ALGORITHM=HS256</code></pre>
     </div>
 
     <p class="leading-8 text-[var(--text-muted)] mt-4">
-      ولقراءة هذه المتغيرات بطريقة آمنة برمجياً داخل كود Python دون أخطاء زمن التشغيل، نبني وحدة إعدادات موحدة <code>src/config/settings.py</code> تقوم بالتحقق من وجود المتغيرات وتحويل أنواعها (مثلاً تحويل النص <code>"True"</code> إلى قيمة منطقية حقيقية <code>True</code>):
+      ولقراءة هذه المتغيرات بطريقة آمنة برمجياً داخل كود Python دون أخطاء زمن التشغيل، نبني وحدة إعدادات موحدة <code>src/config/settings.py</code> تتحقق من المتغيرات وتحول الأنواع. في هذا المثال يجب تحديد وضع التشغيل صراحةً؛ لا يتحول خطأ إملائي في اسم البيئة إلى وضع تطوير، ولا يعمل DEBUG في الإنتاج. متغيرات العملية الموجودة مسبقًا لها الأولوية على ملف .env. إذا حددت DATABASE_URL صريحًا، لا تعيد بناءه من DB_HOST وبقية الحقول. في حالة الحقول المنفصلة البسيطة نُرمّز عناصر URI كلًا على حدة. هذا فحص أولي، وليس إعداد إنتاج مكتملًا أو إثبات اتصال قاعدة البيانات:
     </p>
 
     <div class="code-container my-6" dir="ltr">
@@ -267,48 +846,45 @@ ALGORITHM=HS256</code></pre>
       </div>
       <pre class="code-content"><code># =============================================================================
 # Type-Safe Application Settings Loader
-# Reads variables from .env with strict type conversion and fallback defaults
+# Educational startup checks; local defaults are not production readiness
 # =============================================================================
 
 import os
 from pathlib import Path
 from dotenv import load_dotenv
 
+${runtimeModeParserHtml}
+
+${databaseUriSelectorHtml}
+
 # تحديد المسار الجذري للمشروع وتحميل ملف .env
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
-load_dotenv(dotenv_path=BASE_DIR / ".env")
+load_dotenv(dotenv_path=BASE_DIR / ".env", override=False)
 
 
 class Settings:
     """كائن الإعدادات الموحد لمشروع خادم الطالب"""
     
     # بيئة التشغيل
-    ENVIRONMENT: str = os.getenv("ENVIRONMENT", "development")
-    DEBUG: bool = os.getenv("DEBUG", "False").lower() in ("true", "1", "yes")
+    ENVIRONMENT, DEBUG = read_runtime_mode(os.environ)
     PORT: int = int(os.getenv("PORT", "8000"))
-    HOST: str = os.getenv("HOST", "0.0.0.0")
+    HOST: str = os.getenv("HOST", "127.0.0.1")
 
     # مفتاح التشفير السري
     SECRET_KEY: str = os.getenv("SECRET_KEY", "")
     
-    # إعدادات قاعدة بيانات PostgreSQL
-    DB_HOST: str = os.getenv("DB_HOST", "localhost")
-    DB_PORT: int = int(os.getenv("DB_PORT", "5432"))
-    DB_NAME: str = os.getenv("DB_NAME", "borrowhub_db")
-    DB_USER: str = os.getenv("DB_USER", "borrowhub_user")
-    DB_PASSWORD: str = os.getenv("DB_PASSWORD", "")
-    DATABASE_URL: str = os.getenv(
-        "DATABASE_URL",
-        f"postgresql://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NAME}"
-    )
+    # اختيار مصدر واحد: URI صريح أو حقول محلية بسيطة، دون طباعة السر
+    DATABASE_URL, DATABASE_URI_SOURCE = select_database_uri(os.environ)
 
     def validate(self) -> None:
         """فحص وجود الأسرار الإلزامية قبل بدء تشغيل الخادم"""
-        if not self.SECRET_KEY or self.SECRET_KEY == "change-this-to-a-super-secret-random-key-at-least-32-chars":
-            if self.ENVIRONMENT == "production":
-                raise ValueError("CRITICAL: SECRET_KEY must be properly configured for production!")
-        if not self.DB_PASSWORD:
-            print("WARNING: DB_PASSWORD is empty. Ensure local database permits passwordless connection.")
+        if self.ENVIRONMENT == "production":
+            if not self.SECRET_KEY.strip() or self.SECRET_KEY == "change-this-to-a-super-secret-random-key-at-least-32-chars":
+                raise ValueError("SECRET_KEY must be configured for production")
+            if self.DATABASE_URI_SOURCE != "DATABASE_URL":
+                raise ValueError("Provide an explicit DATABASE_URL for production")
+        elif self.DATABASE_URI_SOURCE == "DB_FIELDS" and not os.getenv("DB_PASSWORD"):
+            print("Local database credentials are not configured; connection not checked.")
 
 
 settings = Settings()
@@ -316,6 +892,50 @@ settings.validate()
 </code></pre>
     </div>
   </div>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="python-runtime-mode-proof">
+    <h4 id="python-runtime-mode-proof" class="text-lg font-black">تجربة: كلمة False كنص، هل تطفئ وضع DEBUG فعلًا؟</h4>
+    <p class="mt-2 leading-7">متغيرات البيئة نصوص عند قراءتها. القيمة النصية <code dir="ltr">"False"</code> غير فارغة، لذلك <code dir="ltr">bool("False")</code> تعطي True. كمان فحص <code dir="ltr">ENVIRONMENT == "production"</code> وحده لا يكشف الخطأ الإملائي <code dir="ltr">producton</code>. في قاعدة المثال نطلب وضع التشغيل صراحةً ونقبل DEBUG من قيم معروفة فقط؛ إذا كانت القيمة غير صالحة نوقف التحضير قبل تشغيل الخادم.</p>
+    <p class="mt-2 leading-7">انسخ المثال إلى ملف تدريبي جديد <code dir="ltr">runtime_mode_lab.py</code> وشغّله بـ <code dir="ltr">python runtime_mode_lab.py</code> باستخدام Python 3.11+ دون <code dir="ltr">-O</code>. نفس دالة إعدادات الخادم أعلاه هنا تختبر تسع خرائط نصية مصطنعة، ولا تقرأ ملف .env أو متغيرات جهازك ولا تتصل بقاعدة بيانات أو تحتاج حزمًا.</p>
+    <div class="code-container my-4" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · runtime_mode_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ تجربة وضع التشغيل">نسخ الكود</button></div>
+      <pre class="code-content"><code>${runtimeModeParserHtml}
+
+print("bool('False'):", bool("False"))
+cases = [
+    ("missing-mode", {}, None),
+    ("local-default-debug", {"ENVIRONMENT": "development"}, ("development", False)),
+    ("local-debug", {"ENVIRONMENT": "development", "DEBUG": "yes"}, ("development", True)),
+    ("prod-off", {"ENVIRONMENT": "production", "DEBUG": "False"}, ("production", False)),
+    ("prod-on", {"ENVIRONMENT": "production", "DEBUG": "1"}, None),
+    ("mode-typo", {"ENVIRONMENT": "producton"}, None),
+    ("debug-typo", {"ENVIRONMENT": "production", "DEBUG": "ture"}, None),
+    ("blank-debug", {"ENVIRONMENT": "test", "DEBUG": ""}, None),
+    ("normalized", {"ENVIRONMENT": " TEST ", "DEBUG": " 0 "}, ("test", False)),
+]
+for label, env, expected in cases:
+    try:
+        actual = read_runtime_mode(env)
+    except ValueError:
+        actual = None
+    assert actual == expected, label
+    if actual is None:
+        print(label, "reject")
+    else:
+        print(label, "accept", actual)</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف النتائج المتوقعة ولماذا نرفض بعضها</summary>
+      <ul class="list-disc ps-6 space-y-2 leading-7">
+        <li>DEV بلا DEBUG يقبل ويستخدم False؛ DEV مع yes يقبل True؛ TEST مع مسافات وأحرف كبيرة وقيمة 0 يقبل False بعد التطبيع.</li>
+        <li>Production مع False يقبل سياسة وضع التشغيل فقط؛ Production مع 1 يرفض. غياب الوضع، mode typo، debug typo وقيمة DEBUG الفارغة ترفض أيضًا. غياب DEBUG له افتراضي آمن False، أما إدخال نص غير معروف فخطأ إعداد.</li>
+        <li>أولوية العملية: إذا .env كتب development لكن متغير العملية كتب production فإن <code dir="ltr">override=False</code> يبقي production. لا تستنتج الوضع الفعلي من قراءة الملف وحده، ولا تطبع جميع متغيرات البيئة للتحقق.</li>
+      </ul>
+    </details>
+    <p class="mt-3 text-sm leading-7">سجّل في <code dir="ltr">docs/BACKEND_SETUP.md</code> مصدر قيم التشغيل غير السرية في بيئة اختبار، وسياسة القيم المفقودة وغير الصالحة، ونتيجة تشغيلك الفعلية. نجاح اختبار الوضع لا يثبت قوة المفتاح أو صلاحية عنوان الاتصال أو وصول الخادم. لا تبدأ ترحيلات على هدف غير مؤكد؛ <a href="/learn/postgresql-database-setup#postgres-target-check" class="underline">راجع طريقة التحقق من قاعدة البيانات المستهدفة في الموضوع 39.</a></p>
+    <p class="mt-2 text-sm leading-7">مراجع: <a href="https://docs.python.org/3.12/reference/expressions.html#boolean-operations" class="underline">Python 3.12: تقييم القيم المنطقية</a> · <a href="https://saurabh-kumar.com/python-dotenv/index.html" class="underline">python-dotenv: أولوية متغيرات البيئة</a> (تحتاج اتصالًا).</p>
+    <!-- reader-example-return:python-runtime-mode-proof -->
+  </section>
 
   <!-- 4. Project Structure Preparation -->
   <div class="content-block mt-8">
@@ -442,6 +1062,83 @@ export const topic39PostgreSqlHtml = `
       <code>postgresql://[user]:[password]@[host]:[port]/[database]?sslmode=[mode]</code>
     </div>
 
+    <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="postgres-uri-encoding-proof">
+      <h4 id="postgres-uri-encoding-proof" class="text-lg font-black">تجربة: كلمة المرور فيها @ و /، لماذا يتغير معنى الرابط؟</h4>
+      <p class="mt-2 leading-7">بعض الرموز مثل <code dir="ltr">@ / ? # % +</code> تفصل أجزاء URI أو لها معنى خاص. إذا كانت ضمن قيمة خام لاسم مستخدم أو كلمة مرور أو اسم قاعدة، فإدخالها مباشرة في نص الرابط قد يغيّر ما يفهمه المحلل. <strong>الترميز Percent-encoding ليس تشفيرًا أمنيًا؛ الرابط بعد الترميز ما زال سرًا.</strong></p>
+      <p class="mt-2 leading-7">إذا أعطاك المزوّد <code dir="ltr">DATABASE_URL</code> جاهزًا، مرّره كما هو ولا ترمّز الرابط كاملًا أو تعيد ترميز أجزاءه. وإذا أعطاك حقولًا منفصلة خامًا، فاستخدم منشئ اتصال المشغّل أو ترميز كل جزء وحده. المثال نفسه في إعدادات الموضوع 38 يستعمل URI الصريح أولًا، وإلا يبني URI بسيطًا لعنوان TCP باسم مضيف أو IPv4؛ الاتصالات المتعددة أو IPv6 أو Unix socket تحتاج خيارًا موثقًا مستقلًا.</p>
+      <p class="mt-2 leading-7">انسخ المثال إلى <code dir="ltr">uri_parts_lab.py</code> وشغّله بـ <code dir="ltr">python uri_parts_lab.py</code> (Python 3.11+ دون <code dir="ltr">-O</code>). القيم مصطنعة، لا يقرأ إعداداتك ولا يفتح شبكة؛ <code dir="ltr">urlsplit</code> و<code dir="ltr">unquote</code> يختبران حفظ الأجزاء في هذا المثال فقط، لا صلاحية عنوان اتصال PostgreSQL كاملًا.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">Python · uri_parts_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ تجربة ترميز رابط القاعدة">نسخ الكود</button></div>
+        <pre class="code-content"><code>${databaseUriSelectorHtml}
+
+from urllib.parse import unquote, urlsplit
+
+# Synthetic fixture only; no real environment or database.
+fixture = {
+    "DB_USER": "demo@user",
+    "DB_PASSWORD": "fixture@x:/ ?#%+ café",
+    "DB_NAME": "demo/records",
+    "DB_HOST": "127.0.0.1",
+    "DB_PORT": "5432",
+}
+
+def matches_fixture(uri: str) -&gt; bool:
+    try:
+        p = urlsplit(uri)
+        return (
+            p.scheme == "postgresql"
+            and unquote(p.username or "") == fixture["DB_USER"]
+            and unquote(p.password or "") == fixture["DB_PASSWORD"]
+            and unquote(p.path[1:]) == fixture["DB_NAME"]
+            and p.hostname == fixture["DB_HOST"]
+            and p.port == int(fixture["DB_PORT"])
+            and not p.query and not p.fragment
+        )
+    except ValueError:
+        return False
+
+raw = (
+    f"postgresql://{fixture['DB_USER']}:{fixture['DB_PASSWORD']}"
+    f"@{fixture['DB_HOST']}:{fixture['DB_PORT']}/{fixture['DB_NAME']}"
+)
+assert not matches_fixture(raw)
+print("raw interpolation: mismatch")
+
+uri, source = select_database_uri(fixture)
+assert source == "DB_FIELDS" and matches_fixture(uri)
+print("encoded fields: exact match")
+
+supplied = uri + "?sslmode=verify-full"
+chosen, source = select_database_uri({
+    **fixture, "DATABASE_URL": supplied, "DB_PORT": "stale"
+})
+assert chosen == supplied and source == "DATABASE_URL"
+print("explicit URI: unchanged")
+
+for label, changes in [
+    ("empty explicit URI", {"DATABASE_URL": ""}),
+    ("invalid host", {"DB_HOST": "host/path"}),
+    ("invalid port", {"DB_PORT": "65536"}),
+]:
+    try:
+        select_database_uri({**fixture, **changes})
+    except ValueError:
+        print(label + ": rejected")
+    else:
+        raise AssertionError(label)</code></pre>
+      </div>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف النتائج المتوقعة من المحلل</summary>
+        <ul class="list-disc ps-6 space-y-2 leading-7">
+          <li>الدمج الخام لا يعيد الأجزاء الأصلية؛ الترميز مرة واحدة لكل قيمة يعيدها مطابقة.</li>
+          <li>URI الصريح يبقى كما هو بما في ذلك <code dir="ltr">sslmode</code>؛ حتى لو كان DB_PORT المنفصل قديمًا. URI فارغ موجود ليس دعوة للرجوع إلى قاعدة افتراضية؛ ارفضه وسجّل خطأ الإعداد.</li>
+          <li>المضيف والمنفذ غير الصالحين في الحقول المنفصلة يرفضان. طباعة أحكام الاختبار فقط تكفي؛ لا تطبع الرابط الكامل أو كلمة المرور قبل الترميز أو بعده.</li>
+        </ul>
+      </details>
+      <p class="mt-3 text-sm leading-7">سجّل مصدر الاتصال الذي اختاره التطبيق (URI أم حقول)، ثم افحصه بمحلل المشغّل وتحقّق من الهدف فعليًا في بيئة اختبار قبل أي ترحيل. هذا المثال لا يتصل بـ PostgreSQL ولا يثبت حسابًا أو TLS. <a class="underline" href="#postgres-target-check">افتح فحص هوية القاعدة المستهدفة</a>. مراجع: <a class="underline" href="https://www.postgresql.org/docs/15/libpq-connect.html#LIBPQ-CONNSTRING">طرق بناء اتصال PostgreSQL</a> · <a class="underline" href="https://docs.python.org/3.12/library/urllib.parse.html#urllib.parse.quote">ترميز أجزاء URI في Python</a>.</p>
+      <!-- reader-example-return:postgres-uri-encoding-proof -->
+    </section>
+
     <section class="my-5 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="postgres-tls-mode">
       <h4 id="postgres-tls-mode" class="scroll-mt-28 text-lg font-black">تشفير الاتصال غير التحقّق من هوية الخادم</h4>
       <p class="mt-2 leading-8 text-[var(--text-muted)]">بيئة <bdi dir="ltr">dev</bdi> ممكن تتّصل بقاعدة مستضافة عن بُعد. لا تطفئ التشفير لمجرد إن اسم البيئة تطوير. الخيارات أدناه تخص <bdi dir="ltr">sslmode</bdi> مع <bdi dir="ltr">libpq</bdi> على اتصال TCP؛ اتبع توثيق مشغّل الاتصال والمزوّد لو كانت الإعدادات مختلفة.</p>
@@ -498,14 +1195,12 @@ class DatabaseConfig:
 
     @classmethod
     def get_connection_summary(cls) -> dict:
-        """عرض ملخص الاتصال دون طباعة كلمة المرور السرية"""
+        """عرض مصدر الإعداد فقط؛ ليس إثباتًا لهوية اتصال فعلي"""
         return {
             "engine": "PostgreSQL",
-            "host": settings.DB_HOST,
-            "port": settings.DB_PORT,
-            "database": settings.DB_NAME,
-            "user": settings.DB_USER,
-            "pool_size": f"{cls.POOL_MIN_SIZE}-{cls.POOL_MAX_SIZE}"
+            "source": settings.DATABASE_URI_SOURCE,
+            "target": "Not checked",
+            "planned_pool_size": f"{cls.POOL_MIN_SIZE}-{cls.POOL_MAX_SIZE}"
         }
 </code></pre>
     </div>
@@ -668,6 +1363,321 @@ class DatabaseConfig:
       </details>
     </section>
 
+    <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="postgres-schema-resolution-proof">
+      <h4 id="postgres-schema-resolution-proof" class="text-lg font-black">مختبر PostgreSQL: نفس القاعدة والدور، ليش قرأنا جدولًا مختلفًا؟</h4>
+      <p class="mt-2 leading-7">حتى بعد التحقق من هوية خدمة التطوير، قد يتكرر اسم الجدول داخل أكثر من مخطط (schema) في القاعدة نفسها. <code dir="ltr">search_path</code> يحدد مسار البحث عن الاسم غير المؤهل. في عينة BorrowHub، المخططان training_a وtraining_b فيهما جدول items بنفس المعرّف 101 وعدد الصفوف، لكن الكمية 2 في A و9 في B. نجاح الاتصال والعدّ لا يثبتان أي جدول قرأناه.</p>
+      <p class="mt-2 leading-7">المثال يستخدم PostgreSQL المضمّن عبر PGlite 0.6.4 في الذاكرة فقط. في مجلد تدريب مستقل مع Node.js 24 وnpm جهّز الاعتمادية بـ <code dir="ltr">npm init -y</code> ثم <code dir="ltr">npm install --save-exact @electric-sql/pglite@0.6.4</code> (يحتاج إنترنت أول مرة). انسخ الملف <bdi dir="ltr"><code>postgres_schema_resolution_lab.mjs</code></bdi> وشغّل <code dir="ltr">node postgres_schema_resolution_lab.mjs</code> هناك. لا عنوان اتصال أو كلمة مرور أو Docker؛ لا تطبّق هذه الأوامر على قاعدة مشروعك. الحزمة الدراسية لا ترفق اعتماديات npm.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">Node.js / PostgreSQL WASM · postgres_schema_resolution_lab.mjs</span><button class="copy-btn" type="button" aria-label="نسخ مختبر اختيار مخطط PostgreSQL">نسخ الكود</button></div>
+        <pre class="code-content"><code>import assert from "node:assert/strict";
+import { PGlite } from "@electric-sql/pglite";
+
+const db = new PGlite("memory://");
+const rows = async sql =&gt; (await db.query(sql)).rows;
+const identity = () =&gt; rows(
+  "SELECT current_database() AS db, current_user AS role"
+);
+const schema = async () =&gt;
+  (await rows("SELECT current_schema() AS name"))[0].name;
+
+// These names are fixed by the sample, never supplied by a user.
+const read = table =&gt; rows(
+  "SELECT n.nspname AS schema_name, i.id, i.available_count " +
+  "FROM " + table + " AS i " +
+  "JOIN pg_catalog.pg_class c ON c.oid = i.tableoid " +
+  "JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace " +
+  "ORDER BY i.id"
+);
+
+try {
+  await db.exec(
+    "CREATE SCHEMA training_a; CREATE SCHEMA training_b;" +
+    "CREATE TABLE training_a.items (id INT PRIMARY KEY, available_count INT);" +
+    "CREATE TABLE training_b.items (id INT PRIMARY KEY, available_count INT);" +
+    "CREATE TABLE training_b.only_b (id INT PRIMARY KEY, available_count INT);" +
+    "INSERT INTO training_a.items VALUES (101, 2);" +
+    "INSERT INTO training_b.items VALUES (101, 9);" +
+    "INSERT INTO training_b.only_b VALUES (102, 4);"
+  );
+  const A = [{ schema_name: "training_a", id: 101, available_count: 2 }];
+  const B = [{ schema_name: "training_b", id: 101, available_count: 9 }];
+  const initialIdentity = await identity();
+  await db.exec("SET search_path TO training_a, training_b");
+  assert.equal(await schema(), "training_a");
+  assert.deepEqual(await read("items"), A);
+  assert.deepEqual(await read("only_b"),
+    [{ schema_name: "training_b", id: 102, available_count: 4 }]);
+  console.log("A first: items=A:101:2; only_b=B:102:4");
+
+  for (const end of ["COMMIT", "ROLLBACK"]) {
+    await db.exec("BEGIN");
+    await db.exec("SET LOCAL search_path TO training_b, training_a");
+    assert.deepEqual(await identity(), initialIdentity);
+    assert.equal(await schema(), "training_b");
+    assert.deepEqual(await read("items"), B);
+    assert.deepEqual(await read("training_a.items"), A);
+    console.log(end + " pending: items=B:101:9; explicit A:101:2");
+    await db.exec(end);
+    assert.equal(await schema(), "training_a");
+    assert.deepEqual(await read("items"), A);
+    console.log(end + " ended: items=A:101:2");
+  }
+
+  await db.exec("BEGIN");
+  await db.exec("SET search_path TO training_b, training_a");
+  await db.exec("COMMIT");
+  assert.deepEqual(await identity(), initialIdentity);
+  assert.equal(await schema(), "training_b");
+  assert.deepEqual(await read("items"), B);
+  assert.deepEqual(await read("training_a.items"), A);
+  assert.deepEqual(await read("training_b.items"), B);
+  console.log("session SET + COMMIT: items=B:101:9; both exact tables intact");
+  console.log("same database and role; external PostgreSQL and pool NOT RUN");
+} finally {
+  await db.close();
+}</code></pre>
+      </div>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف المخطط الفعلي وقيمة الصف</summary>
+        <ol class="list-decimal ps-6 space-y-2 leading-7">
+          <li>عندما A أولًا نقرأ items من A: 101=2. لكن only_b موجود في B فقط، فيُقرأ منه 102=4 رغم أن <code dir="ltr">current_schema()</code> يرجع A. لهذا لا يكفي فحص أول مخطط لإثبات الجدول الفعلي؛ نستعمل OID الجدول للصف الموجود ونقرأ اسمه ومخططه من كتالوج PostgreSQL.</li>
+          <li>داخل المعاملة، <code dir="ltr">SET LOCAL</code> يجعل B أولًا: items يقرأ 101=9، بينما الاسم المؤهل training_a.items يرجع 101=2. اسم القاعدة والدور لم يتغيرا.</li>
+          <li>بعد COMMIT أو ROLLBACK يعود إعداد الجلسة A؛ تعود القراءة غير المؤهلة إلى 101=2. لم نغيّر صفوف الجداول.</li>
+          <li>في معاملة منفصلة، <code dir="ltr">SET</code> بدون LOCAL ثم COMMIT يبقى في الجلسة؛ items يرجع 101=9. القراءتان المؤهلتان تؤكدان أن الجدولين ما زالا مستقلين.</li>
+        </ol>
+      </details>
+      <p class="mt-3 leading-7">سجّل في <bdi dir="ltr"><code>docs/MIGRATION_STRATEGY.md</code></bdi> هوية الخدمة أولًا، ثم المخطط المستهدف ومسار البحث ونتيجة قراءة الجدول المقصود من نفس سياق الاتصال. الاسم المؤهل يقلل التباس الجدول، لكنه لا يثبت أن الخدمة صحيحة أو أن الدور مخوّل؛ لا تغيّر مسار البحث أو الصلاحيات في بيئة غير معتمدة. هذه تجربة اتصال واحد داخل الذاكرة، لا تفحص connection pool أو صلاحيات أدوار أو تزامن أو ترحيل خادم خارجي. لا تمرّر أسماء جداول من مدخلات المستخدم إلى تجميع SQL. عند تعذر التشغيل سجّل «لم يُنفّذ». مراجع: <a href="https://www.postgresql.org/docs/19/ddl-schemas.html" class="underline">PostgreSQL: المخططات ومسار البحث</a> · <a href="https://www.postgresql.org/docs/19/sql-set.html" class="underline">SET وSET LOCAL</a>.</p>
+      <!-- reader-example-return:postgres-schema-resolution-proof -->
+    </section>
+
+    <section class="callout note my-6" aria-labelledby="migration-unique-local-lab">
+      <h4 id="migration-unique-local-lab" class="text-lg font-black">جرّب قيدًا فريدًا على بيانات قديمة قبل اعتماد الترحيل</h4>
+      <p class="mt-2 leading-7">افترض في عينة تدريبية من BorrowHub أنّ سياسة المشروع المعتمدة تطلب رقمًا تسلسليًا فريدًا لكل معدّة. في البيانات القديمة، سجلّا 101 و102 يحملان نفس الرقم DEMO-A. نجاح توليد ملف الترحيل لا يعني أن البيانات الموجودة ستقبل القيد الجديد.</p>
+      <p class="mt-2 leading-7"><strong>توقّع قبل التشغيل:</strong> إذا حاولنا إنشاء فهرس فريد على البيانات الموجودة، ماذا يحدث؟ هل اختفى أي سجل؟ وهل يمكن فرض القيد بعد تصحيح الرقم من مصدر موثوق؟</p>
+      <p class="mt-2 leading-7">انسخ المقطع لملف تدريبي جديد <bdi dir="ltr"><code>unique_migration_lab.py</code></bdi> ثم شغّله بـ <bdi dir="ltr"><code>python unique_migration_lab.py</code></bdi> (Python 3.11 أو 3.12 دون <code dir="ltr">-O</code>). يستخدم SQLite في الذاكرة فقط؛ لا يقرأ قاعدة مشروعك ولا يحتاج كلمة مرور أو خادم PostgreSQL.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header">
+          <span class="code-lang">Python / SQLite · unique_migration_lab.py · قاعدة في الذاكرة</span>
+          <button class="copy-btn" type="button" aria-label="نسخ مختبر ترحيل القيد الفريد">نسخ</button>
+        </div>
+        <pre class="code-content"><code>import sqlite3
+from contextlib import closing
+
+with closing(sqlite3.connect(":memory:")) as db:
+    with db:
+        db.execute("CREATE TABLE items (id INTEGER PRIMARY KEY, serial TEXT NOT NULL)")
+        db.executemany("INSERT INTO items VALUES (?, ?)", [
+            (101, "DEMO-A"), (102, "DEMO-A"), (103, "DEMO-C")
+        ])
+
+    def rows():
+        return db.execute("SELECT id, serial FROM items ORDER BY id").fetchall()
+
+    def duplicates():
+        return db.execute(
+            "SELECT serial, COUNT(*) FROM items "
+            "GROUP BY serial HAVING COUNT(*) &gt; 1 ORDER BY serial"
+        ).fetchall()
+
+    def unique_indexes():
+        return [r[1] for r in db.execute("PRAGMA index_list(items)") if r[2]]
+
+    before = rows()
+    print("Before:", before)
+    print("Duplicates:", duplicates())
+    assert duplicates() == [("DEMO-A", 2)]
+
+    try:
+        with db:
+            db.execute("CREATE UNIQUE INDEX serial_unique ON items(serial)")
+    except sqlite3.IntegrityError:
+        print("Unique index rejected")
+    else:
+        raise AssertionError("Expected existing duplicate rejection")
+    print("After rejected migration:", rows(), unique_indexes())
+    assert rows() == before and unique_indexes() == []
+
+    # Fictional reviewed source confirms the serial for item 102 only.
+    with db:
+        db.execute("UPDATE items SET serial = ? WHERE id = ?", ("DEMO-B", 102))
+        assert duplicates() == []
+        db.execute("CREATE UNIQUE INDEX serial_unique ON items(serial)")
+    corrected = [(101, "DEMO-A"), (102, "DEMO-B"), (103, "DEMO-C")]
+    print("After reviewed correction:", rows(), unique_indexes())
+    assert rows() == corrected and unique_indexes() == ["serial_unique"]
+
+    try:
+        with db:
+            db.execute("INSERT INTO items VALUES (104, 'DEMO-A')")
+    except sqlite3.IntegrityError:
+        print("New duplicate rejected")
+    else:
+        raise AssertionError("Expected rejection")
+    print("Final:", rows())
+    assert rows() == corrected</code></pre>
+      </div>
+      <ol class="grid gap-2 sm:grid-cols-3 my-3 text-sm leading-7">
+        <li class="rounded-xl border border-[var(--border-color)] p-3"><strong class="block">١. قبل القيد</strong> نقرأ الصفوف الثلاثة ونكتشف أن DEMO-A مكرر مرتين. محاولة الفهرس تفشل، وتبقى الصفوف والفهارس كما كانت.</li>
+        <li class="rounded-xl border border-[var(--border-color)] p-3"><strong class="block">٢. تصحيح بمصدر معتمد</strong> في العينة فقط، مصدر تدريبي مراجع يؤكد أن السجل 102 رقمه DEMO-B. نغيّر القيمة المحددة، ونقرأ المكررات قبل الفهرس؛ لا نحذف أي سجل.</li>
+        <li class="rounded-xl border border-[var(--border-color)] p-3"><strong class="block">٣. بعد القيد</strong> الفهرس موجود، ومحاولة إضافة رقم DEMO-A للسجل 104 ترفض. نعيد قراءة المعرفات والقيم، مش بس عدد الصفوف.</li>
+      </ol>
+      <p class="mt-2 leading-7"><strong>إذا المصدر مش معروف:</strong> لا تختَر رقمًا عشوائيًا، ولا تحذف أقدم سجل لتنجح العملية. اكتب المكررات المتأثرة وقرار التصحيح غير المحسوم، وأجّل القيد حتى يصير القرار معتمدًا.</p>
+      <p class="mt-2 leading-7"><strong>حدّ الدليل:</strong> هذا مختبر قيد فريد في SQLite، لا يثبت ترحيل PostgreSQL أو Django أو Alembic أو سلوك الأقفال مع التزامن. في مشروعك اختبر مسار الترحيل الفعلي على قاعدة اختبار معزولة وبيانات اصطناعية تمثّل الحالات القديمة؛ سجّل الإصدار، والصفوف قبل وبعد، وفحص رفض التكرار، وخطة التعافي. لا تطبّق DDL يدويًا على الإنتاج.</p>
+      <a href="/learn/production/18" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">تابع لمحاضرة 18: مراجعة الترحيل قبل الإصدار</a>
+      <!-- reader-example-return:migration-unique-local-lab -->
+    </section>
+
+    <section class="callout note my-6" aria-labelledby="migration-default-unknown-proof">
+      <h4 id="migration-default-unknown-proof" class="text-lg font-black">ترحيل ناجح، لكن القيمة الافتراضية أخفت بيانات مجهولة</h4>
+      <p class="mt-2 leading-7">مثال اصطناعي مستقل: سجلّا معدّتين قديمين 101 و102 بلا حقل للكمية المتاحة. المصدر التدريبي المراجع يثبت أن كمية 101 تساوي صفرًا، لكن كمية 102 غير معروفة. لو أضفنا الحقل إلزاميًا مع صفر افتراضي، هل ظهور الصفر عند السجلين يعني أننا عدّينا القطع فعلًا؟</p>
+      <p class="mt-2 leading-7"><strong>توقّع ثم جرّب:</strong> قارن مسار إضافة العمود بالقيمة الافتراضية مع إضافة عمود يسمح بالمجهول، ثم تعبئة القيمة المؤكدة فقط. هذا تدريب SQLite داخل الذاكرة على جدولين اصطناعيين؛ لا تغيّر قاعدة مشروعك أو بيانات الإنتاج. انسخ الكود لملف مستقل وشغّله بـPython 3.11+ دون <bdi dir="ltr"><code>-O</code></bdi>. ما في تنزيل ملف مستقل لهذا المثال.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">Python / SQLite · migration default vs known data</span><button class="copy-btn" type="button" aria-label="نسخ مثال ترحيل القيم المجهولة">نسخ</button></div>
+        <pre class="code-content"><code>import sqlite3
+from contextlib import closing
+
+# Only one count has independent evidence in this synthetic fixture.
+verified_counts = {101: 0}
+
+with closing(sqlite3.connect(":memory:")) as db:
+    db.executescript("""
+        CREATE TABLE direct_items (id INTEGER PRIMARY KEY);
+        INSERT INTO direct_items VALUES (101), (102);
+        CREATE TABLE staged_items (id INTEGER PRIMARY KEY);
+        INSERT INTO staged_items VALUES (101), (102);
+    """)
+
+    db.execute("ALTER TABLE direct_items ADD COLUMN "
+               "available_count INTEGER NOT NULL DEFAULT 0")
+    direct = db.execute("SELECT id, available_count FROM direct_items "
+                        "ORDER BY id").fetchall()
+    assert direct == [(101, 0), (102, 0)]
+    print("default:", direct)
+    invented = [item_id for item_id, value in direct
+                if item_id not in verified_counts and value is not None]
+    assert invented == [102]
+    print("values without evidence:", invented)
+
+    db.execute("ALTER TABLE staged_items ADD COLUMN available_count INTEGER")
+    with db:
+        db.executemany("UPDATE staged_items SET available_count = ? WHERE id = ?",
+                       [(count, item_id) for item_id, count in verified_counts.items()])
+    staged = db.execute("SELECT id, available_count FROM staged_items "
+                        "ORDER BY id").fetchall()
+    assert staged == [(101, 0), (102, None)]
+    print("staged:", staged)
+    pending = [item_id for item_id, value in staged if value is None]
+    assert pending == [102]
+    print("unresolved IDs:", pending)
+    print("required constraint: deferred")</code></pre>
+      </div>
+      <details class="mt-3 -mx-2 rounded-xl border border-[var(--border-color)] px-1 py-2 sm:mx-0 sm:p-3">
+        <summary class="min-h-11 cursor-pointer py-2 font-bold">اعرض النتائج المتوقعة قبل ما تقارن تشغيلك</summary>
+        <pre dir="ltr" class="max-w-full whitespace-pre-wrap text-left text-xs leading-6 [overflow-wrap:anywhere]" tabindex="0" aria-label="مخرجات ترحيل القيم المجهولة المتوقعة">default: [(101, 0), (102, 0)]
+values without evidence: [102]
+staged: [(101, 0), (102, None)]
+unresolved IDs: [102]
+required constraint: deferred</pre>
+        <p class="mt-2 leading-7">الأمر الأول ينجح، وقراءة العمود ترجع صفرًا في السجلين، لكن ما في دليل كمية للسجل 102. هذا استنتاج من قراءة القيم، لا ادعاء بأن SQLite كتب كل سجل قديم ماديًا. المسار المرحلي يحفظ الصفر المؤكد والمجهول منفصلين. الحقل الثاني بقي يسمح بـNULL لأن الإلزام لم يُعتمد أو يُنفّذ بعد في هذه العينة.</p>
+      </details>
+      <p class="mt-2 leading-7"><strong>دليل الخطة:</strong> في <bdi dir="ltr"><code>docs/MIGRATION_STRATEGY.md</code></bdi> سجّل مصدر كل قيمة تُعبّأ، المعرّفات المجهولة، وطريقة التعامل مع القراءات خلال المرحلة الانتقالية: لا تعرض المجهول كأنه صفر. إذا كانت قاعدة العمل تتطلب كمية معلومة، لا تعتمد المرحلة النهائية حتى يُراجع المصدر وتُختبر القيود والرحلات بعد الترحيل على هدف معزول. القيمة الافتراضية للسجلات الجديدة تحتاج قرارًا منفصلًا؛ لا تجعلها دليلًا على بيانات قديمة. هذا المثال لا ينفذ ترحيل PostgreSQL أو ORM، ولا يحدد قيمة حقيقية لمشروع الطالب. <a href="https://www.sqlite.org/lang_altertable.html" target="_blank" rel="noopener noreferrer">مرجع SQLite لإضافة الأعمدة</a>.</p>
+      <a href="#migration-unique-local-lab" class="inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4">ارجع لفحص تكرارات القيد الفريد قبل الترحيل</a>
+      <!-- reader-example-return:migration-default-unknown-proof -->
+    </section>
+
+    <section class="callout note my-6" aria-labelledby="postgres-not-valid-proof">
+      <h4 id="postgres-not-valid-proof" class="text-lg font-black">مختبر PostgreSQL: القيد موجود، هل تحقّق من الصفوف القديمة؟</h4>
+      <p class="mt-2 leading-7">في مثال تدريبي، أضفنا قاعدة تمنع كمية سالبة موجودة في جدول قديم. في PostgreSQL يمكن إضافة قيد <code dir="ltr">CHECK ... NOT VALID</code> دون فحص الصفوف السابقة في لحظة الإضافة. القيد يمنع الكتابات الجديدة المخالفة، لكنه لا يجعل البيانات القديمة صحيحة تلقائيًا. حالة التحقق تُقرأ من <code dir="ltr">pg_constraint.convalidated</code>. لا تخلط هذا الأسلوب مع قيد فريد أو وصفٍ لكل أنواع القيود.</p>
+      <p class="mt-2 leading-7">المثال يستخدم <bdi dir="ltr">PGlite 0.6.4</bdi>، بناءً مضمّنًا من PostgreSQL عبر WebAssembly، وليس محاكاة SQLite. في تشغيل المرجع أبلغ المحرك عن <bdi dir="ltr">server_version=19.0</bdi> مع Node.js 24. اختبرنا أوامر SQL ومعنى القيد، لا خادم PostgreSQL خارجيًا أو نشرًا أو أداء الأقفال. استخدم قاعدة الذاكرة الجديدة فقط ولا تستبدل عنوانها بقاعدة مشروع.</p>
+      <p class="mt-2 leading-7"><strong>التجهيز:</strong> في مجلد تدريب جديد مستقل، جهّز Node.js 24 وnpm. شغّل <code dir="ltr">npm init -y</code> ثم <code dir="ltr">npm install --save-exact @electric-sql/pglite@0.6.4</code> (التثبيت يحتاج إنترنت أول مرة). انسخ الكود الكامل إلى <code dir="ltr">postgres_not_valid_lab.mjs</code> وشغّل <code dir="ltr">node postgres_not_valid_lab.mjs</code> في نفس المجلد. لا تحتاج عنوان اتصال أو كلمة مرور أو Docker. الحزمة الدراسية لا ترفق اعتماديات npm.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">Node.js / PostgreSQL WASM · postgres_not_valid_lab.mjs</span><button class="copy-btn" type="button" aria-label="نسخ مختبر PostgreSQL للقيد غير المتحقق">نسخ الكود</button></div>
+        <pre class="code-content"><code>import assert from "node:assert/strict";
+import { PGlite } from "@electric-sql/pglite";
+
+const db = new PGlite("memory://");
+async function rows(sql, params = []) {
+  return (await db.query(sql, params)).rows;
+}
+async function validated() {
+  const result = await rows(
+    "SELECT convalidated FROM pg_constraint " +
+    "WHERE conrelid = 'training_items'::regclass AND conname = 'nonnegative'"
+  );
+  assert.equal(result.length, 1);
+  return result[0].convalidated;
+}
+async function rejected(sql, params = []) {
+  await assert.rejects(() =&gt; db.query(sql, params), { code: "23514" });
+}
+const readAll = () =&gt; rows(
+  "SELECT id, available_count FROM training_items ORDER BY id"
+);
+
+try {
+  await db.exec(
+    "CREATE TABLE training_items (id INTEGER PRIMARY KEY, available_count INTEGER);" +
+    "INSERT INTO training_items VALUES (101, 2), (102, -2), (103, NULL);"
+  );
+  await db.exec(
+    "ALTER TABLE training_items ADD CONSTRAINT nonnegative " +
+    "CHECK (available_count &gt;= 0) NOT VALID"
+  );
+  assert.equal(await validated(), false);
+  assert.deepEqual(await readAll(), [
+    { id: 101, available_count: 2 },
+    { id: 102, available_count: -2 },
+    { id: 103, available_count: null },
+  ]);
+  console.log("constraint added: validated=false; old violation 102 remains");
+
+  await rejected("INSERT INTO training_items VALUES ($1, $2)", [104, -1]);
+  await rejected("UPDATE training_items SET available_count = -3 WHERE id = 102");
+  await db.query("INSERT INTO training_items VALUES ($1, $2)", [104, 0]);
+  assert.deepEqual(await rows("SELECT id FROM training_items WHERE available_count &lt; 0"), [{ id: 102 }]);
+  console.log("new invalid insert/update rejected; valid zero accepted");
+
+  await rejected("ALTER TABLE training_items VALIDATE CONSTRAINT nonnegative");
+  assert.equal(await validated(), false);
+  assert.deepEqual(await rows("SELECT id, available_count FROM training_items WHERE id=102"),
+    [{ id: 102, available_count: -2 }]);
+  console.log("validate before repair: 23514; validated=false");
+
+  // The training source explicitly confirms 4 for this one record.
+  const verifiedCount = 4;
+  const repaired = await rows(
+    "UPDATE training_items SET available_count=$1 WHERE id=102 AND available_count=-2 " +
+    "RETURNING id, available_count", [verifiedCount]
+  );
+  assert.deepEqual(repaired, [{ id: 102, available_count: 4 }]);
+  await db.exec("ALTER TABLE training_items VALIDATE CONSTRAINT nonnegative");
+  assert.equal(await validated(), true);
+  await rejected("INSERT INTO training_items VALUES (105, -1)");
+  assert.deepEqual(await readAll(), [
+    { id: 101, available_count: 2 },
+    { id: 102, available_count: 4 },
+    { id: 103, available_count: null },
+    { id: 104, available_count: 0 },
+  ]);
+  console.log("validated=true; corrected 102=4; 103 remains NULL");
+  console.log("exact four rows; no invalid negative write");
+} finally {
+  await db.close();
+}</code></pre>
+      </div>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتيجة كل مرحلة من التحقق</summary>
+        <ol class="list-decimal ps-6 space-y-2 leading-7">
+          <li>إضافة القيد تنجح وحالة <code dir="ltr">convalidated=false</code>، لكن الصف 102 السالب ما زال موجودًا.</li>
+          <li>إدخال كمية سالبة جديدة أو تحديث الصف القديم إلى قيمة سالبة أخرى يُرفضان بالرمز <bdi dir="ltr">23514</bdi>، بينما إدخال الصفر الصالح ينجح. لم تُصلح الكتابات الجديدة الصف القديم.</li>
+          <li><code dir="ltr">VALIDATE CONSTRAINT</code> يفشل قبل التصحيح، ويبقى القيد غير متحقق من الصفوف القديمة؛ لا نعلن اكتمال الترحيل.</li>
+          <li>بعد التحقق المستقل من القيمة 4 للصف 102 في هذا التمرين، نصحّح هذا الصف فقط ثم نعيد التحقق فينجح. القراءة النهائية أربع سجلات محددة. الصف 103 ما زال NULL لأن CHECK بشرط المقارنة وحده لا يمنع NULL؛ إذا كان المجهول غير مسموح في عقدك تحتاج قاعدة إضافية ومصدر بيانات، لا تعبئة عشوائية.</li>
+        </ol>
+      </details>
+      <p class="mt-3 text-sm leading-7">في خطة الترحيل سجّل القيد المرصود وحالة التحقق وصفوف المخالفة ومصدر إصلاحها. احتفظ بخطة رجوع وتحقق على قاعدة تطوير معزولة تطابق محرك مشروعك وإصداره. لم نختبر القفل أو التزامن أو عبء البيانات الكبيرة أو صلاحيات الخادم أو تشغيل ترحيلات Django/Alembic. يتطلب غياب الاعتمادية تسجيل «لم يُنفّذ»، لا استبدال النتيجة بافتراض. <a href="#migration-default-unknown-proof" class="underline">قارن مثال بقاء القيمة المجهولة</a>. مراجع: <a href="https://www.postgresql.org/docs/19/sql-altertable.html" class="underline">PostgreSQL: إضافة القيد والتحقق منه</a> · <a href="https://pglite.dev/docs/about" class="underline">PGlite: المحرك المضمّن</a>.</p>
+      <!-- reader-example-return:postgres-not-valid-proof -->
+    </section>
+
     <p class="leading-8 text-[var(--text-muted)]"><strong>لاحقًا فقط:</strong> بعد اختيار الإطار وتجهيز النماذج، افتح بديلًا واحدًا للرجوع لأوامره. توليد ملف ترحيل ليس تطبيقه؛ اقرأ الملف الناتج وتحقق من بيئة التطوير قبل أمر التطبيق. هذا ليس مسار نشر للإنتاج.</p>
 
     <div class="my-4 grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -788,6 +1798,22 @@ export const topic40ApiArchitectureHtml = `
     </div>
   </div>
 
+  <section aria-labelledby="api-field-update-contract" class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5">
+    <h3 id="api-field-update-contract" class="text-lg font-black">قرّر معنى تحديث الحقل قبل كتابة المسار</h3>
+    <p class="mt-2 leading-7">إذا واجهة مشروعك بتسمح بتعديل سجل، وثّق في <code dir="ltr">docs/API_CONTRACTS.md</code> هل الطلب يستبدل السجل كاملًا أم يغيّر الحقول المحدّدة فقط. اسم الطريقة لحاله ما بيحدد كل قواعد العقد، ولا تضف مسارًا غير معتمد إلى BorrowHub.</p>
+    <dl class="mt-3 space-y-2">
+      <div class="rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><dt class="font-bold">الحقول غير المرسلة</dt><dd class="mt-1 leading-7">إذا العقد تعديل جزئي، حدّد هل غياب الحقل يعني إبقاء قيمته. القيمة الفارغة أو <bdi dir="ltr"><code>null</code></bdi> إلها معنى منفصل لازم يكون موثّقًا، خصوصًا للحقل الإلزامي.</dd></div>
+      <div class="rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><dt class="font-bold">نسخة السجل</dt><dd class="mt-1 leading-7">حدّد سلوك الطلب المبني على إصدار قديم، حتى لو عدّل حقلًا مختلفًا. إذا قارنت إصدار السجل كاملًا، قد ترفضه وتطلب المراجعة؛ لا تلغِ التحقق لتجعل الطلب ينجح.</dd></div>
+      <div class="rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><dt class="font-bold">معيار قبول قابل للقراءة</dt><dd class="mt-1 leading-7">في سجل اصطناعي، ثبّت تعديل الحقل الأول ثم جرّب طلب الحقل الثاني واقرأ السجل نفسه بعد كل محاولة. قارن القيمتين، لا آخر حقل أو رمز النجاح وحده. اختبر تداخل الكتابات وتعديل الحقل نفسه بشكل مستقل.</dd></div>
+    </dl>
+    <p class="mt-2 text-sm leading-7">هذه خطة لتحديد العقد قبل تنفيذ الخادم، مش نتيجة اختبار. في الموضوع 45 راجع فحص الطلب والقراءة والعرض؛ ومحاضرة الإنتاج 14 فيها محاكاة محلية لاستبدال سجل قديم مقابل تعديل حقل واحد.</p>
+    <div class="mt-2 flex flex-wrap gap-2">
+      <a href="/learn/frontend-backend-integration#integration-field-update-check" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">انتقل لفحص تحديث حقلين في موضوع 45</a>
+      <a href="/learn/production/14#integration-field-patch-sequence" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">جرّب مقارنة الحفظ في محاضرة 14 (على الموقع عند الاتصال)</a>
+    </div>
+    <!-- reader-example-return:api-field-update-contract -->
+  </section>
+
   <!-- 2. Standardized Request & Response Specifications -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">2. معايير الطلبات والاستجابات الموحدة (Standardized Envelopes)</h3>
@@ -855,6 +1881,573 @@ export const topic40ApiArchitectureHtml = `
       </div>
     </div>
 
+    <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="api-request-contract-proof">
+      <h4 id="api-request-contract-proof" class="text-lg font-black">تجربة: جسم JSON صالح، هل كل حقوله مسموحة للطالب؟</h4>
+      <p class="mt-2 leading-7">خلّينا نختبر عقدًا تدريبيًا مصغّرًا لمعاينة مسودة استعارة (ليس مسار BorrowHub الحقيقي ولا تنفيذًا للحجز). افترض أن مرحلة التوثيق أعطت الخادم معرّف طالب تمثيليًا. في هذه المعاينة يرسل العميل حقلين فقط: <code dir="ltr">equipmentId</code> و<code dir="ltr">purpose</code>، كلاهما نص غير فارغ. لا يختار العميل <code dir="ltr">userId</code> أو <code dir="ltr">status</code>؛ المعاينة تستمد المالك من السياق الموثّق والحالة من منطق الخادم.</p>
+      <div class="mt-3 grid gap-2 sm:grid-cols-3">
+        <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong><bdi dir="ltr">400</bdi> · جسم مرفوض</strong><p class="mt-1 text-sm leading-7">JSON تالف، أو سياسة هذا العقد تمنع مفاتيح مكررة وأعدادًا غير JSON مثل NaN.</p></div>
+        <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong><bdi dir="ltr">422</bdi> · عقد الحقول</strong><p class="mt-1 text-sm leading-7">JSON قابل للقراءة، لكن الشكل أو الحقول أو القيم لا تحقق العقد.</p></div>
+        <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong><bdi dir="ltr">200</bdi> · معاينة فقط</strong><p class="mt-1 text-sm leading-7">تم فحص المدخل وبناء مسودة محلية؛ لا سجل محفوظ أو طلب معتمد.</p></div>
+      </div>
+      <p class="mt-3 leading-7">انسخ الكود لملف جديد <code dir="ltr">request_contract_lab.py</code> وشغّله بـ <code dir="ltr">python request_contract_lab.py</code> (Python 3.11+ دون <code dir="ltr">-O</code>). يستخدم 12 حالة مصطنعة بلا أي HTTP أو ORM أو قاعدة بيانات أو بيانات شخصية، ويطبع أحكامًا فقط. العقد الافتراضي هنا اختار الرفض الصريح لأي حقل إضافي؛ لا تعمّم الرمز على كل إطار عمل.</p>
+      <div class="code-container my-4" dir="ltr">
+        <div class="code-header"><span class="code-lang">Python · request_contract_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ تجربة عقد جسم الطلب">نسخ الكود</button></div>
+        <pre class="code-content"><code>import json
+
+class JsonPolicyError(ValueError):
+    pass
+
+def unique_members(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise JsonPolicyError("Duplicate member")
+        result[key] = value
+    return result
+
+def reject_non_json_number(_value):
+    raise JsonPolicyError("Non-JSON number")
+
+def review_draft(raw: str, verified_actor_id: str):
+    # Authenticated actor is a synthetic upstream fixture, not request data.
+    try:
+        body = json.loads(
+            raw, object_pairs_hook=unique_members,
+            parse_constant=reject_non_json_number,
+        )
+    except json.JSONDecodeError:
+        return 400, "BAD_JSON", None
+    except JsonPolicyError:
+        return 400, "JSON_POLICY", None
+
+    allowed = {"equipmentId", "purpose"}
+    if type(body) is not dict:
+        return 422, "EXPECTED_OBJECT", None
+    if set(body) - allowed:
+        return 422, "UNKNOWN_FIELD", None
+    if allowed - set(body):
+        return 422, "MISSING_FIELD", None
+    if any(type(body[k]) is not str or not body[k].strip() for k in allowed):
+        return 422, "INVALID_FIELD", None
+
+    # Preview only: no ORM, database, or write.
+    draft = {
+        "equipmentId": body["equipmentId"].strip(),
+        "purpose": body["purpose"].strip(),
+        "userId": verified_actor_id,
+        "status": "pending",
+    }
+    return 200, "DRAFT_VALIDATED", draft
+
+actor = "student-fixture-01"
+valid = {"equipmentId": "BH-01", "purpose": "Training"}
+duplicate = '{"equipmentId":"BH-01","equipmentId":"BH-02","purpose":"Training"}'
+assert json.loads(duplicate)["equipmentId"] == "BH-02"
+print("default duplicate parser: last value")
+
+cases = [
+    ("valid", json.dumps(valid), 200, "DRAFT_VALIDATED"),
+    ("extra", json.dumps({**valid, "notes": "x"}), 422, "UNKNOWN_FIELD"),
+    ("owner", json.dumps({**valid, "userId": "student-fixture-02"}), 422, "UNKNOWN_FIELD"),
+    ("status", json.dumps({**valid, "status": "approved"}), 422, "UNKNOWN_FIELD"),
+    ("missing", '{"equipmentId":"BH-01"}', 422, "MISSING_FIELD"),
+    ("null", json.dumps({**valid, "purpose": None}), 422, "INVALID_FIELD"),
+    ("blank", json.dumps({**valid, "purpose": "  "}), 422, "INVALID_FIELD"),
+    ("wrong-type", json.dumps({**valid, "purpose": 1}), 422, "INVALID_FIELD"),
+    ("array", '[]', 422, "EXPECTED_OBJECT"),
+    ("malformed", '{"equipmentId":', 400, "BAD_JSON"),
+    ("duplicate", duplicate, 400, "JSON_POLICY"),
+    ("nan", '{"equipmentId":"BH-01","purpose":NaN}', 400, "JSON_POLICY"),
+]
+for label, raw, expected_status, expected_code in cases:
+    status, code, draft = review_draft(raw, actor)
+    assert (status, code) == (expected_status, expected_code), label
+    if status == 200:
+        assert draft == {**valid, "userId": actor, "status": "pending"}
+    else:
+        assert draft is None
+    print(label, status, code)</code></pre>
+      </div>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف الفارق بين الصيغة والعقد والصلاحية</summary>
+        <ul class="list-disc ps-6 space-y-2 leading-7">
+          <li>في Python الافتراضي، المفتاح المكرر يحتفظ بآخر قيمة؛ لا تعتمد على اتفاق جميع المحللات. عقدنا يرفض التكرار قبل تحويله إلى قاموس، ويحدد 400 لهذا الرفض.</li>
+          <li>القائمة، الحقل الغائب، <code dir="ltr">null</code> والنص الفارغ ليست نفس السبب. حتى حقل صحيح اسمه <code dir="ltr">status</code> لا يعني أن العميل مخوّل بإرساله. رفض الحقول غير المسموحة هنا 422.</li>
+          <li>نتيجة المعاينة الصحيحة لها مالك السياق التمثيلي وحالة pending وحدهما، وكل رفض ينتج <code dir="ltr">None</code> بدل مسودة. لا تمرر جسم الطلب ككل إلى النموذج، ولا تعتبر فحص الحقول بديلًا عن صلاحية المورد أو شروط الاستعارة.</li>
+        </ul>
+      </details>
+      <p class="mt-3 text-sm leading-7">في <code dir="ltr">docs/API_CONTRACTS.md</code> وثّق الحقول القابلة للكتابة والحقول التي يحسبها الخادم وسياسة الحقول الزائدة وأكواد الخطأ، ثم اختبر جسم الطلب الخام عبر إطار العمل بعد اختيار حد الحجم ونوع المحتوى وسياسة التوثيق. المثال اختبار منطق محلي فقط؛ لم يثبت HTTP أو تحقق الهوية أو منع تجاوز صلاحية مورد أو أي حفظ. <a href="https://www.rfc-editor.org/rfc/rfc8259.html#section-4" class="underline">RFC 8259: أسماء الحقول في JSON</a> · <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-15.5.21" class="underline">RFC 9110: معنى 422</a> · <a href="https://cheatsheetseries.owasp.org/cheatsheets/Mass_Assignment_Cheat_Sheet.html" class="underline">OWASP: تحديد حقول الإدخال المسموحة</a>.</p>
+      <!-- reader-example-return:api-request-contract-proof -->
+    </section>
+
+    <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="api-http-media-proof">
+      <h4 id="api-http-media-proof" class="text-lg font-black">مختبر HTTP: نفس جسم الطلب، ليش مرة 200 ومرة 415؟</h4>
+      <p class="mt-2 leading-7">بعد مثال فحص JSON في الذاكرة، نجرّب هذه المرة HTTP فعليًا على عنوان loopback في جهازك. افترض مسار معاينة تدريبي يستقبل كمية صحيحة موجبة وملاحظة نصية فقط. العقد يقبل JSON بترميز UTF-8 مع حد 128 بايت؛ لا يتعامل مع أنواع محتوى أخرى. نوع محتوى الطلب هو تصريح عن تمثيله، وليس دليلًا أن البايتات أو قيم الحقول صحيحة.</p>
+      <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+        <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3"><strong dir="ltr">415 · MEDIA_TYPE</strong><p>نوع غير مدعوم، أو غائب حسب سياسة هذا المسار.</p></div>
+        <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3"><strong dir="ltr">400 · BAD_JSON</strong><p>نوع مقبول لكن البايتات ليست UTF-8 صالحة أو تركيب JSON تالف.</p></div>
+        <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3"><strong dir="ltr">422 · INVALID_FIELDS</strong><p>JSON مقروء لكن الكمية أو شكل الحقول لا يطابق العقد.</p></div>
+        <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3"><strong dir="ltr">413 · BODY_TOO_LARGE</strong><p>تجاوز حد البايتات المتفق عليه قبل تحليل النص.</p></div>
+      </div>
+      <p class="mt-3 leading-7">انسخ الملف الكامل <bdi dir="ltr"><code>http_media_contract_lab.mjs</code></bdi> في مجلد تدريب مستقل وشغّل <code dir="ltr">node http_media_contract_lab.mjs</code> بواسطة Node.js 24. لا حزم إضافية ولا إنترنت؛ الخادم يختار منفذًا محليًا عابرًا على 127.0.0.1، يرسل إليه الطلبات ثم يُغلقه. هذا عقد ضيق متعمد: application/json أو صيغة charset=utf-8 البسيطة المقبولة اختيارًا للتوافق؛ معيار JSON لا يعرّف معامل charset. لا نفترض أن تحليل الأنواع هنا شامل لجميع رؤوس HTTP.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">Node.js · http_media_contract_lab.mjs</span><button class="copy-btn" type="button" aria-label="نسخ مختبر نوع محتوى HTTP">نسخ الكود</button></div>
+        <pre class="code-content"><code>import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { once } from "node:events";
+
+const LIMIT = 128;
+function supportsMedia(raw) {
+  const parts = (raw ?? "").toLowerCase().split(";").map(s =&gt; s.trim());
+  return parts[0] === "application/json" &amp;&amp;
+    (parts.length === 1 || (parts.length === 2 &amp;&amp; parts[1] === "charset=utf-8"));
+}
+function reply(res, status, value) {
+  res.writeHead(status, { "Content-Type": "application/json" });
+  res.end(JSON.stringify(value));
+}
+const server = createServer(async (req, res) =&gt; {
+  if (req.method !== "POST" || req.url !== "/preview") {
+    req.resume();
+    return reply(res, 404, { code: "UNKNOWN_ROUTE" });
+  }
+  if (!supportsMedia(req.headers["content-type"])) {
+    req.resume();
+    return reply(res, 415, { code: "MEDIA_TYPE" });
+  }
+
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size &lt;= LIMIT) chunks.push(chunk);
+  }
+  if (size &gt; LIMIT) return reply(res, 413, { code: "BODY_TOO_LARGE" });
+
+  let data;
+  try {
+    const text = new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks));
+    data = JSON.parse(text);
+  } catch {
+    return reply(res, 400, { code: "BAD_JSON" });
+  }
+  if (!data || typeof data !== "object" || Array.isArray(data) ||
+      Object.keys(data).length !== 2 ||
+      !Number.isSafeInteger(data.quantity) || data.quantity &lt; 1 ||
+      typeof data.note !== "string") {
+    return reply(res, 422, { code: "INVALID_FIELDS" });
+  }
+  return reply(res, 200, { code: "PREVIEW", preview: data });
+});
+
+const valid = '{"quantity":2,"note":"ملاحظة"}';
+const approved = { code: "PREVIEW", preview: { quantity: 2, note: "ملاحظة" } };
+const invalidUtf8 = Buffer.concat([
+  Buffer.from('{"quantity":2,"note":"'), Buffer.from([0xff]), Buffer.from('"}')
+]);
+const exact = valid + " ".repeat(LIMIT - Buffer.byteLength(valid));
+
+const CASES = [
+  ["JSON", "application/json", valid, 200, approved],
+  ["UTF-8 label", "Application/JSON; charset=UTF-8", valid, 200, approved],
+  ["plain text", "text/plain", valid, 415, { code: "MEDIA_TYPE" }],
+  ["missing type", null, valid, 415, { code: "MEDIA_TYPE" }],
+  ["prefix only", "application/jsonx", valid, 415, { code: "MEDIA_TYPE" }],
+  ["other charset", "application/json; charset=utf-16", valid, 415, { code: "MEDIA_TYPE" }],
+  ["bad syntax", "application/json", "{", 400, { code: "BAD_JSON" }],
+  ["bad UTF-8", "application/json", invalidUtf8, 400, { code: "BAD_JSON" }],
+  ["wrong type", "application/json", '{"quantity":"2","note":"ok"}', 422, { code: "INVALID_FIELDS" }],
+  ["zero", "application/json", '{"quantity":0,"note":"ok"}', 422, { code: "INVALID_FIELDS" }],
+  ["extra", "application/json", '{"quantity":2,"note":"ok","extra":true}', 422, { code: "INVALID_FIELDS" }],
+  ["128 bytes", "application/json", exact, 200, approved],
+  ["129 bytes", "application/json", exact + " ", 413, { code: "BODY_TOO_LARGE" }],
+];
+
+server.listen(0, "127.0.0.1");
+await once(server, "listening");
+try {
+  const url = "http://127.0.0.1:" + server.address().port + "/preview";
+  for (const [name, type, body, expectedStatus, expectedBody] of CASES) {
+    const response = await fetch(url, {
+      method: "POST", body: Buffer.from(body),
+      headers: type === null ? {} : { "Content-Type": type }
+    });
+    assert.equal(response.status, expectedStatus, name + " status");
+    assert.equal(response.headers.get("content-type"), "application/json", name + " response type");
+    const value = await response.json();
+    assert.deepEqual(value, expectedBody, name + " body");
+    console.log(name + ": " + response.status + " " + value.code);
+  }
+  console.log("Actual loopback HTTP; preview only; database and project API NOT RUN");
+} finally {
+  await new Promise(resolve =&gt; server.close(resolve));
+}</code></pre>
+      </div>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتيجة الطلبات الثلاثة عشر</summary>
+        <ol class="mt-2 list-decimal ps-5 space-y-2 text-sm leading-7">
+          <li>نفس البايتات الصالحة مع application/json أو صيغة UTF-8 المقبولة ترجع 200 ومعاينة بالقيم الأصلية، بما فيها الملاحظة العربية. text/plain، غياب النوع، application/jsonx، وcharset آخر ترجع 415. مجرد بداية الاسم بـ application/json لا تكفي.</li>
+          <li>نوع صحيح مع JSON تالف أو بايت غير صالح داخل نص الملاحظة يرجع 400؛ لا تستبدل البايت غير الصالح بحرف بديل ثم تقبل الطلب.</li>
+          <li>الكمية النصية "2" أو صفر أو الحقل الزائد ترجع 422 وليست خطأ تركيب JSON. نفحص رمز HTTP ونوع الرد وجسمه كاملاً.</li>
+          <li>الجسم العربي مع فراغات حتى 128 بايت يُقبل، و129 بايت يرفض بـ413. الحد بالبايت لا عدد حروف النص. الرد 200 معاينة في الذاكرة فقط.</li>
+        </ol>
+      </details>
+      <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/API_CONTRACTS.md</code></bdi> حدّد الأنواع والترميز وحد الحجم ورمز الخطأ وجسم الرد، ثم اختبر نفس البايتات مع رؤوس مختلفة على إطار مشروعك. لا تنسخ الرمز لمجرد أن المثال اختاره؛ قرار الغياب أو المعاملات الإضافية خاص بالعقد. هذه خدمة تدريب تقرأ فقط أجسامًا صغيرة مصطنعة، لا حصر شامل للرؤوس أو المفاتيح المكررة أو content coding أو مهلات/حماية من حجم غير محدود؛ الحد هنا يمنع تجميع أكثر من 128 بايت في chunks لكنه لا يوقف قراءة التدفق أو يضمن حدود كل الذاكرة. لم نفحص مصادقة أو API حقيقي للمشروع أو قاعدة بيانات أو كتابة أو خادم خارجي. سجّل «لم يُنفّذ» لأي فحص غير مشغّل. مراجع: <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-15.5" class="underline">RFC 9110: حالات أخطاء العميل</a> · <a href="https://www.rfc-editor.org/rfc/rfc8259.html#section-8.1" class="underline">RFC 8259: ترميز JSON</a>.</p>
+      <!-- reader-example-return:api-http-media-proof -->
+    </section>
+
+    <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="api-list-duplicate-proof">
+      <h4 id="api-list-duplicate-proof" class="text-lg font-black">مختبر: قائمة JSON سليمة، بس المعرّف موجود مرتين</h4>
+      <p class="mt-2 leading-7">عقد تدريبي جديد لمعاينة قائمة معدات فقط: القائمة غير فارغة، وكل سطر يحوي معرّفًا من BH-01 وBH-02 وكمية صحيحة موجبة. اتفقنا في هذا المثال أن لكل معرّف سطرًا واحدًا، وأن ترتيب الأسطر يبقى كما أرسله الطالب. هذه ليست قاعدة BorrowHub الفعلية. قد يختار مشروع آخر جمع الكميات أو السماح بسطور مستقلة؛ لا تختر السلوك من بنية البيانات وحدها.</p>
+      <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>قبل التحويل</strong><pre dir="ltr" class="whitespace-pre-wrap break-words text-left">BH-01 → 2
+BH-01 → 3</pre><p>سطران مختلفان بنفس المعرّف؛ كل كائن له مفاتيح غير مكررة.</p></div>
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>بعد تحويل متسرّع إلى قاموس</strong><pre dir="ltr" class="whitespace-pre-wrap break-words text-left">BH-01 → 3</pre><p>اختفى السطر الأول. فحص القاموس وحده لا يستطيع إثبات أن القائمة الأصلية بلا تكرار.</p></div>
+      </div>
+      <p class="mt-3 leading-7">توقّع ماذا يحدث لو كانت الكميتان متساويتين؟ جرّب المقطع بملف <bdi dir="ltr"><code>list_contract_lab.py</code></bdi> ثم <bdi dir="ltr"><code>python list_contract_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). يبدأ من JSON سليم نحويًا فقط، ويفحص القائمة قبل أي كتابة.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">Python · list_contract_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تكرار معرّف القائمة">نسخ الكود</button></div>
+        <pre class="code-content"><code>import json
+
+# This exercise starts from already decoded valid JSON.
+def review_lines(lines):
+    if type(lines) is not list or not lines:
+        return "EXPECTED_NONEMPTY_LIST", None
+    seen = set()
+    preview = []
+    for line in lines:
+        if type(line) is not dict or set(line) != {"equipmentId", "quantity"}:
+            return "INVALID_LINE", None
+        item, quantity = line["equipmentId"], line["quantity"]
+        if item not in ("BH-01", "BH-02") or type(quantity) is not int or quantity &lt; 1:
+            return "INVALID_VALUE", None
+        if item in seen:
+            return "DUPLICATE_ID", None
+        seen.add(item)
+        preview.append((item, quantity))
+    return "PREVIEW", preview
+
+valid = '[{"equipmentId":"BH-02","quantity":1},{"equipmentId":"BH-01","quantity":2}]'
+repeat = '[{"equipmentId":"BH-01","quantity":2},{"equipmentId":"BH-01","quantity":3}]'
+same = '[{"equipmentId":"BH-01","quantity":2},{"equipmentId":"BH-01","quantity":2}]'
+
+# A naive conversion loses a line before validation can see it.
+collapsed = {line["equipmentId"]: line["quantity"] for line in json.loads(repeat)}
+print("collapsed:", collapsed)
+assert collapsed == {"BH-01": 3}
+
+cases = [
+    ("unique", valid, "PREVIEW", [("BH-02", 1), ("BH-01", 2)]),
+    ("repeat-different", repeat, "DUPLICATE_ID", None),
+    ("repeat-same", same, "DUPLICATE_ID", None),
+    ("empty", "[]", "EXPECTED_NONEMPTY_LIST", None),
+    ("object", "{}", "EXPECTED_NONEMPTY_LIST", None),
+    ("extra-field", '[{"equipmentId":"BH-01","quantity":1,"status":"approved"}]', "INVALID_LINE", None),
+    ("boolean", '[{"equipmentId":"BH-01","quantity":true}]', "INVALID_VALUE", None),
+    ("zero", '[{"equipmentId":"BH-01","quantity":0}]', "INVALID_VALUE", None),
+    ("unknown-id", '[{"equipmentId":"BH-99","quantity":1}]', "INVALID_VALUE", None),
+]
+for label, raw, expected_code, expected_draft in cases:
+    result = review_lines(json.loads(raw))
+    assert result == (expected_code, expected_draft), label
+    print(label, *result)</code></pre>
+      </div>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف الحالات والنتيجة المتوقعة</summary>
+        <ul class="mt-2 space-y-2 text-sm leading-7">
+          <li><bdi dir="ltr"><code>unique → PREVIEW</code></bdi> · نحافظ على ترتيب BH-02 ثم BH-01 والكمية الأصلية لكل سطر.</li>
+          <li><bdi dir="ltr"><code>repeat-different / repeat-same → DUPLICATE_ID</code></bdi> · حتى الكمية المتساوية لا تجعل التكرار صحيحًا. لا مسودة جزئية.</li>
+          <li><bdi dir="ltr"><code>empty / object → EXPECTED_NONEMPTY_LIST</code></bdi> · ليست قائمة غير فارغة.</li>
+          <li><bdi dir="ltr"><code>extra-field → INVALID_LINE</code></bdi> · لا يختار العميل الحالة.</li>
+          <li><bdi dir="ltr"><code>boolean / zero / unknown-id → INVALID_VALUE</code></bdi> · لا نحول true إلى عدد ولا نفترض أن أي نص هو معرّف صحيح.</li>
+        </ul>
+        <p class="mt-3 leading-7">في العقد التدريبي رفض القائمة كلها يعني أن المعاينة ترجع <code dir="ltr">None</code> مهما كان عدد الأسطر الصحيحة قبل الخطأ. ليس هذا دليلًا على تراجع معاملة قاعدة بيانات، لأننا لم نكتب أي سجل أصلًا.</p>
+      </details>
+      <p class="mt-3 leading-7">في مشروعك وثّق سياسة تكرار المعرّفات وترتيب الأسطر ومعنى الرفض الجزئي أو الكلي، وجرّب المدخل الأصلي قبل التحويل. اختبار منطق Python فقط؛ لا يثبت HTTP أو التحقق من الهوية أو المخزون أو حفظ معاملة. <a href="#api-request-contract-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع الفرق عن تكرار مفاتيح JSON</a>.</p>
+      <!-- reader-example-return:api-list-duplicate-proof -->
+    </section>
+
+    <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="api-json-id-precision-proof">
+      <h4 id="api-json-id-precision-proof" class="text-lg font-black">مختبر: معرّفان مختلفان صاروا نفس الرقم في الواجهة</h4>
+      <p class="mt-2 leading-7">نفترض أن خادمًا تدريبيًا يصدر معرّفين مختلفين لسجلّين اصطناعيين: الأول 9007199254740992 والثاني 9007199254740993. لو أرسلناهما كأعداد JSON وقرأهما JavaScript بالطريقة العادية، قد يضيع الفرق قبل ما نعرض أي شيء. المعرّف هنا هو هوية سجل، مش كمية لإجراء الحساب عليها.</p>
+      <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>أعداد في JSON</strong><pre dir="ltr" class="whitespace-pre-wrap break-words text-left">9007199254740992
+9007199254740993</pre><p>بعد التحليل إلى Number، القيمتان في هذا المثال تتساويان. قد يبقى طول القائمة 2 بينما خريطة العرض تستبدل السجل الأول.</p></div>
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>معرّفات نصية حسب العقد</strong><pre dir="ltr" class="whitespace-pre-wrap break-words text-left">"9007199254740992"
+"9007199254740993"</pre><p>تبقى هويتان مختلفتان بشرط عدم تحويلهما إلى Number لاحقًا.</p></div>
+      </div>
+      <p class="mt-3 leading-7">توقّع عدد مفاتيح الخريطة واسم كل سجل قبل تشغيل المثال. انسخ الكود إلى <bdi dir="ltr"><code>json_id_precision_lab.mjs</code></bdi> وشغّله بـ <bdi dir="ltr"><code>node json_id_precision_lab.mjs</code></bdi> (Node.js 24، دون حزم إضافية). نبدأ من نص JSON خام محدد، لا من مصفوفة أرقام JavaScript قد تفقد الدقة قبل التسلسل.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">Node.js · json_id_precision_lab.mjs · identifier identity</span><button class="copy-btn" type="button" aria-label="نسخ مختبر دقة معرّفات JSON">نسخ الكود</button></div>
+        <pre class="code-content"><code>import assert from "node:assert/strict";
+
+const numericWire = '[{"id":9007199254740992,"label":"A"},{"id":9007199254740993,"label":"B"}]';
+const stringWire = '[{"id":"9007199254740992","label":"A"},{"id":"9007199254740993","label":"B"}]';
+
+const numericRows = JSON.parse(numericWire);
+const numericMap = new Map(numericRows.map(row =&gt; [row.id, row.label]));
+assert.equal(numericRows.length, 2);
+assert.equal(numericRows[0].id, numericRows[1].id);
+assert.equal(numericMap.size, 1);
+assert.deepEqual([...numericMap.values()], ["B"]);
+console.log("Numbers:", numericRows.length, numericMap.size, [...numericMap.values()]);
+
+assert.equal(Number.isSafeInteger(Number.MAX_SAFE_INTEGER), true);
+assert.equal(Number.isSafeInteger(numericRows[0].id), false);
+// Converting after parsing cannot recover the original integer.
+assert.equal(String(numericRows[1].id), "9007199254740992");
+
+function indexById(rows) {
+  const map = new Map();
+  for (const row of rows) {
+    if (typeof row.id !== "string" || !/^[0-9]+$/.test(row.id)) {
+      throw new Error("EXPECTED_STRING_ID");
+    }
+    if (map.has(row.id)) throw new Error("DUPLICATE_ID");
+    map.set(row.id, row.label);
+  }
+  return map;
+}
+
+assert.throws(() =&gt; indexById(numericRows), /EXPECTED_STRING_ID/);
+const rows = JSON.parse(stringWire);
+const indexed = indexById(rows);
+assert.deepEqual([...indexed.entries()], [
+  ["9007199254740992", "A"], ["9007199254740993", "B"],
+]);
+assert.throws(() =&gt; indexById([rows[0], rows[0]]), /DUPLICATE_ID/);
+assert.deepEqual(JSON.parse(JSON.stringify(rows)), rows);
+console.log("Strings:", indexed.size, [...indexed.keys()]);
+console.log("Unsafe numeric input rejected; IDs preserved");
+console.log("Real API, database and browser UI NOT RUN");</code></pre>
+      </div>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold">اكشف الفرق بين طول القائمة وهوية السجلات</summary>
+        <ul class="mt-2 list-disc ps-5 space-y-2 leading-7">
+          <li>القائمة العددية فيها صفّان، لكن الخريطة لها مفتاح واحد وقيمته B. المعرّف الثاني أصبح 9007199254740992 عند القراءة، مش لأن قاعدة البيانات أعطت سجلًا مكررًا.</li>
+          <li>آخر عدد صحيح آمن في Number هو <bdi dir="ltr"><code>9007199254740991</code></bdi>. فحص <bdi dir="ltr"><code>Number.isSafeInteger</code></bdi> يرفض القيمة غير الآمنة في هذا المثال، لكنه لا يستعيد البايتات الأصلية. حتى تحويل الرقم إلى نص بعد ضياع الدقة لا يعيد المعرّف الصحيح.</li>
+          <li>العقد النصي يرجع المعرّفين بالحرف ويربط كل واحد بتسميته. يرفض المدخل العددي بدل التخمين. لا تغيّر نوع حقل مستعمل بصمت؛ افحص توافق العملاء الذين يعتمدون العقد الحالي قبل اعتماد تحويل النوع.</li>
+        </ul>
+      </details>
+      <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> اكتب نوع المعرّف وصيغته في <bdi dir="ltr"><code>docs/API_CONTRACTS.md</code></bdi>، واختبر البايتات الخارجة من خادمك وبعد تحليلها وعرضها بعميلك الفعلي. سجّل المعرّفات المتوقعة والمرصودة، عدد الصفوف والمفاتيح، وسياسة التوافق مع نوع المعرّف القديم. لا تحوّل معرّفاتك إلى أرقام لمجرد أنها تتكون من أرقام. هذا تدريب Node.js محلي على JSON وخريطة فقط، لا اختبار API أو قاعدة بيانات أو واجهة متصفح فعلية أو صلاحيات أو كتابة. سجّل «لم يُنفّذ» لما لم تشغّله. <a href="#api-list-duplicate-proof" class="inline-flex min-h-[44px] items-center font-bold underline">ارجع لمثال تكرار المعرّف قبل التحويل</a> · <a href="https://www.rfc-editor.org/rfc/rfc8259.html#section-6" class="underline">RFC 8259: دقة الأعداد</a> · <a href="https://tc39.es/ecma262/2024/multipage/numbers-and-dates.html#sec-number.issafeinteger" class="underline">ECMAScript: العدد الصحيح الآمن</a>. مثال قابل للنسخ وليس ملف تنزيل مستقلًا.</p>
+      <!-- reader-example-return:api-json-id-precision-proof -->
+    </section>
+
+    <section class="callout note my-6" aria-labelledby="api-calendar-date-proof">
+      <h4 id="api-calendar-date-proof" class="text-lg font-black">عقد التاريخ: اليوم مش لحظة عند منتصف الليل</h4>
+      <p class="mt-2 leading-7">في مشروع تدريبي افترض أن <code dir="ltr">dueDate</code> يمثل يومًا على التقويم فقط، وأن <code dir="ltr">savedAt</code> يمثل لحظة حفظ محددة. لا تختر سياسة انتهاء الموعد من اسم الحقل؛ هل ينتهي عند بداية اليوم أو نهايته، وبأي منطقة زمنية؟ هذا قرار متطلبات مستقل.</p>
+      <div class="mt-3 grid gap-2 sm:grid-cols-2">
+        <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>يوم تقويمي</strong><p class="mt-1 text-sm leading-7"><bdi dir="ltr"><code>2027-01-02</code></bdi> يبقى نفس اليوم في العقد. لا تضف إليه منتصف الليل ولا تحوّله إلى UTC.</p></div>
+        <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>لحظة محددة</strong><p class="mt-1 text-sm leading-7"><bdi dir="ltr"><code class="break-all">2027-01-02T00:30:00+02:00</code></bdi> تمثل نفس اللحظة مثل <bdi dir="ltr"><code class="break-all">2027-01-01T22:30:00Z</code></bdi>، رغم اختلاف يوم العرض.</p></div>
+      </div>
+      <p class="mt-3 leading-7">انسخ المثال إلى ملف جديد <code dir="ltr">calendar_contract.py</code> وشغّله بـ <code dir="ltr">python calendar_contract.py</code> (Python 3.11+). الدالتان توضحان الفرق: فحص يوم بصيغته المحددة، ورفض لحظة لا تحتوي إزاحة صريحة. لا يوجد اتصال أو تخزين.</p>
+      <div class="code-container my-4" dir="ltr">
+        <div class="code-header"><span class="code-lang">Python · calendar_contract.py</span><button class="copy-btn" type="button" aria-label="نسخ مثال عقد التاريخ">نسخ الكود</button></div>
+        <pre class="code-content"><code>from datetime import date, datetime, timezone
+
+def calendar_day(value):
+    day = date.fromisoformat(value)
+    if day.isoformat() != value:
+        raise ValueError("expected YYYY-MM-DD")
+    return day.isoformat()
+
+def instant_utc(value):
+    instant = datetime.fromisoformat(value)
+    if instant.utcoffset() is None:
+        raise ValueError("offset required")
+    return instant.astimezone(timezone.utc)
+
+day = calendar_day("2027-01-02")
+saved = instant_utc("2027-01-02T00:30:00+02:00")
+same = instant_utc("2027-01-01T22:30:00Z")
+print("day:", day)
+print("UTC date:", saved.date())
+print("same instant:", saved == same)
+
+for label, parser, value in [
+    ("invalid day", calendar_day, "2027-02-29"),
+    ("time as day", calendar_day, "2027-01-02T00:00:00Z"),
+    ("no offset", instant_utc, "2027-01-02T00:30:00"),
+    ("day as instant", instant_utc, "2027-01-02"),
+]:
+    try:
+        parser(value)
+    except ValueError:
+        print(label + ": rejected")
+    else:
+        raise AssertionError(label)</code></pre>
+      </div>
+      <details class="mt-3 -mx-1 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:mx-0 sm:p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف النتائج المتوقعة</summary>
+        <pre dir="ltr" class="overflow-x-auto whitespace-pre-wrap break-words text-left text-sm leading-6" aria-label="مخرجات عقد التاريخ المتوقعة">day: 2027-01-02
+UTC date: 2027-01-01
+same instant: True
+invalid day: rejected
+time as day: rejected
+no offset: rejected
+day as instant: rejected</pre>
+        <p class="mt-2 leading-7">التحويل الصحيح للحظة غيّر تاريخ العرض إلى اليوم السابق، لكن اليوم التقويمي بقي كما هو. لا تستخدم UTC date بديلًا عن dueDate. وبدون إزاحة لا نعرف اللحظة التي قصدها المرسل.</p>
+      </details>
+      <p class="mt-3 text-sm leading-7">في <code dir="ltr">docs/API_CONTRACTS.md</code> سجّل معنى الحقل وصيغته المقبولة وسياسة أخطاء العقد، واختبر الرحلة نفسها من الإدخال إلى الرد والعرض والحفظ. هذا فحص Python لنصوص محددة، وليس مدقق RFC 3339 كاملًا أو فحصًا لتحويلات مناطق التوقيت الصيفي أو HTTP أو قاعدة بيانات. إذا لم تشغّل المثال سجّل «لم يُنفّذ». <a href="https://docs.python.org/3/library/datetime.html#aware-and-naive-objects" class="underline">مرجع Python: اللحظات مع معلومات زمنية وبدونها</a> · <a href="https://docs.python.org/3/library/datetime.html#datetime.date.fromisoformat" class="underline">تحليل اليوم التقويمي</a>.</p>
+      <!-- reader-example-return:api-calendar-date-proof -->
+    </section>
+
+    <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="api-local-wall-time-proof">
+      <h4 id="api-local-wall-time-proof" class="text-lg font-black">مختبر الموعد: نفس الساعة المحلية ممكن ما تكون موجودة أو تصير مرتين</h4>
+      <p class="mt-2 leading-7">في المثال السابق فرّقنا بين اليوم التقويمي واللحظة. هنا افترض حقلًا تدريبيًا لمعاينة موعد، يدخل المستخدم تاريخًا وساعة محلية ويختار منطقة زمنية بالاسم. حتى مع معرفة المنطقة، قد يكون هناك صفر أو لحظة واحدة أو لحظتان توافقان الوقت المحلي عند تبديل التوقيت. هذا ليس شرط موعد الاستلام في BorrowHub، ولا قاعدة مواعيد مشروعك.</p>
+      <div class="mt-3 grid gap-2 sm:grid-cols-2">
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>ساعة غير موجودة</strong><p class="mt-1 text-sm leading-7">في عينة تاريخية ثابتة لمنطقة <bdi dir="ltr">Europe/Berlin</bdi>، يوم <bdi dir="ltr">2025-03-30</bdi> الساعة <bdi dir="ltr">02:30</bdi> لا تقابل أي لحظة. اطلب ساعة صالحة بدل تحريك الموعد دون قرار.</p></div>
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>ساعة لها لحظتان</strong><p class="mt-1 text-sm leading-7">يوم <bdi dir="ltr">2025-10-26</bdi> الساعة <bdi dir="ltr">02:30</bdi> تقابل <bdi dir="ltr">00:30 UTC</bdi> أو <bdi dir="ltr">01:30 UTC</bdi>. اعرض الخيارين مع الإزاحة واطلب تحديد المقصود، ولا تختَر الأول تلقائيًا في هذا العقد التدريبي.</p></div>
+      </div>
+      <p class="mt-3 leading-7">انسخ الكود إلى ملف تدريبي <bdi dir="ltr"><code>wall_time_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python wall_time_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>، مع قاعدة مناطق IANA المتاحة لبيئة Python). جرّب <bdi dir="ltr"><code>fold=0</code></bdi> و<bdi dir="ltr"><code>fold=1</code></bdi>؛ إرفاق المنطقة بـ <code dir="ltr">replace</code> لا يفحص وجود الوقت. نحول المرشح إلى UTC ثم نعيده للمنطقة ونقارن الساعة المحلية الأصلية، ونزيل تكرار اللحظات في UTC لا بمقارنة الساعتين المحليتين. إذا لم تتوفر بيانات المنطقة فالتشغيل غير منفذ، مش نتيجة نجاح أو رفض موعد.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">Python · wall_time_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر الساعة المحلية">نسخ الكود</button></div>
+        <pre class="code-content"><code>from datetime import datetime, timezone
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+try:
+    zone = ZoneInfo("Europe/Berlin")
+except ZoneInfoNotFoundError:
+    raise SystemExit("NOT RUN: zone database unavailable")
+
+def possible_instants(wall):
+    assert wall.tzinfo is None
+    candidates = set()
+    for fold in (0, 1):
+        local = wall.replace(tzinfo=zone, fold=fold)
+        utc = local.astimezone(timezone.utc)
+        back = utc.astimezone(zone).replace(tzinfo=None)
+        if back == wall:
+            candidates.add(utc)
+    return [utc.isoformat() for utc in sorted(candidates)]
+
+cases = [
+    ("winter", "2025-01-15T10:00", ["2025-01-15T09:00:00+00:00"]),
+    ("spring before", "2025-03-30T01:30", ["2025-03-30T00:30:00+00:00"]),
+    ("spring gap", "2025-03-30T02:30", []),
+    ("spring after", "2025-03-30T03:30", ["2025-03-30T01:30:00+00:00"]),
+    ("autumn overlap", "2025-10-26T02:30",
+        ["2025-10-26T00:30:00+00:00", "2025-10-26T01:30:00+00:00"]),
+    ("autumn after", "2025-10-26T03:30", ["2025-10-26T02:30:00+00:00"]),
+]
+for label, text, expected in cases:
+    actual = possible_instants(datetime.fromisoformat(text))
+    assert actual == expected, (label, actual)
+    verdict = {0: "nonexistent", 1: "unique", 2: "ambiguous"}[len(actual)]
+    print(f"{label}: {verdict} {actual}")
+
+print("Historical fixture only; scheduling, HTTP and storage NOT RUN")</code></pre>
+      </div>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف عدد اللحظات المرشحة وقيمة كل لحظة</summary>
+        <ul class="list-disc ps-5 mt-2 space-y-2 text-sm leading-7">
+          <li><bdi dir="ltr">winter → 09:00 UTC</bdi>، وقبل تبديل الربيع <bdi dir="ltr">01:30 → 00:30 UTC</bdi>، وبعده <bdi dir="ltr">03:30 → 01:30 UTC</bdi>: مرشح واحد لكل حالة.</li>
+          <li><bdi dir="ltr">spring gap → []</bdi>: لا توجد لحظة صحيحة توافق المدخل؛ لا نُنشئ مسودة موعد.</li>
+          <li><bdi dir="ltr">autumn overlap → 00:30 UTC / 01:30 UTC</bdi>: لحظتان في نفس التاريخ، والاختيار معلّق حتى يحدد المستخدم المقصود.</li>
+          <li><bdi dir="ltr">autumn after → 02:30 UTC</bdi>: بعد التبديل، الساعة المحلية 03:30 تقابل لحظة واحدة.</li>
+        </ul>
+      </details>
+      <p class="mt-2 leading-7"><strong>جرّب تغييرًا مقصودًا:</strong> تجاهل شرط <bdi dir="ltr"><code>back == wall</code></bdi>؛ تفشل عينة الوقت غير الموجود. افحص <bdi dir="ltr"><code>fold=0</code></bdi> وحده؛ تفقد أحد مرشحي الخريف. لو خزّنت المرشحين بقائمة بدل مجموعة دون إزالة التكرار، تصبح الساعة العادية وكأنها ملتبسة.</p>
+      <p class="mt-2 leading-7"><strong>سجّل دليلك:</strong> في <bdi dir="ltr"><code>docs/API_CONTRACTS.md</code></bdi> وثّق معنى حقل الموعد، المنطقة المقصودة، معالجة الوقت غير الموجود والساعة المتكررة وكيف تؤكَّد الإزاحة واللحظة قبل أي حفظ. سجّل تاريخ العينة، مصدر/نسخة بيانات المنطقة إن عُرفت، المرشحين الفعليين وأي اختلاف. هذه عينات تاريخية محددة على Python فقط؛ لم نفحص قواعد سنة مستقبلية أو محلل إدخال كاملًا أو HTTP أو تخزينًا أو واجهة اختيار.</p>
+      <a href="#api-calendar-date-proof" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">ارجع لتمييز اليوم التقويمي عن اللحظة</a>
+      <!-- reader-example-return:api-local-wall-time-proof -->
+    </section>
+
+    <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="api-file-byte-contract-proof">
+      <h4 id="api-file-byte-contract-proof" class="text-lg font-black">مختبر: اسم ملف JSON مش دليل على محتواه</h4>
+      <p class="mt-2 leading-7">افترض عقدًا تدريبيًا لمعاينة ملاحظة من ملف صغير (ليس متطلبًا في BorrowHub): اسم ينتهي بـ <code dir="ltr">.json</code> ونوع معلن <code dir="ltr">application/json</code> وحد 64 بايت فقط لتسهيل التجربة. المحتوى UTF-8 وكائن JSON بمفتاح note ونص غير فارغ. الاسم والنوع المعلن شروط أولية يرسلها العميل؛ حتى لو تطابقا تمامًا، لسه لازم نفحص البايتات الفعلية قبل إنشاء المعاينة.</p>
+      <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+        <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3"><strong>نفس الاسم والنوع</strong><p>ملف حقيقي يحوي {"note":"ok"} وآخر يحوي plain text. لا يمكن التفريق بمجرد الامتداد أو Content-Type.</p></div>
+        <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3"><strong>حد الحجم بالبايت</strong><p>الحروف العربية قد تحتاج أكثر من بايت بترميز UTF-8. نفحص حجم المصدر قبل التحليل، لا عدد محارف النص ولا حجمًا صرّح به العميل.</p></div>
+      </div>
+      <p class="mt-3 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>file_contract_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python file_contract_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). كل عينة في الذاكرة بواسطة BytesIO، ولا تُستخدم قيمة الاسم كمسار. قِس عدد البايتات المقروءة، ثم قارنه بالنتيجة بدون أي رفع حقيقي.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">Python · file_contract_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر عقد الملف">نسخ الكود</button></div>
+        <pre class="code-content"><code>from io import BytesIO
+import json
+
+MAX_BYTES = 64  # Tiny limit chosen for this exercise.
+
+def unique_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("duplicate key")
+        result[key] = value
+    return result
+
+def preview_file(name, declared_type, stream):
+    # Metadata is supplied by the client, not proof of content.
+    if not name.endswith(".json") or declared_type != "application/json":
+        return "METADATA", None
+    raw = stream.read(MAX_BYTES + 1)  # BytesIO fixture
+    if len(raw) &gt; MAX_BYTES:
+        return "SIZE", None
+    try:
+        text = raw.decode("utf-8", errors="strict")
+    except UnicodeError:
+        return "ENCODING", None
+    try:
+        record = json.loads(text, object_pairs_hook=unique_object)
+    except ValueError:
+        return "JSON", None
+    if type(record) is not dict or set(record) != {"note"}:
+        return "SHAPE", None
+    note = record["note"]
+    if type(note) is not str or not note.strip():
+        return "SHAPE", None
+    try:
+        note.encode("utf-8", errors="strict")
+    except UnicodeError:
+        return "SHAPE", None
+    return "PREVIEW", {"note": note}
+
+# Same name and declared type, differing actual bytes.
+good = b'{"note":"ok"}'
+note = "م" * 26 + "a"
+edge = json.dumps({"note": note}, ensure_ascii=False,
+                  separators=(",", ":")).encode("utf-8")
+assert len(edge) == MAX_BYTES
+assert len(edge.decode("utf-8")) &lt; MAX_BYTES
+cases = [
+    ("valid", "note.json", "application/json", good, "PREVIEW", {"note":"ok"}),
+    ("wrong suffix", "note.txt", "application/json", good, "METADATA", None),
+    ("wrong type", "note.json", "text/plain", good, "METADATA", None),
+    ("not JSON", "note.json", "application/json", b"plain text", "JSON", None),
+    ("bad UTF8", "note.json", "application/json", bytes([255]), "ENCODING", None),
+    ("wrong shape", "note.json", "application/json", b'{"note":3}', "SHAPE", None),
+    ("duplicate", "note.json", "application/json",
+     b'{"note":"a","note":"b"}', "JSON", None),
+    ("exact limit", "note.json", "application/json", edge, "PREVIEW", {"note":note}),
+    ("over limit", "note.json", "application/json", edge + b" ", "SIZE", None),
+    ("large", "note.json", "application/json", b" " * 1000, "SIZE", None),
+]
+for label, name, declared, data, expected, expected_preview in cases:
+    stream = BytesIO(data)
+    result = preview_file(name, declared, stream)
+    assert result == (expected, expected_preview), label
+    expected_read = 0 if expected == "METADATA" else min(len(data), MAX_BYTES + 1)
+    assert stream.tell() == expected_read
+    print(f"{label}: {len(data)} bytes, read {stream.tell()} -&gt; {result[0]}")</code></pre>
+      </div>
+      <details class="mt-3 -mx-1 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:mx-0 sm:p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف النتائج المتوقعة</summary>
+        <pre dir="ltr" class="overflow-x-auto whitespace-pre-wrap break-words text-left text-sm leading-6" aria-label="مخرجات عقد الملف المتوقعة">valid: 13 bytes, read 13 -&gt; PREVIEW
+wrong suffix: 13 bytes, read 0 -&gt; METADATA
+wrong type: 13 bytes, read 0 -&gt; METADATA
+not JSON: 10 bytes, read 10 -&gt; JSON
+bad UTF8: 1 bytes, read 1 -&gt; ENCODING
+wrong shape: 10 bytes, read 10 -&gt; SHAPE
+duplicate: 23 bytes, read 23 -&gt; JSON
+exact limit: 64 bytes, read 64 -&gt; PREVIEW
+over limit: 65 bytes, read 65 -&gt; SIZE
+large: 1000 bytes, read 65 -&gt; SIZE</pre>
+        <p class="mt-2 leading-7">64 بايت مقبولة و65 مرفوضة، حتى مع مسافة صحيحة بعد JSON. العينة ذات 1000 بايت لم تحتج قراءة كل شيء: قرأنا 65 فقط. التطابق في الاسم والنوع لم يمنع رفض النص غير JSON أو الترميز الخاطئ أو الحقل العددي أو التكرار. الرفض لا ينتج معاينة، والقبول معاينة فقط، مش حفظًا.</p>
+      </details>
+      <p class="mt-3 text-sm leading-7">في عقد مشروعك حدّد أنواع الملفات والحدود والترميز والشكل وسياسة الأخطاء. هذا اختبار منطق محلي لـ BytesIO، وليس مدقق أمن ملفات شاملًا؛ استقبال تدفق حقيقي قد يعيد قراءات جزئية، وتحتاج حدًا قبل التحميل الكامل إلى الذاكرة وفي خادم HTTP والوسيط. لا تعتمد على MIME أو اسم الملف كإثبات، ولا تستخدم الاسم كمسار تخزين. افحص الصلاحيات والتخزين وفحوص المحتوى المناسبة بشكل مستقل في بيئة اختبار معزولة. لم نفحص HTTP أو multipart أو الصلاحيات أو برنامج مكافحة البرمجيات الضارة أو تخزينًا فعليًا. <a href="#api-request-contract-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع عقد JSON الخام وتكرار المفاتيح</a>.</p>
+      <!-- reader-example-return:api-file-byte-contract-proof -->
+    </section>
+
     <section class="callout note" aria-labelledby="api-no-content-example">
       <h4 id="api-no-content-example">مثال: ردّ 204 نجح، بس ما في JSON</h4>
       <p>نفترض مسارًا تدريبيًا لحفظ تفضيل عرض القائمة. العقد يحدد <code dir="ltr">204 No Content</code> إذا تأكد الحفظ دون ردّ ببيانات، أو <code dir="ltr">200</code> مع <code dir="ltr">{ "success": true }</code> في الحالة التي تُرجع تأكيدًا. المثال لا يغيّر مسارات BorrowHub أو عقودها.</p>
@@ -906,6 +2499,168 @@ SELECT id FROM equipment WHERE id &lt; 104 ORDER BY id DESC LIMIT 2;</code></pre
       </div>
       <p><strong>شو توثّق؟</strong> حدّد ترتيبًا ثابتًا يكسر التعادل، وطريقة الصفحة في العقد. إذا اخترت المؤشر، لا تعِد استخدامه مع فلاتر أو ترتيب مختلف. المؤشر لا يجمّد البيانات: الحذف أو تغيّر قيمة الترتيب ممكن يغيّر النتيجة. سجّل في <code dir="ltr">docs/API_CONTRACTS.md</code> ما الذي تضمنه الصفحة التالية، واختبر طلبين وبينهما إضافة سجل.</p>
       <a href="https://www.postgresql.org/docs/current/queries-limit.html" target="_blank" rel="noopener noreferrer">مرجع PostgreSQL للترتيب مع LIMIT وOFFSET</a>
+    </section>
+
+    <section class="callout note" aria-labelledby="api-pagination-tie-local-lab">
+      <h4 id="api-pagination-tie-local-lab" class="text-lg font-black">مختبر الصفحات: لو عنصران إلهم نفس قيمة الترتيب</h4>
+      <p class="mt-2 leading-7">خلّينا نجرّب مشكلة الصفحتين باستعلامات فعلية على صفوف تدريبية داخل SQLite بالذاكرة. بدل الترتيب بالرقم وحده، نستخدم وقتًا تدريبيًا عدديًا <code dir="ltr">created_tick</code> من الأكبر للأصغر، ثم المعرّف عند التعادل. المعرّفان 104 و103 إلهم نفس الوقت 40. حجم الصفحة عنصران؛ لا يوجد API أو حسابات حقيقية في المختبر.</p>
+      <p class="mt-2 leading-7"><strong>توقّع:</strong> الصفحة الأولى ترجع 105 و104. بعدها نضيف 106 بوقت 60 قبلهم. شو بتعمل الإزاحة؟ وإذا استأنفنا بشرط الوقت الأصغر من 40 بدون المعرّف، هل ضاعت 103؟</p>
+      <p class="mt-2 leading-7">انسخ المقطع إلى ملف تدريبي جديد <bdi dir="ltr"><code>pagination_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python pagination_lab.py</code></bdi> (Python 3.11 أو 3.12، بدون <code dir="ltr">-O</code>). البيانات مش من مشروعك، والكود لا يتصل بقاعدة موجودة.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">Python / SQLite · pagination_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر المؤشر المركب للصفحات">نسخ</button></div>
+        <pre class="code-content"><code>import sqlite3
+from contextlib import closing
+
+with closing(sqlite3.connect(":memory:")) as db:
+    db.execute("CREATE TABLE equipment (id INTEGER PRIMARY KEY, created_tick INTEGER NOT NULL)")
+    db.executemany("INSERT INTO equipment VALUES (?, ?)", [
+        (105, 50), (104, 40), (103, 40), (102, 30), (101, 20)
+    ])
+    db.commit()
+
+    order = " ORDER BY created_tick DESC, id DESC LIMIT 2"
+
+    def page(offset=0):
+        return db.execute(
+            "SELECT id, created_tick FROM equipment" + order + " OFFSET ?",
+            (offset,)
+        ).fetchall()
+
+    def after(last):
+        item_id, tick = last
+        return db.execute(
+            "SELECT id, created_tick FROM equipment "
+            "WHERE created_tick &lt; ? OR (created_tick = ? AND id &lt; ?)"
+            + order, (tick, tick, item_id)
+        ).fetchall()
+
+    def ids(rows):
+        return [row[0] for row in rows]
+
+    first = page()
+    last = first[-1]
+    db.execute("INSERT INTO equipment VALUES (?, ?)", (106, 60))
+    db.commit()
+
+    offset_second = page(2)
+    tick_only = db.execute(
+        "SELECT id, created_tick FROM equipment WHERE created_tick &lt; ?"
+        + order, (last[1],)
+    ).fetchall()
+    composite_second = after(last)
+    composite_third = after(composite_second[-1])
+    refreshed = page()
+
+    assert ids(first) == [105, 104]
+    assert ids(offset_second) == [104, 103]
+    assert ids(tick_only) == [102, 101]
+    assert ids(composite_second) == [103, 102]
+    assert ids(composite_third) == [101]
+    assert ids(first + composite_second + composite_third) == [105, 104, 103, 102, 101]
+    assert ids(refreshed) == [106, 105]
+
+    for label, rows in [
+        ("First", first), ("Offset second", offset_second),
+        ("Tick only", tick_only), ("Composite second", composite_second),
+        ("Composite third", composite_third), ("Refreshed", refreshed)
+    ]:
+        print(label, ids(rows))</code></pre>
+      </div>
+      <div class="grid gap-2 sm:grid-cols-3 mt-3 text-sm leading-7">
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong class="block">OFFSET 2</strong><bdi dir="ltr"><code>104, 103</code></bdi> تكررت 104 بعد الإدخال.</div>
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong class="block">الوقت وحده</strong><bdi dir="ltr"><code>102, 101</code></bdi> تخطّى 103 رغم أنها لم تُعرض.</div>
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong class="block">الوقت والمعرّف</strong><bdi dir="ltr"><code>103, 102</code></bdi> ثم <bdi dir="ltr"><code>101</code></bdi>؛ يحافظ على جميع العناصر الخمسة الأصلية في هذه الحالة وحدها.</div>
+      </div>
+      <p class="mt-2 leading-7"><strong>سجّل دليلك:</strong> احتفظ بالمعرّفات المعروضة فعلًا بكل صفحة، مش العدد وحده. النتائج أعلاه متوقعة؛ لو ما شغّلت الكود اكتب «لم يُنفّذ». الـ106 الجديدة قبل المؤشر لا تظهر في الصفحات اللاحقة لهذه الجولة؛ إعادة القراءة من البداية تعرضها. لا تدّعي عرض لقطة ثابتة من كل البيانات: التعديلات والحذف وتغيّر الفلاتر والترتيب قد تغيّر النتائج.</p>
+      <p class="mt-2 leading-7">في عقدك الحقيقي، اكتب حقلي الترتيب واتجاههما، وشروط صلاحية المؤشر لنفس الفلتر، ومتى تعيد القراءة من البداية. المؤشر المركب هون زوج قيم داخل Python، مش تصميم رمز آمن لواجهة HTTP. لم نختبر API أو صلاحيات المستخدم أو فهرسًا أو أداء PostgreSQL أو التزامن الحقيقي.</p>
+      <a href="#api-pagination-insert-example" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">ارجع لمثال الإزاحة بعد إضافة عنصر</a>
+      <!-- reader-example-return:api-pagination-tie-local-lab -->
+    </section>
+
+    <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="api-pagination-mutable-proof">
+      <h4 id="api-pagination-mutable-proof" class="text-lg font-black">مختبر الصفحات: المؤشر المركّب صحيح، لكن ترتيب السجلات تغيّر</h4>
+      <p class="mt-2 leading-7">في المثال السابق أدخلنا سجلًا جديدًا مع ترتيب ثابت للسجلات القديمة. هالمرة قائمة معدات اصطناعية مرتبة تنازليًا حسب أولوية قابلة للتعديل <bdi dir="ltr"><code>priority_score</code></bdi> ثم المعرّف لكسر التعادل. بعد الصفحة الأولى، خفّضنا أولوية سجل كان ظاهرًا (104) فنزل مكانه بعد حدّ المؤشر، ورفعنا أولوية سجل لم يظهر بعد (102) فانتقل قبله. أرقام الأولوية من عقد تدريبي مصطنع، مش سياسة معتمدة في BorrowHub.</p>
+      <p class="mt-2 leading-7"><strong>توقّع:</strong> إذا استأنف العميل من نفس الزوج (قيمة الفرز، معرّف)، هل يضمن عدم تكرار 104 أو ظهور 102؟ وهل استخدام وقت إنشاء ثابت بدل الأولوية يحافظ على نسخة قيم السجلات القديمة؟</p>
+      <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>mutable_cursor_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python mutable_cursor_lab.py</code></bdi> (Python 3.11+ دون <bdi dir="ltr">-O</bdi>). استعلامات SQLite فعلية على أربعة صفوف في الذاكرة، ومعاملات متسلسلة محددة. نقارن طريقتين مختلفتين للفرز بنفس حجم الصفحة، ونغيّر العينة بين القراءات بدون إضافة أو حذف. اختيار عمود ترتيب في الكود مقيد باسمين ثابتين، ليس مدخل SQL من المستخدم.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">Python / SQLite · mutable_cursor_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تغيّر مفتاح المؤشر">نسخ الكود</button></div>
+        <pre class="code-content"><code>import sqlite3
+from contextlib import closing
+
+with closing(sqlite3.connect(":memory:")) as db:
+    db.execute("""CREATE TABLE equipment (
+      id INTEGER PRIMARY KEY, created_tick INTEGER NOT NULL,
+      priority_score INTEGER NOT NULL, label TEXT NOT NULL)""")
+    db.executemany("INSERT INTO equipment VALUES (?, ?, ?, ?)", [
+        (104, 40, 40, "Camera"),
+        (103, 30, 30, "Tripod"),
+        (102, 30, 30, "Mic"),
+        (101, 10, 10, "Sensor"),
+    ])
+    db.commit()
+
+    def page(column, cursor=None):
+        # Only these two fixed identifiers, never input from a user.
+        if column not in ("created_tick", "priority_score"):
+            raise ValueError("unsupported ordering")
+        sql = "SELECT id, " + column + ", label FROM equipment"
+        parameters = ()
+        if cursor is not None:
+            item_id, tick, _ = cursor
+            sql += f" WHERE {column} &lt; ? OR ({column} = ? AND id &lt; ?)"
+            parameters = (tick, tick, item_id)
+        sql += f" ORDER BY {column} DESC, id DESC LIMIT 2"
+        return db.execute(sql, parameters).fetchall()
+
+    def ids(rows):
+        return [row[0] for row in rows]
+
+    live_first = page("priority_score")
+    stable_first = page("created_tick")
+    assert ids(live_first) == [104, 103]
+    assert stable_first == live_first
+
+    # Controlled changes between reads, not a concurrent load test.
+    db.execute("UPDATE equipment SET priority_score=?, label=? WHERE id=?",
+               (15, "Camera reviewed", 104))
+    db.execute("UPDATE equipment SET priority_score=?, label=? WHERE id=?",
+               (50, "Mic reviewed", 102))
+    db.commit()
+
+    live_second = page("priority_score", live_first[-1])
+    assert ids(live_second) == [104, 101], "mutable order"
+    assert page("priority_score", live_second[-1]) == []
+    seen = ids(live_first + live_second)
+    assert len(seen) == 4 and len(set(seen)) == 3
+    assert set([104, 103, 102, 101]) - set(seen) == {102}
+    print("Mutable pages:", ids(live_first), ids(live_second))
+    print("4 positions, 3 distinct IDs; duplicate 104, missing 102")
+
+    stable_second = page("created_tick", stable_first[-1])
+    assert ids(stable_second) == [102, 101], "stable order"
+    assert page("created_tick", stable_second[-1]) == []
+    assert ids(stable_first + stable_second) == [104, 103, 102, 101]
+    assert stable_second[0] == (102, 30, "Mic reviewed"), "new value"
+    print("Stable pages:", ids(stable_first), ids(stable_second))
+    print("All 4 original IDs; 102 label is new, not a snapshot")
+    assert live_first[0][2] == "Camera"
+    assert live_second[0][2] == "Camera reviewed"
+
+    fresh = page("priority_score")
+    assert ids(fresh) == [102, 103]
+    print("Refresh mutable first:", ids(fresh))
+    print("Sequential SQLite only; concurrent/API tests NOT RUN")</code></pre>
+      </div>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف النتائج حسب مفتاح ترتيب كل جولة</summary>
+        <ul class="mt-2 list-disc ps-5 space-y-2 text-sm leading-7">
+          <li><strong>الصفحة الأولى:</strong> <bdi dir="ltr">104, 103</bdi> في الطريقتين، والمؤشر عند (30، 103)، قيمة الفرز ثم المعرّف.</li>
+          <li><strong>الأولوية المتغيرة:</strong> بعد التغيير الصفحة الثانية ترجع <bdi dir="ltr">104, 101</bdi> ثم تنتهي الجولة. أربع خانات معروضة لكن ثلاثة معرّفات مختلفة فقط؛ كررنا 104 وفقدنا 102 من هذه الجولة. بدء قراءة جديدة يعرض <bdi dir="ltr">102, 103</bdi> أولًا.</li>
+          <li><strong>وقت الإنشاء الثابت:</strong> الصفحة الثانية ترجع <bdi dir="ltr">102, 101</bdi> دون تكرار في هذه العينة. لكن اسم 102 أصبح <bdi dir="ltr">Mic reviewed</bdi>؛ ما رجعت قيمة الاسم القديمة. هذا ليس إثباتًا للقطة بيانات ثابتة.</li>
+        </ul>
+      </details>
+      <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/API_CONTRACTS.md</code></bdi> وثّق هل القائمة حية أو تتطلب لقطة ثابتة، حقول الفرز وما إذا كانت تتغير، وسلوك استئناف الجولة أو إعادة القراءة من البداية. قد يختلف الاختيار حسب معنى القائمة للمستخدم، والمفتاح الثابت لا يحقق تلقائيًا ترتيب الأولوية أو ضمانًا عند الحذف أو الإضافة أو تغير الصلاحيات والفلاتر. إذا احتجت لقطة ثابتة عبر الطلبات صمّم عقدًا وآلية اتساق وافحصها، لا تفترض أن المؤشر يوفّرها. هذا اختبار محلي متسلسل دون API أو صلاحيات أو PostgreSQL أو أداء أو تزامن حقيقي؛ المثال قابل للنسخ وليس ملف تنزيل مستقلًا. <a href="#api-pagination-tie-local-lab" class="inline-flex min-h-[44px] items-center font-bold underline">ارجع لمختبر تعادل الوقت والإضافة</a>.</p>
+      <!-- reader-example-return:api-pagination-mutable-proof -->
     </section>
 
     <!-- Deep API Contracts, camelCase & Prompt 3 Section -->
@@ -1099,15 +2854,15 @@ ${BACKEND_API_CONTRACT_STEPS}</code></pre>
       </div>
       <div class="p-3 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card)]">
         <span class="font-mono text-amber-600 font-bold" dir="ltr">404 Not Found</span>
-        <p class="text-xs text-[var(--text-muted)] mt-1">المورد المطلوب (المعدة أو الطلب برقم المعرف المحدد) غير موجود في النظام.</p>
+        <p class="text-xs text-[var(--text-muted)] mt-1">لم يُعثر على تمثيل المورد، أو أن سياسة الصلاحيات لا تكشف وجوده. لا تستنتج من 404 وحده أن السجل غير موجود في قاعدة البيانات.</p>
       </div>
       <div class="p-3 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card)]">
         <span class="font-mono text-purple-600 font-bold" dir="ltr">409 Conflict</span>
         <p class="text-xs text-[var(--text-muted)] mt-1">تعارض مع قواعد العمل وحالة المورد (مثل نفاذ كمية المعدة، أو تجاوز سقف الاستعارات النشطة).</p>
       </div>
       <div class="p-3 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card)]">
-        <span class="font-mono text-blue-600 font-bold" dir="ltr">422 Unprocessable</span>
-        <p class="text-xs text-[var(--text-muted)] mt-1">فشل التحقق من صحة بنية البيانات المدخلة (مثل تاريخ بداية لاحق لتاريخ النهاية).</p>
+        <span class="font-mono text-blue-600 font-bold" dir="ltr">422 Unprocessable Content</span>
+        <p class="text-xs text-[var(--text-muted)] mt-1">نوع المحتوى مفهوم وصيغته قابلة للقراءة، لكن تعليماته لا تحقق العقد (مثل تاريخ بداية لاحق لتاريخ النهاية). الخطأ النحوي للجسم قد يكون 400 وفق العقد.</p>
       </div>
     </div>
   </div>
@@ -1132,7 +2887,7 @@ export const t13Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt', 'diagram'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 2,
+    codeSnippetCount: 10,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic38PythonHtml),
     htmlContent: topic38PythonHtml,
@@ -1148,7 +2903,7 @@ export const t13Entries: TopicItem[] = [
       '2. أنشئ بيئة افتراضية معزولة خاصة بمشروع الخادم (عبر python -m venv .venv أو أداة uv) وفعلها قبل تثبيت أي مكتبة.',
       '3. أنشئ ملف .env لتخزين الأسرار الحساسة (مثل SECRET_KEY وDEBUG وبيانات الخادم) وأضف .env فوراً إلى .gitignore.',
       '4. أنشئ ملف النموذج التوضيحي .env.example محتوياً على أسماء المفاتيح فقط دون قيم حقيقية لتوثيق الإعدادات للفريق.',
-      '5. ثبت مكتبة قراءة متغيرات البيئة (مثل python-dotenv وإعدادات Pydantic) واختبر تحميل المتغيرات بنجاح.',
+      '5. ثبت مكتبة قراءة متغيرات البيئة (مثل python-dotenv وإعدادات Pydantic) واختبر مصدر القيم ورفض وضع التشغيل أو DEBUG غير الصالحين دون كشف أسرار.',
       '6. وثق هيكل مجلد الخادم ومكتباته في ملف docs/BACKEND_SETUP.md مع الالتزام بالحدود التعليمية: هذا التأسيس لمشروعك، ولا ينشئ أي كود backend للموقع التعليمي.'
     ],
     promptRefs: [
@@ -1184,7 +2939,7 @@ export const t13Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt', 'diagram'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 4,
+    codeSnippetCount: 9,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic39PostgreSqlHtml),
     htmlContent: topic39PostgreSqlHtml,
@@ -1198,7 +2953,7 @@ export const t13Entries: TopicItem[] = [
     steps: [
       '1. أنشئ قاعدة بيانات فارغة ومستخدماً مخصصاً بصلاحيات محدودة على مستوى بيئة التطوير المحلية أو السحابية.',
       '2. كوّن سلسلة الاتصال بصيغة URI، واضبط TLS للاتصال البعيد حسب مواصفات مشغّل الاتصال والمزوّد، لا حسب اسم بيئة التطبيق.',
-      '3. احفظ مكونات الاتصال في ملف .env كمتغيرات مفردة (DB_NAME, DB_USER, DB_PASSWORD, DB_HOST, DB_PORT) أو في DATABASE_URL.',
+      '3. احفظ مكونات الاتصال في ملف .env كمتغيرات مفردة (DB_NAME, DB_USER, DB_PASSWORD, DB_HOST, DB_PORT) أو في DATABASE_URL صريح؛ لا تخلط المصدرين أو تطبع URI، واستخدم الترميز المناسب للقيم الخام.',
       '4. افصل فصلاً تاماً بين التخطيط الورقي للمخطط (المنجز في ERD) وبين تطبيقه؛ لا تنفّذ أوامر DDL اليدوية (CREATE TABLE) في بيئة الإنتاج.',
       '5. تعرّف على آلية الترحيل (Migrations) المعتمدة في "بديل الإطار الذي تختاره": ملفات ترحيل تسلسلية قابلة للتراجع والتطبيق الآلي.',
       '6. وثق مواصفة الاتصال وسياسة إدارة المخطط في docs/DATABASE_CONNECTION_SPEC.md ومطابقتها لجداول BorrowHub الخمسة.'
@@ -1236,7 +2991,7 @@ export const t13Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt', 'diagram'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 2,
+    codeSnippetCount: 10,
     checklistCount: 7,
     readingTimeMinutes: calculateReadingTime(topic40ApiArchitectureHtml),
     htmlContent: topic40ApiArchitectureHtml,

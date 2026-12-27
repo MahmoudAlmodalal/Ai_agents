@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { DiagramLabItem, resolveDiagramTopicLink } from '@/src/data/diagram-lab.ts';
+import type { DiagramLabItem, DiagramTopicLink } from '@/src/data/diagram-lab.ts';
 import { DiagramRenderer } from './DiagramRenderer.tsx';
 import {
   HelpCircle,
@@ -17,10 +17,11 @@ import {
 
 interface DiagramCardProps {
   item: DiagramLabItem;
+  indexHref: string;
+  topicInfo: DiagramTopicLink;
 }
 
-export const DiagramCard: React.FC<DiagramCardProps> = ({ item }) => {
-  const topicInfo = resolveDiagramTopicLink(item);
+export const DiagramCard: React.FC<DiagramCardProps> = ({ item, indexHref, topicInfo }) => {
 
   // Badge styles based on diagram family
   const familyBadgeStyle =
@@ -71,11 +72,12 @@ export const DiagramCard: React.FC<DiagramCardProps> = ({ item }) => {
           {topicInfo.isAvailable ? (
             <Link
               href={topicInfo.url}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 text-xs font-bold hover:bg-emerald-100 transition-colors cursor-pointer"
+              aria-labelledby={`diagram-topic-label-${item.id} diagram-title-${item.id}`}
+              className="inline-flex min-h-[44px] items-center gap-1.5 px-3 py-1.5 rounded-xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 text-xs font-bold hover:bg-emerald-100 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
             >
-              <BookOpen className="w-3.5 h-3.5" />
-              <span>موضوع {topicInfo.sequencePosition} في المسار</span>
-              <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />
+              <BookOpen className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span id={`diagram-topic-label-${item.id}`}>موضوع {topicInfo.sequencePosition} في المسار</span>
+              <ArrowRight className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
             </Link>
           ) : (
             <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 text-xs font-bold">
@@ -92,9 +94,9 @@ export const DiagramCard: React.FC<DiagramCardProps> = ({ item }) => {
           <HelpCircle className="w-5 h-5" />
         </div>
         <div className="space-y-1">
-          <span className="text-xs font-black text-emerald-800 dark:text-emerald-300">
+          <h4 id={`diagram-question-${item.id}`} tabIndex={-1} className="scroll-mt-28 rounded-sm text-xs font-black text-emerald-800 dark:text-emerald-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
             السؤال المحوري الذي يجيب عنه المخطط:
-          </span>
+          </h4>
           <p className="text-base sm:text-lg font-black text-emerald-950 dark:text-emerald-100">
             «{item.coreQuestion}»
           </p>
@@ -150,10 +152,10 @@ export const DiagramCard: React.FC<DiagramCardProps> = ({ item }) => {
 
       {/* 5. Live Interactive Renderer & Code Component */}
       <div className="space-y-2">
-        <div className="flex items-center justify-between text-xs font-bold text-[var(--text-muted)]">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[var(--text-muted)]">
           <span>معاينة وتجربة المخطط ومصدره:</span>
           <span className="font-mono text-xs text-[var(--text-faint)]">
-            {item.supportsMermaidRender ? 'Mermaid Live Rendered' : `${item.family} Dedicated Editor`}
+            {item.alternativeSource ? 'مصدر بصيغتين' : item.supportsMermaidRender ? 'معاينة محلية عند توفّر المحرّك' : 'مصدر ومحرّر خارجي'}
           </span>
         </div>
         <DiagramRenderer item={item} />
@@ -161,28 +163,34 @@ export const DiagramCard: React.FC<DiagramCardProps> = ({ item }) => {
 
       {/* 6. Footer Navigation CTA */}
       <div className="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-color)] text-xs">
-        <div className="flex items-center gap-2 text-[var(--text-muted)]">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[var(--text-muted)]">
           <span>{item.alternativeSource ? 'محرر الصيغة الأساسية:' : 'المحرر المعتمد:'}</span>
           <a
             href={item.editor.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="font-bold text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-1"
+            className="inline-flex min-h-[44px] max-w-full items-center gap-1 rounded-lg px-2 font-bold text-blue-600 underline-offset-4 hover:underline dark:text-blue-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
           >
-            <span>{item.editor.name}</span>
-            <ExternalLink className="w-3 h-3" />
+            <span className="min-w-0 [overflow-wrap:anywhere]">{item.editor.name}<span className="sr-only">، يفتح في تبويب جديد</span></span>
+            <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
           </a>
         </div>
 
         {topicInfo.isAvailable && (
           <Link
             href={topicInfo.url}
-            className="font-bold text-[var(--brand-primary)] hover:text-emerald-600 transition-colors inline-flex items-center gap-1"
+            className="inline-flex min-h-[44px] max-w-full items-center gap-1 rounded-lg px-2 text-start font-bold text-[var(--brand-primary)] underline-offset-4 transition-colors hover:text-emerald-600 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
           >
-            <span>انتقل للموضوع التفصيلي: {topicInfo.title}</span>
-            <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />
+            <span className="min-w-0 [overflow-wrap:anywhere]">انتقل للموضوع التفصيلي: {topicInfo.title}</span>
+            <ArrowRight className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
           </Link>
         )}
+        <a href={`#diagram-question-${item.id}`} className="inline-flex min-h-[44px] items-center rounded-lg px-2 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+          ارجع لسؤال هذا المخطط
+        </a>
+        <a href={indexHref} className="inline-flex min-h-[44px] items-center rounded-lg px-2 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+          ارجع لنفس البطاقة في الفهرس
+        </a>
       </div>
     </article>
   );

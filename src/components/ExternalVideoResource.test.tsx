@@ -96,9 +96,10 @@ test('complete approval enables an accessible external link and keeps the online
   assert.match(markup, /href="https:\/\/www\.youtube\.com\/watch\?v=QRZ_l7cVzzU"/);
   assert.match(markup, /target="_blank"/);
   assert.match(markup, /rel="noreferrer noopener"/);
-  assert.match(markup, /min-h-11/);
+  assert.match(markup, /min-h-\[44px\]/);
   assert.match(markup, /focus-visible:outline/);
-  assert.match(markup, /aria-label="فتح الفيديو المعتمد/);
+  assert.match(markup, /aria-labelledby="([^"]+)-open \1-title" aria-describedby="\1-availability"/);
+  assert.match(markup, /فتح الفيديو في تبويب جديد/);
   assert.match(markup, /المصدر خارجي ويتطلب اتصالاً بالإنترنت\. لا يعمل هذا الفيديو دون اتصال/);
   assert.doesNotMatch(markup, /data-offline-content-version/);
 });
@@ -154,7 +155,8 @@ test('unavailable and missing resources have clear states and no outbound action
   const unavailableMarkup = html(unavailable);
   assert.match(unavailableMarkup, /غير متاح/);
   assert.match(unavailableMarkup, /تم تسجيل هذا المورد على أنه غير متاح/);
-  assert.match(unavailableMarkup, /الدرس النصي والتمارين مكتملة ومتاحة دون الحاجة إلى هذا المورد/);
+  assert.match(unavailableMarkup, /الفيديو مش شرط لقراءة الشرح المكتوب أو تجربة التمارين المتاحة/);
+  assert.doesNotMatch(unavailableMarkup, /مكتملة/);
   assert.doesNotMatch(unavailableMarkup, /<a\b/);
 
   assert.equal(getExternalVideoDisplayState(undefined), 'missing');

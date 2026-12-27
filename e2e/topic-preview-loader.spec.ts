@@ -72,7 +72,10 @@ test('failed preview keeps search available and can recover without a fabricated
   await expect(page.locator('#main-content')).not.toHaveAttribute('inert', '');
   expect(await page.evaluate(key => localStorage.getItem(key), recentKey)).toBeNull();
   const options = page.getByRole('group', { name: 'خيارات المعاينة' });
-  await expect(options.getByRole('link', { name: 'افتح الدرس الكامل' })).toHaveAttribute('href', '/learn/project-idea-mvp');
+  const fullLesson = options.getByRole('link', { name: 'افتح الدرس الكامل' });
+  await expect(fullLesson).toHaveAttribute('href', '/learn/project-idea-mvp');
+  await expect(fullLesson).toBeFocused();
+  await expect(fullLesson).toHaveAccessibleDescription(/ما تسجّلت زيارة/);
   blocked = false;
   await options.getByRole('button', { name: 'جرّب المعاينة مرة ثانية' }).press('Enter');
   const dialog = page.getByRole('dialog', { name: 'اختيار فكرة المشروع وتحديد MVP' });
@@ -80,4 +83,67 @@ test('failed preview keeps search available and can recover without a fabricated
   await page.keyboard.press('Escape');
   await expect(opener).toBeFocused();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+});
+
+test('an error after a delayed preview load does not interrupt search or hijack Escape', async ({ page }) => {
+  let fail!: () => void;
+  const gate = new Promise<void>(resolve => { fail = resolve; });
+  await trackPreviewChunk(page, async () => {
+    await gate;
+    return 'abort';
+  });
+  await page.setViewportSize({ width: 920, height: 800 });
+  try {
+    await page.goto('/');
+    const opener = heroPreview(page);
+    await opener.press('Enter');
+    await expect(page.getByRole('status').filter({ hasText: 'جارٍ فتح المعاينة' })).toBeVisible();
+    const search = page.getByRole('searchbox', { name: 'ابحث في المواضيع', exact: true });
+    await search.focus();
+    await expect(search).toBeFocused();
+    fail();
+    const status = page.getByRole('status').filter({ hasText: 'ما تسجّلت زيارة' });
+    await expect(status).toBeVisible();
+    await expect(search).toBeFocused();
+    await search.press('Escape');
+    await expect(search).toBeFocused();
+    await expect(status).toBeVisible();
+    const options = page.getByRole('group', { name: 'خيارات المعاينة' });
+    await options.getByRole('link', { name: 'افتح الدرس الكامل' }).focus();
+    await page.keyboard.press('Escape');
+    await expect(opener).toBeFocused();
+    await expect(options).toHaveCount(0);
+    expect(await page.evaluate(key => localStorage.getItem(key), recentKey)).toBeNull();
+  } finally {
+    fail();
+    // Finish the instrumented chunk requests before Playwright disposes their responses.
+    await page.unrouteAll({ behavior: 'wait' });
+  }
+});
+
+
+test('home payload omits other lesson goals but the exact preview and checklist retain them', async ({ page, request }) => {
+  const response = await request.get('/');
+  expect(response.ok()).toBeTruthy();
+  const html = await response.text();
+  const checklistItem = 'توضح البطاقة حالة المشروع ولا تساوي النموذج الأولي بالنشر الكامل.';
+  const portfolioGoal = 'إعداد docs/PORTFOLIO_ENTRY.md أو بطاقة شخصية تشرح المشروع ومساهمة الطالب وقراراته ونتائجه وحدوده مع دليل لكل رابط أو ادعاء قابل للقياس.';
+  expect(html).not.toContain(portfolioGoal);
+  expect(html).not.toContain('TOKEN_UNDECIDED'); // Body-only marker beyond the preserved speech excerpt.
+  // Progress counts still need the exact checklist item identities.
+  expect(html).toContain(checklistItem);
+  await page.goto('/');
+  await expect(page.locator('.home-lesson-goal')).toContainText('كتابة docs/PROJECT_CONTEXT.md لمشروعك');
+  const search = page.locator('.site-header-sub').getByRole('searchbox', { name: 'ابحث في المواضيع' });
+  await expect(search).toHaveAttribute('aria-keyshortcuts', 'Alt+/');
+  await search.fill('#58');
+  const card = page.locator('article.topic-card').filter({ has: page.locator('h3 a[href="/learn/project-portfolio-entry"]') });
+  await expect(card).toHaveCount(1);
+  const preview = card.getByRole('button', { name: 'معاينة سريعة', exact: false });
+  await preview.press('Enter');
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText(portfolioGoal, { exact: true })).toBeVisible();
+  await expect(dialog.getByRole('group', { name: 'قائمة تحقق التطبيق' })).toContainText(checklistItem);
+  await dialog.getByRole('button', { name: 'إغلاق', exact: true }).press('Enter');
+  await expect(preview).toBeFocused();
 });

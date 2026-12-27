@@ -47,13 +47,17 @@ export const NAV_ITEMS: NavItem[] = [
   { title: 'خارطة تنفيذ المشروع', href: '/start#project-path', icon: Workflow, badge: 'مسار متسلسل', isPrimary: true },
   { title: 'Cheatsheet البرومبتات', href: '/cheatsheet', icon: Sparkles, badge: 'نسخ مباشر', isPrimary: false },
   { title: 'مكتبة البرومبتات', href: '/prompts', icon: Sparkles, badge: 'بحث ونسخ', isPrimary: true },
-  { title: 'مختبر المخططات', href: '/diagrams', icon: Workflow, badge: '8 مخططات', isPrimary: false },
+  { title: 'دليل اختيار المخططات', href: '/diagrams', icon: BookOpen, badge: 'اختيار', isPrimary: false, description: 'حدّد المخطط المناسب لسؤالك ومدخلاته' },
+  { title: 'مختبر المخططات التفاعلي', href: '/learn/diagram-lab', icon: Workflow, badge: 'تجربة', isPrimary: false, description: 'عاين المخططات وقارن بينها وجرّب مصادرها' },
   { title: 'ورشة BorrowHub', href: '/borrowhub', icon: FolderGit2, badge: 'حالة عملية', isPrimary: false },
   { title: 'المحتوى المحفوظ', href: '/saved', icon: Download, badge: 'أوفلاين', isPrimary: false },
   { title: 'الأدوات والتثبيت', href: '/tools', icon: Wrench, badge: '13 وكيلا', isPrimary: false },
   { title: 'مؤشر الموديلات', href: '/models', icon: Sparkles, badge: 'حسب المهمة', isPrimary: false, description: 'قارن على نفس الطلب قبل اختيار الموديل' },
   { title: 'لوحة التقدم', href: '/dashboard', icon: Gauge, badge: 'محلي', isPrimary: false, description: 'راجع نشاطك المحفوظ على هذا الجهاز' },
   { title: 'الملفات والقوالب', href: '/templates', icon: Files, badge: 'مراجع ومسودات', isPrimary: false, description: 'أوصاف للقوالب ومسودات Markdown قابلة للنسخ' },
+  { title: 'فهرس أمثلة وأقسام الشرح', href: '/learn/examples', icon: BookOpen, isPrimary: false },
+  { title: 'فهرس أسماء ملفات التدريب', href: '/learn/training-files', icon: Files, isPrimary: false },
+  { title: 'فهرس أوراق دليل التقييم', href: '/learn/rubric-worksheets', icon: Gauge, isPrimary: false },
   { title: 'قاموس المصطلحات', href: '/glossary', icon: BookOpen, badge: '35 مصطلح', isPrimary: true, description: 'دليل المصطلحات الإنجليزية والعربية' },
   { title: 'الأسئلة الشائعة', href: '/faq', icon: HelpCircle, isPrimary: false, description: 'إجابات هندسية على استفسارات الطلاب' },
   { title: 'عن Ai_agents', href: '/about', icon: Info, isPrimary: false, description: 'مسار هندسة البرمجيات ووكلاء الذكاء الاصطناعي' },
@@ -61,6 +65,8 @@ export const NAV_ITEMS: NavItem[] = [
 
 export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCount }) => {
   const pathname = usePathname();
+  // Speculative route scripts are not dependencies of the open lesson.
+  const prefetchNavigation = !pathname?.startsWith('/learn/') ? undefined : false;
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isMoreDropdownOpen, setIsMoreDropdownOpen] = useState(false);
   const [isDark, setIsDark] = useState(false);
@@ -88,17 +94,15 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
   const primaryItems = navItems.filter((item) => item.isPrimary);
   const secondaryItems = navItems.filter((item) => !item.isPrimary);
 
-  // Check active route
-  const isRouteActive = useCallback(
-    (href: string) => {
-      if (href === '/') {
-        return pathname === '/';
-      }
-      return pathname === href || pathname.startsWith(`${href}/`);
-    },
-    [pathname]
-  );
-
+  // Pick the most specific navigation branch. Fragment links are shortcuts
+  // inside an existing page, not another current page in the menu.
+  const currentHref = navItems.reduce<string | undefined>((best, { href }) => {
+    const matches = !href.includes('#') && (pathname === href ||
+      (href !== '/' && pathname?.startsWith(`${href}/`)));
+    return matches && (!best || best.length < href.length) ? href : best;
+  }, undefined);
+  const isRouteActive = (href: string) => href === currentHref;
+  const currentKind = pathname === currentHref ? 'page' : 'location';
   const isMoreActive = secondaryItems.some((item) => isRouteActive(item.href));
 
   // Initialize theme from localStorage or system preference
@@ -155,8 +159,24 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
       }
       setIsMoreDropdownOpen(false);
     };
+    const desktop = window.matchMedia('(min-width: 1024px)');
+    function closeOnPhone() {
+      if (desktop.matches || !isMoreDropdownOpen) return;
+      const active = document.activeElement;
+      setIsMoreDropdownOpen(false);
+      // The desktop disclosure is now hidden. Keep the navigation reachable
+      // by keyboard without auto-opening the phone drawer or stealing focus
+      // when the learner moved somewhere else.
+      if (dropdownRef.current?.contains(active) || active === document.body || active === document.documentElement) {
+        drawerButtonRef.current?.focus({ preventScroll: true });
+      }
+    }
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    desktop.addEventListener('change', closeOnPhone);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      desktop.removeEventListener('change', closeOnPhone);
+    };
   }, [isMoreDropdownOpen]);
 
   useEffect(() => {
@@ -209,7 +229,13 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
         first.focus();
       }
     };
-    const closeOnDesktop = () => { if (desktop.matches) setIsDrawerOpen(false); };
+    let restoreOnDesktop = false;
+    const closeOnDesktop = () => {
+      if (!desktop.matches) return;
+      const active = document.activeElement;
+      restoreOnDesktop = drawer.contains(active) || active === document.body || active === document.documentElement;
+      setIsDrawerOpen(false);
+    };
     window.addEventListener('keydown', handleKeyDown);
     desktop.addEventListener('change', closeOnDesktop);
     return () => {
@@ -219,6 +245,14 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
       document.body.style.overflow = originalOverflow;
       for (const { element, wasInert } of background) element.inert = wasInert;
       if (restoreDrawerFocus.current && !desktop.matches) drawerButtonRef.current?.focus({ preventScroll: true });
+      if (restoreOnDesktop && desktop.matches) {
+        const active = document.activeElement;
+        // The mobile opener is hidden at this breakpoint, so use the
+        // desktop navigation's equivalent entry without opening its menu.
+        if (drawer.contains(active) || active === document.body || active === document.documentElement) {
+          dropdownButtonRef.current?.focus({ preventScroll: true });
+        }
+      }
       restoreDrawerFocus.current = false;
     };
   }, [dismissDrawer, isDrawerOpen]);
@@ -249,7 +283,7 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
             
             {/* 1. Brand Logo & Identity (Right side in RTL) */}
             <div className="flex items-center gap-3 shrink-0">
-              <Link
+              <Link prefetch={prefetchNavigation}
                 href="/"
                 className="group flex min-h-[44px] items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] rounded-lg p-1 transition-transform active:scale-95"
                 aria-label="Ai_agents — الصفحة الرئيسية"
@@ -275,10 +309,10 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
               {primaryItems.map((item) => {
                 const active = isRouteActive(item.href);
                 return (
-                  <Link
+                  <Link prefetch={prefetchNavigation}
                     key={item.href}
                     href={item.href}
-                    aria-current={active ? 'page' : undefined}
+                    aria-current={active ? currentKind : undefined}
                     className={`relative min-h-[44px] px-2.5 xl:px-3 py-1.5 rounded-lg text-xs xl:text-sm font-bold transition-all flex items-center gap-1.5 select-none whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${
                       active
                         ? 'bg-[var(--primary-light)] text-[var(--primary)]'
@@ -333,10 +367,10 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
                   {secondaryItems.map((item) => {
                     const active = isRouteActive(item.href);
                     return (
-                      <Link
+                      <Link prefetch={prefetchNavigation}
                         key={item.href}
                         href={item.href}
-                        aria-current={active ? 'page' : undefined}
+                        aria-current={active ? currentKind : undefined}
                         className={`flex min-h-[44px] items-start gap-3 p-2.5 rounded-xl transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${
                           active
                             ? 'bg-[var(--primary-light)] text-[var(--primary)]'
@@ -377,7 +411,7 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
             {/* 3. Action Utility Controls (Left side in RTL) — isolated above nav layer */}
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 relative z-10 bg-[var(--bg-surface)]">
               {/* Quick CTA Button (Desktop only) */}
-              <Link
+              <Link prefetch={prefetchNavigation}
                 href="/start"
                 className="hidden sm:inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-extrabold text-[var(--action-text)] bg-[var(--action-bg)] hover:bg-[var(--action-bg-hover)] shadow-xs transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
               >
@@ -423,11 +457,22 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
       <noscript>
         <details className="no-print mx-auto w-full max-w-7xl border-b border-[var(--border-color)] bg-[var(--bg-surface)] px-4 py-1">
           <summary className="inline-flex min-h-[44px] cursor-pointer items-center text-sm font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">تصفّح الأقسام بدون JavaScript</summary>
-          <nav aria-label="أقسام الموقع دون JavaScript" className="mb-2 flex flex-wrap gap-x-4 gap-y-1">
-            {['/start', '/learn', '/learn/production', '/prompts', '/tools', '/templates', '/glossary', '/faq'].map(href => {
-              const item = navItems.find(entry => entry.href === href);
-              return item ? <Link key={href} href={href} className="inline-flex min-h-[44px] items-center text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">{item.title}</Link> : null;
-            })}
+          <nav aria-label="أقسام الموقع دون JavaScript" className="my-2 grid gap-3 sm:grid-cols-2">
+            {[
+              { label: 'مسار الدورة', items: primaryItems },
+              { label: 'الورش والمراجع', items: secondaryItems },
+            ].map(group => <div key={group.label} className="min-w-0">
+              <p className="text-sm font-bold text-[var(--text-main)]">{group.label}</p>
+              <ul aria-label={group.label} className="mt-1 flex min-w-0 flex-wrap gap-x-3 gap-y-1">
+                {group.items.map(item => {
+                  const active = isRouteActive(item.href);
+                  return <li key={item.href} className="min-w-0">
+                    <a href={item.href} aria-current={active ? currentKind : undefined}
+                      className={`inline-flex min-h-[44px] items-center text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] ${active ? 'rounded-md bg-[var(--primary-light)] px-1' : ''}`}>{item.title}</a>
+                  </li>;
+                })}
+              </ul>
+            </div>)}
           </nav>
         </details>
       </noscript>
@@ -494,11 +539,11 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
                 {navItems.slice(0, 3).map((item) => {
                   const active = isRouteActive(item.href);
                   return (
-                    <Link
+                    <Link prefetch={prefetchNavigation}
                       key={item.href}
                       href={item.href}
                       onClick={() => followDrawerLink(item.href)}
-                      aria-current={active ? 'page' : undefined}
+                      aria-current={active ? currentKind : undefined}
                       className={`flex min-h-[44px] items-center justify-between p-2.5 rounded-xl text-xs font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${
                         active
                           ? 'bg-[var(--action-bg)] text-[var(--action-text)] shadow-xs'
@@ -533,11 +578,11 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
                 {navItems.slice(3, 7).map((item) => {
                   const active = isRouteActive(item.href);
                   return (
-                    <Link
+                    <Link prefetch={prefetchNavigation}
                       key={item.href}
                       href={item.href}
                       onClick={() => followDrawerLink(item.href)}
-                      aria-current={active ? 'page' : undefined}
+                      aria-current={active ? currentKind : undefined}
                       className={`flex min-h-[44px] items-center justify-between p-2.5 rounded-xl text-xs font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${
                         active
                           ? 'bg-[var(--action-bg)] text-[var(--action-text)] shadow-xs'
@@ -572,11 +617,11 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
                 {navItems.slice(7).map((item) => {
                   const active = isRouteActive(item.href);
                   return (
-                    <Link
+                    <Link prefetch={prefetchNavigation}
                       key={item.href}
                       href={item.href}
                       onClick={() => followDrawerLink(item.href)}
-                      aria-current={active ? 'page' : undefined}
+                      aria-current={active ? currentKind : undefined}
                       className={`flex min-h-[44px] items-center justify-between p-2.5 rounded-xl text-xs font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${
                         active
                           ? 'bg-[var(--action-bg)] text-[var(--action-text)] shadow-xs'
@@ -610,7 +655,7 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
               <div className="text-[10px] text-[var(--text-muted)] mt-0.5">Ai_agents © 2026</div>
             </div>
 
-            <Link
+            <Link prefetch={prefetchNavigation}
               href="/start"
               onClick={() => followDrawerLink('/start')}
               className="w-full min-h-[44px] py-2.5 rounded-xl text-xs font-extrabold text-[var(--action-text)] bg-[var(--action-bg)] hover:bg-[var(--action-bg-hover)] flex items-center justify-center gap-2 shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"

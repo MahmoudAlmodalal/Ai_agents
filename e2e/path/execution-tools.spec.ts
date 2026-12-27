@@ -58,7 +58,7 @@ test.describe('Sequential Project Path - Ticket 09: Frontend Execution Tools (AI
 
     // Practical steps and checklist
     await expect(page.locator('text=خطوات التطبيق على مشروعك')).toBeVisible();
-    await expect(page.locator('text=قائمة تحقق التطبيق')).toBeVisible();
+    await expect(page.getByText('قائمة تحقق التطبيق', { exact: true })).toBeVisible();
 
     // Learning activities: sections, objectives, practical steps, worked examples, video candidate
     const activities = page.locator('.learning-activities');
@@ -77,11 +77,11 @@ test.describe('Sequential Project Path - Ticket 09: Frontend Execution Tools (AI
     await expect(activities).toContainText('Codex for Beginners');
 
     // Navigation bounds: Prev -> Topic 23 (interactive-prototype), Next -> Topic 25 (google-ai-studio)
-    const prevLink = page.getByRole('link', { name: /الموضوع السابق/ });
+    const prevLink = page.getByRole('link', { name: /^الموضوع السابق رقم 23/ });
     await expect(prevLink).toBeVisible();
     await expect(prevLink).toHaveAttribute('href', '/learn/interactive-prototype');
 
-    const nextLink = page.getByRole('link', { name: /الموضوع التالي/ });
+    const nextLink = page.getByRole('link', { name: /^الموضوع التالي رقم 25/ });
     await expect(nextLink).toBeVisible();
     await expect(nextLink).toHaveAttribute('href', '/learn/google-ai-studio');
   });
@@ -141,7 +141,7 @@ test.describe('Sequential Project Path - Ticket 09: Frontend Execution Tools (AI
     const prevLink = page.getByRole('link', { name: /الموضوع السابق/ });
     await expect(prevLink).toHaveAttribute('href', '/learn/ai-coding-agent');
 
-    const nextLink = page.getByRole('link', { name: /الموضوع التالي/ });
+    const nextLink = page.locator('#reader-next-neighbor');
     await expect(nextLink).toHaveAttribute('href', '/learn/agent-skills');
   });
 
@@ -176,7 +176,7 @@ test.describe('Sequential Project Path - Ticket 09: Frontend Execution Tools (AI
     // Content: Frontend standards skill snippet
     await expect(content).toContainText('مهارة معايير الفرونت إند لمشروع الطالب');
     await expect(content).toContainText('docs/skills/frontend-standards/SKILL.md');
-    await expect(content.locator('.code-container').filter({ hasText: 'name: frontend-standards' })).toContainText('Do not use for database-only or documentation-only tasks');
+    await expect(content.locator('.code-container').filter({ hasText: 'SKILL.md (source; host loading is separate)' })).toContainText('Do not use for database-only or documentation-only tasks');
     await expect(content.getByRole('link', { name: 'مواصفة Agent Skills' })).toHaveAttribute('href', 'https://agentskills.io/specification');
 
     // SVG Golden Rule Quadrant diagram
@@ -200,10 +200,10 @@ test.describe('Sequential Project Path - Ticket 09: Frontend Execution Tools (AI
     await expect(activities).toContainText('Agent Skills: Transform Claude from Assistant to Specialized Agent');
 
     // Navigation bounds: Prev -> Topic 25 (google-ai-studio), Next -> Topic 27 (mcp-protocol)
-    const prevLink = page.getByRole('link', { name: /الموضوع السابق/ });
+    const prevLink = page.getByRole('link', { name: /^الموضوع السابق رقم 25/ });
     await expect(prevLink).toHaveAttribute('href', '/learn/google-ai-studio');
 
-    const nextLink = page.getByRole('link', { name: /الموضوع التالي/ });
+    const nextLink = page.getByRole('link', { name: /^الموضوع التالي رقم 27/ });
     await expect(nextLink).toHaveAttribute('href', '/learn/mcp-protocol');
   });
 
@@ -266,7 +266,7 @@ test.describe('Sequential Project Path - Ticket 09: Frontend Execution Tools (AI
     await expect(activities).toContainText('Why we built—and donated—the Model Context Protocol (MCP)');
 
     // Navigation bounds: Prev -> Topic 26 (agent-skills)
-    const prevLink = page.getByRole('link', { name: /الموضوع السابق/ });
+    const prevLink = page.getByRole('link', { name: /^الموضوع السابق رقم 26/ });
     await expect(prevLink).toHaveAttribute('href', '/learn/agent-skills');
   });
 
@@ -323,16 +323,18 @@ test.describe('Sequential Project Path - Ticket 09: Frontend Execution Tools (AI
   test('Copy button interaction copies text and provides user feedback', async ({ page }) => {
     await page.goto('/learn/ai-coding-agent');
 
-    const copyBtn = page.locator('.code-container button.copy-btn').first();
+    const copyBtn = page.getByRole('button', { name: 'نسخ الكود', exact: true });
     await expect(copyBtn).toBeVisible();
-    await expect(copyBtn).toContainText('نسخ الكود');
+    const source = copyBtn.locator('xpath=ancestor::div[contains(@class,"code-container")][1]').locator('pre code');
+    const expected = await source.textContent();
+    expect(expected).toContain('# In .gitignore:');
+    expect(expected).toContain('# In .env.example (Safe to commit to GitHub):');
 
-    // Grant clipboard permissions and click copy
+    // Grant clipboard permissions and verify the exact authored source, not another lab.
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
     await copyBtn.click();
-
-    // Button label should show confirmation
     await expect(copyBtn).toContainText('تم النسخ');
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(expected);
   });
 
   test('Copy buttons across all group topics copy instructions/configs and give feedback', async ({ page }) => {
@@ -347,12 +349,15 @@ test.describe('Sequential Project Path - Ticket 09: Frontend Execution Tools (AI
 
     for (const t of topics) {
       await page.goto(`/learn/${t.slug}`);
-      const copyBtn = page.locator('.code-container button.copy-btn').first();
+      const copyBtn = page.getByRole('button', { name: t.btnLabel, exact: true });
       await expect(copyBtn).toBeVisible();
-      await expect(copyBtn).toContainText(t.btnLabel);
+      const source = copyBtn.locator('xpath=ancestor::div[contains(@class,"code-container")][1]').locator('pre code');
+      const expected = await source.textContent();
+      expect(expected?.trim().length).toBeGreaterThan(0);
 
       await copyBtn.click();
       await expect(copyBtn).toContainText('تم النسخ');
+      await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(expected);
     }
   });
 
@@ -529,4 +534,75 @@ test.describe('Sequential Project Path - Ticket 09: Frontend Execution Tools (AI
     }
   });
 
+});
+
+test('the agent Git review lab preserves staged work and exposes unexpected unstaged and untracked changes', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/learn/ai-coding-agent#agent-staged-review-local-lab');
+  const heading = page.locator('#agent-staged-review-local-lab');
+  await expect(heading).toBeFocused();
+  const lab = heading.locator('..');
+  await expect(lab).toContainText('ما في نموذج AI حقيقي هنا');
+  await expect(lab).toContainText('اللقطة المجهّزة نفسها');
+  await expect(lab).toContainText('لا يظهر في أسماء الملفات المتتبعة');
+  await expect(lab).toContainText('لا تعِد الملف كاملًا إلى HEAD');
+  const source = (await lab.locator('pre code').textContent())!;
+  expect(source).toContain('git diff --cached --no-ext-diff --no-color');
+  expect(source).toContain('git ls-files --others --exclude-standard');
+  expect(source).toContain('MM card.txt');
+  expect(source).toContain('?? notes.txt');
+  const copy = lab.getByRole('button', { name: 'نسخ مختبر مراجعة تغييرات الوكيل' });
+  expect((await copy.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await copy.press('Enter');
+  await expect(copy).toContainText('✓ تم النسخ!');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(source);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('the skills fingerprint lab keeps source evidence separate from rule adherence', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/learn/agent-skills#skill-version-evidence-local-lab');
+  const heading = page.locator('#skill-version-evidence-local-lab');
+  await expect(heading).toBeFocused();
+  const lab = heading.locator('..');
+  await expect(lab).toContainText('حتى لو الرد مطابق للقاعدة');
+  await expect(lab).toContainText('بصمة يقولها النموذج عن نفسه لا تثبت القراءة');
+  await expect(lab).toContainText('الكود لا يفحص تغييرات حقيقية');
+  const source = (await lab.locator('pre code').textContent())!;
+  expect(source).toContain('sha256(data).hexdigest()');
+  expect(source).toContain('("Name only", None, good, ("unknown", "matches-rule"))');
+  expect(source).toContain('("Current but write", current, wrote, ("match", "mismatch"))');
+  expect(source).toContain('("Current no observation", current, None, ("match", "not-run"))');
+  const copy = lab.getByRole('button', { name: 'نسخ مختبر بصمة المهارة' });
+  expect((await copy.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await copy.press('Enter');
+  await expect(copy).toContainText('✓ تم النسخ!');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(source);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('the MCP result lab does not mistake a listed tool or complete response for verified content', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/learn/mcp-protocol#mcp-tool-result-local-lab');
+  const heading = page.locator('#mcp-tool-result-local-lab');
+  await expect(heading).toBeFocused();
+  const lab = heading.locator('..');
+  await expect(lab).toContainText('بعد الإرسال بلا رد النتيجة مجهولة');
+  await expect(lab).toContainText('الرد المكتمل لا يضمن تطابق المطلوب');
+  await expect(lab).toContainText('ليس عميل MCP ولا مدققًا كاملًا');
+  await expect(lab).toContainText('اتصال MCP الحقيقي «لم يُشغّل»');
+  await expect(lab.getByRole('link', { name: /مرجع الأدوات ومعالجة الأخطاء/ })).toHaveAttribute('href', 'https://modelcontextprotocol.io/specification/2026-07-28/server/tools');
+  const source = (await lab.locator('pre code').textContent())!;
+  expect(source).toContain('return "unknown-outcome"');
+  expect(source).toContain('return "tool-error"');
+  expect(source).toContain('return "content-mismatch"');
+  const copy = lab.getByRole('button', { name: 'نسخ مختبر تقييم رد أداة MCP' });
+  expect((await copy.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await copy.press('Enter');
+  await expect(copy).toContainText('✓ تم النسخ!');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(source);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });

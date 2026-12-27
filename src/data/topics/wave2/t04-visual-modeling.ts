@@ -1,3 +1,4 @@
+import { MERMAID_MEANING_EXAMPLES, mermaidMeaningCodeHtml, mermaidMeaningDataUrl } from '@/src/data/mermaidMeaningExamples';
 import { BORROW_HUB_PICKUP_WINDOW } from '@/src/data/borrowHubPickupWindow';
 import { TopicItem } from '@/src/types/topic.ts';
 import { calculateReadingTime } from '@/src/utils/searchUtils.ts';
@@ -146,7 +147,7 @@ export const topic07Html = `
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. محرك التصيير المحلي ومعالجة أخطاء الصياغة (Error Handling)</h3>
     <p class="leading-8 text-[var(--text-muted)]">
-      يعمل عارض المخططات المدمج في الموقع التعليمي محلياً بنسبة 100% داخل المتصفح بواسطة مكتبة <code>mermaid.render()</code> دون إرسال بياناتك إلى أي خادم خارجي (Zero API / Zero Telemetry).
+      يعالج عارض المخططات المدمج نص المخطط داخل المتصفح بواسطة مكتبة <code>mermaid.render()</code> ولا يحتاج إرسال كود المخطط إلى خدمة تصيير خارجية. تحميل الصفحة والمكتبة لأول مرة يحتاج اتصالًا إذا لم تكن محفوظة؛ هذه الخاصية لا تعني أن كل أجزاء الموقع بلا طلبات شبكة.
       إذا احتوى كود Mermaid على خطأ صياغي (Syntax Error) مثل قوس غير مغلق أو سهم مكسور، يتعامل المحرك بحصافة:
       <strong>يُظهر تنبيهاً موضعياً واضحاً يحدد سبب الخطأ دون تعطيل الصفحة أو كسر قراءة بقية الدرس</strong>.
     </p>
@@ -165,6 +166,94 @@ export const topic07Html = `
       </div>
     </div>
   </div>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="mermaid-meaning-review-example">
+    <h4 id="mermaid-meaning-review-example" class="text-lg font-black">تجربة: المخطط اتصيّر، بس هل القرار صحيح؟</h4>
+    <p class="mt-2 leading-7">نفترض قاعدة تدريبية في تطبيق حجز مواعيد: عندما يتحقق النظام من الوقت المختار، إذا كان متاحًا يعرض خيار المتابعة، وإذا لم يكن متاحًا يعرض سبب عدم التوفّر. لا نعني أن الحجز تم فعليًا، ولا نقرر أولوية وصول طلبين.</p>
+    <p class="mt-2 leading-7">اقرأ الأمثلة الثلاثة وتوقّع النتيجة قبل المعاينة. نزّل ملف المصدر أو انسخ كل مقطع منفصلًا إلى محرّر Mermaid يدعم flowchart. الملفات الثلاثة مقصودة كما هي: الأول يحتوي خطأ صياغة عمدًا. التنزيل لا يشغّل المصيّر. يمكنك مقارنتها على الورق دون اتصال أو معاينتها في محرّر محلي مثبت مسبقًا؛ هذه المقاطع لا تشغّل مصيّرًا تلقائيًا في الدرس. لا تلصق مخطط مشروع خاص في محرر خارجي بلا إذن.</p>
+    <div class="mt-3 space-y-4">
+      <div class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <h5 class="font-bold">أ. صياغة مكسورة (Syntax)</h5>
+        <div class="code-container my-2" dir="ltr">
+          <div class="code-header"><span class="code-lang">Mermaid · A · broken.mmd</span><button class="copy-btn" type="button" aria-label="نسخ مخطط A بخطأ صياغة">نسخ</button></div>
+          <pre class="code-content"><code>${mermaidMeaningCodeHtml(MERMAID_MEANING_EXAMPLES[0])}</code></pre>
+        </div>
+        <p class="mt-2 no-print"><a href="${mermaidMeaningDataUrl(MERMAID_MEANING_EXAMPLES[0])}" download="${MERMAID_MEANING_EXAMPLES[0].filename}" aria-label="تنزيل مصدر المثال A: ${MERMAID_MEANING_EXAMPLES[0].filename}" class="inline-flex min-h-[44px] flex-wrap items-center gap-x-2 rounded-md border border-[var(--border-color)] px-2 py-2 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2">نزّل مصدر المثال A <bdi dir="ltr">${MERMAID_MEANING_EXAMPLES[0].filename}</bdi></a></p>
+        <p class="text-sm leading-7">أي قوس ناقص؟ إذا فشل التصيير، سجّل خطأ الصياغة بحسب رسالة المحرّك وأصلحه قبل الحكم على اتجاه الأسهم.</p>
+      </div>
+      <div class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <h5 class="font-bold">ب. صياغة صحيحة لكن مسار غير مطابق للقاعدة</h5>
+        <div class="code-container my-2" dir="ltr">
+          <div class="code-header"><span class="code-lang">Mermaid · B · wrong-meaning.mmd</span><button class="copy-btn" type="button" aria-label="نسخ مخطط B بمعنى خاطئ">نسخ</button></div>
+          <pre class="code-content"><code>${mermaidMeaningCodeHtml(MERMAID_MEANING_EXAMPLES[1])}</code></pre>
+        </div>
+        <p class="mt-2 no-print"><a href="${mermaidMeaningDataUrl(MERMAID_MEANING_EXAMPLES[1])}" download="${MERMAID_MEANING_EXAMPLES[1].filename}" aria-label="تنزيل مصدر المثال B: ${MERMAID_MEANING_EXAMPLES[1].filename}" class="inline-flex min-h-[44px] flex-wrap items-center gap-x-2 rounded-md border border-[var(--border-color)] px-2 py-2 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2">نزّل مصدر المثال B <bdi dir="ltr">${MERMAID_MEANING_EXAMPLES[1].filename}</bdi></a></p>
+        <p class="text-sm leading-7">كل العقد موجودة، لكن تتبّع سهم No من عقدة القرار. هل يصل المستخدم إلى النتيجة المطلوبة؟</p>
+      </div>
+      <div class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <h5 class="font-bold">ج. صياغة ومساران مطابقان للقاعدة التدريبية</h5>
+        <div class="code-container my-2" dir="ltr">
+          <div class="code-header"><span class="code-lang">Mermaid · C · expected-meaning.mmd</span><button class="copy-btn" type="button" aria-label="نسخ مخطط C بالمسارين المتوقعين">نسخ</button></div>
+          <pre class="code-content"><code>${mermaidMeaningCodeHtml(MERMAID_MEANING_EXAMPLES[2])}</code></pre>
+        </div>
+        <p class="mt-2 no-print"><a href="${mermaidMeaningDataUrl(MERMAID_MEANING_EXAMPLES[2])}" download="${MERMAID_MEANING_EXAMPLES[2].filename}" aria-label="تنزيل مصدر المثال C: ${MERMAID_MEANING_EXAMPLES[2].filename}" class="inline-flex min-h-[44px] flex-wrap items-center gap-x-2 rounded-md border border-[var(--border-color)] px-2 py-2 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2">نزّل مصدر المثال C <bdi dir="ltr">${MERMAID_MEANING_EXAMPLES[2].filename}</bdi></a></p>
+        <p class="text-sm leading-7">قارن السطر الأخير في ب وج. عدد العقد والأسهم نفسه، والذي تغيّر هو وجهة مسار No.</p>
+      </div>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">راجع توقّعك: أي مثال يجتاز أي فحص؟</summary>
+      <ul class="list-disc space-y-2 ps-5 text-sm leading-7">
+        <li><strong>أ:</strong> المتوقع فشل الصياغة، ولا نحكم على المعنى قبل إصلاح القوس.</li>
+        <li><strong>ب:</strong> المتوقع نجاح التصيير، لكنه يوجّه No للمتابعة بدل عدم التوفّر. وجود عقدة Unavailable وحدها لا يعني أن الفرع يصل إليها.</li>
+        <li><strong>ج:</strong> المتوقع نجاح التصيير ومطابقة هذين المسارين للقاعدة التدريبية المحددة. هذا لا يثبت وجود حجز فعلي أو صحة API أو سلامة التزامن.</li>
+      </ul>
+    </details>
+    <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/diagrams/README.md</code></bdi> اربط كل قرار بمصدره في PRD أو SRS، ودوّن إصدار المحرّك ونتيجة المعاينة الفعلية (أو لم تُشغّل) ونتيجة مراجعة كل مسار بشكل مستقل. إذا لم يحسم المصدر النتيجة، سجّل سؤالًا مفتوحًا بدل تعديل السهم بالتخمين. ليس كل مخطط صالح للتصيير صالحًا للاعتماد.</p>
+    <!-- reader-example-return:mermaid-meaning-review-example -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="mermaid-node-identity-proof">
+    <h4 id="mermaid-node-identity-proof" class="text-lg font-black">تجربة Mermaid: نفس المعرّف، هل هما عقدتان؟</h4>
+    <p class="mt-2 leading-7">في رحلة تدريبية مستقلة، الطالب يراجع مسودته ثم يرسل الطلب، والمسؤول يراجع الطلب المرسل ثم يسجل قراره. المراجعتان عمليتان مختلفتان. في Mermaid معرّف العقدة (مثل <bdi dir="ltr">Review</bdi>) غير النص داخل الشكل. إذا تكرر المعرّف في flowchart فهو مرجع للعقدة نفسها؛ وإذا عُرّف نصها أكثر من مرة، يستخدم المحرك النص الأخير.</p>
+    <p class="mt-2 leading-7">انسخ كل مقطع على حدة إلى محرّر Mermaid محلي مثبت مسبقًا. قبل المعاينة توقّع عدد العقد ومسار الأسهم من الفتح إلى تسجيل القرار. لا يوجد ملف تنزيل مستقل أو تشغيل تلقائي لهذين المقطعين؛ لا تضع مخططات مشروعك الخاصة في محرّر خارجي دون إذن.</p>
+    <div class="mt-3 space-y-4">
+      <div class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <h5 class="font-bold">أ. مراجعتان بنفس المعرّف</h5>
+        <div class="code-container my-2" dir="ltr">
+          <div class="code-header"><span class="code-lang">Mermaid · A · repeated node ID</span><button class="copy-btn" type="button" aria-label="نسخ مخطط المعرّف المكرر">نسخ</button></div>
+          <pre class="code-content"><code>flowchart TD
+    Open["فتح المسودة"] --&gt; Review["مراجعة الطالب"]
+    Review --&gt; Submit["إرسال الطلب"]
+    Submit --&gt; Review["مراجعة المسؤول"]
+    Review --&gt; Record["تسجيل القرار"]</code></pre>
+        </div>
+        <p class="text-sm leading-7">هل ترى صندوقين للمراجعة أم صندوقًا واحدًا؟ لو اتبعت سهم <bdi dir="ltr">Review → Record</bdi> مباشرة بعد فتح المسودة، وين ذهبت خطوة الإرسال؟</p>
+      </div>
+      <div class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <h5 class="font-bold">ب. معرّف مستقل لكل مراجعة</h5>
+        <div class="code-container my-2" dir="ltr">
+          <div class="code-header"><span class="code-lang">Mermaid · B · distinct node IDs</span><button class="copy-btn" type="button" aria-label="نسخ مخطط المعرّفات المستقلة">نسخ</button></div>
+          <pre class="code-content"><code>flowchart TD
+    Open["فتح المسودة"] --&gt; StudentReview["مراجعة الطالب"]
+    StudentReview --&gt; Submit["إرسال الطلب"]
+    Submit --&gt; StaffReview["مراجعة المسؤول"]
+    StaffReview --&gt; Record["تسجيل القرار"]</code></pre>
+        </div>
+        <p class="text-sm leading-7">نفس ترتيب القرارات المطلوب، لكن <bdi dir="ltr">StudentReview</bdi> و<bdi dir="ltr">StaffReview</bdi> عقدتان، وكل سهم يشير للمعرّف المقصود.</p>
+      </div>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف الفرق في العقد والمسار</summary>
+      <ul class="mt-2 space-y-2 text-sm leading-7">
+        <li><strong>أ:</strong> أربع عقد وأربعة أسهم. نص <bdi dir="ltr">Review</bdi> الأخير «مراجعة المسؤول». يظهر مسار من الفتح إلى القرار دون الإرسال، وتظهر حلقة غير مقصودة بين المراجعة والإرسال.</li>
+        <li><strong>ب:</strong> خمس عقد وأربعة أسهم. لا يصل المسار إلى تسجيل القرار إلا بعد المرور بالإرسال ومراجعة المسؤول في الرسم. عدد الأسهم وحده لم يكشف الخلل.</li>
+      </ul>
+      <p class="mt-2 leading-7">جرّب في نسخة ب جعل نص العقدتين «مراجعة» مع إبقاء معرّفيهما المختلفين: ستبقيان عقدتين، لكن وضوح الدور للإنسان يقل. أعد النصوص، ثم غيّر كل ظهور لـ <bdi dir="ltr">StaffReview</bdi> إلى <bdi dir="ltr">StudentReview</bdi> لترى الدمج. لا يكفي فصل المعرّفات أيضًا إذا أضفت سهمًا يتجاوز الإرسال.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/diagrams/README.md</code></bdi> اكتب معرّفًا ثابتًا لكل خطوة من المصدر، واستخدم المعرّف نفسه فقط حين تقصد الرجوع إلى العقدة نفسها. سجّل عدد العقد والمسارات الفعلية وتوافقها مع المصدر، لا المعاينة وحدها. راجع <a href="https://mermaid.js.org/syntax/flowchart.html" class="inline-flex min-h-[44px] items-center font-bold underline">توثيق Mermaid Flowchart: اسم العقدة ونصها</a>. نجاح التصيير لا يثبت تنفيذ رحلة أو صلاحيات الطالب والمسؤول أو حفظ طلب.</p>
+    <p class="mt-2"><a href="#mermaid-meaning-review-example" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع لفرق الصياغة والمعنى</a> · <a href="/learn/user-flow-modeling#user-flow-review-loop-proof" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع مثال الرجوع المقصود للتعديل</a></p>
+    <!-- reader-example-return:mermaid-node-identity-proof -->
+  </section>
 
   <!-- 5. Online Testing with Mermaid Live -->
   <div class="content-block mt-8">
@@ -281,6 +370,143 @@ export const topic08Html = `
     <p>في مثال BorrowHub، تقديم الطلب والموافقة عليه وتاريخ بداية الطلب ثلاثة أشياء مختلفة. القاعدة الموثقة تربط مهلة الاستلام بتاريخ بداية الطلب؛ مش بمتى ضغط الطالب «إرسال» أو بمتى وافق المسؤول.</p>
     <p><strong>جرّب حالتين:</strong> إذا وافق المسؤول قبل تاريخ البداية، لا تبدأ المهلة مبكرًا بسبب الموافقة. وإذا سُجّلت الموافقة بعد بداية الطلب، لا تفترض أنها تعيد العدّ من جديد. لو ما وضّحت المواصفات كيف تتعامل مع اعتمادٍ بعد انتهاء المهلة، اتركها سؤالًا بدل اختراع انتهاء أو تمديد جديد.</p>
     <p>ارسم نقطة تأكيد التسليم منفصلة: الطلب المعتمد يظل مختلفًا عن استعارة بدأت بتسليم فعلي. سجّل في <code dir="ltr">docs/user-flow.md</code> ما الذي يبدأ المهلة وما الإجراء الذي يغيّر الحالة.</p>
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="user-flow-coverage-local-lab">
+    <h4 id="user-flow-coverage-local-lab" class="text-lg font-black">مختبر محلي: تتبّع كل فرع حتى نتيجة مفهومة للمستخدم</h4>
+    <p class="mt-2 leading-7">في مخطط BorrowHub أعلاه، الوصول إلى عقدة القرار مش نهاية الرحلة. تتبّع كل فرع من اختيار المعدة حتى رسالة رفض واضحة أو حالة انتظار أو نتيجة التسليم. القاعدة التدريبية: الحساب معتمد، والمعدة متاحة، والطالب تحت الحد؛ بعد إرسال الطلب يحتاج قرار المسؤول، وبعد الموافقة يحتاج تأكيد التسليم من المسؤول قبل حصول الطالب على المعدة.</p>
+    <p class="mt-2 leading-7">افصل بين مسار التقديم ومسار التسليم: <bdi dir="ltr">wait-review</bdi> و<bdi dir="ltr">wait-handover</bdi> نقطتا توقف للرصد في هذا النموذج، مش نهايتان لطلب فعلي أو حالتان جديدتان في قاعدة البيانات. إذا لم يتقرر جواب نقطة قرار، لا تتبّع فرع «نعم» من عندك.</p>
+    <p class="mt-2 leading-7">انسخ الكود كاملًا إلى ملف تدريبي جديد <bdi dir="ltr"><code>user_flow_coverage_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python user_flow_coverage_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). القاموس يمثل روابط المخطط يدويًا، وليس قارئ Mermaid أو تطبيقًا حقيقيًا. كل الإجابات مدخلات اصطناعية محددة؛ لا يقرأ بيانات طالب أو مخزن.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · user_flow_coverage_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تغطية User Flow">نسخ</button></div>
+      <pre class="code-content"><code># Edges of a manually transcribed, synthetic User Flow.
+FLOW = {
+    "account": {"yes": "stock", "no": "stop-account"},
+    "stock": {"yes": "limit", "no": "stop-stock"},
+    "limit": {"yes": "review", "no": "stop-limit"},
+    "review": {"pending": "wait-review", "reject": "stop-reject",
+               "approve": "handover"},
+    "handover": {"staff-confirmed": "active", "not-confirmed": "wait-handover"},
+}
+ENDS = {"stop-account", "stop-stock", "stop-limit", "wait-review",
+        "stop-reject", "wait-handover", "active"}
+
+def walk(flow, answers):
+    node = "account"
+    path = []
+    while True:
+        if node in path:
+            return "cycle-needs-review", path
+        path.append(node)
+        if node in ENDS:
+            return node, path
+        if node not in flow:
+            return "unknown-node", path
+        if node not in answers:
+            return "decision-unresolved", path
+        branch = answers[node]
+        if branch not in flow[node]:
+            return "missing-branch", path
+        node = flow[node][branch]
+
+ELIGIBLE = {"account": "yes", "stock": "yes", "limit": "yes"}
+cases = [
+    ("unapproved", {"account": "no"}, ["account", "stop-account"]),
+    ("unavailable", {"account": "yes", "stock": "no"},
+     ["account", "stock", "stop-stock"]),
+    ("over-limit", {**ELIGIBLE, "limit": "no"},
+     ["account", "stock", "limit", "stop-limit"]),
+    ("review-pending", {**ELIGIBLE, "review": "pending"},
+     ["account", "stock", "limit", "review", "wait-review"]),
+    ("rejected", {**ELIGIBLE, "review": "reject"},
+     ["account", "stock", "limit", "review", "stop-reject"]),
+    ("approved-only", {**ELIGIBLE, "review": "approve", "handover": "not-confirmed"},
+     ["account", "stock", "limit", "review", "handover", "wait-handover"]),
+    ("handed-over", {**ELIGIBLE, "review": "approve", "handover": "staff-confirmed"},
+     ["account", "stock", "limit", "review", "handover", "active"]),
+]
+for name, answers, expected_path in cases:
+    result, path = walk(FLOW, answers)
+    assert (result, path) == (expected_path[-1], expected_path), (name, result, path)
+    print(name, "→".join(path), "product-test=not-run")
+result, path = walk(FLOW, {"account": "yes"})
+assert (result, path) == ("decision-unresolved", ["account", "stock"])
+print("unanswered", result, "product-test=not-run")</code></pre>
+    </div>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> ثلاث بوابات رفض قبل الإرسال؛ انتظار قرار المراجعة؛ رفض بعد المراجعة؛ انتظار التسليم بعد الموافقة؛ ومسار نجاح واحد بعد تأكيد المسؤول. الحالة الثامنة توقف التتبّع عند جواب غير محدد. ما دام القرار «لم يُحسم»، النتيجة ليست فشلًا تقنيًا في النظام.</p>
+    <p class="mt-2 leading-7">افحص نسختك التدريبية: غيّر وجهة <code dir="ltr">"no": "stop-stock"</code> إلى <code dir="ltr">"no": "review"</code>. يجب أن يفشل اختبار عدم التوفّر ولو بقيت بقية العقد سليمة. أعدها ثم غيّر وجهة <code dir="ltr">"not-confirmed": "wait-handover"</code> إلى <code dir="ltr">"not-confirmed": "active"</code>؛ يجب أن يفشل اختبار الموافقة بدون تسليم. الحلقة التي ترجع لنقطة زرتها تحتاج مراجعة في هذا التتبّع المحدود؛ ليست كل حلقات إعادة المحاولة أخطاء في تصميم حقيقي.</p>
+    <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/user-flow.md</code></bdi> اختَر رحلة واحدة واكتب تعريف البداية والفعل وصاحب القرار والنتيجة المرئية لكل فرع، واربطها بالمصدر المعتمد أو السؤال المفتوح. سجّل التغطية كمراجعة للمخطط فقط. كل سطر تدريبي فيه <bdi dir="ltr">product-test=not-run</bdi>: لا يثبت أن الواجهة تعرض هذه الرسائل أو أن الخادم طبّق القاعدة أو أن الحجز محفوظ فعلًا.</p>
+    <p class="mt-2"><a href="#user-flow-pickup-clock" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع إلى الفرق بين الاعتماد وبدء مهلة الاستلام</a></p>
+    <!-- reader-example-return:user-flow-coverage-local-lab -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="user-flow-review-loop-proof">
+    <h4 id="user-flow-review-loop-proof" class="text-lg font-black">مختبر: الرجوع للتعديل هل هو خطأ في المسار؟</h4>
+    <p class="mt-2 leading-7">في المختبر السابق، تكرار عقدة دون جواب جديد أوقف التتبّع. لكن في رحلة حقيقية، المستخدم ممكن يرجع من المراجعة للتعديل أكثر من مرة. المثال التالي عقد تدريبي مستقل لمسودة، وليس سياسة جديدة لـ BorrowHub: كل انتقال يستهلك حدثًا محددًا، والتعديل الصحيح يرجع إلى المراجعة. الوصول للمراجعة لا يساوي قرار التأكيد.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2">
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>المراجعة</strong><p class="mt-1 text-sm leading-7">تعديل ← يفتح التحرير. تأكيد صريح ← جاهز للإرسال. إلغاء ← خروج بلا إرسال.</p></div>
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>التحرير</strong><p class="mt-1 text-sm leading-7">مدخل غير صالح ← يبقى في التحرير. مدخل صالح ← يرجع للمراجعة. إلغاء ← خروج بلا إرسال.</p></div>
+    </div>
+    <p class="mt-2 leading-7">توقّع النتيجة والمسار قبل التشغيل. انسخ الكود إلى <bdi dir="ltr"><code>user_flow_review_loop_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python user_flow_review_loop_lab.py</code></bdi> (Python 3.11+، بدون <code dir="ltr">-O</code>). قائمة الأحداث محدودة ومرتبة؛ ليست نقرات متصفح أو مؤقتًا أو سياسة إعادة محاولة للشبكة.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · user_flow_review_loop_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر الرجوع للتعديل">نسخ الكود</button></div>
+      <pre class="code-content"><code># Finite, synthetic event log; no UI, API or writes.
+FLOW = {
+    "review": {"edit": "edit", "confirm": "ready", "cancel": "cancelled"},
+    "edit": {"invalid": "edit", "valid": "review", "cancel": "cancelled"},
+}
+ENDS = {"ready", "cancelled"}
+
+
+def trace(events):
+    state = "review"
+    path = [state]
+    for event in events:
+        if state in ENDS:
+            return "event-after-end", path
+        if event not in FLOW[state]:
+            return "event-not-allowed", path
+        state = FLOW[state][event]
+        path.append(state)
+    if state in ENDS:
+        return state, path
+    return "waiting-for-event", path
+
+
+cases = [
+    ("confirm", ["confirm"], "ready", ["review", "ready"]),
+    ("correct", ["edit", "invalid", "valid", "confirm"], "ready",
+     ["review", "edit", "edit", "review", "ready"]),
+    ("correct-twice", ["edit", "valid", "edit", "valid", "confirm"], "ready",
+     ["review", "edit", "review", "edit", "review", "ready"]),
+    ("cancel-in-edit", ["edit", "cancel"], "cancelled",
+     ["review", "edit", "cancelled"]),
+    ("cancel-in-review", ["cancel"], "cancelled", ["review", "cancelled"]),
+    ("incomplete", ["edit", "invalid"], "waiting-for-event",
+     ["review", "edit", "edit"]),
+    ("confirm-in-edit", ["edit", "confirm"], "event-not-allowed",
+     ["review", "edit"]),
+    ("after-cancel", ["cancel", "confirm"], "event-after-end",
+     ["review", "cancelled"]),
+]
+
+for name, events, expected, expected_path in cases:
+    result, path = trace(events)
+    assert (result, path) == (expected, expected_path), (name, result, path)
+    print(name, result, "→".join(path), "product-test=not-run")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">قارن توقعاتك بالمسار والنتيجة</summary>
+      <ul class="mt-2 space-y-2 text-sm leading-7">
+        <li><bdi dir="ltr">correct-twice</bdi>: زيارة المراجعة ثلاث مرات، ثم الوصول إلى <bdi dir="ltr">ready</bdi> بعد التأكيد فقط.</li>
+        <li><bdi dir="ltr">incomplete</bdi>: آخر حدث مدخل غير صالح؛ انتهت قائمة الأحداث والمستخدم ينتظر خطوة لاحقة. لا نعدّه فشل تطبيق أو نجاحًا.</li>
+        <li><bdi dir="ltr">confirm-in-edit</bdi>: الحدث لا يطابق الخطوة الحالية. <bdi dir="ltr">after-cancel</bdi>: الحدث بعد الخروج ليس استئنافًا مشروعًا لهذه الرحلة. يسجل النموذج التعارض بدل إرسال جديد.</li>
+      </ul>
+      <p class="mt-2 text-sm leading-7">غيّر مؤقتًا وجهة <bdi dir="ltr"><code>"valid": "review"</code></bdi> إلى <bdi dir="ltr"><code>"valid": "ready"</code></bdi> وتوقّع فشل الاختبار: التصحيح ليس موافقة. أعدها ثم جرّب توجيه الإلغاء أثناء التحرير إلى المراجعة بدل الإنهاء. لو تجاهل التتبّع الأحداث الباقية بعد الإلغاء سيفشل فحص <bdi dir="ltr">after-cancel</bdi>.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/user-flow.md</code></bdi> سمّ سهم الرجوع بالحدث الذي يسببه، واكتب ما يبقى من المسودة وما يتطلب تأكيدًا جديدًا. وثّق سلوك الإلغاء والاستئناف من مصدر متطلبات مشروعك بدل نسخ قاعدة العينة. <bdi dir="ltr">ready</bdi> يعني جاهز للإرسال فقط؛ لا طلب مرسل أو سجل محفوظ. كل نتيجة تحمل <bdi dir="ltr">product-test=not-run</bdi>، لأننا فحصنا نموذجًا يدويًا، لا واجهة أو خادمًا فعليًا.</p>
+    <p class="mt-2"><a href="#user-flow-coverage-local-lab" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع لتمرين تغطية الفروع</a> · <a href="/learn/ux-blueprint#ux-form-recovery-example" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع استعادة النموذج بعد الخطأ</a></p>
+    <!-- reader-example-return:user-flow-review-loop-proof -->
   </section>
 
   <!-- 4. Official PROMPT 05 -->
@@ -457,6 +683,60 @@ export const topic09Html = `
     <p><strong>دليل التطبيق:</strong> اكتب وصفًا من جملة واحدة لكل مفهوم، ثم اشرح لصاحب المشروع ماذا نعرف عن الطلب قبل التسليم وبعده. المطلوب هنا مفاهيم وعلاقات، مش جداول أو حقول تقنية.</p>
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="domain-multiplicity-local-lab">
+    <h4 id="domain-multiplicity-local-lab" class="text-lg font-black">مختبر محلي: هل العينة تثبت تعددية العلاقة؟</h4>
+    <p class="mt-2 leading-7">في BorrowHub، طلب الاستعارة والمعدة مفهومان بينهما علاقة «يحدد المطلوب». لكن هل يسمح طلب واحد بأكثر من معدة؟ عرض طلبين وكل طلب فيه معدة واحدة لا يحسم الحد الأقصى. وحتى قاعدة الحد لعدد الطلبات النشطة لا تجيب عن عدد المعدات داخل الطلب الواحد.</p>
+    <p class="mt-2 leading-7">نستخدم أسماء رمزية لطلبين ومعدتين فقط، وليس مفاتيح قاعدة بيانات. القائمة تمثل ارتباطات مرصودة في عينة تدريبية. قد لا تصلنا كل العلاقات، وتكرار نفس الزوج لا يعني وجود معدتين مختلفتين. العدد المحسوب عدد الارتباطات المختلفة المرصودة، مش عدد القطع الحقيقي في المخزن.</p>
+    <p class="mt-2 leading-7">انسخ الكود إلى ملف تدريبي جديد <bdi dir="ltr"><code>domain_multiplicity_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python domain_multiplicity_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). <bdi dir="ltr">approved_max</bdi> يمثل حدًا مفترضًا معتمدًا في الحالة التدريبية فقط، و<code dir="ltr">None</code> يعني أن القرار مفتوح. لا نضع حدًا جديدًا في BorrowHub ولا نستخرج قاعدة من العينة.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · domain_multiplicity_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تعددية Domain Model">نسخ</button></div>
+      <pre class="code-content"><code># Synthetic concept relations; no database or real product policy.
+REQUESTS = ("request-A", "request-B")
+ONE = ("request-A", "camera")
+TWO = ("request-A", "projector")
+OTHER = ("request-B", "camera")
+
+def review(pairs, approved_max, complete):
+    related = {request: set() for request in REQUESTS}
+    for request, equipment in pairs:
+        if request not in related:
+            return ("invalid-sample", None)
+        related[request].add(equipment)
+    observed = tuple(len(related[request]) for request in REQUESTS)
+    if approved_max is None:
+        return ("rule-open", observed)
+    if any(count &gt; approved_max for count in observed):
+        return ("sample-conflict", observed)
+    if not complete:
+        return ("incomplete-sample", observed)
+    return ("sample-consistent", observed)
+
+cases = [
+    ("one-each, open", [ONE, OTHER], None, True, ("rule-open", (1, 1))),
+    ("two-on-A, open", [ONE, TWO, OTHER], None, True, ("rule-open", (2, 1))),
+    ("one-each, max-one", [ONE, OTHER], 1, True, ("sample-consistent", (1, 1))),
+    ("two-on-A, max-one", [ONE, TWO, OTHER], 1, True, ("sample-conflict", (2, 1))),
+    ("missing links", [ONE], 1, False, ("incomplete-sample", (1, 0))),
+    ("partial conflict", [ONE, TWO], 1, False, ("sample-conflict", (2, 0))),
+    ("repeated pair", [ONE, ONE, OTHER], 1, True, ("sample-consistent", (1, 1))),
+    ("unexpected request", [("request-X", "camera")], 1, True, ("invalid-sample", None)),
+]
+for name, pairs, approved_max, complete, expected in cases:
+    result = review(pairs, approved_max, complete)
+    assert result == expected, (name, result)
+    print(name, *result, "product-test=not-run")</code></pre>
+    </div>
+    <ul class="mt-3 list-disc space-y-2 ps-5 text-sm leading-7">
+      <li><strong>قرار مفتوح:</strong> لا تضع <bdi dir="ltr">1</bdi> أو <bdi dir="ltr">many</bdi> كتعددية معتمدة اعتمادًا على العينة وحدها، حتى لو شوهد ارتباطان لطلب واحد. اسأل صاحب المجال هل العينة صحيحة وما المسموح.</li>
+      <li><strong>حد أقصى مفترض ومعتمد للتدريب:</strong> طلبان بارتباط واحد لكل منهما يتوافقان مع الحد في العينة، وليس إثباتًا أن التطبيق يمنع إضافة معدة ثانية لنفس الطلب. وارتباطان لنفس الطلب يتعارضان مع الحد، حتى لو العينة ناقصة، بشرط أن الارتباطين صحيحان.</li>
+      <li><strong>نقص البيانات:</strong> صفر مرصود للطلب B لا يعني أنه لا يرتبط بأي معدة، ووجود تكرار يستدعي مراجعة المصدر؛ عدّ الأزواج المختلفة لا يثبت خلو البيانات من الأخطاء.</li>
+    </ul>
+    <p class="mt-2 leading-7">جرّب تغيير <code dir="ltr">rule-open</code> إلى <code dir="ltr">sample-consistent</code> في فرع القرار المفتوح؛ يفشل أول اختبار لأنك خلطت بين الدليل والقاعدة. ثم أعده وغيّر المقارنة <code dir="ltr">&gt;</code> إلى <code dir="ltr">&gt;=</code>؛ يفشل الحد الصحيح بالضبط. كل الحالات <bdi dir="ltr">product-test=not-run</bdi>، وليست فحصًا لقاعدة بيانات أو سياسة فعلية في BorrowHub.</p>
+    <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/diagrams/domain-model.md</code></bdi> اكتب العبارة اللغوية للعلاقة ومصدرها والحد الأدنى/الأقصى فقط إن حُسم كل منهما؛ إذا لم يحسم الحد سجّله كسؤال مفتوح، ولا تنقل قيم العينة كقاعدة. ظلّ على المستوى المفاهيمي؛ تصميم جدول الربط والقيود يأتي لاحقًا في ERD.</p>
+    <p class="mt-2"><a href="#domain-handover-example" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع إلى الفرق بين نوع المعدّة والقطعة والتسليم</a></p>
+    <!-- reader-example-return:domain-multiplicity-local-lab -->
+  </section>
+
   <!-- 4. Official PROMPT 06 -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. برومبت توليد النموذج المفاهيمي (PROMPT 06 المعتمد)</h3>
@@ -500,7 +780,7 @@ export const t04Entries: TopicItem[] = [
     contentTypes: ['diagram', 'prompt', 'code', 'checklist'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 2,
+    codeSnippetCount: 4,
     checklistCount: 5,
     readingTimeMinutes: calculateReadingTime(topic07Html),
     htmlContent: topic07Html,
@@ -547,7 +827,7 @@ export const t04Entries: TopicItem[] = [
     contentTypes: ['diagram', 'prompt', 'code', 'checklist'],
     diagramCount: 1,
     promptCount: 1,
-    codeSnippetCount: 2,
+    codeSnippetCount: 3,
     checklistCount: 5,
     readingTimeMinutes: calculateReadingTime(topic08Html),
     htmlContent: topic08Html,

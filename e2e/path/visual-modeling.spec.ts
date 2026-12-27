@@ -21,7 +21,7 @@ test.describe('Sequential Project Path - Topic 04: Visual Modeling (Mermaid, Use
 
     // Practical steps and checklist
     await expect(page.locator('text=خطوات التطبيق على مشروعك')).toBeVisible();
-    await expect(page.locator('text=قائمة تحقق التطبيق')).toBeVisible();
+    await expect(page.getByRole('group', { name: 'قائمة تحقق التطبيق', exact: true })).toBeVisible();
 
     // Mermaid Live external reference
     const liveLink = page.locator('a[href*="mermaid.live"]').first();
@@ -130,11 +130,18 @@ test.describe('Sequential Project Path - Topic 04: Visual Modeling (Mermaid, Use
     await expect(viewer.locator('svg')).toBeVisible({ timeout: 10000 });
 
     // Toggle Raw Syntax Code
-    const codeToggleBtn = modal.getByTitle('عرض / إخفاء كود Mermaid');
-    await codeToggleBtn.click();
-    await expect(codeToggleBtn).toHaveAttribute('aria-pressed', 'true');
-    const rawSyntax = modal.locator('pre.text-emerald-400');
+    const codeToggleBtn = modal.getByRole('button', { name: 'عرض / إخفاء كود Mermaid', exact: true });
+    const rawSyntax = modal.getByLabel('عرض كود المخطط', { exact: true });
+    await expect(codeToggleBtn).toHaveAttribute('aria-expanded', 'false');
+    await expect(rawSyntax).toBeHidden();
+    await codeToggleBtn.press('Enter');
+    await expect(codeToggleBtn).toHaveAttribute('aria-expanded', 'true');
     await expect(rawSyntax).toBeVisible();
+    await expect(rawSyntax).toHaveAttribute('dir', 'ltr');
+    await expect(rawSyntax).toContainText(/flowchart|graph/);
+    await codeToggleBtn.press('Enter');
+    await expect(codeToggleBtn).toHaveAttribute('aria-expanded', 'false');
+    await expect(rawSyntax).toBeHidden();
   });
 
   test('Sequential Navigation Bounds: Topics 07, 08, 09 connect smoothly in sequence', async ({ page }) => {
@@ -142,7 +149,7 @@ test.describe('Sequential Project Path - Topic 04: Visual Modeling (Mermaid, Use
     await page.goto('/learn/mermaid-syntax');
 
     // Next should lead to Topic 08 (User Flow)
-    const nextFrom7 = page.getByRole('link', { name: /الموضوع التالي/ });
+    const nextFrom7 = page.getByRole('navigation', { name: 'التنقل بين المواضيع', exact: true }).getByRole('link', { name: /^الموضوع التالي رقم/ });
     await expect(nextFrom7).toBeVisible();
     await expect(nextFrom7).toContainText('User Flow');
     await nextFrom7.click();
@@ -151,12 +158,12 @@ test.describe('Sequential Project Path - Topic 04: Visual Modeling (Mermaid, Use
     await expect(page).toHaveURL(/\/learn\/user-flow-modeling/);
 
     // Prev should lead back to Topic 07
-    const prevFrom8 = page.getByRole('link', { name: /الموضوع السابق/ });
+    const prevFrom8 = page.getByRole('navigation', { name: 'التنقل بين المواضيع', exact: true }).getByRole('link', { name: /^الموضوع السابق رقم/ });
     await expect(prevFrom8).toBeVisible();
     await expect(prevFrom8).toContainText('Mermaid');
 
     // Next should lead to Topic 09 (Domain Model)
-    const nextFrom8 = page.getByRole('link', { name: /الموضوع التالي/ });
+    const nextFrom8 = page.getByRole('navigation', { name: 'التنقل بين المواضيع', exact: true }).getByRole('link', { name: /^الموضوع التالي رقم/ });
     await expect(nextFrom8).toBeVisible();
     await expect(nextFrom8).toContainText('Domain Model');
     await nextFrom8.click();
@@ -165,7 +172,7 @@ test.describe('Sequential Project Path - Topic 04: Visual Modeling (Mermaid, Use
     await expect(page).toHaveURL(/\/learn\/conceptual-domain-model/);
 
     // Prev should lead back to Topic 08
-    const prevFrom9 = page.getByRole('link', { name: /الموضوع السابق/ });
+    const prevFrom9 = page.getByRole('navigation', { name: 'التنقل بين المواضيع', exact: true }).getByRole('link', { name: /^الموضوع السابق رقم/ });
     await expect(prevFrom9).toBeVisible();
     await expect(prevFrom9).toContainText('User Flow');
   });

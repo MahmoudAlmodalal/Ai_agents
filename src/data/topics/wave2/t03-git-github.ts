@@ -134,6 +134,73 @@ git status --short --ignored -- .env.local .env.production</code></pre>
             <p class="mt-2 leading-7">إذا وجدت ملفًا حساسًا متتبَّعًا، أوقف الحفظ أو الرفع إلى أن تعالجه. إذا سُجّل مفتاح حقيقي أو انكشف، أبطله أو دوّره أولًا عبر مزوّد الخدمة؛ حذف الملف أو تجاهله لا يمحو النسخ السابقة. لا تطبع المفتاح أو تنقله إلى محادثة.</p>
           </details>
           <p class="mt-3 text-sm leading-7"><a href="https://git-scm.com/docs/gitignore" target="_blank" rel="noopener noreferrer" class="font-bold underline">قواعد التجاهل في توثيق Git</a> · <a href="https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository" target="_blank" rel="noopener noreferrer" class="font-bold underline">معالجة البيانات الحساسة في GitHub</a>.</p>
+          <p class="mt-3"><a href="#git-ignore-history-local-lab" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2">جرّب الفرق في مستودع محلي جديد</a></p>
+        </section>
+
+        <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="git-ignore-history-local-lab">
+          <h4 id="git-ignore-history-local-lab" class="text-lg font-black">مختبر محلي: التجاهل والتتبع والتاريخ ثلاث حالات مختلفة</h4>
+          <p class="mt-2 leading-7">جرّب في مستودع مؤقت جديد فقط: ملف <bdi dir="ltr">.env.production</bdi> فيه نص وهمي عادي، ونسجّله أولًا عمدًا، ثم نضيف قاعدة التجاهل وملفًا جديدًا <bdi dir="ltr">.env.local</bdi> وقالبًا عامًا <bdi dir="ltr">.env.example</bdi>. قبل التشغيل توقّع أي اسم يظهر في الفهرس وأي اسم يبقى في النسخة القديمة.</p>
+          <p class="mt-2 leading-7">يحتاج Bash وGit 2.32+. احفظ المقطع الكامل في ملف تدريبي <bdi dir="ltr"><code>git_ignore_history_lab.sh</code></bdi> وشغّله بـ <bdi dir="ltr"><code>bash git_ignore_history_lab.sh</code></bdi>: ينشئ <code dir="ltr">mktemp -d</code> مجلدًا خاصًا، ويعزل إعدادات Git وبيئة العملية، ولا يدخل مجلد مشروعك أو يقرأ ملفاته أو يرفع أي شيء. لا تشغّل الأوامر منفردة في مشروع حقيقي. محتويات الملفات في التجربة كلمات وهمية فقط، ولا تُطبع قيمها. المجلد يبقى للفحص بعد التشغيل.</p>
+          <div class="code-container my-3" dir="ltr">
+            <div class="code-header"><span class="code-lang">BASH · git_ignore_history_lab.sh · مستودع تدريبي فقط</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تجاهل ملفات Git وتاريخها">نسخ</button></div>
+            <pre class="code-content"><code>(
+set -eu
+lab=$(mktemp -d)
+printf 'Training folder: %s\\n' "$lab"
+mkdir "$lab/home" "$lab/empty"
+env -i PATH="$PATH" HOME="$lab/home" \\
+  GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null \\
+  bash -s -- "$lab" &lt;&lt;'LAB'
+set -eu
+cd "$1"
+git init -q --initial-branch=training --template=empty work
+cd work
+git config --local user.name "Training Learner"
+git config --local user.email "learner@example.invalid"
+
+# All contents are synthetic words, never real secrets.
+echo "synthetic old placeholder" &gt; .env.production
+git add -- .env.production
+git commit -qm "Training snapshot A"
+old=$(git rev-parse HEAD)
+
+printf '%s\\n' '.env.*' '!.env.example' &gt; .gitignore
+echo "synthetic local placeholder" &gt; .env.local
+echo "synthetic template" &gt; .env.example
+test "$(git ls-files -- .env.production)" = ".env.production"
+test "$(git ls-files -- .env.local)" = ""
+test "$(git status --short --ignored -- .env.local)" = "!! .env.local"
+test "$(git check-ignore --no-index -- .env.production)" = ".env.production"
+echo "A: old file tracked; new file ignored"
+
+# Only in this freshly created training repo:
+git rm -q --cached -- .env.production
+test -f .env.production
+test "$(git ls-files -- .env.production)" = ""
+test "$(git status --short --ignored -- .env.local)" = "!! .env.local"
+echo "B: old file now untracked; working file still present"
+
+git add -- .gitignore .env.example
+test "$(git ls-files -- .env.local .env.production)" = ""
+test "$(git ls-files -- .env.example)" = ".env.example"
+git diff --cached --name-status
+git commit -qm "Training snapshot B"
+test "$(git ls-tree --name-only "$old" -- .env.production)" = ".env.production"
+test "$(git ls-tree --name-only HEAD -- .env.production)" = ""
+test "$(git remote)" = ""
+echo "C: old snapshot still contains the filename"
+echo "No remote; no real project or credentials checked"
+LAB
+)</code></pre>
+          </div>
+          <ol class="mt-3 list-decimal space-y-2 ps-5 text-sm leading-7">
+            <li><strong>A:</strong> ملف جديد متجاهَل، والقديم متتبّع حتى لو طابقت قاعدة التجاهل اسمه. <code dir="ltr">check-ignore --no-index</code> يفحص مطابقة القاعدة، وليس حالة التتبع.</li>
+            <li><strong>B:</strong> في المختبر فقط، إزالة اسم الملف من الفهرس باستخدام <code dir="ltr">git rm --cached</code> تبقي الملف نفسه على القرص. راجع أسماء الملفات المرحلية؛ سترى حذفًا من الفهرس وإضافة القاعدة والقالب.</li>
+            <li><strong>C:</strong> آخر نسخة لا تحتوي الاسم القديم، لكن معرّف النسخة A ما زال يشير إليه. نتحقق بالأسماء لا بطباعة محتويات ملف البيئة. هذا لا يمحو التاريخ.</li>
+          </ol>
+          <p class="mt-2 leading-7">إذا انكشف سر حقيقي، تدوير المفتاح أو إبطاله أولًا ثم معالجة التاريخ والصلاحيات مع مسؤول المستودع؛ لا تعتمد على هذا المختبر لتنظيف تاريخ مشروعك ولا تطبع قيمة المفتاح. في مشروعك راجع <code dir="ltr">git ls-files</code> و<code dir="ltr">git diff --cached --name-status</code> للملفات المقصودة، وتحقق محليًا من أن قالب الإعداد لا يحتوي بيانات حساسة قبل الحفظ. اكتب أسماء الملفات وحالة التتبع والدليل فقط، وليس قيمها. نجاح التدريب لا يعني أن مشروعك خالٍ من الأسرار.</p>
+          <p class="mt-2"><a href="#git-ignore-tracked-title" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع إلى شرح الملفات المتجاهلة والمتتبّعة</a></p>
+          <!-- reader-example-return:git-ignore-history-local-lab -->
         </section>
 
         <h3>4. إضافة الوثائق وتسجيل أول نقطة حفظ (First Commit)</h3>
@@ -410,6 +477,175 @@ git ls-remote --exit-code origin refs/heads/docs/srs-specification</code></pre>
             <summary class="min-h-[44px] cursor-pointer py-2 font-bold">شو بكتب في التسليم إذا الفرع مش مؤكد؟</summary>
             <p class="leading-7">«الـcommit محفوظ محليًا. حالة الفرع البعيد: لم يُتحقق منها بسبب صلاحية القراءة». اكتب اسم المستودع والفرع فقط، بدون مشاركة رابط فيه رمز وصول أو لصق بيانات المصادقة.</p>
           </details>
+          <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3">
+            <summary id="github-after-merge-snapshot" class="min-h-[44px] cursor-pointer scroll-mt-28 rounded-md py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">الـPR اندمج. هل شمل تعديل اليوم؟</summary>
+            <p class="leading-7">في نفس المثال، طلب المراجعة اندمج لما آخر تعديل على فرع الوثائق كان <code dir="ltr">A</code>. بعد الدمج أضفت <code dir="ltr">B</code> ورفعته على نفس الفرع. <strong>الدمج السابق لا يشمل <code dir="ltr">B</code></strong>، حتى لو اسم الفرع ما تغيّر.</p>
+            <p class="mt-2 leading-7">افتح طلب المراجعة وشوف النسخة وقت الدمج والفرع الهدف، ثم قارِنها بالإصدار اللي بدك تسلّمه اليوم. إذا كان الدمج بطريقة <bdi dir="ltr">Squash</bdi>، المعرّفات ممكن تختلف رغم وجود التغيير: راجع محتوى النتيجة على الفرع الهدف بدل الاكتفاء بالمعرّفات.</p>
+            <p class="mt-2 leading-7">صيغة تسليم المثال: «تعديل A اندمج. تعديل B مرفوع على فرع الوثائق، ولسّه ما اندمج». لا تعتبر الدمج دليلًا على نشر الموقع.</p>
+          </details>
+          <a href="#github-local-remote-lab" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">جرّب الفرق بمستودع محلي معزول</a>
+        </section>
+
+        <section class="callout note" aria-labelledby="github-local-remote-lab">
+          <h4 id="github-local-remote-lab" class="text-lg font-black">جرّب الفرق بين Commit وPush بدون حساب GitHub</h4>
+          <p class="mt-2 leading-7">إذا بدك تشوف الفرق بنفسك قبل ما ترفع مشروعك، هاي تجربة في مجلّد مؤقت جديد. مستودع <bdi dir="ltr"><code>remote.git</code></bdi> على نفس الجهاز يمثّل الطرف البعيد. ما في اتصال بـ GitHub أو تغيير لمستودع مشروعك. استخدم Bash (مثل Git Bash) وGit إصدار 2.32 أو أحدث. احفظ المقطع كاملًا في ملف تدريب <bdi dir="ltr"><code>git_local_lab.sh</code></bdi> وشغّله بــ <bdi dir="ltr"><code>bash git_local_lab.sh</code></bdi>، مش أوامر الدفع مفصولة عنه. يستخدم بيئة Git جديدة وقالبًا فارغًا بدل إعداداتك وملفات hooks الشخصية، ويجيز نقل Git عبر ملفات محلية فقط.</p>
+          <p class="mt-2 leading-7"><strong>قبل التشغيل، توقّع:</strong> أول Commit يحفظ محليًا فقط. بعد الدفع المحلي، الطرف التجريبي فيه النسخة A. بعد Commit النسخة B بدون دفع جديد، شو بيعطي كل مرجع؟</p>
+          <div class="code-container my-3" dir="ltr">
+            <div class="code-header">
+              <span class="code-lang">BASH · تمرين محلي معزول · لا يرفع إلى GitHub</span>
+              <button class="copy-btn" type="button" aria-label="نسخ تمرين Git المحلي المعزول">نسخ</button>
+            </div>
+            <pre class="code-content"><code>(
+set -eu
+lab=$(mktemp -d)
+echo "Training folder: $lab"
+mkdir "$lab/home" "$lab/empty"
+env -i PATH="$PATH" HOME="$lab/home" \\
+  GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null \\
+  GIT_ALLOW_PROTOCOL=file LC_ALL=C bash -s -- "$lab" &lt;&lt;'LAB'
+set -eu
+lab="$1"
+git init --bare --initial-branch=main --template="$lab/empty" "$lab/remote.git"
+git init --initial-branch=docs/srs-specification --template="$lab/empty" "$lab/work"
+git -C "$lab/work" config --local user.name "Training Learner"
+git -C "$lab/work" config --local user.email "learner@example.invalid"
+git -C "$lab/work" remote add origin "$lab/remote.git"
+mkdir "$lab/work/docs"
+echo "Decision A" &gt; "$lab/work/docs/SRS.md"
+git -C "$lab/work" add docs/SRS.md
+git -C "$lab/work" commit -m "Decision A"
+
+echo "1. Local commit A; remote branch is still absent"
+git -C "$lab/work" rev-parse HEAD
+if git -C "$lab/work" ls-remote --exit-code origin refs/heads/docs/srs-specification; then
+  echo "Unexpected remote branch"
+  exit 1
+else
+  code=$?
+  test "$code" -eq 2
+  echo "No matching ref (exit 2)"
+fi
+
+echo "2. Send A to the local training remote"
+git -C "$lab/work" push -u origin docs/srs-specification
+git -C "$lab/work" rev-parse HEAD
+git -C "$lab/work" ls-remote --exit-code origin refs/heads/docs/srs-specification
+
+echo "Decision B" &gt;&gt; "$lab/work/docs/SRS.md"
+git -C "$lab/work" add docs/SRS.md
+git -C "$lab/work" commit -m "Decision B"
+
+echo "3. Local commit B; training remote still has A"
+git -C "$lab/work" rev-parse HEAD
+git -C "$lab/work" ls-remote --exit-code origin refs/heads/docs/srs-specification
+echo "End of local exercise; no GitHub upload"
+LAB
+)</code></pre>
+          </div>
+          <dl class="grid gap-2 mt-3 text-sm leading-7">
+            <div class="rounded-lg border border-[var(--border-color)] p-3"><dt class="font-bold">١. قبل الدفع</dt><dd>معرّف A موجود محليًا. الطرف التجريبي ما عنده الفرع المطلوب؛ النتيجة المتوقّعة للأمر هي 2.</dd></div>
+            <div class="rounded-lg border border-[var(--border-color)] p-3"><dt class="font-bold">٢. بعد دفع A</dt><dd>معرّف رأس الفرع المحلي يطابق معرّف مرجع الفرع في المستودع التجريبي.</dd></div>
+            <div class="rounded-lg border border-[var(--border-color)] p-3"><dt class="font-bold">٣. بعد حفظ B محليًا</dt><dd>رأس الفرع المحلي أصبح B، ومرجع الطرف التجريبي ما زال A. وجود اسم الفرع في الطرف الثاني مش دليل وصول B.</dd></div>
+          </dl>
+          <p class="mt-2 leading-7"><strong>سجّل دليلك:</strong> اكتب الثلاث قراءات ومعرّفاتك الفعلية بدل الحروف A وB. إذا توقّفت التجربة، سجّل آخر أمر وصلته ولا تنقل النتائج المتوقّعة كتجربة ناجحة. المجلّد المطبوع في البداية للتجربة فقط؛ المقطع لا يحذف ملفات ولا يدمج إلى main. إعدادات Git المعزولة ضمن المقطع فقط. نجاح هذا التمرين لا يثبت صلاحية حسابك على GitHub أو رفع النسخة إليه أو نشر الموقع.</p>
+          <a href="#github-remote-branch-evidence" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">ارجع للتحقّق من فرعك على GitHub</a>
+          <!-- reader-example-return:github-local-remote-lab -->
+        </section>
+        <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="github-stale-remote-proof">
+          <h4 id="github-stale-remote-proof" class="text-lg font-black">مختبر: ليش رفض Git الرفع مع إن origin يبدو قديمًا؟</h4>
+          <p class="mt-2 leading-7">نسختان من نفس مستودع BorrowHub التدريبي بدأتَا من النسخة A. زميلك رفع تعديل B على الطرف البعيد، وأنت حفظت تعديل C من A دون جلب B. المرجع المحلي <bdi dir="ltr"><code>origin/training</code></bdi> ما زال A: هو آخر قراءة معروفة في نسختك، وليس قراءة حيّة للطرف البعيد.</p>
+          <p class="mt-2 leading-7">قبل التشغيل توقّع: هل يكفي أن يكون C امتدادًا لـ A؟ ماذا يحدث لنسختَي B وC لو رفض الطرف البعيد الدفع؟ وهل <bdi dir="ltr"><code>git fetch</code></bdi> يدمج التغييرات داخل فرع عملك؟</p>
+          <p class="mt-2 leading-7">احفظ المقطع الكامل باسم <bdi dir="ltr"><code>remote_tracking_lab.py</code></bdi> وشغّله باستخدام <bdi dir="ltr"><code>python3 remote_tracking_lab.py</code></bdi> دون <bdi dir="ltr"><code>-O</code></bdi> على Linux أو WSL (Python 3.11+ وGit 2.32+). ينشئ طرفًا بعيدًا محليًا ونسختين داخل مجلد مؤقت مع إعدادات Git معزولة وملفات اصطناعية، ثم ينظف مجلده الخاص. لا يدخل مشروعك أو يتصل بـ GitHub.</p>
+          <div class="code-container my-3" dir="ltr">
+            <div class="code-header"><span class="code-lang">Python / Git · remote_tracking_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر المرجع البعيد القديم">نسخ الكود</button></div>
+            <pre class="code-content"><code>import os
+import subprocess
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+with TemporaryDirectory(prefix="git-remote-training-") as folder:
+    root = Path(folder)
+    home, template = root / "home", root / "empty"
+    home.mkdir()
+    template.mkdir()
+    remote, alice, bob = [root / name for name in ("remote.git", "alice", "bob")]
+    env = {
+        "PATH": os.environ["PATH"], "HOME": str(home),
+        "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_ALLOW_PROTOCOL": "file", "LC_ALL": "C",
+    }
+
+    def run(where, *args, check=True):
+        return subprocess.run(
+            ["git", *args], cwd=where, env=env,
+            capture_output=True, text=True, check=check, timeout=15,
+        )
+
+    def git(where, *args):
+        return run(where, *args).stdout.strip()
+
+    def identity(repo):
+        git(repo, "config", "--local", "user.name", "Training Learner")
+        git(repo, "config", "--local", "user.email", "learner@example.invalid")
+
+    def commit(repo, filename, body):
+        (repo / filename).write_text(body, encoding="utf-8")
+        git(repo, "add", "--", filename)
+        git(repo, "commit", "-m", filename)
+        return git(repo, "rev-parse", "HEAD")
+
+    git(root, "init", "--bare", "--initial-branch=training",
+        "--template=" + str(template), str(remote))
+    git(root, "clone", "--template=" + str(template), str(remote), str(alice))
+    identity(alice)
+    base = commit(alice, "README.md", "Synthetic starting point")
+    git(alice, "push", "-u", "origin", "training")
+    git(root, "clone", "--template=" + str(template), str(remote), str(bob))
+    identity(bob)
+    reference = "refs/heads/training"
+    bob_tip = commit(bob, "PRD.md", "Synthetic product decision")
+    git(bob, "push", "origin", "training")
+    alice_tip = commit(alice, "SRS.md", "Synthetic requirement")
+
+    def actual_remote():
+        return git(alice, "ls-remote", "--exit-code", "origin", reference).split()[0]
+
+    assert git(alice, "rev-parse", "origin/training") == base
+    assert actual_remote() == bob_tip
+    print("Before fetch: cached A; remote B; local C")
+
+    rejected = run(alice, "push", "origin", "training", check=False)
+    assert rejected.returncode != 0
+    assert "[rejected]" in rejected.stderr
+    assert "fetch first" in rejected.stderr or "non-fast-forward" in rejected.stderr
+    assert actual_remote() == bob_tip
+    assert git(alice, "rev-parse", "HEAD") == alice_tip
+    print("Push rejected: remote B and local C preserved")
+
+    git(alice, "fetch", "origin")
+    assert git(alice, "rev-parse", "origin/training") == bob_tip
+    assert git(alice, "rev-parse", "HEAD") == alice_tip
+    counts = git(alice, "rev-list", "--left-right", "--count",
+                 "HEAD...origin/training").split()
+    assert counts == ["1", "1"]
+    assert git(alice, "merge-base", "HEAD", "origin/training") == base
+    assert git(alice, "show", "HEAD:SRS.md") == "Synthetic requirement"
+    assert git(alice, "show", "origin/training:PRD.md") == "Synthetic product decision"
+    assert git(alice, "status", "--porcelain") == ""
+    print("After fetch: local only 1; remote only 1")
+    print("Both changes inspectable; no merge or force push")</code></pre>
+          </div>
+          <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+            <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف القراءات الثلاث وسبب الرفض</summary>
+            <ol class="mt-3 grid gap-2 text-sm leading-7">
+              <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>قبل الجلب:</strong> المرجع المحلي A، القراءة المباشرة للطرف البعيد B، ورأس فرعك C. لا تستنتج حالة الطرف البعيد من المرجع المخزن وحده.</li>
+              <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>بعد رفض الدفع:</strong> الطرف البعيد لا يزال B، والنسخة المحلية لا تزال C. الرفض يحمي التاريخ من استبدال B بدفعة ليست امتدادًا له.</li>
+              <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>بعد الجلب:</strong> تحدّث المرجع المحلي إلى B، لكن HEAD بقي C. العد مع <bdi dir="ltr"><code>HEAD...origin/training</code></bdi> يعرض <bdi dir="ltr">1 1</bdi>: تعديل واحد حصري في كل جهة، وأصلهما المشترك A. تحقق المقطع من محتوى الملفين كلٌ في نسخته، وليس من العد فقط.</li>
+            </ol>
+            <p class="mt-3 leading-7">في مشروعك، افحص الوجهة والفرع ثم اقرأ آخر رأس فعلي، واحفظ معرّفاتك وفروق الفرعين بعد الجلب. اتفق على طريقة دمج التعديلات ومراجعتها بدل رفع إجباري أو إعادة دفع عمياء. لا يفترض المثال أن التعديلين متوافقان لمجرد أنهما في ملفين مختلفين.</p>
+          </details>
+          <p class="mt-3 leading-7">هذا تشغيل Git فعلي على ملفات محلية فقط، وليس اختبارًا لصلاحيات GitHub أو حماية الفرع أو الشبكة أو الدمج أو النشر. إذا فشل اتصال مشروعك الحقيقي، سجّل ما أمكن التحقق منه دون افتراض أن الطرف البعيد لم يتغير. <a href="#github-remote-branch-evidence" class="inline-flex min-h-[44px] items-center font-bold underline">ارجع لفحص الفرع البعيد الصحيح</a>.</p>
+          <!-- reader-example-return:github-stale-remote-proof -->
         </section>
 
         <section class="callout note" aria-labelledby="github-pr-base-example">
@@ -429,6 +665,97 @@ git diff --name-only preview...docs/srs-specification</code></pre>
           </div>
           <p>النقاط الثلاث تقارن آخر commit مشترك بنسخة فرع التعديل. استخدم نفس النسخ المحدّثة التي ستراجعها على GitHub حتى تكون المقارنة المحلية مفيدة. <a href="https://docs.github.com/en/pull-requests/reference/branches#three-dot-and-two-dot-git-diff-comparisons" target="_blank" rel="noopener noreferrer">مرجع المقارنة في GitHub</a>.</p>
           <p><strong>قبل الدمج:</strong> تأكّد من الفرع الهدف (Base) وفرع التغيير (Head)، ثم راجع محتوى <span dir="ltr">Files changed</span>، لا الأسماء وحدها. إذا بقي ملف غير مقصود بعد اختيار الهدف الصحيح، راجع تاريخ فرع التغيير. تغيير الهدف لا يزيل أي commit من الفرع نفسه.</p>
+        </section>
+
+        <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="github-diverged-diff-proof">
+          <h4 id="github-diverged-diff-proof" class="text-lg font-black">مختبر: الفرع ما حذف PRD، ليش المقارنة بتقول D؟</h4>
+          <p class="mt-2 leading-7">نفترض تاريخًا مشتركًا فيه README فقط. فرع التعديل أضاف SRS، وبعد التفرّع أضاف main ملف PRD. قبل مقارنة الفرعين، نعدّل README محليًا على فرع التعديل دون تجهيز أو commit. الطالب يريد فحص التغييرات التي أضافها فرعه للمراجعة، لا وصف الفرق بين شجرتَي الملفات فقط.</p>
+          <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+            <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>مقارنة الرأسين</strong><pre dir="ltr" class="whitespace-pre-wrap break-words text-left">main..training-feature</pre><p>هل ملف موجود في main وغائب من الشجرة الثانية؟ هذه المقارنة قد تعرضه D.</p></div>
+            <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>مقارنة من الأصل المشترك</strong><pre dir="ltr" class="whitespace-pre-wrap break-words text-left">main...training-feature</pre><p>ما الذي تغيّر على فرع التعديل منذ آخر أصل مشترك؟ الاتجاه مهم.</p></div>
+          </div>
+          <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>branch_compare_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python branch_compare_lab.py</code></bdi> دون <bdi dir="ltr"><code>-O</code></bdi> (Python 3.11+ وGit 2.32+). ينشئ مستودعًا محليًا جديدًا داخل مجلد مؤقت، ببيئة Git معزولة وقالب فارغ ومخرجات اصطناعية، ثم ينظف مجلده الخاص. لا ينفذ push أو دمجًا أو تغييرًا لمستودع مشروعك.</p>
+          <div class="code-container my-3" dir="ltr">
+            <div class="code-header"><span class="code-lang">Python / Git · branch_compare_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر مقارنة الفرعين المتفرعين">نسخ الكود</button></div>
+            <pre class="code-content"><code>import os
+import subprocess
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+with TemporaryDirectory(prefix="branch-compare-training-") as folder:
+    root = Path(folder)
+    home = root / "home"
+    template = root / "empty-template"
+    repo = root / "repo"
+    for directory in (home, template, repo):
+        directory.mkdir()
+    env = {
+        "PATH": os.environ["PATH"], "HOME": str(home),
+        "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_ALLOW_PROTOCOL": "file", "LC_ALL": "C",
+    }
+
+    def git(*args):
+        result = subprocess.run(
+            ["git", *args], cwd=repo, env=env,
+            capture_output=True, text=True, check=True, timeout=15,
+        )
+        return result.stdout.strip()
+
+    def changes(*args):
+        text = git("diff", "--no-ext-diff", "--no-renames", "--name-status", *args)
+        return [" ".join(line.split()) for line in text.splitlines()]
+
+    git("init", "--template=" + str(template), "--initial-branch=main")
+    git("config", "--local", "user.name", "Training Learner")
+    git("config", "--local", "user.email", "learner@example.invalid")
+    git("config", "--local", "core.autocrlf", "false")
+    (repo / "docs").mkdir()
+    (repo / "README.md").write_text("Base training document", encoding="utf-8")
+    git("add", "README.md")
+    git("commit", "-m", "Common base")
+    base = git("rev-parse", "HEAD")
+
+    git("switch", "-c", "training-feature")
+    (repo / "docs/SRS.md").write_text("Training requirements", encoding="utf-8")
+    git("add", "docs/SRS.md")
+    git("commit", "-m", "Feature SRS")
+
+    git("switch", "main")
+    (repo / "docs").mkdir(exist_ok=True)
+    (repo / "docs/PRD.md").write_text("Training product decision", encoding="utf-8")
+    git("add", "docs/PRD.md")
+    git("commit", "-m", "Main PRD")
+    git("switch", "training-feature")
+    (repo / "README.md").write_text("Uncommitted training edit", encoding="utf-8")
+
+    assert git("merge-base", "main", "training-feature") == base
+    tips = changes("main..training-feature")
+    proposed = changes("main...training-feature")
+    reverse = changes("training-feature...main")
+    working = changes()
+    print("tip difference:", tips)
+    print("feature since base:", proposed)
+    print("main since base:", reverse)
+    print("unstaged:", working)
+    assert tips == ["D docs/PRD.md", "A docs/SRS.md"]
+    assert proposed == ["A docs/SRS.md"]
+    assert reverse == ["A docs/PRD.md"]
+    assert working == ["M README.md"]</code></pre>
+          </div>
+          <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+            <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف الفرق حسب المرجع والاتجاه</summary>
+            <ul class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+              <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong dir="ltr">main..training-feature</strong><pre dir="ltr" class="whitespace-pre-wrap break-words text-left">D docs/PRD.md
+A docs/SRS.md</pre><p>غياب PRD من رأس فرع التعديل لا يثبت أنه حذفه؛ لم يضفه التاريخ المشترك أصلًا.</p></li>
+              <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong dir="ltr">main...training-feature</strong><pre dir="ltr" class="whitespace-pre-wrap break-words text-left">A docs/SRS.md</pre><p>التغيير على فرع المهمة منذ الأصل المشترك.</p></li>
+              <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong dir="ltr">training-feature...main</strong><pre dir="ltr" class="whitespace-pre-wrap break-words text-left">A docs/PRD.md</pre><p>عكس الاتجاه يعرض تغيير main منذ الأصل المشترك.</p></li>
+              <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong dir="ltr">git diff (unstaged)</strong><pre dir="ltr" class="whitespace-pre-wrap break-words text-left">M README.md</pre><p>هذا تعديل محلي غير مجهّز، لا يظهر في مقارنة الـ commits.</p></li>
+            </ul>
+            <p class="mt-3 leading-7">المقارنة الثلاثية ليست محاكاة نتيجة الدمج أو إثبات عدم وجود تعارض. في هذا التاريخ يوجد أصل مشترك واحد محدد. افحص الملفات والمحتوى والاختبارات على المراجع الفعلية المحدثة قبل قبول طلب مراجعة.</p>
+          </details>
+          <p class="mt-3 leading-7">في مشروعك سجّل Base وHead ومعرّفيهما وقت الفحص، ثم قارن التغييرات المقصودة من الأصل المشترك وافحص المجهز وغير المجهز والملفات الجديدة بشكل مستقل. هذه التجربة تشغّل Git فعليًا داخل مستودع محلي اصطناعي فقط، لا تثبت رفعًا أو دمجًا أو صلاحية حساب أو نشرًا على GitHub. <a href="#github-pr-base-example" class="inline-flex min-h-[44px] items-center font-bold underline">راجع اختيار الفرع الهدف</a>.</p>
+          <!-- reader-example-return:github-diverged-diff-proof -->
         </section>
 
         <section id="github-pr-conflict-example" class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="github-pr-conflict-title">
@@ -451,6 +778,200 @@ git diff --name-only preview...docs/srs-specification</code></pre>
             <summary class="min-h-[44px] cursor-pointer py-2 font-bold">ليش ما نخلي الجملتين ونكمل؟</summary>
             <p class="leading-7">إزالة العلامات قد ترضي Git، لكن «إشعاران» و«بدون إشعار» تعليمات متناقضة. اربط المراجعة بقرار <code dir="ltr">DEC-014</code>، وتأكد أن اختبار القبول يتوقع إشعارًا واحدًا لا أكثر. لا تدمج أو ترفع شيئًا من هذا المثال إلى مستودع حقيقي.</p>
           </details>
+        </section>
+
+
+        <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="github-conflict-review-proof">
+          <h4 id="github-conflict-review-proof" class="text-lg font-black">مختبر Git: التعارض اختفى، بس هل النسخة المجهّزة تطابق القرار؟</h4>
+          <p class="mt-2 leading-7">نكمل المثال السابق بمستودع تدريبي جديد: القرار المستقل <bdi dir="ltr">DEC-014.txt</bdi> يقول إشعارًا واحدًا، بينما فرعا الوثيقة كتبا 2 و0. نسخة SRS القديمة لم تكن محسومة. نُحدث تعارضًا حقيقيًا في نفس السطر، ثم نراجع النسخة المجهّزة التي ستدخل الحفظ، لا الملف المفتوح في المحرر فقط.</p>
+          <p class="mt-2 leading-7"><strong>توقّع:</strong> إذا أبقينا 2 و0 ووضعنا السطر المعتمد 1 معهم، هل نجاح فحص Git يعني قرارًا واحدًا؟ وإذا عدّلنا ملف العمل بعدها لكن لم ننفذ <bdi dir="ltr">git add</bdi> مرة ثانية، أي نص سيبقى في المرحلة؟</p>
+          <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>conflict_review_lab.py</code></bdi> وشغّله بـ Python 3.11+ وGit 2.32+ دون <code dir="ltr">-O</code>. ينشئ مستودعًا اصطناعيًا في مجلد مؤقت وبيئة Git معزولة وقالب فارغ، ثم يحذف مجلده الخاص فقط. ينفذ محاولة دمج محلية داخل التجربة، ولا ينشئ merge commit أو يتصل بمستودع بعيد أو يغير ملفات مشروعك.</p>
+          <div class="code-container my-3" dir="ltr">
+            <div class="code-header"><span class="code-lang">Python / Git · conflict_review_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر مراجعة التعارض">نسخ الكود</button></div>
+            <pre class="code-content"><code>import os
+import subprocess
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+with TemporaryDirectory(prefix="conflict-review-training-") as folder:
+    root = Path(folder)
+    home, template, repo = [root / name for name in ("home", "template", "repo")]
+    for directory in (home, template, repo):
+        directory.mkdir()
+    env = {
+        "PATH": os.environ["PATH"], "HOME": str(home),
+        "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_ALLOW_PROTOCOL": "file", "LC_ALL": "C",
+    }
+
+    def git(*args, check=True):
+        return subprocess.run(
+            ["git", *args], cwd=repo, env=env, capture_output=True,
+            text=True, check=check, timeout=15,
+        )
+
+    def write(path, lines):
+        path.write_text(chr(10).join(lines) + chr(10), encoding="utf-8")
+
+    git("init", "--template=" + str(template), "--initial-branch=main")
+    git("config", "--local", "user.name", "Training Learner")
+    git("config", "--local", "user.email", "learner@example.invalid")
+    git("config", "--local", "core.autocrlf", "false")
+    (repo / "docs").mkdir()
+    srs = repo / "docs/SRS.md"
+    decision = repo / "docs/DEC-014.txt"
+    write(srs, ["Reminder count: undecided"])
+    write(decision, ["Reminder count: 1"])
+    git("add", "docs")
+    git("commit", "-m", "Synthetic approved decision and old draft")
+    base = git("rev-parse", "HEAD").stdout.strip()
+    approved = git("show", base + ":docs/DEC-014.txt").stdout.splitlines()
+    assert approved == ["Reminder count: 1"]
+
+    git("switch", "-c", "training-feature")
+    write(srs, ["Reminder count: 2"])
+    git("add", "docs/SRS.md")
+    git("commit", "-m", "Conflicting draft A")
+    feature = git("rev-parse", "HEAD").stdout.strip()
+
+    git("switch", "main")
+    write(srs, ["Reminder count: 0"])
+    git("add", "docs/SRS.md")
+    git("commit", "-m", "Conflicting draft B")
+    main = git("rev-parse", "HEAD").stdout.strip()
+    git("switch", "training-feature")
+
+    conflict = git("merge", "--no-commit", "--no-edit", "main", check=False)
+    stages = sorted(int(line.split()[2]) for line in
+                    git("ls-files", "-u", "--", "docs/SRS.md").stdout.splitlines())
+    assert conflict.returncode == 1 and stages == [1, 2, 3]
+    print("merge exit:", conflict.returncode, "unmerged stages:", stages)
+
+    def report(label, expected_staged, expected_worktree):
+        unmerged = git("ls-files", "-u").stdout.splitlines()
+        syntax = git("diff", "--cached", "--check", check=False).returncode
+        staged = git("show", ":docs/SRS.md").stdout.splitlines()
+        working = srs.read_text(encoding="utf-8").splitlines()
+        valid = staged == approved
+        assert not unmerged and syntax == 0
+        assert valid == expected_staged, (label, staged)
+        assert (working == approved) == expected_worktree
+        print(label, "unmerged=0 diff-check=0",
+              "staged-decision=" + ("PASS" if valid else "FAIL"),
+              "working-decision=" + ("PASS" if working == approved else "FAIL"))
+
+    # Keeping every proposed line is not a decision, even with the right line.
+    write(srs, ["Reminder count: 2", "Reminder count: 0", *approved])
+    git("add", "docs/SRS.md")
+    report("contradictory resolution:", False, False)
+    write(srs, approved)
+    report("working copy corrected:", False, True)
+    git("add", "docs/SRS.md")
+    report("reviewed and restaged:", True, True)
+
+    assert git("rev-parse", "HEAD").stdout.strip() == feature
+    assert git("rev-parse", "MERGE_HEAD").stdout.strip() == main
+    assert git("remote").stdout.strip() == ""
+    print("merge commit=NOT CREATED; push=NOT RUN; product tests=NOT RUN")</code></pre>
+          </div>
+          <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+            <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتائج الفحص قبل وبعد إعادة التجهيز</summary>
+            <ul class="mt-2 list-disc space-y-2 ps-5 leading-7">
+              <li>محاولة الدمج الأولى ترجع 1، ويُظهر <bdi dir="ltr">git ls-files -u</bdi> ثلاث مراحل للملف (الأصل والطرفان). التعارض حقيقي وليس صورة.</li>
+              <li>أزلنا العلامات وجهزنا ثلاثة أسطر متناقضة. لا يوجد ملف غير مدمج ونجح <bdi dir="ltr">git diff --cached --check</bdi>، لكن فحص القرار على المرحلة يفشل. وجود السطر الصحيح بين نصوص متناقضة لا يكفي.</li>
+              <li>صححنا ملف العمل فقط؛ ينجح فحص الملف المفتوح، لكن <bdi dir="ltr">git show :docs/SRS.md</bdi> لا يزال يقرأ النص المجهز القديم ويفشل. بعد إعادة التجهيز ينجح فحص المرحلة والملف معًا.</li>
+            </ul>
+            <p class="mt-2 leading-7">القرار قارناه بنسخته من الأصل المشترك، ولم نغيره ليطابق SRS. الفحص التدريبي البسيط يتوقع محتوى مطابقًا لسطر واحد؛ وثائق مشروعك تحتاج مراجعة معنى المتطلبات ومعايير القبول، وليس بحثًا عن كلمة أو رقم فقط.</p>
+          </details>
+          <p class="mt-3 leading-7">وثّق في مراجعة PR مصدر قرارك، فرق النص المجهّز ونتيجة اختبار القبول الفعلية أو Not Run. لا تعتمد على إزالة علامات التعارض أو فحص whitespace وحده. المثال لا ينشئ merge commit، ولا يثبت مراجعة GitHub أو صلاحية دمج أو نشرًا أو اختبار سلوك الإشعارات. <a href="#github-pr-conflict-title" class="inline-flex min-h-[44px] items-center font-bold underline">راجع مثال قرار DEC-014 قبل المختبر</a>.</p>
+          <!-- reader-example-return:github-conflict-review-proof -->
+        </section>
+
+        <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="github-revert-scope-proof">
+          <h4 id="github-revert-scope-proof" class="text-lg font-black">مختبر Git: ألغي تعديلًا غير معتمد، كيف أحافظ على شغل الفريق اللي بعده؟</h4>
+          <p class="mt-2 leading-7">افترض تاريخًا تدريبيًا من ثلاث نسخ: الأصل قرر إشعارًا واحدًا، تعديل لاحق جعله إشعارين دون اعتماد، وبعده جاء قرار مستقل ومعتمد في PRD لتصفية الكتالوج. لو استعدنا نسخة الأصل كاملة هنرجع الإشعار الصحيح لكن هنفقد القرار اللاحق أيضًا. عند الحاجة لعكس تغيير محدد في تاريخ مشترك، <bdi dir="ltr"><code>git revert</code></bdi> ينشئ commit جديدًا بعكس التغيير بدل محو commits السابقة. إذا تغيّر نفس الموضع في نسخ لاحقة قد يحدث تعارض، فلا تعتمد التراجع الآلي من غير مراجعة.</p>
+          <p class="mt-2 leading-7">انسخ إلى ملف تدريبي <bdi dir="ltr"><code>revert_scope_lab.py</code></bdi> وشغّل بـ Python 3.11+ وGit 2.32+ دون <code dir="ltr">-O</code>. ينشئ مستودعًا جديدًا مستقلًا في مجلد مؤقت وبيئة Git معزولة وقالبًا فارغًا، ويعمل فقط على فرع <bdi dir="ltr">training-review</bdi>. لا ينفذ reset أو force push أو دمجًا ولا يقرأ مستودع مشروعك. المعرّفات والقرارات اصطناعية للتجربة وليست قواعد BorrowHub المعتمدة.</p>
+          <div class="code-container my-3" dir="ltr">
+            <div class="code-header"><span class="code-lang">Python / Git · revert_scope_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر عكس تغيير Git">نسخ الكود</button></div>
+            <pre class="code-content"><code>import os
+import subprocess
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+with TemporaryDirectory(prefix="revert-training-") as folder:
+    root = Path(folder)
+    home, template, repo = [root / n for n in ("home", "template", "repo")]
+    for directory in (home, template, repo):
+        directory.mkdir()
+    env = {
+        "PATH": os.environ["PATH"], "HOME": str(home),
+        "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_ALLOW_PROTOCOL": "file", "LC_ALL": "C",
+    }
+
+    def git(*args):
+        return subprocess.run(
+            ["git", *args], cwd=repo, env=env, capture_output=True,
+            text=True, check=True, timeout=15,
+        ).stdout.strip()
+
+    def write(name, text):
+        (repo / "docs" / name).write_text(text + chr(10), encoding="utf-8")
+
+    def commit(message):
+        git("add", "docs")
+        git("commit", "-m", message)
+        return git("rev-parse", "HEAD")
+
+    def stored(revision, name):
+        return git("show", revision + ":docs/" + name)
+
+    git("init", "--template=" + str(template), "--initial-branch=training-review")
+    git("config", "--local", "user.name", "Training Learner")
+    git("config", "--local", "user.email", "learner@example.invalid")
+    git("config", "--local", "core.autocrlf", "false")
+    (repo / "docs").mkdir()
+
+    write("SRS.md", "Reminder count: 1")
+    write("PRD.md", "Catalog filter: unresolved")
+    base = commit("Synthetic baseline")
+    write("SRS.md", "Reminder count: 2")
+    bad = commit("Unapproved reminder change")
+    write("PRD.md", "Catalog filter: approved")
+    later = commit("Independent approved catalog decision")
+    assert stored(later, "SRS.md") == "Reminder count: 2"
+    assert stored(later, "PRD.md") == "Catalog filter: approved"
+    assert stored(base, "PRD.md") == "Catalog filter: unresolved"
+    print("before: reminder=2 catalog=approved; old snapshot catalog=unresolved")
+
+    git("revert", "--no-edit", bad)
+    head = git("rev-parse", "HEAD")
+    assert stored(head, "SRS.md") == "Reminder count: 1", "SRS not restored"
+    assert stored(head, "PRD.md") == "Catalog filter: approved", "later decision lost"
+    changed = git("diff", "--name-only", later, head).splitlines()
+    assert changed == ["docs/SRS.md"], ("changed", changed)
+    assert git("rev-parse", "HEAD^") == later
+    git("merge-base", "--is-ancestor", bad, head)
+    assert stored(bad, "SRS.md") == "Reminder count: 2"
+    assert git("rev-list", "--count", "HEAD") == "4"
+    assert git("status", "--porcelain") == ""
+    assert git("remote") == ""
+    print("after: reminder=1 catalog=approved; changed=docs/SRS.md")
+    print("history: 4 commits; bad commit still reachable; parent=previous HEAD")
+    print("Local revert only; push, deployment and product tests NOT RUN")</code></pre>
+          </div>
+          <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+            <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف التغيير والتاريخ بعد عكسه</summary>
+            <ul class="mt-2 list-disc ps-5 space-y-2 text-sm leading-7">
+              <li>قبل العكس: <bdi dir="ltr">reminder=2 catalog=approved</bdi>. النسخة الأصلية وحدها فيها <bdi dir="ltr">catalog=unresolved</bdi>.</li>
+              <li>بعد العكس: <bdi dir="ltr">reminder=1 catalog=approved</bdi>، وفرق آخر نسختين هو <bdi dir="ltr">docs/SRS.md</bdi> فقط. لم نرجع كل الشجرة إلى الأصل.</li>
+              <li>أصبح التاريخ أربع نسخ؛ أب النسخة الأخيرة هو رأس الفرع السابق، والـcommit غير المعتمد ما زال في التاريخ ويحتوي نص إشعارين. عكس التغيير ليس حذفًا للتاريخ ولا طريقة لإزالة سر سبق تسجيله.</li>
+            </ul>
+          </details>
+          <p class="mt-3 leading-7"><strong>جرّب تغييرًا مقصودًا في المستودع التدريبي فقط:</strong> اختر معرّف commit القرار اللاحق بدل التغيير غير المعتمد؛ سيفشل فحص SRS. قارن قيمة PRD في الأصل مع نسخته بعد العكس؛ استعادة كل الملفات من الأصل كانت ستفقد القرار المستقل. في مشروعك سجّل معرّف التغيير المراد عكسه وسبب القرار والملفات التي يجب ألا تتغير، راجع فرق commit الجديد ونتيجة الاختبارات، واطلب المراجعة قبل دمجه أو رفعه إلى هدف آخر. لا تستخدم التراجع وسيلة لمسح أسرار مسرّبة؛ يلزم التعامل مع حادث السر وما بقي في التاريخ بشكل منفصل وفق الصلاحيات.</p>
+          <p class="mt-2 leading-7">التجربة تنفذ revert محليًا حقيقيًا في مستودع اصطناعي فقط؛ لا تثبت مراجعة GitHub أو التراجع عن نشر أو تغيير قاعدة بيانات أو نجاح اختبار المنتج.</p>
+          <a href="#github-conflict-review-proof" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">راجع فحص القرار عند تعارض النص</a>
+          <!-- reader-example-return:github-revert-scope-proof -->
         </section>
 
         <!-- Supplemental Review Prompt -->
@@ -555,7 +1076,7 @@ export const topic06GitHub: TopicItem = {
   contentTypes: ['code', 'checklist', 'prompt'],
   diagramCount: 0,
   promptCount: 1,
-  codeSnippetCount: 6,
+  codeSnippetCount: 10,
   checklistCount: 5,
   readingTimeMinutes: calculateReadingTime(topic06GitHubHtml),
   htmlContent: topic06GitHubHtml,

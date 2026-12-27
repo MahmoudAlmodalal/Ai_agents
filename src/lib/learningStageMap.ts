@@ -10,6 +10,18 @@ export function overviewStageAnchor(stageNumber: string) {
   return `overview-stage-${stageNumber}`;
 }
 
+export function stageTopicListAnchor(stageNumber: string) {
+  return `overview-stage-${stageNumber}-lessons`;
+}
+
+export function stageTopicAnchor(slug: string) {
+  return `overview-topic-${slug}`;
+}
+
+export function getLearningStageForTopic(slug: string) {
+  return getLearningStageSummaries().find(stage => stage.groups.some(group => group.topicSlugs.includes(slug)));
+}
+
 /** Use stage entry topics to locate boundaries in the canonical detailed path. */
 export function getLearningStageSummaries() {
   const groups = getAllProposedGroups();

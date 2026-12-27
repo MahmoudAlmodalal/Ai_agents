@@ -14,11 +14,15 @@ import {
   Target,
 } from 'lucide-react';
 import { TopicHtmlContent } from '@/src/components/TopicHtmlContent';
+import { stitchInlinePromptIndexId } from '@/src/data/sessions/stitch-to-frontend';
 import { getLearningSession } from '@/src/lib/learningSessions';
 import { getTopicBySlug } from '@/src/lib/topicRegistry';
+import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 import { coursePageMetadata } from '@/src/app/metadata';
 
 const SESSION_SLUG = 'stitch-to-frontend';
+const contentsJumpClass = 'inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
+const promptJumpClass = 'flex min-h-[44px] items-center gap-2 rounded-lg px-2 py-1 text-xs leading-5 text-[var(--text-muted)] hover:bg-[var(--bg-card-subtle)] hover:text-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 
 export async function generateMetadata() {
   const session = getLearningSession(SESSION_SLUG);
@@ -46,13 +50,13 @@ export default function StitchToFrontendSessionPage() {
   const inlinePrompts = session.prompts.filter((prompt) => prompt.inline);
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8" dir="rtl">
+    <div className="session-stitch-surface mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8" dir="rtl">
       <nav className="mb-6 flex flex-wrap items-center gap-2 text-sm text-[var(--text-muted)]" aria-label="مسار الصفحة">
-        <Link href="/" className="font-medium hover:text-[var(--accent)]">الرئيسية</Link>
+        <Link href="/" className="inline-flex min-h-[44px] min-w-[44px] items-center rounded-md px-1 font-medium hover:text-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">الرئيسية</Link>
         <span className="opacity-40">/</span>
-        <Link href="/learn/project-idea-mvp" className="font-medium hover:text-[var(--accent)]">مسار التعلم</Link>
+        <Link href="/learn" className="inline-flex min-h-[44px] items-center font-medium hover:text-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">مسار التعلم</Link>
         <span className="opacity-40">/</span>
-        <span className="font-semibold text-[var(--text-main)]">جلسة Stitch → Frontend</span>
+        <span aria-current="page" className="font-semibold text-[var(--text-main)]">جلسة Stitch → Frontend</span>
       </nav>
 
       <header className="learning-reader-header rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 shadow-sm sm:p-10">
@@ -78,6 +82,10 @@ export default function StitchToFrontendSessionPage() {
         <h1 className="text-3xl font-black tracking-tight text-[var(--text-main)] sm:text-5xl">{session.title}</h1>
         <p className="mt-2 text-base font-semibold text-[var(--brand-primary)] sm:text-lg">{session.subtitle}</p>
         <p className="mt-4 max-w-3xl text-base leading-8 text-[var(--text-muted)]">{session.summary}</p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <a href="#stitch-session-contents" className={contentsJumpClass}>انتقل لمحتويات الجلسة</a>
+          <a href="#stitch-session-prompts" className={contentsJumpClass}>انتقل لفهرس برومبتات الجلسة</a>
+        </div>
 
         <p className="mt-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 text-xs leading-6 text-[var(--text-muted)]">
           <strong className="font-black text-[var(--text-main)]">المصدر: </strong>
@@ -133,63 +141,70 @@ export default function StitchToFrontendSessionPage() {
         </div>
       </header>
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
-        <article className="content-area space-y-6 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 shadow-sm sm:p-8">
+      <div className="mt-8 grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px] lg:grid-rows-[auto_1fr] lg:gap-x-8">
+        <nav
+          aria-labelledby="stitch-session-contents"
+          className="min-w-0 self-start rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 lg:col-start-2 lg:row-start-1"
+        >
+          <h2 id="stitch-session-contents" tabIndex={-1} className="mb-3 flex scroll-mt-32 items-center gap-2 rounded-md text-base font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+            <ListChecks className="h-4 w-4 text-emerald-600" aria-hidden="true" />
+            محتويات الجلسة
+          </h2>
+          <div role="group" aria-labelledby="stitch-example-index" className="mb-4 rounded-xl border border-[var(--border-color)] p-2">
+            <h3 id="stitch-example-index" tabIndex={-1} className="scroll-mt-32 rounded-md px-2 text-xs font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]">أمثلة حسب سؤالك</h3>
+            <a href="#plan-partial-design" className={promptJumpClass}>شو بنفّذ إذا مش كل الحالات معتمدة؟</a>
+            <a href="#stitch-narrow-identifier" className={promptJumpClass}>شو لازم يضل مقروء على الجوال؟</a>
+            <a href="#stitch-mobile-tab-order" className={promptJumpClass}>كيف بفحص ترتيب التنقّل بالكيبورد؟</a>
+          </div>
+          <ol className="space-y-1.5 text-xs leading-6">
+            {session.tableOfContents.map((item, index) => (
+              <li key={item.id}>
+                <a
+                  href={`#${item.id}`}
+                  className="flex min-h-[44px] items-center gap-2 rounded-lg px-2 py-1 text-[var(--text-muted)] hover:bg-[var(--bg-card-subtle)] hover:text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+                >
+                  <span className="font-mono font-bold text-[var(--text-faint)]">{String(index + 1).padStart(2, '0')}</span>
+                  <span>{item.title}</span>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+        <article className="content-area min-w-0 space-y-6 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 shadow-sm sm:p-8 lg:col-start-1 lg:row-span-2 lg:row-start-1">
           <TopicHtmlContent
             key={session.slug}
             html={session.htmlContent}
             topic={{ id: 'session-stitch-to-frontend', slug: session.slug }}
           />
+          <a href="#stitch-session-contents" className={contentsJumpClass}>ارجع لمحتويات الجلسة</a>
         </article>
 
-        <aside className="space-y-4">
-          <nav
-            aria-label="محتويات الجلسة"
-            className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5"
-          >
-            <h2 className="mb-3 flex items-center gap-2 text-base font-black text-[var(--text-main)]">
-              <ListChecks className="h-4 w-4 text-emerald-600" aria-hidden="true" />
-              محتويات الجلسة
-            </h2>
-            <ol className="space-y-1.5 text-xs leading-6">
-              {session.tableOfContents.map((item, index) => (
-                <li key={item.id}>
-                  <a
-                    href={`#${item.id}`}
-                    className="flex items-start gap-2 rounded-lg px-2 py-1 text-[var(--text-muted)] hover:bg-[var(--bg-card-subtle)] hover:text-[var(--primary)]"
-                  >
-                    <span className="font-mono font-bold text-[var(--text-faint)]">{String(index + 1).padStart(2, '0')}</span>
-                    <span>{item.title}</span>
-                  </a>
-                </li>
-              ))}
-            </ol>
-          </nav>
+        <aside className="min-w-0 space-y-4 lg:col-start-2 lg:row-start-2">
 
-          <section className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5">
-            <h2 className="mb-3 flex items-center gap-2 text-base font-black text-[var(--text-main)]">
+          <section aria-labelledby="stitch-related-topics" className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5">
+            <h2 id="stitch-related-topics" className="mb-3 flex items-center gap-2 text-base font-black text-[var(--text-main)]">
               <BookOpen className="h-4 w-4 text-emerald-600" aria-hidden="true" />
               المواضيع المرتبطة
             </h2>
             <p className="mb-3 text-xs leading-6 text-[var(--text-muted)]">
-              الجلسة تجمع هذه المواضيع في قراءة واحدة؛ وكل موضوع يبقى المرجع التفصيلي له.
+              افتح اسم الدرس إذا بدك الشرح من البداية. وإذا بدك تطبّق مباشرة، اختَر «خطوات التطبيق» لما تكون منشورة في الدرس.
             </p>
             <div className="space-y-2">
               {relatedGroups.map((group, index) => (
                 <details key={group.title} className="rounded-xl border border-[var(--border-color)]" open={index === 0}>
-                  <summary className="cursor-pointer px-3 py-2 text-xs font-black text-[var(--text-main)]">
+                  <summary className="min-h-[44px] cursor-pointer rounded-lg px-3 py-2 text-sm font-black leading-6 text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                     {group.title}
                   </summary>
-                  <ul className="space-y-1 px-3 pb-3">
+                  <ul className="divide-y divide-[var(--border-color)] px-2 pb-2">
                     {group.topics.map((topic) => (
-                      <li key={topic.slug}>
-                        <Link
-                          href={`/learn/${topic.slug}`}
-                          className="flex items-start gap-1.5 text-[11px] leading-5 text-[var(--text-muted)] hover:text-[var(--primary)]"
-                        >
-                          <span className="font-mono text-[var(--text-faint)]">{topic.number}</span>
-                          <span>{topic.title}</span>
+                      <li key={topic.slug} className="min-w-0 py-1">
+                        <Link href={`/learn/${topic.slug}`} className={promptJumpClass}>
+                          <bdi dir="ltr" className="shrink-0 font-mono text-[var(--text-faint)]">{topic.number}</bdi>
+                          <span dir="auto" className="min-w-0 [overflow-wrap:anywhere]">{topic.title}</span>
                         </Link>
+                        {!!topic.steps?.length && <Link href={`/learn/${topic.slug}#${READER_ANCHORS.steps}`} prefetch={false}
+                          aria-label={`خطوات التطبيق: ${topic.title}`}
+                          className={`${promptJumpClass} font-bold text-[var(--primary)] underline underline-offset-4`}>خطوات التطبيق</Link>}
                       </li>
                     ))}
                   </ul>
@@ -198,8 +213,8 @@ export default function StitchToFrontendSessionPage() {
             </div>
           </section>
 
-          <section className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5">
-            <h2 className="mb-3 flex items-center gap-2 text-base font-black text-[var(--text-main)]">
+          <nav aria-labelledby="stitch-session-prompts" className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5">
+            <h2 id="stitch-session-prompts" tabIndex={-1} className="mb-3 flex scroll-mt-32 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] items-center gap-2 text-base font-black text-[var(--text-main)]">
               <Sparkles className="h-4 w-4 text-emerald-600" aria-hidden="true" />
               فهرس البرومبتات
             </h2>
@@ -208,10 +223,10 @@ export default function StitchToFrontendSessionPage() {
                 <Link
                   key={`${prompt.id}-${prompt.librarySlug}`}
                   href={`/prompts/${prompt.librarySlug}`}
-                  className="flex items-start gap-2 rounded-lg px-2 py-1 text-[11px] leading-5 text-[var(--text-muted)] hover:bg-[var(--bg-card-subtle)] hover:text-[var(--primary)]"
+                  className={promptJumpClass}
                 >
-                  <span className="font-mono font-bold text-[var(--text-faint)]">{prompt.number}</span>
-                  <span className="flex-1">{prompt.title}</span>
+                  <span className="font-mono font-bold text-[var(--text-faint)]"><bdi dir="ltr">{prompt.number}</bdi></span>
+                  <span dir="auto" className="min-w-0 flex-1 [overflow-wrap:anywhere]">{prompt.title}</span>
                   <ExternalLink className="mt-0.5 h-3 w-3 shrink-0 opacity-60" aria-hidden="true" />
                 </Link>
               ))}
@@ -223,15 +238,16 @@ export default function StitchToFrontendSessionPage() {
               {inlinePrompts.map((prompt) => (
                 <a
                   key={prompt.id}
+                  id={stitchInlinePromptIndexId(prompt.id)}
                   href={`#${prompt.id}`}
-                  className="flex items-start gap-2 rounded-lg px-2 py-1 text-[11px] leading-5 text-[var(--text-muted)] hover:bg-[var(--bg-card-subtle)] hover:text-[var(--primary)]"
+                  className={`scroll-mt-32 ${promptJumpClass}`}
                 >
-                  <span className="font-mono font-bold text-[var(--text-faint)]">{prompt.number}</span>
-                  <span>{prompt.title}</span>
+                  <span className="font-mono font-bold text-[var(--text-faint)]"><bdi dir="ltr">{prompt.number}</bdi></span>
+                  <span dir="auto" className="min-w-0 [overflow-wrap:anywhere]">{prompt.title}</span>
                 </a>
               ))}
             </div>
-          </section>
+          </nav>
 
           <section className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5">
             <h2 className="mb-3 flex items-center gap-2 text-base font-black text-[var(--text-main)]">
@@ -239,13 +255,13 @@ export default function StitchToFrontendSessionPage() {
               روابط عملية
             </h2>
             <div className="space-y-2">
-              <Link href="/prompts" className="flex items-center gap-2 text-sm font-bold text-[var(--primary)] hover:text-[var(--accent)]">
+              <Link href="/prompts" className="flex min-h-[44px] min-w-[44px] items-center gap-2 rounded-md px-1 text-sm font-bold text-[var(--primary)] hover:text-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                 <FileText className="h-4 w-4" aria-hidden="true" /> مكتبة البرومبتات
               </Link>
-              <Link href="/templates" className="flex items-center gap-2 text-sm font-bold text-[var(--primary)] hover:text-[var(--accent)]">
+              <Link href="/templates" className="flex min-h-[44px] min-w-[44px] items-center gap-2 rounded-md px-1 text-sm font-bold text-[var(--primary)] hover:text-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                 <CheckSquare className="h-4 w-4" aria-hidden="true" /> الملفات والقوالب
               </Link>
-              <Link href="/tools" className="flex items-center gap-2 text-sm font-bold text-[var(--primary)] hover:text-[var(--accent)]">
+              <Link href="/tools" className="flex min-h-[44px] min-w-[44px] items-center gap-2 rounded-md px-1 text-sm font-bold text-[var(--primary)] hover:text-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                 <Layers className="h-4 w-4" aria-hidden="true" /> دليل الأدوات
               </Link>
             </div>

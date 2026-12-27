@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { getTopicLearningContent } from '../../src/lib/learningContent';
 
 const officialLinks = {
   performance: [
@@ -38,7 +39,7 @@ test.describe('Sequential Project Path - Ticket 16: Performance, Redis, and QA',
     await expect(article).toContainText('افحص التزامن فقط عندما يظهر الاختناق تحت حمل ممثل');
     await expect(article).toContainText('docs/DATABASE_PERFORMANCE_REPORT.md');
 
-    const codeBlock = article.locator('#topic-47-database-performance .code-container');
+    const codeBlock = article.locator('#topic-47-database-performance .code-container').filter({ hasText: 'PostgreSQL · خطة استعلام قراءة' });
     await expect(codeBlock).toHaveAttribute('dir', 'ltr');
     const copyButton = codeBlock.getByRole('button', { name: 'نسخ مثال EXPLAIN لخطة استعلام' });
     await copyButton.click();
@@ -47,8 +48,10 @@ test.describe('Sequential Project Path - Ticket 16: Performance, Redis, and QA',
     expect(copied).toContain('EXPLAIN (ANALYZE, BUFFERS)');
     expect(copied).toContain('FROM loan_requests');
 
+    const references = article.locator('.content-block').filter({ has: page.getByRole('heading', { name: 'مراجع رسمية', exact: true }) });
+    await expect(references).toHaveCount(1);
     for (const href of officialLinks.performance) {
-      const link = article.locator(`a[href="${href}"]`);
+      const link = references.locator(`a[href="${href}"]`);
       await expect(link).toBeVisible();
       await expect(link).toHaveAttribute('target', '_blank');
       await expect(link).toHaveAttribute('rel', /noreferrer/);
@@ -67,7 +70,7 @@ test.describe('Sequential Project Path - Ticket 16: Performance, Redis, and QA',
     await expect(article).toContainText('TTL والإبطال');
     await expect(article).toContainText('docs/REDIS_DECISION.md');
 
-    const codeBlock = article.locator('#topic-48-redis .code-container');
+    const codeBlock = article.locator('#topic-48-redis .code-container').filter({ hasText: 'قالب قرار قابل للنسخ' });
     await expect(codeBlock).toHaveAttribute('dir', 'ltr');
     const copyButton = codeBlock.getByRole('button', { name: 'نسخ قالب قرار Redis' });
     await copyButton.click();
@@ -75,9 +78,14 @@ test.describe('Sequential Project Path - Ticket 16: Performance, Redis, and QA',
     const copied = await page.evaluate(() => navigator.clipboard.readText());
     expect(copied).toContain('Status: Not needed | Trial | Adopted');
     expect(copied).toContain('Evidence and baseline:');
+    const contextualCacheAside = article.getByRole('link', { name: 'cache-aside', exact: true });
+    await expect(contextualCacheAside).toBeVisible();
+    await expect(contextualCacheAside).toHaveAttribute('href', officialLinks.redis[0]);
 
+    const references = article.locator('.content-block').filter({ has: page.getByRole('heading', { name: 'مراجع رسمية', exact: true }) });
+    await expect(references).toHaveCount(1);
     for (const href of officialLinks.redis) {
-      const link = article.locator(`a[href="${href}"]`);
+      const link = references.locator(`a[href="${href}"]`);
       await expect(link).toBeVisible();
       await expect(link).toHaveAttribute('target', '_blank');
       await expect(link).toHaveAttribute('rel', /noreferrer/);
@@ -100,7 +108,7 @@ test.describe('Sequential Project Path - Ticket 16: Performance, Redis, and QA',
     await expect(article).toContainText('أعد اختبار التكامل');
     await expect(article).toContainText('docs/FINAL_QA_REPORT.md');
 
-    const codeBlock = article.locator('#topic-49-qa .code-container');
+    const codeBlock = article.locator('#topic-49-qa .code-container').filter({ hasText: 'قالب سجل QA · Markdown' });
     await expect(codeBlock).toHaveAttribute('dir', 'ltr');
     const copyButton = codeBlock.getByRole('button', { name: 'نسخ قالب سجل QA' });
     await copyButton.click();
@@ -109,8 +117,10 @@ test.describe('Sequential Project Path - Ticket 16: Performance, Redis, and QA',
     expect(copied).toContain('| Status | Follow-up |');
     expect(copied).toContain('Not Run: 1');
 
+    const references = article.locator('.content-block').filter({ has: page.getByRole('heading', { name: 'مراجع رسمية', exact: true }) });
+    await expect(references).toHaveCount(1);
     for (const href of officialLinks.qa) {
-      const link = article.locator(`a[href="${href}"]`);
+      const link = references.locator(`a[href="${href}"]`);
       await expect(link).toBeVisible();
       await expect(link).toHaveAttribute('target', '_blank');
       await expect(link).toHaveAttribute('rel', /noreferrer/);
@@ -154,6 +164,64 @@ test('a green QA run does not pass a named case that the filter excluded', async
   await expect(answer).toBeVisible();
   await expect(answer).toContainText('QA-07: Not Run');
   await expect(example.locator('details')).toContainText('معرّفها موجود بين النتائج المنفّذة');
-  await expect(page.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
+  await expect(page.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', String(getTopicLearningContent('integrated-project-qa')!.contentVersion));
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+});
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the N+1 lab compares measured query counts and equivalent ordered rows (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, viewport: { width: 320, height: 800 }, javaScriptEnabled });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/database-performance-engineering#db-n-plus-one-example');
+      const example = page.getByRole('region', { name: 'مثال: لماذا تتحول ٢٠ معدّة إلى ٢١ استعلامًا؟' });
+      const forward = example.getByRole('link', { name: 'جرّب عدّ الاستعلامات فعليًا في مختبر محلي' });
+      expect((await forward.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await forward.press('Enter');
+      const lab = page.getByRole('region', { name: 'مختبر N+1: قِس عدد الاستعلامات وقارن النتائج بنفسك' });
+      await expect(lab.getByRole('heading')).toBeFocused();
+      const source = await lab.locator('pre code').textContent();
+      expect(source).toContain('sqlite3.connect(":memory:")');
+      expect(source).toContain('db.set_trace_callback(queries.append)');
+      expect(source).toContain('assert before == after');
+      expect(source).toContain('assert count_before == limit + 1 and count_after == 1');
+      await expect(lab).toContainText('6 → 1');
+      await expect(lab).toContainText('21 → 1');
+      await expect(lab).toContainText('لا تستنتج سرعة شاشة أو تحسّنًا في PostgreSQL');
+      if (javaScriptEnabled) {
+        await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+        await lab.getByRole('button', { name: 'نسخ مختبر عد الاستعلامات N+1', exact: true }).press('Enter');
+        await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(source);
+      }
+      await lab.getByRole('link', { name: 'ارجع للمثال الخاص بتحميل العلاقات في ORM' }).press('Enter');
+      await expect(example.getByRole('heading')).toBeFocused();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+test('cache-aside lab compares a fixed expiry with successful invalidation and no actual Redis dependency', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/learn/redis-optional-infrastructure#cache-aside-clock-local-lab');
+  const heading = page.locator('#cache-aside-clock-local-lab');
+  await expect(heading).toBeFocused();
+  const lab = heading.locator('..');
+  await expect(lab).toContainText('عند 60 بالضبط الاسم الجديد');
+  await expect(lab).toContainText('الإصابة لا تمدّد TTL هنا');
+  await expect(lab).toContainText('مش فشل شبكة مرصود');
+  await expect(lab).toContainText('العدّ لا يقيس زمن الأداء');
+  const code = lab.locator('pre code');
+  const source = (await code.textContent())!;
+  expect(source).toContain('now < entry[1]');
+  expect(source).toContain('assert at60 == ("Camera and lenses", "miss", 2)');
+  expect(source).toContain('assert after_clear == ("Camera and lenses", "miss", 3)');
+  const copy = lab.getByRole('button', { name: 'نسخ مختبر المخبأ بساعة تدريبية' });
+  expect((await copy.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await copy.press('Enter');
+  await expect(copy).toContainText('✓ تم النسخ!');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(source);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });

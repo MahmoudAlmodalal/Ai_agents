@@ -54,11 +54,12 @@ export const TOPIC_DRAFTS_GROUP_B_12: Record<string, TopicDraft> = {
     sections: [
       { id: 'inputs', heading: 'اجمع المراجع قبل تقسيم الملفات', body: 'ابدأ بـ PRD وSRS وجرد الشاشات وDESIGN.md وERD ومخرجي الموضوع 33 route-spec وroute-shell (docs/NEXTJS_ROUTING_SPEC.md). طابق كل ملف ومسار هناك قبل إضافة مكونات أو مهام. سجل ما يطلبه المستخدم وما تعرضه كل route، ثم اربط المكونات بالكيانات. لا تضف شاشة أو دوراً لأنه شائع في منتج آخر.' },
       { id: 'example', heading: 'مثال محلول: فهرس وتفصيل', body: 'في BorrowHub المسار /equipment يعرض AppShell وSearchBar وEquipmentCard؛ /equipment/[id] يعرض التفاصيل. العقد يمرر EquipmentSummary للفهرس وEquipmentRecord للتفصيل، وأي حقل غير محسوم يبقى سؤالاً.' },
+      { id: 'dependency-plan-order', heading: 'افحص اعتماديات المهام قبل البدء', body: 'في نموذج التخطيط التدريبي، المعرف المفقود أو المكرر يرفض بدل اختراع مهمة أو استبدال تعريفها. إذا A تنتظر C وC تنتظر A، فهما في دورة اعتماد؛ D التي تنتظر C تتعطل خلفهما دون أن تكون عضوًا في الدورة. ترتيب افتراضي صالح لا يثبت اكتمال اعتماد أو السماح بتنفيذ متزامن. افصل نطاق القراءة والكتابة المعلن لكل مهمة؛ الكتابة المشتركة أو مدخل غير معروف يحتاجان مراجعة قبل التنفيذ. وثّق سبب كل اعتماد وقرار مراجعته قبل تنفيذ مهام المشروع. في مختبر أثر التغيير حدد مستهلكي المدخل المتغير مباشرة وعبر سلسلة الاعتماد؛ خارج القائمة يعني خارج المسارات المعلنة فقط، ولا يثبت النجاح.' },
       { id: 'exercise', heading: 'برومبت تخطيط ومخرج', body: 'برومبت: «استخرج route/component map من هذه المراجع. اربط كل عنصر بمصدره، وافصل القرارات عن الأسئلة، ثم اقترح مهام صغيرة بقبول ملاحظ. لا تنشئ Backend أو شاشة غير موجودة». سلّم الخريطة إلى مراجعة UX التالية.' },
     ],
     practicalSteps: [
       { id: 'screen-map', instruction: 'صنف كل شاشة إلى route ومكونات مشتركة وبيانات تقرؤها أو تعدلها.', expectedOutput: 'docs/FRONTEND_ARCHITECTURE.md يحوي جدول شاشة/route/component/data source.' },
-      { id: 'vertical-task', instruction: 'اختر رحلة واقطعها إلى مهام صغيرة تبدأ بسطح المستخدم وتنتهي بمخرج قابل للتجربة.', expectedOutput: 'قائمة مهام فيها empty/success states وقبول ملاحظ، لا مهمة واحدة بعنوان "ابن التطبيق".' },
+      { id: 'vertical-task', instruction: 'اختر رحلة واقطعها إلى مهام صغيرة تبدأ بسطح المستخدم وتنتهي بمخرج قابل للتجربة.', expectedOutput: 'قائمة مهام فيها empty/success states وقبول ملاحظ، مع دليل قبول الاعتماديات، لا مهمة واحدة بعنوان "ابن التطبيق".' },
       { id: 'unknowns', instruction: 'سجل الاختلاف بين PRD وERD أو الشاشة مع مصدر القرار المطلوب.', expectedOutput: 'docs/FRONTEND_OPEN_QUESTIONS.md يذكر السؤال والمراجع والمالك.' },
     ],
     workedExample: { id: 'route-map-example', title: 'خريطة فهرس المعدات', context: 'BorrowHub SCREEN_INVENTORY.md وroute-spec يحددان فهرس المعدات والتفاصيل.', result: 'Route /equipment → SearchBar + EquipmentList؛ route /equipment/[id] → EquipmentDetail. الرابط يحمل id، وبقية الحقول مصدرها محدد في الخريطة.', caseStudy: 'learner-project' },
@@ -77,14 +78,14 @@ export const TOPIC_DRAFTS_GROUP_B_12: Record<string, TopicDraft> = {
     slug: 'ui-ux-pro-max-review',
     objectives: ['راجع توصيات UI/UX مقابل المستخدم والمتطلب ونظام التصميم قبل قبولها.', 'سجل قرارات تصميم وأسبابها بحيث يستطيع المطور تطبيقها واختبارها.'],
     sections: [
-      { id: 'inputs', heading: 'حدد السياق قبل تشغيل الأداة', body: 'المدخل DESIGN.md ومخرجا تخطيط الواجهة في الموضوع 34 front-map وtask-slice، مع مهمة المستخدم والعرض والاتجاه. أداة التوصية لا تعتمد القرارات نيابة عن مالك المشروع. احذف البيانات الشخصية ولا ترسل أسراراً.' },
-      { id: 'example', heading: 'مثال محلول: اقتراح يخالف الرمز', body: 'إذا اقترحت الأداة لون زر غير موجود في DESIGN.md، احتفظ باللون المعتمد أو افتح قرار تغيير. افحص تباين ومساحة النقر عند الحاجة؛ لا تدّع WCAG compliant من رأي آلي.' },
+      { id: 'inputs', heading: 'حدد السياق قبل تشغيل الأداة', body: 'المدخل DESIGN.md ومخرجا تخطيط الواجهة في الموضوع 34 front-map وtask-slice، مع مهمة المستخدم والعرض والاتجاه. أداة التوصية لا تعتمد القرارات نيابة عن مالك المشروع. احذف البيانات الشخصية ولا ترسل أسراراً. في مختبر التسمية المرئية افحص احتواء الاسم المحسوب على النص المرئي، وميّز الاسم عن الوصف وفحص التحكم الصوتي الفعلي.'  },
+      { id: 'example', heading: 'مثال محلول: اقتراح يخالف الرمز', body: 'إذا اقترحت الأداة لون زر غير موجود في DESIGN.md، احتفظ باللون المعتمد أو افتح قرار تغيير. افحص تباين ومساحة النقر عند الحاجة؛ لا تدّع WCAG compliant من رأي آلي. مؤشر التركيز وحده لا يكفي؛ افحص هل يغطي الرأس أو غيره العنصر بعد الانتقال الداخلي على أكثر من عرض.' },
       { id: 'exercise', heading: 'برومبت مراجعة ومخرج', body: 'برومبت: «لكل توصية اذكر العنصر والدليل والأثر. ميّز الاقتراح عن معيار الوصولية، ولا تعدل الكود. أخرج قرار قبول/رفض وسؤالاً مفتوحاً». سلّم جدول القرار إلى Spec Kit.' },
     ],
     practicalSteps: [
       { id: 'context', instruction: 'جهز وصف الشاشة والمستخدم والمهمة والاتجاه والعروض واحذف بيانات حقيقية.', expectedOutput: 'docs/UX_REVIEW_CONTEXT.md يحدد نسخة الرموز والسياق.' },
       { id: 'triage', instruction: 'صنف كل توصية: قبول أو رفض أو اختبار/قرار مطلوب.', expectedOutput: 'docs/UX_REVIEW_DECISIONS.md يربط التوصية بعنصر الشاشة والمتطلب.' },
-      { id: 'apply-reviewed', instruction: 'حوّل المقبول فقط إلى تغييرات بقبل/بعد ومعيار تحقق.', expectedOutput: 'تغييرات لا تحتوي توصيات غير محسومة ولا ادعاء امتثال غير مفحوص.' },
+      { id: 'apply-reviewed', instruction: 'حوّل المقبول فقط إلى تغييرات بقبل/بعد ومعيار تحقق.', expectedOutput: 'تغييرات لا تحتوي توصيات غير محسومة؛ سجل تباين كل وضع قبل/بعد دون تقريب قبل الحكم، ولا تدّع امتثالاً غير مفحوص.' },
     ],
     workedExample: { id: 'ux-decision', title: 'فرز اقتراح لون ومساحة', context: 'أداة تقترح تكبير زر ثانوي وتغيير لونه.', result: 'تكبير مساحة النقر مقبول لتسهيل اللمس؛ اللون الجديد ينتظر قراراً لأنه خارج DESIGN.md. يضاف فحص contrast قبل أي تغيير لون.', caseStudy: 'learner-project' },
     questions: [
@@ -104,12 +105,12 @@ export const TOPIC_DRAFTS_GROUP_B_12: Record<string, TopicDraft> = {
     sections: [
       { id: 'inputs', heading: 'المواصفة تسلسل قرارات', body: 'المدخل Constitution وPRD/SRS وخريطة الواجهة، ومخرجا الموضوع 35 ux-context وux-decisions في docs/UX_REVIEW_CONTEXT.md وdocs/UX_REVIEW_DECISIONS.md، بما فيهما القرارات والأسئلة المفتوحة. يمر العمل من spec إلى توضيح الأسئلة ثم plan وtasks، مع حمل القرارات المقبولة فقط إلى معايير التنفيذ. أسماء أوامر Spec Kit قد تتغير؛ افحص إصدار المستودع ولا تنسخ أمراً بلا تحقق.' },
       { id: 'example', heading: 'مثال محلول: استعادة مسودة', body: 'حدد حقول المسودة ومتى تحفظ وما يحدث عند تعارض جهازين. لا تجعل الخطة تضيف مزامنة سحابية إذا كان نطاق MVP محلياً؛ اكتب السؤال واطلب قراراً.' },
-      { id: 'exercise', heading: 'برومبت ومخرج مرحلي', body: 'برومبت: «اقرأ Constitution وPRD/SRS. صغ spec لهذه الميزة، أظهر الأسئلة بلا افتراض، ثم اقترح خطة ومهام مرتبطة بمعايير قبول. لا تنفذ الكود». الناتج يهيئ التنفيذ التدريجي.' },
+      { id: 'exercise', heading: 'برومبت ومخرج مرحلي', body: 'برومبت: «اقرأ Constitution وPRD/SRS. صغ spec لهذه الميزة، أظهر الأسئلة بلا افتراض، ثم اقترح خطة ومهام مرتبطة بمعايير قبول. لا تنفذ الكود». الناتج يهيئ التنفيذ التدريجي. في مختبر مصفوفة شروط القبول افحص تغطية معرّفات الحالات وتوقعاتها من مصدر مستقل، لا من تقرير قد يعيد كتابة المتوقع؛ طابق المرصود مع المرجع وميّز غياب المشاهدة.' },
     ],
     practicalSteps: [
       { id: 'spec', instruction: 'اكتب سلوك الميزة والمستخدم والحالات المتوقعة والاستثناءات من المصادر.', expectedOutput: 'spec.md يصف success/error/empty ويربط القواعد بوثيقة.' },
       { id: 'clarify', instruction: 'سجل أسئلة الأداة ومن يجيب عنها ولا تحول الافتراض إلى قاعدة صامتة.', expectedOutput: 'قائمة clarification لا تحتوي أسئلة حرجة مخفية داخل الخطة.' },
-      { id: 'plan', instruction: 'راجع الخطة وقسمها لمهام صغيرة مع ملفات واختبار قبول.', expectedOutput: 'plan/tasks تربط كل مهمة بشرط من spec؛ لا تشمل تنفيذ الكود.' },
+      { id: 'plan', instruction: 'راجع الخطة وقسمها لمهام صغيرة مع ملفات واختبار قبول.', expectedOutput: 'plan/tasks تربط كل مهمة بشرط من النسخة المعتمدة من spec؛ بعد تغيير معتمد حدّد أثره على المهام والاختبارات ولا تنسب دليل النسخة السابقة للجديدة.' },
     ],
     workedExample: { id: 'local-draft-spec', title: 'مواصفة حفظ مسودة', context: 'عودة المتعلم للمسودة في المتصفح نفسه.', result: 'المواصفة تحدد الحقول والحفظ والاستعادة وفشل storage. سؤال مزامنة الأجهزة يبقى مفتوحاً؛ لا يضاف Backend دون قرار.', caseStudy: 'learner-project' },
     questions: [
@@ -128,8 +129,9 @@ export const TOPIC_DRAFTS_GROUP_B_12: Record<string, TopicDraft> = {
     objectives: ['نفذ شرائح صغيرة من الواجهة ترتبط بمعيار قبول ومصدر بيانات معلوم.', 'اعرض حالات الفشل والفراغ ودوّن نتائج الفحص قبل بدء الشريحة التالية.'],
     sections: [
       { id: 'inputs', heading: 'من المهام إلى شريحة رأسية', body: 'المدخل مخرجا الموضوع 36 feature-spec وfeature-plan، ومخرج الموضوع 35 ux-decisions، وعقود البيانات. الشريحة تغطي تفاعلاً واحداً من المستخدم إلى نتيجة، وتوضح هل المصدر fixture أم API. لا تنفذ توصية UX غير محسومة ولا تفتح تغييرات واسعة قبل فهم المخرج.' },
-      { id: 'example', heading: 'مثال محلول: صفحة تفاصيل', body: 'ابدأ ببيانات fixture وحالة not-found، ثم أضف التحميل عند توفر المصدر، ثم معالجة خطأ. سجل كل فحص وأي طبقة لم تدخل التجربة؛ لا تسم fixture تكاملاً.' },
+      { id: 'example', heading: 'مثال محلول: صفحة تفاصيل', body: 'ابدأ ببيانات fixture وحالة not-found، ثم أضف التحميل عند توفر المصدر، ثم معالجة خطأ. سجل كل فحص وأي طبقة لم تدخل التجربة؛ لا تسم fixture تكاملاً. في مختبر لقطة المسودة افصل القيمة المؤكدة عن لقطة الطلب والمسودة التي تغيرت بعد الإرسال؛ الرد الناجح للقيمة السابقة لا يؤكد الجديدة.' },
       { id: 'exercise', heading: 'برومبت تنفيذ محدود', body: 'برومبت: «نفّذ هذه المهمة وحدها وفق spec. اعرض الملفات والافتراضات ثم diff والاختبارات التي شغلتها فعلاً. لا تغير API أو التصميم خارج القبول». سلّم الشريحة إلى مرحلة Backend.' },
+      { id: 'card-actions', heading: 'فصل إجراءات البطاقة', body: 'في مختبر HTML المحلي، click على نص زر المفضلة يصل إلى الزر ثم البطاقة الأب في المثال المعيب، فتزيد عدادات المفضلة والتفاصيل معًا. المعالجان المنفصلان على زرين أصليين يحافظان على أثر كل إجراء، بما في ذلك Enter وSpace. target وcurrentTarget ليسا متطابقين دائمًا؛ افحص أثر الإجراء وتفعيل لوحة المفاتيح. المثال عدادات محلية لا حفظ أو تنقل أو صلاحيات أو قارئ شاشة حقيقي.' },
     ],
     practicalSteps: [
       { id: 'choose-slice', instruction: 'اختر مهمة واكتب معيار قبولها والملفات والبيانات المستخدمة.', expectedOutput: 'بطاقة عمل فيها مدخل ومخرج وfixture موسوم.' },
@@ -153,7 +155,8 @@ export const TOPIC_DRAFTS_GROUP_B_12: Record<string, TopicDraft> = {
 export const LEARNING_CONTENT_GROUP_B_12: Record<string, TopicLearningContent> =
   buildGroupB(TOPIC_DRAFTS_GROUP_B_12, QUESTION_IDS_GROUP_B_12, VIDEO_CANDIDATES_GROUP_B_12);
 
-LEARNING_CONTENT_GROUP_B_12['frontend-incremental-implementation'].contentVersion = 2;
-LEARNING_CONTENT_GROUP_B_12['frontend-architecture-planning'].contentVersion = 3;
+LEARNING_CONTENT_GROUP_B_12['frontend-incremental-implementation'].contentVersion = 7;
+LEARNING_CONTENT_GROUP_B_12['frontend-architecture-planning'].contentVersion = 9;
 
-LEARNING_CONTENT_GROUP_B_12['spec-kit-workflow'].contentVersion = 2;
+LEARNING_CONTENT_GROUP_B_12['ui-ux-pro-max-review'].contentVersion = 4;
+LEARNING_CONTENT_GROUP_B_12['spec-kit-workflow'].contentVersion = 5;

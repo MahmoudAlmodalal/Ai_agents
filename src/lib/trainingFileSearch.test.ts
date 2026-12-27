@@ -1,0 +1,78 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { onlineTrainingFiles } from './onlineTrainingFiles';
+import { getAllTopics } from './topicRegistry';
+import { searchTrainingFiles } from './trainingFileSearch';
+
+const entries=onlineTrainingFiles(getAllTopics());
+test('training filename search resolves published names and complete archive paths without guessing',()=>{
+  for(const query of ['Quantity_Lab.PY','«QUANTITY_LAB.PY»،','\u200equantity_lab.py\u200f']){
+    const result=searchTrainingFiles(query,entries);
+    assert.equal(result.mode,'exact-name');
+    assert.deepEqual(result.files.map(f=>f.filename),['quantity_lab.py']);
+  }
+  const pack=searchTrainingFiles('course/topics/nextjs-app-router/build-sources/README.md',entries);
+  assert.equal(pack.mode,'exact-path');
+  assert.deepEqual(pack.files.map(f=>f.filename),['next-layout-lab-sources.zip']);
+  for(const query of ['https://example.test/quantity_lab.py','/tmp/quantity_lab.py','wrong/quantity_lab.py','course/topics/project-idea-mvp/labs/quantity_lab.py','quantity_lab.py.bak','README.md','///','?']){
+    assert.equal(searchTrainingFiles(query,entries).mode,'none',query);
+  }
+  assert.equal(searchTrainingFiles('  ',entries).mode,'idle');
+});
+test('training file partial search finds actual filenames only, with technical separator variants',()=>{
+  const variants=['sources.zip','sources zip','SOURCES-ZIP'].map(query=>searchTrainingFiles(query,entries));
+  for(const result of variants){
+    assert.equal(result.mode,'partial');
+    assert.deepEqual(result.files.map(f=>f.filename),['next-layout-lab-sources.zip','next-public-build-sources.zip','react-row-keys-sources.zip']);
+  }
+  assert.deepEqual(searchTrainingFiles('quantity lab',entries).files.map(f=>f.filename),['quantity_lab.py']);
+  assert.equal(searchTrainingFiles('الموضوع ٣٨',entries).mode,'none');
+});
+
+test('copy-only code-header matches are separate from actual downloads and do not guess a path',async()=>{
+  const {exampleDirectory}=await import('./exampleDirectory');
+  const {onlineSupplementalTrainingFiles,onlineProductionDataFiles}=await import('./onlineTrainingFiles');
+  const {trainingCodeReferences,findTrainingCodeReferences}=await import('./trainingFileSearch');
+  const topics=getAllTopics(),files=[...entries,...onlineSupplementalTrainingFiles(topics),...onlineProductionDataFiles()];
+  const examples=exampleDirectory(topics).flatMap(topic=>topic.entries);
+  const references=trainingCodeReferences(examples,files);
+  assert.ok(references.length>50);
+  assert.equal(new Set(references.map(ref=>ref.key)).size,references.length);
+  for(const ref of references){
+    assert.ok(!files.some(file=>file.filename.toLowerCase()===ref.filename.toLowerCase()));
+    const original=examples.find(entry=>'/learn/'+entry.slug+'#'+entry.anchor===ref.href);
+    assert.ok(original?.codeFilenames.includes(ref.filename));
+  }
+  for(const query of ['read_revalidation_lab.mjs','«READ_REVALIDATION_LAB.MJS»،','\u200eread_revalidation_lab.mjs\u200f']){
+    assert.deepEqual(findTrainingCodeReferences(query,references).map(ref=>ref.href),['/learn/frontend-backend-integration#api-read-revalidation-proof']);
+  }
+  for(const query of ['folder/read_revalidation_lab.mjs','/tmp/read_revalidation_lab.mjs','https://example.test/read_revalidation_lab.mjs','read_revalidation_lab.mjs.bak','quantity_lab.py','runbook.md']){
+    assert.deepEqual(findTrainingCodeReferences(query,references),[],query);
+  }
+  for(const [query,href] of [
+    ['read_revalidation','/learn/frontend-backend-integration#api-read-revalidation-proof'],
+    ['cache_filter_key_lab','/learn/redis-optional-infrastructure#cache-filter-key-proof'],
+    ['csv_literal_cells_lab.p','/learn/python-backend-foundation#python-csv-literal-cells-proof'],
+  ])assert.deepEqual(findTrainingCodeReferences(query,references).map(ref=>ref.href),[href],query);
+  for(const query of ['folder/cache_filter_key_lab','cache_filter_key_lab.js','app/layout-lab/template','/tmp/csv_literal_cells_lab'])
+    assert.deepEqual(findTrainingCodeReferences(query,references),[],query);
+  const first=examples.find(entry=>entry.codeFilenames.includes('read_revalidation_lab.mjs'))!;
+  const ambiguous=trainingCodeReferences([first,{...first,slug:'different-topic',anchor:'other-example'}],files);
+  assert.equal(findTrainingCodeReferences(first.codeFilenames[0],ambiguous).length,2);
+});
+
+test('explicit optional training paths resolve to copy-only explanation, never a guessed archive path',async()=>{
+  const {exampleDirectory}=await import('./exampleDirectory');
+  const {trainingCodeReferences,findTrainingCodeReferences}=await import('./trainingFileSearch');
+  const references=trainingCodeReferences(exampleDirectory(getAllTopics()).flatMap(t=>t.entries),entries);
+  for(const [path,href] of [
+    ['app/layout-lab/template.jsx','/learn/nextjs-app-router#next-template-boundary-proof'],
+    ['app/render-dynamic-lab/page.jsx','/learn/vercel-frontend-deployment#next-server-render-env-proof'],
+  ]){
+    assert.equal(searchTrainingFiles(path,entries).mode,'none');
+    assert.deepEqual(findTrainingCodeReferences('“'+path.toUpperCase()+'”',references).map(e=>e.href),[href]);
+    for(const query of ['src/'+path,'./'+path,'/tmp/'+path,path+'.bak','https://else.invalid/'+path])
+      assert.deepEqual(findTrainingCodeReferences(query,references),[]);
+  }
+  assert.deepEqual(findTrainingCodeReferences('app/page.jsx',references),[]);
+});

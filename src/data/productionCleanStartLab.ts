@@ -1,0 +1,131 @@
+import { authoredLabDataUrl } from './authoredLabFileSource';
+
+export { PRODUCTION_CLEAN_START_LAB_FILENAME, PRODUCTION_CLEAN_START_LAB_ID, PRODUCTION_CLEAN_START_LAB_RESOURCE } from './productionSupplement';
+
+// A tiny CLI fixture, two independently created temporary directories and
+// two authored guide revisions. No project files, dependencies or network.
+export const PRODUCTION_CLEAN_START_LAB_SOURCE = `# All generated files stay inside a newly created TemporaryDirectory.
+import json
+import subprocess
+import sys
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+APP = '''import json
+import sys
+from pathlib import Path
+
+config = Path("demo.json")
+if not config.is_file():
+    print("SETUP_BLOCKED: demo.json missing in working directory")
+    sys.exit(2)
+
+record = json.loads(config.read_text(encoding="utf-8"))
+target = Path("saved.json")
+if sys.argv[1] == "save":
+    target.write_text(json.dumps(record), encoding="utf-8")
+    print("SAVE_OK", record["id"], record["title"])
+elif sys.argv[1] == "read":
+    saved = json.loads(target.read_text(encoding="utf-8"))
+    print("READ_OK", saved["id"], saved["title"])
+else:
+    sys.exit(3)
+'''
+
+RECORD = {"id": "HW-LOCAL-41", "title": "Read chapter"}
+OLD_GUIDE = {"revision": "guide-v1", "steps": [
+    {"cwd": ".", "argv": ["web/app.py", "save"]},
+    {"cwd": ".", "argv": ["web/app.py", "read"]},
+]}
+NEW_GUIDE = {"revision": "guide-v2", "steps": [
+    {"cwd": "web", "argv": ["app.py", "save"]},
+    {"cwd": "web", "argv": ["app.py", "read"]},
+]}
+
+
+def check(condition, message):
+    if not condition:
+        raise AssertionError(message)
+
+
+def create_fixture(root, guide):
+    (root / "web").mkdir(parents=True)
+    (root / "web/app.py").write_text(APP, encoding="utf-8")
+    (root / "web/demo.json").write_text(json.dumps(RECORD), encoding="utf-8")
+    (root / "guide.json").write_text(json.dumps(guide), encoding="utf-8")
+
+
+def execute(root, step):
+    # Only run our four fixed synthetic actions, never an arbitrary command.
+    allowed = [
+        (".", ["web/app.py", "save"]), (".", ["web/app.py", "read"]),
+        ("web", ["app.py", "save"]), ("web", ["app.py", "read"]),
+    ]
+    check((step["cwd"], step["argv"]) in allowed, "unexpected guide step")
+    return subprocess.run(
+        [sys.executable, "-I", "-B", *step["argv"]],
+        cwd=root / step["cwd"], capture_output=True, text=True, timeout=10,
+    )
+
+
+def run_steps(root, steps):
+    observations = []
+    for step in steps:
+        result = execute(root, step)
+        observations.append((result.returncode, result.stdout.strip()))
+        check(not result.stderr, "unexpected stderr")
+        if result.returncode != 0:
+            break
+    return observations
+
+
+def run_guide(root):
+    guide = json.loads((root / "guide.json").read_text(encoding="utf-8"))
+    return guide["revision"], run_steps(root, guide["steps"])
+
+
+with TemporaryDirectory(prefix="clean-guide-lab-") as scratch:
+    a, b = Path(scratch) / "A", Path(scratch) / "B"
+    create_fixture(a, OLD_GUIDE)
+    create_fixture(b, NEW_GUIDE)
+    for name in ["web/app.py", "web/demo.json"]:
+        check((a / name).read_bytes() == (b / name).read_bytes(), name)
+    check(not (a / "web/saved.json").exists(), "A not clean")
+    check(not (b / "web/saved.json").exists(), "B not clean")
+    print("same app and synthetic input; separate empty output folders")
+
+    revision, first = run_guide(a)
+    check(revision == "guide-v1" and first == [
+        (2, "SETUP_BLOCKED: demo.json missing in working directory")
+    ], "initial guide failed differently")
+    check(not (a / "saved.json").exists()
+          and not (a / "web/saved.json").exists(), "unexpected save")
+    print("A / guide-v1: exit=2; setup blocked; save/read NOT_RUN")
+
+    # Same folder; a private hint provides the missing working directory.
+    assisted = run_steps(a, NEW_GUIDE["steps"])
+    expected = [(0, "SAVE_OK HW-LOCAL-41 Read chapter"),
+                (0, "READ_OK HW-LOCAL-41 Read chapter")]
+    check(assisted == expected, "assisted run")
+    check(json.loads((a / "web/saved.json").read_text()) == RECORD, "A read")
+    print("A / guide-v1 + hint: save/read OK; assisted")
+
+    # B has its own copy of only the authored fixture and corrected guide.
+    check(not (b / "web/saved.json").exists(), "B reused data")
+    revision, replay = run_guide(b)
+    check(revision == "guide-v2" and replay == expected, "guide replay")
+    check(json.loads((b / "web/saved.json").read_text()) == RECORD, "B read")
+    print("B / guide-v2 only: save/read OK in separate processes")
+    print("B / record: HW-LOCAL-41 | Read chapter")
+
+print("TRAINING ONLY: temporary fixtures cleaned; no human handoff tested")
+`;
+
+export const PRODUCTION_CLEAN_START_LAB_OUTPUT = `same app and synthetic input; separate empty output folders
+A / guide-v1: exit=2; setup blocked; save/read NOT_RUN
+A / guide-v1 + hint: save/read OK; assisted
+B / guide-v2 only: save/read OK in separate processes
+B / record: HW-LOCAL-41 | Read chapter
+TRAINING ONLY: temporary fixtures cleaned; no human handoff tested`;
+
+export const PRODUCTION_CLEAN_START_LAB_URL = authoredLabDataUrl(PRODUCTION_CLEAN_START_LAB_SOURCE);

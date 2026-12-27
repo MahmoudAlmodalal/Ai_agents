@@ -73,6 +73,331 @@ function parseEquipmentCard(value: unknown): EquipmentSummary | null {
     <p class="leading-7 text-[var(--text-muted)]">جرّب رقمًا صحيحًا بما فيه الصفر، ونصًا مثل <code dir="ltr">"3"</code>، وحقلًا ناقصًا. إذا رجعت الدالة <code dir="ltr">null</code>، اعرض خطأ في بيانات البطاقة بدل التخمين أن المخزون صفر. هذا الفحص يغطي الحقول الثلاثة الظاهرة، لا كيان المعدّة الكامل، ولا يثبت أن تكامل API يعمل.</p>
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="ts-json-list-local-lab">
+    <h4 id="ts-json-list-local-lab" class="text-lg font-black">مختبر عقود الواجهة: JSON صالح مش بالضرورة قائمة صالحة</h4>
+    <p class="mt-2 leading-7">المثال السابق يفحص شكل بطاقة واحدة. هون بنجرّب طبقة القراءة لقائمة كاملة: أولًا هل النص JSON صالح؟ ثانيًا هل القيمة قائمة وبطاقاتها تطابق العقد؟ وأخيرًا هل القائمة فارغة أو فيها عناصر؟ نفترض عقدًا تدريبيًا صارمًا لهذه الشاشة: لا نسقط بطاقة غير صالحة بصمت. إذا عنا عقد حقيقي يسمح بنتائج جزئية، لازم يوضّح كيف تظهر النتيجة والتحذير.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> هل القائمة الفارغة <code dir="ltr">[]</code> مثل القيمة <code dir="ltr">null</code>؟ ولو كانت الكمية صفرًا في بطاقة صحيحة، هل يعني أن القائمة فارغة؟ ولو بطاقة واحدة بالقائمة خالفت نوع الكمية، ماذا تعرض الشاشة وفق العقد التدريبي؟</p>
+    <p class="mt-2 leading-7">انسخ المقطع إلى ملف تدريبي جديد <bdi dir="ltr"><code>json_list_lab.mjs</code></bdi> وشغّله بـ <bdi dir="ltr"><code>node json_list_lab.mjs</code></bdi> (Node.js 22 أو أحدث). هذا JavaScript يوضح الفحص وقت التشغيل، لا فحص مترجم TypeScript. لا API أو حزم إضافية أو اتصال بالشبكة.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">JavaScript / Node.js · json_list_lab.mjs</span><button class="copy-btn" type="button" aria-label="نسخ مختبر فحص قائمة JSON">نسخ</button></div>
+      <pre class="code-content"><code>import assert from "node:assert/strict";
+
+function isCard(value) {
+  return value !== null &amp;&amp; typeof value === "object" &amp;&amp;
+    !Array.isArray(value) &amp;&amp;
+    typeof value.id === "string" &amp;&amp;
+    typeof value.name === "string" &amp;&amp;
+    Number.isSafeInteger(value.availableQuantity) &amp;&amp;
+    value.availableQuantity &gt;= 0;
+}
+
+function classify(raw) {
+  let value;
+  try {
+    value = JSON.parse(raw);
+  } catch (error) {
+    if (error instanceof SyntaxError) return { kind: "invalid-json" };
+    throw error;
+  }
+  if (!Array.isArray(value) || !value.every(isCard)) {
+    return { kind: "contract-error" };
+  }
+  const cards = value.map(({ id, name, availableQuantity }) =>
+    ({ id, name, availableQuantity }));
+  return { kind: cards.length ? "ready" : "empty", cards };
+}
+
+const zero = { id: "A", name: "Camera", availableQuantity: 0 };
+const good = { id: "B", name: "Tripod", availableQuantity: 3 };
+const wrong = { ...good, availableQuantity: "3" };
+const missing = { id: "B", name: "Tripod" };
+
+const fixtures = [
+  ["Malformed", "[{", { kind: "invalid-json" }],
+  ["Null", "null", { kind: "contract-error" }],
+  ["Wrong envelope", '{"items":[]}', { kind: "contract-error" }],
+  ["Empty", "[]", { kind: "empty", cards: [] }],
+  ["Zero stock", JSON.stringify([zero]), { kind: "ready", cards: [zero] }],
+  ["Mixed invalid", JSON.stringify([zero, wrong]), { kind: "contract-error" }],
+  ["Missing field", JSON.stringify([missing]), { kind: "contract-error" }],
+  ["Two valid", JSON.stringify([zero, good]), { kind: "ready", cards: [zero, good] }],
+];
+
+for (const [label, raw, expected] of fixtures) {
+  const actual = classify(raw);
+  assert.deepEqual(actual, expected);
+  const rows = actual.cards?.map(card =>
+    [card.id, card.availableQuantity]);
+  console.log(label, actual.kind,
+    rows === undefined ? "no list" : JSON.stringify(rows));
+}</code></pre>
+    </div>
+    <div class="grid gap-2 sm:grid-cols-2 mt-3 text-sm leading-7">
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong class="block">خطأ القراءة أو العقد</strong> النص الناقص يختلف عن JSON صالح بشكله الخاطئ. القائمة المختلطة لا تتحوّل إلى قائمة تظهر عنصر A وحده.</div>
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong class="block">قائمة صحيحة</strong> <code dir="ltr">[]</code> فارغة؛ البطاقة A بكمية 0 حالة جاهزة للعرض. ما بنحوّل الكمية المجهولة لصفر.</div>
+    </div>
+    <p class="mt-2 leading-7"><strong>سجّل دليلك:</strong> قارن الحالات الثماني بالمخرجات الفعلية، والمعرّفات والكميات عند النجاح، وليس عدد البطاقات وحده. إذا ما شغّلت المثال سجّل «لم يُنفّذ». الكود يرسم قرارًا فقط، لا واجهة ولا يرسل طلبًا. ما أثبتنا صلاحيات API أو اكتمال مخطط بيانات المشروع أو أن شاشة React تعرض الحالات. افحصها في مشروعك بشكل مستقل.</p>
+    <a href="#ts-runtime-input-example" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">ارجع لفحص النوع وقت التشغيل لبطاقة واحدة</a>
+    <!-- reader-example-return:ts-json-list-local-lab -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="ts-optional-patch-proof">
+    <h4 id="ts-optional-patch-proof" class="text-lg font-black">مختبر TypeScript: حقل غائب، null، ولا نص فارغ؟</h4>
+    <p class="mt-2 leading-7">خلّينا نفترض عقدًا تدريبيًا لعرض معاينة تعديل جزئي لملاحظة موجودة: القيمة القديمة <bdi dir="ltr"><code>"checked"</code></bdi>. إذا ما أرسل العميل الحقل، نحافظ عليها. إذا أرسل null صراحةً، نمسح الملاحظة في المعاينة. نص غير فارغ يستبدلها، ونرفض النص الفارغ وبقية القيم. هذا قرار المثال فقط، مش قاعدة كل API أو BorrowHub.</p>
+    <div class="grid gap-2 sm:grid-cols-2 mt-3 text-sm leading-7">
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>في نوع TypeScript</strong><pre dir="ltr" class="whitespace-pre-wrap break-words text-left">note?: string | null</pre><p>اختياري يعني السماح بغياب الحقل. مع strict وexactOptionalPropertyTypes لا يسمح هذا النوع بإسناد undefined صراحةً إلى الحقل. القراءة منه تظل قد تعطي undefined إذا غاب.</p></div>
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>في نص JSON</strong><pre dir="ltr" class="whitespace-pre-wrap break-words text-left">{}
+{"note":null}</pre><p>الأول لا يحتوي الحقل، والثاني يرسله صراحةً. JSON.stringify لكائن يحوي note: undefined يحذف الحقل؛ لا يرسل null تلقائيًا.</p></div>
+    </div>
+    <p class="mt-2 leading-7">انسخ الكود إلى <bdi dir="ltr"><code>note_patch_lab.ts</code></bdi> في مجلد تدريب مستقل فيه Node.js وTypeScript مثبت محليًا. شغّل أمر التحقق والإخراج ثم شغّل الملف الناتج فقط إذا نجح التحقق. لا تحتاج API أو قاعدة بيانات.</p>
+    <pre dir="ltr" class="whitespace-pre-wrap break-words text-left text-xs leading-6">npx --no-install tsc --strict --exactOptionalPropertyTypes --target ES2022 --module commonjs --skipLibCheck --noEmitOnError --outDir out note_patch_lab.ts
+node out/note_patch_lab.js</pre>
+    <p class="mt-2 text-sm leading-7">السطر الذي يحمل <code dir="ltr">@ts-expect-error</code> اختبار سلبي للمترجم فقط، وليس نصيحة لتجاوز الخطأ في تطبيقك. إذا فحصت الملف بدون الخيار exactOptionalPropertyTypes مع إبقاء strict، تتوقع أن يبلغ المترجم أن التوجيه غير مستخدم في هذه العينة. لا تعتبر إخراج JavaScript قديمًا بعد فشل التحقق دليل نجاح جديد.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">TypeScript · note_patch_lab.ts</span><button class="copy-btn" type="button" aria-label="نسخ مختبر الحقل الاختياري">نسخ الكود</button></div>
+      <pre class="code-content"><code>// Synthetic note preview, not a request or database write.
+type NotePatch = { note?: string | null };
+const omitted: NotePatch = {};
+const clear: NotePatch = { note: null };
+const replace: NotePatch = { note: "ready" };
+
+// Negative compiler test ONLY: do not suppress this in application code.
+// @ts-expect-error exactOptionalPropertyTypes disallows explicit undefined.
+const invalidSender: NotePatch = { note: undefined };
+
+type Result = { kind: string; note: string | null };
+
+function preview(raw: string, current: string | null): Result {
+  const input: unknown = JSON.parse(raw); // fixture JSON is syntactically valid
+  if (input === null || typeof input !== "object" || Array.isArray(input) ||
+      Object.keys(input).some(key =&gt; key !== "note")) {
+    return { kind: "REJECT", note: current };
+  }
+  if (!Object.hasOwn(input, "note")) {
+    return { kind: "UNCHANGED", note: current };
+  }
+  if (!("note" in input)) throw new Error("unexpected fixture");
+  const value = input.note;
+  if (value === null) return { kind: "CLEAR", note: null };
+  if (typeof value === "string" &amp;&amp; value.trim() !== "") {
+    return { kind: "REPLACE", note: value };
+  }
+  return { kind: "REJECT", note: current };
+}
+
+const current = "checked";
+const cases: [string, string, Result][] = [
+  ["omitted", JSON.stringify(omitted), { kind: "UNCHANGED", note: current }],
+  ["clear", JSON.stringify(clear), { kind: "CLEAR", note: null }],
+  ["replace", JSON.stringify(replace), { kind: "REPLACE", note: "ready" }],
+  ["undefined sender", JSON.stringify(invalidSender), { kind: "UNCHANGED", note: current }],
+  ["blank", '{"note":""}', { kind: "REJECT", note: current }],
+  ["wrong type", '{"note":3}', { kind: "REJECT", note: current }],
+  ["unknown field", '{"status":"approved"}', { kind: "REJECT", note: current }],
+  ["null body", "null", { kind: "REJECT", note: current }],
+];
+for (const [name, raw, expected] of cases) {
+  const actual = preview(raw, current);
+  if (JSON.stringify(actual) !== JSON.stringify(expected)) throw new Error(name);
+  console.log(name, raw, actual.kind, JSON.stringify(actual.note));
+}</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتائج المعاينة الثماني</summary>
+      <ul class="mt-2 space-y-2 text-sm leading-7">
+        <li><bdi dir="ltr"><code>omitted {} → UNCHANGED "checked"</code></bdi> · إبقاء القيمة القديمة.</li>
+        <li><bdi dir="ltr"><code>clear → CLEAR null</code></bdi> · قيمة null صريحة حسب العقد.</li>
+        <li><bdi dir="ltr"><code>replace → REPLACE "ready"</code></bdi> · معاينة استبدال النص.</li>
+        <li><bdi dir="ltr"><code>undefined sender {} → UNCHANGED</code></bdi> · JSON.stringify حذف الحقل؛ السطر غير الصالح ساكنًا تم وضعه فقط ضمن اختبار سلبي.</li>
+        <li><bdi dir="ltr"><code>blank / wrong type / unknown field / null body → REJECT</code></bdi> · تبقى الملاحظة القديمة ولا نعرض نجاحًا.</li>
+      </ul>
+      <p class="mt-2 leading-7">فحص المترجم وفحص القيمة المستلمة دليلان منفصلان. العقد هنا يسمح بالقيمة null فقط لمسح الملاحظة. لا تحوّل الحقل الغائب إلى null أو الصفر كي تمر الأنواع.</p>
+    </details>
+    <p class="mt-3 leading-7">وثّق معنى الغياب والمسح والاستبدال والرفض في عقد مشروعك قبل تنفيذ التعديل. المقطع يختبر معاينة محلية لـJSON صالح نحويًا فقط؛ لا يثبت HTTP أو مصادقة أو حفظًا أو تحقق التزامن. <a href="#ts-runtime-input-example" class="inline-flex min-h-[44px] items-center font-bold underline">راجع فحص البيانات وقت التشغيل</a>.</p>
+    <!-- reader-example-return:ts-optional-patch-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="ts-status-map-proof">
+    <h4 id="ts-status-map-proof" class="text-lg font-black">مختبر TypeScript: أضفنا حالة جديدة للعقد، هل شاشة العرض تغطيها؟</h4>
+    <p class="mt-2 leading-7">لنفترض نفس الاتحاد التوضيحي بأربع حالات: <bdi dir="ltr">draft, submitted, accepted, cancelled</bdi>، وليس حالات الاستعارة المعتمدة في BorrowHub. لكل حالة نريد نصًا واضحًا في الواجهة. لو أُضيفت حالة خامسة للعقد بعد موافقة صاحب القرار، يجب أن يكشف المترجم خريطة العرض الناقصة. وفي النسخة القديمة من الواجهة قد يصل JSON يحتوي حالة لم تُعرف وقت بنائها، فلا يجوز إظهارها على أنها Draft.</p>
+    <p class="mt-2 leading-7">هنا <bdi dir="ltr"><code>satisfies Record&lt;Status, string&gt;</code></bdi> يفحص أن كائن الخريطة الثابت يغطي كل الحالات المعلنة بالنوع. أما فحص القيمة القادمة وقت التشغيل فيستخدم <bdi dir="ltr"><code>Object.hasOwn</code></bdi> للتأكد أن اسم الحالة مفتاح فعلي في الخريطة، مش خاصية موروثة مثل constructor. الناتج null يعني «حالة عرض غير معروفة»، لا حالة عمل جديدة.</p>
+    <p class="mt-2 leading-7">انسخ الكود إلى <bdi dir="ltr"><code>status_labels_lab.ts</code></bdi> داخل مجلد تدريب مستقل فيه TypeScript وNode.js مثبتان محليًا. شغّل الأمرين بالترتيب، ولا تستخدم JavaScript قديمًا إذا فشل التحقق. لا API أو شبكة أو قاعدة بيانات.</p>
+    <pre dir="ltr" class="whitespace-pre-wrap break-words text-left text-xs leading-6">npx --no-install tsc --strict --target ES2022 --module commonjs --skipLibCheck --noEmitOnError --outDir out status_labels_lab.ts
+node out/status_labels_lab.js</pre>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">TypeScript · status_labels_lab.ts · exhaustive labels</span><button class="copy-btn" type="button" aria-label="نسخ مختبر خريطة الحالات">نسخ الكود</button></div>
+      <pre class="code-content"><code>// Synthetic display contract; not the BorrowHub workflow.
+type Status = "draft" | "submitted" | "accepted" | "cancelled";
+const labels = {
+  draft: "Draft",
+  submitted: "Submitted",
+  accepted: "Accepted",
+  cancelled: "Cancelled",
+} satisfies Record&lt;Status, string&gt;;
+
+function isStatus(value: unknown): value is Status {
+  return typeof value === "string" &amp;&amp; Object.hasOwn(labels, value);
+}
+
+function display(raw: string): string | null {
+  const value: unknown = JSON.parse(raw); // valid JSON fixtures only
+  return isStatus(value) ? labels[value] : null;
+}
+
+const cases: [string, string, string | null][] = [
+  ["draft", '"draft"', "Draft"],
+  ["submitted", '"submitted"', "Submitted"],
+  ["accepted", '"accepted"', "Accepted"],
+  ["cancelled", '"cancelled"', "Cancelled"],
+  ["new status", '"paused"', null],
+  ["constructor", '"constructor"', null],
+  ["toString", '"toString"', null],
+  ["null", "null", null],
+  ["object", '{"status":"draft"}', null],
+];
+for (const [name, raw, expected] of cases) {
+  const actual = display(raw);
+  if (actual !== expected) throw new Error(name);
+  console.log(name, actual === null ? "UNKNOWN" : actual);
+}</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف النتائج وكيف يتغيّر فحص المترجم</summary>
+      <ul class="mt-3 space-y-2 text-sm leading-7">
+        <li>في النسخة الأولى: الحالات الأربع لها نصوصها الصحيحة؛ paused وconstructor وtoString وnull وكائن status غير صالح لهذا العقد كلها UNKNOWN.</li>
+        <li>في نسخة مستقلة من الملف، أضف <bdi dir="ltr"><code>| "paused"</code></bdi> إلى تعريف Status فقط. شغّل المترجم في مجلد إخراج جديد. يتوقع أن يفشل لأن الخريطة لا تحتوي paused. لا تشغيل لملف قديم عند الفشل.</li>
+        <li>إذا كان القرار التدريبي يقبل الحالة الجديدة، أضف <bdi dir="ltr"><code>paused: "Paused"</code></bdi> إلى الخريطة، وعدّل توقع حالة new status إلى <bdi dir="ltr"><code>"Paused"</code></bdi>. أعد التحقق والتشغيل: الخريطة الجديدة تغطي الحالات الخمس، لكن constructor وtoString ما زالتا UNKNOWN.</li>
+        <li>إذا استبدلت فحص المفتاح الفعلي بـ <bdi dir="ltr"><code>value in labels</code></bdi> في النسخة الأولى، قد يمر المترجم رغم قبول خاصية موروثة. اختبار constructor يلتقط الخلل عند التشغيل. أعد النسخة الأصلية.</li>
+      </ul>
+      <p class="mt-3 leading-7">دليل المترجم هنا يخص اكتمال خريطة ثابتة لعقد محدد؛ ودليل التشغيل يخص حالات JSON الصالحة نحويًا المذكورة فقط. لا يثبت تغطية انتقالات الحالة أو صلاحيات المستخدمين أو وصول API حقيقي. لا تضف paused إلى مشروعك لمجرد أنها موجودة في هذا التدريب.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/TYPESCRIPT_GUIDELINES.md</code></bdi> وثّق الحالات من مصدر العقد ونسخته، وخريطة العرض وفحص المترجم، وماذا يرى المستخدم عند قيمة مجهولة من نسخة أقدم أو أحدث. افحص عرض كل حالة في React وربطها بالعقد في خطوة مستقلة. <a href="#ts-runtime-input-example" class="inline-flex min-h-[44px] items-center font-bold underline">ارجع لفحص بيانات البطاقة وقت التشغيل</a>.</p>
+    <!-- reader-example-return:ts-status-map-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="ts-object-projection-proof">
+    <h4 id="ts-object-projection-proof" class="text-lg font-black">مختبر TypeScript: النوع يذكر حقلين، ليش JSON فيه ثلاثة؟</h4>
+    <p class="mt-2 leading-7">في شاشة تدريبية نفترض بطاقة تحتاج <bdi dir="ltr">id</bdi> و<bdi dir="ltr">name</bdi> فقط. عند إسناد متغير يحوي هذين الحقلين وحقلًا إضافيًا لنوع البطاقة، قد يقبل المترجم الإسناد لأن شكل المتغير يلبّي المطلوب. هذا التوافق البنيوي <bdi dir="ltr">(structural typing)</bdi> لا يحذف الخصائص من الكائن أثناء التشغيل. كذلك <bdi dir="ltr"><code>satisfies</code></bdi> يتحقق من التوافق دون أن ينسخ أو يصفّي الكائن.</p>
+    <p class="mt-2 leading-7">نقارن ثلاثة أساليب: إسناد بنوع أضيق، تحقق satisfies، وإنشاء كائن جديد بالحقول المطلوبة صراحةً. ثم نحول كل واحد إلى نص JSON ونقارن النص كاملًا. الحقل الإضافي والقيم مصطنعة بالكامل، لا أسرار أو بيانات مستخدمين ولا متطلبات جديدة لـ BorrowHub. انسخ إلى <bdi dir="ltr"><code>card_projection_lab.ts</code></bdi> في مجلد تدريب مستقل فيه TypeScript وNode.js مثبتان محليًا. استخدم مجلد إخراج جديد في كل محاولة، وشغّل Node فقط إذا نجح المترجم.</p>
+    <pre dir="ltr" class="whitespace-pre-wrap break-words text-left text-xs leading-6">npx --no-install tsc --strict --target ES2022 --module commonjs --skipLibCheck --noEmitOnError --outDir out-projection card_projection_lab.ts
+node out-projection/card_projection_lab.js</pre>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">TypeScript · card_projection_lab.ts</span><button class="copy-btn" type="button" aria-label="نسخ مختبر حقول كائن TypeScript">نسخ الكود</button></div>
+      <pre class="code-content"><code>type Card = { id: string; name: string };
+const full = { id: "BH-01", name: "Meter", internalNote: "TRAINING-ONLY" };
+
+// Structural compatibility does not remove other own properties.
+const annotated: Card = full;
+const checked = full satisfies Card;
+const explicit: Card = { id: full.id, name: full.name };
+
+// In a separate copy, uncomment to see the excess-property diagnostic.
+// const direct: Card = { id: "BH-01", name: "Meter", internalNote: "TRAINING-ONLY" };
+
+if (annotated !== full || checked !== full || explicit === full) {
+  throw new Error("object identity");
+}
+console.log("annotated and satisfies refer to original: true");
+
+const fullJson = '{"id":"BH-01","name":"Meter","internalNote":"TRAINING-ONLY"}';
+const cardJson = '{"id":"BH-01","name":"Meter"}';
+const cases: [string, Card, string][] = [
+  ["annotated", annotated, fullJson],
+  ["satisfies", checked, fullJson],
+  ["projected", explicit, cardJson],
+];
+for (const [label, value, expected] of cases) {
+  const actual = JSON.stringify(value);
+  if (actual !== expected) throw new Error(label + ": " + actual);
+  console.log(label + ": " + actual);
+}
+console.log("Synthetic objects only; API and permissions NOT RUN");</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف أي حقول تظهر في JSON رغم نجاح المترجم</summary>
+      <div class="grid gap-2 sm:grid-cols-2 mt-2 text-sm leading-7">
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>إسناد النوع وsatisfies</strong><p>كلاهما يشير للكائن الأصلي. JSON الفعلي يحتوي الحقول الثلاثة، ومنها <bdi dir="ltr">internalNote: TRAINING-ONLY</bdi> رغم أن Card يصف حقلين.</p></div>
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>كائن جديد بالحقول المحددة</strong><p>JSON يحتوي <bdi dir="ltr">id: BH-01</bdi> و<bdi dir="ltr">name: Meter</bdi> فقط؛ هوية الكائن مختلفة ولم تُحذف الخصائص من المصدر.</p></div>
+      </div>
+      <p class="mt-2 leading-7">افتح التعليق عن سطر <bdi dir="ltr"><code>const direct: Card = …</code></bdi> في نسخة مستقلة؛ يتوقع أن يرفض المترجم خاصية زائدة في object literal مكتوب مباشرة. لا تشغّل ملف إخراج قديم. في نسخة أخرى، أعد التعليق وغيّر تعريف <bdi dir="ltr">explicit</bdi> إلى <bdi dir="ltr"><code>const explicit: Card = { ...full };</code></bdi>. الترجمة تنجح لكن فحص JSON يفشل؛ الانتشار ينسخ الحقول الإضافية كذلك.</p>
+    </details>
+    <p class="mt-2 leading-7"><strong>سجّل دليلك:</strong> في <bdi dir="ltr"><code>docs/TYPESCRIPT_GUIDELINES.md</code></bdi> اكتب الحقول التي تحتاجها نقطة حدود واحدة ومصدرها. افصل بين توافق النوع وفحص جسم JSON الفعلي، وافحص أسماء الحقول وقيمها، لا عددها فقط. لا تعتمد على النوع أو إخفاء الحقل في واجهة لحماية معلومات حساسة: إذا وصل الحقل إلى المتصفح فقد وصل بالفعل، وتصفيته لاحقًا ليست دليل صلاحيات. هذا مختبر كائنات محلية فقط؛ لا يتحقق من صحة مدخل مجهول أو HTTP أو صلاحيات API أو تخزين.</p>
+    <a href="#ts-runtime-input-example" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">راجع فحص شكل البيانات الواردة</a>
+    <!-- reader-example-return:ts-object-projection-proof -->
+  </section>
+
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="ts-indexed-lookup-proof">
+    <h4 id="ts-indexed-lookup-proof" class="text-lg font-black">مختبر TypeScript: معرّف نصي، هل السجل موجود فعلًا؟</h4>
+    <p class="mt-2 leading-7">قد تكتب <bdi dir="ltr"><code>Record&lt;string, Card&gt;</code></bdi> لقاموس فيه بطاقتان فقط. النوع يصف وصولًا بمفتاح نصي، لكن لا ينشئ بطاقة لكل نص ممكن. إذا جاء معرّف من مسار الشاشة مثل C غير موجود، قد يوافق المترجم مع strict وحده على قراءة <bdi dir="ltr"><code>table[id].name</code></bdi>، ثم يفشل الوصول في JavaScript. خيار <bdi dir="ltr"><code>noUncheckedIndexedAccess</code></bdi> يضيف احتمال undefined في الوصول غير المضمون، لكن لا يفحص بيانات API ولا يخلق السجل.</p>
+    <div class="my-3 grid gap-2 sm:grid-cols-2">
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>A موجودة، الكمية صفر</strong><p class="mt-1 text-sm leading-7">سجل معروف وقيمته 0. اعرض الحالة الموجودة وفق العقد.</p></div>
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>C غير موجودة في القاموس</strong><p class="mt-1 text-sm leading-7">لا يوجد سجل لهذه الهوية في العينة. لا تخترع بطاقة بكمية صفر أو تدّعي أن السجل غير موجود في الخادم.</p></div>
+    </div>
+    <p class="leading-7">نستخدم <bdi dir="ltr"><code>Map.get</code></bdi> لبحث قد يفشل: مع strictNullChecks (ضمن strict) النتيجة قد تكون Card أو undefined. ثم نرجع union باسم الحالة <bdi dir="ltr">found</bdi> أو <bdi dir="ltr">missing</bdi>. بيانات العينة معروفة وصالحة ومؤلفة محليًا، وهي ليست بيانات مستخدمين ولا سياسة وصول. مفتاح مثل <bdi dir="ltr">toString</bdi> ليس سجلًا في Map إلا إذا أضفته فعلًا.</p>
+    <p class="mt-3 leading-7">انسخ إلى <bdi dir="ltr"><code>indexed_lookup_lab.ts</code></bdi> في مجلد تدريب مستقل فيه TypeScript وNode.js مثبتان محليًا. شغّل المترجم بالخيار الإضافي المذكور ثم Node إذا نجحت الترجمة. استخدم مجلد إخراج جديد في كل تجربة ولا تشغّل ناتجًا قديمًا.</p>
+    <pre dir="ltr" class="whitespace-pre-wrap break-words text-left text-xs leading-6">npx --no-install tsc --strict --noUncheckedIndexedAccess --target ES2022 --module commonjs --skipLibCheck --noEmitOnError --outDir out-index indexed_lookup_lab.ts
+node out-index/indexed_lookup_lab.js</pre>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">TypeScript · indexed_lookup_lab.ts</span><button class="copy-btn" type="button" aria-label="نسخ مختبر معرّف TypeScript المفقود">نسخ الكود</button></div>
+      <pre class="code-content"><code>type Card = { id: string; name: string; quantity: number };
+const table: Record&lt;string, Card&gt; = {
+  A: { id: "A", name: "Camera", quantity: 0 },
+  B: { id: "B", name: "Tripod", quantity: 3 },
+};
+
+function unsafeName(id: string): string {
+  // @ts-expect-error Intentional counterexample with noUncheckedIndexedAccess.
+  return table[id].name;
+}
+
+const byId = new Map(Object.entries(table));
+type Lookup =
+  | { kind: "found"; id: string; quantity: number }
+  | { kind: "missing"; id: string };
+
+function lookup(id: string): Lookup {
+  const card = byId.get(id);
+  if (card === undefined) return { kind: "missing", id };
+  return { kind: "found", id: card.id, quantity: card.quantity };
+}
+
+try {
+  unsafeName("C");
+  throw new Error("missing lookup should throw");
+} catch (error) {
+  if (!(error instanceof TypeError)) throw error;
+  console.log("unsafe-missing TypeError");
+}
+
+const cases: [string, Lookup][] = [
+  ["A", { kind: "found", id: "A", quantity: 0 }],
+  ["B", { kind: "found", id: "B", quantity: 3 }],
+  ["C", { kind: "missing", id: "C" }],
+  ["toString", { kind: "missing", id: "toString" }],
+];
+for (const [id, expected] of cases) {
+  const actual = lookup(id);
+  if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+    throw new Error(id + ": " + JSON.stringify(actual));
+  }
+  console.log(id, JSON.stringify(actual));
+}
+console.log("Local objects only; API NOT RUN");</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">قارن فحص المترجم ونتيجة البحث</summary>
+      <ul class="space-y-2 text-sm leading-7">
+        <li>تعليق <bdi dir="ltr"><code>@ts-expect-error</code></bdi> مقصود لهذا السطر التدريبي فقط: نريد تشغيل المثال الخاطئ ومشاهدة TypeError. احذف التعليق من نسخة مستقلة، مع noUncheckedIndexedAccess، فيرفض المترجم الوصول المحتمل إلى undefined؛ لا تكتم التشخيص في كود التطبيق.</li>
+        <li>في نسخة أخرى بدون التعليق وبدون الخيار الإضافي، قد يوافق strict على الوصول؛ لكن نفس تشغيل C يعطي TypeError. هذا فرق حقيقي بين فحص النوع وسلوك التنفيذ.</li>
+        <li>البحث الآمن: A تعطي <bdi dir="ltr">found</bdi> وكمية 0، B تعطي found وكمية 3، C وtoString تعطيان missing. لا نتيجة كمية عند الغياب؛ الغياب في قاموس العينة ليس 404 من خادم.</li>
+      </ul>
+      <p class="mt-2 leading-7">غيّر شرط الغياب بحيث يعامل كمية صفر كأنها سجل ناقص، أو ارجع found بكمية صفر عند الغياب؛ الترجمة وحدها لا تكشف هذين الخطأين السلوكيين، لكن حالات التشغيل تكشفهما. استعد الكود الأصلي.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/TYPESCRIPT_GUIDELINES.md</code></bdi> وثّق خيارات المترجم الفعلية في مشروعك، وحالة الهوية الموجودة والمفقودة، وما يجب أن تعرضه الواجهة وفق العقد. فحص وجود سجل محلي لا يثبت حق المستخدم في قراءته أو وجوده في قاعدة البيانات؛ <bdi dir="ltr">API NOT RUN</bdi>.</p>
+    <p class="mt-2"><a href="#ts-json-list-local-lab" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع فحص شكل القائمة قبل البحث فيها</a></p>
+    <!-- reader-example-return:ts-indexed-lookup-proof -->
+  </section>
+
   <div class="callout tip my-6"><p class="leading-7">المواضيع 30–32 تجهز عقود البيانات وأمثلة المكونات وخريطة التنسيق قبل إنشاء التطبيق. اكتب المسودات الآن؛ بعد تهيئة مشروع Next.js في الموضوع 33 انقلها إلى ملفات المشروع وشغّل فحص الأنواع والعرض. لا تفترض وجود npm scripts أو Tailwind مهيأ قبل ذلك.</p></div>
 
   <!-- 2. Converting ERD & Domain Model to TS Interfaces -->
@@ -352,7 +677,226 @@ export const topic31ReactHtml = `
       <li><strong class="text-[var(--text-main)]">اختبر بترتيب مضبوط:</strong> حرّر الرد الجديد أولًا، ثم حرّر القديم وتأكد أن النتائج لم تتبدل. كرّر الاختبار بخطأ قديم بدل الرد، وبمسح النص قبل اكتمال الطلب. لا تعتمد على بطء الشبكة بالصدفة.</li>
     </ul>
     <p class="text-sm leading-7 text-[var(--text-muted)]">المثال يخص قراءة نتائج البحث؛ تجاهل رد قديم في الواجهة لا يلغي عملية كتابة نفّذها الخادم.</p>
-    <a href="#react-search-practice" class="mt-2 inline-flex min-h-11 items-center rounded-lg px-2 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">جرّب ترتيب الردود بنفسك</a>
+    <a href="/learn/react-components-state#react-search-practice" class="mt-2 inline-flex min-h-11 items-center rounded-lg px-2 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">جرّب ترتيب الردود بنفسك</a>
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="react-list-key-identity">
+    <h4 id="react-list-key-identity" class="text-lg font-black">مثال: اختياري انتقل لمعدّة ثانية بعد تغيير الترتيب</h4>
+    <p class="mt-2 leading-7">عندك صف كاميرا <bdi dir="ltr">BH-01</bdi> وصف ميكروفون <bdi dir="ltr">BH-02</bdi>. كل صف مكوّن React يحتفظ بتحديد محلي عن طريق <code>useState</code>. علّمت الكاميرا ثم بدّلت ترتيب القائمة. هل لازم يظل التحديد بالموقع الأول، أو مع معرّف الكاميرا؟</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">React TSX · داخل مكوّن القائمة</span><button class="copy-btn" type="button" aria-label="نسخ مقارنة مفاتيح صفوف React">نسخ</button></div>
+      <pre class="code-content"><code>// Counterexample: selection state follows the reused position.
+items.map((item, index) =&gt; &lt;Row key={index} item={item} /&gt;)
+
+// For reorderable entities: identity follows the same item.
+items.map(item =&gt; &lt;Row key={item.id} item={item} /&gt;)</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)]">
+      <summary class="min-h-11 cursor-pointer rounded-md px-3 py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف النتيجة المتوقعة بعد التبديل</summary>
+      <ul class="border-t border-[var(--border-color)] p-3 space-y-2 list-disc ps-7 leading-7">
+        <li><strong>المفتاح حسب الموقع:</strong> الموقع الأول يحتفظ بحالة التحديد، لكنه صار يعرض الميكروفون BH-02.</li>
+        <li><strong>المفتاح حسب المعرّف:</strong> نفس مكوّن الكاميرا BH-01 ينتقل مع حالته إلى الموقع الثاني. لازم تكون المفاتيح فريدة وثابتة بين عناصر القائمة؛ لا تولّدها عشوائيًا عند كل عرض.</li>
+      </ul>
+    </details>
+    <p class="mt-2 text-sm leading-7">المفتاح يستخدمه React لتحديد هوية المكوّن بين إخوته، وليس خاصية عادية تصل إلى Row. هذا المثال يوضح حالة محلية داخل الصف، وليس قاعدة أن كل استخدام للرقم يولّد الخطأ نفسه. إذا رفعت حالة التحديد للأب، اربطها بمعرّف المورد أيضًا. اختبر إعادة الترتيب والفلاتر والإزالة في مشروعك الفعلي.</p>
+    <h5 class="mt-4 font-bold">شغّل المثال خارج موقع الدورة</h5>
+    <p class="mt-2 leading-7">السطران أعلاه مقارنة مختصرة، وليسا برنامجًا مستقلًا. استخدم مجلد تدريب جديد فيه مشروع Next.js 15 App Router مهيأ مسبقًا مع React 19 وملف Root Layout واعتماديات مثبتة وأمر <code dir="ltr">npm run dev</code>. افحص الإصدارات من مجلد التدريب فقط: <code dir="ltr">npm ls next react react-dom --depth=0</code>. انسخ الصفحة الكاملة إلى <bdi dir="ltr"><code>app/page.jsx</code></bdi> في هذا المشروع التدريبي الجديد (أو <code dir="ltr">src/app/page.jsx</code> إذا كان هذا هيكله). لا تستبدل صفحة مشروعك الحقيقي. شغّل أمر التطوير وافتح عنوانه المحلي كما يظهر في الطرفية؛ لو التهيئة غير متوفرة، سجّل «لم يُنفّذ».</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">React JSX · app/page.jsx · training project</span><button class="copy-btn" type="button" aria-label="نسخ صفحة مختبر مفاتيح React">نسخ</button></div>
+      <pre class="code-content"><code>'use client';
+import { useState } from 'react';
+
+const equipment = [
+  { id: 'BH-01', name: 'كاميرا' },
+  { id: 'BH-02', name: 'ميكروفون' },
+];
+
+function Row({ item }) {
+  const [selected, setSelected] = useState(false);
+  return &lt;li&gt;&lt;label style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 44 }}&gt;
+    &lt;input type="checkbox" checked={selected}
+      onChange={event =&gt; setSelected(event.target.checked)} /&gt;
+    {item.name} &lt;bdi&gt;{item.id}&lt;/bdi&gt;
+  &lt;/label&gt;&lt;/li&gt;;
+}
+
+function List({ items, byId }) {
+  return &lt;fieldset&gt;
+    &lt;legend&gt;{byId ? 'المعرّف' : 'الموقع'}&lt;/legend&gt;
+    &lt;ul&gt;
+      {items.map((item, index) =&gt;
+        &lt;Row key={byId ? item.id : index} item={item} /&gt;
+      )}
+    &lt;/ul&gt;
+  &lt;/fieldset&gt;;
+}
+
+export default function Page() {
+  const [reversed, setReversed] = useState(false);
+  const [run, setRun] = useState(0);
+  const items = reversed ? [...equipment].reverse() : equipment;
+  return &lt;main dir="rtl"&gt;
+    &lt;h1&gt;مفاتيح React&lt;/h1&gt;
+    &lt;button style={{ minHeight: 44 }} onClick={() =&gt; setReversed(value =&gt; !value)}&gt;
+      بدّل الترتيب
+    &lt;/button&gt;
+    &lt;button style={{ minHeight: 44 }} onClick={() =&gt; {
+      setReversed(false);
+      setRun(value =&gt; value + 1);
+    }}&gt;ابدأ من جديد&lt;/button&gt;
+    &lt;p role="status"&gt;{items.map(item =&gt; item.id).join(' → ')}&lt;/p&gt;
+    &lt;div key={run}&gt;
+      &lt;List items={items} byId={false} /&gt;
+      &lt;List items={items} byId={true} /&gt;
+    &lt;/div&gt;
+  &lt;/main&gt;;
+}</code></pre>
+    </div>
+    <ol class="list-decimal ps-6 space-y-1 leading-7">
+      <li>علّم كاميرا BH-01 في القائمتين. سجّل المعرّف المحدد قبل التبديل.</li>
+      <li>اضغط «بدّل الترتيب». توقّع BH-02 في مجموعة «الموقع» وBH-01 في «المعرّف»، ثم سجّل ما ظهر فعليًا.</li>
+      <li>بدّل مرة ثانية للتأكد، ثم اضغط «ابدأ من جديد». توقّع الترتيب الأول ولا اختيار في المجموعتين؛ مفتاح run يعيد تركيب القائمتين عمدًا.</li>
+    </ol>
+    <p class="mt-2 text-sm leading-7">الملف لا يحتاج CSS أو API أو اتصال بيانات. يحتاج مشروع React مهيأ ومتصفحًا مع JavaScript؛ قراءة النسخة المستخرجة من ZIP لا تشغّل JSX. المثال لا يثبت سلوك مكونات مشروعك، ولا حفظًا أو نشرًا. افصل المتوقع عن المشاهد في سجل التدريب، ثم دوّن معالجة المفاتيح في <bdi dir="ltr"><code>docs/REACT_ARCHITECTURE.md</code></bdi> بعد فحص قائمتك الفعلية.</p>
+    <a href="/learn/react-components-state#react-row-key-practice" class="mt-2 inline-flex min-h-11 items-center rounded-md px-2 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">جرّب المفتاحين في الموقع</a>
+    <!-- reader-example-return:react-list-key-identity -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="react-state-snapshot-proof">
+    <h4 id="react-state-snapshot-proof" class="text-lg font-black">مثال: طلبت زيادتين لنفس العداد، ليش زاد مرة؟</h4>
+    <p class="mt-2 leading-7">نفترض عدادين محليين يمثلان عدد بطاقات تدريبية، كل واحد يبدأ بصفر. لما تنفذ دالة حدث من عرض معين، قيمة state داخلها هي لقطة هذا العرض. إذا طلبت تغييرها مرتين بالاعتماد على نفس القيمة، الطلبان يحسبان نفس العدد. لما التحديث يعتمد على القيمة السابقة، استخدم دالة تحديث نقية.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">React · داخل مكوّن عميل (مقطع مش صفحة كاملة)</span><button class="copy-btn" type="button" aria-label="نسخ مقارنة تحديث الحالة">نسخ الكود</button></div>
+      <pre class="code-content"><code>const [direct, setDirect] = useState(0);
+const [queued, setQueued] = useState(0);
+
+function addTwo() {
+  // Both expressions use the same render snapshot.
+  setDirect(direct + 1);
+  setDirect(direct + 1);
+
+  // Each pure updater receives the pending value.
+  setQueued(value =&gt; value + 1);
+  setQueued(value =&gt; value + 1);
+}</code></pre>
+    </div>
+    <p class="mt-2 leading-7">توقّع القيم بعد نقرة واحدة من الصفر، وبعد نقرة ثانية مستقلة. هذه المقارنة لنفس معالج الحدث؛ لا تدّعي أن جميع النقرات المنفصلة يتم دمجها في نقرة واحدة.</p>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف المسار المتوقع للحالتين</summary>
+      <div class="mt-2 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>تعويض القيمة مرتين</strong><pre dir="ltr" class="whitespace-pre-wrap text-left">0 → 1 → 1
+next click: 1 → 2 → 2</pre><p>بعد أول نقرة 1، وبعد الثانية 2.</p></div>
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>دالة تحديث مرتين</strong><pre dir="ltr" class="whitespace-pre-wrap text-left">0 → 1 → 2
+next click: 2 → 3 → 4</pre><p>بعد أول نقرة 2، وبعد الثانية 4.</p></div>
+      </div>
+      <p class="mt-2 leading-7">المسارات أعلاه توضح حساب التحديثات المعلقة، مش لقطات عرض وسيطة مثبتة في المتصفح. لا تضع إرسال الطلب أو كتابة سجل داخل دالة التحديث؛ React قد يستدعي الدالة مرة إضافية في وضع التطوير عند تفعيل Strict Mode للتحقق من نقاوتها.</p>
+    </details>
+    <p class="mt-3 leading-7">جرّب العدادات الفعلية في الموقع وسجّل اللقطة والنتيجة بعد كل نقرة. هذا مقطع توضيحي يحتاج مكوّن React عميلًا، وليس ملفًا مستقلًا للتنزيل. قراءة الشرح من النسخة المستخرجة لا تشغّل React. النتيجة لا تثبت حفظًا أو توفر معدات أو حماية من طلبات متزامنة على الخادم.</p>
+    <a href="/learn/react-components-state#react-state-queue-practice" class="inline-flex min-h-[44px] items-center font-bold underline">جرّب تحديثي الحالة في الموقع</a>
+    <!-- reader-example-return:react-state-snapshot-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="react-nested-state-proof">
+    <h4 id="react-nested-state-proof" class="text-lg font-black">مختبر الحالة المتداخلة: نسخت الصف، ليش تغيّرت اللقطة السابقة؟</h4>
+    <p class="mt-2 leading-7">في المثال السابق طلبنا تحديثًا نقيًا من الحالة السابقة. لو state قائمة طلبات فيها كائن تفاصيل داخل كل صف، فإن الانتشار <bdi dir="ltr"><code>{...row}</code></bdi> ينسخ المستوى الخارجي فقط. كائن <bdi dir="ltr">details</bdi> يبقى نفس المرجع ما لم تنشئ نسخة جديدة منه أيضًا. لو عدّلت ملاحظة فيه، قد تتغير بيانات اللقطة السابقة رغم وجود مصفوفة وصف جديدين.</p>
+    <p class="mt-2 leading-7">نفترض طلبين تدريبيين فقط، <bdi dir="ltr">R-A</bdi> و<bdi dir="ltr">R-B</bdi>؛ نريد تعديل ملاحظة B دون تغيير كمية B أو الصف A أو حالة العرض السابقة. المطلوب في المثال الحفاظ على مرجع الصف غير المعدّل، وإنشاء المراجع الجديدة على مسار التغيير. انسخ إلى <bdi dir="ltr"><code>nested_state_lab.mjs</code></bdi> وشغّل <bdi dir="ltr"><code>node nested_state_lab.mjs</code></bdi> (Node.js 22+). هذا اختبار كائنات JavaScript صرفة قبل ربط دالة التحديث بـ React، ليس فحص عرض أو طلب شبكة.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">JavaScript / Node · nested_state_lab.mjs</span><button class="copy-btn" type="button" aria-label="نسخ مختبر نسخة الحالة المتداخلة">نسخ الكود</button></div>
+      <pre class="code-content"><code>import assert from "node:assert/strict";
+
+function fixture() {
+  return [
+    { id: "R-A", details: { note: "first", quantity: 1 } },
+    { id: "R-B", details: { note: "second", quantity: 2 } },
+  ];
+}
+
+function shallow(rows, id) {
+  return rows.map(row =&gt; {
+    if (row.id !== id) return row;
+    const next = { ...row };
+    next.details.note = "updated";
+    return next;
+  });
+}
+
+function immutable(rows, id) {
+  return rows.map(row =&gt; row.id !== id ? row : {
+    ...row,
+    details: { ...row.details, note: "updated" },
+  });
+}
+
+function run(label, update, expected) {
+  const previous = fixture();
+  const snapshot = JSON.stringify(previous);
+  const next = update(previous, "R-B");
+  const facts = [
+    previous === next,
+    previous[0] === next[0],
+    previous[1] === next[1],
+    previous[1].details === next[1].details,
+    JSON.stringify(previous) === snapshot,
+  ];
+  assert.deepEqual(facts, expected, label + " references/snapshot");
+  assert.deepEqual(next, [
+    { id: "R-A", details: { note: "first", quantity: 1 } },
+    { id: "R-B", details: { note: "updated", quantity: 2 } },
+  ], label + " exact rows");
+  console.log(label + ": previous B=" + previous[1].details.note +
+    " next B=" + next[1].details.note + " snapshot-preserved=" + facts[4]);
+  console.log("same identity: array=" + facts[0] + " A=" + facts[1] +
+    " B=" + facts[2] + " B.details=" + facts[3]);
+}
+run("shallow", shallow, [false, true, false, true, false]);
+run("immutable", immutable, [false, true, false, false, true]);
+console.log("Local JavaScript objects only; React render and API NOT RUN");</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف أي مرجع تغيّر وأي لقطة بقيت كما كانت</summary>
+      <div class="grid gap-2 sm:grid-cols-2 mt-2 text-sm leading-7">
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>نسخ سطحي للصف</strong><p>المصفوفة وصف B جديدان، لكن <bdi dir="ltr">B.details</bdi> نفس المرجع. ملاحظة B في اللقطة السابقة والجديدة أصبحت <bdi dir="ltr">updated</bdi>. لقطة البداية تغيرت.</p></div>
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>نسخ مسار التغيير</strong><p>المصفوفة وصف B وتفاصيله مراجع جديدة؛ A يبقى كما كان. اللقطة السابقة تحتفظ بـ <bdi dir="ltr">second</bdi>، والجديدة <bdi dir="ltr">updated</bdi>، والكمية 2 لم تتغير.</p></div>
+      </div>
+      <p class="mt-2 leading-7">هذا يختبر هوية الكائنات والقيم قبل وبعد، ولا يحسب عدد مرات render أو يثبت سلوك memo. الحفاظ على مرجع A مقصود في هذا المثال؛ ليس شرطًا لكل بنية أو تحسين أداء مثبتًا.</p>
+    </details>
+    <p class="mt-2 leading-7"><strong>جرّب تغييرًا مقصودًا:</strong> في الدالة الثانية استبدل إنشاء details الجديدة بتعديل تفاصيل الصف القديم داخل نسخة سطحية؛ يفشل فحص اللقطة والمراجع. وجرّب تحديث A بدل B أو حذف الكمية من details الجديدة؛ لا يكفي نجاح التحقق من وجود صفين، لازم تتطابق هوية الصف والقيم المقصودة.</p>
+    <p class="mt-2 leading-7"><strong>طبّق على مشروعك:</strong> إذا كانت هذه دالة التحديث النقية المعتمدة لديك، مرّرها مثل <bdi dir="ltr"><code>setRows(previous =&gt; immutable(previous, selectedId))</code></bdi> في مكوّنك بعد تعريفها وفق عقد مشروعك. اختبر بعدها المكوّن الفعلي وما ظهر عند تحديث B، والصف الآخر، والرجوع أو الإلغاء إن وُجد. وثّق في <bdi dir="ltr"><code>docs/REACT_ARCHITECTURE.md</code></bdi> ما بقي من بيانات اللقطة السابقة وأي فحوص لم تُنفذ. لم نختبر React render أو حفظًا أو API أو تزامن طلبات.</p>
+    <a href="#react-state-snapshot-proof" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">ارجع لفحص التحديث من لقطة الحالة السابقة</a>
+    <!-- reader-example-return:react-nested-state-proof -->
+  </section>
+
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="react-derived-selection-proof">
+    <h4 id="react-derived-selection-proof" class="text-lg font-black">مثال React: بقيت البطاقة نفسها بالمعرّف، بس ليش بياناتها قديمة؟</h4>
+    <p class="mt-2 leading-7">في قائمة تدريبية فيها كاميرا A بكمية 2 وحامل B بكمية 3، اختَر A. لو خزّنت كائنها عند الاختيار في state، ثم وصلت قائمة جديدة فيها نفس المعرّف بكمية صفر، فالكائن المخزن لا يتجدد تلقائيًا. المشكلة ليست في key أو تعديل كائن قديم، بل في وجود نسختين من بيانات القراءة يمكن أن تتعارضا.</p>
+    <p class="mt-2 leading-7">في هذه العينة نحفظ اختيار المستخدم كمعرّف، ونشتق كائن العرض من القائمة الحالية. إذا غاب A، نبقي المعرّف ونوضح أن السجل غير موجود في القائمة الحالية؛ إذا عاد بكمية 4 يظهر مجددًا. يمكن أن يقرر مشروع آخر مسح الاختيار عند الحذف. هذا مثال عرض قراءة، لا مسودة تحرير تحتاج الحفاظ على تغييرات المتعلم.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">React JSX · derived selection inside a component</span><button class="copy-btn" type="button" aria-label="نسخ مقارنة اشتقاق اختيار React">نسخ الكود</button></div>
+      <pre class="code-content"><code>// Partial example inside a component, not a standalone app.
+const [selectedId, setSelectedId] = useState(INITIAL[0].id);
+const [copied, setCopied] = useState(INITIAL[0]);
+
+// rows is the current list, replaced by its owner.
+const current = rows.find(row =&gt; row.id === selectedId);
+
+function select(row) {
+  setSelectedId(row.id);
+  setCopied(row);
+}
+// Compare copied (at selection time) and current (derived now).</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">توقّع القيم بعد تغيّر القائمة دون إعادة الاختيار</summary>
+      <ul class="space-y-2 text-sm leading-7">
+        <li>قبل التحديث: A موجودة والكمية 2 في العرضين.</li>
+        <li>تحديث القائمة إلى A بكمية صفر: المخزّن 2 والمشتق صفر. صفر قيمة لسجل موجود، مش غياب سجل.</li>
+        <li>قائمة بدون A: المخزّن ما زال 2، والمشتق غير موجود ضمن القائمة الحالية؛ لا نخترع صفرًا أو نختار أول بطاقة بدلًا من A بصمت.</li>
+        <li>إعادة A بكمية 4: المشتق 4، والمخزّن 2 حتى تختار البطاقة مجددًا. اختيار B صراحةً يغيّر العرضين إلى B بكمية 3.</li>
+      </ul>
+    </details>
+    <p class="mt-3 leading-7">افتح التمرين التفاعلي لتجرب هذه الانتقالات بترتيبها. لا تحسب عدد مرات render من النتيجة المرئية، ولا تعتبرها فحص API أو حفظًا أو تحققًا من صلاحية. في <bdi dir="ltr"><code>docs/REACT_ARCHITECTURE.md</code></bdi> وثّق مالك القائمة، ما تخزّنه كاختيار، وطريقة التعامل مع المعرّف المفقود بحسب عقد مشروعك. إذا ما شغّلت التمرين سجّل «لم يُنفّذ».</p>
+    <a href="/learn/react-components-state#react-derived-selection-practice" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">جرّب الاختيار مع تحديث القائمة في الموقع</a>
+    <!-- reader-example-return:react-derived-selection-proof -->
   </section>
 
   <!-- 3. Server vs Client Components in React 19 -->
@@ -716,6 +1260,247 @@ export const topic32TailwindHtml = `
 
 
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="tailwind-focus-order-proof">
+    <h4 id="tailwind-focus-order-proof" class="text-lg font-black">تمرين: غيّرت ترتيب العرض، هل تغيّر ترتيب Tab؟</h4>
+    <p class="mt-2 leading-7">في مثال قراءة طلب تدريبي، المفروض الصفحة تعرض «١ اقرأ الطلب» ثم «٢ اقرأ القرار» من اليمين لليسار. في النموذجين، ترتيب الروابط داخل HTML هو نفسه (١ ثم ٢). الفرق فقط باتجاه الصف في CSS. هاي روابط قراءة داخل المثال، مش إجراءات قبول أو حفظ.</p>
+    <p class="mt-2 leading-7"><strong>جرّب قبل كشف الجواب:</strong> قارن مكان الرابط الأول على الشاشة، ثم ركّز عليه واضغط <kbd dir="ltr">Tab</kbd> مرة واحدة. كرّر في الصف الثاني.</p>
+    <div class="mt-3 grid gap-3 md:grid-cols-2">
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2">
+        <p class="mb-2 text-sm font-bold">ترتيب مرئي معكوس · <code dir="ltr">flex-row-reverse</code></p>
+        <nav aria-label="تدريب ترتيب معكوس" dir="rtl" style="display:flex;flex-direction:row-reverse;gap:.4rem;">
+          <a href="#tailwind-order-read-request" class="rounded-lg text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2" style="display:inline-flex;align-items:center;justify-content:center;flex:1 1 0;min-width:44px;min-height:44px;max-width:100%;padding:.25rem;border:1px solid currentColor;overflow-wrap:anywhere;">١ اقرأ الطلب</a>
+          <a href="#tailwind-order-read-decision" class="rounded-lg text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2" style="display:inline-flex;align-items:center;justify-content:center;flex:1 1 0;min-width:44px;min-height:44px;max-width:100%;padding:.25rem;border:1px solid currentColor;overflow-wrap:anywhere;">٢ اقرأ القرار</a>
+        </nav>
+      </div>
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2">
+        <p class="mb-2 text-sm font-bold">ترتيب متوافق · <code dir="ltr">flex-row</code></p>
+        <nav aria-label="تدريب ترتيب متوافق" dir="rtl" style="display:flex;flex-direction:row;gap:.4rem;">
+          <a href="#tailwind-order-read-request" class="rounded-lg text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2" style="display:inline-flex;align-items:center;justify-content:center;flex:1 1 0;min-width:44px;min-height:44px;max-width:100%;padding:.25rem;border:1px solid currentColor;overflow-wrap:anywhere;">١ اقرأ الطلب</a>
+          <a href="#tailwind-order-read-decision" class="rounded-lg text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2" style="display:inline-flex;align-items:center;justify-content:center;flex:1 1 0;min-width:44px;min-height:44px;max-width:100%;padding:.25rem;border:1px solid currentColor;overflow-wrap:anywhere;">٢ اقرأ القرار</a>
+        </nav>
+      </div>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف الفرق بين ترتيب العين والتركيز</summary>
+      <p class="leading-7">في الصف المعكوس، يظهر ٢ على اليمين و١ على اليسار؛ لكن في هذا المثال التنقل بالكيبورد يبدأ بالرابط ١ ثم ينتقل إلى ٢ حسب ترتيب المصدر. في الصف المتوافق يبدأ ١ من اليمين وتنقل Tab يتبعه إلى ٢. تصحيح ترتيب العرض لا يحتاج أرقام <code dir="ltr">tabindex</code> موجبة لتجاوز بنية HTML؛ اجعل ترتيب المصدر يعكس تسلسل العمل، ثم اختبر التخطيط والتركيز معًا.</p>
+    </details>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2">
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><h5 id="tailwind-order-read-request" tabindex="-1" style="scroll-margin-top:7rem;" class="font-bold">١. نص الطلب التدريبي</h5><p class="text-sm leading-6">معرّف BH-041، طلب قراءة فقط.</p></div>
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><h5 id="tailwind-order-read-decision" tabindex="-1" style="scroll-margin-top:7rem;" class="font-bold">٢. نص القرار التدريبي</h5><p class="text-sm leading-6">لا يوجد قرار محفوظ؛ الرابط يقرأ المثال فقط.</p></div>
+    </div>
+    <p class="mt-3 text-sm leading-7"><strong>طبّقها:</strong> افحص ترتيب مواقع عناصر واجهتك ومسار Tab وShift+Tab عند العرض الضيق والعريض وفي الاتجاهين المعتمدين. نجاح هذا الصف التدريبي لا يثبت إمكانية الوصول لكل شاشات مشروعك.</p>
+    <h5 class="mt-4 font-bold">جرّب نسخة HTML مستقلة بدون Tailwind أو JavaScript</h5>
+    <p class="mt-2 leading-7">انسخ الملف الكامل إلى ملف تدريبي جديد <bdi dir="ltr"><code>focus_order_lab.html</code></bdi> وافتحه مباشرة بمتصفحك. لا تحتاج مكتبات أو مشروع Node.js أو اتصالًا أو JavaScript. استخدمنا <code dir="ltr">flex-direction: row-reverse</code> و<code dir="ltr">flex-direction: row</code> لشرح المعنى المكافئ لفئتي Tailwind، مش لاختبار بناء Tailwind أو رموز تصميم مشروعك. قراءة الكود داخل الدرس أو ZIP وحدها ليست تجربة الملف.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">HTML + CSS · focus_order_lab.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر ترتيب العرض والتركيز">نسخ</button></div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="ar" dir="rtl"&gt;
+&lt;head&gt;
+  &lt;meta charset="utf-8"&gt;
+  &lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+  &lt;title&gt;تدريب ترتيب العرض والتركيز&lt;/title&gt;
+  &lt;style&gt;
+    * { box-sizing: border-box; }
+    body { font: 1rem/1.6 system-ui, sans-serif; margin: 1rem; }
+    .examples { display: grid; gap: 1rem; }
+    @media (min-width: 48rem) {
+      .examples { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    nav { display: flex; gap: .5rem; }
+    .reversed { flex-direction: row-reverse; }
+    .normal { flex-direction: row; }
+    a {
+      display: flex; align-items: center; justify-content: center;
+      flex: 1 1 0; min-inline-size: 44px; min-block-size: 44px;
+      overflow-wrap: anywhere; text-align: center;
+      padding: .4rem; border: 1px solid currentColor;
+    }
+    :focus-visible { outline: 3px solid #164b9b; outline-offset: 3px; }
+  &lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;h1&gt;ترتيب العرض والتركيز&lt;/h1&gt;
+  &lt;main&gt;
+    &lt;div class="examples"&gt;
+      &lt;section&gt;
+        &lt;h2&gt;صف معكوس&lt;/h2&gt;
+        &lt;nav aria-label="تدريب ترتيب معكوس" class="reversed"&gt;
+          &lt;a href="#request"&gt;١ اقرأ الطلب&lt;/a&gt;
+          &lt;a href="#decision"&gt;٢ اقرأ القرار&lt;/a&gt;
+        &lt;/nav&gt;
+      &lt;/section&gt;
+      &lt;section&gt;
+        &lt;h2&gt;صف متوافق&lt;/h2&gt;
+        &lt;nav aria-label="تدريب ترتيب متوافق" class="normal"&gt;
+          &lt;a href="#request"&gt;١ اقرأ الطلب&lt;/a&gt;
+          &lt;a href="#decision"&gt;٢ اقرأ القرار&lt;/a&gt;
+        &lt;/nav&gt;
+      &lt;/section&gt;
+    &lt;/div&gt;
+    &lt;h2 id="request" tabindex="-1"&gt;١. نص الطلب التدريبي&lt;/h2&gt;
+    &lt;p&gt;معرّف BH-041، طلب قراءة فقط.&lt;/p&gt;
+    &lt;h2 id="decision" tabindex="-1"&gt;٢. نص القرار التدريبي&lt;/h2&gt;
+    &lt;p&gt;لا يوجد قرار محفوظ؛ الرابط يقرأ المثال فقط.&lt;/p&gt;
+  &lt;/main&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <ol class="list-decimal ps-6 space-y-1 leading-7">
+      <li>افتح الملف عند عرض ضيق، مثل 320px، ثم عرض عريض مثل 1024px. اكتب لكل صف: هل الرابط ١ على اليمين أم اليسار؟</li>
+      <li>ابدأ بـ Tab حتى يصل التركيز إلى الرابط ١. اضغط Tab إلى ٢، ثم Shift+Tab إلى ١. كرّر في الصف الثاني وقارن بالترتيب المرئي؛ لا تعدّل ترتيب المصدر أثناء المقارنة.</li>
+      <li>اضغط Enter على كل رابط وتأكد أن عنوان القراءة الموافق استقبل التركيز. الرابط لا ينفّذ أي كتابة أو قرار. سجّل إصدار المتصفح والعرض والاتجاه والمشاهدات الفعلية؛ إذا قرأت فقط سجّل «لم يُنفّذ».</li>
+    </ol>
+    <p class="mt-2 text-sm leading-7">الملف يقارن تخطيطين في RTL فقط. في مشروعك افحص الاتجاهين والتخطيطات الفعلية، وملاحظة موضع التركيز عند التنقل، ودوّن القرار في <bdi dir="ltr"><code>docs/TAILWIND_DESIGN_MAPPING.md</code></bdi>. لا تعتبر نجاح الملف شهادة إمكانية وصول أو نجاح فحص Tailwind.</p>
+    <!-- reader-example-return:tailwind-focus-order-proof -->
+  </section>
+
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="tailwind-intrinsic-width-proof">
+    <h4 id="tailwind-intrinsic-width-proof" class="text-lg font-black">مختبر التجاوب: ليش المعرّف الطويل قصّ خيار القراءة رغم أن الصفحة ما بتتمرّر؟</h4>
+    <p class="mt-2 leading-7">في بطاقة بعرض صغير، عندنا مرجع تقني طويل لازم يظل كاملًا وقابلًا للقراءة والنسخ، ومعه رابط قراءة ثابت الحجم. Flex يحسب حدًا أدنى تلقائيًا للعنصر الذي يحتفظ بالنص غير القابل للكسر. إذا قصصنا تدفق البطاقة فقط، قد تختفي المشكلة من عرض الصفحة وتظل داخل البطاقة نفسها.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> هل يكفي التفاف النص؟ هل يكفي السماح لعنصر المعلومات بالانكماش باستخدام <bdi dir="ltr">min-inline-size:0</bdi> (مثل min-w-0 في التخطيط الأفقي)؟ نقارن أربعة نماذج: قص فقط، التفاف break-word فقط، انكماش فقط، ثم الاثنان معًا.</p>
+    <p class="mt-2 leading-7">انسخ المقطع باسم <bdi dir="ltr"><code>intrinsic_width_lab.html</code></bdi> وافتحه في المتصفح عند 320 ثم 1280 بكسل. الملف مستقل بلا JavaScript أو Tailwind أو شبكة. تستطيع تبديل <bdi dir="ltr">dir="rtl"</bdi> إلى <bdi dir="ltr">dir="ltr"</bdi> في HTML وإعادة التجربة؛ المرجع نفسه يبقى LTR. اخترنا عمدًا رمزًا متصلًا بدون مسافات أو شرطات؛ وجود نقطة كسر طبيعية يغيّر نتيجة المثال. الروابط تقرأ عنوانًا محليًا فقط ولا تكتب بيانات.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">HTML + CSS · intrinsic_width_lab.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر انكماش البطاقة والتفاف النص">نسخ الكود</button></div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="ar" dir="rtl"&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width,initial-scale=1"&gt;
+&lt;title&gt;بطاقة المعرّف الطويل&lt;/title&gt;
+&lt;style&gt;
+  *{box-sizing:border-box}
+  body{font:16px/1.5 system-ui,sans-serif;margin:12px}
+  .card{
+    display:flex;align-items:center;gap:8px;padding:8px;border:1px solid #64748b;
+    inline-size:100%;max-inline-size:40rem;overflow:hidden;
+  }
+  .info{flex:1 1 auto}
+  .serial{display:block;direction:ltr;font:15px/1.5 monospace}
+  .action{
+    display:inline-flex;align-items:center;justify-content:center;
+    flex:none;min-block-size:44px;min-inline-size:84px;
+    border:1px solid currentColor;padding:4px;text-decoration:underline;
+  }
+  .wrap .serial{overflow-wrap:break-word}
+  .shrink .info{min-inline-size:0}
+  .fixed .info{min-inline-size:0}
+  .fixed .serial{overflow-wrap:break-word}
+  :focus-visible{outline:2px solid #1d4ed8;outline-offset:2px}
+&lt;/style&gt;
+&lt;h1&gt;بطاقة تدريب لقراءة مرجع&lt;/h1&gt;
+&lt;p&gt;هذه روابط قراءة، لا تعديل أو حفظ. قارن البطاقات عند 320 ثم 1280.&lt;/p&gt;
+&lt;h2&gt;قص فقط&lt;/h2&gt;
+&lt;div class="card" data-case="clip"&gt;
+  &lt;div class="info"&gt;&lt;code class="serial"&gt;BHLAB2026QADEVICESERIAL000000001REVCABCDEF123456&lt;/code&gt;&lt;/div&gt;
+  &lt;a class="action" href="#record"&gt;اقرأ&lt;/a&gt;
+&lt;/div&gt;
+&lt;h2&gt;التفاف بدون تغيير الحد الأدنى&lt;/h2&gt;
+&lt;div class="card wrap" data-case="wrap"&gt;
+  &lt;div class="info"&gt;&lt;code class="serial"&gt;BHLAB2026QADEVICESERIAL000000001REVCABCDEF123456&lt;/code&gt;&lt;/div&gt;
+  &lt;a class="action" href="#record"&gt;اقرأ&lt;/a&gt;
+&lt;/div&gt;
+&lt;h2&gt;انكماش بدون التفاف&lt;/h2&gt;
+&lt;div class="card shrink" data-case="shrink"&gt;
+  &lt;div class="info"&gt;&lt;code class="serial"&gt;BHLAB2026QADEVICESERIAL000000001REVCABCDEF123456&lt;/code&gt;&lt;/div&gt;
+  &lt;a class="action" href="#record"&gt;اقرأ&lt;/a&gt;
+&lt;/div&gt;
+&lt;h2&gt;انكماش والتفاف&lt;/h2&gt;
+&lt;div class="card fixed" data-case="fixed"&gt;
+  &lt;div class="info"&gt;&lt;code class="serial"&gt;BHLAB2026QADEVICESERIAL000000001REVCABCDEF123456&lt;/code&gt;&lt;/div&gt;
+  &lt;a class="action" href="#record"&gt;اقرأ&lt;/a&gt;
+&lt;/div&gt;
+&lt;h2 id="record" tabindex="-1"&gt;مرجع تدريبي فقط&lt;/h2&gt;
+&lt;p&gt;لا يوجد أي سجل محفوظ.&lt;/p&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف سبب القص في العرض الضيق</summary>
+      <ul class="mt-2 list-disc space-y-2 ps-5 leading-7">
+        <li>قص فقط: عرض الصفحة يظل 320، بس رابط «اقرأ» خارج مساحة البطاقة المرئية بسبب الحد الأدنى التلقائي لمحتوى Flex.</li>
+        <li>الالتفاف باستخدام <bdi dir="ltr">break-word</bdi> وحده لا يصغّر الحد الأدنى المحسوب في هذا النموذج، فيظل الرابط مقصوصًا. <bdi dir="ltr">anywhere</bdi> له أثر مختلف على قياس الحجم الأدنى؛ ليست كل قواعد التفاف النص متطابقة.</li>
+        <li>الانكماش وحده يسمح بظهور الرابط ضمن حدود البطاقة، لكن النص الطويل لا يلتف؛ محتواه أعرض من صندوقه وقد يتجاوز مساحته.</li>
+        <li>الانكماش مع break-word يُظهر الرابط كاملًا ويلف النص على عدة أسطر مع الاحتفاظ بنفس قيمة المعرّف. افتح الرابط من الكيبورد وتحقق أن التركيز يصل لعنوان القراءة. عند 1280 تتوفر مساحة كافية للأمثلة الأربعة؛ فحص سطح المكتب وحده ما كان رح يكشف المشكلة.</li>
+      </ul>
+    </details>
+    <p class="mt-3 leading-7">في تقرير واجهتك قارن حدود الرابط بالحاوية، وعرض محتوى النص بصندوقه، وقراءة المعرّف كاملًا من المصدر بدون اقتطاع. لا تستخدم overflow-hidden كدليل نجاح أو تغيّر البيانات لتناسب التصميم. جرّب الخيارات الفعلية في اتجاهات مشروعك. هذا قياس CSS أصلي ببيانات ثابتة؛ لا يثبت بناء Tailwind أو وصولية كل الواجهة أو سلوك تطبيقك. <a href="#tailwind-clipped-control-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع اختبار القص المرئي قبل حلّ النص الطويل</a>.</p>
+    <!-- reader-example-return:tailwind-intrinsic-width-proof -->
+  </section>
+
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="tailwind-container-query-proof">
+    <h4 id="tailwind-container-query-proof" class="text-lg font-black">مختبر التجاوب: شاشة واسعة، بس البطاقة داخل عمود ضيق</h4>
+    <p class="mt-2 leading-7">مكوّن الكتالوج قد يظهر مرة في مساحة رئيسية واسعة، ومرة داخل شريط جانبي أو حوار ضيق على نفس الشاشة. لو اخترت تخطيط الصف بناءً على عرض المتصفح فقط، ممكن يفرض عمودين على بطاقة ما عندها مساحة تكفيهما. في هذه العينة المستقلة، نريد معلومات ورابطًا متراصين عموديًا داخل حاوية أصغر من 360px، وصفًا في الحاوية الأوسع. الأبعاد والحدود تدريبية وليست نقاط كسر معتمدة لمشروعك.</p>
+    <div class="my-3 grid gap-2 sm:grid-cols-2">
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong><bdi dir="ltr">@media</bdi> · عرض المتصفح</strong><p class="mt-1 text-sm leading-7"> عند عرض 1280، الشرط 600px يتحقق للبطاقتين حتى لو الحاوية 240px. حدّا العمودين 144 و120، مع الفجوة والحشو، يتجاوزان عرض الضيقة.</p></div>
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong><bdi dir="ltr">@container</bdi> · عرض الحاوية</strong><p class="mt-1 text-sm leading-7">نعرّف الأب <bdi dir="ltr"><code>container-type: inline-size</code></bdi> ونسمّيه؛ يختار الابن تخطيطًا حسب المساحة الفعلية لأبيه: 240 عموديًا، و480 أفقيًا على الشاشة نفسها.</p></div>
+    </div>
+    <p class="leading-7">انسخ إلى <bdi dir="ltr"><code>container_query_lab.html</code></bdi> وافتحه محليًا في متصفح حديث يدعم CSS Container Queries، بدون JavaScript أو شبكة أو Tailwind. التصميم يبدأ بعمود واحد؛ لو استعلام الحاوية لم يعمل يبقى هذا التخطيط في العينة. جرّب عرض 320 ثم 1280، وقارن عرض الحاوية وحدود الرابط وعدد الأعمدة، لا عرض الصفحة وحده. بدّل <bdi dir="ltr">dir="rtl"</bdi> إلى <bdi dir="ltr">dir="ltr"</bdi> وكرّر القياس.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">HTML + CSS · container_query_lab.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تجاوب الحاوية">نسخ الكود</button></div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="ar" dir="rtl"&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+&lt;title&gt;التجاوب حسب الحاوية&lt;/title&gt;
+&lt;style&gt;
+  * { box-sizing: border-box; }
+  body { margin: 12px; font: 16px/1.5 system-ui, sans-serif;
+    color: #172033; background: #f8fafc; }
+  main { max-inline-size: 700px; margin-inline: auto; }
+  .frame { inline-size: 100%; max-inline-size: 480px;
+    margin: 16px auto; container-name: card-frame;
+    container-type: inline-size; }
+  .narrow { max-inline-size: 240px; }
+  h2 { font-size: 16px; margin: 0 0 4px; }
+  .card { display: grid; grid-template-columns: 1fr; gap: 8px;
+    border: 1px solid #64748b; padding: 8px; background: white; }
+  .info { min-inline-size: 0; padding: 4px; background: #dbeafe; }
+  .action { display: flex; min-block-size: 44px; align-items: center;
+    justify-content: center; padding: 4px;
+    border: 1px solid currentColor; color: #1d4ed8; }
+  @media (min-width: 600px) {
+    .media-card { grid-template-columns: minmax(144px,1fr) minmax(120px,1fr); }
+  }
+  @container card-frame (min-width: 360px) {
+    .local-card { grid-template-columns: minmax(144px,1fr) minmax(120px,1fr); }
+  }
+  :focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+&lt;/style&gt;
+&lt;main&gt;
+  &lt;section class="frame narrow" id="media-narrow"&gt;
+    &lt;h2&gt;عرض الشاشة · حاوية ضيقة&lt;/h2&gt;
+    &lt;article class="card media-card"&gt;&lt;div class="info"&gt;معاينة المعدّة&lt;/div&gt;&lt;a class="action" href="#reference"&gt;اقرأ المرجع&lt;/a&gt;&lt;/article&gt;
+  &lt;/section&gt;
+  &lt;section class="frame" id="media-wide"&gt;
+    &lt;h2&gt;عرض الشاشة · حاوية واسعة&lt;/h2&gt;
+    &lt;article class="card media-card"&gt;&lt;div class="info"&gt;معاينة المعدّة&lt;/div&gt;&lt;a class="action" href="#reference"&gt;اقرأ المرجع&lt;/a&gt;&lt;/article&gt;
+  &lt;/section&gt;
+  &lt;section class="frame narrow" id="local-narrow"&gt;
+    &lt;h2&gt;عرض الحاوية · حاوية ضيقة&lt;/h2&gt;
+    &lt;article class="card local-card"&gt;&lt;div class="info"&gt;معاينة المعدّة&lt;/div&gt;&lt;a class="action" href="#reference"&gt;اقرأ المرجع&lt;/a&gt;&lt;/article&gt;
+  &lt;/section&gt;
+  &lt;section class="frame" id="local-wide"&gt;
+    &lt;h2&gt;عرض الحاوية · حاوية واسعة&lt;/h2&gt;
+    &lt;article class="card local-card"&gt;&lt;div class="info"&gt;معاينة المعدّة&lt;/div&gt;&lt;a class="action" href="#reference"&gt;اقرأ المرجع&lt;/a&gt;&lt;/article&gt;
+  &lt;/section&gt;
+  &lt;h2 id="reference" tabindex="-1"&gt;مرجع تدريبي للقراءة&lt;/h2&gt;
+  &lt;p&gt;لا يوجد إجراء كتابة أو حفظ.&lt;/p&gt;
+&lt;/main&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">قارن التخطيطات الأربعة</summary>
+      <ul class="space-y-2 text-sm leading-7">
+        <li>عرض المتصفح 320: كلا الشرطين لا ينطبقان هنا؛ كل البطاقات بعمود واحد مع المساحة المتاحة.</li>
+        <li>عرض المتصفح 1280: استعلام الشاشة يجعل الضيقة والواسعة عمودين. في الضيقة، الرابط أو المحتوى يتجاوز حدود البطاقة رغم اتساع الصفحة نفسها.</li>
+        <li>استعلام الحاوية في نفس العرض: الضيقة تبقى عمودًا واحدًا، والواسعة عمودين؛ الرابط داخل بطاقته في الحالتين. هذه نتيجة شرط محلي، ليست قاعدة أن كل مكوّن يجب أن يستخدم container query.</li>
+      </ul>
+      <p class="mt-2 leading-7">جرّب حذف نوع الحاوية فتبقى العينة المحلية عمودًا واحدًا، ثم أعده وغيّر الحد إلى 200px؛ يصبح تخطيط الضيقة صفًا وقد يتجاوز الإطار. قِس فعليًا وأعد القيم الأصلية. جرّب Enter على الرابط في التخطيط المحلي، فهو قراءة لمرجع تدريبي دون حفظ.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/TAILWIND_DESIGN_MAPPING.md</code></bdi> سجّل ما يحتاج عرض المتصفح وما يحتاج عرض الحاوية، وحدود المكوّن حسب محتواه، ونتيجة الفحص داخل المساحتين. إذا تستخدم Tailwind، طابق طريقة container queries مع إصدار المشروع المثبّت وفحوصه؛ المثال CSS أصلي، ما اختبرنا بناء Tailwind أو توافقًا مع كل المتصفحات أو تطبيقك.</p>
+    <p class="mt-2"><a href="#tailwind-intrinsic-width-proof" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع فحص خروج محتوى البطاقة من حدودها</a></p>
+    <!-- reader-example-return:tailwind-container-query-proof -->
+  </section>
+
   <!-- 3. The 5 Official Screen Breakpoints -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">3. نقاط كسر التجاوب الرسمية للمسار (390، 768، 1024، 1366، 1440 بكسل)</h3>
@@ -1057,13 +1842,153 @@ export const topic33NextjsHtml = `
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">3. التنقل الفوري من جانب العميل باستخدام <code>next/link</code></h3>
     <p class="leading-8 text-[var(--text-muted)]">
-      في تطبيقات Next.js، لا نستخدم وسوم <code>&lt;a href="..."&gt;</code> التقليدية للتنقل الداخلي؛ لأنها تعيد تحميل الصفحة بالكامل من الصفر وتلغي حالة التطبيق. بدلاً من ذلك، نستخدم مكون <code>Link</code> من حزمة <code>next/link</code> الذي يقوم بما يلي:
+      في تطبيقات Next.js، نفضّل مكوّن <code>Link</code> من حزمة <code>next/link</code> للتنقل الداخلي بين صفحات التطبيق. الرابط <code>&lt;a href="..."&gt;</code> العادي لمسار صفحة أخرى يمكن أن يبدأ تحميل مستند جديد. لكنه ما زال مناسبًا للانتقال داخل نفس المستند إلى عنوان <code dir="ltr">#section</code>، أو ملف قابل للتنزيل، أو موقع خارجي.
     </p>
     <ul class="list-disc list-inside space-y-2 text-sm sm:text-base leading-7 text-[var(--text-muted)] pr-4">
-      <li><strong>التنقل الفوري (Instant Client Navigation):</strong> تبديل محتوى الشاشة دون إعادة تحميل المتصفح.</li>
-      <li><strong>التحميل المسبق التلقائي (Prefetching):</strong> يقوم Next.js تلقائياً بتحميل كود ومسار الصفحة التالية في الخلفية عندما يظهر الرابط في شاشة المستخدم.</li>
-      <li><strong>الحفاظ على حالة الواجهة:</strong> بقاء عناصر التخطيط المشترك (مثل شريط البحث أو الفلاتر الجانبية) ثابتة دون اهتزاز.</li>
+      <li><strong>التنقل من جانب العميل (Client Navigation):</strong> عند جاهزية JavaScript، يمكن تبديل الصفحة بداخل التطبيق دون تحميل مستند كامل من جديد؛ السرعة الفعلية تعتمد على حالة المسار والبيانات.</li>
+      <li><strong>التحميل المسبق (Prefetching):</strong> في Next.js 15 App Router يعمل التحميل المسبق تلقائيًا في بناء الإنتاج وفق نوع المسار وإعداد الرابط؛ ليس كل رابط يحمّل كل البيانات. يمكن تعطيله بـ <code dir="ltr">prefetch={false}</code>.</li>
+      <li><strong>الحالة المشتركة:</strong> عند التنقل بين صفحتين ضمن نفس التخطيط، قد يبقى المكوّن المشترك مركّبًا ويحافظ على حالته. حالة صفحة خرجت من شجرة المكونات ليست ضمانًا للحفظ أو لاستعادة مسودة بعد إعادة تحميل التطبيق.</li>
     </ul>
+
+    <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="next-navigation-state-example">
+      <h4 id="next-navigation-state-example" class="text-lg font-black">مثال: أي عداد يبقى بعد التنقل بين الصفحات؟</h4>
+      <p class="mt-2 leading-7">في مختبر من صفحتين، وضعنا عداد React داخل التخطيط المشترك وعدادًا آخر داخل كل صفحة. بدأ الاثنان من صفر. زِد كل واحد إلى 1 بالصفحة الأولى، ثم انتقل إلى الثانية باستخدام <code>Link</code>. ماذا تتوقع لكل عداد؟ وماذا لو عدت للأولى برابط HTML عادي؟</p>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <summary class="min-h-11 cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف المتوقع</summary>
+        <ul class="list-disc ps-6 space-y-2 leading-7">
+          <li>في هذه الصفحتين المتجاورتين من Next.js 15، نتوقع أن يبقى عداد التخطيط 1، ويبدأ عداد الصفحة الثانية من صفر.</li>
+          <li>عند الرجوع برابط HTML عادي دون اعتراض التنقل، نتوقع تحميل مستند جديد وبدء العدادين من صفر. لا يخزّن هذا المثال الأرقام في المتصفح أو الخادم.</li>
+        </ul>
+      </details>
+      <p class="mt-2 text-sm leading-7">ما في قياس سرعة في المختبر؛ الهدف إثبات الفرق بين إعادة استخدام التخطيط وحفظ بيانات فعلية. إذا مشروعك يحتاج حفظ مسودة بعد الخروج أو إعادة الفتح، حدد سياسة حفظ آمنة ومستقلة ثم اختبرها. لا تعمم نتيجة العداد على مسارات مختلفة أو زر الرجوع.</p>
+      <a href="/learn/nextjs-navigation-practice/one" class="mt-2 inline-flex min-h-11 items-center rounded-md px-2 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">افتح مختبر التنقل الفعلي (يحتاج اتصالًا)</a>
+      <p class="mt-2 text-sm leading-7">مراجع الإصدار 15: <a href="https://nextjs.org/docs/15/app/api-reference/components/link" class="underline">Link وإعداد التحميل المسبق</a>، <a href="https://nextjs.org/docs/15/app/guides/prefetching" class="underline">إعادة استخدام التخطيط عند التنقل</a>.</p>
+      <h5 class="mt-4 font-bold">أعد التجربة في مشروع Next.js مستقل</h5>
+      <p class="mt-2 leading-7">تحتاج مجلد تدريب جديد فيه Next.js 15 App Router وReact 19 واعتماديات مثبتة وRoot Layout موجود وأمر <code dir="ltr">npm run dev</code>. افحص <code dir="ltr">npm ls next react react-dom --depth=0</code> في مجلد التدريب فقط. لا تحذف ملفات مشروعك أو تستبدل تخطيطه. أنشئ مجلد <bdi dir="ltr"><code>app/layout-lab</code></bdi> جديدًا داخل مشروع التدريب، وانسخ الملفات الأربعة كما هي؛ لو المشروع يستخدم <code dir="ltr">src/app</code> استخدم هذا الجذر بدل <code dir="ltr">app</code>. أسماء المسارات في الروابط تبقى نفسها.</p>
+      <nav aria-label="خريطة ملفات مختبر التنقل" class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <h5 class="font-bold">خريطة الملفات الأربعة</h5>
+        <p class="mt-1 text-sm leading-6">ابدأ بالمكوّن، ثم التخطيط، ثم الصفحتين. كل رابط ينقلك لمقطع الكود الخاص بالملف داخل الشرح؛ لا ينشئ أو ينزّل ملفًا. أسماء المسارات التالية داخل حزمة المصادر وفي مجلد التدريب. روابط الخريطة نفسها للشرح فقط؛ فكّ حزمة المصادر وانقل الملفات حسب التعليمات، لا تشغّل ZIP مباشرة.</p>
+        <ul class="mt-2 grid gap-2 sm:grid-cols-2 list-none p-0">
+          <li class="rounded-lg border border-[var(--border-color)] p-2 min-w-0"><a id="next-layout-file-link-counter" href="#next-layout-file-counter" style="display:flex;align-items:center;min-height:44px;scroll-margin-top:7rem;overflow-wrap:anywhere;" class="rounded-md px-2 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2"><bdi dir="ltr" style="overflow-wrap:anywhere;">app/layout-lab/Counter.jsx</bdi></a><p class="mt-1 text-xs leading-6">مكوّن عميل واحد للعداد. يملك الحالة المحلية التي سنقارنها.</p></li>
+          <li class="rounded-lg border border-[var(--border-color)] p-2 min-w-0"><a id="next-layout-file-link-layout" href="#next-layout-file-layout" style="display:flex;align-items:center;min-height:44px;scroll-margin-top:7rem;overflow-wrap:anywhere;" class="rounded-md px-2 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2"><bdi dir="ltr" style="overflow-wrap:anywhere;">app/layout-lab/layout.jsx</bdi></a><p class="mt-1 text-xs leading-6">تخطيط مشترك داخل المجلد؛ عداده يبقى مع التنقل عبر Link بين المسارين. ليس Root Layout.</p></li>
+          <li class="rounded-lg border border-[var(--border-color)] p-2 min-w-0"><a id="next-layout-file-link-one" href="#next-layout-file-one" style="display:flex;align-items:center;min-height:44px;scroll-margin-top:7rem;overflow-wrap:anywhere;" class="rounded-md px-2 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2"><bdi dir="ltr" style="overflow-wrap:anywhere;">app/layout-lab/one/page.jsx</bdi></a><p class="mt-1 text-xs leading-6">المسار الأول /layout-lab/one: عداد الصفحة ورابط Link إلى الثانية.</p></li>
+          <li class="rounded-lg border border-[var(--border-color)] p-2 min-w-0"><a id="next-layout-file-link-two" href="#next-layout-file-two" style="display:flex;align-items:center;min-height:44px;scroll-margin-top:7rem;overflow-wrap:anywhere;" class="rounded-md px-2 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2"><bdi dir="ltr" style="overflow-wrap:anywhere;">app/layout-lab/two/page.jsx</bdi></a><p class="mt-1 text-xs leading-6">المسار الثاني /layout-lab/two: عداد الصفحة ورابط HTML عادي للعودة إلى الأولى.</p></li>
+        </ul>
+      </nav>
+      <h5 id="next-layout-file-counter" tabindex="-1" style="scroll-margin-top:7rem;overflow-wrap:anywhere;" class="mt-4 font-bold rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2">الملف التدريبي: <bdi dir="ltr">app/layout-lab/Counter.jsx</bdi></h5>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">app/layout-lab/Counter.jsx</span><button class="copy-btn" type="button" aria-label="نسخ مكوّن العداد">نسخ</button></div>
+        <pre class="code-content"><code>'use client';
+import { useEffect, useState } from 'react';
+
+export default function Counter({ label }) {
+  const [ready, setReady] = useState(false);
+  const [count, setCount] = useState(0);
+  useEffect(() =&gt; setReady(true), []);
+  return &lt;section aria-label={label}&gt;
+    &lt;h2&gt;{label}&lt;/h2&gt;
+    &lt;p role="status" aria-label={'عداد ' + label}&gt;{count}&lt;/p&gt;
+    &lt;button type="button" style={{ minHeight: 44 }} disabled={!ready}
+      onClick={() =&gt; setCount(value =&gt; value + 1)}&gt;
+      زِد عداد {label}
+    &lt;/button&gt;
+    {!ready &amp;&amp; &lt;p&gt;التفاعل يحتاج JavaScript.&lt;/p&gt;}
+  &lt;/section&gt;;
+}</code></pre>
+      </div>
+      <a href="#next-layout-file-link-counter" aria-label="ارجع لنفس الملف في الخريطة: app/layout-lab/Counter.jsx" style="display:inline-flex;align-items:center;min-height:44px;" class="rounded-md px-2 text-sm font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع لنفس الملف في الخريطة</a>
+      <h5 id="next-layout-file-layout" tabindex="-1" style="scroll-margin-top:7rem;overflow-wrap:anywhere;" class="mt-4 font-bold rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2">الملف التدريبي: <bdi dir="ltr">app/layout-lab/layout.jsx</bdi></h5>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">app/layout-lab/layout.jsx</span><button class="copy-btn" type="button" aria-label="نسخ التخطيط المشترك">نسخ</button></div>
+        <pre class="code-content"><code>import Counter from './Counter';
+
+export default function Layout({ children }) {
+  return &lt;main dir="rtl"&gt;
+    &lt;h1&gt;حالة التخطيط المشترك&lt;/h1&gt;
+    &lt;Counter label="التخطيط" /&gt;
+    {children}
+  &lt;/main&gt;;
+}</code></pre>
+      </div>
+      <a href="#next-layout-file-link-layout" aria-label="ارجع لنفس الملف في الخريطة: app/layout-lab/layout.jsx" style="display:inline-flex;align-items:center;min-height:44px;" class="rounded-md px-2 text-sm font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع لنفس الملف في الخريطة</a>
+      <h5 id="next-layout-file-one" tabindex="-1" style="scroll-margin-top:7rem;overflow-wrap:anywhere;" class="mt-4 font-bold rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2">الملف التدريبي: <bdi dir="ltr">app/layout-lab/one/page.jsx</bdi></h5>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">app/layout-lab/one/page.jsx</span><button class="copy-btn" type="button" aria-label="نسخ صفحة التنقل الأولى">نسخ</button></div>
+        <pre class="code-content"><code>import Link from 'next/link';
+import Counter from '../Counter';
+
+export default function One() {
+  return &lt;section&gt;
+    &lt;h2&gt;الصفحة الأولى&lt;/h2&gt;
+    &lt;Counter label="الصفحة" /&gt;
+    &lt;Link href="/layout-lab/two" prefetch={false}
+      style={{ display: 'flex', alignItems: 'center', minHeight: 44 }}&gt;
+      افتح الصفحة الثانية باستخدام Link
+    &lt;/Link&gt;
+  &lt;/section&gt;;
+}</code></pre>
+      </div>
+      <a href="#next-layout-file-link-one" aria-label="ارجع لنفس الملف في الخريطة: app/layout-lab/one/page.jsx" style="display:inline-flex;align-items:center;min-height:44px;" class="rounded-md px-2 text-sm font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع لنفس الملف في الخريطة</a>
+      <h5 id="next-layout-file-two" tabindex="-1" style="scroll-margin-top:7rem;overflow-wrap:anywhere;" class="mt-4 font-bold rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2">الملف التدريبي: <bdi dir="ltr">app/layout-lab/two/page.jsx</bdi></h5>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">app/layout-lab/two/page.jsx</span><button class="copy-btn" type="button" aria-label="نسخ صفحة التنقل الثانية">نسخ</button></div>
+        <pre class="code-content"><code>import Counter from '../Counter';
+
+export default function Two() {
+  return &lt;section&gt;
+    &lt;h2&gt;الصفحة الثانية&lt;/h2&gt;
+    &lt;Counter label="الصفحة" /&gt;
+    &lt;a href="/layout-lab/one"
+      style={{ display: 'flex', alignItems: 'center', minHeight: 44 }}&gt;
+      افتح الصفحة الأولى برابط HTML عادي
+    &lt;/a&gt;
+  &lt;/section&gt;;
+}</code></pre>
+      </div>
+      <a href="#next-layout-file-link-two" aria-label="ارجع لنفس الملف في الخريطة: app/layout-lab/two/page.jsx" style="display:inline-flex;align-items:center;min-height:44px;" class="rounded-md px-2 text-sm font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع لنفس الملف في الخريطة</a>
+      <ol class="list-decimal ps-6 space-y-1 leading-7">
+        <li>شغّل <code dir="ltr">npm run dev</code> وافتح عنوان الخادم المحلي من الطرفية مع المسار <bdi dir="ltr"><code>/layout-lab/one</code></bdi>. انتظر تفعيل الزرين؛ لا تسجّل تجربة تفاعلية إذا JavaScript معطلة.</li>
+        <li>في الأولى، زِد عدادي التخطيط والصفحة إلى 1. افتح الثانية باستخدام Link. سجّل العددين المرصودين (المتوقع 1 للتخطيط و0 للصفحة).</li>
+        <li>زِد عداد الصفحة الثانية إلى 1، ثم ارجع للأولى من رابط HTML العادي. سجّل العددين (المتوقع 0 و0) وافحص في أدوات المطور هل حدث طلب مستند جديد.</li>
+      </ol>
+      <p class="mt-2 text-sm leading-7">عدّاد الصفحة مكوّن يُركّب ضمن كل مسار، والعدّاد الآخر داخل التخطيط المشترك بينهما. تعطيل prefetch في المثال يحدد التجربة؛ لا نقيس السرعة. الملفان page.jsx يعرضان مسارين فعليين في مشروع محلي، وليس تشغيل JSX من ZIP مباشرة. إن لم تتهيأ البيئة أو قرأت الكود فقط سجّل «لم يُنفّذ». اكتب أثر التنقل الفعلي في <bdi dir="ltr"><code>docs/NEXTJS_ROUTING_SPEC.md</code></bdi> بعد فحص مسار مشروعك بإصدار معلوم. لا توجد كتابة إلى قاعدة بيانات أو تخزين محلي؛ بقاء حالة React لا يعني حفظها بعد الخروج أو إعادة التحميل.</p>
+      <!-- reader-example-return:next-navigation-state-example -->
+    </section>
+
+    <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="next-template-boundary-proof">
+      <h4 id="next-template-boundary-proof" class="text-lg font-black">مختبر إضافي: Layout يبقى، متى يعاد تركيب Template؟</h4>
+      <p class="mt-2 leading-7">في المختبر السابق وضعنا العداد المشترك في layout. أحيانًا نحتاج غلافًا يعاد تركيبه عند تغيّر المسار الفرعي بدلاً من استمرار حالته بين الصفحات. في Next.js 15 App Router يستطيع الملف <bdi dir="ltr"><code>template.jsx</code></bdi> في نفس المجلد أن يضيف هذه الحدود. هذا مثال مستقل عن سياسة الاحتفاظ بمسودات المستخدم: لا تستبدل layout كله أو تضع بيانات تحتاج الحفظ داخل قالب يعاد تركيبه بلا قرار واضح.</p>
+      <p class="mt-2 leading-7">بعد تشغيل المختبر السابق، احتفظ بملفاته الأربعة دون تعديل وبنفس مشروع التدريب وإصداره. أوقف خادم التدريب فقط إذا احتجت إعادة تشغيله. أضف ملفًا جديدًا باسم <bdi dir="ltr"><code>app/layout-lab/template.jsx</code></bdi> (أو تحت src/app إن كان ذلك هيكل تدريبك). هذا ملف اختياري للنسخ، ليس جزءًا إضافيًا من ZIP ولا تعديلًا على المشروع الحقيقي.</p>
+      <p class="mt-2"><a href="#next-navigation-state-example" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع حزمة الملفات الأربعة الأصلية</a></p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">Next.js JSX · template.jsx · app/layout-lab/template.jsx · optional extension</span><button class="copy-btn" type="button" aria-label="نسخ قالب التنقل الاختياري">نسخ الكود</button></div>
+        <pre class="code-content"><code>import Link from 'next/link';
+import Counter from './Counter';
+
+export default function Template({ children }) {
+  return &lt;section aria-label="قالب التنقل التدريبي"&gt;
+    &lt;Counter label="القالب" /&gt;
+    &lt;Link href="/layout-lab/one?view=compact" prefetch={false}
+      style={{ display: 'flex', alignItems: 'center', minHeight: 44 }}&gt;
+      غيّر الاستعلام في الصفحة الأولى
+    &lt;/Link&gt;
+    {children}
+  &lt;/section&gt;;
+}</code></pre>
+      </div>
+      <p class="mt-2 leading-7">شغّل التطبيق المحلي وافتح <bdi dir="ltr"><code>/layout-lab/one</code></bdi>. عند جاهزية JavaScript زِد العدادات الثلاثة إلى 1. أولًا افتح رابط تغيير الاستعلام في الصفحة الأولى (نفس المسار، تغير <bdi dir="ltr">?view=compact</bdi> فقط)، ثم افتح الصفحة الثانية باستخدام Link، ثم ارجع عبر رابط HTML عادي. سجّل القيم الفعلية وعدّ طلبات المستند الكامل؛ لا تقارن بانتظار عشوائي أو بعد تحديث الصفحة يدويًا.</p>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">قارن العدادات الثلاثة</summary>
+        <ul class="space-y-2 text-sm leading-7">
+          <li>التوقع في هذه العينة، بالترتيب: التخطيط / القالب / الصفحة. قبل الانتقال: 1 / 1 / 1.</li>
+          <li>تغيير الاستعلام في نفس المسار: نتوقع 1 / 1 / 1؛ لم ننتقل إلى مسار فرعي آخر، ولا نتوقع تحميل مستند كامل.</li>
+          <li>من الأولى إلى الثانية باستخدام Link: 1 / 0 / 0. التخطيط المشترك يبقى، لكن القالب والصفحة يُركّبان في هذه العينة من جديد. هذا لا يعني أن كل انتقال أو كل حالة في Next.js تُصفّر تلقائيًا.</li>
+          <li>الرجوع برابط HTML عادي: 0 / 0 / 0 بعد تحميل مستند جديد. لا يوجد حفظ أو طلب شبكة خارجي في العدادات.</li>
+        </ul>
+      </details>
+      <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/NEXTJS_ROUTING_SPEC.md</code></bdi> سجّل مسار البداية والنهاية، هل تغيّر segment أو query فقط، نوع التنقل، موضع الحالة والقيم قبل وبعد. اذكر إصدار Next.js وReact ونتيجة التشغيل الفعلية أو «لم يُنفّذ». هذه تجربة تنقل محلية؛ لا تثبت صلاحيات المسار أو بقاء مسودة بعد الإغلاق أو أداءً أو حفظًا على الخادم. إذا تريد العودة إلى المختبر الأصلي، أزل فقط الملف الجديد من نسخة التدريب التي أنشأتها بنفسك.</p>
+      <!-- reader-example-return:next-template-boundary-proof -->
+    </section>
 
     <!-- Code Block: Next.js Layout Sample -->
     <div class="code-container my-6" dir="ltr">
@@ -1194,7 +2119,7 @@ export const t11Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 2,
+    codeSnippetCount: 6,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic30TypeScriptHtml),
     htmlContent: topic30TypeScriptHtml,
@@ -1247,7 +2172,7 @@ export const t11Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 2,
+    codeSnippetCount: 7,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic31ReactHtml),
     htmlContent: topic31ReactHtml,
@@ -1300,7 +2225,7 @@ export const t11Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 2,
+    codeSnippetCount: 5,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic32TailwindHtml),
     htmlContent: topic32TailwindHtml,
@@ -1353,7 +2278,7 @@ export const t11Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 2,
+    codeSnippetCount: 7,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic33NextjsHtml),
     htmlContent: topic33NextjsHtml,

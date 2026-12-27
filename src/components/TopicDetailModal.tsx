@@ -1,30 +1,36 @@
 import React from 'react';
 import Link from 'next/link';
-import { motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { createPortal } from 'react-dom';
 import { Headphones, Volume2, X, BarChart3, ExternalLink, ArrowLeft } from 'lucide-react';
 import { TopicItem } from '@/src/types/topic.ts';
 import { formatReadingTime } from '@/src/utils/searchUtils.ts';
 import { MermaidViewer } from '@/src/components/MermaidViewer.tsx';
 import { getTopicDiagramSources } from '@/src/utils/diagramEngine';
+import { BidiText } from '@/src/components/BidiText';
 import { ApplicationChecklist } from '@/src/components/ApplicationChecklist';
 import { TopicLearningActivities } from '@/src/components/TopicLearningActivities';
 import { TopicHtmlContent } from '@/src/components/TopicHtmlContent';
 import { getTopicImprovementStatus } from '@/src/lib/educationalRoadmap.ts';
 import { getTopicLearningContent } from '@/src/lib/learningContent';
+import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 
+
+type PreviewNeighbor = Pick<TopicItem, 'number' | 'title' | 'publicationStatus'>;
 
 interface TopicDetailModalProps {
   topic: TopicItem;
   onClose: () => void;
+  onOpenFullLesson: () => void;
   onNavigateTopic: (direction: 'next' | 'prev') => void;
-  hasNext: boolean;
-  hasPrev: boolean;
+  nextTopic?: PreviewNeighbor;
+  previousTopic?: PreviewNeighbor;
   totalTopics: number;
+  catalogIsFiltered?: boolean;
   openDiagramInitially?: boolean;
   opener?: HTMLElement | null;
-  nextTopicPending?: boolean;
-  onListen: (topic: TopicItem) => void;
+  getFallbackReturnTarget?: () => HTMLElement | null;
+  onListen: (topic: TopicItem, opener: HTMLButtonElement) => void;
   isCurrentlySpeaking: boolean;
   isBookmarked: boolean;
   onToggleBookmark: (topicId: string) => void;
@@ -33,24 +39,31 @@ interface TopicDetailModalProps {
 export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
   topic,
   onClose,
+  onOpenFullLesson,
   onNavigateTopic,
-  hasNext,
-  hasPrev,
+  nextTopic,
+  previousTopic,
   totalTopics,
+  catalogIsFiltered = false,
   openDiagramInitially = false,
   opener,
-  nextTopicPending = false,
+  getFallbackReturnTarget,
   onListen,
   isCurrentlySpeaking,
   isBookmarked,
   onToggleBookmark,
 }) => {
+  const hasNext = Boolean(nextTopic);
+  const hasPrev = Boolean(previousTopic);
   const reduceMotion = useReducedMotion();
   const openerRef = React.useRef(opener);
   const contentContainerRef = React.useRef<HTMLDivElement>(null);
   const diagramSectionRef = React.useRef<HTMLDivElement>(null);
   const dialogRef = React.useRef<HTMLDivElement>(null);
   const closeButtonRef = React.useRef<HTMLButtonElement>(null);
+  const prevButtonRef = React.useRef<HTMLButtonElement>(null);
+  const nextButtonRef = React.useRef<HTMLButtonElement>(null);
+  const activatedNeighbor = React.useRef<'prev' | 'next' | null>(null);
   const [readingProgress, setReadingProgress] = React.useState<number>(0);
   const [showDiagram, setShowDiagram] = React.useState<boolean>(topic.diagramCount > 0);
   const status = getTopicImprovementStatus(topic.slug);
@@ -100,9 +113,15 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
         return;
       }
 
-      // Arrow keys retain their native behavior on form and diagram controls.
+      // Keep native arrow-key behavior on controls and inside scrollable lesson content.
       const target = e.target;
-      if (!(target instanceof HTMLElement) || target.closest('input, textarea, select, button, a, summary, [role="slider"], [contenteditable="true"]') || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (!(target instanceof HTMLElement) || target.closest('input, textarea, select, button, a, summary, [role="slider"], [contenteditable="true"], [data-code-overflow], [data-diagram-scroll], [data-overflow-x]') || e.altKey || e.ctrlKey || e.metaKey) return;
+
+      // Plain authored snippets also become native scroll regions when their
+      // text is wider than the preview. Do not turn those arrows into navigation.
+      const plainCode = target.closest('pre');
+      if (plainCode && plainCode.scrollWidth > plainCode.clientWidth + 1 &&
+          ['auto', 'scroll'].includes(getComputedStyle(plainCode).overflowX)) return;
 
       if (e.key === 'ArrowLeft') {
         if (keyActionRef.current.hasNext) {
@@ -144,15 +163,29 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
       if (returnTarget?.isConnected && !returnTarget.closest('[inert]')) {
         returnTarget.focus({ preventScroll: true });
       } else {
-        document.getElementById('main-content')?.focus({ preventScroll: true });
+        const fallback = getFallbackReturnTarget?.();
+        if (fallback?.isConnected && !fallback.closest('[inert]')) {
+          fallback.focus({ preventScroll: true });
+          fallback.scrollIntoView({ block: 'center', behavior: 'instant' });
+        } else {
+          document.getElementById('main-content')?.focus({ preventScroll: true });
+        }
       }
     };
   }, []);
 
-  // Reaching the beginning or end can disable the navigation button that had focus.
+  // Reaching a boundary can disable the focused navigation button. Keep
+  // the learner in the navigation unless they have already moved on.
   React.useEffect(() => {
     const active = document.activeElement;
+    const direction = activatedNeighbor.current;
+    activatedNeighbor.current = null;
     if (!dialogRef.current?.contains(active) || active?.matches(':disabled')) {
+      const neighbor = direction === 'prev' ? nextButtonRef.current : direction === 'next' ? prevButtonRef.current : null;
+      if (neighbor && !neighbor.disabled) {
+        neighbor.focus({ preventScroll: true });
+        return;
+      }
       closeButtonRef.current?.focus({ preventScroll: true });
     }
   }, [topic.slug]);
@@ -210,34 +243,10 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
         className="relative w-full h-full sm:h-auto sm:max-h-[92vh] max-w-5xl bg-[var(--bg-surface)] sm:border sm:border-[var(--border-color)] sm:rounded-2xl flex flex-col overflow-hidden z-10 transition-colors modal-container-box"
         style={{ boxShadow: 'var(--shadow-modal, 0 25px 50px -12px rgba(0,0,0,0.25))' }}
       >
-        {/* Sticky Modal Header (hidden during print) */}
-        <div className="px-3 sm:px-6 py-2.5 sm:py-3.5 bg-[var(--bg-surface)] flex flex-wrap items-center justify-between gap-2.5 shrink-0 no-print">
-          <div className="flex w-full sm:w-auto items-center gap-2 sm:gap-3 min-w-0 sm:flex-1">
-            <span className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-linear-to-br from-blue-700 to-blue-500 text-white font-mono font-black text-xs sm:text-base flex items-center justify-center shadow-xs shrink-0">
-              {topic.number}
-            </span>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--brand-primary)]">
-                <span className="truncate">{topic.stageTag}</span>
-                <span aria-hidden="true" className="opacity-40">·</span>
-                <span className="text-[var(--text-muted)] truncate hidden xs:inline">{topic.categoryName}</span>
-                <span aria-hidden="true" className="opacity-40 hidden sm:inline">·</span>
-                <span className="inline-flex items-center gap-1 text-xs font-mono text-[var(--text-muted)] bg-[var(--bg-card-subtle)] px-1.5 py-0.2 rounded">
-                  <span>⏱️</span>
-                  <span>{formatReadingTime(topic.readingTimeMinutes)}</span>
-                </span>
-                <span aria-hidden="true" className="opacity-40 hidden sm:inline">·</span>
-                <span className="hidden sm:inline-flex items-center gap-1 text-xs font-mono text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-1.5 py-0.2 rounded font-bold">
-                  {Math.round(readingProgress)}% تمرير
-                </span>
-              </div>
-              <h2 className="text-sm sm:text-base font-black text-[var(--text-main)] sm:truncate leading-snug">
-                {topic.title}
-              </h2>
-            </div>
-          </div>
-
-          <div className="flex w-full sm:w-auto flex-wrap items-center justify-end gap-1.5 shrink-0">
+        {/* Keep the tools fixed, but let the full lesson identity scroll with
+            the explanation so enlarged titles cannot consume its viewport. */}
+        <div className="preview-toolbar bg-[var(--bg-surface)] shrink-0 no-print">
+          <div className="preview-toolbar-actions flex flex-wrap items-center justify-end">
             {/* Visual Mermaid Diagram Toggle Button */}
             {topic.diagramCount > 0 && <button
               onClick={() => {
@@ -251,7 +260,7 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
                   return nextVal;
                 });
               }}
-              className={`min-h-11 px-2 sm:px-3 rounded-xl text-xs font-bold border transition-colors cursor-pointer flex items-center gap-1.5 ${
+              className={`min-h-[44px] min-w-[44px] px-2 sm:px-3 rounded-xl text-xs font-bold border transition-colors cursor-pointer flex items-center gap-1.5 ${
                 showDiagram
                   ? 'bg-blue-50 dark:bg-blue-950/40 text-[var(--brand-primary)] border-blue-300 dark:border-blue-700 shadow-2xs'
                   : 'bg-[var(--bg-card-subtle)] text-[var(--text-main)] border-[var(--border-color)] hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)]'
@@ -266,25 +275,27 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
               </span>
             </button>}
 
-            {/* Print as PDF Button */}
-            <button
-              onClick={() => window.print()}
-              className="min-h-11 px-2 sm:px-3 rounded-xl text-xs font-bold border transition-colors cursor-pointer flex items-center gap-1.5 bg-[var(--bg-card-subtle)] text-[var(--text-main)] border-[var(--border-color)] hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)]"
-              title="طباعة أو حفظ هذا الموضوع كملف PDF (Ctrl+P)"
-              aria-label="طباعة كملف PDF"
+            {/* Print from the full reader, where the learner can review the privacy options. */}
+            <Link
+              href={`/learn/${encodeURIComponent(topic.slug)}#${READER_ANCHORS.print}`}
+              prefetch={false}
+              onNavigate={onOpenFullLesson}
+              className="min-h-[44px] min-w-[44px] px-2 sm:px-3 rounded-xl text-xs font-bold border transition-colors cursor-pointer flex items-center gap-1.5 bg-[var(--bg-card-subtle)] text-[var(--text-main)] border-[var(--border-color)] hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+              title="افتح الدرس الكامل للطباعة"
+              aria-label="افتح الدرس الكامل للطباعة"
             >
-              <svg xmlns="http://www.w3.org/2000/svg" className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <polyline points="6 9 6 2 18 2 18 9"></polyline>
                 <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
                 <rect x="6" y="14" width="12" height="8"></rect>
               </svg>
-              <span className="hidden sm:inline">طباعة PDF</span>
-            </button>
+              <span className="hidden sm:inline">خيارات الطباعة</span>
+            </Link>
 
             {/* Heart Bookmark in Modal */}
             <button
               onClick={() => onToggleBookmark(topic.id)}
-              className={`min-h-11 min-w-11 px-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer flex items-center justify-center ${
+              className={`min-h-[44px] min-w-[44px] px-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer flex items-center justify-center ${
                 isBookmarked
                   ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-800 text-rose-600 dark:text-rose-400'
                   : 'bg-[var(--bg-card-subtle)] text-[var(--text-muted)] border-[var(--border-color)] hover:text-rose-600 hover:border-rose-300'
@@ -309,13 +320,14 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
 
             {/* Audio Listen Button */}
             <button
-              onClick={() => onListen(topic)}
-              className={`min-h-11 px-2 sm:px-3 rounded-xl text-xs font-bold border transition-colors cursor-pointer flex items-center gap-1.5 ${
+              onClick={(event) => onListen(topic, event.currentTarget)}
+              className={`min-h-[44px] min-w-[44px] px-2 sm:px-3 rounded-xl text-xs font-bold border transition-colors cursor-pointer flex items-center gap-1.5 ${
                 isCurrentlySpeaking
                   ? 'bg-emerald-600 dark:bg-emerald-800 text-white border-emerald-600 dark:border-emerald-800'
                   : 'bg-[var(--bg-card-subtle)] text-[var(--text-main)] border-[var(--border-color)] hover:border-[var(--brand-primary)]'
               }`}
               title="الاستماع الصوتي لهذا الموضوع"
+              aria-label={isCurrentlySpeaking ? 'جاري القراءة' : 'الاستماع الصوتي لهذا الموضوع'}
             >
               {isCurrentlySpeaking ? <Volume2 className="w-4 h-4" /> : <Headphones className="w-4 h-4" />}
               <span className="hidden sm:inline">
@@ -326,7 +338,8 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
             {/* Link to Full Learning Page */}
             <Link
               href={`/learn/${topic.slug}`}
-              className="min-h-11 px-2.5 sm:px-3 rounded-xl text-xs font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 transition-colors flex items-center gap-1.5"
+              onNavigate={onOpenFullLesson}
+              className="min-h-[44px] min-w-[44px] px-2.5 sm:px-3 rounded-xl text-xs font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 transition-colors flex items-center gap-1.5"
               title="الانتقال إلى صفحة التعلم الكاملة"
               aria-label="قراءة الموضوع كاملاً"
             >
@@ -338,12 +351,12 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
             <button
               onClick={onClose}
               ref={closeButtonRef}
-              className="min-h-11 px-2.5 rounded-xl bg-[var(--bg-card-subtle)] hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40 text-[var(--text-muted)] border border-[var(--border-color)] flex items-center justify-center gap-1 text-xs font-bold transition-colors cursor-pointer"
+              className="min-h-[44px] min-w-[44px] px-2.5 rounded-xl bg-[var(--bg-card-subtle)] hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40 text-[var(--text-muted)] border border-[var(--border-color)] flex items-center justify-center gap-1 text-xs font-bold transition-colors cursor-pointer"
               title="إغلاق النافذة (Escape)"
               aria-label="إغلاق"
             >
               <X className="w-4 h-4" />
-              <kbd className="hidden sm:inline text-[10px] font-mono text-[var(--text-faint)] bg-[var(--border-color)]/60 px-1 py-0.2 rounded">
+              <kbd className="hidden sm:inline text-[10px] font-mono text-[var(--text-muted)] bg-[var(--border-color)]/60 px-1 py-0.2 rounded">
                 Esc
               </kbd>
             </button>
@@ -390,9 +403,23 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
         {/* Scrollable Content Area */}
         <div
           ref={contentContainerRef}
-          className="flex-1 overflow-y-auto p-3.5 sm:p-6 md:p-8 bg-[var(--bg-body)] content-area modal-content-area space-y-6"
+          role="region"
+          aria-label="محتوى معاينة الدرس"
+          tabIndex={0}
+          className="min-h-0 flex-1 overflow-y-auto p-3.5 sm:p-6 md:p-8 bg-[var(--bg-body)] content-area modal-content-area space-y-6 focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-[var(--focus-ring)]"
         >
-          <section className="space-y-3" aria-label="ملخص الموضوع">
+          <section className="preview-identity space-y-3" aria-label="ملخص الموضوع">
+            <div className="no-print flex flex-wrap items-center gap-2 text-xs font-bold text-[var(--brand-primary)]">
+              <bdi dir="ltr" className="preview-topic-number rounded-xl bg-linear-to-br from-blue-700 to-blue-500 text-white font-mono font-black flex items-center justify-center shrink-0">{topic.number}</bdi>
+              <span>{topic.stageTag}</span>
+              <span aria-hidden="true" className="opacity-40">·</span>
+              <span className="text-[var(--text-muted)]">{topic.categoryName}</span>
+              <span aria-hidden="true" className="opacity-40">·</span>
+              <span className="inline-flex items-center gap-1 text-[var(--text-muted)] bg-[var(--bg-card-subtle)] px-1.5 py-1 rounded">
+                <span aria-hidden="true">⏱️</span><span>{formatReadingTime(topic.readingTimeMinutes)}</span>
+              </span>
+            </div>
+            <h2 className="no-print text-lg sm:text-2xl font-black text-[var(--text-main)] leading-snug">{topic.title}</h2>
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-full border border-emerald-200 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/40 px-2.5 py-0.5 text-xs font-bold text-emerald-800 dark:text-emerald-300">
                 حالة التوفر: {status.availabilityLabel}
@@ -421,7 +448,8 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
                 </div>
                 <Link
                   href={`/learn/${topic.slug}`}
-                  className="text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:underline inline-flex items-center gap-1"
+                  onNavigate={onOpenFullLesson}
+                  className="min-h-[44px] min-w-[44px] text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:underline inline-flex items-center gap-1"
                 >
                   <span>عرض في صفحة التعلم الكاملة</span>
                   <ArrowLeft className="w-3.5 h-3.5" />
@@ -448,9 +476,10 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
                     {topic.outputs.map((out) => (
                       <span
                         key={out}
-                        className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800 text-xs font-mono font-bold text-emerald-800 dark:text-emerald-300"
+                        dir="auto"
+                        className="min-w-0 max-w-full [overflow-wrap:anywhere] px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800 text-xs font-mono font-bold text-emerald-800 dark:text-emerald-300"
                       >
-                        {out}
+                        <BidiText text={out} />
                       </span>
                     ))}
                   </div>
@@ -468,7 +497,7 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
                         <span className="w-5 h-5 rounded-full bg-emerald-200 dark:bg-emerald-900 text-emerald-900 dark:text-emerald-200 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
                           {idx + 1}
                         </span>
-                        <span>{step.replace(/^\d+\.\s*/, '')}</span>
+                        <span className="min-w-0 flex-1 [overflow-wrap:anywhere]"><BidiText text={step.replace(/^\d+\.\s*/, '')} /></span>
                       </li>
                     ))}
                   </ol>
@@ -506,7 +535,7 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
 
               <button
                 onClick={() => setShowDiagram((prev) => !prev)}
-                className="text-xs font-bold text-[var(--brand-primary)] hover:underline flex items-center gap-1 cursor-pointer"
+                className="min-h-[44px] min-w-[44px] text-xs font-bold text-[var(--brand-primary)] hover:underline flex items-center gap-1 cursor-pointer"
                 title={showDiagram ? 'طي المخطط' : 'إظهار المخطط'}
               >
                 <span>{showDiagram ? 'طي المخطط' : 'إظهار المخطط'}</span>
@@ -515,7 +544,7 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
             </div>
 
             {showDiagram ? (
-              <MermaidViewer topic={topic} sources={getTopicDiagramSources(topic)} />
+              <MermaidViewer topic={topic} sources={getTopicDiagramSources(topic)} contentVersion={learningContent?.contentVersion ?? null} />
             ) : (
               <button
                 type="button"
@@ -529,50 +558,52 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
 
           {/* Rendered HTML Content */}
           <TopicHtmlContent key={topic.slug} html={topic.htmlContent} topic={topic} />
-          {learningContent && <TopicLearningActivities key={`${topic.slug}:${learningContent.contentVersion}`} topic={topic} content={learningContent} />}
+          {learningContent && <TopicLearningActivities key={`${topic.slug}:${learningContent.contentVersion}`} topic={topic} content={learningContent} onOpenFullLesson={onOpenFullLesson} />}
         </div>
 
-        {/* Sticky Modal Footer with Next / Prev and Keyboard Hints */}
-        <div className="px-3 sm:px-6 py-2.5 sm:py-3 bg-[var(--bg-surface)] border-t border-[var(--border-color)] flex items-center justify-between gap-2 shrink-0 no-print">
-          <button
-            onClick={() => onNavigateTopic('prev')}
-            disabled={!hasPrev}
-            className="min-h-11 px-3 sm:px-4 rounded-xl text-xs font-bold border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-[var(--text-main)] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[var(--border-color)] transition-colors cursor-pointer flex items-center gap-1.5"
-            title="الانتقال إلى الموضوع السابق (السهم الأيمن →)"
-          >
-            <span>→</span>
-            <span className="hidden xs:inline">الموضوع</span>
-            <span>السابق</span>
-            <kbd className="hidden sm:inline font-mono text-[10px] bg-[var(--border-color)] text-[var(--text-muted)] px-1 py-0.2 rounded">
-              →
-            </kbd>
-          </button>
-
-          <div className="flex items-center gap-2 text-[11px] sm:text-xs font-mono text-[var(--text-muted)]">
+        {/* Preview neighbors use the course order, not the filtered cards beneath the dialog. */}
+        <div className="preview-neighbors grid shrink-0 grid-cols-2 items-center gap-x-2 gap-y-1.5 border-t border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2.5 sm:grid-cols-3 sm:px-6 no-print">
+          <div className="preview-neighbor-status col-span-2 text-center text-[11px] text-[var(--text-muted)] sm:col-span-1 sm:col-start-2 sm:row-start-1 sm:text-xs">
             <span>موضوع {topic.number} · {totalTopics} موضوعًا متاحًا</span>
-            <span className="opacity-40">·</span>
-            <span className="font-bold text-[var(--brand-primary)]">
-              {Math.round(readingProgress)}%
-            </span>
-            <span className="hidden md:inline opacity-40">·</span>
-            <span className="hidden md:inline text-[10px] text-[var(--text-faint)] font-sans">
-              (استخدم <kbd className="font-mono bg-[var(--border-color)] px-1 rounded">←</kbd> <kbd className="font-mono bg-[var(--border-color)] px-1 rounded">→</kbd> للتنقل)
-            </span>
+            <span className="mx-1 opacity-40">·</span>
+            <span className="font-bold text-[var(--brand-primary)]">{Math.round(readingProgress)}%</span>
+            <span className="hidden md:inline"> · الأسهم <bdi dir="ltr">← →</bdi> للتنقّل خارج المقاطع القابلة للتمرير</span>
+            {catalogIsFiltered && (
+              <p id="preview-course-order" className="mt-0.5">التنقّل حسب ترتيب المسار، مش حسب الفلتر الحالي.</p>
+            )}
           </div>
-
-          <button
-            onClick={() => onNavigateTopic('next')}
-            disabled={!hasNext}
-            className="min-h-11 px-3 sm:px-4 rounded-xl text-xs font-bold border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-[var(--text-main)] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[var(--border-color)] transition-colors cursor-pointer flex items-center gap-1.5"
-            title={nextTopicPending ? 'الموضوع التالي متاح للقراءة؛ خطوات التطبيق والمخرجات قيد الاستكمال' : 'الانتقال إلى الموضوع التالي (السهم الأيسر ←)'}
-          >
-            <kbd className="hidden sm:inline font-mono text-[10px] bg-[var(--border-color)] text-[var(--text-muted)] px-1 py-0.2 rounded">
-              ←
-            </kbd>
-            <span className="hidden xs:inline">الموضوع</span>
-            <span>التالي</span>
-            <span>←</span>
-          </button>
+          {([
+            ['prev', previousTopic, 'السابق في المسار', '→', 'col-start-1 sm:row-start-1'],
+            ['next', nextTopic, 'التالي في المسار', '←', 'col-start-2 sm:col-start-3 sm:row-start-1'],
+          ] as const).map(([direction, destination, label, arrow, column]) => {
+            const description = [
+              destination && `preview-${direction}-destination`,
+              catalogIsFiltered && 'preview-course-order',
+            ].filter(Boolean).join(' ');
+            return <button key={direction} ref={direction === 'prev' ? prevButtonRef : nextButtonRef}
+              type="button" onKeyDown={event => {
+                // At a course boundary focus moves to the opposite button; a held Enter must not activate it.
+                if (event.key === 'Enter' && event.repeat) event.preventDefault();
+              }} onClick={event => {
+                activatedNeighbor.current = document.activeElement === event.currentTarget ? direction : null;
+                onNavigateTopic(direction);
+              }}
+              disabled={!destination}
+              aria-label={label}
+              aria-describedby={description || undefined}
+              title={destination?.publicationStatus === 'legacy-pending-migration' && direction === 'next'
+                ? 'الموضوع التالي متاح للقراءة؛ خطوات التطبيق والمخرجات قيد الاستكمال' : destination?.title}
+              className={`${column} min-h-[44px] min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-2 py-1 text-xs font-bold text-[var(--text-main)] transition-colors hover:bg-[var(--border-color)] disabled:cursor-not-allowed disabled:opacity-40 sm:px-4`}>
+              <span className="flex flex-wrap items-center justify-center gap-1.5">
+                {direction === 'prev' && <span aria-hidden="true" dir="ltr">{arrow}</span>}
+                <span>{label}</span>
+                {direction === 'next' && <span aria-hidden="true" dir="ltr">{arrow}</span>}
+              </span>
+              {destination && <span id={`preview-${direction}-destination`} className="preview-destination mt-0.5 line-clamp-2 break-words text-[.6875rem] font-medium leading-snug text-[var(--text-muted)]">
+                موضوع <bdi dir="ltr">{destination.number}</bdi>: <BidiText text={destination.title} />
+              </span>}
+            </button>;
+          })}
         </div>
       </motion.div>
 
@@ -582,4 +613,10 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
 };
 
 // Keep authored markup in the lazy preview, not in the catalog bundle.
+// Keep the presence controller in the lazily loaded preview module. It stays
+// mounted after the preview closes so the existing exit/focus cleanup runs.
+export function TopicPreviewPresence({ detail }: { detail: TopicDetailModalProps | null }) {
+  return <AnimatePresence>{detail && <TopicDetailModal {...detail} />}</AnimatePresence>;
+}
+
 export { getTopicBySlug as getPreviewTopic } from '@/src/lib/topicRegistry';

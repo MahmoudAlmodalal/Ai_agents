@@ -13,6 +13,19 @@ export interface PromptCustomizationRecord {
 export interface PromptCustomizationSnapshot {
   records: Record<string, PromptCustomizationRecord>;
   status: PromptCustomizationStorageStatus;
+  conflicts?: readonly string[];
+}
+
+export type PromptCustomizationRecordEvidence = 'durable-read' | 'pending-save-unconfirmed' | 'retained-unconfirmed';
+
+export interface PromptCustomizationExportEvidence {
+  records: Record<string, PromptCustomizationRecordEvidence>;
+  pendingRemovalSlugs: string[];
+  conflictSlugs: string[];
+}
+
+export interface PromptCustomizationExportSnapshot extends PromptCustomizationSnapshot {
+  exportEvidence: PromptCustomizationExportEvidence;
 }
 
 type CustomizationStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
@@ -53,16 +66,23 @@ function parseDocument(raw: string | null): SavedDocument {
   return { schemaVersion: 1, records };
 }
 
+export function samePromptCustomization(left?: PromptCustomizationRecord, right?: PromptCustomizationRecord) {
+  return left === right || Boolean(left && right && left.promptSlug === right.promptSlug
+    && left.text === right.text && left.sourceRevision === right.sourceRevision && left.updatedAt === right.updatedAt);
+}
+
 export function createPromptCustomizationStore(getStorage: () => CustomizationStorage, now: () => Date = () => new Date()) {
   let snapshot: PromptCustomizationSnapshot = { records: Object.create(null), status: 'loading' };
-  const pending = new Map<string, PromptCustomizationRecord | null>();
+  const pending = new Map<string, { value: PromptCustomizationRecord | null; expected?: PromptCustomizationRecord }>();
+  const conflicts = new Set<string>();
+  let persisted: SavedDocument['records'] = Object.create(null);
   const listeners = new Set<() => void>();
 
   function notify() {
     listeners.forEach((listener) => listener());
   }
 
-  function refresh() {
+  function refresh(replayPending = true) {
     let storage: CustomizationStorage;
     let raw: string | null;
     try {
@@ -82,44 +102,126 @@ export function createPromptCustomizationStore(getStorage: () => CustomizationSt
       return snapshot;
     }
 
-    const records = { ...document.records };
-    pending.forEach((record, slug) => {
-      if (record) records[slug] = record;
+    persisted = document.records;
+    const records = { ...persisted };
+    pending.forEach(({ value, expected }, slug) => {
+      // A later refresh must never replay a failed mutation over a different saved record.
+      if (!samePromptCustomization(expected, persisted[slug])) {
+        pending.delete(slug);
+        conflicts.add(slug);
+        return;
+      }
+      if (value) records[slug] = value;
       else delete records[slug];
     });
+    const conflictSlugs = conflicts.size ? [...conflicts] : undefined;
     if (!pending.size) {
-      snapshot = { records, status: 'available' };
+      snapshot = { records, status: 'available', conflicts: conflictSlugs };
+      notify();
+      return snapshot;
+    }
+    if (!replayPending) {
+      snapshot = { records, status: 'write-error', conflicts: conflictSlugs };
       notify();
       return snapshot;
     }
     try {
       storage.setItem(PROMPT_CUSTOMIZATIONS_STORAGE_KEY, JSON.stringify({ schemaVersion: 1, records }));
       pending.clear();
-      snapshot = { records, status: 'available' };
+      persisted = records;
+      snapshot = { records, status: 'available', conflicts: conflictSlugs };
     } catch {
-      snapshot = { records, status: 'write-error' };
+      snapshot = { records, status: 'write-error', conflicts: conflictSlugs };
     }
     notify();
     return snapshot;
   }
 
-  function setPending(promptSlug: string, record: PromptCustomizationRecord | null) {
-    pending.set(promptSlug, record);
+  function setPending(promptSlug: string, record: PromptCustomizationRecord | null, baseline?: { expected?: PromptCustomizationRecord }) {
+    if (!baseline && snapshot.status === 'loading') refresh();
+    if (conflicts.has(promptSlug)) return snapshot;
+    const previous = pending.get(promptSlug);
+    const expected = baseline ? baseline.expected : previous ? previous.expected : persisted[promptSlug];
+    pending.set(promptSlug, { value: record, expected });
     const records = { ...snapshot.records };
     if (record) records[promptSlug] = record;
     else delete records[promptSlug];
-    snapshot = { records, status: snapshot.status };
+    snapshot = { ...snapshot, records };
     return refresh();
+  }
+
+  // Exports inspect current storage and compatible session intents without
+  // replaying failed saves, acknowledging conflicts, or changing the editor.
+  function readForExport(): PromptCustomizationExportSnapshot {
+    const retained = (status: 'read-error' | 'invalid'): PromptCustomizationExportSnapshot => ({
+      ...snapshot,
+      records: { ...snapshot.records },
+      status,
+      exportEvidence: {
+        records: Object.fromEntries<PromptCustomizationRecordEvidence>(
+          Object.keys(snapshot.records).map(slug => [slug, 'retained-unconfirmed'])),
+        pendingRemovalSlugs: [...pending].filter(([, intent]) => intent.value === null).map(([slug]) => slug),
+        conflictSlugs: [...conflicts],
+      },
+    });
+    let raw: string | null;
+    try { raw = getStorage().getItem(PROMPT_CUSTOMIZATIONS_STORAGE_KEY); }
+    catch { return retained('read-error'); }
+    let document: SavedDocument;
+    try { document = parseDocument(raw); }
+    catch { return retained('invalid'); }
+
+    const records = { ...document.records };
+    const recordEvidence = Object.fromEntries<PromptCustomizationRecordEvidence>(
+      Object.keys(records).map(slug => [slug, 'durable-read']));
+    const pendingRemovalSlugs: string[] = [];
+    const observedConflicts = new Set(conflicts);
+    pending.forEach(({ value, expected }, slug) => {
+      if (!samePromptCustomization(expected, document.records[slug])) {
+        // The current durable record wins over a conflicting session draft;
+        // an export neither resolves that conflict nor discards the draft.
+        observedConflicts.add(slug);
+        return;
+      }
+      if (value) {
+        records[slug] = value;
+        recordEvidence[slug] = 'pending-save-unconfirmed';
+      } else {
+        delete records[slug];
+        delete recordEvidence[slug];
+        pendingRemovalSlugs.push(slug);
+      }
+    });
+    return {
+      records,
+      status: pending.size ? 'write-error' : 'available',
+      conflicts: observedConflicts.size ? [...observedConflicts] : undefined,
+      exportEvidence: {
+        records: recordEvidence,
+        pendingRemovalSlugs,
+        conflictSlugs: [...observedConflicts],
+      },
+    };
   }
 
   return {
     getSnapshot() { return snapshot; },
+    readForExport,
     refresh,
+    acknowledgeReviewedRecord(promptSlug: string, expected?: PromptCustomizationRecord) {
+      const current = refresh(false);
+      if (current.status !== 'available' || !samePromptCustomization(expected, current.records[promptSlug])) return false;
+      if (conflicts.delete(promptSlug)) {
+        snapshot = { ...current, conflicts: conflicts.size ? [...conflicts] : undefined };
+        notify();
+      }
+      return true;
+    },
     subscribe(listener: () => void) {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    save(promptSlug: string, text: string, sourceRevision: string) {
+    save(promptSlug: string, text: string, sourceRevision: string, baseline?: { expected?: PromptCustomizationRecord }) {
       if (!promptSlug.trim() || !sourceRevision || !text.trim()) return { ...snapshot, status: 'invalid' as const };
       const record: PromptCustomizationRecord = {
         promptSlug,
@@ -127,10 +229,10 @@ export function createPromptCustomizationStore(getStorage: () => CustomizationSt
         sourceRevision,
         updatedAt: now().toISOString(),
       };
-      return setPending(promptSlug, record);
+      return setPending(promptSlug, record, baseline);
     },
-    remove(promptSlug: string) {
-      return setPending(promptSlug, null);
+    remove(promptSlug: string, baseline?: { expected?: PromptCustomizationRecord }) {
+      return setPending(promptSlug, null, baseline);
     },
   };
 }

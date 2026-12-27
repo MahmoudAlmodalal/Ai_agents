@@ -1,0 +1,8 @@
+/* The fragment selects the written equivalent even before React runs.
+   On an unlinked visit all four alternatives stay visible. */
+.comparisonGroup:global(#compare-state-erd):target .fallbackLink:not(.stateErd),
+:global(#compare-activity-sequence):target ~ .comparisonGroup .fallbackLink:not(.activitySequence),
+:global(#compare-domain-class):target ~ .comparisonGroup .fallbackLink:not(.domainClass),
+:global(#compare-userflow-sequence):target ~ .comparisonGroup .fallbackLink:not(.userflowSequence) {
+  display: none;
+}

@@ -6,6 +6,8 @@ import type { LearningSession } from '@/src/types/session';
  * It is intentionally NOT a topic and has no sequencePosition.
  * ========================================================================= */
 
+export const stitchInlinePromptIndexId = (promptId: string) => `stitch-index-${promptId}`;
+
 export const sessionOverviewHtml = `
 <section id="overview" class="topic-section" style="scroll-margin-top:5.5rem">
   <div class="step-badge-group">
@@ -368,7 +370,7 @@ export const sessionAuditHtml = `
     <p class="text-sm leading-7 text-[var(--text-muted)]">
       الهدف: معرفة حالة المشروع دون تعديل الكود. استخدمه في وكيل يقرأ المستودع فعليًا، واطلب أدلة من الملفات.
     </p>
-    <div class="code-container" id="prompt-repo-audit">
+    <div class="code-container scroll-mt-32 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" id="prompt-repo-audit" tabindex="-1">
       <div class="code-header"><span class="code-lang">PROMPT 01 — Repository Audit</span><button class="copy-btn">نسخ</button></div>
       <pre class="code-content"><code>Act as a Senior Next.js Architect and Frontend Auditor.
 
@@ -410,6 +412,7 @@ Finish with:
 
 Do not implement fixes yet.</code></pre>
     </div>
+    <a href="#${stitchInlinePromptIndexId('prompt-repo-audit')}" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لمكان هذا البرومبت في الفهرس</a>
   </div>
 
   <h3 class="text-xl font-black text-[var(--text-main)] mt-8 mb-3">ماذا نراجع في النتيجة؟</h3>
@@ -437,7 +440,7 @@ Do not implement fixes yet.</code></pre>
     <p class="text-sm leading-7 text-[var(--text-muted)]">
       بعد قراءة تقرير الفحص وحالة Git، استخدم هذا البرومبت لتحديد ما يمكن تشغيله بأمان وما هو محجوب.
     </p>
-    <div class="code-container" id="prompt-project-health">
+    <div class="code-container scroll-mt-32 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" id="prompt-project-health" tabindex="-1">
       <div class="code-header"><span class="code-lang">PROMPT 02 — Project Health Check</span><button class="copy-btn">نسخ</button></div>
       <pre class="code-content"><code>Act as a Senior Frontend QA Engineer.
 
@@ -459,6 +462,7 @@ Report every command and its actual exit status. Separate passed, failed, skippe
 
 Recommend the minimum safe verification sequence for this repository. Do not implement fixes.</code></pre>
     </div>
+    <a href="#${stitchInlinePromptIndexId('prompt-project-health')}" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لمكان هذا البرومبت في الفهرس</a>
   </div>
 
   <div class="callout note">
@@ -524,7 +528,7 @@ export const sessionStitchHtml = `
       لماذا نبدأ بهذا؟ لأن جودة التصميم تعتمد على فهم المنتج. لو طلبنا من Stitch تصميم شاشة لوحة تحكم
       قبل أن نحدد المستخدم الذي سيستخدمها، فقد نحصل على تصميم جميل لكنه غير مناسب للوظيفة.
     </p>
-    <div class="code-container" id="prompt-design-brief">
+    <div class="code-container scroll-mt-32 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" id="prompt-design-brief" tabindex="-1">
       <div class="code-header"><span class="code-lang">PROMPT 03 — Project Design Brief</span><button class="copy-btn">نسخ</button></div>
       <pre class="code-content"><code>Act as a Senior Product Designer and UX Strategist.
 
@@ -548,6 +552,7 @@ Save the result as docs/PROJECT_CONTEXT.md if that file does not already exist. 
 
 Include a section named &quot;Open Questions&quot; for unresolved decisions. Do not design screens or modify application code yet.</code></pre>
     </div>
+    <a href="#${stitchInlinePromptIndexId('prompt-design-brief')}" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لمكان هذا البرومبت في الفهرس</a>
   </div>
 
   <h3 class="text-xl font-black text-[var(--text-main)] mt-8 mb-3">البرومبتات 4–11: من الرحلات إلى DESIGN.md</h3>
@@ -666,6 +671,38 @@ export const sessionPlanHtml = `
     <li><strong>اكتب المهام:</strong> كل مهمة صغيرة وقابلة للتحقق ومتتبعة لمتطلب وتصميم معتمد.</li>
     <li><strong>حدّد الجودة:</strong> فحوصات البناء والأنواع وLint والتنقل والنماذج والتجاوب والوصول ومطابقة التصميم والانحدارات، باستخدام أدوات المشروع المتاحة فقط.</li>
   </ol>
+
+  <section aria-labelledby="plan-partial-design" class="step-card mt-6">
+    <h3 id="plan-partial-design" tabindex="-1" class="scroll-mt-28 text-lg font-black text-[var(--text-main)]">كيف تختار مهمة إذا جزء من التصميم معتمد؟</h3>
+    <p class="mt-2 text-sm leading-7 text-[var(--text-muted)]"><strong>مثال افتراضي:</strong> قائمة المعدات معتمدة بحالة فيها بيانات. حالة الفراغ ورسالة فشل التحميل لسه ما اتّفق عليها الفريق.</p>
+    <ul class="mt-2 space-y-2 text-sm leading-7 text-[var(--text-muted)]">
+      <li><strong>مهمة جاهزة إذا كانت مستقلة:</strong> نفّذ بطاقة معدّة واحدة بالبيانات الاصطناعية، وافحص الاسم وحالة التوفّر على عرض صغير مقابل المرجع المعتمد.</li>
+      <li><strong>مهمة تنتظر قرارًا:</strong> سلوك القائمة الفارغة ورسالة الخطأ. اربط كل حالة بسؤالها في الخطة، ولا تعلّم مسار القائمة كاملًا «جاهز» بعد فحص البطاقة فقط.</li>
+    </ul>
+    <p class="mt-2 text-sm leading-7 text-[var(--text-muted)]"><strong>ولو زر «اطلب استعارة» ظاهر بالتصميم؟</strong> اعتماد شكل البطاقة مش قرار عن سلوك الزر. إذا لسه ما اتّفقوا هل يفتح مراجعة الطلب أو يرسله مباشرة، اكتب السؤال بالخطة. نفّذ عرض الاسم والحالة كمهمة مستقلة إذا أمكن، ولا تربط الزر بإرسال طلب لحد ما ينحسم سلوكه.</p>
+    <p class="mt-2 text-sm leading-7 text-[var(--text-muted)]">إذا البطاقة نفسها تعتمد على قرار مفتوح، اتركها تنتظر كمان. المثال خطة عمل، مش تنفيذ أو نتيجة فحص.</p>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3">
+      <summary class="min-h-[44px] cursor-pointer rounded-md py-2 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شكل شارة «متاحة» معتمد. مين بقرّر متى تظهر؟</summary>
+      <p class="mt-2 text-sm leading-7 text-[var(--text-muted)]"><strong>مثال افتراضي:</strong> التصميم معتمد وهو يعرض شارة «متاحة»، لكن في نموذج البيانات معدّة موجودة على الرف ومحجوزة لطالب آخر. اللقطة بتوضّح شكل الشارة؛ ما بتقرّر إذا «موجودة على الرف» يعني «متاحة لطلب جديد».</p>
+      <dl class="my-3 grid gap-2 text-sm leading-7 text-[var(--text-muted)]">
+        <div><dt class="font-bold">مهمة مستقلة الآن</dt><dd>جرّب رسم الشارة بمثال اصطناعي أعطيته صراحةً نتيجة «متاحة»، وتأكد إن النص ظاهر ومقروء. هاي المهمة بتفحص العرض فقط. لا تستنتج الحالة من وجود المعدّة على الرف.</dd></div>
+        <div><dt class="font-bold">مهمة تنتظر اتفاقًا</dt><dd>اسأل صاحب القاعدة: شو الحالة المعتمدة لمعدّة موجودة لكن محجوزة؟ ومن وين بتوصل النتيجة للواجهة؟ إلى أن ينحسم السؤال، سجّل قرار الربط «لم يُحسم» وما تعرض «متاحة» للحالات المجهولة.</dd></div>
+        <div><dt class="font-bold">بعد الاتفاق</dt><dd>اكتب حالتين منفصلتين بمعدّتين موجودتين: واحدة بلا حجز والثانية محجوزة. ثبّت باقي الشروط، واكتب النتيجة المتوقعة من القاعدة المعتمدة لكل وحدة. فحص عرض شارة ببيانات اصطناعية ما يثبت إن النظام حسب التوفّر. لم يُشغّل فحص في المثال.</dd></div>
+      </dl>
+      <a href="/learn/frontend-architecture-planning#reader-steps" class="my-1 inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">اكتب مهمة العرض ومهمة الربط في خطة الواجهة</a>
+    </details>
+    <a href="/templates#starter-design-evidence" class="mt-2 inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">وثّق ما شملته الموافقة في مسودة أدلة التصميم</a>
+    <a href="#stitch-example-index" class="mt-2 inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لاختصارات الأمثلة</a>
+  </section>
+
+  <section aria-labelledby="stitch-narrow-identifier" class="step-card mt-6">
+    <h3 id="stitch-narrow-identifier" tabindex="-1" class="scroll-mt-28 text-lg font-black text-[var(--text-main)]">شو بضل ظاهر من رقم المعدّة على الجوال؟</h3>
+    <p class="mt-2 text-sm leading-7 text-[var(--text-muted)]"><strong>مثال افتراضي:</strong> بلقطة الشاشة العريضة ظاهر اسما معدّتين متشابهتين ورقماهما: <bdi dir="ltr"><code>CAMERA-KIT-017</code></bdi> و<bdi dir="ltr"><code>CAMERA-KIT-018</code></bdi>. لو عرض الجوال قصّ الرقمين لنفس البداية، الطالب ما بقدر يميّز أي واحدة قدّامه رغم تطابق شكل البطاقة مع التصميم العريض.</p>
+    <p class="mt-2 text-sm leading-7 text-[var(--text-muted)]"><strong>اكتب شرط قبول قابل للفحص:</strong> على عرض متَّفق عليه، يستطيع الطالب تمييز المعدّتين من الرقم الكامل من غير تمرير الصفحة أفقيًا. جرّب القيمتين بنفس الاسم والحالة حتى ما يصير الاسم أو اللون دليلًا بديلًا. كسر الرقم على سطرين خيار تقترحه على الفريق، مش قرار وافق عليه لمجرّد إن اللقطة العريضة معتمدة.</p>
+    <p class="mt-2 text-sm leading-7 text-[var(--text-muted)]">إذا عرض الجوال أو طريقة إظهار الرقم لسه مش محسومين، سجّلهم في أدلة التصميم. لا تكتب «اتْفحص على الجوال» اعتمادًا على اللقطة. هاد مثال وخطّة فحص، مش نتيجة تشغيل.</p>
+    <a href="/templates#starter-design-evidence" class="mt-2 inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">سجّل القرار المفتوح لفحص بطاقة الجوال</a>
+    <a href="#stitch-example-index" class="mt-2 inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لاختصارات الأمثلة</a>
+  </section>
 
   <h3 class="text-xl font-black text-[var(--text-main)] mt-8 mb-3">مراحل تنفيذ مقترحة — عدّلها حسب مشروعك</h3>
   <div class="table-container">
@@ -844,7 +881,7 @@ export const sessionSpecKitHtml = `
       <h3 class="text-lg font-black text-[var(--text-main)] m-0">البرومبت 21 — Converge وإغلاق المرحلة</h3>
       <span class="step-pill">Inline · لا توسيع للنطاق</span>
     </div>
-    <div class="code-container" id="prompt-converge">
+    <div class="code-container scroll-mt-32 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" id="prompt-converge" tabindex="-1">
       <div class="code-header"><span class="code-lang">PROMPT 21 — Converge the feature</span><button class="copy-btn">نسخ</button></div>
       <pre class="code-content"><code>Review the completed current frontend feature against its approved specification, implementation plan, tasks, and DESIGN.md.
 
@@ -872,6 +909,7 @@ Produce:
 
 Do not expand scope. If acceptance criteria fail, identify the smallest corrective task rather than rewriting the feature.</code></pre>
     </div>
+    <a href="#${stitchInlinePromptIndexId('prompt-converge')}" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لمكان هذا البرومبت في الفهرس</a>
   </div>
 
   <p class="leading-8 text-[var(--text-muted)]">
@@ -1047,7 +1085,7 @@ export const sessionQualityHtml = `
       <h3 class="text-lg font-black text-[var(--text-main)] m-0">مراجعة التغييرات قبل Commit</h3>
       <span class="step-pill">Inline · لا تنفيذ تلقائي</span>
     </div>
-    <div class="code-container" id="prompt-diff-review">
+    <div class="code-container scroll-mt-32 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" id="prompt-diff-review" tabindex="-1">
       <div class="code-header"><span class="code-lang">PROMPT — Review the diff before commit</span><button class="copy-btn">نسخ</button></div>
       <pre class="code-content"><code>Review the current Git diff before committing this frontend task.
 
@@ -1063,6 +1101,7 @@ Do not stage, commit, discard, reset, or clean anything automatically.
 
 Report the relevant changed files, suspicious changes, and recommended next action. Preserve all existing user work.</code></pre>
     </div>
+    <a href="#${stitchInlinePromptIndexId('prompt-diff-review')}" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لمكان هذا البرومبت في الفهرس</a>
   </div>
 
   <div class="step-card mt-4">
@@ -1095,6 +1134,10 @@ Report the relevant changed files, suspicious changes, and recommended next acti
   </p>
 </section>
 `;
+
+const assignmentFocus = 'scroll-mt-32 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
+const assignmentJump = 'inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ' + assignmentFocus;
+const assignmentReturn = `<a href="#stitch-assignment-index" class="mt-2 ${assignmentJump}">ارجع لاختصارات التكليف</a>`;
 
 export const sessionClosingHtml = `
 <section id="example" class="topic-section" style="scroll-margin-top:5.5rem">
@@ -1167,13 +1210,24 @@ export const sessionClosingHtml = `
   </div>
 </section>
 
-<section id="assignment" class="topic-section" style="scroll-margin-top:5.5rem">
+<section id="assignment" tabindex="-1" aria-labelledby="stitch-assignment-title" class="topic-section ${assignmentFocus}">
   <div class="step-header">
     <div class="step-title-wrap">
-      <h2 class="step-title">التكليف العملي للمتدربين</h2>
+      <h2 id="stitch-assignment-title" class="step-title">التكليف العملي للمتدربين</h2>
       <div class="step-subtitle">طبّق الخطوات على مشروعك الحقيقي، وليس على مشروع جديد</div>
     </div>
   </div>
+
+  <nav aria-labelledby="stitch-assignment-index" class="my-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
+    <h3 id="stitch-assignment-index" tabindex="-1" class="font-black ${assignmentFocus}">اختصارات التكليف</h3>
+    <ul class="mt-1 flex flex-wrap gap-x-2">
+      <li><a href="#stitch-assignment-first-task" class="${assignmentJump}">دليل أول مهمة</a></li>
+      <li><a href="#stitch-assignment-link-names" class="${assignmentJump}">تمييز روابط الطلبات</a></li>
+      <li><a href="#stitch-mobile-tab-order" class="${assignmentJump}">فحص ترتيب الكيبورد</a></li>
+      <li><a href="#stitch-status-without-color" class="${assignmentJump}">تمييز الحالات بدون لون</a></li>
+      <li><a href="#stitch-assignment-submission" class="${assignmentJump}">معايير التسليم</a></li>
+    </ul>
+  </nav>
 
   <ol class="list-decimal list-inside space-y-3 text-sm sm:text-base leading-7 text-[var(--text-muted)] pr-4">
     <li>تنفيذ فحص المشروع وإنتاج تقرير <code>PROJECT_AUDIT.md</code>.</li>
@@ -1186,7 +1240,67 @@ export const sessionClosingHtml = `
     <li>تنفيذ أول مهمة فقط، وفحصها، ثم توثيق النتيجة.</li>
   </ol>
 
-  <h3 class="text-xl font-black text-[var(--text-main)] mt-8 mb-3">معايير التسليم</h3>
+  <details class="mt-6 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-4">
+    <summary id="stitch-assignment-first-task" class="min-h-[44px] cursor-pointer py-2 font-black ${assignmentFocus}">مثال: شو أسلّم بعد تنفيذ أول مهمة واجهة؟</summary>
+    <p class="mt-2 text-sm leading-7 text-[var(--text-muted)]"><strong>حالة افتراضية في BorrowHub:</strong> التصميم المعتمد فيه شاشة «طلباتي». أول مهمة هي عرض الحالة الفارغة عند استلام قائمة فارغة. ما بنغيّر التنقّل، وما بنربط الخادم بهاي المهمة.</p>
+    <dl class="my-3 grid gap-2 text-sm leading-7">
+      <div><dt class="font-bold">مرجع التغيير</dt><dd>اربط المهمة بموضع الحالة الفارغة في التصميم المعتمد، وحدّد ملف الشاشة اللي غيّرته. ما تحتاج ترفق مشروعًا جديدًا أو تغيّر الشاشات الثانية.</dd></div>
+      <div><dt class="font-bold">المتوقّع قبل الفحص</dt><dd>إذا رجعت قائمة فارغة بنجاح، تظهر «ما عندك طلبات لسه». لو البيانات ما وصلت بسبب خطأ، لا تعرض رسالة الفارغ؛ ما منعرف وقتها إذا عند الطالب طلبات.</dd></div>
+      <div><dt class="font-bold">الدليل بعد الفحص</dt><dd>جرّب الحالتين بردود تمثيلية منفصلة، وسجّل النسخة والردّ المستخدم والرسالة اللي ظهرت لكل حالة. الفحص يخص الواجهة فقط. اتصال الخادم وقراءة طلبات حقيقية ما بنعتبرهم مفحوصين.</dd></div>
+    </dl>
+    <p class="text-sm leading-7 text-[var(--text-muted)]">التصميم مش دليل تشغيل. اكتب «لم يُنفّذ» إذا ما شغّلت الفحص لسه. المثال مش نتيجة جاهزة للتسليم.</p>
+    <a href="/templates#starter-test-results" class="mt-2 inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح مسودة نتائج اختبار أول مهمة</a>
+    ${assignmentReturn}
+  </details>
+
+  <details class="mt-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-4">
+    <summary id="stitch-assignment-link-names" class="min-h-[44px] cursor-pointer py-2 font-black ${assignmentFocus}">مثال: رابطان بنفس الاسم. كيف أعرف أي طلب رح يفتح؟</summary>
+    <p class="mt-2 text-sm leading-7 text-[var(--text-muted)]"><strong>حالة افتراضية في BorrowHub:</strong> في شاشة «طلباتي» رابط «افتح الطلب» بكل بطاقة. تصميم البطاقتين واضح بصريًا، لكن لما تُقرأ الروابط لوحدها، اسم الرابطين نفسه. واحد يخص الطلب التجريبي ١٧ والثاني يخص ٢٤.</p>
+    <dl class="my-3 grid gap-2 text-sm leading-7">
+      <div><dt class="font-bold">المهمة المحدودة</dt><dd>خلّي اسم الرابط يميّز السجل، مثل «افتح الطلب ١٧» و«افتح الطلب ٢٤». أبقِ عبارة «افتح الطلب» ضمن الاسم، وما تحتاج تضيف اسم طالب أو بيانات خاصة.</dd></div>
+      <div><dt class="font-bold">فحص قبل التسليم</dt><dd>في عرض ضيّق، تنقّل بين البطاقتين بمفتاح <bdi dir="ltr">Tab</bdi> وتحقّق إن التركيز ظاهر. افحص الاسم اللي بتعرضه شجرة الوصول في المتصفح، وبعد تفعيل كل رابط تأكّد من معرّف السجل اللي فتح، مش بس إن صفحة التفاصيل ظهرت.</dd></div>
+      <div><dt class="font-bold">اكتب شو جرّبت فقط</dt><dd>إذا اعتمدت على بيانات تمثيلية، الفحص يخص تسمية الروابط وتنقّل الواجهة. لا تسجّل نجاح الخادم أو اختبار قارئ الشاشة إذا ما شغّلته. نتيجة المثال «لم يُنفّذ».</dd></div>
+    </dl>
+    <a href="/templates#starter-test-results" class="mt-2 inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح مسودة توثيق أسماء الروابط والتنقّل</a>
+    ${assignmentReturn}
+  </details>
+  <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
+    <summary id="stitch-mobile-tab-order" class="min-h-[44px] cursor-pointer py-2 font-bold ${assignmentFocus}">مثال: ترتيب الأزرار صح بالصورة. هل التنقّل بالكيبورد واضح؟</summary>
+    <p class="mt-2 text-sm leading-7"><strong>مثال افتراضي:</strong> نموذج تصفية طلبات الاستعارة يعرض «حالة الطلب» ثم «طبّق الفلتر» على الموبايل. لقطته تطابق التصميم، لكن تجربة الكيبورد تنقل التركيز إلى «طبّق الفلتر» قبل حقل الحالة. الشرط في هذه المهمة أن يصل الطالب للحقل أولًا من غير لف ودوران.</p>
+    <dl class="mt-3 space-y-2 text-sm leading-7">
+      <div><dt class="font-bold">شو تقارن؟</dt><dd>على عرض موبايل واتجاه عربي، ابدأ قبل النموذج. سجّل ترتيب التركيز الظاهر مع <bdi dir="ltr">Tab</bdi>، ثم ارجع مع <bdi dir="ltr">Shift+Tab</bdi>. قارن الترتيب بمسار الاستخدام، مش بمكان الأزرار في لقطة الشاشة فقط.</dd></div>
+      <div><dt class="font-bold">شو تصحّح؟</dt><dd>خلّي ترتيب عناصر الصفحة يدعم نفس المسار المفهوم على الموبايل والشاشة الواسعة. لا تعالج الاختلاف بإضافة أرقام موجبة إلى <bdi dir="ltr"><code>tabindex</code></bdi>. أعد فحص التركيز المرئي، وجرّب اختيار حالة وتطبيقها على قائمة تمثيلية.</dd></div>
+      <div><dt class="font-bold">شو توثّق؟</dt><dd>اكتب عرض الشاشة، الترتيب المتوقع، والترتيب الذي رصدته بعد الفحص. مطابقة الصورة ما بتثبت سهولة التنقّل. فحص الكيبورد ما بيغني عن فحص قارئ الشاشة أو ربط الخادم. في هذا المثال الفحص المقترح «لم يُنفّذ».</dd></div>
+    </dl>
+    <a href="/templates#starter-test-results" class="mt-2 inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح مسودة توثيق ترتيب التنقّل</a>
+    <a href="#stitch-example-index" class="mt-2 inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لاختصارات الأمثلة</a>
+    ${assignmentReturn}
+  </details>
+
+  <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
+    <summary id="stitch-status-without-color" class="min-h-[44px] cursor-pointer py-2 font-bold ${assignmentFocus}">مثال: إذا اختفى اللون، بتقدر تميّز حالة الطلب؟</summary>
+    <p class="mt-2 text-sm leading-7"><strong>حالة افتراضية في BorrowHub:</strong> كانت الواجهة تعرض لكل طلب نقطة ملوّنة فقط. في الطلب الأول نعرف إنه قيد المراجعة. في الثاني تعذّر تحميل الحالة، فما منعرف قرار الطلب. هذا مش رفض، وما بنعامله كأنه قيد المراجعة.</p>
+    <ul aria-label="معاينة نص حالتي الطلب" class="mt-3 grid gap-2 text-sm leading-6 sm:grid-cols-2">
+      <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-2">
+        <strong>طلب تجريبي ١٧</strong>
+        <span data-stitch-status-label class="mt-1 block rounded-md bg-amber-100 px-2 py-1 text-amber-950 dark:bg-amber-950 dark:text-amber-100">قيد المراجعة</span>
+      </li>
+      <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-2">
+        <strong>طلب تجريبي ٢٤</strong>
+        <span data-stitch-status-label class="mt-1 block rounded-md bg-rose-100 px-2 py-1 text-rose-950 dark:bg-rose-950 dark:text-rose-100">الحالة غير معروفة: تعذّر تحميلها</span>
+      </li>
+    </ul>
+    <dl class="mt-3 space-y-2 text-sm leading-7">
+      <div><dt class="font-bold">شو تتوقّع؟</dt><dd>يظل النص ظاهر بجانب رقم الطلب حتى لو المتصفح غيّر الألوان. اللون المساعد ممكن يضل، بس مش هو اللي يحدّد المعنى.</dd></div>
+      <div><dt class="font-bold">شو تسجّل بعد الفحص؟</dt><dd>شغّل الواجهة بعرض موبايل مع وضع الألوان القسرية أو وضع التباين المتاح. سجّل المتصفح والوضع والنص اللي ظهر لكل طلب. إذا ما جرّبت الوضع، اكتب «لم يُنفّذ».</dd></div>
+      <div><dt class="font-bold">شو ما بيثبته؟</dt><dd>ظهور النص بالمعاينة التمثيلية دليل على عرض الواجهة فقط، مش دليل إن الخادم رجّع الحالة أو إن قارئ الشاشة أعلنها عند التغيير.</dd></div>
+    </dl>
+    <a href="/templates#starter-test-results" class="mt-2 ${assignmentJump}">افتح مسودة لتوثيق فحص الحالات</a>
+    ${assignmentReturn}
+  </details>
+
+  <section aria-labelledby="stitch-assignment-submission">
+  <h3 id="stitch-assignment-submission" tabindex="-1" class="text-xl font-black text-[var(--text-main)] mt-8 mb-3 ${assignmentFocus}">معايير التسليم</h3>
   <ul class="list-disc list-inside space-y-2 text-sm sm:text-base leading-7 text-[var(--text-muted)] pr-4">
     <li>تقرير فحص مدعوم بأدلة من المشروع.</li>
     <li>خطة Frontend مرتبطة بالشاشات والمتطلبات.</li>
@@ -1194,6 +1308,8 @@ export const sessionClosingHtml = `
     <li>تغيير برمجي محدود يمكن مراجعته.</li>
     <li>نتائج فحوصات حقيقية، مع توضيح أي اختبار تعذّر تشغيله.</li>
   </ul>
+  ${assignmentReturn}
+  </section>
 </section>
 
 <section id="summary" class="topic-section" style="scroll-margin-top:5.5rem">

@@ -1,3 +1,4 @@
+import { BORROWHUB_SCREEN_ROUTES as screenRoute } from '@/src/data/borrowHubScreenRoutes';
 import { TopicItem } from '@/src/types/topic.ts';
 import { calculateReadingTime } from '@/src/utils/searchUtils.ts';
 
@@ -186,6 +187,161 @@ Never output or expose API keys.</code></pre>
     </div>
   </div>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="stitch-handoff-local-lab">
+    <h4 id="stitch-handoff-local-lab" class="text-lg font-black">مختبر محلي: هل الملف المسترجع هو مرجع التصميم المعتمد؟</h4>
+    <p class="mt-2 leading-7">في الموضوع 27 فحصنا نتيجة أداة القراءة. الآن افترض وجود مرجع تعليمي ثابت لشاشة الكتالوج <bdi dir="ltr">SCR-02</bdi> من BorrowHub، إصدار تدريبي r2، طالب، RTL، عرض 390px. كلٌّ من MCP والتصدير اليدوي قد يعطي ملفًا اسمه catalog-export.txt، لكن الاسم لا يثبت أن محتواه مطابق للنسخة المعتمدة.</p>
+    <p class="mt-2 leading-7">نقارن بصمة SHA-256 للبايتات الفعلية مع بصمة ملف مرجعي معروف ومصرّح بمراجعته. إذا لم يوجد مرجع معتمد أو لم تُقرأ النسخة، لا يوجد أساس للمطابقة. البصمة تثبت تطابق البايتات مع المرجع المحدد في هذا الفحص، لا هوية صاحب التصميم أو صحة الصلاحيات أو جودة الواجهة.</p>
+    <div class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-3 my-4">
+      <h5 class="font-black mb-2">خطوات التشغيل</h5>
+      <p class="leading-7">استخدم Python 3.11+، واحفظ الكود باسم <bdi dir="ltr"><code>stitch_handoff_lab.py</code></bdi> في مجلد تدريب مستقل، ثم شغّل <bdi dir="ltr"><code>python stitch_handoff_lab.py</code></bdi> (أو python3). البيانات نصوص وبايتات تدريبية في الذاكرة، لا رد MCP حقيقي ولا صور مصممة في Stitch. معرفات المشروع والإصدار والموافقة واسم نوع المصدر وهمية؛ ليست حقول API أو آلية صلاحيات للخادم. لا تحتاج مفتاحًا أو اتصالًا أو قراءة ملفات مشروعك.</p>
+    </div>
+    <div class="code-container my-4" dir="ltr">
+      <div class="code-header">
+        <span class="code-lang">Python · stitch_handoff_lab.py</span>
+        <button class="copy-btn" type="button" onclick="navigator.clipboard.writeText(this.closest('.code-container').querySelector('code').innerText).then(()=>{this.innerText='✓ تم النسخ!';setTimeout(()=>{this.innerText='نسخ';},2000);})" aria-label="نسخ مختبر مطابقة مرجع Stitch">نسخ</button>
+      </div>
+      <pre class="code-content"><code>from dataclasses import replace, dataclass
+from hashlib import sha256
+
+# Fictional exported design metadata, not a Stitch API response.
+APPROVED_BYTES = b"screen=SCR-02\\nprimary=#1D4ED8\\ngap=16px\\n"
+OLD_BYTES = b"screen=SCR-02\\nprimary=#1D4ED8\\ngap=12px\\n"
+
+def digest(data):
+    return sha256(data).hexdigest()
+
+APPROVED = {
+    "project": "training-borrowhub",
+    "screen": "SCR-02",
+    "revision": "training-r2",
+    "context": ("student", "catalog", "rtl", 390),
+    "digest": digest(APPROVED_BYTES),
+    "gap": "16px"
+}
+
+@dataclass(frozen=True)
+class Handoff:
+    method: str = "mock-mcp"
+    scope_confirmed: bool = True
+    project: str = "training-borrowhub"
+    screen: str = "SCR-02"
+    revision: str | None = "training-r2"
+    context: tuple = ("student", "catalog", "rtl", 390)
+    asset_name: str = "catalog-export.txt"
+    asset: bytes | None = APPROVED_BYTES
+    gap: str | None = "16px"
+    gap_source: str = "token-export"
+
+def review(record):
+    if not record.scope_confirmed:
+        return "scope-unconfirmed"
+    if (record.project, record.screen) != (APPROVED["project"], APPROVED["screen"]):
+        return "wrong-identity"
+    if record.revision is None:
+        return "revision-unknown"
+    if record.revision != APPROVED["revision"]:
+        return "stale-or-different-revision"
+    if record.context != APPROVED["context"]:
+        return "wrong-context"
+    if record.asset is None:
+        return "asset-not-observed"
+    if digest(record.asset) != APPROVED["digest"]:
+        return "asset-bytes-mismatch"
+    if record.gap is None or record.gap_source != "token-export":
+        return "token-unknown"
+    if record.gap != APPROVED["gap"]:
+        return "token-conflict"
+    return "matches-training-reference"
+
+baseline = Handoff()
+cases = [
+    ("mcp-record", baseline, "matches-training-reference"),
+    ("manual-record", replace(baseline, method="manual"), "matches-training-reference"),
+    ("unconfirmed-scope", replace(baseline, scope_confirmed=False), "scope-unconfirmed"),
+    ("other-project", replace(baseline, project="other-training-project"), "wrong-identity"),
+    ("other-screen", replace(baseline, screen="SCR-03"), "wrong-identity"),
+    ("missing-revision", replace(baseline, revision=None), "revision-unknown"),
+    ("old-revision", replace(baseline, revision="training-r1"), "stale-or-different-revision"),
+    ("wrong-width", replace(baseline, context=("student", "catalog", "rtl", 320)), "wrong-context"),
+    ("missing-file", replace(baseline, asset=None), "asset-not-observed"),
+    ("same-name-old-file", replace(baseline, asset=OLD_BYTES), "asset-bytes-mismatch"),
+    ("screenshot-estimate", replace(baseline, gap_source="screenshot-estimate"), "token-unknown"),
+    ("missing-token", replace(baseline, gap=None), "token-unknown"),
+    ("value-conflict", replace(baseline, gap="12px"), "token-conflict"),
+]
+for name, record, expected in cases:
+    result = review(record)
+    assert result == expected, (name, result, expected)
+    print(name, result, "provider-run=not-run")</code></pre>
+    </div>
+    <div class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-3 my-4">
+      <h5 class="font-black mb-2">كيف تقرأ 13 نتيجة؟</h5>
+      <ul class="list-disc ps-5 space-y-2 leading-7">
+        <li>سجلا MCP واليدوي الاصطناعيان يطابقان المرجع. هذا ليس دليلًا على اتصال MCP؛ كلاهما provider-run=not-run.</li>
+        <li>نطاق غير مؤكد أو مشروع/شاشة مختلفان يوقف المراجعة. النسخة المجهولة ليست نفس النسخة القديمة، وتطابق معرّف الشاشة لا يثبت تطابق العرض.</li>
+        <li>الملف غير المقروء ليس الملف المخالف. same-name-old-file له الاسم نفسه لكن SHA-256 مختلف؛ لا تستبدل المرجع تلقائيًا.</li>
+        <li>تقدير 16px من لقطة لا يثبت قيمة التوكن 16px من المصدر، ولو وجدت البصمة. قيمة مفقودة أو تقدير مرئي يبقي التوكن UNKNOWN؛ قيمة مصدرية مختلفة تحتاج مراجعة، وليس اختيار الأقرب.</li>
+      </ul>
+      <p class="mt-2 leading-7">جرّب تعطيل فحص البصمة في نسخة التدريب، أو تخطي تمييز مصدر التوكن. يجب أن تفشل الحالات المعدة لذلك. أعد الكود الأصلي بعد المقارنة.</p>
+    </div>
+    <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/STITCH_SCREEN_REFERENCES.md</code></bdi> سجّل معرّف الشاشة المحلي ومعرّف Stitch الفعلي إن كان متاحًا، الإصدار/مرجع اللقطة المعتمدة، السياق، مصدر الملف وبصمته بعد قراءته، وقيمة التوكن ومصدرها أو UNKNOWN. في <bdi dir="ltr"><code>docs/mcp/stitch-connection.md</code></bdi> اكتب حالة الاتصال الفعلية وحدود الطلب؛ لا تستبدل Not Run بسجل المحاكاة أو نجاح التصدير اليدوي. لا تحفظ أسرارًا أو رابطًا يتجاوز النطاق المصرّح.</p>
+    <!-- reader-example-return:stitch-handoff-local-lab -->
+  </section>
+
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="stitch-screenshot-scale-proof">
+    <h4 id="stitch-screenshot-scale-proof" class="text-lg font-black">مختبر لقطة التصميم: عرض الصورة مش دائمًا عرض الواجهة</h4>
+    <p class="mt-2 leading-7">لما تستلم PNG مرجعية من التصميم، عدد البكسلات في الصورة لا يكفي لمعرفة عرض CSS أو المسافة المعتمدة في <bdi dir="ltr">DESIGN.md</bdi>. قد تكون لقطة لعرض 390 CSS px بدقة جهاز 2×، أو لعرض 780 CSS px بدقة 1×؛ الصورتان ممكن تكونا 780 بكسل عرضًا مع تخطيط مختلف. نسبة كثافة الجهاز (<bdi dir="ltr">devicePixelRatio</bdi>) ليست وحدها دليلًا على طريقة تصدير أو تحجيم أو قصّ صورة خارجية.</p>
+    <div class="my-3 grid gap-2 sm:grid-cols-3">
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong><bdi dir="ltr">390 @ 1×</bdi></strong><p class="text-sm">لقطة الجهاز 390px؛ عمود واحد.</p></div>
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong><bdi dir="ltr">390 @ 2×</bdi></strong><p class="text-sm">لقطة الجهاز 780px؛ عمود واحد.</p></div>
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong><bdi dir="ltr">780 @ 1×</bdi></strong><p class="text-sm">لقطة الجهاز 780px؛ عمودان.</p></div>
+    </div>
+    <p class="leading-7">هاي عينة HTML مستقلة ببطاقتين RTL، ومسافة طرفية 16px ونقطة انتقال 600px. الأرقام تعليمية وليست توكنات BorrowHub. في الحالات الثلاث، نفس ملف CSS. انسخ إلى <bdi dir="ltr"><code>stitch_screenshot_scale_lab.html</code></bdi> وافتحه محليًا دون JavaScript. في أداة محاكاة الشاشة إن كانت تدعمها، اضبط العرض 390 وكثافة الجهاز 1 ثم 2، ثم العرض 780 وكثافة 1. التقط لقطة للعرض الكامل دون قص أو تحجيم وبمقياس الجهاز. إذا أداة الالتقاط لا تتيح هذه الإعدادات، سجّلها غير معروفة بدل تخمينها.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">HTML + CSS · stitch_screenshot_scale_lab.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر مقياس لقطة التصميم">نسخ الكود</button></div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="ar" dir="rtl"&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+&lt;title&gt;تجربة مقياس لقطة الشاشة&lt;/title&gt;
+&lt;style&gt;
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #dbeafe; color: #172554;
+    font: 16px/1.5 system-ui, sans-serif; }
+  main {
+    display: grid;
+    grid-template-columns: 1fr;
+    padding: 16px;
+    gap: 16px;
+  }
+  article { min-width: 0; min-height: 100px; background: #ffffff;
+    padding: 16px; }
+  h2, p { margin: 0; }
+  @media (min-width: 600px) {
+    main { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+&lt;/style&gt;
+&lt;main aria-label="بطاقتان تدريبيتان"&gt;
+  &lt;article&gt;&lt;h2&gt;الكتالوج&lt;/h2&gt;&lt;p&gt;محتوى تدريبي ثابت.&lt;/p&gt;&lt;/article&gt;
+  &lt;article&gt;&lt;h2&gt;التفاصيل&lt;/h2&gt;&lt;p&gt;محتوى تدريبي ثابت.&lt;/p&gt;&lt;/article&gt;
+&lt;/main&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">قارن عرض اللقطة والتخطيط والمسافة</summary>
+      <ul class="space-y-2 text-sm leading-7">
+        <li>عند 390 CSS px يبقى التخطيط عمودًا واحدًا في الحالتين؛ العرض بالبكسلات في لقطة الجهاز يتضاعف عند 2×، وتظهر مسافة CSS الـ 16px كـ 32 بكسل في اللقطة غير المحجّمة.</li>
+        <li>عند 780 CSS px تصبح البطاقتان في عمودين لأن العرض تجاوز 600px. لقطة الجهاز 780px أيضًا لكن المسافة الطرفية 16 بكسل عند 1×.</li>
+        <li>لقطة بمقياس CSS بدل مقياس الجهاز قد تبقى بعرض 390 حتى عند 2×. لا تُحوّل قياس الصورة إلى توكن قبل معرفة سياق الالتقاط وطريقة التصدير. افحص قيمة <bdi dir="ltr"><code>padding</code></bdi> المحسوبة من المصدر إذا توفر.</li>
+      </ul>
+      <p class="mt-2 leading-7">جرّب تغيير المسافة الطرفية في <bdi dir="ltr"><code>main</code></bdi> إلى 32px، ثم تغيير نقطة الانتقال إلى 900px. الفرق الأول يغيّر المسافة المحسوبة، والثاني يغيّر عدد الأعمدة عند 780، حتى لو ظل عرض ملف الصورة نفسه. أعد القيم الأصلية قبل المقارنة.</p>
+    </details>
+    <p class="mt-3 leading-7">سجّل في <bdi dir="ltr"><code>docs/STITCH_SCREEN_REFERENCES.md</code></bdi> معرّف الشاشة ونسخة المرجع وعرض CSS، وأبعاد الصورة الفعلية وكثافة الجهاز ومقياس الالتقاط إن كانت معروفة، ومرجع قيمة المسافة. إذا معك صورة فقط، اكتب UNKNOWN للحقول غير المثبتة. هذه تجربة متصفح محلية، لا تصديرًا من Stitch أو اعتمادًا لتصميم أو اختبارًا لكل الأجهزة.</p>
+    <p class="mt-2"><a href="#stitch-capture-record-template" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">افتح قالب سجل اللقطة لمشروعك</a></p>
+    <p class="mt-2"><a href="#stitch-handoff-local-lab" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع مطابقة مرجع التصميم المعتمد</a></p>
+    <!-- reader-example-return:stitch-screenshot-scale-proof -->
+  </section>
+
   <!-- 5. Architecture SVG Diagram -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">5. المخطط المعماري لسير عمل Stitch MCP وعزل الأسرار</h3>
@@ -248,7 +404,7 @@ Never output or expose API keys.</code></pre>
         <!-- Output Deliverable File Box -->
         <rect x="230" y="260" width="340" height="75" rx="8" fill="var(--bg-surface)" stroke="#059669" stroke-width="2" />
         <text x="400" y="290" fill="#059669" font-size="14" font-weight="bold" text-anchor="middle" font-family="monospace">docs/STITCH_SCREEN_REFERENCES.md</text>
-        <text x="400" y="315" fill="var(--text-muted)" font-size="11" text-anchor="middle" font-family="sans-serif">المخرج المعتمد: جرد معرّفات الشاشات وروابطها وقيمها الحقيقية</text>
+        <text x="400" y="315" fill="var(--text-muted)" font-size="11" text-anchor="middle" font-family="sans-serif">المخرج المعتمد: جرد المراجع المتاحة والمجهول منها</text>
 
         <!-- Downward line to deliverable -->
         <line x1="380" y1="200" x2="380" y2="260" stroke="#0284c7" stroke-width="2" stroke-dasharray="4,4" />
@@ -319,6 +475,10 @@ Never output or expose API keys.</code></pre>
       الهدف العملي من هذا الموضوع هو إنتاج ملف <code>docs/STITCH_SCREEN_REFERENCES.md</code> في مستودع مشروعك، ليصبح الجسر الحقيقي الذي يربط التصميم بكود الواجهة:
     </p>
 
+    <section class="my-4 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="stitch-capture-record-template">
+      <h4 id="stitch-capture-record-template" class="scroll-mt-28 text-lg font-black">قالب سجل اللقطة ضمن وثيقة مراجع الشاشات</h4>
+      <p class="mt-2 leading-7">انسخ الوثيقة التالية كما هي لمشروعك. أضف سجلًا اختياريًا لكل لقطة مأذون بمراجعتها؛ الحقول فيه تبدأ UNKNOWN وحالة الفحص Not Run. املأ كل حقل من مصدره الفعلي بدل استنتاج قيم مجهولة. لو المعلومة الوحيدة عرض صورة 780 بكسل، سجّل عرض الصورة فقط؛ ارتفاعها وعرض CSS وكثافة الجهاز وطريقة الالتقاط والتوكن المعتمد تبقى UNKNOWN حتى تجد دليلًا. لا تنقل أرقام مختبر المتصفح إلى سجل مشروعك.</p>
+      <p class="mt-2"><a href="#stitch-screenshot-scale-proof" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع لمختبر عرض اللقطة</a></p>
     <div class="code-container my-4" dir="ltr">
       <div class="code-header">
         <span class="code-lang">markdown</span>
@@ -333,13 +493,32 @@ Never output or expose API keys.</code></pre>
 - **Last Verification Date:** Not Run — اكتب تاريخ فحصك الفعلي
 - **Scope Reviewed:** Not Run — سجل المشروع والشاشات والإجراءات التي راجعتها فعلياً، لا صلاحيات الخادم كاملة
 
-## Approved Screens Inventory
-| Screen ID | Screen Name (AR) | Role / Route | Stitch Screen URL / Asset Path | Status |
-|-----------|------------------|--------------|--------------------------------|--------|
-| SCREEN-01 | تصفح المعدات | student / مسار من الجرد | أضف الرابط الحقيقي أو ملفًا موجودًا | Not Run |
-| SCREEN-02 | تفاصيل المعدة وطلب الحجز | student / مسار من الجرد | غير متاح في المثال | Not Run |
-| SCREEN-03 | تأكيد الطلب | student / حسب الجرد | غير متاح في المثال | Not Run |
-| SCREEN-04 | إدارة الطلبات | staff / حسب الجرد | غير متاح في المثال | Not Run |
+## Screen Inventory — BorrowHub local teaching IDs, not remote IDs
+| Local ID | Screen Name (AR) | Role / Route | Stitch ID / Asset Path | Approved Revision / Context / SHA-256 | Status |
+|----------|------------------|--------------|------------------------|--------------------------------------|--------|
+| SCR-01 | الرئيسية | public / ${screenRoute['SCR-01']} | UNKNOWN | UNKNOWN | Not Run |
+| SCR-02 | تصفح المعدات | guest/student/staff / ${screenRoute['SCR-02']} | UNKNOWN | UNKNOWN | Not Run |
+| SCR-03 | تفاصيل المعدة ونموذج الطلب | approved student / ${screenRoute['SCR-03']} | UNKNOWN | UNKNOWN | Not Run |
+| SCR-04 | طلباتي وإعاراتي | student / ${screenRoute['SCR-04']} | UNKNOWN | UNKNOWN | Not Run |
+| SCR-05 | مراجعة الطلب والتسليم | staff / ${screenRoute['SCR-05']} | UNKNOWN | UNKNOWN | Not Run |
+| SCR-06 | فحص الإرجاع والتلف | staff / ${screenRoute['SCR-06']} | UNKNOWN | UNKNOWN | Not Run |
+- Record role, state, direction and viewport; omit unapproved sources.
+
+## Optional Screenshot Capture Record — one actual capture per record
+- Local screen ID: UNKNOWN
+- Approved revision / reference: UNKNOWN
+- Visible role / state / direction: UNKNOWN
+- Image path / source: UNKNOWN
+- CSS viewport (width x height, CSS px) / evidence: UNKNOWN
+- Image dimensions (width x height, image px): UNKNOWN
+- Device pixel ratio (DPR) / evidence: UNKNOWN
+- Capture scale / method / evidence: UNKNOWN
+- Cropping / resizing: UNKNOWN
+- Observed spacing (value, unit, source): UNKNOWN
+- Approved spacing token / approval source: UNKNOWN
+- Unresolved fields / reason: UNKNOWN
+- Review status: Not Run
+- Duplicate this blank record for each actual capture. Record separately from Stitch connection status.
 
 ## Illustrative Palette — Replace From Your Approved Design
 - **Primary Brand:** #059669 (Emerald 600)
@@ -348,9 +527,10 @@ Never output or expose API keys.</code></pre>
 - **Status Warning:** #d97706 (Amber 600)
 
 ## Security &amp; Keys Declaration
-- No API keys or authorization tokens are stored in this document or repository.
+- Never store API keys or authorization tokens here. Repository exclusion/track-history verification: Not Run.
 - Stitch MCP connection: Not Run in this example; record the observed result separately.</code></pre>
     </div>
+    </section>
   </div>
 </section>
 `;
@@ -705,6 +885,281 @@ tokens:
     <p class="mt-3 leading-7">طبّقها في <code dir="ltr">docs/DESIGN_TOKENS.md</code>: سجّل الشاشة، والحالة، ولون النص والخلفية، والنسبة والحكم. <a href="https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html" target="_blank" rel="noopener noreferrer" class="font-bold underline">مرجع W3C لحساب التباين وحدّه (يتطلب اتصالًا)</a>.</p>
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="design-contrast-local-lab">
+    <h4 id="design-contrast-local-lab" class="text-lg font-black">مختبر محلي: قِس تباين الزر في حالته الفعلية</h4>
+    <p class="mt-2 leading-7">حوّل المثال السابق إلى صفحة تدريبية مستقلة. المصدر A هو قيم المثال فقط، لا هوية مشروع معتمدة. B اقتراح ألوان يحتاج مراجعة. النص في الحالتين 16px بوزن عادي، لذلك نستخدم حد 4.5:1 الوارد في <a href="https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html" target="_blank" rel="noopener noreferrer" class="font-bold underline">شرح W3C للمعيار 1.4.3</a>. نحسب النسبة من ألوان CSS المحسوبة لا من اسم التوكن أو صورة الزر.</p>
+    <div class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-3 my-4">
+      <h5 class="font-black mb-2">شغّل الملف، لا تحتاج خادمًا</h5>
+      <p class="leading-7">انسخ الكود كاملًا إلى ملف <bdi dir="ltr"><code>design_contrast_lab.html</code></bdi> جديد وافتحه في متصفح حديث مع JavaScript. لا تحتاج Node.js أو إنترنت. الأزرار لا ترسل أي طلب. مع تعطيل JavaScript تبقى العينات للتصفح لكن القياس يُعرض «لم يُقَس».</p>
+    </div>
+    <div class="code-container my-4" dir="ltr">
+      <div class="code-header">
+        <span class="code-lang">HTML + CSS + JavaScript · design_contrast_lab.html</span>
+        <button class="copy-btn" type="button" onclick="navigator.clipboard.writeText(this.closest('.code-container').querySelector('code').innerText).then(()=>{this.innerText='✓ تم النسخ!';setTimeout(()=>{this.innerText='نسخ';},2000);})" aria-label="نسخ مختبر قياس التباين">نسخ</button>
+      </div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="ar" dir="rtl"&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+&lt;title&gt;تباين النص في حالات الزر&lt;/title&gt;
+&lt;style&gt;
+  * { box-sizing: border-box; }
+  body { font: 16px/1.6 system-ui, sans-serif; color: #172033;
+    background: #fff; margin: 16px; }
+  main { max-width: 720px; margin: auto; }
+  section { border: 1px solid #aab4c3; border-radius: 12px;
+    padding: 16px; margin-block: 12px; }
+  button { font: 400 16px system-ui, sans-serif; min-height: 44px;
+    width: 100%; border: 0; border-radius: 8px; color: #fff; cursor: pointer; }
+  .original { background: #059669; }
+  .original:hover { background: #047857; }
+  .proposal { background: #047857; }
+  .proposal:hover { background: #065f46; }
+  .complex { background: linear-gradient(90deg, #047857, #059669); }
+  button:focus-visible { outline: 3px solid #172033; outline-offset: 4px; }
+  output { display: block; margin-block-start: 12px; overflow-wrap: anywhere; }
+&lt;/style&gt;
+&lt;main&gt;
+  &lt;h1&gt;تباين النص في حالات الزر&lt;/h1&gt;
+  &lt;p&gt;مرّر المؤشر، ثم أبعده واستعمل Tab. الأزرار تدريبية لا ترسل طلبًا.&lt;/p&gt;
+  &lt;section&gt;
+    &lt;h2&gt;أ: القيم الأصلية&lt;/h2&gt;
+    &lt;button id="original" class="original" type="button"&gt;اطلب إعارة (أ)&lt;/button&gt;
+    &lt;output id="original-result" for="original"&gt;لم يُقَس — يحتاج JavaScript.&lt;/output&gt;
+  &lt;/section&gt;
+  &lt;section&gt;
+    &lt;h2&gt;ب: اقتراح للتقييم فقط&lt;/h2&gt;
+    &lt;button id="proposal" class="proposal" type="button"&gt;اطلب إعارة (ب)&lt;/button&gt;
+    &lt;output id="proposal-result" for="proposal"&gt;لم يُقَس — يحتاج JavaScript.&lt;/output&gt;
+  &lt;/section&gt;
+  &lt;section&gt;
+    &lt;h2&gt;ج: خلفية متدرجة&lt;/h2&gt;
+    &lt;button id="complex" class="complex" type="button"&gt;اطلب إعارة (ج)&lt;/button&gt;
+    &lt;output id="complex-result" for="complex"&gt;لم يُقَس — يحتاج JavaScript.&lt;/output&gt;
+  &lt;/section&gt;
+&lt;/main&gt;
+&lt;script&gt;
+const LIMIT = 4.5;
+function opaqueRgb(value) {
+  const match = /^rgb\\((\\d+),\\s*(\\d+),\\s*(\\d+)\\)$/.exec(value);
+  return match ? match.slice(1).map(Number) : null;
+}
+function luminance(rgb) {
+  const linear = rgb.map(byte =&gt; {
+    const n = byte / 255;
+    return n &lt;= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4;
+  });
+  return linear[0] * 0.2126 + linear[1] * 0.7152 + linear[2] * 0.0722;
+}
+function measure(button) {
+  const css = getComputedStyle(button);
+  const fg = opaqueRgb(css.color);
+  const bg = opaqueRgb(css.backgroundColor);
+  const states = [];
+  if (button.matches(":hover")) states.push("hover");
+  if (button.matches(":focus-visible")) states.push("focus-visible");
+  if (!states.length) states.push("default");
+  const state = states.join(" + ");
+  const outline = css.outlineStyle !== "none" &amp;&amp; parseFloat(css.outlineWidth) &gt; 0
+    ? "outline موجود في CSS" : "لا outline مقاس";
+  const out = document.getElementById(button.id + "-result");
+  if (!fg || !bg || css.backgroundImage !== "none" || css.opacity !== "1") {
+    out.textContent = state + " | UNKNOWN: خلفية غير مدعومة في هذا الفحص | " + outline;
+    return;
+  }
+  const l1 = luminance(fg), l2 = luminance(bg);
+  const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+  const result = ratio &gt;= LIMIT ? "يحقق حد النص هنا" : "تحت حد النص";
+  out.textContent = state + " | " + css.color + " / " + css.backgroundColor
+    + " | " + ratio.toFixed(2) + ":1 | " + result + " | " + outline;
+}
+const buttons = [...document.querySelectorAll("button")];
+function measureAll() { buttons.forEach(measure); }
+for (const button of buttons) {
+  for (const event of ["pointerenter", "pointerleave", "focus", "blur", "keydown", "pointerdown"]) {
+    button.addEventListener(event, () =&gt; requestAnimationFrame(measureAll));
+  }
+}
+measureAll();
+&lt;/script&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <div class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-3 my-4">
+      <h5 class="font-black mb-2">ماذا تتوقع أن تقيس؟</h5>
+      <ol class="list-decimal ps-5 space-y-2 leading-7">
+        <li>أبعد المؤشر عن A: النسبة نحو 3.77، ثم مرّره فوق الزر فعليًا: نحو 5.48. نجاح hover لا يصلح الحالة العادية.</li>
+        <li>أبعد المؤشر ثم اضغط Tab حتى يصل التركيز إلى A أو B. راقب الحالة focus-visible وألوان النص والخلفية المقاسة، وافحص ظهور الإطار بعينك. وجود outline في CSS ليس دليلًا على عدم حجبه أو اجتياز معيار التركيز، ولا تغيّر حكم تباين النص بسببه.</li>
+        <li>قارن B في الحالات نفسها؛ الاقتراح يحقق حد النص في هذا المثال، لكنه يحتاج قرار اعتماد. إذا اجتمع hover مع focus-visible يسجل الاختبار الحالتين.</li>
+        <li>C خلفية متدرجة: هذا الفاحص محدود بألوان sRGB المعتمة المسطحة ويعيد UNKNOWN، لا صفرًا أو نجاحًا. يلزم فحص مواضع النص والخلفيات المتعددة بأداة مناسبة منفصلة.</li>
+      </ol>
+      <p class="mt-2 leading-7">جرّب استبدال لون B العادي بلون A أو إزالة outline في نسخة التدريب. قارن النتيجة المحسوبة ومؤشر التركيز؛ أعد النسخة الأصلية. المقارنة بالحد تتم قبل تقريب النسبة للعرض.</p>
+    </div>
+    <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/DESIGN_TOKENS.md</code></bdi> سجّل الشاشة والمكوّن ونسخة المرجع ومصدر التوكن والحالة وحجم النص والزوج الفعلي والنسبة والحكم والحدود. أي اقتراح لون يبقى غير معتمد حتى مراجعته. هذا مختبر تباين نص لعينات محددة، وليس فحصًا شاملًا لـWCAG أو اختبار مشروع الطالب الحقيقي أو إثباتًا لتشغيل Stitch.</p>
+    <!-- reader-example-return:design-contrast-local-lab -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="design-token-alias-proof">
+    <h4 id="design-token-alias-proof" class="text-lg font-black">مختبر: لون الزر مطابق، بس هل اتبع التوكن الصحيح؟</h4>
+    <p class="mt-2 leading-7">في وثيقة التصميم قد يرتبط لون المكوّن بتوكن دلالي بدل رقم HEX ثابت. اسم <bdi dir="ltr"><code>--button-bg</code></bdi> يمكن أن يشير إلى <bdi dir="ltr"><code>--brand</code></bdi>، بينما <bdi dir="ltr"><code>--danger</code></bdi> له وظيفة أخرى. لو اتفق اللونان مصادفة، فصورة الزر أو اللون المحسوب في لحظة واحدة لا تثبت أن الربط الدلالي صحيح. كذلك القيمة البديلة في <bdi dir="ltr"><code>var()</code></bdi> قد تخفي مرجعًا مفقودًا.</p>
+    <p class="mt-2 leading-7">انسخ الصفحة إلى <bdi dir="ltr"><code>token_alias_lab.html</code></bdi> وافتحها محليًا في متصفح حديث مع JavaScript. لا تحتاج خادمًا أو أي ملفات مشروع. اخترنا عمدًا قيمتين تدريبيتين متساويتين للعلامة والخطر؛ ليست ألوان هوية معتمدة. غيّر مرجع العلامة وحده إلى اللون الثاني بالزر وشاهد قيمة التوكن وخلفية كل عينة كما يحسبها المتصفح. مع تعطيل JavaScript تبقى العينات ظاهرة لكن القياس «لم يُقَس» والأزرار معطّلة.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">HTML · CSS custom properties · token_alias_lab.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر ربط توكن التصميم">نسخ الكود</button></div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="ar" dir="rtl"&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+&lt;title&gt;تتبّع توكن اللون&lt;/title&gt;
+&lt;style&gt;
+  * { box-sizing: border-box; }
+  :root { --brand: #047857; --danger: #047857; }
+  body { font: 16px/1.6 system-ui, sans-serif;
+    color: #172033; background: #fff; margin: 16px; }
+  main { max-width: 720px; margin: auto; }
+  .case { border: 1px solid #aab4c3; border-radius: 8px;
+    padding: 10px; margin-block: 8px; }
+  .swatch { min-height: 32px; border: 1px solid #172033;
+    background-color: var(--button-bg, #047857); }
+  #bound { --button-bg: var(--brand); }
+  #missing { --button-bg: var(--missing-token); }
+  #cycle { --button-bg: var(--cycle); --cycle: var(--button-bg); }
+  #wrong-role { --button-bg: var(--danger); }
+  #wrong-type { --button-bg: 12px; }
+  output { display: block; text-align: left; overflow-wrap: anywhere;
+    font: 14px/1.6 monospace; }
+  button { min-height: 44px; margin-block: 4px; font: inherit; }
+&lt;/style&gt;
+&lt;main&gt;
+  &lt;h1&gt;تتبّع توكن اللون&lt;/h1&gt;
+  &lt;p&gt;قيمة العلامة والخطر متساويتان أولًا. غيّر العلامة وحدها.&lt;/p&gt;
+  &lt;button id="change" type="button" disabled&gt;غيّر لون العلامة في التدريب&lt;/button&gt;
+  &lt;button id="reset" type="button" disabled&gt;أعد القيمة الأصلية&lt;/button&gt;
+  &lt;div class="case"&gt;
+    &lt;strong&gt;الربط المقصود&lt;/strong&gt;
+    &lt;div id="bound" class="swatch" aria-hidden="true"&gt;&lt;/div&gt;
+    &lt;output id="bound-result" dir="ltr"&gt;لم يُقَس&lt;/output&gt;
+  &lt;/div&gt;
+  &lt;div class="case"&gt;
+    &lt;strong&gt;مرجع غائب&lt;/strong&gt;
+    &lt;div id="missing" class="swatch" aria-hidden="true"&gt;&lt;/div&gt;
+    &lt;output id="missing-result" dir="ltr"&gt;لم يُقَس&lt;/output&gt;
+  &lt;/div&gt;
+  &lt;div class="case"&gt;
+    &lt;strong&gt;مراجع دائرية&lt;/strong&gt;
+    &lt;div id="cycle" class="swatch" aria-hidden="true"&gt;&lt;/div&gt;
+    &lt;output id="cycle-result" dir="ltr"&gt;لم يُقَس&lt;/output&gt;
+  &lt;/div&gt;
+  &lt;div class="case"&gt;
+    &lt;strong&gt;توكن دلالي مختلف&lt;/strong&gt;
+    &lt;div id="wrong-role" class="swatch" aria-hidden="true"&gt;&lt;/div&gt;
+    &lt;output id="wrong-role-result" dir="ltr"&gt;لم يُقَس&lt;/output&gt;
+  &lt;/div&gt;
+  &lt;div class="case"&gt;
+    &lt;strong&gt;قيمة ليست لونًا&lt;/strong&gt;
+    &lt;div id="wrong-type" class="swatch" aria-hidden="true"&gt;&lt;/div&gt;
+    &lt;output id="wrong-type-result" dir="ltr"&gt;لم يُقَس&lt;/output&gt;
+  &lt;/div&gt;
+&lt;/main&gt;
+&lt;script&gt;
+const samples = [...document.querySelectorAll(".swatch")];
+function measure() {
+  for (const sample of samples) {
+    const css = getComputedStyle(sample);
+    const token = css.getPropertyValue("--button-bg").trim();
+    document.getElementById(sample.id + "-result").textContent =
+      (token || "UNRESOLVED") + " | " + css.backgroundColor;
+  }
+}
+const root = document.documentElement;
+const change = document.getElementById("change");
+const reset = document.getElementById("reset");
+change.addEventListener("click", () =&gt; {
+  root.style.setProperty("--brand", "#065f46");
+  measure();
+});
+reset.addEventListener("click", () =&gt; {
+  root.style.removeProperty("--brand");
+  measure();
+});
+change.disabled = reset.disabled = false;
+measure();
+&lt;/script&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف النتيجة بعد تغيير مرجع العلامة فقط</summary>
+      <ul class="mt-3 grid gap-2 text-sm leading-7 sm:grid-cols-2">
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>الربط المقصود:</strong> أولًا <bdi dir="ltr">rgb(4, 120, 87)</bdi>، وبعد تغيير العلامة <bdi dir="ltr">rgb(6, 95, 70)</bdi>. التوكن يتبع مرجعه في الحالة المضبوطة.</li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>المرجع الغائب:</strong> التوكن غير محلول <bdi dir="ltr">UNRESOLVED</bdi>، لكن الخلفية تأخذ البديل الثابت. تبدو مطابقة أولًا وتظل على اللون القديم.</li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>المراجع الدائرية:</strong> دورة في العلاقات تجعل التوكن غير محلول، فيظهر نفس البديل الثابت. القراءة هنا لا تعرف سبب الغياب من اللون وحده؛ راجع تعريف العلاقة في المصدر.</li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>التوكن الدلالي المختلف:</strong> متساوٍ أولًا، وبعد تغيير العلامة يبقى <bdi dir="ltr">rgb(4, 120, 87)</bdi>. القيمة محلولة لكن الربط ليس المقصود.</li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>نوع غير صالح:</strong> قيمة التوكن <bdi dir="ltr">12px</bdi> موجودة؛ ليست لونًا. في هذه العينة تصبح خلفية العنصر شفافة، لا تأخذ البديل لمجرد أن القيمة لا تصلح للخاصية.</li>
+      </ul>
+      <p class="mt-3 leading-7">هذا تمرين CSS custom properties محلي؛ معنى UNRESOLVED هنا أن المتصفح لم يعط قيمة محسوبة لهذا التوكن، وليس تشخيصًا عامًا لكل أسباب تعذّر الحل. وجود قيمة صحيحة لا يثبت اختيار اسم التوكن أو مصدره. التغيير المضبوط لا يعتمد ألوانًا جديدة ولا يثبت تباين النص أو كل الحالات المرئية.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/DESIGN_TOKENS.md</code></bdi> دوّن اسم التوكن الدلالي ومرجعه والقيمة المحسوبة ووجود fallback من المصدر، ثم نتيجة اختبار تغيير مرجع واحد في نسخة تدريبية. راجع المجهول أو التعارض قبل التنفيذ؛ لا تفرض اللون البديل كقرار معتمد. لا تستخدم هذا المثال كدليل على اتصال Stitch أو سلوك واجهة مشروعك. <a href="#design-contrast-local-lab" class="inline-flex min-h-[44px] items-center font-bold underline">ارجع لمختبر قياس التباين في الحالات الفعلية</a>.</p>
+    <!-- reader-example-return:design-token-alias-proof -->
+  </section>
+
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="design-box-model-proof">
+    <h4 id="design-box-model-proof" class="text-lg font-black">مختبر مواصفات المكوّن: 240px للداخل ولا للخارج؟</h4>
+    <p class="mt-2 leading-7">في عينة تصميم مستقلة، حدّد صاحب القرار المقاس الخارجي للمكوّن بـ 240 × 48 CSS px، مع padding أفقي 16px لكل طرف، ورأسي 8px لكل طرف، وحدّ 2px لكل طرف. لما نكتب <bdi dir="ltr"><code>width: 240px</code></bdi> أو <bdi dir="ltr"><code>inline-size: 240px</code></bdi> لازم نعرف الـ box model قبل ما نحكم أنه طابق المرجع. الأبعاد هنا قيم تدريبية ثابتة، مش مواصفات BorrowHub ولا ارتفاعًا إلزاميًا لكل نص.</p>
+    <div class="my-3 grid gap-2 sm:grid-cols-2">
+      <div class="rounded-xl border border-[var(--border-color)] p-3"><strong><bdi dir="ltr">content-box</bdi></strong><p class="mt-1 text-sm leading-7">المقاس المكتوب للمحتوى. العرض الخارجي = 240 + 2×16 + 2×2 = 276px. الارتفاع = 48 + 2×8 + 2×2 = 68px.</p></div>
+      <div class="rounded-xl border border-[var(--border-color)] p-3"><strong><bdi dir="ltr">border-box</bdi></strong><p class="mt-1 text-sm leading-7">المقاس المكتوب يشمل المحتوى والحشو والحد. الخارجي 240×48، والمتاح للمحتوى 204×28. الـ margin مش جزءًا من أي واحد منهما.</p></div>
+    </div>
+    <p class="leading-7">انسخ إلى <bdi dir="ltr"><code>design_box_model_lab.html</code></bdi> وافتحه دون JavaScript. الخط المتقطع يرسم إطارًا تدريبيًا عرضه 240px؛ ليس حدًا إضافيًا داخل المعادلة. اللون الأبيض يمثل منطقة المحتوى. قارن A وB وC على عرض 320px ثم 1280px، وافحص المستطيل الخارجي و<code dir="ltr">padding</code> و<code dir="ltr">border</code> من القيم المحسوبة. توقّع لماذا <bdi dir="ltr"><code>inline-size: 100%</code></bdi> في C قد يبقى أكبر من الإطار.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">HTML + CSS · design_box_model_lab.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر مقاس صندوق التصميم">نسخ الكود</button></div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="ar" dir="rtl"&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+&lt;title&gt;مقاس المكوّن الخارجي والمحتوى&lt;/title&gt;
+&lt;style&gt;
+  :root { --outer-width: 240px; --outer-height: 48px;
+    --pad-inline: 16px; --pad-block: 8px; --edge: 2px; }
+  body { margin: 0; background: #f8fafc; color: #172033;
+    font: 16px/1.25 system-ui, sans-serif; }
+  .frame { inline-size: var(--outer-width); margin: 16px auto;
+    outline: 1px dashed #475569; }
+  .sample {
+    inline-size: var(--outer-width);
+    block-size: var(--outer-height);
+    padding-inline: var(--pad-inline);
+    padding-block: var(--pad-block);
+    border: var(--edge) solid #1e40af;
+    background: #dbeafe;
+  }
+  #content { box-sizing: content-box; }
+  #border { box-sizing: border-box; }
+  #percent { box-sizing: content-box; inline-size: 100%; }
+  .inner { inline-size: 100%; block-size: 100%; background: #ffffff; }
+  h2 { font-size: 16px; text-align: center; margin: 12px 4px 0; }
+&lt;/style&gt;
+&lt;main&gt;
+  &lt;h2&gt;A: المقاس الداخلي&lt;/h2&gt;
+  &lt;div class="frame"&gt;&lt;div class="sample" id="content"&gt;&lt;div class="inner"&gt;محتوى تدريبي&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+  &lt;h2&gt;B: المقاس الخارجي&lt;/h2&gt;
+  &lt;div class="frame"&gt;&lt;div class="sample" id="border"&gt;&lt;div class="inner"&gt;محتوى تدريبي&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+  &lt;h2&gt;C: العرض النسبي&lt;/h2&gt;
+  &lt;div class="frame"&gt;&lt;div class="sample" id="percent"&gt;&lt;div class="inner"&gt;محتوى تدريبي&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;/main&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">قارن المقاس الخارجي والمحتوى</summary>
+      <ul class="space-y-2 text-sm leading-7">
+        <li>A: عرض خارجي 276 وارتفاع 68، مقابل محتوى 240×48؛ يتجاوز إطار العرض 36px.</li>
+        <li>B: عرض خارجي 240 وارتفاع 48، مقابل محتوى 204×28. يطابق المقاس الخارجي المحدد في العينة.</li>
+        <li>C: 100% من عرض الإطار تعني 240 للمحتوى في <bdi dir="ltr">content-box</bdi>، ثم تُضاف الحواف والحشو؛ لذلك يتجاوز الإطار مثل A.</li>
+      </ul>
+      <p class="mt-2 leading-7">غيّر الحشو الأفقي إلى 24px، أو الحد إلى صفر، أو بدّل B إلى content-box. قِس من جديد: مع border-box المقاس الخارجي ثابت في هذه العينة لكن مساحة المحتوى تتغير. لا تجعل المحتوى ينقص بصمت إذا كانت متطلبات الخط والتكبير تحتاج مساحة أكبر. أعد القيم الأصلية.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>DESIGN.md</code></bdi> حدد هل قيمة العرض والارتفاع تصف الصندوق الخارجي أم المحتوى، ومصدر قيم الحشو والحد، وكيف يتغير المكوّن عند نص أطول أو شاشة أضيق. قارن القيم المحسوبة بمرجعك الفعلي ولا تعتمد أرقام العينة. هذا قياس هندسة CSS محلي، وليس اختبار كل المحتويات أو تكبير النص أو اعتماد المكوّن الفعلي.</p>
+    <p class="mt-2"><a href="/learn/stitch-mcp-integration#stitch-capture-record-template" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع سجل قياس مرجع التصميم</a></p>
+    <!-- reader-example-return:design-box-model-proof -->
+  </section>
+
   <!-- 6. Educational Verification Review -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">6. مراجعة المطابقة البصرية وتوثيق الجودة قبل بدء الكود</h3>
@@ -740,7 +1195,7 @@ export const t10Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 1,
     promptCount: 1,
-    codeSnippetCount: 3,
+    codeSnippetCount: 4,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic28StitchMcpHtml),
     htmlContent: topic28StitchMcpHtml,
@@ -793,7 +1248,7 @@ export const t10Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 1,
     promptCount: 1,
-    codeSnippetCount: 3,
+    codeSnippetCount: 5,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic29DesignMdHtml),
     htmlContent: topic29DesignMdHtml,

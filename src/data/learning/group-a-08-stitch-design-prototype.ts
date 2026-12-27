@@ -11,7 +11,7 @@ export const TOPIC_DRAFTS_GROUP_A_08: TopicDraft[] = [
     sections: [
         { heading: 'المدخل: شاشة ممثلة لا كل التطبيق', body: 'اختر شاشة أساسية وأرفق دورها وبياناتها وحالاتها من المتطلبات. الشاشة المرجعية تدعم اقتراح لغة بصرية أولية؛ لا تصبح قراراً معتمداً قبل مراجعته.' },
         { heading: 'برومبت يحافظ على الدليل', body: 'اذكر المهمة والمستخدم والاتجاه RTL والمعلومات والمكونات والنبرة. لا تطلب من الأداة اختراع حقيقة عن منتج أو لون من مرجع لم تقدمه.' },
-        { heading: 'توثيق الحالة', body: 'احفظ البرومبت ورابط/معرف الشاشة إذا أنشئت، وصنّفها مقترحاً أو معتمدة بعد قرار حقيقي. لا تستبدل نموذج الواجهة بمصدر المتطلبات.' },
+        { heading: 'توثيق الحالة', body: 'احفظ البرومبت ورابط/معرف الشاشة إذا أنشئت، وصنّفها مقترحاً أو معتمدة بعد قرار حقيقي. لا تستبدل نموذج الواجهة بمصدر المتطلبات. مختبر عرض المرجع يقارن contain وcover وfill في إطار ثابت ومصدر اصطناعي واحد؛ افحص القص ونسبة الأبعاد والجزء الظاهر، ولا تعتبر مقاس العنصر دليل مطابقة الواجهة.' },
     ],
     practicalSteps: [
         { instruction: 'اختر شاشة من Screen Inventory واكتب برومبتاً لأداة تصميم متاحة يصف مهمة المستخدم والأدوار والمحتوى والاتجاه.', expectedOutput: '`docs/STITCH_MASTER_PROMPT.md` يضم البرومبت ومصدر مواصفاته حتى إن لم يُشغّل؛ سجّل التوليد Not Run عند تعذر الأداة.' },
@@ -39,7 +39,7 @@ export const TOPIC_DRAFTS_GROUP_A_08: TopicDraft[] = [
     ],
     sections: [
         { heading: 'المدخل: دليل شاشة قابل للفحص', body: 'استخدم الشاشة المرجعية المتاحة وحالة مراجعتها وملاحظات فحصها. إن لم تتوفر قيمة فعلية فلا تستنتج لوناً أو مسافة من الذاكرة، واترك قرار الاعتماد مفتوحاً.' },
-        { heading: 'نظام تصميم مصدره واضح', body: 'سجل اللون أو الخط أو المقياس ومصدره وشاشة ظهوره وحالة الثقة. افصل توكن معتمد عن مقترح يحتاج قراراً.' },
+        { heading: 'نظام تصميم مصدره واضح', body: 'سجل اللون أو الخط أو المقياس ومصدره وشاشة ظهوره وحالة الثقة. افصل توكن معتمد عن مقترح يحتاج قراراً. افحص تمدد الحاوية عند مضاعفة حجم النص؛ وجود النص في HTML لا يثبت أن الرسالة ظاهرة كاملة.' },
         { heading: 'برومبتات الشاشات', body: 'اكتب برومبتاً لكل شاشة من الرحلة، واطلب إعادة استخدام التوكنز المعتمدة. لا تكتب كوداً في مرحلة التصميم ولا تجعل البرومبت يضيف شاشة أو ميزة.' },
     ],
     practicalSteps: [
@@ -68,7 +68,7 @@ export const TOPIC_DRAFTS_GROUP_A_08: TopicDraft[] = [
     ],
     sections: [
         { heading: 'المدخل: شاشات وقرار تفاعل', body: 'ابدأ من مراجع الشاشات وحالتها ورحلات المنتج. النموذج إن توفر يحاكي مساراً ولا ينفذ backend؛ ويمكن التخطيط في جدول دون أداة.' },
-        { heading: 'الروابط والأزرار', body: 'حدد الوجهة أو الحالة المتوقعة لكل فعل. افحص التفاعل في نموذج متاح؛ إذا لم يتوفر، اكتب الحالة المطلوبة وسجل الفحص Not Run.' },
+        { heading: 'الروابط والأزرار', body: 'حدد الوجهة أو الحالة المتوقعة لكل فعل. افحص التفاعل في نموذج متاح؛ إذا لم يتوفر، اكتب الحالة المطلوبة وسجل الفحص Not Run. مختبر الزر غير المتاح يميز وصف aria-disabled ومنع المؤشر من حارس التنفيذ، ويقارن الأثر الفعلي بالنقر وEnter وSpace؛ لا يثبت صلاحية الخادم أو قارئ الشاشة.' },
         { heading: 'تدقيق يحدد حدوده', body: 'وثق ما جربته وما بقي Not Run في `docs/PROTOTYPE_JOURNEYS_AUDIT.md`. نجاح التفاعل النموذجي لا يثبت أن النظام البرمجي جاهز أو أن صلاحياته منفذة.' },
     ],
     practicalSteps: [
@@ -95,7 +95,7 @@ const groupA08Content = buildReviewedGroup(TOPIC_DRAFTS_GROUP_A_08);
 
 export const LEARNING_CONTENT_GROUP_A_08: Record<string, TopicLearningContent> = {
   ...groupA08Content,
-  'stitch-reference-screen': { ...groupA08Content['stitch-reference-screen'], contentVersion: 2 },
-  'design-system-rules': { ...groupA08Content['design-system-rules'], contentVersion: 2 },
-  'interactive-prototype': { ...groupA08Content['interactive-prototype'], contentVersion: 3 },
+  'stitch-reference-screen': { ...groupA08Content['stitch-reference-screen'], contentVersion: 4 },
+  'design-system-rules': { ...groupA08Content['design-system-rules'], contentVersion: 4 },
+  'interactive-prototype': { ...groupA08Content['interactive-prototype'], contentVersion: 7 },
 };

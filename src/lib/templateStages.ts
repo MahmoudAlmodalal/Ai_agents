@@ -1,5 +1,7 @@
 import { REFERENCE_TEMPLATES } from '@/src/data/reference-templates';
-import { normalizeTechnicalSearch, normalizeTopicNumber } from '@/src/utils/searchUtils';
+import { normalizePastedFilename as normalizePastedTemplateFilename, normalizeTechnicalSearch, normalizeTopicNumber } from '@/src/utils/searchUtils';
+
+export { normalizePastedFilename as normalizePastedTemplateFilename } from '@/src/utils/searchUtils';
 
 type ReferenceTemplate = typeof REFERENCE_TEMPLATES[number];
 

@@ -9,10 +9,17 @@ interface FilterToolbarProps {
   selectedContentType: ContentType;
   onSelectContentType: (contentType: ContentType) => void;
   totalTopicsCount: number;
-  filteredCount: number;
+  filteredCount: number | null;
+  fullSearchPending?: 'loading' | 'error';
+  productionOutsideFavorites?: boolean;
+  hasSharedResource?: boolean;
+  hasRubricWorksheet?: boolean;
+  hasRubricPrint?: boolean;
+  hasProductionLecture: boolean;
+  hasProductionSupplement: boolean;
   searchQuery: string;
   onResetFilters: () => void;
-  bookmarksCount: number;
+  bookmarksCount: number | null;
   showFavoritesOnly: boolean;
   onToggleFavoritesOnly: () => void;
   categoryCounts?: Record<TopicCategory, number>;
@@ -43,6 +50,13 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
   onSelectContentType,
   totalTopicsCount,
   filteredCount,
+  fullSearchPending,
+  productionOutsideFavorites = false,
+  hasSharedResource = false,
+  hasRubricWorksheet = false,
+  hasRubricPrint = false,
+  hasProductionLecture,
+  hasProductionSupplement,
   searchQuery,
   onResetFilters,
   bookmarksCount,
@@ -51,6 +65,34 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
   categoryCounts,
 }) => {
   const [showAllOptions, setShowAllOptions] = React.useState(false);
+  const toggleOptions = React.useRef<HTMLButtonElement>(null);
+  const firstCategory = React.useRef<HTMLButtonElement>(null);
+  const moveFocusOnExpand = React.useRef(false);
+
+  React.useEffect(() => {
+    if (!showAllOptions || !moveFocusOnExpand.current) return;
+    moveFocusOnExpand.current = false;
+    if (document.activeElement !== toggleOptions.current || !toggleOptions.current?.getClientRects().length) return;
+    firstCategory.current?.focus({ preventScroll: true });
+    firstCategory.current?.scrollIntoView({ block: 'center', behavior: 'instant' });
+  }, [showAllOptions]);
+
+  function handleFilterKey(event: React.KeyboardEvent) {
+    if (event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+        !(event.target instanceof Element)) return;
+    if (!event.target.closest('#topic-category-options button, #topic-content-type-options button') &&
+        event.target !== toggleOptions.current) return;
+    if (event.key === 'Enter' && event.repeat) {
+      // Do not select a filter with the key that moved focus into the options.
+      event.preventDefault();
+    }
+    if (event.key === 'Escape' && showAllOptions && toggleOptions.current?.getClientRects().length) {
+      event.preventDefault();
+      event.stopPropagation();
+      toggleOptions.current.focus();
+      setShowAllOptions(false);
+    }
+  }
   const isFiltered =
     selectedCategory !== 'all' ||
     selectedContentType !== 'all' ||
@@ -58,7 +100,7 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
     showFavoritesOnly;
 
   return (
-    <div data-options-expanded={showAllOptions} className="filter-toolbar bg-[var(--bg-surface)] border-b border-[var(--border-color)] py-2.5 px-3 sm:px-6 lg:px-8 transition-colors no-print">
+    <div data-options-expanded={showAllOptions} onKeyDown={handleFilterKey} className="filter-toolbar bg-[var(--bg-surface)] border-b border-[var(--border-color)] py-2.5 px-3 sm:px-6 lg:px-8 transition-colors no-print">
       <div className="max-w-7xl mx-auto space-y-2">
         {/* Row 1: Categories & Favorites Swipeable Chips */}
         <div id="topic-category-options" role="group" aria-label="تصفية حسب قسم الموضوع" className="category-row flex items-center gap-1.5 overflow-x-auto scrollbar-none py-0.5 -mx-1 px-1">
@@ -66,21 +108,27 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
           <button
             type="button"
             aria-pressed={showFavoritesOnly}
+            aria-label="المفضلة"
+            ref={firstCategory}
+            aria-describedby="catalog-filter-bookmarks-count"
             onClick={onToggleFavoritesOnly}
             className={`min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)] px-3 text-xs font-bold rounded-xl transition-all cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
               showFavoritesOnly
-                ? 'bg-rose-500 text-white shadow-2xs'
+                ? 'bg-rose-700 text-white shadow-2xs'
                 : 'bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-900/50 hover:bg-rose-100 dark:hover:bg-rose-900/40'
             }`}
           >
             <Heart className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
             <span>المفضلة</span>
-            <span
+            <span aria-hidden="true"
               className={`text-[10px] px-1 rounded-md font-mono ${
-                showFavoritesOnly ? 'bg-white/20 text-white' : 'bg-rose-200/50 dark:bg-rose-900/60 text-rose-800 dark:text-rose-300'
+                showFavoritesOnly ? 'bg-black/15 text-white' : 'bg-rose-200/50 dark:bg-rose-900/60 text-rose-800 dark:text-rose-300'
               }`}
             >
-              {bookmarksCount}
+              {bookmarksCount ?? '؟'}
+            </span>
+            <span id="catalog-filter-bookmarks-count" className="sr-only">
+              {bookmarksCount === null ? 'عدد المفضلة غير مؤكّد' : `عدد المفضلة: ${bookmarksCount}`}
             </span>
           </button>
 
@@ -88,7 +136,7 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
 
           {CATEGORY_METADATA.map((cat) => {
             const active = selectedCategory === cat.id;
-            const count = categoryCounts?.[cat.id] ?? 0;
+            const count = categoryCounts?.[cat.id] ?? (filteredCount === null || (showFavoritesOnly && bookmarksCount === null) ? '؟' : 0);
             return (
               <button
                 key={cat.id}
@@ -107,7 +155,7 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
                 <span>{cat.label}</span>
                 <span
                   className={`text-[10px] px-1 rounded-md font-mono ${
-                    active ? 'bg-white/20 text-white' : 'text-[var(--text-faint)]'
+                    active ? 'bg-black/15 text-white' : 'text-[var(--text-faint)]'
                   }`}
                 >
                   {count}
@@ -142,21 +190,36 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
           </div>
 
           {/* Results Badge */}
-          <div className="flex items-center gap-1.5 shrink-0 text-[11px] text-[var(--text-muted)] font-medium">
-            <span aria-hidden="true">
-              {showFavoritesOnly ? (
-                <span className="text-rose-600 dark:text-rose-400 font-bold">المفضلة: </span>
-              ) : null}
-              <strong className="text-[var(--text-main)] font-mono">{filteredCount}</strong>/{totalTopicsCount}
-            </span>
-            <span className="sr-only" aria-live="polite" aria-atomic="true">
-              {showFavoritesOnly ? `المفضلة: ${filteredCount} من ${totalTopicsCount} موضوعًا` : `نتائج التصفية: ${filteredCount} من ${totalTopicsCount} موضوعًا`}
+          <div className="catalog-filter-status flex items-center gap-1.5 shrink-0 text-[11px] text-[var(--text-muted)] font-medium">
+            {hasRubricPrint ? <span aria-hidden="true" className="whitespace-nowrap font-bold text-[var(--text-main)]">نسخة طباعة</span> : hasRubricWorksheet ? <span aria-hidden="true" className="whitespace-nowrap font-bold text-[var(--text-main)]">ورقة تقييم</span> : hasSharedResource ? <span aria-hidden="true" className="whitespace-nowrap font-bold text-[var(--text-main)]">قالب عام</span> : hasProductionSupplement ? <span aria-hidden="true" className="whitespace-nowrap font-bold text-[var(--text-main)]">مختبر إضافي</span> : hasProductionLecture ? (
+              <span aria-hidden="true" className="whitespace-nowrap font-bold text-[var(--text-main)]">محاضرة واحدة</span>
+            ) : (
+              <span aria-hidden="true">
+                {showFavoritesOnly ? (
+                  <span className="text-rose-600 dark:text-rose-400 font-bold">المفضلة: </span>
+                ) : null}
+                {filteredCount === null || (showFavoritesOnly && bookmarksCount === null) ? '؟' : <>
+                  <strong className="text-[var(--text-main)] font-mono">{filteredCount}</strong>/{totalTopicsCount}
+                </>}
+              </span>
+            )}
+            <span id="catalog-result-status" className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+              {hasRubricPrint ? 'نتيجة البحث: نسخة HTML فارغة للطباعة' : hasRubricWorksheet ? 'نتيجة البحث: ورقة دليل تقييم ذاتي فارغة' : hasSharedResource ? 'نتيجة البحث: قالب تدريب عام فارغ' : hasProductionSupplement ? `نتيجة البحث: مختبر إضافي واحد من مسار الإنتاج${productionOutsideFavorites ? ' خارج عرض المفضلة' : ''}` : hasProductionLecture ? `نتيجة البحث: محاضرة واحدة من مسار الإنتاج${productionOutsideFavorites ? ' خارج عرض المفضلة' : ''}`
+                : fullSearchPending === 'error' ? 'تعذّر تحميل البحث الكامل؛ عدد النتائج غير مؤكّد'
+                : fullSearchPending === 'loading' ? 'جارٍ تجهيز البحث الكامل؛ عدد النتائج غير مؤكّد'
+                : filteredCount === null ? 'عدد نتائج البحث غير مؤكّد'
+                : showFavoritesOnly ? bookmarksCount === null ? 'عدد نتائج المفضلة غير مؤكّد' : `المفضلة: ${filteredCount} من ${totalTopicsCount} موضوعًا`
+                : `نتائج التصفية: ${filteredCount} من ${totalTopicsCount} موضوعًا`}
             </span>
             <button
               type="button"
               aria-expanded={showAllOptions}
               aria-controls="topic-category-options topic-content-type-options"
-              onClick={() => setShowAllOptions(value => !value)}
+              ref={toggleOptions}
+              onClick={event => {
+                moveFocusOnExpand.current = !showAllOptions && event.detail === 0;
+                setShowAllOptions(value => !value);
+              }}
               className="min-h-11 shrink-0 rounded-lg border border-[var(--border-color)] px-2 text-xs font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)] sm:hidden"
             >
               {showAllOptions ? 'طي الفلاتر' : 'إظهار كل الفلاتر'}
@@ -164,11 +227,11 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
             {isFiltered && (
               <button
                 type="button"
-                aria-label="مسح فلاتر المواضيع"
+                aria-label={searchQuery.trim() ? "مسح بحث المواضيع والفلاتر" : "مسح فلاتر المواضيع"}
                 onClick={onResetFilters}
                 className="min-h-[44px] rounded px-1 text-red-600 dark:text-red-400 font-bold hover:underline cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)]"
               >
-                مسح
+                {searchQuery.trim() ? 'مسح البحث والفلاتر' : 'مسح'}
               </button>
             )}
           </div>

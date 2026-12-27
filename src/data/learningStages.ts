@@ -106,7 +106,7 @@ export const LEARNING_STAGES: LearningStage[] = [
       'بناء الخادم وعقود API في Python (Django / FastAPI) وربط الواجهة بالخادم.'
     ],
     deliverables: [
-      'docs/DESIGN.md (نظام ومواصفات التصميم)',
+      'DESIGN.md (نظام ومواصفات التصميم)',
       'docs/SCREEN_INVENTORY.md (جرد الشاشات)',
       'كود الواجهة التفاعلية Next.js والخادم الخلفي'
     ],

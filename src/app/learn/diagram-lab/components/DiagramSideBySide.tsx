@@ -1,21 +1,34 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef } from 'react';
 import Link from 'next/link';
+import { diagramSourceExtensions } from './diagramSourceExtensions';
 import {
   DiagramLabItem,
-  resolveDiagramTopicLink,
+  type DiagramTopicLinks,
+  STATE_ERD_GUIDE_PATH,
+  ACTIVITY_SEQUENCE_GUIDE_PATH,
+  DOMAIN_CLASS_GUIDE_PATH,
+  USERFLOW_SEQUENCE_GUIDE_PATH,
+  type LinkedDiagramComparison,
 } from '@/src/data/diagram-lab.ts';
 import {
   HelpCircle,
   Target,
   ExternalLink,
   BookOpen,
+  ArrowLeftRight,
   Sparkles,
 } from 'lucide-react';
 
+export type DiagramComparisonSelection = { first: string; second: string };
+
 interface DiagramSideBySideProps {
   items: DiagramLabItem[];
+  topicLinks: DiagramTopicLinks;
+  initialPreset?: LinkedDiagramComparison;
+  selection: DiagramComparisonSelection | null;
+  onSelect: (selection: DiagramComparisonSelection) => void;
 }
 
 interface PresetComparison {
@@ -33,7 +46,14 @@ const PRESET_COMPARISONS: PresetComparison[] = [
     diagramAId: 'user-flow',
     diagramBId: 'sequence',
     keyTakeaway:
-      'User Flow يركز على رحلة المستخدم البشرية وقراراته البديلة قبل الواجهات؛ بينما Sequence Diagram يركز على التبادل التقني الزمني للرسائل بين الخدمات والـ API ومخزن البيانات.',
+      'User Flow يبيّن شو يشوف المستخدم وشو يقدر يعمل وهو مستنّي تأكيد الحفظ. Sequence يبيّن ترتيب الرسائل ومين أرسلها ومين ردّ. ظهور صف مؤقّت قبل الردّ ما بيثبت إن الطلب انحفظ.',
+  },
+  {
+    id: 'activity-vs-sequence',
+    title: 'Activity مقابل Sequence',
+    diagramAId: 'activity',
+    diagramBId: 'sequence',
+    keyTakeaway: 'Activity يشرح شرط القرار والمسارات الناتجة. Sequence يشرح ترتيب الرسائل ومن يرسلها ولمن. في مثال طلب الاستعارة، حدد أولًا إذا بدك توضح مسار البيانات الناقصة أو تتابع الطلب والرد بين الواجهة والخدمة.',
   },
   {
     id: 'sequence-vs-state',
@@ -49,6 +69,20 @@ const PRESET_COMPARISONS: PresetComparison[] = [
     diagramBId: 'erd',
     keyTakeaway:
       'Domain Model مفاهيمي خالص بمصطلحات الأعمال دون حقول أجنبية أو أنواع بيانات؛ بينما ERD تصميم تقني لجداول قواعد البيانات يحدد PK و FK والتطبيع 3NF وسلامة المراجع.',
+  },
+  {
+    id: 'state-vs-erd',
+    title: 'State مقابل ERD',
+    diagramAId: 'state',
+    diagramBId: 'erd',
+    keyTakeaway: 'في طلب الاستعارة، State يبيّن الحدث اللي يغيّر حالة الطلب. ERD يبيّن وين ينحفظ الطلب وكيف يرتبط بصاحبه. وجود حقل حالة ما بيثبت حفظ تاريخ الانتقالات.',
+  },
+  {
+    id: 'domain-vs-class',
+    title: 'Domain Model مقابل Class',
+    diagramAId: 'domain-model',
+    diagramBId: 'class',
+    keyTakeaway: 'في طلب الاستعارة، نموذج المجال يوضّح معنى الطالب والمعدّة والطلب وعلاقتهم. مخطط الكلاسات يوضّح مين بالكود مسؤول عن فحص توفّر المعدّة. تحويل كل مفهوم إلى كلاس مستقل مش شرط.',
   },
   {
     id: 'erd-vs-class',
@@ -68,23 +102,49 @@ const PRESET_COMPARISONS: PresetComparison[] = [
   },
 ];
 
-export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items }) => {
-  const [diagramAId, setDiagramAId] = useState<string>('user-flow');
-  const [diagramBId, setDiagramBId] = useState<string>('sequence');
+const resultJumpClass = 'inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
+const resultTitleClass = 'scroll-mt-32 rounded-md text-xl font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
+
+function focusComparisonPart(target: HTMLElement | null) {
+  target?.focus({ preventScroll: true });
+  target?.scrollIntoView({ block: 'center', behavior: 'instant' });
+}
+
+function ComparisonSourceDownload({ item, position }: { item: DiagramLabItem; position: 'الأول' | 'الثاني' }) {
+  const filename = `${item.id}.${diagramSourceExtensions[item.family]}`;
+  return <a href={`data:text/plain;charset=utf-8,${encodeURIComponent(item.sourceCode)}`} download={filename}
+    className={`${resultJumpClass} max-w-full flex-wrap gap-x-1`}
+    aria-label={`تنزيل مصدر المخطط ${position}: ${item.name}`}>
+    نزّل المصدر المعروض <bdi dir="ltr" className="[overflow-wrap:anywhere]">{filename}</bdi>
+  </a>;
+}
+
+export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items, topicLinks, initialPreset, selection, onSelect }) => {
+  const firstSelector = useRef<HTMLSelectElement>(null);
+  const secondSelector = useRef<HTMLSelectElement>(null);
+  const firstResult = useRef<HTMLHeadingElement>(null);
+  const secondResult = useRef<HTMLHeadingElement>(null);
+  const initial = PRESET_COMPARISONS.find(preset => preset.id === initialPreset);
+  const diagramAId = selection?.first ?? initial?.diagramAId ?? 'user-flow';
+  const diagramBId = selection?.second ?? initial?.diagramBId ?? 'sequence';
 
   const diagramA = items.find((i) => i.id === diagramAId) || items[0];
   const diagramB = items.find((i) => i.id === diagramBId) || items[4];
 
-  const topicA = resolveDiagramTopicLink(diagramA);
-  const topicB = resolveDiagramTopicLink(diagramB);
+  const topicA = topicLinks[diagramA.id];
+  const topicB = topicLinks[diagramB.id];
   const activePreset = PRESET_COMPARISONS.find(preset =>
-    diagramAId === preset.diagramAId && diagramBId === preset.diagramBId);
-
+    (diagramAId === preset.diagramAId && diagramBId === preset.diagramBId) ||
+    (diagramAId === preset.diagramBId && diagramBId === preset.diagramAId));
 
   const applyPreset = (preset: PresetComparison) => {
-    setDiagramAId(preset.diagramAId);
-    setDiagramBId(preset.diagramBId);
+    if (activePreset?.id === preset.id) return;
+    onSelect({ first: preset.diagramAId, second: preset.diagramBId });
   };
+
+  function swapDiagrams() {
+    onSelect({ first: diagramBId, second: diagramAId });
+  }
 
   return (
     <div className="space-y-6" dir="rtl">
@@ -97,7 +157,7 @@ export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items }) =
           </h3>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
           {PRESET_COMPARISONS.map((preset) => {
             const isActive = activePreset?.id === preset.id;
             return (
@@ -106,7 +166,7 @@ export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items }) =
                 type="button"
                 aria-pressed={isActive}
                 onClick={() => applyPreset(preset)}
-                className={`min-h-11 p-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] rounded-2xl text-right transition-all border cursor-pointer ${
+                className={`min-h-[44px] p-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] rounded-2xl text-right transition-all border cursor-pointer ${
                   isActive
                     ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)]/10 text-[var(--brand-primary)] font-black shadow-2xs'
                     : 'border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-[var(--text-muted)] hover:text-[var(--text-main)] hover:border-[var(--brand-primary)]/40 font-medium'
@@ -122,6 +182,26 @@ export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items }) =
             ? 'أنت تقارن المخطط نفسه. اختَر مخططًا ثانيًا مختلفًا لتشوف الفرق.'
             : 'هذه مقارنة من اختيارك. ابدأ بالسؤال الذي يجيب عنه كل مخطط، ثم قارن ما يظهر في أحدهما ولا يظهر في الثاني.')}
         </p>
+        {diagramA.id === diagramB.id && <button type="button" className={resultJumpClass}
+          aria-controls="select-diagram-b" onClick={() => focusComparisonPart(secondSelector.current)}>
+          انتقل لاختيار مخطط ثانٍ مختلف
+        </button>}
+        {activePreset?.id === 'state-vs-erd' && <a href={STATE_ERD_GUIDE_PATH}
+          className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+          افتح تمرين طلب الاستعارة في دليل المخططات
+        </a>}
+        {activePreset?.id === 'activity-vs-sequence' && <a href={ACTIVITY_SEQUENCE_GUIDE_PATH}
+          className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+          افتح تمرين تفرّع المسارات في دليل المخططات
+        </a>}
+        {activePreset?.id === 'userflow-vs-sequence' && <a href={USERFLOW_SEQUENCE_GUIDE_PATH}
+          className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+          افتح تمرين الصف قبل تأكيد الحفظ
+        </a>}
+        {activePreset?.id === 'domain-vs-class' && <a href={DOMAIN_CLASS_GUIDE_PATH}
+          className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+          افتح تمرين الفرق بين مفاهيم المجال ومسؤوليات الكود
+        </a>}
       </div>
 
       {/* Selectors Bar */}
@@ -136,9 +216,10 @@ export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items }) =
           </label>
           <select
             id="select-diagram-a"
+            ref={firstSelector}
             value={diagramAId}
-            onChange={(e) => setDiagramAId(e.target.value)}
-            className="min-h-11 w-full p-2.5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-xs font-bold text-[var(--text-main)] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]"
+            onChange={event => onSelect({ first: event.currentTarget.value, second: diagramBId })}
+            className="min-h-[44px] w-full p-2.5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-xs font-bold text-[var(--text-main)] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]"
           >
             {items.map((item) => (
               <option key={item.id} value={item.id}>
@@ -158,9 +239,10 @@ export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items }) =
           </label>
           <select
             id="select-diagram-b"
+            ref={secondSelector}
             value={diagramBId}
-            onChange={(e) => setDiagramBId(e.target.value)}
-            className="min-h-11 w-full p-2.5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-xs font-bold text-[var(--text-main)] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]"
+            onChange={event => onSelect({ first: diagramAId, second: event.currentTarget.value })}
+            className="min-h-[44px] w-full p-2.5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-xs font-bold text-[var(--text-main)] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]"
           >
             {items.map((item) => (
               <option key={item.id} value={item.id}>
@@ -170,6 +252,30 @@ export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items }) =
           </select>
         </div>
       </div>
+
+      <button type="button" onClick={swapDiagrams} disabled={diagramAId === diagramBId}
+        onKeyDown={event => {
+          if (event.key === 'Enter' && event.repeat && !event.nativeEvent.isComposing) event.preventDefault();
+        }}
+        className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-sm font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-60">
+        <ArrowLeftRight className="h-4 w-4" aria-hidden="true" /> بدّل ترتيب المخططين
+      </button>
+
+      <p role="status" aria-label="ترتيب المخططين الحالي" className="flex flex-wrap gap-x-4 gap-y-1 text-xs leading-6 text-[var(--text-muted)]">
+        <span>الأول: <bdi dir="ltr">{diagramA.name}</bdi></span>
+        <span>الثاني: <bdi dir="ltr">{diagramB.name}</bdi></span>
+      </p>
+
+      <div role="group" aria-label="انتقل لنتائج المقارنة" className="flex flex-wrap gap-2">
+        <button type="button" className={resultJumpClass} aria-describedby="diagram-comparison-result-first"
+          onClick={() => focusComparisonPart(firstResult.current)}>اقرأ نتيجة المخطط الأول</button>
+        <button type="button" className={resultJumpClass} aria-describedby="diagram-comparison-result-second"
+          onClick={() => focusComparisonPart(secondResult.current)}>اقرأ نتيجة المخطط الثاني</button>
+      </div>
+
+      <p id="diagram-comparison-source-help" className="text-xs leading-6 text-[var(--text-muted)]">
+        للقراءة بالكيبورد، ادخل لمربع المصدر بمفتاح <bdi dir="ltr">Tab</bdi> واستخدم الأسهم للتمرير داخله. التمرير ما بيغيّر نص المصدر.
+      </p>
 
       {/* Side-by-Side Cards Comparison Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
@@ -185,9 +291,11 @@ export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items }) =
               </span>
             </div>
 
-            <h4 className="text-xl font-black text-[var(--text-main)]">
+            <h4 ref={firstResult} id="diagram-comparison-result-first" tabIndex={-1} className={resultTitleClass}>
               {diagramA.title}
             </h4>
+            <button type="button" className={resultJumpClass} aria-controls="select-diagram-a"
+              onClick={() => focusComparisonPart(firstSelector.current)}>غيّر المخطط الأول</button>
 
             {/* Core Question */}
             <div className="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 space-y-1">
@@ -251,10 +359,13 @@ export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items }) =
                   {diagramA.supportsMermaidRender ? 'Mermaid Compatible' : 'External Editor'}
                 </span>
               </div>
-              <pre className="font-mono text-xs text-emerald-300 bg-slate-950 p-3.5 rounded-xl overflow-x-auto max-h-48 border border-slate-800 leading-5">
+              <pre tabIndex={0} role="region" aria-label={`مصدر المخطط الأول: ${diagramA.name}`}
+                aria-describedby="diagram-comparison-source-help"
+                className="font-mono text-xs text-emerald-300 bg-slate-950 p-3.5 rounded-xl overflow-auto max-h-48 border border-slate-800 leading-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                 <code>{diagramA.sourceCode}</code>
               </pre>
             </div>
+            <ComparisonSourceDownload item={diagramA} position="الأول" />
           </div>
 
           {/* Links Footer */}
@@ -263,7 +374,7 @@ export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items }) =
               href={diagramA.editor.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400 font-bold hover:underline"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1 rounded-md px-1 text-blue-600 dark:text-blue-400 font-bold hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
             >
               <span>{diagramA.editor.name}</span>
               <ExternalLink className="w-3 h-3" />
@@ -272,7 +383,7 @@ export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items }) =
             {topicA.isAvailable && (
               <Link
                 href={topicA.url}
-                className="inline-flex items-center gap-1 font-bold text-emerald-700 dark:text-emerald-300 hover:underline"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1 rounded-md px-1 font-bold text-emerald-700 dark:text-emerald-300 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
               >
                 <BookOpen className="w-3 h-3" />
                 <span>موضوع {topicA.sequencePosition} في المسار</span>
@@ -293,9 +404,11 @@ export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items }) =
               </span>
             </div>
 
-            <h4 className="text-xl font-black text-[var(--text-main)]">
+            <h4 ref={secondResult} id="diagram-comparison-result-second" tabIndex={-1} className={resultTitleClass}>
               {diagramB.title}
             </h4>
+            <button type="button" className={resultJumpClass} aria-controls="select-diagram-b"
+              onClick={() => focusComparisonPart(secondSelector.current)}>غيّر المخطط الثاني</button>
 
             {/* Core Question */}
             <div className="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 space-y-1">
@@ -359,10 +472,13 @@ export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items }) =
                   {diagramB.supportsMermaidRender ? 'Mermaid Compatible' : 'External Editor'}
                 </span>
               </div>
-              <pre className="font-mono text-xs text-emerald-300 bg-slate-950 p-3.5 rounded-xl overflow-x-auto max-h-48 border border-slate-800 leading-5">
+              <pre tabIndex={0} role="region" aria-label={`مصدر المخطط الثاني: ${diagramB.name}`}
+                aria-describedby="diagram-comparison-source-help"
+                className="font-mono text-xs text-emerald-300 bg-slate-950 p-3.5 rounded-xl overflow-auto max-h-48 border border-slate-800 leading-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                 <code>{diagramB.sourceCode}</code>
               </pre>
             </div>
+            <ComparisonSourceDownload item={diagramB} position="الثاني" />
           </div>
 
           {/* Links Footer */}
@@ -371,7 +487,7 @@ export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items }) =
               href={diagramB.editor.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400 font-bold hover:underline"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1 rounded-md px-1 text-blue-600 dark:text-blue-400 font-bold hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
             >
               <span>{diagramB.editor.name}</span>
               <ExternalLink className="w-3 h-3" />
@@ -380,7 +496,7 @@ export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items }) =
             {topicB.isAvailable && (
               <Link
                 href={topicB.url}
-                className="inline-flex items-center gap-1 font-bold text-emerald-700 dark:text-emerald-300 hover:underline"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1 rounded-md px-1 font-bold text-emerald-700 dark:text-emerald-300 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
               >
                 <BookOpen className="w-3 h-3" />
                 <span>موضوع {topicB.sequencePosition} في المسار</span>
@@ -389,6 +505,11 @@ export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items }) =
           </div>
         </div>
       </div>
+      <button type="button"
+        onClick={() => focusComparisonPart(firstSelector.current)}
+        className={resultJumpClass}>
+        ارجع لاختيار المخططين
+      </button>
     </div>
   );
 };

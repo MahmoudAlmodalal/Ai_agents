@@ -83,16 +83,16 @@ test.describe('Sequential Project Path - Ticket 13: Python, PostgreSQL, and API 
 
     // Steps and checklist
     await expect(page.locator('text=خطوات التطبيق على مشروعك')).toBeVisible();
-    await expect(page.locator('text=قائمة تحقق التطبيق')).toBeVisible();
+    await expect(page.getByText('قائمة تحقق التطبيق', { exact: true })).toBeVisible();
 
     // Navigation bounds:
     // Prev -> Topic 37 (frontend-incremental-implementation)
     // Next -> Topic 39 (postgresql-database-setup)
-    const prevLink = page.getByRole('link', { name: /الموضوع السابق/ });
+    const prevLink = page.getByRole('navigation', { name: 'التنقل بين المواضيع' }).getByRole('link', { name: /الموضوع السابق/ });
     await expect(prevLink).toBeVisible();
     await expect(prevLink).toHaveAttribute('href', '/learn/frontend-incremental-implementation');
 
-    const nextLink = page.getByRole('link', { name: /الموضوع التالي/ });
+    const nextLink = page.getByRole('navigation', { name: 'التنقل بين المواضيع' }).getByRole('link', { name: /الموضوع التالي/ });
     await expect(nextLink).toBeVisible();
     await expect(nextLink).toHaveAttribute('href', '/learn/postgresql-database-setup');
   });
@@ -141,6 +141,12 @@ test.describe('Sequential Project Path - Ticket 13: Python, PostgreSQL, and API 
     await expect(content).toContainText('بديل الإطار الذي تختاره');
     await expect(content).toContainText('makemigrations');
     await expect(content).toContainText('alembic');
+    const lab = content.locator('#migration-unique-local-lab').locator('..');
+    await expect(lab).toContainText('لا تحذف أقدم سجل');
+    await expect(lab.locator('pre code')).toContainText('CREATE UNIQUE INDEX serial_unique ON items(serial)');
+    await expect(lab.locator('pre code')).toContainText('assert rows() == before and unique_indexes() == []');
+    await expect(lab).toContainText('لا يثبت ترحيل PostgreSQL أو Django أو Alembic');
+
 
     // Educational boundary check: Ticket does NOT build a backend for the educational site itself
     await expect(content).toContainText('تنبيه هندسي للحدود التعليمية');
@@ -163,11 +169,11 @@ test.describe('Sequential Project Path - Ticket 13: Python, PostgreSQL, and API 
     // Navigation bounds:
     // Prev -> Topic 38 (python-backend-foundation)
     // Next -> Topic 40 (backend-architecture-api-contracts)
-    const prevLink = page.getByRole('link', { name: /الموضوع السابق/ });
+    const prevLink = page.getByRole('navigation', { name: 'التنقل بين المواضيع' }).getByRole('link', { name: /الموضوع السابق/ });
     await expect(prevLink).toBeVisible();
     await expect(prevLink).toHaveAttribute('href', '/learn/python-backend-foundation');
 
-    const nextLink = page.getByRole('link', { name: /الموضوع التالي/ });
+    const nextLink = page.getByRole('navigation', { name: 'التنقل بين المواضيع' }).getByRole('link', { name: /الموضوع التالي/ });
     await expect(nextLink).toBeVisible();
     await expect(nextLink).toHaveAttribute('href', '/learn/backend-architecture-api-contracts');
   });
@@ -269,7 +275,7 @@ test.describe('Sequential Project Path - Ticket 13: Python, PostgreSQL, and API 
 
     // Navigation bounds:
     // Prev -> Topic 39 (postgresql-database-setup)
-    const prevLink = page.getByRole('link', { name: /الموضوع السابق/ });
+    const prevLink = page.getByRole('navigation', { name: 'التنقل بين المواضيع' }).getByRole('link', { name: /الموضوع السابق/ });
     await expect(prevLink).toBeVisible();
     await expect(prevLink).toHaveAttribute('href', '/learn/postgresql-database-setup');
   });
@@ -304,4 +310,65 @@ test.describe('Sequential Project Path - Ticket 13: Python, PostgreSQL, and API 
     }
   });
 
+});
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`type-hint lab distinguishes annotations from runtime checks (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, viewport: { width: 320, height: 800 }, javaScriptEnabled });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/python-backend-foundation#reader-example-index');
+      const summary = page.locator('#reader-example-index');
+      await summary.press('Enter');
+      const link = page.getByRole('link', { name: 'جرّب الفرق بين Type Hint وفحص المدخل فعليًا', exact: true });
+      await expect(link).toHaveAttribute('href', '#python-type-hints-lab');
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      const lab = page.getByRole('region', { name: 'جرّب الفرق بين Type Hint وفحص المدخل فعليًا' });
+      await expect(lab.getByRole('heading')).toBeFocused();
+      const source = await lab.locator('pre code').textContent();
+      expect(source).toContain('quantity_label("abc")');
+      expect(source).toContain('type(raw) is not int or raw <= 0:');
+      expect(source).toContain('("true", False)');
+      expect(source).toContain('assert accepted == expected, literal');
+      await expect(lab).toContainText('Hint only: Quantity: abc');
+      await expect(lab).toContainText('الست قيم الثانية مرفوضة');
+      await expect(lab).toContainText('ما اختبرنا جسم طلب تالفًا أو توفر المخزون أو الصلاحيات أو نقطة API حقيقية');
+      if (javaScriptEnabled) {
+        await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+        await lab.getByRole('button', { name: 'نسخ تمرين فحص الكمية في Python', exact: true }).press('Enter');
+        await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(source);
+      }
+      await expect(lab.getByRole('link', { name: 'تابع لعقود الطلبات والأخطاء في الموضوع 40' })).toHaveAttribute('href', '/learn/backend-architecture-api-contracts');
+      await lab.getByRole('link', { name: 'ارجع لنفس المثال في فهرس الدرس' }).press('Enter');
+      await expect(link).toBeFocused();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+test('pagination lab compares repeated and skipped IDs against a composite cursor', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/learn/backend-architecture-api-contracts#api-pagination-tie-local-lab');
+  const heading = page.locator('#api-pagination-tie-local-lab');
+  await expect(heading).toBeFocused();
+  const lab = heading.locator('..');
+  await expect(lab).toContainText('تكررت 104 بعد الإدخال');
+  await expect(lab).toContainText('تخطّى 103 رغم أنها لم تُعرض');
+  await expect(lab).toContainText('إعادة القراءة من البداية تعرضها');
+  await expect(lab).toContainText('لا تدّعي عرض لقطة ثابتة');
+  await expect(lab).toContainText('لم نختبر API أو صلاحيات المستخدم');
+  const source = (await lab.locator('pre code').textContent())!;
+  expect(source).toContain('created_tick < ? OR (created_tick = ? AND id < ?)');
+  expect(source).toContain('assert ids(composite_second) == [103, 102]');
+  expect(source).toContain('assert ids(refreshed) == [106, 105]');
+  const copy = lab.getByRole('button', { name: 'نسخ مختبر المؤشر المركب للصفحات' });
+  expect((await copy.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await copy.press('Enter');
+  await expect(copy).toContainText('✓ تم النسخ!');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(source);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
