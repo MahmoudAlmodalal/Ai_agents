@@ -2790,6 +2790,109 @@ print("Sequential SQLite memory only; project seed, PostgreSQL and API NOT RUN")
     <!-- reader-example-return:services-seed-conflict-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="services-batch-atomicity-proof">
+    <h4 id="services-batch-atomicity-proof" class="text-lg font-black">مختبر الدفعة: فشل الصف الثاني، هل كمان تراجع الصف الأول؟</h4>
+    <p class="mt-2 leading-7">في مختبر تعارض Seed السابق حاولنا كل صف بمعاملة خاصة. الآن نحتاج قرارًا مختلفًا: هل ثلاث سطور تجهيز تشكّل تغييرًا واحدًا لا يقبل التجزئة، أم يسمح العقد بتجهيز كل صف صحيح على حدة؟ لا تختار بناءً على أن أمر الإدخال أسرع. لو فشل صف في وسط <bdi dir="ltr"><code>executemany()</code></bdi> قد تبقى تغييرات سبقت الفشل داخل المعاملة؛ المهم ماذا حدث عند حد الالتزام أو التراجع.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-3">
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>قبل الدفعة</strong><p class="text-sm leading-7">A بكمية 2 محفوظ. الدفعة B=3، C=0 (مرفوض بعقد التدريب)، D=4.</p></div>
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>كلها أو لا شيء</strong><p class="text-sm leading-7">إذا فشل C، يجب أن يكون الناتج النهائي A فقط. D لم تُحاول عند إيقاف تنفيذ هذه العينة.</p></div>
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>قبول جزئي مقصود</strong><p class="text-sm leading-7">إذا سمح العقد بذلك، يمكن حفظ B وD ورفض C، لكن لازم نعرض نتيجة كل صف والدفعة كقبول جزئي.</p></div>
+    </div>
+    <p class="mt-3 leading-7">انسخ <bdi dir="ltr"><code>batch_atomicity_lab.py</code></bdi> إلى مجلد تدريب جديد وشغّل <bdi dir="ltr"><code>python batch_atomicity_lab.py</code></bdi> (Python 3.11 أو 3.12 دون <bdi dir="ltr">-O</bdi>). كل حالة في قاعدة SQLite بالذاكرة، باستخدام حدود SQL صريحة للمعاملة. الطريقة الأولى خطأ متعمّد لإظهار الخطر فقط، وليست تعليمات لمعالجة فشل قاعدة حقيقية. لا تستخدم أي مسار قاعدة مشروعك.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / SQLite · batch_atomicity_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر حدود الدفعة">نسخ الكود</button></div>
+      <pre class="code-content"><code>import sqlite3
+from contextlib import closing
+
+BATCH = [("B",3), ("C",0), ("D",4)]
+BASE = [("A",2)]
+INSERT = "INSERT INTO items VALUES (?, ?)"
+
+def setup(db):
+    db.execute("CREATE TABLE items (id TEXT PRIMARY KEY NOT NULL, "
+               "qty INTEGER NOT NULL CHECK(qty &gt; 0))")
+    db.execute(INSERT, BASE[0])
+
+def rows(db):
+    return db.execute("SELECT id,qty FROM items ORDER BY id").fetchall()
+
+# Deliberately broken: swallowing the error and committing the prefix.
+with closing(sqlite3.connect(":memory:", isolation_level=None)) as db:
+    setup(db)
+    db.execute("BEGIN")
+    try:
+        db.executemany(INSERT, BATCH)
+    except sqlite3.IntegrityError:
+        assert db.in_transaction
+        assert rows(db) == [("A",2), ("B",3)]
+        print("faulty: inside failed batch A=2 B=3")
+    else:
+        raise AssertionError("Expected constraint failure")
+    db.execute("COMMIT")
+    assert rows(db) == [("A",2), ("B",3)]
+    print("faulty: committed prefix A=2 B=3; D absent")
+
+def atomic(db, batch):
+    db.execute("BEGIN")
+    try:
+        db.executemany(INSERT, batch)
+    except sqlite3.IntegrityError:
+        db.execute("ROLLBACK")
+        return "REJECTED_BATCH"
+    else:
+        db.execute("COMMIT")
+        return "COMMITTED_BATCH"
+
+with closing(sqlite3.connect(":memory:", isolation_level=None)) as db:
+    setup(db)
+    outcome = atomic(db, BATCH)
+    assert (outcome, rows(db)) == ("REJECTED_BATCH", BASE), ("atomic rejected", rows(db))
+    print("atomic: REJECTED_BATCH; only A remains")
+    # A different, deliberately valid batch after review; not auto-retry.
+    outcome = atomic(db, [("B",3), ("D",4)])
+    assert (outcome, rows(db)) == (
+        "COMMITTED_BATCH", [("A",2),("B",3),("D",4)]
+    ), ("atomic success", rows(db))
+    print("atomic reviewed valid batch: COMMITTED_BATCH; A B D")
+
+def partial(db, batch):
+    outcomes = []
+    for item, qty in batch:
+        db.execute("BEGIN")
+        try:
+            db.execute(INSERT, (item, qty))
+        except sqlite3.IntegrityError:
+            db.execute("ROLLBACK")
+            outcomes.append((item, "REJECTED"))
+        else:
+            db.execute("COMMIT")
+            outcomes.append((item, "COMMITTED"))
+    return outcomes
+
+with closing(sqlite3.connect(":memory:", isolation_level=None)) as db:
+    setup(db)
+    observed = partial(db, BATCH)
+    assert observed == [
+        ("B","COMMITTED"),("C","REJECTED"),("D","COMMITTED")
+    ], ("partial outcomes", observed)
+    assert rows(db) == [("A",2),("B",3),("D",4)], ("partial rows", rows(db))
+    print("partial: B COMMITTED; C REJECTED; D COMMITTED")
+    print("partial: A B D; not a fully successful original batch")
+print("Sequential SQLite memory only; production import, API and concurrency NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف الصفوف الفعلية بعد حد كل معاملة</summary>
+      <ul class="mt-2 list-disc ps-5 space-y-2 text-sm leading-7">
+        <li><strong>الخطأ المتعمّد:</strong> قيد C يرفض جملته، لكن B موجودة داخل المعاملة. الالتزام بعد التقاط الخطأ هنا يثبت A وB فقط؛ D غائبة. هذا ليس دليل قبول الدفعة ولا نموذجًا موصى به.</li>
+        <li><strong>الدفعة الذرية:</strong> فشل C أعقبه تراجع صريح، وفحصنا العودة إلى A. بعد مراجعة منفصلة، نجحت دفعة أخرى مكوّنة من B وD؛ ليست إعادة إرسال تلقائية للدفعة الفاشلة.</li>
+        <li><strong>القبول الجزئي:</strong> معاملات مستقلة تعطي B وD محفوظتين وC مرفوضة. نفس الصفوف النهائية كالدفعة الذرية الجديدة الصالحة، لكن معنى نتيجة الدفعة الأصلية مختلف. لا تستنتج من عدد الصفوف أن كل السطور قُبلت.</li>
+      </ul>
+      <p class="mt-2 leading-7">هذه عينة لقيد معروف وسلوك SQLite على اتصال واحد. في مسار فعلي تحتمل أنواعًا أخرى من الفشل (مثل فشل الالتزام أو انقطاع الاتصال)، وعندها لا ترجع نجاحًا إذا لم تتأكد من الالتزام. لا يفترض المختبر أن كل محرك يدعم الاستمرار بعد الخطأ، ولا يعطي سياسة إعادة محاولة عامة.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> وثّق في <bdi dir="ltr"><code>docs/SERVICES_SELECTORS_ARCHITECTURE.md</code></bdi> حدود المعاملة وهل الإخفاق يوقف الدفعة أو يرفض صفًا محددًا، وما الذي يراه المستخدم لكل حالة. افحص القيد في وسط الدفعة واقرأ الصفوف والقيم بعد التزام أو تراجع مؤكد. إذا سمحت بالجزئي صمّم نتائج لكل صف ولا تعلن النجاح الكامل أو تعيد الدفعة كلها دون سياسة تكرار. لم نفحص PostgreSQL أو قاعدة فعلية أو حفظًا دائمًا أو API؛ التمرين نسخة للنسخ وليس ملف تنزيل مستقلًا. <a href="#services-seed-conflict-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع معنى التعارض وإعادة نفس الصف</a>.</p>
+    <!-- reader-example-return:services-batch-atomicity-proof -->
+  </section>
+
   <!-- SVG Clean Architecture Diagram: Services vs Selectors -->
   <div class="diagram-box my-8 bg-[var(--bg-card)] p-4 rounded-2xl border border-[var(--border-subtle)]">
     <div class="text-sm font-bold text-[var(--text-main)] mb-2 flex items-center justify-between">

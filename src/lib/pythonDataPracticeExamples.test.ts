@@ -13,7 +13,7 @@ test('Python data practice selects exact included code headers and excludes core
   const practices=pythonDataPracticeExamples(topics);
   assert.equal(practices.length,11);
   assert.deepEqual(practices.map(item=>[item.entry.slug,item.entry.anchor,item.entry.codeFilenames[0]]),PYTHON_DATA_PRACTICE_CANDIDATES.map(item=>[item.slug,item.anchor,item.filename]));
-  assert.equal(new Set([...practices,...sqlitePracticeExamples(topics)].map(item=>item.slug+'#'+item.anchor)).size,22);
+  assert.equal(new Set([...practices,...sqlitePracticeExamples(topics)].map(item=>item.slug+'#'+item.anchor)).size,23);
   assert.equal(practices.filter(item=>item.slug==='python-backend-foundation').length,8);
   assert.equal(practices.filter(item=>item.slug==='backend-architecture-api-contracts').length,3);
   const candidates=[
