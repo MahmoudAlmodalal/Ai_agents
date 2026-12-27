@@ -413,7 +413,7 @@ export function DashboardExperience({ topics, promptRevision }: { topics: Dashbo
         return;
       }
       const customizationStore = getBrowserPromptCustomizationStore();
-      const latestCustomizations = customizationStore.refresh();
+      const latestCustomizations = customizationStore.readForExport();
       const learning = listLearningRecords();
       const localTopics = readTopicRecordsForExport();
       const recentlyViewed = localTopics.recentlyViewed.list;
@@ -464,6 +464,7 @@ export function DashboardExperience({ topics, promptRevision }: { topics: Dashbo
         bookmarkStatus: localTopics.bookmarks.status,
         recentStatus: localTopics.recentlyViewed.status,
         badgeAwards: latestBadgeAwards,
+        customizations: latestCustomizations,
       }));
       const archive = builder.createDashboardLearningArchive(currentExportSnapshot, prompts);
       const filename = `ai-agents-learning-${datePart}.zip`;

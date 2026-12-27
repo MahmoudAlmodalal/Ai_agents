@@ -3666,3 +3666,49 @@ test('personal export includes an unconfirmed pending visit without retrying its
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await expect.poll(() => page.evaluate(k => JSON.parse(localStorage.getItem(k) || '[]'), history)).toEqual(['project-idea-mvp', 'topic-04']);
 });
+
+test('personal export does not silently commit a pending prompt customization', async ({ page }) => {
+  const key = 'ai-agents-prompt-customizations-v1';
+  const marker = 'SYNTHETIC UNSAVED EXPORT CHECK — only an explicit save was attempted.';
+  await page.addInitScript(storageKey => {
+    const set = Storage.prototype.setItem;
+    Reflect.set(window, '__promptArchiveProbe', { blocked: true, writes: 0 });
+    Storage.prototype.setItem = function (k, value) {
+      const probe = Reflect.get(window, '__promptArchiveProbe');
+      if (k === storageKey) {
+        probe.writes++;
+        if (probe.blocked) throw new DOMException('Synthetic quota failure', 'QuotaExceededError');
+      }
+      set.call(this, k, value);
+    };
+  }, key);
+  await page.goto('/prompts/prompt-01-grill-me-product-discovery');
+  await page.getByRole('button', { name: 'تخصيصي', exact: true }).click();
+  const editor = page.getByLabel('تخصيص منفصل؛ يمكنك الرجوع إلى النص الأصلي في أي وقت');
+  await editor.fill(marker);
+  await page.getByRole('button', { name: 'حفظ التخصيص' }).click();
+  const panel = page.getByRole('region', { name: 'نص البرومبت وأدواته' });
+  await expect(panel.getByRole('status').filter({ hasText: 'تعذر حفظه محليًا' })).toBeVisible();
+  await expect(panel.getByRole('status').filter({ hasText: 'هناك تخصيصات في الجلسة لم يتم حفظها' })).toBeVisible();
+  expect(await page.evaluate(k => localStorage.getItem(k), key)).toBeNull();
+
+  await page.getByRole('button', { name: /عرض المزيد من أقسام Ai_agents/ }).click();
+  await page.getByRole('banner').getByRole('link', { name: /لوحة التقدم/ }).click();
+  await expect(page).toHaveURL('/dashboard');
+  await expect(page.getByTestId('archive-readiness')).toContainText('الحزمتان جاهزتان للتجهيز', { timeout: 30000 });
+  expect(await page.evaluate(k => localStorage.getItem(k), key)).toBeNull();
+  await page.evaluate(() => {
+    const probe = Reflect.get(window, '__promptArchiveProbe');
+    probe.blocked = false;
+    probe.writes = 0;
+  });
+  const files = await downloadDashboardArchive(page);
+  expect(await page.evaluate(k => localStorage.getItem(k), key)).toBeNull();
+  expect(await page.evaluate(() => Reflect.get(window, '__promptArchiveProbe').writes)).toBe(0);
+  const manifest = JSON.parse(files.get('manifest.json')!);
+  expect(manifest.recordStorageStatus.promptCustomizations).toBe('write-error');
+  expect(manifest.recordsStatus).toBe('partial-or-unconfirmed');
+  expect(files.get('prompts/customized/prompt-01-grill-me-product-discovery.txt')).toBe(marker);
+  const records = JSON.parse(files.get('learner-data/records.json')!);
+  expect(records.storageStatus.promptCustomizations).toBe('write-error');
+});

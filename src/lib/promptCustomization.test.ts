@@ -153,3 +153,54 @@ test('acknowledging the reviewed record rechecks it, clears the conflict, and do
   assert.equal(backing.map.get(PROMPT_CUSTOMIZATIONS_STORAGE_KEY), before);
   assert.equal(first.save('prompt-a', 'deliberately edited', 'body', { expected: current }).records['prompt-a'].text, 'deliberately edited');
 });
+
+test('export includes compatible pending prompt edits as unconfirmed without saving or resolving them', () => {
+  const backing = makeStorage();
+  const store = createPromptCustomizationStore(() => backing.storage);
+  save(store, 'prompt-a', 'original saved');
+  const before = backing.map.get(PROMPT_CUSTOMIZATIONS_STORAGE_KEY);
+  backing.storage.failWrites(true);
+  assert.equal(save(store, 'prompt-b', 'pending addition').status, 'write-error');
+  assert.equal(store.remove('prompt-a').status, 'write-error');
+  const live = store.getSnapshot();
+  backing.storage.failWrites(false);
+  const exported = store.readForExport();
+  assert.equal(exported.status, 'write-error');
+  assert.equal(exported.records['prompt-b'].text, 'pending addition');
+  assert.equal(exported.records['prompt-a'], undefined);
+  assert.equal(backing.map.get(PROMPT_CUSTOMIZATIONS_STORAGE_KEY), before);
+  assert.equal(store.getSnapshot(), live);
+  assert.equal(store.refresh().status, 'available');
+  assert.equal(JSON.parse(backing.map.get(PROMPT_CUSTOMIZATIONS_STORAGE_KEY)!).records['prompt-a'], undefined);
+});
+
+test('export probes the fresh customization record without discarding a conflicting pending draft', () => {
+  const backing = makeStorage();
+  const first = createPromptCustomizationStore(() => backing.storage);
+  const other = createPromptCustomizationStore(() => backing.storage);
+  save(first, 'prompt-a', 'initial');
+  backing.storage.failWrites(true);
+  save(first, 'prompt-a', 'pending from first tab');
+  const live = first.getSnapshot();
+  backing.storage.failWrites(false);
+  save(other, 'prompt-a', 'newer second tab');
+  const before = backing.map.get(PROMPT_CUSTOMIZATIONS_STORAGE_KEY);
+  const exported = first.readForExport();
+  assert.equal(exported.records['prompt-a'].text, 'newer second tab');
+  assert.equal(exported.status, 'write-error');
+  assert.deepEqual(exported.conflicts, ['prompt-a']);
+  assert.equal(first.getSnapshot(), live);
+  assert.equal(first.getSnapshot().records['prompt-a'].text, 'pending from first tab');
+  assert.equal(backing.map.get(PROMPT_CUSTOMIZATIONS_STORAGE_KEY), before);
+
+  backing.storage.failReads(true);
+  const unreadable = first.readForExport();
+  assert.equal(unreadable.status, 'read-error');
+  assert.equal(unreadable.records['prompt-a'].text, 'pending from first tab');
+  assert.equal(first.getSnapshot(), live);
+  backing.storage.failReads(false);
+  backing.map.set(PROMPT_CUSTOMIZATIONS_STORAGE_KEY, '{bad');
+  assert.equal(first.readForExport().status, 'invalid');
+  assert.equal(backing.map.get(PROMPT_CUSTOMIZATIONS_STORAGE_KEY), '{bad');
+  assert.equal(first.getSnapshot(), live);
+});

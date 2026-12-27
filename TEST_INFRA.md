@@ -229,6 +229,41 @@ These are simulated learner journeys and local browser observations,
 not a live deployment, real mobile device or independent educational
 acceptance. They do not exercise the entire Playwright suite.
 
+### Dashboard, archive and recent-history regression (2026-12-27 UTC)
+
+**Passed: 47/47 in one Chromium run (2.6 minutes)**, the entire
+`e2e/dashboard-prompt-export.spec.ts` file on
+[ce67a4fffd5b4f776a6147dcdfcd328df433f68f](https://github.com/MahmoudAlmodalal/Ai_agents/commit/ce67a4fffd5b4f776a6147dcdfcd328df433f68f).
+The two actual extracted archives each verified 58 archived lessons,
+282 exact authored destinations and 201 native per-example returns with
+the browser disconnected and JavaScript disabled. The personal ZIP's
+late history-read failure was reproduced before the correction; the
+corrected export reports that key as unconfirmed while preserving
+independently readable favorites, and does not replay pending writes
+to either topic key. The materials-only archive does not access those
+keys or include learner records. This is not a test of restoration.
+
+Earlier, 69/69 browser cases in seven selected history, dashboard,
+preview, entry and home text-enlargement spec files passed on
+[fc2b1f4fd4be938b09e107044f76b437d673d087](https://github.com/MahmoudAlmodalal/Ai_agents/commit/fc2b1f4fd4be938b09e107044f76b437d673d087).
+They include a blocked-history A→B→A revisit, independently unconfirmed
+history status, fresh read-only retry and unchanged favorites/legacy
+records, including a 320px viewport with larger root text. The
+production gate passed on the later export-correction app tree (455
+unit tests, production build, three payload guards and 7,445 local
+fragment links across 197 emitted HTML pages).
+
+Repeat the dashboard suite on its exact tested revision:
+
+```sh
+E2E_SERVER=production E2E_PORT=3200 npm run test:e2e -- e2e/dashboard-prompt-export.spec.ts --fully-parallel --workers=2 --timeout=300000
+```
+
+The local run used the Chromium configuration described above and
+synthetic browser profiles. These dated selections do not test the
+whole Playwright repository, deployed hosting, real student devices,
+or cross-device restoration.
+
 ### Recheck missing links on the production build
 
 Build first, then run the focused browser journeys on an unused port:

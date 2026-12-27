@@ -138,8 +138,38 @@ export function createPromptCustomizationStore(getStorage: () => CustomizationSt
     return refresh();
   }
 
+  // Exports inspect current storage and compatible session intents without
+  // replaying failed saves, acknowledging conflicts, or changing the editor.
+  function readForExport(): PromptCustomizationSnapshot {
+    let raw: string | null;
+    try { raw = getStorage().getItem(PROMPT_CUSTOMIZATIONS_STORAGE_KEY); }
+    catch { return { ...snapshot, records: { ...snapshot.records }, status: 'read-error' }; }
+    let document: SavedDocument;
+    try { document = parseDocument(raw); }
+    catch { return { ...snapshot, records: { ...snapshot.records }, status: 'invalid' }; }
+
+    const records = { ...document.records };
+    const observedConflicts = new Set(conflicts);
+    pending.forEach(({ value, expected }, slug) => {
+      if (!samePromptCustomization(expected, document.records[slug])) {
+        // The current durable record wins over a conflicting session draft;
+        // an export neither resolves that conflict nor discards the draft.
+        observedConflicts.add(slug);
+        return;
+      }
+      if (value) records[slug] = value;
+      else delete records[slug];
+    });
+    return {
+      records,
+      status: pending.size ? 'write-error' : 'available',
+      conflicts: observedConflicts.size ? [...observedConflicts] : undefined,
+    };
+  }
+
   return {
     getSnapshot() { return snapshot; },
+    readForExport,
     refresh,
     acknowledgeReviewedRecord(promptSlug: string, expected?: PromptCustomizationRecord) {
       const current = refresh(false);
