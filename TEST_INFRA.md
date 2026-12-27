@@ -340,6 +340,66 @@ spreadsheet application, formula evaluation or safety certification.
 No real student records, production deployments or physical phone
 tests are represented in this evidence.
 
+### Integrated learner-path and code discovery regression (2026-12-27 UTC)
+
+**Passed: 304/304 in one Chromium run (5.8 minutes)** on
+[0762747caeae09f1edbe25bac41533778f2e9bd1](https://github.com/MahmoudAlmodalal/Ai_agents/commit/0762747caeae09f1edbe25bac41533778f2e9bd1).
+The worktree was clean before the run and matched that branch revision's
+source tree. The production output was built from those same sources; the
+separate production gate passed TypeScript, 466 unit tests, three payload
+guards, and 7,467 local fragment checks across 197 built HTML pages.
+
+The selection includes all 20 sequential project-path spec files, plus
+home and missing-link code recovery, native and interactive example
+directories, optional exact code paths, training-code references,
+actual extracted README archive indexes and mobile saved-lesson cards.
+It verifies search priority, keyboard focus and return, actual named
+destinations, and selected saved/offline behavior. The expected 404 tests
+deliberately visit unknown addresses; Next.js logged NoFallbackError
+while the assertions checked that recovery was usable.
+
+Reproduce on the pinned source revision with standard installed Chromium:
+
+```sh
+npm ci
+npx playwright install chromium
+npm run verify:production
+E2E_SERVER=production E2E_PORT=3200 npm run test:e2e -- \
+  e2e/path e2e/home-code-reference-search.spec.ts e2e/topic-recovery.spec.ts \
+  e2e/example-directory-code-filenames.spec.ts e2e/optional-code-path-search.spec.ts \
+  e2e/training-code-reference.spec.ts e2e/readme-archive-index-guide.spec.ts \
+  e2e/saved-card-mobile.spec.ts --fully-parallel --workers=2 --timeout=150000
+```
+
+The observed run used the same isolated Chromium 158 configuration,
+Linux, Node.js 24.24.0 and Playwright 1.64.1 described above, two workers,
+no retries and local production output. The catalog at that revision contains
+286 authored example headings. A name in a code header does not prove
+that a standalone downloadable source exists; an online index hit is not evidence
+that an older browser-local copy contains that example.
+
+Separate targeted runs on their own pinned revisions (do not add
+these totals to 304):
+
+| Scope | Tested GitHub revision | Result |
+| --- | --- | --- |
+| Saved partial code-name lookup, exact optional paths, local files, retry and enlarged text | [675d94a5fbb40e84e57ec9e315c69ddcffbd2f16](https://github.com/MahmoudAlmodalal/Ai_agents/commit/675d94a5fbb40e84e57ec9e315c69ddcffbd2f16) | 18/18 (2.7 min) |
+| JSON ID precision, compatibility, actual source, saved copy and both ZIPs | [3006a3723be3913011d07d0723e20f6a52e68384](https://github.com/MahmoudAlmodalal/Ai_agents/commit/3006a3723be3913011d07d0723e20f6a52e68384) | 20/20 (42.3 s) |
+| Integration reader: 19 strict local GET cases, ID/quantity validation, 304, rate limit, calendar and stale write | [7aaf980d641cabe518708fca1a4044ef5303a4ed](https://github.com/MahmoudAlmodalal/Ai_agents/commit/7aaf980d641cabe518708fca1a4044ef5303a4ed) | 22/22 (1.0 min) |
+| Empty-loop fixture, assertion strength, row identity, pairwise coverage, saved copy and both ZIPs | [0762747caeae09f1edbe25bac41533778f2e9bd1](https://github.com/MahmoudAlmodalal/Ai_agents/commit/0762747caeae09f1edbe25bac41533778f2e9bd1) | 17/17 (59.0 s) |
+
+The two new copy-only labs, `json_id_precision_lab.mjs` and
+`empty_loop_lab.mjs`, execute actual rendered source and detect
+deliberately faulty variants. The first demonstrates loss of distinct
+integer IDs when parsed as JavaScript numbers; the second uses fixed,
+isolated browser DOM fixtures, including an expected-empty state with
+and without its required message. The integration response exercise
+uses a local synthetic HTTP server, not a real product API. None of
+these results prove learner-project database persistence, live loading,
+other browser engines, deployed hosting, or real student-device
+behavior. The full repository/browser suite and the full offline-bundle
+suite were not rerun in this integrated 304-case selection.
+
 ### Recheck missing links on the production build
 
 Build first, then run the focused browser journeys on an unused port:
