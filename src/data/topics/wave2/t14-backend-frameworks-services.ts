@@ -2006,6 +2006,104 @@ export const topic44ServicesSelectorsHtml = `
     </div>
   </div>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="services-read-failure-proof">
+    <h4 id="services-read-failure-proof" class="text-lg font-black">مختبر Selector: القائمة فارغة فعلًا أم القراءة فشلت؟</h4>
+    <p class="mt-2 leading-7">في قائمة طلبات استعارة، أي خلل في القراءة لا يعني أنه لا توجد طلبات. لو كتب الوكيل <bdi dir="ltr"><code>except Exception: return []</code></bdi> قد تتحول قراءة فاشلة إلى واجهة «لا توجد نتائج»، رغم أن السبب غير معلوم للمستخدم. نحتاج تمييز قراءة ناجحة أعادت صفر صف من نتيجة قراءة لم تتأكد، ومن خلل في تحويل الصفوف داخل التطبيق.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2">
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>توقّع النتيجة المضللة</strong><p class="mt-1 text-sm leading-7">جدول غير موجود، اتصال مغلق، أو استثناء في تحويل الصفوف: الدالة المعيبة ترجع [] لكل حالة كأنها قراءة ناجحة.</p></div>
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>حد التقاط الخطأ</strong><p class="mt-1 text-sm leading-7">الدالة الثانية تلتقط أخطاء SQLite حول القراءة فقط، وترفع خطأً واضحًا يحتفظ بالسبب داخليًا. الفشل في التحويل خارج هذا الحد لا يتحول إلى قائمة فارغة.</p></div>
+    </div>
+    <p class="mt-3 leading-7">انسخ إلى <bdi dir="ltr"><code>selector_read_failure_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python selector_read_failure_lab.py</code></bdi> (Python 3.11+ دون <bdi dir="ltr"><code>-O</code></bdi>). قاعدتا SQLite جديدتان بالذاكرة واتصال تدريبي مغلق، لا قاعدة مشروعك ولا شبكة. خمس حالات مصطنعة؛ الحارس الخارجي يعرض نوع السبب لأغراض التدريب فقط، لا نص استثناء داخلي لعميل HTTP.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / SQLite · selector_read_failure_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر فشل قراءة Selector">نسخ الكود</button></div>
+      <pre class="code-content"><code>import sqlite3
+from contextlib import closing
+
+class SelectorReadError(Exception):
+    pass
+
+def fetch_rows(db, state):
+    return db.execute(
+        "SELECT id,title FROM loans WHERE state=? ORDER BY id", (state,)
+    ).fetchall()
+
+def identity(rows):
+    return rows
+
+def broken_mapping(rows):
+    raise ValueError("synthetic mapper fault")
+
+def unsafe_selector(db, state, transform):
+    try:
+        return transform(fetch_rows(db, state))
+    except Exception:
+        # Anti-example: query errors and mapper bugs look like no records.
+        return []
+
+def selector(db, state, transform):
+    try:
+        rows = fetch_rows(db, state)
+    except sqlite3.Error as cause:
+        # Preserve the original cause internally; do not invent rows.
+        raise SelectorReadError("Loan list read failed") from cause
+    # Mapping is outside the database-error boundary.
+    return transform(rows)
+
+def observe(function, db, state, transform):
+    # Training observer only, not an HTTP error handler.
+    try:
+        rows = function(db, state, transform)
+        return ("OK", rows, None)
+    except SelectorReadError as error:
+        return ("READ_ERROR", None, type(error.__cause__).__name__)
+    except ValueError as error:
+        return ("MAPPING_ERROR", None, type(error).__name__)
+
+with (closing(sqlite3.connect(":memory:")) as db,
+      closing(sqlite3.connect(":memory:")) as missing):
+    db.executescript("""
+      CREATE TABLE loans(id INTEGER PRIMARY KEY, title TEXT, state TEXT);
+      INSERT INTO loans VALUES
+        (1,'Camera','active'),(2,'Mic','active'),(3,'Tripod','closed');
+    """)
+    closed = sqlite3.connect(":memory:")
+    closed.close()
+    active = [(1,"Camera"), (2,"Mic")]
+    cases = [
+        ("populated", db, "active", identity, ("OK",active,None), ("OK",active,None)),
+        ("empty", db, "archived", identity, ("OK",[],None), ("OK",[],None)),
+        ("missing table", missing, "active", identity,
+         ("OK",[],None), ("READ_ERROR",None,"OperationalError")),
+        ("closed connection", closed, "active", identity,
+         ("OK",[],None), ("READ_ERROR",None,"ProgrammingError")),
+        ("mapper fault", db, "active", broken_mapping,
+         ("OK",[],None), ("MAPPING_ERROR",None,"ValueError")),
+    ]
+    for label, connection, state, transform, old_expected, new_expected in cases:
+        old = observe(unsafe_selector, connection, state, transform)
+        new = observe(selector, connection, state, transform)
+        assert old == old_expected, ("unsafe",label,old)
+        assert new == new_expected, ("honest",label,new)
+        print(f"{label}: unsafe={old}; honest={new}")
+
+    # Read-only selectors did not change the original fixture.
+    assert db.execute("SELECT id,title,state FROM loans ORDER BY id").fetchall() == [
+        (1,"Camera","active"),(2,"Mic","active"),(3,"Tripod","closed")
+    ]
+    print("Original rows unchanged; HTTP, authorization and project DB NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف الفرق بين صفر صف والنتيجة غير المعروفة</summary>
+      <ul class="mt-2 list-disc ps-5 space-y-2 text-sm leading-7">
+        <li>القراءة الناجحة تعيد (1, Camera) و(2, Mic) للطلبات النشطة. قراءة archived ناجحة لكن بدون صفوف، أي OK مع [].</li>
+        <li>الجدول الغائب والاتصال المغلق في المثال ينتجان OperationalError وProgrammingError. الدالة المعيبة تعيد OK مع [] في الحالتين. الدالة الثانية تعرض READ_ERROR مع None، أي لا نملك قائمة مؤكدة، لا يعني أن العدد صفر.</li>
+        <li>حتى بعد نجاح القراءة قد يفشل التحويل؛ في عينة ValueError المتعمدة نرصد MAPPING_ERROR بدل اختفاء السجلات. إثبات النوع هنا في الحارس التدريبي، وليس تشخيصًا آليًا أو تصنيف HTTP لكل خطأ.</li>
+      </ul>
+    </details>
+    <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/SERVICES_SELECTORS_ARCHITECTURE.md</code></bdi> وثّق حدود الاستثناء وتعامل طبقة HTTP معه حسب العقد. لا تُعلن 200 مع قائمة فارغة عن قراءة مجهولة ولا تعرض تفاصيل قاعدة البيانات للعميل. ليس كل READ_ERROR قابلًا لإعادة المحاولة؛ الجدول الغائب مثلًا قد يحتاج إصلاحًا ومراجعة، لا تكرارًا أعمى. سجّل الحالة والمخرجات المرصودة، وافصلها عن حالة الشاشة <a href="/learn/frontend-incremental-implementation#frontend-empty-vs-failure" class="inline-flex min-h-[44px] items-center font-bold underline">راجع الفرق بين الفراغ وفشل الواجهة</a>. هذه تجربة قراءة محلية بلا HTTP أو صلاحيات أو قاعدة مشروع فعلية؛ مثال للنسخ فقط، لا تنزيل مستقل.</p>
+    <!-- reader-example-return:services-read-failure-proof -->
+  </section>
+
   <!-- 2. Atomic Transactions & Business Invariants -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">2. المعاملات الذرية (Atomic Transactions) وحماية قواعد العمل</h3>

@@ -132,6 +132,7 @@ export const TOPIC_DRAFTS_GROUP_B_14: Record<string, TopicDraft> = {
       { id: 'seed-boundary', heading: 'افصل اختبار البيانات التجريبية عن بيانات المستخدمين', body: 'بيانات الاختبار اصطناعية. قبل الكتابة يرفض أمر التغذية أي قاعدة غير مثبتة كبيئة تطوير أو اختبار معزولة. اختبار تكرار الأمر لا يغني عن اختبار رفض الهدف الخاطئ أو بقاء الحسابات الأخرى دون تغيير.' },
       { id: 'seed-conflict', heading: 'التجاهل لا يثبت قبول الصف', body: 'مختبر SQLite في الذاكرة يقارن INSERT OR IGNORE مع تعارض id المحدد وفحص القراءة: B الجديد يُدرج، وA بنفس القيمة REPLAY، وA بقيمة مختلفة CONFLICT، وصفر أو NULL REJECTED في الطريقة المحددة؛ الواسعة تتجاهل الأربع دون استثناء. الصفوف النهائية نفسها A=2 وB=3 لكن نتائج المحاولات تختلف. وثّق السياسة والدليل لكل محاولة، ولا تعمم هذا على PostgreSQL أو أنواع وقواعد أخرى أو تزامن أو أمر Seed حقيقي؛ المعاملات منفصلة متسلسلة.' },
       { id: 'batch-atomicity', heading: 'حد الدفعة الذرية مقابل قبول جزئي مقصود', body: 'مختبر حدود الدفعة: مع B=3 وC=0 وD=4، التقاط مخالفة القيد ثم الالتزام في SQLite يثبت B فقط مع A الأصلية. تراجع الدفعة الذرية يعيد A وحدها؛ دفعة صالحة أخرى بعد المراجعة تحفظ B وD. في السياسة الجزئية المستقلة نسجل B وD COMMITTED وC REJECTED، لا نجاح كامل. اختبر الصفوف والقيم بعد حد المعاملة، ولا تُعمّم الاستمرار بعد الفشل أو تعيد دفعة تلقائيًا. المثال متسلسل في الذاكرة لا استيراد مشروع أو PostgreSQL أو API أو تزامن.' },
+      { id: 'selector-read-failure', heading: 'صفر صف بعد قراءة ناجحة يختلف عن فشل القراءة', body: 'مختبر SQLite Selector: القراءة الناجحة تعرض Camera وMic أو قائمة خالية للفلتر archived. الجدول الغائب والاتصال المغلق يرفعان خطأين فعليين، وخطأ التحويل ValueError تمثيلي؛ except Exception يعيد [] كأن الحالات الثلاث نجاح. الفحص الصريح يحافظ على سبب SQLite داخل SelectorReadError ويميز READ_ERROR بلا صفوف معروفة عن OK/[]، ويترك خلل التحويل خارج حد أخطاء قاعدة البيانات. لا HTTP أو صلاحيات أو قاعدة مشروع، ولا إعادة تلقائية أو نشر لتفاصيل الخطأ.' },
       { id: 'exercise', heading: 'برومبت ومخرج', body: 'برومبت: «استخرج قاعدة الكتابة من PRD. اقترح service وselector، واختبر التنافس وقس query count قبل/بعد. لا تعمم قاعدة BorrowHub». الناتج يهيئ تكامل الواجهة.' },
     ],
     practicalSteps: [
@@ -159,4 +160,4 @@ export const LEARNING_CONTENT_GROUP_B_14: Record<string, TopicLearningContent> =
 LEARNING_CONTENT_GROUP_B_14['django-backend'].contentVersion = 7;
 LEARNING_CONTENT_GROUP_B_14['fastapi-backend'].contentVersion = 6;
 LEARNING_CONTENT_GROUP_B_14['auth-permissions'].contentVersion = 7;
-LEARNING_CONTENT_GROUP_B_14['services-selectors'].contentVersion = 11;
+LEARNING_CONTENT_GROUP_B_14['services-selectors'].contentVersion = 12;
