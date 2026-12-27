@@ -8,6 +8,7 @@ import {hostingLabels,PROJECT_LIMIT} from '@/src/lib/launchGuide';
 import {LegacyImport} from './LegacyImport';
 import {Documents} from "./Documents";
 import {Tasks} from "./Tasks";
+import {Portfolio} from "./Portfolio";
 import {Restore} from "./Restore";
 import {Exports} from "./Exports";
 import {Blueprints} from "./Blueprints";
@@ -135,6 +136,7 @@ export default function Projects(){
       <Documents project={active} save={save}/>
       <Tasks project={active} save={save}/>
       <Exports key={active.revision} project={active}/>
+      <Portfolio key={"public"+active.revision} project={active}/>
     </div>}
   </div>;
 }
