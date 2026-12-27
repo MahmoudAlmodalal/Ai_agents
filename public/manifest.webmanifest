@@ -4,8 +4,8 @@
   "description": "منهاج هندسة برمجيات وكلاء الذكاء الاصطناعي وبناء المشاريع",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f5f5f0",
-  "theme_color": "#17231f",
+  "background_color": "#f7f9fc",
+  "theme_color": "#0e1d3b",
   "lang": "ar",
   "dir": "rtl",
   "icons": [

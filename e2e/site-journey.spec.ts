@@ -91,7 +91,7 @@ for (const width of [390, 768, 1024, 1366, 1440]) {
     // Hero outcomes and hierarchy
     const heroTitle = page.locator('#home-hero-title');
     await expect(heroTitle).toBeVisible();
-    await expect(heroTitle).toContainText('من فكرة أولية إلى منتج برمجي');
+    await expect(heroTitle).toContainText('مشروع شغّال');
     await expect(page.locator('.home-hero-description')).toBeVisible();
 
     // Start action and optional preview buttons

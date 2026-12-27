@@ -5,7 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import {
-  Menu,
+  Menu, Search, Ellipsis,
   X,
   Compass,
   GraduationCap,
@@ -38,13 +38,14 @@ export interface NavItem {
 
 export const NAV_ITEMS: NavItem[] = [
   { title: 'الرئيسية', href: '/', icon: Home, isPrimary: true },
-  { title: 'ابدأ هنا', href: '/start', icon: Compass, isPrimary: true },
+  { title: 'ابدأ هنا', href: '/start', icon: Compass, isPrimary: false },
   { title: 'مسار التعلم', href: '/learn', icon: GraduationCap, badge: '6 مراحل', isPrimary: true },
+  { title: 'مشروعي', href: '/prompts/launch', icon: FolderGit2, isPrimary: true },
   { title: 'مسار الإنتاج', href: '/learn/production', icon: Rocket, badge: '١٤–٢٠', isPrimary: false },
   { title: 'جلسة Stitch → Frontend', href: '/learn/stitch-to-frontend', icon: Sparkles, badge: '3 ساعات', isPrimary: false },
   { title: 'المتطلبات', href: '/learn/discovery-grill-me', icon: Workflow, badge: 'Idea → PRD', isPrimary: false },
   { title: 'Stitch MCP و DESIGN.md', href: '/learn/stitch-mcp-integration', icon: Sparkles, badge: 'Design → Code', isPrimary: false },
-  { title: 'خارطة تنفيذ المشروع', href: '/start#project-path', icon: Workflow, badge: 'مسار متسلسل', isPrimary: true },
+  { title: 'خارطة تنفيذ المشروع', href: '/start#project-path', icon: Workflow, badge: 'مسار متسلسل', isPrimary: false },
   { title: 'Cheatsheet البرومبتات', href: '/cheatsheet', icon: Sparkles, badge: 'نسخ مباشر', isPrimary: false },
   { title: 'مكتبة البرومبتات', href: '/prompts', icon: Sparkles, badge: 'بحث ونسخ', isPrimary: true },
   { title: 'دليل اختيار المخططات', href: '/diagrams', icon: BookOpen, badge: 'اختيار', isPrimary: false, description: 'حدّد المخطط المناسب لسؤالك ومدخلاته' },
@@ -74,6 +75,7 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
   useEffect(() => setNavigationReady(true), []);
 
   const drawerRef = useRef<HTMLDivElement>(null);
+  const drawerOpener = useRef<HTMLButtonElement>(null);
   const drawerButtonRef = useRef<HTMLButtonElement>(null);
   const drawerCloseRef = useRef<HTMLButtonElement>(null);
   const restoreDrawerFocus = useRef(false);
@@ -84,6 +86,12 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
     restoreDrawerFocus.current = true;
     setIsDrawerOpen(false);
   }, []);
+
+  function openNavigation(event: React.MouseEvent<HTMLButtonElement>) {
+    drawerOpener.current = event.currentTarget;
+    setIsMoreDropdownOpen(false);
+    setIsDrawerOpen(true);
+  }
 
   function followDrawerLink(href: string) {
     if (href === window.location.pathname + window.location.hash) dismissDrawer();
@@ -168,7 +176,7 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
       // by keyboard without auto-opening the phone drawer or stealing focus
       // when the learner moved somewhere else.
       if (dropdownRef.current?.contains(active) || active === document.body || active === document.documentElement) {
-        drawerButtonRef.current?.focus({ preventScroll: true });
+        (drawerOpener.current ?? drawerButtonRef.current)?.focus({ preventScroll: true });
       }
     }
     window.addEventListener('keydown', handleKeyDown);
@@ -189,7 +197,7 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
     }
     const originalOverflow = document.body.style.overflow;
     const background = Array.from(document.querySelectorAll<HTMLElement>(
-      '#main-content, body > [role="banner"], body > footer, body > a[href="#main-content"]',
+      '#main-content, .studio-dock, body > [role="banner"], body > footer, body > a[href="#main-content"]',
     )).map(element => ({ element, wasInert: element.inert }));
 
     document.body.style.overflow = 'hidden';
@@ -244,7 +252,7 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
       desktop.removeEventListener('change', closeOnDesktop);
       document.body.style.overflow = originalOverflow;
       for (const { element, wasInert } of background) element.inert = wasInert;
-      if (restoreDrawerFocus.current && !desktop.matches) drawerButtonRef.current?.focus({ preventScroll: true });
+      if (restoreDrawerFocus.current && !desktop.matches) (drawerOpener.current ?? drawerButtonRef.current)?.focus({ preventScroll: true });
       if (restoreOnDesktop && desktop.matches) {
         const active = document.activeElement;
         // The mobile opener is hidden at this breakpoint, so use the
@@ -294,9 +302,7 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
                   <span dir="ltr" className="font-brand text-sm sm:text-base font-extrabold text-[var(--text-main)] leading-tight group-hover:text-[var(--primary)] transition-colors">
                     Ai_agents
                   </span>
-                  <span className="hidden xl:block text-[10px] sm:text-[11px] font-medium text-[var(--text-muted)] tracking-tight">
-                    من الفكرة إلى النشر والعرض · Full-Stack
-                  </span>
+
                 </div>
               </Link>
             </div>
@@ -410,13 +416,15 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
 
             {/* 3. Action Utility Controls (Left side in RTL) — isolated above nav layer */}
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 relative z-10 bg-[var(--bg-surface)]">
-              {/* Quick CTA Button (Desktop only) */}
+              <Link href="/#catalog-topic-search" prefetch={false} className="studio-search" aria-label="البحث في الدروس">
+                <Search size={20} aria-hidden />
+              </Link>
               <Link prefetch={prefetchNavigation}
-                href="/start"
-                className="hidden sm:inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-extrabold text-[var(--action-text)] bg-[var(--action-bg)] hover:bg-[var(--action-bg-hover)] shadow-xs transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                href="/dashboard"
+                className="studio-dashboard hidden sm:inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-extrabold text-[var(--action-text)] bg-[var(--action-bg)] hover:bg-[var(--action-bg-hover)] shadow-xs transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
               >
-                <Rocket className="w-3.5 h-3.5" />
-                <span>ابدأ الآن</span>
+                <Gauge size={18} aria-hidden />
+                <span>لوحة تعلّمي</span>
               </Link>
 
               {/* Theme Toggle Button */}
@@ -439,7 +447,7 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
                 ref={drawerButtonRef}
                 type="button"
                 disabled={!navigationReady}
-                onClick={() => { setIsMoreDropdownOpen(false); setIsDrawerOpen(true); }}
+                onClick={openNavigation}
                 aria-expanded={isDrawerOpen}
                 aria-controls="mobile-nav-drawer"
                 aria-haspopup="dialog"
@@ -452,6 +460,17 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
           </div>
         </div>
       </header>
+      {navigationReady && <nav className="studio-dock" aria-label="اختصارات الهاتف">
+        {primaryItems.map(({href, icon: Icon, title}) => (
+          <Link key={href} href={href} prefetch={false} aria-current={isRouteActive(href) ? currentKind : undefined}>
+            <Icon size={21} aria-hidden />
+            {href === '/learn' ? 'التعلّم' : href === '/prompts' ? 'البرومبتات' : title}
+          </Link>
+        ))}
+        <button type="button" onClick={openNavigation} aria-expanded={isDrawerOpen} aria-controls="mobile-nav-drawer" aria-haspopup="dialog">
+          <Ellipsis size={21} aria-hidden />المزيد
+        </button>
+      </nav>}
 
       {/* Keep native navigation in the page flow so opening it never covers a lesson anchor. */}
       <noscript>
@@ -536,7 +555,7 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
                 المسار الأساسي
               </div>
               <div className="space-y-1">
-                {navItems.slice(0, 3).map((item) => {
+                {navItems.slice(0, 4).map((item) => {
                   const active = isRouteActive(item.href);
                   return (
                     <Link prefetch={prefetchNavigation}
@@ -575,7 +594,7 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
                 المختبرات والمشاريع
               </div>
               <div className="space-y-1">
-                {navItems.slice(3, 7).map((item) => {
+                {navItems.slice(4, 8).map((item) => {
                   const active = isRouteActive(item.href);
                   return (
                     <Link prefetch={prefetchNavigation}
@@ -614,7 +633,7 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
                 المراجع والدعم
               </div>
               <div className="space-y-1">
-                {navItems.slice(7).map((item) => {
+                {navItems.slice(8).map((item) => {
                   const active = isRouteActive(item.href);
                   return (
                     <Link prefetch={prefetchNavigation}

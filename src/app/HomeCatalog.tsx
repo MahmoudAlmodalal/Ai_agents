@@ -6,6 +6,8 @@ import { PRODUCTION_SUPPLEMENT_DIRECTORY_PATH } from '@/src/data/productionSuppl
 import { matchDiagramDownloadFilename, matchSupplementalExampleFilename, matchLabDownloadFilename, matchProductionSupplementFilename, matchSharedTrainingResource, matchRubricWorksheetFilename, matchRubricPrintFilename } from '@/src/utils/searchUtils';
 
 import React from 'react';
+import { ProjectAction } from '@/src/components/ProjectAction';
+import { Lightbulb, CodeXml, CloudUpload, Clock3, ListChecks } from 'lucide-react';
 import { Search, HeartCrack, ArrowLeft, BookOpen, Eye, Route, Compass, Layers, Sparkles, GraduationCap } from 'lucide-react';
 import { CATEGORY_METADATA, countTopicCategories } from '@/src/data/topicCategories';
 import type { TopicCategory, ContentType } from '@/src/types/topic';
@@ -851,184 +853,45 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
     <>
       {/* 1. Onboarding Hero & Pathways directly under Navbar */}
       {!showFavoritesOnly && (
-        <div className="home-onboarding max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 pt-4 sm:pt-6">
-          {/* Hero Section */}
-          <section className="home-hero mb-6 sm:mb-8" aria-labelledby="home-hero-title">
-            <div className="home-hero-copy">
-              <span className="home-hero-kicker"><span dir="ltr" className="font-brand">Ai_agents</span> · سلاح العصر</span>
-              <h1 id="home-hero-title" className="home-hero-title">
-                من فكرة أولية إلى منتج برمجي <em>تقدر تختبره وتطلقه</em>
-              </h1>
-              <p className="home-hero-description">
-                ابدأ من مشكلة حقيقية، واستخدم وكلاء الذكاء الاصطناعي لتخطيط الحل وبنائه. بعد ما يشتغل التطبيق، تعلّم كيف تراجعه وتختبره وتنشره، وتشرح قراراتك بأدلة من مشروعك.
-              </p>
-              <div className="home-hero-actions">
-                <Link href={`/learn/${firstTopic.slug}`} className="home-hero-button home-hero-button-primary min-h-[44px]">
-                  <BookOpen className="h-4 w-4" aria-hidden="true" />
-                  <span>ابدأ بالموضوع الأول</span>
-                  <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                </Link>
-                <button
-                  type="button"
-                  className="home-hero-button home-hero-button-secondary min-h-[44px]"
-                  onClick={(event) => handleOpenTopic(firstTopic.id, undefined, event.currentTarget)}
-                  aria-haspopup="dialog"
-                >
-                  <Eye className="h-4 w-4" aria-hidden="true" />
-                  <span>معاينة سريعة</span>
-                </button>
+        <div className="home-onboarding studio-home">
+          <section className="studio-intro" aria-labelledby="home-hero-title">
+            <div className="studio-copy">
+              <span className="studio-tag"><Sparkles size={17} aria-hidden />تعلّم البرمجة مع وكلاء الذكاء الاصطناعي</span>
+              <h1 id="home-hero-title">من فكرتك إلى<br/><em>مشروع شغّال</em></h1>
+              <p className="home-hero-description">خطّط لمشروعك، اكتب الكود واختبره، وانشر أول نسخة على الإنترنت. في كل خطوة درس عملي وبرومبت جاهز يساعدك تبدأ.</p>
+              <div className="studio-actions">
+                <ProjectAction />
+                <Link className="studio-button secondary" href="/learn"><BookOpen size={19} aria-hidden />استكشف الدروس</Link>
               </div>
-              <Link href="/prompts/launch" className="mt-2 inline-flex min-h-11 items-center gap-2 font-bold text-[var(--primary)] underline underline-offset-4">
-                برومبتات المبتدئ من الفكرة إلى رابط حي <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
-              </Link>
-              <div className="home-hero-facts" aria-label="معلومات المسار">
-                <span className="home-hero-fact">المدة الرسمية للبرنامج: 40 ساعة.</span>
-                <span className="home-hero-fact"><strong dir="ltr">{TOPICS.length}</strong> موضوعًا متاحًا</span>
-                <span className="home-hero-fact"><strong dir="ltr">{proposedGroupCount}</strong> مراحل لبناء المشروع</span>
-                <span className="home-hero-fact"><Route className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden="true" /> يمكنك فتح أي موضوع مباشرة</span>
+              <div className="studio-facts" aria-label="معلومات المسار">
+                <span><BookOpen size={17} aria-hidden />{TOPICS.length} موضوعًا</span>
+                <span><Clock3 size={17} aria-hidden />40 ساعة</span>
+                <span><Layers size={17} aria-hidden />{proposedGroupCount} مرحلة تنفيذ</span>
               </div>
-              <Link href="/start#project-path" className="mt-3 inline-flex min-h-[44px] items-center gap-1.5 text-sm font-bold text-[var(--primary)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] rounded-md">
-                استكشف خارطة رحلة المشروع <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              </Link>
             </div>
-
-            <div className="home-lesson-card" aria-label="معاينة الموضوع الأول">
-              <div className="home-lesson-topline">
-                <span dir="ltr" className="home-lesson-label">TOPIC 01 · START HERE</span>
-                <span dir="ltr">Ai_agents / 01</span>
-              </div>
-              <h2>{renderWithTechTerms(firstTopic.title)}</h2>
-              <p className="home-lesson-subtitle">{renderWithTechTerms(firstTopic.subtitle)}</p>
-              <p className="home-lesson-goal">{renderWithTechTerms(firstTopicGoal)}</p>
-              {firstTopic.outputs[0] && (
-                <div className="home-lesson-output">
-                  <small>مخرجك الأول</small>
-                  <code dir="ltr">{firstTopic.outputs[0]}</code>
-                </div>
-              )}
-              <p className="home-lesson-footer">ابدأ بمشروعك أنت، وكل موضوع يبني على مخرج واضح.</p>
-            </div>
+            <div className="studio-art" aria-hidden="true" />
           </section>
-
-          <ProductionTrackCallout />
-
-          {/* Interactive Mini-Example */}
-          <InteractiveWorkflowExample className="mb-6 sm:mb-8" />
-
-          {/* New Section: كيف تبدأ حسب مستواك؟ */}
-          <section className="mb-6 sm:mb-8" aria-labelledby="start-by-level-title">
-            <div className="mb-4">
-              <span className="text-xs font-bold text-[var(--primary)] uppercase tracking-wider">
-                توجيه مخصص للمتعلم
-              </span>
-              <h2 id="start-by-level-title" className="text-xl sm:text-2xl font-black text-[var(--text-main)] mt-1">
-                كيف تبدأ حسب مستواك؟
-              </h2>
-              <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-1">
-                اختر المسار الأنسب لخبرتك وهدفك الحالي للوصول إلى المحتوى العملي الأكثر فائدة لك مباشرة.
-              </p>
+          {recentlyViewedTopics[0] && <Link href={`/learn/${recentlyViewedTopics[0].slug}`} className="studio-last">
+            <BookOpen size={20} aria-hidden /> آخر درس فتحته · {recentlyViewedTopics[0].title} <ArrowLeft size={19} aria-hidden />
+          </Link>}
+          <section aria-labelledby="studio-path-title" className="studio-path">
+            <div className="studio-row">
+              <h2 id="studio-path-title">رحلة بناء مشروعك</h2>
+              <Link href="/start#project-path">خارطة المشروع <ArrowLeft size={17} aria-hidden /></Link>
             </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
-              {/* بطاقة 1: مبتدئ تماماً (أول مشروع لي) */}
-              <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 sm:p-6 flex flex-col justify-between hover:border-[var(--primary-border)] hover:shadow-sm transition-all">
-                <div>
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400">
-                      <Compass className="w-5 h-5" />
-                    </span>
-                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100/60 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300">
-                      المسار التأسيسي
-                    </span>
-                  </div>
-                  <h3 className="text-base font-black text-[var(--text-main)]">مبتدئ تمامًا (أول مشروع لي)</h3>
-                  <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">
-                    {renderWithTechTerms('نبدأ معك خطوة بخطوة من الصفر: صياغة فكرة مشروع حقيقية، تحديد نطاق النسخة الأولى (MVP)، وطرح أسئلة التحدي لبلورة الفكرة قبل كتابة الكود.')}
-                  </p>
-                </div>
-                <div className="mt-5 pt-4 border-t border-[var(--border-color)]/60 flex flex-col gap-2">
-                  <Link
-                    href="/learn/project-idea-mvp"
-                    className="w-full inline-flex min-h-[44px] items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-[var(--action-bg)] text-[var(--action-text)] text-xs font-bold hover:bg-[var(--action-bg-hover)] transition-colors"
-                  >
-                    <span>ابدأ بفكرة المشروع (Topic 01)</span>
-                    <ArrowLeft className="w-3.5 h-3.5" />
-                  </Link>
-                  <Link
-                    href="/start"
-                    className="w-full inline-flex min-h-[44px] items-center justify-center gap-1 py-1.5 text-xs text-[var(--text-muted)] hover:text-[var(--text-main)] font-semibold"
-                  >
-                    <span>دليل البداية وخطوات الطالب الأولى ←</span>
-                  </Link>
-                </div>
-              </div>
-
-              {/* بطاقة 2: لدي فكرة وأريد التخطيط والتصميم */}
-              <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 sm:p-6 flex flex-col justify-between hover:border-[var(--primary-border)] hover:shadow-sm transition-all">
-                <div>
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="p-2.5 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400">
-                      <Layers className="w-5 h-5" />
-                    </span>
-                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-100/60 dark:bg-blue-900/40 text-blue-800 dark:text-blue-300">
-                      المعمارية والتصميم
-                    </span>
-                  </div>
-                  <h3 className="text-base font-black text-[var(--text-main)]">لدي فكرة وأريد التخطيط والتصميم</h3>
-                  <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">
-                    {renderWithTechTerms('فكرتك واضحة؟ انتقل مباشرة لتوثيق المتطلبات (PRD)، نمذجة مسارات النظام ومخططات UML وقواعد البيانات (ERD)، ثم تصميم الواجهات في Stitch.')}
-                  </p>
-                </div>
-                <div className="mt-5 pt-4 border-t border-[var(--border-color)]/60 flex flex-col gap-2">
-                  <Link
-                    href="/learn/stitch-to-frontend"
-                    className="w-full inline-flex min-h-[44px] items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-[var(--action-bg)] text-[var(--action-text)] text-xs font-bold hover:bg-[var(--action-bg-hover)] transition-colors"
-                  >
-                    <span>جلسة تصميم الواجهات و <bdi dir="ltr">Stitch</bdi></span>
-                    <ArrowLeft className="w-3.5 h-3.5" />
-                  </Link>
-                  <Link
-                    href="/diagrams"
-                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-center text-xs font-semibold text-[var(--text-muted)] underline-offset-4 hover:text-[var(--text-main)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
-                  >
-                    <span>افتح دليل اختيار المخططات <span aria-hidden="true">←</span></span>
-                  </Link>
-                </div>
-              </div>
-
-              {/* بطاقة 3: أريد برومبتات ومخططات جاهزة */}
-              <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 sm:p-6 flex flex-col justify-between hover:border-[var(--primary-border)] hover:shadow-sm transition-all">
-                <div>
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="p-2.5 rounded-xl bg-purple-50 dark:bg-purple-950/40 text-purple-600 dark:text-purple-400">
-                      <Sparkles className="w-5 h-5" />
-                    </span>
-                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-purple-100/60 dark:bg-purple-900/40 text-purple-800 dark:text-purple-300">
-                      أدوات ومخرجات جاهزة
-                    </span>
-                  </div>
-                  <h3 className="text-base font-black text-[var(--text-main)]">أريد برومبتات ومخططات جاهزة</h3>
-                  <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">
-                    تبحث عن قوالب برومبتات مهندسة ومجربة لتوجيه وكلاء الذكاء الاصطناعي، أو مخططات تفاعلية جاهزة للنسخ والتعديل المباشر لمشروعك؟
-                  </p>
-                </div>
-                <div className="mt-5 pt-4 border-t border-[var(--border-color)]/60 flex flex-col gap-2">
-                  <Link
-                    href="/prompts"
-                    className="w-full inline-flex min-h-[44px] items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-[var(--action-bg)] text-[var(--action-text)] text-xs font-bold hover:bg-[var(--action-bg-hover)] transition-colors"
-                  >
-                    <span>استكشف مكتبة البرومبتات</span>
-                    <ArrowLeft className="w-3.5 h-3.5" />
-                  </Link>
-                  <Link
-                    href="/learn/diagram-lab"
-                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-center text-xs font-semibold text-[var(--text-muted)] underline-offset-4 hover:text-[var(--text-main)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
-                  >
-                    <span>جرّب مختبر المخططات التفاعلي <span aria-hidden="true">←</span></span>
-                  </Link>
-                </div>
-              </div>
-            </div>
+            <ol>
+              {([
+                [Lightbulb, 'الفكرة والتخطيط', 'حدّد المشكلة وأول نسخة', '/learn/project-idea-mvp'],
+                [CodeXml, 'التصميم والبرمجة', 'صمّم الواجهة وابنِ الميزة', '/learn/frontend-incremental-implementation'],
+                [ListChecks, 'الاختبار والتحسين', 'جرّب وأصلح الأخطاء', '/learn/full-stack-journey-testing'],
+                [CloudUpload, 'النشر والإطلاق', 'شارك مشروعك مع العالم', '/learn/netlify-frontend-deployment'],
+              ] as const).map(([Icon,title,note,href],i) => <li key={href}>
+                <Link href={href} prefetch={false}>
+                  <span className="studio-glyph"><Icon size={26} strokeWidth={1.8} aria-hidden /></span>
+                  <span><small>0{i+1}</small><strong>{title}</strong><span>{note}</span></span>
+                </Link>
+              </li>)}
+            </ol>
           </section>
         </div>
       )}
@@ -1484,6 +1347,163 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
         )}
       </div>
 
+      {!showFavoritesOnly && <div className="home-onboarding studio-extras mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+        <section className="studio-first">
+            <div className="home-lesson-card" aria-label="معاينة الموضوع الأول">
+              <div className="home-lesson-topline">
+                <span dir="ltr" className="home-lesson-label">TOPIC 01 · START HERE</span>
+                <span dir="ltr">Ai_agents / 01</span>
+              </div>
+              <h2>{renderWithTechTerms(firstTopic.title)}</h2>
+              <p className="home-lesson-subtitle">{renderWithTechTerms(firstTopic.subtitle)}</p>
+              <p className="home-lesson-goal">{renderWithTechTerms(firstTopicGoal)}</p>
+              {firstTopic.outputs[0] && (
+                <div className="home-lesson-output">
+                  <small>مخرجك الأول</small>
+                  <code dir="ltr">{firstTopic.outputs[0]}</code>
+                </div>
+              )}
+              <p className="home-lesson-footer">ابدأ بمشروعك أنت، وكل موضوع يبني على مخرج واضح.</p>
+            </div>
+          <div className="home-hero-actions">
+                <Link href={`/learn/${firstTopic.slug}`} className="home-hero-button home-hero-button-primary min-h-[44px]">
+                  <BookOpen className="h-4 w-4" aria-hidden="true" />
+                  <span>ابدأ بالموضوع الأول</span>
+                  <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                </Link>
+                <button
+                  type="button"
+                  className="home-hero-button home-hero-button-secondary min-h-[44px]"
+                  onClick={(event) => handleOpenTopic(firstTopic.id, undefined, event.currentTarget)}
+                  aria-haspopup="dialog"
+                >
+                  <Eye className="h-4 w-4" aria-hidden="true" />
+                  <span>معاينة سريعة</span>
+                </button>
+              <Link href="/prompts/launch" className="studio-last">برومبتات المبتدئ من الفكرة إلى رابط حي <ArrowLeft size={17} aria-hidden /></Link>
+          </div>
+        </section>
+          <ProductionTrackCallout />
+
+          {/* Interactive Mini-Example */}
+          <InteractiveWorkflowExample className="mb-6 sm:mb-8" />
+
+          {/* New Section: كيف تبدأ حسب مستواك؟ */}
+          <section className="mb-6 sm:mb-8" aria-labelledby="start-by-level-title">
+            <div className="mb-4">
+              <span className="text-xs font-bold text-[var(--primary)] uppercase tracking-wider">
+                توجيه مخصص للمتعلم
+              </span>
+              <h2 id="start-by-level-title" className="text-xl sm:text-2xl font-black text-[var(--text-main)] mt-1">
+                كيف تبدأ حسب مستواك؟
+              </h2>
+              <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-1">
+                اختر المسار الأنسب لخبرتك وهدفك الحالي للوصول إلى المحتوى العملي الأكثر فائدة لك مباشرة.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
+              {/* بطاقة 1: مبتدئ تماماً (أول مشروع لي) */}
+              <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 sm:p-6 flex flex-col justify-between hover:border-[var(--primary-border)] hover:shadow-sm transition-all">
+                <div>
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400">
+                      <Compass className="w-5 h-5" />
+                    </span>
+                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100/60 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300">
+                      المسار التأسيسي
+                    </span>
+                  </div>
+                  <h3 className="text-base font-black text-[var(--text-main)]">مبتدئ تمامًا (أول مشروع لي)</h3>
+                  <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">
+                    {renderWithTechTerms('نبدأ معك خطوة بخطوة من الصفر: صياغة فكرة مشروع حقيقية، تحديد نطاق النسخة الأولى (MVP)، وطرح أسئلة التحدي لبلورة الفكرة قبل كتابة الكود.')}
+                  </p>
+                </div>
+                <div className="mt-5 pt-4 border-t border-[var(--border-color)]/60 flex flex-col gap-2">
+                  <Link
+                    href="/learn/project-idea-mvp"
+                    className="w-full inline-flex min-h-[44px] items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-[var(--action-bg)] text-[var(--action-text)] text-xs font-bold hover:bg-[var(--action-bg-hover)] transition-colors"
+                  >
+                    <span>ابدأ بفكرة المشروع (Topic 01)</span>
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                  </Link>
+                  <Link
+                    href="/start"
+                    className="w-full inline-flex min-h-[44px] items-center justify-center gap-1 py-1.5 text-xs text-[var(--text-muted)] hover:text-[var(--text-main)] font-semibold"
+                  >
+                    <span>دليل البداية وخطوات الطالب الأولى ←</span>
+                  </Link>
+                </div>
+              </div>
+
+              {/* بطاقة 2: لدي فكرة وأريد التخطيط والتصميم */}
+              <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 sm:p-6 flex flex-col justify-between hover:border-[var(--primary-border)] hover:shadow-sm transition-all">
+                <div>
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="p-2.5 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400">
+                      <Layers className="w-5 h-5" />
+                    </span>
+                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-100/60 dark:bg-blue-900/40 text-blue-800 dark:text-blue-300">
+                      المعمارية والتصميم
+                    </span>
+                  </div>
+                  <h3 className="text-base font-black text-[var(--text-main)]">لدي فكرة وأريد التخطيط والتصميم</h3>
+                  <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">
+                    {renderWithTechTerms('فكرتك واضحة؟ انتقل مباشرة لتوثيق المتطلبات (PRD)، نمذجة مسارات النظام ومخططات UML وقواعد البيانات (ERD)، ثم تصميم الواجهات في Stitch.')}
+                  </p>
+                </div>
+                <div className="mt-5 pt-4 border-t border-[var(--border-color)]/60 flex flex-col gap-2">
+                  <Link
+                    href="/learn/stitch-to-frontend"
+                    className="w-full inline-flex min-h-[44px] items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-[var(--action-bg)] text-[var(--action-text)] text-xs font-bold hover:bg-[var(--action-bg-hover)] transition-colors"
+                  >
+                    <span>جلسة تصميم الواجهات و <bdi dir="ltr">Stitch</bdi></span>
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                  </Link>
+                  <Link
+                    href="/diagrams"
+                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-center text-xs font-semibold text-[var(--text-muted)] underline-offset-4 hover:text-[var(--text-main)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+                  >
+                    <span>افتح دليل اختيار المخططات <span aria-hidden="true">←</span></span>
+                  </Link>
+                </div>
+              </div>
+
+              {/* بطاقة 3: أريد برومبتات ومخططات جاهزة */}
+              <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 sm:p-6 flex flex-col justify-between hover:border-[var(--primary-border)] hover:shadow-sm transition-all">
+                <div>
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="p-2.5 rounded-xl bg-purple-50 dark:bg-purple-950/40 text-purple-600 dark:text-purple-400">
+                      <Sparkles className="w-5 h-5" />
+                    </span>
+                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-purple-100/60 dark:bg-purple-900/40 text-purple-800 dark:text-purple-300">
+                      أدوات ومخرجات جاهزة
+                    </span>
+                  </div>
+                  <h3 className="text-base font-black text-[var(--text-main)]">أريد برومبتات ومخططات جاهزة</h3>
+                  <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">
+                    تبحث عن قوالب برومبتات مهندسة ومجربة لتوجيه وكلاء الذكاء الاصطناعي، أو مخططات تفاعلية جاهزة للنسخ والتعديل المباشر لمشروعك؟
+                  </p>
+                </div>
+                <div className="mt-5 pt-4 border-t border-[var(--border-color)]/60 flex flex-col gap-2">
+                  <Link
+                    href="/prompts"
+                    className="w-full inline-flex min-h-[44px] items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-[var(--action-bg)] text-[var(--action-text)] text-xs font-bold hover:bg-[var(--action-bg-hover)] transition-colors"
+                  >
+                    <span>استكشف مكتبة البرومبتات</span>
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                  </Link>
+                  <Link
+                    href="/learn/diagram-lab"
+                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-center text-xs font-semibold text-[var(--text-muted)] underline-offset-4 hover:text-[var(--text-main)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+                  >
+                    <span>جرّب مختبر المخططات التفاعلي <span aria-hidden="true">←</span></span>
+                  </Link>
+                </div>
+              </div>
+            </div>
+          </section>
+      </div>}
       {/* 4. Footer */}
       <footer className="mt-auto border-t border-[var(--border-color)] bg-[var(--bg-surface)] py-3 px-3 text-center text-xs text-[var(--text-muted)] no-print">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-1.5">

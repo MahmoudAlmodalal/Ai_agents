@@ -1,5 +1,12 @@
 import React from 'react';
+import '@fontsource/ibm-plex-sans-arabic/arabic-400.css';
+import '@fontsource/ibm-plex-sans-arabic/arabic-500.css';
+import '@fontsource/ibm-plex-sans-arabic/arabic-600.css';
+import '@fontsource/ibm-plex-sans-arabic/arabic-700.css';
+import '@fontsource-variable/manrope';
+import '@fontsource-variable/jetbrains-mono';
 import './globals.css';
+import './studio.css';
 import { Navbar } from '@/src/components/Navbar';
 import { Footer } from '@/src/components/Footer';
 import { ToastProvider } from '@/src/components/Toast';
