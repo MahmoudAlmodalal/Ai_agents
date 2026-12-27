@@ -1984,3 +1984,26 @@ test('archive lecture 19 recovery guidance only links a genuinely included Topic
     }
   }
 });
+
+test('framework practice counts and return links match the included examples even without a core framework lab',()=>{
+  const all=getAllTopics();
+  const auth=all.find(item=>item.slug==='auth-permissions')!;
+  const django=all.find(item=>item.slug==='django-backend')!;
+  for(const [topics,count,hasCore] of [[[auth],1,false],[[auth,django],3,true]] as const){
+    const files=buildCourseMaterialsExportFiles(snapshot().generatedAt,[...topics],[],[],[]);
+    const index=readTextFile(files,'index.html');
+    const examples=readTextFile(files,'resources/examples.html');
+    assert.match(index,new RegExp(count+' تجارب إضافية من الشرح|'+count+' تجربة إضافية من الشرح'));
+    assert.equal((examples.match(/data-framework-practice="/g)||[]).length,count);
+    assert.match(examples,/data-framework-practice="auth-permissions#auth-action-scope-proof"/);
+    assert.match(examples,new RegExp('id="example-framework-practice"[^>]*>[^<]*\\('+count+'\\)'));
+    const target=hasCore?'archive-lab-runtime-framework':'archive-framework-practice-entry';
+    assert.ok(index.includes('id="'+target+'"'));
+    assert.ok(examples.includes('href="../index.html#'+target+'"'));
+    if(!hasCore){
+      assert.doesNotMatch(index,/id="archive-lab-runtime-framework"/);
+      assert.doesNotMatch(examples,/href="..\/index\.html#archive-lab-runtime-framework"/);
+      assert.match(index,/href="\.\/resources\/examples\.html#example-framework-practice"/);
+    }
+  }
+});

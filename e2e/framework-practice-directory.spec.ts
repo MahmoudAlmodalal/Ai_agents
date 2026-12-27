@@ -1,7 +1,10 @@
 import {expect,test} from '@playwright/test';
 import {spawnSync} from 'node:child_process';
-import {existsSync,readFileSync,readdirSync} from 'node:fs';
+import {existsSync,readFileSync,readdirSync,mkdirSync,writeFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
+import {dirname,join} from 'node:path';
+import {buildCourseMaterialsExportFiles} from '../src/lib/learningExport';
+import {getAllTopics} from '../src/lib/topicRegistry';
 import {FRAMEWORK_PRACTICE_CANDIDATES,FRAMEWORK_PRACTICE_ID,FRAMEWORK_PRACTICE_LINK} from '../src/lib/frameworkPracticeExamples';
 
 const examplePath='/learn/examples#'+FRAMEWORK_PRACTICE_ID;
@@ -16,6 +19,7 @@ for(const javaScriptEnabled of [true,false]){
       await page.goto(rootPath);
       const runtime=page.getByRole('region',{name:'Python frameworks (3)'});
       await expect(runtime.getByRole('listitem')).toHaveCount(3);
+      await expect(runtime).toContainText('9 تجارب إضافية من الشرح');
       await expect(page.getByRole('region',{name:'مختبرات برمجية للتشغيل المحلي (56)'}).getByRole('listitem')).toHaveCount(56);
       await runtime.getByRole('link',{name:FRAMEWORK_PRACTICE_LINK,exact:true}).press('Enter');
       await expect(page).toHaveURL(examplePath);
@@ -69,6 +73,7 @@ test('nine framework practice shortcuts remain local and copy-only in both extra
         await reader.goto(pathToFileURL(root+'/index.html').href+'#archive-lab-runtime-framework');
         const group=reader.getByRole('region',{name:'Python frameworks (3)'});
         await expect(group.getByRole('listitem')).toHaveCount(3);
+        await expect(group).toContainText('9 تجارب إضافية من الشرح');
         await group.getByRole('link',{name:FRAMEWORK_PRACTICE_LINK,exact:true}).press('Enter');
       }else{
         expect(existsSync(root+'/index.html')).toBe(false);
@@ -100,6 +105,50 @@ test('nine framework practice shortcuts remain local and copy-only in both extra
       expect(await reader.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
       await expect(catalog.getByRole('link',{name:'ارجع لفحص بيئة Python frameworks'})).toHaveCount(kind==='materials'?1:0);
     }
+    expect(network).toEqual([]);
+  }finally{await context.close();}
+});
+
+
+test('an auth-only materials bundle offers its exact optional framework practice and a working return without a core framework group',async({browser},testInfo)=>{
+  const auth=getAllTopics().find(topic=>topic.slug==='auth-permissions')!;
+  const files=buildCourseMaterialsExportFiles('2026-12-27T18:00:00Z',[auth],[],[],[]);
+  const root=testInfo.outputPath('auth-only-materials');
+  for(const file of files){
+    const path=join(root,file.path);
+    mkdirSync(dirname(path),{recursive:true});
+    writeFileSync(path,file.contents);
+  }
+  const context=await browser.newContext({offline:true,javaScriptEnabled:false,viewport:{width:320,height:800}});
+  try{
+    const page=await context.newPage();
+    const network:string[]=[];page.on('request',request=>{if(/^https?:/.test(request.url()))network.push(request.url());});
+    const indexUrl=pathToFileURL(join(root,'index.html')).href;
+    const examplesUrl=pathToFileURL(join(root,'resources/examples.html')).href+'#'+FRAMEWORK_PRACTICE_ID;
+    await page.goto(indexUrl);
+    await expect(page.locator('#archive-lab-runtime-framework')).toHaveCount(0);
+    const entry=page.getByRole('link',{name:FRAMEWORK_PRACTICE_LINK,exact:true});
+    await expect(entry).toHaveAttribute('id','archive-framework-practice-entry');
+    await expect(entry.locator('..')).toContainText('1 تجربة إضافية من الشرح');
+    expect((await entry.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await entry.press('Enter');
+    await expect(page).toHaveURL(examplesUrl);
+    const group=page.getByRole('region',{name:'تجارب إضافية في أطر Python (1)'});
+    const item=group.locator('a[data-framework-practice]');
+    await expect(item).toHaveCount(1);
+    await expect(item).toHaveAttribute('href','../course/topics/auth-permissions/lesson.html#auth-action-scope-proof');
+    await item.press('Enter');
+    const heading=page.locator('#auth-action-scope-proof');
+    await expect(heading).toBeFocused();
+    await expect(heading.locator('..').locator('.code-header .code-lang')).toContainText('auth_action_scope_lab.py');
+    expect(existsSync(join(root,'course/topics/auth-permissions/labs/auth_action_scope_lab.py'))).toBe(false);
+    await page.goBack();
+    await expect(page).toHaveURL(examplesUrl);
+    const back=group.getByRole('link',{name:'ارجع لاختيار تجارب أطر Python في الحزمة'});
+    await back.press('Enter');
+    await expect(page).toHaveURL(indexUrl+'#archive-framework-practice-entry');
+    await expect(entry).toBeFocused();
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
     expect(network).toEqual([]);
   }finally{await context.close();}
 });
