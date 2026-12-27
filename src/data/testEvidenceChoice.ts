@@ -29,7 +29,7 @@ export function renderTestEvidenceChoice(){
         <p id="test-evidence-choice-group-${i+1}" class="px-1 font-bold">${group.title}</p>
         <ul class="mt-1 divide-y divide-[var(--border-color)]">
           ${group.items.map(item=>`<li class="min-w-0 py-1">
-            <a id="${testEvidenceChoiceLinkId(item.anchor)}" href="#${item.anchor}" aria-describedby="${testEvidenceChoiceLinkId(item.anchor)}-scope" class="flex min-h-[44px] min-w-0 scroll-mt-28 items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">${item.question}</a>
+            <a id="${testEvidenceChoiceLinkId(item.anchor)}" href="#${item.anchor}" aria-describedby="${testEvidenceChoiceLinkId(item.anchor)}-scope" class="inline-flex w-full min-h-[44px] min-w-0 scroll-mt-28 items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">${item.question}</a>
             <p id="${testEvidenceChoiceLinkId(item.anchor)}-scope" class="px-1 pb-1 text-xs leading-6 text-[var(--text-muted)]"><bdi dir="ltr" class="block [overflow-wrap:anywhere]">${item.runtime}</bdi>${item.scope}</p>
           </li>`).join('')}
         </ul>

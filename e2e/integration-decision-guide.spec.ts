@@ -109,6 +109,25 @@ test('both extracted archives preserve all integration decisions and exact retur
       await reader.goto(url+'#'+INTEGRATION_DECISION_GUIDE_ID);
       await expect(reader.locator('#'+INTEGRATION_DECISION_GUIDE_ID)).toBeFocused();
       await navigateChoices(reader,url);
+      for(const width of [320,1280]){
+        await reader.setViewportSize({width,height:800});
+        for(const fontSize of [16,32]){
+          await reader.evaluate(size=>document.documentElement.style.fontSize=size+'px',fontSize);
+          const guide=reader.getByRole('region',{name:heading,exact:true});
+          for(const link of await guide.getByRole('link').all()){
+            const box=(await link.boundingBox())!;
+            expect(box.height, width+'px / '+fontSize+'px: '+await link.innerText()).toBeGreaterThanOrEqual(44);
+            expect(box.width).toBeGreaterThanOrEqual(44);
+            expect(box.x).toBeGreaterThanOrEqual(0);
+            expect(box.x+box.width).toBeLessThanOrEqual(width+.1);
+          }
+          expect(await reader.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);
+        }
+      }
+      // Re-check real keyboard returns when the local file is wide and enlarged.
+      await navigateChoices(reader,url);
+      await reader.setViewportSize({width:320,height:800});
+      await reader.evaluate(()=>document.documentElement.style.fontSize='16px');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('قرار الواجهة بحسب ما نعرفه من الرد');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       expect(network).toEqual([]);
