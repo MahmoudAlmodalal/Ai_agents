@@ -30,10 +30,13 @@ export function LabEvidenceAuction() {
       <a href={`data:text/html;charset=utf-8,${encodeURIComponent(renderLabEvidencePrintSheet())}`} download={LAB_EVIDENCE_PRINT_FILENAME}
         aria-describedby="lab-evidence-print-help" className={actionClass}>نزّل ورقة الطالب للطباعة (HTML)</a>
     </aside>
+    <nav aria-label="اختصارات جولات مزاد الدليل" className="flex flex-wrap gap-x-2 gap-y-1">
+      {LAB_EVIDENCE_ROUNDS.map(round => <a key={round.slug} href={'#'+round.onlineAnchor} className={actionClass}>الجولة {round.position}: {round.title}</a>)}
+    </nav>
     <div className="grid gap-3 lg:grid-cols-3">
-      {LAB_EVIDENCE_ROUNDS.map((round, index) => <article key={round.slug} aria-labelledby={`evidence-round-${index + 1}`} className="min-w-0 space-y-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
+      {LAB_EVIDENCE_ROUNDS.map((round, index) => <article key={round.slug} aria-labelledby={round.onlineAnchor} className="min-w-0 space-y-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
         <p className="text-xs font-bold text-[var(--text-muted)]">الجولة {index + 1} · الموضوع <bdi dir="ltr">{round.number}</bdi></p>
-        <h3 id={`evidence-round-${index + 1}`} className="text-sm font-black text-[var(--text-main)]">{round.title}</h3>
+        <h3 id={round.onlineAnchor} tabIndex={-1} className="scroll-mt-28 text-sm font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">{round.title}</h3>
         <p className="text-sm leading-7 text-[var(--text-muted)]"><BidiText text={round.situation} /></p>
         <p className="text-sm font-bold leading-7"><BidiText text={round.question} /></p>
         <details className="rounded-lg border border-[var(--border-color)] px-2">

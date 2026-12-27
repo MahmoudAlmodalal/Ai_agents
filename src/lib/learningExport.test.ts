@@ -880,6 +880,11 @@ test('both evidence-auction handouts are included only when all three source exa
     assert.ok(readTextFile(files, 'README.md').includes(printPath));
     assert.ok(readTextFile(files, 'README.md').includes(studentPath));
     assert.match(readTextFile(files, 'README.md'), /الحزمة الكاملة تضمّ الملفين/);
+    for(const round of LAB_EVIDENCE_ROUNDS){
+      const lesson=readTextFile(files,'course/topics/'+round.slug+'/lesson.html');
+      assert.ok(lesson.includes('href="../../../'+printPath+'#'+round.printAnchor+'"'));
+      assert.ok(readTextFile(files,printPath).includes('id="'+round.printAnchor+'" tabindex="-1"'));
+    }
   }
   assert.ok(readTextFile(material, 'index.html').includes(`href="./${path}"`));
   assert.ok(readTextFile(material, 'index.html').includes(`href="./${studentPath}"`));
@@ -893,6 +898,11 @@ test('both evidence-auction handouts are included only when all three source exa
     assert.equal(availability.includedLabEvidenceStudentWorksheet, null);
     assert.equal(availability.includedLabEvidencePrintWorksheet, null);
     assert.ok(!readTextFile(partial, 'README.md').includes(studentPath));
+    for(const round of LAB_EVIDENCE_ROUNDS.slice(1)){
+      const lesson=readTextFile(partial,'course/topics/'+round.slug+'/lesson.html');
+      assert.ok(lesson.includes('ورقة مزاد الدليل غير مرفقة هنا'));
+      assert.ok(!lesson.includes(printPath));
+    }
   }
   assert.ok(!readTextFile(partialMaterial, 'index.html').includes(path));
   assert.ok(!readTextFile(partialMaterial, 'index.html').includes(studentPath));

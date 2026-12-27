@@ -34,11 +34,15 @@ const rounds = [
   },
 ] as const;
 
-export const LAB_EVIDENCE_ROUNDS = rounds.map(round => {
+export const LAB_EVIDENCE_ROUNDS = rounds.map((round, index) => {
   const lab = LOCAL_LABS.find(item => item.slug === round.slug);
   if (!lab) throw new Error('Missing curated lab: ' + round.slug);
-  return { ...round, anchor: lab.anchor };
+  return { ...round, anchor: lab.anchor, position: index + 1, onlineAnchor: "evidence-round-" + (index + 1), printAnchor: "round-" + (index + 1) };
 });
+
+export function labEvidenceRoundFor(slug: string | undefined, anchor: string) {
+  return LAB_EVIDENCE_ROUNDS.find(round => round.slug === slug && round.anchor === anchor);
+}
 
 export const LAB_EVIDENCE_INTRO = 'ثلاث جولات للنقاش الجماعي أو للمراجعة الفردية. اقرأ الحالة التدريبية، وقدّم ادّعاءً واحدًا تدعمه المعلومة وحدًّا واحدًا لما لا تثبته. الأمثلة معطاة للسؤال، وليست نتائج تشغيلك.';
 export const LAB_EVIDENCE_RULES = [

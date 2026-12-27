@@ -6,6 +6,7 @@ import test from 'node:test';
 import { LOCAL_LABS, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, LOCAL_LAB_BEFORE_RUN_GUIDE, LOCAL_LAB_AFTER_RUN_GUIDE, localLabDirectoryLinkId } from '../data/localLabs';
 import { getAllTopics } from './topicRegistry';
 import { authoredHeadingSections, supplementaryExampleEvidenceIds, readReaderPlace, readerPlaceKey, readerPlacesForTopic, type ReaderSection } from './readerPlace';
+import { LAB_EVIDENCE_ROUNDS } from '../data/labEvidenceActivity';
 import { withReaderHeadingTargets } from './readerHeadingTargets';
 
 const sections = [
@@ -107,6 +108,20 @@ test('only a curated lab in its own topic links to the matching directory card a
     assert.ok(html.slice(source).includes('نزّل سجل المختبر الفارغ'));
     assert.ok(!withReaderHeadingTargets(topic.htmlContent, sections.filter(([id]) => id !== lab.anchor), topic.slug).includes('aria-label="جهّز سجل التدريب قبل التشغيل"'));
     assert.ok(!withReaderHeadingTargets(topic.htmlContent, sections, 'other-topic').includes('download="' + LOCAL_LAB_LOG_FILENAME + '"'));
+  }
+});
+
+test('only each exact curated source lab can return to its corresponding evidence auction round',()=>{
+  for(const topic of getAllTopics()){
+    const sections=authoredHeadingSections(topic.htmlContent);
+    const rendered=withReaderHeadingTargets(topic.htmlContent,sections,topic.slug);
+    const round=LAB_EVIDENCE_ROUNDS.find(item=>item.slug===topic.slug);
+    const routes=[...rendered.matchAll(/href="\/learn#(evidence-round-[0-9]+)"/g)].map(match=>match[1]);
+    assert.deepEqual(routes,round?[round.onlineAnchor]:[],topic.slug);
+    if(round){
+      assert.ok(!withReaderHeadingTargets(topic.htmlContent,sections.filter(([id])=>id!==round.anchor),topic.slug).includes('/learn#'+round.onlineAnchor));
+      assert.ok(!withReaderHeadingTargets(topic.htmlContent.replace('<!-- reader-example-return:'+round.anchor+' -->',''),sections,topic.slug).includes('/learn#'+round.onlineAnchor));
+    }
   }
 });
 

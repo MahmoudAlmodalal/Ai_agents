@@ -17,6 +17,7 @@ import { standaloneFrameworkLab, standaloneFrameworkLabSetup } from '@/src/data/
 import { standaloneBashLab, standaloneBashLabSetup } from '@/src/data/standaloneBashLabs';
 import { standaloneNodeLab, standaloneNodeLabSetup } from '@/src/data/standaloneNodeLabs';
 import { standalonePythonLab, standalonePythonLabSetup } from '@/src/data/standalonePythonLabs';
+import { labEvidenceRoundFor } from '@/src/data/labEvidenceActivity';
 import { AGENT_TASK_PROJECT_FILENAME, AGENT_TASK_PROJECT_TEXT, AGENT_TASK_REVIEW_ID, isAgentTaskReviewLab } from '@/src/data/agentTaskReview';
 
 /** Wire authored headings and opt-in return slots to the full reader index before hydration. */
@@ -103,6 +104,10 @@ export function withReaderHeadingTargets(html: string, sections: readonly Reader
       '<p id="agent-project-review-scope" class="text-sm leading-7 text-[var(--text-muted)]">سجلّ المختبر فوق خاص بكود التدريب. لمراجعة مهمة وكيل من مشروعك، نزّل قالبًا فارغًا مستقلًا: الإذن، نسخة المصدر، الفرق والفحص والقرار. لا يتضمن إجابات الحالة أو نتائج مفترضة، ولا يمنح إذنًا بالدفع أو النشر.</p>' +
       '<a class="' + action + '" href="data:text/plain;charset=utf-8,' + encodeURIComponent(AGENT_TASK_PROJECT_TEXT) + '" download="' + AGENT_TASK_PROJECT_FILENAME + '" aria-describedby="agent-project-review-scope">نزّل قالب مراجعة مهمة مشروعك الفعلي</a>' +
       '<a class="' + action + '" href="/learn#' + AGENT_TASK_REVIEW_ID + '">راجع الحالة المتكاملة للوكيل عند الاتصال</a></div>' : '';
+    const evidenceRound = lab ? labEvidenceRoundFor(topicSlug, id) : undefined;
+    const evidenceRoundLink = evidenceRound ? '<div class="mt-2 border-t border-[var(--border-color)] pt-2" role="group" aria-label="جولة مزاد الدليل المرتبطة بالمختبر">' +
+      '<p class="text-sm leading-7 text-[var(--text-muted)]">هذه جولة مراجعة لنفس المختبر؛ اقرأ الحالة قبل كشف المفتاح وحدّد ما يثبته الدليل وما لا يثبته. الرابط إلى الموقع يحتاج إنترنت ولا ينقل نتيجة تشغيلك.</p>' +
+      '<a class="' + action + '" href="/learn#' + evidenceRound.onlineAnchor + '">ارجع لجولة مزاد الدليل ' + evidenceRound.position + ' عند الاتصال</a></div>' : '';
     const referenceRun = python?.slug === QUANTITY_LAB_EVIDENCE.slug && python.anchor === id
       ? renderQuantityEvidence('reader') : '';
     const rubricLink = includeRubricLink ? '<div class="mt-2 border-t border-[var(--border-color)] pt-2"><p class="text-sm leading-7 text-[var(--text-muted)]">سجلّ المختبر يخصّ هالتجربة فقط. إذا بدك تراجع مخرج مشروعك، استخدم ورقة معايير هذا الدرس واربط دليل مشروعك الفعلي؛ لا تعطي نفسك حكمًا من نجاح المختبر وحده.</p><a class="' + action + '" href="#' + READER_ANCHORS.rubric + '">افتح معايير هذا الدرس وورقة الدليل الفارغة</a></div>' : '';
@@ -115,7 +120,7 @@ export function withReaderHeadingTargets(html: string, sections: readonly Reader
       '<div class="mt-2 border-t border-[var(--border-color)] pt-2"><p class="text-sm font-bold">خطوتك في مشروعك بعد التدريب</p>' +
       '<p class="mt-1 text-sm leading-7">' + text(lab.projectNext) + '</p>' +
       '<p class="mt-1 text-xs leading-6 text-[var(--text-muted)]">مخرج الدرس المرتبط: <bdi dir="auto"><code class="[overflow-wrap:anywhere]">' + text(lab.projectOutput) + '</code></bdi>. هذا مخرج بتجهّزه أنت؛ التجربة بالمختبر ليست دليل إنك نفّذته. إذا الفحص لم يُنفّذ، اكتبها كما هي.</p>' +
-      '<a class="' + action + '" href="#' + READER_ANCHORS.outputs + '">شوف مخرجات الدرس المرتبطة بالمختبر</a></div>' + rubricLink + agentReviewLinks + referenceRun + '</div>' : '';
+      '<a class="' + action + '" href="#' + READER_ANCHORS.outputs + '">شوف مخرجات الدرس المرتبطة بالمختبر</a></div>' + rubricLink + agentReviewLinks + evidenceRoundLink + referenceRun + '</div>' : '';
     const supplementalLink = supplemental.has(id) ? '<div data-supplemental-example-evidence="' + id + '" class="mt-2 rounded-lg border border-[var(--border-color)] p-2">' +
       '<p class="text-sm leading-7 text-[var(--text-muted)]">بعد المثال: جرّب الفكرة على مخرج مشروعك الفعلي. نتيجة التدريب أو قراءة المثال ليست دليل تنفيذ ولا حكم تقييم. سجّل ما شاهدته أو «لم يُنفّذ».</p>' +
       '<a class="' + action + '" href="#' + READER_ANCHORS.rubric + '">افتح معايير مشروعك وورقة الدليل الفارغة</a></div>' : '';

@@ -22,10 +22,10 @@ export function renderLabEvidencePrintSheet(): string {
 ${STUDENT_PRINT_STYLE}</head>
 <body><main>
 <div class="screen-help"><strong>نسخة الطالب للطباعة</strong><p>افتح قائمة الطباعة في المتصفح واختر ورق A4 (صفحة لكل جولة)، وراجع المعاينة. اكتب بقلمك على الورق؛ لا توجد حقول إرسال أو إجابات مخفية داخل الملف.</p></div>
-${LAB_EVIDENCE_ROUNDS.map((round, index) => `<section class="round" aria-labelledby="round-${index + 1}">
+${LAB_EVIDENCE_ROUNDS.map((round, index) => `<section class="round" aria-labelledby="${round.printAnchor}">
   <header class="masthead"><span><bdi dir="ltr">Ai_agents</bdi> | سلاح العصر</span><span class="eyebrow">الجولة <bdi dir="ltr">${index + 1}/${count}</bdi> · موضوع <bdi dir="ltr">${round.number}</bdi></span></header>
   <h1>مزاد الدليل | ورقة الطالب</h1>
-  <h2 id="round-${index + 1}">${escapePrintText(round.title)}</h2>
+  <h2 id="${round.printAnchor}" tabindex="-1">${escapePrintText(round.title)}</h2>
   <p class="note">هذه معطيات تدريبية وليست نتائج تشغيلك. اكتب جوابك قبل كشف مفتاح المدرب المنفصل. لا أسماء ولا بيانات حساسة.</p>
   <div class="scenario"><p><strong>الحالة التدريبية:</strong> ${printBidiText(round.situation)}</p><p class="question">${printBidiText(round.question)}</p></div>
   <p>توقعي قبل النقاش (اختياري، من <bdi dir="ltr">0</bdi> إلى <bdi dir="ltr">2</bdi>): <span class="inline-blank">&nbsp;</span> · نقطتان للتدريب، ليست علامة إكمال.</p>

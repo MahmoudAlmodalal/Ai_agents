@@ -88,3 +88,71 @@ test('the extracted materials index opens the same printable handout without the
     await verifyHandout(reader, path, testInfo.outputPath('archive-rounds.pdf'));
   } finally { await context.close(); }
 });
+
+for(const javaScriptEnabled of [true,false]){
+  test('three evidence auction rounds and exact related labs have native round-trip navigation (scripts '+javaScriptEnabled+')',async({browser,baseURL})=>{
+    const context=await browser.newContext({baseURL,javaScriptEnabled,viewport:{width:320,height:800}});
+    try{
+      const page=await context.newPage();
+      await page.goto('/learn#learn-lab-evidence-auction');
+      const auction=page.getByRole('region',{name:'مزاد الدليل',exact:true});
+      const index=auction.getByRole('navigation',{name:'اختصارات جولات مزاد الدليل'});
+      await expect(index.getByRole('link')).toHaveCount(3);
+      let downloads=0;page.on('download',()=>downloads++);
+      for(const round of LAB_EVIDENCE_ROUNDS){
+        const shortcut=index.getByRole('link',{name:'الجولة '+round.position+': '+round.title,exact:true});
+        expect((await shortcut.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await shortcut.press('Enter');
+        await expect(page).toHaveURL('/learn#'+round.onlineAnchor);
+        const heading=page.locator('#'+round.onlineAnchor);
+        await expect(heading).toBeFocused();
+        const card=heading.locator('..');
+        await card.getByText('اكشف مفتاح الجولة '+round.position+' بعد جوابك',{exact:true}).press('Enter');
+        // BidiText may space an embedded Latin token after Arabic conjunctions.
+        expect((await card.locator('details').innerText()).replace(/\s+/g,'')).toContain(round.observation.replace(/\s+/g,''));
+        await card.getByRole('link',{name:'راجع مختبر الموضوع '+round.number,exact:true}).press('Enter');
+        await expect(page).toHaveURL('/learn/'+round.slug+'#'+round.anchor);
+        await expect(page.locator('#'+round.anchor)).toBeFocused();
+        const back=page.getByRole('group',{name:'جولة مزاد الدليل المرتبطة بالمختبر'}).getByRole('link',{name:'ارجع لجولة مزاد الدليل '+round.position+' عند الاتصال'});
+        await expect(back).toHaveAttribute('href','/learn#'+round.onlineAnchor);
+        expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await back.press('Enter');
+        await expect(page).toHaveURL('/learn#'+round.onlineAnchor);
+        await expect(heading).toBeFocused();
+        expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+      }
+      expect(downloads).toBe(0);
+    }finally{await context.close();}
+  });
+}
+
+for(const [label,kind] of [['تنزيل مواد المسار فقط','materials'],['تنزيل الحزمة مع سجلاتي','personal']] as const){
+  test('each extracted '+kind+' lab opens its exact answer-free auction print round locally',async({page,browser},testInfo)=>{
+    await page.goto('/dashboard');
+    await expect(page.getByTestId('archive-readiness')).toContainText('الحزمتان جاهزتان للتجهيز',{timeout:30000});
+    const [download]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:label,exact:true}).press('Enter')]);
+    const root=testInfo.outputPath(kind);
+    const unzip=spawnSync('python3',['-m','zipfile','-e',await download.path(),root],{encoding:'utf8'});
+    expect(unzip.status,unzip.stderr).toBe(0);
+    const context=await browser.newContext({offline:true,javaScriptEnabled:false,viewport:{width:320,height:800}});
+    try{
+      const reader=await context.newPage(),network:string[]=[];
+      reader.on('request',request=>{if(/^https?:/.test(request.url()))network.push(request.url());});
+      for(const round of LAB_EVIDENCE_ROUNDS){
+        await reader.goto(pathToFileURL(root+'/course/topics/'+round.slug+'/lesson.html').href+'#archive-lab-evidence');
+        const link=reader.getByRole('link',{name:'افتح جولة مزاد الدليل '+round.position+' في ورقة الطالب',exact:true});
+        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await link.press('Enter');
+        await expect(reader).toHaveURL(pathToFileURL(root+'/resources/local-labs/'+LAB_EVIDENCE_PRINT_FILENAME).href+'#'+round.printAnchor);
+        const heading=reader.locator('#'+round.printAnchor);
+        await expect(heading).toBeFocused();
+        await expect(heading).toHaveText(round.title);
+        await expect(heading.locator('..')).not.toContainText(round.observation);
+        await expect(heading.locator('..')).not.toContainText(round.limitation);
+        await expect(heading.locator('..').locator('.writing-line')).toHaveCount(round.position===3?11:10);
+        expect(await reader.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+      }
+      expect(network).toEqual([]);
+    }finally{await context.close();}
+  });
+}
