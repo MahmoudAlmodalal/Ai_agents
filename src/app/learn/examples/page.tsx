@@ -22,7 +22,7 @@ export default function ExampleDirectoryPage(){
   ].filter(group=>group.items.length>0);
   const lastNumber=Math.max(0,...topics.map(topic=>Number(topic.number)));
   const ranges=Array.from({length:Math.ceil(lastNumber/10)},(_,i)=>({start:i*10+1,end:Math.min(i*10+10,lastNumber),id:'examples-range-'+(i*10+1),topics:topics.filter(topic=>Number(topic.number)>i*10&&Number(topic.number)<=i*10+10)})).filter(range=>range.topics.length);
-  return <div dir="rtl" className="mx-auto max-w-6xl px-3 py-8 sm:px-6">
+  return <div dir="rtl" className="example-directory-surface mx-auto w-full min-w-0 max-w-6xl px-3 py-8 sm:px-6">
     <a href={'/learn#'+LEARN_EXAMPLE_DIRECTORY_LINK_ID} className={action}>ارجع لمسار التعلم</a>
     <header className="mt-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-6">
       <h1 className="text-2xl font-black leading-relaxed">فهرس أمثلة وأقسام الشرح</h1>
