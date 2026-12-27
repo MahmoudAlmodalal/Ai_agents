@@ -5,7 +5,7 @@ import { ACCEPTANCE_SCENARIOS, reviewScenario } from './scenarioLab';
 
 test('each BorrowHub exercise checks a documented rule and has an observable acceptance case', () => {
   assert.equal(rules.length, 9);
-  assert.deepEqual(ACCEPTANCE_SCENARIOS.map(({ ruleNumbers }) => [...ruleNumbers]), [[4], [3], [7, 8], [6, 9], [1], [7], [6], [7, 8], [2, 5], [7]]);
+  assert.deepEqual(ACCEPTANCE_SCENARIOS.map(({ ruleNumbers }) => [...ruleNumbers]), [[4], [3], [7, 8], [6, 9], [1], [7], [6], [7, 8], [2, 5], [7], [7, 8]]);
   for (const scenario of ACCEPTANCE_SCENARIOS) {
     assert.ok(scenario.ruleNumbers.every((number) => rules[number - 1]));
     assert.ok(Object.values(scenario.testCase).every((line) => line.length > 0));
@@ -73,4 +73,14 @@ test('the quantity and reason case changes one input at a time and checks for no
   assert.match(scenario.testCase.then, /للمراجعة فقط.*غياب السبب.*بسبب الكمية.*لا يظهر طلب جديد/);
   assert.equal(reviewScenario(scenario, 'availability-is-enough')?.matches, false);
   assert.equal(reviewScenario(scenario, 'one-unit-with-reason')?.matches, true);
+});
+
+test('repeated return confirmation requires one physical return effect without inventing response policy', () => {
+  const scenario=ACCEPTANCE_SCENARIOS.find(item=>item.id==='repeated-return-confirmation')!;
+  assert.deepEqual(scenario.ruleNumbers,[7,8]);
+  assert.match(scenario.testCase.when,/نفس الطلب والوسم.*دون إرجاع مادي جديد/);
+  assert.match(scenario.testCase.then,/المتاح أربع وحدات.*حركة إرجاع واحدة فقط.*محاولة التدقيق ليست حركة مخزون/);
+  assert.match(scenario.testCase.then,/حكم الرد الثاني حسب العقد.*اختبار التزامن غير منفّذ/);
+  assert.equal(reviewScenario(scenario,'increment-twice')?.matches,false);
+  assert.equal(reviewScenario(scenario,'one-return-effect')?.matches,true);
 });

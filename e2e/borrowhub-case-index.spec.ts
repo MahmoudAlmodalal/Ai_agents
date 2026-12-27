@@ -506,3 +506,63 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for(const javaScriptEnabled of [true,false]){
+  test('repeated confirmation of the same physical return checks one stock movement, scripts '+javaScriptEnabled,async({browser,baseURL})=>{
+    const context=await browser.newContext({baseURL,javaScriptEnabled,viewport:{width:320,height:800}});
+    try{
+      const page=await context.newPage();
+      await page.goto('/borrowhub#borrowhub-rule-7');
+      const rule=page.locator('#borrowhub-rule-7');
+      const title='إرجاع كاميرا سليمة: التأكيد وصل مرتين';
+      const forward=rule.getByRole('link',{name:'تمرين: '+title,exact:true});
+      expect((await forward.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await forward.press('Enter');
+      await expect(page).toHaveURL('/borrowhub#borrowhub-case-repeated-return-confirmation');
+      const heading=page.locator('#borrowhub-case-repeated-return-confirmation');
+      await expect(heading).toBeFocused();
+      const card=heading.locator('..');
+      if(javaScriptEnabled){
+        const wrong=card.getByRole('radio',{name:'لو التأكيد الثاني نجح، نزيد المتاح إلى خمس كاميرات.',exact:true});
+        const correct=card.getByRole('radio',{name:'المتاح أربع كاميرات، وحركة إرجاع فعلية واحدة لنفس الوحدة.',exact:true});
+        const review=card.getByRole('button',{name:'راجع اختياري: '+title,exact:true});
+        await wrong.check();await review.press('Enter');
+        await expect(card).toContainText('هنا في شرط لازم تراجعه');
+        await correct.check();
+        await expect(card.getByText('هنا في شرط لازم تراجعه.',{exact:true})).toHaveCount(0);
+        await review.press('Enter');
+        await expect(card).toContainText('اختيارك يطابق القاعدة');
+      }else{
+        await card.getByText('اقرأ الحل واختبار القبول',{exact:true}).press('Enter');
+        await expect(card).toContainText('المتاح أربع كاميرات، وحركة إرجاع فعلية واحدة لنفس الوحدة');
+      }
+      await expect(card).toContainText('لا نخترع رمز HTTP أو سياسة إعادة المحاولة');
+      await expect(card).toContainText('محاولة التدقيق ليست حركة مخزون');
+      await expect(card).toContainText('اختبار التزامن غير منفّذ');
+      const evidence=card.getByRole('link',{name:'القاعدة 8',exact:true});
+      await evidence.press('Enter');
+      await expect(page.locator('#borrowhub-rule-8')).toBeFocused();
+      await page.locator('#borrowhub-rule-8').getByRole('link',{name:'تمرين: '+title,exact:true}).press('Enter');
+      await expect(heading).toBeFocused();
+      await expect(evidence).toBeVisible();
+      const open=card.getByText('افتح مسودة اختبار القبول',{exact:true});
+      await open.press('Enter');
+      const draft=card.getByRole('textbox',{name:'نص مسودة اختبار القبول'});
+      await expect(draft).toHaveValue(/المتاح أربع وحدات.*حركة إرجاع واحدة فقط/);
+      await expect(draft).toHaveValue(/الحالة: لم يُنفّذ/);
+      await expect(draft).toHaveValue(/النتيجة التي شاهدتها: \[املأ بعد التنفيذ\]/);
+      await expect(draft).not.toHaveValue(/اختيارك يطابق القاعدة|نجح الاختبار/);
+      await context.setOffline(true);
+      const [download]=await Promise.all([page.waitForEvent('download'),card.getByRole('link',{name:'نزّل مسودة الاختبار (Markdown)'}).press('Enter')]);
+      expect(download.suggestedFilename()).toBe('borrowhub-repeated-return-confirmation-acceptance.md');
+      expect(await readFile(await download.path(),'utf8')).toBe(await draft.inputValue());
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+      await context.setOffline(false);
+      const lab=card.getByRole('link',{name:'في درس مخطط الحالات: افحص تاريخ الانتقالات وليس الحالة النهائية فقط',exact:true});
+      expect((await lab.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await lab.press('Enter');
+      await expect(page).toHaveURL('/learn/state-diagram#state-transition-local-lab');
+      await expect(page.locator('#state-transition-local-lab')).toBeFocused();
+    }finally{await context.close();}
+  });
+}

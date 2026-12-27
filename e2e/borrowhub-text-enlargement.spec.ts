@@ -60,7 +60,7 @@ test('BorrowHub scriptless case study reflows and downloads every original accep
   }finally{await context.close();}
 });
 test('BorrowHub native diagram and review prompt remain exact at enlarged text with network off',async({browser,baseURL})=>{
-  // Separate browser context from the ten draft downloads so the browser's
+  // Separate browser context from the acceptance draft downloads so the browser's
   // multiple-download handling cannot obscure the source-file check.
   const context=await browser.newContext({baseURL,javaScriptEnabled:false,serviceWorkers:'block',viewport:{width:320,height:800}});
   try{
