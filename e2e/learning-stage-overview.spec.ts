@@ -13,6 +13,13 @@ const targetGroups = [
   ['06', '17', '50–58'],
 ] as const;
 
+async function expandProjectGroups(path: import('@playwright/test').Locator) {
+  const collapsed = path.locator('article > details.studio-disclosure:not([open]) > summary');
+  await expect(collapsed).toHaveCount(18);
+  for (const toggle of await collapsed.elementHandles()) await toggle.press('Enter');
+  await expect(collapsed).toHaveCount(0);
+}
+
 test('six summary stages link to the actual first group and matching topic ranges', async ({ page }) => {
   await page.goto('/learn');
   await expect(page.locator('main header').first()).toContainText('19 مجموعة تفصيلية');
@@ -29,7 +36,8 @@ test('six summary stages link to the actual first group and matching topic range
   await page.goto('/start#project-path');
   const path = page.getByRole('region', { name: 'مسار مشروعك' });
   await expect(path.getByRole('article')).toHaveCount(19);
-  await expect(path.getByRole('listitem')).toHaveCount(58);
+  await expandProjectGroups(path);
+  await expect(path.locator('li.project-map-lesson-card:visible')).toHaveCount(58);
   for (const [stage, group] of targetGroups) {
     const chapter = path.locator(`#project-group-${group}`);
     await expect(chapter).toHaveCount(1);
@@ -1241,9 +1249,7 @@ for (const [width, javaScriptEnabled] of [[320, true], [320, false], [1280, true
       const path = page.getByRole('region', { name: 'مسار مشروعك' });
       const cards = path.locator('.project-map-lesson-card');
       await expect(cards).toHaveCount(58);
-      const collapsed = path.locator('article > details.studio-disclosure:not([open]) > summary');
-      await expect(collapsed).toHaveCount(18);
-      for (const toggle of await collapsed.elementHandles()) await toggle.press('Enter');
+      await expandProjectGroups(path);
       const names = new Set<string>();
       for (const card of await cards.all()) {
         const primary = card.locator('[data-project-card-link]');

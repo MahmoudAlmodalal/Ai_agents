@@ -145,7 +145,7 @@ export default function LearnOverviewPage() {
                 مسار التعلم الشامل: رحلة المهندس من الفكرة إلى الإنتاج
               </h1>
               <p className="mt-4 text-sm sm:text-base leading-7 sm:leading-8 text-[var(--text-muted)]">
-                خارطة طريق تعليمية عملية منظمة عبر <strong className="text-[var(--text-main)]">{stages.length} مراحل عامة</strong> تغطي <strong className="text-[var(--text-main)]">{topicCount} موضوعًا</strong>. تبدأ معك من صياغة المشكلة وتحديد نطاق النسخة الأولى (MVP)، مروراً بالنمذجة المعمارية وتصميم قواعد البيانات وبناء واجهات المستخدم والخادم، وانتهاءً بضمان الجودة والنشر السحابي وملف الإنجاز.
+                تعلّم بناء مشروعك من الفكرة إلى النشر عبر <strong>{stages.length} مراحل عامة</strong> تشمل <strong>{topicCount} موضوعًا</strong>. خارطة المشروع ترتّب الدروس نفسها في {groupCount} مجموعة تفصيلية. اختَر المرحلة الأقرب لمشروعك أو ابدأ بالموضوع الأول.
               </p>
               <div className="studio-actions">
                 <a className="studio-button secondary" href="#learn-stage-index">تصفّح المراحل</a>
