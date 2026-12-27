@@ -2234,6 +2234,129 @@ export const MOCK_EQUIPMENT: Equipment[] = [
     <!-- reader-example-return:frontend-draft-snapshot-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="frontend-scoped-validation-proof">
+    <h4 id="frontend-scoped-validation-proof" class="text-lg font-black">تمرين: ظلّ رمز المعدّة نفسه، ليش لازم أعيد فحصه؟</h4>
+    <p class="mt-2 leading-7">في نموذج تدريبي نفترض أن صلاحية رمز المعدّة مرتبطة بالمخزن المختار، لا بنص الرمز وحده. طلب فحص <bdi dir="ltr">A / CAM-01</bdi> لا يثبت أن <bdi dir="ltr">B / CAM-01</bdi> مقبول. وإذا غيّر المستخدم المخزن ثم عاد إلى A قبل وصول الرد، تساوي النصوص الآن لا يثبت أن الرد القديم يخص دورة الفحص الحالية. هذه سياسة تحقق توضيحية وليست قاعدة منتج فعلي أو BorrowHub.</p>
+    <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>scoped_validation_lab.html</code></bdi> وافتحه دون اتصال في متصفح مع JavaScript. نموذج محلي بردود يختارها المتعلم يدويًا، يحتفظ بمعرّف الطلب ورقم مراجعة السياق. لا يرسل طلبًا حقيقيًا ولا يحفظ شيئًا. عند تغيير حقل المخزن أو الرمز نعيد حالة «لم يُفحص» ونغلق معاينة المتابعة. وصول رد قديم لا يغير نتيجة الفحص الحالي. يسمح النموذج بفحصين معلقين كحد أقصى حتى تتحكم بترتيب الردود دون مؤقت أو شبكة.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">HTML / JavaScript · scoped_validation_lab.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر التحقق المرتبط بالسياق">نسخ الكود</button></div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="ar" dir="rtl"&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+&lt;title&gt;Scoped validation lab&lt;/title&gt;
+&lt;style&gt;
+  body { font: 1rem system-ui; margin: 12px; max-width: 36rem; }
+  fieldset { min-width: 0; margin: 0; }
+  label, output { display: block; overflow-wrap: anywhere; }
+  input, select, button { box-sizing: border-box; max-width: 100%;
+    min-height: 44px; min-width: 44px; font: inherit; margin: 3px 0; }
+  input { width: 100%; }
+  :focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+&lt;/style&gt;
+&lt;h1&gt;فحص رمز ضمن مخزن تدريبي&lt;/h1&gt;
+&lt;p id="note"&gt;التفاعل يحتاج JavaScript. لا فحص أو حفظ حقيقي.&lt;/p&gt;
+&lt;fieldset id="controls" disabled&gt;
+  &lt;legend&gt;سياق الفحص&lt;/legend&gt;
+  &lt;label for="scope"&gt;المخزن&lt;/label&gt;
+  &lt;select id="scope"&gt;&lt;option&gt;A&lt;/option&gt;&lt;option&gt;B&lt;/option&gt;&lt;/select&gt;
+  &lt;label for="code"&gt;رمز المعدّة&lt;/label&gt;
+  &lt;input id="code" value="CAM-01" maxlength="40"
+    aria-describedby="status" aria-invalid="false"&gt;
+  &lt;button id="check" type="button"&gt;ابدأ فحص السياق الحالي&lt;/button&gt;
+  &lt;p id="status" role="status" data-state="unverified"&gt;لم يُفحص السياق.&lt;/p&gt;
+  &lt;label for="pending"&gt;الفحوص المعلقة&lt;/label&gt;
+  &lt;output id="pending"&gt;—&lt;/output&gt;
+  &lt;label for="answer"&gt;الرد التمثيلي القادم&lt;/label&gt;
+  &lt;select id="answer"&gt;
+    &lt;option value="accepted"&gt;مقبول&lt;/option&gt;
+    &lt;option value="rejected"&gt;مرفوض&lt;/option&gt;
+  &lt;/select&gt;
+  &lt;button id="oldest" type="button" disabled&gt;حسم أقدم فحص&lt;/button&gt;
+  &lt;button id="newest" type="button" disabled&gt;حسم أحدث فحص&lt;/button&gt;
+  &lt;p id="event" aria-live="polite"&gt;لا رد بعد.&lt;/p&gt;
+  &lt;button id="preview" type="button" disabled&gt;معاينة المتابعة محليًا&lt;/button&gt;
+  &lt;output id="previewed" aria-label="المعاينة المحلية"&gt;—&lt;/output&gt;
+&lt;/fieldset&gt;
+&lt;script&gt;
+  const byId = id =&gt; document.getElementById(id);
+  const scope = byId("scope"), code = byId("code");
+  const pending = [];
+  let revision = 0, serial = 0, lastStarted = 0;
+  let state = "unverified";
+  const labels = {
+    unverified: "لم يُفحص السياق الحالي.",
+    checking: "بانتظار فحص السياق الحالي.",
+    accepted: "السياق الحالي مقبول تمثيليًا.",
+    rejected: "الرمز مرفوض في السياق الحالي تمثيليًا."
+  };
+  function render() {
+    byId("status").textContent = labels[state];
+    byId("status").dataset.state = state;
+    code.setAttribute("aria-invalid", String(state === "rejected"));
+    byId("check").disabled = state === "checking" ||
+      !code.value.trim() || pending.length &gt;= 2;
+    byId("oldest").disabled = byId("newest").disabled = pending.length === 0;
+    byId("preview").disabled = state !== "accepted";
+    byId("pending").textContent = pending.map(r =&gt;
+      "#" + r.id + " / " + r.scope + " / " + r.code
+    ).join(" | ") || "—";
+  }
+  function invalidate() {
+    revision += 1;
+    state = "unverified";
+    byId("previewed").textContent = "—";
+    render();
+  }
+  scope.onchange = invalidate;
+  code.oninput = invalidate;
+  byId("check").onclick = () =&gt; {
+    if (state === "checking" || !code.value.trim() || pending.length &gt;= 2) return;
+    lastStarted = ++serial;
+    pending.push({ id: lastStarted, revision,
+      scope: scope.value, code: code.value });
+    state = "checking";
+    byId("previewed").textContent = "—";
+    render();
+  };
+  function resolve(index) {
+    if (index &lt; 0 || index &gt;= pending.length) return;
+    const request = pending.splice(index, 1)[0];
+    if (request.revision !== revision || request.id !== lastStarted) {
+      byId("event").textContent = "تجاهلنا رد الفحص #" + request.id +
+        "؛ لم يعد يخص السياق الحالي.";
+      render();
+      return;
+    }
+    state = byId("answer").value;
+    byId("event").textContent = "عالجنا رد الفحص #" + request.id + ".";
+    render();
+  }
+  byId("oldest").onclick = () =&gt; resolve(0);
+  byId("newest").onclick = () =&gt; resolve(pending.length - 1);
+  byId("preview").onclick = () =&gt; {
+    if (state !== "accepted") return;
+    byId("previewed").textContent = scope.value + " / " + code.value;
+  };
+  byId("controls").disabled = false;
+  byId("note").textContent = "ردود محلية مصطنعة فقط؛ لا API أو حفظ.";
+  render();
+&lt;/script&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف ترتيب الردود وحالة المتابعة</summary>
+      <ol class="mt-2 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>ابدأ A ثم غيّر المخزن إلى B</strong><p>الرمز CAM-01 نفسه، لكن B لم يُفحص. لا تظهر نتيجة A على B، ولا تُفتح المعاينة.</p></li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>ابدأ B، احسم أحدث فحص بالقبول، ثم أقدم فحص بالرفض</strong><p>B يظل مقبولًا. لا يظهر خطأ A على حقل B؛ المعاينة تعرض B / CAM-01 فقط. سجل الرد القديم منفصل.</p></li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>ارجع إلى A، ابدأ فحصًا، ثم B ثم A</strong><p>احسم الرد القديم بالقبول. A ما زال غير مفحوص في دورة السياق الحالية؛ تساوي النص لا يكفي، والمعاينة مغلقة.</p></li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>افحص A من جديد ورد بالرفض، ثم عدّل الرمز</strong><p>يظهر الرفض مع aria-invalid=true للرمز الحالي فقط. بعد التعديل يعود «لم يُفحص» مع aria-invalid=false، وليس «مقبولًا»، والمعاينة تبقى مغلقة.</p></li>
+      </ol>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/FRONTEND_EXECUTION_LOG.md</code></bdi> وثّق الحقول التي يعتمد عليها التحقق، والطلب الذي ينتمي إليه الرد، وإعادة التحقق قبل المتابعة. جرّب تبديل السياق دون تغيير النص، وعودة السياق السابق، ورد نجاح أو فشل متأخر. حتى قبول فحص حقيقي لا يثبت حق المستخدم في الحفظ أو استمرار التوفر؛ الخادم يحتاج إعادة تحقق عند الكتابة حسب عقده. لا API أو صلاحيات أو حفظ أو تجربة قارئ شاشة حقيقي هنا. مثال للنسخ وليس ملف تنزيل مستقلًا. <a href="#frontend-draft-snapshot-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع الفرق عن لقطة طلب الكتابة السابق</a>.</p>
+    <!-- reader-example-return:frontend-scoped-validation-proof -->
+  </section>
+
   <!-- 4. The Strict Execution Loop -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. حلقة التنفيذ الهندسية الصارمة (The Execution Loop)</h3>
