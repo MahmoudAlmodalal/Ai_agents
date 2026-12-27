@@ -998,6 +998,32 @@ Date required</pre>
     <!-- reader-example-return:api-replay-key-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="integration-notification-status-proof">
+    <h4 id="integration-notification-status-proof" class="text-lg font-black">تدريب: الموعد انحفظ، والإشعار فشل. شو يظهر عند فتح السجل من جديد؟</h4>
+    <p class="mt-2 leading-7">في منصة جلسات تدريب افتراضية، اتفقنا أن حفظ الموعد ونتيجة إرسال إشعار التغيير عمليتان منفصلتان. الإشعار له معرّف مرتبط بتغيير الموعد نفسه، وحالة الإرسال تُقرأ من مصدر اختبار موثوق. نجاح الحفظ لا يعني أن المستفيد وصلته الرسالة. هذه قاعدة المثال فقط، لا ميزة جديدة في BorrowHub ولا افتراض عن كل تطبيق.</p>
+    <ol class="mt-3 list-decimal space-y-2 ps-5 text-sm leading-7">
+      <li><strong>Given:</strong> الموعد الاصطناعي <bdi dir="ltr">A-17</bdi> تغيّر إلى الأربعاء. قراءة مأذونة من مصدر الاختبار أكّدت الحفظ لنفس السجل. حالة الإشعار <bdi dir="ltr">N-41</bdi> لهذا التغيير هي <bdi dir="ltr">FAILED</bdi>؛ سببها مسجّل لدى خدمة التدريب المصطنعة.</li>
+      <li><strong>When:</strong> ظهرت رسالة نجاح الحفظ، وبعدها خرج المستخدم من الصفحة وفتح نفس الموعد من جديد. هذه المرة انمسحت رسالة التنبيه المؤقتة من الواجهة، ونقرأ الموعد وحالة الإشعار من جديد.</li>
+      <li><strong>Then:</strong> يظل الأربعاء محفوظًا، وتظهر حالة فشل إرسال الإشعار في تفاصيل نفس الموعد، وليس في لوحة سجلات المطوّر وحدها. لا تعرض «تعذّر حفظ الموعد»، ولا تنشئ موعدًا جديدًا.</li>
+    </ol>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2">
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>عرض ناقص (يخالف العقد)</strong><p class="mt-1 text-sm leading-7">الأربعاء · تم الحفظ. لا ذكر للإشعار بعد العودة، مع أننا قرأنا أن إرساله فشل.</p></div>
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>عرض متوقع (مستقل عن الرسالة المؤقتة)</strong><p class="mt-1 text-sm leading-7">الأربعاء · الموعد محفوظ.<br>تعذّر إرسال الإشعار. راجع حالته.</p></div>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">قارن ثلاث قراءات عند إعادة فتح نفس الموعد</summary>
+      <ol class="mt-2 list-decimal space-y-3 ps-5 text-sm leading-7">
+        <li><bdi dir="ltr">A-17 / N-41 / FAILED</bdi>: الحفظ مؤكد وفشل إرسال الإشعار معروف لهذا التغيير. لا تخفِ الحالة لمجرد انتهاء رسالة الواجهة المؤقتة.</li>
+        <li><bdi dir="ltr">A-17 / N-41 / QUEUED</bdi>: الحفظ مؤكد والإشعار بانتظار الإرسال، مش دليل وصول. لا تقل للمستخدم إن المستفيد استلمه.</li>
+        <li><bdi dir="ltr">A-17 / N-41 / Unknown</bdi>: الحفظ مؤكد لكن قراءة حالة الإشعار تعذّرت. اعرض «حالة الإشعار الحالية غير مؤكّدة». إذا عرضت آخر حالة معروفة مثل الفشل، وضّح أنها سابقة مع وقتها؛ عدم توفر القراءة الآن لا يثبت نجاح الإرسال أو فشله الآن.</li>
+      </ol>
+      <p class="mt-2 leading-7">هذه ثلاث حالات اختبار مستقلة لنفس قاعدة العرض، وليست تسلسلًا مفترضًا لحالات Send. جرّب كل حالة بإعادة فتح الصفحة، واقرأ معرّف الموعد ومعرّف الإشعار المرتبط بتغييره، لا حالة أي إشعار قديم لموعد آخر. سجّل من أين جاءت كل قراءة ومتى وما ظهر للمستخدم.</p>
+    </details>
+    <p class="mt-3 leading-7">إن سمح العقد بإعادة الإرسال، اختبر الإجراء المخصص للإشعار المرتبط بالموعد نفسه في بيئة معزولة وبقناة تمثيلية فقط. لا تعِد عمل حفظ الموعد لتدارك فشل الإشعار. منع تكرار أثر الإرسال ومعنى «وصل للمستفيد» يحتاجان عقدًا ودليلًا مستقلين؛ لم ننفّذ إرسالًا أو إعادة إرسال أو اختبارًا فعليًا هنا. في <bdi dir="ltr"><code>docs/FRONTEND_API_INTEGRATION.md</code></bdi> افصل النتيجة المقروءة للحفظ عن حالة الإشعار وعن ظهورها بعد إعادة فتح الصفحة، وسجّل «لم يُنفّذ» حتى تختبرها.</p>
+    <a href="/learn/services-selectors#services-outbox-retry-proof" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع في درس Services سجل التنبيه الدائم ومنع تكرار الأثر</a>
+    <!-- reader-example-return:integration-notification-status-proof -->
+  </section>
+
   <div class="callout warning my-6">
     <div class="callout-header"><span class="callout-icon">⚠️</span><span>الفشل ليس نجاحًا مخفيًا</span></div>
     <p class="leading-7">إذا فشل الطلب أو بقيت نتيجته غير مؤكدة، لا تمسح النموذج ولا تحدث بيانات القائمة كأن العملية تمت. اعرض رسالة آمنة متسقة مع استجابة العقد، احتفظ بالمدخلات التي يمكن إعادة استخدامها، ولا تعرض stack trace أو تفاصيل قاعدة البيانات. النجاح يعني استجابة صحيحة من API الحقيقي وواجهة تعرض نتيجتها، أما تشغيل الواجهة وحدها فيثبت واجهة فقط.</p>
