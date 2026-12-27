@@ -24,9 +24,10 @@ test('a beginner builds, switches, restores, checks the release and exports only
     await localOnly(context);
     await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: baseURL });
     await page.goto('/plan');
+    await expect(page.getByRole('button', { name: 'عاين الخطة' })).toBeEnabled();
     await page.getByRole('button', { name: /تخطّ التشخيص/ }).press('Enter');
     await page.getByRole('button', { name: 'خطّط من الفكرة والتوثيق' }).press('Enter');
-    await page.getByLabel('المدة', { exact: true }).selectOption('30');
+    await page.getByRole('combobox', { name: 'المدة', exact: true }).selectOption('30');
     await page.getByRole('button', { name: 'عاين الخطة' }).press('Enter');
     await page.getByRole('button', { name: 'احفظ الخطة على هذا المتصفح' }).press('Enter');
     await expect(page.getByText(/حُفظت الخطة وتعديلات الإنجاز/)).toBeVisible();
