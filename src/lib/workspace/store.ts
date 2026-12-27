@@ -48,7 +48,10 @@ export class ProjectStore {
       const tx=this.db.transaction(['projects','meta'],'readwrite');
       let result:Result<T>={status:'blocked'};
       tx.oncomplete=()=>resolve(result);
-      tx.onabort=()=>resolve(failure(tx.error));
+      // A failed request can still have earlier writes to roll back. Never
+      // resolve until the transaction has completed or aborted.
+      let cause:unknown;
+      tx.onabort=()=>resolve(failure(cause ?? tx.error));
       work({
         read:(t,k)=>request(tx.objectStore(t).get(k)),
         all:()=>request(tx.objectStore('projects').getAll()),
@@ -59,8 +62,9 @@ export class ProjectStore {
           else store.put(v,k);
         },
       }).then(value=>{result=value;},e=>{
-        try {tx.abort();} catch {}
-        resolve(failure(e));
+        cause=e;
+        result=failure(e);
+        try {tx.abort();} catch { /* already aborting */ }
       });
     }).catch(failure);
   }

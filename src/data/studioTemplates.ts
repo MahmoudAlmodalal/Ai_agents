@@ -140,4 +140,3 @@ export const studioTemplates = [
     next: 'جرّب القاعدة على ثلاثة واجبات تدريبية.',
   }),
 ];
-

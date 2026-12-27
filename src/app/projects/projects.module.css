@@ -19,3 +19,8 @@
 .shell [aria-current=true]{border-color:var(--primary)}
 .grid{display:grid;gap:1rem;align-items:start}
 @media(min-width:860px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.shell :is(section,h2) {scroll-margin-top:7rem}
+.shortcuts {margin-block:1rem; padding:1rem; background:var(--bg-card-subtle); border-inline-start:.25rem solid var(--primary); border-radius:.85rem}
+.shortcuts strong {display:block;font-size:1.25rem}
+.shortcuts a {background:var(--bg-surface);padding-inline:.7rem}
+.shortcuts a:first-child {background:var(--action-bg);color:var(--action-text)}

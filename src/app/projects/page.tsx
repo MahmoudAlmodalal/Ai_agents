@@ -45,16 +45,25 @@ export default function Projects(){
   const locked=useRef(false);
   const [loaded,setLoaded]=useState(false);
 
+  const request=useRef(0);
   async function list(){
+    const version=++request.current;
     const rows=await store.list();
+    if(version!==request.current)return;
     if(rows.status!=='ok'){setLoaded(false);setFailure(errors[rows.status]);return;}
     const flags=await Promise.all(rows.value.map(p=>store.readMeta<boolean>('archived:'+p.id)));
+    if(version!==request.current)return;
     if(flags.some(x=>x.status!=='ok')){setFailure(errors.blocked);return;}
     setArchived(rows.value.filter((_,i)=>flags[i].value).map(p=>p.id));
     setProjects(rows.value);
     setLoaded(true);
   }
-  useEffect(()=>{if(ready)void list();},[ready,store]);
+  useEffect(()=>{
+    if(!ready)return;
+    setLoaded(false);
+    void list();
+    return ()=>{request.current++;};
+  },[ready,store]);
   async function reload(){setFailure('');await refresh();await list();}
   async function act(operation:()=>Promise<Result<unknown>>,success:string,draft?:ProjectV1){
     if(locked.current)return false;
@@ -79,6 +88,16 @@ export default function Projects(){
   return <div className={styles.shell} dir="rtl">
     <Link href="/dashboard">لوحة الطالب</Link><Link href="/plan">خطة التعلّم</Link>
     <h1>مشاريعي</h1>
+    {active&&<nav className={styles.shortcuts} aria-label="أقسام المشروع">
+      <strong>{active.title}</strong>
+      <div>
+        <a href="#active-project">فتح المشروع</a>
+        <a href="#documents-title">الوثائق</a>
+        <a href="#tasks">المهام</a>
+        <a href="#export-title">النسخ والمشاركة</a>
+        <a href="#portfolio">صفحة الأعمال</a>
+      </div>
+    </nav>}
     <p>{persistent?'الحفظ المحلي مفعّل على هذا المتصفح فقط.':'جلسة مؤقتة. نزّل نسخة قبل التحديث أو المغادرة.'}</p>
     {error&&<p role="alert">{error}</p>}
     {!persistent&&!projects.length&&<button onClick={enable}>تفعيل الحفظ على هذا الجهاز</button>}
@@ -91,7 +110,6 @@ export default function Projects(){
       <button onClick={()=>create({...unsaved,id:crypto.randomUUID()})}>حفظ نسخة مستقلة</button>
     </section>}
     <LegacyImport key={String(persistent)} store={store} refresh={reload}/>
-    <Restore key={"restore"+persistent} store={store} refresh={reload}/>
     <Blueprints create={create}/>
     <div className={styles.grid}>
       <section><h2>مشروع جديد</h2>
@@ -112,7 +130,7 @@ export default function Projects(){
         {loaded&&!projects.length&&<p>لا مشاريع بعد. أنشئ مشروعك الأول.</p>}
         {projects.map(p=><article key={p.id} aria-current={p.id===active?.id}>
           <h3>{p.title}</h3>
-          <p>{p.launch.results.length} من 16 · {hostingLabels[p.kind]}</p>
+          <p>{p.launch.results.length} من 16 · {hostingLabels[p.launch.hosting==='undecided'?p.kind:p.launch.hosting]}</p>
           {archived.includes(p.id)?<button onClick={()=>act(()=>store.archive(p,false),'عاد المشروع إلى القائمة.')}>تراجع عن الأرشفة</button>:<>
             {active?.id===p.id?<strong>المشروع النشط </strong>:<button onClick={()=>act(()=>store.select(p.id),'تم تبديل المشروع.')}>اختيار المشروع</button>}
             <button onClick={()=>act(()=>store.archive(p),'تمت الأرشفة.')}>أرشفة</button>
@@ -121,6 +139,7 @@ export default function Projects(){
         </article>)}
       </section>
     </div>
+    <Restore key={"restore"+persistent} store={store} refresh={reload}/>
     <dialog ref={dialog} aria-labelledby="delete-title" onClose={()=>setDeleting(null)}>
       <h2 id="delete-title">حذف «{deleting?.title}» نهائيًا؟</h2>
       <p>لن تتمكن من استرجاع هذا المشروع دون نسخة احتياطية.</p>
@@ -128,7 +147,7 @@ export default function Projects(){
       <button onClick={()=>{void act(()=>store.remove(deleting.id,deleting.revision),'حُذف المشروع.');dialog.current.close();}}>تأكيد الحذف</button>
     </dialog>
     {active&&<div key={active.id}>
-      <section><h2>{active.title}</h2>
+      <section id="active-project"><h2>{active.title}</h2>
         <Link className={styles.primary} href="/prompts/launch">متابعة ورشة الإطلاق</Link>
         <Link href="/prompts/studio">استوديو البرومبتات</Link>
         <ProjectEditor key={active.revision} project={active} save={save}/>

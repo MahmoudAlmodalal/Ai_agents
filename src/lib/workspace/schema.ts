@@ -27,7 +27,7 @@ const validId = (x: unknown): x is string => typeof x === 'string' && /^[a-zA-Z0
 const validTitle = (x: unknown) => typeof x === 'string' && !!x.trim() && Array.from(x).length <= 100;
 export const utc = (x: unknown): x is string => typeof x === 'string' &&
   /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{3})?Z$/.test(x) && Number.isFinite(Date.parse(x)) &&
-  new Date(x).toISOString() === x.replace(/(\d\d)Z$/, (_, s) => x.includes('.') ? s+'Z' : s+'.000Z');
+  new Date(x).toISOString() === (x.includes('.') ? x : x.slice(0,-1)+'.000Z');
 
 export function invalidTaskPath(tasks: Task[]): string | null {
   if (!Array.isArray(tasks)) return 'tasks';
