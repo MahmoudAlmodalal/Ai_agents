@@ -206,7 +206,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
         </p>}
 
         <details className="studio-disclosure">
-          <summary>ملفات الدرس وتفاصيل الإصدار</summary>
+          <summary>حالة المحتوى وتفاصيل الإصدار</summary>
           <div className="mt-3 flex flex-wrap gap-2">
           <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
             {topic.stageTag}
@@ -228,6 +228,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
           مرجع الدرس على الموقع: <a href={'/learn/' + topic.slug} className="underline underline-offset-2"><bdi dir="ltr" className="[overflow-wrap:anywhere]">{'/learn/' + topic.slug}</bdi></a>
           {learningContent && <> · إصدار محتوى الدرس: <bdi dir="ltr">{learningContent.contentVersion}</bdi></>}
         </p>
+        </details>
         {lessonFiles.entries.length > 0 && <nav aria-label="ملفات التدريب في هذا الدرس" className="no-print mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
           <h2 className="text-sm font-black">ملفات التدريب في هذا الدرس</h2>
           <p id="reader-training-files-scope" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">اختَر الاسم للانتقال إلى خيار تنزيله داخل الشرح. لا يبدأ تنزيل أو تشغيل تلقائيًا. هذه ملفات تدريب، مش مخرجات مشروعك.</p>
@@ -252,9 +253,6 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
             </li>)}
           </ul>
         </nav>}
-        </details>
-
-
 
         {topic.outputs && topic.outputs.length > 0 && (
           <section id={READER_ANCHORS.outputs} aria-labelledby="reader-outputs-label" tabIndex={-1} className={`mt-6 rounded-md ${jumpTarget}`}>

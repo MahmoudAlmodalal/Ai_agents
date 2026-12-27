@@ -868,7 +868,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
             <div className="studio-copy">
               <span className="studio-tag"><Sparkles size={17} aria-hidden />تعلّم البرمجة مع وكلاء الذكاء الاصطناعي</span>
               <h1 id="home-hero-title">من فكرتك إلى<br/><em>مشروع شغّال</em></h1>
-              <p className="home-hero-description">خطّط لمشروعك، اكتب الكود واختبره، وانشر أول نسخة على الإنترنت. في كل خطوة درس عملي وبرومبت جاهز يساعدك تبدأ.</p>
+              <p className="home-hero-description">خطّط لمشروعك، اكتب الكود واختبره، وانشر أول نسخة على الإنترنت. مع كل خطوة درس عملي وبرومبت جاهز.</p>
               <div className="studio-actions">
                 <ProjectAction />
                 <Link className="studio-button secondary" href="/learn"><BookOpen size={19} aria-hidden />استكشف الدروس</Link>

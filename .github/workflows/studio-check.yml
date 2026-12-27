@@ -27,4 +27,19 @@ jobs:
         env:
           E2E_SERVER: production
           E2E_PORT: '3200'
-          STUDIO_VISUAL_REVIEW: '1'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: studio-preview
+          path: test-results/**/studio-review/*.png
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Check keyboard journeys through project stages and lesson files
+        run: >-
+          npx playwright test --workers=2 --reporter=list
+          e2e/navigation-category-consistency.spec.ts e2e/learning-stage-overview.spec.ts
+          e2e/reader-training-file-links.spec.ts
+          -g 'Project navigation reaches|Navbar roadmap entry|all project map lesson actions|six summary stages|Arabic explanations are not code|each stage links to its own blank|reader exact file links'
+        env:
+          E2E_SERVER: production
+          E2E_PORT: '3201'

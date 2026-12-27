@@ -29,17 +29,17 @@ for (const width of [320, 360, 390, 768, 1024, 1366, 1440]) {
       if (width === 390 || width === 1366) {
         const theme = page.locator('.site-header-main button[title]').first();
         const before = await page.screenshot();
-        if (process.env.STUDIO_VISUAL_REVIEW && path === '/') {
-          const preview = await page.screenshot({type:'jpeg', quality:65});
-          for(const part of preview.toString('base64').match(/.{1,4000}/g) ?? []) console.log('studio-home-'+width+' '+part);
-        }
         await theme.click();
         await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
         const after = await page.screenshot();
         expect(before.equals(after)).toBeFalsy();
         await info.attach(path + ' light', {body:before,contentType:'image/png'});
         await info.attach(path + ' dark', {body:after,contentType:'image/png'});
+        const view = path === '/' ? 'home' : path.slice(1).replaceAll('/', '-');
+        await page.screenshot({path:info.outputPath('studio-review', view + '-' + width + '-dark.png')});
         await theme.click();
+        await expect(page.locator('html')).toHaveAttribute('data-theme','light');
+        await page.screenshot({path:info.outputPath('studio-review', view + '-' + width + '-light.png')});
       }
     }
   });

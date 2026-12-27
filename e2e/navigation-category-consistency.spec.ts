@@ -2,16 +2,18 @@ import { test, expect } from '@playwright/test';
 import { FAQ_QUESTION_COUNT } from '../src/app/faq/faqContent';
 
 test.describe('Navigation and Category Consistency (#29/#30/#31)', () => {
-  test('Navbar tagline displays Full-Stack scope and does not end at frontend', async ({ page }) => {
+  test('Project navigation reaches the complete project lifecycle', async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 900 });
     await page.goto('/');
 
     const header = page.locator('header.site-header-main');
     const brandLink = header.getByRole('link', { name: 'Ai_agents — الصفحة الرئيسية' });
     await expect(brandLink).toBeVisible();
-    await expect(header).toContainText('من الفكرة إلى النشر والعرض');
-    await expect(header).toContainText('Full-Stack');
-    await expect(header).not.toContainText('من الفكرة إلى الواجهات');
+    const project = header.getByRole('link', { name: 'مشروعي', exact: true });
+    await expect(project).toHaveAttribute('href','/prompts/launch');
+    await project.click();
+    await expect(page.locator('#launch-plan')).toBeVisible();
+    await expect(page.locator('.studio-phases li').last()).toContainText('انشر وتحقّق');
   });
 
   test('Navbar topic links lead directly to canonical topics without redirecting to index', async ({ page }) => {
@@ -41,6 +43,7 @@ test.describe('Navigation and Category Consistency (#29/#30/#31)', () => {
     for (const entry of ['/', '/about', '/start']) {
       await page.goto(entry);
 
+      await page.getByRole('banner').getByRole('button',{name:/عرض المزيد من أقسام/}).click();
       const roadmapLink = page.getByRole('banner').getByRole('link', { name: 'خارطة تنفيذ المشروع' });
       await expect(roadmapLink).toHaveAttribute('href', '/start#project-path');
       await roadmapLink.click();

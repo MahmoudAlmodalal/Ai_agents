@@ -170,7 +170,7 @@ for (const width of [390, 768, 1024, 1366, 1440]) {
   });
 }
 
-test('theme toggle switches cleanly between warm porcelain light theme and deep ink dark theme', async ({ page }) => {
+test('theme toggle switches cleanly between studio light and midnight themes', async ({ page }) => {
   await page.goto('/');
   const themeBtn = page.getByRole('button', { name: 'تبديل النمط' }).first();
   await expect(themeBtn).toBeVisible();
@@ -178,12 +178,12 @@ test('theme toggle switches cleanly between warm porcelain light theme and deep 
   // Switch to dark theme
   await themeBtn.click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await expect.poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(16, 22, 19)'); // #101613
+  await expect.poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(11, 17, 32)'); // #0b1120
 
   // Switch back to light theme
   await themeBtn.click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  await expect.poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(245, 245, 240)'); // #f5f5f0
+  await expect.poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(247, 249, 252)'); // #f7f9fc
 });
 
 test('the topic reader jumps to its applicable sections without touching saved checklist choices', async ({ page }) => {
@@ -192,13 +192,14 @@ test('the topic reader jumps to its applicable sections without touching saved c
   const contents = page.getByRole('navigation', { name: 'داخل الموضوع' });
   const sectionList = contents.locator(':scope > ul');
   const sectionLinks = sectionList.getByRole('link');
-  await expect(sectionLinks).toHaveCount(9);
+  await expect(sectionLinks).toHaveCount(10);
+  await expect(sectionList.getByRole('link', { name: 'من الفكرة إلى التطبيق' })).toHaveAttribute('href', '#lesson-checkpoint');
   await expect(sectionList.getByRole('link', { name: 'راجع المتطلبات السابقة', exact: true })).toHaveAttribute('href', '#reader-prerequisites');
   await expect(sectionList.getByRole('link', { name: 'مراجع الفيديو وبدائلها', exact: true })).toHaveAttribute('href', '#reader-video-resources');
   await expect(sectionList.getByRole('link', { name: 'مصطلحات هذا الدرس' })).toHaveAttribute('href', '#reader-glossary-title');
   for (const link of await sectionLinks.all()) {
     const href = await link.getAttribute('href');
-    expect(href).toMatch(/^#reader-/);
+    expect(href).toMatch(/^#(?:reader-|lesson-checkpoint$)/);
     await expect(page.locator(href!)).toHaveCount(1);
   }
 

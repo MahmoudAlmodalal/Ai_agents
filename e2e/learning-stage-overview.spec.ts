@@ -160,6 +160,9 @@ test.describe('stage deliverable directions without scripts', () => {
 
   test('Arabic explanations are not code and real document paths stay left to right', async ({ page }) => {
     await page.goto('/learn#overview-stage-01');
+    for (const summary of await page.locator('article > div details.studio-disclosure summary').all()) {
+      await summary.press('Enter');
+    }
     const first = page.locator('#overview-stage-01').locator('xpath=ancestor::article[1]');
     const prd = first.getByText('docs/PRD.md', { exact: true });
     await expect(prd).toHaveAttribute('dir', 'ltr');
@@ -298,6 +301,7 @@ test('each stage links to its own blank draft or reference card without scripts'
     for (const [id, name, href, description] of resources) {
       await page.goto(`/learn#overview-stage-${id}`);
       const stage = page.locator(`#overview-stage-${id}`).locator('xpath=ancestor::article[1]');
+      await stage.locator('details.studio-disclosure summary').press('Enter');
       await expect(stage.getByRole('heading', { name: 'مخرجات تبنيها في مشروعك:' })).toBeVisible();
       const link = stage.getByRole('link', { name, exact: true });
       expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -1237,6 +1241,9 @@ for (const [width, javaScriptEnabled] of [[320, true], [320, false], [1280, true
       const path = page.getByRole('region', { name: 'مسار مشروعك' });
       const cards = path.locator('.project-map-lesson-card');
       await expect(cards).toHaveCount(58);
+      const collapsed = path.locator('article > details.studio-disclosure:not([open]) > summary');
+      await expect(collapsed).toHaveCount(18);
+      for (const toggle of await collapsed.elementHandles()) await toggle.press('Enter');
       const names = new Set<string>();
       for (const card of await cards.all()) {
         const primary = card.locator('[data-project-card-link]');
