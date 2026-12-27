@@ -14,6 +14,7 @@ import { TopicHtmlContent } from '@/src/components/TopicHtmlContent';
 import { getTopicImprovementStatus } from '@/src/lib/educationalRoadmap.ts';
 import { getTopicLearningContent } from '@/src/lib/learningContent';
 import { READER_ANCHORS } from '@/src/lib/readerAnchors';
+import type { TopicStorageStatus } from '@/src/lib/topicStorage';
 
 
 type PreviewNeighbor = Pick<TopicItem, 'number' | 'title' | 'publicationStatus'>;
@@ -33,6 +34,7 @@ interface TopicDetailModalProps {
   onListen: (topic: TopicItem, opener: HTMLButtonElement) => void;
   isCurrentlySpeaking: boolean;
   isBookmarked: boolean;
+  bookmarkStatus: TopicStorageStatus;
   onToggleBookmark: (topicId: string) => void;
 }
 
@@ -51,6 +53,7 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
   onListen,
   isCurrentlySpeaking,
   isBookmarked,
+  bookmarkStatus,
   onToggleBookmark,
 }) => {
   const hasNext = Boolean(nextTopic);
@@ -61,6 +64,15 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
   const diagramSectionRef = React.useRef<HTMLDivElement>(null);
   const diagramToggleRef = React.useRef<HTMLButtonElement>(null);
   const diagramPanelId = React.useId();
+  const bookmarkHelpId = React.useId();
+  const bookmarkStatusId = React.useId();
+  const bookmarkWarning = bookmarkStatus === 'write-error'
+    ? 'تعذّر حفظ المفضلة؛ اختيارك ظاهر لهذه الجلسة فقط وقد يضيع عند إعادة التحميل.'
+    : bookmarkStatus === 'read-error'
+      ? 'تعذّرت قراءة المفضلة؛ القائمة غير مؤكّدة، وقد تضيع اختياراتك عند إعادة التحميل.'
+      : bookmarkStatus === 'invalid'
+        ? 'بيانات المفضلة غير صالحة؛ بقيت دون تغيير، وقد تضيع اختياراتك عند إعادة التحميل.'
+        : bookmarkStatus === 'loading' ? 'جارٍ التحقق من المفضلة المحلية.' : '';
   const dialogRef = React.useRef<HTMLDivElement>(null);
   const closeButtonRef = React.useRef<HTMLButtonElement>(null);
   const prevButtonRef = React.useRef<HTMLButtonElement>(null);
@@ -306,6 +318,8 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
               }`}
               title={isBookmarked ? 'إزالة من المفضلة' : 'حفظ في المفضلة'}
               aria-label={isBookmarked ? 'إزالة من المفضلة' : 'حفظ في المفضلة'}
+              aria-pressed={isBookmarked}
+              aria-describedby={bookmarkHelpId + (bookmarkWarning ? ' ' + bookmarkStatusId : '')}
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -365,6 +379,12 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
               </kbd>
             </button>
           </div>
+          <p id={bookmarkHelpId} className="sr-only">المفضلة بتضيف رابط الدرس لقائمتك، ما بتحفظ نسخة للقراءة بدون نت.</p>
+          <p role="status" aria-label="حالة حفظ المفضلة" aria-live="polite" className={bookmarkWarning
+            ? 'mx-2 mb-2 rounded-lg border border-amber-300 bg-amber-50 px-2 py-1 text-xs leading-5 text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200'
+            : 'sr-only'}>
+            <span id={bookmarkStatusId}>{bookmarkWarning}</span>
+          </p>
         </div>
 
         {/* Formal Publication Header for PDF Print Only */}

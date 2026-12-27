@@ -575,3 +575,97 @@ test('cancelling and re-adding session favorites during an initial read failure 
   await expect(warning).toHaveCount(0);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('quick preview reports an unpersisted favorite inside the dialog and clears it on verified recovery',async({page})=>{
+  const key='engineering_guide_bookmarks';
+  await page.setViewportSize({width:320,height:800});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.addInitScript(key=>{
+    const write=Storage.prototype.setItem;
+    if(localStorage.getItem(key)===null)write.call(localStorage,key,'[]');
+    Reflect.set(window,'__blockPreviewFavorite',true);
+    Storage.prototype.setItem=function(k,v){
+      if(k===key&&Reflect.get(window,'__blockPreviewFavorite'))throw new DOMException('Synthetic quota failure','QuotaExceededError');
+      return write.call(this,k,v);
+    };
+  },key);
+  await page.goto('/');
+  const opener=page.locator('.home-hero-actions').getByRole('button',{name:'معاينة سريعة'});
+  await opener.press('Enter');
+  const dialog=page.getByRole('dialog');
+  await expect(dialog.getByRole('button',{name:'إغلاق',exact:true})).toBeFocused();
+  const favorite=dialog.getByRole('button',{name:/حفظ في المفضلة|إزالة من المفضلة/});
+  const status=dialog.getByRole('status',{name:'حالة حفظ المفضلة',exact:true});
+  await favorite.press('Enter');
+  await expect(status).toContainText('تعذّر حفظ المفضلة');
+  await expect(status).toBeInViewport();
+  await expect(status).toContainText('قد يضيع عند إعادة التحميل');
+  await expect(favorite).toBeFocused();
+  await expect(favorite).toHaveAttribute('aria-pressed','true');
+  await expect(favorite).toHaveAccessibleDescription(/ما بتحفظ نسخة للقراءة بدون نت/);
+  await expect(favorite).toHaveAccessibleDescription(/تعذّر حفظ المفضلة/);
+  expect(await page.evaluate(key=>localStorage.getItem(key),key)).toBe('[]');
+  await expect(page.locator('#main-content')).toHaveAttribute('inert','');
+  await page.evaluate(()=>{
+    Reflect.set(window,'__blockPreviewFavorite',false);
+    window.dispatchEvent(new Event('focus'));
+  });
+  await expect.poll(()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)!),key)).toEqual(['project-idea-mvp']);
+  await expect(status).toHaveText('');
+  await expect(favorite).toBeFocused();
+  await expect(favorite).toHaveAttribute('aria-pressed','true');
+  await expect(favorite).not.toHaveAccessibleDescription(/تعذّر حفظ المفضلة/);
+  await dialog.getByRole('button',{name:'إغلاق',exact:true}).press('Enter');
+  await expect(opener).toBeFocused();
+  await page.reload();
+  const card=page.locator('article.topic-card').first();
+  await expect(card.getByRole('button',{name:'إزالة من المفضلة',exact:true})).toHaveAttribute('aria-pressed','true');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+});
+
+for(const failure of ['read-error','invalid'] as const){
+  test('preview distinguishes '+failure+' from an empty favorites list at enlarged text',async({page})=>{
+    const key='engineering_guide_bookmarks';
+    const original=failure==='invalid'?'{malformed':'[ "prd-specification" ]';
+    await page.setViewportSize({width:320,height:640});
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await page.addInitScript(({key,original,failure})=>{
+      const read=Storage.prototype.getItem,write=Storage.prototype.setItem;
+      write.call(localStorage,key,original);
+      Reflect.set(window,'__rawPreviewFavorite',()=>read.call(localStorage,key));
+      Reflect.set(window,'__previewFavoriteWrites',0);
+      Storage.prototype.getItem=function(k){
+        if(k===key&&failure==='read-error')throw new DOMException('Synthetic blocked read','SecurityError');
+        return read.call(this,k);
+      };
+      Storage.prototype.setItem=function(k,v){
+        if(k===key)Reflect.set(window,'__previewFavoriteWrites',Reflect.get(window,'__previewFavoriteWrites')+1);
+        return write.call(this,k,v);
+      };
+    },{key,original,failure});
+    await page.goto('/');
+    await page.evaluate(()=>document.documentElement.style.fontSize='32px');
+    const opener=page.locator('.home-hero-actions').getByRole('button',{name:'معاينة سريعة'});
+    await opener.press('Enter');
+    const dialog=page.getByRole('dialog');
+    await expect(dialog.getByRole('button',{name:'إغلاق',exact:true})).toBeFocused();
+    const status=dialog.getByRole('status',{name:'حالة حفظ المفضلة',exact:true});
+    const favorite=dialog.getByRole('button',{name:'حفظ في المفضلة',exact:true});
+    const warning=failure==='invalid'?'بيانات المفضلة غير صالحة':'تعذّرت قراءة المفضلة';
+    await expect(status).toContainText(warning);
+    await expect(status).toBeInViewport();
+    await expect(favorite).toHaveAccessibleDescription(new RegExp(warning));
+    await favorite.press('Enter');
+    const active=dialog.getByRole('button',{name:'إزالة من المفضلة',exact:true});
+    await expect(active).toHaveAttribute('aria-pressed','true');
+    await expect(active).toBeFocused();
+    await expect(status).toContainText(warning);
+    expect(await page.evaluate(()=>Reflect.get(window,'__rawPreviewFavorite')())).toBe(original);
+    expect(await page.evaluate(()=>Reflect.get(window,'__previewFavoriteWrites'))).toBe(0);
+    const content=dialog.getByRole('region',{name:'محتوى معاينة الدرس',exact:true});
+    expect((await content.boundingBox())!.height).toBeGreaterThan(100);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+    await page.keyboard.press('Escape');
+    await expect(opener).toBeFocused();
+  });
+}

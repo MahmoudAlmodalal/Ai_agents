@@ -1506,6 +1506,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
           onListen: (t, opener) => { const catalogTopic = findTopic(t.slug); if (catalogTopic) playTTSForTopic(catalogTopic, ttsRate, opener); },
           isCurrentlySpeaking: ttsStatus === 'playing' && ttsCurrentTopic?.id === activeTopic.id,
           isBookmarked: bookmarks.includes(activeTopic.slug) || bookmarks.includes(activeTopic.id),
+          bookmarkStatus: storageStatus,
           onToggleBookmark: handlePreviewBookmark,
         } : null} />
       )}
