@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import {ProjectBackupButton} from '@/src/components/ProjectBackupButton';
 import Link from 'next/link';
 import { ArrowLeft, Check, Circle, CircleDot, Download, ExternalLink, LifeBuoy, ListOrdered, Save } from 'lucide-react';
 import { CopyTextDirectoryScope, CopyTextWithFallback } from '@/src/components/CopyTextWithFallback';
@@ -135,9 +136,11 @@ function Workshop({workspace}:{workspace:ReturnType<typeof useWorkspace>}) {
 
   return (
     <div dir="rtl" className={styles.shell + " studio-launch"}>
-      <Link href="/prompts" className={styles.link}>مكتبة البرومبتات</Link>
-      <Link href="/projects" className={styles.link}>{active?'مشاريعي · '+active.title:'مشاريعي'}</Link>
-      <Link href="/prompts/studio" prefetch={false} className={styles.link}>استوديو البرومبتات</Link>
+      <nav className={styles.row} aria-label="أدوات المشروع">
+        <Link href="/prompts" className={styles.link}>مكتبة البرومبتات</Link>
+        <Link href="/projects" className={styles.link}>{active?'مشاريعي · '+active.title:'مشاريعي'}</Link>
+        <Link href="/prompts/studio" prefetch={false} className={styles.link}>استوديو البرومبتات</Link>
+      </nav>
       {active&&<p role="status">{saving?'جارٍ تحديث المشروع…':storageError|| (persistent?'المشروع محفوظ على الجهاز':'جلسة مؤقتة. نزّل نسخة قبل المغادرة.')}</p>}
       {workspace.error&&<p role="alert">{workspace.error}</p>}
       <header className={styles.hero}>
@@ -276,7 +279,7 @@ function Workshop({workspace}:{workspace:ReturnType<typeof useWorkspace>}) {
           <section className={styles.card} aria-labelledby="launch-save">
             <h2 id="launch-save" tabIndex={-1}>كمّل من وين وقفت</h2>
             {active?<><p>{active.title}</p>
-              <a className={styles.link} href={'data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify({project:{...record.current,launch:draft},exportedAt:new Date().toISOString()}))} download="project.v1.json">نزّل مسودتك الخاصة</a>
+              <ProjectBackupButton className={styles.link} project={{...record.current,launch:draft}} label="نزّل مسودتك الخاصة"/>
               <Link href="/projects" className={styles.link}>تبديل المشروع</Link>
             </>:<><label className={styles.confirm}>
               <input type="checkbox" disabled={!ready || !!storageError} checked={remember} onChange={e => persist(draft, e.target.checked)} />

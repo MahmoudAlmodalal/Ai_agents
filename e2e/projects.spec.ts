@@ -1,3 +1,4 @@
+import {readFile} from 'node:fs/promises';
 import {test,expect,type Page} from '@playwright/test';
 import {LAUNCH_KEY} from '../src/lib/launchGuide';
 
@@ -69,7 +70,11 @@ test('no durable writes before opting in and stale save offers a separate copy',
   await page.getByText('حفظ التعديلات').click();
   await expect(page.getByText('تم تحديث المشروع.')).toBeVisible();
   await other.getByText('حفظ التعديلات').click();
-  await expect(other.getByText('تنزيل المسودة')).toHaveAttribute('download','project.v1.json');
+  const draft=other.waitForEvent('download');
+  await other.getByText('تنزيل المسودة').click();
+  const file=await draft;
+  expect(file.suggestedFilename()).toBe('project.v1.json');
+  expect(JSON.parse(await readFile(await file.path(),'utf8')).project.launch.idea).toBe('قديم');
   await page.reload();
   await expect(field).toHaveValue('جديد');
   await other.getByRole('button',{name:'حفظ نسخة مستقلة'}).click();

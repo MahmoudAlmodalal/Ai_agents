@@ -1,4 +1,5 @@
 'use client';
+import {ProjectBackupButton} from '@/src/components/ProjectBackupButton';
 import Link from 'next/link';
 import {useEffect,useRef,useState} from 'react';
 import {useWorkspace} from '@/src/lib/workspace/useWorkspace';
@@ -117,7 +118,7 @@ export default function Projects(){
     <p role="status">{message}</p>
     {failure&&<p role="alert">{failure}</p>}
     {unsaved&&<section><h2>مسودة لم تُحفظ</h2>
-      <a download="project.v1.json" href={'data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify({project:unsaved,exportedAt:new Date().toISOString()}))}>تنزيل المسودة</a>
+      <ProjectBackupButton project={unsaved} label="تنزيل المسودة"/>
       <button onClick={async()=>{if(await create({...unsaved,id:crypto.randomUUID()}))setUnsaved(null);}}>حفظ نسخة مستقلة</button>
     </section>}
     <LegacyImport key={String(persistent)} store={store} refresh={reload}/>

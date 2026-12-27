@@ -40,3 +40,9 @@ test('reject malformed backups before persistence, including unknown fields, for
     await assert.rejects(()=>readBackup(new Blob([invalid])));
   }
 });
+
+test('a large conflict draft is not offered as a restorable backup',()=>{
+  const p=newProject('وثيقة','فكرة','static');
+  p.documents.PRD={sourceRevision:1,generated:'',edited:'أ'.repeat(maxBytes/2)};
+  assert.throws(()=>backup(p),/حد الاستعادة/);
+});
