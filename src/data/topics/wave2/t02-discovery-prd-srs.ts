@@ -866,7 +866,7 @@ for name, readings, expected_csv in cases:
       <li><strong>When:</strong> تصل <bdi dir="ltr">O-11</bdi> للمرة الأولى.</li>
       <li>ينقطع الرد، فتُرسل <bdi dir="ltr">O-11</bdi> مرة أخرى بنفس البيانات.</li>
       <li>تصل ملاحظة مستقلة <bdi dir="ltr">O-12</bdi> بالنص نفسه قبل أن يفحص الموظف الطابعة.</li>
-      <li>يفحص الموظف المهمة ويغلقها؛ بعدها تصل إعادة إرسال قديمة لـ <bdi dir="ltr">O-11</bdi> بنفس البيانات.</li>
+      <li>يفحص الموظف المهمة ويغلقها بنتيجة «لم يظهر العيب أثناء الفحص»؛ بعدها تصل إعادة إرسال قديمة لـ <bdi dir="ltr">O-11</bdi> بنفس البيانات.</li>
       <li>تصل ملاحظة مستقلة <bdi dir="ltr">O-13</bdi> بعد الإغلاق.</li>
     </ol>
     <p class="mt-3 leading-7">قبل فتح الحل، اكتب لكل خطوة: معرّفات الملاحظات المحفوظة، ومعرّف مهمة الفحص وحالتها، وأي مهمة ترتبط بها الملاحظة. هل كل وصول جديد يعني مهمة جديدة؟ وهل تكرار النص يعني أنه نفس الحدث؟</p>
@@ -877,11 +877,66 @@ for name, readings, expected_csv in cases:
         <li><bdi dir="ltr">O-11 → V-01</bdi>: ملاحظة واحدة، مهمة واحدة مفتوحة وغير محققة.</li>
         <li><bdi dir="ltr">O-11 → V-01</bdi>: نفس الملاحظة ونفس المهمة؛ لا سجل جديد ولا تأكيد فحص.</li>
         <li><bdi dir="ltr">O-11, O-12 → V-01</bdi>: ملاحظتان محفوظتان ومهمة واحدة مفتوحة؛ وجود ملاحظتين ليس إثباتًا أن العيب تحقق.</li>
-        <li><bdi dir="ltr">O-11, O-12 → V-01</bdi>: ملاحظتان ومهمة واحدة مغلقة؛ الإرسال القديم لا يعيد فتحها ولا ينشئ مهمة جديدة أو يغيّر نتيجة الموظف.</li>
+        <li><bdi dir="ltr">O-11, O-12 → V-01</bdi>: ملاحظتان ومهمة واحدة مغلقة؛ الإرسال القديم لا يعيد فتحها ولا ينشئ مهمة جديدة أو يغيّر نتيجة الموظف «لم يظهر العيب أثناء الفحص».</li>
         <li><bdi dir="ltr">O-11, O-12 → V-01</bdi> (مغلقة)، و<bdi dir="ltr">O-13 → V-02</bdi> (مفتوحة وغير محققة): ثلاث ملاحظات ومهمتان تاريخيًا، واحدة مفتوحة فقط.</li>
       </ol>
       <p class="mt-3 leading-7">لو فحصت عدد المهام فقط فقد يمر حذف <bdi dir="ltr">O-12</bdi> بالخطأ. ولو اعتمدت على عدد الملاحظات فقط فقد لا ترى ازدواج مهمة الفحص. قارن المعرفات والروابط وحالات المهام ونتيجة الفحص بعد كل خطوة، لا الأعداد وحدها.</p>
     </details>
+    <p class="mt-3 leading-7"><strong>جرّب نفس العقد بالكود:</strong> انسخ المثال إلى <bdi dir="ltr"><code>srs_observation_case_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python srs_observation_case_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). نستخدم قاموسين فقط في الذاكرة: الأول يربط معرّف الملاحظة بمعرّف المهمة ونصها، والثاني يحفظ حالة المهمة ونتيجة الفحص. كل المدخلات لطابعة واحدة ونوع عيب واحد وبنفس النص؛ ليست خوارزمية عامة لتحديد الحالات المتشابهة.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · srs_observation_case_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر ملاحظة ومهمة الفحص">نسخ الكود</button></div>
+      <pre class="code-content"><code># One synthetic printer and defect type; all actions sequential.
+observations = {}
+cases = {}
+TEXT = "paper streak"
+
+def observe(event_id, text):
+    if event_id in observations:
+        assert observations[event_id][1] == text, "outside training fixture"
+        return
+    open_id = next((key for key, row in cases.items()
+                    if row[0] == "OPEN"), None)
+    if open_id is None:
+        open_id = "V-%02d" % (len(cases) + 1)
+        cases[open_id] = ("OPEN", "UNVERIFIED")
+    observations[event_id] = (open_id, text)
+
+def check(step, expected_observations, expected_cases):
+    assert observations == expected_observations, (step, "observations")
+    assert cases == expected_cases, (step, "cases")
+    print(step, "observations=%d" % len(observations),
+          "cases=%d" % len(cases), "product-test=not-run")
+
+# Independent expected snapshots: IDs, links, text, status, result.
+one = {"O-11": ("V-01", "paper streak")}
+two = {"O-11": ("V-01", "paper streak"),
+       "O-12": ("V-01", "paper streak")}
+opened = {"V-01": ("OPEN", "UNVERIFIED")}
+closed = {"V-01": ("CLOSED", "NOT_REPRODUCED")}
+
+observe("O-11", TEXT)
+check("first", one, opened)
+observe("O-11", TEXT)
+check("retry", one, opened)
+observe("O-12", TEXT)
+check("independent", two, opened)
+
+# Simulated decision by an authorized reviewer; no real role check.
+cases["V-01"] = ("CLOSED", "NOT_REPRODUCED")
+check("staff-close", two, closed)
+observe("O-11", TEXT)
+check("closed-retry", two, closed)
+
+observe("O-13", TEXT)
+check("after-close",
+      {"O-11": ("V-01", "paper streak"),
+       "O-12": ("V-01", "paper streak"),
+       "O-13": ("V-02", "paper streak")},
+      {"V-01": ("CLOSED", "NOT_REPRODUCED"),
+       "V-02": ("OPEN", "UNVERIFIED")})</code></pre>
+    </div>
+    <p class="mt-2 leading-7">سترى 6 نقاط تحقق: الخطوات الخمس السابقة مع نقطة مستقلة بعد قرار الموظف وقبل إعادة الإرسال المتأخرة. بدّل في نسخة التدريب فقط البحث عن المهمة المفتوحة إلى <bdi dir="ltr"><code>open_id = None</code></bdi>؛ يفشل الاختبار عند الملاحظة المستقلة. حذف فحص معرّف الملاحظة يفشل عند إعادة الإرسال بعد الإغلاق، حتى لو مرّت الإعادة الأولى. أعد النسخة الصحيحة بين المحاولات.</p>
+    <p class="mt-2 leading-7">النتيجة هنا <bdi dir="ltr">product-test=not-run</bdi>: نموذج وحدة مصغّر يختبر الحالات المتسلسلة، لا تثبت نتائجه حفظًا دائمًا ولا مصادقة الموظف أو وصول الرد أو سلامة التزامن. معنى <bdi dir="ltr">NOT_REPRODUCED</bdi> نتيجة محاولة الفحص المحددة، وليس أن الطابعة سليمة دائمًا. انقل المعرفات والروابط والحالات المتوقعة إلى اختبار مشروعك، ثم اقرأ السجلات الحقيقية في بيئة اختبار معزولة قبل تسجيل النجاح.</p>
     <p class="mt-3 leading-7">في مشروعك اطلب قرارًا واضحًا عن تعريف «نفس الحالة المفتوحة»، وماذا يحدث إذا تكرر المعرّف ببيانات مختلفة، أو وصلت ملاحظتان بالتزامن. هذه أسئلة مفتوحة خارج المثال، لا نخترع إجابتها. اربط الحالات بمعرّف المتطلب في <bdi dir="ltr"><code>docs/SRS.md</code></bdi> وسجّل «لم يُنفّذ» حتى تختبر السجل والواجهة في بيئة معزولة.</p>
     <p class="mt-2"><a href="#srs-trace-evidence-title" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع لصف تتبع معيار القبول</a></p>
     <!-- reader-example-return:srs-observation-case-proof -->
