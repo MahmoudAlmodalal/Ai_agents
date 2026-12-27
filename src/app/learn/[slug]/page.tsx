@@ -1,3 +1,4 @@
+import { ReaderNotes } from '@/src/components/ReaderNotes';
 import { ReaderFocus } from '@/src/components/ReaderFocus';
 import { ReadingRail } from '@/src/components/ReadingRail';
 import { BorrowHubStatuses } from '@/src/components/BorrowHubStatuses';
@@ -147,7 +148,8 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
 
   return (
     <div className="reader-page-shell mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8" dir="rtl">
-      <ReaderFocus key={topic.slug} sections={publicSections} />
+      <ReaderFocus key={'focus-' + topic.slug} sections={publicSections} />
+      <ReaderNotes key={'notes-' + topic.slug} slug={topic.slug} sections={publicSections} />
       {/* Breadcrumb Navigation */}
       <nav className="reader-intro-surface mb-6 text-sm text-[var(--text-muted)] flex items-center flex-wrap gap-2" aria-label="مسار الصفحة">
         <Link href="/" className="inline-flex min-h-[44px] min-w-[44px] items-center rounded-md px-1 font-medium underline underline-offset-4 hover:text-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">الرئيسية</Link>
