@@ -1,5 +1,7 @@
 'use client';
 
+import styles from './tools.module.css';
+
 import React from 'react';
 import Link from 'next/link';
 import { AGENTS, AGENT_CATEGORY_LABELS, AgentCategory, LAST_VERIFIED_AGENTS } from '@/src/data/agents';
@@ -156,7 +158,7 @@ export default function ToolsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[var(--bg-body)] px-4 py-10 sm:px-6 lg:px-8" dir="rtl">
+    <div className={`${styles.page} min-h-screen bg-[var(--bg-body)] px-4 py-10 sm:px-6 lg:px-8`} dir="rtl">
       <div className="mx-auto max-w-6xl" onKeyDown={event => {
         if (!ready || event.defaultPrevented || event.key !== 'Escape' || event.nativeEvent.isComposing ||
             event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||

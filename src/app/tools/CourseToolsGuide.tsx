@@ -1,5 +1,7 @@
 'use client';
 
+import styles from './tools.module.css';
+
 import Link from 'next/link';
 import { CopyTextWithFallback } from '@/src/components/CopyTextWithFallback';
 import { useRef, type MouseEventHandler, type RefObject } from 'react';
@@ -18,7 +20,7 @@ import { ResultCardIndex, resultCardFocusClass, resultCardIndexEntryId, resultCa
 const toolCardIndexId = 'course-tool-card-index';
 const toolCardId = (name: string) => 'course-tool-card-' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-$/, '');
 
-const pinnedStageColumn = 'sticky start-0 z-10 w-28 min-w-28 border-e border-[var(--border-color)] text-right [overflow-wrap:anywhere]';
+const pinnedStageColumn = styles.pinnedStage + ' sticky start-0 z-10 w-28 min-w-28 border-e border-[var(--border-color)] text-right [overflow-wrap:anywhere]';
 
 const practiceLinkClass = 'mt-1 inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 
