@@ -364,7 +364,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
 
       {/* Main Layout Grid */}
       <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
-        <article className="content-area min-w-0 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 shadow-sm sm:p-8 space-y-6">
+        <article className="reader-main-surface content-area min-w-0 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 shadow-sm sm:p-8 space-y-6">
           {/* Practical Steps for the Student's Project */}
           {topic.steps && topic.steps.length > 0 && (
             <section aria-labelledby={READER_ANCHORS.steps} className="rounded-2xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/30 p-5 sm:p-7">
@@ -484,7 +484,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
         </article>
 
         {/* Aside Sidebar */}
-        <aside className="min-w-0 space-y-4">
+        <aside className="reader-main-surface min-w-0 space-y-4">
           {hasChecklist && <section aria-labelledby={READER_ANCHORS.checklist} className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5">
             <h2 id={READER_ANCHORS.checklist} tabIndex={-1} className={`mb-3 text-base font-black text-[var(--text-main)] flex items-center gap-2 ${jumpTarget}`}>
               <CheckSquare className="w-4 h-4 text-emerald-600" />

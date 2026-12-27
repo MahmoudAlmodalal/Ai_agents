@@ -343,8 +343,9 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(page).toHaveURL(route + '#reader-outputs');
       await expect(outputs).toBeFocused();
       await expect(outputs).toBeInViewport();
-      await expect(outputs.getByText('docs/PROJECT_CONTEXT.md', { exact: true })).toBeVisible();
-      await expect(outputs.getByRole('link')).toHaveCount(1);
+      await expect(outputs.locator('#reader-output-file-docs-project-context-md').getByText('docs/PROJECT_CONTEXT.md', { exact: true })).toBeVisible();
+      await expect(outputs.getByRole('link')).toHaveCount(2);
+      await expect(outputs.getByRole('link', {name:'ارجع للمختبر التدريبي في الشرح',exact:true})).toHaveAttribute('href','#mvp-journey-local-lab');
       await page.keyboard.press('Tab');
       await expect(toSteps).toBeFocused();
       await page.keyboard.press('Enter');
@@ -356,7 +357,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.emulateMedia({ media: 'print' });
       await expect(toOutputs).toBeHidden();
       await expect(toSteps).toBeHidden();
-      await expect(outputs.getByText('docs/PROJECT_CONTEXT.md', { exact: true })).toBeVisible();
+      await expect(outputs.locator('#reader-output-file-docs-project-context-md').getByText('docs/PROJECT_CONTEXT.md', { exact: true })).toBeVisible();
     } finally {
       await context.close();
     }

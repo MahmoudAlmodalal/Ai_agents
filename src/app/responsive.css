@@ -490,3 +490,35 @@ button {
   .reader-intro-surface .grid { grid-template-columns: minmax(0,1fr); }
   .reader-intro-surface .flex.justify-between { flex-wrap: wrap; }
 }
+/* The common reader practice panels and sidebar can nest several cards.
+   Lower horizontal gutter costs, not font sizes. The authored explanation
+   and its separately managed code/table wrappers are not changed here. */
+.reader-main-surface { min-width: 0; }
+.reader-main-surface > :not(#reader-explanation) { overflow-wrap: anywhere; }
+.reader-main-surface :is(bdi,code,.break-words):not(#reader-explanation *) { overflow-wrap: anywhere; }
+.reader-main-surface .grid > :not(#reader-explanation *) { min-width: 0; }
+.reader-main-surface .flex > :is(div,span,p,h2,h3,h4,section,ul,a,li):not(#reader-explanation *,.min-w-\[44px\],.shrink-0) { min-width: 0; max-width: 100%; }
+.reader-main-surface :is(a,button,input,select,textarea,pre,summary,fieldset):not(#reader-explanation *) { max-width: 100%; }
+.reader-main-surface :is(a,button):is(.flex,.inline-flex):not(#reader-explanation *) { flex-wrap: wrap; }
+.reader-main-surface :is(a,button):not(#reader-explanation *) > :is(span,bdi) { min-width: 0; }
+.reader-main-surface :is(a,button):not(#reader-explanation *) > svg { flex-shrink: 0; }
+
+@media (max-width: 639.98px) {
+  .reader-main-surface.p-5,.reader-main-surface .p-5:not(#reader-explanation *) { padding-inline: min(1.25rem,6%); }
+  .reader-main-surface :is(.p-6,.px-6):not(#reader-explanation *) { padding-inline: min(1.5rem,6%); }
+  .reader-main-surface :is(.p-4,.px-4):not(#reader-explanation *) { padding-inline: min(1rem,6%); }
+  .reader-main-surface :is(.p-3,.px-3):not(#reader-explanation *) { padding-inline: min(.75rem,6%); }
+  .reader-main-surface :is(.p-2\.5,.px-2\.5):not(#reader-explanation *) { padding-inline: min(.625rem,6%); }
+  .reader-main-surface :is(.p-2,.px-2):not(#reader-explanation *) { padding-inline: min(.5rem,6%); }
+  .reader-main-surface :is(.p-1\.5,.px-1\.5):not(#reader-explanation *) { padding-inline: min(.375rem,6%); }
+  .reader-main-surface :is(ul,ol).ps-5:not(#reader-explanation *) { padding-inline-start: min(1.25rem,10%); }
+  .reader-main-surface .grid:not(#reader-explanation *) { grid-template-columns: minmax(0,1fr); }
+  .reader-main-surface .flex.justify-between:not(#reader-explanation *) { flex-wrap: wrap; }
+}
+
+/* A scriptless answer can be LTR inside an RTL list. Keep its native marker
+   inside the reading column instead of protruding on the opposite edge. */
+.reader-main-surface .learning-activities ul.list-disc:has(> li[dir="auto"]) {
+  list-style-position: inside;
+}
+.reader-main-surface .flex > span.opacity-40:not(#reader-explanation *) { flex-shrink: 0; }
