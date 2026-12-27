@@ -3,10 +3,14 @@ import {spawnSync} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
 import {PYTHON_DATA_PRACTICE_CANDIDATES} from '../src/lib/pythonDataPracticeExamples';
 import {SQLITE_PRACTICE_CANDIDATES} from '../src/lib/sqlitePracticeExamples';
+import {FRAMEWORK_PRACTICE_CANDIDATES} from '../src/lib/frameworkPracticeExamples';
+import {NODE_PRACTICE_CANDIDATES} from '../src/lib/nodePracticeExamples';
 
 const specs=[
   {kind:'python-data',label:'اختَر هدف تجربة Python لعقود البيانات',back:'ارجع لأهداف تجارب Python لعقود البيانات',items:PYTHON_DATA_PRACTICE_CANDIDATES,groups:[['values','الأعداد والنصوص والتمثيل',2],['csv','ملفات CSV ومعنى الخلايا',3],['runtime','حالة الدالة والدفعة والإعداد',3],['api','هوية الطلب والرد والملفات',4]]},
   {kind:'sqlite',label:'اختَر هدف تجربة SQLite',back:'ارجع لأهداف تجارب SQLite',items:SQLITE_PRACTICE_CANDIDATES,groups:[['relations','قيود العلاقات والتفرّد',3],['write','سلامة الكتابة والمعاملات',4],['report','صحة التقارير والاستعلامات',5]]},
+  {kind:'framework',label:'اختَر إطار Python للتجربة',back:'ارجع لاختيار إطار Python للتجربة',items:FRAMEWORK_PRACTICE_CANDIDATES,groups:[['django','Django · القراءات والمعاملات',5],['fastapi','FastAPI · عقود المدخلات والموارد والصلاحيات',4]]},
+  {kind:'node',label:'اختَر بيئة وهدف تجربة Node.js',back:'ارجع لأهداف تجارب Node.js',items:NODE_PRACTICE_CANDIDATES,groups:[['node-only','Node.js دون حزم إضافية · البيانات وعقد الرد',5],['playwright','Node.js مع Playwright · دليل الاختبار',2]]},
 ] as const;
 
 async function check(page:Page,archive:boolean,width:number,rootSize:number){
@@ -49,7 +53,7 @@ async function check(page:Page,archive:boolean,width:number,rootSize:number){
 }
 
 for(const javaScriptEnabled of [true,false]){
-  test('Python practice purpose indexes show exact groups and native keyboard returns scripts '+javaScriptEnabled,async({browser,baseURL})=>{
+  test('Practice purpose indexes show exact groups and runtime options and native keyboard returns scripts '+javaScriptEnabled,async({browser,baseURL})=>{
     const context=await browser.newContext({baseURL,javaScriptEnabled,viewport:{width:320,height:800}});
     try{
       const page=await context.newPage(),downloads:string[]=[];
@@ -65,7 +69,7 @@ for(const javaScriptEnabled of [true,false]){
   });
 }
 
-test('both extracted archives preserve the same two purpose indexes and exact local navigation without scripts or network',async({page,browser},testInfo)=>{
+test('both extracted archives preserve the same four purpose indexes and exact local navigation without scripts or network',async({page,browser},testInfo)=>{
   await page.goto('/dashboard');
   await expect(page.getByTestId('archive-readiness')).toContainText('الحزمتان جاهزتان للتجهيز',{timeout:30000});
   const ctx=await browser.newContext({offline:true,javaScriptEnabled:false,viewport:{width:320,height:800}});

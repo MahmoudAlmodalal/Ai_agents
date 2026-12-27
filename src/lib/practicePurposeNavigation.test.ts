@@ -4,14 +4,18 @@ import {getAllTopics} from './topicRegistry';
 import {exampleDirectory} from './exampleDirectory';
 import {pythonDataPracticeExamples} from './pythonDataPracticeExamples';
 import {sqlitePracticeExamples} from './sqlitePracticeExamples';
+import {frameworkPracticeExamples} from './frameworkPracticeExamples';
+import {nodePracticeExamples} from './nodePracticeExamples';
 import {practicePurposeNavigation} from './practicePurposeNavigation';
 import {buildCourseMaterialsExportFiles} from './learningExport';
 
 const topics=exampleDirectory(getAllTopics());
-test('Python and SQLite groups answer four and three learner goals without dropping or duplicating any examples',()=>{
+test('Python, SQLite, framework and Node groups preserve all actual examples and their order',()=>{
   const specs=[
     ['python-data',pythonDataPracticeExamples(topics),[['values',2],['csv',3],['runtime',3],['api',4]]],
     ['sqlite',sqlitePracticeExamples(topics),[['relations',3],['write',4],['report',5]]],
+    ['framework',frameworkPracticeExamples(topics),[['django',5],['fastapi',4]]],
+    ['node',nodePracticeExamples(topics),[['node-only',5],['playwright',2]]],
   ] as const;
   for(const [kind,items,expected] of specs){
     const navigation=practicePurposeNavigation(kind,items)!;
@@ -25,7 +29,7 @@ test('Python and SQLite groups answer four and three learner goals without dropp
     const fallback=practicePurposeNavigation(kind,[unusual])!;
     assert.deepEqual(fallback.groups.map(group=>[group.id,group.items]),[[kind+'-practice-purpose-other',[unusual]]]);
   }
-  assert.equal(practicePurposeNavigation('framework',pythonDataPracticeExamples(topics)),null);
+  assert.equal(practicePurposeNavigation('postgres',pythonDataPracticeExamples(topics)),null);
 });
 
 test('focused material ZIPs show only purposes with included authentic examples and preserve exact internal returns',()=>{
@@ -33,6 +37,10 @@ test('focused material ZIPs show only purposes with included authentic examples 
     ['backend-architecture-api-contracts','python-data','api',4],
     ['services-selectors','sqlite','write',4],
     ['database-performance-engineering','sqlite','report',5],
+    ['auth-permissions','framework','fastapi',1],
+    ['django-backend','framework','django',2],
+    ['full-stack-journey-testing','node','playwright',2],
+    ['backend-architecture-api-contracts','node','node-only',1],
   ] as const;
   for(const [slug,kind,purpose,count] of cases){
     const topic=getAllTopics().find(t=>t.slug===slug)!;

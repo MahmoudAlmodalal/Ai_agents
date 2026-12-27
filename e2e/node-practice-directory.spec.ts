@@ -21,7 +21,7 @@ for(const javaScriptEnabled of [true,false]){
       const catalog=page.getByRole('region',{name:NODE_PRACTICE_TITLE+' (7)'});
       const links=catalog.locator('a[data-node-practice]');
       await expect(links).toHaveCount(7);
-      await expect(catalog.getByRole('heading')).toBeFocused();
+      await expect(catalog.getByRole('heading',{level:2})).toBeFocused();
       await expect(catalog).toContainText('لا ملفات تنزيل مستقلة');
       await expect(catalog).toContainText('التثبيت الأول يحتاج إنترنت');
       await expect(catalog.locator('a[data-node-practice="frontend-backend-integration#integration-session-switch-proof"]').locator('..')).toContainText('لا مصادقة أو HTTP أو متصفح فعلي');

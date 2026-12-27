@@ -26,8 +26,8 @@ for(const javaScriptEnabled of [true,false]){
       const catalog=page.getByRole('region',{name:'تجارب إضافية في أطر Python (9)'});
       const links=catalog.locator('a[data-framework-practice]');
       await expect(links).toHaveCount(9);
-      await expect(catalog.getByRole('heading')).toBeFocused();
-      await expect(catalog.getByRole('heading')).toBeInViewport();
+      await expect(catalog.getByRole('heading',{level:2})).toBeFocused();
+      await expect(catalog.getByRole('heading',{level:2})).toBeInViewport();
       await expect(catalog).toContainText('لا يوجد ملف تنزيل مستقل لهذه الأمثلة');
       for(const [index,item] of FRAMEWORK_PRACTICE_CANDIDATES.entries()){
         const link=links.nth(index),href='/learn/'+item.slug+'#'+item.anchor;
@@ -134,6 +134,15 @@ test('an auth-only materials bundle offers its exact optional framework practice
     await entry.press('Enter');
     await expect(page).toHaveURL(examplesUrl);
     const group=page.getByRole('region',{name:'تجارب إضافية في أطر Python (1)'});
+    const nav=group.getByRole('navigation',{name:'اختَر إطار Python للتجربة',exact:true});
+    await expect(nav.getByRole('link')).toHaveCount(1);
+    await expect(nav.getByRole('link')).toHaveAttribute('href','#framework-practice-purpose-fastapi');
+    await expect(page.locator('#framework-practice-purpose-django')).toHaveCount(0);
+    await nav.getByRole('link').press('Enter');
+    await expect(page.locator('#framework-practice-purpose-fastapi')).toBeFocused();
+    await group.getByRole('link',{name:'ارجع لاختيار إطار Python للتجربة · FastAPI · عقود المدخلات والموارد والصلاحيات',exact:true}).press('Enter');
+    await expect(nav).toBeFocused();
+    await page.goto(examplesUrl);
     const item=group.locator('a[data-framework-practice]');
     await expect(item).toHaveCount(1);
     await expect(item).toHaveAttribute('href','../course/topics/auth-permissions/lesson.html#auth-action-scope-proof');

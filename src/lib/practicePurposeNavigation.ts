@@ -1,6 +1,8 @@
 import {browserPracticePurposeGroups,BROWSER_PRACTICE_PURPOSE_INDEX,type PracticeCard} from './browserPracticeExamples';
 import {PYTHON_DATA_PRACTICE_CANDIDATES} from './pythonDataPracticeExamples';
 import {SQLITE_PRACTICE_CANDIDATES} from './sqlitePracticeExamples';
+import {FRAMEWORK_PRACTICE_CANDIDATES} from './frameworkPracticeExamples';
+import {NODE_PRACTICE_CANDIDATES} from './nodePracticeExamples';
 
 export type PracticePurposeGroup={id:string;label:string;items:readonly PracticeCard[]};
 export type PracticePurposeNavigation={
@@ -21,15 +23,41 @@ const SQLITE_PURPOSES=[
   {key:'other',label:'تجارب SQLite أخرى'},
 ] as const;
 
+const FRAMEWORK_PURPOSES=[
+  {key:'django',label:'Django · القراءات والمعاملات'},
+  {key:'fastapi',label:'FastAPI · عقود المدخلات والموارد والصلاحيات'},
+  {key:'other',label:'تجارب أطر Python أخرى'},
+] as const;
+const NODE_PURPOSES=[
+  {key:'node-only',label:'Node.js دون حزم إضافية · البيانات وعقد الرد'},
+  {key:'playwright',label:'Node.js مع Playwright · دليل الاختبار'},
+  {key:'other',label:'تجارب Node.js أخرى'},
+] as const;
+
+type PurposeConfig={
+  candidates:readonly {slug:string;anchor:string;filename:string;purpose:string}[];
+  purposes:readonly {key:string;label:string}[];
+  navLabel:string;returnLabel:string;
+};
+const CONFIGS:Readonly<Record<string,PurposeConfig>>={
+  'python-data':{candidates:PYTHON_DATA_PRACTICE_CANDIDATES,purposes:PYTHON_PURPOSES,
+    navLabel:'اختَر هدف تجربة Python لعقود البيانات',returnLabel:'ارجع لأهداف تجارب Python لعقود البيانات'},
+  sqlite:{candidates:SQLITE_PRACTICE_CANDIDATES,purposes:SQLITE_PURPOSES,
+    navLabel:'اختَر هدف تجربة SQLite',returnLabel:'ارجع لأهداف تجارب SQLite'},
+  framework:{candidates:FRAMEWORK_PRACTICE_CANDIDATES,purposes:FRAMEWORK_PURPOSES,
+    navLabel:'اختَر إطار Python للتجربة',returnLabel:'ارجع لاختيار إطار Python للتجربة'},
+  node:{candidates:NODE_PRACTICE_CANDIDATES,purposes:NODE_PURPOSES,
+    navLabel:'اختَر بيئة وهدف تجربة Node.js',returnLabel:'ارجع لأهداف تجارب Node.js'},
+};
+
 export function practicePurposeNavigation(kind:string,items:readonly PracticeCard[]):PracticePurposeNavigation|null{
   if(kind==='browser')return {
     id:BROWSER_PRACTICE_PURPOSE_INDEX,navLabel:'اختَر هدف تجربة المتصفح',
     returnLabel:'ارجع لأهداف تجارب المتصفح',groups:browserPracticePurposeGroups(items),
   };
-  if(kind!=='python-data'&&kind!=='sqlite')return null;
-  const python=kind==='python-data';
-  const candidates=python?PYTHON_DATA_PRACTICE_CANDIDATES:SQLITE_PRACTICE_CANDIDATES;
-  const purposes=python?PYTHON_PURPOSES:SQLITE_PURPOSES;
+  // PostgreSQL's four examples use one environment and remain a short list.
+  if(!Object.prototype.hasOwnProperty.call(CONFIGS,kind))return null;
+  const {candidates,purposes,navLabel,returnLabel}=CONFIGS[kind];
   const prefix=kind+'-practice-purpose-';
   const purposeFor=(item:PracticeCard)=>{
     const purpose=candidates.find(candidate=>
@@ -38,9 +66,7 @@ export function practicePurposeNavigation(kind:string,items:readonly PracticeCar
     return purposes.some(group=>group.key===purpose)?purpose:'other';
   };
   return {
-    id:prefix+'index',
-    navLabel:python?'اختَر هدف تجربة Python لعقود البيانات':'اختَر هدف تجربة SQLite',
-    returnLabel:python?'ارجع لأهداف تجارب Python لعقود البيانات':'ارجع لأهداف تجارب SQLite',
+    id:prefix+'index',navLabel,returnLabel,
     groups:purposes.map(purpose=>({
       id:prefix+purpose.key,label:purpose.label,
       items:items.filter(item=>purposeFor(item)===purpose.key),
