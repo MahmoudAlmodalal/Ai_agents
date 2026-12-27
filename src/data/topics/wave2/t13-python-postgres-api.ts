@@ -674,6 +674,73 @@ print("Memory fixture only; file, API and database NOT RUN")</code></pre>
     <!-- reader-example-return:python-iterator-validation-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="python-mutable-default-proof">
+    <h4 id="python-mutable-default-proof" class="text-lg font-black">مختبر Python: مسودتان منفصلتان، ليش ظهرت أغراض الطالب الأول عند الثاني؟</h4>
+    <p class="mt-2 leading-7">تخيّل دالة تُجهّز مسودة استعارة في الذاكرة لكل طالب. لو عرّفنا وسيط القائمة الافتراضية <bdi dir="ltr"><code>items=[]</code></bdi>، Python ينشئ القائمة مرة عند تعريف الدالة، وليس مرة لكل استدعاء. استدعاء جديد بدون هذا الوسيط قد يعدّل القائمة نفسها التي استعملتها المسودة السابقة، حتى لو كان لكل مسودة قاموس مختلف.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2">
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>ثلاث خطوات تكشف المشكلة</strong><p class="mt-1 text-sm leading-7">مسودة A فيها CAMERA فقط، ثم نجهز مسودة B فيها MIC. افحص محتوى المسودتين بعد الاستدعاء الثاني، لا عدد المسودات أو معرّف الطالب وحده.</p></div>
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>حد واضح للملكية</strong><p class="mt-1 text-sm leading-7">القيمة الافتراضية None ثم قائمة جديدة لكل مسودة. إذا سُلّمت قائمة نصية من المستدعي، ننسخها حتى لا نغيّر قائمة المستدعي أو مسودته السابقة. القائمة المتداخلة تحتاج عقد نسخ مختلفًا.</p></div>
+    </div>
+    <p class="mt-3 leading-7">انسخ المثال إلى <bdi dir="ltr"><code>mutable_default_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python mutable_default_lab.py</code></bdi> (Python 3.11+ دون <bdi dir="ltr">-O</bdi>). المعرّفات والأغراض تمثيلية والقوائم تحتوي نصوصًا فقط؛ لا توثيق هوية أو API أو قاعدة بيانات أو حفظ حقيقي.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · mutable_default_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر القائمة الافتراضية">نسخ الكود</button></div>
+      <pre class="code-content"><code>def unsafe_draft(owner, item, items=[]):
+    items.append(item)
+    return {"owner": owner, "items": items}
+
+first = unsafe_draft("student-A", "CAMERA")
+assert first["items"] == ["CAMERA"]
+second = unsafe_draft("student-B", "MIC")
+assert first is not second
+assert first["items"] is second["items"]
+assert first["items"] == second["items"] == ["CAMERA", "MIC"]
+print("shared default: A and B now contain CAMERA, MIC")
+
+def draft(owner, item, items=None):
+    # This fixture accepts only a flat list of string IDs.
+    own_items = [] if items is None else list(items)
+    own_items.append(item)
+    return {"owner": owner, "items": own_items}
+
+first = draft("student-A", "CAMERA")
+second = draft("student-B", "MIC")
+assert first == {"owner": "student-A", "items": ["CAMERA"]}
+assert second == {"owner": "student-B", "items": ["MIC"]}
+assert first["items"] is not second["items"]
+print("new defaults: A=CAMERA; B=MIC")
+
+provided = ["TRIPOD"]
+third = draft("student-A", "CAMERA", provided)
+fourth = draft("student-B", "MIC", provided)
+assert provided == ["TRIPOD"]
+assert third["items"] == ["TRIPOD", "CAMERA"]
+assert fourth["items"] == ["TRIPOD", "MIC"]
+assert third["items"] is not provided
+assert fourth["items"] is not third["items"]
+print("provided list: unchanged; both drafts independent")
+
+provided.append("LIGHT")
+assert third["items"] == ["TRIPOD", "CAMERA"]
+assert fourth["items"] == ["TRIPOD", "MIC"]
+third["items"].append("BAG")
+assert provided == ["TRIPOD", "LIGHT"]
+assert third["items"] == ["TRIPOD", "CAMERA", "BAG"]
+assert fourth["items"] == ["TRIPOD", "MIC"]
+print("later edits: no cross-list change")
+print("Memory fixture only; authentication, API and database NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف الفرق بين هوية القاموس وهوية القائمة</summary>
+      <ul class="mt-2 list-disc ps-5 space-y-2 text-sm leading-7">
+        <li>قاموسان مختلفان ومالكان مختلفان لا يعنيان أن كل محتوى القاموس مستقل. الاختبار الأول يفحص أن القائمة مشتركة باستخدام <code dir="ltr">is</code>، ثم يثبت تغيّر المسودة الأولى بعد تجهيز الثانية.</li>
+        <li>في النسخة الثانية، فحص القيم بعد الاستدعاءين وبعد التعديل اللاحق يثبت استقلال القوائم لهذه المعرّفات النصية. حذف العنصر الافتراضي المشترك وحده لا يكفي لو بقيت قائمة المستدعي مشتركة.</li>
+        <li>هذا فحص محلي للتشارك غير المقصود، لا اختبار صلاحيات بين حسابين. حتى نسخ القائمة لا يعطي المستخدم حق استعارة هذه العناصر. الهيكل المتداخل قابل للتعديل يحتاج فحص ملكية ونسخ مناسبًا لعقده.</li>
+      </ul>
+    </details>
+    <p class="mt-2 leading-7">في مشروعك اطلب من الـ Agent تحديد ما إذا كانت الدالة تُعيد قائمة جديدة أو تعدّل مدخلًا بالاتفاق مع المستدعي. اختبر استدعاءين متتاليين في نفس العملية مع مدخلين مستقلين، ثم أعد فحص الناتج الأول. إذا أصلحت الكود، احتفظ بنتيجة الفشل قبل الإصلاح ونتيجة الإعادة؛ لا تدّعِ أن التطبيق الفعلي عزل البيانات بين الحسابات حتى تختبر مساراته وصلاحياته. المثال كامل للنسخ فقط، وليس ملف تنزيل مستقلًا.</p>
+    <!-- reader-example-return:python-mutable-default-proof -->
+  </section>
+
   <!-- 2. Virtual Environments & Dependency Management -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">2. البيئة الافتراضية المعزولة وإدارة الاعتماديات</h3>
