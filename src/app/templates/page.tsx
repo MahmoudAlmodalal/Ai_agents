@@ -18,6 +18,7 @@ import { REFERENCE_TEMPLATE_GROUPS, referenceCardId } from '@/src/lib/templateSt
 import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 import { COURSE_MATERIALS_DOWNLOAD_PATH, HANDOFF_ACCESS_EXAMPLE_ID, PORTFOLIO_SHEET_PATH, QA_BLOCKED_SETUP_EXAMPLE_ID, QA_RETEST_EXAMPLE_ID, PRODUCTION_WORKSHEETS, PRODUCTION_WORKSHEET_DIRECTORY_ID, RELEASE_WORKSHEET_ID, TEST_EVIDENCE_WORKSHEET_ID, productionWorksheetCardId, productionWorksheetPath } from '@/src/lib/productionAnchors';
 import { ReferenceTemplateFinder } from './ReferenceTemplateFinder';
+import styles from './templates.module.css';
 
 export const metadata = coursePageMetadata(
   'القوالب المرجعية ومسودات المشروع',
@@ -67,7 +68,7 @@ export default function TemplatesPage() {
     const worksheet = rubricEvidenceWorksheet(topic, getTopicLearningContent(topic.slug));
     return worksheet ? [{ slug: topic.slug, title: topic.title, number: topic.number, rubricWorksheetFilename: worksheet.filename, rubricPrintFilename: rubricPrintFilename(topic.slug) }] : [];
   });
-  return <div className="min-h-screen bg-[var(--bg-body)] px-4 py-10 sm:px-6 lg:px-8" dir="rtl">
+  return <div className={`${styles.page} min-h-screen bg-[var(--bg-body)] px-4 py-10 sm:px-6 lg:px-8`} dir="rtl">
     <div className="mx-auto max-w-6xl">
       <Link href="/" className={`mb-6 inline-flex min-h-[44px] items-center text-sm font-bold text-[var(--primary)] ${focusRing}`}>→ الرئيسية</Link>
       <header className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 sm:p-10">

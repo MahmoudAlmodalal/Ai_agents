@@ -470,7 +470,8 @@ test('no-match template search suggests real files without downloading or naviga
     await search.getByRole('button', { name: 'استرجع بحثك قبل الاقتراح' }).press('Enter');
     await expect(field).toBeFocused();
     await expect(field).toHaveValue('unlisted-template.md');
-    await expect(files.getByRole('button')).toHaveCount(4);
+    await expect(files.getByRole('button')).toHaveCount(5);
+    await expect(files.getByRole('button', { name: /^نسخة الطباعة: rubric-evidence-.*-print\.html$/ })).toBeVisible();
     const choice = files.getByRole('button', { name: `${kind}: ${filename}`, exact: true });
     await expect(choice.locator('bdi')).toHaveAttribute('dir', 'ltr');
     expect((await choice.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -585,7 +586,8 @@ test('the blank template finder shows real file examples before the first search
   const field = finder.getByRole('searchbox');
   const files = finder.getByRole('group', { name: 'بدك ملف تشتغل عليه؟ جرّب اسم ملف متاح' });
   await expect(files).toHaveAccessibleDescription(/ما بيفتحه ولا بنزّله لحاله/);
-  await expect(files.getByRole('button')).toHaveCount(4);
+  await expect(files.getByRole('button')).toHaveCount(5);
+  await expect(files.getByRole('button', { name: /^نسخة الطباعة: rubric-evidence-.*-print\.html$/ })).toBeVisible();
   await field.press('Enter');
   await expect(field).toBeFocused();
   await expect(field).toHaveValue('');
