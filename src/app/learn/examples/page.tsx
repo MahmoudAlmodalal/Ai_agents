@@ -8,7 +8,7 @@ import {LOCAL_LAB_LOG,LOCAL_LAB_LOG_FILENAME,LOCAL_LAB_BEFORE_RUN_GUIDE,LOCAL_LA
 import {frameworkPracticeExamples,FRAMEWORK_PRACTICE_ID,FRAMEWORK_PRACTICE_TITLE,FRAMEWORK_PRACTICE_SCOPE,FRAMEWORK_PRACTICE_LINK} from '@/src/lib/frameworkPracticeExamples';
 import {postgresPracticeExamples,POSTGRES_PRACTICE_ID,POSTGRES_PRACTICE_TITLE,POSTGRES_PRACTICE_SCOPE,POSTGRES_PRACTICE_LINK} from '@/src/lib/postgresPracticeExamples';
 import {nodePracticeExamples,NODE_PRACTICE_ID,NODE_PRACTICE_TITLE,NODE_PRACTICE_SCOPE,NODE_PRACTICE_LINK} from '@/src/lib/nodePracticeExamples';
-import {browserPracticeExamples,BROWSER_PRACTICE_ID,BROWSER_PRACTICE_TITLE,BROWSER_PRACTICE_SCOPE,BROWSER_PRACTICE_LINK} from '@/src/lib/browserPracticeExamples';
+import {browserPracticeExamples,browserPracticePurposeGroups,BROWSER_PRACTICE_PURPOSE_INDEX,BROWSER_PRACTICE_ID,BROWSER_PRACTICE_TITLE,BROWSER_PRACTICE_SCOPE,BROWSER_PRACTICE_LINK,type PracticeCard} from '@/src/lib/browserPracticeExamples';
 
 export const metadata=coursePageMetadata('فهرس أمثلة وأقسام الشرح','ابحث بعناوين الأمثلة والأقسام المشروحة، وافتح عنوانها مباشرة داخل الموضوع الأساسي.');
 const focus='focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
@@ -50,19 +50,28 @@ export default function ExampleDirectoryPage(){
         {ranges.map(range=><a key={range.id} href={'#'+range.id} className={action+' justify-center border border-[var(--border-color)]'}><bdi dir="ltr">{range.start}–{range.end}</bdi></a>)}
       </nav>
     </header>
-    {practiceGroups.map(group=><section key={group.id} aria-labelledby={group.id} className="mt-5 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 sm:p-5">
-      <h2 id={group.id} tabIndex={-1} className={'scroll-mt-28 text-lg font-black '+focus}>{group.title} ({group.items.length})</h2>
-      <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">{group.scope}</p>
-      <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        {group.items.map(item=><div key={item.anchor} className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
+    {practiceGroups.map(group=>{
+      const purposes=group.kind==='browser'?browserPracticePurposeGroups(group.items):[];
+      const renderCards=(items:readonly PracticeCard[]) => <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        {items.map(item=><div key={item.anchor} className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
           <p className="text-xs font-bold text-[var(--text-muted)]"><bdi dir="ltr">{item.runtime}</bdi> · الموضوع <bdi dir="ltr">{item.entry.number}</bdi></p>
           <a data-framework-practice={group.kind==='framework'?item.slug+'#'+item.anchor:undefined} data-postgres-practice={group.kind==='postgres'?item.slug+'#'+item.anchor:undefined} data-browser-practice={group.kind==='browser'?item.slug+'#'+item.anchor:undefined} data-node-practice={group.kind==='node'?item.slug+'#'+item.anchor:undefined} href={exampleDirectoryHref(item.entry)} className={action+' flex min-w-0 [overflow-wrap:anywhere]'}><span className="min-w-0"><BidiText text={item.question}/></span></a>
           <p className="text-xs leading-6 text-[var(--text-muted)]">انسخ الكود باسم <bdi dir="ltr" className="block font-mono [overflow-wrap:anywhere]">{item.filename}</bdi>{item.limit}</p>
         </div>)}
-      </div>
+      </div>;
+      return <section key={group.id} aria-labelledby={group.id} className="mt-5 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 sm:p-5">
+      <h2 id={group.id} tabIndex={-1} className={'scroll-mt-28 text-lg font-black '+focus}>{group.title} ({group.items.length})</h2>
+      <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">{group.scope}</p>
+      {purposes.length>0?<><nav id={BROWSER_PRACTICE_PURPOSE_INDEX} tabIndex={-1} aria-label="اختَر هدف تجربة المتصفح" className={'mt-3 scroll-mt-28 flex flex-wrap gap-2 '+focus}>
+        {purposes.map(purpose=><a key={purpose.id} href={'#'+purpose.id} className={action+' border border-[var(--border-color)] [overflow-wrap:anywhere]'}>{purpose.label} <bdi dir="ltr" className="ms-1">({purpose.items.length})</bdi></a>)}
+      </nav>{purposes.map(purpose=><section key={purpose.id} aria-labelledby={purpose.id} className="mt-4 border-t border-[var(--border-color)] pt-3">
+        <h3 id={purpose.id} tabIndex={-1} className={'scroll-mt-28 text-base font-black '+focus}>{purpose.label} ({purpose.items.length})</h3>
+        {renderCards(purpose.items)}
+        <a href={'#'+BROWSER_PRACTICE_PURPOSE_INDEX} className={action+' mt-2'} aria-label={'ارجع لأهداف تجارب المتصفح · '+purpose.label}>ارجع لأهداف تجارب المتصفح</a>
+      </section>)}</>:renderCards(group.items)}
       <a href={'#'+EXAMPLE_DIRECTORY_LOG_ID} className={action+' mt-2'} aria-label={'جهّز سجل التدريب · '+group.title}>جهّز سجل التدريب</a>
       <a href={group.returnHref} className={action+' mt-2'}>{group.returnLabel}</a>
-    </section>)}
+    </section>})}
     {ranges.map(range=><section key={range.id} aria-labelledby={range.id} className="mt-5 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 sm:p-5">
       <h2 id={range.id} tabIndex={-1} className={'scroll-mt-28 text-lg font-black '+focus}>المواضيع <bdi dir="ltr">{range.start}–{range.end}</bdi></h2>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">

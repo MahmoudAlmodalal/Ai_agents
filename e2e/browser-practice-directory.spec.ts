@@ -2,10 +2,35 @@ import {expect,test} from '@playwright/test';
 import {spawnSync} from 'node:child_process';
 import {existsSync,readFileSync,readdirSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
-import {BROWSER_PRACTICE_CANDIDATES,BROWSER_PRACTICE_ID,BROWSER_PRACTICE_LINK} from '../src/lib/browserPracticeExamples';
+import {BROWSER_PRACTICE_CANDIDATES,BROWSER_PRACTICE_ID,BROWSER_PRACTICE_LINK,BROWSER_PRACTICE_PURPOSE_INDEX} from '../src/lib/browserPracticeExamples';
 
 const examplePath='/learn/examples#'+BROWSER_PRACTICE_ID;
 const rootPath='/learn#learn-lab-runtime-browser';
+const purposes=[
+  {key:'access',label:'الوصول والكيبورد وحالات الأزرار',count:7},
+  {key:'forms',label:'النماذج والبيانات وحدود الاختيار',count:6},
+  {key:'layout',label:'التصميم والتجاوب وقياسات العرض',count:7},
+] as const;
+const ordered=purposes.flatMap(purpose=>BROWSER_PRACTICE_CANDIDATES.filter(item=>item.purpose===purpose.key));
+async function checkPurposeIndex(page:import('@playwright/test').Page){
+  const index=page.getByRole('navigation',{name:'اختَر هدف تجربة المتصفح'});
+  await expect(index.getByRole('link')).toHaveCount(3);
+  for(const purpose of purposes){
+    const target='browser-practice-purpose-'+purpose.key;
+    const link=index.getByRole('link',{name:purpose.label+' ('+purpose.count+')',exact:true});
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    const heading=page.locator('#'+target);
+    await expect(heading).toBeFocused();
+    const section=page.getByRole('region',{name:purpose.label+' ('+purpose.count+')',exact:true});
+    const cards=section.locator('a[data-browser-practice]');
+    await expect(cards).toHaveCount(purpose.count);
+    expect(await cards.evaluateAll(nodes=>nodes.map(node=>node.getAttribute('data-browser-practice')))).toEqual(BROWSER_PRACTICE_CANDIDATES.filter(item=>item.purpose===purpose.key).map(item=>item.slug+'#'+item.anchor));
+    await section.getByRole('link',{name:'ارجع لأهداف تجارب المتصفح · '+purpose.label,exact:true}).press('Enter');
+    await expect(page.locator('#'+BROWSER_PRACTICE_PURPOSE_INDEX)).toBeFocused();
+  }
+}
+
 
 for(const javaScriptEnabled of [true,false]){
   test('Browser optional practice navigation reaches all exact copy-only examples (scripts '+javaScriptEnabled+')',async({browser,baseURL})=>{
@@ -22,14 +47,16 @@ for(const javaScriptEnabled of [true,false]){
       const catalog=page.getByRole('region',{name:'تجارب إضافية لفحص الواجهة في المتصفح (20)'});
       const links=catalog.locator('a[data-browser-practice]');
       await expect(links).toHaveCount(20);
-      await expect(catalog.getByRole('heading')).toBeFocused();
-      await expect(catalog.getByRole('heading')).toBeInViewport();
+      await expect(catalog.getByRole('heading',{level:2})).toBeFocused();
+      await expect(catalog.getByRole('heading',{level:2})).toBeInViewport();
       await expect(catalog).toContainText('لا ملفات تنزيل مستقلة');
       await expect(catalog).toContainText('لا تحتاج Node.js أو خادمًا');
       const status=links.filter({hasText:'هل رسالة حالة الحفظ الظاهرة هي نفسها وصف الزر في شجرة الوصول؟'});
       await expect(status.locator('..')).toContainText('لا حفظ حقيقي أو API أو إعلان قارئ شاشة فعلي');
       await expect(status.locator('..').locator('bdi').first()).toHaveText('HTML + JS');
-      for(const [index,item] of BROWSER_PRACTICE_CANDIDATES.entries()){
+      await checkPurposeIndex(page);
+      await page.goto(examplePath);
+      for(const [index,item] of ordered.entries()){
         const link=links.nth(index),href='/learn/'+item.slug+'#'+item.anchor;
         await expect(link).toHaveAttribute('href',href);
         await expect(link.locator('..').locator('bdi[dir="ltr"]').last()).toHaveText(item.filename);
@@ -89,7 +116,9 @@ test('twenty browser practice shortcuts remain local and copy-only in both extra
       const status=links.filter({hasText:'هل رسالة حالة الحفظ الظاهرة هي نفسها وصف الزر في شجرة الوصول؟'});
       await expect(status.locator('..')).toContainText('لا حفظ حقيقي أو API أو إعلان قارئ شاشة فعلي');
       await expect(status.locator('..').locator('bdi').first()).toHaveText('HTML + JS');
-      for(const [index,item] of BROWSER_PRACTICE_CANDIDATES.entries()){
+      await checkPurposeIndex(reader);
+      await reader.goto(url);
+      for(const [index,item] of ordered.entries()){
         const link=links.nth(index);
         await expect(link).toHaveAttribute('href','../course/topics/'+item.slug+'/lesson.html#'+item.anchor);
         await expect(link.locator('..').locator('bdi[dir="ltr"]').last()).toHaveText(item.filename);

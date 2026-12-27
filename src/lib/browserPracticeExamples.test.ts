@@ -4,12 +4,20 @@ import {getAllTopics} from './topicRegistry';
 import {exampleDirectory} from './exampleDirectory';
 import {renderArchiveExampleDirectory} from './archiveExampleDirectory';
 import {buildCourseMaterialsExportFiles} from './learningExport';
-import {BROWSER_PRACTICE_ID,BROWSER_PRACTICE_LINK,browserPracticeExamples,BROWSER_PRACTICE_CANDIDATES} from './browserPracticeExamples';
+import {BROWSER_PRACTICE_ID,BROWSER_PRACTICE_LINK,browserPracticeExamples,browserPracticePurposeGroups,BROWSER_PRACTICE_PURPOSE_INDEX,BROWSER_PRACTICE_CANDIDATES} from './browserPracticeExamples';
 
 test('browser practice shortcuts require the actual unique included heading and exact copy-only filename',()=>{
   const topics=exampleDirectory(getAllTopics());
   const practices=browserPracticeExamples(topics);
   assert.equal(practices.length,20);
+  const purposes=browserPracticePurposeGroups(practices);
+  assert.deepEqual(purposes.map(p=>[p.id,p.items.length]),[
+    ['browser-practice-purpose-access',7],['browser-practice-purpose-forms',6],['browser-practice-purpose-layout',7],
+  ]);
+  const flattened=purposes.flatMap(p=>p.items.map(item=>item.anchor));
+  assert.equal(new Set(flattened).size,20);
+  assert.deepEqual([...flattened].sort(),practices.map(item=>item.anchor).sort());
+  assert.equal(browserPracticePurposeGroups([]).length,0);
   assert.deepEqual(practices.map(item=>[item.entry.slug,item.entry.anchor,item.entry.codeFilenames[0]]),BROWSER_PRACTICE_CANDIDATES.map(item=>[item.slug,item.anchor,item.filename]));
   const subset=topics.filter(topic=>topic.slug==='stitch-reference-screen');
   assert.equal(browserPracticeExamples(subset).length,1);
@@ -26,6 +34,9 @@ test('browser practice shortcuts require the actual unique included heading and 
   const html=renderArchiveExampleDirectory(subset,true);
   assert.match(html,new RegExp('id="'+BROWSER_PRACTICE_ID+'"'));
   assert.match(html,/data-browser-practice="stitch-reference-screen#reference-image-fit-proof"/);
+  assert.match(html,new RegExp('id="'+BROWSER_PRACTICE_PURPOSE_INDEX+'"'));
+  assert.match(html,/id="browser-practice-purpose-layout"/);
+  assert.doesNotMatch(html,/id="browser-practice-purpose-access"|id="browser-practice-purpose-forms"/);
   assert.match(html,/index\.html#archive-browser-practice-entry/);
   assert.doesNotMatch(html,/data-browser-practice="ux-blueprint#/);
   assert.doesNotMatch(renderArchiveExampleDirectory(subset,false),/index\.html#archive-browser-practice-entry/);
