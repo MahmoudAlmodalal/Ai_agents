@@ -515,3 +515,50 @@ test('clearing a new pending visit after an explicit full clear never reintroduc
   assert.deepEqual(result.list, []);
   assert.equal(storage.getItem(key), '[]');
 });
+
+test('a scoped history retry reads unchanged bytes without writing history or favorites', () => {
+  const history = 'engineering_guide_recently_viewed', favorites = 'engineering_guide_bookmarks';
+  const storage = mockStorage({ [history]: '[ "topic-03", "topic-04" ]', [favorites]: '["topic-03"]' });
+  let blocked = true;
+  const writes: string[] = [];
+  const store = createTopicStorage(() => ({
+    getItem(key) {
+      if (key === history && blocked) throw new Error('Synthetic read failure');
+      return storage.getItem(key);
+    },
+    setItem(key, value) {
+      writes.push(key);
+      storage.setItem(key, value);
+    },
+  }));
+  assert.equal(store.getRecentlyViewedStatus(), 'read-error');
+  assert.equal(store.getBookmarksStatus(), 'available');
+  assert.deepEqual(store.retryRecentlyViewed(), { list: [], status: 'read-error' });
+  blocked = false;
+  assert.deepEqual(store.retryRecentlyViewed(), { list: ['user-flow-modeling', 'topic-04'], status: 'available' });
+  assert.deepEqual(writes, []);
+  assert.equal(storage.getItem(history), '[ "topic-03", "topic-04" ]');
+  assert.equal(storage.getItem(favorites), '["topic-03"]');
+});
+
+test('a history-only retry persists pending visits without touching favorites', () => {
+  const history = 'engineering_guide_recently_viewed', favorites = 'engineering_guide_bookmarks';
+  const storage = mockStorage({ [history]: '["topic-04"]', [favorites]: '["topic-03"]' });
+  let blocked = true;
+  const writes: string[] = [];
+  const store = createTopicStorage(() => ({
+    getItem: storage.getItem,
+    setItem(key, value) {
+      if (key === history && blocked) throw new Error('Synthetic quota failure');
+      writes.push(key);
+      storage.setItem(key, value);
+    },
+  }));
+  store.writeRecentlyViewed(['project-idea-mvp', 'topic-04']);
+  assert.equal(store.retryRecentlyViewed().status, 'write-error');
+  assert.deepEqual(writes, []);
+  blocked = false;
+  assert.deepEqual(store.retryRecentlyViewed(), { list: ['project-idea-mvp', 'topic-04'], status: 'available' });
+  assert.deepEqual(writes, [history]);
+  assert.equal(storage.getItem(favorites), '["topic-03"]');
+});

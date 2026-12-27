@@ -5,6 +5,35 @@ import { History, Clock, ArrowLeft } from 'lucide-react';
 import { TopicItem } from '@/src/types/topic.ts';
 import { DASHBOARD_RECENT_VISITS_PATH } from '@/src/lib/dashboardAnchors';
 import { formatReadingTime } from '@/src/utils/searchUtils.ts';
+import type { TopicStorageStatus } from '@/src/lib/topicStorage';
+
+const historyFailureMessages: Record<'read-error' | 'write-error' | 'invalid', string> = {
+  'read-error': 'تعذّرت قراءة سجل القراءات المحفوظ على هالمتصفح. هذا مش دليل إنه فارغ؛ ممكن تظهر زيارات الجلسة الحالية فقط.',
+  'write-error': 'تعذّر تأكيد حفظ آخر تغيير في سجل القراءات. الزيارات الظاهرة ممكن تكون متاحة في الجلسة الحالية فقط؛ أعد التحقق قبل إعادة تحميل الصفحة.',
+  invalid: 'بيانات سجل القراءات غير صالحة؛ تُركت دون تغيير. هذا مش دليل إنه فارغ، وبقاء زيارات الجلسة الحالية غير مؤكد.',
+};
+
+export function RecentHistoryPersistenceNotice({ status, onRetry }: { status: TopicStorageStatus; onRetry: () => void }) {
+  const failure = status === 'read-error' || status === 'write-error' || status === 'invalid';
+  const [wasUnavailable, setWasUnavailable] = React.useState(false);
+  React.useEffect(() => {
+    if (failure) setWasUnavailable(true);
+  }, [failure]);
+  if (!failure && !wasUnavailable) return null;
+  const message = failure ? historyFailureMessages[status] : status === 'loading'
+    ? 'جارٍ التحقق من سجل القراءات المحلي.'
+    : 'سجل القراءات المحلي متاح الآن.';
+  return (
+    <div className="no-print mb-3 min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
+      <p role="status" aria-label="حالة سجل القراءات" aria-live="polite" className="text-sm leading-7 text-[var(--text-main)]">
+        {message}
+      </p>
+      <button type="button" onClick={onRetry} className="mt-1 inline-flex min-h-[44px] max-w-full items-center rounded-lg border border-[var(--border-color)] px-2 text-start text-sm font-bold text-[var(--primary)] underline underline-offset-4 [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+        أعد التحقق من سجل القراءات
+      </button>
+    </div>
+  );
+}
 
 type RecentTopic = Pick<TopicItem, 'id' | 'slug' | 'title' | 'number' | 'stageTag' | 'readingTimeMinutes'>;
 

@@ -26,7 +26,7 @@ import { TopicCard } from '@/src/components/TopicCard.tsx';
 import { AudioPlayerBar } from '@/src/components/AudioPlayerBar.tsx';
 import { SPEECH_START_DEADLINE_MS } from '@/src/lib/speechPlayback';
 import { showGlobalToast } from '@/src/components/Toast';
-import { RecentlyViewedSection } from '@/src/components/RecentlyViewedSection.tsx';
+import { RecentlyViewedSection, RecentHistoryPersistenceNotice } from '@/src/components/RecentlyViewedSection.tsx';
 import Link from 'next/link';
 import { HistoricalSavedItems } from '@/src/components/HistoricalSavedItems';
 import { EntryQuestion } from '@/src/components/EntryQuestion';
@@ -38,6 +38,8 @@ import {
   readSavedRecentlyViewed,
   writeSavedRecentlyViewed,
   getSavedBookmarksStatus,
+  getSavedRecentlyViewedStatus,
+  retrySavedRecentlyViewed,
   clearKnownRecentlyViewed,
   subscribeTopicStorage,
   type TopicStorageStatus,
@@ -176,11 +178,13 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
 
   // State: Recently Viewed Topics (tracks last 5 topics, stored in localStorage via adapter)
   const [recentlyViewed, setRecentlyViewed] = React.useState<string[]>([]);
+  const [recentHistoryStatus, setRecentHistoryStatus] = React.useState<TopicStorageStatus>('loading');
 
   React.useEffect(() => {
     const readSavedData = () => {
       setBookmarks(readSavedBookmarks());
       setRecentlyViewed(readSavedRecentlyViewed());
+      setRecentHistoryStatus(getSavedRecentlyViewedStatus());
       setStorageStatus(getSavedBookmarksStatus());
     };
     readSavedData();
@@ -231,6 +235,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
     setRecentlyViewed((prev) => {
       const filtered = prev.filter((id) => id !== slug);
       const updated = writeSavedRecentlyViewed([slug, ...filtered]);
+      setRecentHistoryStatus(getSavedRecentlyViewedStatus());
       setStorageStatus(getSavedBookmarksStatus());
       return updated;
     });
@@ -263,7 +268,14 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
   const handleClearRecentlyViewed = React.useCallback((confirmedSlugs: readonly string[]) => {
     const result = clearKnownRecentlyViewed(confirmedSlugs);
     setRecentlyViewed(result.list);
+    setRecentHistoryStatus(result.status);
     return result.outcome ?? 'failed';
+  }, []);
+
+  const retryRecentHistory = React.useCallback(() => {
+    const result = retrySavedRecentlyViewed();
+    setRecentlyViewed(result.list);
+    setRecentHistoryStatus(result.status);
   }, []);
 
   // State: Dark Mode (defaults to user preference or localStorage)
@@ -1090,12 +1102,15 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
 
         {/* Recently Viewed Section (tracks last 5 topics opened) */}
         {!showFavoritesOnly && (
-          <RecentlyViewedSection
-            topics={recentlyViewedTopics}
-            onClear={handleClearRecentlyViewed}
-            bookmarks={bookmarks}
-            onToggleBookmark={handleToggleBookmark}
-          />
+          <>
+            <RecentHistoryPersistenceNotice status={recentHistoryStatus} onRetry={retryRecentHistory} />
+            <RecentlyViewedSection
+              topics={recentlyViewedTopics}
+              onClear={handleClearRecentlyViewed}
+              bookmarks={bookmarks}
+              onToggleBookmark={handleToggleBookmark}
+            />
+          </>
         )}
 
         <HistoricalSavedItems bookmarks={bookmarks} recentlyViewed={recentlyViewed} historicalTopics={historicalTopics} findTopic={findTopic} />

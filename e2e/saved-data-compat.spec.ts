@@ -382,6 +382,10 @@ test('recent preview revisits keep their displayed order when blocked storage wr
     await expect(opener).toBeFocused();
   }
   await expect.poll(visitOrder).toEqual(['/learn/' + a, '/learn/' + b]);
+  const status = page.getByRole('status', { name: 'حالة سجل القراءات', exact: true });
+  await expect(status).toContainText('تعذّر تأكيد حفظ آخر تغيير');
+  await expect(status).toContainText('الجلسة الحالية');
+  await expect(page.getByText('تنبيه الحفظ المحلي:', { exact: true })).toHaveCount(0);
   expect(await page.evaluate(k => localStorage.getItem(k), key)).toBe('["topic-04"]');
 
   await page.evaluate(() => {
@@ -389,9 +393,79 @@ test('recent preview revisits keep their displayed order when blocked storage wr
     window.dispatchEvent(new Event('focus'));
   });
   await expect.poll(() => page.evaluate(k => JSON.parse(localStorage.getItem(k) || '[]'), key)).toEqual([a, b, 'topic-04']);
+  await expect(status).toContainText('سجل القراءات المحلي متاح الآن');
   await expect.poll(visitOrder).toEqual(['/learn/' + a, '/learn/' + b]);
   await page.reload();
   await expect.poll(visitOrder).toEqual(['/learn/' + a, '/learn/' + b]);
   expect(await page.evaluate(k => JSON.parse(localStorage.getItem(k) || '[]'), key)).toEqual([a, b, 'topic-04']);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+
+test('unread recent history is not presented as empty and can be retried without writing other records', async ({ page }) => {
+  const history = 'engineering_guide_recently_viewed';
+  const favorites = 'engineering_guide_bookmarks';
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.addInitScript(([historyKey, favoritesKey]) => {
+    const get = Storage.prototype.getItem, set = Storage.prototype.setItem;
+    set.call(localStorage, historyKey, '["project-idea-mvp","topic-04"]');
+    set.call(localStorage, favoritesKey, '["discovery-grill-me"]');
+    Reflect.set(window, '__blockHistoryRead', true);
+    Reflect.set(window, '__historyRetryWrites', []);
+    Storage.prototype.getItem = function (key) {
+      if (key === historyKey && Reflect.get(window, '__blockHistoryRead')) {
+        throw new DOMException('Synthetic read failure', 'SecurityError');
+      }
+      return get.call(this, key);
+    };
+    Storage.prototype.setItem = function (key, value) {
+      (Reflect.get(window, '__historyRetryWrites') as string[]).push(key);
+      set.call(this, key, value);
+    };
+  }, [history, favorites]);
+  await page.goto('/');
+  const status = page.getByRole('status', { name: 'حالة سجل القراءات', exact: true });
+  const retry = page.getByRole('button', { name: 'أعد التحقق من سجل القراءات', exact: true });
+  await expect(status).toContainText('تعذّرت قراءة سجل القراءات المحفوظ');
+  await expect(status).toContainText('هذا مش دليل إنه فارغ');
+  await expect(page.getByRole('region', { name: 'المواضيع التي شاهدتها مؤخراً' })).toHaveCount(0);
+  await expect(page.getByText('تنبيه الحفظ المحلي:', { exact: true })).toHaveCount(0);
+  await retry.press('Enter');
+  await expect(retry).toBeFocused();
+  await expect(status).toContainText('هذا مش دليل إنه فارغ');
+
+  await page.evaluate(() => {
+    Reflect.set(window, '__blockHistoryRead', false);
+    Reflect.set(window, '__historyRetryWrites', []);
+  });
+  // The retry synchronously reads history; it does not change favorites,
+  // unlinked legacy IDs, or write an otherwise unchanged history list.
+  await retry.press('Enter');
+  await expect(status).toContainText('سجل القراءات المحلي متاح الآن');
+  await expect(retry).toBeFocused();
+  await expect(page.getByRole('region', { name: 'المواضيع التي شاهدتها مؤخراً' }).getByRole('link', { name: 'اختيار فكرة المشروع وتحديد MVP', exact: true })).toBeVisible();
+  expect(await page.evaluate(([h, f]) => [localStorage.getItem(h), localStorage.getItem(f)], [history, favorites])).toEqual(['["project-idea-mvp","topic-04"]', '["discovery-grill-me"]']);
+  expect(await page.evaluate(([h, f]) => (Reflect.get(window, '__historyRetryWrites') as string[]).filter(k => k === h || k === f), [history, favorites])).toEqual([]);
+  expect((await retry.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await page.evaluate(() => { document.documentElement.style.fontSize = '32px'; });
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('invalid recent history offers a safe retry without claiming that the list is empty', async ({ page }) => {
+  const history = 'engineering_guide_recently_viewed';
+  await page.addInitScript(key => { localStorage.setItem(key, '{malformed'); }, history);
+  await page.goto('/');
+  const status = page.getByRole('status', { name: 'حالة سجل القراءات', exact: true });
+  const retry = page.getByRole('button', { name: 'أعد التحقق من سجل القراءات', exact: true });
+  await expect(status).toContainText('بيانات سجل القراءات غير صالحة');
+  await expect(page.getByRole('region', { name: 'المواضيع التي شاهدتها مؤخراً' })).toHaveCount(0);
+  await retry.press('Enter');
+  await expect(status).toContainText('تُركت دون تغيير');
+  expect(await page.evaluate(k => localStorage.getItem(k), history)).toBe('{malformed');
+  await page.evaluate(k => localStorage.setItem(k, '[]'), history);
+  await retry.press('Enter');
+  await expect(status).toContainText('سجل القراءات المحلي متاح الآن');
+  await expect(retry).toBeFocused();
+  await expect(page.getByRole('region', { name: 'المواضيع التي شاهدتها مؤخراً' })).toHaveCount(0);
+  expect(await page.evaluate(k => localStorage.getItem(k), history)).toBe('[]');
 });

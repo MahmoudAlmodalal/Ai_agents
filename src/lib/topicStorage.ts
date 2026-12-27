@@ -247,6 +247,7 @@ export function createTopicStorage(getStorage: () => StorageAdapter) {
   }
 
   function refreshRecentlyViewed() {
+    recentlyViewedInitialRead = true;
     const rawResult = readRaw(RECENTLY_VIEWED_KEY);
     if ('error' in rawResult) {
       recentlyViewedStatus = rawResult.error;
@@ -258,7 +259,14 @@ export function createTopicStorage(getStorage: () => StorageAdapter) {
       return;
     }
 
-    attemptRecentlyViewedPersist(rawResult.storage, parsed.list);
+    if (hasPendingRecentlyViewed) {
+      attemptRecentlyViewedPersist(rawResult.storage, parsed.list);
+    } else {
+      // A retry of an unchanged history is only a read. Do not rewrite
+      // legacy bytes or report a write failure when there is no pending write.
+      recentlyViewedSnapshot = parsed.list;
+      recentlyViewedStatus = 'available';
+    }
   }
 
   return {
@@ -338,6 +346,11 @@ export function createTopicStorage(getStorage: () => StorageAdapter) {
         ? { list: recentlyViewedSnapshot, status: recentlyViewedStatus, outcome: 'cleared' }
         : { list: recentlyViewedSnapshot, status: recentlyViewedStatus };
     },
+    retryRecentlyViewed(): StorageResult {
+      refreshRecentlyViewed();
+      notify();
+      return { list: recentlyViewedSnapshot, status: recentlyViewedStatus };
+    },
     subscribe(listener: () => void) {
       listeners.add(listener);
       return () => {
@@ -401,6 +414,11 @@ export function writeSavedRecentlyViewed(slugs: string[]): string[] {
 export function clearKnownRecentlyViewed(confirmedSlugs: readonly string[]): ClearHistoryResult {
   if (typeof window === 'undefined') return { list: [], status: 'read-error' as const };
   return getBrowserTopicStorage().clearKnownRecentlyViewed(confirmedSlugs);
+}
+
+export function retrySavedRecentlyViewed(): StorageResult {
+  if (typeof window === 'undefined') return { list: [], status: 'read-error' };
+  return getBrowserTopicStorage().retryRecentlyViewed();
 }
 
 export function getSavedBookmarksStatus(): TopicStorageStatus {
