@@ -6,7 +6,7 @@ import { RUBRIC_WORKSHEET_INDEX_PATH, rubricWorksheetEntryId, renderArchiveRubri
 import { ARCHIVE_EXAMPLE_DIRECTORY_PATH, archiveExampleDirectoryInventory, renderArchiveExampleDirectory } from './archiveExampleDirectory';
 import { exampleDirectory, exampleDirectoryTopicId } from './exampleDirectory';
 import { frameworkPracticeExamples, FRAMEWORK_PRACTICE_CANDIDATES, FRAMEWORK_PRACTICE_ID, FRAMEWORK_PRACTICE_LINK } from './frameworkPracticeExamples';
-import { postgresPracticeExamples, POSTGRES_PRACTICE_ID, POSTGRES_PRACTICE_LINK } from './postgresPracticeExamples';
+import { postgresPracticeExamples, POSTGRES_PRACTICE_CANDIDATES, POSTGRES_PRACTICE_ID, POSTGRES_PRACTICE_LINK } from './postgresPracticeExamples';
 import { nodePracticeExamples, NODE_PRACTICE_CANDIDATES, NODE_PRACTICE_ID, NODE_PRACTICE_LINK } from './nodePracticeExamples';
 import { browserPracticeExamples, BROWSER_PRACTICE_CANDIDATES, BROWSER_PRACTICE_ID, BROWSER_PRACTICE_LINK } from './browserPracticeExamples';
 import { PROMPT_DOCUMENT_INDEX_PATH, archivePromptDocumentInventory, promptDocumentGroupId, renderArchivePromptDocuments } from './archivePromptDocuments';
@@ -1075,7 +1075,7 @@ function buildCourseMaterialContents(
   files.push({ path: PROMPT_DOCUMENT_INDEX_PATH, contents: renderArchivePromptDocuments(prompts, topics, groups !== undefined) });
   files.push({ path: RUBRIC_WORKSHEET_INDEX_PATH, contents: renderArchiveRubricWorksheetIndex(rubricEvidenceWorksheets, topics, groups !== undefined, rubricPrintWorksheets) });
   const authoredExamples = exampleDirectory(topics);
-  files.push({ path: ARCHIVE_EXAMPLE_DIRECTORY_PATH, contents: renderArchiveExampleDirectory(authoredExamples, groups !== undefined, labs.some(lab=>lab.family==='framework')) });
+  files.push({ path: ARCHIVE_EXAMPLE_DIRECTORY_PATH, contents: renderArchiveExampleDirectory(authoredExamples, groups !== undefined, {framework:labs.some(lab=>lab.family==='framework'),node:labs.some(lab=>lab.family==='node')}) });
   return { files, availability: { ...availability, rubricWorksheetIndex: { path: RUBRIC_WORKSHEET_INDEX_PATH, entries: rubricEvidenceWorksheets.length, scope: 'blank-authored-rubric-evidence' }, trainingFileIndex: { path: TRAINING_FILE_INDEX_PATH, entries: directoryEntries.length, scope: 'authored-training-file-shortcuts' }, promptDocumentIndex: archivePromptDocumentInventory(prompts), exampleDirectory: archiveExampleDirectoryInventory(authoredExamples) } };
 }
 
@@ -1123,7 +1123,7 @@ function courseArchiveIndex(groups: CourseArchiveGroup[], includePracticeSheet: 
   }));
   const runtimeGroups = localLabRuntimeGroups(labs);
   const frameworkPracticeCount=frameworkPracticeExamples(exampleDirectory(groups.flatMap(group=>group.topics).filter(topic=>FRAMEWORK_PRACTICE_CANDIDATES.some(candidate=>candidate.slug===topic.slug)))).length;
-  const postgresPracticeCount=postgresPracticeExamples(exampleDirectory(groups.flatMap(group=>group.topics).filter(topic=>['relational-erd-design','postgresql-database-setup','services-selectors'].includes(topic.slug)))).length;
+  const postgresPracticeCount=postgresPracticeExamples(exampleDirectory(groups.flatMap(group=>group.topics).filter(topic=>POSTGRES_PRACTICE_CANDIDATES.some(candidate=>candidate.slug===topic.slug)))).length;
   const nodePracticeCount=nodePracticeExamples(exampleDirectory(groups.flatMap(group=>group.topics).filter(topic=>NODE_PRACTICE_CANDIDATES.some(candidate=>candidate.slug===topic.slug)))).length;
   const browserPracticeCount=browserPracticeExamples(exampleDirectory(groups.flatMap(group=>group.topics).filter(topic=>BROWSER_PRACTICE_CANDIDATES.some(candidate=>candidate.slug===topic.slug)))).length;
   const starterLabs = localLabStarterOptions(labs);
@@ -1236,6 +1236,7 @@ ${includePracticeSheet ? `<aside class="archive-group" aria-label="بداية ا
 ${starterLabs.length ? '<aside class="archive-group" aria-label="أول مختبر"><a class="back-link" href="#archive-first-lab">ابدأ بمختبر صغير حسب الأداة المتوفرة</a><p>اختَر تجربة واحدة من المختبرات المرفقة. ما بتحتاج مشروعًا كاملًا للبدء.</p></aside>' : ''}
 <p><a class="back-link" href="./${ARCHIVE_EXAMPLE_DIRECTORY_PATH}">افتح فهرس أمثلة وأقسام الشرح المرفقة</a> للوصول إلى العنوان المطلوب مباشرة داخل الدروس المحلية.</p>
 ${frameworkPracticeCount&&!runtimeGroups.some(group=>group.id==='framework')?`<p><a id="archive-framework-practice-entry" class="back-link" href="./${ARCHIVE_EXAMPLE_DIRECTORY_PATH}#${FRAMEWORK_PRACTICE_ID}">${escapeHtmlText(FRAMEWORK_PRACTICE_LINK)}</a> · ${frameworkPracticeCount} ${frameworkPracticeCount===1?'تجربة إضافية':'تجارب إضافية'} من الشرح؛ راجع الاعتماديات المكتوبة على بطاقة كل مثال. لا توجد مختبرات أساسية لأطر Python في هذه الحزمة.</p>`:''}
+${postgresPracticeCount&&!runtimeGroups.some(group=>group.id==='node')?`<p><a id="archive-postgres-practice-entry" class="back-link" href="./${ARCHIVE_EXAMPLE_DIRECTORY_PATH}#${POSTGRES_PRACTICE_ID}">${escapeHtmlText(POSTGRES_PRACTICE_LINK)}</a> · ${postgresPracticeCount} ${postgresPracticeCount===1?'تجربة':'تجارب'} PostgreSQL مضمّنة للنسخ من الشرح؛ تحتاج Node.js 24 وPGlite 0.6.4 (التثبيت الأول يحتاج إنترنت). لا يوجد تنزيل مستقل لهذه الأمثلة ولا خادم قاعدة بيانات خارجي؛ لا توجد مختبرات Node.js أساسية في هذه الحزمة.</p>`:''}
 ${nodePracticeCount?`<p><a id="archive-node-practice-entry" class="back-link" href="./${ARCHIVE_EXAMPLE_DIRECTORY_PATH}#${NODE_PRACTICE_ID}">${escapeHtmlText(NODE_PRACTICE_LINK)}</a> · ${nodePracticeCount} تجربة Node.js للنسخ من الشرح؛ راجع البطاقة لمعرفة إن كان يلزم Playwright وChromium.</p>`:''}
 ${browserPracticeCount?`<p><a id="archive-browser-practice-entry" class="back-link" href="./${ARCHIVE_EXAMPLE_DIRECTORY_PATH}#${BROWSER_PRACTICE_ID}">${escapeHtmlText(BROWSER_PRACTICE_LINK)}</a> · ${browserPracticeCount} تجربة HTML للنسخ من الشرح، وليست ملفات تنزيل مستقلة.</p>`:''}
 <p><a class="back-link" href="./${TRAINING_FILE_INDEX_PATH}">افتح اختصار أسماء ملفات التدريب</a> للوصول لاسم ملف محدد بلا فتح الشروحات واحدًا واحدًا.</p>

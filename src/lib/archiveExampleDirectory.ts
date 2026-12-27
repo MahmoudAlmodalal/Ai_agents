@@ -15,11 +15,11 @@ export function archiveExampleDirectoryInventory(topics:readonly ExampleDirector
 }
 
 /** A script-free index of the authored headings in this exact extracted bundle. */
-export function renderArchiveExampleDirectory(topics:readonly ExampleDirectoryTopic[],includeCourseIndex:boolean,frameworkRuntimeAvailable=false){
+export function renderArchiveExampleDirectory(topics:readonly ExampleDirectoryTopic[],includeCourseIndex:boolean,runtimeAvailability:{framework?:boolean;node?:boolean}={}){
   const inventory=archiveExampleDirectoryInventory(topics);
   const practiceGroups=[
-    {kind:'framework',id:FRAMEWORK_PRACTICE_ID,title:FRAMEWORK_PRACTICE_TITLE,scope:FRAMEWORK_PRACTICE_SCOPE,link:FRAMEWORK_PRACTICE_LINK,items:frameworkPracticeExamples(topics),returnHref:frameworkRuntimeAvailable?'../index.html#archive-lab-runtime-framework':'../index.html#archive-framework-practice-entry',returnLabel:frameworkRuntimeAvailable?'ارجع لفحص بيئة Python frameworks':'ارجع لاختيار تجارب أطر Python في الحزمة'},
-    {kind:'postgres',id:POSTGRES_PRACTICE_ID,title:POSTGRES_PRACTICE_TITLE,scope:POSTGRES_PRACTICE_SCOPE,link:POSTGRES_PRACTICE_LINK,items:postgresPracticeExamples(topics),returnHref:'../index.html#archive-local-labs',returnLabel:'ارجع لاختيار بيئة المختبر'},
+    {kind:'framework',id:FRAMEWORK_PRACTICE_ID,title:FRAMEWORK_PRACTICE_TITLE,scope:FRAMEWORK_PRACTICE_SCOPE,link:FRAMEWORK_PRACTICE_LINK,items:frameworkPracticeExamples(topics),returnHref:runtimeAvailability.framework?'../index.html#archive-lab-runtime-framework':'../index.html#archive-framework-practice-entry',returnLabel:runtimeAvailability.framework?'ارجع لفحص بيئة Python frameworks':'ارجع لاختيار تجارب أطر Python في الحزمة'},
+    {kind:'postgres',id:POSTGRES_PRACTICE_ID,title:POSTGRES_PRACTICE_TITLE,scope:POSTGRES_PRACTICE_SCOPE,link:POSTGRES_PRACTICE_LINK,items:postgresPracticeExamples(topics),returnHref:runtimeAvailability.node?'../index.html#archive-local-labs':'../index.html#archive-postgres-practice-entry',returnLabel:runtimeAvailability.node?'ارجع لاختيار بيئة المختبر':'ارجع لاختيار تجارب PostgreSQL في الحزمة'},
     {kind:'node',id:NODE_PRACTICE_ID,title:NODE_PRACTICE_TITLE,scope:NODE_PRACTICE_SCOPE,link:NODE_PRACTICE_LINK,items:nodePracticeExamples(topics),returnHref:'../index.html#archive-node-practice-entry',returnLabel:'ارجع لاختيار تجارب Node.js في الحزمة'},
     {kind:'browser',id:BROWSER_PRACTICE_ID,title:BROWSER_PRACTICE_TITLE,scope:BROWSER_PRACTICE_SCOPE,link:BROWSER_PRACTICE_LINK,items:browserPracticeExamples(topics),returnHref:'../index.html#archive-browser-practice-entry',returnLabel:'ارجع لاختيار تجارب الواجهة في الحزمة'},
   ].filter(group=>group.items.length>0);

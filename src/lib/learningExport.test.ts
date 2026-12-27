@@ -2007,3 +2007,32 @@ test('framework practice counts and return links match the included examples eve
     }
   }
 });
+
+test('PostgreSQL examples have a direct landing shortcut in a partial pack without Node.js core labs',()=>{
+  const all=getAllTopics();
+  const database=all.find(item=>item.slug==='postgresql-database-setup')!;
+  const integration=all.find(item=>item.slug==='frontend-backend-integration')!;
+  const erd=all.find(item=>item.slug==='relational-erd-design')!;
+  for(const [topics,count,hasNode] of [[[database],2,false],[[erd],1,false],[[database,integration],2,true]] as const){
+    const files=buildCourseMaterialsExportFiles(snapshot().generatedAt,[...topics],[],[],[]);
+    const index=readTextFile(files,'index.html');
+    const examples=readTextFile(files,'resources/examples.html');
+    assert.equal((examples.match(/data-postgres-practice="/g)||[]).length,count);
+    assert.match(examples,new RegExp('id="example-postgres-practice"[^>]*>[^<]*\\('+count+'\\)'));
+    assert.match(index,new RegExp(count+' (?:تجربة|تجارب) PostgreSQL مضمّنة'));
+    assert.match(index,/href="\.\/resources\/examples\.html#example-postgres-practice"/);
+    if(hasNode){
+      assert.match(index,/id="archive-lab-runtime-node"/);
+      assert.doesNotMatch(index,/id="archive-postgres-practice-entry"/);
+      assert.match(examples,/href="..\/index\.html#archive-local-labs"/);
+    }else{
+      assert.doesNotMatch(index,/id="archive-lab-runtime-node"/);
+      assert.match(index,/id="archive-postgres-practice-entry"/);
+      assert.match(index,/Node.js 24 وPGlite 0.6.4/);
+      assert.match(index,/التثبيت الأول يحتاج إنترنت/);
+      assert.match(examples,/href="..\/index\.html#archive-postgres-practice-entry"/);
+    }
+    const personal=readTextFile(buildLearningExportFiles(snapshot(),[...topics],[],[],[]),'resources/examples.html');
+    assert.doesNotMatch(personal,/href="..\/index\.html#/);
+  }
+});

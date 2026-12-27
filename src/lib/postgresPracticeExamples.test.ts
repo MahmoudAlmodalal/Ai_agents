@@ -15,10 +15,11 @@ test('PostgreSQL practice shortcuts require actual unique included heading and e
   const html=renderArchiveExampleDirectory(subset,true);
   assert.match(html,new RegExp('id="'+POSTGRES_PRACTICE_ID+'"'));
   assert.match(html,/data-postgres-practice="relational-erd-design#erd-postgres-null-unique-proof"/);
-  assert.match(html,/index\.html#archive-local-labs/);
+  assert.match(html,/index\.html#archive-postgres-practice-entry/);
+  assert.match(renderArchiveExampleDirectory(subset,true,{node:true}),/index\.html#archive-local-labs/);
   assert.doesNotMatch(html,/data-postgres-practice="services-selectors#/);
   assert.doesNotMatch(html,/index\.html#archive-lab-runtime-node/);
-  assert.doesNotMatch(renderArchiveExampleDirectory(subset,false),/index\.html#archive-local-labs/);
+  assert.doesNotMatch(renderArchiveExampleDirectory(subset,false),/index\.html#archive-(local-labs|postgres-practice-entry)/);
   assert.doesNotMatch(renderArchiveExampleDirectory([],false),new RegExp('id="'+POSTGRES_PRACTICE_ID+'"'));
   const mismatched=subset.map(topic=>({...topic,entries:topic.entries.map(entry=>entry.anchor==='erd-postgres-null-unique-proof'?{...entry,codeFilenames:['different.mjs']}:entry)}));
   assert.equal(postgresPracticeExamples(mismatched).length,0);

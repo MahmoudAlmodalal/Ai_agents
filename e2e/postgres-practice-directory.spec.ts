@@ -1,7 +1,10 @@
 import {expect,test} from '@playwright/test';
 import {spawnSync} from 'node:child_process';
-import {existsSync,readFileSync,readdirSync} from 'node:fs';
+import {existsSync,readFileSync,readdirSync,mkdirSync,writeFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
+import {dirname,join} from 'node:path';
+import {buildCourseMaterialsExportFiles} from '../src/lib/learningExport';
+import {getAllTopics} from '../src/lib/topicRegistry';
 import {POSTGRES_PRACTICE_CANDIDATES,POSTGRES_PRACTICE_ID,POSTGRES_PRACTICE_LINK} from '../src/lib/postgresPracticeExamples';
 
 const examplePath='/learn/examples#'+POSTGRES_PRACTICE_ID;
@@ -108,6 +111,66 @@ test('four PostgreSQL practice shortcuts remain local and copy-only in both extr
         await expect(reader.locator('#archive-local-labs')).toBeFocused();
       }
     }
+    expect(network).toEqual([]);
+  }finally{await context.close();}
+});
+
+
+test('a database-only materials bundle exposes PostgreSQL practice separately from its Python SQLite lab',async({browser},testInfo)=>{
+  const topic=getAllTopics().find(item=>item.slug==='postgresql-database-setup')!;
+  const candidates=POSTGRES_PRACTICE_CANDIDATES.filter(item=>item.slug===topic.slug);
+  const files=buildCourseMaterialsExportFiles('2026-12-27T18:20:00Z',[topic],[],[],[]);
+  const root=testInfo.outputPath('database-only-materials');
+  for(const file of files){
+    const path=join(root,file.path);
+    mkdirSync(dirname(path),{recursive:true});
+    writeFileSync(path,file.contents);
+  }
+  const context=await browser.newContext({offline:true,javaScriptEnabled:false,viewport:{width:320,height:800}});
+  try{
+    const reader=await context.newPage();
+    const network:string[]=[];reader.on('request',request=>{if(/^https?:/.test(request.url()))network.push(request.url());});
+    const indexUrl=pathToFileURL(join(root,'index.html')).href;
+    const examplesUrl=pathToFileURL(join(root,'resources/examples.html')).href;
+    await reader.goto(indexUrl);
+    await expect(reader.locator('#archive-lab-runtime-node')).toHaveCount(0);
+    const python=reader.getByRole('region',{name:'Python (1)'});
+    await expect(python).toContainText('SQLite');
+    await expect(python.getByRole('listitem')).toHaveCount(1);
+    // The generic index already includes the real examples; this regression
+    // targets finding them from the landing page, not inventing new material.
+    await reader.getByRole('link',{name:'افتح فهرس أمثلة وأقسام الشرح المرفقة',exact:true}).press('Enter');
+    await expect(reader).toHaveURL(examplesUrl);
+    await reader.getByRole('link',{name:POSTGRES_PRACTICE_LINK,exact:true}).press('Enter');
+    const catalog=reader.getByRole('region',{name:'تجارب PostgreSQL المضمّنة (2)'});
+    await expect(catalog.locator('a[data-postgres-practice]')).toHaveCount(2);
+    await reader.goto(indexUrl);
+    const entry=reader.getByRole('link',{name:POSTGRES_PRACTICE_LINK,exact:true});
+    await expect(entry).toHaveAttribute('id','archive-postgres-practice-entry');
+    await expect(entry.locator('..')).toContainText('2 تجارب PostgreSQL');
+    await expect(entry.locator('..')).toContainText('Node.js 24');
+    await expect(entry.locator('..')).toContainText('PGlite');
+    expect((await entry.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await entry.press('Enter');
+    await expect(reader).toHaveURL(examplesUrl+'#'+POSTGRES_PRACTICE_ID);
+    await expect(catalog).toContainText('التثبيت الأول يحتاج إنترنت');
+    await expect(catalog).toContainText('لا يوجد ملف تنزيل مستقل لهذه الأمثلة');
+    for(const [index,item] of candidates.entries()){
+      const link=catalog.locator('a[data-postgres-practice]').nth(index);
+      await expect(link).toHaveAttribute('href','../course/topics/'+item.slug+'/lesson.html#'+item.anchor);
+      await link.press('Enter');
+      const heading=reader.locator('#'+item.anchor);
+      await expect(heading).toBeFocused();
+      await expect(heading.locator('..').locator('.code-header .code-lang')).toContainText(item.filename);
+      expect(existsSync(join(root,'course/topics',item.slug,'labs',item.filename))).toBe(false);
+      await reader.goBack();
+      await expect(reader).toHaveURL(examplesUrl+'#'+POSTGRES_PRACTICE_ID);
+    }
+    const back=catalog.getByRole('link',{name:'ارجع لاختيار تجارب PostgreSQL في الحزمة'});
+    await back.press('Enter');
+    await expect(reader).toHaveURL(indexUrl+'#archive-postgres-practice-entry');
+    await expect(entry).toBeFocused();
+    expect(await reader.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
     expect(network).toEqual([]);
   }finally{await context.close();}
 });
