@@ -1425,26 +1425,34 @@ node ~/.gemini/config/skills/delegate-setup/scripts/discover.mjs</code></pre>
         <!-- Terminal Worktree Commands -->
         <div class="code-container my-3" dir="ltr">
           <div class="code-header">
-            <span class="code-lang">Bash · خطوات عزل وتفويض ودمج مسار العمل (Worktree Loop)</span>
+            <span class="code-lang">Bash · خطوات عزل وتفويض ومراجعة مسار العمل (Worktree Loop)</span>
             <button class="copy-btn" type="button" onclick="navigator.clipboard.writeText(this.closest('.code-container').querySelector('code').innerText).then(()=>{this.classList.add('copied');this.innerText='✓ تم النسخ!';setTimeout(()=>{this.classList.remove('copied');this.innerText='نسخ الأوامر';},2000);})" aria-label="نسخ أوامر مسار العمل">نسخ الأوامر</button>
           </div>
-          <pre class="code-content"><code># 1. إنشاء مساحة عمل معزولة وتفرع جديد للتذكرة
-git worktree add .worktrees/ticket-1 -b feat/ticket-1
+          <pre class="code-content"><code># مثال مسار بشرط مراجعة الفرع والوجهة وإذن إنشاء Worktree
+git worktree add -b feat/ticket-1 ../ticket-1-worktree HEAD
 
-# 2. تشغيل الوكيل في الخلفية عبر الـ Relay وتمرير الـ Brief المقيد
-node ~/.gemini/config/skills/agy-delegate/scripts/relay.mjs \
-  --brief .briefs/ticket-1.txt \
-  --cd .worktrees/ticket-1
+# مثال Relay: تحقّق من واجهة الأداة ومسار الـ Brief في إصدارك أولًا
+node ~/.gemini/config/skills/agy-delegate/scripts/relay.mjs \\
+  --brief .briefs/ticket-1.txt \\
+  --cd ../ticket-1-worktree
 
-# 3. مراجعة الفروقات والتحقق والاختبارات
-git -C .worktrees/ticket-1 diff
-python manage.py test
+# المراجع: افحص الفرع والملفات الجديدة والمرحلة والفروق
+git -C ../ticket-1-worktree branch --show-current
+git -C ../ticket-1-worktree status --short
+git -C ../ticket-1-worktree diff
+git -C ../ticket-1-worktree diff --cached
 
-# 4. دمج التعديلات وحذف مساحة العمل المؤقتة بأمان
-git merge feat/ticket-1
-git worktree remove .worktrees/ticket-1</code></pre>
+# مثال Django فقط: نفّذ من مجلد التطبيق الصحيح داخل Worktree
+# بعد تجهيز بيئة اختبار معزولة والتحقق من هدف قاعدة بياناتها
+(cd ../ticket-1-worktree &amp;&amp; python manage.py test)
+
+# لا يجهّز الوكيل commit؛ المراجع يراجع المسارات المحددة
+# وبعد موافقة الحفظ يجهّزها ويحفظ commit على فرع التذكرة.
+# راجع commit والفرع المقصود منفصلين قبل أي طلب دمج أو رفع.
+# لا تزل Worktree فيه تعديلات غير محفوظة؛ لا دمج أو إزالة تلقائية.</code></pre>
         </div>
 
+        <p class="mt-3 text-sm leading-7">الـ Worktree يفصل ملفات العمل والـ index لكنه يشترك في مستودع Git ومراجعه؛ ليس Sandbox أو حماية من أوامر خارج النطاق. الاختبار المنفذ من المجلد الأصلي قد ينجح على نسخة لم تتغير. لا يدخل التغيير غير المحفوظ في commit عند دمج فرع آخر، ولا يكفي فرق واحد لإثبات نطاق الملفات الجديدة أو المجهزة. هذا مخطط للعمل لا تشغيل فعلي لـ Relay أو Django أو دمج.</p>
         <!-- Copyable Brief Template -->
         <section aria-labelledby="bounded-agent-brief-title" class="my-4 min-w-0">
           <h4 id="bounded-agent-brief-title">قالب تذكرة لوكيل يعمل في Worktree منفصل</h4>
@@ -1490,6 +1498,115 @@ python manage.py test apps.[اسم_التطبيق].tests
 &lt;/contract&gt;
 &lt;/brief&gt;</code></pre>
           </div>
+        </section>
+        <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="skill-worktree-evidence-proof">
+          <h4 id="skill-worktree-evidence-proof" class="text-lg font-black">مختبر Worktree: الاختبار نجح، بس بأي مجلد وعلى أي نسخة؟</h4>
+          <p class="mt-2 leading-7">مستودع تدريبي فيه مواصفة تحدد القيمة 1 وكود مبسط يمثله ملف سياسة بالقيمة نفسها. ننشئ فرع تذكرة ومسار عمل آخر من نفس commit. نغيّر المواصفة إلى 2 هناك فقط. الاختبار نفسه يقارن ملفَي المواصفة والسياسة؛ في الأصل ما زال ناجحًا، أما التذكرة فتفشل لأن التنفيذ لم يتغير بعد. بعد إصلاح التذكرة، قد تظل مقارنة الفرعين فارغة لأن التعديلات لم تُحفظ في commit بعد.</p>
+          <div class="mt-3 grid gap-2 sm:grid-cols-2">
+            <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>فحص من أين شغّلنا الاختبار</strong><p class="mt-1 text-sm leading-7">قارن رمز الخروج من كل مجلد بعد تعديل المواصفة، ثم أعد الاختبار من التذكرة بعد تعديل السياسة. لا تقبل نجاح الأصل كدليل للإصلاح.</p></div>
+            <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>فحص ماذا حُفظ</strong><p class="mt-1 text-sm leading-7">ملفات العمل والـ index منفصلان؛ المراجع يحفظ المسارين المحددين في فرع التدريب فقط. يمكن قراءة مرجع commit الجديد من الأصل لأن مراجع Git مشتركة؛ هذا لا يعني أن الأصل اندمج.</p></div>
+          </div>
+          <p class="mt-3 leading-7">انسخ إلى <bdi dir="ltr"><code>worktree_evidence_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python worktree_evidence_lab.py</code></bdi> (Python 3.11+ دون <bdi dir="ltr">-O</bdi> وGit 2.32+ على Linux/macOS/WSL). ينشئ مجلدين داخل مجلد مؤقت خاص، مع إعداد Git محلي واسم وهمي فقط. لا يستدعي Relay أو أي وكيل ولا يمس مشروعك أو اتصالًا خارجيًا. يسجّل commit تدريبيًا في التذكرة بعد فحصها ويحذف فقط المجلد المؤقت الذي أنشأه عند الانتهاء.</p>
+          <div class="code-container my-3" dir="ltr">
+            <div class="code-header"><span class="code-lang">Python / Git · worktree_evidence_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر دليل Worktree">نسخ الكود</button></div>
+            <pre class="code-content"><code>from pathlib import Path
+from tempfile import TemporaryDirectory
+import os
+import subprocess
+import sys
+
+with TemporaryDirectory(prefix="worktree-training-") as tmp:
+    root = Path(tmp)
+    base_dir = root / "base"
+    ticket_dir = root / "ticket"
+    template = root / "empty-template"
+    base_dir.mkdir()
+    template.mkdir()
+    # Fresh local config; no inherited Git repo, hooks or credentials.
+    env = {
+        "PATH": os.environ.get("PATH", os.defpath),
+        "HOME": str(root),
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_TERMINAL_PROMPT": "0",
+        "GIT_ALLOW_PROTOCOL": "none",
+    }
+
+    def git(where, *args):
+        result = subprocess.run(
+            ["git", *args], cwd=where, env=env, check=True,
+            text=True, capture_output=True, timeout=15,
+        )
+        return result.stdout.strip()
+
+    def write(where, name, value):
+        (where / name).write_text(value, encoding="utf-8")
+
+    def check(where):
+        # The exact same test script runs in the selected directory.
+        return subprocess.run(
+            [sys.executable, "-I", "-B", "check.py"], cwd=where,
+            env=env, capture_output=True, text=True, timeout=5,
+        ).returncode
+
+    git(base_dir, "init", "--template=" + str(template), "-b", "training-base")
+    git(base_dir, "config", "--local", "user.name", "Training Reviewer")
+    git(base_dir, "config", "--local", "user.email", "reviewer@example.invalid")
+    git(base_dir, "config", "--local", "core.autocrlf", "false")
+    write(base_dir, "spec.txt", "1")
+    write(base_dir, "policy.txt", "1")
+    write(base_dir, "check.py",
+          "from pathlib import Path; import sys; "
+          "sys.exit(0 if Path('spec.txt').read_text() == "
+          "Path('policy.txt').read_text() else 7)")
+    git(base_dir, "add", "spec.txt", "policy.txt", "check.py")
+    git(base_dir, "commit", "-m", "Synthetic baseline")
+    baseline = git(base_dir, "rev-parse", "HEAD")
+    git(base_dir, "worktree", "add", "-b", "training-ticket", str(ticket_dir), baseline)
+    assert git(ticket_dir, "branch", "--show-current") == "training-ticket"
+    write(ticket_dir, "spec.txt", "2")
+    assert (check(base_dir), check(ticket_dir)) == (0,7), "wrong test directory"
+    print("before fix: base check=0; ticket check=7")
+
+    write(ticket_dir, "policy.txt", "2")
+    assert check(ticket_dir) == 0
+    changed = git(ticket_dir, "diff", "--name-only").splitlines()
+    assert changed == ["policy.txt", "spec.txt"], ("worktree changes", changed)
+    assert git(base_dir, "status", "--porcelain") == ""
+    assert git(base_dir, "diff", "--name-only",
+               "training-base..training-ticket") == "", "unexpected commit"
+    print("after fix: ticket check=0; working changes=policy.txt,spec.txt; branch diff empty")
+
+    # Simulated review approval in this synthetic repo only.
+    git(ticket_dir, "add", "--", "policy.txt", "spec.txt")
+    staged = git(ticket_dir, "diff", "--cached", "--name-only").splitlines()
+    assert staged == ["policy.txt", "spec.txt"], ("staged", staged)
+    assert git(base_dir, "diff", "--cached", "--name-only") == "", "shared index"
+    print("ticket index has 2 paths; base index is empty")
+    git(ticket_dir, "commit", "-m", "Reviewed synthetic change")
+    revision = git(ticket_dir, "rev-parse", "HEAD")
+    assert revision != baseline
+    assert git(base_dir, "rev-parse", "training-ticket") == revision, "refs not shared"
+    assert git(base_dir, "rev-parse", "HEAD") == baseline, "base changed"
+    assert git(base_dir, "diff", "--name-only",
+               "training-base..training-ticket").splitlines() == ["policy.txt", "spec.txt"]
+    assert (base_dir / "policy.txt").read_text() == "1"
+    assert (ticket_dir / "policy.txt").read_text() == "2"
+    assert git(base_dir, "remote") == ""
+    assert git(ticket_dir, "status", "--porcelain") == ""
+    print("ticket commit visible from base; base HEAD and policy unchanged")
+    print("Synthetic local Git only; agent, merge, push and product tests NOT RUN")</code></pre>
+          </div>
+          <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+            <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف ماذا أثبت كل اختبار وفرق Git</summary>
+            <ul class="mt-2 list-disc ps-5 space-y-2 text-sm leading-7">
+              <li>قبل إصلاح السياسة: اختبار الأصل يرجع 0 واختبار التذكرة يرجع 7. نجاح الأصل لا يثبت أن التذكرة نفذت المواصفة الجديدة.</li>
+              <li>بعد الإصلاح: التذكرة ترجع 0، وفرق ملفات العمل فيه policy.txt وspec.txt. فرق الفرعين بين الـ commits لا يحتوي شيئًا قبل الحفظ. بعد تجهيز الملفين يظهران في index التذكرة فقط.</li>
+              <li>بعد commit تدريبي: يظهر مرجعه من الأصل أيضًا، لكن HEAD الأصل والسياسة 1 باقيان كما هما، والتذكرة فيها 2. وجود المرجع لا يثبت الدمج أو الرفع.</li>
+            </ul>
+          </details>
+          <p class="mt-2 leading-7">في مشروعك وثّق مسار العمل والفرع ومعرّف النسخة ونطاق الملفات وأمر الاختبار الفعلي؛ افحص الملفات غير المتتبعة والمجهزة وغير المجهزة. لا تعمل commit أو دمج أو رفع قبل الإذن حسب دورك، ولا تحذف مساحة عمل فيها تغيير غير محفوظ. Worktree ليس قيد صلاحيات؛ اعزل الوصول والأسرار وبيئة الاختبار بطريقة مناسبة. لم نُشغّل وكيلًا أو اختبار منتج أو دمجًا أو GitHub. هذا مثال قابل للنسخ، لا تنزيل مستقل. <a href="#bounded-agent-brief-title" class="inline-flex min-h-[44px] items-center font-bold underline">ارجع لقالب تذكرة الوكيل</a>.</p>
+          <!-- reader-example-return:skill-worktree-evidence-proof -->
         </section>
       </div>
     </div>
