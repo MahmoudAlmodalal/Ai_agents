@@ -301,6 +301,45 @@ not a deployed environment, real mobile device, cross-device restore,
 or all possible browser/storage behaviors. These records are separate
 runs; do not add their counts and call that a single suite pass.
 
+### Related learner journeys and new examples (2026-12-27 UTC)
+
+Dated, separate production Chromium runs are recorded here to make
+the review reproducible; they are not a single cumulative suite:
+
+| Scope | Tested GitHub revision | Result |
+| --- | --- | --- |
+| Prompt catalog, editor, variables, private downloads and FAQ | [5378638eefc0e7c9cf5e5407d35564626a9d2193](https://github.com/MahmoudAlmodalal/Ai_agents/commit/5378638eefc0e7c9cf5e5407d35564626a9d2193) | 173/173 (4.2 min) |
+| Start routes, workshop, starter drafts and actual training-file README examples | [56489d80f01a00de97e634d1292ccf883f5233ef](https://github.com/MahmoudAlmodalal/Ai_agents/commit/56489d80f01a00de97e634d1292ccf883f5233ef) | 115/115 (2.3 min) |
+| Cache filter-key example, saved lesson, extracted archive cross-reference and auth exercise | [3d3559da977706bed4715063fceeef97e45e92a9](https://github.com/MahmoudAlmodalal/Ai_agents/commit/3d3559da977706bed4715063fceeef97e45e92a9) | 13/13 (27.6 s) |
+| Example directories, source names, reader links/hints/adjacency and other cache labs | [3d3559da977706bed4715063fceeef97e45e92a9](https://github.com/MahmoudAlmodalal/Ai_agents/commit/3d3559da977706bed4715063fceeef97e45e92a9) | 35/35 (1.7 min) |
+| CSV literal field example, saved lesson, archive indexes and release CSV fixtures | [a4468f91a29ffd0031ff835c08fe92f38aee2f59](https://github.com/MahmoudAlmodalal/Ai_agents/commit/a4468f91a29ffd0031ff835c08fe92f38aee2f59) | 18/18 (1.1 min) |
+
+For the first two full grouped runs, use the corresponding tested
+revision and a fresh production build:
+
+```sh
+E2E_SERVER=production E2E_PORT=3200 npm run test:e2e -- e2e/prompt-*.spec.ts e2e/backend-prompt-private-download.spec.ts e2e/faq-suggestions.spec.ts e2e/faq-text-enlargement.spec.ts --fully-parallel --workers=2 --timeout=300000
+E2E_SERVER=production E2E_PORT=3200 npm run test:e2e -- e2e/start-*.spec.ts e2e/workshop-*.spec.ts e2e/project-starter-drafts.spec.ts e2e/readme-training-guide.spec.ts --fully-parallel --workers=2 --timeout=300000
+```
+
+To rerun the 18-case CSV group on its tested revision:
+
+```sh
+E2E_SERVER=production E2E_PORT=3200 npm run test:e2e -- e2e/python-csv-roundtrip.spec.ts e2e/readme-archive-index-guide.spec.ts e2e/production-csv-archive.spec.ts e2e/release-csv-byte-proof.spec.ts e2e/local-example-code-labels.spec.ts --fully-parallel --workers=2 --timeout=300000
+```
+
+The latest dated build in this table had 464 passing unit tests,
+three payload guards, and 7,458 local fragment references across
+197 emitted HTML pages. The two new Python examples were executed
+from their actual rendered source; deliberate faulty variants failed
+assertions. Both extracted ZIPs preserved the exact source, and
+the filename indexes matched 183 explicit names across 56 named
+lessons. The cache example is an in-memory simulation, not a Redis
+load or database test. The CSV test parses literal fields, not a
+spreadsheet application, formula evaluation or safety certification.
+No real student records, production deployments or physical phone
+tests are represented in this evidence.
+
 ### Recheck missing links on the production build
 
 Build first, then run the focused browser journeys on an unused port:

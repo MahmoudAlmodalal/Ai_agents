@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 import { getAllTopics } from '../src/lib/topicRegistry';
 
 const route='/learn/examples';
@@ -102,4 +103,41 @@ test('a copy-only filename can be recovered from training-file search through th
   await expect(field).toHaveValue('');
   expect(downloads).toBe(0);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('README copy-only Python examples resolve to their exact indexed headings without a download',async({page,context})=>{
+  await page.setViewportSize({width:320,height:800});
+  const guide=readFileSync('README.md','utf8').split('**أمثلة للنسخ فقط**')[1]?.split('ملفات المخططات ليست صورًا جاهزة')[0]??'';
+  const items=[...guide.matchAll(/^- `([\w.-]+)` → `(\/learn\/[\w-]+#[\w-]+)`:/gm)].map(([,file,href])=>({file,href}));
+  expect(items).toEqual([
+    {file:'cache_filter_key_lab.py',href:'/learn/redis-optional-infrastructure#cache-filter-key-proof'},
+    {file:'csv_literal_cells_lab.py',href:'/learn/python-backend-foundation#python-csv-literal-cells-proof'},
+  ]);
+  let downloads=0;page.on('download',()=>downloads++);
+  await context.grantPermissions(['clipboard-read','clipboard-write']);
+  for(const item of items){
+    await page.goto(route);
+    const search=page.getByRole('search',{name:'بحث أمثلة وأقسام الشرح'});
+    const field=search.getByRole('searchbox');
+    await field.fill(item.file);
+    const result=search.locator('a[data-example-result]');
+    await expect(result).toHaveCount(1);
+    await expect(result).toHaveAttribute('href',item.href);
+    await expect(search).toContainText('ليس رابط تنزيل');
+    await field.press('Enter');
+    await expect(result).toBeFocused();
+    await result.press('Enter');
+    await expect(page).toHaveURL(item.href);
+    const heading=page.locator('#'+item.href.split('#')[1]);
+    await expect(heading).toBeFocused();
+    const section=heading.locator('..');
+    await expect(section.locator('.code-header .code-lang')).toContainText(item.file);
+    await expect(section.locator('a[download="'+item.file+'"]')).toHaveCount(0);
+    await expect(section.getByRole('link',{name:/نزّل سجل التدريب الفارغ للمثال/})).toHaveCount(1);
+    const source=await section.locator('pre code').textContent();
+    await section.locator('.code-header .copy-btn').press('Enter');
+    await expect.poll(()=>page.evaluate(()=>navigator.clipboard.readText())).toBe(source);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  }
+  expect(downloads).toBe(0);
 });
