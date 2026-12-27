@@ -997,7 +997,7 @@ test.describe('production offline bundles', () => {
     const route = `/learn/${slug}`;
     await page.goto(route);
     const version = await page.locator('.learning-activities').getAttribute('data-offline-content-version');
-    expect(version).toBe('6');
+    expect(version).toBe(String(getTopicLearningContent(slug)!.contentVersion));
     await waitForController(page);
     await saveCurrentTopic(page);
     const bundle = await activeBundle(page, slug);
@@ -6475,4 +6475,76 @@ test('saved code filename search reads the actual cached code header separately 
   expect(await activeBundle(page,coreSlug)).toEqual(coreOriginal);
   expect(await page.evaluate(slug=>localStorage.getItem('ai-agents-reader-place-v1:'+slug),slug)).toBeNull();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+});
+
+test.describe('standalone practice bundle', () => {
+  test.describe.configure({ timeout: 120_000 });
+
+  test('stage, verify, preserve a good copy on failure, roll back, run offline and remove only the exercise assets', async ({ page, context }) => {
+    await disableHttpCache(context, page);
+    await openTopic(page);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    const lesson = await activeBundle(page);
+    await page.goto('/saved');
+    const panel = page.getByRole('region', { name: 'حزمة الواجبات وتمرين الواجهة' });
+    const status = panel.getByRole('status');
+    const pointer = () => page.evaluate(async () => {
+      const index = await caches.open('ai-agents-practice-index-v1');
+      const data = await index.match('/__ai_agents_offline_v2__/practice');
+      return data ? (await data.json()).active.cacheName : null;
+    });
+    await panel.getByRole('button', { name: 'حفظ حزمة التمرينين' }).click();
+    await expect(status).toContainText('نسخة متاحة دون إنترنت');
+    const first = await pointer();
+    const update = panel.getByRole('button', { name: 'تحديث حزمة التمرينين' });
+    await update.click();
+    await expect(panel.getByRole('button', { name: 'استعد الحزمة السابقة' })).toBeVisible();
+    const second = await pointer();
+    expect(second).not.toBe(first);
+
+    const file = '**/examples/first-screen/preview.js';
+    await context.route(file, route => route.fulfill({ status: 404 }));
+    await update.click();
+    await expect(status).toContainText('تعذّر إكمال العملية');
+    expect(await pointer()).toBe(second);
+    await context.unroute(file);
+    await page.goto('/saved?offline-test-failure=commit-quota');
+    await update.click();
+    await expect(status).toContainText('المساحة غير كافية');
+    expect(await pointer()).toBe(second);
+    await panel.getByRole('button', { name: 'استعد الحزمة السابقة' }).click();
+    await expect(status).toContainText('عادت النسخة السابقة');
+    expect(await pointer()).toBe(first);
+
+    await context.setOffline(true);
+    await page.reload();
+    await panel.getByRole('link', { name: 'افتح تمرين الواجهة' }).click();
+    await expect(page.frameLocator('#preview').getByRole('heading')).toHaveText('مهامي لهذا اليوم');
+    await page.goto('/saved');
+    await panel.getByRole('link', { name: 'افتح قائمة الواجبات' }).click();
+    await page.getByRole('button', { name: /فعّل حفظ المثال/ }).click();
+    await page.getByLabel('اسم الواجب').fill('تمرين محلي');
+    await page.getByLabel('اسم الواجب').press('Enter');
+    await expect(page.getByRole('checkbox', { name: 'تمرين محلي' })).toBeVisible();
+    await page.goto('/saved');
+    page.once('dialog', dialog => dialog.accept());
+    await panel.getByRole('button', { name: 'حذف حزمة التمرينين' }).click();
+    await expect(status).toContainText('حُذفت ملفات التمرينين فقط');
+    expect(await pointer()).toBeNull();
+    expect(await page.evaluate(() => localStorage.getItem('ai-agents-example-homework-v1'))).toContain('تمرين محلي');
+    expect(await activeBundle(page)).toEqual(lesson);
+    expect(await page.evaluate(async () => (await caches.keys()).filter(name => name.startsWith('ai-agents-practice-files-')))).toEqual([]);
+  });
+
+  test('registration failure never reports a verified example', async ({ page }) => {
+    await page.addInitScript(() => {
+      ServiceWorkerContainer.prototype.register = async () => { throw new DOMException('blocked', 'SecurityError'); };
+    });
+    await page.goto('/saved');
+    const panel = page.getByRole('region', { name: 'حزمة الواجبات وتمرين الواجهة' });
+    await panel.getByRole('button', { name: 'حفظ حزمة التمرينين' }).click();
+    await expect(panel.getByRole('status')).toContainText('تعذّر إكمال العملية');
+    await expect(panel.getByRole('link')).toHaveCount(0);
+  });
 });

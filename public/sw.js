@@ -653,10 +653,113 @@ self.addEventListener('activate', (event) => {
   })());
 });
 
+// The two standalone examples have no dependency on a learner's project.
+// Fetch only these files with credentials omitted. Cache a fresh response
+// without request-specific headers, then re-read every byte before switching.
+const PRACTICE_INDEX = 'ai-agents-practice-index-v1';
+const PRACTICE_PREFIX = 'ai-agents-practice-files-';
+const PRACTICE_POINTER = absoluteUrl(META_PATH + 'practice');
+const PRACTICE_VERSION = 1;
+const PRACTICE_FILES = {
+  '/examples/homework.html': '63b227bc7b26309b5e6e294baf53d2d6c32d5ceeedc3be0041ac66ac0ce35520',
+  '/examples/first-screen/index.html': 'c6ceee4a122c1bc52aae35a1511ec7a1e943768bb32d0a70c5d8eec8ada60df2',
+  '/examples/first-screen/editor.js': '6f3e46cfb888df2b27ef6425d3cc9e1568dcbdfc62e31eaca98d4e5201f69a84',
+  '/examples/first-screen/preview.js': '64f4229b71e3dbf9f768790a246954204e33083777b34c0f14b5156e87541a54',
+  '/examples/practice.css': 'd4858aee1e6f6d4a53703f4ebaff46292dfe69d0c12a9303b0dc6baefc770726',
+};
+
+let practiceQueue = Promise.resolve();
+
+async function practiceDigest(buffer) {
+  const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', buffer));
+  return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+async function verifiedPractice(pointer) {
+  if (!pointer || !Number.isSafeInteger(pointer.version) || pointer.version < 1 ||
+      typeof pointer.cacheName !== 'string' || !pointer.cacheName.startsWith(PRACTICE_PREFIX) ||
+      !isRecord(pointer.files) || !(await caches.has(pointer.cacheName))) return null;
+  const cache = await caches.open(pointer.cacheName);
+  for (const path of Object.keys(PRACTICE_FILES)) {
+    const file = await cache.match(absoluteUrl(path));
+    if (!file || !file.ok || await practiceDigest(await file.arrayBuffer()) !== pointer.files[path]) return null;
+  }
+  return cache;
+}
+
+async function practiceOperation(data) {
+  const index = await caches.open(PRACTICE_INDEX);
+  const pointers = await readJson(index, PRACTICE_POINTER) || {};
+  const current = await verifiedPractice(pointers.active);
+  const fallback = await verifiedPractice(pointers.previous);
+  if (data.action === 'remove') {
+    await index.delete(PRACTICE_POINTER);
+    const names = await caches.keys();
+    await Promise.all(names.filter(name => name.startsWith(PRACTICE_PREFIX)).map(name => caches.delete(name)));
+    return { present: false };
+  }
+  const shell = await readShellPointer();
+  if (!shell || !(await shell.cache.match(absoluteUrl('/saved')))) throw Error('Saved entry point unavailable');
+  if (data.action === 'status') return {
+    present: Boolean(pointers.active),
+    version: current ? pointers.active.version : null,
+    rollback: Boolean(fallback),
+  };
+  if (data.action === 'rollback') {
+    if (!fallback) throw Error('No complete fallback');
+    await index.put(PRACTICE_POINTER, jsonResponse({ active: pointers.previous, previous: current ? pointers.active : null }));
+    return { present: true, version: pointers.previous.version, rollback: Boolean(current) };
+  }
+  if (data.action !== 'save' || data.version !== PRACTICE_VERSION) throw Error('Refresh the catalog');
+  const active = { cacheName: PRACTICE_PREFIX + crypto.randomUUID(), version: PRACTICE_VERSION, files: PRACTICE_FILES };
+  const previous = current ? pointers.active : fallback ? pointers.previous : null;
+  try {
+    const stage = await caches.open(active.cacheName);
+    for (const [path, digest] of Object.entries(PRACTICE_FILES)) {
+      const url = absoluteUrl(path);
+      const response = await fetch(url, { cache: 'no-store', credentials: 'omit', redirect: 'error' });
+      if (!response.ok) throw Error('Missing practice resource');
+      const bytes = await response.arrayBuffer();
+      if (await practiceDigest(bytes) !== digest) throw Error('Practice file mismatch');
+      const mime = path.endsWith('.js') ? 'text/javascript' : path.endsWith('.css') ? 'text/css' : 'text/html';
+      await stage.put(url, new Response(bytes, { headers: { 'Content-Type': mime + '; charset=utf-8' } }));
+    }
+    if (!(await verifiedPractice(active))) throw Error('Incomplete practice bundle');
+    if (injectAt(data, 'commit-quota')) throw quotaError();
+    // Only the pointer is mutable. A failed install cannot expose staged files.
+    await index.put(PRACTICE_POINTER, jsonResponse({ active, previous }));
+  } catch (error) {
+    await caches.delete(active.cacheName);
+    throw error;
+  }
+  for (const old of [pointers.active, pointers.previous]) {
+    if (typeof old?.cacheName === 'string' && old.cacheName.startsWith(PRACTICE_PREFIX) && old.cacheName !== previous?.cacheName) {
+      await caches.delete(old.cacheName).catch(() => {});
+    }
+  }
+  return { present: true, version: active.version, rollback: Boolean(previous) };
+}
+
+async function servePractice(request) {
+  try {
+    const index = await caches.open(PRACTICE_INDEX);
+    const pointers = await readJson(index, PRACTICE_POINTER);
+    const cache = await verifiedPractice(pointers?.active);
+    const stored = await cache?.match(request);
+    if (stored) return stored;
+  } catch { /* Browsing online is independent of offline support. */ }
+  return fetch(request);
+}
+
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+
+  if (!url.search && Object.hasOwn(PRACTICE_FILES, url.pathname)) {
+    event.respondWith(servePractice(request));
+    return;
+  }
 
   if (request.mode === 'navigate') {
     event.respondWith((async () => {
@@ -836,6 +939,17 @@ async function handleMessage(event) {
       try { event.source.postMessage({ ...value, requestId: data.requestId }); } catch { /* source may have closed */ }
     }
   };
+
+  if (data.type === 'PRACTICE_BUNDLE') {
+    const operation = practiceQueue.then(() => practiceOperation(data));
+    practiceQueue = operation.catch(() => {});
+    try {
+      reply({ success: true, ...await operation });
+    } catch (error) {
+      reply({ success: false, error: error.message, errorName: error.name });
+    }
+    return;
+  }
 
   if (data.type === 'CACHE_TOPIC_UNIT') {
     try {

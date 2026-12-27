@@ -1,0 +1,53 @@
+.shell {
+  max-width: 74rem;
+  margin: auto;
+  padding: 1.5rem clamp(.85rem, 3vw, 2rem) 6rem;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.shell h1 { font-size: clamp(1.75rem, 4vw, 2.65rem); font-weight: 850; }
+.shell h2 { font-weight: 750; font-size: 1.3rem; }
+.shell p { color: var(--text-muted); }
+.shell :is(summary, a, button) { min-height: 44px; cursor: pointer; font-weight: 650; }
+.shell :is(summary, a) { padding-block: .5rem; }
+.shell :is(a, button) { display: inline-flex; align-items: center; gap: .45rem; }
+.shell a { color: var(--primary); text-underline-offset: .25em; text-decoration: underline; }
+.shell :is(nav, footer) { display: flex; align-items: center; gap: .4rem 1rem; flex-wrap: wrap; }
+.shell button { border: var(--studio-line); border-radius: .8rem; padding: .45rem .9rem; white-space: normal; }
+.shell button:hover { border-color: var(--primary); }
+.shell :focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
+.shell :is(label, strong) { font-weight: 650; }
+.shell :is(select, textarea, input:not([type=checkbox])) {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-block: .35rem .65rem;
+  padding: .55rem .7rem;
+  background: var(--bg-card-subtle);
+  border: 1px solid var(--border-color);
+  border-radius: .7rem;
+  color: var(--text-main);
+  font-weight: 400;
+}
+.shell select { text-overflow: ellipsis; }
+.shell textarea { resize: vertical; white-space: pre-wrap; overflow-wrap: anywhere; }
+.target { display: block; scroll-margin-top: 7rem; }
+.columns, .settings { display: grid; gap: .7rem; align-items: start; }
+.settings { grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
+.panel {
+  background: var(--bg-surface);
+  border: var(--studio-line);
+  box-shadow: var(--studio-depth);
+  border-radius: 1.25rem;
+  padding: clamp(.9rem, 2vw, 1.5rem);
+  margin-block-start: 1rem;
+  min-width: 0;
+}
+.panel details { border-block: var(--studio-line); margin-block: .8rem; padding-block: .4rem; }
+.panel details p { margin-block-end: .65rem; }
+.shell .primary { color: var(--action-text); background: var(--action-bg); }
+.checks { display: flex; flex-wrap: wrap; gap: .25rem .8rem; margin-block: .65rem; color: var(--text-muted); font-size: .9rem; }
+.shell [role=alert] { border-inline-start: 3px solid currentColor; padding-inline-start: .75rem; margin-block: .75rem; }
+@media(min-width: 900px) {
+  .columns { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem; }
+}

@@ -1,0 +1,70 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const route = '/learn/project-idea-mvp#reader-quiz';
+const quote = 'لاحظ الكود const n = 1; <img src=x onerror="alert(1)">';
+const note = 'هذه معلومة خاصة';
+const open = async (page: Page) => {
+  await page.goto(route);
+  await expect(page.getByRole('button', { name: 'وضع التركيز' })).toBeEnabled();
+  await page.locator('#reader-quiz').focus();
+  await page.keyboard.press('Alt+Shift+n');
+  const dialog = page.getByRole('dialog', { name: 'ملاحظاتي الخاصة' });
+  await expect(dialog.getByRole('combobox')).toHaveValue('reader-quiz');
+  return dialog;
+};
+
+test('private notes remain text, reopen their anchor, guard competing edits and confirm removal', async ({ page, context }) => {
+  await page.setViewportSize({ width: 360, height: 810 });
+  const dialog = await open(page);
+  await dialog.getByRole('button', { name: /أوافق/ }).click();
+  await expect(dialog).toContainText('الحفظ محلي');
+  await dialog.getByLabel(/الاقتباس/).fill(quote);
+  await dialog.getByLabel(/نص الملاحظة/).fill(note);
+  await dialog.getByRole('button', { name: 'احفظ الملاحظة' }).click();
+  await expect(dialog.locator('blockquote')).toHaveText(quote);
+  await expect(dialog.locator('img')).toHaveCount(0);
+  await page.reload();
+  await page.getByRole('button', { name: 'ملاحظاتي الخاصة' }).click();
+  await expect(dialog).toContainText(note);
+  await dialog.getByRole('link', { name: /افتح الموضع/ }).click();
+  await expect(dialog).not.toBeVisible();
+  await expect(page.locator('#reader-quiz')).toBeInViewport();
+  const other = await context.newPage();
+  const second = await open(other);
+  await second.getByRole('button', { name: 'تعديل' }).click();
+  await second.getByLabel(/نص الملاحظة/).fill('مسودة التبويب الثاني');
+  await page.getByRole('button', { name: 'ملاحظاتي الخاصة' }).click();
+  await dialog.getByRole('button', { name: 'تعديل' }).click();
+  await dialog.getByLabel(/نص الملاحظة/).fill('تعديل أول');
+  await dialog.getByRole('button', { name: 'احفظ التعديل' }).click();
+  await expect(dialog.locator('li')).toContainText('تعديل أول');
+  await second.getByRole('button', { name: 'احفظ التعديل' }).click();
+  await expect(second.getByRole('status')).toContainText('تبويب آخر');
+  await expect(second.getByLabel(/نص الملاحظة/)).toHaveValue('مسودة التبويب الثاني');
+  await second.getByRole('button', { name: 'أعد تحميل القائمة' }).click();
+  await expect(second.locator('li')).toContainText('تعديل أول');
+  other.once('dialog', prompt => prompt.dismiss());
+  await second.getByRole('button', { name: 'حذف' }).click();
+  await expect(second.locator('li')).toHaveCount(1);
+  other.once('dialog', prompt => prompt.accept());
+  await second.getByRole('button', { name: 'حذف' }).click();
+  await expect(second.locator('li')).toHaveCount(0);
+});
+
+test('selected text can be quoted even in a session with blocked storage', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(window, 'indexedDB', { get() { throw Error('blocked'); } }));
+  await page.goto(route);
+  await expect(page.getByRole('button', { name: 'وضع التركيز' })).toBeEnabled();
+  const heading = page.locator('#reader-quiz');
+  await heading.evaluate(el => window.getSelection()!.selectAllChildren(el));
+  await page.getByRole('button', { name: 'اقتبس التحديد' }).click();
+  const dialog = page.getByRole('dialog', { name: 'ملاحظاتي الخاصة' });
+  await dialog.getByRole('button', { name: /أوافق/ }).click();
+  await expect(dialog).toContainText('جلسة مؤقتة');
+  await expect(dialog.getByLabel(/الاقتباس/)).toHaveValue((await heading.textContent())!.trim());
+  await dialog.getByLabel(/نص الملاحظة/).fill(note);
+  await dialog.getByRole('button', { name: 'احفظ الملاحظة' }).click();
+  await expect(dialog.locator('li')).toContainText(note);
+  await page.keyboard.press('Escape');
+  await expect(heading).toBeInViewport();
+});

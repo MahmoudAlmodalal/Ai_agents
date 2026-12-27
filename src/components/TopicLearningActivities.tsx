@@ -360,7 +360,7 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
       {content.objectives.length > 0 && <section aria-labelledby={`${instanceId}-objectives`} className="space-y-2">
         <h3 id={`${instanceId}-objectives`} className="font-black text-[var(--text-main)]">أهداف التعلّم</h3>
         <ul className="list-disc space-y-1.5 pe-6 text-sm leading-7 text-[var(--text-muted)]">
-          {content.objectives.map((objective) => <li key={objective.id} dir="auto">{objective.text}</li>)}
+          {content.objectives.map((objective) => <li key={objective.id} id={readerAnchors ? "review-" + objective.id : undefined} className="scroll-mt-28" dir="auto">{objective.text}</li>)}
         </ul>
       </section>}
 

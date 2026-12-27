@@ -1,0 +1,140 @@
+<!doctype html>
+<!--
+MIT License
+Copyright (c) 2026 Ai_agents contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+-->
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>قائمة واجباتي · مثال تدريبي</title>
+  <style>
+    :root { color-scheme:light dark; font:1rem/1.8 system-ui,sans-serif }
+    * { box-sizing:border-box }
+    main { margin:5vh auto; max-width:36rem; padding:1.25rem; overflow-wrap:anywhere }
+    form { border-block:1px solid #8996af; padding-block:1rem }
+    input,button { font:inherit; min-height:44px; border-radius:.65rem }
+    input[type=text] { width:100%; padding:.45rem; border:1px solid #8692ac }
+    button { padding:.4rem 1rem; color:white; background:#174bb4; border:0; cursor:pointer; margin-top:.75rem }
+    label { display:flex; align-items:center; min-height:44px; gap:.65rem; cursor:pointer }
+    input[type=checkbox] { width:1.4rem; flex:none }
+    input:checked + span { text-decoration:line-through }
+    ul { padding:0; list-style:none }
+    li { padding:.5rem; border-bottom:1px solid #8996af }
+    :focus-visible { outline:3px solid #4782ed; outline-offset:4px }
+  </style>
+</head>
+<body>
+<main>
+  <small>مثال تدريبي مستقل · طالب واحد</small>
+  <h1>قائمة واجباتي</h1>
+  <p>جرّب اسمًا فارغًا، ثم أضف واجبًا وعلّمه منجزًا. لا تدخل بيانات خاصة. القائمة منفصلة عن مشروعك، ولا تتزامن بين الأجهزة.</p>
+  <p id="mode"></p>
+  <button type="button" id="save">فعّل حفظ المثال في هذا المتصفّح</button>
+  <form>
+    <label for="task">اسم الواجب</label>
+    <input type="text" id="task" maxlength="120" autocomplete="off">
+    <button>أضف واجبًا</button>
+  </form>
+  <p role="status" id="message"></p>
+  <ul aria-label="الواجبات"></ul>
+  <noscript>فعّل جافاسكربت لتجربة القائمة.</noscript>
+</main>
+<script>
+  const key = 'ai-agents-example-homework-v1';
+  const save = document.getElementById('save');
+  const task = document.getElementById('task');
+  const mode = document.getElementById('mode');
+  const message = document.getElementById('message');
+  const list = document.querySelector('ul');
+  let items = [];
+  let snapshot = null;
+
+  function display() {
+    list.replaceChildren();
+    for (const [i, item] of items.entries()) {
+      const row = document.createElement('li');
+      const label = document.createElement('label');
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.checked = item.done;
+      checkbox.addEventListener('change', () => {
+        const edited = items.map((old, index) => index === i ? { ...old, done: checkbox.checked } : old);
+        if (!commit(edited, snapshot !== null, false)) checkbox.checked = items[i].done;
+      });
+      const name = document.createElement('span');
+      name.dir = 'auto';
+      name.textContent = item.name;
+      label.append(checkbox, name);
+      row.append(label);
+      list.append(row);
+    }
+    mode.textContent = snapshot === null ? 'جلسة مؤقتة حتى تغلق الصفحة أو تحدّثها.' : 'الحفظ مفعّل هنا. أعد التحميل للتحقق من بقاء الواجبات.';
+    save.hidden = snapshot !== null;
+  }
+
+  function commit(next, remember = snapshot !== null, redraw = true) {
+    if (remember) {
+      try {
+        if (localStorage.getItem(key) !== snapshot) {
+          message.textContent = 'تغيّرت القائمة في تبويب آخر. انسخ إدخالك ثم أعد التحميل.';
+          return false;
+        }
+        const data = JSON.stringify(next);
+        localStorage.setItem(key, data);
+        snapshot = data;
+      } catch {
+        message.textContent = 'تعذّر الحفظ. راجع أذونات التخزين والمساحة ثم أعد المحاولة.';
+        return false;
+      }
+    }
+    items = next;
+    if (redraw) display();
+    message.textContent = remember ? 'حُفظت القائمة على هذا الجهاز.' : 'تغيّرت القائمة مؤقتًا.';
+    return true;
+  }
+
+  save.addEventListener('click', () => commit(items, true));
+  document.querySelector('form').addEventListener('submit', event => {
+    event.preventDefault();
+    const name = task.value.trim();
+    if (!name) message.textContent = 'اكتب اسم الواجب أولًا.';
+    else if (commit([...items, { name, done: false }])) task.value = '';
+    task.focus();
+  });
+
+  try {
+    const raw = localStorage.getItem(key);
+    if (raw !== null) {
+      const value = JSON.parse(raw);
+      if (!Array.isArray(value) || !value.every(row => typeof row?.name === 'string' &&
+          row.name.trim() && row.name.length <= 120 && typeof row.done === 'boolean')) throw Error();
+      snapshot = raw;
+      items = value;
+    }
+  } catch {
+    save.disabled = true;
+    message.textContent = 'تعذّرت قراءة القائمة المحفوظة. جرّب مؤقتًا دون استبدال الأصل.';
+  }
+  display();
+</script>
+</body>
+</html>

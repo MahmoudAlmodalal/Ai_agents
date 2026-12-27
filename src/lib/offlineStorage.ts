@@ -1330,3 +1330,23 @@ export async function clearAllOfflineSavedTopics(): Promise<{ success: boolean; 
     return { success: false, clearedCount: 0 };
   }
 }
+
+export const practiceBundle = {
+  version: 1,
+  files: [
+    '/examples/homework.html',
+    '/examples/first-screen/index.html',
+    '/examples/first-screen/editor.js',
+    '/examples/first-screen/preview.js',
+    '/examples/practice.css',
+  ],
+} as const;
+
+export type PracticeState = { success: boolean; present: boolean; version?: number; rollback?: boolean };
+export async function updatePracticeBundle(action: 'save' | 'status' | 'remove' | 'rollback'): Promise<PracticeState> {
+  const worker = await getActiveWorker();
+  if (!worker) throw Error('Service worker unavailable');
+  return postWorkerMessage<PracticeState>(worker, {
+    type: 'PRACTICE_BUNDLE', action, version: practiceBundle.version, ...testOptionsFromLocalUrl(),
+  }, 30000);
+}

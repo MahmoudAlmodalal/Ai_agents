@@ -1,4 +1,7 @@
 import { coursePageMetadata } from '@/src/app/metadata';
+import { TodayAction } from '@/src/components/TodayAction';
+import { studyCatalog } from '@/src/lib/studyCatalog';
+import { reviewCatalog } from '@/src/lib/reviewCatalog';
 import { DashboardExperience } from '@/src/components/DashboardExperience';
 import type { DashboardTopic } from '@/src/lib/dashboardCatalog';
 import { getTopicLearningContent } from '@/src/lib/learningContent';
@@ -37,5 +40,6 @@ export default function DashboardPage() {
       },
     };
   });
-  return <DashboardExperience topics={topics} promptRevision={dashboardPromptRevision(JSON.stringify(PROMPT_LIBRARY))} />;
+  const versions = Object.fromEntries(reviewCatalog().map(q => [q.key, q.version]));
+  return <DashboardExperience topics={topics} today={<TodayAction lessons={studyCatalog()} versions={versions} />} promptRevision={dashboardPromptRevision(JSON.stringify(PROMPT_LIBRARY))} />;
 }

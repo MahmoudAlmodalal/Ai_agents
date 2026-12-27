@@ -1,0 +1,118 @@
+<!doctype html>
+<!--
+MIT License
+Copyright (c) 2026 Ai_agents contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+-->
+<html dir="rtl" lang="ar">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>حجز موعد · محاكاة تدريبية</title>
+  <style>
+    :root {color-scheme:light dark;font:1rem/1.8 system-ui,sans-serif}
+    main {margin:5vh auto;max-width:40rem;padding:1rem;overflow-wrap:anywhere}
+    section {border:1px solid #8996af;border-radius:1rem;padding:1rem}
+    button {font:inherit;padding:.5rem .8rem;min-height:44px;min-width:44px;border:0;border-radius:.6rem;
+      color:white;background:#174bb4;margin:.2rem;cursor:pointer}
+    :focus-visible {outline:3px solid #4782ed;outline-offset:3px}
+    table {border-collapse:collapse;width:100%;text-align:start}
+    td,th {padding:.55rem;border:1px solid #8996af;text-align:start}
+    pre {white-space:pre-wrap;overflow-wrap:anywhere}
+  </style>
+</head>
+<body>
+<main>
+  <h1>محاكاة حجز موعد</h1>
+  <p>أوقات افتراضية لمختبر تدريبي. التجربة مؤقتة في هذه الصفحة دون تسجيل أو إرسال أي طلب.</p>
+  <section id="choose">
+    <h2 tabindex="-1">١. اختر وقتًا</h2>
+    <p>يمكنك إعادة اختيار موعد محجوز لاختبار الرفض.</p>
+    <div id="options"></div>
+  </section>
+  <section id="confirm" hidden>
+    <h2 tabindex="-1">٢. راجع الاختيار</h2>
+    <p id="selection"></p>
+    <button id="book">أكّد الحجز التجريبي</button>
+    <button id="back">عد للأوقات</button>
+    <p role="status" id="result"></p>
+  </section>
+  <h2>عقد طلب مقترح للخادم</h2>
+  <pre dir="ltr">POST /api/bookings
+Content-Type: application/json
+
+{ "slotId": "lab-09" }
+
+201 { "bookingId": "demo-1" }
+409 { "error": "slot_taken" }
+422 { "error": "unknown_slot" }</pre>
+  <p>يفحص الخادم هوية الجلسة وصلاحية الحجز ومعرّف الموعد، ويثبت الحجز بمعاملة وقيد فريد للموعد في قاعدة دائمة. مشاركة الملفات الثابتة وحدها لا تمنع حجز الوقت نفسه من جهازين.</p>
+  <table>
+    <caption>سجل الفحوص المطلوبة</caption>
+    <thead><tr><th>الحالة</th><th>النتيجة المتوقعة</th><th>النطاق</th></tr></thead>
+    <tbody>
+      <tr><td>متاح</td><td>قبول واحد</td><td>جرّبه هنا</td></tr>
+      <tr><td>الموعد نفسه</td><td>رفض التكرار</td><td>جرّبه هنا</td></tr>
+      <tr><td>طلبان متزامنان من جهازين</td><td>قبول واحد ورفض الآخر</td><td>لم يُنفّذ، يحتاج خادمًا</td></tr>
+      <tr><td>طالب بلا صلاحية</td><td>رفض الطلب</td><td>لم يُنفّذ، يحتاج جلسات حقيقية</td></tr>
+    </tbody>
+  </table>
+</main>
+<script>
+  const slots = new Map([['lab-09', '09:00'], ['lab-11', '11:00'], ['lab-14', '14:00']]);
+  const taken = new Set();
+  const choose = document.getElementById('choose');
+  const review = document.getElementById('confirm');
+  const options = document.getElementById('options');
+  const result = document.getElementById('result');
+  let selected;
+
+  function show(screen) {
+    choose.hidden = screen !== choose;
+    review.hidden = screen !== review;
+    screen.querySelector('h2').focus();
+  }
+  function list() {
+    options.replaceChildren();
+    for (const [id, time] of slots) {
+      const button = document.createElement('button');
+      button.textContent = time + (taken.has(id) ? ' · محجوز' : ' · متاح');
+      button.onclick = () => {
+        selected = id;
+        document.getElementById('selection').textContent = 'الموعد ' + time;
+        result.textContent = '';
+        show(review);
+      };
+      options.append(button);
+    }
+  }
+  document.getElementById('book').onclick = () => {
+    if (!slots.has(selected)) return;
+    if (taken.has(selected)) result.textContent = 'رُفض التكرار. اختر وقتًا آخر.';
+    else {
+      taken.add(selected);
+      result.textContent = 'قُبل الموعد محليًا. حاول حجز الوقت نفسه مرة أخرى.';
+    }
+  };
+  document.getElementById('back').onclick = () => { list(); show(choose); };
+  list();
+</script>
+</body>
+</html>

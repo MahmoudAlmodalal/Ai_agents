@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>جرّب أول شاشة | Ai_agents</title>
+  <link rel="stylesheet" href="../practice.css">
+  <script type="module" src="./editor.js"></script>
+</head>
+<body>
+<main>
+  <nav><a href="/learn/practice/first-screen#exercise">الدرس عند الاتصال</a> · <a href="/saved">المحفوظات</a></nav>
+  <header>
+    <small>تمرين الواجهة · <bdi dir="ltr">HTML + CSS</bdi></small>
+    <h1>صمّم أول شاشة</h1>
+    <p>غيّر عنوان قائمة المهام ولون زرّها. الزر للتصميم فقط. التعديلات مؤقتة وتنتهي بإغلاق الصفحة.</p>
+  </header>
+  <details>
+    <summary>ما الذي يقبله المحرّر؟</summary>
+    <p>ثلاثة عناصر بالترتيب <code dir="ltr">h1, p, button</code>، كل عنصر في سطر بنص فقط ودون سمات. لا روابط أو صور أو نصوص برمجية. الحدّ الإجمالي <bdi dir="ltr">16 KiB</bdi>.</p>
+    <p>ضع كل قاعدة تنسيق في سطر. اكتب <code dir="ltr">color</code> و<code dir="ltr">background-color</code> بلون سداسي مثل <code dir="ltr">#116644</code>، و<code dir="ltr">font-size</code> من <bdi dir="ltr">12px</bdi> إلى <bdi dir="ltr">48px</bdi>، و<code dir="ltr">margin</code> و<code dir="ltr">padding</code> من <bdi dir="ltr">0px</bdi> إلى <bdi dir="ltr">40px</bdi>.</p>
+  </details>
+  <div class="columns">
+    <section>
+      <h2>١. عدّل المصدر</h2>
+      <label for="html">الهيكل <bdi dir="ltr">HTML</bdi></label>
+      <textarea id="html" rows="5" dir="ltr" spellcheck="false" aria-describedby="status"></textarea>
+      <label for="css">التنسيق <bdi dir="ltr">CSS</bdi></label>
+      <textarea id="css" rows="8" dir="ltr" spellcheck="false" aria-describedby="status"></textarea>
+      <button id="run" disabled>اعرض النتيجة</button>
+      <button id="reset" class="secondary" disabled>استعد المثال</button>
+    </section>
+    <section>
+      <h2>٢. راجع المعاينة المعزولة</h2>
+      <p role="status" id="status">انتظر تحميل المحرّر أو فعّل جافاسكربت ثم أعد المحاولة.</p>
+      <iframe hidden title="معاينة أول شاشة" id="preview" sandbox="" referrerpolicy="no-referrer"></iframe>
+      <h3>تحقّق بنفسك</h3>
+      <p>هل ظهر عنوانك؟ هل بقي نص الزر مقروءًا بلونه الجديد؟ جرّب قيمة أكبر من الحدّ ثم تأكّد من بقاء آخر نتيجة سليمة.</p>
+    </section>
+  </div>
+</main>
+</body>
+</html>

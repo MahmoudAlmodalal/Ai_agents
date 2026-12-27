@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import {ProjectBackupButton} from '@/src/components/ProjectBackupButton';
 import Link from 'next/link';
 import { ArrowLeft, Check, Circle, CircleDot, Download, ExternalLink, LifeBuoy, ListOrdered, Save } from 'lucide-react';
 import { CopyTextDirectoryScope, CopyTextWithFallback } from '@/src/components/CopyTextWithFallback';
@@ -10,6 +11,9 @@ import {
   emptyLaunch, LAUNCH_KEY, launchPrompt, launchReport, NOTE_LIMIT, PROJECT_LIMIT,
   publicAddress, readLaunch, resumeFrom, type LaunchDraft,
 } from '@/src/lib/launchGuide';
+import { ReleaseGuide } from './ReleaseGuide';
+import { StackAdvice } from './StackAdvice';
+import {useWorkspace} from '@/src/lib/workspace/useWorkspace';
 import styles from './launch.module.css';
 
 const tracks: Array<[Hosting, string, string]> = [
@@ -18,6 +22,17 @@ const tracks: Array<[Hosting, string, string]> = [
 ];
 
 export function LaunchGuide() {
+  const workspace=useWorkspace();
+  return <Workshop key={workspace.active?.id ?? 'legacy'} workspace={workspace}/>;
+}
+
+function Workshop({workspace}:{workspace:ReturnType<typeof useWorkspace>}) {
+  const {active,store,persistent}=workspace;
+  const record=useRef(active);
+  const queue=useRef(Promise.resolve());
+  const pending=useRef(0);
+  const failed=useRef(false);
+  const [saving,setSaving]=useState(false);
   const [draft, setDraft] = useState<LaunchDraft>(emptyLaunch);
   const [ready, setReady] = useState(false);
   const [remember, setRemember] = useState(false);
@@ -31,6 +46,12 @@ export function LaunchGuide() {
   const moveFocus = useRef(false);
 
   useEffect(() => {
+    if(!workspace.ready)return;
+    if(active){
+      setDraft(active.launch);
+      setReady(true);
+      return;
+    }
     try {
       const raw = window.localStorage.getItem(LAUNCH_KEY);
       if (raw !== null) {
@@ -45,7 +66,24 @@ export function LaunchGuide() {
       }
     } catch { setStorageError('الحفظ غير متاح في هذا المتصفح. نزّل الملخص قبل المغادرة.'); }
     setReady(true);
-  }, []);
+  }, [workspace.ready,active]);
+
+  function saveProject(launch:LaunchDraft){
+    pending.current++;
+    setSaving(true);
+    queue.current=queue.current.then(async()=>{
+      if(failed.current)return;
+      const p=record.current;
+      const result=await store.save({...p,launch},p.revision);
+      if(result.status==='ok')record.current=result.value;
+      else {
+        failed.current=true;
+        setStorageError(result.status==='conflict'
+          ? 'تغيّر المشروع أو حُذف في تبويب آخر. نزّل مسودتك ثم أعد التحميل.'
+          : 'تعذّر الحفظ. نزّل مسودتك قبل المغادرة.');
+      }
+    }).finally(()=>{if(!--pending.current)setSaving(false);});
+  }
 
   function persist(next: LaunchDraft, enable: boolean) {
     try {
@@ -79,7 +117,8 @@ export function LaunchGuide() {
   function update(next: LaunchDraft) {
     setDraft(next);
     if (next.idea !== draft.idea || next.hosting !== draft.hosting || next.url !== draft.url || next.results !== draft.results) setChecked(false);
-    if (remember) persist(next, true);
+    if(active)saveProject(next);
+    else if (remember) persist(next, true);
   }
   function move(next: LaunchDraft) {
     moveFocus.current = true;
@@ -97,7 +136,13 @@ export function LaunchGuide() {
 
   return (
     <div dir="rtl" className={styles.shell + " studio-launch"}>
-      <Link href="/prompts" className={styles.link}>مكتبة البرومبتات</Link>
+      <nav className={styles.row} aria-label="أدوات المشروع">
+        <Link href="/prompts" className={styles.link}>مكتبة البرومبتات</Link>
+        <Link href="/projects" className={styles.link}>{active?'مشاريعي · '+active.title:'مشاريعي'}</Link>
+        <Link href="/prompts/studio" prefetch={false} className={styles.link}>استوديو البرومبتات</Link>
+      </nav>
+      {active&&<p role="status">{saving?'جارٍ تحديث المشروع…':storageError|| (persistent?'المشروع محفوظ على الجهاز':'جلسة مؤقتة. نزّل نسخة قبل المغادرة.')}</p>}
+      {workspace.error&&<p role="alert">{workspace.error}</p>}
       <header className={styles.hero}>
         <div>
           <p className={styles.kicker}>ورشة المبتدئ · {steps.length} خطوة</p>
@@ -167,6 +212,7 @@ export function LaunchGuide() {
               <small>النص يشمل ملخّصاتك السابقة. راجعه قبل النسخ. لا تكتب كلمات مرور أو مفاتيح أو بيانات شخصية.</small>
             </div>
             <p><strong>المطلوب منك · </strong><BidiText text={step.output} /></p>
+            {step.id === 'design' && <StackAdvice hosting={draft.hosting} onApply={hosting => update({...draft, hosting})} />}
             {step.id === 'design' && <fieldset className={styles.options}>
               <legend>أي طريق يناسب مشروعك؟</legend>
               {tracks.map(([value, title, detail]) => <label key={value}>
@@ -175,6 +221,8 @@ export function LaunchGuide() {
               </label>)}
               <small>إذا لسه محتار، انسخ البرومبت أولًا واسأل المرشد عن الفرق. الاختيار يغيّر خطوات الحفظ والنشر.</small>
             </fieldset>}
+            {(step.id === 'design' || step.id === 'preflight' || step.id === 'release' || step.phase === phases[3]) &&
+              <ReleaseGuide hosting={draft.hosting} />}
             {step.id === 'host' && <a className={styles.link} target="_blank" rel="noopener noreferrer"
               href={draft.hosting === 'server' ? 'https://render.com/docs/web-services' : 'https://docs.netlify.com/deploy/create-deploys/'}>
               دليل {draft.hosting === 'server' ? 'Render' : 'Netlify'} الرسمي <ExternalLink size={15} aria-hidden />
@@ -214,7 +262,7 @@ export function LaunchGuide() {
             <a className={styles.link} href={'data:text/plain;charset=utf-8,' + encodeURIComponent(report.replace(/[\uD800-\uDFFF]/gu, '�'))} download="my-project.txt">
               <Download size={16} aria-hidden />نزّل ملخّص المشروع
             </a>
-            <button type="button" className={styles.soft} disabled={!ready} onClick={() => {
+            {!active&&<button type="button" className={styles.soft} disabled={!ready} onClick={() => {
               if (window.confirm('تبدأ مشروعًا جديدًا؟ سيُمسح تقدّم هذا المسار من التبويب والنسخة المحلية المفعّلة. نزّل الملخّص أولًا إذا بدك تحتفظ فيه.')) {
                 if (remember) persist(emptyLaunch, false);
                 setDraft(emptyLaunch);
@@ -224,17 +272,20 @@ export function LaunchGuide() {
                 setReview(null);
                 window.scrollTo(0, 0);
               }
-            }}>ابدأ مشروعًا جديدًا</button>
+            }}>ابدأ مشروعًا جديدًا</button>}
           </section>
         </div>
         <aside className={styles.stack}>
           <section className={styles.card} aria-labelledby="launch-save">
             <h2 id="launch-save" tabIndex={-1}>كمّل من وين وقفت</h2>
-            <label className={styles.confirm}>
+            {active?<><p>{active.title}</p>
+              <ProjectBackupButton className={styles.link} project={{...record.current,launch:draft}} label="نزّل مسودتك الخاصة"/>
+              <Link href="/projects" className={styles.link}>تبديل المشروع</Link>
+            </>:<><label className={styles.confirm}>
               <input type="checkbox" disabled={!ready || !!storageError} checked={remember} onChange={e => persist(draft, e.target.checked)} />
               احفظ تقدّمي على هذا المتصفح
             </label>
-            <small>{remember ? 'الحفظ مفعّل للفكرة والملخّصات والرابط. إلغاء التحديد يحذف النسخة المحلية فقط.' : 'بدون الحفظ يبقى عملك حتى تغادر الصفحة أو تحدّثها. ملخّص التنزيل للقراءة فقط.'}</small>
+            <small>{remember ? 'الحفظ مفعّل للفكرة والملخّصات والرابط. إلغاء التحديد يحذف النسخة المحلية فقط.' : 'بدون الحفظ يبقى عملك حتى تغادر الصفحة أو تحدّثها. ملخّص التنزيل للقراءة فقط.'}</small></>}
             {storageError && <p role="alert">{storageError}</p>}
           </section>
           <nav className={styles.card} aria-labelledby="launch-plan">
@@ -243,7 +294,7 @@ export function LaunchGuide() {
             {phases.map(phase => <div key={phase} className={styles.phase}>
               <h3>{phase}</h3>
               {steps.map((item, i) => item.phase === phase && <div key={item.id}>
-                <button className={styles.jump} aria-current={index === i ? 'step' : undefined} aria-expanded={review === i}
+                <button id={"launch-jump-" + item.id} className={styles.jump} aria-current={index === i ? 'step' : undefined} aria-expanded={review === i}
                   onClick={() => setReview(review === i ? null : i)}>
                   {index > i ? <Check size={17} aria-label="مكتملة" /> : index === i ? <CircleDot size={17} aria-hidden /> : <Circle size={15} aria-hidden />}
                   <span>{i + 1}. {item.title}</span>

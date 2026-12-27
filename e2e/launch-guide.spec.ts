@@ -100,3 +100,44 @@ test('launch guide will not replace progress from another tab', async ({ page })
   await expect(page.getByText(/تغيّرت النسخة في تبويب آخر/)).toBeVisible();
   expect(await page.evaluate(k => localStorage.getItem(k), key)).toBe('other draft');
 });
+
+test('project workshop isolates launch state, revisions and deletion from a second tab',async({page,context})=>{
+  await page.goto('/projects');
+  await page.getByText('تفعيل الحفظ على هذا الجهاز').click();
+  await expect(page.getByText(/الحفظ المحلي مفعّل/)).toBeVisible();
+  for(const [i,hosting] of ['static','server'].entries()){
+    await page.evaluate(({key,hosting,i})=>localStorage.setItem(key,JSON.stringify({
+      idea:hosting,results:Array(16-i).fill('ملاحظة '+hosting),hosting,note:'',url:'https://example.org/'
+    })),{key,hosting,i});
+    await page.reload();
+    await page.getByText('استيراد نسخة جديدة').click();
+    await expect(page.getByLabel('فكرة المشروع النشط')).toHaveValue(hosting);
+  }
+  await page.getByText('متابعة ورشة الإطلاق').click();
+  await expect(page.locator('#launch-url')).toHaveValue('https://example.org/');
+  await page.getByRole('link',{name:'تبديل المشروع'}).click();
+  await page.getByText('اختيار المشروع').click();
+  await expect(page.getByLabel('فكرة المشروع النشط')).toHaveValue('static');
+  await page.getByText('متابعة ورشة الإطلاق').click();
+  await expect(page).toHaveURL(/\/prompts\/launch$/);
+  await page.reload();
+  await expect(page.locator('#launch-step')).toHaveText('أكملت تجربة موقعك كزائر');
+  await page.getByRole('button',{name:/3\. ارسم الرحلة/}).click();
+  page.once('dialog',d=>d.accept());
+  await page.getByText('عدّل من هنا').click();
+  await page.locator('input[name=hosting]').last().check();
+  await expect(page.getByText('المشروع محفوظ على الجهاز')).toBeVisible();
+  await page.reload();
+  await expect(page.locator('input[name=hosting]').last()).toBeChecked();
+  const other=await context.newPage();
+  await other.goto('/projects');
+  await other.locator('article[aria-current=true]').getByText('حذف نهائي').click();
+  await other.getByText('تأكيد الحذف').click();
+  await expect(other.getByText('حُذف المشروع.')).toBeVisible();
+  await page.locator('#launch-note').fill('بعد الحذف');
+  await expect(page.getByRole('alert').filter({hasText:'حُذف'})).toBeVisible();
+  await other.getByText('اختيار المشروع').click();
+  await expect(other.getByLabel('فكرة المشروع النشط')).toHaveValue('server');
+  await other.getByText('متابعة ورشة الإطلاق').click();
+  await expect(other.locator('#launch-url')).toHaveValue('https://example.org/');
+});
