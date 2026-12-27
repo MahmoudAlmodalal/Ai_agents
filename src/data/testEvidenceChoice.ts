@@ -10,6 +10,7 @@ export const TEST_EVIDENCE_CHOICES=[
   ]},
   {title:'قوة التأكيد وتغطية الحالات',items:[
     {anchor:'test-empty-loop-proof',question:'نجح اختبار القائمة؛ هل نفّذ أي تأكيد داخل الحلقة؟',runtime:'Node.js 24 · Playwright · Chromium',scope:'ست صفحات ثابتة، قارن العدد والمعرّفات والحالات ورسالة الفراغ.'},
+    {anchor:'test-async-boundary-proof',question:'المجموعة خضراء؛ هل انتظر الاختبار التأكيد غير المتزامن؟',runtime:'Node.js 24 · node:test',scope:'أربع عمليات محلية بوعد يدوي؛ لا متصفح أو شبكة أو CI فعلي.'},
     {anchor:'test-assertion-strength-proof',question:'تغطّى السطر؛ هل التأكيد قادر على كشف النتيجة الخاطئة؟',runtime:'Python 3.11+ · unittest',scope:'دالة تدريبية بسطر واحد؛ لا تقرير تغطية المشروع.'},
     {anchor:'test-pairwise-coverage-proof',question:'كل زوج من المدخلات مفحوص؛ هل توجد تركيبة كاملة لم تُشغّل؟',runtime:'Python 3.11+ · itertools',scope:'ثماني تركيبات اصطناعية؛ لا تنفيذ متصفح أو شبكة.'},
   ]},

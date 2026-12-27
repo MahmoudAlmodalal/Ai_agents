@@ -12,7 +12,7 @@ const heading='اختَر تمرين الاختبار حسب الدليل الن
 async function navigateChoices(page:Page,url:string){
   const guide=page.getByRole('region',{name:heading,exact:true});
   await expect(guide).toBeVisible();
-  await expect(guide.getByRole('link')).toHaveCount(9);
+  await expect(guide.getByRole('link')).toHaveCount(10);
   await expect(guide.getByRole('group')).toHaveCount(3);
   await expect(guide).toContainText('لا تشغيل أو تنزيل تلقائي ولا تسجيل نتيجة');
   for(const group of TEST_EVIDENCE_CHOICES){

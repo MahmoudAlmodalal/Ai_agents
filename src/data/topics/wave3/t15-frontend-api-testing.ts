@@ -1505,6 +1505,82 @@ assert run("reviewed-fixed", "fixed", False) == (3,2,0,0,1,0,0,True,"-")
 print("second-role body: NOT RUN in all cases")
 print("application / database / CI: NOT RUN")`;
 
+const asyncBoundaryLab = `import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+
+// Each mode runs node:test in a separate Node process, no timers,
+// project files, extra packages or network.
+const child = \`
+import test from "node:test";
+import assert from "node:assert/strict";
+const mode = process.argv[1];
+const actual = process.argv[2];
+let release;
+const gate = new Promise(resolve => { release = resolve; });
+let checks = 0;
+async function verify() {
+  const value = await gate;
+  checks += 1;
+  assert.equal(value, "approved");
+}
+
+if (mode === "detached") {
+  let task;
+  await test("detached", () => {
+    // Intentional defect: this callback returns before the assertion.
+    // Capture the late rejection OUTSIDE the test to measure it.
+    task = verify().then(() => "OK", error => error.code);
+  });
+  console.log("AT_END=" + checks);
+  release(actual);
+  console.log("LATE=" + await task);
+  console.log("FINAL_CHECKS=" + checks);
+} else {
+  await test("awaited", async () => {
+    const task = verify();
+    release(actual);
+    await task;
+  });
+  console.log("AT_END=" + checks);
+  console.log("LATE=-");
+  console.log("FINAL_CHECKS=" + checks);
+}
+\`;
+
+function observe(mode, value, expected) {
+  const result = spawnSync(process.execPath, [
+    "--test-reporter=tap", "--input-type=module", "-e", child, mode, value
+  ], { encoding:"utf8", timeout:10000, env:{PATH:process.env.PATH || ""} });
+  assert.equal(result.error, undefined);
+  assert.equal(result.signal, null);
+  assert.equal(result.stderr, "");
+  const lines = result.stdout.split(String.fromCharCode(10));
+  const read = prefix => {
+    const line = lines.find(text => text.startsWith(prefix));
+    assert.ok(line, prefix);
+    return line.slice(prefix.length).trim();
+  };
+  const observed = {
+    pass: Number(read("# pass ")), fail: Number(read("# fail ")),
+    cancelled: Number(read("# cancelled ")), tests: Number(read("# tests ")),
+    skipped: Number(read("# skipped ")), exit: result.status,
+    atEnd: Number(read("AT_END=")), late: read("LATE="),
+    final: Number(read("FINAL_CHECKS="))
+  };
+  assert.deepEqual(observed, expected, mode + "/" + value);
+  console.log(mode + "/" + value + " pass=" + observed.pass +
+    " fail=" + observed.fail + " exit=" + observed.exit +
+    " at-end=" + observed.atEnd + " late=" + observed.late +
+    " final=" + observed.final);
+}
+
+const common = {cancelled:0, tests:1, skipped:0, final:1};
+observe("detached","draft",{...common,pass:1,fail:0,exit:0,atEnd:0,late:"ERR_ASSERTION"});
+observe("detached","approved",{...common,pass:1,fail:0,exit:0,atEnd:0,late:"OK"});
+observe("awaited","draft",{...common,pass:0,fail:1,exit:1,atEnd:1,late:"-"});
+observe("awaited","approved",{...common,pass:1,fail:0,exit:0,atEnd:1,late:"-"});
+console.log("Fixture comparison OK; application, browser, API and CI NOT RUN");`;
+
 const pipelineStatusLab = `(
 set +e  # Continue only to compare the deliberate failures.
 set -u
@@ -2036,6 +2112,28 @@ R-B · active</pre><p>افحص العدد والهوية والحالة من م�
     <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> في <bdi dir="ltr"><code>docs/TEST_RESULTS.md</code></bdi> سجّل الحالة المطلوبة والصفوف المتوقعة والمشاهدة وعدد التأكيدات والرسالة ومصدر البيانات. افصل انتظار التحميل عن حالة الفراغ المعتمدة. هذا مختبر Chromium لصفحات DOM ثابتة فقط، لا API أو قاعدة بيانات أو اختبار تحميل حي أو صلاحيات. سجّل «لم يُنفّذ» لما لم تختبره. <a href="#test-assertion-strength-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع قوة تأكيد الاختبار</a> · <a href="https://playwright.dev/docs/api/class-locator#locator-all" class="underline">Playwright: locator.all</a> · <a href="https://playwright.dev/docs/test-assertions" class="underline">تأكيدات Playwright</a>. مثال قابل للنسخ وليس ملف تنزيل مستقلًا.</p>
     ${testEvidenceChoiceReturn('test-empty-loop-proof')}
     <!-- reader-example-return:test-empty-loop-proof -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="test-async-boundary-proof">
+    <h4 id="test-async-boundary-proof" class="text-lg font-black">مختبر: الاختبار أخضر، بس التأكيد لسه ما وصل دوره</h4>
+    <p class="mt-2 leading-7">حتى إذا كتبنا التأكيد الصحيح للعنوان بعد وصول الرد، لازم أداة الاختبار تنتظر اكتماله. في عقد تدريبي ننتظر قيمة <bdi dir="ltr">approved</bdi>؛ التنفيذ المعيب يرجع draft. دالة الفحص غير المتزامنة تنتظر وعدًا (Promise) يمثل وصول النتيجة. لو بدأناها من جسم الاختبار ولم ننتظرها أو نرجعها، ثم التقطنا خطأها المتأخر خارج حد الاختبار، ممكن يعلن runner النجاح قبل تنفيذ التأكيد.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2">
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>فحص منفصل عن الاختبار (عيب مقصود)</strong><p class="text-sm leading-7">اخرج من جسم الاختبار أولًا، ثم احسم الوعد يدويًا. عدّاد التأكيد عند نهاية الاختبار 0؛ نلاحظ النتيجة المتأخرة منفصلة.</p></div>
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>فحص ينتظره الاختبار</strong><p class="text-sm leading-7">احسم الوعد داخل الاختبار وانتظر <bdi dir="ltr"><code>await task</code></bdi>؛ الخطأ جزء من نتيجة runner. اختبر القيمة المعيبة والصحيحة بنفس التأكيد.</p></div>
+    </div>
+    <p class="mt-3 leading-7">انسخ <bdi dir="ltr"><code>async_test_boundary_lab.mjs</code></bdi> إلى ملف تدريبي جديد وشغّل <bdi dir="ltr"><code>node async_test_boundary_lab.mjs</code></bdi> (Node.js 24 دون حزم إضافية). يشغّل <bdi dir="ltr"><code>node:test</code></bdi> فعليًا في أربع عمليات Node محلية منفصلة، ويحصي التأكيدات عند حسم نتيجة الاختبار وبعد حسم الوعد. نتحكم بالوعد يدويًا، دون انتظار زمني أو شبكة أو ملفات مشروع. التقاط الفشل المتأخر خارج الاختبار هنا مقصود لإظهاره؛ لا تنسخ طريقة إخفائه إلى الاختبار الفعلي.</p>
+    ${copyableCode(asyncBoundaryLab, 'نسخ مختبر حدود الاختبار غير المتزامن', 'Node.js · async_test_boundary_lab.mjs · node:test')}
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف عدد التأكيدات ونتيجة runner</summary>
+      <pre dir="ltr" class="whitespace-pre-wrap break-words text-left text-xs leading-6" aria-label="مخرجات الاختبار غير المتزامن">detached/draft pass=1 fail=0 exit=0 at-end=0 late=ERR_ASSERTION final=1
+detached/approved pass=1 fail=0 exit=0 at-end=0 late=OK final=1
+awaited/draft pass=0 fail=1 exit=1 at-end=1 late=- final=1
+awaited/approved pass=1 fail=0 exit=0 at-end=1 late=- final=1</pre>
+      <p class="mt-2 leading-7">في الحالتين المنفصلتين انتهى الاختبار قبل التأكيد؛ حتى القيمة الصحيحة لا تجعل ذلك دليلًا من الاختبار نفسه. في awaited/draft فشل التأكيد داخل الاختبار، وفي awaited/approved نجح بعد تنفيذه. بعض أدوات الاختبار تكتشف نشاطًا غير منتهٍ أو رفض وعد غير ملتقط وتفشل التشغيل؛ لا يعني المثال أن نسيان await دائمًا يؤدي إلى نجاح زائف.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/TEST_RESULTS.md</code></bdi> وثّق ما ينتظره الاختبار وما يؤكده بعده، وجرب عيبًا معلومًا على نسخة تدريبية وتأكد أن الفشل يعود للـ runner لا لمجرد رسالة خارجية. لا تضف انتظارًا عشوائيًا أو catch يتجاهل الخطأ لتصبح النتيجة خضراء. هذه عمليات Node محلية لنتيجة اصطناعية فقط؛ لا متصفح أو API أو قاعدة أو CI حقيقي. مثال كامل للنسخ وليس ملف تنزيل مستقلًا. <a href="#test-empty-loop-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع مثال صفر تأكيد داخل الحلقة</a>.</p>
+    ${testEvidenceChoiceReturn('test-async-boundary-proof')}
+    <!-- reader-example-return:test-async-boundary-proof -->
   </section>
 
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="test-pairwise-coverage-proof">

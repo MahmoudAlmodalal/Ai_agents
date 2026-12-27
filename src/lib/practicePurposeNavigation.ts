@@ -29,7 +29,7 @@ const FRAMEWORK_PURPOSES=[
   {key:'other',label:'تجارب أطر Python أخرى'},
 ] as const;
 const NODE_PURPOSES=[
-  {key:'node-only',label:'Node.js دون حزم إضافية · البيانات وعقد الرد'},
+  {key:'node-only',label:'Node.js دون حزم إضافية · المنطق والعقود والاختبار'},
   {key:'playwright',label:'Node.js مع Playwright · دليل الاختبار'},
   {key:'other',label:'تجارب Node.js أخرى'},
 ] as const;
