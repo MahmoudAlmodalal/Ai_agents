@@ -15,6 +15,7 @@ export default function PlanPage() {
   return <div className={styles.shell}>
     <a className={styles.link} href="/learn">مسار التعلّم</a>
     <h1 className="text-3xl font-bold sm:text-4xl">خطة التعلّم</h1>
+    <a className={styles.link} href="/plan/review">راجع أسئلة من دروس تختارها</a>
     <Planner starts={starts} lessons={studyCatalog()} />
   </div>;
 }

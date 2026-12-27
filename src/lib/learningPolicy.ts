@@ -20,7 +20,7 @@ interface ReviewEvidenceGroup {
   evidence: readonly unknown[];
 }
 
-function hasPassedReviewEvidence(value: unknown, expectedArea: AssessmentEvidenceArea): boolean {
+export function hasPassedReviewEvidence(value: unknown, expectedArea: AssessmentEvidenceArea): boolean {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const evidence = value as Record<string, unknown>;
   return evidence.area === expectedArea
