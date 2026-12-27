@@ -102,6 +102,9 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
   const quizSectionRef = React.useRef<HTMLElement>(null);
   const missingAttemptNoticeRef = React.useRef<HTMLParagraphElement>(null);
   const quizFeedbackFocusBeforeRead = React.useRef<HTMLElement | null>(null);
+  const quizHistoryFocusBeforeRead = React.useRef<{node: HTMLElement; kind: 'attempt' | 'history'} | null>(null);
+  const historyChangeNoticeRef = React.useRef<HTMLParagraphElement>(null);
+  const [historyChangeNotice, setHistoryChangeNotice] = React.useState<{kind: 'attempt' | 'history'} | null>(null);
   const quizReviewReturn = React.useRef<{ index: number; attemptId: string; button: HTMLButtonElement } | null>(null);
   const [showSavedFeedback, setShowSavedFeedback] = React.useState(true);
   const [ratings, setRatings] = React.useState<Record<string, string>>({});
@@ -119,6 +122,9 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
     // it. A different surviving control must keep its own focus.
     quizFeedbackFocusBeforeRead.current = active instanceof HTMLElement &&
       quizSectionRef.current?.contains(active) && active.closest('[data-quiz-feedback]') ? active : null;
+    quizHistoryFocusBeforeRead.current = active instanceof HTMLElement &&
+      quizSectionRef.current?.contains(active) && active.closest('[data-quiz-history]')
+      ? {node: active, kind: active.closest('[data-quiz-history-attempt]') ? 'attempt' : 'history'} : null;
     const snapshot = getQuizAttempts(topic.slug);
     setQuizAttempts(snapshot.attempts);
     setQuizStorageStatus(snapshot.storageStatus);
@@ -173,6 +179,8 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
     setSubmittedAttemptId(null);
     setShowSavedFeedback(true);
     setSubmittedRecordMissing(false);
+    setHistoryChangeNotice(null);
+    quizHistoryFocusBeforeRead.current = null;
   }, [topic.slug, content.quiz.id, content.quiz.version]);
 
   const quizPolicyEnabled = isLearningPolicyEnabled(content.reviewState, content.quiz.scoringPolicy.approval, [
@@ -294,6 +302,24 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
     notice.focus({ preventScroll: true });
     notice.scrollIntoView({ block: 'center', behavior: 'instant' });
   }, [quizAttempts, quizStorageStatus, submittedRecordDisappeared]);
+
+  React.useLayoutEffect(() => {
+    const previous = quizHistoryFocusBeforeRead.current;
+    quizHistoryFocusBeforeRead.current = null;
+    // A successful read can remove a history disclosure the learner is
+    // reviewing. Only move focus if that actual control disappeared; a
+    // surviving row or another focused control must keep its own position.
+    if (!previous || previous.node.isConnected || quizStorageStatus !== 'available' ||
+        document.activeElement !== document.body) return;
+    setHistoryChangeNotice({kind: previous.kind});
+  }, [quizAttempts, quizStorageStatus]);
+
+  React.useLayoutEffect(() => {
+    if (!historyChangeNotice || document.activeElement !== document.body) return;
+    const notice = historyChangeNoticeRef.current;
+    notice?.focus({preventScroll: true});
+    notice?.scrollIntoView({block: 'center', behavior: 'instant'});
+  }, [historyChangeNotice]);
 
   React.useEffect(() => {
     // A successful read can reveal an external removal/replacement. Do not
@@ -626,7 +652,10 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
           </p>
           <p className="mt-1 text-xs text-[var(--text-muted)]">نسخة الاختبار {latestAttempt.quizVersion} · {formatTimestamp(latestAttempt.submittedAt)}{latestAttempt.previewOnly ? ' · معاينة' : ''}</p>
         </div>}
-        {quizAttempts.length > 0 && <div className="no-print border-t border-[var(--border-color)] pt-2">
+        {historyChangeNotice && <p ref={historyChangeNoticeRef} tabIndex={-1} role="status" onBlur={() => setHistoryChangeNotice(null)} className="no-print scroll-mt-28 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-7 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+          {historyChangeNotice.kind === 'attempt' ? 'المحاولة اللي كنت تراجعها لم تعد موجودة في السجل المقروء. ما غيّرنا إجاباتك أو سجّلنا محاولة جديدة.' : 'سجلّ المحاولات المقروء لم يعد يحتوي على محاولات لهذا الدرس. ما غيّرنا إجاباتك أو سجّلنا محاولة جديدة.'}
+        </p>}
+        {quizAttempts.length > 0 && <div data-quiz-history className="no-print border-t border-[var(--border-color)] pt-2">
           {hasNonmatchingAttempts && <p className="mb-1 text-xs leading-6 text-[var(--text-muted)]">توجد محاولات لا تطابق الفحص المعروض؛ تبقى محفوظة بهويتها وإصداراتها ولا تُحتسب كإجابات للنسخة الحالية.</p>}
           <details className="text-sm text-[var(--text-muted)]">
             <summary className="min-h-[44px] cursor-pointer rounded-md py-2 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">عرض سجل المحاولات ({quizAttempts.length})</summary>
@@ -634,7 +663,7 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
             <ul className="space-y-2">
               {[...quizAttempts].reverse().map((attempt, index) => {
                 const edition = attemptEdition(attempt);
-                return <li key={attempt.attemptId} className="min-w-0 rounded-xl border border-[var(--border-color)] p-3">
+                return <li key={attempt.attemptId} data-quiz-history-attempt className="min-w-0 rounded-xl border border-[var(--border-color)] p-3">
                   <p className="leading-6"><bdi dir="ltr">{attempt.score}/{attempt.maxScore}</bdi> · {attempt.quizId !== content.quiz.id && <>اختبار محفوظ: <bdi dir="ltr" className="[overflow-wrap:anywhere]">{attempt.quizId}</bdi> · </>}نسخة الاختبار {attempt.quizVersion} · {QUIZ_ATTEMPT_EDITION_LABEL[edition]} · {formatTimestamp(attempt.submittedAt)}{attempt.previewOnly ? ' · معاينة' : ''}</p>
                   <details>
                     <summary className="min-h-[44px] cursor-pointer rounded-md py-2 font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">تفاصيل المحاولة {index + 1}</summary>
