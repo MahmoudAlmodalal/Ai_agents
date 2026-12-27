@@ -23,6 +23,14 @@ export default function StudioPage() {
           <p>المطلوب — {record.fields.filter(field => field.required).map(field => field.label).join('، ')}</p>
           <p>المخرج — {record.output}</p>
           <p>التحقق — {record.check}</p>
+          {record.example && <details>
+            <summary className="min-h-11 cursor-pointer">مثال تدريبي للواجبات</summary>
+            <p>{record.example.values.idea} · {record.example.values.detail}</p>
+            <p>المتوقع — {record.example.expected}</p>
+            <p>اختبار الرفض — {record.example.rejection}</p>
+            <p>المشاهد — جرّب بنفسك وسجّل ما حدث.</p>
+            <p>الخطوة التالية — {record.example.next}</p>
+          </details>}
           {record.sourceHref ? <Link href={record.sourceHref}>{record.source}</Link> : <p>{record.source}</p>}
         </section>
       ))}

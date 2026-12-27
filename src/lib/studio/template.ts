@@ -30,6 +30,12 @@ interface Definition {
   check: string;
   source: string;
   lessons: string[];
+  example?: {
+    values: Record<string, string>;
+    expected: string;
+    rejection: string;
+    next: string;
+  };
 }
 
 export type StudioTemplate = Definition & (

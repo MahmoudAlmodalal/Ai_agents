@@ -41,6 +41,7 @@ export function buildStudioCatalog(templates: readonly StudioTemplate[]): Studio
 
     return {
       id, version, category, stage, stageTitle, goal, constraints, body, output, check,
+      ...(template.example && { example: template.example }),
       fields: fields.map(({ key, label, required }) => ({ key, label, required })),
       lessons: [...template.lessons], source, sourceHref: reference ? '/prompts/' + reference.slug : null,
     };
