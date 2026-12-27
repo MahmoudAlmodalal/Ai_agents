@@ -624,3 +624,31 @@ test('an export retains unconfirmed pending topic changes without retrying eithe
   assert.equal(storage.getItem(history), '{invalid');
   assert.deepEqual(writes, []);
 });
+
+test('a passive favorites refresh reads existing records without attempting a write or migrating bytes',()=>{
+  const favorites='engineering_guide_bookmarks',history='engineering_guide_recently_viewed';
+  const initial='[ "topic-01", "topic-04" ]';
+  const storage=mockStorage({[favorites]:initial,[history]:'[ "topic-04" ]'});
+  const writes:string[]=[];
+  const store=createTopicStorage(()=>({
+    getItem:storage.getItem,
+    setItem(key){
+      writes.push(key);
+      throw new Error('Synthetic read-only storage');
+    },
+  }));
+  // Refresh may run before any component has read the key.
+  store.refresh();
+  assert.equal(store.getBookmarksStatus(),'available');
+  assert.deepEqual(store.readBookmarks(),['project-idea-mvp','topic-04']);
+  assert.equal(storage.getItem(favorites),initial);
+  assert.deepEqual(writes,[]);
+  // An external edit is read and reflected, but not written back by this tab.
+  const external='[ "topic-01", "discovery-grill-me", "topic-04" ]';
+  storage.setItem(favorites,external);
+  store.refresh();
+  assert.equal(store.getBookmarksStatus(),'available');
+  assert.deepEqual(store.readBookmarks(),['project-idea-mvp','discovery-grill-me','topic-04']);
+  assert.deepEqual(writes,[]);
+  assert.equal(storage.getItem(favorites),external);
+});

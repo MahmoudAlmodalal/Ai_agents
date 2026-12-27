@@ -377,6 +377,7 @@ test('recent preview revisits keep their displayed order when blocked storage wr
     await opener.click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole('button',{name:'إغلاق',exact:true})).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
     await expect(opener).toBeFocused();
@@ -468,4 +469,60 @@ test('invalid recent history offers a safe retry without claiming that the list 
   await expect(retry).toBeFocused();
   await expect(page.getByRole('region', { name: 'المواضيع التي شاهدتها مؤخراً' })).toHaveCount(0);
   expect(await page.evaluate(k => localStorage.getItem(k), history)).toBe('[]');
+});
+
+test('reading or refreshing favorites never attempts an unchanged write; a deliberate edit still recovers',async({page,context})=>{
+  const key='engineering_guide_bookmarks';
+  const raw='[ "topic-01", "topic-04" ]';
+  await page.setViewportSize({width:320,height:800});
+  await page.addInitScript(({key,raw})=>{
+    const write=Storage.prototype.setItem;
+    if(localStorage.getItem(key)===null)write.call(localStorage,key,raw);
+    Reflect.set(window,'__blockFavoriteWrites',true);
+    Reflect.set(window,'__favoriteWriteAttempts',0);
+    Storage.prototype.setItem=function(k,v){
+      if(k===key){
+        Reflect.set(window,'__favoriteWriteAttempts',Reflect.get(window,'__favoriteWriteAttempts')+1);
+        if(Reflect.get(window,'__blockFavoriteWrites'))throw new DOMException('Synthetic quota failure','QuotaExceededError');
+      }
+      return write.call(this,k,v);
+    };
+  },{key,raw});
+  await page.goto('/');
+  const first=page.locator('article.topic-card').filter({has:page.locator('[data-catalog-result="project-idea-mvp:title"]')});
+  const second=page.locator('article.topic-card').filter({has:page.locator('[data-catalog-result="discovery-grill-me:title"]')});
+  const favorite=(card:typeof first)=>card.getByRole('button',{name:/حفظ في المفضلة|إزالة من المفضلة/});
+  await expect(favorite(first)).toHaveAttribute('aria-pressed','true');
+  await expect(favorite(second)).toHaveAttribute('aria-pressed','false');
+  const warning=page.getByText('تنبيه الحفظ المحلي:',{exact:true});
+  await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+  await expect(warning).toHaveCount(0);
+  expect(await page.evaluate(()=>Reflect.get(window,'__favoriteWriteAttempts'))).toBe(0);
+  expect(await page.evaluate(key=>localStorage.getItem(key),key)).toBe(raw);
+  // External read refresh must keep the actual key bytes as provided.
+  const other=await context.newPage();
+  await other.goto('/about');
+  const newRaw='[ "topic-01", "topic-04", "prd-specification" ]';
+  await other.evaluate(({key,newRaw})=>localStorage.setItem(key,newRaw),{key,newRaw});
+  const prd=page.locator('article.topic-card').filter({has:page.locator('[data-catalog-result="prd-specification:title"]')});
+  await expect(favorite(prd)).toHaveAttribute('aria-pressed','true');
+  await expect(warning).toHaveCount(0);
+  expect(await page.evaluate(key=>localStorage.getItem(key),key)).toBe(newRaw);
+  expect(await page.evaluate(()=>Reflect.get(window,'__favoriteWriteAttempts'))).toBe(0);
+  // Only an explicit new favorite should try to persist and report denial.
+  await favorite(second).press('Enter');
+  await expect(favorite(second)).toHaveAttribute('aria-pressed','true');
+  await expect(warning).toBeVisible();
+  expect(await page.evaluate(key=>localStorage.getItem(key),key)).toBe(newRaw);
+  expect(await page.evaluate(()=>Reflect.get(window,'__favoriteWriteAttempts'))).toBeGreaterThan(0);
+  await page.evaluate(()=>{
+    Reflect.set(window,'__blockFavoriteWrites',false);
+    window.dispatchEvent(new Event('focus'));
+  });
+  await expect(warning).toHaveCount(0);
+  await expect.poll(()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)!),key)).toEqual(['project-idea-mvp','topic-04','prd-specification','discovery-grill-me']);
+  const attempts=await page.evaluate(()=>Reflect.get(window,'__favoriteWriteAttempts'));
+  await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+  expect(await page.evaluate(()=>Reflect.get(window,'__favoriteWriteAttempts'))).toBe(attempts);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });

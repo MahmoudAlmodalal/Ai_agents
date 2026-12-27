@@ -118,7 +118,7 @@ for (const javaScriptEnabled of [true, false]) {
       const nav = page.getByRole('navigation', { name: 'خيارات تنزيل المواد والسجلات' });
       const personal = [
         'افتح خيار الحزمة مع سجلاتي', 'نسخة لسجلاتك الخاصة', 'dashboard-personal-archive',
-        'تنزيل الحزمة مع سجلاتي', /تخصيصات البرومبت اللي أمكن قراءتها.*قد يكون فيها تفاصيل مشروعك/,
+        'تنزيل الحزمة مع سجلاتي', /تخصيصات البرومبت اليدوية اللي طلبت حفظها وأمكن قراءتها.*قد يكون فيها تفاصيل مشروعك/,
       ] as const;
       const materials = [
         'افتح خيار مواد المسار للمشاركة', 'مواد للمشاركة', 'course-materials-download',

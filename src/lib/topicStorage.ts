@@ -230,6 +230,7 @@ export function createTopicStorage(getStorage: () => StorageAdapter) {
   }
 
   function refreshBookmarks() {
+    bookmarksInitialRead = true;
     const rawResult = readRaw(BOOKMARKS_KEY);
     if ('error' in rawResult) {
       bookmarksStatus = rawResult.error;
@@ -241,7 +242,15 @@ export function createTopicStorage(getStorage: () => StorageAdapter) {
       return;
     }
 
-    attemptBookmarksPersist(rawResult.storage, parsed.list);
+    if (hasPendingBookmarks) {
+      attemptBookmarksPersist(rawResult.storage, parsed.list);
+    } else {
+      // A passive read is not a user edit. Preserve raw legacy bytes and do
+      // not report a failed write just because the key cannot be written.
+      bookmarksSnapshot = parsed.list;
+      bookmarksBaseline = new Set(parsed.list);
+      bookmarksStatus = 'available';
+    }
   }
 
   function refreshRecentlyViewed() {
