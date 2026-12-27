@@ -13,6 +13,7 @@ for(const route of ['projects','plan','plan/review','prompts/studio','prompts/la
     if(route==='prompts/studio')await expect(page.locator('#field-detail')).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('dir','rtl');
     await page.evaluate(()=>document.fonts.ready);
+    await page.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
     for(const width of [320,360,390,768,1024,1366,1440]){
       await page.setViewportSize({width,height:880});
       for(const dark of [false,true]){

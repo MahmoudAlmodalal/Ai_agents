@@ -40,7 +40,7 @@ test('a beginner builds, switches, restores, checks the release and exports only
     const idea = await page.getByLabel('فكرة المشروع النشط').inputValue();
     const docs = page.getByRole('region', { name: 'وثائقي' });
     const requirement = 'أضف واجبًا واحدًا له اسم';
-    await docs.getByLabel('المتطلب', { exact: true }).fill(requirement);
+    await docs.getByRole('textbox', {name: 'المتطلب', exact: true}).fill(requirement);
     await docs.getByLabel('شرط القبول', { exact: true }).fill('يظهر الواجب في القائمة');
     await docs.getByLabel('حالة الرفض', { exact: true }).fill('رفض الاسم الفارغ');
     await docs.locator('summary').filter({ hasText: 'SRS.md' }).press('Enter');
@@ -75,10 +75,10 @@ test('a beginner builds, switches, restores, checks the release and exports only
     await page.locator('#booking-v1 summary').press('Enter');
     await page.getByRole('button', { name: 'أنشئ نسخة من حجز موعد' }).press('Enter');
     await expect(active).toContainText('حجز موعد');
-    await expect(docs.getByLabel('المتطلب', { exact: true })).toHaveValue('');
+    await expect(docs.getByRole('textbox', {name: 'المتطلب', exact: true})).toHaveValue('');
     await page.getByRole('button', { name: 'اختيار المشروع' }).press('Enter');
     await expect(active).toContainText('قائمة الواجبات');
-    await expect(docs.getByLabel('المتطلب', { exact: true })).toHaveValue(requirement);
+    await expect(docs.getByRole('textbox', {name: 'المتطلب', exact: true})).toHaveValue(requirement);
     await page.getByRole('link', { name: 'متابعة ورشة الإطلاق' }).press('Enter');
     await expect(page.locator('textarea#launch-idea')).toHaveValue(idea);
     const privateNote = 'ملاحظة شخصية للتجربة فقط';
