@@ -6,6 +6,7 @@ import {newProject,type Result} from '@/src/lib/workspace/store';
 import {type ProjectV1} from '@/src/lib/workspace/schema';
 import {hostingLabels,PROJECT_LIMIT} from '@/src/lib/launchGuide';
 import {LegacyImport} from './LegacyImport';
+import {Documents} from "./Documents";
 import styles from './projects.module.css';
 
 const errors={
@@ -125,6 +126,7 @@ export default function Projects(){
         <Link href="/prompts/studio">استوديو البرومبتات</Link>
         <ProjectEditor key={active.revision} project={active} save={save}/>
       </section>
+      <Documents project={active} save={save}/>
     </div>}
   </div>;
 }
