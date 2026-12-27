@@ -11,11 +11,11 @@ async function create(page: Page) {
 
 test('editable project documents download the exact preview and survive cancelled regeneration', async ({ page }) => {
   const docs = await create(page);
-  await docs.getByLabel('المشكلة').fill('تضيع المواعيد 📚');
-  await docs.getByLabel('المتطلب', { exact: true }).fill('إضافة واجب');
+  await docs.getByRole('textbox', { name: 'المشكلة', exact: true }).fill('تضيع المواعيد 📚');
+  await docs.getByRole('textbox', { name: 'المتطلب', exact: true }).fill('إضافة واجب');
   for (const name of ['PRD.md', 'SRS.md']) {
     await docs.locator('summary').filter({ hasText: name }).click();
-    const preview = docs.getByLabel('نص ' + name);
+    const preview = docs.getByRole('textbox', { name: 'نص ' + name, exact: true });
     if (name === 'PRD.md') await preview.fill('تعديل خاص\n& كيف؟');
     else await docs.getByRole('button', { name: 'إضافة المسودة للمشروع' }).click();
     const download = page.waitForEvent('download');
@@ -31,27 +31,27 @@ test('editable project documents download the exact preview and survive cancelle
   await expect(docs.getByRole('alert').first()).toContainText('تغيّرت');
   page.once('dialog', dialog => dialog.dismiss());
   await docs.getByRole('button', { name: 'إعادة توليد المسودة' }).first().click();
-  await expect(docs.getByLabel('نص PRD.md')).toHaveValue('تعديل خاص\n& كيف؟');
+  await expect(docs.getByRole('textbox', { name: 'نص PRD.md', exact: true })).toHaveValue('تعديل خاص\n& كيف؟');
 });
 
 test('story, screen and runbook keep references and warn on deletion', async ({ page }) => {
   const docs = await create(page);
-  await docs.getByLabel('المتطلب', { exact: true }).fill('إنشاء واجب');
-  await docs.getByLabel('اسم الشاشة').fill('قائمة الواجبات');
-  await docs.getByLabel('دور المستخدم').fill('طالب');
-  await docs.getByLabel('الهدف').fill('إضافة واجب');
-  await docs.getByLabel('الفائدة').fill('متابعة الدروس');
-  await docs.getByLabel('شرط القبول').fill('ظهور الواجب\nمرة واحدة');
-  await docs.getByLabel('حالة الرفض').fill('لا تقبل الاسم الفارغ');
+  await docs.getByRole('textbox', { name: 'المتطلب', exact: true }).fill('إنشاء واجب');
+  await docs.getByRole('textbox', { name: 'اسم الشاشة', exact: true }).fill('قائمة الواجبات');
+  await docs.getByRole('textbox', { name: 'دور المستخدم', exact: true }).fill('طالب');
+  await docs.getByRole('textbox', { name: 'الهدف', exact: true }).fill('إضافة واجب');
+  await docs.getByRole('textbox', { name: 'الفائدة', exact: true }).fill('متابعة الدروس');
+  await docs.getByRole('textbox', { name: 'شرط القبول', exact: true }).fill('ظهور الواجب\nمرة واحدة');
+  await docs.getByRole('textbox', { name: 'حالة الرفض', exact: true }).fill('لا تقبل الاسم الفارغ');
   for (const name of ['STORIES.md', 'SCREENS.md', 'README.md']) {
     await docs.locator('summary').filter({ hasText: name }).click();
     const file = page.waitForEvent('download');
     await docs.getByRole('link', { name: 'تنزيل ' + name }).click();
     const text = await readFile(await (await file).path(), 'utf8');
-    expect(text).toBe(await docs.getByLabel('نص ' + name).inputValue());
+    expect(text).toBe(await docs.getByRole('textbox', { name: 'نص ' + name, exact: true }).inputValue());
     expect(text).toContain('FR-001');
     expect(text).toContain('UI-001');
   }
-  await docs.getByLabel('المتطلب', { exact: true }).clear();
+  await docs.getByRole('textbox', { name: 'المتطلب', exact: true }).clear();
   await expect(docs.getByRole('alert').first()).toContainText('مرجع المتطلب معطّل');
 });
