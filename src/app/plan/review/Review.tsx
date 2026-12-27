@@ -5,16 +5,10 @@ import { BidiText } from '@/src/components/BidiText';
 import { selectQuestions, type Question } from '@/src/lib/reviewQuestions';
 import styles from '../plan.module.css';
 
-export function Feedback({ question }: { question: Question }) {
-  const right = question.options.find(option => option.id === question.correctOptionId)!;
-  return <>
-    <strong><BidiText text={right.text} /></strong>
-    <p><BidiText text={question.explanation} /></p>
-    <a href={question.href} className={styles.link}><span>راجع هدف الدرس · <BidiText text={question.objective} /></span></a>
-  </>;
-}
+import { Cards, Feedback, useDeck } from './Cards';
 
 export function Review({ pool }: { pool: Question[] }) {
+  const cards = useDeck();
   const topics = [...new Map(pool.map(q => [q.slug, q.title]))];
   const [filters, setFilters] = useState(topics.map(([slug]) => slug));
   const [round, setRound] = useState<Question[]>([]);
@@ -39,7 +33,9 @@ export function Review({ pool }: { pool: Question[] }) {
     move(0);
   }
 
-  return <section className={styles.panel} aria-labelledby="review-heading">
+  return <>
+  <Cards state={cards} pool={pool} />
+  <section className={styles.panel} aria-labelledby="review-heading">
     <h2 id="review-heading" tabIndex={-1} ref={heading}>
       {current ? 'السؤال ' + (step + 1) + ' من ' + round.length : round.length ? 'نتيجة الجولة' : 'اختر الدروس'}
     </h2>
@@ -67,6 +63,11 @@ export function Review({ pool }: { pool: Question[] }) {
       {confirmed ? <>
         <p role="status">{value === current.correctOptionId ? 'إجابة صحيحة' : 'راجع الإجابة الصحيحة'}</p>
         <Feedback question={current} />
+        {cards.error && <p role="alert">{cards.error}</p>}
+        {cards.deck?.cards.some(c => c.key === current.key) ?
+          <a href="#cards" className={styles.link}>ضمن بطاقاتي · افتح البطاقات</a> :
+          <button className="studio-button secondary" disabled={!cards.deck || cards.busy}
+            onClick={() => void cards.add(current)}>أضف إلى بطاقاتي</button>}
         <button className="studio-button" onClick={() => move(step + 1)}>
           {step + 1 === round.length ? 'اعرض النتيجة' : 'السؤال التالي'}
         </button>
@@ -82,5 +83,6 @@ export function Review({ pool }: { pool: Question[] }) {
       </div>
       {errors.map(q => <div key={q.key} className="mt-4"><p><BidiText text={q.prompt} /></p><Feedback question={q} /></div>)}
     </>}
-  </section>;
+  </section>
+  </>;
 }
