@@ -1,5 +1,7 @@
 'use client';
 
+import { PracticeDirectory } from '@/src/components/PracticeLinks';
+import { PRACTICE_INDEX, practicePath } from '@/src/data/sessions/practiceIndex';
 import { PRODUCTION_SUPPLEMENT_DIRECTORY_PATH } from '@/src/data/productionSupplement';
 import { matchDiagramDownloadFilename, matchSupplementalExampleFilename, matchLabDownloadFilename, matchProductionSupplementFilename, matchSharedTrainingResource, matchRubricWorksheetFilename, matchRubricPrintFilename } from '@/src/utils/searchUtils';
 
@@ -359,6 +361,13 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
   const productionLecture = showFavoritesOnly ? undefined : requestedProductionLecture;
   const outsideFavoritesLecture = showFavoritesOnly ? requestedProductionLecture : undefined;
   const hasTextSearch = hasSearchQuery && requestedLesson === null && requestedLabNumber === null && requestedAddress === null && !requestedProductionLecture && !requestedLabFile && !requestedDiagramFile && !requestedExampleFile && !blankResource;
+  const practiceQuery = hasTextSearch && !showFavoritesOnly && selectedCategory === 'all' && selectedContentType === 'all'
+    ? normalizeTechnicalSearch(searchQuery) : '';
+  const practiceMatches = practiceQuery ? PRACTICE_INDEX.filter(item => {
+    const text = normalizeTechnicalSearch([item.title, item.keywords, item.slug].join(' '));
+    return searchQuery.trim().endsWith(practicePath(item)) ||
+      practiceQuery.split(' ').every(term => text.includes(term));
+  }) : [];
   const projectFilename = hasTextSearch ? projectOutputName(searchQuery) : null;
   const matchingOutputChoices = React.useMemo(() => matchCatalogOutputShortcuts(projectFilename, TOPICS), [TOPICS, projectFilename]);
   const matchingOutputs = React.useMemo(() => new Map(matchingOutputChoices.map(({topic,outputs})=>[topic.id,outputs])), [matchingOutputChoices]);
@@ -725,7 +734,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
       return;
     }
     pendingGridFocus.current = null;
-    const destination = topicGrid.current ?? lectureResult.current ?? document.getElementById('catalog-empty-results-title') ?? status;
+    const destination = topicGrid.current ?? document.getElementById('guided-practice') ?? lectureResult.current ?? document.getElementById('catalog-empty-results-title') ?? status;
     if (!destination) return;
     destination.focus({ preventScroll: true });
     revealTopicResults(destination);
@@ -869,6 +878,9 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
                   <span>معاينة سريعة</span>
                 </button>
               </div>
+              <Link href="/prompts/launch" className="mt-2 inline-flex min-h-11 items-center gap-2 font-bold text-[var(--primary)] underline underline-offset-4">
+                برومبتات المبتدئ من الفكرة إلى رابط حي <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
+              </Link>
               <div className="home-hero-facts" aria-label="معلومات المسار">
                 <span className="home-hero-fact">المدة الرسمية للبرنامج: 40 ساعة.</span>
                 <span className="home-hero-fact"><strong dir="ltr">{TOPICS.length}</strong> موضوعًا متاحًا</span>
@@ -1047,6 +1059,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
         selectedContentType={selectedContentType}
         onSelectContentType={handleSelectContentType}
         totalTopicsCount={TOPICS.length}
+        practiceCount={practiceMatches.length}
         filteredCount={searchIncomplete ? null : filteredTopics.length}
         fullSearchPending={searchIncomplete ? (!codePending && fullSearch.status === 'error' ? 'error' : 'loading') : undefined}
         productionOutsideFavorites={Boolean(outsideFavoritesLecture)}
@@ -1200,6 +1213,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
           تعذّر تحميل فهرس أسماء الكود. البحث النصي ممكن يلاقي درسًا، لكن نتيجة البحث باسم الكود غير مؤكّدة.
           <button type="button" onClick={()=>{document.getElementById('active-filter-bar')?.focus({preventScroll:true});retryCodeIndex();}} className="ms-2 min-h-[44px] rounded-lg px-2 font-bold text-[var(--primary)] underline">أعد تحميل فهرس أسماء الكود</button>
         </div>}
+        <PracticeDirectory items={practiceMatches} />
         {/* Dynamic Topic Grid */}
         {hiddenExactTopic && exactBlockingFilters.length > 0 && (
           <aside aria-label="الدرس المطابق مخفي بفلتر" className="mb-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-7 text-[var(--text-main)]">
@@ -1401,6 +1415,11 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
             >
               استعراض كافة المواضيع
             </button>
+          </div>
+        ) : practiceMatches.length ? (
+          <div id="catalog-empty-results-title" tabIndex={-1} className="text-sm text-[var(--text-muted)]">
+            نتائج هذه العبارة ضمن الدروس التطبيقية أعلاه.
+            {editCatalogSearch()}
           </div>
         ) : (
           /* Empty Search State */

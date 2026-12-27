@@ -39,6 +39,7 @@ export default function ProjectStarterPage() {
         <h1>من فكرة بكلماتك إلى أول ميزة شغّالة</h1>
         <p className={styles.lead}>ما تحتاج تختار لغة أو إطار عمل من البداية. امشِ بالخطوات بالترتيب: اختر مشكلة، صغّر الحل، شغّل نسخة على جهازك، وابنِ وجرّب ميزة واحدة. بعد كل خطوة استخدم علامة التحقق قبل ما تكمل.</p>
         <div className={styles.actions}><a href="#project-prompts" className={styles.primary}>افتح ورشة المشروع <ArrowLeft size={16} aria-hidden="true" /></a></div>
+        <Link className={styles.secondary} href="/prompts/launch">بدّك تكمل للنشر؟ ابدأ مسار البرومبتات حتى الرابط الحي</Link>
       </header>
       <section className={styles.starterExample} aria-labelledby="starter-example-title">
         <p className={styles.eyebrow}>مثال محلول قبل التطبيق</p>

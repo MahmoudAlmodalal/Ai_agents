@@ -39,11 +39,201 @@ export const topic30TypeScriptHtml = `
         <span>القاعدة الذهبية للأنواع في الفرونت إند</span>
       </div>
       <p class="leading-7">
-        الأنواع في TypeScript لا تضيف أي حجم إلى حزمة الجافاسكريبت النهائية للمتصفح؛ فهي تتبخر بالكامل وقت البناء (Zero Runtime Overhead). قيمتها الحقيقية تكمن في كونها وثيقة حية ومحققة آلياً لعقود النظام.
+        تُحذف تعريفات الأنواع والواجهات عند التحويل إلى JavaScript. لذلك تساعدك خلال التطوير، لكن فحص البيانات القادمة من الشبكة يحتاج كودًا يعمل وقت التنفيذ.
       </p>
     </div>
   </div>
 
+  <div class="callout tip my-6"><p class="leading-7">المواضيع 30–32 تجهز عقود البيانات وأمثلة المكونات وخريطة التنسيق قبل إنشاء التطبيق. اكتب المسودات الآن؛ بعد تهيئة مشروع Next.js في الموضوع 33 انقلها إلى ملفات المشروع وشغّل فحص الأنواع والعرض. لا تفترض وجود npm scripts أو Tailwind مهيأ قبل ذلك.</p></div>
+
+  <!-- 2. Converting ERD & Domain Model to TS Interfaces -->
+  <div class="content-block mt-8">
+    <h3 class="text-xl font-black text-[var(--text-main)] mb-3">2. تحويل مخطط ERD وجرد الشاشات إلى واجهات TypeScript</h3>
+    <p class="leading-8 text-[var(--text-muted)]">
+      تنبع كافة أنواع البيانات في مشروع الطالب من مخرجات المراحل السابقة التي أقرها واعتمدها: <strong>النموذج المفاهيمي (Domain Model)</strong> و<strong>مخطط الكيانات والعلاقات (ERD.md)</strong>. في مشروع دراسة الحالة BorrowHub، نحوّل الكيانات والعلاقات إلى واجهات برمجية واضحة داخل ملف مخصص: <code>src/types/project.ts</code>:
+    </p>
+
+    <!-- Code Block: TypeScript Interfaces -->
+    <div class="code-container my-6" dir="ltr">
+      <div class="code-header">
+        <span class="code-lang">TypeScript · src/types/project.ts</span>
+        <button class="copy-btn" type="button" onclick="navigator.clipboard.writeText(this.closest('.code-container').querySelector('code').innerText).then(()=>{this.classList.add('copied');this.innerText='✓ تم النسخ!';setTimeout(()=>{this.classList.remove('copied');this.innerText='نسخ الكود';},2000);})" aria-label="نسخ كود الأنواع">نسخ الكود</button>
+      </div>
+      <pre class="code-content"><code>// ============================================================================
+// BorrowHub Domain Types & Data Contracts
+// Derived from docs/ERD.md & docs/SCREEN_INVENTORY.md
+// ============================================================================
+
+/** أدوار المستخدمين المعتمدة في النظام */
+ export type UserRole = 'student' | 'staff' | 'admin';
+
+/** مجموعة جزئية من حالات طلب الاستعارة التي تعرضها هذه البطاقة */
+export type LoanStatus = 'pending' | 'approved' | 'active' | 'returned' | 'rejected';
+
+/** حالات توفر المعدة في المستودع */
+export type EquipmentAvailability = 'available' | 'borrowed' | 'maintenance' | 'retired';
+
+/** كيان المستخدم في الواجهة */
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  avatarUrl?: string;
+  department?: string;
+}
+
+/** كيان تصنيف الأجهزة والمعدات */
+export interface Category {
+  id: string;
+  name: string;
+  slug: string;
+  description: string;
+  iconName?: string;
+}
+
+/** كيان المعدة أو الأصل القابل للإعارة */
+export interface Equipment {
+  id: string;
+  name: string;
+  model: string;
+  serialNumber: string;
+  categoryId: string;
+  category?: Category;
+  description: string;
+  imageUrl: string;
+  status: EquipmentAvailability;
+  totalQuantity: number;
+  availableQuantity: number;
+  specifications: Record&lt;string, string&gt;;
+}
+
+/** كيان طلب الاستعارة */
+export interface LoanRequest {
+  id: string;
+  userId: string;
+  user?: User;
+  equipmentId: string;
+  equipment?: Equipment;
+  startDate: string; // ISO 8601 Date
+  endDate: string;   // ISO 8601 Date
+  status: LoanStatus;
+  notes?: string;
+  createdAt: string;
+  reviewedBy?: string;
+}
+
+/** عقد مرشحات البحث والفرز في صفحة الكتالوج */
+export interface EquipmentFilters {
+  searchQuery: string;
+  categoryId: string | 'all';
+  availability: 'all' | 'available_only';
+  sortBy: 'name' | 'popularity' | 'newest';
+  sortOrder: 'asc' | 'desc';
+}
+
+/** نموذج استجابة قائمة البيانات التمثيلية مع الفهرسة */
+export interface PaginatedResult&lt;T&gt; {
+  items: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}</code></pre>
+    </div>
+  </div>
+
+  <!-- 3. Union Types, Props Contracts & Strict Verification -->
+  <div class="content-block mt-8">
+    <h3 class="text-xl font-black text-[var(--text-main)] mb-3">3. أنواع الحالات المحددة (Union Types) وعقود الخصائص (Props)</h3>
+    <p class="leading-8 text-[var(--text-muted)]">
+      من أهم ممارسات TypeScript في مشاريع الفرونت إند تجنب استخدام السلاسل النصية الحرة (Strings) لتمثيل حالات الواجهة أو أدوار المستخدمين. بدلاً من ذلك، نستخدم <strong>أنواع الاتحاد المحددة (Discriminated Union Types / Literal Unions)</strong> مثل:
+    </p>
+    <div class="bg-[var(--bg-card-subtle)] p-4 rounded-xl border border-[var(--border-color)] my-4 text-sm font-mono" dir="ltr">
+      <code>type LoanStatus = 'pending' | 'approved' | 'active' | 'returned' | 'rejected';</code>
+    </div>
+    <p class="leading-8 text-[var(--text-muted)]">
+      في هذا المثال تعرض البطاقة خمس حالات فقط. نحول حالة الانتظار من <bdi dir="ltr">PENDING_REVIEW</bdi> في المواصفات إلى <bdi dir="ltr">pending</bdi> قبل العرض. يمنع هذا النوع كتابة قيمة غير مدعومة في البطاقة مثل <code>'pending_review'</code> أو <code>'completed'</code>، ويجعل محرر الكود ينبهك فوراً لأي قيمة غير مطابقة للمواصفة.
+    </p>
+
+    <!-- Testing Examples vs Production Code Callout -->
+    <div class="callout warning my-6">
+      <div class="callout-header">
+        <span class="callout-icon">⚠️</span>
+        <span>حدود كود التجريب مقابل كود المشروع المعتمد وتوضيح غياب Backend</span>
+      </div>
+      <p class="leading-7">
+        <strong>تنبيه هندسي حاسم:</strong> أثناء تعلم الأنواع، قد تكتب أمثلة تجريبية في سكريبتات اختبار سريعة (مثل <code>test-types.ts</code>) لتتأكد من عمل الأنواع. يجب التمييز الصارم بين هذه التجارب المؤقتة وبين ملفات العقود المعتمدة في <code>src/types/</code>. علاوة على ذلك، <strong>لا يدّعي هذا المشروع وجود Backend أو قاعدة بيانات حقيقية في هذه المحطة</strong>؛ موقعنا يعمل بنمط Frontend-Only نقي، وتُحقن هذه الأنواع في بيانات تمثيلية (Mock Data) مخزنة محلياً حتى نصل إلى محطات الـ Backend في مواضيع لاحقة.
+      </p>
+    </div>
+  </div>
+
+  <!-- 4. Structural Diagram / SVG Flow -->
+  <div class="diagram-box my-8">
+    <h4 class="font-bold text-[var(--text-main)] mb-3 text-center">الشكل (30): تدفق عقود TypeScript من وثائق التحليل إلى المكونات والبيانات التمثيلية</h4>
+    <div style="text-align: center; overflow-x: auto; padding: 1rem 0;">
+      <svg viewBox="0 0 820 260" style="width: 100%; height: auto; max-width: 820px; background: #0f172a; border-radius: 12px; font-family: Cairo, system-ui, sans-serif;" role="img" aria-label="مخطط تدفق عقود TypeScript">
+        <!-- Step 1: Sources -->
+        <rect x="20" y="30" width="180" height="200" rx="10" fill="#1e293b" stroke="#334155" stroke-width="2"/>
+        <text x="110" y="65" fill="#38bdf8" font-size="15" font-weight="bold" text-anchor="middle">1. مصادر التحليل المعتمدة</text>
+        <rect x="35" y="85" width="150" height="35" rx="6" fill="#0f172a"/>
+        <text x="110" y="107" fill="#cbd5e1" font-size="12" text-anchor="middle">docs/ERD.md (الجداول)</text>
+        <rect x="35" y="130" width="150" height="35" rx="6" fill="#0f172a"/>
+        <text x="110" y="152" fill="#cbd5e1" font-size="12" text-anchor="middle">SCREEN_INVENTORY.md</text>
+        <rect x="35" y="175" width="150" height="35" rx="6" fill="#0f172a"/>
+        <text x="110" y="197" fill="#cbd5e1" font-size="12" text-anchor="middle">حالات العمل وقواعد النطاق</text>
+
+        <!-- Arrow 1 -> 2 -->
+        <path d="M 200 130 L 250 130" stroke="#059669" stroke-width="3" fill="none" marker-end="url(#arrowhead)"/>
+
+        <!-- Step 2: Types Core -->
+        <rect x="250" y="20" width="230" height="220" rx="10" fill="#064e3b" stroke="#059669" stroke-width="2"/>
+        <text x="365" y="55" fill="#6ee7b7" font-size="16" font-weight="bold" text-anchor="middle">2. عقود TypeScript الصارمة</text>
+        <rect x="270" y="75" width="190" height="40" rx="6" fill="#022c22"/>
+        <text x="365" y="100" fill="#f8fafc" font-size="12" font-family="monospace" text-anchor="middle">src/types/project.ts</text>
+        <text x="365" y="140" fill="#a7f3d0" font-size="12" text-anchor="middle">• Entity Interfaces (User, Equip)</text>
+        <text x="365" y="165" fill="#a7f3d0" font-size="12" text-anchor="middle">• Union Types (LoanStatus)</text>
+        <text x="365" y="190" fill="#a7f3d0" font-size="12" text-anchor="middle">• Component Props Types</text>
+        <text x="365" y="215" fill="#fbbf24" font-size="11" text-anchor="middle">Zero Any · Strict Mode</text>
+
+        <!-- Arrow 2 -> 3 -->
+        <path d="M 480 130 L 530 130" stroke="#059669" stroke-width="3" fill="none"/>
+
+        <!-- Step 3: Consumers -->
+        <rect x="530" y="30" width="270" height="200" rx="10" fill="#1e293b" stroke="#334155" stroke-width="2"/>
+        <text x="665" y="65" fill="#38bdf8" font-size="15" font-weight="bold" text-anchor="middle">3. مستهلكو العقود في الفرونت</text>
+        <rect x="545" y="85" width="240" height="38" rx="6" fill="#0f172a"/>
+        <text x="665" y="108" fill="#e2e8f0" font-size="12" text-anchor="middle">بيانات Mock Data التمثيلية (محلياً)</text>
+        <rect x="545" y="132" width="240" height="38" rx="6" fill="#0f172a"/>
+        <text x="665" y="155" fill="#e2e8f0" font-size="12" text-anchor="middle">مكونات React (تطابق Props مع الأنواع)</text>
+        <rect x="545" y="179" width="240" height="38" rx="6" fill="#0f172a"/>
+        <text x="665" y="202" fill="#ef4444" font-size="11" text-anchor="middle">Frontend-Only (لا يوجد Backend فعلي)</text>
+      </svg>
+    </div>
+  </div>
+
+  <!-- 5. Verification Commands -->
+  <div class="content-block mt-8">
+    <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. فحص سلامة الأنواع في الطرفية</h3>
+    <p class="leading-8 text-[var(--text-muted)]">
+      يتحقق الطالب من سلامة عقود TypeScript دون الحاجة إلى تشغيل المتصفح، عبر أمر التحقق الصارم المدمج في المشروع:
+    </p>
+    <div class="code-container my-4" dir="ltr">
+      <div class="code-header">
+        <span class="code-lang">Bash · Terminal Verification</span>
+        <button class="copy-btn" type="button" onclick="navigator.clipboard.writeText('npm run lint').then(()=>{this.classList.add('copied');this.innerText='✓ تم النسخ!';setTimeout(()=>{this.classList.remove('copied');this.innerText='نسخ الأمر';},2000);})" aria-label="نسخ أمر التحقق">نسخ الأمر</button>
+      </div>
+      <pre class="code-content"><code># راجع تعريف lint في package.json أولًا، فقد يختلف عن فحص الأنواع
+npm run lint
+
+# أو تشغيل فاحص TypeScript المباشر دون توليد ملفات
+npx tsc --noEmit</code></pre>
+    </div>
+  </div>
+
+  <details open class="my-6">
+    <summary class="cursor-pointer min-h-11 py-2 text-lg font-black">للتعمّق · من فحص بطاقة واحدة إلى خمسة مختبرات للعقود</summary>
+    <p class="leading-7">ابدأ بمثال البطاقة، ثم اختر المختبر الذي يناسب مشكلتك. يمكنك طي هذا القسم والعودة إلى أي مثال من الفهرس.</p>
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="ts-runtime-input-example">
     <h4 id="ts-runtime-input-example" class="mb-2 text-lg font-black text-[var(--text-main)]">مثال: كتبت النوع، فهل فحصت البيانات فعلًا؟</h4>
     <p class="leading-7 text-[var(--text-muted)]">ملف بيانات محلي مكتوب بـ TypeScript يمكن فحصه أثناء البناء. أما JSON القادم من خارج التطبيق فابدأ معه بـ <code dir="ltr">unknown</code>. لو وصل عدد المعدات كنص <code dir="ltr">"3"</code>، فإن <code dir="ltr">as EquipmentSummary</code> يخبر المترجم بافتراض النوع فقط؛ لا يحوّل النص إلى الرقم <code dir="ltr">3</code> ولا يختبره.</p>
@@ -398,192 +588,7 @@ console.log("Local objects only; API NOT RUN");</code></pre>
     <!-- reader-example-return:ts-indexed-lookup-proof -->
   </section>
 
-  <div class="callout tip my-6"><p class="leading-7">المواضيع 30–32 تجهز عقود البيانات وأمثلة المكونات وخريطة التنسيق قبل إنشاء التطبيق. اكتب المسودات الآن؛ بعد تهيئة مشروع Next.js في الموضوع 33 انقلها إلى ملفات المشروع وشغّل فحص الأنواع والعرض. لا تفترض وجود npm scripts أو Tailwind مهيأ قبل ذلك.</p></div>
-
-  <!-- 2. Converting ERD & Domain Model to TS Interfaces -->
-  <div class="content-block mt-8">
-    <h3 class="text-xl font-black text-[var(--text-main)] mb-3">2. تحويل مخطط ERD وجرد الشاشات إلى واجهات TypeScript</h3>
-    <p class="leading-8 text-[var(--text-muted)]">
-      تنبع كافة أنواع البيانات في مشروع الطالب من مخرجات المراحل السابقة التي أقرها واعتمدها: <strong>النموذج المفاهيمي (Domain Model)</strong> و<strong>مخطط الكيانات والعلاقات (ERD.md)</strong>. في مشروع دراسة الحالة BorrowHub، نحوّل الكيانات والعلاقات إلى واجهات برمجية واضحة داخل ملف مخصص: <code>src/types/project.ts</code>:
-    </p>
-
-    <!-- Code Block: TypeScript Interfaces -->
-    <div class="code-container my-6" dir="ltr">
-      <div class="code-header">
-        <span class="code-lang">TypeScript · src/types/project.ts</span>
-        <button class="copy-btn" type="button" onclick="navigator.clipboard.writeText(this.closest('.code-container').querySelector('code').innerText).then(()=>{this.classList.add('copied');this.innerText='✓ تم النسخ!';setTimeout(()=>{this.classList.remove('copied');this.innerText='نسخ الكود';},2000);})" aria-label="نسخ كود الأنواع">نسخ الكود</button>
-      </div>
-      <pre class="code-content"><code>// ============================================================================
-// BorrowHub Domain Types & Data Contracts
-// Derived from docs/ERD.md & docs/SCREEN_INVENTORY.md
-// ============================================================================
-
-/** أدوار المستخدمين المعتمدة في النظام */
- export type UserRole = 'student' | 'staff' | 'admin';
-
-/** الحالات الممكنة لطلب الاستعارة وفق قواعد العمل */
-export type LoanStatus = 'pending' | 'approved' | 'active' | 'returned' | 'rejected';
-
-/** حالات توفر المعدة في المستودع */
-export type EquipmentAvailability = 'available' | 'borrowed' | 'maintenance' | 'retired';
-
-/** كيان المستخدم في الواجهة */
-export interface User {
-  id: string;
-  name: string;
-  email: string;
-  role: UserRole;
-  avatarUrl?: string;
-  department?: string;
-}
-
-/** كيان تصنيف الأجهزة والمعدات */
-export interface Category {
-  id: string;
-  name: string;
-  slug: string;
-  description: string;
-  iconName?: string;
-}
-
-/** كيان المعدة أو الأصل القابل للإعارة */
-export interface Equipment {
-  id: string;
-  name: string;
-  model: string;
-  serialNumber: string;
-  categoryId: string;
-  category?: Category;
-  description: string;
-  imageUrl: string;
-  status: EquipmentAvailability;
-  totalQuantity: number;
-  availableQuantity: number;
-  specifications: Record&lt;string, string&gt;;
-}
-
-/** كيان طلب الاستعارة */
-export interface LoanRequest {
-  id: string;
-  userId: string;
-  user?: User;
-  equipmentId: string;
-  equipment?: Equipment;
-  startDate: string; // ISO 8601 Date
-  endDate: string;   // ISO 8601 Date
-  status: LoanStatus;
-  notes?: string;
-  createdAt: string;
-  reviewedBy?: string;
-}
-
-/** عقد مرشحات البحث والفرز في صفحة الكتالوج */
-export interface EquipmentFilters {
-  searchQuery: string;
-  categoryId: string | 'all';
-  availability: 'all' | 'available_only';
-  sortBy: 'name' | 'popularity' | 'newest';
-  sortOrder: 'asc' | 'desc';
-}
-
-/** نموذج استجابة قائمة البيانات التمثيلية مع الفهرسة */
-export interface PaginatedResult&lt;T&gt; {
-  items: T[];
-  total: number;
-  page: number;
-  pageSize: number;
-  totalPages: number;
-}</code></pre>
-    </div>
-  </div>
-
-  <!-- 3. Union Types, Props Contracts & Strict Verification -->
-  <div class="content-block mt-8">
-    <h3 class="text-xl font-black text-[var(--text-main)] mb-3">3. أنواع الحالات المحددة (Union Types) وعقود الخصائص (Props)</h3>
-    <p class="leading-8 text-[var(--text-muted)]">
-      من أهم ممارسات TypeScript في مشاريع الفرونت إند تجنب استخدام السلاسل النصية الحرة (Strings) لتمثيل حالات الواجهة أو أدوار المستخدمين. بدلاً من ذلك، نستخدم <strong>أنواع الاتحاد المحددة (Discriminated Union Types / Literal Unions)</strong> مثل:
-    </p>
-    <div class="bg-[var(--bg-card-subtle)] p-4 rounded-xl border border-[var(--border-color)] my-4 text-sm font-mono" dir="ltr">
-      <code>type LoanStatus = 'pending' | 'approved' | 'active' | 'returned' | 'rejected';</code>
-    </div>
-    <p class="leading-8 text-[var(--text-muted)]">
-      هذا الحصر الدقيق يمنع كتابة حالة غير صحيحة بالخطأ مثل <code>'pending_review'</code> أو <code>'completed'</code>، ويجعل محرر الكود ينبهك فوراً لأي قيمة غير مطابقة للمواصفة.
-    </p>
-
-    <!-- Testing Examples vs Production Code Callout -->
-    <div class="callout warning my-6">
-      <div class="callout-header">
-        <span class="callout-icon">⚠️</span>
-        <span>حدود كود التجريب مقابل كود المشروع المعتمد وتوضيح غياب Backend</span>
-      </div>
-      <p class="leading-7">
-        <strong>تنبيه هندسي حاسم:</strong> أثناء تعلم الأنواع، قد تكتب أمثلة تجريبية في سكريبتات اختبار سريعة (مثل <code>test-types.ts</code>) لتتأكد من عمل الأنواع. يجب التمييز الصارم بين هذه التجارب المؤقتة وبين ملفات العقود المعتمدة في <code>src/types/</code>. علاوة على ذلك، <strong>لا يدّعي هذا المشروع وجود Backend أو قاعدة بيانات حقيقية في هذه المحطة</strong>؛ موقعنا يعمل بنمط Frontend-Only نقي، وتُحقن هذه الأنواع في بيانات تمثيلية (Mock Data) مخزنة محلياً حتى نصل إلى محطات الـ Backend في مواضيع لاحقة.
-      </p>
-    </div>
-  </div>
-
-  <!-- 4. Structural Diagram / SVG Flow -->
-  <div class="diagram-box my-8">
-    <h4 class="font-bold text-[var(--text-main)] mb-3 text-center">الشكل (30): تدفق عقود TypeScript من وثائق التحليل إلى المكونات والبيانات التمثيلية</h4>
-    <div style="text-align: center; overflow-x: auto; padding: 1rem 0;">
-      <svg viewBox="0 0 820 260" style="width: 100%; height: auto; max-width: 820px; background: #0f172a; border-radius: 12px; font-family: Cairo, system-ui, sans-serif;" role="img" aria-label="مخطط تدفق عقود TypeScript">
-        <!-- Step 1: Sources -->
-        <rect x="20" y="30" width="180" height="200" rx="10" fill="#1e293b" stroke="#334155" stroke-width="2"/>
-        <text x="110" y="65" fill="#38bdf8" font-size="15" font-weight="bold" text-anchor="middle">1. مصادر التحليل المعتمدة</text>
-        <rect x="35" y="85" width="150" height="35" rx="6" fill="#0f172a"/>
-        <text x="110" y="107" fill="#cbd5e1" font-size="12" text-anchor="middle">docs/ERD.md (الجداول)</text>
-        <rect x="35" y="130" width="150" height="35" rx="6" fill="#0f172a"/>
-        <text x="110" y="152" fill="#cbd5e1" font-size="12" text-anchor="middle">SCREEN_INVENTORY.md</text>
-        <rect x="35" y="175" width="150" height="35" rx="6" fill="#0f172a"/>
-        <text x="110" y="197" fill="#cbd5e1" font-size="12" text-anchor="middle">حالات العمل وقواعد النطاق</text>
-
-        <!-- Arrow 1 -> 2 -->
-        <path d="M 200 130 L 250 130" stroke="#059669" stroke-width="3" fill="none" marker-end="url(#arrowhead)"/>
-
-        <!-- Step 2: Types Core -->
-        <rect x="250" y="20" width="230" height="220" rx="10" fill="#064e3b" stroke="#059669" stroke-width="2"/>
-        <text x="365" y="55" fill="#6ee7b7" font-size="16" font-weight="bold" text-anchor="middle">2. عقود TypeScript الصارمة</text>
-        <rect x="270" y="75" width="190" height="40" rx="6" fill="#022c22"/>
-        <text x="365" y="100" fill="#f8fafc" font-size="12" font-family="monospace" text-anchor="middle">src/types/project.ts</text>
-        <text x="365" y="140" fill="#a7f3d0" font-size="12" text-anchor="middle">• Entity Interfaces (User, Equip)</text>
-        <text x="365" y="165" fill="#a7f3d0" font-size="12" text-anchor="middle">• Union Types (LoanStatus)</text>
-        <text x="365" y="190" fill="#a7f3d0" font-size="12" text-anchor="middle">• Component Props Types</text>
-        <text x="365" y="215" fill="#fbbf24" font-size="11" text-anchor="middle">Zero Any · Strict Mode</text>
-
-        <!-- Arrow 2 -> 3 -->
-        <path d="M 480 130 L 530 130" stroke="#059669" stroke-width="3" fill="none"/>
-
-        <!-- Step 3: Consumers -->
-        <rect x="530" y="30" width="270" height="200" rx="10" fill="#1e293b" stroke="#334155" stroke-width="2"/>
-        <text x="665" y="65" fill="#38bdf8" font-size="15" font-weight="bold" text-anchor="middle">3. مستهلكو العقود في الفرونت</text>
-        <rect x="545" y="85" width="240" height="38" rx="6" fill="#0f172a"/>
-        <text x="665" y="108" fill="#e2e8f0" font-size="12" text-anchor="middle">بيانات Mock Data التمثيلية (محلياً)</text>
-        <rect x="545" y="132" width="240" height="38" rx="6" fill="#0f172a"/>
-        <text x="665" y="155" fill="#e2e8f0" font-size="12" text-anchor="middle">مكونات React (تطابق Props مع الأنواع)</text>
-        <rect x="545" y="179" width="240" height="38" rx="6" fill="#0f172a"/>
-        <text x="665" y="202" fill="#ef4444" font-size="11" text-anchor="middle">Frontend-Only (لا يوجد Backend فعلي)</text>
-      </svg>
-    </div>
-  </div>
-
-  <!-- 5. Verification Commands -->
-  <div class="content-block mt-8">
-    <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. فحص سلامة الأنواع في الطرفية</h3>
-    <p class="leading-8 text-[var(--text-muted)]">
-      يتحقق الطالب من سلامة عقود TypeScript دون الحاجة إلى تشغيل المتصفح، عبر أمر التحقق الصارم المدمج في المشروع:
-    </p>
-    <div class="code-container my-4" dir="ltr">
-      <div class="code-header">
-        <span class="code-lang">Bash · Terminal Verification</span>
-        <button class="copy-btn" type="button" onclick="navigator.clipboard.writeText('npm run lint').then(()=>{this.classList.add('copied');this.innerText='✓ تم النسخ!';setTimeout(()=>{this.classList.remove('copied');this.innerText='نسخ الأمر';},2000);})" aria-label="نسخ أمر التحقق">نسخ الأمر</button>
-      </div>
-      <pre class="code-content"><code># فحص سلامة الأنواع وعدم وجود أخطاء في الكود
-npm run lint
-
-# أو تشغيل فاحص TypeScript المباشر دون توليد ملفات
-npx tsc --noEmit</code></pre>
-    </div>
-  </div>
+  </details>
 </section>
 `;
 

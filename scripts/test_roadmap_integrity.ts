@@ -34,10 +34,10 @@ for (const topic of canonicalTopics) {
 }
 console.log('✔ Test 1 passed: 58 canonical topics map to 19 groups with 0 missing and 0 duplicates');
 
-// 2. Proposal status: boundaries and templates must remain unapproved proposals
+// 2. DEC-70 accepted boundaries and templates separately from group release
 for (const group of PROPOSED_EDUCATIONAL_GROUPS) {
-  assert.strictEqual(group.groupBoundariesApproved, false, `Group ${group.id} boundaries must not be approved`);
-  assert.strictEqual(group.templateApproved, false, `Group ${group.id} template must not be approved`);
+  assert.strictEqual(group.groupBoundariesApproved, true, `Group ${group.id} boundaries must be approved`);
+  assert.strictEqual(group.templateApproved, true, `Group ${group.id} template must be approved`);
 }
 
 // Group 01 is the proposed first group
@@ -45,7 +45,7 @@ const group01 = PROPOSED_EDUCATIONAL_GROUPS[0];
 assert.strictEqual(group01.id, 'group-01');
 assert.strictEqual(group01.isProposedFirstGroup, true, 'Group 01 must be marked as proposed first group');
 assert.deepStrictEqual(group01.topicSlugs, ['project-idea-mvp'], 'Group 01 must contain project-idea-mvp');
-console.log('✔ Test 2 passed: All 19 groups have unapproved boundaries/template; Group 01 is proposed first group');
+console.log('✔ Test 2 passed: All 19 groups have approved boundaries/template. Group 01 is proposed first group');
 
 // 3. Baseline reviews and compliance: honest pending records, no fabricated pass
 for (const slug of group01.topicSlugs) {
@@ -58,13 +58,14 @@ for (const slug of group01.topicSlugs) {
   const compliance = TOPIC_TEMPLATE_COMPLIANCE[slug];
   assert.ok(compliance, `Compliance record must exist for ${slug}`);
   assert.strictEqual(compliance.complete, false, `Compliance complete must be false for ${slug}`);
-  assert.strictEqual(compliance.hasApprovedTemplate, false, `Approved template must be false for ${slug}`);
+  assert.strictEqual(compliance.hasApprovedTemplate, true, `Approved template must be true for ${slug}`);
 }
 console.log('✔ Test 3 passed: Baseline review and compliance are pending without fabricated evidence');
 
 // 4. Gate logic: isGroupImproved rejects incomplete, unapproved, or unreviewed scenarios
 const testGroup: ProposedGroupRecord = {
   id: 'group-test',
+  releaseApproval: { state: 'approved', approvedBy: 'Fixture owner', approvedAt: '2026-10-20', decisionReference: 'fixture:group-test' },
   number: '99',
   titleAr: 'مجموعة تجريبية',
   titleEn: 'Test Group',
@@ -88,6 +89,7 @@ const fullPassedCompliance = (): LessonTemplateCompliance => ({
   hasPracticalSteps: true,
   hasExpectedOutputs: true,
   hasChecklist: true,
+  hasApprovedVideo: true,
   evidenceNotes: 'All template elements verified against approved standard',
 });
 

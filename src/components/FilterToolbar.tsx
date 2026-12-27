@@ -10,6 +10,7 @@ interface FilterToolbarProps {
   onSelectContentType: (contentType: ContentType) => void;
   totalTopicsCount: number;
   filteredCount: number | null;
+  practiceCount?: number;
   fullSearchPending?: 'loading' | 'error';
   productionOutsideFavorites?: boolean;
   hasSharedResource?: boolean;
@@ -50,6 +51,7 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
   onSelectContentType,
   totalTopicsCount,
   filteredCount,
+  practiceCount = 0,
   fullSearchPending,
   productionOutsideFavorites = false,
   hasSharedResource = false,
@@ -210,6 +212,7 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
                 : filteredCount === null ? 'عدد نتائج البحث غير مؤكّد'
                 : showFavoritesOnly ? bookmarksCount === null ? 'عدد نتائج المفضلة غير مؤكّد' : `المفضلة: ${filteredCount} من ${totalTopicsCount} موضوعًا`
                 : `نتائج التصفية: ${filteredCount} من ${totalTopicsCount} موضوعًا`}
+              {practiceCount > 0 && ` · دروس تطبيقية مطابقة: ${practiceCount}`}
             </span>
             <button
               type="button"

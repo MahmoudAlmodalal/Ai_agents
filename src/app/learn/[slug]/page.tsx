@@ -1,3 +1,6 @@
+import { BorrowHubStatuses } from '@/src/components/BorrowHubStatuses';
+import { LessonCheckpoint } from '@/src/components/LessonCheckpoint';
+import { PracticeLinks } from '@/src/components/PracticeLinks';
 import { exampleIndexHints, exampleIndexHintId, EXAMPLE_INDEX_HINT_LABELS, type ExampleFileKind } from '@/src/lib/exampleIndexHints';
 import { EXAMPLE_DIRECTORY_PATH, exampleDirectory, exampleDirectoryTopicId } from '@/src/lib/exampleDirectory';
 import { ReaderExampleDirectoryLink } from '@/src/components/ReaderExampleDirectoryLink';
@@ -190,7 +193,9 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
           </span>
         </p>
 
+        {topic.number === '01' && <PracticeLinks number="01" />}
         <nav aria-label="اختصارات قراءة الدرس" className="no-print mt-2 flex flex-wrap gap-2">
+          {learningContent?.checkpoint && <a href="#lesson-checkpoint" className={projectActionClass}>ابدأ بمثال وسؤال</a>}
           <a href={`#${READER_ANCHORS.explanation}`} className={`${projectActionClass} gap-2`}>
             <ArrowDown className="h-4 w-4 shrink-0" aria-hidden="true" />
             ابدأ قراءة الشرح
@@ -323,6 +328,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
                 </a>
               </li>
             ))}
+            {learningContent?.checkpoint && <li><a href="#lesson-checkpoint" className={projectActionClass}>من الفكرة إلى التطبيق</a></li>}
             {!!topic.prerequisites?.length && <li><a href={`#${READER_ANCHORS.prerequisites}`} className={projectActionClass}>راجع المتطلبات السابقة</a></li>}
             {glossary.length > 0 && <li>
               <a href={`#${READER_ANCHORS.glossary}`} className={projectActionClass}>مصطلحات هذا الدرس</a>
@@ -365,43 +371,14 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
       {/* Main Layout Grid */}
       <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
         <article className="reader-main-surface content-area min-w-0 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 shadow-sm sm:p-8 space-y-6">
-          {/* Practical Steps for the Student's Project */}
-          {topic.steps && topic.steps.length > 0 && (
-            <section aria-labelledby={READER_ANCHORS.steps} className="rounded-2xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/30 p-5 sm:p-7">
-              <h2 id={READER_ANCHORS.steps} tabIndex={-1} className={`mb-4 text-lg sm:text-xl font-black text-emerald-950 dark:text-emerald-100 flex items-center gap-2 ${jumpTarget}`}>
-                <ListOrdered className="w-5 h-5 text-emerald-600" />
-                <span>خطوات التطبيق على مشروعك</span>
-              </h2>
-              <ol className="space-y-3 text-sm sm:text-base leading-7 text-slate-800 dark:text-slate-200">
-                {topic.steps.map((step, idx) => (
-                  <li key={idx} className="flex items-start gap-3">
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-600 font-mono text-xs font-bold text-white mt-0.5 shadow-2xs">
-                      {idx + 1}
-                    </span>
-                    <span className="min-w-0 flex-1 [overflow-wrap:anywhere]"><BidiText text={step.replace(/^\d+\.\s*/, '')} /></span>
-                  </li>
-                ))}
-              </ol>
-              <nav aria-label="بعد خطوات التطبيق" className="no-print mt-3 flex flex-wrap gap-2">
-                {hasChecklist && <a href={`#${READER_ANCHORS.checklist}`} className={projectActionClass}>افتح قائمة تحقق التطبيق</a>}
-                {learningContent && <a href={`#${READER_ANCHORS.rubric}`} className={projectActionClass}>راجع ناتج الخطوات</a>}
-                {hasContents && <BackToReaderContents />}
-                {diagramSources && <a href={`#${READER_ANCHORS.diagram}`} className={projectActionClass}>ارجع لمعاينة المخطط</a>}
-                {linkedPrompts.length === 1 ? (
-                  <a href={`/prompts/${linkedPrompts[0].slug}`} className={projectActionClass}>
-                    افتح برومبت التطبيق: <BidiText text={linkedPrompts[0].titleAr} />
-                  </a>
-                ) : linkedPrompts.length > 1 ? <ReaderPromptIndexJump className={projectActionClass} /> : null}
-                {!!topic.outputs?.length && (
-                  <a href={`#${READER_ANCHORS.outputs}`} className={projectActionClass}>شوف شو لازم تطلّع من الخطوات</a>
-                )}
-              </nav>
-            </section>
-          )}
-
           {/* Prerequisites are review links, never completion requirements. */}
           {!!topic.prerequisites?.length && <PrerequisiteLinks prerequisites={topic.prerequisites} allTopics={allTopics} current={topic.number} />}
 
+          {learningContent?.checkpoint && (
+            <LessonCheckpoint entry={learningContent.checkpoint}>
+              {['srs', 'state-diagram', 'typescript-types', 'react-components-state', 'backend-architecture-api-contracts', 'frontend-backend-integration'].includes(topic.slug) && <BorrowHubStatuses />}
+            </LessonCheckpoint>
+          )}
           {/* Interactive Mermaid Diagram Section */}
           {diagramSources && (
             <section className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-6 shadow-xs space-y-3" aria-label="المخطط الهندسي التفاعلي">
@@ -440,6 +417,40 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
           {glossary.length > 0 && (
             <a id="reader-terms-shortcut" href={`#${READER_ANCHORS.glossary}`} className={`no-print ${projectActionClass} ${jumpTarget}`}>راجع تعريفات الدرس هون</a>
           )}
+          {/* Practical Steps for the Student's Project */}
+          {topic.steps && topic.steps.length > 0 && (
+            <section aria-labelledby={READER_ANCHORS.steps} className="rounded-2xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/30 p-5 sm:p-7">
+              <h2 id={READER_ANCHORS.steps} tabIndex={-1} className={`mb-4 text-lg sm:text-xl font-black text-emerald-950 dark:text-emerald-100 flex items-center gap-2 ${jumpTarget}`}>
+                <ListOrdered className="w-5 h-5 text-emerald-600" />
+                <span>خطوات التطبيق على مشروعك</span>
+              </h2>
+              <ol className="space-y-3 text-sm sm:text-base leading-7 text-slate-800 dark:text-slate-200">
+                {topic.steps.map((step, idx) => (
+                  <li key={idx} className="flex items-start gap-3">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-600 font-mono text-xs font-bold text-white mt-0.5 shadow-2xs">
+                      {idx + 1}
+                    </span>
+                    <span className="min-w-0 flex-1 [overflow-wrap:anywhere]"><BidiText text={step.replace(/^\d+\.\s*/, '')} /></span>
+                  </li>
+                ))}
+              </ol>
+              <nav aria-label="بعد خطوات التطبيق" className="no-print mt-3 flex flex-wrap gap-2">
+                {hasChecklist && <a href={`#${READER_ANCHORS.checklist}`} className={projectActionClass}>افتح قائمة تحقق التطبيق</a>}
+                {learningContent && <a href={`#${READER_ANCHORS.rubric}`} className={projectActionClass}>راجع ناتج الخطوات</a>}
+                {hasContents && <BackToReaderContents />}
+                {diagramSources && <a href={`#${READER_ANCHORS.diagram}`} className={projectActionClass}>ارجع لمعاينة المخطط</a>}
+                {linkedPrompts.length === 1 ? (
+                  <a href={`/prompts/${linkedPrompts[0].slug}`} className={projectActionClass}>
+                    افتح برومبت التطبيق: <BidiText text={linkedPrompts[0].titleAr} />
+                  </a>
+                ) : linkedPrompts.length > 1 ? <ReaderPromptIndexJump className={projectActionClass} /> : null}
+                {!!topic.outputs?.length && (
+                  <a href={`#${READER_ANCHORS.outputs}`} className={projectActionClass}>شوف شو لازم تطلّع من الخطوات</a>
+                )}
+              </nav>
+            </section>
+          )}
+
           {hasProjectNext && (
             <nav aria-labelledby={READER_ANCHORS.projectNext} className="no-print space-y-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
               <h2 id={READER_ANCHORS.projectNext} tabIndex={-1} className={`text-base font-black text-[var(--text-main)] ${jumpTarget}`}>بعد الشرح: طبّق وراجع</h2>
@@ -610,6 +621,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
         </aside>
       </div>
 
+      {topic.number !== '01' && <PracticeLinks number={topic.number} />}
       <LessonNeighbors
         key={topic.slug}
         position={position + 1}

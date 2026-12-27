@@ -194,7 +194,9 @@ test('all 58 lesson links are available by stage without JavaScript', async ({ b
       const summary = card.locator('summary').filter({ hasText: /^كل دروس/ });
       await summary.press('Enter');
       const nav = summary.locator('..').getByRole('navigation');
-      const links = nav.locator('ol').getByRole('link');
+      const links = nav.locator('ol a[id^="overview-topic-"]');
+      const practices = nav.locator('ol a[href^="/learn/practice/"]');
+      await expect(nav.locator('ol').getByRole('link')).toHaveCount(await links.count() + await practices.count());
       const [start, end] = nums.split('–').map(Number);
       await expect(links).toHaveCount(end - start + 1);
       for (const link of await links.all()) {
@@ -207,6 +209,7 @@ test('all 58 lesson links are available by stage without JavaScript', async ({ b
       await nav.getByRole('link', { name: 'ارجع لبداية المرحلة' }).press('Enter');
       await expect(heading).toBeFocused();
     }
+    await expect(page.locator('ol a[href^="/learn/practice/"]')).toHaveCount(12);
     expect(new Set(published).size).toBe(58);
     expect(published[30]).toBe('/learn/react-components-state');
     const ui = page.getByRole('navigation', { name: 'دروس مرحلة التصميم والتنفيذ' });

@@ -1,3 +1,7 @@
+import { READER_ANCHORS } from '@/src/lib/readerAnchors';
+import { PRODUCTION_CHECKPOINTS } from '@/src/data/learning/checkpoints';
+import { LessonCheckpoint } from '@/src/components/LessonCheckpoint';
+import { getTopicBySlug } from '@/src/lib/topicRegistry';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -39,6 +43,7 @@ type Props = { params: Promise<{ lecture: string }> };
 const indexFor = (lecture: string) => PRODUCTION_LESSONS.findIndex(item => String(item.number) === lecture);
 const lessonSections = [
   ['lesson-entry', 'من وين أبدأ؟'],
+  ['lesson-checkpoint', 'من الفكرة إلى التطبيق'],
   ['lesson-concepts', 'المفاهيم'],
   ['lesson-example', 'المثال والتمرين'],
   [PRODUCTION_LAB_ID, 'التطبيق'],
@@ -61,6 +66,8 @@ export default async function ProductionLessonPage({ params }: Props) {
   const index = indexFor((await params).lecture);
   const lesson = PRODUCTION_LESSONS[index];
   if (!lesson) notFound();
+  const checkpoint = PRODUCTION_CHECKPOINTS[lesson.number];
+  const topic = getTopicBySlug(checkpoint.topic);
   const example = PRODUCTION_EXAMPLES[lesson.number];
   const entry = PRODUCTION_ENTRY_CHECKS[lesson.number];
   const worksheet = PRODUCTION_WORKSHEETS.find(item => item.lesson === lesson.number);
@@ -116,6 +123,10 @@ export default async function ProductionLessonPage({ params }: Props) {
           <a className={styles.secondary} href={`#${PRODUCTION_GATE_ID}`}>شوف شروط التسليم</a>
         </div>
       </section>
+
+      <LessonCheckpoint entry={checkpoint}>
+        {topic && <Link className="inline-flex min-h-11 items-center font-bold text-[var(--primary)] underline" href={'/learn/' + topic.slug + '#' + READER_ANCHORS.outputs}>راجع مخرجات موضوع {topic.title}</Link>}
+      </LessonCheckpoint>
 
       <section className={styles.detailSection} aria-labelledby="lesson-concepts">
         <h2 id="lesson-concepts" tabIndex={-1} className={styles.jumpTarget}><Workflow size={21} aria-hidden="true" /> ما الذي نتعلّمه؟</h2>

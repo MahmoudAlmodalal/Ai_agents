@@ -144,7 +144,16 @@ export interface PracticalAssessment {
   reviewEvidence: ReviewEvidence[];
 }
 
+export interface LessonCheckpoint {
+  example: string;
+  question: string;
+  answer: string;
+  project: string;
+}
+
 export interface TopicLearningContent {
+  /** Absent in previously saved lessons. */
+  checkpoint?: LessonCheckpoint;
   topicSlug: string;
   contentVersion: number;
   reviewState: LearningReviewState;

@@ -1,3 +1,4 @@
+import { PracticeDirectory, PracticeLinks } from '@/src/components/PracticeLinks';
 import React from 'react';
 import Link from 'next/link';
 import { 
@@ -147,6 +148,7 @@ export default function LearnOverviewPage() {
                 خارطة طريق تعليمية عملية منظمة عبر <strong className="text-[var(--text-main)]">{stages.length} مراحل عامة</strong> تغطي <strong className="text-[var(--text-main)]">{topicCount} موضوعًا</strong>. تبدأ معك من صياغة المشكلة وتحديد نطاق النسخة الأولى (MVP)، مروراً بالنمذجة المعمارية وتصميم قواعد البيانات وبناء واجهات المستخدم والخادم، وانتهاءً بضمان الجودة والنشر السحابي وملف الإنجاز.
               </p>
               <p className="mt-3 max-w-3xl text-sm leading-7 text-[var(--text-muted)]">المراحل الست نظرة عامة. في خارطة المشروع ستجد {groupCount} مجموعة تفصيلية للمواضيع نفسها، مع مخرجات كل درس وترتيب الاعتماديات. الروابط متاحة من أي مرحلة؛ الترتيب إرشادي وليس شرطًا للفتح.</p>
+              <a href="#guided-practice" className="inline-flex min-h-11 items-center font-bold text-[var(--primary)] underline">انتقل إلى الدروس التطبيقية</a>
               <nav aria-labelledby="learn-quick-routes" className="mt-5 border-t border-[var(--border-color)] pt-4">
                 <h2 id="learn-quick-routes" tabIndex={-1} className="scroll-mt-28 rounded-md text-base font-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">وين بدك تروح؟</h2>
                 <p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">اختَر حسب هدفك الآن. ما في شرط إنك تبدأ من أول درس.</p>
@@ -243,6 +245,8 @@ export default function LearnOverviewPage() {
         </header>
 
         <ProductionTrackCallout returnToLearnOverview />
+
+        <PracticeDirectory />
 
         <section aria-labelledby="learn-starter-files" className="mb-8 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-5">
           <h2 id="learn-starter-files" tabIndex={-1} className="scroll-mt-28 rounded-md text-lg font-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">دروس ملفات البداية الأربعة</h2>
@@ -563,6 +567,7 @@ export default function LearnOverviewPage() {
                               <span className="mt-1 hidden w-fit rounded-md border border-[var(--border-color)] px-1.5 text-xs leading-5 text-[var(--text-main)] group-target:block">موضع الرابط في الفهرس</span>
                             </span>
                           </Link>
+                          <PracticeLinks number={topic.number} />
                         </li>)}
                       </ol>
                       <a href={`#${stage.overviewId}`} className="mt-2 inline-flex min-h-[44px] items-center rounded-md px-2 text-xs font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لبداية المرحلة</a>

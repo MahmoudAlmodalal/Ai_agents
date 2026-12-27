@@ -1,3 +1,4 @@
+import { PracticeLinks } from '@/src/components/PracticeLinks';
 import styles from './start.module.css';
 import { COURSE_NEXT_ACTION_FILENAME, COURSE_NEXT_ACTION_TEXT } from '@/src/data/courseNextAction';
 import { standaloneLabAvailability } from '@/src/data/standaloneLabAvailability';
@@ -92,6 +93,7 @@ export default function StartPage() {
           <p className="mt-4 max-w-4xl leading-8 text-[var(--text-muted)]">
             <bdi dir="ltr">Ai_agents</bdi> مسار عملي مدته الرسمية 40 ساعة. ابنِ مشروعًا تختاره ضمن رحلة متدرجة من الفكرة إلى الواجهات والخادم وقاعدة البيانات والاختبار والنشر والتسليم. ابدأ بمشروع واحد وسر معه على مراحل. احتفظ بمخرجاتك في وثائق مشروعك ولا تعتمد قرار <bdi dir="ltr">AI</bdi> قبل فهمه.
           </p>
+          <Link className="home-hero-button home-hero-button-primary mt-4 min-h-11" href="/prompts/launch">ابنِ مشروعك وانشره بالبرومبتات خطوة بخطوة</Link>
           <section aria-labelledby="start-route-title" className="mt-6">
             <h2 id="start-route-title" tabIndex={-1} className="scroll-mt-28 rounded-md text-lg font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">اختَر نقطة البداية حسب مشروعك</h2>
             <nav aria-label="اختصارات حسب مرحلة مشروعك" className="mt-2">
@@ -539,6 +541,7 @@ export default function StartPage() {
                                 <bdi dir="ltr">{topic.number}.</bdi> <BidiText text={topic.title} className="min-w-0 break-words" />
                               </Link>
                             </div>
+                            <PracticeLinks number={topic.number} />
                             <p className="project-map-lesson-marker no-print mb-2 text-xs font-bold text-[var(--text-main)]">هذه بطاقة الدرس المرتبطة</p>
                             <div className="flex flex-wrap items-center gap-1.5 mb-2">
                               <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
