@@ -7,7 +7,7 @@ import { rubricEvidenceWorksheet } from '@/src/lib/rubricEvidenceWorksheet';
 import { coursePageMetadata } from '@/src/app/metadata';
 import Link from 'next/link';
 import { ArrowDownLeft, Download, FileText } from 'lucide-react';
-import { CopyTextWithFallback } from '@/src/components/CopyTextWithFallback';
+import { CopyTextDirectoryScope, CopyTextWithFallback } from '@/src/components/CopyTextWithFallback';
 import { BidiText } from '@/src/components/BidiText';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import { AUTHORED_PROJECT_DRAFTS, PROJECT_CONTEXT_EXAMPLE_ID, PROJECT_SKETCH_EVIDENCE_ID, PROJECT_DESIGN_EVIDENCE_DRAFT, PROJECT_HANDOFF_DRAFT, PROJECT_STARTER_DRAFTS, PROJECT_TEST_RESULTS_DRAFT } from '@/src/data/projectStarterDrafts';
@@ -68,7 +68,8 @@ export default function TemplatesPage() {
     const worksheet = rubricEvidenceWorksheet(topic, getTopicLearningContent(topic.slug));
     return worksheet ? [{ slug: topic.slug, title: topic.title, number: topic.number, rubricWorksheetFilename: worksheet.filename, rubricPrintFilename: rubricPrintFilename(topic.slug) }] : [];
   });
-  return <div className={`${styles.page} min-h-screen bg-[var(--bg-body)] px-4 py-10 sm:px-6 lg:px-8`} dir="rtl">
+  return <CopyTextDirectoryScope>
+  <div className={`${styles.page} min-h-screen bg-[var(--bg-body)] px-4 py-10 sm:px-6 lg:px-8`} dir="rtl">
     <div className="mx-auto max-w-6xl">
       <Link href="/" className={`mb-6 inline-flex min-h-[44px] items-center text-sm font-bold text-[var(--primary)] ${focusRing}`}>→ الرئيسية</Link>
       <header className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 sm:p-10">
@@ -474,7 +475,8 @@ export default function TemplatesPage() {
         </section>)}
       </div>
     </div>
-  </div>;
+  </div>
+  </CopyTextDirectoryScope>;
 }
 
 

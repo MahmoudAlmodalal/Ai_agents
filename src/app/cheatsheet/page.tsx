@@ -2,7 +2,7 @@ import { AUTHORED_PROJECT_DRAFTS } from '@/src/data/projectStarterDrafts';
 import { coursePageMetadata } from '@/src/app/metadata';
 import Link from 'next/link';
 import { ArrowRight, CheckCircle2, Clipboard, GitBranch, ShieldCheck, Sparkles } from 'lucide-react';
-import { CopyTextWithFallback } from '@/src/components/CopyTextWithFallback';
+import { CopyTextDirectoryScope, CopyTextWithFallback } from '@/src/components/CopyTextWithFallback';
 import { BidiText } from '@/src/components/BidiText';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import { CheatsheetTopicFilter } from '@/src/components/CheatsheetTopicFilter';
@@ -58,6 +58,7 @@ export default function CheatsheetPage() {
   const topics = getAllTopics();
 
   return (
+    <CopyTextDirectoryScope>
     <div className="min-h-screen bg-[var(--bg-body)] px-4 py-10 sm:px-6 lg:px-8" dir="rtl">
       <div className="mx-auto max-w-6xl">
         <Link href="/start#project-path" className="mb-6 inline-flex min-h-[44px] min-w-[44px] items-center gap-2 rounded-md px-2 text-sm font-bold text-[var(--primary)] hover:text-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
@@ -325,5 +326,6 @@ export default function CheatsheetPage() {
         </div>
       </div>
     </div>
+    </CopyTextDirectoryScope>
   );
 }
