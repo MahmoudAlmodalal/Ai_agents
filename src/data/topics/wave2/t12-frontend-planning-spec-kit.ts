@@ -458,7 +458,7 @@ for label, rows, expected in cases:
       <h4 id="frontend-parallel-scope-proof" class="text-lg font-black">مختبر المهام: جاهزتين للبدء، هل نقدر نشتغل عليهما بالتوازي؟</h4>
       <p class="mt-2 leading-7">نفترض مهمتين تدريبيتين بلا اعتماد ترتيب مباشر. وكيل A يعدّل عقد البيانات، ووكيل B يقرأه لبناء المكوّن. في مخطط الاعتماد السابق قد تكون المهام في المجموعة نفسها لو لم تُسجّل العلاقة، لكن هذا لا يثبت أن المدخلات والمخرجات مستقلة. قبل تحديد التنفيذ المتوازي دوّن نطاق القراءة والكتابة لكل مهمة.</p>
       <div class="mt-3 grid gap-2 sm:grid-cols-2">
-        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>قراءة مشتركة</strong><p class="mt-1 text-sm leading-7">قراءة نفس <bdi dir="ltr">docs/DESIGN.md</bdi> مع كتابة مكوّنين مختلفين لا تكشف تقاطع كتابة في النطاق المعلن.</p></div>
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>قراءة مشتركة</strong><p class="mt-1 text-sm leading-7">قراءة نفس <bdi dir="ltr">DESIGN.md</bdi> في جذر المشروع مع كتابة مكوّنين مختلفين لا تكشف تقاطع كتابة في النطاق المعلن.</p></div>
         <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>كتابة مشتركة أو كتابة/قراءة</strong><p class="mt-1 text-sm leading-7">لو المهمة تكتب <bdi dir="ltr">src/types/project.ts</bdi> والأخرى تكتبه أو تقرأه، راجع سبب الاعتماد وحدود المراجعة قبل البدء؛ اختلاف اسم المهمة لا يكفي.</p></div>
       </div>
       <p class="mt-2 leading-7">انسخ الكود إلى <bdi dir="ltr"><code>frontend_parallel_scope_lab.py</code></bdi> وشغّله باستخدام <bdi dir="ltr"><code>python frontend_parallel_scope_lab.py</code></bdi> (Python 3.11+، دون <code dir="ltr">-O</code>). قوائم المسارات اصطناعية، كاملة ومطابقة في العينة؛ لا يقرأ النظام ملفات المشروع ولا يشغّل وكيلًا. <bdi dir="ltr">None</bdi> يعني نطاقًا غير معلوم وليس مجموعة فارغة.</p>
@@ -487,7 +487,7 @@ def inspect(a, b):
         "NO_DECLARED_OVERLAP", [])
 
 
-DESIGN = "docs/DESIGN.md"
+DESIGN = "DESIGN.md"
 TYPES = "src/types/project.ts"
 CARD = "src/components/Card.tsx"
 BADGE = "src/components/Badge.tsx"

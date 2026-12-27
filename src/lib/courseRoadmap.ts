@@ -80,7 +80,7 @@ export const COURSE_LECTURES: CourseLecture[] = [
     title: 'Frontend Setup وAI Coding Agents',
     outcome: 'تجهيز بنية Frontend ومكونات أولية مناسبة لتقنية المشروع.',
     steps: ['ثبّت التقنية المعتمدة أو سجّل سبب الاختيار.', 'أنشئ بنية app/components/lib/types.', 'أضف Design Tokens وRTL إن لزم.', 'ابنِ أول UI primitives.', 'شغّل TypeScript وBuild بعد كل Task.'],
-    prompt: `جهّز Frontend لمشروع ${PROJECT_CONTEXT} وفق docs/TECHNICAL_PLAN.md وdocs/DESIGN.md. اقترح بنية الملفات والمكونات والعقود، ثم نفّذ أول Task Ready فقط. استخدم Next.js أو React فقط إذا اعتمدته الوثائق، ولا تضف Backend أو API. شغّل فحوصات المشروع وتوقف.`,
+    prompt: `جهّز Frontend لمشروع ${PROJECT_CONTEXT} وفق docs/TECHNICAL_PLAN.md وDESIGN.md. اقترح بنية الملفات والمكونات والعقود، ثم نفّذ أول Task Ready فقط. استخدم Next.js أو React فقط إذا اعتمدته الوثائق، ولا تضف Backend أو API. شغّل فحوصات المشروع وتوقف.`,
     deliverables: ['Frontend scaffold', 'UI primitives', 'قواعد frontend', 'أول Commit'],
   },
   {
@@ -98,7 +98,7 @@ export const COURSE_LECTURES: CourseLecture[] = [
     title: 'Responsive UI وFrontend Quality',
     outcome: 'رفع جودة الواجهة على الهاتف واللوحي وسطح المكتب وتجهيزها للربط.',
     steps: ['اختبر Mobile وTablet وDesktop.', 'راجع RTL وKeyboard وFocus وContrast.', 'أزل التكرار واستخرج المكونات.', 'اختبر Zero Overflow وTouch Targets.', 'وثّق عقود البيانات المطلوبة للBackend.'],
-    prompt: `راجع Frontend مشروع ${PROJECT_CONTEXT} مقابل docs/DESIGN.md وdocs/ROUTES_MAP.md. افحص 390 و768 و1024 و1440px، RTL، الوصول، التباين، states، وعدم وجود overflow. اكتب تقرير QA مع FAIL/PASS وتعديلات صغيرة، ثم أصلح أول عيب فقط وتحقق منه.`,
+    prompt: `راجع Frontend مشروع ${PROJECT_CONTEXT} مقابل DESIGN.md وdocs/ROUTES_MAP.md. افحص 390 و768 و1024 و1440px، RTL، الوصول، التباين، states، وعدم وجود overflow. اكتب تقرير QA مع FAIL/PASS وتعديلات صغيرة، ثم أصلح أول عيب فقط وتحقق منه.`,
     deliverables: ['QA report', 'Responsive fixes', 'Accessibility fixes', 'Frontend data contracts'],
   },
   {

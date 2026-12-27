@@ -42,6 +42,9 @@ for(const javaScriptEnabled of [true,false]){
       await expect(example.getByRole('heading')).toBeFocused();
       const source=(await example.locator('pre code').textContent())!;
       expect(source).toContain('if unknown:');
+      expect(source).toContain('DESIGN = "DESIGN.md"');
+      expect(source).not.toContain('docs/DESIGN.md');
+      await expect(example).toContainText('في جذر المشروع');
       const summary=example.locator('summary');
       expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await summary.press('Enter');
@@ -136,4 +139,35 @@ test('both archives retain the exact frontend parallel scope source, blank rubri
     }
     expect(network).toEqual([]);
   }finally{await context.close();}
+});
+
+test('the root design handoff is consistent across the public stage, tool and detailed roadmap without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn#overview-stage-04');
+    const stage = page.locator('#overview-stage-04').locator('xpath=ancestor::article[1]');
+    await expect(stage).toContainText('DESIGN.md (نظام ومواصفات التصميم)');
+    await expect(stage).not.toContainText('docs/DESIGN.md');
+    await page.goto('/tools#course-tool-card-design-md');
+    const tool = page.locator('#course-tool-card-design-md').locator('xpath=ancestor::article[1]');
+    await expect(tool).toContainText('ملف DESIGN.md وتقرير فحص البنية والتنسيق');
+    await expect(tool).not.toContainText('docs/DESIGN.md');
+    await page.goto('/start#project-group-10');
+    const group = page.locator('#project-group-10').locator('xpath=ancestor::article[1]');
+    await expect(group).toContainText('وتوثيق لغة ومواصفات التصميم في DESIGN.md');
+    await expect(group).not.toContainText('docs/DESIGN.md');
+    const lessonLink = group.locator('#project-group-10-lesson-design-md-spec');
+    await expect(lessonLink).toHaveAttribute('href', '/learn/design-md-spec');
+    const direct = group.getByRole('link', { name: /^فتح الموضوع مباشرة: 29/ });
+    await expect(direct).toHaveAttribute('href', '/learn/design-md-spec');
+    await lessonLink.press('Enter');
+    await expect(page).toHaveURL('/learn/design-md-spec');
+    const header = page.locator('header.rounded-3xl');
+    await expect(header).toContainText('DESIGN.md');
+    await expect(header).not.toContainText('docs/DESIGN.md');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
 });

@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { getLearningStageForTopic, getLearningStageSummaries, stageTopicListAnchor } from './learningStageMap';
 import { getAllProposedGroups } from './educationalRoadmap';
-import { getAllTopics } from './topicRegistry';
+import { getAllTopics, getTopicBySlug } from './topicRegistry';
+import { COURSE_TOOL_GUIDE } from '../data/course-tool-guide';
+import { COURSE_LECTURES } from './courseRoadmap';
 
 test('the six overview stages partition the actual nineteen groups and fifty-eight topics', () => {
   const stages = getLearningStageSummaries();
@@ -35,4 +37,24 @@ test('every reader resolves the lesson-list anchor of its exact canonical stage'
   }
   assert.equal(anchors.size, 6);
   assert.equal(getLearningStageForTopic('missing-topic'), undefined);
+});
+
+
+test('the course handoff uses the root DESIGN.md produced by Topic 29 in every current planning surface', () => {
+  const design = getTopicBySlug('design-md-spec')!;
+  assert.ok(design.outputs.includes('DESIGN.md'));
+  const planning = getTopicBySlug('frontend-architecture-planning')!;
+  assert.ok(planning.prerequisites.some((item) => item.includes('DESIGN.md')));
+  assert.ok(planning.htmlContent.includes('DESIGN = "DESIGN.md"'));
+  const surfaces = [
+    planning.htmlContent,
+    ...getLearningStageSummaries().flatMap((stage) => stage.deliverables),
+    ...getAllProposedGroups().map((group) => group.descriptionAr),
+    ...COURSE_TOOL_GUIDE.filter((tool) => tool.name === 'DESIGN.md').map((tool) => tool.output),
+    ...COURSE_LECTURES.filter((lecture) => [8, 10].includes(lecture.number)).map((lecture) => lecture.prompt),
+  ];
+  assert.ok(surfaces.filter((text) => text.includes('DESIGN.md')).length >= 6);
+  for (const text of surfaces) {
+    assert.ok(!text.includes('docs/DESIGN.md'), text.slice(0, 100));
+  }
 });
