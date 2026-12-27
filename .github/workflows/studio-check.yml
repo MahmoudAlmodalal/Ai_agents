@@ -1,0 +1,29 @@
+name: Studio layout checks
+on:
+  push:
+    branches: [design/arabic-studio]
+permissions:
+  contents: read
+concurrency:
+  group: studio-check
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm run verify:production
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test e2e/studio.spec.ts e2e/launch-guide.spec.ts e2e/guided-practice.spec.ts e2e/site-journey.spec.ts
+        env:
+          E2E_SERVER: production
+          E2E_PORT: '3200'
