@@ -606,3 +606,50 @@ button {
   .modal-container-box .modal-content-area .grid:not(.topic-authored-html *) { grid-template-columns: minmax(0,1fr); }
   .modal-container-box .modal-content-area .flex.justify-between:not(.topic-authored-html *) { flex-wrap: wrap; }
 }
+
+/* The saved library's exact technical query examples and local-copy
+   controls must fit without changing the query itself or truncating names. */
+@media screen {
+  .saved-page-surface { min-width: 0; overflow-wrap: anywhere; }
+  .saved-page-surface :is(bdi,code,.break-words) { overflow-wrap: anywhere; }
+  .saved-page-surface .grid > * { min-width: 0; }
+  .saved-page-surface .flex > :is(div,span,p,h2,h3,h4,section,ul,a,li):not(.shrink-0,.min-w-\[44px\]) { min-width: 0; max-width: 100%; }
+  .saved-page-surface :is(a,button,input,select,textarea,pre,summary) { max-width: 100%; }
+  .saved-page-surface :is(a,button):is(.flex,.inline-flex) { flex-wrap: wrap; }
+  .saved-page-surface :is(a,button) > :is(span,bdi) { min-width: 0; }
+  .saved-page-surface :is(a,button) > svg { flex-shrink: 0; }
+  .saved-page-surface dialog { overflow-wrap: anywhere; }
+  .saved-page-surface dialog button { min-inline-size: 44px; }
+}
+@media screen and (max-width: 639.98px) {
+  .saved-page-surface { padding-inline: min(1rem,4vw); }
+  .saved-page-surface :is(.p-6,.px-6) { padding-inline: min(1.5rem,6%); }
+  .saved-page-surface :is(.p-5,.px-5) { padding-inline: min(1.25rem,6%); }
+  .saved-page-surface :is(.p-4,.px-4) { padding-inline: min(1rem,6%); }
+  .saved-page-surface :is(.p-3\.5,.px-3\.5,.p-3,.px-3) { padding-inline: min(.875rem,6%); }
+  .saved-page-surface :is(.p-2\.5,.px-2\.5) { padding-inline: min(.625rem,6%); }
+  .saved-page-surface :is(.p-2,.px-2) { padding-inline: min(.5rem,6%); }
+  .saved-page-surface :is(ul,ol).ps-5 { padding-inline-start: min(1.25rem,10%); }
+  .saved-page-surface .flex.justify-between { flex-wrap: wrap; }
+  .saved-page-surface dialog {
+    width: calc(100% - min(2rem,8vw));
+    max-height: calc(100dvh - min(2rem,6vh));
+    padding-inline: min(1.25rem,5vw);
+  }
+}
+/* Keep the cancellation and confirmation controls in view as text or the
+   viewport changes; only the explanation scrolls, and it has a named Tab stop. */
+@media screen {
+  .saved-page-surface dialog[open] {
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .saved-page-surface .saved-dialog-body {
+    flex: 1 1 auto; min-height: 0; min-width: 0;
+    overflow-y: auto; overscroll-behavior: contain;
+    padding-inline: 2px;
+  }
+  .saved-page-surface .saved-dialog-actions { flex-shrink: 0; }
+}
+@media screen and (max-width: 639.98px) {
+  .saved-page-surface .saved-dialog-actions { margin-top: min(1rem,12px); gap: 6px; }
+}

@@ -699,7 +699,7 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
   }
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6 lg:px-8" dir="rtl">
+    <div className="saved-page-surface mx-auto w-full max-w-5xl px-4 py-8 sm:px-6 lg:px-8" dir="rtl">
       {/* Breadcrumb */}
       <nav className="mb-6 text-sm text-[var(--text-muted)] flex flex-wrap items-center gap-2" aria-label="مسار الصفحة">
         <Link href="/" className="inline-flex min-h-[44px] min-w-[44px] items-center rounded-md px-1 font-medium underline underline-offset-4 hover:text-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">الرئيسية</Link>
@@ -822,15 +822,17 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
         })}
         className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-auto rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 text-[var(--text-main)] shadow-xl backdrop:bg-black/60 sm:p-6"
       >
-        <h2 id="clear-offline-title" className="text-lg font-black">إفراغ كل الدروس المحفوظة بدون إنترنت؟</h2>
-        <div id="clear-offline-scope" className="mt-2 space-y-2 text-sm leading-7 text-[var(--text-muted)]">
-          <p>ينحذف من هذا المتصفح كل نسخ الدروس اللي حفظتها للقراءة بدون نت، حتى النسخ اللي مش ظاهرة بسبب البحث.</p>
-          <p>المفضلة وسجل القراءة وإجاباتك واختياراتك تبقى كما هي.</p>
+        <div tabIndex={0} role="region" aria-label="تفاصيل الإفراغ" className="saved-dialog-body focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--focus-ring)]">
+          <h2 id="clear-offline-title" className="text-lg font-black">إفراغ كل الدروس المحفوظة بدون إنترنت؟</h2>
+          <div id="clear-offline-scope" className="mt-2 space-y-2 text-sm leading-7 text-[var(--text-muted)]">
+            <p>ينحذف من هذا المتصفح كل نسخ الدروس اللي حفظتها للقراءة بدون نت، حتى النسخ اللي مش ظاهرة بسبب البحث.</p>
+            <p>المفضلة وسجل القراءة وإجاباتك واختياراتك تبقى كما هي.</p>
+          </div>
+          {readStatus === 'ready' && !loading && !clearing && <p className="mt-2 text-sm font-bold">عدد الدروس المحفوظة: {savedTopics.length}</p>}
+          {clearing && <p role="status" className="mt-2 text-sm">جاري إفراغ النسخ من هذا المتصفح…</p>}
+          {clearFailed && <p role="alert" className="mt-2 rounded-lg border border-rose-400 p-2 text-sm">تعذّر إكمال الإفراغ. راجع المحفوظات لمعرفة النسخ المتبقية.</p>}
         </div>
-        {readStatus === 'ready' && !loading && !clearing && <p className="mt-2 text-sm font-bold">عدد الدروس المحفوظة: {savedTopics.length}</p>}
-        {clearing && <p role="status" className="mt-2 text-sm">جاري إفراغ النسخ من هذا المتصفح…</p>}
-        {clearFailed && <p role="alert" className="mt-2 rounded-lg border border-rose-400 p-2 text-sm">تعذّر إكمال الإفراغ. راجع المحفوظات لمعرفة النسخ المتبقية.</p>}
-        <div className="mt-4 flex flex-wrap gap-2">
+        <div className="saved-dialog-actions mt-4 flex flex-wrap gap-2">
           <button ref={clearCancel} type="button" aria-disabled={clearing} onClick={() => { if (!clearInFlight.current) clearDialog.current?.close(); }} className="min-h-[44px] rounded-lg border border-[var(--border-color)] px-4 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] aria-disabled:opacity-60">إلغاء</button>
           <button type="button" aria-disabled={clearing || loading || readStatus !== 'ready' || savedTopics.length === 0} onClick={handleClearAll} className="min-h-[44px] rounded-lg bg-rose-700 px-4 text-sm font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] aria-disabled:opacity-60">إفراغ النسخ فقط</button>
         </div>
@@ -841,19 +843,21 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
         onCancel={event => { if (removeInFlight.current) event.preventDefault(); }}
         onClose={restoreRemoveFocus}
         className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-auto rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 text-[var(--text-main)] shadow-xl backdrop:bg-black/60 sm:p-6">
-        <h2 id="remove-saved-title" className="text-lg font-black">إزالة النسخة المحفوظة لهذا الدرس؟</h2>
-        <div id="remove-saved-scope" className="mt-2 space-y-2 text-sm leading-7 text-[var(--text-muted)]">
-          <p className="font-bold [overflow-wrap:anywhere]">{removeCandidate?.title}</p>
-          <p>بتنحذف كل النسخ المحلية لهذا الدرس من هذا المتصفح، بما فيها أي نسخة سابقة كانت متاحة للاستعادة. نسخة الموقع مش جزء من الحذف.</p>
-          <p>المفضلة وموضع القراءة وإجاباتك ما بتنحذف. لقراءته بدون نت مرة ثانية، احفظه وأنت متصل.</p>
+        <div tabIndex={0} role="region" aria-label="تفاصيل إزالة النسخة" className="saved-dialog-body focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--focus-ring)]">
+          <h2 id="remove-saved-title" className="text-lg font-black">إزالة النسخة المحفوظة لهذا الدرس؟</h2>
+          <div id="remove-saved-scope" className="mt-2 space-y-2 text-sm leading-7 text-[var(--text-muted)]">
+            <p className="font-bold [overflow-wrap:anywhere]">{removeCandidate?.title}</p>
+            <p>بتنحذف كل النسخ المحلية لهذا الدرس من هذا المتصفح، بما فيها أي نسخة سابقة كانت متاحة للاستعادة. نسخة الموقع مش جزء من الحذف.</p>
+            <p>المفضلة وموضع القراءة وإجاباتك ما بتنحذف. لقراءته بدون نت مرة ثانية، احفظه وأنت متصل.</p>
+          </div>
+          {removing && <p role="status" className="mt-2 text-sm">جارٍ التحقق من النسخة ثم إزالتها…</p>}
+          {removeFailed && <p role="alert" className="mt-2 text-sm">لم تتأكد إزالة النسخة. راجع القائمة بعد إغلاق النافذة.</p>}
+          {removePreflightRefused && <p role="alert" className="mt-2 text-sm">{removePreflightRefused === 'changed'
+            ? 'تغيّرت النسخة التي كنت تراجعها قبل بدء الإزالة.'
+            : 'لم نتمكّن من تأكيد النسخة الحالية قبل الإزالة.'} لم نبدأ الحذف. ألغِ وراجع القائمة وافتح تأكيدًا جديدًا.</p>}
+          {!currentRemoveCandidate && !removing && !removeFailed && !removePreflightRefused && <p className="mt-2 text-sm">تغيّرت حالة النسخة. ألغِ وراجع بطاقة الدرس قبل إعادة المحاولة.</p>}
         </div>
-        {removing && <p role="status" className="mt-2 text-sm">جارٍ التحقق من النسخة ثم إزالتها…</p>}
-        {removeFailed && <p role="alert" className="mt-2 text-sm">لم تتأكد إزالة النسخة. راجع القائمة بعد إغلاق النافذة.</p>}
-        {removePreflightRefused && <p role="alert" className="mt-2 text-sm">{removePreflightRefused === 'changed'
-          ? 'تغيّرت النسخة التي كنت تراجعها قبل بدء الإزالة.'
-          : 'لم نتمكّن من تأكيد النسخة الحالية قبل الإزالة.'} لم نبدأ الحذف. ألغِ وراجع القائمة وافتح تأكيدًا جديدًا.</p>}
-        {!currentRemoveCandidate && !removing && !removeFailed && !removePreflightRefused && <p className="mt-2 text-sm">تغيّرت حالة النسخة. ألغِ وراجع بطاقة الدرس قبل إعادة المحاولة.</p>}
-        <div className="mt-4 flex flex-wrap gap-2">
+        <div className="saved-dialog-actions mt-4 flex flex-wrap gap-2">
           <button ref={removeCancel} type="button" aria-disabled={removing} onClick={() => { if (!removeInFlight.current) removeDialog.current?.close(); }} className="min-h-[44px] rounded-lg border border-[var(--border-color)] px-4 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] aria-disabled:opacity-60">إلغاء</button>
           <button type="button" aria-disabled={removing || loading || !currentRemoveCandidate || Boolean(removePreflightRefused)} onClick={() => void confirmRemove()} className="min-h-[44px] rounded-lg bg-rose-700 px-4 text-sm font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] aria-disabled:opacity-60">إزالة نسخة هذا الدرس</button>
         </div>
