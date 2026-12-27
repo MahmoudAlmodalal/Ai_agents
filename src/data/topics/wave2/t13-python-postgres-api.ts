@@ -464,6 +464,46 @@ print("Original bytes retained; spreadsheet, database and API NOT RUN")</code></
     <!-- reader-example-return:python-csv-roundtrip-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="python-csv-literal-cells-proof">
+    <h4 id="python-csv-literal-cells-proof" class="text-lg font-black">مختبر Python: الاقتباس حافظ على نص CSV، هل يحدّد نوع الخلية؟</h4>
+    <p class="mt-2 leading-7">نفترض تصدير ملاحظات تدريبية. المعرّف <bdi dir="ltr"><code>00017</code></bdi> يجب أن يبقى نصًا، والملاحظة <bdi dir="ltr"><code>=1+1</code></bdi> نص حرفي بريء أراد الطالب الاحتفاظ به، وليس طلب حساب. علامات الاقتباس في CSV تضبط حدود الحقول؛ لا تعطي الخلية نوعًا نصيًا ملزمًا لكل برنامج جداول.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> هل يتغيّر النص الذي يستعيده قارئ Python إذا وضعنا اقتباسًا حول كل حقل؟ وهل فحص القارئ وحده يكشف إذا عرض برنامج الجداول الملاحظة كنص أو كصيغة؟</p>
+    <p class="mt-2 leading-7">انسخ المثال إلى <bdi dir="ltr"><code>csv_literal_cells_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python csv_literal_cells_lab.py</code></bdi> (Python 3.11+ دون <bdi dir="ltr"><code>-O</code></bdi>). نولّد CSV في الذاكرة بطريقتين ثم نستعيد نفس الحقول بمكتبة csv. لا نفتح جدول بيانات ولا ننفّذ صيغًا ولا نكتب ملفًا حقيقيًا.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · csv_literal_cells_lab.py · CSV field values</span><button class="copy-btn" type="button" aria-label="نسخ مختبر الخلايا النصية في CSV">نسخ الكود</button></div>
+      <pre class="code-content"><code>import csv
+import io
+
+rows = [("00017", "=1+1"), ("17", "note")]
+formats = [("minimal", csv.QUOTE_MINIMAL), ("quote-all", csv.QUOTE_ALL)]
+exports = {}
+for name, mode in formats:
+    stream = io.StringIO(newline="")
+    writer = csv.writer(stream, quoting=mode)
+    writer.writerows(rows)
+    raw = stream.getvalue()
+    exports[name] = raw
+    parsed = [tuple(row) for row in csv.reader(io.StringIO(raw))]
+    assert parsed == rows
+    print(name, repr(parsed[0]))
+
+assert exports["minimal"] != exports["quote-all"]
+assert '"00017","=1+1"' in exports["quote-all"]
+print("Both preserve IDs and formula-looking text as CSV values")
+print("Spreadsheet display and formula handling NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold">شوف شو ثبت وشو لسه ما فحصناه</summary>
+      <ul class="mt-2 list-disc ps-5 space-y-2 leading-7">
+        <li>التمثيلان النصّيان مختلفان، لكن القارئ يرجع نفس المعرّف والملاحظة بالحرف، حتى مع اقتباس جميع الحقول.</li>
+        <li>هذا لا يثبت أن برنامج جداول سيعرض المعرّف مع الأصفار أو أن الملاحظة ستبقى نصًا بدل تفسيرها كصيغة. الاقتباس وحده لا يكفي لإثبات المعالجة الآمنة في برنامج الجداول.</li>
+        <li>لو عقد الملف تبادل بيانات نصية، قارن الأصل بالحقول المقروءة. لو المطلوب عرض بشري في جدول، اختبر مسار الاستيراد/نوع الخلية في البرنامج المحدد بعينات تدريبية بريئة. لا تغيّر الحقول الأصلية أو تضيف بادئات بصمت لمجرد أن العرض تغيّر؛ وثّق أي تحويل مخصص للتصدير وحدوده.</li>
+      </ul>
+    </details>
+    <p class="mt-2 leading-7"><strong>دليل مشروعك:</strong> وثّق صيغة التصدير والقارئ المقصود وإصداره وإعداد الاستيراد، والمعرّف والملاحظة المتوقّعة كنص، وما ظهر ونوع الخلية إن كان مطلوبًا. إذا ما فحصت برنامج الجداول سجّل «لم يُنفّذ». استخدم بيانات اصطناعية فقط ولا تفعّل محتوى خارجيًا من ملفات غير موثوقة. هذه تجربة حقول CSV لا فحص أمان أو جدول بيانات أو استيراد قاعدة بيانات حقيقي. <a href="#python-csv-roundtrip-proof" class="inline-flex min-h-[44px] items-center font-bold underline">ارجع لفحص السجلات والحقول</a> · <a href="https://support.microsoft.com/en-us/excel/get-started/import-or-export-text-txt-or-csv-files" target="_blank" rel="noopener noreferrer" class="underline">مرجع إعداد استيراد CSV في Excel</a> · <a href="https://community.owasp.org/attacks/CSV_Injection" target="_blank" rel="noopener noreferrer" class="underline">مرجع OWASP لحدود معالجة صيغ CSV</a>. مثال قابل للنسخ وليس ملف تنزيل مستقلًا.</p>
+    <!-- reader-example-return:python-csv-literal-cells-proof -->
+  </section>
+
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="python-iterator-validation-proof">
     <h4 id="python-iterator-validation-proof" class="text-lg font-black">مختبر Python: التحقق نجح، ليش ما ظل ولا صف للعرض؟</h4>
     <p class="mt-2 leading-7">إذا كانت البيانات قائمة يمكن الرجوع إليها، لكن المولّد (generator) في Python مصدر أحادي المرور: كل قراءة تستهلك العنصر التالي. في مثال BorrowHub الاصطناعي نريد تجهيز دفعة صغيرة من معرّفات وكميات صحيحة قبل عرضها. إذا مرّرنا المولّد إلى <code dir="ltr">all()</code> ثم قرأناه مرة ثانية، لا نسترجع تلقائيًا نفس الصفوف. قد يفرغ كليًا عند النجاح، أو تبقى عناصر لم يتحقق منها أصلًا بعد أول مخالفة. كذلك <code dir="ltr">all([])</code> ترجع True؛ هذا لا يعني أن دفعة فارغة صالحة حسب عقدنا.</p>
@@ -2686,7 +2726,7 @@ export const t13Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt', 'diagram'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 8,
+    codeSnippetCount: 9,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic38PythonHtml),
     htmlContent: topic38PythonHtml,

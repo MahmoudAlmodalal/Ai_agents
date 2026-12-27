@@ -7,6 +7,25 @@ import { getTopicLearningContent } from '../src/lib/learningContent';
 const slug='python-backend-foundation', route='/learn/'+slug;
 const id='python-csv-roundtrip-proof';
 const title='مختبر Python: ملف CSV فيه أربعة أسطر، قديش فيه سجلات؟';
+const literalId='python-csv-literal-cells-proof';
+const literalTitle='مختبر Python: الاقتباس حافظ على نص CSV، هل يحدّد نوع الخلية؟';
+function verifyLiteral(source:string){
+  const result=run(source);
+  expect(result.status,result.stderr).toBe(0);
+  expect(result.stderr).toBe('');
+  expect(result.stdout.trim().split('\n')).toEqual([
+    "minimal ('00017', '=1+1')",
+    "quote-all ('00017', '=1+1')",
+    "Both preserve IDs and formula-looking text as CSV values",
+    "Spreadsheet display and formula handling NOT RUN",
+  ]);
+  const mutated=source.replace('writer.writerows(rows)','writer.writerows([(str(int(id)), note) for id, note in rows])');
+  expect(mutated).not.toBe(source);
+  const failed=run(mutated);
+  expect(failed.status).not.toBe(0);
+  expect(failed.stderr).toContain('AssertionError');
+}
+
 const run=(source:string)=>spawnSync('python3',['-I','-c',source],{
   env:{NODE_ENV:'test',PATH:process.env.PATH!},encoding:'utf8',timeout:5000,
 });
@@ -73,10 +92,40 @@ for(const javaScriptEnabled of [true,false]){
   });
 }
 
+for(const javaScriptEnabled of [true,false]){
+  test('CSV quoting preserves literal values without claiming spreadsheet safety scripts '+javaScriptEnabled,async({browser,baseURL})=>{
+    const context=await browser.newContext({baseURL,javaScriptEnabled,viewport:{width:320,height:800}});
+    try{
+      const page=await context.newPage();
+      await page.goto(route+'#'+literalId);
+      const example=page.getByRole('region',{name:literalTitle,exact:true});
+      await expect(example.getByRole('heading')).toBeFocused();
+      const code=(await example.locator('pre code').textContent())!;
+      verifyLiteral(code);
+      const summary=example.locator('summary');
+      await expect(example.getByRole('list')).toBeHidden();
+      await summary.press('Enter');
+      await expect(example.getByRole('list')).toContainText('الاقتباس وحده لا يكفي لإثبات المعالجة الآمنة');
+      await expect(example).toContainText('إذا ما فحصت برنامج الجداول سجّل «لم يُنفّذ»');
+      if(javaScriptEnabled){
+        await context.grantPermissions(['clipboard-read','clipboard-write']);
+        await example.getByRole('button',{name:'نسخ مختبر الخلايا النصية في CSV'}).press('Enter');
+        await expect.poll(()=>page.evaluate(()=>navigator.clipboard.readText())).toBe(code);
+      }
+      const link=example.getByRole('link',{name:'ارجع لفحص السجلات والحقول'});
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      await expect(page.locator('#'+id)).toBeFocused();
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+    }finally{await context.close();}
+  });
+}
+
 test('genuine saved Python lesson keeps CSV sample and authoritative version offline',async({page,context})=>{
   await page.setViewportSize({width:320,height:800});
   await page.goto(route+'#'+id);
   const source=(await page.getByRole('region',{name:title,exact:true}).locator('pre code').textContent())!;
+  const literalSource=(await page.getByRole('region',{name:literalTitle,exact:true}).locator('pre code').textContent())!;
   await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker?.controller)),{timeout:20000}).toBe(true);
   await page.getByRole('button',{name:'حفظ للمطالعة بدون إنترنت',exact:true}).click();
   const saved=page.getByRole('button',{name:'إزالة النسخة المحفوظة بدون إنترنت',exact:true});
@@ -97,12 +146,19 @@ test('genuine saved Python lesson keeps CSV sample and authoritative version off
   await lab.locator('summary').press('Enter');
   await expect(lab.locator('details')).toContainText('شكل صحيح، محتوى مختلف');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
+  await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس الدرس'}).press('Enter');
+  await fresh.locator('#reader-example-index-link-'+literalId).press('Enter');
+  const literal=fresh.getByRole('region',{name:literalTitle,exact:true});
+  await expect(literal.getByRole('heading')).toBeFocused();
+  expect(await literal.locator('pre code').textContent()).toBe(literalSource);
+  verifyLiteral(literalSource);
   expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
 
 test('both extracted archives preserve UTF-8 CSV source, example and blank rubric',async({page,browser},testInfo)=>{
   await page.goto(route+'#'+id);
   const source=(await page.getByRole('region',{name:title,exact:true}).locator('pre code').textContent())!;
+  const literalSource=(await page.getByRole('region',{name:literalTitle,exact:true}).locator('pre code').textContent())!;
   await page.goto('/dashboard');
   await expect(page.getByTestId('archive-readiness')).toContainText('الحزمتان جاهزتان للتجهيز',{timeout:30000});
   const context=await browser.newContext({offline:true,javaScriptEnabled:false,viewport:{width:320,height:800}});
@@ -129,6 +185,14 @@ test('both extracted archives preserve UTF-8 CSV source, example and blank rubri
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
       await expect(entry).toBeFocused();
+      await reader.locator('#archive-example-link-'+literalId).press('Enter');
+      const literal=reader.getByRole('region',{name:literalTitle,exact:true});
+      await expect(literal.getByRole('heading')).toBeFocused();
+      expect(await literal.locator('pre code').textContent()).toBe(literalSource);
+      verifyLiteral(literalSource);
+      expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('حدود نوع الخلية عند تصدير CSV');
+      await literal.getByRole('link',{name:'ارجع لفحص السجلات والحقول'}).press('Enter');
+      await expect(lab.getByRole('heading')).toBeFocused();
       expect(await reader.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
     }
     expect(network).toEqual([]);
