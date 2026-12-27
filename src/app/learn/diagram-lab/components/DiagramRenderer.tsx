@@ -266,13 +266,13 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
         <div className="flex flex-wrap items-center gap-2 mr-auto">
           {/* Variant Selector (e.g. for ERD: DBML vs Mermaid) */}
           {item.alternativeSource && (
-            <div className="flex items-center gap-1 bg-[var(--bg-card-subtle)] p-1 rounded-xl border border-[var(--border-color)] text-xs font-bold">
+            <div className="flex flex-wrap items-center gap-1 bg-[var(--bg-card-subtle)] p-1 rounded-xl border border-[var(--border-color)] text-xs font-bold">
               <button
                 type="button"
                 disabled={!ready}
                 aria-pressed={selectedVariant === 'primary'}
                 onClick={() => changeVariant('primary')}
-                className={`min-h-[44px] px-2 rounded-lg transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] ${
+                className={`min-h-[44px] min-w-[44px] px-2 rounded-lg transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] ${
                   selectedVariant === 'primary'
                     ? 'bg-emerald-600 dark:bg-emerald-800 text-white'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
@@ -286,7 +286,7 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
                 disabled={!ready}
                 aria-pressed={selectedVariant === 'alternative'}
                 onClick={() => changeVariant('alternative')}
-                className={`min-h-[44px] px-2 rounded-lg transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] ${
+                className={`min-h-[44px] min-w-[44px] px-2 rounded-lg transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] ${
                   selectedVariant === 'alternative'
                     ? 'bg-blue-600 dark:bg-blue-800 text-white'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'

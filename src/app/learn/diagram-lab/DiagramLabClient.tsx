@@ -110,17 +110,17 @@ export default function DiagramLabClient({ topicLinks }: { topicLinks: DiagramTo
   });
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-8" dir="rtl">
+    <div className="diagram-lab-surface mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-8" dir="rtl">
       {/* Breadcrumb Navigation */}
       <nav
         className="text-xs sm:text-sm text-[var(--text-muted)] flex items-center flex-wrap gap-2"
         aria-label="مسار الصفحة"
       >
-        <Link href="/" className="hover:text-[var(--brand-primary)] font-medium">
+        <Link href="/" className="inline-flex min-h-[44px] min-w-[44px] items-center rounded-md px-1 hover:text-[var(--brand-primary)] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
           الرئيسية
         </Link>
         <span className="opacity-40">/</span>
-        <Link href="/learn" className="hover:text-[var(--brand-primary)] font-medium">
+        <Link href="/learn" className="inline-flex min-h-[44px] min-w-[44px] items-center rounded-md px-1 hover:text-[var(--brand-primary)] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
           مسار التعلم
         </Link>
         <span className="opacity-40">/</span>
@@ -130,9 +130,8 @@ export default function DiagramLabClient({ topicLinks }: { topicLinks: DiagramTo
       {/* Main Header Hero */}
       <header
         data-testid="diagram-lab-hero"
-        className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 sm:p-10 shadow-xs relative overflow-hidden min-w-0 max-w-full"
+        className="diagram-lab-hero rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 sm:p-10 shadow-xs relative overflow-hidden min-w-0 max-w-full"
       >
-        <div aria-hidden="true" className="absolute top-0 left-0 w-96 h-96 max-w-full bg-gradient-to-br from-emerald-500/10 via-blue-500/5 to-transparent rounded-full blur-3xl pointer-events-none -translate-x-1/2 -translate-y-1/2" />
 
         <div className="relative z-10 space-y-4 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
@@ -150,7 +149,7 @@ export default function DiagramLabClient({ topicLinks }: { topicLinks: DiagramTo
           </div>
 
           <h1 className="text-3xl font-black tracking-tight text-[var(--text-main)] sm:text-5xl break-words [overflow-wrap:anywhere] text-balance leading-tight">
-            مختبر المخططات الثمانية <span dir="ltr" className="inline-block">(The 8 Engineering Diagrams Lab)</span>
+            مختبر المخططات الثمانية <span dir="ltr" className="diagram-lab-english-title inline-block">(The 8 Engineering Diagrams Lab)</span>
           </h1>
           <p className="max-w-4xl text-sm sm:text-base leading-8 text-[var(--text-muted)]">
             يقارن الطالب هنا أنواع المخططات الهندسية الثمانية المعتمدة في مسار بناء مشروعه: يتعرف على السؤال المحوري لكل مخطط، وغرضه المعماري، وأسئلة القرار ومتى يختاره، ويعاين ويستنسخ مصادره الصافية، ويفتح المحرر المتخصص الصحيح، وينتقل للموضوع المنشور بالمسار.
@@ -176,7 +175,7 @@ export default function DiagramLabClient({ topicLinks }: { topicLinks: DiagramTo
           </div>
 
           {/* Quick Metrics Strip */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
+          <div className="diagram-lab-metrics grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
             <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-center">
               <span className="block text-2xl font-black text-[var(--text-main)]">8</span>
               <span className="text-xs font-bold text-[var(--text-muted)]">مخططات معمارية</span>

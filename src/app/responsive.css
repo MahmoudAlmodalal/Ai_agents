@@ -653,3 +653,36 @@ button {
 @media screen and (max-width: 639.98px) {
   .saved-page-surface .saved-dialog-actions { margin-top: min(1rem,12px); gap: 6px; }
 }
+
+/* Diagram lab: let questions, source controls and descriptive cards reflow.
+   The matrix and code/diagram canvases retain their own scroll dimensions. */
+@media screen {
+  .diagram-lab-surface { min-width: 0; overflow-wrap: anywhere; }
+  .diagram-lab-surface table { overflow-wrap: normal; }
+  .diagram-lab-surface .diagram-lab-hero { background-image: radial-gradient(ellipse at top left, rgba(16,185,129,.10), transparent 58%); }
+  .diagram-lab-surface li.flex > span.text-emerald-600.font-bold { flex-shrink: 0; min-width: max-content; }
+  .diagram-lab-surface .diagram-lab-english-title { max-width: 100%; overflow-wrap: anywhere; }
+  .diagram-lab-surface .diagram-lab-metrics {
+    grid-template-columns: repeat(auto-fit,minmax(min(8rem,100%),1fr));
+  }
+  .diagram-lab-surface :is(bdi,code,.break-words):not(table *,pre *,svg *) { overflow-wrap: anywhere; }
+  .diagram-lab-surface .grid > :not(table *,pre *,svg *,[data-diagram-scroll] *) { min-width: 0; }
+  .diagram-lab-surface .flex > :is(div,span,p,h2,h3,h4,section,ul,a,li):not(table *,pre *,svg *,[data-diagram-scroll] *,.shrink-0) { min-width: 0; max-width: 100%; }
+  .diagram-lab-surface :is(a,button,input,select,textarea,summary):not(table *,svg *,[data-diagram-scroll] *) { max-width: 100%; }
+  .diagram-lab-surface :is(a,button):is(.flex,.inline-flex):not(table *,svg *,[data-diagram-scroll] *) { flex-wrap: wrap; }
+  .diagram-lab-surface :is(a,button) > svg { flex-shrink: 0; }
+  .diagram-lab-surface :is(a,button) > :is(span,bdi):not(table *,svg *,[data-diagram-scroll] *) { min-width: 0; }
+  .diagram-lab-surface pre { max-width: 100%; }
+}
+@media screen and (max-width: 639.98px) {
+  .diagram-lab-surface { padding-inline: min(1rem,4vw); }
+  .diagram-lab-surface :is(.p-6,.px-6):not(table *,pre *,svg *,[data-diagram-scroll] *) { padding-inline: min(1.5rem,6%); }
+  .diagram-lab-surface :is(.p-5,.px-5):not(table *,pre *,svg *,[data-diagram-scroll] *) { padding-inline: min(1.25rem,6%); }
+  .diagram-lab-surface :is(.p-4,.px-4):not(table *,pre *,svg *,[data-diagram-scroll] *) { padding-inline: min(1rem,6%); }
+  .diagram-lab-surface :is(.p-3\.5,.px-3\.5,.p-3,.px-3):not(table *,pre *,svg *,[data-diagram-scroll] *) { padding-inline: min(.875rem,6%); }
+  .diagram-lab-surface :is(.p-2\.5,.px-2\.5):not(table *,pre *,svg *,[data-diagram-scroll] *) { padding-inline: min(.625rem,6%); }
+  .diagram-lab-surface :is(.p-2,.px-2):not(table *,pre *,svg *,[data-diagram-scroll] *) { padding-inline: min(.5rem,6%); }
+  .diagram-lab-surface .grid:not(.diagram-lab-metrics,table *,pre *,svg *,[data-diagram-scroll] *) { grid-template-columns: minmax(0,1fr); }
+  .diagram-lab-surface .flex.justify-between:not(table *,pre *,svg *,[data-diagram-scroll] *) { flex-wrap: wrap; }
+  .diagram-lab-surface article > .flex > div.shrink-0 { max-width: 100%; }
+}

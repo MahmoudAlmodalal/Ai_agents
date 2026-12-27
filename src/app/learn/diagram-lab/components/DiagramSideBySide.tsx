@@ -374,7 +374,7 @@ export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items, top
               href={diagramA.editor.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400 font-bold hover:underline"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1 rounded-md px-1 text-blue-600 dark:text-blue-400 font-bold hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
             >
               <span>{diagramA.editor.name}</span>
               <ExternalLink className="w-3 h-3" />
@@ -383,7 +383,7 @@ export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items, top
             {topicA.isAvailable && (
               <Link
                 href={topicA.url}
-                className="inline-flex items-center gap-1 font-bold text-emerald-700 dark:text-emerald-300 hover:underline"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1 rounded-md px-1 font-bold text-emerald-700 dark:text-emerald-300 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
               >
                 <BookOpen className="w-3 h-3" />
                 <span>موضوع {topicA.sequencePosition} في المسار</span>
@@ -487,7 +487,7 @@ export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items, top
               href={diagramB.editor.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400 font-bold hover:underline"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1 rounded-md px-1 text-blue-600 dark:text-blue-400 font-bold hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
             >
               <span>{diagramB.editor.name}</span>
               <ExternalLink className="w-3 h-3" />
@@ -496,7 +496,7 @@ export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items, top
             {topicB.isAvailable && (
               <Link
                 href={topicB.url}
-                className="inline-flex items-center gap-1 font-bold text-emerald-700 dark:text-emerald-300 hover:underline"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1 rounded-md px-1 font-bold text-emerald-700 dark:text-emerald-300 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
               >
                 <BookOpen className="w-3 h-3" />
                 <span>موضوع {topicB.sequencePosition} في المسار</span>
