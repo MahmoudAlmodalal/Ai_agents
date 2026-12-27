@@ -1,3 +1,4 @@
+import {renderIntegrationDecisionGuide,integrationDecisionReturn} from '../../integrationDecisionGuide';
 import {renderTestEvidenceChoice,testEvidenceChoiceReturn} from '../../testEvidenceChoice';
 import { TopicItem } from '@/src/types/topic.ts';
 import { calculateReadingTime } from '@/src/utils/searchUtils.ts';
@@ -871,6 +872,8 @@ export const topic45FrontendApiHtml = `
     ${copyableCode(contractWorksheet, 'نسخ ورقة مطابقة عقد API', 'قالب توثيق العقد · غيّر العناصر الوصفية وفق عقد مشروعك')}
   </div>
 
+  ${renderIntegrationDecisionGuide()}
+
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="integration-calendar-form-proof">
     <h4 id="integration-calendar-form-proof" class="text-lg font-black">اختبر النموذج: هل تغيّر يوم الموعد في المتصفح؟</h4>
     <p class="mt-2 leading-7">في موضوع 40 فرّقنا بين اليوم التقويمي ولحظة الحفظ. هون الرد التدريبي يحتوي <code dir="ltr">dueDate</code> بقيمة <bdi dir="ltr"><code>2027-01-02</code></bdi> و<code dir="ltr">savedAt</code> بقيمة <bdi dir="ltr"><code class="break-all">2027-01-02T00:30:00+02:00</code></bdi>. لو حوّلنا اليوم إلى <code dir="ltr">new Date("2027-01-02")</code> ثم عرضناه بتوقيت المتصفح، نكون افترضنا لحظة عند منتصف الليل UTC، وقد يظهر يوم سابق.</p>
@@ -961,6 +964,7 @@ Date required</pre>
       </ol>
     </details>
     <p class="mt-3 leading-7">فحص العدد في هذا المثال لقيم JavaScript بعد التحليل، وليس إثباتًا أن كل صيغة رقمية في JSON الخام تحافظ على الدقة، أو أن الكمية تحقق قواعد المخزون الفعلية. افحص ذلك عند مصدر الرد حسب عقدك. في مشروعك اربط الحالة المرئية برد مطابق للمورد والحقول المطلوبة، واحتفظ ببيانات قديمة فقط وفق سياسة واضحة مع وسمها كغير محدّثة. عند فشل النقل أو العقد لا تصف الكمية بأنها صفر أو أن المورد غير موجود بلا دليل، ولا تعرض HTML أو تفاصيل الشبكة الخام. هذا خادم ثابت لطلبات قراءة Node محلية، ليس اختبارًا لواجهة React أو CORS أو الجلسة أو إعادة التوجيه عبر وسيط حقيقي أو الحفظ أو حماية وصول البيانات. استعمل مصفوفة عقد مشروعك وسجّل الفحص الفعلي، أو «لم يُنفّذ» عند غيابه. <a href="https://fetch.spec.whatwg.org/#http-fetch" class="underline">Fetch Standard: معالجة التوجيه</a> · <a href="/learn/backend-architecture-api-contracts#api-http-media-proof" class="inline-flex min-h-[44px] items-center underline">راجع عقد نوع محتوى الطلب في الدرس 40</a> · <a href="/learn/backend-architecture-api-contracts#api-json-id-precision-proof" class="inline-flex min-h-[44px] items-center underline">راجع لماذا يفقد JavaScript دقة بعض المعرّفات</a>.</p>
+    ${integrationDecisionReturn('integration-response-contract-proof')}
     <!-- reader-example-return:integration-response-contract-proof -->
   </section>
 
@@ -1026,6 +1030,7 @@ Date required</pre>
       <p class="mt-3 leading-7">لو تغيّرت النسخة بعد المراجعة وقبل الحفظ الجديد، يجب فحص الشرط من جديد. اختَر في مشروعك سياسة التعارض من العقد، وحافظ على المسودة، ولا تستبدل نسخة أحدث دون موافقة مقصودة. العلامة وحدها ليست إذنًا ولا مفتاح منع تكرار.</p>
     </details>
     <p class="mt-3 leading-7">وثّق في <bdi dir="ltr"><code>docs/FRONTEND_API_INTEGRATION.md</code></bdi> علامة كل قراءة، الشرط المرسل، حالة HTTP، القيم الفعلية قبل/بعد وعدد التعديلات المقبولة. هذه استجابات HTTP فعلية بخادم تدريبي داخل عملية واحدة، لا تثبت ذرية معاملة أو تزامن عمليات متعددة أو تخزينًا دائمًا أو صلاحيات أو CORS في المتصفح. طبّق مقارنة النسخة والكتابة بشكل ذري في خادمك، واختبر ذلك منفصلًا؛ لا تستخدم خادم العينة في الإنتاج. <a href="#integration-field-update-check" class="inline-flex min-h-[44px] items-center font-bold underline">ارجع لفحص بقاء الحقل الأول</a>.</p>
+    ${integrationDecisionReturn('integration-conditional-write-proof')}
     <!-- reader-example-return:integration-conditional-write-proof -->
   </section>
 
@@ -1047,6 +1052,7 @@ Date required</pre>
       <p class="mt-2 leading-7">الترويسة <bdi dir="ltr"><code>Cache-Control: no-cache</code></bdi> لا تعني منع الاحتفاظ بالرد؛ تمنع إعادة استعماله دون تحقق ناجح لدى مخبأ HTTP. المتصفح قد يدير التحقق ويعيد تمثيلًا صالحًا من مخبئه دون أن يتلقى كود الواجهة 304 يدوياً. لا تفترض أن كل Fetch يرى 304.</p>
     </details>
     <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/FRONTEND_API_INTEGRATION.md</code></bdi> وثّق حالة HTTP والعلامة المرسلة والراجعة، عدد بايتات الجسم، وجود تمثيل مطابق للطلب وماذا عرضت الواجهة عند تغيّر البيانات أو فقدها. لم نفحص مخبأ المتصفح أو الوسيط أو Vary أو صلاحيات أو زمن الأداء أو قاعدة بيانات؛ لا تستخدم عينة عامة كهذه للبيانات الخاصة ولا تتجاوز فحص الصلاحية. المثال قابل للنسخ وليس تنزيلًا مستقلًا. <a href="#integration-conditional-write-proof" class="inline-flex min-h-[44px] items-center font-bold underline">قارن If-None-Match للقراءة مع If-Match للتعديل</a> · <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-13.1.2" class="underline">مرجع شرط If-None-Match</a> · <a href="https://www.rfc-editor.org/rfc/rfc9111.html#section-4.3" class="underline">مرجع التحقق من الرد المحتفظ به</a>.</p>
+    ${integrationDecisionReturn('api-read-revalidation-proof')}
     <!-- reader-example-return:api-read-revalidation-proof -->
   </section>
 
@@ -1067,6 +1073,7 @@ Date required</pre>
       </ul>
     </details>
     <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/FRONTEND_API_INTEGRATION.md</code></bdi> وثّق قواعد الخدمة الفعلية، مدة التأخير، عدد المحاولات والمخرج النهائي، وافحص مهلة كل طلب والوقت المنقضي الفعلي بساعة رتيبة. استخدم سياسة انتظار محدودة متوافقة مع العقد، وتجنّب إعادة كتابة POST أو عمل مدفوع تلقائيًا. لا تلتف على حدود الخدمة أو تبدّل حسابات لتجاوزها. هذه استجابات محلية اصطناعية؛ لم نفحص مزود AI أو حصة/تكلفة فعلية أو تزامنًا أو انتظارًا حقيقيًا أو تواريخ HTTP أو تخزينًا. <a href="/learn/docker-container-workflow#docker-readiness-budget-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع مهلة المحاولة والميزانية الكلية في درس Docker</a> · <a href="https://www.rfc-editor.org/rfc/rfc6585.html#section-4" class="underline">مرجع 429</a> · <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-10.2.3" class="underline">مرجع Retry-After</a>.</p>
+    ${integrationDecisionReturn('api-rate-retry-proof')}
     <!-- reader-example-return:api-rate-retry-proof -->
   </section>
 
@@ -1102,6 +1109,7 @@ Date required</pre>
       <a href="#fetch-status-local-lab" class="inline-flex min-h-[44px] items-center underline">راجع إلغاء القراءة قبل الإرسال</a>
       <a href="#api-replay-key-proof" class="inline-flex min-h-[44px] items-center underline">راجع مفتاح منع التكرار بعد فقدان الرد</a>
     </div>
+    ${integrationDecisionReturn('api-abort-write-proof')}
     <!-- reader-example-return:api-abort-write-proof -->
   </section>
 
@@ -1123,6 +1131,7 @@ Date required</pre>
       <p class="mt-2 text-sm leading-7">هذه النتائج متوقعة حتى تشغّل الكود بنفسك وتقارن الردود والمعرّفات وعدد عمليات الإنشاء الفعلية، لا تطابق رمز HTTP وحده.</p>
     </details>
     <p class="mt-3 leading-7"><strong>حدود الدليل:</strong> مفتاح منع التكرار ليس تصريح وصول ولا وعدًا من HTTP وحده. الاختبار متسلسل وفي ذاكرة عملية واحدة؛ لا يثبت التزامن أو الاستمرار بعد إعادة التشغيل أو انتهاء صلاحية المفتاح أو أثرًا في قاعدة بيانات. في مشروعك وثّق نطاق المفتاح حسب الهوية المصرّح لها والعملية، والحمولة، وفترة صلاحيته، وثبات تسجيل المفتاح والسجل معًا، واختبر الطلبات المتزامنة وفشل العملية وفق العقد. إذا لم يدعم الخادم ذلك، لا تفترض أن إرسال الترويسة كافٍ. <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.2" class="underline">مرجع HTTP لإعادة المحاولة</a>.</p>
+    ${integrationDecisionReturn('api-replay-key-proof')}
     <!-- reader-example-return:api-replay-key-proof -->
   </section>
 
@@ -1149,6 +1158,7 @@ Date required</pre>
     </details>
     <p class="mt-3 leading-7">إن سمح العقد بإعادة الإرسال، اختبر الإجراء المخصص للإشعار المرتبط بالموعد نفسه في بيئة معزولة وبقناة تمثيلية فقط. لا تعِد عمل حفظ الموعد لتدارك فشل الإشعار. منع تكرار أثر الإرسال ومعنى «وصل للمستفيد» يحتاجان عقدًا ودليلًا مستقلين؛ لم ننفّذ إرسالًا أو إعادة إرسال أو اختبارًا فعليًا هنا. في <bdi dir="ltr"><code>docs/FRONTEND_API_INTEGRATION.md</code></bdi> افصل النتيجة المقروءة للحفظ عن حالة الإشعار وعن ظهورها بعد إعادة فتح الصفحة، وسجّل «لم يُنفّذ» حتى تختبرها.</p>
     <a href="/learn/services-selectors#services-outbox-retry-proof" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع في درس Services سجل التنبيه الدائم ومنع تكرار الأثر</a>
+    ${integrationDecisionReturn('integration-notification-status-proof')}
     <!-- reader-example-return:integration-notification-status-proof -->
   </section>
 
@@ -1177,6 +1187,7 @@ Date required</pre>
     </details>
     <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> في <bdi dir="ltr"><code>docs/FRONTEND_API_INTEGRATION.md</code></bdi> سجّل معرفات الجلسات التدريبية غير السرية، ترتيب الطلبات والردود، وما ظهر قبل وبعد كل رد. افصل اختبار عزل عرض الواجهة عن فحص صلاحيات الخادم، والمخبأ وسلوك الرجوع وإعادة التحميل. حذف بيانات الواجهة ليس إبطالًا لجلسة الخادم. لا تحفظ رمز دخول أو ملاحظات حقيقية في الدليل. هذا تصميم تجربة ولم ننفّذ تسجيل دخول أو قراءة محمية أو اختبار صلاحيات فعليًا؛ سجّل «لم يُنفّذ» حتى تشغّل حالاتك المأذونة.</p>
     <a href="/learn/auth-permissions#auth-scoped-pages-proof" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع نطاق قراءة السجلات وصلاحيات الخادم في درس Auth</a>
+    ${integrationDecisionReturn('integration-session-switch-proof')}
     <!-- reader-example-return:integration-session-switch-proof -->
   </section>
 
