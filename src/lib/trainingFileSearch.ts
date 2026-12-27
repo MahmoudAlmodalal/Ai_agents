@@ -1,5 +1,5 @@
 import type { OnlineTrainingListing } from './onlineTrainingFiles';
-import type { ExampleDirectoryEntry } from './exampleDirectory';
+import type { ExampleDirectoryEntry, ExampleSearchPracticeContext } from './exampleDirectory';
 import { isExampleCodeReference, isPartialExampleCodeReference, matchesIndexedExampleCodeName } from './exampleCodeFilename';
 import { normalizePastedFilename, normalizeTechnicalSearch } from '@/src/utils/searchUtils';
 
@@ -23,15 +23,20 @@ export function searchTrainingFiles(query:string,entries:readonly OnlineTraining
 }
 
 // Public code-header references only, separate from downloadable files.
-export type TrainingCodeReference={key:string;filename:string;number:string;label:string;href:string};
-export function trainingCodeReferences(examples:readonly ExampleDirectoryEntry[],files:readonly OnlineTrainingListing[]):TrainingCodeReference[]{
+export type TrainingCodeReference={key:string;filename:string;number:string;label:string;href:string;practice?:Pick<ExampleSearchPracticeContext,'runtime'|'limit'>};
+export function trainingCodeReferences(examples:readonly ExampleDirectoryEntry[],files:readonly OnlineTrainingListing[],practiceContexts:readonly ExampleSearchPracticeContext[]=[]):TrainingCodeReference[]{
   const downloads=new Set(files.map(file=>file.filename.toLowerCase()));
   const references=new Map<string,TrainingCodeReference>();
   for(const example of examples){
+    const exampleKey=example.slug+'#'+example.anchor;
     for(const filename of example.codeFilenames){
       if(downloads.has(filename.toLowerCase()))continue;
-      const key='code:'+filename+':'+example.slug+'#'+example.anchor;
-      references.set(key,{key,filename,number:example.number,label:example.label,href:'/learn/'+example.slug+'#'+example.anchor});
+      const key='code:'+filename+':'+exampleKey;
+      const matches=practiceContexts.filter(context=>context.key===exampleKey&&context.filename===filename);
+      const practice=matches.length===1?{runtime:matches[0].runtime,limit:matches[0].limit}:undefined;
+      // The offline public code-name index calls this without current runtime
+      // metadata; current-page context must never be attributed to an old copy.
+      references.set(key,{key,filename,number:example.number,label:example.label,href:'/learn/'+exampleKey,...(practice?{practice}:{})});
     }
   }
   return [...references.values()];

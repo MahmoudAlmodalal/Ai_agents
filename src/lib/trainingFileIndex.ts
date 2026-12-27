@@ -6,7 +6,7 @@ export const TRAINING_FILE_INDEX_PATH = 'resources/training-files.html';
 export const trainingFileEntryId = (path: string) => 'training-file-' + path.replace(/[^a-z0-9-]/gi, char => '_' + char.charCodeAt(0).toString(16) + '_');
 // The same real file may appear in the static catalog and live search.
 // Keep each description bound to its own visible context.
-export const trainingFileContextId=(path:string,surface:'directory'|'search'|'copy-code')=>
+export const trainingFileContextId=(path:string,surface:'directory'|'search'|'copy-code'|'copy-runtime')=>
   'training-context-'+surface+'-'+trainingFileEntryId(path);
 export const trainingGroupContextId=(kind:string)=>'training-context-group-'+kind;
 

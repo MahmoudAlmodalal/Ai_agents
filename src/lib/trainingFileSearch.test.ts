@@ -76,3 +76,32 @@ test('explicit optional training paths resolve to copy-only explanation, never a
   }
   assert.deepEqual(findTrainingCodeReferences('app/page.jsx',references),[]);
 });
+
+test('copy-only training search uses unique exact runtime context and leaves the offline index without current metadata',async()=>{
+  const {exampleDirectory}=await import('./exampleDirectory');
+  const {coursePracticeSearchContexts}=await import('./coursePracticeSearchContext');
+  const {trainingCodeReferences}=await import('./trainingFileSearch');
+  const {onlineSupplementalTrainingFiles,onlineProductionDataFiles}=await import('./onlineTrainingFiles');
+  const topics=getAllTopics(),directory=exampleDirectory(topics);
+  const examples=directory.flatMap(group=>group.entries);
+  const files=[...entries,...onlineSupplementalTrainingFiles(topics),...onlineProductionDataFiles()];
+  const contexts=coursePracticeSearchContexts(directory);
+  const refs=trainingCodeReferences(examples,files,contexts);
+  const offline=trainingCodeReferences(examples,files);
+  assert.deepEqual(refs.map(({practice,...ref})=>ref),offline);
+  assert.equal(refs.filter(ref=>ref.practice).length,contexts.length);
+  for(const context of contexts){
+    const ref=refs.find(ref=>ref.href==='/learn/'+context.key&&ref.filename===context.filename)!;
+    assert.deepEqual(ref.practice,{runtime:context.runtime,limit:context.limit});
+  }
+  assert.ok(offline.every(ref=>!Object.hasOwn(ref,'practice')));
+  const exact=contexts.find(context=>context.filename==='reset_baseline_lab.html')!;
+  const topic=directory.filter(group=>group.slug==='frontend-incremental-implementation');
+  const scoped=coursePracticeSearchContexts(topic);
+  assert.ok(scoped.some(context=>context.key===exact.key));
+  assert.ok(scoped.every(context=>context.key.startsWith('frontend-incremental-implementation#')));
+  const ambiguous=trainingCodeReferences(examples,files,[exact,{...exact,runtime:'unverified'}]);
+  assert.ok(ambiguous.every(ref=>!Object.hasOwn(ref,'practice')));
+  const wrong=trainingCodeReferences(examples,files,[{...exact,filename:'wrong.html'}]);
+  assert.ok(wrong.every(ref=>!Object.hasOwn(ref,'practice')));
+});

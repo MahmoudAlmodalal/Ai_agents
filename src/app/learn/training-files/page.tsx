@@ -7,6 +7,7 @@ import { COURSE_MATERIALS_DOWNLOAD_PATH } from '@/src/lib/productionAnchors';
 import { TrainingFileFinder } from './TrainingFileFinder';
 import { TrainingFilePath } from './TrainingFilePath';
 import { exampleDirectory } from '@/src/lib/exampleDirectory';
+import {coursePracticeSearchContexts} from '@/src/lib/coursePracticeSearchContext';
 import { trainingCodeReferences } from '@/src/lib/trainingFileSearch';
 
 export const metadata=coursePageMetadata('فهرس أسماء ملفات التدريب','اختَر نوع الملف أو ابحث باسمه؛ افتح الشرح المتصل بالمختبر أو القالب الفارغ قبل تنزيله.');
@@ -27,7 +28,8 @@ export default function TrainingFileDirectory(){
   const extra=onlineSupplementalTrainingFiles(topics);
   const data=onlineProductionDataFiles();
   const searchable=[...entries,...extra,...data];
-  const codeReferences=trainingCodeReferences(exampleDirectory(topics).flatMap(topic=>topic.entries),searchable);
+  const lessonExamples=exampleDirectory(topics);
+  const codeReferences=trainingCodeReferences(lessonExamples.flatMap(topic=>topic.entries),searchable,coursePracticeSearchContexts(lessonExamples));
   const groups=TRAINING_FILE_GROUPS.map(group=>({...group,entries:entries.filter(entry=>entry.kind===group.id).sort((a,b)=>a.filename.localeCompare(b.filename,'en')||a.path.localeCompare(b.path,'en'))})).filter(group=>group.entries.length);
   return <div dir="rtl" className="mx-auto w-full min-w-0 max-w-6xl px-3 py-8 sm:px-6">
     <a href={'/learn#'+LEARN_TRAINING_FILES_LINK_ID} className={action}>ارجع لمسار التعلم</a>
