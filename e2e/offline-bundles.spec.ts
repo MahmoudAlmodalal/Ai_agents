@@ -322,7 +322,7 @@ test.describe('production offline bundles', () => {
     const fresh = await context.newPage();
     await disableHttpCache(context, fresh);
     expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
+    await assertFreshSavedRevision(fresh, slug);
     const lab = fresh.locator('#netlify-deploy-identity-proof').locator('..');
     await lab.locator('summary').press('Enter');
     await expect(lab.locator('details')).toContainText('المعاينة ما زالت 200 من A/c1');
@@ -341,7 +341,7 @@ test.describe('production offline bundles', () => {
     const fresh = await context.newPage();
     await disableHttpCache(context, fresh);
     expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
+    await assertFreshSavedRevision(fresh, slug);
     const lab = fresh.locator('#next-public-build-proof').locator('..');
     await lab.locator('summary').press('Enter');
     await expect(lab.locator('details')).toContainText('ليست قيمة أمر التشغيل');
@@ -605,7 +605,7 @@ test.describe('production offline bundles', () => {
     const benchmark = fresh.getByRole('region', { name: 'مثال محلول: قياس تقني لا يثبت أثرًا على المستخدم' });
     await expect(benchmark).toContainText('ليس نتيجة قياس حقيقية');
     await expect(benchmark).toContainText('لم أقس سرعة النظام في الإنتاج');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
+    await assertFreshSavedRevision(fresh, slug);
     const metric = fresh.locator('#portfolio-latency-correctness-proof').locator('..');
     await metric.locator('summary').press('Enter');
     await expect(metric.locator('details')).toContainText('24/30 حالة صحيحة');
@@ -650,7 +650,7 @@ test.describe('production offline bundles', () => {
     await expect(outcomes).toContainText('معرّف الـ commit مطابق');
     await expect(outcomes).toContainText('الرابط القديم لم يفتح في المثال');
     await expect(outcomes).toContainText('لم يُفحص في المثال');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '11');
+    await assertFreshSavedRevision(fresh, slug);
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
     const clone = fresh.locator('#handoff-clean-clone-proof').locator('..');
     await clone.locator('summary').press('Enter');
@@ -693,7 +693,7 @@ test.describe('production offline bundles', () => {
     await expect(example.getByRole('link', { name: 'مسودة تسليم المشروع' })).toHaveAttribute('href', '/templates#starter-handoff');
     await expect(example.getByRole('link', { name: 'افتح مسودة عرض الثلاث دقائق' })).toHaveAttribute('href', '/learn/production/20#demo-case-study-worksheet');
     await expect(example).toContainText('لا تغيّر حالة العرض من مجرّد وجود خطة');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '5');
+    await assertFreshSavedRevision(fresh, slug);
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
     const repeat = fresh.locator('#demo-repeatable-fixture-proof').locator('..');
     await repeat.locator('summary').press('Enter');
@@ -1349,7 +1349,7 @@ test.describe('production offline bundles', () => {
     expect(requested.has(shell.runtime!)).toBe(false);
     const saved = await activeBundle(page, 'project-idea-mvp');
     expect(saved?.missingAssets).toEqual([]);
-    expect(saved?.payload.contentVersion).toBe(3);
+    expect(saved?.payload.contentVersion).toBe(getTopicLearningContent('project-idea-mvp')!.contentVersion);
     expect(saved?.manifest.assets).toContain(shell.runtime);
     await page.evaluate(cacheName => caches.delete(cacheName), shell.cacheName);
     await page.close();
@@ -1360,7 +1360,7 @@ test.describe('production offline bundles', () => {
     expect((await fresh.goto('/learn/project-idea-mvp'))?.fromServiceWorker()).toBe(true);
     await expect(fresh.getByRole('region', { name: 'الشرح الكامل' })).toBeVisible();
     await expect(fresh.locator('#mvp-journey-local-lab').locator('..').locator('pre code')).toContainText('product-test=not-run');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
+    await assertFreshSavedRevision(fresh, 'project-idea-mvp');
     await expect(fresh.getByRole('button', { name: 'إزالة النسخة المحفوظة بدون إنترنت', exact: true })).toBeVisible();
   });
 
@@ -1518,7 +1518,7 @@ test.describe('production offline bundles', () => {
     await expect(prompt).toContainText('do not generate records yet');
     await expect(prompt).toContainText('Only after I confirm those decisions');
     await expect(prompt).toContainText('In the generation reply, return only a valid raw JSON array');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
+    await assertFreshSavedRevision(fresh, slug);
     const localLabLink = fresh.getByRole('link', { name: 'مختبر محلي: افحص البيانات قبل استيرادها للواجهة', exact: true });
     await fresh.locator('#reader-example-index').press('Enter');
     await localLabLink.press('Enter');
@@ -2142,7 +2142,7 @@ test.describe('production offline bundles', () => {
     const authoredDiagram = fresh.locator('.code-container').filter({ has: fresh.getByRole('button', { name: 'نسخ كود النموذج المفاهيمي' }) });
     await expect(authoredDiagram.locator('pre')).toContainText(expected);
     await expect(authoredDiagram.locator('pre code')).toContainText('(Student)<br/>المستعير');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
+    await assertFreshSavedRevision(fresh, slug);
     const lab = fresh.getByRole('region', { name: 'مختبر محلي: هل العينة تثبت تعددية العلاقة؟' });
     await expect(lab.locator('pre code')).toContainText('rule-open');
     await expect(lab.locator('pre code')).toContainText('incomplete-sample');
@@ -2398,7 +2398,7 @@ test.describe('production offline bundles', () => {
     await question.press('Enter');
     await expect(question).toBeFocused();
     await expect(sources.getByText(/سجّل الفارق مقابل المعيار المعتمد/)).toBeVisible();
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '5');
+    await assertFreshSavedRevision(fresh, slug);
     await expect(fresh.locator('#prd-acceptance-local-lab').locator('..').locator('pre code')).toContainText('product-test=not-run');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
@@ -2525,7 +2525,7 @@ test.describe('production offline bundles', () => {
     await fresh.setViewportSize({ width: 320, height: 800 });
     await disableHttpCache(context, fresh);
     expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '5');
+    await assertFreshSavedRevision(fresh, slug);
     const lab = fresh.getByRole('region', { name: 'مختبر محلي: الإلزامي والمشروط حتى عند الرفض' });
     await expect(lab.locator('pre code')).toContainText('incomplete-trace');
     await expect(lab.locator('pre code')).toContainText('condition-unknown');
@@ -2616,7 +2616,7 @@ test.describe('production offline bundles', () => {
     await fresh.setViewportSize({ width: 320, height: 800 });
     await disableHttpCache(context, fresh);
     expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
+    await assertFreshSavedRevision(fresh, slug);
     const code = fresh.getByRole('region', { name: 'الشرح الكامل' }).locator('pre code').filter({ hasText: '@startuml' }).first();
     const link = fresh.getByRole('link', { name: 'تنزيل مصدر PlantUML: plantuml-intro.puml', exact: true });
     const [download] = await Promise.all([fresh.waitForEvent('download', { timeout: 10000 }), link.press('Enter')]);
@@ -2725,7 +2725,7 @@ test.describe('production offline bundles', () => {
     await expect(terms).toContainText('الحالة المستبعَدة بفلتر ممكن ما تظهر في القائمة أصلًا');
     await expect(terms).toContainText('رابط «في القاموس» يفتح صفحة ثانية ويحتاج اتصالًا');
     await expect(terms.getByRole('link', { name: 'Skipped في القاموس', exact: true })).toHaveAttribute('href', '/glossary#term-skipped');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '5');
+    await assertFreshSavedRevision(fresh, slug);
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 
     const names = fresh.locator('#qa-row-action-name-proof').locator('..');
