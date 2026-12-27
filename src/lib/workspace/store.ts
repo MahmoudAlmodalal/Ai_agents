@@ -125,6 +125,10 @@ export class ProjectStore {
   readMeta<T>(key:string){return this.run<T>(async a=>ok(await a.read('meta',key)));}
   writeMeta<T>(key:string,value:T,expected:T|undefined){
     return this.run<T>(async a=>{
+      if(key.startsWith('history:')){
+        const id=key.slice(8);
+        if(!await a.read('projects',id) || await a.read('meta','archived:'+id))return {status:'conflict'};
+      }
       if(JSON.stringify(await a.read('meta',key))!==JSON.stringify(expected))return {status:'conflict'};
       a.write('meta',key,value);
       return ok(value);

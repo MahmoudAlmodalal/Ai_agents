@@ -8,6 +8,8 @@ import { categories, type StudioRecord } from '@/src/lib/studio/template';
 import { defaultProfile, renderStudioTemplate, tools, type StudioProfile } from '@/src/lib/studio/render';
 import { useWorkspace } from '@/src/lib/workspace/useWorkspace';
 import type { ProjectV1 } from '@/src/lib/workspace/schema';
+import { Favorites, SavedPrompts } from './SavedPrompts';
+import type { ProjectStore } from '@/src/lib/workspace/store';
 import styles from './studio.module.css';
 
 export function Studio({ records }: { records: StudioRecord[] }) {
@@ -85,16 +87,17 @@ export function Studio({ records }: { records: StudioRecord[] }) {
         </div>
         <p>تبديل المشروع أو القالب يفرغ الحقول. اختيار مشروع يفعّله في الورشة أيضًا، وتجربة بلا مشروع تبقي اختيار الورشة كما هو.</p>
         {!persistent && <p>جلسة مؤقتة. احتفظ بنسخة قبل مغادرة الصفحة.</p>}
+        <Favorites store={store} records={records} current={template.id} choose={setChosen}/>
         {(message || error) && <p role="alert">{message || error}</p>}
       </section>
       <CopyTextDirectoryScope>
-        {!switching && <Editor key={JSON.stringify([project?.id, template.id])} template={template} project={project}/>}
+        {!switching && <Editor key={JSON.stringify([project?.id, template.id])} template={template} project={project} store={store}/>}
       </CopyTextDirectoryScope>
     </>
   );
 }
 
-function Editor({ template, project }: { template: StudioRecord; project: ProjectV1 | null }) {
+function Editor({ template, project, store }: { template: StudioRecord; project: ProjectV1 | null; store: ProjectStore }) {
   const [profile, setProfile] = useState(defaultProfile);
   const [values, setValues] = useState<Record<string, string>>({});
   const [tried, setTried] = useState(false);
@@ -110,6 +113,7 @@ function Editor({ template, project }: { template: StudioRecord; project: Projec
   }
 
   return (
+    <>
     <div className={styles.columns}>
       <section className={styles.panel}>
         <p>خطوة الورشة · {template.stageTitle}</p>
@@ -175,5 +179,7 @@ function Editor({ template, project }: { template: StudioRecord; project: Projec
           </>}
       </section>
     </div>
+    {project && <SavedPrompts projectId={project.id} template={template} store={store} text={result.ready ? result.text : ''} />}
+    </>
   );
 }
