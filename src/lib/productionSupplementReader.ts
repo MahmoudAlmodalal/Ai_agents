@@ -42,7 +42,7 @@ function escape(text: string) {
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
-export function renderProductionSupplementReader(includeCourseIndex: boolean) {
+export function renderProductionSupplementReader(includeCourseIndex: boolean, includeRestoreHistory: boolean) {
   const returnToIndex = `<a class="action" href="#${PRODUCTION_SUPPLEMENT_READER_INDEX_ID}">ارجع لفهرس القارئ</a>`;
   return `<!doctype html>
 <html lang="ar" dir="rtl">
@@ -99,6 +99,15 @@ ${PRODUCTION_SUPPLEMENT_READER_ENTRIES.map(item => `<article aria-labelledby="${
 <p><strong>خطوتك في مشروعك:</strong> ${escape(item.projectNext)} النتيجة لا تُفترض مسبقًا.</p>
 <p><a class="action file" href="../production-worksheets/${item.worksheet.artifact}">افتح قالب فحص المحاضرة ${item.resource.lesson}: <bdi dir="ltr">${item.worksheet.artifact}</bdi></a></p>
 ${item.resource.lesson===18?'<p><a class="action" href="../'+PRODUCTION_CSV_GUIDE_PATH.split('/').slice(1).join('/')+'">افتح '+PRODUCTION_CSV_GUIDE_TITLE+'</a> · بيانات تدريب منفصلة عن الكود والقالب الفارغ.</p>':''}
+${item.resource.lesson===19?`<section class="notice" aria-labelledby="archive-recovery-write-evidence">
+<h3 id="archive-recovery-write-evidence" tabindex="-1">بعد الاستعادة: افصل القراءة عن إنشاء سجل جديد</h3>
+<p>مثال افتراضي مستقل عن مختبر تغطية محاولات الحفظ: إذا تطلب العقد عدم إعادة إصدار معرّف سابق، فقد تطابق الصفوف القديمة ومع ذلك تُرجع كتابة جديدة معرّفًا صدر من قبل. سجّل فشل شرط الإنشاء إذا شاهدت ذلك، أو «لم يُفحص» إذا قرأت فقط. إن طابق الإنشاء والقراءة المستقلة شرط العينة، فلا تعمم النجاح على كل الحالات.</p>
+<p>في هدف استعادة معزول ومأذون بالكتابة إليه، وثّق مرجع المعرّفات المتفق عليها، وقيم السجل الجديد والقيم القديمة المطلوبة، وأثر النتيجة على شرط وزمن التعافي. لا تغيّر المولّد أو تختبر الكتابة على المصدر أو الإنتاج. هذه إرشادات لفحص مشروعك، ليست نتيجة استعادة أو كتابة حقيقية.</p>
+<div class="actions">${includeRestoreHistory?'<a class="action" href="../../course/topics/project-operations-runbook/lesson.html#restore-id-history-proof">اقرأ مختبر تاريخ المعرّفات في الموضوع 55</a>':'<p>مختبر تاريخ المعرّفات في الموضوع 55 غير مرفق في هذه الحزمة؛ لا تفترض وجود نسخة محلية منه.</p>'}
+<a class="action file" href="../production-worksheets/runbook.md">افتح قالب توثيق الكتابة بعد الاستعادة الفارغ: <bdi dir="ltr">runbook.md</bdi></a></div>
+<p>مختبر الموضوع 55 تجربة مستقلة في ذاكرة SQLite، وليست تشغيلًا لقاعدة مشروعك أو اختبار PostgreSQL أو دليل زمن التعافي.</p>
+</section>`:''}
+
 <div class="actions"><a class="action" href="../${TRAINING_FILE_INDEX_PATH.split("/").at(-1)}#${trainingFileEntryId(item.resource.path)}" aria-label="ارجع لمدخل الملف في فهرس التدريب: ${escape(item.resource.filename)}">ارجع لمدخل الملف في فهرس التدريب</a>${returnToIndex}${includeCourseIndex ? `<a class="action" href="../../index.html#${escape(item.archiveId)}">ارجع لنفس بطاقة المختبر في فهرس الحزمة</a>` : ''}</div>
 </article>`).join('\n')}
 </main></body></html>\n`;

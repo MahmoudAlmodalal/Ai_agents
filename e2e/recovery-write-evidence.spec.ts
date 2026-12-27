@@ -1,6 +1,7 @@
 import {expect,test} from '@playwright/test';
 import {readFileSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
+import {pathToFileURL} from 'node:url';
 import {PRODUCTION_WORKSHEET_TEXT} from '../src/data/productionWorksheets';
 
 const route='/learn/production/19';
@@ -69,9 +70,13 @@ for(const javaScriptEnabled of [true,false]){
     }finally{await context.close();}
   });
 }
-test('both extracted course ZIPs carry the new blank write-check field, not fictional evidence',async({page},testInfo)=>{
+test('both extracted course ZIPs link the recovery evidence guidance, actual Topic55 and blank worksheet',async({page,browser},testInfo)=>{
   await page.goto('/dashboard');
   await expect(page.getByTestId('archive-readiness')).toContainText('الحزمتان جاهزتان للتجهيز',{timeout:30000});
+  const context=await browser.newContext({offline:true,javaScriptEnabled:false,viewport:{width:320,height:800}});
+  try{
+    const reader=await context.newPage(),requests:string[]=[];
+    reader.on('request',r=>{if(/^https?:/.test(r.url()))requests.push(r.url());});
   for(const [label,kind] of [['تنزيل مواد المسار فقط','materials'],['تنزيل الحزمة مع سجلاتي','personal']] as const){
     const [file]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:label,exact:true}).press('Enter')]);
     const root=testInfo.outputPath(kind);
@@ -81,5 +86,36 @@ test('both extracted course ZIPs carry the new blank write-check field, not fict
     expect(text).toBe(PRODUCTION_WORKSHEET_TEXT[19]);
     expect(text).toContain(field);
     expect(text).not.toMatch(markers);
+    const guide=pathToFileURL(root+'/resources/production-labs/read.html').href;
+    await reader.goto(guide+'#read-production-lab-19');
+    const section=reader.getByRole('region',{name:'بعد الاستعادة: افصل القراءة عن إنشاء سجل جديد',exact:true});
+    await expect(section).toBeVisible();
+    await expect(section).toContainText('سجّل فشل شرط الإنشاء إذا شاهدت ذلك، أو «لم يُفحص» إذا قرأت فقط');
+    await expect(section).toContainText('فلا تعمم النجاح على كل الحالات');
+    await expect(section).toContainText('هذه إرشادات لفحص مشروعك، ليست نتيجة استعادة أو كتابة حقيقية');
+    const lab=section.getByRole('link',{name:'اقرأ مختبر تاريخ المعرّفات في الموضوع 55',exact:true});
+    expect((await lab.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await expect(lab).toHaveAttribute('href','../../course/topics/project-operations-runbook/lesson.html#restore-id-history-proof');
+    await lab.press('Enter');
+    await expect(reader).toHaveURL(pathToFileURL(root+'/course/topics/project-operations-runbook/lesson.html').href+'#restore-id-history-proof');
+    await expect(reader.locator('#restore-id-history-proof')).toBeFocused();
+    await expect(reader.locator('#restore-id-history-proof').locator('..')).toContainText('restore_id_history_lab.py');
+    await reader.goBack();await expect(reader).toHaveURL(guide+'#read-production-lab-19');
+    const blank=section.getByRole('link',{name:'افتح قالب توثيق الكتابة بعد الاستعادة الفارغ: runbook.md',exact:true});
+    await expect(blank).toHaveAttribute('href','../production-worksheets/runbook.md');
+    expect((await blank.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    const destination=pathToFileURL(root+'/resources/production-worksheets/runbook.md').href;
+    const opened=Promise.any([
+      reader.waitForEvent('download',{timeout:6000}).then(file=>({file})),
+      reader.waitForURL(destination,{timeout:6000}).then(()=>({file:null})),
+    ]);
+    await blank.press('Enter');
+    const found=await opened;
+    if(found.file)expect(readFileSync(await found.file.path(),'utf8')).toBe(text);
+    else {await expect(reader).toHaveURL(destination);await reader.goBack();await expect(reader).toHaveURL(guide+'#read-production-lab-19');}
+    expect(await reader.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+    expect(await reader.locator('article').count()).toBe(7);
   }
+  expect(requests).toEqual([]);
+  }finally{await context.close();}
 });

@@ -1954,3 +1954,23 @@ test('CSV input samples and guide remain separate from the seven labs and blank 
   assert.equal(manifest.includedProductionCsvSamples.length,3);
   assert.equal(manifest.includedProductionSupplementLabs.length,7);
 });
+
+test('archive lecture 19 recovery guidance only links a genuinely included Topic55 heading',()=>{
+  const topic=getAllTopics().find(item=>item.slug==='project-operations-runbook')!;
+  const href='../../course/topics/project-operations-runbook/lesson.html#restore-id-history-proof';
+  for(const topics of [[topic],[],[{...topic,htmlContent:'<h3 id="old-restore">Older topic fixture</h3>'}]]){
+    for(const files of [
+      buildCourseMaterialsExportFiles(snapshot().generatedAt,topics,[],[],[]),
+      buildLearningExportFiles(snapshot(),topics,[],[],[]),
+    ]){
+      const guide=readTextFile(files,PRODUCTION_SUPPLEMENT_READER_PATH);
+      const expected=topics[0]===topic;
+      assert.equal(guide.includes('href="'+href+'"'),expected);
+      assert.equal(guide.includes('مختبر تاريخ المعرّفات في الموضوع 55 غير مرفق'),!expected);
+      assert.match(guide,/افتح قالب توثيق الكتابة بعد الاستعادة الفارغ/);
+      assert.match(readTextFile(files,'resources/production-worksheets/runbook.md'),/إذا كانت الكتابة بعد الاستعادة شرطًا للتعافي/);
+      assert.doesNotMatch(readTextFile(files,'resources/production-worksheets/runbook.md'),/R-81|R-82|R-83|R-84/);
+      assert.equal(JSON.parse(readTextFile(files,'resources/availability-manifest.json')).includedProductionSupplementLabs.length,7);
+    }
+  }
+});

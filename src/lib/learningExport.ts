@@ -818,7 +818,7 @@ function buildCourseMaterialContents(
   for (const item of PRODUCTION_SUPPLEMENT_READER_ENTRIES) {
     files.push({ path: item.resource.path, contents: item.source });
   }
-  files.push({ path: PRODUCTION_SUPPLEMENT_READER_PATH, contents: renderProductionSupplementReader(groups !== undefined) });
+  files.push({ path: PRODUCTION_SUPPLEMENT_READER_PATH, contents: renderProductionSupplementReader(groups !== undefined, topics.some(topic=>topic.slug==='project-operations-runbook'&&authoredHeadingSections(topic.htmlContent).some(([id])=>id==='restore-id-history-proof'))) });
   for(const sample of PRODUCTION_CSV_SAMPLES)files.push({path:sample.path,contents:sample.contents});
   files.push({path:PRODUCTION_CSV_GUIDE_PATH,contents:renderProductionCsvGuide(groups!==undefined,topics.some(topic=>topic.slug==='python-backend-foundation'&&authoredHeadingSections(topic.htmlContent).some(([id])=>id==='python-csv-roundtrip-proof')),topics.some(topic=>topic.slug==='python-backend-foundation'&&authoredHeadingSections(topic.htmlContent).some(([id])=>id==='python-csv-null-contract-proof')))});
   for (const worksheet of productionWorksheetResources) {
