@@ -741,6 +741,92 @@ print("Memory fixture only; authentication, API and database NOT RUN")</code></p
     <!-- reader-example-return:python-mutable-default-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="python-assert-optimization-proof">
+    <h4 id="python-assert-optimization-proof" class="text-lg font-black">مختبر Python: هل بقي فحص الكمية فعالًا مع خيار -O؟</h4>
+    <p class="mt-2 leading-7">تخيّل عقدًا تدريبيًا في BorrowHub يسمح بكمية صحيحة من 1 إلى 3 فقط، ولا يقبل True. نجرب دالتين تبدوان متكافئتين عند التشغيل العادي: واحدة تعتمد على <bdi dir="ltr"><code>assert</code></bdi> لرفض المدخل، والثانية تتحقق صراحةً وترفع <bdi dir="ltr"><code>ValueError</code></bdi>. عند تشغيل Python بخيار <bdi dir="ltr"><code>-O</code></bdi> لا تُنفَّذ عبارات assert؛ لهذا لا تجعل رفض مدخل خارجي أو تحقق صلاحية مطلوبًا يعتمد عليها.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2">
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>توقّع قبل التشغيل</strong><p class="mt-1 text-sm leading-7">هل ترفض الدالتان صفرًا و4 وTrue في الوضعين؟ وهل تكفي نجاة البرنامج من الاستثناء لمعرفة أن القيم صالحة؟</p></div>
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>نفس المدخل، وضعان حقيقيان</strong><p class="mt-1 text-sm leading-7">نشغّل مفسر Python نفسه عمليتين فرعيتين مستقلتين باستخدام -I لعزل إعدادات Python و-B لمنع كتابة bytecode. إحداهما عادية والثانية مع -O. نسجل debug الفعلي وكل قيمة مقبولة أو استثناء رفض.</p></div>
+    </div>
+    <p class="mt-3 leading-7">انسخ المثال إلى <bdi dir="ltr"><code>assert_optimization_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python assert_optimization_lab.py</code></bdi> (Python 3.11+). لا تغير إعدادات تشغيل مشروعك لتجربة هذا المثال؛ العمليتان محليتان، والمدخلات مصطنعة في الذاكرة بلا حزم إضافية أو ملفات مشروع أو شبكة.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · assert_optimization_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر assert ووضع التشغيل">نسخ الكود</button></div>
+      <pre class="code-content"><code>import json
+import subprocess
+import sys
+
+# Each child runs the same synthetic quantity contract.
+CHILD = """
+import json
+
+def unsafe_quantity(value):
+    assert type(value) is int and 1 &lt;= value &lt;= 3
+    return value
+
+def checked_quantity(value):
+    if type(value) is not int or not 1 &lt;= value &lt;= 3:
+        raise ValueError("quantity must be an integer from 1 to 3")
+    return value
+
+def observe(function):
+    outcomes = []
+    for value in (1, 3, 0, 4, True):
+        try:
+            outcomes.append(["accepted", function(value)])
+        except (AssertionError, ValueError) as error:
+            outcomes.append(["rejected", type(error).__name__])
+    return outcomes
+
+print(json.dumps({
+    "debug": __debug__,
+    "assert": observe(unsafe_quantity),
+    "explicit": observe(checked_quantity),
+}))
+"""
+
+accepted = [["accepted", 1], ["accepted", 3]]
+normal_rejections = [["rejected", "AssertionError"]] * 3
+explicit_rejections = [["rejected", "ValueError"]] * 3
+
+for label, flags, expected in [
+    ("normal", [], {
+        "debug": True,
+        "assert": accepted + normal_rejections,
+        "explicit": accepted + explicit_rejections,
+    }),
+    ("optimized", ["-O"], {
+        "debug": False,
+        "assert": accepted + [
+            ["accepted", 0], ["accepted", 4], ["accepted", True]
+        ],
+        "explicit": accepted + explicit_rejections,
+    }),
+]:
+    child = subprocess.run(
+        [sys.executable, "-I", "-B", *flags, "-c", CHILD],
+        capture_output=True, text=True, check=True, timeout=5,
+    )
+    actual = json.loads(child.stdout)
+    # Keep the observer's own check active under -O as well.
+    # Compare JSON to distinguish true from the integer 1.
+    if json.dumps(actual, sort_keys=True) != json.dumps(expected, sort_keys=True):
+        raise RuntimeError(f"{label}: unexpected outcomes: {actual}")
+    print(label + ": " + json.dumps(actual, separators=(",", ":")))
+
+print("Training cases verified; HTTP, authorization and database NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتائج التشغيل العادي والتشغيل مع -O</summary>
+      <ul class="mt-2 list-disc ps-5 space-y-2 text-sm leading-7">
+        <li><strong>عادي:</strong> debug=True؛ الدالتان تقبلان 1 و3 فقط وتردان المدخلات الثلاثة الأخرى، لكن الأولى ترفع AssertionError والثانية ValueError.</li>
+        <li><strong>مع -O:</strong> debug=False؛ دالة assert تقبل 0 و4 وTrue أيضًا. الفحص الصريح ما زال يرفض القيم الثلاث بنفس الاستثناء، ويقبل 1 و3.</li>
+        <li><strong>دليل مستقل:</strong> حارس مقارنة مخرجات التدريب نفسه يستخدم if وraise وليس assert، حتى لا تختفي المقارنة إن شغّلت الملف الخارجي مع -O. خروج التدريب بنجاح يعني أن الفرق المتوقع رُصد، وليس أن الدالة الأولى صالحة.</li>
+      </ul>
+    </details>
+    <p class="mt-2 leading-7">تظل assert أداة مفيدة للتأكد من افتراضات داخلية أو في الاختبارات ضمن وضع تشغيل معلوم؛ ليست بديلًا عن قاعدة إدخال أو تفويض أو قيد قاعدة بيانات مطلوب دائمًا. في مشروعك اسأل الـ Agent أين يرفض الخادم المدخل الخاطئ، وراجع التحقق الصريح ثم اختبر القيمة الحدية والخارجة عن الحد في بيئة تشغيل مماثلة للمستهدفة. سجّل إصدار Python وخيارات التشغيل والقيم والنتائج أو «لم يُنفّذ». هذه تجربة دوال محلية لا تثبت HTTP أو صلاحيات أو قاعدة بيانات. المثال للنسخ فقط، لا تنزيل مستقل.</p>
+    <!-- reader-example-return:python-assert-optimization-proof -->
+  </section>
+
   <!-- 2. Virtual Environments & Dependency Management -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">2. البيئة الافتراضية المعزولة وإدارة الاعتماديات</h3>

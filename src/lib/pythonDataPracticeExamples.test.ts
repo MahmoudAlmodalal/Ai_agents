@@ -11,10 +11,10 @@ import {PYTHON_DATA_PRACTICE_ID,PYTHON_DATA_PRACTICE_ARCHIVE_ENTRY_ID,PYTHON_DAT
 test('Python data practice selects exact included code headers and excludes core and separate file sources',()=>{
   const topics=exampleDirectory(getAllTopics());
   const practices=pythonDataPracticeExamples(topics);
-  assert.equal(practices.length,12);
+  assert.equal(practices.length,13);
   assert.deepEqual(practices.map(item=>[item.entry.slug,item.entry.anchor,item.entry.codeFilenames[0]]),PYTHON_DATA_PRACTICE_CANDIDATES.map(item=>[item.slug,item.anchor,item.filename]));
-  assert.equal(new Set([...practices,...sqlitePracticeExamples(topics)].map(item=>item.slug+'#'+item.anchor)).size,24);
-  assert.equal(practices.filter(item=>item.slug==='python-backend-foundation').length,8);
+  assert.equal(new Set([...practices,...sqlitePracticeExamples(topics)].map(item=>item.slug+'#'+item.anchor)).size,25);
+  assert.equal(practices.filter(item=>item.slug==='python-backend-foundation').length,9);
   assert.equal(practices.filter(item=>item.slug==='backend-architecture-api-contracts').length,4);
   const candidates=[
     {slug:'python-backend-foundation',anchor:'python-type-hints-lab',filename:'quantity_lab.py'},
@@ -24,14 +24,14 @@ test('Python data practice selects exact included code headers and excludes core
   assert.equal(resolvePythonCopyOnlyPracticeExamples(topics,candidates).length,0);
   const subset=topics.filter(topic=>topic.slug==='python-backend-foundation');
   const renamed=subset.map(topic=>({...topic,entries:topic.entries.map(entry=>entry.anchor==='python-csv-null-contract-proof'?{...entry,codeFilenames:['wrong.py']}:entry)}));
-  assert.equal(pythonDataPracticeExamples(renamed).length,7);
+  assert.equal(pythonDataPracticeExamples(renamed).length,8);
   assert.equal(pythonDataPracticeExamples([...subset,...subset]).length,0);
   assert.doesNotMatch(renderArchiveExampleDirectory([],true),new RegExp('id="'+PYTHON_DATA_PRACTICE_ID+'"'));
   assert.doesNotMatch(renderArchiveExampleDirectory(subset,false),new RegExp('index\\.html#'+PYTHON_DATA_PRACTICE_ARCHIVE_ENTRY_ID));
 });
 
 test('focused materials count only Python data examples in the included lesson and keep native return',()=>{
-  for(const [slug,count] of [['python-backend-foundation',8],['backend-architecture-api-contracts',4]] as const){
+  for(const [slug,count] of [['python-backend-foundation',9],['backend-architecture-api-contracts',4]] as const){
     const topic=getAllTopics().find(item=>item.slug===slug)!;
     const files=buildCourseMaterialsExportFiles('2026-12-27T18:50:00Z',[topic],[],[],[]);
     const read=(path:string)=>{
