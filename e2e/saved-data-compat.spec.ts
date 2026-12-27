@@ -591,6 +591,7 @@ test('quick preview reports an unpersisted favorite inside the dialog and clears
   },key);
   await page.goto('/');
   const opener=page.locator('.home-hero-actions').getByRole('button',{name:'معاينة سريعة'});
+  await expect(opener).toBeEnabled();
   await opener.press('Enter');
   const dialog=page.getByRole('dialog');
   await expect(dialog.getByRole('button',{name:'إغلاق',exact:true})).toBeFocused();
@@ -646,6 +647,7 @@ for(const failure of ['read-error','invalid'] as const){
     await page.goto('/');
     await page.evaluate(()=>document.documentElement.style.fontSize='32px');
     const opener=page.locator('.home-hero-actions').getByRole('button',{name:'معاينة سريعة'});
+    await expect(opener).toBeEnabled();
     await opener.press('Enter');
     const dialog=page.getByRole('dialog');
     await expect(dialog.getByRole('button',{name:'إغلاق',exact:true})).toBeFocused();

@@ -37,6 +37,7 @@ test('cancelling a cold preview does not open late or add a visit', async ({ pag
     await expect(page.locator('.site-header-sub kbd')).toHaveText('Alt+/');
     expect(requested).toBe(0);
     const opener = heroPreview(page);
+    await expect(opener).toBeEnabled();
     await opener.press('Enter');
     await expect(page.getByRole('status').filter({ hasText: 'جارٍ فتح المعاينة' })).toBeVisible();
     await expect.poll(() => requested).toBeGreaterThan(0);
@@ -96,6 +97,7 @@ test('an error after a delayed preview load does not interrupt search or hijack 
   try {
     await page.goto('/');
     const opener = heroPreview(page);
+    await expect(opener).toBeEnabled();
     await opener.press('Enter');
     await expect(page.getByRole('status').filter({ hasText: 'جارٍ فتح المعاينة' })).toBeVisible();
     const search = page.getByRole('searchbox', { name: 'ابحث في المواضيع', exact: true });

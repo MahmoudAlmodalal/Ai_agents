@@ -11,6 +11,7 @@ import type { TrainingCodeReference } from '@/src/lib/trainingFileSearch';
 type CatalogCardTopic = Pick<TopicItem, 'id' | 'slug' | 'title' | 'subtitle' | 'summary' | 'number' | 'stageTag' | 'categoryName' | 'readingTimeMinutes' | 'diagramCount' | 'promptCount' | 'codeSnippetCount' | 'checklistCount'> & { localLabAnchor?: string; diagramSourceAnchor?: string };
 
 interface TopicCardProps {
+  ready: boolean;
   topic: CatalogCardTopic;
   searchQuery: string;
   matchingOutputs?: readonly string[];
@@ -26,6 +27,7 @@ interface TopicCardProps {
 }
 
 export const TopicCard: React.FC<TopicCardProps> = ({
+  ready,
   topic,
   searchQuery,
   matchingOutputs,
@@ -41,7 +43,7 @@ export const TopicCard: React.FC<TopicCardProps> = ({
 }) => {
   const titleId = useId();
   return (
-    <article className="topic-card group flex flex-col justify-between bg-[var(--bg-surface)] border border-[var(--border-color)] hover:border-[var(--brand-primary)] rounded-2xl p-4 sm:p-5 transition-[border-color,box-shadow] duration-200 ease-out shadow-xs hover:shadow-lg relative">
+    <article className="topic-card group flex flex-col justify-between bg-[var(--bg-surface)] border border-[var(--border-color)] hover:border-[var(--brand-primary)] rounded-2xl p-4 sm:p-5 transition-[border-color,box-shadow] duration-200 ease-out shadow-xs hover:shadow-lg relative [&_button:disabled]:cursor-default [&_button:disabled]:opacity-60">
       {/* Top Header Row */}
       <div>
         <div className="topic-card-header flex items-center justify-between gap-2 mb-2.5">
@@ -77,6 +79,7 @@ export const TopicCard: React.FC<TopicCardProps> = ({
                 if (event.key === 'Enter' && event.repeat && !event.nativeEvent.isComposing) event.preventDefault();
               }}
               type="button"
+              disabled={!ready}
               className={`size-[44px] shrink-0 rounded-lg border motion-safe:transition-[color,background-color,border-color,transform] cursor-pointer flex items-center justify-center relative z-10 ${
                 isBookmarked
                   ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-800 text-rose-600 dark:text-rose-400 shadow-2xs motion-safe:scale-105'
@@ -109,6 +112,7 @@ export const TopicCard: React.FC<TopicCardProps> = ({
                 onListenTopic(e.currentTarget);
               }}
               type="button"
+              disabled={!ready}
               className={`min-h-[44px] min-w-[44px] justify-center px-2.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer flex items-center gap-1 relative z-10 ${
                 isCurrentlySpeaking
                   ? 'bg-emerald-600 dark:bg-emerald-800 text-white border-emerald-600 shadow-2xs'
@@ -131,6 +135,7 @@ export const TopicCard: React.FC<TopicCardProps> = ({
                   onOpenTopic(topic.id, 'diagram', e.currentTarget);
                 }}
                 type="button"
+                disabled={!ready}
                 className="min-h-[44px] min-w-[44px] justify-center px-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-[var(--text-muted)] hover:text-[var(--brand-primary)] hover:border-[var(--brand-primary)] transition-colors cursor-pointer flex items-center gap-1 no-print relative z-10"
                 data-catalog-result={`${topic.slug}:diagram-preview`}
                 title="معاينة المخطط البياني التفاعلي (Mermaid.js)"
@@ -294,6 +299,7 @@ export const TopicCard: React.FC<TopicCardProps> = ({
         <button
           onClick={(event) => onOpenTopic(topic.id, undefined, event.currentTarget)}
           type="button"
+          disabled={!ready}
           data-catalog-result={`${topic.slug}:preview`}
           aria-haspopup="dialog"
           className="w-full min-h-[44px] rounded-lg text-xs font-medium text-[var(--text-muted)] hover:text-[var(--brand-primary)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"

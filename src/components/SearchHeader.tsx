@@ -318,7 +318,7 @@ export const SearchHeader: React.FC<SearchHeaderProps> = ({
           <p className="border-t border-[var(--border-color)] pt-2 text-xs leading-6 text-[var(--text-muted)]">
             {shortcutReady
               ? 'البحث والتصفية متاحان الآن. بتقدر تكمّل من عناوين المواضيع.'
-              : 'البحث التفاعلي بحاجة إلى JavaScript، وكذلك التصفية والمفضلة والقارئ الصوتي. لحدّ ما تتفعّل الأدوات، بتقدر تتصفّح العناوين أو تستخدم البحث والطباعة من قائمة المتصفح.'}
+              : 'البحث التفاعلي بحاجة إلى JavaScript، وكذلك التصفية والمفضلة والقارئ الصوتي ومعاينات الدروس. فتح الدروس الكاملة وروابط الطباعة متاح بدونها. لحدّ ما تتفعّل الأدوات، بتقدر تتصفّح العناوين أو تستخدم البحث والطباعة من قائمة المتصفح.'}
           </p>
           <a href="#topics" className="inline-flex min-h-[44px] items-center rounded-md px-1 text-xs font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">استعرض عناوين المواضيع</a>
         </div>

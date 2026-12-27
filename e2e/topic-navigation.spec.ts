@@ -193,6 +193,7 @@ test.describe('Topic Navigation Journey', () => {
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     await expect(opener).toHaveAttribute('aria-haspopup', 'dialog');
+    await expect(opener).toBeEnabled();
     await opener.focus();
     await opener.press('Enter');
 
@@ -229,6 +230,7 @@ test.describe('Topic Navigation Journey', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
     const opener = page.locator('article.topic-card').first().getByRole('button', { name: 'معاينة سريعة' });
+    await expect(opener).toBeEnabled();
     await opener.press('Enter');
     const dialog = page.getByRole('dialog');
     const close = dialog.getByRole('button', { name: 'إغلاق', exact: true });
@@ -580,6 +582,7 @@ test('keyboard preview stays on course navigation at both boundaries', async ({ 
   const dialog = page.getByRole('dialog');
   const previous = dialog.getByRole('button', { name: 'السابق في المسار', exact: true });
   const next = dialog.getByRole('button', { name: 'التالي في المسار', exact: true });
+  await expect(firstOpener).toBeEnabled();
   await firstOpener.press('Enter');
   await expect(previous).toBeDisabled();
   await next.press('Enter');

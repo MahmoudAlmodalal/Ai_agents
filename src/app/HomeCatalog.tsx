@@ -856,7 +856,8 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
                 </Link>
                 <button
                   type="button"
-                  className="home-hero-button home-hero-button-secondary min-h-[44px]"
+                  disabled={!catalogReady}
+                  className="home-hero-button home-hero-button-secondary min-h-[44px] disabled:cursor-default disabled:opacity-60"
                   onClick={(event) => handleOpenTopic(firstTopic.id, undefined, event.currentTarget)}
                   aria-haspopup="dialog"
                 >
@@ -1323,6 +1324,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
               {visibleTopics.map((topic) => (
                 <div key={topic.id}>
                   <TopicCard
+                    ready={catalogReady}
                     topic={topic}
                     searchQuery={searchQuery}
                     matchingOutputs={matchingOutputs.get(topic.id)}

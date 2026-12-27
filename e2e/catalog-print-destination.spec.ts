@@ -53,7 +53,9 @@ test('printing from a quick preview opens full lesson privacy options before pri
   });
   await page.goto('/');
   const card = page.locator('article.topic-card').filter({ has: page.locator(`h3 a[href="/learn/${slug}"]`) });
-  await card.getByRole('button', { name: 'معاينة سريعة', exact: true }).press('Enter');
+  const opener = card.getByRole('button', { name: 'معاينة سريعة', exact: true });
+  await expect(opener).toBeEnabled();
+  await opener.press('Enter');
   const preview = page.getByRole('dialog', { name: 'اختيار فكرة المشروع وتحديد MVP', exact: true });
   const print = preview.getByRole('link', { name: 'افتح الدرس الكامل للطباعة', exact: true });
   await expect(preview.getByRole('button', { name: 'طباعة كملف PDF', exact: true })).toHaveCount(0);

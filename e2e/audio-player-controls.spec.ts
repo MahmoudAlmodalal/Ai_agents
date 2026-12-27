@@ -254,6 +254,7 @@ test('closing audio returns to its card or the catalog toggle when the card is f
   const trigger = page.getByRole('button', { name: 'الاستماع الصوتي للموضوع 01', exact: true });
   const player = page.getByRole('complementary', { name: 'مشغل القراءة الصوتية الذكية' });
   const close = player.getByRole('button', { name: 'إغلاق المشغل', exact: true });
+  await expect(trigger).toBeEnabled();
   await trigger.press('Enter');
   await close.press('Escape');
   await expect(player).toHaveCount(0);
