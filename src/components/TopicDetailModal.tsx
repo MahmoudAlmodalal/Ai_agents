@@ -117,6 +117,12 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
       const target = e.target;
       if (!(target instanceof HTMLElement) || target.closest('input, textarea, select, button, a, summary, [role="slider"], [contenteditable="true"], [data-code-overflow], [data-diagram-scroll], [data-overflow-x]') || e.altKey || e.ctrlKey || e.metaKey) return;
 
+      // Plain authored snippets also become native scroll regions when their
+      // text is wider than the preview. Do not turn those arrows into navigation.
+      const plainCode = target.closest('pre');
+      if (plainCode && plainCode.scrollWidth > plainCode.clientWidth + 1 &&
+          ['auto', 'scroll'].includes(getComputedStyle(plainCode).overflowX)) return;
+
       if (e.key === 'ArrowLeft') {
         if (keyActionRef.current.hasNext) {
           e.preventDefault();

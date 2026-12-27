@@ -522,3 +522,43 @@ button {
   list-style-position: inside;
 }
 .reader-main-surface .flex > span.opacity-40:not(#reader-explanation *) { flex-shrink: 0; }
+
+/* Authored examples retain their wording and source bytes. Plain code and
+   directory trees scroll inside their own block rather than the page. */
+@media screen {
+  .topic-authored-html pre:not(.code-content) {
+    max-inline-size: 100%;
+    overflow-x: auto;
+  }
+  .topic-authored-html .grid-3col {
+    /* The authored inline grid uses a 280px lower bound. */
+    grid-template-columns: repeat(auto-fit,minmax(min(280px,100%),1fr)) !important;
+  }
+  .topic-authored-html section[aria-labelledby="ux-form-snapshot-proof"] details .grid {
+    grid-template-columns: minmax(0,1fr);
+  }
+  .topic-authored-html section[aria-labelledby="ux-form-snapshot-proof"] details .grid > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  /* Only the successful wrapping example shrinks; the deliberately clipped
+     comparison must still demonstrate why page width alone is insufficient. */
+  .topic-authored-html [data-toolbar-demo="wrapped"] > span {
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+  }
+  .topic-authored-html details:has(> #reader-quantity-evidence) > [role="group"] {
+    margin-inline: 0;
+  }
+}
+@media screen and (max-width: 639.98px) {
+  .topic-authored-html .card-inner:has(> [aria-labelledby="srs-last-unit-example"]) {
+    padding-inline: min(1.25rem,6%) !important;
+  }
+  .topic-authored-html section[aria-labelledby="srs-last-unit-example"] {
+    padding-inline: min(1.4rem,6%);
+  }
+  .topic-authored-html section[aria-labelledby="srs-last-unit-example"] ol {
+    padding-inline-start: min(1.25rem,10%);
+  }
+}

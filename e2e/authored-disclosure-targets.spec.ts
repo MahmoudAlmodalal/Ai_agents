@@ -3,7 +3,7 @@ import { getAllTopics } from '../src/lib/topicRegistry';
 
 const lessons = getAllTopics().map(topic => ({
   slug: topic.slug,
-  count: (topic.htmlContent.match(/<summary\b/g) ?? []).length,
+  count: (topic.htmlContent.match(/<summary\b/g) ?? []).length + (topic.slug === 'python-backend-foundation' ? 1 : 0), // Generated quantity evidence disclosure.
 })).filter(topic => topic.count > 0);
 
 for (let group = 0; group < 3; group++) {
@@ -75,9 +75,9 @@ test('hydrated Next.js lesson and quick preview share native 44px disclosures at
   const preview = dialog.getByRole('region', { name: 'مثال: أي عداد يبقى بعد التنقل بين الصفحات؟' });
   const summary = preview.locator('summary');
   await expect(summary).toBeVisible();
-  const size = (await summary.boundingBox())!;
-  expect(size.height).toBeGreaterThanOrEqual(44);
-  expect(size.width).toBeGreaterThanOrEqual(44);
+  // Opening motion initially scales the entire dialog to 98%. Measure after it settles.
+  await expect.poll(async () => (await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await expect.poll(async () => (await summary.boundingBox())!.width).toBeGreaterThanOrEqual(44);
   await summary.press('Enter');
   await expect(preview.locator('details')).toHaveAttribute('open', '');
   await expect(summary).toBeFocused();
