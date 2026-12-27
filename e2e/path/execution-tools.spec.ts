@@ -323,16 +323,18 @@ test.describe('Sequential Project Path - Ticket 09: Frontend Execution Tools (AI
   test('Copy button interaction copies text and provides user feedback', async ({ page }) => {
     await page.goto('/learn/ai-coding-agent');
 
-    const copyBtn = page.locator('.code-container button.copy-btn').first();
+    const copyBtn = page.getByRole('button', { name: 'نسخ الكود', exact: true });
     await expect(copyBtn).toBeVisible();
-    await expect(copyBtn).toContainText('نسخ الكود');
+    const source = copyBtn.locator('xpath=ancestor::div[contains(@class,"code-container")][1]').locator('pre code');
+    const expected = await source.textContent();
+    expect(expected).toContain('# In .gitignore:');
+    expect(expected).toContain('# In .env.example (Safe to commit to GitHub):');
 
-    // Grant clipboard permissions and click copy
+    // Grant clipboard permissions and verify the exact authored source, not another lab.
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
     await copyBtn.click();
-
-    // Button label should show confirmation
     await expect(copyBtn).toContainText('تم النسخ');
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(expected);
   });
 
   test('Copy buttons across all group topics copy instructions/configs and give feedback', async ({ page }) => {
@@ -347,12 +349,15 @@ test.describe('Sequential Project Path - Ticket 09: Frontend Execution Tools (AI
 
     for (const t of topics) {
       await page.goto(`/learn/${t.slug}`);
-      const copyBtn = page.locator('.code-container button.copy-btn').first();
+      const copyBtn = page.getByRole('button', { name: t.btnLabel, exact: true });
       await expect(copyBtn).toBeVisible();
-      await expect(copyBtn).toContainText(t.btnLabel);
+      const source = copyBtn.locator('xpath=ancestor::div[contains(@class,"code-container")][1]').locator('pre code');
+      const expected = await source.textContent();
+      expect(expected?.trim().length).toBeGreaterThan(0);
 
       await copyBtn.click();
       await expect(copyBtn).toContainText('تم النسخ');
+      await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(expected);
     }
   });
 

@@ -88,7 +88,7 @@ test.describe('Sequential Project Path - Ticket 10: Stitch MCP & DESIGN.md (Topi
     await expect(page.getByText('قائمة تحقق التطبيق', { exact: true })).toBeVisible();
 
     // Navigation bounds: Prev -> Topic 27 (mcp-protocol), Next -> Topic 29 (design-md-spec)
-    const prevLink = page.getByRole('link', { name: /الموضوع السابق/ });
+    const prevLink = page.getByRole('navigation', { name: 'التنقل بين المواضيع', exact: true }).getByRole('link', { name: /الموضوع السابق/ });
     await expect(prevLink).toBeVisible();
     await expect(prevLink).toHaveAttribute('href', '/learn/mcp-protocol');
 
@@ -178,7 +178,7 @@ test.describe('Sequential Project Path - Ticket 10: Stitch MCP & DESIGN.md (Topi
     expect(brokenLinks).toBe(0);
 
     // Navigation bounds: Prev -> Topic 28 (stitch-mcp-integration)
-    const prevLink = page.getByRole('link', { name: /الموضوع السابق/ });
+    const prevLink = page.getByRole('navigation', { name: 'التنقل بين المواضيع', exact: true }).getByRole('link', { name: /الموضوع السابق/ });
     await expect(prevLink).toBeVisible();
     await expect(prevLink).toHaveAttribute('href', '/learn/stitch-mcp-integration');
   });
@@ -193,13 +193,13 @@ test.describe('Sequential Project Path - Ticket 10: Stitch MCP & DESIGN.md (Topi
     await expect(promptsLibraryLink).toBeVisible();
 
     // 3. Student clicks "الموضوع التالي" and lands on Topic 29
-    const nextButton = page.getByRole('link', { name: /الموضوع التالي/ });
+    const nextButton = page.getByRole('navigation', { name: 'التنقل بين المواضيع', exact: true }).getByRole('link', { name: /الموضوع التالي/ });
     await nextButton.click();
     await page.waitForURL('**/learn/design-md-spec');
     await expect(page.locator('h1')).toContainText('وثيقة التصميم DESIGN.md واستخراج القيم المعتمدة');
 
     // 4. Student clicks "الموضوع السابق" and returns to Topic 28
-    const prevButton = page.getByRole('link', { name: /الموضوع السابق/ });
+    const prevButton = page.getByRole('navigation', { name: 'التنقل بين المواضيع', exact: true }).getByRole('link', { name: /الموضوع السابق/ });
     await prevButton.click();
     await page.waitForURL('**/learn/stitch-mcp-integration');
     await expect(page.locator('h1')).toContainText('ربط Stitch MCP واسترجاع مراجع التصميم البصري');

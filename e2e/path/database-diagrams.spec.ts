@@ -139,7 +139,8 @@ test.describe('Ticket 06: ERD, DBML, Sequence & Class Diagrams E2E Journey', () 
     await expect(page.locator('text=المشاركون المنطقيون وتجنب التخمين')).toBeVisible();
 
     // Sequence Diagram code block
-    const seqCode = page.locator('pre.code-content').filter({ hasText: 'sequenceDiagram' }).first();
+    const seqCode = page.locator('.code-container').filter({ has: page.getByRole('button', { name: 'نسخ كود Mermaid Sequence', exact: true }) }).locator('pre.code-content');
+    await expect(seqCode).toHaveCount(1);
     await expect(seqCode).toBeVisible();
     await expect(seqCode).toContainText('actor Student as طالب');
     await expect(seqCode).toContainText('submitLoanRequest');
@@ -238,7 +239,8 @@ test.describe('Ticket 06: ERD, DBML, Sequence & Class Diagrams E2E Journey', () 
     const modal = page.getByRole('dialog', { name: group06[0][2] });
     await expect(modal).toBeVisible();
     await expect(modal).toContainText('الموضوع #14');
-    await expect(modal.getByRole('region', { name: 'محتوى معاينة الدرس', exact: true }).getByRole('heading', { name: group06[0][2] })).toBeVisible();
+    const summary = modal.getByRole('region', { name: 'ملخص الموضوع', exact: true });
+    await expect(summary.getByRole('heading', { name: group06[0][2] })).toBeVisible();
 
     // Verify unified contract section inside modal
     await expect(modal.getByText('التطبيق على مشروعك', { exact: true })).toBeVisible();

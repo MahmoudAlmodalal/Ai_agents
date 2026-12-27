@@ -143,11 +143,11 @@ test.describe('Sequential Project Path - Ticket 11: TypeScript, React, Tailwind 
     await expect(diagramSvg).toBeVisible();
 
     // Navigation: Prev -> Topic 31 (react-components-state), Next -> Topic 33 (nextjs-app-router)
-    const prevLink = page.getByRole('link', { name: /الموضوع السابق/ });
+    const prevLink = page.getByRole('navigation', { name: 'التنقل بين المواضيع', exact: true }).getByRole('link', { name: /الموضوع السابق/ });
     await expect(prevLink).toBeVisible();
     await expect(prevLink).toHaveAttribute('href', '/learn/react-components-state');
 
-    const nextLink = page.getByRole('link', { name: /الموضوع التالي/ });
+    const nextLink = page.getByRole('navigation', { name: 'التنقل بين المواضيع', exact: true }).getByRole('link', { name: /الموضوع التالي/ });
     await expect(nextLink).toBeVisible();
     await expect(nextLink).toHaveAttribute('href', '/learn/nextjs-app-router');
   });
@@ -191,7 +191,7 @@ test.describe('Sequential Project Path - Ticket 11: TypeScript, React, Tailwind 
     await expect(diagramSvg).toBeVisible();
 
     // Navigation: Prev -> Topic 32 (tailwind-css-responsive)
-    const prevLink = page.getByRole('link', { name: /الموضوع السابق/ });
+    const prevLink = page.getByRole('navigation', { name: 'التنقل بين المواضيع', exact: true }).getByRole('link', { name: /الموضوع السابق/ });
     await expect(prevLink).toBeVisible();
     await expect(prevLink).toHaveAttribute('href', '/learn/tailwind-css-responsive');
   });
@@ -355,9 +355,14 @@ test.describe('Sequential Project Path - Ticket 11: TypeScript, React, Tailwind 
       await expect(codeContainers.nth(i)).toHaveAttribute('dir', 'ltr');
     }
 
-    // Technical identifiers have LTR monospace styling
-    const headerCode = page.locator('header.rounded-3xl code').first();
-    await expect(headerCode).toHaveAttribute('dir', 'ltr');
+    // Mixed-direction output rows use auto; each actual file path is isolated LTR.
+    for (const path of ['src/types/project.ts', 'docs/TYPESCRIPT_GUIDELINES.md']) {
+      const output = page.locator('#reader-outputs code').filter({ hasText: path });
+      await expect(output).toHaveAttribute('dir', 'auto');
+      const isolated = output.locator('bdi[dir="ltr"]');
+      await expect(isolated).toHaveText(path);
+      expect(await isolated.evaluate(node => getComputedStyle(node).direction)).toBe('ltr');
+    }
   });
 
   // -------------------------------------------------------------------------

@@ -37,39 +37,42 @@ test.describe('Ticket 04: Mermaid, User Flow & Domain Model E2E Journey', () => 
     await expect(modal).toContainText('صيغة Mermaid ومحرك التصيير');
 
     // MermaidViewer container should be rendered
-    const viewer = modal.locator('div.rounded-2xl.border').filter({ hasText: 'المنظور:' }).first();
+    const viewer = modal.getByRole('region', { name: 'المخطط الهندسي التفاعلي', exact: true });
     await expect(viewer).toBeVisible();
+    await viewer.scrollIntoViewIfNeeded();
+    const reveal = viewer.getByRole('button', { name: 'اعرض المخطط الآن', exact: true });
+    if (await reveal.isVisible()) await reveal.click();
 
-    // Canvas viewport should contain an rendered SVG element
-    const svg = viewer.locator('svg').first();
-    await expect(svg).toBeVisible();
+    // Assert the actual rendered diagram, not a button icon.
+    const svg = viewer.locator('[data-diagram-scroll] svg');
+    await expect(svg).toBeVisible({ timeout: 20000 });
 
-    // Toggle raw syntax code
-    const toggleCodeBtn = viewer.getByRole('button', { name: /الكود/ });
-    await expect(toggleCodeBtn).toBeVisible();
+    const toggleCodeBtn = viewer.getByRole('button', { name: 'عرض / إخفاء كود Mermaid', exact: true });
+    await expect(toggleCodeBtn).toHaveAttribute('aria-expanded', 'false');
     await toggleCodeBtn.click();
-
-    // Verify code block is displayed with LTR direction
-    const codeBlock = viewer.locator('pre').first();
+    const codeBlock = viewer.getByLabel('عرض كود المخطط', { exact: true });
     await expect(codeBlock).toBeVisible();
+    await expect(codeBlock).toHaveAttribute('dir', 'ltr');
     await expect(codeBlock).toContainText('flowchart');
+    const original = await codeBlock.textContent();
 
-    // Copy Mermaid code
-    const copyCodeBtn = viewer.getByRole('button', { name: /نسخ/ }).first();
+    // Verify the real clipboard contents before switching perspectives.
+    const copyCodeBtn = viewer.getByRole('button', { name: 'نسخ كود Mermaid', exact: true });
     await expect(copyCodeBtn).toBeVisible();
     await copyCodeBtn.click();
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(original);
 
     // Switch perspective to "مسار العمليات" (Flow)
     const flowPerspectiveBtn = viewer.getByRole('button', { name: /مسار العمليات/ });
     await flowPerspectiveBtn.click();
     await expect(flowPerspectiveBtn).toHaveAttribute('aria-pressed', 'true');
-    await expect(viewer.locator('svg').first()).toBeVisible();
+    await expect(svg).toBeVisible({ timeout: 20000 });
 
     // Switch perspective to "تسلسل التفاعلات" (Sequence)
     const seqPerspectiveBtn = viewer.getByRole('button', { name: /تسلسل التفاعلات/ });
     await seqPerspectiveBtn.click();
     await expect(seqPerspectiveBtn).toHaveAttribute('aria-pressed', 'true');
-    await expect(viewer.locator('svg').first()).toBeVisible();
+    await expect(svg).toBeVisible({ timeout: 20000 });
 
     // Close modal
     await page.keyboard.press('Escape');
@@ -89,7 +92,7 @@ test.describe('Ticket 04: Mermaid, User Flow & Domain Model E2E Journey', () => 
     await expect(page.locator('text=الهدف من الموضوع:')).toBeVisible();
     await expect(page.locator('code').filter({ hasText: 'docs/user-flow.md' }).first()).toBeVisible();
     await expect(page.locator('text=خطوات التطبيق على مشروعك')).toBeVisible();
-    await expect(page.locator('text=قائمة تحقق التطبيق')).toBeVisible();
+    await expect(page.getByRole('group', { name: 'قائمة تحقق التطبيق', exact: true })).toBeVisible();
 
     // Verify User Flow code block exists and contains decision gates & failure paths
     const flowCodeBlock = page.locator('pre.code-content').filter({ hasText: 'CheckActiveLoans' }).first();
@@ -104,11 +107,11 @@ test.describe('Ticket 04: Mermaid, User Flow & Domain Model E2E Journey', () => 
     await expect(prompt05Block).toBeVisible();
 
     // Verify Navigation pointers: Prev points to topic 7, Next points to topic 9
-    const prevLink = page.getByRole('link', { name: /الموضوع السابق/ });
+    const prevLink = page.getByRole('navigation', { name: 'التنقل بين المواضيع', exact: true }).getByRole('link', { name: /الموضوع السابق/ });
     await expect(prevLink).toBeVisible();
     await expect(prevLink).toHaveAttribute('href', '/learn/mermaid-syntax');
 
-    const nextLink = page.getByRole('link', { name: /الموضوع التالي/ });
+    const nextLink = page.getByRole('navigation', { name: 'التنقل بين المواضيع', exact: true }).getByRole('link', { name: /الموضوع التالي/ });
     await expect(nextLink).toBeVisible();
     await expect(nextLink).toHaveAttribute('href', '/learn/conceptual-domain-model');
   });
@@ -145,7 +148,7 @@ test.describe('Ticket 04: Mermaid, User Flow & Domain Model E2E Journey', () => 
     expect(codeText).not.toContain('FOREIGN KEY');
 
     // Verify Navigation pointers: Prev points to topic 8
-    const prevLink = page.getByRole('link', { name: /الموضوع السابق/ });
+    const prevLink = page.getByRole('navigation', { name: 'التنقل بين المواضيع', exact: true }).getByRole('link', { name: /الموضوع السابق/ });
     await expect(prevLink).toBeVisible();
     await expect(prevLink).toHaveAttribute('href', '/learn/user-flow-modeling');
   });
