@@ -19,6 +19,7 @@ export default function PromptsPage() {
         <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">امشِ خطوة خطوة من فكرتك إلى رابط شغّال، مع برومبت يتكيّف مع نتائجك في كل مرحلة. إذا بدّك تجرّب أول ميزة فقط، ابدأ بالورشة القصيرة من سبعة برومبتات.</p>
         <Link className="home-hero-button home-hero-button-primary mt-3 me-2 min-h-11" href="/prompts/launch">ابنِ مشروعك وانشره خطوة بخطوة</Link>
         <Link className="home-hero-button home-hero-button-secondary mt-3 min-h-11" href="/learn/production/start">افتح البرومبتات الموجّهة للمبتدئ</Link>
+        <Link className="home-hero-button home-hero-button-secondary mt-3 min-h-11" href="/prompts/studio" prefetch={false}>استوديو البرومبتات</Link>
       </aside>
       <aside className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 sm:p-6" aria-labelledby="review-prompts-title">
         <h2 id="review-prompts-title" className="text-lg font-black">بدك مراجعة، مش تنفيذ؟</h2>
