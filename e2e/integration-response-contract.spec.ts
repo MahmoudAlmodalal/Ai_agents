@@ -22,7 +22,12 @@ function verify(source:string){
     '/other: IDENTITY',
     '/string: SHAPE',
     '/negative: SHAPE',
+    '/fractional-count: SHAPE',
+    '/unsafe-count: SHAPE',
     '/missing-count: SHAPE',
+    '/long-numeric-id: SHAPE',
+    '/long-wrong-text-id: IDENTITY',
+    '/long-correct-text-id: ready 2',
     '/array: SHAPE',
     '/plain: MEDIA',
     '/login: MEDIA',
@@ -37,6 +42,9 @@ function verify(source:string){
     ['redirect: "error"','redirect: "follow"','/redirect-html'],
     ['if (data.id !== expectedId)','if (false)','/other'],
     ['!Number.isSafeInteger(data.availableCount)','false','/string'],
+    ['!Number.isSafeInteger(data.availableCount)','!Number.isInteger(data.availableCount)','/unsafe-count'],
+    ['typeof data.id !== "string"','false','/long-numeric-id'],
+    ['if (data.id !== expectedId)','if (data.id !== expectedId && Number(data.id) !== Number(expectedId))','/long-wrong-text-id'],
     ['data.availableCount < 0','data.availableCount < -1','/negative'],
     ['data.availableCount < 0','data.availableCount < 1','/zero'],
     ['if (media !== "application/json")','if (false)','/plain'],
@@ -65,6 +73,8 @@ for(const javaScriptEnabled of [true,false]){
       await summary.press('Enter');
       await expect(lab.locator('details')).toContainText('سجل الخادم يثبت وصول المسار الأول فقط');
       await expect(lab.locator('details')).toContainText('لا تخلط الصفر بالفشل');
+      await expect(lab.locator('details')).toContainText('لا تحوّل المعرّف إلى Number للمقارنة');
+      await expect(lab).toContainText('ليس إثباتًا أن كل صيغة رقمية في JSON الخام تحافظ على الدقة');
       await expect(lab).toContainText('ليس اختبارًا لواجهة React');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -76,6 +86,10 @@ for(const javaScriptEnabled of [true,false]){
       await lab.getByRole('link',{name:'راجع عقد نوع محتوى الطلب في الدرس 40'}).press('Enter');
       await expect(page).toHaveURL('/learn/backend-architecture-api-contracts#api-http-media-proof');
       await expect(page.locator('#api-http-media-proof')).toBeFocused();
+      await page.goto(route+'#'+id);
+      await page.getByRole('link',{name:'راجع لماذا يفقد JavaScript دقة بعض المعرّفات'}).press('Enter');
+      await expect(page).toHaveURL('/learn/backend-architecture-api-contracts#api-json-id-precision-proof');
+      await expect(page.locator('#api-json-id-precision-proof')).toBeFocused();
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
     }finally{await context.close();}
   });
@@ -102,6 +116,7 @@ test('a genuine cached integration reader preserves the response contract source
   expect(await lab.locator('pre code').textContent()).toBe(source);
   await lab.locator('summary').press('Enter');
   await expect(lab.locator('details')).toContainText('سجل الخادم يثبت وصول المسار الأول فقط');
+  await expect(lab.locator('details')).toContainText('لا تحوّل المعرّف إلى Number للمقارنة');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
   expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
@@ -132,7 +147,8 @@ test('both extracted ZIPs retain exact integration response contract source and 
       verify(actual);
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('سجل الخادم يثبت وصول المسار الأول فقط');
-      expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('مختبر عقد رد القراءة');
+      expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('لا تقارن المعرّفات بتحويلها إلى Number');
+      await expect(lab).toContainText('لا تحوّل المعرّف إلى Number للمقارنة');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
       await expect(entry).toBeFocused();

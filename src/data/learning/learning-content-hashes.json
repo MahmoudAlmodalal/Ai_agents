@@ -16,7 +16,7 @@
   "docker-container-workflow": "26ef82ea79244b8f7aeff3ce34edc288e995ebd53a9e423b0ceef8389ec09c96",
   "fastapi-backend": "3fa39518f6e0ff3f1466400380bd8820d1baee20eacd9641bd988d2b74a680be",
   "frontend-architecture-planning": "1ff27788887aba77788e276491e1f28ebd65dcc7e9371af726f70c8c35747157",
-  "frontend-backend-integration": "15da11f51a8fdef4597ab8ec6ca2cc7e2a2a88316cdbc222c6c4737a345c8faa",
+  "frontend-backend-integration": "34620ecf6800f6faf16aaa359e8138d5d3967a7c3629c3b3b6c7538add66cebe",
   "frontend-incremental-implementation": "c5317db20c0f6b152ce164309f5c8c4c4ab95e04f0ba225fac2a247c1e5f7919",
   "full-stack-journey-testing": "e1391d7e2671e6c826c1c5f532d1e75815a8e568a192d13d625032f4edb7891d",
   "git-project-docs": "50eba1cb278def5378b5d4065f870e5327fc328db418fc2838e656a193912862",
