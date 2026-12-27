@@ -3852,7 +3852,7 @@ test('personal export retains a pending badge event as unconfirmed without repla
     };
   }, badgeKey);
   await page.goto('/dashboard');
-  await expect(page.getByTestId('badge-state-explore-topics')).toHaveText('ممنوحة · v1');
+  await expect(page.getByTestId('badge-state-explore-topics')).toHaveText('غير مؤكدة محليًا · v1');
   await expect(page.getByTestId('archive-readiness')).toContainText('الحزمتان جاهزتان للتجهيز', { timeout: 30000 });
   expect(await page.evaluate(k => localStorage.getItem(k), badgeKey)).toBeNull();
   await page.evaluate(() => {
@@ -3946,4 +3946,52 @@ test('both prepared archive actions perform no writes to any learner storage key
   expect(operations.writes).toEqual([]);
   expect(operations.removals).toEqual([]);
   expect(operations.focusEvents).toBe(0);
+});
+
+test('badge storage failure is not shown as a saved award and can be retried without writing other learner keys', async ({ page }) => {
+  const badgeKey = 'ai-agents-badge-awards-v1';
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.addInitScript(key => {
+    localStorage.setItem('engineering_guide_recently_viewed', '["project-idea-mvp","discovery-grill-me","prd-specification"]');
+    localStorage.setItem('engineering_guide_bookmarks', '["project-idea-mvp"]');
+    const set = Storage.prototype.setItem;
+    Reflect.set(window, '__badgeRetryProbe', { blocked: true, writes: [] });
+    Storage.prototype.setItem = function (k, value) {
+      const probe = Reflect.get(window, '__badgeRetryProbe');
+      probe.writes.push(k);
+      if (k === key && probe.blocked) throw new DOMException('Synthetic quota failure', 'QuotaExceededError');
+      set.call(this, k, value);
+    };
+  }, badgeKey);
+  await page.goto('/dashboard');
+  const card = page.getByTestId('badge-card-explore-topics');
+  const state = page.getByTestId('badge-state-explore-topics');
+  const status = page.getByRole('status', { name: 'حالة سجل الشارات', exact: true });
+  const retry = page.getByRole('button', { name: 'أعد فحص سجل الشارات', exact: true });
+  await expect(state).toHaveText('غير مؤكدة محليًا · v1');
+  await expect(card).not.toContainText('تاريخ التسجيل:');
+  await expect(card).toContainText('تعذّر تأكيد سجل الشارات');
+  await expect(status).toContainText('حالة سجل الشارات غير مؤكدة');
+  expect(await page.evaluate(k => localStorage.getItem(k), badgeKey)).toBeNull();
+  await retry.press('Enter');
+  await expect(retry).toBeFocused();
+  await expect(state).toHaveText('غير مؤكدة محليًا · v1');
+
+  await page.evaluate(() => {
+    const probe = Reflect.get(window, '__badgeRetryProbe');
+    probe.blocked = false;
+    probe.writes = [];
+  });
+  await retry.press('Enter');
+  await expect(state).toHaveText('ممنوحة · v1');
+  await expect(status).toContainText('سجل الشارات المحلي متاح الآن');
+  await expect(retry).toBeFocused();
+  expect(await page.evaluate(() => Reflect.get(window, '__badgeRetryProbe').writes)).toEqual([badgeKey]);
+  const saved = JSON.parse((await page.evaluate(k => localStorage.getItem(k), badgeKey))!);
+  expect(saved.events).toHaveLength(1);
+  expect(saved.events[0]).toMatchObject({ badgeId: 'explore-topics', status: 'awarded' });
+  expect((await retry.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await page.evaluate(() => { document.documentElement.style.fontSize = '32px'; });
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await expect(retry).toBeFocused();
 });

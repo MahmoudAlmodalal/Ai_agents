@@ -254,6 +254,11 @@ function loadArchiveInputs(revision: string) {
 export function DashboardExperience({ topics, promptRevision }: { topics: DashboardTopic[]; promptRevision: string }) {
   const topicBySlug = useMemo(() => new Map(topics.map((topic) => [topic.slug, topic])), [topics]);
   const [snapshot, setSnapshot] = useState(EMPTY_DASHBOARD);
+  const [badgeRecoverySeen, setBadgeRecoverySeen] = useState(false);
+  const badgeStorageUnconfirmed = snapshot.loaded && snapshot.badgeAwards.storageStatus !== 'available';
+  useEffect(() => {
+    if (badgeStorageUnconfirmed) setBadgeRecoverySeen(true);
+  }, [badgeStorageUnconfirmed]);
   const [exportState, setExportState] = useState<'idle' | 'working' | 'requested' | 'error'>('idle');
   const [exportMessage, setExportMessage] = useState('');
   const [requestedFile, setRequestedFile] = useState<{ filename: string; mode: 'materials' | 'personal'; partial?: boolean } | null>(null);
@@ -486,6 +491,35 @@ export function DashboardExperience({ topics, promptRevision }: { topics: Dashbo
       downloadInProgress.current = false;
     }
   };
+
+  function retryBadgeEvidence() {
+    // A deliberate badge retry is separate from download. Read the current
+    // evidence without replaying other pending learner-record writes.
+    const localTopics = readTopicRecordsForExport();
+    const learning = listLearningRecordsForExport();
+    const badgeAwards = getBrowserBadgeAwardStore().refresh(BADGE_AWARD_POLICY, {
+      recentlyViewedTopicSlugs: localTopics.recentlyViewed.list,
+      recentlyViewedStatus: localTopics.recentlyViewed.status,
+      quizAttempts: learning.quizAttempts,
+      practicalAssessments: learning.practicalAssessments,
+      quizAttemptsStatus: learning.quizStorageStatus,
+      practicalAssessmentsStatus: learning.practicalAssessmentStorageStatus,
+      learningRecordsStatus: learning.storageStatus,
+    });
+    setSnapshot(previous => ({
+      ...previous,
+      bookmarks: localTopics.bookmarks.list,
+      recentlyViewed: localTopics.recentlyViewed.list,
+      bookmarkStatus: localTopics.bookmarks.status,
+      recentStatus: localTopics.recentlyViewed.status,
+      quizAttempts: learning.quizAttempts,
+      practicalAssessments: learning.practicalAssessments,
+      quizStatus: learning.quizStorageStatus,
+      practicalStatus: learning.practicalAssessmentStorageStatus,
+      learningStatus: learning.storageStatus,
+      badgeAwards,
+    }));
+  }
 
   const ratedTopicCount = countTopicsWithSelfRatings(snapshot.practicalAssessments);
   const savedActivityExists = snapshot.recentlyViewed.length > 0 || snapshot.bookmarks.length > 0
@@ -871,21 +905,24 @@ export function DashboardExperience({ topics, promptRevision }: { topics: Dashbo
           <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-xs leading-6 text-[var(--text-muted)]">
             التقييم مفعّل بقرار موثق؛ لا تدخل نتائج المعاينة ضمن أدلة الشارات. الشارات تسجل نشاط التصفح والممارسة والتقييم الذاتي في هذا المتصفح فقط، ولا تدل على اعتماد رسمي أو شهادة أو تحقق خارجي من جودة المشروع.
           </div>
-          <ul className="mt-3 space-y-3">{snapshot.badgeAwards.rules.map((result) => <li key={result.rule.id} data-testid={`badge-card-${result.rule.id}`} className="rounded-2xl bg-[var(--bg-card-subtle)] p-4">
+          <ul className="mt-3 space-y-3">{snapshot.badgeAwards.rules.map((result) => {
+            const displayState = badgeStorageUnconfirmed ? 'unconfirmed' : result.state;
+            const unconfirmedLabel = badgeStorageUnconfirmed ? 'غير مؤكدة محليًا' : 'غير مؤكدة حاليًا';
+            return <li key={result.rule.id} data-testid={`badge-card-${result.rule.id}`} className="rounded-2xl bg-[var(--bg-card-subtle)] p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <strong className="text-base font-bold">{result.rule.title}</strong>
               <span data-testid={`badge-state-${result.rule.id}`} className={`rounded-full border px-2.5 py-1 text-xs font-bold ${
-                result.state === 'awarded'
+                displayState === 'awarded'
                   ? 'border-emerald-500 bg-emerald-50 text-emerald-800 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
-                  : result.state === 'unconfirmed'
+                  : displayState === 'unconfirmed'
                     ? 'border-amber-500 bg-amber-50 text-amber-800 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-300'
                     : 'border-[var(--border-color)] text-[var(--text-muted)]'
               }`}>
-                {result.state === 'awarded' ? 'ممنوحة' : result.state === 'unconfirmed' ? 'غير مؤكدة حاليًا' : 'لم تُمنح'} · v{result.rule.version}
+                {displayState === 'awarded' ? 'ممنوحة' : displayState === 'unconfirmed' ? unconfirmedLabel : 'لم تُمنح'} · v{result.rule.version}
               </span>
             </div>
             <p data-testid={`badge-progress-${result.rule.id}`} className="mt-2 text-xs font-bold leading-6">
-              <strong>حالة المعيار:</strong> {result.state === 'unconfirmed' ? 'غير مؤكدة حاليًا' : `${result.observedCount} / ${result.rule.threshold} ${result.state === 'awarded' ? '(مكتملة وممنوحة)' : '(غير مكتملة)'}`}
+              <strong>حالة المعيار:</strong> {displayState === 'unconfirmed' ? unconfirmedLabel : `${result.observedCount} / ${result.rule.threshold} ${displayState === 'awarded' ? '(مكتملة وممنوحة)' : '(غير مكتملة)'}`}
             </p>
             {result.rule.conditionDescription && (
               <p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">
@@ -902,15 +939,17 @@ export function DashboardExperience({ topics, promptRevision }: { topics: Dashbo
                 <strong>طبيعة الشارة:</strong> {result.rule.distinctionNotice}
               </p>
             )}
-            <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">{result.explanation}</p>
-            {result.activeAward && (
+            <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">{badgeStorageUnconfirmed
+              ? 'تعذّر تأكيد سجل الشارات في هذا المتصفح. النتيجة الظاهرة من الجلسة لا تثبت تسجيل شارة دائمة؛ أعد فحص سجل الشارات.'
+              : result.explanation}</p>
+            {!badgeStorageUnconfirmed && result.activeAward && (
               <p className="mt-2 text-xs text-[var(--text-muted)]">
-                تاريخ التسجيل: {formatDate(result.activeAward.awardedAt)} · {result.activeAward.evidenceKeys.length} أدلة مؤهلة مسجلة · مرجع القرار: <span dir="ltr">{result.activeAward.approvalDecisionReference}</span>.
+                {displayState === 'unconfirmed' ? 'آخر تسجيل محفوظ، ليس تأكيدًا حاليًا:' : 'تاريخ التسجيل:'} {formatDate(result.activeAward.awardedAt)} · {result.activeAward.evidenceKeys.length} أدلة مؤهلة مسجلة · مرجع القرار: <span dir="ltr">{result.activeAward.approvalDecisionReference}</span>.
               </p>
             )}
-          </li>)}</ul>
+          </li>})}</ul>
           {snapshot.badgeAwards.events.some((event) => event.status !== 'awarded') && <details className="mt-3 rounded-xl border border-[var(--border-color)] p-3">
-            <summary className="cursor-pointer text-xs font-bold">سجل تغييرات الشارات السابقة ({snapshot.badgeAwards.events.filter((event) => event.status !== 'awarded').length})</summary>
+            <summary className="cursor-pointer text-xs font-bold">سجل تغييرات الشارات السابقة ({snapshot.badgeAwards.events.filter((event) => event.status !== 'awarded').length}){badgeStorageUnconfirmed ? ' · غير مؤكد محليًا' : ''}</summary>
             <ul className="mt-2 space-y-1 text-xs">
               {snapshot.badgeAwards.events.filter((event) => event.status !== 'awarded').map((event) => {
                 const reason = badgeEndReasonLabel(event.endReason);
@@ -932,7 +971,12 @@ export function DashboardExperience({ topics, promptRevision }: { topics: Dashbo
           </li>)}</ul>
           <p className="mt-3 text-xs leading-6 text-[var(--text-muted)]">تغيير الأدلة يغيّر نتيجة المعاينة مباشرة. لا يجري حفظ حالة شارة ثابتة أو إصدار جوائز. قواعد الإصدار والتغييرات تحتاج قرارًا موثقًا.</p>
         </>}
-        {snapshot.badgeAwards.storageStatus !== 'available' && <p className="mt-3 rounded-xl border border-amber-300 p-3 text-xs leading-6 text-amber-900 dark:border-amber-800 dark:text-amber-200">حالة سجل الشارات: {describeStorage(snapshot.badgeAwards.storageStatus)}.</p>}
+        {snapshot.loaded && (badgeStorageUnconfirmed || badgeRecoverySeen) && <div className="mt-3 min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-6 text-[var(--text-main)]">
+          <p role="status" aria-label="حالة سجل الشارات" aria-live="polite">{badgeStorageUnconfirmed
+            ? <>حالة سجل الشارات غير مؤكدة: {describeStorage(snapshot.badgeAwards.storageStatus)}. إعادة الفحص تخص الشارات؛ لا تعيد حفظ الأدلة المعلّقة.</>
+            : 'سجل الشارات المحلي متاح الآن.'}</p>
+          <button type="button" onClick={retryBadgeEvidence} className="mt-2 inline-flex min-h-[44px] max-w-full items-center rounded-lg border border-[var(--border-color)] px-3 text-start text-sm font-bold text-[var(--primary)] underline underline-offset-4 [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">أعد فحص سجل الشارات</button>
+        </div>}
       </ActivitySection>
     </div>
 
