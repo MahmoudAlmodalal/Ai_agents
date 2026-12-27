@@ -25,6 +25,7 @@ import { pathToFileURL } from 'node:url';
 import { test, expect, type Page } from '@playwright/test';
 import { AUTHORED_PROJECT_DRAFTS } from '../src/data/projectStarterDrafts';
 import { getAllTopics } from '../src/lib/topicRegistry';
+import { LEARNER_EXPORT_READ_ONLY_NOTICE } from '../src/lib/learningArchiveScope';
 import { SUPPLEMENTAL_EXAMPLE_SOURCES, supplementalExampleSources, supplementalExampleSourcePath } from '../src/data/supplementalExampleSources';
 import { PROMPT_LIBRARY } from '../src/lib/promptLibrary';
 import { dashboardPromptPath, dashboardPromptRevision } from '../src/lib/dashboardPromptPayload';
@@ -3833,4 +3834,116 @@ test('personal export preserves pending structured and legacy checklist choices 
   expect(structuredEntry.sessionOnlyChanges).toEqual([{ item: structuredEntry.selectedItems[0], checked: true }]);
   expect(legacyEntry).toMatchObject({ topicSlug: 'user-flow-modeling', sessionOnly: true, storageStatus: 'write-error', selectedItems: ['Synthetic legacy checklist item for export.'] });
   expect(legacyEntry.sessionOnlyChanges).toEqual([{ item: 'Synthetic legacy checklist item for export.', checked: true }]);
+});
+
+test('personal export retains a pending badge event as unconfirmed without replaying its storage write', async ({ page }) => {
+  const badgeKey = 'ai-agents-badge-awards-v1';
+  await page.addInitScript(key => {
+    localStorage.setItem('engineering_guide_recently_viewed', '["project-idea-mvp","discovery-grill-me","prd-specification"]');
+    const set = Storage.prototype.setItem;
+    Reflect.set(window, '__badgeExportProbe', { blocked: true, writes: 0 });
+    Storage.prototype.setItem = function (k, value) {
+      const probe = Reflect.get(window, '__badgeExportProbe');
+      if (k === key) {
+        probe.writes++;
+        if (probe.blocked) throw new DOMException('Synthetic quota failure', 'QuotaExceededError');
+      }
+      set.call(this, k, value);
+    };
+  }, badgeKey);
+  await page.goto('/dashboard');
+  await expect(page.getByTestId('badge-state-explore-topics')).toHaveText('ممنوحة · v1');
+  await expect(page.getByTestId('archive-readiness')).toContainText('الحزمتان جاهزتان للتجهيز', { timeout: 30000 });
+  expect(await page.evaluate(k => localStorage.getItem(k), badgeKey)).toBeNull();
+  await page.evaluate(() => {
+    const probe = Reflect.get(window, '__badgeExportProbe');
+    probe.blocked = false;
+    probe.writes = 0;
+  });
+  const files = await downloadDashboardArchive(page);
+  expect(await page.evaluate(k => localStorage.getItem(k), badgeKey)).toBeNull();
+  expect(await page.evaluate(() => Reflect.get(window, '__badgeExportProbe').writes)).toBe(0);
+  const manifest = JSON.parse(files.get('manifest.json')!);
+  const records = JSON.parse(files.get('learner-data/records.json')!);
+  expect(manifest.recordStorageStatus.badgeAwards).toBe('write-error');
+  expect(manifest.recordsStatus).toBe('partial-or-unconfirmed');
+  expect(records.badgeAwardEvents).toHaveLength(1);
+  expect(records.badgeAwardEvents[0]).toMatchObject({ badgeId: 'explore-topics', status: 'awarded' });
+  expect(records.storageStatus.badgeAwards).toBe('write-error');
+  await expect(page.getByTestId('badge-state-explore-topics')).toHaveText(/غير مؤكدة/);
+});
+
+test('newly observed eligible evidence cannot create a badge event just by downloading an archive', async ({ page }) => {
+  const badgeKey = 'ai-agents-badge-awards-v1';
+  const historyKey = 'engineering_guide_recently_viewed';
+  await page.addInitScript(key => {
+    localStorage.setItem(key, '["project-idea-mvp","discovery-grill-me"]');
+  }, historyKey);
+  await page.goto('/dashboard');
+  await expect(page.getByTestId('badge-state-explore-topics')).toHaveText('لم تُمنح · v1');
+  await expect(page.getByTestId('archive-readiness')).toContainText('الحزمتان جاهزتان للتجهيز', { timeout: 30000 });
+  const before = await page.evaluate(k => localStorage.getItem(k), badgeKey);
+  await page.evaluate(([h, b]) => {
+    localStorage.setItem(h, '["project-idea-mvp","discovery-grill-me","prd-specification"]');
+    const set = Storage.prototype.setItem;
+    Reflect.set(window, '__badgeExportWrites', 0);
+    Storage.prototype.setItem = function (k, value) {
+      if (k === b) Reflect.set(window, '__badgeExportWrites', Number(Reflect.get(window, '__badgeExportWrites')) + 1);
+      set.call(this, k, value);
+    };
+  }, [historyKey, badgeKey]);
+  const files = await downloadDashboardArchive(page);
+  expect(await page.evaluate(k => localStorage.getItem(k), badgeKey)).toBe(before);
+  expect(await page.evaluate(() => Reflect.get(window, '__badgeExportWrites'))).toBe(0);
+  const records = JSON.parse(files.get('learner-data/records.json')!);
+  expect(records.recentlyViewed).toHaveLength(3);
+  expect(records.badgeAwardEvents).toEqual([]);
+  expect(records.storageStatus.badgeAwards).toBe('available');
+  await expect(page.getByTestId('badge-state-explore-topics')).toHaveText(/غير مؤكدة/);
+  // Evaluation remains a separate dashboard action, not part of export.
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(page.getByTestId('badge-state-explore-topics')).toHaveText('ممنوحة · v1');
+  expect(JSON.parse((await page.evaluate(k => localStorage.getItem(k), badgeKey))!).events).toHaveLength(1);
+});
+
+test('both prepared archive actions perform no writes to any learner storage key in a focused dashboard', async ({ page }) => {
+  const keys = [
+    'engineering_guide_bookmarks', 'engineering_guide_recently_viewed',
+    'ai-agents-quiz-attempts-v1', 'ai-agents-practical-assessments-v1',
+    'application-checklists-v1', 'ai-agents-badge-awards-v1',
+    'ai-agents-prompt-customizations-v1',
+  ];
+  await page.addInitScript(([history, favorites]) => {
+    localStorage.setItem(history, '["project-idea-mvp","discovery-grill-me","prd-specification"]');
+    localStorage.setItem(favorites, '["project-idea-mvp"]');
+  }, [keys[1], keys[0]]);
+  await page.goto('/dashboard');
+  await expect(page.getByTestId('archive-readiness')).toContainText('الحزمتان جاهزتان للتجهيز', { timeout: 30000 });
+  await expect(page.getByTestId('badge-state-explore-topics')).toHaveText('ممنوحة · v1');
+  await expect(page.getByTestId('learning-export')).toHaveAccessibleDescription(/لا يعيد حفظ التغييرات المعلّقة ولا يمنح أو يلغي شارة/);
+  await page.evaluate(learnerKeys => {
+    const get = Storage.prototype.getItem, set = Storage.prototype.setItem, remove = Storage.prototype.removeItem;
+    const watched = (key: string) => learnerKeys.includes(key) || key.startsWith('application-html-checklist-v1:');
+    Reflect.set(window, '__allExportStorageProbe', { reads: [], writes: [], removals: [], focusEvents: 0 });
+    const probe = () => Reflect.get(window, '__allExportStorageProbe');
+    Storage.prototype.getItem = function (k) { if (watched(k)) probe().reads.push(k); return get.call(this, k); };
+    Storage.prototype.setItem = function (k, v) { if (watched(k)) probe().writes.push(k); set.call(this, k, v); };
+    Storage.prototype.removeItem = function (k) { if (watched(k)) probe().removals.push(k); remove.call(this, k); };
+    window.addEventListener('focus', () => probe().focusEvents++);
+  }, keys);
+  const [materials] = await Promise.all([page.waitForEvent('download'), page.getByTestId('course-materials-export').press('Enter')]);
+  expect(inspectWithPythonZipfile((await materials.path())!).has('learner-data/records.json')).toBe(false);
+  expect(await page.evaluate(() => Reflect.get(window, '__allExportStorageProbe'))).toEqual({ reads: [], writes: [], removals: [], focusEvents: 0 });
+  const personal = await downloadDashboardArchive(page);
+  expect(personal.get('README.md')).toContain(LEARNER_EXPORT_READ_ONLY_NOTICE);
+  expect(personal.get('learner-data/activity-summary.md')).toContain(LEARNER_EXPORT_READ_ONLY_NOTICE);
+  const records = JSON.parse(personal.get('learner-data/records.json')!);
+  expect(records.badgeAwardEvents).toHaveLength(1);
+  expect(records.bookmarks).toEqual(['project-idea-mvp']);
+  expect(records.recentlyViewed).toEqual(['project-idea-mvp', 'discovery-grill-me', 'prd-specification']);
+  const operations = await page.evaluate(() => Reflect.get(window, '__allExportStorageProbe'));
+  expect(operations.reads).toEqual(expect.arrayContaining(keys));
+  expect(operations.writes).toEqual([]);
+  expect(operations.removals).toEqual([]);
+  expect(operations.focusEvents).toBe(0);
 });

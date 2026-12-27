@@ -307,8 +307,55 @@ export function createBadgeAwardStore(getStorage: () => AwardStorage, now: () =>
     return snapshot;
   }
 
+  function readForExport(policy: BadgePolicy, evidence: BadgeEvidence): BadgeAwardSnapshot {
+    // Capture existing durable/session award events. Exporting must not issue,
+    // revoke or retire an award, or retry a pending award write.
+    let raw: string | null = null;
+    let storageStatus: BadgeAwardStorageStatus = 'available';
+    try { raw = getStorage().getItem(BADGE_AWARDS_STORAGE_KEY); }
+    catch { storageStatus = 'read-error'; }
+
+    let events = [...(pendingEvents ?? snapshot.events)];
+    if (storageStatus === 'available') {
+      try {
+        const document = parseAwardDocument(raw);
+        const merged = new Map(document.events.map(event => [event.awardId, event]));
+        // Preserve pending session events as unconfirmed, just as a live
+        // recovery would merge them, but do not write or clear the queue.
+        pendingEvents?.forEach(event => merged.set(event.awardId, event));
+        events = [...merged.values()];
+        if (pendingEvents) storageStatus = 'write-error';
+      } catch {
+        storageStatus = 'invalid';
+      }
+    }
+    const evaluation = reconcileBadgeAwards(policy, evidence, events, now());
+    const previousById = new Map(events.map(event => [event.awardId, event]));
+    const evaluatedById = new Map(evaluation.events.map(event => [event.awardId, event]));
+    const changedRules = new Set<string>();
+    for (const event of evaluation.events) {
+      if (JSON.stringify(previousById.get(event.awardId)) !== JSON.stringify(event)) changedRules.add(event.badgeId);
+    }
+    for (const event of events) {
+      if (!evaluatedById.has(event.awardId)) changedRules.add(event.badgeId);
+    }
+    const rules = evaluation.rules.map(rule => {
+      if (storageStatus === 'available' && !changedRules.has(rule.rule.id)) return rule;
+      return {
+        ...rule,
+        state: 'unconfirmed' as const,
+        explanation: 'التصدير يقرأ سجل الشارات دون إصدار أو إلغاء شارة أو إعادة حفظ سجل معلّق. راجع لوحة التعلّم لتأكيد الأدلة وحالة التسجيل.',
+        activeAward: undefined,
+      };
+    });
+    // The pure evaluation identifies when fresh evidence would change a rule;
+    // its hypothetical events never become archive records.
+    return { ...evaluation, events, rules, storageStatus };
+  }
+
   return {
     getSnapshot() { return snapshot; },
+    readForExport,
     refresh,
   };
 }

@@ -28,6 +28,7 @@ import { readReaderPlace, readerPlaceKey } from '@/src/lib/readerPlace';
 import { compareQuizAttemptTime, listLearningRecords, listLearningRecordsForExport, subscribeLearningRecords } from '@/src/lib/learningRecords';
 import { getBrowserPromptCustomizationStore, type PromptCustomizationSnapshot } from '@/src/lib/promptCustomization';
 import { readDashboardChecklistSnapshot, type DashboardChecklistSnapshot } from '@/src/lib/dashboardRecords';
+import { LEARNER_EXPORT_READ_ONLY_NOTICE } from '@/src/lib/learningArchiveScope';
 import { BADGE_AWARD_POLICY, BADGE_RULES, countTopicsWithSelfRatings, previewBadgeRules } from '@/src/lib/dashboardModel';
 import { getBrowserBadgeAwardStore, type BadgeAwardSnapshot } from '@/src/lib/badgeAwards';
 import type { LearningExportSnapshot } from '@/src/lib/learningExport';
@@ -420,7 +421,7 @@ export function DashboardExperience({ topics, promptRevision }: { topics: Dashbo
       const latestBookmarks = localTopics.bookmarks.list;
       let latestChecklist = EMPTY_CHECKLIST;
       try { latestChecklist = readDashboardChecklistSnapshot(topics, 'export'); } catch { /* Keep export available */ }
-      const latestBadgeAwards = getBrowserBadgeAwardStore().refresh(BADGE_AWARD_POLICY, {
+      const latestBadgeAwards = getBrowserBadgeAwardStore().readForExport(BADGE_AWARD_POLICY, {
         recentlyViewedTopicSlugs: recentlyViewed,
         recentlyViewedStatus: localTopics.recentlyViewed.status,
         quizAttempts: learning.quizAttempts,
@@ -562,6 +563,7 @@ export function DashboardExperience({ topics, promptRevision }: { topics: Dashbo
           <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
             <h3 id={PERSONAL_ARCHIVE_ID} tabIndex={-1} className="scroll-mt-28 rounded-sm text-sm font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نسخة لسجلاتك الخاصة</h3>
             <p id="learning-export-scope" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">بتضمّ سجلات هذا المتصفح وتخصيصات البرومبت اللي أمكن قراءتها (النصوص اليدوية المحفوظة)، وقد يكون فيها تفاصيل مشروعك. هاي لقطة قابلة للقراءة، مش مزامنة أو استعادة. راجع الملف قبل المشاركة. اسم الملف ببلّش بـ <bdi dir="ltr" className="[overflow-wrap:anywhere]"><code>ai-agents-learning-</code></bdi> وبعده التاريخ.</p>
+            <p id="learning-export-read-only" className="mt-2 text-xs leading-6 font-medium text-[var(--text-muted)]">{LEARNER_EXPORT_READ_ONLY_NOTICE}</p>
             <p id="learning-export-private-copies" className="mt-2 text-xs leading-6 font-medium text-[var(--text-muted)]">نص التخصيص ممكن يكون موجودًا كملف منفصل وداخل السجلات كمان. حذف ملف واحد بعد فك الضغط ما بيحوّل الحزمة الشخصية لمواد مشاركة.</p>
             <p id="learning-export-variable-scope" className="mt-2 text-xs leading-6 font-medium text-[var(--text-muted)]">{PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS}</p>
             <p id="learning-export-generated-text" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">{PROMPT_ARCHIVE_KEEP_TEXT}</p>
@@ -570,7 +572,7 @@ export function DashboardExperience({ topics, promptRevision }: { topics: Dashbo
               <a href="/prompts#backend-generator" aria-describedby="learning-export-generated-text" className={storageStatusLinkClass}>افتح مولّد الباك إند</a>
             </div>
             <div><a href={`#${COURSE_MATERIALS_DOWNLOAD_ID}`} aria-describedby="course-materials-export-scope" className={storageStatusLinkClass}>افتح خيار المشاركة بدون سجلاتك</a></div>
-            <button data-testid="learning-export" aria-describedby="learning-export-scope learning-export-private-copies learning-export-variable-scope archive-readiness" type="button" onClick={() => { if (snapshot.loaded) void downloadArchive('personal'); }} disabled={!snapshot.loaded} aria-disabled={!snapshot.loaded || exportState === 'working'} className="mt-2 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[var(--action-bg)] px-5 py-3 text-sm font-black text-[var(--action-text)] hover:bg-[var(--action-bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:cursor-wait disabled:opacity-60 aria-disabled:cursor-wait aria-disabled:opacity-60"><Download className="h-4 w-4" aria-hidden="true" />تنزيل الحزمة مع سجلاتي</button>
+            <button data-testid="learning-export" aria-describedby="learning-export-scope learning-export-read-only learning-export-private-copies learning-export-variable-scope archive-readiness" type="button" onClick={() => { if (snapshot.loaded) void downloadArchive('personal'); }} disabled={!snapshot.loaded} aria-disabled={!snapshot.loaded || exportState === 'working'} className="mt-2 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[var(--action-bg)] px-5 py-3 text-sm font-black text-[var(--action-text)] hover:bg-[var(--action-bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:cursor-wait disabled:opacity-60 aria-disabled:cursor-wait aria-disabled:opacity-60"><Download className="h-4 w-4" aria-hidden="true" />تنزيل الحزمة مع سجلاتي</button>
           </div>
           <p id="archive-readiness" data-testid="archive-readiness" className="text-xs leading-6 text-[var(--text-muted)]">
             {archiveReadiness === 'script-required'

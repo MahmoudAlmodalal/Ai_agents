@@ -29,6 +29,7 @@ import { AGENT_TASK_PRINT_FILENAME, renderAgentTaskPrintSheet } from './agentTas
 import { getAllProposedGroups } from '@/src/lib/educationalRoadmap';
 import { prepareStandaloneLessonMarkup, standaloneLessonCss } from '@/src/lib/standaloneLessonPresentation';
 import { supplementalExampleSources, supplementalExampleSourcePath, supplementalExampleSetup } from '@/src/data/supplementalExampleSources';
+import { LEARNER_EXPORT_READ_ONLY_NOTICE } from '@/src/lib/learningArchiveScope';
 import { addSupplementalTrainingLogs, supplementalTrainingLogSections } from './supplementalTrainingLog';
 import { exampleIndexHints, exampleIndexHintId, EXAMPLE_INDEX_HINT_LABELS, type ExampleFileKind } from './exampleIndexHints';
 import { exampleNeighborNavigation } from './exampleNeighborNavigation';
@@ -584,6 +585,7 @@ export function summarizeLearningExport(snapshot: LearningExportSnapshot) {
     '',
     `تاريخ إنشاء اللقطة: ${snapshot.generatedAt}`,
     'النطاق: سجلات المتصفح الحالي على هذا الجهاز فقط. لا تتضمن هذه الحزمة مزامنة أو استعادة لجهاز آخر.',
+    LEARNER_EXPORT_READ_ONLY_NOTICE,
     '',
     '## السجلات المتاحة',
     '',
@@ -1580,6 +1582,7 @@ export function buildLearningExportFiles(
       `أُنشئت في ${snapshot.generatedAt} من سجلات هذا المتصفح على هذا الجهاز.`,
       '',
       'تتضمن السجلات كما أمكن قراءتها وقت التصدير، ومحتوى الدروس وملخصات الاختبارات ومعايير التقييم ومصادر Mermaid المتاحة، وملخصات القوالب المرجعية، ومسودات Markdown التعليمية في `resources/project-drafts/` وقوالب محاضرات الإنتاج في `resources/production-worksheets/`، والنصوص الأصلية للبرومبتات والتخصيصات اليدوية المحفوظة.',
+      LEARNER_EXPORT_READ_ONLY_NOTICE,
       '',
       PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS,
       PROMPT_ARCHIVE_KEEP_TEXT,
