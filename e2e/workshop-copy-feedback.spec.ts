@@ -353,3 +353,56 @@ for (const route of ['/learn/production/start', '/learn/production/14']) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   });
 }
+
+for(const route of ['/learn/production/start','/learn/production/14']){
+  test('automatic workshop copies stay serialized across steps and context edits at '+route,async({page})=>{
+    const {idea}=await openWorkshop(page,route,320);
+    const guided=route.endsWith('/start');
+    const first=page.locator(guided?'#step-idea':'#step-trace-flow').locator('..');
+    const secondSummary=page.locator(guided?'#step-scope':'#step-review-change');
+    const second=secondSummary.locator('..');
+    const firstCopy=first.getByRole('button',{name:/^نسخ البرومبت:/});
+    const secondCopy=second.getByRole('button',{name:/^نسخ البرومبت:/});
+    const secondField=second.getByRole('textbox',{name:'نص البرومبت',exact:true});
+    const queue=()=>page.evaluate(()=>(window as ClipboardTestWindow).workshopCopyAttempts?.map(attempt=>attempt.text));
+    const before='فكرة تدريبية قديمة';
+    const after='فكرة تدريبية جديدة';
+    await idea.fill(before);
+    const firstText=await first.getByRole('textbox',{name:'نص البرومبت'}).inputValue();
+    await firstCopy.press('Enter');
+    await expect.poll(queue).toEqual([firstText]);
+    await secondSummary.press('Enter');
+    await expect(secondField).toBeVisible();
+    if(guided)await expect(first).not.toHaveAttribute('open','');
+    else await expect(first).toHaveAttribute('open','');
+    await idea.fill(after);
+    const secondText=await secondField.inputValue();
+    expect(firstText).toContain(before);
+    expect(secondText).toContain(after);
+    expect(secondText).not.toBe(firstText);
+    await expect(secondCopy).toHaveAttribute('aria-disabled','true');
+    await expect(secondCopy).toHaveAccessibleDescription(/في محاولة نسخ برومبت آخر لسه جارية/);
+    await secondCopy.press('Enter');
+    await expect(secondCopy).toBeFocused();
+    expect(await queue()).toEqual([firstText]);
+    // A native download can still be used without starting another copy.
+    const custom=second.getByRole('link',{name:/^تنزيل النص المخصّص بتفاصيل مشروعك:/});
+    const [file]=await Promise.all([page.waitForEvent('download'),custom.press('Enter')]);
+    expect(readFileSync(await file.path(),'utf8')).toBe(secondText);
+    expect(await queue()).toEqual([firstText]);
+    await secondCopy.focus();
+    expect(await finish(page,true)).toBe(firstText);
+    await expect(secondCopy).not.toHaveAttribute('aria-disabled','true');
+    await expect(secondCopy).toBeFocused();
+    await expect(second.getByRole('status')).toBeEmpty();
+    expect(await queue()).toEqual([]);
+    await secondCopy.press('Enter');
+    expect(await finish(page,false)).toBe(secondText);
+    await expect(secondField).toBeFocused();
+    await expect(second.getByRole('status')).toHaveText('النص محدّد لتنسخه يدويًا.');
+    expect(await secondField.evaluate((el:HTMLTextAreaElement)=>el.value.slice(el.selectionStart,el.selectionEnd))).toBe(secondText);
+    if(guided)await expect(page.getByRole('progressbar')).toHaveAttribute('value','0');
+    expect(await page.evaluate(()=>localStorage.getItem('ai-agents:beginner-workshop:v1'))).toBeNull();
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  });
+}

@@ -25,12 +25,16 @@ type GuidedStep = {
   complete: () => void;
 };
 
-function Step({ item, context, openFirst, ready, guide, starter }: { item: ProjectPrompt; context: ProjectContext; openFirst: boolean; ready: boolean; guide?: GuidedStep; starter: boolean }) {
+type WorkshopCopyGuard = { busy: boolean; begin: () => boolean; end: () => void };
+
+function Step({ item, context, openFirst, ready, guide, starter, copyGuard }: { item: ProjectPrompt; context: ProjectContext; openFirst: boolean; ready: boolean; guide?: GuidedStep; starter: boolean; copyGuard: WorkshopCopyGuard }) {
   const showHandoffExample = starter && item.id === 'handoff';
   const showBuildExample = starter && item.id === 'build';
   const [feedback, setFeedback] = useState<{ revision: object; outcome: 'copied' | 'manual' | 'selected' } | null>(null);
   const [copying, setCopying] = useState<object | null>(null);
   const pending = useRef(false);
+  const waitingForOther = copyGuard.busy && copying === null;
+  const statusId = `step-${item.id}-copy-status`;
   const details = useRef<HTMLDetailsElement>(null);
   const copyButton = useRef<HTMLButtonElement>(null);
   const textArea = useRef<HTMLTextAreaElement>(null);
@@ -57,7 +61,7 @@ function Step({ item, context, openFirst, ready, guide, starter }: { item: Proje
   }
 
   async function copy() {
-    if (pending.current) return;
+    if (pending.current || !copyGuard.begin()) return;
     pending.current = true;
     setCopying(revision);
     setFeedback(null);
@@ -71,6 +75,7 @@ function Step({ item, context, openFirst, ready, guide, starter }: { item: Proje
       else setFeedback({ revision, outcome: 'manual' });
     } finally {
       pending.current = false;
+      copyGuard.end();
       if (details.current) setCopying(null);
     }
   }
@@ -97,7 +102,7 @@ function Step({ item, context, openFirst, ready, guide, starter }: { item: Proje
             onKeyDown={event => {
               // The clipboard promise can settle while Enter is still held.
               if (event.key === 'Enter' && event.repeat && !event.nativeEvent.isComposing) event.preventDefault();
-            }} aria-disabled={copying !== null || undefined} aria-label={`نسخ البرومبت: ${item.title}`}>
+            }} aria-disabled={copying !== null || waitingForOther || undefined} aria-describedby={waitingForOther ? statusId : undefined} aria-label={`نسخ البرومبت: ${item.title}`}>
             <Copy size={16} aria-hidden="true" /> نسخ البرومبت
           </button>}
           <a className={styles.secondary}
@@ -125,8 +130,8 @@ function Step({ item, context, openFirst, ready, guide, starter }: { item: Proje
         </div>
         {showBuildExample && <p id="starter-build-example-note" className="no-print text-sm">المثال بيفصل رسالة الاسم الفارغ عن التحقّق من إجراء الحفظ.</p>}
         {showHandoffExample && <p id="handoff-example-note" className="no-print text-sm">المثال بيفتح بعيد عن الورشة حتى يضل النص اللي كتبته في تبويبك.</p>}
-        <span role="status" className={styles.copyStatus}>{
-          copying !== null ? (copying === revision ? 'جارٍ نسخ البرومبت…' : 'جارٍ إنهاء محاولة النسخ السابقة…') : outcome === 'copied' ? 'تم النسخ'
+        <span id={statusId} role={waitingForOther ? undefined : "status"} className={styles.copyStatus}>{
+          copying !== null ? (copying === revision ? 'جارٍ نسخ البرومبت…' : 'جارٍ إنهاء محاولة النسخ السابقة…') : waitingForOther ? 'في محاولة نسخ برومبت آخر لسه جارية. انتظر انتهاءها ثم اضغط النسخ من جديد.' : outcome === 'copied' ? 'تم النسخ'
             : outcome === 'selected' ? 'النص محدّد لتنسخه يدويًا.'
               : outcome === 'manual' ? 'تعذّر النسخ التلقائي. حدّد البرومبت وانسخه يدويًا.' : ''
         }</span>
@@ -137,6 +142,22 @@ function Step({ item, context, openFirst, ready, guide, starter }: { item: Proje
 
 export function ProjectPromptWorkshop({ prompts, guided = false }: { prompts: readonly ProjectPrompt[]; guided?: boolean }) {
   const [context, setContext] = useState<ProjectContext>(EMPTY_PROJECT_CONTEXT);
+  // The clipboard promise belongs to this workshop, not its currently open
+  // step. Moving between steps or editing their text cannot cancel that write.
+  const clipboardPending = useRef(false);
+  const [clipboardBusy,setClipboardBusy] = useState(false);
+  const beginCopy = useCallback(()=>{
+    if(clipboardPending.current)return false;
+    clipboardPending.current=true;
+    setClipboardBusy(true);
+    return true;
+  },[]);
+  const endCopy = useCallback(()=>{
+    clipboardPending.current=false;
+    setClipboardBusy(false);
+  },[]);
+  const copyGuard = {busy:clipboardBusy,begin:beginCopy,end:endCopy};
+
   const [completed, setCompleted] = useState<string[]>([]);
   const [active, setActive] = useState<string | null>(prompts[0]?.id ?? null);
   const [remember, setRemember] = useState(false);
@@ -492,7 +513,7 @@ export function ProjectPromptWorkshop({ prompts, guided = false }: { prompts: re
         </ul>
       </details>}
       <div ref={stepsRef} className={styles.promptSteps}>
-        {prompts.map((item, index) => <Step key={item.id} item={item} context={context} openFirst={index === 0} ready={ready} starter={guided} guide={guided && ready ? {
+        {prompts.map((item, index) => <Step key={item.id} item={item} context={context} openFirst={index === 0} ready={ready} starter={guided} copyGuard={copyGuard} guide={guided && ready ? {
           open: active === item.id,
           completed: completed.includes(item.id),
           toggle: () => setActive(active === item.id ? null : item.id),
