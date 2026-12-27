@@ -6,8 +6,9 @@ import { PRODUCTION_CLEAN_START_LAB_RESOURCE, PRODUCTION_CLEAN_START_LAB_SOURCE 
 import { PRODUCTION_DRAFT_LAB_RESOURCE, PRODUCTION_DRAFT_LAB_SOURCE } from '../src/data/productionDraftLab';
 import { PRODUCTION_ASSERTION_LAB_RESOURCE, PRODUCTION_ASSERTION_LAB_SOURCE } from '../src/data/productionAssertionLab';
 import { PRODUCTION_VERSION_LAB_RESOURCE, PRODUCTION_VERSION_LAB_SOURCE } from '../src/data/productionVersionLab';
-import { PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS, PROMPT_ARCHIVE_KEEP_TEXT, PROMPT_ARCHIVE_PENDING_CUSTOMIZATIONS, promptArchiveScope } from '../src/lib/promptArchiveScope';
+import { PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS, PROMPT_ARCHIVE_KEEP_TEXT, PROMPT_ARCHIVE_PENDING_CUSTOMIZATIONS, WORKSHOP_ARCHIVE_EXCLUSION, WORKSHOP_ARCHIVE_GUIDE_PATH, promptArchiveScope } from '../src/lib/promptArchiveScope';
 import { BACKEND_PROMPT_PROJECT_KEY } from '../src/lib/backendPromptProjectStorage';
+import { BEGINNER_WORKSHOP_KEY } from '../src/lib/beginnerWorkshop';
 import { LEARNER_PROFILE_STORAGE_KEY, PROMPT_VARIABLES_STORAGE_KEY } from '../src/lib/promptVariables';
 import { AGENT_TASK_PRINT_FILENAME, renderAgentTaskPrintSheet } from '../src/lib/agentTaskPrintSheet';
 import { NEXT_LAYOUT_SOURCE_PACK, NEXT_LAYOUT_SOURCE_README } from '../src/data/buildLabSourcePacks';
@@ -342,6 +343,8 @@ test.describe('Learner dashboard and export', () => {
     await expect(page.locator('#learning-export-generated-text')).toHaveText(PROMPT_ARCHIVE_KEEP_TEXT);
     await expect(page.locator('#learning-export-pending-customizations')).toHaveText(PROMPT_ARCHIVE_PENDING_CUSTOMIZATIONS);
     await expect(exportButton).toHaveAccessibleDescription(/ضغطت «حفظ التخصيص» وفشل الحفظ.*وسم غير مؤكد/);
+    await expect(exportButton).toHaveAccessibleDescription(/الحزمتان لا تضمّان فكرة ورشة البداية/);
+    await expect(page.getByRole('link', {name:'افتح دليل تنزيل ملخّص ورشة البداية',exact:true})).toHaveAttribute('href', WORKSHOP_ARCHIVE_GUIDE_PATH);
     const promptLibrary = page.getByRole('link', { name: 'افتح مكتبة البرومبتات', exact: true });
     const backend = page.getByRole('link', { name: 'افتح مولّد الباك إند', exact: true });
     await expect(promptLibrary).toHaveAttribute('href', '/prompts');
@@ -369,11 +372,13 @@ test.describe('Learner dashboard and export', () => {
     const privateOverrideMarker = 'PRIVATE-PROMPT-OVERRIDE-823';
     const privateBackendMarker = 'PRIVATE-BACKEND-FIELD-091';
     const privateDraftMarker = 'PRIVATE-UNSAVED-DRAFT-509';
-    const excludedKeys = [LEARNER_PROFILE_STORAGE_KEY, PROMPT_VARIABLES_STORAGE_KEY, BACKEND_PROMPT_PROJECT_KEY];
-    await page.addInitScript(({ privatePromptMarker, privateRecordMarker, privateQuizMarker, privateSharedMarker, privateOverrideMarker, privateBackendMarker, excludedKeys }) => {
+    const privateWorkshopMarker = 'PRIVATE-WORKSHOP-CONTEXT-317';
+    const excludedKeys = [LEARNER_PROFILE_STORAGE_KEY, PROMPT_VARIABLES_STORAGE_KEY, BACKEND_PROMPT_PROJECT_KEY, BEGINNER_WORKSHOP_KEY];
+    await page.addInitScript(({ privatePromptMarker, privateRecordMarker, privateQuizMarker, privateSharedMarker, privateOverrideMarker, privateBackendMarker, privateWorkshopMarker, excludedKeys }) => {
       localStorage.setItem(excludedKeys[0], JSON.stringify({ projectName: privateSharedMarker }));
       localStorage.setItem(excludedKeys[1], JSON.stringify({ 'prompt-01-grill-me-product-discovery': { focusTopic: privateOverrideMarker } }));
       localStorage.setItem(excludedKeys[2], JSON.stringify({ projectName: privateBackendMarker }));
+      localStorage.setItem(excludedKeys[3], JSON.stringify({context:{idea:privateWorkshopMarker,stack:'',status:''},completed:['idea']}));
       const excludedReads: string[] = [];
       Reflect.set(window, 'archiveExcludedReads', excludedReads);
       const originalRead = Storage.prototype.getItem;
@@ -405,7 +410,7 @@ test.describe('Learner dashboard and export', () => {
           },
         },
       }));
-    }, { privatePromptMarker, privateRecordMarker, privateQuizMarker, privateSharedMarker, privateOverrideMarker, privateBackendMarker, excludedKeys });
+    }, { privatePromptMarker, privateRecordMarker, privateQuizMarker, privateSharedMarker, privateOverrideMarker, privateBackendMarker, privateWorkshopMarker, excludedKeys });
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto('/dashboard');
     await expect(page.getByRole('button', { name: 'تنزيل الحزمة مع سجلاتي', exact: true })).toBeVisible();
@@ -467,6 +472,8 @@ test.describe('Learner dashboard and export', () => {
     expect(manifest.scope).toBe('course-materials-only');
     expect(manifest.promptDataScope).toEqual(promptArchiveScope('materials'));
     expect(publicFiles.get('README.md')).toContain(PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS);
+    expect(publicFiles.get('README.md')).toContain(WORKSHOP_ARCHIVE_EXCLUSION);
+    expect(manifest.promptDataScope.workshopDraftAndSelfChecks).toBe('not-exported');
     expect(manifest.files).toEqual([...publicFiles.keys()]);
     expect([...publicFiles.keys()].some(path => path.startsWith('learner-data/') || path.startsWith('prompts/customiz'))).toBe(false);
     expect([...publicFiles.values()].join('')).not.toContain(privatePromptMarker);
@@ -480,9 +487,11 @@ test.describe('Learner dashboard and export', () => {
     expect(JSON.parse(personalFiles.get('manifest.json')!).promptDataScope).toEqual(promptArchiveScope('personal'));
     expect(personalFiles.get('README.md')).toContain(PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS);
     expect(personalFiles.get('README.md')).toContain(PROMPT_ARCHIVE_KEEP_TEXT);
+    expect(personalFiles.get('README.md')).toContain(WORKSHOP_ARCHIVE_EXCLUSION);
+    expect(personalFiles.get('learner-data/activity-summary.md')).toContain(WORKSHOP_ARCHIVE_EXCLUSION);
     expect(personalFiles.get('learner-data/activity-summary.md')).toContain(PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS);
     for (const files of [publicFiles, personalFiles]) {
-      for (const marker of [privateSharedMarker, privateOverrideMarker, privateBackendMarker, privateDraftMarker]) {
+      for (const marker of [privateSharedMarker, privateOverrideMarker, privateBackendMarker, privateDraftMarker, privateWorkshopMarker]) {
         expect([...files.values()].join('')).not.toContain(marker);
       }
     }

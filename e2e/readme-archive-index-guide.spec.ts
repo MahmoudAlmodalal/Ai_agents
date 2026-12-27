@@ -5,12 +5,13 @@ import { pathToFileURL } from 'node:url';
 
 const guide=readFileSync('README.md','utf8').split('#### وين أفتح الفهارس بعد فكّ الحزمة؟')[1]?.split('### جرّب حفظ درس')[0]??'';
 const rows=[...guide.matchAll(/^\| [^|]+ \| `(\/[\w/-]+)` \| `(resources\/[\w-]+\.html)` \|$/gm)].map(([,route,path])=>({route,path}));
-const offlineHeadings=['اختصار أسماء ملفات التدريب','فهرس أوراق دليل التقييم المرفقة','فهرس وثائق البرومبتات المرفقة'];
+const offlineHeadings=['اختصار أسماء ملفات التدريب','فهرس أمثلة وأقسام الشرح المرفقة','فهرس أوراق دليل التقييم المرفقة','فهرس وثائق البرومبتات المرفقة'];
 
 for(const javaScriptEnabled of [true,false]){
   test(`README online resource paths and dashboard help agree (scripts ${javaScriptEnabled})`,async({browser,baseURL},testInfo)=>{
     expect(rows).toEqual([
       {route:'/learn/training-files',path:'resources/training-files.html'},
+      {route:'/learn/examples',path:'resources/examples.html'},
       {route:'/learn/rubric-worksheets',path:'resources/rubric-worksheets.html'},
       {route:'/prompts',path:'resources/prompt-documents.html'},
     ]);
@@ -29,8 +30,9 @@ for(const javaScriptEnabled of [true,false]){
       await help.screenshot({path:testInfo.outputPath('archive-local-guide-320.png')});
       for(const [index,row] of rows.entries()){
         expect((await page.goto(row.route))?.status()).toBe(200);
-        if(index===0)await expect(page.locator('[data-training-kind]')).toHaveCount(77);
-        else if(index===1)await expect(page.locator('[data-rubric-topic]')).toHaveCount(58);
+        if(row.route==='/learn/training-files')await expect(page.locator('[data-training-kind]')).toHaveCount(77);
+        else if(row.route==='/learn/examples')await expect(page.locator('a[data-authored-example]')).toHaveCount(282);
+        else if(row.route==='/learn/rubric-worksheets')await expect(page.locator('[data-rubric-topic]')).toHaveCount(58);
         else if(javaScriptEnabled){
           await page.getByRole('searchbox',{name:'ابحث في البرومبتات'}).fill('docs/PRD.md');
           const roles=page.getByRole('combobox',{name:'دور الوثيقة في البرومبت'});
@@ -71,7 +73,7 @@ for(const personal of [false,true]){
         expect(await reader.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
         // These are actual native links from the extracted indexes, including the
         // already-unpacked source pack rather than a second ZIP.
-        if(index===0){
+        if(row.route==='/learn/training-files'){
           const lab=reader.getByRole('link',{name:'افتح الملف: quantity_lab.py',exact:true});
           await expect(lab).toHaveAttribute('href','../course/topics/python-backend-foundation/labs/quantity_lab.py');
           const pack=reader.getByRole('link',{name:'افتح تعليمات حزمة المصادر: next-layout-lab-sources.zip',exact:true});
@@ -79,7 +81,14 @@ for(const personal of [false,true]){
           await pack.press('Enter');
           await expect(reader).toHaveURL(pathToFileURL(root+'/course/topics/nextjs-app-router/build-sources/README.md').href);
           await expect(reader.locator('body')).toContainText('Next.js');
-        }else if(index===1){
+        }else if(row.route==='/learn/examples'){
+          await expect(reader.locator('a[data-archive-authored-example]')).toHaveCount(282);
+          const link=reader.locator('a[data-archive-authored-example="frontend-backend-integration#api-read-revalidation-proof"]');
+          await expect(link).toHaveAttribute('href','../course/topics/frontend-backend-integration/lesson.html#api-read-revalidation-proof');
+          await link.press('Enter');
+          await expect(reader).toHaveURL(/lesson\.html#api-read-revalidation-proof$/);
+          await expect(reader.locator('#api-read-revalidation-proof')).toBeVisible();
+        }else if(row.route==='/learn/rubric-worksheets'){
           await expect(reader.locator('[data-rubric-topic]')).toHaveCount(58);
           const target=reader.locator('[data-rubric-topic]').first().getByRole('link',{name:/افتح شرح ورقة الموضوع/});
           await target.press('Enter');

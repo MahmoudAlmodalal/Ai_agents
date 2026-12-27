@@ -24,7 +24,7 @@ import { TRAINING_FILE_INDEX_PATH, renderTrainingFileIndex, trainingFileEntryId,
 import { diagramDownloadFiles } from '@/src/data/diagramDownloadLookup';
 import { PRODUCTION_SUPPLEMENT_READER_PATH, PRODUCTION_SUPPLEMENT_READER_RESOURCE, PRODUCTION_SUPPLEMENT_READER_ENTRIES, productionSupplementReaderAnchor, renderProductionSupplementReader } from './productionSupplementReader';
 import { ARCHIVE_PRODUCTION_SUPPLEMENT_ID, PRODUCTION_SUPPLEMENT_DIRECTORY_ENTRIES } from '@/src/data/productionSupplementDirectory';
-import { PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS, PROMPT_ARCHIVE_KEEP_TEXT, PROMPT_ARCHIVE_PENDING_CUSTOMIZATIONS, PROMPT_ARCHIVE_RECORD_EVIDENCE, promptArchiveScope } from './promptArchiveScope';
+import { PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS, PROMPT_ARCHIVE_KEEP_TEXT, PROMPT_ARCHIVE_PENDING_CUSTOMIZATIONS, PROMPT_ARCHIVE_RECORD_EVIDENCE, WORKSHOP_ARCHIVE_EXCLUSION, promptArchiveScope } from './promptArchiveScope';
 import { AGENT_TASK_PRINT_FILENAME, renderAgentTaskPrintSheet } from './agentTaskPrintSheet';
 import { getAllProposedGroups } from '@/src/lib/educationalRoadmap';
 import { prepareStandaloneLessonMarkup, standaloneLessonCss } from '@/src/lib/standaloneLessonPresentation';
@@ -599,6 +599,7 @@ export function summarizeLearningExport(snapshot: LearningExportSnapshot) {
     `- تخصيصات البرومبتات اليدوية في اللقطة: ${activityCount(Object.keys(snapshot.promptCustomizations).length, snapshot.storageStatus.promptCustomizations)}.`,
     '',
     PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS,
+    WORKSHOP_ARCHIVE_EXCLUSION,
     PROMPT_ARCHIVE_PENDING_CUSTOMIZATIONS,
     PROMPT_ARCHIVE_RECORD_EVIDENCE,
     '',
@@ -1487,6 +1488,7 @@ export function buildCourseMaterialsExportFiles(
         'تتضمن مواد الدروس والبرومبتات الأصلية ومصادر المخططات والحقول المرجعية ومسودات Markdown التعليمية.',
         'لا تتضمن سجلات التعلّم أو المفضلة أو المحاولات أو تخصيصات البرومبت أو ملفات مشروعك.',
         PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS,
+        WORKSHOP_ARCHIVE_EXCLUSION,
         'ليست نسخة لاستيراد التقدّم أو مزامنته.',
         '',
         ...trainingInventoryReadme(availability.trainingInventory),
@@ -1589,6 +1591,7 @@ export function buildLearningExportFiles(
       LEARNER_EXPORT_READ_ONLY_NOTICE,
       '',
       PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS,
+      WORKSHOP_ARCHIVE_EXCLUSION,
       PROMPT_ARCHIVE_PENDING_CUSTOMIZATIONS,
       PROMPT_ARCHIVE_RECORD_EVIDENCE,
       PROMPT_ARCHIVE_KEEP_TEXT,

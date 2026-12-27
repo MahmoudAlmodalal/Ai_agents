@@ -12,6 +12,10 @@ export const PROMPT_ARCHIVE_PENDING_CUSTOMIZATIONS =
 export const PROMPT_ARCHIVE_RECORD_EVIDENCE =
   'في prompts/customizations.json، حقل storageEvidence يميّز النص المقروء من التخزين (durable-read)، عن طلب حفظ معلّق (pending-save-unconfirmed)، أو نص بقي في الجلسة دون قراءة مؤكدة (retained-unconfirmed). not-recorded يعني أن الدليل غير مسجّل. قائمة pendingRemovalSlugs تشير إلى طلب إزالة لم يتأكد حفظه، وconflictSlugs لتعارض يحتاج مراجعة؛ لا يعني أي منهما أن التخزين تغيّر.';
 
+export const WORKSHOP_ARCHIVE_GUIDE_PATH = '/learn/production/start#workshop-export-guide';
+export const WORKSHOP_ARCHIVE_EXCLUSION =
+  'الحزمتان لا تضمّان فكرة ورشة البداية أو تقنياتها أو آخر خطوة أو اختيارات التحقق الذاتي فيها، حتى لو طلبت حفظها في المتصفح. للاحتفاظ بالنص واختيارات التحقق الظاهرة، نزّل ملخّص الورشة النصي من تبويب الورشة نفسه قبل إغلاقه؛ فتح الورشة من جديد لا يسترجع مسودة غير محفوظة.';
+
 export function promptArchiveScope(mode: 'materials' | 'personal') {
   return {
     originalPrompts: 'included-as-listed',
@@ -20,6 +24,7 @@ export function promptArchiveScope(mode: 'materials' | 'personal') {
     sharedProjectVariableValues: 'not-exported',
     promptSpecificVariableValues: 'not-exported',
     backendGeneratorFieldValues: 'not-exported',
+    workshopDraftAndSelfChecks: 'not-exported',
     unsavedPromptDrafts: 'not-exported',
     generatedPromptText: mode === 'personal' ? 'included-only-after-explicit-manual-customization-save-request' : 'not-exported',
   } as const;

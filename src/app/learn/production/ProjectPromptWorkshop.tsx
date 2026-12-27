@@ -6,6 +6,7 @@ import { ArrowLeft, Check, Copy, Download } from 'lucide-react';
 import { BEGINNER_PROMPTS, formatProjectPrompt, type ProjectContext, type ProjectPrompt } from '@/src/data/projectPrompts';
 import { BEGINNER_WORKSHOP_KEY, EMPTY_PROJECT_CONTEXT, nextBeginnerStep, PROJECT_FIELD_LIMITS, WORKSHOP_MARK_SCOPE, readBeginnerWorkshop } from '@/src/lib/beginnerWorkshop';
 import { productionLessonPath } from '@/src/data/productionTrack';
+import { WORKSHOP_ARCHIVE_EXCLUSION } from '@/src/lib/promptArchiveScope';
 import { WorkshopSnapshot } from './WorkshopSnapshot';
 import styles from './production.module.css';
 
@@ -476,7 +477,12 @@ export function ProjectPromptWorkshop({ prompts, guided = false }: { prompts: re
         <p className="mb-2"><strong>إذا فتحت محادثة جديدة:</strong> البرومبت المخصّص بياخد بس الفكرة والتقنيات وآخر خطوة من الخانات، مش المحادثة السابقة. اكتب قرارًا واحدًا أو ملاحظة واحدة بتحتاجها الخطوة الجاية. لو بتستخدم النص الأصلي، ضيف الملخّص يدويًا عند اللصق.</p>
         <a href="#starter-test-account-blocker" className={`${styles.secondary} no-print mb-2`}>شوف مثال لما ما قدرت تبدأ الفحص</a>
       </section>}
-      {guided && ready && <WorkshopSnapshot context={context} completed={completed} prompts={prompts} summaryRef={snapshotSummary} />}
+      {guided && <section className={`${styles.workshopHelp} mb-3`} aria-labelledby="workshop-export-guide">
+        <h3 id="workshop-export-guide" tabIndex={-1} className={styles.jumpTarget}>وين تحتفظ بملخّص ورشة البداية؟</h3>
+        <p>{WORKSHOP_ARCHIVE_EXCLUSION}</p>
+        {ready ? <WorkshopSnapshot context={context} completed={completed} prompts={prompts} summaryRef={snapshotSummary} />
+          : <p>تنزيل ملخّص النص والعلامات يحتاج JavaScript. إذا التخصيص مش متاح، اكتب ملاحظاتك في ملف نصي عندك.</p>}
+      </section>}
       {guided && ready && <details className={styles.workshopHelp}>
         <summary>علقت أو مش عارف تبدأ؟</summary>
         <ul>

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { WORKSHOP_ARCHIVE_EXCLUSION, WORKSHOP_ARCHIVE_GUIDE_PATH } from '../src/lib/promptArchiveScope';
 
 async function openWorkshop(page: Page) {
   await page.setViewportSize({ width: 320, height: 820 });
@@ -260,3 +261,37 @@ test('the snapshot resumes the first unmarked prompt without marking or saving i
   expect(await page.evaluate(() => localStorage.getItem('ai-agents:beginner-workshop:v1'))).toBeNull();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+
+for (const javaScriptEnabled of [true,false]) {
+  test(`dashboard opens separate workshop export guidance without starting a download (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({baseURL, javaScriptEnabled, viewport:{width:320,height:820}});
+    try {
+      const page = await context.newPage();
+      let downloads = 0;
+      page.on('download', () => downloads++);
+      if (javaScriptEnabled) await page.addInitScript(() => {
+        localStorage.setItem('ai-agents:beginner-workshop:v1', JSON.stringify({context:{idea:'SYNTHETIC SAVED WORKSHOP',stack:'',status:''},completed:['idea']}));
+      });
+      await page.goto('/dashboard');
+      const link = page.getByRole('link', {name:'افتح دليل تنزيل ملخّص ورشة البداية', exact:true});
+      await expect(link).toBeVisible();
+      await expect(link).toHaveAccessibleDescription(WORKSHOP_ARCHIVE_EXCLUSION);
+      await link.press('Enter');
+      await expect(page).toHaveURL(WORKSHOP_ARCHIVE_GUIDE_PATH);
+      const guide = page.getByRole('region',{name:'وين تحتفظ بملخّص ورشة البداية؟'});
+      await expect(guide).toBeVisible();
+      await expect(guide).toContainText(WORKSHOP_ARCHIVE_EXCLUSION);
+      if (javaScriptEnabled) {
+        const summary = guide.getByText('افتح ملخّص تقدّمك للنسخ أو التنزيل',{exact:true});
+        await summary.press('Enter');
+        await expect(guide.getByRole('textbox',{name:'نص ملخّص الورشة'})).toHaveValue(/SYNTHETIC SAVED WORKSHOP/);
+      } else {
+        await expect(guide).toContainText('تنزيل ملخّص النص والعلامات يحتاج JavaScript');
+        await expect(guide.getByRole('button',{name:'تنزيل الملخّص النصي'})).toHaveCount(0);
+      }
+      expect(downloads).toBe(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally { await context.close(); }
+  });
+}

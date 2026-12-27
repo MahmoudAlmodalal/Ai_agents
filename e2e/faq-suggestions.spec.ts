@@ -907,6 +907,7 @@ test('FAQ prompt archive scope links to the shareable option without downloading
   await expect(answer).toContainText('نزّل النص المعدّل (خاص)');
   await expect(answer).toContainText('إذا ضغطت «حفظ التخصيص» وفشل الحفظ');
   await expect(answer).toContainText('التصدير لا يعيد حفظه');
+  await expect(answer).toContainText('الحزمتان لا تضمّان فكرة ورشة البداية');
   await answer.getByRole('link', { name: 'انتقل لخيار مواد المسار فقط', exact: true }).press('Enter');
   await expect(page).toHaveURL('/dashboard#course-materials-download');
   await expect(page.locator('#course-materials-download')).toBeFocused();
