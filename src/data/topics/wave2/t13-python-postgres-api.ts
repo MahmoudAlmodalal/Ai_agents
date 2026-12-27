@@ -2072,6 +2072,72 @@ for label, raw, expected_code, expected_draft in cases:
       <!-- reader-example-return:api-list-duplicate-proof -->
     </section>
 
+    <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="api-json-id-precision-proof">
+      <h4 id="api-json-id-precision-proof" class="text-lg font-black">مختبر: معرّفان مختلفان صاروا نفس الرقم في الواجهة</h4>
+      <p class="mt-2 leading-7">نفترض أن خادمًا تدريبيًا يصدر معرّفين مختلفين لسجلّين اصطناعيين: الأول 9007199254740992 والثاني 9007199254740993. لو أرسلناهما كأعداد JSON وقرأهما JavaScript بالطريقة العادية، قد يضيع الفرق قبل ما نعرض أي شيء. المعرّف هنا هو هوية سجل، مش كمية لإجراء الحساب عليها.</p>
+      <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>أعداد في JSON</strong><pre dir="ltr" class="whitespace-pre-wrap break-words text-left">9007199254740992
+9007199254740993</pre><p>بعد التحليل إلى Number، القيمتان في هذا المثال تتساويان. قد يبقى طول القائمة 2 بينما خريطة العرض تستبدل السجل الأول.</p></div>
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>معرّفات نصية حسب العقد</strong><pre dir="ltr" class="whitespace-pre-wrap break-words text-left">"9007199254740992"
+"9007199254740993"</pre><p>تبقى هويتان مختلفتان بشرط عدم تحويلهما إلى Number لاحقًا.</p></div>
+      </div>
+      <p class="mt-3 leading-7">توقّع عدد مفاتيح الخريطة واسم كل سجل قبل تشغيل المثال. انسخ الكود إلى <bdi dir="ltr"><code>json_id_precision_lab.mjs</code></bdi> وشغّله بـ <bdi dir="ltr"><code>node json_id_precision_lab.mjs</code></bdi> (Node.js 24، دون حزم إضافية). نبدأ من نص JSON خام محدد، لا من مصفوفة أرقام JavaScript قد تفقد الدقة قبل التسلسل.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">Node.js · json_id_precision_lab.mjs · identifier identity</span><button class="copy-btn" type="button" aria-label="نسخ مختبر دقة معرّفات JSON">نسخ الكود</button></div>
+        <pre class="code-content"><code>import assert from "node:assert/strict";
+
+const numericWire = '[{"id":9007199254740992,"label":"A"},{"id":9007199254740993,"label":"B"}]';
+const stringWire = '[{"id":"9007199254740992","label":"A"},{"id":"9007199254740993","label":"B"}]';
+
+const numericRows = JSON.parse(numericWire);
+const numericMap = new Map(numericRows.map(row =&gt; [row.id, row.label]));
+assert.equal(numericRows.length, 2);
+assert.equal(numericRows[0].id, numericRows[1].id);
+assert.equal(numericMap.size, 1);
+assert.deepEqual([...numericMap.values()], ["B"]);
+console.log("Numbers:", numericRows.length, numericMap.size, [...numericMap.values()]);
+
+assert.equal(Number.isSafeInteger(Number.MAX_SAFE_INTEGER), true);
+assert.equal(Number.isSafeInteger(numericRows[0].id), false);
+// Converting after parsing cannot recover the original integer.
+assert.equal(String(numericRows[1].id), "9007199254740992");
+
+function indexById(rows) {
+  const map = new Map();
+  for (const row of rows) {
+    if (typeof row.id !== "string" || !/^[0-9]+$/.test(row.id)) {
+      throw new Error("EXPECTED_STRING_ID");
+    }
+    if (map.has(row.id)) throw new Error("DUPLICATE_ID");
+    map.set(row.id, row.label);
+  }
+  return map;
+}
+
+assert.throws(() =&gt; indexById(numericRows), /EXPECTED_STRING_ID/);
+const rows = JSON.parse(stringWire);
+const indexed = indexById(rows);
+assert.deepEqual([...indexed.entries()], [
+  ["9007199254740992", "A"], ["9007199254740993", "B"],
+]);
+assert.throws(() =&gt; indexById([rows[0], rows[0]]), /DUPLICATE_ID/);
+assert.deepEqual(JSON.parse(JSON.stringify(rows)), rows);
+console.log("Strings:", indexed.size, [...indexed.keys()]);
+console.log("Unsafe numeric input rejected; IDs preserved");
+console.log("Real API, database and browser UI NOT RUN");</code></pre>
+      </div>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold">اكشف الفرق بين طول القائمة وهوية السجلات</summary>
+        <ul class="mt-2 list-disc ps-5 space-y-2 leading-7">
+          <li>القائمة العددية فيها صفّان، لكن الخريطة لها مفتاح واحد وقيمته B. المعرّف الثاني أصبح 9007199254740992 عند القراءة، مش لأن قاعدة البيانات أعطت سجلًا مكررًا.</li>
+          <li>آخر عدد صحيح آمن في Number هو <bdi dir="ltr"><code>9007199254740991</code></bdi>. فحص <bdi dir="ltr"><code>Number.isSafeInteger</code></bdi> يرفض القيمة غير الآمنة في هذا المثال، لكنه لا يستعيد البايتات الأصلية. حتى تحويل الرقم إلى نص بعد ضياع الدقة لا يعيد المعرّف الصحيح.</li>
+          <li>العقد النصي يرجع المعرّفين بالحرف ويربط كل واحد بتسميته. يرفض المدخل العددي بدل التخمين. لا تغيّر نوع حقل مستعمل بصمت؛ افحص توافق العملاء الذين يعتمدون العقد الحالي قبل اعتماد تحويل النوع.</li>
+        </ul>
+      </details>
+      <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> اكتب نوع المعرّف وصيغته في <bdi dir="ltr"><code>docs/API_CONTRACTS.md</code></bdi>، واختبر البايتات الخارجة من خادمك وبعد تحليلها وعرضها بعميلك الفعلي. سجّل المعرّفات المتوقعة والمرصودة، عدد الصفوف والمفاتيح، وسياسة التوافق مع نوع المعرّف القديم. لا تحوّل معرّفاتك إلى أرقام لمجرد أنها تتكون من أرقام. هذا تدريب Node.js محلي على JSON وخريطة فقط، لا اختبار API أو قاعدة بيانات أو واجهة متصفح فعلية أو صلاحيات أو كتابة. سجّل «لم يُنفّذ» لما لم تشغّله. <a href="#api-list-duplicate-proof" class="inline-flex min-h-[44px] items-center font-bold underline">ارجع لمثال تكرار المعرّف قبل التحويل</a> · <a href="https://www.rfc-editor.org/rfc/rfc8259.html#section-6" class="underline">RFC 8259: دقة الأعداد</a> · <a href="https://tc39.es/ecma262/2024/multipage/numbers-and-dates.html#sec-number.issafeinteger" class="underline">ECMAScript: العدد الصحيح الآمن</a>. مثال قابل للنسخ وليس ملف تنزيل مستقلًا.</p>
+      <!-- reader-example-return:api-json-id-precision-proof -->
+    </section>
+
     <section class="callout note my-6" aria-labelledby="api-calendar-date-proof">
       <h4 id="api-calendar-date-proof" class="text-lg font-black">عقد التاريخ: اليوم مش لحظة عند منتصف الليل</h4>
       <p class="mt-2 leading-7">في مشروع تدريبي افترض أن <code dir="ltr">dueDate</code> يمثل يومًا على التقويم فقط، وأن <code dir="ltr">savedAt</code> يمثل لحظة حفظ محددة. لا تختر سياسة انتهاء الموعد من اسم الحقل؛ هل ينتهي عند بداية اليوم أو نهايته، وبأي منطقة زمنية؟ هذا قرار متطلبات مستقل.</p>
@@ -2830,7 +2896,7 @@ export const t13Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt', 'diagram'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 9,
+    codeSnippetCount: 10,
     checklistCount: 7,
     readingTimeMinutes: calculateReadingTime(topic40ApiArchitectureHtml),
     htmlContent: topic40ApiArchitectureHtml,
