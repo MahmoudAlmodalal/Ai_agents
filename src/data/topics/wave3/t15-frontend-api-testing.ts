@@ -1,3 +1,4 @@
+import {renderTestEvidenceChoice,testEvidenceChoiceReturn} from '../../testEvidenceChoice';
 import { TopicItem } from '@/src/types/topic.ts';
 import { calculateReadingTime } from '@/src/utils/searchUtils.ts';
 
@@ -1812,6 +1813,8 @@ export const topic46TestingJourneysHtml = `
     ${copyableCode(frontendMockTest, 'نسخ مثال اختبار Frontend مع Mock', 'Playwright · الاختبار المعترض يثبت Frontend فقط')}
   </div>
 
+  ${renderTestEvidenceChoice()}
+
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="test-mock-evidence-proof">
     <h4 id="test-mock-evidence-proof" class="text-lg font-black">مختبر Playwright: ثلاث رسائل نجاح متطابقة. أي طلب وصل وحُفظ؟</h4>
     <p class="mt-2 leading-7">في شاشة حفظ ملاحظة تدريبية، قد يُرجع اختبار Frontend ردًا معترضًا 201 ويظهر «Saved N-1»، بينما مسار الخادم لم يصل إليه الطلب أصلًا. وقد يصل الطلب فعلًا ويُرجع الخادم 201، لكنه يفشل في تحقيق عقد التخزين. نحتاج إلى ثلاث ملاحظات مستقلة: ما ظهر في الواجهة والرد الذي قرأته، أثر الطلب في سجل الخادم، والبيانات المقروءة لاحقًا من مصدر غير معترض.</p>
@@ -1827,6 +1830,7 @@ export const topic46TestingJourneysHtml = `
       <p class="mt-3 leading-7">المقارنة تنجح إذا أعدنا إنتاج الاختلافات الثلاثة المتوقعة؛ لا تسم الحالة الثانية نجاح عقد التخزين. القراءة المستقلة خارج صفحة الاعتراض، وسجل الخادم يميّز POST عن GET.</p>
     </details>
     <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/TEST_RESULTS.md</code></bdi> سجّل مصدر الرد، إعدادات الاعتراض وService Worker، وسجل الطلب الفعلي والمعرّف والقيم المقروءة من قاعدة اختبار معزولة إن تطلب المعيار حفظًا دائمًا. الواجهة ورمز الحالة وحدهما لا يثبتان الحفظ. هذه تجربة Chromium HTTP محلية تصل إلى ذاكرة خادم تعليمي، لا تثبت مصادقة أو ORM أو قاعدة بيانات أو استمرارًا بعد إعادة التشغيل أو مشروعك أو الإنتاج. سجّل كل طبقة لم تُختبر. <a href="https://playwright.dev/docs/mock" class="underline">Playwright: اعتراض طلبات API</a> · <a href="https://playwright.dev/docs/network#missing-network-events-and-service-workers" class="underline">Service Workers وأحداث الشبكة</a>.</p>
+    ${testEvidenceChoiceReturn('test-mock-evidence-proof')}
     <!-- reader-example-return:test-mock-evidence-proof -->
   </section>
 
@@ -1935,6 +1939,7 @@ export const topic46TestingJourneysHtml = `
       <p class="mt-2 text-sm leading-7">هذه أربع نتائج متوقعة قبل التشغيل، ويطبع الفحص الذي يكتشف الخلل الصفوف قبل وبعد لتعرف أين اختلفت. في المختبر ننتظر فشل الفحص الرابع عمدًا لإثبات أنه يكتشف العيب المصطنع؛ ظهور Failed لا يعني أن سكربت التدريب نفسه تعطل. في تقرير مشروعك الحقيقي لا تتجاهل فشل التأكيد أو تعتبره قبولًا للميزة.</p>
     </details>
     <p class="mt-3 leading-7"><strong>طبّق على مشروعك:</strong> حدّد حسب المتطلب أي صفوف وحقول وعلاقات يجب أن تبقى ثابتة عند الرفض، وقارن قيمها قبل الطلب وبعده بترتيب مفاتيح محدد من قاعدة اختبار معزولة. راقب أيضًا التغيير المسموح مثل سجل تدقيق إذا نص عليه العقد، لا تشترط تجميد كل جداول النظام عشوائيًا. هذه التجربة تثبت مقارنة صفوف SQLite في أربع حالات متسلسلة لدالة تدريبية، لا تختبر HTTP أو المتصفح أو صلاحيات المشروع أو الآثار خارج الجدول. توثيق الاختبار الذي مرّ على الرد والعدد وحدهما لا يكفي لإثبات عدم التغيير.</p>
+    ${testEvidenceChoiceReturn('test-rejection-snapshot-proof')}
     <!-- reader-example-return:test-rejection-snapshot-proof -->
   </section>
 
@@ -1953,6 +1958,7 @@ export const topic46TestingJourneysHtml = `
       <p class="mt-3 leading-7">يطبع runner أسماء الاختبارات الفاشلة وعدد المنفذة. علامة <bdi dir="ltr"><code>fixture comparison: OK</code></bdi> تعني أننا أعدنا إنتاج اعتماد الترتيب وأثبتنا الفرق المتوقع بين النسختين، لا أن كل اختبار في النسخة الأولى نجح.</p>
     </details>
     <p class="mt-3 leading-7"><strong>طبّق على مشروعك:</strong> في <bdi dir="ltr"><code>docs/TEST_RESULTS.md</code></bdi> سجّل تشغيل الحالة منفردة ومع المجموعة وترتيبها، وشروط البداية الفعلية وكيف عزلت بيانات الاختبار. لو فشلت حالة، احتفظ بنتيجتها ولا تعتبر إعادة التشغيل وحدها إصلاحًا. جرّب fixture مستقلًا في بيئة اختبار مأذونة بدل فرض ترتيب دائم. هذه العينة تختبر دالة ومجموعة في الذاكرة بتشغيل متسلسل؛ لا تثبت عزل قاعدة بيانات أو اختبارات متوازية أو Full-Stack حقيقي.</p>
+    ${testEvidenceChoiceReturn('test-fixture-isolation-proof')}
     <!-- reader-example-return:test-fixture-isolation-proof -->
   </section>
 
@@ -1972,6 +1978,7 @@ export const topic46TestingJourneysHtml = `
       <p class="mt-2 leading-7">السكربت يتوقع فشلًا محددًا في النسخة المعطوبة ويتحقق منه؛ انتهاء سكربت المختبر بنجاح لا يلغي ذلك الفشل. <bdi dir="ltr">body-lines=1/1</bdi> هنا عدّ لسطر جسم الدالة المقصود فقط، وليس تقرير تغطية أداة لكل الفروع أو المشروع. اختبار المدخلين لا يعوض غياب تأكيد النتيجة الصحيحة.</p>
     </details>
     <p class="mt-2 leading-7">في <bdi dir="ltr">docs/TEST_RESULTS.md</bdi> اربط كل مدخل بالنتيجة المطلوبة من العقد، وسجّل المتوقع والفعلي والفرق. في نسخة تدريب معزولة فقط، جرّب عيبًا معروفًا وتأكد أن فحصك يكشفه ثم أعد الفحص على النسخة الصحيحة. المثال يثبت قوة الفحص لهذا العيب المحدد فقط؛ لا يثبت تغطية المشروع أو عمل الأرشفة في التطبيق أو قاعدة البيانات أو الصلاحيات. <a href="/learn/production/15#qa-proof-line-coverage" class="inline-flex min-h-[44px] items-center underline">راجع مثال تغطية السطر في المحاضرة 15</a>.</p>
+    ${testEvidenceChoiceReturn('test-assertion-strength-proof')}
     <!-- reader-example-return:test-assertion-strength-proof -->
   </section>
 
@@ -1991,6 +1998,7 @@ export const topic46TestingJourneysHtml = `
       <p class="mt-3 leading-7">ليس كل استخدام <bdi dir="ltr">first()</bdi> خطأ؛ إذا العقد يطلب الإجراء على العنصر الأول تحديدًا، فالترتيب جزء من الشرط. التجربة تبيّن خطورة استخدامه بدل هوية سجل محددة. لا تغيّر أسماء الأزرار أو بيانات البداية فقط لتجعل الاختبار يمر.</p>
     </details>
     <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/TEST_RESULTS.md</code></bdi> سجّل المعرّف المقصود وترتيب البداية والنتيجة لكل صف والمتوقع والمشاهد، ووضّح مصدر البيانات وطبقة الاختبار. شغّل القراءة الفعلية من خادم اختبار منفصل إذا أردت إثبات الحفظ. هذه تجربة Chromium لواجهة HTML محلية وسلوك DOM، لا تثبت HTTP أو ORM أو قاعدة بيانات أو حفظًا دائمًا أو صلاحيات. <a href="#test-assertion-strength-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع قوة تأكيد النتيجة</a>.</p>
+    ${testEvidenceChoiceReturn('test-row-identity-proof')}
     <!-- reader-example-return:test-row-identity-proof -->
   </section>
 
@@ -2015,6 +2023,7 @@ R-B · active</pre><p>افحص العدد والهوية والحالة من م�
       <p class="mt-2 leading-7">نجاح سكربت المختبر يعني أنه كشف الفروق المقصودة؛ لا يعني أن الحالات المعيبة نجحت وفق العقد. <bdi dir="ltr"><code>locator.all()</code></bdi> يُرجع العناصر المطابقة الموجودة وقت الاستدعاء ولا ينتظر ظهورها. هنا HTML ثابت؛ في مشروعك انتظر حالة اكتمال الطلب الموثقة، واستعمل تأكيدات Playwright التي تعيد التحقق مثل <bdi dir="ltr"><code>await expect(rows).toHaveCount(2)</code></bdi> حسب العقد بدل انتظار زمني عشوائي، ثم افحص القيم والرسالة. لا تجعل العدد اثنين قاعدة لكل القوائم.</p>
     </details>
     <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> في <bdi dir="ltr"><code>docs/TEST_RESULTS.md</code></bdi> سجّل الحالة المطلوبة والصفوف المتوقعة والمشاهدة وعدد التأكيدات والرسالة ومصدر البيانات. افصل انتظار التحميل عن حالة الفراغ المعتمدة. هذا مختبر Chromium لصفحات DOM ثابتة فقط، لا API أو قاعدة بيانات أو اختبار تحميل حي أو صلاحيات. سجّل «لم يُنفّذ» لما لم تختبره. <a href="#test-assertion-strength-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع قوة تأكيد الاختبار</a> · <a href="https://playwright.dev/docs/api/class-locator#locator-all" class="underline">Playwright: locator.all</a> · <a href="https://playwright.dev/docs/test-assertions" class="underline">تأكيدات Playwright</a>. مثال قابل للنسخ وليس ملف تنزيل مستقلًا.</p>
+    ${testEvidenceChoiceReturn('test-empty-loop-proof')}
     <!-- reader-example-return:test-empty-loop-proof -->
   </section>
 
@@ -2042,6 +2051,7 @@ browser / app / storage: NOT RUN</pre>
       <p class="mt-2 leading-7">كل زوج من المحاور مغطى 4/4، لكن المجموعة الأولى نجحت 4/4 حتى على النسخة المعطوبة. التركيبة 111 لم تُشغّل فيها. عند تجربة كل التركيبات فشلت هذه الحالة لأن المتوقع offline والفعلي hidden. نجاح سكربت المقارنة يعني أنه وجد الفشل المصطنع المتوقع، لا أن التنفيذ المعطوب نجح 8/8.</p>
     </details>
     <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/TEST_RESULTS.md</code></bdi> سجّل المحاور وقيمها ومصدر العقد، التركيبات المختبرة وتلك التي لم تُشغّل، ثم أضف الحالات الثلاثية أو الأعلى ذات الأثر المهم حسب مخاطر مشروعك. Pairwise يقلّل عدد الحالات ولكنه ليس إثباتًا لكل التفاعلات. في العينة كل التركيبات الثماني قانونية؛ لو كان بعضها غير ممكن حسب المتطلبات، وثّق القيود ولا تحسب التركيبات غير الممكنة كاختبارات ناجحة. لم نفحص المتصفح أو الوصولية أو انقطاع الشبكة الحقيقي أو التخزين. <a href="#test-assertion-strength-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع الفرق بين تغطية المدخلات وقوة التأكيد</a>.</p>
+    ${testEvidenceChoiceReturn('test-pairwise-coverage-proof')}
     <!-- reader-example-return:test-pairwise-coverage-proof -->
   </section>
 
@@ -2068,6 +2078,7 @@ application / database / CI: NOT RUN</pre>
       <p class="mt-2 leading-7">في marked-broken لدينا نجاح عادي واحد وفشل متوقّع واحد ومتخطّى واحد، لا 3 نجاحات. وفي marked-unavailable النتيجة المجمعة نفسها لكن السبب مختلف: خطأ القراءة لا يثبت حدوث عيب العنوان. بعد وصول العنوان الصحيح، راجع العقد والعيب وعلامة expectedFailure، ثم أعد تشغيل التأكيد العادي دون إضعافه. حتى reviewed-fixed يبقى الدور الثاني Not Run. نجاح سكربت التدريب يعني أنه لاحظ الفئات الخمس كما توقّعنا، لا أن عيب النسخة الأولى أُصلح فعليًا.</p>
     </details>
     <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> في <bdi dir="ltr"><code>docs/TEST_RESULTS.md</code></bdi> سجّل معرّف الحالة، النوع الفعلي للنتيجة (Passed / Failed / Not Run مع تفصيل Expected Failure أو Unexpected Success أو Skipped)، السبب والسجل المنقّح والنسخة. إذا فشل تأكيد العقد كما هو متوقع فهو Failed معلوم لا Passed؛ خطأ تجهيز أو قراءة يمنع الحكم على الشرط يبقى دليلًا ناقصًا مع ذكر الخطأ، لا تأكيدًا لنفس العيب. راجع العلامات مع صاحب القرار، ولا تستخدمها لإخفاء فشل بوابة الإصدار. لم نفحص CI أو واجهة أو API أو قاعدة مشروعك. <a href="#test-assertion-strength-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع قوة تأكيد الاختبار</a>.</p>
+    ${testEvidenceChoiceReturn('test-expected-failure-proof')}
     <!-- reader-example-return:test-expected-failure-proof -->
   </section>
 
@@ -2091,6 +2102,7 @@ fixture check: OK</pre>
       <p class="mt-2 leading-7">الملفان متطابقان لكن رمز السلسلة مختلف. المصفوفة <code dir="ltr">PIPESTATUS</code> تعرض رمز كل أمر من آخر سلسلة أمامية، لذلك نحفظها مع <code dir="ltr">$?</code> مباشرة قبل تنفيذ أي أمر آخر. «fixture check: OK» يعني أن المثال كشف الإخفاء كما توقعنا، لا أن الاختبار الوهمي نجح.</p>
     </details>
     <p class="mt-3 text-sm leading-7">في <code dir="ltr">docs/TEST_RESULTS.md</code> سجّل أمر التشغيل الفعلي ونوع shell ورمز خروج أداة الاختبار والسلسلة، ومكان حفظ سجل خالٍ من الأسرار. في بيئة اختبار معزولة، جرّب فشلًا مقصودًا وتأكد أن خطوة CI نفسها تُسجّل الفشل ولا تسمح بمرور بوابة الإصدار. لا تنسخ set +e من المختبر إلى خط النشر. وجود pipefail وحده لا يثبت تنفيذ كل التأكيدات أو يمنع كل طرق تجاهل الفشل. المثال محلي، ولم يختبر CI أو مشروعك الحقيقي. <a href="https://www.gnu.org/software/bash//manual/bash.pdf#page=16" class="underline">مرجع Bash: Pipelines</a> · <a href="https://www.gnu.org/software/bash//manual/bash.pdf#page=93" class="underline">مرجع PIPESTATUS</a>.</p>
+    ${testEvidenceChoiceReturn('test-pipeline-status-proof')}
     <!-- reader-example-return:test-pipeline-status-proof -->
   </section>
 
