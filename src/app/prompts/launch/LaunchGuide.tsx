@@ -10,6 +10,7 @@ import {
   emptyLaunch, LAUNCH_KEY, launchPrompt, launchReport, NOTE_LIMIT, PROJECT_LIMIT,
   publicAddress, readLaunch, resumeFrom, type LaunchDraft,
 } from '@/src/lib/launchGuide';
+import { StackAdvice } from './StackAdvice';
 import styles from './launch.module.css';
 
 const tracks: Array<[Hosting, string, string]> = [
@@ -167,6 +168,7 @@ export function LaunchGuide() {
               <small>النص يشمل ملخّصاتك السابقة. راجعه قبل النسخ. لا تكتب كلمات مرور أو مفاتيح أو بيانات شخصية.</small>
             </div>
             <p><strong>المطلوب منك · </strong><BidiText text={step.output} /></p>
+            {step.id === 'design' && <StackAdvice hosting={draft.hosting} onApply={hosting => update({...draft, hosting})} />}
             {step.id === 'design' && <fieldset className={styles.options}>
               <legend>أي طريق يناسب مشروعك؟</legend>
               {tracks.map(([value, title, detail]) => <label key={value}>
