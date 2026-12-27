@@ -504,6 +504,101 @@ print("Spreadsheet display and formula handling NOT RUN")</code></pre>
     <!-- reader-example-return:python-csv-literal-cells-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="python-csv-null-contract-proof">
+    <h4 id="python-csv-null-contract-proof" class="text-lg font-black">مختبر CSV: القيمة المجهولة والنص الفارغ صاروا نفس الخانة</h4>
+    <p class="mt-2 leading-7">نفترض ملاحظات تدريبية فيها أربع حالات: قيمة مجهولة في المصدر (None)، نص فارغ مقصود، نص حرفي NULL، وملاحظة عربية. عقد هذه العينة يطلب استعادة الفرق بين القيمة المجهولة والنص الفارغ حرفيًا مع المعرّف. قارئ CSV يرجع حقولًا نصية؛ إذا طبعنا None بالطريقة الافتراضية في Python تصبح خانة فارغة مثل النص الفارغ. صحة عدد الأعمدة والصفوف لا تضمن استعادة المعنى.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>تمثيل بلا حالة للحقل</strong><pre dir="ltr" class="whitespace-pre-wrap break-words text-left">id,note
+E-01,
+E-02,
+E-03,NULL</pre><p>القيمتان الأوليان صارتا خانتين فارغتين، وما بنقدر نعرف الأصل منهما.</p></div>
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>عقد صريح بثلاثة أعمدة</strong><pre dir="ltr" class="whitespace-pre-wrap break-words text-left">id,note_present,note
+E-01,0,
+E-02,1,
+E-03,1,NULL</pre><p>0 تعني مجهولة مع خانة نص فارغة، و1 تعني نصًا معلومًا حتى لو كان فارغًا. النص الحرفي NULL يبقى نصًا.</p></div>
+    </div>
+    <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>csv_null_contract_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python csv_null_contract_lab.py</code></bdi> (Python 3.11+ دون <bdi dir="ltr"><code>-O</code></bdi>). نولّد ونقرأ بايتات UTF-8 في الذاكرة. نختار في هذا العقد حقل حالة صريحًا حتى يستطيع القارئ استعادة النوع؛ ليست هذه قاعدة لكل CSV ولا نقول إن المصدر الحقيقي يحوي SQL NULL. الصف الغائب أو الناقص ليس قيمة مجهولة تلقائيًا.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · csv_null_contract_lab.py · nullable text</span><button class="copy-btn" type="button" aria-label="نسخ مختبر عقد القيم المجهولة في CSV">نسخ الكود</button></div>
+      <pre class="code-content"><code>import csv
+import io
+
+rows = [("E-01", None), ("E-02", ""), ("E-03", "NULL"), ("E-04", "ملاحظة")]
+
+def write(header, records):
+    stream = io.StringIO(newline="")
+    writer = csv.writer(stream)
+    writer.writerow(header)
+    writer.writerows(records)
+    return stream.getvalue().encode("utf-8")
+
+def read(raw):
+    stream = io.StringIO(raw.decode("utf-8"), newline="")
+    return list(csv.reader(stream, strict=True))
+
+plain = read(write(["id", "note"], rows))
+assert plain[1][1] == plain[2][1] == ""
+assert plain[3][1] == "NULL"
+print("plain:", repr(plain[1:4]))
+
+def encode(records):
+    return write(["id", "note_present", "note"], [
+        (item, "0" if note is None else "1", "" if note is None else note)
+        for item, note in records
+    ])
+
+def decode(raw):
+    table = read(raw)
+    if not table or table[0] != ["id", "note_present", "note"]:
+        raise ValueError("HEADER")
+    seen, decoded = set(), []
+    for fields in table[1:]:
+        if len(fields) != 3:
+            raise ValueError("WIDTH")
+        item, present, note = fields
+        if not item or item in seen:
+            raise ValueError("ID")
+        if present not in ("0", "1"):
+            raise ValueError("FLAG")
+        if present == "0" and note != "":
+            raise ValueError("CONTRADICTORY")
+        seen.add(item)
+        decoded.append((item, None if present == "0" else note))
+    return decoded
+
+raw = encode(rows)
+restored = decode(raw)
+assert restored == rows
+print("restored:", repr(restored))
+
+bad_cases = [
+    ("unknown-flag", [["E-01", "2", ""]], "FLAG"),
+    ("contradictory", [["E-01", "0", "text"]], "CONTRADICTORY"),
+    ("missing-column", [["E-01", "1"]], "WIDTH"),
+    ("duplicate-id", [["E-01", "1", ""], ["E-01", "0", ""]], "ID"),
+]
+for label, records, expected in bad_cases:
+    try:
+        decode(write(["id", "note_present", "note"], records))
+    except ValueError as exc:
+        assert str(exc) == expected, label
+        print(label, expected)
+    else:
+        raise AssertionError(label + " unexpectedly accepted")
+print("Spreadsheet, actual import and database NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold">اكشف القيم المستعادة والسبب في رفض العينة</summary>
+      <ul class="mt-2 list-disc ps-5 space-y-2 leading-7">
+        <li>القارئ العادي استعاد النص الفارغ للمعرّفين E-01 وE-02 رغم أن الأول None والثاني فارغ مقصود. لا يمكن حل الالتباس من الخانة نفسها.</li>
+        <li>العقد المضاف يعيد الأربع قيم كما كانت: None و"" و"NULL" والملاحظة العربية، مع نفس المعرفات والترتيب. لا يستخدم كلمة NULL كعلامة سرية قد تكون نصًا فعليًا.</li>
+        <li>القيمة 2 في عمود الحالة تُرفض، و0 مع نص غير فارغ تُرفض بسبب التناقض. العمود الناقص أو المعرّف المتكرر يُرفض بدل افتراض قيمة. رفض هذه الحالات لا يعني أن كل ملف مستورد صحيح أو أن قائمة كاملة موجودة.</li>
+      </ul>
+    </details>
+    <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> وثّق هل الحقل مجهول أو فارغ أو غير موجود في سجل أصلًا، وكيف يمثل ذلك في ملف التبادل وفق العقد المعتمد. اختبر بايتات المصدر والقارئ المقصود، ومعرّفات الصفوف والقيم والأنواع المتوقعة والمرصودة؛ لو كان مستهلك قديم يعتمد رأسًا من عمودين، راجع التوافق قبل تغييره. المثال محلي في الذاكرة، لا ملف مشروع أو برنامج جداول أو استيراد قاعدة بيانات حقيقي أو فحص أمان شامل. سجّل «لم يُنفّذ» لما لم تختبره. <a href="#python-csv-roundtrip-proof" class="inline-flex min-h-[44px] items-center font-bold underline">ارجع لفحص السجلات والحقول</a> · <a href="https://docs.python.org/3.11/library/csv.html#csv.writer" class="underline">مرجع Python لكتابة CSV</a>. مثال للنسخ وليس ملف تنزيل مستقلًا.</p>
+    <!-- reader-example-return:python-csv-null-contract-proof -->
+  </section>
+
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="python-iterator-validation-proof">
     <h4 id="python-iterator-validation-proof" class="text-lg font-black">مختبر Python: التحقق نجح، ليش ما ظل ولا صف للعرض؟</h4>
     <p class="mt-2 leading-7">إذا كانت البيانات قائمة يمكن الرجوع إليها، لكن المولّد (generator) في Python مصدر أحادي المرور: كل قراءة تستهلك العنصر التالي. في مثال BorrowHub الاصطناعي نريد تجهيز دفعة صغيرة من معرّفات وكميات صحيحة قبل عرضها. إذا مرّرنا المولّد إلى <code dir="ltr">all()</code> ثم قرأناه مرة ثانية، لا نسترجع تلقائيًا نفس الصفوف. قد يفرغ كليًا عند النجاح، أو تبقى عناصر لم يتحقق منها أصلًا بعد أول مخالفة. كذلك <code dir="ltr">all([])</code> ترجع True؛ هذا لا يعني أن دفعة فارغة صالحة حسب عقدنا.</p>
@@ -2792,7 +2887,7 @@ export const t13Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt', 'diagram'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 9,
+    codeSnippetCount: 10,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic38PythonHtml),
     htmlContent: topic38PythonHtml,
