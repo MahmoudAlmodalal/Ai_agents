@@ -50,9 +50,9 @@ export default function StitchToFrontendSessionPage() {
   const inlinePrompts = session.prompts.filter((prompt) => prompt.inline);
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8" dir="rtl">
+    <div className="session-stitch-surface mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8" dir="rtl">
       <nav className="mb-6 flex flex-wrap items-center gap-2 text-sm text-[var(--text-muted)]" aria-label="مسار الصفحة">
-        <Link href="/" className="font-medium hover:text-[var(--accent)]">الرئيسية</Link>
+        <Link href="/" className="inline-flex min-h-[44px] min-w-[44px] items-center rounded-md px-1 font-medium hover:text-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">الرئيسية</Link>
         <span className="opacity-40">/</span>
         <Link href="/learn" className="inline-flex min-h-[44px] items-center font-medium hover:text-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">مسار التعلم</Link>
         <span className="opacity-40">/</span>
@@ -255,13 +255,13 @@ export default function StitchToFrontendSessionPage() {
               روابط عملية
             </h2>
             <div className="space-y-2">
-              <Link href="/prompts" className="flex items-center gap-2 text-sm font-bold text-[var(--primary)] hover:text-[var(--accent)]">
+              <Link href="/prompts" className="flex min-h-[44px] min-w-[44px] items-center gap-2 rounded-md px-1 text-sm font-bold text-[var(--primary)] hover:text-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                 <FileText className="h-4 w-4" aria-hidden="true" /> مكتبة البرومبتات
               </Link>
-              <Link href="/templates" className="flex items-center gap-2 text-sm font-bold text-[var(--primary)] hover:text-[var(--accent)]">
+              <Link href="/templates" className="flex min-h-[44px] min-w-[44px] items-center gap-2 rounded-md px-1 text-sm font-bold text-[var(--primary)] hover:text-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                 <CheckSquare className="h-4 w-4" aria-hidden="true" /> الملفات والقوالب
               </Link>
-              <Link href="/tools" className="flex items-center gap-2 text-sm font-bold text-[var(--primary)] hover:text-[var(--accent)]">
+              <Link href="/tools" className="flex min-h-[44px] min-w-[44px] items-center gap-2 rounded-md px-1 text-sm font-bold text-[var(--primary)] hover:text-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                 <Layers className="h-4 w-4" aria-hidden="true" /> دليل الأدوات
               </Link>
             </div>

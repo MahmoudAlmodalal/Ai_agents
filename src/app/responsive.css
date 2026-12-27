@@ -758,3 +758,48 @@ button {
   .borrowhub-surface .grid:not(pre *,svg *) { grid-template-columns: minmax(0,1fr); }
   .borrowhub-surface .flex.justify-between:not(pre *,svg *) { flex-wrap: wrap; }
 }
+
+/* Integrated Stitch session: preserve its authored text/code and the
+   desktop reading/contents order while reducing nested mobile gutter cost. */
+@media screen {
+  .session-stitch-surface { min-width: 0; overflow-wrap: anywhere; }
+  .session-stitch-surface table { overflow-wrap: normal; }
+  .session-stitch-surface :is(bdi,code,.break-words):not(table *,pre *,svg *) { overflow-wrap: anywhere; }
+  .session-stitch-surface .grid > :not(table *,pre *,svg *) { min-width: 0; }
+  .session-stitch-surface .flex > :is(div,span,p,h2,h3,h4,section,ul,a,li,label,code):not(.shrink-0,.min-w-\[44px\],table *,pre *,svg *) { min-width: 0; max-width: 100%; }
+  .session-stitch-surface :is(a,button,input,select,textarea,summary,pre):not(table *,svg *) { max-width: 100%; }
+  .session-stitch-surface :is(a,button):is(.flex,.inline-flex):not(table *,svg *) { flex-wrap: wrap; }
+  .session-stitch-surface :is(a,button) > :is(span,bdi):not(table *,svg *) { min-width: 0; }
+  .session-stitch-surface :is(a,button) > svg { flex-shrink: 0; }
+  .session-stitch-surface .topic-authored-html .callout-header { flex-wrap: wrap; }
+  .session-stitch-surface .topic-authored-html .callout-icon { flex-shrink: 0; }
+}
+@media screen and (max-width: 639.98px) {
+  .session-stitch-surface { padding-inline: min(1rem,4vw); }
+  .session-stitch-surface :is(.p-6,.px-6,.p-5,.px-5,.p-4,.px-4):not(table *,pre *,svg *) { padding-inline: min(1.5rem,6%); }
+  .session-stitch-surface :is(.p-3,.px-3,.p-2,.px-2):not(table *,pre *,svg *) { padding-inline: min(.75rem,6%); }
+  .session-stitch-surface :is(ul,ol).pr-4 { padding-right: min(1rem,10%); }
+  .session-stitch-surface .grid:not(table *,pre *,svg *) { grid-template-columns: minmax(0,1fr); }
+  .session-stitch-surface .flex.justify-between:not(table *,pre *,svg *) { flex-wrap: wrap; }
+  .session-stitch-surface .topic-authored-html .callout { padding-inline: min(1.4rem,6%); }
+  .session-stitch-surface .topic-authored-html .code-header { padding-inline: min(1rem,6%); }
+}
+@media screen {
+  .session-stitch-surface .topic-authored-html a.inline-block[href^="/prompts/"] {
+    display: inline-flex; align-items: center; min-height: 44px; min-width: 44px;
+  }
+  .session-stitch-surface .checklist-item { min-height: 44px; }
+  .session-stitch-surface .checklist-item input { flex-shrink: 0; }
+  .session-stitch-surface .checklist-title { flex-wrap: wrap; }
+}
+@media screen and (max-width: 639.98px) {
+  .session-stitch-surface .checklist-card { padding-inline: min(1.25rem,6%); }
+}
+@media screen {
+  .session-stitch-surface #summary a.rounded-xl {
+    display: inline-flex; align-items: center; min-height: 44px; min-width: 44px;
+  }
+  .session-stitch-surface #summary a.rounded-xl:focus-visible {
+    outline: 2px solid var(--focus-ring); outline-offset: 2px;
+  }
+}
