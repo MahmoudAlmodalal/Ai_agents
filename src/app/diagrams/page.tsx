@@ -38,7 +38,7 @@ export default function DiagramsPage() {
   const diagrams = getAllDiagramLabItems();
 
   return (
-    <div className="min-h-screen bg-[var(--bg-body)] px-4 py-10 sm:px-6 lg:px-8" dir="rtl">
+    <div className="diagram-guide-surface min-h-screen bg-[var(--bg-body)] px-4 py-10 sm:px-6 lg:px-8" dir="rtl">
       <div className="mx-auto max-w-6xl">
         <Link href="/" className="mb-6 inline-flex min-h-[44px] min-w-[44px] items-center gap-2 rounded-md px-2 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
           → الرئيسية

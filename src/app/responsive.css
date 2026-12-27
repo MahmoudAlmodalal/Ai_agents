@@ -686,3 +686,26 @@ button {
   .diagram-lab-surface .flex.justify-between:not(table *,pre *,svg *,[data-diagram-scroll] *) { flex-wrap: wrap; }
   .diagram-lab-surface article > .flex > div.shrink-0 { max-width: 100%; }
 }
+
+/* The static selection guide is also usable before scripts load. Let the
+   questions, exact technical terms and native explanation panels wrap. */
+@media screen {
+  .diagram-guide-surface { min-width: 0; overflow-wrap: anywhere; }
+  .diagram-guide-surface :is(bdi,code,.break-words) { overflow-wrap: anywhere; }
+  .diagram-guide-surface .grid > * { min-width: 0; }
+  .diagram-guide-surface .flex > :is(div,span,p,h2,h3,h4,section,ul,a,li):not(.shrink-0,.min-w-\[44px\]) { min-width: 0; max-width: 100%; }
+  .diagram-guide-surface :is(a,button,summary,pre) { max-width: 100%; }
+  .diagram-guide-surface a:is(.flex,.inline-flex) { flex-wrap: wrap; }
+  .diagram-guide-surface a > :is(span,bdi) { min-width: 0; }
+  .diagram-guide-surface a > [aria-hidden="true"] { flex-shrink: 0; }
+}
+@media screen and (max-width: 639.98px) {
+  .diagram-guide-surface { padding-inline: min(1rem,4vw); }
+  .diagram-guide-surface :is(.p-6,.px-6) { padding-inline: min(1.5rem,6%); }
+  .diagram-guide-surface :is(.p-5,.px-5) { padding-inline: min(1.25rem,6%); }
+  .diagram-guide-surface :is(.p-4,.px-4) { padding-inline: min(1rem,6%); }
+  .diagram-guide-surface :is(.p-3\.5,.px-3\.5,.p-3,.px-3) { padding-inline: min(.875rem,6%); }
+  .diagram-guide-surface :is(.p-2\.5,.px-2\.5) { padding-inline: min(.625rem,6%); }
+  .diagram-guide-surface :is(.p-2,.px-2) { padding-inline: min(.5rem,6%); }
+  .diagram-guide-surface .grid { grid-template-columns: minmax(0,1fr); }
+}
