@@ -10,6 +10,7 @@ import {
   emptyLaunch, LAUNCH_KEY, launchPrompt, launchReport, NOTE_LIMIT, PROJECT_LIMIT,
   publicAddress, readLaunch, resumeFrom, type LaunchDraft,
 } from '@/src/lib/launchGuide';
+import { ReleaseGuide } from './ReleaseGuide';
 import { StackAdvice } from './StackAdvice';
 import {useWorkspace} from '@/src/lib/workspace/useWorkspace';
 import styles from './launch.module.css';
@@ -217,6 +218,8 @@ function Workshop({workspace}:{workspace:ReturnType<typeof useWorkspace>}) {
               </label>)}
               <small>إذا لسه محتار، انسخ البرومبت أولًا واسأل المرشد عن الفرق. الاختيار يغيّر خطوات الحفظ والنشر.</small>
             </fieldset>}
+            {(step.id === 'design' || step.id === 'preflight' || step.id === 'release' || step.phase === phases[3]) &&
+              <ReleaseGuide hosting={draft.hosting} />}
             {step.id === 'host' && <a className={styles.link} target="_blank" rel="noopener noreferrer"
               href={draft.hosting === 'server' ? 'https://render.com/docs/web-services' : 'https://docs.netlify.com/deploy/create-deploys/'}>
               دليل {draft.hosting === 'server' ? 'Render' : 'Netlify'} الرسمي <ExternalLink size={15} aria-hidden />
