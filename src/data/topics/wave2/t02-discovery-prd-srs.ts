@@ -854,6 +854,39 @@ for name, readings, expected_csv in cases:
     <!-- reader-example-return:srs-missing-report-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="srs-observation-case-proof">
+    <h4 id="srs-observation-case-proof" class="text-lg font-black">تدريب قبول: ملاحظة جديدة أم إعادة إرسال لنفس الملاحظة؟</h4>
+    <p class="mt-2 leading-7">في مختبر طباعة افتراضي، الطالب يبلغ عن خطوط تظهر على الورق من الطابعة <bdi dir="ltr">P-07</bdi>. نريد حفظ كل ملاحظة مستقلة، لكن لا نريد فتح مهمة فحص ثانية لنفس العيب بينما الأولى مفتوحة. هذه قاعدة متفق عليها داخل هذا المثال فقط، وليست ميزة معتمدة في BorrowHub.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2">
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>هوية الملاحظة</strong><p class="mt-1 text-sm leading-7">معرّف ثابت عند إعادة إرسال نفس الطلب، مثل <bdi dir="ltr">O-11</bdi>. ملاحظة جديدة لها معرّف جديد، حتى لو كان نصها مطابقًا. حفظ الملاحظة لا يثبت وجود العيب فعليًا.</p></div>
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>هوية مهمة الفحص</strong><p class="mt-1 text-sm leading-7">مثل <bdi dir="ltr">V-01</bdi>. في هذا التدريب تُربط الملاحظة الجديدة بالمهمة المفتوحة لنفس الطابعة ونوع العيب؛ الموظف المخوّل وحده يحسم نتيجة الفحص. بعد إغلاقها تفتح الملاحظة المستقلة الجديدة مهمة أخرى.</p></div>
+    </div>
+    <p class="mt-3 leading-7"><strong>Given:</strong> لا توجد ملاحظات أو مهام في البداية. كل الملاحظات أدناه مقبولة من ناحية الصلاحية والمدخلات، وتحمل نفس الطابعة ونوع العيب. افترض وصولها بالتسلسل، بلا تنفيذ متزامن.</p>
+    <ol class="mt-3 list-decimal space-y-2 ps-5 text-sm leading-7">
+      <li><strong>When:</strong> تصل <bdi dir="ltr">O-11</bdi> للمرة الأولى.</li>
+      <li>ينقطع الرد، فتُرسل <bdi dir="ltr">O-11</bdi> مرة أخرى بنفس البيانات.</li>
+      <li>تصل ملاحظة مستقلة <bdi dir="ltr">O-12</bdi> بالنص نفسه قبل أن يفحص الموظف الطابعة.</li>
+      <li>يفحص الموظف المهمة ويغلقها؛ بعدها تصل إعادة إرسال قديمة لـ <bdi dir="ltr">O-11</bdi> بنفس البيانات.</li>
+      <li>تصل ملاحظة مستقلة <bdi dir="ltr">O-13</bdi> بعد الإغلاق.</li>
+    </ol>
+    <p class="mt-3 leading-7">قبل فتح الحل، اكتب لكل خطوة: معرّفات الملاحظات المحفوظة، ومعرّف مهمة الفحص وحالتها، وأي مهمة ترتبط بها الملاحظة. هل كل وصول جديد يعني مهمة جديدة؟ وهل تكرار النص يعني أنه نفس الحدث؟</p>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">قارن سجلات القبول المتوقعة بعد كل خطوة</summary>
+      <p class="mt-2 leading-7"><strong>Then:</strong> النتائج التالية متوقعة وفق قاعدة التدريب، وليست نتائج اختبار مُنفّذ.</p>
+      <ol class="mt-3 list-decimal space-y-3 ps-5 text-sm leading-7">
+        <li><bdi dir="ltr">O-11 → V-01</bdi>: ملاحظة واحدة، مهمة واحدة مفتوحة وغير محققة.</li>
+        <li><bdi dir="ltr">O-11 → V-01</bdi>: نفس الملاحظة ونفس المهمة؛ لا سجل جديد ولا تأكيد فحص.</li>
+        <li><bdi dir="ltr">O-11, O-12 → V-01</bdi>: ملاحظتان محفوظتان ومهمة واحدة مفتوحة؛ وجود ملاحظتين ليس إثباتًا أن العيب تحقق.</li>
+        <li><bdi dir="ltr">O-11, O-12 → V-01</bdi>: ملاحظتان ومهمة واحدة مغلقة؛ الإرسال القديم لا يعيد فتحها ولا ينشئ مهمة جديدة أو يغيّر نتيجة الموظف.</li>
+        <li><bdi dir="ltr">O-11, O-12 → V-01</bdi> (مغلقة)، و<bdi dir="ltr">O-13 → V-02</bdi> (مفتوحة وغير محققة): ثلاث ملاحظات ومهمتان تاريخيًا، واحدة مفتوحة فقط.</li>
+      </ol>
+      <p class="mt-3 leading-7">لو فحصت عدد المهام فقط فقد يمر حذف <bdi dir="ltr">O-12</bdi> بالخطأ. ولو اعتمدت على عدد الملاحظات فقط فقد لا ترى ازدواج مهمة الفحص. قارن المعرفات والروابط وحالات المهام ونتيجة الفحص بعد كل خطوة، لا الأعداد وحدها.</p>
+    </details>
+    <p class="mt-3 leading-7">في مشروعك اطلب قرارًا واضحًا عن تعريف «نفس الحالة المفتوحة»، وماذا يحدث إذا تكرر المعرّف ببيانات مختلفة، أو وصلت ملاحظتان بالتزامن. هذه أسئلة مفتوحة خارج المثال، لا نخترع إجابتها. اربط الحالات بمعرّف المتطلب في <bdi dir="ltr"><code>docs/SRS.md</code></bdi> وسجّل «لم يُنفّذ» حتى تختبر السجل والواجهة في بيئة معزولة.</p>
+    <p class="mt-2"><a href="#srs-trace-evidence-title" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع لصف تتبع معيار القبول</a></p>
+    <!-- reader-example-return:srs-observation-case-proof -->
+  </section>
+
   <h3>5. برومبت استخراج مواصفات السلوك ومعايير القبول (SRS Generation)</h3>
   <div class="code-container">
     <div class="code-header">

@@ -277,7 +277,7 @@ for (const javaScriptEnabled of [true, false]) {
   test(`all SRS examples return to their own index rows (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
     const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
     try {
-      for (const id of ['srs-last-unit-example', 'srs-trace-evidence-title', 'srs-active-limit-local-lab', 'srs-missing-report-proof']) {
+      for (const id of ['srs-last-unit-example', 'srs-trace-evidence-title', 'srs-active-limit-local-lab', 'srs-missing-report-proof', 'srs-observation-case-proof']) {
         const page = await context.newPage();
         await page.goto('/learn/srs#' + id);
         const example = page.locator('section[aria-labelledby="' + id + '"]');
