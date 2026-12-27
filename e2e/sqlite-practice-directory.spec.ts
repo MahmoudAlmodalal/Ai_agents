@@ -22,7 +22,7 @@ for(const javaScriptEnabled of [true,false]){
       const catalog=page.getByRole('region',{name:'تجارب Python وSQLite إضافية (12)'});
       const links=catalog.locator('a[data-sqlite-practice]');
       await expect(links).toHaveCount(12);
-      await expect(catalog.getByRole('heading')).toBeFocused();
+      await expect(catalog.getByRole('heading',{level:2})).toBeFocused();
       await expect(catalog).toContainText('مكتبة sqlite3 القياسية فقط');
       await expect(catalog).toContainText('لا يوجد ملف تنزيل مستقل لهذه الأمثلة');
       await expect(catalog).toContainText('مجلد مؤقت مستقل');

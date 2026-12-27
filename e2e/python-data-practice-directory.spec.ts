@@ -22,7 +22,7 @@ for(const javaScriptEnabled of [true,false]){
       const catalog=page.getByRole('region',{name:'تجارب Python لعقود البيانات والإعداد (12)'});
       const links=catalog.locator('a[data-python-data-practice]');
       await expect(links).toHaveCount(12);
-      await expect(catalog.getByRole('heading')).toBeFocused();
+      await expect(catalog.getByRole('heading',{level:2})).toBeFocused();
       await expect(catalog).toContainText('مكتبات Python القياسية فقط');
       await expect(catalog).toContainText('لا يوجد ملف تنزيل مستقل لهذه الأمثلة');
       await expect(catalog).toContainText('لا تفتح برنامج جداول');

@@ -7,7 +7,9 @@ import {postgresPracticeExamples,POSTGRES_PRACTICE_ID,POSTGRES_PRACTICE_TITLE,PO
 import {nodePracticeExamples,NODE_PRACTICE_ID,NODE_PRACTICE_TITLE,NODE_PRACTICE_SCOPE,NODE_PRACTICE_LINK} from './nodePracticeExamples';
 import {LOCAL_LAB_LOG_RESOURCE} from '@/src/data/sharedTrainingResources';
 import {LOCAL_LAB_BEFORE_RUN_GUIDE,LOCAL_LAB_AFTER_RUN_GUIDE} from '@/src/data/localLabs';
-import {browserPracticeExamples,browserPracticePurposeGroups,BROWSER_PRACTICE_PURPOSE_INDEX,BROWSER_PRACTICE_ID,BROWSER_PRACTICE_TITLE,BROWSER_PRACTICE_SCOPE,BROWSER_PRACTICE_LINK,type PracticeCard} from './browserPracticeExamples';
+import {browserPracticeExamples,BROWSER_PRACTICE_ID,BROWSER_PRACTICE_TITLE,BROWSER_PRACTICE_SCOPE,BROWSER_PRACTICE_LINK,type PracticeCard} from './browserPracticeExamples';
+
+import {practicePurposeNavigation} from './practicePurposeNavigation';
 
 export const ARCHIVE_EXAMPLE_DIRECTORY_PATH='resources/examples.html';
 const esc=(s:string)=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
@@ -62,12 +64,13 @@ a{display:inline-flex;box-sizing:border-box;align-items:center;min-block-size:44
 ${ranges.length?'<nav id="examples-ranges" class="range-nav" tabindex="-1" aria-label="نطاقات أرقام المواضيع المرفقة">'+ranges.map(range=>'<a href="#'+range.id+'"><bdi dir="ltr">'+range.start+'–'+range.end+'</bdi></a>').join('')+'</nav>':''}
 </header>
 ${practiceGroups.map(group=>{
-  const purposes=group.kind==='browser'?browserPracticePurposeGroups(group.items):[];
+  const navigation=practicePurposeNavigation(group.kind,group.items);
+  const purposes=navigation?.groups??[];
   const renderCards=(items:readonly PracticeCard[])=>`<div class="topic-grid">${items.map(item=>`<div class="topic"><p id="${esc(exampleDirectoryContextId(item.entry,"practice-"+group.kind,"runtime"))}"><bdi dir="ltr">${esc(item.runtime)}</bdi> · الموضوع <bdi dir="ltr">${esc(item.entry.number)}</bdi></p><a data-${group.kind}-practice="${esc(exampleDirectoryKey(item.entry))}" href="../course/topics/${esc(encodeURIComponent(item.slug))}/lesson.html#${esc(encodeURIComponent(item.anchor))}" aria-describedby="${esc(exampleDirectoryContextId(item.entry,"practice-"+group.kind,"runtime")+" "+exampleDirectoryContextId(item.entry,"practice-"+group.kind,"code"))}">${esc(item.question)}</a><p id="${esc(exampleDirectoryContextId(item.entry,"practice-"+group.kind,"code"))}" class="code-label">انسخ الكود باسم <bdi dir="ltr">${esc(item.filename)}</bdi> ${esc(item.limit)}</p></div>`).join('')}</div>`;
   return `<section class="range" aria-labelledby="${group.id}"><h2 id="${group.id}" tabindex="-1">${esc(group.title)} (${group.items.length})</h2>
 <p>${esc(group.scope)}</p>
-${purposes.length?`<nav id="${BROWSER_PRACTICE_PURPOSE_INDEX}" tabindex="-1" class="links" aria-label="اختَر هدف تجربة المتصفح">${purposes.map(purpose=>`<a class="purpose-link" href="#${purpose.id}">${esc(purpose.label)} <bdi dir="ltr">(${purpose.items.length})</bdi></a>`).join('')}</nav>
-${purposes.map(purpose=>`<section class="range" aria-labelledby="${purpose.id}"><h3 id="${purpose.id}" tabindex="-1">${esc(purpose.label)} (${purpose.items.length})</h3>${renderCards(purpose.items)}<a href="#${BROWSER_PRACTICE_PURPOSE_INDEX}" aria-label="${esc('ارجع لأهداف تجارب المتصفح · '+purpose.label)}">ارجع لأهداف تجارب المتصفح</a></section>`).join('')}`:renderCards(group.items)}
+${navigation&&purposes.length?`<nav id="${esc(navigation.id)}" tabindex="-1" class="links" aria-label="${esc(navigation.navLabel)}">${purposes.map(purpose=>`<a class="purpose-link" href="#${purpose.id}">${esc(purpose.label)} <bdi dir="ltr">(${purpose.items.length})</bdi></a>`).join('')}</nav>
+${purposes.map(purpose=>`<section class="range" aria-labelledby="${purpose.id}"><h3 id="${purpose.id}" tabindex="-1">${esc(purpose.label)} (${purpose.items.length})</h3>${renderCards(purpose.items)}<a href="#${esc(navigation.id)}" aria-label="${esc(navigation.returnLabel+' · '+purpose.label)}">${esc(navigation.returnLabel)}</a></section>`).join('')}`:renderCards(group.items)}
 <a href="#${EXAMPLE_DIRECTORY_LOG_ID}" aria-label="${esc('جهّز سجل التدريب · '+group.title)}">جهّز سجل التدريب</a>${includeCourseIndex?'<a href="'+group.returnHref+'">'+esc(group.returnLabel)+'</a>':''}</section>`;
 }).join('')}
 ${ranges.length?ranges.map(range=>`<section class="range" aria-labelledby="${range.id}"><h2 id="${range.id}" tabindex="-1">المواضيع <bdi dir="ltr">${range.start}–${range.end}</bdi></h2>

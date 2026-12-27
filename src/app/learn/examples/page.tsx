@@ -10,7 +10,9 @@ import {sqlitePracticeExamples,SQLITE_PRACTICE_ID,SQLITE_PRACTICE_TITLE,SQLITE_P
 import {frameworkPracticeExamples,FRAMEWORK_PRACTICE_ID,FRAMEWORK_PRACTICE_TITLE,FRAMEWORK_PRACTICE_SCOPE,FRAMEWORK_PRACTICE_LINK} from '@/src/lib/frameworkPracticeExamples';
 import {postgresPracticeExamples,POSTGRES_PRACTICE_ID,POSTGRES_PRACTICE_TITLE,POSTGRES_PRACTICE_SCOPE,POSTGRES_PRACTICE_LINK} from '@/src/lib/postgresPracticeExamples';
 import {nodePracticeExamples,NODE_PRACTICE_ID,NODE_PRACTICE_TITLE,NODE_PRACTICE_SCOPE,NODE_PRACTICE_LINK} from '@/src/lib/nodePracticeExamples';
-import {browserPracticeExamples,browserPracticePurposeGroups,BROWSER_PRACTICE_PURPOSE_INDEX,BROWSER_PRACTICE_ID,BROWSER_PRACTICE_TITLE,BROWSER_PRACTICE_SCOPE,BROWSER_PRACTICE_LINK,type PracticeCard} from '@/src/lib/browserPracticeExamples';
+import {browserPracticeExamples,BROWSER_PRACTICE_ID,BROWSER_PRACTICE_TITLE,BROWSER_PRACTICE_SCOPE,BROWSER_PRACTICE_LINK,type PracticeCard} from '@/src/lib/browserPracticeExamples';
+
+import {practicePurposeNavigation} from '@/src/lib/practicePurposeNavigation';
 
 export const metadata=coursePageMetadata('فهرس أمثلة وأقسام الشرح','ابحث بعناوين الأمثلة والأقسام المشروحة، وافتح عنوانها مباشرة داخل الموضوع الأساسي.');
 const focus='focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
@@ -55,7 +57,8 @@ export default function ExampleDirectoryPage(){
       </nav>
     </header>
     {practiceGroups.map(group=>{
-      const purposes=group.kind==='browser'?browserPracticePurposeGroups(group.items):[];
+      const navigation=practicePurposeNavigation(group.kind,group.items);
+      const purposes=navigation?.groups??[];
       const renderCards=(items:readonly PracticeCard[]) => <div className="mt-3 grid gap-3 sm:grid-cols-2">
         {items.map(item=><div key={item.anchor} className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
           <p id={exampleDirectoryContextId(item.entry,"practice-"+group.kind,"runtime")} className="text-xs font-bold text-[var(--text-muted)]"><bdi dir="ltr">{item.runtime}</bdi> · الموضوع <bdi dir="ltr">{item.entry.number}</bdi></p>
@@ -66,12 +69,12 @@ export default function ExampleDirectoryPage(){
       return <section key={group.id} aria-labelledby={group.id} className="mt-5 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 sm:p-5">
       <h2 id={group.id} tabIndex={-1} className={'scroll-mt-28 text-lg font-black '+focus}>{group.title} ({group.items.length})</h2>
       <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">{group.scope}</p>
-      {purposes.length>0?<><nav id={BROWSER_PRACTICE_PURPOSE_INDEX} tabIndex={-1} aria-label="اختَر هدف تجربة المتصفح" className={'mt-3 scroll-mt-28 flex flex-wrap gap-2 '+focus}>
+      {navigation&&purposes.length>0?<><nav id={navigation.id} tabIndex={-1} aria-label={navigation.navLabel} className={'mt-3 scroll-mt-28 flex flex-wrap gap-2 '+focus}>
         {purposes.map(purpose=><a key={purpose.id} href={'#'+purpose.id} className={action+' border border-[var(--border-color)] [overflow-wrap:anywhere]'}>{purpose.label} <bdi dir="ltr" className="ms-1">({purpose.items.length})</bdi></a>)}
       </nav>{purposes.map(purpose=><section key={purpose.id} aria-labelledby={purpose.id} className="mt-4 border-t border-[var(--border-color)] pt-3">
         <h3 id={purpose.id} tabIndex={-1} className={'scroll-mt-28 text-base font-black '+focus}>{purpose.label} ({purpose.items.length})</h3>
         {renderCards(purpose.items)}
-        <a href={'#'+BROWSER_PRACTICE_PURPOSE_INDEX} className={action+' mt-2'} aria-label={'ارجع لأهداف تجارب المتصفح · '+purpose.label}>ارجع لأهداف تجارب المتصفح</a>
+        <a href={'#'+navigation.id} className={action+' mt-2'} aria-label={navigation.returnLabel+' · '+purpose.label}>{navigation.returnLabel}</a>
       </section>)}</>:renderCards(group.items)}
       <a href={'#'+EXAMPLE_DIRECTORY_LOG_ID} className={action+' mt-2'} aria-label={'جهّز سجل التدريب · '+group.title}>جهّز سجل التدريب</a>
       <a href={group.returnHref} className={action+' mt-2'}>{group.returnLabel}</a>
