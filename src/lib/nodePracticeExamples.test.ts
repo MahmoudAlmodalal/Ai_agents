@@ -9,10 +9,21 @@ import {NODE_PRACTICE_ID,NODE_PRACTICE_LINK,nodePracticeExamples,NODE_PRACTICE_C
 test('Node practice selects exact present code headers, never guessed or duplicated headings',()=>{
   const topics=exampleDirectory(getAllTopics());
   const practices=nodePracticeExamples(topics);
-  assert.equal(practices.length,6);
+  assert.equal(practices.length,7);
   assert.deepEqual(practices.map(item=>[item.entry.slug,item.entry.anchor,item.entry.codeFilenames[0]]),NODE_PRACTICE_CANDIDATES.map(item=>[item.slug,item.anchor,item.filename]));
   const subset=topics.filter(topic=>topic.slug==='backend-architecture-api-contracts');
   assert.equal(nodePracticeExamples(subset).length,1);
+  const integration=topics.filter(topic=>topic.slug==='frontend-backend-integration');
+  const session=nodePracticeExamples(integration).find(item=>item.anchor==='integration-session-switch-proof');
+  assert.ok(session);
+  assert.equal(session.filename,'session_switch_lab.mjs');
+  assert.equal(session.runtime,'Node.js 22+ · built-in');
+  assert.match(session.limit,/لا مصادقة أو HTTP أو متصفح فعلي/);
+  const withoutSession=integration.map(topic=>({...topic,entries:topic.entries.map(entry=>entry.anchor===session.anchor?{...entry,codeFilenames:['different.mjs']}:entry)}));
+  assert.equal(nodePracticeExamples(withoutSession).length,3);
+  const integrationHtml=renderArchiveExampleDirectory(integration,true);
+  assert.match(integrationHtml,/data-node-practice="frontend-backend-integration#integration-session-switch-proof"/);
+  assert.doesNotMatch(renderArchiveExampleDirectory(withoutSession,true),/data-node-practice="frontend-backend-integration#integration-session-switch-proof"/);
   const html=renderArchiveExampleDirectory(subset,true);
   assert.match(html,new RegExp('id="'+NODE_PRACTICE_ID+'"'));
   assert.match(html,/data-node-practice="backend-architecture-api-contracts#api-json-id-precision-proof"/);

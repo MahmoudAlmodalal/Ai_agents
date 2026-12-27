@@ -342,7 +342,7 @@ export default function LearnOverviewPage() {
               <a href={EXAMPLE_DIRECTORY_PATH+'#'+POSTGRES_PRACTICE_ID} className="inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">{POSTGRES_PRACTICE_LINK}</a>
             </div>}
             {group.id==='node'&&nodePracticeCount>0&&<div className="mt-3 rounded-lg border border-[var(--border-color)] p-2 text-xs leading-6 text-[var(--text-muted)]">
-              <p>{nodePracticeCount} تجارب إضافية عن JSON وردود HTTP والاختبارات. بعضها Node.js وحده وبعضها يحتاج Playwright وChromium؛ بطاقة المثال تحدد البيئة. انسخ الكود من الشرح، ولا تزيد عدّاد المختبرات الأساسية.</p>
+              <p>{nodePracticeCount} تجارب إضافية عن JSON وردود HTTP وحالة الجلسة والاختبارات. بعضها Node.js وحده وبعضها يحتاج Playwright وChromium؛ بطاقة المثال تحدد البيئة. انسخ الكود من الشرح، ولا تزيد عدّاد المختبرات الأساسية.</p>
               <a href={EXAMPLE_DIRECTORY_PATH+'#'+NODE_PRACTICE_ID} className="inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">{NODE_PRACTICE_LINK}</a>
             </div>}
             {group.id==='browser'&&browserPracticeCount>0&&<div className="mt-3 rounded-lg border border-[var(--border-color)] p-2 text-xs leading-6 text-[var(--text-muted)]">

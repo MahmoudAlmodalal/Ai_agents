@@ -18,12 +18,13 @@ for(const javaScriptEnabled of [true,false]){
       await expect(page.getByRole('region',{name:'مختبرات برمجية للتشغيل المحلي (56)'}).getByRole('listitem')).toHaveCount(56);
       await runtime.getByRole('link',{name:NODE_PRACTICE_LINK,exact:true}).press('Enter');
       await expect(page).toHaveURL(examplePath);
-      const catalog=page.getByRole('region',{name:NODE_PRACTICE_TITLE+' (6)'});
+      const catalog=page.getByRole('region',{name:NODE_PRACTICE_TITLE+' (7)'});
       const links=catalog.locator('a[data-node-practice]');
-      await expect(links).toHaveCount(6);
+      await expect(links).toHaveCount(7);
       await expect(catalog.getByRole('heading')).toBeFocused();
       await expect(catalog).toContainText('لا ملفات تنزيل مستقلة');
       await expect(catalog).toContainText('التثبيت الأول يحتاج إنترنت');
+      await expect(catalog.locator('a[data-node-practice="frontend-backend-integration#integration-session-switch-proof"]').locator('..')).toContainText('لا مصادقة أو HTTP أو متصفح فعلي');
       for(const [index,item] of NODE_PRACTICE_CANDIDATES.entries()){
         const link=links.nth(index),href='/learn/'+item.slug+'#'+item.anchor;
         await expect(link).toHaveAttribute('href',href);
@@ -47,7 +48,7 @@ for(const javaScriptEnabled of [true,false]){
     }finally{await context.close();}
   });
 }
-test('six Node practice links stay local and copy-only in both extracted archives',async({page,browser},testInfo)=>{
+test('seven Node practice links stay local and copy-only in both extracted archives',async({page,browser},testInfo)=>{
   await page.goto('/dashboard');
   await expect(page.getByTestId('archive-readiness')).toContainText('الحزمتان جاهزتان للتجهيز',{timeout:30000});
   const context=await browser.newContext({offline:true,javaScriptEnabled:false,viewport:{width:320,height:800}});
@@ -74,10 +75,11 @@ test('six Node practice links stay local and copy-only in both extracted archive
         await reader.getByRole('link',{name:NODE_PRACTICE_LINK,exact:true}).press('Enter');
       }
       await expect(reader).toHaveURL(url);
-      const catalog=reader.getByRole('region',{name:NODE_PRACTICE_TITLE+' (6)'});
+      const catalog=reader.getByRole('region',{name:NODE_PRACTICE_TITLE+' (7)'});
       const links=catalog.locator('a[data-node-practice]');
-      await expect(links).toHaveCount(6);
+      await expect(links).toHaveCount(7);
       await expect(reader.locator('#'+NODE_PRACTICE_ID)).toBeInViewport();
+      await expect(catalog.locator('a[data-node-practice="frontend-backend-integration#integration-session-switch-proof"]').locator('..')).toContainText('لا مصادقة أو HTTP أو متصفح فعلي');
       for(const [index,item] of NODE_PRACTICE_CANDIDATES.entries()){
         const link=links.nth(index),folder=root+'/course/topics/'+item.slug;
         await expect(link).toHaveAttribute('href','../course/topics/'+item.slug+'/lesson.html#'+item.anchor);
