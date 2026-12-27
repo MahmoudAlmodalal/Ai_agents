@@ -5,6 +5,7 @@ import {normalizePastedFilename,normalizeTechnicalSearch,normalizeTopicNumber,pa
 
 export const EXAMPLE_DIRECTORY_PATH='/learn/examples';
 export const LEARN_EXAMPLE_DIRECTORY_LINK_ID='learn-example-directory';
+export const EXAMPLE_DIRECTORY_LOG_ID='example-training-log';
 export const exampleDirectoryTopicId=(slug:string)=>'examples-topic-'+slug;
 
 export type ExampleDirectoryEntry={

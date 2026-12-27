@@ -1,8 +1,10 @@
-import {exampleDirectoryKey,exampleDirectoryTopicId,type ExampleDirectoryTopic} from './exampleDirectory';
+import {exampleDirectoryKey,exampleDirectoryTopicId,EXAMPLE_DIRECTORY_LOG_ID,type ExampleDirectoryTopic} from './exampleDirectory';
 
 import {frameworkPracticeExamples,FRAMEWORK_PRACTICE_ID,FRAMEWORK_PRACTICE_TITLE,FRAMEWORK_PRACTICE_SCOPE,FRAMEWORK_PRACTICE_LINK} from './frameworkPracticeExamples';
 import {postgresPracticeExamples,POSTGRES_PRACTICE_ID,POSTGRES_PRACTICE_TITLE,POSTGRES_PRACTICE_SCOPE,POSTGRES_PRACTICE_LINK} from './postgresPracticeExamples';
 import {nodePracticeExamples,NODE_PRACTICE_ID,NODE_PRACTICE_TITLE,NODE_PRACTICE_SCOPE,NODE_PRACTICE_LINK} from './nodePracticeExamples';
+import {LOCAL_LAB_LOG_RESOURCE} from '@/src/data/sharedTrainingResources';
+import {LOCAL_LAB_BEFORE_RUN_GUIDE,LOCAL_LAB_AFTER_RUN_GUIDE} from '@/src/data/localLabs';
 import {browserPracticeExamples,BROWSER_PRACTICE_ID,BROWSER_PRACTICE_TITLE,BROWSER_PRACTICE_SCOPE,BROWSER_PRACTICE_LINK} from './browserPracticeExamples';
 
 export const ARCHIVE_EXAMPLE_DIRECTORY_PATH='resources/examples.html';
@@ -44,17 +46,20 @@ a{display:inline-flex;box-sizing:border-box;align-items:center;min-block-size:44
 .topic{min-inline-size:0;border:1px solid GrayText;border-radius:.45rem;padding:.45rem}.topic h3{margin:.2rem .5rem}.topic>a{border:1px solid GrayText;border-radius:.45rem}
 .topic ul{list-style:none;padding:0;margin:.25rem 0}.topic li+li{border-block-start:1px solid GrayText}.topic li a{display:flex;inline-size:100%}
 .code-label{font-size:.85em;margin:.1rem .55rem .55rem}.code-label bdi{display:block;font-family:monospace}
-.notice{border:1px solid GrayText;padding:.6rem;border-radius:.45rem}
+.notice{border:1px solid GrayText;padding:.6rem;border-radius:.45rem}.notice a{flex-wrap:wrap;min-inline-size:0}.notice a bdi{min-inline-size:0;max-inline-size:100%}
 </style></head><body><main>
 <header><h1>فهرس أمثلة وأقسام الشرح المرفقة</h1>
 <p><bdi dir="ltr">${inventory.entries}</bdi> عنوانًا داخل <bdi dir="ltr">${inventory.topics}</bdi> موضوعًا من الدروس الموجودة فعلًا في هذه الحزمة. افتح العنوان لتنتقل مباشرة إلى مكانه في ملف الدرس المحلي. من بطاقة الموضوع افتح فهرس أمثلة الملف نفسه لتوضيح مواده المرفقة.</p>
 <p class="notice">فك ضغط الحزمة كاملة واترك المجلدات كما هي. استخدم بحث المتصفح (<bdi dir="ltr">Ctrl+F / ⌘+F</bdi> أو «بحث في الصفحة») بعنوان المثال أو الموضوع أو اسم ملف الكود الظاهر، أو اختَر نطاق الرقم. أسماء رؤوس الكود ليست روابط تنزيل. لا يحتاج الفهرس إلى اتصال أو JavaScript. هذه روابط للشرح، مش ملفات جديدة أو نتائج تشغيل أو تقييم أو استعادة لسجلاتك. لا تشمل أدوات الموقع التفاعلية أو محاضرات الإنتاج.</p>
 <div class="links">${includeCourseIndex?'<a href="../index.html">ارجع لفهرس مواد المسار</a>':''}<a href="./training-files.html">افتح فهرس أسماء ملفات التدريب</a><a href="./rubric-worksheets.html">افتح فهرس أوراق دليل التقييم</a>${practiceGroups.map(group=>'<a href="#'+group.id+'">'+esc(group.link)+'</a>').join('')}</div>
+<section class="notice" aria-labelledby="${EXAMPLE_DIRECTORY_LOG_ID}"><h2 id="${EXAMPLE_DIRECTORY_LOG_ID}" tabindex="-1">جهّز سجل التدريب قبل تشغيل المثال</h2>
+<p id="example-training-log-help">إذا اخترت مثالًا قابلًا للتشغيل، راجع أداة التشغيل المطلوبة. ${esc(LOCAL_LAB_BEFORE_RUN_GUIDE)} ${esc(LOCAL_LAB_AFTER_RUN_GUIDE)} احفظ نسختك لتعديلها خارج ملفات الحزمة؛ هذا القالب الأصلي فارغ.</p>
+<a href="./${esc(LOCAL_LAB_LOG_RESOURCE.path.replace(/^resources\//,''))}" aria-describedby="example-training-log-help">افتح سجل التدريب الفارغ المرفق: <bdi dir="ltr">${esc(LOCAL_LAB_LOG_RESOURCE.filename)}</bdi></a></section>
 ${ranges.length?'<nav id="examples-ranges" class="range-nav" tabindex="-1" aria-label="نطاقات أرقام المواضيع المرفقة">'+ranges.map(range=>'<a href="#'+range.id+'"><bdi dir="ltr">'+range.start+'–'+range.end+'</bdi></a>').join('')+'</nav>':''}
 </header>
 ${practiceGroups.map(group=>`<section class="range" aria-labelledby="${group.id}"><h2 id="${group.id}" tabindex="-1">${esc(group.title)} (${group.items.length})</h2>
 <p>${esc(group.scope)}</p><div class="topic-grid">${group.items.map(item=>`<div class="topic"><p><bdi dir="ltr">${esc(item.runtime)}</bdi> · الموضوع <bdi dir="ltr">${esc(item.entry.number)}</bdi></p><a data-${group.kind}-practice="${esc(exampleDirectoryKey(item.entry))}" href="../course/topics/${esc(encodeURIComponent(item.slug))}/lesson.html#${esc(encodeURIComponent(item.anchor))}">${esc(item.question)}</a><p class="code-label">انسخ الكود باسم <bdi dir="ltr">${esc(item.filename)}</bdi>${esc(item.limit)}</p></div>`).join('')}</div>
-${includeCourseIndex?'<a href="'+group.returnHref+'">'+esc(group.returnLabel)+'</a>':''}</section>`).join('')}
+<a href="#${EXAMPLE_DIRECTORY_LOG_ID}" aria-label="${esc('جهّز سجل التدريب · '+group.title)}">جهّز سجل التدريب</a>${includeCourseIndex?'<a href="'+group.returnHref+'">'+esc(group.returnLabel)+'</a>':''}</section>`).join('')}
 ${ranges.length?ranges.map(range=>`<section class="range" aria-labelledby="${range.id}"><h2 id="${range.id}" tabindex="-1">المواضيع <bdi dir="ltr">${range.start}–${range.end}</bdi></h2>
 <div class="topic-grid">${range.topics.map(topic=>`<section class="topic" aria-labelledby="${esc(exampleDirectoryTopicId(topic.slug))}"><h3 id="${esc(exampleDirectoryTopicId(topic.slug))}" tabindex="-1">موضوع <bdi dir="ltr">${esc(topic.number)}</bdi> · <bdi dir="auto">${esc(topic.title)}</bdi></h3>
 <a data-archive-topic-example-index="${esc(topic.slug)}" href="../course/topics/${esc(encodeURIComponent(topic.slug))}/lesson.html#archive-example-index" aria-label="${esc('افتح فهرس أمثلة الملف · موضوع '+topic.number)}">افتح فهرس أمثلة الملف</a>

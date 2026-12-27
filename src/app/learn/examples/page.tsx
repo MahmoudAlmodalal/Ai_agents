@@ -1,9 +1,10 @@
 import {BidiText} from '@/src/components/BidiText';
 import {coursePageMetadata} from '@/src/app/metadata';
 import {getAllTopics} from '@/src/lib/topicRegistry';
-import {exampleDirectory,exampleDirectoryHref,exampleDirectoryTopicId,LEARN_EXAMPLE_DIRECTORY_LINK_ID} from '@/src/lib/exampleDirectory';
+import {exampleDirectory,exampleDirectoryHref,exampleDirectoryTopicId,LEARN_EXAMPLE_DIRECTORY_LINK_ID,EXAMPLE_DIRECTORY_LOG_ID} from '@/src/lib/exampleDirectory';
 import {ExampleFinder} from './ExampleFinder';
 import {READER_ANCHORS} from '@/src/lib/readerAnchors';
+import {LOCAL_LAB_LOG,LOCAL_LAB_LOG_FILENAME,LOCAL_LAB_BEFORE_RUN_GUIDE,LOCAL_LAB_AFTER_RUN_GUIDE} from '@/src/data/localLabs';
 import {frameworkPracticeExamples,FRAMEWORK_PRACTICE_ID,FRAMEWORK_PRACTICE_TITLE,FRAMEWORK_PRACTICE_SCOPE,FRAMEWORK_PRACTICE_LINK} from '@/src/lib/frameworkPracticeExamples';
 import {postgresPracticeExamples,POSTGRES_PRACTICE_ID,POSTGRES_PRACTICE_TITLE,POSTGRES_PRACTICE_SCOPE,POSTGRES_PRACTICE_LINK} from '@/src/lib/postgresPracticeExamples';
 import {nodePracticeExamples,NODE_PRACTICE_ID,NODE_PRACTICE_TITLE,NODE_PRACTICE_SCOPE,NODE_PRACTICE_LINK} from '@/src/lib/nodePracticeExamples';
@@ -40,6 +41,11 @@ export default function ExampleDirectoryPage(){
         <a href="/learn/rubric-worksheets" className={action}>فهرس أوراق دليل التقييم</a>
         <a href="/saved#saved-local-library" className={action}>دروسي المحفوظة في هذا المتصفح</a>
       </div>
+      <section aria-labelledby={EXAMPLE_DIRECTORY_LOG_ID} className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
+        <h2 id={EXAMPLE_DIRECTORY_LOG_ID} tabIndex={-1} className={'scroll-mt-28 font-black '+focus}>جهّز سجل التدريب قبل تشغيل المثال</h2>
+        <p id="example-training-log-help" className="mt-1 text-sm leading-7 text-[var(--text-muted)]">إذا اخترت مثالًا قابلًا للتشغيل، راجع أداة التشغيل المطلوبة. {LOCAL_LAB_BEFORE_RUN_GUIDE} {LOCAL_LAB_AFTER_RUN_GUIDE}</p>
+        <a href={'data:text/plain;charset=utf-8,'+encodeURIComponent(LOCAL_LAB_LOG)} download={LOCAL_LAB_LOG_FILENAME} aria-describedby="example-training-log-help" className={action+' mt-1 flex-wrap min-w-0 max-w-full border border-[var(--border-color)]'}>نزّل سجل التدريب الفارغ <bdi dir="ltr" className="ms-1 min-w-0 font-mono [overflow-wrap:anywhere]">{LOCAL_LAB_LOG_FILENAME}</bdi></a>
+      </section>
       <nav id="examples-ranges" tabIndex={-1} aria-label="نطاقات أرقام المواضيع" className={'mt-3 scroll-mt-28 grid grid-cols-2 gap-2 sm:grid-cols-6 '+focus}>
         {ranges.map(range=><a key={range.id} href={'#'+range.id} className={action+' justify-center border border-[var(--border-color)]'}><bdi dir="ltr">{range.start}–{range.end}</bdi></a>)}
       </nav>
@@ -54,6 +60,7 @@ export default function ExampleDirectoryPage(){
           <p className="text-xs leading-6 text-[var(--text-muted)]">انسخ الكود باسم <bdi dir="ltr" className="block font-mono [overflow-wrap:anywhere]">{item.filename}</bdi>{item.limit}</p>
         </div>)}
       </div>
+      <a href={'#'+EXAMPLE_DIRECTORY_LOG_ID} className={action+' mt-2'} aria-label={'جهّز سجل التدريب · '+group.title}>جهّز سجل التدريب</a>
       <a href={group.returnHref} className={action+' mt-2'}>{group.returnLabel}</a>
     </section>)}
     {ranges.map(range=><section key={range.id} aria-labelledby={range.id} className="mt-5 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 sm:p-5">
