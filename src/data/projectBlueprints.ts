@@ -31,6 +31,24 @@ export const projectBlueprints: readonly ProjectBlueprint[] = [
     checks: ['فعّل حفظ المثال وأضف «حلّ مسألة»، ثم علّمه منجزًا.', 'جرّب إدخال مسافات فقط وتأكد من رفضها.', 'أعد تحميل الملف في المتصفّح نفسه وتحقّق من علامة الإنجاز.'],
     scope: 'موقع ثابت بلا حسابات. قائمة التدريب محلية ومستقلة عن سجلات المشاريع، ولا تتزامن بين الأجهزة.',
   },
+  {
+    id: 'booking-v1',
+    title: 'حجز موعد',
+    level: 'متوسط',
+    brief: 'يختار الطالب وقتًا شاغرًا في مختبر تدريبي ثم يؤكده. يحمي الخادم الحجز المشترك من التعارض.',
+    kind: 'server',
+    requirements: ['شاشة للأوقات', 'شاشة للتأكيد', 'رفض تكرار حجز الموعد'],
+    stages: [
+      { step: 'data', template: 'homework-backend', output: 'عقد طلب الحجز وردّ التعارض' },
+      { step: 'design', template: 'homework-database', output: 'جدول بمفتاح فريد للموعد' },
+      { step: 'verify', template: 'homework-testing', output: 'تجربة الموعد المتاح وتكراره' },
+      { step: 'preflight', template: 'homework-security', output: 'خطة فحص الصلاحيات في الخادم' },
+      { step: 'host', template: 'homework-deployment', output: 'خدمة ويب بقاعدة دائمة ونسخ احتياطي' },
+    ],
+    file: '/examples/booking.html',
+    checks: ['اختر الوقت الأول وأكّد الحجز.', 'عد للأوقات واختر الموعد نفسه وتحقّق من رفض التكرار.', 'راجع عقد الطلب وجدول الاختبارات في ملف المثال.'],
+    scope: 'محاكاة مؤقتة بأوقات اصطناعية. لم نختبر جهازين أو صلاحيات حقيقية. الحجز المشترك يحتاج خادمًا وقاعدة دائمة ولا يكفي رفع ملفات ثابتة.',
+  },
 ];
 
 export function instantiateBlueprint(blueprint: ProjectBlueprint) {

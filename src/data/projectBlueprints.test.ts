@@ -8,7 +8,7 @@ import { getTopicBySlug } from '../lib/topicRegistry';
 import { parseProject } from '../lib/workspace/schema';
 
 test('blueprint identities, lessons, workshop steps, templates and licensed examples stay reachable', () => {
-  assert.deepEqual(projectBlueprints.map(item => item.id), ['homework-v1']);
+  assert.deepEqual(projectBlueprints.map(item => item.id), ['homework-v1', 'booking-v1']);
   for (const item of projectBlueprints) {
     const source = readFileSync('public' + item.file, 'utf8');
     assert.match(source, /MIT License/);
@@ -37,4 +37,12 @@ test('copies start without confirmed results, never sharing state or altering th
     assert.equal(second.decisions.blueprint, base.id);
     assert.deepEqual(item, base);
   }
+});
+
+test('a shared booking always starts on the server route without changing the homework route', () => {
+  const [homework, booking] = projectBlueprints.map(instantiateBlueprint);
+  assert.equal(booking.kind, 'server');
+  assert.equal(booking.launch.hosting, 'server');
+  assert.equal(homework.launch.hosting, 'static');
+  assert.equal(launchSteps(booking.kind).find(step => step.id === 'host')?.lesson, 'backend-database-deployment');
 });
