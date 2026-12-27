@@ -7,6 +7,7 @@ import {type ProjectV1} from '@/src/lib/workspace/schema';
 import {hostingLabels,PROJECT_LIMIT} from '@/src/lib/launchGuide';
 import {LegacyImport} from './LegacyImport';
 import {Documents} from "./Documents";
+import {Tasks} from "./Tasks";
 import styles from './projects.module.css';
 
 const errors={
@@ -127,6 +128,7 @@ export default function Projects(){
         <ProjectEditor key={active.revision} project={active} save={save}/>
       </section>
       <Documents project={active} save={save}/>
+      <Tasks project={active} save={save}/>
     </div>}
   </div>;
 }
