@@ -77,6 +77,9 @@ export default async function PracticePage({ params }: Props) {
       <section className={card}>
         <h2 id="exercise" tabIndex={-1} className={heading}>جرّب بنفسك</h2>
         <p><LessonText text={lesson.exercise} /></p>
+        {slug === 'first-screen' && <a className={link} href="/examples/first-screen/index.html">
+          افتح محرّر أول شاشة للتجربة المعزولة
+        </a>}
         <details className="rounded-xl bg-[var(--bg-card-subtle)] px-4">
           <summary className={summary}>قارن إجابتك بالحل بعد المحاولة</summary>
           <p className="pb-4"><LessonText text={lesson.solution} /></p>
