@@ -165,8 +165,11 @@ export default function ProjectStarterPage() {
       <footer className={styles.lessonNav}>
         <p>جرّبت أول ميزة ووثّقت تشغيلها؟ الآن طبّق مراجعة الكود والاختبار والنشر على نفس مشروعك.</p>
         <p id="starter-next-worksheet-guide">إذا بدك تبدأ بتوثيق كيف وصلت النتيجة من الواجهة، افتح قالب مراجعة الربط الفارغ. القالب ما بياخد ملاحظاتك من الورشة، وبيفتح بتبويب جديد حتى تضل مسودتك هون.</p>
+        <p id="starter-next-lecture-guide">إذا نص الورشة لسه مش محفوظ، الانتقال من هالتبويب ممكن يضيّعه. نزّل ملخّص الجلسة أولًا أو افتح المحاضرة بتبويب جديد وخلي الورشة مفتوحة؛ المحاضرة الجديدة ما بتستورد ملاحظاتك تلقائيًا.</p>
         <div className={styles.actions}>
-          <Link className={styles.primary} href={productionLessonPath(14)}>تابع إلى المحاضرة ١٤ <ArrowLeft size={16} aria-hidden="true" /></Link>
+          <a href="#workshop-export-guide" className={styles.secondary}>ارجع لدليل ملخّص الورشة قبل الانتقال</a>
+          <Link className={styles.primary} href={productionLessonPath(14)} aria-describedby="starter-next-lecture-guide">تابع إلى المحاضرة ١٤ <ArrowLeft size={16} aria-hidden="true" /></Link>
+          <a href={productionLessonPath(14)} className={`${styles.secondary} no-print`} target="_blank" rel="noopener noreferrer" aria-describedby="starter-next-lecture-guide">افتح المحاضرة ١٤ (تبويب جديد)</a>
           <a href={productionWorksheetPath(14, INTEGRATION_WORKSHEET_ID)} className={`${styles.secondary} no-print`} target="_blank" rel="noopener" aria-describedby="starter-next-worksheet-guide">افتح قالب مراجعة الربط (تبويب جديد)</a>
         </div>
       </footer>

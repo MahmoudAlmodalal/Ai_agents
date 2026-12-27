@@ -914,3 +914,19 @@ test('FAQ prompt archive scope links to the shareable option without downloading
   await expect(page.getByRole('button', { name: 'تنزيل مواد المسار فقط', exact: true })).toHaveAccessibleDescription(/بدون سجلاتك أو تخصيصاتك أو قيم حقول مشروعك/);
   expect(downloads).toBe(0);
 });
+
+test('FAQ workshop snapshot search opens the exact workshop guidance without a download', async ({page})=>{
+  await page.setViewportSize({width:320,height:800});
+  let downloads=0;
+  page.on('download',()=>downloads++);
+  await page.goto('/faq');
+  const search=page.getByRole('searchbox',{name:'ابحث في الأسئلة الشائعة'});
+  await search.fill('project-workshop-notes.txt');
+  const question=page.locator('#faq-question-workshop-notes');
+  await expect(question).toBeVisible();
+  await question.press('Enter');
+  await question.locator('..').getByRole('link',{name:'افتح دليل ملخّص الورشة',exact:true}).press('Enter');
+  await expect(page).toHaveURL('/learn/production/start#workshop-export-guide');
+  await expect(page.locator('#workshop-export-guide')).toBeFocused();
+  expect(downloads).toBe(0);
+});

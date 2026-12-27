@@ -33,6 +33,9 @@ test('FAQ suggestions match Arabic phrasing, reordered technical aliases, and pu
     ['merged PR', 'merge-snapshot'],
     ['repo transfer', 'repo-site-handoff'],
     ['نقل ملكية المستودع', 'repo-site-handoff'],
+    ['ملخص الورشة', 'workshop-notes'],
+    ['project-workshop-notes.txt', 'workshop-notes'],
+    ['انتقل للمحاضرة بدون ما تضيع المسودة', 'workshop-notes'],
   ];
   for (const [phrase, id] of expected) assert.ok(faqMatches(phrase).has(id), phrase);
   assert.deepEqual([...faqMatches('ما لقيت الفرع على githup?')], ['remote-branch']);

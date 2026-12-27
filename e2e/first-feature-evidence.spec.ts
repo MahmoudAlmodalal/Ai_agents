@@ -621,3 +621,39 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+
+for (const javaScriptEnabled of [true,false]) {
+  test(`starter footer keeps a draft open while the next lecture opens separately (scripts ${javaScriptEnabled})`, async ({browser,baseURL})=>{
+    const context = await browser.newContext({baseURL,javaScriptEnabled,viewport:{width:320,height:800}});
+    try {
+      const page=await context.newPage();
+      await page.goto('/learn/production/start');
+      const note=page.getByRole('textbox',{name:'آخر خطوة أنجزتها',exact:true});
+      const fixture='SYNTHETIC UNSAVED WORKSHOP NOTE';
+      if(javaScriptEnabled) await note.fill(fixture);
+      const sameTab=page.getByRole('link',{name:'تابع إلى المحاضرة ١٤',exact:true});
+      await expect(sameTab).toHaveAccessibleDescription(/الانتقال من هالتبويب ممكن يضيّعه/);
+      const guide=page.getByRole('link',{name:'ارجع لدليل ملخّص الورشة قبل الانتقال',exact:true});
+      await expect(guide).toHaveAttribute('href','#workshop-export-guide');
+      await guide.press('Enter');
+      await expect(page).toHaveURL('/learn/production/start#workshop-export-guide');
+      await expect(page.locator('#workshop-export-guide')).toBeFocused();
+      const link=page.getByRole('link',{name:'افتح المحاضرة ١٤ (تبويب جديد)',exact:true});
+      await expect(link).toHaveAccessibleDescription(/المحاضرة الجديدة ما بتستورد ملاحظاتك تلقائيًا/);
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      const [lecture]=await Promise.all([page.waitForEvent('popup'),link.press('Enter')]);
+      await expect(lecture).toHaveURL('/learn/production/14');
+      expect(await lecture.evaluate(()=>window.opener)).toBeNull();
+      await expect(lecture.locator('main')).not.toContainText(fixture);
+      await lecture.close();
+      await expect(page).toHaveURL('/learn/production/start#workshop-export-guide');
+      if(javaScriptEnabled) {
+        await expect(note).toHaveValue(fixture);
+        await expect(page.getByRole('progressbar')).toHaveAttribute('value','0');
+        expect(await page.evaluate(()=>localStorage.getItem('ai-agents:beginner-workshop:v1'))).toBeNull();
+      }
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+    } finally {await context.close();}
+  });
+}

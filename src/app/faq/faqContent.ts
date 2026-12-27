@@ -1,6 +1,6 @@
 import { COURSE_MATERIALS_DOWNLOAD_PATH, PORTFOLIO_SHEET_PATH, QA_RETEST_EXAMPLE_PATH, SAVE_PREVIEW_ID } from '@/src/lib/productionAnchors';
 import { READER_ANCHORS } from '@/src/lib/readerAnchors';
-import { PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS, PROMPT_ARCHIVE_PENDING_CUSTOMIZATIONS, WORKSHOP_ARCHIVE_EXCLUSION } from '@/src/lib/promptArchiveScope';
+import { PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS, PROMPT_ARCHIVE_PENDING_CUSTOMIZATIONS, WORKSHOP_ARCHIVE_EXCLUSION, WORKSHOP_ARCHIVE_GUIDE_PATH } from '@/src/lib/promptArchiveScope';
 
 export const FAQ_GROUPS = [
   {
@@ -11,6 +11,7 @@ export const FAQ_GROUPS = [
       { id: 'borrowhub', question: 'هل BorrowHub مشروع إلزامي؟', answer: 'لا. BorrowHub مثال مرافق له قواعده الخاصة. طبّق المنهج على مشروعك وسجّل قراراته في PRD؛ لا تنقل شروط استعارة المعدات تلقائيًا.', href: '/borrowhub', label: 'دراسة BorrowHub' },
       { id: 'first-step', question: 'هل أبدأ بالبرمجة مباشرة؟', answer: 'ابدأ بتحديد المشكلة والمستخدم وMVP، ثم اكتشف المتطلبات واعتمد الوثائق والمخططات والتصميم والخطة المناسبة للمرحلة قبل تنفيذ مهمة صغيرة قابلة للتحقق.', href: '/learn/project-idea-mvp', label: 'اختيار الفكرة وMVP' },
       { id: 'project-draft-file', question: 'وين أنزّل مسودة المشروع؟ وليش في قوالب ما إلها تنزيل؟', answer: 'مسودات المشروع ملفات Markdown فارغة للتعبئة، مثل سياق المشروع وسجل القرارات. افتح المسودة واضغط «تنزيل المسودة»، وبعدين حطّ الملف في المسار المكتوب بجانب اسمها. القوالب المرجعية الأربعة عشر مش ملفات مرفوعة؛ بطاقاتها بتشرح الحقول وبتسمح بنسخها. وإذا بدك حزمة مواد المسار كلها بدون سجلاتك، اختَر «تنزيل مواد المسار فقط» من لوحة التعلّم.', href: '/templates#starter-project-context', label: 'افتح مسودة سياق المشروع للتنزيل' },
+      { id: 'workshop-notes', question: 'كيف أنزّل ملخّص ورشة البداية قبل ما أنتقل للمحاضرة؟', answer: 'من تبويب الورشة المفتوح، افتح «ملخّص تقدّمك للنسخ أو التنزيل» ونزّل project-workshop-notes.txt. النص واختيارات التحقق الظاهرة تدخل في الملخّص حتى لو الحفظ مطفأ أو فشل. هذا ملف خاص قابل للقراءة، مش استعادة لتقدّمك. إذا بدك تقرأ المحاضرة التالية مع إبقاء المسودة، افتح خيار «تبويب جديد» في أسفل الورشة. فتح الورشة من جديد ما بيسترجع التعديل غير المحفوظ.', href: WORKSHOP_ARCHIVE_GUIDE_PATH, label: 'افتح دليل ملخّص الورشة' },
       { id: 'grill-me', question: 'هل Grill Me يكتب PRD تلقائيًا؟', answer: 'Grill Me مقابلة تدريجية تكشف القرارات الناقصة. بعد الإجابات الفعلية ووضوح الافتراضات والأسئلة نطلب PRD ونراجعه. SRS يفصل سلوك النظام وكيفية اختباره.', href: '/learn/discovery-grill-me', label: 'اكتشاف المتطلبات' },
       { id: 'without-ai', question: 'هل بقدر أكمل بدون اشتراك ذكاء اصطناعي؟', answer: 'نعم. اكتب السؤال والقرار بنفسك، ارسم أو نفذ خطوة واحدة، ثم افحصها بقائمة التحقق. إذا تعطل الوكيل أو ما عندك حساب، لا تؤجل تحديد المشكلة أو بناء المخرج التالي.', href: '/start#project-path', label: 'شوف مسار المشروع خطوة بخطوة' },
     ],
@@ -73,6 +74,7 @@ export const FAQ_QUESTION_COUNT = FAQ_GROUPS.reduce((total, group) => total + gr
 type FaqId = (typeof FAQ_GROUPS)[number]['questions'][number]['id'];
 
 export const FAQ_SEARCH_ALIASES: Partial<Record<FaqId, readonly string[]>> = {
+  'workshop-notes': ['ملخص الورشة', 'نزل ملخص ورشة البداية', 'project-workshop-notes.txt', 'workshop snapshot', 'انتقل للمحاضرة بدون ما تضيع المسودة'],
   'project-draft-file': ['نزل ملف md', 'تحميل مسودة', 'تنزيل Markdown', 'وين الملفات المرجعية', 'download project draft'],
   'first-step': ['من وين أبدأ', 'بداية المشروع', 'MVP', 'خطوة أولى'],
   'grill-me': ['GrillMe', 'جمع المتطلبات', 'استجواب الفكرة'],
