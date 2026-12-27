@@ -4,6 +4,7 @@ import { TopicCategory, ContentType } from '@/src/types/topic.ts';
 import { CATEGORY_METADATA } from '@/src/data/topicCategories';
 
 interface FilterToolbarProps {
+  ready: boolean;
   selectedCategory: TopicCategory;
   onSelectCategory: (category: TopicCategory) => void;
   selectedContentType: ContentType;
@@ -44,6 +45,7 @@ const CONTENT_TYPES: { id: ContentType; label: string }[] = [
 ];
 
 export const FilterToolbar: React.FC<FilterToolbarProps> = ({
+  ready,
   selectedCategory,
   onSelectCategory,
   selectedContentType,
@@ -100,13 +102,14 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
     showFavoritesOnly;
 
   return (
-    <div data-options-expanded={showAllOptions} onKeyDown={handleFilterKey} className="filter-toolbar bg-[var(--bg-surface)] border-b border-[var(--border-color)] py-2.5 px-3 sm:px-6 lg:px-8 transition-colors no-print">
+    <div data-options-expanded={showAllOptions} onKeyDown={handleFilterKey} className="filter-toolbar bg-[var(--bg-surface)] border-b border-[var(--border-color)] py-2.5 px-3 sm:px-6 lg:px-8 transition-colors no-print [&_button:disabled]:cursor-default [&_button:disabled]:opacity-60">
       <div className="max-w-7xl mx-auto space-y-2">
         {/* Row 1: Categories & Favorites Swipeable Chips */}
         <div id="topic-category-options" role="group" aria-label="تصفية حسب قسم الموضوع" className="category-row flex items-center gap-1.5 overflow-x-auto scrollbar-none py-0.5 -mx-1 px-1">
           {/* Favorites Dedicated Chip */}
           <button
             type="button"
+            disabled={!ready}
             aria-pressed={showFavoritesOnly}
             aria-label="المفضلة"
             ref={firstCategory}
@@ -141,6 +144,7 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
               <button
                 key={cat.id}
                 type="button"
+                disabled={!ready}
                 aria-pressed={active}
                 onClick={() => {
                   if (showFavoritesOnly) onToggleFavoritesOnly();
@@ -174,6 +178,7 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
                 <button
                   key={type.id}
                   type="button"
+                  disabled={!ready}
                   aria-pressed={active}
                   onClick={() => onSelectContentType(type.id)}
                   className={`min-h-[44px] px-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)] text-[11px] font-semibold rounded-lg border transition-all cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1 ${
@@ -213,6 +218,7 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
             </span>
             <button
               type="button"
+              disabled={!ready}
               aria-expanded={showAllOptions}
               aria-controls="topic-category-options topic-content-type-options"
               ref={toggleOptions}
@@ -227,6 +233,7 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
             {isFiltered && (
               <button
                 type="button"
+                disabled={!ready}
                 aria-label={searchQuery.trim() ? "مسح بحث المواضيع والفلاتر" : "مسح فلاتر المواضيع"}
                 onClick={onResetFilters}
                 className="min-h-[44px] rounded px-1 text-red-600 dark:text-red-400 font-bold hover:underline cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)]"

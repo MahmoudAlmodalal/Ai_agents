@@ -1037,6 +1037,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
       />
 
       <FilterToolbar
+        ready={catalogReady}
         selectedCategory={selectedCategory}
         onSelectCategory={handleSelectCategory}
         selectedContentType={selectedContentType}

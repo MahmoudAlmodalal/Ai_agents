@@ -15,6 +15,7 @@ for (const width of [320, 360]) {
     });
     await page.goto('/');
     const toggle = page.getByRole('button', { name: 'القارئ الصوتي', exact: true });
+    await expect(toggle).toBeEnabled();
     await toggle.press('Enter');
     const player = page.getByRole('complementary', { name: 'مشغل القراءة الصوتية الذكية' });
     await expect(player).toBeVisible();
@@ -65,6 +66,7 @@ test('changing audio speed uses the selected rate and does not resume paused spe
     } });
   });
   await page.goto('/');
+  await expect(page.getByRole('button', { name: 'القارئ الصوتي', exact: true })).toBeEnabled();
   await page.getByRole('button', { name: 'القارئ الصوتي', exact: true }).press('Enter');
   const player = page.getByRole('complementary', { name: 'مشغل القراءة الصوتية الذكية' });
   const speed = player.getByRole('combobox', { name: 'سرعة القراءة' });
@@ -94,6 +96,7 @@ test('unavailable speech is explained without falsely pressing the catalog toggl
   await expect(page.getByRole('button', { name: 'البحث', exact: true })).toHaveAttribute('aria-keyshortcuts', 'Alt+/');
   const opener = page.getByRole('button', { name: 'القارئ الصوتي', exact: true });
   await expect(opener).toHaveAttribute('aria-pressed', 'false');
+  await expect(opener).toBeEnabled();
   await opener.press('Enter');
   await expect(opener).toBeFocused();
   await expect(opener).toHaveAttribute('aria-pressed', 'false');
@@ -118,6 +121,7 @@ test('unavailable speech is explained without falsely pressing the catalog toggl
   await expect(toast).toHaveCount(0);
   await expect(opener).toBeFocused();
 
+  await expect(opener).toBeEnabled();
   await opener.press('Enter');
   await expect(toast).toBeVisible();
   await dismiss.focus();
@@ -148,6 +152,7 @@ test('audio navigation distinguishes both course boundaries from filtered result
   });
   await page.goto('/');
   const played = () => page.evaluate(() => Reflect.get(window, 'testAudioReadList')() as string[]);
+  await expect(page.getByRole('button', { name: 'القارئ الصوتي', exact: true })).toBeEnabled();
   await page.getByRole('button', { name: 'القارئ الصوتي', exact: true }).press('Enter');
   const player = page.getByRole('complementary', { name: 'مشغل القراءة الصوتية الذكية' });
   const previous = player.getByRole('button', { name: 'الموضوع السابق', exact: true });
@@ -199,6 +204,7 @@ test('queued audio is not announced as playing, and only the current failure cha
   const opener = page.getByRole('button', { name: 'القارئ الصوتي', exact: true });
   const player = page.getByRole('complementary', { name: 'مشغل القراءة الصوتية الذكية' });
   await expect(player).toHaveCount(0);
+  await expect(opener).toBeEnabled();
   await opener.press('Enter');
   const status = player.getByRole('status');
   await expect(status).toHaveText('بانتظار بدء القراءة الصوتية.');
@@ -277,6 +283,7 @@ test('the current audio topic opens its written explanation even while playing a
     } });
   });
   await page.goto('/');
+  await expect(page.getByRole('button', { name: 'القارئ الصوتي', exact: true })).toBeEnabled();
   await page.getByRole('button', { name: 'القارئ الصوتي', exact: true }).press('Enter');
   const player = page.getByRole('complementary', { name: 'مشغل القراءة الصوتية الذكية' });
   const written = player.getByRole('link', { name: /اقرأ نص هذا الدرس/ });
@@ -370,6 +377,7 @@ test('natural audio completion offers replay and the full text without counting 
     } });
   });
   await page.goto('/');
+  await expect(page.getByRole('button', { name: 'القارئ الصوتي', exact: true })).toBeEnabled();
   await page.getByRole('button', { name: 'القارئ الصوتي', exact: true }).press('Enter');
   const player = page.getByRole('complementary', { name: 'مشغل القراءة الصوتية الذكية' });
   const pause = player.getByRole('button', { name: 'إيقاف مؤقت', exact: true });
@@ -483,6 +491,7 @@ test('reduced-motion audio player appears without moving and closes back to its 
   });
   await page.goto('/');
   const toggle = page.getByRole('button', { name: 'القارئ الصوتي', exact: true });
+  await expect(toggle).toBeEnabled();
   await toggle.press('Enter');
   const player = page.getByRole('complementary', { name: 'مشغل القراءة الصوتية الذكية' });
   await expect(player.getByRole('button', { name: 'إيقاف مؤقت', exact: true })).toBeVisible();
@@ -507,6 +516,7 @@ test('an audio help toast waits while hovered or keyboard-focused and does not s
   await page.goto('/');
   await expect(page.getByRole('button', { name: 'البحث', exact: true })).toHaveAttribute('aria-keyshortcuts', 'Alt+/');
   const opener = page.getByRole('button', { name: 'القارئ الصوتي', exact: true });
+  await expect(opener).toBeEnabled();
   await opener.press('Enter');
   const toast = page.getByRole('status').filter({ hasText: 'القراءة الصوتية غير متاحة في هذا المتصفح' });
   await expect(toast).toBeVisible();
@@ -544,6 +554,7 @@ test('unconfirmed catalog audio times out without losing the written lesson or r
   const opener = page.getByRole('button', { name: 'القارئ الصوتي', exact: true });
   const player = page.getByRole('complementary', { name: 'مشغل القراءة الصوتية الذكية' });
   const status = player.getByRole('status');
+  await expect(opener).toBeEnabled();
   await opener.press('Enter');
   await expect(status).toHaveText('بانتظار بدء القراءة الصوتية.');
   const textLink = player.getByRole('link', { name: /اقرأ نص هذا الدرس/ });
@@ -653,6 +664,7 @@ test('held Enter pauses or advances the catalog reader only once per deliberate 
     } });
   });
   await page.goto('/');
+  await expect(page.getByRole('button', { name: 'القارئ الصوتي', exact: true })).toBeEnabled();
   await page.getByRole('button', { name: 'القارئ الصوتي', exact: true }).press('Enter');
   const player = page.getByRole('complementary', { name: 'مشغل القراءة الصوتية الذكية' });
   const pause = player.getByRole('button', { name: 'إيقاف مؤقت', exact: true });

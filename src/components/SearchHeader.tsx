@@ -206,7 +206,7 @@ export const SearchHeader: React.FC<SearchHeaderProps> = ({
           </div>
 
           {/* Action Utility Controls (Left in RTL) */}
-          <div className="header-actions flex items-center gap-1.5 shrink-0">
+          <div className="header-actions flex items-center gap-1.5 shrink-0 [&_button:disabled]:cursor-default [&_button:disabled]:opacity-60">
             {/* Mobile Search Toggle Button */}
             <button
               ref={mobileToggle}
@@ -230,6 +230,7 @@ export const SearchHeader: React.FC<SearchHeaderProps> = ({
             {/* Favorites View Toggle Button */}
             <button
               onClick={onToggleFavoritesOnly}
+              disabled={!shortcutReady}
               className={`min-h-[44px] min-w-[44px] justify-center px-2 sm:px-2.5 rounded-lg border text-xs font-bold transition-all flex items-center gap-1 cursor-pointer ${
                 showFavoritesOnly
                   ? 'bg-rose-700 text-white border-rose-700 shadow-2xs'
@@ -264,6 +265,7 @@ export const SearchHeader: React.FC<SearchHeaderProps> = ({
             <button
               ref={audioToggleRef}
               onClick={onToggleTTS}
+              disabled={!shortcutReady}
               className={`min-h-[44px] min-w-[44px] justify-center px-2 sm:px-2.5 rounded-lg border text-xs font-bold transition-colors flex items-center gap-1 cursor-pointer ${
                 isTTSActive
                   ? 'bg-[var(--action-bg)] text-[var(--action-text)] border-[var(--action-bg)] shadow-2xs'
@@ -280,6 +282,7 @@ export const SearchHeader: React.FC<SearchHeaderProps> = ({
             {/* Print as PDF Button */}
             <button
               onClick={() => window.print()}
+              disabled={!shortcutReady}
               className="catalog-print-control min-h-[44px] min-w-[44px] justify-center px-2 sm:px-2.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-[var(--text-main)] hover:bg-[var(--border-color)] hover:text-[var(--brand-primary)] text-xs font-bold transition-colors flex items-center gap-1 cursor-pointer no-print"
               title="طباعة الدليل أو حفظ كملف PDF (Ctrl+P)"
               aria-label="طباعة كملف PDF"
@@ -309,10 +312,16 @@ export const SearchHeader: React.FC<SearchHeaderProps> = ({
           </div>
         </div>
 
-        <noscript>
-          <p className="border-t border-[var(--border-color)] pt-2 text-xs leading-6 text-[var(--text-muted)]">البحث التفاعلي بحاجة إلى JavaScript. بتقدر تتصفّح العناوين أو تلاقي كلمة فيها باستخدام البحث في الصفحة.</p>
+        {/* A native route works while scripts load or fail. Keep it visible
+            until blur if a keyboard user focused it just before activation. */}
+        <div className={`no-print ${shortcutReady ? 'hidden focus-within:block' : ''}`}>
+          <p className="border-t border-[var(--border-color)] pt-2 text-xs leading-6 text-[var(--text-muted)]">
+            {shortcutReady
+              ? 'البحث والتصفية متاحان الآن. بتقدر تكمّل من عناوين المواضيع.'
+              : 'البحث التفاعلي بحاجة إلى JavaScript، وكذلك التصفية والمفضلة والقارئ الصوتي. لحدّ ما تتفعّل الأدوات، بتقدر تتصفّح العناوين أو تستخدم البحث والطباعة من قائمة المتصفح.'}
+          </p>
           <a href="#topics" className="inline-flex min-h-[44px] items-center rounded-md px-1 text-xs font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">استعرض عناوين المواضيع</a>
-        </noscript>
+        </div>
 
         {/* Collapsible Mobile Search Bar (Only shown on mobile when toggled or search has text) */}
         {isMobileSearchOpen && (
