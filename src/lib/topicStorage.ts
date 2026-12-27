@@ -132,16 +132,15 @@ export function createTopicStorage(getStorage: () => StorageAdapter) {
     }
   }
 
+  function mergedPendingBookmarks(currentPersistedList: string[]): string[] {
+    const set = new Set(currentPersistedList);
+    removedBookmarks.forEach((id) => set.delete(id));
+    addedBookmarks.forEach((id) => set.add(id));
+    return Array.from(set);
+  }
+
   function attemptBookmarksPersist(storage: StorageAdapter, currentPersistedList: string[]): boolean {
-    let toPersist: string[];
-    if (hasPendingBookmarks) {
-      const set = new Set(currentPersistedList);
-      removedBookmarks.forEach((id) => set.delete(id));
-      addedBookmarks.forEach((id) => set.add(id));
-      toPersist = Array.from(set);
-    } else {
-      toPersist = currentPersistedList;
-    }
+    const toPersist = hasPendingBookmarks ? mergedPendingBookmarks(currentPersistedList) : currentPersistedList;
 
     try {
       storage.setItem(BOOKMARKS_KEY, JSON.stringify(toPersist));
@@ -158,20 +157,19 @@ export function createTopicStorage(getStorage: () => StorageAdapter) {
     }
   }
 
+  function mergedPendingRecentlyViewed(currentPersistedList: string[]): string[] {
+    // A full clear excludes the old persisted list, not visits since the clear.
+    // Ordinary pending visits continue to merge unresolved and other-tab records.
+    const previous = fullHistoryClearPending ? [] : currentPersistedList;
+    const combined = Array.from(new Set([...sessionViewedOrder, ...recentlyViewedSnapshot, ...previous]));
+    return [
+      ...combined.filter((slug) => hasTopicIdentity(slug)).slice(0, 5),
+      ...combined.filter((slug) => !hasTopicIdentity(slug)),
+    ];
+  }
+
   function attemptRecentlyViewedPersist(storage: StorageAdapter, currentPersistedList: string[]): boolean {
-    let toPersist: string[];
-    if (hasPendingRecentlyViewed) {
-      // A full clear excludes the old persisted list, not visits since the clear.
-      // Ordinary pending visits continue to merge unresolved and other-tab records.
-      const previous = fullHistoryClearPending ? [] : currentPersistedList;
-      const combined = Array.from(new Set([...sessionViewedOrder, ...recentlyViewedSnapshot, ...previous]));
-      toPersist = [
-        ...combined.filter((slug) => hasTopicIdentity(slug)).slice(0, 5),
-        ...combined.filter((slug) => !hasTopicIdentity(slug)),
-      ];
-    } else {
-      toPersist = currentPersistedList;
-    }
+    const toPersist = hasPendingRecentlyViewed ? mergedPendingRecentlyViewed(currentPersistedList) : currentPersistedList;
 
     try {
       storage.setItem(RECENTLY_VIEWED_KEY, JSON.stringify(toPersist));
@@ -269,7 +267,26 @@ export function createTopicStorage(getStorage: () => StorageAdapter) {
     }
   }
 
+  // A download is a read-only snapshot, not a retry of pending storage writes.
+  // A fresh backing-key failure keeps the retained session list but marks it
+  // unconfirmed; even a readable key cannot confirm an outstanding write.
+  function exportList(key: string, retained: string[], pending: boolean, merge: (persisted: string[]) => string[]): StorageResult {
+    const result = readRaw(key);
+    if ('error' in result) return { list: [...retained], status: result.error };
+    const parsed = parseStoredList(result.raw);
+    if ('error' in parsed) return { list: [...retained], status: parsed.error };
+    return pending
+      ? { list: merge(parsed.list), status: 'write-error' }
+      : { list: parsed.list, status: 'available' };
+  }
+
   return {
+    readForExport(): { bookmarks: StorageResult; recentlyViewed: StorageResult } {
+      return {
+        bookmarks: exportList(BOOKMARKS_KEY, bookmarksSnapshot, hasPendingBookmarks, mergedPendingBookmarks),
+        recentlyViewed: exportList(RECENTLY_VIEWED_KEY, recentlyViewedSnapshot, hasPendingRecentlyViewed, mergedPendingRecentlyViewed),
+      };
+    },
     getBookmarksStatus(): TopicStorageStatus {
       ensureBookmarksRead();
       return bookmarksStatus;
@@ -414,6 +431,14 @@ export function writeSavedRecentlyViewed(slugs: string[]): string[] {
 export function clearKnownRecentlyViewed(confirmedSlugs: readonly string[]): ClearHistoryResult {
   if (typeof window === 'undefined') return { list: [], status: 'read-error' as const };
   return getBrowserTopicStorage().clearKnownRecentlyViewed(confirmedSlugs);
+}
+
+export function readTopicRecordsForExport(): { bookmarks: StorageResult; recentlyViewed: StorageResult } {
+  if (typeof window === 'undefined') return {
+    bookmarks: { list: [], status: 'read-error' },
+    recentlyViewed: { list: [], status: 'read-error' },
+  };
+  return getBrowserTopicStorage().readForExport();
 }
 
 export function retrySavedRecentlyViewed(): StorageResult {

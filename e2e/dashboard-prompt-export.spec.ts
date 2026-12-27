@@ -25,6 +25,7 @@ import { pathToFileURL } from 'node:url';
 import { test, expect, type Page } from '@playwright/test';
 import { AUTHORED_PROJECT_DRAFTS } from '../src/data/projectStarterDrafts';
 import { getAllTopics } from '../src/lib/topicRegistry';
+import { SUPPLEMENTAL_EXAMPLE_SOURCES, supplementalExampleSources, supplementalExampleSourcePath } from '../src/data/supplementalExampleSources';
 import { PROMPT_LIBRARY } from '../src/lib/promptLibrary';
 import { dashboardPromptPath, dashboardPromptRevision } from '../src/lib/dashboardPromptPayload';
 import { PRODUCTION_WORKSHEET_TEXT } from '../src/data/productionWorksheets';
@@ -619,7 +620,17 @@ test.describe('Learner dashboard and export', () => {
       expect(files.get('README.md')).toContain(taskStudentPath);
       expect(files.get('README.md')).toContain(taskProjectPath);
     }
-    expect([...publicFiles.keys()].filter(path => /\.(sh|py|mjs|cjs)$/.test(path)).sort()).toEqual([...STANDALONE_PYTHON_LABS.map(standalonePythonLabArchivePath), ...STANDALONE_NODE_LABS.map(standaloneNodeLabArchivePath), ...STANDALONE_BASH_LABS.map(standaloneBashLabArchivePath), ...STANDALONE_FRAMEWORK_LABS.map(standaloneFrameworkLabArchivePath), standaloneComposeLabArchivePath(STANDALONE_COMPOSE_LAB), PRODUCTION_VERSION_LAB_RESOURCE.path, PRODUCTION_ASSERTION_LAB_RESOURCE.path, PRODUCTION_DRAFT_LAB_RESOURCE.path, PRODUCTION_CLEAN_START_LAB_RESOURCE.path, PRODUCTION_ROLLBACK_LAB_RESOURCE.path, PRODUCTION_INCIDENT_LAB_RESOURCE.path, PRODUCTION_HANDOFF_LAB_RESOURCE.path].sort());
+    const additionalExamples = getAllTopics().flatMap(topic => supplementalExampleSources(topic.slug, topic.htmlContent));
+    expect(additionalExamples.map(file => file.filename)).toEqual(SUPPLEMENTAL_EXAMPLE_SOURCES.map(file => file.filename));
+    const expectedExecutableFiles = [...STANDALONE_PYTHON_LABS.map(standalonePythonLabArchivePath), ...STANDALONE_NODE_LABS.map(standaloneNodeLabArchivePath), ...STANDALONE_BASH_LABS.map(standaloneBashLabArchivePath), ...STANDALONE_FRAMEWORK_LABS.map(standaloneFrameworkLabArchivePath), standaloneComposeLabArchivePath(STANDALONE_COMPOSE_LAB), PRODUCTION_VERSION_LAB_RESOURCE.path, PRODUCTION_ASSERTION_LAB_RESOURCE.path, PRODUCTION_DRAFT_LAB_RESOURCE.path, PRODUCTION_CLEAN_START_LAB_RESOURCE.path, PRODUCTION_ROLLBACK_LAB_RESOURCE.path, PRODUCTION_INCIDENT_LAB_RESOURCE.path, PRODUCTION_HANDOFF_LAB_RESOURCE.path, ...additionalExamples.map(supplementalExampleSourcePath)].sort();
+    for (const files of [publicFiles, personalFiles]) {
+      expect([...files.keys()].filter(path => /\.(sh|py|mjs|cjs)$/.test(path)).sort()).toEqual(expectedExecutableFiles);
+      const manifest = JSON.parse(files.get('resources/availability-manifest.json')!);
+      expect(manifest.includedSupplementalExampleSources.map((example: { path: string }) => example.path).sort()).toEqual(additionalExamples.map(supplementalExampleSourcePath).sort());
+      for (const example of additionalExamples) {
+        expect(files.get(supplementalExampleSourcePath(example))).toBe(example.source);
+      }
+    }
     expect(availability.includedProductionSupplementLabs).toEqual([PRODUCTION_VERSION_LAB_RESOURCE, PRODUCTION_ASSERTION_LAB_RESOURCE, PRODUCTION_DRAFT_LAB_RESOURCE, PRODUCTION_CLEAN_START_LAB_RESOURCE, PRODUCTION_ROLLBACK_LAB_RESOURCE, PRODUCTION_INCIDENT_LAB_RESOURCE, PRODUCTION_HANDOFF_LAB_RESOURCE]);
     expect(availability.includedProductionSupplementReader).toEqual(PRODUCTION_SUPPLEMENT_READER_RESOURCE);
     for (const files of [publicFiles, personalFiles]) {
@@ -1384,7 +1395,11 @@ test.describe('Learner dashboard and export', () => {
     const assessmentCard = page.getByTestId('practical-assessment-row');
     await expect(assessmentCard).toContainText('نسخة التقييم 1');
     await expect(assessmentCard).toContainText('نسخة سلم التقدير 1');
-    await expect(assessmentCard).toContainText('حكم محفوظ');
+    await expect(assessmentCard.locator('[data-rubric-match-summary]')).toContainText('مطابقة للمعايير والسلم المعروضَين: 0 · غير مطابقة: 1');
+    const unmatched = assessmentCard.locator('[data-rating-match="nonmatching"]');
+    await expect(unmatched).toContainText('معيار محفوظ لإصدار سابق أو مختلف');
+    await expect(unmatched).toContainText('معرّف الحكم: in-progress');
+    await expect(unmatched).toContainText('النص الأصلي غير محفوظ هنا');
     await expect(assessmentCard).toContainText('تقييم ذاتي محفوظ كمعاينة وفق سلم التقييم المعتمد');
     const assessmentSection = page.getByTestId('section-assessments');
     await expect(assessmentSection).toContainText('وفق سلم التقييم المعتمد');
@@ -1400,7 +1415,7 @@ test.describe('Learner dashboard and export', () => {
     await expect(page.getByText('previewOnly', { exact: false })).toHaveCount(0);
     await expect(page.getByText('e2e-attempt-1', { exact: false })).toHaveCount(0);
     await expect(quizCard).toContainText('scope-check');
-    await expect(page.getByText('in-progress', { exact: false })).toHaveCount(0);
+    await expect(unmatched.locator('bdi[dir="ltr"]')).toHaveText(['problem-statement', 'in-progress', 'descriptive-three-level']);
     await page.reload();
     await expect(page.getByTestId('quiz-attempt-row')).toContainText('نسخة الاختبار 2');
     await expect(page.getByTestId('practical-assessment-row')).toContainText('نسخة التقييم 1');
@@ -3532,3 +3547,122 @@ test('extracted lessons have their own authored example index with native return
   }
 });
 }
+
+test('a personal archive rechecks topic storage at download time without writing or claiming stale history is available', async ({ page }) => {
+  const history = 'engineering_guide_recently_viewed', favorites = 'engineering_guide_bookmarks';
+  await page.addInitScript(([h, f]) => {
+    localStorage.setItem(h, '["project-idea-mvp","topic-04"]');
+    localStorage.setItem(f, '["discovery-grill-me"]');
+  }, [history, favorites]);
+  await page.goto('/dashboard');
+  await expect(page.getByTestId('archive-readiness')).toContainText('الحزمتان جاهزتان للتجهيز', { timeout: 30000 });
+  await expect(page.getByTestId('section-recent-views')).toContainText('اختيار فكرة المشروع وتحديد MVP');
+  await page.evaluate(([h, f]) => {
+    const get = Storage.prototype.getItem, set = Storage.prototype.setItem;
+    Reflect.set(window, '__topicExportProbe', { reads: [], writes: [], blockHistory: true, focusEvents: 0, visibilityEvents: 0 });
+    const probe = () => Reflect.get(window, '__topicExportProbe');
+    Storage.prototype.getItem = function (key) {
+      if (key === h || key === f) probe().reads.push(key);
+      if (key === h && probe().blockHistory) throw new DOMException('Synthetic late read failure', 'SecurityError');
+      return get.call(this, key);
+    };
+    Storage.prototype.setItem = function (key, value) {
+      if (key === h || key === f) probe().writes.push(key);
+      set.call(this, key, value);
+    };
+    window.addEventListener('focus', () => probe().focusEvents++);
+    document.addEventListener('visibilitychange', () => probe().visibilityEvents++);
+  }, [history, favorites]);
+
+  const [materials] = await Promise.all([page.waitForEvent('download'), page.getByTestId('course-materials-export').press('Enter')]);
+  const publicFiles = inspectWithPythonZipfile((await materials.path())!);
+  expect(publicFiles.has('learner-data/records.json')).toBe(false);
+  expect(await page.evaluate(() => Reflect.get(window, '__topicExportProbe'))).toMatchObject({ reads: [], writes: [], focusEvents: 0, visibilityEvents: 0 });
+
+  const files = await downloadDashboardArchive(page);
+  const manifest = JSON.parse(files.get('manifest.json')!);
+  const records = JSON.parse(files.get('learner-data/records.json')!);
+  const summary = files.get('learner-data/activity-summary.md')!;
+  expect(manifest.recordsStatus).toBe('partial-or-unconfirmed');
+  expect(manifest.recordStorageStatus.recentlyViewed).toBe('read-error');
+  expect(records.storageStatus.recentlyViewed).toBe('read-error');
+  expect(records.recentlyViewed).toEqual(['project-idea-mvp', 'topic-04']);
+  expect(records.storageStatus.bookmarks).toBe('available');
+  expect(records.bookmarks).toEqual(['discovery-grill-me']);
+  expect(summary).toContain('recentlyViewed: read-error');
+  expect(summary).toContain('bookmarks: available');
+  expect(summary).toContain('غير مؤكدة (read-error)');
+  const probe = await page.evaluate(() => Reflect.get(window, '__topicExportProbe'));
+  expect(probe.reads).toEqual(expect.arrayContaining([history, favorites]));
+  expect(probe.writes).toEqual([]);
+  expect(probe.focusEvents).toBe(0);
+  expect(probe.visibilityEvents).toBe(0);
+
+  // Same-tab storage changes without a reload or a storage/focus event.
+  await page.evaluate(key => {
+    const probe = Reflect.get(window, '__topicExportProbe');
+    probe.blockHistory = false;
+    localStorage.setItem(key, '["prd-specification","topic-04"]');
+    probe.reads = [];
+    probe.writes = [];
+  }, history);
+  const recovered = await downloadDashboardArchive(page);
+  const recoveredManifest = JSON.parse(recovered.get('manifest.json')!);
+  const recoveredRecords = JSON.parse(recovered.get('learner-data/records.json')!);
+  expect(recoveredManifest.recordStorageStatus.recentlyViewed).toBe('available');
+  expect(recoveredRecords.recentlyViewed).toEqual(['prd-specification', 'topic-04']);
+  expect(recoveredRecords.bookmarks).toEqual(['discovery-grill-me']);
+  expect(await page.evaluate(() => Reflect.get(window, '__topicExportProbe'))).toMatchObject({ writes: [], focusEvents: 0, visibilityEvents: 0 });
+});
+
+test('personal export includes an unconfirmed pending visit without retrying its write', async ({ page }) => {
+  const history = 'engineering_guide_recently_viewed', favorites = 'engineering_guide_bookmarks';
+  await page.addInitScript(([h, f]) => {
+    localStorage.setItem(h, '["topic-04"]');
+    localStorage.setItem(f, '["discovery-grill-me"]');
+    const set = Storage.prototype.setItem;
+    Reflect.set(window, '__archivePendingHistory', { blocked: true, writes: [] });
+    Storage.prototype.setItem = function (key, value) {
+      const probe = Reflect.get(window, '__archivePendingHistory');
+      if (key === h || key === f) probe.writes.push(key);
+      if (key === h && probe.blocked) throw new DOMException('Synthetic quota failure', 'QuotaExceededError');
+      set.call(this, key, value);
+    };
+  }, [history, favorites]);
+  await page.goto('/');
+  const card = page.locator('article.topic-card').filter({ has: page.locator('[data-catalog-result="project-idea-mvp:title"]') });
+  const previewButton = card.getByRole('button', { name: 'معاينة سريعة', exact: true });
+  await previewButton.click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page.getByRole('status', { name: 'حالة سجل القراءات', exact: true })).toContainText('تعذّر تأكيد حفظ آخر تغيير');
+  expect(await page.evaluate(k => localStorage.getItem(k), history)).toBe('["topic-04"]');
+
+  await page.getByRole('button', { name: /عرض المزيد من أقسام Ai_agents/ }).click();
+  await page.getByRole('banner').getByRole('link', { name: /لوحة التقدم/ }).click();
+  await expect(page).toHaveURL('/dashboard');
+  await expect(page.getByTestId('archive-readiness')).toContainText('الحزمتان جاهزتان للتجهيز', { timeout: 30000 });
+  await expect(page.getByTestId('section-recent-views')).toContainText('اختيار فكرة المشروع وتحديد MVP');
+  // Restore storage access but do not trigger any retry or window focus.
+  await page.evaluate(() => {
+    const probe = Reflect.get(window, '__archivePendingHistory');
+    probe.blocked = false;
+    probe.writes = [];
+  });
+  const files = await downloadDashboardArchive(page);
+  const manifest = JSON.parse(files.get('manifest.json')!);
+  const records = JSON.parse(files.get('learner-data/records.json')!);
+  expect(manifest.recordStorageStatus.recentlyViewed).toBe('write-error');
+  expect(manifest.recordsStatus).toBe('partial-or-unconfirmed');
+  expect(records.recentlyViewed).toEqual(['project-idea-mvp', 'topic-04']);
+  expect(records.storageStatus.bookmarks).toBe('available');
+  expect(records.bookmarks).toEqual(['discovery-grill-me']);
+  expect(files.get('learner-data/activity-summary.md')).toContain('غير مؤكدة (write-error)');
+  expect(await page.evaluate(([h, f]) => [localStorage.getItem(h), localStorage.getItem(f)], [history, favorites])).toEqual(['["topic-04"]', '["discovery-grill-me"]']);
+  expect(await page.evaluate(() => Reflect.get(window, '__archivePendingHistory').writes)).toEqual([]);
+
+  // An independent normal recovery may persist the pending visit afterwards.
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect.poll(() => page.evaluate(k => JSON.parse(localStorage.getItem(k) || '[]'), history)).toEqual(['project-idea-mvp', 'topic-04']);
+});

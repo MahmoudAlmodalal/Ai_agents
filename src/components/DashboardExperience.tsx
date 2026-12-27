@@ -20,7 +20,7 @@ import {
   ShieldCheck,
   Sparkles,
 } from 'lucide-react';
-import { readSavedBookmarks, readSavedRecentlyViewed, getSavedBookmarksStatus, getSavedRecentlyViewedStatus, subscribeTopicStorage } from '@/src/lib/topicStorage';
+import { readSavedBookmarks, readSavedRecentlyViewed, getSavedBookmarksStatus, getSavedRecentlyViewedStatus, subscribeTopicStorage, readTopicRecordsForExport } from '@/src/lib/topicStorage';
 import { compareQuizAttemptEdition, QUIZ_ATTEMPT_EDITION_LABEL } from '@/src/lib/quizAttemptEdition';
 import { matchesRubricRating } from '@/src/lib/rubricRatingEdition';
 import { READER_ANCHORS, type ReaderActivityAnchor } from '@/src/lib/readerAnchors';
@@ -415,13 +415,14 @@ export function DashboardExperience({ topics, promptRevision }: { topics: Dashbo
       const customizationStore = getBrowserPromptCustomizationStore();
       const latestCustomizations = customizationStore.refresh();
       const learning = listLearningRecords();
-      const recentlyViewed = readSavedRecentlyViewed();
-      const latestBookmarks = readSavedBookmarks();
+      const localTopics = readTopicRecordsForExport();
+      const recentlyViewed = localTopics.recentlyViewed.list;
+      const latestBookmarks = localTopics.bookmarks.list;
       let latestChecklist = EMPTY_CHECKLIST;
       try { latestChecklist = readDashboardChecklistSnapshot(topics); } catch { /* Keep export available */ }
       const latestBadgeAwards = getBrowserBadgeAwardStore().refresh(BADGE_AWARD_POLICY, {
         recentlyViewedTopicSlugs: recentlyViewed,
-        recentlyViewedStatus: getSavedRecentlyViewedStatus(),
+        recentlyViewedStatus: localTopics.recentlyViewed.status,
         quizAttempts: learning.quizAttempts,
         practicalAssessments: learning.practicalAssessments,
         quizAttemptsStatus: learning.quizStorageStatus,
@@ -434,8 +435,8 @@ export function DashboardExperience({ topics, promptRevision }: { topics: Dashbo
         generatedAt,
         scope: 'this-browser-and-device',
         storageStatus: {
-          bookmarks: getSavedBookmarksStatus(),
-          recentlyViewed: getSavedRecentlyViewedStatus(),
+          bookmarks: localTopics.bookmarks.status,
+          recentlyViewed: localTopics.recentlyViewed.status,
           checklists: latestChecklist.storageStatus,
           learningRecords: learning.storageStatus,
           quizAttempts: learning.quizStorageStatus,
@@ -454,6 +455,16 @@ export function DashboardExperience({ topics, promptRevision }: { topics: Dashbo
         promptCustomizations: latestCustomizations.records,
       };
 
+      // The dashboard's own status should agree with the just-checked export;
+      // this updates only displayed data, not the underlying topic store.
+      setSnapshot(previous => ({
+        ...previous,
+        bookmarks: latestBookmarks,
+        recentlyViewed,
+        bookmarkStatus: localTopics.bookmarks.status,
+        recentStatus: localTopics.recentlyViewed.status,
+        badgeAwards: latestBadgeAwards,
+      }));
       const archive = builder.createDashboardLearningArchive(currentExportSnapshot, prompts);
       const filename = `ai-agents-learning-${datePart}.zip`;
       startArchiveDownload(archive, filename);

@@ -562,3 +562,65 @@ test('a history-only retry persists pending visits without touching favorites', 
   assert.deepEqual(writes, [history]);
   assert.equal(storage.getItem(favorites), '["topic-03"]');
 });
+
+test('export probes each topic key freshly without mutating the live snapshot or stored bytes', () => {
+  const history = 'engineering_guide_recently_viewed', favorites = 'engineering_guide_bookmarks';
+  const storage = mockStorage({ [history]: '["project-idea-mvp","topic-04"]', [favorites]: '["discovery-grill-me"]' });
+  let unreadable = false;
+  const writes: string[] = [];
+  const store = createTopicStorage(() => ({
+    getItem(key) {
+      if (key === history && unreadable) throw new Error('Synthetic late read failure');
+      return storage.getItem(key);
+    },
+    setItem(key, value) {
+      writes.push(key);
+      storage.setItem(key, value);
+    },
+  }));
+  assert.deepEqual(store.readRecentlyViewed(), ['project-idea-mvp', 'topic-04']);
+  assert.deepEqual(store.readBookmarks(), ['discovery-grill-me']);
+  unreadable = true;
+  assert.deepEqual(store.readForExport(), {
+    recentlyViewed: { list: ['project-idea-mvp', 'topic-04'], status: 'read-error' },
+    bookmarks: { list: ['discovery-grill-me'], status: 'available' },
+  });
+  unreadable = false;
+  storage.setItem(history, '[ "prd-specification", "topic-04" ]');
+  assert.deepEqual(store.readForExport().recentlyViewed, { list: ['prd-specification', 'topic-04'], status: 'available' });
+  assert.deepEqual(store.readRecentlyViewed(), ['project-idea-mvp', 'topic-04']);
+  assert.equal(storage.getItem(history), '[ "prd-specification", "topic-04" ]');
+  assert.deepEqual(writes, []);
+});
+
+test('an export retains unconfirmed pending topic changes without retrying either key', () => {
+  const history = 'engineering_guide_recently_viewed', favorites = 'engineering_guide_bookmarks';
+  const storage = mockStorage({ [history]: '["topic-04"]', [favorites]: '["discovery-grill-me"]' });
+  let blocked = true;
+  const writes: string[] = [];
+  const store = createTopicStorage(() => ({
+    getItem: storage.getItem,
+    setItem(key, value) {
+      if (blocked) throw new Error('Synthetic quota failure');
+      writes.push(key);
+      storage.setItem(key, value);
+    },
+  }));
+  store.writeRecentlyViewed(['project-idea-mvp', 'topic-04']);
+  store.writeBookmarks(['prd-specification']);
+  blocked = false;
+  assert.deepEqual(store.readForExport(), {
+    recentlyViewed: { list: ['project-idea-mvp', 'topic-04'], status: 'write-error' },
+    bookmarks: { list: ['prd-specification'], status: 'write-error' },
+  });
+  assert.equal(storage.getItem(history), '["topic-04"]');
+  assert.equal(storage.getItem(favorites), '["discovery-grill-me"]');
+  assert.deepEqual(writes, []);
+
+  // Malformed persisted bytes stay untouched and take precedence as the
+  // relevant read limitation, even when a session change is pending.
+  storage.setItem(history, '{invalid');
+  assert.deepEqual(store.readForExport().recentlyViewed, { list: ['project-idea-mvp', 'topic-04'], status: 'invalid' });
+  assert.equal(storage.getItem(history), '{invalid');
+  assert.deepEqual(writes, []);
+});
