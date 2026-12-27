@@ -1958,6 +1958,90 @@ export const MOCK_EQUIPMENT: Equipment[] = [
     <!-- reader-example-return:frontend-catalog-local-lab -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="frontend-card-action-proof">
+    <h4 id="frontend-card-action-proof" class="text-lg font-black">مختبر البطاقة: ضغطت المفضلة، ليش فتحت التفاصيل كمان؟</h4>
+    <p class="mt-2 leading-7">في كتالوج تدريبي، بطاقة المعدات فيها زران مستقلان: «تفاصيل الكاميرا» و«مفضلة الكاميرا». عقد العينة يقول إن فتح التفاصيل لا يغيّر المفضلة، وإن تغيير المفضلة لا يفتح التفاصيل. في النموذج الأول يوجد معالج فتح على البطاقة كلها؛ عندما تضغط زر المفضلة يصل حدث click إلى معالج الزر ثم إلى معالج العنصر الأب. هذا خلل مقصود في التدريب، لا قاعدة BorrowHub فعلية.</p>
+    <p class="mt-2 leading-7">قبل التشغيل، توقّع عدّادي الإجراء إذا نقرت النص داخل زر المفضلة أو فعّلت الزر بلوحة المفاتيح. <bdi dir="ltr"><code>target</code></bdi> هو العنصر الذي استقبل الحدث، و<bdi dir="ltr"><code>currentTarget</code></bdi> العنصر المرتبط بمعالج الحدث الجاري. قد يكون النص داخل الزر هو الأول والزر نفسه هو الثاني. نفصل معالجي الزرين في النموذج الثاني دون جعل البطاقة كلها إجراءً إضافيًا.</p>
+    <p class="mt-2 leading-7">انسخ الملف إلى <bdi dir="ltr"><code>card_action_events_lab.html</code></bdi> وافتحه محليًا بمتصفح مع JavaScript. عدّادان لكل نموذج، وأحداث متصفح فعلية، لا API أو بيانات مستخدمين أو صفحة تفاصيل فعلية. عند تعطيل JavaScript لا يبدأ التدريب.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">HTML / JavaScript · card_action_events_lab.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر إجراءات البطاقة">نسخ الكود</button></div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="ar" dir="rtl"&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+&lt;title&gt;مختبر إجراءات البطاقة&lt;/title&gt;
+&lt;style&gt;
+  * { box-sizing: border-box; }
+  body { margin: 12px; font: 1rem/1.6 system-ui, sans-serif; color: #16243a; }
+  main { max-width: 38rem; margin: auto; }
+  article { border: 1px solid #63748a; border-radius: 12px; padding: 12px; margin-block: 12px; }
+  button { min-height: 44px; max-width: 100%; font: inherit; padding: .4rem .7rem; }
+  :focus-visible { outline: 3px solid #944400; outline-offset: 2px; }
+  code, output { overflow-wrap: anywhere; }
+&lt;/style&gt;
+&lt;main&gt;
+  &lt;h1&gt;إجراءات وهمية محلية · لا طلب حقيقي&lt;/h1&gt;
+  &lt;p id="ready"&gt;لم يُنفّذ: فعّل JavaScript.&lt;/p&gt;
+  &lt;article id="bad" aria-labelledby="bad-title"&gt;
+    &lt;h2 id="bad-title"&gt;معالج على البطاقة (خلل مقصود)&lt;/h2&gt;
+    &lt;button type="button" data-detail disabled&gt;تفاصيل الكاميرا&lt;/button&gt;
+    &lt;button type="button" data-favorite aria-pressed="false" disabled&gt;&lt;span&gt;مفضلة الكاميرا&lt;/span&gt;&lt;/button&gt;
+    &lt;p&gt;فتح التفاصيل: &lt;output data-opens&gt;0&lt;/output&gt; · تغييرات المفضلة: &lt;output data-changes&gt;0&lt;/output&gt;&lt;/p&gt;
+    &lt;p&gt;مسار الحدث: &lt;code dir="ltr" data-trace&gt;—&lt;/code&gt;&lt;/p&gt;
+  &lt;/article&gt;
+  &lt;article id="good" aria-labelledby="good-title"&gt;
+    &lt;h2 id="good-title"&gt;إجراءات منفصلة لكل زر&lt;/h2&gt;
+    &lt;button type="button" data-detail disabled&gt;تفاصيل الكاميرا&lt;/button&gt;
+    &lt;button type="button" data-favorite aria-pressed="false" disabled&gt;&lt;span&gt;مفضلة الكاميرا&lt;/span&gt;&lt;/button&gt;
+    &lt;p&gt;فتح التفاصيل: &lt;output data-opens&gt;0&lt;/output&gt; · تغييرات المفضلة: &lt;output data-changes&gt;0&lt;/output&gt;&lt;/p&gt;
+    &lt;p&gt;مسار الحدث: &lt;code dir="ltr" data-trace&gt;—&lt;/code&gt;&lt;/p&gt;
+  &lt;/article&gt;
+&lt;/main&gt;
+&lt;script&gt;
+  function setup(card, broken) {
+    const opens = card.querySelector("[data-opens]");
+    const changes = card.querySelector("[data-changes]");
+    const trace = card.querySelector("[data-trace]");
+    const detail = card.querySelector("[data-detail]");
+    const favorite = card.querySelector("[data-favorite]");
+    function log(event) {
+      const name = event.target.tagName + " → " + event.currentTarget.tagName;
+      trace.textContent = trace.textContent === "—" ? name : trace.textContent + " | " + name;
+    }
+    function openDetails(event) {
+      if (!broken) trace.textContent = "—";
+      opens.value = String(Number(opens.value) + 1);
+      log(event);
+    }
+    favorite.addEventListener("click", event =&gt; {
+      trace.textContent = "—";
+      const control = event.currentTarget;
+      control.setAttribute("aria-pressed", String(control.getAttribute("aria-pressed") !== "true"));
+      changes.value = String(Number(changes.value) + 1);
+      log(event);
+    });
+    if (broken) card.addEventListener("click", openDetails);
+    else detail.addEventListener("click", openDetails);
+    detail.disabled = favorite.disabled = false;
+  }
+  setup(document.getElementById("bad"), true);
+  setup(document.getElementById("good"), false);
+  document.getElementById("ready").textContent = "جاهز لمحاكاة محلية فقط.";
+&lt;/script&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold">اكشف الفرق بين الإجرائين</summary>
+      <ul class="list-disc ps-5 space-y-2 leading-7 mt-2">
+        <li>في البطاقة المعيبة، النقر على نص زر المفضلة يزيد كل عدّاد مرة. السجل يوضح <bdi dir="ltr">SPAN → BUTTON | SPAN → ARTICLE</bdi> عند النقر على العنصر الداخلي المحدد، وليس طلبين منفصلين من المستخدم.</li>
+        <li>في البطاقة المصححة، نفس النقر يزيد تغييرات المفضلة فقط ويبقى عدّاد التفاصيل صفرًا. عند تفعيل زر المفضلة بـ Enter أو Space يظل الأثر منفصلًا، وتظهر حالته عبر <bdi dir="ltr"><code>aria-pressed</code></bdi>.</li>
+        <li>جرّب زر التفاصيل في كل بطاقة، وتأكد أنه يحرك عدّاده وحده ويبقي حالة المفضلة كما كانت. لا يكفي أن تختبر الزر الثانوي وحده أو أن تمنع كل النقرات.</li>
+      </ul>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/FRONTEND_SLICE_REVIEW.md</code></bdi> وثّق الإجراء الذي قصده المستخدم والأثر المرصود لكل زر، بما فيه النقر على النص أو الأيقونة، والتفعيل بلوحة المفاتيح. لا تضع زرًا داخل زر أو رابطًا داخل رابط؛ افصل التحكمات الأصلية حسب الحاجة. التفويض لمعالج مشترك ممكن إذا تحقّق من الإجراء المحدد بوضوح. هذا فحص DOM وعدادات محلية فقط، لا يثبت الحفظ أو الانتقال بين صفحات حقيقية أو صلاحية الخادم أو قارئ شاشة فعلي. <a href="https://dom.spec.whatwg.org/#interface-event" class="underline">مرجع DOM للأحداث</a> · <a href="#frontend-catalog-local-lab" class="inline-flex min-h-[44px] items-center font-bold underline">ارجع لمختبر حالات الكتالوج</a>. مثال للنسخ وليس ملف تنزيل مستقلًا.</p>
+    <!-- reader-example-return:frontend-card-action-proof -->
+  </section>
+
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="frontend-visible-selection-proof">
     <h4 id="frontend-visible-selection-proof" class="text-lg font-black">تمرين: حدّدت معدات، وبعد الفلتر اختفت بعضها. شو نطاق الإجراء؟</h4>
     <p class="mt-2 leading-7">في شاشة نتائج فيها تحديد متعدد، تبديل الفلتر لا يساوي بالضرورة إلغاء اختيار المستخدم. لكن زر «حدد الكل» أو إجراء جماعي قد يصبح غامضًا: هل يقصد كل السجلات المحددة أم الظاهرة فقط؟ هذا قرار UX وعقد يجب توثيقه، وليس قاعدة واحدة لكل مشروع.</p>

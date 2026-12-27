@@ -131,6 +131,7 @@ export const TOPIC_DRAFTS_GROUP_B_12: Record<string, TopicDraft> = {
       { id: 'inputs', heading: 'من المهام إلى شريحة رأسية', body: 'المدخل مخرجا الموضوع 36 feature-spec وfeature-plan، ومخرج الموضوع 35 ux-decisions، وعقود البيانات. الشريحة تغطي تفاعلاً واحداً من المستخدم إلى نتيجة، وتوضح هل المصدر fixture أم API. لا تنفذ توصية UX غير محسومة ولا تفتح تغييرات واسعة قبل فهم المخرج.' },
       { id: 'example', heading: 'مثال محلول: صفحة تفاصيل', body: 'ابدأ ببيانات fixture وحالة not-found، ثم أضف التحميل عند توفر المصدر، ثم معالجة خطأ. سجل كل فحص وأي طبقة لم تدخل التجربة؛ لا تسم fixture تكاملاً. في مختبر لقطة المسودة افصل القيمة المؤكدة عن لقطة الطلب والمسودة التي تغيرت بعد الإرسال؛ الرد الناجح للقيمة السابقة لا يؤكد الجديدة.' },
       { id: 'exercise', heading: 'برومبت تنفيذ محدود', body: 'برومبت: «نفّذ هذه المهمة وحدها وفق spec. اعرض الملفات والافتراضات ثم diff والاختبارات التي شغلتها فعلاً. لا تغير API أو التصميم خارج القبول». سلّم الشريحة إلى مرحلة Backend.' },
+      { id: 'card-actions', heading: 'فصل إجراءات البطاقة', body: 'في مختبر HTML المحلي، click على نص زر المفضلة يصل إلى الزر ثم البطاقة الأب في المثال المعيب، فتزيد عدادات المفضلة والتفاصيل معًا. المعالجان المنفصلان على زرين أصليين يحافظان على أثر كل إجراء، بما في ذلك Enter وSpace. target وcurrentTarget ليسا متطابقين دائمًا؛ افحص أثر الإجراء وتفعيل لوحة المفاتيح. المثال عدادات محلية لا حفظ أو تنقل أو صلاحيات أو قارئ شاشة حقيقي.' },
     ],
     practicalSteps: [
       { id: 'choose-slice', instruction: 'اختر مهمة واكتب معيار قبولها والملفات والبيانات المستخدمة.', expectedOutput: 'بطاقة عمل فيها مدخل ومخرج وfixture موسوم.' },
@@ -154,7 +155,7 @@ export const TOPIC_DRAFTS_GROUP_B_12: Record<string, TopicDraft> = {
 export const LEARNING_CONTENT_GROUP_B_12: Record<string, TopicLearningContent> =
   buildGroupB(TOPIC_DRAFTS_GROUP_B_12, QUESTION_IDS_GROUP_B_12, VIDEO_CANDIDATES_GROUP_B_12);
 
-LEARNING_CONTENT_GROUP_B_12['frontend-incremental-implementation'].contentVersion = 6;
+LEARNING_CONTENT_GROUP_B_12['frontend-incremental-implementation'].contentVersion = 7;
 LEARNING_CONTENT_GROUP_B_12['frontend-architecture-planning'].contentVersion = 9;
 
 LEARNING_CONTENT_GROUP_B_12['ui-ux-pro-max-review'].contentVersion = 4;
