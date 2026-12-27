@@ -7,6 +7,7 @@ import { rubricEvidenceWorksheet } from '@/src/lib/rubricEvidenceWorksheet';
 import { RubricWorksheetFinder } from './RubricWorksheetFinder';
 import { RubricWorksheetPaths } from './RubricWorksheetPaths';
 import { rubricWorksheetEntryId } from '@/src/lib/rubricWorksheetDirectoryPaths';
+import { PRODUCTION_WORKSHEET_DIRECTORY_PATH } from '@/src/lib/productionAnchors';
 import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 
 export const metadata = coursePageMetadata('فهرس أوراق دليل التقييم', 'اختَر ورقة دليل تقييم ذاتي فارغة حسب رقم الموضوع أو اسم الملف، وراجع معايير الدرس قبل تسجيل دليلك.');
@@ -37,6 +38,7 @@ export default function RubricWorksheetDirectory() {
         <p id="directory-saved-help">إذا حفظت درسًا قبل هيك، افحص اسم ورقة التقييم في المحفوظات من نفس المتصفح. وجود الاسم في هذا الفهرس مش دليل إنه محفوظ عندك؛ المحفوظات تفحص الروابط الموجودة بالنسخة المحلية.</p>
         <a href="/saved#saved-local-library" aria-describedby="directory-saved-help" className={action}>افحص المحفوظات في هذا المتصفح</a>
       </aside>
+      <a href={PRODUCTION_WORKSHEET_DIRECTORY_PATH} className={action+' mt-2'}>بدك قالب محاضرة إنتاج بدل ورقة تقييم؟ افتح فهرس القوالب</a>
       <RubricWorksheetFinder entries={entries.map(({topic,sheet,print})=>({slug:topic.slug,number:topic.number,title:topic.title,rubricWorksheetFilename:sheet.filename,printFilename:print?.filename,criteria:sheet.criteria,contentVersion:sheet.contentVersion}))}/>
       <nav aria-label="نطاقات أرقام المواضيع" id="rubric-worksheet-ranges" tabIndex={-1} className="mt-3 scroll-mt-28 grid grid-cols-2 gap-2 sm:grid-cols-6">
         {groups.map(group => <a key={group.id} href={'#'+group.id} className={action+' border border-[var(--border-color)] justify-center'}><bdi dir="ltr">{group.start}–{group.end}</bdi></a>)}

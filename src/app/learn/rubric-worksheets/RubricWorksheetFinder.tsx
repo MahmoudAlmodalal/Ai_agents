@@ -6,13 +6,13 @@ import { BidiText } from '@/src/components/BidiText';
 import { createLocalNavigationReturn,internalSameTabLink,restoreResultFocus,expandedResultKeys } from '@/src/lib/localNavigationReturn';
 import { searchRubricDirectory,type RubricDirectoryEntry } from '@/src/lib/rubricDirectorySearch';
 import { READER_ANCHORS } from '@/src/lib/readerAnchors';
-import { PRODUCTION_WORKSHEET_DIRECTORY_PATH } from '@/src/lib/productionAnchors';
+import { PRODUCTION_WORKSHEET_DIRECTORY_PATH,productionWorksheetPath } from '@/src/lib/productionAnchors';
 import { RubricWorksheetPaths } from './RubricWorksheetPaths';
 import { savedLessonFragment } from '@/src/lib/savedLessonFragment';
 
 const ring='focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 const action='inline-flex min-h-[44px] min-w-[44px] items-center rounded-md px-2 py-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 '+ring;
-type ResultDestination='primary'|'print'|'saved';
+type ResultDestination='primary'|'print'|'saved'|'production'|'production-index';
 const navigationReturn=createLocalNavigationReturn<{query:string;slug:string;destination:ResultDestination;expanded:string[]}>();
 
 export function RubricWorksheetFinder({entries}:{entries:readonly RubricDirectoryEntry[]}){
@@ -22,6 +22,8 @@ export function RubricWorksheetFinder({entries}:{entries:readonly RubricDirector
   const [restoredExpanded,setRestoredExpanded]=useState<string[]|null>(null);
   const field=useRef<HTMLInputElement>(null);
   const list=useRef<HTMLUListElement>(null);
+  const productionResult=useRef<HTMLAnchorElement>(null);
+  const productionIndex=useRef<HTMLAnchorElement>(null);
   useEffect(()=>{
     const previous=navigationReturn.take(window.location.href);
     if(previous){setQuery(previous.query);setReturnAction({slug:previous.slug,destination:previous.destination});setRestoredExpanded(previous.expanded);}
@@ -31,7 +33,9 @@ export function RubricWorksheetFinder({entries}:{entries:readonly RubricDirector
     if(!returnAction)return;
     const frame=requestAnimationFrame(()=>{
       const attribute=returnAction.destination==='saved'?'data-rubric-saved-result':returnAction.destination==='print'?'data-rubric-print-result':'data-rubric-result';
-      const link=Array.from(list.current?.querySelectorAll<HTMLAnchorElement>('a['+attribute+']')??[]).find(element=>element.getAttribute(attribute)===returnAction.slug);
+      const link=returnAction.destination==='production'?productionResult.current
+        :returnAction.destination==='production-index'?productionIndex.current
+        :Array.from(list.current?.querySelectorAll<HTMLAnchorElement>('a['+attribute+']')??[]).find(element=>element.getAttribute(attribute)===returnAction.slug);
       if(link)restoreResultFocus(link,document.getElementById(window.location.hash.slice(1)));
       setReturnAction(null);
     });
@@ -60,14 +64,25 @@ export function RubricWorksheetFinder({entries}:{entries:readonly RubricDirector
         onKeyDown={event=>{
           if(event.nativeEvent.isComposing||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
           if(event.key==='Escape'&&query){event.preventDefault();if(!event.repeat)focusSearch(true);}
-          if(event.key==='Enter'){event.preventDefault();if(!event.repeat){const first=list.current?.querySelector('a');first?.focus({preventScroll:true});first?.scrollIntoView({behavior:'instant',block:'center'});}}
+          if(event.key==='Enter'){event.preventDefault();if(!event.repeat){const first=list.current?.querySelector('a')??productionResult.current;first?.focus({preventScroll:true});first?.scrollIntoView({behavior:'instant',block:'center'});}}
         }}
         className={'min-h-[44px] min-w-0 grow basis-40 rounded-lg border border-[var(--border-color)] bg-[var(--bg-body)] px-3 text-sm '+ring}/>
       {query&&<button type="button" onClick={()=>focusSearch(true)} className={'min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold '+ring}>امسح البحث</button>}
     </div>
-    <p id="rubric-directory-query-help" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">ابحث برقم الموضوع أو عنوانه، أو باسم ورقة Markdown أو نسخة HTML للطباعة أو مسارها الكامل داخل الحزمة. البحث في فهرس أوراق الدورة الفارغة، مش سجلات تقييمك أو ملفات جهازك. <bdi dir="ltr">Enter</bdi> يحدد أول نتيجة دون فتحها؛ <bdi dir="ltr">Escape</bdi> يرجع للحقل ثم يمسحه من داخله. عند الرجوع بزر المتصفح، بتظل مسارات النتائج اللي فتحتها أو أغلقتها كما كانت. رابط فحص النسخة المحفوظة يفتح بطاقة الدرس في نفس المتصفح إن وُجدت، مش الورقة تلقائيًا. ابحث هناك باسم الملف الظاهر كاملًا وتحقّق من إصدار النسخة؛ وجود النتيجة هنا مش دليل على حفظ الورقة محليًا.</p>
-    <p role="status" className="mt-2 text-sm font-bold leading-6">{result.mode==='idle'?'':result.mode==='production'?'هذا رقم محاضرة إنتاج، مش رقم موضوع أساسي.':result.mode==='none'?'ما لقينا ورقة مطابقة بالفهرس.':<>{result.mode==='topic-number'?'مطابقة رقم الموضوع':result.mode==='exact-name'?'مطابقة اسم الورقة':result.mode==='exact-path'?'مطابقة مسار داخل الحزمة':result.mode==='exact-print-name'?'مطابقة اسم نسخة الطباعة':result.mode==='exact-print-path'?'مطابقة مسار نسخة الطباعة':'أوراق مطابقة'}: <bdi dir="ltr">{result.entries.length}</bdi></>}</p>
-    {result.mode==='production'&&<a href={PRODUCTION_WORKSHEET_DIRECTORY_PATH} className={action}>افتح فهرس قوالب محاضرات الإنتاج</a>}
+    <p id="rubric-directory-query-help" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">ابحث برقم الموضوع أو عنوانه، أو باسم ورقة Markdown أو نسخة HTML للطباعة أو مسارها الكامل داخل الحزمة. البحث في فهرس أوراق الدورة الفارغة، مش سجلات تقييمك أو ملفات جهازك. <bdi dir="ltr">Enter</bdi> يحدد أول نتيجة دون فتحها؛ <bdi dir="ltr">Escape</bdi> يرجع للحقل ثم يمسحه من داخله. عند الرجوع بزر المتصفح، بتظل مسارات النتائج اللي فتحتها أو أغلقتها كما كانت. رابط فحص النسخة المحفوظة يفتح بطاقة الدرس في نفس المتصفح إن وُجدت، مش الورقة تلقائيًا. ابحث هناك باسم الملف الظاهر كاملًا وتحقّق من إصدار النسخة؛ وجود النتيجة هنا مش دليل على حفظ الورقة محليًا. إذا كتبت «محاضرة ١٦» بدل «درس ١٦»، يظهر رابط القالب الفارغ لمحاضرة الإنتاج مباشرةً، مش ورقة الموضوع الأساسي.</p>
+    <p role="status" className="mt-2 text-sm font-bold leading-6">{result.mode==='idle'?'':result.mode==='production'?'هذا رقم محاضرة إنتاج، مش رقم موضوع أساسي.':result.mode==='production-not-found'?'ما في قالب محاضرة إنتاج بهذا الرقم. راجع المحاضرات الموجودة في الفهرس.':result.mode==='none'?'ما لقينا ورقة مطابقة بالفهرس.':<>{result.mode==='topic-number'?'مطابقة رقم الموضوع':result.mode==='exact-name'?'مطابقة اسم الورقة':result.mode==='exact-path'?'مطابقة مسار داخل الحزمة':result.mode==='exact-print-name'?'مطابقة اسم نسخة الطباعة':result.mode==='exact-print-path'?'مطابقة مسار نسخة الطباعة':'أوراق مطابقة'}: <bdi dir="ltr">{result.entries.length}</bdi></>}</p>
+    {(result.mode==='production'||result.mode==='production-not-found')&&<div className="mt-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-2">
+      {result.mode==='production'&&<>
+        <p className="text-xs leading-6 text-[var(--text-muted)]">قالب تدريب مستقل من محاضرة <bdi dir="ltr">{result.worksheet.lesson}</bdi> · {result.worksheet.title}. هذا ليس تقييمًا ذاتيًا ولا نتيجة اختبار؛ فتح الشرح لا يبدأ التنزيل.</p>
+        <Link ref={productionResult} href={productionWorksheetPath(result.worksheet.lesson,result.worksheet.id)} prefetch={false}
+          data-production-worksheet-result={result.worksheet.lesson} aria-label={'افتح قالب محاضرة '+result.worksheet.lesson+': '+result.worksheet.artifact}
+          onClick={event=>{if(internalSameTabLink(event))navigationReturn.remember(window.location.href,{query,slug:String(result.worksheet.lesson),destination:'production',expanded:[]});}}
+          className={action+' flex w-full min-w-0 flex-wrap [overflow-wrap:anywhere]'}>افتح قالب المحاضرة <bdi dir="ltr" className="ms-1 min-w-0 font-mono">{result.worksheet.artifact}</bdi></Link>
+      </>}
+      <Link ref={productionIndex} href={PRODUCTION_WORKSHEET_DIRECTORY_PATH} prefetch={false}
+        onClick={event=>{if(internalSameTabLink(event))navigationReturn.remember(window.location.href,{query,slug:'',destination:'production-index',expanded:[]});}}
+        className={action}>افتح فهرس قوالب محاضرات الإنتاج</Link>
+    </div>}
     {result.mode==='none'&&<p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">جرّب رقم موضوع أساسي أو جزءًا من اسمه. مسارات جهازك وروابط المواقع ليست مسارات الحزمة.</p>}
     {(result.mode==='idle'||result.mode==='none')&&<div role="group" aria-label="أمثلة بحث الأوراق" className="mt-1 flex flex-wrap gap-1">
       {examples.map(example=><button key={example} type="button" onClick={()=>{updateQuery(example);focusSearch();}} className={action+' min-w-0 [overflow-wrap:anywhere]'} dir="auto">{example}</button>)}
@@ -97,6 +112,6 @@ export function RubricWorksheetFinder({entries}:{entries:readonly RubricDirector
           expanded={restoredExpanded?restoredExpanded.includes(entry.slug):(result.mode==='exact-path'||result.mode==='exact-print-path')}/>
       </li>)}
     </ul>}
-    {result.entries.length>0&&<button type="button" onClick={()=>focusSearch()} className={action+' mt-2'}>ارجع لتعديل البحث</button>}
+    {(result.entries.length>0||result.mode==='production')&&<button type="button" onClick={()=>focusSearch()} className={action+' mt-2'}>ارجع لتعديل البحث</button>}
   </div>;
 }

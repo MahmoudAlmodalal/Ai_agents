@@ -1,3 +1,4 @@
+import { PRODUCTION_WORKSHEETS } from './productionAnchors';
 import { buildTopicSearchFields,compileTopicMatcher,matchRubricWorksheetFilename,normalizeArabic,normalizePastedFilename,normalizeTechnicalSearch,normalizeTopicNumber,parseProductionLectureNumber,parseTopicNumberQuery } from '@/src/utils/searchUtils';
 
 export type RubricDirectoryEntry={
@@ -22,7 +23,11 @@ export function searchRubricDirectory(query:string,entries:readonly RubricDirect
       && (printName===entry.printFilename||printName==='course/topics/'+entry.slug+'/'+entry.printFilename));
     if(matches.length===1)return {mode:printName===matches[0].printFilename?'exact-print-name' as const:'exact-print-path' as const,entries:matches};
   }
-  if(parseProductionLectureNumber(trimmed)!==null)return {mode:'production' as const,entries:[]};
+  const lectureNumber=parseProductionLectureNumber(trimmed);
+  if(lectureNumber!==null){
+    const worksheet=PRODUCTION_WORKSHEETS.find(item=>String(item.lesson)===lectureNumber);
+    return worksheet?{mode:'production' as const,entries:[],worksheet}:{mode:'production-not-found' as const,entries:[]};
+  }
   const number=parseTopicNumberQuery(trimmed)??normalizeTopicNumber(trimmed);
   if(number!==null){
     const matches=entries.filter(entry=>normalizeTopicNumber(entry.number)===number);

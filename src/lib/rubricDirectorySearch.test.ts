@@ -4,6 +4,7 @@ import { getAllTopics } from './topicRegistry';
 import { getTopicLearningContent } from './learningContent';
 import { rubricPrintSheet } from './rubricPrintSheet';
 import { rubricEvidenceWorksheet } from './rubricEvidenceWorksheet';
+import { PRODUCTION_WORKSHEETS } from './productionAnchors';
 import { searchRubricDirectory,type RubricDirectoryEntry } from './rubricDirectorySearch';
 
 const items:RubricDirectoryEntry[]=getAllTopics().flatMap(topic=>{
@@ -18,7 +19,17 @@ test('rubric finder matches exact canonical number across Arabic, Persian and La
     assert.equal(result.mode,'topic-number');
     assert.deepEqual(result.entries.map(e=>e.slug),['python-backend-foundation']);
   }
+  for(const worksheet of PRODUCTION_WORKSHEETS){
+    const result=searchRubricDirectory('محاضرة '+worksheet.lesson,items);
+    assert.equal(result.mode,'production');
+    if(result.mode==='production')assert.equal(result.worksheet,worksheet);
+    assert.deepEqual(result.entries,[]);
+    const core=searchRubricDirectory('درس '+worksheet.lesson,items);
+    assert.equal(core.mode,'topic-number');
+    assert.equal(Number(core.entries[0]?.number),worksheet.lesson);
+  }
   for(const query of ['محاضرة ١٦','Lecture #16'])assert.equal(searchRubricDirectory(query,items).mode,'production');
+  for(const query of ['محاضرة ١٣','Lecture #21','محاضرة 999'])assert.equal(searchRubricDirectory(query,items).mode,'production-not-found');
   assert.equal(searchRubricDirectory('59',items).mode,'none');
   assert.equal(searchRubricDirectory('  ',items).mode,'idle');
 });

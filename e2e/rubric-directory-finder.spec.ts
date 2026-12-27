@@ -96,6 +96,11 @@ test('scriptless rubric directory leaves all 58 native topic links usable',async
     await expect(page.getByRole('search',{name:'بحث أوراق دليل التقييم'})).toHaveCount(0);
     await expect(page.getByText('الفهرس الكامل بالأسفل متاح بدون JavaScript.',{exact:false})).toBeVisible();
     await expect(page.locator('[data-rubric-topic]')).toHaveCount(58);
+    const production=page.getByRole('link',{name:'بدك قالب محاضرة إنتاج بدل ورقة تقييم؟ افتح فهرس القوالب'});
+    await expect(production).toHaveAttribute('href','/templates#production-worksheets');
+    await production.press('Enter');
+    await expect(page.locator('#production-worksheets')).toBeFocused();
+    await page.goBack();
     await page.getByRole('navigation',{name:'نطاقات أرقام المواضيع'}).getByRole('link',{name:'31–40',exact:true}).press('Enter');
     await expect(page.locator('#rubric-range-31')).toBeFocused();
     await page.locator('[data-rubric-topic="'+slug+'"] [data-rubric-directory-format="markdown"]').press('Enter');
@@ -188,5 +193,64 @@ test('both rubric directory formats lead to the verified local lesson, return to
   }
   expect(downloads).toBe(2);
   expect(await ratings()).toBe(before);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('explicit production lecture search leads directly to its own blank worksheet, not a core topic (and Back restores focus)', async ({page}) => {
+  await page.setViewportSize({width:320,height:800});
+  await page.goto(route);
+  const search=page.getByRole('search',{name:'بحث أوراق دليل التقييم'});
+  const field=search.getByRole('searchbox');
+  const direct=search.locator('[data-production-worksheet-result]');
+  const cases=[
+    ['محاضرة ١٤','14','integration-review-worksheet','integration-review.md'],
+    ['Lecture #15','15','qa-evidence-worksheet','qa-evidence.md'],
+    ['محاضرة ۱۶','16','ai-evaluation-worksheet','ai-evaluation.md'],
+    ['محاضرة 17','17','clean-start-worksheet','local-deployment.md'],
+    ['محاضرة ١٨','18','release-decision-worksheet','release-checklist.md'],
+    ['محاضرة ۱۹','19','incident-runbook-worksheet','runbook.md'],
+    ['Lecture #20','20','demo-case-study-worksheet','case-study.md'],
+  ] as const;
+  let downloads=0;page.on('download',()=>downloads++);
+  const before=await page.evaluate(()=>localStorage.getItem('ai-agents-practical-assessments-v1'));
+  for(const [query,number,anchor,filename] of cases){
+    await field.fill(query);
+    await expect(search.getByRole('status')).toHaveText('هذا رقم محاضرة إنتاج، مش رقم موضوع أساسي.');
+    await expect(direct).toHaveCount(1);
+    await expect(direct).toHaveAccessibleName('افتح قالب محاضرة '+number+': '+filename);
+    await expect(direct).toHaveAttribute('href','/learn/production/'+number+'#'+anchor);
+    expect((await direct.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await expect(search.locator('[data-rubric-result]')).toHaveCount(0);
+    await field.press('Enter');
+    await expect(direct).toBeFocused();
+    await expect(page).toHaveURL(route);
+    expect(downloads).toBe(0);
+    await direct.press('Enter');
+    await expect(page).toHaveURL('/learn/production/'+number+'#'+anchor);
+    await expect(page.locator('#'+anchor)).toBeFocused();
+    await page.goBack();
+    await expect(field).toHaveValue(query);
+    await expect(direct).toBeFocused();
+    await direct.press('Escape');
+    await expect(field).toBeFocused();
+  }
+  await field.fill('درس ٢٠');
+  await expect(search.locator('[data-rubric-result]')).toHaveCount(1);
+  await expect(direct).toHaveCount(0);
+  for(const query of ['محاضرة ١٣','Lecture #21','محاضرة 999']){
+    await field.fill(query);
+    await expect(search.getByRole('status')).toContainText('ما في قالب محاضرة إنتاج بهذا الرقم');
+    await expect(direct).toHaveCount(0);
+    await expect(search.locator('[data-rubric-result]')).toHaveCount(0);
+  }
+  const directory=search.getByRole('link',{name:'افتح فهرس قوالب محاضرات الإنتاج'});
+  await directory.press('Enter');
+  await expect(page).toHaveURL('/templates#production-worksheets');
+  await page.goBack();
+  await expect(field).toHaveValue('محاضرة 999');
+  await expect(directory).toBeFocused();
+  await expect(page.locator('[data-rubric-topic]')).toHaveCount(58);
+  expect(downloads).toBe(0);
+  expect(await page.evaluate(()=>localStorage.getItem('ai-agents-practical-assessments-v1'))).toBe(before);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
