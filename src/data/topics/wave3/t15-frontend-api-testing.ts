@@ -1024,6 +1024,30 @@ Date required</pre>
     <!-- reader-example-return:integration-notification-status-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="integration-session-switch-proof">
+    <h4 id="integration-session-switch-proof" class="text-lg font-black">تدريب: تبدّل الحساب، لكن رد القراءة القديم وصل متأخرًا</h4>
+    <p class="mt-2 leading-7">في تطبيق تدريبي يعرض ملاحظات خاصة، الحسابان الاصطناعيان A وB مسموح لكل منهما بقراءة ملاحظاته فقط، من نفس المسار <bdi dir="ltr"><code>GET /demo/notes</code></bdi>. ليكن رد A هو <bdi dir="ltr">N-A</bdi> ورد B هو <bdi dir="ltr">N-B</bdi>؛ لا نستخدم حسابات أو ملاحظات حقيقية. نفترض أن خادم الاختبار أجاز القراءة وقت الطلب، لكن توقيت وصول الرد للمتصفح يمكن أن يختلف عن توقيت تبدّل الجلسة.</p>
+    <ol class="mt-3 list-decimal space-y-2 ps-5 text-sm leading-7">
+      <li>افتح الحساب A؛ ظهرت <bdi dir="ltr">N-A</bdi>. ابدأ قراءة تحديث ثانية واجعل الرد ينتظر في مصدر الاختبار.</li>
+      <li>أكمل تسجيل الخروج ثم الدخول إلى B في المتصفح نفسه. الطلب القديم ما زال معلقًا.</li>
+      <li>أكمل قراءة B أولًا حتى تظهر <bdi dir="ltr">N-B</bdi>، ثم حرّر رد A القديم، وهو 200 بجسم صحيح من منظور الطلب السابق.</li>
+    </ol>
+    <p class="mt-3 leading-7"><strong>توقّع:</strong> هل يكفي أنه آخر رد وصل؟ شو المفروض يظهر قبل وصول B وبعد وصول A؟</p>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف المتوقع في حدود كل جلسة</summary>
+      <ol class="mt-2 list-decimal space-y-3 ps-5 text-sm leading-7">
+        <li><strong>بعد انتهاء جلسة A:</strong> أزل بيانات A الخاصة من العرض. عند انتظار قراءة B لا تعرض <bdi dir="ltr">N-A</bdi> حتى لحظة قصيرة؛ اعرض انتظارًا مناسبًا بدل قائمة تخص الحساب السابق.</li>
+        <li><strong>بعد رد B الصحيح:</strong> تظهر <bdi dir="ltr">N-B</bdi> فقط؛ الرد المتوقع مرتبط بطلب B وجلسة B الحالية.</li>
+        <li><strong>بعد وصول رد A القديم:</strong> تبقى <bdi dir="ltr">N-B</bdi> فقط. حتى الرد الصحيح 200 لا ينتمي للجلسة الحالية. كرر السيناريو مع خطأ متأخر من A أيضًا: لا يمحو بيانات B ولا يستبدلها برسالة خطأ قديمة.</li>
+        <li><strong>حتى لو عاد A نفسه:</strong> تسجيل دخول جديد يعني دورة جلسة جديدة؛ مقارنة اسم الحساب أو المسار وحدها لا تميز ردًا من الجلسة التي انتهت. افحص هوية دورة الجلسة ومصدر الطلب الحالي قبل تطبيق الرد.</li>
+      </ol>
+      <p class="mt-2 leading-7">أعد التجربة بترتيب وصول معاكس: حرّر رد A بينما B ما زال ينتظر. يجب أن يبقى عرض الانتظار الخاص بـB دون بيانات A؛ ثم تظهر بيانات B عندما تصل. استخدم إشارة من مصدر الاختبار لترتيب الردود، وليس انتظارًا عشوائيًا. لا تعتبر إلغاء الطلب وحده دليلًا: قد يكون الرد وصل قبل الإلغاء أو بدأ تفسيره. تجاهل نتيجة الجلسة المنتهية حتى عند نجاحها.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> في <bdi dir="ltr"><code>docs/FRONTEND_API_INTEGRATION.md</code></bdi> سجّل معرفات الجلسات التدريبية غير السرية، ترتيب الطلبات والردود، وما ظهر قبل وبعد كل رد. افصل اختبار عزل عرض الواجهة عن فحص صلاحيات الخادم، والمخبأ وسلوك الرجوع وإعادة التحميل. حذف بيانات الواجهة ليس إبطالًا لجلسة الخادم. لا تحفظ رمز دخول أو ملاحظات حقيقية في الدليل. هذا تصميم تجربة ولم ننفّذ تسجيل دخول أو قراءة محمية أو اختبار صلاحيات فعليًا؛ سجّل «لم يُنفّذ» حتى تشغّل حالاتك المأذونة.</p>
+    <a href="/learn/auth-permissions#auth-scoped-pages-proof" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع نطاق قراءة السجلات وصلاحيات الخادم في درس Auth</a>
+    <!-- reader-example-return:integration-session-switch-proof -->
+  </section>
+
   <div class="callout warning my-6">
     <div class="callout-header"><span class="callout-icon">⚠️</span><span>الفشل ليس نجاحًا مخفيًا</span></div>
     <p class="leading-7">إذا فشل الطلب أو بقيت نتيجته غير مؤكدة، لا تمسح النموذج ولا تحدث بيانات القائمة كأن العملية تمت. اعرض رسالة آمنة متسقة مع استجابة العقد، احتفظ بالمدخلات التي يمكن إعادة استخدامها، ولا تعرض stack trace أو تفاصيل قاعدة البيانات. النجاح يعني استجابة صحيحة من API الحقيقي وواجهة تعرض نتيجتها، أما تشغيل الواجهة وحدها فيثبت واجهة فقط.</p>
