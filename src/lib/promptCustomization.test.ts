@@ -158,6 +158,7 @@ test('export includes compatible pending prompt edits as unconfirmed without sav
   const backing = makeStorage();
   const store = createPromptCustomizationStore(() => backing.storage);
   save(store, 'prompt-a', 'original saved');
+  save(store, 'prompt-c', 'other durable record');
   const before = backing.map.get(PROMPT_CUSTOMIZATIONS_STORAGE_KEY);
   backing.storage.failWrites(true);
   assert.equal(save(store, 'prompt-b', 'pending addition').status, 'write-error');
@@ -168,6 +169,11 @@ test('export includes compatible pending prompt edits as unconfirmed without sav
   assert.equal(exported.status, 'write-error');
   assert.equal(exported.records['prompt-b'].text, 'pending addition');
   assert.equal(exported.records['prompt-a'], undefined);
+  assert.deepEqual(exported.exportEvidence, {
+    records: { 'prompt-b': 'pending-save-unconfirmed', 'prompt-c': 'durable-read' },
+    pendingRemovalSlugs: ['prompt-a'],
+    conflictSlugs: [],
+  });
   assert.equal(backing.map.get(PROMPT_CUSTOMIZATIONS_STORAGE_KEY), before);
   assert.equal(store.getSnapshot(), live);
   assert.equal(store.refresh().status, 'available');
@@ -189,6 +195,11 @@ test('export probes the fresh customization record without discarding a conflict
   assert.equal(exported.records['prompt-a'].text, 'newer second tab');
   assert.equal(exported.status, 'write-error');
   assert.deepEqual(exported.conflicts, ['prompt-a']);
+  assert.deepEqual(exported.exportEvidence, {
+    records: { 'prompt-a': 'durable-read' },
+    pendingRemovalSlugs: [],
+    conflictSlugs: ['prompt-a'],
+  });
   assert.equal(first.getSnapshot(), live);
   assert.equal(first.getSnapshot().records['prompt-a'].text, 'pending from first tab');
   assert.equal(backing.map.get(PROMPT_CUSTOMIZATIONS_STORAGE_KEY), before);
@@ -197,6 +208,11 @@ test('export probes the fresh customization record without discarding a conflict
   const unreadable = first.readForExport();
   assert.equal(unreadable.status, 'read-error');
   assert.equal(unreadable.records['prompt-a'].text, 'pending from first tab');
+  assert.deepEqual(unreadable.exportEvidence, {
+    records: { 'prompt-a': 'retained-unconfirmed' },
+    pendingRemovalSlugs: [],
+    conflictSlugs: [],
+  });
   assert.equal(first.getSnapshot(), live);
   backing.storage.failReads(false);
   backing.map.set(PROMPT_CUSTOMIZATIONS_STORAGE_KEY, '{bad');

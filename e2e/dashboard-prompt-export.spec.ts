@@ -2800,7 +2800,7 @@ test('saving an unchanged customization keeps old source provenance in the edito
   await page.goto('/dashboard');
   const files = await downloadDashboardArchive(page);
   const customizations = JSON.parse(files.get('prompts/customizations.json')!);
-  expect(customizations.records).toContainEqual({ ...record, sourcePromptAvailable: true, sourceRevisionMatches: false });
+  expect(customizations.records).toContainEqual({ ...record, storageEvidence: 'durable-read', sourcePromptAvailable: true, sourceRevisionMatches: false });
   expect(files.get(`prompts/customized/${slug}.txt`)).toBe(text);
   expect(files.get(`prompts/original/${slug}.txt`)).toBe(currentOriginal);
   const [materials] = await Promise.all([
@@ -3673,8 +3673,13 @@ test('personal export includes an unconfirmed pending visit without retrying its
 test('personal export does not silently commit a pending prompt customization', async ({ page }) => {
   const key = 'ai-agents-prompt-customizations-v1';
   const marker = 'SYNTHETIC UNSAVED EXPORT CHECK — only an explicit save was attempted.';
-  await page.addInitScript(storageKey => {
+  const durableSlug = 'prompt-02-generate-prd-after-grill-me';
+  const durableMarker = 'SYNTHETIC DURABLE TEXT';
+  await page.addInitScript(({storageKey, durableSlug, durableMarker}) => {
     const set = Storage.prototype.setItem;
+    set.call(localStorage, storageKey, JSON.stringify({schemaVersion:1, records:{
+      [durableSlug]: {promptSlug:durableSlug, text:durableMarker, sourceRevision:'seeded', updatedAt:'2026-12-01T09:00:00.000Z'},
+    }}));
     Reflect.set(window, '__promptArchiveProbe', { blocked: true, writes: 0 });
     Storage.prototype.setItem = function (k, value) {
       const probe = Reflect.get(window, '__promptArchiveProbe');
@@ -3684,8 +3689,10 @@ test('personal export does not silently commit a pending prompt customization', 
       }
       set.call(this, k, value);
     };
-  }, key);
+  }, {storageKey:key,durableSlug,durableMarker});
   await page.goto('/prompts/prompt-01-grill-me-product-discovery');
+  const beforeRaw = await page.evaluate(k => localStorage.getItem(k), key);
+  expect(beforeRaw).toContain(durableMarker);
   await page.getByRole('button', { name: 'تخصيصي', exact: true }).click();
   const editor = page.getByLabel('تخصيص منفصل؛ يمكنك الرجوع إلى النص الأصلي في أي وقت');
   await editor.fill(marker);
@@ -3693,20 +3700,20 @@ test('personal export does not silently commit a pending prompt customization', 
   const panel = page.getByRole('region', { name: 'نص البرومبت وأدواته' });
   await expect(panel.getByRole('status').filter({ hasText: 'تعذر حفظه محليًا' })).toBeVisible();
   await expect(panel.getByRole('status').filter({ hasText: 'هناك تخصيصات في الجلسة لم يتم حفظها' })).toBeVisible();
-  expect(await page.evaluate(k => localStorage.getItem(k), key)).toBeNull();
+  expect(await page.evaluate(k => localStorage.getItem(k), key)).toBe(beforeRaw);
 
   await page.getByRole('button', { name: /عرض المزيد من أقسام Ai_agents/ }).click();
   await page.getByRole('banner').getByRole('link', { name: /لوحة التقدم/ }).click();
   await expect(page).toHaveURL('/dashboard');
   await expect(page.getByTestId('archive-readiness')).toContainText('الحزمتان جاهزتان للتجهيز', { timeout: 30000 });
-  expect(await page.evaluate(k => localStorage.getItem(k), key)).toBeNull();
+  expect(await page.evaluate(k => localStorage.getItem(k), key)).toBe(beforeRaw);
   await page.evaluate(() => {
     const probe = Reflect.get(window, '__promptArchiveProbe');
     probe.blocked = false;
     probe.writes = 0;
   });
   const files = await downloadDashboardArchive(page);
-  expect(await page.evaluate(k => localStorage.getItem(k), key)).toBeNull();
+  expect(await page.evaluate(k => localStorage.getItem(k), key)).toBe(beforeRaw);
   expect(await page.evaluate(() => Reflect.get(window, '__promptArchiveProbe').writes)).toBe(0);
   const manifest = JSON.parse(files.get('manifest.json')!);
   expect(manifest.recordStorageStatus.promptCustomizations).toBe('write-error');
@@ -3718,6 +3725,38 @@ test('personal export does not silently commit a pending prompt customization', 
   expect(files.get('learner-data/activity-summary.md')).toContain(PROMPT_ARCHIVE_PENDING_CUSTOMIZATIONS);
   const records = JSON.parse(files.get('learner-data/records.json')!);
   expect(records.storageStatus.promptCustomizations).toBe('write-error');
+  const metadata = JSON.parse(files.get('prompts/customizations.json')!);
+  expect(metadata.records).toEqual(expect.arrayContaining([
+    expect.objectContaining({promptSlug:durableSlug, text:durableMarker, storageEvidence:'durable-read'}),
+    expect.objectContaining({promptSlug:'prompt-01-grill-me-product-discovery', text:marker, storageEvidence:'pending-save-unconfirmed'}),
+  ]));
+  expect(metadata.pendingRemovalSlugs).toEqual([]);
+  expect(metadata.conflictSlugs).toEqual([]);
+  expect(files.get('prompts/customized/' + durableSlug + '.txt')).toBe(durableMarker);
+  expect(records.promptCustomizationExportEvidence.records[durableSlug]).toBe('durable-read');
+  expect(await page.evaluate(k => localStorage.getItem(k), key)).toBe(beforeRaw);
+
+  // Simulate a fresh durable text arriving without a focus/storage notification.
+  // The pending text is deliberately different; the export must not replay it.
+  const pendingSlug = 'prompt-01-grill-me-product-discovery';
+  const newerMarker = 'SYNTHETIC NEWER DURABLE RECORD';
+  const newerRaw = await page.evaluate(({ key, pendingSlug, newerMarker }) => {
+    const parsed = JSON.parse(localStorage.getItem(key)!);
+    parsed.records[pendingSlug] = {promptSlug:pendingSlug,text:newerMarker,sourceRevision:'newer',updatedAt:'2026-12-02T09:00:00.000Z'};
+    const raw = JSON.stringify(parsed);
+    localStorage.setItem(key, raw);
+    Reflect.get(window, '__promptArchiveProbe').writes = 0;
+    return raw;
+  }, {key,pendingSlug,newerMarker});
+  const conflictingFiles = await downloadDashboardArchive(page);
+  const conflictingMeta = JSON.parse(conflictingFiles.get('prompts/customizations.json')!);
+  expect(conflictingMeta.conflictSlugs).toEqual([pendingSlug]);
+  expect(conflictingMeta.records).toEqual(expect.arrayContaining([
+    expect.objectContaining({promptSlug:pendingSlug,text:newerMarker,storageEvidence:'durable-read'}),
+  ]));
+  expect(conflictingFiles.get('prompts/customized/' + pendingSlug + '.txt')).toBe(newerMarker);
+  expect(await page.evaluate(k => localStorage.getItem(k), key)).toBe(newerRaw);
+  expect(await page.evaluate(() => Reflect.get(window, '__promptArchiveProbe').writes)).toBe(0);
 });
 
 test('personal export snapshots pending quiz and rubric evidence without committing either record', async ({ page }) => {

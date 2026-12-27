@@ -24,7 +24,7 @@ import { TRAINING_FILE_INDEX_PATH, renderTrainingFileIndex, trainingFileEntryId,
 import { diagramDownloadFiles } from '@/src/data/diagramDownloadLookup';
 import { PRODUCTION_SUPPLEMENT_READER_PATH, PRODUCTION_SUPPLEMENT_READER_RESOURCE, PRODUCTION_SUPPLEMENT_READER_ENTRIES, productionSupplementReaderAnchor, renderProductionSupplementReader } from './productionSupplementReader';
 import { ARCHIVE_PRODUCTION_SUPPLEMENT_ID, PRODUCTION_SUPPLEMENT_DIRECTORY_ENTRIES } from '@/src/data/productionSupplementDirectory';
-import { PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS, PROMPT_ARCHIVE_KEEP_TEXT, PROMPT_ARCHIVE_PENDING_CUSTOMIZATIONS, promptArchiveScope } from './promptArchiveScope';
+import { PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS, PROMPT_ARCHIVE_KEEP_TEXT, PROMPT_ARCHIVE_PENDING_CUSTOMIZATIONS, PROMPT_ARCHIVE_RECORD_EVIDENCE, promptArchiveScope } from './promptArchiveScope';
 import { AGENT_TASK_PRINT_FILENAME, renderAgentTaskPrintSheet } from './agentTaskPrintSheet';
 import { getAllProposedGroups } from '@/src/lib/educationalRoadmap';
 import { prepareStandaloneLessonMarkup, standaloneLessonCss } from '@/src/lib/standaloneLessonPresentation';
@@ -46,7 +46,7 @@ import { archivePracticeSheet, renderArchivePracticeSheet } from '@/src/lib/arch
 import { LAB_EVIDENCE_PRINT_FILENAME, renderLabEvidencePrintSheet } from '@/src/lib/labEvidencePrintSheet';
 import type { PracticalAssessmentRecord, QuizAttemptRecord, TopicLearningContent } from '@/src/types/learning';
 import type { TopicItem } from '@/src/types/topic';
-import type { PromptCustomizationRecord, PromptCustomizationStorageStatus } from '@/src/lib/promptCustomization';
+import type { PromptCustomizationRecord, PromptCustomizationStorageStatus, PromptCustomizationExportEvidence } from '@/src/lib/promptCustomization';
 import { promptSourceRevision } from '@/src/lib/promptCustomization';
 import type { PromptLibraryRecord } from '@/src/lib/promptLibrary';
 import type { DashboardChecklistSnapshot } from '@/src/lib/dashboardRecords';
@@ -87,6 +87,7 @@ export interface LearningExportSnapshot {
   practicalAssessments: PracticalAssessmentRecord[];
   badgeAwardEvents: BadgeAwardEvent[];
   promptCustomizations: Record<string, PromptCustomizationRecord>;
+  promptCustomizationExportEvidence?: PromptCustomizationExportEvidence;
 };
 
 export interface ExportReferenceTemplate {
@@ -599,6 +600,7 @@ export function summarizeLearningExport(snapshot: LearningExportSnapshot) {
     '',
     PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS,
     PROMPT_ARCHIVE_PENDING_CUSTOMIZATIONS,
+    PROMPT_ARCHIVE_RECORD_EVIDENCE,
     '',
     '## حالة التخزين المحلي وقت إنشاء الحزمة',
     '',
@@ -1568,6 +1570,7 @@ export function buildLearningExportFiles(
   const hasUnavailableStorage = statuses.some((status) => status !== 'available');
   const promptCustomizations = Object.entries(snapshot.promptCustomizations).map(([slug, record]) => ({
     ...record,
+    storageEvidence: snapshot.promptCustomizationExportEvidence?.records[slug] ?? 'not-recorded',
     sourcePromptAvailable: currentPromptSlugs.has(slug),
     sourceRevisionMatches: currentPromptSlugs.has(slug)
       ? record.sourceRevision === promptSourceRevision(prompts.find((prompt) => prompt.slug === slug)!.body)
@@ -1587,6 +1590,7 @@ export function buildLearningExportFiles(
       '',
       PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS,
       PROMPT_ARCHIVE_PENDING_CUSTOMIZATIONS,
+      PROMPT_ARCHIVE_RECORD_EVIDENCE,
       PROMPT_ARCHIVE_KEEP_TEXT,
       '',
       ...trainingInventoryReadme(availability.trainingInventory),
@@ -1620,7 +1624,12 @@ export function buildLearningExportFiles(
   });
   files.push({ path: 'learner-data/records.json', contents: JSON.stringify(snapshot, null, 2) });
   files.push({ path: 'learner-data/activity-summary.md', contents: summarizeLearningExport(snapshot) });
-  files.push({ path: 'prompts/customizations.json', contents: JSON.stringify({ storageStatus: snapshot.storageStatus.promptCustomizations, records: promptCustomizations }, null, 2) });
+  files.push({ path: 'prompts/customizations.json', contents: JSON.stringify({
+    storageStatus: snapshot.storageStatus.promptCustomizations,
+    records: promptCustomizations,
+    pendingRemovalSlugs: snapshot.promptCustomizationExportEvidence?.pendingRemovalSlugs ?? null,
+    conflictSlugs: snapshot.promptCustomizationExportEvidence?.conflictSlugs ?? null,
+  }, null, 2) });
 
   files.push(...materials);
   for (const prompt of prompts) {
@@ -1632,7 +1641,7 @@ export function buildLearningExportFiles(
   for (const [slug, customization] of unmatchedCustomizations) {
     const safeSlug = safeFileSlug(slug);
     files.push({ path: `prompts/customized/${safeSlug}.txt`, contents: customization.text });
-    files.push({ path: `prompts/customized/${safeSlug}.json`, contents: JSON.stringify({ ...customization, sourcePromptAvailable: false }, null, 2) });
+    files.push({ path: `prompts/customized/${safeSlug}.json`, contents: JSON.stringify({ ...customization, storageEvidence: snapshot.promptCustomizationExportEvidence?.records[slug] ?? 'not-recorded', sourcePromptAvailable: false }, null, 2) });
   }
 
   files.push({

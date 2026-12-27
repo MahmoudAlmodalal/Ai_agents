@@ -459,6 +459,7 @@ export function DashboardExperience({ topics, promptRevision }: { topics: Dashbo
         practicalAssessments: learning.practicalAssessments,
         badgeAwardEvents: latestBadgeAwards.events,
         promptCustomizations: latestCustomizations.records,
+        promptCustomizationExportEvidence: latestCustomizations.exportEvidence,
       };
 
       // The dashboard's own status should agree with the just-checked export;

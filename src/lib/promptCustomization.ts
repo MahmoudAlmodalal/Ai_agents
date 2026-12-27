@@ -16,6 +16,18 @@ export interface PromptCustomizationSnapshot {
   conflicts?: readonly string[];
 }
 
+export type PromptCustomizationRecordEvidence = 'durable-read' | 'pending-save-unconfirmed' | 'retained-unconfirmed';
+
+export interface PromptCustomizationExportEvidence {
+  records: Record<string, PromptCustomizationRecordEvidence>;
+  pendingRemovalSlugs: string[];
+  conflictSlugs: string[];
+}
+
+export interface PromptCustomizationExportSnapshot extends PromptCustomizationSnapshot {
+  exportEvidence: PromptCustomizationExportEvidence;
+}
+
 type CustomizationStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 type SavedDocument = { schemaVersion: 1; records: Record<string, PromptCustomizationRecord> };
 
@@ -140,15 +152,29 @@ export function createPromptCustomizationStore(getStorage: () => CustomizationSt
 
   // Exports inspect current storage and compatible session intents without
   // replaying failed saves, acknowledging conflicts, or changing the editor.
-  function readForExport(): PromptCustomizationSnapshot {
+  function readForExport(): PromptCustomizationExportSnapshot {
+    const retained = (status: 'read-error' | 'invalid'): PromptCustomizationExportSnapshot => ({
+      ...snapshot,
+      records: { ...snapshot.records },
+      status,
+      exportEvidence: {
+        records: Object.fromEntries<PromptCustomizationRecordEvidence>(
+          Object.keys(snapshot.records).map(slug => [slug, 'retained-unconfirmed'])),
+        pendingRemovalSlugs: [...pending].filter(([, intent]) => intent.value === null).map(([slug]) => slug),
+        conflictSlugs: [...conflicts],
+      },
+    });
     let raw: string | null;
     try { raw = getStorage().getItem(PROMPT_CUSTOMIZATIONS_STORAGE_KEY); }
-    catch { return { ...snapshot, records: { ...snapshot.records }, status: 'read-error' }; }
+    catch { return retained('read-error'); }
     let document: SavedDocument;
     try { document = parseDocument(raw); }
-    catch { return { ...snapshot, records: { ...snapshot.records }, status: 'invalid' }; }
+    catch { return retained('invalid'); }
 
     const records = { ...document.records };
+    const recordEvidence = Object.fromEntries<PromptCustomizationRecordEvidence>(
+      Object.keys(records).map(slug => [slug, 'durable-read']));
+    const pendingRemovalSlugs: string[] = [];
     const observedConflicts = new Set(conflicts);
     pending.forEach(({ value, expected }, slug) => {
       if (!samePromptCustomization(expected, document.records[slug])) {
@@ -157,13 +183,24 @@ export function createPromptCustomizationStore(getStorage: () => CustomizationSt
         observedConflicts.add(slug);
         return;
       }
-      if (value) records[slug] = value;
-      else delete records[slug];
+      if (value) {
+        records[slug] = value;
+        recordEvidence[slug] = 'pending-save-unconfirmed';
+      } else {
+        delete records[slug];
+        delete recordEvidence[slug];
+        pendingRemovalSlugs.push(slug);
+      }
     });
     return {
       records,
       status: pending.size ? 'write-error' : 'available',
       conflicts: observedConflicts.size ? [...observedConflicts] : undefined,
+      exportEvidence: {
+        records: recordEvidence,
+        pendingRemovalSlugs,
+        conflictSlugs: [...observedConflicts],
+      },
     };
   }
 

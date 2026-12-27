@@ -9,6 +9,9 @@ export const PROMPT_ARCHIVE_KEEP_TEXT =
 export const PROMPT_ARCHIVE_PENDING_CUSTOMIZATIONS =
   'إذا ضغطت «حفظ التخصيص» وفشل الحفظ، قد يُرفق النص الباقي في الجلسة مع وسم غير مؤكد. التصدير لا يعيد حفظه أو يستبدل نصًا محفوظًا أحدث منه.';
 
+export const PROMPT_ARCHIVE_RECORD_EVIDENCE =
+  'في prompts/customizations.json، حقل storageEvidence يميّز النص المقروء من التخزين (durable-read)، عن طلب حفظ معلّق (pending-save-unconfirmed)، أو نص بقي في الجلسة دون قراءة مؤكدة (retained-unconfirmed). not-recorded يعني أن الدليل غير مسجّل. قائمة pendingRemovalSlugs تشير إلى طلب إزالة لم يتأكد حفظه، وconflictSlugs لتعارض يحتاج مراجعة؛ لا يعني أي منهما أن التخزين تغيّر.';
+
 export function promptArchiveScope(mode: 'materials' | 'personal') {
   return {
     originalPrompts: 'included-as-listed',

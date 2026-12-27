@@ -16,7 +16,7 @@ import { PRODUCTION_CLEAN_START_LAB_RESOURCE, PRODUCTION_CLEAN_START_LAB_SOURCE 
 import { PRODUCTION_DRAFT_LAB_RESOURCE, PRODUCTION_DRAFT_LAB_SOURCE } from '@/src/data/productionDraftLab';
 import { PRODUCTION_ASSERTION_LAB_RESOURCE, PRODUCTION_ASSERTION_LAB_SOURCE } from '@/src/data/productionAssertionLab';
 import { PRODUCTION_VERSION_LAB_RESOURCE, PRODUCTION_VERSION_LAB_SOURCE } from '@/src/data/productionVersionLab';
-import { PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS, PROMPT_ARCHIVE_KEEP_TEXT, PROMPT_ARCHIVE_PENDING_CUSTOMIZATIONS, promptArchiveScope } from './promptArchiveScope';
+import { PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS, PROMPT_ARCHIVE_KEEP_TEXT, PROMPT_ARCHIVE_PENDING_CUSTOMIZATIONS, PROMPT_ARCHIVE_RECORD_EVIDENCE, promptArchiveScope } from './promptArchiveScope';
 import { AGENT_TASK_PRINT_FILENAME, renderAgentTaskPrintSheet } from './agentTaskPrintSheet';
 import { LAB_EVIDENCE_PRINT_FILENAME, renderLabEvidencePrintSheet } from './labEvidencePrintSheet';
 import { STANDALONE_FRAMEWORK_LABS, standaloneFrameworkLab, standaloneFrameworkLabArchivePath } from '@/src/data/standaloneFrameworkLabs';
@@ -301,10 +301,41 @@ test('customized prompt without library source is preserved in export and marked
 
   const orphanedMeta = JSON.parse(readTextFile(files, 'prompts/customized/orphaned-custom-prompt.json'));
   assert.equal(orphanedMeta.sourcePromptAvailable, false);
+  assert.equal(orphanedMeta.storageEvidence, 'not-recorded');
 
   const availability = JSON.parse(readTextFile(files, 'resources/availability-manifest.json'));
   assert.ok(availability.savedCustomizationsWithUnavailableSource.some((entry: { promptSlug: string; includedTextPath: string }) =>
     entry.promptSlug === 'orphaned-custom-prompt' && entry.includedTextPath === 'prompts/customized/orphaned-custom-prompt.txt'));
+});
+
+test('individual prompt export evidence distinguishes the durable, pending, and omitted records without guessing', () => {
+  const [first, second] = PROMPT_LIBRARY;
+  const record = (slug: string, text: string) => ({promptSlug: slug, text, sourceRevision: 'rev', updatedAt: '2026-12-01T09:00:00.000Z'});
+  const customSnapshot: LearningExportSnapshot = {
+    ...snapshot(),
+    storageStatus: { ...snapshot().storageStatus, promptCustomizations: 'write-error' },
+    promptCustomizations: {
+      [first.slug]: record(first.slug, 'confirmed text'),
+      [second.slug]: record(second.slug, 'pending text'),
+    },
+    promptCustomizationExportEvidence: {
+      records: { [first.slug]: 'durable-read', [second.slug]: 'pending-save-unconfirmed' },
+      pendingRemovalSlugs: ['removed-slug'],
+      conflictSlugs: [first.slug],
+    },
+  };
+  const files = buildLearningExportFiles(customSnapshot, [], [], [first, second], []);
+  const details = JSON.parse(readTextFile(files, 'prompts/customizations.json'));
+  assert.equal(details.storageStatus, 'write-error');
+  assert.deepEqual(details.records.map((item: { storageEvidence: string }) => item.storageEvidence), ['durable-read', 'pending-save-unconfirmed']);
+  assert.deepEqual(details.pendingRemovalSlugs, ['removed-slug']);
+  assert.deepEqual(details.conflictSlugs, [first.slug]);
+  assert.ok(!files.some(file => file.path.includes('removed-slug')));
+  assert.equal(readTextFile(files, 'prompts/customized/' + second.slug + '.txt'), 'pending text');
+  assert.ok(readTextFile(files, 'README.md').includes(PROMPT_ARCHIVE_RECORD_EVIDENCE));
+  assert.ok(readTextFile(files, 'learner-data/activity-summary.md').includes(PROMPT_ARCHIVE_RECORD_EVIDENCE));
+  const publicFiles = buildCourseMaterialsExportFiles(customSnapshot.generatedAt, [], [], [first, second], []);
+  assert.ok(!publicFiles.some(file => file.path === 'prompts/customizations.json'));
 });
 
 test('availability manifest explicitly disclaims external videos, complete templates, and learner project files', () => {
