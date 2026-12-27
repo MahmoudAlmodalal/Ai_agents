@@ -35,4 +35,4 @@ jobs:
       - run: npm ci
       - run: npm run verify:production
       - run: npx playwright install --with-deps chromium
-      - run: npx playwright test --workers=2 --reporter=list e2e/projects.spec.ts e2e/plan.spec.ts e2e/launch-guide.spec.ts e2e/studio.spec.ts
+      - run: npx playwright test --workers=2 --reporter=list e2e/projects.spec.ts e2e/plan.spec.ts e2e/prompt-studio-catalog.spec.ts e2e/launch-guide.spec.ts e2e/studio.spec.ts
