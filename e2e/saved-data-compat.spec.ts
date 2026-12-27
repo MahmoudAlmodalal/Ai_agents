@@ -526,3 +526,52 @@ test('reading or refreshing favorites never attempts an unchanged write; a delib
   expect(await page.evaluate(()=>Reflect.get(window,'__favoriteWriteAttempts'))).toBe(attempts);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('cancelling and re-adding session favorites during an initial read failure preserves only latest explicit choices',async({page})=>{
+  const key='engineering_guide_bookmarks';
+  const original='[ "project-idea-mvp", "topic-04", "prd-specification" ]';
+  await page.setViewportSize({width:320,height:800});
+  await page.addInitScript(({key,original})=>{
+    const read=Storage.prototype.getItem,write=Storage.prototype.setItem;
+    if(read.call(localStorage,key)===null)write.call(localStorage,key,original);
+    Reflect.set(window,'__blockFavoriteReads',!sessionStorage.getItem('favorite-reads-recovered'));
+    Reflect.set(window,'__favoriteWriteAttempts',0);
+    Reflect.set(window,'__readRawFavorite',()=>read.call(localStorage,key));
+    Storage.prototype.getItem=function(k){
+      if(k===key&&Reflect.get(window,'__blockFavoriteReads'))throw new DOMException('Synthetic blocked read','SecurityError');
+      return read.call(this,k);
+    };
+    Storage.prototype.setItem=function(k,v){
+      if(k===key)Reflect.set(window,'__favoriteWriteAttempts',Reflect.get(window,'__favoriteWriteAttempts')+1);
+      return write.call(this,k,v);
+    };
+  },{key,original});
+  await page.goto('/');
+  const favorite=(slug:string)=>page.locator('article.topic-card').filter({has:page.locator('[data-catalog-result="'+slug+':title"]')}).getByRole('button',{name:/حفظ في المفضلة|إزالة من المفضلة/});
+  const a=favorite('project-idea-mvp'),b=favorite('discovery-grill-me'),other=favorite('prd-specification');
+  const warning=page.getByText('تنبيه الحفظ المحلي:',{exact:true});
+  await expect(warning).toBeVisible();
+  await expect(a).toHaveAttribute('aria-pressed','false');
+  for(const [button,pressed] of [[a,'true'],[b,'true'],[a,'false'],[b,'false'],[b,'true']] as const){
+    await button.press('Enter');
+    await expect(button).toHaveAttribute('aria-pressed',pressed);
+  }
+  expect(await page.evaluate(()=>Reflect.get(window,'__readRawFavorite')())).toBe(original);
+  expect(await page.evaluate(()=>Reflect.get(window,'__favoriteWriteAttempts'))).toBe(0);
+  await page.evaluate(()=>{
+    sessionStorage.setItem('favorite-reads-recovered','yes');
+    Reflect.set(window,'__blockFavoriteReads',false);
+    window.dispatchEvent(new Event('focus'));
+  });
+  await expect(warning).toHaveCount(0);
+  await expect(a).toHaveAttribute('aria-pressed','false');
+  await expect(b).toHaveAttribute('aria-pressed','true');
+  await expect(other).toHaveAttribute('aria-pressed','true');
+  await expect.poll(()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)!),key)).toEqual(['topic-04','prd-specification','discovery-grill-me']);
+  await page.reload();
+  await expect(a).toHaveAttribute('aria-pressed','false');
+  await expect(b).toHaveAttribute('aria-pressed','true');
+  await expect(other).toHaveAttribute('aria-pressed','true');
+  await expect(warning).toHaveCount(0);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+});

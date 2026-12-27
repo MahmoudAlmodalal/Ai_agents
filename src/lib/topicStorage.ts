@@ -96,6 +96,7 @@ export function createTopicStorage(getStorage: () => StorageAdapter) {
   }
 
   function recordBookmarkIntent(canonicalSlugs: string[]) {
+    const previousSnapshot = bookmarksSnapshot;
     bookmarksSnapshot = canonicalSlugs;
     hasPendingBookmarks = true;
 
@@ -110,7 +111,15 @@ export function createTopicStorage(getStorage: () => StorageAdapter) {
         if (!canonicalSlugs.includes(id)) removedBookmarks.add(id);
       }
     } else {
-      // No baseline yet (e.g. read error)
+      // Read failure: the persisted baseline is unknown, but a removal
+      // from the visible session list is still an explicit choice. Never
+      // remove unrelated, unread records or resurrect a cancelled addition.
+      for (const id of previousSnapshot) {
+        if (!canonicalSlugs.includes(id)) {
+          addedBookmarks.delete(id);
+          removedBookmarks.add(id);
+        }
+      }
       for (const id of canonicalSlugs) {
         addedBookmarks.add(id);
         removedBookmarks.delete(id);

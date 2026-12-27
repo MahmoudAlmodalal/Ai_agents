@@ -652,3 +652,43 @@ test('a passive favorites refresh reads existing records without attempting a wr
   assert.deepEqual(writes,[]);
   assert.equal(storage.getItem(favorites),external);
 });
+
+test('when the original favorites are unreadable, later toggles win only for explicitly changed items',()=>{
+  const key='engineering_guide_bookmarks';
+  const a='project-idea-mvp', b='discovery-grill-me', other='prd-specification';
+  for(const failure of ['read-error','invalid'] as const){
+    for(const alreadySaved of [false,true]){
+      const original=JSON.stringify([other,'topic-04',...(alreadySaved?[a]:[])]);
+      const storage=mockStorage({[key]:failure==='invalid'?'{invalid':original});
+      let blocked=true;
+      let writes=0;
+      const store=createTopicStorage(()=>({
+        getItem(target){
+          if(target===key&&blocked&&failure==='read-error')throw new Error('Synthetic read failure');
+          return storage.getItem(target);
+        },
+        setItem(target,value){writes++;storage.setItem(target,value);},
+      }));
+      assert.equal(store.getBookmarksStatus(),failure);
+      store.writeBookmarks([a]);
+      store.writeBookmarks([a,b]);
+      store.writeBookmarks([b]);
+      store.writeBookmarks([]);
+      store.writeBookmarks([b]); // re-adding reverses only b's prior removal
+      assert.deepEqual(store.readBookmarks(),[b]);
+      assert.equal(writes,0);
+      assert.equal(storage.getItem(key),failure==='invalid'?'{invalid':original);
+      if(failure==='invalid')storage.setItem(key,original);
+      blocked=false;
+      // Export must reflect latest explicit choices without flushing them.
+      assert.deepEqual(store.readForExport().bookmarks,{list:[other,'topic-04',b],status:'write-error'});
+      assert.equal(writes,0);
+      store.refresh();
+      assert.equal(store.getBookmarksStatus(),'available');
+      assert.deepEqual(store.readBookmarks(),[other,'topic-04',b]);
+      assert.deepEqual(JSON.parse(storage.getItem(key)!),[other,'topic-04',b]);
+      assert.equal(writes,1);
+      assert.deepEqual(createTopicStorage(()=>storage).readBookmarks(),[other,'topic-04',b]);
+    }
+  }
+});
