@@ -228,6 +228,20 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
     return exampleTitleTerms ? matchSavedExampleTitles(exampleTitleTerms, examples) : [];
   };
   const productionMaterial = matchSavedProductionMaterial(searchTerm, productionLectures);
+  const possibleCodePath = !queryFilename && !exampleSearch
+    ? savedExampleCodeQuery('code: '+searchTerm)?.filename : null;
+  const codeAlternativeName = !exampleSearch && !productionMaterial
+    ? (queryFilename && isExampleCodeReference(queryFilename) ? queryFilename
+      : possibleCodePath?.includes('/') ? possibleCodePath : null)
+    : null;
+  // Only verified cached headers are evidence for prioritizing the alternative.
+  // The current online catalog and an unread or outdated bundle cannot invent it.
+  const codeAlternativeCount = !loading && codeAlternativeName
+    ? savedTopics.reduce((count,item) => count + (item.bundleId && !unverifiedSlugs.includes(item.slug)
+      && Object.hasOwn(savedReaderExamples,item.slug)
+      ? matchSavedExampleCode(codeAlternativeName,savedReaderExamples[item.slug]).length : 0),0)
+    : 0;
+
   const sharedResource = matchSharedTrainingResource(searchTerm);
   const catalogRubricPrint = React.useMemo(() => matchSavedRubricPrintFilename(searchTerm, Object.entries(currentPlaces).map(([slug, {title,number,rubricPrintFilename}])=>({slug,title,number,rubricPrintFilename}))), [searchTerm,currentPlaces]);
   const catalogRubric = React.useMemo(() => matchRubricWorksheetFilename(searchTerm, Object.entries(currentPlaces).map(([slug, { title, number, rubricWorksheetFilename }]) => ({ slug, title, number, rubricWorksheetFilename }))), [searchTerm, currentPlaces]) ?? catalogRubricPrint;
@@ -939,7 +953,8 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
                       // existing read-only recheck first, but don't activate it.
                       const cachedDownload = queryFilename ? card?.querySelector<HTMLButtonElement>('button[data-saved-training-download]') : null;
                       const productionLink = noMatchPanel.current?.querySelector<HTMLElement>('a[data-saved-production-guide-link], a[data-saved-shared-guide-link], a[data-saved-rubric-guide-link], button[data-saved-rubric-name-search], a[data-saved-training-guide-link], button[data-saved-training-name-search]');
-                      const destination = exampleShortcut ?? fileShortcut ?? cachedDownload ?? read ?? searchRetry.current ?? productionLink ?? noMatchReset.current;
+                      const verifiedCodeAlternative = noMatchPanel.current?.querySelector<HTMLButtonElement>('button[data-saved-verified-code-match]');
+                      const destination = exampleShortcut ?? fileShortcut ?? cachedDownload ?? read ?? searchRetry.current ?? verifiedCodeAlternative ?? productionLink ?? noMatchReset.current;
                       if (!destination) return;
                       event.preventDefault();
                       destination.focus({ preventScroll: true });
@@ -1070,10 +1085,17 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
             {exampleAddress && <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">ما لقينا عنوان القسم في نسخة متحقق منها هنا. قد يكون الدرس محفوظًا بإصدار ما فيه هذا العنوان أو يكون فحص النسخ غير مكتمل؛ ابحث باسم الدرس لقراءته، أو راجع فهرس أمثلة الموقع عند الاتصال.</p>}
             {exampleTitleTerms !== null && <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">{exampleTitleTerms.length ? 'ما لقينا عنوان مثال مطابق في فهارس النسخ المتحقق منها. ابحث بكلمات أخرى؛ نتائج الموقع الحالي ليست دليلًا على توفرها محليًا.' : 'اكتب كلمة من عنوان المثال بعد مثال:، مثل مثال: مختبر.'}</p>}
             {exampleCodeQuery && <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">{exampleCodeQuery.filename ? 'ما لقينا اسم الكود في رأس مثال له عنوان وفهرس متحقق منهما في النسخ المحلية. ممكن تكون النسخة أقدم أو الفحص غير مكتمل؛ لا نستنتج الاسم من الموقع.' : 'اكتب بعد كود: أو code: اسم الملف أو جزءًا من الاسم البسيط (أربعة أحرف على الأقل)، أو المسار التدريبي المحدد بالكامل، بدون مسار جهاز أو رابط.'}</p>}
-            {!queryFilename && !exampleSearch && savedExampleCodeQuery('code: '+searchTerm)?.filename?.includes('/') && <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">هذا مسار تدريبي في رأس مثال، مش اسم ملف تنزيل. <button type="button" onClick={() => { setQuery('code: '+searchTerm); searchInput.current?.focus(); }} className="mt-1 inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2">ابحث عنه كاسم في رأس الكود</button></p>}
-            {queryFilename && !productionMaterial && <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">بحث اسم الملف يفحص روابط التنزيل في النسخ المتحقق منها. قد يكون الدرس محفوظًا بإصدار ما فيه هذا الملف؛ ابحث بعنوان الدرس إذا أردت قراءته.
-              {isExampleCodeReference(queryFilename) && <button type="button" onClick={() => { setQuery('code: '+queryFilename); searchInput.current?.focus(); }} className="mt-1 inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2">ابحث عنه كاسم في رأس الكود</button>}
-            </p>}
+            {!queryFilename && codeAlternativeName?.includes('/') && <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">هذا مسار تدريبي في رأس مثال، مش اسم ملف تنزيل.</p>}
+            {queryFilename && !productionMaterial && <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">بحث اسم الملف يفحص روابط التنزيل في النسخ المتحقق منها. قد يكون الدرس محفوظًا بإصدار ما فيه هذا الملف؛ ابحث بعنوان الدرس إذا أردت قراءته.</p>}
+            {codeAlternativeName && <div className="mt-2">
+              {codeAlternativeCount>0 && <p id="saved-verified-code-alternative" className="text-sm font-bold leading-6 text-[var(--text-main)]">لقينا اسم الكود في <bdi dir="ltr">{codeAlternativeCount}</bdi> عنوان من النسخ المتحقق منها محليًا.</p>}
+              <button type="button" data-saved-verified-code-match={codeAlternativeCount>0?'':undefined}
+                aria-describedby={codeAlternativeCount>0?'saved-verified-code-alternative':undefined}
+                onKeyDown={event=>{if(event.key==='Enter'&&event.repeat)event.preventDefault();}}
+                onClick={() => { setQuery('code: '+codeAlternativeName); searchInput.current?.focus(); }}
+                className="mt-1 inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2">ابحث عنه كاسم في رأس الكود</button>
+              {codeAlternativeCount>0 && <p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">هذا تطابق في فهرس الشرح المحفوظ، مش ملف تنزيل. افتح البحث عن رؤوس الكود حتى تشوف مكان المثال.</p>}
+            </div>}
             <button
               ref={noMatchReset}
               type="button"

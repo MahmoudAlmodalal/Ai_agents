@@ -6372,6 +6372,16 @@ test('saved code filename search reads the actual cached code header separately 
   await search.fill(name);
   await expect(cards).toHaveCount(0);
   const convert=page.getByRole('button',{name:'ابحث عنه كاسم في رأس الكود',exact:true});
+  await page.keyboard.down('Enter');
+  try {
+    await expect(convert).toBeFocused();
+    await page.keyboard.down('Enter'); // held Enter must not activate the new search mode
+    await expect(convert).toBeFocused();
+    await expect(search).toHaveValue(name);
+  } finally { await page.keyboard.up('Enter'); }
+  await expect(page.getByText('لقينا اسم الكود في 1 عنوان من النسخ المتحقق منها محليًا.',{exact:true})).toBeVisible();
+  await expect(convert).toHaveAccessibleDescription(/لقينا اسم الكود في 1 عنوان/);
+  expect((await convert.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await convert.press('Enter');
   await expect(search).toHaveValue('code: '+name);
   await expect(cards).toHaveCount(1);
@@ -6398,6 +6408,12 @@ test('saved code filename search reads the actual cached code header separately 
   await context.setOffline(true);
   await disableHttpCache(context,page);
   expect((await page.reload())?.fromServiceWorker()).toBe(true);
+  await search.fill(name);
+  await expect(cards).toHaveCount(0);
+  await search.press('Enter');
+  await expect(convert).toBeFocused();
+  await convert.press('Enter');
+  await expect(link).toHaveCount(1);
   await search.fill('كود: “READ_REVALIDATION_LAB.MJS”');
   await expect(link).toHaveCount(1);
   const partial='كود: “READ_REVALIDATION_LAB”';
@@ -6449,7 +6465,14 @@ test('saved code filename search reads the actual cached code header separately 
   await expect(cards).toHaveCount(0);
   await expect(link).toHaveCount(0);
   await expect(page.getByText(/ما لقينا اسم الكود في رأس مثال/)).toBeVisible();
-  await search.fill('code: older_read_lab');
+  await search.fill(name);
+  await expect(page.locator('[data-saved-verified-code-match]')).toHaveCount(0);
+  await search.press('Enter');
+  await expect(page.getByRole('button',{name:'امسح البحث واعرض القائمة',exact:true})).toBeFocused();
+  await search.fill(alternate);
+  await search.press('Enter');
+  await expect(convert).toBeFocused();
+  await convert.press('Enter');
   await expect(link).toHaveCount(1);
   await expect(result).toContainText(alternate);
   await page.evaluate(async({cacheName,slug,oldLabel,html})=>{
