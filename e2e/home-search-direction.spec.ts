@@ -137,7 +137,7 @@ test('a pasted Markdown output leads to the authoring lesson, not only lessons t
   const outputs = page.getByRole('region', { name: 'المخرجات المطلوبة:' });
   await expect(outputs).toBeFocused();
   await expect(outputs).toBeInViewport();
-  await expect(outputs.locator('bdi[dir="ltr"]').filter({ hasText: 'docs/SRS.md' })).toBeVisible();
+  await expect(outputs.locator('#reader-output-file-docs-srs-md bdi[dir="ltr"]').filter({ hasText: /^docs\/SRS\.md$/ })).toBeVisible();
   await expect(outputs).toContainText('مش رابط لتنزيله');
   expect(downloads).toBe(0);
   await page.goBack();

@@ -368,3 +368,37 @@ button {
 @media (max-width: 639.98px) {
   .home-onboarding .grid { grid-template-columns: minmax(0, 1fr); }
 }
+/* The catalog search must keep a real typing area even when enlarged
+   labels no longer fit on one row. Keep the DOM/keyboard order unchanged. */
+.site-header-sub .catalog-header-row {
+  height: auto;
+  min-height: 52px;
+  padding-block: .25rem;
+  flex-wrap: wrap;
+  gap: min(.75rem, 3vw);
+}
+.site-header-sub .catalog-heading { flex: 1 1 min(6rem, 100%); max-width: 100%; }
+.site-header-sub .catalog-heading-title,
+.site-header-sub .catalog-heading-title + span {
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+}
+.site-header-sub .header-actions { max-width: 100%; flex-wrap: wrap; }
+.site-header-sub .header-actions > button { max-width: 100%; flex-wrap: wrap; }
+.site-header-sub .header-actions > button > span { white-space: normal; overflow-wrap: anywhere; min-width: 0; }
+.site-header-sub .catalog-search-shell { gap: min(.5rem, 3%); padding-inline-start: min(.75rem, 4%); }
+.site-header-sub .catalog-search-slot { inline-size: max(44px, 2rem); min-inline-size: 44px; }
+.site-header-sub .catalog-search-shell input { min-width: 0; padding-inline: min(.25rem, 2%); }
+.site-header-sub #mobile-topic-search :is(a, button) { max-width: 100%; overflow-wrap: anywhere; }
+.site-header-sub #mobile-topic-search a > span { min-width: 0; }
+@media (max-width: 767.98px) {
+  .site-header-sub .header-inner { padding-inline: min(.75rem, 4vw); }
+}
+@media (min-width: 768px) {
+  .site-header-sub .catalog-header-row { min-height: 60px; }
+  .site-header-sub .catalog-heading { flex: 0 1 auto; }
+  .site-header-sub .catalog-desktop-search { flex: 1 1 min(20rem, 100%); margin-inline: 0; min-width: min(20rem, 100%); max-width: 100%; flex-wrap: wrap; }
+  .site-header-sub .catalog-desktop-search > form { flex: 1 1 min(14rem, 100%); min-width: min(14rem, 100%); }
+  .site-header-sub .catalog-desktop-search > a { max-width: 100%; flex-wrap: wrap; overflow-wrap: anywhere; }
+}

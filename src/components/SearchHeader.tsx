@@ -19,9 +19,9 @@ interface SearchHeaderProps {
   onToggleFavoritesOnly: () => void;
 }
 
-const searchShell = 'flex min-w-0 items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] ps-3 focus-within:border-[var(--primary)] focus-within:ring-2 focus-within:ring-[var(--focus-ring)]';
+const searchShell = 'catalog-search-shell flex min-w-0 items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] ps-3 focus-within:border-[var(--primary)] focus-within:ring-2 focus-within:ring-[var(--focus-ring)]';
 const searchInput = 'h-[44px] min-w-0 flex-1 appearance-none border-0 bg-transparent px-1 text-start text-xs text-[var(--text-main)] outline-none [&::-webkit-search-cancel-button]:appearance-none';
-const clearSearch = 'size-[44px] shrink-0 rounded-lg text-xs font-bold text-[var(--text-muted)] hover:bg-[var(--border-color)] hover:text-[var(--text-main)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
+const clearSearch = 'catalog-search-slot size-[44px] shrink-0 rounded-lg text-xs font-bold text-[var(--text-muted)] hover:bg-[var(--border-color)] hover:text-[var(--text-main)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 const searchIcon = 'size-3.5 shrink-0 text-[var(--text-faint)]';
 
 // Composition Escape belongs to the text input method, not the catalog.
@@ -137,8 +137,8 @@ export const SearchHeader: React.FC<SearchHeaderProps> = ({
       {shortcutReady && <p id="catalog-search-desktop-escape" className="sr-only">بعد انتهاء إدخال النص، Escape يمسح عبارة البحث فقط.</p>}
       <p id="catalog-search-mobile-escape" className="sr-only">بعد انتهاء إدخال النص، Escape يغلق خانة البحث بدون مسح العبارة.</p>
       <div className="header-inner max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-        {/* Main Header Bar: Exactly 52px on mobile, 60px on desktop */}
-        <div className="h-[52px] sm:h-[60px] flex items-center justify-between gap-3">
+        {/* Main header: keeps compact minimum heights, wraps when text needs room. */}
+        <div className="catalog-header-row min-h-[52px] sm:min-h-[60px] flex items-center justify-between gap-3">
           {/* Brand Wordmark (Right in RTL) */}
           <div className="catalog-heading flex min-w-0 flex-1 items-center gap-2 md:flex-none">
             <span className="w-8 h-8 rounded-lg bg-[var(--primary-light)] text-[var(--primary)] flex items-center justify-center shrink-0 shadow-2xs select-none">
@@ -155,7 +155,7 @@ export const SearchHeader: React.FC<SearchHeaderProps> = ({
           </div>
 
           {/* Center Search on Desktop (Hidden on mobile) */}
-          <div className="mx-1 hidden min-w-0 flex-1 items-center gap-2 md:flex lg:mx-4 lg:max-w-xl">
+          <div className="catalog-desktop-search mx-1 hidden min-w-0 flex-1 items-center gap-2 md:flex lg:mx-4 lg:max-w-xl">
             <form onSubmit={submit} role="search" aria-label="بحث المواضيع" className={`${searchShell} flex-1`}>
               <Search className={searchIcon} aria-hidden="true" />
               <input
@@ -189,10 +189,10 @@ export const SearchHeader: React.FC<SearchHeaderProps> = ({
                   مسح
                 </button>
               ) : shortcutReady ? (
-                <kbd dir="ltr" className="grid size-[44px] shrink-0 place-items-center text-[10px] text-[var(--text-muted)] font-mono select-none">
+                <kbd dir="ltr" className="catalog-search-slot grid size-[44px] shrink-0 place-items-center text-[10px] text-[var(--text-muted)] font-mono select-none">
                   Alt+/
                 </kbd>
-              ) : <span aria-hidden="true" className="size-[44px] shrink-0" />}
+              ) : <span aria-hidden="true" className="catalog-search-slot size-[44px] shrink-0" />}
             </form>
             <Link
               href="/glossary"
@@ -346,7 +346,7 @@ export const SearchHeader: React.FC<SearchHeaderProps> = ({
                   >
                     مسح
                   </button>
-                ) : <span aria-hidden="true" className="size-[44px] shrink-0" />}
+                ) : <span aria-hidden="true" className="catalog-search-slot size-[44px] shrink-0" />}
               </div>
               <div className="mt-2 flex flex-wrap justify-between gap-2">
                 <button type="submit" className="min-h-[44px] rounded-lg bg-[var(--action-bg)] px-3 py-2 text-xs font-bold text-[var(--action-text)] focus-visible:outline-2 focus-visible:outline-offset-2">اعرض النتائج</button>
