@@ -2701,6 +2701,95 @@ print("Synthetic sequential SQLite only; network and OS crash NOT RUN")</code></
     <!-- reader-example-return:services-outbox-retry-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="services-seed-conflict-proof">
+    <h4 id="services-seed-conflict-proof" class="text-lg font-black">مختبر: أمر تجهيز البيانات ما رجّع خطأ، لكن هل كل صف جاهز؟</h4>
+    <p class="mt-2 leading-7">في عقد تغذية تدريبي (Seed) مستقل، لدينا سجل مصطنع A بكمية 2. المعرّف ثابت وكمية التدريب إلزامية وموجبة. إعادة نفس المعرّف ونفس الكمية مقبولة بلا كتابة ثانية؛ اختلاف الكمية لنفس المعرّف يحتاج مراجعة، والقيمة صفر أو مجهولة مرفوضة. هذه سياسة المثال، وليست قاعدة كل مخزون أو كل عمود كمية.</p>
+    <p class="mt-2 leading-7">قارن أمر <bdi dir="ltr"><code>INSERT OR IGNORE</code></bdi> في SQLite، الذي قد يتجاهل مخالفة قيد أيضًا، مع معالجة تعارض المعرّف فقط عبر <bdi dir="ltr"><code>ON CONFLICT(id) DO NOTHING</code></bdi> وقراءة القيم الدقيقة. قبل التشغيل، توقّع حالة كل صف: B جديد بكمية 3، A بنفس 2، A بكمية 9، C بصفر، D بقيمة مجهولة. هل عدد الصفوف يوضح الفرق؟</p>
+    <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>seed_conflict_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python seed_conflict_lab.py</code></bdi> في مجلد تدريب جديد (Python 3.11+ دون <code dir="ltr">-O</code>). كل طريقة تبدأ من قاعدة SQLite مستقلة في الذاكرة بإعداد معروف، وتجرّب الحالات بالتسلسل، كل محاولة بمعاملة خاصة. لا تفتح أي قاعدة مشروع، ولا تختبر دفعة واحدة all-or-nothing أو API أو أقفالًا.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / SQLite · seed_conflict_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تعارض بيانات التدريب">نسخ</button></div>
+      <pre class="code-content"><code>import sqlite3
+from contextlib import closing
+
+cases = [
+    ("new", "B", 3),
+    ("same", "A", 2),
+    ("different", "A", 9),
+    ("zero", "C", 0),
+    ("unknown", "D", None),
+]
+
+def snapshot(db):
+    return db.execute("SELECT id, qty FROM items ORDER BY id").fetchall()
+
+def apply(db, item_id, qty, broad):
+    try:
+        with db:
+            if broad:
+                changed = db.execute(
+                    "INSERT OR IGNORE INTO items VALUES (?, ?)",
+                    (item_id, qty),
+                ).rowcount
+                return "INSERTED" if changed == 1 else "IGNORED"
+            changed = db.execute(
+                "INSERT INTO items VALUES (?, ?) "
+                "ON CONFLICT(id) DO NOTHING",
+                (item_id, qty),
+            ).rowcount
+            saved = db.execute(
+                "SELECT id, qty FROM items WHERE id = ?", (item_id,)
+            ).fetchone()
+            if changed == 1 and saved == (item_id, qty):
+                return "INSERTED"
+            if changed == 0 and saved == (item_id, qty):
+                return "REPLAY"
+            if changed == 0 and saved is not None:
+                return "CONFLICT"
+            return "UNCONFIRMED"
+    except sqlite3.IntegrityError:
+        return "REJECTED"
+
+expected_rows = [
+    [("A", 2), ("B", 3)],
+    [("A", 2), ("B", 3)],
+    [("A", 2), ("B", 3)],
+    [("A", 2), ("B", 3)],
+    [("A", 2), ("B", 3)],
+]
+for broad in (True, False):
+    with closing(sqlite3.connect(":memory:")) as db:
+        with db:
+            db.execute(
+                "CREATE TABLE items (id TEXT PRIMARY KEY NOT NULL, "
+                "qty INTEGER NOT NULL CHECK(qty &gt; 0))"
+            )
+            db.execute("INSERT INTO items VALUES ('A', 2)")
+        expected = (["INSERTED", "IGNORED", "IGNORED", "IGNORED", "IGNORED"]
+                    if broad else
+                    ["INSERTED", "REPLAY", "CONFLICT", "REJECTED", "REJECTED"])
+        for index, (name, item_id, qty) in enumerate(cases):
+            outcome = apply(db, item_id, qty, broad)
+            actual = snapshot(db)
+            assert outcome == expected[index], (broad, name, outcome)
+            assert actual == expected_rows[index], (broad, name, actual)
+            print("broad" if broad else "targeted", name, outcome, actual)
+print("Sequential SQLite memory only; project seed, PostgreSQL and API NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف الفرق بين عدم الكتابة والقبول والرفض</summary>
+      <ol class="mt-2 list-decimal space-y-3 ps-5 text-sm leading-7">
+        <li>في الطريقتين B بكمية 3 يُنشأ. مع الأسلوب الواسع المحاولات الأربع التالية ترجع <bdi dir="ltr">IGNORED</bdi> (لا صف جديد ولا استثناء). ما بنقدر نسمي الأربع ناجحة.</li>
+        <li>في الطريقة المحددة، A بنفس 2 يطابق القراءة الفعلية، فنرجع <bdi dir="ltr">REPLAY</bdi> بلا كتابة ثانية. A بكمية 9 تعارض <bdi dir="ltr">CONFLICT</bdi>، وليس إعادة آمنة؛ يبقى A بكمية 2.</li>
+        <li>C بصفر وD بقيمة مجهولة يرفضان بسبب قيودي المجال والإلزام؛ نسجّل <bdi dir="ltr">REJECTED</bdi>. لا نحولهما إلى إعادة مقبولة أو نعيد المحاولة آليًا. لا نرجع كمية مجهولة إلى صفر.</li>
+        <li>القراءة النهائية في الطريقتين نفسها: A=2 وB=3. العدد 2 يتطابق، وحتى القيم تتطابق، لكن نتائج المحاولات مختلفة. افحص كل حالة وسببها والصفوف قبل اعتماد أمر التغذية.</li>
+      </ol>
+      <p class="mt-2 leading-7">في نسخة تدريبية، أعد استخدام <bdi dir="ltr"><code>INSERT OR IGNORE</code></bdi> في المسار المحدد؛ محاولة C لن تُرفض بالاستثناء المتوقع. أو اعتبر كل تغيير صفرًا إعادة مقبولة؛ محاولة A بكمية مختلفة تكشف الخلل. أعد الكود الأصلي بعد المقارنة.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> في <bdi dir="ltr"><code>docs/SERVICES_SELECTORS_ARCHITECTURE.md</code></bdi> وثّق سياسة التكرار والمعرّفات والحقول، وسجل النتائج الفعلية لكل صف ومصدر القيم المتعارضة. لا تفترض أن هذا يغطي كل قيود SQLite، أو أن أنواع الإدخال أو سلوك OR IGNORE مطابق في كل محرك. اختيار معاملات منفصلة هنا للتدريب فقط. لم ننفّذ أمر Seed لمشروع حقيقي أو PostgreSQL أو اختبار تزامن أو حفظ دائم؛ سجّل «لم يُنفّذ» لما لم تجربه، وتحقق من هوية بيئة الاختبار المعزولة قبل أي كتابة.</p>
+    <a href="/learn/frontend-backend-integration#api-replay-key-proof" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع إعادة نفس العملية والحمولة في عقد HTTP</a>
+    <!-- reader-example-return:services-seed-conflict-proof -->
+  </section>
+
   <!-- SVG Clean Architecture Diagram: Services vs Selectors -->
   <div class="diagram-box my-8 bg-[var(--bg-card)] p-4 rounded-2xl border border-[var(--border-subtle)]">
     <div class="text-sm font-bold text-[var(--text-main)] mb-2 flex items-center justify-between">
