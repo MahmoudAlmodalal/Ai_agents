@@ -2357,6 +2357,117 @@ export const MOCK_EQUIPMENT: Equipment[] = [
     <!-- reader-example-return:frontend-scoped-validation-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="frontend-reset-baseline-proof">
+    <h4 id="frontend-reset-baseline-proof" class="text-lg font-black">تمرين: ألغيت التعديل، ليش رجعت نسخة أقدم من آخر قيمة مؤكدة؟</h4>
+    <p class="mt-2 leading-7">في نموذج HTML أصلي يبدأ بلقطة R-1 v1 (Title v1 والإشعار محدد)، ثم نحمّل لقطة v2 مؤكدة تمثيليًا (Title v2 والإشعار غير محدد). النموذجان يعرضان نفس القيم مباشرةً. لكن <bdi dir="ltr"><code>form.reset()</code></bdi> يعيد عناصر التحكم إلى قيمها الافتراضية الحالية، وليس إلى أحدث لقطة في ذاكرة التطبيق تلقائيًا. تغيير value وchecked وحدهما لا يكفي لتحديث مرجع الإلغاء.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2">
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>النموذج الأول</strong><p class="mt-1 text-sm leading-7">نعدّل value وchecked فقط عند تحميل v2، ونترك defaultValue وdefaultChecked كما كانت. بعد إلغاء تحرير لاحق افحص العنوان والاختيار معًا، لا رسالة الزر فقط.</p></div>
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>النموذج الثاني</strong><p class="mt-1 text-sm leading-7">نحدّث القيم ومرجع الإلغاء عند تحميل اللقطة المؤكدة فقط. لا نحدّث هذا المرجع مع كل كتابة في المسودة؛ وإلا لن يستطيع المستخدم الرجوع.</p></div>
+    </div>
+    <p class="mt-3 leading-7">انسخ إلى <bdi dir="ltr"><code>reset_baseline_lab.html</code></bdi> وافتحه محليًا. لكل نموذج حمّل v2، عدّل العنوان واختر الإشعار، ثم اضغط إلغاء التحرير. كرر التعديل والإلغاء. يقرأ الحارس بعد انتهاء reset الأصلي، لأن حدث reset نفسه يسبق إعادة القيم. لا يوجد اتصال خادم أو تخزين؛ تعطّل عناصر التدريب قبل JavaScript.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">HTML · reset_baseline_lab.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر مرجع إلغاء التحرير">نسخ الكود</button></div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="ar" dir="rtl"&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width,initial-scale=1"&gt;
+&lt;title&gt;مرجع إلغاء التحرير&lt;/title&gt;
+&lt;style&gt;
+  body{font:16px/1.6 system-ui;margin:12px}
+  *{box-sizing:border-box}
+  form{border:1px solid #8896a6;border-radius:12px;margin-block:12px;padding:10px;min-width:0}
+  fieldset{min-width:0;padding:8px}
+  label,button,input{font:inherit}
+  label{display:block}
+  input:not([type=checkbox]){width:100%;min-height:44px;direction:ltr}
+  .choice{display:flex;align-items:center;gap:8px;min-height:44px}
+  input[type=checkbox]{width:22px;height:22px}
+  button{min-width:44px;min-height:44px;max-width:100%;margin-block:4px;padding:6px}
+  output{overflow-wrap:anywhere}
+  :focus-visible{outline:2px solid #1d4ed8;outline-offset:2px}
+&lt;/style&gt;
+&lt;h1&gt;نفس اللقطة، مرجع إلغاء مختلف&lt;/h1&gt;
+&lt;p&gt;قيم تمثيلية في الذاكرة فقط. لا إرسال أو حفظ.&lt;/p&gt;
+&lt;form id="old" aria-label="تغيير القيم فقط"&gt;
+  &lt;h2&gt;تغيير القيم فقط&lt;/h2&gt;
+  &lt;fieldset disabled&gt;
+    &lt;legend&gt;مسودة تدريبية R-1&lt;/legend&gt;
+    &lt;label for="old-title"&gt;العنوان&lt;/label&gt;
+    &lt;input id="old-title" name="title" value="Title v1"&gt;
+    &lt;label class="choice"&gt;&lt;input type="checkbox" name="notify" checked&gt; إرسال إشعار&lt;/label&gt;
+    &lt;button type="button" class="load"&gt;تحميل لقطة v2 التمثيلية&lt;/button&gt;
+    &lt;button type="reset"&gt;إلغاء التحرير محليًا&lt;/button&gt;
+  &lt;/fieldset&gt;
+  &lt;p&gt;مرجع الإلغاء المتوقع: &lt;output class="baseline" aria-label="مرجع الإلغاء المتوقع"&gt;v1&lt;/output&gt;&lt;/p&gt;
+  &lt;p role="status" class="status"&gt;JavaScript مطلوب. لم يُنفّذ.&lt;/p&gt;
+&lt;/form&gt;
+&lt;form id="current" aria-label="تحديث القيم ومرجع الرجوع"&gt;
+  &lt;h2&gt;تحديث القيم ومرجع الرجوع&lt;/h2&gt;
+  &lt;fieldset disabled&gt;
+    &lt;legend&gt;مسودة تدريبية R-1&lt;/legend&gt;
+    &lt;label for="current-title"&gt;العنوان&lt;/label&gt;
+    &lt;input id="current-title" name="title" value="Title v1"&gt;
+    &lt;label class="choice"&gt;&lt;input type="checkbox" name="notify" checked&gt; إرسال إشعار&lt;/label&gt;
+    &lt;button type="button" class="load"&gt;تحميل لقطة v2 التمثيلية&lt;/button&gt;
+    &lt;button type="reset"&gt;إلغاء التحرير محليًا&lt;/button&gt;
+  &lt;/fieldset&gt;
+  &lt;p&gt;مرجع الإلغاء المتوقع: &lt;output class="baseline" aria-label="مرجع الإلغاء المتوقع"&gt;v1&lt;/output&gt;&lt;/p&gt;
+  &lt;p role="status" class="status"&gt;JavaScript مطلوب. لم يُنفّذ.&lt;/p&gt;
+&lt;/form&gt;
+&lt;script&gt;
+  for (const form of document.querySelectorAll("form")) {
+    const title = form.elements.namedItem("title");
+    const notify = form.elements.namedItem("notify");
+    const baseline = form.querySelector(".baseline");
+    const status = form.querySelector(".status");
+    const load = form.querySelector(".load");
+
+    // These fixed fixtures represent already confirmed values.
+    let confirmed = {title:"Title v1", notify:true};
+    function render() {
+      const same = title.value === confirmed.title &amp;&amp;
+        notify.checked === confirmed.notify;
+      status.textContent = same
+        ? "القيم تطابق اللقطة التمثيلية."
+        : "القيم لا تطابق اللقطة التمثيلية.";
+      status.dataset.match = String(same);
+    }
+    form.addEventListener("submit", event =&gt; event.preventDefault());
+    form.addEventListener("input", render);
+    form.addEventListener("reset", () =&gt; {
+      // The reset event is dispatched before native controls reset.
+      // Read in the next task, after the native reset completes.
+      setTimeout(render, 0);
+    });
+    load.addEventListener("click", () =&gt; {
+      confirmed = {title:"Title v2", notify:false};
+      baseline.textContent = "v2: Title v2 / notify=false";
+      if (form.id === "current") {
+        title.defaultValue = confirmed.title;
+        notify.defaultChecked = confirmed.notify;
+      }
+      title.value = confirmed.title;
+      notify.checked = confirmed.notify;
+      render();
+    });
+    form.querySelector("fieldset").disabled = false;
+    render();
+  }
+&lt;/script&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف القيم الفعلية بعد إلغاء التحرير</summary>
+      <ul class="mt-2 list-disc ps-5 space-y-2 text-sm leading-7">
+        <li>بعد تحميل v2، كلا النموذجين يظهران Title v2 وإشعارًا غير محدد. مقارنة الشاشة قبل التحرير وحدها لا تكشف المشكلة.</li>
+        <li>بعد تعديل جديد ثم إلغاء، النموذج الأول يرجع Title v1 والإشعار محدد؛ لا يطابق المرجع v2. النموذج الثاني يرجع Title v2 والإشعار غير محدد؛ يطابق v2 في الحقلين حتى عند تكرار التحرير والإلغاء.</li>
+        <li>تحديث defaultValue وdefaultChecked مع كل إدخال خطأ أيضًا؛ الإلغاء سيبقي آخر تحرير بدل آخر لقطة معتمدة. اختبر النص والاختيار والحالة بعد الإلغاء، لا النص الظاهر وحده.</li>
+      </ul>
+    </details>
+    <p class="mt-2 leading-7">هذا مثال عناصر HTML أصلية غير متحكم بها من React؛ في النموذج المتحكم بالحالة نفّذ الإلغاء بإرجاع حالة المسودة إلى اللقطة المعتمدة وفق عقد التطبيق، لا تعتمد على reset وحده. عند الرد المتأخر أو المفقود لا تستبدل مرجع الإلغاء بقيمة غير مؤكدة؛ <a href="#frontend-draft-snapshot-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع مثال لقطة الطلب أثناء الانتظار</a>. سجّل في <bdi dir="ltr"><code>docs/FRONTEND_EXECUTION_LOG.md</code></bdi> الهوية والإصدار والحقول قبل/بعد الإلغاء، وافحص الرحلة الفعلية أو سجّل «لم يُنفّذ». لا API أو حفظ دائم أو فحص قارئ شاشة فعلي. هذا مثال للنسخ فقط، لا تنزيل مستقل.</p>
+    <!-- reader-example-return:frontend-reset-baseline-proof -->
+  </section>
+
   <!-- 4. The Strict Execution Loop -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. حلقة التنفيذ الهندسية الصارمة (The Execution Loop)</h3>

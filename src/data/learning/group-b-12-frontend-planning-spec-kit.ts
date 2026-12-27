@@ -132,6 +132,7 @@ export const TOPIC_DRAFTS_GROUP_B_12: Record<string, TopicDraft> = {
       { id: 'example', heading: 'مثال محلول: صفحة تفاصيل', body: 'ابدأ ببيانات fixture وحالة not-found، ثم أضف التحميل عند توفر المصدر، ثم معالجة خطأ. سجل كل فحص وأي طبقة لم تدخل التجربة؛ لا تسم fixture تكاملاً. في مختبر لقطة المسودة افصل القيمة المؤكدة عن لقطة الطلب والمسودة التي تغيرت بعد الإرسال؛ الرد الناجح للقيمة السابقة لا يؤكد الجديدة.' },
       { id: 'exercise', heading: 'برومبت تنفيذ محدود', body: 'برومبت: «نفّذ هذه المهمة وحدها وفق spec. اعرض الملفات والافتراضات ثم diff والاختبارات التي شغلتها فعلاً. لا تغير API أو التصميم خارج القبول». سلّم الشريحة إلى مرحلة Backend.' },
       { id: 'scoped-validation', heading: 'ربط نتيجة التحقق بدورة السياق لا بالنص فقط', body: 'مختبر التحقق المرتبط بالسياق: رمز CAM-01 ضمن A يختلف عن B رغم ثبات النص، وA ثم B ثم A ليست دورة الفحص نفسها. تغيير المخزن أو الرمز يلغي الحكم الحالي ويغلق المعاينة. يرفض النموذج تأثير الرد القديم بعد قبول B، ويعيد aria-invalid إلى false عند تعديل حقل مرفوض دون اعتباره مقبولًا. افحص ترتيب الردود والهوية ورسالة الحقل؛ ردود محلية تمثيلية وليست API أو صلاحية أو حفظًا.' },
+      { id: 'reset-baseline', heading: 'مرجع إلغاء التحرير بعد تحميل لقطة مؤكدة', body: 'في نموذج HTML أصلي، بعد تحميل v2 بتغيير value وchecked فقط تظهر نفس القيم كالنموذج الذي حدّث defaultValue وdefaultChecked. عند التحرير ثم reset يعود الأول إلى Title v1 وإشعار محدد، والثاني إلى Title v2 وإشعار غير محدد. المرجع يتغير مع لقطة مؤكدة لا مع كل تحرير؛ لا تعتبر الرد المفقود تأكيدًا. في React المتحكم بالحالة أعد المسودة إلى اللقطة المعتمدة. سجّل الحقلين قبل وبعد الإلغاء؛ لا API أو حفظ دائم أو قارئ شاشة فعلي.' },
       { id: 'card-actions', heading: 'فصل إجراءات البطاقة', body: 'في مختبر HTML المحلي، click على نص زر المفضلة يصل إلى الزر ثم البطاقة الأب في المثال المعيب، فتزيد عدادات المفضلة والتفاصيل معًا. المعالجان المنفصلان على زرين أصليين يحافظان على أثر كل إجراء، بما في ذلك Enter وSpace. target وcurrentTarget ليسا متطابقين دائمًا؛ افحص أثر الإجراء وتفعيل لوحة المفاتيح. المثال عدادات محلية لا حفظ أو تنقل أو صلاحيات أو قارئ شاشة حقيقي.' },
     ],
     practicalSteps: [
@@ -156,7 +157,7 @@ export const TOPIC_DRAFTS_GROUP_B_12: Record<string, TopicDraft> = {
 export const LEARNING_CONTENT_GROUP_B_12: Record<string, TopicLearningContent> =
   buildGroupB(TOPIC_DRAFTS_GROUP_B_12, QUESTION_IDS_GROUP_B_12, VIDEO_CANDIDATES_GROUP_B_12);
 
-LEARNING_CONTENT_GROUP_B_12['frontend-incremental-implementation'].contentVersion = 8;
+LEARNING_CONTENT_GROUP_B_12['frontend-incremental-implementation'].contentVersion = 9;
 LEARNING_CONTENT_GROUP_B_12['frontend-architecture-planning'].contentVersion = 9;
 
 LEARNING_CONTENT_GROUP_B_12['ui-ux-pro-max-review'].contentVersion = 4;
