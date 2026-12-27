@@ -252,7 +252,7 @@ function loadArchiveInputs(revision: string) {
   return Promise.all([loadArchiveModule(), loadArchivePrompts(revision)]);
 }
 
-export function DashboardExperience({ topics, promptRevision }: { topics: DashboardTopic[]; promptRevision: string }) {
+export function DashboardExperience({ topics, promptRevision, today }: { topics: DashboardTopic[]; promptRevision: string; today?: React.ReactNode }) {
   const topicBySlug = useMemo(() => new Map(topics.map((topic) => [topic.slug, topic])), [topics]);
   const [snapshot, setSnapshot] = useState(EMPTY_DASHBOARD);
   const [badgeRecoverySeen, setBadgeRecoverySeen] = useState(false);
@@ -552,6 +552,7 @@ export function DashboardExperience({ topics, promptRevision }: { topics: Dashbo
         <div className="max-w-3xl">
           <p className="inline-flex items-center gap-2 rounded-full bg-[var(--bg-card-subtle)] px-3 py-1 text-xs font-bold text-[var(--primary)]"><BookOpen className="h-4 w-4" aria-hidden="true" /> سجلات هذا المتصفح فقط</p>
           <h1 className="mt-4 text-3xl font-black text-[var(--text-main)] sm:text-5xl">لوحة تعلّمي</h1>
+          {today}
           <ProjectAction dashboard />
           <Link href="/projects" className="studio-last">مشاريعي</Link>
           <Link href="/plan#today" className="studio-last">خطة اليوم</Link>

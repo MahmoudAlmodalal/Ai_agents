@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { changeDependency, linked, moveTask, prerequisites, taskAnchor } from '@/src/lib/workspace/tasks';
 import type { ProjectV1, Task } from '@/src/lib/workspace/schema';
 
@@ -12,6 +12,13 @@ export function Tasks({ project, save }: { project: ProjectV1; save: (p: Project
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState('');
+  useEffect(() => {
+    if (location.hash.startsWith('#project-task-')) {
+      const item = document.getElementById(location.hash.slice(1));
+      item?.focus();
+      item?.scrollIntoView({ block: 'start' });
+    }
+  }, [project.id]);
   const finished = tasks.filter(t => t.status === 'done').length;
   async function commit(next: Task[]) {
     if (busy) return false;
