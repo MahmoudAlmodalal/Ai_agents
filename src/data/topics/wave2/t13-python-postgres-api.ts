@@ -2234,6 +2234,161 @@ for label, raw, expected_code, expected_draft in cases:
       <!-- reader-example-return:api-list-duplicate-proof -->
     </section>
 
+    <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="api-batch-result-proof">
+      <h4 id="api-batch-result-proof" class="text-lg font-black">مختبر عقد الرد: نجاح اثنين من ثلاثة، بس أي سطرين نجحوا؟</h4>
+      <p class="mt-2 leading-7">نفترض مسار تجهيز دفعة تدريبيًا مستقلًا يسمح بقبول جزئي. يرسل العميل معرّف الدفعة <bdi dir="ltr"><code>batchId</code></bdi> ومعرّفًا فريدًا لكل سطر <bdi dir="ltr"><code>lineId</code></bdi> داخلها، مع المعدّة والكمية. قد تعالج الخدمة السطور بترتيب مختلف. في هذا العقد فقط تُسمح سطور مستقلة للمعدّة نفسها: L1 وL2 لمعدّة BH-01 بكميتين مختلفتين، وL3 لمعدّة BH-02. هذا ليس عقد المعاينة السابق الذي يرفض تكرار معرّف المعدّة، ولا سياسة BorrowHub.</p>
+      <div class="mt-3 grid gap-2 sm:grid-cols-2">
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>الطلب الذي وافق عليه المتعلم</strong><pre dir="ltr" class="whitespace-pre-wrap break-words text-left">BATCH-7
+L1 / BH-01 / 2
+L2 / BH-01 / 0
+L3 / BH-02 / 1</pre></div>
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>رد صالح للعقد ولكن مرتب بشكل آخر</strong><pre dir="ltr" class="whitespace-pre-wrap break-words text-left">L3 COMMITTED
+L1 COMMITTED
+L2 REJECTED</pre><p class="text-sm leading-7">رمز 200 والملخص 2/1، لا نجاح كامل للدفعة. اربط كل نتيجة بالسطر، لا بموقعها في القائمة أو بمعرّف المعدّة وحده.</p></div>
+      </div>
+      <p class="mt-3 leading-7">انسخ <bdi dir="ltr"><code>batch_result_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python batch_result_lab.py</code></bdi> (Python 3.11+ دون <bdi dir="ltr">-O</bdi>). نفترض أن لقطة الطلب الداخلية ثابتة ومحددة، وأن الجسم الردّ المفكوك من JSON اجتاز فحص صيغة JSON قبل هذا الفحص؛ نختبر القيم والهوية والتغطية فقط. هذه ردود اصطناعية في الذاكرة بلا HTTP أو كتابة. وفق العقد التدريبي 200 يعني أن تقرير النتائج متاح؛ يطابق التقرير كل سطر مع الكمية نفسها، وCOMMITTED لا يحمل سبب رفض، وREJECTED يحمل السبب المحدد. تقرير غير مطابق يعني UNCONFIRMED للعملية، لا إثبات رفضها أو عدم حفظها.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">Python · batch_result_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر عقد نتيجة الدفعة">نسخ الكود</button></div>
+        <pre class="code-content"><code>from copy import deepcopy
+
+BATCH_ID = "BATCH-7"
+REQUEST = (("L1","BH-01",2), ("L2","BH-01",0), ("L3","BH-02",1))
+def unconfirmed():
+    return "UNCONFIRMED", []
+
+def report(batch_id, request, http_status, body):
+    # request is the trusted local snapshot, not the response.
+    expected = {line: (item, qty) for line, item, qty in request}
+    if not request or len(expected) != len(request):
+        return unconfirmed()
+    if http_status != 200 or type(body) is not dict:
+        return unconfirmed()
+    if set(body) != {"batchId","results","summary"} or body["batchId"] != batch_id:
+        return unconfirmed()
+    results, summary = body["results"], body["summary"]
+    if type(results) is not list or type(summary) is not dict:
+        return unconfirmed()
+    if set(summary) != {"committed","rejected"} or any(
+        type(n) is not int for n in summary.values()
+    ):
+        return unconfirmed()
+    by_line = {}
+    for row in results:
+        if type(row) is not dict or set(row) != {
+            "lineId","equipmentId","quantity","outcome","reason"
+        }:
+            return unconfirmed()
+        line = row["lineId"]
+        if type(line) is not str or line not in expected or line in by_line:
+            return unconfirmed()
+        if type(row["quantity"]) is not int or (
+            row["equipmentId"], row["quantity"]
+        ) != expected[line]:
+            return unconfirmed()
+        outcome, reason = row["outcome"], row["reason"]
+        if (outcome, reason) not in (
+            ("COMMITTED", None), ("REJECTED", "INVALID_QUANTITY")
+        ):
+            return unconfirmed()
+        by_line[line] = (outcome, reason)
+    if set(by_line) != set(expected):
+        return unconfirmed()
+
+    # Restore the original request order only after full validation.
+    ordered = [(line, *by_line[line]) for line, _, _ in request]
+    committed = sum(outcome == "COMMITTED" for _, outcome, _ in ordered)
+    rejected = len(ordered) - committed
+    if summary != {"committed": committed, "rejected": rejected}:
+        return unconfirmed()
+    state = ("ALL_COMMITTED" if rejected == 0 else
+             "ALL_REJECTED" if committed == 0 else "PARTIAL")
+    return state, ordered
+
+def response_row(line, item, qty, outcome):
+    return {"lineId":line, "equipmentId":item, "quantity":qty,
+            "outcome":outcome,
+            "reason":None if outcome=="COMMITTED" else "INVALID_QUANTITY"}
+
+mixed = {"batchId": BATCH_ID, "results": [
+    response_row("L3","BH-02",1,"COMMITTED"),
+    response_row("L1","BH-01",2,"COMMITTED"),
+    response_row("L2","BH-01",0,"REJECTED"),
+], "summary":{"committed":2,"rejected":1}}
+
+# Same count, wrong association if we zip by position.
+assert list(zip(("L1","L2","L3"), [r["outcome"] for r in mixed["results"]])) == [
+    ("L1","COMMITTED"),("L2","COMMITTED"),("L3","REJECTED")
+]
+assert report(BATCH_ID,REQUEST,200,mixed) == ("PARTIAL", [
+    ("L1","COMMITTED",None),("L2","REJECTED","INVALID_QUANTITY"),
+    ("L3","COMMITTED",None)
+])
+print("reordered mixed: L1 COMMITTED; L2 REJECTED; L3 COMMITTED")
+
+# An independent valid request, not a resend of the original batch.
+valid_request = (("L1","BH-01",2), ("L2","BH-01",3), ("L3","BH-02",1))
+all_ok = {"batchId":"BATCH-8","results":[
+    response_row(line,item,qty,"COMMITTED") for line,item,qty in valid_request
+], "summary":{"committed":3,"rejected":0}}
+assert report("BATCH-8",valid_request,200,all_ok) == (
+    "ALL_COMMITTED", [(line,"COMMITTED",None) for line,_,_ in valid_request]
+)
+print("independent valid batch: ALL_COMMITTED")
+all_bad_request = (("L1","BH-01",0),("L2","BH-02",0))
+all_bad = {"batchId":"BATCH-9","results":[
+    response_row(line,item,qty,"REJECTED") for line,item,qty in all_bad_request
+], "summary":{"committed":0,"rejected":2}}
+assert report("BATCH-9",all_bad_request,200,all_bad) == (
+    "ALL_REJECTED", [(line,"REJECTED","INVALID_QUANTITY") for line,_,_ in all_bad_request]
+)
+print("independent rejected batch: ALL_REJECTED")
+
+def changed_row(index, **updates):
+    body = deepcopy(mixed)
+    body["results"][index].update(updates)
+    return body
+
+missing = deepcopy(mixed)
+missing["results"].pop(0)
+missing["summary"] = {"committed":1,"rejected":1}
+extra = deepcopy(mixed)
+extra["results"].append(response_row("L4","BH-02",1,"COMMITTED"))
+extra["summary"]["committed"] = 3
+cases = [
+    ("wrong batch",200,{**mixed,"batchId":"BATCH-6"}),
+    ("duplicate line",200,changed_row(0,lineId="L1",equipmentId="BH-01",quantity=2)),
+    ("missing line",200,missing),
+    ("extra line",200,extra),
+    ("unknown line",200,changed_row(0,lineId="L4")),
+    ("wrong item",200,changed_row(0,equipmentId="BH-01")),
+    ("wrong qty",200,changed_row(0,quantity=2)),
+    ("boolean qty",200,changed_row(0,quantity=True)),
+    ("unexpected outcome",200,changed_row(0,outcome="PENDING")),
+    ("wrong reason",200,changed_row(0,reason="INVALID_QUANTITY")),
+    ("false counts",200,{**mixed,"summary":{"committed":1,"rejected":2}}),
+    ("boolean count",200,{**mixed,"summary":{"committed":2,"rejected":True}}),
+    ("http error",502,mixed),
+]
+for label, status, body in cases:
+    result = report(BATCH_ID,REQUEST,status,body)
+    assert result == unconfirmed(), (label,result)
+    print(label + ": UNCONFIRMED")
+assert report(BATCH_ID,REQUEST+(REQUEST[0],),200,mixed) == unconfirmed()
+print("duplicate request line: UNCONFIRMED")
+print("Memory response fixtures only; HTTP, persistence and retry NOT RUN")</code></pre>
+      </div>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتيجة المطابقة بالهوية قبل اختيار رسالة المستخدم</summary>
+        <ul class="mt-2 list-disc ps-5 space-y-2 text-sm leading-7">
+          <li>المطابقة حسب الموضع تعطي L2 نجاحًا وL3 رفضًا رغم أن الملخص ما زال 2/1. المطابقة بمعرّف الدفعة والسطر والمعدّة والكمية ترجع الحالة PARTIAL وتعرض L1 ثم L2 ثم L3 وفق ترتيب الطلب.</li>
+          <li>الرد التام بالرفض يختلف عن رد لا نستطيع تفسيره. نختبر دفعتين مستقلتين لنتيجة ALL_COMMITTED وALL_REJECTED، ثم نرفض نتائج مكررة أو ناقصة أو زائدة أو معرّفات وحقول أو ملخصًا لا يطابق الطلب. لا نُظهر نجاحًا جزئيًا من رد ناقص بمجرد أن بعض السطور معروفة.</li>
+          <li>لا يعني UNCONFIRMED أن الخادم لم يحفظ أي سطر؛ القراءة المطابقة من مصدر موثوق أو آلية استعلام حالة الدفعة تحدد ذلك وفق العقد. لا تعد التجربة الأصلية تلقائيًا ولا تعتبر lineId مفتاح منع تكرار أو تصريح وصول.</li>
+        </ul>
+      </details>
+      <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/API_CONTRACTS.md</code></bdi> وثّق سياسة الدفعة وهوية السطر وارتباط الرد والكمية والتغطية وترتيب العرض. اختبر الرد الخاطئ بنفس العدد والملخص، والاستجابة غير المكتملة، وفشل النقل والقراءة اللاحقة من مسار اختبار مأذون. COMMITTED في الرد هنا ادعاء fixture لا إثبات كتابة؛ لم نختبر HTTP أو مصادقة أو API أو قاعدة مشروعك أو إعادة المحاولة. مثال كامل للنسخ لا ملف تنزيل مستقلًا. <a href="/learn/services-selectors#services-batch-atomicity-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع فحص الالتزام الفعلي لدفعة SQLite</a>.</p>
+      <!-- reader-example-return:api-batch-result-proof -->
+    </section>
+
     <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="api-json-id-precision-proof">
       <h4 id="api-json-id-precision-proof" class="text-lg font-black">مختبر: معرّفان مختلفان صاروا نفس الرقم في الواجهة</h4>
       <p class="mt-2 leading-7">نفترض أن خادمًا تدريبيًا يصدر معرّفين مختلفين لسجلّين اصطناعيين: الأول 9007199254740992 والثاني 9007199254740993. لو أرسلناهما كأعداد JSON وقرأهما JavaScript بالطريقة العادية، قد يضيع الفرق قبل ما نعرض أي شيء. المعرّف هنا هو هوية سجل، مش كمية لإجراء الحساب عليها.</p>

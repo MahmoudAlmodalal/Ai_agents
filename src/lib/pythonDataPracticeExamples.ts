@@ -18,6 +18,7 @@ export const PYTHON_DATA_PRACTICE_CANDIDATES=[
   {slug:'python-backend-foundation',anchor:'python-runtime-mode-proof',filename:'runtime_mode_lab.py',runtime,question:'هل النص False يوقف DEBUG؟ وماذا لو كان وضع التشغيل غير معروف؟',limit:'تسع خرائط نصية اصطناعية؛ لا قراءة .env أو متغيرات الجهاز أو تشغيل خادم.'},
   {slug:'backend-architecture-api-contracts',anchor:'api-request-contract-proof',filename:'request_contract_lab.py',runtime,question:'هل جسم JSON سليم يعني أن الطالب مخوّل بإرسال كل حقوله؟',limit:'12 حالة لعقد مدخلات افتراضي ومعاينة، لا طلب HTTP أو إذن أو حفظ حقيقي.'},
   {slug:'backend-architecture-api-contracts',anchor:'api-list-duplicate-proof',filename:'list_contract_lab.py',runtime,question:'هل تحويل قائمة JSON إلى قاموس يخفي تكرار المعرّف؟',limit:'فحص عناصر اصطناعية قبل الكتابة؛ لا اختبار API أو تفرد في قاعدة فعلية.'},
+  {slug:'backend-architecture-api-contracts',anchor:'api-batch-result-proof',filename:'batch_result_lab.py',runtime,question:'هل نتيجة الدفعة تطابق كل معرّف سطر رغم اختلاف ترتيب الرد؟',limit:'ردود اصطناعية لمطابقة الدفعة والسطور والكمية والملخص؛ لا إثبات HTTP أو حفظ أو إعادة محاولة.'},
   {slug:'backend-architecture-api-contracts',anchor:'api-file-byte-contract-proof',filename:'file_contract_lab.py',runtime,question:'هل اسم الملف أو عدد محارفه يثبت صيغته وحجمه بالبايت؟',limit:'BytesIO وJSON اصطناعيان؛ لا فتح مسار مستخدم أو رفع ملف حقيقي.'},
 ] as const;
 export function pythonDataPracticeExamples(topics:readonly ExampleDirectoryTopic[]){
