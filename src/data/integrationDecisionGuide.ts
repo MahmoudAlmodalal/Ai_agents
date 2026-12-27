@@ -7,6 +7,7 @@ export const INTEGRATION_DECISION_GROUPS=[
     {anchor:'integration-response-contract-proof',observation:'رد 200، لكن المعرّف أو شكل البيانات لا يطابق العقد',decision:'لا تعرض سجلًا آخر أو كمية غير صالحة كنجاح. افحص نوع الرد ومعرّف السجل والقيم قبل تحديث العرض.',runtime:'Node.js 24 · HTTP loopback'},
     {anchor:'api-read-revalidation-proof',observation:'رد 304 بلا جسم',decision:'استخدم التمثيل السابق فقط إذا كان مطابقًا للطلب ومتوفّرًا ضمن سياقه. إن بقيت العلامة وحدها، لا تعرض قائمة فارغة؛ اطلب قراءة جديدة دون الشرط وفق العقد.',runtime:'Node.js 22+ · HTTP loopback'},
     {anchor:'api-rate-retry-proof',observation:'رد 429 على طلب القراءة',decision:'راجع المهلة وعدد المحاولات والتأخير الموثق. لا تعاود القراءة بلا حد أو تفترض أن الترويسة الغائبة تعني صفرًا، ولا تطبق سياسة القراءة على الكتابة تلقائيًا.',runtime:'Node.js 22+ · HTTP loopback'},
+    {anchor:'integration-parallel-read-proof',observation:'فشلت مجموعة قراءة لكن بعضها ما زال معلّقًا',decision:'رفض المجموعة لا يلغي القراءات الأخرى. افحص نتيجة كل قراءة ومصدرها، واعرض النجاح الجزئي فقط إذا أجاز العقد استقلال العرض؛ لا تسم الفشل empty.',runtime:'Node.js 22+ · memory'},
   ]},
   {title:'الحفظ والنتيجة غير المؤكدة',items:[
     {anchor:'integration-conditional-write-proof',observation:'العقد يشترط نسخة السجل؛ وصل 412 أو 428',decision:'حافظ على المسودة، اقرأ السجل الحالي وراجع التعارض. بعد قرار مقصود أرسل الشرط الجديد وفق العقد؛ لا تستبدل تعديلًا أحدث تلقائيًا.',runtime:'Node.js 22+ · HTTP loopback'},

@@ -4,13 +4,13 @@ import {getAllTopics} from '../lib/topicRegistry';
 import {exampleDirectory} from '../lib/exampleDirectory';
 import {INTEGRATION_DECISION_GROUPS,INTEGRATION_DECISION_GUIDE_ID,integrationDecisionLinkId} from './integrationDecisionGuide';
 
-test('the integration decision guide targets eight actual examples and distinguishes observed events from safe next steps',()=>{
+test('the integration decision guide targets nine actual examples and distinguishes observed events from safe next steps',()=>{
   const topic=getAllTopics().find(topic=>topic.slug==='frontend-backend-integration')!;
   const entries=exampleDirectory([topic])[0].entries;
   const choices=INTEGRATION_DECISION_GROUPS.map(group=>group.items).flat();
-  assert.equal(choices.length,8);
-  assert.equal(new Set(choices.map(item=>item.anchor)).size,8);
-  assert.deepEqual(INTEGRATION_DECISION_GROUPS.map(group=>group.items.length),[3,3,2]);
+  assert.equal(choices.length,9);
+  assert.equal(new Set(choices.map(item=>item.anchor)).size,9);
+  assert.deepEqual(INTEGRATION_DECISION_GROUPS.map(group=>group.items.length),[4,3,2]);
   const guideEntry=entries.find(entry=>entry.anchor===INTEGRATION_DECISION_GUIDE_ID);
   assert.ok(guideEntry);
   assert.deepEqual(guideEntry.codeFilenames,[]);

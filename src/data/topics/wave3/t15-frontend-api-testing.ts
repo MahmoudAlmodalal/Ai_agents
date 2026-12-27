@@ -232,6 +232,96 @@ try {
   await new Promise(resolve => server.close(resolve));
 }`;
 
+const parallelReadLab = `import assert from "node:assert/strict";
+
+function read(name, events) {
+  let resolve, reject;
+  const pending = new Promise((yes, no) => {
+    resolve = yes;
+    reject = no;
+  });
+  events.push(name + ":start");
+  const promise = pending.then(
+    value => {
+      events.push(name + ":ok");
+      return value;
+    },
+    error => {
+      events.push(name + ":error");
+      throw error;
+    }
+  );
+  return { name, promise, resolve, reject };
+}
+
+function panel(result) {
+  if (result.status === "rejected") {
+    return { state: "ERROR", rows: null };
+  }
+  return {
+    state: result.value.length ? "READY" : "EMPTY",
+    rows: result.value,
+  };
+}
+function start() {
+  const events = [];
+  const reads = [read("catalog", events), read("notices", events)];
+  const promises = reads.map(item => item.promise);
+  const combined = Promise.all(promises).then(
+    () => "ALL_OK",
+    () => "GROUP_REJECTED"
+  );
+  let allDone = false;
+  const settled = Promise.allSettled(promises).then(results => {
+    allDone = true;
+    return Object.fromEntries(reads.map((item, index) =>
+      [item.name, panel(results[index])]));
+  });
+  return { events, reads, combined, settled, done: () => allDone };
+}
+
+// A failure does not cancel other already-started work.
+const first = start();
+first.reads[0].reject(new Error("fixture catalog failure"));
+assert.equal(await first.combined, "GROUP_REJECTED");
+assert.equal(first.done(), false, "not all settled");
+assert.deepEqual(first.events,
+  ["catalog:start", "notices:start", "catalog:error"]);
+console.log("first rejection: notices still pending");
+first.reads[1].resolve([]);
+assert.deepEqual(await first.settled, {
+  catalog: { state: "ERROR", rows: null },
+  notices: { state: "EMPTY", rows: [] },
+}, "failed vs empty");
+assert.deepEqual(first.events,
+  ["catalog:start", "notices:start", "catalog:error", "notices:ok"]);
+console.log("later: catalog=ERROR; notices=EMPTY");
+
+// Success followed by failure still preserves the successful read.
+const second = start();
+second.reads[0].resolve(["Camera"]);
+second.reads[1].reject(new Error("fixture notice failure"));
+assert.equal(await second.combined, "GROUP_REJECTED");
+assert.deepEqual(await second.settled, {
+  catalog: { state: "READY", rows: ["Camera"] },
+  notices: { state: "ERROR", rows: null },
+}, "keep successful panel");
+console.log("other failure: catalog=READY(Camera); notices=ERROR");
+
+// Reverse completion order; output retains input order.
+const third = start();
+third.reads[1].resolve([]);
+third.reads[0].resolve(["Camera"]);
+assert.equal(await third.combined, "ALL_OK");
+assert.deepEqual(await third.settled, {
+  catalog: { state: "READY", rows: ["Camera"] },
+  notices: { state: "EMPTY", rows: [] },
+}, "input order");
+assert.deepEqual(third.events,
+  ["catalog:start", "notices:start", "notices:ok", "catalog:ok"]);
+console.log("reverse completion: catalog=READY(Camera); notices=EMPTY");
+console.log("Local promises only; HTTP, UI, writes and cancellation NOT RUN");`;
+
 const sessionSwitchLab = `import assert from "node:assert/strict";
 
 function deferred() {
@@ -1075,6 +1165,27 @@ Date required</pre>
     <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/FRONTEND_API_INTEGRATION.md</code></bdi> وثّق قواعد الخدمة الفعلية، مدة التأخير، عدد المحاولات والمخرج النهائي، وافحص مهلة كل طلب والوقت المنقضي الفعلي بساعة رتيبة. استخدم سياسة انتظار محدودة متوافقة مع العقد، وتجنّب إعادة كتابة POST أو عمل مدفوع تلقائيًا. لا تلتف على حدود الخدمة أو تبدّل حسابات لتجاوزها. هذه استجابات محلية اصطناعية؛ لم نفحص مزود AI أو حصة/تكلفة فعلية أو تزامنًا أو انتظارًا حقيقيًا أو تواريخ HTTP أو تخزينًا. <a href="/learn/docker-container-workflow#docker-readiness-budget-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع مهلة المحاولة والميزانية الكلية في درس Docker</a> · <a href="https://www.rfc-editor.org/rfc/rfc6585.html#section-4" class="underline">مرجع 429</a> · <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-10.2.3" class="underline">مرجع Retry-After</a>.</p>
     ${integrationDecisionReturn('api-rate-retry-proof')}
     <!-- reader-example-return:api-rate-retry-proof -->
+  </section>
+
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="integration-parallel-read-proof">
+    <h4 id="integration-parallel-read-proof" class="text-lg font-black">مختبر قراءتين: فشل واحد، هل توقّف الطلب الثاني؟</h4>
+    <p class="mt-2 leading-7">في لوحة تدريبية، قائمة المعدات والتنبيهات العامة مستقلتان وفق عقد العرض: نسمح بعرض نتيجة أي قراءة ناجحة حتى لو فشلت الثانية. بدأنا القراءتين معًا. <bdi dir="ltr"><code>Promise.all</code></bdi> يرفض عند أول رفض يصله؛ لا يلغي العمليات الأخرى التي بدأت. رفض المجموعة لا يعني أن الكل فشل أو انتهى.</p>
+    <p class="mt-2 leading-7">انسخ الكود إلى <bdi dir="ltr"><code>parallel_read_lab.mjs</code></bdi> وشغّل <bdi dir="ltr"><code>node parallel_read_lab.mjs</code></bdi> (Node.js 22+ دون حزم إضافية). نبدأ وعود قراءتين اصطناعيتين مرة واحدة، ثم نراقب نفس الوعود بـ <bdi dir="ltr"><code>Promise.all</code></bdi> و<bdi dir="ltr"><code>Promise.allSettled</code></bdi>؛ المراقبة لا تبدأ طلبًا جديدًا. نتحكم في حسمها مباشرة دون مؤقتات أو شبكة. لا نفترض أن كل قراءة حقيقية تنتهي وحدها.</p>
+    ${copyableCode(parallelReadLab, 'نسخ مختبر القراءتين المستقلتين', 'JavaScript · parallel_read_lab.mjs · Node.js محلي')}
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف شو بقي معلقًا ونتيجة كل لوحة</summary>
+      <ol class="mt-2 list-decimal ps-5 space-y-2 text-sm leading-7">
+        <li>فشل المعدات أولًا: رفضت المجموعة، والتنبيهات لا تزال معلقة. بعد حسم التنبيهات بنجاح بقائمة فارغة، حالة المعدات <bdi dir="ltr">ERROR</bdi> وحالة التنبيهات <bdi dir="ltr">EMPTY</bdi>. لا تنشئ قائمة فارغة بدل نتيجة فاشلة.</li>
+        <li>نجحت المعدات بكاميرا ثم فشلت التنبيهات: المجموعة مرفوضة، لكن نتيجة المعدات <bdi dir="ltr">READY(Camera)</bdi> محفوظة في نتائج الفحص. حالة التنبيهات خطأ.</li>
+        <li>القراءتان نجحتا والتنبيهات انتهت أولًا: نتائج <bdi dir="ltr">allSettled</bdi> مرتبة حسب مدخلاتها لا حسب وقت اكتمالها؛ اربط النتيجة بمصدرها الصحيح.</li>
+      </ol>
+      <p class="mt-2 leading-7">ينتظر <bdi dir="ltr">allSettled</bdi> حسم كل الوعود، ويعطي لكل نتيجة حالة fulfilled أو rejected. لا يعني نجاح وعد القراءة أن عقد HTTP والبيانات صحيحان؛ الدالة التي تستخدمها في مشروعك تحتاج فحصًا قبل اعتبار الرد صالحًا. إذا كان العرض يشترط نجاح كل القراءات معًا، لا تعرض جزءًا كأنه نتيجة كاملة. للعرض التدريجي المستقل تتبع حالة كل قراءة عند حسمها؛ لا تنتظر المجموعة فقط. ضع مهلة واضحة للقراءة ولا تفترض أن رفض المجموعة ألغى الشبكة.</p>
+    </details>
+    <p class="mt-2 leading-7"><strong>جرّب فشلًا مقصودًا:</strong> حوّل نتيجة الرفض إلى EMPTY، أو اعكس ترتيب ربط نتائج الوعود باللوحات، أو استبدل allSettled بـ all. قارن التأكيدات والنتائج الفعلية، مش عدد الطلبات فقط.</p>
+    <p class="mt-2 leading-7"><strong>طبّق على مشروعك:</strong> حدّد في <bdi dir="ltr"><code>docs/FRONTEND_API_INTEGRATION.md</code></bdi> هل القراءتان مستقلتان؟ افصل pending وready وempty وerror لكل مصدر وسجّل وقت حسمه في الاختبار. اختبر سياق الجلسة وأحدث طلب قبل تحديث العرض. المثال لا يجري HTTP أو واجهة متصفح أو كتابة أو إلغاء طلب أو rollback فعليًا، ولا يثبت صلاحية أي رد من مشروعك.</p>
+    <a href="#integration-session-switch-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع وصول قراءة من جلسة انتهت</a>
+    ${integrationDecisionReturn('integration-parallel-read-proof')}
+    <!-- reader-example-return:integration-parallel-read-proof -->
   </section>
 
   <div class="content-block mt-8" role="region" aria-labelledby="uncertain-write-title">
