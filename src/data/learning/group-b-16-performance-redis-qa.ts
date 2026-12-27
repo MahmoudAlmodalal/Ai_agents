@@ -75,11 +75,12 @@ export const TOPIC_DRAFTS_GROUP_B_16: Record<string, TopicDraft> = {
       { id: 'example', heading: 'مثال محلول: cache-aside', body: 'افحص key مع TTL؛ عند miss اقرأ المصدر ثم خزّن. عند التحديث أبطل key أو اتبع TTL محدداً. في هذا النمط تبقى قاعدة البيانات المعتمدة مصدر الكتابة، وRedis نسخة cache قابلة لإعادة البناء. لا تخبئ بيانات أشخاص بلا عزل.' },
       { id: 'confirmed-absence', heading: 'غياب مؤكد مقابل مصدر مجهول', body: 'مختبر الغياب المؤكد في المخبأ: الصفر قيمة موجودة، ونتيجة الغياب الموثوقة تخزّن بمدة 5 ثوانٍ في العينة مقابل 60 للقيمة؛ لا تخزّن فشل المصدر كمعلومة غياب. الإنشاء دون إبطال يبقي نتيجة غياب قديمة حتى حدها، والإبطال بعد إنشاء مؤكد يسمح بالقراءة الجديدة. انتهاء نتيجة الغياب مع فشل المصدر يعني مجهولًا؛ سجّل عشر قراءات مصدر اصطناعية، لا قياس Redis أو أداء حقيقي.' },
       { id: 'shared-miss', heading: 'قراءات متزامنة لمفتاح غائب', body: 'وجود cache لا يضمن قراءة المصدر مرة لكل مفتاح عند غيابه. في مختبر asyncio ثلاث مهام تتزامن بحاجز قبل رد المصدر المحلي؛ ثلاث قراءات مستقلة مقابل قراءة مشتركة واحدة. عند فشل المصدر يفشل المنتظرون ولا تُخزّن القيمة ولا تبقى المهمة الفاشلة؛ محاولة لاحقة صريحة تستعيد القيمة. سجّل عدد طلبات المصدر ونطاق المفتاح وحدود الفشل، ولا تستنتج تحسن الزمن أو تنسيق العمليات الموزعة؛ الإلغاء والمهل والإبطال وتغير المصدر تحتاج فحوصًا مستقلة.' },
+      { id: 'filter-key', heading: 'مفتاح المخبأ حسب عوامل الرد', body: 'مختبر محلي لقائمة عامة ثابتة: مفتاح المسار وحده يجعل طلب المحجوز يرجع معرّفات المتاح مع قراءة مصدر واحدة، بينما مفتاح المسار والفلتر يرجع المعرّفات الصحيحة مع قراءتين. اختبر الطلبات المختلفة بالفلتر والفرز والصفحة عند تأثيرها على الرد قبل مقارنة الأداء. عدد القراءات ليس قياس زمن؛ لم يُشغّل Redis أو DB أو صلاحيات. راجع تمرين تغيّر الإذن في الموضوع 43 بشكل مستقل.' },
       { id: 'exercise', heading: 'برومبت قرار', body: 'برومبت: «استخدم القياس لتقرر هل يلزم Redis. قارن البدائل وكلفة التشغيل. إن أوصيت به فحدد key/TTL/invalidation/failure behavior واختبر stale data». قد يكون القرار تأجيله.' },
     ],
     practicalSteps: [
       { id: 'decision-record', instruction: 'اكتب المشكلة والقياس والبدائل وكلفة Redis وسلوك النظام عند التعطل.', expectedOutput: 'docs/REDIS_DECISION.md يقرر adopt/defer/no وسبباً أو فجوة.' },
-      { id: 'cache-contract', instruction: 'إذا اعتمدته كـ cache، حدد key غير شخصي وTTL وإبطالاً ومصدر الكتابة المرجعي في هذا التصميم.', expectedOutput: 'جدول key/value/TTL/invalidation/privacy؛ وإلا اكتب غير منطبق.' },
+      { id: 'cache-contract', instruction: 'إذا اعتمدته كـ cache، حدد key غير حساس يميّز عوامل الرد ونطاقه وTTL وإبطالاً ومصدر الكتابة المرجعي في هذا التصميم.', expectedOutput: 'جدول key/value/TTL/invalidation/privacy؛ وإلا اكتب غير منطبق.' },
       { id: 'failure-check', instruction: 'اختبر hit/miss/stale/unavailable على test إذا شغلت الخدمة.', expectedOutput: 'نتيجة حقيقية أو Not Run؛ المصدر الأصلي معروف عند failure.' },
     ],
     workedExample: { id: 'defer-redis', title: 'قرار تأجيل', context: 'قياس مشروع صغير لا يظهر bottleneck قراءة.', result: 'Decision=defer. Keep DB query and remeasure with representative growth; no cache dependency or code added.', caseStudy: 'learner-project' },
@@ -140,6 +141,6 @@ for (const content of Object.values(LEARNING_CONTENT_GROUP_B_16)) content.conten
 // Topic 47 includes a new N+1 worked example in the saved lesson.
 LEARNING_CONTENT_GROUP_B_16['database-performance-engineering'].contentVersion = 11;
 // Topic 48's saved lesson adds a stale-cache timeline.
-LEARNING_CONTENT_GROUP_B_16['redis-optional-infrastructure'].contentVersion = 6;
+LEARNING_CONTENT_GROUP_B_16['redis-optional-infrastructure'].contentVersion = 7;
 // Topic 49 includes keyboard defect evidence and a worked example for a filtered-out test.
 LEARNING_CONTENT_GROUP_B_16['integrated-project-qa'].contentVersion = 6;

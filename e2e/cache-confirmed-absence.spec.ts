@@ -7,6 +7,24 @@ import { getTopicLearningContent } from '../src/lib/learningContent';
 const slug='redis-optional-infrastructure', route='/learn/'+slug;
 const id='cache-confirmed-absence-proof';
 const title='مختبر Cache: المفتاح غائب، ولا العنصر مش موجود، ولا المصدر تعطل؟';
+const filterId='cache-filter-key-proof';
+const filterTitle='مختبر: نفس رابط القائمة، لكن الفلتر مختلف';
+function verifyFilter(source:string){
+  const result=run(source);
+  expect(result.status,result.stderr).toBe(0);
+  expect(result.stderr).toBe('');
+  expect(result.stdout.trim().split('\n')).toEqual([
+    "path-only: ([('E-1', 'E-3'), ('E-1', 'E-3'), ('E-1', 'E-3')], 1)",
+    "with-status: ([('E-1', 'E-3'), ('E-2',), ('E-1', 'E-3')], 2)",
+    "Redis, DB, authorization and latency NOT RUN",
+  ]);
+  const bad=source.replace('("/equipment", status)','"/equipment"');
+  expect(bad).not.toBe(source);
+  const mutated=run(bad);
+  expect(mutated.status).not.toBe(0);
+  expect(mutated.stderr).toContain('AssertionError');
+}
+
 const run=(source:string)=>spawnSync('python3',['-I','-c',source],{
   env:{NODE_ENV:'test',PATH:process.env.PATH!},encoding:'utf8',timeout:5000,
 });
@@ -69,10 +87,41 @@ for(const javaScriptEnabled of [true,false]){
   });
 }
 
+for(const javaScriptEnabled of [true,false]){
+  test('cache key separates actual filtered results from lower source-read counts scripts '+javaScriptEnabled,async({browser,baseURL})=>{
+    const context=await browser.newContext({baseURL,javaScriptEnabled,viewport:{width:320,height:800}});
+    try{
+      const page=await context.newPage();
+      await page.goto(route+'#'+filterId);
+      const example=page.getByRole('region',{name:filterTitle,exact:true});
+      await expect(example.getByRole('heading')).toBeFocused();
+      const code=(await example.locator('pre code').textContent())!;
+      verifyFilter(code);
+      const summary=example.locator('summary');
+      await expect(example.getByRole('list')).toBeHidden();
+      await summary.press('Enter');
+      await expect(example.getByRole('list')).toContainText('هذه نتيجة غير صحيحة، لا نجاح للأداء');
+      await expect(example.getByRole('list')).toContainText('قراءتان للمصدر');
+      if(javaScriptEnabled){
+        await context.grantPermissions(['clipboard-read','clipboard-write']);
+        await example.getByRole('button',{name:'نسخ مختبر مفتاح الفلتر'}).press('Enter');
+        await expect.poll(()=>page.evaluate(()=>navigator.clipboard.readText())).toBe(code);
+      }
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+      const auth=example.getByRole('link',{name:'جرّب مثال المخبأ عند تغيّر صلاحية المستخدم'});
+      expect((await auth.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await auth.press('Enter');
+      await expect(page).toHaveURL('/learn/auth-permissions#auth-cache-scope-proof');
+      await expect(page.locator('#auth-cache-scope-proof')).toBeFocused();
+    }finally{await context.close();}
+  });
+}
+
 test('genuine saved Redis lesson keeps confirmed absence sample and authoritative version offline',async({page,context})=>{
   await page.setViewportSize({width:320,height:800});
   await page.goto(route+'#'+id);
   const source=(await page.getByRole('region',{name:title,exact:true}).locator('pre code').textContent())!;
+  const filterSource=(await page.getByRole('region',{name:filterTitle,exact:true}).locator('pre code').textContent())!;
   await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker?.controller)),{timeout:20000}).toBe(true);
   await page.getByRole('button',{name:'حفظ للمطالعة بدون إنترنت',exact:true}).click();
   const saved=page.getByRole('button',{name:'إزالة النسخة المحفوظة بدون إنترنت',exact:true});
@@ -93,12 +142,20 @@ test('genuine saved Redis lesson keeps confirmed absence sample and authoritativ
   await lab.locator('summary').press('Enter');
   await expect(lab.locator('details')).toContainText('لا نعيد الغياب المنتهي');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
+  await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس الدرس'}).press('Enter');
+  await fresh.locator('#reader-example-index-link-'+filterId).press('Enter');
+  const filter=fresh.getByRole('region',{name:filterTitle,exact:true});
+  await expect(filter.getByRole('heading')).toBeFocused();
+  expect(await filter.locator('pre code').textContent()).toBe(filterSource);
+  verifyFilter(filterSource);
+
   expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
 
 test('both extracted archives preserve cache confirmed absence source, example and blank rubric',async({page,browser},testInfo)=>{
   await page.goto(route+'#'+id);
   const source=(await page.getByRole('region',{name:title,exact:true}).locator('pre code').textContent())!;
+  const filterSource=(await page.getByRole('region',{name:filterTitle,exact:true}).locator('pre code').textContent())!;
   await page.goto('/dashboard');
   await expect(page.getByTestId('archive-readiness')).toContainText('الحزمتان جاهزتان للتجهيز',{timeout:30000});
   const context=await browser.newContext({offline:true,javaScriptEnabled:false,viewport:{width:320,height:800}});
@@ -125,6 +182,18 @@ test('both extracted archives preserve cache confirmed absence source, example a
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
       await expect(entry).toBeFocused();
+      const filterEntry=reader.locator('#archive-example-link-'+filterId);
+      await filterEntry.press('Enter');
+      const filter=reader.getByRole('region',{name:filterTitle,exact:true});
+      await expect(filter.getByRole('heading')).toBeFocused();
+      expect(await filter.locator('pre code').textContent()).toBe(filterSource);
+      verifyFilter(filterSource);
+      expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('مفتاح المخبأ حسب عوامل الرد');
+      const auth=filter.getByRole('link',{name:'جرّب مثال المخبأ عند تغيّر صلاحية المستخدم'});
+      await expect(auth).toHaveAttribute('href','../auth-permissions/lesson.html#auth-cache-scope-proof');
+      await auth.press('Enter');
+      await expect(reader).toHaveURL(pathToFileURL(root+'/course/topics/auth-permissions/lesson.html').href+'#auth-cache-scope-proof');
+      await expect(reader.locator('#auth-cache-scope-proof')).toBeVisible();
       expect(await reader.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
     }
     expect(network).toEqual([]);

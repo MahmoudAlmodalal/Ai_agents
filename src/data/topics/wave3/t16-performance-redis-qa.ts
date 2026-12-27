@@ -1152,6 +1152,50 @@ print("Simulated clock and source only; Redis, real DB and latency NOT RUN")</co
     <!-- reader-example-return:cache-confirmed-absence-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="cache-filter-key-proof">
+    <h4 id="cache-filter-key-proof" class="text-lg font-black">مختبر: نفس رابط القائمة، لكن الفلتر مختلف</h4>
+    <p class="mt-2 leading-7">نفترض قائمة معدات عامة ببيانات اصطناعية ثابتة: الفلتر <bdi dir="ltr"><code>available</code></bdi> يرجع <bdi dir="ltr">E-1, E-3</bdi>، والفلتر <bdi dir="ltr"><code>reserved</code></bdi> يرجع <bdi dir="ltr">E-2</bdi>. نفس المسار مش بالضرورة نفس النتيجة، حتى لو ما تغيّر المستخدم ولا البيانات ولا انتهت الصلاحية.</p>
+    <p class="mt-2 leading-7"><strong>توقّع قبل التشغيل:</strong> إذا خزّنّا قائمة المتاح بمفتاح المسار وحده، ماذا ترجع قراءة المحجوز؟ هل انخفاض عدد قراءات المصدر من اثنتين إلى واحدة يعتبر تحسّنًا إذا تغيّرت النتيجة؟</p>
+    <p class="mt-2 leading-7">انسخ المثال إلى ملف جديد <bdi dir="ltr"><code>cache_filter_key_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python cache_filter_key_lab.py</code></bdi> (Python 3.11+ دون <bdi dir="ltr"><code>-O</code></bdi>). القاموسان في الذاكرة، ولا اتصال أو بيانات فعلية. هذا مثال قابل للنسخ، مش ملف تنزيل مستقلًا.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · cache_filter_key_lab.py · response variants</span><button class="copy-btn" type="button" aria-label="نسخ مختبر مفتاح الفلتر">نسخ الكود</button></div>
+      <pre class="code-content"><code>source = {"available": ("E-1", "E-3"), "reserved": ("E-2",)}
+requests = ("available", "reserved", "available")
+expected = [source[status] for status in requests]
+
+def trial(key_for):
+    cache = {}
+    reads, results = 0, []
+    for status in requests:
+        key = key_for(status)
+        if key not in cache:
+            reads += 1
+            cache[key] = source[status]
+        results.append(cache[key])
+    return results, reads
+
+path_only = trial(lambda status: "/equipment")
+with_status = trial(lambda status: ("/equipment", status))
+
+assert path_only == ([source["available"]] * 3, 1)
+assert path_only[0] != expected
+assert with_status == (expected, 2)
+print("path-only:", path_only)
+print("with-status:", with_status)
+print("Redis, DB, authorization and latency NOT RUN")</code></pre>
+    </div>
+    <details class="my-3 rounded-lg border border-[var(--border-color)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold">شوف تفسير النتيجة</summary>
+      <ul class="mt-2 list-disc space-y-2 ps-5 leading-7">
+        <li>مفتاح المسار فقط: قراءة مصدر واحدة، لكن طلب المحجوز أعاد <bdi dir="ltr">E-1, E-3</bdi> بدل <bdi dir="ltr">E-2</bdi>. هذه نتيجة غير صحيحة، لا نجاح للأداء.</li>
+        <li>مفتاح المسار والفلتر: قراءتان للمصدر، وكل مجموعة معرّفات تطابق المتوقع. الطلب الثالث يعيد استخدام نتيجة المتاح.</li>
+        <li>في مشروعك، ضمّن في المفتاح كل عامل يغيّر الرد، مثل الفلتر والفرز والصفحة أو اللغة عند تأثيرها. وحّد القيم المتكافئة فقط حسب العقد، ولا تضع أسرارًا في المفاتيح.</li>
+      </ul>
+    </details>
+    <p class="mt-2 leading-7"><strong>سجّل دليلك:</strong> في <bdi dir="ltr"><code>docs/REDIS_DECISION.md</code></bdi> حدّد طلبين يختلفان بفلتر واحد، ومعرّفات النتائج المتوقعة والمرصودة مع مخبأ بارد ودافئ وعدد قراءات المصدر. إذا ما شغّلت النظام الفعلي اكتب «لم يُنفّذ». العدّ هنا لا يقيس الزمن ولا يثبت Redis أو قاعدة أو تزامنًا حقيقيًا. فصل الفلاتر لا يضمن عزل المستخدمين أو صلاحياتهم: <a href="/learn/auth-permissions#auth-cache-scope-proof" class="inline-flex min-h-[44px] items-center font-bold underline">جرّب مثال المخبأ عند تغيّر صلاحية المستخدم</a> بشكل منفصل.</p>
+    <!-- reader-example-return:cache-filter-key-proof -->
+  </section>
+
   <div class="content-block mt-8">
     <h3>إن اخترت مهمة خلفية: وثّق سلوك التسليم</h3>
     <p>حدّد ما يجب أن يحدث داخل طلب المستخدم وما يمكن تأجيله، ومعرّف المهمة وحالاتها، وسياسة إعادة المحاولة، والتعامل مع التكرار (idempotency)، ومراقبة الأعمال العالقة والفشل. لا تعرض للمستخدم نجاح إرسال أو تنفيذ قبل أن يضمن عقد المنتج معنى «تم القبول» و«اكتمل التنفيذ». لا تضع العمل المطلوب لصحة المعاملة بعد الاستجابة لمجرد تقصير زمنها.</p>
@@ -1170,6 +1214,8 @@ Evidence and baseline:
 Chosen pattern: cache-aside | background task | none
 Source of truth and failure behavior:
 Expiry, invalidation, or retry policy:
+Key scope and response variants (if cache):
+Expected vs observed result IDs (if cache):
 Verification result:
 Revisit when:</code></pre>
     </div>
@@ -1504,7 +1550,7 @@ export const t16Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist'],
     diagramCount: 0,
     promptCount: 0,
-    codeSnippetCount: 6,
+    codeSnippetCount: 7,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic48RedisHtml),
     htmlContent: topic48RedisHtml,
@@ -1517,7 +1563,7 @@ export const t16Entries: TopicItem[] = [
       '1. راجع متطلبات الأداء والقياسات، وحدد إن كانت هناك قراءة متكررة مكلفة أو مهمة طويلة لا يلزم انتظارها.',
       '2. إذا لم تثبت الحاجة، سجّل القرار Not needed وسبب التجاوز ومؤشرًا يستدعي المراجعة لاحقًا.',
       '3. إذا ثبتت الحاجة، اختر cache-aside أو وسيط مهام مناسبًا لمتطلب محدد، وحدد مصدر الحقيقة وحدود الفشل.',
-      '4. عرّف TTL والإبطال ونطاق مفاتيح المستخدم أو المستأجر، أو سياسة حالة المهمة وإعادة المحاولة ومنع التكرار.',
+      '4. عرّف TTL والإبطال ونطاق مفاتيح المستخدم أو المستأجر وعوامل الرد مثل الفلتر، أو سياسة حالة المهمة وإعادة المحاولة ومنع التكرار.',
       '5. اختبر الحالة مع Redis وبدونه بما فيها انقطاع Redis أو إعادة تشغيله، وقارن النتيجة بخط الأساس.',
       '6. وثق القرار والاختبار والنتيجة في docs/REDIS_DECISION.md.'
     ],
@@ -1527,7 +1573,7 @@ export const t16Entries: TopicItem[] = [
       'يرتبط الاختيار بمتطلب أو قياس ملموس، لا بالانتشار أو التفضيل الشخصي.',
       'لدى مسار التجاوز مبرر واضح وخطوة أو حد لإعادة النظر.',
       'المخبأ غير مرجعي وتوجد سياسة صلاحية وإبطال واتساق ومصدر حقيقة.',
-      'المفاتيح لا تكشف بيانات مستخدم أو مستأجر آخر عند وجود عزل بيانات.',
+      'المفاتيح تفصل الردود التي تختلف بالفلاتر والصفحات، ولا تكشف بيانات مستخدم أو مستأجر آخر عند وجود عزل بيانات.',
       'تحدد المهام الخلفية التكرار والفشل وإعادة المحاولة ومعنى الإقرار للمستخدم.',
       'سُجلت نتيجة الاختبار قبل الاعتماد أو تم توثيق سبب Not Run.'
     ],
