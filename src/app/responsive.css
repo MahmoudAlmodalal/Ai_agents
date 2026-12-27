@@ -331,3 +331,40 @@ button {
   .learn-overview-page .learn-overview-responsive-cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); }
   .learn-overview-page .flex.justify-between { flex-wrap: wrap; }
 }
+/* Preserve the onboarding reading order and controls at enlarged text.
+   The two-column hero keeps its decorative card, not its minimum text width. */
+.home-onboarding { width: 100%; min-width: 0; overflow-wrap: anywhere; }
+.home-onboarding :is(bdi, code, .break-words) { overflow-wrap: anywhere; }
+.home-onboarding .grid > * { min-width: 0; }
+.home-onboarding .home-hero > * { min-width: 0; }
+.home-onboarding .flex > :is(div, span, p, h2, h3, a, li) { min-width: 0; max-width: 100%; }
+.home-onboarding :is(a, button, input, textarea, pre) { max-width: 100%; }
+.home-onboarding :is(a, button):is(.flex, .inline-flex) { flex-wrap: wrap; }
+.home-onboarding :is(a, button) > :is(span, bdi) { min-width: 0; }
+.home-onboarding :is(a, button) > svg { flex-shrink: 0; }
+.home-onboarding :is(.home-hero-kicker, .home-hero-fact, .home-lesson-topline, .home-lesson-output) { max-width: 100%; flex-wrap: wrap; }
+.home-onboarding .home-hero-button { min-width: 0; flex-wrap: wrap; }
+.home-onboarding .home-hero-button > span { min-width: 0; }
+.home-onboarding .home-lesson-label { min-width: 0; flex-wrap: wrap; }
+.home-onboarding .home-lesson-output code { max-width: 100%; }
+.home-onboarding .home-lesson-card { min-width: 0; }
+
+@media (max-width: 767.98px) {
+  .home-onboarding { padding-inline: min(.75rem, 4vw); }
+  .home-onboarding .home-hero { padding-inline: min(1.25rem, 6%); }
+  .home-onboarding .home-hero-actions { grid-template-columns: minmax(0, 1fr); }
+  .home-onboarding .home-hero-button { padding-inline: min(1rem, 6%); }
+  .home-onboarding .home-lesson-card { padding-inline: min(1.2rem, 6%); }
+  .home-onboarding .home-lesson-output { padding-inline: min(.9rem, 6%); }
+  .home-onboarding .p-6 { padding-inline: min(1.5rem, 6%); }
+  .home-onboarding .p-5 { padding-inline: min(1.25rem, 6%); }
+  .home-onboarding .p-4, .home-onboarding .px-4 { padding-inline: min(1rem, 6%); }
+  .home-onboarding .p-3, .home-onboarding .px-3 { padding-inline: min(.75rem, 6%); }
+  .home-onboarding .p-2\.5, .home-onboarding .px-2\.5 { padding-inline: min(.625rem, 6%); }
+  .home-onboarding .p-2, .home-onboarding .px-2 { padding-inline: min(.5rem, 6%); }
+  .home-onboarding .p-1\.5 { padding-inline: min(.375rem, 6%); }
+  .home-onboarding .flex.justify-between { flex-wrap: wrap; }
+}
+@media (max-width: 639.98px) {
+  .home-onboarding .grid { grid-template-columns: minmax(0, 1fr); }
+}

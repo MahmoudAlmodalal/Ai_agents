@@ -138,7 +138,7 @@ for (const width of [390, 768, 1024, 1366, 1440]) {
     // Preserved navigation & checklist
     const topicNav = page.getByRole('navigation', { name: 'التنقل بين المواضيع' });
     await expect(topicNav.getByRole('link', { name: /الموضوع التالي/ })).toHaveAttribute('href', '/learn/discovery-grill-me');
-    await expect(page.getByRole('complementary')).toContainText('قائمة تحقق التطبيق');
+    await expect(page.getByRole('complementary').filter({ has: page.getByRole('group', { name: 'قائمة تحقق التطبيق' }) })).toContainText('قائمة تحقق التطبيق');
 
     // Keyboard focus on reader tool
     const bookmarkBtn = toolsRegion.getByRole('button', { name: /حفظ في المفضلة|إزالة من المفضلة/ });
@@ -192,7 +192,8 @@ test('the topic reader jumps to its applicable sections without touching saved c
   const contents = page.getByRole('navigation', { name: 'داخل الموضوع' });
   const sectionList = contents.locator(':scope > ul');
   const sectionLinks = sectionList.getByRole('link');
-  await expect(sectionLinks).toHaveCount(8);
+  await expect(sectionLinks).toHaveCount(9);
+  await expect(sectionList.getByRole('link', { name: 'راجع المتطلبات السابقة', exact: true })).toHaveAttribute('href', '#reader-prerequisites');
   await expect(sectionList.getByRole('link', { name: 'مراجع الفيديو وبدائلها', exact: true })).toHaveAttribute('href', '#reader-video-resources');
   await expect(sectionList.getByRole('link', { name: 'مصطلحات هذا الدرس' })).toHaveAttribute('href', '#reader-glossary-title');
   for (const link of await sectionLinks.all()) {

@@ -805,7 +805,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
     <>
       {/* 1. Onboarding Hero & Pathways directly under Navbar */}
       {!showFavoritesOnly && (
-        <div className="max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 pt-4 sm:pt-6">
+        <div className="home-onboarding max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 pt-4 sm:pt-6">
           {/* Hero Section */}
           <section className="home-hero mb-6 sm:mb-8" aria-labelledby="home-hero-title">
             <div className="home-hero-copy">
@@ -838,7 +838,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
                 <span className="home-hero-fact"><strong dir="ltr">{proposedGroupCount}</strong> مراحل لبناء المشروع</span>
                 <span className="home-hero-fact"><Route className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden="true" /> يمكنك فتح أي موضوع مباشرة</span>
               </div>
-              <Link href="/start#project-path" className="mt-3 inline-flex min-h-10 items-center gap-1.5 text-sm font-bold text-[var(--primary)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] rounded-md">
+              <Link href="/start#project-path" className="mt-3 inline-flex min-h-[44px] items-center gap-1.5 text-sm font-bold text-[var(--primary)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] rounded-md">
                 استكشف خارطة رحلة المشروع <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
             </div>
@@ -900,14 +900,14 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
                 <div className="mt-5 pt-4 border-t border-[var(--border-color)]/60 flex flex-col gap-2">
                   <Link
                     href="/learn/project-idea-mvp"
-                    className="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-[var(--action-bg)] text-[var(--action-text)] text-xs font-bold hover:bg-[var(--action-bg-hover)] transition-colors"
+                    className="w-full inline-flex min-h-[44px] items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-[var(--action-bg)] text-[var(--action-text)] text-xs font-bold hover:bg-[var(--action-bg-hover)] transition-colors"
                   >
                     <span>ابدأ بفكرة المشروع (Topic 01)</span>
                     <ArrowLeft className="w-3.5 h-3.5" />
                   </Link>
                   <Link
                     href="/start"
-                    className="w-full inline-flex items-center justify-center gap-1 py-1.5 text-xs text-[var(--text-muted)] hover:text-[var(--text-main)] font-semibold"
+                    className="w-full inline-flex min-h-[44px] items-center justify-center gap-1 py-1.5 text-xs text-[var(--text-muted)] hover:text-[var(--text-main)] font-semibold"
                   >
                     <span>دليل البداية وخطوات الطالب الأولى ←</span>
                   </Link>
@@ -933,7 +933,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
                 <div className="mt-5 pt-4 border-t border-[var(--border-color)]/60 flex flex-col gap-2">
                   <Link
                     href="/learn/stitch-to-frontend"
-                    className="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-[var(--action-bg)] text-[var(--action-text)] text-xs font-bold hover:bg-[var(--action-bg-hover)] transition-colors"
+                    className="w-full inline-flex min-h-[44px] items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-[var(--action-bg)] text-[var(--action-text)] text-xs font-bold hover:bg-[var(--action-bg-hover)] transition-colors"
                   >
                     <span>جلسة تصميم الواجهات و <bdi dir="ltr">Stitch</bdi></span>
                     <ArrowLeft className="w-3.5 h-3.5" />
@@ -966,7 +966,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
                 <div className="mt-5 pt-4 border-t border-[var(--border-color)]/60 flex flex-col gap-2">
                   <Link
                     href="/prompts"
-                    className="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-[var(--action-bg)] text-[var(--action-text)] text-xs font-bold hover:bg-[var(--action-bg-hover)] transition-colors"
+                    className="w-full inline-flex min-h-[44px] items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-[var(--action-bg)] text-[var(--action-text)] text-xs font-bold hover:bg-[var(--action-bg-hover)] transition-colors"
                   >
                     <span>استكشف مكتبة البرومبتات</span>
                     <ArrowLeft className="w-3.5 h-3.5" />
