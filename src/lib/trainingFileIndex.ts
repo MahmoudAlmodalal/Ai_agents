@@ -4,6 +4,12 @@ import {PRODUCTION_CSV_GUIDE_PATH,PRODUCTION_CSV_GUIDE_TITLE,PRODUCTION_CSV_SAMP
 export const TRAINING_FILE_INDEX_PATH = 'resources/training-files.html';
 // Path-derived, collision-safe IDs even for repeated names such as README.md.
 export const trainingFileEntryId = (path: string) => 'training-file-' + path.replace(/[^a-z0-9-]/gi, char => '_' + char.charCodeAt(0).toString(16) + '_');
+// The same real file may appear in the static catalog and live search.
+// Keep each description bound to its own visible context.
+export const trainingFileContextId=(path:string,surface:'directory'|'search'|'copy-code')=>
+  'training-context-'+surface+'-'+trainingFileEntryId(path);
+export const trainingGroupContextId=(kind:string)=>'training-context-group-'+kind;
+
 
 export const TRAINING_FILE_GROUPS = [
   { id: 'core-files', title: 'ملفات المختبرات الأساسية المستقلة', note: 'اقرأ شرح المختبر ومتطلبات الأداة قبل فتح الملف أو تشغيل نسخة تدريبية منه يدويًا.' },
@@ -85,14 +91,14 @@ ${includeProductionCsvSamples?'<p><a class="action" href="'+localHref(PRODUCTION
 ${supplementary.length ? '<p><a class="action" href="#' + SUPPLEMENTAL_TRAINING_SECTION_ID + '">مصادر أمثلة إضافية (' + supplementary.length + ')</a> · قسم منفصل عن عدد ملفات الفهرس الأساسي.</p>' : ''}
 <nav id="training-file-groups" tabindex="-1" aria-label="أنواع ملفات التدريب المرفقة"><ul>${availableGroups.map(group => `<li><a class="action" href="#${group.id}">${group.title} (<bdi dir="ltr">${group.files.length}</bdi>)</a></li>`).join('\n')}</ul></nav>
 </header>
-${supplementary.length ? `<section aria-labelledby="${SUPPLEMENTAL_TRAINING_SECTION_ID}"><h2 id="${SUPPLEMENTAL_TRAINING_SECTION_ID}" tabindex="-1">مصادر أمثلة إضافية (${supplementary.length})</h2><p>هذه مصادر مختارة مرفقة في مجلدات examples، خارج عدد الفهرس الأساسي. افتح الشرح أولًا؛ لا تشغيل أو تنزيل تلقائي.</p>
+${supplementary.length ? `<section aria-labelledby="${SUPPLEMENTAL_TRAINING_SECTION_ID}"><h2 id="${SUPPLEMENTAL_TRAINING_SECTION_ID}" tabindex="-1">مصادر أمثلة إضافية (${supplementary.length})</h2><p id="${trainingGroupContextId("supplemental-examples")}">هذه مصادر مختارة مرفقة في مجلدات examples، خارج عدد الفهرس الأساسي. افتح الشرح أولًا؛ لا تشغيل أو تنزيل تلقائي.</p>
 <ul class="file-grid">${supplementary.map(entry => `<li data-supplemental-training-path="${escape(entry.path)}">
-<a class="action" id="${escape(trainingFileEntryId(entry.path))}" href="${localHref(entry.explanation.path)}" aria-label="افتح شرح المثال الإضافي: ${escape(entry.filename)}"><bdi dir="ltr">${escape(entry.filename)}</bdi></a>
-<p>${escape(entry.label)}</p><details class="path-details"><summary aria-label="${escape(trainingExtractionLabel(entry))}">وين الملف بعد الفك؟</summary><code dir="ltr" data-extracted-path>${escape(entry.path)}</code></details></li>`).join('')}</ul>${jump}</section>` : ''}
-${availableGroups.map(group => `<section aria-labelledby="${group.id}"><h2 id="${group.id}" tabindex="-1">${group.title} (${group.files.length})</h2><p>${group.note}</p>
+<a class="action" id="${escape(trainingFileEntryId(entry.path))}" href="${localHref(entry.explanation.path)}" aria-label="افتح شرح المثال الإضافي: ${escape(entry.filename)}" aria-describedby="${escape(trainingFileContextId(entry.path,"directory")+" "+trainingGroupContextId(entry.kind))}"><bdi dir="ltr">${escape(entry.filename)}</bdi></a>
+<p id="${escape(trainingFileContextId(entry.path,"directory"))}">${escape(entry.label)}</p><details class="path-details"><summary aria-label="${escape(trainingExtractionLabel(entry))}">وين الملف بعد الفك؟</summary><code dir="ltr" data-extracted-path>${escape(entry.path)}</code></details></li>`).join('')}</ul>${jump}</section>` : ''}
+${availableGroups.map(group => `<section aria-labelledby="${group.id}"><h2 id="${group.id}" tabindex="-1">${group.title} (${group.files.length})</h2><p id="${trainingGroupContextId(group.id)}">${group.note}</p>
 <ul class="file-grid">${group.files.map(entry => `<li data-training-kind="${entry.kind}">
-<a class="action filename" id="${escape(trainingFileEntryId(entry.path))}" href="${localHref(entry.path)}" aria-label="${entry.kind === 'core-packs' ? 'افتح تعليمات حزمة المصادر: ' : 'افتح الملف: '}${escape(entry.filename)}"><bdi dir="ltr">${escape(entry.filename)}</bdi></a>
-<p>${escape(entry.label)}${entry.kind === 'core-packs' ? ' · تعليمات README' : ''}</p>
+<a class="action filename" id="${escape(trainingFileEntryId(entry.path))}" href="${localHref(entry.path)}" aria-label="${entry.kind === 'core-packs' ? 'افتح تعليمات حزمة المصادر: ' : 'افتح الملف: '}${escape(entry.filename)}" aria-describedby="${escape(trainingFileContextId(entry.path,"directory")+" "+trainingGroupContextId(entry.kind))}"><bdi dir="ltr">${escape(entry.filename)}</bdi></a>
+<p id="${escape(trainingFileContextId(entry.path,"directory"))}">${escape(entry.label)}${entry.kind === 'core-packs' ? ' · تعليمات README' : ''}</p>
 <details class="path-details"><summary aria-label="${escape(trainingExtractionLabel(entry))}">${entry.kind === 'core-packs' ? 'وين تعليمات README بعد الفك؟' : 'وين الملف بعد الفك؟'}</summary>
 <code dir="ltr" data-extracted-path>${escape(entry.path)}</code>
 ${entry.kind === 'core-packs' ? '<p>' + escape(TRAINING_PACK_EXTRACTION_NOTE) + '</p>' : ''}

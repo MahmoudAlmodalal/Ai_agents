@@ -2,7 +2,7 @@ import { BidiText } from '@/src/components/BidiText';
 import { coursePageMetadata } from '@/src/app/metadata';
 import { getAllTopics } from '@/src/lib/topicRegistry';
 import { LEARN_TRAINING_FILES_LINK_ID, onlineTrainingFiles, onlineSupplementalTrainingFiles, onlineProductionDataFiles } from '@/src/lib/onlineTrainingFiles';
-import { TRAINING_FILE_GROUPS, trainingFileEntryId, SUPPLEMENTAL_TRAINING_SECTION_ID, PRODUCTION_DATA_TRAINING_SECTION_ID } from '@/src/lib/trainingFileIndex';
+import { TRAINING_FILE_GROUPS, trainingFileEntryId, trainingFileContextId, trainingGroupContextId, SUPPLEMENTAL_TRAINING_SECTION_ID, PRODUCTION_DATA_TRAINING_SECTION_ID } from '@/src/lib/trainingFileIndex';
 import { COURSE_MATERIALS_DOWNLOAD_PATH } from '@/src/lib/productionAnchors';
 import { TrainingFileFinder } from './TrainingFileFinder';
 import { TrainingFilePath } from './TrainingFilePath';
@@ -54,11 +54,11 @@ export default function TrainingFileDirectory(){
     </header>
     {extra.length>0&&<section aria-labelledby={SUPPLEMENTAL_TRAINING_SECTION_ID} className="mt-5 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 sm:p-5">
       <h2 id={SUPPLEMENTAL_TRAINING_SECTION_ID} tabIndex={-1} className="scroll-mt-28 text-lg font-black">مصادر أمثلة إضافية (<bdi dir="ltr">{extra.length}</bdi>)</h2>
-      <p className="mt-1 text-sm leading-6 text-[var(--text-muted)]">مصادر مختارة خارج عدد الفهرس الأساسي. افتح الشرح أولًا وخيار التنزيل هناك؛ الأدوات والاعتماديات غير مرفقة.</p>
+      <p id={trainingGroupContextId("supplemental-examples")} className="mt-1 text-sm leading-6 text-[var(--text-muted)]">مصادر مختارة خارج عدد الفهرس الأساسي. افتح الشرح أولًا وخيار التنزيل هناك؛ الأدوات والاعتماديات غير مرفقة.</p>
       <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {extra.map(entry=><li key={entry.path} data-supplemental-training-path={entry.path} className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-2">
-          <a id={trainingFileEntryId(entry.path)} href={entry.href} aria-label={'افتح شرح المثال الإضافي: '+entry.filename} className={action+' flex w-full min-w-0 justify-start text-left font-mono [overflow-wrap:anywhere]'} dir="ltr"><bdi dir="ltr" className="min-w-0 [overflow-wrap:anywhere]">{entry.filename}</bdi></a>
-          <p className="px-1 text-xs leading-6 text-[var(--text-muted)]"><BidiText text={entry.label}/></p>
+          <a id={trainingFileEntryId(entry.path)} href={entry.href} aria-describedby={trainingFileContextId(entry.path,"directory")+" "+trainingGroupContextId(entry.kind)} aria-label={'افتح شرح المثال الإضافي: '+entry.filename} className={action+' flex w-full min-w-0 justify-start text-left font-mono [overflow-wrap:anywhere]'} dir="ltr"><bdi dir="ltr" className="min-w-0 [overflow-wrap:anywhere]">{entry.filename}</bdi></a>
+          <p id={trainingFileContextId(entry.path,"directory")} className="px-1 text-xs leading-6 text-[var(--text-muted)]"><BidiText text={entry.label}/></p>
           <TrainingFilePath file={entry}/>
         </li>)}
       </ul>
@@ -66,11 +66,11 @@ export default function TrainingFileDirectory(){
     </section>}
     <section aria-labelledby={PRODUCTION_DATA_TRAINING_SECTION_ID} className="mt-5 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 sm:p-5">
       <h2 id={PRODUCTION_DATA_TRAINING_SECTION_ID} tabIndex={-1} className="scroll-mt-28 text-lg font-black">عينات بيانات محاضرة 18 (<bdi dir="ltr">{data.length}</bdi>)</h2>
-      <p className="mt-1 text-sm leading-6 text-[var(--text-muted)]">عينات CSV اصطناعية خارج عدد الفهرس الأساسي. ليست كودًا أو مختبرات جديدة أو ملف مشروعك. الرابط يفتح خيار تنزيل العينة المحددة؛ بعد فك أي حزمة جديدة تجد الملفات في المسارات المبينة ودليل المقارنة المرفق. حفظ الدروس لا يحفظ المحاضرة التفاعلية.</p>
+      <p id={trainingGroupContextId("production-data")} className="mt-1 text-sm leading-6 text-[var(--text-muted)]">عينات CSV اصطناعية خارج عدد الفهرس الأساسي. ليست كودًا أو مختبرات جديدة أو ملف مشروعك. الرابط يفتح خيار تنزيل العينة المحددة؛ بعد فك أي حزمة جديدة تجد الملفات في المسارات المبينة ودليل المقارنة المرفق. حفظ الدروس لا يحفظ المحاضرة التفاعلية.</p>
       <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {data.map(entry=><li key={entry.path} data-production-data-path={entry.path} className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-2">
-          <a id={trainingFileEntryId(entry.path)} href={entry.href} aria-label={'افتح خيار تنزيل عينة البيانات: '+entry.filename} className={action+' flex w-full min-w-0 justify-start text-left font-mono [overflow-wrap:anywhere]'} dir="ltr"><bdi dir="ltr" className="min-w-0 [overflow-wrap:anywhere]">{entry.filename}</bdi></a>
-          <p className="px-1 text-xs leading-6 text-[var(--text-muted)]"><BidiText text={entry.label}/></p>
+          <a id={trainingFileEntryId(entry.path)} href={entry.href} aria-describedby={trainingFileContextId(entry.path,"directory")+" "+trainingGroupContextId(entry.kind)} aria-label={'افتح خيار تنزيل عينة البيانات: '+entry.filename} className={action+' flex w-full min-w-0 justify-start text-left font-mono [overflow-wrap:anywhere]'} dir="ltr"><bdi dir="ltr" className="min-w-0 [overflow-wrap:anywhere]">{entry.filename}</bdi></a>
+          <p id={trainingFileContextId(entry.path,"directory")} className="px-1 text-xs leading-6 text-[var(--text-muted)]"><BidiText text={entry.label}/></p>
           <TrainingFilePath file={entry}/>
         </li>)}
       </ul>
@@ -78,11 +78,11 @@ export default function TrainingFileDirectory(){
     </section>
     {groups.map(group=><section key={group.id} aria-labelledby={group.id} className="mt-5 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 sm:p-5">
       <h2 id={group.id} tabIndex={-1} className="scroll-mt-28 text-lg font-black">{group.title} <bdi dir="ltr">({group.entries.length})</bdi></h2>
-      <p className="mt-1 text-sm leading-6 text-[var(--text-muted)]">{groupNotes[group.id]}</p>
+      <p id={trainingGroupContextId(group.id)} className="mt-1 text-sm leading-6 text-[var(--text-muted)]">{groupNotes[group.id]}</p>
       <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {group.entries.map(entry=><li key={entry.path} data-training-kind={entry.kind} data-training-path={entry.path} className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-2">
-          <a id={trainingFileEntryId(entry.path)} href={entry.href} aria-label={'افتح شرح الملف: '+entry.filename} className={action.replace('text-sm','text-xs min-[380px]:text-sm').replace('px-2','px-1')+' flex w-full justify-start text-left font-mono'} dir="ltr"><bdi dir="ltr" className="min-w-0 break-all">{entry.filename}</bdi></a>
-          <p className="px-1 text-xs leading-6 text-[var(--text-muted)]"><BidiText text={entry.label}/></p>
+          <a id={trainingFileEntryId(entry.path)} href={entry.href} aria-describedby={trainingFileContextId(entry.path,"directory")+" "+trainingGroupContextId(entry.kind)} aria-label={'افتح شرح الملف: '+entry.filename} className={action.replace('text-sm','text-xs min-[380px]:text-sm').replace('px-2','px-1')+' flex w-full justify-start text-left font-mono'} dir="ltr"><bdi dir="ltr" className="min-w-0 break-all">{entry.filename}</bdi></a>
+          <p id={trainingFileContextId(entry.path,"directory")} className="px-1 text-xs leading-6 text-[var(--text-muted)]"><BidiText text={entry.label}/></p>
           <TrainingFilePath file={entry}/>
         </li>)}
       </ul>

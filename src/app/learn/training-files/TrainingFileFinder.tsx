@@ -7,6 +7,7 @@ import type { OnlineTrainingListing } from '@/src/lib/onlineTrainingFiles';
 import { searchTrainingFiles, findTrainingCodeReferences, type TrainingCodeReference } from '@/src/lib/trainingFileSearch';
 import { savedLessonFragment } from '@/src/lib/savedLessonFragment';
 import { TrainingFilePath } from './TrainingFilePath';
+import { TRAINING_FILE_GROUPS, trainingFileContextId, TRAINING_PACK_EXTRACTION_NOTE } from '@/src/lib/trainingFileIndex';
 import { createLocalNavigationReturn, internalSameTabLink, restoreResultFocus, expandedResultKeys } from '@/src/lib/localNavigationReturn';
 
 const focusRing='focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
@@ -83,22 +84,23 @@ export function TrainingFileFinder({entries,codeReferences}:{entries:readonly On
     </div>}
     {result.files.length>0&&<ul ref={list} aria-label="نتائج بحث أسماء الملفات" className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
       {result.files.map(file=><li key={file.path} className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2">
-        <Link prefetch={false} href={file.href} data-file-result={file.path} aria-label={'افتح شرح نتيجة البحث: '+file.filename}
+        <Link prefetch={false} href={file.href} data-file-result={file.path} aria-describedby={trainingFileContextId(file.path,'search')} aria-label={'افتح شرح نتيجة البحث: '+file.filename}
           onClick={event=>{if(internalSameTabLink(event))navigationReturn.remember(window.location.href,{query,path:file.path,expanded:expandedResultKeys(list.current,'data-file-result')});}}
           className={action.replace('text-sm','text-xs min-[380px]:text-sm').replace('px-2','px-1')+' flex w-full min-w-0 justify-start text-left font-mono'} dir="ltr"><bdi dir="ltr" className="min-w-0 break-all">{file.filename}</bdi></Link>
-        <p className="px-1 text-xs leading-6 text-[var(--text-muted)]">{file.kind==='supplemental-examples'&&<strong className="block">مصدر مثال إضافي، مش مختبر أساسي</strong>}{file.kind==='production-data'&&<strong className="block">عينة بيانات اصطناعية، مش كود أو اختبار مشروع</strong>}<BidiText text={file.label}/></p>
+        <p id={trainingFileContextId(file.path,"search")} className="px-1 text-xs leading-6 text-[var(--text-muted)]">{file.kind==='supplemental-examples'&&<strong className="block">مصدر مثال إضافي، مش مختبر أساسي</strong>}{file.kind==='production-data'&&<strong className="block">عينة بيانات اصطناعية، مش كود أو اختبار مشروع</strong>}{file.kind!=='supplemental-examples'&&file.kind!=='production-data'&&<strong className="block">{TRAINING_FILE_GROUPS.find(group=>group.id===file.kind)?.title}</strong>}<BidiText text={file.label}/>{file.kind==='core-packs'&&<> · {TRAINING_PACK_EXTRACTION_NOTE}</>}</p>
         <TrainingFilePath file={file} expanded={restoredExpanded?restoredExpanded.includes(file.path):result.mode==='exact-path'}/>
       </li>)}
     </ul>}
     {codeMatches.length>0&&<div className="mt-2 rounded-lg border border-[var(--border-color)] p-2">
-      <p className="text-xs leading-6 text-[var(--text-muted)]">لقينا اسم كود مطابقًا كليًا أو جزئيًا، أو مسارًا تدريبيًا مطابقًا بالكامل في رأس الكود داخل الشرح. هاي روابط للأمثلة للقراءة والنسخ فقط، مش ملفات تنزيل ولا مسارات على جهازك. فحص النسخة المحفوظة يفتح بطاقة الدرس في هذا المتصفح فقط ولا يثبت أن هذا المثال موجود فيها؛ ابحث هناك بعد «كود:» عن الاسم الظاهر.</p>
+      <p id="training-code-copy-help" className="text-xs leading-6 text-[var(--text-muted)]">لقينا اسم كود مطابقًا كليًا أو جزئيًا، أو مسارًا تدريبيًا مطابقًا بالكامل في رأس الكود داخل الشرح. هاي روابط للأمثلة للقراءة والنسخ فقط، مش ملفات تنزيل ولا مسارات على جهازك.</p>
+      <p id="training-code-saved-help" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">فحص النسخة المحفوظة يفتح بطاقة الدرس في هذا المتصفح فقط ولا يثبت أن هذا المثال موجود فيها؛ ابحث هناك بعد «كود:» عن الاسم الظاهر.</p>
       <ul ref={codeList} aria-label="أمثلة كود مطابقة بالاسم" className="mt-2 grid gap-2 sm:grid-cols-2">
         {codeMatches.map(reference=><li key={reference.key} className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2">
-          <p className="px-2 text-xs leading-6 text-[var(--text-muted)]">موضوع <bdi dir="ltr">{reference.number}</bdi> · <bdi dir="ltr" className="block font-mono [overflow-wrap:anywhere]">{reference.filename}</bdi></p>
-          <Link prefetch={false} href={reference.href} data-training-code-result={reference.key} aria-label={'افتح شرح مثال الكود: موضوع '+reference.number+' · '+reference.label}
+          <p id={trainingFileContextId(reference.key,"copy-code")} className="px-2 text-xs leading-6 text-[var(--text-muted)]">موضوع <bdi dir="ltr">{reference.number}</bdi> · <bdi dir="ltr" className="block font-mono [overflow-wrap:anywhere]">{reference.filename}</bdi></p>
+          <Link prefetch={false} href={reference.href} data-training-code-result={reference.key} aria-describedby={trainingFileContextId(reference.key,"copy-code")+" training-code-copy-help"} aria-label={'افتح شرح مثال الكود: موضوع '+reference.number+' · '+reference.label}
             onClick={event=>{if(internalSameTabLink(event))navigationReturn.remember(window.location.href,{query,path:reference.key,expanded:[]});}}
             className={action+' flex w-full min-w-0 [overflow-wrap:anywhere]'}><span className="min-w-0"><BidiText text={reference.label}/></span></Link>
-          <Link prefetch={false} href={'/saved#'+savedLessonFragment(reference.href.slice('/learn/'.length).split('#')[0])} data-training-code-saved-result={reference.key}
+          <Link prefetch={false} href={'/saved#'+savedLessonFragment(reference.href.slice('/learn/'.length).split('#')[0])} data-training-code-saved-result={reference.key} aria-describedby="training-code-saved-help"
             aria-label={'افحص نسخة الدرس المحفوظة · موضوع '+reference.number+' · '+reference.filename}
             onClick={event=>{if(internalSameTabLink(event))navigationReturn.remember(window.location.href,{query,path:'saved:'+reference.key,expanded:[]});}}
             className={action+' [overflow-wrap:anywhere]'}>افحص نسخة الدرس المحفوظة</Link>
