@@ -141,6 +141,6 @@ export const TOPIC_DRAFTS_GROUP_B_13: Record<string, TopicDraft> = {
 export const LEARNING_CONTENT_GROUP_B_13: Record<string, TopicLearningContent> =
   buildGroupB(TOPIC_DRAFTS_GROUP_B_13, QUESTION_IDS_GROUP_B_13, VIDEO_CANDIDATES_GROUP_B_13);
 
-LEARNING_CONTENT_GROUP_B_13['python-backend-foundation'].contentVersion = 14;
-LEARNING_CONTENT_GROUP_B_13['postgresql-database-setup'].contentVersion = 11;
-LEARNING_CONTENT_GROUP_B_13['backend-architecture-api-contracts'].contentVersion = 17;
+LEARNING_CONTENT_GROUP_B_13['python-backend-foundation'].contentVersion = 15;
+LEARNING_CONTENT_GROUP_B_13['postgresql-database-setup'].contentVersion = 12;
+LEARNING_CONTENT_GROUP_B_13['backend-architecture-api-contracts'].contentVersion = 18;

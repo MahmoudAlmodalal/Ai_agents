@@ -876,15 +876,16 @@ pip freeze > requirements.txt</code></pre>
   </div>
 
   <!-- SVG Diagram: Python Environment & Secrets Architecture -->
-  <div class="diagram-box my-8">
-    <h4 class="font-bold text-[var(--text-main)] mb-3 text-center">الشكل (38): معمارية بيئة تشغيل Python وإدارة الأسرار والاعتماديات لمشروع الخادم</h4>
-    <div style="text-align: center; overflow-x: auto; padding: 1rem 0;">
-      <svg viewBox="0 0 840 260" style="width: 100%; height: auto; max-width: 840px; background: #0f172a; border-radius: 12px; font-family: Cairo, system-ui, sans-serif;" role="img" aria-label="مخطط معمارية بيئة عمل Python">
+  <h4 class="font-bold text-[var(--text-main)] mb-3 mt-6">الشكل (38): معمارية بيئة تشغيل Python وإدارة الأسرار والاعتماديات لمشروع الخادم</h4>
+  <p id="python-backend-foundation-diagram-scroll-help" data-diagram-scroll-help class="text-sm leading-7 text-[var(--text-muted)]">استخدم التمرير الأفقي داخل المخطط بالسحب أو بالأسهم بعد التركيز عليه. الشرح النصي أسفله لا يحتاج تمريرًا أفقيًا.</p>
+  <div class="diagram-box my-8" data-authored-diagram-scroll style="--diagram-native-width:840px" dir="ltr" role="region" tabindex="0" aria-label="عرض بيئة تشغيل Python بالحجم الكامل" aria-describedby="python-backend-foundation-diagram-scroll-help">
+    <svg viewBox="0 0 840 260" width="840" height="260" style="background: #0f172a; border-radius: 12px; font-family: Cairo, system-ui, sans-serif;" role="img" aria-label="مخطط معمارية بيئة عمل Python">
+        <rect data-diagram-ground x="0" y="0" width="840" height="260" rx="12" fill="#0f172a"/>
         <!-- System Level -->
         <rect x="20" y="30" width="180" height="200" rx="10" fill="#1e293b" stroke="#334155" stroke-width="2"/>
         <text x="110" y="65" fill="#f87171" font-size="14" font-weight="bold" text-anchor="middle">1. بيئة النظام (Global)</text>
         <rect x="35" y="85" width="150" height="35" rx="6" fill="#0f172a"/>
-        <text x="110" y="107" fill="#94a3b8" font-size="12" text-anchor="middle">Python 3.12 مفسر النظام</text>
+        <text x="110" y="107" fill="#94a3b8" font-size="12" text-anchor="middle">مفسر Python المعتمد</text>
         <rect x="35" y="130" width="150" height="85" rx="6" fill="#450a0a" stroke="#ef4444" stroke-dasharray="3 3"/>
         <text x="110" y="160" fill="#fca5a5" font-size="11" font-weight="bold" text-anchor="middle">تحذير هندسي:</text>
         <text x="110" y="180" fill="#fca5a5" font-size="11" text-anchor="middle">لا تثبت حزم المشروع هنا</text>
@@ -898,10 +899,10 @@ pip freeze > requirements.txt</code></pre>
         <text x="370" y="55" fill="#6ee7b7" font-size="15" font-weight="bold" text-anchor="middle">2. البيئة الافتراضية (.venv)</text>
         <rect x="265" y="75" width="210" height="40" rx="6" fill="#022c22"/>
         <text x="370" y="100" fill="#f8fafc" font-size="12" font-family="monospace" text-anchor="middle">source .venv/bin/activate</text>
-        <text x="370" y="138" fill="#a7f3d0" font-size="12" text-anchor="middle">• عزل كامل للحزم والمكتبات</text>
-        <text x="370" y="162" fill="#a7f3d0" font-size="12" text-anchor="middle">• توافق تام مع أدوات uv و pip</text>
-        <text x="370" y="186" fill="#a7f3d0" font-size="12" text-anchor="middle">• مجلد .venv مهمل في .gitignore</text>
-        <text x="370" y="215" fill="#fbbf24" font-size="11" text-anchor="middle">Zero System Interference</text>
+        <text x="370" y="138" fill="#a7f3d0" font-size="12" text-anchor="middle">• بيئة مستقلة للحزم</text>
+        <text x="370" y="162" fill="#a7f3d0" font-size="12" text-anchor="middle">• تحقق من نسخة الأداة والتبعيات</text>
+        <text x="370" y="186" fill="#a7f3d0" font-size="12" text-anchor="middle">• افحص استبعاد .venv من Git</text>
+        <text x="370" y="215" fill="#fbbf24" font-size="11" text-anchor="middle">ليس عزل صلاحيات أو شبكة</text>
 
         <!-- Arrow to Secrets & Config -->
         <path d="M 490 130 L 540 130" stroke="#10b981" stroke-width="3" fill="none"/>
@@ -911,18 +912,18 @@ pip freeze > requirements.txt</code></pre>
         <text x="680" y="55" fill="#38bdf8" font-size="15" font-weight="bold" text-anchor="middle">3. عزل الأسرار والإعدادات</text>
         <rect x="555" y="75" width="250" height="42" rx="6" fill="#0f172a" stroke="#eab308"/>
         <text x="680" y="94" fill="#fef08a" font-size="11" font-weight="bold" text-anchor="middle">ملف الأسرار الحقيقي (.env)</text>
-        <text x="680" y="110" fill="#94a3b8" font-size="10" text-anchor="middle">محمي ومحجوب عن Git تماماً</text>
+        <text x="680" y="110" fill="#94a3b8" font-size="10" text-anchor="middle">افحص عدم تتبع القيم في Git</text>
         
         <rect x="555" y="125" width="250" height="42" rx="6" fill="#0f172a" stroke="#0284c7"/>
         <text x="680" y="144" fill="#bae6fd" font-size="11" font-weight="bold" text-anchor="middle">ملف القالب (.env.example)</text>
-        <text x="680" y="160" fill="#94a3b8" font-size="10" text-anchor="middle">مرفوع في Git لتوثيق المفاتيح فقط</text>
+        <text x="680" y="160" fill="#94a3b8" font-size="10" text-anchor="middle">قالب أسماء بلا قيم سرية</text>
 
         <rect x="555" y="175" width="250" height="48" rx="6" fill="#022c22" stroke="#10b981"/>
         <text x="680" y="195" fill="#6ee7b7" font-size="11" font-weight="bold" text-anchor="middle">مكتبة الإعدادات (Settings Loader)</text>
         <text x="680" y="212" fill="#cbd5e1" font-size="10" text-anchor="middle">تحويل الأنواع وفحص وجود الأسرار برمجياً</text>
       </svg>
-    </div>
   </div>
+  <section aria-label="شرح بيئة تشغيل Python" class="mt-3 rounded-lg border border-[var(--border-color)] p-3"><h4 class="font-bold">المخطط بالنص</h4><ol class="list-decimal ps-5 space-y-2 text-sm leading-7"><li>حدّد نسخة Python المعتمدة للمشروع، وأنشئ بيئة مستقلة للحزم، ثم افحص المفسر والنسخ التي استخدمها الأمر فعلًا. لا تثبّت تبعيات المشروع في مفسر النظام بلا حاجة.</li><li>البيئة الافتراضية لا تعزل صلاحيات الملفات أو الشبكة، ولا تثبت توافق كل مكتبة. سجّل التبعيات والنسخة وأعد تجربة التثبيت في بيئة معزولة.</li><li>افصل إعدادات الخادم الحقيقية عن قالب .env.example الذي يذكر الأسماء فقط. تحقق من الاستبعاد الفعلي من Git ولا تطبع القيم؛ وجود .gitignore وحده ليس عزلًا للأسرار.</li></ol></section>
 
   <!-- 3. Secrets Management & Environment Variables -->
   <div class="content-block mt-8">
@@ -1456,10 +1457,11 @@ class DatabaseConfig:
     </section>
 
     <!-- SVG Diagram: Schema Planning vs Schema Applying Workflow -->
-    <div class="diagram-box my-8">
-      <h4 class="font-bold text-[var(--text-main)] mb-3 text-center">الشكل (39): دورة حياة مخطط البيانات: من التحليل الورقي (ERD) إلى ملفات الترحيل والتطبيق في قاعدة البيانات</h4>
-      <div style="text-align: center; overflow-x: auto; padding: 1rem 0;">
-        <svg viewBox="0 0 840 260" style="width: 100%; height: auto; max-width: 840px; background: #0f172a; border-radius: 12px; font-family: Cairo, system-ui, sans-serif;" role="img" aria-label="مخطط الفصل بين تخطيط وتطبيق قاعدة البيانات">
+    <h4 class="font-bold text-[var(--text-main)] mb-3 mt-6">الشكل (39): دورة حياة مخطط البيانات: من التحليل الورقي (ERD) إلى ملفات الترحيل والتطبيق في قاعدة البيانات</h4>
+    <p id="postgresql-database-setup-diagram-scroll-help" data-diagram-scroll-help class="text-sm leading-7 text-[var(--text-muted)]">استخدم التمرير الأفقي داخل المخطط بالسحب أو بالأسهم بعد التركيز عليه. الشرح النصي أسفله لا يحتاج تمريرًا أفقيًا.</p>
+    <div class="diagram-box my-8" data-authored-diagram-scroll style="--diagram-native-width:840px" dir="ltr" role="region" tabindex="0" aria-label="عرض تخطيط وتطبيق PostgreSQL بالحجم الكامل" aria-describedby="postgresql-database-setup-diagram-scroll-help">
+      <svg viewBox="0 0 840 260" width="840" height="260" style="background: #0f172a; border-radius: 12px; font-family: Cairo, system-ui, sans-serif;" role="img" aria-label="مخطط الفصل بين تخطيط وتطبيق قاعدة البيانات">
+        <rect data-diagram-ground x="0" y="0" width="840" height="260" rx="12" fill="#0f172a"/>
           <!-- Stage 1: Planning -->
           <rect x="20" y="30" width="220" height="200" rx="10" fill="#1e293b" stroke="#334155" stroke-width="2"/>
           <text x="130" y="65" fill="#f59e0b" font-size="14" font-weight="bold" text-anchor="middle">1. مرحلة التخطيط (المواضيع 14-15)</text>
@@ -1480,7 +1482,7 @@ class DatabaseConfig:
           <text x="420" y="100" fill="#f8fafc" font-size="12" text-anchor="middle">نماذج الكود (ORM Models)</text>
           <text x="420" y="138" fill="#a7f3d0" font-size="12" text-anchor="middle">• توليد ملفات الترحيل (Migrations)</text>
           <text x="420" y="162" fill="#a7f3d0" font-size="12" text-anchor="middle">• تتبع التغييرات في مستودع Git</text>
-          <text x="420" y="186" fill="#a7f3d0" font-size="12" text-anchor="middle">• دعم التراجع الآمن (Rollback)</text>
+          <text x="420" y="186" fill="#a7f3d0" font-size="12" text-anchor="middle">• افحص قابلية التراجع</text>
           <text x="420" y="215" fill="#fbbf24" font-size="11" text-anchor="middle">Django Migrations أو Alembic/FastAPI</text>
 
           <!-- Arrow 2 -> 3 -->
@@ -1490,14 +1492,14 @@ class DatabaseConfig:
           <rect x="600" y="30" width="220" height="200" rx="10" fill="#1e293b" stroke="#334155" stroke-width="2"/>
           <text x="710" y="65" fill="#38bdf8" font-size="14" font-weight="bold" text-anchor="middle">3. قاعدة البيانات (PostgreSQL)</text>
           <rect x="615" y="85" width="190" height="35" rx="6" fill="#0f172a"/>
-          <text x="710" y="107" fill="#cbd5e1" font-size="12" text-anchor="middle">تطبيق أوامر DDL آلياً</text>
+          <text x="710" y="107" fill="#cbd5e1" font-size="12" text-anchor="middle">تطبيق DDL على هدف متحقق</text>
           <rect x="615" y="130" width="190" height="35" rx="6" fill="#0f172a"/>
-          <text x="710" y="152" fill="#cbd5e1" font-size="12" text-anchor="middle">جدول التتبع (django_migrations / alembic)</text>
+          <text x="710" y="152" fill="#cbd5e1" font-size="12" text-anchor="middle">سجل الترحيلات حسب الإطار</text>
           <rect x="615" y="175" width="190" height="35" rx="6" fill="#022c22" stroke="#10b981"/>
-          <text x="710" y="197" fill="#6ee7b7" font-size="11" text-anchor="middle">بيانات متسقة وخالية من التعارض</text>
+          <text x="710" y="197" fill="#6ee7b7" font-size="11" text-anchor="middle">تحقق من المخطط والقيم</text>
         </svg>
-      </div>
     </div>
+    <section aria-label="شرح تخطيط وتطبيق PostgreSQL" class="mt-3 rounded-lg border border-[var(--border-color)] p-3"><h4 class="font-bold">المخطط بالنص</h4><ol class="list-decimal ps-5 space-y-2 text-sm leading-7"><li>ابدأ من ERD وDBML المعتمدين بوصفهما تخطيطًا للعلاقات والقيود. وجودهما لا يثبت إنشاء جدول أو تطبيق قيد.</li><li>اختر إطار العمل وراجع نماذجه وملفات الترحيل. توليد ملف الترحيل لا يثبت تطبيقه؛ افحص التوافق وخطة التراجع بدل وعد باسترجاع كل البيانات.</li><li>قبل التطبيق تحقق من هوية الهدف المعزول والإذن، ثم افحص المخطط والقيم والقيود بعد التنفيذ. سجل التتبع أو نجاح أمر DDL وحده لا يثبت اتساق بيانات مشروعك.</li></ol></section>
 
     <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="postgres-target-check">
       <h4 id="postgres-target-check" class="scroll-mt-28 text-lg font-black">قبل أي ترحيل: تأكّد إنك على القاعدة الصح</h4>
@@ -3305,10 +3307,11 @@ ${BACKEND_API_CONTRACT_STEPS}</code></pre>
   </div>
 
   <!-- SVG Diagram: API Architecture & Request-Response Lifecycle -->
-  <div class="diagram-box my-8">
-    <h4 class="font-bold text-[var(--text-main)] mb-3 text-center">الشكل (40): معمارية معالجة الطلبات في الخادم، التحقق من الصلاحيات RBAC، وتوحيد حزم الاستجابة والأخطاء</h4>
-    <div style="text-align: center; overflow-x: auto; padding: 1rem 0;">
-      <svg viewBox="0 0 840 280" style="width: 100%; height: auto; max-width: 840px; background: #0f172a; border-radius: 12px; font-family: Cairo, system-ui, sans-serif;" role="img" aria-label="مخطط معمارية وعقود API">
+  <h4 class="font-bold text-[var(--text-main)] mb-3 mt-6">الشكل (40): معمارية معالجة الطلبات في الخادم، التحقق من الصلاحيات RBAC، وتوحيد حزم الاستجابة والأخطاء</h4>
+  <p id="backend-architecture-api-contracts-diagram-scroll-help" data-diagram-scroll-help class="text-sm leading-7 text-[var(--text-muted)]">استخدم التمرير الأفقي داخل المخطط بالسحب أو بالأسهم بعد التركيز عليه. الشرح النصي أسفله لا يحتاج تمريرًا أفقيًا.</p>
+  <div class="diagram-box my-8" data-authored-diagram-scroll style="--diagram-native-width:840px" dir="ltr" role="region" tabindex="0" aria-label="عرض مخطط معالجة طلب API بالحجم الكامل" aria-describedby="backend-architecture-api-contracts-diagram-scroll-help">
+    <svg viewBox="0 0 840 280" width="840" height="280" style="background: #0f172a; border-radius: 12px; font-family: Cairo, system-ui, sans-serif;" role="img" aria-label="مخطط معمارية وعقود API">
+        <rect data-diagram-ground x="0" y="0" width="840" height="280" rx="12" fill="#0f172a"/>
         <!-- Client -->
         <rect x="20" y="50" width="160" height="180" rx="10" fill="#1e293b" stroke="#334155" stroke-width="2"/>
         <text x="100" y="85" fill="#38bdf8" font-size="14" font-weight="bold" text-anchor="middle">الفرونت إند (Next.js)</text>
@@ -3327,8 +3330,8 @@ ${BACKEND_API_CONTRACT_STEPS}</code></pre>
         <text x="320" y="110" fill="#f8fafc" font-size="11" text-anchor="middle">فحص الرمز المميز (JWT)</text>
         <rect x="245" y="135" width="150" height="40" rx="6" fill="#022c22"/>
         <text x="320" y="160" fill="#f8fafc" font-size="11" text-anchor="middle">مصفوفة الصلاحيات (RBAC)</text>
-        <text x="320" y="200" fill="#fbbf24" font-size="10" text-anchor="middle">رفض الطلب 401 / 403 فوراً</text>
-        <text x="320" y="220" fill="#fbbf24" font-size="10" text-anchor="middle">عند غياب الأهلية</text>
+        <text x="320" y="200" fill="#fbbf24" font-size="10" text-anchor="middle">401 أو 403 حسب العقد</text>
+        <text x="320" y="220" fill="#fbbf24" font-size="10" text-anchor="middle">الهوية والصلاحية</text>
 
         <!-- Arrow Gate -> Controller -->
         <path d="M 410 140 L 460 140" stroke="#10b981" stroke-width="3" fill="none"/>
@@ -3337,11 +3340,11 @@ ${BACKEND_API_CONTRACT_STEPS}</code></pre>
         <rect x="460" y="30" width="180" height="220" rx="10" fill="#1e293b" stroke="#334155" stroke-width="2"/>
         <text x="550" y="65" fill="#38bdf8" font-size="14" font-weight="bold" text-anchor="middle">2. منطق العمل والمعالجة</text>
         <rect x="475" y="85" width="150" height="40" rx="6" fill="#0f172a"/>
-        <text x="550" y="110" fill="#cbd5e1" font-size="11" text-anchor="middle">التحقق من المدخلات (422)</text>
+        <text x="550" y="110" fill="#cbd5e1" font-size="11" text-anchor="middle">فحص المدخلات حسب العقد</text>
         <rect x="475" y="135" width="150" height="40" rx="6" fill="#0f172a"/>
-        <text x="550" y="160" fill="#cbd5e1" font-size="11" text-anchor="middle">تطبيق القواعد في PostgreSQL</text>
+        <text x="550" y="160" fill="#cbd5e1" font-size="11" text-anchor="middle">قواعد العمل وقيود القاعدة</text>
         <rect x="475" y="185" width="150" height="40" rx="6" fill="#0f172a"/>
-        <text x="550" y="210" fill="#cbd5e1" font-size="11" text-anchor="middle">المعاملة الذرية (Atomic)</text>
+        <text x="550" y="210" fill="#cbd5e1" font-size="11" text-anchor="middle">المعاملة عند الحاجة</text>
 
         <!-- Arrow Controller -> Envelope -->
         <path d="M 640 140 L 690 140" stroke="#10b981" stroke-width="3" fill="none"/>
@@ -3351,13 +3354,13 @@ ${BACKEND_API_CONTRACT_STEPS}</code></pre>
         <text x="755" y="85" fill="#f8fafc" font-size="14" font-weight="bold" text-anchor="middle">3. غلاف الاستجابة</text>
         <rect x="700" y="105" width="110" height="45" rx="6" fill="#064e3b" stroke="#10b981"/>
         <text x="755" y="125" fill="#6ee7b7" font-size="10" font-weight="bold" text-anchor="middle">Success Envelope</text>
-        <text x="755" y="140" fill="#cbd5e1" font-size="9" text-anchor="middle">200 / 201 Created</text>
+        <text x="755" y="140" fill="#cbd5e1" font-size="9" text-anchor="middle">200 / 201 مثال</text>
         <rect x="700" y="160" width="110" height="45" rx="6" fill="#450a0a" stroke="#ef4444"/>
         <text x="755" y="180" fill="#fca5a5" font-size="10" font-weight="bold" text-anchor="middle">Error Envelope</text>
-        <text x="755" y="195" fill="#cbd5e1" font-size="9" text-anchor="middle">400 / 409 / 422</text>
+        <text x="755" y="195" fill="#cbd5e1" font-size="9" text-anchor="middle">أخطاء حسب العقد</text>
       </svg>
-    </div>
   </div>
+  <section aria-label="شرح مخطط معالجة طلب API" class="mt-3 rounded-lg border border-[var(--border-color)] p-3"><h4 class="font-bold">المخطط بالنص</h4><ol class="list-decimal ps-5 space-y-2 text-sm leading-7"><li>يُرسل العميل طلب HTTP وفق العقد؛ تحقق من الهوية والصلاحية على الإجراء والمورد في الخادم. ميّز 401 عن 403 ومعنى رفض قواعد العمل حسب العقد؛ النوع في الواجهة لا يكفي.</li><li>تحقق من المدخلات والحقول المسموحة وقواعد العمل، ثم نفّذ المعاملة والقيود المطلوبة في قاعدة البيانات المعتمدة. لا تعتبر مجرد نجاح اتصال قاعدة دليل صحة عملية.</li><li>أعد الاستجابة حسب عقد المسار: البيانات أو الخطأ المتوقع دون أسرار. رمز النجاح لا يثبت الحفظ الفعلي؛ افحص النتيجة والقراءة المستقلة لنفس السجل. الشكل توضيحي لا اختبار HTTP منفّذ.</li></ol></section>
 
   <!-- 3. Permissions & Role-Based Access Control (RBAC) Matrix -->
   <div class="content-block mt-8">
