@@ -945,6 +945,113 @@ print("8 PATCH + 8 GET; exact in-memory readback")</code></pre>
     <!-- reader-example-return:fastapi-partial-patch-proof -->
   </section>
 
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="fastapi-merged-invariant-proof">
+    <h4 id="fastapi-merged-invariant-proof" class="text-lg font-black">مختبر FastAPI: حقل التعديل صحيح، لكن السجل بعد الدمج غلط؟</h4>
+    <p class="mt-2 leading-7">نفترض نافذة تدريبية ضمن يوم واحد: الحقلان start وend يمثلان دقائق بين 0 و1440، والشرط أن البداية قبل النهاية. السجل الحالي 120–240. الطلب الجزئي <bdi dir="ltr"><code>{"start":300}</code></bdi> يمر بفحص نوع الحقل ونطاقه، لكنه بعد الدمج يعطي 300–240؛ يخالف قاعدة السجل الكامل. هذه قاعدة تدريبية، مش عقد موعد حقيقي.</p>
+    <p class="mt-2 leading-7">في Pydantic v2، <bdi dir="ltr"><code>model_copy(update=...)</code></bdi> لا يعيد التحقق من البيانات الجديدة تلقائيًا. نقارن نسخة غير متحققة محليًا مع بناء قاموس المرشح من السجل الحالي والحقول المرسلة فعلًا، ثم <bdi dir="ltr"><code>Window.model_validate(merged)</code></bdi> قبل استبدال السجل. نمرّر قاموسًا جديدًا للفحص، لا نفترض أن تمرير كائن model موجود يعيد كل الفحوص.</p>
+    <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>fastapi_merged_invariant_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python fastapi_merged_invariant_lab.py</code></bdi> (Python 3.11+، FastAPI وPydantic v2 وTestClient متوافقان، دون <code dir="ltr">-O</code>). كل حالة تبدأ من سجل ذاكرة مستقل في قيمته الابتدائية. الطلبات عبر ASGI داخل العملية، لا شبكة أو قاعدة بيانات. قيمتا default في نموذج PATCH لا تُطبّقان عند غياب الحقل بسبب exclude_unset.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · fastapi_merged_invariant_lab.py · FastAPI TestClient</span><button class="copy-btn" type="button" aria-label="نسخ مختبر التحقق بعد دمج التعديل">نسخ الكود</button></div>
+      <pre class="code-content"><code>from fastapi import FastAPI, HTTPException
+from fastapi.testclient import TestClient
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+
+# Synthetic window: minutes in one day, start strictly before end.
+class Window(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    start: int = Field(ge=0, le=1440)
+    end: int = Field(ge=0, le=1440)
+
+    @model_validator(mode="after")
+    def ordered(self):
+        if self.start &gt;= self.end:
+            raise ValueError("start must precede end")
+        return self
+
+class WindowPatch(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    start: int = Field(default=0, ge=0, le=1440)
+    end: int = Field(default=1440, ge=0, le=1440)
+
+initial = Window(start=120, end=240)
+draft = WindowPatch(start=300).model_dump(exclude_unset=True)
+unchecked = initial.model_copy(update=draft)
+assert unchecked.model_dump() == {"start":300, "end":240}
+assert initial.model_dump() == {"start":120, "end":240}
+print("unchecked copy: start=300 end=240; invalid")
+
+app = FastAPI()
+state = {"window": initial}
+applied = []
+
+@app.patch("/demo/window")
+def patch_window(body: WindowPatch):
+    changes = body.model_dump(exclude_unset=True)
+    merged = {**state["window"].model_dump(), **changes}
+    try:
+        candidate = Window.model_validate(merged)
+    except ValidationError:
+        raise HTTPException(422, detail="WINDOW_CONFLICT")
+    # Replace only after the entire candidate was validated.
+    state["window"] = candidate
+    applied.append(changes.copy())
+    return candidate.model_dump()
+
+@app.get("/demo/window")
+def read_window():
+    return state["window"].model_dump()
+
+cases = [
+    ("omitted", {}, 200, 120, 240, False),
+    ("only-start-invalid", {"start":300}, 422, 120, 240, True),
+    ("only-end-invalid", {"end":100}, 422, 120, 240, True),
+    ("equal", {"start":240}, 422, 120, 240, True),
+    ("both-valid", {"start":300,"end":420}, 200, 300, 420, False),
+    ("explicit-default", {"start":0}, 200, 0, 240, False),
+    ("null", {"start":None}, 422, 120, 240, False),
+    ("wrong-type", {"start":"60"}, 422, 120, 240, False),
+    ("out-of-range", {"end":1441}, 422, 120, 240, False),
+    ("extra-field", {"id":"OTHER"}, 422, 120, 240, False),
+]
+with TestClient(app) as client:
+    for label, payload, status, start, end, merged_conflict in cases:
+        state["window"] = initial
+        applied.clear()
+        response = client.patch("/demo/window", json=payload)
+        assert response.status_code == status, label + " status"
+        expected = {"start":start, "end":end}
+        if status == 200:
+            assert response.json() == expected, label + " body"
+            assert applied == [payload], label + " changes"
+        else:
+            assert applied == [], label + " no write"
+            if merged_conflict:
+                assert response.json() == {"detail":"WINDOW_CONFLICT"}, label
+            else:
+                assert response.json()["detail"] != "WINDOW_CONFLICT", label
+        readback = client.get("/demo/window")
+        assert readback.status_code == 200
+        assert readback.json() == expected == state["window"].model_dump(), label
+        print(label, status, "GET:", start, end)
+
+print("10 PATCH + 10 GET; in-memory ASGI only; database NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف الفرق بين تحقق الحقل والسجل الكامل</summary>
+      <ul class="mt-2 list-disc ps-5 space-y-2 text-sm leading-7">
+        <li>نسخة model_copy غير المتحققة تطبع البداية 300 والنهاية 240؛ السجل الأولي بقي 120–240. هذه ليست عملية حفظ ناجحة.</li>
+        <li>في المسار المتحقق، تغيير البداية 300 أو النهاية 100 وحدها أو جعل البداية مساوية للنهاية يرجع 422 بسبب قاعدة السجل بعد الدمج. قراءة GET مستقلة تؤكد أن السجل بقي 120–240 دون تطبيق التعديل.</li>
+        <li>تغيير الحقلين إلى 300–420 ينجح. الطلب الفارغ يبقي الأصل، وإرسال البداية 0 صراحةً يقبلها رغم أنها default في نموذج الطلب.</li>
+        <li>null والنص بدل الرقم والقيمة خارج النطاق أو الحقل الزائد ترفض قبل الدمج وفق عقد المدخل. نفس الرمز 422 لا يعني نفس سبب الرفض؛ لا تعرض تفاصيل تحقق داخلية للمستخدم من دون عقد خطأ متفق عليه.</li>
+      </ul>
+      <p class="mt-2 leading-7">نختبر 10 طلبات PATCH و10 قراءات GET متسلسلة، ونطابق القيم الكاملة وعدد التعديلات المطبقة. لا نحسب سجل القراءة أو body وحده إثبات حفظ دائم. القيمة الافتراضية غير المرسلة والقيمة الصريحة تحتاجان سياسة مختلفة.</p>
+    </details>
+    <p class="mt-2 leading-7"><strong>جرّب كسر النموذج:</strong> استخدم model_copy بدل فحص القاموس بعد الدمج، أو احذف شرط ترتيب البداية والنهاية، أو استخدم dump دون exclude_unset. فحوص الحالة الكاملة لازم تكشف الفرق حتى لو وافق مترجم أو Schema على الطلب الجزئي.</p>
+    <p class="mt-2 leading-7"><strong>طبّق على مشروعك:</strong> وثّق قواعد الحقول والقواعد بين الحقول في <bdi dir="ltr"><code>docs/API_CONTRACTS.md</code></bdi>، واختبر التعديل حتى مع حالة سابقة صحيحة. في قاعدة فعلية قد يصل تعديل آخر أثناء القراءة والكتابة؛ تحتاج عقد تزامن ومعاملة أو شرط نسخة وقيود مناسبة، ودليل منفصل. لم يُنفّذ PostgreSQL أو صلاحيات أو اختبار تزامن أو اتصال شبكة حقيقي.</p>
+    <a href="#fastapi-partial-patch-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع الحقول المرسلة فعلًا في PATCH</a>
+    <!-- reader-example-return:fastapi-merged-invariant-proof -->
+  </section>
+
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="fastapi-dependency-cleanup-proof">
     <h4 id="fastapi-dependency-cleanup-proof" class="text-lg font-black">مختبر FastAPI: هل ينغلق مورد الطلب عند الفشل أيضًا؟</h4>
     <p class="mt-2 leading-7">في FastAPI يمكن لتبعية <code dir="ltr">Depends()</code> أن تهيّئ موردًا وتسلّمه إلى دالّة الطلب عبر <code dir="ltr">yield</code> ثم تنظّفه في <code dir="ltr">finally</code>. تخيّل اتصالًا أو ملفًا يحتاج إغلاقًا. بدل الاتصال بقاعدة بيانات هنا، نستخدم مورد <code dir="ltr">BytesIO</code> حقيقيًا في الذاكرة ونفحص خاصية الإغلاق لكل كائن منفصل؛ سجلّ كلمة close وحده ليس دليلًا على أن الإغلاق حصل.</p>
