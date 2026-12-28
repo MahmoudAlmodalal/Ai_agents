@@ -1,7 +1,7 @@
 import { rubricPrintSheet } from '../src/lib/rubricPrintSheet';
 import { rubricEvidenceWorksheet } from '../src/lib/rubricEvidenceWorksheet';
 import { getTopicBySlug } from '../src/lib/topicRegistry';
-import { QUANTITY_LAB_EVIDENCE as evidence, QUANTITY_LAB_PREVIOUS_REFERENCE as previous, QUANTITY_RUBRIC_BRIDGE as bridge } from '../src/data/quantityLabEvidence';
+import { QUANTITY_LAB_EVIDENCE as evidence, QUANTITY_LAB_PREVIOUS_REFERENCE as previous, QUANTITY_RUBRIC_BRIDGE as bridge, QUANTITY_LAB_MODE_REFERENCE as modes } from '../src/data/quantityLabEvidence';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { getTopicLearningContent } from '../src/lib/learningContent';
@@ -2619,6 +2619,7 @@ test.describe('production offline bundles', () => {
     await waitForController(page);
     await saveCurrentTopic(page);
     expect((await activeBundle(page, evidence.slug))?.manifest.complete).toBe(true);
+    expect(await assertFreshSavedRevision(page, evidence.slug)).toBe(19);
     await page.close();
     await context.setOffline(true);
     const fresh = await context.newPage();
@@ -2640,6 +2641,15 @@ test.describe('production offline bundles', () => {
     for(const paragraph of bridge.paragraphs)await expect(record.getByRole('group',{name:'ربط سجل التدريب بمعايير التقييم'})).toContainText(paragraph);
     await expect(record.getByRole('link',{name:'افتح معايير الدرس والورقة الفارغة'})).toHaveAttribute('href','#reader-rubric');
     expect(await record.getByLabel('المخرجات المرصودة من تشغيل المرجع').textContent()).toBe(evidence.observed);
+    const comparison = record.getByText('شوف فرق وضع المفسّر (4 محاولات)', {exact:true});
+    await comparison.press('Enter');
+    const groups = record.getByRole('group',{name:'مقارنة وضع تشغيل المفسّر'});
+    await expect(groups).toBeVisible();
+    await expect(groups).toContainText(modes.time);
+    await expect(groups.getByLabel('رسالة التوقف المرجعية')).toHaveText(modes.guardMessage);
+    await expect(groups.locator('[data-quantity-mode-observation]')).toHaveCount(4);
+    await comparison.press('Enter');
+    await expect(groups).toBeHidden();
     await record.getByRole('link', { name: 'ارجع لكود المختبر المرجعي: ' + evidence.filename }).press('Enter');
     await expect(fresh.locator('#' + evidence.anchor)).toBeFocused();
     const link = fresh.getByRole('link', { name: 'تنزيل ملف المختبر: ' + evidence.filename, exact: true });

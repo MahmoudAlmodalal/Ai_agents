@@ -1,5 +1,5 @@
 import { supplementalTrainingLogSections } from './supplementalTrainingLog';
-import { QUANTITY_LAB_EVIDENCE as quantityEvidence } from '../data/quantityLabEvidence';
+import { QUANTITY_LAB_EVIDENCE as quantityEvidence, QUANTITY_LAB_MODE_REFERENCE as quantityModes } from '../data/quantityLabEvidence';
 import { AGENT_TASK_PROJECT_FILENAME, AGENT_TASK_PROJECT_TEXT, AGENT_TASK_REVIEW_ID, AGENT_TASK_REVIEW_STEPS } from '../data/agentTaskReview';
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -146,10 +146,13 @@ test('the historical quantity evidence is embedded only in its own reviewed sour
     const rendered = withReaderHeadingTargets(topic.htmlContent, sections, topic.slug);
     const included = topic.slug === quantityEvidence.slug;
     assert.equal(rendered.includes('id="reader-quantity-evidence"'), included);
+    assert.equal(rendered.includes('data-quantity-mode-observation='), included);
     if (!included) continue;
     assert.ok(rendered.includes(quantityEvidence.sourceSha256));
     assert.ok(rendered.includes(quantityEvidence.hashCommand));
     assert.ok(rendered.includes(quantityEvidence.scope));
+    assert.ok(rendered.includes(quantityModes.time));
+    assert.equal((rendered.match(/data-quantity-mode-observation=/g)||[]).length,4);
     assert.ok(rendered.indexOf('id="reader-quantity-evidence"') > rendered.indexOf('نزّل سجل المختبر الفارغ'));
     assert.ok(!withReaderHeadingTargets(topic.htmlContent, sections.filter(([anchor]) => anchor !== quantityEvidence.anchor), topic.slug).includes('id="reader-quantity-evidence"'));
   }

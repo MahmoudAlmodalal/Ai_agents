@@ -1,13 +1,50 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Locator } from '@playwright/test';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
-import { QUANTITY_LAB_EVIDENCE as evidence, QUANTITY_LAB_PREVIOUS_REFERENCE as previous, QUANTITY_RUBRIC_BRIDGE as bridge } from '../src/data/quantityLabEvidence';
+import { QUANTITY_LAB_EVIDENCE as evidence, QUANTITY_LAB_PREVIOUS_REFERENCE as previous, QUANTITY_RUBRIC_BRIDGE as bridge, QUANTITY_LAB_MODE_REFERENCE as modes } from '../src/data/quantityLabEvidence';
 import { rubricEvidenceWorksheet } from '../src/lib/rubricEvidenceWorksheet';
 import { getTopicBySlug } from '../src/lib/topicRegistry';
 import { getTopicLearningContent } from '../src/lib/learningContent';
 import { LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME } from '../src/data/localLabs';
+
+async function verifyModeReference(panel: Locator) {
+  const summary = panel.getByText('شوف فرق وضع المفسّر (4 محاولات)', {exact:true});
+  const group = panel.getByRole('group',{name:'مقارنة وضع تشغيل المفسّر'});
+  await expect(group).toBeHidden();
+  expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await summary.press('Enter');
+  await expect(group).toBeVisible();
+  await expect(group).toContainText(modes.time);
+  await expect(group).toContainText(modes.sourceSha256);
+  await expect(group).toContainText(modes.method);
+  await expect(group.getByLabel('أمر فحص وضع المفسّر المرجعي')).toHaveText(modes.diagnosticCommand);
+  await expect(group.getByLabel('رسالة التوقف المرجعية')).toHaveText(modes.guardMessage);
+  await expect(group.locator('[data-quantity-mode-observation]')).toHaveCount(4);
+  for (const row of modes.rows) {
+    const card = group.locator('[data-quantity-mode-observation="' + row.id + '"]');
+    await expect(card).toContainText(row.setting);
+    await expect(card).toContainText(row.modeSpec);
+    await expect(card).toContainText(row.preflight);
+    await expect(card).toContainText('stdout: ' + row.stdoutBytes + ' B');
+    await expect(card).toContainText('stderr: ' + row.stderrBytes + ' B');
+    await expect(card).toContainText(row.caseStatus);
+  }
+  await expect(group).toContainText(modes.decision);
+  const layout = await group.evaluate(element => {
+    const root = document.documentElement;
+    const old = root.style.fontSize;
+    root.style.fontSize = '32px';
+    const result = {width: root.scrollWidth, viewport: window.innerWidth, group: element.scrollWidth, client: element.clientWidth};
+    root.style.fontSize = old;
+    return result;
+  });
+  expect(layout.width).toBe(layout.viewport);
+  expect(layout.group).toBe(layout.client);
+  await summary.press('Enter');
+  await expect(group).toBeHidden();
+}
 
 for (const javaScriptEnabled of [true, false]) {
   test(`learner reaches the recorded practice example and a still blank log (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }, testInfo) => {
@@ -42,6 +79,7 @@ for (const javaScriptEnabled of [true, false]) {
       const observed = panel.getByLabel('المخرجات المرصودة من تشغيل المرجع');
       expect(await observed.textContent()).toBe(evidence.observed);
       expect(await observed.evaluate(el => [getComputedStyle(el).direction, getComputedStyle(el).textAlign])).toEqual(['ltr', 'left']);
+      await verifyModeReference(panel);
       await expect(panel).toContainText(evidence.next);
       const interpretation=panel.getByRole('group',{name:'ربط سجل التدريب بمعايير التقييم'});
       for(const paragraph of bridge.paragraphs)await expect(interpretation).toContainText(paragraph);
@@ -71,6 +109,7 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(previousLesson).toContainText(previous.outputSha256);
       await expect(previousLesson).toContainText(previous.time);
       await expect(previousLesson).not.toContainText(evidence.sourceSha256);
+      await verifyModeReference(lessonPanel);
       const returnLink = lessonPanel.getByRole('link', { name: 'ارجع لكود المختبر المرجعي: ' + evidence.filename });
       expect((await returnLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       const hashCommand = lessonPanel.getByLabel('أمر التحقق من بصمة المصدر');
@@ -123,6 +162,7 @@ test('exact reference run is readable in both extracted archives offline, indepe
       await expect(previousArchive).toContainText(previous.outputSha256);
       await expect(previousArchive).toContainText(previous.time);
       await expect(previousArchive).not.toContainText(evidence.sourceSha256);
+      await verifyModeReference(panel);
       await expect(panel).toContainText(evidence.next);
       const interpretation=panel.getByRole('group',{name:'ربط سجل التدريب بمعايير التقييم'});
       for(const paragraph of bridge.paragraphs)await expect(interpretation).toContainText(paragraph);
@@ -145,6 +185,26 @@ test('exact reference run is readable in both extracted archives offline, indepe
       const exact = run();
       expect(exact.status, exact.stderr).toBe(0);
       expect(exact.stdout.trim()).toBe(evidence.sourceSha256);
+      expect(readFileSync(path)).toEqual(original);
+      // Rerun the exact extracted bytes with controlled local environment, not
+      // a student's file. The preflight and lab receive the same settings.
+      const clean = {...process.env};
+      delete clean.PYTHONOPTIMIZE;
+      for (const row of modes.rows) {
+        const env = {...clean};
+        if (row.id === 'env-1') env.PYTHONOPTIMIZE = '1';
+        if (row.id === 'env-2') env.PYTHONOPTIMIZE = '2';
+        const flags = row.id === 'flag-O' ? ['-O'] : [];
+        const check = spawnSync('python3', [...flags, '-c', 'import sys; print(sys.flags.optimize, __debug__)'], {cwd:folder,env,encoding:'utf8',timeout:5000});
+        expect(check.status,check.stderr).toBe(0);
+        expect(check.stdout.trim()).toBe(row.preflight);
+        const result = spawnSync('python3',[...flags,evidence.filename],{cwd:folder,env,encoding:'utf8',timeout:5000});
+        expect(result.status,result.stderr).toBe(row.exitCode);
+        expect(Buffer.byteLength(result.stdout)).toBe(row.stdoutBytes);
+        expect(Buffer.byteLength(result.stderr)).toBe(row.stderrBytes);
+        if (row.id === 'normal') expect(createHash('sha256').update(result.stdout).digest('hex')).toBe(modes.normalOutputSha256);
+        else expect(result.stderr).toBe(modes.guardMessage+'\n');
+      }
       expect(readFileSync(path)).toEqual(original);
       const modified = Buffer.concat([original, Buffer.from('\n')]);
       writeFileSync(path, modified);

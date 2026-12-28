@@ -28,6 +28,7 @@ import { HOME_TOPIC_SEARCH_ID } from '@/src/lib/homeCatalog';
 import { includedLocalLabs, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, LAB_RUNTIME_READINESS_HELP, PYTHON_ASSERT_MODE_HELP, hasPythonAssertModeCheck, localLabDirectoryLinkId, localLabRuntimeGroups, localLabStartingQuestions, localLabQuestionGroups, localLabsByTopicNumber, localLabStarterOptions } from '@/src/data/localLabs';
 
 import { QUANTITY_LAB_EVIDENCE, QUANTITY_LAB_PREVIOUS_REFERENCE, QUANTITY_RUBRIC_BRIDGE, quantityRubricParts } from '@/src/data/quantityLabEvidence';
+import { renderQuantityModeReference } from '@/src/lib/quantityEvidenceMarkup';
 import { buildLabSourcePack } from '@/src/data/buildLabSourcePacks';
 import { standaloneLabAvailability } from '@/src/data/standaloneLabAvailability';
 import { LabFileAvailability } from '@/src/components/LabFileAvailability';
@@ -427,6 +428,7 @@ export default function LearnOverviewPage() {
                   <p>بصمة المصدر السابق <bdi dir="ltr">SHA-256</bdi>: <bdi dir="ltr" className="block font-mono text-xs [overflow-wrap:anywhere]">{QUANTITY_LAB_PREVIOUS_REFERENCE.sourceSha256}</bdi></p>
                   <p>بصمة المخرجات السابقة: <bdi dir="ltr" className="block font-mono text-xs [overflow-wrap:anywhere]">{QUANTITY_LAB_PREVIOUS_REFERENCE.outputSha256}</bdi></p>
                 </div>
+                <div dangerouslySetInnerHTML={{ __html: renderQuantityModeReference('reader') }} />
                 <p><strong className="text-[var(--text-main)]">الحدود:</strong> {QUANTITY_LAB_EVIDENCE.limit}</p>
                 <p>{QUANTITY_LAB_EVIDENCE.next}</p>
                 <div role="group" aria-label="ربط سجل التدريب بمعايير التقييم" className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-2">

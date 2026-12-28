@@ -41,6 +41,60 @@ export const QUANTITY_LAB_EVIDENCE = {
   scope: 'هذا سجل تشغيل مرجعي تم بالفعل أثناء إعداد الدورة؛ مش نتيجتك أنت. اعمل نسخة جديدة من السجل الفارغ واكتب توقعك قبل تشغيل ملفك، ثم سجّل مخرجاتك الفعلية. قارن بصمة المصدر؛ إذا اختلفت، لا تنسب سجل المحاولة القديمة لنسختك.',
 } as const;
 
+// Independent follow-up on the same downloaded bytes, not a learner result.
+export const QUANTITY_LAB_MODE_REFERENCE = {
+  "time": "2026-12-28 17:36:52 UTC",
+  "runtime": "Linux · Python 3.12.16",
+  "sourceSha256": "3ba147dc44165577edc16dae3a33c26f042d03e03bc30a751a28db6e4c043394",
+  "normalOutputSha256": "728259c0fbc24d03d06c263a685137fa2b7fc78108b75dc825758c25f5da6162",
+  "diagnosticCommand": "python3 -c \"import sys; print(sys.flags.optimize, __debug__)\"",
+  "method": "مقارنة فعلية لاحقة على نفس بايتات الملف، وليست تعديلًا للسجلين السابقين. لكل محاولة نفّذنا فحص وضع المفسّر أولًا، ثم شغّلنا quantity_lab.py بالمفسّر نفسه وبنفس إعدادات البيئة والخيار؛ الأرقام أدناه مرصودة لكل عملية على حدة.",
+  "guardMessage": "Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.",
+  "decision": "في الوضع العادي ظهر نفس ناتج السطور الثمانية. الحالات الثلاث الأخرى أثبتت أن شرط الحماية رفض بدء التجربة؛ لا تسجّلها فشلًا أو نجاحًا لحالات المختبر أو للمنتج. لا تنقل هذه النتائج إلى سجلك الشخصي؛ سجّل ما يحدث عندك.",
+  "rows": [
+    {
+      "id": "normal",
+      "setting": "تشغيل عادي",
+      "modeSpec": "PYTHONOPTIMIZE unset · no -O",
+      "preflight": "0 True",
+      "exitCode": 0,
+      "stdoutBytes": 106,
+      "stderrBytes": 0,
+      "caseStatus": "نُفّذت التجربة"
+    },
+    {
+      "id": "flag-O",
+      "setting": "خيار التحسين",
+      "modeSpec": "-O · PYTHONOPTIMIZE unset",
+      "preflight": "1 False",
+      "exitCode": 1,
+      "stdoutBytes": 0,
+      "stderrBytes": 65,
+      "caseStatus": "لم تُنفّذ الحالات"
+    },
+    {
+      "id": "env-1",
+      "setting": "متغير البيئة (1)",
+      "modeSpec": "PYTHONOPTIMIZE=1 · no -O",
+      "preflight": "1 False",
+      "exitCode": 1,
+      "stdoutBytes": 0,
+      "stderrBytes": 65,
+      "caseStatus": "لم تُنفّذ الحالات"
+    },
+    {
+      "id": "env-2",
+      "setting": "متغير البيئة (2)",
+      "modeSpec": "PYTHONOPTIMIZE=2 · no -O",
+      "preflight": "2 False",
+      "exitCode": 1,
+      "stdoutBytes": 0,
+      "stderrBytes": 65,
+      "caseStatus": "لم تُنفّذ الحالات"
+    }
+  ]
+} as const;
+
 // A worked interpretation of the reference run, not an assessment record.
 // The rubric names are the actual two criteria in topic 38.
 export const QUANTITY_RUBRIC_BRIDGE = {

@@ -5,7 +5,7 @@ import { PROMPT_DOCUMENT_INDEX_PATH, promptDocumentGroupId } from '@/src/lib/arc
 import { buildPromptFileIndex } from '@/src/lib/promptFileSearch';
 import { referencePromptRoute } from '@/src/data/referencePromptRoutes';
 import { createHash } from 'node:crypto';
-import { QUANTITY_LAB_EVIDENCE, QUANTITY_LAB_PREVIOUS_REFERENCE, QUANTITY_RUBRIC_BRIDGE } from '@/src/data/quantityLabEvidence';
+import { QUANTITY_LAB_EVIDENCE, QUANTITY_LAB_PREVIOUS_REFERENCE, QUANTITY_RUBRIC_BRIDGE, QUANTITY_LAB_MODE_REFERENCE } from '@/src/data/quantityLabEvidence';
 import { COURSE_NEXT_ACTION_RESOURCE, COURSE_NEXT_ACTION_READER_ID, COURSE_NEXT_ACTION_TEXT } from '@/src/data/courseNextAction';
 import { TRAINING_FILE_INDEX_PATH, trainingFileEntryId } from '@/src/lib/trainingFileIndex';
 import { PRODUCTION_SUPPLEMENT_READER_PATH, PRODUCTION_SUPPLEMENT_READER_RESOURCE } from '@/src/lib/productionSupplementReader';
@@ -1425,6 +1425,18 @@ test('recorded quantity lab example pins the exact authored source and observed 
   assert.equal(QUANTITY_LAB_PREVIOUS_REFERENCE.sourceSha256,'a981ff00f152c56b4e2a4e25d5aa18afdd1cf22e4e12da944f8b81b579099bc6');
   assert.equal(QUANTITY_LAB_PREVIOUS_REFERENCE.time,'2026-12-25 06:41:20 UTC');
   assert.equal(evidence.observed.trimEnd().split('\n').length, 8);
+  assert.equal(evidence.time, '2026-12-28 12:40:05 UTC');
+  const modes = QUANTITY_LAB_MODE_REFERENCE;
+  assert.equal(modes.sourceSha256, evidence.sourceSha256);
+  assert.equal(modes.normalOutputSha256, evidence.outputSha256);
+  assert.deepEqual(modes.rows.map(row => [row.preflight,row.exitCode,row.stdoutBytes,row.stderrBytes]), [
+    ['0 True',0,106,0], ['1 False',1,0,65], ['1 False',1,0,65], ['2 False',1,0,65],
+  ]);
+  assert.equal(Buffer.byteLength(evidence.observed), modes.rows[0].stdoutBytes);
+  assert.equal(Buffer.byteLength(modes.guardMessage+'\n'), modes.rows[1].stderrBytes);
+  assert.ok(!LOCAL_LAB_LOG.includes(modes.guardMessage));
+  assert.ok(modes.rows.every(row => !LOCAL_LAB_LOG.includes(row.preflight)));
+
   const build = (topics: typeof quantity[]) => [
     buildCourseMaterialsExportFiles(snapshot().generatedAt, topics, [], [], []),
     buildLearningExportFiles(snapshot(), topics, [], [], []),
@@ -1439,6 +1451,9 @@ test('recorded quantity lab example pins the exact authored source and observed 
     assert.ok(html.includes(QUANTITY_LAB_PREVIOUS_REFERENCE.note));
     assert.ok(html.includes(evidence.scope));
     assert.ok(html.includes(evidence.next));
+    assert.ok(html.includes(modes.time));
+    assert.ok(html.includes(modes.decision));
+    assert.equal((html.match(/data-quantity-mode-observation=/g)||[]).length,4);
     for (const paragraph of QUANTITY_RUBRIC_BRIDGE.paragraphs) assert.ok(html.replace(/<bdi[^>]*>|<\/bdi>/g, '').includes(paragraph));
     assert.doesNotMatch(html,/href="#archive-rubric-worksheet"/);
     assert.equal(readTextFile(files, 'resources/local-labs/' + LOCAL_LAB_LOG_FILENAME), LOCAL_LAB_LOG);
