@@ -599,10 +599,12 @@ export interface PaginatedResult&lt;T&gt; {
   </div>
 
   <!-- 4. Structural Diagram / SVG Flow -->
-  <div class="diagram-box my-8">
-    <h4 class="font-bold text-[var(--text-main)] mb-3 text-center">الشكل (30): تدفق عقود TypeScript من وثائق التحليل إلى المكونات والبيانات التمثيلية</h4>
-    <div style="text-align: center; overflow-x: auto; padding: 1rem 0;">
-      <svg viewBox="0 0 820 260" style="width: 100%; height: auto; max-width: 820px; background: #0f172a; border-radius: 12px; font-family: Cairo, system-ui, sans-serif;" role="img" aria-label="مخطط تدفق عقود TypeScript">
+  <h4 class="font-bold text-[var(--text-main)] mb-3 mt-6">الشكل (30): تدفق عقود TypeScript من وثائق التحليل إلى المكونات والبيانات التمثيلية</h4>
+  <p id="typescript-types-diagram-scroll-help" data-diagram-scroll-help class="text-sm leading-7 text-[var(--text-muted)]">استخدم التمرير الأفقي داخل المخطط بالسحب أو بالأسهم بعد التركيز عليه. الشرح النصي أسفله لا يحتاج تمريرًا أفقيًا.</p>
+  <div class="diagram-box my-8" data-authored-diagram-scroll style="--diagram-native-width:820px" dir="ltr" role="region" tabindex="0" aria-label="عرض تدفق عقود TypeScript بالحجم الكامل" aria-describedby="typescript-types-diagram-scroll-help">
+    <svg viewBox="0 0 820 260" width="820" height="260" style="background: #0f172a; border-radius: 12px; font-family: Cairo, system-ui, sans-serif;" role="img" aria-label="مخطط تدفق عقود TypeScript">
+        <rect data-diagram-ground x="0" y="0" width="820" height="260" rx="12" fill="#0f172a"/>
+        <defs><marker id="types-contract-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#059669"/></marker></defs>
         <!-- Step 1: Sources -->
         <rect x="20" y="30" width="180" height="200" rx="10" fill="#1e293b" stroke="#334155" stroke-width="2"/>
         <text x="110" y="65" fill="#38bdf8" font-size="15" font-weight="bold" text-anchor="middle">1. مصادر التحليل المعتمدة</text>
@@ -614,7 +616,7 @@ export interface PaginatedResult&lt;T&gt; {
         <text x="110" y="197" fill="#cbd5e1" font-size="12" text-anchor="middle">حالات العمل وقواعد النطاق</text>
 
         <!-- Arrow 1 -> 2 -->
-        <path d="M 200 130 L 250 130" stroke="#059669" stroke-width="3" fill="none" marker-end="url(#arrowhead)"/>
+        <path d="M 200 130 L 250 130" stroke="#059669" stroke-width="3" fill="none" marker-end="url(#types-contract-arrow)"/>
 
         <!-- Step 2: Types Core -->
         <rect x="250" y="20" width="230" height="220" rx="10" fill="#064e3b" stroke="#059669" stroke-width="2"/>
@@ -624,10 +626,10 @@ export interface PaginatedResult&lt;T&gt; {
         <text x="365" y="140" fill="#a7f3d0" font-size="12" text-anchor="middle">• Entity Interfaces (User, Equip)</text>
         <text x="365" y="165" fill="#a7f3d0" font-size="12" text-anchor="middle">• Union Types (LoanStatus)</text>
         <text x="365" y="190" fill="#a7f3d0" font-size="12" text-anchor="middle">• Component Props Types</text>
-        <text x="365" y="215" fill="#fbbf24" font-size="11" text-anchor="middle">Zero Any · Strict Mode</text>
+        <text x="365" y="215" fill="#fbbf24" font-size="11" text-anchor="middle">Strict Mode · تحقق وقت التشغيل</text>
 
         <!-- Arrow 2 -> 3 -->
-        <path d="M 480 130 L 530 130" stroke="#059669" stroke-width="3" fill="none"/>
+        <path d="M 480 130 L 530 130" stroke="#059669" stroke-width="3" fill="none" marker-end="url(#types-contract-arrow)"/>
 
         <!-- Step 3: Consumers -->
         <rect x="530" y="30" width="270" height="200" rx="10" fill="#1e293b" stroke="#334155" stroke-width="2"/>
@@ -639,8 +641,8 @@ export interface PaginatedResult&lt;T&gt; {
         <rect x="545" y="179" width="240" height="38" rx="6" fill="#0f172a"/>
         <text x="665" y="202" fill="#ef4444" font-size="11" text-anchor="middle">Frontend-Only (لا يوجد Backend فعلي)</text>
       </svg>
-    </div>
   </div>
+  <section aria-label="شرح تدفق عقود TypeScript" class="mt-3 rounded-lg border border-[var(--border-color)] p-3"><h4 class="font-bold">المخطط بالنص</h4><ol class="list-decimal ps-5 space-y-2 text-sm leading-7"><li>استخرج الحقول وحالات العمل من ERD والمتطلبات ومخزون الشاشات. إذا كان العقد مختلفًا أو غير محسوم، سجّله بدل افتراض الحقول.</li><li>عرّف أنواع الكيانات وحالاتها وProps في TypeScript. سلامة الأنواع لا تثبت صحة JSON وقت التشغيل؛ تحقّق من البيانات عند حدود الدخول.</li><li>استخدم العقود في بيانات mock والمكونات، واختبر القيم والحالات. الرسم لا يثبت اتصال Backend أو قاعدة البيانات أو حفظًا حقيقيًا.</li></ol></section>
 
   <!-- 5. Verification Commands -->
   <div class="content-block mt-8">
@@ -1170,14 +1172,15 @@ export const StatusBadge: React.FC&lt;StatusBadgeProps&gt; = ({ status, classNam
   </div>
 
   <!-- 5. Structural Diagram / SVG Flow -->
-  <div class="diagram-box my-8">
-    <h4 class="font-bold text-[var(--text-main)] mb-3 text-center">الشكل (31): هرمية المكونات وتدفق البيانات والحالة في شاشة تصفح المعدات</h4>
-    <div style="text-align: center; overflow-x: auto; padding: 1rem 0;">
-      <svg viewBox="0 0 820 280" style="width: 100%; height: auto; max-width: 820px; background: #0f172a; border-radius: 12px; font-family: Cairo, system-ui, sans-serif;" role="img" aria-label="مخطط هرمية مكونات ريفاكت وتدفق الحالة">
+  <h4 class="font-bold text-[var(--text-main)] mb-3 mt-6">الشكل (31): هرمية المكونات وتدفق البيانات والحالة في شاشة تصفح المعدات</h4>
+  <p id="react-components-state-diagram-scroll-help" data-diagram-scroll-help class="text-sm leading-7 text-[var(--text-muted)]">استخدم التمرير الأفقي داخل المخطط بالسحب أو بالأسهم بعد التركيز عليه. الشرح النصي أسفله لا يحتاج تمريرًا أفقيًا.</p>
+  <div class="diagram-box my-8" data-authored-diagram-scroll style="--diagram-native-width:820px" dir="ltr" role="region" tabindex="0" aria-label="عرض هرمية مكونات React بالحجم الكامل" aria-describedby="react-components-state-diagram-scroll-help">
+    <svg viewBox="0 0 820 280" width="820" height="280" style="background: #0f172a; border-radius: 12px; font-family: Cairo, system-ui, sans-serif;" role="img" aria-label="مخطط هرمية مكونات ريفاكت وتدفق الحالة">
+        <rect data-diagram-ground x="0" y="0" width="820" height="280" rx="12" fill="#0f172a"/>
         <!-- Root View Container -->
         <rect x="20" y="20" width="780" height="240" rx="12" fill="#1e293b" stroke="#3b82f6" stroke-width="2"/>
-        <text x="50" y="50" fill="#60a5fa" font-size="16" font-weight="bold">EquipmentCatalogView (المكون الأب · يحتفظ بالحالة State)</text>
-        <text x="680" y="50" fill="#94a3b8" font-size="12" font-family="monospace">'use client'</text>
+        <text x="350" y="50" text-anchor="middle" fill="#60a5fa" font-size="16" font-weight="bold">EquipmentCatalogView (المكون الأب · يحتفظ بالحالة State)</text>
+        <text x="720" y="50" text-anchor="middle" fill="#94a3b8" font-size="12" font-family="monospace">'use client'</text>
 
         <!-- Subcomponent 1: Search & Filter -->
         <rect x="50" y="75" width="330" height="90" rx="8" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
@@ -1203,8 +1206,8 @@ export const StatusBadge: React.FC&lt;StatusBadgeProps&gt; = ({ status, classNam
         <text x="215" y="205" fill="#a7f3d0" font-size="12" font-weight="bold" text-anchor="middle">حالات العرض الأربع:</text>
         <text x="215" y="228" fill="#cbd5e1" font-size="11" text-anchor="middle">Loading Spinner | Empty Search | Error Alert | Card Grid</text>
       </svg>
-    </div>
   </div>
+  <section aria-label="شرح هرمية مكونات React" class="mt-3 rounded-lg border border-[var(--border-color)] p-3"><h4 class="font-bold">المخطط بالنص</h4><ol class="list-decimal ps-5 space-y-2 text-sm leading-7"><li>في هذا المثال يملك EquipmentCatalogView فلاتر البحث المشتركة، ويمرر القيم إلى FilterBar وEquipmentGrid. يطلب الطفل تغييرها عبر callback لا بتعديل Props مباشرة.</li><li>تعرض EquipmentCard القيم المعطاة وتوضح StatusBadge الحالة. افحص المسارات الأربع: تحميل، فارغ، خطأ وعرض البيانات؛ لا تعتبر رسالة الخطأ نتيجة فارغة.</li><li>حالة React لا تثبت حفظًا دائمًا. اختبر هوية الصفوف وترتيب الردود وإعادة القراءة من المصدر الصحيح في مشروعك، وافصل المرصود عن المتوقع.</li></ol></section>
 </section>
 `;
 
@@ -1787,10 +1790,11 @@ export const EquipmentCard: React.FC&lt;EquipmentCardProps&gt; = ({ item, onSele
   </div>
 
   <!-- 5. Structural Diagram / SVG Flow -->
-  <div class="diagram-box my-8">
-    <h4 class="font-bold text-[var(--text-main)] mb-3 text-center">الشكل (32): التجاوب عبر عروض الشاشة الخمسة (390 إلى 1440 بكسل) في BorrowHub</h4>
-    <div style="text-align: center; overflow-x: auto; padding: 1rem 0;">
-      <svg viewBox="0 0 820 220" style="width: 100%; height: auto; max-width: 820px; background: #0f172a; border-radius: 12px; font-family: Cairo, system-ui, sans-serif;" role="img" aria-label="رسم تخطيطي لنقاط التجاوب الخمس">
+  <h4 class="font-bold text-[var(--text-main)] mb-3 mt-6">الشكل (32): التجاوب عبر عروض الشاشة الخمسة (390 إلى 1440 بكسل) في BorrowHub</h4>
+  <p id="tailwind-css-responsive-diagram-scroll-help" data-diagram-scroll-help class="text-sm leading-7 text-[var(--text-muted)]">استخدم التمرير الأفقي داخل المخطط بالسحب أو بالأسهم بعد التركيز عليه. الشرح النصي أسفله لا يحتاج تمريرًا أفقيًا.</p>
+  <div class="diagram-box my-8" data-authored-diagram-scroll style="--diagram-native-width:820px" dir="ltr" role="region" tabindex="0" aria-label="عرض مخطط تجاوب Tailwind بالحجم الكامل" aria-describedby="tailwind-css-responsive-diagram-scroll-help">
+    <svg viewBox="0 0 820 220" width="820" height="220" style="background: #0f172a; border-radius: 12px; font-family: Cairo, system-ui, sans-serif;" role="img" aria-label="رسم تخطيطي لنقاط التجاوب الخمس">
+        <rect data-diagram-ground x="0" y="0" width="820" height="220" rx="12" fill="#0f172a"/>
         <!-- 390px Mobile -->
         <rect x="20" y="20" width="130" height="180" rx="8" fill="#1e293b" stroke="#059669" stroke-width="2"/>
         <text x="85" y="45" fill="#34d399" font-size="12" font-weight="bold" text-anchor="middle">390px (هاتف)</text>
@@ -1831,8 +1835,8 @@ export const EquipmentCard: React.FC&lt;EquipmentCardProps&gt; = ({ item, onSele
         <rect x="744" y="120" width="42" height="50" rx="4" fill="#334155"/>
         <text x="692" y="195" fill="#94a3b8" font-size="10" text-anchor="middle">max-w-7xl + 3 أعمدة + شريط جانبي</text>
       </svg>
-    </div>
   </div>
+  <section aria-label="شرح مخطط تجاوب Tailwind" class="mt-3 rounded-lg border border-[var(--border-color)] p-3"><h4 class="font-bold">المخطط بالنص</h4><ol class="list-decimal ps-5 space-y-2 text-sm leading-7"><li>عند 390px نتوقع عمودًا واحدًا في هذه الشاشة، وعند 768px عمودين. التصميم مثال لمشروع تدريبي لا قاعدة عامة لكل المكونات.</li><li>عند 1024px يظهر شريط الفلاتر بجانب قائمة من عمودين. عند 1366 و1440 نتوقع ثلاثة أعمدة وشريطًا جانبيًا ضمن الحد المعتمد.</li><li>كل عرض يحتاج فحصًا مستقلًا، حتى إذا كان لهما التخطيط المتوقع نفسه. اختبر التمرير والتركيز والنص الأطول وحالات العرض، وسجّل عرض CSS الذي جُرّب فعلًا؛ الرسم ليس لقطة اختبار.</li></ol></section>
 </section>
 `;
 
@@ -2210,13 +2214,14 @@ npm run dev
   </div>
 
   <!-- 6. Structural Diagram / SVG Flow -->
-  <div class="diagram-box my-8">
-    <h4 class="font-bold text-[var(--text-main)] mb-3 text-center">الشكل (33): معمارية شجرة المسارات والتخطيطات المتداخلة في Next.js App Router</h4>
-    <div style="text-align: center; overflow-x: auto; padding: 1rem 0;">
-      <svg viewBox="0 0 820 250" style="width: 100%; height: auto; max-width: 820px; background: #0f172a; border-radius: 12px; font-family: Cairo, system-ui, sans-serif;" role="img" aria-label="رسم تخطيطي لمعمارية Next.js App Router">
+  <h4 class="font-bold text-[var(--text-main)] mb-3 mt-6">الشكل (33): معمارية شجرة المسارات والتخطيطات المتداخلة في Next.js App Router</h4>
+  <p id="nextjs-app-router-diagram-scroll-help" data-diagram-scroll-help class="text-sm leading-7 text-[var(--text-muted)]">استخدم التمرير الأفقي داخل المخطط بالسحب أو بالأسهم بعد التركيز عليه. الشرح النصي أسفله لا يحتاج تمريرًا أفقيًا.</p>
+  <div class="diagram-box my-8" data-authored-diagram-scroll style="--diagram-native-width:820px" dir="ltr" role="region" tabindex="0" aria-label="عرض شجرة مسارات Next.js بالحجم الكامل" aria-describedby="nextjs-app-router-diagram-scroll-help">
+    <svg viewBox="0 0 820 250" width="820" height="250" style="background: #0f172a; border-radius: 12px; font-family: Cairo, system-ui, sans-serif;" role="img" aria-label="رسم تخطيطي لمعمارية Next.js App Router">
+        <rect data-diagram-ground x="0" y="0" width="820" height="250" rx="12" fill="#0f172a"/>
         <!-- Root Layout Box -->
         <rect x="20" y="20" width="780" height="210" rx="10" fill="#1e293b" stroke="#059669" stroke-width="2"/>
-        <text x="45" y="48" fill="#34d399" font-size="15" font-weight="bold">Root Layout (src/app/layout.tsx · dir="rtl" · Navbar + Footer)</text>
+        <text x="410" y="48" text-anchor="middle" fill="#34d399" font-size="15" font-weight="bold">Root Layout (src/app/layout.tsx · dir="rtl" · Navbar + Footer)</text>
 
         <!-- Route 1: Home Page -->
         <rect x="45" y="70" width="165" height="140" rx="8" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
@@ -2246,8 +2251,8 @@ npm run dev
         <rect x="575" y="157" width="190" height="40" rx="4" fill="#1e293b"/>
         <text x="670" y="181" fill="#cbd5e1" font-size="11" font-family="monospace" text-anchor="middle">admin/page.tsx</text>
       </svg>
-    </div>
   </div>
+  <section aria-label="شرح شجرة مسارات Next.js" class="mt-3 rounded-lg border border-[var(--border-color)] p-3"><h4 class="font-bold">المخطط بالنص</h4><ol class="list-decimal ps-5 space-y-2 text-sm leading-7"><li>يضم Root Layout الهيكل المشترك، وتعرض page.tsx محتوى المسار. المسار الديناميكي [id] يمثل تفاصيل مورد محدد؛ تحقّق من الحالة عند المعرف غير الصحيح.</li><li>تحدد ملفات loading وerror ونحوها تجربة حالات المسار وفق التصميم. وجود المسار لا يثبت الصلاحية؛ يجب التحقق من الدور والمورد من الجهة المناسبة.</li><li>قد تبقى حالة Layout أثناء التنقل في هذه البنية، لكنها ليست تخزينًا دائمًا بعد إعادة تحميل المستند. شجرة الملفات وحدها لا تثبت سلوك التنقل أو Backend أو نشرًا.</li></ol></section>
 </section>
 `;
 

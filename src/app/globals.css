@@ -912,7 +912,7 @@ table.data-table tr:hover td {
 @media screen {
   [data-authored-diagram-scroll] > svg {
     display: block;
-    inline-size: max(100%, 800px);
+    inline-size: max(100%, var(--diagram-native-width, 800px));
     max-inline-size: none;
     block-size: auto;
   }

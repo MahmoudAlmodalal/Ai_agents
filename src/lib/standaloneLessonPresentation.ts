@@ -68,7 +68,7 @@ export const standaloneLessonCss = `
     --text-main: var(--text); --text-muted: var(--muted); --border-color: var(--line); --authored-blue: var(--accent);
   }
   @media screen {
-    [data-authored-diagram-scroll] > svg { display: block; inline-size: max(100%, 800px); max-inline-size: none; block-size: auto; }
+    [data-authored-diagram-scroll] > svg { display: block; inline-size: max(100%, var(--diagram-native-width, 800px)); max-inline-size: none; block-size: auto; }
   }
   @media print {
     [data-diagram-scroll-help] { display: none; }

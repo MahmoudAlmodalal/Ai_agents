@@ -183,12 +183,12 @@ export const LEARNING_CONTENT_GROUP_B_11: Record<string, TopicLearningContent> =
   buildGroupB(TOPIC_DRAFTS_GROUP_B_11, QUESTION_IDS_GROUP_B_11, VIDEO_CANDIDATES_GROUP_B_11);
 
 // Refresh the saved Tailwind lesson to include the explicit theme token mapping.
-LEARNING_CONTENT_GROUP_B_11['tailwind-css-responsive'].contentVersion = 9;
+LEARNING_CONTENT_GROUP_B_11['tailwind-css-responsive'].contentVersion = 10;
 // Refresh the saved React lesson to include the scriptless search response walkthrough.
-LEARNING_CONTENT_GROUP_B_11['react-components-state'].contentVersion = 12;
+LEARNING_CONTENT_GROUP_B_11['react-components-state'].contentVersion = 13;
 
 // Refresh the saved TypeScript lesson to include the runtime data check.
-LEARNING_CONTENT_GROUP_B_11['typescript-types'].contentVersion = 7;
+LEARNING_CONTENT_GROUP_B_11['typescript-types'].contentVersion = 8;
 
 // Refresh the saved Next.js lesson to include the route-state distinctions.
-LEARNING_CONTENT_GROUP_B_11['nextjs-app-router'].contentVersion = 10;
+LEARNING_CONTENT_GROUP_B_11['nextjs-app-router'].contentVersion = 11;
