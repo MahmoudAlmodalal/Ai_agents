@@ -1677,7 +1677,7 @@ test.describe('Learner dashboard and export', () => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     const promptUrl = '/prompts/prompt-01-grill-me-product-discovery';
     await page.goto(promptUrl);
-    const original = await page.locator('pre').last().textContent();
+    const original = await page.getByLabel('نص البرومبت الأصلي', { exact: true }).textContent();
     const custom = `${original}\n\nCUSTOM FULL TEXT — Keep project scope explicit.`;
     await page.getByRole('button', { name: 'تخصيصي', exact: true }).click();
     const editor = page.getByLabel('تخصيص منفصل؛ يمكنك الرجوع إلى النص الأصلي في أي وقت');

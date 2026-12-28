@@ -207,12 +207,12 @@ test.describe('Sequential Project Path - Ticket 10: Stitch MCP & DESIGN.md (Topi
     // 5. Student opens Prompt 22 directly in prompt library
     await page.goto('/prompts/prompt-22-stitch-mcp-connection-verification');
     await expect(page.locator('h1')).toContainText('التحقق من اتصال Stitch MCP');
-    await expect(page.locator('main pre')).toContainText('Do not enumerate other projects.');
+    await expect(page.getByLabel('نص البرومبت الأصلي', { exact: true })).toContainText('Do not enumerate other projects.');
 
     // 6. Student opens Prompt 23 directly in prompt library
     await page.goto('/prompts/prompt-23-extract-design-md-from-stitch');
     await expect(page.locator('h1')).toContainText('استخراج DESIGN.md من Stitch');
-    await expect(page.locator('main pre')).toContainText('A sampled pixel is only a visual observation');
+    await expect(page.getByLabel('نص البرومبت الأصلي', { exact: true })).toContainText('A sampled pixel is only a visual observation');
   });
 
   test('Responsive viewport accessibility (390px, 768px, 1024px, 1440px)', async ({ page }) => {

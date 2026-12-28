@@ -29,7 +29,7 @@ test.describe('Prompt Library Journey', () => {
     await firstPromptCard.press('Enter');
     await expect(page).toHaveURL(/\/prompts\/prompt-01-grill-me-product-discovery$/);
 
-    const promptBody = page.locator('pre').last();
+    const promptBody = page.getByLabel('نص البرومبت الأصلي', { exact: true });
     const fullPromptText = await promptBody.textContent();
     const copyButton = page.getByRole('button', { name: 'نسخ النسخة المحددة' });
     await expect(copyButton).toHaveAccessibleDescription('بينسخ النص الأصلي كما هو، بدون مدخلات مشروعك أو تخصيصك.');
@@ -65,7 +65,7 @@ test.describe('Prompt Library Journey', () => {
       };
     });
     await page.goto('/prompts/prompt-01-grill-me-product-discovery');
-    const fullText = await page.locator('pre').last().textContent();
+    const fullText = await page.getByLabel('نص البرومبت الأصلي', { exact: true }).textContent();
     await page.getByRole('button', { name: 'نسخ النسخة المحددة' }).click();
     await expect(page.getByRole('region', { name: 'نص البرومبت وأدواته' }).getByRole('status')).toContainText('تم نسخ النص الكامل للنسخة المحددة.');
     expect(await page.evaluate(() => (window as typeof window & { legacyCopiedText?: string }).legacyCopiedText)).toBe(fullText);
@@ -92,7 +92,7 @@ test.describe('Prompt Library Journey', () => {
     await targetCard.click();
     await expect(page).toHaveURL(/\/prompts\/prompt-01-grill-me-product-discovery$/);
 
-    const originalPre = page.locator('pre').last();
+    const originalPre = page.getByLabel('نص البرومبت الأصلي', { exact: true });
     const originalText = await originalPre.textContent();
     expect(originalText).toBeTruthy();
 
@@ -113,7 +113,7 @@ test.describe('Prompt Library Journey', () => {
 
     // Switch back to original mode to verify original source text is preserved
     await page.getByRole('button', { name: 'الأصل', exact: true }).click();
-    await expect(page.locator('pre').last()).toHaveText(originalText!);
+    await expect(page.getByLabel('نص البرومبت الأصلي', { exact: true })).toHaveText(originalText!);
     await page.getByRole('button', { name: 'نسخ النسخة المحددة' }).click();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(originalText);
 
@@ -155,11 +155,11 @@ test.describe('Prompt Library Journey', () => {
     await confirmation.getByRole('button', { name: 'احذف التخصيص الآن', exact: true }).press('Enter');
     await expect(page.getByRole('button', { name: 'الأصل', exact: true })).toBeFocused();
     await expect(page.getByRole('region', { name: 'نص البرومبت وأدواته' }).getByRole('status')).toContainText('عادت النسخة المحددة إلى النص الأصلي وحُذف تخصيص هذا البرومبت.');
-    await expect(page.locator('pre').last()).toHaveText(originalText!);
+    await expect(page.getByLabel('نص البرومبت الأصلي', { exact: true })).toHaveText(originalText!);
 
     // Reload and verify clean return to original
     await page.reload();
-    await expect(page.locator('pre').last()).toHaveText(originalText!);
+    await expect(page.getByLabel('نص البرومبت الأصلي', { exact: true })).toHaveText(originalText!);
   });
 
   test('an edited or copied unsaved draft is not presented as the last saved customization', async ({ page, context }) => {
@@ -408,7 +408,7 @@ test.describe('Prompt Library Journey', () => {
     await projectNameInput.fill('منصة طبيبي الذكي للعيادات');
 
     // Verify live preview updates immediately
-    const livePreview = page.locator('pre').last();
+    const livePreview = page.getByLabel('معاينة النص المولّد بالمتغيرات', { exact: true });
     await expect(livePreview).toContainText('منصة طبيبي الذكي للعيادات');
     await expect(livePreview).toContainText('Act as a Senior Product Manager and Business Analyst.');
 
@@ -428,7 +428,7 @@ test.describe('Prompt Library Journey', () => {
     await page.getByRole('button', { name: /تخصيص بالمتغيرات/ }).click();
     const prompt16NameInput = page.getByLabel('اسم المشروع');
     await expect(prompt16NameInput).toHaveValue('منصة طبيبي الذكي للعيادات');
-    await expect(page.locator('pre').last()).toContainText('منصة طبيبي الذكي للعيادات');
+    await expect(page.getByLabel('معاينة النص المولّد بالمتغيرات', { exact: true })).toContainText('منصة طبيبي الذكي للعيادات');
 
     // Test transferring to manual free-form custom editor
     await page.getByRole('button', { name: 'نقل إلى التخصيص الحر للتعديل اليدوي' }).click();
@@ -650,7 +650,7 @@ test('blocked prompt variable writes keep the preview and warn that the edit is 
   await expect(field).toHaveValue('مشروع محفوظ');
   await field.fill('تعديل بقي في المعاينة');
   await expect(page.getByRole('alert').filter({ hasText: 'تعذّر حفظ بعض المدخلات' })).toBeVisible();
-  await expect(page.locator('pre').last()).toContainText('تعديل بقي في المعاينة');
+  await expect(page.getByLabel('معاينة النص المولّد بالمتغيرات', { exact: true })).toContainText('تعديل بقي في المعاينة');
   await expect(page.getByText('مشترك بين برومبتات هذا المتصفح', { exact: true }).first()).toBeVisible();
   await page.reload();
   await expect(variables).toBeEnabled();
@@ -875,7 +875,7 @@ test('an empty prompt variable explains its fallback without claiming the previe
   await customise.press('Enter');
   await expect(page.getByText(/القيم الجاهزة أمثلة من القالب/)).toContainText('لو بدك تشيل السطر، انقل النص للتخصيص الحر');
   const focus = page.getByLabel('نقطة التركيز في المقابلة', { exact: true });
-  const preview = page.locator('pre').last();
+  const preview = page.getByLabel('معاينة النص المولّد بالمتغيرات', { exact: true });
   await focus.fill('تجربة تدريبية: موعد استلام معدة واحدة');
   await expect(preview).toContainText('تجربة تدريبية: موعد استلام معدة واحدة');
   await expect(focus).toHaveAccessibleDescription(/الجانب الأكثر غموضًا/);
@@ -919,7 +919,7 @@ test('transferring a variable preview checks before replacing the unsaved manual
   await custom.press('Enter');
   await expect(editor).toHaveValue(draft);
   await variables.press('Enter');
-  const generated = await page.locator('pre').last().textContent();
+  const generated = await page.getByLabel('معاينة النص المولّد بالمتغيرات', { exact: true }).textContent();
   expect(generated).toContain('معاينة مشروع تجريبي');
   await transfer.press('Enter');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
