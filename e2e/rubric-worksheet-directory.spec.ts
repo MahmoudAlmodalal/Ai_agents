@@ -1,5 +1,6 @@
 import { rubricPrintSheet } from '../src/lib/rubricPrintSheet';
-import { expect,test } from '@playwright/test';
+import { expect,test,type Locator } from '@playwright/test';
+import {rubricWorksheetEntryId} from '../src/lib/rubricWorksheetDirectoryPaths';
 import { getAllTopics } from '../src/lib/topicRegistry';
 import { getTopicLearningContent } from '../src/lib/learningContent';
 import { rubricEvidenceWorksheet } from '../src/lib/rubricEvidenceWorksheet';
@@ -72,6 +73,7 @@ for(const javaScriptEnabled of [true,false]){
         await expect(page).toHaveURL('/learn/rubric-worksheets#rubric-worksheet-'+topic.slug);
         await expect(row).toBeFocused();
         await expect(row).toBeInViewport();
+        await expectRubricLanding(row,true,false);
       }
       await page.getByRole('link',{name:'ارجع لمسار التعلم',exact:true}).press('Enter');
       await expect(page).toHaveURL('/learn#learn-rubric-worksheets');
@@ -147,4 +149,94 @@ test('actual ZIP directories have 58 real paths and exact reciprocal links witho
       expect(requests).toEqual([]);
     }
   }finally{await context.close();}
+});
+
+async function expectRubricLanding(target:Locator,printVisible:boolean,nearStart=true,checkAction=true){
+  await expect(target).toBeFocused();
+  await expect.poll(()=>target.evaluate((el,{printVisible,nearStart,checkAction})=>{
+    const bounds=el.getBoundingClientRect();
+    const header=document.querySelector('.site-header-main')?.getBoundingClientRect().bottom??0;
+    const margin=parseFloat(getComputedStyle(el).scrollMarginTop)||0;
+    const action=el.querySelector(printVisible?'[data-rubric-directory-format="print"]':'[data-rubric-directory-format="markdown"]');
+    const actionBounds=action?.getBoundingClientRect();
+    return bounds.top>=header-1&&bounds.top<innerHeight&&
+      (!nearStart||bounds.top<=Math.max(margin+32,header+32))&&
+      (!checkAction||!actionBounds||(actionBounds.top>=header-1&&actionBounds.bottom<=innerHeight+1));
+  },{printVisible,nearStart,checkAction})).toBe(true);
+}
+
+const route='/learn/rubric-worksheets';
+const handoffEntry=rubricWorksheetEntryId('project-handoff-package');
+for(const javaScriptEnabled of [true,false]){
+  test('direct rubric landing keeps the focused worksheet and print action in view (scripts '+javaScriptEnabled+')',async({browser,baseURL})=>{
+    const context=await browser.newContext({baseURL,javaScriptEnabled,viewport:{width:320,height:800}});
+    try{
+      const page=await context.newPage();
+      let downloads=0;page.on('download',()=>downloads++);
+      await page.goto(route+'#'+handoffEntry);
+      if(javaScriptEnabled)await expect(page.getByRole('searchbox',{name:'ابحث عن ورقة دليل التقييم'})).toBeVisible();
+      const entry=page.locator('#'+handoffEntry);
+      await expectRubricLanding(entry,true);
+      await expect(entry.locator('[data-rubric-directory-format="markdown"]')).toHaveAttribute('href','/learn/project-handoff-package#reader-rubric');
+      await expect(entry.locator('[data-rubric-directory-format="print"]')).toHaveAttribute('href','/learn/project-handoff-package#reader-rubric-print');
+      await page.goto(route+'#rubric-range-51');
+      await expectRubricLanding(page.locator('#rubric-range-51'),false);
+      await page.goto(route+'#'+rubricWorksheetEntryId('project-idea-mvp'));
+      await expectRubricLanding(page.locator('#'+rubricWorksheetEntryId('project-idea-mvp')),true);
+      await page.evaluate(()=>document.documentElement.style.setProperty('font-size','32px','important'));
+      await page.goto(route+'#rubric-range-51');
+      await expectRubricLanding(page.locator('#rubric-range-51'),false);
+      await page.goto(route+'#'+handoffEntry);
+      // At 200% text the measured card is taller than the viewport.
+      // Keep its start visible, then verify native Tab scrolls to each
+      // actual action instead of requiring the whole card above the fold.
+      await expectRubricLanding(entry,false,true,false);
+      await expect(entry.getByRole('heading')).toBeInViewport();
+      for(const kind of ['markdown','print']){
+        const action=entry.locator('[data-rubric-directory-format="'+kind+'"]');
+        await page.keyboard.press('Tab');
+        await expect(action).toBeFocused();
+        await expect.poll(()=>action.evaluate(el=>{
+          const bounds=el.getBoundingClientRect();
+          const header=document.querySelector('.site-header-main')?.getBoundingClientRect().bottom??0;
+          return bounds.top>=header-1&&bounds.bottom<=innerHeight+1&&bounds.height>=44&&bounds.width>=44;
+        })).toBe(true);
+      }
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+      expect(downloads).toBe(0);
+    }finally{await context.close();}
+  });
+}
+
+test('delayed rubric finder hydration keeps worksheet controls visible and respects a changed focus',async({browser,baseURL})=>{
+  for(const leaveCard of [false,true]){
+    const context=await browser.newContext({baseURL,serviceWorkers:'block',viewport:{width:320,height:800}});
+    let release=()=>{};
+    const gate=new Promise<void>(resolve=>{release=resolve;});
+    try{
+      const page=await context.newPage();
+      let delayed=0;
+      await page.route(url=>/\/_next\/static\/chunks\/app\/learn\/rubric-worksheets\/page-[^/]+\.js$/.test(url.pathname),async route=>{
+        delayed++;
+        await gate;
+        await route.continue();
+      });
+      await page.goto(route+'#'+handoffEntry,{waitUntil:'commit'});
+      const card=page.locator('#'+handoffEntry);
+      const search=page.getByRole('search',{name:'بحث أوراق دليل التقييم'});
+      await expect.poll(()=>delayed).toBeGreaterThan(0);
+      await expectRubricLanding(card,true);
+      await expect(search).toHaveCount(0);
+      const other=page.getByRole('link',{name:'ارجع لمسار التعلم',exact:true});
+      if(leaveCard){await other.focus();await expect(other).toBeFocused();}
+      release();
+      await expect(search).toBeVisible();
+      if(leaveCard){
+        await expect(other).toBeFocused();
+        await expect(other).toBeInViewport();
+      }else{
+        await expectRubricLanding(card,true);
+      }
+    }finally{release();await context.close();}
+  }
 });

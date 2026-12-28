@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect,useRef,useState } from 'react';
 import { BidiText } from '@/src/components/BidiText';
+import {useDirectoryFragmentAlignment} from '@/src/hooks/useDirectoryFragmentAlignment';
 import { createLocalNavigationReturn,internalSameTabLink,restoreResultFocus,expandedResultKeys } from '@/src/lib/localNavigationReturn';
 import { searchRubricDirectory,type RubricDirectoryEntry } from '@/src/lib/rubricDirectorySearch';
 import { READER_ANCHORS } from '@/src/lib/readerAnchors';
@@ -41,6 +42,7 @@ export function RubricWorksheetFinder({entries}:{entries:readonly RubricDirector
     });
     return()=>cancelAnimationFrame(frame);
   },[returnAction]);
+  useDirectoryFragmentAlignment(ready,'.rubric-directory-surface');
   const result=searchRubricDirectory(query,entries);
   const exactPrint=result.mode==='exact-print-name'||result.mode==='exact-print-path';
   const examples=['موضوع ٣٨','Next.js','rubric-evidence-project-idea-mvp.md'].filter(example=>searchRubricDirectory(example,entries).entries.length>0);
