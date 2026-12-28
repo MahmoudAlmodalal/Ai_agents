@@ -2090,6 +2090,98 @@ export const topic49QaHtml = `
     <p>لكل Failed سجّل خطوات التكرار، والبيئة والنتيجة الفعلية والمتوقعة وشدة الأثر، ثم اربطه بمتطلب أو مرجع تصميم. بعد الإصلاح أعد الحالة نفسها واختبارًا قريبًا لمنع التراجع. احتفظ بحالات Not Run في التقرير مع مالك وخطوة لازمة لإغلاقها؛ لا تحذفها عند إعداد ملخص التسليم.</p>
   </div>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="qa-blank-title-contract-proof">
+    <h4 id="qa-blank-title-contract-proof" class="text-lg font-black">مختبر QA: اكتشفنا عيب العنوان الفارغ. هل نجح المتطلب؟</h4>
+    <p class="mt-2 leading-7">اتفق الفريق في نموذج واجبات تدريبي على شرط قبول محدد: العنوان المكوّن من مسافات فقط يُرفض بلا إضافة صف، والعنوان الذي يحتوي نصًا صالحًا يُقبل. في النسخة الأولى حقل <bdi dir="ltr"><code>required</code></bdi> يمنع القيمة الفارغة تمامًا، لكنه لا يمنع ثلاث مسافات. النسخة الثانية تفحص النص بعد إزالة المسافات من الطرفين باستخدام <bdi dir="ltr"><code>trim()</code></bdi>، وتربط رسالة الرفض بالحقل بجانب التلميح.</p>
+    <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>qa_blank_title_contract.html</code></bdi> وافتحه محليًا. ابدأ بقائمتين فارغتين. جرب Enter من حقل العنوان الفارغ، ثم ثلاث مسافات، ثم عنوانًا صالحًا. راقب الصفوف الفعلية ووصف الحقل، وليس مجرد ظهور رسالة. أعد فتح الملف للتكرار من نفس حالة البداية.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">HTML / JavaScript · qa_blank_title_contract.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر عقد العنوان">نسخ</button></div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="ar" dir="rtl"&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+&lt;title&gt;QA blank title contract lab&lt;/title&gt;
+&lt;style&gt;
+  * { box-sizing: border-box; }
+  body { font: 1rem system-ui; margin: 12px; }
+  section { padding: 12px; border: 1px solid #777; margin-block: 12px; }
+  label, input { display: block; }
+  input { width: 100%; min-width: 0; font: inherit; min-height: 44px; }
+  button { font: inherit; min-height: 44px; margin-block: 8px; }
+  :focus-visible { outline: 3px solid #1d4ed8; }
+  [aria-invalid="true"] { border: 2px solid #a32121; }
+  li { overflow-wrap: anywhere; }
+&lt;/style&gt;
+&lt;p&gt;صفوف تدريبية مؤقتة في الذاكرة؛ لا خادم ولا حفظ دائم.&lt;/p&gt;
+&lt;section aria-labelledby="before"&gt;
+  &lt;h2 id="before"&gt;قبل الإصلاح&lt;/h2&gt;
+  &lt;form data-policy="required"&gt;
+    &lt;label for="old-title"&gt;عنوان الواجب&lt;/label&gt;
+    &lt;input id="old-title" required aria-describedby="old-hint"&gt;
+    &lt;p id="old-hint"&gt;اكتب عنوانًا فيه نص.&lt;/p&gt;
+    &lt;button type="submit"&gt;أضف صفًا تدريبيًا&lt;/button&gt;
+  &lt;/form&gt;
+  &lt;ul aria-label="الصفوف التدريبية"&gt;&lt;/ul&gt;
+&lt;/section&gt;
+&lt;section aria-labelledby="after"&gt;
+  &lt;h2 id="after"&gt;بعد الإصلاح&lt;/h2&gt;
+  &lt;form data-policy="trim"&gt;
+    &lt;label for="new-title"&gt;عنوان الواجب&lt;/label&gt;
+    &lt;input id="new-title" required aria-describedby="new-hint"&gt;
+    &lt;p id="new-hint"&gt;اكتب عنوانًا فيه نص.&lt;/p&gt;
+    &lt;p id="new-error" role="alert" hidden&gt;العنوان لا يكون مسافات فقط.&lt;/p&gt;
+    &lt;button type="submit"&gt;أضف صفًا تدريبيًا&lt;/button&gt;
+  &lt;/form&gt;
+  &lt;ul aria-label="الصفوف التدريبية"&gt;&lt;/ul&gt;
+&lt;/section&gt;
+&lt;script&gt;
+  for (const form of document.querySelectorAll("form")) {
+    const field = form.querySelector("input");
+    const rows = form.parentElement.querySelector("ul");
+    const error = form.querySelector('[role="alert"]');
+    function clearError() {
+      if (!error) return;
+      error.hidden = true;
+      field.removeAttribute("aria-invalid");
+      field.setAttribute("aria-describedby", "new-hint");
+    }
+    field.addEventListener("input", () =&gt; {
+      if (field.value.trim()) clearError();
+    });
+    form.addEventListener("submit", event =&gt; {
+      event.preventDefault();
+      const title = field.value.trim();
+      if (form.dataset.policy === "trim" &amp;&amp; !title) {
+        error.hidden = false;
+        field.setAttribute("aria-invalid", "true");
+        field.setAttribute("aria-describedby", "new-hint new-error");
+        field.focus();
+        return;
+      }
+      clearError();
+      const row = document.createElement("li");
+      row.dir = "auto";
+      row.textContent = JSON.stringify(title);
+      rows.append(row);
+    });
+  }
+&lt;/script&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">قارن معيار القبول بنتيجة إعادة إنتاج العيب</summary>
+      <dl class="mt-2 grid gap-3 text-sm leading-7 sm:grid-cols-2">
+        <div><dt class="font-bold">قبل: ثلاث مسافات</dt><dd>توقّع ظهور صف واحد نصّه <bdi dir="ltr"><code>""</code></bdi>. إن رصدته، نجحت في إعادة إنتاج العيب، لكن معيار القبول فشل (Failed). لا تغيّر المتوقّع إلى صف واحد حتى يصبح الاختبار أخضر.</dd></div>
+        <div><dt class="font-bold">بعد: ثلاث مسافات</dt><dd>لا صف جديد. يظهر سبب الرفض، ويعود التركيز إلى الحقل، ويجمع وصفه التلميح والخطأ. إن تحققت الشروط، نجح فحص حالة الرفض في هذه العينة.</dd></div>
+        <div><dt class="font-bold">اختبار قريب: عنوان صالح</dt><dd>اكتب «تمرين الشبكات» مع مسافات حوله. يزول الخطأ القديم ويبقى التلميح، وعند الإرسال يُضاف صف مطابق للنص. قارن معرّف الحقل وترتيب الصفوف والعدد؛ منع جميع الإضافات ليس إصلاحًا.</dd></div>
+        <div><dt class="font-bold">الحالة الفارغة تمامًا</dt><dd>في النسختين يمنع المتصفح الإرسال بحكم required. نجاح هذه الحالة لا يكفي لإثبات رفض المسافات. النص العربي ذو الحروف لا يُرفض لمجرد وجود مسافات حوله.</dd></div>
+      </dl>
+      <p class="mt-2">هذه توقعات للعينة؛ سجّل ما رصدته في متصفحك. النجاح في إعادة الإنتاج يثبت وجود الخلل في التشغيل المحدد، وليس اجتياز الميزة. بعد الإصلاح أعد نفس المدخل والشرط ثم الفحص القريب.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/FINAL_QA_REPORT.md</code></bdi> سجّل معيار القبول قبل الفحص، والنتيجة الفعلية قبل/بعد، وحالة إعادة إنتاج العيب وحالة فحص المتطلب كلًا على حدة. صفوف DOM مؤقتة؛ لا API أو قاعدة بيانات أو تحقق خادمي أو قارئ شاشة فعلي. افحص التحقق الخادمي والحفظ في بيئة مشروع معزولة بصورة مستقلة.</p>
+    <!-- reader-example-return:qa-blank-title-contract-proof -->
+  </section>
+
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="qa-keyboard-issue-example">
     <h4 id="qa-keyboard-issue-example" class="mb-2 text-lg font-black text-[var(--text-main)]">مثال: زر التأكيد يعمل باللمس لكن لوحة المفاتيح تتجاوزه</h4>
     <p class="leading-7 text-[var(--text-muted)]">هذا بلاغ افتراضي من BorrowHub لتعلّم كتابة بلاغ قابل للتكرار، وليس نتيجة اختبار على تطبيق منشور.</p>

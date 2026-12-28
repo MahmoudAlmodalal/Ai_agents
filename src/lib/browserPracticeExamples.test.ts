@@ -9,13 +9,13 @@ import {BROWSER_PRACTICE_ID,BROWSER_PRACTICE_LINK,browserPracticeExamples,browse
 test('browser practice shortcuts require the actual unique included heading and exact copy-only filename',()=>{
   const topics=exampleDirectory(getAllTopics());
   const practices=browserPracticeExamples(topics);
-  assert.equal(practices.length,22);
+  assert.equal(practices.length,23);
   const purposes=browserPracticePurposeGroups(practices);
   assert.deepEqual(purposes.map(p=>[p.id,p.items.length]),[
-    ['browser-practice-purpose-access',7],['browser-practice-purpose-forms',8],['browser-practice-purpose-layout',7],
+    ['browser-practice-purpose-access',7],['browser-practice-purpose-forms',9],['browser-practice-purpose-layout',7],
   ]);
   const flattened=purposes.flatMap(p=>p.items.map(item=>item.anchor));
-  assert.equal(new Set(flattened).size,22);
+  assert.equal(new Set(flattened).size,23);
   assert.deepEqual([...flattened].sort(),practices.map(item=>item.anchor).sort());
   assert.equal(browserPracticePurposeGroups([]).length,0);
   assert.deepEqual(practices.map(item=>[item.entry.slug,item.entry.anchor,item.entry.codeFilenames[0]]),BROWSER_PRACTICE_CANDIDATES.map(item=>[item.slug,item.anchor,item.filename]));
@@ -23,12 +23,12 @@ test('browser practice shortcuts require the actual unique included heading and 
   assert.equal(browserPracticeExamples(subset).length,1);
   const qa=topics.filter(topic=>topic.slug==='integrated-project-qa');
   const qaItems=browserPracticeExamples(qa);
-  assert.deepEqual(qaItems.map(item=>item.filename),['qa_focus_after_removal.html','qa_status_description.html']);
+  assert.deepEqual(qaItems.map(item=>item.filename),['qa_focus_after_removal.html','qa_status_description.html','qa_blank_title_contract.html']);
   const status=qaItems.find(item=>item.anchor==='qa-status-description-proof')!;
   assert.equal(status.runtime,'HTML + JS');
   assert.match(status.limit,/لا حفظ حقيقي أو API أو إعلان قارئ شاشة فعلي/);
   const unavailable=qa.map(topic=>({...topic,entries:topic.entries.map(entry=>entry.anchor===status.anchor?{...entry,codeFilenames:['different.html']}:entry)}));
-  assert.deepEqual(browserPracticeExamples(unavailable).map(item=>item.filename),['qa_focus_after_removal.html']);
+  assert.deepEqual(browserPracticeExamples(unavailable).map(item=>item.filename),['qa_focus_after_removal.html','qa_blank_title_contract.html']);
   assert.match(renderArchiveExampleDirectory(qa,true),/data-browser-practice="integrated-project-qa#qa-status-description-proof"/);
   assert.doesNotMatch(renderArchiveExampleDirectory(unavailable,true),/data-browser-practice="integrated-project-qa#qa-status-description-proof"/);
   const html=renderArchiveExampleDirectory(subset,true);
