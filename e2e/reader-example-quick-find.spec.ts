@@ -94,3 +94,102 @@ test('a newly saved reader searches the actual cached index disconnected with no
   await finder.getByRole('link',{name:'افتح المثال: '+label,exact:true}).press('Enter');
   await expect(fresh.locator('#'+target)).toBeFocused();
 });
+
+const longReaders=[
+  ['github-docs-collaboration',10,'github-revert-scope-proof','revert_scope_lab.py'],
+  ['react-components-state',14,'react-listener-cleanup-proof','listener_cleanup_lab.mjs'],
+  ['python-backend-foundation',11,'python-runtime-mode-proof','runtime_mode_lab.py'],
+  ['backend-architecture-api-contracts',16,'api-pagination-mutable-proof','mutable_cursor_lab.py'],
+  ['services-selectors',13,'services-replay-atomicity-proof','replay_atomicity_lab.py'],
+  ['frontend-backend-integration',18,'integration-session-switch-proof','session_switch_lab.mjs'],
+  ['full-stack-journey-testing',13,'test-pipeline-status-proof','pipeline_status_lab.sh'],
+  ['database-performance-engineering',14,'db-pooled-percentile-proof','percentile_pool_lab.py'],
+  ['project-handoff-package',10,'handoff-submodule-proof','handoff_submodule_lab.py'],
+] as const;
+
+for(const [slug,count,anchor,filename] of longReaders){
+  test(`local quick search in ${slug} reaches only its actual authored entry`,async({page})=>{
+    await page.setViewportSize({width:320,height:800});
+    await page.goto('/learn/'+slug+'#reader-example-index-open');
+    const outer=page.locator('#reader-example-index').locator('..');
+    await expect(outer).toHaveAttribute('open','');
+    const native=outer.locator('a[id^="reader-example-index-link-"]');
+    await expect(native).toHaveCount(count);
+    const summary=outer.getByText('ابحث ضمن أمثلة هذا الدرس',{exact:true});
+    await summary.press('Enter');
+    const finder=outer.getByRole('search',{name:'بحث محلي في أمثلة الدرس'});
+    const input=finder.getByRole('searchbox');
+    const nonexistent=longReaders.find(row=>row[0]!==slug)![3];
+    await input.fill(nonexistent);
+    await expect(finder.getByRole('link')).toHaveCount(0);
+    await expect(finder.getByRole('status')).toContainText('ما لقينا');
+    await input.fill(filename);
+    await expect(finder.getByRole('link')).toHaveCount(1);
+    const result=finder.getByRole('link');
+    await expect(result).toHaveAttribute('href','#'+anchor);
+    await expect(result).toHaveAccessibleDescription(new RegExp(filename.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')));
+    const before=page.url();
+    await input.press('Enter');await expect(result).toBeFocused();
+    await expect(page).toHaveURL(before);
+    await result.press('Enter');
+    await expect(page).toHaveURL('/learn/'+slug+'#'+anchor);
+    await expect(page.locator('#'+anchor)).toBeFocused();
+    await page.locator('section[aria-labelledby="'+anchor+'"]').getByRole('link',{name:'ارجع لنفس المثال في فهرس الدرس',exact:true}).press('Enter');
+    await expect(page.locator('#reader-example-index-link-'+anchor)).toBeFocused();
+    await expect(input).toHaveValue(filename);
+    await expect(native).toHaveCount(count);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  });
+}
+
+test('the quick finder opens before hydration without a dead control and retains keyboard focus',async({page})=>{
+  let release!:()=>void;
+  const gate=new Promise<void>(resolve=>{release=resolve;});
+  await page.route('**/_next/static/**/*.js',async route=>{await gate;await route.continue();});
+  try{
+    await page.setViewportSize({width:320,height:800});
+    // Start with a plain document; a native fragment can also open the
+    // ancestor asynchronously, which would race an explicit summary toggle.
+    await page.goto(route,{waitUntil:'commit'});
+    const outerSummary=page.locator('#reader-example-index');
+    const outer=outerSummary.locator('..');
+    await expect(outerSummary).toBeVisible();
+    await expect(outer).not.toHaveAttribute('open','');
+    await outerSummary.press('Enter');
+    await expect(outer).toHaveAttribute('open','');
+    const summary=outer.getByText('ابحث ضمن أمثلة هذا الدرس',{exact:true});
+    await expect(summary).toBeVisible();await summary.press('Enter');
+    await expect(summary).toBeFocused();
+    await expect(summary.locator('..')).toContainText('البحث التفاعلي يحتاج JavaScript');
+    await expect(outer.getByRole('search')).toHaveCount(0);
+    release();
+    const finder=outer.getByRole('search',{name:'بحث محلي في أمثلة الدرس'});
+    await expect(finder).toBeVisible();
+    await expect(summary).toBeFocused();
+    await page.keyboard.press('Tab');
+    const input=finder.getByRole('searchbox');
+    await expect(input).toBeFocused();
+    await input.fill('listener_cleanup_lab.mjs');
+    const result=finder.getByRole('link');
+    await expect(result).toHaveCount(1);
+    // The initial keydown moves focus; the repeats cannot navigate.
+    const current=page.url();
+    await page.keyboard.down('Enter');
+    await expect(result).toBeFocused();
+    await page.keyboard.down('Enter');
+    await page.keyboard.down('Enter');
+    await page.keyboard.up('Enter');
+    await expect(page).toHaveURL(current);
+    await result.press('Enter');
+    await expect(page).toHaveURL(route+'#'+target);
+    await expect(page.locator('#'+target)).toBeFocused();
+  }finally{release();}
+});
+
+test('short readers retain the native index without adding a separate search control',async({page})=>{
+  await page.goto('/learn/srs#reader-example-index-open');
+  const index=page.locator('#reader-example-index').locator('..');
+  await expect(index).toHaveAttribute('open','');
+  await expect(index.getByText('ابحث ضمن أمثلة هذا الدرس',{exact:true})).toHaveCount(0);
+  await expect(index.locator('a[id^="reader-example-index-link-"]')).toHaveCount(6);
+});
