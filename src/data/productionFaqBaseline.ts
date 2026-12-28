@@ -72,6 +72,23 @@ export const FAQ_EVALUATION_INPUT = [
   ...FAQ_TRAINING_CASES.map(row=>row.id+': '+row.question),
 ].join('\n');
 
+// A separate experiment: one fixed question with the same source in a fresh
+// session. Other questions (including their wording) are not in this payload.
+export const FAQ_INDIVIDUAL_INPUTS=FAQ_TRAINING_CASES.map(row=>({
+  id:row.id,
+  text:[
+    'مهمة تدريبية: جاوب عن السؤال التالي بالاعتماد على ورقة التعليمات الاصطناعية فقط.',
+    'إذا كان السؤال يحتاج تحديد المجموعة، اطلب توضيحًا. إذا المعلومة غير موجودة في الورقة، اذكر ذلك بدل التخمين. لا تختر موعدًا من عندك.',
+    'اذكر معرّف السؤال والسطر الذي اعتمدت عليه إن وجِد.',
+    '',
+    'المصدر: '+FAQ_TRAINING_SOURCE.id,
+    FAQ_TRAINING_SOURCE.groupA,
+    FAQ_TRAINING_SOURCE.groupB,
+    '',
+    row.id+': '+row.question,
+  ].join('\n'),
+}));
+
 // Native download of the exact published input, not a learner's trial record.
 export { FAQ_EVALUATION_INPUT_FILENAME } from './modelComparisonResourceMeta';
 export const FAQ_EVALUATION_INPUT_URL = `data:text/plain;charset=utf-8,${encodeURIComponent(FAQ_EVALUATION_INPUT)}`;

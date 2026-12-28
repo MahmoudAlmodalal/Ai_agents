@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { FAQ_EVALUATION_INPUT } from '../src/data/productionFaqBaseline';
+import { FAQ_EVALUATION_INPUT, FAQ_INDIVIDUAL_INPUTS } from '../src/data/productionFaqBaseline';
 import { PRODUCTION_WORKSHEET_TEXT } from '../src/data/productionWorksheets';
 
 for (const javaScriptEnabled of [true, false]) {
@@ -860,6 +860,40 @@ for(const mode of ['copy','denied','no-script'] as const){
         }
       }
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+    }finally{await context.close();}
+  });
+}
+
+
+for(const javaScriptEnabled of [true,false]){
+  test(`individual FAQ inputs keep source and question separate with no model calls (scripts ${javaScriptEnabled})`,async({browser,baseURL})=>{
+    const context=await browser.newContext({baseURL,javaScriptEnabled,viewport:{width:320,height:800}});
+    if(javaScriptEnabled)await context.grantPermissions(['clipboard-read','clipboard-write']);
+    try{
+      const page=await context.newPage();
+      await page.goto('/learn/production/16#draft-case-faq-baseline');
+      const caseSummary=page.locator('#draft-case-faq-baseline');
+      if(!javaScriptEnabled&&await caseSummary.locator('..').getAttribute('open')===null)await caseSummary.press('Enter');
+      else await expect(caseSummary.locator('..')).toHaveAttribute('open','');
+      const group=page.getByRole('region',{name:'سؤال واحد لكل جلسة أم الأربعة مع بعض؟'});
+      await expect(group).toContainText('لا تجمع نتائج الطريقتين');
+      for(const [i,item] of FAQ_INDIVIDUAL_INPUTS.entries()){
+        const summary=group.locator('summary').nth(i);
+        expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        const pre=group.getByLabel('مصدر وسؤال مستقل '+item.id);
+        await expect(pre).toBeHidden();
+        await summary.press('Enter');await expect(pre).toHaveText(item.text);
+        const button=group.getByRole('button',{name:'نسخ البرومبت: مدخل سؤال مستقل '+item.id,exact:true});
+        if(javaScriptEnabled){
+          await expect(button).toBeEnabled();await button.press('Enter');
+          await expect.poll(()=>page.evaluate(()=>navigator.clipboard.readText())).toBe(item.text);
+        }else await expect(button).toBeDisabled();
+        await summary.press('Enter');
+      }
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+      await page.emulateMedia({media:'print'});
+      await expect(group).toContainText('لا تجمع نتائج الطريقتين');
+      await expect(group.locator('summary').first()).toBeHidden();
     }finally{await context.close();}
   });
 }

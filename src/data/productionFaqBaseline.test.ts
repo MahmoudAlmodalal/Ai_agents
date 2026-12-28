@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { exactCourseFaq, faqBaselineResults, FAQ_TRAINING_CASES, faqAliasComparison, FAQ_EVALUATION_INPUT, FAQ_TRAINING_SOURCE } from './productionFaqBaseline';
+import { exactCourseFaq, faqBaselineResults, FAQ_TRAINING_CASES, faqAliasComparison, FAQ_EVALUATION_INPUT, FAQ_TRAINING_SOURCE, FAQ_INDIVIDUAL_INPUTS } from './productionFaqBaseline';
 
 test('four fixed questions distinguish missed coverage from supported answers, abstention and clarification', () => {
   const rows=faqBaselineResults();
@@ -36,4 +36,17 @@ test('optional model comparison packet contains only common source and four ques
   for(const row of FAQ_TRAINING_CASES)assert.ok(FAQ_EVALUATION_INPUT.includes(row.id+': '+row.question));
   assert.doesNotMatch(FAQ_EVALUATION_INPUT,/Q5|Q6|مطابق|غير مطابق|أي مجموعة: أ أم ب؟|ما لقيت مطابقة/);
   assert.equal(FAQ_EVALUATION_INPUT.split('الأسئلة:')[1].trim().split('\n').length,4);
+});
+
+
+test('each single-question comparison input shares the source but excludes other questions and judgments',()=>{
+  assert.equal(FAQ_INDIVIDUAL_INPUTS.length,4);
+  for(const [i,item] of FAQ_INDIVIDUAL_INPUTS.entries()){
+    assert.equal(item.id,FAQ_TRAINING_CASES[i].id);
+    assert.ok(item.text.includes(FAQ_TRAINING_SOURCE.groupA));
+    assert.ok(item.text.includes(FAQ_TRAINING_SOURCE.groupB));
+    assert.ok(item.text.endsWith(item.id+': '+FAQ_TRAINING_CASES[i].question));
+    for(const other of FAQ_TRAINING_CASES.filter(row=>row.id!==item.id))assert.ok(!item.text.includes(other.id+':'));
+    assert.doesNotMatch(item.text,/Q5|Q6|مطابق|غير مطابق|أي مجموعة: أ أم ب؟|ما لقيت مطابقة/);
+  }
 });

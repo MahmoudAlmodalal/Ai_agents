@@ -1,6 +1,6 @@
-import { FAQ_TRAINING_SOURCE, faqBaselineResults, faqAliasComparison, FAQ_EVALUATION_INPUT, FAQ_EVALUATION_INPUT_FILENAME, FAQ_EVALUATION_INPUT_URL } from '@/src/data/productionFaqBaseline';
+import { FAQ_TRAINING_SOURCE, faqBaselineResults, faqAliasComparison, FAQ_EVALUATION_INPUT, FAQ_EVALUATION_INPUT_FILENAME, FAQ_EVALUATION_INPUT_URL, FAQ_INDIVIDUAL_INPUTS } from '@/src/data/productionFaqBaseline';
 import { FaqRulePractice } from './FaqRulePractice';
-import { CopyTextWithFallback } from '@/src/components/CopyTextWithFallback';
+import { CopyTextWithFallback, CopyTextDirectoryScope } from '@/src/components/CopyTextWithFallback';
 import { ProductionCaseFinder } from './ProductionCaseFinder';
 import { TaskClassificationExample } from './TaskClassificationExample';
 import { CollapseDraftExamples } from './CollapseDraftExamples';
@@ -647,6 +647,7 @@ export function DraftReviewExample() {
           <h3 id="draft-faq-rule-practice">جرّب القاعدتين بنفسك على سؤال تدريبي</h3>
           <FaqRulePractice />
         </section>
+        <CopyTextDirectoryScope>
         <section className={styles.traceTakeaways} aria-labelledby="draft-faq-evaluation-input">
           <h3 id="draft-faq-evaluation-input" tabIndex={-1} className={styles.jumpTarget}>جهّز نفس المصدر والأسئلة لمقارنة اختيارية</h3>
           <p>هذا نص المدخل فقط، بدون أحكام القاعدة وإجابات المراجعة. إذا اخترت تجربة نموذج، انسخه يدويًا في جلسة جديدة. سجّل النسخة والإعدادات والرد الفعلي لكل سؤال، وقارن الرد بمعيار المصدر أعلاه. الأسئلة المعروفة ليست تقييمًا أعمى، ولا تُنسب النتيجة لنموذج لم يُشغّل.</p>
@@ -658,6 +659,19 @@ export function DraftReviewExample() {
           </div>
           <p id="draft-faq-download-scope">النسخ والتنزيل اختياريان؛ الملف نفس النص أعلاه، بدون أحكام أو بيانات مشروعك. ما بيرسل الملف لأي موديل. إذا اخترت اختبار المرفق، أعطِ نفس الملف للخيارين وتحقّق مما وصلهما؛ لا تقارن رفع المرفق بلصق النص كأنهما نفس المسار. إذا تعذّر التحقق سجّل «النص الواصل غير مؤكّد». دون JavaScript نزّل الملف أو حدّد النص يدويًا.</p>
         </section>
+        <section className={styles.traceTakeaways} aria-labelledby="draft-faq-independent-inputs">
+          <h3 id="draft-faq-independent-inputs">سؤال واحد لكل جلسة أم الأربعة مع بعض؟</h3>
+          <p>ملف الأسئلة الأربعة يقيس جوابًا على دفعة واحدة؛ النموذج قد يستفيد من صياغة سؤال آخر في نفس الرسالة. القاعدة البسيطة عالجت كل سؤال لحاله. إذا بدك تقيس ردًّا مستقلًا على سؤال واحد كما في بوت الأسئلة، افتح جلسة جديدة لكل مدخل من الأربعة أدناه، ولا تعطِ النموذج جواب السؤال السابق. إذا اختبرت دفعة كاملة، سجّل نطاقها منفصلًا؛ لا تجمع نتائج الطريقتين كأنها نفس التجربة.</p>
+          <p>كل مدخل يحتوي نفس ورقة التعليمات وسؤالًا واحدًا، بدون جواب متوقّع أو نتائج. النتائج غير المنفّذة تظل «لم تُختبر». النسخ لا يشغّل أي نموذج.</p>
+            <div className="no-print space-y-2">
+              {FAQ_INDIVIDUAL_INPUTS.map(item=><details key={item.id} className={styles.releaseAnswer}>
+                <summary className="min-h-[44px]"><span>افتح مدخل السؤال المستقل </span><bdi dir="ltr">{item.id}</bdi></summary>
+                <pre dir="auto" tabIndex={0} aria-label={'مصدر وسؤال مستقل '+item.id} className="my-2 max-w-full whitespace-pre-wrap rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-2 text-sm leading-7 [overflow-wrap:anywhere]">{item.text}</pre>
+                <div className="flex min-w-0 flex-wrap gap-2"><CopyTextWithFallback text={item.text} contextLabel={'مدخل سؤال مستقل '+item.id} /></div>
+              </details>)}
+            </div>
+        </section>
+        </CopyTextDirectoryScope>
         <p><strong>المقارنة مع نموذج: لم تُنفّذ.</strong> لتقييم نموذج، ثبّت الورقة والأسئلة الأربعة والمعيار، وافحص الإجابة المدعومة والامتناع والتوضيح والاختلاق كلًّا على حدة. لا تدّعِ تفوّق أحد الحلّين أو زمن استجابة البوت. نفّذ القاعدة على بيانات التدريب المحلية فقط؛ ليست خدمة رسائل أو تجربة طلاب حقيقيين.</p>
         <div className={styles.evidenceSheetActions}>
           <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب مقارنة القاعدة والاقتراح</a>
