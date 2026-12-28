@@ -396,9 +396,13 @@ for name, change, expected_reasons in cases:
 C → D</pre><p>إذا A تنتظر C وC تنتظر A، لا يمكن البدء بأحدهما وفق القاعدة. D متوقفة خلفهما، لكنها ليست بالضرورة جزءًا من الدورة.</p></div>
       </div>
       <p class="mt-2 leading-7">الكود يفحص المعرّفات قبل ترتيب المهام، ثم يحاكي ترتيبًا عبر مجموعات افتراضية. انسخه إلى <bdi dir="ltr"><code>task_dependency_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python task_dependency_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). لا يقرأ مشروعك أو يشغّل المهام أو يغيّر ملفًا.</p>
+      <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
       <div class="code-container my-3" dir="ltr">
         <div class="code-header"><span class="code-lang">Python · task_dependency_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر ترتيب اعتماديات المهام">نسخ الكود</button></div>
         <pre class="code-content"><code># Synthetic plan metadata only. No tasks are executed.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
 def inspect_plan(rows):
     graph = {}
     for task, dependencies in rows:
@@ -466,9 +470,13 @@ for label, rows, expected in cases:
         <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>كتابة مشتركة أو كتابة/قراءة</strong><p class="mt-1 text-sm leading-7">لو المهمة تكتب <bdi dir="ltr">src/types/project.ts</bdi> والأخرى تكتبه أو تقرأه، راجع سبب الاعتماد وحدود المراجعة قبل البدء؛ اختلاف اسم المهمة لا يكفي.</p></div>
       </div>
       <p class="mt-2 leading-7">انسخ الكود إلى <bdi dir="ltr"><code>frontend_parallel_scope_lab.py</code></bdi> وشغّله باستخدام <bdi dir="ltr"><code>python frontend_parallel_scope_lab.py</code></bdi> (Python 3.11+، دون <code dir="ltr">-O</code>). قوائم المسارات اصطناعية، كاملة ومطابقة في العينة؛ لا يقرأ النظام ملفات المشروع ولا يشغّل وكيلًا. <bdi dir="ltr">None</bdi> يعني نطاقًا غير معلوم وليس مجموعة فارغة.</p>
+      <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
       <div class="code-container my-3" dir="ltr">
         <div class="code-header"><span class="code-lang">Python · frontend_parallel_scope_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تقاطع نطاق المهام">نسخ الكود</button></div>
         <pre class="code-content"><code># Declared synthetic paths only; no filesystem, agents or concurrent writes.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
 def inspect(a, b):
     unknown = sorted(
         name + ":" + field
@@ -543,9 +551,13 @@ G (independent)</pre><p class="mt-1 text-sm leading-7">E توكن، F شارة،
       </div>
       <p class="leading-7">هذه سبع مهام مستقلة عن أرقام BorrowHub المعتمدة. القاموس يسجّل المدخلات التي تعتمد عليها كل مهمة، والكود يبدأ من معرّف المخرج الذي تغيّر ويجمع المستهلكين المباشرين ثم يتابع اعتمادياتهم. <bdi dir="ltr">None</bdi> تعني أن قائمة الاعتماديات غير متاحة، وليس عدم وجودها؛ لا تعلن أن بقية المهام خارج الأثر إذا لم تعرف الخريطة.</p>
       <p class="mt-3 leading-7">انسخ إلى <bdi dir="ltr"><code>frontend_change_impact_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python frontend_change_impact_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). توقّع النتائج الثماني. المصدر اصطناعي في الذاكرة؛ لا يقرأ Git أو كود المشروع، ولا ينفّذ المهام أو الاختبارات أو يعدل حالة الاعتماد.</p>
+      <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
       <div class="code-container my-3" dir="ltr">
         <div class="code-header"><span class="code-lang">Python · frontend_change_impact_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر أثر تغيير المهام">نسخ الكود</button></div>
         <pre class="code-content"><code># Declared output dependencies in an independent synthetic plan.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
 DEPS = {
     "A": set(),            # data contract
     "B": {"A"},            # card
@@ -1445,9 +1457,13 @@ for name, plan, tasks, report, expected in cases:
       </div>
       <p class="leading-7">المصفوفة الأصلية مصدر المتوقع؛ سجل الاختبار لا يملك صلاحية تغييره. نفترض أن هوية الميزة والنسخة والبناء سبق التحقق منها وفق المختبر السابق، ونفحص هنا تغطية الحالات والقيم فقط. عدد المحاولات يتبع هذه العينة للقراءة اليدوية؛ لا يعني إعادة طلب كتابة تلقائيًا أو صلاحية استدعاء خدمة.</p>
       <p class="mt-3 leading-7">انسخ إلى <bdi dir="ltr"><code>spec_acceptance_matrix_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python spec_acceptance_matrix_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). توقّع الحالات الثماني. الملاحظات والنتائج مصطنعة في الذاكرة، لا محلل Spec Kit ولا تشغيل منتج فعلي.</p>
+      <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
       <div class="code-container my-3" dir="ltr">
         <div class="code-header"><span class="code-lang">Python · spec_acceptance_matrix_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر مصفوفة شروط القبول">نسخ الكود</button></div>
-        <pre class="code-content"><code>from collections import Counter
+        <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+from collections import Counter
 
 # Approved *for this fictional exercise*, not actual Spec Kit output.
 APPROVED = {

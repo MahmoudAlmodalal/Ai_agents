@@ -14,6 +14,18 @@ const cases=[
   ["class-diagram-design","class-instance-history-proof","class_history_lab.py","ebb0274740e29ac61db87b237559e4c231ccf18e0d2ab07ba3599534c559d932"],
   ["screen-inventory","screen-case-trace-proof","screen_trace_lab.py","d1e5a5c986c89081e70f1f245c1ae055cd37e1e8d5e570cca6c32e81f3bd77e4"],
   ["screen-inventory","screen-address-state-proof","screen_inventory_states_lab.py","167df6c91a3deaeafabe3db98a97e7341be8f60307a70c883f42ebd57016985f"],
+  ["ai-coding-agent","agent-test-contract-proof","agent_test_contract.py","70e2d257685904c3eb48b0a1ceba8e6da4c56de1e39b0dc186db35f33ca8d8da"],
+  ["ai-coding-agent","agent-context-budget-proof","agent_context_budget_lab.py","02c0ed6fa139702a0ebe6b5c90387a9489f013138ade141175badd92d3b81ef4"],
+  ["agent-skills","skill-reference-fingerprint-proof","skill_package_lab.py","863a1a5c4eb4203a0ab9bfdbb8a5980f1e20b1792bc4562dd45225e765dfe429"],
+  ["agent-skills","skill-trigger-matrix-proof","skill_trigger_matrix_lab.py","ba571c654c8b7f9784e5d0a3d8b523b3b7f12947c5e2b7415b214d2b66c06e0a"],
+  ["mcp-protocol","mcp-result-authority-proof","mcp_authority_lab.py","b3a9d59abb1cd8728fcd3da542c85bcb77ce56559b10d8ac6c9725fefd305224"],
+  ["mcp-protocol","mcp-page-coverage-proof","mcp_page_review_lab.py","9793fa34d86185c7da4e099450b2bb51ad4af5cad4fcb796efd9f612139781bf"],
+  ["mcp-protocol","mcp-trace-scope-proof","mcp_trace_scope_lab.py","3429bfe3538f525bb9ac5d0dfe1c28f86bfed2accd48bf91ee4e20567f6d787d"],
+  ["mcp-protocol","mcp-tool-binding-proof","mcp_tool_binding_lab.py","a7a11a2bc871e120408198617137c1fc2f93b1e73a14395493d616c1896f63bf"],
+  ["frontend-architecture-planning","frontend-task-dependency-proof","task_dependency_lab.py","d7a649674deea80822ac0adb30b50ce7085311e691be1b31d40bb0137f322687"],
+  ["frontend-architecture-planning","frontend-parallel-scope-proof","frontend_parallel_scope_lab.py","324522103ecb0ab570674c2431559e7985e623625dcde9edefa9c95b03dfd616"],
+  ["frontend-architecture-planning","frontend-change-impact-proof","frontend_change_impact_lab.py","36ac591975249383e5dbde6362a7fc665c3f41e321cfaf2c319ccf9c47f7ca10"],
+  ["spec-kit-workflow","spec-acceptance-matrix-proof","spec_acceptance_matrix_lab.py","a40aaee65d34421f0393174fa77f237ee28317be7bcba6fca46acadb64bf7ca0"],
 ] as const;
 
 const message='Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.';

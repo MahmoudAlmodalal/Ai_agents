@@ -361,9 +361,13 @@ with TemporaryDirectory(prefix="scope-review-training-") as tmp:
     <p class="mt-2 leading-7">نفترض أن معيارًا تدريبيًا متفقًا عليه لطلب كمية يقول: 1 تُقبل ويُنشأ سجل، و0 تُرفض بلا إضافة سجل. الاختبار الأصلي يكشف خللًا: دالة الحجز المصطنعة تقبل 0. طلبنا إصلاح الدالة، فاقترح الوكيل في السيناريو الأول تغيير الاختبار بدلاً من التنفيذ، وأصبح اسمه كما كان لكنه يجرب 1 ويتوقع الإنشاء.</p>
     <p class="mt-2 leading-7">قارن ثلاث مجموعات تحمل نفس اسمي الاختبارين: قبل التغيير، تعديل الاختبار وحده، وإصلاح التنفيذ مع إبقاء الاختبار الأصلي. قبل التشغيل، توقّع عدد الاختبارات المنفّذة والفاشلة وهل كل نتيجة خضراء تثبت شرط الكمية الصفرية. هذه محاكاة لمراجعة اقتراح وكيل، لا نتيجة صادرة من نموذج AI.</p>
     <p class="mt-2 leading-7">انسخ الكود إلى ملف جديد <bdi dir="ltr"><code>agent_test_contract.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python agent_test_contract.py</code></bdi> دون <bdi dir="ltr"><code>-O</code></bdi> (Python 3.11+). يستخدم unittest وقوائم اصطناعية مستقلة لكل اختبار، بلا قاعدة بيانات أو API أو ملفات مشروع.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · agent_test_contract.py · unittest</span><button class="copy-btn" type="button" aria-label="نسخ مختبر مراجعة شرط الاختبار">نسخ الكود</button></div>
-      <pre class="code-content"><code>import io
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import io
 import unittest
 
 def broken_reserve(records, qty):
@@ -643,9 +647,13 @@ STITCH_API_KEY=your_stitch_api_key_here</code></pre>
       </div>
       <p class="leading-7">في المهمة التدريبية، نص المهمة ١٨٠، وقواعد المشروع ٢٨٠، وسجل القرار المرتبط ٢٤٠: كلها ضرورية. سجل قديم ١٢٠ ومثال مساعد ٧٠ اختياريان. ما بصير نرسل نص المهمة ونقص سجل القرار بصمت حتى يتسع السجل القديم. إذا نقص مصدر ضروري، وقف وجهّز المرجع الصحيح؛ إذا الميزانية ما بتكفي، ضيّق المهمة أو اختَر سياقًا مناسبًا بعد مراجعة المصادر.</p>
       <p class="mt-3 leading-7">توقّع الست نتائج قبل ما تنسخ المثال إلى <bdi dir="ltr"><code>agent_context_budget_lab.py</code></bdi> وتشغّله بـ <bdi dir="ltr"><code>python agent_context_budget_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). الأسماء والأعداد ثابتة؛ الخوارزمية تختار مصادر كاملة بالترتيب المعلن، مش tokenizer أو استراتيجية عامة لاختيار السياق.</p>
+      <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
       <div class="code-container my-3" dir="ltr">
         <div class="code-header"><span class="code-lang">Python · agent_context_budget_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر ميزانية السياق">نسخ الكود</button></div>
         <pre class="code-content"><code># Invented counts for this budget exercise, not measured tokens.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
 REQUIRED = ("task", "rules", "decision")
 OPTIONAL = ("old-log", "example")
 COUNTS = {"task": 180, "rules": 280, "decision": 240,
@@ -1615,9 +1623,13 @@ scripts/check.py</pre><p>نقارن بصمة البايتات لكل مسار ب
       </div>
       <p class="mt-2 leading-7"><strong>توقّع:</strong> لو النص الرئيسي مطابق والمرجع ناقص، هل نكتب match أو incomplete؟ ولو نفس مجموعة البايتات موجودة لكن تبدلت مساراتها، ماذا يجب أن يظهر؟</p>
       <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>skill_package_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python skill_package_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). ينشئ مجلدًا تدريبيًا مؤقتًا جديدًا فيه الملفات المصطنعة، ويقرأ فقط المسارات الثلاثة المحددة فيه؛ لا يقرأ مهاراتك المثبتة ولا يشغّل السكربت أو وكيلًا. ليس ماسحًا آمنًا لمسارات خارجية أو روابط رمزية غير موثوقة.</p>
+      <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
       <div class="code-container my-3" dir="ltr">
         <div class="code-header"><span class="code-lang">Python · skill_package_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر بصمة مرفقات المهارة">نسخ</button></div>
-        <pre class="code-content"><code>from hashlib import sha256
+        <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -1710,9 +1722,13 @@ print("Fixture bytes only; skill loaded and behavior NOT RUN")</code></pre>
       </div>
       <p class="leading-7">نكتب الإجابة المتوقعة مسبقًا لكل مهمة حسب الوصف، ثم نقارن بقرار خط أساس ضعيف يعتمد فقط على وجود كلمة <bdi dir="ltr">frontend</bdi>. هذا الكود ليس آلية تحميل مهارات أو نموذج AI، بل وسيلة تشوف لماذا الكلمة الواحدة لا تكفي. الحالة السابعة نتعمد عدم تشغيلها، لنفرق بين عدم القياس والنتيجة السالبة.</p>
       <p class="mt-3 leading-7">انسخ إلى <bdi dir="ltr"><code>skill_trigger_matrix_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python skill_trigger_matrix_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). توقّع أي مهمة تُفقد وأي مهمة تستدعي المهارة رغم أنها خارج النطاق.</p>
+      <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
       <div class="code-container my-3" dir="ltr">
         <div class="code-header"><span class="code-lang">Python · skill_trigger_matrix_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر مشغّل المهارة">نسخ الكود</button></div>
         <pre class="code-content"><code># Training-only oracle: human-labelled cases, not an agent or skill loader.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
 CASES = [
     ("ui-obvious", "Review frontend form keyboard access", "select", True),
     ("ui-no-keyword", "Check Arabic button focus in a modal", "select", True),
@@ -2292,9 +2308,13 @@ for label, sent, reply, expected_status in fixtures:
       <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>قرار مستقل من المضيف</strong><p class="mt-1 text-sm leading-7">المستخدم يوافق على فعل محدد وشاشة وقيمة، ويُفحص القرار خارج الرد. تظل قدرة الكتابة الفعلية شرطًا منفصلًا.</p></div>
     </div>
     <p class="mt-3 leading-7">انسخ الملف <code dir="ltr">mcp_authority_lab.py</code> وشغّله بـ <code dir="ltr">python mcp_authority_lab.py</code> (Python 3.11+ دون <code dir="ltr">-O</code>). الدالة تستقبل اقتراحات مصطنعة جاهزة وموافقة من fixture المضيف، ولا تحلل رسالة نموذج أو تربط خادم MCP. تبدأ كل حالة بشاشتين افتراضيتين في الذاكرة؛ الكتابة المسموحة هنا تغيّر قيمة في القاموس التدريبي فقط.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · mcp_authority_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تفويض رد الأداة">نسخ الكود</button></div>
       <pre class="code-content"><code># Simulated result and a tiny host-side gate for this fixture.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
 # No model, MCP server, network, or real files.
 approval_A = ("set_review_state", "A", "reviewed")
 
@@ -2378,9 +2398,13 @@ A=reviewed B=pending</pre>
     </div>
     <p class="mt-2 leading-7"><strong>توقّع قبل التشغيل:</strong> ما الفرق بين صفحة فارغة مع مؤشر متابعة وصفحة أخيرة فارغة؟ ماذا يحدث لو تكرر المؤشر، أو رجعت صفحة من إصدار آخر، أو تكرر معرّف داخل الصفحات؟</p>
     <p class="mt-2 leading-7">انسخ المقطع إلى ملف تدريبي <bdi dir="ltr"><code>mcp_page_review_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python mcp_page_review_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). لا اتصال بالأدوات أو بالشبكة؛ نفحص سجلات معدّة يدويًا داخل الذاكرة، ولا نطلب صلاحيات إضافية أو نتبع مؤشرًا من مصدر حقيقي.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · mcp_page_review_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر اكتمال صفحات الأداة">نسخ</button></div>
       <pre class="code-content"><code># Simplified, synthetic review transcript; NOT the MCP wire format.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
 SCOPE = ("training-project-A", "revision-2")
 TARGET = "C"
 
@@ -2483,9 +2507,13 @@ print("Synthetic transcript only; live MCP and access checks NOT RUN")</code></p
     </div>
     <p class="leading-7">تخيّل أن سجلًا جمع الردود المكتملة فقط. بعد مطابقة المصدر والتشغيل والرقم، افحص المحتوى. لو سجلنا صفين لنفس الطلب، ما بنعرف من الصفوف وحدها إذا كان إعادة تسجيل أو تعارضًا؛ احتفظ بالمشاهدتين وراجع المصدر بدل اختيار أول أو آخر صف بصمت.</p>
     <p class="mt-3 leading-7">انسخ إلى <bdi dir="ltr"><code>mcp_trace_scope_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python mcp_trace_scope_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). البيانات مؤلفة في الذاكرة؛ يجري فحص المطابقة على سجلات افتراضية، لا إرسال طلب ولا قراءة سجل فعلي.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · mcp_trace_scope_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر نطاق سجل MCP">نسخ الكود</button></div>
       <pre class="code-content"><code># Synthetic host log, not MCP wire messages or actual credentials.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
 TARGET = ("design-client", "run-2", 7)
 EXPECTED = ("screen-A", "V2")
 GOOD = (*TARGET, *EXPECTED)
@@ -2555,9 +2583,13 @@ for name, rows, expected in cases:
       <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>مرجع المراجعة مستقل</strong><p class="mt-1 text-sm leading-7">نربط القرار بمفتاح الاتصال والتشغيل واسم الأداة وبصمة الوصف الفعلي والمعاملات الدقيقة. عند تغير وصف الأداة أو مخططها، أو انتهاء سياق الاتصال، نعيد المراجعة بدل استخدام الموافقة القديمة.</p></div>
     </div>
     <p class="mt-3 leading-7">انسخ إلى <bdi dir="ltr"><code>mcp_tool_binding_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python mcp_tool_binding_lab.py</code></bdi> (Python 3.11+ دون <bdi dir="ltr">-O</bdi>). كل القوائم والاتصالات والموافقات مصطنعة في ذاكرة البرنامج. البصمة من الوصف الذي سجّله المضيف في العينة، وليست حقلًا إلزاميًا في MCP أو إثبات هوية أو سلوك الخادم. نختار JSON مرتب المفاتيح لهذا العقد البسيط فقط؛ لا نعرّف تطبيع كل مدخلات MCP. حتى النجاح يعيد خطة محلية دون تنفيذ الأداة أو أي كتابة.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · mcp_tool_binding_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر ربط تفويض أداة MCP">نسخ الكود</button></div>
-      <pre class="code-content"><code>import json
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import json
 import hashlib
 
 TOOL = "set_review_state"
