@@ -2975,7 +2975,7 @@ console.log("Local JSON preview only; HTTP, database and storage NOT RUN");</cod
         <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>يوم تقويمي</strong><p class="mt-1 text-sm leading-7"><bdi dir="ltr"><code>2027-01-02</code></bdi> يبقى نفس اليوم في العقد. لا تضف إليه منتصف الليل ولا تحوّله إلى UTC.</p></div>
         <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>لحظة محددة</strong><p class="mt-1 text-sm leading-7"><bdi dir="ltr"><code class="break-all">2027-01-02T00:30:00+02:00</code></bdi> تمثل نفس اللحظة مثل <bdi dir="ltr"><code class="break-all">2027-01-01T22:30:00Z</code></bdi>، رغم اختلاف يوم العرض.</p></div>
       </div>
-      <p class="mt-3 leading-7">انسخ المثال إلى ملف جديد <code dir="ltr">calendar_contract.py</code> وشغّله بـ <code dir="ltr">python calendar_contract.py</code> (Python 3.11+). الدالتان توضحان الفرق: فحص يوم بصيغته المحددة، ورفض لحظة لا تحتوي إزاحة صريحة. لا يوجد اتصال أو تخزين.</p>
+      <p class="mt-3 leading-7">انسخ المثال إلى ملف جديد <code dir="ltr">calendar_contract.py</code> وشغّله بـ <code dir="ltr">python calendar_contract.py</code> (Python 3.11+). الدالتان توضحان الفرق: فحص يوم بصيغته المحددة، ورفض لحظة لا تحتوي إزاحة صريحة. لا يوجد اتصال أو تخزين. يستخدم مثال التحقق هنا if وraise بدل assert ليتحقق من الحالات الإيجابية والسلبية حتى مع -O؛ لا يحتاج حارس تعطيل التأكيدات.</p>
       <div class="code-container my-4" dir="ltr">
         <div class="code-header"><span class="code-lang">Python · calendar_contract.py</span><button class="copy-btn" type="button" aria-label="نسخ مثال عقد التاريخ">نسخ الكود</button></div>
         <pre class="code-content"><code>from datetime import date, datetime, timezone
@@ -2995,6 +2995,8 @@ def instant_utc(value):
 day = calendar_day("2027-01-02")
 saved = instant_utc("2027-01-02T00:30:00+02:00")
 same = instant_utc("2027-01-01T22:30:00Z")
+if day != "2027-01-02" or saved.date() != date(2027, 1, 1) or saved != same:
+    raise AssertionError("positive calendar cases mismatch")
 print("day:", day)
 print("UTC date:", saved.date())
 print("same instant:", saved == same)

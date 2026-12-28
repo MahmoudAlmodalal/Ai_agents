@@ -1558,9 +1558,13 @@ for name, events, complete, expected in cases:
     </div>
     <p class="mt-2 leading-7"><strong>توقّع:</strong> سجل فيه طلب ونتيجة الكتالوج (<bdi dir="ltr">A, a</bdi>)، وطلب ونتيجة التوفر (<bdi dir="ltr">B, b</bdi>)، ورسالة عرض نهائية (<bdi dir="ltr">SHOW</bdi>). من 120 ترتيبًا للرسائل الخمس، كم ترتيبًا يحافظ على القيود؟ هل ترتيب واحد مرسوم يعني أن بقية التداخلات خطأ؟</p>
     <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>parallel_sequence_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python parallel_sequence_lab.py</code></bdi> دون <bdi dir="ltr"><code>-O</code></bdi> (Python 3.11+). يولّد ترتيبات سجل اصطناعي مكتمل، ويفحص اتجاه الرسائل والمعرّف والترتيب الجزئي. قائمة التوقعات الستة مستقلة عن شرط الفحص. لا يشغّل عملًا متزامنًا أو يتصل بخادم.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · parallel_sequence_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر الترتيب الجزئي للرسائل">نسخ الكود</button></div>
-      <pre class="code-content"><code>from itertools import permutations
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+from itertools import permutations
 
 VIEW = "view-1"
 A = ("App", "Catalog", "request")

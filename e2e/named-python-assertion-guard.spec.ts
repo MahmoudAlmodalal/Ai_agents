@@ -49,6 +49,14 @@ const cases=[
   ["linux-server-operations","linux-process-env-proof","linux_env_snapshot.py","211f2b302492299813777843be4bf432cb612bb0bb64f891a050050756b4561e"],
   ["backend-database-deployment","backend-cors-preflight-proof","cors_preflight_lab.py","39d03f32730dc5dab247b6fcb9f47bab5a146bb01b1fa952bc2bd035a3d03305"],
   ["backend-database-deployment","backend-column-rename-proof","column_rename_lab.py","19a02a59c79f573f3a2bb8571dbe928323df54e952dea9951763cf579ce9b7d8"],
+  ["project-operations-runbook","backup-identity-proof","backup_identity_lab.py","1bd1a4ccf706b0fce2cecd72319b9029d8de97c05c9593c8497d479068f354d3"],
+  ["project-operations-runbook","restore-relation-proof","restore_relations_lab.py","9af005c2621e9a717dfbe8237c41275473485d18197905e36be00b4367026cd1"],
+  ["project-operations-runbook","restore-id-history-proof","restore_id_history_lab.py","5e41e54e5daa5eb8904342277c47683a5fd5f0be8fad79e41ad358ba83c25779"],
+  ["project-operations-runbook","backup-export-snapshot-proof","export_snapshot_lab.py","5dd45c4a4e9049456ab63bead59944242b925ae38c3b16ab3528b11f7b785757"],
+  ["project-handoff-package","handoff-archive-name-case-proof","handoff_name_case.py","23c4bfcd091a2163b910a23d1608febc97d89d589a80f703b11a0518ebd60130"],
+  ["project-handoff-package","handoff-independent-digest-proof","handoff_digest.py","0ddb4debb06dcf97aa1cda4a6bb7108d583e7664b83ffd51ba0e6e9a85fd1756"],
+  ["project-portfolio-entry","portfolio-sample-mix-proof","portfolio_sample_mix_lab.py","46612fdeae46f70e50469f3462f6120cda8494b6d8d0bc26d32b6ff7e8b0518e"],
+  ["sequence-diagram-modeling","sequence-parallel-order-proof","parallel_sequence_lab.py","01c6c015d851535a60693f8200471277cc2728db15e8f7c78b2a570af0960d82"],
 ] as const;
 
 const message='Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.';
@@ -66,11 +74,17 @@ for(const [slug,id,filename,digest] of cases){
     const env={PATH:process.env.PATH!,HOME:root,TMPDIR:root,NODE_ENV:'test' as const};
     await page.goto('/learn/'+slug+'#'+id);
     const lab=page.locator('section[aria-labelledby="'+id+'"]');
-    await expect(lab.locator('.code-header .code-lang')).toContainText(filename);
+    const block=lab.locator('.code-container').filter({has:page.locator('.code-header .code-lang',{hasText:filename})});
+    await expect(block).toHaveCount(1);
+    await expect(block.locator('.code-header .code-lang')).toContainText(filename);
     await expect(lab).toContainText('«لم يُنفّذ»، لا نجاحًا');
     await expect(lab.locator('a[download="'+filename+'"]')).toHaveCount(filename==='compose_config_lab.py'?1:0);
-    const source=(await lab.locator('pre.code-content code').textContent())!;
+    const source=(await block.locator('pre.code-content code').textContent())!;
     expect(source.replace(/^(?:#[^\n]*\n)*/,'').startsWith(guard)).toBe(true);
+    if(filename==='export_snapshot_lab.py'){
+      expect(source).toContain('journal_mode = writer.execute("PRAGMA journal_mode=WAL").fetchone()[0]');
+      expect(source).not.toContain('assert writer.execute(');
+    }
     if(filename==='expected_failure_lab.py'){
       expect(source.match(/observed = run\(/g)).toHaveLength(5);
       expect(source).not.toContain('assert run(');
@@ -101,3 +115,29 @@ for(const [slug,id,filename,digest] of cases){
     expect(readdirSync(root)).toEqual([]);
   });
 }
+
+
+test('explicit calendar contract validation remains active in all Python optimization modes',async({page})=>{
+  await page.goto('/learn/backend-architecture-api-contracts#api-calendar-date-proof');
+  const lab=page.locator('section[aria-labelledby="api-calendar-date-proof"]');
+  const block=lab.locator('.code-container').filter({has:page.locator('.code-header .code-lang',{hasText:'calendar_contract.py'})});
+  await expect(block).toHaveCount(1);
+  const source=(await block.locator('pre.code-content code').textContent())!;
+  expect(source).not.toMatch(/^if not __debug__:/);
+  for(const [flags,extra] of [[[],{}],[['-O'],{}],[[],{PYTHONOPTIMIZE:'1'}],[[],{PYTHONOPTIMIZE:'2'}]] as const){
+    const result=spawnSync('python3',[...flags,'-B','-c',source],{env:{PATH:process.env.PATH!,NODE_ENV:'test',...extra},encoding:'utf8',timeout:10000});
+    expect(result.status,result.stderr).toBe(0);
+    expect(result.stderr).toBe('');
+    expect(createHash('sha256').update(result.stdout).digest('hex')).toBe('3cb8036d975d2f04c943670ae0507028ecc3862a85b91127c4be02856b98e60c');
+    for(const broken of [
+      source.replace('return day.isoformat()','return "2027-01-01"'),
+      source.replace('return instant.astimezone(timezone.utc)','return instant')
+    ]){
+      expect(broken).not.toBe(source);
+      const bad=spawnSync('python3',[...flags,'-B','-c',broken],{env:{PATH:process.env.PATH!,NODE_ENV:'test',...extra},encoding:'utf8',timeout:10000});
+      expect(bad.status).not.toBe(0);
+      expect(bad.stderr).toContain('positive calendar cases mismatch');
+    }
+
+  }
+});

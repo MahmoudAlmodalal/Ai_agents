@@ -115,9 +115,13 @@ with TemporaryDirectory(prefix="restore-training-") as folder:
     <p class="mt-2 leading-7">في تجربة أخرى مستقلة عن نقطة الاستعادة السابقة، عنا نسختان تدريبيتان من بيئتين افتراضيتين A وB. نفس الجدول ونفس العدد والمعرّفات، لكن قيم الصفوف مختلفة. الفريق يحتاج نسخة A المسجلة بمعرّف A-001. لو وصل ملف يحمل اسم A لكنه نسخة B، فإن اسم الملف ونجاح <bdi dir="ltr"><code>integrity_check</code></bdi> والعدد 2 لا يكفون لإثبات أنها النسخة المطلوبة.</p>
     <p class="mt-2 leading-7"><strong>توقّع:</strong> لو سجلنا بصمة SHA-256 للملف A عند إنشاء النسخة، ثم قارنا الملف الذي وصل مع البصمة المسجلة، هل النسخة B ستجتاز فحص الهوية حتى لو كانت قاعدة سليمة؟</p>
     <p class="mt-2 leading-7">انسخ المقطع إلى ملف جديد <bdi dir="ltr"><code>backup_identity_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python backup_identity_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). ينشئ نسختين اصطناعيتين ونسختين واردتين بنفس الاسم في مجلدين مختلفين، ويسجّل المرجع المتوقع قبل استلام الملف. نفتح فقط نسخ التدريب المعروفة للقراءة، ونستعيد الملف المطابق إلى قاعدة جديدة منفصلة. لا يتصل بقاعدة مشروعك أو يكتب فوقها.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python / SQLite · backup_identity_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر هوية النسخة الاحتياطية">نسخ</button></div>
-      <pre class="code-content"><code>import hashlib
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import hashlib
 import shutil
 import sqlite3
 from contextlib import closing
@@ -207,9 +211,13 @@ with TemporaryDirectory(prefix="backup-identity-") as folder:
     <h4 id="restore-relation-proof" class="text-lg font-black">مختبر الاستعادة: سلامة الملف ok، شو وضع العلاقات؟</h4>
     <p class="mt-2 leading-7">لو استعدنا نسخة BorrowHub وفيها طلب إعارة رقمه 10، المفروض يرتبط بالمعدّة 1 (Camera). كل النسخ في هذه التجربة فيها معدّتان وطلب واحد. فحص <code dir="ltr">integrity_check</code> في SQLite يتحقق من سلامة بنية القاعدة، لكنه لا يكتشف مخالفة المفتاح الأجنبي. وفحص <code dir="ltr">foreign_key_check</code> يراجع القيود الموجودة فعلًا؛ لو تعريف القيد نفسه غائب من المخطط، القائمة الفارغة لا تثبت وجوده. ولو العلاقة صحيحة بنيويًا لكنها تربط الطلب بمعدّة أخرى، نحتاج دليل القيم المتوقع.</p>
     <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>restore_relations_lab.py</code></bdi> وشغّل <code dir="ltr">python restore_relations_lab.py</code> بـ Python 3.11+ دون <code dir="ltr">-O</code>. ننشئ أربعة ملفات تدريبية مستقلة داخل مجلد مؤقت، ونستعيد كل ملف لاسم هدف جديد، ثم نفتح الهدف للقراءة فقط. حالة dangling المعيبة تُنشأ خصيصًا بقيود غير مفعّلة عند تجهيز بيانات النموذج، وليست توصية بإلغاء القيود أثناء ترحيل فعلي. لا يقرأ السكربت قاعدة مشروعك ولا يصلح البيانات ولا ينشئ اتصالًا خارجيًا.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python / SQLite · restore_relations_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر علاقات البيانات المستعادة">نسخ</button></div>
-      <pre class="code-content"><code>import sqlite3
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import sqlite3
 from contextlib import closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -303,9 +311,13 @@ print("Four local restores only; app, PostgreSQL and RPO/RTO NOT RUN")</code></p
     <p class="mt-2 leading-7">في نظام تدريبي يصدر أرقام تذاكر دعم، نتفق أن الرقم الذي سبق إصداره لا يعود لتذكرة جديدة حتى بعد حذف القديمة. نصدر 1 و2 و3 ونلتزم بها، ثم نحذف 3 من عينة التدريب فقط ونلتزم بالحذف. بقيت تذكرتان. العقد هنا يمنع إعادة استخدام الرقم 3؛ ليس كل مشروع يحتاج هذا الشرط، وليس قاعدة فعلية لـ BorrowHub.</p>
     <p class="mt-2 leading-7">نعيد إنشاء جدول بنفس تعريفه وننسخ الصفوف الحالية إليه فقط، ونقارنه بنسخ قاعدة SQLite كاملة باستخدام backup. توقّع: هل تطابق الصفوف والمخطط يعني أن مولّد الرقم يحتفظ بتاريخ آخر رقم صدر؟ نعتمد <bdi dir="ltr"><code>INTEGER PRIMARY KEY AUTOINCREMENT</code></bdi> في هذه العينة، ونقرأ <bdi dir="ltr"><code>sqlite_sequence</code></bdi> دون تعديلها. الرقم الداخلي هنا يختلف عن عدد التذاكر الحالية.</p>
     <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>restore_id_history_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python restore_id_history_lab.py</code></bdi> بـ Python 3.11+ دون <bdi dir="ltr"><code>-O</code></bdi>. ثلاث قواعد جديدة في الذاكرة فقط. فحص الإنشاء بعد الاستعادة يكتب على الهدفين الاصطناعيين فقط؛ لا يكتب على المصدر بعد النسخ ولا يستخدم قاعدة مشروعك.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python / SQLite · restore_id_history_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تاريخ المعرّفات المستعادة">نسخ الكود</button></div>
-      <pre class="code-content"><code>import sqlite3
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import sqlite3
 from contextlib import closing
 
 SCHEMA = "CREATE TABLE tickets (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL)"
@@ -376,9 +388,13 @@ with (closing(sqlite3.connect(":memory:")) as source,
     <h4 id="backup-export-snapshot-proof" class="text-lg font-black">مختبر الاستعادة: القراءتان نجحتا، بس هل تمثلان نفس نقطة البيانات؟</h4>
     <p class="mt-2 leading-7">افترض تصديرًا تدريبيًا يدويًا لجدولين مرتبطين. عند البداية قطعة واحدة متاحة وطلب بحالة pending؛ ثم تغيّر الجدولان معًا في معاملة كتابة واحدة إلى صفر وapproved. لو قرأنا المخزون قبل الالتزام والطلب بعده بقراءتين منفصلتين فقد نجمع حالة لم توجد أصلاً في المصدر. ترتيب التجربة مقصود ولا يفترض قاعدة استعارة جديدة في BorrowHub.</p>
     <p class="mt-2 leading-7">نكرر التجربة في ملف SQLite جديد بوضع <bdi dir="ltr">WAL</bdi> لكل حالة، باتصال قارئ وآخر كاتب. نُدخل نفس معاملة الكتابة بين القراءتين، ونقارن قراءة منفصلة بمعاملة قراءة واحدة أنشأت لقطة قبل الالتزام. ثم نبني من الصفين قاعدة تدريبية مستقلة في الذاكرة ونفحص سلامة بنيتها والمفتاح الأجنبي وقاعدة الزوج المتفق عليها لهذا المثال. انسخ إلى <bdi dir="ltr"><code>export_snapshot_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python export_snapshot_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>، SQLite محلية تدعم WAL). يعمل فقط في مجلدات مؤقتة وذاكرة؛ لا تستخدم ملف مشروعك أو بيانات حقيقية.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python / SQLite · export_snapshot_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر اتساق لقطة التصدير">نسخ الكود</button></div>
-      <pre class="code-content"><code>import sqlite3
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import sqlite3
 from contextlib import closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -415,7 +431,8 @@ def export(label, use_snapshot, expected):
     with TemporaryDirectory(prefix="snapshot-training-") as folder:
         path = Path(folder) / "training.sqlite3"
         with closing(sqlite3.connect(path, isolation_level=None)) as writer:
-            assert writer.execute("PRAGMA journal_mode=WAL").fetchone()[0] == "wal"
+            journal_mode = writer.execute("PRAGMA journal_mode=WAL").fetchone()[0]
+            assert journal_mode == "wal"
             schema(writer)
             writer.execute("INSERT INTO equipment VALUES ('BH-01',1)")
             writer.execute("INSERT INTO requests VALUES ('R101','BH-01','pending')")
@@ -765,9 +782,13 @@ revisions differ: True</pre>
     <p class="mt-2 leading-7">بعد التأكد من وجود التقرير في الحزمة، قد يبقى رابط README مختلفًا في حالة الأحرف: <bdi dir="ltr"><code class="[overflow-wrap:anywhere]">docs/test_results.md</code></bdi> بدل <bdi dir="ltr"><code class="[overflow-wrap:anywhere]">docs/TEST_RESULTS.md</code></bdi>. فتح رابط على جهاز واحد لا يثبت أن الاسم المكتوب يطابق اسم المدخل حرفًا بحرف. ونظام استخراج أو ملفات آخر قد يعامل الأحرف الكبيرة والصغيرة بطريقة مختلفة.</p>
     <p class="mt-2 leading-7">نختبر مسارين: أولًا حزمة التقرير الواحد، ثم حزمة فيها اسمان مختلفان حرفيًا لكنهما يتساويان بعد casefold. سياسة النقل المختارة للتدريب تمنع هذا الالتباس؛ لو ظهر اسم قريب فهو تلميح للمراجعة، ليس إذنًا باستبدال الرابط تلقائيًا.</p>
     <p class="mt-2 leading-7">انسخ الكود إلى <bdi dir="ltr"><code>handoff_name_case.py</code></bdi> وشغله بـ <bdi dir="ltr"><code>python handoff_name_case.py</code></bdi> دون <bdi dir="ltr"><code>-O</code></bdi> (Python 3.11+). الحزمتان تُنشآن في الذاكرة من نصين اصطناعيين فقط. الكود لا يستخرج ZIP ولا يقرأ أو يغيّر ملفات مشروعك.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · handoff_name_case.py · ZIP in memory</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تطابق أسماء التسليم">نسخ الكود</button></div>
-      <pre class="code-content"><code>from io import BytesIO
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+from io import BytesIO
 from zipfile import ZipFile
 
 report = "docs/TEST_RESULTS.md"
@@ -833,9 +854,13 @@ with ZipFile(archive([(report, b"PACK-A"),
     <h4 id="handoff-independent-digest-proof" class="text-lg font-black">مختبر: الحزمة سليمة داخليًا، بس هل التقرير هو النسخة المتفق عليها؟</h4>
     <p class="mt-2 leading-7">مراجع BorrowHub اتفق مع الفريق على تقرير اختبار لنسخة A، وحفظ بصمته من مصدر مراجَع مستقل عن ZIP القادم. وصله ملف بنفس الاسم والحجم، وفيه بصمة مطابقة للتقرير الموجود داخله، لكن النص أصبح REV-B. فحص CRC لمدخلات ZIP يكتشف بعض أخطاء النقل، ولا يعرف النسخة التي اتفقنا عليها. وحتى بصمة SHA-256 داخل الحزمة ممكن تكون محسوبة من تقرير آخر.</p>
     <p class="mt-2 leading-7">انسخ المثال إلى <bdi dir="ltr"><code>handoff_digest.py</code></bdi> وشغله بـ <bdi dir="ltr"><code>python handoff_digest.py</code></bdi> دون <bdi dir="ltr"><code>-O</code></bdi> (Python 3.11+). خمسة ملفات ZIP اصطناعية في الذاكرة؛ لا استخراج أو قراءة أو إرسال لملفات مشروعك. نقارن البايتات نفسها ببصمتين: واحدة ممّا داخل الحزمة، وواحدة من التقرير المرجعي المراجَع قبل إنشاء أي حزمة.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · handoff_digest.py · in-memory ZIP</span><button class="copy-btn" type="button" aria-label="نسخ مختبر بصمة تقرير التسليم">نسخ الكود</button></div>
-      <pre class="code-content"><code>from hashlib import sha256
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+from hashlib import sha256
 from io import BytesIO
 from zipfile import ZipFile
 
@@ -1496,9 +1521,13 @@ print("Different correctness: do not claim overall improvement")</code></pre>
       <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>قبل · 100 محاولة</strong><p>عرض القائمة: 20 × 10ms<br>بحث بالفلتر: 80 × 100ms</p></div>
       <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>بعد · 100 محاولة</strong><p>عرض القائمة: 80 × 12ms<br>بحث بالفلتر: 20 × 120ms</p></div>
     </div>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · portfolio_sample_mix_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تركيب عينة الأداء">نسخ</button></div>
-      <pre class="code-content"><code>from fractions import Fraction
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+from fractions import Fraction
 
 # Fabricated durations; no network or measured user behavior.
 before = [("list", 10)] * 20 + [("filter", 100)] * 80
