@@ -404,9 +404,13 @@ connection.close()</code></pre>
     <h4 id="django-update-invariant-proof" class="text-lg font-black">مختبر Django: هل فحص save يحمي تحديثات QuerySet والدفعة؟</h4>
     <p class="mt-2 leading-7">في تمرين نافذة تدريبية بسيطة، البداية لازم تسبق النهاية. السجل 120–240 صحيح، والتغيير إلى 300–240 يخالف الشرط بين الحقلين. حتى لو خصصنا <bdi dir="ltr"><code>save()</code></bdi> لاستدعاء <bdi dir="ltr"><code>full_clean()</code></bdi>، فإن <bdi dir="ltr"><code>QuerySet.update()</code></bdi> و<bdi dir="ltr"><code>bulk_update()</code></bdi> لا يمران بدالة الحفظ المخصصة. القيد المناسب في قاعدة البيانات يحمي قاعدة السجل حتى عبر مسارات كتابة مختلفة.</p>
     <p class="mt-2 leading-7">نقارن جدولين بنفس قاعدة التحقق في Python؛ الثاني يضيف <bdi dir="ltr"><code>CheckConstraint</code></bdi> على ترتيب البداية والنهاية. لكل جدول صف مستهدف وصف آخر. انسخ <bdi dir="ltr"><code>django_update_invariant_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python django_update_invariant_lab.py</code></bdi> (Django 5.2 وPython 3.11+ في بيئة تدريب مستقلة دون <code dir="ltr">-O</code>). الملف مستقل، لا تشغّله في shell مشروعك. ينشئ جدولين في SQLite بالذاكرة فقط، لا يقرأ إعداداتك أو قاعدة بيانات حقيقية أو migration.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python / Django 5.2 · django_update_invariant_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر قيد التعديل في Django">نسخ الكود</button></div>
       <pre class="code-content"><code># Standalone file, not manage.py shell.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
 import django
 from django.conf import settings
 
@@ -481,7 +485,8 @@ assert rows(AppOnly) == [(120,240),(600,660)]
 print("app save: rejected, original retained")
 
 save_calls.clear()
-assert AppOnly.objects.filter(pk=plain.pk).update(start=300) == 1
+affected = AppOnly.objects.filter(pk=plain.pk).update(start=300)
+assert affected == 1
 assert save_calls == [] and rows(AppOnly) == [(300,240),(600,660)]
 print("app-only update: matched=1, invalid row stored")
 
@@ -507,9 +512,10 @@ else:
 assert save_calls == [] and rows(CheckedWindow) == [(120,240),(600,660)]
 print("checked bulk_update: rejected, both rows unchanged")
 
-assert CheckedWindow.objects.filter(pk=checked.pk).update(
+affected = CheckedWindow.objects.filter(pk=checked.pk).update(
     start=300, end=420
-) == 1
+)
+assert affected == 1
 assert save_calls == [] and rows(CheckedWindow) == [(300,420),(600,660)]
 print("checked valid update: matched=1, both values correct; other unchanged")
 connection.close()
@@ -538,9 +544,13 @@ print("Django SQLite fixtures only; PostgreSQL, migration and API NOT RUN")</cod
     <p class="mt-2 leading-7">نفترض في تمرين بسيط أن المعدّة تحمل عنوانًا ومفتاح بحث مشتقًا منه بأحرف إنجليزية صغيرة. استبدلنا سلوك <code dir="ltr">save()</code> لحساب المفتاح. لكن عند تحديد <code dir="ltr">update_fields</code> في الحفظ، لا تُكتب الحقول الأخرى حتى لو تغيرت داخل كائن Python. وعند استخدام <code dir="ltr">QuerySet.update()</code> أصلاً، لا يمر التعديل بدالّة الحفظ المخصصة أو إشارات الحفظ.</p>
     <p class="mt-2 leading-7">توقّع الفرق بين قراءة المفتاح من الكائن وبين قراءته من قاعدة البيانات. قيمة عدد الصفوف المطابقة التي يعيدها <code dir="ltr">update()</code> لا تثبت صحة الحقل المشتق. في المثال إصلاح صريح بتحديد الحقلين معًا، دون تغيير حقل عرض المعدّة أو الصف الثاني. هذه قاعدة تدريبية، وليست سياسة بحث كاملة أو قاعدة مفروضة في BorrowHub.</p>
     <p class="mt-2 leading-7">انسخ إلى ملف مستقل <code dir="ltr">django_partial_save_lab.py</code> وشغّله بـ <code dir="ltr">python django_partial_save_lab.py</code> دون <code dir="ltr">-O</code> في بيئة Django 5.2 منفصلة، لا داخل <code dir="ltr">manage.py shell</code>. الإعداد يصرّح بـ SQLite بالذاكرة وينشئ جدولًا تجريبيًا وصفّين فقط؛ لا يقرأ إعدادات مشروعك ولا يتصل بقاعدة خارجية.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-4" dir="ltr">
       <div class="code-header"><span class="code-lang">Python / Django 5.2 · django_partial_save_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر حفظ الحقول في Django">نسخ الكود</button></div>
       <pre class="code-content"><code># Standalone file, never inside manage.py shell.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
 import django
 from django.conf import settings
 
@@ -647,9 +657,13 @@ connection.close()</code></pre>
     <p class="mt-2 leading-7">في Django، إنشاء QuerySet يصف الاستعلام ولا يعني تشغيله فورًا. بعد تقييمه كاملًا يمكن أن يعيد نفس النتائج المخزنة داخل كائن QuerySet نفسه. إذا تغيّرت بيانات قاعدة البيانات باستعلام آخر، إعادة استعمال المجموعة المقروءة سابقًا قد تعرض قيمًا ومعرّفات قديمة بلا استعلام جديد. هذا ليس cache موزعًا ولا قفلًا أو لقطة معاملات.</p>
     <p class="mt-2 leading-7">تخيّل كتالوج معدات اصطناعيًا يعرض كل صف كميته موجبة. في البداية A=2 وB=0. ننشئ مجموعتي استعلام بالشروط نفسها: نقيم الأولى فقط، ثم نغيّر A إلى 0 وB إلى 3 ونضيف C=5. هل القراءة التالية من كل مجموعة ترجع نفس النتائج؟ وهل تحديث كائن واحد يعيد حساب أعضاء القائمة؟</p>
     <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>django_queryset_cache_lab.py</code></bdi> في مجلد تدريب مستقل، جهّز Django 5.2 في بيئة افتراضية منفصلة، ثم شغّل <code dir="ltr">python django_queryset_cache_lab.py</code> دون <code dir="ltr">-O</code>. لا تشغّله داخل manage.py shell. الإعداد صريح لـ SQLite بالذاكرة فقط. نستخدم CaptureQueriesContext لقياس استعلامات كل عملية قراءة، لا عدّ الاستعلامات الكلي أو زمن الاستجابة.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python / Django 5.2 · django_queryset_cache_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر نتائج QuerySet">نسخ الكود</button></div>
       <pre class="code-content"><code># Standalone file, never inside manage.py shell.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
 import django
 from django.conf import settings
 
@@ -691,37 +705,47 @@ try:
     assert len(q) == 0
     print("construct two querysets: 0 queries")
     with CaptureQueriesContext(connection) as q:
-        assert snapshot(cached) == [("A", 2)]
+        seen = snapshot(cached)
+        assert seen == [("A", 2)]
     assert len(q) == 1
     print("first evaluation: A:2; 1 query")
 
     # Separate querysets perform these serial fixture writes.
-    assert Equipment.objects.filter(code="A").update(available_count=0) == 1
-    assert Equipment.objects.filter(code="B").update(available_count=3) == 1
+    affected = Equipment.objects.filter(code="A").update(available_count=0)
+    assert affected == 1
+    affected = Equipment.objects.filter(code="B").update(available_count=3)
+    assert affected == 1
     Equipment.objects.create(code="C", available_count=5)
 
     with CaptureQueriesContext(connection) as q:
-        assert snapshot(cached) == [("A", 2)]
-        assert cached.count() == 1
+        seen = snapshot(cached)
+        assert seen == [("A", 2)]
+        count = cached.count()
+        assert count == 1
     assert len(q) == 0
     print("cached after writes: A:2, count=1; 0 queries")
 
     with CaptureQueriesContext(connection) as q:
-        assert snapshot(delayed) == [("B", 3), ("C", 5)]
+        seen = snapshot(delayed)
+        assert seen == [("B", 3), ("C", 5)]
     assert len(q) == 1
     print("first evaluation of delayed: B:3,C:5; 1 query")
 
     with CaptureQueriesContext(connection) as q:
         cached[0].refresh_from_db()
-        assert snapshot(cached) == [("A", 0)]
-        assert cached.count() == 1
+        seen = snapshot(cached)
+        assert seen == [("A", 0)]
+        count = cached.count()
+        assert count == 1
     assert len(q) == 1
     print("refresh instance: A:0 still in old queryset; 1 query")
 
     fresh = cached.all()
     with CaptureQueriesContext(connection) as q:
-        assert snapshot(fresh) == [("B", 3), ("C", 5)]
-        assert fresh.count() == 2
+        seen = snapshot(fresh)
+        assert seen == [("B", 3), ("C", 5)]
+        count = fresh.count()
+        assert count == 2
     assert len(q) == 1
     print("fresh clone: B:3,C:5, count=2; 1 query")
     assert snapshot(cached) == [("A", 0)]
@@ -753,9 +777,13 @@ finally:
     </div>
     <p class="mt-2 leading-7"><strong>توقّع:</strong> أول طلب A/R1 كميته 2. طلب ثانٍ بنفس الهوية ولكن كمية 3. هل <bdi dir="ltr"><code>created=False</code></bdi> يعني وصول القيمة الجديدة؟ وماذا إذا جعلنا الكمية جزءًا من البحث بدل defaults، مع أن القيد الفريد لا يشملها؟</p>
     <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>django_create_or_compare_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python django_create_or_compare_lab.py</code></bdi> في بيئة تدريب منفصلة فيها Django 5.2 ودون <bdi dir="ltr">-O</bdi>. قاعدة SQLite جديدة بالذاكرة، لا تشغّل الكود في shell مشروعك. نقارن القراءة الفعلية لكل صف بعد العمليات المتسلسلة، لا قيمة created فقط.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python / Django 5.2 · django_create_or_compare_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر الإنشاء أو المقارنة">نسخ الكود</button></div>
       <pre class="code-content"><code># Standalone file, never inside manage.py shell.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
 import django
 from django.conf import settings
 
@@ -808,8 +836,10 @@ try:
     assert rows() == [("A", "R1", 2)]
     print("first: CREATED, A/R1=2")
 
-    assert create_or_compare("A", "R1", 2) == ("SAME", first)
-    assert create_or_compare("A", "R1", 3) == ("CONFLICT", first)
+    observed = create_or_compare("A", "R1", 2)
+    assert observed == ("SAME", first)
+    observed = create_or_compare("A", "R1", 3)
+    assert observed == ("CONFLICT", first)
     assert rows() == [("A", "R1", 2)]
     print("repeat: SAME; changed input: CONFLICT; A/R1 still 2")
 
@@ -867,9 +897,13 @@ finally:
     </div>
     <p class="mt-2 leading-7"><strong>توقّع:</strong> أربعة سجلات تدريبية تبدأ بكمية 10. أيها يتغير إلى 12؟ وهل قراءة قيمة محدثة من قاعدة البيانات تعني أن كل نسخة من الكائن في Python أصبحت حديثة؟</p>
     <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>django_f_expression_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python django_f_expression_lab.py</code></bdi> في بيئة تدريب منفصلة فيها Django 5.2 ودون <bdi dir="ltr">-O</bdi>. ينشئ جدولًا بقاعدة SQLite جديدة بالذاكرة، مع فحص نسخة الإطار صراحة. لا تستخدم shell مشروعك.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python / Django 5.2 · django_f_expression_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تعبير F بعد الحفظ">نسخ الكود</button></div>
       <pre class="code-content"><code># Standalone Django 5.2 fixture, not manage.py shell.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
 import django
 from django.conf import settings
 
@@ -2884,9 +2918,13 @@ print("temporary SQLite only; simultaneous writes / PostgreSQL / HTTP: NOT RUN")
     <p class="mt-2 leading-7">الوكيل وضع أول كتابة داخل <bdi dir="ltr">transaction.atomic()</bdi>، وبعدها فشلت خطوة ثانية. لو التقط الخطأ <em>داخل</em> المعاملة ورجع من الدالة بطريقة عادية، هل المعاملة تتراجع بالضرورة؟ هنا نفترض أن الكتابة الأولى والثانية لازم تنجحا معًا، مش جزأين مستقلين.</p>
     <p class="mt-2 leading-7"><strong>توقّع:</strong> قارن خطأ Python عاديًا (<bdi dir="ltr">ValueError</bdi>) بخطأ قيد قاعدة البيانات (<bdi dir="ltr">IntegrityError</bdi>). جرّب التقاط كل واحد داخل المعاملة أو خارجها، واقرأ الصفوف بعد الخروج. انتبه لحالة القراءة قبل التراجع وبعده.</p>
     <p class="mt-2 leading-7">انسخ المقطع الإضافي باسم <bdi dir="ltr">atomic_catch_lab.py</bdi> إلى بيئة تدريبية منفصلة فيها Django 5.2 وشغّله بـ Python دون <code dir="ltr">-O</code>. الإعداد محلي، SQLite بالذاكرة، وأربع مجموعات سجلات اصطناعية مع بادئة مستقلة لكل حالة. لا يقرأ إعدادات مشروعك أو قواعده، ولا يتصل بخدمة فعلية.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · atomic_catch_lab.py · Django 5.2 / SQLite</span><button class="copy-btn" type="button" aria-label="نسخ مختبر حدود المعاملة">نسخ</button></div>
-      <pre class="code-content"><code>import django
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import django
 from django.conf import settings
 
 settings.configure(INSTALLED_APPS=[], DATABASES={"default": {
@@ -2977,9 +3015,13 @@ print("PostgreSQL / HTTP / production service: NOT RUN")</code></pre>
     <p class="mt-2 leading-7">في مثال تدريبي، اعتماد طلب يحتاج تغيير حالته وإضافة سجل تدقيق ضمن معاملة واحدة. لو حدث فشل داخلي بعد الكتابتين، تراجع قاعدة البيانات عنهما لا يعيد بالضرورة قيم كائنات Python التي حملناها أثناء المعاملة. حتى كائن السجل الجديد قد يحتفظ بمعرّف حصل عليه قبل التراجع رغم أن صفه لم يعد موجودًا.</p>
     <p class="mt-2 leading-7">نفترض R-A بحالة pending وR-B بحالة approved وسجل تدقيق قديم له. نجرب تغيير R-A إلى approved وإنشاء تدقيق مؤقت ثم نثير فشلًا داخليًا مصطنعًا. نلتقطه خارج atomic؛ نقرأ حالة السجل الفعلية من قاعدة البيانات ونقارن بالكائن القديم قبل تصحيحه. لا توجد هنا مصادقة أو شروط قبول منتج حقيقي، ولا أثر خارجي.</p>
     <p class="mt-2 leading-7">انسخ الملف الكامل <bdi dir="ltr"><code>django_rollback_instance_lab.py</code></bdi> في مجلد تدريب مستقل مع Django 5.2 وSQLite بالذاكرة وشغّل <code dir="ltr">python django_rollback_instance_lab.py</code> دون <code dir="ltr">-O</code>. لا تستخدم shell مشروعك؛ الإعداد لا يقرأ قاعدة خارجية.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python / Django 5.2 · django_rollback_instance_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر كائن Django بعد التراجع">نسخ الكود</button></div>
       <pre class="code-content"><code># Standalone file, never inside manage.py shell.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
 import django
 from django.conf import settings
 
@@ -3092,9 +3134,13 @@ finally:
     <h4 id="services-on-commit-proof" class="text-lg font-black">مختبر Django: متى نطلق التنبيه بعد الحفظ؟</h4>
     <p class="mt-2 leading-7">افترض أن الحفظ يحتاج إرسال تنبيه بعد نجاح المعاملة. إذا أرسلناه قبل نجاحها ثم تراجعت الكتابة، لن تتراجع الرسالة التي خرجت بالفعل. <code dir="ltr">transaction.on_commit()</code> يؤجل استدعاء الدالة حتى نجاح المعاملة الخارجية، لكنه لا يضمن وصول التنبيه ولا يعكس حفظًا نجح إذا فشلت الدالة بعده.</p>
     <p class="mt-2 leading-7">جرّب أربع حالات داخل ملف جديد <code dir="ltr">commit_callback_lab.py</code> في بيئة تدريبية منفصلة فيها Django 5.2، باستخدام <code dir="ltr">python commit_callback_lab.py</code> دون <code dir="ltr">-O</code>. SQLite في الذاكرة فقط، لا تستخدم shell مشروعك. التنبيه عنصر في قائمة Python، لا بريد أو شبكة أو خدمة فعلية. فشل الجزء الداخلي الاختياري هنا مستقل؛ لا تفصل كتابات حجز يجب أن تكون ذرية معًا.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-4" dir="ltr">
       <div class="code-header"><span class="code-lang">Python / Django 5.2 · commit_callback_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر on_commit">نسخ الكود</button></div>
-      <pre class="code-content"><code>import django
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import django
 from django.conf import settings
 settings.configure(INSTALLED_APPS=[], DATABASES={"default": {
     "ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"

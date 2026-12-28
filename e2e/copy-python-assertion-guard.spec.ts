@@ -45,6 +45,15 @@ const cases=[
   ["backend-architecture-api-contracts","api-list-duplicate-proof","list_contract_lab.py","1fd7526e96c2e2d6a15d800fe482d471877531aa936a63199b7e751ee9a179ee"],
   ["backend-architecture-api-contracts","api-batch-result-proof","batch_result_lab.py","ed2b16618662a222d6a020b83024f210ee105277f77ce3c3e70a69a2a5997eb0"],
   ["backend-architecture-api-contracts","api-file-byte-contract-proof","file_contract_lab.py","0eb7edde1f859cc42728be9fac9ea89a29e9138deabb8f25be11fc965d656906"],
+  ["django-backend","django-f-expression-proof","django_f_expression_lab.py","fc1d54311b98b820913dcbbe9a2a366d63dda0322797bf8c03f4d9de7ebc407b"],
+  ["django-backend","django-create-or-compare-proof","django_create_or_compare_lab.py","14d098ada4be5cc19d6a2ba121bff7be0b7413bb65eeb24bdfe8dfec917a968a"],
+  ["django-backend","django-queryset-cache-proof","django_queryset_cache_lab.py","61dd0beb8781d67f5c6e294b4f87d3c3ae5705096c52a7ad83d6dab009475cdd"],
+  ["django-backend","django-update-invariant-proof","django_update_invariant_lab.py","99d77c9069751911e81c66449628bb39dd784dc1cab91c35a03553f7889e4a3d"],
+  ["django-backend","django-partial-save-proof","django_partial_save_lab.py","b68aa46681617d4b37908b5e766cff89bf77a9b4882299dc53693942dbba6d4d"],
+  ["services-selectors","services-atomic-catch-proof","atomic_catch_lab.py","c8c68db91eac2b3b018821a25ead19a6f184558c90b3c964a2f6587e60a51480"],
+  ["services-selectors","services-rollback-instance-proof","django_rollback_instance_lab.py","032cf876f3b736a5c32793084189a3d474c07ad26a85e8efe3c4295983339333"],
+  ["services-selectors","services-on-commit-proof","commit_callback_lab.py","867b8f9656a4968e9b4888ff89dcc2df922218406cd24b8d30af3cc45717196b"],
+  ["database-performance-engineering","db-django-prefetch-filter-proof","django_prefetch_filter_lab.py","fbe7c0819b3852b018e03a17e75d44ec87fd11ee11081e468b245c82ba2804f1"],
 ] as const;
 const message='Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.';
 const guard='if not __debug__:\n    raise SystemExit("'+message+'")\n';
@@ -54,7 +63,9 @@ for(const [slug,id,filename,digest] of cases){
   test('copy-only Python evidence refuses disabled assertions: '+filename,async({page},testInfo)=>{
     const root=testInfo.outputPath('isolated-fixture');
     mkdirSync(root,{recursive:true});
-    const env={PATH:process.env.PATH!,HOME:root,TMPDIR:root,NODE_ENV:'test' as const};
+    const django=filename.startsWith('django_')||filename==='atomic_catch_lab.py'||filename==='commit_callback_lab.py';
+    test.skip(django&&!process.env.AI_DJANGO_TEST_PATH,'Requires an isolated Django 5.2 package directory.');
+    const env={PATH:process.env.PATH!,HOME:root,TMPDIR:root,NODE_ENV:'test' as const,...(django?{PYTHONPATH:process.env.AI_DJANGO_TEST_PATH!}:{})};
     await page.goto('/learn/'+slug+'#'+id);
     const lab=page.locator('section[aria-labelledby="'+id+'"]');
     await expect(lab.locator('.code-header .code-lang')).toContainText(filename);
@@ -62,10 +73,18 @@ for(const [slug,id,filename,digest] of cases){
     await expect(lab).toContainText('«لم يُنفّذ»، لا نجاحًا');
     await expect(lab.locator('a[download="'+filename+'"]')).toHaveCount(0);
     const source=(await lab.locator('pre.code-content code').textContent())!;
-    expect(source.startsWith(guard)).toBe(true);
+    expect(source.replace(/^(?:#[^\n]*\n)*/,'').startsWith(guard)).toBe(true);
     if(filename==='active_assignment_lab.py'){
       expect(source).toContain('inserted = insert(db, attempts[3])\n        assert inserted');
       expect(source).not.toContain('assert insert(');
+    }
+    if(filename==='django_queryset_cache_lab.py'||filename==='django_update_invariant_lab.py'){
+      expect(source.match(/affected = .*\.update\(/g)).toHaveLength(2);
+      expect(source).not.toMatch(/assert .*\.update\(/);
+    }
+    if(filename==='django_create_or_compare_lab.py'){
+      expect(source.match(/observed = create_or_compare\(/g)).toHaveLength(2);
+      expect(source).not.toContain('assert create_or_compare(');
     }
     if(filename==='replay_atomicity_lab.py'){
       expect(source.match(/observed = submit\(/g)).toHaveLength(5);

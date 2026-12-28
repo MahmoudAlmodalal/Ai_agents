@@ -30,7 +30,7 @@ function verify(source:string){
   ]);
   for(const mutated of [
     source.replace('delayed = available()', 'delayed = available(); list(delayed)'),
-    source.replace('assert snapshot(cached) == [("A", 2)]\n        assert cached.count()', 'assert snapshot(cached.all()) == [("A", 2)]\n        assert cached.count()'),
+    source.replace('seen = snapshot(cached)\n        assert seen == [("A", 2)]\n        count = cached.count()', 'seen = snapshot(cached.all())\n        assert seen == [("A", 2)]\n        count = cached.count()'),
     source.replace('cached[0].refresh_from_db()', 'pass'),
     source.replace('fresh = cached.all()', 'fresh = cached'),
     source.replace('available_count__gt=0','available_count__gte=0'),

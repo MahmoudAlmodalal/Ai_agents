@@ -133,9 +133,13 @@ with closing(sqlite3.connect(":memory:")) as db:
       </div>
       <p class="mt-2 leading-7">نقارن ثلاث طرق: filter لكل فئة، تحميل كامل ثم filter لكل فئة (العمل الزائد)، و<bdi dir="ltr"><code>Prefetch</code></bdi> باستعلام مفلتر واسم واضح <bdi dir="ltr"><code>to_attr="available_items"</code></bdi> حتى نقرأ القائمة المحددة دون تغيير معنى العلاقة الكاملة. توقّع عدد استعلامات القراءة لفئة واحدة ثم ثلاث فئات. هل الطريقتان السريعتان تعيدان نفس الصفوف؟</p>
       <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>django_prefetch_filter_lab.py</code></bdi> في مجلد تدريب مستقل وجهّز Django 5.2 داخل بيئة افتراضية منفصلة؛ شغّل <code dir="ltr">python django_prefetch_filter_lab.py</code> دون <code dir="ltr">-O</code>. الإعداد يشغّل SQLite بالذاكرة فقط، لا تستخدم manage.py shell أو إعدادات مشروعك. نعدّ استعلامات SELECT داخل القياس باستخدام CaptureQueriesContext؛ إنشاء الجداول والبيانات خارج القياس.</p>
+      <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
       <div class="code-container my-3" dir="ltr">
         <div class="code-header"><span class="code-lang">Python / Django 5.2 · django_prefetch_filter_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تحميل العلاقات المفلترة">نسخ الكود</button></div>
-        <pre class="code-content"><code>import django
+        <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import django
 from django.conf import settings
 
 settings.configure(
