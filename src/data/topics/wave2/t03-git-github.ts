@@ -555,10 +555,14 @@ LAB
           <h4 id="github-stale-remote-proof" class="text-lg font-black">مختبر: ليش رفض Git الرفع مع إن origin يبدو قديمًا؟</h4>
           <p class="mt-2 leading-7">نسختان من نفس مستودع BorrowHub التدريبي بدأتَا من النسخة A. زميلك رفع تعديل B على الطرف البعيد، وأنت حفظت تعديل C من A دون جلب B. المرجع المحلي <bdi dir="ltr"><code>origin/training</code></bdi> ما زال A: هو آخر قراءة معروفة في نسختك، وليس قراءة حيّة للطرف البعيد.</p>
           <p class="mt-2 leading-7">قبل التشغيل توقّع: هل يكفي أن يكون C امتدادًا لـ A؟ ماذا يحدث لنسختَي B وC لو رفض الطرف البعيد الدفع؟ وهل <bdi dir="ltr"><code>git fetch</code></bdi> يدمج التغييرات داخل فرع عملك؟</p>
-          <p class="mt-2 leading-7">احفظ المقطع الكامل باسم <bdi dir="ltr"><code>remote_tracking_lab.py</code></bdi> وشغّله باستخدام <bdi dir="ltr"><code>python3 remote_tracking_lab.py</code></bdi> دون <bdi dir="ltr"><code>-O</code></bdi> على Linux أو WSL (Python 3.11+ وGit 2.32+). ينشئ طرفًا بعيدًا محليًا ونسختين داخل مجلد مؤقت مع إعدادات Git معزولة وملفات اصطناعية، ثم ينظف مجلده الخاص. لا يدخل مشروعك أو يتصل بـ GitHub.</p>
+          <p class="mt-2 leading-7">احفظ المقطع الكامل باسم <bdi dir="ltr"><code>remote_tracking_lab.py</code></bdi> وشغّله باستخدام <bdi dir="ltr"><code>python3 remote_tracking_lab.py</code></bdi> دون <bdi dir="ltr"><code>-O</code></bdi> على Linux أو WSL (Python 3.11+ وGit 2.32+). ينشئ طرفًا بعيدًا محليًا ونسختين داخل مجلد مؤقت مع إعدادات Git معزولة وملفات اصطناعية، ثم ينظف مجلده الخاص. لا يدخل مشروعك أو يتصل بـ GitHub. لا تستخدم تحسين Python الذي يعطّل فحوص assert، سواء عبر -O أو متغير PYTHONOPTIMIZE. إذا كان مفعّلًا، يتوقف الكود قبل إنشاء المستودع ويطبع أن الفحوص لم تُنفّذ.</p>
           <div class="code-container my-3" dir="ltr">
             <div class="code-header"><span class="code-lang">Python / Git · remote_tracking_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر المرجع البعيد القديم">نسخ الكود</button></div>
-            <pre class="code-content"><code>import os
+            <pre class="code-content"><code># Run the evidence checks, not just the example output.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import os
 import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -873,10 +877,14 @@ git diff --name-only preview...docs/srs-specification</code></pre>
             <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>مقارنة الرأسين</strong><pre dir="ltr" class="whitespace-pre-wrap break-words text-left">main..training-feature</pre><p>هل ملف موجود في main وغائب من الشجرة الثانية؟ هذه المقارنة قد تعرضه D.</p></div>
             <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>مقارنة من الأصل المشترك</strong><pre dir="ltr" class="whitespace-pre-wrap break-words text-left">main...training-feature</pre><p>ما الذي تغيّر على فرع التعديل منذ آخر أصل مشترك؟ الاتجاه مهم.</p></div>
           </div>
-          <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>branch_compare_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python branch_compare_lab.py</code></bdi> دون <bdi dir="ltr"><code>-O</code></bdi> (Python 3.11+ وGit 2.32+). ينشئ مستودعًا محليًا جديدًا داخل مجلد مؤقت، ببيئة Git معزولة وقالب فارغ ومخرجات اصطناعية، ثم ينظف مجلده الخاص. لا ينفذ push أو دمجًا أو تغييرًا لمستودع مشروعك.</p>
+          <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>branch_compare_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python branch_compare_lab.py</code></bdi> دون <bdi dir="ltr"><code>-O</code></bdi> (Python 3.11+ وGit 2.32+). ينشئ مستودعًا محليًا جديدًا داخل مجلد مؤقت، ببيئة Git معزولة وقالب فارغ ومخرجات اصطناعية، ثم ينظف مجلده الخاص. لا ينفذ push أو دمجًا أو تغييرًا لمستودع مشروعك. لا تستخدم تحسين Python الذي يعطّل فحوص assert، سواء عبر -O أو متغير PYTHONOPTIMIZE. إذا كان مفعّلًا، يتوقف الكود قبل إنشاء المستودع ويطبع أن الفحوص لم تُنفّذ.</p>
           <div class="code-container my-3" dir="ltr">
             <div class="code-header"><span class="code-lang">Python / Git · branch_compare_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر مقارنة الفرعين المتفرعين">نسخ الكود</button></div>
-            <pre class="code-content"><code>import os
+            <pre class="code-content"><code># Run the evidence checks, not just the example output.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import os
 import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -984,10 +992,14 @@ A docs/SRS.md</pre><p>غياب PRD من رأس فرع التعديل لا يثب
           <h4 id="github-conflict-review-proof" class="text-lg font-black">مختبر Git: التعارض اختفى، بس هل النسخة المجهّزة تطابق القرار؟</h4>
           <p class="mt-2 leading-7">نكمل المثال السابق بمستودع تدريبي جديد: القرار المستقل <bdi dir="ltr">DEC-014.txt</bdi> يقول إشعارًا واحدًا، بينما فرعا الوثيقة كتبا 2 و0. نسخة SRS القديمة لم تكن محسومة. نُحدث تعارضًا حقيقيًا في نفس السطر، ثم نراجع النسخة المجهّزة التي ستدخل الحفظ، لا الملف المفتوح في المحرر فقط.</p>
           <p class="mt-2 leading-7"><strong>توقّع:</strong> إذا أبقينا 2 و0 ووضعنا السطر المعتمد 1 معهم، هل نجاح فحص Git يعني قرارًا واحدًا؟ وإذا عدّلنا ملف العمل بعدها لكن لم ننفذ <bdi dir="ltr">git add</bdi> مرة ثانية، أي نص سيبقى في المرحلة؟</p>
-          <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>conflict_review_lab.py</code></bdi> وشغّله بـ Python 3.11+ وGit 2.32+ دون <code dir="ltr">-O</code>. ينشئ مستودعًا اصطناعيًا في مجلد مؤقت وبيئة Git معزولة وقالب فارغ، ثم يحذف مجلده الخاص فقط. ينفذ محاولة دمج محلية داخل التجربة، ولا ينشئ merge commit أو يتصل بمستودع بعيد أو يغير ملفات مشروعك.</p>
+          <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>conflict_review_lab.py</code></bdi> وشغّله بـ Python 3.11+ وGit 2.32+ دون <code dir="ltr">-O</code>. ينشئ مستودعًا اصطناعيًا في مجلد مؤقت وبيئة Git معزولة وقالب فارغ، ثم يحذف مجلده الخاص فقط. ينفذ محاولة دمج محلية داخل التجربة، ولا ينشئ merge commit أو يتصل بمستودع بعيد أو يغير ملفات مشروعك. لا تستخدم تحسين Python الذي يعطّل فحوص assert، سواء عبر -O أو متغير PYTHONOPTIMIZE. إذا كان مفعّلًا، يتوقف الكود قبل إنشاء المستودع ويطبع أن الفحوص لم تُنفّذ.</p>
           <div class="code-container my-3" dir="ltr">
             <div class="code-header"><span class="code-lang">Python / Git · conflict_review_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر مراجعة التعارض">نسخ الكود</button></div>
-            <pre class="code-content"><code>import os
+            <pre class="code-content"><code># Run the evidence checks, not just the example output.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import os
 import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -1089,10 +1101,14 @@ with TemporaryDirectory(prefix="conflict-review-training-") as folder:
         <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="github-revert-scope-proof">
           <h4 id="github-revert-scope-proof" class="text-lg font-black">مختبر Git: ألغي تعديلًا غير معتمد، كيف أحافظ على شغل الفريق اللي بعده؟</h4>
           <p class="mt-2 leading-7">افترض تاريخًا تدريبيًا من ثلاث نسخ: الأصل قرر إشعارًا واحدًا، تعديل لاحق جعله إشعارين دون اعتماد، وبعده جاء قرار مستقل ومعتمد في PRD لتصفية الكتالوج. لو استعدنا نسخة الأصل كاملة هنرجع الإشعار الصحيح لكن هنفقد القرار اللاحق أيضًا. عند الحاجة لعكس تغيير محدد في تاريخ مشترك، <bdi dir="ltr"><code>git revert</code></bdi> ينشئ commit جديدًا بعكس التغيير بدل محو commits السابقة. إذا تغيّر نفس الموضع في نسخ لاحقة قد يحدث تعارض، فلا تعتمد التراجع الآلي من غير مراجعة.</p>
-          <p class="mt-2 leading-7">انسخ إلى ملف تدريبي <bdi dir="ltr"><code>revert_scope_lab.py</code></bdi> وشغّل بـ Python 3.11+ وGit 2.32+ دون <code dir="ltr">-O</code>. ينشئ مستودعًا جديدًا مستقلًا في مجلد مؤقت وبيئة Git معزولة وقالبًا فارغًا، ويعمل فقط على فرع <bdi dir="ltr">training-review</bdi>. لا ينفذ reset أو force push أو دمجًا ولا يقرأ مستودع مشروعك. المعرّفات والقرارات اصطناعية للتجربة وليست قواعد BorrowHub المعتمدة.</p>
+          <p class="mt-2 leading-7">انسخ إلى ملف تدريبي <bdi dir="ltr"><code>revert_scope_lab.py</code></bdi> وشغّل بـ Python 3.11+ وGit 2.32+ دون <code dir="ltr">-O</code>. ينشئ مستودعًا جديدًا مستقلًا في مجلد مؤقت وبيئة Git معزولة وقالبًا فارغًا، ويعمل فقط على فرع <bdi dir="ltr">training-review</bdi>. لا ينفذ reset أو force push أو دمجًا ولا يقرأ مستودع مشروعك. المعرّفات والقرارات اصطناعية للتجربة وليست قواعد BorrowHub المعتمدة. لا تستخدم تحسين Python الذي يعطّل فحوص assert، سواء عبر -O أو متغير PYTHONOPTIMIZE. إذا كان مفعّلًا، يتوقف الكود قبل إنشاء المستودع ويطبع أن الفحوص لم تُنفّذ.</p>
           <div class="code-container my-3" dir="ltr">
             <div class="code-header"><span class="code-lang">Python / Git · revert_scope_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر عكس تغيير Git">نسخ الكود</button></div>
-            <pre class="code-content"><code>import os
+            <pre class="code-content"><code># Run the evidence checks, not just the example output.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import os
 import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory

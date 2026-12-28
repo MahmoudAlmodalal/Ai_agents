@@ -248,10 +248,14 @@ LAB
       <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>افحص طرفي الحركة</strong><p class="mt-1 text-sm leading-7">نقارن عرض أسماء إعادة التسمية بعرض الأسماء مع --no-renames. الثاني يعامل النقل كحذف من المصدر وإضافة للوجهة، فنراجع الطرفين. نجمع الأسماء المجهزة وغير المجهزة والجديدة دون تخمين صاحب التغيير.</p></div>
       <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>حد المجلد ليس تشابه النص</strong><p class="mt-1 text-sm leading-7">docs/allowedness ليس docs/allowed. نفحص مكونات المسار، لا startswith بدون فاصل، ونستخدم -z لحفظ الاسم الذي فيه مسافة كعنصر واحد. ملفات التجاهل تُفحص أسماؤها منفصلة، ولا يعني إخفاؤها أن الوكيل لم يكتبها.</p></div>
     </div>
-    <p class="mt-3 leading-7">انسخ إلى <bdi dir="ltr"><code>agent_path_scope_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python agent_path_scope_lab.py</code></bdi> (Python 3.11+ دون <bdi dir="ltr">-O</bdi> وGit 2.32+ على Linux/macOS/WSL). مستودع جديد ومجلد مؤقت فقط، إعداد وهوية اصطناعيان، لا يراجع ملفاتك أو أسرارك أو إعداد Git الحقيقي. نحفظ baseline تدريبيًا ثم نحاكي تعديلات غير معتمدة؛ لا نحفظ التغييرات في commit ولا نرفعها. يُزال فقط المجلد المؤقت الذي أنشأه المثال عند الانتهاء.</p>
+    <p class="mt-3 leading-7">انسخ إلى <bdi dir="ltr"><code>agent_path_scope_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python agent_path_scope_lab.py</code></bdi> (Python 3.11+ دون <bdi dir="ltr">-O</bdi> وGit 2.32+ على Linux/macOS/WSL). مستودع جديد ومجلد مؤقت فقط، إعداد وهوية اصطناعيان، لا يراجع ملفاتك أو أسرارك أو إعداد Git الحقيقي. نحفظ baseline تدريبيًا ثم نحاكي تعديلات غير معتمدة؛ لا نحفظ التغييرات في commit ولا نرفعها. يُزال فقط المجلد المؤقت الذي أنشأه المثال عند الانتهاء. لا تستخدم تحسين Python الذي يعطّل فحوص assert، سواء عبر -O أو متغير PYTHONOPTIMIZE. إذا كان مفعّلًا، يتوقف الكود قبل إنشاء المستودع ويطبع أن الفحوص لم تُنفّذ.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python / Git · agent_path_scope_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر حدود مسارات الوكيل">نسخ الكود</button></div>
-      <pre class="code-content"><code>from pathlib import Path, PurePosixPath
+      <pre class="code-content"><code># Run the evidence checks, not just the example output.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+from pathlib import Path, PurePosixPath
 from tempfile import TemporaryDirectory
 import os
 import subprocess
@@ -1989,10 +1993,14 @@ python manage.py test apps.[اسم_التطبيق].tests
             <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>فحص من أين شغّلنا الاختبار</strong><p class="mt-1 text-sm leading-7">قارن رمز الخروج من كل مجلد بعد تعديل المواصفة، ثم أعد الاختبار من التذكرة بعد تعديل السياسة. لا تقبل نجاح الأصل كدليل للإصلاح.</p></div>
             <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>فحص ماذا حُفظ</strong><p class="mt-1 text-sm leading-7">ملفات العمل والـ index منفصلان؛ المراجع يحفظ المسارين المحددين في فرع التدريب فقط. يمكن قراءة مرجع commit الجديد من الأصل لأن مراجع Git مشتركة؛ هذا لا يعني أن الأصل اندمج.</p></div>
           </div>
-          <p class="mt-3 leading-7">انسخ إلى <bdi dir="ltr"><code>worktree_evidence_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python worktree_evidence_lab.py</code></bdi> (Python 3.11+ دون <bdi dir="ltr">-O</bdi> وGit 2.32+ على Linux/macOS/WSL). ينشئ مجلدين داخل مجلد مؤقت خاص، مع إعداد Git محلي واسم وهمي فقط. لا يستدعي Relay أو أي وكيل ولا يمس مشروعك أو اتصالًا خارجيًا. يسجّل commit تدريبيًا في التذكرة بعد فحصها ويحذف فقط المجلد المؤقت الذي أنشأه عند الانتهاء.</p>
+          <p class="mt-3 leading-7">انسخ إلى <bdi dir="ltr"><code>worktree_evidence_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python worktree_evidence_lab.py</code></bdi> (Python 3.11+ دون <bdi dir="ltr">-O</bdi> وGit 2.32+ على Linux/macOS/WSL). ينشئ مجلدين داخل مجلد مؤقت خاص، مع إعداد Git محلي واسم وهمي فقط. لا يستدعي Relay أو أي وكيل ولا يمس مشروعك أو اتصالًا خارجيًا. يسجّل commit تدريبيًا في التذكرة بعد فحصها ويحذف فقط المجلد المؤقت الذي أنشأه عند الانتهاء. لا تستخدم تحسين Python الذي يعطّل فحوص assert، سواء عبر -O أو متغير PYTHONOPTIMIZE. إذا كان مفعّلًا، يتوقف الكود قبل إنشاء المستودع ويطبع أن الفحوص لم تُنفّذ.</p>
           <div class="code-container my-3" dir="ltr">
             <div class="code-header"><span class="code-lang">Python / Git · worktree_evidence_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر دليل Worktree">نسخ الكود</button></div>
-            <pre class="code-content"><code>from pathlib import Path
+            <pre class="code-content"><code># Run the evidence checks, not just the example output.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+from pathlib import Path
 from tempfile import TemporaryDirectory
 import os
 import subprocess

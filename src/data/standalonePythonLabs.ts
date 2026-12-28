@@ -51,6 +51,6 @@ export function standalonePythonLabArchivePath(file: Pick<typeof STANDALONE_PYTH
 // Extra setup for the two file-creating labs, distinct from in-memory exercises.
 export function standalonePythonLabSetup(slug: string) {
   if (slug === 'project-operations-runbook') return 'ينشئ ثلاث قواعد SQLite تعليمية داخل مجلد مؤقت ويزيله عند انتهاء التجربة. لا تضف مسارًا لقاعدة مشروعك.';
-  if (slug === 'project-handoff-package') return 'يحتاج Git 2.32+ على Linux/macOS/WSL أيضًا. ينشئ مستودعًا ونسختين في مجلد مؤقت مستقل، بدون اتصال خارجي أو push؛ لا تستخدم مستودع مشروعك ولا خيار Python -O.';
+  if (slug === 'project-handoff-package') return 'يحتاج Git 2.32+ على Linux/macOS/WSL أيضًا. ينشئ مستودعًا ونسختين في مجلد مؤقت مستقل، بدون اتصال خارجي أو push؛ لا تستخدم مستودع مشروعك ولا تشغّله إذا كان Python -O أو متغير PYTHONOPTIMIZE يعطّل فحوص assert؛ يتوقف الملف قبل إنشاء المستودع في هذه الحالة.';
   return '';
 }

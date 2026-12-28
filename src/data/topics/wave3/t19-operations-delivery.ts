@@ -556,10 +556,14 @@ const handoffHtml = `
     <h4 id="handoff-clean-clone-proof" class="text-lg font-black">مختبر التسليم: جرب رابط التقرير في نسختين من Git</h4>
     <p class="mt-2 leading-7">خلّينا نجرّب المثال السابق فعليًا على مستودع مؤقت: README يربط <bdi dir="ltr"><code>docs/TEST_RESULTS.md</code></bdi>، والتقرير موجود عند المطوّر لكنه ما دخل أول commit. نعمل clone من المستودع التدريبي إلى مجلد مستقل، ثم نضيف التقرير الاصطناعي وحده إلى commit ثانٍ ونعيد الفحص في clone جديد.</p>
     <p class="mt-2 leading-7"><strong>توقّع:</strong> لو التقرير فتح عند المطوّر لكن بقي خارج Git، هل المراجع الذي فتح نفس commit يراه؟ وبعد إصلاح النسخة الجديدة، هل يتغيّر مجلد المراجع الأول تلقائيًا؟</p>
-    <p class="mt-2 leading-7">انسخ المقطع إلى ملف <bdi dir="ltr"><code>handoff_clone_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python handoff_clone_lab.py</code></bdi> على Linux/macOS/WSL مع Python 3.11+ وGit 2.32+، دون <code dir="ltr">-O</code>. ينشئ مستودعًا وفرع lab ونسختين جديدتين داخل TemporaryDirectory. لا يستخدم إعداد Git الشخصي أو هويتك أو مستودعك الفعلي، لا يوجد remote خارجي ولا push. التقرير النصي يعلن Not Run لأنه fixture تعليمي.</p>
+    <p class="mt-2 leading-7">انسخ المقطع إلى ملف <bdi dir="ltr"><code>handoff_clone_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python handoff_clone_lab.py</code></bdi> على Linux/macOS/WSL مع Python 3.11+ وGit 2.32+، دون <code dir="ltr">-O</code>. ينشئ مستودعًا وفرع lab ونسختين جديدتين داخل TemporaryDirectory. لا يستخدم إعداد Git الشخصي أو هويتك أو مستودعك الفعلي، لا يوجد remote خارجي ولا push. التقرير النصي يعلن Not Run لأنه fixture تعليمي. لا تستخدم تحسين Python الذي يعطّل فحوص assert، سواء عبر -O أو متغير PYTHONOPTIMIZE. إذا كان مفعّلًا، يتوقف الكود قبل إنشاء المستودع ويطبع أن الفحوص لم تُنفّذ.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python / Git · handoff_clone_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر نسخة التسليم النظيفة">نسخ</button></div>
-      <pre class="code-content"><code>import os
+      <pre class="code-content"><code># Run the evidence checks, not just the example output.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -652,10 +656,14 @@ with TemporaryDirectory(prefix="handoff-clone-") as folder:
       <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3"><strong>شجرة الـ commit</strong><p class="mt-1 text-sm leading-7"><bdi dir="ltr"><code>docs/TEST_RESULTS.md</code></bdi> موجود ومحتواه التدريبي «Not Run».</p></div>
       <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3"><strong>الحزمة الأولى</strong><p class="mt-1 text-sm leading-7">README موجود، لكن التقرير وملف ملاحظة تدريبي اختياري مستبعدان بسبب قواعد التصدير.</p></div>
     </div>
-    <p class="mt-3 leading-7">انسخ الملف <code dir="ltr">handoff_archive_lab.py</code> وشغّله بـ <code dir="ltr">python handoff_archive_lab.py</code> على Linux/macOS/WSL مع Python 3.11+ وGit 2.32+ دون <code dir="ltr">-O</code>. ينشئ مستودعًا مؤقتًا من ملفات اصطناعية فقط ويفحص ZIP في الذاكرة دون فكّه أو رفعه. بعد مراجعة التقرير الآمن، يعدّل قاعدة استثنائه وحدها ويحفظها في commit جديد، مع إبقاء الملاحظة التدريبية مستبعدة.</p>
+    <p class="mt-3 leading-7">انسخ الملف <code dir="ltr">handoff_archive_lab.py</code> وشغّله بـ <code dir="ltr">python handoff_archive_lab.py</code> على Linux/macOS/WSL مع Python 3.11+ وGit 2.32+ دون <code dir="ltr">-O</code>. ينشئ مستودعًا مؤقتًا من ملفات اصطناعية فقط ويفحص ZIP في الذاكرة دون فكّه أو رفعه. بعد مراجعة التقرير الآمن، يعدّل قاعدة استثنائه وحدها ويحفظها في commit جديد، مع إبقاء الملاحظة التدريبية مستبعدة. لا تستخدم تحسين Python الذي يعطّل فحوص assert، سواء عبر -O أو متغير PYTHONOPTIMIZE. إذا كان مفعّلًا، يتوقف الكود قبل إنشاء المستودع ويطبع أن الفحوص لم تُنفّذ.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python / Git · handoff_archive_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مثال حزمة Git">نسخ الكود</button></div>
-      <pre class="code-content"><code>import io
+      <pre class="code-content"><code># Run the evidence checks, not just the example output.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import io
 import os
 import subprocess
 import zipfile
@@ -1006,10 +1014,14 @@ print("in-memory fixtures only; EXTRACTED=0; application and remote archive NOT 
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="handoff-submodule-proof">
     <h4 id="handoff-submodule-proof" class="text-lg font-black">مختبر التسليم: الكود في commit فرعي، ليش الملف غايب من النسخة؟</h4>
     <p class="mt-2 leading-7">بعض المشاريع تستخدم Git Submodule لمستودع مستقل. المستودع الرئيسي لا يخزّن كل ملفات الفرعي في شجرته؛ يسجل مرجع gitlink إلى commit معين، ومعه ملف .gitmodules يصف موقع المستودع. لذلك قد يطابق clone الرئيسي المعرّف المطلوب ويظل دليل فرعي مفقودًا إلى أن يُسترجع المستودع المطلوب وcommit المحدد. كذلك ZIP الناتج عن git archive للمستودع الرئيسي لا يجمع تلقائيًا ملفات مستودعه الفرعي.</p>
-    <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>handoff_submodule_lab.py</code></bdi> وشغّل <code dir="ltr">python handoff_submodule_lab.py</code> بـ Python 3.11+ وGit 2.32+ على Linux/macOS/WSL، دون <code dir="ltr">-O</code>. ينشئ مستودعين مؤقتين وclone منفصلًا. نسمح ببروتوكول file داخل بيئة السكربت فقط لمستودعات التدريب التي أنشأناها، ولا نقرأ إعدادات Git الشخصية أو نستخدم عنوانًا خارجيًا. لا تنقل هذا الإعداد إلى Git العام، ولا تسترجع مستودعًا فرعيًا مجهول المصدر. الملف النصي التدريبي ليس كود مشروعك.</p>
+    <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>handoff_submodule_lab.py</code></bdi> وشغّل <code dir="ltr">python handoff_submodule_lab.py</code> بـ Python 3.11+ وGit 2.32+ على Linux/macOS/WSL، دون <code dir="ltr">-O</code>. ينشئ مستودعين مؤقتين وclone منفصلًا. نسمح ببروتوكول file داخل بيئة السكربت فقط لمستودعات التدريب التي أنشأناها، ولا نقرأ إعدادات Git الشخصية أو نستخدم عنوانًا خارجيًا. لا تنقل هذا الإعداد إلى Git العام، ولا تسترجع مستودعًا فرعيًا مجهول المصدر. الملف النصي التدريبي ليس كود مشروعك. لا تستخدم تحسين Python الذي يعطّل فحوص assert، سواء عبر -O أو متغير PYTHONOPTIMIZE. إذا كان مفعّلًا، يتوقف الكود قبل إنشاء المستودع ويطبع أن الفحوص لم تُنفّذ.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python / Git · handoff_submodule_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر المستودع الفرعي">نسخ</button></div>
-      <pre class="code-content"><code>import os
+      <pre class="code-content"><code># Run the evidence checks, not just the example output.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import os
 import subprocess
 from io import BytesIO
 from pathlib import Path
