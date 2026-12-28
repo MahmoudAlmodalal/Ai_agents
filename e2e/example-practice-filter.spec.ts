@@ -130,3 +130,85 @@ test('the full authored directory and classified practice groups stay usable wit
     await expect(page.locator('#ts-predicate-contract-proof')).toBeFocused();
   }finally{await context.close();}
 });
+
+test('runtime group browses real curated practices without text, then intersects search and restores both destinations',async({page})=>{
+  await page.setViewportSize({width:320,height:800});
+  await page.goto(route);
+  const search=page.getByRole('search',{name:'بحث أمثلة وأقسام الشرح'});
+  const field=search.getByRole('searchbox'),status=search.getByRole('status');
+  const group=search.getByRole('combobox',{name:'مجموعة التجارب الإضافية'});
+  const namedFilter=search.getByRole('button',{name:'فقط العناوين اللي فيها اسم ملف كود',exact:true});
+  const practiceFilter=search.getByRole('button',{name:'فقط التجارب الإضافية المصنّفة ببيئة تشغيل',exact:true});
+  const results=search.locator('a[data-example-result]');
+  const keys=()=>results.evaluateAll(links=>links.map(link=>link.getAttribute('data-example-result')));
+  const allKeys=topics.flatMap(topic=>topic.entries.map(exampleDirectoryKey));
+  const kinds=['python-data','sqlite','cache','framework','postgres','node','typescript','git','browser'];
+  await expect(group).toHaveAccessibleDescription(/حتى بدون كتابة بحث/);
+  await expect(group).toHaveValue('');
+  await expect(results).toHaveCount(0);
+  const union:string[]=[];
+  for(const kind of kinds){
+    const expected=await page.locator('a[data-'+kind+'-practice]').evaluateAll((links,kind)=>links.map(link=>link.getAttribute('data-'+kind+'-practice')!),kind);
+    expect(expected.length).toBeGreaterThan(0);
+    union.push(...expected);
+    await group.selectOption(kind);
+    await expect(field).toHaveValue('');
+    await expect.poll(keys).toEqual(allKeys.filter(key=>expected.includes(key)));
+    await expect(status).toContainText('تجارب المجموعة: '+expected.length);
+    await expect(group.locator('option:checked')).toContainText('('+expected.length+')');
+    for(const key of expected)await expect(search.locator('[data-example-search-practice-context="'+key+'"]')).toHaveCount(1);
+    await expect(page.locator('a[data-authored-example]')).toHaveCount(allKeys.length);
+  }
+  expect(new Set(union).size).toBe(union.length);
+  expect([...union].sort()).toEqual(contexts.map(item=>item.key).sort());
+  await group.selectOption('typescript');
+  await namedFilter.press('Enter');
+  await practiceFilter.press('Enter');
+  await field.fill('درس ٣٠');
+  await expect.poll(keys).toEqual(practices);
+  const match=search.locator('a[data-example-result="'+target+'"]');
+  await match.press('Enter');
+  await expect(page).toHaveURL('/learn/'+target);
+  await page.goBack();
+  await expect(group).toHaveValue('typescript');
+  await expect(field).toHaveValue('درس ٣٠');
+  await expect(namedFilter).toHaveAttribute('aria-pressed','true');
+  await expect(practiceFilter).toHaveAttribute('aria-pressed','true');
+  await expect(match).toBeFocused();
+  const saved=search.locator('a[data-example-saved-result="'+target+'"]');
+  await saved.press('Enter');
+  await expect(page).toHaveURL(/\/saved#/);
+  await page.goBack();
+  await expect(group).toHaveValue('typescript');
+  await expect(saved).toBeFocused();
+  await group.selectOption('sqlite');
+  await expect(results).toHaveCount(0);
+  await expect(status).toContainText('أخفى اختيار المجموعة '+practices.length);
+  await expect(status).toContainText('خارج المجموعة المختارة');
+  await expect(status).not.toContainText('ما لقينا عنوان مطابق');
+  await search.getByRole('button',{name:'اعرض كل العناوين المطابقة',exact:true}).press('Enter');
+  await expect(group).toHaveValue('');
+  await expect(field).toHaveValue('درس ٣٠');
+  await expect(namedFilter).toHaveAttribute('aria-pressed','false');
+  await expect(practiceFilter).toHaveAttribute('aria-pressed','false');
+  await expect(status).toBeFocused();
+  await expect.poll(keys).toEqual(all);
+  await group.selectOption('typescript');
+  await field.fill('not-a-real-lab.py');
+  await expect(status).toContainText('ما لقينا عنوان مطابق');
+  await expect(search.getByRole('button',{name:'اعرض كل العناوين المطابقة',exact:true})).toHaveCount(0);
+  await field.press('Escape');
+  await expect(field).toHaveValue('');
+  await expect(group).toHaveValue('typescript');
+  await expect.poll(keys).toEqual(practices);
+  for(const width of [320,1280]){
+    await page.setViewportSize({width,height:800});
+    await page.evaluate(()=>document.documentElement.style.setProperty('font-size','32px','important'));
+    const box=(await group.boundingBox())!;
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x+box.width).toBeLessThanOrEqual(width+.1);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);
+  }
+});
