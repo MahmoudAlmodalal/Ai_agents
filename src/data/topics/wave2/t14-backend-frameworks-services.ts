@@ -997,10 +997,131 @@ print("accepted responses: exact public fields")</code></pre>
     <!-- reader-example-return:fastapi-strict-contract-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="fastapi-response-boundary-proof">
+    <h4 id="fastapi-response-boundary-proof" class="text-lg font-black">مختبر FastAPI: هل response_model يحمي أي رد نرجعه للعميل؟</h4>
+    <p class="mt-2 leading-7">في عقد تدريب مستقل نسمح بإرجاع code نصيًا وavailable عددًا صحيحًا غير سالب؛ الصفر صحيح. السجل الداخلي الاصطناعي يحتوي أيضًا internal_note غير مسموح في الرد العام. عندما يُرجع المعالج قاموسًا عاديًا، يفحص FastAPI الخرج وفق <bdi dir="ltr"><code>response_model</code></bdi> ويعيد الحقول العامة. لكن عند إرجاع كائن <bdi dir="ltr"><code>JSONResponse</code></bdi> مباشرة، لا يمر جسم الرد بنفس مسار التحقق والتصفية التلقائي. وجود نموذج في تعريف المسار أو OpenAPI ليس ضمانًا لكل طريقة إرجاع.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-3">
+      <div class="rounded-xl border border-[var(--border-color)] p-3"><strong>الرد المعتاد</strong><p class="mt-1 text-sm leading-7">أرجع البيانات العادية ودع النموذج العام يتحقق من الخرج ويصفّيه في المسار المعتاد.</p></div>
+      <div class="rounded-xl border border-[var(--border-color)] p-3"><strong>خطأ تدريبي متعمّد</strong><p class="mt-1 text-sm leading-7">JSONResponse من السجل مباشرة: قد يعيد الحقول الداخلية وقيمًا مخالفة رغم تعريف النموذج.</p></div>
+      <div class="rounded-xl border border-[var(--border-color)] p-3"><strong>رد مخصص عند الحاجة</strong><p class="mt-1 text-sm leading-7">تحقق صراحة من نموذج عام ثم حوّله إلى جسم JSON. إذا لم تحتج ردًا مخصصًا فالمسار المعتاد أبسط.</p></div>
+    </div>
+    <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>fastapi_response_boundary_lab.py</code></bdi> في مجلد تدريب جديد مع FastAPI وPydantic v2 وTestClient متوافقة، وشغّل <code dir="ltr">python fastapi_response_boundary_lab.py</code> دون <code dir="ltr">-O</code>. يقارن أربع لقطات اصطناعية في ثلاثة مسارات ASGI داخل العملية. آخر مسار اختبار محلي يعرض موقع خلل التحقق فقط، لا بيانات خطأ خامًا. لا تضع المسار الخاطئ في مشروع أو تستعمل بيانات حقيقية، ولا تشغّل خادم شبكة.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · fastapi_response_boundary_lab.py</span><button type="button" class="copy-btn" aria-label="نسخ مختبر حدود نموذج استجابة FastAPI">نسخ الكود</button></div>
+      <pre class="code-content"><code>from typing import Literal
+from fastapi import FastAPI
+from fastapi.exceptions import ResponseValidationError
+from fastapi.responses import JSONResponse
+from fastapi.testclient import TestClient
+from pydantic import BaseModel, ConfigDict, Field
+
+app = FastAPI(debug=False)
+called = []
+Case = Literal["good", "text", "missing", "negative"]
+
+
+class PublicItem(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    code: str
+    available: int = Field(strict=True, ge=0)
+
+
+def fixture(case: Case):
+    row = {"code": "CAM-1", "available": 0, "internal_note": "fixture-only"}
+    if case == "text":
+        row["available"] = "0"
+    elif case == "missing":
+        del row["available"]
+    elif case == "negative":
+        row["available"] = -1
+    return row
+
+
+@app.get("/normal/{case}", response_model=PublicItem)
+def normal(case: Case):
+    called.append(("normal", case))
+    return fixture(case)
+
+
+# Deliberately incorrect, for local synthetic comparison only.
+@app.get("/raw/{case}", response_model=PublicItem)
+def raw(case: Case):
+    called.append(("raw", case))
+    return JSONResponse(content=fixture(case))
+
+
+@app.get("/validated/{case}", response_model=PublicItem)
+def validated(case: Case):
+    called.append(("validated", case))
+    public = PublicItem.model_validate(fixture(case))
+    return JSONResponse(content=public.model_dump(mode="json"))
+
+
+with TestClient(app, raise_server_exceptions=False) as client:
+    public_good = {"code": "CAM-1", "available": 0}
+    for case in ("good", "text", "missing", "negative"):
+        before = len(called)
+        normal_result = client.get("/normal/" + case)
+        raw_result = client.get("/raw/" + case)
+        validated_result = client.get("/validated/" + case)
+        assert called[before:] == [(route, case) for route in ("normal", "raw", "validated")]
+        status = 200 if case == "good" else 500
+        assert (normal_result.status_code, raw_result.status_code, validated_result.status_code) == (
+            status, 200, status
+        ), case
+        assert raw_result.json() == fixture(case)
+        if "available" in fixture(case):
+            assert type(raw_result.json()["available"]) is type(fixture(case)["available"])
+        for result in (normal_result, validated_result):
+            assert "internal_note" not in result.text and "fixture-only" not in result.text
+            if case == "good":
+                assert result.json() == public_good
+                assert type(result.json()["available"]) is int
+            else:
+                assert result.text == "Internal Server Error"
+        print(case, status, raw_result.status_code, status)
+
+    before = len(called)
+    invalid_path = client.get("/normal/unknown")
+    assert invalid_path.status_code == 422 and len(called) == before
+    print("invalid path: 422 before handler; invalid output: 500 after handler")
+
+    schema = client.get("/openapi.json").json()
+    assert set(schema["components"]["schemas"]["PublicItem"]["properties"]) == {"code", "available"}
+    for route in ("normal", "raw", "validated"):
+        declared = schema["paths"]["/" + route + "/{case}"]["get"]["responses"]["200"]
+        assert declared["content"]["application/json"]["schema"]["$ref"] == "#/components/schemas/PublicItem"
+    print("same declared schema; raw response still has internal field and invalid values")
+
+with TestClient(app) as client:
+    try:
+        client.get("/normal/text")
+    except ResponseValidationError as exc:
+        assert exc.errors()[0]["loc"] == ("response", "available")
+        print("developer test: ResponseValidationError at response.available")
+    else:
+        raise AssertionError("expected response validation exception")
+
+print("ASGI fixtures only: no database, authentication or external server")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف النتائج المتوقعة للردود الثلاثة</summary>
+      <ol class="list-decimal space-y-2 ps-5 leading-7">
+        <li>اللقطة الصحيحة: 200 في الطرق الثلاث. المعتاد والمخصص بعد التحقق يعيدان code وavailable=0 فقط. المسار الخاطئ يعيد internal_note الاصطناعي كذلك. افحص الحقول لا رمز النجاح وحده.</li>
+        <li>العدد كنص "0" أو الحقل الغائب أو العدد السالب: المعتاد والمخصص بعد التحقق يفشلان بخطأ خادم 500 في هذا الإعداد الافتراضي، بعد دخول المعالج. الخاطئ يعيد 200 وجسمًا مخالفًا. لا نحول خطأ الخرج إلى 422 يوحي بأن خطأ الخادم كان من مدخل المستخدم.</li>
+        <li>قيمة مسار غير مسموحة: 422 قبل دخول المعالج. وفي اختبار المطور بالإعداد المعتاد الذي يرفع استثناء الخادم بدل تمثيل رده، فشل نموذج الخرج يعطي ResponseValidationError عند response.available. لا ترجع تفاصيل الاستثناء أو السجل الداخلي للعميل.</li>
+        <li>الثلاث لها نفس مرجع PublicItem في OpenAPI، لكن JSONResponse المباشر لا يلتزم به تلقائيًا. لذلك اختبار الوثيقة وحدها لا يثبت الرد الحقيقي. قارننا 12 ردًا أساسيًا، وطلب مسار غير صالح، ووثيقة OpenAPI، وطلب اختبار استثناء منفصل.</li>
+      </ol>
+      <p class="mt-2 leading-7">في نسخة تدريبية استبدل public.model_dump باللقطة الخام، أو أزل صرامة available أو شرط مجالها. يفشل فحص الجسم أو الرموز. أعد الكود الأصلي بعد المقارنة. إن كانت سياسة مشروعك تسمح بتحويل محدد للنوع، وثّقه واختبره بدل نسخ سياسة الأعداد التدريبية حرفيًا.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> في <bdi dir="ltr"><code>docs/FASTAPI_BACKEND_SETUP.md</code></bdi> و<bdi dir="ltr"><code>docs/API_CONTRACTS.md</code></bdi> راجع المسارات التي تعيد dict أو ردًا مخصصًا، واختبر حالة صالحة مع حقل داخلي اصطناعي، وخطأ مدخل وخطأ خرج، ثم راجع رد العميل الفعلي دون كشف أسرار. لا يثبت النموذج إذن الوصول للسجل أو الحقول المسموحة لكل دور. لم نفحص قاعدة بيانات أو مصادقة أو تفويضًا أو خادم HTTP خارجيًا أو معالج أخطاء مخصصًا. إذا تعذر تشغيل البيئة سجّل «لم يُنفّذ». <a href="#fastapi-strict-contract-proof" class="inline-flex min-h-[44px] items-center font-bold underline">قارن مع فحص عقد الطلب الصارم</a>.</p>
+    <!-- reader-example-return:fastapi-response-boundary-proof -->
+  </section>
+
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="fastapi-partial-patch-proof">
     <h4 id="fastapi-partial-patch-proof" class="text-lg font-black">مختبر FastAPI: غياب الحقل وnull والقيمة الافتراضية في PATCH</h4>
     <p class="mt-2 leading-7">لنفترض عقد تعديل جزئي لمعدّة اصطناعية. إذا غاب حقل ملاحظة الاستلام، احتفظ بالقيمة القديمة؛ إذا أرسل العميل <code dir="ltr">null</code> امسحها، وإذا أرسل <code dir="ltr">""</code> احتفظ بالنص الفارغ كقيمة مختلفة. خيار إظهار التلميح يبدأ في السجل <code dir="ltr">true</code>، بينما قيمته الافتراضية في نموذج الطلب <code dir="ltr">false</code>. هل الغياب يعني تغيير الخيار؟ لا، هذا العقد هو الذي يحدد المعنى، وليس اسم الطريقة وحده.</p>
-    <p class="mt-2 leading-7"><code dir="ltr">model_dump(exclude_unset=True)</code> يختار الحقول التي أُرسلت فعلًا عند إنشاء النموذج، حتى لو ساوت قيمها الافتراضية. أما <code dir="ltr">exclude_none=True</code> فيحذف null الصريح، و<code dir="ltr">exclude_defaults=True</code> قد يحذف false الصريح. وبدون استبعاد الحقول الغائبة، تتسرّب قيم النموذج الافتراضية إلى السجل القديم. من المثال السابق <a href="/learn/fastapi-backend#fastapi-strict-contract-proof" class="underline">اختبار عقد الطلب الصارم</a> نضيف منع الحقول الزائدة والأنواع غير المطابقة.</p>
+    <p class="mt-2 leading-7"><code dir="ltr">model_dump(exclude_unset=True)</code> يختار الحقول التي أُرسلت فعلًا عند إنشاء النموذج، حتى لو ساوت قيمها الافتراضية. أما <code dir="ltr">exclude_none=True</code> فيحذف null الصريح، و<code dir="ltr">exclude_defaults=True</code> قد يحذف false الصريح. وبدون استبعاد الحقول الغائبة، تتسرّب قيم النموذج الافتراضية إلى السجل القديم. من <a href="/learn/fastapi-backend#fastapi-strict-contract-proof" class="underline">اختبار عقد الطلب الصارم</a> نضيف منع الحقول الزائدة والأنواع غير المطابقة.</p>
     <p class="mt-2 leading-7">انسخ إلى <code dir="ltr">fastapi_patch_lab.py</code> وشغّل <code dir="ltr">python fastapi_patch_lab.py</code> بلا <code dir="ltr">-O</code> في بيئة تدريبية فيها FastAPI وPydantic v2 وعميل TestClient متوافق. كل حالة تعيد السجل الخيالي لنفس القيمة الابتدائية؛ ثم ترسل PATCH وتقرأ السجل بطلب GET مستقل. لا توجد قاعدة بيانات أو خادم شبكة أو بيانات مشروع.</p>
     <div class="code-container my-4" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · fastapi_patch_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر التعديل الجزئي في FastAPI">نسخ الكود</button></div>

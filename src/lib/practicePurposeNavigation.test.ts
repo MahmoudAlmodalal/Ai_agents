@@ -15,7 +15,7 @@ test('Python, SQLite, framework, Node and Git groups preserve all actual example
   const specs=[
     ['python-data',pythonDataPracticeExamples(topics),[['values',2],['csv',3],['runtime',4],['api',4]]],
     ['sqlite',sqlitePracticeExamples(topics),[['relations',3],['write',5],['report',8]]],
-    ['framework',frameworkPracticeExamples(topics),[['django',7],['fastapi',5]]],
+    ['framework',frameworkPracticeExamples(topics),[['django',7],['fastapi',6]]],
     ['node',nodePracticeExamples(topics),[['node-only',10],['playwright',2]]],
     ['git',gitPracticeExamples(topics),[['branches',4],['agent',2],['delivery',2]]],
   ] as const;
