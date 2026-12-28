@@ -730,6 +730,108 @@ try {
   await new Promise(resolve => server.close(resolve));
 }`;
 
+const acceptedJobLab = `import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { once } from "node:events";
+
+const jobs = new Map();
+const requests = [];
+let fault = null;
+function reply(res, status, body, headers = {}) {
+  res.writeHead(status, { "Content-Type": "application/json", ...headers });
+  res.end(JSON.stringify(body));
+}
+
+const server = createServer((req, res) => {
+  requests.push(req.method + " " + req.url);
+  if (req.method === "POST" && req.url === "/jobs") {
+    const jobId = "J" + (jobs.size + 1);
+    jobs.set(jobId, "queued");
+    return reply(res, 202, { jobId, status: "queued" },
+      { Location: "/jobs/" + jobId });
+  }
+  const jobId = req.url?.slice("/jobs/".length);
+  if (req.method !== "GET" || !req.url?.startsWith("/jobs/") ||
+      !jobs.has(jobId)) return reply(res, 404, {});
+  if (fault === "unavailable") return reply(res, 503, {});
+  const returnedId = fault === "wrong-id" ? "J2" : jobId;
+  return reply(res, 200, { jobId: returnedId, status: jobs.get(returnedId) });
+});
+
+server.listen(0, "127.0.0.1");
+await once(server, "listening");
+const base = "http://127.0.0.1:" + server.address().port;
+const request = (path, method) => fetch(base + path, {
+  method, signal: AbortSignal.timeout(5000)
+});
+
+async function submit() {
+  const response = await request("/jobs", "POST");
+  const body = await response.json();
+  assert.equal(response.status, 202);
+  assert.equal(response.ok, true);
+  assert.match(body.jobId, /^J[1-9][0-9]*$/);
+  assert.equal(response.headers.get("Location"), "/jobs/" + body.jobId);
+  assert.equal(body.status, "queued");
+  return { jobId: body.jobId, state: "ACCEPTED" };
+}
+
+async function readStatus(jobId) {
+  const unknown = { jobId, state: "UNKNOWN" };
+  try {
+    const response = await request("/jobs/" + jobId, "GET");
+    if (response.status !== 200) return unknown;
+    const body = await response.json();
+    if (body.jobId !== jobId) return unknown;
+    const states = { queued: "PENDING", ready: "READY", failed: "FAILED" };
+    if (!Object.hasOwn(states, body.status)) return unknown;
+    return { jobId, state: states[body.status] };
+  } catch {
+    return unknown;
+  }
+}
+
+try {
+  const first = await submit();
+  assert.deepEqual(first, { jobId: "J1", state: "ACCEPTED" });
+  assert.deepEqual(await readStatus(first.jobId), { jobId: "J1", state: "PENDING" });
+  printState("J1", "202 accepted, 200 pending; not completed");
+  // Simulate a worker transition explicitly, not as a side effect of GET.
+  jobs.set("J1", "ready");
+  assert.deepEqual(await readStatus(first.jobId), { jobId: "J1", state: "READY" });
+  printState("J1", "200 ready status; file not checked");
+
+  const second = await submit();
+  assert.deepEqual(second, { jobId: "J2", state: "ACCEPTED" });
+  jobs.set("J2", "failed");
+  assert.deepEqual(await readStatus(second.jobId), { jobId: "J2", state: "FAILED" });
+  printState("J2", "202 accepted, 200 failed status");
+
+  const third = await submit();
+  assert.deepEqual(third, { jobId: "J3", state: "ACCEPTED" });
+  fault = "unavailable";
+  assert.deepEqual(await readStatus(third.jobId), { jobId: "J3", state: "UNKNOWN" });
+  printState("J3", "503 status unavailable; outcome unknown");
+  fault = "wrong-id";
+  assert.deepEqual(await readStatus(third.jobId), { jobId: "J3", state: "UNKNOWN" });
+  printState("J3", "200 wrong job ID; outcome unknown");
+  fault = null;
+  jobs.set("J3", "ready");
+  assert.deepEqual(await readStatus(third.jobId), { jobId: "J3", state: "READY" });
+  printState("J3", "same job read again: 200 ready status; file not checked");
+
+  assert.deepEqual(requests, [
+    "POST /jobs", "GET /jobs/J1", "GET /jobs/J1",
+    "POST /jobs", "GET /jobs/J2", "POST /jobs",
+    "GET /jobs/J3", "GET /jobs/J3", "GET /jobs/J3"
+  ]);
+  assert.deepEqual([...jobs], [["J1","ready"],["J2","failed"],["J3","ready"]]);
+  console.log("POST=3, GET=6; no automatic resubmission");
+} finally {
+  await new Promise(resolve => server.close(resolve));
+}
+function printState(id, text) { console.log(id + ": " + text); }`;
+
 const rateRetryLab = `import assert from "node:assert/strict";
 import { createServer } from "node:http";
 
@@ -1144,6 +1246,31 @@ Date required</pre>
     <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/FRONTEND_API_INTEGRATION.md</code></bdi> وثّق حالة HTTP والعلامة المرسلة والراجعة، عدد بايتات الجسم، وجود تمثيل مطابق للطلب وماذا عرضت الواجهة عند تغيّر البيانات أو فقدها. لم نفحص مخبأ المتصفح أو الوسيط أو Vary أو صلاحيات أو زمن الأداء أو قاعدة بيانات؛ لا تستخدم عينة عامة كهذه للبيانات الخاصة ولا تتجاوز فحص الصلاحية. المثال قابل للنسخ وليس تنزيلًا مستقلًا. <a href="#integration-conditional-write-proof" class="inline-flex min-h-[44px] items-center font-bold underline">قارن If-None-Match للقراءة مع If-Match للتعديل</a> · <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-13.1.2" class="underline">مرجع شرط If-None-Match</a> · <a href="https://www.rfc-editor.org/rfc/rfc9111.html#section-4.3" class="underline">مرجع التحقق من الرد المحتفظ به</a>.</p>
     ${integrationDecisionReturn('api-read-revalidation-proof')}
     <!-- reader-example-return:api-read-revalidation-proof -->
+  </section>
+
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="api-accepted-job-proof">
+    <h4 id="api-accepted-job-proof" class="text-lg font-black">مختبر HTTP: رد 202، هل ملف التقرير صار جاهزًا؟</h4>
+    <p class="mt-2 leading-7">في مثال توليد تقرير تدريبي بالخلفية، استلم الخادم الطلب وقبله للمعالجة. <bdi dir="ltr"><code>202 Accepted</code></bdi> لا يثبت اكتمال المعالجة، رغم أن <bdi dir="ltr"><code>response.ok</code></bdi> تساوي true. اتفقنا في عقد هذه العينة على معرّف مهمة ومرجع قراءة حالتها، وأن قراءة الحالة قد تعيد 200 مع queued أو ready أو failed. نجاح قراءة الحالة لا يعني نجاح المهمة.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-3">
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3"><strong>قبول</strong><p class="mt-1 text-sm leading-7">202 + J1. نعرض انتظارًا، لا رابط تنزيل جاهز.</p></div>
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3"><strong>متابعة</strong><p class="mt-1 text-sm leading-7">GET لنفس المعرّف؛ 200 لازم يحمل حالة وهوية متطابقتين.</p></div>
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3"><strong>نتيجة</strong><p class="mt-1 text-sm leading-7">ready / failed من قراءة الحالة، أو غير مؤكدة إذا تعذّر التحقق؛ ملف التقرير يحتاج فحصًا مستقلًا.</p></div>
+    </div>
+    <p class="mt-3 leading-7"><strong>توقّع:</strong> إذا وصل 200 لكن status=failed، ماذا نعرض؟ ولو فشل طلب قراءة الحالة بـ503 أو رجع معرّف مهمة أخرى، هل نعتبر التقرير فشلًا مؤكدًا أو نبدأ توليدًا جديدًا؟</p>
+    <p class="mt-2 leading-7">انسخ الكود إلى <bdi dir="ltr"><code>accepted_job_lab.mjs</code></bdi> وشغّله بـ <bdi dir="ltr"><code>node accepted_job_lab.mjs</code></bdi> (Node.js 22+). خادم HTTP تدريبي على 127.0.0.1 فقط، بمنفذ يختاره النظام، وثلاث مهام مصطنعة في الذاكرة. نغيّر حالة العامل يدويًا بين القراءات، لا من داخل GET. لا يوجد عامل حقيقي أو ملف تقرير أو إعادة محاولة تلقائية.</p>
+    ${copyableCode(acceptedJobLab, 'نسخ مختبر قبول المهمة ومتابعة حالتها', 'JavaScript · accepted_job_lab.mjs · HTTP محلي')}
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف الفرق بين قبول الطلب ونتيجة المهمة</summary>
+      <ol class="mt-2 list-decimal ps-5 space-y-2 text-sm leading-7">
+        <li>J1: 202 يعني ACCEPTED فقط، و200 مع queued يعني PENDING. بعد تغيير حالة العامل الاصطناعي، 200 مع ready يؤكد أن مصدر الحالة يعلن الجاهزية، وليس دليلًا على أن بايتات الملف قابلة للقراءة أو مطابقة.</li>
+        <li>J2: 202 ثم قراءة 200 مع failed. فشل المهمة معلوم من قيمة الحالة المطابقة للمعرّف، رغم نجاح طلب القراءة نفسه.</li>
+        <li>J3: قراءة الحالة 503، ثم 200 يحمل J2 بدل J3؛ في الحالتين النتيجة UNKNOWN. احتفظ بمعرّف J3 واذكر أن الحالة غير مؤكدة، لا تحول فشل القراءة لفشل توليد مؤكد.</li>
+        <li>بعد إزالة الخطأ التدريبي وقراءة J3 نفسه، يعلن المصدر ready. سجل الطلبات يؤكد ثلاثة POST مستقلة وستة GET فقط، بدون إعادة إرسال POST بسبب فشل قراءة الحالة.</li>
+      </ol>
+    </details>
+    <p class="mt-3 leading-7"><strong>طبّق على مشروعك:</strong> في <bdi dir="ltr"><code>docs/FRONTEND_API_INTEGRATION.md</code></bdi> سجّل المعرّف، رد القبول، حالة القراءة وقيمة الحالة المرصودة، والمهلة القصوى لانتظار أو متابعة مأذونة؛ عند تعذّر التحقق لا تُعِد توليدًا تلقائيًا، ولا تعد بنجاح التنزيل حتى تفحص الملف. عقد العينة يتحقق من مسار Location النسبي المتفق عليه ولا يتبعه كرابط عشوائي. لم نفحص طابورًا أو عاملًا أو تخزينًا دائمًا أو صلاحيات أو إلغاء أو زمنًا أو مزودًا فعليًا؛ الحالة الجاهزة مجرد قيمة في ذاكرة التدريب. <a href="#api-rate-retry-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع حدود إعادة القراءة والمهلة</a>. مثال للنسخ لا ملف تنزيل مستقل.</p>
+    ${integrationDecisionReturn('api-accepted-job-proof')}
+    <!-- reader-example-return:api-accepted-job-proof -->
   </section>
 
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="api-rate-retry-proof">

@@ -10,6 +10,7 @@ export const INTEGRATION_DECISION_GROUPS=[
     {anchor:'integration-parallel-read-proof',observation:'فشلت مجموعة قراءة لكن بعضها ما زال معلّقًا',decision:'رفض المجموعة لا يلغي القراءات الأخرى. افحص نتيجة كل قراءة ومصدرها، واعرض النجاح الجزئي فقط إذا أجاز العقد استقلال العرض؛ لا تسم الفشل empty.',runtime:'Node.js 22+ · memory'},
   ]},
   {title:'الحفظ والنتيجة غير المؤكدة',items:[
+    {anchor:'api-accepted-job-proof',observation:'رد 202 لقبول المعالجة دون تأكيد اكتمالها',decision:'احتفظ بمعرّف العملية، وافصل القبول عن حالة المعالجة المقروءة. إذا لم تتأكد من الحالة لا تعتبرها فشلًا ولا تعاود الكتابة؛ الجاهزية لا تثبت بايتات الملف.',runtime:'Node.js 22+ · HTTP loopback'},
     {anchor:'integration-conditional-write-proof',observation:'العقد يشترط نسخة السجل؛ وصل 412 أو 428',decision:'حافظ على المسودة، اقرأ السجل الحالي وراجع التعارض. بعد قرار مقصود أرسل الشرط الجديد وفق العقد؛ لا تستبدل تعديلًا أحدث تلقائيًا.',runtime:'Node.js 22+ · HTTP loopback'},
     {anchor:'api-abort-write-proof',observation:'ألغيت انتظار الحفظ أو انقطع الرد',decision:'النتيجة غير مؤكدة، لا فشل مؤكد. بعد عودة الاتصال والصلاحية، تحقّق بقراءة مأذونة مرتبطة بالعملية؛ لا ترسل كتابة ثانية عشوائيًا.',runtime:'Node.js 22+ · HTTP loopback'},
     {anchor:'api-replay-key-proof',observation:'العقد يدعم مفتاحًا لمنع تكرار نفس العملية',decision:'إذا أجاز العقد إعادة المحاولة، حافظ على الهوية والنطاق والمفتاح والحمولة المطابقة ضمن صلاحيته. المفتاح وحده لا يعطي إذنًا ولا يضمن عدم التكرار.',runtime:'Node.js 22+ · HTTP loopback'},
