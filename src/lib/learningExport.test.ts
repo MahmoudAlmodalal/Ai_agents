@@ -2013,7 +2013,7 @@ test('PostgreSQL examples have a direct landing shortcut in a partial pack witho
   const database=all.find(item=>item.slug==='postgresql-database-setup')!;
   const integration=all.find(item=>item.slug==='frontend-backend-integration')!;
   const erd=all.find(item=>item.slug==='relational-erd-design')!;
-  for(const [topics,count,hasNode] of [[[database],2,false],[[erd],1,false],[[database,integration],2,true]] as const){
+  for(const [topics,count,hasNode] of [[[database],3,false],[[erd],1,false],[[database,integration],3,true]] as const){
     const files=buildCourseMaterialsExportFiles(snapshot().generatedAt,[...topics],[],[],[]);
     const index=readTextFile(files,'index.html');
     const examples=readTextFile(files,'resources/examples.html');

@@ -22,9 +22,9 @@ for(const javaScriptEnabled of [true,false]){
       await expect(page.getByRole('region',{name:'مختبرات برمجية للتشغيل المحلي (56)'}).getByRole('listitem')).toHaveCount(56);
       await runtime.getByRole('link',{name:POSTGRES_PRACTICE_LINK,exact:true}).press('Enter');
       await expect(page).toHaveURL(examplePath);
-      const catalog=page.getByRole('region',{name:'تجارب PostgreSQL المضمّنة (4)'});
+      const catalog=page.getByRole('region',{name:'تجارب PostgreSQL المضمّنة (5)'});
       const links=catalog.locator('a[data-postgres-practice]');
-      await expect(links).toHaveCount(4);
+      await expect(links).toHaveCount(5);
       await expect(catalog.getByRole('heading')).toBeFocused();
       await expect(catalog.getByRole('heading')).toBeInViewport();
       await expect(catalog).toContainText('لا يوجد ملف تنزيل مستقل لهذه الأمثلة');
@@ -53,7 +53,7 @@ for(const javaScriptEnabled of [true,false]){
   });
 }
 
-test('four PostgreSQL practice shortcuts remain local and copy-only in both extracted archives',async({page,browser},testInfo)=>{
+test('five PostgreSQL practice shortcuts remain local and copy-only in both extracted archives',async({page,browser},testInfo)=>{
   await page.goto('/dashboard');
   await expect(page.getByTestId('archive-readiness')).toContainText('الحزمتان جاهزتان للتجهيز',{timeout:30000});
   const context=await browser.newContext({offline:true,javaScriptEnabled:false,viewport:{width:320,height:800}});
@@ -80,9 +80,9 @@ test('four PostgreSQL practice shortcuts remain local and copy-only in both extr
         await reader.getByRole('link',{name:POSTGRES_PRACTICE_LINK,exact:true}).press('Enter');
       }
       await expect(reader).toHaveURL(url);
-      const catalog=reader.getByRole('region',{name:'تجارب PostgreSQL المضمّنة (4)'});
+      const catalog=reader.getByRole('region',{name:'تجارب PostgreSQL المضمّنة (5)'});
       const links=catalog.locator('a[data-postgres-practice]');
-      await expect(links).toHaveCount(4);
+      await expect(links).toHaveCount(5);
       await expect(reader.locator('#'+POSTGRES_PRACTICE_ID)).toBeInViewport();
       await expect(catalog).toContainText('لا يوجد ملف تنزيل مستقل لهذه الأمثلة');
       await expect(catalog).toContainText('التثبيت الأول يحتاج إنترنت');
@@ -142,12 +142,12 @@ test('a database-only materials bundle exposes PostgreSQL practice separately fr
     await reader.getByRole('link',{name:'افتح فهرس أمثلة وأقسام الشرح المرفقة',exact:true}).press('Enter');
     await expect(reader).toHaveURL(examplesUrl);
     await reader.getByRole('link',{name:POSTGRES_PRACTICE_LINK,exact:true}).press('Enter');
-    const catalog=reader.getByRole('region',{name:'تجارب PostgreSQL المضمّنة (2)'});
-    await expect(catalog.locator('a[data-postgres-practice]')).toHaveCount(2);
+    const catalog=reader.getByRole('region',{name:'تجارب PostgreSQL المضمّنة (3)'});
+    await expect(catalog.locator('a[data-postgres-practice]')).toHaveCount(3);
     await reader.goto(indexUrl);
     const entry=reader.getByRole('link',{name:POSTGRES_PRACTICE_LINK,exact:true});
     await expect(entry).toHaveAttribute('id','archive-postgres-practice-entry');
-    await expect(entry.locator('..')).toContainText('2 تجارب PostgreSQL');
+    await expect(entry.locator('..')).toContainText('3 تجارب PostgreSQL');
     await expect(entry.locator('..')).toContainText('Node.js 24');
     await expect(entry.locator('..')).toContainText('PGlite');
     expect((await entry.boundingBox())!.height).toBeGreaterThanOrEqual(44);

@@ -65,7 +65,7 @@ export function practicePurposeNavigation(kind:string,items:readonly PracticeCar
     id:BROWSER_PRACTICE_PURPOSE_INDEX,navLabel:'اختَر هدف تجربة المتصفح',
     returnLabel:'ارجع لأهداف تجارب المتصفح',groups:browserPracticePurposeGroups(items),
   };
-  // PostgreSQL's four examples use one environment and remain a short list.
+  // PostgreSQL's examples use one environment and remain a short list.
   if(!Object.prototype.hasOwnProperty.call(CONFIGS,kind))return null;
   const {candidates,purposes,navLabel,returnLabel}=CONFIGS[kind];
   const prefix=kind+'-practice-purpose-';

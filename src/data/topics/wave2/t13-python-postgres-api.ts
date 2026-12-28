@@ -1680,6 +1680,99 @@ with closing(sqlite3.connect(":memory:")) as db:
       <!-- reader-example-return:migration-unique-local-lab -->
     </section>
 
+    <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="postgres-normalized-unique-proof">
+      <h4 id="postgres-normalized-unique-proof" class="text-lg font-black">مختبر PostgreSQL: القيد الفريد نجح، بس الأسماء متكررة بعد التطبيع؟</h4>
+      <p class="mt-2 leading-7">نفترض أكوادًا تدريبية ضمن فريق، لا معرّفات مستخدمين أو كلمات مرور. العقد الجديد يعتبر الحروف الإنجليزية الكبيرة والصغيرة متساوية ويتجاهل المسافة ASCII عند الطرفين فقط. الكود <bdi dir="ltr">" AB-1 "</bdi> والكود <bdi dir="ltr">"ab-1"</bdi> يصيران نفس القيمة داخل الفريق A؛ الفريق B يحق له نفس الكود. لو فحصنا التفرد على النص الخام، قد لا نرى تكرارًا رغم مخالفة العقد الجديد.</p>
+      <p class="mt-2 leading-7">نستخدم محرك PostgreSQL المضمّن عبر PGlite 0.6.4 في الذاكرة. جهّز مجلد تدريب مستقل مع Node.js 24 وnpm: <code dir="ltr">npm init -y</code> ثم <bdi dir="ltr"><code>npm install --save-exact @electric-sql/pglite@0.6.4</code></bdi>؛ أول تثبيت يحتاج إنترنت. انسخ <bdi dir="ltr"><code>postgres_normalized_unique_lab.mjs</code></bdi> وشغّل <bdi dir="ltr"><code>node postgres_normalized_unique_lab.mjs</code></bdi>. لا عنوان اتصال أو كلمة مرور أو قاعدة مشروع. الحزمة لا ترفق اعتماديات npm.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">Node.js / PostgreSQL WASM · postgres_normalized_unique_lab.mjs</span><button class="copy-btn" type="button" aria-label="نسخ مختبر التفرد بعد التطبيع">نسخ الكود</button></div>
+        <pre class="code-content"><code>import assert from "node:assert/strict";
+import { PGlite } from "@electric-sql/pglite";
+
+const db = new PGlite("memory://");
+const rows = async () =&gt; (await db.query(
+  "SELECT id, team, label FROM aliases ORDER BY id"
+)).rows;
+const collisions = async () =&gt; (await db.query(
+  "SELECT team, lower(btrim(label)) AS code, array_agg(id ORDER BY id) AS ids " +
+  "FROM aliases GROUP BY team, lower(btrim(label)) HAVING count(*) &gt; 1 " +
+  "ORDER BY team, code"
+)).rows;
+const indexNames = async () =&gt; (await db.query(
+  "SELECT indexname FROM pg_indexes WHERE tablename='aliases' " +
+  "AND indexname IN ('raw_unique','normalized_unique') ORDER BY indexname"
+)).rows.map(row =&gt; row.indexname);
+async function rejected(sql,label) {
+  await assert.rejects(() =&gt; db.exec(sql),
+    error =&gt; error.code === "23505", label);
+}
+
+try {
+  // Fixture contract: ASCII labels, nonempty after trimming ASCII spaces.
+  await db.exec([
+    'CREATE TABLE aliases (id integer PRIMARY KEY, team text NOT NULL,',
+    'label text COLLATE "C" NOT NULL,',
+    "CHECK (label ~ '^[ A-Za-z0-9-]+$' AND btrim(label) &lt;&gt; ''));",
+    "INSERT INTO aliases VALUES",
+    "(101,'A',' AB-1 '),(102,'A','ab-1'),(103,'B','AB-1');",
+    "CREATE UNIQUE INDEX raw_unique ON aliases(team,label);"
+  ].join(" "));
+  const original = [
+    {id:101,team:"A",label:" AB-1 "},
+    {id:102,team:"A",label:"ab-1"},
+    {id:103,team:"B",label:"AB-1"},
+  ];
+  assert.deepEqual(await rows(), original);
+  assert.deepEqual(await indexNames(), ["raw_unique"]);
+  assert.deepEqual(await collisions(), [{team:"A",code:"ab-1",ids:[101,102]}]);
+  console.log("raw unique accepted; normalized collision team A IDs 101,102");
+
+  const ddl = "CREATE UNIQUE INDEX normalized_unique " +
+    "ON aliases(team, lower(btrim(label)))";
+  await rejected(ddl, "old normalized collision");
+  assert.deepEqual(await rows(), original, "old rows unchanged");
+  assert.deepEqual(await indexNames(), ["raw_unique"], "no new index");
+  console.log("normalized index rejected 23505; old data/index unchanged");
+
+  // Fictional reviewed source confirms label AB-2 for ID 102 only.
+  await db.query("UPDATE aliases SET label=$1 WHERE id=$2", ["AB-2",102]);
+  const corrected = [original[0], {id:102,team:"A",label:"AB-2"}, original[2]];
+  assert.deepEqual(await rows(), corrected, "reviewed correction");
+  assert.deepEqual(await collisions(), [], "no unresolved collision");
+  await db.exec(ddl);
+  assert.deepEqual(await indexNames(), ["normalized_unique","raw_unique"]);
+  console.log("reviewed correction 102=AB-2; normalized index present");
+
+  await rejected("INSERT INTO aliases VALUES (104,'A','aB-1')",
+    "same team normalized duplicate");
+  await rejected("UPDATE aliases SET team='A' WHERE id=103",
+    "move into conflicting team");
+  assert.deepEqual(await rows(), corrected, "failed writes unchanged");
+  await db.exec("INSERT INTO aliases VALUES (104,'C','aB-1')");
+  assert.deepEqual(await rows(), [...corrected,{id:104,team:"C",label:"aB-1"}]);
+  assert.deepEqual(await collisions(), []);
+  console.log("same team insert and move rejected; different team accepted");
+  console.log("PGlite memory fixture only; server migration and concurrency NOT RUN");
+} finally {
+  await db.close();
+}</code></pre>
+      </div>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتيجة فحص التكرار قبل وبعد القيد</summary>
+        <ol class="list-decimal ps-5 space-y-2 mt-2 text-sm leading-7">
+          <li>فهرس النص الخام داخل الفريق نجح، لكن تجميع نفس التعبير المطلوب للفهرس الجديد كشف 101 و102 في الفريق A فقط. تحديد المعرّفات أهم من عدّ المكررات وحده.</li>
+          <li>محاولة الفهرس الجديد ترفض بـ <bdi dir="ltr">23505</bdi>، ولا تغيّر الصفوف أو الفهرس السابق. هذه تجربة DDL في الذاكرة وليست عملية ترحيل فعلية.</li>
+          <li>في العينة، مصدر تدريبي مراجع يثبت الكود AB-2 للسجل 102 فقط. بعد التصحيح والتحقق من عدم وجود تعارضات، ينجح الفهرس المركب على <bdi dir="ltr"><code>team, lower(btrim(label))</code></bdi>؛ قيمة العرض الأصلية لبقية الصفوف محفوظة.</li>
+          <li>إضافة صيغة مكافئة داخل A، أو نقل سجل الفريق B إلى A مع نفس الكود، يرفضان. نفس الكود ضمن فريق ثالث C يقبل. الفحص يقرأ الصفوف والفهارس الفعلية بعد الرفض والقبول.</li>
+        </ol>
+        <p class="mt-2 leading-7">قيد المثال على ASCII وعمود non-null ومقارنة C؛ لا تعمم lower وbtrim على العربية أو Unicode أو الفراغات المختلفة أو سياسة مساواة عامة. لا تحذف السجل المتعارض أو تدمج الهوية تلقائيًا لتنجح العملية. إذا لم يثبت التصحيح، يبقى قرار الترحيل معلقًا.</p>
+      </details>
+      <p class="mt-2 leading-7"><strong>جرّب فشلًا مقصودًا:</strong> غيّر الاستعلام إلى التجميع على النص الخام، أو أزل الفريق من الفهرس المركب، أو غيّر المعرف المصحح. يجب أن تكشف التأكيدات الفرق بين التكرار الحقيقي والنطاق المعتمد. لا تغيّر سياسة مساواة رمز في مشروعك دون قرار متطلبات.</p>
+      <p class="mt-2 leading-7"><strong>طبّق على مشروعك:</strong> في <bdi dir="ltr"><code>docs/POSTGRES_SETUP.md</code></bdi> وثّق التعبير والنطاق وقواعد اللغة والفراغات والـ NULL قبل توليد migration، وافحص بيانات اختبار تمثل المكررات القديمة. أعد الفحص عند اعتماد القيد: بين الفحص والإنشاء قد تصل كتابة جديدة. اختبار PostgreSQL الفعلي وحجم البيانات والأقفال والتزامن والترحيل وخطة الرجوع يحتاجون دليلًا مستقلًا. لم يُشغّل خادم خارجي أو ORM أو ترحيل مشروع.</p>
+      <a href="#migration-unique-local-lab" class="inline-flex min-h-[44px] items-center font-bold underline">راجع فحص التكرار القديم قبل الترحيل</a>
+      <!-- reader-example-return:postgres-normalized-unique-proof -->
+    </section>
+
     <section class="callout note my-6" aria-labelledby="migration-default-unknown-proof">
       <h4 id="migration-default-unknown-proof" class="text-lg font-black">ترحيل ناجح، لكن القيمة الافتراضية أخفت بيانات مجهولة</h4>
       <p class="mt-2 leading-7">مثال اصطناعي مستقل: سجلّا معدّتين قديمين 101 و102 بلا حقل للكمية المتاحة. المصدر التدريبي المراجع يثبت أن كمية 101 تساوي صفرًا، لكن كمية 102 غير معروفة. لو أضفنا الحقل إلزاميًا مع صفر افتراضي، هل ظهور الصفر عند السجلين يعني أننا عدّينا القطع فعلًا؟</p>
