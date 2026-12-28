@@ -12,11 +12,12 @@ import { createLocalNavigationReturn, internalSameTabLink, restoreResultFocus, e
 
 const focusRing='focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 const action='inline-flex min-h-[44px] min-w-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 '+focusRing;
-const navigationReturn=createLocalNavigationReturn<{query:string;path:string;expanded:string[]}>();
+const navigationReturn=createLocalNavigationReturn<{query:string;path:string;expanded:string[];showOtherCode?:boolean}>();
 
 export function TrainingFileFinder({entries,codeReferences}:{entries:readonly OnlineTrainingListing[];codeReferences:readonly TrainingCodeReference[]}){
   const [ready,setReady]=useState(false);
   const [query,setQuery]=useState('');
+  const [showOtherCode,setShowOtherCode]=useState(false);
   const [returnPath,setReturnPath]=useState<string|null>(null);
   const [restoredExpanded,setRestoredExpanded]=useState<string[]|null>(null);
   const field=useRef<HTMLInputElement>(null);
@@ -24,7 +25,7 @@ export function TrainingFileFinder({entries,codeReferences}:{entries:readonly On
   const codeList=useRef<HTMLUListElement>(null);
   useEffect(()=>{
     const previous=navigationReturn.take(window.location.href);
-    if(previous){setQuery(previous.query);setReturnPath(previous.path);setRestoredExpanded(previous.expanded);}
+    if(previous){setQuery(previous.query);setReturnPath(previous.path);setRestoredExpanded(previous.expanded);setShowOtherCode(previous.showOtherCode===true);}
     setReady(true);
   },[]);
   useEffect(()=>{
@@ -38,11 +39,15 @@ export function TrainingFileFinder({entries,codeReferences}:{entries:readonly On
     return()=>cancelAnimationFrame(frame);
   },[returnPath]);
   const result=searchTrainingFiles(query,entries);
-  const codeMatches=result.mode==='none'?findTrainingCodeReferences(query,codeReferences):[];
+  // Exact downloadable names/paths keep their precise meaning. A broad
+  // filename match can also have copy-only examples that aren't downloads.
+  const matchingCode=result.mode==='none'||result.mode==='partial'?findTrainingCodeReferences(query,codeReferences):[];
+  const mixed=result.mode==='partial'&&matchingCode.length>0;
+  const codeMatches=result.mode==='none'||(mixed&&showOtherCode)?matchingCode:[];
   const extraCount=result.files.filter(file=>file.kind==='supplemental-examples').length;
   const dataCount=result.files.filter(file=>file.kind==='production-data').length;
   const examples=['quantity_lab.py','next-layout-lab-sources.zip','runbook.md'].filter(name=>entries.some(file=>file.filename===name));
-  function updateQuery(value:string){setRestoredExpanded(null);setQuery(value);}
+  function updateQuery(value:string){setRestoredExpanded(null);setShowOtherCode(false);setQuery(value);}
   function focusSearch(clear=false){
     if(clear)updateQuery('');
     field.current?.focus({preventScroll:true});
@@ -76,8 +81,8 @@ export function TrainingFileFinder({entries,codeReferences}:{entries:readonly On
         className={'min-h-[44px] min-w-0 grow basis-40 rounded-lg border border-[var(--border-color)] bg-[var(--bg-body)] px-3 text-sm '+focusRing}/>
       {query&&<button type="button" onClick={()=>focusSearch(true)} className="min-h-[44px] shrink-0 rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2">امسح البحث</button>}
     </div>
-    <p id="training-file-query-help" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">اكتب جزءًا من الاسم أو الصقه كاملًا، أو الصق مسار الملف المطابق بعد فك حزمة المواد. إذا لم يوجد ملف تنزيل مطابق، نبحث أيضًا في أسماء الأكواد القابلة للنسخ، حتى دون امتداد. <bdi dir="ltr">Enter</bdi> ينقلك لأول نتيجة دون فتحها؛ <bdi dir="ltr">Escape</bdi> يرجع لخانة البحث، ثم يمسحها من داخل الخانة. عند الرجوع بزر المتصفح، بتظل مسارات النتائج اللي فتحتها أو أغلقتها كما كانت. الفهرس الكامل بالأسفل لا يتغيّر؛ المصادر الإضافية وعينات البيانات تظهر بأنواع منفصلة.</p>
-    <p role="status" className="mt-2 text-sm font-bold leading-6">{result.mode==='idle'?'':result.mode==='none'?(codeMatches.length?<>لا يوجد ملف تنزيل مطابق في الفهرس. أسماء رؤوس الكود المطابقة: <bdi dir="ltr">{codeMatches.length}</bdi></>:'ما لقينا اسم ملف مطابق في فهرس التدريب.'):<>{result.mode==='exact-name'?'مطابقة اسم الملف':result.mode==='exact-path'?'مطابقة مسار داخل الحزمة':'أسماء ملفات مطابقة'}: <bdi dir="ltr">{result.files.length}</bdi>{extraCount>0&&<> · منها <bdi dir="ltr">{extraCount}</bdi> من مصادر الأمثلة الإضافية</>}{dataCount>0&&<> · منها <bdi dir="ltr">{dataCount}</bdi> من عينات بيانات محاضرة 18</>}</>}</p>
+    <p id="training-file-query-help" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">اكتب جزءًا من الاسم أو الصقه كاملًا، أو الصق مسار الملف المطابق بعد فك حزمة المواد. إذا لم يوجد ملف تنزيل مطابق، نبحث أيضًا في أسماء الأكواد القابلة للنسخ، حتى دون امتداد. في البحث الجزئي إذا وُجد النوعان نعرض عدد أمثلة النسخ المنفصلة مع خيار فتحها. <bdi dir="ltr">Enter</bdi> ينقلك لأول نتيجة دون فتحها؛ <bdi dir="ltr">Escape</bdi> يرجع لخانة البحث، ثم يمسحها من داخل الخانة. عند الرجوع بزر المتصفح، بتظل مسارات النتائج اللي فتحتها أو أغلقتها كما كانت. الفهرس الكامل بالأسفل لا يتغيّر؛ المصادر الإضافية وعينات البيانات تظهر بأنواع منفصلة.</p>
+    <p role="status" className="mt-2 text-sm font-bold leading-6">{result.mode==='idle'?'':result.mode==='none'?(codeMatches.length?<>لا يوجد ملف تنزيل مطابق في الفهرس. أسماء رؤوس الكود المطابقة: <bdi dir="ltr">{codeMatches.length}</bdi></>:'ما لقينا اسم ملف مطابق في فهرس التدريب.'):<>{result.mode==='exact-name'?'مطابقة اسم الملف':result.mode==='exact-path'?'مطابقة مسار داخل الحزمة':'أسماء ملفات مطابقة'}: <bdi dir="ltr">{result.files.length}</bdi>{extraCount>0&&<> · منها <bdi dir="ltr">{extraCount}</bdi> من مصادر الأمثلة الإضافية</>}{dataCount>0&&<> · منها <bdi dir="ltr">{dataCount}</bdi> من عينات بيانات محاضرة 18</>}{mixed&&<> · أمثلة كود إضافية مطابقة للنسخ: <bdi dir="ltr">{matchingCode.length}</bdi> (مش ملفات تنزيل).</>}</>}</p>
     {result.mode==='none'&&codeMatches.length===0&&<p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">مش كل ملف مشروع أو ورقة تقييم جزء من هذا الفهرس. جرّب اسمًا من الملفات المتاحة بدل مسار من جهازك. إذا كان الاسم أو المسار التدريبي المطابق مكتوبًا في رأس كود مثال للنسخ، جرّب <a href="/learn/examples" className={action}>فهرس أمثلة الشرح</a> وابحث بنفس الاسم.</p>}
     {(result.mode==='idle'||(result.mode==='none'&&codeMatches.length===0))&&<div className="mt-1 flex flex-wrap gap-1" role="group" aria-label="أسماء ملفات للتجربة">
       {examples.map(name=><button key={name} type="button" dir="ltr" onClick={()=>{updateQuery(name);focusSearch();}} className={action+' min-w-0 break-all text-left font-mono text-xs'}>{name}</button>)}
@@ -85,12 +90,14 @@ export function TrainingFileFinder({entries,codeReferences}:{entries:readonly On
     {result.files.length>0&&<ul ref={list} aria-label="نتائج بحث أسماء الملفات" className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
       {result.files.map(file=><li key={file.path} className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2">
         <Link prefetch={false} href={file.href} data-file-result={file.path} aria-describedby={trainingFileContextId(file.path,'search')} aria-label={'افتح شرح نتيجة البحث: '+file.filename}
-          onClick={event=>{if(internalSameTabLink(event))navigationReturn.remember(window.location.href,{query,path:file.path,expanded:expandedResultKeys(list.current,'data-file-result')});}}
+          onClick={event=>{if(internalSameTabLink(event))navigationReturn.remember(window.location.href,{query,path:file.path,expanded:expandedResultKeys(list.current,'data-file-result'),showOtherCode});}}
           className={action.replace('text-sm','text-xs min-[380px]:text-sm').replace('px-2','px-1')+' flex w-full min-w-0 justify-start text-left font-mono'} dir="ltr"><bdi dir="ltr" className="min-w-0 break-all">{file.filename}</bdi></Link>
         <p id={trainingFileContextId(file.path,"search")} className="px-1 text-xs leading-6 text-[var(--text-muted)]">{file.kind==='supplemental-examples'&&<strong className="block">مصدر مثال إضافي، مش مختبر أساسي</strong>}{file.kind==='production-data'&&<strong className="block">عينة بيانات اصطناعية، مش كود أو اختبار مشروع</strong>}{file.kind!=='supplemental-examples'&&file.kind!=='production-data'&&<strong className="block">{TRAINING_FILE_GROUPS.find(group=>group.id===file.kind)?.title}</strong>}<BidiText text={file.label}/>{file.kind==='core-packs'&&<> · {TRAINING_PACK_EXTRACTION_NOTE}</>}</p>
         <TrainingFilePath file={file} expanded={restoredExpanded?restoredExpanded.includes(file.path):result.mode==='exact-path'}/>
       </li>)}
     </ul>}
+    {mixed&&<button type="button" aria-expanded={showOtherCode} aria-controls="training-code-results-panel" onClick={()=>setShowOtherCode(value=>!value)} className={action+' mt-2 border border-[var(--border-color)] text-start [overflow-wrap:anywhere]'}>{showOtherCode?'أخفِ أمثلة الكود المطابقة':'اعرض أمثلة الكود المطابقة أيضًا'} <bdi dir="ltr" className="ms-1">({matchingCode.length})</bdi></button>}
+    <div id="training-code-results-panel" hidden={codeMatches.length===0}>
     {codeMatches.length>0&&<div className="mt-2 rounded-lg border border-[var(--border-color)] p-2">
       <p id="training-code-copy-help" className="text-xs leading-6 text-[var(--text-muted)]">لقينا اسم كود مطابقًا كليًا أو جزئيًا، أو مسارًا تدريبيًا مطابقًا بالكامل في رأس الكود داخل الشرح. هاي روابط للأمثلة للقراءة والنسخ فقط، مش ملفات تنزيل ولا مسارات على جهازك. للتجارب المصنّفة نعرض البيئة والحدود للشرح الحالي، لا لنسخة محفوظة أقدم.</p>
       <p id="training-code-saved-help" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">فحص النسخة المحفوظة يفتح بطاقة الدرس في هذا المتصفح فقط ولا يثبت أن هذا المثال موجود فيها؛ ابحث هناك بعد «كود:» عن الاسم الظاهر.</p>
@@ -98,19 +105,20 @@ export function TrainingFileFinder({entries,codeReferences}:{entries:readonly On
         {codeMatches.map(reference=><li key={reference.key} className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2">
           <p id={trainingFileContextId(reference.key,"copy-code")} className="px-2 text-xs leading-6 text-[var(--text-muted)]">موضوع <bdi dir="ltr">{reference.number}</bdi> · <bdi dir="ltr" className="block font-mono [overflow-wrap:anywhere]">{reference.filename}</bdi></p>
           <Link prefetch={false} href={reference.href} data-training-code-result={reference.key} aria-describedby={trainingFileContextId(reference.key,"copy-code")+" training-code-copy-help"+(reference.practice?" "+trainingFileContextId(reference.key,"copy-runtime"):"")} aria-label={'افتح شرح مثال الكود: موضوع '+reference.number+' · '+reference.label}
-            onClick={event=>{if(internalSameTabLink(event))navigationReturn.remember(window.location.href,{query,path:reference.key,expanded:[]});}}
+            onClick={event=>{if(internalSameTabLink(event))navigationReturn.remember(window.location.href,{query,path:reference.key,expanded:expandedResultKeys(list.current,'data-file-result'),showOtherCode});}}
             className={action+' flex w-full min-w-0 [overflow-wrap:anywhere]'}><span className="min-w-0"><BidiText text={reference.label}/></span></Link>
           {reference.practice&&<p id={trainingFileContextId(reference.key,"copy-runtime")} data-training-code-practice-context={reference.key} className="mx-2 mb-1 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-2 text-xs leading-6 text-[var(--text-muted)] [overflow-wrap:anywhere]">
             <strong className="text-[var(--text-main)]">بيئة تشغيل المثال الحالي: </strong><bdi dir="ltr">{reference.practice.runtime}</bdi> · {reference.practice.limit} <span>للنسخ من الشرح، مش تنزيل مستقل.</span>
           </p>}
           <Link prefetch={false} href={'/saved#'+savedLessonFragment(reference.href.slice('/learn/'.length).split('#')[0])} data-training-code-saved-result={reference.key} aria-describedby="training-code-saved-help"
             aria-label={'افحص نسخة الدرس المحفوظة · موضوع '+reference.number+' · '+reference.filename}
-            onClick={event=>{if(internalSameTabLink(event))navigationReturn.remember(window.location.href,{query,path:'saved:'+reference.key,expanded:[]});}}
+            onClick={event=>{if(internalSameTabLink(event))navigationReturn.remember(window.location.href,{query,path:'saved:'+reference.key,expanded:expandedResultKeys(list.current,'data-file-result'),showOtherCode});}}
             className={action+' [overflow-wrap:anywhere]'}>افحص نسخة الدرس المحفوظة</Link>
         </li>)}
       </ul>
       <a href="/learn/examples" className={action+' mt-1'}>فهرس أمثلة الشرح</a>
     </div>}
+    </div>
     {(result.files.length>0||codeMatches.length>0)&&<button type="button" onClick={()=>focusSearch()} className={action+' mt-2'}>ارجع لتعديل البحث</button>}
   </div>;
 }
