@@ -744,6 +744,120 @@ finally:
     <!-- reader-example-return:django-queryset-cache-proof -->
   </section>
 
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="django-create-or-compare-proof">
+    <h4 id="django-create-or-compare-proof" class="text-lg font-black">مختبر Django: رجع get_or_create بدون خطأ، هل تغيّرت الكمية؟</h4>
+    <p class="mt-2 leading-7">في سجل تدريبي نفترض أن هوية الطلب هي زوج <bdi dir="ltr"><code>(team, ref)</code></bdi> فريد في قاعدة البيانات، والكمية قيمة منفصلة. عقد الإنشاء في المثال: تكرار نفس الهوية والقيمة يعيد السجل القديم؛ نفس الهوية بقيمة مختلفة تعارض، لا تحديث تلقائي. هذا ليس حكمًا معتمدًا لكل نظام أو تصميمًا كاملًا لمنع تكرار العمليات.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2">
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3"><strong>إنشاء أو قراءة</strong><p class="mt-1 text-sm leading-7"><bdi dir="ltr"><code>get_or_create</code></bdi> يبحث بالحقول الممرّرة خارج defaults؛ إذا وجد السجل لا يطبق defaults عليه.</p></div>
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3"><strong>تحديث صريح</strong><p class="mt-1 text-sm leading-7"><bdi dir="ltr"><code>update_or_create</code></bdi> يحدّث الحقول في defaults للسجل الموجود. لا تستبدل الأولى بالثانية إذا العقد يرفض تغيير البيانات عند التكرار.</p></div>
+    </div>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> أول طلب A/R1 كميته 2. طلب ثانٍ بنفس الهوية ولكن كمية 3. هل <bdi dir="ltr"><code>created=False</code></bdi> يعني وصول القيمة الجديدة؟ وماذا إذا جعلنا الكمية جزءًا من البحث بدل defaults، مع أن القيد الفريد لا يشملها؟</p>
+    <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>django_create_or_compare_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python django_create_or_compare_lab.py</code></bdi> في بيئة تدريب منفصلة فيها Django 5.2 ودون <bdi dir="ltr">-O</bdi>. قاعدة SQLite جديدة بالذاكرة، لا تشغّل الكود في shell مشروعك. نقارن القراءة الفعلية لكل صف بعد العمليات المتسلسلة، لا قيمة created فقط.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / Django 5.2 · django_create_or_compare_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر الإنشاء أو المقارنة">نسخ الكود</button></div>
+      <pre class="code-content"><code># Standalone file, never inside manage.py shell.
+import django
+from django.conf import settings
+
+settings.configure(
+    INSTALLED_APPS=[],
+    DATABASES={"default": {
+        "ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"
+    }},
+    DEFAULT_AUTO_FIELD="django.db.models.AutoField",
+)
+django.setup()
+from django.db import models, connection, IntegrityError, transaction
+
+class Entry(models.Model):
+    team = models.CharField(max_length=10)
+    ref = models.CharField(max_length=10)
+    quantity = models.PositiveIntegerField()
+
+    class Meta:
+        app_label = "training"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["team", "ref"], name="unique_team_ref"
+            )
+        ]
+
+assert connection.vendor == "sqlite"
+assert connection.settings_dict["NAME"] == ":memory:"
+with connection.schema_editor() as schema:
+    schema.create_model(Entry)
+
+def rows():
+    return list(Entry.objects.order_by("team", "ref").values_list(
+        "team", "ref", "quantity"
+    ))
+
+def create_or_compare(team, ref, quantity):
+    obj, created = Entry.objects.get_or_create(
+        team=team, ref=ref, defaults={"quantity": quantity}
+    )
+    if created:
+        return "CREATED", obj.pk
+    if obj.quantity == quantity:
+        return "SAME", obj.pk
+    return "CONFLICT", obj.pk
+
+try:
+    status, first = create_or_compare("A", "R1", 2)
+    assert status == "CREATED"
+    assert rows() == [("A", "R1", 2)]
+    print("first: CREATED, A/R1=2")
+
+    assert create_or_compare("A", "R1", 2) == ("SAME", first)
+    assert create_or_compare("A", "R1", 3) == ("CONFLICT", first)
+    assert rows() == [("A", "R1", 2)]
+    print("repeat: SAME; changed input: CONFLICT; A/R1 still 2")
+
+    obj, created = Entry.objects.get_or_create(
+        team="A", ref="R1", defaults={"quantity": 3}
+    )
+    assert not created and obj.pk == first and obj.quantity == 2
+    assert rows() == [("A", "R1", 2)]
+    print("defaults are not updates: created=False, stored=2")
+
+    try:
+        with transaction.atomic():
+            Entry.objects.get_or_create(team="A", ref="R1", quantity=3)
+    except IntegrityError:
+        assert rows() == [("A", "R1", 2)]
+        print("quantity in lookup: duplicate rejected; original remains")
+    else:
+        raise AssertionError("expected unique constraint rejection")
+
+    status, second = create_or_compare("B", "R1", 5)
+    assert status == "CREATED" and second != first
+    assert rows() == [("A", "R1", 2), ("B", "R1", 5)]
+    print("same ref in another team: new row, B/R1=5")
+
+    # A separate, deliberately chosen UPDATE contract, not a retry.
+    obj, created = Entry.objects.update_or_create(
+        team="A", ref="R1", defaults={"quantity": 3}
+    )
+    assert not created and obj.pk == first
+    assert rows() == [("A", "R1", 3), ("B", "R1", 5)]
+    print("explicit update: created=False, A/R1=3; B/R1 unchanged")
+    print("SQLite fixture; permissions, concurrency, API and PostgreSQL NOT RUN")
+finally:
+    connection.close()</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف معنى created ونتيجة القراءة بعد كل محاولة</summary>
+      <ol class="mt-2 list-decimal ps-5 space-y-2 text-sm leading-7">
+        <li>أول إنشاء A/R1 بكمية 2 يعطي CREATED. نفس القيمة تعيد SAME، وتغييرها إلى 3 يعطي CONFLICT في دالة المقارنة. المعرّف والصف المخزّن لم يتغيّرا.</li>
+        <li>استدعاء get_or_create مباشرةً مع defaults لكمية 3 يعيد created=False وكمية 2 من السجل. created=False لا يثبت توافق البيانات الجديدة مع المخزّنة. وضع الكمية في شروط البحث يجعل محاولة الإنشاء تتعارض مع القيد الفريد؛ لا نعتبر الخطأ تحديثًا، ونلتقطه خارج المعاملة.</li>
+        <li>نفس المرجع R1 للفريق B مسموح في هذا العقد ويعطي صفًا منفصلًا بقيمة 5. إزالة team من نطاق المقارنة تكسر هذا السلوك. وجود القيد هنا لا يثبت أن طالبًا مخوّل بالكتابة للفريق.</li>
+        <li>في مسار تحديث صريح منفصل، update_or_create يعيد created=False أيضًا، لكن قراءة A/R1 تعطي 3، وB/R1 تبقى 5. نفس العلامة تحمل معنى مختلفًا بحسب العملية واختبار القيمة الفعلية.</li>
+      </ol>
+    </details>
+    <p class="mt-3 leading-7"><strong>جرّب كسر العقد:</strong> قارن created وحده بدل مقارنة الكمية، أو استبدل get_or_create في دالة الإنشاء بـ update_or_create، أو احذف القيد الفريد، أو احذف team من نطاق البحث. افحص أن التأكيدات تكشف التعارض أو الكتابة غير المطلوبة. في <bdi dir="ltr"><code>docs/TEST_RESULTS.md</code></bdi> سجّل الهوية والحقول التي تُقارن وحدود التفرد ونتيجة القراءة، وحدّد إذا المطلوب إنشاء أو تعديل معتمد. هذه تجربة ORM متسلسلة على مدخلات صحيحة الشكل، لا قفل أو اختبار تزامن أو صلاحيات أو ترحيل PostgreSQL أو API. لا تعتمدها كضمان إعادة محاولة عملية لها آثار جانبية. <a href="/learn/backend-architecture-api-contracts#api-replay-body-meaning-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع مقارنة معنى مدخل إعادة المحاولة في عقد API</a>. مثال للنسخ، لا ملف تنزيل مستقل.</p>
+    <!-- reader-example-return:django-create-or-compare-proof -->
+  </section>
+
   <!-- 4. Native Migrations Mechanism -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. آلية التهجيرات الأصلية (Django Native Migrations)</h3>

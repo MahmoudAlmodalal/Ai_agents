@@ -15,7 +15,7 @@ test('Python, SQLite, framework, Node and Git groups preserve all actual example
   const specs=[
     ['python-data',pythonDataPracticeExamples(topics),[['values',2],['csv',3],['runtime',5],['artifacts',3],['api',5]]],
     ['sqlite',sqlitePracticeExamples(topics),[['relations',3],['write',5],['report',8]]],
-    ['framework',frameworkPracticeExamples(topics),[['django',7],['fastapi',6]]],
+    ['framework',frameworkPracticeExamples(topics),[['django',8],['fastapi',6]]],
     ['node',nodePracticeExamples(topics),[['node-only',10],['playwright',2]]],
     ['git',gitPracticeExamples(topics),[['branches',4],['agent',2],['delivery',2]]],
   ] as const;
@@ -39,7 +39,7 @@ test('focused material ZIPs show only purposes with included authentic examples 
     ['backend-architecture-api-contracts','python-data','api',5],
     ['database-performance-engineering','sqlite','report',7],
     ['auth-permissions','framework','fastapi',1],
-    ['django-backend','framework','django',3],
+    ['django-backend','framework','django',4],
     ['backend-architecture-api-contracts','node','node-only',2],
   ] as const;
   for(const [slug,kind,purpose,count] of cases){
