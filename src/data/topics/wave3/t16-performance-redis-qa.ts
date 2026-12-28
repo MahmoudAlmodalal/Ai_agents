@@ -434,9 +434,13 @@ L2 × M2</pre><p>القيم تتكرر بسبب العلاقات، مش لأن �
 A: (2 maintenance)</pre><p>صف واحد لكل مفتاح في كل تجميع ثم ربطهما بالمعدّة.</p></div>
     </div>
     <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>join_aggregate_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python join_aggregate_lab.py</code></bdi> دون <bdi dir="ltr"><code>-O</code></bdi> (Python 3.11+). ينشئ ثلاث جداول SQLite معزولة في الذاكرة ولا يتصل بقاعدة مشروعك.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python / SQLite · join_aggregate_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تجميع العلاقات">نسخ الكود</button></div>
-      <pre class="code-content"><code>import sqlite3
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import sqlite3
 from contextlib import closing
 
 with closing(sqlite3.connect(":memory:")) as db:
@@ -596,9 +600,13 @@ with closing(sqlite3.connect(":memory:")) as db:
     <p class="mt-2 leading-7">في تقرير تدريبي عن مدة عمليات منفصلة بالمللي ثانية، عندنا عشرة مواضع قياس معروفة مسبقًا؛ سبعة قياسات معلومة وثلاثة NULL. كل صف يمثل محاولة واحدة، والصفر قيمة مرصودة لا غياب. المجموعة A نتائجها 0 و10 ومجهول، B أربع مرات 20، C مجهول مرتين، D صفر. نريد متوسط القياسات المعروفة، لا ادعاء متوسط كامل لكل المحاولات ولا عدد مستخدمين.</p>
     <p class="mt-2 leading-7">في SQL، <bdi dir="ltr"><code>AVG(duration)</code></bdi> يتجاهل NULL ويعطي NULL إن لم توجد قيمة معلومة. متوسط متوسطات المجموعات يعطي كل مجموعة ذات متوسط معلوم نفس الوزن، حتى لو اختلف عدد قياساتها. لحساب متوسط كل القياسات المعلومة من تقارير المجموعات نحتاج مجموع القيم وعدد القيم المعلومة، وليس المتوسط وحده.</p>
     <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>weighted_mean_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python weighted_mean_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). قاعدة SQLite بالذاكرة وصفوف اصطناعية فقط. نقارن الاستعلام على الصفوف الخام بتجميعها ثم إعادة جمع المجموع والعدّ، لا نقيس وقت استعلام فعلي.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python / SQLite · weighted_mean_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر متوسط القياسات المعلومة">نسخ الكود</button></div>
-      <pre class="code-content"><code>import sqlite3
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import sqlite3
 from contextlib import closing
 from math import isclose
 
@@ -686,9 +694,13 @@ with closing(sqlite3.connect(":memory:")) as db:
     <p class="mt-2 leading-7">في عينة معزولة مستوحاة من BorrowHub، نفترض وجود قائمة انتظار تدريبية تسمح بطلب معلق بلا معدّة محددة بعد. المطلوب تقرير «معرّفات المعدات التي لا يوجد لها طلب معلق مرتبط بها». الطلب غير المرتبط يسجّل في عدّاد منفصل، ولا ينسب لأي معدّة في هذا التقرير. هذا تعريف تدريبي فقط، مش قاعدة توفر أو إذن استعارة في نظامك.</p>
     <p class="mt-2 leading-7">قبل التشغيل توقّع: عندنا المعدات 1–4، وطلبان معلقان للمعدّة 1، وطلب مغلق للمعدّة 2 وملغي للمعدّة 3. إذا وصل طلب معلق جديد وقيمة مرجعه <bdi dir="ltr">NULL</bdi>، هل لازم تختفي المعدات 2 و3 و4 من التقرير؟ وهل القائمة الفارغة تعني دائمًا أن كل المعدّات لها طلبات معلقة؟</p>
     <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>null_exclusion_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python null_exclusion_lab.py</code></bdi> دون <bdi dir="ltr"><code>-O</code></bdi> (Python 3.11+). ينشئ قاعدة SQLite جديدة بالذاكرة لكل حالة، بمفتاح أجنبي مفعّل ومرجع يقبل NULL حسب فرضية العينة. لا يتصل بقاعدة مشروعك ولا ينفّذ تغييرًا عليها.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-4" dir="ltr">
       <div class="code-header"><span class="code-lang">Python / SQLite · null_exclusion_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر NULL واستبعاد السجلات">نسخ الكود</button></div>
-      <pre class="code-content"><code>import sqlite3
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import sqlite3
 from contextlib import closing
 
 def compare(rows):
@@ -780,9 +792,13 @@ print("SQLite fixture only; live availability and latency NOT RUN")</code></pre>
     </ul>
     <p class="mt-2 leading-7"><strong>توقّع قبل التشغيل:</strong> ما معرّفات الصفوف والأعداد إذا وضعنا شرط الحالة في <bdi dir="ltr"><code>WHERE</code></bdi>؟ وهل إضافة <bdi dir="ltr"><code>OR r.id IS NULL</code></bdi> تكفي؟ في الربط الذي يحفظ الصفوف اليسرى، ما الفرق بين عدّ الصفوف الناتجة وعدّ معرّف الطلب غير الفارغ؟</p>
     <p class="mt-2 leading-7">انسخ المقطع إلى ملف تدريبي جديد <bdi dir="ltr"><code>outer_join_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python outer_join_lab.py</code></bdi> (Python 3.11+، بدون <code dir="ltr">-O</code>). لا يستعمل خادمًا أو بيانات مشروعك.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python / SQLite · outer_join_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر شرط الربط الخارجي">نسخ</button></div>
-      <pre class="code-content"><code>import sqlite3
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import sqlite3
 from contextlib import closing
 
 fixture = [
@@ -849,9 +865,13 @@ print("SQLite fixture only; availability and performance NOT RUN")</code></pre>
     <p class="mt-2 leading-7">في كتالوج تدريبي مستقل، اتفقنا أن الطالب يبحث عن جزء من اسم المعدّة، وأن الرموز المكتوبة <bdi dir="ltr">%</bdi> و<bdi dir="ltr">_</bdi> لازم تُعامل كأحرف داخل الاسم، مش كأنماط بحث خاصة. لكن SQL <bdi dir="ltr">LIKE</bdi> يفسّر % كأي سلسلة و_ كمحرف واحد؛ تمرير القيمة كمعامل لا يلغي هذا المعنى.</p>
     <p class="mt-2 leading-7"><strong>توقّع:</strong> أي معدّة لازم تظهر عند البحث عن <bdi dir="ltr">Rack_</bdi>؟ هل <bdi dir="ltr">RackXA</bdi> مطابقة حرفية؟ وماذا إذا كان الاسم يحتوي !، وهو حرف الهروب الذي اخترناه في هذا المثال؟</p>
     <p class="mt-2 leading-7">انسخ المقطع باسم <bdi dir="ltr"><code>literal_search_lab.py</code></bdi> وشغّله بـ Python 3.11+ بدون <code dir="ltr">-O</code>. قاعدة SQLite جديدة في الذاكرة. في الطريقتين نمرر النمط كمعامل <bdi dir="ltr">?</bdi> ولا ندمج مدخل المستخدم بنص SQL. الفرق أن البحث الحرفي يهرب ! أولًا ثم % و_، ويعلن <bdi dir="ltr">ESCAPE '!'</bdi>، ويضيف علامتي % المقصودتين حول النص بعد الهروب.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · literal_search_lab.py · SQLite</span><button class="copy-btn" type="button" aria-label="نسخ مختبر البحث الحرفي">نسخ الكود</button></div>
-      <pre class="code-content"><code>import sqlite3
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import sqlite3
 from contextlib import closing
 
 fixture = [
@@ -926,9 +946,13 @@ with closing(sqlite3.connect(":memory:")) as db:
     </div>
     <p class="mt-3 leading-7">انسخ إلى <bdi dir="ltr"><code>latest_reading_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python latest_reading_lab.py</code></bdi> (Python 3.11+ دون <bdi dir="ltr">-O</bdi> ومكتبة SQLite تدعم window functions منذ 3.25). قاعدة جديدة بالذاكرة فقط، دون ملفات مشروعك أو اتصال خارجي. نقارن ربط أكبر وقت، وأكبر معرّف، والترتيب داخل مجموعة كل معدّة بـ <bdi dir="ltr"><code>ROW_NUMBER()</code></bdi> ثم اختيار الرتبة الأولى.</p>
     <p class="mt-2 leading-7"><strong>الجزء الثاني: هل القراءة الأحدث حديثة بما يكفي؟</strong> بعد اختيار السجل، ثبّت وقت تقييم التقرير عند 27 وحدّ العمر المسموح عند 5 وحدات زمنية (شامل الحد). وقت الرصد بعد 27 غير صالح لهذا التقييم؛ لا نرجع بصمت لحالة أقدم. نميّز عدم وجود قراءة عن قراءة قديمة أو مستقبلية؛ كل حالة غير صالحة تظهر UNKNOWN مع السبب ومعرّف آخر قراءة ووقتها إن وُجدا. نبني صفوف عرض مقترحة ونصدّر نفس اللقطة إلى CSV في الذاكرة، دون واجهة أو تنزيل فعلي.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python / SQLite · latest_reading_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر أحدث قراءة">نسخ الكود</button></div>
-      <pre class="code-content"><code>import csv
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import csv
 import io
 import sqlite3
 from contextlib import closing
@@ -1100,9 +1124,13 @@ with closing(sqlite3.connect(":memory:")) as db:
       <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>توقّع التعادل</strong><p class="mt-1 text-sm leading-7">نجبر مسارين للفهرسة داخل المختبر فقط، مختلفين في اتجاه المعرّف عند نفس الأولوية. الأولوية وحدها لا تحدد من يبقى خارج حد الصفين. أضف المعرّف الفريد إلى ORDER BY وافحص القيم والهوية والترتيب.</p></div>
     </div>
     <p class="mt-3 leading-7">انسخ إلى <bdi dir="ltr"><code>order_contract_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python order_contract_lab.py</code></bdi> (Python 3.11+ دون <bdi dir="ltr"><code>-O</code></bdi>). قاعدة SQLite جديدة بالذاكرة، لا تغيّر فهارس مشروعك أو إعداداته. يطبع إصدار SQLite والمخرجات المرصودة وهل ظهر الاختلاف بالفعل. إذا لم يظهر الفرق في إصدارك فلا يعني أن الترتيب غير المحدد صار مضمونًا.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python / SQLite · order_contract_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر عقد ترتيب SQL">نسخ الكود</button></div>
-      <pre class="code-content"><code>import sqlite3
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import sqlite3
 from contextlib import closing
 
 ROWS = [(101,2,"A"), (102,8,"B"), (103,8,"C"),

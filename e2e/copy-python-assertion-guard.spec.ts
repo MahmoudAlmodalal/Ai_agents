@@ -15,6 +15,19 @@ const cases=[
   ["redis-optional-infrastructure","cache-filter-key-proof","cache_filter_key_lab.py","15db305c0d9ac531683809b60413878ed454521e9fbee6201a406b998d9b976e"],
   ["redis-optional-infrastructure","cache-schema-version-proof","cache_schema_version_lab.py","25ba7b57f15c99de5de443d6aa1c051716eb6daac112adfb7f06e8a1b329abf7"],
   ["auth-permissions","auth-cache-scope-proof","protected_cache_demo.py","20f589ac349b84265009e919eb1da38af395e9cec158302bd56caffc87a44baa"],
+  ["services-selectors","services-conditional-stock-proof","conditional_stock.py","fa0029890d95c6753a187eaa8b651d53f2e8483e31063f74962f45af2123532c"],
+  ["services-selectors","services-outbox-retry-proof","outbox_lab.py","37d8a97034aa602dc6d2e0d5c04082ce6b911bc94f78b8104ff3e942c4dd61c9"],
+  ["services-selectors","services-seed-conflict-proof","seed_conflict_lab.py","54ba6852738fe97a5d25456aa56f8f9040c97ea1ccf0034e2f84e24a600a3f31"],
+  ["services-selectors","services-batch-atomicity-proof","batch_atomicity_lab.py","93cba9d27bab283aa37713448d1734a90f434a42513c032d0b74b09275233d0b"],
+  ["services-selectors","services-replay-atomicity-proof","replay_atomicity_lab.py","77a1420ab87f4553c4faa895311ab581219375297959283d96ed9ff81dacba97"],
+  ["services-selectors","services-read-failure-proof","selector_read_failure_lab.py","2b6eeff82a77568be9a21f7829ce660f5decbcacfb64cabd1f251cded0eaaa85"],
+  ["database-performance-engineering","db-join-aggregate-proof","join_aggregate_lab.py","e8f2837b8e297bfb42e6d1b493fed913da15b03bd2ba5decdd9819d3dcb4e2d1"],
+  ["database-performance-engineering","db-weighted-mean-proof","weighted_mean_lab.py","3c3cf35fbe8e28affd5537c0b50337cc13fc020065ae70487c34757644168749"],
+  ["database-performance-engineering","db-null-exclusion-proof","null_exclusion_lab.py","ff5e0023e511ccb13a54c8627581ee3f2a92d2b1401b362f9da81a8e5c652edd"],
+  ["database-performance-engineering","db-left-join-filter-proof","outer_join_lab.py","82b8e777e5ebab2a77c51ae8e6a17f10417774644da8cc09978e51d0a7ecc117"],
+  ["database-performance-engineering","db-literal-like-proof","literal_search_lab.py","527acde5970506fb32198dba32fe7fba09e73cfcaba9fc423e135cd8fe78de42"],
+  ["database-performance-engineering","db-latest-reading-proof","latest_reading_lab.py","a49e89a80ca8b5db121336c40fa0cb77b32c311e7885ce84aef42da1cfe514e3"],
+  ["database-performance-engineering","db-order-contract-proof","order_contract_lab.py","b720c84f6cb4e678ec8b9763320052c8ea548f1a376a0b86b8942f34b3147ceb"],
 ] as const;
 const message='Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.';
 const guard='if not __debug__:\n    raise SystemExit("'+message+'")\n';
@@ -36,6 +49,10 @@ for(const [slug,id,filename,digest] of cases){
     if(filename==='active_assignment_lab.py'){
       expect(source).toContain('inserted = insert(db, attempts[3])\n        assert inserted');
       expect(source).not.toContain('assert insert(');
+    }
+    if(filename==='replay_atomicity_lab.py'){
+      expect(source.match(/observed = submit\(/g)).toHaveLength(5);
+      expect(source).not.toMatch(/assert submit\(/);
     }
     if(filename==='cache_shared_miss_lab.py'){
       expect(source).toContain('recovered = await get()');
@@ -59,7 +76,8 @@ for(const [slug,id,filename,digest] of cases){
     const ordinary=spawnSync('python3',['-B','-c',source],{env,cwd:root,encoding:'utf8',timeout:20000});
     expect(ordinary.status,ordinary.stderr).toBe(0);
     expect(ordinary.stderr).toBe('');
-    expect(createHash('sha256').update(ordinary.stdout).digest('hex')).toBe(digest);
+    const normalized=ordinary.stdout.replace(/^SQLite \d+\.\d+\.\d+\n/,'SQLite VERSION\n');
+    expect(createHash('sha256').update(normalized).digest('hex')).toBe(digest);
     expect(readdirSync(root)).toEqual([]);
   });
 }

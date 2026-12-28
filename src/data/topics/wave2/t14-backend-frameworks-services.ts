@@ -2606,9 +2606,13 @@ export const topic44ServicesSelectorsHtml = `
       <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>حد التقاط الخطأ</strong><p class="mt-1 text-sm leading-7">الدالة الثانية تلتقط أخطاء SQLite حول القراءة فقط، وترفع خطأً واضحًا يحتفظ بالسبب داخليًا. الفشل في التحويل خارج هذا الحد لا يتحول إلى قائمة فارغة.</p></div>
     </div>
     <p class="mt-3 leading-7">انسخ إلى <bdi dir="ltr"><code>selector_read_failure_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python selector_read_failure_lab.py</code></bdi> (Python 3.11+ دون <bdi dir="ltr"><code>-O</code></bdi>). قاعدتا SQLite جديدتان بالذاكرة واتصال تدريبي مغلق، لا قاعدة مشروعك ولا شبكة. خمس حالات مصطنعة؛ الحارس الخارجي يعرض نوع السبب لأغراض التدريب فقط، لا نص استثناء داخلي لعميل HTTP.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python / SQLite · selector_read_failure_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر فشل قراءة Selector">نسخ الكود</button></div>
-      <pre class="code-content"><code>import sqlite3
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import sqlite3
 from contextlib import closing
 
 class SelectorReadError(Exception):
@@ -2795,9 +2799,13 @@ with closing(sqlite3.connect(":memory:")) as db:
     <p class="mt-2 leading-7">في خطوة تخصيص اصطناعية بعد الموافقة المطلوبة، الطلبان قرآ نفس الكمية (١)، ثم يكتبان بالتتابع. القاعدة هنا: الكمية المتاحة + عدد الحركات الناجحة لهذه الوحدة لازم يساوي الكمية الابتدائية (١). ما في إرجاع وحدات أو مخزون إضافي في هذه العيّنة. هذا ليس عقدًا كاملًا لنظام BorrowHub.</p>
     <p class="mt-2 leading-7"><strong>توقّع:</strong> لو كل طلب كتب القيمة ٠ المحسوبة من قراءته القديمة وأضاف حركة، قيد عدم السالب رح يمرّ. هل معناته تخصّصت وحدة واحدة فقط؟ قارن مع تحديث شرطي يحسب النقص من القيمة الحالية داخل المعاملة، ويتحقق من عدد الصفوف الذي يرجعه <bdi dir="ltr"><code>rowcount</code></bdi> قبل إضافة الحركة.</p>
     <p class="mt-2 leading-7">احفظ المقطع الكامل باسم <bdi dir="ltr"><code>conditional_stock.py</code></bdi> وشغّله بـ Python 3.11 أو 3.12 دون <code dir="ltr">-O</code>. ينشئ قاعدتين SQLite في مجلّد مؤقت خاص، واتصالين لكل حالة وقراءة مستقلة بعد الكتابتين. المجلّد يُزال بعد إغلاق الاتصالات؛ لا يفتح قاعدة مشروعك ولا يحتاج شبكة أو حزمًا إضافية.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python / SQLite · conditional_stock.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر التخصيص الشرطي">نسخ</button></div>
-      <pre class="code-content"><code>import sqlite3
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import sqlite3
 from contextlib import closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -3277,9 +3285,13 @@ try {
     </div>
     <p class="mt-2 leading-7"><strong>توقّع قبل التشغيل:</strong> لو فشلت معاملة الطلب، هل يبقى حدث؟ لو التزم المستقبِل بالأثر ولم تصل للمصدر علامة النجاح، كم محاولة وكم أثرًا تتوقع بعد إعادة إرسال نفس E1؟</p>
     <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>outbox_lab.py</code></bdi> داخل مجلد تدريب منفصل وشغّله بـ <bdi dir="ltr"><code>python outbox_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). ينشئ ملفي SQLite مؤقتين جديدين ويحذفهما عند خروج سياق المجلد المؤقت؛ لا يفتح ملفات مشروعك ولا يرسل تنبيهات حقيقية.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python / SQLite · outbox_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر سجل الإرسال المؤجل">نسخ</button></div>
-      <pre class="code-content"><code>import sqlite3
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import sqlite3
 from contextlib import closing, contextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -3637,9 +3649,13 @@ try {
     <p class="mt-2 leading-7">في عقد تغذية تدريبي (Seed) مستقل، لدينا سجل مصطنع A بكمية 2. المعرّف ثابت وكمية التدريب إلزامية وموجبة. إعادة نفس المعرّف ونفس الكمية مقبولة بلا كتابة ثانية؛ اختلاف الكمية لنفس المعرّف يحتاج مراجعة، والقيمة صفر أو مجهولة مرفوضة. هذه سياسة المثال، وليست قاعدة كل مخزون أو كل عمود كمية.</p>
     <p class="mt-2 leading-7">قارن أمر <bdi dir="ltr"><code>INSERT OR IGNORE</code></bdi> في SQLite، الذي قد يتجاهل مخالفة قيد أيضًا، مع معالجة تعارض المعرّف فقط عبر <bdi dir="ltr"><code>ON CONFLICT(id) DO NOTHING</code></bdi> وقراءة القيم الدقيقة. قبل التشغيل، توقّع حالة كل صف: B جديد بكمية 3، A بنفس 2، A بكمية 9، C بصفر، D بقيمة مجهولة. هل عدد الصفوف يوضح الفرق؟</p>
     <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>seed_conflict_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python seed_conflict_lab.py</code></bdi> في مجلد تدريب جديد (Python 3.11+ دون <code dir="ltr">-O</code>). كل طريقة تبدأ من قاعدة SQLite مستقلة في الذاكرة بإعداد معروف، وتجرّب الحالات بالتسلسل، كل محاولة بمعاملة خاصة. لا تفتح أي قاعدة مشروع، ولا تختبر دفعة واحدة all-or-nothing أو API أو أقفالًا.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python / SQLite · seed_conflict_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تعارض بيانات التدريب">نسخ</button></div>
-      <pre class="code-content"><code>import sqlite3
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import sqlite3
 from contextlib import closing
 
 cases = [
@@ -3730,9 +3746,13 @@ print("Sequential SQLite memory only; project seed, PostgreSQL and API NOT RUN")
       <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>قبول جزئي مقصود</strong><p class="text-sm leading-7">إذا سمح العقد بذلك، يمكن حفظ B وD ورفض C، لكن لازم نعرض نتيجة كل صف والدفعة كقبول جزئي.</p></div>
     </div>
     <p class="mt-3 leading-7">انسخ <bdi dir="ltr"><code>batch_atomicity_lab.py</code></bdi> إلى مجلد تدريب جديد وشغّل <bdi dir="ltr"><code>python batch_atomicity_lab.py</code></bdi> (Python 3.11 أو 3.12 دون <bdi dir="ltr">-O</bdi>). كل حالة في قاعدة SQLite بالذاكرة، باستخدام حدود SQL صريحة للمعاملة. الطريقة الأولى خطأ متعمّد لإظهار الخطر فقط، وليست تعليمات لمعالجة فشل قاعدة حقيقية. لا تستخدم أي مسار قاعدة مشروعك.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python / SQLite · batch_atomicity_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر حدود الدفعة">نسخ الكود</button></div>
-      <pre class="code-content"><code>import sqlite3
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import sqlite3
 from contextlib import closing
 
 BATCH = [("B",3), ("C",0), ("D",4)]
@@ -3828,9 +3848,13 @@ print("Sequential SQLite memory only; production import, API and concurrency NOT
     <h4 id="services-replay-atomicity-proof" class="text-lg font-black">مختبر: الطلب انحفظ لكن مفتاح منع التكرار لم يُحفظ معه</h4>
     <p class="mt-2 leading-7">في خدمة إنشاء طلب تدريبي، نتفق أن مفتاح العملية K للهوية A والكمية 2 يعيد نفس معرّف الطلب عند إعادة المحاولة، وتغيير الكمية بنفس المفتاح تعارض. لو التزم INSERT للطلب أولًا، ثم فشل تسجيل المفتاح، فالقراءة التالية لا تعرف أن الطلب الأول موجود؛ ممكن تعمل طلبًا ثانيًا. القيد الفريد على المفاتيح لا يكفي لو انفصل التزام الطلب عن التزام المفتاح.</p>
     <p class="mt-2 leading-7">التجربة تقارن مسارًا معطوبًا عمدًا (التزام منفصل) ومسارًا يكتب الطلب والمفتاح داخل معاملة واحدة، ثم حالة ضياع تأكيد بعد الالتزام. كل إعادة فتح تقرأ من ملف SQLite تدريبي مؤقت، وليس كائن الذاكرة السابق. انسخ <bdi dir="ltr"><code>replay_atomicity_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python replay_atomicity_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). الكود ينشئ ملفين في مجلد مؤقت مستقل ويزيلهما بعد إغلاق الاتصالات؛ لا تمرّر مسار مشروعك. الهوية والكمية مُعتمدتان اصطناعيًا في العينة، لا تحقق صلاحية فعلي.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python / SQLite · replay_atomicity_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر التزام الطلب ومفتاحه معًا">نسخ الكود</button></div>
-      <pre class="code-content"><code>import sqlite3
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import sqlite3
 from contextlib import closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -3914,7 +3938,8 @@ with TemporaryDirectory(prefix="training-replay-") as root:
 
     fail(broken,"A","K",2,"before-key",split=True)
     assert snapshot(broken) == ([(1,"A",2)], []), "split orphan"
-    assert submit(broken,"A","K",2,split=True) == ("CREATED",2)
+    observed = submit(broken,"A","K",2,split=True)
+    assert observed == ("CREATED",2)
     assert snapshot(broken) == (
         [(1,"A",2),(2,"A",2)], [("A","K",2,2)]
     ), "split duplicate"
@@ -3923,9 +3948,12 @@ with TemporaryDirectory(prefix="training-replay-") as root:
     for fault in ("before-key","after-key"):
         fail(safe,"A","K",2,fault)
         assert snapshot(safe) == ([], []), "atomic rollback " + fault
-    assert submit(safe,"A","K",2) == ("CREATED",1)
-    assert submit(safe,"A","K",2) == ("REPLAY",1)
-    assert submit(safe,"A","K",9) == ("CONFLICT",None)
+    observed = submit(safe,"A","K",2)
+    assert observed == ("CREATED",1)
+    observed = submit(safe,"A","K",2)
+    assert observed == ("REPLAY",1)
+    observed = submit(safe,"A","K",9)
+    assert observed == ("CONFLICT",None)
     assert snapshot(safe) == ([(1,"A",2)], [("A","K",2,1)])
     print("atomic: both rollback points empty; retry creates 1, replay 1, conflict unchanged")
 
@@ -3935,7 +3963,8 @@ with TemporaryDirectory(prefix="training-replay-") as root:
         [("A","K",2,1),("B","K",3,2)],
     )
     assert snapshot(safe) == expected, "committed despite lost confirmation"
-    assert submit(safe,"B","K",3) == ("REPLAY",2)
+    observed = submit(safe,"B","K",3)
+    assert observed == ("REPLAY",2)
     assert snapshot(safe) == expected, "replay unchanged"
     print("B same token scoped separately; lost confirmation, replay 2")
     print("reopened: two exact orders, two matching keys")
