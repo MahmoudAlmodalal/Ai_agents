@@ -1,4 +1,5 @@
-import { expect,test } from '@playwright/test';
+import { expect,test,type Locator } from '@playwright/test';
+import {trainingFileEntryId} from '../src/lib/trainingFileIndex';
 
 const route='/learn/training-files';
 const kinds=['core-files','core-packs','diagram-files','production-files','production-worksheets','training-log','next-action-card'];
@@ -194,4 +195,78 @@ test('training directory remains fully usable with scripts disabled',async({brow
     await expect(page).toHaveURL('/learn/production/19#incident-runbook-worksheet');
     await expect(page.locator('a[download="runbook.md"]')).toHaveCount(1);
   }finally{await context.close();}
+});
+
+async function expectUncovered(target:Locator){
+  await expect(target).toBeFocused();
+  await expect.poll(()=>target.evaluate(el=>{
+    const bounds=el.getBoundingClientRect();
+    const header=document.querySelector('.site-header-main')?.getBoundingClientRect().bottom??0;
+    return bounds.top>=header-1&&bounds.bottom<=innerHeight+1;
+  })).toBe(true);
+}
+
+const quantityEntry=trainingFileEntryId('course/topics/python-backend-foundation/labs/quantity_lab.py');
+
+for(const javaScriptEnabled of [true,false]){
+  test('training directory direct file and group fragments clear the sticky header (scripts '+javaScriptEnabled+')',async({browser,baseURL})=>{
+    const context=await browser.newContext({baseURL,javaScriptEnabled,viewport:{width:320,height:800}});
+    try{
+      const page=await context.newPage();
+      let downloads=0;page.on('download',()=>downloads++);
+      await page.goto(route+'#'+quantityEntry);
+      if(javaScriptEnabled)await expect(page.getByRole('searchbox',{name:'ابحث باسم ملف التدريب'})).toBeVisible();
+      const file=page.locator('[id="'+quantityEntry+'"]');
+      await expectUncovered(file);
+      await expect(file).toHaveAttribute('href','/learn/python-backend-foundation#python-type-hints-lab');
+      await expect(file).not.toHaveAttribute('download');
+      for(const id of ['production-worksheets','next-action-card',quantityEntry]){
+        await page.goto(route+'#'+id);
+        await expectUncovered(page.locator('[id="'+id+'"]'));
+      }
+      await page.evaluate(()=>document.documentElement.style.setProperty('font-size','32px','important'));
+      await page.goto(route+'#production-worksheets');
+      await expectUncovered(page.locator('#production-worksheets'));
+      await page.goto(route+'#'+quantityEntry);
+      await expectUncovered(file);
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+      expect(downloads).toBe(0);
+    }finally{await context.close();}
+  });
+}
+
+test('delayed training finder hydration preserves the exact file target or leaves a newly focused control alone',async({browser,baseURL})=>{
+  for(const leaveFile of [false,true]){
+    const context=await browser.newContext({baseURL,serviceWorkers:'block',viewport:{width:320,height:800}});
+    let release=()=>{};
+    const gate=new Promise<void>(resolve=>{release=resolve;});
+    try{
+      const page=await context.newPage();
+      let delayed=0;
+      await page.route(url=>/\/_next\/static\/chunks\/app\/learn\/training-files\/page-[^/]+\.js$/.test(url.pathname),async route=>{
+        delayed++;
+        await gate;
+        await route.continue();
+      });
+      await page.goto(route+'#'+quantityEntry,{waitUntil:'commit'});
+      const file=page.locator('[id="'+quantityEntry+'"]');
+      const search=page.getByRole('search',{name:'بحث أسماء ملفات التدريب'});
+      await expect.poll(()=>delayed).toBeGreaterThan(0);
+      await expectUncovered(file);
+      await expect(search).toHaveCount(0);
+      const other=page.getByRole('link',{name:'ارجع لمسار التعلم',exact:true});
+      if(leaveFile){
+        await other.focus();
+        await expect(other).toBeFocused();
+      }
+      release();
+      await expect(search).toBeVisible();
+      if(leaveFile){
+        await expect(other).toBeFocused();
+        await expect(other).toBeInViewport();
+      }else{
+        await expectUncovered(file);
+      }
+    }finally{release();await context.close();}
+  }
 });

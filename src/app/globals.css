@@ -1351,7 +1351,10 @@ html:has(#prompt-catalog) { scroll-behavior: auto; }
 /* Template index links move native focus; a previous smooth fragment scroll must not win. */
 html:has(#template-stages-heading) { scroll-behavior: auto; }
 /* The search form mounts above these static targets; do not animate toward a stale pre-hydration position. */
-html:has(.example-directory-surface [id]:target) { scroll-behavior: auto; }
+html:has(.example-directory-surface [id]:target, .training-file-directory-surface [id]:target) { scroll-behavior: auto; }
+/* Individual file return links, unlike headings, need their own clearance
+   below the sticky header on a native fragment jump (even without scripts). */
+.training-file-directory-surface a[id^="training-file-"]:target { scroll-margin-block-start: 7rem; }
 /* Long lab cards use native fragment jumps in both script modes. */
 html:has(#diagram-lab-cards-index, #diagram-guide-index) { scroll-behavior: auto; }
 /* Problem and runtime jumps should reveal the focused lab card immediately. */

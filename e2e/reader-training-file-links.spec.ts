@@ -45,7 +45,13 @@ for (const javascriptEnabled of [true,false]) {
         if(javascriptEnabled) expect(await page.evaluate(key=>localStorage.getItem(key),'ai-agents-reader-place-v1:'+file.href.split('/')[2].split('#')[0])).toBeNull();
         const directory=page.getByRole('link',{name:'ارجع لمدخل الملف في فهرس التدريب عند الاتصال: '+file.filename,exact:true});
         await directory.press('Enter');
-        await expect(page.locator('#'+trainingFileEntryId(file.path))).toBeFocused();
+        const directoryTarget=page.locator('#'+trainingFileEntryId(file.path));
+        await expect(directoryTarget).toBeFocused();
+        await expect.poll(()=>directoryTarget.evaluate(el=>{
+          const bounds=el.getBoundingClientRect();
+          const header=document.querySelector('.site-header-main')?.getBoundingClientRect().bottom??0;
+          return bounds.top>=header-1&&bounds.bottom<=innerHeight+1;
+        })).toBe(true);
       }
       await page.goto('/learn/plantuml');
       const nav=page.getByRole('navigation',{name:'ملفات التدريب في هذا الدرس'});

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect,useRef,useState } from 'react';
 import { BidiText } from '@/src/components/BidiText';
+import { useDirectoryFragmentAlignment } from '@/src/hooks/useDirectoryFragmentAlignment';
 import type { OnlineTrainingListing } from '@/src/lib/onlineTrainingFiles';
 import { searchTrainingFiles, findTrainingCodeReferences, type TrainingCodeReference } from '@/src/lib/trainingFileSearch';
 import { savedLessonFragment } from '@/src/lib/savedLessonFragment';
@@ -38,6 +39,7 @@ export function TrainingFileFinder({entries,codeReferences}:{entries:readonly On
     });
     return()=>cancelAnimationFrame(frame);
   },[returnPath]);
+  useDirectoryFragmentAlignment(ready,'.training-file-directory-surface');
   const result=searchTrainingFiles(query,entries);
   // Exact downloadable names/paths keep their precise meaning. A broad
   // filename match can also have copy-only examples that aren't downloads.

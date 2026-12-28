@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import {useEffect,useRef,useState} from 'react';
 import {BidiText} from '@/src/components/BidiText';
+import {useDirectoryFragmentAlignment} from '@/src/hooks/useDirectoryFragmentAlignment';
 import {exampleDirectoryHref,exampleDirectoryContextId,exampleDirectoryKey,searchExampleDirectory,type ExampleDirectoryEntry,type ExampleSearchPracticeContext} from '@/src/lib/exampleDirectory';
 import {savedLessonFragment} from '@/src/lib/savedLessonFragment';
 import {createLocalNavigationReturn,internalSameTabLink,restoreResultFocus} from '@/src/lib/localNavigationReturn';
@@ -21,16 +22,7 @@ export function ExampleFinder({entries,practiceContexts,practiceFilters}:{entrie
   const input=useRef<HTMLInputElement>(null);
   const list=useRef<HTMLUListElement>(null);
   const status=useRef<HTMLParagraphElement>(null);
-  const initialFragment=useRef<HTMLElement|null>(null);
   useEffect(()=>{
-    // Native fragment navigation can land on the static directory before the
-    // search form mounts. Remember only a currently visible focused target;
-    // don't reposition someone who has already left it.
-    const target=document.getElementById(window.location.hash.slice(1));
-    if(target?.closest('.example-directory-surface')&&document.activeElement===target){
-      const bounds=target.getBoundingClientRect();
-      if(bounds.bottom>0&&bounds.top<window.innerHeight)initialFragment.current=target;
-    }
     const previous=navigationReturn.take(window.location.href);
     if(previous){setQuery(previous.query);setCodeOnly(previous.codeOnly===true);setPracticeOnly(previous.practiceOnly===true);setPracticeGroup(previous.practiceGroup??'');setReturnKey(previous.destination==='saved'?'saved:'+previous.key:previous.key);}
     setReady(true);
@@ -44,25 +36,7 @@ export function ExampleFinder({entries,practiceContexts,practiceFilters}:{entrie
     });
     return()=>cancelAnimationFrame(frame);
   },[returnKey]);
-  useEffect(()=>{
-    const target=initialFragment.current;
-    if(!ready||!target)return;
-    let cancelled=false,frame=0;
-    const events=['keydown','pointerdown','wheel','touchstart'] as const;
-    const stop=()=>{cancelled=true;cancelAnimationFrame(frame);};
-    for(const event of events)window.addEventListener(event,stop,{capture:true,passive:true});
-    const align=()=>{
-      if(cancelled||document.activeElement!==target||window.location.hash!=='#'+target.id)return;
-      const header=document.querySelector('.site-header-main')?.getBoundingClientRect().bottom??0;
-      const bounds=target.getBoundingClientRect();
-      if(bounds.top<header||bounds.top>=window.innerHeight)target.scrollIntoView({behavior:'instant',block:'start'});
-    };
-    frame=requestAnimationFrame(align);
-    // Font metrics can settle after hydration too. Retain native focus and
-    // abandon alignment as soon as the learner interacts.
-    void document.fonts.ready.then(()=>{if(!cancelled){cancelAnimationFrame(frame);frame=requestAnimationFrame(align);}});
-    return()=>{stop();for(const event of events)window.removeEventListener(event,stop,true);};
-  },[ready]);
+  useDirectoryFragmentAlignment(ready,'.example-directory-surface');
   const practiceByKey=new Map(practiceContexts.map(item=>[item.key,item]));
   // Only real, curated copy-only practice metadata is evidence of the
   // current example's confirmed runtime. A source filename alone is not.
