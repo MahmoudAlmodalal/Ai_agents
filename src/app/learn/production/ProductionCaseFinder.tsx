@@ -95,8 +95,8 @@ export function ProductionCaseFinder({kind}:{kind:keyof typeof variants}){
     <p role="status" className="mt-1 text-sm font-bold leading-6">{!query.trim()?'':matches.length?<>{'حالات مطابقة: '}<bdi dir="ltr">{matches.length}</bdi></>:'ما لقينا حالة مطابقة. جرّب كلمة من عنوان الحالة أو اسم المجموعة.'}</p>
     {matches.length>0&&<ul ref={list} aria-label={'نتائج بحث '+config.name} className="mt-2 grid gap-2 sm:grid-cols-2">
       {matches.map(item=><li key={item.id} className="min-w-0 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-2">
-        <p className="px-1 text-xs leading-6 text-[var(--text-muted)]"><BidiText text={item.group}/></p>
-        <a href={'#'+item.id} data-production-case-result={item.id} data-release-case-result={kind==='release'?item.id:undefined} aria-label={'افتح الحالة: '+item.title}
+        <p id={fieldId+"-group-"+item.id} className="px-1 text-xs leading-6 text-[var(--text-muted)]"><BidiText text={item.group}/></p>
+        <a href={'#'+item.id} data-production-case-result={item.id} data-release-case-result={kind==='release'?item.id:undefined} aria-label={'افتح الحالة: '+item.title} aria-describedby={fieldId+"-group-"+item.id}
           onClick={event=>{if(internalSameTabLink(event)&&window.location.hash!=='#'+item.id)pending.current={from:window.location.href,id:item.id};}}
           className={styles.secondary+' w-full min-w-0 justify-start text-start [overflow-wrap:anywhere]'}><span className="min-w-0"><BidiText text={item.title}/></span></a>
       </li>)}

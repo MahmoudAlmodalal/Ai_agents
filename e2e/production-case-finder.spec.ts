@@ -20,7 +20,7 @@ for(const set of sets){
     const actual=await links.evaluateAll(nodes=>nodes.map(node=>{
       const href=node.getAttribute('href')!;
       const target=document.getElementById(href.slice(1))!;
-      return {href,title:target.textContent!.replace(/\s+/g,' ').trim(),tag:target.tagName};
+      return {href,title:target.textContent!.replace(/\s+/g,' ').trim(),tag:target.tagName,group:node.closest('section')?.querySelector('h4')?.textContent?.trim()??document.querySelector('#incident-case-index')?.textContent?.trim()};
     }));
     expect(actual).toHaveLength(set.count);
     for(const item of actual){
@@ -29,6 +29,23 @@ for(const set of sets){
       await expect(list).toHaveCount(1);
       await expect(list.first()).toHaveAttribute('href',item.href);
       await expect(list.first()).toHaveAccessibleName('افتح الحالة: '+item.title);
+      expect(item.group).toBeTruthy();
+      await expect(list.first()).toHaveAccessibleDescription(item.group!);
+    }
+    // Query a whole native group: each visible result refers to its own
+    // visible group label, and no duplicate ID can make the description stale.
+    const commonGroup=actual.find(item=>actual.filter(other=>other.group===item.group).length>1)!.group!;
+    await field.fill(commonGroup);
+    const groupMatches=actual.filter(item=>item.group===commonGroup);
+    await expect(list).toHaveCount(groupMatches.length);
+    const groupDescriptions=await list.evaluateAll(links=>links.map(link=>{
+      const id=link.getAttribute('aria-describedby')!;
+      const targets=document.querySelectorAll('#'+id);
+      return {id,count:targets.length,text:targets[0]?.textContent?.trim(),sameCard:targets[0]?.parentElement===link.parentElement};
+    }));
+    expect(new Set(groupDescriptions.map(entry=>entry.id)).size).toBe(groupMatches.length);
+    for(const description of groupDescriptions){
+      expect(description).toMatchObject({count:1,text:commonGroup,sameCard:true});
     }
     await field.fill(set.query);
     const result=search.locator('a[data-production-case-result][href="#'+set.target+'"]');

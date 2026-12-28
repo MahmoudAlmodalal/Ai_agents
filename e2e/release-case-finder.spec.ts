@@ -12,7 +12,7 @@ test('release finder matches actual native case titles and all 24 exact fragment
   const links=index.getByRole('link');
   const actual=await links.evaluateAll(nodes=>nodes.map(node=>{
     const href=node.getAttribute('href')!;
-    return {href,title:document.getElementById(href.slice(1))!.textContent!.replace(/\s+/g,' ').trim()};
+    return {href,title:document.getElementById(href.slice(1))!.textContent!.replace(/\s+/g,' ').trim(),group:node.closest('section')?.querySelector('h4')?.textContent?.trim()};
   }));
   expect(actual).toHaveLength(24);
   for(const target of actual){
@@ -20,7 +20,22 @@ test('release finder matches actual native case titles and all 24 exact fragment
     await expect(list).toHaveCount(1);
     await expect(list.first()).toHaveAttribute('href',target.href);
     await expect(list.first()).toHaveAccessibleName('افتح الحالة: '+target.title);
+    expect(target.group).toBeTruthy();
+    await expect(list.first()).toHaveAccessibleDescription(target.group!);
     await expect(links).toHaveCount(24);
+  }
+  const commonGroup=actual.find(item=>actual.filter(other=>other.group===item.group).length>1)!.group!;
+  await field.fill(commonGroup);
+  const groupMatches=actual.filter(item=>item.group===commonGroup);
+  await expect(list).toHaveCount(groupMatches.length);
+  const groupDescriptions=await list.evaluateAll(links=>links.map(link=>{
+    const id=link.getAttribute('aria-describedby')!;
+    const targets=document.querySelectorAll('#'+id);
+    return {id,count:targets.length,text:targets[0]?.textContent?.trim(),sameCard:targets[0]?.parentElement===link.parentElement};
+  }));
+  expect(new Set(groupDescriptions.map(entry=>entry.id)).size).toBe(groupMatches.length);
+  for(const description of groupDescriptions){
+    expect(description).toMatchObject({count:1,text:commonGroup,sameCard:true});
   }
   await field.fill('التَّصدير');
   await expect(list).not.toHaveCount(0);
