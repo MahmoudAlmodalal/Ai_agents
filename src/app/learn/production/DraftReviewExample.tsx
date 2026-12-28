@@ -1,4 +1,5 @@
 import { FAQ_TRAINING_SOURCE, faqBaselineResults, faqAliasComparison } from '@/src/data/productionFaqBaseline';
+import { FaqRulePractice } from './FaqRulePractice';
 import { ProductionCaseFinder } from './ProductionCaseFinder';
 import { TaskClassificationExample } from './TaskClassificationExample';
 import { CollapseDraftExamples } from './CollapseDraftExamples';
@@ -640,6 +641,10 @@ export function DraftReviewExample() {
           <p><strong>على الأسئلة الأربعة المعروفة:</strong> الإجابة المدعومة تحسّنت من ١ من ٢ إلى ٢ من ٢، والامتناع والتوضيح ما تغيّرا. لكن <bdi dir="ltr">Q2</bdi> نفسها استُخدمت لضبط القاعدة؛ لا تعتبر نتيجة إعادتها اختبارًا مستقلًا.</p>
           <p><strong>سؤالان إضافيان لم نضفهما للمفتاح الجديد:</strong> <bdi dir="ltr">Q5</bdi> صياغة مختلفة لموعد المجموعة ب بقيت بلا جواب؛ <bdi dir="ltr">Q6</bdi> الصياغة المباشرة للمجموعة ب بقيت صحيحة. هذه أمثلة تدريبية إضافية، مش مجموعة تقييم عمياء أو دليل تعميم على أسئلة الطلاب الحقيقيين.</p>
           <p>إذا حسّنت القاعدة في مشروعك، احتفظ بالنتيجة القديمة وابنِ مجموعة مستقلة للقياس مسبقًا. لا تضف السؤال للمفتاح ثم تدّعي إنك اختبرت فهم صياغة لم تستخدمها في الضبط.</p>
+        </section>
+        <section className={styles.traceTakeaways} aria-labelledby="draft-faq-rule-practice">
+          <h3 id="draft-faq-rule-practice">جرّب القاعدتين بنفسك على سؤال تدريبي</h3>
+          <FaqRulePractice />
         </section>
         <p><strong>المقارنة مع نموذج: لم تُنفّذ.</strong> لتقييم نموذج، ثبّت الورقة والأسئلة الأربعة والمعيار، وافحص الإجابة المدعومة والامتناع والتوضيح والاختلاق كلًّا على حدة. لا تدّعِ تفوّق أحد الحلّين أو زمن استجابة البوت. نفّذ القاعدة على بيانات التدريب المحلية فقط؛ ليست خدمة رسائل أو تجربة طلاب حقيقيين.</p>
         <div className={styles.evidenceSheetActions}>

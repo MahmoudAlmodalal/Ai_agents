@@ -734,3 +734,79 @@ for (const javaScriptEnabled of [true,false]) {
     }finally{await context.close();}
   });
 }
+
+for (const javaScriptEnabled of [true,false]) {
+  test(`FAQ rule sandbox runs only on request and stays local (scripts ${javaScriptEnabled})`, async ({browser,baseURL}) => {
+    const context=await browser.newContext({baseURL,javaScriptEnabled,viewport:{width:320,height:800}});
+    try {
+      const page=await context.newPage();
+      await page.goto('/learn/production/16#draft-case-faq-baseline');
+      const outer=page.locator('#draft-case-faq-baseline');
+      if(javaScriptEnabled) {
+        // The fragment helper opens the enclosing case after hydration. Do
+        // not toggle it during that pending state; the delayed test below
+        // covers opening the native summary before scripts arrive.
+        await expect(outer.locator('..')).toHaveAttribute('open','');
+      } else if(await outer.locator('..').getAttribute('open')===null)await outer.press('Enter');
+      const panel=outer.locator('..').getByRole('region',{name:'جرّب القاعدتين بنفسك على سؤال تدريبي'});
+      const input=panel.getByRole('textbox',{name:'السؤال التدريبي'});
+      const run=panel.getByRole('button',{name:'شغّل القاعدتين'});
+      const clear=panel.getByRole('button',{name:'امسح السؤال والنتيجة'});
+      const results=panel.getByRole('group',{name:'نتيجة آخر تشغيل للقاعدتين'});
+      await expect(results).toHaveCount(0);
+      if(!javaScriptEnabled){
+        await expect(panel.getByRole('status')).toContainText('تحتاج JavaScript');
+        await expect(input).toBeDisabled();
+        await expect(run).toBeDisabled();
+        await expect(outer.locator('..').locator('[data-faq-baseline-case]')).toHaveCount(4);
+        return;
+      }
+      await expect(input).toBeEnabled();
+      await expect(run).toBeDisabled();
+      const storageBefore=await page.evaluate(()=>JSON.stringify({...localStorage,...sessionStorage}));
+      await context.setOffline(true);
+      await panel.getByRole('button',{name:'ضع صياغة السؤال Q2 في الحقل'}).press('Enter');
+      await expect(input).toHaveValue('آخر وقت لتسليم أ امتى؟');
+      await expect(results).toHaveCount(0);
+      await run.press('Enter');
+      await expect(results).toContainText('امتناع: ما لقيت مطابقة');
+      await expect(results).toContainText('جواب: المجموعة أ: الأربعاء، الساعة 18:00.');
+      await input.fill('شو آخر موعد للمجموعة ب؟');
+      await expect(results.getByRole('status')).toContainText('النتائج أدناه للسؤال السابق');
+      await expect(results).toContainText('آخر وقت لتسليم أ امتى؟');
+      await run.press('Enter');
+      await expect(results.getByRole('status')).toContainText('اكتمل تشغيل القاعدتين');
+      await expect(results).toContainText('شو آخر موعد للمجموعة ب؟');
+      await expect(results.getByText(/امتناع: ما لقيت مطابقة/)).toHaveCount(2);
+      await input.fill('   ');
+      await expect(run).toBeDisabled();
+      await clear.press('Enter');
+      await expect(results).toHaveCount(0);
+      await expect(input).toHaveValue('');
+      await expect(page).toHaveURL('/learn/production/16#draft-case-faq-baseline');
+      expect(await page.evaluate(()=>JSON.stringify({...localStorage,...sessionStorage}))).toBe(storageBefore);
+      await page.evaluate(()=>document.documentElement.style.fontSize='32px');
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+    }finally{await context.close();}
+  });
+}
+
+test('opening the native FAQ case before scripts arrive preserves its practice',async({page})=>{
+  let release!:()=>void;
+  const gate=new Promise<void>(resolve=>{release=resolve;});
+  await page.route('**/_next/static/**/*.js',async route=>{await gate;await route.continue();});
+  try{
+    await page.goto('/learn/production/16#draft-case-faq-baseline',{waitUntil:'commit'});
+    const outer=page.locator('#draft-case-faq-baseline');
+    await expect(outer).toBeVisible();
+    if(await outer.locator('..').getAttribute('open')===null)await outer.press('Enter');
+    const panel=outer.locator('..').getByRole('region',{name:'جرّب القاعدتين بنفسك على سؤال تدريبي'});
+    await expect(outer.locator('..')).toHaveAttribute('open','');
+    const input=panel.getByRole('textbox',{name:'السؤال التدريبي'});
+    await expect(input).toBeDisabled();
+    release();
+    await expect(input).toBeEnabled();
+    await expect(outer.locator('..')).toHaveAttribute('open','');
+    await expect(panel.getByRole('group',{name:'نتيجة آخر تشغيل للقاعدتين'})).toHaveCount(0);
+  }finally{release();}
+});
