@@ -858,6 +858,118 @@ finally:
     <!-- reader-example-return:django-create-or-compare-proof -->
   </section>
 
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="django-f-expression-proof">
+    <h4 id="django-f-expression-proof" class="text-lg font-black">مختبر Django 5.2: عدّلت العنوان، ليش زادت الكمية مرة ثانية؟</h4>
+    <p class="mt-2 leading-7">في Django 5.2، تعيين <bdi dir="ltr"><code>F("quantity") + 1</code></bdi> على كائن نموذج لا يحسب العدد في Python؛ قاعدة البيانات تنفّذ التعبير عند الحفظ. التعبير يبقى على الكائن بعد الحفظ في هذا الإصدار، وقد يُطبّق مرة ثانية عند حفظ نفس الكائن. لا تعمّم السلوك على إصدار آخر دون اختبار.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2">
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3"><strong>الحالة المخزّنة</strong><p class="mt-1 text-sm leading-7">الكمية 10 ثم 11، وبعد حفظ عام لتعديل العنوان تصبح 12 رغم عدم طلب زيادة ثانية.</p></div>
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3"><strong>إعادة القراءة وحدود التحديث</strong><p class="mt-1 text-sm leading-7">إعادة القراءة تستبدل التعبير بالقيمة المحفوظة. تحديث العنوان وحده يستبعد الكمية من عملية الكتابة المحددة، لكنه لا يزيل التعبير من الكائن القديم.</p></div>
+    </div>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> أربعة سجلات تدريبية تبدأ بكمية 10. أيها يتغير إلى 12؟ وهل قراءة قيمة محدثة من قاعدة البيانات تعني أن كل نسخة من الكائن في Python أصبحت حديثة؟</p>
+    <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>django_f_expression_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python django_f_expression_lab.py</code></bdi> في بيئة تدريب منفصلة فيها Django 5.2 ودون <bdi dir="ltr">-O</bdi>. ينشئ جدولًا بقاعدة SQLite جديدة بالذاكرة، مع فحص نسخة الإطار صراحة. لا تستخدم shell مشروعك.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / Django 5.2 · django_f_expression_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تعبير F بعد الحفظ">نسخ الكود</button></div>
+      <pre class="code-content"><code># Standalone Django 5.2 fixture, not manage.py shell.
+import django
+from django.conf import settings
+
+assert django.VERSION[:2] == (5, 2), "Use Django 5.2 for this fixture"
+settings.configure(
+    INSTALLED_APPS=[],
+    DATABASES={"default": {
+        "ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"
+    }},
+    DEFAULT_AUTO_FIELD="django.db.models.AutoField",
+)
+django.setup()
+from django.db import models, connection
+from django.db.models import F
+
+class Item(models.Model):
+    ref = models.CharField(max_length=10, unique=True)
+    title = models.CharField(max_length=30)
+    quantity = models.PositiveIntegerField()
+
+    class Meta:
+        app_label = "training"
+
+assert connection.vendor == "sqlite"
+assert connection.settings_dict["NAME"] == ":memory:"
+with connection.schema_editor() as schema:
+    schema.create_model(Item)
+
+def new(ref):
+    return Item.objects.create(ref=ref, title="old", quantity=10)
+
+def read(ref):
+    return Item.objects.values_list("title", "quantity").get(ref=ref)
+
+def increment(obj):
+    obj.quantity = F("quantity") + 1
+    obj.save(update_fields=["quantity"])
+    assert read(obj.ref) == ("old", 11)
+    assert not isinstance(obj.quantity, int)
+
+try:
+    a, b, c, d = [new(ref) for ref in "ABCD"]
+
+    increment(a)
+    a.title = "new"
+    a.save()
+    assert read("A") == ("new", 12)
+    print("A: second general save reapplies F; stored=12")
+
+    increment(b)
+    b.refresh_from_db()
+    assert b.quantity == 11
+    b.title = "new"
+    b.save()
+    assert read("B") == ("new", 11)
+    print("B: refresh then save; stored=11")
+
+    increment(c)
+    c.title = "new"
+    c.save(update_fields=["title"])
+    assert read("C") == ("new", 11)
+    assert not isinstance(c.quantity, int)
+    print("C: title-only save; stored=11, expression remains")
+    c.save()
+    assert read("C") == ("new", 12)
+    print("C: later general save reapplies F; stored=12")
+
+    affected = Item.objects.filter(pk=d.pk).update(quantity=F("quantity") + 1)
+    assert affected == 1 and read("D") == ("old", 11)
+    assert d.quantity == 10
+    d.title = "new"
+    d.save(update_fields=["title"])
+    assert read("D") == ("new", 11)
+    print("D: separate update; stale object=10; title-only save preserves 11")
+    d.refresh_from_db()
+    assert d.quantity == 11
+
+    assert list(Item.objects.order_by("ref").values_list(
+        "ref", "title", "quantity"
+    )) == [
+        ("A", "new", 12), ("B", "new", 11),
+        ("C", "new", 12), ("D", "new", 11),
+    ]
+    print("Django 5.2 SQLite fixture; concurrency, API and PostgreSQL NOT RUN")
+finally:
+    connection.close()</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف ترتيب الكتابات ونتيجة القراءة</summary>
+      <ol class="mt-2 list-decimal ps-5 space-y-2 text-sm leading-7">
+        <li>A: الحفظ الأول يعطي 11. الكائن لا يزال يحمل التعبير، لذا الحفظ العام التالي يحدّث العنوان ويزيد الكمية إلى 12، رغم أن النية تعديل العنوان فقط.</li>
+        <li>B: بعد الحفظ الأول استدعينا refresh_from_db فصار حقل الكائن 11. الحفظ التالي يغير العنوان وتبقى الكمية 11 في هذه العينة المتسلسلة.</li>
+        <li>C: حفظ العنوان فقط بـ update_fields لا يكتب الكمية، لكنه لا يزيل التعبير المتبقي. حفظ عام لاحق يعيد تطبيقه فتصل الكمية إلى 12.</li>
+        <li>D: update ينفذ الزيادة في قاعدة البيانات، والكائن القديم ما زال يحمل 10. حفظ العنوان وحده يحمي الكمية 11 في العملية المحددة؛ ثم إعادة القراءة تعرض 11. لا تستخدم الكائن القديم كأنه نسخة حديثة.</li>
+      </ol>
+    </details>
+    <p class="mt-3 leading-7"><strong>جرّب كسر العقد:</strong> احذف إعادة القراءة في B، أو اجعل حفظ العنوان في C عامًا، أو احذف update_fields في حفظ D. راقب التأكيد الذي يكشف قيمة مغايرة. في <bdi dir="ltr"><code>docs/TEST_RESULTS.md</code></bdi> سجّل إصدار Django، الحقل المُراد تغييره، القيم المقروءة بعد كل كتابة وما بقي في الكائن. تحديد الحقول وإعادة القراءة ليسا حلًا عامًا للتزامن أو إعادة طلب مكرر. هذه عينة متسلسلة على Django 5.2 وSQLite فقط، بلا API أو قفل أو PostgreSQL أو مخزون حقيقي. <a href="/learn/django-backend#django-queryset-cache-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع الفرق بين الكائن والمجموعة المقروءة سابقًا</a>. مثال للنسخ، لا تنزيل مستقل.</p>
+    <!-- reader-example-return:django-f-expression-proof -->
+  </section>
+
   <!-- 4. Native Migrations Mechanism -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. آلية التهجيرات الأصلية (Django Native Migrations)</h3>
