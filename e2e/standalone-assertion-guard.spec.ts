@@ -3,7 +3,7 @@ import {spawnSync} from 'node:child_process';
 import {readFileSync,mkdirSync,readdirSync,writeFileSync} from 'node:fs';
 import {STANDALONE_PYTHON_LABS} from '../src/data/standalonePythonLabs';
 
-const samples=STANDALONE_PYTHON_LABS.slice(0,22);
+const samples=STANDALONE_PYTHON_LABS;
 const message='Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.';
 for(const sample of samples)test('downloaded core Python evidence lab refuses optimized interpreter: '+sample.filename,async({page},testInfo)=>{
   const root=testInfo.outputPath('local-run');
@@ -42,6 +42,14 @@ for(const sample of samples)test('downloaded core Python evidence lab refuses op
     'quantity_lab.py':'null: reject',
     'unique_migration_lab.py':'Final:',
     'pagination_lab.py':'Refreshed [106, 105]',
+    'auth_policy_lab.py':'missing-request claim: student',
+    'transaction_lab.py':"After success: (0, ['M-NEW', 'M-OLD'])",
+    'rejection_snapshot_lab.py':'bug / rows: Failed: Existing row changed',
+    'query_count_lab.py':'20 rows: 21 -> 1; same rows=True',
+    'cache_clock_lab.py':'61 Camera and lenses miss 3',
+    'restore_lab.py':'Snapshot restored; later row not restored',
+    'handoff_clone_lab.py':'first clone still unchanged',
+    'portfolio_metric_lab.py':'Different correctness: do not claim overall improvement',
   };
   const expected=markers[sample.filename]??'product-test=not-run';
   expect(ordinary.stdout).toContain(expected);

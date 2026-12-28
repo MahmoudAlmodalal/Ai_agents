@@ -1449,7 +1449,11 @@ const frontendMockTest = `test('shows the contract-defined conflict state', asyn
   await expect(page.getByRole('alert')).toContainText(EXPECTED_UI_MESSAGE);
 });`;
 
-const rejectionSnapshotLab = `import sqlite3
+const rejectionSnapshotLab = `# Run the evidence checks, not just the example output.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import sqlite3
 from contextlib import closing
 
 FIXTURE = [
@@ -2251,7 +2255,7 @@ export const topic46TestingJourneysHtml = `
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="test-rejection-snapshot-proof">
     <h4 id="test-rejection-snapshot-proof" class="text-lg font-black">مختبر الاختبار: نفس الرد ونفس العدد، بس سجل تغيّر</h4>
     <p class="mt-2 leading-7">تخيّل قاعدة تدريب فيها سجلان معتمدان: <bdi dir="ltr"><code>L-01 / CAMERA</code></bdi> و<bdi dir="ltr"><code>L-02 / MIC</code></bdi>. العقد الافتراضي لرفض طلب جديد يشترط نتيجة 409 وجسم <code dir="ltr">unavailable</code> وبقاء السجلين كما هما. في تنفيذ فيه خطأ، يُرجع الرفض نفسه لكن يغيّر حالة السجل الآخر L-02 إلى cancelled. عدد الصفوف ما تغيّر. هل فحص رمز الرد والعدد يكشفه؟</p>
-    <p class="mt-2 leading-7"><strong>جرّب:</strong> انسخ المقطع كاملًا لملف جديد <bdi dir="ltr"><code>rejection_snapshot_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python rejection_snapshot_lab.py</code></bdi> دون الخيار <code dir="ltr">-O</code> (Python 3.11+). كل حالة تحصل على قاعدة SQLite جديدة في الذاكرة وتُغلق بعدها. الدالتان تعيدان زوج رمز/جسم تمثيليًا فقط، وليستا endpoint فعليًا. لا تستخدم إعدادات مشروعك أو قاعدة الإنتاج.</p>
+    <p class="mt-2 leading-7"><strong>جرّب:</strong> انسخ المقطع كاملًا لملف جديد <bdi dir="ltr"><code>rejection_snapshot_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python rejection_snapshot_lab.py</code></bdi> دون الخيار <code dir="ltr">-O</code> (Python 3.11+). كل حالة تحصل على قاعدة SQLite جديدة في الذاكرة وتُغلق بعدها. الدالتان تعيدان زوج رمز/جسم تمثيليًا فقط، وليستا endpoint فعليًا. لا تستخدم إعدادات مشروعك أو قاعدة الإنتاج. إذا عطّل Python فحوص assert بخيار -O أو متغير PYTHONOPTIMIZE، يتوقف الملف قبل تشغيل العينة ويطبع أن الفحوص لم تُنفّذ. لا تسجّل نجاحًا لفحص العينة؛ وحتى نجاح العينة لا يثبت اختبار مشروعك. لاحظ أن تعطيل التأكيدات في هذه العينة قد يجعل حالة الصف المتغيّر تطبع Passed بدل Failed.</p>
     ${copyableCode(rejectionSnapshotLab, 'نسخ مختبر فحص الصفوف قبل وبعد', 'Python · rejection_snapshot_lab.py · SQLite في الذاكرة')}
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
       <summary class="min-h-[44px] cursor-pointer py-2 font-bold">قارن الاختبار الضعيف مع فحص الصفوف الكامل</summary>

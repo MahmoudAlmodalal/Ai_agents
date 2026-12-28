@@ -109,7 +109,7 @@ export const TOPIC_DRAFTS_GROUP_B_14: Record<string, TopicDraft> = {
     sections: [
       { id: 'inputs', heading: 'المتطلب مصدر الإذن', body: 'المدخل مخرجا الموضوع 40 api-contract وapi-layers، وSRS وإطار Backend المختار، ومعه مخرجا الموضوع 41 django-models/django-migration أو الموضوع 42 api-schemas/alembic-record، بحسب المسار المنفذ وحده. Authentication يثبت الهوية؛ authorization يقرر الفعل. سجل الدور وملكية المورد وفق النموذج المختار. طريقة JWT أو session تتبع التهديدات ومتطلبات المشروع.' },
       { id: 'example', heading: 'مثال محلول: تعديل سجل', body: 'قراءة حمولة JWT الموقّع ليست تحقّقًا من هويته أو إذنًا. حتى لو تحقّق الخادم من الرمز وأثبت الهوية، قد يختلف owner_id فيرفض التفويض؛ إخفاء زر الواجهة لا يحمي endpoint. اختَر 403 أو 404 حسب العقد وسياسة الخصوصية. حتى عند السماح بالقراءة، حدّد حقول الرد المسموحة لكل دور بما فيها الحقول المتداخلة. افحص JSON الفعلي كاملًا بعد إضافة حقل داخلي اصطناعي؛ رمز 200 وحده لا يكشف تسريب حقل. مختبر إذن القراءة والتعديل يشغّل 15 طلب TestClient لقيمة وفعل وملكية وإذن حالي: GET للمالك لا يمنح PATCH، وتغيير إذن التعديل بين الطلبات يغيّر قرار الرفض دون مسح الملاحظة. يقارن السجلين وسجل الكتابة بعد كل رد؛ لا يثبت مصادقة فعلية أو قاعدة خارجية.' },
-      { id: 'exercise', heading: 'برومبت ومخرج أمني', body: 'برومبت: «اشتق مصفوفة permission من SRS. اختبر anonymous وrole-missing وowner. لا تطبع token أو كلمة مرور». الناتج يضبط حدود طبقة الخدمة في الموضوع 44.' },
+      { id: 'exercise', heading: 'برومبت ومخرج أمني', body: 'برومبت: «اشتق مصفوفة permission من SRS. اختبر anonymous وrole-missing وowner. لا تطبع token أو كلمة مرور». الناتج يضبط حدود طبقة الخدمة في الموضوع 44.\n\nمختبر Python المحلي يرفض تشغيل العينة إذا كانت فحوص assert معطلة بخيار -O أو PYTHONOPTIMIZE. رسالة Checks not run تعني أن فحص التدريب لم يُنفّذ؛ لا تسجّل نجاحًا ولا تعتبر نتيجة التدريب اختبارًا لمنتجك.' },
     ],
     practicalSteps: [
       { id: 'matrix', instruction: 'اربط كل endpoint بدور وشرط ملكية ونتيجة رفض من متطلبات المشروع.', expectedOutput: 'docs/AUTH_PERMISSIONS_SPEC.md يحدد route/role/owner/action ومراجع SRS.' },
@@ -140,7 +140,7 @@ export const TOPIC_DRAFTS_GROUP_B_14: Record<string, TopicDraft> = {
       { id: 'replay-atomicity', heading: 'التزام السجل ومفتاح إعادة العملية معًا', body: 'مختبر SQLite بملفين مؤقتين: الالتزام المنفصل للطلب قبل المفتاح يخلّف طلبًا بلا مفتاح ويكرر الأثر عند إعادة العملية. في المسار الذري حقن الفشل قبل وبعد المفتاح يعيد الملف بلا سجلين؛ بعد الالتزام وإخفاق التأكيد يعيد نفس المفتاح المعرّف نفسه، والحمولة المختلفة تعارض، والهوية الأخرى نطاق مستقل. القراءة بعد إعادة الفتح تثبت الصفوف، لا HTTP أو تعطل حقيقي أو تزامن أو أثر خارجي.' },
       { id: 'batch-atomicity', heading: 'حد الدفعة الذرية مقابل قبول جزئي مقصود', body: 'مختبر حدود الدفعة: مع B=3 وC=0 وD=4، التقاط مخالفة القيد ثم الالتزام في SQLite يثبت B فقط مع A الأصلية. تراجع الدفعة الذرية يعيد A وحدها؛ دفعة صالحة أخرى بعد المراجعة تحفظ B وD. في السياسة الجزئية المستقلة نسجل B وD COMMITTED وC REJECTED، لا نجاح كامل. اختبر الصفوف والقيم بعد حد المعاملة، ولا تُعمّم الاستمرار بعد الفشل أو تعيد دفعة تلقائيًا. المثال متسلسل في الذاكرة لا استيراد مشروع أو PostgreSQL أو API أو تزامن.' },
       { id: 'selector-read-failure', heading: 'صفر صف بعد قراءة ناجحة يختلف عن فشل القراءة', body: 'مختبر SQLite Selector: القراءة الناجحة تعرض Camera وMic أو قائمة خالية للفلتر archived. الجدول الغائب والاتصال المغلق يرفعان خطأين فعليين، وخطأ التحويل ValueError تمثيلي؛ except Exception يعيد [] كأن الحالات الثلاث نجاح. الفحص الصريح يحافظ على سبب SQLite داخل SelectorReadError ويميز READ_ERROR بلا صفوف معروفة عن OK/[]، ويترك خلل التحويل خارج حد أخطاء قاعدة البيانات. لا HTTP أو صلاحيات أو قاعدة مشروع، ولا إعادة تلقائية أو نشر لتفاصيل الخطأ.' },
-      { id: 'exercise', heading: 'برومبت ومخرج', body: 'برومبت: «استخرج قاعدة الكتابة من PRD. اقترح service وselector، واختبر التنافس وقس query count قبل/بعد. لا تعمم قاعدة BorrowHub». الناتج يهيئ تكامل الواجهة.' },
+      { id: 'exercise', heading: 'برومبت ومخرج', body: 'برومبت: «استخرج قاعدة الكتابة من PRD. اقترح service وselector، واختبر التنافس وقس query count قبل/بعد. لا تعمم قاعدة BorrowHub». الناتج يهيئ تكامل الواجهة.\n\nمختبر Python المحلي يرفض تشغيل العينة إذا كانت فحوص assert معطلة بخيار -O أو PYTHONOPTIMIZE. رسالة Checks not run تعني أن فحص التدريب لم يُنفّذ؛ لا تسجّل نجاحًا ولا تعتبر نتيجة التدريب اختبارًا لمنتجك.' },
     ],
     practicalSteps: [
       { id: 'layer-map', instruction: 'اختر قراءة وكتابة وارسم مسؤولية endpoint/service/selector.', expectedOutput: 'مخطط يوضح أن selector read-only وأن service تملك حد transaction.' },
@@ -166,5 +166,5 @@ export const LEARNING_CONTENT_GROUP_B_14: Record<string, TopicLearningContent> =
 
 LEARNING_CONTENT_GROUP_B_14['django-backend'].contentVersion = 11;
 LEARNING_CONTENT_GROUP_B_14['fastapi-backend'].contentVersion = 9;
-LEARNING_CONTENT_GROUP_B_14['auth-permissions'].contentVersion = 8;
-LEARNING_CONTENT_GROUP_B_14['services-selectors'].contentVersion = 15;
+LEARNING_CONTENT_GROUP_B_14['auth-permissions'].contentVersion = 9;
+LEARNING_CONTENT_GROUP_B_14['services-selectors'].contentVersion = 16;

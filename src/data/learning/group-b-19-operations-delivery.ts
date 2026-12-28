@@ -58,7 +58,7 @@ export const TOPIC_DRAFTS_GROUP_B_19: Record<string, TopicDraft> = {
       { id: 'recovery-objectives', heading: 'قارن هدف الاستعادة بنتيجة التمرين', body: 'في المثال الافتراضي، فقد بيانات محتمل لمدة ٩٠ دقيقة لا يحقق هدف RPO البالغ ٦٠ دقيقة. مرور ٣٣ دقيقة من الانقطاع المحاكى إلى نجاح الفحوص يحقق هدف RTO البالغ ٤٠ دقيقة في التمرين فقط. احسب الزمن من الانقطاع لا من بدء الاستعادة.' },
       { id: 'restore-target-identity', heading: 'تحقق من هدف الاتصال بعد الاستعادة', body: 'في مختبر SQLite التدريبي يوجد نفس السجل في المصدر والهدف. قراءة السجل المتوقع قد تنجح من المصدر الخطأ، لذلك افحص هوية الاتصال الفعلية إلى جانب المعرّف والقيم المتوقعة. هوية ملف النسخة قبل الاستعادة لا تثبت أن فحص التطبيق قرأ من الهدف بعدها. في تقرير مشروعك سجل هوية آمنة للهدف المعزول ودليل القراءة من اتصال التطبيق نفسه؛ إذا لم تُتحقق الهوية، لا تعتمد الفحص كدليل تعافٍ. المثال لا يثبت تشغيل التطبيق أو PostgreSQL أو زمن التعافي، ولا يعكس تراجع إصدار الكود. قد تجمع قراءتان منفصلتان صفوفًا من نقطتي بيانات مختلفتين. في مختبر SQLite بمعاملة قراءة واحدة، اللقطة متسقة أثناء التزام كاتب منفصل؛ سلامة البنية والمفتاح الأجنبي وحدهما لا يثبتان قاعدة الزوج. لا يختبر المثال أداة نسخ حقيقية أو تعافي الإنتاج.' },
       { id: 'restore-id-history', heading: 'فحص مولّد المعرّف بعد الاستعادة', body: 'في SQLite تدريبية مع AUTOINCREMENT صدر 1 و2 و3 ثم حُذف 3 بعد الالتزام. إعادة إنشاء نفس الجدول من الصفين الحاليين وحدهما تعطي المعرّف الجديد 3؛ النسخ الكامل بواجهة backup يحتفظ بتاريخ المولّد ويعطي 4 رغم تطابق الصفوف والمخطط قبل الإنشاء. الشرط الافتراضي منع إعادة إصدار رقم سابق، لا أرقام بلا فجوات. افحص مولّد محرك مشروعك في هدف استعادة معزول وبإذن للكتابة إليه، لا المصدر؛ لا تعِد ضبط المولّد من أكبر معرّف فقط. الاختبار في الذاكرة، وليس استعادة PostgreSQL أو فحص تطبيق أو RPO/RTO.' },
-      { id: 'exercise', heading: 'برومبت تشغيل', body: 'برومبت: «استخدم إعدادات ووثائق المزود الفعلية. سجّل CI وlogs/alerts/backup/restore/deploy/rollback كـ verified أو available-not-tested أو unavailable أو unknown. احمِ الأسرار، ولا تغير production». سلّم الإجراءات إلى حزمة handoff في الموضوع 56.' },
+      { id: 'exercise', heading: 'برومبت تشغيل', body: 'برومبت: «استخدم إعدادات ووثائق المزود الفعلية. سجّل CI وlogs/alerts/backup/restore/deploy/rollback كـ verified أو available-not-tested أو unavailable أو unknown. احمِ الأسرار، ولا تغير production». سلّم الإجراءات إلى حزمة handoff في الموضوع 56.\n\nمختبر Python المحلي يرفض تشغيل العينة إذا كانت فحوص assert معطلة بخيار -O أو PYTHONOPTIMIZE. رسالة Checks not run تعني أن فحص التدريب لم يُنفّذ؛ لا تسجّل نجاحًا ولا تعتبر نتيجة التدريب اختبارًا لمنتجك.' },
     ],
     practicalSteps: [
       { id: 'capability-inventory', instruction: 'اجمع اسم الخطة والخدمة والرابط الرسمي أو إعداد الحساب لكل قدرة تشغيل.', expectedOutput: 'docs/OPERATIONS_RUNBOOK.md فيه capability/source/status/owner/next-check.' },
@@ -137,7 +137,7 @@ export const TOPIC_DRAFTS_GROUP_B_19: Record<string, TopicDraft> = {
       { id: 'inputs', heading: 'اجمع الأثر قبل الصياغة', body: 'المدخل repo وREADME ومخرجا الموضوع 57 demo-script وdemo-readiness، وسجل مساهمات وQA ورابط/لقطة النسخة. استخدم حالة العرض والفجوات كما هي. تحقق من حقوق المشاركة ونظف البيانات والأسرار. فرّق بين prototype وlocal وpublished وبين ما صنعه الطالب وما شارك فيه.' },
       { id: 'example', heading: 'مثال محلول: مساهمة قابلة للتحديد', body: 'اكتب «نفذت نموذج الحجز في src/...، وراجعت سياسة الصلاحيات مع الفريق. العرض يستخدم fixtures؛ لم نقس الاستخدام بعد». لا تحول اجتياز اختبار محلي إلى ادعاء أثر تجاري أو نجاح مستخدم.' },
       { id: 'benchmark-scope', heading: 'صف القياس في حدود بيئته', body: 'في مثال افتراضي، وسيط زمن استجابة قائمة المعدات انخفض من ٢٠٠ إلى ١٢٠ ملّي ثانية عبر ٣٠ طلبًا محليًا لكل نسخة. هذه نتيجة تقنية محلية، لا دليل على سرعة الإنتاج أو رضا المستخدمين. أرفق توقيت التشغيل ومعرّفي النسختين وطريقة القياس والنتائج الخام.' },
-      { id: 'exercise', heading: 'مهمة كتابة ومراجعة', body: 'برومبت: «استخدم الأدلة المرفقة فقط. اكتب المشكلة ومساهمتي والقرار والنتائج والقيود. راجع كل رقم ورابط وادعاء عمل جماعي. إن لم يوجد قياس، اذكر ذلك. احذف أي بيانات خاصة». سلّم البطاقة وأدلة الروابط.' },
+      { id: 'exercise', heading: 'مهمة كتابة ومراجعة', body: 'برومبت: «استخدم الأدلة المرفقة فقط. اكتب المشكلة ومساهمتي والقرار والنتائج والقيود. راجع كل رقم ورابط وادعاء عمل جماعي. إن لم يوجد قياس، اذكر ذلك. احذف أي بيانات خاصة». سلّم البطاقة وأدلة الروابط.\n\nمختبر Python المحلي يرفض تشغيل العينة إذا كانت فحوص assert معطلة بخيار -O أو PYTHONOPTIMIZE. رسالة Checks not run تعني أن فحص التدريب لم يُنفّذ؛ لا تسجّل نجاحًا ولا تعتبر نتيجة التدريب اختبارًا لمنتجك.' },
     ],
     practicalSteps: [
       { id: 'contribution-record', instruction: 'اكتب ما نفذته أنت وما شاركت فيه وما ساعدت به الأداة أو مساهم آخر.', expectedOutput: 'docs/PORTFOLIO_ENTRY.md فيه أسماء أجزاء وروابط commits قابلة للمشاركة.' },
@@ -175,7 +175,7 @@ export const LEARNING_CONTENT_GROUP_B_19: Record<string, TopicLearningContent> =
 
 // Review evidence is part of the saved content snapshot; refresh older offline copies.
 for (const content of Object.values(LEARNING_CONTENT_GROUP_B_19)) content.contentVersion = 2;
-LEARNING_CONTENT_GROUP_B_19['project-operations-runbook'].contentVersion = 9;
+LEARNING_CONTENT_GROUP_B_19['project-operations-runbook'].contentVersion = 10;
 LEARNING_CONTENT_GROUP_B_19['project-handoff-package'].contentVersion = 14;
 LEARNING_CONTENT_GROUP_B_19['project-demo-day'].contentVersion = 6;
-LEARNING_CONTENT_GROUP_B_19['project-portfolio-entry'].contentVersion = 5;
+LEARNING_CONTENT_GROUP_B_19['project-portfolio-entry'].contentVersion = 6;

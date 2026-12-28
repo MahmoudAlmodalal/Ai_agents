@@ -2056,13 +2056,17 @@ def require_roles(allowed_roles: list[str]):
     <h4 id="auth-current-role-local-lab" class="text-lg font-black">جرّب الصلاحية الحالية وملكية الطلب، مش مجرد الدور القديم</h4>
     <p class="mt-2 leading-7">افترض سياسة قراءة تدريبية مستوحاة من BorrowHub: الطالب النشط يقرأ طلبه وحده، والموظف النشط يقرأ الطلبات في هذه العينة. لا نفرض هذه السياسة على مشروعك. هويتنا هنا مدخل اصطناعي يمثّل نتيجة تحقّق سابق؛ لا نقرأ JWT أو ننشئ جلسة.</p>
     <p class="mt-2 leading-7"><strong>توقّع قبل التشغيل:</strong> حساب A كان يحمل دور الموظف في ادّعاء قديم، لكنه حاليًا طالب. هل يقرأ طلب B؟ ماذا لو صاحب الحساب نفسه غير نشط؟ قارن مع حساب S الذي أصبح موظفًا في السجل الحالي.</p>
-    <p class="mt-2 leading-7">انسخ المقطع لملف تدريبي جديد <bdi dir="ltr"><code>auth_policy_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python auth_policy_lab.py</code></bdi> (Python 3.11 أو أحدث، دون <code dir="ltr">-O</code>). القواميس داخل الملف بيانات وهمية؛ لا يتصل بأي خادم ولا يقرأ بياناتك أو رمزًا حقيقيًا.</p>
+    <p class="mt-2 leading-7">انسخ المقطع لملف تدريبي جديد <bdi dir="ltr"><code>auth_policy_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python auth_policy_lab.py</code></bdi> (Python 3.11 أو أحدث، دون <code dir="ltr">-O</code>). القواميس داخل الملف بيانات وهمية؛ لا يتصل بأي خادم ولا يقرأ بياناتك أو رمزًا حقيقيًا. إذا عطّل Python فحوص assert بخيار -O أو متغير PYTHONOPTIMIZE، يتوقف الملف قبل تشغيل العينة ويطبع أن الفحوص لم تُنفّذ. لا تسجّل نجاحًا لفحص العينة؛ وحتى نجاح العينة لا يثبت اختبار مشروعك.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header">
         <span class="code-lang">Python · auth_policy_lab.py · synthetic policy</span>
         <button class="copy-btn" type="button" aria-label="نسخ مختبر صلاحية الحساب الحالية">نسخ</button>
       </div>
-      <pre class="code-content"><code># Fictional accounts and requests; the "identity" input is a test fixture.
+      <pre class="code-content"><code># Run the evidence checks, not just the example output.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+# Fictional accounts and requests; the "identity" input is a test fixture.
 accounts = {
     "A": {"role": "student", "active": True},
     "B": {"role": "student", "active": True},
@@ -2708,13 +2712,17 @@ with (closing(sqlite3.connect(":memory:")) as db,
     <h4 id="services-transaction-rollback-lab" class="text-lg font-black">جرّب Rollback لما تنجح الكتابة الأولى وتفشل الثانية</h4>
     <p class="mt-2 leading-7">تخيّل خطوة تخصيص وحدة في BorrowHub بعد الموافقة المطلوبة: بقيت وحدة واحدة، والخدمة لازم تنقص الكمية وتضيف سجل حركة بمعرّف فريد. هذا مختبر صغير لفكرة حفظ التغييرين معًا، مش تطبيق دورة الاستعارة نفسها ولا قاعدة تمنح الموافقة تلقائيًا.</p>
     <p class="mt-2 leading-7"><strong>توقّع قبل التشغيل:</strong> إذا صارت الكمية داخل المعاملة صفرًا، وفشل إدخال سجل الحركة لأن المعرّف موجود من قبل، هل تضل الكمية صفرًا بعد الخروج من المعاملة؟ وإذا استخدمنا معرّفًا جديدًا ونجحت الكتابتان؟</p>
-    <p class="mt-2 leading-7">انسخ المقطع كاملًا لملف تدريبي جديد <bdi dir="ltr"><code>transaction_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python transaction_lab.py</code></bdi> (Python 3.11 أو 3.12، بدون <code dir="ltr">-O</code>). الاتصال بالعنوان <bdi dir="ltr"><code>:memory:</code></bdi> ينشئ قاعدة SQLite مؤقتة في الذاكرة ضمن العملية فقط؛ لا يقرأ أو يغيّر قاعدة مشروعك ولا يحتاج حسابًا أو حزمًا إضافية.</p>
+    <p class="mt-2 leading-7">انسخ المقطع كاملًا لملف تدريبي جديد <bdi dir="ltr"><code>transaction_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python transaction_lab.py</code></bdi> (Python 3.11 أو 3.12، بدون <code dir="ltr">-O</code>). الاتصال بالعنوان <bdi dir="ltr"><code>:memory:</code></bdi> ينشئ قاعدة SQLite مؤقتة في الذاكرة ضمن العملية فقط؛ لا يقرأ أو يغيّر قاعدة مشروعك ولا يحتاج حسابًا أو حزمًا إضافية. إذا عطّل Python فحوص assert بخيار -O أو متغير PYTHONOPTIMIZE، يتوقف الملف قبل تشغيل العينة ويطبع أن الفحوص لم تُنفّذ. لا تسجّل نجاحًا لفحص العينة؛ وحتى نجاح العينة لا يثبت اختبار مشروعك.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header">
         <span class="code-lang">Python / SQLite · transaction_lab.py · قاعدة في الذاكرة</span>
         <button class="copy-btn" type="button" aria-label="نسخ مختبر المعاملة والتراجع">نسخ</button>
       </div>
-      <pre class="code-content"><code>import sqlite3
+      <pre class="code-content"><code># Run the evidence checks, not just the example output.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import sqlite3
 from contextlib import closing
 
 with closing(sqlite3.connect(":memory:")) as db:

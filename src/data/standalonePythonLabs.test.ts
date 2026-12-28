@@ -36,3 +36,17 @@ test('the reviewed Python downloads match exact authored anchors and omit incomp
     assert.ok(!withReaderHeadingTargets(topic.htmlContent, sections.filter(([id]) => id !== entry.anchor), topic.slug).includes(`download="${file.filename}"`));
   }
 });
+
+test('every assertion-based core Python download refuses optimization before any fixture work',()=>{
+  const topics=getAllTopics();
+  let assertionBased=0;
+  for(const entry of STANDALONE_PYTHON_LABS){
+    const topic=topics.find(t=>t.slug===entry.slug)!;
+    const source=standalonePythonLab(topic.slug,topic.htmlContent)!.source;
+    if(!/^\s*assert\b/m.test(source))continue;
+    assertionBased++;
+    assert.match(source,/^(?:#[^\n]*\n|\n)*if not __debug__:\n    raise SystemExit\("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun\."\)\n/,entry.filename);
+    assert.ok(source.indexOf('if not __debug__:')<source.search(/^\s*assert\b/m),entry.filename);
+  }
+  assert.equal(assertionBased,30);
+});

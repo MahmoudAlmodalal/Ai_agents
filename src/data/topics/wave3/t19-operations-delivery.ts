@@ -44,13 +44,17 @@ const operationsHtml = `
     <h4 id="operations-restore-local-lab" class="text-lg font-black">مختبر الاستعادة: النسخة سليمة، بس هل رجعت كل البيانات؟</h4>
     <p class="mt-2 leading-7">خلّينا نعمل تجربة فعلية صغيرة: سجلان تدريبيان موجودان عند أخذ النسخة الاحتياطية، وبعدها نضيف سجلًا ثالثًا إلى المصدر. نستعيد النسخة إلى ملف جديد منفصل، ونفحص محتواه وحالة المصدر. ما في انقطاع خدمة حقيقية، ولا نكتب فوق قاعدة موجودة.</p>
     <p class="mt-2 leading-7">توقّع قبل التشغيل: هل ترجع السجلات الثلاثة كلها؟ وإذا طلع فحص سلامة ملف الاستعادة <bdi dir="ltr"><code>ok</code></bdi>، هل يعني هذا وحده إن كل بيانات المصدر الأحدث رجعت؟</p>
-    <p class="mt-2 leading-7">انسخ المقطع لملف تدريبي جديد <bdi dir="ltr"><code>restore_lab.py</code></bdi> وشغّله بـ<bdi dir="ltr"><code>python restore_lab.py</code></bdi> (Python 3.11 أو 3.12). ينشئ ثلاث قواعد SQLite تدريبية فقط في مجلّد مؤقت فريد، ويزيل مجلّد التجربة الذي أنشأه عند انتهائها. لا تضف له مسارًا لقاعدة مشروعك ولا تحتاج اتصالًا أو حزمًا أو أسرارًا.</p>
+    <p class="mt-2 leading-7">انسخ المقطع لملف تدريبي جديد <bdi dir="ltr"><code>restore_lab.py</code></bdi> وشغّله بـ<bdi dir="ltr"><code>python restore_lab.py</code></bdi> (Python 3.11 أو 3.12). ينشئ ثلاث قواعد SQLite تدريبية فقط في مجلّد مؤقت فريد، ويزيل مجلّد التجربة الذي أنشأه عند انتهائها. لا تضف له مسارًا لقاعدة مشروعك ولا تحتاج اتصالًا أو حزمًا أو أسرارًا. إذا عطّل Python فحوص assert بخيار -O أو متغير PYTHONOPTIMIZE، يتوقف الملف قبل تشغيل العينة ويطبع أن الفحوص لم تُنفّذ. لا تسجّل نجاحًا لفحص العينة؛ وحتى نجاح العينة لا يثبت اختبار مشروعك.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header">
         <span class="code-lang">Python / SQLite · restore_lab.py · ملفات تدريبية فقط</span>
         <button class="copy-btn" type="button" aria-label="نسخ مختبر النسخ والاستعادة المحلي">نسخ</button>
       </div>
-      <pre class="code-content"><code>import sqlite3
+      <pre class="code-content"><code># Run the evidence checks, not just the example output.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import sqlite3
 from contextlib import closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -1421,10 +1425,14 @@ const portfolioHtml = `
     <h4 id="portfolio-latency-correctness-proof" class="text-lg font-black">مختبر Portfolio: الوسيط انخفض، بس الإجابات الصحيحة قلّت</h4>
     <p class="mt-2 leading-7">في المثال السابق اشترطنا تطابق النتائج. خلّينا نكسر الشرط عمدًا ببيانات تدريبية: 30 طلبًا للعنصر EQ-01 قبل التعديل و30 بعده. قبل التعديل كل الردود صحيحة. بعده، 24 رجعت العنصر المطلوب، 3 رجعت 503، و3 رجعت 200 لكن بمعرّف خاطئ EQ-99. لو حسبنا سرعة الردود الصحيحة وحدها، الرقم ممكن يبدو ممتازًا رغم تراجع صحة النتائج.</p>
     <p class="mt-2 leading-7"><strong>توقّع:</strong> هل 27 استجابة بحالة 200 تعني 27 نتيجة صحيحة؟ وإذا الوسيط 200 ثم 120، هل نقدر نكتب تحسين أداء عام بنسبة 40٪ بدون ذكر ما حدث للطلبات الستة؟</p>
-    <p class="mt-2 leading-7">انسخ إلى ملف <bdi dir="ltr"><code>portfolio_metric_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python portfolio_metric_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). نحسب على قوائم سجلات اصطناعية، ما في إرسال HTTP أو قياس وقت فعلي. نحفظ جميع المحاولات ونحسب الوسيط على النتائج المطابقة فقط، ونصرّح بحجم العينة الذي استُبعد من هذا الوسيط.</p>
+    <p class="mt-2 leading-7">انسخ إلى ملف <bdi dir="ltr"><code>portfolio_metric_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python portfolio_metric_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). نحسب على قوائم سجلات اصطناعية، ما في إرسال HTTP أو قياس وقت فعلي. نحفظ جميع المحاولات ونحسب الوسيط على النتائج المطابقة فقط، ونصرّح بحجم العينة الذي استُبعد من هذا الوسيط. إذا عطّل Python فحوص assert بخيار -O أو متغير PYTHONOPTIMIZE، يتوقف الملف قبل تشغيل العينة ويطبع أن الفحوص لم تُنفّذ. لا تسجّل نجاحًا لفحص العينة؛ وحتى نجاح العينة لا يثبت اختبار مشروعك.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · portfolio_metric_lab.py · synthetic metrics</span><button class="copy-btn" type="button" aria-label="نسخ مختبر حساب أثر الفشل على القياس">نسخ</button></div>
-      <pre class="code-content"><code>from statistics import median
+      <pre class="code-content"><code># Run the evidence checks, not just the example output.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+from statistics import median
 
 # Synthetic log rows: request ID, HTTP status, returned item, ms.
 # These are training inputs, NOT measured timings.

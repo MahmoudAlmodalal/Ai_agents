@@ -53,13 +53,17 @@ export const topic47DatabasePerformanceHtml = `
       <h4 id="db-query-count-lab" class="text-lg font-black">مختبر N+1: قِس عدد الاستعلامات وقارن النتائج بنفسك</h4>
       <p class="mt-2 leading-7">نعمل جدول فئات وثاني لـ20 معدّة ببيانات اصطناعية في SQLite بالذاكرة. نقرأ المعرّف واسم الفئة بنفس ترتيب المعرّفات، مرة باستعلام منفصل للفئة لكل معدّة ومرة بـJOIN. لا نحتاج Django أو PostgreSQL أو حسابًا خارجيًا؛ هاد نموذج للفرق في الاستعلامات، مش اختبار ORM.</p>
       <p class="mt-2 leading-7"><strong>توقّع قبل التشغيل:</strong> عند طلب 5 و20 معدّة، شو عدد عبارات <code dir="ltr">SELECT</code> في كل أسلوب؟ هل عدد أقل بكفي إذا تغيّرت الصفوف المعروضة؟</p>
-      <p class="mt-2 leading-7">انسخ المقطع كاملًا لملف تدريبي جديد <bdi dir="ltr"><code>query_count_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python query_count_lab.py</code></bdi> (Python 3.11 أو 3.12، بدون <code dir="ltr">-O</code>). ما بده قاعدة بيانات مشروعك. نفعّل تتبّع SQL فقط أثناء القراءة، وليس عند إنشاء الجداول أو إدخال البيانات.</p>
+      <p class="mt-2 leading-7">انسخ المقطع كاملًا لملف تدريبي جديد <bdi dir="ltr"><code>query_count_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python query_count_lab.py</code></bdi> (Python 3.11 أو 3.12، بدون <code dir="ltr">-O</code>). ما بده قاعدة بيانات مشروعك. نفعّل تتبّع SQL فقط أثناء القراءة، وليس عند إنشاء الجداول أو إدخال البيانات. إذا عطّل Python فحوص assert بخيار -O أو متغير PYTHONOPTIMIZE، يتوقف الملف قبل تشغيل العينة ويطبع أن الفحوص لم تُنفّذ. لا تسجّل نجاحًا لفحص العينة؛ وحتى نجاح العينة لا يثبت اختبار مشروعك.</p>
       <div class="code-container my-3" dir="ltr">
         <div class="code-header">
           <span class="code-lang">Python / SQLite · query_count_lab.py</span>
           <button class="copy-btn" type="button" aria-label="نسخ مختبر عد الاستعلامات N+1">نسخ</button>
         </div>
-        <pre class="code-content"><code>import sqlite3
+        <pre class="code-content"><code># Run the evidence checks, not just the example output.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import sqlite3
 from contextlib import closing
 
 with closing(sqlite3.connect(":memory:")) as db:
@@ -1292,10 +1296,14 @@ export const topic48RedisHtml = `
     <h4 id="cache-aside-clock-local-lab" class="text-lg font-black">مختبر cache-aside: قراءة قبل انتهاء الصلاحية وعند الحدّ</h4>
     <p class="mt-2 leading-7">بدل انتظار دقيقة أو تشغيل Redis، خلّينا نمثّل مصدر اسم فئة عامة ومخبأ بقاموسين في الذاكرة. نمرّر وقتًا تدريبيًا بالثواني ونقارن حالتين منفصلتين: إبطال المفتاح بعد حفظ الاسم عند الثانية 20، وتجاوز الإبطال عمدًا. لا نغيّر ساعة الجهاز أو نستخدم بيانات حقيقية.</p>
     <p class="mt-2 leading-7"><strong>توقّع:</strong> إذا كانت مدة الصلاحية 60 ثانية من آخر ملء، هل القراءة عند الثانية 59 تجد النسخة القديمة عند تجاهل الإبطال؟ وماذا يحدث بالضبط عند الثانية 60؟ وهل الإصابة عند 59 تمدّد الصلاحية في هذا التصميم؟</p>
-    <p class="mt-2 leading-7">انسخ المقطع إلى ملف تدريبي جديد <bdi dir="ltr"><code>cache_clock_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python cache_clock_lab.py</code></bdi> (Python 3.11 أو أحدث، بدون <code dir="ltr">-O</code>). الكود لا يتصل بقاعدة أو شبكة ولا يحتاج حزمًا إضافية. اقرأ المخرجات؛ العمود الأخير عدد قراءات المصدر حتى تلك اللحظة.</p>
+    <p class="mt-2 leading-7">انسخ المقطع إلى ملف تدريبي جديد <bdi dir="ltr"><code>cache_clock_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python cache_clock_lab.py</code></bdi> (Python 3.11 أو أحدث، بدون <code dir="ltr">-O</code>). الكود لا يتصل بقاعدة أو شبكة ولا يحتاج حزمًا إضافية. اقرأ المخرجات؛ العمود الأخير عدد قراءات المصدر حتى تلك اللحظة. إذا عطّل Python فحوص assert بخيار -O أو متغير PYTHONOPTIMIZE، يتوقف الملف قبل تشغيل العينة ويطبع أن الفحوص لم تُنفّذ. لا تسجّل نجاحًا لفحص العينة؛ وحتى نجاح العينة لا يثبت اختبار مشروعك.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · cache_clock_lab.py · simulated clock</span><button class="copy-btn" type="button" aria-label="نسخ مختبر المخبأ بساعة تدريبية">نسخ</button></div>
-      <pre class="code-content"><code>def trial(invalidate):
+      <pre class="code-content"><code># Run the evidence checks, not just the example output.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+def trial(invalidate):
     source = {"category": "Camera"}
     cache = {}
     source_reads = 0
