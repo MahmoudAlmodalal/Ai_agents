@@ -674,6 +674,89 @@ print("Memory fixture only; file, API and database NOT RUN")</code></pre>
     <!-- reader-example-return:python-iterator-validation-proof -->
   </section>
 
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="python-zip-identity-proof">
+    <h4 id="python-zip-identity-proof" class="text-lg font-black">مختبر Python: القائمتان بنفس الطول، ليش الكمية صارت للمعدّة الخطأ؟</h4>
+    <p class="mt-2 leading-7">عندنا قائمة أسماء معدات وقائمة كميات مرصودة لنفس المعدات. كل قائمة مرتبة بطريقة مستقلة. عقد هذا المثال: كل معرّف موجود مرة واحدة في كل قائمة، والمخرجات بترتيب قائمة الأسماء وقيم الكميات المرتبطة بالمعرّف نفسه. نفترض أن القيم والمعرّفات النصية سبق التحقق من شكلها. العدد ليس دليلًا على هوية الصف.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2">
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>قائمة الأسماء</strong><pre dir="ltr" class="mt-2 whitespace-pre-wrap text-sm">BH-01 Camera
+BH-02 Mic</pre></div>
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>قائمة الكميات</strong><pre dir="ltr" class="mt-2 whitespace-pre-wrap text-sm">BH-02 7
+BH-01 2</pre></div>
+    </div>
+    <p class="mt-3 leading-7"><strong>توقّع:</strong> لو استخدمنا <bdi dir="ltr"><code>zip</code></bdi> وربطنا القيم حسب الموقع، ماذا سيظهر للكاميرا؟ وهل <bdi dir="ltr"><code>zip(..., strict=True)</code></bdi> يكشف اختلاف ترتيب المعرّفات؟ جرّب أيضًا فقدان صف، واستبدال معرّف بآخر مع بقاء العدد، وتكرار معرّف.</p>
+    <p class="mt-2 leading-7">انسخ الكود إلى <bdi dir="ltr"><code>zip_identity_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python zip_identity_lab.py</code></bdi> (Python 3.11+ دون <bdi dir="ltr">-O</bdi>). نقارن الربط حسب الموقع بالمطابقة حسب المفتاح؛ لا نكتب أي نتيجة خارج الذاكرة. كشف الخطأ المقصود في الطريقة الأولى نجاح تشخيص، لا قبول للنتيجة الخاطئة.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · zip_identity_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر مطابقة المعرّفات">نسخ الكود</button></div>
+      <pre class="code-content"><code>CATALOG = [("BH-01", "Camera"), ("BH-02", "Mic")]
+COUNTS = [("BH-02", 7), ("BH-01", 2)]
+
+def by_position(catalog, counts, strict=False):
+    return [(item_id, name, count)
+            for (item_id, name), (_, count) in
+            zip(catalog, counts, strict=strict)]
+
+wrong = by_position(CATALOG, COUNTS, strict=True)
+assert wrong == [("BH-01", "Camera", 7), ("BH-02", "Mic", 2)]
+print("strict zip: same length, WRONG values", wrong)
+
+short = by_position(CATALOG, COUNTS[:1])
+assert short == [("BH-01", "Camera", 7)]
+try:
+    by_position(CATALOG, COUNTS[:1], strict=True)
+except ValueError:
+    print("short zip: silently truncated; strict zip rejects length")
+else:
+    raise AssertionError("strict length check absent")
+
+def match(catalog, counts):
+    # Fixed, small lists of already validated (id, value) pairs.
+    if not catalog or not counts:
+        return "EMPTY", []
+    names = dict(catalog)
+    quantities = dict(counts)
+    if len(names) != len(catalog):
+        return "DUPLICATE_CATALOG", []
+    if len(quantities) != len(counts):
+        return "DUPLICATE_COUNTS", []
+    if names.keys() != quantities.keys():
+        return "ID_MISMATCH", []
+    return "READY", [(key, name, quantities[key])
+                     for key, name in catalog]
+
+GOOD = [("BH-01", "Camera", 2), ("BH-02", "Mic", 7)]
+CASES = [
+    ("reordered", CATALOG, COUNTS, ("READY", GOOD)),
+    ("aligned", CATALOG, COUNTS[::-1], ("READY", GOOD)),
+    ("missing", CATALOG, COUNTS[:1], ("ID_MISMATCH", [])),
+    ("extra", CATALOG, COUNTS + [("BH-03", 5)], ("ID_MISMATCH", [])),
+    ("same size, wrong ID", CATALOG, [("BH-01", 2), ("BH-03", 7)],
+     ("ID_MISMATCH", [])),
+    ("duplicate counts", CATALOG, COUNTS + [("BH-02", 9)],
+     ("DUPLICATE_COUNTS", [])),
+    ("duplicate catalog", CATALOG + [("BH-01", "Other")], COUNTS,
+     ("DUPLICATE_CATALOG", [])),
+    ("both empty", [], [], ("EMPTY", [])),
+]
+for label, catalog, counts, expected in CASES:
+    before = (catalog[:], counts[:])
+    result = match(catalog, counts)
+    assert result == expected, (label, result)
+    assert (catalog, counts) == before, label
+    print(label + ": " + result[0] + ", rows=" + str(len(result[1])))
+print("Memory fixture only; import, API and database NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف النتائج وكيف نحافظ على هوية كل صف</summary>
+      <ul class="mt-2 list-disc ps-5 space-y-2 text-sm leading-7">
+        <li><strong>نفس الطول، نتيجة خاطئة:</strong> الربط حسب الموقع يضع 7 للكاميرا و2 للميكروفون، حتى مع strict=True. هذا الخيار يفحص اختلاف الطول عند استهلاك zip كاملًا، لا المفاتيح. بدون strict يقص القائمة الأطول بصمت.</li>
+        <li><strong>المطابقة حسب المعرّف:</strong> سواء كان ترتيب الكميات معكوسًا أو مطابقًا، نعيد BH-01 بقيمة 2 ثم BH-02 بقيمة 7. نحافظ على ترتيب الأسماء دون تغيير المدخلات.</li>
+        <li><strong>الرفض الصريح:</strong> فقدان أو زيادة أو استبدال معرّف يرفض الدفعة. تحويل القائمة إلى قاموس وحده قد يخفي التكرار؛ نقارن عدد المفاتيح بعدده الأصلي ثم نتحقق من تساوي مجموعتي المعرّفات. الفراغ مرفوض حسب عقد العينة، لا كقاعدة عامة.</li>
+      </ul>
+    </details>
+    <p class="mt-3 leading-7"><strong>جرّب تعطيل شرط:</strong> احذف فحص تكرار المعرّف في إحدى القائمتين أو استبدل مقارنة مجموعة المفاتيح بمقارنة طول القاموسين فقط، أو اربط حسب الموقع. لازم تكشف التأكيدات أن العقد انكسر. في مشروعك وثّق هل العلاقة واحد لواحد فعلًا وما سياسة المعرّفات الناقصة والتكرار وترتيب المخرجات. إذا كان لكل معدّة أكثر من قياس ستحتاج عقد تجميع أو مفتاحًا مركبًا، لا حذف القياسات. هذه عينة ثابتة صغيرة بقيم معروفة الشكل؛ لا استيراد CSV فعلي أو تحقق نوع/نطاق أو صلاحيات أو API/DB أو تزامن. سجل الفحص الفعلي منفصلًا أو «لم يُنفّذ». مثال للنسخ وليس ملف تنزيل مستقلًا. <a href="#python-iterator-validation-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع التحقق من المصدر قبل المطابقة</a>.</p>
+    <!-- reader-example-return:python-zip-identity-proof -->
+  </section>
+
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="python-mutable-default-proof">
     <h4 id="python-mutable-default-proof" class="text-lg font-black">مختبر Python: مسودتان منفصلتان، ليش ظهرت أغراض الطالب الأول عند الثاني؟</h4>
     <p class="mt-2 leading-7">تخيّل دالة تُجهّز مسودة استعارة في الذاكرة لكل طالب. لو عرّفنا وسيط القائمة الافتراضية <bdi dir="ltr"><code>items=[]</code></bdi>، Python ينشئ القائمة مرة عند تعريف الدالة، وليس مرة لكل استدعاء. استدعاء جديد بدون هذا الوسيط قد يعدّل القائمة نفسها التي استعملتها المسودة السابقة، حتى لو كان لكل مسودة قاموس مختلف.</p>
