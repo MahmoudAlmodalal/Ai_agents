@@ -90,3 +90,53 @@ for(const entry of ['/start','/learn'] as const){
     await context.setOffline(false);
   });
 }
+
+for(const entry of ['shared-saved-link','previous-lesson'] as const){
+  test(`saving after ${entry} navigation works and remains scoped to the exact lesson offline`,async({page,context})=>{
+    await page.setViewportSize({width:320,height:800});
+    const from=entry==='shared-saved-link'?'/saved#saved-lesson-user-flow-modeling':'/learn/project-idea-mvp';
+    const target=entry==='shared-saved-link'?'user-flow-modeling':'discovery-grill-me';
+    await page.goto(from);
+    await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker?.controller)),{timeout:20000}).toBe(true);
+    await page.evaluate(()=>Reflect.set(window,'__shellReaderTestMarker','original-entry-document'));
+    const link=entry==='shared-saved-link'
+      ? page.getByRole('link',{name:'افتح نفس الدرس على الموقع',exact:true})
+      : page.getByRole('navigation',{name:'التنقل بين المواضيع'}).getByRole('link',{name:/الموضوع التالي/});
+    await expect(link).toBeVisible();
+    await link.press('Enter');
+    await expect(page).toHaveURL('/learn/'+target);
+    expect(await page.evaluate(()=>Reflect.get(window,'__shellReaderTestMarker'))).toBe('original-entry-document');
+    const version=await page.locator('[data-offline-content-version]').getAttribute('data-offline-content-version');
+    const save=page.getByRole('button',{name:'حفظ للمطالعة بدون إنترنت',exact:true});
+    await expect(save).toBeEnabled();
+    await expect(page.getByRole('button',{name:'إزالة النسخة المحفوظة بدون إنترنت',exact:true})).toHaveCount(0);
+    await save.press('Enter');
+    const saved=page.getByRole('button',{name:'إزالة النسخة المحفوظة بدون إنترنت',exact:true});
+    const error=page.getByRole('group',{name:'أدوات قراءة الموضوع'}).getByRole('alert');
+    await expect(saved.or(error)).toBeVisible({timeout:60000});
+    if(await error.isVisible())throw new Error(await error.innerText());
+    await expect(saved).toBeVisible();
+
+    // A committed copy must be reachable from its own saved-card link, not
+    // simply an already-open tab or a browser HTTP cache hit.
+    const backToCopy=page.getByRole('link',{name:'اعرض نسخة هذا الدرس في المحفوظات',exact:true});
+    await expect(backToCopy).toHaveAttribute('href','/saved#saved-lesson-'+target);
+    const cdp=await context.newCDPSession(page);
+    await cdp.send('Network.enable');await cdp.send('Network.setCacheDisabled',{cacheDisabled:true});
+    await context.setOffline(true);
+    await backToCopy.press('Enter');
+    await expect(page).toHaveURL('/saved#saved-lesson-'+target);
+    const title=page.locator('#saved-lesson-'+target);
+    await expect(title).toBeVisible();
+    await expect(page.locator('#saved-lesson-project-idea-mvp')).toHaveCount(0);
+    const card=title.locator('xpath=ancestor::article[1]');
+    const read=card.getByRole('link',{name:/^قراءة الدرس :/});
+    await expect(read).toHaveAccessibleDescription(/بدون نت، بتفتح النسخة المحفوظة في هذا المتصفح/);
+    await read.press('Enter');
+    await expect(page).toHaveURL('/learn/'+target);
+    expect((await page.reload())?.fromServiceWorker()).toBe(true);
+    await expect(page.locator('[data-offline-content-version]')).toHaveAttribute('data-offline-content-version',version!);
+    await expect(page.getByRole('main').getByRole('heading',{level:1})).toBeVisible();
+    await context.setOffline(false);
+  });
+}
