@@ -1025,3 +1025,57 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for(const javaScriptEnabled of [true,false]){
+  test(`a working manual flow leads to a local AI decision exercise and blank evidence (scripts ${javaScriptEnabled})`,async({browser,baseURL})=>{
+    const context=await browser.newContext({baseURL,javaScriptEnabled,viewport:{width:320,height:800}});
+    try{
+      const page=await context.newPage();
+      let downloads=0;
+      page.on('download',()=>downloads++);
+      await page.goto('/start#start-working-route');
+      const card=page.locator('#start-working-route').locator('..');
+      const summary=card.locator('#start-ai-decision');
+      const guide=summary.locator('..');
+      await expect(guide.getByRole('link',{name:'جرّب القاعدة قبل اختيار موديل'})).toBeHidden();
+      expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await summary.press('Enter');
+      await expect(summary).toBeFocused();
+      await expect(guide).toContainText('ممكن تكون قاعدة برمجية كافية');
+      await expect(guide).toContainText('إذا الموعد غير موجود، لا تخمّنه');
+      const practice=guide.getByRole('link',{name:'جرّب القاعدة قبل اختيار موديل',exact:true});
+      const worksheet=guide.getByRole('link',{name:'افتح قالب تقييم الميزة الفارغ',exact:true});
+      await expect(practice).toHaveAccessibleDescription(/الحالات الستة المحلية.*المقارنة اختيارية.*مش دليل إن النموذج اشتغل/);
+      for(const link of [practice,worksheet]){
+        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await expect(link).not.toHaveAttribute('download');
+      }
+      await practice.press('Enter');
+      await expect(page).toHaveURL('/learn/production/16#draft-case-faq-baseline');
+      const example=page.locator('#draft-case-faq-baseline');
+      if(javaScriptEnabled)await expect(example.locator('..')).toHaveAttribute('open','');
+      else if(await example.locator('..').getAttribute('open')===null)await example.press('Enter');
+      await expect(example.locator('..').locator('[data-faq-alias-case]')).toHaveCount(6);
+      await expect(example.locator('..')).toContainText('المقارنة مع نموذج: لم تُنفّذ');
+      const back=example.locator('..').getByRole('link',{name:'ارجع لقرار إضافة ميزة ذكاء في صفحة البداية'});
+      expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await back.press('Enter');
+      await expect(page).toHaveURL('/start#start-ai-decision');
+      if(javaScriptEnabled)await expect(guide).toHaveAttribute('open','');
+      else if(await guide.getAttribute('open')===null)await summary.press('Enter');
+      await expect(summary).toBeFocused();
+      await expect(practice).toBeVisible();
+      await page.evaluate(()=>document.documentElement.style.fontSize='32px');
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+      await worksheet.press('Enter');
+      await expect(page).toHaveURL('/learn/production/16#ai-evaluation-worksheet');
+      const target=page.locator('#ai-evaluation-worksheet');
+      if(javaScriptEnabled)await expect(target.locator('..')).toHaveAttribute('open','');
+      else if(await target.locator('..').getAttribute('open')===null)await target.press('Enter');
+      const blank=target.locator('..').getByRole('textbox',{name:'قالب Markdown'});
+      await expect(blank).toHaveValue(/إذا قارنت قاعدة أسئلة ونموذجًا/);
+      await expect(blank).not.toHaveValue(/COURSE-DEMO-v1|Q1|المجموعة أ: الأربعاء/);
+      expect(downloads).toBe(0);
+    }finally{await context.close();}
+  });
+}

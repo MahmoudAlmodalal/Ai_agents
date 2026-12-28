@@ -16,7 +16,7 @@ import { getAllTopics, getTopicBySlug } from '@/src/lib/topicRegistry';
 import { getAllProposedGroups, getGroupStatusPresentation, getTopicImprovementStatus } from '@/src/lib/educationalRoadmap';
 import { getLearningSession } from '@/src/lib/learningSessions';
 import { getLearningStageSummaries, projectGroupAnchor } from '@/src/lib/learningStageMap';
-import { CLEAN_START_WORKSHEET_ID, productionWorksheetPath, QA_BLOCKED_SETUP_EXAMPLE_ID, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
+import { CLEAN_START_WORKSHEET_ID, productionWorksheetPath, QA_BLOCKED_SETUP_EXAMPLE_ID, TEST_EVIDENCE_WORKSHEET_ID, FAQ_BASELINE_CASE_ID, AI_EVALUATION_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import { coursePageMetadata } from '@/src/app/metadata';
 import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 
@@ -231,6 +231,19 @@ export default function StartPage() {
                   <p>ثبّت رقم النسخة، واكتب خطوات تشغيلها، وخلي زميل يجرّبها من مجلد جديد ببيانات تجريبية. إذا احتاج منك تلميحًا، سجّل «اشتغل بمساعدة» بدل «الدليل كافي». إذا ما جرّبها زميل، سجّل إن تجربة التسليم لسه ما صارت.</p>
                   <a href="/learn/production/17#clean-start-assisted" className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شوف مثال تشغيل المشروع بمساعدة</a>
                 </div>
+                <OpenDetailsFragment prefix="start-ai-decision" />
+                <details className="w-full min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-3">
+                  <summary id="start-ai-decision" className="min-h-[44px] scroll-mt-28 cursor-pointer rounded-md py-2 text-sm font-bold leading-7 text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">المسار اليدوي شغّال وبدك تضيف ميزة ذكاء؟</summary>
+                  <div className="space-y-2 border-t border-[var(--border-color)] py-3 text-sm leading-7 text-[var(--text-muted)]">
+                    <p><strong className="text-[var(--text-main)]">قبل اختيار الموديل:</strong> حدّد شو الصعوبة اللي بدك تخفّفها، وشو النتيجة اللي لازم تظل صحيحة. ممكن تكون قاعدة برمجية كافية.</p>
+                    <p><strong className="text-[var(--text-main)]">مثال افتراضي:</strong> بوت يرد على أسئلة مواعيد الطلاب. إذا السؤال مطابق لمفتاح معروف، قاعدة ثابتة بترجع الموعد من المصدر. إذا الصياغة مختلفة، افحص القاعدة بدل افتراض إنها بتفهم اللغة. إذا الموعد غير موجود، لا تخمّنه.</p>
+                    <p id="start-ai-decision-scope">جرّب الحالات الستة المحلية من المحاضرة 16. اكتب توقعك، شغّل القاعدتين، وسجّل شو طابق وشو ما طابق. لو بعدها بدك تختبر موديلًا، ثبّت المدخلات والمعيار لنفس المهمة. المقارنة اختيارية، والقالب الفارغ مش دليل إن النموذج اشتغل أو إن رحلة الحفظ نجحت.</p>
+                    <div className="flex flex-wrap gap-2">
+                      <a href={productionWorksheetPath(16, FAQ_BASELINE_CASE_ID)} aria-describedby="start-ai-decision-scope" className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">جرّب القاعدة قبل اختيار موديل</a>
+                      <a href={productionWorksheetPath(16, AI_EVALUATION_WORKSHEET_ID)} aria-describedby="start-ai-decision-scope" className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح قالب تقييم الميزة الفارغ</a>
+                    </div>
+                  </div>
+                </details>
                 <StartRouteReturn routeId="start-working-route" />
               </article>
             </div>

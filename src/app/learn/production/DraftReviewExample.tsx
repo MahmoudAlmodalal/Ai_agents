@@ -675,6 +675,7 @@ export function DraftReviewExample() {
         <p><strong>المقارنة مع نموذج: لم تُنفّذ.</strong> لتقييم نموذج، ثبّت الورقة والأسئلة الأربعة والمعيار، وافحص الإجابة المدعومة والامتناع والتوضيح والاختلاق كلًّا على حدة. لا تدّعِ تفوّق أحد الحلّين أو زمن استجابة البوت. نفّذ القاعدة على بيانات التدريب المحلية فقط؛ ليست خدمة رسائل أو تجربة طلاب حقيقيين.</p>
         <div className={styles.evidenceSheetActions}>
           <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب مقارنة القاعدة والاقتراح</a>
+          <a href="/start#start-ai-decision" className={styles.secondary}>ارجع لقرار إضافة ميزة ذكاء في صفحة البداية</a>
           <DraftExampleReturn id={FAQ_BASELINE_CASE_ID} />
         </div>
       </details>
