@@ -66,3 +66,22 @@ test('all seven blank production worksheets match only exact names or their publ
   }
   assert.equal(matchProductionWorksheetResource('docs/OPERATIONS_RUNBOOK.md'),null);
 });
+
+
+test('comparison materials match only published names and archive paths with no learner-data inference',async()=>{
+  const {matchModelComparisonResource}=await import('@/src/utils/searchUtils');
+  const {MODEL_COMPARISON_LINKS}=await import('@/src/data/modelComparisonResourceMeta');
+  for(const item of MODEL_COMPARISON_LINKS){
+    for(const input of [item.filename,item.path,'«'+item.filename.toUpperCase()+'»،','\u200e'+item.path+'\u200f']){
+      const result=matchModelComparisonResource(input);
+      assert.equal(result?.href,item.href);
+      assert.equal(result?.scope,item.scope);
+      assert.equal(result?.path,item.path);
+      assert.ok(!Object.hasOwn(result!,'contents'));
+      assert.equal(matchSharedTrainingResource(input),null);
+    }
+    for(const input of [item.filename.split('.')[0],'/tmp/'+item.filename,'/'+item.path,item.filename+'.bak','https://example.invalid/'+item.path,item.filename+'?download=1']){
+      assert.equal(matchModelComparisonResource(input),null,input);
+    }
+  }
+});

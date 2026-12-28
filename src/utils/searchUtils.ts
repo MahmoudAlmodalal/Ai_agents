@@ -2,6 +2,7 @@ import { SHARED_TRAINING_RESOURCES, BORROWHUB_ACCEPTANCE_PACK_RESOURCE } from '@
 import { PRODUCTION_WORKSHEETS, productionWorksheetPath } from '@/src/lib/productionAnchors';
 import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 import { PRODUCTION_CSV_SAMPLE_RESOURCES, productionCsvSampleAnchor } from '@/src/data/productionCsvSamples';
+import { MODEL_COMPARISON_LINKS } from '@/src/data/modelComparisonResourceMeta';
 import { PRODUCTION_SUPPLEMENT_CATALOG } from '@/src/data/productionSupplement';
 
 /**
@@ -130,6 +131,13 @@ export function matchProductionCsvResource(input: string) {
   const name=normalizePastedFilename(input);
   const sample=PRODUCTION_CSV_SAMPLE_RESOURCES.find(item=>name===item.filename||name===item.path);
   return sample ? {...sample,href:'/learn/production/18#'+productionCsvSampleAnchor(sample.filename)} : null;
+}
+
+// The published comparison input and blank worksheet are not saved learner records.
+export function matchModelComparisonResource(input:string){
+  const name=normalizePastedFilename(input);
+  const item=MODEL_COMPARISON_LINKS.find(resource=>name===resource.filename||name===resource.path);
+  return item ? {...item,title:item.scope==='synthetic-input-not-evaluation-results'?'مدخل مقارنة الأسئلة الأربعة':'قالب مقارنة الموديلات الفارغ'} : null;
 }
 
 /** Exact original case-study pack; distinct from the blank general resources. */

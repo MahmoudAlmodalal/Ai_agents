@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { matchProductionSupplementFilename, matchSharedTrainingResource, matchCaseStudyTrainingResource, matchProductionCsvResource, matchProductionWorksheetResource, matchRubricWorksheetFilename, matchRubricPrintFilename } from '@/src/utils/searchUtils';
+import { matchProductionSupplementFilename, matchSharedTrainingResource, matchCaseStudyTrainingResource, matchProductionCsvResource, matchModelComparisonResource, matchProductionWorksheetResource, matchRubricWorksheetFilename, matchRubricPrintFilename } from '@/src/utils/searchUtils';
 import { useEffect, useRef, useState } from 'react';
 import { PORTFOLIO_SHEET_PATH, PRODUCTION_WORKSHEETS, productionWorksheetPath } from '@/src/lib/productionAnchors';
 import { PORTFOLIO_SHEET_FILENAME } from '@/src/data/productionTrack';
@@ -86,10 +86,11 @@ export function ReferenceTemplateFinder({ projectDrafts, rubricTopics }: { proje
   const sharedResource = matchSharedTrainingResource(query);
   const caseResource = matchCaseStudyTrainingResource(query);
   const csvResource = matchProductionCsvResource(query);
+  const comparisonResource = matchModelComparisonResource(query);
   const worksheetResource = matchProductionWorksheetResource(query);
   const rubricPrintResource = matchRubricPrintFilename(query, rubricTopics);
   const rubricResource = matchRubricWorksheetFilename(query, rubricTopics) ?? rubricPrintResource;
-  const results = sharedResource || rubricResource || caseResource || csvResource ? [] : findReferenceTemplates(query);
+  const results = sharedResource || rubricResource || caseResource || csvResource || comparisonResource ? [] : findReferenceTemplates(query);
   // Accept a published Markdown name with or without its suffix; only an
   // exact, published project path may contain a slash.
   const fileQuery = normalizePastedTemplateFilename(query);
@@ -105,6 +106,9 @@ export function ReferenceTemplateFinder({ projectDrafts, rubricTopics }: { proje
   const fileMatch = rubricResource ? {
     href: rubricResource.href, label: 'افتح ' + rubricResource.title + ':', filename: rubricResource.filename,
     status: rubricPrintResource ? 'نسخة HTML فارغة للطباعة، مش بطاقة مرجعية أو مسودة مشروع أو قالب محاضرة أو Markdown للتحرير. الرابط يفتح خيار الطباعة بدون تنزيل تلقائي أو تغيير تقييمك.' : 'ورقة دليل تقييم ذاتي فارغة من معايير الموضوع، مش بطاقة مرجعية أو مسودة مشروع أو قالب محاضرة. الرابط يفتح المعايير بدون تنزيل تلقائي أو تغيير تقييمك.',
+  } : comparisonResource ? {
+    href: comparisonResource.href, label: 'افتح ' + comparisonResource.title + ':', filename: comparisonResource.filename,
+    status: 'مادة مقارنة موديلات أصلية، مدخل اصطناعي أو قالب فارغ، مش نتيجة نموذج أو ملف مشروع. الرابط يفتح الشرح وخيار التنزيل بدون تنزيل تلقائي.',
   } : csvResource ? {
     href: csvResource.href, label: 'افتح ' + csvResource.title + ':', filename: csvResource.filename,
     status: 'عينة بيانات CSV اصطناعية للمحاضرة 18، مش قالبًا فارغًا أو مخرج مشروع أو نتيجة اختبار. الرابط يفتح شرح العينة وخيار التنزيل بدون تنزيل تلقائي.',
