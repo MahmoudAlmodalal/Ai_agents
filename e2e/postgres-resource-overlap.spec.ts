@@ -106,6 +106,7 @@ test('PostgreSQL independent overlap is preserved by genuine saved lesson naviga
   expect(await lab.locator('pre code').textContent()).toBe(code);
   await lab.locator('summary').press('Enter');
   await expect(lab.locator('details')).toContainText('إعادة تفعيله مؤكّدًا تُرفض');
+  await expect(lab.getByRole('link',{name:/تابع حدود دليل القيد والواجهة.*تحتاج اتصالًا/})).toHaveAttribute('href','/learn/production/15#qa-proof-shared-resource-scope');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
   expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
@@ -135,6 +136,10 @@ test('both extracted archives preserve exact PostgreSQL independent overlap sour
       verifySyntax(code);
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('إعادة تفعيله مؤكّدًا تُرفض');
+      const onlineReference=lab.locator('.archive-online-reference').filter({hasText:'تابع حدود دليل القيد والواجهة'});
+      await expect(onlineReference).toContainText('تحتاج اتصالًا');
+      await expect(onlineReference).toContainText('/learn/production/15#qa-proof-shared-resource-scope');
+      await expect(onlineReference.locator('a')).toHaveCount(0);
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('قيد استبعاد واحد يجمع المشرف والمحطة');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');

@@ -1,7 +1,7 @@
 import {expect,test} from '@playwright/test';
 
 const cases=[
-  {lesson:15,index:'qa-evidence-example-index',title:'أمثلة أدلة الاختبار',search:'بحث أمثلة أدلة الاختبار',sheet:'qa-evidence-worksheet',link:'افتح أمثلة أدلة الاختبار',count:27},
+  {lesson:15,index:'qa-evidence-example-index',title:'أمثلة أدلة الاختبار',search:'بحث أمثلة أدلة الاختبار',sheet:'qa-evidence-worksheet',link:'افتح أمثلة أدلة الاختبار',count:28},
   {lesson:18,index:'release-case-index',title:'أمثلة قرار الإصدار',search:'بحث أمثلة قرار الإصدار',sheet:'release-decision-worksheet',link:'افتح أمثلة قرار الإصدار',count:24},
   {lesson:19,index:'incident-case-index',title:'أمثلة قراءة الأعطال',search:'بحث أمثلة قراءة الأعطال',sheet:'incident-runbook-worksheet',link:'ارجع لفهرس أمثلة الأعطال',count:23},
 ] as const;

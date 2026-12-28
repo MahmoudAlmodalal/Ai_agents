@@ -1,7 +1,7 @@
 import {expect,test} from '@playwright/test';
 
 const sets=[
-  {lesson:15,index:'qa-evidence-example-index',name:'أدلة الاختبار',count:27,query:'الكِيبورد',target:'qa-proof-keyboard-path',foreign:'#incident-example-no-errors',back:'ارجع لنفس المثال في فهرس الاختبار'},
+  {lesson:15,index:'qa-evidence-example-index',name:'أدلة الاختبار',count:28,query:'الكِيبورد',target:'qa-proof-keyboard-path',foreign:'#incident-example-no-errors',back:'ارجع لنفس المثال في فهرس الاختبار'},
   {lesson:16,index:'draft-case-index',name:'مراجعة اقتراح الذكاء',count:26,query:'Precision',target:'draft-case-task-classification',foreign:'#qa-proof-keyboard-path',back:'ارجع لنفس المثال في فهرس المراجعة'},
   {lesson:19,index:'incident-case-index',name:'قراءة الأعطال',count:23,query:'العدّاد رجع للصفر',target:'incident-example-counter-reset',foreign:'#qa-proof-keyboard-path',back:'ارجع لنفس المثال في فهرس الأعطال'},
 ] as const;
