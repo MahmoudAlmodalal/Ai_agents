@@ -334,7 +334,7 @@ test('lecture 14 copies a blank integration review template with before-and-afte
   const copy = panel.getByRole('button', { name: 'نسخ القالب' });
   await expect(copy).toBeEnabled();
   await copy.press('Enter');
-  await expect(panel.getByRole('status')).toContainText('تم نسخ القالب');
+  await expect(copy.locator('..').getByRole('status')).toHaveText('تم نسخ القالب.');
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await template.inputValue());
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
 });
@@ -692,8 +692,9 @@ test('lecture 18 copies a blank release checklist and links to the exact compati
   await expect(template).toHaveValue(/نسخ الواجهة المدعومة \/ نسخة API \/ النتيجة التي ظهرت بكل واجهة/);
   await expect(template).toHaveValue(/ما الذي لا يعيده رجوع الكود/);
   expect(await template.inputValue()).not.toContain('Passed');
-  await practice.getByRole('button', { name: 'نسخ القالب' }).click();
-  await expect(practice.getByRole('status')).toHaveText('تم نسخ القالب.');
+  const copy = practice.getByRole('button', { name: 'نسخ القالب' });
+  await copy.click();
+  await expect(copy.locator('..').getByRole('status')).toHaveText('تم نسخ القالب.');
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await template.inputValue());
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
 
@@ -1188,7 +1189,13 @@ test('the lesson contents link works by keyboard and keeps the target below the 
   await page.goto('/learn/production/15');
 
   const contents = page.getByRole('navigation', { name: 'داخل المحاضرة' });
-  await expect(contents.getByRole('link')).toHaveCount(9);
+  const expectedDestinations = [
+    '#lesson-entry', '#lesson-concepts', '#lesson-example', '#lab-title',
+    '#gate-title', '#evidence-title', '#project-prompts-title',
+    '#qa-evidence-worksheet', '#qa-assertion-reach-lab', '#qa-evidence-example-index',
+  ];
+  await expect(contents.getByRole('link')).toHaveCount(expectedDestinations.length);
+  expect(await contents.getByRole('link').evaluateAll(links=>links.map(link=>link.getAttribute('href')))).toEqual(expectedDestinations);
   await expect(contents.getByRole('link', { name: 'أمثلة تطبيقية من المحاضرة' })).toHaveAttribute('href', '#qa-evidence-example-index');
   for (const link of await contents.getByRole('link').all()) {
     const href = await link.getAttribute('href');

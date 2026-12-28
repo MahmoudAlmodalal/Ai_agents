@@ -2,9 +2,12 @@ import { expect,test } from '@playwright/test';
 import { readFileSync,existsSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
+import {getAllTopics} from '../src/lib/topicRegistry';
+import {authoredHeadingSections} from '../src/lib/readerPlace';
 
 const guide=readFileSync('README.md','utf8').split('#### وين أفتح الفهارس بعد فكّ الحزمة؟')[1]?.split('### جرّب حفظ درس')[0]??'';
 const rows=[...guide.matchAll(/^\| [^|]+ \| `(\/[\w/-]+)` \| `(resources\/[\w-]+\.html)` \|$/gm)].map(([,route,path])=>({route,path}));
+const expectedExamples=getAllTopics().flatMap(topic=>authoredHeadingSections(topic.htmlContent).map(([id])=>topic.slug+'#'+id));
 const offlineHeadings=['اختصار أسماء ملفات التدريب','فهرس أمثلة وأقسام الشرح المرفقة','فهرس أوراق دليل التقييم المرفقة','فهرس وثائق البرومبتات المرفقة'];
 
 for(const javaScriptEnabled of [true,false]){
@@ -31,7 +34,11 @@ for(const javaScriptEnabled of [true,false]){
       for(const [index,row] of rows.entries()){
         expect((await page.goto(row.route))?.status()).toBe(200);
         if(row.route==='/learn/training-files')await expect(page.locator('[data-training-kind]')).toHaveCount(77);
-        else if(row.route==='/learn/examples')await expect(page.locator('a[data-authored-example]')).toHaveCount(291);
+        else if(row.route==='/learn/examples'){
+          const links=page.locator('a[data-authored-example]');
+          await expect(links).toHaveCount(expectedExamples.length);
+          expect(await links.evaluateAll(nodes=>nodes.map(node=>node.getAttribute('data-authored-example')))).toEqual(expectedExamples);
+        }
         else if(row.route==='/learn/rubric-worksheets')await expect(page.locator('[data-rubric-topic]')).toHaveCount(58);
         else if(javaScriptEnabled){
           await page.getByRole('searchbox',{name:'ابحث في البرومبتات'}).fill('docs/PRD.md');
@@ -82,7 +89,9 @@ for(const personal of [false,true]){
           await expect(reader).toHaveURL(pathToFileURL(root+'/course/topics/nextjs-app-router/build-sources/README.md').href);
           await expect(reader.locator('body')).toContainText('Next.js');
         }else if(row.route==='/learn/examples'){
-          await expect(reader.locator('a[data-archive-authored-example]')).toHaveCount(291);
+          const links=reader.locator('a[data-archive-authored-example]');
+          await expect(links).toHaveCount(expectedExamples.length);
+          expect(await links.evaluateAll(nodes=>nodes.map(node=>node.getAttribute('data-archive-authored-example')))).toEqual(expectedExamples);
           const link=reader.locator('a[data-archive-authored-example="frontend-backend-integration#api-read-revalidation-proof"]');
           await expect(link).toHaveAttribute('href','../course/topics/frontend-backend-integration/lesson.html#api-read-revalidation-proof');
           await link.press('Enter');

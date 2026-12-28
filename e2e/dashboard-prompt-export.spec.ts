@@ -2542,6 +2542,7 @@ test('the learner sees a sharing choice before the private archive on a 320px ph
   await expect(materials).toHaveAccessibleDescription(/ai-agents-course-materials-/);
   await expect(personal).toHaveAccessibleDescription(/ai-agents-learning-/);
   await expect(choices.locator('bdi[dir="ltr"]')).toHaveText(['ai-agents-course-materials-', 'ai-agents-learning-']);
+  await expect(choices.getByRole('link', { name: 'افتح دليل تنزيل ملخّص ورشة البداية', exact: true })).toHaveAttribute('href','/learn/production/start#workshop-export-guide');
   await materials.focus();
   for (const next of [
     choices.getByRole('link', { name: 'ابحث باسم ملف التدريب', exact: true }),
@@ -2552,6 +2553,7 @@ test('the learner sees a sharing choice before the private archive on a 320px ph
     choices.getByRole('link', { name: 'ارجع لفهرس الدروس', exact: true }),
     choices.getByRole('link', { name: 'افتح مكتبة البرومبتات', exact: true }),
     choices.getByRole('link', { name: 'افتح مولّد الباك إند', exact: true }),
+    choices.getByRole('link', { name: 'افتح دليل تنزيل ملخّص ورشة البداية', exact: true }),
     choices.getByRole('link', { name: 'افتح خيار المشاركة بدون سجلاتك', exact: true }),
     personal,
   ]) {

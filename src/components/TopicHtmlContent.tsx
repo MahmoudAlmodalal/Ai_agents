@@ -137,7 +137,11 @@ export function TopicHtmlContent({ html, topic }: { html: string; topic: Pick<To
             : target.matches('section') ? target.querySelector<HTMLElement>('h2, h3, h4') : null;
           if (!heading) return;
           const active = document.activeElement;
-          if (active && active !== document.body && !target.contains(active)) return;
+          // A native interactive descendant can already have keyboard
+          // focus before hydration completes. A deferred fragment scroll
+          // must not reclaim that focus (e.g. a summary about to open).
+          if (active && active !== document.body && active !== document.documentElement
+              && active !== target && active !== heading) return;
           heading.tabIndex = -1;
           heading.focus({ preventScroll: true });
           const headerBottom = document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0;

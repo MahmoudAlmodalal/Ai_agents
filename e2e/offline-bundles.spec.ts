@@ -310,6 +310,46 @@ test.describe('production offline bundles', () => {
     expect(await readFile(await composeDownload.path(), 'utf8')).toBe(await compose.locator('pre code').textContent());
   });
 
+  test('hydrating a saved Docker deep link does not reclaim focus from its native disclosure', async ({ page, context }) => {
+    const slug = 'docker-container-workflow';
+    const route = '/learn/' + slug;
+    await page.goto(route);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    await page.close();
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await disableHttpCache(context, fresh);
+    // Force the learner's native disclosure focus into the timing window:
+    // the authored reader mounts, but its deferred hash alignment has not
+    // yet run. This models a keyboard user during slow hydration.
+    await fresh.addInitScript(() => {
+      const moveFocus = () => {
+        const content=document.querySelector('.topic-authored-html[data-code-copy-ready]');
+        const summary=content?.querySelector<HTMLElement>('#docker-volume-restart details > summary');
+        if(!summary)return;
+        summary.focus({preventScroll:true});
+        document.documentElement.dataset.dockerDisclosureFocused='true';
+        observer.disconnect();
+      };
+      const observer=new MutationObserver(moveFocus);
+      observer.observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:['data-code-copy-ready']});
+      moveFocus();
+    });
+    expect((await fresh.goto(route+'#docker-volume-restart'))?.fromServiceWorker()).toBe(true);
+    await expect(fresh.locator('html')).toHaveAttribute('data-docker-disclosure-focused','true');
+    // Wait for all deferred reader fragment alignment frames to run.
+    await fresh.evaluate(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())))));
+    const example=fresh.locator('#docker-volume-restart');
+    const summary=example.locator('details > summary');
+    const answer=example.getByText('لا، حذف وحدة التخزين يمسح البيانات الموجودة فيها.',{exact:true});
+    await expect(summary).toBeFocused();
+    await expect(answer).toBeHidden();
+    await fresh.keyboard.press('Enter');
+    await expect(summary).toBeFocused();
+    await expect(answer).toBeVisible();
+  });
+
   test('the saved Netlify lesson retains deploy identity comparison offline', async ({ page, context }) => {
     const slug = 'netlify-frontend-deployment';
     const route = '/learn/' + slug;
