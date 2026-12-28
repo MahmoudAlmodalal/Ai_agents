@@ -930,3 +930,40 @@ test('FAQ workshop snapshot search opens the exact workshop guidance without a d
   await expect(page.locator('#workshop-export-guide')).toBeFocused();
   expect(downloads).toBe(0);
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`Python guard refusal is searchable and leads to the exact comparison (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto(javaScriptEnabled ? '/faq' : '/faq#faq-question-python-checks-not-run');
+      const question = page.locator('#faq-question-python-checks-not-run');
+      const panel = question.locator('..');
+      if (javaScriptEnabled) {
+        const search = page.getByRole('searchbox', { name: 'ابحث في الأسئلة الشائعة' });
+        for (const term of ['PYTHONOPTIMIZE', 'تعطيل فحوصات بايثون', 'Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.']) {
+          await search.fill(term);
+          await search.press('Enter');
+          await expect(question).toBeFocused();
+          await expect(page.locator('summary[id^="faq-question-"]:visible')).toHaveCount(1);
+        }
+      }
+      if (await panel.getAttribute('open') === null) await question.press('Enter');
+      await expect(panel).toContainText('توقف قبل التجربة');
+      await expect(panel).toContainText('لم يُنفّذ');
+      await expect(panel).toContainText('unset PYTHONOPTIMIZE');
+      await expect(panel).toContainText('لا تغيّر بيئة الإنتاج');
+      const go = panel.getByRole('link', { name: 'افتح تجربة التأكيدات في Python' });
+      expect((await go.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await go.press('Enter');
+      await expect(page).toHaveURL('/learn/python-backend-foundation#python-assert-optimization-proof');
+      const example = page.locator('#python-assert-optimization-proof');
+      await expect(example).toBeInViewport();
+      await expect(example.locator('..')).toContainText('ValueError');
+      await expect(example.locator('..')).toContainText('لا تجعل رفض مدخل خارجي');
+    } finally {
+      await context.close();
+    }
+  });
+}

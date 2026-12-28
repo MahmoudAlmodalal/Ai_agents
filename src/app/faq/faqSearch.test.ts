@@ -51,6 +51,9 @@ test('FAQ suggestions match Arabic phrasing, reordered technical aliases, and pu
   assert.deepEqual([...faqMatches('ارجع لنسخة قديمة')], ['offline-restore']);
   assert.deepEqual([...faqMatches('rollback offline lesson')], ['offline-restore']);
   assert.deepEqual([...faqMatches('زر التحديث معطّل')], ['offline-restore']);
+  for (const phrase of ['Checks not run', 'Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.', 'PYTHONOPTIMIZE', 'PYTHON -O', 'تعطيل فحوصات بايثون', 'assert disabled']) {
+    assert.deepEqual([...faqMatches(phrase)], ['python-checks-not-run'], phrase);
+  }
   assert.equal(faqMatches('').size, FAQ_QUESTION_COUNT);
   assert.equal(faqMatches('رمز غير موجود في الفهرس zzxq').size, 0);
 });

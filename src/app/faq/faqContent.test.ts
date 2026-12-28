@@ -5,7 +5,7 @@ import { PORTFOLIO_SHEET_PATH, SAVE_PREVIEW_ID } from '@/src/lib/productionAncho
 import { FAQ_GROUPS } from './faqContent';
 
 test('FAQ keeps one stable question destination and a usable next step for each entry', () => {
-  assert.deepEqual(FAQ_GROUPS.map(({ questions }) => questions.length), [6, 6, 5, 19]);
+  assert.deepEqual(FAQ_GROUPS.map(({ questions }) => questions.length), [6, 6, 5, 20]);
   const entries = FAQ_GROUPS.flatMap(({ questions }) => [...questions]);
   const ids = new Set(entries.map(({ id }) => id));
   assert.equal(ids.size, entries.length);
@@ -23,6 +23,9 @@ test('FAQ keeps one stable question destination and a usable next step for each 
       else if (slug !== 'diagram-lab') {
         const topic = getTopicBySlug(slug);
         assert.equal(topic?.slug, slug);
+        if (href.endsWith('#python-assert-optimization-proof')) {
+          assert.ok(topic?.htmlContent.includes('id="python-assert-optimization-proof"'));
+        }
         if (href.endsWith('#github-remote-branch-evidence')) {
           assert.ok(topic?.htmlContent.includes('id="github-remote-branch-evidence"'));
         }
