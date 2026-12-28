@@ -63,3 +63,30 @@ test('the same-build shell proof does not accept an arbitrary missing asset',asy
   await expect(tools.getByRole('button',{name:'أعد تحميل الدرس'})).toBeVisible();
   await expect(tools.getByRole('button',{name:'إزالة النسخة المحفوظة بدون إنترنت',exact:true})).toHaveCount(0);
 });
+
+for(const entry of ['/start','/learn'] as const){
+  test(`same-build public entry ${entry} can save its reader without a page reload`,async({page,context})=>{
+    const requests:string[]=[];
+    page.on('request',r=>{if(r.url().includes('/_next/static/'))requests.push(r.url());});
+    await page.setViewportSize({width:320,height:800});
+    await page.goto(entry);
+    await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker?.controller)),{timeout:20000}).toBe(true);
+    await page.evaluate(()=>Reflect.set(window,'__shellReaderTestMarker','public-entry-document'));
+    await page.getByRole('link',{name:'ابدأ بالموضوع الأول',exact:true}).first().press('Enter');
+    await expect(page).toHaveURL('/learn/project-idea-mvp');
+    expect(await page.evaluate(()=>Reflect.get(window,'__shellReaderTestMarker'))).toBe('public-entry-document');
+    const version=await page.locator('[data-offline-content-version]').getAttribute('data-offline-content-version');
+    const save=page.getByRole('button',{name:'حفظ للمطالعة بدون إنترنت',exact:true});
+    await expect(save).toBeEnabled();await save.press('Enter');
+    await expect(page.getByRole('button',{name:'إزالة النسخة المحفوظة بدون إنترنت',exact:true})).toBeVisible({timeout:60000});
+    // The complete reader is committed independently of the entry route.
+    const cdp=await context.newCDPSession(page);
+    await cdp.send('Network.enable');await cdp.send('Network.setCacheDisabled',{cacheDisabled:true});
+    await context.setOffline(true);
+    expect((await page.reload())?.fromServiceWorker()).toBe(true);
+    await expect(page.locator('[data-offline-content-version]')).toHaveAttribute('data-offline-content-version',version!);
+    await expect(page.getByRole('main').getByRole('heading',{level:1})).toBeVisible();
+    expect(requests.every(url=>new URL(url).origin===new URL(page.url()).origin)).toBe(true);
+    await context.setOffline(false);
+  });
+}

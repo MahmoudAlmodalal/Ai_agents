@@ -89,7 +89,7 @@ test('only verified immutable entry assets from the original same-build shell ca
   const doc=(id:string)=>prefix(id)+'<script src="'+route+'"></script><link href="'+css+'" rel="stylesheet"><script src="'+bootstrap+'"></script>';
   const shell=(html:string,listed=[route,css,bootstrap],immutable=true)=>({
     assets:new Set(listed.map(path=>origin+path)),
-    cache:{match:async(url:string)=>url===origin+'/'?new Response(html):listed.some(path=>url===origin+path)?new Response('asset',{headers:{
+    cache:{match:async(url:string)=>url===origin+'/'?new Response(html,{headers:{'content-type':'text/html'}}):listed.some(path=>url===origin+path)?new Response('asset',{headers:{
       'cache-control':immutable?'immutable':'no-cache',
       'content-type':url.endsWith('.css')?'text/css':'application/javascript',
     }}):undefined},
@@ -113,4 +113,41 @@ test('only verified immutable entry assets from the original same-build shell ca
   ]) await assert.rejects(check(candidate.data,assets,candidate.html,candidate.shell),/app was updated/);
   // A previous bootstrap, even if listed in the same shell, is not scenery.
   await assert.rejects(check(data,new Set([origin+route,origin+css]),reader,shell(doc(current))),/app was updated/);
+});
+
+
+test('the two additional public entry paths require a live same-build HTML and actual immutable assets',async()=>{
+  const origin='http://localhost:3000',build='sameBuild_123456789';
+  const worker=readFileSync(new URL('../../public/sw.js',import.meta.url),'utf8');
+  const bootstrap='/_next/static/chunks/webpack-0123456789abcdef.js';
+  const extra='/_next/static/chunks/app/start/page-0123456789abcdef.js';
+  const html='<!DOCTYPE html><!--'+build+'--><html lang="ar"><script src="'+extra+'"></script>';
+  const requests:string[]=[];
+  let entryId=build,immutable=true,includeExtra=true;
+  const check=runInNewContext(worker+'\nassertLoadedAssetsPresent;',{
+    URL,self:{addEventListener(){},location:new URL(origin)},
+    fetch:async(url:string,options:{redirect:string})=>{
+      requests.push(url);assert.equal(options.redirect,'error');
+      if(url===origin+'/start'||url===origin+'/learn'){
+        return new Response('<!DOCTYPE html><!--'+entryId+'--><html>'+ (includeExtra?'<script src="'+extra+'"></script>':''),{headers:{'content-type':'text/html'}});
+      }
+      return new Response('asset',{headers:{'content-type':'application/javascript','cache-control':immutable?'immutable':'no-cache'}});
+    },
+  }) as (data:unknown,assets:Set<string>,html:string,shell:unknown)=>Promise<void>;
+  const data={loadedAssets:[bootstrap,extra],loadedShellDocument:{path:'/start',buildId:build}};
+  const assets=new Set([origin+bootstrap]);
+  for(const path of ['/start','/learn']){
+    requests.length=0;
+    await check({...data,loadedShellDocument:{path,buildId:build}},assets,html,null);
+    assert.deepEqual(requests,[origin+path,origin+extra]);
+  }
+  requests.length=0;
+  await assert.rejects(check({...data,loadedShellDocument:{path:'/dashboard',buildId:build}},assets,html,null),/app was updated/);
+  assert.deepEqual(requests,[]);
+  entryId='differentBuild_123456789';
+  await assert.rejects(check(data,assets,html,null),/app was updated/);
+  entryId=build;includeExtra=false;
+  await assert.rejects(check(data,assets,html,null),/app was updated/);
+  includeExtra=true;immutable=false;
+  await assert.rejects(check(data,assets,html,null),/app was updated/);
 });

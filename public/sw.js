@@ -168,19 +168,28 @@ async function assertLoadedAssetsPresent(data, assets, html, shellSource) {
   // A client-side transition from the public shell can retain its entry
   // chunks and applied styles. Accept an extra only with all three proofs:
   // the original document, the freshly fetched reader and the verified
-  // cached shell document have the same build ID; the exact extra is an
-  // immutable entry asset of that shell; and the shell has the actual asset.
+  // allowed public entry document have the same build ID; the exact extra is an
+  // immutable entry asset of that document; and the server or verified shell has it.
   // Unknown paths, missing markers, or a different build still refuse the
   // save, and the reader's own complete dependency graph is unchanged.
   const source = data.loadedShellDocument;
   const currentBuildId = buildIdFromHtml(html);
-  if (source && (source.path === '/' || source.path === '/saved') &&
-      currentBuildId && source.buildId === currentBuildId && shellSource &&
-      !data.testLoadedAsset) {
+  const cachedPublicEntry = source?.path === '/' || source?.path === '/saved';
+  const livePublicEntry = source?.path === '/start' || source?.path === '/learn';
+  if ((cachedPublicEntry || livePublicEntry) &&
+      currentBuildId && source.buildId === currentBuildId &&
+      (livePublicEntry || shellSource) && !data.testLoadedAsset) {
     try {
       const shellUrl = absoluteUrl(source.path);
-      const cachedShell = await shellSource.cache.match(shellUrl);
-      const shellHtml = cachedShell?.ok ? await cachedShell.text() : '';
+      // /start and /learn are fixed, public, scriptless-readable entry
+      // pages, not part of the cached shell. Fetch only that exact path
+      // (never a learner's URL/query) to prove its current entry assets.
+      const cachedShell = livePublicEntry
+        ? await fetch(shellUrl, { cache: 'reload', credentials: 'same-origin', redirect: 'error' })
+        : await shellSource.cache.match(shellUrl);
+      const shellHtml = cachedShell?.ok && !cachedShell.redirected &&
+        (cachedShell.headers.get('content-type') || '').toLowerCase().startsWith('text/html')
+        ? await cachedShell.text() : '';
       if (buildIdFromHtml(shellHtml) === currentBuildId) {
         const shellEntries = assetsFromHtml(shellHtml, shellUrl);
         let proved = true;
@@ -189,7 +198,7 @@ async function assertLoadedAssetsPresent(data, assets, html, shellSource) {
           // The common bootstrap/runtime must still match the reader graph.
           if (!shellEntries.has(url.href) || !isImmutableShellAsset(url.href) ||
               /\/(?:webpack-|main-app-|polyfills-|app\/layout-)/.test(url.pathname) ||
-              !(await readReusableShellAsset(shellSource, url.href))) {
+              !(await readProvenEntryAsset(shellSource, url.href, livePublicEntry))) {
             proved = false;
             break;
           }
@@ -301,17 +310,33 @@ function isImmutableShellAsset(url) {
     /[\/.-][a-f0-9]{8,64}(?:-s)?\.(?:js|mjs|css|woff2?)$/i.test(parsed.pathname);
 }
 
+function verifiedImmutableAssetResponse(url, response) {
+  if (!isImmutableShellAsset(url) || !response?.ok || response.redirected ||
+      !/(?:^|,)\s*immutable\s*(?:,|$)/i.test(response.headers.get('cache-control') || '')) return null;
+  const path = new URL(url).pathname.toLowerCase();
+  const type = (response.headers.get('content-type') || '').toLowerCase();
+  if (/\.m?js$/.test(path) && !/(javascript|ecmascript)/.test(type)) return null;
+  if (path.endsWith('.css') && !type.startsWith('text/css')) return null;
+  if (/\.woff2?$/.test(path) && !/^(font\/|application\/(?:font|x-font))/.test(type)) return null;
+  return response;
+}
+
 async function readReusableShellAsset(shellSource, url) {
   if (!shellSource?.assets.has(url) || !isImmutableShellAsset(url)) return null;
   try {
-    const response = await shellSource.cache.match(url);
-    if (!response?.ok || response.redirected || !/(?:^|,)\s*immutable\s*(?:,|$)/i.test(response.headers.get('cache-control') || '')) return null;
-    const path = new URL(url).pathname.toLowerCase();
-    const type = (response.headers.get('content-type') || '').toLowerCase();
-    if (/\.m?js$/.test(path) && !/(javascript|ecmascript)/.test(type)) return null;
-    if (path.endsWith('.css') && !type.startsWith('text/css')) return null;
-    if (/\.woff2?$/.test(path) && !/^(font\/|application\/(?:font|x-font))/.test(type)) return null;
-    return response;
+    return verifiedImmutableAssetResponse(url, await shellSource.cache.match(url));
+  } catch {
+    return null;
+  }
+}
+
+async function readProvenEntryAsset(shellSource, url, allowNetwork) {
+  const cached = await readReusableShellAsset(shellSource, url);
+  if (cached || !allowNetwork || !isImmutableShellAsset(url)) return cached;
+  try {
+    // The caller proved this exact URL is an entry asset. Confirm the
+    // immutable current response without adding it to the saved reader.
+    return verifiedImmutableAssetResponse(url, await fetch(url, { cache: 'reload', credentials: 'same-origin', redirect: 'error' }));
   } catch {
     return null;
   }
