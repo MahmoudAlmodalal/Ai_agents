@@ -49,7 +49,7 @@ for(const javaScriptEnabled of [true,false]){
       const base='/learn/'+slug;
       await page.goto(base+'#'+sequence[0][0]);
       expect(sequence.map(([id])=>id)).toEqual([
-        'db-query-count-lab','db-index-plan-proof','db-date-range-index-proof','db-join-aggregate-proof','db-coverage-aggregate-proof','db-weighted-mean-proof',
+        'db-query-count-lab','db-django-prefetch-filter-proof','db-index-plan-proof','db-date-range-index-proof','db-join-aggregate-proof','db-coverage-aggregate-proof','db-weighted-mean-proof',
         'db-null-exclusion-proof','db-left-join-filter-proof','db-literal-like-proof','db-latest-reading-proof','db-order-contract-proof','db-pooled-percentile-proof',
       ]);
       await walk(page,base);

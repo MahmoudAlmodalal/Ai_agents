@@ -118,6 +118,133 @@ with closing(sqlite3.connect(":memory:")) as db:
       <a href="#db-n-plus-one-example" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">ارجع للمثال الخاص بتحميل العلاقات في ORM</a>
       <!-- reader-example-return:db-query-count-lab -->
     </section>
+    <section class="my-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="db-django-prefetch-filter-proof">
+      <h4 id="db-django-prefetch-filter-proof" class="text-lg font-black">مختبر Django: أضفت prefetch_related، ليش صار عدد الاستعلامات أكبر؟</h4>
+      <p class="mt-2 leading-7">في المختبر السابق قارنا SQL مباشرة. الآن عندنا علاقة عكسية في ORM: بعرض كل فئة ومعها المعدات المتاحة فقط حتى لو كانت قائمة المعدات فارغة. <bdi dir="ltr"><code>prefetch_related("items")</code></bdi> يقرأ جميع المعدات المرتبطة مقدمًا، لكن استدعاء <bdi dir="ltr"><code>category.items.filter(available=True)</code></bdi> ينشئ استعلامًا جديدًا لكل فئة، بدل استعمال قائمة النتائج المحمّلة لكل علاقة كما هي. استبدال filter بـ all يقلل عدد الاستعلامات لكنه يغيّر معنى الشاشة ويعرض معدات غير متاحة.</p>
+      <div class="mt-3 grid gap-2 sm:grid-cols-3">
+        <div class="rounded-xl border border-[var(--border-color)] p-3"><strong>A</strong><p class="mt-1 text-sm leading-7">متاحة CAM-1 وCAM-2، وغير متاحة CAM-9. المطلوب عرض الأولى والثانية بالترتيب.</p></div>
+        <div class="rounded-xl border border-[var(--border-color)] p-3"><strong>B</strong><p class="mt-1 text-sm leading-7">MIC-1 غير متاحة. الفئة نفسها تظهر وقائمتها فارغة.</p></div>
+        <div class="rounded-xl border border-[var(--border-color)] p-3"><strong>C</strong><p class="mt-1 text-sm leading-7">لا معدات مرتبطة أصلًا. الفئة نفسها تظهر وقائمتها فارغة.</p></div>
+      </div>
+      <p class="mt-2 leading-7">نقارن ثلاث طرق: filter لكل فئة، تحميل كامل ثم filter لكل فئة (العمل الزائد)، و<bdi dir="ltr"><code>Prefetch</code></bdi> باستعلام مفلتر واسم واضح <bdi dir="ltr"><code>to_attr="available_items"</code></bdi> حتى نقرأ القائمة المحددة دون تغيير معنى العلاقة الكاملة. توقّع عدد استعلامات القراءة لفئة واحدة ثم ثلاث فئات. هل الطريقتان السريعتان تعيدان نفس الصفوف؟</p>
+      <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>django_prefetch_filter_lab.py</code></bdi> في مجلد تدريب مستقل وجهّز Django 5.2 داخل بيئة افتراضية منفصلة؛ شغّل <code dir="ltr">python django_prefetch_filter_lab.py</code> دون <code dir="ltr">-O</code>. الإعداد يشغّل SQLite بالذاكرة فقط، لا تستخدم manage.py shell أو إعدادات مشروعك. نعدّ استعلامات SELECT داخل القياس باستخدام CaptureQueriesContext؛ إنشاء الجداول والبيانات خارج القياس.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">Python / Django 5.2 · django_prefetch_filter_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تحميل العلاقات المفلترة">نسخ الكود</button></div>
+        <pre class="code-content"><code>import django
+from django.conf import settings
+
+settings.configure(
+    SECRET_KEY="training-only-not-for-deployment",
+    INSTALLED_APPS=[],
+    DATABASES={"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"}},
+    DEFAULT_AUTO_FIELD="django.db.models.AutoField",
+)
+django.setup()
+
+from django.db import connection, models
+from django.db.models import Prefetch
+from django.test.utils import CaptureQueriesContext
+
+
+class Category(models.Model):
+    code = models.CharField(max_length=20, unique=True)
+
+    class Meta:
+        app_label = "training"
+
+
+class Equipment(models.Model):
+    category = models.ForeignKey(Category, on_delete=models.CASCADE, related_name="items")
+    code = models.CharField(max_length=20, unique=True)
+    available = models.BooleanField()
+
+    class Meta:
+        app_label = "training"
+        ordering = ["code"]
+
+
+try:
+    with connection.schema_editor() as schema:
+        schema.create_model(Category)
+        schema.create_model(Equipment)
+    a, b, c = [Category.objects.create(code=code) for code in ("A", "B", "C")]
+    Equipment.objects.bulk_create([
+        Equipment(category=a, code="CAM-2", available=True),
+        Equipment(category=a, code="CAM-9", available=False),
+        Equipment(category=a, code="CAM-1", available=True),
+        Equipment(category=b, code="MIC-1", available=False),
+    ])
+    expected = [("A", ["CAM-1", "CAM-2"]), ("B", []), ("C", [])]
+
+    def base(limit):
+        return Category.objects.order_by("code")[:limit]
+
+    def rows(categories, children):
+        return [(category.code, [item.code for item in children(category)])
+                for category in categories]
+
+    def measure(read):
+        with CaptureQueriesContext(connection) as captured:
+            result = read()
+        assert all(query["sql"].lstrip().upper().startswith("SELECT")
+                   for query in captured.captured_queries)
+        return result, len(captured)
+
+    def ordinary(limit):
+        return rows(base(limit), lambda category: category.items.filter(available=True))
+
+    def wrong_prefetch(limit):
+        return rows(base(limit).prefetch_related("items"),
+                    lambda category: category.items.filter(available=True))
+
+    def filtered_categories(limit):
+        return base(limit).prefetch_related(Prefetch(
+            "items", queryset=Equipment.objects.filter(available=True).order_by("code"),
+            to_attr="available_items",
+        ))
+
+    def filtered_prefetch(limit):
+        return rows(filtered_categories(limit), lambda category: category.available_items)
+
+    for limit in (1, 3):
+        baseline, count_baseline = measure(lambda: ordinary(limit))
+        extra, count_extra = measure(lambda: wrong_prefetch(limit))
+        result, count_result = measure(lambda: filtered_prefetch(limit))
+        assert baseline == extra == result == expected[:limit]
+        assert (count_baseline, count_extra, count_result) == (1 + limit, 2 + limit, 2)
+        print(f"{limit} groups: {count_baseline}/{count_extra}/{count_result}; exact same filtered rows")
+
+    all_rows, all_count = measure(lambda: rows(base(3).prefetch_related("items"),
+                                             lambda category: category.items.all()))
+    assert all_count == 2
+    assert all_rows == [("A", ["CAM-1", "CAM-2", "CAM-9"]), ("B", ["MIC-1"]), ("C", [])]
+    assert all_rows != expected
+    print("all() after ordinary prefetch: 2 queries, WRONG rows for available-only view")
+
+    loaded, load_count = measure(lambda: list(filtered_categories(3)))
+    assert load_count == 2
+    filtered, filtered_count = measure(lambda: rows(loaded, lambda category: category.available_items))
+    full, full_count = measure(lambda: rows(loaded, lambda category: category.items.all()))
+    assert filtered == expected and filtered_count == 0
+    assert full == all_rows and full_count == 3
+    print("to_attr: filtered list 0 new queries; full relation still complete, 3 new queries")
+    print("isolated Django SQLite reads; latency, PostgreSQL and API NOT RUN")
+finally:
+    connection.close()</code></pre>
+      </div>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف القياسات والصفوف المتوقعة</summary>
+        <ul class="list-disc space-y-2 ps-5 leading-7">
+          <li>فئة واحدة: قبل 2، تحميل الكل ثم filter يزيدها إلى 3، وPrefetch المفلتر 2. على هذه العينة الصغيرة لم ينخفض العدد مقارنة بالأصل.</li>
+          <li>ثلاث فئات: قبل 4، التحميل الكامل ثم filter يرفعها إلى 5، والتحميل المفلتر 2. الثلاث ترجع A مع CAM-1 ثم CAM-2، وB وC بقائمتين فارغتين.</li>
+          <li>قراءة all بعد التحميل الكامل: 2 استعلام، لكنها ترجع أيضًا CAM-9 وMIC-1 غير المتاحتين. انخفاض العدد لا يكفي إذا تغيّرت النتيجة.</li>
+          <li>بعد تحميل النسخة المفلترة، قراءة available_items لا تضيف استعلامًا، أما قراءة العلاقة الكاملة عبر items.all فتضيف 3 وتعيد جميع المعدات بالترتيب. الاسم المنفصل يوضح الفرق؛ القائمة المحمّلة ليست اشتراكًا يتحدث تلقائيًا عند أي كتابة لاحقة.</li>
+        </ul>
+        <p class="mt-2 leading-7">في نسخة تدريبية احذف filter من الاستعلام المسبق أو اقرأ items.all بدل available_items، ولاحظ كيف يفشل فحص القيم أو عدد الاستعلامات. أعد النسخة الأصلية قبل المقارنة. لا تستبدل علاقة كاملة بقائمة مفلترة دون توثيق المعنى.</p>
+      </details>
+      <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> حضّر عدة فئات منها فئة لا تملك نتائج مطابقة أو معدات أصلًا، وقارن نفس حدود القائمة ومعرّفات النتائج وترتيبها وعدد الاستعلامات في <bdi dir="ltr"><code>docs/DB_PERFORMANCE_BASELINE.md</code></bdi>. هذا المثال ينفّذ ORM Django فعليًا على SQLite، لا يقيس زمنًا أو ذاكرة أو حملًا أو SQL PostgreSQL أو API أو صلاحيات أو تنافسًا. قد يحمل prefetch بيانات كثيرة في الذاكرة؛ قيّم ذلك في بيئة ممثلة. سجّل «لم يُنفّذ» للطبقة التي لم تفحصها. <a href="/learn/django-backend#django-queryset-cache-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع الفرق بين تكرار قراءة QuerySet وإعادة الاستعلام</a>.</p>
+      <!-- reader-example-return:db-django-prefetch-filter-proof -->
+    </section>
     <div class="callout tip my-4">
       <div class="callout-header"><span class="callout-icon">🔎</span><span>علامة الدليل</span></div>
       <p>وثّق عدد الاستعلامات والصفوف والزمن قبل الإصلاح وبعده. لا تكتب «تم حل N+1» لمجرد إضافة دالة eager loading؛ أحيانًا يبقى استعلام زائد أو يصبح الاستعلام الواحد أكبر وأبطأ.</p>
