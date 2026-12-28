@@ -459,6 +459,96 @@ with closing(sqlite3.connect(":memory:")) as db:
     <!-- reader-example-return:db-coverage-aggregate-proof -->
   </section>
 
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="db-weighted-mean-proof">
+    <h4 id="db-weighted-mean-proof" class="text-lg font-black">مختبر SQL: هل متوسط متوسطات المجموعات هو المتوسط الكلي؟</h4>
+    <p class="mt-2 leading-7">في تقرير تدريبي عن مدة عمليات منفصلة بالمللي ثانية، عندنا عشرة مواضع قياس معروفة مسبقًا؛ سبعة قياسات معلومة وثلاثة NULL. كل صف يمثل محاولة واحدة، والصفر قيمة مرصودة لا غياب. المجموعة A نتائجها 0 و10 ومجهول، B أربع مرات 20، C مجهول مرتين، D صفر. نريد متوسط القياسات المعروفة، لا ادعاء متوسط كامل لكل المحاولات ولا عدد مستخدمين.</p>
+    <p class="mt-2 leading-7">في SQL، <bdi dir="ltr"><code>AVG(duration)</code></bdi> يتجاهل NULL ويعطي NULL إن لم توجد قيمة معلومة. متوسط متوسطات المجموعات يعطي كل مجموعة ذات متوسط معلوم نفس الوزن، حتى لو اختلف عدد قياساتها. لحساب متوسط كل القياسات المعلومة من تقارير المجموعات نحتاج مجموع القيم وعدد القيم المعلومة، وليس المتوسط وحده.</p>
+    <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>weighted_mean_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python weighted_mean_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). قاعدة SQLite بالذاكرة وصفوف اصطناعية فقط. نقارن الاستعلام على الصفوف الخام بتجميعها ثم إعادة جمع المجموع والعدّ، لا نقيس وقت استعلام فعلي.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / SQLite · weighted_mean_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر متوسط القياسات المعلومة">نسخ الكود</button></div>
+      <pre class="code-content"><code>import sqlite3
+from contextlib import closing
+from math import isclose
+
+with closing(sqlite3.connect(":memory:")) as db:
+    db.executescript("""
+      CREATE TABLE slots (
+        batch TEXT NOT NULL, slot INTEGER NOT NULL,
+        duration INTEGER CHECK(duration &gt;= 0),
+        PRIMARY KEY (batch, slot)
+      );
+      INSERT INTO slots VALUES
+        ('A',1,0),('A',2,10),('A',3,NULL),
+        ('B',1,20),('B',2,20),('B',3,20),('B',4,20),
+        ('C',1,NULL),('C',2,NULL),('D',1,0);
+    """)
+    groups = """
+      SELECT batch, COUNT(*) AS expected, COUNT(duration) AS n,
+             SUM(duration) AS total, AVG(duration) AS mean
+      FROM slots GROUP BY batch
+    """
+    rows = db.execute(groups + " ORDER BY batch").fetchall()
+    assert rows == [
+        ('A',3,2,10,5.0), ('B',4,4,80,20.0),
+        ('C',2,0,None,None), ('D',1,1,0,0.0),
+    ], "group coverage"
+    for row in rows:
+        print(row)
+
+    raw = db.execute("""
+      SELECT COUNT(*), COUNT(duration), SUM(duration),
+             AVG(duration), AVG(COALESCE(duration,0)),
+             CASE WHEN COUNT(duration)=COUNT(*)
+                  THEN AVG(duration) ELSE NULL END
+      FROM slots
+    """).fetchone()
+    assert raw[:3] == (10,7,90), "raw coverage"
+    assert isclose(raw[3], 90/7), "known mean"
+    assert raw[4:] == (9.0,None), "missing vs complete"
+    print("raw: expected=10 known=7 total=90 complete=None")
+
+    combined = """
+      WITH grouped AS (""" + groups + """)
+      SELECT SUM(expected), SUM(n), SUM(total),
+             AVG(mean), SUM(total)/NULLIF(SUM(n),0),
+             1.0*SUM(total)/NULLIF(SUM(n),0),
+             CASE WHEN SUM(n)=SUM(expected)
+                  THEN 1.0*SUM(total)/NULLIF(SUM(n),0)
+                  ELSE NULL END
+      FROM grouped
+    """
+    result = db.execute(combined).fetchone()
+    assert result[:3] == (10,7,90), "combined coverage"
+    assert isclose(result[3], 25/3), "mean of means"
+    assert result[4] == 12, "integer division"
+    assert isclose(result[5], raw[3]), "weighted known mean"
+    assert result[6] is None, "combined full mean"
+    print(f"mean of groups={result[3]:.3f}; integer={result[4]}")
+    print(f"known weighted={result[5]:.3f}; zero-imputed={raw[4]:.3f}")
+
+    empty = db.execute(combined + " WHERE batch='C'").fetchone()
+    assert empty == (2,0,None,None,None,None,None), "zero known"
+    print("C only: expected=2 known=0 known mean=None")
+    # Read-only reports; the original ten slots are unchanged.
+    assert db.execute("SELECT COUNT(*) FROM slots").fetchone() == (10,)
+    print("SQLite fixtures only; real latency, PostgreSQL and UI NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف ثلاثة مقامات مختلفة والنتائج</summary>
+      <ul class="list-disc ps-5 mt-2 space-y-2 text-sm leading-7">
+        <li>متوسطات المجموعات A=5 وB=20 وC مجهول وD=0. متوسط المتوسطات المعلومة <bdi dir="ltr">25/3 ≈ 8.333</bdi> يعطي المجموعة الواحدة وزنًا واحدًا، وقد يكون مقياسًا آخر لو طلبه العقد صراحةً.</li>
+        <li>المجموع المعلوم 90، وعدد القياسات المعلومة 7 من 10؛ <bdi dir="ltr">90/7 ≈ 12.857</bdi> هو متوسط المعلوم فقط، يطابق AVG على الصفوف نفسها. لا يكفي لادّعاء متوسط المحاولات العشر.</li>
+        <li>تحويل NULL لصفر يجعل المقام 10 ويعطي <bdi dir="ltr">90/10 = 9</bdi>؛ هذا متوسط لبيانات غُيّرت، وليس دليل أن المفقود استغرق صفرًا.</li>
+        <li>في SQLite هنا قسمة عددين صحيحين تعطي 12 بدل 12.857؛ استخدم قسمة حقيقية صريحة حسب محركك. وعند اختيار C وحدها، المقام صفر؛ نحافظ على NULL بدل قسمة غير معرّفة أو رقم صفر مخترع.</li>
+      </ul>
+      <p class="mt-2 leading-7">نحتاج نفس تعريف العينة والوحدة والفترات غير المتداخلة، وعدم تكرار الصفوف. هذا صحيح للمتوسط الحسابي، وليس طريقة لحساب p95 من متوسطات المئينات. المقارنة بين مجموعات مختلفة التركيب تحتاج قرار قياس مستقل. نعرض تقريب ثلاث منازل للقراءة فقط؛ التأكيد يقارن القيمة غير المقربة.</p>
+    </details>
+    <p class="mt-2 leading-7"><strong>جرّب تغييرات مقصودة:</strong> استبدل COUNT(duration) بـ COUNT(*)، أو استخدم AVG(mean) بدل نسبة المجموع والعدّ، أو احذف التحويل للقسمة الحقيقية، أو أعطِ نتيجة كاملة دون فحص التغطية. يجب أن تفشل التأكيدات. لا تُسقط سجلات مجهولة أو تعدّلها لتجعل النتيجة أجمل.</p>
+    <p class="mt-2 leading-7"><strong>طبّق على مشروعك:</strong> في <bdi dir="ltr"><code>docs/DATABASE_PERFORMANCE_REPORT.md</code></bdi> وثّق تعريف المشاهدة، المقام والمجموع والتغطية، والفرق بين المتوقع والمرصود. افحص أن التصدير والواجهة لا يفقدان حدّ التغطية. لم يُنفّذ PostgreSQL أو واجهة أو قياس زمن فعلي أو تغطية مشروع.</p>
+    <a href="#db-coverage-aggregate-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع الفترات الناقصة والصفر المؤكد</a>
+    <!-- reader-example-return:db-weighted-mean-proof -->
+  </section>
+
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="db-null-exclusion-proof">
     <h4 id="db-null-exclusion-proof" class="text-lg font-black">مختبر: ليش NOT IN رجّع قائمة فارغة بعد وصول طلب غير مرتبط؟</h4>
     <p class="mt-2 leading-7">في عينة معزولة مستوحاة من BorrowHub، نفترض وجود قائمة انتظار تدريبية تسمح بطلب معلق بلا معدّة محددة بعد. المطلوب تقرير «معرّفات المعدات التي لا يوجد لها طلب معلق مرتبط بها». الطلب غير المرتبط يسجّل في عدّاد منفصل، ولا ينسب لأي معدّة في هذا التقرير. هذا تعريف تدريبي فقط، مش قاعدة توفر أو إذن استعارة في نظامك.</p>
