@@ -2226,6 +2226,109 @@ for label, raw, expected_status, expected_code in cases:
       <!-- reader-example-return:api-request-contract-proof -->
     </section>
 
+    <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="api-replay-body-meaning-proof">
+      <h4 id="api-replay-body-meaning-proof" class="text-lg font-black">مختبر: نفس مفتاح إعادة المحاولة، لكن شكل JSON اختلف</h4>
+      <p class="mt-2 leading-7">افترض عقد إنشاء طلب تدريبي: بعد التحقق من الهوية والصلاحية، سجل محفوظ يربط نطاقًا من هوية معتمدة ونوع إجراء ومفتاح عملية بمعنى الطلب المقبول ومعرّف النتيجة. تغيير ترتيب حقول JSON أو المسافات لا يغيّر معنى هذين الحقلين في هذا العقد؛ أما تغيير كمية أو معرّف معدّة فهو تعارض عند استعمال المفتاح نفسه. لا تعمّم السياسة على كل API.</p>
+      <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>النص مختلف والمعنى نفسه</strong><p>الطلب الأول فيه BH-01 وكمية 1. الطلب الثاني يعكس ترتيب الحقول ويضيف مسافات. كلاهما يعود لنتيجة R-101 في المثال.</p></div>
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>المفتاح نفسه والمعنى مختلف</strong><p>كمية 2 أو BH-02 ليست نفس العملية. وPython قد يعتبر True مساوية لـ1 بعد التحليل؛ لذلك لا تقارن القواميس غير المتحقّق منها.</p></div>
+      </div>
+      <p class="mt-3 leading-7">انسخ <bdi dir="ltr"><code>replay_body_meaning_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python replay_body_meaning_lab.py</code></bdi> (Python 3.11+، دون <bdi dir="ltr">-O</bdi>). نقرأ نصوص JSON ثابتة ونرفض المفاتيح المكررة أو الحقول غير المعتمدة أو كمية ليست عددًا صحيحًا من 1 إلى 3 قبل مقارنة زوج القيم. بيانات النطاق اصطناعية من سياق موثوق مفترض، مش من جسم الطلب. لا يوجد إنشاء أو تعديل لسجل؛ القاموس يمثل إيصالًا محفوظًا سابقًا فقط.</p>
+      <div class="code-container my-3" dir="ltr"><div class="code-header"><span class="code-lang">Python · replay_body_meaning_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر معنى طلب الإعادة">نسخ الكود</button></div>
+      <pre class="code-content"><code>import json
+
+ORIGINAL = '{"equipmentId":"BH-01","quantity":1}'
+SCOPE = ("student-A", "create-loan", "K-01")
+
+
+def unique_fields(pairs):
+    fields = {}
+    for key, value in pairs:
+        if key in fields:
+            raise ValueError("duplicate key")
+        fields[key] = value
+    return fields
+
+
+def meaning(raw):
+    body = json.loads(raw, object_pairs_hook=unique_fields)
+    if type(body) is not dict or set(body) != {"equipmentId", "quantity"}:
+        raise ValueError("unknown or missing field")
+    item, qty = body["equipmentId"], body["quantity"]
+    if item not in ("BH-01", "BH-02") or type(qty) is not int or not 1 &lt;= qty &lt;= 3:
+        raise ValueError("invalid value")
+    return item, qty
+
+
+stored = {SCOPE: (meaning(ORIGINAL), "R-101")}
+
+
+def classify(scope, raw):
+    try:
+        body = meaning(raw)
+    except ValueError:
+        return "INVALID", None
+    previous = stored.get(scope)
+    if previous is None:
+        return "NEW_CANDIDATE", None
+    if previous[0] == body:
+        return "REPLAY", previous[1]
+    return "CONFLICT", None
+
+
+reordered = '{ "quantity": 1, "equipmentId": "BH-01" }'
+boolean = '{"equipmentId":"BH-01","quantity":true}'
+assert reordered != ORIGINAL
+assert meaning(reordered) == meaning(ORIGINAL)
+assert json.loads(boolean) == json.loads(ORIGINAL)
+print("raw text equal:", reordered == ORIGINAL)
+print("unvalidated bool equals int:", json.loads(boolean) == json.loads(ORIGINAL))
+
+cases = [
+    ("same text", SCOPE, ORIGINAL, ("REPLAY", "R-101")),
+    ("same meaning", SCOPE, reordered, ("REPLAY", "R-101")),
+    ("changed quantity", SCOPE, ORIGINAL.replace(":1", ":2"), ("CONFLICT", None)),
+    ("changed item", SCOPE, ORIGINAL.replace("BH-01", "BH-02"), ("CONFLICT", None)),
+    ("other key", ("student-A", "create-loan", "K-02"), ORIGINAL, ("NEW_CANDIDATE", None)),
+    ("other actor", ("student-B", "create-loan", "K-01"), ORIGINAL, ("NEW_CANDIDATE", None)),
+    ("other action", ("student-A", "preview-loan", "K-01"), ORIGINAL, ("NEW_CANDIDATE", None)),
+    ("boolean", SCOPE, boolean, ("INVALID", None)),
+    ("float", SCOPE, ORIGINAL.replace(":1", ":1.0"), ("INVALID", None)),
+    ("duplicate", SCOPE, '{"equipmentId":"BH-01","quantity":2,"quantity":1}', ("INVALID", None)),
+    ("extra field", SCOPE, ORIGINAL[:-1] + ',"status":"approved"}', ("INVALID", None)),
+    ("missing field", SCOPE, '{"equipmentId":"BH-01"}', ("INVALID", None)),
+]
+for name, scope, raw, expected in cases:
+    actual = classify(scope, raw)
+    print(f"{name}: {actual[0]} {actual[1] or '-'}")
+    assert actual == expected, name
+
+assert stored == {SCOPE: (("BH-01", 1), "R-101")}
+print("stored entries: 1; writes: 0")</code></pre></div>
+      <details class="mt-3 rounded-lg border border-[var(--border-color)] p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتائج 12 حالة متوقعة</summary>
+        <pre dir="ltr" aria-label="مخرجات مقارنة معنى طلب الإعادة المتوقعة" class="overflow-x-auto whitespace-pre-wrap break-words text-left text-sm leading-6">raw text equal: False
+unvalidated bool equals int: True
+same text: REPLAY R-101
+same meaning: REPLAY R-101
+changed quantity: CONFLICT -
+changed item: CONFLICT -
+other key: NEW_CANDIDATE -
+other actor: NEW_CANDIDATE -
+other action: NEW_CANDIDATE -
+boolean: INVALID -
+float: INVALID -
+duplicate: INVALID -
+extra field: INVALID -
+missing field: INVALID -
+stored entries: 1; writes: 0</pre>
+        <ul class="mt-2 list-disc space-y-1 ps-5 text-sm leading-7"><li>إعادة نفس القيم بنص مختلف تعيد R-101؛ تغيير قيمة يعطي CONFLICT بلا نتيجة جديدة.</li><li>اختلاف الهوية أو الإجراء أو المفتاح يعطي NEW_CANDIDATE وليس إذنًا بالحفظ أو نجاحًا.</li><li>الحقل المكرر مرفوض ولو كانت قيمته الأخيرة تطابق السجل. True و1.0 مرفوضان في هذا العقد الذي يشترط عددًا صحيحًا.</li></ul>
+      </details>
+      <p class="mt-2 leading-7"><strong>جرّب تغييرًا مقصودًا:</strong> استبدل مقارنة الزوج بتحقق تطابق النص الأصلي؛ ستفشل حالة same meaning. تجاهل نوع العدد أو سياسة تكرار المفاتيح أو أحد أجزاء النطاق، وشاهد أي توقع يفشل. هذا فحص قرار قراءة فقط، لا يثبت حفظ المفتاح والعملية في معاملة واحدة أو منع التزامن أو انتهاء صلاحية المفتاح أو HTTP أو تأثيرًا خارجيًا. في <bdi dir="ltr"><code>docs/API_CONTRACTS.md</code></bdi> وثّق معنى الحقول المُعتمدة ونطاق المفتاح ومدة صلاحيته وسياسة التعارض، ثم اختبر المعاملة والصلاحيات والقراءة المستقلة في بيئة معزولة. لا تستخدم NEW_CANDIDATE كإذن للكتابة أو إعادة الإرسال. سجّل المتوقع والمرصود أو «لم يُنفّذ». مثال للنسخ فقط، لا تنزيل مستقل.</p>
+      <div class="mt-2 flex flex-wrap gap-2"><a href="#api-request-contract-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع فحص JSON الخام</a><a href="/learn/services-selectors#services-replay-atomicity-proof" class="inline-flex min-h-[44px] items-center font-bold underline">افحص حفظ الطلب والمفتاح معًا</a></div>
+      <!-- reader-example-return:api-replay-body-meaning-proof -->
+    </section>
+
     <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="api-http-media-proof">
       <h4 id="api-http-media-proof" class="text-lg font-black">مختبر HTTP: نفس جسم الطلب، ليش مرة 200 ومرة 415؟</h4>
       <p class="mt-2 leading-7">بعد مثال فحص JSON في الذاكرة، نجرّب هذه المرة HTTP فعليًا على عنوان loopback في جهازك. افترض مسار معاينة تدريبي يستقبل كمية صحيحة موجبة وملاحظة نصية فقط. العقد يقبل JSON بترميز UTF-8 مع حد 128 بايت؛ لا يتعامل مع أنواع محتوى أخرى. نوع محتوى الطلب هو تصريح عن تمثيله، وليس دليلًا أن البايتات أو قيم الحقول صحيحة.</p>
