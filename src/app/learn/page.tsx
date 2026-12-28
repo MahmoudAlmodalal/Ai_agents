@@ -27,7 +27,7 @@ import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 import { HOME_TOPIC_SEARCH_ID } from '@/src/lib/homeCatalog';
 import { includedLocalLabs, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, LAB_RUNTIME_READINESS_HELP, localLabDirectoryLinkId, localLabRuntimeGroups, localLabStartingQuestions, localLabQuestionGroups, localLabsByTopicNumber, localLabStarterOptions } from '@/src/data/localLabs';
 
-import { QUANTITY_LAB_EVIDENCE, QUANTITY_RUBRIC_BRIDGE, quantityRubricParts } from '@/src/data/quantityLabEvidence';
+import { QUANTITY_LAB_EVIDENCE, QUANTITY_LAB_PREVIOUS_REFERENCE, QUANTITY_RUBRIC_BRIDGE, quantityRubricParts } from '@/src/data/quantityLabEvidence';
 import { buildLabSourcePack } from '@/src/data/buildLabSourcePacks';
 import { standaloneLabAvailability } from '@/src/data/standaloneLabAvailability';
 import { LabFileAvailability } from '@/src/components/LabFileAvailability';
@@ -415,6 +415,13 @@ export default function LearnOverviewPage() {
                   <pre dir="ltr" tabIndex={0} aria-label="المخرجات المرصودة من تشغيل المرجع" className="my-2 whitespace-pre-wrap rounded-md bg-[var(--bg-card-subtle)] p-2 text-left text-xs leading-6 [overflow-wrap:anywhere]">{QUANTITY_LAB_EVIDENCE.observed}</pre>
                   <p>{QUANTITY_LAB_EVIDENCE.result}</p>
                   <p>بصمة سجل المخرجات <bdi dir="ltr">SHA-256</bdi>: <bdi dir="ltr" className="block font-mono text-xs [overflow-wrap:anywhere]">{QUANTITY_LAB_EVIDENCE.outputSha256}</bdi></p>
+                </div>
+                <div role="group" aria-label="مرجع التشغيل السابق" className="rounded-lg border border-[var(--border-color)] p-2">
+                  <p className="font-bold text-[var(--text-main)]">مرجع سابق مستقل</p>
+                  <p>{QUANTITY_LAB_PREVIOUS_REFERENCE.note}</p>
+                  <p><bdi dir="ltr" className="block [overflow-wrap:anywhere]">{QUANTITY_LAB_PREVIOUS_REFERENCE.time}</bdi><bdi dir="ltr" className="block [overflow-wrap:anywhere]">{QUANTITY_LAB_PREVIOUS_REFERENCE.runtime}</bdi></p>
+                  <p>بصمة المصدر السابق <bdi dir="ltr">SHA-256</bdi>: <bdi dir="ltr" className="block font-mono text-xs [overflow-wrap:anywhere]">{QUANTITY_LAB_PREVIOUS_REFERENCE.sourceSha256}</bdi></p>
+                  <p>بصمة المخرجات السابقة: <bdi dir="ltr" className="block font-mono text-xs [overflow-wrap:anywhere]">{QUANTITY_LAB_PREVIOUS_REFERENCE.outputSha256}</bdi></p>
                 </div>
                 <p><strong className="text-[var(--text-main)]">الحدود:</strong> {QUANTITY_LAB_EVIDENCE.limit}</p>
                 <p>{QUANTITY_LAB_EVIDENCE.next}</p>

@@ -3,7 +3,7 @@ import {spawnSync} from 'node:child_process';
 import {readFileSync,mkdirSync,readdirSync,writeFileSync} from 'node:fs';
 import {STANDALONE_PYTHON_LABS} from '../src/data/standalonePythonLabs';
 
-const samples=STANDALONE_PYTHON_LABS.slice(0,14);
+const samples=STANDALONE_PYTHON_LABS.slice(0,22);
 const message='Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.';
 for(const sample of samples)test('downloaded core Python evidence lab refuses optimized interpreter: '+sample.filename,async({page},testInfo)=>{
   const root=testInfo.outputPath('local-run');
@@ -30,7 +30,20 @@ for(const sample of samples)test('downloaded core Python evidence lab refuses op
   }
   const ordinary=spawnSync('python3',['-B',path],{env,cwd:root,encoding:'utf8',timeout:15000});
   expect(ordinary.status,ordinary.stderr).toBe(0);
-  const expected=sample.filename==='fk_lab.py'?'required_items':(['class_operation_lab.py','screen_inventory_lab.py'].includes(sample.filename)?'implementation-test=not-run':sample.filename==='reference_refinement_lab.py'?'stitch-run=not-run':'product-test=not-run');
+  const markers:Record<string,string>={
+    'fk_lab.py':'required_items',
+    'class_operation_lab.py':'implementation-test=not-run',
+    'screen_inventory_lab.py':'implementation-test=not-run',
+    'reference_refinement_lab.py':'stitch-run=not-run',
+    'skill_evidence_lab.py':'Current no observation match not-run',
+    'mcp_evidence_lab.py':'Matching read matches-fixture',
+    'stitch_handoff_lab.py':'provider-run=not-run',
+    'task_readiness_lab.py':'card-tests=not-run',
+    'quantity_lab.py':'null: reject',
+    'unique_migration_lab.py':'Final:',
+    'pagination_lab.py':'Refreshed [106, 105]',
+  };
+  const expected=markers[sample.filename]??'product-test=not-run';
   expect(ordinary.stdout).toContain(expected);
   expect(ordinary.stderr).toBe('');
   expect(readdirSync(root)).toEqual(before);

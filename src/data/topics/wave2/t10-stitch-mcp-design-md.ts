@@ -193,14 +193,18 @@ Never output or expose API keys.</code></pre>
     <p class="mt-2 leading-7">نقارن بصمة SHA-256 للبايتات الفعلية مع بصمة ملف مرجعي معروف ومصرّح بمراجعته. إذا لم يوجد مرجع معتمد أو لم تُقرأ النسخة، لا يوجد أساس للمطابقة. البصمة تثبت تطابق البايتات مع المرجع المحدد في هذا الفحص، لا هوية صاحب التصميم أو صحة الصلاحيات أو جودة الواجهة.</p>
     <div class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-3 my-4">
       <h5 class="font-black mb-2">خطوات التشغيل</h5>
-      <p class="leading-7">استخدم Python 3.11+، واحفظ الكود باسم <bdi dir="ltr"><code>stitch_handoff_lab.py</code></bdi> في مجلد تدريب مستقل، ثم شغّل <bdi dir="ltr"><code>python stitch_handoff_lab.py</code></bdi> (أو python3). البيانات نصوص وبايتات تدريبية في الذاكرة، لا رد MCP حقيقي ولا صور مصممة في Stitch. معرفات المشروع والإصدار والموافقة واسم نوع المصدر وهمية؛ ليست حقول API أو آلية صلاحيات للخادم. لا تحتاج مفتاحًا أو اتصالًا أو قراءة ملفات مشروعك.</p>
+      <p class="leading-7">استخدم Python 3.11+، واحفظ الكود باسم <bdi dir="ltr"><code>stitch_handoff_lab.py</code></bdi> في مجلد تدريب مستقل، ثم شغّل <bdi dir="ltr"><code>python stitch_handoff_lab.py</code></bdi> (أو python3). البيانات نصوص وبايتات تدريبية في الذاكرة، لا رد MCP حقيقي ولا صور مصممة في Stitch. معرفات المشروع والإصدار والموافقة واسم نوع المصدر وهمية؛ ليست حقول API أو آلية صلاحيات للخادم. لا تحتاج مفتاحًا أو اتصالًا أو قراءة ملفات مشروعك. إذا عطّل Python فحوص assert بخيار -O أو متغير PYTHONOPTIMIZE، يتوقف الملف قبل تشغيل العينة ويطبع أن الفحوص لم تُنفّذ. لا تسجّل نجاحًا لفحص العينة؛ وحتى نجاح العينة لا يثبت اختبار مشروعك.</p>
     </div>
     <div class="code-container my-4" dir="ltr">
       <div class="code-header">
         <span class="code-lang">Python · stitch_handoff_lab.py</span>
         <button class="copy-btn" type="button" onclick="navigator.clipboard.writeText(this.closest('.code-container').querySelector('code').innerText).then(()=>{this.innerText='✓ تم النسخ!';setTimeout(()=>{this.innerText='نسخ';},2000);})" aria-label="نسخ مختبر مطابقة مرجع Stitch">نسخ</button>
       </div>
-      <pre class="code-content"><code>from dataclasses import replace, dataclass
+      <pre class="code-content"><code># Run the evidence checks, not just the example output.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+from dataclasses import replace, dataclass
 from hashlib import sha256
 
 # Fictional exported design metadata, not a Stitch API response.

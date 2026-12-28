@@ -317,10 +317,14 @@ export interface LoanRequestViewModel {
       <p class="mt-3 text-sm leading-7">على مشروعك: اختر شاشة واحدة، واذكر مصدرها ومسارها ومكونها وحقل البيانات المطلوب وأرقام الاعتماديات. إذا اكتشفت أن مدخلًا ناقص، سجّل المهمة كغير جاهزة بدل تعديل النطاق بصمت. <a href="/learn/spec-kit-workflow#spec-kit-analysis-example-title" class="underline">في الموضوع 36 ستراجع اتساق المواصفة والخطة والمهام قبل التنفيذ.</a></p>
       <h5 class="mt-4 font-bold">مختبر محلي: هل اعتماديات TASK-FE-03 جاهزة؟</h5>
       <p class="mt-2 leading-7">نفترض في الحالات السبع أن بناء المسودة نجح وأن علامة المهمة 02 «مكتمل» موجودة. لكن الجاهزية هنا تحتاج أيضًا اعتماد 01، وجود الحقلين المطلوبين، ومراجعة عقد 02 واعتماده على النسخة نفسها. نميّز الحقول الناقصة عن حالة عدم القدرة على قراءة الحقول أصلًا، ومراجعة نسخة قديمة عن مراجعة غير مؤكّدة. <code dir="ltr">accepted_revision</code> سجل اعتماد تدريبي مُعطى في المثال، وليس فحصًا تلقائيًا لمحتوى العقد.</p>
-      <p class="mt-2 leading-7">انسخ الكود الكامل إلى ملف تدريبي جديد <bdi dir="ltr"><code>task_readiness_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python task_readiness_lab.py</code></bdi> (Python 3.11+، أو python3، بدون <code dir="ltr">-O</code>). لا تحتاج حزمًا أو اتصالًا أو مشروع Frontend مهيأ؛ الكود يقرأ القيم الاصطناعية أعلاه في الذاكرة فقط، ولا يقرأ المستودع أو يشغّل بناءً أو وكيلًا فعليًا.</p>
+      <p class="mt-2 leading-7">انسخ الكود الكامل إلى ملف تدريبي جديد <bdi dir="ltr"><code>task_readiness_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python task_readiness_lab.py</code></bdi> (Python 3.11+، أو python3، بدون <code dir="ltr">-O</code>). لا تحتاج حزمًا أو اتصالًا أو مشروع Frontend مهيأ؛ الكود يقرأ القيم الاصطناعية أعلاه في الذاكرة فقط، ولا يقرأ المستودع أو يشغّل بناءً أو وكيلًا فعليًا. إذا عطّل Python فحوص assert بخيار -O أو متغير PYTHONOPTIMIZE، يتوقف الملف قبل تشغيل العينة ويطبع أن الفحوص لم تُنفّذ. لا تسجّل نجاحًا لفحص العينة؛ وحتى نجاح العينة لا يثبت اختبار مشروعك.</p>
       <div class="code-container my-3" dir="ltr">
         <div class="code-header"><span class="code-lang">Python · task_readiness_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر جاهزية المهمة">نسخ</button></div>
-        <pre class="code-content"><code># Synthetic review records only. No actual build, agent or repository.
+        <pre class="code-content"><code># Run the evidence checks, not just the example output.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+# Synthetic review records only. No actual build, agent or repository.
 REQUIRED = {"status", "availableQuantity"}
 
 def assess(record):
@@ -1360,10 +1364,14 @@ specify init --here --integration agy
     <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="spec-trace-local-lab">
       <h4 id="spec-trace-local-lab" class="text-lg font-black">مختبر محلي: تتبّع المعيار من المواصفة إلى دليل الفحص</h4>
       <p class="mt-2 leading-7">كمّل سيناريو البحث التدريبي السابق بعد اعتماد V2 افتراضيًا. كلا الميزتين <bdi dir="ltr">catalog</bdi> و<bdi dir="ltr">profile</bdi> قد تستخدمان الرقم <bdi dir="ltr">AC-01</bdi>؛ الرقم وحده ما بكفّي. نحتاج هوية الميزة والمعيار ونسخة المواصفة معًا، ثم نسخة البناء عند مراجعة دليل الاختبار.</p>
-      <p class="mt-2 leading-7">انسخ الكود إلى ملف جديد <bdi dir="ltr"><code>spec_trace_lab.py</code></bdi> في مجلد تدريب مستقل، وشغّل <bdi dir="ltr"><code>python spec_trace_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). كل القيم سجلات اصطناعية في الذاكرة؛ هذا نموذج تعليمي صغير وليس محلّل Spec Kit الحقيقي، ولا يقرأ المستودع أو يشغّل أداة أو يختبر كتالوجًا فعليًا.</p>
+      <p class="mt-2 leading-7">انسخ الكود إلى ملف جديد <bdi dir="ltr"><code>spec_trace_lab.py</code></bdi> في مجلد تدريب مستقل، وشغّل <bdi dir="ltr"><code>python spec_trace_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). كل القيم سجلات اصطناعية في الذاكرة؛ هذا نموذج تعليمي صغير وليس محلّل Spec Kit الحقيقي، ولا يقرأ المستودع أو يشغّل أداة أو يختبر كتالوجًا فعليًا. إذا عطّل Python فحوص assert بخيار -O أو متغير PYTHONOPTIMIZE، يتوقف الملف قبل تشغيل العينة ويطبع أن الفحوص لم تُنفّذ. لا تسجّل نجاحًا لفحص العينة؛ وحتى نجاح العينة لا يثبت اختبار مشروعك.</p>
       <div class="code-container my-3" dir="ltr">
         <div class="code-header"><span class="code-lang">Python · spec_trace_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تتبع المواصفة">نسخ</button></div>
-        <pre class="code-content"><code># Synthetic trace records, not actual product tests.
+        <pre class="code-content"><code># Run the evidence checks, not just the example output.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+# Synthetic trace records, not actual product tests.
 current = ("catalog", "AC-01", "V2")
 old = ("catalog", "AC-01", "V1")
 other = ("profile", "AC-01", "V2")

@@ -5,7 +5,7 @@ import { PROMPT_DOCUMENT_INDEX_PATH, promptDocumentGroupId } from '@/src/lib/arc
 import { buildPromptFileIndex } from '@/src/lib/promptFileSearch';
 import { referencePromptRoute } from '@/src/data/referencePromptRoutes';
 import { createHash } from 'node:crypto';
-import { QUANTITY_LAB_EVIDENCE, QUANTITY_RUBRIC_BRIDGE } from '@/src/data/quantityLabEvidence';
+import { QUANTITY_LAB_EVIDENCE, QUANTITY_LAB_PREVIOUS_REFERENCE, QUANTITY_RUBRIC_BRIDGE } from '@/src/data/quantityLabEvidence';
 import { COURSE_NEXT_ACTION_RESOURCE, COURSE_NEXT_ACTION_READER_ID, COURSE_NEXT_ACTION_TEXT } from '@/src/data/courseNextAction';
 import { TRAINING_FILE_INDEX_PATH, trainingFileEntryId } from '@/src/lib/trainingFileIndex';
 import { PRODUCTION_SUPPLEMENT_READER_PATH, PRODUCTION_SUPPLEMENT_READER_RESOURCE } from '@/src/lib/productionSupplementReader';
@@ -1413,6 +1413,10 @@ test('recorded quantity lab example pins the exact authored source and observed 
   assert.equal(file.filename, evidence.filename);
   assert.equal(createHash('sha256').update(file.source).digest('hex'), evidence.sourceSha256);
   assert.equal(createHash('sha256').update(evidence.observed).digest('hex'), evidence.outputSha256);
+  assert.notEqual(evidence.sourceSha256,QUANTITY_LAB_PREVIOUS_REFERENCE.sourceSha256);
+  assert.equal(evidence.outputSha256,QUANTITY_LAB_PREVIOUS_REFERENCE.outputSha256);
+  assert.equal(QUANTITY_LAB_PREVIOUS_REFERENCE.sourceSha256,'a981ff00f152c56b4e2a4e25d5aa18afdd1cf22e4e12da944f8b81b579099bc6');
+  assert.equal(QUANTITY_LAB_PREVIOUS_REFERENCE.time,'2026-12-25 06:41:20 UTC');
   assert.equal(evidence.observed.trimEnd().split('\n').length, 8);
   const build = (topics: typeof quantity[]) => [
     buildCourseMaterialsExportFiles(snapshot().generatedAt, topics, [], [], []),
@@ -1424,6 +1428,8 @@ test('recorded quantity lab example pins the exact authored source and observed 
     assert.match(html, /id="archive-quantity-evidence"/);
     assert.ok(html.includes(evidence.sourceSha256));
     assert.ok(html.includes(evidence.outputSha256));
+    assert.ok(html.includes(QUANTITY_LAB_PREVIOUS_REFERENCE.sourceSha256));
+    assert.ok(html.includes(QUANTITY_LAB_PREVIOUS_REFERENCE.note));
     assert.ok(html.includes(evidence.scope));
     assert.ok(html.includes(evidence.next));
     for (const paragraph of QUANTITY_RUBRIC_BRIDGE.paragraphs) assert.ok(html.replace(/<bdi[^>]*>|<\/bdi>/g, '').includes(paragraph));

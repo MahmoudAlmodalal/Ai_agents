@@ -1527,10 +1527,14 @@ When generating or modifying frontend code:
       <h4 id="skill-version-evidence-local-lab" class="text-lg font-black">مختبر المهارة: بصمة النص غير نتيجة الالتزام</h4>
       <p class="mt-2 leading-7">التمرين السابق فرّق بين اسم المهارة ونسختها والالتزام بالتعليمات. هون بنحاكي بشكل محلي سجلّ مراجعة فيه نصان بنفس الاسم: القديم يسمح باقتراح لون، والجديد يطلب علامة <bdi dir="ltr">TOKEN_UNDECIDED</bdi> وسؤالًا دون تعديل. بنحسب بصمة <bdi dir="ltr">SHA-256</bdi> لنفس بايتات النص ونقارنها، ثم نفحص مشاهدات سلوك مستقلة معطاة للتدريب.</p>
       <p class="mt-2 leading-7"><strong>توقّع:</strong> لو الرد صحيح لكن مصدر النص المزوّد غير متاح، هل نقدر نثبت النسخة؟ ولو البصمة مطابقة والوكيل قال العلامة المطلوبة لكنه عدّل ملفًا، هل نجح فحص الالتزام؟</p>
-      <p class="mt-2 leading-7">انسخ الكود إلى ملف تدريبي جديد <bdi dir="ltr"><code>skill_evidence_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python skill_evidence_lab.py</code></bdi> (Python 3.11+، بدون <code dir="ltr">-O</code>). النصوص القصيرة وسجلات السلوك اصطناعية داخل الذاكرة؛ لا يثبّت أي مهارة ولا يقرأ ملفّات جهازك أو يستدعي نموذجًا.</p>
+      <p class="mt-2 leading-7">انسخ الكود إلى ملف تدريبي جديد <bdi dir="ltr"><code>skill_evidence_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python skill_evidence_lab.py</code></bdi> (Python 3.11+، بدون <code dir="ltr">-O</code>). النصوص القصيرة وسجلات السلوك اصطناعية داخل الذاكرة؛ لا يثبّت أي مهارة ولا يقرأ ملفّات جهازك أو يستدعي نموذجًا. إذا عطّل Python فحوص assert بخيار -O أو متغير PYTHONOPTIMIZE، يتوقف الملف قبل تشغيل العينة ويطبع أن الفحوص لم تُنفّذ. لا تسجّل نجاحًا لفحص العينة؛ وحتى نجاح العينة لا يثبت اختبار مشروعك.</p>
       <div class="code-container my-3" dir="ltr">
         <div class="code-header"><span class="code-lang">Python · skill_evidence_lab.py · synthetic trace</span><button class="copy-btn" type="button" aria-label="نسخ مختبر بصمة المهارة">نسخ</button></div>
-        <pre class="code-content"><code>from hashlib import sha256
+        <pre class="code-content"><code># Run the evidence checks, not just the example output.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+from hashlib import sha256
 
 old = b"""name: frontend-standards
 If a token is missing, propose one."""
@@ -2205,10 +2209,14 @@ export const topic27McpHtml = `
     <h4 id="mcp-tool-result-local-lab" class="text-lg font-black">مختبر MCP: الأداة موجودة، بس هل حصلنا على البيانات المطلوبة؟</h4>
     <p class="mt-2 leading-7">نفترض خادمًا تدريبيًا يعلن أداة قراءة اسمها <code dir="ltr">read_design_note</code>. مجرد ظهورها في القائمة <code dir="ltr">tools/list</code> لا يثبت أن طلب <code dir="ltr">tools/call</code> نُفّذ. نريد ملاحظة الشاشة التدريبية A على نسخة V2، وعندنا قيمة معروفة للمقارنة. سجلّنا المصغّر يحتفظ بمعرّف الطلب والرد وحالة التنفيذ ومحتوى النتيجة. الأمثلة ليست استجابات حقيقية من خادم.</p>
     <p class="mt-2 leading-7"><strong>توقّع:</strong> شو بتكتب لو ما وصل رد؟ ولو وصل رد لطلب ثاني؟ ولو كانت الاستجابة من نوع <code dir="ltr">result</code> لكن فيها <code dir="ltr">isError: true</code> أو طلب مدخل إضافي؟ وهل رد ناجح لشاشة B يثبت قراءة A؟</p>
-    <p class="mt-2 leading-7">انسخ المقطع إلى ملف تدريبي جديد <bdi dir="ltr"><code>mcp_evidence_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python mcp_evidence_lab.py</code></bdi> (Python 3.11+، بدون <code dir="ltr">-O</code>). الكود يفحص حقولًا مختارة من سجلات اصطناعية في الذاكرة مستوحاة من صيغة MCP <bdi dir="ltr">2026-07-28</bdi>؛ ليس عميل MCP ولا مدققًا كاملًا للرسائل، ولا يرسل طلبات أو يطلب بيانات اعتماد.</p>
+    <p class="mt-2 leading-7">انسخ المقطع إلى ملف تدريبي جديد <bdi dir="ltr"><code>mcp_evidence_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python mcp_evidence_lab.py</code></bdi> (Python 3.11+، بدون <code dir="ltr">-O</code>). الكود يفحص حقولًا مختارة من سجلات اصطناعية في الذاكرة مستوحاة من صيغة MCP <bdi dir="ltr">2026-07-28</bdi>؛ ليس عميل MCP ولا مدققًا كاملًا للرسائل، ولا يرسل طلبات أو يطلب بيانات اعتماد. إذا عطّل Python فحوص assert بخيار -O أو متغير PYTHONOPTIMIZE، يتوقف الملف قبل تشغيل العينة ويطبع أن الفحوص لم تُنفّذ. لا تسجّل نجاحًا لفحص العينة؛ وحتى نجاح العينة لا يثبت اختبار مشروعك.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · mcp_evidence_lab.py · selected trace fields</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تقييم رد أداة MCP">نسخ</button></div>
-      <pre class="code-content"><code>request_id = 7
+      <pre class="code-content"><code># Run the evidence checks, not just the example output.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+request_id = 7
 expected = {"screen": "A", "revision": "V2", "note": "Review pending"}
 
 def complete(data, error=False, reply_id=request_id):

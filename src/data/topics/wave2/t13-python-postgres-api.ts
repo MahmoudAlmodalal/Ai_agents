@@ -152,13 +152,17 @@ ${BACKEND_PLAN_PHASE_LINES}
     <h4 id="python-type-hints-lab" class="text-lg font-black">جرّب الفرق بين Type Hint وفحص المدخل فعليًا</h4>
     <p class="mt-2 leading-7">في BorrowHub التجريبي بدنا نعرض كمية مطلوبة. لنفترض أن عقد هالحقل هو <strong>عدد صحيح موجب بصيغة JSON</strong>، مش نصًا رقميًا ولا قيمة منطقية. هاي قاعدة تدريبية للحقل فقط، مش موافقة على طلب استعارة.</p>
     <p class="mt-2 leading-7">توقّع قبل التشغيل: هل التلميح <bdi dir="ltr"><code>quantity: int</code></bdi> لحاله رح يمنع تمرير النص <bdi dir="ltr"><code>"abc"</code></bdi>؟ وشو الفرق بين <bdi dir="ltr"><code>2</code></bdi> و<bdi dir="ltr"><code>"2"</code></bdi> و<bdi dir="ltr"><code>true</code></bdi> بعد قراءة JSON؟</p>
-    <p class="mt-2 leading-7">انسخ المقطع كاملًا لملف تدريبي جديد اسمه <bdi dir="ltr"><code>quantity_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python quantity_lab.py</code></bdi> (Python 3.11 أو أحدث، بدون خيار <code dir="ltr">-O</code>). ما بده حزم إضافية أو اتصال أو قاعدة بيانات أو ملف أسرار.</p>
+    <p class="mt-2 leading-7">انسخ المقطع كاملًا لملف تدريبي جديد اسمه <bdi dir="ltr"><code>quantity_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python quantity_lab.py</code></bdi> (Python 3.11 أو أحدث، بدون خيار <code dir="ltr">-O</code>). ما بده حزم إضافية أو اتصال أو قاعدة بيانات أو ملف أسرار. إذا عطّل Python فحوص assert بخيار -O أو متغير PYTHONOPTIMIZE، يتوقف الملف قبل تشغيل العينة ويطبع أن الفحوص لم تُنفّذ. لا تسجّل نجاحًا لفحص العينة؛ وحتى نجاح العينة لا يثبت اختبار مشروعك.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header">
         <span class="code-lang">Python · quantity_lab.py · تمرين محلي</span>
         <button class="copy-btn" type="button" aria-label="نسخ تمرين فحص الكمية في Python">نسخ</button>
       </div>
-      <pre class="code-content"><code>import json
+      <pre class="code-content"><code># Run the evidence checks, not just the example output.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import json
 
 def quantity_label(quantity: int) -&gt; str:
     return f"Quantity: {quantity}"
@@ -1692,13 +1696,17 @@ try {
       <h4 id="migration-unique-local-lab" class="text-lg font-black">جرّب قيدًا فريدًا على بيانات قديمة قبل اعتماد الترحيل</h4>
       <p class="mt-2 leading-7">افترض في عينة تدريبية من BorrowHub أنّ سياسة المشروع المعتمدة تطلب رقمًا تسلسليًا فريدًا لكل معدّة. في البيانات القديمة، سجلّا 101 و102 يحملان نفس الرقم DEMO-A. نجاح توليد ملف الترحيل لا يعني أن البيانات الموجودة ستقبل القيد الجديد.</p>
       <p class="mt-2 leading-7"><strong>توقّع قبل التشغيل:</strong> إذا حاولنا إنشاء فهرس فريد على البيانات الموجودة، ماذا يحدث؟ هل اختفى أي سجل؟ وهل يمكن فرض القيد بعد تصحيح الرقم من مصدر موثوق؟</p>
-      <p class="mt-2 leading-7">انسخ المقطع لملف تدريبي جديد <bdi dir="ltr"><code>unique_migration_lab.py</code></bdi> ثم شغّله بـ <bdi dir="ltr"><code>python unique_migration_lab.py</code></bdi> (Python 3.11 أو 3.12 دون <code dir="ltr">-O</code>). يستخدم SQLite في الذاكرة فقط؛ لا يقرأ قاعدة مشروعك ولا يحتاج كلمة مرور أو خادم PostgreSQL.</p>
+      <p class="mt-2 leading-7">انسخ المقطع لملف تدريبي جديد <bdi dir="ltr"><code>unique_migration_lab.py</code></bdi> ثم شغّله بـ <bdi dir="ltr"><code>python unique_migration_lab.py</code></bdi> (Python 3.11 أو 3.12 دون <code dir="ltr">-O</code>). يستخدم SQLite في الذاكرة فقط؛ لا يقرأ قاعدة مشروعك ولا يحتاج كلمة مرور أو خادم PostgreSQL. إذا عطّل Python فحوص assert بخيار -O أو متغير PYTHONOPTIMIZE، يتوقف الملف قبل تشغيل العينة ويطبع أن الفحوص لم تُنفّذ. لا تسجّل نجاحًا لفحص العينة؛ وحتى نجاح العينة لا يثبت اختبار مشروعك.</p>
       <div class="code-container my-3" dir="ltr">
         <div class="code-header">
           <span class="code-lang">Python / SQLite · unique_migration_lab.py · قاعدة في الذاكرة</span>
           <button class="copy-btn" type="button" aria-label="نسخ مختبر ترحيل القيد الفريد">نسخ</button>
         </div>
-        <pre class="code-content"><code>import sqlite3
+        <pre class="code-content"><code># Run the evidence checks, not just the example output.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import sqlite3
 from contextlib import closing
 
 with closing(sqlite3.connect(":memory:")) as db:
@@ -3175,10 +3183,14 @@ SELECT id FROM equipment WHERE id &lt; 104 ORDER BY id DESC LIMIT 2;</code></pre
       <h4 id="api-pagination-tie-local-lab" class="text-lg font-black">مختبر الصفحات: لو عنصران إلهم نفس قيمة الترتيب</h4>
       <p class="mt-2 leading-7">خلّينا نجرّب مشكلة الصفحتين باستعلامات فعلية على صفوف تدريبية داخل SQLite بالذاكرة. بدل الترتيب بالرقم وحده، نستخدم وقتًا تدريبيًا عدديًا <code dir="ltr">created_tick</code> من الأكبر للأصغر، ثم المعرّف عند التعادل. المعرّفان 104 و103 إلهم نفس الوقت 40. حجم الصفحة عنصران؛ لا يوجد API أو حسابات حقيقية في المختبر.</p>
       <p class="mt-2 leading-7"><strong>توقّع:</strong> الصفحة الأولى ترجع 105 و104. بعدها نضيف 106 بوقت 60 قبلهم. شو بتعمل الإزاحة؟ وإذا استأنفنا بشرط الوقت الأصغر من 40 بدون المعرّف، هل ضاعت 103؟</p>
-      <p class="mt-2 leading-7">انسخ المقطع إلى ملف تدريبي جديد <bdi dir="ltr"><code>pagination_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python pagination_lab.py</code></bdi> (Python 3.11 أو 3.12، بدون <code dir="ltr">-O</code>). البيانات مش من مشروعك، والكود لا يتصل بقاعدة موجودة.</p>
+      <p class="mt-2 leading-7">انسخ المقطع إلى ملف تدريبي جديد <bdi dir="ltr"><code>pagination_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python pagination_lab.py</code></bdi> (Python 3.11 أو 3.12، بدون <code dir="ltr">-O</code>). البيانات مش من مشروعك، والكود لا يتصل بقاعدة موجودة. إذا عطّل Python فحوص assert بخيار -O أو متغير PYTHONOPTIMIZE، يتوقف الملف قبل تشغيل العينة ويطبع أن الفحوص لم تُنفّذ. لا تسجّل نجاحًا لفحص العينة؛ وحتى نجاح العينة لا يثبت اختبار مشروعك.</p>
       <div class="code-container my-3" dir="ltr">
         <div class="code-header"><span class="code-lang">Python / SQLite · pagination_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر المؤشر المركب للصفحات">نسخ</button></div>
-        <pre class="code-content"><code>import sqlite3
+        <pre class="code-content"><code># Run the evidence checks, not just the example output.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import sqlite3
 from contextlib import closing
 
 with closing(sqlite3.connect(":memory:")) as db:

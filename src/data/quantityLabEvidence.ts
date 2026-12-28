@@ -1,15 +1,26 @@
-// Historical, actual course-author training run. Not a learner result.
+// Actual reference runs on different source bytes. Neither is a learner result.
+export const QUANTITY_LAB_PREVIOUS_REFERENCE = {
+  time: '2026-12-25 06:41:20 UTC',
+  runtime: 'Linux · Python 3.12.16',
+  command: 'python3 quantity_lab.py',
+  sourceSha256: 'a981ff00f152c56b4e2a4e25d5aa18afdd1cf22e4e12da944f8b81b579099bc6',
+  outputSha256: '728259c0fbc24d03d06c263a685137fa2b7fc78108b75dc825758c25f5da6162',
+  result: 'رمز الخروج 0؛ stderr فارغ (0 بايت). تطابق المتوقع مع السطور الثمانية في هذه المحاولة.',
+  note: 'هذا المرجع السابق يخص بايتات المصدر قبل إضافة الحارس الذي يمنع تشغيل العينة مع تعطيل assert. أعيد التشغيل على المصدر الحالي؛ بصمة المخرجات تطابقت لكن بصمة المصدر مختلفة. لا تنسب تشغيل نسخة قديمة إلى نسخة جديدة لم تُفحص.',
+} as const;
+
+// The current downloaded source was re-run in an isolated training folder.
 export const QUANTITY_LAB_EVIDENCE = {
   slug: 'python-backend-foundation',
   anchor: 'python-type-hints-lab',
   filename: 'quantity_lab.py',
   topicNumber: '38',
-  time: '2026-12-25 06:41:20 UTC',
+  time: '2026-12-28 12:40:05 UTC',
   runtime: 'Linux · Python 3.12.16',
   command: 'python3 quantity_lab.py',
   hashCommand: `python -c "from pathlib import Path; import hashlib; print(hashlib.sha256(Path('quantity_lab.py').read_bytes()).hexdigest())"`,
   hashHelp: 'من مجلد الملف التدريبي نفسه انسخ الأمر التالي كسطر واحد (التفاف العرض ليس سطرًا جديدًا)، وشغّله. بدّل python إلى python3 إذا كان هذا اسم المفسّر عندك. يقرأ بايتات الملف فقط ولا يشغّل المختبر أو يرسله لأي جهة. إذا تعذّر فحصه سجّل البصمة غير متحققة. اختلاف نهاية السطر أو الترميز يكفي لتغيير البصمة، حتى لو بدا الكود متشابهًا؛ التطابق يثبت نفس بايتات المصدر فقط، مش إنك شغّلته.',
-  sourceSha256: 'a981ff00f152c56b4e2a4e25d5aa18afdd1cf22e4e12da944f8b81b579099bc6',
+  sourceSha256: '3ba147dc44165577edc16dae3a33c26f042d03e03bc30a751a28db6e4c043394',
   outputSha256: '728259c0fbc24d03d06c263a685137fa2b7fc78108b75dc825758c25f5da6162',
   expected: 'التلميح وحده يطبع abc. بعد التحقق تُقبل قيمة العدد 2 وتُرفض القيم الست الأخرى؛ نتوقع خروجًا بالرمز 0.',
   observed: [
@@ -24,7 +35,7 @@ export const QUANTITY_LAB_EVIDENCE = {
     '',
   ].join('\n'),
   result: 'رمز الخروج 0؛ stderr فارغ (0 بايت). تطابق المتوقع مع السطور الثمانية في هذه المحاولة.',
-  inputs: 'ملف المصدر التدريبي غير المعدّل؛ سبع قيم JSON محدّدة داخل الكود ونداء التلميح بالنص abc؛ مجلد تدريب مؤقت مستقل.',
+  inputs: 'ملف المصدر التدريبي الحالي دون تعديل، بعد إضافة حارس فحوص assert؛ سبع قيم JSON محدّدة داخل الكود ونداء التلميح بالنص abc؛ مجلد تدريب مؤقت مستقل.',
   limit: 'لا يثبت صلاحيات أو مخزونًا أو نقطة API أو قاعدة بيانات، ولا استجابة برنامج الطالب. لم يُفحص جسم JSON تالف نحويًا.',
   next: 'خطة مشروعك: اتفق على قبول النص الرقمي من عدمه، واختبر القيم في عقد API داخل بيئة اختبار معزولة. حالة هذا الفحص: لم يُنفّذ.',
   scope: 'هذا سجل تشغيل مرجعي تم بالفعل أثناء إعداد الدورة؛ مش نتيجتك أنت. اعمل نسخة جديدة من السجل الفارغ واكتب توقعك قبل تشغيل ملفك، ثم سجّل مخرجاتك الفعلية. قارن بصمة المصدر؛ إذا اختلفت، لا تنسب سجل المحاولة القديمة لنسختك.',

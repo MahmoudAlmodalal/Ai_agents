@@ -1,7 +1,7 @@
 import { rubricPrintSheet } from '../src/lib/rubricPrintSheet';
 import { rubricEvidenceWorksheet } from '../src/lib/rubricEvidenceWorksheet';
 import { getTopicBySlug } from '../src/lib/topicRegistry';
-import { QUANTITY_LAB_EVIDENCE as evidence, QUANTITY_RUBRIC_BRIDGE as bridge } from '../src/data/quantityLabEvidence';
+import { QUANTITY_LAB_EVIDENCE as evidence, QUANTITY_LAB_PREVIOUS_REFERENCE as previous, QUANTITY_RUBRIC_BRIDGE as bridge } from '../src/data/quantityLabEvidence';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { getTopicLearningContent } from '../src/lib/learningContent';
@@ -2631,6 +2631,11 @@ test.describe('production offline bundles', () => {
     const record = toggle.locator('..');
     await expect(record).toContainText(evidence.scope);
     await expect(record).toContainText(evidence.hashHelp);
+    const older=record.getByRole('group',{name:'مرجع التشغيل السابق'});
+    await expect(older).toContainText(previous.sourceSha256);
+    await expect(older).toContainText(previous.time);
+    await expect(older).not.toContainText(evidence.sourceSha256);
+    await expect(record).toContainText(evidence.sourceSha256);
     expect(await record.getByLabel('أمر التحقق من بصمة المصدر').textContent()).toBe(evidence.hashCommand);
     for(const paragraph of bridge.paragraphs)await expect(record.getByRole('group',{name:'ربط سجل التدريب بمعايير التقييم'})).toContainText(paragraph);
     await expect(record.getByRole('link',{name:'افتح معايير الدرس والورقة الفارغة'})).toHaveAttribute('href','#reader-rubric');

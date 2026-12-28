@@ -1,4 +1,4 @@
-import { QUANTITY_LAB_EVIDENCE as evidence, QUANTITY_RUBRIC_BRIDGE as bridge, quantityRubricParts } from '@/src/data/quantityLabEvidence';
+import { QUANTITY_LAB_EVIDENCE as evidence, QUANTITY_LAB_PREVIOUS_REFERENCE as previous, QUANTITY_RUBRIC_BRIDGE as bridge, quantityRubricParts } from '@/src/data/quantityLabEvidence';
 
 const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -28,6 +28,13 @@ export function renderQuantityEvidence(mode: 'reader' | 'archive', rubricAvailab
 <pre class="${codeClass}" dir="ltr" tabindex="0" aria-label="المخرجات المرصودة من تشغيل المرجع">${escape(evidence.observed)}</pre>
 <p>${escape(evidence.result)}</p>
 <p>بصمة سجل المخرجات <bdi dir="ltr">SHA-256</bdi>: <bdi dir="ltr" class="${digestClass}">${escape(evidence.outputSha256)}</bdi></p>
+<div role="group" aria-label="مرجع التشغيل السابق" class="${reader ? 'mt-2 rounded-lg border border-[var(--border-color)] p-2' : 'archive-group'}">
+<p><strong>مرجع سابق مستقل</strong></p>
+<p>${escape(previous.note)}</p>
+<p><bdi dir="ltr">${escape(previous.time)}</bdi> · <bdi dir="ltr">${escape(previous.runtime)}</bdi></p>
+<p>بصمة المصدر السابق <bdi dir="ltr">SHA-256</bdi>: <bdi dir="ltr" class="${digestClass}">${escape(previous.sourceSha256)}</bdi></p>
+<p>بصمة المخرجات السابقة: <bdi dir="ltr" class="${digestClass}">${escape(previous.outputSha256)}</bdi></p>
+</div>
 <p><strong>الحدود:</strong> ${escape(evidence.limit)}</p>
 <p>${escape(evidence.next)}</p>
 <div aria-label="ربط سجل التدريب بمعايير التقييم" role="group" class="${reader ? 'mt-3 -mx-2 border-t border-[var(--border-color)] px-1 pt-2 text-sm leading-7 sm:mx-0 sm:rounded-lg sm:border sm:bg-[var(--bg-surface)] sm:p-2' : 'archive-group'}">

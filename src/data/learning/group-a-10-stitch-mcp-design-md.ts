@@ -11,7 +11,7 @@ export const TOPIC_DRAFTS_GROUP_A_10: TopicDraft[] = [
     sections: [
         { heading: 'المدخل: أصول تصميم موجودة', body: 'هذا التكامل يأتي بعد تصميم شاشة مرجعية وفهم MCP. لا تنشئ أو تغير تصميمات قبل التحقق من المشروع والشاشات. في مختبر مقياس لقطة التصميم افصل عرض CSS عن أبعاد الصورة الفعلية وكثافة الجهاز وطريقة الالتقاط؛ لا تستخرج توكنًا مؤكدًا من عرض الصورة وحده. انتقل إلى سجل اللقطة الاختياري ضمن القالب الأصلي لملئه بدليلك؛ اترك غير المثبت UNKNOWN وحالة الفحص Not Run حتى يتم.' },
         { heading: 'ربط القراءة بأمان', body: 'اتبع إعداد المضيف الموثق وأبقِ الأسرار خارج المستودع. اطلب قراءة الشاشات المعتمدة في مشروع مصرح به فقط. إذا لم تعرف المعرفات، اسأل عنها دون استعراض المشاريع.' },
-        { heading: 'بديل يدوي كامل', body: 'عند غياب الاتصال، صدّر المرجع أو دوّن القيم التي يمكن فحصها ومصدرها في `docs/STITCH_SCREEN_REFERENCES.md`. سجل UNKNOWN لما لا يمكن التحقق منه.' },
+        { heading: 'بديل يدوي كامل', body: 'عند غياب الاتصال، صدّر المرجع أو دوّن القيم التي يمكن فحصها ومصدرها في `docs/STITCH_SCREEN_REFERENCES.md`. سجل UNKNOWN لما لا يمكن التحقق منه.\n\nمختبر Python المحلي يرفض تشغيل العينة إذا كانت فحوص assert معطلة بخيار -O أو PYTHONOPTIMIZE. رسالة Checks not run تعني أن فحص التدريب لم يُنفّذ؛ لا تسجّل نجاحًا ولا تعتبر نتيجة التدريب اختبارًا لمنتجك.' },
     ],
     practicalSteps: [
         { instruction: 'تحقق من إعداد MCP ومشروع Stitch والشاشة المقصودة بطلب قراءة فقط، ولا تسمح بأي تعديل.', expectedOutput: '`docs/mcp/stitch-connection.md` يسجل المشروع والشاشات التي أمكن قراءتها ونتيجة الاتصال.' },
@@ -65,6 +65,6 @@ export const TOPIC_DRAFTS_GROUP_A_10: TopicDraft[] = [
 const groupA10Content = buildReviewedGroup(TOPIC_DRAFTS_GROUP_A_10);
 export const LEARNING_CONTENT_GROUP_A_10: Record<string, TopicLearningContent> = {
   ...groupA10Content,
-  'stitch-mcp-integration': { ...groupA10Content['stitch-mcp-integration'], contentVersion: 6 },
+  'stitch-mcp-integration': { ...groupA10Content['stitch-mcp-integration'], contentVersion: 7 },
   'design-md-spec': { ...groupA10Content['design-md-spec'], contentVersion: 7 },
 };
