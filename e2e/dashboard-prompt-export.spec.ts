@@ -20,8 +20,9 @@ import { STANDALONE_PYTHON_LABS, standalonePythonLabArchivePath } from '../src/d
 import { AGENT_TASK_REVIEW_FILENAME, AGENT_TASK_REVIEW_TEXT, AGENT_TASK_STUDENT_FILENAME, AGENT_TASK_STUDENT_TEXT, AGENT_TASK_PROJECT_FILENAME, AGENT_TASK_PROJECT_TEXT, AGENT_TASK_REVIEW_SCENARIO, AGENT_TASK_REVIEW_DECISION } from '../src/data/agentTaskReview';
 import { LAB_EVIDENCE_ACTIVITY_FILENAME, LAB_EVIDENCE_HOST_TEXT, LAB_EVIDENCE_ROUNDS, LAB_EVIDENCE_STUDENT_FILENAME, LAB_EVIDENCE_STUDENT_TEXT } from '../src/data/labEvidenceActivity';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { test, expect, type Page } from '@playwright/test';
 import { AUTHORED_PROJECT_DRAFTS } from '../src/data/projectStarterDrafts';
@@ -131,17 +132,41 @@ test('the seven production worksheets, portfolio index and four original prompts
 });
 
 function inspectWithPythonZipfile(path: string) {
+  const folder = mkdtempSync(join(tmpdir(),'course-zip-inspection-'));
+  const outputPath = join(folder,'contents.json');
   const script = [
     'import json, sys, zipfile',
-    'archive = zipfile.ZipFile(sys.argv[1])',
-    'bad = archive.testzip()',
-    'assert bad is None, f"CRC failure: {bad}"',
-    'print(json.dumps({name: archive.read(name).decode("utf-8") for name in archive.namelist()}))',
+    'with zipfile.ZipFile(sys.argv[1]) as archive:',
+    '    bad = archive.testzip()',
+    '    if bad is not None: raise ValueError(f"CRC failure: {bad}")',
+    '    names = archive.namelist()',
+    '    if len(names) != len(set(names)): raise ValueError("Duplicate archive names")',
+    '    with open(sys.argv[2], "w", encoding="utf-8") as output:',
+    '        json.dump({name: archive.read(name).decode("utf-8") for name in names}, output, ensure_ascii=False)',
   ].join('\n');
-  const result = spawnSync('python3', ['-c', script, path], { encoding: 'utf8', maxBuffer: 20 * 1024 * 1024 });
-  expect(result.status, result.stderr).toBe(0);
-  return new Map<string, string>(Object.entries(JSON.parse(result.stdout)));
+  try {
+    // Arabic course content exceeds the old 20 MiB ASCII-escaped stdout cap.
+    // Transfer exact strings through a private temporary UTF-8 file instead.
+    const result = spawnSync('python3', ['-c', script, path, outputPath], { encoding: 'utf8', maxBuffer: 1024 * 1024 });
+    expect(result.error, result.error?.message).toBeUndefined();
+    expect(result.status, result.stderr).toBe(0);
+    return new Map<string, string>(Object.entries(JSON.parse(readFileSync(outputPath,'utf8'))));
+  } finally {
+    rmSync(folder,{recursive:true,force:true});
+  }
 }
+
+test('ZIP inspection preserves large Arabic content without the previous stdout buffer limit',async({},testInfo)=>{
+  const path=testInfo.outputPath('large-synthetic.zip');
+  mkdirSync(dirname(path),{recursive:true});
+  const size=3_600_000; // 21.6 MB as escaped JSON, 7.2 MB in UTF-8.
+  const create=spawnSync('python3',['-c','import sys, zipfile\nwith zipfile.ZipFile(sys.argv[1], "w") as z: z.writestr("arabic.txt", "ع"*int(sys.argv[2]))', path, String(size)],{encoding:'utf8'});
+  expect(create.error,create.error?.message).toBeUndefined();
+  expect(create.status,create.stderr).toBe(0);
+  const inspected=inspectWithPythonZipfile(path);
+  expect([...inspected.keys()]).toEqual(['arabic.txt']);
+  expect(inspected.get('arabic.txt')==='ع'.repeat(size)).toBe(true);
+});
 
 async function downloadDashboardArchive(page: Page, keepCopyAt?: string) {
   const downloadPromise = page.waitForEvent('download');

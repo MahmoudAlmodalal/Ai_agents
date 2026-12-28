@@ -1037,7 +1037,7 @@ test.describe('production offline bundles', () => {
     const route = `/learn/${slug}`;
     await page.goto(route);
     const version = await page.locator('.learning-activities').getAttribute('data-offline-content-version');
-    expect(version).toBe('6');
+    expect(version).toBe('7');
     await waitForController(page);
     await saveCurrentTopic(page);
     const bundle = await activeBundle(page, slug);

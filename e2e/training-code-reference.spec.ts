@@ -140,8 +140,11 @@ test('mixed partial filename search exposes separate copy-only matches without h
   await field.fill('postgres');
   await expect(status).toContainText('لا يوجد ملف تنزيل مطابق في الفهرس');
   await expect(panel).toBeVisible();
-  await expect(code).toHaveCount(6);
+  await expect(code).toHaveCount(7);
   await expect(show).toHaveCount(0);
+  const overlap=search.locator('a[data-training-code-result][href="/learn/relational-erd-design#erd-postgres-overlap-proof"]');
+  await expect(overlap).toBeVisible();
+  await expect(overlap.locator('..').locator('bdi[dir=ltr].font-mono')).toHaveText('postgres_resource_overlap_lab.mjs');
   await field.fill('fastapi');
   await expect(show).toHaveAttribute('aria-expanded','false');
   await expect(code).toHaveCount(0);
