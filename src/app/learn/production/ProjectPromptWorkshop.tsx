@@ -421,7 +421,7 @@ export function ProjectPromptWorkshop({ prompts, guided = false }: { prompts: re
           ))}
         </nav>
       </details>}
-      {guided && ready && <div className={styles.workshopProgress}>
+      {guided && ready && <div className={`${styles.workshopProgress} no-print`}>
         <p tabIndex={-1} ref={summaryRef} role="status">
           <strong>{arabicNumber.format(completed.length)} من {arabicNumber.format(prompts.length)} خطوات عليها علامة تحقق</strong>
           {!next && ' · هاي علامات ذاتية، مش نتيجة اختبار.'}
@@ -476,7 +476,7 @@ export function ProjectPromptWorkshop({ prompts, guided = false }: { prompts: re
         <p>لو التخصيص مش متاح، اكتب بسطر عندك مين المستخدم وشو المشكلة. بتقدر تبدأ بالبرومبت الأول وتضيف له السطر يدويًا.</p>
         <a href="#step-idea" className={styles.secondary}>افتح نص البرومبت الأول</a>
       </div>}
-      {ready && <fieldset className={styles.context}>
+      {ready && <fieldset className={`${styles.context} no-print`}>
         <legend>خصّص البرومبتات</legend>
         <label>فكرة المشروع
           <input aria-describedby={guided ? "workshop-project-idea-guide" : undefined} maxLength={PROJECT_FIELD_LIMITS.idea} placeholder="أي مشكلة تحب تحلها؟" value={context.idea} onChange={event => setContext(current => ({ ...current, idea: event.target.value }))} />
@@ -512,7 +512,8 @@ export function ProjectPromptWorkshop({ prompts, guided = false }: { prompts: re
           <li>لو ظهر خطأ، اكتب شو توقعت وشو صار. شارك نص الخطأ بعد إزالة أي بيانات خاصة، وجرّب تعديلًا واحدًا قبل ما تكمل.</li>
         </ul>
       </details>}
-      <div ref={stepsRef} className={styles.promptSteps}>
+      <p className="no-print mb-2 text-sm leading-6">طباعة الدرس بتعرض البرومبتات الأصلية فقط، بدون خانات مشروعك أو علاماتك أو ملخّصك. إذا بدك تطبع النص المخصّص، نزّله بنفسك وراجع الملف قبل مشاركته.</p>
+      <div ref={stepsRef} className={`${styles.promptSteps} no-print`}>
         {prompts.map((item, index) => <Step key={item.id} item={item} context={context} openFirst={index === 0} ready={ready} starter={guided} copyGuard={copyGuard} guide={guided && ready ? {
           open: active === item.id,
           completed: completed.includes(item.id),
@@ -520,6 +521,16 @@ export function ProjectPromptWorkshop({ prompts, guided = false }: { prompts: re
           complete: () => advance(item.id),
         } : undefined} />)}
       </div>
+      <section className={styles.workshopPrintOnly} aria-labelledby="workshop-print-original-title">
+        <h3 id="workshop-print-original-title">النصوص الأصلية للطباعة</h3>
+        <p>نسخة مواد تدريبية دون تفاصيل مشروع أو علامات تحقق أو ملخّص شخصي.</p>
+        {prompts.map(item=><article key={item.id} data-workshop-print-prompt={item.id}>
+          <h4>{item.title}</h4>
+          <p><strong>المخرج:</strong> {item.output}</p>
+          <p><strong>كمّل لما:</strong> {item.check}</p>
+          <pre dir="auto" className={styles.workshopPrintText}>{formatProjectPrompt(item,EMPTY_PROJECT_CONTEXT)}</pre>
+        </article>)}
+      </section>
     </section>
   );
 }

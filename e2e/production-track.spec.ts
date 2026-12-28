@@ -1226,7 +1226,8 @@ test('lecture 16 supports a documented choice not to add AI', async ({ page }) =
   await expect(example).toContainText('بقاء الواجب بعد إعادة التحميل: لم يُختبر');
   await expect(page.getByRole('region', { name: 'قبل أن تسلّم' })).toContainText('إذا اخترت الحل الأبسط');
   const workshop = page.getByRole('region', { name: 'برومبتات تطبّقها على مشروعك' });
-  const prompt = workshop.getByText('وثّق اختيارك أو صمّم اقتراحًا قابلًا للمراجعة', { exact: true });
+  const prompt = workshop.locator('summary#step-ai-output');
+  await expect(prompt).toHaveText('وثّق اختيارك أو صمّم اقتراحًا قابلًا للمراجعة');
   await prompt.click();
   await expect(prompt.locator('xpath=..').getByRole('textbox', { name: 'نص البرومبت' })).toHaveValue(/إذا لم أستخدم نموذجًا/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

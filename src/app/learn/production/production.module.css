@@ -388,3 +388,29 @@
   .starterPage .workshopHelp ul { padding-inline-start: min(1.2rem, 10%); }
   .starterPage .starterTakeaway { padding-inline-start: min(.75rem, 6%); }
 }
+
+
+/* Browser printing is a shareable original handout, not an implicit export
+   of the learner's typed workshop context or progress. */
+.workshopPrintOnly {
+  display: none;
+}
+@media print {
+  .workshopPrintOnly {
+    display: block;
+    color: #0f172a;
+  }
+  .workshopPrintOnly article {
+    margin-block: 1rem;
+  }
+  .workshopPrintOnly h4 {
+    break-after: avoid;
+    font-weight: 700;
+  }
+  .workshopPrintText {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    overflow: visible;
+    max-width: 100%;
+  }
+}
