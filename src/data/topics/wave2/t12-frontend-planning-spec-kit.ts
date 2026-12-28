@@ -621,10 +621,12 @@ for name, deps, changed, expected in cases:
     </section>
 
     <!-- Visual Diagram: Frontend Planning Flow -->
-    <div class="diagram-box my-6">
-      <h4 class="font-bold text-[var(--text-main)] mb-3">الشكل (14): دورة التخطيط المعماري للفرونت إند من المتطلبات إلى المهام الذرية</h4>
-      <div style="text-align: center; overflow-x: auto; padding: 1rem 0;">
-        <svg viewBox="0 0 800 320" style="width: 100%; height: auto; max-width: 800px; background: #0f172a; border-radius: 8px; font-family: Cairo, system-ui, sans-serif;" role="img" aria-label="مخطط التخطيط المعماري للفرونت إند">
+    <h4 class="font-bold text-[var(--text-main)] mb-3 mt-6">الشكل (14): دورة التخطيط المعماري للفرونت إند من المتطلبات إلى المهام الذرية</h4>
+    <p id="frontend-architecture-planning-diagram-scroll-help" data-diagram-scroll-help class="text-sm leading-7 text-[var(--text-muted)]">استخدم التمرير الأفقي داخل المخطط بالسحب أو بالأسهم بعد التركيز عليه. الشرح النصي أسفله لا يحتاج تمريرًا أفقيًا.</p>
+    <div class="diagram-box my-6" data-authored-diagram-scroll dir="ltr" role="region" tabindex="0" aria-label="عرض مخطط تخطيط الفرونت إند بالحجم الكامل" aria-describedby="frontend-architecture-planning-diagram-scroll-help">
+      <svg viewBox="0 0 800 320" width="800" height="320" style="background: #0f172a; border-radius: 8px; font-family: Cairo, system-ui, sans-serif;" role="img" aria-label="مخطط التخطيط المعماري للفرونت إند">
+          <rect data-diagram-ground x="0" y="0" width="800" height="320" rx="8" fill="#0f172a"/>
+          <defs><marker id="frontend-plan-input-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#3b82f6"/></marker></defs>
           <!-- Inputs Block -->
           <rect x="20" y="40" width="160" height="240" rx="8" fill="#1e293b" stroke="#3b82f6" stroke-width="2"/>
           <text x="100" y="70" fill="#60a5fa" font-size="13" font-weight="bold" text-anchor="middle">المراجع المعتمدة</text>
@@ -635,7 +637,7 @@ for name, deps, changed, expected in cases:
           <text x="100" y="250" fill="#94a3b8" font-size="11" text-anchor="middle">docs/ERD.md</text>
 
           <!-- Arrow 1 -->
-          <line x1="180" y1="160" x2="220" y2="160" stroke="#3b82f6" stroke-width="2" marker-end="url(#arrow)"/>
+          <line x1="180" y1="160" x2="220" y2="160" stroke="#3b82f6" stroke-width="2" marker-end="url(#frontend-plan-input-arrow)"/>
 
           <!-- Routes & Components -->
           <rect x="220" y="40" width="170" height="240" rx="8" fill="#1e293b" stroke="#10b981" stroke-width="2"/>
@@ -655,7 +657,7 @@ for name, deps, changed, expected in cases:
           <text x="510" y="115" fill="#cbd5e1" font-size="11" text-anchor="middle">TypeScript Interfaces</text>
           <text x="510" y="150" fill="#94a3b8" font-size="11" text-anchor="middle">مطابقة لـ ERD</text>
           <text x="510" y="185" fill="#cbd5e1" font-size="11" text-anchor="middle">Mock Data Schemas</text>
-          <text x="510" y="220" fill="#94a3b8" font-size="11" text-anchor="middle">جاهزة للاستبدال لاحقاً</text>
+          <text x="510" y="220" fill="#94a3b8" font-size="11" text-anchor="middle">خطّة للربط لاحقاً</text>
           <text x="510" y="255" fill="#ef4444" font-size="10" font-weight="bold" text-anchor="middle">لا خادم ولا قاعدة حالياً</text>
 
           <!-- Arrow 3 -->
@@ -670,8 +672,8 @@ for name, deps, changed, expected in cases:
           <text x="705" y="215" fill="#94a3b8" font-size="11" text-anchor="middle">أمر الفحص الفوري</text>
           <text x="705" y="250" fill="#34d399" font-size="10" font-weight="bold" text-anchor="middle">مهمة واحدة في كل مرة</text>
         </svg>
-      </div>
     </div>
+    <section aria-label="شرح مخطط تخطيط الفرونت إند" class="mt-3 rounded-lg border border-[var(--border-color)] p-3"><h4 class="font-bold">المخطط بالنص</h4><ol class="list-decimal ps-5 space-y-2 text-sm leading-7"><li>ابدأ من PRD وSCREEN_INVENTORY وDESIGN.md ومراجع الشاشات وERD المعتمدة. إذا مرجع ناقص أو متعارض، سجّله كسؤال قبل التخمين.</li><li>حدّد مسارات الواجهة وملكية المكونات وحدود البيانات وعقود mock. لا تعتبر توافق الأنواع أو استخدام بيانات تجريبية دليل ربط بالخادم.</li><li>حوّل الخطة إلى تذاكر محددة بمدخلات ونتيجة متوقعة ومعايير قبول واعتماديات. وجود الخطة لا يثبت تنفيذها ولا نجاح الاختبار.</li></ol></section>
   </div>
 
   <!-- 6. Prompts Section -->
@@ -1034,10 +1036,11 @@ for (const [id, fg, bg] of cases) {
     </section>
 
     <!-- Visual Diagram: UI/UX Pro Max Protocol Flow -->
-    <div class="diagram-box my-6">
-      <h4 class="font-bold text-[var(--text-main)] mb-3">الشكل (15): مسار مراجعة الجودة البصرية بـ UI/UX Pro Max قبل الكود وبعده</h4>
-      <div style="text-align: center; overflow-x: auto; padding: 1rem 0;">
-        <svg viewBox="0 0 800 280" style="width: 100%; height: auto; max-width: 800px; background: #0f172a; border-radius: 8px; font-family: Cairo, system-ui, sans-serif;" role="img" aria-label="مخطط مراجعة UI/UX Pro Max">
+    <h4 class="font-bold text-[var(--text-main)] mb-3 mt-6">الشكل (15): مسار مراجعة الجودة البصرية بـ UI/UX Pro Max قبل الكود وبعده</h4>
+    <p id="ui-ux-pro-max-review-diagram-scroll-help" data-diagram-scroll-help class="text-sm leading-7 text-[var(--text-muted)]">استخدم التمرير الأفقي داخل المخطط بالسحب أو بالأسهم بعد التركيز عليه. الشرح النصي أسفله لا يحتاج تمريرًا أفقيًا.</p>
+    <div class="diagram-box my-6" data-authored-diagram-scroll dir="ltr" role="region" tabindex="0" aria-label="عرض مخطط مراجعة تجربة المستخدم بالحجم الكامل" aria-describedby="ui-ux-pro-max-review-diagram-scroll-help">
+      <svg viewBox="0 0 800 280" width="800" height="280" style="background: #0f172a; border-radius: 8px; font-family: Cairo, system-ui, sans-serif;" role="img" aria-label="مخطط مراجعة UI/UX Pro Max">
+          <rect data-diagram-ground x="0" y="0" width="800" height="280" rx="8" fill="#0f172a"/>
           <!-- Step 1: Pre-Coding Review -->
           <rect x="30" y="40" width="210" height="200" rx="8" fill="#1e293b" stroke="#3b82f6" stroke-width="2"/>
           <text x="135" y="70" fill="#60a5fa" font-size="13" font-weight="bold" text-anchor="middle">1. مراجعة ما قبل الكود</text>
@@ -1053,7 +1056,7 @@ for (const [id, fg, bg] of cases) {
           <rect x="280" y="40" width="220" height="200" rx="8" fill="#1e293b" stroke="#f59e0b" stroke-width="2"/>
           <text x="390" y="70" fill="#fbbf24" font-size="13" font-weight="bold" text-anchor="middle">2. التدقيق الفني للمكون</text>
           <text x="390" y="105" fill="#cbd5e1" font-size="11" text-anchor="middle">فحص التباين WCAG AA</text>
-          <text x="390" y="135" fill="#94a3b8" font-size="11" text-anchor="middle">أهداف اللمس &ge; 44px</text>
+          <text x="390" y="135" fill="#94a3b8" font-size="11" text-anchor="middle">هدف لمس تدريبي 44px</text>
           <text x="390" y="165" fill="#94a3b8" font-size="11" text-anchor="middle">الحالات: Hover, Active, Focus</text>
           <text x="390" y="200" fill="#38bdf8" font-size="10" font-weight="bold" text-anchor="middle">دعم RTL والتجاوب</text>
 
@@ -1062,14 +1065,14 @@ for (const [id, fg, bg] of cases) {
 
           <!-- Step 3: Verified Component -->
           <rect x="540" y="40" width="230" height="200" rx="8" fill="#1e293b" stroke="#10b981" stroke-width="2"/>
-          <text x="655" y="70" fill="#34d399" font-size="13" font-weight="bold" text-anchor="middle">3. المخرج المعتمد للتقرير</text>
+          <text x="655" y="70" fill="#34d399" font-size="13" font-weight="bold" text-anchor="middle">3. تقرير للمراجعة</text>
           <text x="655" y="105" fill="#cbd5e1" font-size="11" text-anchor="middle">docs/UI_UX_PRO_MAX_AUDIT.md</text>
-          <text x="655" y="135" fill="#94a3b8" font-size="11" text-anchor="middle">نقاط الفحص: PASS / FAIL</text>
+          <text x="655" y="135" fill="#94a3b8" font-size="11" text-anchor="middle">PASS / FAIL / NOT RUN</text>
           <text x="655" y="165" fill="#94a3b8" font-size="11" text-anchor="middle">تعديلات Tailwind الدقيقة</text>
-          <text x="655" y="200" fill="#34d399" font-size="10" font-weight="bold" text-anchor="middle">كود جاهز للاعتماد والدمج</text>
+          <text x="655" y="200" fill="#34d399" font-size="10" font-weight="bold" text-anchor="middle">الاعتماد بعد التحقق</text>
         </svg>
-      </div>
     </div>
+    <section aria-label="شرح مخطط مراجعة تجربة المستخدم" class="mt-3 rounded-lg border border-[var(--border-color)] p-3"><h4 class="font-bold">المخطط بالنص</h4><ol class="list-decimal ps-5 space-y-2 text-sm leading-7"><li>قبل الكود راجع FEATURE_BRIEF وDESIGN.md والمكونات الموجودة، وسجّل ما تحتاجه بدل تغيير الهوية المعتمدة دون قرار.</li><li>بعد التنفيذ قِس التباين والحالات والاتجاه والتجاوب وأهداف اللمس وفق قواعد المشروع (44px هدف تدريبي هنا). افصل الفحص اليدوي عن الآلي وسجّل ما لم يُفحَص.</li><li>في تقرير UI/UX Pro Max دوّن المتوقع والمرصود والملاحظات وإعادة التحقق. لا تعتبر التقرير اعتمادًا أو إذنًا بالدمج؛ يلزم تحقق المعايير ومراجعة صاحب القرار.</li></ol></section>
   </div>
 
   <!-- 4. Prompts and Practical BorrowHub Example -->
@@ -1516,10 +1519,11 @@ for name, rows, reasons in cases:
     </section>
 
     <!-- Visual Diagram: Spec Kit Lifecycle Flow -->
-    <div class="diagram-box my-6">
-      <h4 class="font-bold text-[var(--text-main)] mb-3">الشكل (16): حلقة التطوير القائم على المواصفات بـ GitHub Spec Kit</h4>
-      <div style="text-align: center; overflow-x: auto; padding: 1rem 0;">
-        <svg viewBox="0 0 800 240" style="width: 100%; height: auto; max-width: 800px; background: #0f172a; border-radius: 8px; font-family: Cairo, system-ui, sans-serif;" role="img" aria-label="مخطط دورة عمل Spec Kit">
+    <h4 class="font-bold text-[var(--text-main)] mb-3 mt-6">الشكل (16): حلقة التطوير القائم على المواصفات بـ GitHub Spec Kit</h4>
+    <p id="spec-kit-workflow-diagram-scroll-help" data-diagram-scroll-help class="text-sm leading-7 text-[var(--text-muted)]">استخدم التمرير الأفقي داخل المخطط بالسحب أو بالأسهم بعد التركيز عليه. الشرح النصي أسفله لا يحتاج تمريرًا أفقيًا.</p>
+    <div class="diagram-box my-6" data-authored-diagram-scroll dir="ltr" role="region" tabindex="0" aria-label="عرض دورة عمل Spec Kit بالحجم الكامل" aria-describedby="spec-kit-workflow-diagram-scroll-help">
+      <svg viewBox="0 0 800 240" width="800" height="240" style="background: #0f172a; border-radius: 8px; font-family: Cairo, system-ui, sans-serif;" role="img" aria-label="مخطط دورة عمل Spec Kit">
+          <rect data-diagram-ground x="0" y="0" width="800" height="240" rx="8" fill="#0f172a"/>
           <!-- Flow boxes -->
           <rect x="15" y="40" width="105" height="150" rx="6" fill="#1e293b" stroke="#3b82f6" stroke-width="2"/>
           <text x="67" y="70" fill="#60a5fa" font-size="11" font-weight="bold" text-anchor="middle">Constitution</text>
@@ -1541,7 +1545,7 @@ for name, rows, reasons in cases:
           <text x="292" y="70" fill="#fbbf24" font-size="11" font-weight="bold" text-anchor="middle">Clarify</text>
           <text x="292" y="105" fill="#94a3b8" font-size="10" text-anchor="middle">حسم الغموض</text>
           <text x="292" y="135" fill="#94a3b8" font-size="10" text-anchor="middle">منع التخمين</text>
-          <text x="292" y="165" fill="#34d399" font-size="9" text-anchor="middle">إغلاق الأسئلة</text>
+          <text x="292" y="165" fill="#34d399" font-size="9" text-anchor="middle">وثّق الباقي مفتوحًا</text>
 
           <line x1="340" y1="115" x2="355" y2="115" stroke="#f59e0b" stroke-width="2"/>
 
@@ -1565,7 +1569,7 @@ for name, rows, reasons in cases:
           <text x="622" y="70" fill="#f472b6" font-size="11" font-weight="bold" text-anchor="middle">Analyze</text>
           <text x="622" y="105" fill="#94a3b8" font-size="10" text-anchor="middle">فحص الاتساق</text>
           <text x="622" y="135" fill="#94a3b8" font-size="10" text-anchor="middle">كشف التعارض</text>
-          <text x="622" y="165" fill="#34d399" font-size="9" text-anchor="middle">قبل أي كود!</text>
+          <text x="622" y="165" fill="#34d399" font-size="9" text-anchor="middle">قبل التنفيذ</text>
 
           <line x1="670" y1="115" x2="685" y2="115" stroke="#ec4899" stroke-width="2"/>
 
@@ -1573,10 +1577,10 @@ for name, rows, reasons in cases:
           <text x="735" y="70" fill="#a78bfa" font-size="11" font-weight="bold" text-anchor="middle">Implement</text>
           <text x="735" y="105" fill="#cbd5e1" font-size="10" text-anchor="middle">مهمة تلو مهمة</text>
           <text x="735" y="135" fill="#34d399" font-size="10" text-anchor="middle">فحص التغيير</text>
-          <text x="735" y="165" fill="#fbbf24" font-size="9" text-anchor="middle">توقف وتحقق</text>
+          <text x="735" y="165" fill="#fbbf24" font-size="9" text-anchor="middle">سجّل الدليل</text>
         </svg>
-      </div>
     </div>
+    <section aria-label="شرح دورة عمل Spec Kit" class="mt-3 rounded-lg border border-[var(--border-color)] p-3"><h4 class="font-bold">المخطط بالنص</h4><ol class="list-decimal ps-5 space-y-2 text-sm leading-7"><li>ابدأ من قواعد المشروع ومواصفة الميزة، ثم حسم الأسئلة المؤثرة. إن بقي غموض فعلي فلا تختَر جوابًا بالنيابة عن صاحب القرار.</li><li>حوّل المواصفة إلى خطة فنية قابلة للتنفيذ، ثم تذاكر ذات معايير قبول واعتماديات. تحليل الاتساق لا يثبت نجاح الاختبار؛ قد يتطلب العودة إلى المواصفة قبل التنفيذ.</li><li>نفّذ ما أُذن به من تذكرة واحدة، ثم افحص النتيجة وسجّل الدليل. هذا ترتيب تعليمي للمراحل لا ضمان تشغيل الأداة أو أن أسماء الأوامر ثابتة في كل نسخة.</li></ol></section>
   </div>
 
   <!-- 4. Prompts and Templates -->
@@ -2505,15 +2509,16 @@ export const MOCK_EQUIPMENT: Equipment[] = [
     </div>
 
     <!-- Visual Diagram: The Strict Execution Loop -->
-    <div class="diagram-box my-6">
-      <h4 class="font-bold text-[var(--text-main)] mb-3">الشكل (17): حلقة التنفيذ البرمجية (فحص التغيير &larr; مراجعة المتطلبات والتصميم &larr; حفظ العمل)</h4>
-      <div style="text-align: center; overflow-x: auto; padding: 1rem 0;">
-        <svg viewBox="0 0 800 260" style="width: 100%; height: auto; max-width: 800px; background: #0f172a; border-radius: 8px; font-family: Cairo, system-ui, sans-serif;" role="img" aria-label="مخطط حلقة التنفيذ البرمجية">
+    <h4 class="font-bold text-[var(--text-main)] mb-3 mt-6">الشكل (17): حلقة التنفيذ البرمجية (فحص التغيير &larr; مراجعة المتطلبات والتصميم &larr; حفظ العمل)</h4>
+    <p id="frontend-incremental-implementation-diagram-scroll-help" data-diagram-scroll-help class="text-sm leading-7 text-[var(--text-muted)]">استخدم التمرير الأفقي داخل المخطط بالسحب أو بالأسهم بعد التركيز عليه. الشرح النصي أسفله لا يحتاج تمريرًا أفقيًا.</p>
+    <div class="diagram-box my-6" data-authored-diagram-scroll dir="ltr" role="region" tabindex="0" aria-label="عرض حلقة التنفيذ التدريجي بالحجم الكامل" aria-describedby="frontend-incremental-implementation-diagram-scroll-help">
+      <svg viewBox="0 0 800 260" width="800" height="260" style="background: #0f172a; border-radius: 8px; font-family: Cairo, system-ui, sans-serif;" role="img" aria-label="مخطط حلقة التنفيذ البرمجية">
+          <rect data-diagram-ground x="0" y="0" width="800" height="260" rx="8" fill="#0f172a"/>
           <!-- Step 1: Implement Atomic Task -->
           <rect x="30" y="45" width="210" height="170" rx="8" fill="#1e293b" stroke="#3b82f6" stroke-width="2"/>
           <text x="135" y="75" fill="#60a5fa" font-size="13" font-weight="bold" text-anchor="middle">1. تنفيذ المهمة وتوقف الوكيل</text>
           <text x="135" y="110" fill="#cbd5e1" font-size="11" text-anchor="middle">/speckit-implement</text>
-          <text x="135" y="140" fill="#94a3b8" font-size="11" text-anchor="middle">تعديل ملف أو ملفين حصراً</text>
+          <text x="135" y="140" fill="#94a3b8" font-size="11" text-anchor="middle">تعديل نطاق التذكرة فقط</text>
           <text x="135" y="170" fill="#ef4444" font-size="10" font-weight="bold" text-anchor="middle">STOP Directive</text>
 
           <!-- Arrow 1 -->
@@ -2536,10 +2541,10 @@ export const MOCK_EQUIPMENT: Equipment[] = [
           <text x="660" y="110" fill="#cbd5e1" font-size="11" text-anchor="middle">git status & diff</text>
           <text x="660" y="140" fill="#94a3b8" font-size="11" text-anchor="middle">git add [specific files]</text>
           <text x="660" y="170" fill="#34d399" font-size="10" font-weight="bold" text-anchor="middle">git commit -m "feat: ..."</text>
-          <text x="660" y="195" fill="#a78bfa" font-size="9" text-anchor="middle">جاهز للمهمة التالية!</text>
+          <text x="660" y="195" fill="#a78bfa" font-size="9" text-anchor="middle">التالي بعد تحقق البوابة</text>
         </svg>
-      </div>
     </div>
+    <section aria-label="شرح حلقة التنفيذ التدريجي" class="mt-3 rounded-lg border border-[var(--border-color)] p-3"><h4 class="font-bold">المخطط بالنص</h4><ol class="list-decimal ps-5 space-y-2 text-sm leading-7"><li>نفّذ التذكرة المحددة فقط ضمن الملفات والنطاق المصرّح بهما، وتوقف عند بوابة المراجعة بدل بدء مهمة أخرى تلقائيًا.</li><li>افحص الفرق ونفّذ الأوامر المتاحة واختبر الرحلة المطلوبة على النسخة نفسها. نجاح البناء لا يعني تحقق رحلة المستخدم؛ سجّل نتائج Passed وFailed وNot Run بصدق.</li><li>راجع الملفات والمرحلة في Git ثم احفظ التغيير عند توفر الإذن والدليل. تحقق من المرجع البعيد فقط إذا طُلب الرفع، ولا تساوِ commit أو push بالنشر. تقدّم للمهمة التالية بعد تحقق شروطها.</li></ol></section>
   </div>
 
   <!-- 5. Prompts and Commands Section -->
