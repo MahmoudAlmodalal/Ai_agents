@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type 
 import Link from 'next/link';
 import { ChevronDown } from 'lucide-react';
 import { readReaderPlace, readerPlaceKey, type ReaderPlace, type ReaderSection } from '@/src/lib/readerPlace';
+import { readerSectionFragmentTarget } from '@/src/lib/readerAnchors';
 
 const controlClass = 'inline-flex min-h-[44px] max-w-full items-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 const quietNotice = 'text-sm leading-6 text-[var(--text-muted)]';
@@ -63,9 +64,9 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
 
   useEffect(() => {
     const selectCurrent = (savedPlace: ReaderPlace) => {
-      const hash = window.location.hash.slice(1);
-      if (!choseDraft.current && sections.some(([id]) => id === hash)) {
-        setDraft(savedPlace.state === 'saved' && savedPlace.anchor === hash ? null : hash);
+      const anchor = readerSectionFragmentTarget(window.location.hash.slice(1), sections, document);
+      if (!choseDraft.current && anchor) {
+        setDraft(savedPlace.state === 'saved' && savedPlace.anchor === anchor ? null : anchor);
         setMessage('');
       }
     };
@@ -190,7 +191,7 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
           <summary ref={summaryRef} className={`${controlClass} cursor-pointer gap-2`}>
             احفظ قسم للرجوع إله <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 group-open/reader-place:rotate-180" />
           </summary>
-          <p id={hintId} className={`${quietNotice} mt-2`}>الموضع في هذا المتصفح وعلى هذا الجهاز فقط. ما بحفظ الدرس للتصفح بدون إنترنت، ولا يحسبه مكتمل. حفظ الموضع مش مشاركة: إذا بدك تبعت قسمًا، افتحه من الفهرس وانسخ رابطه من أدوات الدرس.</p>
+          <p id={hintId} className={`${quietNotice} mt-2`}>الموضع في هذا المتصفح وعلى هذا الجهاز فقط. ما بحفظ الدرس للتصفح بدون إنترنت، ولا يحسبه مكتمل. فتح رابط سؤال في دليل أو فهرس بيقترح عنوان المثال فقط. بدك تضغط «احفظ الموضع» لتغييره. حفظ الموضع مش مشاركة: إذا بدك تبعت قسمًا، افتحه من الفهرس وانسخ رابطه من أدوات الدرس.</p>
           <Link prefetch={false} href="/faq#faq-question-reading-place" className="mt-1 inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
             كيف يشتغل موضع الرجوع؟ (عند الاتصال)
           </Link>

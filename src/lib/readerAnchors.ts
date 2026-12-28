@@ -50,3 +50,24 @@ export function readerExampleReturnLinkIds(exampleId: string) {
     `qa-evidence-choice-link-${exampleId}`,
   ];
 }
+
+/** Resolve a navigated public section or an exact index/guide row.
+ * The caller supplies its own eligible section list (share vs reading place).
+ * The URL is a suggestion only; no storage or navigation is performed here.
+ */
+export function readerSectionFragmentTarget(
+  fragment: string,
+  sections: readonly (readonly [string, string])[],
+  root: Pick<Document, 'getElementById'>,
+): string | null {
+  const entry = root.getElementById(fragment);
+  if (!entry) return null;
+  if (sections.some(([id]) => id === fragment)) return fragment;
+  if (entry.tagName !== 'A') return null;
+  const section = sections.find(([id]) =>
+    readerExampleReturnLinkIds(id).includes(fragment) &&
+    entry.getAttribute('href') === '#' + id &&
+    root.getElementById(id)
+  );
+  return section?.[0] ?? null;
+}

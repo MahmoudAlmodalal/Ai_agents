@@ -5,7 +5,7 @@ import { BidiText } from '@/src/components/BidiText';
 import { CopyPageLink } from '@/src/components/CopyPageLink';
 import type { ReaderSection } from '@/src/lib/readerPlace';
 import { internalSameTabLink } from '@/src/lib/localNavigationReturn';
-import { READER_ANCHORS, readerExampleReturnLinkIds } from '@/src/lib/readerAnchors';
+import { READER_ANCHORS, readerSectionFragmentTarget } from '@/src/lib/readerAnchors';
 
 export function CopyPublicSectionLink({ slug, sections, buttonClass }: {
   slug: string;
@@ -31,10 +31,6 @@ export function CopyPublicSectionLink({ slug, sections, buttonClass }: {
       }
       if (preview?.to !== current) review.current = null;
       const fragment = window.location.hash.slice(1);
-      if (present.some(([id]) => id === fragment) && document.getElementById(fragment)) {
-        setSelectedId(fragment);
-        return;
-      }
       // The older summary is still a valid navigation target; sharing the
       // public index uses its expanded destination. Index and authored guide
       // return links map only to a present heading through an exact native link.
@@ -43,11 +39,7 @@ export function CopyPublicSectionLink({ slug, sections, buttonClass }: {
         setSelectedId(READER_ANCHORS.exampleIndexOpen);
         return;
       }
-      const entry = document.getElementById(fragment);
-      const example = entry instanceof HTMLAnchorElement
-        ? present.find(([id]) => readerExampleReturnLinkIds(id).includes(fragment) && entry.getAttribute('href') === '#' + id && document.getElementById(id))
-        : undefined;
-      setSelectedId(example?.[0] ?? '');
+      setSelectedId(readerSectionFragmentTarget(fragment, present, document) ?? '');
     }
     function resetOnOtherSection(event: MouseEvent) {
       if (!review.current || event.defaultPrevented || event.button !== 0 ||
