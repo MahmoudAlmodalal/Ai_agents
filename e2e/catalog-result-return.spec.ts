@@ -185,7 +185,11 @@ for (const hasAnotherFavorite of [true, false]) {
     }, ['react-components-state', ...kept]);
     await page.goto('/');
     const favorites = page.getByRole('button', { name: 'عرض المفضلة', exact: true });
+    // press() can target the server-rendered disabled control before hydration.
+    // Wait for the same readiness visible to a keyboard user.
+    await expect(favorites).toBeEnabled();
     await favorites.press('Enter');
+    await expect(favorites).toHaveAttribute('aria-pressed', 'true');
     const removed = page.locator('[data-catalog-result="react-components-state:title"]');
     await expect(removed).toBeVisible();
     await removed.press('Enter');
