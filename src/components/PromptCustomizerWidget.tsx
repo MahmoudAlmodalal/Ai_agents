@@ -1,5 +1,6 @@
 'use client';
 
+import { BackendOriginalPrint } from './BackendOriginalPrint';
 import React, { useState, useEffect, useRef, useId } from 'react';
 import { BACKEND_PROMPT_PROJECT_KEY, createBackendPromptProjectStorage, EMPTY_BACKEND_PROMPT_PROJECT } from '@/src/lib/backendPromptProjectStorage';
 import {
@@ -287,7 +288,8 @@ export function PromptCustomizerWidget() {
   const readyCount = prompts.filter(prompt => prompt.missingVariables.length === 0 && prompt.unreplacedTokens.length === 0).length;
 
   return (
-    <div className="w-full rounded-3xl border border-[var(--border-color)] bg-[var(--bg-card)] p-5 sm:p-8 text-[var(--text-main)] shadow-xl" dir="rtl">
+    <>
+    <div className="no-print w-full rounded-3xl border border-[var(--border-color)] bg-[var(--bg-card)] p-5 sm:p-8 text-[var(--text-main)] shadow-xl" dir="rtl">
       {/* Header */}
       <div className="mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[var(--border-color)] pb-6">
         <div>
@@ -300,6 +302,7 @@ export function PromptCustomizerWidget() {
           </h2>
           <p className="text-sm text-[var(--text-muted)] mt-1">
             أدخل تفاصيل مشروعك مرة واحدة لتظهر في البرومبتات التسعة. راجع النص قبل نسخه، ولا تدخل مفاتيح وصول أو بيانات شخصية.
+            طباعة الصفحة تعرض القوالب الأصلية فقط، بدون قيم مشروعك. لطباعة نص مخصّص نزّله كملف خاص وراجعه أولًا.
           </p>
         </div>
 
@@ -570,5 +573,7 @@ export function PromptCustomizerWidget() {
         </div>
       </div>
     </div>
+    <BackendOriginalPrint />
+    </>
   );
 }

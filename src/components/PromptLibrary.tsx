@@ -7,6 +7,7 @@ import type { PromptLibraryRecord, PromptSourceGroup } from '@/src/lib/promptLib
 import { buildPromptFileIndex, resolvePromptFileQuery, matchesPromptFileRole, type PromptFileMatches, type PromptFileRole } from '@/src/lib/promptFileSearch';
 import { buildPromptSearchIndex, createPromptSearchMatcher } from '@/src/lib/promptLibrarySearch';
 import { PromptIdentityBadges } from '@/src/components/PromptIdentityBadges';
+import { BackendOriginalPrint } from '@/src/components/BackendOriginalPrint';
 import { PromptCustomizerWidget } from '@/src/components/PromptCustomizerWidget';
 import { STUDENT_BACKEND_PROMPTS } from '@/src/lib/promptCustomizer';
 import { BACKEND_GENERATOR_ID, PROMPT_CATALOG_ID, PROMPT_LIBRARY_ANCHORS, promptCatalogCardId } from '@/src/lib/promptLibrarySections';
@@ -315,7 +316,7 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
       </nav>
 
       <noscript>
-        <section id={BACKEND_GENERATOR_ID} tabIndex={-1} aria-labelledby="plain-backend-prompt-title" className="mb-6 scroll-mt-28 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)] sm:p-5">
+        <section id={BACKEND_GENERATOR_ID} tabIndex={-1} aria-labelledby="plain-backend-prompt-title" className="no-print mb-6 scroll-mt-28 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)] sm:p-5">
           <h2 id="plain-backend-prompt-title" className="text-xl font-black">قالب تخطيط الباك إند بدون JavaScript</h2>
           <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">المولّد التفاعلي يحتاج JavaScript. إذا كنت اخترت Django، انسخ أول قالب وحدّد فيه اسم مشروعك وفكرته وأدوار المستخدمين بعد لصقه. هذا النص للبدء بالخطة فقط، بدون تخصيص تلقائي أو حفظ بيانات.</p>
           <label htmlFor="plain-backend-prompt" className="mb-1 mt-3 block text-sm font-bold">نص برومبت التخطيط للنسخ اليدوي</label>
@@ -330,6 +331,7 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
             <a href={`#${PROMPT_CATALOG_ID}`} className="inline-flex min-h-[44px] items-center rounded-lg px-3 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لكتالوج البرومبتات</a>
           </div>
         </section>
+        <BackendOriginalPrint />
       </noscript>
 
       {mainTab === 'scaffolding' ? (
