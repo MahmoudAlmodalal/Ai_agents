@@ -1,4 +1,4 @@
-import { SHARED_TRAINING_RESOURCES } from '@/src/data/sharedTrainingResources';
+import { SHARED_TRAINING_RESOURCES, BORROWHUB_ACCEPTANCE_PACK_RESOURCE } from '@/src/data/sharedTrainingResources';
 import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 import { PRODUCTION_SUPPLEMENT_CATALOG } from '@/src/data/productionSupplement';
 
@@ -113,6 +113,13 @@ export function matchProductionSupplementFilename(input: string) {
 export function matchSharedTrainingResource(input: string) {
   const name = normalizePastedFilename(input);
   return SHARED_TRAINING_RESOURCES.find(item => name === item.filename || name === item.path) ?? null;
+}
+
+/** Exact original case-study pack; distinct from the blank general resources. */
+export function matchCaseStudyTrainingResource(input: string) {
+  const name=normalizePastedFilename(input);
+  const resource=BORROWHUB_ACCEPTANCE_PACK_RESOURCE;
+  return name===resource.filename||name===resource.path ? resource : null;
 }
 
 /** Exact blank worksheet name or its exact archive path. Never infer a

@@ -14,3 +14,16 @@ test('only exact authored common training resource filenames and archive paths m
   }
   assert.equal(matchSharedTrainingResource('qa-evidence.md'), null);
 });
+
+test('the case study file matches its exact published name or archive path, never as a blank resource', async () => {
+  const {matchCaseStudyTrainingResource}=await import('@/src/utils/searchUtils');
+  const {BORROWHUB_ACCEPTANCE_PACK_RESOURCE}=await import('@/src/data/sharedTrainingResources');
+  const resource=BORROWHUB_ACCEPTANCE_PACK_RESOURCE;
+  for(const value of [resource.filename,resource.path,'«'+resource.filename.toUpperCase()+'»،']){
+    assert.deepEqual(matchCaseStudyTrainingResource(value),resource);
+    assert.equal(matchSharedTrainingResource(value),null);
+  }
+  for(const value of ['/tmp/'+resource.filename,'https://example.invalid/'+resource.path,resource.filename+'.bak','borrowhub-acceptance','resources/project-drafts/'+resource.filename]){
+    assert.equal(matchCaseStudyTrainingResource(value),null,value);
+  }
+});

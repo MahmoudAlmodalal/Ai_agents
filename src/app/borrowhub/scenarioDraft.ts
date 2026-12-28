@@ -1,3 +1,4 @@
+import {BORROWHUB_ACCEPTANCE_PACK_RESOURCE} from '@/src/data/sharedTrainingResources';
 import type { BorrowHubScenario } from './scenarioLab';
 
 export function scenarioAcceptanceDraft(scenario: BorrowHubScenario): string {
@@ -17,13 +18,8 @@ export function scenarioAcceptanceDraft(scenario: BorrowHubScenario): string {
   ].join('\n');
 }
 
-export const BORROWHUB_ACCEPTANCE_PACK_FILENAME = 'borrowhub-acceptance-drafts.md';
-export const BORROWHUB_ACCEPTANCE_PACK_RESOURCE = {
-  filename: BORROWHUB_ACCEPTANCE_PACK_FILENAME,
-  path: 'resources/case-studies/' + BORROWHUB_ACCEPTANCE_PACK_FILENAME,
-  href: '/borrowhub#borrowhub-acceptance-pack',
-  label: 'BorrowHub · مسودات حالات القبول الأصلية، لم تُنفّذ',
-} as const;
+export { BORROWHUB_ACCEPTANCE_PACK_RESOURCE } from '@/src/data/sharedTrainingResources';
+export const BORROWHUB_ACCEPTANCE_PACK_FILENAME = BORROWHUB_ACCEPTANCE_PACK_RESOURCE.filename;
 
 /** One portable file of the original teaching drafts, never learner answers. */
 export function scenarioAcceptancePack(scenarios: readonly BorrowHubScenario[]): string {

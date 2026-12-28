@@ -1,6 +1,6 @@
 'use client';
 
-import { matchSharedTrainingResource, matchRubricWorksheetFilename, matchRubricPrintFilename, normalizePastedFilename } from '@/src/utils/searchUtils';
+import { matchSharedTrainingResource, matchCaseStudyTrainingResource, matchRubricWorksheetFilename, matchRubricPrintFilename, normalizePastedFilename } from '@/src/utils/searchUtils';
 
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import Link from 'next/link';
@@ -63,21 +63,22 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups, lectures
   const rubricPrintResource = matchRubricPrintFilename(query, topics);
   const rubricResource = matchRubricWorksheetFilename(query, topics) ?? rubricPrintResource;
   const sharedResource = matchSharedTrainingResource(query);
-  const blankResource = rubricResource ?? sharedResource;
-  const promptLookup = blankResource ? null : matchPromptRecovery(query, prompts);
-  const lectureLookup = promptLookup || blankResource ? null : matchProductionRecoveryLecture(query, lectures);
+  const caseResource = matchCaseStudyTrainingResource(query);
+  const catalogResource = rubricResource ?? sharedResource ?? caseResource;
+  const promptLookup = catalogResource ? null : matchPromptRecovery(query, prompts);
+  const lectureLookup = promptLookup || catalogResource ? null : matchProductionRecoveryLecture(query, lectures);
   const lecture = lectureLookup?.lecture;
-  const supplementLookup = blankResource ? null : matchProductionSupplementFilename(query);
-  const labLookup = !blankResource && !promptLookup && !lectureLookup && !supplementLookup ? matchLocalLabRecovery(query, topics) : null;
-  const legacyLesson = !blankResource && !promptLookup && !lectureLookup && !supplementLookup && !labLookup ? matchLegacyLessonRecovery(query, aliases, topics) : null;
-  const legacyGroup = !blankResource && !promptLookup && !lectureLookup && !supplementLookup && !labLookup && !legacyLesson ? matchLegacyLessonGroup(query, groups, topics) : null;
+  const supplementLookup = catalogResource ? null : matchProductionSupplementFilename(query);
+  const labLookup = !catalogResource && !promptLookup && !lectureLookup && !supplementLookup ? matchLocalLabRecovery(query, topics) : null;
+  const legacyLesson = !catalogResource && !promptLookup && !lectureLookup && !supplementLookup && !labLookup ? matchLegacyLessonRecovery(query, aliases, topics) : null;
+  const legacyGroup = !catalogResource && !promptLookup && !lectureLookup && !supplementLookup && !labLookup && !legacyLesson ? matchLegacyLessonGroup(query, groups, topics) : null;
   const candidateCodeName = normalizePastedFilename(query);
   const codeNameQuery = candidateCodeName && (isExampleCodeReference(candidateCodeName) ||
     (isPartialExampleCodeReference(candidateCodeName) && /[_\-.]/.test(candidateCodeName)));
-  const possibleOutput = blankResource || promptLookup || lectureLookup || supplementLookup || labLookup || legacyLesson || legacyGroup ? null : matchRecoveryOutputFile(query, topics);
+  const possibleOutput = catalogResource || promptLookup || lectureLookup || supplementLookup || labLookup || legacyLesson || legacyGroup ? null : matchRecoveryOutputFile(query, topics);
   // A real named project output keeps its established meaning. Only
   // offer public code examples when the other explicit lookups do not match.
-  const codeIndexNeeded = Boolean(!blankResource && !promptLookup && !lectureLookup && !supplementLookup && !labLookup && !legacyLesson && !legacyGroup && !possibleOutput?.length && codeNameQuery);
+  const codeIndexNeeded = Boolean(!catalogResource && !promptLookup && !lectureLookup && !supplementLookup && !labLookup && !legacyLesson && !legacyGroup && !possibleOutput?.length && codeNameQuery);
   const {state:codeIndex,retry:retryCodeIndex}=useCourseCodeReferences(codeIndexNeeded);
   const codeIndexPending=codeIndexNeeded&&codeIndex.status!=='ready';
   useEffect(() => {
@@ -100,11 +101,11 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups, lectures
   const outputLookup = codeLookup.length || codeIndexPending ? null : possibleOutput;
   const markdownOutputQuery = projectOutputName(query)?.endsWith('.md');
   const outputPathCount = outputLookup?.reduce((count, result) => count + result.filenames.length, 0) ?? 0;
-  const results = blankResource || promptLookup || lectureLookup || supplementLookup || labLookup || codeLookup.length || codeIndexPending || outputLookup !== null ? [] : legacyLesson ? [legacyLesson] : legacyGroup?.matches ?? matchRecoveryTopics(query, topics);
-  const showExamples = ready && Boolean(query.trim()) && !blankResource && !promptLookup && !lectureLookup && !supplementLookup && !labLookup && !legacyGroup && !codeLookup.length && !codeIndexPending && outputLookup === null && results.length === 0;
+  const results = catalogResource || promptLookup || lectureLookup || supplementLookup || labLookup || codeLookup.length || codeIndexPending || outputLookup !== null ? [] : legacyLesson ? [legacyLesson] : legacyGroup?.matches ?? matchRecoveryTopics(query, topics);
+  const showExamples = ready && Boolean(query.trim()) && !catalogResource && !promptLookup && !lectureLookup && !supplementLookup && !labLookup && !legacyGroup && !codeLookup.length && !codeIndexPending && outputLookup === null && results.length === 0;
   const canExpand = !legacyGroup && (results.length > MAX_SHOWN || codeLookup.length > MAX_SHOWN);
   const shownResults = legacyGroup || expanded ? results : results.slice(0, MAX_SHOWN);
-  const status = rubricPrintResource ? 'لقينا نسخة HTML فارغة للطباعة من معايير الموضوع، مش Markdown للتحرير ولا تقييمًا محفوظًا. الرابط يفتح خيار الطباعة بدون تنزيل تلقائي.' : rubricResource ? 'لقينا ورقة دليل تقييم ذاتي فارغة من معايير الموضوع، مش تقييمًا محفوظًا أو ملف مشروع. الرابط يفتح المعايير بدون تنزيل تلقائي.' : sharedResource ? 'لقينا قالب تدريب عام فارغ من فهرس المواد، مش درس أو ملف مشروع جاهز. الرابط يفتح الشرح بدون تنزيل تلقائي.' : promptLookup
+  const status = rubricPrintResource ? 'لقينا نسخة HTML فارغة للطباعة من معايير الموضوع، مش Markdown للتحرير ولا تقييمًا محفوظًا. الرابط يفتح خيار الطباعة بدون تنزيل تلقائي.' : rubricResource ? 'لقينا ورقة دليل تقييم ذاتي فارغة من معايير الموضوع، مش تقييمًا محفوظًا أو ملف مشروع. الرابط يفتح المعايير بدون تنزيل تلقائي.' : caseResource ? 'لقينا ملف مسودات دراسة الحالة الأصلية، مش فحصًا منفذًا أو نتيجة طالب. الرابط يفتح خيار التنزيل بدون تنزيل تلقائي.' : sharedResource ? 'لقينا قالب تدريب عام فارغ من فهرس المواد، مش درس أو ملف مشروع جاهز. الرابط يفتح الشرح بدون تنزيل تلقائي.' : promptLookup
     ? (promptLookup.prompt ? 'لقينا البرومبت في المكتبة. الرابط بيفتح نسخته المنشورة هون.' : 'لم نجد برومبت منشورًا بهذا الرابط. افتح مكتبة البرومبتات وابحث بالعنوان.')
     : lectureLookup
     ? (lecture ? 'لقينا المحاضرة في مسار الإنتاج. ترقيمها منفصل عن المواضيع الأساسية.' : 'لم نجد محاضرة إنتاج بهذا الرقم. فهرس المحاضرات المنشورة فيه المحاضرات ١٤–٢٠.')
@@ -199,8 +200,8 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups, lectures
         </li>)}
       </ul>
     </div>}
-    {blankResource && <Link ref={firstResult} data-recovery-result onClick={rememberResult} href={blankResource.href} prefetch={false} className={`mt-3 flex min-h-[44px] min-w-0 items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>
-      <span className="min-w-0 [overflow-wrap:anywhere]">افتح {blankResource.title}: <bdi dir="ltr" className={rubricResource ? 'block text-left font-mono text-xs leading-6' : undefined}>{blankResource.filename}</bdi></span>
+    {catalogResource && <Link ref={firstResult} data-recovery-result onClick={rememberResult} href={catalogResource.href} prefetch={false} className={`mt-3 flex min-h-[44px] min-w-0 items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>
+      <span className="min-w-0 [overflow-wrap:anywhere]">افتح {catalogResource.title}: <bdi dir="ltr" className={rubricResource ? 'block text-left font-mono text-xs leading-6' : undefined}>{catalogResource.filename}</bdi></span>
     </Link>}
     {promptLookup && <Link ref={firstResult} data-recovery-result onClick={rememberResult}
       href={promptLookup.prompt ? `/prompts/${promptLookup.prompt.slug}` : `/prompts#${PROMPT_CATALOG_ID}`}

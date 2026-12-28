@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { matchProductionSupplementFilename, matchSharedTrainingResource, matchRubricWorksheetFilename, matchRubricPrintFilename } from '@/src/utils/searchUtils';
+import { matchProductionSupplementFilename, matchSharedTrainingResource, matchCaseStudyTrainingResource, matchRubricWorksheetFilename, matchRubricPrintFilename } from '@/src/utils/searchUtils';
 import { useEffect, useRef, useState } from 'react';
 import { PORTFOLIO_SHEET_PATH, PRODUCTION_WORKSHEETS, productionWorksheetPath } from '@/src/lib/productionAnchors';
 import { PORTFOLIO_SHEET_FILENAME } from '@/src/data/productionTrack';
@@ -84,9 +84,10 @@ export function ReferenceTemplateFinder({ projectDrafts, rubricTopics }: { proje
   if (!ready) return null;
 
   const sharedResource = matchSharedTrainingResource(query);
+  const caseResource = matchCaseStudyTrainingResource(query);
   const rubricPrintResource = matchRubricPrintFilename(query, rubricTopics);
   const rubricResource = matchRubricWorksheetFilename(query, rubricTopics) ?? rubricPrintResource;
-  const results = sharedResource || rubricResource ? [] : findReferenceTemplates(query);
+  const results = sharedResource || rubricResource || caseResource ? [] : findReferenceTemplates(query);
   // Accept a published Markdown name with or without its suffix; only an
   // exact, published project path may contain a slash.
   const fileQuery = normalizePastedTemplateFilename(query);
@@ -102,6 +103,9 @@ export function ReferenceTemplateFinder({ projectDrafts, rubricTopics }: { proje
   const fileMatch = rubricResource ? {
     href: rubricResource.href, label: 'افتح ' + rubricResource.title + ':', filename: rubricResource.filename,
     status: rubricPrintResource ? 'نسخة HTML فارغة للطباعة، مش بطاقة مرجعية أو مسودة مشروع أو قالب محاضرة أو Markdown للتحرير. الرابط يفتح خيار الطباعة بدون تنزيل تلقائي أو تغيير تقييمك.' : 'ورقة دليل تقييم ذاتي فارغة من معايير الموضوع، مش بطاقة مرجعية أو مسودة مشروع أو قالب محاضرة. الرابط يفتح المعايير بدون تنزيل تلقائي أو تغيير تقييمك.',
+  } : caseResource ? {
+    href: caseResource.href, label: 'افتح ' + caseResource.title + ':', filename: caseResource.filename,
+    status: 'مسودات دراسة الحالة الأصلية، مش قالبًا عامًا فارغًا أو نتيجة اختبار. الرابط يفتح خيار التنزيل بدون تنزيل تلقائي.',
   } : sharedResource ? {
     href: sharedResource.href, label: 'افتح ' + sharedResource.title + ':', filename: sharedResource.filename,
     status: 'قالب تدريب عام فارغ، مش مرجعًا أو مسودة ملف مشروع أو قالب محاضرة. الرابط يفتح الشرح بدون تنزيل تلقائي.',
