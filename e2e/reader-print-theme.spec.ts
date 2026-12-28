@@ -39,6 +39,8 @@ test('online lesson print palette is independent of the stored theme; actual A4 
       for (const [index,[route,selectors]] of cases.entries()) {
         await page.goto(route);
         await expect(page.locator('html')).toHaveAttribute('data-theme',theme);
+        await expect(page.locator('body')).toHaveCSS('transition-property','none');
+        await expect(page.locator(selectors[0]).first()).toHaveCSS('transition-property','none');
         await expect(page.getByRole('main').getByRole('heading',{level:1})).toBeVisible();
         if (!route.includes('/production/')) await expect(page.getByRole('button',{name:'إرسال الإجابات',exact:true})).toBeEnabled();
         await page.evaluate(()=>document.fonts.ready);
@@ -142,4 +144,28 @@ test('extracted lesson print palette stays light from both OS themes without scr
       }
     }
   }finally{await Promise.all(contexts.map(context=>context.close()));}
+});
+
+
+test('the page canvas switches instantly for reduced motion while preserving normal theme transitions', async({browser,baseURL})=>{
+  for(const reducedMotion of ['reduce','no-preference'] as const){
+    const context=await browser.newContext({baseURL,reducedMotion,colorScheme:'dark',viewport:{width:320,height:800}});
+    try{
+      const page=await context.newPage(); await page.goto('/learn/project-idea-mvp');
+      await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
+      const body=page.locator('body');
+      if(reducedMotion==='reduce'){
+        await expect(body).toHaveCSS('transition-property','none');
+        await expect(body).toHaveCSS('transition-duration','0s');
+      }else{
+        await expect.poll(()=>body.evaluate(el=>getComputedStyle(el).transitionProperty)).toContain('color');
+        expect(await body.evaluate(el=>getComputedStyle(el).transitionDuration.split(',').some(duration=>parseFloat(duration)>0))).toBe(true);
+      }
+      const toggle=page.getByRole('button',{name:'التحويل إلى النمط النهاري'});
+      await toggle.press('Enter');
+      await expect(page.locator('html')).toHaveAttribute('data-theme','light');
+      expect(await page.evaluate(()=>localStorage.getItem('theme'))).toBe('light');
+      if(reducedMotion==='reduce')await expect(body).toHaveCSS('transition-property','none');
+    }finally{await context.close();}
+  }
 });

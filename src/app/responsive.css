@@ -298,7 +298,10 @@ button {
   *::before,
   *::after {
     scroll-behavior: auto !important;
-    transition-duration: 0.01ms !important;
+    /* A nonzero duration activates the default transition-property: all,
+       even on elements which never declared a transition. Disable it
+       instead, so theme/print colors settle immediately. */
+    transition: none !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
   }
