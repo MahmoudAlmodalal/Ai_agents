@@ -745,6 +745,102 @@ with TemporaryDirectory(prefix="git-detached-training-") as folder:
           <!-- reader-example-return:github-detached-commit-proof -->
         </section>
 
+        <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="github-tree-identity-proof">
+          <h4 id="github-tree-identity-proof" class="text-lg font-black">مختبر Git: نفس الملفات، هل هذا نفس commit؟</h4>
+          <p class="mt-2 leading-7">الشجرة <bdi dir="ltr"><code>tree</code></bdi> تمثل لقطة الملفات المتتبّعة وأسمائها وخصائص Git. الـcommit يشير إلى الشجرة ويتضمن أيضًا معلومات مثل الأب والرسالة. عشان هيك فرعان قد يشيران إلى commit مختلفين لكن يحملان نفس الشجرة. لا تعتبر تطابق الملفات إثباتًا أن أحد الفرعين يحتوي تاريخ الآخر أو أن العمل رُفع أو اندمج.</p>
+          <div class="mt-3 grid gap-2 sm:grid-cols-2">
+            <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3"><strong>محتوى متطابق</strong><p class="mt-1 text-sm leading-7">لقطة A ولقطة B تحتويان README وSRS متطابقين. المقارنة بين الشجرتين لا تعرض فرقًا.</p></div>
+            <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3"><strong>هوية وتاريخ مختلفان</strong><p class="mt-1 text-sm leading-7">A وB لهما نفس الأب، ورسالتا commit مختلفتان. معرّفاهما مختلفان؛ لا A سلف لـB ولا B سلف لـA.</p></div>
+          </div>
+          <p class="mt-3 leading-7"><strong>توقّع:</strong> أنشأنا فرعين من main بواحد من نفس التعديلات. ما الذي يقيسه <bdi dir="ltr"><code>git diff A B</code></bdi>؟ وهل نتيجة فارغة تسمح بالقول إن A صار جزءًا من تاريخ B؟</p>
+          <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>tree_identity_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python3 tree_identity_lab.py</code></bdi> (Python 3.11+ وGit 2.32+ على Linux أو WSL دون -O). كل العمليات في مستودع اصطناعي مؤقت جديد بإعدادات معزولة، ولا يوجد طرف بعيد أو رفع أو دمج أو إعادة كتابة للتاريخ. التاريخ الاصطناعي ثابت لجعل فرق رسالة commit واضحًا.</p>
+          <div class="code-container my-3" dir="ltr">
+            <div class="code-header"><span class="code-lang">Python / Git · tree_identity_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر هوية الشجرة وcommit">نسخ الكود</button></div>
+            <pre class="code-content"><code>import os
+import subprocess
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+with TemporaryDirectory(prefix="git-tree-training-") as folder:
+    root = Path(folder)
+    repo, home, template = root / "repo", root / "home", root / "empty"
+    for path in (repo, home, template):
+        path.mkdir()
+    env = {
+        "PATH": os.environ["PATH"], "HOME": str(home),
+        "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_ALLOW_PROTOCOL": "file", "LC_ALL": "C",
+        "GIT_AUTHOR_DATE": "2026-01-01T12:00:00+00:00",
+        "GIT_COMMITTER_DATE": "2026-01-01T12:00:00+00:00",
+    }
+
+    def run(*args, check=True):
+        return subprocess.run(["git", *args], cwd=repo, env=env,
+            capture_output=True, text=True, check=check, timeout=15)
+
+    def git(*args):
+        return run(*args).stdout.strip()
+
+    git("init", "--initial-branch=main", "--template=" + str(template))
+    git("config", "--local", "user.name", "Training Learner")
+    git("config", "--local", "user.email", "learner@example.invalid")
+    (repo / "README.md").write_text("Synthetic base", encoding="utf-8")
+    git("add", "--", "README.md")
+    git("commit", "-m", "Training base")
+    base = git("rev-parse", "HEAD")
+
+    def make_branch(name, message, content="Synthetic requirement"):
+        git("switch", "main")
+        git("switch", "-c", name)
+        (repo / "SRS.md").write_text(content, encoding="utf-8")
+        git("add", "--", "SRS.md")
+        git("commit", "-m", message)
+        assert git("status", "--porcelain") == ""
+        return git("rev-parse", "HEAD")
+
+    a = make_branch("review-a", "Review A")
+    b = make_branch("review-b", "Review B")
+    assert a != b
+    assert git("rev-parse", a + "^") == base
+    assert git("rev-parse", b + "^") == base
+    assert git("rev-parse", "review-a") == a
+    assert git("rev-parse", "review-b") == b
+    assert git("show", "-s", "--format=%s", a) == "Review A"
+    assert git("show", "-s", "--format=%s", b) == "Review B"
+    print("distinct commits; same parent; different messages")
+
+    tree_a = git("rev-parse", a + "^{tree}")
+    tree_b = git("rev-parse", b + "^{tree}")
+    assert tree_a == tree_b
+    assert git("show", a + ":SRS.md") == "Synthetic requirement"
+    assert git("show", b + ":SRS.md") == "Synthetic requirement"
+    comparison = run("diff", "--exit-code", a, b, check=False)
+    assert comparison.returncode == 0 and comparison.stdout == ""
+    print("same tree and SRS; diff exit 0")
+
+    assert git("merge-base", a, b) == base
+    assert run("merge-base", "--is-ancestor", a, b, check=False).returncode == 1
+    assert run("merge-base", "--is-ancestor", b, a, check=False).returncode == 1
+    assert git("rev-list", "--left-right", "--count", a + "..." + b).split() == ["1", "1"]
+    print("neither commit is ancestor; one exclusive commit each")
+
+    assert git("rev-parse", "main") == base
+    assert git("branch", "--show-current") == "review-b"
+    assert git("remote") == ""
+    print("main unchanged; no remote, merge, push or deployment")</code></pre>
+          </div>
+          <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+            <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف الفرق بين الشجرة والمعرّف وعلاقة التاريخ</summary>
+            <ol class="mt-2 list-decimal ps-5 space-y-2 text-sm leading-7">
+              <li>الفرعان review-a وreview-b لهما نفس الأب، لكن رسالتا الحفظ مختلفتان. معرّف commit مختلف حتى مع تثبيت بقية البيانات في العينة.</li>
+              <li>نفس معرّف الشجرة ونفس محتوى SRS، وفحص diff بين commitين يرجع رمز 0 بلا فرق. هذا يقيس لقطة الملفات المتتبّعة، ولا يعني أن المعرّفين متطابقان.</li>
+              <li>merge-base يحدد الأب المشترك، وis-ancestor يرجع 1 في الاتجاهين، أي لا أحد منهما سلف للآخر. عدّ commits الحصرية هو 1 مقابل 1. الفرعان متباعدان تاريخيًا رغم تطابق الشجرتين، وmain ما زال عند الأب.</li>
+            </ol>
+          </details>
+          <p class="mt-3 leading-7"><strong>جرّب كسر العقد:</strong> غيّر ملف SRS في B، أو اجعل رسالة B مطابقة لرسالة A في هذا التمرين المحدد، أو بدّل وجهة فحص السلف. راقب التأكيد الذي يفشل. في مشروعك دوّن اسم الفرع ومعرّف commit ومعرّف tree الذي فحصته؛ تطابق الشجرة دليل على لقطة الملفات المتتبّعة فقط، ولا يغطي الملفات غير المتتبّعة أو إعدادات التشغيل أو اعتماديات خارجية أو إثبات الاختبار على الجهاز الآخر. راجع التاريخ والطرف البعيد بشكل منفصل؛ لا تستخدم نتيجة diff فارغة لتبرير دمج أو force push. <a href="#github-remote-branch-evidence" class="inline-flex min-h-[44px] items-center font-bold underline">راجع التحقق من الفرع البعيد ومعرّف commit</a>. مثال للنسخ، لا تنزيل مستقل، ولا فحص نشر فعلي.</p>
+          <!-- reader-example-return:github-tree-identity-proof -->
+        </section>
+
         <section class="callout note" aria-labelledby="github-pr-base-example">
           <h4 id="github-pr-base-example">مثال: ليش ظهر ملف PRD وأنا عدّلت SRS بس؟</h4>
           <p>في مستودع BorrowHub تجريبي، <code dir="ltr">main</code> فيه <code dir="ltr">docs/PRD.md</code> أصلًا، لكن فرع <code dir="ltr">preview</code> تفرّع قبل إضافته. أنشأت فرع <code dir="ltr">docs/srs-specification</code> من <code dir="ltr">main</code> وأضفت إليه <code dir="ltr">docs/SRS.md</code> فقط. الهدف المتفق عليه هو <code dir="ltr">main</code>.</p>
