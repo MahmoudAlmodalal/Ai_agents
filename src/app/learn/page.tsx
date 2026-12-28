@@ -39,6 +39,7 @@ import {pythonDataPracticeExamples,PYTHON_DATA_PRACTICE_CANDIDATES,PYTHON_DATA_P
 import {sqlitePracticeExamples,SQLITE_PRACTICE_CANDIDATES,SQLITE_PRACTICE_ID,SQLITE_PRACTICE_LINK} from '@/src/lib/sqlitePracticeExamples';
 import {frameworkPracticeExamples,FRAMEWORK_PRACTICE_CANDIDATES,FRAMEWORK_PRACTICE_ID,FRAMEWORK_PRACTICE_LINK} from '@/src/lib/frameworkPracticeExamples';
 import {postgresPracticeExamples,POSTGRES_PRACTICE_CANDIDATES,POSTGRES_PRACTICE_ID,POSTGRES_PRACTICE_LINK} from '@/src/lib/postgresPracticeExamples';
+import {cachePracticeExamples,CACHE_PRACTICE_CANDIDATES,CACHE_PRACTICE_ID,CACHE_PRACTICE_LINK} from '@/src/lib/cachePracticeExamples';
 import {typescriptPracticeExamples,TYPESCRIPT_PRACTICE_CANDIDATES,TYPESCRIPT_PRACTICE_ID,TYPESCRIPT_PRACTICE_LINK} from '@/src/lib/typescriptPracticeExamples';
 import {nodePracticeExamples,NODE_PRACTICE_CANDIDATES,NODE_PRACTICE_ID,NODE_PRACTICE_LINK} from '@/src/lib/nodePracticeExamples';
 import {browserPracticeExamples,BROWSER_PRACTICE_CANDIDATES,BROWSER_PRACTICE_ID,BROWSER_PRACTICE_LINK} from '@/src/lib/browserPracticeExamples';
@@ -90,6 +91,7 @@ export default function LearnOverviewPage() {
   const runtimeGroups = localLabRuntimeGroups(localLabs);
   const pythonDataPracticeCount=pythonDataPracticeExamples(exampleDirectory(topics.filter(topic=>PYTHON_DATA_PRACTICE_CANDIDATES.some(candidate=>candidate.slug===topic.slug)))).length;
   const sqlitePracticeCount=sqlitePracticeExamples(exampleDirectory(topics.filter(topic=>SQLITE_PRACTICE_CANDIDATES.some(candidate=>candidate.slug===topic.slug)))).length;
+  const cachePracticeCount=cachePracticeExamples(exampleDirectory(topics.filter(topic=>CACHE_PRACTICE_CANDIDATES.some(candidate=>candidate.slug===topic.slug)))).length;
   const frameworkPracticeCount=frameworkPracticeExamples(exampleDirectory(topics.filter(topic=>FRAMEWORK_PRACTICE_CANDIDATES.some(candidate=>candidate.slug===topic.slug)))).length;
   const postgresPracticeCount=postgresPracticeExamples(exampleDirectory(topics.filter(topic=>POSTGRES_PRACTICE_CANDIDATES.some(candidate=>candidate.slug===topic.slug)))).length;
   const nodePracticeCount=nodePracticeExamples(exampleDirectory(topics.filter(topic=>NODE_PRACTICE_CANDIDATES.some(candidate=>candidate.slug===topic.slug)))).length;
@@ -349,6 +351,10 @@ export default function LearnOverviewPage() {
             {group.id==='python'&&sqlitePracticeCount>0&&<div className="mt-3 rounded-lg border border-[var(--border-color)] p-2 text-xs leading-6 text-[var(--text-muted)]">
               <p>{sqlitePracticeCount} تجارب إضافية عن قيود العلاقات وسلامة الكتابة وصحة التقارير باستخدام Python وsqlite3 فقط؛ راجع البطاقة لمعرفة الذاكرة أو الملفات المؤقتة. انسخ الكود من الشرح، ولا تزيد عدّاد المختبرات الأساسية.</p>
               <a href={EXAMPLE_DIRECTORY_PATH+'#'+SQLITE_PRACTICE_ID} className="inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">{SQLITE_PRACTICE_LINK}</a>
+            </div>}
+            {group.id==='python'&&cachePracticeCount>0&&<div className="mt-3 rounded-lg border border-[var(--border-color)] p-2 text-xs leading-6 text-[var(--text-muted)]">
+              <p>{cachePracticeCount} تجارب Cache والصلاحيات باستخدام Python القياسي فقط، دون تثبيت Redis. انسخ الكود من الشرح ولا تعتبرها تشغيلًا حقيقيًا للخدمة أو زيادة في عدّاد المختبرات الأساسية.</p>
+              <a href={EXAMPLE_DIRECTORY_PATH+'#'+CACHE_PRACTICE_ID} className="inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">{CACHE_PRACTICE_LINK}</a>
             </div>}
             {group.id==='framework'&&frameworkPracticeCount>0&&<div className="mt-3 rounded-lg border border-[var(--border-color)] p-2 text-xs leading-6 text-[var(--text-muted)]">
               <p>{frameworkPracticeCount} تجارب إضافية من الشرح عن الحفظ والتعديل ودورة حياة الطلب وصلاحية الإجراء؛ منفصلة عن بطاقات المختبرات الأساسية أعلاه.</p>

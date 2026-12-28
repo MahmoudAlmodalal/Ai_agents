@@ -8,6 +8,7 @@ import {sqlitePracticeExamples} from '../src/lib/sqlitePracticeExamples';
 import {frameworkPracticeExamples} from '../src/lib/frameworkPracticeExamples';
 import {postgresPracticeExamples} from '../src/lib/postgresPracticeExamples';
 import {nodePracticeExamples} from '../src/lib/nodePracticeExamples';
+import {cachePracticeExamples} from '../src/lib/cachePracticeExamples';
 import {typescriptPracticeExamples} from '../src/lib/typescriptPracticeExamples';
 import {gitPracticeExamples} from '../src/lib/gitPracticeExamples';
 import {browserPracticeExamples} from '../src/lib/browserPracticeExamples';
@@ -16,6 +17,7 @@ const topics=exampleDirectory(getAllTopics());
 const groups=[
   ['python-data',pythonDataPracticeExamples(topics)],
   ['sqlite',sqlitePracticeExamples(topics)],
+  ['cache',cachePracticeExamples(topics)],
   ['framework',frameworkPracticeExamples(topics)],
   ['postgres',postgresPracticeExamples(topics)],
   ['node',nodePracticeExamples(topics)],
