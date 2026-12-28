@@ -284,6 +284,7 @@ export function TestLevelPractice() {
         <p>في مشروعك سجّل معرّف الحالة والنسخة والدور وبيانات البداية، ثم المتوقع من العقد والرد المرصود والقراءة المستقلة وحدود كل دليل. اترك أي نتيجة ما نفذتها «لم يُنفّذ» بدل نسخ النتيجة التعليمية.</p>
         <a href="/learn/srs#srs-shared-resource-overlap" className={styles.secondary}>راجع عقد قبول تعارض الموارد</a>
         <a href="/learn/relational-erd-design#erd-postgres-overlap-proof" className={styles.secondary}>راجع مختبر قيد الموردين في التخزين</a>
+        <a href="/learn/services-selectors#postgres-conflict-mapping-proof" className={styles.secondary}>افتح مختبر تصنيف التعارض بعد التراجع</a>
         <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق حدود دليل التعارض</a>
         <BackToQaExamples id="qa-proof-shared-resource-scope" />
       </details>

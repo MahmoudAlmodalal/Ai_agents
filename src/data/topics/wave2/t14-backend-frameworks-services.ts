@@ -3504,6 +3504,130 @@ try {
     <!-- reader-example-return:postgres-revision-upsert-proof -->
   </section>
 
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="postgres-conflict-mapping-proof">
+    <h4 id="postgres-conflict-mapping-proof" class="text-lg font-black">مختبر PostgreSQL: أي تعارض يتحوّل إلى رد الخدمة؟</h4>
+    <p class="mt-2 leading-7">نكمل <a href="/learn/relational-erd-design#erd-postgres-overlap-proof" class="inline-flex min-h-[44px] items-center font-bold underline">قيدي تعارض المشرف والمحطة</a> بعينة مصغّرة تركز على حد المعاملة وتصنيف الخطأ. هنا موعد A1 واحد مؤكد، وبيانات ملغاة خارج العينة. حسب عقد المثال فقط، تعارض مورد من القيود المحددة يرجع كائن رد <bdi dir="ltr"><code>409 / resource_unavailable</code></bdi> من دون كشف موعد آخر. نبدأ بعد التفويض المفترض؛ لا يوجد حساب أو فحص صلاحية في المختبر.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2">
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3"><strong>مسار الرفض</strong><p class="mt-1 text-sm leading-7">داخل المعاملة نكتب علامة حدث اصطناعية ثم نحاول إنشاء الموعد. لو رفض القيد الموعد، هل بقيت علامة الحدث؟ افحص الصفوف بعد التراجع، لا وجود رقم 409 وحده.</p></div>
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3"><strong>تصنيف أدق من رمز SQL</strong><p class="mt-1 text-sm leading-7">نميّز رمز الخطأ والمخطط والجدول واسم القيد المتوقع. خطأ داخل مخطط آخر قد يحمل الرمز واسم القيد نفسيهما. لا تحوّل جميع أخطاء التخزين إلى «المورد غير متاح».</p></div>
+    </div>
+    <p class="mt-2 leading-7">في مجلد تدريب مستقل مع Node.js 24 وnpm، جهّز <bdi dir="ltr"><code>npm init -y</code></bdi> و<bdi dir="ltr"><code>npm install --save-exact @electric-sql/pglite@0.6.4</code></bdi> (التثبيت الأول يحتاج إنترنت). انسخ إلى <bdi dir="ltr"><code>postgres_conflict_mapping_lab.mjs</code></bdi> وشغّله بـ <bdi dir="ltr"><code>node postgres_conflict_mapping_lab.mjs</code></bdi>. كل الجداول في الذاكرة؛ لا اتصال بقاعدة مشروعك. جدول events علامة داخلية للتراجع فقط، ليس طابور إشعار أو خدمة إرسال. اختيار SQL الآخر في الكود ثابت لحقن حالة تدريبية، وليس نصًا من طلب المستخدم.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Node.js / PostgreSQL WASM · postgres_conflict_mapping_lab.mjs</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تصنيف تعارض الخدمة">نسخ الكود</button></div>
+      <pre class="code-content"><code>import assert from "node:assert/strict";
+import { PGlite } from "@electric-sql/pglite";
+import { btree_gist } from "@electric-sql/pglite/contrib/btree_gist";
+
+const db = new PGlite("memory://", { extensions: { btree_gist } });
+const base = ["A1", 1, 1, 540, 570];
+const insert = "INSERT INTO public.appointments VALUES ($1,$2,$3,$4,$5)";
+const otherInsert = "INSERT INTO other.appointments VALUES ($1,$2,$3,$4,$5)";
+const appointmentRows = async () =&gt; (await db.query(
+  "SELECT id, reviewer, bench, start_min, end_min FROM public.appointments ORDER BY id"
+)).rows;
+const auditRows = async () =&gt; (await db.query(
+  "SELECT appointment_id FROM public.events ORDER BY appointment_id"
+)).rows;
+const asRow = ([id, reviewer, bench, start_min, end_min]) =&gt;
+  ({ id, reviewer, bench, start_min, end_min });
+
+function expectedConflict(error) {
+  if (error.code === "23P01" &amp;&amp;
+      error.schema === "public" &amp;&amp; error.table === "appointments" &amp;&amp;
+      ["reviewer_overlap", "bench_overlap"].includes(error.constraint)) {
+    return { status: 409, body: { error: "resource_unavailable" } };
+  }
+  throw error; // Not the agreed resource conflict; let the error boundary handle it.
+}
+
+async function reserve(row, insertion = insert) {
+  try {
+    await db.transaction(async tx =&gt; {
+      await tx.query("INSERT INTO public.events VALUES ($1)", [row[0]]);
+      await tx.query(insertion, row);
+    });
+    return { status: 201, body: { id: row[0] } };
+  } catch (error) {
+    // The whole transaction has rolled back before mapping the error.
+    return expectedConflict(error);
+  }
+}
+
+try {
+  await db.exec(\`
+    CREATE EXTENSION btree_gist;
+    CREATE TABLE public.appointments (
+      id text PRIMARY KEY, reviewer int NOT NULL, bench int NOT NULL,
+      start_min int NOT NULL, end_min int NOT NULL,
+      CONSTRAINT positive_duration CHECK (start_min &lt; end_min),
+      CONSTRAINT reviewer_overlap EXCLUDE USING gist
+        (reviewer WITH =, int4range(start_min, end_min, '[)') WITH &amp;&amp;),
+      CONSTRAINT bench_overlap EXCLUDE USING gist
+        (bench WITH =, int4range(start_min, end_min, '[)') WITH &amp;&amp;)
+    );
+    CREATE TABLE public.events (appointment_id text NOT NULL);
+    CREATE SCHEMA other;
+    CREATE TABLE other.appointments (
+      id text PRIMARY KEY, reviewer int NOT NULL, bench int NOT NULL,
+      start_min int NOT NULL, end_min int NOT NULL,
+      CONSTRAINT reviewer_overlap EXCLUDE USING gist
+        (reviewer WITH =, int4range(start_min, end_min, '[)') WITH &amp;&amp;)
+    );
+    INSERT INTO public.appointments VALUES ('A1',1,1,540,570);
+    INSERT INTO other.appointments VALUES ('A1',1,1,540,570);
+  \`);
+  const expected = { status: 409, body: { error: "resource_unavailable" } };
+  for (const row of [["C1",1,2,550,560],["C2",2,1,550,560]]) {
+    assert.deepEqual(await reserve(row), expected);
+    assert.deepEqual(await appointmentRows(), [asRow(base)]);
+    assert.deepEqual(await auditRows(), []);
+    console.log(row[0], "409; no appointment or event");
+  }
+  for (const [row, code, insertion] of [
+    [["A1",2,2,550,560], "23505", insert],
+    [["C7",2,2,570,570], "23514", insert],
+    [["X",1,2,550,560], "23P01", otherInsert],
+  ]) {
+    await assert.rejects(() =&gt; reserve(row, insertion), error =&gt; {
+      assert.equal(error.code, code);
+      if (insertion === otherInsert) {
+        assert.equal(error.schema, "other");
+        assert.equal(error.table, "appointments");
+        assert.equal(error.constraint, "reviewer_overlap");
+      }
+      return true;
+    });
+    assert.deepEqual(await appointmentRows(), [asRow(base)]);
+    assert.deepEqual(await auditRows(), []);
+    console.log(row[0], code, "not mapped to resource conflict");
+  }
+  const c4 = ["C4",2,2,550,560];
+  assert.deepEqual(await reserve(c4), { status: 201, body: { id: "C4" } });
+  assert.deepEqual(await appointmentRows(), [asRow(base), asRow(c4)]);
+  assert.deepEqual(await auditRows(), [{ appointment_id: "C4" }]);
+  assert.deepEqual((await db.query(
+    "SELECT * FROM other.appointments ORDER BY id"
+  )).rows, [asRow(base)]);
+  console.log("C4 201; exact appointment and event");
+  console.log("local PGlite + response objects only; HTTP and concurrency NOT RUN");
+} finally {
+  await db.close();
+}</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتائج رفض الموعد والتراجع</summary>
+      <ol class="mt-2 list-decimal ps-5 space-y-2 text-sm leading-7">
+        <li>C1 مشرف مشغول وC2 محطة مشغولة: القيدان المحددان يسببان تراجع المعاملة. كائن الرد 409 ثابت بلا معلومات عن الحجز الآخر، والقراءة بعد كل محاولة تثبت بقاء A1 وحده بلا علامة حدث.</li>
+        <li>المعرّف المكرر يسبب <bdi dir="ltr">23505</bdi> والمدة الصفرية <bdi dir="ltr">23514</bdi>. لا نعيد 409 الخاص بالمورد لهذين الخطأين. في مشروعك قد تكون لهما استجابة أخرى محددة بالعقد؛ لم ننشئها هنا.</li>
+        <li>حالة X من مخطط other تحمل <bdi dir="ltr">23P01 / reviewer_overlap</bdi> واسم الجدول نفسه. لكن المخطط مختلف، فيُرفع الخطأ إلى حد معالجة الأخطاء بدل رد تعارض المورد. القراءة من المخطط الآخر تثبت بقاء صفه الاصطناعي.</li>
+        <li>C4 بموارد مختلفة: الرد المقترح 201 بعد اكتمال المعاملة. القراءة تثبت الموعد C4 بكل قيمه وعلامة حدث واحدة له. لا نستنتج من كائن الرد وحده أن طلب HTTP وصل.</li>
+      </ol>
+    </details>
+    <p class="mt-3 leading-7"><strong>حد الدليل:</strong> الحقول البنيوية في استثناء هذا الموصل متحققة في هذه العينة المثبتة؛ افحص ما يوفره موصل مشروعك بدل تحليل نص رسالة الخطأ. تُلتقط مخالفة القيد خارج حد المعاملة المكتملة بالتراجع. لا تُرجع الخطأ الخام للعميل؛ الأخطاء غير القابلة للتصنيف تحتاج حد معالجة آمنًا، غير منفّذ في المثال. هذا نموذج كائنات رد محلي، لا HTTP أو مصادقة أو صلاحيات أو تزامن أو ترحيل PostgreSQL خارجي. وثّق حالة الرفض الصحيحة وحالة خطأ آخر والقراءة المستقلة في <bdi dir="ltr"><code>docs/SERVICES_SELECTORS_ARCHITECTURE.md</code></bdi>، وإذا تعذّر الفحص اكتب «لم يُنفّذ».</p>
+    <p class="mt-2"><a href="/learn/production/15#qa-proof-shared-resource-scope" class="inline-flex min-h-[44px] items-center font-bold underline">راجع دليل التطبيق الناقص في محاضرة الاختبار ١٥ (تحتاج اتصالًا)</a></p>
+    <!-- reader-example-return:postgres-conflict-mapping-proof -->
+  </section>
+
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="services-seed-conflict-proof">
     <h4 id="services-seed-conflict-proof" class="text-lg font-black">مختبر: أمر تجهيز البيانات ما رجّع خطأ، لكن هل كل صف جاهز؟</h4>
     <p class="mt-2 leading-7">في عقد تغذية تدريبي (Seed) مستقل، لدينا سجل مصطنع A بكمية 2. المعرّف ثابت وكمية التدريب إلزامية وموجبة. إعادة نفس المعرّف ونفس الكمية مقبولة بلا كتابة ثانية؛ اختلاف الكمية لنفس المعرّف يحتاج مراجعة، والقيمة صفر أو مجهولة مرفوضة. هذه سياسة المثال، وليست قاعدة كل مخزون أو كل عمود كمية.</p>

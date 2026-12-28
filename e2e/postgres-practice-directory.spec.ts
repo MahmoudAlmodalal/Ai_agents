@@ -22,9 +22,9 @@ for(const javaScriptEnabled of [true,false]){
       await expect(page.getByRole('region',{name:'مختبرات برمجية للتشغيل المحلي (56)'}).getByRole('listitem')).toHaveCount(56);
       await runtime.getByRole('link',{name:POSTGRES_PRACTICE_LINK,exact:true}).press('Enter');
       await expect(page).toHaveURL(examplePath);
-      const catalog=page.getByRole('region',{name:'تجارب PostgreSQL المضمّنة (7)'});
+      const catalog=page.getByRole('region',{name:'تجارب PostgreSQL المضمّنة (8)'});
       const links=catalog.locator('a[data-postgres-practice]');
-      await expect(links).toHaveCount(7);
+      await expect(links).toHaveCount(8);
       await expect(catalog.getByRole('heading')).toBeFocused();
       await expect(catalog.getByRole('heading')).toBeInViewport();
       await expect(catalog).toContainText('لا يوجد ملف تنزيل مستقل لهذه الأمثلة');
@@ -53,7 +53,9 @@ for(const javaScriptEnabled of [true,false]){
   });
 }
 
-test('seven PostgreSQL practice shortcuts remain local and copy-only in both extracted archives',async({page,browser},testInfo)=>{
+test('eight PostgreSQL practice shortcuts remain local and copy-only in both extracted archives',async({page,browser},testInfo)=>{
+  await page.goto('/learn/services-selectors#postgres-conflict-mapping-proof');
+  const mappingSource=(await page.locator('#postgres-conflict-mapping-proof').locator('..').locator('pre code').textContent())!;
   await page.goto('/dashboard');
   await expect(page.getByTestId('archive-readiness')).toContainText('الحزمتان جاهزتان للتجهيز',{timeout:30000});
   const context=await browser.newContext({offline:true,javaScriptEnabled:false,viewport:{width:320,height:800}});
@@ -80,9 +82,9 @@ test('seven PostgreSQL practice shortcuts remain local and copy-only in both ext
         await reader.getByRole('link',{name:POSTGRES_PRACTICE_LINK,exact:true}).press('Enter');
       }
       await expect(reader).toHaveURL(url);
-      const catalog=reader.getByRole('region',{name:'تجارب PostgreSQL المضمّنة (7)'});
+      const catalog=reader.getByRole('region',{name:'تجارب PostgreSQL المضمّنة (8)'});
       const links=catalog.locator('a[data-postgres-practice]');
-      await expect(links).toHaveCount(7);
+      await expect(links).toHaveCount(8);
       await expect(reader.locator('#'+POSTGRES_PRACTICE_ID)).toBeInViewport();
       await expect(catalog).toContainText('لا يوجد ملف تنزيل مستقل لهذه الأمثلة');
       await expect(catalog).toContainText('التثبيت الأول يحتاج إنترنت');
@@ -99,6 +101,14 @@ test('seven PostgreSQL practice shortcuts remain local and copy-only in both ext
         const heading=reader.locator('#'+item.anchor);
         await expect(heading).toBeFocused();
         await expect(heading.locator('..').locator('.code-header .code-lang')).toContainText(item.filename);
+        if(item.anchor==='postgres-conflict-mapping-proof'){
+          const lab=heading.locator('..');
+          expect(await lab.locator('pre code').textContent()).toBe(mappingSource);
+          const online=lab.locator('.archive-online-reference').filter({hasText:'راجع دليل التطبيق الناقص'});
+          await expect(online).toContainText('/learn/production/15#qa-proof-shared-resource-scope');
+          await expect(online.locator('a')).toHaveCount(0);
+          expect(readFileSync(folder+'/learning-summary.md','utf8')).toContain('23505 و23514 و23P01');
+        }
         await reader.goBack();
         await expect(reader).toHaveURL(url);
       }
