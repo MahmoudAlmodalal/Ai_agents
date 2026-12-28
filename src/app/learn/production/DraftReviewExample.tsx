@@ -642,7 +642,7 @@ export function DraftReviewExample() {
           <p><strong>سؤالان إضافيان لم نضفهما للمفتاح الجديد:</strong> <bdi dir="ltr">Q5</bdi> صياغة مختلفة لموعد المجموعة ب بقيت بلا جواب؛ <bdi dir="ltr">Q6</bdi> الصياغة المباشرة للمجموعة ب بقيت صحيحة. هذه أمثلة تدريبية إضافية، مش مجموعة تقييم عمياء أو دليل تعميم على أسئلة الطلاب الحقيقيين.</p>
           <p>إذا حسّنت القاعدة في مشروعك، احتفظ بالنتيجة القديمة وابنِ مجموعة مستقلة للقياس مسبقًا. لا تضف السؤال للمفتاح ثم تدّعي إنك اختبرت فهم صياغة لم تستخدمها في الضبط.</p>
         </section>
-        <section className={styles.traceTakeaways} aria-labelledby="draft-faq-rule-practice">
+        <section className={`${styles.traceTakeaways} no-print`} aria-labelledby="draft-faq-rule-practice">
           <h3 id="draft-faq-rule-practice">جرّب القاعدتين بنفسك على سؤال تدريبي</h3>
           <FaqRulePractice />
         </section>

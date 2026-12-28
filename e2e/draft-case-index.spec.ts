@@ -778,6 +778,15 @@ for (const javaScriptEnabled of [true,false]) {
       await expect(results.getByRole('status')).toContainText('اكتمل تشغيل القاعدتين');
       await expect(results).toContainText('شو آخر موعد للمجموعة ب؟');
       await expect(results.getByText(/امتناع: ما لقيت مطابقة/)).toHaveCount(2);
+      await input.fill('SYNTHETIC-PRIVATE-PRINT-QUESTION');
+      await run.press('Enter');
+      await expect(results).toContainText('SYNTHETIC-PRIVATE-PRINT-QUESTION');
+      await page.emulateMedia({media:'print'});
+      await expect(panel).toBeHidden();
+      await expect(outer.locator('..').locator('[data-faq-baseline-case=Q1]')).toBeVisible();
+      await page.emulateMedia({media:'screen'});
+      await expect(input).toHaveValue('SYNTHETIC-PRIVATE-PRINT-QUESTION');
+      await expect(results).toContainText('SYNTHETIC-PRIVATE-PRINT-QUESTION');
       await input.fill('   ');
       await expect(run).toBeDisabled();
       await clear.press('Enter');

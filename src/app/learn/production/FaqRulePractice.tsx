@@ -26,7 +26,7 @@ export function FaqRulePractice() {
         aria-describedby="faq-rule-input-help"
         className="block min-h-[44px] w-full min-w-0 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
         onChange={event=>setQuestion(event.target.value)} />
-      <p id="faq-rule-input-help" className="text-xs">حد أقصى 180 حرفًا. تشغيل القاعدة لا يرسل السؤال ولا يخزّنه.</p>
+      <p id="faq-rule-input-help" className="text-xs">حد أقصى 180 حرفًا. تشغيل القاعدة لا يرسل السؤال ولا يخزّنه. السؤال والنتيجة ما بيظهروا بطباعة الدرس؛ الأمثلة التدريبية الثابتة بتبقى.</p>
       <button type="button" disabled={!ready} className={styles.secondary} onClick={()=>setQuestion(FAQ_TRAINING_CASES[1].question)}>ضع صياغة السؤال Q2 في الحقل</button>
       <div className="flex flex-wrap gap-2">
         <button type="submit" disabled={!canRun} className={styles.secondary}>شغّل القاعدتين</button>
