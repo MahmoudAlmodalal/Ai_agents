@@ -10,6 +10,7 @@ const all=lesson.entries.map(exampleDirectoryKey);
 const named=lesson.entries.filter(entry=>entry.codeFilenames.length).map(exampleDirectoryKey);
 const contexts=coursePracticeSearchContexts(topics);
 const verified=new Set(contexts.map(item=>item.key));
+const allPractices=topics.flatMap(topic=>topic.entries.map(exampleDirectoryKey)).filter(key=>verified.has(key));
 const practices=lesson.entries.filter(entry=>verified.has(exampleDirectoryKey(entry))).map(exampleDirectoryKey);
 const target='typescript-types#ts-predicate-contract-proof';
 
@@ -34,7 +35,8 @@ test('practice-only filter narrows current results by real runtime metadata, not
   await expect(practiceFilter).toHaveAttribute('aria-pressed','false');
   await practiceFilter.press('Enter');
   await expect(practiceFilter).toHaveAttribute('aria-pressed','true');
-  await expect(results).toHaveCount(0);
+  await expect.poll(keys).toEqual(allPractices);
+  await expect(status).toContainText('التجارب الإضافية المصنّفة: '+allPractices.length);
   await field.fill('درس ٣٠');
   await expect.poll(keys).toEqual(practices);
   await expect(status).toContainText(String(all.length-practices.length));
@@ -113,7 +115,7 @@ test('practice filter stays keyboard reachable at enlarged text and exact curren
   await field.press('Escape');
   await expect(field).toHaveValue('');
   await expect(filter).toHaveAttribute('aria-pressed','true');
-  await expect(search.locator('a[data-example-result]')).toHaveCount(0);
+  await expect(search.locator('a[data-example-result]')).toHaveCount(allPractices.length);
 });
 
 test('the full authored directory and classified practice groups stay usable without JavaScript',async({browser,baseURL})=>{
@@ -211,6 +213,54 @@ test('runtime group browses real curated practices without text, then intersects
     expect(box.x+box.width).toBeLessThanOrEqual(width+.1);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);
   }
+});
+
+test('browse all curated practices with an empty query, preserve filters on Back, and clear without changing the native directory',async({page})=>{
+  await page.setViewportSize({width:320,height:800});
+  await page.goto(route);
+  const search=page.getByRole('search',{name:'بحث أمثلة وأقسام الشرح'});
+  const field=search.getByRole('searchbox'), status=search.getByRole('status');
+  const filter=search.getByRole('button',{name:'فقط التجارب الإضافية المصنّفة ببيئة تشغيل',exact:true});
+  const named=search.getByRole('button',{name:'فقط العناوين اللي فيها اسم ملف كود',exact:true});
+  const group=search.getByRole('combobox',{name:'مجموعة التجارب الإضافية'});
+  const results=search.locator('a[data-example-result]');
+  const keys=()=>results.evaluateAll(links=>links.map(link=>link.getAttribute('data-example-result')));
+  const native=page.locator('a[data-authored-example]');
+  const nativeCount=topics.flatMap(topic=>topic.entries).length;
+  await expect(results).toHaveCount(0);
+  await named.press('Enter');
+  await expect(results).toHaveCount(0);
+  await filter.press('Enter');
+  await expect(field).toHaveValue('');
+  await expect.poll(keys).toEqual(allPractices);
+  await expect(status).toContainText('التجارب الإضافية المصنّفة: '+allPractices.length);
+  await expect(search.locator('[data-example-search-practice-context]')).toHaveCount(allPractices.length);
+  await expect(native).toHaveCount(nativeCount);
+  await field.press('Enter');
+  await expect(results.first()).toBeFocused();
+  await results.first().press('Escape');
+  await expect(field).toBeFocused();
+  const match=search.locator('a[data-example-result="'+target+'"]');
+  await match.press('Enter');
+  await expect(page).toHaveURL('/learn/'+target);
+  await page.goBack();
+  await expect(field).toHaveValue('');
+  await expect(filter).toHaveAttribute('aria-pressed','true');
+  await expect(named).toHaveAttribute('aria-pressed','true');
+  await expect(group).toHaveValue('');
+  await expect(match).toBeFocused();
+  await group.selectOption('typescript');
+  await expect.poll(keys).toEqual(practices);
+  await expect(status).toContainText('تجارب المجموعة: '+practices.length);
+  await group.selectOption('');
+  await expect.poll(keys).toEqual(allPractices);
+  await page.evaluate(()=>document.documentElement.style.setProperty('font-size','32px','important'));
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  await filter.press('Enter');
+  await expect(results).toHaveCount(0);
+  await expect(status).toBeEmpty();
+  await expect(named).toHaveAttribute('aria-pressed','true');
+  await expect(native).toHaveCount(nativeCount);
 });
 
 test('delayed search hydration keeps a visible focused practice heading in view without stealing focus from another control',async({browser,baseURL})=>{
