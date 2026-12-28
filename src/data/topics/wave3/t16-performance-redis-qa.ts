@@ -1366,9 +1366,13 @@ trial(False)</code></pre>
     <p class="mt-2 leading-7">في المختبر السابق اختبرنا انتهاء الصلاحية من دون تزامن. هون بدنا نمثّل ترتيبًا متداخلًا ثابتًا لقراءات اسم فئة عامة: القراءة A تجلب النسخة 1 ثم تتأخر، وقراءة B تعبّئ الاسم نفسه. يحفظ الكاتب النسخة 2 ويحذف القيمة الموجودة بنجاح. بعدها تكمل A وتعيد ملء المخبأ بالنسخة 1. في هذه الحالة المشكلة مش فشل الحذف.</p>
     <p class="mt-2 leading-7"><strong>توقّع:</strong> إذا فتح المستخدم C القائمة بعد اكتمال A، شو بيشوف مع مفتاح واحد ثابت؟ وشو بيشوف إذا اختار مفتاحًا مرتبطًا بالإصدار الحالي من مصدر الحقيقة؟</p>
     <p class="mt-2 leading-7">انسخ الكود إلى ملف جديد <bdi dir="ltr"><code>cache_late_fill_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python cache_late_fill_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). نمثّل البيانات بقيمة ومخبأ في الذاكرة وننفّذ خطوات التداخل بالترتيب يدويًا، بلا Redis أو قاعدة بيانات أو threads. لا نفترض زمنًا أو TTL في هذا المثال.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · cache_late_fill_lab.py · controlled interleaving</span><button class="copy-btn" type="button" aria-label="نسخ مختبر إعادة الملء المتأخر">نسخ</button></div>
-      <pre class="code-content"><code>def trial(versioned):
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+def trial(versioned):
     source = (1, "Camera")
     cache = {}
 
@@ -1443,9 +1447,13 @@ trial(True)</code></pre>
       <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>قراءة مشتركة للمفتاح نفسه</strong><p>A تبدأ مهمة واحدة، وB وC تنتظران نفس المهمة الموجودة. إذا فشلت القراءة، لا نخزّن نتيجة نجاح أو خطأ بدل القيمة، وتُزال المهمة المنتهية حتى يمكن المحاولة لاحقًا. هذا هو نمط مشاركة القراءة (single-flight) ضمن هذا المثال.</p></div>
     </div>
     <p class="mt-3 leading-7">انسخ المثال إلى <bdi dir="ltr"><code>cache_shared_miss_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python cache_shared_miss_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). نشغّل ثلاث مهام asyncio فعلية داخل عملية واحدة، ونثبت بحاجز Event أن الثلاثة وصلوا إلى miss قبل إطلاق استجابة مصدر اصطناعي. لا نعتمد على sleep أو توقيت الحاسوب للتسلسل، والمهلة توقف المختبر لو لم يصل للحاجز. نعد قراءات المصدر الفعلية في الدالة المحلية، لا زمن الاستجابة.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · cache_shared_miss_lab.py · asyncio</span><button class="copy-btn" type="button" aria-label="نسخ مختبر دمج قراءة المخبأ">نسخ الكود</button></div>
-      <pre class="code-content"><code>import asyncio
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import asyncio
 
 async def experiment(shared, fail=False):
     cache, pending = {}, {}
@@ -1501,7 +1509,8 @@ async def experiment(shared, fail=False):
         print(f"{name}/failure: 3 errors, {reads} source read, no cache")
         fail = False
         # This new call is explicit, after the failed batch finished.
-        assert await get() == "Camera"
+        recovered = await get()
+        assert recovered == "Camera"
         assert reads == expected_reads + 1 and not pending
         print("after recovery: source reads", reads, "cached", cache[key])
     else:
@@ -1509,7 +1518,8 @@ async def experiment(shared, fail=False):
         assert cache == {key: "Camera"}
         print(f"{name}: 3 results, {reads} source reads")
     before = reads
-    assert await get() == "Camera" and reads == before
+    hit = await get()
+    assert hit == "Camera" and reads == before
     print("next hit: no additional source read")
 
 async def main():
@@ -1541,9 +1551,13 @@ next hit: no additional source read</pre>
     <h4 id="cache-confirmed-absence-proof" class="text-lg font-black">مختبر Cache: المفتاح غائب، ولا العنصر مش موجود، ولا المصدر تعطل؟</h4>
     <p class="mt-2 leading-7">قد تريد تخزين نتيجة «العنصر غير موجود» مؤقتًا لتقليل قراءات مصدر متكررة. هذا يسمى تخزين الغياب المؤكد (negative cache). لكنه يختلف عن فقدان مفتاح المخبأ وعن فشل قراءة المصدر، كما أن كمية صفر لعنصر موجود ليست غيابًا. في Redis، رجوع GET بلا قيمة يعني أن مفتاح Redis غير موجود؛ لا يحسم وحده وجود العنصر في قاعدة البيانات.</p>
     <p class="mt-2 leading-7">في نموذج كتالوج عام اصطناعي، نستخدم حالات موجود بكمية (قد تكون صفرًا)، غياب مؤكد بعد قراءة ناجحة، ومجهول عند فشل المصدر. نخزّن الغياب المؤكد 5 ثوانٍ والقيمة الموجودة 60 ثانية افتراضيًا، ولا نخزّن المجهول. هذه قرارات تدريبية وليست سياسة ملزمة لكل تطبيق. شغّل <bdi dir="ltr"><code>negative_cache_lab.py</code></bdi> بـ <code dir="ltr">python negative_cache_lab.py</code> (Python 3.11+ دون <code dir="ltr">-O</code>). قاموسان وساعة تدريب تمرّر كرقم، لا Redis أو مصدر شبكة حقيقي.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · negative_cache_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر الغياب المؤكد في المخبأ">نسخ الكود</button></div>
-      <pre class="code-content"><code>source = {"A": 0}
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+source = {"A": 0}
 unavailable = set()
 cache = {}
 reads = []
@@ -1644,9 +1658,13 @@ print("Simulated clock and source only; Redis, real DB and latency NOT RUN")</co
     <p class="mt-2 leading-7">نفترض قائمة معدات عامة ببيانات اصطناعية ثابتة: الفلتر <bdi dir="ltr"><code>available</code></bdi> يرجع <bdi dir="ltr">E-1, E-3</bdi>، والفلتر <bdi dir="ltr"><code>reserved</code></bdi> يرجع <bdi dir="ltr">E-2</bdi>. نفس المسار مش بالضرورة نفس النتيجة، حتى لو ما تغيّر المستخدم ولا البيانات ولا انتهت الصلاحية.</p>
     <p class="mt-2 leading-7"><strong>توقّع قبل التشغيل:</strong> إذا خزّنّا قائمة المتاح بمفتاح المسار وحده، ماذا ترجع قراءة المحجوز؟ هل انخفاض عدد قراءات المصدر من اثنتين إلى واحدة يعتبر تحسّنًا إذا تغيّرت النتيجة؟</p>
     <p class="mt-2 leading-7">انسخ المثال إلى ملف جديد <bdi dir="ltr"><code>cache_filter_key_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python cache_filter_key_lab.py</code></bdi> (Python 3.11+ دون <bdi dir="ltr"><code>-O</code></bdi>). القاموسان في الذاكرة، ولا اتصال أو بيانات فعلية. هذا مثال قابل للنسخ، مش ملف تنزيل مستقلًا.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · cache_filter_key_lab.py · response variants</span><button class="copy-btn" type="button" aria-label="نسخ مختبر مفتاح الفلتر">نسخ الكود</button></div>
-      <pre class="code-content"><code>source = {"available": ("E-1", "E-3"), "reserved": ("E-2",)}
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+source = {"available": ("E-1", "E-3"), "reserved": ("E-2",)}
 requests = ("available", "reserved", "available")
 expected = [source[status] for status in requests]
 
@@ -1687,9 +1705,13 @@ print("Redis, DB, authorization and latency NOT RUN")</code></pre>
     <h4 id="cache-schema-version-proof" class="text-lg font-black">مختبر Cache: شو بصير للمخبأ القديم لما يتغيّر عقد الرد؟</h4>
     <p class="mt-2 leading-7">في كتالوج عام تدريبي، كانت نسخة الرد الأولى تستخدم <bdi dir="ltr">stock</bdi> ثم تغيّر العقد إلى <bdi dir="ltr">availableQuantity</bdi> في النسخة الثانية. المخزون في المصدر نفسه 3. مفتاح قديم لم تنتهِ صلاحيته يحمل stock=3، لكن النسخة الجديدة لو قرأت الحقل الغائب وأعطته صفرًا، رح تعرض قيمة خاطئة. TTL لم يحل مشكلة توافق العقد.</p>
     <p class="mt-2 leading-7">نستخدم في هذا المثال اسم مساحة للمفتاح يتضمن إصدار شكل الرد، وفحصًا مستقلًا للقيمة بعد القراءة، حتى لو وصلت بيانات قديمة إلى اسم المفتاح الجديد بالخطأ. لا نغيّر مصدر الكتابة ولا نمسح مفاتيح عامة. انسخ <bdi dir="ltr"><code>cache_schema_version_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python cache_schema_version_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). قاموسان ونصوص JSON محلية، كل القيم مفترضة غير منتهية الصلاحية، لا Redis أو نشر حقيقي.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · cache_schema_version_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر توافق إصدار المخبأ">نسخ الكود</button></div>
-      <pre class="code-content"><code>import json
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import json
 
 def key(version, item_id):
     return ("public-catalog", version, item_id)

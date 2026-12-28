@@ -84,4 +84,4 @@ LEARNING_CONTENT_GROUP_A['state-diagram'].contentVersion = 7;
 
 LEARNING_CONTENT_GROUP_A['class-diagram-design'].contentVersion = 5;
 
-LEARNING_CONTENT_GROUP_A['relational-erd-design'].contentVersion = 10;
+LEARNING_CONTENT_GROUP_A['relational-erd-design'].contentVersion = 11;

@@ -109,7 +109,7 @@ export const TOPIC_DRAFTS_GROUP_B_14: Record<string, TopicDraft> = {
     sections: [
       { id: 'inputs', heading: 'المتطلب مصدر الإذن', body: 'المدخل مخرجا الموضوع 40 api-contract وapi-layers، وSRS وإطار Backend المختار، ومعه مخرجا الموضوع 41 django-models/django-migration أو الموضوع 42 api-schemas/alembic-record، بحسب المسار المنفذ وحده. Authentication يثبت الهوية؛ authorization يقرر الفعل. سجل الدور وملكية المورد وفق النموذج المختار. طريقة JWT أو session تتبع التهديدات ومتطلبات المشروع.' },
       { id: 'example', heading: 'مثال محلول: تعديل سجل', body: 'قراءة حمولة JWT الموقّع ليست تحقّقًا من هويته أو إذنًا. حتى لو تحقّق الخادم من الرمز وأثبت الهوية، قد يختلف owner_id فيرفض التفويض؛ إخفاء زر الواجهة لا يحمي endpoint. اختَر 403 أو 404 حسب العقد وسياسة الخصوصية. حتى عند السماح بالقراءة، حدّد حقول الرد المسموحة لكل دور بما فيها الحقول المتداخلة. افحص JSON الفعلي كاملًا بعد إضافة حقل داخلي اصطناعي؛ رمز 200 وحده لا يكشف تسريب حقل. مختبر إذن القراءة والتعديل يشغّل 15 طلب TestClient لقيمة وفعل وملكية وإذن حالي: GET للمالك لا يمنح PATCH، وتغيير إذن التعديل بين الطلبات يغيّر قرار الرفض دون مسح الملاحظة. يقارن السجلين وسجل الكتابة بعد كل رد؛ لا يثبت مصادقة فعلية أو قاعدة خارجية.' },
-      { id: 'exercise', heading: 'برومبت ومخرج أمني', body: 'برومبت: «اشتق مصفوفة permission من SRS. اختبر anonymous وrole-missing وowner. لا تطبع token أو كلمة مرور». الناتج يضبط حدود طبقة الخدمة في الموضوع 44.\n\nمختبر Python المحلي يرفض تشغيل العينة إذا كانت فحوص assert معطلة بخيار -O أو PYTHONOPTIMIZE. رسالة Checks not run تعني أن فحص التدريب لم يُنفّذ؛ لا تسجّل نجاحًا ولا تعتبر نتيجة التدريب اختبارًا لمنتجك.' },
+      { id: 'exercise', heading: 'برومبت ومخرج أمني', body: 'برومبت: «اشتق مصفوفة permission من SRS. اختبر anonymous وrole-missing وowner. لا تطبع token أو كلمة مرور». الناتج يضبط حدود طبقة الخدمة في الموضوع 44. تجربة المخبأ والصلاحيات الإضافية تتوقف أيضًا إذا كانت التأكيدات معطلة.\n\nمختبر Python المحلي يرفض تشغيل العينة إذا كانت فحوص assert معطلة بخيار -O أو PYTHONOPTIMIZE. رسالة Checks not run تعني أن فحص التدريب لم يُنفّذ؛ لا تسجّل نجاحًا ولا تعتبر نتيجة التدريب اختبارًا لمنتجك.' },
     ],
     practicalSteps: [
       { id: 'matrix', instruction: 'اربط كل endpoint بدور وشرط ملكية ونتيجة رفض من متطلبات المشروع.', expectedOutput: 'docs/AUTH_PERMISSIONS_SPEC.md يحدد route/role/owner/action ومراجع SRS.' },
@@ -167,5 +167,5 @@ export const LEARNING_CONTENT_GROUP_B_14: Record<string, TopicLearningContent> =
 
 LEARNING_CONTENT_GROUP_B_14['django-backend'].contentVersion = 11;
 LEARNING_CONTENT_GROUP_B_14['fastapi-backend'].contentVersion = 9;
-LEARNING_CONTENT_GROUP_B_14['auth-permissions'].contentVersion = 9;
+LEARNING_CONTENT_GROUP_B_14['auth-permissions'].contentVersion = 10;
 LEARNING_CONTENT_GROUP_B_14['services-selectors'].contentVersion = 17;

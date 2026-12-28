@@ -268,9 +268,13 @@ remaining rows: [(1, 1), (2, 99)]</pre>
       <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>من الطلب إلى الإيصال</strong><p><bdi dir="ltr"><code>0..1</code></bdi> · UNIQUE على request_id يمنع إيصالين لنفس الطلب. لكنه لا يجبر الطلب على وجود إيصال.</p></div>
     </div>
     <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>receipt_cardinality_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python receipt_cardinality_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). كل مخطط يستخدم قاعدة SQLite جديدة بالذاكرة، مع تفعيل المفتاح الأجنبي والتحقق منه. نحاول إضافة إيصالين لنفس الطلب، إيصالين بلا قيمة مرجع، ثم إيصال لطلب غائب 99. نقارن الصفوف التي بقيت فعليًا والطلبات بلا إيصال.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python / SQLite · receipt_cardinality_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تعددية الإيصال">نسخ الكود</button></div>
-      <pre class="code-content"><code>import sqlite3
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import sqlite3
 from contextlib import closing
 
 def trial(label, constraint, expected, expected_rows):
@@ -341,9 +345,13 @@ trial("FK + UNIQUE + NOT NULL", "UNIQUE NOT NULL",
     <p class="mt-2 leading-7">في نظام تدريبي مستقل، نفترض إن الطلب ممكن ينشأ قبل تحديد مكان التسليم، وإذا تحدّد لازم يشير إلى زوج موجود من الموقع والشباك <bdi dir="ltr">(site_id, counter_id)</bdi>. الزوجان الموجودان هما <bdi dir="ltr">(1, 10)</bdi> و<bdi dir="ltr">(2, 20)</bdi> فقط. لا نعتبر معرفة الموقع وحده تعيينًا لمكان التسليم في هذا العقد الافتراضي؛ لو مشروعك يحتاج تعيين الموقع قبل الشباك فهذه قاعدة مختلفة.</p>
     <p class="mt-2 leading-7"><strong>توقّع:</strong> هل وجود مرجع مركب يمنع <bdi dir="ltr">(1, NULL)</bdi> أو <bdi dir="ltr">(99, NULL)</bdi>؟ هل نضيف NOT NULL لكلا الحقلين حتى لو كان الربط اختياريًا؟</p>
     <p class="mt-2 leading-7">انسخ المقطع الإضافي باسم <bdi dir="ltr">optional_pair_lab.py</bdi> وشغّله بـ Python 3.11+ دون <code dir="ltr">-O</code>. ثلاث قواعد SQLite جديدة بالذاكرة، مع تفعيل المفتاح الأجنبي وفحصه. في المخطط الأول لدينا المرجع المركب فقط، دون مرجع منفصل للموقع. في الثاني نضيف شرطًا يفرض غياب القيمتين معًا أو وجودهما معًا، وفي الثالث نجعلهما إلزاميتين.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · optional_pair_lab.py · SQLite</span><button class="copy-btn" type="button" aria-label="نسخ مختبر اكتمال المرجع المركب">نسخ</button></div>
-      <pre class="code-content"><code>import sqlite3
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import sqlite3
 from contextlib import closing
 
 # id, location site, pickup counter
@@ -421,9 +429,13 @@ for label, required, extra, accepted in cases:
     <p class="mt-2 leading-7">نفترض عقدًا تدريبيًا لوحدة مادية تحمل رقمًا تسلسليًا: يسمح بتعيين نشط واحد فقط للوحدة، سواء كانت محجوزة <bdi dir="ltr">held</bdi> أو خرجت <bdi dir="ltr">out</bdi>. بعد إغلاق التعيين <bdi dir="ltr">closed</bdi> يبقى سجله محفوظًا ويمكن تعيين الوحدة من جديد. هذه قاعدة افتراضية وليست سياسة BorrowHub أو مشروعك.</p>
     <p class="mt-2 leading-7"><strong>توقّع:</strong> لو جعلنا الرقم التسلسلي فريدًا في جدول التاريخ، هل نقبل سجلين مغلقين؟ ولو جعلنا الزوج (الرقم، الحالة) فريدًا، هل يمنع ذلك وجود held وout في نفس الوقت لنفس الوحدة؟</p>
     <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>active_assignment_lab.py</code></bdi> وشغّله بـ Python 3.11+ دون <code dir="ltr">-O</code>. كل تجربة تستخدم SQLite جديدة في الذاكرة. نقارن المعرّفات والصفوف كاملة، لا عدد الصفوف فقط. حالة السجل إلزامية ومحصورة بالقيم الثلاث؛ لا نسمح بقيمة مجهولة تتجاوز شرط الفهرس.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · active_assignment_lab.py · SQLite</span><button class="copy-btn" type="button" aria-label="نسخ مختبر التفرّد المشروط">نسخ</button></div>
-      <pre class="code-content"><code>import sqlite3
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import sqlite3
 from contextlib import closing
 
 # Fictional single-unit assignment history, not a product policy.
@@ -471,7 +483,8 @@ for label, index, accepted in cases:
         # Closing the previous assignment frees the active slot.
         with db:
             db.execute("UPDATE assignments SET state='closed' WHERE id=3")
-        assert insert(db, attempts[3])
+        inserted = insert(db, attempts[3])
+        assert inserted
         before = [(1, "S1", "closed"), (2, "S1", "closed"),
                   (3, "S1", "closed"), (4, "S1", "out"),
                   (5, "S2", "held")]

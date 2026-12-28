@@ -2220,9 +2220,13 @@ with TestClient(app) as client:
     <p class="mt-2 leading-7">نجح فحص الصلاحية على قاعدة البيانات، لكن ماذا لو أعاد التطبيق ردًا سبق تخزينه في Cache قبل فحص الإذن؟ في مثال طالبين وهميين، نفس المسار يعرض طلبات A أو B حسب الهوية الحالية. تخزين الرد باسم المسار وحده لا يعزل الحسابين. وحتى مفتاح منفصل لكل حساب لا يكفي إذا تغيّر إذنه بعد التخزين.</p>
     <p class="mt-2 leading-7">قبل التشغيل، توقّع معرّفات الرد بعد أربع قراءات: A، ثم B، ثم A بعدما سُحب إذنه، ثم B مرة أخرى. نقارن نسختين معطوبتين عمدًا بحل بسيط لهذا المسار المحمي: لا نخزّن الرد النهائي ونفحص الإذن الحالي في كل قراءة.</p>
     <p class="mt-2 leading-7">انسخ الكود إلى ملف تدريبي جديد باسم <bdi dir="ltr"><code>protected_cache_demo.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python protected_cache_demo.py</code></bdi> دون <bdi dir="ltr"><code>-O</code></bdi> (Python 3.11+). الهوية والردود اصطناعية، لا يوجد خادم أو بيانات حقيقية.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-4" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · protected_cache_demo.py</span><button class="copy-btn" type="button" aria-label="نسخ تجربة cache والصلاحيات">نسخ الكود</button></div>
-      <pre class="code-content"><code>def scenario(mode):
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+def scenario(mode):
     allowed = {"A": True, "B": True}
     records = {"A": ("R-A",), "B": ("R-B",)}
     cache = {}
