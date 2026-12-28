@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { PYTHON_ASSERT_MODE_COMMAND, PYTHON_ASSERT_MODE_HELP, hasPythonAssertModeCheck, LAB_RUNTIME_GROUPS, LOCAL_LABS, LOCAL_LAB_STARTING_QUESTIONS, includedLocalLabs, localLabStartingQuestions, localLabQuestionGroups, localLabsByTopicNumber, localLabStarterOptions, localLabRuntimeGroups } from './localLabs';
+import { PYTHON_ASSERT_MODE_COMMAND, PYTHON_ASSERT_MODE_HELP, LOCAL_LAB_LOG, hasPythonAssertModeCheck, LAB_RUNTIME_GROUPS, LOCAL_LABS, LOCAL_LAB_STARTING_QUESTIONS, includedLocalLabs, localLabStartingQuestions, localLabQuestionGroups, localLabsByTopicNumber, localLabStarterOptions, localLabRuntimeGroups } from './localLabs';
 
 test('problem-first shortcuts resolve one existing lab each and respect partial materials', () => {
   const all = localLabStartingQuestions(LOCAL_LABS);
@@ -94,4 +94,15 @@ test('partial build and framework guides offer only present lab prerequisites an
   assert.match(fast.readiness.decision, /لم يُنفّذ/);
   const full = localLabRuntimeGroups(LOCAL_LABS);
   assert.deepEqual(full.map(({members, ...group}) => group), LAB_RUNTIME_GROUPS);
+});
+
+test('the blank training log separates observed setup from lab execution without prefilled evidence', () => {
+  const [before, after] = LOCAL_LAB_LOG.split('## بعد التشغيل');
+  assert.match(before, /- أمر فحص تجهيز الأداة ونتيجته الفعلية \(أو لم يُفحص\):\n/);
+  assert.match(before, /- وضع تأكيدات Python عند الحاجة \(الأمر والنتيجة؛ أو غير منطبق مع السبب\):\n/);
+  assert.match(before, /ظهور إصدار مناسب أو تأكيدات مفعّلة لا يعني أن المختبر شُغّل/);
+  assert.match(after, /حالة التنفيذ: لم يُنفّذ/);
+  assert.match(after, /Checks not run/);
+  assert.match(after, /سجّل رسالة التوقف دون اعتبارها نتائج الحالات/);
+  assert.doesNotMatch(LOCAL_LAB_LOG, /0 True|1 False|2 False/);
 });

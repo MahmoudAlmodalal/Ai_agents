@@ -43,7 +43,11 @@ for (const javaScriptEnabled of [true, false]) {
         expect(downloads).toBe(i);
         const [download] = await Promise.all([page.waitForEvent('download'), before.press('Enter')]);
         expect(download.suggestedFilename()).toBe(LOCAL_LAB_LOG_FILENAME);
-        expect(readFileSync((await download.path())!, 'utf8')).toBe(LOCAL_LAB_LOG);
+        const bytes = readFileSync((await download.path())!, 'utf8');
+        expect(bytes).toBe(LOCAL_LAB_LOG);
+        expect(bytes).toContain('أمر فحص تجهيز الأداة ونتيجته الفعلية');
+        expect(bytes).toContain('وضع تأكيدات Python عند الحاجة');
+        expect(bytes).not.toMatch(/0 True|1 False|2 False/);
         await page.keyboard.press('Tab');
         await expect(source).toBeFocused();
         expect(downloads).toBe(i + 1);
@@ -90,6 +94,8 @@ for (const personal of [false, true]) {
           await before.press('Enter');
           await expect(reader).toHaveURL(pathToFileURL(root + '/' + worksheetPath).href);
           await expect(reader.locator('body')).toContainText('حالة التنفيذ: لم يُنفّذ');
+          await expect(reader.locator('body')).toContainText('أمر فحص تجهيز الأداة ونتيجته الفعلية');
+          await expect(reader.locator('body')).toContainText('سجّل رسالة التوقف دون اعتبارها نتائج الحالات');
           await reader.goBack();
           await expect(reader).toHaveURL(dest);
           await after.press('Enter');

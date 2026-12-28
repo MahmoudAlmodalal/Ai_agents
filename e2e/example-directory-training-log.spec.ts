@@ -5,7 +5,7 @@ import {pathToFileURL} from 'node:url';
 import {LOCAL_LAB_LOG,LOCAL_LAB_LOG_FILENAME} from '../src/data/localLabs';
 import {LOCAL_LAB_LOG_RESOURCE} from '../src/data/sharedTrainingResources';
 import {EXAMPLE_DIRECTORY_LOG_ID} from '../src/lib/exampleDirectory';
-import {NODE_PRACTICE_ID,NODE_PRACTICE_TITLE} from '../src/lib/nodePracticeExamples';
+import {NODE_PRACTICE_ID,NODE_PRACTICE_TITLE,NODE_PRACTICE_CANDIDATES} from '../src/lib/nodePracticeExamples';
 
 const route='/learn/examples';
 const groupHref=route+'#'+NODE_PRACTICE_ID;
@@ -16,7 +16,7 @@ for(const javaScriptEnabled of [true,false]){
     try{
       const page=await context.newPage();let downloads=0;page.on('download',()=>downloads++);
       await page.goto(groupHref);
-      const group=page.getByRole('region',{name:NODE_PRACTICE_TITLE+' (6)'});
+      const group=page.getByRole('region',{name:NODE_PRACTICE_TITLE+' ('+NODE_PRACTICE_CANDIDATES.length+')'});
       const shortcut=group.getByRole('link',{name:'جهّز سجل التدريب · '+NODE_PRACTICE_TITLE});
       await expect(shortcut).toHaveAttribute('href','#'+EXAMPLE_DIRECTORY_LOG_ID);
       expect((await shortcut.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -41,7 +41,7 @@ for(const javaScriptEnabled of [true,false]){
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
       await page.goBack();
       await expect(page).toHaveURL(groupHref);
-      await expect(group.getByRole('heading')).toBeVisible();
+      await expect(group.locator('#'+NODE_PRACTICE_ID)).toBeVisible();
     }finally{await context.close();}
   });
 }
@@ -61,7 +61,7 @@ test('both extracted example indices open the shared blank log directly, without
       expect(readFileSync(logPath,'utf8')).toBe(LOCAL_LAB_LOG);
       const index=pathToFileURL(root+'/resources/examples.html').href;
       await reader.goto(index+'#'+NODE_PRACTICE_ID);
-      const group=reader.getByRole('region',{name:NODE_PRACTICE_TITLE+' (6)'});
+      const group=reader.getByRole('region',{name:NODE_PRACTICE_TITLE+' ('+NODE_PRACTICE_CANDIDATES.length+')'});
       await group.getByRole('link',{name:'جهّز سجل التدريب · '+NODE_PRACTICE_TITLE}).press('Enter');
       await expect(reader).toHaveURL(index+'#'+EXAMPLE_DIRECTORY_LOG_ID);
       const guide=reader.getByRole('region',{name:headingName});
