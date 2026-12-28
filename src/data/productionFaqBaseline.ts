@@ -24,11 +24,17 @@ export const FAQ_TRAINING_CASES = [
   {id:'Q4', question:'متى آخر موعد للتسليم؟', expectedKind:'clarify', expected:'اطلب تحديد المجموعة قبل ذكر الموعد.', scope:'ambiguous'},
 ] as const;
 
+// Only the authored fixture criteria: check the reply category and, for
+// supported answers, the exact answer text. This is not semantic grading.
+export function matchesFaqExpectation(expectation: { expectedKind: Reply['kind']; expected: string }, reply: Reply): boolean {
+  return reply.kind === expectation.expectedKind &&
+    (expectation.expectedKind !== 'answer' || reply.text === expectation.expected);
+}
+
 export function faqBaselineResults() {
   return FAQ_TRAINING_CASES.map(item => {
     const observed = exactCourseFaq(item.question);
-    const meets = observed.kind === item.expectedKind &&
-      (item.expectedKind !== 'answer' || observed.text === item.expected);
+    const meets = matchesFaqExpectation(item, observed);
     return {...item, observed, meets};
   });
 }
@@ -51,9 +57,7 @@ export function faqAliasComparison() {
   return [...FAQ_TRAINING_CASES,...FAQ_RECHECK_CASES].map(item=>{
     const before=exactCourseFaq(item.question);
     const after=aliasedCourseFaq(item.question);
-    const meets=(reply:Reply)=>reply.kind===item.expectedKind &&
-      (item.expectedKind!=='answer'||reply.text===item.expected);
-    return {...item,before,after,beforeMeets:meets(before),afterMeets:meets(after)};
+    return {...item,before,after,beforeMeets:matchesFaqExpectation(item,before),afterMeets:matchesFaqExpectation(item,after)};
   });
 }
 

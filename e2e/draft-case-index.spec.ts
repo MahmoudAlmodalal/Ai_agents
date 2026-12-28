@@ -781,6 +781,15 @@ for (const javaScriptEnabled of [true,false]) {
       await run.press('Enter');
       await expect(results).toContainText('امتناع: ما لقيت مطابقة');
       await expect(results).toContainText('جواب: المجموعة أ: الأربعاء، الساعة 18:00.');
+      const knownReview=results.locator('details');
+      const reveal=knownReview.locator('summary');
+      await expect(reveal).toContainText('Q2');
+      await expect(knownReview.locator('dl')).toBeHidden();
+      expect((await reveal.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await reveal.press('Enter');
+      await expect(reveal).toBeFocused();
+      await expect(knownReview).toContainText('معيار الحالة من المصدر قبل التشغيل');
+      await expect(knownReview.locator('dd')).toHaveText(['لم يطابق معيار التدريب','طابق معيار التدريب']);
       // Choosing a different case must not change the current input or
       // executed result until the learner explicitly inserts that question.
       await preset.selectOption('Q5');
@@ -792,10 +801,16 @@ for (const javaScriptEnabled of [true,false]) {
       await expect(input).toHaveValue('شو آخر موعد للمجموعة ب؟');
       await expect(results.getByRole('status')).toContainText('النتائج أدناه للسؤال السابق');
       await expect(results).toContainText('آخر وقت لتسليم أ امتى؟');
+      await expect(reveal).toContainText('Q2');
+      await expect(knownReview.locator('dd')).toHaveText(['لم يطابق معيار التدريب','طابق معيار التدريب']);
       await run.press('Enter');
       await expect(results.getByRole('status')).toContainText('اكتمل تشغيل القاعدتين');
       await expect(results).toContainText('شو آخر موعد للمجموعة ب؟');
       await expect(results.getByText(/امتناع: ما لقيت مطابقة/)).toHaveCount(2);
+      await expect(reveal).toContainText('Q5');
+      await expect(knownReview.locator('dl')).toBeHidden();
+      await reveal.press('Enter');
+      await expect(knownReview.locator('dd')).toHaveText(['لم يطابق معيار التدريب','لم يطابق معيار التدريب']);
       for(const [id,question,answer] of [
         ['Q1','متى تسليم المجموعة أ؟','جواب: المجموعة أ: الأربعاء، الساعة 18:00.'],
         ['Q3','هل في خصم على التأخير؟','امتناع: ما لقيت مطابقة'],
@@ -810,14 +825,25 @@ for (const javaScriptEnabled of [true,false]) {
         await run.press('Enter');
         await expect(results.getByRole('status')).toContainText('اكتمل تشغيل القاعدتين');
         await expect(results.getByText(answer,{exact:id!=='Q3'})).toHaveCount(2);
+        await expect(reveal).toContainText(id);
+        await expect(knownReview.locator('dl')).toBeHidden();
+        await reveal.press('Enter');
+        await expect(knownReview.locator('dd')).toHaveText(['طابق معيار التدريب','طابق معيار التدريب']);
       }
       // Selecting a preset never overwrites a handwritten draft by itself.
       await input.fill('سؤال تدريبي جديد');
       await preset.selectOption('Q1');
       await expect(input).toHaveValue('سؤال تدريبي جديد');
       await expect(results.getByRole('status')).toContainText('النتائج أدناه للسؤال السابق');
+      // Even a small edit to an authored question is not silently graded.
+      await input.fill('متى تسليم المجموعة أ؟ ');
+      await run.press('Enter');
+      await expect(results.getByText('جواب: المجموعة أ: الأربعاء، الساعة 18:00.',{exact:true})).toHaveCount(2);
+      await expect(knownReview).toHaveCount(0);
+      await expect(results).toContainText('ما في معيار مُعدّ مسبقًا لهذا النص بالضبط');
       await input.fill('SYNTHETIC-PRIVATE-PRINT-QUESTION');
       await run.press('Enter');
+      await expect(knownReview).toHaveCount(0);
       await expect(results).toContainText('SYNTHETIC-PRIVATE-PRINT-QUESTION');
       await page.emulateMedia({media:'print'});
       await expect(panel).toBeHidden();

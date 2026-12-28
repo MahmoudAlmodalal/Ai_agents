@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { exactCourseFaq, faqBaselineResults, FAQ_TRAINING_CASES, faqAliasComparison, FAQ_EVALUATION_INPUT, FAQ_TRAINING_SOURCE, FAQ_INDIVIDUAL_INPUTS } from './productionFaqBaseline';
+import { exactCourseFaq, faqBaselineResults, FAQ_TRAINING_CASES, faqAliasComparison, FAQ_EVALUATION_INPUT, FAQ_TRAINING_SOURCE, FAQ_INDIVIDUAL_INPUTS, matchesFaqExpectation } from './productionFaqBaseline';
 
 test('four fixed questions distinguish missed coverage from supported answers, abstention and clarification', () => {
   const rows=faqBaselineResults();
@@ -49,4 +49,14 @@ test('each single-question comparison input shares the source but excludes other
     for(const other of FAQ_TRAINING_CASES.filter(row=>row.id!==item.id))assert.ok(!item.text.includes(other.id+':'));
     assert.doesNotMatch(item.text,/Q5|Q6|مطابق|غير مطابق|أي مجموعة: أ أم ب؟|ما لقيت مطابقة/);
   }
+});
+
+test('the authored FAQ criterion checks reply category and the exact supported answer, not general semantic similarity',()=>{
+  const [q1,,q3,q4]=FAQ_TRAINING_CASES;
+  assert.equal(matchesFaqExpectation(q1,{kind:'answer',text:FAQ_TRAINING_SOURCE.groupA}),true);
+  assert.equal(matchesFaqExpectation(q1,{kind:'answer',text:FAQ_TRAINING_SOURCE.groupB}),false);
+  assert.equal(matchesFaqExpectation(q1,{kind:'abstain',text:FAQ_TRAINING_SOURCE.groupA}),false);
+  assert.equal(matchesFaqExpectation(q3,{kind:'answer',text:'الخميس'}),false);
+  assert.equal(matchesFaqExpectation(q4,{kind:'abstain',text:'أي مجموعة؟'}),false);
+  assert.equal(matchesFaqExpectation(q4,{kind:'clarify',text:'أي مجموعة؟'}),true);
 });

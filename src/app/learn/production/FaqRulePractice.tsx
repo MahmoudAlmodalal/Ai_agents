@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { aliasedCourseFaq, exactCourseFaq, FAQ_TRAINING_CASES, FAQ_RECHECK_CASES } from '@/src/data/productionFaqBaseline';
+import { aliasedCourseFaq, exactCourseFaq, FAQ_TRAINING_CASES, FAQ_RECHECK_CASES, matchesFaqExpectation } from '@/src/data/productionFaqBaseline';
 import styles from './production.module.css';
 
 const labels = {answer:'جواب',abstain:'امتناع',clarify:'طلب توضيح'} as const;
@@ -22,6 +22,9 @@ export function FaqRulePractice() {
     {title:'القاعدة الأولى',reply:exactCourseFaq(submitted)},
     {title:'القاعدة بعد إضافة الصياغة',reply:aliasedCourseFaq(submitted)},
   ] as const);
+  // An edited question may look similar but does not inherit the authored
+  // acceptance criterion: only the exact submitted fixture is comparable.
+  const knownCase=presetQuestions.find(item=>item.question===submitted);
   return <>
     <p>اكتب سؤالًا اصطناعيًا عن ورقة التدريب أعلاه، وتوقّع الجواب أولًا. التجربة محلية، بلا نموذج أو خدمة رسائل أو حفظ للمدخل؛ لا تكتب بيانات حقيقية. ما بنحكم على نص جديد تلقائيًا كناجح أو فاشل لأن معياره مش مسجّل.</p>
     {!ready && <p role="status">التجربة المباشرة تحتاج JavaScript. الأمثلة الثابتة أعلاه قابلة للقراءة بدونها.</p>}
@@ -56,7 +59,21 @@ export function FaqRulePractice() {
           <h4 className="font-bold">{title}</h4><p>{labels[reply.kind]}: {reply.text}</p>
         </div>)}
       </div>
-      <p>نتيجة تشغيل القاعدة، مش حكم جودة آلي. قارنها بتوقعك ومصدر التعليمات.</p>
+      {knownCase ? <details key={knownCase.id} className="min-w-0 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-2">
+        <summary className="min-h-[44px] cursor-pointer rounded-md py-2 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">اكشف معيار السؤال <bdi dir="ltr">{knownCase.id}</bdi> وقارن النتيجة</summary>
+        <div className="space-y-2 border-t border-[var(--border-color)] py-2 text-sm">
+          <p><strong>معيار الحالة من المصدر قبل التشغيل:</strong> {knownCase.expected}</p>
+          <p>الفحص المحلي يقارن نوع الردّ، ويطابق النص حرفيًا للجواب المدعوم. راجع معنى الردّ بنفسك أيضًا. المعيار للسؤال الذي شغّلته فقط، وليس للنص الذي عدّلته بعده.</p>
+          <dl className="grid gap-2 sm:grid-cols-2">
+            {results.map(({title,reply})=><div key={title} className="min-w-0 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-2">
+              <dt className="font-bold">{title}</dt>
+              <dd>{matchesFaqExpectation(knownCase,reply)?'طابق معيار التدريب':'لم يطابق معيار التدريب'}</dd>
+            </div>)}
+          </dl>
+          <p>هذه مطابقة للقواعد المحلية مع معيار سؤال معروف، مش تقييمًا أعمى أو نتيجة لموديل أو لمشروعك.</p>
+        </div>
+      </details> : <p>ما في معيار مُعدّ مسبقًا لهذا النص بالضبط. سجّل توقعك وقارن الردّ مع ورقة المصدر؛ ما بنحسب حكم آلي لسؤال جديد.</p>}
+      <p>النتيجة تخصّ تشغيل القاعدتين فقط؛ قارنها بتوقعك ومصدر التعليمات.</p>
     </div>}
   </>;
 }
