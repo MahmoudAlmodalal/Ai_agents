@@ -639,8 +639,11 @@ for (const javaScriptEnabled of [true, false]) {
   });
 }
 
+// Each exhaustive journey covers 28 of 56 exercises, with the same scope
+// assertions. Keep the two independent batches bounded under parallel CI.
 for (const javaScriptEnabled of [true, false]) {
-  test(`the directory of local labs opens each exact exercise, without starting or downloading anything (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+  for (const batch of [0,1]) {
+  test(`the directory of local labs opens exact exercises batch ${batch+1}/2, without starting or downloading anything (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
     const context = await browser.newContext({ baseURL, viewport: { width: 320, height: 800 }, javaScriptEnabled });
     try {
       const page = await context.newPage();
@@ -768,7 +771,10 @@ for (const javaScriptEnabled of [true, false]) {
         await group.getByRole('link', { name: 'ارجع لاختيار البيئة' }).press('Enter');
         await expect(directory.getByRole('heading', { level: 2 })).toBeFocused();
       }
-      for (const [href, number, runtime, limit] of labs) {
+      expect(labs).toHaveLength(56);
+      const selectedLabs=labs.slice(batch*28,(batch+1)*28);
+      expect(selectedLabs).toHaveLength(28);
+      for (const [href, number, runtime, limit] of selectedLabs) {
         const link = directory.locator(`a[href="${href}"][aria-describedby="learn-lab-scope-${number}"]`);
         await expect(link).toHaveAccessibleName(new RegExp(number));
         await expect(link).toHaveAccessibleDescription(new RegExp(runtime.replaceAll('+', '\\+')));
@@ -861,6 +867,7 @@ for (const javaScriptEnabled of [true, false]) {
       await context.close();
     }
   });
+  }
 }
 
 for (const javaScriptEnabled of [true, false]) {

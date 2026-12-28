@@ -98,7 +98,15 @@ test('enlarged editor keeps original and private files, variable reset and manua
   const focus=panel.getByLabel('نقطة التركيز في المقابلة',{exact:true});
   await focus.fill('ملاحظة اصطناعية للاختبار فقط');
   await assertFit(page,320,32);
-  const preview=panel.locator('pre').last();
+  const preview=panel.getByRole('region',{name:'معاينة النص المولّد بالمتغيرات',exact:true});
+  await expect(preview).toHaveAttribute('tabindex','0');
+  await panel.getByRole('button',{name:'نسخ البرومبت المخصص',exact:true}).focus();
+  await page.keyboard.press('Tab');
+  await expect(preview).toBeFocused();
+  expect(await preview.evaluate(el=>el.scrollHeight>el.clientHeight)).toBe(true);
+  await preview.evaluate(el=>el.scrollTop=0);
+  await preview.press('PageDown');
+  await expect.poll(()=>preview.evaluate(el=>el.scrollTop)).toBeGreaterThan(0);
   const generated=await preview.textContent();
   expect(generated).toContain('Synthetic enlarged prompt project');
   await panel.getByRole('button',{name:'نسخ البرومبت المخصص',exact:true}).press('Enter');

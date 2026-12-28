@@ -65,7 +65,11 @@ test('home finds a copy-only filename without the full body index and restores f
     expect(bodyRequests).toBe(0);
     expect(downloads).toBe(0);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
-  }finally{release();}
+  }finally{
+    release();
+    // Drain the in-flight intercepted chunks before Playwright disposes the page.
+    await page.unrouteAll({behavior:'wait'});
+  }
 });
 
 test('home reports code index failure separately and retries without putting the query in the URL',async({page})=>{

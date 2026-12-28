@@ -894,11 +894,17 @@ for (const javaScriptEnabled of [true, false]) {
       const source = page.locator('#model-trial-accepted-cost');
       // Ensure the native nested disclosures are open in a scriptless reader.
       const outer = page.locator('#model-trial-template').locator('..');
-      if (await outer.getAttribute('open') === null) await page.locator('#model-trial-template').press('Enter');
       const parents = source.locator('../../..');
       const intro = parents.locator(':scope > summary');
-      if (await parents.getAttribute('open') === null) await intro.press('Enter');
-      if (await source.locator('..').getAttribute('open') === null) await source.press('Enter');
+      if (javaScriptEnabled) {
+        await expect(outer).toHaveAttribute('open','');
+        await expect(parents).toHaveAttribute('open','');
+        await expect(source.locator('..')).toHaveAttribute('open','');
+      } else {
+        if (await outer.getAttribute('open') === null) await page.locator('#model-trial-template').press('Enter');
+        if (await parents.getAttribute('open') === null) await intro.press('Enter');
+        if (await source.locator('..').getAttribute('open') === null) await source.press('Enter');
+      }
       const forward = source.locator('..').getByRole('link', { name: 'قارن تكلفة الرد بتكلفة مهمة اكتمل حفظها' });
       expect((await forward.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await forward.press('Enter');

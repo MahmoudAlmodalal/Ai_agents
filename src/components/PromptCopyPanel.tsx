@@ -788,7 +788,10 @@ export function PromptCopyPanel({
             </div>
             <pre
               dir="auto"
-              className="max-h-[50vh] overflow-auto whitespace-pre-wrap rounded-2xl border border-slate-800 bg-slate-900 p-5 font-mono text-sm leading-7 text-slate-100 sm:p-6"
+              role="region"
+              aria-label="معاينة النص المولّد بالمتغيرات"
+              tabIndex={0}
+              className="max-h-[50vh] overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere] rounded-2xl border border-slate-800 bg-slate-900 p-5 font-mono text-sm leading-7 text-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300 sm:p-6"
             >
               {generatedPrompt}
             </pre>

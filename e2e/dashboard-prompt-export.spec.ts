@@ -417,8 +417,11 @@ test.describe('Learner dashboard and export', () => {
     const promptTab = await page.context().newPage();
     await promptTab.goto('/prompts/prompt-01-grill-me-product-discovery');
     const promptPanel = promptTab.getByRole('region', { name: 'نص البرومبت وأدواته' });
-    await promptPanel.getByRole('button', { name: /^تخصيص بالمتغيرات/ }).press('Enter');
-    const privatePreview = promptPanel.locator('pre').last();
+    const variablesMode = promptPanel.getByRole('button', { name: /^تخصيص بالمتغيرات/ });
+    await expect(variablesMode).toBeEnabled();
+    await variablesMode.press('Enter');
+    await expect(variablesMode).toHaveAttribute('aria-pressed','true');
+    const privatePreview = promptPanel.getByRole('region',{name:'معاينة النص المولّد بالمتغيرات',exact:true});
     await expect(privatePreview).toContainText(privateSharedMarker);
     await expect(privatePreview).toContainText(privateOverrideMarker);
     const [exactPrivateFile] = await Promise.all([promptTab.waitForEvent('download'), promptPanel.getByRole('button', { name: 'نزّل النص المعدّل (خاص)' }).press('Enter')]);
