@@ -414,7 +414,7 @@ test('both archives include the exact blank course drafts separately from refere
     assert.doesNotMatch(finder, /<script\b|<form\b|href="https?:|learner-data\/|prompts\/customized\//);
     assert.equal(finder.includes('../index.html'), files.some(file => file.path === 'index.html'));
     const hrefs = [...finder.matchAll(/href="\.\.\/([^"#]+)(?:#[^"]+)?"/g)].map(match => match[1]);
-    const filenameIds = [...finder.matchAll(/class="action filename" id="([^"]+)"/g)].map(match => match[1]);
+    const filenameIds = [...finder.matchAll(/<li data-training-kind="[^"]+">([\s\S]*?)<\/li>/g)].flatMap(([,row]) => [...row.matchAll(/class="action filename" id="([^"]+)"/g)].map(match=>match[1]));
     assert.equal(new Set(filenameIds).size, 77);
     let reciprocal = 0;
     for (const [, row] of finder.matchAll(/<li data-training-kind="[^"]+">([\s\S]*?)<\/li>/g)) {
@@ -2034,5 +2034,32 @@ test('PostgreSQL examples have a direct landing shortcut in a partial pack witho
     }
     const personal=readTextFile(buildLearningExportFiles(snapshot(),[...topics],[],[],[]),'resources/examples.html');
     assert.doesNotMatch(personal,/href="..\/index\.html#/);
+  }
+});
+
+test('the BorrowHub acceptance draft pack belongs to public training materials in both archives', async () => {
+  const {BORROWHUB_ACCEPTANCE_PACK_RESOURCE:resource,scenarioAcceptancePack}=await import('../app/borrowhub/scenarioDraft');
+  const {ACCEPTANCE_SCENARIOS}=await import('../app/borrowhub/scenarioLab');
+  const {onlineCaseStudyTrainingFiles,onlineTrainingFiles}=await import('./onlineTrainingFiles');
+  const {searchTrainingFiles}=await import('./trainingFileSearch');
+  const reference=onlineCaseStudyTrainingFiles();
+  assert.deepEqual(searchTrainingFiles(resource.filename,reference),{mode:'exact-name',files:reference});
+  assert.deepEqual(searchTrainingFiles(resource.path,reference),{mode:'exact-path',files:reference});
+  assert.equal(onlineTrainingFiles(getAllTopics()).some(file=>file.filename===resource.filename),false);
+  for(const files of [
+    buildCourseMaterialsExportFiles(snapshot().generatedAt,[topic],[],[],[]),
+    buildLearningExportFiles(snapshot(),[topic],[],[],[]),
+  ]){
+    assert.equal(readTextFile(files,resource.path),scenarioAcceptancePack(ACCEPTANCE_SCENARIOS));
+    assert.match(readTextFile(files,resource.path),/الحالة: لم يُنفّذ/);
+    assert.doesNotMatch(readTextFile(files,resource.path),/اختيارك يطابق القاعدة/);
+    const manifest=JSON.parse(readTextFile(files,'resources/availability-manifest.json'));
+    assert.deepEqual(manifest.includedBorrowHubAcceptancePack,{filename:resource.filename,path:resource.path,scenarioCount:12,scope:'original-case-study-drafts-not-run',interactivePageIncluded:false});
+    const html=readTextFile(files,TRAINING_FILE_INDEX_PATH);
+    assert.ok(html.includes('href="../'+resource.path+'"'));
+    assert.ok(html.includes('data-case-study-training-path="'+resource.path+'"'));
+    assert.match(html,/صفحة الحالة التفاعلية نفسها ليست مرفقة/);
+    assert.equal((html.match(/data-training-kind=/g)||[]).length,manifest.trainingFileIndex.entries);
+    assert.ok(readTextFile(files,'README.md').includes(resource.path));
   }
 });

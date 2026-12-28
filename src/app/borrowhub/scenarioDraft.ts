@@ -18,6 +18,12 @@ export function scenarioAcceptanceDraft(scenario: BorrowHubScenario): string {
 }
 
 export const BORROWHUB_ACCEPTANCE_PACK_FILENAME = 'borrowhub-acceptance-drafts.md';
+export const BORROWHUB_ACCEPTANCE_PACK_RESOURCE = {
+  filename: BORROWHUB_ACCEPTANCE_PACK_FILENAME,
+  path: 'resources/case-studies/' + BORROWHUB_ACCEPTANCE_PACK_FILENAME,
+  href: '/borrowhub#borrowhub-acceptance-pack',
+  label: 'BorrowHub · مسودات حالات القبول الأصلية، لم تُنفّذ',
+} as const;
 
 /** One portable file of the original teaching drafts, never learner answers. */
 export function scenarioAcceptancePack(scenarios: readonly BorrowHubScenario[]): string {

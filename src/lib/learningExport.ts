@@ -1,3 +1,5 @@
+import {BORROWHUB_ACCEPTANCE_PACK_RESOURCE,scenarioAcceptancePack} from "@/src/app/borrowhub/scenarioDraft";
+import {ACCEPTANCE_SCENARIOS} from "@/src/app/borrowhub/scenarioLab";
 import { PRODUCTION_CSV_GUIDE_PATH, PRODUCTION_CSV_GUIDE_TITLE, PRODUCTION_CSV_SAMPLES, PRODUCTION_CSV_SAMPLE_RESOURCES } from '@/src/data/productionCsvSamples';
 import { renderProductionCsvGuide } from './productionCsvGuide';
 import { rubricPrintSheet } from './rubricPrintSheet';
@@ -820,6 +822,7 @@ function buildCourseMaterialContents(
 
   files.push({ path: draftReaderPath, contents: standaloneDraftReader(topics, groups !== undefined) });
   files.push({ path: COURSE_NEXT_ACTION_RESOURCE.path, contents: COURSE_NEXT_ACTION_TEXT });
+  files.push({path:BORROWHUB_ACCEPTANCE_PACK_RESOURCE.path,contents:scenarioAcceptancePack(ACCEPTANCE_SCENARIOS)});
   for (const draft of projectDraftResources) {
     files.push({ path: draft.archivePath, contents: draft.markdown });
   }
@@ -969,6 +972,7 @@ function buildCourseMaterialContents(
     includedRubricEvidenceWorksheets: rubricEvidenceWorksheets,
     includedRubricPrintWorksheets: rubricPrintWorksheets,
     projectDraftReaderPath: draftReaderPath,
+    includedBorrowHubAcceptancePack: {filename:BORROWHUB_ACCEPTANCE_PACK_RESOURCE.filename,path:BORROWHUB_ACCEPTANCE_PACK_RESOURCE.path,scenarioCount:ACCEPTANCE_SCENARIOS.length,scope:'original-case-study-drafts-not-run',interactivePageIncluded:false},
     includedCourseNextActionCard: { ...COURSE_NEXT_ACTION_RESOURCE, scope: 'blank-authored-resume-plan' },
     includedProjectDrafts: projectDraftResources.map(draft => ({
       title: draft.title, topicSlug: draft.topic, path: draft.archivePath, suggestedProjectPath: draft.path,
@@ -1076,7 +1080,7 @@ function buildCourseMaterialContents(
       ? [{ kind: 'supplemental-examples' as const, filename: file.filename, path, label: topicLabel(file.slug), explanation: reader }]
       : [];
   });
-  files.push({ path: TRAINING_FILE_INDEX_PATH, contents: renderTrainingFileIndex(directoryEntries, groups !== undefined, supplementalDirectory, true) });
+  files.push({ path: TRAINING_FILE_INDEX_PATH, contents: renderTrainingFileIndex(directoryEntries, groups !== undefined, supplementalDirectory, true, actualPaths.has(BORROWHUB_ACCEPTANCE_PACK_RESOURCE.path)) });
   files.push({ path: PROMPT_DOCUMENT_INDEX_PATH, contents: renderArchivePromptDocuments(prompts, topics, groups !== undefined) });
   files.push({ path: RUBRIC_WORKSHEET_INDEX_PATH, contents: renderArchiveRubricWorksheetIndex(rubricEvidenceWorksheets, topics, groups !== undefined, rubricPrintWorksheets) });
   const authoredExamples = exampleDirectory(topics);
@@ -1530,6 +1534,7 @@ export function buildCourseMaterialsExportFiles(
         '- فكّ ضغط الحزمة وافتح `index.html` للتنقل بين مجموعات الدروس. داخل الدرس تلاقي روابط للدروس المرفقة قبله وبعده وروابط ترجعك لنفس الدرس أو لمجموعته في الفهرس. تجد `lesson.html` و`learning-summary.md` لكل موضوع داخل `course/topics/<topic-slug>/`.',
         ...(includePracticeSheet ? [`- إذا بدك تبدأ بتطبيق واحد، افتح \`${archivePracticeSheet.path}\`: تمرين قصير قابل للطباعة.`] : []),
         '- افتح مسودات Markdown من الفهرس أو في `resources/project-drafts/`. هي ملفات بداية فارغة من بيانات مشروعك، وليست القوالب المرجعية الأربعة عشر.',
+        '- ملف مسودات القبول الأصلية في BorrowHub: `' + BORROWHUB_ACCEPTANCE_PACK_RESOURCE.path + '`؛ 12 مسودة غير منفذة، منفصل عن عدد المختبرات الأساسية. صفحة الحالة التفاعلية مش مرفقة ولا يتضمن اختيارات الطالب.',
         '- بطاقة خطوتي الجاية (فارغة) في `' + COURSE_NEXT_ACTION_RESOURCE.path + '`؛ افتح قارئ المسودات أو فهرس أسماء ملفات التدريب. نسخة للتعبئة خارج الحزمة وليست استعادة أو مزامنة.',
 
         '- قوالب المحاضرات ١٤–٢٠ موجودة في الفهرس وفي `resources/production-worksheets/`، دون المحاضرات التفاعلية نفسها.',
@@ -1634,6 +1639,7 @@ export function buildLearningExportFiles(
       '- ممكن تلاقي نص التخصيص نفسه في `prompts/customized/` وداخل `learner-data/records.json`. حذف ملف النص لا يزيله من السجلات. لمشاركة مواد الدورة، نزّل حزمة مواد المسار فقط من لوحة تعلّمي. لمشاركة دليل شغلك، افصل الملف المصرّح به وراجعه بدل إرسال الحزمة الخاصة.',
       ...supplementReadmeLines,
       '- عينات بيانات CSV الاصطناعية الثلاث للمحاضرة 18 مع دليل مقارنة محلي: `' + PRODUCTION_CSV_GUIDE_PATH + '`. منفصلة عن ملفات المختبرات والقوالب ودليل مشروعك.',
+      '- ملف مسودات القبول الأصلية في BorrowHub: `' + BORROWHUB_ACCEPTANCE_PACK_RESOURCE.path + '`؛ 12 مسودة غير منفذة من المواد التعليمية، لا اختيارات أو نتائج شخصية.',
       '- بطاقة خطوتي الجاية (فارغة) في `' + COURSE_NEXT_ACTION_RESOURCE.path + '`؛ شرحها في `' + draftReaderPath + '#' + COURSE_NEXT_ACTION_READER_ID + '` وملفها في فهرس أسماء التدريب. لا تستعيد سجلاتك.',
       '- سجل المختبر الفارغ المشترك للتدريب الأساسي والإضافي في ' + localLabLogResource.path + '؛ سجّل المرصود مستقلًا عن دليل مشروعك.',
       '- دليل قراءة مختبرات الإنتاج السبعة: `' + PRODUCTION_SUPPLEMENT_READER_PATH + '`. فيه الكود والمخرجات المتوقعة فقط وفهرس داخلي، بدون سجلاتك أو تخصيصاتك. افتحه بلا شبكة بعد فك الضغط.',

@@ -1,4 +1,5 @@
 import {PRODUCTION_CSV_GUIDE_PATH,PRODUCTION_CSV_GUIDE_TITLE,PRODUCTION_CSV_SAMPLE_RESOURCES} from '@/src/data/productionCsvSamples';
+import {BORROWHUB_ACCEPTANCE_PACK_RESOURCE} from "@/src/app/borrowhub/scenarioDraft";
 // Compact, script-free shortcut index for the actual authored training files
 // placed in either ZIP. No learner snapshot or current-site URLs belong here.
 export const TRAINING_FILE_INDEX_PATH = 'resources/training-files.html';
@@ -32,7 +33,9 @@ export const SUPPLEMENTAL_TRAINING_SECTION_ID = 'supplemental-example-sources';
 export type SupplementalTrainingEntry = { kind: 'supplemental-examples'; filename: string; label: string; path: string; explanation: { path: string; label: string } };
 export const PRODUCTION_DATA_TRAINING_SECTION_ID='production-data-samples';
 export type ProductionDataTrainingEntry={kind:'production-data';filename:string;label:string;path:string};
-export type TrainingFileListing = TrainingFileIndexEntry | SupplementalTrainingEntry | ProductionDataTrainingEntry;
+export const CASE_STUDY_TRAINING_SECTION_ID='case-study-acceptance-drafts';
+export type CaseStudyTrainingEntry={kind:'case-study-drafts';filename:string;label:string;path:string};
+export type TrainingFileListing = TrainingFileIndexEntry | SupplementalTrainingEntry | ProductionDataTrainingEntry | CaseStudyTrainingEntry;
 
 export function trainingExtractionLabel(entry: Pick<TrainingFileListing, 'kind' | 'filename'>) {
   return (entry.kind === 'core-packs' ? 'مسار تعليمات الحزمة بعد فكها: ' : 'مسار الملف بعد فك الحزمة: ') + entry.filename;
@@ -46,7 +49,7 @@ function escape(value: string) {
 }
 function localHref(path: string) { return '../' + escape(path); }
 
-export function renderTrainingFileIndex(entries: readonly TrainingFileIndexEntry[], includeCourseIndex: boolean, supplementary: readonly SupplementalTrainingEntry[] = [],includeProductionCsvSamples=false) {
+export function renderTrainingFileIndex(entries: readonly TrainingFileIndexEntry[], includeCourseIndex: boolean, supplementary: readonly SupplementalTrainingEntry[] = [],includeProductionCsvSamples=false,includeBorrowHubAcceptancePack=false) {
   const availableGroups = TRAINING_FILE_GROUPS.flatMap(group => {
     const files = entries.filter(entry => entry.kind === group.id)
       .sort((a, b) => a.filename.localeCompare(b.filename, 'en') || a.path.localeCompare(b.path, 'en'));
@@ -88,6 +91,7 @@ ${includeCourseIndex ? '<a class="action" href="../index.html">ارجع لفهر
 <a class="action" href="./rubric-worksheets.html">افتح فهرس أوراق دليل التقييم المرفقة</a>
 <a class="action" href="./prompt-documents.html">افتح فهرس وثائق البرومبتات المرفقة</a>
 ${includeProductionCsvSamples?'<p><a class="action" href="'+localHref(PRODUCTION_CSV_GUIDE_PATH)+'">افتح '+PRODUCTION_CSV_GUIDE_TITLE+'</a> · ثلاث عينات بيانات خارج عدد الفهرس الأساسي: '+PRODUCTION_CSV_SAMPLE_RESOURCES.map(sample=>'<bdi dir="ltr" style="overflow-wrap:anywhere">'+escape(sample.filename)+'</bdi>').join(' · ')+'</p>':''}
+ ${includeBorrowHubAcceptancePack?'<p><a class="action" href="#'+CASE_STUDY_TRAINING_SECTION_ID+'">مسودات قبول BorrowHub (ملف واحد)</a> · منفصلة عن عدد الفهرس الأساسي.</p>':''}
 ${supplementary.length ? '<p><a class="action" href="#' + SUPPLEMENTAL_TRAINING_SECTION_ID + '">مصادر أمثلة إضافية (' + supplementary.length + ')</a> · قسم منفصل عن عدد ملفات الفهرس الأساسي.</p>' : ''}
 <nav id="training-file-groups" tabindex="-1" aria-label="أنواع ملفات التدريب المرفقة"><ul>${availableGroups.map(group => `<li><a class="action" href="#${group.id}">${group.title} (<bdi dir="ltr">${group.files.length}</bdi>)</a></li>`).join('\n')}</ul></nav>
 </header>
@@ -95,6 +99,8 @@ ${supplementary.length ? `<section aria-labelledby="${SUPPLEMENTAL_TRAINING_SECT
 <ul class="file-grid">${supplementary.map(entry => `<li data-supplemental-training-path="${escape(entry.path)}">
 <a class="action" id="${escape(trainingFileEntryId(entry.path))}" href="${localHref(entry.explanation.path)}" aria-label="افتح شرح المثال الإضافي: ${escape(entry.filename)}" aria-describedby="${escape(trainingFileContextId(entry.path,"directory")+" "+trainingGroupContextId(entry.kind))}"><bdi dir="ltr">${escape(entry.filename)}</bdi></a>
 <p id="${escape(trainingFileContextId(entry.path,"directory"))}">${escape(entry.label)}</p><details class="path-details"><summary aria-label="${escape(trainingExtractionLabel(entry))}">وين الملف بعد الفك؟</summary><code dir="ltr" data-extracted-path>${escape(entry.path)}</code></details></li>`).join('')}</ul>${jump}</section>` : ''}
+ ${includeBorrowHubAcceptancePack ? `<section aria-labelledby="${CASE_STUDY_TRAINING_SECTION_ID}"><h2 id="${CASE_STUDY_TRAINING_SECTION_ID}" tabindex="-1">مسودات قبول BorrowHub (ملف واحد)</h2><p id="${trainingGroupContextId('case-study-drafts')}">مسودات الحالات التعليمية الأصلية، وليست نتائج تنفيذ أو اختيارات الطالب. الملف موجود محليًا بعد فك الحزمة؛ صفحة الحالة التفاعلية نفسها ليست مرفقة.</p>
+<ul class="file-grid"><li data-case-study-training-path="${escape(BORROWHUB_ACCEPTANCE_PACK_RESOURCE.path)}"><a class="action filename" id="${trainingFileEntryId(BORROWHUB_ACCEPTANCE_PACK_RESOURCE.path)}" href="${localHref(BORROWHUB_ACCEPTANCE_PACK_RESOURCE.path)}" aria-describedby="${trainingGroupContextId('case-study-drafts')}" aria-label="افتح ملف مسودات BorrowHub: ${escape(BORROWHUB_ACCEPTANCE_PACK_RESOURCE.filename)}"><bdi dir="ltr">${escape(BORROWHUB_ACCEPTANCE_PACK_RESOURCE.filename)}</bdi></a><p>كل حالة ما زالت «لم يُنفّذ».</p><details class="path-details"><summary>وين الملف بعد الفك؟</summary><code dir="ltr" data-extracted-path>${escape(BORROWHUB_ACCEPTANCE_PACK_RESOURCE.path)}</code></details></li></ul>${jump}</section>` : ''}
 ${availableGroups.map(group => `<section aria-labelledby="${group.id}"><h2 id="${group.id}" tabindex="-1">${group.title} (${group.files.length})</h2><p id="${trainingGroupContextId(group.id)}">${group.note}</p>
 <ul class="file-grid">${group.files.map(entry => `<li data-training-kind="${entry.kind}">
 <a class="action filename" id="${escape(trainingFileEntryId(entry.path))}" href="${localHref(entry.path)}" aria-label="${entry.kind === 'core-packs' ? 'افتح تعليمات حزمة المصادر: ' : 'افتح الملف: '}${escape(entry.filename)}" aria-describedby="${escape(trainingFileContextId(entry.path,"directory")+" "+trainingGroupContextId(entry.kind))}"><bdi dir="ltr">${escape(entry.filename)}</bdi></a>
