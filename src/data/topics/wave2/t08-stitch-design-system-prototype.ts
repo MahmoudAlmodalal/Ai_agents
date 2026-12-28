@@ -134,10 +134,11 @@ Save docs/STITCH_MASTER_PROMPT.md.</code></pre>
     </ul>
 
     <!-- Visual Structural Diagram / SVG Wireframe -->
-    <div class="diagram-box my-6">
-      <h4 class="font-bold text-[var(--text-main)] mb-3">الشكل (11): رسم توضيحي اختياري لشاشة BorrowHub المرجعية</h4>
-      <div style="text-align: center; overflow-x: auto; padding: 1rem 0;">
-        <svg viewBox="0 0 800 420" style="width: 100%; height: auto; max-width: 800px; background: #0f172a; border-radius: 8px; font-family: Cairo, system-ui, sans-serif;" role="img" aria-label="رسم تخطيطي للشاشة المرجعية تصفح المعدات">
+    <h4 class="font-bold text-[var(--text-main)] mb-3 mt-6">الشكل (11): رسم توضيحي اختياري لشاشة BorrowHub المرجعية</h4>
+    <p id="reference-screen-diagram-scroll-help" data-diagram-scroll-help class="text-sm leading-7 text-[var(--text-muted)]">يبدأ المخطط من اليمين مثل شاشة RTL. استخدم التمرير الأفقي بالسحب أو بسهم اليسار بعد التركيز، وسهم اليمين للعودة. الشرح النصي أسفله لا يحتاج تمريرًا أفقيًا.</p>
+    <div class="diagram-box my-6" data-authored-diagram-scroll dir="rtl" role="region" tabindex="0" aria-label="عرض الشاشة المرجعية بالحجم الكامل" aria-describedby="reference-screen-diagram-scroll-help">
+      <svg viewBox="0 0 800 420" width="800" height="420" direction="ltr" style="background: #0f172a; border-radius: 8px; font-family: Cairo, system-ui, sans-serif;" role="img" aria-label="رسم تخطيطي للشاشة المرجعية تصفح المعدات">
+          <rect data-diagram-ground x="0" y="0" width="800" height="420" rx="8" fill="#0f172a"/>
           <!-- Top Navbar -->
           <rect x="0" y="0" width="800" height="50" fill="#1e293b"/>
           <circle cx="765" cy="25" r="12" fill="#2563eb"/>
@@ -145,11 +146,11 @@ Save docs/STITCH_MASTER_PROMPT.md.</code></pre>
           <rect x="180" y="12" width="180" height="26" rx="13" fill="#334155"/>
           <text x="270" y="29" fill="#93c5fd" font-size="11" font-weight="bold" text-anchor="middle">استعارات نشطة: 1 من 2 (الحد الأقصى)</text>
           <circle cx="50" cy="25" r="14" fill="#10b981"/>
-          <text x="50" y="29" fill="#fff" font-size="11" font-weight="bold" text-anchor="middle">طالب</text>
+          <text x="50" y="29" fill="#0f172a" font-size="11" font-weight="bold" text-anchor="middle">طالب</text>
 
           <!-- Search & Filter Bar -->
           <rect x="30" y="68" width="520" height="42" rx="6" fill="#1e293b" stroke="#334155"/>
-          <text x="530" y="94" fill="#64748b" font-size="12" text-anchor="end">🔍 ابحث باسم المعدة، الكاميرا، المعمل...</text>
+          <text x="530" y="94" fill="#cbd5e1" font-size="12" text-anchor="end">🔍 ابحث باسم المعدة، الكاميرا، المعمل...</text>
           <rect x="565" y="68" width="105" height="42" rx="6" fill="#1e293b" stroke="#334155"/>
           <text x="617" y="94" fill="#94a3b8" font-size="12" text-anchor="middle">التصنيف: الكل ▾</text>
           <rect x="685" y="68" width="85" height="42" rx="6" fill="#2563eb"/>
@@ -164,7 +165,7 @@ Save docs/STITCH_MASTER_PROMPT.md.</code></pre>
           <rect x="660" y="300" width="95" height="22" rx="4" fill="#064e3b"/>
           <text x="707" y="315" fill="#34d399" font-size="10" font-weight="bold" text-anchor="middle">متاح: 4 وحدات</text>
           <rect x="550" y="335" width="205" height="34" rx="6" fill="#2563eb"/>
-          <text x="652" y="357" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">طلب استعارة</text>
+          <text x="652" y="357" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">عرض التفاصيل</text>
 
           <!-- Card 2 (Limited Stock) -->
           <rect x="282" y="125" width="235" height="265" rx="8" fill="#1e293b" stroke="#334155"/>
@@ -175,7 +176,7 @@ Save docs/STITCH_MASTER_PROMPT.md.</code></pre>
           <rect x="407" y="300" width="95" height="22" rx="4" fill="#451a03"/>
           <text x="454" y="315" fill="#fbbf24" font-size="10" font-weight="bold" text-anchor="middle">متاح: 1 وحدة فقط</text>
           <rect x="297" y="335" width="205" height="34" rx="6" fill="#2563eb"/>
-          <text x="399" y="357" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">طلب استعارة</text>
+          <text x="399" y="357" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">عرض التفاصيل</text>
 
           <!-- Card 3 (Unavailable / Reserved) -->
           <rect x="30" y="125" width="235" height="265" rx="8" fill="#1e293b" stroke="#334155"/>
@@ -188,11 +189,16 @@ Save docs/STITCH_MASTER_PROMPT.md.</code></pre>
           <rect x="45" y="335" width="205" height="34" rx="6" fill="#334155"/>
           <text x="147" y="357" fill="#94a3b8" font-size="12" font-weight="bold" text-anchor="middle">غير متوفر حالياً</text>
         </svg>
-      </div>
-      <div class="diagram-caption text-xs text-[var(--text-muted)] mt-2 text-center">
-        الشكل نموذج توضيحي داخل دراسة BorrowHub الاختيارية، وليس نتيجة تشغيل Stitch أو اعتماداً بصرياً. قارنه بمصادر مشروعك ولا تنقل قيمه دون دليل.
-      </div>
     </div>
+    <p class="diagram-caption text-xs text-[var(--text-muted)] mt-2">الشكل نموذج توضيحي داخل دراسة BorrowHub الاختيارية، وليس نتيجة تشغيل Stitch أو اعتماداً بصرياً. قارنه بمصادر مشروعك ولا تنقل قيمه دون دليل.</p>
+    <section aria-label="شرح الشاشة المرجعية BorrowHub" class="mt-3 rounded-lg border border-[var(--border-color)] p-3">
+      <h4 class="font-bold">المخطط بالنص</h4>
+      <ol class="list-decimal ps-5 space-y-2 text-sm leading-7">
+        <li>الشريط يعرض هوية BorrowHub والطالب وعدد استعاراته التمثيلي. ثم البحث والتصنيف وشبكة تبدأ من اليمين؛ كاميرا متاحة بأربع وحدات، حاسوب بقيت منه وحدة، وجهاز عرض محجوز بالكامل.</li>
+        <li>الإجراء على البطاقتين المتاحتين في هذا الرسم «عرض التفاصيل» للانتقال إلى SCR-03؛ فتح التفاصيل لا ينشئ طلبًا. راجع مصفوفة الرحلة لمعرفة السلوك المعتمد للعنصر غير المتاح، ولا تعتمد الشارة أو إخفاء الزر كتحقق صلاحية.</li>
+        <li>هذا رسم توضيحي غير تفاعلي، وليس قياسًا لمقاسات الواجهة أو اختبارًا للبحث أو توفر المعدات أو حفظ طلب. قارن مع المرجع المعتمد في نفس العرض والحالة، ولا تستعمل قياسات الرسم بدل اختبار المكون الحقيقي.</li>
+      </ol>
+    </section>
   </div>
 
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="reference-refinement-local-lab">

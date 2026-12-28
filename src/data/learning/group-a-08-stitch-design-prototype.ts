@@ -95,7 +95,7 @@ const groupA08Content = buildReviewedGroup(TOPIC_DRAFTS_GROUP_A_08);
 
 export const LEARNING_CONTENT_GROUP_A_08: Record<string, TopicLearningContent> = {
   ...groupA08Content,
-  'stitch-reference-screen': { ...groupA08Content['stitch-reference-screen'], contentVersion: 4 },
+  'stitch-reference-screen': { ...groupA08Content['stitch-reference-screen'], contentVersion: 5 },
   'design-system-rules': { ...groupA08Content['design-system-rules'], contentVersion: 4 },
   'interactive-prototype': { ...groupA08Content['interactive-prototype'], contentVersion: 7 },
 };
