@@ -1155,6 +1155,156 @@ console.log("Host fixture only; provider, API, import and storage NOT RUN");</co
     <!-- reader-example-return:mock-generation-completion-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="mock-atomic-artifact-proof">
+    <h4 id="mock-atomic-artifact-proof" class="text-lg font-black">مختبر: فشل توليد ملف JSON، هل ضاعت النسخة السابقة؟</h4>
+    <p class="mt-2 leading-7">بعد فحص اكتمال مخرجات النموذج ومراجعة البيانات، قد تحتاج كتابة ملف تدريبي محلي. فتح الملف الحالي بـ <bdi dir="ltr"><code>"wb"</code></bdi> يقتطع محتواه قبل اكتمال الكتابة؛ إذا فشل التوليد في المنتصف، قد تخسر النسخة السابقة وتحصل على JSON مبتور. في هذا المثال نختار مرحلة كتابة مؤقتة في نفس مجلد الهدف، ونُغلق الملف ونقرأ بايتاته للتحقق ثم نستبدل المسار بـ <bdi dir="ltr"><code>os.replace</code></bdi> فقط بعد موافقة محددة. موافقة الاستبدال هنا جزء من العينة، وليست إذنًا باستبدال ملف مشروعك أو ملف اعتمده شخص آخر.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-3">
+      <div class="rounded-xl border border-[var(--border-color)] p-3"><strong>النسخة السابقة</strong><p class="mt-1 text-sm leading-7">revision 1، معدّة A بكمية 2؛ نحتفظ ببايتاتها لنعرف إن بقيت فعلًا.</p></div>
+      <div class="rounded-xl border border-[var(--border-color)] p-3"><strong>مرجع النسخة الجديدة</strong><p class="mt-1 text-sm leading-7">revision 2، A بكمية 0 وB بكمية 3. القيم والمعرفات والترتيب جزء من عقد التدريب.</p></div>
+      <div class="rounded-xl border border-[var(--border-color)] p-3"><strong>حد الاستبدال</strong><p class="mt-1 text-sm leading-7">عدم الوصول للاستبدال يحفظ النسخة السابقة. فشل التأكيد بعد الاستبدال لا يعني أن المسار لم يتغيّر.</p></div>
+    </div>
+    <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>atomic_artifact_lab.py</code></bdi> وشغّل <code dir="ltr">python atomic_artifact_lab.py</code> دون <code dir="ltr">-O</code> (Python 3.11+ ومكتبات قياسية فقط). ينشئ مجلدًا مؤقتًا جديدًا وملفات تدريبية مستقلة لكل حالة؛ لا يطلب مسارًا من المستخدم ولا يفتح أي ملف مشروع. نحقن فشلًا منطقيًا قبل/بعد الاستبدال ونفحص الملف الحقيقي بعد إغلاقه، لا انهيار نظام التشغيل.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · atomic_artifact_lab.py</span><button type="button" class="copy-btn" aria-label="نسخ مختبر استبدال ملف المخرجات">نسخ الكود</button></div>
+      <pre class="code-content"><code>import json
+import os
+from pathlib import Path
+from tempfile import NamedTemporaryFile, TemporaryDirectory
+
+OLD = {"revision": 1, "items": [{"id": "A", "quantity": 2}]}
+APPROVED = {"revision": 2, "items": [
+    {"id": "A", "quantity": 0}, {"id": "B", "quantity": 3}
+]}
+
+
+def encode(data):
+    return json.dumps(data, sort_keys=True).encode("utf-8")
+
+
+old_bytes, new_bytes = encode(OLD), encode(APPROVED)
+
+
+class InvalidCandidate(Exception):
+    pass
+
+
+class InjectedFailure(Exception):
+    pass
+
+
+def validate_candidate(stage):
+    # This is a narrow, fixed synthetic contract, not a general JSON validator.
+    try:
+        data = json.loads(stage.read_bytes())
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise InvalidCandidate("invalid JSON") from exc
+    if data != APPROVED or type(data["revision"]) is not int:
+        raise InvalidCandidate("not the approved revision/items")
+    if any(type(item["quantity"]) is not int for item in data["items"]):
+        raise InvalidCandidate("quantity type")
+
+
+def staged_write(target, payload, fault=None):
+    stage = None
+    try:
+        with NamedTemporaryFile(mode="wb", prefix=".candidate-", suffix=".json",
+                                dir=target.parent, delete=False) as out:
+            stage = Path(out.name)
+            middle = len(payload) // 2
+            out.write(payload[:middle])
+            if fault == "during":
+                raise InjectedFailure("during generation")
+            out.write(payload[middle:])
+        validate_candidate(stage)  # Validate bytes read from the closed file.
+        if fault == "before":
+            raise InjectedFailure("before replacement")
+        os.replace(stage, target)  # Same directory, local fixture only.
+        if fault == "after":
+            raise InjectedFailure("after replacement before confirmation")
+    finally:
+        if stage is not None:
+            stage.unlink(missing_ok=True)  # Only our unique staging file.
+
+
+def reset_fixture(root, label):
+    folder = root / label
+    folder.mkdir()
+    target = folder / "mock-data.json"
+    target.write_bytes(old_bytes)
+    return target
+
+
+def expect_failure(action, kind):
+    try:
+        action()
+    except kind:
+        return
+    raise AssertionError("expected " + kind.__name__)
+
+
+with TemporaryDirectory() as tmp:
+    root = Path(tmp)
+    direct = reset_fixture(root, "direct")
+
+    def broken_write():
+        with direct.open("wb") as out:
+            out.write(new_bytes[:len(new_bytes) // 2])
+            raise InjectedFailure("direct write interrupted")
+
+    expect_failure(broken_write, InjectedFailure)
+    assert direct.read_bytes() == new_bytes[:len(new_bytes) // 2]
+    assert direct.read_bytes() != old_bytes
+    expect_failure(lambda: json.loads(direct.read_bytes()), json.JSONDecodeError)
+    print("direct partial write: previous bytes lost, JSON invalid")
+
+    wrong_id = encode({**APPROVED, "items": [
+        APPROVED["items"][0], {"id": "C", "quantity": 3}
+    ]})
+    wrong_type = encode({**APPROVED, "items": [
+        {"id": "A", "quantity": False}, APPROVED["items"][1]
+    ]})
+    cases = [
+        ("during", new_bytes, "during", InjectedFailure),
+        ("cut-json", b"{", None, InvalidCandidate),
+        ("wrong-id", wrong_id, None, InvalidCandidate),
+        ("wrong-type", wrong_type, None, InvalidCandidate),
+        ("old-revision", old_bytes, None, InvalidCandidate),
+        ("before", new_bytes, "before", InjectedFailure),
+    ]
+    for label, payload, fault, kind in cases:
+        file = reset_fixture(root, label)
+        expect_failure(lambda: staged_write(file, payload, fault), kind)
+        assert file.read_bytes() == old_bytes, label
+        assert list(file.parent.iterdir()) == [file], label
+        print(label, "previous exact bytes kept; no staging file")
+
+    good = reset_fixture(root, "good")
+    staged_write(good, new_bytes)
+    assert good.read_bytes() == new_bytes
+    assert list(good.parent.iterdir()) == [good]
+    print("success: approved revision 2 and exact rows at target")
+
+    lost = reset_fixture(root, "lost-confirmation")
+    expect_failure(lambda: staged_write(lost, new_bytes, "after"), InjectedFailure)
+    assert lost.read_bytes() == new_bytes
+    assert list(lost.parent.iterdir()) == [lost]
+    print("after replacement: error raised, revision 2 already at target")
+    print("temporary local fixtures; crash, durability, concurrent writers NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف ما بقي على القرص بعد كل حالة</summary>
+      <ol class="list-decimal space-y-2 ps-5 leading-7">
+        <li>في الكتابة المباشرة الخطأ المتعمد قطع الملف واختفت بايتات النسخة السابقة؛ القراءة الجديدة تؤكد JSON غير صالح.</li>
+        <li>مع الملف المؤقت، الفشل في وسط التوليد أو JSON مبتور أو معرّف C بدل B أو false بدل صفر أو revision 1 القديمة أو الفشل قبل الاستبدال: في الست حالات بايتات النسخة السابقة بقيت مطابقة، وحُذف ملف المرحلة المؤقت الذي أنشأناه وحده. عدد السجلات أو JSON صالح لا يكفيان.</li>
+        <li>النسخة المعتمدة في هذه العينة تُستبدل بنجاح؛ القراءة من المسار بعد العملية تطابق بايتات revision 2 ومعرّفاتها وقيمها وترتيبها.</li>
+        <li>حقن فشل بعد الاستبدال قبل التأكيد يعطي استثناء، لكن القراءة تؤكد revision 2 موجودة بالفعل. لا تعاود الحفظ أو تحاول إرجاع النسخة القديمة تلقائيًا لمجرد فقدان التأكيد.</li>
+      </ol>
+      <p class="mt-2 leading-7">في نسخة تدريبية أزل فحص الملف المؤقت أو استبدل قبل الفحص أو أزل التحقق الصريح من النوع؛ ستكشف التأكيدات تغييرًا غير معتمد. أعد الكود الأصلي. المدقق يقارن مع مرجع ثابت معروف ومقصد ترتيبه، ولا يدّعي تغطية كل JSON أو تكرار المفاتيح الخام.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> وثّق نسخة المخرج المعتمدة ومسار الهدف وإذن الاستبدال ومرجع التحقق، وافصل اكتمال التوليد عن صحة الملف وحفظه. حتى لو فشلت المرحلة السابقة، لا تغيّر ملفًا فعليًا بلا إذن. الاستبدال الذري لمسار محلي على نفس نظام الملفات لا يضمن حفظًا بعد انقطاع الكهرباء، ولا يحل كتابة عاملين متنافسين أو حفظ عدة ملفات معًا أو الحفاظ على كل صلاحيات وبيانات الملف الوصفية. مختبرنا لا يختبر fsync أو انهيارًا فعليًا أو نموذجًا أو مشروعًا أو تخزينًا خارجيًا. <a href="#mock-generation-completion-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع الفرق بين اكتمال التوليد وقبول المرشح</a> · <a href="/learn/linux-server-operations#linux-open-config-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع الفرق بين مسار الملف ووصف مفتوح سابقًا</a>.</p>
+    <!-- reader-example-return:mock-atomic-artifact-proof -->
+  </section>
+
   <!-- 4. API Key Security and Isolation -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. إذا استخدمت Gemini API: أمّن المفتاح واعزله عن المتصفح</h3>
