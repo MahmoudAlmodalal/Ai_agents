@@ -11,9 +11,9 @@ import {PYTHON_DATA_PRACTICE_ID,PYTHON_DATA_PRACTICE_ARCHIVE_ENTRY_ID,PYTHON_DAT
 test('Python data practice selects exact included code headers and excludes core and separate file sources',()=>{
   const topics=exampleDirectory(getAllTopics());
   const practices=pythonDataPracticeExamples(topics);
-  assert.equal(practices.length,15);
+  assert.equal(practices.length,16);
   assert.deepEqual(practices.map(item=>[item.entry.slug,item.entry.anchor,item.entry.codeFilenames[0]]),PYTHON_DATA_PRACTICE_CANDIDATES.map(item=>[item.slug,item.anchor,item.filename]));
-  assert.equal(new Set([...practices,...sqlitePracticeExamples(topics)].map(item=>item.slug+'#'+item.anchor)).size,31);
+  assert.equal(new Set([...practices,...sqlitePracticeExamples(topics)].map(item=>item.slug+'#'+item.anchor)).size,32);
   assert.equal(practices.filter(item=>item.slug==='python-backend-foundation').length,9);
   assert.equal(practices.filter(item=>item.slug==='backend-architecture-api-contracts').length,4);
   const candidates=[
@@ -31,7 +31,7 @@ test('Python data practice selects exact included code headers and excludes core
 });
 
 test('focused materials count only Python data examples in the included lesson and keep native return',()=>{
-  for(const [slug,count] of [['python-backend-foundation',9],['backend-architecture-api-contracts',4],['ai-coding-agent',1],['google-ai-studio',1]] as const){
+  for(const [slug,count] of [['python-backend-foundation',9],['backend-architecture-api-contracts',4],['ai-coding-agent',1],['google-ai-studio',1],['project-handoff-package',1]] as const){
     const topic=getAllTopics().find(item=>item.slug===slug)!;
     const files=buildCourseMaterialsExportFiles('2026-12-27T18:50:00Z',[topic],[],[],[]);
     const read=(path:string)=>{

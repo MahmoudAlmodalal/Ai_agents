@@ -891,6 +891,118 @@ print("Report bytes only; application tests NOT RUN")</code></pre>
     <!-- reader-example-return:handoff-independent-digest-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="handoff-archive-preflight-proof">
+    <h4 id="handoff-archive-preflight-proof" class="text-lg font-black">مختبر حزمة التسليم: CRC نجح، هل كل مدخل مسموح ومطابق؟</h4>
+    <p class="mt-2 leading-7">نتيجة CRC ليست إثباتًا على أن محتوى الحزمة كله مصرح به أو أن أسماء المدخلات فريدة. في عقد تدريبي محدود اتفقنا على ملفين نصيين عاديين فقط: README.md وdocs/REPORT.md، ببايتات مراجَعة من مرجع مستقل. لا نسمح باستبدال أسماء متعارضة، أو إضافة ملفات غير متفق عليها، أو مسار لا يطابق صيغة الأجزاء النسبية المحددة. الحزمة التي تحمل رابطًا رمزيًا أو اسمًا مكررًا تحتاج مراجعة حتى لو أمكن قراءة المدخل الذي نريده.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-3">
+      <div class="rounded-xl border border-[var(--border-color)] p-3"><strong>قبل قراءة النص</strong><p class="mt-1 text-sm leading-7">افحص عدد المدخلات وأسماءها وأنواعها وأحجامها المعلنة في هذه العينة. لا تصلح المسار أو تعتمد جزءًا من الحزمة بصمت.</p></div>
+      <div class="rounded-xl border border-[var(--border-color)] p-3"><strong>مرجع مستقل</strong><p class="mt-1 text-sm leading-7">قارن المجموعة الكاملة المسموحة ثم اقرأ المدخل المحدد بـ ZipInfo، وطابق البايتات مع المرجع، لا اسمًا أو عددًا فقط.</p></div>
+      <div class="rounded-xl border border-[var(--border-color)] p-3"><strong>لا استخراج</strong><p class="mt-1 text-sm leading-7">المختبر يصنع حزمًا اصطناعية صغيرة في الذاكرة. لا يفك ZIP، ولا يؤكد أمان معالجة حزمة مجهولة المصدر.</p></div>
+    </div>
+    <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>handoff_archive_preflight_lab.py</code></bdi> وشغّل <code dir="ltr">python handoff_archive_preflight_lab.py</code> دون <code dir="ltr">-O</code> (Python 3.11+ ومكتبات قياسية فقط). كل الأسماء والبيانات الوصفية مصطنعة ثابتة؛ نستخدم خاصية Unix صريحة لأن العقد هنا يحصر نوع الملف في regular file، ولا يفترض أنها متوفرة في كل ZIP. قيم الحدود 4 مدخلات و128 بايتًا للمدخل و200 بايت للمجموع تدريبية فقط. نفحص CRC للعينات الصغيرة التي أنشأناها بأنفسنا، لا لحزمة خارجية غير محدودة.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · handoff_archive_preflight_lab.py · ZIP in memory</span><button type="button" class="copy-btn" aria-label="نسخ مختبر فحص مدخلات حزمة التسليم">نسخ الكود</button></div>
+      <pre class="code-content"><code>from io import BytesIO
+from zipfile import ZipFile, ZipInfo
+from stat import S_IFMT, S_IFREG, S_IFLNK
+import warnings
+
+EXPECTED = {"README.md": b"Training only", "docs/REPORT.md": b"REV-A: Not Run"}
+MAX_ENTRIES, MAX_MEMBER, MAX_TOTAL = 4, 128, 200
+
+
+def build(entries):
+    # Only small, fixed in-memory fixtures; do not extract these archives.
+    buffer = BytesIO()
+    with warnings.catch_warnings(record=True) as notices:
+        warnings.simplefilter("always")
+        with ZipFile(buffer, "w") as bundle:
+            for name, body, kind in entries:
+                info = ZipInfo(name)
+                info.create_system = 3  # Explicit Unix metadata for this fixture.
+                info.external_attr = (kind | 0o600) &lt;&lt; 16
+                bundle.writestr(info, body)
+    return buffer.getvalue(), len(notices)
+
+
+def check(bundle):
+    infos = bundle.infolist()
+    if len(infos) &gt; MAX_ENTRIES:
+        return "ENTRY_LIMIT"
+    names = set()
+    total = 0
+    for info in infos:
+        name = info.filename
+        # Deliberately narrow file-only contract. No rewriting a path to fit.
+        if any(part in ("", ".", "..") for part in name.split("/")) or chr(92) in name or ":" in name:
+            return "UNSAFE_PATH"
+        if name in names:
+            return "DUPLICATE_ENTRY"
+        names.add(name)
+        if info.create_system != 3 or S_IFMT(info.external_attr &gt;&gt; 16) != S_IFREG:
+            return "NON_REGULAR"
+        total += info.file_size
+        if info.file_size &gt; MAX_MEMBER or total &gt; MAX_TOTAL:
+            return "DECLARED_SIZE_LIMIT"
+    if names != set(EXPECTED):
+        return "SCOPE_MISMATCH"
+    # Only after the small, known fixture's metadata and scope pass.
+    for info in infos:
+        if bundle.read(info) != EXPECTED[info.filename]:
+            return "CONTENT_MISMATCH"
+    return "MATCHED_FIXTURE"
+
+
+def regular(name, body):
+    return (name, body, S_IFREG)
+
+
+readme = regular("README.md", EXPECTED["README.md"])
+report = regular("docs/REPORT.md", EXPECTED["docs/REPORT.md"])
+cases = [
+    ("reviewed", [readme, report], "MATCHED_FIXTURE"),
+    ("duplicate", [readme, report, regular("docs/REPORT.md", b"REV-B: Not Run")], "DUPLICATE_ENTRY"),
+    ("parent-token", [readme, report, regular("docs/../note.md", b"fixture")], "UNSAFE_PATH"),
+    ("absolute", [readme, report, regular("/note.md", b"fixture")], "UNSAFE_PATH"),
+    ("separator", [readme, report, regular("docs" + chr(92) + "note.md", b"fixture")], "UNSAFE_PATH"),
+    ("link-entry", [readme, report, ("docs/alias.md", b"note.md", S_IFLNK)], "NON_REGULAR"),
+    ("extra", [readme, report, regular("docs/note.md", b"fixture")], "SCOPE_MISMATCH"),
+    ("missing", [readme], "SCOPE_MISMATCH"),
+    ("wrong-body", [readme, regular("docs/REPORT.md", b"REV-B: Not Run")], "CONTENT_MISMATCH"),
+    ("declared-size", [readme, regular("docs/REPORT.md", b"x" * 129)], "DECLARED_SIZE_LIMIT"),
+    ("aggregate-size", [regular("README.md", b"a" * 110), regular("docs/REPORT.md", b"b" * 110)], "DECLARED_SIZE_LIMIT"),
+    ("entry-count", [readme, report, *[regular("note" + str(i), b"x") for i in range(3)]], "ENTRY_LIMIT"),
+]
+for label, entries, wanted in cases:
+    blob, notice_count = build(entries)
+    with ZipFile(BytesIO(blob)) as bundle:
+        # All are our tiny synthetic fixtures, not incoming untrusted files.
+        assert bundle.testzip() is None
+        actual = check(bundle)
+        assert actual == wanted, (label, actual, wanted)
+        if label == "duplicate":
+            assert notice_count == 1
+            same_name = [info for info in bundle.infolist() if info.filename == "docs/REPORT.md"]
+            assert len(same_name) == 2
+            assert [bundle.read(info) for info in same_name] == [b"REV-A: Not Run", b"REV-B: Not Run"]
+            assert bundle.read("docs/REPORT.md") == b"REV-B: Not Run"
+        print(label, "CRC=ok", actual)
+print("in-memory fixtures only; EXTRACTED=0; application and remote archive NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف لماذا تُرفض الحزم رغم CRC=ok</summary>
+      <ol class="list-decimal space-y-2 ps-5 leading-7">
+        <li>الحزمة المراجَعة وحدها MATCHED_FIXTURE. المدخل المكرر له نفس اسم التقرير لكن محتويان مختلفان للنسختين A/B؛ في نسخة Python المقاسة قراءة الاسم وحده اختارت B، بينما infolist والقراءة من ZipInfo كشفا النسختين. لا تختَر الأخير تلقائيًا.</li>
+        <li>الاسم الذي يحتوي جزءًا أبويًا أو بداية مطلقة أو فاصلًا غير معتمد يرفض قبل قراءة النص. مدخل الرابط الرمزي أيضًا يرفض بسبب النوع. لم نستخرج أي مدخل منها ولم نحاول إنشاء ملف من مسارها.</li>
+        <li>ملف إضافي ذو اسم عادي أو تقرير مفقود: SCOPE_MISMATCH. الملف ذو الاسم الصحيح والبايتات REV-B: CONTENT_MISMATCH. الملف المراجَع ما زال يقول Not Run، ولا يصبح اختبار المشروع ناجحًا بعد فحص الحزمة.</li>
+        <li>الحد الفردي والمجموع وعدد المدخلات يفشل كل منها في حالة مستقلة رغم نجاح CRC. الأحجام من بيانات ZIP الوصفية في هذه العينة؛ ليست ضمانًا لأمان فك الضغط أو حد الذاكرة لمحتوى خارجي.</li>
+      </ol>
+      <p class="mt-2 leading-7">في نسخة تدريبية أزل فحص الهوية المكررة أو نوع الملف أو مجموعة الأسماء أو الحد أو مطابقة البايتات، ولاحظ فشل التأكيدات. أعد الأصل. هذا العقد يرفض حتى الأسماء غير المتفق عليها، لا يحاول تنظيفها واستخدامها.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> قبل تسليم/فتح حزمة فعلية وثّق مصدرها وإذن كل مادة ومساراتها المسموحة والمرجع المراجَع وحدود الموارد المناسبة. عند أي غياب أو التباس، سجّل الحالة دون استخراج أو تعديل تلقائي. لا تستخدم هذا السكربت كمدقق عام أو Extractor لحزمة غير موثوقة؛ هناك قضايا إضافية مثل ترميز الأسماء والتعارض حسب نظام الملفات، الروابط والبيانات الوصفية، حدود فك الضغط الفعلية، والتحقق من المصدر. لم نفحص أمان الاستخراج أو تشغيل تطبيق أو صلاحيات أو حزمة بعيدة. <a href="#handoff-archive-name-case-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع تضارب حالة الأحرف</a> · <a href="#handoff-independent-digest-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع بصمة المرجع المستقل</a>.</p>
+    <!-- reader-example-return:handoff-archive-preflight-proof -->
+  </section>
+
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="handoff-submodule-proof">
     <h4 id="handoff-submodule-proof" class="text-lg font-black">مختبر التسليم: الكود في commit فرعي، ليش الملف غايب من النسخة؟</h4>
     <p class="mt-2 leading-7">بعض المشاريع تستخدم Git Submodule لمستودع مستقل. المستودع الرئيسي لا يخزّن كل ملفات الفرعي في شجرته؛ يسجل مرجع gitlink إلى commit معين، ومعه ملف .gitmodules يصف موقع المستودع. لذلك قد يطابق clone الرئيسي المعرّف المطلوب ويظل دليل فرعي مفقودًا إلى أن يُسترجع المستودع المطلوب وcommit المحدد. كذلك ZIP الناتج عن git archive للمستودع الرئيسي لا يجمع تلقائيًا ملفات مستودعه الفرعي.</p>

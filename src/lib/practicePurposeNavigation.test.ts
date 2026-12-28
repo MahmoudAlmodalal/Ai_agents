@@ -13,7 +13,7 @@ import {buildCourseMaterialsExportFiles} from './learningExport';
 const topics=exampleDirectory(getAllTopics());
 test('Python, SQLite, framework, Node and Git groups preserve all actual examples and their order',()=>{
   const specs=[
-    ['python-data',pythonDataPracticeExamples(topics),[['values',2],['csv',3],['runtime',6],['api',4]]],
+    ['python-data',pythonDataPracticeExamples(topics),[['values',2],['csv',3],['runtime',4],['artifacts',3],['api',4]]],
     ['sqlite',sqlitePracticeExamples(topics),[['relations',3],['write',5],['report',8]]],
     ['framework',frameworkPracticeExamples(topics),[['django',7],['fastapi',6]]],
     ['node',nodePracticeExamples(topics),[['node-only',10],['playwright',2]]],
