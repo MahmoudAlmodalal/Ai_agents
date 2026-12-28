@@ -3039,6 +3039,119 @@ print("Synthetic sequential SQLite only; network and OS crash NOT RUN")</code></
     <!-- reader-example-return:services-outbox-retry-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="postgres-revision-upsert-proof">
+    <h4 id="postgres-revision-upsert-proof" class="text-lg font-black">مختبر PostgreSQL: وصل تحديث قديم بعد الجديد، هل UPSERT يحمي الحالة؟</h4>
+    <p class="mt-2 leading-7">تخيّل مصدرًا تدريبيًا موثوقًا ينشر لقطة كاملة لكمية معدّة مع رقم إصدار متزايد لكل زوج (الفريق، المعدّة). اللقطة ليست زيادة أو خصمًا للكمية. عند وصول إصدار قديم بعد إصدار أحدث، <bdi dir="ltr"><code>INSERT ... ON CONFLICT ... DO UPDATE</code></bdi> بلا شرط قد يستبدل الحالة الحديثة رغم نجاح SQL. نريد فقط تطبيق إصدار أعلى، وإصدار مساوي بنفس القيمة إعادة مقبولة بلا كتابة، ومساوٍ بقيمة مختلفة تعارض يحتاج مراجعة. هذه سياسة اصطناعية لسجل اللقطات، لا سياسة كل حجز أو مخزون، ولا يعتمد ترتيب الإصدار على وقت وصوله.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2">
+      <div class="rounded-xl border border-[var(--border-color)] p-3"><strong>الحالة الأصلية</strong><p class="mt-1 text-sm leading-7">الفريق A: إصدار 3 وكمية 4. الفريق B لنفس المعدّة: إصدار 8 وكمية 9. لو وصل A بإصدار 2 وكمية 99، هل يبقى المخزون 4؟</p><bdi dir="ltr" class="font-mono">A · v3 · 4 / B · v8 · 9</bdi></div>
+      <div class="rounded-xl border border-[var(--border-color)] p-3"><strong>شرط استبدال اللقطة</strong><p class="mt-1 text-sm leading-7">قارن الإصدار المخزّن بالجديد داخل جملة الكتابة نفسها. صف واحد من RETURNING يعني أن الجملة أدخلت أو حدّثت صفًا في هذه العينة؛ صفر صف لا يعني أن السجل غير موجود.</p><bdi dir="ltr" class="font-mono [overflow-wrap:anywhere]">stored.rev &lt; EXCLUDED.rev</bdi></div>
+    </div>
+    <p class="mt-2 leading-7">في مجلد تدريب منفصل مع Node.js 24 وnpm، نفّذ <code dir="ltr">npm init -y</code> ثم <code dir="ltr">npm install --save-exact @electric-sql/pglite@0.6.4</code> (يحتاج إنترنت للتثبيت الأول). انسخ إلى <bdi dir="ltr"><code>postgres_revision_upsert_lab.mjs</code></bdi> وشغّل <code dir="ltr">node postgres_revision_upsert_lab.mjs</code>. المحرك PostgreSQL مضمّن في الذاكرة، جدولان اصطناعيان لنفس المدخلات. لا اتصال بقاعدة مشروعك. نقرأ كل محاولة بعد تنفيذها على الاتصال نفسه بالتسلسل، دون كاتب آخر.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Node.js / PostgreSQL WASM · postgres_revision_upsert_lab.mjs</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تحديث اللقطة حسب الإصدار">نسخ الكود</button></div>
+      <pre class="code-content"><code>import assert from "node:assert/strict";
+import { PGlite } from "@electric-sql/pglite";
+
+const db = new PGlite("memory://");
+const original = [
+  { team: "A", item: "Camera", rev: 3, available: 4 },
+  { team: "B", item: "Camera", rev: 8, available: 9 },
+];
+const record = (team, rev, available) =&gt; ({ team, item: "Camera", rev, available });
+const params = row =&gt; [row.team, row.item, row.rev, row.available];
+const current = async row =&gt; (await db.query(
+  "SELECT team,item,rev,available FROM snapshots WHERE team=$1 AND item=$2",
+  [row.team, row.item]
+)).rows;
+
+async function apply(row) {
+  const { rows } = await db.query(
+    "INSERT INTO snapshots VALUES ($1,$2,$3,$4) " +
+    "ON CONFLICT(team,item) DO UPDATE SET " +
+    "rev=EXCLUDED.rev, available=EXCLUDED.available " +
+    "WHERE snapshots.rev &lt; EXCLUDED.rev " +
+    "RETURNING team,item,rev,available", params(row)
+  );
+  // In this sequential fixture, no other writer runs between these queries.
+  const read = await current(row);
+  if (read.length !== 1 || rows.length &gt; 1) {
+    return { status: "UNCONFIRMED", returned: rows, current: read };
+  }
+  const stored = read[0];
+  let status = "UNCONFIRMED";
+  if (rows.length === 1) {
+    assert.deepEqual(rows, [row]);
+    assert.deepEqual(stored, row);
+    status = "APPLIED";
+  } else if (stored.rev &gt; row.rev) {
+    status = "STALE";
+  } else if (stored.rev === row.rev) {
+    status = stored.available === row.available ? "REPLAY" : "CONFLICT";
+  }
+  return { status, returned: rows, current: read };
+}
+
+try {
+  await db.exec(
+    "CREATE TABLE snapshots (team TEXT, item TEXT, " +
+    "rev INTEGER NOT NULL CHECK (rev &gt; 0), " +
+    "available INTEGER NOT NULL CHECK (available &gt;= 0), PRIMARY KEY(team,item));" +
+    "CREATE TABLE naive (LIKE snapshots INCLUDING ALL);" +
+    "INSERT INTO snapshots VALUES ('A','Camera',3,4),('B','Camera',8,9);" +
+    "INSERT INTO naive SELECT * FROM snapshots;"
+  );
+  const late = record("A", 2, 99);
+  const naive = await db.query(
+    "INSERT INTO naive VALUES ($1,$2,$3,$4) " +
+    "ON CONFLICT(team,item) DO UPDATE SET rev=EXCLUDED.rev,available=EXCLUDED.available " +
+    "RETURNING team,item,rev,available", params(late)
+  );
+  assert.deepEqual(naive.rows, [late]);
+  assert.deepEqual((await db.query("SELECT * FROM naive ORDER BY team")).rows,
+    [late, original[1]]);
+  console.log("unconditional: A changed from rev 3 to stale rev 2");
+
+  const a4 = record("A", 4, 0), b9 = record("B", 9, 6), c1 = record("C", 1, 2);
+  const cases = [
+    [late, "STALE", original[0]],
+    [a4, "APPLIED", a4],
+    [a4, "REPLAY", a4],
+    [record("A", 4, 7), "CONFLICT", a4],
+    [record("A", 1, 8), "STALE", a4],
+    [b9, "APPLIED", b9],
+    [c1, "APPLIED", c1],
+  ];
+  for (const [row, status, stored] of cases) {
+    const result = await apply(row);
+    assert.deepEqual(result, {
+      status, returned: status === "APPLIED" ? [row] : [], current: [stored]
+    });
+    console.log(row.team, row.rev, row.available, status,
+      "returned=" + result.returned.length, "stored=" + stored.rev + "/" + stored.available);
+  }
+  await assert.rejects(() =&gt; apply(record("A", 5, -1)), { code: "23514" });
+  assert.deepEqual((await db.query("SELECT * FROM snapshots ORDER BY team")).rows,
+    [a4, b9, c1]);
+  console.log("invalid quantity rejected 23514; exact final rows A,B,C");
+  console.log("sequential PGlite memory fixture; concurrency and API NOT RUN");
+} finally {
+  await db.close();
+}</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف النتائج المتوقعة لكل محاولة</summary>
+      <ol class="list-decimal space-y-2 ps-5 leading-7">
+        <li>الكتابة بلا شرط في الجدول المقارن ترجع A بإصدار 2 وكمية 99: نجاح الأمر أعاد الحالة إلى لقطة أقدم. الفريق B لم يتغير.</li>
+        <li>في الجدول الصحيح، وصول A بإصدار 2 لا يرجع صفًا من RETURNING، لكن القراءة المقيّدة بالفريق والمعدّة تؤكد أن A موجود بإصدار 3 وكمية 4: <bdi dir="ltr">STALE</bdi>. ثم وصول إصدار 4 وكمية صفر يرجع صفًا ويثبت القيمة صفرًا، لا مجهولًا: <bdi dir="ltr">APPLIED</bdi>.</li>
+        <li>إعادة A بإصدار 4 وكمية صفر ثم إصدار 4 بكمية 7 ثم إصدار 1 بكمية 8: الثلاث ترجع صفر صف من RETURNING، لكن الحالات مختلفة <bdi dir="ltr">REPLAY / CONFLICT / STALE</bdi>، وتبقى A عند 4/0. لا تكفي نتيجة الكتابة وحدها؛ نقرأ الحالة والقيم.</li>
+        <li>B بإصدار 9 وكمية 6 يُحدَّث مستقلًا، وC بنفس اسم المعدّة وإصدار 1 وكمية 2 يُنشأ. المحاولة A بإصدار 5 وكمية سالبة ترفض بقيد <bdi dir="ltr">23514</bdi>، لا نبتلع الاستثناء باعتباره إعادة آمنة. القراءة النهائية A=4/0، B=9/6، C=1/2؛ افحص الثلاث قيم والمعرّفات.</li>
+      </ol>
+      <p class="mt-2 leading-7">في نسخة تدريبية جرّب استبدال شرط &lt; بـ &lt;=، أو إزالة شرط الإصدار، أو اعتبار نفس الإصدار إعادة مقبولة دائمًا. ستفشل فحوص النتائج. أعد النسخة الأصلية بعد كل تعديل. الشرط يقارن إصدار مصدر معروف وليس عدد المحاولات، ويفترض لقطة كاملة لا عملية خصم.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> وثّق هوية المصدر وكيف يتحقق من الإصدار ونطاق المفتاح ومعنى البيانات المرسلة، وسياسة تضارب نفس الإصدار، ثم سجّل الرد والقراءة الدقيقة في <bdi dir="ltr"><code>docs/SERVICES_SELECTORS_ARCHITECTURE.md</code></bdi>. إذا فشلت القراءة أو تعذر ربط الصف بالمحاولة فلا تدّعِ غياب السجل ولا تعاود الكتابة بلا سياسة موثقة. بين RETURNING والقراءة في نظام متزامن قد يتغير السجل؛ لا تنقل تصنيف المختبر حرفيًا إلى الإنتاج. هذه عينة اتصال واحد وبيانات في الذاكرة؛ لا HTTP أو تفويض أو تزامن أو حفظ دائم أو خادم PostgreSQL خارجي. لم نفحص إضافة قيد لبيانات حقيقية. إذا تعذر التشغيل سجّل «لم يُنفّذ». <a href="#services-seed-conflict-proof" class="inline-flex min-h-[44px] items-center font-bold underline">قارن مع سياسة تجهيز صف ثابت في SQLite</a>.</p>
+    <!-- reader-example-return:postgres-revision-upsert-proof -->
+  </section>
+
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="services-seed-conflict-proof">
     <h4 id="services-seed-conflict-proof" class="text-lg font-black">مختبر: أمر تجهيز البيانات ما رجّع خطأ، لكن هل كل صف جاهز؟</h4>
     <p class="mt-2 leading-7">في عقد تغذية تدريبي (Seed) مستقل، لدينا سجل مصطنع A بكمية 2. المعرّف ثابت وكمية التدريب إلزامية وموجبة. إعادة نفس المعرّف ونفس الكمية مقبولة بلا كتابة ثانية؛ اختلاف الكمية لنفس المعرّف يحتاج مراجعة، والقيمة صفر أو مجهولة مرفوضة. هذه سياسة المثال، وليست قاعدة كل مخزون أو كل عمود كمية.</p>

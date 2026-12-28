@@ -8,7 +8,7 @@ import {POSTGRES_PRACTICE_ID,postgresPracticeExamples,POSTGRES_PRACTICE_CANDIDAT
 test('PostgreSQL practice shortcuts require actual unique included heading and exact copy-only filename',()=>{
   const topics=exampleDirectory(getAllTopics());
   const practices=postgresPracticeExamples(topics);
-  assert.equal(practices.length,5);
+  assert.equal(practices.length,6);
   assert.deepEqual(practices.map(item=>[item.entry.slug,item.entry.anchor,item.entry.codeFilenames[0]]),POSTGRES_PRACTICE_CANDIDATES.map(item=>[item.slug,item.anchor,item.filename]));
   const subset=topics.filter(topic=>topic.slug==='relational-erd-design');
   assert.equal(postgresPracticeExamples(subset).length,1);

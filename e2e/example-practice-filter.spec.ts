@@ -212,3 +212,41 @@ test('runtime group browses real curated practices without text, then intersects
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);
   }
 });
+
+test('delayed search hydration keeps a visible focused practice heading in view without stealing focus from another control',async({browser,baseURL})=>{
+  for(const leaveHeading of [false,true]){
+    const context=await browser.newContext({baseURL,serviceWorkers:'block',viewport:{width:320,height:800}});
+    let release=()=>{};
+    const gate=new Promise<void>(resolve=>{release=resolve;});
+    try{
+      const page=await context.newPage();
+      let delayed=0;
+      await page.route(url=>/\/_next\/static\/chunks\/app\/learn\/examples\/page-[^/]+\.js$/.test(url.pathname),async route=>{
+        delayed++;
+        await gate;
+        await route.continue();
+      });
+      await page.goto('/learn/examples#example-postgres-practice',{waitUntil:'commit'});
+      const heading=page.locator('#example-postgres-practice');
+      const search=page.getByRole('search',{name:'بحث أمثلة وأقسام الشرح'});
+      await expect.poll(()=>delayed).toBeGreaterThan(0);
+      await expect(heading).toBeFocused();
+      await expect(heading).toBeInViewport();
+      await expect(search).toHaveCount(0);
+      const other=page.getByRole('link',{name:'ارجع لمسار التعلم',exact:true});
+      if(leaveHeading){
+        await other.focus();
+        await expect(other).toBeFocused();
+      }
+      release();
+      await expect(search).toBeVisible();
+      if(leaveHeading){
+        await expect(other).toBeFocused();
+        await expect(other).toBeInViewport();
+      }else{
+        await expect(heading).toBeFocused();
+        await expect(heading).toBeInViewport();
+      }
+    }finally{release();await context.close();}
+  }
+});

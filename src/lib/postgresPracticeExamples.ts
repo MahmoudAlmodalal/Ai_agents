@@ -11,6 +11,7 @@ export const POSTGRES_PRACTICE_CANDIDATES=[
   {slug:'postgresql-database-setup',anchor:'postgres-normalized-unique-proof',filename:'postgres_normalized_unique_lab.mjs',runtime:'Node.js 24 · PGlite 0.6.4',question:'هل نجاح التفرد على النص الخام يخفي تعارضًا بعد التطبيع داخل الفريق؟',limit:'فهرس تعبير مركب وبيانات ASCII في الذاكرة؛ لا ترحيل مشروع أو تزامن أو collation لغوي.'},
   {slug:'postgresql-database-setup',anchor:'postgres-not-valid-proof',filename:'postgres_not_valid_lab.mjs',runtime:'Node.js 24 · PGlite 0.6.4',question:'هل إضافة CHECK تعني أن السجلات القديمة أصبحت صالحة؟',limit:'يتحقق من حالة القيد والصفوف قبل التصحيح وبعده؛ لا يثبت ترحيل PostgreSQL خارجي.'},
   {slug:'services-selectors',anchor:'postgres-deferred-fk-proof',filename:'postgres_deferred_fk_lab.mjs',runtime:'Node.js 24 · PGlite 0.6.4',question:'هل إدخال سجل داخل المعاملة يعني أن COMMIT سينجح؟',limit:'يفصل التحقق الفوري والمؤجل والالتزام؛ اتصال واحد في الذاكرة لا تزامن أو أقفال.'},
+  {slug:'services-selectors',anchor:'postgres-revision-upsert-proof',filename:'postgres_revision_upsert_lab.mjs',runtime:'Node.js 24 · PGlite 0.6.4',question:'هل UPSERT المشروط يحافظ على أحدث لقطة، وماذا يعني صفر صف من RETURNING؟',limit:'لقطات وإصدارات اصطناعية متسلسلة بمفتاح مركب؛ لا تزامن أو HTTP أو خادم خارجي.'},
 ] as const;
 export function postgresPracticeExamples(topics:readonly ExampleDirectoryTopic[]){
   return resolvePracticeExamples(topics,POSTGRES_PRACTICE_CANDIDATES);
