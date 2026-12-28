@@ -376,10 +376,14 @@ export const topic08Html = `
     <h4 id="user-flow-coverage-local-lab" class="text-lg font-black">مختبر محلي: تتبّع كل فرع حتى نتيجة مفهومة للمستخدم</h4>
     <p class="mt-2 leading-7">في مخطط BorrowHub أعلاه، الوصول إلى عقدة القرار مش نهاية الرحلة. تتبّع كل فرع من اختيار المعدة حتى رسالة رفض واضحة أو حالة انتظار أو نتيجة التسليم. القاعدة التدريبية: الحساب معتمد، والمعدة متاحة، والطالب تحت الحد؛ بعد إرسال الطلب يحتاج قرار المسؤول، وبعد الموافقة يحتاج تأكيد التسليم من المسؤول قبل حصول الطالب على المعدة.</p>
     <p class="mt-2 leading-7">افصل بين مسار التقديم ومسار التسليم: <bdi dir="ltr">wait-review</bdi> و<bdi dir="ltr">wait-handover</bdi> نقطتا توقف للرصد في هذا النموذج، مش نهايتان لطلب فعلي أو حالتان جديدتان في قاعدة البيانات. إذا لم يتقرر جواب نقطة قرار، لا تتبّع فرع «نعم» من عندك.</p>
-    <p class="mt-2 leading-7">انسخ الكود كاملًا إلى ملف تدريبي جديد <bdi dir="ltr"><code>user_flow_coverage_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python user_flow_coverage_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). القاموس يمثل روابط المخطط يدويًا، وليس قارئ Mermaid أو تطبيقًا حقيقيًا. كل الإجابات مدخلات اصطناعية محددة؛ لا يقرأ بيانات طالب أو مخزن.</p>
+    <p class="mt-2 leading-7">انسخ الكود كاملًا إلى ملف تدريبي جديد <bdi dir="ltr"><code>user_flow_coverage_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python user_flow_coverage_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). القاموس يمثل روابط المخطط يدويًا، وليس قارئ Mermaid أو تطبيقًا حقيقيًا. كل الإجابات مدخلات اصطناعية محددة؛ لا يقرأ بيانات طالب أو مخزن. إذا عطّل Python فحوص assert بخيار -O أو متغير PYTHONOPTIMIZE، يتوقف الملف قبل تشغيل العينة ويطبع أن الفحوص لم تُنفّذ. لا تسجّل نجاحًا لفحص العينة؛ وحتى نجاح العينة لا يعني اختبار مشروعك.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · user_flow_coverage_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تغطية User Flow">نسخ</button></div>
-      <pre class="code-content"><code># Edges of a manually transcribed, synthetic User Flow.
+      <pre class="code-content"><code># Run the evidence checks, not just the example output.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+# Edges of a manually transcribed, synthetic User Flow.
 FLOW = {
     "account": {"yes": "stock", "no": "stop-account"},
     "stock": {"yes": "limit", "no": "stop-stock"},
@@ -687,10 +691,14 @@ export const topic09Html = `
     <h4 id="domain-multiplicity-local-lab" class="text-lg font-black">مختبر محلي: هل العينة تثبت تعددية العلاقة؟</h4>
     <p class="mt-2 leading-7">في BorrowHub، طلب الاستعارة والمعدة مفهومان بينهما علاقة «يحدد المطلوب». لكن هل يسمح طلب واحد بأكثر من معدة؟ عرض طلبين وكل طلب فيه معدة واحدة لا يحسم الحد الأقصى. وحتى قاعدة الحد لعدد الطلبات النشطة لا تجيب عن عدد المعدات داخل الطلب الواحد.</p>
     <p class="mt-2 leading-7">نستخدم أسماء رمزية لطلبين ومعدتين فقط، وليس مفاتيح قاعدة بيانات. القائمة تمثل ارتباطات مرصودة في عينة تدريبية. قد لا تصلنا كل العلاقات، وتكرار نفس الزوج لا يعني وجود معدتين مختلفتين. العدد المحسوب عدد الارتباطات المختلفة المرصودة، مش عدد القطع الحقيقي في المخزن.</p>
-    <p class="mt-2 leading-7">انسخ الكود إلى ملف تدريبي جديد <bdi dir="ltr"><code>domain_multiplicity_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python domain_multiplicity_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). <bdi dir="ltr">approved_max</bdi> يمثل حدًا مفترضًا معتمدًا في الحالة التدريبية فقط، و<code dir="ltr">None</code> يعني أن القرار مفتوح. لا نضع حدًا جديدًا في BorrowHub ولا نستخرج قاعدة من العينة.</p>
+    <p class="mt-2 leading-7">انسخ الكود إلى ملف تدريبي جديد <bdi dir="ltr"><code>domain_multiplicity_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python domain_multiplicity_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). <bdi dir="ltr">approved_max</bdi> يمثل حدًا مفترضًا معتمدًا في الحالة التدريبية فقط، و<code dir="ltr">None</code> يعني أن القرار مفتوح. لا نضع حدًا جديدًا في BorrowHub ولا نستخرج قاعدة من العينة. إذا عطّل Python فحوص assert بخيار -O أو متغير PYTHONOPTIMIZE، يتوقف الملف قبل تشغيل العينة ويطبع أن الفحوص لم تُنفّذ. لا تسجّل نجاحًا لفحص العينة؛ وحتى نجاح العينة لا يعني اختبار مشروعك.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · domain_multiplicity_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تعددية Domain Model">نسخ</button></div>
-      <pre class="code-content"><code># Synthetic concept relations; no database or real product policy.
+      <pre class="code-content"><code># Run the evidence checks, not just the example output.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+# Synthetic concept relations; no database or real product policy.
 REQUESTS = ("request-A", "request-B")
 ONE = ("request-A", "camera")
 TWO = ("request-A", "projector")

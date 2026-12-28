@@ -115,10 +115,14 @@ Start with the first question only.</code></pre>
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="discovery-decision-local-lab">
     <h4 id="discovery-decision-local-lab" class="text-lg font-black">مختبر محلي: متى يصير الجواب قاعدة معتمدة؟</h4>
     <p class="mt-2 leading-7">مثال مستقل عن BorrowHub: نظام تدريبي لحجز قاعة. افترض أن صاحب النظام وافق على عرض جدول القاعات، وأن مدة الحجز لسه سؤال مفتوح. حين يقترح المحاور 30 دقيقة، لا يصبح الرقم قاعدة. بعد موافقة صريحة يمكن ربطه بمتطلب، وإذا اقترح لاحقًا 45 دقيقة يبقى القرار السابق إلى أن يُعتمد تغيير محدد.</p>
-    <p class="mt-2 leading-7">انسخ الكود إلى ملف جديد <bdi dir="ltr"><code>decision_review_lab.py</code></bdi> في مجلد تدريبي، وشغّل <bdi dir="ltr"><code>python decision_review_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). القيم كلها سجلات اصطناعية مع تصنيف ومعرّف ومصدر مفترض؛ البرنامج لا يفهم المحادثة ولا يتحقق من هوية أحد، ولا يوصل لوكيل أو يقرأ أو يعدّل ملفات مشروعك.</p>
+    <p class="mt-2 leading-7">انسخ الكود إلى ملف جديد <bdi dir="ltr"><code>decision_review_lab.py</code></bdi> في مجلد تدريبي، وشغّل <bdi dir="ltr"><code>python decision_review_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). القيم كلها سجلات اصطناعية مع تصنيف ومعرّف ومصدر مفترض؛ البرنامج لا يفهم المحادثة ولا يتحقق من هوية أحد، ولا يوصل لوكيل أو يقرأ أو يعدّل ملفات مشروعك. إذا عطّل Python فحوص assert بخيار -O أو متغير PYTHONOPTIMIZE، يتوقف الملف قبل تشغيل العينة ويطبع أن الفحوص لم تُنفّذ. لا تسجّل نجاحًا لفحص العينة؛ وحتى نجاح العينة لا يعني اختبار مشروعك.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · decision_review_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر مراجعة القرارات">نسخ</button></div>
-      <pre class="code-content"><code># Fictional, manually classified interview records only.
+      <pre class="code-content"><code># Run the evidence checks, not just the example output.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+# Fictional, manually classified interview records only.
 def record(id, question, value, status, role=None,
            source=None, replaces=None):
     return {"id": id, "question": question, "value": value,
@@ -464,10 +468,14 @@ Do not code, design screens or silently resolve conflicts.</code></pre>
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="prd-acceptance-local-lab">
     <h4 id="prd-acceptance-local-lab" class="text-lg font-black">مختبر محلي: احسب نتيجة شرط البحث من السجل الكامل</h4>
     <p class="mt-2 leading-7">حوّل معيار <bdi dir="ltr">NFR-001</bdi> المقترح أعلاه إلى مراجعة عددية. نفترض للتدريب أن معرّفات المحاولات من 1 إلى 100، وأن القياس بالميلي ثانية من إرسال البحث حتى ظهور النتيجة الصحيحة؛ عند 2000 تُحسب سريعة، وعند 2001 و5000 تُحسب بطيئة إن كانت صحيحة، وبعد 5000 تُحسب فاشلة. رد خاطئ سريع يُحسب فشلًا وليس نتيجة سريعة. الخطأ الموثّق بلا زمن نتيجة فاشلة أيضًا.</p>
-    <p class="mt-2 leading-7">انسخ المقطع الكامل إلى ملف تدريبي جديد <bdi dir="ltr"><code>prd_acceptance_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python prd_acceptance_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). يولّد الكود سجلات اصطناعية في الذاكرة؛ لا يقيس زمن أي طلب فعلي، ولا يشغّل متصفحًا أو خادمًا أو وكيلًا. علامة <bdi dir="ltr">scope_ok</bdi> مدخل تدريبي مفترض وليست فحصًا فعليًا للحمل أو الجهاز أو الشبكة.</p>
+    <p class="mt-2 leading-7">انسخ المقطع الكامل إلى ملف تدريبي جديد <bdi dir="ltr"><code>prd_acceptance_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python prd_acceptance_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). يولّد الكود سجلات اصطناعية في الذاكرة؛ لا يقيس زمن أي طلب فعلي، ولا يشغّل متصفحًا أو خادمًا أو وكيلًا. علامة <bdi dir="ltr">scope_ok</bdi> مدخل تدريبي مفترض وليست فحصًا فعليًا للحمل أو الجهاز أو الشبكة. إذا عطّل Python فحوص assert بخيار -O أو متغير PYTHONOPTIMIZE، يتوقف الملف قبل تشغيل العينة ويطبع أن الفحوص لم تُنفّذ. لا تسجّل نجاحًا لفحص العينة؛ وحتى نجاح العينة لا يعني اختبار مشروعك.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · prd_acceptance_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر معيار PRD">نسخ</button></div>
-      <pre class="code-content"><code># Synthetic outcomes for a proposed training criterion.
+      <pre class="code-content"><code># Run the evidence checks, not just the example output.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+# Synthetic outcomes for a proposed training criterion.
 FAST = (True, 2000)
 SLOW = (True, 2001)
 AT_LIMIT = (True, 5000)
@@ -737,10 +745,14 @@ export const topic04SrsHtml = `
       <li><strong>When:</strong> يرسل الطالب طلبًا واحدًا جديدًا؛ نفّذ الحالة من نفس بيانات البداية المحددة.</li>
       <li><strong>Then:</strong> قبل الحد، استجابة تأكيد وسجل إضافي واحد بمعرّف الطلب الجديد وحالة <bdi dir="ltr">PENDING_REVIEW</bdi>. عند الحد أو فوقه، رمز رفض مناسب للحد ونفس السجل تمامًا، بما فيه معرّفات وحالات الطلبات القديمة.</li>
     </ol>
-    <p class="mt-2 leading-7">انسخ الكود إلى ملف تدريبي جديد <bdi dir="ltr"><code>srs_active_limit_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python srs_active_limit_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). هذا نموذج مصغّر بصفوف اصطناعية في الذاكرة، و<code dir="ltr">LIMIT_REACHED</code> رمز تدريبي وليس عقد API معتمدًا. لا يستخدم قاعدة بيانات ولا يحسب جميع حالات النشاط ولا يحجز معدات حقيقية.</p>
+    <p class="mt-2 leading-7">انسخ الكود إلى ملف تدريبي جديد <bdi dir="ltr"><code>srs_active_limit_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python srs_active_limit_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). هذا نموذج مصغّر بصفوف اصطناعية في الذاكرة، و<code dir="ltr">LIMIT_REACHED</code> رمز تدريبي وليس عقد API معتمدًا. لا يستخدم قاعدة بيانات ولا يحسب جميع حالات النشاط ولا يحجز معدات حقيقية. إذا عطّل Python فحوص assert بخيار -O أو متغير PYTHONOPTIMIZE، يتوقف الملف قبل تشغيل العينة ويطبع أن الفحوص لم تُنفّذ. لا تسجّل نجاحًا لفحص العينة؛ وحتى نجاح العينة لا يعني اختبار مشروعك.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · srs_active_limit_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر حد الطلبات SRS">نسخ</button></div>
-      <pre class="code-content"><code># Isolated synthetic model: only the active-request limit.
+      <pre class="code-content"><code># Run the evidence checks, not just the example output.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+# Isolated synthetic model: only the active-request limit.
 A = ("loan-1", "APPROVED")
 B = ("loan-2", "ISSUED")
 C = ("loan-3", "APPROVED")

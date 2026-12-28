@@ -11,7 +11,7 @@ const topicDrafts: TopicDraft[] = [
     ],
     sections: [
       { heading: 'المدخل: موقف ومستخدم ومصدر معرفة', body: 'ابدأ بموقف حقيقي تعرفه أو تريد التحقق منه. اذكر من يحاول إنجاز ماذا، وما العائق، وكيف عرفت ذلك. مقابلة المستخدم لم تحدث لمجرد أن الفكرة تبدو منطقية؛ ميّز الملاحظة عن الافتراض والسؤال المفتوح.' },
-      { heading: 'قرار النطاق: رحلة ذات قيمة من البداية إلى النتيجة', body: 'MVP هنا أصغر رحلة كاملة تستطيع اختبار قيمة ما، لا أقل عدد من الشاشات ولا قائمة ميزات. سمّ صاحب كل خطوة ونقطة القرار والنتيجة التي يراها المستخدم، ثم اذكر ما يمكن تأجيله ولماذا تبقى الرحلة مفيدة من دونه.' },
+      { heading: 'قرار النطاق: رحلة ذات قيمة من البداية إلى النتيجة', body: 'MVP هنا أصغر رحلة كاملة تستطيع اختبار قيمة ما، لا أقل عدد من الشاشات ولا قائمة ميزات. سمّ صاحب كل خطوة ونقطة القرار والنتيجة التي يراها المستخدم، ثم اذكر ما يمكن تأجيله ولماذا تبقى الرحلة مفيدة من دونه.\n\nمختبر رحلة MVP يرفض تشغيل العينة إذا كانت فحوص assert معطلة عبر -O أو PYTHONOPTIMIZE. رسالة Checks not run تعني أن الفحص التدريبي لم يُنفّذ؛ نجاح العينة العادي لا يثبت اختبار مشروع حقيقي.' },
       { heading: 'التسليم إلى Grill Me', body: 'يحفظ `docs/PROJECT_CONTEXT.md` المشكلة والأدوار وحدود الرحلة والقرارات والافتراضات والأسئلة ومعيار نجاح قابل للملاحظة. يستخدمه الموضوع التالي مدخلاً لمقابلة تسأل سؤالاً واحداً في كل مرة؛ الملف ليس PRD معتمداً ولا إذناً ببدء البناء.' },
     ],
     practicalSteps: [
@@ -67,17 +67,17 @@ for (const slug of ['class-diagram-design', 'project-idea-mvp', 'discovery-grill
 for (const slug of ['state-diagram', 'github-docs-collaboration']) {
   LEARNING_CONTENT_GROUP_A[slug].contentVersion = 3;
 }
-LEARNING_CONTENT_GROUP_A['conceptual-domain-model'].contentVersion = 4;
+LEARNING_CONTENT_GROUP_A['conceptual-domain-model'].contentVersion = 5;
 LEARNING_CONTENT_GROUP_A['ux-blueprint'].contentVersion = 8;
 LEARNING_CONTENT_GROUP_A['plantuml'].contentVersion = 4;
 LEARNING_CONTENT_GROUP_A['use-case-diagram'].contentVersion = 5;
 LEARNING_CONTENT_GROUP_A['git-project-docs'].contentVersion = 6;
 LEARNING_CONTENT_GROUP_A['mermaid-syntax'].contentVersion = 4;
-LEARNING_CONTENT_GROUP_A['user-flow-modeling'].contentVersion = 4;
-LEARNING_CONTENT_GROUP_A['srs'].contentVersion = 9;
-LEARNING_CONTENT_GROUP_A['prd-specification'].contentVersion = 5;
-LEARNING_CONTENT_GROUP_A['discovery-grill-me'].contentVersion = 4;
-LEARNING_CONTENT_GROUP_A['project-idea-mvp'].contentVersion = 3;
+LEARNING_CONTENT_GROUP_A['user-flow-modeling'].contentVersion = 5;
+LEARNING_CONTENT_GROUP_A['srs'].contentVersion = 10;
+LEARNING_CONTENT_GROUP_A['prd-specification'].contentVersion = 6;
+LEARNING_CONTENT_GROUP_A['discovery-grill-me'].contentVersion = 5;
+LEARNING_CONTENT_GROUP_A['project-idea-mvp'].contentVersion = 4;
 
 LEARNING_CONTENT_GROUP_A['github-docs-collaboration'].contentVersion = 16;
 LEARNING_CONTENT_GROUP_A['state-diagram'].contentVersion = 6;

@@ -114,10 +114,14 @@ export const topic01Html = `
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="mvp-journey-local-lab">
     <h4 id="mvp-journey-local-lab" class="text-lg font-black">مختبر اختياري: هل رحلة MVP توصل المستخدم لنتيجة مفيدة؟</h4>
     <p class="mt-2 leading-7">مثال منفصل عن BorrowHub: فريق طلابي يريد تسليم ملف مهمة ومعرفة نتيجة مراجعته. نفترض للتدريب أن المسار المطلوب هو تسليم عضو الفريق ثم قبول أو رفض من المراجع ثم ظهور النتيجة للعضو. هذه خطوات مفترضة لهذا المثال، وليست متطلبات مشروعك أو قرارًا مثبتًا بمقابلة.</p>
-    <p class="mt-2 leading-7">بتقدر تراجع المسارين على الورق بدون برمجة. إذا عندك Python، انسخ الكود المحدد إلى ملف تدريبي جديد <bdi dir="ltr"><code>mvp_journey_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python mvp_journey_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). هذا المختبر الاختياري لا يستدعي وكيلًا، ولا يقرأ ملفات مشروعك، ولا يحتاج حزمًا أو اتصالًا. كل خطوة ممثلة بحالة البداية والدور والفعل وحالة النهاية.</p>
+    <p class="mt-2 leading-7">بتقدر تراجع المسارين على الورق بدون برمجة. إذا عندك Python، انسخ الكود المحدد إلى ملف تدريبي جديد <bdi dir="ltr"><code>mvp_journey_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python mvp_journey_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). هذا المختبر الاختياري لا يستدعي وكيلًا، ولا يقرأ ملفات مشروعك، ولا يحتاج حزمًا أو اتصالًا. كل خطوة ممثلة بحالة البداية والدور والفعل وحالة النهاية. إذا عطّل Python فحوص assert بخيار -O أو متغير PYTHONOPTIMIZE، يتوقف الملف قبل تشغيل العينة ويطبع أن الفحوص لم تُنفّذ. لا تسجّل نجاحًا لفحص العينة؛ وحتى نجاح العينة لا يعني اختبار مشروعك.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · mvp_journey_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر رحلة MVP">نسخ</button></div>
-      <pre class="code-content"><code># Fictional team assignment journeys, not real requirements.
+      <pre class="code-content"><code># Run the evidence checks, not just the example output.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+# Fictional team assignment journeys, not real requirements.
 submit = ("draft", "member", "submit", "pending")
 accept = ("pending", "reviewer", "accept", "accepted")
 reject = ("pending", "reviewer", "reject", "rejected")
