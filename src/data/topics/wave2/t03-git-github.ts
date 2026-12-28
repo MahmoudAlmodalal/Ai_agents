@@ -648,6 +648,103 @@ with TemporaryDirectory(prefix="git-remote-training-") as folder:
           <!-- reader-example-return:github-stale-remote-proof -->
         </section>
 
+        <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="github-detached-commit-proof">
+          <h4 id="github-detached-commit-proof" class="text-lg font-black">مختبر Git: حفظت commit وحالة العمل نظيفة، ليش ما عندي فرع؟</h4>
+          <p class="mt-2 leading-7">أحيانًا تفتح نسخة محددة بمعرّف commit حتى تراجعها. في حالة <bdi dir="ltr"><code>detached HEAD</code></bdi> يشير HEAD مباشرةً إلى commit بدل اسم فرع. قراءة نسخة محددة تصرف مناسب للمراجعة؛ لكن لو أدخلت تعديلًا وحفظته في هذه الحالة، يمكن أن يوجد commit فعلي دون تحريك رأس أي فرع مسمّى.</p>
+          <div class="mt-3 grid gap-2 sm:grid-cols-2">
+            <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3"><strong>الاسم غير موجود</strong><p class="mt-1 text-sm leading-7">قبل الانتقال: main عند A؛ HEAD المنفصل يتحرك إلى B بعد الحفظ. الفرع main ما زال A رغم أن git status نظيف.</p></div>
+            <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3"><strong>مرجع جديد مقصود</strong><p class="mt-1 text-sm leading-7">أنشئ فرعًا جديدًا يشير إلى معرّف B بعد مراجعته. إنشاء الفرع وحده لا يبدّل HEAD إليه؛ افحص التبديل أيضًا.</p></div>
+          </div>
+          <p class="mt-3 leading-7"><strong>توقّع:</strong> بعد حفظ B، ماذا يرجع <bdi dir="ltr"><code>git branch --show-current</code></bdi>؟ هل اختفى B؟ ماذا يشير إليه main؟ وهل يكفي إنشاء اسم فرع حتى تصبح كل كتابة لاحقة عليه؟</p>
+          <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>detached_commit_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python3 detached_commit_lab.py</code></bdi> (Python 3.11+ وGit 2.32+ على Linux أو WSL دون -O). ينشئ مستودعًا وملفات اصطناعية في مجلد مؤقت بإعدادات Git معزولة، بدون طرف بعيد. لا تنفّذ أوامر التبديل منفصلة في مشروعك؛ لا يوجد reset أو حذف فرع أو رفع في المثال.</p>
+          <div class="code-container my-3" dir="ltr">
+            <div class="code-header"><span class="code-lang">Python / Git · detached_commit_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر commit بلا فرع">نسخ الكود</button></div>
+            <pre class="code-content"><code>import os
+import subprocess
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+with TemporaryDirectory(prefix="git-detached-training-") as folder:
+    root = Path(folder)
+    repo, home, template = root / "repo", root / "home", root / "empty"
+    for path in (repo, home, template):
+        path.mkdir()
+    env = {
+        "PATH": os.environ["PATH"], "HOME": str(home),
+        "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_ALLOW_PROTOCOL": "file", "LC_ALL": "C",
+    }
+
+    def run(*args, check=True):
+        return subprocess.run(["git", *args], cwd=repo, env=env,
+            capture_output=True, text=True, check=check, timeout=15)
+
+    def git(*args):
+        return run(*args).stdout.strip()
+
+    def named_branches_containing(commit):
+        return git("for-each-ref", "--contains=" + commit,
+                   "--format=%(refname)", "refs/heads/").splitlines()
+
+    git("init", "--initial-branch=main", "--template=" + str(template))
+    git("config", "--local", "user.name", "Training Learner")
+    git("config", "--local", "user.email", "learner@example.invalid")
+    (repo / "README.md").write_text("Synthetic base", encoding="utf-8")
+    git("add", "--", "README.md")
+    git("commit", "-m", "Training base")
+    base = git("rev-parse", "HEAD")
+    assert git("branch", "--show-current") == "main"
+
+    # Inspect an exact revision rather than switching to a named branch.
+    git("switch", "--detach", base)
+    assert git("rev-parse", "HEAD") == base
+    assert git("branch", "--show-current") == ""
+    assert run("symbolic-ref", "-q", "HEAD", check=False).returncode == 1
+    print("exact revision checkout: detached, main unchanged")
+
+    (repo / "SRS.md").write_text("Synthetic requirement", encoding="utf-8")
+    git("add", "--", "SRS.md")
+    git("commit", "-m", "Training change")
+    saved = git("rev-parse", "HEAD")
+    assert saved != base
+    assert git("rev-parse", "HEAD^") == base
+    assert git("status", "--porcelain") == ""
+    assert git("branch", "--show-current") == ""
+    assert git("rev-parse", "main") == base
+    assert git("show", saved + ":SRS.md") == "Synthetic requirement"
+    assert named_branches_containing(saved) == []
+    print("commit exists and worktree clean; no named branch contains it")
+
+    # Create a NEW named reference to the exact inspected commit.
+    git("branch", "recovery-training", saved)
+    assert git("rev-parse", "recovery-training") == saved
+    assert named_branches_containing(saved) == ["refs/heads/recovery-training"]
+    assert git("branch", "--show-current") == ""
+    print("new branch holds exact commit; HEAD still detached")
+
+    git("switch", "recovery-training")
+    assert git("branch", "--show-current") == "recovery-training"
+    assert git("rev-parse", "HEAD") == saved
+    assert git("rev-parse", "main") == base
+    assert git("diff", "--name-only", "main...recovery-training") == "SRS.md"
+    assert git("show", "HEAD:SRS.md") == "Synthetic requirement"
+    assert git("status", "--porcelain") == ""
+    assert git("remote") == ""
+    print("attached to new branch; main unchanged; exact SRS present")
+    print("no remote, no push, no deployment")</code></pre>
+          </div>
+          <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+            <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف أين بقي الـcommit وكيف يختلف HEAD عن اسم الفرع</summary>
+            <ol class="mt-2 list-decimal ps-5 space-y-2 text-sm leading-7">
+              <li>عند اختيار A مباشرة نرى نفس المعرّف الذي يحمله main، لكن اسم الفرع الحالي فارغ. فحص symbolic-ref يؤكد أن HEAD غير مرتبط باسم فرع؛ تطابق معرّف commit وحده ليس دليلًا على اسم الفرع الحالي.</li>
+              <li>بعد حفظ B: حالة الملفات نظيفة، معرّف B مختلف وأصله A، ومحتوى SRS موجود فعلًا في B. لا يوجد فرع محلي مسمّى يحتوي B. الـcommit لا يختفي فورًا، لكنه غير مثبت بفرع محلي في العينة؛ حافظ عليه قبل الانتقال إذا تقصد تسليمه.</li>
+              <li>إنشاء recovery-training عند B يثبت معرّف B في المرجع الجديد. HEAD لسه منفصل حتى نبدّل إلى الاسم الجديد. بعد التبديل، الاسم ومعرّف الرأس ومحتوى SRS والفارق مع main كلها مطابقة. main لم يتغيّر، ولا طرف بعيد أصلًا.</li>
+            </ol>
+          </details>
+          <p class="mt-3 leading-7"><strong>جرّب تغييرًا مقصودًا:</strong> في نسخة التدريب، أنشئ الفرع الجديد عند A بدل B، أو احذف التبديل النهائي؛ يكتشف الاختبار فرق المعرّف أو بقاء HEAD منفصلًا. في مشروعك، اقرأ الفرع الحالي ومعرّف HEAD وحالة الملفات أولًا؛ عند وجود تعديل محفوظ غير مرتبط باسم، راجع محتواه ثم اختر اسمًا جديدًا مقصودًا دون استبدال فرع موجود أو إعادة كتابة تاريخ. لا تعتمد على بقاء commit بلا مرجع إلى أجل غير محدد. هذا دليل محلي اصطناعي وليس فحصًا لرفع GitHub أو PR أو نشر أو صلاحيات. <a href="#github-remote-branch-evidence" class="inline-flex min-h-[44px] items-center font-bold underline">راجع التحقق من الفرع البعيد بعد اختيار الفرع المقصود</a>. مثال للنسخ، لا ملف تنزيل مستقل.</p>
+          <!-- reader-example-return:github-detached-commit-proof -->
+        </section>
+
         <section class="callout note" aria-labelledby="github-pr-base-example">
           <h4 id="github-pr-base-example">مثال: ليش ظهر ملف PRD وأنا عدّلت SRS بس؟</h4>
           <p>في مستودع BorrowHub تجريبي، <code dir="ltr">main</code> فيه <code dir="ltr">docs/PRD.md</code> أصلًا، لكن فرع <code dir="ltr">preview</code> تفرّع قبل إضافته. أنشأت فرع <code dir="ltr">docs/srs-specification</code> من <code dir="ltr">main</code> وأضفت إليه <code dir="ltr">docs/SRS.md</code> فقط. الهدف المتفق عليه هو <code dir="ltr">main</code>.</p>
