@@ -16,6 +16,7 @@ export const TYPESCRIPT_PRACTICE_CANDIDATES=[
   {slug,anchor:'ts-status-map-proof',filename:'status_labels_lab.ts',runtime,question:'هل يغطي العرض حالات العقد الجديدة وهل القيمة الواردة معروفة؟',limit:'strict وفحص تغطية الخريطة ومفاتيحها؛ لا انتقال حالات حقيقي أو API.'},
   {slug,anchor:'ts-object-projection-proof',filename:'card_projection_lab.ts',runtime,question:'هل يزيل النوع الأضيق أو satisfies حقولًا من JSON؟',limit:'strict وفحص النص الناتج عن كائن اصطناعي؛ لا يثبت حماية بيانات وصلت للمتصفح.'},
   {slug,anchor:'ts-indexed-lookup-proof',filename:'indexed_lookup_lab.ts',runtime,question:'هل يوجد سجل فعلًا لكل مفتاح نصي في Record؟',limit:'strict + noUncheckedIndexedAccess؛ فحص بحث محلي، لا صلاحيات أو API.'},
+  {slug,anchor:'ts-readonly-snapshot-proof',filename:'readonly_snapshot_lab.ts',runtime,question:'هل readonly أو النسخة السطحية تحافظ على الكمية السابقة؟',limit:'strict وفحص هوية الكائن والحقول المتداخلة، لا React أو API أو حفظ.'},
 ] as const;
 
 export function typescriptPracticeExamples(topics:readonly ExampleDirectoryTopic[]){

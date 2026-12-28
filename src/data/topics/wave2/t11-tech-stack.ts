@@ -474,6 +474,78 @@ console.log("Local objects only; API NOT RUN");</code></pre>
     <!-- reader-example-return:ts-indexed-lookup-proof -->
   </section>
 
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="ts-readonly-snapshot-proof">
+    <h4 id="ts-readonly-snapshot-proof" class="text-lg font-black">مختبر TypeScript: readonly يعني إن الرقم القديم ما بيتغيّر؟</h4>
+    <p class="mt-2 leading-7">قبل مراجعة بطاقة معدّة في مثال تدريبي، بدنا نحتفظ بكمية 2 عشان نقارنها بالتعديل اللاحق. <bdi dir="ltr"><code>Readonly&lt;Card&gt;</code></bdi> يمنع إسناد خصائص المستوى الأول عبر هذا النوع أثناء فحص المترجم، لكنه لا ينشئ نسخة ولا يجعل الكائن المتداخل غير قابل للتعديل. والانتشار <bdi dir="ltr"><code>{ ...current }</code></bdi> ينسخ المستوى الأول فقط.</p>
+    <div class="my-3 grid gap-2 sm:grid-cols-2">
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>عرض للقراءة ونسخة سطحية</strong><p class="mt-1 text-sm leading-7">الكائن المتداخل stock مشترك. لو تغيّرت الكمية إلى 3، شو رح تشوف بالمراجعة؟</p></div>
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>لقطة مستقلة للحقول المطلوبة</strong><p class="mt-1 text-sm leading-7">أنشئ stock جديدًا بالكمية الحالية. لا نعتمد على النوع وحده لحفظ رقم 2.</p></div>
+    </div>
+    <p class="mt-2 leading-7">انسخ الكود إلى <bdi dir="ltr"><code>readonly_snapshot_lab.ts</code></bdi> داخل مجلد تدريب مستقل فيه TypeScript وNode.js مثبتان محليًا. توقّع النتائج، ثم استخدم مجلد إخراج جديدًا وشغّل Node فقط عند نجاح الترجمة. لا شبكة أو API أو React؛ الكائنات اصطناعية.</p>
+    <pre dir="ltr" class="whitespace-pre-wrap break-words text-left text-xs leading-6">npx --no-install tsc --strict --target ES2022 --module commonjs --skipLibCheck --noEmitOnError --outDir out-readonly readonly_snapshot_lab.ts
+node out-readonly/readonly_snapshot_lab.js</pre>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">TypeScript · readonly_snapshot_lab.ts</span><button class="copy-btn" type="button" aria-label="نسخ مختبر اللقطة المستقلة">نسخ الكود</button></div>
+      <pre class="code-content"><code>type Card = { id: string; stock: { quantity: number } };
+type Snapshot = Readonly&lt;{ id: string; stock: Readonly&lt;{ quantity: number }&gt; }&gt;;
+
+const current: Card = { id: "BH-01", stock: { quantity: 2 } };
+const view: Readonly&lt;Card&gt; = current;
+const shallow: Readonly&lt;Card&gt; = { ...current };
+const frozen = Object.freeze({ ...current });
+const snapshot: Snapshot = {
+  id: current.id,
+  stock: { quantity: current.stock.quantity },
+};
+
+if (false) {
+  // @ts-expect-error Intentional readonly-property diagnostic.
+  view.id = "BH-02";
+  // @ts-expect-error Intentional nested readonly-property diagnostic.
+  snapshot.stock.quantity = 99;
+}
+
+function check(label: string, actual: unknown, expected: unknown) {
+  if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+    throw new Error(label + ": " + JSON.stringify(actual));
+  }
+  console.log(label, JSON.stringify(actual));
+}
+
+check("identity", [view === current, shallow === current,
+  shallow.stock === current.stock, snapshot.stock === current.stock],
+  [true, false, true, false]);
+
+// Readonly&lt;Card&gt; is shallow; changing the nested stock is allowed.
+view.stock.quantity = 3;
+check("after view", [current.stock.quantity, view.stock.quantity,
+  shallow.stock.quantity, frozen.stock.quantity, snapshot.stock.quantity],
+  [3, 3, 3, 3, 2]);
+
+// Object.freeze prevents a top-level property change, not a nested one.
+check("frozen root", Reflect.set(frozen, "id", "BH-02"), false);
+frozen.stock.quantity = 4;
+check("after nested change", [current.stock.quantity,
+  shallow.stock.quantity, frozen.stock.quantity, snapshot.stock.quantity],
+  [4, 4, 4, 2]);
+check("snapshot source", snapshot, { id: "BH-01", stock: { quantity: 2 } });
+console.log("Local objects only; React and API NOT RUN");</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف ما بقي من الكمية الأصلية</summary>
+      <ul class="space-y-2 text-sm leading-7">
+        <li>الهوية: view هو نفس current. shallow كائن جديد، لكن stock نفسه. snapshot فيه stock مستقل.</li>
+        <li>عند تغيير الكمية عبر view، القيم بالترتيب المحدد في الكود هي <bdi dir="ltr">[3, 3, 3, 3, 2]</bdi>. نجاح الترجمة لا يضمن الاحتفاظ بالكمية القديمة.</li>
+        <li><bdi dir="ltr"><code>Object.freeze</code></bdi> سطحي كذلك: رفض Reflect.set كتابة id في الكائن المجمّد، لكن الكمية المتداخلة تغيّرت إلى 4. اللقطة المستقلة بقيت 2.</li>
+        <li>تعليقا <bdi dir="ltr"><code>@ts-expect-error</code></bdi> داخل فرع لا يعمل موجودان لفحص تشخيص المترجم فقط. احذفهما من نسخة مستقلة، وتوقّع رفض الترجمة للخصائص readonly. لا تشغّل إخراجًا قديمًا. ثم جرّب في نسخة أخرى تغيير stock المستقل إلى <bdi dir="ltr"><code>stock: current.stock</code></bdi>؛ الترجمة تمر، لكن فحص الهوية يفشل.</li>
+      </ul>
+      <p class="mt-2 leading-7">عملنا لقطة للحقول المعروفة في العقد التدريبي؛ هذا ليس تجميدًا عميقًا عامًا لكل كائن، ولا حماية صلاحيات. لا تفترض أن كل كائن TypeScript يمكن نسخه بانتشار واحد.</p>
+    </details>
+    <p class="mt-2 leading-7"><strong>طبّق على مشروعك:</strong> عند مراجعة نتيجة تعديل أو حفظ، حدّد القيم السابقة المطلوبة وانسخ الحقول المتداخلة التي تحتاجها بحسب عقدها. وثّق هوية الكائن والمخرجات قبل وبعد محاولة التعديل في <bdi dir="ltr"><code>docs/TYPESCRIPT_GUIDELINES.md</code></bdi>. نتيجة اللقطة المحلية لا تثبت بقاء البيانات على الخادم أو صحة تحديث React. إذا لم تشغّل الفحص سجّل «لم يُنفّذ».</p>
+    <a href="#ts-object-projection-proof" class="inline-flex min-h-[44px] items-center rounded-md px-2 font-bold underline">راجع الفرق بين النوع والكائن الجديد</a>
+    <!-- reader-example-return:ts-readonly-snapshot-proof -->
+  </section>
+
   <div class="callout tip my-6"><p class="leading-7">المواضيع 30–32 تجهز عقود البيانات وأمثلة المكونات وخريطة التنسيق قبل إنشاء التطبيق. اكتب المسودات الآن؛ بعد تهيئة مشروع Next.js في الموضوع 33 انقلها إلى ملفات المشروع وشغّل فحص الأنواع والعرض. لا تفترض وجود npm scripts أو Tailwind مهيأ قبل ذلك.</p></div>
 
   <!-- 2. Converting ERD & Domain Model to TS Interfaces -->
