@@ -26,6 +26,7 @@ export const RELEASE_MISSING_INTERVAL_ID = 'release-report-missing-interval';
 export const QA_RETEST_EXAMPLE_ID = 'starter-qa-retest-example';
 export const QA_RETEST_EXAMPLE_PATH = `/templates#${QA_RETEST_EXAMPLE_ID}`;
 export const DRAFT_CASE_INDEX_ID = 'draft-case-index';
+export const FAQ_BASELINE_CASE_ID = 'draft-case-faq-baseline';
 export const AI_COMPARISON_INPUT_REVISION_ID = 'draft-comparison-input-revision';
 export const DRAFT_STALE_RESPONSE_ID = 'draft-case-stale';
 export const NO_MODEL_DECISION_ID = 'draft-no-model-decision';

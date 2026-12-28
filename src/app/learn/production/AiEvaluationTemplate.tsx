@@ -1,6 +1,6 @@
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { AI_COMPARISON_INPUT_REVISION_ID, AI_FIRST_CARD_ID, AI_EVALUATION_BLANK_ID, AI_EVALUATION_WORKSHEET_ID, AI_EVALUATION_SOURCE_AUDIT_ID, AI_TASK_COST_ID, NO_MODEL_ATTACHMENT_ID, NO_MODEL_ROUTING_PROOF_ID, NO_MODEL_REDELIVERY_ID } from '@/src/lib/productionAnchors';
+import { AI_COMPARISON_INPUT_REVISION_ID, AI_FIRST_CARD_ID, AI_EVALUATION_BLANK_ID, AI_EVALUATION_WORKSHEET_ID, AI_EVALUATION_SOURCE_AUDIT_ID, AI_TASK_COST_ID, NO_MODEL_ATTACHMENT_ID, NO_MODEL_ROUTING_PROOF_ID, NO_MODEL_REDELIVERY_ID, FAQ_BASELINE_CASE_ID } from '@/src/lib/productionAnchors';
 import { MarkdownTemplateCopy } from './MarkdownTemplateCopy';
 import styles from './production.module.css';
 
@@ -41,6 +41,8 @@ export function AiEvaluationTemplate() {
       <a href={`#${NO_MODEL_ATTACHMENT_ID}`} className={styles.secondary}>راجع مثال توجيه المرفق بدون نموذج</a>
       <a href={`#${NO_MODEL_ROUTING_PROOF_ID}`} className={styles.secondary}>جرّب فحص القاعدة في الذاكرة</a>
       <a href={`#${NO_MODEL_REDELIVERY_ID}`} className={styles.secondary}>جرّب فحص تكرار الحدث</a>
+      <p className="mt-2">إذا مهمتك ردّ أسئلة محددة، اختبر القاعدة البسيطة أولًا، وحافظ على المصدر والأسئلة نفسها قبل أي مقارنة مع نموذج.</p>
+      <a href={`#${FAQ_BASELINE_CASE_ID}`} className={styles.secondary}>راجع مقارنة الأسئلة الأربعة والمدخل القابل للنسخ</a>
     </div>
     <div className={`${styles.traceTakeaways} no-print`}>
       <p id="ai-evaluation-revised-input-scope">بمقارنة جولتين، سجّل مرجع النص في كل جولة. إذا تغيّر النص، تطابق رقم الحالة ما بكفي حتى تعتبر النتيجتين مقارنة مباشرة.</p>

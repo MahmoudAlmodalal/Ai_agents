@@ -1,11 +1,12 @@
-import { FAQ_TRAINING_SOURCE, faqBaselineResults, faqAliasComparison } from '@/src/data/productionFaqBaseline';
+import { FAQ_TRAINING_SOURCE, faqBaselineResults, faqAliasComparison, FAQ_EVALUATION_INPUT } from '@/src/data/productionFaqBaseline';
 import { FaqRulePractice } from './FaqRulePractice';
+import { CopyTextWithFallback } from '@/src/components/CopyTextWithFallback';
 import { ProductionCaseFinder } from './ProductionCaseFinder';
 import { TaskClassificationExample } from './TaskClassificationExample';
 import { CollapseDraftExamples } from './CollapseDraftExamples';
 import { PRODUCTION_DRAFT_LAB_ID } from '@/src/data/productionSupplement';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { DRAFT_CASE_INDEX_ID as draftCaseIndex, AI_COMPARISON_INPUT_REVISION_ID, AI_FIRST_CARD_ID, AI_EVALUATION_WORKSHEET_ID, DRAFT_STALE_RESPONSE_ID, QA_CANCEL_RETRY_ID, NO_MODEL_ATTACHMENT_ID, NO_MODEL_DECISION_ID, NO_MODEL_ROUTING_PROOF_ID } from '@/src/lib/productionAnchors';
+import { DRAFT_CASE_INDEX_ID as draftCaseIndex, AI_COMPARISON_INPUT_REVISION_ID, AI_FIRST_CARD_ID, AI_EVALUATION_WORKSHEET_ID, DRAFT_STALE_RESPONSE_ID, QA_CANCEL_RETRY_ID, NO_MODEL_ATTACHMENT_ID, NO_MODEL_DECISION_ID, NO_MODEL_ROUTING_PROOF_ID, FAQ_BASELINE_CASE_ID } from '@/src/lib/productionAnchors';
 import { REACT_SEARCH_PRACTICE } from '@/src/lib/readerAnchors';
 import styles from './production.module.css';
 
@@ -79,7 +80,7 @@ const draftCaseGroups = [
       ['draft-case-missing-output', 'تقييم الجودة عند غياب الرد'],
       ['draft-case-partial-review', 'وصلت الردود، بس المراجعة جزئية'],
       ['draft-case-review-disagreement', 'نفس الرد ومراجعان اختلفوا بالحكم'],
-      ['draft-case-faq-baseline', 'قاعدة أسئلة بسيطة أم نموذج؟'],
+      [FAQ_BASELINE_CASE_ID, 'قاعدة أسئلة بسيطة أم نموذج؟'],
     ],
   },
 ] as const;
@@ -619,7 +620,7 @@ export function DraftReviewExample() {
         </div>
       </details>
       <details className={styles.releaseAnswer}>
-        <summary id="draft-case-faq-baseline" className={styles.jumpTarget}>بوت أسئلة الطلاب: هل تكفي قاعدة بسيطة بدل النموذج؟</summary>
+        <summary id={FAQ_BASELINE_CASE_ID} className={styles.jumpTarget}>بوت أسئلة الطلاب: هل تكفي قاعدة بسيطة بدل النموذج؟</summary>
         <p><strong>تمرين مستقل ببيانات اصطناعية:</strong> ورقة تعليمات وهمية <bdi dir="ltr"><code>{FAQ_TRAINING_SOURCE.id}</code></bdi> فيها معلومتان فقط:</p>
         <ul className="list-disc space-y-1 ps-5"><li>{FAQ_TRAINING_SOURCE.groupA}</li><li>{FAQ_TRAINING_SOURCE.groupB}</li></ul>
         <p>الورقة لا تذكر سياسة التأخير. اتفقنا قبل التشغيل أن السؤال المدعوم يحتاج جوابًا من الورقة؛ المعلومة الغائبة تحتاج امتناعًا عن التخمين، وموعد بدون اسم مجموعة يحتاج سؤال توضيح. قاعدة البداية تبحث بمفتاح مطابق بعد إزالة الفراغات من الطرفين، لا تفهم إعادة الصياغة.</p>
@@ -646,10 +647,19 @@ export function DraftReviewExample() {
           <h3 id="draft-faq-rule-practice">جرّب القاعدتين بنفسك على سؤال تدريبي</h3>
           <FaqRulePractice />
         </section>
+        <section className={styles.traceTakeaways} aria-labelledby="draft-faq-evaluation-input">
+          <h3 id="draft-faq-evaluation-input" tabIndex={-1} className={styles.jumpTarget}>جهّز نفس المصدر والأسئلة لمقارنة اختيارية</h3>
+          <p>هذا نص المدخل فقط، بدون أحكام القاعدة وإجابات المراجعة. إذا اخترت تجربة نموذج، انسخه يدويًا في جلسة جديدة. سجّل النسخة والإعدادات والرد الفعلي لكل سؤال، وقارن الرد بمعيار المصدر أعلاه. الأسئلة المعروفة ليست تقييمًا أعمى، ولا تُنسب النتيجة لنموذج لم يُشغّل.</p>
+          <pre dir="auto" tabIndex={0} aria-label="المصدر والأسئلة الأربعة للنسخ" className="my-2 max-w-full whitespace-pre-wrap rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-2 text-sm leading-7 [overflow-wrap:anywhere]">{FAQ_EVALUATION_INPUT}</pre>
+          <div className="no-print flex min-w-0 flex-wrap gap-2">
+            <CopyTextWithFallback text={FAQ_EVALUATION_INPUT} contextLabel="مدخل مقارنة الأسئلة الأربعة" />
+          </div>
+          <p>النسخ ليس إرسالًا ولا استدعاءً أو حفظًا. للنسخ دون JavaScript حدّد النص أعلاه يدويًا.</p>
+        </section>
         <p><strong>المقارنة مع نموذج: لم تُنفّذ.</strong> لتقييم نموذج، ثبّت الورقة والأسئلة الأربعة والمعيار، وافحص الإجابة المدعومة والامتناع والتوضيح والاختلاق كلًّا على حدة. لا تدّعِ تفوّق أحد الحلّين أو زمن استجابة البوت. نفّذ القاعدة على بيانات التدريب المحلية فقط؛ ليست خدمة رسائل أو تجربة طلاب حقيقيين.</p>
         <div className={styles.evidenceSheetActions}>
           <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب مقارنة القاعدة والاقتراح</a>
-          <DraftExampleReturn id="draft-case-faq-baseline" />
+          <DraftExampleReturn id={FAQ_BASELINE_CASE_ID} />
         </div>
       </details>
       <aside className={styles.noAiDecision} aria-label="مثال توثيق قرار بدون نموذج">

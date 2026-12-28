@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { exactCourseFaq, faqBaselineResults, FAQ_TRAINING_CASES, faqAliasComparison } from './productionFaqBaseline';
+import { exactCourseFaq, faqBaselineResults, FAQ_TRAINING_CASES, faqAliasComparison, FAQ_EVALUATION_INPUT, FAQ_TRAINING_SOURCE } from './productionFaqBaseline';
 
 test('four fixed questions distinguish missed coverage from supported answers, abstention and clarification', () => {
   const rows=faqBaselineResults();
@@ -27,4 +27,13 @@ test('an explicit alias fixes the known wording without proving other paraphrase
   assert.equal(rows[4].after.kind,'abstain');
   assert.equal(rows[5].after.text,'المجموعة ب: الخميس، الساعة 18:00.');
   assert.equal(exactCourseFaq(FAQ_TRAINING_CASES[1].question).kind,'abstain');
+});
+
+test('optional model comparison packet contains only common source and four questions, not per-case judgements',()=>{
+  assert.ok(FAQ_EVALUATION_INPUT.includes(FAQ_TRAINING_SOURCE.id));
+  assert.ok(FAQ_EVALUATION_INPUT.includes(FAQ_TRAINING_SOURCE.groupA));
+  assert.ok(FAQ_EVALUATION_INPUT.includes(FAQ_TRAINING_SOURCE.groupB));
+  for(const row of FAQ_TRAINING_CASES)assert.ok(FAQ_EVALUATION_INPUT.includes(row.id+': '+row.question));
+  assert.doesNotMatch(FAQ_EVALUATION_INPUT,/Q5|Q6|مطابق|غير مطابق|أي مجموعة: أ أم ب؟|ما لقيت مطابقة/);
+  assert.equal(FAQ_EVALUATION_INPUT.split('الأسئلة:')[1].trim().split('\n').length,4);
 });

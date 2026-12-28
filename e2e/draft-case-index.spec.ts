@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { FAQ_EVALUATION_INPUT } from '../src/data/productionFaqBaseline';
 import { PRODUCTION_WORKSHEET_TEXT } from '../src/data/productionWorksheets';
 
 for (const javaScriptEnabled of [true, false]) {
@@ -819,3 +820,46 @@ test('opening the native FAQ case before scripts arrive preserves its practice',
     await expect(panel.getByRole('group',{name:'نتيجة آخر تشغيل للقاعدتين'})).toHaveCount(0);
   }finally{release();}
 });
+
+
+for(const mode of ['copy','denied','no-script'] as const){
+  test(`worksheet returns to the exact fictional model input with no prefilled judgements (${mode})`,async({browser,baseURL})=>{
+    const context=await browser.newContext({baseURL,javaScriptEnabled:mode!=='no-script',viewport:{width:320,height:800}});
+    if(mode==='copy')await context.grantPermissions(['clipboard-read','clipboard-write']);
+    if(mode==='denied')await context.addInitScript(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:()=>Promise.reject(new Error('Synthetic clipboard denial'))}}));
+    try{
+      const page=await context.newPage();
+      await page.goto('/learn/production/16#ai-evaluation-worksheet');
+      const worksheet=page.locator('#ai-evaluation-worksheet');
+      if(mode==='no-script' && await worksheet.locator('..').getAttribute('open')===null)await worksheet.press('Enter');
+      else await expect(worksheet.locator('..')).toHaveAttribute('open','');
+      const link=worksheet.locator('..').getByRole('link',{name:'راجع مقارنة الأسئلة الأربعة والمدخل القابل للنسخ'});
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      await expect(page).toHaveURL('/learn/production/16#draft-case-faq-baseline');
+      const summary=page.locator('#draft-case-faq-baseline');
+      if(mode==='no-script' && await summary.locator('..').getAttribute('open')===null)await summary.press('Enter');
+      else await expect(summary.locator('..')).toHaveAttribute('open','');
+      const group=page.getByRole('region',{name:'جهّز نفس المصدر والأسئلة لمقارنة اختيارية'});
+      const source=group.getByLabel('المصدر والأسئلة الأربعة للنسخ');
+      await expect(source).toHaveText(FAQ_EVALUATION_INPUT);
+      await expect(group).toContainText('بدون أحكام القاعدة وإجابات المراجعة');
+      const copy=group.getByRole('button',{name:'نسخ البرومبت: مدخل مقارنة الأسئلة الأربعة'});
+      if(mode==='no-script'){
+        await expect(copy).toBeDisabled();
+        await expect(source).toBeVisible();
+      }else{
+        await expect(copy).toBeEnabled();
+        await copy.press('Enter');
+        if(mode==='copy'){
+          await expect.poll(()=>page.evaluate(()=>navigator.clipboard.readText())).toBe(FAQ_EVALUATION_INPUT);
+        }else{
+          const manual=group.getByRole('textbox',{name:'نص البرومبت للنسخ اليدوي : مدخل مقارنة الأسئلة الأربعة',exact:true});
+          await expect(manual).toHaveValue(FAQ_EVALUATION_INPUT);
+          await expect(group.getByRole('status')).toContainText(/تعذر النسخ|تعذّر تحديد/);
+        }
+      }
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+    }finally{await context.close();}
+  });
+}

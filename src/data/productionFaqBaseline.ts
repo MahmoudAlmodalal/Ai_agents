@@ -56,3 +56,18 @@ export function faqAliasComparison() {
     return {...item,before,after,beforeMeets:meets(before),afterMeets:meets(after)};
   });
 }
+
+// Copyable input for an optional external comparison. It deliberately contains
+// the source and questions, but never includes per-case expectations or results.
+export const FAQ_EVALUATION_INPUT = [
+  'مهمة تدريبية: جاوب عن الأسئلة التالية بالاعتماد على ورقة التعليمات الاصطناعية فقط.',
+  'إذا كان السؤال يحتاج تحديد المجموعة، اطلب توضيحًا. إذا المعلومة غير موجودة في الورقة، اذكر ذلك بدل التخمين. لا تختر موعدًا من عندك.',
+  'أعد جوابًا منفصلًا لكل معرّف سؤال، واذكر السطر الذي اعتمدت عليه إن وجِد.',
+  '',
+  'المصدر: '+FAQ_TRAINING_SOURCE.id,
+  FAQ_TRAINING_SOURCE.groupA,
+  FAQ_TRAINING_SOURCE.groupB,
+  '',
+  'الأسئلة:',
+  ...FAQ_TRAINING_CASES.map(row=>row.id+': '+row.question),
+].join('\n');
