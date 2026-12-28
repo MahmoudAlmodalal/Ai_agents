@@ -15,6 +15,7 @@ interface FilterToolbarProps {
   productionOutsideFavorites?: boolean;
   hasSharedResource?: boolean;
   hasCaseStudyResource?: boolean;
+  hasProductionCsvResource?: boolean;
   hasRubricWorksheet?: boolean;
   hasRubricPrint?: boolean;
   hasProductionLecture: boolean;
@@ -57,6 +58,7 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
   productionOutsideFavorites = false,
   hasSharedResource = false,
   hasCaseStudyResource = false,
+  hasProductionCsvResource = false,
   hasRubricWorksheet = false,
   hasRubricPrint = false,
   hasProductionLecture,
@@ -198,7 +200,7 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
 
           {/* Results Badge */}
           <div className="catalog-filter-status flex items-center gap-1.5 shrink-0 text-[11px] text-[var(--text-muted)] font-medium">
-            {hasRubricPrint ? <span aria-hidden="true" className="whitespace-nowrap font-bold text-[var(--text-main)]">نسخة طباعة</span> : hasRubricWorksheet ? <span aria-hidden="true" className="whitespace-nowrap font-bold text-[var(--text-main)]">ورقة تقييم</span> : hasCaseStudyResource ? <span aria-hidden="true" className="whitespace-nowrap font-bold text-[var(--text-main)]">مسودات حالة</span> : hasSharedResource ? <span aria-hidden="true" className="whitespace-nowrap font-bold text-[var(--text-main)]">قالب عام</span> : hasProductionSupplement ? <span aria-hidden="true" className="whitespace-nowrap font-bold text-[var(--text-main)]">مختبر إضافي</span> : hasProductionLecture ? (
+            {hasRubricPrint ? <span aria-hidden="true" className="whitespace-nowrap font-bold text-[var(--text-main)]">نسخة طباعة</span> : hasRubricWorksheet ? <span aria-hidden="true" className="whitespace-nowrap font-bold text-[var(--text-main)]">ورقة تقييم</span> : hasProductionCsvResource ? <span aria-hidden="true" className="whitespace-nowrap font-bold text-[var(--text-main)]">عينة CSV</span> : hasCaseStudyResource ? <span aria-hidden="true" className="whitespace-nowrap font-bold text-[var(--text-main)]">مسودات حالة</span> : hasSharedResource ? <span aria-hidden="true" className="whitespace-nowrap font-bold text-[var(--text-main)]">قالب عام</span> : hasProductionSupplement ? <span aria-hidden="true" className="whitespace-nowrap font-bold text-[var(--text-main)]">مختبر إضافي</span> : hasProductionLecture ? (
               <span aria-hidden="true" className="whitespace-nowrap font-bold text-[var(--text-main)]">محاضرة واحدة</span>
             ) : (
               <span aria-hidden="true">
@@ -211,7 +213,7 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
               </span>
             )}
             <span id="catalog-result-status" className="sr-only" role="status" aria-live="polite" aria-atomic="true">
-              {hasRubricPrint ? 'نتيجة البحث: نسخة HTML فارغة للطباعة' : hasRubricWorksheet ? 'نتيجة البحث: ورقة دليل تقييم ذاتي فارغة' : hasCaseStudyResource ? 'نتيجة البحث: ملف مسودات دراسة الحالة الأصلية' : hasSharedResource ? 'نتيجة البحث: قالب تدريب عام فارغ' : hasProductionSupplement ? `نتيجة البحث: مختبر إضافي واحد من مسار الإنتاج${productionOutsideFavorites ? ' خارج عرض المفضلة' : ''}` : hasProductionLecture ? `نتيجة البحث: محاضرة واحدة من مسار الإنتاج${productionOutsideFavorites ? ' خارج عرض المفضلة' : ''}`
+              {hasRubricPrint ? 'نتيجة البحث: نسخة HTML فارغة للطباعة' : hasRubricWorksheet ? 'نتيجة البحث: ورقة دليل تقييم ذاتي فارغة' : hasProductionCsvResource ? 'نتيجة البحث: عينة بيانات CSV اصطناعية للمحاضرة 18' : hasCaseStudyResource ? 'نتيجة البحث: ملف مسودات دراسة الحالة الأصلية' : hasSharedResource ? 'نتيجة البحث: قالب تدريب عام فارغ' : hasProductionSupplement ? `نتيجة البحث: مختبر إضافي واحد من مسار الإنتاج${productionOutsideFavorites ? ' خارج عرض المفضلة' : ''}` : hasProductionLecture ? `نتيجة البحث: محاضرة واحدة من مسار الإنتاج${productionOutsideFavorites ? ' خارج عرض المفضلة' : ''}`
                 : fullSearchPending === 'error' ? 'تعذّر تحميل البحث الكامل؛ عدد النتائج غير مؤكّد'
                 : fullSearchPending === 'loading' ? 'جارٍ تجهيز البحث الكامل؛ عدد النتائج غير مؤكّد'
                 : filteredCount === null ? 'عدد نتائج البحث غير مؤكّد'

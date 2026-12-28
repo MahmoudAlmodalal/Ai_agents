@@ -36,7 +36,7 @@ import { matchSavedProductionMaterial } from '@/src/lib/savedProductionLookup';
 import type { RecoveryLecture } from '@/src/lib/topicRecovery';
 import { savedExampleAddress, savedExampleTitleQuery, matchSavedExampleTitles, savedExampleCodeQuery, matchSavedExampleCode, matchedSavedExampleCodeNames, type SavedReaderExample, savedTrainingFilename, matchSavedCatalogTrainingFile, matchSavedRubricPrintFilename, type SavedCatalogTrainingFile, type SavedTrainingFile } from '@/src/lib/savedTrainingFiles';
 import { isExampleCodeReference } from '@/src/lib/exampleCodeFilename';
-import { buildTopicSearchFields, normalizeTopicNumber, parseTopicNumberQuery, topicMatches, matchSharedTrainingResource, matchCaseStudyTrainingResource, matchRubricWorksheetFilename } from '@/src/utils/searchUtils';
+import { buildTopicSearchFields, normalizeTopicNumber, parseTopicNumberQuery, topicMatches, matchSharedTrainingResource, matchCaseStudyTrainingResource, matchProductionCsvResource, matchRubricWorksheetFilename } from '@/src/utils/searchUtils';
 
 function ignoreRepeatedDialogEnter(event: React.KeyboardEvent<HTMLElement>) {
   // Opening or closing can move focus before this physical key is released.
@@ -243,7 +243,8 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
     : 0;
 
   const caseResource = matchCaseStudyTrainingResource(searchTerm);
-  const sharedResource = matchSharedTrainingResource(searchTerm) ?? caseResource;
+  const csvResource = matchProductionCsvResource(searchTerm);
+  const sharedResource = matchSharedTrainingResource(searchTerm) ?? caseResource ?? csvResource;
   const catalogRubricPrint = React.useMemo(() => matchSavedRubricPrintFilename(searchTerm, Object.entries(currentPlaces).map(([slug, {title,number,rubricPrintFilename}])=>({slug,title,number,rubricPrintFilename}))), [searchTerm,currentPlaces]);
   const catalogRubric = React.useMemo(() => matchRubricWorksheetFilename(searchTerm, Object.entries(currentPlaces).map(([slug, { title, number, rubricWorksheetFilename }]) => ({ slug, title, number, rubricWorksheetFilename }))), [searchTerm, currentPlaces]) ?? catalogRubricPrint;
   // A ZIP-relative path is catalog guidance only; the cached-file search uses
@@ -1115,11 +1116,11 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
             </button>
             {sharedResource && (
               <aside aria-labelledby="saved-shared-guidance-title" className="mt-3 rounded-xl border border-[var(--border-color)] p-3 text-start text-sm leading-7">
-                <h3 id="saved-shared-guidance-title" className="font-bold text-[var(--text-main)]">{caseResource ? 'مسودات دراسة الحالة من فهرس المواد، مش نتيجة محفوظة' : 'قالب عام من فهرس المواد، مش نتيجة محفوظة'}</h3>
-                <p>{sharedResource.title}: <bdi className="font-mono [overflow-wrap:anywhere]" dir="ltr">{sharedResource.filename}</bdi>. {caseResource ? 'مسودات BorrowHub الأصلية؛ وجود الاسم لا يعني إن الملف محفوظ في المتصفح.' : 'هذا القالب للملء اليدوي، ولا يعني إن ملفًا منفصلًا محفوظ في المتصفح.'}</p>
+                <h3 id="saved-shared-guidance-title" className="font-bold text-[var(--text-main)]">{csvResource ? 'عينة CSV من فهرس المواد، مش نتيجة محفوظة' : caseResource ? 'مسودات دراسة الحالة من فهرس المواد، مش نتيجة محفوظة' : 'قالب عام من فهرس المواد، مش نتيجة محفوظة'}</h3>
+                <p>{sharedResource.title}: <bdi className="font-mono [overflow-wrap:anywhere]" dir="ltr">{sharedResource.filename}</bdi>. {csvResource ? 'بيانات اصطناعية للمحاضرة 18؛ وجود الاسم لا يعني إن الملف محفوظ في المتصفح.' : caseResource ? 'مسودات BorrowHub الأصلية؛ وجود الاسم لا يعني إن الملف محفوظ في المتصفح.' : 'هذا القالب للملء اليدوي، ولا يعني إن ملفًا منفصلًا محفوظ في المتصفح.'}</p>
                 <p className="mt-2">إذا كانت الحزمة عندك وفكّيت ضغطها، افتح الملف من المسار:</p>
                 <p><bdi className="font-mono text-xs [overflow-wrap:anywhere]" dir="ltr">{sharedResource.path}</bdi></p>
-                <p id="saved-shared-guidance-help" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">هذا مسار داخل الحزمة، مش فحص لوجودها على جهازك. {isOnline ? (caseResource ? 'الرابط يفتح خيار تنزيل الملف على الموقع بدون تنزيل أو حفظ تلقائي.' : 'الرابط يفتح القالب على الموقع بدون تنزيل أو حفظ تلقائي.') : 'تحتاج اتصالًا إذا لم تكن الحزمة عندك.'}</p>
+                <p id="saved-shared-guidance-help" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">هذا مسار داخل الحزمة، مش فحص لوجودها على جهازك. {isOnline ? (csvResource ? 'الرابط يفتح شرح العينة وخيار تنزيلها بدون تنزيل أو حفظ تلقائي.' : caseResource ? 'الرابط يفتح خيار تنزيل الملف على الموقع بدون تنزيل أو حفظ تلقائي.' : 'الرابط يفتح القالب على الموقع بدون تنزيل أو حفظ تلقائي.') : 'تحتاج اتصالًا إذا لم تكن الحزمة عندك.'}</p>
                 {isOnline && <a data-saved-no-match-online data-saved-shared-guide-link href={sharedResource.href} onClick={rememberSearchBeforeReading} aria-describedby="saved-shared-guidance-help"
                   className="mt-1 inline-flex min-h-[44px] max-w-full items-center rounded-lg px-2 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                   افتح {sharedResource.title} على الموقع

@@ -106,7 +106,7 @@ test.describe('without JavaScript', () => {
     expect(response?.status()).toBe(404);
     await expect(page.getByRole('searchbox', { name: 'اسم الدرس أو رقمه' })).toHaveCount(0);
     const routes = page.getByRole('list', { name: 'فهارس استعادة روابط الدورة' });
-    await expect(routes.getByRole('link')).toHaveCount(8);
+    await expect(routes.getByRole('link')).toHaveCount(9);
     for (const link of await routes.getByRole('link').all()) {
       expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     }
@@ -333,7 +333,7 @@ test('recovery keeps the same index links when search loads and when no match ap
   const stage = indexes.getByRole('link', { name: 'كل الدروس حسب المرحلة', exact: true });
   const search = page.getByRole('searchbox', { name: 'اسم الدرس أو رقمه', exact: true });
   const expectedIndexHrefs = [
-    '/learn#learn-stage-index', '/learn#learn-local-labs', '/learn/examples', '/learn#learn-diagram-sources',
+    '/learn#learn-stage-index', '/learn#learn-local-labs', '/learn/examples', '/learn/training-files', '/learn#learn-diagram-sources',
     '/learn/rubric-worksheets', '/learn/production#lectures',
     '/learn/production#production-supplement-directory', '/prompts#prompt-catalog',
   ];

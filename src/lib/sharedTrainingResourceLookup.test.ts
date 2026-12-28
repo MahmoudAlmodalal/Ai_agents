@@ -27,3 +27,22 @@ test('the case study file matches its exact published name or archive path, neve
     assert.equal(matchCaseStudyTrainingResource(value),null,value);
   }
 });
+
+test('production CSV lookup matches exactly the three public samples, not local paths or learner files',async()=>{
+  const {matchProductionCsvResource,matchCaseStudyTrainingResource}=await import('@/src/utils/searchUtils');
+  const {PRODUCTION_CSV_SAMPLE_RESOURCES,productionCsvSampleAnchor}=await import('@/src/data/productionCsvSamples');
+  assert.equal(PRODUCTION_CSV_SAMPLE_RESOURCES.length,3);
+  for(const sample of PRODUCTION_CSV_SAMPLE_RESOURCES){
+    const expected={...sample,href:'/learn/production/18#'+productionCsvSampleAnchor(sample.filename)};
+    for(const value of [sample.filename,sample.path,'«'+sample.filename.toUpperCase()+'»،','\u200e'+sample.path+'\u200f']){
+      assert.deepEqual(matchProductionCsvResource(value),expected);
+      assert.equal(matchSharedTrainingResource(value),null);
+      assert.equal(matchCaseStudyTrainingResource(value),null);
+      assert.ok(!Object.hasOwn(expected,'contents'));
+    }
+    for(const value of [sample.filename.replace(/\.csv$/,''),'/tmp/'+sample.filename,'/'+sample.path,'other/'+sample.filename,sample.filename+'.bak','https://example.invalid/'+sample.path,sample.filename+'?download=1']){
+      assert.equal(matchProductionCsvResource(value),null,value);
+    }
+  }
+  assert.equal(matchProductionCsvResource('resources/production-data/absent.csv'),null);
+});

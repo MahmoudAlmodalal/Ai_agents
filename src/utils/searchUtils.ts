@@ -1,5 +1,6 @@
 import { SHARED_TRAINING_RESOURCES, BORROWHUB_ACCEPTANCE_PACK_RESOURCE } from '@/src/data/sharedTrainingResources';
 import { READER_ANCHORS } from '@/src/lib/readerAnchors';
+import { PRODUCTION_CSV_SAMPLE_RESOURCES, productionCsvSampleAnchor } from '@/src/data/productionCsvSamples';
 import { PRODUCTION_SUPPLEMENT_CATALOG } from '@/src/data/productionSupplement';
 
 /**
@@ -113,6 +114,13 @@ export function matchProductionSupplementFilename(input: string) {
 export function matchSharedTrainingResource(input: string) {
   const name = normalizePastedFilename(input);
   return SHARED_TRAINING_RESOURCES.find(item => name === item.filename || name === item.path) ?? null;
+}
+
+/** Exact authored synthetic CSV input; not a project output or learner record. */
+export function matchProductionCsvResource(input: string) {
+  const name=normalizePastedFilename(input);
+  const sample=PRODUCTION_CSV_SAMPLE_RESOURCES.find(item=>name===item.filename||name===item.path);
+  return sample ? {...sample,href:'/learn/production/18#'+productionCsvSampleAnchor(sample.filename)} : null;
 }
 
 /** Exact original case-study pack; distinct from the blank general resources. */

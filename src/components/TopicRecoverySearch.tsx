@@ -1,6 +1,6 @@
 'use client';
 
-import { matchSharedTrainingResource, matchCaseStudyTrainingResource, matchRubricWorksheetFilename, matchRubricPrintFilename, normalizePastedFilename } from '@/src/utils/searchUtils';
+import { matchSharedTrainingResource, matchCaseStudyTrainingResource, matchProductionCsvResource, matchRubricWorksheetFilename, matchRubricPrintFilename, normalizePastedFilename } from '@/src/utils/searchUtils';
 
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import Link from 'next/link';
@@ -64,7 +64,8 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups, lectures
   const rubricResource = matchRubricWorksheetFilename(query, topics) ?? rubricPrintResource;
   const sharedResource = matchSharedTrainingResource(query);
   const caseResource = matchCaseStudyTrainingResource(query);
-  const catalogResource = rubricResource ?? sharedResource ?? caseResource;
+  const csvResource = matchProductionCsvResource(query);
+  const catalogResource = rubricResource ?? sharedResource ?? caseResource ?? csvResource;
   const promptLookup = catalogResource ? null : matchPromptRecovery(query, prompts);
   const lectureLookup = promptLookup || catalogResource ? null : matchProductionRecoveryLecture(query, lectures);
   const lecture = lectureLookup?.lecture;
@@ -105,7 +106,7 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups, lectures
   const showExamples = ready && Boolean(query.trim()) && !catalogResource && !promptLookup && !lectureLookup && !supplementLookup && !labLookup && !legacyGroup && !codeLookup.length && !codeIndexPending && outputLookup === null && results.length === 0;
   const canExpand = !legacyGroup && (results.length > MAX_SHOWN || codeLookup.length > MAX_SHOWN);
   const shownResults = legacyGroup || expanded ? results : results.slice(0, MAX_SHOWN);
-  const status = rubricPrintResource ? 'لقينا نسخة HTML فارغة للطباعة من معايير الموضوع، مش Markdown للتحرير ولا تقييمًا محفوظًا. الرابط يفتح خيار الطباعة بدون تنزيل تلقائي.' : rubricResource ? 'لقينا ورقة دليل تقييم ذاتي فارغة من معايير الموضوع، مش تقييمًا محفوظًا أو ملف مشروع. الرابط يفتح المعايير بدون تنزيل تلقائي.' : caseResource ? 'لقينا ملف مسودات دراسة الحالة الأصلية، مش فحصًا منفذًا أو نتيجة طالب. الرابط يفتح خيار التنزيل بدون تنزيل تلقائي.' : sharedResource ? 'لقينا قالب تدريب عام فارغ من فهرس المواد، مش درس أو ملف مشروع جاهز. الرابط يفتح الشرح بدون تنزيل تلقائي.' : promptLookup
+  const status = rubricPrintResource ? 'لقينا نسخة HTML فارغة للطباعة من معايير الموضوع، مش Markdown للتحرير ولا تقييمًا محفوظًا. الرابط يفتح خيار الطباعة بدون تنزيل تلقائي.' : rubricResource ? 'لقينا ورقة دليل تقييم ذاتي فارغة من معايير الموضوع، مش تقييمًا محفوظًا أو ملف مشروع. الرابط يفتح المعايير بدون تنزيل تلقائي.' : csvResource ? 'لقينا عينة بيانات CSV اصطناعية للمحاضرة 18، مش مخرج مشروع أو اختبارًا منفذًا. الرابط يفتح شرح العينة وخيار التنزيل بدون تنزيل تلقائي.' : caseResource ? 'لقينا ملف مسودات دراسة الحالة الأصلية، مش فحصًا منفذًا أو نتيجة طالب. الرابط يفتح خيار التنزيل بدون تنزيل تلقائي.' : sharedResource ? 'لقينا قالب تدريب عام فارغ من فهرس المواد، مش درس أو ملف مشروع جاهز. الرابط يفتح الشرح بدون تنزيل تلقائي.' : promptLookup
     ? (promptLookup.prompt ? 'لقينا البرومبت في المكتبة. الرابط بيفتح نسخته المنشورة هون.' : 'لم نجد برومبت منشورًا بهذا الرابط. افتح مكتبة البرومبتات وابحث بالعنوان.')
     : lectureLookup
     ? (lecture ? 'لقينا المحاضرة في مسار الإنتاج. ترقيمها منفصل عن المواضيع الأساسية.' : 'لم نجد محاضرة إنتاج بهذا الرقم. فهرس المحاضرات المنشورة فيه المحاضرات ١٤–٢٠.')
@@ -283,6 +284,7 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups, lectures
           { href: '/learn#learn-stage-index', title: 'كل الدروس حسب المرحلة' },
           { href: '/learn#learn-local-labs', title: 'فهرس المختبرات المحلية' },
           { href: '/learn/examples', title: 'فهرس أمثلة الشرح وأسماء الكود' },
+          { href: '/learn/training-files', title: 'فهرس أسماء ملفات التدريب' },
           { href: '/learn#learn-diagram-sources', title: 'فهرس مصادر المخططات' },
           { href: '/learn/rubric-worksheets', title: 'فهرس أوراق دليل التقييم' },
           { href: PRODUCTION_LECTURE_INDEX_PATH, title: 'فهرس محاضرات الإنتاج' },
