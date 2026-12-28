@@ -40,7 +40,7 @@ export const TOPIC_DRAFTS_GROUP_A_05: TopicDraft[] = [
     sections: [
         { heading: 'المدخل: أدوار وأهداف من PRD', body: 'كل actor خارج حدود النظام ويمثل دوراً يتفاعل معه. اكتب الهدف بصيغة نتيجة للمستخدم، لا كزر أو شاشة.' },
         { heading: 'حدود النظام', body: 'ضع الوظائف التي ينفذها النظام داخل حد مسمى. أظهر الأدوار المخولة فقط حسب PRD، ولا تفترض أن موظفاً أو خدمة خارجية موجودة.' },
-        { heading: 'العلاقات ليست زخرفة', body: '`include` يعني سلوكاً مشتركاً إلزامياً في المسارات التي تشير إليه، و`extend` يضيف سلوكاً اختيارياً/شرطياً إلى use case أساسي. استخدمها فقط حين تشرح العلاقة فعلاً.' },
+        { heading: 'العلاقات ليست زخرفة', body: '`include` يعني سلوكاً مشتركاً إلزامياً في المسارات التي تشير إليه، و`extend` يضيف سلوكاً اختيارياً/شرطياً إلى use case أساسي. استخدمها فقط حين تشرح العلاقة فعلاً.\n\nمختبر Python المحلي يرفض تشغيل العينة إذا كانت فحوص assert معطلة بخيار -O أو PYTHONOPTIMIZE. رسالة Checks not run تعني أن فحص التدريب لم يُنفّذ؛ لا تسجّل نجاحًا ولا تعتبر نتيجة التدريب اختبارًا لمنتجك.' },
     ],
     practicalSteps: [
         { instruction: 'استخرج الأدوار والأهداف من PRD، وارسم حدود النظام وحالات الاستخدام بتسميات فعلية.', expectedOutput: '`docs/diagrams/use-case.puml` يحدد actors وحالات الاستخدام داخل النظام.' },
@@ -69,7 +69,7 @@ export const TOPIC_DRAFTS_GROUP_A_05: TopicDraft[] = [
     sections: [
         { heading: 'المدخل: عملية لها قرار', body: 'اختر عملاً يمتد عبر خطوات، لا علاقة ساكنة بين مفاهيم. اذكر من يقوم بالفعل والشرط الذي يفتح الفرع.' },
         { heading: 'المسارات والبوابات', body: 'استخدم أسهماً متصلة وعقدة قرار مع حراس مسماة؛ اظهر النجاح والفشل والتعافي بدلاً من إسقاط الحالة غير السعيدة.' },
-        { heading: 'حافظ على المصدر', body: 'يمكن رسم Mermaid flowchart TD كما في الدرس. اربط كل فرع بقاعدة في PRD/SRS، وسجل الأسئلة المفتوحة بدلاً من جعل الرسم مرجع سياسة جديداً.' },
+        { heading: 'حافظ على المصدر', body: 'يمكن رسم Mermaid flowchart TD كما في الدرس. اربط كل فرع بقاعدة في PRD/SRS، وسجل الأسئلة المفتوحة بدلاً من جعل الرسم مرجع سياسة جديداً.\n\nمختبر Python المحلي يرفض تشغيل العينة إذا كانت فحوص assert معطلة بخيار -O أو PYTHONOPTIMIZE. رسالة Checks not run تعني أن فحص التدريب لم يُنفّذ؛ لا تسجّل نجاحًا ولا تعتبر نتيجة التدريب اختبارًا لمنتجك.' },
     ],
     practicalSteps: [
         { instruction: 'اختر عملية ذات تحقق أو رفض، واكتب خطوات النظام والمستخدم بترتيبها مع تفرع واضح.', expectedOutput: '`docs/diagrams/activity-diagram.mmd` يحتوي مسارات النجاح والفشل والتعافي المدعومة.' },
@@ -98,7 +98,7 @@ export const TOPIC_DRAFTS_GROUP_A_05: TopicDraft[] = [
     sections: [
         { heading: 'المدخل: كيان تتغير حالته', body: 'استخدم state diagram لشيء له حالات مستقرة وانتقالات، لا لكل خطوة عابرة في رحلة المستخدم.' },
         { heading: 'الحالات والانتقالات', body: 'سمّ الحالات المعلومة، ثم اكتب الحدث أو الشرط الذي ينقل الكيان بينها. لا تفترض أن خطأ الشبكة حالة دائمة إذا كان مجرد حدث عابر.' },
-        { heading: 'المصدر يضبط دورة الحياة', body: 'استخدم `stateDiagram-v2` واربط كل حالة وانتقال بمتطلب/قاعدة في PRD. اعرض ما لم يحسم كاعتماد أو سؤال بدلاً من اختراع حالة.' },
+        { heading: 'المصدر يضبط دورة الحياة', body: 'استخدم `stateDiagram-v2` واربط كل حالة وانتقال بمتطلب/قاعدة في PRD. اعرض ما لم يحسم كاعتماد أو سؤال بدلاً من اختراع حالة.\n\nمختبر Python المحلي يرفض تشغيل العينة إذا كانت فحوص assert معطلة بخيار -O أو PYTHONOPTIMIZE. رسالة Checks not run تعني أن فحص التدريب لم يُنفّذ؛ لا تسجّل نجاحًا ولا تعتبر نتيجة التدريب اختبارًا لمنتجك.' },
     ],
     practicalSteps: [
         { instruction: 'اختر كيان MVP وحدد الحالات الموثقة والحدث أو الشرط الذي ينقل بينها.', expectedOutput: '`docs/diagrams/state-diagrams.mmd` دورة حياة مصدرها متطلبات المنتج.' },
@@ -124,4 +124,4 @@ export const LEARNING_CONTENT_GROUP_A_05: Record<string, TopicLearningContent> =
   buildReviewedGroup(TOPIC_DRAFTS_GROUP_A_05);
 
 // Refresh the saved activity diagram lesson to include branch synchronization.
-LEARNING_CONTENT_GROUP_A_05['activity-diagram'].contentVersion = 5;
+LEARNING_CONTENT_GROUP_A_05['activity-diagram'].contentVersion = 6;

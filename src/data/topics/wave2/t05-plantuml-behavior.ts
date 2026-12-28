@@ -350,10 +350,14 @@ export const topic11Html = `
       <li><bdi dir="ltr">UC_Apply ..&gt; UC_Eligibility : &lt;&lt;include&gt;&gt;</bdi> اتجاه السهم من الحالة الأساسية إلى السلوك المضمّن.</li>
       <li><bdi dir="ltr">UC_DamageReport ..&gt; UC_Return : &lt;&lt;extend&gt;&gt;</bdi> اتجاه السهم من التمديد إلى الحالة الأساسية، مع شرط اكتشاف الضرر.</li>
     </ul>
-    <p class="mt-2 leading-7">انسخ المقطع إلى ملف تدريبي جديد <bdi dir="ltr"><code>use_case_relations_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python use_case_relations_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). المدخلات سجلات أحداث اصطناعية مصنفة، وليست استدعاءات للنظام. <bdi dir="ltr">complete</bdi> علامة مفترضة على أن سجل المحاولة كامل ضمن حدود الفحص المحددة. إذا السجل ناقص، لا نستنتج أن الحدث لم يحصل. ولا نعتبر نتيجة فحص غير معروفة إرجاعًا سليمًا.</p>
+    <p class="mt-2 leading-7">انسخ المقطع إلى ملف تدريبي جديد <bdi dir="ltr"><code>use_case_relations_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python use_case_relations_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). المدخلات سجلات أحداث اصطناعية مصنفة، وليست استدعاءات للنظام. <bdi dir="ltr">complete</bdi> علامة مفترضة على أن سجل المحاولة كامل ضمن حدود الفحص المحددة. إذا السجل ناقص، لا نستنتج أن الحدث لم يحصل. ولا نعتبر نتيجة فحص غير معروفة إرجاعًا سليمًا. إذا عطّل Python فحوص assert بخيار -O أو متغير PYTHONOPTIMIZE، يتوقف الملف قبل تشغيل العينة ويطبع أن الفحوص لم تُنفّذ. لا تسجّل نجاحًا لفحص العينة؛ وحتى نجاح العينة لا يثبت اختبار مشروعك.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · use_case_relations_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر include وextend">نسخ</button></div>
-      <pre class="code-content"><code># Review only the two documented relationships in a toy trace.
+      <pre class="code-content"><code># Run the evidence checks, not just the example output.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+# Review only the two documented relationships in a toy trace.
 def review(kind, condition, events, complete):
     if kind == "include":
         event = "eligibility-checked"
@@ -548,10 +552,14 @@ export const topic12Html = `
     <h4 id="activity-join-local-lab" class="text-lg font-black">مختبر محلي: متى تستمر بعد دمج أو مزامنة؟</h4>
     <p class="mt-2 leading-7">طبّق المثال الافتراضي أعلاه: عند قرار إدخال المعرّف، تُختار طريقة واحدة (مسح أو إدخال يدوي) في المحاولة التدريبية. وفي التفريع المتوازي، نفترض أن فحص الجهاز وتجهيز البطاقة مطلوبان ويمكن اكتمالهما بأي ترتيب. لا ننقل هذه الإجراءات إلى BorrowHub كقواعد إضافية.</p>
     <p class="mt-2 leading-7">تعامل مع كل حدث اكتمال باسم الفرع ومعرّف المحاولة، لا بالكميات فقط. لو وصلك حدث الفحص مرتين، ما يعني أن تجهيز البطاقة تم. ولو حدث تجهيز البطاقة في محاولة ثانية، لا يجوز ضمّه للمحاولة الأولى لتبدو مكتملة.</p>
-    <p class="mt-2 leading-7">انسخ الكود إلى ملف تدريبي جديد <bdi dir="ltr"><code>activity_join_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python activity_join_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). السجل والقرارات افتراضية في الذاكرة؛ <code dir="ltr">snapshot_complete</code> تعني أن قراءة أحداث المحاولة كاملة حتى لحظة الفحص، لا أن جميع الأعمال انتهت. لا يشغّل الكود خيوطًا متوازية أو خدمات أو عتادًا.</p>
+    <p class="mt-2 leading-7">انسخ الكود إلى ملف تدريبي جديد <bdi dir="ltr"><code>activity_join_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python activity_join_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). السجل والقرارات افتراضية في الذاكرة؛ <code dir="ltr">snapshot_complete</code> تعني أن قراءة أحداث المحاولة كاملة حتى لحظة الفحص، لا أن جميع الأعمال انتهت. لا يشغّل الكود خيوطًا متوازية أو خدمات أو عتادًا. إذا عطّل Python فحوص assert بخيار -O أو متغير PYTHONOPTIMIZE، يتوقف الملف قبل تشغيل العينة ويطبع أن الفحوص لم تُنفّذ. لا تسجّل نجاحًا لفحص العينة؛ وحتى نجاح العينة لا يثبت اختبار مشروعك.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · activity_join_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر الدمج والمزامنة">نسخ</button></div>
-      <pre class="code-content"><code># Synthetic observations for one declared training run.
+      <pre class="code-content"><code># Run the evidence checks, not just the example output.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+# Synthetic observations for one declared training run.
 RUN = "run-1"
 SCAN = (RUN, "scan")
 MANUAL = (RUN, "manual")
@@ -979,10 +987,14 @@ export const topic13Html = `
     <h4 id="state-transition-local-lab" class="text-lg font-black">مختبر محلي: هل الحالة النهائية تثبت صحة الانتقالات؟</h4>
     <p class="mt-2 leading-7">تخيّل أن طلبين يظهران بحالة <bdi dir="ltr">Returned</bdi>. الأول انتقل من <bdi dir="ltr">Approved</bdi> إلى <bdi dir="ltr">Active</bdi> بعد التسليم المؤكد، ثم أُعيد وفُحص. في سجل الثاني قفز الطلب مباشرة من الموافقة إلى الإرجاع. النتيجة الظاهرة واحدة لكن التاريخ مختلف؛ صحة آخر حالة وحدها لا تثبت صحة المسار.</p>
     <p class="mt-2 leading-7">انسخ الكود إلى ملف تدريبي جديد <bdi dir="ltr"><code>state_transition_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python state_transition_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). نراجع جزءًا محددًا من المخطط: من نقطة بداية معروفة Approved، وحدثي التسليم والإرجاع المباشر فقط. كل صف يمثل تغييرًا مسجلًا، مش مجرد محاولة إجراء مرفوضة. نفترض ترتيب السجل كما قُرئ من المصدر، ونعرف هل القراءة كاملة منذ نقطة البداية. هذا ليس سجل BorrowHub حقيقيًا.</p>
-    <p class="mt-2 leading-7">لكل تغيير نراجع معرّف الطلب، الحالة السابقة، الحدث، الدور، نتيجة الشرط الحارس والحالة اللاحقة. القيمة <code dir="ltr">True</code> تعني افتراضيًا تحقق جميع شروط ذلك السهم (مثل الهوية والمهلة والتسليم، أو الفحص وتسجيل التلف عند الإرجاع). <code dir="ltr">False</code> شرط غير متحقق، و<code dir="ltr">None</code> دليل غير معلوم. لا نخترع قاعدة عند نقص الدليل.</p>
+    <p class="mt-2 leading-7">لكل تغيير نراجع معرّف الطلب، الحالة السابقة، الحدث، الدور، نتيجة الشرط الحارس والحالة اللاحقة. القيمة <code dir="ltr">True</code> تعني افتراضيًا تحقق جميع شروط ذلك السهم (مثل الهوية والمهلة والتسليم، أو الفحص وتسجيل التلف عند الإرجاع). <code dir="ltr">False</code> شرط غير متحقق، و<code dir="ltr">None</code> دليل غير معلوم. لا نخترع قاعدة عند نقص الدليل. إذا عطّل Python فحوص assert بخيار -O أو متغير PYTHONOPTIMIZE، يتوقف الملف قبل تشغيل العينة ويطبع أن الفحوص لم تُنفّذ. لا تسجّل نجاحًا لفحص العينة؛ وحتى نجاح العينة لا يثبت اختبار مشروعك.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · state_transition_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر سجل الانتقالات">نسخ</button></div>
-      <pre class="code-content"><code># Review recorded changes from a known Approved checkpoint.
+      <pre class="code-content"><code># Run the evidence checks, not just the example output.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+# Review recorded changes from a known Approved checkpoint.
 REQUEST = "training-1"
 RULES = {
     ("Approved", "handover"): ("staff", "Active"),

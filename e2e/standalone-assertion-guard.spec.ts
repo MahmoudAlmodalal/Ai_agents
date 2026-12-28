@@ -3,7 +3,7 @@ import {spawnSync} from 'node:child_process';
 import {readFileSync,mkdirSync,readdirSync,writeFileSync} from 'node:fs';
 import {STANDALONE_PYTHON_LABS} from '../src/data/standalonePythonLabs';
 
-const samples=STANDALONE_PYTHON_LABS.slice(0,6);
+const samples=STANDALONE_PYTHON_LABS.slice(0,14);
 const message='Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.';
 for(const sample of samples)test('downloaded core Python evidence lab refuses optimized interpreter: '+sample.filename,async({page},testInfo)=>{
   const root=testInfo.outputPath('local-run');
@@ -30,7 +30,8 @@ for(const sample of samples)test('downloaded core Python evidence lab refuses op
   }
   const ordinary=spawnSync('python3',['-B',path],{env,cwd:root,encoding:'utf8',timeout:15000});
   expect(ordinary.status,ordinary.stderr).toBe(0);
-  expect(ordinary.stdout).toContain('product-test=not-run');
+  const expected=sample.filename==='fk_lab.py'?'required_items':(['class_operation_lab.py','screen_inventory_lab.py'].includes(sample.filename)?'implementation-test=not-run':sample.filename==='reference_refinement_lab.py'?'stitch-run=not-run':'product-test=not-run');
+  expect(ordinary.stdout).toContain(expected);
   expect(ordinary.stderr).toBe('');
   expect(readdirSync(root)).toEqual(before);
 });

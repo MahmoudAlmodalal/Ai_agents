@@ -136,10 +136,14 @@ INSERT INTO demo_count_known VALUES (0);
     <h4 id="erd-foreign-key-local-lab" class="text-lg font-black">مختبر ERD: وجود مفتاح أجنبي لا يكفي لفحص العلاقة</h4>
     <p class="mt-2 leading-7">في مخطط تدريبي بسيط، عندنا فئة رقم 1، ومعدّة تحتاج فئة موجودة. خلّينا نختبر قيدين: هل الفئة المشار إليها موجودة؟ وهل يمكن ترك الفئة مجهولة؟ بنستخدم SQLite داخل الذاكرة فقط لتوضيح الفكرة، قبل تطبيق مخطط مشروعنا الفعلي في PostgreSQL.</p>
     <p class="mt-2 leading-7"><strong>توقّع:</strong> شو بصير إذا كتبنا رقم فئة 99 وما في هيك فئة؟ وإذا كانت القيمة <code dir="ltr">NULL</code>؟ قارن مفتاحًا أجنبيًا وحده مع نفس المفتاح مضافًا إليه <code dir="ltr">NOT NULL</code>.</p>
-    <p class="mt-2 leading-7">انسخ المقطع إلى ملف تدريب جديد <bdi dir="ltr"><code>fk_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python fk_lab.py</code></bdi> (Python 3.11 أو 3.12، بدون <code dir="ltr">-O</code>). ننشئ اتصالًا جديدًا مستقلًا لكل حالة ونقرأ قيمة تفعيل القيد قبل أي إدخال. تعطيل المفتاح مقصود فقط في قاعدة الذاكرة الجديدة للمقارنة؛ لا تغيّر إعداد قاعدة مشروعك ولا تستخدم بياناتها.</p>
+    <p class="mt-2 leading-7">انسخ المقطع إلى ملف تدريب جديد <bdi dir="ltr"><code>fk_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python fk_lab.py</code></bdi> (Python 3.11 أو 3.12، بدون <code dir="ltr">-O</code>). ننشئ اتصالًا جديدًا مستقلًا لكل حالة ونقرأ قيمة تفعيل القيد قبل أي إدخال. تعطيل المفتاح مقصود فقط في قاعدة الذاكرة الجديدة للمقارنة؛ لا تغيّر إعداد قاعدة مشروعك ولا تستخدم بياناتها. إذا عطّل Python فحوص assert بخيار -O أو متغير PYTHONOPTIMIZE، يتوقف الملف قبل تشغيل العينة ويطبع أن الفحوص لم تُنفّذ. لا تسجّل نجاحًا لفحص العينة؛ وحتى نجاح العينة لا يثبت اختبار مشروعك.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python / SQLite · fk_lab.py · two isolated memory databases</span><button class="copy-btn" type="button" aria-label="نسخ مختبر المفتاح الأجنبي">نسخ</button></div>
-      <pre class="code-content"><code>import sqlite3
+      <pre class="code-content"><code># Run the evidence checks, not just the example output.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import sqlite3
 from contextlib import closing
 
 def trial(enabled):
@@ -1326,10 +1330,14 @@ export const topic16Html = `
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="sequence-message-local-lab">
     <h4 id="sequence-message-local-lab" class="text-lg font-black">مختبر محلي: افحص ترتيب الرسائل قبل عرض النتيجة</h4>
     <p class="mt-2 leading-7">نكمل مثال التقرير التدريبي أعلاه بمشاركين منطقيين: المستخدم والواجهة والمنطق. قارن سجلين فيهما نفس خمس الرسائل: الأول يستقبل نتيجة ملف صالح ثم يعرض الرابط؛ الثاني يعرض الرابط قبل وصول النتيجة. نفس الكلمات وعدد الرسائل لا يكفيان؛ ترتيبها واتجاهها ومعرّف الطلب يغيّرون المعنى.</p>
-    <p class="mt-2 leading-7">انسخ الكود إلى ملف تدريبي جديد <bdi dir="ltr"><code>sequence_message_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python sequence_message_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). نختار تسلسلاً مبسطًا محددًا في هذه التجربة، بدون إعادة محاولات أو تحديثات متكررة. السجل الكامل هنا يعني قراءة الرسائل المعنية حتى لحظة محددة، لا أن العمل انتهى. حقل الملف الصالح افتراضي، لا يقرأ الكود ملفًا أو يشغّل خدمة أو يتصل بشبكة.</p>
+    <p class="mt-2 leading-7">انسخ الكود إلى ملف تدريبي جديد <bdi dir="ltr"><code>sequence_message_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python sequence_message_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). نختار تسلسلاً مبسطًا محددًا في هذه التجربة، بدون إعادة محاولات أو تحديثات متكررة. السجل الكامل هنا يعني قراءة الرسائل المعنية حتى لحظة محددة، لا أن العمل انتهى. حقل الملف الصالح افتراضي، لا يقرأ الكود ملفًا أو يشغّل خدمة أو يتصل بشبكة. إذا عطّل Python فحوص assert بخيار -O أو متغير PYTHONOPTIMIZE، يتوقف الملف قبل تشغيل العينة ويطبع أن الفحوص لم تُنفّذ. لا تسجّل نجاحًا لفحص العينة؛ وحتى نجاح العينة لا يثبت اختبار مشروعك.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · sequence_message_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر ترتيب الرسائل">نسخ</button></div>
-      <pre class="code-content"><code># Exact expected message traces for one toy report request.
+      <pre class="code-content"><code># Run the evidence checks, not just the example output.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+# Exact expected message traces for one toy report request.
 REQUEST = "report-1"
 SUBMIT = ("User", "App", "submit")
 ACK = ("App", "User", "accepted")
@@ -1855,10 +1863,14 @@ export const topic17Html = `
     <h4 id="class-operation-local-lab" class="text-lg font-black">مختبر محلي: هل العملية موجودة عند الكلاس المستقبِل؟</h4>
     <p class="mt-2 leading-7">في مخطط Sequence السابق ترسل الواجهة <bdi dir="ltr"><code>submitLoanRequest(userId, equipmentId)</code></bdi> إلى المشارك المنطقي <bdi dir="ltr">LoanService</bdi>. مخطط الكلاسات أعلاه لا يعرض كلاسًا يطابق هذا المشارك مباشرة؛ لا يكفي وجود <bdi dir="ltr">LoanRequest</bdi> أو تشابه الأسماء. سجّل فجوة في توزيع المسؤوليات وراجعها مع صاحب التصميم، بدل افتراض أن كل مشارك لازم يصير كلاسًا بنفس الاسم.</p>
     <p class="mt-2 leading-7">للتدريب فقط، افترض أن قرار توزيع المسؤولية في مثال مصغّر هو ربط الرسالة بكلاس <bdi dir="ltr">LoanService</bdi> وعملية عامة تستقبل معرّف المستخدم ثم معرّف المعدة من نوع UUID، وتعيد <bdi dir="ltr">SubmissionResult</bdi> (اسم نوع نتيجة مقترح في التدريب، وليس عقد API معتمدًا). الاسم وترتيب المعاني مهمان: لو عكست معرّفي UUID قد تبقى الأنواع صحيحة ويصبح العقد مختلفًا.</p>
-    <p class="mt-2 leading-7">انسخ الكود إلى ملف تدريبي جديد <bdi dir="ltr"><code>class_operation_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python class_operation_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). نمثّل توقيعات عمليات مرسومة بقواميس، ونقارنها بعقد مفترض؛ لا نستدعي أي طريقة حقيقية ولا نستنتج صلاحيات النظام من كون العملية عامة. اكتمال التصميم هنا يعني أن جزء المخطط المطلوب للمراجعة موجود، وليس اكتمال المشروع.</p>
+    <p class="mt-2 leading-7">انسخ الكود إلى ملف تدريبي جديد <bdi dir="ltr"><code>class_operation_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python class_operation_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). نمثّل توقيعات عمليات مرسومة بقواميس، ونقارنها بعقد مفترض؛ لا نستدعي أي طريقة حقيقية ولا نستنتج صلاحيات النظام من كون العملية عامة. اكتمال التصميم هنا يعني أن جزء المخطط المطلوب للمراجعة موجود، وليس اكتمال المشروع. إذا عطّل Python فحوص assert بخيار -O أو متغير PYTHONOPTIMIZE، يتوقف الملف قبل تشغيل العينة ويطبع أن الفحوص لم تُنفّذ. لا تسجّل نجاحًا لفحص العينة؛ وحتى نجاح العينة لا يثبت اختبار مشروعك.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · class_operation_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر مسؤولية العملية">نسخ</button></div>
-      <pre class="code-content"><code># A proposed design-level contract, not implemented classes.
+      <pre class="code-content"><code># Run the evidence checks, not just the example output.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+# A proposed design-level contract, not implemented classes.
 OPERATION = "submitLoanRequest"
 PARAMETERS = (("userId", "UUID"), ("equipmentId", "UUID"))
 RESULT = "SubmissionResult"

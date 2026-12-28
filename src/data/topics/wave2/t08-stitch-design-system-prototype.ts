@@ -205,10 +205,14 @@ Save docs/STITCH_MASTER_PROMPT.md.</code></pre>
     <h4 id="reference-refinement-local-lab" class="text-lg font-black">مختبر محلي: هل التنقيح أصلح المشكلة وحافظ على المرجع؟</h4>
     <p class="mt-2 leading-7">تخيّل نسختين تدريبيتين لنفس بطاقة الكتالوج <bdi dir="ltr">SCR-02</bdi> في وضع الطالب المعتمد وبعرض 390px. في مراجعة افتراضية اختار الفريق رفع ارتفاع الزر من 34 إلى 44px كحد أدنى للراحة خاص بهذه الشاشة، مش معيار WCAG عامًا. طلب التنقيح تغيير الارتفاع فقط، مع إبقاء المسافات الأخرى واللون ومعنى الإجراء (فتح التفاصيل SCR-03) وشارة التوفر كما هي. لا يثبت الرسم أعلاه هذه القياسات ولا أن وجهته تعمل.</p>
     <p class="mt-2 leading-7">قارن في البداية معرّف النسخة السابقة واللاحقة وسياق المراجعة. لا تقارن شاشة الطالب بحالة الزائر أو لقطة الجوال بالديسكتوب ثم تحكم أن التعديل نجح. إذا تغيّر عرض الجهاز أو بيانات التوفر، أعد المقارنة في سياق مماثل بدل تفسير كل فرق على أنه عيب بصري.</p>
-    <p class="mt-2 leading-7">يمكنك حل التمرين على الورق. إن أردت تشغيل المقارنة، انسخ الكود إلى ملف تدريبي منفصل <bdi dir="ltr"><code>reference_refinement_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python reference_refinement_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). الأرقام والملصقات مسجّلة يدويًا وافتراضية؛ لا نولّد شاشة أو نقيس بكسلات أو نقرأ مشروع Stitch أو نبدأ تنفيذ المنتج.</p>
+    <p class="mt-2 leading-7">يمكنك حل التمرين على الورق. إن أردت تشغيل المقارنة، انسخ الكود إلى ملف تدريبي منفصل <bdi dir="ltr"><code>reference_refinement_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python reference_refinement_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). الأرقام والملصقات مسجّلة يدويًا وافتراضية؛ لا نولّد شاشة أو نقيس بكسلات أو نقرأ مشروع Stitch أو نبدأ تنفيذ المنتج. إذا عطّل Python فحوص assert بخيار -O أو متغير PYTHONOPTIMIZE، يتوقف الملف قبل تشغيل العينة ويطبع أن الفحوص لم تُنفّذ. لا تسجّل نجاحًا لفحص العينة؛ وحتى نجاح العينة لا يثبت اختبار مشروعك.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · reference_refinement_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر مراجعة التنقيح">نسخ</button></div>
-      <pre class="code-content"><code># Manually recorded, synthetic design review observations.
+      <pre class="code-content"><code># Run the evidence checks, not just the example output.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+# Manually recorded, synthetic design review observations.
 BEFORE = {
     "revision": "reference-v1", "screen": "SCR-02",
     "role": "approved-student", "viewport": 390,

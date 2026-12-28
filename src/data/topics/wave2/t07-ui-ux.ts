@@ -1374,10 +1374,14 @@ export const topic20ScreenInventoryHtml = `
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="screen-inventory-local-lab">
     <h4 id="screen-inventory-local-lab" class="text-lg font-black">مختبر محلي: هل جرد الشاشة يغطي الإجراء دون شروط مخترعة؟</h4>
     <p class="mt-2 leading-7">خذ إجراء تأكيد الإرجاع داخل <bdi dir="ltr">SCR-06</bdi>، لا شاشة جديدة لتسجيل الصورة. من جدول الجرد أعلاه وقاعدة 8 نعرف أن المسؤول يؤكد الإرجاع بعد الفحص، ويوثّق التلف إن وُجد، والقطعة التالفة لا تزيد المتاح. في المراجعة نقارن صفًا للحالة السليمة وصفًا للتالفة؛ أسماء الحقول <bdi dir="ltr">loanId</bdi> و<bdi dir="ltr">inspectionResult</bdi> و<bdi dir="ltr">damageNote</bdi> اختصارات تعليمية للبيانات اللازمة وليست أسماء API أو قاعدة بيانات معتمدة.</p>
-    <p class="mt-2 leading-7">انسخ الكود إلى ملف تدريبي جديد <bdi dir="ltr"><code>screen_inventory_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python screen_inventory_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). نراجع مجموعة البيانات المطلوبة لكل فرع في العقد المصغّر فقط. إلزام الصور قرار مفتوح، لذلك يظهر كسؤال منفصل لا كبيان مطلوب. إذا تغير القرار فعلاً حدّث العقد ومصدره قبل إعادة المراجعة.</p>
+    <p class="mt-2 leading-7">انسخ الكود إلى ملف تدريبي جديد <bdi dir="ltr"><code>screen_inventory_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python screen_inventory_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). نراجع مجموعة البيانات المطلوبة لكل فرع في العقد المصغّر فقط. إلزام الصور قرار مفتوح، لذلك يظهر كسؤال منفصل لا كبيان مطلوب. إذا تغير القرار فعلاً حدّث العقد ومصدره قبل إعادة المراجعة. إذا عطّل Python فحوص assert بخيار -O أو متغير PYTHONOPTIMIZE، يتوقف الملف قبل تشغيل العينة ويطبع أن الفحوص لم تُنفّذ. لا تسجّل نجاحًا لفحص العينة؛ وحتى نجاح العينة لا يثبت اختبار مشروعك.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · screen_inventory_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر عقد الشاشة">نسخ</button></div>
-      <pre class="code-content"><code># One training inventory contract, not an implemented screen.
+      <pre class="code-content"><code># Run the evidence checks, not just the example output.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+# One training inventory contract, not an implemented screen.
 BASE = {
     "screen": "SCR-06", "route": "/staff/inspections",
     "role": "staff", "action": "confirm-return",
