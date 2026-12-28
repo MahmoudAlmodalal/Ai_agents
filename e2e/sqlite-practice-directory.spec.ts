@@ -15,13 +15,13 @@ for(const javaScriptEnabled of [true,false]){
       let downloads=0;page.on('download',()=>downloads++);
       await page.goto(runtimePath);
       const runtime=page.locator('section[aria-labelledby="learn-lab-runtime-python"]');
-      await expect(runtime).toContainText('15 تجارب إضافية');
+      await expect(runtime).toContainText('16 تجارب إضافية');
       await expect(page.getByRole('region',{name:'مختبرات برمجية للتشغيل المحلي (56)'}).getByRole('listitem')).toHaveCount(56);
       await runtime.getByRole('link',{name:SQLITE_PRACTICE_LINK,exact:true}).press('Enter');
       await expect(page).toHaveURL(examplePath);
-      const catalog=page.getByRole('region',{name:'تجارب Python وSQLite إضافية (15)'});
+      const catalog=page.getByRole('region',{name:'تجارب Python وSQLite إضافية (16)'});
       const links=catalog.locator('a[data-sqlite-practice]');
-      await expect(links).toHaveCount(15);
+      await expect(links).toHaveCount(16);
       await expect(catalog.getByRole('heading',{level:2})).toBeFocused();
       await expect(catalog).toContainText('مكتبة sqlite3 القياسية فقط');
       await expect(catalog).toContainText('لا يوجد ملف تنزيل مستقل لهذه الأمثلة');
@@ -63,7 +63,7 @@ for(const javaScriptEnabled of [true,false]){
   });
 }
 
-test('all fifteen SQLite copy-only examples remain native local links in both extracted archives',async({page,browser},testInfo)=>{
+test('all sixteen SQLite copy-only examples remain native local links in both extracted archives',async({page,browser},testInfo)=>{
   await page.goto('/dashboard');
   await expect(page.getByTestId('archive-readiness')).toContainText('الحزمتان جاهزتان للتجهيز',{timeout:30000});
   const context=await browser.newContext({offline:true,javaScriptEnabled:false,viewport:{width:320,height:800}});
@@ -83,7 +83,7 @@ test('all fifteen SQLite copy-only examples remain native local links in both ex
       if(kind==='materials'){
         await reader.goto(indexUrl);
         const entry=reader.locator('#'+SQLITE_PRACTICE_ARCHIVE_ENTRY_ID);
-        await expect(entry.locator('..')).toContainText('15 تجربة Python وSQLite');
+        await expect(entry.locator('..')).toContainText('16 تجربة Python وSQLite');
         await entry.press('Enter');
       }else{
         expect(existsSync(root+'/index.html')).toBe(false);
@@ -91,9 +91,9 @@ test('all fifteen SQLite copy-only examples remain native local links in both ex
         await reader.getByRole('link',{name:SQLITE_PRACTICE_LINK,exact:true}).press('Enter');
       }
       await expect(reader).toHaveURL(exampleUrl);
-      const catalog=reader.getByRole('region',{name:'تجارب Python وSQLite إضافية (15)'});
+      const catalog=reader.getByRole('region',{name:'تجارب Python وSQLite إضافية (16)'});
       const links=catalog.locator('a[data-sqlite-practice]');
-      await expect(links).toHaveCount(15);
+      await expect(links).toHaveCount(16);
       for(const [index,item] of SQLITE_PRACTICE_CANDIDATES.entries()){
         const link=links.nth(index),folder=root+'/course/topics/'+item.slug;
         await expect(link).toHaveAttribute('href','../course/topics/'+item.slug+'/lesson.html#'+item.anchor);

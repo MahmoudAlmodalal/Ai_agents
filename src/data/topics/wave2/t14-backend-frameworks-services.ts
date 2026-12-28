@@ -3231,6 +3231,138 @@ print("Sequential SQLite memory only; production import, API and concurrency NOT
     <!-- reader-example-return:services-batch-atomicity-proof -->
   </section>
 
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="services-replay-atomicity-proof">
+    <h4 id="services-replay-atomicity-proof" class="text-lg font-black">مختبر: الطلب انحفظ لكن مفتاح منع التكرار لم يُحفظ معه</h4>
+    <p class="mt-2 leading-7">في خدمة إنشاء طلب تدريبي، نتفق أن مفتاح العملية K للهوية A والكمية 2 يعيد نفس معرّف الطلب عند إعادة المحاولة، وتغيير الكمية بنفس المفتاح تعارض. لو التزم INSERT للطلب أولًا، ثم فشل تسجيل المفتاح، فالقراءة التالية لا تعرف أن الطلب الأول موجود؛ ممكن تعمل طلبًا ثانيًا. القيد الفريد على المفاتيح لا يكفي لو انفصل التزام الطلب عن التزام المفتاح.</p>
+    <p class="mt-2 leading-7">التجربة تقارن مسارًا معطوبًا عمدًا (التزام منفصل) ومسارًا يكتب الطلب والمفتاح داخل معاملة واحدة، ثم حالة ضياع تأكيد بعد الالتزام. كل إعادة فتح تقرأ من ملف SQLite تدريبي مؤقت، وليس كائن الذاكرة السابق. انسخ <bdi dir="ltr"><code>replay_atomicity_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python replay_atomicity_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). الكود ينشئ ملفين في مجلد مؤقت مستقل ويزيلهما بعد إغلاق الاتصالات؛ لا تمرّر مسار مشروعك. الهوية والكمية مُعتمدتان اصطناعيًا في العينة، لا تحقق صلاحية فعلي.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / SQLite · replay_atomicity_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر التزام الطلب ومفتاحه معًا">نسخ الكود</button></div>
+      <pre class="code-content"><code>import sqlite3
+from contextlib import closing
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+class InjectedFailure(Exception):
+    pass
+
+def connect(path):
+    db = sqlite3.connect(path)
+    db.execute("PRAGMA foreign_keys=ON")
+    return db
+
+def setup(path):
+    with closing(connect(path)) as db, db:
+        db.executescript("""
+          CREATE TABLE orders (
+            id INTEGER PRIMARY KEY, actor TEXT NOT NULL,
+            quantity INTEGER NOT NULL CHECK(quantity &gt; 0)
+          );
+          CREATE TABLE request_keys (
+            actor TEXT NOT NULL, token TEXT NOT NULL,
+            quantity INTEGER NOT NULL, order_id INTEGER NOT NULL,
+            PRIMARY KEY(actor, token),
+            FOREIGN KEY(order_id) REFERENCES orders(id)
+          );
+        """)
+
+# Sequential fixture: one operation type, trusted synthetic actor,
+# positive quantity already validated, no expiration or external effects.
+def submit(path, actor, token, quantity, split=False, fault=None):
+    with closing(connect(path)) as db:
+        with db:
+            prior = db.execute(
+                "SELECT quantity,order_id FROM request_keys "
+                "WHERE actor=? AND token=?", (actor,token)
+            ).fetchone()
+            if prior is not None:
+                if prior[0] != quantity:
+                    return "CONFLICT", None
+                return "REPLAY", prior[1]
+
+            cursor = db.execute(
+                "INSERT INTO orders(actor,quantity) VALUES (?,?)",
+                (actor,quantity)
+            )
+            order_id = cursor.lastrowid
+            if split:
+                db.commit()  # Deliberately broken variant.
+            if fault == "before-key":
+                raise InjectedFailure("before-key")
+            db.execute("INSERT INTO request_keys VALUES (?,?,?,?)",
+                       (actor,token,quantity,order_id))
+            if fault == "after-key":
+                raise InjectedFailure("after-key")
+        # At this point the transaction has committed in this fixture.
+        if fault == "lost-confirmation":
+            raise InjectedFailure("lost-confirmation")
+        return "CREATED", order_id
+
+def snapshot(path):
+    with closing(connect(path)) as db:
+        return (
+            db.execute("SELECT id,actor,quantity FROM orders ORDER BY id").fetchall(),
+            db.execute("SELECT actor,token,quantity,order_id FROM request_keys "
+                       "ORDER BY actor,token").fetchall(),
+        )
+
+def fail(path, actor, token, quantity, fault, split=False):
+    try:
+        submit(path, actor, token, quantity, split=split, fault=fault)
+    except InjectedFailure as error:
+        assert str(error) == fault
+    else:
+        raise AssertionError("expected injected failure")
+
+with TemporaryDirectory(prefix="training-replay-") as root:
+    broken = Path(root) / "split.sqlite"
+    safe = Path(root) / "atomic.sqlite"
+    setup(broken)
+    setup(safe)
+
+    fail(broken,"A","K",2,"before-key",split=True)
+    assert snapshot(broken) == ([(1,"A",2)], []), "split orphan"
+    assert submit(broken,"A","K",2,split=True) == ("CREATED",2)
+    assert snapshot(broken) == (
+        [(1,"A",2),(2,"A",2)], [("A","K",2,2)]
+    ), "split duplicate"
+    print("split: two orders, one key after replay")
+
+    for fault in ("before-key","after-key"):
+        fail(safe,"A","K",2,fault)
+        assert snapshot(safe) == ([], []), "atomic rollback " + fault
+    assert submit(safe,"A","K",2) == ("CREATED",1)
+    assert submit(safe,"A","K",2) == ("REPLAY",1)
+    assert submit(safe,"A","K",9) == ("CONFLICT",None)
+    assert snapshot(safe) == ([(1,"A",2)], [("A","K",2,1)])
+    print("atomic: both rollback points empty; retry creates 1, replay 1, conflict unchanged")
+
+    fail(safe,"B","K",3,"lost-confirmation")
+    expected = (
+        [(1,"A",2),(2,"B",3)],
+        [("A","K",2,1),("B","K",3,2)],
+    )
+    assert snapshot(safe) == expected, "committed despite lost confirmation"
+    assert submit(safe,"B","K",3) == ("REPLAY",2)
+    assert snapshot(safe) == expected, "replay unchanged"
+    print("B same token scoped separately; lost confirmation, replay 2")
+    print("reopened: two exact orders, two matching keys")
+print("Temporary SQLite only; HTTP, real crash and concurrent writers NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف ماذا بقي بعد كل فشل وإعادة فتح</summary>
+      <ol class="list-decimal ps-5 space-y-2 mt-2 text-sm leading-7">
+        <li>المسار المعطوب: التزم الطلب 1 ثم حُقن استثناء قبل المفتاح. عند إعادة فتح الملف يوجد طلب بلا مفتاح. إعادة نفس العملية عمدًا تنشئ طلبًا ثانيًا، والمفتاح يشير للثاني فقط. عدّ المفاتيح وحده يخفي التكرار.</li>
+        <li>المسار الذري: استثناء قبل كتابة المفتاح أو بعدها قبل الالتزام، وفي الحالتين لم يبقَ أي طلب أو مفتاح. المحاولة الصريحة التالية تنشئ طلبًا واحدًا؛ إعادة نفس المفتاح والكمية تعيد معرّفه، وكمية مختلفة تعطي CONFLICT دون كتابة.</li>
+        <li>الهوية التدريبية B تستعمل نفس النص K لكن نطاقها مستقل. بعد التزام الطلب والمفتاح حقنّا فقدان التأكيد. القراءة المستقلة تثبت وجود الطلب 2 والمفتاح؛ إعادة المحاولة بنفس المعطيات تعيد 2 دون تكرار.</li>
+      </ol>
+      <p class="mt-2 leading-7">الاختبار متسلسل، النتيجة تخص قاعدتي SQLite وملفيهما الاصطناعيين. لا يحاكي تعطل نظام تشغيل أو كتابة متزامنة أو ضياع اتصال فعلي. لا تستخدم إعادة المحاولة تلقائيًا بلا عقد واضح أو صلاحية؛ مفتاح العملية ليس إذنًا ولا حماية من أثَر خارجي مثل الدفع أو إرسال رسالة.</p>
+    </details>
+    <p class="mt-2 leading-7"><strong>جرّب فشلًا مقصودًا:</strong> افصل الالتزام في المسار الآمن، أو ابحث بالمفتاح دون الهوية، أو لا تفحص تطابق الكمية، أو تجاهل استثناء قبل الالتزام. لازم تفشل تأكيدات الصفوف والنتيجة النهائية؛ لا تعلن نجاحًا فقط لأن المفتاح موجود.</p>
+    <p class="mt-2 leading-7"><strong>دليل مشروعك:</strong> وثّق في <bdi dir="ltr"><code>docs/SERVICES_SELECTORS_ARCHITECTURE.md</code></bdi> نطاق المفتاح والعملية والحمولة المتوافقة ومدة الصلاحية، وسياسة الرفض والقراءة بعد فقد الرد، وكيف تكتب الأثر المحلي والمفتاح في نفس الحد الذري. اختبر التزامًا وتراجعًا وتزامنًا على محرك مشروعك. لم يُنفّذ HTTP أو PostgreSQL أو توقف فعلي أو أقفال أو صلاحيات أو أثر خارجي.</p>
+    <a href="/learn/frontend-backend-integration#api-replay-key-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع إعادة طلب HTTP بنفس المفتاح</a>
+    <!-- reader-example-return:services-replay-atomicity-proof -->
+  </section>
+
   <!-- SVG Clean Architecture Diagram: Services vs Selectors -->
   <div class="diagram-box my-8 bg-[var(--bg-card)] p-4 rounded-2xl border border-[var(--border-subtle)]">
     <div class="text-sm font-bold text-[var(--text-main)] mb-2 flex items-center justify-between">

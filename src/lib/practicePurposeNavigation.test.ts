@@ -14,7 +14,7 @@ const topics=exampleDirectory(getAllTopics());
 test('Python, SQLite, framework, Node and Git groups preserve all actual examples and their order',()=>{
   const specs=[
     ['python-data',pythonDataPracticeExamples(topics),[['values',2],['csv',3],['runtime',4],['api',4]]],
-    ['sqlite',sqlitePracticeExamples(topics),[['relations',3],['write',4],['report',8]]],
+    ['sqlite',sqlitePracticeExamples(topics),[['relations',3],['write',5],['report',8]]],
     ['framework',frameworkPracticeExamples(topics),[['django',6],['fastapi',5]]],
     ['node',nodePracticeExamples(topics),[['node-only',10],['playwright',2]]],
     ['git',gitPracticeExamples(topics),[['branches',4],['agent',2],['delivery',2]]],
@@ -71,7 +71,7 @@ test('services-only materials distinguish four writing labs from the selector re
   const partial=exampleDirectory([topic]);
   const navigation=practicePurposeNavigation('sqlite',sqlitePracticeExamples(partial))!;
   assert.deepEqual(navigation.groups.map(group=>[group.id,group.items.length]),[
-    ['sqlite-practice-purpose-write',4],['sqlite-practice-purpose-report',1],
+    ['sqlite-practice-purpose-write',5],['sqlite-practice-purpose-report',1],
   ]);
   const archive=buildCourseMaterialsExportFiles('2026-12-27T22:40:00Z',[topic],[],[],[]);
   const file=archive.find(f=>f.path==='resources/examples.html')!;
@@ -79,7 +79,7 @@ test('services-only materials distinguish four writing labs from the selector re
   assert.match(html,/id="sqlite-practice-purpose-write"/);
   assert.match(html,/id="sqlite-practice-purpose-report"/);
   assert.doesNotMatch(html,/id="sqlite-practice-purpose-relations"/);
-  assert.equal((html.match(/data-sqlite-practice=/g)||[]).length,5);
+  assert.equal((html.match(/data-sqlite-practice=/g)||[]).length,6);
   assert.match(html,/data-sqlite-practice="services-selectors#services-read-failure-proof"/);
   for(const group of navigation.groups){
     assert.ok(html.includes('href="#'+group.id+'"'));
