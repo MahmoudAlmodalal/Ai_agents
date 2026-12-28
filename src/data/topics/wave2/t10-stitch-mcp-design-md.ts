@@ -349,8 +349,9 @@ for name, record, expected in cases:
       يوضح المخطط التالي تدفق الطلب من وكيل البرمجة عبر العميل المحلي إلى خادم Stitch البعيد، إلى جانب المسار البديل اليدوي المستقل:
     </p>
 
-    <div class="diagram-box my-6">
-      <svg viewBox="0 0 800 370" width="100%" height="auto" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="مخطط معمارية ربط Stitch MCP وإدارة الأسرار والبديل اليدوي">
+    <p id="stitch-mcp-diagram-scroll-help" data-diagram-scroll-help class="text-sm leading-7 text-[var(--text-muted)]">على الشاشة الضيقة استخدم التمرير الأفقي داخل المخطط بالسحب أو بالأسهم بعد التركيز عليه. الشرح النصّي أسفله لا يحتاج تمريرًا أفقيًا.</p>
+    <div class="diagram-box my-6" data-authored-diagram-scroll dir="ltr" role="region" tabindex="0" aria-label="عرض مخطط الربط بالحجم الكامل" aria-describedby="stitch-mcp-diagram-scroll-help">
+      <svg viewBox="0 0 800 370" width="800" height="370" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="مخطط معمارية ربط Stitch MCP وإدارة الأسرار والبديل اليدوي">
         <desc>مخطط يوضح تدفق قراءة مراجع التصميم من خادم Stitch MCP البعيد أو من تصدير معتمد</desc>
         <defs>
           <linearGradient id="mcpGrad" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -372,7 +373,7 @@ for name, record, expected in cases:
 
         <!-- Security Boundary (Local Machine) -->
         <rect x="30" y="30" width="460" height="200" rx="12" fill="var(--bg-card-subtle)" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="6,4" />
-        <text x="50" y="55" fill="#0284c7" font-size="12" font-weight="bold" font-family="sans-serif">الجهاز المحلي: المضيف وإعداداته</text>
+        <text x="260" y="55" text-anchor="middle" fill="#0284c7" font-size="12" font-weight="bold" font-family="sans-serif">الجهاز المحلي: المضيف وإعداداته</text>
 
         <!-- Coding Agent Box -->
         <rect x="50" y="80" width="160" height="120" rx="8" fill="var(--bg-surface)" stroke="var(--border-color)" stroke-width="1.5" />
@@ -419,6 +420,7 @@ for name, record, expected in cases:
         <line x1="210" y1="298" x2="230" y2="298" stroke="#d97706" stroke-width="2" />
       </svg>
     </div>
+    <section aria-label="شرح مسار ربط Stitch MCP" class="mt-3 rounded-lg border border-[var(--border-color)] p-3"><h4 class="font-bold">المخطط بالنص</h4><ol class="list-decimal ps-5 space-y-2 text-sm leading-7"><li>وكيل البرمجة يطلب قراءة مراجع الشاشات المحددة عبر عميل MCP في المضيف المحلي؛ إعداد المفتاح يبقى في بيئته ولا يُطبع.</li><li>العميل يتصل بخادم Stitch البعيد ضمن النطاق المعتمد فقط. إذا تعذّر الاتصال، استخدم تصدير الشاشات المصرّح به بدل ادعاء النجاح.</li><li>اجمع المراجع المتاحة والمجهول منها في <bdi dir="ltr"><code>docs/STITCH_SCREEN_REFERENCES.md</code></bdi> قبل المراجعة؛ الرسم مسار توضيحي وليس دليل اتصال فعلي.</li></ol></section>
   </div>
 
   <!-- 6. Tool Reference & Availability Table -->
@@ -688,8 +690,9 @@ Create docs/STITCH_SCREEN_REFERENCES.md with known identifiers, sources, and gap
       يوضح المخطط التالي كيفية تحويل مراجع الشاشات إلى وثيقة DESIGN.md المقترحة في هذا التمرين ومراجعتها قبل الانتقال لكود الفرونت:
     </p>
 
-    <div class="diagram-box my-6">
-      <svg viewBox="0 0 800 370" width="100%" height="auto" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="مخطط استخراج وثيقة DESIGN.md والمراجعة التعليمية للمطابقة">
+    <p id="design-md-diagram-scroll-help" data-diagram-scroll-help class="text-sm leading-7 text-[var(--text-muted)]">على الشاشة الضيقة استخدم التمرير الأفقي داخل المخطط بالسحب أو بالأسهم بعد التركيز عليه. الشرح النصّي أسفله لا يحتاج تمريرًا أفقيًا.</p>
+    <div class="diagram-box my-6" data-authored-diagram-scroll dir="ltr" role="region" tabindex="0" aria-label="عرض مخطط وثيقة التصميم بالحجم الكامل" aria-describedby="design-md-diagram-scroll-help">
+      <svg viewBox="0 0 800 370" width="800" height="370" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="مخطط استخراج وثيقة DESIGN.md والمراجعة التعليمية للمطابقة">
         <desc>مخطط يوضح تدفق استخراج التوكنز والشرح المنطقي إلى وثيقة DESIGN.md والتحقق البشري من مطابقة النموذج البصري</desc>
         <defs>
           <linearGradient id="tokenGrad" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -750,6 +753,7 @@ Create docs/STITCH_SCREEN_REFERENCES.md with known identifiers, sources, and gap
         <line x1="662" y1="215" x2="662" y2="290" stroke="#d97706" stroke-width="1.5" stroke-dasharray="3,3" />
       </svg>
     </div>
+    <section aria-label="شرح مسار استخراج وثيقة التصميم" class="mt-3 rounded-lg border border-[var(--border-color)] p-3"><h4 class="font-bold">المخطط بالنص</h4><ol class="list-decimal ps-5 space-y-2 text-sm leading-7"><li>ابدأ من الشاشات المعتمدة ومراجعها الفعلية، سواء عبر MCP أو تصدير يدوي مأذون.</li><li>استخرج القيم الموثقة مثل الألوان والمقاسات والمسافات إلى <bdi dir="ltr"><code>DESIGN.md</code></bdi> مع سببها وحالات الواجهة. لا تخترع قيمة مفقودة.</li><li>راجع الوثيقة والمصدر البصري والتباين واتجاه RTL قبل الانتقال للكود. الرسم لا يثبت استخراجًا أو مراجعة أو اعتمادًا فعليًا.</li></ol></section>
   </div>
 
   <!-- 5. Concrete DESIGN.md Template -->

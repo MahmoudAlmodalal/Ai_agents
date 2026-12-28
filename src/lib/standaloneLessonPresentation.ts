@@ -60,6 +60,21 @@ export const standaloneLessonCss = `
     display: inline-block; border-radius: .4rem; padding-inline: .5em; color: var(--accent); background: var(--soft);
   }
   .content-block, .callout, .diagram-box, .code-container { margin-block: 1.2rem; min-inline-size: 0; }
+  [data-authored-diagram-scroll] {
+    max-inline-size: 100%; min-inline-size: 0; overflow-x: auto;
+    padding: .5rem; border: 1px solid var(--line); border-radius: .5rem;
+    /* Preserve the two authored diagram palettes in extracted local files. */
+    --bg-surface: var(--surface); --bg-card-subtle: var(--soft);
+    --text-main: var(--text); --text-muted: var(--muted); --border-color: var(--line);
+  }
+  @media screen {
+    [data-authored-diagram-scroll] > svg { display: block; inline-size: max(100%, 800px); max-inline-size: none; block-size: auto; }
+  }
+  @media print {
+    [data-diagram-scroll-help] { display: none; }
+    [data-authored-diagram-scroll] { overflow: visible; padding: 0; break-inside: avoid; }
+    [data-authored-diagram-scroll] > svg { inline-size: 100%; min-inline-size: 0; block-size: auto; }
+  }
   .callout { background: var(--soft); padding: .75rem 1rem; border-inline-start: 3px solid var(--accent); }
   .callout-header, .code-header { font-weight: 700; }
   .code-header { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .75rem; }

@@ -896,6 +896,32 @@ table.data-table tr:hover td {
   text-align: center;
   overflow-x: auto;
 }
+
+/* These two wide authored SVGs retain the original coordinate size on
+   phones. Only their own named scroll region moves; the page does not. */
+[data-authored-diagram-scroll] {
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  overflow-x: auto;
+  scroll-margin-block-start: 7rem;
+}
+[data-authored-diagram-scroll]:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+@media screen {
+  [data-authored-diagram-scroll] > svg {
+    display: block;
+    inline-size: max(100%, 800px);
+    max-inline-size: none;
+    block-size: auto;
+  }
+}
+@media print {
+  [data-diagram-scroll-help] { display: none !important; }
+  [data-authored-diagram-scroll] { overflow: visible !important; padding: 0 !important; break-inside: avoid; }
+  [data-authored-diagram-scroll] > svg { inline-size: 100%; min-inline-size: 0; block-size: auto; }
+}
 .diagram-box h4 {
   margin-bottom: 1rem;
   color: var(--text-main);
