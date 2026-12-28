@@ -71,3 +71,7 @@ export const FAQ_EVALUATION_INPUT = [
   'الأسئلة:',
   ...FAQ_TRAINING_CASES.map(row=>row.id+': '+row.question),
 ].join('\n');
+
+// Native download of the exact published input, not a learner's trial record.
+export const FAQ_EVALUATION_INPUT_FILENAME = 'course-faq-demo-v1.txt';
+export const FAQ_EVALUATION_INPUT_URL = `data:text/plain;charset=utf-8,${encodeURIComponent(FAQ_EVALUATION_INPUT)}`;

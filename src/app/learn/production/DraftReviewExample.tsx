@@ -1,4 +1,4 @@
-import { FAQ_TRAINING_SOURCE, faqBaselineResults, faqAliasComparison, FAQ_EVALUATION_INPUT } from '@/src/data/productionFaqBaseline';
+import { FAQ_TRAINING_SOURCE, faqBaselineResults, faqAliasComparison, FAQ_EVALUATION_INPUT, FAQ_EVALUATION_INPUT_FILENAME, FAQ_EVALUATION_INPUT_URL } from '@/src/data/productionFaqBaseline';
 import { FaqRulePractice } from './FaqRulePractice';
 import { CopyTextWithFallback } from '@/src/components/CopyTextWithFallback';
 import { ProductionCaseFinder } from './ProductionCaseFinder';
@@ -653,8 +653,10 @@ export function DraftReviewExample() {
           <pre dir="auto" tabIndex={0} aria-label="المصدر والأسئلة الأربعة للنسخ" className="my-2 max-w-full whitespace-pre-wrap rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-2 text-sm leading-7 [overflow-wrap:anywhere]">{FAQ_EVALUATION_INPUT}</pre>
           <div className="no-print flex min-w-0 flex-wrap gap-2">
             <CopyTextWithFallback text={FAQ_EVALUATION_INPUT} contextLabel="مدخل مقارنة الأسئلة الأربعة" />
+            <a href={FAQ_EVALUATION_INPUT_URL} download={FAQ_EVALUATION_INPUT_FILENAME} className={styles.secondary} aria-describedby="draft-faq-download-scope">نزّل مدخل الأسئلة الأربعة <bdi dir="ltr" className="[overflow-wrap:anywhere]">{FAQ_EVALUATION_INPUT_FILENAME}</bdi></a>
+            <a href="/models#model-trial-template" className={styles.secondary}>راجع طريقة المقارنة في دليل الموديلات</a>
           </div>
-          <p>النسخ ليس إرسالًا ولا استدعاءً أو حفظًا. للنسخ دون JavaScript حدّد النص أعلاه يدويًا.</p>
+          <p id="draft-faq-download-scope">النسخ والتنزيل اختياريان؛ الملف نفس النص أعلاه، بدون أحكام أو بيانات مشروعك. ما بيرسل الملف لأي موديل. إذا اخترت اختبار المرفق، أعطِ نفس الملف للخيارين وتحقّق مما وصلهما؛ لا تقارن رفع المرفق بلصق النص كأنهما نفس المسار. إذا تعذّر التحقق سجّل «النص الواصل غير مؤكّد». دون JavaScript نزّل الملف أو حدّد النص يدويًا.</p>
         </section>
         <p><strong>المقارنة مع نموذج: لم تُنفّذ.</strong> لتقييم نموذج، ثبّت الورقة والأسئلة الأربعة والمعيار، وافحص الإجابة المدعومة والامتناع والتوضيح والاختلاق كلًّا على حدة. لا تدّعِ تفوّق أحد الحلّين أو زمن استجابة البوت. نفّذ القاعدة على بيانات التدريب المحلية فقط؛ ليست خدمة رسائل أو تجربة طلاب حقيقيين.</p>
         <div className={styles.evidenceSheetActions}>

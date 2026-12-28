@@ -4,7 +4,8 @@ import { MODELS, MODEL_TASK_GUIDES, MODEL_COMPARISON_BASELINE, MODEL_STATUS_LAST
 import { coursePageMetadata } from '@/src/app/metadata';
 import { CopyTextWithFallback } from '@/src/components/CopyTextWithFallback';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { AI_TASK_COST_ID } from '@/src/lib/productionAnchors';
+import { AI_TASK_COST_ID, FAQ_BASELINE_CASE_ID } from '@/src/lib/productionAnchors';
+import { FAQ_EVALUATION_INPUT_FILENAME, FAQ_EVALUATION_INPUT_URL } from '@/src/data/productionFaqBaseline';
 
 export const metadata = coursePageMetadata('مؤشر الموديلات', 'دليل تكميلي لاختيار موديل حسب مهمتك، مع تمييز الإصدارات القديمة وفصل التشغيل المحلي عن الخدمة السحابية.');
 
@@ -125,6 +126,14 @@ export default function ModelsPage() {
     <details className="mt-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-5">
       <summary id="model-trial-template" className="min-h-[44px] scroll-mt-28 cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح قالب تجربة موديلين على نفس المهمة</summary>
       <p className="text-sm leading-7 text-[var(--text-muted)]">جرّب مهمة صغيرة بنتيجة تقدر تفحصها. القالب فارغ؛ ما فيه مقارنة أجريت مسبقًا ولا بيانات حقيقية. نزّل الملف للتعبئة، أو انسخ النص. إذا ما اشتغل النسخ، تقدر تحدّد النص يدويًا.</p>
+      <aside className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3" aria-label="مدخل تدريبي موحّد للمقارنة">
+        <p className="text-sm leading-7">إذا بدك تبدأ بمدخل جاهز غير حساس: ملف أسئلة المواعيد من المحاضرة 16 فيه مصدر اصطناعي وأربعة أسئلة فقط، بدون الإجابات أو نتائج القاعدة. نزّل نفس الملف لكل خيار، أو استخدم نصه نفسه للخيارين. إذا اختلف مسار القراءة أو تعذّر التحقق من النص الواصل، سجّل ذلك؛ الملف ما بيثبت أن الموديل قرأه.</p>
+        <div className="flex flex-wrap gap-2">
+          <a href={FAQ_EVALUATION_INPUT_URL} download={FAQ_EVALUATION_INPUT_FILENAME} className={trialJumpClass}>نزّل مدخل الأسئلة الأربعة <bdi dir="ltr" className="[overflow-wrap:anywhere]">{FAQ_EVALUATION_INPUT_FILENAME}</bdi></a>
+          <a href={`/learn/production/16#${FAQ_BASELINE_CASE_ID}`} className={trialJumpClass}>راجع الأسئلة ومعيارها والقاعدة البسيطة</a>
+        </div>
+        <p className="text-xs leading-6 text-[var(--text-muted)]">تنزيل محلي فقط؛ المقارنة على نموذج لم تُنفّذ.</p>
+      </aside>
       <a id="model-trial-skip-examples" href="#model-trial-blank-text" className={`mt-2 ${trialJumpClass}`}>تخطّ الأمثلة واقرأ القالب الفارغ</a>
       <nav className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3" aria-labelledby="model-examples-heading">
         <h2 id="model-examples-heading" className="font-black">اختصارات لأمثلة المقارنة</h2>

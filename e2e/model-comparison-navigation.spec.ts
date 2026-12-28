@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { FAQ_EVALUATION_INPUT, FAQ_EVALUATION_INPUT_FILENAME } from '../src/data/productionFaqBaseline';
 import { MODELS } from '../src/data/models';
 
 for (const javaScriptEnabled of [true, false]) {
@@ -605,3 +606,54 @@ test('the blank model comparison download shows its filename before downloading'
     await context.close();
   }
 });
+
+
+for(const javaScriptEnabled of [true,false]){
+  test(`the shared fictional FAQ input is identical on models and lecture without provider access (scripts ${javaScriptEnabled})`,async({browser,baseURL})=>{
+    const context=await browser.newContext({baseURL,javaScriptEnabled,acceptDownloads:true,viewport:{width:320,height:800}});
+    try{
+      const page=await context.newPage();
+      await page.goto('/models#model-trial-template');
+      const summary=page.locator('#model-trial-template');
+      if(!javaScriptEnabled&&await summary.locator('..').getAttribute('open')===null)await summary.press('Enter');
+      else await expect(summary.locator('..')).toHaveAttribute('open','');
+      const aside=page.getByRole('complementary',{name:'مدخل تدريبي موحّد للمقارنة'});
+      const download=aside.getByRole('link',{name:/نزّل مدخل الأسئلة الأربعة/});
+      const review=aside.getByRole('link',{name:'راجع الأسئلة ومعيارها والقاعدة البسيطة'});
+      expect((await download.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      expect((await review.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await context.setOffline(true);
+      const fromModels=page.waitForEvent('download');
+      await download.press('Enter');
+      const first=await fromModels;
+      expect(first.suggestedFilename()).toBe(FAQ_EVALUATION_INPUT_FILENAME);
+      expect(readFileSync((await first.path())!)).toEqual(Buffer.from(FAQ_EVALUATION_INPUT,'utf8'));
+      await expect(aside).toContainText('المقارنة على نموذج لم تُنفّذ');
+      await context.setOffline(false);
+      await review.press('Enter');
+      await expect(page).toHaveURL('/learn/production/16#draft-case-faq-baseline');
+      const caseSummary=page.locator('#draft-case-faq-baseline');
+      if(!javaScriptEnabled&&await caseSummary.locator('..').getAttribute('open')===null)await caseSummary.press('Enter');
+      else await expect(caseSummary.locator('..')).toHaveAttribute('open','');
+      const region=page.getByRole('region',{name:'جهّز نفس المصدر والأسئلة لمقارنة اختيارية'});
+      await expect(region.getByLabel('المصدر والأسئلة الأربعة للنسخ')).toHaveText(FAQ_EVALUATION_INPUT);
+      const lectureDownload=region.getByRole('link',{name:/نزّل مدخل الأسئلة الأربعة/});
+      expect((await lectureDownload.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await context.setOffline(true);
+      const fromLecture=page.waitForEvent('download');
+      await lectureDownload.press('Enter');
+      const second=await fromLecture;
+      expect(second.suggestedFilename()).toBe(FAQ_EVALUATION_INPUT_FILENAME);
+      expect(readFileSync((await second.path())!)).toEqual(readFileSync((await first.path())!));
+      await expect(region).toContainText('النص الواصل غير مؤكّد');
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+      await context.setOffline(false);
+      await region.getByRole('link',{name:'راجع طريقة المقارنة في دليل الموديلات'}).press('Enter');
+      await expect(page).toHaveURL('/models#model-trial-template');
+      const returned=page.locator('#model-trial-template');
+      if(!javaScriptEnabled&&await returned.locator('..').getAttribute('open')===null)await returned.press('Enter');
+      else await expect(returned.locator('..')).toHaveAttribute('open','');
+      await expect(page.getByRole('complementary',{name:'مدخل تدريبي موحّد للمقارنة'})).toBeVisible();
+    }finally{await context.close();}
+  });
+}
