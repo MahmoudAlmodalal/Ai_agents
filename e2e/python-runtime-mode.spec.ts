@@ -20,9 +20,14 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(section.getByRole('heading')).toBeFocused();
       const code = await section.locator('pre code').textContent();
       expect(code).not.toBeNull();
-      const parser = code!.split('print("bool')[0].trim();
+      // The assertion-dependent training harness has a guard; the reusable
+      // application parser deliberately keeps its explicit validation only.
+      const guard = 'if not __debug__:\n    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")\n\n';
+      expect(code!.startsWith(guard)).toBe(true);
+      const parser = code!.slice(guard.length).split('print("bool')[0].trim();
       const loader = page.locator('.code-container').filter({ hasText: 'Python · src/config/settings.py' }).locator('pre code');
       await expect(loader).toContainText(parser);
+      await expect(loader).not.toContainText('Checks not run');
       await expect(loader).toContainText('ENVIRONMENT, DEBUG = read_runtime_mode(os.environ)');
       await expect(loader).toContainText('override=False');
       await expect(loader).toContainText('Provide an explicit DATABASE_URL for production');

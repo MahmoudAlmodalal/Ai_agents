@@ -28,6 +28,15 @@ const cases=[
   ["database-performance-engineering","db-literal-like-proof","literal_search_lab.py","527acde5970506fb32198dba32fe7fba09e73cfcaba9fc423e135cd8fe78de42"],
   ["database-performance-engineering","db-latest-reading-proof","latest_reading_lab.py","a49e89a80ca8b5db121336c40fa0cb77b32c311e7885ce84aef42da1cfe514e3"],
   ["database-performance-engineering","db-order-contract-proof","order_contract_lab.py","b720c84f6cb4e678ec8b9763320052c8ea548f1a376a0b86b8942f34b3147ceb"],
+  ["python-backend-foundation","python-decimal-policy-proof","decimal_policy_lab.py","7c6b4230bc118e2d354a6e886282b361bfeecdb6ad116c674b993a3ed935be81"],
+  ["python-backend-foundation","python-unicode-search-proof","unicode_search_lab.py","b2cf693316c828caefb796c33fec58bb778cbf8d3a2a5f10e3e846d0cb694369"],
+  ["python-backend-foundation","python-csv-roundtrip-proof","csv_roundtrip_lab.py","54f52684d56ed84c95bc8a86c89c09c0eceb2f34ee431f75c8eef73895d9e775"],
+  ["python-backend-foundation","python-csv-literal-cells-proof","csv_literal_cells_lab.py","48f6df564f9d4334f52599f929553d92d027c1f33b3641b4dc6397a308179fea"],
+  ["python-backend-foundation","python-csv-null-contract-proof","csv_null_contract_lab.py","f7a19c740d9cb4d402eba2dfd77a12b08a3fc83b5a3ecdc5f859edc82b5411e1"],
+  ["python-backend-foundation","python-iterator-validation-proof","iterator_validation_lab.py","e92c33ab8951d41ee365401ad5b79bab70fb5d087a21627040cac5801c1bf411"],
+  ["python-backend-foundation","python-zip-identity-proof","zip_identity_lab.py","fac176f9afb4baa2186a4815df4cb50ecf6f441bfd52c4fe77d2bed99cf7e62d"],
+  ["python-backend-foundation","python-mutable-default-proof","mutable_default_lab.py","1f9af0c2919451a670730ba183bd9336423522c46b15c2dcba1f80363a405fd2"],
+  ["python-backend-foundation","python-runtime-mode-proof","runtime_mode_lab.py","06f85e39dead56d7d20a25141fdecb7454cb5a9139d2efacb311df82b4b54490"],
 ] as const;
 const message='Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.';
 const guard='if not __debug__:\n    raise SystemExit("'+message+'")\n';
@@ -81,3 +90,23 @@ for(const [slug,id,filename,digest] of cases){
     expect(readdirSync(root)).toEqual([]);
   });
 }
+
+
+// The teaching observer intentionally exercises both modes and uses explicit
+// checks of its own. Do not add the general guard to that special example.
+test('assert optimization observer still verifies both modes even with inherited optimization',async({page})=>{
+  await page.goto('/learn/python-backend-foundation#python-assert-optimization-proof');
+  const lab=page.locator('section[aria-labelledby="python-assert-optimization-proof"]');
+  await expect(lab).toContainText('استثناء تعليمي مقصود');
+  const source=(await lab.locator('pre.code-content code').textContent())!;
+  expect(source.startsWith(guard)).toBe(false);
+  const expectedDigest='402206a6716aee923b68e93800ac7f890aec1df405554d2ece03c1ba0dc68e40';
+  for(const [flags,extra] of [[[],{}],[['-O'],{}],[[],{PYTHONOPTIMIZE:'1'}],[[],{PYTHONOPTIMIZE:'2'}]] as const){
+    const result=spawnSync('python3',[...flags,'-B','-c',source],{
+      env:{PATH:process.env.PATH!,NODE_ENV:'test',...extra},encoding:'utf8',timeout:20000
+    });
+    expect(result.status,result.stderr).toBe(0);
+    expect(result.stderr).toBe('');
+    expect(createHash('sha256').update(result.stdout).digest('hex')).toBe(expectedDigest);
+  }
+});

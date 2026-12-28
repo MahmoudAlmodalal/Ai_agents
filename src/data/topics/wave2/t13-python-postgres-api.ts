@@ -221,9 +221,13 @@ for literal, expected in cases:
       <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>جمع المصدر ثم تقريب المجموع</strong><p><bdi dir="ltr"><code>1.005 + 1.005 = 2.010 → 2.01</code></bdi> kg. الصفوف المعروضة بخانتين وحدها قد لا تجمع لنفس الإجمالي؛ وضّح سياسة التقرير ولا تغيّر المصدر لتجبر التطابق.</p></div>
     </div>
     <p class="mt-3 leading-7">الحالتان تستخدمان هنا نفس طريقة التقريب ROUND_HALF_UP إلى 0.01، لكن توقيت التقريب هو المختلف. انسخ المثال إلى <bdi dir="ltr"><code>decimal_policy_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python decimal_policy_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). نختار عقدًا نصيًا محدودًا بحدود 0 إلى 999.999، ولا نقبل أعداد JSON أو قيمًا غير منتهية أو صيغًا أسية أو كسورًا بأكثر من ثلاث خانات في هذا العقد. هذا قرار المثال فقط، لا حظر عام على الأعداد الرقمية أو الصيغة الأسية.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · decimal_policy_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر سياسة التقريب">نسخ الكود</button></div>
-      <pre class="code-content"><code>from decimal import Decimal, ROUND_HALF_UP, localcontext
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+from decimal import Decimal, ROUND_HALF_UP, localcontext
 import re
 
 # Fictional measurement contract: kg, text, 1-3 integer digits,
@@ -310,9 +314,13 @@ JSON number: reject</pre>
     <h4 id="python-unicode-search-proof" class="text-lg font-black">مختبر Python: الكلمتان تظهران بنفس الشكل، ليش البحث لقى نتيجة واحدة؟</h4>
     <p class="mt-2 leading-7">قد يظهر اسم <strong>أداة</strong> للمستخدم بالشكل نفسه تقريبًا، لكن تمثيل الهمزة قد يكون محرفًا واحدًا <bdi dir="ltr"><code>U+0623</code></bdi>، أو ألفًا <bdi dir="ltr"><code>U+0627</code></bdi> متبوعة بعلامة الهمزة <bdi dir="ltr"><code>U+0654</code></bdi>. المقارنة النصية الخام قد تعتبرهما مختلفين. نفترض عقد بحث تدريبيًا يطابق الاسم كاملًا بعد التطبيع القياسي <bdi dir="ltr">NFC</bdi>، مع الإبقاء على الاسم الأصلي والبحث عن المعرّف المطابق حرفيًا. ليس هذا قرارًا عامًا لكل بحث عربي أو حقل معرّف.</p>
     <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>unicode_search_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python unicode_search_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). نولّد التمثيلين باستخدام chr حتى لا يتبدّل الكود بسبب الخط أو المحرّر، ونقارن عدد نقاط Unicode والقيم، لا عرض الحروف أو عدد الأشكال المرئية. الأمثلة أسماء ومعرّفات اصطناعية في الذاكرة، لا ملفات أو بيانات مستخدمين أو قاعدة بيانات.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · unicode_search_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تطبيع النص العربي">نسخ الكود</button></div>
-      <pre class="code-content"><code>from unicodedata import normalize
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+from unicodedata import normalize
 
 # Two canonically equivalent spellings of the same displayed label.
 composed = chr(0x0623) + "داة"
@@ -382,9 +390,13 @@ print("Synthetic strings only; database collation and API NOT RUN")</code></pre>
     <p class="mt-2 leading-7">نفترض تصديرًا تدريبيًا لسجلّي ملاحظات من مشروع BorrowHub. المعرّف حقل نصي، والملاحظة تقبل الفاصلة وعلامة الاقتباس وكسر السطر والنص العربي أو النص الفارغ. حسب عقد هذه العينة الأعمدة <bdi dir="ltr"><code>id,note</code></bdi> بالترتيب، المعرّف غير فارغ وفريد، والترميز UTF-8. قيمة الملاحظة الفارغة نص فارغ وليست قيمة مجهولة أو حقلًا ناقصًا. لو مشروعك يميّز بينهما، لازم توثّق كيف يمثل الفرق.</p>
     <p class="mt-2 leading-7"><strong>توقّع:</strong> كم سجلًا يقرأ تقسيم الملف إلى أسطر ثم تقسيم كل سطر عند الفاصلة؟ وهل نجاح عدد السجلات والأعمدة يكفي للحكم إن الملاحظة بالمعرّف <bdi dir="ltr">00017</bdi> بقيت كما هي؟</p>
     <p class="mt-2 leading-7">انسخ المثال إلى <bdi dir="ltr"><code>csv_roundtrip_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python csv_roundtrip_lab.py</code></bdi> (Python 3.11+ دون <bdi dir="ltr">-O</bdi>). نولّد البايتات في الذاكرة باستخدام مكتبة Python القياسية csv، ونقرأها بالترميز المحدد مع <bdi dir="ltr"><code>newline=""</code></bdi> حتى يتولى القارئ معالجة نهايات الأسطر. لا نقرأ ملفات جهازك ولا نكتب قاعدة بيانات. القارئ يتحقق من قواعد CSV التي تستخدمها المكتبة، ثم من رأس/شكل/معرّف السجل وفق عقد التدريب.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · csv_roundtrip_lab.py · UTF-8 / CSV</span><button class="copy-btn" type="button" aria-label="نسخ مختبر قراءة CSV">نسخ الكود</button></div>
-      <pre class="code-content"><code>import csv
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import csv
 from io import StringIO
 
 HEADER = ["id", "note"]
@@ -473,9 +485,13 @@ print("Original bytes retained; spreadsheet, database and API NOT RUN")</code></
     <p class="mt-2 leading-7">نفترض تصدير ملاحظات تدريبية. المعرّف <bdi dir="ltr"><code>00017</code></bdi> يجب أن يبقى نصًا، والملاحظة <bdi dir="ltr"><code>=1+1</code></bdi> نص حرفي بريء أراد الطالب الاحتفاظ به، وليس طلب حساب. علامات الاقتباس في CSV تضبط حدود الحقول؛ لا تعطي الخلية نوعًا نصيًا ملزمًا لكل برنامج جداول.</p>
     <p class="mt-2 leading-7"><strong>توقّع:</strong> هل يتغيّر النص الذي يستعيده قارئ Python إذا وضعنا اقتباسًا حول كل حقل؟ وهل فحص القارئ وحده يكشف إذا عرض برنامج الجداول الملاحظة كنص أو كصيغة؟</p>
     <p class="mt-2 leading-7">انسخ المثال إلى <bdi dir="ltr"><code>csv_literal_cells_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python csv_literal_cells_lab.py</code></bdi> (Python 3.11+ دون <bdi dir="ltr"><code>-O</code></bdi>). نولّد CSV في الذاكرة بطريقتين ثم نستعيد نفس الحقول بمكتبة csv. لا نفتح جدول بيانات ولا ننفّذ صيغًا ولا نكتب ملفًا حقيقيًا.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · csv_literal_cells_lab.py · CSV field values</span><button class="copy-btn" type="button" aria-label="نسخ مختبر الخلايا النصية في CSV">نسخ الكود</button></div>
-      <pre class="code-content"><code>import csv
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import csv
 import io
 
 rows = [("00017", "=1+1"), ("17", "note")]
@@ -522,9 +538,13 @@ E-02,1,
 E-03,1,NULL</pre><p>0 تعني مجهولة مع خانة نص فارغة، و1 تعني نصًا معلومًا حتى لو كان فارغًا. النص الحرفي NULL يبقى نصًا.</p></div>
     </div>
     <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>csv_null_contract_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python csv_null_contract_lab.py</code></bdi> (Python 3.11+ دون <bdi dir="ltr"><code>-O</code></bdi>). نولّد ونقرأ بايتات UTF-8 في الذاكرة. نختار في هذا العقد حقل حالة صريحًا حتى يستطيع القارئ استعادة النوع؛ ليست هذه قاعدة لكل CSV ولا نقول إن المصدر الحقيقي يحوي SQL NULL. الصف الغائب أو الناقص ليس قيمة مجهولة تلقائيًا.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · csv_null_contract_lab.py · nullable text</span><button class="copy-btn" type="button" aria-label="نسخ مختبر عقد القيم المجهولة في CSV">نسخ الكود</button></div>
-      <pre class="code-content"><code>import csv
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import csv
 import io
 
 rows = [("E-01", None), ("E-02", ""), ("E-03", "NULL"), ("E-04", "ملاحظة")]
@@ -607,9 +627,13 @@ print("Spreadsheet, actual import and database NOT RUN")</code></pre>
     <h4 id="python-iterator-validation-proof" class="text-lg font-black">مختبر Python: التحقق نجح، ليش ما ظل ولا صف للعرض؟</h4>
     <p class="mt-2 leading-7">إذا كانت البيانات قائمة يمكن الرجوع إليها، لكن المولّد (generator) في Python مصدر أحادي المرور: كل قراءة تستهلك العنصر التالي. في مثال BorrowHub الاصطناعي نريد تجهيز دفعة صغيرة من معرّفات وكميات صحيحة قبل عرضها. إذا مرّرنا المولّد إلى <code dir="ltr">all()</code> ثم قرأناه مرة ثانية، لا نسترجع تلقائيًا نفس الصفوف. قد يفرغ كليًا عند النجاح، أو تبقى عناصر لم يتحقق منها أصلًا بعد أول مخالفة. كذلك <code dir="ltr">all([])</code> ترجع True؛ هذا لا يعني أن دفعة فارغة صالحة حسب عقدنا.</p>
     <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>iterator_validation_lab.py</code></bdi> إلى مجلد تدريب جديد وشغّل <code dir="ltr">python3 iterator_validation_lab.py</code> (Python 3، مكتبات قياسية فقط). افترض عقدًا محددًا: دفعة من 1 إلى 3 صفوف زوجية ثابتة الشكل في هذه العينة، كمية int موجبة لا تشمل bool. نحتفظ بلقطة محدودة من الصفوف قبل التحقق؛ إذا ظهرت رابعة نرفض الدفعة بدل قصّها بصمت. لا نقرأ المصدر كاملًا بلا حد، ولا نجري أي كتابة عند قبول الدفعة.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · iterator_validation_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر التحقق من المولّد">نسخ الكود</button></div>
-      <pre class="code-content"><code>from itertools import islice
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+from itertools import islice
 
 def source(rows, seen):
     for row in rows:
@@ -689,9 +713,13 @@ BH-01 2</pre></div>
     </div>
     <p class="mt-3 leading-7"><strong>توقّع:</strong> لو استخدمنا <bdi dir="ltr"><code>zip</code></bdi> وربطنا القيم حسب الموقع، ماذا سيظهر للكاميرا؟ وهل <bdi dir="ltr"><code>zip(..., strict=True)</code></bdi> يكشف اختلاف ترتيب المعرّفات؟ جرّب أيضًا فقدان صف، واستبدال معرّف بآخر مع بقاء العدد، وتكرار معرّف.</p>
     <p class="mt-2 leading-7">انسخ الكود إلى <bdi dir="ltr"><code>zip_identity_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python zip_identity_lab.py</code></bdi> (Python 3.11+ دون <bdi dir="ltr">-O</bdi>). نقارن الربط حسب الموقع بالمطابقة حسب المفتاح؛ لا نكتب أي نتيجة خارج الذاكرة. كشف الخطأ المقصود في الطريقة الأولى نجاح تشخيص، لا قبول للنتيجة الخاطئة.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · zip_identity_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر مطابقة المعرّفات">نسخ الكود</button></div>
-      <pre class="code-content"><code>CATALOG = [("BH-01", "Camera"), ("BH-02", "Mic")]
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+CATALOG = [("BH-01", "Camera"), ("BH-02", "Mic")]
 COUNTS = [("BH-02", 7), ("BH-01", 2)]
 
 def by_position(catalog, counts, strict=False):
@@ -769,9 +797,13 @@ print("Memory fixture only; import, API and database NOT RUN")</code></pre>
       <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>حد واضح للملكية</strong><p class="mt-1 text-sm leading-7">القيمة الافتراضية None ثم قائمة جديدة لكل مسودة. إذا سُلّمت قائمة نصية من المستدعي، ننسخها حتى لا نغيّر قائمة المستدعي أو مسودته السابقة. القائمة المتداخلة تحتاج عقد نسخ مختلفًا.</p></div>
     </div>
     <p class="mt-3 leading-7">انسخ المثال إلى <bdi dir="ltr"><code>mutable_default_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python mutable_default_lab.py</code></bdi> (Python 3.11+ دون <bdi dir="ltr">-O</bdi>). المعرّفات والأغراض تمثيلية والقوائم تحتوي نصوصًا فقط؛ لا توثيق هوية أو API أو قاعدة بيانات أو حفظ حقيقي.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · mutable_default_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر القائمة الافتراضية">نسخ الكود</button></div>
-      <pre class="code-content"><code>def unsafe_draft(owner, item, items=[]):
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+def unsafe_draft(owner, item, items=[]):
     items.append(item)
     return {"owner": owner, "items": items}
 
@@ -836,6 +868,7 @@ print("Memory fixture only; authentication, API and database NOT RUN")</code></p
       <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>نفس المدخل، وضعان حقيقيان</strong><p class="mt-1 text-sm leading-7">نشغّل مفسر Python نفسه عمليتين فرعيتين مستقلتين باستخدام -I لعزل إعدادات Python و-B لمنع كتابة bytecode. إحداهما عادية والثانية مع -O. نسجل debug الفعلي وكل قيمة مقبولة أو استثناء رفض.</p></div>
     </div>
     <p class="mt-3 leading-7">انسخ المثال إلى <bdi dir="ltr"><code>assert_optimization_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python assert_optimization_lab.py</code></bdi> (Python 3.11+). لا تغير إعدادات تشغيل مشروعك لتجربة هذا المثال؛ العمليتان محليتان، والمدخلات مصطنعة في الذاكرة بلا حزم إضافية أو ملفات مشروع أو شبكة.</p>
+    <p class="mt-2 text-sm leading-7">هذا المختبر استثناء تعليمي مقصود: يشغّل حالتي المفسّر ويقارن النتائج بفحص صريح لا يتعطّل إذا بدأ المراقب مع <bdi dir="ltr"><code>-O</code></bdi>. أمثلة التحقق الأخرى في هذا الدرس تتوقف عند تعطيل التأكيدات، بينما هذا المثال يختبر الاختلاف نفسه.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · assert_optimization_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر assert ووضع التشغيل">نسخ الكود</button></div>
       <pre class="code-content"><code>import json
@@ -1138,9 +1171,13 @@ settings.validate()
     <h4 id="python-runtime-mode-proof" class="text-lg font-black">تجربة: كلمة False كنص، هل تطفئ وضع DEBUG فعلًا؟</h4>
     <p class="mt-2 leading-7">متغيرات البيئة نصوص عند قراءتها. القيمة النصية <code dir="ltr">"False"</code> غير فارغة، لذلك <code dir="ltr">bool("False")</code> تعطي True. كمان فحص <code dir="ltr">ENVIRONMENT == "production"</code> وحده لا يكشف الخطأ الإملائي <code dir="ltr">producton</code>. في قاعدة المثال نطلب وضع التشغيل صراحةً ونقبل DEBUG من قيم معروفة فقط؛ إذا كانت القيمة غير صالحة نوقف التحضير قبل تشغيل الخادم.</p>
     <p class="mt-2 leading-7">انسخ المثال إلى ملف تدريبي جديد <code dir="ltr">runtime_mode_lab.py</code> وشغّله بـ <code dir="ltr">python runtime_mode_lab.py</code> باستخدام Python 3.11+ دون <code dir="ltr">-O</code>. نفس دالة إعدادات الخادم أعلاه هنا تختبر تسع خرائط نصية مصطنعة، ولا تقرأ ملف .env أو متغيرات جهازك ولا تتصل بقاعدة بيانات أو تحتاج حزمًا.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-4" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · runtime_mode_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ تجربة وضع التشغيل">نسخ الكود</button></div>
-      <pre class="code-content"><code>${runtimeModeParserHtml}
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+${runtimeModeParserHtml}
 
 print("bool('False'):", bool("False"))
 cases = [
