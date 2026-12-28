@@ -20,3 +20,15 @@
   .page :global(.grid) { grid-template-columns: minmax(0, 1fr); }
   .page :global(#prompt-text-tools) :global(.flex) { flex-wrap: wrap; }
 }
+
+.printOriginal { display: none; }
+@media print {
+  .printOriginal { display: block; margin-block: 1rem; color: #0f172a; }
+  .printOriginal pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    overflow: visible;
+    max-height: none;
+    max-width: 100%;
+  }
+}

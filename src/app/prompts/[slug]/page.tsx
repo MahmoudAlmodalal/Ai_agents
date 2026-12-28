@@ -151,6 +151,12 @@ export default async function PromptDetailPage({ params }: { params: Promise<{ s
       </section>}
 
       <PromptCopyPanel promptSlug={prompt.slug} body={prompt.body} titleAr={prompt.titleAr} />
+      <p className="no-print mt-2 text-xs leading-6 text-[var(--text-muted)]">طباعة صفحة البرومبت بتعرض الأصل فقط، بدون قيم المتغيرات أو نص تخصيصك. إذا بدك تطبع النص المعدّل، نزّله (خاص) وراجع الملف قبل مشاركته.</p>
+      <section aria-labelledby="prompt-print-original-title" className={styles.printOriginal}>
+        <h2 id="prompt-print-original-title">النص الأصلي للطباعة</h2>
+        <p>النص المنشور، دون متغيرات مشروعك أو تخصيصاتك.</p>
+        <pre dir="auto">{prompt.body}</pre>
+      </section>
 
       <section id="prompt-use-details" tabIndex={-1} aria-label="مدخلات البرومبت ومخرجاته" className="mt-6 grid scroll-mt-28 gap-4 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)] sm:grid-cols-2">
         <div className="sm:col-span-2"><a href="#prompt-text-tools" className={jumpLinkClass}>ارجع لنص البرومبت</a></div>

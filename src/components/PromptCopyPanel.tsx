@@ -496,7 +496,7 @@ export function PromptCopyPanel({
           : '';
 
   return (
-    <section id="prompt-text-tools" tabIndex={-1} aria-label="نص البرومبت وأدواته" className="mt-8 scroll-mt-28 overflow-hidden rounded-3xl border border-slate-700 bg-slate-950 text-slate-100 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]">
+    <section id="prompt-text-tools" tabIndex={-1} aria-label="نص البرومبت وأدواته" className="no-print mt-8 scroll-mt-28 overflow-hidden rounded-3xl border border-slate-700 bg-slate-950 text-slate-100 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 px-4 py-3 text-sm text-slate-300">
         <span className="flex items-center gap-2">
           <FileText className="h-4 w-4 text-emerald-400" aria-hidden="true" />
