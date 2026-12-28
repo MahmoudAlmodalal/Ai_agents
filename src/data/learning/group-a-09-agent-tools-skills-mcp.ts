@@ -124,8 +124,8 @@ const groupA09Content = buildReviewedGroup(TOPIC_DRAFTS_GROUP_A_09);
 
 export const LEARNING_CONTENT_GROUP_A_09: Record<string, TopicLearningContent> = {
   ...groupA09Content,
-  'ai-coding-agent': { ...groupA09Content['ai-coding-agent'], contentVersion: 11 },
-  'google-ai-studio': { ...groupA09Content['google-ai-studio'], contentVersion: 7 },
-  'agent-skills': { ...groupA09Content['agent-skills'], contentVersion: 10 },
-  'mcp-protocol': { ...groupA09Content['mcp-protocol'], contentVersion: 8 },
+  'ai-coding-agent': { ...groupA09Content['ai-coding-agent'], contentVersion: 12 },
+  'google-ai-studio': { ...groupA09Content['google-ai-studio'], contentVersion: 8 },
+  'agent-skills': { ...groupA09Content['agent-skills'], contentVersion: 11 },
+  'mcp-protocol': { ...groupA09Content['mcp-protocol'], contentVersion: 9 },
 };

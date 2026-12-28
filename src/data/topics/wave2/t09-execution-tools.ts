@@ -720,10 +720,11 @@ for name, limit, counts, expected in cases:
     </section>
 
     <!-- Visual Diagram: Permissions and Context Sandbox -->
-    <div class="diagram-box my-6">
-      <h4 class="font-bold text-[var(--text-main)] mb-3">الشكل (12): معمارية صلاحيات وكيل البرمجة وإدارة الأسرار والسياق في مشروع الطالب</h4>
-      <div style="text-align: center; overflow-x: auto; padding: 1rem 0;">
-        <svg viewBox="0 0 800 360" style="width: 100%; height: auto; max-width: 800px; background: #0f172a; border-radius: 8px; font-family: Cairo, system-ui, sans-serif;" role="img" aria-label="مخطط معمارية صلاحيات وكيل البرمجة">
+    <h4 class="font-bold text-[var(--text-main)] mb-3 mt-6">الشكل (12): معمارية صلاحيات وكيل البرمجة وإدارة الأسرار والسياق في مشروع الطالب</h4>
+    <p id="ai-coding-agent-diagram-scroll-help" data-diagram-scroll-help class="text-sm leading-7 text-[var(--text-muted)]">استخدم التمرير الأفقي داخل المخطط بالسحب أو بالأسهم بعد التركيز عليه. الشرح النصي أسفله لا يحتاج تمريرًا أفقيًا.</p>
+    <div class="diagram-box my-6" data-authored-diagram-scroll dir="ltr" role="region" tabindex="0" aria-label="عرض معمارية صلاحيات الوكيل بالحجم الكامل" aria-describedby="ai-coding-agent-diagram-scroll-help">
+      <svg viewBox="0 0 800 360" width="800" height="360" style="background: #0f172a; border-radius: 8px; font-family: Cairo, system-ui, sans-serif;" role="img" aria-label="مخطط معمارية صلاحيات وكيل البرمجة">
+          <rect data-diagram-ground x="0" y="0" width="800" height="360" rx="8" fill="#0f172a"/>
           <!-- Outer Box: Developer Machine -->
           <rect x="20" y="20" width="760" height="320" rx="10" fill="#1e293b" stroke="#334155" stroke-width="2"/>
           <text x="750" y="50" fill="#94a3b8" font-size="13" font-weight="bold" text-anchor="end">بيئة عمل المطور (Developer Machine)</text>
@@ -742,12 +743,12 @@ for name, limit, counts, expected in cases:
 
           <!-- Middle Gate: Permissions Firewall -->
           <rect x="310" y="80" width="140" height="230" rx="8" fill="#1e1e38" stroke="#f59e0b" stroke-width="2"/>
-          <text x="380" y="115" fill="#fbbf24" font-size="13" font-weight="bold" text-anchor="middle">حوكمة الصلاحيات</text>
-          <text x="380" y="145" fill="#34d399" font-size="11" text-anchor="middle">✓ قراءة ملفات المشروع</text>
-          <text x="380" y="175" fill="#34d399" font-size="11" text-anchor="middle">✓ كتابة كود الواجهة</text>
-          <text x="380" y="205" fill="#f87171" font-size="11" text-anchor="middle">⛔ حظر الملفات الحساسة</text>
-          <text x="380" y="235" fill="#f87171" font-size="11" text-anchor="middle">⛔ حظر الأوامر التدميرية</text>
-          <text x="380" y="275" fill="#93c5fd" font-size="10" text-anchor="middle">موافقة بشرية إلزامية</text>
+          <text x="380" y="115" fill="#fbbf24" font-size="13" font-weight="bold" text-anchor="middle">أهداف الصلاحيات</text>
+          <text x="380" y="145" fill="#34d399" font-size="11" text-anchor="middle">قراءة حسب النطاق</text>
+          <text x="380" y="175" fill="#34d399" font-size="11" text-anchor="middle">كتابة حسب الإذن</text>
+          <text x="380" y="205" fill="#f87171" font-size="11" text-anchor="middle">افحص منع قراءة الأسرار</text>
+          <text x="380" y="235" fill="#f87171" font-size="11" text-anchor="middle">راجع الأوامر الحساسة</text>
+          <text x="380" y="275" fill="#93c5fd" font-size="10" text-anchor="middle">موافقة عند الحاجة</text>
 
           <!-- Right: Project Files & Secrets -->
           <rect x="490" y="80" width="260" height="230" rx="8" fill="#0f172a" stroke="#10b981" stroke-width="2"/>
@@ -761,12 +762,12 @@ for name, limit, counts, expected in cases:
 
           <!-- Isolated Secrets Box -->
           <rect x="510" y="225" width="220" height="65" rx="4" fill="#450a0a" stroke="#ef4444"/>
-          <text x="620" y="247" fill="#fca5a5" font-size="11" font-weight="bold" text-anchor="middle">منطقة الأسرار المعزولة</text>
-          <text x="620" y="265" fill="#fecaca" font-size="10" text-anchor="middle">.env.local (داخل .gitignore)</text>
-          <text x="620" y="280" fill="#fecaca" font-size="9" text-anchor="middle">ممنوع الرفع إلى Git نهائياً</text>
+          <text x="620" y="247" fill="#fca5a5" font-size="11" font-weight="bold" text-anchor="middle">إعدادات حساسة: راجع الوصول</text>
+          <text x="620" y="265" fill="#fecaca" font-size="10" text-anchor="middle">.env.local: افحص تتبعه</text>
+          <text x="620" y="280" fill="#fecaca" font-size="9" text-anchor="middle">لا ترفع القيم إلى Git</text>
         </svg>
-      </div>
     </div>
+    <section aria-label="شرح معمارية صلاحيات الوكيل" class="mt-3 rounded-lg border border-[var(--border-color)] p-3"><h4 class="font-bold">المخطط بالنص</h4><ol class="list-decimal ps-5 space-y-2 text-sm leading-7"><li>الوكيل يقرأ السياق المعتمد وينفّذ ما أُذن به. قراءة السياق أو اختيار مجلد لا يثبت منع الوصول إلى غيره؛ افحص سياسة المضيف والقيود الفعلية.</li><li>حدد الملفات المسموح بتعديلها، والأوامر التي تحتاج موافقة. علامات الرسم أهداف للحوكمة، مش نتيجة فحص صلاحيات أو ضمان منع الكتابة.</li><li>راجع حالة تتبع ملف الأسرار محليًا دون عرض قيمه؛ وجود <bdi dir="ltr">.gitignore</bdi> لا يمنع الوكيل من قراءة الملف ولا يزيله من تاريخ Git. وثّق ما فُحص وما لم يُنفّذ.</li></ol></section>
   </div>
 
   <!-- 6. Practical Setup Deliverables -->
@@ -1319,10 +1320,12 @@ with TemporaryDirectory() as tmp:
     </ol>
 
     <!-- Visual Diagram: AI Studio Workflow -->
-    <div class="diagram-box my-6">
-      <h4 class="font-bold text-[var(--text-main)] mb-3">الشكل (13): دورة عمل المطور مع Google AI Studio وعزل الأسرار عن كود الفرونت</h4>
-      <div style="text-align: center; overflow-x: auto; padding: 1rem 0;">
-        <svg viewBox="0 0 800 320" style="width: 100%; height: auto; max-width: 800px; background: #0f172a; border-radius: 8px; font-family: Cairo, system-ui, sans-serif;" role="img" aria-label="مخطط دورة عمل Google AI Studio">
+    <h4 class="font-bold text-[var(--text-main)] mb-3 mt-6">الشكل (13): دورة عمل المطور مع Google AI Studio وعزل الأسرار عن كود الفرونت</h4>
+    <p id="google-ai-studio-diagram-scroll-help" data-diagram-scroll-help class="text-sm leading-7 text-[var(--text-muted)]">استخدم التمرير الأفقي داخل المخطط بالسحب أو بالأسهم بعد التركيز عليه. الشرح النصي أسفله لا يحتاج تمريرًا أفقيًا.</p>
+    <div class="diagram-box my-6" data-authored-diagram-scroll dir="ltr" role="region" tabindex="0" aria-label="عرض دورة عمل Google AI Studio بالحجم الكامل" aria-describedby="google-ai-studio-diagram-scroll-help">
+      <svg viewBox="0 0 800 320" width="800" height="320" style="background: #0f172a; border-radius: 8px; font-family: Cairo, system-ui, sans-serif;" role="img" aria-label="مخطط دورة عمل Google AI Studio">
+          <rect data-diagram-ground x="0" y="0" width="800" height="320" rx="8" fill="#0f172a"/>
+          <defs><marker id="ai-studio-mock-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#34d399"/></marker></defs>
           <!-- AI Studio Box -->
           <rect x="30" y="40" width="220" height="240" rx="8" fill="#1e293b" stroke="#3b82f6" stroke-width="2"/>
           <text x="140" y="75" fill="#60a5fa" font-size="14" font-weight="bold" text-anchor="middle">Google AI Studio</text>
@@ -1335,12 +1338,12 @@ with TemporaryDirectory() as tmp:
           <text x="140" y="220" fill="#fcd34d" font-size="11" text-anchor="middle">Optional server API key</text>
 
           <!-- Arrow 1: Mock Data Export -->
-          <path d="M 260 145 L 340 145" stroke="#34d399" stroke-width="2" marker-end="url(#arrow)"/>
+          <path d="M 260 145 L 340 145" stroke="#34d399" stroke-width="2" marker-end="url(#ai-studio-mock-arrow)"/>
           <text x="300" y="135" fill="#34d399" font-size="10" text-anchor="middle">تصدير JSON</text>
 
           <!-- Arrow 2: API Key Transfer -->
           <path d="M 260 215 L 340 215" stroke="#fcd34d" stroke-width="2" stroke-dasharray="4"/>
-          <text x="300" y="205" fill="#fcd34d" font-size="10" text-anchor="middle">نقل المفتاح</text>
+          <text x="300" y="205" fill="#fcd34d" font-size="10" text-anchor="middle">إعداد خادمي اختياري</text>
 
           <!-- Middle Box: Local Files -->
           <rect x="350" y="40" width="200" height="240" rx="8" fill="#1e293b" stroke="#10b981" stroke-width="2"/>
@@ -1366,10 +1369,10 @@ with TemporaryDirectory() as tmp:
 
           <rect x="645" y="190" width="110" height="60" rx="4" fill="#1e1b4b"/>
           <text x="700" y="215" fill="#c7d2fe" font-size="10" text-anchor="middle">Server Actions</text>
-          <text x="700" y="235" fill="#fcd34d" font-size="9" text-anchor="middle">(تستهلك API Key آمن)</text>
+          <text x="700" y="235" fill="#fcd34d" font-size="9" text-anchor="middle">(مفتاح على الخادم فقط)</text>
         </svg>
-      </div>
     </div>
+    <section aria-label="شرح دورة عمل Google AI Studio" class="mt-3 rounded-lg border border-[var(--border-color)] p-3"><h4 class="font-bold">المخطط بالنص</h4><ol class="list-decimal ps-5 space-y-2 text-sm leading-7"><li>جرّب تعليمات النموذج مع بيانات اصطناعية؛ راجع JSON مقابل عقد البيانات قبل نقله إلى ملف mock-data. مخرجات النموذج غير المتحقّق منها ليست دليل بيانات صحيحة.</li><li>مسار البيانات التجريبية يصل لمكوّنات الواجهة. إذا احتجت اتصالًا فعليًا اختَر مسارًا خادميًا مأذونًا ومفتاحًا محفوظًا في إعدادات الخادم؛ المفتاح لا يصل للعميل.</li><li>لا يلزم مفتاح API لتشغيل الواجهة على ملفات المحاكاة. تحقق من استبعاد الإعدادات الحساسة ومن صلاحية المسار الخادمي وحدوده؛ الرسم لا يثبت تشغيل نموذج أو حفظًا.</li></ol></section>
   </div>
 </section>
 `;
@@ -1754,10 +1757,11 @@ print("measured=6/7", "matches=2/6", "unknown=1", "agent-not-run")</code></pre>
     </section>
 
     <!-- Visual Diagram: The Golden Rule Quadrant -->
-    <div class="diagram-box my-6">
-      <h4 class="font-bold text-[var(--text-main)] mb-3">الشكل (14): مصفوفة القاعدة الذهبية وتكامل المهارات مع الوكيل والمواصفات</h4>
-      <div style="text-align: center; overflow-x: auto; padding: 1rem 0;">
-        <svg viewBox="0 0 800 320" style="width: 100%; height: auto; max-width: 800px; background: #0f172a; border-radius: 8px; font-family: Cairo, system-ui, sans-serif;" role="img" aria-label="مصفوفة القاعدة الذهبية">
+    <h4 class="font-bold text-[var(--text-main)] mb-3 mt-6">الشكل (14): مصفوفة القاعدة الذهبية وتكامل المهارات مع الوكيل والمواصفات</h4>
+    <p id="agent-skills-diagram-scroll-help" data-diagram-scroll-help class="text-sm leading-7 text-[var(--text-muted)]">استخدم التمرير الأفقي داخل المخطط بالسحب أو بالأسهم بعد التركيز عليه. الشرح النصي أسفله لا يحتاج تمريرًا أفقيًا.</p>
+    <div class="diagram-box my-6" data-authored-diagram-scroll dir="ltr" role="region" tabindex="0" aria-label="عرض مصفوفة القاعدة الذهبية بالحجم الكامل" aria-describedby="agent-skills-diagram-scroll-help">
+      <svg viewBox="0 0 800 320" width="800" height="320" style="background: #0f172a; border-radius: 8px; font-family: Cairo, system-ui, sans-serif;" role="img" aria-label="مصفوفة القاعدة الذهبية">
+          <rect data-diagram-ground x="0" y="0" width="800" height="320" rx="8" fill="#0f172a"/>
           <!-- 4 Boxes Grid -->
           <!-- Top Left: PRD -->
           <rect x="50" y="30" width="320" height="115" rx="8" fill="#1e293b" stroke="#3b82f6" stroke-width="2"/>
@@ -1781,14 +1785,14 @@ print("measured=6/7", "matches=2/6", "unknown=1", "agent-not-run")</code></pre>
           <rect x="430" y="175" width="320" height="115" rx="8" fill="#1e293b" stroke="#8b5cf6" stroke-width="2"/>
           <text x="590" y="205" fill="#a78bfa" font-size="14" font-weight="bold" text-anchor="middle">MCP (بروتوكول سياق النموذج)</text>
           <text x="590" y="230" fill="#f8fafc" font-size="12" font-weight="bold" text-anchor="middle">«يوصل الوكيل بالأدوات الخارجية»</text>
-          <text x="590" y="255" fill="#94a3b8" font-size="10" text-anchor="middle">جلب تصاميم Stitch وقراءة قواعد البيانات بأمان</text>
+          <text x="590" y="255" fill="#94a3b8" font-size="10" text-anchor="middle">وصول للأدوات والموارد حسب الإذن</text>
 
           <!-- Center Badge -->
           <circle cx="400" cy="160" r="30" fill="#0f172a" stroke="#e2e8f0" stroke-width="2"/>
           <text x="400" y="165" fill="#38bdf8" font-size="16" font-weight="bold" text-anchor="middle">⚡</text>
         </svg>
-      </div>
     </div>
+    <section aria-label="شرح مصفوفة القاعدة الذهبية" class="mt-3 rounded-lg border border-[var(--border-color)] p-3"><h4 class="font-bold">المخطط بالنص</h4><ol class="list-decimal ps-5 space-y-2 text-sm leading-7"><li>PRD يحدد المطلوب والنطاق وقواعد العمل، والمهارة ترشد الوكيل لطريقة الإنجاز دون استبدال قرار المنتج أو توثيق المتطلبات.</li><li>الوكيل ينفّذ في نطاق مأذون، لكن اختيار المهارة لا يثبت تنفيذها. راجع التغيير الناتج واختبره بما يناسب التذكرة.</li><li>MCP يربط المضيف بأدوات أو موارد محددة حسب الصلاحيات، ولا يمنح اعتمادًا تلقائيًا لكل إجراء. وثّق مرجع الطلب والإصدار والنتيجة المشاهدة وما بقي غير معروف.</li></ol></section>
 
     <!-- 4. Parallel Agent Pipeline, Skills Ecosystem & Git Worktrees -->
     <div class="content-block mt-8">
@@ -2669,10 +2673,11 @@ print("Host fixture only; dispatch, MCP, identity and actual permissions NOT RUN
     <p class="text-sm leading-7">عناصر <bdi dir="ltr">PLACEHOLDER</bdi> مش أوامر جاهزة. لا تستبدلها إلا بعد مراجعة مصدر الخادم وإصداره ومخطط المضيف ونطاق الوصول المطلوب. المثال لا يثبّت حزمة ولا يختبر صلاحيات حقيقية.</p>
 
     <!-- Visual Diagram: MCP Architecture & Host-Specific Permission Review -->
-    <div class="diagram-box my-6">
-      <h4 class="font-bold text-[var(--text-main)] mb-3">الشكل (15): معمارية MCP ومراجعة الصلاحيات بحسب سياسة المضيف</h4>
-      <div style="text-align: center; overflow-x: auto; padding: 1rem 0;">
-        <svg viewBox="0 0 800 320" style="width: 100%; height: auto; max-width: 800px; background: #0f172a; border-radius: 8px; font-family: Cairo, system-ui, sans-serif;" role="img" aria-label="معمارية بروتوكول سياق النموذج">
+    <h4 class="font-bold text-[var(--text-main)] mb-3 mt-6">الشكل (15): معمارية MCP ومراجعة الصلاحيات بحسب سياسة المضيف</h4>
+    <p id="mcp-protocol-diagram-scroll-help" data-diagram-scroll-help class="text-sm leading-7 text-[var(--text-muted)]">استخدم التمرير الأفقي داخل المخطط بالسحب أو بالأسهم بعد التركيز عليه. الشرح النصي أسفله لا يحتاج تمريرًا أفقيًا.</p>
+    <div class="diagram-box my-6" data-authored-diagram-scroll dir="ltr" role="region" tabindex="0" aria-label="عرض معمارية MCP بالحجم الكامل" aria-describedby="mcp-protocol-diagram-scroll-help">
+      <svg viewBox="0 0 800 320" width="800" height="320" style="background: #0f172a; border-radius: 8px; font-family: Cairo, system-ui, sans-serif;" role="img" aria-label="معمارية بروتوكول سياق النموذج">
+          <rect data-diagram-ground x="0" y="0" width="800" height="320" rx="8" fill="#0f172a"/>
           <!-- Left: User / Host -->
           <rect x="30" y="40" width="210" height="240" rx="8" fill="#1e293b" stroke="#3b82f6" stroke-width="2"/>
           <text x="135" y="75" fill="#60a5fa" font-size="14" font-weight="bold" text-anchor="middle">MCP Host & Client</text>
@@ -2686,12 +2691,12 @@ print("Host fixture only; dispatch, MCP, identity and actual permissions NOT RUN
 
           <!-- Middle: Host-specific security and permission review -->
           <rect x="290" y="60" width="180" height="200" rx="8" fill="#1e1e38" stroke="#f59e0b" stroke-width="2"/>
-          <text x="380" y="95" fill="#fbbf24" font-size="13" font-weight="bold" text-anchor="middle">بوابة الصلاحيات</text>
+          <text x="380" y="95" fill="#fbbf24" font-size="13" font-weight="bold" text-anchor="middle">سياسة المضيف</text>
           <text x="380" y="125" fill="#e2e8f0" font-size="11" text-anchor="middle">1. استكشاف القدرات</text>
           <text x="380" y="150" fill="#38bdf8" font-size="10" text-anchor="middle">(Tools / Resources)</text>
           <text x="380" y="180" fill="#e2e8f0" font-size="11" text-anchor="middle">2. مراجعة حسب سياسة المضيف</text>
           <text x="380" y="205" fill="#34d399" font-size="10" text-anchor="middle">التأكيد حسب سياسة المضيف</text>
-          <text x="380" y="235" fill="#f87171" font-size="10" text-anchor="middle">عزل الأسرار محلياً</text>
+          <text x="380" y="235" fill="#f87171" font-size="10" text-anchor="middle">راجع عزل الأسرار</text>
 
           <!-- Arrows -->
           <path d="M 245 150 L 285 150" stroke="#38bdf8" stroke-width="2"/>
@@ -2707,14 +2712,14 @@ print("Host fixture only; dispatch, MCP, identity and actual permissions NOT RUN
 
           <rect x="540" y="160" width="210" height="45" rx="4" fill="#0f172a"/>
           <text x="645" y="180" fill="#f8fafc" font-size="11" font-weight="bold" text-anchor="middle">Filesystem Server</text>
-          <text x="645" y="197" fill="#94a3b8" font-size="9" text-anchor="middle">قراءة وكتابة ملفات المشروع</text>
+          <text x="645" y="197" fill="#94a3b8" font-size="9" text-anchor="middle">قراءة أو كتابة حسب الإذن</text>
 
           <rect x="540" y="215" width="210" height="45" rx="4" fill="#0f172a"/>
           <text x="645" y="235" fill="#f8fafc" font-size="11" font-weight="bold" text-anchor="middle">Database / Postgres Server</text>
-          <text x="645" y="252" fill="#94a3b8" font-size="9" text-anchor="middle">استعلام الهيكل والجداول بأمان</text>
+          <text x="645" y="252" fill="#94a3b8" font-size="9" text-anchor="middle">استعلام حسب الدور والنطاق</text>
         </svg>
-      </div>
     </div>
+    <section aria-label="شرح معمارية MCP" class="mt-3 rounded-lg border border-[var(--border-color)] p-3"><h4 class="font-bold">المخطط بالنص</h4><ol class="list-decimal ps-5 space-y-2 text-sm leading-7"><li>المستخدم يعمل عبر المضيف وعميل MCP. استكشف القدرات والموارد والأدوات التي يعرضها الخادم، دون افتراض أنها مناسبة أو مأذون باستخدامها.</li><li>مراجعة الصلاحية تتبع سياسة المضيف وإعداد الخادم والهوية ونطاق المورد. اتصال MCP لا يثبت صلاحيات القراءة فقط؛ افحص القدرات الفعلية والرفض المتوقع بشكل معزول.</li><li>خوادم التصميم والملفات وقاعدة البيانات أمثلة منفصلة. لا تشارك الأسرار أو تتجاوز النطاق، واستعمل مرجعًا يدويًا مأذونًا إذا تعذّر الربط. الرسم ليس دليل اتصال أو اختبار صلاحيات.</li></ol></section>
   </div>
 
   <!-- 5. Outputs -->
