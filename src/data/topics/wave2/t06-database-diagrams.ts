@@ -584,6 +584,125 @@ try {
     <!-- reader-example-return:erd-postgres-null-unique-proof -->
   </section>
 
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="erd-postgres-overlap-proof">
+    <h4 id="erd-postgres-overlap-proof" class="text-lg font-black">مختبر PostgreSQL: كيف تمنع حجز المشرف أو المحطة مرتين؟</h4>
+    <p class="mt-2 leading-7">نكمل مثال مواعيد الفحص الافتراضي من <a href="/learn/srs#srs-shared-resource-overlap" class="inline-flex min-h-[44px] items-center font-bold underline">تدريب SRS لتعارض الموردين</a>. كل موعد مؤكّد يحجز المشرف والمحطة بشكل مستقل؛ تداخل أي مورد مرفوض. نستخدم أرقامًا للدقائق منذ بدء اليوم التدريبي نفسه، وفترات نصف مفتوحة <bdi dir="ltr"><code>[start, end)</code></bdi>، ولا نحجز المورد للموعد الملغى. هذا عقد تدريبي محدود، مش سياسة مشروع معتمدة.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2">
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3"><strong>قيد واحد على الزوج</strong><p class="mt-1 text-sm leading-7">يفحص تطابق المشرف والمحطة معًا مع تداخل المدة. يسمح خطأً بحجز نفس المشرف في محطة ثانية أو نفس المحطة مع مشرف ثانٍ.</p></div>
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3"><strong>قيدان مستقلان</strong><p class="mt-1 text-sm leading-7">قيد EXCLUDE للمشرف والمدة، وآخر للمحطة والمدة. رفض أي قيد يمنع العملية. كلاهما ينطبق على الحالة confirmed فقط في عقد العينة.</p></div>
+    </div>
+    <p class="mt-2 leading-7">في PostgreSQL يستخدم قيد الاستبعاد <bdi dir="ltr"><code>EXCLUDE USING gist</code></bdi> لمقارنة المدى المتداخل؛ نحتاج الامتداد <bdi dir="ltr"><code>btree_gist</code></bdi> لمقارنة معرّفات الموارد الصحيحة بالمساواة ضمن GiST. نطاق <bdi dir="ltr"><code>int4range</code></bdi> يمثل الدقائق، وقيد CHECK يرفض نهاية لا تتبع البداية أو قيمة خارج اليوم. الحقول غير فارغة؛ قرار الفترات متعددة الأيام والتوقيت الزمني والصلاحيات يحتاج عقدًا منفصلًا.</p>
+    <p class="mt-2 leading-7"><strong>جرّب:</strong> في مجلد تدريب مستقل على Node.js 24، جهّز <bdi dir="ltr"><code>npm init -y</code></bdi> ثم <bdi dir="ltr"><code>npm install --save-exact @electric-sql/pglite@0.6.4</code></bdi> (إنترنت للتثبيت الأول فقط). الامتداد جزء من الحزمة في تشغيل العينة. انسخ <bdi dir="ltr"><code>postgres_resource_overlap_lab.mjs</code></bdi> وشغّل <bdi dir="ltr"><code>node postgres_resource_overlap_lab.mjs</code></bdi>. قاعدة جديدة بالذاكرة فقط، لا PostgreSQL خارجي أو Docker؛ تعاد لقطة الجدول الاصطناعي قبل كل حالة بشكل مقصود.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Node.js / PostgreSQL WASM · postgres_resource_overlap_lab.mjs</span><button class="copy-btn" type="button" aria-label="نسخ مختبر قيدي تعارض الموردين">نسخ الكود</button></div>
+      <pre class="code-content"><code>import assert from "node:assert/strict";
+import { PGlite } from "@electric-sql/pglite";
+import { btree_gist } from "@electric-sql/pglite/contrib/btree_gist";
+
+const db = new PGlite("memory://", { extensions: { btree_gist } });
+const common = "id TEXT PRIMARY KEY, reviewer INTEGER NOT NULL, " +
+  "bench INTEGER NOT NULL, start_min INTEGER NOT NULL, end_min INTEGER NOT NULL, " +
+  "status TEXT NOT NULL CHECK (status IN ('confirmed','cancelled')), " +
+  "CHECK (start_min &gt;= 0 AND end_min &lt;= 1440 AND start_min &lt; end_min)";
+const period = "int4range(start_min,end_min,'[)') WITH &amp;&amp;";
+const base = [
+  ["A1", 1, 1, 540, 570, "confirmed"],
+  ["A2", 3, 3, 540, 570, "cancelled"],
+];
+// Cases from the fictional SRS; reset the same fixture each time.
+const cases = [
+  ["C1", 1, 2, 550, 560, "ACCEPTED", "23P01"],
+  ["C2", 2, 1, 550, 560, "ACCEPTED", "23P01"],
+  ["C3", 1, 1, 550, 560, "23P01", "23P01"],
+  ["C4", 2, 2, 550, 560, "ACCEPTED", "ACCEPTED"],
+  ["C5", 1, 1, 570, 585, "ACCEPTED", "ACCEPTED"],
+  ["C6", 3, 3, 550, 560, "ACCEPTED", "ACCEPTED"],
+  ["C7", 2, 2, 570, 570, "23514", "23514"],
+];
+
+async function rows(table) {
+  const { rows: result } = await db.query(
+    "SELECT id,reviewer,bench,start_min,end_min,status FROM " + table + " ORDER BY id"
+  );
+  return result.map(r =&gt; [r.id,r.reviewer,r.bench,r.start_min,r.end_min,r.status]);
+}
+async function insert(table, row) {
+  await db.query("INSERT INTO " + table + " VALUES ($1,$2,$3,$4,$5,$6)", row);
+}
+async function reset(table) {
+  // Fixed synthetic table names only; never a project database.
+  await db.exec("DELETE FROM " + table);
+  for (const row of base) await insert(table, row);
+  assert.deepEqual(await rows(table), base);
+}
+async function attempt(action) {
+  try { await action(); return "ACCEPTED"; }
+  catch (error) {
+    if (!["23P01", "23514"].includes(error.code)) throw error;
+    return error.code;
+  }
+}
+async function caseResult(table, candidate, expected) {
+  await reset(table);
+  const actual = await attempt(() =&gt; insert(table,candidate));
+  assert.equal(actual, expected, table + " " + candidate.join("/"));
+  assert.deepEqual(await rows(table), actual==="ACCEPTED" ? [...base,candidate] : base);
+  return actual;
+}
+
+try {
+  await db.exec("CREATE EXTENSION btree_gist");
+  await db.exec("CREATE TABLE pair_only (" + common +
+    ", CONSTRAINT pair_overlap EXCLUDE USING gist (reviewer WITH =, bench WITH =, " +
+    period + ") WHERE (status='confirmed'))");
+  await db.exec("CREATE TABLE independent (" + common +
+    ", CONSTRAINT reviewer_overlap EXCLUDE USING gist (reviewer WITH =, " +
+    period + ") WHERE (status='confirmed')" +
+    ", CONSTRAINT bench_overlap EXCLUDE USING gist (bench WITH =, " +
+    period + ") WHERE (status='confirmed'))");
+  for (const [id,r,b,start,end,pairExpected,independentExpected] of cases) {
+    const candidate = ["N", r,b,start,end,"confirmed"];
+    const pair = await caseResult("pair_only",candidate,pairExpected);
+    const independent = await caseResult("independent",candidate,independentExpected);
+    console.log(id + " pair=" + pair + " independent=" + independent);
+  }
+
+  await reset("independent");
+  const original = ["N",2,2,550,560,"confirmed"];
+  await insert("independent",original);
+  assert.equal(await attempt(() =&gt; db.exec(
+    "UPDATE independent SET reviewer=1 WHERE id='N'"
+  )), "23P01");
+  assert.deepEqual(await rows("independent"), [...base, original]);
+  console.log("reschedule rejected; N unchanged");
+
+  await db.exec("UPDATE independent SET reviewer=1,status='cancelled' WHERE id='N'");
+  const cancelled = ["N",1,2,550,560,"cancelled"];
+  assert.deepEqual(await rows("independent"), [...base,cancelled]);
+  assert.equal(await attempt(() =&gt; db.exec(
+    "UPDATE independent SET status='confirmed' WHERE id='N'"
+  )), "23P01");
+  assert.deepEqual(await rows("independent"), [...base,cancelled]);
+  console.log("reactivation rejected; N remains cancelled");
+  console.log("PGlite fixture only; concurrency, API and external PostgreSQL NOT RUN");
+} finally {
+  await db.close();
+}
+</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتائج الإدخال وتعديل الموعد</summary>
+      <ol class="mt-2 list-decimal ps-5 space-y-2 text-sm leading-7">
+        <li>C1 وC2: القيد المركب وحده يقبل الطلبين خطأً؛ القيدان المستقلان يرفضان برمز <bdi dir="ltr">23P01</bdi> وتؤكد القراءة أن A1 وA2 بقيا دون تغيير. C3 يُرفض بالتصميمين لأن الموردين نفسيهما يتداخلان.</li>
+        <li>C4–C6 تُقبل في العينة: مختلفا الموردين، أو البداية عند نهاية A1، أو موردان كان موعدهما ملغًى. القراءة تفحص المعرّف والمشرف والمحطة والبداية والنهاية والحالة، لا العدد فقط.</li>
+        <li>C7: مدة صفر، يرفضها CHECK برمز <bdi dir="ltr">23514</bdi>؛ لا يجوز اعتبارها فترة متاحة لأنها فارغة.</li>
+        <li>تعديل موعد N المؤكّد إلى مشرف مشغول يُرفض، وتبقى كل قيم N الأصلية. بعد إلغائه يُسمح بتغيير المشرف؛ إعادة تفعيله مؤكّدًا تُرفض، والقراءة تثبت بقاء N ملغًى. القيد ينطبق على الكتابة الجديدة وتحديث السجل، لا على مسار الإنشاء فقط.</li>
+      </ol>
+    </details>
+    <p class="mt-3 leading-7"><strong>جرّب كسر العقد:</strong> اجعل قيد المشرف يطلب المحطة ذاتها أيضًا، أو قيد المحطة يطلب المشرف نفسه، أو غيّر حد الفترة إلى مغلق من الطرفين، أو اشمل الموعد الملغى في القيد. التأكيدات تفحص نتائج الحالات السبعة والصفوف الدقيقة. سجّل في <bdi dir="ltr"><code>docs/database-review.md</code></bdi> شروط الموردين ونطاق القيد والحالات التي تحجزهما ونتائج الإدخال والتعديل والرفض. هذه فحوص متسلسلة على محرك مضمّن واتصال واحد، لا اختبار تزامن أو ترحيل أو صلاحية أو API أو PostgreSQL خارجي. لا تطبق القيود على قاعدة مهمة من غير مراجعة بياناتها وإصدار المحرك وتوافق الامتداد. في حالة تعذر التنفيذ سجّل «لم يُنفّذ». مثال للنسخ، لا تنزيل مستقل.</p>
+    <!-- reader-example-return:erd-postgres-overlap-proof -->
+  </section>
+
   <!-- 3. Critical Audit Questions & Concurrency / Race Conditions -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">3. أسئلة التدقيق الهندسي وحالات التزامن (Concurrency & Race Conditions)</h3>

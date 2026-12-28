@@ -847,6 +847,7 @@ for name, before, (expected_reply, expected_rows) in cases:
       <strong>طبّقها على مشروعك قبل التنفيذ</strong>
       <p>ما المورد الذي يظهر في أكثر من شاشة أو رحلة؟ اكتب معرف المتطلب، شرط تعارض لكل مورد مستقل، مثالًا عند الحد، والسجلات التي يجب ألا تتغيّر عند الرفض. إن كان تعريف المورد أو حالته غير محسوم، دوّن السؤال بدل اختراع القاعدة. خانة النتيجة المرصودة: <strong>لم تُفحص بعد</strong>.</p>
     </div>
+    <p class="mt-2"><a href="/learn/relational-erd-design#erd-postgres-overlap-proof" class="inline-flex min-h-[44px] items-center font-bold underline">تابع تطبيق شرط الموردين على PostgreSQL المضمّن</a>؛ هذه خطوة تدريبية لاحقة بفحوص متسلسلة، مش تنفيذ تطبيقك.</p>
     <!-- reader-example-return:srs-shared-resource-overlap -->
   </section>
 
