@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { LOCAL_LABS, LOCAL_LAB_STARTING_QUESTIONS, includedLocalLabs, localLabStartingQuestions, localLabQuestionGroups, localLabsByTopicNumber, localLabStarterOptions } from './localLabs';
+import { PYTHON_ASSERT_MODE_COMMAND, PYTHON_ASSERT_MODE_HELP, hasPythonAssertModeCheck, LAB_RUNTIME_GROUPS, LOCAL_LABS, LOCAL_LAB_STARTING_QUESTIONS, includedLocalLabs, localLabStartingQuestions, localLabQuestionGroups, localLabsByTopicNumber, localLabStarterOptions } from './localLabs';
 
 test('problem-first shortcuts resolve one existing lab each and respect partial materials', () => {
   const all = localLabStartingQuestions(LOCAL_LABS);
@@ -62,4 +62,14 @@ test('starter choices distinguish two browser setups and four runtime families, 
   ]);
   assert.deepEqual(localLabStarterOptions(subset).map(({ lab }) => lab.slug), ['tailwind-css-responsive', 'python-backend-foundation']);
   assert.deepEqual(localLabStarterOptions([]), []);
+});
+
+test('only runtime families using Python advertise the read-only assertion mode check', () => {
+  assert.deepEqual(LAB_RUNTIME_GROUPS.filter(group => hasPythonAssertModeCheck(group.id)).map(group => group.id), ['python', 'framework', 'build']);
+  for (const group of LAB_RUNTIME_GROUPS) {
+    assert.equal(Array.from<string>(group.commands).includes(PYTHON_ASSERT_MODE_COMMAND), hasPythonAssertModeCheck(group.id));
+  }
+  assert.equal(PYTHON_ASSERT_MODE_COMMAND, 'python -c "import sys; print(sys.flags.optimize, __debug__)"');
+  assert.match(PYTHON_ASSERT_MODE_HELP, /لم يُنفّذ المختبر/);
+  assert.match(PYTHON_ASSERT_MODE_HELP, /لا تغيّر إعدادات الإنتاج/);
 });

@@ -25,7 +25,7 @@ import { CORE_TOPIC_NUMBER_INDEX_ID, CORE_TOPIC_NUMBER_INDEX_OPEN_ID, numberedTo
 import { referenceCardId } from '@/src/lib/templateStages';
 import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 import { HOME_TOPIC_SEARCH_ID } from '@/src/lib/homeCatalog';
-import { includedLocalLabs, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, LAB_RUNTIME_READINESS_HELP, localLabDirectoryLinkId, localLabRuntimeGroups, localLabStartingQuestions, localLabQuestionGroups, localLabsByTopicNumber, localLabStarterOptions } from '@/src/data/localLabs';
+import { includedLocalLabs, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, LAB_RUNTIME_READINESS_HELP, PYTHON_ASSERT_MODE_HELP, hasPythonAssertModeCheck, localLabDirectoryLinkId, localLabRuntimeGroups, localLabStartingQuestions, localLabQuestionGroups, localLabsByTopicNumber, localLabStarterOptions } from '@/src/data/localLabs';
 
 import { QUANTITY_LAB_EVIDENCE, QUANTITY_LAB_PREVIOUS_REFERENCE, QUANTITY_RUBRIC_BRIDGE, quantityRubricParts } from '@/src/data/quantityLabEvidence';
 import { buildLabSourcePack } from '@/src/data/buildLabSourcePacks';
@@ -314,6 +314,10 @@ export default function LearnOverviewPage() {
               <summary className="min-h-[44px] cursor-pointer py-2 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">كيف أتأكّد من أدوات <bdi dir="ltr">{group.label}</bdi>؟</summary>
               <p className="text-xs leading-6 text-[var(--text-muted)]">{LAB_RUNTIME_READINESS_HELP}</p>
               <pre dir="ltr" tabIndex={0} aria-label={`أوامر التحقق من ${group.label}`} className="my-2 whitespace-pre-wrap text-left text-sm leading-6 [overflow-wrap:anywhere]">{group.commands.join('\n')}</pre>
+              {hasPythonAssertModeCheck(group.id) && <div data-python-assert-mode-help className="mb-2 rounded-lg border border-[var(--border-color)] p-2 text-sm leading-7">
+                <p><BidiText text={PYTHON_ASSERT_MODE_HELP} /></p>
+                <a href="/faq#faq-question-python-checks-not-run" className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شو أعمل إذا ظهر <bdi dir="ltr">Checks not run</bdi>؟</a>
+              </div>}
               <div className="mb-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-2 text-sm leading-7" data-runtime-readiness-example={group.id}>
                 <p><strong>مثال افتراضي:</strong> <bdi dir="auto" className="block [overflow-wrap:anywhere]">{group.readiness.observation}</bdi></p>
                 <p className="mt-1"><strong>شو تسجّل؟</strong> <BidiText text={group.readiness.decision} /></p>

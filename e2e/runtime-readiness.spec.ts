@@ -1,8 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
+import { existsSync, readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { formatBidiString } from '../src/components/BidiText';
-import { LAB_RUNTIME_GROUPS, LAB_RUNTIME_READINESS_HELP } from '../src/data/localLabs';
+import { LAB_RUNTIME_GROUPS, LAB_RUNTIME_READINESS_HELP, PYTHON_ASSERT_MODE_COMMAND, PYTHON_ASSERT_MODE_HELP, hasPythonAssertModeCheck } from '../src/data/localLabs';
 
 async function verifyRuntimeExamples(page: Page, scope: 'learn' | 'archive', screenshotDir: (name: string) => string) {
   const picker = page.getByRole('navigation', { name: 'اختَر بيئة المختبر' });
@@ -36,6 +37,18 @@ async function verifyRuntimeExamples(page: Page, scope: 'learn' | 'archive', scr
     await expect(example).toBeVisible();
     await expect(example).toContainText('مثال افتراضي');
     await expect(example).toContainText(runtime.readiness.observation);
+    const pythonHelp = group.locator('[data-python-assert-mode-help]');
+    if (hasPythonAssertModeCheck(runtime.id)) {
+      await expect(pythonHelp).toBeVisible();
+      await expect(commands).toContainText(PYTHON_ASSERT_MODE_COMMAND);
+      await expect(pythonHelp).toContainText(scope === 'learn' ? formatBidiString(PYTHON_ASSERT_MODE_HELP) : PYTHON_ASSERT_MODE_HELP);
+      const faqLink = pythonHelp.getByRole('link');
+      if (scope === 'learn') {
+        await expect(faqLink).toHaveAttribute('href', '/faq#faq-question-python-checks-not-run');
+        expect((await faqLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      } else await expect(faqLink).toHaveCount(0);
+    } else await expect(pythonHelp).toHaveCount(0);
+
     await expect(example).toContainText(scope === 'learn' ? formatBidiString(runtime.readiness.decision) : runtime.readiness.decision);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   }
@@ -49,21 +62,55 @@ for (const javaScriptEnabled of [true, false]) {
       const page = await context.newPage();
       await page.goto('/learn#learn-local-labs');
       await verifyRuntimeExamples(page, 'learn', name => testInfo.outputPath(name));
+      const python = page.locator('#learn-lab-runtime-python').locator('..');
+      await python.locator('[data-python-assert-mode-help]').getByRole('link').press('Enter');
+      await expect(page).toHaveURL('/faq#faq-question-python-checks-not-run');
+      await expect(page.locator('#faq-question-python-checks-not-run')).toBeInViewport();
     } finally { await context.close(); }
   });
 }
 
-test('the extracted materials directory teaches the same runtime decisions offline', async ({ page, browser }, testInfo) => {
+for (const archiveKind of ['materials', 'personal']) {
+test(`the extracted ${archiveKind} archive preserves its actual Python check guidance offline`, async ({ page, browser }, testInfo) => {
   await page.goto('/dashboard');
   await expect(page.getByTestId('archive-readiness')).toContainText('الحزمتان جاهزتان للتجهيز', { timeout: 30000 });
-  const [archive] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'تنزيل مواد المسار فقط', exact: true }).press('Enter')]);
-  const root = testInfo.outputPath('materials');
+  const [archive] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: archiveKind === 'materials' ? 'تنزيل مواد المسار فقط' : 'تنزيل الحزمة مع سجلاتي', exact: true }).press('Enter')]);
+  const root = testInfo.outputPath(archiveKind);
   const result = spawnSync('python3', ['-m', 'zipfile', '-e', await archive.path(), root], { encoding: 'utf8' });
   expect(result.status, result.stderr).toBe(0);
   const context = await browser.newContext({ javaScriptEnabled: false, offline: true, viewport: { width: 320, height: 800 } });
   try {
     const reader = await context.newPage();
-    await reader.goto(pathToFileURL(root + '/index.html').href + '#archive-local-labs');
-    await verifyRuntimeExamples(reader, 'archive', name => testInfo.outputPath(name));
+    if (archiveKind === 'materials') {
+      await reader.goto(pathToFileURL(root + '/index.html').href + '#archive-local-labs');
+      await verifyRuntimeExamples(reader, 'archive', name => testInfo.outputPath(name));
+    } else {
+      // The personal archive deliberately has no course index. Its included
+      // lesson and lab source still provide the local training guard.
+      expect(existsSync(root + '/index.html')).toBe(false);
+      const lesson = root + '/course/topics/python-backend-foundation/lesson.html';
+      await reader.goto(pathToFileURL(lesson).href + '#python-assert-optimization-proof');
+      await expect(reader.locator('#python-assert-optimization-proof')).toBeInViewport();
+      await expect(reader.locator('#python-assert-optimization-proof').locator('..')).toContainText('ValueError');
+      expect(readFileSync(root + '/course/topics/python-backend-foundation/labs/quantity_lab.py', 'utf8')).toContain('Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.');
+    }
   } finally { await context.close(); }
+});
+}
+
+test('the advertised Python diagnostic reports actual normal and optimized modes without running a lab', () => {
+  const match = /^python -c "([^"]+)"$/.exec(PYTHON_ASSERT_MODE_COMMAND);
+  expect(match).not.toBeNull();
+  const clean = { ...process.env };
+  delete clean.PYTHONOPTIMIZE;
+  for (const [args, env, expected] of [
+    [[], clean, '0 True'],
+    [['-O'], clean, '1 False'],
+    [[], { ...clean, PYTHONOPTIMIZE: '1' }, '1 False'],
+    [[], { ...clean, PYTHONOPTIMIZE: '2' }, '2 False'],
+  ] as const) {
+    const r = spawnSync('python3', [...args, '-c', match![1]], { encoding: 'utf8', env });
+    expect(r.status, r.stderr).toBe(0);
+    expect(r.stdout.trim()).toBe(expected);
+  }
 });

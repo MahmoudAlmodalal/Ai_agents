@@ -38,7 +38,7 @@ import { PRODUCTION_WORKSHEETS } from './productionAnchors';
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import { AUTHORED_PROJECT_DRAFTS } from '@/src/data/projectStarterDrafts';
 import { REFERENCE_TEMPLATES } from '@/src/data/reference-templates';
-import { LOCAL_LABS, LAB_RUNTIME_GROUPS, LAB_RUNTIME_READINESS_HELP, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, LOCAL_LAB_BEFORE_RUN_GUIDE, LOCAL_LAB_AFTER_RUN_GUIDE } from '@/src/data/localLabs';
+import { LOCAL_LABS, LAB_RUNTIME_GROUPS, LAB_RUNTIME_READINESS_HELP, PYTHON_ASSERT_MODE_HELP, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, LOCAL_LAB_BEFORE_RUN_GUIDE, LOCAL_LAB_AFTER_RUN_GUIDE } from '@/src/data/localLabs';
 import { authoredHeadingSections, supplementaryExampleEvidenceIds } from './readerPlace';
 import { MERMAID_MEANING_TOPIC, MERMAID_MEANING_EXAMPLES, mermaidMeaningArchivePath, mermaidMeaningCodeHtml, mermaidMeaningDataUrl } from '@/src/data/mermaidMeaningExamples';
 import { PLANTUML_TRAINING_SOURCES, plantUmlSourceArchivePath, plantUmlSourceDataUrl, plantUmlSourceHtml } from '@/src/data/plantumlTrainingSources';
@@ -1456,10 +1456,17 @@ test('archive runtime readiness examples are limited to actually included famili
     assert.ok(all.includes(group.readiness.decision));
   }
   assert.ok(all.includes(LAB_RUNTIME_READINESS_HELP));
+  assert.equal((all.match(/data-python-assert-mode-help/g) || []).length, 3);
+  assert.ok(all.includes(PYTHON_ASSERT_MODE_HELP));
+
   const quantity = topics.find(item => item.slug === 'python-backend-foundation')!;
   const files = buildCourseMaterialsExportFiles(snapshot().generatedAt, [quantity], [], [], []);
   const partial = readTextFile(files, 'index.html');
   for (const group of LAB_RUNTIME_GROUPS) assert.equal(partial.includes('data-runtime-readiness-example="' + group.id + '"'), group.id === 'python');
+  assert.equal((partial.match(/data-python-assert-mode-help/g) || []).length, 1);
+  const browserOnly = readTextFile(buildCourseMaterialsExportFiles(snapshot().generatedAt, topics.filter(item => item.slug === 'tailwind-css-responsive'), [], [], []), 'index.html');
+  assert.doesNotMatch(browserOnly, /data-python-assert-mode-help/);
+
   assert.equal(readTextFile(files, 'resources/local-labs/' + LOCAL_LAB_LOG_FILENAME), LOCAL_LAB_LOG);
 });
 

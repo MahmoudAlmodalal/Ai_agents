@@ -48,7 +48,7 @@ import { formatPortfolioEvidenceSheet, PORTFOLIO_SHEET_FILENAME } from '@/src/da
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import { AGENT_TASK_REVIEW_FILENAME, AGENT_TASK_REVIEW_TEXT, AGENT_TASK_STUDENT_FILENAME, AGENT_TASK_STUDENT_TEXT, AGENT_TASK_PROJECT_FILENAME, AGENT_TASK_PROJECT_TEXT, hasAgentTaskReviewLabs, isAgentTaskReviewLab } from '@/src/data/agentTaskReview';
 import { LAB_EVIDENCE_ACTIVITY_FILENAME, LAB_EVIDENCE_HOST_TEXT, LAB_EVIDENCE_STUDENT_FILENAME, LAB_EVIDENCE_STUDENT_TEXT, hasLabEvidenceRounds, labEvidenceRoundFor } from '@/src/data/labEvidenceActivity';
-import { includedLocalLabs, LOCAL_LABS, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, LAB_RUNTIME_READINESS_HELP, LOCAL_LAB_BEFORE_RUN_GUIDE, LOCAL_LAB_AFTER_RUN_GUIDE, localLabRuntimeGroups, localLabStartingQuestions, localLabQuestionGroups, localLabsByTopicNumber, localLabStarterOptions } from '@/src/data/localLabs';
+import { includedLocalLabs, LOCAL_LABS, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, LAB_RUNTIME_READINESS_HELP, PYTHON_ASSERT_MODE_HELP, hasPythonAssertModeCheck, LOCAL_LAB_BEFORE_RUN_GUIDE, LOCAL_LAB_AFTER_RUN_GUIDE, localLabRuntimeGroups, localLabStartingQuestions, localLabQuestionGroups, localLabsByTopicNumber, localLabStarterOptions } from '@/src/data/localLabs';
 import { PRODUCTION_WORKSHEETS, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import { archivePracticeSheet, renderArchivePracticeSheet } from '@/src/lib/archivePracticeSheet';
 import { LAB_EVIDENCE_PRINT_FILENAME, renderLabEvidencePrintSheet } from '@/src/lib/labEvidencePrintSheet';
@@ -1402,7 +1402,7 @@ ${startingQuestions.length ? `<details>
 ${runtimeGroups.map(group => `<section aria-labelledby="archive-lab-runtime-${group.id}">
 <h3 id="archive-lab-runtime-${group.id}" tabindex="-1"><bdi dir="ltr">${group.label}</bdi> (${group.members.length})</h3>
 <p>${escapeHtmlText(group.note)}</p>
-${group.commands.length ? `<details><summary>كيف أتأكّد من أدوات <bdi dir="ltr">${group.label}</bdi>؟</summary><p>${escapeHtmlText(LAB_RUNTIME_READINESS_HELP)}</p><pre dir="ltr" tabindex="0" style="text-align:left" aria-label="أوامر التحقق من ${group.label}">${escapeHtmlText(group.commands.join('\n'))}</pre>${renderRuntimeReadiness(group)}</details>` : renderRuntimeReadiness(group)}
+${group.commands.length ? `<details><summary>كيف أتأكّد من أدوات <bdi dir="ltr">${group.label}</bdi>؟</summary><p>${escapeHtmlText(LAB_RUNTIME_READINESS_HELP)}</p><pre dir="ltr" tabindex="0" style="text-align:left" aria-label="أوامر التحقق من ${group.label}">${escapeHtmlText(group.commands.join('\n'))}</pre>${hasPythonAssertModeCheck(group.id) ? `<div data-python-assert-mode-help><p>${escapeHtmlText(PYTHON_ASSERT_MODE_HELP)}</p></div>` : ''}${renderRuntimeReadiness(group)}</details>` : renderRuntimeReadiness(group)}
 <ul class="group-links">${group.members.map(lab => `<li>
 <a id="${archiveLabRowId(lab.slug)}" href="./${lab.path}#${lab.anchor}" aria-describedby="archive-lab-scope-${lab.number}"><bdi dir="ltr">${lab.number}</bdi> · ${escapeHtmlText(lab.name)}</a>
 <div id="archive-lab-scope-${lab.number}"><p><strong>البيئة:</strong> <bdi dir="ltr">${escapeHtmlText(lab.runtime)}</bdi></p>
