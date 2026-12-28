@@ -6,13 +6,14 @@ import {sqlitePracticeExamples} from '../src/lib/sqlitePracticeExamples';
 import {frameworkPracticeExamples} from '../src/lib/frameworkPracticeExamples';
 import {postgresPracticeExamples} from '../src/lib/postgresPracticeExamples';
 import {nodePracticeExamples} from '../src/lib/nodePracticeExamples';
+import {typescriptPracticeExamples} from '../src/lib/typescriptPracticeExamples';
 import {gitPracticeExamples} from '../src/lib/gitPracticeExamples';
 import {browserPracticeExamples} from '../src/lib/browserPracticeExamples';
 
 const topics=exampleDirectory(getAllTopics());
 const groups=[pythonDataPracticeExamples(topics),sqlitePracticeExamples(topics),
   frameworkPracticeExamples(topics),postgresPracticeExamples(topics),
-  nodePracticeExamples(topics),gitPracticeExamples(topics),browserPracticeExamples(topics)];
+  nodePracticeExamples(topics),typescriptPracticeExamples(topics),gitPracticeExamples(topics),browserPracticeExamples(topics)];
 const entries=groups.flat();
 const pattern=(s:string)=>new RegExp(s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
 

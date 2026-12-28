@@ -8,6 +8,7 @@ import {sqlitePracticeExamples} from '../src/lib/sqlitePracticeExamples';
 import {frameworkPracticeExamples} from '../src/lib/frameworkPracticeExamples';
 import {postgresPracticeExamples} from '../src/lib/postgresPracticeExamples';
 import {nodePracticeExamples} from '../src/lib/nodePracticeExamples';
+import {typescriptPracticeExamples} from '../src/lib/typescriptPracticeExamples';
 import {gitPracticeExamples} from '../src/lib/gitPracticeExamples';
 import {browserPracticeExamples} from '../src/lib/browserPracticeExamples';
 
@@ -18,6 +19,7 @@ const groups=[
   ['framework',frameworkPracticeExamples(topics)],
   ['postgres',postgresPracticeExamples(topics)],
   ['node',nodePracticeExamples(topics)],
+  ['typescript',typescriptPracticeExamples(topics)],
   ['git',gitPracticeExamples(topics)],
   ['browser',browserPracticeExamples(topics)],
 ] as const;

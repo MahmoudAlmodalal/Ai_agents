@@ -1,0 +1,25 @@
+import type {ExampleDirectoryTopic} from './exampleDirectory';
+import {resolvePracticeExamples} from './frameworkPracticeExamples';
+import {STANDALONE_NODE_LABS} from '../data/standaloneNodeLabs';
+import {SUPPLEMENTAL_EXAMPLE_SOURCES} from '../data/supplementalExampleSources';
+
+export const TYPESCRIPT_PRACTICE_ID='example-typescript-practice';
+export const TYPESCRIPT_PRACTICE_TITLE='تجارب TypeScript لفحص الأنواع ونتائج التشغيل';
+export const TYPESCRIPT_PRACTICE_LINK='افتح تجارب TypeScript الإضافية';
+export const TYPESCRIPT_PRACTICE_ARCHIVE_ENTRY_ID='archive-typescript-practice-entry';
+export const TYPESCRIPT_PRACTICE_SCOPE='تحتاج هذه الأمثلة مترجم TypeScript (tsc) مثبتًا محليًا مع Node.js في مجلد تدريب مستقل؛ تم فحصها باستخدام TypeScript 5.9.3 وNode.js 24. اتبع أمر الترجمة وخيارات strict الموضحة داخل كل مثال، بما فيها الخيارات الإضافية للحقل الاختياري أو الوصول بالفهرس. افصل نتيجة المترجم عن نتائج تشغيل JavaScript؛ استخدم مجلد إخراج جديدًا وشغّل الناتج فقط إذا نجحت الترجمة، ولا تشغّل نسخة قديمة عند الفشل. ليست أمثلة Node.js وحده، ولا يكفي تنفيذ ملف TS دون فحص النوع. التثبيت الأول للأدوات يحتاج إنترنت إذا لم تكن متوفرة؛ الأمثلة نفسها لا تحتاج شبكة أو API. انسخ الكود من الشرح؛ لا تنزيل مستقل ولا زيادة في عدّاد المختبرات الأساسية. سجّل الإصدار والمخرجات الفعلية أو «لم يُنفّذ».';
+const runtime='TypeScript 5.9 · tsc + Node.js 24';
+const slug='typescript-types';
+export const TYPESCRIPT_PRACTICE_CANDIDATES=[
+  {slug,anchor:'ts-predicate-contract-proof',filename:'type_predicate_lab.ts',runtime,question:'هل نجاح Type Guard بالترجمة يعني أن فحص القيم صحيح؟',limit:'strict مع 10 قيم JSON اصطناعية؛ لا API أو عرض متصفح أو مصادقة.'},
+  {slug,anchor:'ts-optional-patch-proof',filename:'note_patch_lab.ts',runtime,question:'هل غياب الحقل مثل null أو نص فارغ؟',limit:'strict + exactOptionalPropertyTypes؛ فحص JSON محلي، لا PATCH فعلي أو حفظ.'},
+  {slug,anchor:'ts-status-map-proof',filename:'status_labels_lab.ts',runtime,question:'هل يغطي العرض حالات العقد الجديدة وهل القيمة الواردة معروفة؟',limit:'strict وفحص تغطية الخريطة ومفاتيحها؛ لا انتقال حالات حقيقي أو API.'},
+  {slug,anchor:'ts-object-projection-proof',filename:'card_projection_lab.ts',runtime,question:'هل يزيل النوع الأضيق أو satisfies حقولًا من JSON؟',limit:'strict وفحص النص الناتج عن كائن اصطناعي؛ لا يثبت حماية بيانات وصلت للمتصفح.'},
+  {slug,anchor:'ts-indexed-lookup-proof',filename:'indexed_lookup_lab.ts',runtime,question:'هل يوجد سجل فعلًا لكل مفتاح نصي في Record؟',limit:'strict + noUncheckedIndexedAccess؛ فحص بحث محلي، لا صلاحيات أو API.'},
+] as const;
+
+export function typescriptPracticeExamples(topics:readonly ExampleDirectoryTopic[]){
+  const key=(item:{slug:string;anchor:string;filename:string})=>[item.slug,item.anchor,item.filename].join('#');
+  const downloadable=new Set([...STANDALONE_NODE_LABS,...SUPPLEMENTAL_EXAMPLE_SOURCES].map(key));
+  return resolvePracticeExamples(topics,TYPESCRIPT_PRACTICE_CANDIDATES.filter(candidate=>!downloadable.has(key(candidate))));
+}

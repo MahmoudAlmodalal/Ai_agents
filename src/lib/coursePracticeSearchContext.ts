@@ -4,6 +4,7 @@ import {sqlitePracticeExamples} from './sqlitePracticeExamples';
 import {frameworkPracticeExamples} from './frameworkPracticeExamples';
 import {postgresPracticeExamples} from './postgresPracticeExamples';
 import {nodePracticeExamples} from './nodePracticeExamples';
+import {typescriptPracticeExamples} from './typescriptPracticeExamples';
 import {gitPracticeExamples} from './gitPracticeExamples';
 import {browserPracticeExamples} from './browserPracticeExamples';
 
@@ -13,6 +14,6 @@ export function coursePracticeSearchContexts(topics:readonly ExampleDirectoryTop
   return exampleSearchPracticeContexts([
     ...pythonDataPracticeExamples(topics),...sqlitePracticeExamples(topics),
     ...frameworkPracticeExamples(topics),...postgresPracticeExamples(topics),
-    ...nodePracticeExamples(topics),...gitPracticeExamples(topics),...browserPracticeExamples(topics),
+    ...nodePracticeExamples(topics),...typescriptPracticeExamples(topics),...gitPracticeExamples(topics),...browserPracticeExamples(topics),
   ]);
 }

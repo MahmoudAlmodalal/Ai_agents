@@ -39,6 +39,7 @@ import {pythonDataPracticeExamples,PYTHON_DATA_PRACTICE_CANDIDATES,PYTHON_DATA_P
 import {sqlitePracticeExamples,SQLITE_PRACTICE_CANDIDATES,SQLITE_PRACTICE_ID,SQLITE_PRACTICE_LINK} from '@/src/lib/sqlitePracticeExamples';
 import {frameworkPracticeExamples,FRAMEWORK_PRACTICE_CANDIDATES,FRAMEWORK_PRACTICE_ID,FRAMEWORK_PRACTICE_LINK} from '@/src/lib/frameworkPracticeExamples';
 import {postgresPracticeExamples,POSTGRES_PRACTICE_CANDIDATES,POSTGRES_PRACTICE_ID,POSTGRES_PRACTICE_LINK} from '@/src/lib/postgresPracticeExamples';
+import {typescriptPracticeExamples,TYPESCRIPT_PRACTICE_CANDIDATES,TYPESCRIPT_PRACTICE_ID,TYPESCRIPT_PRACTICE_LINK} from '@/src/lib/typescriptPracticeExamples';
 import {nodePracticeExamples,NODE_PRACTICE_CANDIDATES,NODE_PRACTICE_ID,NODE_PRACTICE_LINK} from '@/src/lib/nodePracticeExamples';
 import {browserPracticeExamples,BROWSER_PRACTICE_CANDIDATES,BROWSER_PRACTICE_ID,BROWSER_PRACTICE_LINK} from '@/src/lib/browserPracticeExamples';
 
@@ -92,6 +93,7 @@ export default function LearnOverviewPage() {
   const frameworkPracticeCount=frameworkPracticeExamples(exampleDirectory(topics.filter(topic=>FRAMEWORK_PRACTICE_CANDIDATES.some(candidate=>candidate.slug===topic.slug)))).length;
   const postgresPracticeCount=postgresPracticeExamples(exampleDirectory(topics.filter(topic=>POSTGRES_PRACTICE_CANDIDATES.some(candidate=>candidate.slug===topic.slug)))).length;
   const nodePracticeCount=nodePracticeExamples(exampleDirectory(topics.filter(topic=>NODE_PRACTICE_CANDIDATES.some(candidate=>candidate.slug===topic.slug)))).length;
+  const typescriptPracticeCount=typescriptPracticeExamples(exampleDirectory(topics.filter(topic=>TYPESCRIPT_PRACTICE_CANDIDATES.some(candidate=>candidate.slug===topic.slug)))).length;
   const gitPracticeCount=gitPracticeExamples(exampleDirectory(topics.filter(topic=>GIT_PRACTICE_CANDIDATES.some(candidate=>candidate.slug===topic.slug)))).length;
   const browserPracticeCount=browserPracticeExamples(exampleDirectory(topics.filter(topic=>BROWSER_PRACTICE_CANDIDATES.some(candidate=>candidate.slug===topic.slug)))).length;
   const labFiles = standaloneLabAvailability(topics);
@@ -359,6 +361,10 @@ export default function LearnOverviewPage() {
             {group.id==='node'&&nodePracticeCount>0&&<div className="mt-3 rounded-lg border border-[var(--border-color)] p-2 text-xs leading-6 text-[var(--text-muted)]">
               <p>{nodePracticeCount} تجارب إضافية عن JSON وردود HTTP وحالة الجلسة والاختبارات. بعضها Node.js وحده وبعضها يحتاج Playwright وChromium؛ بطاقة المثال تحدد البيئة. انسخ الكود من الشرح، ولا تزيد عدّاد المختبرات الأساسية.</p>
               <a href={EXAMPLE_DIRECTORY_PATH+'#'+NODE_PRACTICE_ID} className="inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">{NODE_PRACTICE_LINK}</a>
+            </div>}
+            {group.id==='node'&&typescriptPracticeCount>0&&<div className="mt-3 rounded-lg border border-[var(--border-color)] p-2 text-xs leading-6 text-[var(--text-muted)]">
+              <p>{typescriptPracticeCount} تجارب TypeScript إضافية تحتاج مترجم TypeScript محليًا إلى جانب Node.js؛ افصل نتيجة الترجمة عن التشغيل. ليست ملفات تنزيل مستقلة ولا تزيد عدّاد المختبرات الأساسية.</p>
+              <a href={EXAMPLE_DIRECTORY_PATH+'#'+TYPESCRIPT_PRACTICE_ID} className="inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">{TYPESCRIPT_PRACTICE_LINK}</a>
             </div>}
             {group.id==='bash'&&gitPracticeCount>0&&<div className="mt-3 rounded-lg border border-[var(--border-color)] p-2 text-xs leading-6 text-[var(--text-muted)]">
               <p>{gitPracticeCount} تجارب Git إضافية لمراجعة الفروع والوكلاء والتسليم تحتاج Python 3.11+ وGit 2.32+. أمثلة في مجلدات مؤقتة للنسخ من الشرح، ليست ضمن عدّاد المختبرات الأساسية.</p>
