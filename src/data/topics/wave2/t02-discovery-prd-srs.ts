@@ -193,9 +193,13 @@ for name, entries, expected in cases:
     </div>
     <p class="mt-2 leading-7"><strong>توقّع:</strong> ماذا لو كان القرار السابق غير موجود، أو يشير إلى قرار سؤال آخر، أو كان مجرد اقتراح؟ ما الذي يجب أن يتوقف قبل صياغة PRD؟ وهل يظل عرض جدول القاعات المستقل قابلاً لصياغة مسودته؟</p>
     <p class="mt-2 leading-7">انسخ الكود في ملف تدريب مستقل <bdi dir="ltr"><code>decision_chain_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python decision_chain_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). كلها مدخلات مصطنعة ومصنفة مسبقًا، لا ملفات مشروع أو محادثات حقيقية أو وكيل.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · decision_chain_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر سلسلة استبدال القرارات">نسخ</button></div>
-      <pre class="code-content"><code>from collections import Counter
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+from collections import Counter
 
 def record(id, value, replaces=None, question="duration",
            status="confirmed", role="owner", source="synthetic-turn"):
@@ -864,9 +868,13 @@ for name, before, (expected_reply, expected_rows) in cases:
       <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>CSV (توقّع)</strong><p class="mt-1 text-sm leading-7"><bdi dir="ltr">09,MEASURED,0</bdi><br/><bdi dir="ltr">10,MISSING,</bdi><br/><bdi dir="ltr">11,MEASURED,3</bdi><br/><bdi dir="ltr">12,UNAVAILABLE,</bdi></p></div>
     </div>
     <p class="mt-2 leading-7">انسخ الكود إلى <bdi dir="ltr"><code>srs_missing_report_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python srs_missing_report_lab.py</code></bdi> (Python 3.11+، بدون <code dir="ltr">-O</code>). يقارن تمثيلًا مصغرًا للعرض، ويولّد CSV في الذاكرة ويقرأ صفوفه بالمكتبة القياسية. لا يفتح متصفحًا أو جدول بيانات أو مستند تقرير حقيقيًا.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · srs_missing_report_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر التقرير الناقص">نسخ الكود</button></div>
       <pre class="code-content"><code># Synthetic report contract; no real readings or network.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
 import csv
 from io import StringIO
 
@@ -963,9 +971,13 @@ for name, readings, expected_csv in cases:
       <p class="mt-3 leading-7">لو فحصت عدد المهام فقط فقد يمر حذف <bdi dir="ltr">O-12</bdi> بالخطأ. ولو اعتمدت على عدد الملاحظات فقط فقد لا ترى ازدواج مهمة الفحص. قارن المعرفات والروابط وحالات المهام ونتيجة الفحص بعد كل خطوة، لا الأعداد وحدها.</p>
     </details>
     <p class="mt-3 leading-7"><strong>جرّب نفس العقد بالكود:</strong> انسخ المثال إلى <bdi dir="ltr"><code>srs_observation_case_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python srs_observation_case_lab.py</code></bdi> (Python 3.11+ أو python3، بدون <code dir="ltr">-O</code>). نستخدم قاموسين فقط في الذاكرة: الأول يربط معرّف الملاحظة بمعرّف المهمة ونصها، والثاني يحفظ حالة المهمة ونتيجة الفحص. كل المدخلات لطابعة واحدة ونوع عيب واحد وبنفس النص؛ ليست خوارزمية عامة لتحديد الحالات المتشابهة.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · srs_observation_case_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر ملاحظة ومهمة الفحص">نسخ الكود</button></div>
       <pre class="code-content"><code># One synthetic printer and defect type; all actions sequential.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
 observations = {}
 cases = {}
 TEXT = "paper streak"

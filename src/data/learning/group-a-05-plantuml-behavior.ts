@@ -69,7 +69,7 @@ export const TOPIC_DRAFTS_GROUP_A_05: TopicDraft[] = [
     sections: [
         { heading: 'المدخل: عملية لها قرار', body: 'اختر عملاً يمتد عبر خطوات، لا علاقة ساكنة بين مفاهيم. اذكر من يقوم بالفعل والشرط الذي يفتح الفرع.' },
         { heading: 'المسارات والبوابات', body: 'استخدم أسهماً متصلة وعقدة قرار مع حراس مسماة؛ اظهر النجاح والفشل والتعافي بدلاً من إسقاط الحالة غير السعيدة.' },
-        { heading: 'حافظ على المصدر', body: 'يمكن رسم Mermaid flowchart TD كما في الدرس. اربط كل فرع بقاعدة في PRD/SRS، وسجل الأسئلة المفتوحة بدلاً من جعل الرسم مرجع سياسة جديداً.\n\nمختبر Python المحلي يرفض تشغيل العينة إذا كانت فحوص assert معطلة بخيار -O أو PYTHONOPTIMIZE. رسالة Checks not run تعني أن فحص التدريب لم يُنفّذ؛ لا تسجّل نجاحًا ولا تعتبر نتيجة التدريب اختبارًا لمنتجك.' },
+        { heading: 'حافظ على المصدر', body: 'يمكن رسم Mermaid flowchart TD كما في الدرس. اربط كل فرع بقاعدة في PRD/SRS، وسجل الأسئلة المفتوحة بدلاً من جعل الرسم مرجع سياسة جديداً.\n\nمختبر Python المحلي يرفض تشغيل العينة إذا كانت فحوص assert معطلة بخيار -O أو PYTHONOPTIMIZE. رسالة Checks not run تعني أن فحص التدريب لم يُنفّذ؛ لا تسجّل نجاحًا ولا تعتبر نتيجة التدريب اختبارًا لمنتجك.\n\nتجربة جدول شروط القرار تتوقف أيضًا إذا كانت التأكيدات معطلة.' },
     ],
     practicalSteps: [
         { instruction: 'اختر عملية ذات تحقق أو رفض، واكتب خطوات النظام والمستخدم بترتيبها مع تفرع واضح.', expectedOutput: '`docs/diagrams/activity-diagram.mmd` يحتوي مسارات النجاح والفشل والتعافي المدعومة.' },
@@ -124,4 +124,4 @@ export const LEARNING_CONTENT_GROUP_A_05: Record<string, TopicLearningContent> =
   buildReviewedGroup(TOPIC_DRAFTS_GROUP_A_05);
 
 // Refresh the saved activity diagram lesson to include branch synchronization.
-LEARNING_CONTENT_GROUP_A_05['activity-diagram'].contentVersion = 6;
+LEARNING_CONTENT_GROUP_A_05['activity-diagram'].contentVersion = 7;

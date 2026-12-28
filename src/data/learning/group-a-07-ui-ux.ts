@@ -69,7 +69,7 @@ export const TOPIC_DRAFTS_GROUP_A_07: TopicDraft[] = [
     sections: [
         { heading: 'المدخل: رحلة ومتطلبات', body: 'اجمع الشاشات من Sitemap والرحلات وPRD. اسأل ما الذي يجعل الشاشة ضرورية لإتمام مهمة، ولا تخلط modal أو حالة واجهة بصفحة مستقلة بلا سبب.' },
         { heading: 'حقول الجرد', body: 'لكل شاشة وثق الهدف والمسار والدور والصلاحيات والمكونات والبيانات والإجراءات وقواعد التحقق والحالات. افصل قالب الطريق عن العنوان المحدد ومعرّف الشاشة عن حالة العرض؛ عدد العناوين لا يثبت تغطية الحالات.' },
-        { heading: 'تغطية من وإلى المتطلب', body: 'كل شاشة تغطي هدفاً/متطلباً، وكل متطلب يحتاج واجهة أو سبباً لعدم وجودها. لا تنسخ عناصر غير مؤكدة من قائمة أفكار.\n\nمختبر Python المحلي يرفض تشغيل العينة إذا كانت فحوص assert معطلة بخيار -O أو PYTHONOPTIMIZE. رسالة Checks not run تعني أن فحص التدريب لم يُنفّذ؛ لا تسجّل نجاحًا ولا تعتبر نتيجة التدريب اختبارًا لمنتجك.' },
+        { heading: 'تغطية من وإلى المتطلب', body: 'كل شاشة تغطي هدفاً/متطلباً، وكل متطلب يحتاج واجهة أو سبباً لعدم وجودها. لا تنسخ عناصر غير مؤكدة من قائمة أفكار.\n\nمختبر Python المحلي يرفض تشغيل العينة إذا كانت فحوص assert معطلة بخيار -O أو PYTHONOPTIMIZE. رسالة Checks not run تعني أن فحص التدريب لم يُنفّذ؛ لا تسجّل نجاحًا ولا تعتبر نتيجة التدريب اختبارًا لمنتجك.\n\nتجربتا تتبّع حالات المتطلبات وتمييز عنوان الشاشة من حالة العرض تتوقفان أيضًا إذا كانت التأكيدات معطلة.' },
     ],
     practicalSteps: [
         { instruction: 'احصر الشاشات اللازمة لرحلة MVP واملأ حقول الهدف والدور والبيانات والإجراءات والتحقق.', expectedOutput: '`docs/SCREEN_INVENTORY.md` يحتوي جدول جرد بأصحاب الصلاحيات ومصادرها.' },
@@ -96,5 +96,5 @@ const groupA07Content = buildReviewedGroup(TOPIC_DRAFTS_GROUP_A_07);
 export const LEARNING_CONTENT_GROUP_A_07: Record<string, TopicLearningContent> = {
   ...groupA07Content,
   'ui-ux-roles-navigation': { ...groupA07Content['ui-ux-roles-navigation'], contentVersion: 4 },
-  'screen-inventory': { ...groupA07Content['screen-inventory'], contentVersion: 8 },
+  'screen-inventory': { ...groupA07Content['screen-inventory'], contentVersion: 9 },
 };

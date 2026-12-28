@@ -615,9 +615,13 @@ for name, mode, selected, events, snapshot_complete, expected in cases:
     <p class="mt-2 leading-7">نأخذ أول ثلاث بوابات من مخطط النشاط التدريبي أدناه فقط: حساب معتمد، أقل من حد الإعارات، توفر المعدّة. الرسم يفحصها بالترتيب قبل إنشاء طلب Submitted للمراجعة؛ هذا ليس اعتمادًا نهائيًا ولا تسليمًا. لو تحوّل الرسم إلى شروط مستقلة غير مرتّبة، قد تنطبق نتيجتان على نفس الحالة أو لا تنطبق أي نتيجة.</p>
     <p class="mt-2 leading-7">نفترض مسودة ناقصة: رفض الحساب إذا غير معتمد، رفض المخزون إذا غير متوفر، والسماح بالإرسال عند تحقق الشروط الثلاثة. قبل التشغيل، توقّع إذا الحساب غير معتمد والمعدّة غير متوفرة، أو إذا الحساب معتمد والمعدّة متوفرة لكن حد الإعارات مكتمل. وإذا انطبق سبب رفض واحد، هل بالضرورة هو السبب الصحيح وفق ترتيب الرسم؟</p>
     <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>activity_guard_table.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python activity_guard_table.py</code></bdi> دون <bdi dir="ltr"><code>-O</code></bdi> (Python 3.11+). الكود يستخدم itertools لفحص كل 8 تركيبات للقيم المعروفة. ترتيب البتات <bdi dir="ltr"><code>a, l, s</code></bdi>، و1 تعني أن الشرط متحقق. لا توجد قاعدة بيانات أو سير عمل حقيقي.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · activity_guard_table.py · exhaustive Boolean fixture</span><button class="copy-btn" type="button" aria-label="نسخ مختبر جدول القرار">نسخ الكود</button></div>
-      <pre class="code-content"><code>from itertools import product
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+from itertools import product
 
 # a = account approved, l = below active limit, s = available
 def draft(a, l, s):

@@ -452,9 +452,13 @@ print("unanswered", result, "product-test=not-run")</code></pre>
       <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>التحرير</strong><p class="mt-1 text-sm leading-7">مدخل غير صالح ← يبقى في التحرير. مدخل صالح ← يرجع للمراجعة. إلغاء ← خروج بلا إرسال.</p></div>
     </div>
     <p class="mt-2 leading-7">توقّع النتيجة والمسار قبل التشغيل. انسخ الكود إلى <bdi dir="ltr"><code>user_flow_review_loop_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python user_flow_review_loop_lab.py</code></bdi> (Python 3.11+، بدون <code dir="ltr">-O</code>). قائمة الأحداث محدودة ومرتبة؛ ليست نقرات متصفح أو مؤقتًا أو سياسة إعادة محاولة للشبكة.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · user_flow_review_loop_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر الرجوع للتعديل">نسخ الكود</button></div>
       <pre class="code-content"><code># Finite, synthetic event log; no UI, API or writes.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
 FLOW = {
     "review": {"edit": "edit", "confirm": "ready", "cancel": "cancelled"},
     "edit": {"invalid": "edit", "valid": "review", "cancel": "cancelled"},

@@ -73,15 +73,15 @@ LEARNING_CONTENT_GROUP_A['plantuml'].contentVersion = 4;
 LEARNING_CONTENT_GROUP_A['use-case-diagram'].contentVersion = 6;
 LEARNING_CONTENT_GROUP_A['git-project-docs'].contentVersion = 6;
 LEARNING_CONTENT_GROUP_A['mermaid-syntax'].contentVersion = 4;
-LEARNING_CONTENT_GROUP_A['user-flow-modeling'].contentVersion = 5;
-LEARNING_CONTENT_GROUP_A['srs'].contentVersion = 12;
+LEARNING_CONTENT_GROUP_A['user-flow-modeling'].contentVersion = 6;
+LEARNING_CONTENT_GROUP_A['srs'].contentVersion = 13;
 LEARNING_CONTENT_GROUP_A['prd-specification'].contentVersion = 6;
-LEARNING_CONTENT_GROUP_A['discovery-grill-me'].contentVersion = 5;
+LEARNING_CONTENT_GROUP_A['discovery-grill-me'].contentVersion = 6;
 LEARNING_CONTENT_GROUP_A['project-idea-mvp'].contentVersion = 4;
 
 LEARNING_CONTENT_GROUP_A['github-docs-collaboration'].contentVersion = 16;
 LEARNING_CONTENT_GROUP_A['state-diagram'].contentVersion = 7;
 
-LEARNING_CONTENT_GROUP_A['class-diagram-design'].contentVersion = 5;
+LEARNING_CONTENT_GROUP_A['class-diagram-design'].contentVersion = 6;
 
 LEARNING_CONTENT_GROUP_A['relational-erd-design'].contentVersion = 11;

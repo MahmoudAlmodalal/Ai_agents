@@ -1453,9 +1453,13 @@ for name, row, inspection, expected in cases:
     </div>
     <p class="mt-2 leading-7"><strong>توقّع قبل التشغيل:</strong> لو صممنا حالتي النجاح C1 وC3 فقط، كم معرّف متطلب يظهر في الجدول؟ ماذا لو بقيت كل المعرفات، لكن جعلنا الموافقة تبدأ الإعارة مباشرة، أو أعطينا الموافقة للطالب بدل المسؤول؟</p>
     <p class="mt-2 leading-7">انسخ المقطع إلى ملف تدريبي <bdi dir="ltr"><code>screen_trace_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python screen_trace_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). السطور عقود تصميم مصطنعة ثابتة الحقول وليست API أو شاشات منفّذة. قائمة التوقع مستقلة عن صفوف المسودة حتى لا نقيس التصميم بنفس الخطأ الذي ولّده.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · screen_trace_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تغطية حالات الشاشة">نسخ</button></div>
-      <pre class="code-content"><code>from collections import Counter
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+from collections import Counter
 
 # Fictional approved scenario list for this exercise only.
 # case ID, requirement, screen, role, scenario, outcome
@@ -1544,9 +1548,13 @@ print("Design review only; implementation-test=not-run")</code></pre>
       <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>التفاصيل · <bdi dir="ltr">DETAIL</bdi></strong><p class="mt-1 text-sm leading-7"><bdi dir="ltr">/catalog/[id]</bdi> قالب واحد. كل معرّف تدريبي يطلب سجلًا مختلفًا، والحوار وحالة عدم العثور مذكوران كحالتي عرض في نفس الجرد.</p></div>
     </div>
     <p class="mt-2 leading-7">توقّع النتائج قبل التشغيل: إذا حذفنا صف الخطأ أو صف الحوار، هل يتغير عدد العناوين أو الشاشات؟ انسخ الكود إلى <bdi dir="ltr"><code>screen_inventory_states_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python screen_inventory_states_lab.py</code></bdi> (Python 3.11+، دون <code dir="ltr">-O</code>). الصفوف تمثّل ملاحظات موثّقة افتراضية، لا نتائج تصفح. مطابقة الطريق في Python محدودة بقالب العينة ومعرّفات <bdi dir="ltr">DEMO-</bdi>، وليست Next.js router أو تحقق صلاحيات أو وجود سجل.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · screen_inventory_states_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر عناوين الشاشات وحالاتها">نسخ الكود</button></div>
       <pre class="code-content"><code># A small, approved *synthetic* inventory, not a real router.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
 import re
 from urllib.parse import urlsplit
 

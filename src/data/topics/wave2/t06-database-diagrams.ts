@@ -1160,9 +1160,13 @@ for (const [name, dbml, expected] of cases) {
     <p class="mt-2 leading-7">في المخطط التدريبي أعلاه، سجل الإجراءات تابع للطلب. لو حذفنا الطلب 1 وله سجلان (10 و11)، ماذا يبقى؟ هل يكفي أن نكتب ملاحظة «سجل تدقيق»؟ هذه مقارنة لأربع سياسات اختبارية، وليست اعتمادًا لأي سياسة حذف في BorrowHub.</p>
     <p class="mt-2 leading-7"><strong>توقّع:</strong> قارن الطلب 1 وسجلاته مع الطلب 2 وسجله 30، قبل محاولة الحذف وبعدها. هل منع حذف الطلب يعني منع تعديل سجل التدقيق نفسه؟ وهل <bdi dir="ltr">SET NULL</bdi> ممكن مع <bdi dir="ltr">NOT NULL</bdi>؟</p>
     <p class="mt-2 leading-7">بعد <a href="#dbml-relationship-local-lab" class="inline-flex min-h-11 items-center underline">مراجعة المفتاح في SQL المصدّر</a>، انسخ المثال الإضافي باسم <bdi dir="ltr">delete_history_lab.py</bdi> وشغّله بـ Python 3.11+ دون <code dir="ltr">-O</code>. أربع قواعد SQLite جديدة في الذاكرة فقط، بأرقام اصطناعية وقيود مفعّلة. لا تنفّذ أي حذف أو تعديل على قاعدة مشروعك. هذه صياغة SQL تدريبية مكافئة للسياسات المقارنة، وليست تنفيذًا مباشرًا للـ DDL المصدّر إلى PostgreSQL.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · delete_history_lab.py · SQLite in memory</span><button class="copy-btn" type="button" aria-label="نسخ مختبر سياسة الحذف">نسخ</button></div>
-      <pre class="code-content"><code>import sqlite3
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import sqlite3
 
 cases = [
     ("CASCADE", "NOT NULL", "OK", [(2,)], [(30, 2)]),
@@ -2061,9 +2065,13 @@ for name, classes, receiver, complete, expected in cases:
     <h4 id="class-instance-history-proof" class="text-lg font-black">مختبر الكلاسات: طلبان من نفس الكلاس، ليش ظهر سجل الأول عند الثاني؟</h4>
     <p class="mt-2 leading-7">في الرسم أعلاه كل طلب له سجل إجراءات خاص به. لو اخترت تمثيل السجل بقائمة قابلة للتعديل داخل برنامج Python للتدريب، لازم تميّز بين خاصية للصنف كله <bdi dir="ltr"><code>Request.events</code></bdi> وخاصية لكل كائن <bdi dir="ltr"><code>self.events</code></bdi>. الكائنان عندهما معرّفان مختلفان، وقد تبدو القائمتان الفارغتان متساويتين (<code dir="ltr">==</code>) وهي في الحقيقة قائمة واحدة مشتركة (<code dir="ltr">is</code>). الرسم وحده لا يفرض كيفية تخصيص الذاكرة.</p>
     <p class="mt-2 leading-7">انسخ المثال إلى ملف تدريبي جديد <bdi dir="ltr"><code>class_history_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python class_history_lab.py</code></bdi> (Python 3.11+ أو python3، دون <code dir="ltr">-O</code>). في كل تشغيل نبني صنفًا جديدًا وطلبين اصطناعيين <bdi dir="ltr">R101</bdi> و<bdi dir="ltr">R102</bdi>، ثم ننشئ طلبًا ثالثًا بعد تسجيل الأحداث. لا نعتمد توقيعات أو أنواعًا جديدة في مخطط BorrowHub؛ هذه مقارنة لحالتين برمجيتين في الذاكرة فقط.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · class_history_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر ملكية سجل الكائن">نسخ</button></div>
       <pre class="code-content"><code># Fresh class for each synthetic run: no persistence or real records.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
 def exercise(name, per_instance, expected_shared, first, final, new):
     class Request:
         events = []
