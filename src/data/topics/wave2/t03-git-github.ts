@@ -656,10 +656,13 @@ with TemporaryDirectory(prefix="git-remote-training-") as folder:
             <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3"><strong>مرجع جديد مقصود</strong><p class="mt-1 text-sm leading-7">أنشئ فرعًا جديدًا يشير إلى معرّف B بعد مراجعته. إنشاء الفرع وحده لا يبدّل HEAD إليه؛ افحص التبديل أيضًا.</p></div>
           </div>
           <p class="mt-3 leading-7"><strong>توقّع:</strong> بعد حفظ B، ماذا يرجع <bdi dir="ltr"><code>git branch --show-current</code></bdi>؟ هل اختفى B؟ ماذا يشير إليه main؟ وهل يكفي إنشاء اسم فرع حتى تصبح كل كتابة لاحقة عليه؟</p>
-          <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>detached_commit_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python3 detached_commit_lab.py</code></bdi> (Python 3.11+ وGit 2.32+ على Linux أو WSL دون -O). ينشئ مستودعًا وملفات اصطناعية في مجلد مؤقت بإعدادات Git معزولة، بدون طرف بعيد. لا تنفّذ أوامر التبديل منفصلة في مشروعك؛ لا يوجد reset أو حذف فرع أو رفع في المثال.</p>
+          <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>detached_commit_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python3 detached_commit_lab.py</code></bdi> (Python 3.11+ وGit 2.32+ على Linux أو WSL بدون -O ومع تعطيل متغير PYTHONOPTIMIZE إن كان مفعّلًا). إذا عطّلت Python فحوص assert، يتوقف الكود قبل إنشاء المستودع ويطبع أن الفحوص لم تُنفّذ؛ لا تسجّل نجاحًا في هذه الحالة. ينشئ مستودعًا وملفات اصطناعية في مجلد مؤقت بإعدادات Git معزولة، بدون طرف بعيد. لا تنفّذ أوامر التبديل منفصلة في مشروعك؛ لا يوجد reset أو حذف فرع أو رفع في المثال.</p>
           <div class="code-container my-3" dir="ltr">
             <div class="code-header"><span class="code-lang">Python / Git · detached_commit_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر commit بلا فرع">نسخ الكود</button></div>
-            <pre class="code-content"><code>import os
+            <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import os
 import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -753,10 +756,13 @@ with TemporaryDirectory(prefix="git-detached-training-") as folder:
             <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3"><strong>هوية وتاريخ مختلفان</strong><p class="mt-1 text-sm leading-7">A وB لهما نفس الأب، ورسالتا commit مختلفتان. معرّفاهما مختلفان؛ لا A سلف لـB ولا B سلف لـA.</p></div>
           </div>
           <p class="mt-3 leading-7"><strong>توقّع:</strong> أنشأنا فرعين من main بواحد من نفس التعديلات. ما الذي يقيسه <bdi dir="ltr"><code>git diff A B</code></bdi>؟ وهل نتيجة فارغة تسمح بالقول إن A صار جزءًا من تاريخ B؟</p>
-          <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>tree_identity_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python3 tree_identity_lab.py</code></bdi> (Python 3.11+ وGit 2.32+ على Linux أو WSL دون -O). كل العمليات في مستودع اصطناعي مؤقت جديد بإعدادات معزولة، ولا يوجد طرف بعيد أو رفع أو دمج أو إعادة كتابة للتاريخ. التاريخ الاصطناعي ثابت لجعل فرق رسالة commit واضحًا.</p>
+          <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>tree_identity_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python3 tree_identity_lab.py</code></bdi> (Python 3.11+ وGit 2.32+ على Linux أو WSL بدون -O ومع تعطيل متغير PYTHONOPTIMIZE إن كان مفعّلًا). إذا عطّلت Python فحوص assert، يتوقف الكود قبل إنشاء المستودع ويطبع أن الفحوص لم تُنفّذ؛ لا تسجّل نجاحًا في هذه الحالة. كل العمليات في مستودع اصطناعي مؤقت جديد بإعدادات معزولة، ولا يوجد طرف بعيد أو رفع أو دمج أو إعادة كتابة للتاريخ. التاريخ الاصطناعي ثابت لجعل فرق رسالة commit واضحًا.</p>
           <div class="code-container my-3" dir="ltr">
             <div class="code-header"><span class="code-lang">Python / Git · tree_identity_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر هوية الشجرة وcommit">نسخ الكود</button></div>
-            <pre class="code-content"><code>import os
+            <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import os
 import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
