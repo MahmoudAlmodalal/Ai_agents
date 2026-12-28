@@ -314,9 +314,13 @@ class Equipment(models.Model):
     <h4 id="django-choices-constraint-proof" class="text-lg font-black">مختبر Django: هل choices وحدها تمنع قيمة غير مسموحة من الحفظ؟</h4>
     <p class="mt-2 leading-7">إذا كانت خيارات حالة المعدّة مضبوطة في <code dir="ltr">choices</code>، فإن فحص النموذج يستطيع رفض حالة غير معرفة. لكن في Django 5.2، <code dir="ltr">save()</code> لا يستدعي <code dir="ltr">full_clean()</code> تلقائيًا. وإذا كتب تطبيق آخر أو مسار تحديث مختلف إلى الجدول، نحتاج قيد قاعدة البيانات للقاعدة التي يجب أن تبقى صحيحة دائمًا. التحقق في النموذج والقيد في التخزين يتكاملان؛ لا يغنيان عن الصلاحيات أو منطق العمل.</p>
     <p class="mt-2 leading-7">المختبر يستخدم حالتين تدريبيتين فقط، وليس إعادة تعريف حالات BorrowHub. إذا اخترت Django، استخدم بيئة تدريبية مستقلة فيها Django 5.2، وانسخ المقطع إلى ملف جديد <code dir="ltr">django_choices_lab.py</code> وشغّله بـ <code dir="ltr">python django_choices_lab.py</code> دون <code dir="ltr">-O</code>، وليس داخل <code dir="ltr">manage.py shell</code>. الإعداد يحدد SQLite بالذاكرة صراحةً، لا يقرأ إعدادات مشروعك ولا يتصل بـ PostgreSQL، ويُنشئ جدولين مؤقتين فقط. لا تستخدم schema_editor بهذه الطريقة لترحيلات مشروعك الحقيقي.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الملف قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-4" dir="ltr">
       <div class="code-header"><span class="code-lang">Python / Django 5.2 · django_choices_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر خيارات Django وقيد التخزين">نسخ الكود</button></div>
       <pre class="code-content"><code># New standalone file, not manage.py shell.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
 import django
 from django.conf import settings
 
@@ -1185,9 +1189,13 @@ class EquipmentResponseSchema(BaseModel):
     <p class="mt-2 leading-7">في Pydantic v2، الإعداد الافتراضي قد يحوّل قيمة إلى النوع المطلوب ويتجاهل حقولًا إضافية. هذا مفيد أحيانًا، لكن إذا كان عقدك يتطلب عددًا صحيحًا بصيغة JSON ولا يسمح بحقول زائدة، فعليك تحديد ذلك صراحة. المثال التالي معاينة تدريبية لكمية موجبة فقط، وليس قاعدة BorrowHub أو مسار حجز حقيقي.</p>
     <p class="mt-2 leading-7">قارن مسارين في التطبيق المصطنع نفسه: الأول بالإعداد المرن، والثاني يستخدم <code dir="ltr">Field(strict=True)</code> للكمية و<code dir="ltr">ConfigDict(extra="forbid")</code> للحقول. كلاهما يحدد نموذج استجابة مستقلًا؛ لا يظهر الحقل الداخلي التجريبي في الرد المقبول. لا تعتمد على ذلك لحماية السجلات أو الردود المخصصة خارج هذا النموذج.</p>
     <p class="mt-2 leading-7">انسخ المقطع لملف <code dir="ltr">fastapi_contract_lab.py</code> وشغّله بـ <code dir="ltr">python fastapi_contract_lab.py</code> دون <code dir="ltr">-O</code> في بيئة تدريبية منفصلة فيها FastAPI المتوافق مع Pydantic v2 وhttpx. يستخدم TestClient تطبيق ASGI داخل العملية دون تشغيل خادم شبكة، ولا يقرأ مشروعك أو يحفظ سجلات.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الملف قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-4" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · fastapi_contract_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر عقد FastAPI">نسخ الكود</button></div>
-      <pre class="code-content"><code>from fastapi import FastAPI
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -2342,9 +2350,13 @@ for mode, expected in [
     <p class="mt-2 leading-7">في عينة BorrowHub وهمية، الطالب A يقرأ طلبه فقط، والموظف يقرأ طلبات قسمه فقط. في سجل الطلب معلومات أساسية للطالب، وحالة مراجعة إضافية للموظف، وملاحظات داخلية لا يحتاجها أي منهما في رد هذا المسار. إذن قراءة السجل شيء، وإذن قراءة حقوله شيء آخر. إخفاء حقل في الشاشة بعد إرساله للمتصفح لا يحميه.</p>
     <p class="mt-2 leading-7">قبل التشغيل توقّع: إذا عاد <bdi dir="ltr">200</bdi> في النسختين، كيف نفرّق بينهما؟ ماذا يحصل عندما يضيف الفريق حقلًا داخليًا جديدًا داخل الطلب أو داخل كائن المعدّات المتداخل؟</p>
     <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>response_fields_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python response_fields_lab.py</code></bdi> دون <bdi dir="ltr"><code>-O</code></bdi> (Python 3.11+). يعتمد هوية ودورًا وقسمًا اصطناعيًا بعد مرحلة التحقق المفترضة، وينتج بايتات JSON فعلية من قواميس محلية؛ لا يوجد HTTP أو حسابات أو قاعدة بيانات أو أسرار.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الملف قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-4" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · response_fields_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر صلاحيات حقول الاستجابة">نسخ الكود</button></div>
-      <pre class="code-content"><code>import copy
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import copy
 import json
 
 record = {

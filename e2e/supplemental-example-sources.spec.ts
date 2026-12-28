@@ -1,5 +1,6 @@
 import {expect,test} from '@playwright/test';
-import {readFileSync} from 'node:fs';
+import {readFileSync,mkdirSync,writeFileSync,readdirSync} from 'node:fs';
+import {createHash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
 import {SUPPLEMENTAL_EXAMPLE_SOURCES,supplementalExampleSourcePath} from '../src/data/supplementalExampleSources';
@@ -76,4 +77,32 @@ test('both extracted ZIPs expose actual additional example files with the same b
     }
     expect(external).toEqual([]);
   }finally{await context.close();}
+});
+
+
+test('the downloaded Python supplemental response-field proof refuses disabled assertions before work',async({page},testInfo)=>{
+  await page.goto('/learn/auth-permissions#auth-response-fields-proof');
+  const lab=page.locator('section[aria-labelledby="auth-response-fields-proof"]');
+  const source=(await lab.locator('pre code').textContent())!;
+  const link=page.getByRole('link',{name:'تنزيل مصدر المثال الإضافي: response_fields_lab.py',exact:true});
+  const [file]=await Promise.all([page.waitForEvent('download'),link.press('Enter')]);
+  expect(file.suggestedFilename()).toBe('response_fields_lab.py');
+  const root=testInfo.outputPath('training');
+  mkdirSync(root,{recursive:true});
+  const path=root+'/response_fields_lab.py';
+  const bytes=readFileSync(await file.path());
+  expect(bytes).toEqual(Buffer.from(source,'utf8'));writeFileSync(path,bytes);
+  const env={PATH:process.env.PATH!,HOME:root,TMPDIR:root,NODE_ENV:'test' as const};
+  for(const [flags,extra] of [[['-O'],{}],[[],{PYTHONOPTIMIZE:'1'}],[[],{PYTHONOPTIMIZE:'2'}]] as const){
+    const blocked=spawnSync('python3',[...flags,'-B',path],{cwd:root,env:{...env,...extra},encoding:'utf8',timeout:10000});
+    expect(blocked.status,blocked.stderr).toBe(1);
+    expect(blocked.stdout).toBe('');
+    expect(blocked.stderr.trim()).toBe('Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.');
+    expect(readdirSync(root)).toEqual(['response_fields_lab.py']);
+  }
+  const ordinary=spawnSync('python3',['-B',path],{cwd:root,env,encoding:'utf8',timeout:10000});
+  expect(ordinary.status,ordinary.stderr).toBe(0);
+  expect(ordinary.stderr).toBe('');
+  expect(createHash('sha256').update(ordinary.stdout).digest('hex')).toBe('a0acdb2975ee5def4ca7b2f87d86d7d5303564afaee06c65b4747bfc6d3268e6');
+  expect(readdirSync(root)).toEqual(['response_fields_lab.py']);
 });

@@ -27,3 +27,11 @@ export function decodeAuthoredCode(encoded: string) {
 export function authoredLabDataUrl(source: string) {
   return 'data:application/octet-stream;charset=utf-8,' + encodeURIComponent(source);
 }
+
+// Verify the early assertion guard before validating the reviewed source prefix.
+// Return only the body for recognition; downloads always use the unchanged
+// source, including the guard and any leading instructional comment.
+export function guardedPythonBody(source: string) {
+  const match = /^((?:#[^\n]*\n|\n)*)if not __debug__:\n    raise SystemExit\("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun\."\)\n\n/.exec(source);
+  return match ? match[1] + source.slice(match[0].length) : null;
+}

@@ -16,6 +16,14 @@ test('only the three reviewed additional examples expose their exact native sour
     assert.equal(html.split('id="'+supplementalExampleLinkId(file.filename)+'"').length,2);
     assert.ok(html.includes('href="'+file.dataUrl+'" download="'+file.filename+'"'));
     assert.equal(decodeURIComponent(file.dataUrl.split(',')[1]),file.source);
+    if(file.runtime==='python'){
+      const guard = 'if not __debug__:\n    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")\n\n';
+      assert.ok(file.source.startsWith(guard));
+      const guardAt=topic.htmlContent.indexOf(guard,topic.htmlContent.indexOf('id="'+file.anchor+'"'));
+      assert.ok(guardAt>=0&&guardAt<topic.htmlContent.indexOf('<!-- reader-example-return:'+file.anchor+' -->'));
+      assert.deepEqual(supplementalExampleSources(topic.slug,topic.htmlContent.slice(0,guardAt)+topic.htmlContent.slice(guardAt+guard.length)),[]);
+    }
+
     assert.match(supplementalExampleSourcePath(file),/\/examples\//);
     assert.doesNotMatch(withReaderHeadingTargets(topic.htmlContent,indexed.filter(([id])=>id!==file.anchor),topic.slug),new RegExp('download="'+file.filename+'"'));
     assert.deepEqual(supplementalExampleSources(topic.slug,topic.htmlContent.replace('<!-- reader-example-return:'+file.anchor+' -->','')),[]);

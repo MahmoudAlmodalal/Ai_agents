@@ -731,9 +731,13 @@ try {
     <p class="mt-2 leading-7">نفترض خدمة تحتاج قراءة id وstatus من جدول loans. فحص حيوية العملية يجيب 200 من التطبيق، وفحص اتصال بسيط <bdi dir="ltr"><code>SELECT 1</code></bdi> يتحقق من إمكانية تنفيذ استعلام. لكن لو الجدول غير موجود أو النسخة القديمة لا تحتوي status، الخدمة لا تستطيع تنفيذ القراءة المطلوبة. لهذا نقارن فحص اتصال بفحص قراءة الأعمدة المطلوبة دون قراءة سجلات.</p>
     <p class="mt-2 leading-7"><strong>توقّع:</strong> إذا كان الاتصال مفتوحًا والجدول ناقصًا، ما رموز الثلاثة مسارات؟ هل نصلح المشكلة داخل معالج فحص الصحة بتشغيل migration؟</p>
     <p class="mt-2 leading-7">لو اخترت FastAPI، استخدم بيئة Python تدريبية مستقلة فيها FastAPI وhttpx متوافقان، وانسخ المقطع إلى <bdi dir="ltr"><code>schema_readiness_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python schema_readiness_lab.py</code></bdi> دون <code dir="ltr">-O</code>. ينشئ SQLite بالذاكرة لكل حالة، ثم يشغّل ثلاثة طلبات عبر TestClient داخل العملية. لا يستخدم DATABASE_URL ولا قاعدة مشروعك، ولا يفتح منفذًا أو يجري نشرًا. إنشاء المخطط هنا مجرد إعداد fixture سابق للفحوص، لا ترحيل عند وصول طلب الصحة.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الملف قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · FastAPI TestClient / SQLite · schema_readiness_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر جاهزية المخطط">نسخ</button></div>
-      <pre class="code-content"><code>import sqlite3
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import sqlite3
 from contextlib import closing
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse

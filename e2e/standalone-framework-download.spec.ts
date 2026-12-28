@@ -98,6 +98,17 @@ test('manually execute the exact framework lab downloads with installed training
     const [download] = await Promise.all([page.waitForEvent('download'), link.press('Enter')]);
     const file = join(root, lab.filename);
     writeFileSync(file, readFileSync(await download.path()));
+    // Refuse before framework dependencies are imported, including inherited
+    // optimization. Deliberately omit -I and PYTHONPATH for this failure path.
+    for(const [flags,extra] of [[['-O'],{}],[[],{PYTHONOPTIMIZE:'1'}],[[],{PYTHONOPTIMIZE:'2'}]] as const){
+      const blocked=spawnSync('python3',[...flags,'-B',file],{
+        cwd:root,encoding:'utf8',timeout:15000,env:{PATH:process.env.PATH!,HOME:root,NODE_ENV:'test',...extra},
+      });
+      expect(blocked.status,blocked.stderr).toBe(1);
+      expect(blocked.stdout).toBe('');
+      expect(blocked.stderr.trim()).toBe('Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.');
+      expect(readdirSync(root).sort()).toEqual(STANDALONE_FRAMEWORK_LABS.slice(0,index+1).map(item=>item.filename).sort());
+    }
     const django = lab.setup === 'django-5.2';
     const run = spawnSync('python3', [django ? '-s' : '-I', file], {
       cwd: root, encoding: 'utf8', timeout: 20000,

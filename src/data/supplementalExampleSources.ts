@@ -1,4 +1,4 @@
-import { authoredLabDataUrl, authoredLabFileSource } from './authoredLabFileSource';
+import { authoredLabDataUrl, authoredLabFileSource, guardedPythonBody } from './authoredLabFileSource';
 
 /** Explicitly reviewed additional examples, not the canonical local-lab
  * inventory or production lecture supplements. Only exact authored code. */
@@ -14,7 +14,8 @@ export function supplementalExampleSources(slug: string | undefined, html: strin
   return SUPPLEMENTAL_EXAMPLE_SOURCES.filter(entry => entry.slug === slug).flatMap(entry => {
     const source = authoredLabFileSource(entry, html);
     const expectedPrefix = entry.runtime === 'python' ? 'import copy\nimport json' : 'import assert from "node:assert/strict";';
-    return source?.startsWith(expectedPrefix) ? [{ ...entry, source, dataUrl: authoredLabDataUrl(source) }] : [];
+    const body = entry.runtime === 'python' && source ? guardedPythonBody(source) : source;
+    return source && body?.startsWith(expectedPrefix) ? [{ ...entry, source, dataUrl: authoredLabDataUrl(source) }] : [];
   });
 }
 
@@ -23,7 +24,7 @@ export function supplementalExampleSourcePath(file: { slug: string; filename: st
 }
 
 export function supplementalExampleSetup(runtime: Entry['runtime']) {
-  if(runtime === 'python') return 'Python 3.11+ دون -O؛ لا يلزم خادم أو اعتماد خارجي.';
+  if(runtime === 'python') return 'Python 3.11+ دون -O أو PYTHONOPTIMIZE؛ يتوقف قبل التجربة إذا كانت التأكيدات معطلة. لا يلزم خادم أو اعتماد خارجي.';
   if(runtime === 'node-loopback') return 'Node.js 22+؛ خادم تدريبي مؤقت على 127.0.0.1 فقط ثم يُغلق.';
   return 'Node.js 22+ وحزمة Playwright ومتصفح Chromium متوافق مثبتان في مجلد تدريب منفصل؛ الاعتماديات غير مرفقة.';
 }

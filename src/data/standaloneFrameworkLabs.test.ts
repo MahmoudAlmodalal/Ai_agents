@@ -22,6 +22,12 @@ test('the reviewed Framework downloads match exact authored anchors and omit inc
     assert.ok(file);
     assert.equal(LOCAL_LABS.find(lab => lab.slug === topic.slug && lab.anchor === entry.anchor)?.family, 'framework');
     assert.equal(file.filename, entry.filename);
+    const guard = 'if not __debug__:\n    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")\n\n';
+    assert.ok(file.source.includes(guard));
+    const guardAt=topic.htmlContent.indexOf(guard,topic.htmlContent.indexOf('id="'+entry.anchor+'"'));
+    assert.ok(guardAt>=0&&guardAt<topic.htmlContent.indexOf('<!-- reader-example-return:'+entry.anchor+' -->'));
+    assert.equal(standaloneFrameworkLab(topic.slug,topic.htmlContent.slice(0,guardAt)+topic.htmlContent.slice(guardAt+guard.length)),null);
+
     assert.equal(decodeURIComponent(file.dataUrl.split(',')[1]), file.source);
     assert.ok(rendered.includes(`href="${file.dataUrl}" download="${file.filename}"`));
     assert.ok(rendered.includes('شغّله يدويًا من بيئة تدريب منفصلة'));
