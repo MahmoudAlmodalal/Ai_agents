@@ -14,6 +14,7 @@ import { ApplicationChecklist } from '@/src/components/ApplicationChecklist';
 import { SearchReplyPractice } from '@/src/components/SearchReplyPractice';
 import { ReactDerivedSelectionPractice } from '@/src/components/ReactDerivedSelectionPractice';
 import { ReactStateQueuePractice } from '@/src/components/ReactStateQueuePractice';
+import { ReactNestedStatePractice } from '@/src/components/ReactNestedStatePractice';
 import { ReactRowKeyPractice } from '@/src/components/ReactRowKeyPractice';
 import { FrontendCatalogPractice } from '@/src/components/FrontendCatalogPractice';
 import { TopicLearningActivities } from '@/src/components/TopicLearningActivities';
@@ -432,7 +433,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
           <section id={READER_ANCHORS.explanation} aria-label="الشرح الكامل" tabIndex={-1} className={jumpTarget}>
             <TopicHtmlContent key={topic.slug} html={lessonFiles.html} topic={topic} />
           </section>
-          {topic.slug === 'react-components-state' && <><SearchReplyPractice /><ReactRowKeyPractice /><ReactStateQueuePractice /><ReactDerivedSelectionPractice /></>}
+          {topic.slug === 'react-components-state' && <><SearchReplyPractice /><ReactRowKeyPractice /><ReactStateQueuePractice /><ReactNestedStatePractice /><ReactDerivedSelectionPractice /></>}
           {topic.slug === 'frontend-incremental-implementation' && <FrontendCatalogPractice />}
           {exampleSections.length > 0 && (
             <a href={`#${READER_ANCHORS.exampleIndexOpen}`} className={`no-print ${projectActionClass}`}>ارجع لفهرس أمثلة الدرس</a>

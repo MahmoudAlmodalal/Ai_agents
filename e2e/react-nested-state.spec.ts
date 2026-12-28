@@ -89,6 +89,8 @@ test('both actual extracted ZIPs preserve exact nested state fixture and limitat
       verify(actual);
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('الكمية 2 لم تتغير');
+      await expect(lab.locator('.archive-online-reference').filter({hasText:route+'#react-nested-state-practice'})).toHaveCount(1);
+      await expect(reader.locator('#react-nested-state-practice')).toHaveCount(0);
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('نسخ المصفوفة والصف لا يكفي إذا بقي كائن التفاصيل مشتركًا');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
@@ -97,4 +99,89 @@ test('both actual extracted ZIPs preserve exact nested state fixture and limitat
       expect(network).toEqual([]);
     }
   }finally{await context.close();}
+});
+
+const interactiveId='react-nested-state-practice';
+const interactiveTitle='جرّب أثر النسخ السطحي على اللقطة السابقة';
+
+test('visible local comparison runs independent fixtures and exposes the actual previous values',async({page,context})=>{
+  await page.setViewportSize({width:320,height:800});
+  await page.goto(route+'#'+id);
+  const written=page.getByRole('region',{name:title,exact:true});
+  await written.getByRole('link',{name:'جرّب المقارنة المرئية للكائنات في الموقع'}).press('Enter');
+  await expect(page).toHaveURL(route+'#'+interactiveId);
+  const panel=page.getByRole('region',{name:interactiveTitle,exact:true});
+  await expect(panel.getByRole('heading',{name:interactiveTitle})).toBeFocused();
+  const run=panel.getByRole('button',{name:'شغّل المقارنتين من نفس البداية'});
+  const clear=panel.getByRole('button',{name:'امسح نتيجة التجربة'});
+  const shallow=panel.getByTestId('react-nested-shallow'),isolated=panel.getByTestId('react-nested-isolated');
+  await expect(panel.getByRole('status')).toContainText('لم تشغّل المقارنة بعد');
+  await expect(shallow).toHaveCount(0);
+  const storage=await page.evaluate(()=>JSON.stringify({...localStorage,...sessionStorage}));
+  for(const control of [run,clear])expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await context.setOffline(true);
+  for(const key of ['Enter','Space']){
+    await run.press(key);
+    await expect(run).toBeFocused();
+    await expect(shallow.locator('dd')).toHaveText(['second','updated','updated','2','نعم','نعم','لا']);
+    await expect(isolated.locator('dd')).toHaveText(['second','second','updated','2','نعم','لا','نعم']);
+    await expect(panel.getByRole('status')).toContainText('اكتمل تشغيل المقارنتين');
+  }
+  await page.emulateMedia({media:'print'});
+  await expect(shallow).toBeHidden();
+  await expect(isolated).toBeHidden();
+  await page.emulateMedia({media:'screen'});
+  await expect(shallow).toBeVisible();
+  await clear.press('Enter');
+  await expect(clear).toBeFocused();
+  await expect(shallow).toHaveCount(0);
+  await expect(isolated).toHaveCount(0);
+  await expect(panel.getByRole('status')).toContainText('لم تشغّل المقارنة بعد');
+  expect(await page.evaluate(()=>JSON.stringify({...localStorage,...sessionStorage}))).toBe(storage);
+  await page.evaluate(()=>document.documentElement.style.fontSize='32px');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  await context.setOffline(false);
+  await panel.getByRole('link',{name:'ارجع لنفس التمرين في فهرس الأمثلة'}).press('Enter');
+  await expect(page.locator('#reader-example-index-link-'+interactiveId)).toBeFocused();
+  await panel.getByRole('link',{name:'شوف الفرق بين readonly واللقطة المستقلة'}).press('Enter');
+  await expect(page).toHaveURL('/learn/typescript-types#ts-readonly-snapshot-proof');
+  await expect(page.locator('#ts-readonly-snapshot-proof')).toBeFocused();
+});
+test('scriptless reader explains the expected nested comparison without claiming it ran',async({browser,baseURL})=>{
+  const context=await browser.newContext({baseURL,javaScriptEnabled:false,viewport:{width:320,height:800}});
+  try{
+    const page=await context.newPage();
+    await page.goto(route+'#'+interactiveId);
+    const panel=page.getByRole('region',{name:interactiveTitle,exact:true});
+    await expect(panel.getByRole('heading',{name:interactiveTitle})).toBeFocused();
+    await expect(panel.getByRole('button')).toHaveCount(0);
+    await expect(panel.getByTestId('react-nested-shallow')).toHaveCount(0);
+    await expect(panel).toContainText('هذه توقعات، مش تشغيلًا مرصودًا');
+    await panel.getByRole('link',{name:'ارجع للمثال المكتوب'}).press('Enter');
+    await expect(page.locator('#'+id)).toBeFocused();
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  }finally{await context.close();}
+});
+
+test('a saved React lesson reopens the nested comparison with the latest content version and no HTTP cache',async({page,context})=>{
+  await page.setViewportSize({width:320,height:800});
+  await page.goto(route+'#'+interactiveId);
+  await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker?.controller)),{timeout:20000}).toBe(true);
+  const version=await page.locator('[data-offline-content-version]').getAttribute('data-offline-content-version');
+  const save=page.getByRole('button',{name:'حفظ للمطالعة بدون إنترنت',exact:true});
+  await expect(save).toBeEnabled();await save.press('Enter');
+  const saved=page.getByRole('button',{name:'إزالة النسخة المحفوظة بدون إنترنت',exact:true});
+  const error=page.getByRole('group',{name:'أدوات قراءة الموضوع'}).getByRole('alert');
+  await expect(saved.or(error)).toBeVisible({timeout:90000});
+  if(await error.isVisible())throw Error(await error.innerText());
+  const fresh=await context.newPage();await fresh.setViewportSize({width:320,height:800});
+  const cdp=await context.newCDPSession(fresh);await cdp.send('Network.enable');await cdp.send('Network.setCacheDisabled',{cacheDisabled:true});
+  await context.setOffline(true);await page.close();
+  expect((await fresh.goto(route+'#'+interactiveId))?.fromServiceWorker()).toBe(true);
+  await expect(fresh.locator('[data-offline-content-version]')).toHaveAttribute('data-offline-content-version',version!);
+  const panel=fresh.getByRole('region',{name:interactiveTitle,exact:true});
+  await expect(panel.getByRole('heading',{name:interactiveTitle})).toBeFocused();
+  await panel.getByRole('button',{name:'شغّل المقارنتين من نفس البداية'}).press('Enter');
+  await expect(panel.getByTestId('react-nested-shallow').locator('dd')).toHaveText(['second','updated','updated','2','نعم','نعم','لا']);
+  await expect(panel.getByTestId('react-nested-isolated').locator('dd')).toHaveText(['second','second','updated','2','نعم','لا','نعم']);
 });

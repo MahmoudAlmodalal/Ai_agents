@@ -23,7 +23,11 @@ for (const javaScriptEnabled of [true, false]) {
       await expect.poll(() => opened.evaluate(node => node.getBoundingClientRect().top >=
         (document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0))).toBe(true);
       const entries = index.locator('a[id^="reader-example-index-link-"]');
-      await expect(entries).toHaveCount(4);
+      await expect(entries).toHaveCount(6);
+      expect(await entries.evaluateAll(links=>links.map(link=>link.getAttribute('href')))).toEqual([
+        '#srs-last-unit-example','#srs-trace-evidence-title','#srs-active-limit-local-lab',
+        '#srs-shared-resource-overlap','#srs-missing-report-proof','#srs-observation-case-proof',
+      ]);
       await expect(index.locator('[data-reader-example-directory] a')).toHaveCount(1);
       await page.keyboard.press('Tab');
       await expect(entries.first()).toBeFocused();
@@ -277,11 +281,11 @@ for (const javaScriptEnabled of [true, false]) {
   test(`all SRS examples return to their own index rows (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
     const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
     try {
-      for (const id of ['srs-last-unit-example', 'srs-trace-evidence-title', 'srs-active-limit-local-lab', 'srs-missing-report-proof', 'srs-observation-case-proof']) {
+      for (const id of ['srs-last-unit-example', 'srs-trace-evidence-title', 'srs-active-limit-local-lab', 'srs-shared-resource-overlap', 'srs-missing-report-proof', 'srs-observation-case-proof']) {
         const page = await context.newPage();
         await page.goto('/learn/srs#' + id);
         const example = page.locator('section[aria-labelledby="' + id + '"]');
-        const heading = example.getByRole('heading');
+        const heading = example.locator('#' + id);
         await expect(heading).toBeFocused();
         const back = example.getByRole('link', { name: 'ارجع لنفس المثال في فهرس الدرس', exact: true });
         const index = page.locator('summary#reader-example-index').locator('..');

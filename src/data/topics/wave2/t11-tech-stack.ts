@@ -1013,6 +1013,7 @@ console.log("Local JavaScript objects only; React render and API NOT RUN");</cod
     <p class="mt-2 leading-7"><strong>جرّب تغييرًا مقصودًا:</strong> في الدالة الثانية استبدل إنشاء details الجديدة بتعديل تفاصيل الصف القديم داخل نسخة سطحية؛ يفشل فحص اللقطة والمراجع. وجرّب تحديث A بدل B أو حذف الكمية من details الجديدة؛ لا يكفي نجاح التحقق من وجود صفين، لازم تتطابق هوية الصف والقيم المقصودة.</p>
     <p class="mt-2 leading-7"><strong>طبّق على مشروعك:</strong> إذا كانت هذه دالة التحديث النقية المعتمدة لديك، مرّرها مثل <bdi dir="ltr"><code>setRows(previous =&gt; immutable(previous, selectedId))</code></bdi> في مكوّنك بعد تعريفها وفق عقد مشروعك. اختبر بعدها المكوّن الفعلي وما ظهر عند تحديث B، والصف الآخر، والرجوع أو الإلغاء إن وُجد. وثّق في <bdi dir="ltr"><code>docs/REACT_ARCHITECTURE.md</code></bdi> ما بقي من بيانات اللقطة السابقة وأي فحوص لم تُنفذ. لم نختبر React render أو حفظًا أو API أو تزامن طلبات.</p>
     <a href="#react-state-snapshot-proof" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">ارجع لفحص التحديث من لقطة الحالة السابقة</a>
+    <a href="/learn/react-components-state#react-nested-state-practice" class="inline-flex min-h-[44px] items-center font-bold underline">جرّب المقارنة المرئية للكائنات في الموقع</a>
     <!-- reader-example-return:react-nested-state-proof -->
   </section>
 
