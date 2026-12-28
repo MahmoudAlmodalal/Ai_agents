@@ -314,7 +314,7 @@ export default function LearnOverviewPage() {
               <summary className="min-h-[44px] cursor-pointer py-2 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">كيف أتأكّد من أدوات <bdi dir="ltr">{group.label}</bdi>؟</summary>
               <p className="text-xs leading-6 text-[var(--text-muted)]">{LAB_RUNTIME_READINESS_HELP}</p>
               <pre dir="ltr" tabIndex={0} aria-label={`أوامر التحقق من ${group.label}`} className="my-2 whitespace-pre-wrap text-left text-sm leading-6 [overflow-wrap:anywhere]">{group.commands.join('\n')}</pre>
-              {hasPythonAssertModeCheck(group.id) && <div data-python-assert-mode-help className="mb-2 rounded-lg border border-[var(--border-color)] p-2 text-sm leading-7">
+              {hasPythonAssertModeCheck(group.commands) && <div data-python-assert-mode-help className="mb-2 rounded-lg border border-[var(--border-color)] p-2 text-sm leading-7">
                 <p><BidiText text={PYTHON_ASSERT_MODE_HELP} /></p>
                 <a href="/faq#faq-question-python-checks-not-run" className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شو أعمل إذا ظهر <bdi dir="ltr">Checks not run</bdi>؟</a>
               </div>}

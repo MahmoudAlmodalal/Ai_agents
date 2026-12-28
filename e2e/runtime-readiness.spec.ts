@@ -1,7 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
+import { dirname, join } from 'node:path';
+import { buildCourseMaterialsExportFiles } from '../src/lib/learningExport';
+import { getAllTopics } from '../src/lib/topicRegistry';
 import { formatBidiString } from '../src/components/BidiText';
 import { LAB_RUNTIME_GROUPS, LAB_RUNTIME_READINESS_HELP, PYTHON_ASSERT_MODE_COMMAND, PYTHON_ASSERT_MODE_HELP, hasPythonAssertModeCheck } from '../src/data/localLabs';
 
@@ -38,7 +41,7 @@ async function verifyRuntimeExamples(page: Page, scope: 'learn' | 'archive', scr
     await expect(example).toContainText('مثال افتراضي');
     await expect(example).toContainText(runtime.readiness.observation);
     const pythonHelp = group.locator('[data-python-assert-mode-help]');
-    if (hasPythonAssertModeCheck(runtime.id)) {
+    if (hasPythonAssertModeCheck(runtime.commands)) {
       await expect(pythonHelp).toBeVisible();
       await expect(commands).toContainText(PYTHON_ASSERT_MODE_COMMAND);
       await expect(pythonHelp).toContainText(scope === 'learn' ? formatBidiString(PYTHON_ASSERT_MODE_HELP) : PYTHON_ASSERT_MODE_HELP);
@@ -114,3 +117,49 @@ test('the advertised Python diagnostic reports actual normal and optimized modes
     expect(r.stdout.trim()).toBe(expected);
   }
 });
+
+for (const { slug, family, label, present, absent, pythonMode } of [
+  { slug:'nextjs-app-router', family:'build', label:'React / Next.js', present:'npm ls next react react-dom --depth=0', absent:'docker compose version', pythonMode:false },
+  { slug:'docker-container-workflow', family:'build', label:'Docker Compose', present:'docker compose version', absent:'npm ls next react react-dom', pythonMode:true },
+  { slug:'django-backend', family:'framework', label:'Python frameworks', present:'python -m django --version', absent:'import fastapi', pythonMode:true },
+  { slug:'fastapi-backend', family:'framework', label:'Python frameworks', present:'import fastapi, pydantic, httpx', absent:'python -m django --version', pythonMode:true },
+]) {
+  test(`a generated ${slug}-only materials snapshot advertises actual prerequisites without a network`, async ({ browser }, testInfo) => {
+    const topic = getAllTopics().find(item => item.slug === slug)!;
+    const files = buildCourseMaterialsExportFiles('2026-12-28T17:00:00Z', [topic], [], [], []);
+    const root = testInfo.outputPath('partial');
+    for (const file of files) {
+      const path = join(root, file.path);
+      mkdirSync(dirname(path), { recursive: true });
+      writeFileSync(path, file.contents);
+    }
+    const context = await browser.newContext({ offline: true, javaScriptEnabled: false, viewport: { width:320, height:800 } });
+    try {
+      const page = await context.newPage();
+      const network: string[] = [];
+      page.on('request', request => { if (/^https?:/.test(request.url())) network.push(request.url()); });
+      await page.goto(pathToFileURL(join(root, 'index.html')).href + '#archive-local-labs');
+      const nav = page.getByRole('navigation', { name:'اختَر بيئة المختبر' });
+      await expect(nav.getByRole('link')).toHaveCount(1);
+      await nav.getByRole('link').press('Enter');
+      const heading = page.locator('#archive-lab-runtime-' + family);
+      await expect(heading).toBeFocused();
+      await expect(heading).toContainText(label);
+      const group = heading.locator('..');
+      await page.keyboard.press('Tab');
+      await expect(group.locator('summary')).toBeFocused();
+      await page.keyboard.press('Enter');
+      const commands = group.getByLabel('أوامر التحقق من ' + label);
+      await expect(commands).toContainText(present);
+      await expect(commands).not.toContainText(absent);
+      await expect(group.locator('[data-python-assert-mode-help]')).toHaveCount(pythonMode ? 1 : 0);
+      await expect(group.locator('[data-runtime-readiness-example]')).toContainText(pythonMode ? 'لم يُنفّذ' : 'تعذّر التجهيز');
+      await expect(group.getByRole('listitem')).toHaveCount(1);
+      const lab = group.getByRole('listitem').getByRole('link').first();
+      await lab.press('Enter');
+      await expect(page).toHaveURL(new RegExp('/course/topics/' + slug + '/lesson\.html#'));
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      expect(network).toEqual([]);
+    } finally { await context.close(); }
+  });
+}

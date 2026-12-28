@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { PYTHON_ASSERT_MODE_COMMAND, PYTHON_ASSERT_MODE_HELP, hasPythonAssertModeCheck, LAB_RUNTIME_GROUPS, LOCAL_LABS, LOCAL_LAB_STARTING_QUESTIONS, includedLocalLabs, localLabStartingQuestions, localLabQuestionGroups, localLabsByTopicNumber, localLabStarterOptions } from './localLabs';
+import { PYTHON_ASSERT_MODE_COMMAND, PYTHON_ASSERT_MODE_HELP, hasPythonAssertModeCheck, LAB_RUNTIME_GROUPS, LOCAL_LABS, LOCAL_LAB_STARTING_QUESTIONS, includedLocalLabs, localLabStartingQuestions, localLabQuestionGroups, localLabsByTopicNumber, localLabStarterOptions, localLabRuntimeGroups } from './localLabs';
 
 test('problem-first shortcuts resolve one existing lab each and respect partial materials', () => {
   const all = localLabStartingQuestions(LOCAL_LABS);
@@ -65,11 +65,33 @@ test('starter choices distinguish two browser setups and four runtime families, 
 });
 
 test('only runtime families using Python advertise the read-only assertion mode check', () => {
-  assert.deepEqual(LAB_RUNTIME_GROUPS.filter(group => hasPythonAssertModeCheck(group.id)).map(group => group.id), ['python', 'framework', 'build']);
+  assert.deepEqual(LAB_RUNTIME_GROUPS.filter(group => hasPythonAssertModeCheck(group.commands)).map(group => group.id), ['python', 'framework', 'build']);
   for (const group of LAB_RUNTIME_GROUPS) {
-    assert.equal(Array.from<string>(group.commands).includes(PYTHON_ASSERT_MODE_COMMAND), hasPythonAssertModeCheck(group.id));
+    assert.equal(Array.from<string>(group.commands).includes(PYTHON_ASSERT_MODE_COMMAND), hasPythonAssertModeCheck(group.commands));
   }
   assert.equal(PYTHON_ASSERT_MODE_COMMAND, 'python -c "import sys; print(sys.flags.optimize, __debug__)"');
   assert.match(PYTHON_ASSERT_MODE_HELP, /لم يُنفّذ المختبر/);
   assert.match(PYTHON_ASSERT_MODE_HELP, /لا تغيّر إعدادات الإنتاج/);
+});
+
+test('partial build and framework guides offer only present lab prerequisites and matching examples', () => {
+  const one = (slug: string) => localLabRuntimeGroups(LOCAL_LABS.filter(lab => lab.slug === slug))[0];
+  const next = one('nextjs-app-router');
+  assert.equal(next.label, 'React / Next.js');
+  assert.deepEqual(next.commands, ['node --version', 'npm --version', 'npm ls next react react-dom --depth=0']);
+  assert.equal(hasPythonAssertModeCheck(next.commands), false);
+  const compose = one('docker-container-workflow');
+  assert.equal(compose.label, 'Docker Compose');
+  assert.deepEqual(compose.commands, ['python --version', PYTHON_ASSERT_MODE_COMMAND, 'docker compose version']);
+  assert.match(compose.readiness.observation, /docker compose version/);
+  assert.equal(hasPythonAssertModeCheck(compose.commands), true);
+  const django = one('django-backend');
+  assert.deepEqual(django.commands, ['python --version', PYTHON_ASSERT_MODE_COMMAND, 'python -m django --version']);
+  const fast = one('fastapi-backend');
+  assert.equal(fast.commands.length, 3);
+  assert.match(fast.commands[2], /import fastapi, pydantic, httpx/);
+  assert.match(fast.readiness.observation, /No module named fastapi/);
+  assert.match(fast.readiness.decision, /لم يُنفّذ/);
+  const full = localLabRuntimeGroups(LOCAL_LABS);
+  assert.deepEqual(full.map(({members, ...group}) => group), LAB_RUNTIME_GROUPS);
 });

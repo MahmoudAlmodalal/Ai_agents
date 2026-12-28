@@ -759,13 +759,20 @@ test('local lab indexes reference included lesson targets and only reviewed stan
   assert.match(buildOnly, /id="archive-lab-runtime-build"/);
   assert.doesNotMatch(buildOnly, /archive-first-lab/);
   assert.match(buildOnly, /مشروع App Router تدريبيًا مستقلًا/);
+  assert.doesNotMatch(buildOnly, /data-python-assert-mode-help|docker compose version/);
+  const composeLab = all.find(item => item.slug === 'docker-container-workflow')!;
+  const composeOnly = readTextFile(buildCourseMaterialsExportFiles('2026-12-23T00:00:00Z', [composeLab], [], [], []), 'index.html');
+  assert.match(composeOnly, /data-python-assert-mode-help/);
+  assert.match(composeOnly, /docker compose version/);
+  assert.doesNotMatch(composeOnly, /npm ls next react react-dom/);
   assert.doesNotMatch(buildOnly, /archive-lab-runtime-(python|framework|bash|node|browser)/);
   assert.match(buildOnly, /lesson\.html#next-public-build-proof/);
 
   const frameworkLab = all.find(item => item.slug === 'django-backend')!;
   const frameworkOnly = readTextFile(buildCourseMaterialsExportFiles('2026-12-23T00:00:00Z', [frameworkLab], [], [], []), 'index.html');
   assert.match(frameworkOnly, /id="archive-lab-runtime-framework"/);
-  assert.match(frameworkOnly, /ولا تحتاج تثبيتهما معًا/);
+  assert.match(frameworkOnly, /لا تحتاج FastAPI أو قاعدة بيانات خارجية/);
+  assert.doesNotMatch(frameworkOnly, /import fastapi, pydantic, httpx/);
   assert.doesNotMatch(frameworkOnly, /archive-lab-runtime-(python|bash|node|browser)/);
   assert.match(frameworkOnly, /lesson\.html#django-choices-constraint-proof/);
   const firstBrowser = all.find(item => item.slug === 'project-demo-day')!;

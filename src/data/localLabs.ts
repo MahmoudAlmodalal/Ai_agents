@@ -3,8 +3,8 @@ import type { TopicItem } from "@/src/types/topic";
 
 export const PYTHON_ASSERT_MODE_COMMAND = 'python -c "import sys; print(sys.flags.optimize, __debug__)"';
 export const PYTHON_ASSERT_MODE_HELP = 'للمختبرات التي تعتمد على assert: خروج 0 True يعني أن التأكيدات مفعّلة في هذا التشغيل فقط. لو ظهر 1 False أو 2 False، أو ظهرت رسالة Checks not run، سجّل عائق التجهيز ولم يُنفّذ المختبر. من طرفية التدريب المحلية على Linux/macOS/WSL أزل خيار التحسين من أمر التشغيل ونفّذ unset PYTHONOPTIMIZE ثم افحص الوضع مجددًا. استخدم نفس المفسّر وبيئة التدريب؛ لا تغيّر إعدادات الإنتاج. فحص الوضع لا يشغّل المختبر ولا يثبت نجاحه.';
-export function hasPythonAssertModeCheck(family: string) {
-  return family === 'python' || family === 'framework' || family === 'build';
+export function hasPythonAssertModeCheck(commands: readonly string[]) {
+  return commands.includes(PYTHON_ASSERT_MODE_COMMAND);
 }
 
 export const LAB_RUNTIME_GROUPS = [
@@ -31,10 +31,58 @@ export const LAB_RUNTIME_READINESS_HELP = 'أمثلة افتراضية لتفس�
 
 type LabRuntimeFamily = typeof LAB_RUNTIME_GROUPS[number]['id'];
 
-export function localLabRuntimeGroups<T extends { family: LabRuntimeFamily }>(labs: readonly T[]) {
-  return LAB_RUNTIME_GROUPS.flatMap(group => {
+type RuntimeGroup<T> = {
+  id: LabRuntimeFamily;
+  label: string;
+  commands: readonly string[];
+  note: string;
+  readiness: { observation: string; decision: string };
+  members: T[];
+};
+
+export function localLabRuntimeGroups<T extends { family: LabRuntimeFamily; runtime: string }>(labs: readonly T[]): RuntimeGroup<T>[] {
+  return LAB_RUNTIME_GROUPS.flatMap((group): RuntimeGroup<T>[] => {
     const members = labs.filter(lab => lab.family === group.id);
-    return members.length ? [{ ...group, members }] : [];
+    if (!members.length) return [];
+    const result: RuntimeGroup<T> = { ...group, members };
+    const uses = (tool: string) => members.some(lab => lab.runtime.includes(tool));
+    if (group.id === 'build') {
+      const compose = uses('Compose');
+      const next = uses('Next.js');
+      // A partial archive may contain only Compose, or only React/Next.js.
+      // Do not advertise prerequisites or an illustrative blocker for an absent lab.
+      if (compose && !next) return [{
+        ...result,
+        label: 'Docker Compose',
+        commands: group.commands.slice(0,3),
+        note: 'مختبر Compose المرفق يحتاج Python وCLI مثبتًا، ولا يحتاج تشغيل المحرك. إذا كان عندك CLI مستقل بدل الملحق افحص إصداره. هذه الأوامر لا تشغّل حاوية أو تنشر شيئًا.',
+        readiness: { observation: 'python --version يعرض إصدارًا مناسبًا؛ docker compose version لا يعمل في هذه الطرفية.',
+          decision: 'لا نعرف هل CLI متاح من أمر مختلف أو غير مثبت. افحص طريقة التشغيل في بطاقة Compose؛ إذا بقي العائق سجّل لم يُنفّذ، لا فشل إعداد الحاوية أو نجاحه.' },
+      }];
+      if (next && !compose) return [{
+        ...result,
+        label: 'React / Next.js',
+        commands: group.commands.slice(3),
+        note: 'مختبرات React وNext.js المرفقة تحتاج مشروع App Router تدريبيًا مستقلًا مهيأ بالاعتماديات وملف القفل وRoot Layout؛ لمفاتيح React والتنقل بين الصفحات يكفي أمر dev، ولمتغيرات البناء تحتاج build/start. افحص npm ls داخل مجلد التدريب فقط. هذه الأوامر لا تبني أو تنشر شيئًا.',
+      }];
+    }
+    if (group.id === 'framework') {
+      const django = uses('Django');
+      const fastapi = uses('FastAPI');
+      if (django && !fastapi) return [{
+        ...result,
+        commands: group.commands.slice(0,3),
+        note: 'مختبر Django المرفق يحتاج بيئة Python افتراضية مستقلة وحزمة Django وSQLite وفق متطلبات البطاقة. افحص الإصدار من مفسّر التدريب نفسه؛ لا تحتاج FastAPI أو قاعدة بيانات خارجية أو خادم شبكة.',
+      }];
+      if (fastapi && !django) return [{
+        ...result,
+        commands: [...group.commands.slice(0,2), group.commands[3]],
+        note: 'مختبر FastAPI المرفق يحتاج بيئة Python افتراضية مستقلة وحزم FastAPI وPydantic وhttpx وفق متطلبات البطاقة. افحص الإصدارات من المفسّر نفسه؛ لا تحتاج Django أو قاعدة بيانات خارجية أو خادم شبكة.',
+        readiness: { observation: 'python --version → Python 3.12.16؛ استيراد fastapi → No module named fastapi.',
+          decision: 'Python موجود لكن FastAPI غير متاح من المفسّر الحالي. سجّل مختبر FastAPI لم يُنفّذ، وراجع تعليمات تجهيز بيئة التدريب بدل تثبيت الحزم في مشروعك الفعلي.' },
+      }];
+    }
+    return [result];
   });
 }
 
