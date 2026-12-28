@@ -13,7 +13,7 @@ for (const javaScriptEnabled of [true, false]) {
         ['هل الاقتراح مستند للمصدر؟', 8, 'draft-case-source-access'],
         ['شو تغيّر قبل التأكيد؟', 7, 'draft-case-task-cancelled'],
         ['شو أكّد الطالب وشو انحفظ؟', 4, 'draft-case-saved-value'],
-        ['كيف نقارن جودة الردود؟', 6, 'draft-case-review-disagreement'],
+        ['كيف نقارن جودة الردود؟', 7, 'draft-case-review-disagreement'],
       ] as const;
       await expect(index.getByRole('region')).toHaveCount(groups.length);
       for (const [name, count, sample] of groups) {

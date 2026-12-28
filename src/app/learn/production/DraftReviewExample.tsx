@@ -1,3 +1,4 @@
+import { TaskClassificationExample } from './TaskClassificationExample';
 import { CollapseDraftExamples } from './CollapseDraftExamples';
 import { PRODUCTION_DRAFT_LAB_ID } from '@/src/data/productionSupplement';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
@@ -71,6 +72,7 @@ const draftCaseGroups = [
       ['draft-case-repeatability', 'نتائج مختلفة لنفس المدخل'],
       ['draft-case-comparison', 'النموذج والبرومبت تغيّروا مع بعض'],
       ['draft-case-group-regression', 'الإجمالي تحسّن وفئة تراجعت'],
+      ['draft-case-task-classification', 'الدقّة نفسها ومهام ضائعة أو مخترعة'],
       ['draft-case-missing-output', 'تقييم الجودة عند غياب الرد'],
       ['draft-case-partial-review', 'وصلت الردود، بس المراجعة جزئية'],
       ['draft-case-review-disagreement', 'نفس الرد ومراجعان اختلفوا بالحكم'],
@@ -537,6 +539,14 @@ export function DraftReviewExample() {
         <div className={styles.evidenceSheetActions}>
           <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق نتيجة كل مجموعة</a>
           <DraftExampleReturn id="draft-case-group-regression" />
+        </div>
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="draft-case-task-classification" className={styles.jumpTarget}>الدقّة ٩٠٪ بالجولتين. أي وحدة اكتشفت المهام؟</summary>
+        <TaskClassificationExample />
+        <div className={styles.evidenceSheetActions}>
+          <a href={'#'+AI_EVALUATION_WORKSHEET_ID} className={styles.secondary}>افتح قالب توثيق تصنيف المهام</a>
+          <DraftExampleReturn id="draft-case-task-classification" />
         </div>
       </details>
       <details className={styles.releaseAnswer}>
