@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { matchProductionSupplementFilename, matchSharedTrainingResource, matchCaseStudyTrainingResource, matchProductionCsvResource, matchRubricWorksheetFilename, matchRubricPrintFilename } from '@/src/utils/searchUtils';
+import { matchProductionSupplementFilename, matchSharedTrainingResource, matchCaseStudyTrainingResource, matchProductionCsvResource, matchProductionWorksheetResource, matchRubricWorksheetFilename, matchRubricPrintFilename } from '@/src/utils/searchUtils';
 import { useEffect, useRef, useState } from 'react';
 import { PORTFOLIO_SHEET_PATH, PRODUCTION_WORKSHEETS, productionWorksheetPath } from '@/src/lib/productionAnchors';
 import { PORTFOLIO_SHEET_FILENAME } from '@/src/data/productionTrack';
@@ -86,6 +86,7 @@ export function ReferenceTemplateFinder({ projectDrafts, rubricTopics }: { proje
   const sharedResource = matchSharedTrainingResource(query);
   const caseResource = matchCaseStudyTrainingResource(query);
   const csvResource = matchProductionCsvResource(query);
+  const worksheetResource = matchProductionWorksheetResource(query);
   const rubricPrintResource = matchRubricPrintFilename(query, rubricTopics);
   const rubricResource = matchRubricWorksheetFilename(query, rubricTopics) ?? rubricPrintResource;
   const results = sharedResource || rubricResource || caseResource || csvResource ? [] : findReferenceTemplates(query);
@@ -98,7 +99,7 @@ export function ReferenceTemplateFinder({ projectDrafts, rubricTopics }: { proje
     const canonical = path.toLowerCase();
     return fileQuery === canonical || matchesPublishedFilename(canonical.split('/').at(-1) ?? canonical);
   });
-  const exactWorksheet = PRODUCTION_WORKSHEETS.find(item => matchesPublishedFilename(item.artifact));
+  const exactWorksheet = PRODUCTION_WORKSHEETS.find(item => (worksheetResource?.lesson===item.lesson && worksheetResource.filename===item.artifact) || matchesPublishedFilename(item.artifact));
   const isPortfolioSheet = matchesPublishedFilename(PORTFOLIO_SHEET_FILENAME);
   const supplement = matchProductionSupplementFilename(query);
   const fileMatch = rubricResource ? {
@@ -124,7 +125,7 @@ export function ReferenceTemplateFinder({ projectDrafts, rubricTopics }: { proje
     status: 'اسم الملف يطابق فهرس أدلة ملف الإنجاز. هو قالب منفصل عن قوالب المحاضرات.',
   } : exactWorksheet ? {
     href: productionWorksheetPath(exactWorksheet.lesson, exactWorksheet.id), label: 'افتح قالب المحاضرة', filename: exactWorksheet.artifact,
-    status: 'اسم الملف يطابق قالب محاضرة. الرابط بيفتح القالب بدون تنزيل تلقائي.',
+    status: 'اسم الملف يطابق قالب محاضرة إنتاج فارغ، مش مخرج مشروع أو نتيجة اختبار. الرابط بيفتح القالب بدون تنزيل تلقائي.',
   } : null;
   const designDraft = !fileMatch && fileQuery === 'design.md' && results.some(result => result.id === 'design-md')
     ? projectDrafts.find(({ id }) => id === 'starter-design-evidence')

@@ -6,7 +6,9 @@ test('home finds the case-study pack without calling it a blank template or chan
   await page.setViewportSize({width:320,height:800});
   let downloads=0;page.on('download',()=>downloads++);
   await page.goto('/');
-  await page.getByRole('button',{name:'البحث',exact:true}).press('Enter');
+  const searchToggle=page.getByRole('button',{name:'البحث',exact:true});
+  await expect(searchToggle).toHaveAttribute('aria-keyshortcuts','Alt+/');
+  await searchToggle.press('Enter');
   const field=page.getByRole('searchbox',{name:'ابحث في المواضيع',exact:true});
   const result=page.locator('#shared-resource-search-result');
   await field.fill(quoted);

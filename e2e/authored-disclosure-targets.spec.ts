@@ -62,7 +62,9 @@ test('hydrated Next.js lesson and quick preview share native 44px disclosures at
   await expect(answer).toBeFocused();
   await page.goto('/');
   const header = page.locator('.site-header-sub');
-  await header.getByRole('button', { name: 'البحث', exact: true }).press('Enter');
+  const searchToggle=header.getByRole('button', { name: 'البحث', exact: true });
+  await expect(searchToggle).toHaveAttribute('aria-keyshortcuts','Alt+/');
+  await searchToggle.press('Enter');
   const search = header.getByRole('searchbox', { name: 'ابحث في المواضيع' });
   await search.fill('nextjs-app-router');
   await search.press('Enter');

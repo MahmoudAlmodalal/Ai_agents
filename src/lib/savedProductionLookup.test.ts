@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {PRODUCTION_WORKSHEETS,productionWorksheetPath} from '@/src/lib/productionAnchors';
 import { productionLectureIndex } from '@/src/data/productionTrack';
 import { matchSavedProductionMaterial } from './savedProductionLookup';
 
@@ -34,4 +35,18 @@ test('exact supplemental and worksheet names use only canonical lesson destinati
     assert.equal(match?.worksheetFilename, 'case-study.md');
   }
   assert.equal(matchSavedProductionMaterial('case-study.md', []), null);
+});
+
+test('every production worksheet uses the same exact saved guidance and canonical lesson path',()=>{
+  for(const item of PRODUCTION_WORKSHEETS){
+    const path='resources/production-worksheets/'+item.artifact;
+    for(const query of [item.artifact,path,'«'+item.artifact.toUpperCase()+'»،']){
+      const match=lookup(query);
+      assert.equal(match?.kind,'worksheet');
+      assert.equal(match?.worksheetPath,path);
+      assert.equal(match?.onlineHref,productionWorksheetPath(item.lesson,item.id));
+      assert.equal(match?.lecture.number,String(item.lesson));
+    }
+    for(const query of ['docs/'+item.artifact,'/tmp/'+item.artifact,item.artifact+'.bak'])assert.equal(lookup(query),null);
+  }
 });

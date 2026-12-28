@@ -1,4 +1,5 @@
 import { SHARED_TRAINING_RESOURCES, BORROWHUB_ACCEPTANCE_PACK_RESOURCE } from '@/src/data/sharedTrainingResources';
+import { PRODUCTION_WORKSHEETS, productionWorksheetPath } from '@/src/lib/productionAnchors';
 import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 import { PRODUCTION_CSV_SAMPLE_RESOURCES, productionCsvSampleAnchor } from '@/src/data/productionCsvSamples';
 import { PRODUCTION_SUPPLEMENT_CATALOG } from '@/src/data/productionSupplement';
@@ -114,6 +115,14 @@ export function matchProductionSupplementFilename(input: string) {
 export function matchSharedTrainingResource(input: string) {
   const name = normalizePastedFilename(input);
   return SHARED_TRAINING_RESOURCES.find(item => name === item.filename || name === item.path) ?? null;
+}
+
+/** Only exact published worksheet names and their ZIP-relative paths.
+ * These are blank lecture handouts, not project documents or a saved result. */
+export function matchProductionWorksheetResource(input: string) {
+  const name=normalizePastedFilename(input);
+  const item=PRODUCTION_WORKSHEETS.find(worksheet=>name===worksheet.artifact||name==='resources/production-worksheets/'+worksheet.artifact);
+  return item ? {filename:item.artifact,path:'resources/production-worksheets/'+item.artifact,href:productionWorksheetPath(item.lesson,item.id),title:'قالب محاضرة '+item.lesson+' · '+item.title,lesson:item.lesson,id:item.id} : null;
 }
 
 /** Exact authored synthetic CSV input; not a project output or learner record. */

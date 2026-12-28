@@ -360,7 +360,9 @@ test('scrolling a diagram with arrow keys does not switch the preview to another
   await page.setViewportSize({ width: 320, height: 800 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-  await page.getByRole('button', { name: 'البحث', exact: true }).press('Enter');
+  const searchToggle=page.getByRole('button', { name: 'البحث', exact: true });
+  await expect(searchToggle).toHaveAttribute('aria-keyshortcuts','Alt+/');
+  await searchToggle.press('Enter');
   await page.getByRole('searchbox', { name: 'ابحث في المواضيع', exact: true }).fill('درس ٨');
   const opener = page.locator('article.topic-card').filter({ has: page.locator('a[data-catalog-result="user-flow-modeling:read"]') })
     .getByRole('button', { name: 'معاينة سريعة' });

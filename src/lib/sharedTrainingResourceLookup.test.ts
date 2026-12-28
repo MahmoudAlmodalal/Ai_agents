@@ -46,3 +46,23 @@ test('production CSV lookup matches exactly the three public samples, not local 
   }
   assert.equal(matchProductionCsvResource('resources/production-data/absent.csv'),null);
 });
+
+test('all seven blank production worksheets match only exact names or their published archive paths',async()=>{
+  const {matchProductionWorksheetResource,matchProductionCsvResource,matchCaseStudyTrainingResource}=await import('@/src/utils/searchUtils');
+  const {PRODUCTION_WORKSHEETS,productionWorksheetPath}=await import('@/src/lib/productionAnchors');
+  assert.equal(PRODUCTION_WORKSHEETS.length,7);
+  for(const item of PRODUCTION_WORKSHEETS){
+    const path='resources/production-worksheets/'+item.artifact;
+    const expected={filename:item.artifact,path,href:productionWorksheetPath(item.lesson,item.id),title:'قالب محاضرة '+item.lesson+' · '+item.title,lesson:item.lesson,id:item.id};
+    for(const query of [item.artifact,path,'«'+item.artifact.toUpperCase()+'»،','\u200e'+path+'\u200f']){
+      assert.deepEqual(matchProductionWorksheetResource(query),expected);
+      assert.equal(matchSharedTrainingResource(query),null);
+      assert.equal(matchProductionCsvResource(query),null);
+      assert.equal(matchCaseStudyTrainingResource(query),null);
+    }
+    for(const query of [item.artifact.replace(/\.md$/,''),'/tmp/'+item.artifact,'/'+path,'docs/'+item.artifact,item.artifact+'.bak','https://example.invalid/'+path,item.artifact+'?x=1']){
+      assert.equal(matchProductionWorksheetResource(query),null,query);
+    }
+  }
+  assert.equal(matchProductionWorksheetResource('docs/OPERATIONS_RUNBOOK.md'),null);
+});
