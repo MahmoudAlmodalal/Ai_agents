@@ -72,3 +72,45 @@ test('shell reuse accepts only listed immutable hashed files of the expected typ
   }
   assert.equal(await read({ ...source, cache: { match: async () => { throw new Error('cache unavailable'); } } }, valid), null);
 });
+
+test('only verified immutable entry assets from the original same-build shell can explain extra SPA assets',async()=>{
+  const origin='http://localhost:3000';
+  const worker=readFileSync(new URL('../../public/sw.js',import.meta.url),'utf8');
+  const check=runInNewContext(worker+'\nassertLoadedAssetsPresent;',{
+    URL,self:{addEventListener(){},location:new URL(origin)},
+  }) as (data:unknown,assets:Set<string>,html:string,shell:unknown)=>Promise<void>;
+  const current='newBuild_123456789';
+  const old='oldBuild_123456789';
+  const prefix=(id:string)=>'<!DOCTYPE html><!--'+id+'--><html lang="ar">';
+  const route='/_next/static/chunks/app/page-0123456789abcdef.js';
+  const css='/_next/static/css/1720aabbccddeeff.css';
+  const bootstrap='/_next/static/chunks/webpack-0123456789abcdef.js';
+  const unknown='/_next/static/chunks/old-build.js';
+  const doc=(id:string)=>prefix(id)+'<script src="'+route+'"></script><link href="'+css+'" rel="stylesheet"><script src="'+bootstrap+'"></script>';
+  const shell=(html:string,listed=[route,css,bootstrap],immutable=true)=>({
+    assets:new Set(listed.map(path=>origin+path)),
+    cache:{match:async(url:string)=>url===origin+'/'?new Response(html):listed.some(path=>url===origin+path)?new Response('asset',{headers:{
+      'cache-control':immutable?'immutable':'no-cache',
+      'content-type':url.endsWith('.css')?'text/css':'application/javascript',
+    }}):undefined},
+  });
+  const reader=prefix(current);
+  const assets=new Set([origin+bootstrap]);
+  const data={loadedAssets:[bootstrap,route,css],loadedShellDocument:{path:'/',buildId:current}};
+  await check({loadedAssets:[bootstrap]},assets,reader,null);
+  await check(data,assets,reader,shell(doc(current)));
+  for(const candidate of [
+    {data:{...data,loadedShellDocument:undefined},html:reader,shell:shell(doc(current))},
+    {data:{...data,loadedShellDocument:{path:'/',buildId:old}},html:reader,shell:shell(doc(current))},
+    {data:{...data,loadedShellDocument:{path:'/other',buildId:current}},html:reader,shell:shell(doc(current))},
+    {data,html:prefix(old),shell:shell(doc(current))},
+    {data,html:'<html>',shell:shell(doc(current))},
+    {data,html:reader,shell:shell(doc(old))},
+    {data,html:reader,shell:shell(doc(current),[route,bootstrap])},
+    {data,html:reader,shell:shell(doc(current),[route,css,bootstrap],false)},
+    {data:{...data,loadedAssets:[...data.loadedAssets,unknown]},html:reader,shell:shell(doc(current))},
+    {data:{...data,testLoadedAsset:route},html:reader,shell:shell(doc(current))},
+  ]) await assert.rejects(check(candidate.data,assets,candidate.html,candidate.shell),/app was updated/);
+  // A previous bootstrap, even if listed in the same shell, is not scenery.
+  await assert.rejects(check(data,new Set([origin+route,origin+css]),reader,shell(doc(current))),/app was updated/);
+});

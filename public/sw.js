@@ -140,7 +140,14 @@ function assertCoherentSource(html, data) {
 
 }
 
-function assertLoadedAssetsPresent(data, assets) {
+// Next currently emits the build ID in the comment immediately before
+// <html>. Unknown formats have no proof and must use the strict asset check.
+function buildIdFromHtml(html) {
+  const match = typeof html === 'string' && html.match(/^<!doctype html>\s*<!--([A-Za-z0-9_-]{8,128})-->\s*<html\b/i);
+  return match ? match[1] : null;
+}
+
+async function assertLoadedAssetsPresent(data, assets, html, shellSource) {
   const expected = new Set((data.loadedAssets || []).map((value) => {
     try {
       const url = new URL(value, self.location.origin);
@@ -156,9 +163,44 @@ function assertLoadedAssetsPresent(data, assets) {
     return parsed.pathname + parsed.search;
   });
   const missing = Array.from(expected).filter((path) => !currentPageAssets.includes(path));
-  if (missing.length) {
-    throw new Error('The app was updated after this lesson was opened. Reload before saving offline.');
+  if (!missing.length) return;
+
+  // A client-side transition from the public shell can retain its entry
+  // chunks and applied styles. Accept an extra only with all three proofs:
+  // the original document, the freshly fetched reader and the verified
+  // cached shell document have the same build ID; the exact extra is an
+  // immutable entry asset of that shell; and the shell has the actual asset.
+  // Unknown paths, missing markers, or a different build still refuse the
+  // save, and the reader's own complete dependency graph is unchanged.
+  const source = data.loadedShellDocument;
+  const currentBuildId = buildIdFromHtml(html);
+  if (source && (source.path === '/' || source.path === '/saved') &&
+      currentBuildId && source.buildId === currentBuildId && shellSource &&
+      !data.testLoadedAsset) {
+    try {
+      const shellUrl = absoluteUrl(source.path);
+      const cachedShell = await shellSource.cache.match(shellUrl);
+      const shellHtml = cachedShell?.ok ? await cachedShell.text() : '';
+      if (buildIdFromHtml(shellHtml) === currentBuildId) {
+        const shellEntries = assetsFromHtml(shellHtml, shellUrl);
+        let proved = true;
+        for (const path of missing) {
+          const url = new URL(path, self.location.origin);
+          // The common bootstrap/runtime must still match the reader graph.
+          if (!shellEntries.has(url.href) || !isImmutableShellAsset(url.href) ||
+              /\/(?:webpack-|main-app-|polyfills-|app\/layout-)/.test(url.pathname) ||
+              !(await readReusableShellAsset(shellSource, url.href))) {
+            proved = false;
+            break;
+          }
+        }
+        if (proved) return;
+      }
+    } catch {
+      // No verified shell proof: keep the previous strict rejection.
+    }
   }
+  throw new Error('The app was updated after this lesson was opened. Reload before saving offline.');
 }
 
 function isAssetPath(pathname) {
@@ -741,7 +783,7 @@ async function cacheTopicUnit(data) {
     const entryAssets = assetsFromHtml(htmlText, topicUrl);
     assertCoherentSource(htmlText, data);
     const assets = await cacheDependencyGraph(stage, entryAssets, data, shellSource);
-    assertLoadedAssetsPresent(data, assets);
+    await assertLoadedAssetsPresent(data, assets, htmlText, shellSource);
     await stage.put(topicUrl, htmlResponse.clone());
 
     const payloadPath = META_PATH + 'bundle/' + encodeURIComponent(bundleId) + '/payload.json';

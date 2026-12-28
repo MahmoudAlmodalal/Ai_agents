@@ -702,6 +702,27 @@ function assetsFromJavaScript(js: string, scriptUrl: string): Set<string> {
   return urls;
 }
 
+// Next navigation can retain scripts and styles from the original document.
+// Only pass the exact public shell entry and its actual document build marker;
+// do not send the navigation URL, query, or any learner input.
+function loadedShellDocument(): { path: '/' | '/saved'; buildId: string } | undefined {
+  if (typeof document === 'undefined') return;
+  try {
+    const entry = performance.getEntriesByType('navigation')[0];
+    if (!entry) return;
+    const url = new URL(entry.name, window.location.origin);
+    if (url.origin !== window.location.origin || url.pathname === window.location.pathname ||
+        (url.pathname !== '/' && url.pathname !== '/saved')) return;
+    const marker = document.documentElement.previousSibling;
+    const buildId = marker?.nodeType === Node.COMMENT_NODE ? marker.nodeValue?.trim() : undefined;
+    if (!buildId || !/^[A-Za-z0-9_-]{8,128}$/.test(buildId)) return;
+    return { path: url.pathname, buildId };
+  } catch {
+    // Missing or unfamiliar browser/framework markers keep the strict check.
+    return;
+  }
+}
+
 function loadedPageAssets(): string[] {
   if (typeof document === 'undefined') return [];
   const assets = new Set<string>();
@@ -922,6 +943,7 @@ export async function saveTopicOffline(
       bundleId,
       payload,
       contentVersion,
+      loadedShellDocument: loadedShellDocument(),
       loadedAssets: [
         ...loadedPageAssets(),
         ...(optionsForTest.testLoadedAsset ? [optionsForTest.testLoadedAsset] : []),
