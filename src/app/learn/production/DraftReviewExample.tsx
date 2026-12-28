@@ -1,4 +1,4 @@
-import { FAQ_TRAINING_SOURCE, faqBaselineResults } from '@/src/data/productionFaqBaseline';
+import { FAQ_TRAINING_SOURCE, faqBaselineResults, faqAliasComparison } from '@/src/data/productionFaqBaseline';
 import { ProductionCaseFinder } from './ProductionCaseFinder';
 import { TaskClassificationExample } from './TaskClassificationExample';
 import { CollapseDraftExamples } from './CollapseDraftExamples';
@@ -631,6 +631,16 @@ export function DraftReviewExample() {
           </div>)}
         </div>
         <p><strong>افصل النتائج:</strong> جواب صحيح واحد من سؤالين مدعومين، امتناع مناسب في حالة غياب المعلومة، وطلب توضيح مناسب في الحالة الملتبسة. لا تحسب امتناع القاعدة عن السؤال المدعوم جوابًا صحيحًا، ولا تحسب كل امتناع خطأ.</p>
+        <section className={styles.traceTakeaways} aria-labelledby="draft-faq-alias-recheck">
+          <h3 id="draft-faq-alias-recheck">أضفنا صياغة واحدة للمفتاح. هل القاعدة صارت تفهم اللغة؟</h3>
+          <p>بعد ملاحظة عدم مطابقة <bdi dir="ltr">Q2</bdi>، أضفنا صياغته فقط كمفتاح بديل للمجموعة أ، وأبقينا الورقة والمعيار ونصوص الأسئلة الأربعة نفسها. هذه نتائج تشغيل القاعدتين المحليتين؛ ليست مقارنة نموذجين.</p>
+          <ul className="list-disc space-y-1 ps-5">
+            {faqAliasComparison().map(row=><li key={row.id} data-faq-alias-case={row.id}><strong><bdi dir="ltr">{row.id}</bdi> · {row.question}</strong> — قبل: {row.beforeMeets?'مطابق':'غير مطابق'}؛ بعد: {row.afterMeets?'مطابق':'غير مطابق'}. {row.after.text}</li>)}
+          </ul>
+          <p><strong>على الأسئلة الأربعة المعروفة:</strong> الإجابة المدعومة تحسّنت من ١ من ٢ إلى ٢ من ٢، والامتناع والتوضيح ما تغيّرا. لكن <bdi dir="ltr">Q2</bdi> نفسها استُخدمت لضبط القاعدة؛ لا تعتبر نتيجة إعادتها اختبارًا مستقلًا.</p>
+          <p><strong>سؤالان إضافيان لم نضفهما للمفتاح الجديد:</strong> <bdi dir="ltr">Q5</bdi> صياغة مختلفة لموعد المجموعة ب بقيت بلا جواب؛ <bdi dir="ltr">Q6</bdi> الصياغة المباشرة للمجموعة ب بقيت صحيحة. هذه أمثلة تدريبية إضافية، مش مجموعة تقييم عمياء أو دليل تعميم على أسئلة الطلاب الحقيقيين.</p>
+          <p>إذا حسّنت القاعدة في مشروعك، احتفظ بالنتيجة القديمة وابنِ مجموعة مستقلة للقياس مسبقًا. لا تضف السؤال للمفتاح ثم تدّعي إنك اختبرت فهم صياغة لم تستخدمها في الضبط.</p>
+        </section>
         <p><strong>المقارنة مع نموذج: لم تُنفّذ.</strong> لتقييم نموذج، ثبّت الورقة والأسئلة الأربعة والمعيار، وافحص الإجابة المدعومة والامتناع والتوضيح والاختلاق كلًّا على حدة. لا تدّعِ تفوّق أحد الحلّين أو زمن استجابة البوت. نفّذ القاعدة على بيانات التدريب المحلية فقط؛ ليست خدمة رسائل أو تجربة طلاب حقيقيين.</p>
         <div className={styles.evidenceSheetActions}>
           <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب مقارنة القاعدة والاقتراح</a>

@@ -713,6 +713,13 @@ for (const javaScriptEnabled of [true,false]) {
       await expect(results.locator('[data-faq-baseline-case=Q4]')).toContainText('أي مجموعة: أ أم ب؟');
       await expect(answer).toContainText('المقارنة مع نموذج: لم تُنفّذ');
       await expect(answer).toContainText('جواب صحيح واحد من سؤالين مدعومين');
+      const recheck=answer.getByRole('region',{name:'أضفنا صياغة واحدة للمفتاح. هل القاعدة صارت تفهم اللغة؟'});
+      await expect(recheck.locator('[data-faq-alias-case]')).toHaveCount(6);
+      await expect(recheck.locator('[data-faq-alias-case=Q2]')).toContainText('قبل: غير مطابق؛ بعد: مطابق');
+      await expect(recheck.locator('[data-faq-alias-case=Q5]')).toContainText('قبل: غير مطابق؛ بعد: غير مطابق');
+      await expect(recheck.locator('[data-faq-alias-case=Q6]')).toContainText('المجموعة ب: الخميس، الساعة 18:00.');
+      await expect(recheck).toContainText('ليست مقارنة نموذجين');
+      await expect(recheck).toContainText('لا تعتبر نتيجة إعادتها اختبارًا مستقلًا');
       const layout=await page.evaluate(()=>{document.documentElement.style.fontSize='32px';return document.documentElement.scrollWidth});
       expect(layout).toBe(320);
       await answer.getByRole('link',{name:'افتح قالب مقارنة القاعدة والاقتراح'}).press('Enter');

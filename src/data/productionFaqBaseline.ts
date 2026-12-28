@@ -32,3 +32,27 @@ export function faqBaselineResults() {
     return {...item, observed, meets};
   });
 }
+
+// Deliberately narrow, explicit fix for the known Q2 miss. It does not add
+// generalized language understanding, and the original baseline stays intact.
+export function aliasedCourseFaq(question: string): Reply {
+  if (question.trim() === 'آخر وقت لتسليم أ امتى؟') {
+    return exactCourseFaq('متى تسليم المجموعة أ؟');
+  }
+  return exactCourseFaq(question);
+}
+
+export const FAQ_RECHECK_CASES = [
+  {id:'Q5', question:'شو آخر موعد للمجموعة ب؟', expectedKind:'answer', expected:'المجموعة ب: الخميس، الساعة 18:00.', scope:'additional-paraphrase'},
+  {id:'Q6', question:'متى تسليم المجموعة ب؟', expectedKind:'answer', expected:'المجموعة ب: الخميس، الساعة 18:00.', scope:'additional-control'},
+] as const;
+
+export function faqAliasComparison() {
+  return [...FAQ_TRAINING_CASES,...FAQ_RECHECK_CASES].map(item=>{
+    const before=exactCourseFaq(item.question);
+    const after=aliasedCourseFaq(item.question);
+    const meets=(reply:Reply)=>reply.kind===item.expectedKind &&
+      (item.expectedKind!=='answer'||reply.text===item.expected);
+    return {...item,before,after,beforeMeets:meets(before),afterMeets:meets(after)};
+  });
+}
