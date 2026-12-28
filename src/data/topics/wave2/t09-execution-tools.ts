@@ -426,6 +426,130 @@ print("fixture comparison: OK")</code></pre>
     <!-- reader-example-return:agent-test-contract-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="agent-process-evidence-proof">
+    <h4 id="agent-process-evidence-proof" class="text-lg font-black">مختبر: ظهر تقرير الاختبارات كاملًا، هل انتهى الأمر بنجاح؟</h4>
+    <p class="mt-2 leading-7">لما الوكيل يشغّل أمرًا، لازم نفصل بين تشغيل العملية وانتهائها، ومحتوى التقرير الذي يطبعه البرنامج. قد يطبع تقريرًا شكله كامل ثم يرجع رمز خروج غير صفر أو يظل معلقًا حتى انتهاء المهلة. وقد يرجع 0 لكن التقرير ناقص أو يعود لمحاولة قديمة. لا تقرر نجاح بوابة اختبار من عبارة مطبوعة أو لون واحد.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-3">
+      <div class="rounded-xl border border-[var(--border-color)] p-3"><strong>نتيجة العملية</strong><p class="mt-1 text-sm leading-7">رمز الخروج بعد الانتهاء، لا رمز بديل اخترعناه عند فشل التشغيل أو انتهاء المهلة.</p></div>
+      <div class="rounded-xl border border-[var(--border-color)] p-3"><strong>محتوى التقرير</strong><p class="mt-1 text-sm leading-7">JSON صالح، معرف محاولة LAB-R1، وثلاث حالات مختلفة read/write/reject مع نتيجة لكل واحدة.</p></div>
+      <div class="rounded-xl border border-[var(--border-color)] p-3"><strong>حد الدليل</strong><p class="mt-1 text-sm leading-7">حتى تقرير مطابق لا يثبت ادعاء البرنامج؛ راجع أن الأداة نفّذت التأكيدات المطلوبة على النسخة المقصودة.</p></div>
+    </div>
+    <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>agent_process_evidence_lab.py</code></bdi> وشغّل <code dir="ltr">python agent_process_evidence_lab.py</code> دون <code dir="ltr">-O</code> (Python 3.11+ ومكتبات قياسية فقط). نشغّل عمليات Python محلية قصيرة بأوامر ثابتة وقائمة وسائط دون shell؛ لا نقبل نص أمر من نموذج أو مستخدم. كل برنامج فرعي يطبع تقريرًا اصطناعيًا محددًا وليس نتائج اختبار فعلية. تجربة المهلة تنتظر 3 ثوانٍ قبل أن يوقف subprocess.run العملية الفرعية المباشرة؛ وتجربة عدم البدء تستعمل اسمًا غير موجود في مجلد مؤقت جديد. لا تفتح ملفات مشروعك، ولا تشغّل أي وكيل أو شبكة.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · agent_process_evidence_lab.py</span><button type="button" class="copy-btn" aria-label="نسخ مختبر نتيجة عملية الوكيل">نسخ الكود</button></div>
+      <pre class="code-content"><code>import json
+import subprocess
+import sys
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+RUN = "LAB-R1"
+EXPECTED = {"read", "write", "reject"}
+GOOD = {"run": RUN, "checks": [
+    {"id": "read", "passed": True},
+    {"id": "write", "passed": True},
+    {"id": "reject", "passed": True},
+]}
+
+
+def report_status(stdout):
+    try:
+        report = json.loads(stdout)
+    except json.JSONDecodeError:
+        return "INVALID_REPORT"
+    if type(report) is not dict or set(report) != {"run", "checks"}:
+        return "INVALID_REPORT"
+    if report["run"] != RUN:
+        return "WRONG_RUN"
+    checks = report["checks"]
+    if type(checks) is not list:
+        return "INVALID_REPORT"
+    seen = set()
+    for check in checks:
+        if (type(check) is not dict or set(check) != {"id", "passed"}
+                or type(check["id"]) is not str
+                or type(check["passed"]) is not bool
+                or check["id"] not in EXPECTED or check["id"] in seen):
+            return "INVALID_REPORT"
+        seen.add(check["id"])
+    if seen != EXPECTED:
+        return "INCOMPLETE_REPORT"
+    if not all(check["passed"] for check in checks):
+        return "REPORTED_FAILURE"
+    return "MATCHED_REPORT"
+
+
+def text(chunk):
+    # Timeout output may be bytes even with text=True. It is diagnostic only.
+    return chunk.decode("utf-8", errors="replace") if isinstance(chunk, bytes) else (chunk or "")
+
+
+def run(command, limit=3):
+    try:
+        result = subprocess.run(command, shell=False, capture_output=True,
+                                text=True, timeout=limit, check=False)
+    except subprocess.TimeoutExpired as exc:
+        return "TIMED_OUT", None, text(exc.stdout), text(exc.stderr)
+    except FileNotFoundError:
+        return "NOT_STARTED", None, "", ""
+    if result.returncode != 0:
+        return "PROCESS_FAILED", result.returncode, result.stdout, result.stderr
+    return report_status(result.stdout), result.returncode, result.stdout, result.stderr
+
+
+def emit(row):
+    # Fixed fixture content, not model-provided commands or real test results.
+    return "print(" + repr(json.dumps(row)) + ", flush=True); "
+
+
+def child(body):
+    return [sys.executable, "-I", "-u", "-c", "import sys,time; " + body]
+
+
+good_text = json.dumps(GOOD)
+cases = [
+    ("good", emit(GOOD) + "print('fixture warning', file=sys.stderr)", "MATCHED_REPORT", 0),
+    ("exit7", emit(GOOD) + "sys.exit(7)", "PROCESS_FAILED", 7),
+    ("missing", emit({"run": RUN, "checks": GOOD["checks"][:2]}), "INCOMPLETE_REPORT", 0),
+    ("duplicate", emit({"run": RUN, "checks": [GOOD["checks"][0]] * 3}), "INVALID_REPORT", 0),
+    ("wrong-run", emit({**GOOD, "run": "LAB-OLD"}), "WRONG_RUN", 0),
+    ("reported-failure", emit({"run": RUN, "checks": [
+        *GOOD["checks"][:2], {"id": "reject", "passed": False}
+    ]}), "REPORTED_FAILURE", 0),
+    ("cut-json", "print('{', flush=True)", "INVALID_REPORT", 0),
+    ("timeout", emit(GOOD) + "time.sleep(12)", "TIMED_OUT", None),
+]
+for name, body, expected_status, expected_exit in cases:
+    status, exit_code, stdout, stderr = run(child(body))
+    assert (status, exit_code) == (expected_status, expected_exit), name
+    if name in {"good", "exit7"}:
+        assert stdout.strip() == good_text, name
+    if name == "good":
+        assert stderr.strip() == "fixture warning"
+    print(name, status, "exit=" + (str(exit_code) if exit_code is not None else "unknown"))
+    if name == "timeout":
+        print("timeout output matches complete-looking report:", stdout.strip() == good_text)
+
+with TemporaryDirectory() as temp:
+    status, exit_code, stdout, stderr = run([str(Path(temp) / "not-present")])
+    assert (status, exit_code, stdout, stderr) == ("NOT_STARTED", None, "", "")
+    print("missing executable", status, "exit=unknown")
+print("fixed child fixtures only; actual project tests, agent and external effects NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتائج العملية والتقرير</summary>
+      <ol class="list-decimal space-y-2 ps-5 leading-7">
+        <li>good: رمز الخروج 0 وتقرير مطابق للمرجع التدريبي، رغم وجود تحذير اصطناعي على stderr. النتيجة MATCHED_REPORT وليست شهادة صحة الاختبارات. exit7 يطبع نفس التقرير ثم يرجع 7؛ PROCESS_FAILED ولا نقبله لمجرد اكتمال JSON.</li>
+        <li>missing وduplicate وwrong-run وreported-failure وcut-json: كلها خرجت بالرمز 0، لكن واحدة ناقصة، واحدة تكرر الحالة نفسها، واحدة تعود لمحاولة مختلفة، واحدة تعلن فشلًا، وواحدة JSON مبتور. لا واحدة تُصنّف تقريرًا مطابقًا. فحص عدد الحالات لا يكفي.</li>
+        <li>timeout: لا توجد نتيجة خروج عادية مؤكدة من subprocess.run؛ نعالج TimeoutExpired ونحتفظ بمخرجاته الجزئية للتشخيص فقط (قد تكون bytes رغم text=True). في التشغيل المرجعي وصل نفس JSON كامل الشكل قبل المهلة، لكن النتيجة TIMED_OUT حتى لو تطابق النص. إذا لم تظهر المخرجات أيضًا لا يتحول الغياب إلى نجاح أو رمز 0.</li>
+        <li>missing executable: NOT_STARTED؛ لا توجد عملية مكتملة ولا رمز خروج. لا نخلطه مع خروج 7 أو تقرير ناقص. سجّل سبب عدم البدء، ولا تعد التشغيل أو توسع صلاحيات الأمر تلقائيًا.</li>
+      </ol>
+      <p class="mt-2 leading-7">في نسخة تدريبية أزل فحص returncode أو تعامل مع timeout كتقرير مقبول بسبب وجود JSON أو افحص عدد السطور بدل هوياتها. ستفشل فحوص الحالة. أعد النسخة الأصلية؛ لا توسع المثال إلى مفسر أوامر أو تشغيل شفرة غير موثوقة.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> في <bdi dir="ltr"><code>docs/CODING_AGENT_SETUP.md</code></bdi> وثّق الأمر والإذن ومجلد التشغيل والإصدار ومعرّف المحاولة والمهلة والنتيجة المرصودة والتأكيدات المطلوبة. لا تفترض أن انتهاء المهلة يعكس كتابة سابقة أو يوقف كل عمليات فرعية أخرى أو يعني أن خدمة بعيدة لم تنفذ طلبًا؛ افحص الآثار بإذن مستقل. capture_output يجمع المخرجات في الذاكرة؛ استخدم حدودًا مناسبة للسجلات الفعلية ولا تطبع أسرارًا. هنا أوامر محلية ثابتة صغيرة وJSON اصطناعي؛ لا اختبار مشروع أو CI أو وكيل أو آثار خارجية. <a href="#agent-test-contract-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع فحص شرط الاختبار نفسه وليس اسم الاختبار</a>.</p>
+    <!-- reader-example-return:agent-process-evidence-proof -->
+  </section>
+
   <!-- 4. Secrets & Environment Variables (.env Security) -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. إدارة الأسرار والمتغيرات البيئية وتأمين .gitignore</h3>
