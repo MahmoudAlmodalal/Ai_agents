@@ -1265,9 +1265,13 @@ print("accepted responses: exact public fields")</code></pre>
       <div class="rounded-xl border border-[var(--border-color)] p-3"><strong>رد مخصص عند الحاجة</strong><p class="mt-1 text-sm leading-7">تحقق صراحة من نموذج عام ثم حوّله إلى جسم JSON. إذا لم تحتج ردًا مخصصًا فالمسار المعتاد أبسط.</p></div>
     </div>
     <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>fastapi_response_boundary_lab.py</code></bdi> في مجلد تدريب جديد مع FastAPI وPydantic v2 وTestClient متوافقة، وشغّل <code dir="ltr">python fastapi_response_boundary_lab.py</code> دون <code dir="ltr">-O</code>. يقارن أربع لقطات اصطناعية في ثلاثة مسارات ASGI داخل العملية. آخر مسار اختبار محلي يعرض موقع خلل التحقق فقط، لا بيانات خطأ خامًا. لا تضع المسار الخاطئ في مشروع أو تستعمل بيانات حقيقية، ولا تشغّل خادم شبكة.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · fastapi_response_boundary_lab.py</span><button type="button" class="copy-btn" aria-label="نسخ مختبر حدود نموذج استجابة FastAPI">نسخ الكود</button></div>
-      <pre class="code-content"><code>from typing import Literal
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+from typing import Literal
 from fastapi import FastAPI
 from fastapi.exceptions import ResponseValidationError
 from fastapi.responses import JSONResponse
@@ -1382,9 +1386,13 @@ print("ASGI fixtures only: no database, authentication or external server")</cod
     <p class="mt-2 leading-7">لنفترض عقد تعديل جزئي لمعدّة اصطناعية. إذا غاب حقل ملاحظة الاستلام، احتفظ بالقيمة القديمة؛ إذا أرسل العميل <code dir="ltr">null</code> امسحها، وإذا أرسل <code dir="ltr">""</code> احتفظ بالنص الفارغ كقيمة مختلفة. خيار إظهار التلميح يبدأ في السجل <code dir="ltr">true</code>، بينما قيمته الافتراضية في نموذج الطلب <code dir="ltr">false</code>. هل الغياب يعني تغيير الخيار؟ لا، هذا العقد هو الذي يحدد المعنى، وليس اسم الطريقة وحده.</p>
     <p class="mt-2 leading-7"><code dir="ltr">model_dump(exclude_unset=True)</code> يختار الحقول التي أُرسلت فعلًا عند إنشاء النموذج، حتى لو ساوت قيمها الافتراضية. أما <code dir="ltr">exclude_none=True</code> فيحذف null الصريح، و<code dir="ltr">exclude_defaults=True</code> قد يحذف false الصريح. وبدون استبعاد الحقول الغائبة، تتسرّب قيم النموذج الافتراضية إلى السجل القديم. من <a href="/learn/fastapi-backend#fastapi-strict-contract-proof" class="underline">اختبار عقد الطلب الصارم</a> نضيف منع الحقول الزائدة والأنواع غير المطابقة.</p>
     <p class="mt-2 leading-7">انسخ إلى <code dir="ltr">fastapi_patch_lab.py</code> وشغّل <code dir="ltr">python fastapi_patch_lab.py</code> بلا <code dir="ltr">-O</code> في بيئة تدريبية فيها FastAPI وPydantic v2 وعميل TestClient متوافق. كل حالة تعيد السجل الخيالي لنفس القيمة الابتدائية؛ ثم ترسل PATCH وتقرأ السجل بطلب GET مستقل. لا توجد قاعدة بيانات أو خادم شبكة أو بيانات مشروع.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-4" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · fastapi_patch_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر التعديل الجزئي في FastAPI">نسخ الكود</button></div>
-      <pre class="code-content"><code>from fastapi import FastAPI
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import BaseModel, ConfigDict
 
@@ -1463,9 +1471,13 @@ print("8 PATCH + 8 GET; exact in-memory readback")</code></pre>
     <p class="mt-2 leading-7">نفترض نافذة تدريبية ضمن يوم واحد: الحقلان start وend يمثلان دقائق بين 0 و1440، والشرط أن البداية قبل النهاية. السجل الحالي 120–240. الطلب الجزئي <bdi dir="ltr"><code>{"start":300}</code></bdi> يمر بفحص نوع الحقل ونطاقه، لكنه بعد الدمج يعطي 300–240؛ يخالف قاعدة السجل الكامل. هذه قاعدة تدريبية، مش عقد موعد حقيقي.</p>
     <p class="mt-2 leading-7">في Pydantic v2، <bdi dir="ltr"><code>model_copy(update=...)</code></bdi> لا يعيد التحقق من البيانات الجديدة تلقائيًا. نقارن نسخة غير متحققة محليًا مع بناء قاموس المرشح من السجل الحالي والحقول المرسلة فعلًا، ثم <bdi dir="ltr"><code>Window.model_validate(merged)</code></bdi> قبل استبدال السجل. نمرّر قاموسًا جديدًا للفحص، لا نفترض أن تمرير كائن model موجود يعيد كل الفحوص.</p>
     <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>fastapi_merged_invariant_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python fastapi_merged_invariant_lab.py</code></bdi> (Python 3.11+، FastAPI وPydantic v2 وTestClient متوافقان، دون <code dir="ltr">-O</code>). كل حالة تبدأ من سجل ذاكرة مستقل في قيمته الابتدائية. الطلبات عبر ASGI داخل العملية، لا شبكة أو قاعدة بيانات. قيمتا default في نموذج PATCH لا تُطبّقان عند غياب الحقل بسبب exclude_unset.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · fastapi_merged_invariant_lab.py · FastAPI TestClient</span><button class="copy-btn" type="button" aria-label="نسخ مختبر التحقق بعد دمج التعديل">نسخ الكود</button></div>
-      <pre class="code-content"><code>from fastapi import FastAPI, HTTPException
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
@@ -1570,9 +1582,13 @@ print("10 PATCH + 10 GET; in-memory ASGI only; database NOT RUN")</code></pre>
     <p class="mt-2 leading-7">في FastAPI يمكن لتبعية <code dir="ltr">Depends()</code> أن تهيّئ موردًا وتسلّمه إلى دالّة الطلب عبر <code dir="ltr">yield</code> ثم تنظّفه في <code dir="ltr">finally</code>. تخيّل اتصالًا أو ملفًا يحتاج إغلاقًا. بدل الاتصال بقاعدة بيانات هنا، نستخدم مورد <code dir="ltr">BytesIO</code> حقيقيًا في الذاكرة ونفحص خاصية الإغلاق لكل كائن منفصل؛ سجلّ كلمة close وحده ليس دليلًا على أن الإغلاق حصل.</p>
     <p class="mt-2 leading-7">توقّع ترتيب الأحداث: فتح المورد، دخول دالّة الطلب (إذا وصلت إليها)، ثم الإغلاق. إذا فشل إعداد المورد بعد إنشائه وقبل yield، ضَع التجهيز داخل منطقة try المحمية أيضًا. لا تبتلع الخطأ لتظهر استجابة ناجحة؛ الإغلاق شيء ونتيجة الطلب أو المعاملة شيء آخر.</p>
     <p class="mt-2 leading-7">انسخ المقطع إلى <code dir="ltr">fastapi_dependency_lab.py</code> وشغّل <code dir="ltr">python fastapi_dependency_lab.py</code> بلا <code dir="ltr">-O</code> في بيئة FastAPI المتوافقة مع Pydantic v2 وTestClient. السجل وقائمة الموارد للتجربة فقط، لا تحتفظ بموارد الطلبات السابقة في تطبيقك الحقيقي. لهذا المختبر ترتيب مرصود في الإصدار <bdi dir="ltr">FastAPI 0.141.1</bdi> باستخدام طلبات JSON متتالية داخل ASGI؛ افحصه على إصدار مشروعك بدل تعميم ترتيب التحقق في كل إصدار أو كل نوع طلب.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-4" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · fastapi_dependency_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر إغلاق تبعيات FastAPI">نسخ الكود</button></div>
-      <pre class="code-content"><code>from io import BytesIO
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+from io import BytesIO
 from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, HTTPException
@@ -1609,7 +1625,8 @@ async def demo(
     number, handle = resource
     events.append(("handler", number))
     assert not handle.closed
-    assert handle.read() == b"fixture"
+    contents = handle.read()
+    assert contents == b"fixture"
     if mode == "reject":
         raise HTTPException(status_code=409, detail="demo rejection")
     if mode == "unexpected":
@@ -1656,9 +1673,13 @@ print("6 distinct memory resources closed")</code></pre>
     <p class="mt-2 leading-7">في عقد تصفية كتالوج تدريبي، <code dir="ltr">category</code> قائمة تسمح بمعامل متكرر لكل فئة، لكن <code dir="ltr">limit</code> قيمة واحدة من 1 إلى 5. غياب الفئة يعني عدم تحديدها (None)، وليس نصًا فارغًا أو قائمة اختيرت تلقائيًا. تكرار معامل واحد قد يكون طبيعيًا للقائمة، لكنه يجعل الحد الأحادي ملتبسًا إذا ضاعت قيمة أثناء التحويل.</p>
     <p class="mt-2 leading-7">افحص مسارين بنفس تعريف الأنواع: baseline يترك سلوك التحويل الافتراضي في الإصدار المفحوص، وcontract يقرأ القيم المتكررة للحد عبر <code dir="ltr">request.query_params.getlist("limit")</code> قبل قبول المدخل الأحادي. العقد هنا يرفض أكثر من قيمة للحد حتى لو متساويتان، ويسمح بتكرار فئات القائمة بالترتيب إلى طبقة المعاينة؛ سياسة إزالة التكرار أو دمج نتائج المعدات قرار آخر وليس جزءًا من المثال.</p>
     <p class="mt-2 leading-7">انسخ الملف الكامل <bdi dir="ltr"><code>fastapi_query_cardinality_lab.py</code></bdi> في مجلد تدريب مستقل مع Python 3.12.16 وبيئة افتراضية فيها FastAPI 0.141.1 وStarlette 1.6.0 وPydantic 2.13.4 وhttpx 0.28.1، ثم شغّل <code dir="ltr">python fastapi_query_cardinality_lab.py</code> دون <code dir="ltr">-O</code>. يستخدم TestClient داخل عملية Python، لا يشغّل خادم شبكة ولا قاعدة خارجية. الإصدارات المذكورة هي التي فُحصت. ظهر تحذير إهمال اعتماد httpx من Starlette لكنه لم يمنع تنفيذ الحالات؛ عند تغيير الاعتمادية أعد الفحص، ولا تغير تبعيات مشروعك لمجرد مطابقة هذا المختبر.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python / FastAPI · fastapi_query_cardinality_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر معاملات query في FastAPI">نسخ الكود</button></div>
-      <pre class="code-content"><code>from typing import Annotated, Literal
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+from typing import Annotated, Literal
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.testclient import TestClient
 
@@ -2416,9 +2437,13 @@ print("Denied: other student, other department and missing 404; anonymous 401")<
     <p class="mt-2 leading-7">مصادقة الهوية وملكية السجل لا تكفيان وحدهما لمنح كل الأفعال على المورد. نفترض عقدًا تدريبيًا لملاحظتين: A مالك N-A لكنه يملك إذن القراءة فقط، وB مالك N-B ويملك القراءة والتعديل. نفحص GET وPATCH على نفس المورد، ثم نغيّر إذن B بين طلبين. منطق الخادم يتأكد من المورد والعملية والإذن الحالي قبل أي تعديل، وليس من أن المستخدم شاف السجل أو زر التعديل في الواجهة.</p>
     <p class="mt-2 leading-7">العقد المصطنع هنا: مجهول 401 مع تحدي Bearer؛ مورد غير موجود أو خارج ملكية الحساب 404 بنفس الجسم؛ مالك بلا إذن للفعل 403. هذه سياسة المثال فقط. لا نحسم سياسة عدم كشف الموارد في مشروعك ولا نثبت أن تماثل حالة 404 يمنع كشفها عبر التوقيت.</p>
     <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>auth_action_scope_lab.py</code></bdi> في مجلد تدريب مستقل فيه FastAPI وPydantic v2 وhttpx، وشغّل <code dir="ltr">python auth_action_scope_lab.py</code> دون <code dir="ltr">-O</code>. TestClient يعمل داخل عملية Python. استبدال تبعية الهوية داخل الاختبار فقط، ونسجل الهوية من العينة الداخلية لا من أي بيانات يرسلها العميل؛ لا يوجد تنفيذ تسجيل دخول أو JWT. تغيير إذن B يحدث في العينة وليس عبر مسار إداري. البيانات بالذاكرة ولا اتصال أو كتابة لقاعدة خارجية.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python / FastAPI · auth_action_scope_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر إذن القراءة والتعديل">نسخ الكود</button></div>
-      <pre class="code-content"><code>from copy import deepcopy
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+from copy import deepcopy
 from fastapi import FastAPI, Depends, HTTPException
 from fastapi.testclient import TestClient
 from pydantic import BaseModel, ConfigDict

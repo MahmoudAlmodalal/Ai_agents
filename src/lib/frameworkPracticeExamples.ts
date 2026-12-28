@@ -3,7 +3,7 @@ import type {ExampleDirectoryTopic} from './exampleDirectory';
 export const FRAMEWORK_PRACTICE_ID='example-framework-practice';
 export const FRAMEWORK_PRACTICE_TITLE='تجارب إضافية في أطر Python';
 export const FRAMEWORK_PRACTICE_LINK='افتح تجارب أطر Python الإضافية';
-export const FRAMEWORK_PRACTICE_SCOPE='هاي اختصارات لأمثلة الكود الكاملة الموجودة داخل الشرح، وليست مختبرات جديدة في عدّاد الملفات الجاهزة. انسخ الكود إلى ملف تدريبي مستقل؛ لا يوجد ملف تنزيل مستقل لهذه الأمثلة. اختَر الإطار الذي تستخدمه فقط، وسجّل «لم يُنفّذ» إذا تعذر التشغيل. لا تحتاج قاعدة بيانات خارجية أو خادم شبكة.';
+export const FRAMEWORK_PRACTICE_SCOPE='هاي اختصارات لأمثلة الكود الكاملة الموجودة داخل الشرح، وليست مختبرات جديدة في عدّاد الملفات الجاهزة. انسخ الكود إلى ملف تدريبي مستقل؛ لا يوجد ملف تنزيل مستقل لهذه الأمثلة. اختَر الإطار الذي تستخدمه فقط. كل أمثلة المجموعة الخمسة عشر ترفض البدء عند تعطيل تأكيدات Python عبر -O أو PYTHONOPTIMIZE؛ رسالة Checks not run تعني «لم يُنفّذ». سجّل «لم يُنفّذ» أيضًا إذا تعذر التشغيل. لا تحتاج قاعدة بيانات خارجية أو خادم شبكة.';
 export const FRAMEWORK_PRACTICE_CANDIDATES=[
   {slug:'django-backend',anchor:'django-f-expression-proof',purpose:'django',filename:'django_f_expression_lab.py',runtime:'Django 5.2 · SQLite',question:'لماذا قد يزيد F الكمية مرة ثانية عند حفظ عنوان فقط؟',limit:'أربعة سجلات اصطناعية في SQLite بالذاكرة، قراءة متسلسلة؛ لا إصدار آخر أو تزامن أو API أو PostgreSQL.'},
   {slug:'django-backend',anchor:'django-create-or-compare-proof',purpose:'django',filename:'django_create_or_compare_lab.py',runtime:'Django 5.2 · SQLite',question:'هل created=False مع get_or_create يعني وصول قيمة defaults الجديدة؟',limit:'صفّان في SQLite بالذاكرة، نطاق تفرد مركب ومقارنة متسلسلة؛ لا صلاحيات أو تزامن أو API.'},

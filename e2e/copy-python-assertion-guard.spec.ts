@@ -54,6 +54,12 @@ const cases=[
   ["services-selectors","services-rollback-instance-proof","django_rollback_instance_lab.py","032cf876f3b736a5c32793084189a3d474c07ad26a85e8efe3c4295983339333"],
   ["services-selectors","services-on-commit-proof","commit_callback_lab.py","867b8f9656a4968e9b4888ff89dcc2df922218406cd24b8d30af3cc45717196b"],
   ["database-performance-engineering","db-django-prefetch-filter-proof","django_prefetch_filter_lab.py","fbe7c0819b3852b018e03a17e75d44ec87fd11ee11081e468b245c82ba2804f1"],
+  ["fastapi-backend","fastapi-response-boundary-proof","fastapi_response_boundary_lab.py","829827841627266f30059015ed0693c1b79b9891bde039bf9d8d7a252373f914"],
+  ["fastapi-backend","fastapi-partial-patch-proof","fastapi_patch_lab.py","52794a2b109985b75bb5956bd27ed19263c6a5bfd5eee51a84bd961ca493ed50"],
+  ["fastapi-backend","fastapi-merged-invariant-proof","fastapi_merged_invariant_lab.py","b7f1ff0bce9f8adecb00670a930a18318311cb8117b6c24a86404bc01db1bd00"],
+  ["fastapi-backend","fastapi-dependency-cleanup-proof","fastapi_dependency_lab.py","1265d8336a3ef78a5cc1df0563418e75bf1c4fa081c231cfe523145f6dfef88a"],
+  ["fastapi-backend","fastapi-query-cardinality-proof","fastapi_query_cardinality_lab.py","98d4e66449519516c2640594a3745528ea3f1d24228c6623eb854ca655c935f5"],
+  ["auth-permissions","auth-action-scope-proof","auth_action_scope_lab.py","e033b71fa2df15dcdc59103451901b4fe18ae11ec0a94531183e18a2887b303f"],
 ] as const;
 const message='Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.';
 const guard='if not __debug__:\n    raise SystemExit("'+message+'")\n';
@@ -65,6 +71,8 @@ for(const [slug,id,filename,digest] of cases){
     mkdirSync(root,{recursive:true});
     const django=filename.startsWith('django_')||filename==='atomic_catch_lab.py'||filename==='commit_callback_lab.py';
     test.skip(django&&!process.env.AI_DJANGO_TEST_PATH,'Requires an isolated Django 5.2 package directory.');
+    const fastapi=filename.startsWith('fastapi_')||filename==='auth_action_scope_lab.py';
+    test.skip(fastapi&&process.env.AI_FASTAPI_TEST!=='1','Requires a local FastAPI/Pydantic v2/TestClient runtime.');
     const env={PATH:process.env.PATH!,HOME:root,TMPDIR:root,NODE_ENV:'test' as const,...(django?{PYTHONPATH:process.env.AI_DJANGO_TEST_PATH!}:{})};
     await page.goto('/learn/'+slug+'#'+id);
     const lab=page.locator('section[aria-labelledby="'+id+'"]');
@@ -77,6 +85,10 @@ for(const [slug,id,filename,digest] of cases){
     if(filename==='active_assignment_lab.py'){
       expect(source).toContain('inserted = insert(db, attempts[3])\n        assert inserted');
       expect(source).not.toContain('assert insert(');
+    }
+    if(filename==='fastapi_dependency_lab.py'){
+      expect(source).toContain('contents = handle.read()');
+      expect(source).not.toContain('assert handle.read()');
     }
     if(filename==='django_queryset_cache_lab.py'||filename==='django_update_invariant_lab.py'){
       expect(source.match(/affected = .*\.update\(/g)).toHaveLength(2);
@@ -111,7 +123,11 @@ for(const [slug,id,filename,digest] of cases){
     }
     const ordinary=spawnSync('python3',['-B','-c',source],{env,cwd:root,encoding:'utf8',timeout:20000});
     expect(ordinary.status,ordinary.stderr).toBe(0);
-    expect(ordinary.stderr).toBe('');
+    if(fastapi&&ordinary.stderr.trim()){
+      // Current installed TestClient emits this known warning. Preserve it
+      // and reject any additional stderr rather than claim clean execution.
+      expect(ordinary.stderr.trim()).toMatch(/^.+fastapi\/testclient\.py:\d+: StarletteDeprecationWarning: Using `httpx` with `starlette\.testclient` is deprecated; install `httpx2` instead\.\n\s+from starlette\.testclient import TestClient as TestClient\s+# noqa$/);
+    }else expect(ordinary.stderr).toBe('');
     const normalized=ordinary.stdout.replace(/^SQLite \d+\.\d+\.\d+\n/,'SQLite VERSION\n');
     expect(createHash('sha256').update(normalized).digest('hex')).toBe(digest);
     expect(readdirSync(root)).toEqual([]);
