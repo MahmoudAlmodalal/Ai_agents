@@ -16,3 +16,17 @@ export function scenarioAcceptanceDraft(scenario: BorrowHubScenario): string {
     '',
   ].join('\n');
 }
+
+export const BORROWHUB_ACCEPTANCE_PACK_FILENAME = 'borrowhub-acceptance-drafts.md';
+
+/** One portable file of the original teaching drafts, never learner answers. */
+export function scenarioAcceptancePack(scenarios: readonly BorrowHubScenario[]): string {
+  return [
+    '# مسودات اختبارات قبول BorrowHub',
+    '',
+    'أمثلة تعليمية أصلية فقط. كل حالة أدناه مسودة غير منفذة، وليست نتيجة اختبار أو سجل اختيارات الطالب.',
+    'اختَر ما يلائم مشروعك وعدّل الشروط. سجّل النتيجة الفعلية والدليل بعد التنفيذ.',
+    '',
+    scenarios.map(scenarioAcceptanceDraft).join('\n---\n\n'),
+  ].join('\n');
+}

@@ -1,7 +1,7 @@
 import {expect,test,type Page} from '@playwright/test';
 import {readFile} from 'node:fs/promises';
 import {ACCEPTANCE_SCENARIOS} from '../src/app/borrowhub/scenarioLab';
-import {scenarioAcceptanceDraft} from '../src/app/borrowhub/scenarioDraft';
+import {BORROWHUB_ACCEPTANCE_PACK_FILENAME,scenarioAcceptanceDraft,scenarioAcceptancePack} from '../src/app/borrowhub/scenarioDraft';
 import {flow,reviewPrompt} from '../src/app/borrowhub/caseStudy';
 
 const scenario=ACCEPTANCE_SCENARIOS.find(item=>item.id==='pickup-start-unknown')!;
@@ -34,29 +34,62 @@ async function fourSizes(page:Page,state:string){
   for(const width of [320,1280])for(const font of [16,32])await fit(page,state,width,font);
 }
 test('BorrowHub scriptless case study reflows and downloads every original acceptance draft offline',async({browser,baseURL})=>{
+  // Chromium's rapid multiple-download behavior can suppress the eleventh
+  // native data download even on a page of plain links. Use independent
+  // contexts for individual-file checks, not a bulk-download guarantee.
+  const batches=[ACCEPTANCE_SCENARIOS.slice(0,6),ACCEPTANCE_SCENARIOS.slice(6)];
+  for(const [batchIndex,items] of batches.entries()){
+    const context=await browser.newContext({baseURL,javaScriptEnabled:false,serviceWorkers:'block',viewport:{width:320,height:800}});
+    try{
+      const page=await context.newPage();await page.goto(route);await page.evaluate(()=>document.fonts.ready);
+      if(batchIndex===0)await fourSizes(page,'scriptless');
+      const index=page.getByRole('navigation',{name:'التنقل بين حالات BorrowHub'});
+      await expect(index.getByRole('link')).toHaveCount(ACCEPTANCE_SCENARIOS.length);
+      await fit(page,'scriptless',320,32);
+      await context.setOffline(true);
+      for(const item of items){
+        console.log('Native case',item.id);
+        const entry=index.getByRole('link',{name:item.title,exact:true});
+        await entry.press('Enter');
+        const heading=page.locator('#borrowhub-case-'+item.id);
+        await expect(heading).toBeFocused();
+        const card=heading.locator('..');
+        const file=card.locator('a[download="borrowhub-'+item.id+'-acceptance.md"]');
+        await expect(file).toHaveCount(1);
+        const [download]=await Promise.all([page.waitForEvent('download',{timeout:10000}),file.press('Enter',{timeout:10000})]);
+        expect(download.suggestedFilename()).toBe('borrowhub-'+item.id+'-acceptance.md');
+        expect(await download.failure()).toBeNull();
+        expect(await readFile(await download.path(),'utf8')).toBe(scenarioAcceptanceDraft(item));
+        await card.getByRole('link',{name:'ارجع لموضع هاي الحالة في الفهرس',exact:true}).press('Enter');
+        await expect(entry).toBeFocused();
+      }
+    }finally{await context.close();}
+  }
+});
+test('all twelve original acceptance drafts download in one portable file offline',async({browser,baseURL})=>{
   const context=await browser.newContext({baseURL,javaScriptEnabled:false,serviceWorkers:'block',viewport:{width:320,height:800}});
   try{
-    const page=await context.newPage();await page.goto(route);await page.evaluate(()=>document.fonts.ready);
-    await fourSizes(page,'scriptless');
-    const index=page.getByRole('navigation',{name:'التنقل بين حالات BorrowHub'});
-    await expect(index.getByRole('link')).toHaveCount(ACCEPTANCE_SCENARIOS.length);
-    await fit(page,'scriptless',320,32);
+    const page=await context.newPage();
+    await page.goto(route+'?note=synthetic-private'+caseId);
+    await page.evaluate(()=>document.fonts.ready);
+    await page.evaluate(()=>{document.documentElement.style.fontSize='32px'});
+    const region=page.getByRole('complementary',{name:'ملف مسودات اختبار القبول المجمّع'});
+    const link=region.getByRole('link',{name:'نزّل كل مسودات اختبار القبول (ملف واحد)',exact:true});
+    await expect(link).toHaveAccessibleDescription(/12 مسودة تعليمية أصلية بملف Markdown واحد؛ لا إجاباتك ولا نتائجك/);
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
     await context.setOffline(true);
-    console.log('Synthetic scriptless context disconnected');
-    for(const item of ACCEPTANCE_SCENARIOS){
-      console.log('Native case',item.id);
-      const entry=index.getByRole('link',{name:item.title,exact:true});
-      await entry.press('Enter');
-      const heading=page.locator('#borrowhub-case-'+item.id);
-      await expect(heading).toBeFocused();
-      const card=heading.locator('..');
-      const file=card.locator('a[download="borrowhub-'+item.id+'-acceptance.md"]');
-      await expect(file).toHaveCount(1);
-      const [download]=await Promise.all([page.waitForEvent('download',{timeout:10000}),file.press('Enter',{timeout:10000})]);
-      expect(await readFile(await download.path(),'utf8')).toBe(scenarioAcceptanceDraft(item));
-      await card.getByRole('link',{name:'ارجع لموضع هاي الحالة في الفهرس',exact:true}).press('Enter');
-      await expect(entry).toBeFocused();
-    }
+    await link.focus();
+    await expect(link).toBeFocused();
+    const [download]=await Promise.all([page.waitForEvent('download'),link.press('Enter')]);
+    expect(download.suggestedFilename()).toBe(BORROWHUB_ACCEPTANCE_PACK_FILENAME);
+    expect(await download.failure()).toBeNull();
+    const data=await readFile(await download.path(),'utf8');
+    expect(data).toBe(scenarioAcceptancePack(ACCEPTANCE_SCENARIOS));
+    expect(data.match(/^- الحالة: لم يُنفّذ$/gm)).toHaveLength(12);
+    expect(data).not.toContain('synthetic-private');
+    expect(data).not.toContain('اختيارك يطابق القاعدة');
+    expect(data.slice(data.indexOf('# اختبار قبول:'))).toBe(ACCEPTANCE_SCENARIOS.map(scenarioAcceptanceDraft).join('\n---\n\n'));
   }finally{await context.close();}
 });
 test('BorrowHub native diagram and review prompt remain exact at enlarged text with network off',async({browser,baseURL})=>{

@@ -70,6 +70,9 @@ test('the pickup timing case flags an undefined start instead of marking expiry'
 });
 
 test('without JavaScript the lab scenarios expose and download the same acceptance draft by keyboard', async ({ browser, baseURL }) => {
+  // Native downloads are verified for every case, in bounded separate contexts.
+  // Do not assume the browser permits twelve immediate downloads from one tab.
+  for (const batch of [ACCEPTANCE_SCENARIOS.slice(0,6), ACCEPTANCE_SCENARIOS.slice(6)]) {
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 360, height: 800 } });
   try {
     const page = await context.newPage();
@@ -79,7 +82,7 @@ test('without JavaScript the lab scenarios expose and download the same acceptan
     await expect(lab.getByRole('radio')).toHaveCount(0);
     await expect(lab.getByRole('button', { name: 'راجع اختياري' })).toHaveCount(0);
     await context.setOffline(true);
-    for (const scenario of ACCEPTANCE_SCENARIOS) {
+    for (const scenario of batch) {
       const card = lab.getByRole('article').filter({ has: page.getByRole('heading', { name: scenario.title }) });
       const reading = card.getByText('اقرأ الحل واختبار القبول', { exact: true });
       const solution = reading.locator('..');
@@ -107,6 +110,7 @@ test('without JavaScript the lab scenarios expose and download the same acceptan
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
   } finally {
     await context.close();
+  }
   }
 });
 

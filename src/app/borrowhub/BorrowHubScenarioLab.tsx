@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { CopyPageLink } from '@/src/components/CopyPageLink';
 import { CopyTextWithFallback } from '@/src/components/CopyTextWithFallback';
 import { rules } from './caseStudy';
-import { scenarioAcceptanceDraft } from './scenarioDraft';
+import { BORROWHUB_ACCEPTANCE_PACK_FILENAME, scenarioAcceptanceDraft, scenarioAcceptancePack } from './scenarioDraft';
 import { ACCEPTANCE_SCENARIOS, borrowHubCaseId, borrowHubRuleId, reviewScenario, type BorrowHubScenario } from './scenarioLab';
 
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]';
@@ -197,6 +197,13 @@ export default function BorrowHubScenarioLab() {
     <p className="mt-2 max-w-3xl text-sm leading-7 text-[var(--text-muted)]">توقّع قرار النظام في كل حالة، ثم راجع القاعدة وشوف كيف تكتب اختبارًا لها. الاختبار يصف الحالة قبل الإجراء، وما يحدث، والنتيجة التي تتوقعها. هذا تمرين ذاتي ولا تُحفظ فيه درجات أو اختيارات.</p>
     <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">رابط المشاركة بيفتح نفس الحالة عند زميلك، بدون إجابتك أو نتيجة مراجعتها.</p>
     {!ready && <p className="mt-3 rounded-xl border border-[var(--border-color)] p-3 text-sm leading-7"><strong>وضع القراءة:</strong> إذا التصحيح التفاعلي مش متاح، فكّر بإجابتك، ثم افتح الحل لتقارنها بالقاعدة والنتيجة المتوقعة.</p>}
+    <aside aria-label="ملف مسودات اختبار القبول المجمّع" className="mt-3 min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <p className="text-sm font-bold">بدك كل مسودات الحالات؟</p>
+      <p id="borrowhub-acceptance-pack-scope" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">{ACCEPTANCE_SCENARIOS.length} مسودة تعليمية أصلية بملف Markdown واحد؛ لا إجاباتك ولا نتائجك. إذا المتصفح أوقف التنزيلات المتعددة، نزّل هذا الملف مرة واحدة. وتقدر تختار النص من حقل أي مسودة وتنسخه بالكيبورد بدل التنزيل.</p>
+      <a href={`data:text/plain;charset=utf-8,${encodeURIComponent(scenarioAcceptancePack(ACCEPTANCE_SCENARIOS))}`} download={BORROWHUB_ACCEPTANCE_PACK_FILENAME}
+        aria-describedby="borrowhub-acceptance-pack-scope" className={`mt-2 inline-flex min-h-[44px] max-w-full min-w-0 items-center rounded-lg border border-[var(--border-color)] px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 [overflow-wrap:anywhere] ${focusRing}`}>نزّل كل مسودات اختبار القبول (ملف واحد)</a>
+      <p className="mt-1 text-xs leading-6 text-[var(--text-muted)]"><bdi dir="ltr" className="font-mono [overflow-wrap:anywhere]">{BORROWHUB_ACCEPTANCE_PACK_FILENAME}</bdi></p>
+    </aside>
     <nav aria-label="التنقل بين حالات BorrowHub" className="mt-3">
       <ul className="flex flex-wrap gap-2">
         {ACCEPTANCE_SCENARIOS.map(scenario => <li key={scenario.id}>
