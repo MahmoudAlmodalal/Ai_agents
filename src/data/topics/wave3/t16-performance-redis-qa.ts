@@ -1,5 +1,6 @@
 import { TopicItem } from '@/src/types/topic.ts';
 import { calculateReadingTime } from '@/src/utils/searchUtils.ts';
+import {renderQaEvidenceChoice,qaEvidenceChoiceReturn} from '../../qaEvidenceChoice';
 
 /* =========================================================================
  * TICKET 16: MEASURED DATABASE PERFORMANCE, CONDITIONAL REDIS, AND QA
@@ -1828,6 +1829,8 @@ export const topic49QaHtml = `
     <p class="leading-7"><strong>Passed</strong> يعني أن الحالة نُفذت على بيئة موصوفة واجتازت معيارها. <strong>Failed</strong> يعني أن فحصًا منفذًا كشف عيبًا موثقًا. <strong>Not Run</strong> يعني أن الحالة لم تُنفذ أو لم تتوفر بيئتها، مع تسجيل السبب والأثر. لا تحول عدم الفحص إلى نجاح لمجرد أن البناء اكتمل أو الواجهة بدت صحيحة.</p>
   </div>
 
+  ${renderQaEvidenceChoice()}
+
   <section aria-labelledby="qa-filtered-test-evidence" class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5">
     <h4 id="qa-filtered-test-evidence" class="text-lg font-black">مثال: ١٢ اختبار نجحوا، بس الحالة المطلوبة ما انشغّلت</h4>
     <p class="mt-2 text-sm leading-7">مثال توضيحي من BorrowHub، مش نتيجة تشغيل. قبل التسليم بدك تتأكد من حالة <code dir="ltr">QA-07</code>: طلب استعارة بلا جلسة لازم يُرفض. نتيجة التشغيل خضراء، لكن أمر الفحص اختار اختبارات مكونات الواجهة فقط.</p>
@@ -1840,6 +1843,7 @@ export const topic49QaHtml = `
       <p class="mt-1">سجّل <bdi dir="ltr">QA-07: Not Run</bdi> مع السبب: «التشغيل اقتصر على اختبارات المكونات». احتفظ بنجاح الـ١٢ في طبقتهم؛ لا تكتب <bdi dir="ltr">Failed</bdi> للحالة التي لم تتحقق منها.</p>
       <p class="mt-1">شغّل الحالة المحددة على بيئة الاختبار المناسبة، وتأكد أن معرّفها موجود بين النتائج المنفّذة، ثم سجّل دليلها. لو كانت موجودة لكن حالتها <bdi dir="ltr">Skipped</bdi>، ابقها <bdi dir="ltr">Not Run</bdi> إلى أن تُنفّذ وسجّل سبب التخطي.</p>
     </details>
+    ${qaEvidenceChoiceReturn('qa-filtered-test-evidence')}
   </section>
 
   <div class="content-block">
@@ -1938,6 +1942,7 @@ export const topic49QaHtml = `
       <p class="mt-2 leading-7">سجّل الاسم المحسوب لكل زر ثم النتيجة الفعلية للإجراء. مجرد وصول تركيز الكيبورد للزر لا يثبت اختيار المعدّة الصحيحة، ومجرد اسم مختلف لا يثبت عمل الإجراء.</p>
     </details>
     <p class="mt-3 leading-7"><strong>طبّق على مشروعك:</strong> إذا أمكن جعل النص الظاهر نفسه أدق فذلك أفضل للجميع. عند الإبقاء على نص مختصر، أضف سياقًا حقيقيًا مرتبطًا بالصف وحافظ على نص الزر الظاهر ضمن اسمه. اختبر التكرار والأسماء والنتيجة مع تغيير بيانات الصف وترتيبه. في هذا المثال يمكن اختبار الاسم والنتيجة بنطاق HTML محلي؛ لا تُستنتج من نجاحه شهادة WCAG أو عمل قارئ شاشة محدد أو حفظ في قاعدة بيانات. <a href="https://www.w3.org/WAI/WCAG22/Techniques/aria/ARIA16.html" class="underline">مرجع ربط الاسم بنص الصفحة</a> · <a href="https://www.w3.org/WAI/WCAG22/Understanding/label-in-name.html" class="underline">مرجع النص الظاهر ضمن الاسم</a> · <a href="https://playwright.dev/docs/locators" class="underline">فحص Playwright بالاسم والدور</a>.</p>
+    ${qaEvidenceChoiceReturn('qa-row-action-name-proof')}
     <!-- reader-example-return:qa-row-action-name-proof -->
   </section>
 
@@ -2015,6 +2020,7 @@ export const topic49QaHtml = `
       <p class="mt-2">التحقق من عدد الصفوف وحده لا يكفي. اقرأ المعرفات بالترتيب، ومعرف العنصر المركّز، ونص الحالة؛ تأكد أن التركيز لم ينتقل لزر في المجموعة الأخرى. هذه توقعات لبيانات التدريب، سجّل ما شاهدته في متصفحك.</p>
     </details>
     <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/FINAL_QA_REPORT.md</code></bdi> وثّق البداية والفعل والصفوف المتبقية والوجهة الفعلية للتركيز وإصدار المتصفح. عند الحفظ غير الفوري في مشروعك اختبر الرفض أيضًا ولا تزل الصف قبل تأكيد القرار المناسب؛ لم نختبر ذلك هنا. فحص DOM محلي، لا يثبت قارئ شاشة محددًا أو الامتثال الكامل لـ WCAG أو حذفًا في الخادم. <a href="https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/" class="underline">مرجع WAI لإدارة استمرار التركيز</a>.</p>
+    ${qaEvidenceChoiceReturn('qa-focus-after-removal-proof')}
     <!-- reader-example-return:qa-focus-after-removal-proof -->
   </section>
 
@@ -2077,6 +2083,7 @@ export const topic49QaHtml = `
     </details>
     <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/FINAL_QA_REPORT.md</code></bdi> سجّل النص المعروض، الاسم والوصف المحسوبين، حالة التركيز، والتحديث بعد الخطأ والاستعادة. اذكر المتصفح وإصداره، ونتيجة فحص الإعلان بقارئ شاشة إن نفّذته. التجربة HTML وJavaScript مؤقتة، لا تخزين حقيقي أو API أو اتصال، ولا شهادة وصولية شاملة. سجّل «لم يُنفّذ» للفحوص التي لم تجرها.</p>
     <a href="#qa-row-action-name-proof" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع الفرق مع فحص أسماء أزرار الصفوف</a>
+    ${qaEvidenceChoiceReturn('qa-status-description-proof')}
     <!-- reader-example-return:qa-status-description-proof -->
   </section>
 
@@ -2179,6 +2186,7 @@ export const topic49QaHtml = `
       <p class="mt-2">هذه توقعات للعينة؛ سجّل ما رصدته في متصفحك. النجاح في إعادة الإنتاج يثبت وجود الخلل في التشغيل المحدد، وليس اجتياز الميزة. بعد الإصلاح أعد نفس المدخل والشرط ثم الفحص القريب.</p>
     </details>
     <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/FINAL_QA_REPORT.md</code></bdi> سجّل معيار القبول قبل الفحص، والنتيجة الفعلية قبل/بعد، وحالة إعادة إنتاج العيب وحالة فحص المتطلب كلًا على حدة. صفوف DOM مؤقتة؛ لا API أو قاعدة بيانات أو تحقق خادمي أو قارئ شاشة فعلي. افحص التحقق الخادمي والحفظ في بيئة مشروع معزولة بصورة مستقلة.</p>
+    ${qaEvidenceChoiceReturn('qa-blank-title-contract-proof')}
     <!-- reader-example-return:qa-blank-title-contract-proof -->
   </section>
 
@@ -2192,6 +2200,7 @@ export const topic49QaHtml = `
       <div><dt class="font-black text-[var(--text-main)]">الأثر وقرار الإصدار</dt><dd>الأثر: لا يستطيع من يعتمد على الكيبورد إكمال الاستعارة. اربط البلاغ بمعيار قبول الرحلة وشارك أثره في قرار الإصدار؛ كون الزر يعمل باللمس لا يغلق العيب.</dd></div>
     </dl>
     <p class="leading-7 text-[var(--text-muted)]"><strong class="text-[var(--text-main)]">بعد الإصلاح:</strong> أعد الخطوات نفسها بنفس بيانات الاختبار. افحص وصول التركيز ووضوحه والإرسال مرة واحدة، ثم أعد فحص حالة حقل ناقص ومسار اللمس لمنع التراجع. سجّل الإصدار الجديد والدليل لكل فحص؛ نجاح فحص الواجهة ببيانات تمثيلية لا يثبت حفظ الطلب في قاعدة البيانات.</p>
+    ${qaEvidenceChoiceReturn('qa-keyboard-issue-example')}
   </section>
 
   <div class="content-block mt-8">
