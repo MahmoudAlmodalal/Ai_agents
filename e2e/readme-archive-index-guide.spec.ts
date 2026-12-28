@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import {getAllTopics} from '../src/lib/topicRegistry';
 import {authoredHeadingSections} from '../src/lib/readerPlace';
+import {MODEL_COMPARISON_MATERIALS} from '../src/data/modelComparisonMaterials';
 
 const guide=readFileSync('README.md','utf8').split('#### وين أفتح الفهارس بعد فكّ الحزمة؟')[1]?.split('### جرّب حفظ درس')[0]??'';
 const rows=[...guide.matchAll(/^\| [^|]+ \| `(\/[\w/-]+)` \| `(resources\/[\w-]+\.html)` \|$/gm)].map(([,route,path])=>({route,path}));
@@ -29,6 +30,12 @@ for(const javaScriptEnabled of [true,false]){
       await expect(help).toBeVisible();
       await expect(help.locator('code')).toHaveText(rows.map(row=>row.path));
       await expect(help).toContainText('ما بيجعل مشاركة الحزمة آمنة');
+      const comparisonHelp=help.locator('#archive-model-comparison-help');
+      await expect(comparisonHelp).toContainText('فتح الملف ما بيشغّل موديلًا');
+      for(const item of MODEL_COMPARISON_MATERIALS){
+        await expect(comparisonHelp).toContainText(item.filename);
+        expect(guide).toContain(item.path);
+      }
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
       await help.screenshot({path:testInfo.outputPath('archive-local-guide-320.png')});
       for(const [index,row] of rows.entries()){
@@ -110,6 +117,18 @@ for(const personal of [false,true]){
           await expect(reader).toHaveURL(/\/prompts\/original\/.*\.txt$/);
           await expect(reader.locator('body')).toContainText('PRD');
         }
+      }
+      await reader.goto(pathToFileURL(root+'/resources/training-files.html').href+'#model-comparison-materials');
+      for(const item of MODEL_COMPARISON_MATERIALS){
+        expect(guide).toContain(item.path);
+        expect(archiveReadme).toContain(item.path);
+        expect(readFileSync(root+'/'+item.path,'utf8')).toBe(item.contents);
+        const link=reader.getByRole('link',{name:'افتح مادة المقارنة المرفقة: '+item.filename,exact:true});
+        await expect(link).toBeVisible();
+        await link.press('Enter');
+        await expect(reader).toHaveURL(pathToFileURL(root+'/'+item.path).href);
+        await expect(reader.locator('body')).toContainText(item.contents.split('\n')[0]);
+        await reader.goBack();
       }
       expect(requests).toEqual([]);
     }finally{await context.close();}

@@ -590,6 +590,8 @@ export function DashboardExperience({ topics, promptRevision }: { topics: Dashbo
               <p id="individual-worksheet-option" className="text-xs leading-6 text-[var(--text-muted)]">إذا بدك قالب واحد، اختَره من المحاضرات ونزّل ملفه بدل الحزمة الكاملة.</p>
               <a href="/learn#learn-local-labs" aria-describedby="individual-lab-option" className={storageStatusLinkClass}>افتح فهرس ملفات المختبرات</a>
               <p id="individual-lab-option" className="text-xs leading-6 text-[var(--text-muted)]">إذا بدك ملف مختبر واحد، اختَر البيئة وافتح شرحه للتنزيل بدل الحزمة الكاملة. ملفات التدريب لا تعمل تلقائيًا.</p>
+              <a href="/learn/training-files#model-comparison-materials" aria-describedby="individual-model-comparison-option" className={storageStatusLinkClass}>افتح مواد مقارنة الموديلات</a>
+              <p id="individual-model-comparison-option" className="text-xs leading-6 text-[var(--text-muted)]">ملف أسئلة اصطناعي موحّد وقالب مقارنة فارغ؛ اختَر الملف اللي بدك إياه بدون تنزيل الحزمة. ما فيها نتائج موديل أو بياناتك.</p>
               <a href={PRODUCTION_SUPPLEMENT_DIRECTORY_PATH} aria-describedby="production-supplement-option" className={storageStatusLinkClass}>افتح فهرس مختبرات الإنتاج الإضافية</a>
               <p id="production-supplement-option" className="text-xs leading-6 text-[var(--text-muted)]">سبعة ملفات Python للمحاضرات 14–20، منفصلة عن ملفات المواضيع والقوالب الفارغة. افتح شرح كل ملف قبل تنزيله.</p>
               <a href={`/learn#${LEARN_MATERIALS_LINK_ID}`} className={storageStatusLinkClass}>ارجع لفهرس الدروس</a>
@@ -651,6 +653,7 @@ export function DashboardExperience({ topics, promptRevision }: { topics: Dashbo
             <li>ورقة دليل التقييم الفارغة: <bdi dir="ltr" className="block [overflow-wrap:anywhere]"><code>resources/rubric-worksheets.html</code></bdi></li>
             <li>مدخلات ومخرجات البرومبتات الأصلية: <bdi dir="ltr" className="block [overflow-wrap:anywhere]"><code>resources/prompt-documents.html</code></bdi></li>
           </ul>
+          <p className="mt-1" id="archive-model-comparison-help">لمقارنة الموديلات، افتح قسم «مواد مقارنة الموديلات» داخل فهرس التدريب. الملفان الأصليان في مجلّد <bdi dir="ltr" className="[overflow-wrap:anywhere]">resources/model-comparison/</bdi>: <bdi dir="ltr" className="[overflow-wrap:anywhere]">course-faq-demo-v1.txt</bdi> للأسئلة الاصطناعية و<bdi dir="ltr" className="[overflow-wrap:anywhere]">model-comparison.md</bdi> للتعبئة. انسخ القالب قبل تعديله؛ فتح الملف ما بيشغّل موديلًا.</p>
           <p className="mt-1">الفهارس نفسها بلا سجلات شخصية، لكن وجودها في الحزمة الخاصة ما بيجعل مشاركة الحزمة آمنة. فتح الفهرس ما بيشغّل المختبرات.</p>
         </div>
         <p className="mt-1 text-[var(--text-muted)]"><strong>الحزمة مع سجلاتي:</strong> تضيف سجلات هذا المتصفح، مثل محاولات الفحص والتقييمات وتخصيصات البرومبت اليدوية اللي طلبت حفظها، والمعلّقة تظهر غير مؤكدة. إذا كتبت معلومات خاصة في تخصيص، ممكن تكون موجودة في الحزمة.</p>
