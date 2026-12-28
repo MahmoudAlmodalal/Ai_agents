@@ -439,9 +439,13 @@ print("fixture comparison: OK")</code></pre>
       <div class="rounded-xl border border-[var(--border-color)] p-3"><strong>حد الدليل</strong><p class="mt-1 text-sm leading-7">حتى تقرير مطابق لا يثبت ادعاء البرنامج؛ راجع أن الأداة نفّذت التأكيدات المطلوبة على النسخة المقصودة.</p></div>
     </div>
     <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>agent_process_evidence_lab.py</code></bdi> وشغّل <code dir="ltr">python agent_process_evidence_lab.py</code> دون <code dir="ltr">-O</code> (Python 3.11+ ومكتبات قياسية فقط). نشغّل عمليات Python محلية قصيرة بأوامر ثابتة وقائمة وسائط دون shell؛ لا نقبل نص أمر من نموذج أو مستخدم. كل برنامج فرعي يطبع تقريرًا اصطناعيًا محددًا وليس نتائج اختبار فعلية. تجربة المهلة تنتظر 3 ثوانٍ قبل أن يوقف subprocess.run العملية الفرعية المباشرة؛ وتجربة عدم البدء تستعمل اسمًا غير موجود في مجلد مؤقت جديد. لا تفتح ملفات مشروعك، ولا تشغّل أي وكيل أو شبكة.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · agent_process_evidence_lab.py</span><button type="button" class="copy-btn" aria-label="نسخ مختبر نتيجة عملية الوكيل">نسخ الكود</button></div>
-      <pre class="code-content"><code>import json
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -1169,9 +1173,13 @@ console.log("Host fixture only; provider, API, import and storage NOT RUN");</co
       <div class="rounded-xl border border-[var(--border-color)] p-3"><strong>حد الاستبدال</strong><p class="mt-1 text-sm leading-7">عدم الوصول للاستبدال يحفظ النسخة السابقة. فشل التأكيد بعد الاستبدال لا يعني أن المسار لم يتغيّر.</p></div>
     </div>
     <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>atomic_artifact_lab.py</code></bdi> وشغّل <code dir="ltr">python atomic_artifact_lab.py</code> دون <code dir="ltr">-O</code> (Python 3.11+ ومكتبات قياسية فقط). ينشئ مجلدًا مؤقتًا جديدًا وملفات تدريبية مستقلة لكل حالة؛ لا يطلب مسارًا من المستخدم ولا يفتح أي ملف مشروع. نحقن فشلًا منطقيًا قبل/بعد الاستبدال ونفحص الملف الحقيقي بعد إغلاقه، لا انهيار نظام التشغيل.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · atomic_artifact_lab.py</span><button type="button" class="copy-btn" aria-label="نسخ مختبر استبدال ملف المخرجات">نسخ الكود</button></div>
-      <pre class="code-content"><code>import json
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import json
 import os
 from pathlib import Path
 from tempfile import NamedTemporaryFile, TemporaryDirectory

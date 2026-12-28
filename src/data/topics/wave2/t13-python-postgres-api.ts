@@ -2266,9 +2266,13 @@ export const topic40ApiArchitectureHtml = `
         <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong><bdi dir="ltr">200</bdi> · معاينة فقط</strong><p class="mt-1 text-sm leading-7">تم فحص المدخل وبناء مسودة محلية؛ لا سجل محفوظ أو طلب معتمد.</p></div>
       </div>
       <p class="mt-3 leading-7">انسخ الكود لملف جديد <code dir="ltr">request_contract_lab.py</code> وشغّله بـ <code dir="ltr">python request_contract_lab.py</code> (Python 3.11+ دون <code dir="ltr">-O</code>). يستخدم 12 حالة مصطنعة بلا أي HTTP أو ORM أو قاعدة بيانات أو بيانات شخصية، ويطبع أحكامًا فقط. العقد الافتراضي هنا اختار الرفض الصريح لأي حقل إضافي؛ لا تعمّم الرمز على كل إطار عمل.</p>
+      <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
       <div class="code-container my-4" dir="ltr">
         <div class="code-header"><span class="code-lang">Python · request_contract_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ تجربة عقد جسم الطلب">نسخ الكود</button></div>
-        <pre class="code-content"><code>import json
+        <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import json
 
 class JsonPolicyError(ValueError):
     pass
@@ -2364,8 +2368,12 @@ for label, raw, expected_status, expected_code in cases:
         <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>المفتاح نفسه والمعنى مختلف</strong><p>كمية 2 أو BH-02 ليست نفس العملية. وPython قد يعتبر True مساوية لـ1 بعد التحليل؛ لذلك لا تقارن القواميس غير المتحقّق منها.</p></div>
       </div>
       <p class="mt-3 leading-7">انسخ <bdi dir="ltr"><code>replay_body_meaning_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python replay_body_meaning_lab.py</code></bdi> (Python 3.11+، دون <bdi dir="ltr">-O</bdi>). نقرأ نصوص JSON ثابتة ونرفض المفاتيح المكررة أو الحقول غير المعتمدة أو كمية ليست عددًا صحيحًا من 1 إلى 3 قبل مقارنة زوج القيم. بيانات النطاق اصطناعية من سياق موثوق مفترض، مش من جسم الطلب. لا يوجد إنشاء أو تعديل لسجل؛ القاموس يمثل إيصالًا محفوظًا سابقًا فقط.</p>
+      <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
       <div class="code-container my-3" dir="ltr"><div class="code-header"><span class="code-lang">Python · replay_body_meaning_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر معنى طلب الإعادة">نسخ الكود</button></div>
-      <pre class="code-content"><code>import json
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import json
 
 ORIGINAL = '{"equipmentId":"BH-01","quantity":1}'
 SCOPE = ("student-A", "create-loan", "K-01")
@@ -2584,9 +2592,13 @@ BH-01 → 3</pre><p>سطران مختلفان بنفس المعرّف؛ كل ك�
         <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>بعد تحويل متسرّع إلى قاموس</strong><pre dir="ltr" class="whitespace-pre-wrap break-words text-left">BH-01 → 3</pre><p>اختفى السطر الأول. فحص القاموس وحده لا يستطيع إثبات أن القائمة الأصلية بلا تكرار.</p></div>
       </div>
       <p class="mt-3 leading-7">توقّع ماذا يحدث لو كانت الكميتان متساويتين؟ جرّب المقطع بملف <bdi dir="ltr"><code>list_contract_lab.py</code></bdi> ثم <bdi dir="ltr"><code>python list_contract_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). يبدأ من JSON سليم نحويًا فقط، ويفحص القائمة قبل أي كتابة.</p>
+      <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
       <div class="code-container my-3" dir="ltr">
         <div class="code-header"><span class="code-lang">Python · list_contract_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تكرار معرّف القائمة">نسخ الكود</button></div>
-        <pre class="code-content"><code>import json
+        <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import json
 
 # This exercise starts from already decoded valid JSON.
 def review_lines(lines):
@@ -2659,9 +2671,13 @@ L1 COMMITTED
 L2 REJECTED</pre><p class="text-sm leading-7">رمز 200 والملخص 2/1، لا نجاح كامل للدفعة. اربط كل نتيجة بالسطر، لا بموقعها في القائمة أو بمعرّف المعدّة وحده.</p></div>
       </div>
       <p class="mt-3 leading-7">انسخ <bdi dir="ltr"><code>batch_result_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python batch_result_lab.py</code></bdi> (Python 3.11+ دون <bdi dir="ltr">-O</bdi>). نفترض أن لقطة الطلب الداخلية ثابتة ومحددة، وأن الجسم الردّ المفكوك من JSON اجتاز فحص صيغة JSON قبل هذا الفحص؛ نختبر القيم والهوية والتغطية فقط. هذه ردود اصطناعية في الذاكرة بلا HTTP أو كتابة. وفق العقد التدريبي 200 يعني أن تقرير النتائج متاح؛ يطابق التقرير كل سطر مع الكمية نفسها، وCOMMITTED لا يحمل سبب رفض، وREJECTED يحمل السبب المحدد. تقرير غير مطابق يعني UNCONFIRMED للعملية، لا إثبات رفضها أو عدم حفظها.</p>
+      <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
       <div class="code-container my-3" dir="ltr">
         <div class="code-header"><span class="code-lang">Python · batch_result_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر عقد نتيجة الدفعة">نسخ الكود</button></div>
-        <pre class="code-content"><code>from copy import deepcopy
+        <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+from copy import deepcopy
 
 BATCH_ID = "BATCH-7"
 REQUEST = (("L1","BH-01",2), ("L2","BH-01",0), ("L3","BH-02",1))
@@ -3076,9 +3092,13 @@ print("Historical fixture only; scheduling, HTTP and storage NOT RUN")</code></p
         <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3"><strong>حد الحجم بالبايت</strong><p>الحروف العربية قد تحتاج أكثر من بايت بترميز UTF-8. نفحص حجم المصدر قبل التحليل، لا عدد محارف النص ولا حجمًا صرّح به العميل.</p></div>
       </div>
       <p class="mt-3 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>file_contract_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python file_contract_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). كل عينة في الذاكرة بواسطة BytesIO، ولا تُستخدم قيمة الاسم كمسار. قِس عدد البايتات المقروءة، ثم قارنه بالنتيجة بدون أي رفع حقيقي.</p>
+      <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
       <div class="code-container my-3" dir="ltr">
         <div class="code-header"><span class="code-lang">Python · file_contract_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر عقد الملف">نسخ الكود</button></div>
-        <pre class="code-content"><code>from io import BytesIO
+        <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+from io import BytesIO
 import json
 
 MAX_BYTES = 64  # Tiny limit chosen for this exercise.

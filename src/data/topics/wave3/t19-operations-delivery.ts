@@ -912,9 +912,13 @@ print("Report bytes only; application tests NOT RUN")</code></pre>
       <div class="rounded-xl border border-[var(--border-color)] p-3"><strong>لا استخراج</strong><p class="mt-1 text-sm leading-7">المختبر يصنع حزمًا اصطناعية صغيرة في الذاكرة. لا يفك ZIP، ولا يؤكد أمان معالجة حزمة مجهولة المصدر.</p></div>
     </div>
     <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>handoff_archive_preflight_lab.py</code></bdi> وشغّل <code dir="ltr">python handoff_archive_preflight_lab.py</code> دون <code dir="ltr">-O</code> (Python 3.11+ ومكتبات قياسية فقط). كل الأسماء والبيانات الوصفية مصطنعة ثابتة؛ نستخدم خاصية Unix صريحة لأن العقد هنا يحصر نوع الملف في regular file، ولا يفترض أنها متوفرة في كل ZIP. قيم الحدود 4 مدخلات و128 بايتًا للمدخل و200 بايت للمجموع تدريبية فقط. نفحص CRC للعينات الصغيرة التي أنشأناها بأنفسنا، لا لحزمة خارجية غير محدودة.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · handoff_archive_preflight_lab.py · ZIP in memory</span><button type="button" class="copy-btn" aria-label="نسخ مختبر فحص مدخلات حزمة التسليم">نسخ الكود</button></div>
-      <pre class="code-content"><code>from io import BytesIO
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+from io import BytesIO
 from zipfile import ZipFile, ZipInfo
 from stat import S_IFMT, S_IFREG, S_IFLNK
 import warnings
