@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { getTopicBySlug } from '../src/lib/topicRegistry';
+const linkNumber = (slug: string) => getTopicBySlug(slug)!.number;
 import { LOCAL_LABS, LOCAL_LAB_STARTER_OPTIONS, LOCAL_LAB_LOG_FILENAME, LOCAL_LAB_LOG } from '../src/data/localLabs';
 
 for (const javaScriptEnabled of [true, false]) {
@@ -33,7 +35,23 @@ for (const javaScriptEnabled of [true, false]) {
           await expect(card).toContainText('إذا قرأت الملف فقط ولم تجرّب التنقل');
         }
         if (lab.slug === 'project-demo-day') await expect(card).toContainText('JavaScript مفعّلة');
-        const link = card.getByRole('link');
+        const link = card.locator('a[href="/learn#learn-lab-' + lab.slug + '"]');
+        const setup = card.getByRole('link', { name: 'افتح فحص التجهيز للموضوع ' + linkNumber(lab.slug), exact:true });
+        await expect(setup).toHaveAttribute('href', '/learn#learn-lab-runtime-' + lab.family);
+        expect((await setup.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await setup.press('Enter');
+        const runtime = page.locator('#learn-lab-runtime-' + lab.family);
+        await expect(runtime).toBeFocused();
+        await expect(runtime).toBeInViewport();
+        if (lab.family === 'python') {
+          await page.keyboard.press('Tab');
+          await expect(runtime.locator('..').locator('summary')).toBeFocused();
+          await page.keyboard.press('Enter');
+          await expect(runtime.locator('..').locator('[data-python-assert-mode-help]')).toBeVisible();
+        }
+        await page.goBack();
+        await expect(page).toHaveURL('/start#start-local-lab');
+        expect(downloads).toBe(0);
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         await expect(link).toHaveAttribute('href', `/learn#learn-lab-${lab.slug}`);
         await expect(link).toHaveAccessibleDescription(/حدود التجربة/);

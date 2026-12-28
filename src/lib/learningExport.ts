@@ -1381,6 +1381,7 @@ ${starterLabs.length ? `<section class="archive-group" aria-labelledby="archive-
 <p>حدود التجربة: ${escapeHtmlText(lab.limit)}</p>
 ${runNote ? `<p><strong>قراءة أم تشغيل؟</strong> ${escapeHtmlText(runNote)}</p>` : ''}</div>
 <a class="back-link" href="#${escapeHtmlAttribute(archiveLabRowId(lab.slug))}" aria-describedby="archive-starter-scope-${escapeHtmlAttribute(lab.number)}"><bdi dir="ltr">${escapeHtmlText(lab.number)}</bdi> · ${escapeHtmlText(lab.name)}</a>
+<a class="back-link" href="#archive-lab-runtime-${lab.family}" aria-describedby="archive-starter-scope-${escapeHtmlAttribute(lab.number)}" aria-label="افتح فحص التجهيز للموضوع ${escapeHtmlAttribute(lab.number)}">افتح فحص التجهيز</a>
 </li>`).join('')}</ul>
 <p>اكتب المتوقع، واستخدم مجلدًا وبيانات تدريب منفصلين. إذا تعذّر تشغيل الأداة سجّل «لم يُنفّذ». النجاح في المختبر مش دليل إن مشروعك نجح، والحزمة ليست مشروعًا قابلًا للتشغيل تلقائيًا.</p>
 <a class="back-link" href="#archive-lab-log-title">افتح سجل أول تجربة</a>

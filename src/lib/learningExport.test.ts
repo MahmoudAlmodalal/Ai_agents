@@ -729,7 +729,7 @@ test('local lab indexes reference included lesson targets and only reviewed stan
   assert.ok(starterSection);
   assert.match(index, /href="#archive-first-lab"/);
   assert.deepEqual([...starterSection.matchAll(/href="#archive-lab-([^"]+)"/g)].map(match => match[1])
-    .filter(slug => slug !== 'log-title'), [git.slug, python.slug]);
+    .filter(slug => slug !== 'log-title'), [git.slug, 'runtime-bash', python.slug, 'runtime-python']);
   assert.match(starterSection, /href="#archive-lab-log-title"/);
   assert.doesNotMatch(starterSection, /https?:|href="\//);
   assert.match(readTextFile(materials, 'README.md'), /ابدأ بمختبر صغير حسب الأداة المتوفرة/);

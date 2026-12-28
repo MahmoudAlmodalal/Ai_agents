@@ -811,7 +811,22 @@ test.describe('Learner dashboard and export', () => {
       await expect(card).toContainText(lab.limit);
       await expect(card).toContainText('قراءة أم تشغيل؟');
       await expect(card).toContainText(option.runNote);
-      const shortcut = card.getByRole('link');
+      const shortcut = card.locator('a[href="#archive-lab-' + lab.slug + '"]');
+      const setup = card.getByRole('link', { name: /افتح فحص التجهيز للموضوع/ });
+      await expect(setup).toHaveAttribute('href', '#archive-lab-runtime-' + lab.family);
+      expect((await setup.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await setup.press('Enter');
+      const runtime = reader.locator('#archive-lab-runtime-' + lab.family);
+      await expect(runtime).toBeFocused();
+      await expect(runtime).toBeInViewport();
+      if (lab.family === 'python') {
+        await reader.keyboard.press('Tab');
+        await expect(runtime.locator('..').locator('summary')).toBeFocused();
+        await reader.keyboard.press('Enter');
+        await expect(runtime.locator('..').locator('[data-python-assert-mode-help]')).toBeVisible();
+      }
+      await reader.goBack();
+      await expect(reader).toHaveURL(localIndex+'#archive-first-lab');
       expect((await shortcut.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await expect(shortcut).toHaveAttribute('href', '#archive-lab-' + lab.slug);
       await expect(shortcut).toHaveAccessibleDescription(/حدود التجربة/);
