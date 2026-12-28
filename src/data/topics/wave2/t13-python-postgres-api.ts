@@ -2541,6 +2541,87 @@ console.log("Real API, database and browser UI NOT RUN");</code></pre>
       <!-- reader-example-return:api-json-id-precision-proof -->
     </section>
 
+    <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="api-json-nonfinite-patch-proof">
+      <h4 id="api-json-nonfinite-patch-proof" class="text-lg font-black">مختبر JSON: حسبت رقمًا غير صالح، ليش جسم التعديل صار null؟</h4>
+      <p class="mt-2 leading-7">نفترض عقدًا تدريبيًا لتعديل حد اختياري: غياب حقل <bdi dir="ltr">limit</bdi> يُبقي القيمة، وnull الصريحة تمسحها، والعدد المنتهي بين 0 و100 يغيّرها. هذا قرار المثال فقط، مش قاعدة لكل PATCH. لو أخطأ حساب الواجهة وأعطى NaN أو Infinity، فإن <bdi dir="ltr"><code>JSON.stringify</code></bdi> يحوّله إلى null في هذا الكائن. صار عندنا JSON سليم يحمل معنى مسح لم يقصده المستخدم!</p>
+      <p class="mt-2 leading-7">كمان <bdi dir="ltr"><code>1e400</code></bdi> له صيغة رقم JSON صالحة، لكن تحليله إلى Number في JavaScript يعطي Infinity. هذا مختلف عن كتابة NaN حرفيًا في JSON، وهي صيغة مرفوضة. فحص التركيب لا يضمن عددًا منتهيًا أو ملائمًا للعقد.</p>
+      <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>json_nonfinite_patch_lab.mjs</code></bdi> وشغّل <bdi dir="ltr"><code>node json_nonfinite_patch_lab.mjs</code></bdi> (Node.js 22+ دون حزم إضافية). نعاين النص المحلي فقط ونفصل نية الإبقاء والمسح والتغيير عن قيمة الحقل؛ الرفض لا ينتج جسم طلب.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">Node.js · json_nonfinite_patch_lab.mjs</span><button class="copy-btn" type="button" aria-label="نسخ مختبر الأعداد غير المنتهية في JSON">نسخ الكود</button></div>
+        <pre class="code-content"><code>import assert from "node:assert/strict";
+
+// Only this training contract: a limit between 0 and 100,
+// or explicit clear, or keep. No actual HTTP or persistence.
+function buildPatch(intent, value) {
+  if (intent === "keep") return { state: "READY", body: "{}" };
+  if (intent === "clear") {
+    return { state: "READY", body: '{"limit":null}' };
+  }
+  if (intent !== "set" || typeof value !== "number" ||
+      !Number.isFinite(value) || value &lt; 0 || value &gt; 100) {
+    return { state: "REJECTED", body: null };
+  }
+  return { state: "READY", body: JSON.stringify({ limit: value }) };
+}
+
+for (const [label, value] of [
+  ["NaN", NaN], ["positive infinity", Infinity],
+  ["negative infinity", -Infinity], ["explicit null", null],
+]) {
+  const raw = JSON.stringify({ limit: value });
+  assert.equal(raw, '{"limit":null}', label + " raw bytes");
+  console.log(label + " unsafe bytes: " + raw);
+}
+
+const overflow = JSON.parse('{"limit":1e400}').limit;
+assert.equal(overflow, Infinity);
+assert.equal(JSON.stringify({limit:overflow}), '{"limit":null}');
+assert.throws(() =&gt; JSON.parse('{"limit":NaN}'), SyntaxError);
+console.log("1e400 parses to Infinity; literal NaN is invalid JSON");
+
+const rejected = { state: "REJECTED", body: null };
+const cases = [
+  ["keep", "keep", undefined, {state:"READY",body:"{}"}],
+  ["clear", "clear", undefined, {state:"READY",body:'{"limit":null}'}],
+  ["zero", "set", 0, {state:"READY",body:'{"limit":0}'}],
+  ["decimal", "set", 2.5, {state:"READY",body:'{"limit":2.5}'}],
+  ["NaN", "set", NaN, rejected],
+  ["overflow", "set", overflow, rejected],
+  ["negative infinity", "set", -Infinity, rejected],
+  ["set null", "set", null, rejected],
+  ["missing set", "set", undefined, rejected],
+  ["empty text", "set", "", rejected],
+  ["numeric text", "set", "2.5", rejected],
+  ["out of range", "set", 101, rejected],
+  ["negative", "set", -1, rejected],
+  ["unknown intent", "edit", 2, rejected],
+];
+for (const [label, intent, value, expected] of cases) {
+  const actual = buildPatch(intent, value);
+  assert.deepEqual(actual, expected, label);
+  console.log(label + ": " + actual.state + "; " +
+    (actual.body === null ? "no body" : actual.body));
+}
+console.log("Local JSON preview only; HTTP, database and storage NOT RUN");</code></pre>
+      </div>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف البايتات التي تخفي نية التعديل</summary>
+        <ul class="mt-2 list-disc ps-5 space-y-2 text-sm leading-7">
+          <li>NaN وInfinity و-Infinity وnull الصريحة تعطي نفس النص <bdi dir="ltr"><code>{"limit":null}</code></bdi> عند التسلسل المباشر. ولا يستطيع خادم يستقبل هذه البايتات وحدها استعادة نية الواجهة الأصلية.</li>
+          <li>العقد التدريبي يجهّز جسمًا للإبقاء <code dir="ltr">{}</code> أو للمسح المقصود <code dir="ltr">{"limit":null}</code>، ويقبل صفرًا و2.5 للتغيير.</li>
+          <li>التغيير المقصود بقيمة غير منتهية أو نص رقمي أو نص فارغ أو null أو undefined أو رقم خارج النطاق يُرفض بلا جسم. لا تحوّل النص الفارغ إلى صفر باستدعاء Number بلا عقد واضح.</li>
+          <li>العدد <bdi dir="ltr">1e400</bdi> يتحول إلى Infinity أثناء التحليل؛ NaN الحرفية مرفوضة نحويًا. يختلف فحص القيم بعد التحليل عن فحص قواعد الصيغة الخام.</li>
+        </ul>
+      </details>
+      <p class="mt-2 leading-7"><strong>جرّب تعديلًا مقصودًا:</strong> احذف فحص Number.isFinite أو حد النطاق، أو استبدل فحص النوع والعدد المنتهي بتحويل رقمي ضمني، أو أعد جسم المسح عند فشل التحقق. Number.isFinite بحد ذاته لا يقبل النصوص الرقمية؛ فحص النوع الصريح هنا لتوضيح العقد. تأكد أن اختبار النص الناتج كاملًا وحالة الرفض يكتشفان الفرق، مش مجرد نجاح JSON.stringify.</p>
+      <p class="mt-2 leading-7"><strong>طبّق على مشروعك:</strong> في <bdi dir="ltr"><code>docs/API_CONTRACTS.md</code></bdi> وثّق معنى الغياب وnull والعدد وقواعد التحقق قبل التسلسل وبعد التحليل، وسياسة المسح وصلاحيته. لا تعتمد على مخطط TypeScript وحده أو تحقق الواجهة لحماية الخادم. قاعدة الدقة العشرية أو تحليل النص الرقمي قرار منفصل. لم يُنفّذ HTTP أو قاعدة بيانات أو حفظ فعلي؛ هذه معاينة نص محلية فقط.</p>
+      <div class="flex flex-wrap gap-2">
+        <a href="#api-request-contract-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع فحص جسم JSON الخام</a>
+        <a href="/learn/typescript-types#ts-optional-patch-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع عقد الحقل الاختياري في TypeScript</a>
+      </div>
+      <!-- reader-example-return:api-json-nonfinite-patch-proof -->
+    </section>
+
     <section class="callout note my-6" aria-labelledby="api-calendar-date-proof">
       <h4 id="api-calendar-date-proof" class="text-lg font-black">عقد التاريخ: اليوم مش لحظة عند منتصف الليل</h4>
       <p class="mt-2 leading-7">في مشروع تدريبي افترض أن <code dir="ltr">dueDate</code> يمثل يومًا على التقويم فقط، وأن <code dir="ltr">savedAt</code> يمثل لحظة حفظ محددة. لا تختر سياسة انتهاء الموعد من اسم الحقل؛ هل ينتهي عند بداية اليوم أو نهايته، وبأي منطقة زمنية؟ هذا قرار متطلبات مستقل.</p>

@@ -9,10 +9,10 @@ import {NODE_PRACTICE_ID,NODE_PRACTICE_LINK,nodePracticeExamples,NODE_PRACTICE_C
 test('Node practice selects exact present code headers, never guessed or duplicated headings',()=>{
   const topics=exampleDirectory(getAllTopics());
   const practices=nodePracticeExamples(topics);
-  assert.equal(practices.length,11);
+  assert.equal(practices.length,12);
   assert.deepEqual(practices.map(item=>[item.entry.slug,item.entry.anchor,item.entry.codeFilenames[0]]),NODE_PRACTICE_CANDIDATES.map(item=>[item.slug,item.anchor,item.filename]));
   const subset=topics.filter(topic=>topic.slug==='backend-architecture-api-contracts');
-  assert.equal(nodePracticeExamples(subset).length,1);
+  assert.equal(nodePracticeExamples(subset).length,2);
   const integration=topics.filter(topic=>topic.slug==='frontend-backend-integration');
   const session=nodePracticeExamples(integration).find(item=>item.anchor==='integration-session-switch-proof');
   assert.ok(session);
@@ -32,7 +32,7 @@ test('Node practice selects exact present code headers, never guessed or duplica
   assert.doesNotMatch(renderArchiveExampleDirectory(subset,false),/index\.html#archive-node-practice-entry/);
   assert.doesNotMatch(renderArchiveExampleDirectory([],true),new RegExp('id="'+NODE_PRACTICE_ID+'"'));
   const mismatched=subset.map(topic=>({...topic,entries:topic.entries.map(entry=>entry.anchor==='api-json-id-precision-proof'?{...entry,codeFilenames:['different.mjs']}:entry)}));
-  assert.equal(nodePracticeExamples(mismatched).length,0);
+  assert.equal(nodePracticeExamples(mismatched).length,1);
   assert.equal(nodePracticeExamples([...subset,...subset]).length,0);
 });
 test('partial materials with a Node example but no Node core lab still have the exact return anchor',()=>{
