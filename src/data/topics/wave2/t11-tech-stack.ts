@@ -39,7 +39,7 @@ export const topic30TypeScriptHtml = `
         <span>القاعدة الذهبية للأنواع في الفرونت إند</span>
       </div>
       <p class="leading-7">
-        الأنواع في TypeScript لا تضيف أي حجم إلى حزمة الجافاسكريبت النهائية للمتصفح؛ فهي تتبخر بالكامل وقت البناء (Zero Runtime Overhead). قيمتها الحقيقية تكمن في كونها وثيقة حية ومحققة آلياً لعقود النظام.
+        تعريفات type وinterface ومعلومات النوع فقط تُزال عادةً عند توليد JavaScript؛ لا تتحول تلقائيًا إلى فاحص بيانات. بعض ميزات TypeScript التي تنشئ قيمًا مثل enum العادي، وكود التحقق الفعلي، قد تبقى في ناتج التشغيل. قيمة الأنواع هي فحص الشيفرة وتوثيق العقد، وليس ضمان حجم الحزمة أو صحة البيانات الواردة.
       </p>
     </div>
   </div>
@@ -139,6 +139,82 @@ for (const [label, raw, expected] of fixtures) {
     <p class="mt-2 leading-7"><strong>سجّل دليلك:</strong> قارن الحالات الثماني بالمخرجات الفعلية، والمعرّفات والكميات عند النجاح، وليس عدد البطاقات وحده. إذا ما شغّلت المثال سجّل «لم يُنفّذ». الكود يرسم قرارًا فقط، لا واجهة ولا يرسل طلبًا. ما أثبتنا صلاحيات API أو اكتمال مخطط بيانات المشروع أو أن شاشة React تعرض الحالات. افحصها في مشروعك بشكل مستقل.</p>
     <a href="#ts-runtime-input-example" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">ارجع لفحص النوع وقت التشغيل لبطاقة واحدة</a>
     <!-- reader-example-return:ts-json-list-local-lab -->
+  </section>
+
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="ts-predicate-contract-proof">
+    <h4 id="ts-predicate-contract-proof" class="text-lg font-black">مختبر TypeScript: دالة Type Guard نجحت بالترجمة، هل فحصها صحيح؟</h4>
+    <p class="mt-2 leading-7">لو كتب وكيل البرمجة دالة <bdi dir="ltr"><code>value is Card</code></bdi> تتحقق من وجود مفتاحين فقط، TypeScript يستخدم هذا الوعد لتضييق نوع القيمة عند رجوع true. لكنه لا يبرهن أن منطق هذا الوعد يكفي. وجود quantity لا يضمن أنها رقم، ووجود id لا يضمن أنه نص. نفترض بطاقة تدريبية تحتاج معرّفًا نصيًا غير فارغ وكمية عددًا صحيحًا آمنًا لا يقل عن صفر.</p>
+    <p class="mt-2 leading-7">انسخ الكود إلى <bdi dir="ltr"><code>type_predicate_lab.ts</code></bdi> في مجلد تدريب مستقل فيه TypeScript وNode.js مثبتان محليًا. استخدم مجلد إخراج جديد في كل محاولة؛ لا تشغّل الناتج إذا فشل المترجم. نختبر نسختين لنفس فاحص النوع على عشرة نصوص JSON صحيحة التركيب؛ لا API أو قاعدة بيانات.</p>
+    <pre dir="ltr" class="whitespace-pre-wrap break-words text-left text-xs leading-6">npx --no-install tsc --strict --target ES2022 --module commonjs --skipLibCheck --noEmitOnError --outDir out-predicate type_predicate_lab.ts
+node out-predicate/type_predicate_lab.js</pre>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">TypeScript · type_predicate_lab.ts</span><button class="copy-btn" type="button" aria-label="نسخ مختبر دالة تضييق النوع">نسخ الكود</button></div>
+      <pre class="code-content"><code>type Card = { id: string; quantity: number };
+type Check = (value: unknown) =&gt; value is Card;
+
+// Deliberately wrong: existing keys are not enough.
+function weakCard(value: unknown): value is Card {
+  return value !== null &amp;&amp; typeof value === "object" &amp;&amp;
+    "id" in value &amp;&amp; "quantity" in value;
+}
+
+// This fixture's contract requires a nonempty ID and safe integer &gt;= 0.
+function checkedCard(value: unknown): value is Card {
+  if (value === null || typeof value !== "object" ||
+      Array.isArray(value)) return false;
+  if (!("id" in value) || !("quantity" in value)) return false;
+  return typeof value.id === "string" &amp;&amp; value.id.length &gt; 0 &amp;&amp;
+    typeof value.quantity === "number" &amp;&amp;
+    Number.isSafeInteger(value.quantity) &amp;&amp; value.quantity &gt;= 0;
+}
+
+function show(value: unknown, check: Check): string {
+  if (!check(value)) return "REJECTED";
+  // Both predicates let the compiler treat value as Card.
+  try {
+    return value.id.toUpperCase() + ":" + value.quantity.toFixed(0);
+  } catch (error) {
+    if (error instanceof TypeError) return "TYPE_ERROR";
+    throw error;
+  }
+}
+
+const cases: [string, string, string, string][] = [
+  ["zero", '{"id":"a","quantity":0}', "A:0", "A:0"],
+  ["valid", '{"id":"b","quantity":3}', "B:3", "B:3"],
+  ["string number", '{"id":"a","quantity":"3"}', "TYPE_ERROR", "REJECTED"],
+  ["numeric id", '{"id":7,"quantity":3}', "TYPE_ERROR", "REJECTED"],
+  ["missing", '{"id":"a"}', "REJECTED", "REJECTED"],
+  ["negative", '{"id":"a","quantity":-1}', "A:-1", "REJECTED"],
+  ["fraction", '{"id":"a","quantity":2.5}', "A:3", "REJECTED"],
+  ["empty ID", '{"id":"","quantity":2}', ":2", "REJECTED"],
+  ["unsafe number", '{"id":"a","quantity":9007199254740992}',
+    "A:9007199254740992", "REJECTED"],
+  ["null", "null", "REJECTED", "REJECTED"],
+];
+for (const [label, raw, weakExpected, strictExpected] of cases) {
+  const value: unknown = JSON.parse(raw);
+  const weak = show(value, weakCard);
+  const checked = show(value, checkedCard);
+  if (weak !== weakExpected || checked !== strictExpected) {
+    throw new Error(label + ": " + weak + " / " + checked);
+  }
+  console.log(label + ": weak=" + weak + "; checked=" + checked);
+}
+console.log("Local JSON only; API and browser NOT RUN");</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">قارن نجاح المترجم مع عشر حالات تشغيل</summary>
+      <div class="grid gap-2 sm:grid-cols-2 mt-2 text-sm leading-7">
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>فحص وجود المفاتيح فقط</strong><p>المترجم يسمح باستدعاء toUpperCase وtoFixed في الفرع الذي رجع true. لكن النص بدل الرقم أو الرقم بدل المعرّف يعطي TypeError فعليًا، وبعض القيم المخالفة مثل الكسر والسالب تمر دون خطأ تشغيل. عرض 2.5 بعد تقريبه إلى 3 ليس كمية صحيحة.</p></div>
+        <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>فحص العقد</strong><p>الصفر والكمية 3 يقبلان بالمعرّف الصحيح؛ الحقل الغائب أو النوع الخاطئ أو الرقم السالب أو الكسر أو المعرّف الفارغ أو العدد غير الآمن أو null تُرفض دون اختراع كمية بديلة.</p></div>
+      </div>
+      <p class="mt-2 leading-7">هذا فحص لقيم JSON بعد التحليل، وليس تحققًا من النص الخام أو كيان المعدات الكامل. تعليق الدالة <bdi dir="ltr">value is Card</bdi> لا يضيف تحققًا تلقائيًا. كذلك type number وحده لا يعبّر عن قيد عدد صحيح آمن. في مثالنا نرفض قيمًا قد تطابق النوع البنيوي لكنها تخالف قاعدة كمية التدريب.</p>
+    </details>
+    <p class="mt-2 leading-7"><strong>جرّب تغييرًا مقصودًا:</strong> غيّر توقيع Check إلى boolean فقط ولاحظ فشل الترجمة عند استخدام القيمة unknown. ثم ارجع للتوقيع الأصلي وجرّب إزالة قيد المعرّف غير الفارغ، أو إزالة فحص العدد الصحيح الآمن، أو استخدام Number(quantity) في التحقق دون تحويل القيمة الأصلية. قارن أي تغييرات يرفضها المترجم وأيها تمر بالترجمة لكن يفشل اختبار التشغيل. لا تصلح الفحص بتغيير نوع النتيجة إلى any.</p>
+    <p class="mt-2 leading-7"><strong>طبّق على مشروعك:</strong> في <bdi dir="ltr"><code>docs/TYPESCRIPT_GUIDELINES.md</code></bdi> اكتب قيود العقد ومصدر كل قيد، وأمر فحص المترجم، ونتيجة حالات الفحص السلبية والإيجابية الفعلية. لا تعتبر نجاح tsc دليلًا كافيًا على دالة Guard أنشأها AI. لم يُنفّذ API أو واجهة متصفح أو تحقق صلاحيات حقيقي.</p>
+    <a href="#ts-runtime-input-example" class="inline-flex min-h-[44px] items-center rounded-md px-2 font-bold underline">ارجع لفحص البطاقة عند حد البيانات</a>
+    <!-- reader-example-return:ts-predicate-contract-proof -->
   </section>
 
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="ts-optional-patch-proof">

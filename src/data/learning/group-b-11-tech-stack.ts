@@ -57,6 +57,7 @@ export const TOPIC_DRAFTS_GROUP_B_11: Record<string, TopicDraft> = {
     sections: [
       { id: 'inputs', heading: 'ابدأ من البيانات المعتمدة', body: 'المدخل ERD وجرد الشاشات، لا تخمين من واجهة منفردة. حوّل الحقول والعلاقات إلى أنواع مشتركة؛ استخدم union لقيم الحالة، وحقلًا اختيارياً فقط عندما تسمح القاعدة بغيابه. TypeScript يفحص الشيفرة وقت التطوير ولا يتحقق وحده من JSON وقت التشغيل.' },
       { id: 'example', heading: 'مثال توضيحي: حالة طلب', body: "الاتحاد draft وsubmitted وaccepted وcancelled مثال تعليمي بأربع حالات فقط، وليس LoanStatus المعتمد ذي الحالات الخمس في BorrowHub. استبدل الحالات بما يحدده ERD لمشروعك. لا تجعل الحقل اختيارياً لإخفاء قيمة ناقصة. يفحص TypeScript الشيفرة المعلّمة وقت التطوير؛ أما JSON الوارد فيحتاج تحققاً وقت التشغيل عند حد النظام." },
+      { id: 'predicate-contract', heading: 'دالة تضييق النوع ليست إثباتًا بذاتها', body: 'في مختبر TypeScript المحلي، دالة value is Card الضعيفة تتحقق من المفاتيح فقط؛ strict يقبل استعمال القيمة كـ Card إذا رجعت true، لكن النص بدل العدد أو الرقم بدل المعرّف يسبب TypeError، وقد تمر قيود كمية خاطئة دون خطأ تشغيل. الفاحص الثاني يتحقق من قيد المعرّف النصي غير الفارغ والعدد الصحيح الآمن غير السالب؛ افحص الحالات العشر بما فيها الصفر والكسر والعدد غير الآمن. type وinterface تُزال عند الترجمة، والتحقق وقت التشغيل يحتاج كودًا. لا API أو واجهة حقيقية.' },
       { id: 'optional-patch-contract', heading: 'غياب الحقل يختلف عن null', body: 'في عقد تعديل الملاحظة التدريبي، note?: string | null يعبّر عن ثلاثة معانٍ متفق عليها: غياب الحقل يبقي النص، null صريحة تمسحه، ونص غير فارغ يستبدله. مع strict وexactOptionalPropertyTypes لا يسمح بإسناد undefined صراحةً إلى هذا الحقل؛ JSON.stringify لقيمة كائن فيها undefined يحذف الحقل. فحص TypeScript الساكن وفحص JSON وقت التشغيل مستقلان؛ لا تستنتج التعديل الفعلي من المعاينة.' },
       { id: 'status-display-coverage', heading: 'غطّ كل حالة معلنة ولا تخترع حالة عند القراءة', body: 'في عقد توضيحي، satisfies Record<Status, string> يفحص خريطة نصوص ثابتة وقت الترجمة. إضافة حالة للعقد دون خريطة تكشف نقص التغطية؛ ثم نعيد الفحص بعد تعديل متعمد. JSON من نسخة أخرى يبقى unknown إذا لم يطابق مفتاحًا فعليًا. اختبار المفتاح الموروث يميز فحص التشغيل من فحص المترجم. لا يثبت انتقالات الحالة أو صلاحيات المنتج. التوافق البنيوي لا يحذف الخصائص الفعلية: متغير بنوع أضيق قد يحتفظ بحقول إضافية في JSON، وsatisfies لا يصفّيها. أنشئ جسمًا بالحقول المحددة وافحص ناتجه وقت التشغيل؛ لا يدّعي المثال حماية بيانات وصلت إلى المتصفح بالفعل. في مختبر معرّف TypeScript المفقود، Record بمفتاح string لا يخلق سجلًا لكل مفتاح؛ افصل فحص noUncheckedIndexedAccess عن سلوك Map.get وميّز الغياب عن كمية صفر.' },
       { id: 'exercise', heading: 'مهمة وبرومبت ومخرج', body: 'برومبت: «اشتق الأنواع من ERD والعينة؛ اعرض كل افتراض كسؤال، واكتب اختباراً يرفض حالة غير مدرجة، ولا تستخدم any». سلّم العقود وفحص البيانات إلى بناء المكونات في الموضوع 31.' },
@@ -187,7 +188,7 @@ LEARNING_CONTENT_GROUP_B_11['tailwind-css-responsive'].contentVersion = 9;
 LEARNING_CONTENT_GROUP_B_11['react-components-state'].contentVersion = 12;
 
 // Refresh the saved TypeScript lesson to include the runtime data check.
-LEARNING_CONTENT_GROUP_B_11['typescript-types'].contentVersion = 6;
+LEARNING_CONTENT_GROUP_B_11['typescript-types'].contentVersion = 7;
 
 // Refresh the saved Next.js lesson to include the route-state distinctions.
 LEARNING_CONTENT_GROUP_B_11['nextjs-app-router'].contentVersion = 10;
