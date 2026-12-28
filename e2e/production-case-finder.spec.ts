@@ -2,6 +2,7 @@ import {expect,test} from '@playwright/test';
 
 const sets=[
   {lesson:15,index:'qa-evidence-example-index',name:'أدلة الاختبار',count:27,query:'الكِيبورد',target:'qa-proof-keyboard-path',foreign:'#incident-example-no-errors',back:'ارجع لنفس المثال في فهرس الاختبار'},
+  {lesson:16,index:'draft-case-index',name:'مراجعة اقتراح الذكاء',count:26,query:'Precision',target:'draft-case-task-classification',foreign:'#qa-proof-keyboard-path',back:'ارجع لنفس المثال في فهرس المراجعة'},
   {lesson:19,index:'incident-case-index',name:'قراءة الأعطال',count:23,query:'العدّاد رجع للصفر',target:'incident-example-counter-reset',foreign:'#qa-proof-keyboard-path',back:'ارجع لنفس المثال في فهرس الأعطال'},
 ] as const;
 
@@ -55,6 +56,17 @@ for(const set of sets){
     if(set.lesson===15){
       await field.fill('مراجعة طريقة الاختبار نفسها');
       await expect(list).toHaveCount(10);
+    }
+    if(set.lesson===16){
+      for(const query of ['Accuracy','Recall','٩٠٪','مهام ضائعة']){
+        await field.fill(query);
+        await expect(list).toHaveCount(1);
+        await expect(list.first()).toHaveAttribute('href','#draft-case-task-classification');
+      }
+      await field.fill('كيف نقارن جودة الردود');
+      await expect(list).toHaveCount(7);
+      await field.fill('M-01'); // answer-only data, not an indexed heading
+      await expect(list).toHaveCount(0);
     }
     for(const query of [set.foreign,'https://outside.invalid/#'+set.target,path+'#'+set.target,'#unknown']){
       await field.fill(query);
@@ -115,4 +127,109 @@ test('incident finder excludes ambiguous duplicate target and preserves a real n
     await expect(list).toHaveCount(1);
     await expect(list).toHaveAttribute('href','#incident-example-stale-sample');
   }finally{release();}
+});
+
+test('draft finder keeps enlarged search result, native answer and worksheet available without an extra activation',async({page})=>{
+  const route='/learn/production/16', target='draft-case-task-classification';
+  await page.setViewportSize({width:320,height:800});
+  await page.goto(route+'#draft-case-index');
+  const search=page.getByRole('search',{name:'بحث أمثلة مراجعة اقتراح الذكاء'});
+  const field=search.getByRole('searchbox'), result=search.locator('a[data-production-case-result]');
+  await field.fill('Precision');
+  await expect(result).toHaveCount(1);
+  await page.evaluate(()=>document.documentElement.style.setProperty('font-size','32px','important'));
+  await field.press('Enter');
+  await expect(result).toBeFocused();
+  const box=(await result.boundingBox())!;
+  expect(box.height).toBeGreaterThanOrEqual(44);
+  expect(box.width).toBeGreaterThanOrEqual(44);
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x+box.width).toBeLessThanOrEqual(320);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  // Record the actual native disclosure state in the click event, before
+  // asynchronous hash navigation can run its own reveal handler.
+  await page.evaluate(()=>{
+    const observations:{id:string;open:boolean}[]=[];
+    Object.assign(window,{classificationNavigation:observations});
+    document.addEventListener('click',event=>{
+      const link=event.target instanceof Element? event.target.closest('a[href^="#"]'):null;
+      const id=link?.getAttribute('href')?.slice(1);
+      if(id==='draft-case-task-classification'||id==='ai-evaluation-worksheet'){
+        observations.push({id,open:document.getElementById(id)?.closest('details')?.open===true});
+      }
+    });
+  });
+  await result.press('Enter');
+  const summary=page.locator('#'+target),details=summary.locator('..');
+  await expect(summary).toBeFocused();
+  await expect(details).toHaveAttribute('open','');
+  await expect(details.getByText('اكشف الفرق بين الدقّة والاسترجاع وصحة الاقتراحات',{exact:true})).toBeVisible();
+  await details.getByRole('link',{name:'افتح قالب توثيق تصنيف المهام'}).press('Enter');
+  const worksheet=page.locator('#ai-evaluation-worksheet');
+  await expect(worksheet).toBeFocused();
+  await expect(worksheet.locator('..')).toHaveAttribute('open','');
+  await expect(worksheet.locator('..').getByRole('textbox',{name:'قالب Markdown'})).toHaveValue(/إذا قيّمت تصنيف وجود مهمة/);
+  expect(await page.evaluate(()=>Reflect.get(window,'classificationNavigation'))).toEqual([{id:target,open:true},{id:'ai-evaluation-worksheet',open:true}]);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  await page.goBack();
+  await expect(page).toHaveURL(route+'#'+target);
+  await expect(summary).toBeFocused();
+  await page.goBack();
+  await expect(page).toHaveURL(route+'#draft-case-index');
+  await expect(result).toBeFocused();
+  await expect(field).toHaveValue('Precision');
+  await result.press('Escape');
+  await expect(field).toBeFocused();
+  expect(await page.evaluate(()=>Object.keys(localStorage).some(key=>key.includes('draft-case-query')))).toBe(false);
+});
+
+test('draft finder preserves native target validation with delayed scripts',async({page})=>{
+  let release!:()=>void;
+  const gate=new Promise<void>(resolve=>{release=resolve;});
+  await page.route('**/_next/static/**/*.js',async route=>{await gate;await route.continue();});
+  try{
+    await page.goto('/learn/production/16#draft-case-index',{waitUntil:'commit'});
+    await expect(page.locator('#draft-index-entry-draft-case-task-classification')).toBeVisible();
+    await expect(page.getByText('فهرس الحالات الكامل متاح بالأسفل بدون JavaScript؛ استخدم بحث المتصفح باسم الحالة أو المجموعة.',{exact:true})).toBeVisible();
+    await page.locator('#draft-index-entry-draft-case-task-classification').evaluate(node=>node.setAttribute('href','#draft-case-stale'));
+    await page.locator('summary#draft-case-source-access').evaluate(node=>{
+      const duplicate=document.createElement('span');duplicate.id=node.id;document.body.append(duplicate);
+    });
+    release();
+    const search=page.getByRole('search',{name:'بحث أمثلة مراجعة اقتراح الذكاء'});
+    const field=search.getByRole('searchbox'),list=search.locator('a[data-production-case-result]');
+    for(const query of ['Precision','#draft-case-source-access']){
+      await field.fill(query);await expect(list).toHaveCount(0);
+    }
+    await field.fill('#draft-case-stale');
+    await expect(list).toHaveCount(1);await expect(list).toHaveAttribute('href','#draft-case-stale');
+  }finally{release();}
+});
+
+test('draft search return does not steal focus if a different control receives it during Back',async({page})=>{
+  const route='/learn/production/16';
+  await page.goto(route+'#draft-case-index');
+  const search=page.getByRole('search',{name:'بحث أمثلة مراجعة اقتراح الذكاء'});
+  const field=search.getByRole('searchbox'),result=search.locator('a[data-production-case-result]');
+  await field.fill('Precision');
+  await field.press('Enter');
+  await result.press('Enter');
+  await expect(page.locator('#draft-case-task-classification')).toBeFocused();
+  await page.evaluate(()=>{
+    // The capture listener queues a focus choice before the finder's own
+    // animation frame, but after native fragment focus restoration.
+    window.addEventListener('popstate',()=>{
+      requestAnimationFrame(()=>{
+        document.getElementById('draft-case-query')?.focus({preventScroll:true});
+        Object.assign(window,{draftFocusFixture:document.activeElement?.id});
+      });
+    },{once:true,capture:true});
+  });
+  await page.goBack();
+  await expect(page).toHaveURL(route+'#draft-case-index');
+  await page.evaluate(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+  expect(await page.evaluate(()=>Reflect.get(window,'draftFocusFixture'))).toBe('draft-case-query');
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue('Precision');
+  await expect(result).toHaveCount(1);
 });

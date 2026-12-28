@@ -7,7 +7,7 @@ import styles from './production.module.css';
 export function AiEvaluationTemplate() {
   return <details className={`${styles.workshopHelp} ${styles.workedTrace}`}>
     <summary id={AI_EVALUATION_WORKSHEET_ID} className={styles.jumpTarget}>افتح قالب تقييم الاقتراح أو الحل الأبسط</summary>
-    <OpenDetailsFragment prefix={AI_EVALUATION_WORKSHEET_ID} />
+    <OpenDetailsFragment prefix={AI_EVALUATION_WORKSHEET_ID} openBeforeNavigation />
     <p>انسخه إلى <code dir="ltr">ai-evaluation.md</code>. مش لازم تضيف نموذجًا لتستخدم القالب. اكتب شو جرّبت فعلًا، وميّز «لا ينطبق» عن «لم تُختبر».</p>
     <a href={`#${AI_EVALUATION_BLANK_ID}`} className={`${styles.secondary} no-print mt-2`}>تخطّ الأمثلة وافتح نص القالب الفارغ</a>
     <details className={styles.releaseAnswer}>

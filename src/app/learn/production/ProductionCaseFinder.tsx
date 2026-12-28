@@ -4,7 +4,7 @@ import {useEffect,useRef,useState} from 'react';
 import {BidiText} from '@/src/components/BidiText';
 import {searchReleaseCases,type ReleaseCaseSearchEntry} from '@/src/lib/releaseCaseSearch';
 import {internalSameTabLink,restoreResultFocus} from '@/src/lib/localNavigationReturn';
-import {RELEASE_CASE_INDEX_ID,QA_CASE_INDEX_ID,INCIDENT_CASE_INDEX_ID} from '@/src/lib/productionAnchors';
+import {RELEASE_CASE_INDEX_ID,QA_CASE_INDEX_ID,INCIDENT_CASE_INDEX_ID,DRAFT_CASE_INDEX_ID} from '@/src/lib/productionAnchors';
 import styles from './production.module.css';
 
 const focus='focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
@@ -12,6 +12,7 @@ const focus='focus-visible:outline-2 focus-visible:outline-offset-2 focus-visibl
 const variants={
   release:{index:RELEASE_CASE_INDEX_ID,entryPrefix:'release-index-link-',target:/^#(release-[a-z0-9-]+)$/,name:'قرار الإصدار',placeholder:'مثال: CSV أو التزامن'},
   qa:{index:QA_CASE_INDEX_ID,entryPrefix:'qa-index-entry-',target:/^#(qa-proof-[a-z0-9-]+)$/,name:'أدلة الاختبار',placeholder:'مثال: الفشل أو الكيبورد'},
+  draft:{index:DRAFT_CASE_INDEX_ID,entryPrefix:'draft-index-entry-',target:/^#(draft-case-[a-z0-9-]+)$/,name:'مراجعة اقتراح الذكاء',placeholder:'مثال: Precision أو الموعد'},
   incident:{index:INCIDENT_CASE_INDEX_ID,entryPrefix:'incident-index-entry-',target:/^#(incident-[a-z0-9-]+)$/,name:'قراءة الأعطال',placeholder:'مثال: القياس أو التعافي'},
 } as const;
 
@@ -48,10 +49,17 @@ export function ProductionCaseFinder({kind}:{kind:keyof typeof variants}){
       const previous=pending.current;
       if(previous?.from!==window.location.href)return;
       pending.current=null;
+      const previousCase=document.getElementById(previous.id);
+      const focusedCase=previousCase?.tagName==='SUMMARY'&&document.activeElement===previousCase?previousCase:null;
       window.cancelAnimationFrame(frame);
       frame=window.requestAnimationFrame(()=>{
+        if(window.location.href!==previous.from)return;
         const link=Array.from(list.current?.querySelectorAll<HTMLAnchorElement>('a[data-production-case-result]')??[]).find(anchor=>anchor.dataset.productionCaseResult===previous.id);
-        if(link)restoreResultFocus(link,document.getElementById(window.location.hash.slice(1)));
+        // After visiting a worksheet and then going Back twice, Chromium can
+        // leave focus on the exact case that we previously opened from search.
+        // Allow only that unchanged focus, not another control the learner chose.
+        const restored=document.activeElement===focusedCase?focusedCase:document.getElementById(window.location.hash.slice(1));
+        if(link)restoreResultFocus(link,restored);
       });
     }
     window.addEventListener('popstate',onPop);

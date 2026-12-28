@@ -1,3 +1,4 @@
+import { ProductionCaseFinder } from './ProductionCaseFinder';
 import { TaskClassificationExample } from './TaskClassificationExample';
 import { CollapseDraftExamples } from './CollapseDraftExamples';
 import { PRODUCTION_DRAFT_LAB_ID } from '@/src/data/productionSupplement';
@@ -111,9 +112,10 @@ export function DraftReviewExample() {
         <a href={`#${AI_FIRST_CARD_ID}`} className={`${styles.secondary} no-print mt-2`}>شوف كيف تكتب أول بطاقة تقييم اقتراح</a>
       </div>
       <p><strong>سؤال إضافي:</strong> لو الخدمة رجّعت تاريخًا بصيغة صحيحة، بس الطالب ما كتب تاريخًا أصلًا، هل نجاح فحص الصيغة يكفي لتعبئة الحقل؟</p>
-      <OpenDetailsFragment prefix="draft-case-" />
+      <OpenDetailsFragment prefix="draft-case-" openBeforeNavigation />
+      <h3 id={draftCaseIndex} tabIndex={-1} className={styles.caseIndexTitle+' '+styles.jumpTarget}>أمثلة مراجعة اقتراح الذكاء</h3>
+      <ProductionCaseFinder kind="draft" />
       <nav className={styles.lessonContents} aria-labelledby={draftCaseIndex}>
-        <h3 id={draftCaseIndex} tabIndex={-1} className={styles.jumpTarget}>أمثلة مراجعة اقتراح الذكاء</h3>
         <CollapseDraftExamples ids={draftCaseIds} />
         <div className="grid w-full min-w-0 gap-3 sm:grid-cols-2">
           {draftCaseGroups.map(({ id, title, cases }) => (
@@ -542,7 +544,7 @@ export function DraftReviewExample() {
         </div>
       </details>
       <details className={styles.releaseAnswer}>
-        <summary id="draft-case-task-classification" className={styles.jumpTarget}>الدقّة ٩٠٪ بالجولتين. أي وحدة اكتشفت المهام؟</summary>
+        <summary id="draft-case-task-classification" className={styles.jumpTarget}>الدقّة ٩٠٪ بالجولتين. أي وحدة اكتشفت المهام؟ <bdi dir="ltr">(Accuracy / Precision / Recall)</bdi></summary>
         <TaskClassificationExample />
         <div className={styles.evidenceSheetActions}>
           <a href={'#'+AI_EVALUATION_WORKSHEET_ID} className={styles.secondary}>افتح قالب توثيق تصنيف المهام</a>
