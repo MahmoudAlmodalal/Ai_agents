@@ -69,9 +69,13 @@ CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]</code></p
     <h4 id="docker-layer-removal-proof" class="text-lg font-black">مختبر طبقات الصورة: الملف اختفى، هل اختفت بياناته من الطبقة القديمة؟</h4>
     <p class="mt-2 leading-7">تخيّل بناءً نسخ ملفًا مؤقتًا ثم أزاله في خطوة لاحقة. قد تكون نتيجة نظام الملفات الظاهر في الحاوية مطابقة لصورة لم يُنسخ الملف إليها أصلًا، لكن الطبقة السفلى لا تُعاد كتابتها لمجرد إضافة طبقة إزالة. وفق صيغة طبقات OCI، ملف فارغ اسمه يبدأ بـ <code dir="ltr">.wh.</code> يمثّل إزالة مسار من الطبقات الأقدم (whiteout)، وليس مسح محتوى أرشيفها.</p>
     <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>oci_layer_lab.py</code></bdi> وشغّله بـ Python 3.11+ دون <code dir="ltr">-O</code>. نص <bdi dir="ltr">TRAINING_ONLY</bdi> علامة تدريب غير سرية. نبني أرشيفات tar فعلية بالذاكرة، ونطبّق فقط قاعدة الملفات العادية المسطّحة التي أنشأناها نحن. لا فتح أرشيف خارجي أو استخراج ملفات إلى الجهاز أو الاتصال بـ Docker أو registry.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · oci_layer_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر إزالة ملف من طبقة الصورة">نسخ</button></div>
-      <pre class="code-content"><code>from hashlib import sha256
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+from hashlib import sha256
 from io import BytesIO
 from tarfile import TarInfo, open as tar_open
 
@@ -245,9 +249,13 @@ docker run --rm -p 127.0.0.1:3000:3000 learner-web:dev</code></pre>
     <p class="mt-2 leading-7">في Compose عندنا مصدران مختلفان: ملف <bdi dir="ltr"><code>--env-file</code></bdi> يزوّد قيم استبدال المتغيرات في تعريف الخدمات؛ أما <bdi dir="ltr"><code>env_file:</code></bdi> داخل الخدمة فيحدد متغيرات بيئة الحاوية. في المثال اخترنا منفذ المضيف من LAB_PORT، وقيمة LAB_MODE من داخل الخدمة تتغلب على القيمة الموجودة في ملف بيئة الحاوية.</p>
     <p class="mt-2 leading-7"><strong>توقّع:</strong> إذا كان LAB_PORT في ملف الاستبدال 8081 وفي بيئة أمر Compose نفسه 8181، أي منفذ يظهر في النموذج؟ وهل LAB_INTERPOLATION_ONLY موجود تلقائيًا داخل الحاوية؟</p>
     <p class="mt-2 leading-7">هذا مختبر إعداد فقط. تحتاج Python 3.11+ وDocker Compose مثبتًا على Linux/macOS/WSL. انسخ الملف باسم <bdi dir="ltr"><code>compose_config_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python compose_config_lab.py</code></bdi> دون <code dir="ltr">-O</code>. نعزل HOME وإعداد Docker في مجلد التدريب؛ لذلك قد لا يظهر ملحق Compose المثبّت لحسابك فقط. إذا لديك CLI مستقل رسمي موثوق ومثبت بالفعل، يمكن تمرير مساره المطلق كوسيط واحد. إذا لم تتوفر الأداة في البيئة المعزولة، سجّل «لم يُنفّذ» بدل استخدام إعدادات مشروعك. الملفات الأربعة تدريبية داخل مجلد مؤقت خاص بالمختبر، والصورة باسم نطاق غير صالح للاستخدام الحقيقي. ننفّذ <code dir="ltr">config</code> فقط، لا build ولا pull ولا up ولا حاجة لتشغيل محرك الحاويات.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · compose_config_lab.py · config only</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تحقق Compose">نسخ</button></div>
-      <pre class="code-content"><code>import json
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import json
 import os
 import subprocess
 import sys
@@ -343,9 +351,13 @@ with TemporaryDirectory(prefix="compose-config-lab-") as folder:
     <p class="mt-2 leading-7">في BorrowHub نفترض خدمتين داخل شبكة Compose عادية، اسم القاعدة <bdi dir="ltr">db</bdi> ومنفذها الداخلي 5432. ربط <bdi dir="ltr">127.0.0.1:15432:5432</bdi> مخصص للوصول من المضيف المحلي؛ من حاوية API نفسها، <bdi dir="ltr">localhost</bdi> يشير للحاوية نفسها، وليس للقاعدة. إذا اشتركت الخدمتان في الشبكة فالوجهة المتوقعة هنا <bdi dir="ltr">db:5432</bdi>، مش منفذ المضيف. لا نحتاج نشر منفذ القاعدة أصلًا إذا كان الوصول المطلوب داخليًا فقط.</p>
     <p class="mt-2 leading-7"><strong>توقّع قبل الفحص:</strong> هل يقبل Compose عنوانًا خاطئًا داخل متغير بيئة التطبيق؟ وهل يكفي كتابة اسم الخدمة إذا لم تشترك الخدمتان في شبكة؟</p>
     <p class="mt-2 leading-7">انسخ الكود باسم <bdi dir="ltr">compose_network_lab.py</bdi> وشغّله بـ Python 3.11+ دون <code dir="ltr">-O</code> وبنفس شروط <a href="#docker-compose-config-proof" class="inline-flex min-h-11 items-center underline">مختبر الإعداد السابق</a>، مع CLI موثوق متوفر. المجلد وملف الإعداد وقيمه اصطناعية ومعزولة؛ نستخدم JSON المقبول كـ YAML. لا تُستخدم بيانات مشروعك، ولا تُنشأ شبكة أو حاوية أو اتصال فعلي.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · compose_network_lab.py · config only</span><button class="copy-btn" type="button" aria-label="نسخ مختبر شبكة Compose">نسخ</button></div>
-      <pre class="code-content"><code>import json
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import json
 import os
 import subprocess
 import sys
@@ -428,9 +440,13 @@ with TemporaryDirectory(prefix="course-compose-net-") as folder:
       <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>موعد نهائي واحد</strong><p>نحسب الباقي قبل كل قراءة وانتظار. إذا بقي 500ms، سقف القراءة 500ms، مش ثانيتين كاملتين. عند انتهاء الميزانية دون رد ready مناسب نسجل عدم تحقق الجاهزية خلال المهلة، وليس أن الخدمة ستبقى معطلة.</p></div>
     </div>
     <p class="mt-3 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>readiness_budget_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python readiness_budget_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). نستخدم ساعة رتيبة تدريبية بالميلي ثانية بدل الساعة الفعلية. مدة القراءة والرد واحترام المهلة قيم مصطنعة من جدول الحالات. في التطبيق الحقيقي قِس من ساعة رتيبة مثل <code dir="ltr">time.monotonic()</code>، ولا تقارن وقت التقويم بعد تغييره.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · readiness_budget_lab.py · simulated clock</span><button class="copy-btn" type="button" aria-label="نسخ مختبر ميزانية الجاهزية">نسخ الكود</button></div>
-      <pre class="code-content"><code>BUDGET = 5000
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+BUDGET = 5000
 PER_TRY = 2000
 PAUSE = 1000
 
@@ -678,9 +694,13 @@ echo "Expected creation modes matched"
     <p class="mt-2 leading-7">بعد ما فهمت قناع الإنشاء، جرّب فتح الملف نفسه بدل الاكتفاء بوضعه. نستخدم ملفًا تدريبيًا ملك نفس الحساب بصلاحية 600. المجلد الأب يتغيّر بين 700 و400 و100. بتّ <code dir="ltr">r</code> للمجلد يتيح قراءة أسماء مدخلاته، وبتّ <code dir="ltr">x</code> للمجلد يعني البحث والعبور للوصول إلى اسم معروف. هذا مختلف عن إذن قراءة محتوى الملف نفسه.</p>
     <p class="mt-2 leading-7"><strong>توقّع:</strong> إذا أزلنا x عن المجلد، هل ظهور اسم sample.txt في القائمة يكفي لفتحه؟ وإذا تركنا x دون r، هل يمكن فتح ملف معروف الاسم رغم منع استعراض القائمة؟</p>
     <p class="mt-2 leading-7">انسخ الكود إلى ملف جديد <bdi dir="ltr"><code>path_permission_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python path_permission_lab.py</code></bdi> على Linux (Python 3.11+، بدون <code dir="ltr">-O</code>) بحساب عادي غير root، وليس باستخدام sudo. المقطع يغيّر أذونات ملف ومجلد أنشأهما بنفسه داخل TemporaryDirectory فقط ويعيد وضع المجلد قبل تنظيف التدريب. لا يقرأ أو يعدّل ملف إعداد مشروعك أو ملفات النظام.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python / Linux · path_permission_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر عبور المجلد">نسخ</button></div>
-      <pre class="code-content"><code>import os
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import os
 import stat
 import sys
 from pathlib import Path
@@ -755,9 +775,13 @@ with TemporaryDirectory(prefix="path-proof-") as folder:
     <p class="mt-2 leading-7">التطبيق الذي يعمل من الطرفية قد يفشل عند تشغيله كخدمة أو يقرأ ملفًا آخر يحمل نفس الاسم. تشغيل السكربت بمسار مطلق لا يعني أن المسار النسبي للملفات داخله يبدأ من مجلد السكربت. المسار النسبي يُحل من مجلد العمل الحالي للعملية.</p>
     <p class="mt-2 leading-7">ننشئ ثلاثة مجلدات تدريبية: app يحتوي السكربت والملف المقصود، launcher يحتوي ملفًا اصطناعيًا آخر بالاسم نفسه، وempty لا يحتويه. نشغّل نفس السكربت بكل الحالات، ومجلد العمل هو المتغيّر الوحيد. في هذه العينة نختار ملفًا ملازمًا للسكربت، لذلك نحدد مساره باستخدام <bdi dir="ltr"><code>Path(__file__).resolve().parent</code></bdi> بدل المسار النسبي. ليس هذا الاختيار قاعدة لكل إعداد في الإنتاج.</p>
     <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>working_directory_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python working_directory_lab.py</code></bdi> دون <bdi dir="ltr"><code>-O</code></bdi> (Python 3.11+). يجهّز مجلدًا مؤقتًا مستقلًا وملفات جديدة فقط، ويزيلها عند انتهاء التجربة. لا يقرأ .env أو إعدادات حقيقية ولا يتصل بخادم.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · working_directory_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر مجلد العمل">نسخ الكود</button></div>
-      <pre class="code-content"><code>from pathlib import Path
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+from pathlib import Path
 from tempfile import TemporaryDirectory
 import subprocess
 import sys
@@ -823,9 +847,13 @@ anchored=APP-TRAINING</pre><p>المسار النسبي مفقود، والمل�
     <h4 id="linux-resolved-path-proof" class="text-lg font-black">مختبر: اسم المسار داخل المشروع، بس وين يشير الرابط الرمزي؟</h4>
     <p class="mt-2 leading-7">قبل تعديل ملف إعداد أو اقتراح صلاحيات لمجلد، افحص الموقع الذي يشير له المسار فعلًا. الرابط الرمزي <bdi dir="ltr">(symlink)</bdi> يشبه سهمًا إلى مسار آخر. وجود اسم الرابط داخل مجلد المشروع لا يعني أن هدفه هناك. وحتى اسم مجلد مجاور مثل <bdi dir="ltr"><code>project-copy</code></bdi> يبدأ نصيًا بـ <bdi dir="ltr"><code>project</code></bdi> لكنهما مجلدان مختلفان.</p>
     <p class="mt-2 leading-7">في هذه التجربة على Linux نقارن فحص بداية النص مع موقع المسار بعد حل المقاطع النسبية والروابط. ننشئ مجلدين وملفين اصطناعيين وروابط جديدة فقط داخل مجلد مؤقت. انسخ الكود إلى <bdi dir="ltr"><code>path_identity.py</code></bdi> وشغله بـ <bdi dir="ltr"><code>python path_identity.py</code></bdi> دون <bdi dir="ltr"><code>-O</code></bdi> (Python 3.11+، بيئة تدريب Linux تدعم الروابط الرمزية). لا يستخدم ملفات حقيقية أو sudo أو chmod أو اتصالًا بالخادم.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · path_identity.py · temporary fixture</span><button class="copy-btn" type="button" aria-label="نسخ مختبر هوية المسار الفعلي">نسخ الكود</button></div>
-      <pre class="code-content"><code>from pathlib import Path
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+from pathlib import Path
 from tempfile import TemporaryDirectory
 
 def inspect(path, project):
@@ -887,9 +915,13 @@ with TemporaryDirectory(prefix="path-demo-") as folder:
     <h4 id="linux-open-config-proof" class="text-lg font-black">مختبر Linux: الملف على القرص صار جديد، ليش العملية لسه معها القيمة القديمة؟</h4>
     <p class="mt-2 leading-7">تأكدنا من موقع المسار، لكن فتح الملف الآن ليس نفس القراءة من ملف فتحته عملية سابقًا. على Linux، قد يشير الاسم إلى ملف جديد بعد الاستبدال بينما وصف الملف المفتوح <bdi dir="ltr">(file descriptor)</bdi> ما زال يشير إلى الملف القديم. وحتى لو قرأ الوصف المفتوح قيمة جديدة بعد كتابة مباشرة في نفس الملف، فالعملية التي حمّلت القيمة في ذاكرتها سابقًا لن تتغير تلقائيًا.</p>
     <p class="mt-2 leading-7">انسخ المثال إلى <bdi dir="ltr"><code>open_config_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python open_config_lab.py</code></bdi> (Linux، Python 3.11+ دون <code dir="ltr">-O</code>). ننشئ ملفين تدريبيين <bdi dir="ltr">REV-A</bdi> و<bdi dir="ltr">REV-B</bdi> في مجلد مؤقت جديد في كل حالة. نقيس هوية الملف بواسطة زوج رقم الجهاز ورقم <bdi dir="ltr">inode</bdi> ونقارن القراءة الجديدة، والملف المفتوح، والقيمة المحمّلة سابقًا. لا نطبع أو نقرأ إعدادات حقيقية، ولا نتصل بخدمة أو نعيد تشغيلها.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · open_config_lab.py · temporary fixture</span><button class="copy-btn" type="button" aria-label="نسخ مختبر ملف الإعداد المفتوح">نسخ الكود</button></div>
-      <pre class="code-content"><code>from pathlib import Path
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+from pathlib import Path
 from tempfile import TemporaryDirectory
 import os
 import sys
@@ -956,9 +988,13 @@ print("Sequential local files only; live service reload NOT RUN")</code></pre>
     <h4 id="linux-process-env-proof" class="text-lg font-black">مختبر Linux: إعداد التشغيل تغيّر، هل وصل للعمّال الموجودين؟</h4>
     <p class="mt-2 leading-7">لو غيّرت إعدادًا عند مشغّل التطبيق، لا تفترض أن كل عملية كانت تعمل قبله حصلت تلقائيًا على القيمة الجديدة. العملية الجديدة تُنشأ ببيئة تشغيل معينة، ويمكنها تغيير بيئتها الخاصة؛ تعديل قاموس إعدادات المشغّل بعد بدء عملية لا يُعيد حقن قيمها. هذا مختلف عن ملف إعداد على القرص، الذي قد يعيد التطبيق قراءته إذا صُمم لذلك.</p>
     <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>linux_env_snapshot.py</code></bdi> وشغّل <code dir="ltr">python linux_env_snapshot.py</code> باستخدام Python 3.11+ على Linux (دون <code dir="ltr">-O</code>). المشغّل يمرر قاموسًا اصطناعيًا فيه مفتاح واحد، وليس نسخة من البيئة الحقيقية. نبدأ عملية A تنتظر مدخلًا من البرنامج، ثم نغيّر القاموس إلى B ونبدأ أخرى ونسمح للأولى أن تقرأ قيمتها. لا نستخدم sleep للتنبؤ بالترتيب؛ القراءة لا تحصل قبل أن نبعث المدخل عبر pipe. لا نطبع متغيرات جهازك أو نعدّل خدمة أو نقرأ ملف .env.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · linux_env_snapshot.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر بيئة العملية">نسخ</button></div>
-      <pre class="code-content"><code>import json
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import json
 import subprocess
 import sys
 

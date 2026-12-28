@@ -122,3 +122,22 @@ test('both course archives include the exact Compose training source and runtime
     }
   } finally { await context.close(); }
 });
+
+
+test('actual Compose config download refuses disabled assertions without requiring a CLI',async({page},testInfo)=>{
+  await page.goto(route+'#'+id);
+  const lab=page.getByRole('region',{name:title,exact:true});
+  const source=(await lab.locator('pre code').textContent())!;
+  const [download]=await Promise.all([page.waitForEvent('download'),lab.getByRole('link',{name:'تنزيل ملف المختبر: compose_config_lab.py',exact:true}).press('Enter')]);
+  const home=testInfo.outputPath('isolated');
+  mkdirSync(home,{recursive:true});
+  const file=join(home,'compose_config_lab.py');
+  const bytes=readFileSync(await download.path());expect(bytes.toString('utf8')).toBe(source);writeFileSync(file,bytes);
+  for(const [flags,extra] of [[['-O'],{}],[[],{PYTHONOPTIMIZE:'1'}],[[],{PYTHONOPTIMIZE:'2'}]] as const){
+    const blocked=spawnSync('python3',[...flags,'-B',file],{cwd:home,encoding:'utf8',timeout:10000,env:{PATH:process.env.PATH!,HOME:home,TMPDIR:home,NODE_ENV:'test',...extra}});
+    expect(blocked.status,blocked.stderr).toBe(1);
+    expect(blocked.stdout).toBe('');
+    expect(blocked.stderr.trim()).toBe('Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.');
+    expect(readdirSync(home)).toEqual(['compose_config_lab.py']);
+  }
+});

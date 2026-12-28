@@ -12,6 +12,12 @@ test('Compose download is anchored to the exact reviewed isolated config-only so
     if (topic.slug !== entry.slug) { assert.equal(file, null); continue; }
     assert.ok(file);
     assert.equal(decodeURIComponent(file.dataUrl.split(',')[1]), file.source);
+    const guard = 'if not __debug__:\n    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")\n\n';
+    assert.ok(file.source.startsWith(guard));
+    const guardAt=topic.htmlContent.indexOf(guard,topic.htmlContent.indexOf('id="'+entry.anchor+'"'));
+    assert.ok(guardAt>=0&&guardAt<topic.htmlContent.indexOf('<!-- reader-example-return:'+entry.anchor+' -->'));
+    assert.equal(standaloneComposeLab(topic.slug,topic.htmlContent.slice(0,guardAt)+topic.htmlContent.slice(guardAt+guard.length)),null);
+
     assert.match(file.source, /"DOCKER_CONFIG": str\(docker_config\)/);
     assert.match(file.source, /"config", \*flags/);
     const rendered = withReaderHeadingTargets(topic.htmlContent, authoredHeadingSections(topic.htmlContent), topic.slug);

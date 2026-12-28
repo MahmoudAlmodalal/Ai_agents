@@ -512,9 +512,13 @@ CORS_ALLOWED_ORIGINS=https://&lt;frontend-production-domain&gt;</code></pre>
       <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>طلب القراءة</strong><p>الخادم يفحص سياق المستخدم مستقلاً. حتى الأصل المسموح قد يأخذ 401 في العقد التدريبي.</p></div>
     </div>
     <p class="mt-2 leading-7">انسخ الكود لملف <bdi dir="ltr"><code>cors_preflight_lab.py</code></bdi>، وشغّل <bdi dir="ltr"><code>python cors_preflight_lab.py</code></bdi> في بيئة تدريبية فيها FastAPI واعتماديات TestClient المتوافقة مع نسختك، دون <bdi dir="ltr"><code>-O</code></bdi>. TestClient يشغّل الطلبات داخل العملية؛ العناوين رمزية فقط ولا يتصل بها. الترويسة مجرد هوية تمثيلية ثابتة بلا سر، وليست طريقة مصادقة تصلح للإنتاج. سجّل نسخ الاعتماديات وأي تحذير تشغيل، لا تتجاهله باعتباره نجاحًا.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · FastAPI TestClient · cors_preflight_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر CORS والمصادقة">نسخ الكود</button></div>
-      <pre class="code-content"><code>from fastapi import FastAPI, Request
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.testclient import TestClient
@@ -927,9 +931,13 @@ after fixture update: A/200/r2, B/200/r2, C/200/r2
     <p class="mt-2 leading-7">نكمل مثال تغيير اسم عمود الملاحظة. في عينة SQLite مستقلة أضفنا <bdi dir="ltr">handover_note</bdi> وأبقينا <bdi dir="ltr">pickup_note</bdi> مع محفزين لتحديث العمود الجديد عند إدخال أو تعديل القديم. قرأنا لقطة من القيم قبل نسخها، ثم عدّلت النسخة القديمة الملاحظة 104، ومسحت 105 إلى NULL، وأنشأت 106.</p>
     <p class="mt-2 leading-7"><strong>توقّع:</strong> إن نسخنا اللقطة التي قرأناها قبل التغييرات، هل يبقى عدد الصفوف الصحيح رغم تغيّر القيم؟ وهل المقارنة باستخدام <bdi dir="ltr">&lt;&gt;</bdi> تكشف اختلاف NULL؟</p>
     <p class="mt-2 leading-7">انسخ الكود باسم <bdi dir="ltr"><code>column_rename_lab.py</code></bdi> وشغّله بـ Python 3.11+ دون <code dir="ltr">-O</code>. التجربتان تستخدمان قاعدتين جديدتين في الذاكرة؛ التسلسل مقصود وليس اختبار تزامن. نقارن كل رقم وملاحظتيه، وليس عدد السجلات. أثناء فترة التداخل كلتا النسختين تكتبان في العمود القديم، حتى عندما تقرأ الجديدة من الجديد.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · column_rename_lab.py · SQLite</span><button class="copy-btn" type="button" aria-label="نسخ مختبر توافق تغيير العمود">نسخ الكود</button></div>
-      <pre class="code-content"><code>import sqlite3
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import sqlite3
 from contextlib import closing
 
 def rows(db):

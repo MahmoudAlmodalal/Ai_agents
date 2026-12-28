@@ -38,6 +38,17 @@ const cases=[
   ["database-performance-engineering","db-date-range-index-proof","date_range_index_lab.py","9fb58602116b7c09ca6660ec0bd13db4630af383f795b42e030cff3bbdab013c"],
   ["database-performance-engineering","db-coverage-aggregate-proof","coverage_aggregate.py","6e7c63d921daf07b3784707e32ed064a50c01a490dd91b0027c47e3a7dd91072"],
   ["database-performance-engineering","db-pooled-percentile-proof","percentile_pool_lab.py","521a508ce56d450bc564acc263b9e9cdd8b35eb092888ac399d6c95fa8c688f6"],
+  ["docker-container-workflow","docker-layer-removal-proof","oci_layer_lab.py","693519b7c12a5f60e505e0d3bee355f7bf57bf2fb27c785fa453b22ce6562ce9"],
+  ["docker-container-workflow","docker-compose-config-proof","compose_config_lab.py",null],
+  ["docker-container-workflow","docker-compose-network-proof","compose_network_lab.py",null],
+  ["docker-container-workflow","docker-readiness-budget-proof","readiness_budget_lab.py","b0dcdbdbeb8dfd4f67f730a38c28e3503ca5fc98f4c27d1eed62819ec7ef889c"],
+  ["linux-server-operations","linux-parent-traversal-proof","path_permission_lab.py","c19e7b4b66ee5d033fb0d9c208c15bc45d0420a4fec112849695be21d556fb06"],
+  ["linux-server-operations","linux-working-directory-proof","working_directory_lab.py","035c3589b617a2e8cc96d47fb8a1dd2ad41a63d7f98b3570f5295584e8bb030a"],
+  ["linux-server-operations","linux-resolved-path-proof","path_identity.py","38fb102740938b15ff59c8714ba5dee5233917bc1e23ba6e9e08f3bb6a04e661"],
+  ["linux-server-operations","linux-open-config-proof","open_config_lab.py","64acd72171a1624ebf99501a40b5b626c4538697645cdcf63b9701c7328d8a09"],
+  ["linux-server-operations","linux-process-env-proof","linux_env_snapshot.py","211f2b302492299813777843be4bf432cb612bb0bb64f891a050050756b4561e"],
+  ["backend-database-deployment","backend-cors-preflight-proof","cors_preflight_lab.py","39d03f32730dc5dab247b6fcb9f47bab5a146bb01b1fa952bc2bd035a3d03305"],
+  ["backend-database-deployment","backend-column-rename-proof","column_rename_lab.py","19a02a59c79f573f3a2bb8571dbe928323df54e952dea9951763cf579ce9b7d8"],
 ] as const;
 
 const message='Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.';
@@ -48,14 +59,16 @@ for(const [slug,id,filename,digest] of cases){
   test('named Python proof refuses disabled assertions: '+filename,async({page},testInfo)=>{
     const root=testInfo.outputPath('isolated');
     mkdirSync(root,{recursive:true});
-    const fastapi=filename==='scoped_requests_lab.py';
+    const fastapi=filename==='scoped_requests_lab.py'||filename==='cors_preflight_lab.py';
     test.skip(fastapi&&process.env.AI_FASTAPI_TEST!=='1','Requires a local FastAPI/Pydantic v2/TestClient runtime.');
+    test.skip(filename==='path_permission_lab.py'&&(process.platform!=='linux'||process.geteuid?.()===0),'Requires a non-root Linux account.');
+    test.skip(filename==='linux_env_snapshot.py'&&process.platform!=='linux','Requires Linux.');
     const env={PATH:process.env.PATH!,HOME:root,TMPDIR:root,NODE_ENV:'test' as const};
     await page.goto('/learn/'+slug+'#'+id);
     const lab=page.locator('section[aria-labelledby="'+id+'"]');
     await expect(lab.locator('.code-header .code-lang')).toContainText(filename);
     await expect(lab).toContainText('«لم يُنفّذ»، لا نجاحًا');
-    await expect(lab.locator('a[download="'+filename+'"]')).toHaveCount(0);
+    await expect(lab.locator('a[download="'+filename+'"]')).toHaveCount(filename==='compose_config_lab.py'?1:0);
     const source=(await lab.locator('pre.code-content code').textContent())!;
     expect(source.replace(/^(?:#[^\n]*\n)*/,'').startsWith(guard)).toBe(true);
     if(filename==='expected_failure_lab.py'){
@@ -75,6 +88,9 @@ for(const [slug,id,filename,digest] of cases){
         expect(readdirSync(root)).toEqual([]);
       }
     }
+    // Compose's guard is checked above without a CLI. Its exact ordinary
+    // configuration behavior has separate optional real-CLI integration specs.
+    if(digest===null)return;
     const ordinary=spawnSync('python3',['-B','-c',source],{cwd:root,env,encoding:'utf8',timeout:10000});
     expect(ordinary.status,ordinary.stderr).toBe(0);
     if(fastapi&&ordinary.stderr.trim()){
