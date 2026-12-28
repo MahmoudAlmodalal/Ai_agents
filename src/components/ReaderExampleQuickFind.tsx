@@ -1,0 +1,56 @@
+'use client';
+
+import { useEffect,useRef,useState } from 'react';
+import { BidiText } from '@/src/components/BidiText';
+import { matchReaderExamples,type ReaderExampleQuickEntry } from '@/src/lib/readerExampleQuickFind';
+
+const focus='focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
+const action='inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 '+focus;
+
+export function ReaderExampleQuickFind({entries}:{entries:readonly ReaderExampleQuickEntry[]}){
+  const [ready,setReady]=useState(false);
+  const [query,setQuery]=useState('');
+  const input=useRef<HTMLInputElement>(null);
+  const results=useRef<HTMLUListElement>(null);
+  useEffect(()=>setReady(true),[]);
+  const matches=matchReaderExamples(query,entries);
+  function focusInput(clear=false){
+    if(clear)setQuery('');
+    input.current?.focus({preventScroll:true});
+    input.current?.scrollIntoView({block:'nearest',behavior:'instant'});
+  }
+  return <details className="my-2 min-w-0 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-2">
+    <summary className={'min-h-[44px] cursor-pointer rounded-md py-2 text-sm font-bold '+focus}>ابحث ضمن أمثلة هذا الدرس</summary>
+    {!ready?<p className="pb-2 text-xs leading-6 text-[var(--text-muted)]">البحث التفاعلي يحتاج JavaScript. القائمة الكاملة موجودة تحت هذا الجزء؛ استخدم بحث المتصفح بالعنوان أو اسم الكود.</p>:
+      <div role="search" aria-label="بحث محلي في أمثلة الدرس" className="min-w-0 border-t border-[var(--border-color)] py-2"
+        onKeyDown={event=>{
+          if(event.nativeEvent.isComposing||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
+          if(event.key==='Enter'&&event.repeat&&event.target instanceof Element&&event.target.closest('a,button'))event.preventDefault();
+          if(event.key==='Escape'&&event.target!==input.current&&!event.repeat){event.preventDefault();focusInput();}
+        }}>
+        <label htmlFor="reader-example-quick-query" className="block text-sm font-bold">عنوان المثال أو اسم الكود</label>
+        <div className="mt-1 flex min-w-0 flex-wrap gap-2">
+          <input id="reader-example-quick-query" ref={input} type="search" dir="auto" value={query} maxLength={180} aria-describedby="reader-example-quick-help" aria-keyshortcuts="Enter Escape"
+            onChange={event=>setQuery(event.target.value)}
+            onKeyDown={event=>{
+              if(event.nativeEvent.isComposing||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
+              if(event.key==='Enter'){
+                event.preventDefault();
+                if(!event.repeat){const first=results.current?.querySelector('a');first?.focus({preventScroll:true});first?.scrollIntoView({block:'nearest',behavior:'instant'});}
+              }
+              if(event.key==='Escape'&&query){event.preventDefault();if(!event.repeat)focusInput(true);}
+            }}
+            className={'min-h-[44px] min-w-0 grow basis-36 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-2 text-sm '+focus}/>
+          {query&&<button type="button" className={action} onClick={()=>focusInput(true)}>امسح بحث الدرس</button>}
+        </div>
+        <p id="reader-example-quick-help" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">بحث بعناوين هذا الدرس وأسماء رؤوس الكود فقط، مش بكل الشرح. القائمة الأصلية ما بتتغيّر، وعبارة البحث ما بتنحفظ. <bdi dir="ltr">Enter</bdi> يركّز أول نتيجة، و<bdi dir="ltr">Escape</bdi> يرجع للحقل أو يمسحه. الاسم مش رابط تنزيل.</p>
+        <p role="status" className="mt-2 text-sm font-bold leading-6">{query.trim()?(matches.length?<>نتائج في هذا الدرس: <bdi dir="ltr">{matches.length}</bdi></>:'ما لقينا عنوان أو اسم كود مطابق في هذا الدرس.'):'اكتب كلمة من العنوان أو اسم الكود.'}</p>
+        {matches.length>0&&<ul ref={results} aria-label="نتائج بحث الدرس" className="mt-1 grid min-w-0 gap-1 sm:grid-cols-2">
+          {matches.map(entry=><li key={entry.id} className="min-w-0 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-1">
+            <a href={'#'+entry.id} className={action+' min-w-0 [overflow-wrap:anywhere]'} aria-describedby={entry.codeNames.length?'reader-quick-code-'+entry.id:undefined}><BidiText text={'افتح المثال: '+entry.label}/></a>
+            {entry.codeNames.length>0&&<p id={'reader-quick-code-'+entry.id} className="px-2 pb-1 text-xs leading-6 text-[var(--text-muted)]">اسم في رأس الكود (ليس رابط تنزيل): {entry.codeNames.map(name=><bdi key={name} dir="ltr" className="block font-mono [overflow-wrap:anywhere]">{name}</bdi>)}</p>}
+          </li>)}
+        </ul>}
+      </div>}
+  </details>;
+}

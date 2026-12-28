@@ -15,6 +15,7 @@ import { SearchReplyPractice } from '@/src/components/SearchReplyPractice';
 import { ReactDerivedSelectionPractice } from '@/src/components/ReactDerivedSelectionPractice';
 import { ReactStateQueuePractice } from '@/src/components/ReactStateQueuePractice';
 import { ReactNestedStatePractice } from '@/src/components/ReactNestedStatePractice';
+import { ReaderExampleQuickFind } from '@/src/components/ReaderExampleQuickFind';
 import { ReactRowKeyPractice } from '@/src/components/ReactRowKeyPractice';
 import { FrontendCatalogPractice } from '@/src/components/FrontendCatalogPractice';
 import { TopicLearningActivities } from '@/src/components/TopicLearningActivities';
@@ -344,6 +345,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
                 أمثلة وتمارين داخل الدرس <bdi dir="ltr">({exampleSections.length})</bdi>
               </summary>
               <p id={READER_ANCHORS.exampleIndexOpen} tabIndex={-1} className="scroll-mt-28 rounded-md border-t border-[var(--border-color)] pt-2 text-xs leading-6 text-[var(--text-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"><strong className="text-[var(--text-main)]">اختَر مثالًا من القائمة.</strong> هاي روابط مباشرة داخل الدرس. فتح الرابط ما بيحفظ موضع القراءة. أوصاف المواد تُبيّن ما هو موجود في الشرح، مش إن الكود اشتغل أو إن تقييمك محفوظ. إذا بتعرف اسم الكود، استخدم بحث المتصفح بعد فتح القائمة؛ الأسماء هنا من رؤوس الكود، مش روابط تنزيل.</p>
+              {exampleSections.length>=10&&<ReaderExampleQuickFind key={topic.slug} entries={exampleSections.map(([id,label])=>({id,label,codeNames:codeNames.get(id)??[]}))} />}
               <ul className="mb-2 mt-1 grid gap-1 sm:grid-cols-2">
                 {exampleSections.map(([id, label]) => (
                   <li key={id} className="min-w-0">
