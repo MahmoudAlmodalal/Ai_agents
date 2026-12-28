@@ -897,7 +897,7 @@ table.data-table tr:hover td {
   overflow-x: auto;
 }
 
-/* These two wide authored SVGs retain the original coordinate size on
+/* These wide authored SVGs retain the original coordinate size on
    phones. Only their own named scroll region moves; the page does not. */
 [data-authored-diagram-scroll] {
   max-inline-size: 100%;

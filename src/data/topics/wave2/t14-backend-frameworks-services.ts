@@ -196,52 +196,51 @@ backend/<br />
   </div>
 
   <!-- SVG Architecture Diagram: Django Flow -->
-  <div class="diagram-box my-8 bg-[var(--bg-card)] p-4 rounded-2xl border border-[var(--border-subtle)]">
-    <div class="text-sm font-bold text-[var(--text-main)] mb-2 flex items-center justify-between">
-      <span>مخطط معمارية خادم Django ونظام التهجيرات الأصيل</span>
-      <span class="text-xs text-[var(--accent)] font-mono">Django Backend Architecture</span>
-    </div>
-    <svg viewBox="0 0 800 240" class="w-full h-auto" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Django Architecture Diagram">
+  <p class="mt-6 font-bold">مخطط معمارية خادم Django ونظام التهجيرات الأصيل <bdi dir="ltr" class="block text-sm font-normal">Django Backend Architecture</bdi></p>
+  <p id="django-backend-diagram-scroll-help" data-diagram-scroll-help class="text-sm leading-7 text-[var(--text-muted)]">استخدم التمرير الأفقي داخل المخطط بالسحب أو بالأسهم بعد التركيز عليه. الشرح النصي أسفله لا يحتاج تمريرًا أفقيًا.</p>
+  <div class="diagram-box my-8" data-authored-diagram-scroll dir="ltr" role="region" tabindex="0" aria-label="عرض مخطط معمارية Django بالحجم الكامل" aria-describedby="django-backend-diagram-scroll-help">
+    <svg viewBox="0 0 800 240" width="800" height="240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Django Architecture Diagram">
       <defs>
         <marker id="arrow-django" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
           <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--accent, #059669)" />
         </marker>
       </defs>
       <!-- Client -->
-      <rect x="20" y="80" width="130" height="70" rx="10" fill="var(--bg-main)" stroke="var(--border-subtle)" stroke-width="2" />
+      <rect x="20" y="80" width="130" height="70" rx="10" fill="var(--bg-surface)" stroke="var(--border-color)" stroke-width="2" />
       <text x="85" y="115" text-anchor="middle" fill="var(--text-main)" font-size="13" font-weight="bold">العميل / الواجهة</text>
       <text x="85" y="133" text-anchor="middle" fill="var(--text-muted)" font-size="11">Next.js Client</text>
 
       <!-- URL Router -->
       <path d="M 150 115 L 200 115" stroke="var(--accent, #059669)" stroke-width="2" marker-end="url(#arrow-django)" />
-      <rect x="210" y="80" width="130" height="70" rx="10" fill="var(--bg-main)" stroke="var(--border-subtle)" stroke-width="2" />
+      <rect x="210" y="80" width="130" height="70" rx="10" fill="var(--bg-surface)" stroke="var(--border-color)" stroke-width="2" />
       <text x="275" y="115" text-anchor="middle" fill="var(--text-main)" font-size="13" font-weight="bold">URLs & Views</text>
       <text x="275" y="133" text-anchor="middle" fill="var(--text-muted)" font-size="11">DRF ViewSets</text>
 
       <!-- Models & Services -->
       <path d="M 340 115 L 390 115" stroke="var(--accent, #059669)" stroke-width="2" marker-end="url(#arrow-django)" />
-      <rect x="400" y="80" width="140" height="70" rx="10" fill="var(--bg-main)" stroke="var(--accent)" stroke-width="2" />
+      <rect x="400" y="80" width="140" height="70" rx="10" fill="var(--bg-surface)" stroke="var(--accent)" stroke-width="2" />
       <text x="470" y="112" text-anchor="middle" fill="var(--text-main)" font-size="13" font-weight="bold">Django Models</text>
       <text x="470" y="130" text-anchor="middle" fill="var(--text-muted)" font-size="11">& Native ORM</text>
 
       <!-- Migrations Engine -->
-      <rect x="400" y="170" width="140" height="50" rx="8" fill="var(--bg-card)" stroke="var(--border-subtle)" stroke-width="1.5" stroke-dasharray="4" />
+      <rect x="400" y="170" width="140" height="50" rx="8" fill="var(--bg-card-subtle)" stroke="var(--border-color)" stroke-width="1.5" stroke-dasharray="4" />
       <text x="470" y="193" text-anchor="middle" fill="var(--text-main)" font-size="11" font-weight="bold">makemigrations</text>
-      <text x="470" y="209" text-anchor="middle" fill="var(--accent)" font-size="10">django_migrations</text>
+      <text x="470" y="209" text-anchor="middle" fill="var(--accent)" font-size="10">migrate · سجل التطبيق</text>
       <path d="M 470 150 L 470 170" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="3" />
 
       <!-- PostgreSQL Database -->
       <path d="M 540 115 L 590 115" stroke="var(--accent, #059669)" stroke-width="2" marker-end="url(#arrow-django)" />
-      <rect x="600" y="80" width="160" height="70" rx="10" fill="var(--bg-main)" stroke="var(--border-subtle)" stroke-width="2" />
+      <rect x="600" y="80" width="160" height="70" rx="10" fill="var(--bg-surface)" stroke="var(--border-color)" stroke-width="2" />
       <text x="680" y="112" text-anchor="middle" fill="var(--text-main)" font-size="13" font-weight="bold">PostgreSQL DB</text>
       <text x="680" y="130" text-anchor="middle" fill="var(--text-muted)" font-size="11">جداول ERD + العلاقات</text>
 
       <!-- Django Admin Tool -->
-      <rect x="210" y="15" width="130" height="45" rx="8" fill="var(--bg-card)" stroke="var(--border-subtle)" stroke-width="1" />
+      <rect x="210" y="15" width="130" height="45" rx="8" fill="var(--bg-card-subtle)" stroke="var(--border-color)" stroke-width="1" />
       <text x="275" y="42" text-anchor="middle" fill="var(--text-muted)" font-size="11">Django Admin Dashboard</text>
-      <path d="M 275 60 L 275 80" stroke="var(--border-subtle)" stroke-width="1.5" />
+      <path d="M 275 60 L 275 80" stroke="var(--border-color)" stroke-width="1.5" />
     </svg>
   </div>
+  <section aria-label="شرح مخطط معمارية Django" class="mt-3 rounded-lg border border-[var(--border-color)] p-3"><h4 class="font-bold">المخطط بالنص</h4><ol class="list-decimal ps-5 space-y-2 text-sm leading-7"><li>الواجهة ترسل طلبًا إلى URLs وViews/DRF. تحقق من المدخلات والهوية والصلاحية أولًا حسب العقد، بدل الاعتماد على زر الواجهة.</li><li>منطق العمل يستخدم Models وORM للوصول لقاعدة PostgreSQL. قيود قاعدة البيانات ومعاملاتها مستقلة عن فحص المدخل وحده.</li><li><bdi dir="ltr">makemigrations</bdi> يولّد ملفات التهجير، و<bdi dir="ltr">migrate</bdi> يطبّقها على البيئة المحددة ويسجّل التطبيق في سجل django_migrations. راجع التغييرات واختبرها؛ المخطط لا يثبت تطبيقها.</li></ol></section>
 
   <!-- 3. Converting ERD to Django Models -->
   <div class="content-block mt-8">
@@ -1473,52 +1472,51 @@ print("ASGI TestClient only; no external server, database or project API")</code
   </section>
 
   <!-- SVG Architecture Diagram: FastAPI Flow -->
-  <div class="diagram-box my-8 bg-[var(--bg-card)] p-4 rounded-2xl border border-[var(--border-subtle)]">
-    <div class="text-sm font-bold text-[var(--text-main)] mb-2 flex items-center justify-between">
-      <span>مخطط معمارية FastAPI والتهجيرات المستقلة مع Alembic</span>
-      <span class="text-xs text-[var(--accent)] font-mono">FastAPI + Alembic Flow</span>
-    </div>
-    <svg viewBox="0 0 800 240" class="w-full h-auto" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="FastAPI Architecture Diagram">
+  <p class="mt-6 font-bold">مخطط معمارية FastAPI والتهجيرات المستقلة مع Alembic <bdi dir="ltr" class="block text-sm font-normal">FastAPI + Alembic Flow</bdi></p>
+  <p id="fastapi-backend-diagram-scroll-help" data-diagram-scroll-help class="text-sm leading-7 text-[var(--text-muted)]">استخدم التمرير الأفقي داخل المخطط بالسحب أو بالأسهم بعد التركيز عليه. الشرح النصي أسفله لا يحتاج تمريرًا أفقيًا.</p>
+  <div class="diagram-box my-8" data-authored-diagram-scroll dir="ltr" role="region" tabindex="0" aria-label="عرض مخطط معمارية FastAPI بالحجم الكامل" aria-describedby="fastapi-backend-diagram-scroll-help">
+    <svg viewBox="0 0 800 240" width="800" height="240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="FastAPI Architecture Diagram">
       <defs>
         <marker id="arrow-fastapi" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
           <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--accent, #059669)" />
         </marker>
       </defs>
       <!-- Request -->
-      <rect x="20" y="80" width="130" height="70" rx="10" fill="var(--bg-main)" stroke="var(--border-subtle)" stroke-width="2" />
+      <rect x="20" y="80" width="130" height="70" rx="10" fill="var(--bg-surface)" stroke="var(--border-color)" stroke-width="2" />
       <text x="85" y="112" text-anchor="middle" fill="var(--text-main)" font-size="13" font-weight="bold">طلب HTTP</text>
       <text x="85" y="130" text-anchor="middle" fill="var(--text-muted)" font-size="11">JSON Payload</text>
 
       <!-- FastAPI & Pydantic -->
       <path d="M 150 115 L 200 115" stroke="var(--accent, #059669)" stroke-width="2" marker-end="url(#arrow-fastapi)" />
-      <rect x="210" y="80" width="140" height="70" rx="10" fill="var(--bg-main)" stroke="var(--border-subtle)" stroke-width="2" />
+      <rect x="210" y="80" width="140" height="70" rx="10" fill="var(--bg-surface)" stroke="var(--border-color)" stroke-width="2" />
       <text x="280" y="112" text-anchor="middle" fill="var(--text-main)" font-size="13" font-weight="bold">FastAPI + Pydantic</text>
       <text x="280" y="130" text-anchor="middle" fill="var(--text-muted)" font-size="11">Type Validation</text>
 
       <!-- AsyncSession & SQLAlchemy -->
       <path d="M 350 115 L 400 115" stroke="var(--accent, #059669)" stroke-width="2" marker-end="url(#arrow-fastapi)" />
-      <rect x="410" y="80" width="140" height="70" rx="10" fill="var(--bg-main)" stroke="var(--accent)" stroke-width="2" />
+      <rect x="410" y="80" width="140" height="70" rx="10" fill="var(--bg-surface)" stroke="var(--accent)" stroke-width="2" />
       <text x="480" y="112" text-anchor="middle" fill="var(--text-main)" font-size="13" font-weight="bold">SQLAlchemy ORM</text>
       <text x="480" y="130" text-anchor="middle" fill="var(--text-muted)" font-size="11">AsyncSession (asyncpg)</text>
 
       <!-- Alembic Migrations Engine -->
-      <rect x="410" y="170" width="140" height="50" rx="8" fill="var(--bg-card)" stroke="var(--border-subtle)" stroke-width="1.5" stroke-dasharray="4" />
+      <rect x="410" y="170" width="140" height="50" rx="8" fill="var(--bg-card-subtle)" stroke="var(--border-color)" stroke-width="1.5" stroke-dasharray="4" />
       <text x="480" y="193" text-anchor="middle" fill="var(--text-main)" font-size="11" font-weight="bold">Alembic Migration</text>
       <text x="480" y="209" text-anchor="middle" fill="var(--accent)" font-size="10">alembic_version table</text>
       <path d="M 480 150 L 480 170" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="3" />
 
       <!-- PostgreSQL Database -->
       <path d="M 550 115 L 600 115" stroke="var(--accent, #059669)" stroke-width="2" marker-end="url(#arrow-fastapi)" />
-      <rect x="610" y="80" width="160" height="70" rx="10" fill="var(--bg-main)" stroke="var(--border-subtle)" stroke-width="2" />
+      <rect x="610" y="80" width="160" height="70" rx="10" fill="var(--bg-surface)" stroke="var(--border-color)" stroke-width="2" />
       <text x="690" y="112" text-anchor="middle" fill="var(--text-main)" font-size="13" font-weight="bold">PostgreSQL DB</text>
       <text x="690" y="130" text-anchor="middle" fill="var(--text-muted)" font-size="11">مخطط الجداول المشتق</text>
 
       <!-- Swagger / OpenAPI docs -->
-      <rect x="210" y="15" width="140" height="45" rx="8" fill="var(--bg-card)" stroke="var(--border-subtle)" stroke-width="1" />
+      <rect x="210" y="15" width="140" height="45" rx="8" fill="var(--bg-card-subtle)" stroke="var(--border-color)" stroke-width="1" />
       <text x="280" y="42" text-anchor="middle" fill="var(--text-muted)" font-size="11">Swagger UI /docs</text>
-      <path d="M 280 60 L 280 80" stroke="var(--border-subtle)" stroke-width="1.5" />
+      <path d="M 280 60 L 280 80" stroke="var(--border-color)" stroke-width="1.5" />
     </svg>
   </div>
+  <section aria-label="شرح مخطط معمارية FastAPI" class="mt-3 rounded-lg border border-[var(--border-color)] p-3"><h4 class="font-bold">المخطط بالنص</h4><ol class="list-decimal ps-5 space-y-2 text-sm leading-7"><li>يصل طلب HTTP إلى المسار، ويُفحص شكل المدخل وقيمه وفق Pydantic وعقد API. هذا لا يغني عن قواعد العمل أو فحص الصلاحية.</li><li>تصل خدمة العمل إلى SQLAlchemy والجلسة وقاعدة PostgreSQL. وثّق حدود المعاملة واقرأ السجل الفعلي بعد الحفظ.</li><li>Alembic يدير تغييرات المخطط منفصلًا عن تعريف النماذج أو فتح صفحة Swagger؛ افحص ملفات التهجير وتطبيقها الفعلي. الرسم توضيحي.</li></ol></section>
 
   <!-- 3. Migrations Mechanism: Alembic -->
   <div class="content-block mt-8">
@@ -1642,31 +1640,29 @@ export const topic43AuthPermissionsHtml = `
   </div>
 
   <!-- SVG Sequence Diagram: Authentication Flow -->
-  <div class="diagram-box my-8 bg-[var(--bg-card)] p-4 rounded-2xl border border-[var(--border-subtle)]">
-    <div class="text-sm font-bold text-[var(--text-main)] mb-2 flex items-center justify-between">
-      <span>مخطط تسلسل تدفق المصادقة وفحص الصلاحيات (JWT + RBAC Flow)</span>
-      <span class="text-xs text-[var(--accent)] font-mono">Authentication & Authorization Sequence</span>
-    </div>
-    <svg viewBox="0 0 800 280" class="w-full h-auto" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Auth Sequence Diagram">
+  <p class="mt-6 font-bold">مخطط تسلسل تدفق المصادقة وفحص الصلاحيات (JWT + RBAC Flow) <bdi dir="ltr" class="block text-sm font-normal">Authentication & Authorization Sequence</bdi></p>
+  <p id="auth-permissions-diagram-scroll-help" data-diagram-scroll-help class="text-sm leading-7 text-[var(--text-muted)]">استخدم التمرير الأفقي داخل المخطط بالسحب أو بالأسهم بعد التركيز عليه. الشرح النصي أسفله لا يحتاج تمريرًا أفقيًا.</p>
+  <div class="diagram-box my-8" data-authored-diagram-scroll dir="ltr" role="region" tabindex="0" aria-label="عرض مخطط المصادقة والصلاحيات بالحجم الكامل" aria-describedby="auth-permissions-diagram-scroll-help">
+    <svg viewBox="0 0 800 280" width="800" height="280" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Auth Sequence Diagram">
       <defs>
         <marker id="arrow-auth" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
           <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--accent, #059669)" />
         </marker>
       </defs>
       <!-- Lifeline Headers -->
-      <rect x="50" y="20" width="120" height="35" rx="6" fill="var(--bg-main)" stroke="var(--border-subtle)" stroke-width="1.5" />
+      <rect x="50" y="20" width="120" height="35" rx="6" fill="var(--bg-surface)" stroke="var(--border-color)" stroke-width="1.5" />
       <text x="110" y="42" text-anchor="middle" fill="var(--text-main)" font-size="12" font-weight="bold">العميل (Frontend)</text>
 
-      <rect x="340" y="20" width="120" height="35" rx="6" fill="var(--bg-main)" stroke="var(--border-subtle)" stroke-width="1.5" />
+      <rect x="340" y="20" width="120" height="35" rx="6" fill="var(--bg-surface)" stroke="var(--border-color)" stroke-width="1.5" />
       <text x="400" y="42" text-anchor="middle" fill="var(--text-main)" font-size="12" font-weight="bold">الخادم (Backend API)</text>
 
-      <rect x="630" y="20" width="120" height="35" rx="6" fill="var(--bg-main)" stroke="var(--border-subtle)" stroke-width="1.5" />
+      <rect x="630" y="20" width="120" height="35" rx="6" fill="var(--bg-surface)" stroke="var(--border-color)" stroke-width="1.5" />
       <text x="690" y="42" text-anchor="middle" fill="var(--text-main)" font-size="12" font-weight="bold">قاعدة البيانات (DB)</text>
 
       <!-- Lifelines -->
-      <line x1="110" y1="55" x2="110" y2="260" stroke="var(--border-subtle)" stroke-width="1.5" stroke-dasharray="4" />
-      <line x1="400" y1="55" x2="400" y2="260" stroke="var(--border-subtle)" stroke-width="1.5" stroke-dasharray="4" />
-      <line x1="690" y1="55" x2="690" y2="260" stroke="var(--border-subtle)" stroke-width="1.5" stroke-dasharray="4" />
+      <line x1="110" y1="55" x2="110" y2="260" stroke="var(--border-color)" stroke-width="1.5" stroke-dasharray="4" />
+      <line x1="400" y1="55" x2="400" y2="260" stroke="var(--border-color)" stroke-width="1.5" stroke-dasharray="4" />
+      <line x1="690" y1="55" x2="690" y2="260" stroke="var(--border-color)" stroke-width="1.5" stroke-dasharray="4" />
 
       <!-- Step 1: Login Request -->
       <path d="M 110 85 L 390 85" stroke="var(--accent, #059669)" stroke-width="2" marker-end="url(#arrow-auth)" />
@@ -1674,25 +1670,26 @@ export const topic43AuthPermissionsHtml = `
 
       <!-- Step 2: DB verify hash -->
       <path d="M 400 115 L 680 115" stroke="var(--accent, #059669)" stroke-width="2" marker-end="url(#arrow-auth)" />
-      <text x="545" y="108" text-anchor="middle" fill="var(--text-main)" font-size="11">2. استعلام المستخدم وفحص تجزئة كلمة المرور</text>
+      <text x="545" y="108" text-anchor="middle" fill="var(--text-main)" font-size="11">2. جلب سجل المستخدم والتجزئة المخزّنة</text>
 
       <!-- Step 3: DB user returned -->
       <path d="M 690 145 L 410 145" stroke="var(--text-muted)" stroke-width="1.5" stroke-dasharray="3" marker-end="url(#arrow-auth)" />
-      <text x="550" y="138" text-anchor="middle" fill="var(--text-muted)" font-size="11">3. مطابقة صالحة + بيانات الدور (Role)</text>
+      <text x="550" y="138" text-anchor="middle" fill="var(--text-muted)" font-size="11">3. سجل المستخدم إلى الخادم</text>
 
       <!-- Step 4: Issue JWT Tokens -->
       <path d="M 400 175 L 120 175" stroke="var(--accent, #059669)" stroke-width="2" marker-end="url(#arrow-auth)" />
-      <text x="260" y="168" text-anchor="middle" fill="var(--accent)" font-size="11" font-weight="bold">4. إرجاع Access + Refresh Tokens</text>
+      <text x="260" y="168" text-anchor="middle" fill="var(--accent)" font-size="11" font-weight="bold">4. بعد تحقق الخادم: Access + Refresh</text>
 
       <!-- Step 5: Protected Request with Bearer Token -->
       <path d="M 110 215 L 390 215" stroke="var(--accent, #059669)" stroke-width="2" marker-end="url(#arrow-auth)" />
       <text x="250" y="208" text-anchor="middle" fill="var(--text-main)" font-size="11">5. طلب محمي: Bearer &lt;access_token&gt;</text>
 
       <!-- Step 6: RBAC Check -->
-      <rect x="360" y="225" width="80" height="25" rx="4" fill="var(--bg-card)" stroke="var(--accent)" stroke-width="1" />
+      <rect x="330" y="225" width="140" height="25" rx="4" fill="var(--bg-card-subtle)" stroke="var(--accent)" stroke-width="1" />
       <text x="400" y="242" text-anchor="middle" fill="var(--accent)" font-size="10">فحص الصلاحية (RBAC)</text>
     </svg>
   </div>
+  <section aria-label="شرح مخطط المصادقة والصلاحيات" class="mt-3 rounded-lg border border-[var(--border-color)] p-3"><h4 class="font-bold">المخطط بالنص</h4><ol class="list-decimal ps-5 space-y-2 text-sm leading-7"><li>يرسل العميل بيانات الدخول عبر الاتصال الآمن. الخادم يجلب سجل المستخدم والتجزئة المخزّنة ويتحقق من كلمة المرور؛ لا يجلب كلمة مرور صريحة ولا يرسل التجزئة للواجهة.</li><li>عند نجاح المصادقة، يصدر الخادم الرموز حسب عقد المشروع. لا تضع قيمة رمز حقيقية في التقرير، ولا تعتبر امتلاك رمز إذنًا لكل إجراء.</li><li>كل طلب محمي يحتاج تحققًا من الرمز والصلاحية على الإجراء والمورد في الخادم. اختبار الدور المسموح والمرفوض يجب أن يراجع الأثر في قاعدة الاختبار. الرسم ليس اختبار مصادقة منفّذًا.</li></ol></section>
 
   <!-- 3. Implementation for Both Framework Alternatives -->
   <div class="content-block mt-8">
@@ -3598,19 +3595,20 @@ print("Temporary SQLite only; HTTP, real crash and concurrent writers NOT RUN")<
   </section>
 
   <!-- SVG Clean Architecture Diagram: Services vs Selectors -->
-  <div class="diagram-box my-8 bg-[var(--bg-card)] p-4 rounded-2xl border border-[var(--border-subtle)]">
-    <div class="text-sm font-bold text-[var(--text-main)] mb-2 flex items-center justify-between">
-      <span>مخطط نمط Services & Selectors وفصل العمليات التغييرية عن القراءة النقية</span>
-      <span class="text-xs text-[var(--accent)] font-mono">Clean Architecture Layering</span>
-    </div>
-    <svg viewBox="0 0 800 250" class="w-full h-auto" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Services and Selectors Diagram">
+  <p class="mt-6 font-bold">مخطط نمط Services & Selectors وفصل العمليات التغييرية عن القراءة النقية <bdi dir="ltr" class="block text-sm font-normal">Clean Architecture Layering</bdi></p>
+  <p id="services-selectors-diagram-scroll-help" data-diagram-scroll-help class="text-sm leading-7 text-[var(--text-muted)]">استخدم التمرير الأفقي داخل المخطط بالسحب أو بالأسهم بعد التركيز عليه. الشرح النصي أسفله لا يحتاج تمريرًا أفقيًا.</p>
+  <div class="diagram-box my-8" data-authored-diagram-scroll dir="ltr" role="region" tabindex="0" aria-label="عرض مخطط الخدمات والمحددات بالحجم الكامل" aria-describedby="services-selectors-diagram-scroll-help">
+    <svg viewBox="0 0 800 250" width="800" height="250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Services and Selectors Diagram">
       <defs>
         <marker id="arrow-service" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
           <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--accent, #059669)" />
         </marker>
+        <marker id="arrow-selector" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--authored-blue, #1d4ed8)" />
+        </marker>
       </defs>
       <!-- API Controller Layer -->
-      <rect x="20" y="80" width="140" height="90" rx="10" fill="var(--bg-main)" stroke="var(--border-subtle)" stroke-width="2" />
+      <rect x="20" y="80" width="140" height="90" rx="10" fill="var(--bg-surface)" stroke="var(--border-color)" stroke-width="2" />
       <text x="90" y="115" text-anchor="middle" fill="var(--text-main)" font-size="13" font-weight="bold">API Router / View</text>
       <text x="90" y="135" text-anchor="middle" fill="var(--text-muted)" font-size="11">فحص التوكن والمدخلات</text>
       <text x="90" y="152" text-anchor="middle" fill="var(--text-muted)" font-size="10">(HTTP Transport Only)</text>
@@ -3618,28 +3616,29 @@ print("Temporary SQLite only; HTTP, real crash and concurrent writers NOT RUN")<
       <!-- Write Flow -> Service -->
       <path d="M 160 105 L 260 65" stroke="var(--accent, #059669)" stroke-width="2" marker-end="url(#arrow-service)" />
       <text x="210" y="75" text-anchor="middle" fill="var(--accent)" font-size="11" font-weight="bold">كتابة (Write / Mutation)</text>
-      <rect x="270" y="30" width="220" height="75" rx="10" fill="var(--bg-card)" stroke="var(--accent)" stroke-width="2" />
+      <rect x="270" y="30" width="220" height="75" rx="10" fill="var(--bg-card-subtle)" stroke="var(--accent)" stroke-width="2" />
       <text x="380" y="55" text-anchor="middle" fill="var(--text-main)" font-size="13" font-weight="bold">طبقة الخدمات (Services)</text>
       <text x="380" y="73" text-anchor="middle" fill="var(--text-muted)" font-size="11">فحص قواعد العمل + معاملة ذرية</text>
       <text x="380" y="90" text-anchor="middle" fill="var(--accent)" font-size="10">atomic() / select_for_update()</text>
 
       <!-- Read Flow -> Selector -->
-      <path d="M 160 145 L 260 185" stroke="#3b82f6" stroke-width="2" marker-end="url(#arrow-service)" />
-      <text x="210" y="180" text-anchor="middle" fill="#3b82f6" font-size="11" font-weight="bold">قراءة (Pure Read)</text>
-      <rect x="270" y="150" width="220" height="75" rx="10" fill="var(--bg-card)" stroke="#3b82f6" stroke-width="2" />
+      <path d="M 160 145 L 260 185" stroke="var(--authored-blue, #1d4ed8)" stroke-width="2" marker-end="url(#arrow-selector)" />
+      <text x="210" y="180" text-anchor="middle" fill="var(--authored-blue, #1d4ed8)" font-size="11" font-weight="bold">قراءة (Pure Read)</text>
+      <rect x="270" y="150" width="220" height="75" rx="10" fill="var(--bg-card-subtle)" stroke="var(--authored-blue, #1d4ed8)" stroke-width="2" />
       <text x="380" y="175" text-anchor="middle" fill="var(--text-main)" font-size="13" font-weight="bold">طبقة المحددات (Selectors)</text>
       <text x="380" y="193" text-anchor="middle" fill="var(--text-muted)" font-size="11">استعلامات نقية دون أي تغيير</text>
-      <text x="380" y="210" text-anchor="middle" fill="#3b82f6" font-size="10">تحسين الفهارس وحل مشكلة N+1</text>
+      <text x="380" y="210" text-anchor="middle" fill="var(--authored-blue, #1d4ed8)" font-size="10">تحسين الفهارس وحل مشكلة N+1</text>
 
       <!-- Database Layer -->
       <path d="M 490 68 L 590 108" stroke="var(--accent, #059669)" stroke-width="2" marker-end="url(#arrow-service)" />
-      <path d="M 490 188 L 590 148" stroke="#3b82f6" stroke-width="2" marker-end="url(#arrow-service)" />
-      <rect x="600" y="80" width="170" height="90" rx="10" fill="var(--bg-main)" stroke="var(--border-subtle)" stroke-width="2" />
+      <path d="M 490 188 L 590 148" stroke="var(--authored-blue, #1d4ed8)" stroke-width="2" marker-end="url(#arrow-selector)" />
+      <rect x="600" y="80" width="170" height="90" rx="10" fill="var(--bg-surface)" stroke="var(--border-color)" stroke-width="2" />
       <text x="685" y="115" text-anchor="middle" fill="var(--text-main)" font-size="13" font-weight="bold">PostgreSQL DB</text>
       <text x="685" y="135" text-anchor="middle" fill="var(--text-muted)" font-size="11">تطبيق المعاملات</text>
       <text x="685" y="152" text-anchor="middle" fill="var(--text-muted)" font-size="10">سجلات وجداول دائمة</text>
     </svg>
   </div>
+  <section aria-label="شرح مخطط الخدمات والمحددات" class="mt-3 rounded-lg border border-[var(--border-color)] p-3"><h4 class="font-bold">المخطط بالنص</h4><ol class="list-decimal ps-5 space-y-2 text-sm leading-7"><li>تستقبل طبقة API الطلب وتفحص المدخلات والهوية والصلاحية وفق العقد، ثم تمرر السياق المدعوم إلى طبقة العمل.</li><li>تدير Service منطق التغيير وحدود المعاملة اللازمة. القفل والمعاملة يختاران حسب القاعدة والمورد؛ لا تجعل نجاح الحفظ وحده إثباتًا لتزامن أو صلاحية.</li><li>تقرأ Selectors البيانات ضمن النطاق المسموح بلا أثر كتابة في هذا النمط. قياس الاستعلامات ومطابقة القيم يختلفان عن فحص الكتابة. الرسم لا يثبت تنفيذ مشروع.</li></ol></section>
 
   <!-- 3. Implementation in Both Framework Alternatives -->
   <div class="content-block mt-8">

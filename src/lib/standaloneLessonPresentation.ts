@@ -63,9 +63,9 @@ export const standaloneLessonCss = `
   [data-authored-diagram-scroll] {
     max-inline-size: 100%; min-inline-size: 0; overflow-x: auto;
     padding: .5rem; border: 1px solid var(--line); border-radius: .5rem;
-    /* Preserve the two authored diagram palettes in extracted local files. */
+    /* Preserve the authored diagram palettes in extracted local files. */
     --bg-surface: var(--surface); --bg-card-subtle: var(--soft);
-    --text-main: var(--text); --text-muted: var(--muted); --border-color: var(--line);
+    --text-main: var(--text); --text-muted: var(--muted); --border-color: var(--line); --authored-blue: var(--accent);
   }
   @media screen {
     [data-authored-diagram-scroll] > svg { display: block; inline-size: max(100%, 800px); max-inline-size: none; block-size: auto; }
