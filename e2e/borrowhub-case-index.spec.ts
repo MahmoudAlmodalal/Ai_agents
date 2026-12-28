@@ -626,3 +626,34 @@ for(const javaScriptEnabled of [true,false]){
     }finally{await context.close();}
   });
 }
+
+test('the four precise scenario lesson links use document navigation after reconnect', async ({page,context})=>{
+  await page.setViewportSize({width:320,height:800});
+  const destinations=[
+    ['confirmed-handover','/learn/state-diagram#state-guard-handover-title'],
+    ['damaged-return','/learn/state-diagram#state-return-inventory-proof'],
+    ['repeated-return-confirmation','/learn/state-diagram#state-transition-local-lab'],
+    ['handover-role-enforcement','/learn/full-stack-journey-testing#test-rejection-snapshot-proof'],
+  ] as const;
+  for(const [id,href] of destinations){
+    await page.goto('/borrowhub#borrowhub-case-'+id);
+    const card=page.locator('#borrowhub-case-'+id).locator('..');
+    await expect(card.getByRole('button',{name:/وضع القراءة/})).toBeVisible();
+    const link=card.locator('a[href="'+href+'"]');
+    await expect(link).toHaveCount(1);
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await context.setOffline(true);
+    await expect.poll(()=>page.evaluate(()=>navigator.onLine)).toBe(false);
+    await context.setOffline(false);
+    await expect.poll(()=>page.evaluate(()=>navigator.onLine)).toBe(true);
+    const [path,fragment]=href.split('#');
+    // A native document request is deliberate: a router fallback using a
+    // prefetched generic lesson URL must not discard the chosen fragment.
+    await Promise.all([
+      page.waitForRequest(request=>request.isNavigationRequest() && new URL(request.url()).pathname===path),
+      link.press('Enter'),
+    ]);
+    await expect(page).toHaveURL(href);
+    await expect(page.locator('#'+fragment)).toBeFocused();
+  }
+});

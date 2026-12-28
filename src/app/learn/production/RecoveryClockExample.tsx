@@ -13,7 +13,7 @@ const unknown = restoreClockResult(clock.outage,clock.fileRestored,null,clock.ta
 export function RecoveryClockExample(){
   return <details className={`${styles.workshopHelp} ${styles.workedTrace}`}>
     <summary id={INCIDENT_RESTORE_CLOCK_ID} className={styles.jumpTarget}>خلصت استعادة الملف. إمتى بنحسب رجوع الخدمة؟</summary>
-    <OpenDetailsFragment prefix={INCIDENT_RESTORE_CLOCK_ID}/>
+    <OpenDetailsFragment prefix={INCIDENT_RESTORE_CLOCK_ID} openBeforeNavigation/>
     <section aria-labelledby="incident-restore-clock-title">
       <p className={styles.eyebrow}>حالة افتراضية · تمرين معزول</p>
       <h3 id="incident-restore-clock-title">لا توقف ساعة التعافي قبل التحقق من الهدف والرحلة</h3>

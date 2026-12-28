@@ -148,7 +148,8 @@ function ScenarioCard({ scenario, position, ready }: { scenario: BorrowHubScenar
       {ready
         ? <CopyPageLink path={publicCasePath} label="رابط الحالة" buttonClass={`inline-flex min-h-[44px] items-center gap-2 rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`} />
         : <a href={publicCasePath} className={`inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>افتح رابط الحالة للمشاركة</a>}
-      {lesson && <Link href={lesson.href} prefetch={false} className={`inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>{lesson.label}</Link>}
+      {/* A precise lesson fragment must survive reconnect and router prefetch fallback. */}
+      {lesson && <a href={lesson.href} className={`inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>{lesson.label}</a>}
       <a href={`#${caseIndexLinkId(scenario.id)}`} className={`inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>ارجع لموضع هاي الحالة في الفهرس</a>
     </div>
   </article>;

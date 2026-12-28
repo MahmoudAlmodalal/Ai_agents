@@ -15,7 +15,7 @@ const cutoff=fixture.outage-fixture.targetMinutes;
 export function RecoveryPointExample(){
   return <details className={`${styles.workshopHelp} ${styles.workedTrace}`}>
     <summary id={INCIDENT_RESTORE_POINT_ID} className={styles.jumpTarget}>آخر سجل رجع. هل كل البيانات الأقدم موجودة؟</summary>
-    <OpenDetailsFragment prefix={INCIDENT_RESTORE_POINT_ID}/>
+    <OpenDetailsFragment prefix={INCIDENT_RESTORE_POINT_ID} openBeforeNavigation/>
     <section aria-labelledby="incident-restore-point-title">
       <p className={styles.eyebrow}>حالة افتراضية منفصلة · تحقق من البيانات</p>
       <h3 id="incident-restore-point-title">أحدث وقت ظاهر ليس نقطة استعادة مكتملة</h3>

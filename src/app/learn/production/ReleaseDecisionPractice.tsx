@@ -141,7 +141,7 @@ export function ReleaseDecisionPractice() {
         <p>إذا دليل النجاح من نسخة أقدم، ما تحسبه للنسخة المرشّحة. <Link href={QA_RETEST_EXAMPLE_PATH} className={styles.secondary}>افتح مثال توثيق إعادة الاختبار</Link></p>
         <p>إذا الإصدار يغيّر قاعدة البيانات، <Link href="/learn/backend-database-deployment#compatible-column-rename">شوف مثال تغيير اسم عمود بدون كسر النسخة القديمة</Link> قبل كتابة خطة الرجوع.</p>
       </div>
-      <OpenDetailsFragment prefix="release-" />
+      <OpenDetailsFragment prefix="release-" openBeforeNavigation />
       <OpenDetailsFragment prefix={PRODUCTION_CSV_SAMPLE_PREFIX} allowNestedTarget />
       <h3 id={decisionIndex} tabIndex={-1} className={`${styles.caseIndexTitle} ${styles.jumpTarget}`}>أمثلة قرار الإصدار</h3>
       <ProductionCaseFinder kind="release" />

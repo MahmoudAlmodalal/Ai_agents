@@ -1977,3 +1977,49 @@ for(const javaScriptEnabled of [true,false]){
     }finally{await context.close();}
   });
 }
+
+test('hydrated recovery and release links reveal the target before native focus changes', async ({ page }) => {
+  await page.setViewportSize({width:320,height:800});
+  const routes = [
+    {path:'/learn/production/19', source:'#incident-runbook-worksheet', links:[
+      ['راجع متى يتوقف حساب زمن التعافي','incident-restore-clock'],
+      ['راجع تغطية السجلات ونقطة فقد البيانات','incident-restore-point-coverage'],
+    ]},
+    {path:'/learn/production/18#release-csv-id-preview',source:'#release-csv-id-preview',links:[
+      ['افتح قالب توثيق مقارنة الملف والقيم','release-decision-worksheet'],
+    ]},
+  ] as const;
+  for(const {path,source,links} of routes){
+    await page.goto(path);
+    if(path.endsWith('/19'))await page.locator(source).press('Enter');
+    const panel=page.locator(source).locator('..');
+    await expect(panel).toHaveAttribute('open','');
+    // A ready copy control on the same lecture establishes that the
+    // client has hydrated. The release worksheet is closed, so inspect
+    // its disabled attribute even while hidden.
+    const template=page.locator(path.endsWith('/19')?'#incident-runbook-worksheet':'#release-decision-worksheet').locator('..');
+    await expect(template.locator('button').filter({hasText:'نسخ القالب'})).toBeEnabled();
+    for(const [label,id] of links){
+      const top=page.locator('#'+id);
+      const detail=top.locator('..');
+      await expect(detail).not.toHaveAttribute('open','');
+      await page.evaluate(id=>{
+        delete document.documentElement.dataset.revealedAtNativeClick;
+        window.addEventListener('click',()=>{
+          const target=document.getElementById(id)?.closest('details');
+          document.documentElement.dataset.revealedAtNativeClick=String(target?.open===true);
+        },{once:true});
+      },id);
+      await panel.getByRole('link',{name:label,exact:true}).press('Enter');
+      // At this point the native click has passed the document listener
+      // but the default fragment navigation has not yet fired hashchange.
+      await expect(page.locator('html')).toHaveAttribute('data-revealed-at-native-click','true');
+      await expect(top).toBeFocused();
+      await expect(detail).toHaveAttribute('open','');
+      await page.evaluate(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+      await top.press('Enter');
+      await expect(detail).not.toHaveAttribute('open','');
+      await expect(top).toBeFocused();
+    }
+  }
+});
