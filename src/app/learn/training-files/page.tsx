@@ -2,7 +2,7 @@ import { BidiText } from '@/src/components/BidiText';
 import { coursePageMetadata } from '@/src/app/metadata';
 import { getAllTopics } from '@/src/lib/topicRegistry';
 import { LEARN_TRAINING_FILES_LINK_ID, onlineTrainingFiles, onlineSupplementalTrainingFiles, onlineProductionDataFiles, onlineCaseStudyTrainingFiles } from '@/src/lib/onlineTrainingFiles';
-import { TRAINING_FILE_GROUPS, trainingFileEntryId, trainingFileContextId, trainingGroupContextId, SUPPLEMENTAL_TRAINING_SECTION_ID, PRODUCTION_DATA_TRAINING_SECTION_ID, CASE_STUDY_TRAINING_SECTION_ID } from '@/src/lib/trainingFileIndex';
+import { TRAINING_FILE_GROUPS, trainingFileEntryId, trainingFileContextId, trainingGroupContextId, SUPPLEMENTAL_TRAINING_SECTION_ID, PRODUCTION_DATA_TRAINING_SECTION_ID, CASE_STUDY_TRAINING_SECTION_ID, TRAINING_EXTRA_NAV_LABEL, TRAINING_EXTRA_RETURN_LABEL, trainingExtraGroupLinkId } from '@/src/lib/trainingFileIndex';
 import { COURSE_MATERIALS_DOWNLOAD_PATH } from '@/src/lib/productionAnchors';
 import { TrainingFileFinder } from './TrainingFileFinder';
 import { TrainingFilePath } from './TrainingFilePath';
@@ -49,9 +49,12 @@ export default function TrainingFileDirectory(){
         <a href="/saved#saved-local-library" aria-describedby="directory-saved-help" className={action}>افحص المحفوظات في هذا المتصفح</a>
       </aside>
       <TrainingFileFinder entries={searchable} codeReferences={codeReferences}/>
-      {extra.length>0&&<a href={'#'+SUPPLEMENTAL_TRAINING_SECTION_ID} className={action+' mt-2'}>مصادر أمثلة إضافية (<bdi dir="ltr">{extra.length}</bdi>) · قسم منفصل</a>}
-      <a href={'#'+PRODUCTION_DATA_TRAINING_SECTION_ID} className={action+' mt-2'}>عينات بيانات محاضرة 18 (<bdi dir="ltr">{data.length}</bdi>) · قسم منفصل</a>
-      <a href={'#'+CASE_STUDY_TRAINING_SECTION_ID} className={action+' mt-2'}>مسودات قبول BorrowHub (ملف واحد) · قسم منفصل</a>
+      <p className="mt-3 text-sm font-bold">الأقسام التالية منفصلة عن عدد الفهرس الأساسي ولا تضيف مختبرات جديدة.</p>
+      <nav aria-label={TRAINING_EXTRA_NAV_LABEL} className="mt-2 grid min-w-0 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        {extra.length>0&&<a id={trainingExtraGroupLinkId(SUPPLEMENTAL_TRAINING_SECTION_ID)} href={'#'+SUPPLEMENTAL_TRAINING_SECTION_ID} className={action+' min-w-0 flex-wrap gap-1 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)]'}>مصادر أمثلة إضافية (<bdi dir="ltr">{extra.length}</bdi>) · قسم منفصل</a>}
+        <a id={trainingExtraGroupLinkId(PRODUCTION_DATA_TRAINING_SECTION_ID)} href={'#'+PRODUCTION_DATA_TRAINING_SECTION_ID} className={action+' min-w-0 flex-wrap gap-1 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)]'}>عينات بيانات محاضرة 18 (<bdi dir="ltr">{data.length}</bdi>) · قسم منفصل</a>
+        <a id={trainingExtraGroupLinkId(CASE_STUDY_TRAINING_SECTION_ID)} href={'#'+CASE_STUDY_TRAINING_SECTION_ID} className={action+' min-w-0 flex-wrap gap-1 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)]'}>مسودات قبول BorrowHub (ملف واحد) · قسم منفصل</a>
+      </nav>
       <nav id="online-training-file-groups" tabIndex={-1} aria-label="أنواع ملفات التدريب" className="mt-3 grid scroll-mt-28 gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {groups.map(group=><a key={group.id} href={'#'+group.id} className={action+' justify-between gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)]'}><span className="min-w-0">{group.title}</span><bdi dir="ltr" className="shrink-0">{group.entries.length}</bdi></a>)}
       </nav>
@@ -66,7 +69,7 @@ export default function TrainingFileDirectory(){
           <TrainingFilePath file={entry}/>
         </li>)}
       </ul>
-      <a href="#online-training-file-groups" className={action+' mt-2'}>ارجع لفهرس الأنواع</a>
+      <a href={'#'+trainingExtraGroupLinkId(SUPPLEMENTAL_TRAINING_SECTION_ID)} className={action+' mt-2'}>{TRAINING_EXTRA_RETURN_LABEL}</a>
     </section>}
     <section aria-labelledby={PRODUCTION_DATA_TRAINING_SECTION_ID} className="mt-5 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 sm:p-5">
       <h2 id={PRODUCTION_DATA_TRAINING_SECTION_ID} tabIndex={-1} className="scroll-mt-28 text-lg font-black">عينات بيانات محاضرة 18 (<bdi dir="ltr">{data.length}</bdi>)</h2>
@@ -78,7 +81,7 @@ export default function TrainingFileDirectory(){
           <TrainingFilePath file={entry}/>
         </li>)}
       </ul>
-      <a href="#online-training-file-groups" className={action+' mt-2'}>ارجع لفهرس الأنواع</a>
+      <a href={'#'+trainingExtraGroupLinkId(PRODUCTION_DATA_TRAINING_SECTION_ID)} className={action+' mt-2'}>{TRAINING_EXTRA_RETURN_LABEL}</a>
     </section>
     <section aria-labelledby={CASE_STUDY_TRAINING_SECTION_ID} className="mt-5 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 sm:p-5">
       <h2 id={CASE_STUDY_TRAINING_SECTION_ID} tabIndex={-1} className="scroll-mt-28 text-lg font-black">مسودات قبول BorrowHub (ملف واحد)</h2>
@@ -90,7 +93,7 @@ export default function TrainingFileDirectory(){
           <TrainingFilePath file={entry}/>
         </li>)}
       </ul>
-      <a href="#online-training-file-groups" className={action+' mt-2'}>ارجع لفهرس الأنواع</a>
+      <a href={'#'+trainingExtraGroupLinkId(CASE_STUDY_TRAINING_SECTION_ID)} className={action+' mt-2'}>{TRAINING_EXTRA_RETURN_LABEL}</a>
     </section>
     {groups.map(group=><section key={group.id} aria-labelledby={group.id} className="mt-5 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 sm:p-5">
       <h2 id={group.id} tabIndex={-1} className="scroll-mt-28 text-lg font-black">{group.title} <bdi dir="ltr">({group.entries.length})</bdi></h2>

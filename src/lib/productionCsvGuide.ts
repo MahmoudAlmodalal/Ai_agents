@@ -1,3 +1,4 @@
+import { PRODUCTION_DATA_TRAINING_SECTION_ID } from './trainingFileIndex';
 // A static reader for data inputs, separate from the seven Python labs and
 // the blank learner evidence worksheet.
 import { PRODUCTION_CSV_GUIDE_TITLE, PRODUCTION_CSV_SAMPLES, PRODUCTION_CSV_NULL_RELEASE_CASE } from '@/src/data/productionCsvSamples';
@@ -46,6 +47,6 @@ ${includeNullLab?'<a href="../../course/topics/python-backend-foundation/lesson.
 <div class="actions"><a href="../production-worksheets/release-checklist.md">افتح قالب قرار الإصدار الفارغ: <bdi dir="ltr">release-checklist.md</bdi></a>${includePythonLesson?'<a href="../../course/topics/python-backend-foundation/lesson.html#python-csv-roundtrip-proof">اقرأ مختبر Python بعينته المختلفة المرفقة</a>':''}</div>
 <p>مثال Python مستقل ببيانات أخرى داخل الذاكرة. تشغيله لا يفحص هذه الملفات تلقائيًا. ${includePythonLesson?'':' الموضوع 38 غير مرفق في هذه الحزمة.'}</p>
 </section>
-<div class="actions"><a href="../${PRODUCTION_SUPPLEMENT_READER_PATH.split('/').slice(1).join('/')}#${productionSupplementReaderAnchor(18)}">ارجع لمختبر المحاضرة 18 وقالبها</a><a href="../training-files.html">ارجع لفهرس أسماء ملفات التدريب</a>${includeCourseIndex?'<a href="../../index.html#production-worksheet-18">ارجع لقالب المحاضرة 18 في فهرس الحزمة</a>':''}</div>
+<div class="actions"><a href="../${PRODUCTION_SUPPLEMENT_READER_PATH.split('/').slice(1).join('/')}#${productionSupplementReaderAnchor(18)}">ارجع لمختبر المحاضرة 18 وقالبها</a><a href="../training-files.html#${PRODUCTION_DATA_TRAINING_SECTION_ID}">ارجع لعينات CSV في فهرس ملفات التدريب</a>${includeCourseIndex?'<a href="../../index.html#production-worksheet-18">ارجع لقالب المحاضرة 18 في فهرس الحزمة</a>':''}</div>
 </main></body></html>\n`;
 }

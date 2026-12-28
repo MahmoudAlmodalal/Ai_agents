@@ -34,6 +34,11 @@ export type SupplementalTrainingEntry = { kind: 'supplemental-examples'; filenam
 export const PRODUCTION_DATA_TRAINING_SECTION_ID='production-data-samples';
 export type ProductionDataTrainingEntry={kind:'production-data';filename:string;label:string;path:string};
 export const CASE_STUDY_TRAINING_SECTION_ID='case-study-acceptance-drafts';
+// Additional sections have their own shortcuts, not extra core inventory kinds.
+export const TRAINING_EXTRA_NAV_LABEL='الأقسام الإضافية لملفات التدريب';
+export const TRAINING_EXTRA_RETURN_LABEL='ارجع لنفس القسم في فهرس الإضافات';
+export const trainingExtraGroupLinkId=(sectionId:string)=>'training-extra-link-'+sectionId;
+
 export type CaseStudyTrainingEntry={kind:'case-study-drafts';filename:string;label:string;path:string};
 export type TrainingFileListing = TrainingFileIndexEntry | SupplementalTrainingEntry | ProductionDataTrainingEntry | CaseStudyTrainingEntry;
 
@@ -56,6 +61,13 @@ export function renderTrainingFileIndex(entries: readonly TrainingFileIndexEntry
     return files.length ? [{ ...group, files }] : [];
   });
   const jump = '<a class="action" href="#training-file-groups">ارجع لفهرس الأنواع</a>';
+  const extraGroups=[
+    ...(supplementary.length?[{id:SUPPLEMENTAL_TRAINING_SECTION_ID,label:'مصادر أمثلة إضافية',count:supplementary.length}]:[]),
+    ...(includeProductionCsvSamples?[{id:PRODUCTION_DATA_TRAINING_SECTION_ID,label:'عينات بيانات محاضرة 18',count:PRODUCTION_CSV_SAMPLE_RESOURCES.length}]:[]),
+    ...(includeBorrowHubAcceptancePack?[{id:CASE_STUDY_TRAINING_SECTION_ID,label:'مسودات قبول BorrowHub',count:1}]:[]),
+  ];
+  const extraJump=(id:string)=>'<a class="action" href="#'+trainingExtraGroupLinkId(id)+'">'+TRAINING_EXTRA_RETURN_LABEL+'</a>';
+
   return `<!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>اختصار أسماء ملفات التدريب</title>
@@ -90,17 +102,24 @@ ${includeCourseIndex ? '<a class="action" href="../index.html">ارجع لفهر
 <a class="action" href="./examples.html">افتح فهرس أمثلة وأقسام الشرح المرفقة</a>
 <a class="action" href="./rubric-worksheets.html">افتح فهرس أوراق دليل التقييم المرفقة</a>
 <a class="action" href="./prompt-documents.html">افتح فهرس وثائق البرومبتات المرفقة</a>
-${includeProductionCsvSamples?'<p><a class="action" href="'+localHref(PRODUCTION_CSV_GUIDE_PATH)+'">افتح '+PRODUCTION_CSV_GUIDE_TITLE+'</a> · ثلاث عينات بيانات خارج عدد الفهرس الأساسي: '+PRODUCTION_CSV_SAMPLE_RESOURCES.map(sample=>'<bdi dir="ltr" style="overflow-wrap:anywhere">'+escape(sample.filename)+'</bdi>').join(' · ')+'</p>':''}
- ${includeBorrowHubAcceptancePack?'<p><a class="action" href="#'+CASE_STUDY_TRAINING_SECTION_ID+'">مسودات قبول BorrowHub (ملف واحد)</a> · منفصلة عن عدد الفهرس الأساسي.</p>':''}
-${supplementary.length ? '<p><a class="action" href="#' + SUPPLEMENTAL_TRAINING_SECTION_ID + '">مصادر أمثلة إضافية (' + supplementary.length + ')</a> · قسم منفصل عن عدد ملفات الفهرس الأساسي.</p>' : ''}
+${extraGroups.length?`<p>الأقسام التالية منفصلة عن عدد الفهرس الأساسي ولا تضيف مختبرات جديدة.</p>
+<nav aria-label="${TRAINING_EXTRA_NAV_LABEL}"><ul>${extraGroups.map(group=>`<li><a class="action" id="${trainingExtraGroupLinkId(group.id)}" href="#${group.id}">${group.label} (<bdi dir="ltr">${group.count}</bdi>)</a></li>`).join('')}</ul></nav>`:''}
 <nav id="training-file-groups" tabindex="-1" aria-label="أنواع ملفات التدريب المرفقة"><ul>${availableGroups.map(group => `<li><a class="action" href="#${group.id}">${group.title} (<bdi dir="ltr">${group.files.length}</bdi>)</a></li>`).join('\n')}</ul></nav>
 </header>
 ${supplementary.length ? `<section aria-labelledby="${SUPPLEMENTAL_TRAINING_SECTION_ID}"><h2 id="${SUPPLEMENTAL_TRAINING_SECTION_ID}" tabindex="-1">مصادر أمثلة إضافية (${supplementary.length})</h2><p id="${trainingGroupContextId("supplemental-examples")}">هذه مصادر مختارة مرفقة في مجلدات examples، خارج عدد الفهرس الأساسي. افتح الشرح أولًا؛ لا تشغيل أو تنزيل تلقائي.</p>
 <ul class="file-grid">${supplementary.map(entry => `<li data-supplemental-training-path="${escape(entry.path)}">
 <a class="action" id="${escape(trainingFileEntryId(entry.path))}" href="${localHref(entry.explanation.path)}" aria-label="افتح شرح المثال الإضافي: ${escape(entry.filename)}" aria-describedby="${escape(trainingFileContextId(entry.path,"directory")+" "+trainingGroupContextId(entry.kind))}"><bdi dir="ltr">${escape(entry.filename)}</bdi></a>
-<p id="${escape(trainingFileContextId(entry.path,"directory"))}">${escape(entry.label)}</p><details class="path-details"><summary aria-label="${escape(trainingExtractionLabel(entry))}">وين الملف بعد الفك؟</summary><code dir="ltr" data-extracted-path>${escape(entry.path)}</code></details></li>`).join('')}</ul>${jump}</section>` : ''}
- ${includeBorrowHubAcceptancePack ? `<section aria-labelledby="${CASE_STUDY_TRAINING_SECTION_ID}"><h2 id="${CASE_STUDY_TRAINING_SECTION_ID}" tabindex="-1">مسودات قبول BorrowHub (ملف واحد)</h2><p id="${trainingGroupContextId('case-study-drafts')}">مسودات الحالات التعليمية الأصلية، وليست نتائج تنفيذ أو اختيارات الطالب. الملف موجود محليًا بعد فك الحزمة؛ صفحة الحالة التفاعلية نفسها ليست مرفقة.</p>
-<ul class="file-grid"><li data-case-study-training-path="${escape(BORROWHUB_ACCEPTANCE_PACK_RESOURCE.path)}"><a class="action filename" id="${trainingFileEntryId(BORROWHUB_ACCEPTANCE_PACK_RESOURCE.path)}" href="${localHref(BORROWHUB_ACCEPTANCE_PACK_RESOURCE.path)}" aria-describedby="${trainingGroupContextId('case-study-drafts')}" aria-label="افتح ملف مسودات BorrowHub: ${escape(BORROWHUB_ACCEPTANCE_PACK_RESOURCE.filename)}"><bdi dir="ltr">${escape(BORROWHUB_ACCEPTANCE_PACK_RESOURCE.filename)}</bdi></a><p>كل حالة ما زالت «لم يُنفّذ».</p><details class="path-details"><summary>وين الملف بعد الفك؟</summary><code dir="ltr" data-extracted-path>${escape(BORROWHUB_ACCEPTANCE_PACK_RESOURCE.path)}</code></details></li></ul>${jump}</section>` : ''}
+<p id="${escape(trainingFileContextId(entry.path,"directory"))}">${escape(entry.label)}</p><details class="path-details"><summary aria-label="${escape(trainingExtractionLabel(entry))}">وين الملف بعد الفك؟</summary><code dir="ltr" data-extracted-path>${escape(entry.path)}</code></details></li>`).join('')}</ul>${extraJump(SUPPLEMENTAL_TRAINING_SECTION_ID)}</section>` : ''}
+${includeProductionCsvSamples?`<section aria-labelledby="${PRODUCTION_DATA_TRAINING_SECTION_ID}"><h2 id="${PRODUCTION_DATA_TRAINING_SECTION_ID}" tabindex="-1">عينات بيانات محاضرة 18 (${PRODUCTION_CSV_SAMPLE_RESOURCES.length})</h2>
+<p id="${trainingGroupContextId('production-data')}">عينات CSV اصطناعية خارج عدد الفهرس الأساسي، ليست ملفات كود أو نتائج فحوص. اقرأ دليل المقارنة واحفظ النسخة الأصلية كما هي؛ الرابط المحلي يفتح أو ينزّل نسخة من الملف المرفق.</p>
+<a class="action" href="${localHref(PRODUCTION_CSV_GUIDE_PATH)}">افتح ${PRODUCTION_CSV_GUIDE_TITLE}</a>
+<ul class="file-grid">${PRODUCTION_CSV_SAMPLE_RESOURCES.map(sample=>`<li data-production-data-path="${escape(sample.path)}">
+<a class="action filename" id="${trainingFileEntryId(sample.path)}" href="${localHref(sample.path)}" download="${escape(sample.filename)}" aria-label="افتح عينة البيانات المرفقة: ${escape(sample.filename)}" aria-describedby="${trainingFileContextId(sample.path,'directory')} ${trainingGroupContextId('production-data')}"><bdi dir="ltr">${escape(sample.filename)}</bdi></a>
+<p id="${trainingFileContextId(sample.path,'directory')}">${escape(sample.title)}</p>
+<details class="path-details"><summary aria-label="${escape(trainingExtractionLabel({kind:'production-data',filename:sample.filename}))}">وين الملف بعد الفك؟</summary><code dir="ltr" data-extracted-path>${escape(sample.path)}</code></details></li>`).join('')}</ul>
+${extraJump(PRODUCTION_DATA_TRAINING_SECTION_ID)}</section>`:''}
+${includeBorrowHubAcceptancePack ? `<section aria-labelledby="${CASE_STUDY_TRAINING_SECTION_ID}"><h2 id="${CASE_STUDY_TRAINING_SECTION_ID}" tabindex="-1">مسودات قبول BorrowHub (ملف واحد)</h2><p id="${trainingGroupContextId('case-study-drafts')}">مسودات الحالات التعليمية الأصلية، وليست نتائج تنفيذ أو اختيارات الطالب. الملف موجود محليًا بعد فك الحزمة؛ صفحة الحالة التفاعلية نفسها ليست مرفقة.</p>
+<ul class="file-grid"><li data-case-study-training-path="${escape(BORROWHUB_ACCEPTANCE_PACK_RESOURCE.path)}"><a class="action filename" id="${trainingFileEntryId(BORROWHUB_ACCEPTANCE_PACK_RESOURCE.path)}" href="${localHref(BORROWHUB_ACCEPTANCE_PACK_RESOURCE.path)}" aria-describedby="${trainingGroupContextId('case-study-drafts')}" aria-label="افتح ملف مسودات BorrowHub: ${escape(BORROWHUB_ACCEPTANCE_PACK_RESOURCE.filename)}"><bdi dir="ltr">${escape(BORROWHUB_ACCEPTANCE_PACK_RESOURCE.filename)}</bdi></a><p>كل حالة ما زالت «لم يُنفّذ».</p><details class="path-details"><summary>وين الملف بعد الفك؟</summary><code dir="ltr" data-extracted-path>${escape(BORROWHUB_ACCEPTANCE_PACK_RESOURCE.path)}</code></details></li></ul>${extraJump(CASE_STUDY_TRAINING_SECTION_ID)}</section>` : ''}
 ${availableGroups.map(group => `<section aria-labelledby="${group.id}"><h2 id="${group.id}" tabindex="-1">${group.title} (${group.files.length})</h2><p id="${trainingGroupContextId(group.id)}">${group.note}</p>
 <ul class="file-grid">${group.files.map(entry => `<li data-training-kind="${entry.kind}">
 <a class="action filename" id="${escape(trainingFileEntryId(entry.path))}" href="${localHref(entry.path)}" aria-label="${entry.kind === 'core-packs' ? 'افتح تعليمات حزمة المصادر: ' : 'افتح الملف: '}${escape(entry.filename)}" aria-describedby="${escape(trainingFileContextId(entry.path,"directory")+" "+trainingGroupContextId(entry.kind))}"><bdi dir="ltr">${escape(entry.filename)}</bdi></a>
