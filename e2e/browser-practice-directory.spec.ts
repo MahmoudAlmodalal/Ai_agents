@@ -7,7 +7,7 @@ import {BROWSER_PRACTICE_CANDIDATES,BROWSER_PRACTICE_ID,BROWSER_PRACTICE_LINK,BR
 const examplePath='/learn/examples#'+BROWSER_PRACTICE_ID;
 const rootPath='/learn#learn-lab-runtime-browser';
 const purposes=[
-  {key:'access',label:'الوصول والكيبورد وحالات الأزرار',count:7},
+  {key:'access',label:'الوصول والكيبورد وحالات الأزرار',count:8},
   {key:'forms',label:'النماذج والبيانات وحدود الاختيار',count:9},
   {key:'layout',label:'التصميم والتجاوب وقياسات العرض',count:7},
 ] as const;
@@ -44,9 +44,9 @@ for(const javaScriptEnabled of [true,false]){
       await expect(page.getByRole('region',{name:'مختبرات برمجية للتشغيل المحلي (56)'}).getByRole('listitem')).toHaveCount(56);
       await runtime.getByRole('link',{name:BROWSER_PRACTICE_LINK,exact:true}).press('Enter');
       await expect(page).toHaveURL(examplePath);
-      const catalog=page.getByRole('region',{name:'تجارب إضافية لفحص الواجهة في المتصفح (23)'});
+      const catalog=page.getByRole('region',{name:'تجارب إضافية لفحص الواجهة في المتصفح (24)'});
       const links=catalog.locator('a[data-browser-practice]');
-      await expect(links).toHaveCount(23);
+      await expect(links).toHaveCount(24);
       await expect(catalog.getByRole('heading',{level:2})).toBeFocused();
       await expect(catalog.getByRole('heading',{level:2})).toBeInViewport();
       await expect(catalog).toContainText('لا ملفات تنزيل مستقلة');
@@ -80,7 +80,7 @@ for(const javaScriptEnabled of [true,false]){
   });
 }
 
-test('twenty-three browser practice shortcuts remain local and copy-only in both extracted archives',async({page,browser},testInfo)=>{
+test('twenty-four browser practice shortcuts remain local and copy-only in both extracted archives',async({page,browser},testInfo)=>{
   await page.goto('/dashboard');
   await expect(page.getByTestId('archive-readiness')).toContainText('الحزمتان جاهزتان للتجهيز',{timeout:30000});
   const context=await browser.newContext({offline:true,javaScriptEnabled:false,viewport:{width:320,height:800}});
@@ -107,9 +107,9 @@ test('twenty-three browser practice shortcuts remain local and copy-only in both
         await reader.getByRole('link',{name:BROWSER_PRACTICE_LINK,exact:true}).press('Enter');
       }
       await expect(reader).toHaveURL(url);
-      const catalog=reader.getByRole('region',{name:'تجارب إضافية لفحص الواجهة في المتصفح (23)'});
+      const catalog=reader.getByRole('region',{name:'تجارب إضافية لفحص الواجهة في المتصفح (24)'});
       const links=catalog.locator('a[data-browser-practice]');
-      await expect(links).toHaveCount(23);
+      await expect(links).toHaveCount(24);
       await expect(reader.locator('#'+BROWSER_PRACTICE_ID)).toBeInViewport();
       await expect(catalog).toContainText('لا ملفات تنزيل مستقلة');
       await expect(catalog).toContainText('لا تحتاج Node.js أو خادمًا');

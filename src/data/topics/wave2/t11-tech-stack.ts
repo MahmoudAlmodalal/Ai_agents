@@ -1796,6 +1796,68 @@ export const topic32TailwindHtml = `
     <!-- reader-example-return:tailwind-container-query-proof -->
   </section>
 
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="tailwind-motion-feedback-proof">
+    <h4 id="tailwind-motion-feedback-proof" class="text-lg font-black">مختبر تقليل الحركة: أوقفنا الحركة، ليش اختفت رسالة النتيجة؟</h4>
+    <p class="mt-2 leading-7">نفترض رسالة تأكيد تظهر بعد إجراء في واجهة تدريبية. لو القيمة الأساسية <bdi dir="ltr"><code>opacity: 0</code></bdi> والحركة وحدها تجعلها مرئية عند انتهائها، تعطيل الحركة عند تفضيل المستخدم لتقليلها قد يُبقي الرسالة مخفية. لا تجعل قراءة الحالة تعتمد على تشغيل تأثير بصري.</p>
+    <div class="my-3 grid gap-2 sm:grid-cols-2">
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>الوضع العادي</strong><p class="mt-1 text-sm leading-7">الرسالتان تصيران مرئيتين بعد انتهاء الحركة. لو فحصنا هذا الوضع فقط، ممكن نفوّت الخطأ.</p></div>
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>تقليل الحركة</strong><p class="mt-1 text-sm leading-7">تتوقف الحركة. الحالة الأساسية للرسالة الأولى تبقى مخفية، بينما الثانية تظهر بدون تأثير.</p></div>
+    </div>
+    <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>motion_feedback_lab.html</code></bdi> وافتحه محليًا في متصفح يدعم <bdi dir="ltr"><code>prefers-reduced-motion</code></bdi>. لا JavaScript أو شبكة أو Tailwind أو حفظ فعلي. من أدوات اختبار المتصفح، بدّل تفضيل الحركة بين <bdi dir="ltr">no-preference</bdi> و<bdi dir="ltr">reduce</bdi>، أو استخدم إعداد تقليل الحركة في جهاز التدريب. لا تفترض تفعيل التفضيل من شكل الصفحة وحده؛ افحص القيمة المحسوبة.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">HTML + CSS · motion_feedback_lab.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تقليل الحركة">نسخ الكود</button></div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="ar" dir="rtl"&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+&lt;title&gt;تجربة تقليل الحركة&lt;/title&gt;
+&lt;style&gt;
+  * { box-sizing: border-box; }
+  body { margin: 12px; font: 16px/1.6 system-ui, sans-serif;
+    color: #172033; background: #f8fafc; }
+  main { max-inline-size: 640px; margin-inline: auto; }
+  section { border: 1px solid #64748b; border-radius: 10px;
+    padding: 12px; margin-block: 12px; background: white; }
+  h2 { margin: 0 0 8px; font-size: 1rem; }
+  .feedback { padding: 8px; border: 1px solid #166534;
+    color: #14532d; background: #dcfce7; border-radius: 8px; }
+  /* Wrong: visibility relies on animation fill. */
+  .bad { opacity: 0; animation: reveal 180ms ease-out both; }
+  /* Correct: the stable state is visible even without animation. */
+  .good { opacity: 1; animation: reveal 180ms ease-out both; }
+  @keyframes reveal { from { opacity: 0; } to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) {
+    .bad, .good { animation: none; }
+  }
+&lt;/style&gt;
+&lt;main&gt;
+  &lt;h1&gt;نتيجة ظاهرة بالحركة أو بدونها&lt;/h1&gt;
+  &lt;p&gt;رسالتان تدريبيتان؛ لا يوجد إجراء حفظ في هذه الصفحة.&lt;/p&gt;
+  &lt;section&gt;
+    &lt;h2&gt;ظهور مرتبط بالحركة (خطأ مقصود)&lt;/h2&gt;
+    &lt;p id="bad" class="feedback bad"&gt;تم حفظ الواجب التدريبي&lt;/p&gt;
+  &lt;/section&gt;
+  &lt;section&gt;
+    &lt;h2&gt;ظهور مستقل عن الحركة&lt;/h2&gt;
+    &lt;p id="good" class="feedback good"&gt;تم حفظ الواجب التدريبي&lt;/p&gt;
+  &lt;/section&gt;
+&lt;/main&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف ماذا يظهر في الوضعين</summary>
+      <ul class="space-y-2 text-sm leading-7">
+        <li>مع تفضيل الحركة العادي: بعد انتهاء الحركة، قيمة opacity المحسوبة 1 للرسالتين. هذا وحده لا يختبر الوضع الآخر.</li>
+        <li>مع تقليل الحركة: animation-name تصبح none في الرسالتين. opacity للرسالة الأولى 0، وللثانية 1. وجود نص الرسالة في HTML ما بيثبت إنه ظاهر للمستخدم.</li>
+        <li>في نسخة تدريبية مستقلة، غيّر الحالة الأساسية للرسالة الثانية إلى opacity: 0 وأعد الفحص. هذا التغيير يخفيها أيضًا عند تقليل الحركة، حتى لو كل CSS يمرّ بالبناء.</li>
+      </ul>
+      <p class="mt-2 leading-7">الرسالتان هنا نصان ثابتان للشرح، فما اختبرنا إعلان قارئ الشاشة، ولا استجابة لحفظ. إذا كان مشروعك يعرض تأكيدًا بعد إجراء، افحص ظهور التأكيد الحقيقي وتوقيته في الوضعين، وجرّب الوصول إليه بالطريقة المطلوبة. لا تعِد الحركة لمجرد إظهار الحالة؛ افصل ظهور المعلومة عن تأثيرها البصري.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/TAILWIND_DESIGN_MAPPING.md</code></bdi> سجّل الحالات البصرية اللازمة بدون الحركة، ثم افحص CSS الناتج من مشروعك عندما تتغير تفضيلات الحركة. هذا مختبر CSS أصلي وليس إثباتًا لبناء Tailwind أو امتثال كامل لمعايير الوصولية أو نجاح حفظ الواجب. إذا ما شغّلت المثال اكتب «لم يُنفّذ».</p>
+    <a href="#tailwind-clipped-control-proof" class="inline-flex min-h-[44px] items-center rounded-md px-2 font-bold underline">راجع فحص العناصر الظاهرة فعلًا</a>
+    <!-- reader-example-return:tailwind-motion-feedback-proof -->
+  </section>
+
   <!-- 3. The 5 Official Screen Breakpoints -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">3. نقاط كسر التجاوب الرسمية للمسار (390، 768، 1024، 1366، 1440 بكسل)</h3>
