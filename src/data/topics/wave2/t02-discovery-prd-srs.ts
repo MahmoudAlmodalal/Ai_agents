@@ -783,6 +783,73 @@ for name, before, (expected_reply, expected_rows) in cases:
     <!-- reader-example-return:srs-active-limit-local-lab -->
   </section>
 
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="srs-shared-resource-overlap">
+    <h4 id="srs-shared-resource-overlap" class="text-lg font-black">تدريب قبول: المحطة فاضية، بس المشرف مش متاح</h4>
+    <p class="mt-2 leading-7">تخيّل ميزة مقترحة في BorrowHub لحجز موعد فحص معدّة قبل تسليمها: كل موعد يحتاج مشرف فحص ومحطة فحص. هذا عقد افتراضي للتدريب فقط، مش قاعدة BorrowHub معتمدة أو وصفًا لمشروع قائم. نفترض تحقق باقي شروط القبول، ونراجع فقط شرط تداخل حجوزات المشرف والمحطة.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2">
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <strong>المشرف مورد مستقل</strong>
+        <p class="mt-1 text-sm leading-7">إذا كان المشرف نفسه مرتبطًا بموعد مؤكّد يتداخل مع الفترة المطلوبة، يُرفض الموعد حتى لو كانت محطة الفحص مختلفة.</p>
+      </div>
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <strong>المحطة مورد مستقل</strong>
+        <p class="mt-1 text-sm leading-7">إذا كانت المحطة نفسها محجوزة في فترة متداخلة، يُرفض الموعد حتى لو كان المشرف مختلفًا. ما بنشترط تطابق الاثنين معًا.</p>
+      </div>
+    </div>
+    <div class="mt-3 rounded-lg border border-[var(--border-color)] p-3 text-sm leading-7">
+      <p class="font-bold">حدود العقد المقترح</p>
+      <ul class="mt-1 list-disc space-y-1 ps-5">
+        <li>نفس اليوم ونفس التوقيت المحلي في العينة. البداية تسبق النهاية، والفترة تشمل البداية ولا تشمل النهاية؛ موعد يبدأ عند نهاية السابق لا يتداخل معه.</li>
+        <li>الحالات المؤكّدة تحجز الموردين. الموعد الملغى لا يحجزهما. الحالات الأخرى، المناطق الزمنية والفترات العابرة لليوم خارج نطاق المثال وتحتاج قرارًا منفصلًا.</li>
+        <li>فترة متداخلة مع موعد مؤكّد + تطابق المشرف <strong>أو</strong> المحطة يعني رفض طلب الحجز. إذا كان التطابق مع الاثنين، يُرفض كذلك. الشرط ليس تطابق الزوج فقط.</li>
+      </ul>
+      <p class="mt-2"><strong>مقارنة الفترتين:</strong> <bdi dir="ltr" class="block font-mono text-xs [overflow-wrap:anywhere]">newStart &lt; oldEnd &amp;&amp; oldStart &lt; newEnd</bdi> بعد التحقق من أن كل فترة صالحة. هذا تعريف مراد للعقد، مش كود خادم أو حل للتزامن.</p>
+    </div>
+    <h5 class="mt-4 text-base font-black">Given · لقطة الجدول قبل كل حالة</h5>
+    <div class="mt-2 grid gap-2 sm:grid-cols-2" role="group" aria-label="جدول الموعدين الابتدائيين">
+      <div data-overlap-baseline="A1" class="min-w-0 rounded-lg border border-[var(--border-color)] p-3 text-sm leading-6">
+        <p class="font-bold"><bdi dir="ltr">A1 · CONFIRMED</bdi> · مؤكّد</p>
+        <p>مشرف <bdi dir="ltr">R1</bdi>، محطة <bdi dir="ltr">K1</bdi></p>
+        <p><bdi dir="ltr" class="font-mono">09:00–09:30</bdi></p>
+      </div>
+      <div data-overlap-baseline="A2" class="min-w-0 rounded-lg border border-[var(--border-color)] p-3 text-sm leading-6">
+        <p class="font-bold"><bdi dir="ltr">A2 · CANCELLED</bdi> · ملغى</p>
+        <p>مشرف <bdi dir="ltr">R3</bdi>، محطة <bdi dir="ltr">K3</bdi></p>
+        <p><bdi dir="ltr" class="font-mono">09:00–09:30</bdi></p>
+      </div>
+    </div>
+    <h5 class="mt-4 text-base font-black">When · اختبر كل طلب كحالة مستقلة</h5>
+    <p class="mt-1 text-sm leading-7">كل حالة تبدأ من نفس اللقطة A1 وA2؛ لا تجمع نتائج الحالات فوق بعضها. فكّر في الرد المتوقع، أي مورد يصطدم بالموعد المؤكّد، وماذا يجب أن يبقى في سجل الحجز.</p>
+    <ol class="mt-2 grid list-none gap-2 sm:grid-cols-2">
+      <li data-overlap-case="C1" class="min-w-0 rounded-lg border border-[var(--border-color)] p-3 text-sm leading-6"><strong>1. نفس المشرف، محطة ثانية</strong><p><bdi dir="ltr">R1 / K2 · 09:10–09:20</bdi></p></li>
+      <li data-overlap-case="C2" class="min-w-0 rounded-lg border border-[var(--border-color)] p-3 text-sm leading-6"><strong>2. مشرف ثانٍ، نفس المحطة</strong><p><bdi dir="ltr">R2 / K1 · 09:10–09:20</bdi></p></li>
+      <li data-overlap-case="C3" class="min-w-0 rounded-lg border border-[var(--border-color)] p-3 text-sm leading-6"><strong>3. نفس المشرف والمحطة</strong><p><bdi dir="ltr">R1 / K1 · 09:10–09:20</bdi></p></li>
+      <li data-overlap-case="C4" class="min-w-0 rounded-lg border border-[var(--border-color)] p-3 text-sm leading-6"><strong>4. كلاهما مختلف</strong><p><bdi dir="ltr">R2 / K2 · 09:10–09:20</bdi></p></li>
+      <li data-overlap-case="C5" class="min-w-0 rounded-lg border border-[var(--border-color)] p-3 text-sm leading-6"><strong>5. البداية عند نهاية السابق</strong><p><bdi dir="ltr">R1 / K1 · 09:30–09:45</bdi></p></li>
+      <li data-overlap-case="C6" class="min-w-0 rounded-lg border border-[var(--border-color)] p-3 text-sm leading-6"><strong>6. نفس موردَي موعد ملغى</strong><p><bdi dir="ltr">R3 / K3 · 09:10–09:20</bdi></p></li>
+      <li data-overlap-case="C7" class="min-w-0 rounded-lg border border-[var(--border-color)] p-3 text-sm leading-6"><strong>7. فترة مدتها صفر</strong><p><bdi dir="ltr">R2 / K2 · 09:30–09:30</bdi></p></li>
+    </ol>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">Then · اكشف الرد المتوقع وأثره على السجل</summary>
+      <ol class="mt-2 list-decimal ps-5 space-y-2 text-sm leading-7">
+        <li data-overlap-answer="C1"><strong>رفض: تعارض المشرف.</strong> المحطة الثانية لا تزيل تداخل R1. المتوقع بقاء A1 وA2 دون موعد جديد.</li>
+        <li data-overlap-answer="C2"><strong>رفض: تعارض المحطة.</strong> توفر R2 لا يجعل K1 متاحة. المتوقع بقاء A1 وA2 دون موعد جديد.</li>
+        <li data-overlap-answer="C3"><strong>رفض: تعارض الموردين.</strong> المتوقع بقاء A1 وA2 دون موعد جديد.</li>
+        <li data-overlap-answer="C4"><strong>قبول وفق العقد الافتراضي.</strong> لا تداخل على أي مورد مطلوب؛ المتوقع إضافة موعد مؤكّد واحد بـR2 وK2 والفترة المحددة دون تغيير A1 أو A2.</li>
+        <li data-overlap-answer="C5"><strong>قبول عند الحد.</strong> يبدأ الموعد عند نهاية A1؛ لا يتداخلان وفق تعريف الفترة. المتوقع إضافة موعد واحد صحيح دون تغيير A1 أو A2.</li>
+        <li data-overlap-answer="C6"><strong>قبول: الموعد الملغى لا يحجز المورد.</strong> المتوقع إضافة موعد واحد صحيح دون تعديل A2 الملغى.</li>
+        <li data-overlap-answer="C7"><strong>رفض: مدة غير صالحة.</strong> افحص صلاحية الفترة قبل قرار التداخل؛ المتوقع بقاء A1 وA2 دون موعد جديد.</li>
+      </ol>
+      <p class="mt-3 leading-7"><strong>ليش شرط الزوج وحده ما بكفي؟</strong> لو تحقّقنا من تطابق المشرف والمحطة معًا بدل أي منهما، بتفلت الحالتان 1 و2 من شرط الرفض رغم وجود تعارض. نجاح الحالة 3 وحدها لا يكشف هذا العيب.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/SRS.md</code></bdi> حدّد الموارد التي تشترك في قيد واحد أو قيود مستقلة، معنى الفترة وحالات السجل التي تحجز المورد. في <bdi dir="ltr"><code>docs/TEST_RESULTS.md</code></bdi> سجّل لكل حالة المعرّفات والفترة والسجلات قبل وبعد والرد المتوقع ثم المرصود. هذه إجابات متوقعة لم تُنفّذ على تطبيق أو قاعدة؛ لا تثبت صحة الصلاحيات أو منع حالتي حجز متزامنتين. إذا كان التزامن ضمن المتطلب، اكتب حالة اختبار منفصلة لطلبين متداخلين وتحقق من الحجز الفعلي. لا تختر الفائز من عندك عندما لم يعتمد صاحب المشروع سياسة الأولوية.</p>
+    <div class="mt-3 rounded-lg border border-[var(--border-color)] p-3 text-sm leading-7" role="group" aria-label="مهمة تطبيق القاعدة في مشروعك">
+      <strong>طبّقها على مشروعك قبل التنفيذ</strong>
+      <p>ما المورد الذي يظهر في أكثر من شاشة أو رحلة؟ اكتب معرف المتطلب، شرط تعارض لكل مورد مستقل، مثالًا عند الحد، والسجلات التي يجب ألا تتغيّر عند الرفض. إن كان تعريف المورد أو حالته غير محسوم، دوّن السؤال بدل اختراع القاعدة. خانة النتيجة المرصودة: <strong>لم تُفحص بعد</strong>.</p>
+    </div>
+    <!-- reader-example-return:srs-shared-resource-overlap -->
+  </section>
+
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="srs-missing-report-proof">
     <h4 id="srs-missing-report-proof" class="text-lg font-black">مختبر قبول التقرير: صفر عمليات أم فترة لم تصل بياناتها؟</h4>
     <p class="mt-2 leading-7">نفترض متطلبًا تدريبيًا مستقلًا لتقرير عدد عمليات الفحص في مختبر افتراضي: عند اختيار أربع فترات، تظهر كلها في الشاشة وملف CSV بنفس الحالة. الصفر قيمة مقاسة، أما الفترة التي لم تصل أو لم تتوفر قيمة لها فتظهر «غير معروف». هذا عقد المثال لا قاعدة BorrowHub أو سياسة لمشروعك.</p>
