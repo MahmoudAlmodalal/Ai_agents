@@ -39,7 +39,10 @@ for (const javaScriptEnabled of [true, false]) {
 
       await page.goto('/learn/python-backend-foundation');
       const loader = page.locator('.code-container').filter({ hasText: 'Python · src/config/settings.py' }).locator('pre code');
-      await expect(loader).toContainText(code!.split('from urllib.parse import unquote')[0].trim());
+      const guard = 'if not __debug__:\n    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")\n\n';
+      expect(code!.startsWith(guard)).toBe(true);
+      await expect(loader).toContainText(code!.slice(guard.length).split('from urllib.parse import unquote')[0].trim());
+      await expect(loader).not.toContainText('Checks not run');
       await expect(loader).toContainText('DATABASE_URL, DATABASE_URI_SOURCE = select_database_uri(os.environ)');
       await expect(loader).not.toContainText('postgresql://{DB_USER}:{DB_PASSWORD}');
     } finally {

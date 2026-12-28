@@ -1520,7 +1520,10 @@ for label, handler, check, expected in [
     assert result == expected, (label, result)
 `;
 
-const testIsolationLab = `import io
+const testIsolationLab = `if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import io
 import unittest
 
 def reserve(records, request_id):
@@ -1579,7 +1582,10 @@ run("isolated reverse", IsolatedTests, reverse, [])
 run("isolated alone", IsolatedTests, single, [])
 print("fixture comparison: OK")`;
 
-const testStrengthLab = `import io
+const testStrengthLab = `if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import io
 import sys
 import unittest
 
@@ -1635,7 +1641,10 @@ for name, implementation in [("correct", badge), ("broken", broken_badge)]:
         1 if name == "broken" else 0)
 print("application / database / whole-project coverage: NOT RUN")`;
 
-const testPairwiseLab = `from itertools import combinations, product
+const testPairwiseLab = `if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+from itertools import combinations, product
 
 # 0/1: language en/ar, layout wide/compact, connection online/offline.
 expected = {
@@ -1686,7 +1695,10 @@ for name, fn in [("correct", banner), ("broken", broken_banner)]:
 
 print("browser / app / storage: NOT RUN")`;
 
-const testExpectedFailureLab = `import unittest
+const testExpectedFailureLab = `if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import unittest
 
 def run(label, mode, marked):
     seen = []
@@ -1739,11 +1751,16 @@ def run(label, mode, marked):
           f"suite_ok={result.wasSuccessful()} reason={kind}")
     return actual
 
-assert run("plain-broken", "broken", False) == (3,1,1,0,1,0,0,False,"-")
-assert run("marked-broken", "broken", True) == (3,1,0,0,1,1,0,True,"AssertionError")
-assert run("marked-unavailable", "unavailable", True) == (3,1,0,0,1,1,0,True,"RuntimeError")
-assert run("marked-fixed", "fixed", True) == (3,1,0,0,1,0,1,False,"-")
-assert run("reviewed-fixed", "fixed", False) == (3,2,0,0,1,0,0,True,"-")
+observed = run("plain-broken", "broken", False)
+assert observed == (3,1,1,0,1,0,0,False,"-")
+observed = run("marked-broken", "broken", True)
+assert observed == (3,1,0,0,1,1,0,True,"AssertionError")
+observed = run("marked-unavailable", "unavailable", True)
+assert observed == (3,1,0,0,1,1,0,True,"RuntimeError")
+observed = run("marked-fixed", "fixed", True)
+assert observed == (3,1,0,0,1,0,1,False,"-")
+observed = run("reviewed-fixed", "fixed", False)
+assert observed == (3,2,0,0,1,0,0,True,"-")
 print("second-role body: NOT RUN in all cases")
 print("application / database / CI: NOT RUN")`;
 
@@ -2277,6 +2294,7 @@ export const topic46TestingJourneysHtml = `
     <p class="mt-2 leading-7">في عقد تدريبي بسيط: إنشاء المعرّف الجديد يرجع created، وتكرار المعرّف الموجود يرجع duplicate ولا يضيف سجلًا. لو اختبار الرفض يعتمد على سجل خلّفه اختبار الإنشاء، فالنتيجة مرتبطة بترتيب التشغيل بدل شروط الحالة. دالة الحجز نفسها لا تتغير في المقارنة.</p>
     <p class="mt-2 leading-7">قبل التشغيل، توقّع نتيجة كل مجموعة عندما تبدأ بمخزن تدريب فارغ: الإنشاء ثم التكرار، التكرار ثم الإنشاء، والتكرار وحده. النسخة الأولى تشارك مجموعة سجلات بين الاختبارات، والثانية تبني بيانات البداية الخاصة بكل اختبار باستخدام <code dir="ltr">setUp</code>، وتجهّز السجل المطلوب داخل اختبار التكرار.</p>
     <p class="mt-2 leading-7">انسخ الكود إلى ملف جديد <bdi dir="ltr"><code>test_isolation_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python test_isolation_lab.py</code></bdi> (Python 3.11+، دون <code dir="ltr">-O</code>). يستخدم unittest ومجموعات اصطناعية في الذاكرة فقط؛ لا يمس قاعدة بيانات مشروعك ولا يحذف منها أي شيء.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     ${copyableCode(testIsolationLab, 'نسخ مختبر استقلال الاختبارات', 'Python · test_isolation_lab.py · unittest')}
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
       <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2">اكشف نتائج التشغيل الثلاث لكل نسخة</summary>
@@ -2296,6 +2314,7 @@ export const topic46TestingJourneysHtml = `
     <p class="mt-2 leading-7">نفترض دالّة تدريبية تختار شارة واجب: <bdi dir="ltr">False</bdi> يرجع active و<bdi dir="ltr">True</bdi> يرجع archived. النسخة المعطوبة ترجع active دائمًا. تشغيل سطر الدالة شيء، وتجربة المدخلين شيء ثاني، والتأكد من الناتج الصحيح لكل مدخل شيء ثالث.</p>
     <p class="mt-2 leading-7"><strong>توقّع:</strong> لو شغّلنا المدخلين وتأكدنا فقط إن الناتج واحد من النصين المسموحين، هل الفحص يكشف النسخة المعطوبة؟</p>
     <p class="mt-2 leading-7">انسخ المثال الإضافي باسم <bdi dir="ltr">test_strength_lab.py</bdi> وشغّله بـ Python 3.11+ دون <code dir="ltr">-O</code>. نستخدم unittest الحقيقي وتتبع <bdi dir="ltr">sys.settrace</bdi> لرصد سطر جسم الدالة المحددة فقط. نسختا الدالة ثابتتان وبياناتهما اصطناعية؛ ما بنعدّل كود مشروعك أو تقريره.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     ${copyableCode(testStrengthLab, 'نسخ مختبر قوة تأكيد الاختبار', 'Python · test_strength_lab.py · unittest')}
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
       <summary class="min-h-[44px] cursor-pointer py-2 font-bold">قارن الفحوص الثلاثة على التنفيذ السليم والمعطوب</summary>
@@ -2386,6 +2405,7 @@ awaited/approved pass=1 fail=0 exit=0 at-end=1 late=- final=1</pre>
       <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>كل التركيبات · 8</strong><p>التركيبات <bdi dir="ltr">001, 010, 100, 111</bdi> مش ضمن المجموعة الأولى. عيبنا المصطنع يخفي الشارة عند Arabic + compact + offline تحديدًا. توقّع هل تكتشفه المجموعة الأولى؟</p></div>
     </div>
     <p class="mt-3 leading-7">انسخ المثال إلى <bdi dir="ltr"><code>pairwise_coverage_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python pairwise_coverage_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). نحصّر كل التركيبات بـ itertools، ونقارن القيم المتوقعة المحددة لكل تركيبة من جدول العقد. لا تستخدم الدالة قيد الاختبار نفسها كمصدر للإجابة المتوقعة.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     ${copyableCode(testPairwiseLab, 'نسخ مختبر تغطية الأزواج', 'Python · pairwise_coverage_lab.py')}
     <details class="mt-3 -mx-1 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:mx-0 sm:p-3">
       <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2">اكشف نتيجة تغطية الأزواج وكل التركيبات</summary>
@@ -2416,6 +2436,7 @@ browser / app / storage: NOT RUN</pre>
       <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>فشل مختلف</strong><p>قد تسجّل العلامة خطأً آخر مثل تعذّر قراءة العينة كفشل متوقع أيضًا. افحص نوع الخطأ ومكانه قبل نسبة النتيجة للعيب المعروف.</p></div>
     </div>
     <p class="mt-3 leading-7"><strong>توقّع قبل التشغيل:</strong> هل نقدر نكتب 3/3 Passed عندما تكون <bdi dir="ltr"><code>wasSuccessful()</code></bdi> صحيحة؟ ماذا لو رجع العنوان الصحيح لكن العلامة القديمة بقيت؟ انسخ المقطع لملف تدريبي <bdi dir="ltr"><code>expected_failure_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python expected_failure_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). خمس مجموعات unittest في الذاكرة بتسلسل ثابت؛ لا خادم أو قاعدة بيانات أو ملفات مشروع. نحصي النتائج العادية من الفئات المتمايزة في هذه العينة فقط، وليس طريقة عامة لكل subtest أو أداة.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     ${copyableCode(testExpectedFailureLab, 'نسخ مختبر الفشل المتوقّع', 'Python · expected_failure_lab.py · unittest')}
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
       <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتائج فئات الاختبارات</summary>

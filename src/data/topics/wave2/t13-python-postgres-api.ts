@@ -1345,9 +1345,13 @@ export const topic39PostgreSqlHtml = `
       <p class="mt-2 leading-7">بعض الرموز مثل <code dir="ltr">@ / ? # % +</code> تفصل أجزاء URI أو لها معنى خاص. إذا كانت ضمن قيمة خام لاسم مستخدم أو كلمة مرور أو اسم قاعدة، فإدخالها مباشرة في نص الرابط قد يغيّر ما يفهمه المحلل. <strong>الترميز Percent-encoding ليس تشفيرًا أمنيًا؛ الرابط بعد الترميز ما زال سرًا.</strong></p>
       <p class="mt-2 leading-7">إذا أعطاك المزوّد <code dir="ltr">DATABASE_URL</code> جاهزًا، مرّره كما هو ولا ترمّز الرابط كاملًا أو تعيد ترميز أجزاءه. وإذا أعطاك حقولًا منفصلة خامًا، فاستخدم منشئ اتصال المشغّل أو ترميز كل جزء وحده. المثال نفسه في إعدادات الموضوع 38 يستعمل URI الصريح أولًا، وإلا يبني URI بسيطًا لعنوان TCP باسم مضيف أو IPv4؛ الاتصالات المتعددة أو IPv6 أو Unix socket تحتاج خيارًا موثقًا مستقلًا.</p>
       <p class="mt-2 leading-7">انسخ المثال إلى <code dir="ltr">uri_parts_lab.py</code> وشغّله بـ <code dir="ltr">python uri_parts_lab.py</code> (Python 3.11+ دون <code dir="ltr">-O</code>). القيم مصطنعة، لا يقرأ إعداداتك ولا يفتح شبكة؛ <code dir="ltr">urlsplit</code> و<code dir="ltr">unquote</code> يختبران حفظ الأجزاء في هذا المثال فقط، لا صلاحية عنوان اتصال PostgreSQL كاملًا.</p>
+      <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
       <div class="code-container my-3" dir="ltr">
         <div class="code-header"><span class="code-lang">Python · uri_parts_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ تجربة ترميز رابط القاعدة">نسخ الكود</button></div>
-        <pre class="code-content"><code>${databaseUriSelectorHtml}
+        <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+${databaseUriSelectorHtml}
 
 from urllib.parse import unquote, urlsplit
 
@@ -3031,9 +3035,13 @@ day as instant: rejected</pre>
         <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>ساعة لها لحظتان</strong><p class="mt-1 text-sm leading-7">يوم <bdi dir="ltr">2025-10-26</bdi> الساعة <bdi dir="ltr">02:30</bdi> تقابل <bdi dir="ltr">00:30 UTC</bdi> أو <bdi dir="ltr">01:30 UTC</bdi>. اعرض الخيارين مع الإزاحة واطلب تحديد المقصود، ولا تختَر الأول تلقائيًا في هذا العقد التدريبي.</p></div>
       </div>
       <p class="mt-3 leading-7">انسخ الكود إلى ملف تدريبي <bdi dir="ltr"><code>wall_time_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python wall_time_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>، مع قاعدة مناطق IANA المتاحة لبيئة Python). جرّب <bdi dir="ltr"><code>fold=0</code></bdi> و<bdi dir="ltr"><code>fold=1</code></bdi>؛ إرفاق المنطقة بـ <code dir="ltr">replace</code> لا يفحص وجود الوقت. نحول المرشح إلى UTC ثم نعيده للمنطقة ونقارن الساعة المحلية الأصلية، ونزيل تكرار اللحظات في UTC لا بمقارنة الساعتين المحليتين. إذا لم تتوفر بيانات المنطقة فالتشغيل غير منفذ، مش نتيجة نجاح أو رفض موعد.</p>
+      <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
       <div class="code-container my-3" dir="ltr">
         <div class="code-header"><span class="code-lang">Python · wall_time_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر الساعة المحلية">نسخ الكود</button></div>
-        <pre class="code-content"><code>from datetime import datetime, timezone
+        <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+from datetime import datetime, timezone
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 try:
@@ -3321,9 +3329,13 @@ with closing(sqlite3.connect(":memory:")) as db:
       <p class="mt-2 leading-7">في المثال السابق أدخلنا سجلًا جديدًا مع ترتيب ثابت للسجلات القديمة. هالمرة قائمة معدات اصطناعية مرتبة تنازليًا حسب أولوية قابلة للتعديل <bdi dir="ltr"><code>priority_score</code></bdi> ثم المعرّف لكسر التعادل. بعد الصفحة الأولى، خفّضنا أولوية سجل كان ظاهرًا (104) فنزل مكانه بعد حدّ المؤشر، ورفعنا أولوية سجل لم يظهر بعد (102) فانتقل قبله. أرقام الأولوية من عقد تدريبي مصطنع، مش سياسة معتمدة في BorrowHub.</p>
       <p class="mt-2 leading-7"><strong>توقّع:</strong> إذا استأنف العميل من نفس الزوج (قيمة الفرز، معرّف)، هل يضمن عدم تكرار 104 أو ظهور 102؟ وهل استخدام وقت إنشاء ثابت بدل الأولوية يحافظ على نسخة قيم السجلات القديمة؟</p>
       <p class="mt-2 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>mutable_cursor_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python mutable_cursor_lab.py</code></bdi> (Python 3.11+ دون <bdi dir="ltr">-O</bdi>). استعلامات SQLite فعلية على أربعة صفوف في الذاكرة، ومعاملات متسلسلة محددة. نقارن طريقتين مختلفتين للفرز بنفس حجم الصفحة، ونغيّر العينة بين القراءات بدون إضافة أو حذف. اختيار عمود ترتيب في الكود مقيد باسمين ثابتين، ليس مدخل SQL من المستخدم.</p>
+      <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
       <div class="code-container my-3" dir="ltr">
         <div class="code-header"><span class="code-lang">Python / SQLite · mutable_cursor_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تغيّر مفتاح المؤشر">نسخ الكود</button></div>
-        <pre class="code-content"><code>import sqlite3
+        <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import sqlite3
 from contextlib import closing
 
 with closing(sqlite3.connect(":memory:")) as db:

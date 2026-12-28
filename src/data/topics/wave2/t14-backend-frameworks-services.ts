@@ -2186,9 +2186,13 @@ for name, identity, old_claim, request_id, expected in cases:
     <p class="mt-2 leading-7">لو أخفى الخادم طلبات زميلك في القائمة بعد حساب العدد وتقسيم الصفحات، فقد يبقى عدد سجلات الآخرين ظاهرًا، وقد تفقد الصفحة نتائج مسموحة. طبّق نطاق الصلاحية قبل العدّ والترقيم، واستعمله أيضًا عند قراءة سجل منفرد. هنا سياسة تدريبية لمسار طالب فقط، لا تغيّر صلاحيات الموظف في BorrowHub.</p>
     <p class="mt-2 leading-7">أربع سجلات وهمية مرتبة بالتناوب بين A وB. لكل طالب صفحتان بحجم عنصر واحد ومجموع 2، لا 4. الحساب C لا يملك طلبات. في هذه السياسة نرجع نفس 404 لطلب خارج النطاق أو مفقود، و403 لدور لا يسمح له المسار التدريبي، و401 حين لا توجد هوية موثقة. لا نعمّم 404 على جميع العقود.</p>
     <p class="mt-2 leading-7">انسخ المقطع لملف <code dir="ltr">scoped_requests_lab.py</code> وشغّله بـ <code dir="ltr">python scoped_requests_lab.py</code> دون <code dir="ltr">-O</code> في بيئة تدريبية فيها FastAPI وhttpx. يستخدم TestClient داخل العملية؛ استبدال <code dir="ltr">verified_actor</code> موجود داخل الاختبار فقط ويحذف بعده. لا تستخدم الهوية التمثيلية في خادم حقيقي، ولا تقبلها من طلب HTTP. لا يوجد JWT أو قاعدة بيانات أو حفظ.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-4" dir="ltr">
       <div class="code-header"><span class="code-lang">Python / FastAPI · scoped_requests_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر نطاق صلاحيات الطلبات">نسخ الكود</button></div>
-      <pre class="code-content"><code>from fastapi import FastAPI, Depends, HTTPException, Query
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+from fastapi import FastAPI, Depends, HTTPException, Query
 from fastapi.testclient import TestClient
 
 app = FastAPI()
@@ -2258,12 +2262,15 @@ with TestClient(app) as client:
         assert empty.status_code == 200 and empty.json() == {"total": 0, "items": []}
         print("C: empty scope, total 0")
         use_fixture("S", "staff")
-        assert client.get(base).status_code == 403
-        assert client.get(base + "/R-A1").status_code == 403
+        observed = client.get(base)
+        assert observed.status_code == 403
+        observed = client.get(base + "/R-A1")
+        assert observed.status_code == 403
         print("non-student route: 403")
     finally:
         app.dependency_overrides.clear()
-    assert client.get(base).status_code == 401
+    observed = client.get(base)
+    assert observed.status_code == 401
     print("override removed: 401")</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">

@@ -26,6 +26,18 @@ const cases=[
   ["frontend-architecture-planning","frontend-parallel-scope-proof","frontend_parallel_scope_lab.py","324522103ecb0ab570674c2431559e7985e623625dcde9edefa9c95b03dfd616"],
   ["frontend-architecture-planning","frontend-change-impact-proof","frontend_change_impact_lab.py","36ac591975249383e5dbde6362a7fc665c3f41e321cfaf2c319ccf9c47f7ca10"],
   ["spec-kit-workflow","spec-acceptance-matrix-proof","spec_acceptance_matrix_lab.py","a40aaee65d34421f0393174fa77f237ee28317be7bcba6fca46acadb64bf7ca0"],
+  ["postgresql-database-setup","postgres-uri-encoding-proof","uri_parts_lab.py","ad653ba66e3e3b7f527da63c61153a176294fd06bd560995e14064e8ceb39136"],
+  ["backend-architecture-api-contracts","api-local-wall-time-proof","wall_time_lab.py","7146c1a58c9f80802ae048631db95875c6a23e281e939a9e192abbad1dd56772"],
+  ["backend-architecture-api-contracts","api-pagination-mutable-proof","mutable_cursor_lab.py","e8afdce0418856798bece4207e443f9ed753f2175f7261dc99a4c07f496997ac"],
+  ["auth-permissions","auth-scoped-pages-proof","scoped_requests_lab.py","bb4a7ed1c93864182f225e8b967977264b955d1d10aedba721a675533d8139a7"],
+  ["full-stack-journey-testing","test-fixture-isolation-proof","test_isolation_lab.py","db1a9376b649e7daf92ef1d2c7763f9538066fcb58379412ddc25f47732d48d0"],
+  ["full-stack-journey-testing","test-assertion-strength-proof","test_strength_lab.py","8bdf16714c5fb3be8c64f69e1774455bac74a05198c2f1270c88f5a7e1b99dd0"],
+  ["full-stack-journey-testing","test-pairwise-coverage-proof","pairwise_coverage_lab.py","cc112eec2a03259c6aa8d1a8f83aeeecfd05595f1a83de6faadee646aa306511"],
+  ["full-stack-journey-testing","test-expected-failure-proof","expected_failure_lab.py","3f95d7476aa0458cf6381a58b82ad2f389a33a88ce295b6ecd573e8658698ba7"],
+  ["database-performance-engineering","db-index-plan-proof","index_plan_lab.py","0b1ff44de38ec280874cf53018d1829d6d93e1b84274ecd26264b846204f3e5b"],
+  ["database-performance-engineering","db-date-range-index-proof","date_range_index_lab.py","9fb58602116b7c09ca6660ec0bd13db4630af383f795b42e030cff3bbdab013c"],
+  ["database-performance-engineering","db-coverage-aggregate-proof","coverage_aggregate.py","6e7c63d921daf07b3784707e32ed064a50c01a490dd91b0027c47e3a7dd91072"],
+  ["database-performance-engineering","db-pooled-percentile-proof","percentile_pool_lab.py","521a508ce56d450bc564acc263b9e9cdd8b35eb092888ac399d6c95fa8c688f6"],
 ] as const;
 
 const message='Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.';
@@ -36,6 +48,8 @@ for(const [slug,id,filename,digest] of cases){
   test('named Python proof refuses disabled assertions: '+filename,async({page},testInfo)=>{
     const root=testInfo.outputPath('isolated');
     mkdirSync(root,{recursive:true});
+    const fastapi=filename==='scoped_requests_lab.py';
+    test.skip(fastapi&&process.env.AI_FASTAPI_TEST!=='1','Requires a local FastAPI/Pydantic v2/TestClient runtime.');
     const env={PATH:process.env.PATH!,HOME:root,TMPDIR:root,NODE_ENV:'test' as const};
     await page.goto('/learn/'+slug+'#'+id);
     const lab=page.locator('section[aria-labelledby="'+id+'"]');
@@ -44,6 +58,14 @@ for(const [slug,id,filename,digest] of cases){
     await expect(lab.locator('a[download="'+filename+'"]')).toHaveCount(0);
     const source=(await lab.locator('pre.code-content code').textContent())!;
     expect(source.replace(/^(?:#[^\n]*\n)*/,'').startsWith(guard)).toBe(true);
+    if(filename==='expected_failure_lab.py'){
+      expect(source.match(/observed = run\(/g)).toHaveLength(5);
+      expect(source).not.toContain('assert run(');
+    }
+    if(filename==='scoped_requests_lab.py'){
+      expect(source.match(/observed = client.get\(/g)).toHaveLength(3);
+      expect(source).not.toContain('assert client.get(');
+    }
     for(const [flags,extra] of [[['-O'],{}],[[],{PYTHONOPTIMIZE:'1'}],[[],{PYTHONOPTIMIZE:'2'}]] as const){
       for(const code of [source,trap+source]){
         const blocked=spawnSync('python3',[...flags,'-B','-c',code],{cwd:root,env:{...env,...extra},encoding:'utf8',timeout:10000});
@@ -55,8 +77,11 @@ for(const [slug,id,filename,digest] of cases){
     }
     const ordinary=spawnSync('python3',['-B','-c',source],{cwd:root,env,encoding:'utf8',timeout:10000});
     expect(ordinary.status,ordinary.stderr).toBe(0);
-    expect(ordinary.stderr).toBe('');
-    expect(createHash('sha256').update(ordinary.stdout).digest('hex')).toBe(digest);
+    if(fastapi&&ordinary.stderr.trim()){
+      expect(ordinary.stderr.trim()).toMatch(/^.+fastapi\/testclient\.py:\d+: StarletteDeprecationWarning: Using `httpx` with `starlette\.testclient` is deprecated; install `httpx2` instead\.\n\s+from starlette\.testclient import TestClient as TestClient\s+# noqa$/);
+    }else expect(ordinary.stderr).toBe('');
+    const normalized=ordinary.stdout.replace(/^SQLite:? \d+\.\d+\.\d+\n/,'SQLite VERSION\n');
+    expect(createHash('sha256').update(normalized).digest('hex')).toBe(digest);
     expect(readdirSync(root)).toEqual([]);
   });
 }

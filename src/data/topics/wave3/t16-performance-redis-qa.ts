@@ -280,9 +280,13 @@ LIMIT 20;</code></pre>
     <p class="mt-2 leading-7">نعمل 1000 طلب تمثيلي في SQLite: كل عاشر طلب بحالة pending، وبعض الطلبات لها نفس وقت الإنشاء التدريبي <bdi dir="ltr"><code>created_tick</code></bdi>. نطلب أحدث 20 طلبًا معلقًا، ونفصل تعادل الوقت بالمعرّف تنازليًا. بدنا نقارن الخطة نفسها على البيانات والاستعلام نفسيهما: بلا فهرس إضافي، ثم فهرس على الحالة فقط، ثم فهرس مركّب يدعم الحالة والترتيب.</p>
     <p class="mt-2 leading-7"><strong>توقّع قبل التشغيل:</strong> إذا ظهر في الخطة أن المحرك يستخدم فهرسًا للحالة، هل هذا يعني أنه لا يحتاج ترتيب النتائج؟ وهل الفهرس المركّب لازم يغيّر النتائج؟</p>
     <p class="mt-2 leading-7">انسخ المقطع إلى ملف تدريبي جديد <bdi dir="ltr"><code>index_plan_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python index_plan_lab.py</code></bdi> (Python 3.11+، دون <code dir="ltr">-O</code>). ينشئ قاعدة في الذاكرة فقط، ويزيل فهرس الحالة التدريبي قبل بناء المركّب للمقارنة. لا يتصل بقاعدة مشروعك ولا يحتاج حزمًا خارجية. تعطيل cache للعبارات هنا يجعل كل خطة تُحضّر من جديد بعد تغيير الفهرس.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python / SQLite · index_plan_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر مقارنة خطة الفهرس">نسخ</button></div>
-      <pre class="code-content"><code>import sqlite3
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import sqlite3
 from contextlib import closing
 
 fixture = [
@@ -342,9 +346,13 @@ with closing(sqlite3.connect(":memory:", cached_statements=0)) as db:
     <h4 id="db-date-range-index-proof" class="text-lg font-black">مختبر الفهرس: خطة فلترة اليوم تغيّرت، بس هل النتيجة نفسها؟</h4>
     <p class="mt-2 leading-7">نفترض تقرير أحداث يوم 2027-01-02 بتوقيت UTC، لا اليوم المحلي للمستخدم. على بيانات تاريخ موحدة كنص UTC ثابت العرض، يمكن مقارنة <code dir="ltr">date(created_at)=?</code> مع نطاق نصف مفتوح يبدأ بمنتصف الليل المطلوب وينتهي حصريًا بمنتصف الليل التالي. الفهرس العادي على وقت الإنشاء قد يُمسح بدل البحث عن نطاق إذا طُبقت الدالة على العمود. قارن خطة الاستعلام والقيم، لا تستنتج السرعة من الاسم.</p>
     <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>date_range_index_lab.py</code></bdi> وشغّل <code dir="ltr">python date_range_index_lab.py</code> (Python 3.11+ دون <code dir="ltr">-O</code>). SQLite بالذاكرة فقط. 72 حدثًا تدريبيًا بمعدل حدث كل ساعة، وفهرس واحد على created_at ثم id؛ الاستعلامان يعيدان نفس ترتيب النتائج. بعد ذلك نضيف نصين بإزاحتين مختلفتين عمداً لنرى حدود افتراض صيغة UTC الموحدة. اطبع إصدار SQLite والنص الفعلي للخطة. تأكيدات الخطة هنا تناسب المحرك والبيانات المقاسة؛ إذا اختلفت في إصدارك سجّل الخطة الفعلية ولا تغيّر الاختبار لمجرد إجباره على النجاح.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python / SQLite · date_range_index_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر خطة نطاق التاريخ">نسخ الكود</button></div>
-      <pre class="code-content"><code>import sqlite3
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import sqlite3
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
 
@@ -520,9 +528,13 @@ with closing(sqlite3.connect(":memory:")) as db:
     <p class="mt-2 leading-7">في تقرير اصطناعي لعدد الطلبات المستلمة بكل فترة منفصلة، نعرف مسبقًا الفترات المطلوبة من جدول مستقل. بعض الفترات فيها عدّ مؤكد صفر، وبعضها ما فيها سجل، وبعضها فيه سجل وقيمته <bdi dir="ltr"><code>NULL</code></bdi> (العدّ غير معلوم). القاعدة في هذا المثال: لا نعطي مجموعًا كاملًا إلا إذا اتقاست كل الفترات المطلوبة. الأعداد هنا للطلبات في فترات لا تتداخل، مش عدد الأشخاص أو مجموع رصيد مخزون.</p>
     <p class="mt-2 leading-7">توقّع قبل التشغيل: المجموعة A فيها أربع فترات، منها صفر مؤكّد، فترة بلا سجل، فترة بسجل لكن العدد مجهول، وفترة فيها 3 طلبات. B فترتان مقاستا وكل واحدة صفر. C فترتان بلا أي قياس. D فترتان كاملتان (2 و3). لو بدأنا من جدول القياسات وحده، ممكن تختفي C. ولو استخدمنا <bdi dir="ltr"><code>COALESCE(SUM(...),0)</code></bdi> فسوف تتساوى B وC في الرقم المعروض رغم اختلاف الدليل.</p>
     <p class="mt-2 leading-7">انسخ المقطع باسم <bdi dir="ltr"><code>coverage_aggregate.py</code></bdi> وشغّله بـ Python 3.11+ دون <bdi dir="ltr"><code>-O</code></bdi>. الجدولان في ذاكرة SQLite مع مفتاح فريد لكل فترة؛ لا شبكة ولا قاعدة مشروعك. يبدأ الربط من الفترات المتوقعة، ولا نستنتج الفترات المفقودة من القياسات وحدها.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python / SQLite · coverage_aggregate.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تغطية الفترات">نسخ الكود</button></div>
-      <pre class="code-content"><code>import sqlite3
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import sqlite3
 from contextlib import closing
 
 with closing(sqlite3.connect(":memory:")) as db:
@@ -1220,9 +1232,13 @@ with closing(sqlite3.connect(":memory:")) as db:
     <h4 id="db-pooled-percentile-proof" class="text-lg font-black">مختبر الأداء: عندي p95 لكل مجموعة، هل متوسطهما هو p95 الكلي؟</h4>
     <p class="mt-2 leading-7">افترض مجموعتين منفصلتين من محاولات نفس رحلة القراءة، في نفس الفترة وبنفس وحدة المللي ثانية ونفس بداية ونهاية القياس. نشرنا لكل مجموعة عدد المحاولات وقيمة <bdi dir="ltr">p95</bdi> فقط. تجميع المئينات ليس مثل تجميع العدادات: لا يكفي متوسط قيم p95 حتى لو وزنا كل قيمة بعدد محاولاتها. قد يتطابق ملخص المجموعتين في عينتين ويختلف المئين الكلي جذريًا.</p>
     <p class="mt-2 leading-7">نستخدم طريقة الرتبة الأقرب: نرتب المدد ونأخذ عند الرتبة <bdi dir="ltr"><code>ceil(0.95 × n)</code></bdi> (فهرس القائمة يبدأ من صفر). نفترض معيارًا تدريبيًا: 95% على الأقل من المحاولات المقاسة ضمن 500 مللي ثانية. المجموعتان معًا 110 محاولات؛ الرتبة 105. انسخ إلى <bdi dir="ltr"><code>percentile_pool_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python percentile_pool_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). هذه مدد اصطناعية معروفة، ليست قياسًا لخدمة BorrowHub أو قاعدة بيانات حقيقية.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · percentile_pool_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر المئين المجمّع">نسخ الكود</button></div>
       <pre class="code-content"><code># Fictional millisecond samples, disjoint groups in the same time window.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
 def p95(values):
     if not values:
         return None
