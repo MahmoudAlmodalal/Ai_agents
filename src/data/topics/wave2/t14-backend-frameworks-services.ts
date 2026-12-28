@@ -401,6 +401,139 @@ connection.close()</code></pre>
     <!-- reader-example-return:django-choices-constraint-proof -->
   </section>
 
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="django-update-invariant-proof">
+    <h4 id="django-update-invariant-proof" class="text-lg font-black">مختبر Django: هل فحص save يحمي تحديثات QuerySet والدفعة؟</h4>
+    <p class="mt-2 leading-7">في تمرين نافذة تدريبية بسيطة، البداية لازم تسبق النهاية. السجل 120–240 صحيح، والتغيير إلى 300–240 يخالف الشرط بين الحقلين. حتى لو خصصنا <bdi dir="ltr"><code>save()</code></bdi> لاستدعاء <bdi dir="ltr"><code>full_clean()</code></bdi>، فإن <bdi dir="ltr"><code>QuerySet.update()</code></bdi> و<bdi dir="ltr"><code>bulk_update()</code></bdi> لا يمران بدالة الحفظ المخصصة. القيد المناسب في قاعدة البيانات يحمي قاعدة السجل حتى عبر مسارات كتابة مختلفة.</p>
+    <p class="mt-2 leading-7">نقارن جدولين بنفس قاعدة التحقق في Python؛ الثاني يضيف <bdi dir="ltr"><code>CheckConstraint</code></bdi> على ترتيب البداية والنهاية. لكل جدول صف مستهدف وصف آخر. انسخ <bdi dir="ltr"><code>django_update_invariant_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python django_update_invariant_lab.py</code></bdi> (Django 5.2 وPython 3.11+ في بيئة تدريب مستقلة دون <code dir="ltr">-O</code>). الملف مستقل، لا تشغّله في shell مشروعك. ينشئ جدولين في SQLite بالذاكرة فقط، لا يقرأ إعداداتك أو قاعدة بيانات حقيقية أو migration.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / Django 5.2 · django_update_invariant_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر قيد التعديل في Django">نسخ الكود</button></div>
+      <pre class="code-content"><code># Standalone file, not manage.py shell.
+import django
+from django.conf import settings
+
+settings.configure(
+    INSTALLED_APPS=[],
+    DATABASES={"default": {
+        "ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"
+    }},
+    DEFAULT_AUTO_FIELD="django.db.models.AutoField",
+)
+django.setup()
+
+from django.core.exceptions import ValidationError
+from django.db import models, connection, IntegrityError, transaction
+
+save_calls = []
+class WindowBase(models.Model):
+    start = models.IntegerField()
+    end = models.IntegerField()
+
+    class Meta:
+        abstract = True
+        app_label = "training"
+
+    def clean(self):
+        if self.start is not None and self.end is not None:
+            if self.start &gt;= self.end:
+                raise ValidationError("start must precede end")
+
+    def save(self, *args, **kwargs):
+        save_calls.append(type(self).__name__)
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
+class AppOnly(WindowBase):
+    class Meta:
+        app_label = "training"
+
+class CheckedWindow(WindowBase):
+    class Meta:
+        app_label = "training"
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(start__lt=models.F("end")),
+                name="training_window_order",
+            )
+        ]
+
+assert connection.vendor == "sqlite"
+assert connection.settings_dict["NAME"] == ":memory:"
+with connection.schema_editor() as schema:
+    schema.create_model(AppOnly)
+    schema.create_model(CheckedWindow)
+
+def rows(model):
+    return list(model.objects.order_by("pk").values_list("start","end"))
+
+for model in (AppOnly, CheckedWindow):
+    model.objects.create(start=120, end=240)
+    model.objects.create(start=600, end=660)
+
+# The explicit save override validates, but QuerySet.update bypasses it.
+plain = AppOnly.objects.order_by("pk").first()
+plain.start = 300
+try:
+    plain.save()
+except ValidationError:
+    pass
+else:
+    raise AssertionError("app save must reject")
+assert rows(AppOnly) == [(120,240),(600,660)]
+print("app save: rejected, original retained")
+
+save_calls.clear()
+assert AppOnly.objects.filter(pk=plain.pk).update(start=300) == 1
+assert save_calls == [] and rows(AppOnly) == [(300,240),(600,660)]
+print("app-only update: matched=1, invalid row stored")
+
+checked = CheckedWindow.objects.order_by("pk").first()
+try:
+    with transaction.atomic():
+        CheckedWindow.objects.filter(pk=checked.pk).update(start=300)
+except IntegrityError:
+    pass
+else:
+    raise AssertionError("database update constraint must reject")
+assert save_calls == [] and rows(CheckedWindow) == [(120,240),(600,660)]
+print("checked update: rejected, both rows unchanged")
+
+checked.start = 300
+try:
+    with transaction.atomic():
+        CheckedWindow.objects.bulk_update([checked], ["start"])
+except IntegrityError:
+    pass
+else:
+    raise AssertionError("database bulk constraint must reject")
+assert save_calls == [] and rows(CheckedWindow) == [(120,240),(600,660)]
+print("checked bulk_update: rejected, both rows unchanged")
+
+assert CheckedWindow.objects.filter(pk=checked.pk).update(
+    start=300, end=420
+) == 1
+assert save_calls == [] and rows(CheckedWindow) == [(300,420),(600,660)]
+print("checked valid update: matched=1, both values correct; other unchanged")
+connection.close()
+print("Django SQLite fixtures only; PostgreSQL, migration and API NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتيجة كل مسار كتابة والصف الآخر</summary>
+      <ul class="mt-2 list-disc ps-5 space-y-2 text-sm leading-7">
+        <li>في الجدول الأول، save المخصصة ترفض التغيير وتحفظ الأصل. لكن update تتجاوزها، وترجع عدد الصفوف المطابقة 1 وتخزّن 300–240 غير الصحيحة. لا نستخدم هذا الجدول الخاطئ كمثال للحل.</li>
+        <li>في الجدول الثاني، نفس update ونفس bulk_update على البداية وحدها ترفضان بقيد التخزين؛ التقطنا IntegrityError خارج atomic وفحصنا السجلين من قاعدة البيانات. ظلت القيم 120–240 و600–660.</li>
+        <li>تحديث البداية والنهاية معًا إلى 300–420 يحقق القيد؛ update ترجع 1 وتثبت القراءة القيم الصحيحة والصف الآخر كما هو. إذا كان العقد يسمح بتغيير الحقلين معًا، لا تنفّذهما كخطوتين تخلقان حالة غير صحيحة بينهما.</li>
+      </ul>
+      <p class="mt-2 leading-7">عدد الصفوف المطابقة ليس وحده دليل تحقق شرط العمل. هنا القيد يحمي العلاقة بين حقلين غير قابلين لـ NULL في الصف نفسه. قواعد التداخل بين صفوف متعددة أو حجز متزامن تحتاج تصميمًا آخر.</p>
+    </details>
+    <p class="mt-2 leading-7"><strong>جرّب فشلًا مقصودًا:</strong> احذف القيد عن الجدول الثاني، أو بدّل اتجاه المقارنة، أو عدّل كل الصفوف بدل المستهدف في التحديث الصحيح. قارن التأكيدات والقراءة قبل وبعد؛ لا تعتمد على نجاح الاستدعاء أو فحص كائن Python وحده.</p>
+    <p class="mt-2 leading-7"><strong>طبّق على مشروعك:</strong> اربط قواعد السجل بمصدرها في ERD و<bdi dir="ltr"><code>docs/API_CONTRACTS.md</code></bdi>، وراجع migration وبيانات السجلات القديمة قبل إضافة القيد. اختبر مسارات API والكتابة وقيد التخزين على قاعدة تطوير معزولة. لم يُنفّذ PostgreSQL أو migration أو صلاحيات أو اختبار تزامن أو API فعلي.</p>
+    <div class="flex flex-wrap gap-2">
+      <a href="#django-choices-constraint-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع الفرق بين التحقق وقيد قاعدة البيانات</a>
+      <a href="/learn/fastapi-backend#fastapi-merged-invariant-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع تحقق السجل بعد PATCH في مسار FastAPI البديل</a>
+    </div>
+    <!-- reader-example-return:django-update-invariant-proof -->
+  </section>
+
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="django-partial-save-proof">
     <h4 id="django-partial-save-proof" class="text-lg font-black">مختبر Django: هل حفظ العنوان يحفظ الحقل المشتق معه؟</h4>
     <p class="mt-2 leading-7">نفترض في تمرين بسيط أن المعدّة تحمل عنوانًا ومفتاح بحث مشتقًا منه بأحرف إنجليزية صغيرة. استبدلنا سلوك <code dir="ltr">save()</code> لحساب المفتاح. لكن عند تحديد <code dir="ltr">update_fields</code> في الحفظ، لا تُكتب الحقول الأخرى حتى لو تغيرت داخل كائن Python. وعند استخدام <code dir="ltr">QuerySet.update()</code> أصلاً، لا يمر التعديل بدالّة الحفظ المخصصة أو إشارات الحفظ.</p>

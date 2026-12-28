@@ -19,13 +19,13 @@ for(const javaScriptEnabled of [true,false]){
       await page.goto(rootPath);
       const runtime=page.getByRole('region',{name:'Python frameworks (3)'});
       await expect(runtime.getByRole('listitem')).toHaveCount(3);
-      await expect(runtime).toContainText('10 تجارب إضافية من الشرح');
+      await expect(runtime).toContainText('11 تجارب إضافية من الشرح');
       await expect(page.getByRole('region',{name:'مختبرات برمجية للتشغيل المحلي (56)'}).getByRole('listitem')).toHaveCount(56);
       await runtime.getByRole('link',{name:FRAMEWORK_PRACTICE_LINK,exact:true}).press('Enter');
       await expect(page).toHaveURL(examplePath);
-      const catalog=page.getByRole('region',{name:'تجارب إضافية في أطر Python (10)'});
+      const catalog=page.getByRole('region',{name:'تجارب إضافية في أطر Python (11)'});
       const links=catalog.locator('a[data-framework-practice]');
-      await expect(links).toHaveCount(10);
+      await expect(links).toHaveCount(11);
       await expect(catalog.getByRole('heading',{level:2})).toBeFocused();
       await expect(catalog.getByRole('heading',{level:2})).toBeInViewport();
       await expect(catalog).toContainText('لا يوجد ملف تنزيل مستقل لهذه الأمثلة');
@@ -53,7 +53,7 @@ for(const javaScriptEnabled of [true,false]){
   });
 }
 
-test('ten framework practice shortcuts remain local and copy-only in both extracted archives',async({page,browser},testInfo)=>{
+test('eleven framework practice shortcuts remain local and copy-only in both extracted archives',async({page,browser},testInfo)=>{
   await page.goto('/dashboard');
   await expect(page.getByTestId('archive-readiness')).toContainText('الحزمتان جاهزتان للتجهيز',{timeout:30000});
   const context=await browser.newContext({offline:true,javaScriptEnabled:false,viewport:{width:320,height:800}});
@@ -73,7 +73,7 @@ test('ten framework practice shortcuts remain local and copy-only in both extrac
         await reader.goto(pathToFileURL(root+'/index.html').href+'#archive-lab-runtime-framework');
         const group=reader.getByRole('region',{name:'Python frameworks (3)'});
         await expect(group.getByRole('listitem')).toHaveCount(3);
-        await expect(group).toContainText('10 تجارب إضافية من الشرح');
+        await expect(group).toContainText('11 تجارب إضافية من الشرح');
         await group.getByRole('link',{name:FRAMEWORK_PRACTICE_LINK,exact:true}).press('Enter');
       }else{
         expect(existsSync(root+'/index.html')).toBe(false);
@@ -81,9 +81,9 @@ test('ten framework practice shortcuts remain local and copy-only in both extrac
         await reader.getByRole('link',{name:FRAMEWORK_PRACTICE_LINK,exact:true}).press('Enter');
       }
       await expect(reader).toHaveURL(url);
-      const catalog=reader.getByRole('region',{name:'تجارب إضافية في أطر Python (10)'});
+      const catalog=reader.getByRole('region',{name:'تجارب إضافية في أطر Python (11)'});
       const links=catalog.locator('a[data-framework-practice]');
-      await expect(links).toHaveCount(10);
+      await expect(links).toHaveCount(11);
       await expect(reader.locator('#'+FRAMEWORK_PRACTICE_ID)).toBeInViewport();
       await expect(catalog).toContainText('لا يوجد ملف تنزيل مستقل لهذه الأمثلة');
       for(const [index,item] of FRAMEWORK_PRACTICE_CANDIDATES.entries()){

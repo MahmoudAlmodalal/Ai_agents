@@ -54,6 +54,7 @@ export const TOPIC_DRAFTS_GROUP_B_14: Record<string, TopicDraft> = {
     sections: [
       { id: 'inputs', heading: 'Django خيار مستقل', body: 'المدخل ERD ومخرجا الموضوع 38 python-env/config-template، مخرجا الموضوع 39 pg-setup/pg-check، ومخرجا الموضوع 40 api-contract/api-layers. استخدم حالة قاعدة التطوير كما سُجلت، ولا تدّع أن migration منفذة قبل إعداد ORM. عند تطبيق العقد، اترك أسماء الحقول والردود كما وثّقها الطرفان بدل استبدالها بشكل يفرضه قالب Django. Django ORM وmigrations مدمجان؛ FastAPI مسار بديل ولا يلزم تنفيذ الإطارين. اختر واحداً وافحص إصدار المكتبات.' },
       { id: 'example', heading: 'مثال محلول: قيد uniqueness', body: 'إذا كان الاسم فريداً داخل organization، فالقيد المركب يوضع عند قاعدة البيانات بعد التحقق من المتطلب. فحص الواجهة وحده لا يحمي كتابات متزامنة. مختبر الحفظ الجزئي يقارن الحقل المشتق داخل كائن Python بقراءة قاعدة SQLite بالذاكرة، ويبين أثر update_fields وQuerySet.update دون افتراض تطبيق ترحيل. مختبر نتائج QuerySet يوضح القراءة المؤجلة والتخزين المؤقت داخل المجموعة؛ refresh_from_db يحدث كائنًا واحدًا لا عضوية القائمة، بينما all على المجموعة المقروءة ثم تقييم النسخة الجديدة يعيد تنفيذ الاستعلام. هذه قياسات في SQLite معزولة لا PostgreSQL أو API أو تزامن.' },
+      { id: 'update-invariant', heading: 'قيد التخزين مع مسارات كتابة متعددة', body: 'مختبر Django 5.2/SQLite: save مخصصة تستدعي full_clean وترفض 300–240، لكن QuerySet.update تتجاوزها وتخزّن الصف المخالف في الجدول بلا قيد. CheckConstraint للبداية قبل النهاية يرفض update وbulk_update رغم تجاوز save؛ قراءة مستقلة تؤكد الأصل والصف الآخر. تحديث الحقلين معًا إلى 300–420 ينجح. فحص صف واحد بلا NULL لا يثبت قواعد متعددة الصفوف أو ترحيل PostgreSQL أو API أو تزامن.' },
       { id: 'exercise', heading: 'برومبت مراجعة migration', body: 'برومبت: «طابق models مع ERD والقيود. أنشئ migration وافحص أثرها وrollback في dev؛ لا تطبقها على الإنتاج». الناتج يغذي المصادقة في الموضوع 43.' },
     ],
     practicalSteps: [
@@ -158,7 +159,7 @@ export const TOPIC_DRAFTS_GROUP_B_14: Record<string, TopicDraft> = {
 export const LEARNING_CONTENT_GROUP_B_14: Record<string, TopicLearningContent> =
   buildGroupB(TOPIC_DRAFTS_GROUP_B_14, QUESTION_IDS_GROUP_B_14, VIDEO_CANDIDATES_GROUP_B_14);
 
-LEARNING_CONTENT_GROUP_B_14['django-backend'].contentVersion = 7;
+LEARNING_CONTENT_GROUP_B_14['django-backend'].contentVersion = 8;
 LEARNING_CONTENT_GROUP_B_14['fastapi-backend'].contentVersion = 7;
 LEARNING_CONTENT_GROUP_B_14['auth-permissions'].contentVersion = 7;
 LEARNING_CONTENT_GROUP_B_14['services-selectors'].contentVersion = 12;
