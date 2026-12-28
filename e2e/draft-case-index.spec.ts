@@ -13,7 +13,7 @@ for (const javaScriptEnabled of [true, false]) {
         ['هل الاقتراح مستند للمصدر؟', 8, 'draft-case-source-access'],
         ['شو تغيّر قبل التأكيد؟', 7, 'draft-case-task-cancelled'],
         ['شو أكّد الطالب وشو انحفظ؟', 4, 'draft-case-saved-value'],
-        ['كيف نقارن جودة الردود؟', 7, 'draft-case-review-disagreement'],
+        ['كيف نقارن جودة الردود؟', 8, 'draft-case-faq-baseline'],
       ] as const;
       await expect(index.getByRole('region')).toHaveCount(groups.length);
       for (const [name, count, sample] of groups) {
@@ -691,3 +691,39 @@ test('a cancelled source task is not an active draft, while postponement is not 
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true,false]) {
+  test(`fictional FAQ baseline distinguishes coverage, abstention and clarification (scripts ${javaScriptEnabled})`, async ({browser,baseURL}) => {
+    const context=await browser.newContext({baseURL,javaScriptEnabled,viewport:{width:320,height:800}});
+    try {
+      const page=await context.newPage();
+      await page.goto('/learn/production/16#draft-case-index');
+      const index=page.getByRole('navigation',{name:'أمثلة مراجعة اقتراح الذكاء'});
+      await index.getByRole('link',{name:'قاعدة أسئلة بسيطة أم نموذج؟'}).press('Enter');
+      await expect(page).toHaveURL('/learn/production/16#draft-case-faq-baseline');
+      const summary=page.locator('#draft-case-faq-baseline');
+      const answer=summary.locator('..');
+      await expect(summary).toBeFocused();
+      if(await answer.getAttribute('open')===null)await summary.press('Enter');
+      const results=answer.getByRole('group',{name:'نتائج قاعدة الأسئلة التجريبية'});
+      await expect(results.locator('[data-faq-baseline-case]')).toHaveCount(4);
+      await expect(results.locator('[data-faq-baseline-case=Q1]')).toContainText('مطابق لهذه الحالة');
+      await expect(results.locator('[data-faq-baseline-case=Q2]')).toContainText('غير مطابق: سؤال مدعوم');
+      await expect(results.locator('[data-faq-baseline-case=Q3]')).toContainText('لا تخمّن سياسة التأخير');
+      await expect(results.locator('[data-faq-baseline-case=Q4]')).toContainText('أي مجموعة: أ أم ب؟');
+      await expect(answer).toContainText('المقارنة مع نموذج: لم تُنفّذ');
+      await expect(answer).toContainText('جواب صحيح واحد من سؤالين مدعومين');
+      const layout=await page.evaluate(()=>{document.documentElement.style.fontSize='32px';return document.documentElement.scrollWidth});
+      expect(layout).toBe(320);
+      await answer.getByRole('link',{name:'افتح قالب مقارنة القاعدة والاقتراح'}).press('Enter');
+      const worksheet=page.locator('#ai-evaluation-worksheet');
+      await expect(worksheet).toBeFocused();
+      if(await worksheet.locator('..').getAttribute('open')===null)await worksheet.press('Enter');
+      const field=worksheet.locator('..').getByRole('textbox',{name:'قالب Markdown'});
+      await expect(field).toHaveValue(/إذا قارنت قاعدة أسئلة ونموذجًا/);
+      await expect(field).not.toHaveValue(/COURSE-DEMO-v1|Q1|المجموعة أ: الأربعاء/);
+      const [download]=await Promise.all([page.waitForEvent('download'),worksheet.locator('..').getByRole('link',{name:'تنزيل القالب: ai-evaluation.md'}).press('Enter')]);
+      expect(readFileSync(await download.path(),'utf8')).toBe(await field.inputValue());
+    }finally{await context.close();}
+  });
+}

@@ -2,7 +2,7 @@ import {expect,test} from '@playwright/test';
 
 const sets=[
   {lesson:15,index:'qa-evidence-example-index',name:'أدلة الاختبار',count:28,query:'الكِيبورد',target:'qa-proof-keyboard-path',foreign:'#incident-example-no-errors',back:'ارجع لنفس المثال في فهرس الاختبار'},
-  {lesson:16,index:'draft-case-index',name:'مراجعة اقتراح الذكاء',count:26,query:'Precision',target:'draft-case-task-classification',foreign:'#qa-proof-keyboard-path',back:'ارجع لنفس المثال في فهرس المراجعة'},
+  {lesson:16,index:'draft-case-index',name:'مراجعة اقتراح الذكاء',count:27,query:'Precision',target:'draft-case-task-classification',foreign:'#qa-proof-keyboard-path',back:'ارجع لنفس المثال في فهرس المراجعة'},
   {lesson:19,index:'incident-case-index',name:'قراءة الأعطال',count:23,query:'العدّاد رجع للصفر',target:'incident-example-counter-reset',foreign:'#qa-proof-keyboard-path',back:'ارجع لنفس المثال في فهرس الأعطال'},
 ] as const;
 
@@ -81,7 +81,10 @@ for(const set of sets){
         await expect(list.first()).toHaveAttribute('href','#draft-case-task-classification');
       }
       await field.fill('كيف نقارن جودة الردود');
-      await expect(list).toHaveCount(7);
+      await expect(list).toHaveCount(8);
+      await field.fill('قاعدة أسئلة بسيطة');
+      await expect(list).toHaveCount(1);
+      await expect(list).toHaveAttribute('href','#draft-case-faq-baseline');
       await field.fill('M-01'); // answer-only data, not an indexed heading
       await expect(list).toHaveCount(0);
     }

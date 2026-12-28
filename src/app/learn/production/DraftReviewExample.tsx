@@ -1,3 +1,4 @@
+import { FAQ_TRAINING_SOURCE, faqBaselineResults } from '@/src/data/productionFaqBaseline';
 import { ProductionCaseFinder } from './ProductionCaseFinder';
 import { TaskClassificationExample } from './TaskClassificationExample';
 import { CollapseDraftExamples } from './CollapseDraftExamples';
@@ -77,6 +78,7 @@ const draftCaseGroups = [
       ['draft-case-missing-output', 'تقييم الجودة عند غياب الرد'],
       ['draft-case-partial-review', 'وصلت الردود، بس المراجعة جزئية'],
       ['draft-case-review-disagreement', 'نفس الرد ومراجعان اختلفوا بالحكم'],
+      ['draft-case-faq-baseline', 'قاعدة أسئلة بسيطة أم نموذج؟'],
     ],
   },
 ] as const;
@@ -613,6 +615,26 @@ export function DraftReviewExample() {
         <div className={styles.evidenceSheetActions}>
           <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق نطاق البيانات المرسلة</a>
           <DraftExampleReturn id="draft-case-input-scope" />
+        </div>
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="draft-case-faq-baseline" className={styles.jumpTarget}>بوت أسئلة الطلاب: هل تكفي قاعدة بسيطة بدل النموذج؟</summary>
+        <p><strong>تمرين مستقل ببيانات اصطناعية:</strong> ورقة تعليمات وهمية <bdi dir="ltr"><code>{FAQ_TRAINING_SOURCE.id}</code></bdi> فيها معلومتان فقط:</p>
+        <ul className="list-disc space-y-1 ps-5"><li>{FAQ_TRAINING_SOURCE.groupA}</li><li>{FAQ_TRAINING_SOURCE.groupB}</li></ul>
+        <p>الورقة لا تذكر سياسة التأخير. اتفقنا قبل التشغيل أن السؤال المدعوم يحتاج جوابًا من الورقة؛ المعلومة الغائبة تحتاج امتناعًا عن التخمين، وموعد بدون اسم مجموعة يحتاج سؤال توضيح. قاعدة البداية تبحث بمفتاح مطابق بعد إزالة الفراغات من الطرفين، لا تفهم إعادة الصياغة.</p>
+        <div className={styles.traceCases} role="group" aria-label="نتائج قاعدة الأسئلة التجريبية">
+          {faqBaselineResults().map(row => <div key={row.id} data-faq-baseline-case={row.id}>
+            <h3><bdi dir="ltr">{row.id}</bdi> · {row.question}</h3>
+            <dl><div><dt>المتوقّع من المصدر</dt><dd>{row.expected}</dd></div>
+            <div><dt>نتيجة القاعدة المحلية</dt><dd>{row.observed.text}</dd></div>
+            <div><dt>مطابقة المعيار</dt><dd>{row.meets ? 'مطابق لهذه الحالة' : 'غير مطابق: سؤال مدعوم لم تجب عنه القاعدة، رغم أنها لم تخمّن.'}</dd></div></dl>
+          </div>)}
+        </div>
+        <p><strong>افصل النتائج:</strong> جواب صحيح واحد من سؤالين مدعومين، امتناع مناسب في حالة غياب المعلومة، وطلب توضيح مناسب في الحالة الملتبسة. لا تحسب امتناع القاعدة عن السؤال المدعوم جوابًا صحيحًا، ولا تحسب كل امتناع خطأ.</p>
+        <p><strong>المقارنة مع نموذج: لم تُنفّذ.</strong> لتقييم نموذج، ثبّت الورقة والأسئلة الأربعة والمعيار، وافحص الإجابة المدعومة والامتناع والتوضيح والاختلاق كلًّا على حدة. لا تدّعِ تفوّق أحد الحلّين أو زمن استجابة البوت. نفّذ القاعدة على بيانات التدريب المحلية فقط؛ ليست خدمة رسائل أو تجربة طلاب حقيقيين.</p>
+        <div className={styles.evidenceSheetActions}>
+          <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب مقارنة القاعدة والاقتراح</a>
+          <DraftExampleReturn id="draft-case-faq-baseline" />
         </div>
       </details>
       <aside className={styles.noAiDecision} aria-label="مثال توثيق قرار بدون نموذج">
