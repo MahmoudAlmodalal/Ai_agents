@@ -54,3 +54,22 @@ test('production CSV inputs are separate metadata-only entries with exact archiv
   }
   assert.equal(searchTrainingFiles('assignment',entries).files.length,3);
 });
+
+
+test('model comparison materials remain two distinct searchable public files outside the core count',async()=>{
+  const {onlineModelComparisonFiles}=await import('./onlineTrainingFiles');
+  const {MODEL_COMPARISON_MATERIALS}=await import('../data/modelComparisonMaterials');
+  const {searchTrainingFiles}=await import('./trainingFileSearch');
+  const core=onlineTrainingFiles(getAllTopics()),extra=onlineModelComparisonFiles();
+  assert.equal(core.length,77);
+  assert.equal(extra.length,2);
+  assert.deepEqual(extra.map(({filename,path,href})=>({filename,path,href})),MODEL_COMPARISON_MATERIALS.map(({filename,path,href})=>({filename,path,href})));
+  for(const file of extra){
+    assert.deepEqual(searchTrainingFiles(file.filename,[...core,...extra]),{mode:'exact-name',files:[file]});
+    assert.deepEqual(searchTrainingFiles(file.path,[...core,...extra]),{mode:'exact-path',files:[file]});
+    assert.equal(searchTrainingFiles('/tmp/'+file.filename,[...core,...extra]).mode,'none');
+    assert.ok(!core.some(item=>item.path===file.path));
+    assert.equal(file.kind,'model-comparison-materials');
+    assert.ok(!('contents' in file));
+  }
+});

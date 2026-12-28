@@ -1,5 +1,6 @@
 import {BORROWHUB_ACCEPTANCE_PACK_RESOURCE,scenarioAcceptancePack} from "@/src/app/borrowhub/scenarioDraft";
 import {ACCEPTANCE_SCENARIOS} from "@/src/app/borrowhub/scenarioLab";
+import { MODEL_COMPARISON_MATERIALS, MODEL_COMPARISON_RESOURCES } from '@/src/data/modelComparisonMaterials';
 import { PRODUCTION_CSV_GUIDE_PATH, PRODUCTION_CSV_GUIDE_TITLE, PRODUCTION_CSV_SAMPLES, PRODUCTION_CSV_SAMPLE_RESOURCES } from '@/src/data/productionCsvSamples';
 import { renderProductionCsvGuide } from './productionCsvGuide';
 import { rubricPrintSheet } from './rubricPrintSheet';
@@ -831,6 +832,7 @@ function buildCourseMaterialContents(
     files.push({ path: item.resource.path, contents: item.source });
   }
   files.push({ path: PRODUCTION_SUPPLEMENT_READER_PATH, contents: renderProductionSupplementReader(groups !== undefined, topics.some(topic=>topic.slug==='project-operations-runbook'&&authoredHeadingSections(topic.htmlContent).some(([id])=>id==='restore-id-history-proof'))) });
+  for(const material of MODEL_COMPARISON_MATERIALS)files.push({path:material.path,contents:material.contents});
   for(const sample of PRODUCTION_CSV_SAMPLES)files.push({path:sample.path,contents:sample.contents});
   files.push({path:PRODUCTION_CSV_GUIDE_PATH,contents:renderProductionCsvGuide(groups!==undefined,topics.some(topic=>topic.slug==='python-backend-foundation'&&authoredHeadingSections(topic.htmlContent).some(([id])=>id==='python-csv-roundtrip-proof')),topics.some(topic=>topic.slug==='python-backend-foundation'&&authoredHeadingSections(topic.htmlContent).some(([id])=>id==='python-csv-null-contract-proof')))});
   for (const worksheet of productionWorksheetResources) {
@@ -1023,6 +1025,7 @@ function buildCourseMaterialContents(
     includedProductionWorksheets: productionWorksheetResources,
     includedProductionSupplementLabs: PRODUCTION_SUPPLEMENT_READER_ENTRIES.map(({ resource }) => resource),
     includedProductionSupplementReader: PRODUCTION_SUPPLEMENT_READER_RESOURCE,
+    includedModelComparisonMaterials: MODEL_COMPARISON_RESOURCES,
     includedProductionCsvSamples: PRODUCTION_CSV_SAMPLE_RESOURCES,
     productionCsvGuide: {path:PRODUCTION_CSV_GUIDE_PATH,scope:'synthetic-data-inputs-not-learner-evidence'},
     includedPortfolioEvidenceIndex: portfolioEvidenceResource,
@@ -1080,7 +1083,7 @@ function buildCourseMaterialContents(
       ? [{ kind: 'supplemental-examples' as const, filename: file.filename, path, label: topicLabel(file.slug), explanation: reader }]
       : [];
   });
-  files.push({ path: TRAINING_FILE_INDEX_PATH, contents: renderTrainingFileIndex(directoryEntries, groups !== undefined, supplementalDirectory, true, actualPaths.has(BORROWHUB_ACCEPTANCE_PACK_RESOURCE.path)) });
+  files.push({ path: TRAINING_FILE_INDEX_PATH, contents: renderTrainingFileIndex(directoryEntries, groups !== undefined, supplementalDirectory, true, actualPaths.has(BORROWHUB_ACCEPTANCE_PACK_RESOURCE.path), MODEL_COMPARISON_RESOURCES.every(item=>actualPaths.has(item.path))) });
   files.push({ path: PROMPT_DOCUMENT_INDEX_PATH, contents: renderArchivePromptDocuments(prompts, topics, groups !== undefined) });
   files.push({ path: RUBRIC_WORKSHEET_INDEX_PATH, contents: renderArchiveRubricWorksheetIndex(rubricEvidenceWorksheets, topics, groups !== undefined, rubricPrintWorksheets) });
   const authoredExamples = exampleDirectory(topics);
@@ -1544,6 +1547,7 @@ export function buildCourseMaterialsExportFiles(
         '- دليل قراءة الكود والمخرجات المتوقعة للمختبرات السبعة: `' + PRODUCTION_SUPPLEMENT_READER_PATH + '`. افتحه بعد فك الضغط؛ لا يتطلب الاتصال أو JavaScript، وليس نسخة من المحاضرات التفاعلية.',
         ...supplementReadmeLines,
         '- عينات بيانات CSV الاصطناعية الثلاث للمحاضرة 18 مع دليل مقارنة محلي: `' + PRODUCTION_CSV_GUIDE_PATH + '`. منفصلة عن ملفات المختبرات والقوالب ودليل مشروعك.',
+      '- مواد مقارنة الموديلات الأصلية تحت `resources/model-comparison/`: '+MODEL_COMPARISON_RESOURCES.map(item=>'`'+item.path+'`').join('، ')+'؛ مدخل ثابت وقالب فارغ، لا نتائج نموذج. افتح قسم المواد في اختصار أسماء الملفات بعد الفك؛ المحاضرة التفاعلية غير مرفقة.',
         '- فهرس أدلة ملف الإنجاز الفارغ ملف منفصل في ' + portfolioEvidenceResource.path + '، ويمكن فتحه من الفهرس قرب القوالب السبعة.',
         ...(availability.includedLocalLabExamples.length ? ['- فهرس مختبرات التشغيل المحلي يوصلك للكود داخل الدروس المرفقة. ' + (availability.includedStandaloneBrowserLabs.length || availability.includedStandalonePythonLabs.length || availability.includedStandaloneNodeLabs.length || availability.includedStandaloneBashLabs.length || availability.includedStandaloneFrameworkLabs.length || availability.includedStandaloneComposeLabs.length || availability.includedBuildLabSourcePacks.length ? [
           availability.includedStandaloneBrowserLabs.length ? `توجد ${availability.includedStandaloneBrowserLabs.length} ملفات HTML تدريبية مستقلة في مجلدات labs داخل الدروس؛ افتحها يدويًا بعد قراءة التعليمات.` : '',
@@ -1640,6 +1644,7 @@ export function buildLearningExportFiles(
       '- ممكن تلاقي نص التخصيص نفسه في `prompts/customized/` وداخل `learner-data/records.json`. حذف ملف النص لا يزيله من السجلات. لمشاركة مواد الدورة، نزّل حزمة مواد المسار فقط من لوحة تعلّمي. لمشاركة دليل شغلك، افصل الملف المصرّح به وراجعه بدل إرسال الحزمة الخاصة.',
       ...supplementReadmeLines,
       '- عينات بيانات CSV الاصطناعية الثلاث للمحاضرة 18 مع دليل مقارنة محلي: `' + PRODUCTION_CSV_GUIDE_PATH + '`. منفصلة عن ملفات المختبرات والقوالب ودليل مشروعك.',
+      '- مواد مقارنة الموديلات الأصلية تحت `resources/model-comparison/`: '+MODEL_COMPARISON_RESOURCES.map(item=>'`'+item.path+'`').join('، ')+'؛ مدخل ثابت وقالب فارغ، لا نتائج نموذج. افتح قسم المواد في اختصار أسماء الملفات بعد الفك؛ المحاضرة التفاعلية غير مرفقة.',
       '- ملف مسودات القبول الأصلية في BorrowHub: `' + BORROWHUB_ACCEPTANCE_PACK_RESOURCE.path + '`؛ 12 مسودة غير منفذة من المواد التعليمية، لا اختيارات أو نتائج شخصية.',
       '- بطاقة خطوتي الجاية (فارغة) في `' + COURSE_NEXT_ACTION_RESOURCE.path + '`؛ شرحها في `' + draftReaderPath + '#' + COURSE_NEXT_ACTION_READER_ID + '` وملفها في فهرس أسماء التدريب. لا تستعيد سجلاتك.',
       '- سجل المختبر الفارغ المشترك للتدريب الأساسي والإضافي في ' + localLabLogResource.path + '؛ سجّل المرصود مستقلًا عن دليل مشروعك.',

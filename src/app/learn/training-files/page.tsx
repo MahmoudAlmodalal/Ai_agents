@@ -1,8 +1,8 @@
 import { BidiText } from '@/src/components/BidiText';
 import { coursePageMetadata } from '@/src/app/metadata';
 import { getAllTopics } from '@/src/lib/topicRegistry';
-import { LEARN_TRAINING_FILES_LINK_ID, onlineTrainingFiles, onlineSupplementalTrainingFiles, onlineProductionDataFiles, onlineCaseStudyTrainingFiles } from '@/src/lib/onlineTrainingFiles';
-import { TRAINING_FILE_GROUPS, trainingFileEntryId, trainingFileContextId, trainingGroupContextId, SUPPLEMENTAL_TRAINING_SECTION_ID, PRODUCTION_DATA_TRAINING_SECTION_ID, CASE_STUDY_TRAINING_SECTION_ID, TRAINING_EXTRA_NAV_LABEL, TRAINING_EXTRA_RETURN_LABEL, trainingExtraGroupLinkId } from '@/src/lib/trainingFileIndex';
+import { LEARN_TRAINING_FILES_LINK_ID, onlineTrainingFiles, onlineSupplementalTrainingFiles, onlineProductionDataFiles, onlineCaseStudyTrainingFiles, onlineModelComparisonFiles } from '@/src/lib/onlineTrainingFiles';
+import { TRAINING_FILE_GROUPS, trainingFileEntryId, trainingFileContextId, trainingGroupContextId, SUPPLEMENTAL_TRAINING_SECTION_ID, PRODUCTION_DATA_TRAINING_SECTION_ID, CASE_STUDY_TRAINING_SECTION_ID, MODEL_COMPARISON_TRAINING_SECTION_ID, TRAINING_EXTRA_NAV_LABEL, TRAINING_EXTRA_RETURN_LABEL, trainingExtraGroupLinkId } from '@/src/lib/trainingFileIndex';
 import { COURSE_MATERIALS_DOWNLOAD_PATH } from '@/src/lib/productionAnchors';
 import { TrainingFileFinder } from './TrainingFileFinder';
 import { TrainingFilePath } from './TrainingFilePath';
@@ -28,7 +28,8 @@ export default function TrainingFileDirectory(){
   const extra=onlineSupplementalTrainingFiles(topics);
   const data=onlineProductionDataFiles();
   const cases=onlineCaseStudyTrainingFiles();
-  const searchable=[...entries,...extra,...data,...cases];
+  const comparison=onlineModelComparisonFiles();
+  const searchable=[...entries,...extra,...data,...cases,...comparison];
   const lessonExamples=exampleDirectory(topics);
   const codeReferences=trainingCodeReferences(lessonExamples.flatMap(topic=>topic.entries),searchable,coursePracticeSearchContexts(lessonExamples));
   const groups=TRAINING_FILE_GROUPS.map(group=>({...group,entries:entries.filter(entry=>entry.kind===group.id).sort((a,b)=>a.filename.localeCompare(b.filename,'en')||a.path.localeCompare(b.path,'en'))})).filter(group=>group.entries.length);
@@ -54,6 +55,7 @@ export default function TrainingFileDirectory(){
         {extra.length>0&&<a id={trainingExtraGroupLinkId(SUPPLEMENTAL_TRAINING_SECTION_ID)} href={'#'+SUPPLEMENTAL_TRAINING_SECTION_ID} className={action+' min-w-0 flex-wrap gap-1 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)]'}>مصادر أمثلة إضافية (<bdi dir="ltr">{extra.length}</bdi>) · قسم منفصل</a>}
         <a id={trainingExtraGroupLinkId(PRODUCTION_DATA_TRAINING_SECTION_ID)} href={'#'+PRODUCTION_DATA_TRAINING_SECTION_ID} className={action+' min-w-0 flex-wrap gap-1 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)]'}>عينات بيانات محاضرة 18 (<bdi dir="ltr">{data.length}</bdi>) · قسم منفصل</a>
         <a id={trainingExtraGroupLinkId(CASE_STUDY_TRAINING_SECTION_ID)} href={'#'+CASE_STUDY_TRAINING_SECTION_ID} className={action+' min-w-0 flex-wrap gap-1 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)]'}>مسودات قبول BorrowHub (ملف واحد) · قسم منفصل</a>
+        <a id={trainingExtraGroupLinkId(MODEL_COMPARISON_TRAINING_SECTION_ID)} href={'#'+MODEL_COMPARISON_TRAINING_SECTION_ID} className={action+' min-w-0 flex-wrap gap-1 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)]'}>مواد مقارنة الموديلات (<bdi dir="ltr">{comparison.length}</bdi>) · قسم منفصل</a>
       </nav>
       <nav id="online-training-file-groups" tabIndex={-1} aria-label="أنواع ملفات التدريب" className="mt-3 grid scroll-mt-28 gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {groups.map(group=><a key={group.id} href={'#'+group.id} className={action+' justify-between gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)]'}><span className="min-w-0">{group.title}</span><bdi dir="ltr" className="shrink-0">{group.entries.length}</bdi></a>)}
@@ -94,6 +96,18 @@ export default function TrainingFileDirectory(){
         </li>)}
       </ul>
       <a href={'#'+trainingExtraGroupLinkId(CASE_STUDY_TRAINING_SECTION_ID)} className={action+' mt-2'}>{TRAINING_EXTRA_RETURN_LABEL}</a>
+    </section>
+    <section aria-labelledby={MODEL_COMPARISON_TRAINING_SECTION_ID} className="mt-5 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 sm:p-5">
+      <h2 id={MODEL_COMPARISON_TRAINING_SECTION_ID} tabIndex={-1} className="scroll-mt-28 text-lg font-black">مواد مقارنة الموديلات ({comparison.length})</h2>
+      <p id={trainingGroupContextId('model-comparison-materials')} className="mt-1 text-sm leading-6 text-[var(--text-muted)]">مدخل اصطناعي ثابت وقالب فارغ خارج عدد الفهرس الأساسي، بدون نتائج أو بياناتك. افتح الشرح وخيار التنزيل. ستجد الملفين في أي حزمة جديدة بعد الفك، ولا تتضمن الحزمة المحاضرة التفاعلية أو خدمة نموذج.</p>
+      <ul className="mt-2 grid min-w-0 gap-2 sm:grid-cols-2">
+        {comparison.map(entry=><li key={entry.path} data-model-comparison-path={entry.path} className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-2">
+          <a id={trainingFileEntryId(entry.path)} href={entry.href} aria-label={'افتح شرح مادة المقارنة: '+entry.filename} aria-describedby={trainingFileContextId(entry.path,'directory')+' '+trainingGroupContextId(entry.kind)} className={action+' flex w-full min-w-0 justify-start text-left font-mono'} dir="ltr"><bdi dir="ltr" className="min-w-0 break-all">{entry.filename}</bdi></a>
+          <p id={trainingFileContextId(entry.path,'directory')} className="px-1 text-xs leading-6 text-[var(--text-muted)]">{entry.label}</p>
+          <TrainingFilePath file={entry}/>
+        </li>)}
+      </ul>
+      <a href={'#'+trainingExtraGroupLinkId(MODEL_COMPARISON_TRAINING_SECTION_ID)} className={action+' mt-2'}>{TRAINING_EXTRA_RETURN_LABEL}</a>
     </section>
     {groups.map(group=><section key={group.id} aria-labelledby={group.id} className="mt-5 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 sm:p-5">
       <h2 id={group.id} tabIndex={-1} className="scroll-mt-28 text-lg font-black">{group.title} <bdi dir="ltr">({group.entries.length})</bdi></h2>

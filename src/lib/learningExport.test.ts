@@ -2098,3 +2098,27 @@ test('the BorrowHub acceptance draft pack belongs to public training materials i
     assert.ok(readTextFile(files,'README.md').includes(resource.path));
   }
 });
+
+
+test('public model comparison inputs and blank templates survive both archives without becoming learner evidence',async()=>{
+  const {MODEL_COMPARISON_MATERIALS,MODEL_COMPARISON_RESOURCES}=await import('../data/modelComparisonMaterials');
+  const {FAQ_EVALUATION_INPUT}=await import('../data/productionFaqBaseline');
+  for(const files of [
+    buildCourseMaterialsExportFiles(snapshot().generatedAt,[topic],[],[],[]),
+    buildLearningExportFiles(snapshot(),[topic],[],[],[]),
+  ]){
+    const manifest=JSON.parse(readTextFile(files,'resources/availability-manifest.json'));
+    assert.deepEqual(manifest.includedModelComparisonMaterials,MODEL_COMPARISON_RESOURCES);
+    const index=readTextFile(files,TRAINING_FILE_INDEX_PATH);
+    assert.equal((index.match(/data-model-comparison-path=/g)||[]).length,2);
+    assert.equal((index.match(/data-training-kind=/g)||[]).length,manifest.trainingFileIndex.entries);
+    for(const item of MODEL_COMPARISON_MATERIALS){
+      assert.equal(readTextFile(files,item.path),item.contents);
+      assert.ok(index.includes('href="../'+item.path+'" aria-label="افتح مادة المقارنة المرفقة:'));
+      assert.ok(readTextFile(files,'README.md').includes(item.path));
+    }
+    assert.equal(MODEL_COMPARISON_MATERIALS[0].contents,FAQ_EVALUATION_INPUT);
+    assert.doesNotMatch(readTextFile(files,MODEL_COMPARISON_MATERIALS[0].path),/Q5|Q6|ما لقيت مطابقة/);
+    assert.match(readTextFile(files,MODEL_COMPARISON_MATERIALS[1].path),/نتيجة التجربة: لم يُختبر/);
+  }
+});

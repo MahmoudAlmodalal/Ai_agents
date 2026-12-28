@@ -8,7 +8,8 @@ import { diagramDownloadFiles } from '@/src/data/diagramDownloadLookup';
 import { PRODUCTION_SUPPLEMENT_DIRECTORY_ENTRIES } from '@/src/data/productionSupplementDirectory';
 import { PRODUCTION_WORKSHEETS, productionWorksheetPath } from '@/src/lib/productionAnchors';
 import { COURSE_NEXT_ACTION_RESOURCE, LOCAL_LAB_LOG_RESOURCE } from '@/src/data/sharedTrainingResources';
-import type { TrainingFileIndexEntry, SupplementalTrainingEntry, ProductionDataTrainingEntry, CaseStudyTrainingEntry } from './trainingFileIndex';
+import { MODEL_COMPARISON_LINKS } from '@/src/data/modelComparisonResourceMeta';
+import type { TrainingFileIndexEntry, SupplementalTrainingEntry, ProductionDataTrainingEntry, CaseStudyTrainingEntry, ModelComparisonTrainingEntry } from './trainingFileIndex';
 import { supplementalExampleDownloadFiles } from './homeCatalogServer';
 import { supplementalExampleSourcePath } from '@/src/data/supplementalExampleSources';
 
@@ -20,7 +21,12 @@ export type OnlineTrainingFile = Pick<TrainingFileIndexEntry,'kind'|'filename'|'
 export type OnlineSupplementalTrainingFile = Omit<SupplementalTrainingEntry, 'explanation'> & { href: string };
 export type OnlineProductionDataFile=ProductionDataTrainingEntry & {href:string};
 export type OnlineCaseStudyTrainingFile=CaseStudyTrainingEntry & {href:string};
-export type OnlineTrainingListing = OnlineTrainingFile | OnlineSupplementalTrainingFile | OnlineProductionDataFile | OnlineCaseStudyTrainingFile;
+export type OnlineModelComparisonFile=ModelComparisonTrainingEntry & {href:string};
+export type OnlineTrainingListing = OnlineTrainingFile | OnlineSupplementalTrainingFile | OnlineProductionDataFile | OnlineCaseStudyTrainingFile | OnlineModelComparisonFile;
+
+export function onlineModelComparisonFiles():OnlineModelComparisonFile[]{
+  return MODEL_COMPARISON_LINKS.map(({filename,path,label,href})=>({kind:'model-comparison-materials',filename,path,label,href}));
+}
 
 export function onlineCaseStudyTrainingFiles():OnlineCaseStudyTrainingFile[]{
   return [{kind:'case-study-drafts',...BORROWHUB_ACCEPTANCE_PACK_RESOURCE}];

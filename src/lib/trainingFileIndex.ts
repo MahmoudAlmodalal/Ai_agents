@@ -1,4 +1,5 @@
 import {PRODUCTION_CSV_GUIDE_PATH,PRODUCTION_CSV_GUIDE_TITLE,PRODUCTION_CSV_SAMPLE_RESOURCES} from '@/src/data/productionCsvSamples';
+import { MODEL_COMPARISON_RESOURCES } from '@/src/data/modelComparisonResourceMeta';
 import {BORROWHUB_ACCEPTANCE_PACK_RESOURCE} from "@/src/app/borrowhub/scenarioDraft";
 // Compact, script-free shortcut index for the actual authored training files
 // placed in either ZIP. No learner snapshot or current-site URLs belong here.
@@ -34,13 +35,15 @@ export type SupplementalTrainingEntry = { kind: 'supplemental-examples'; filenam
 export const PRODUCTION_DATA_TRAINING_SECTION_ID='production-data-samples';
 export type ProductionDataTrainingEntry={kind:'production-data';filename:string;label:string;path:string};
 export const CASE_STUDY_TRAINING_SECTION_ID='case-study-acceptance-drafts';
+export const MODEL_COMPARISON_TRAINING_SECTION_ID='model-comparison-materials';
+export type ModelComparisonTrainingEntry={kind:'model-comparison-materials';filename:string;label:string;path:string};
 // Additional sections have their own shortcuts, not extra core inventory kinds.
 export const TRAINING_EXTRA_NAV_LABEL='الأقسام الإضافية لملفات التدريب';
 export const TRAINING_EXTRA_RETURN_LABEL='ارجع لنفس القسم في فهرس الإضافات';
 export const trainingExtraGroupLinkId=(sectionId:string)=>'training-extra-link-'+sectionId;
 
 export type CaseStudyTrainingEntry={kind:'case-study-drafts';filename:string;label:string;path:string};
-export type TrainingFileListing = TrainingFileIndexEntry | SupplementalTrainingEntry | ProductionDataTrainingEntry | CaseStudyTrainingEntry;
+export type TrainingFileListing = TrainingFileIndexEntry | SupplementalTrainingEntry | ProductionDataTrainingEntry | CaseStudyTrainingEntry | ModelComparisonTrainingEntry;
 
 export function trainingExtractionLabel(entry: Pick<TrainingFileListing, 'kind' | 'filename'>) {
   return (entry.kind === 'core-packs' ? 'مسار تعليمات الحزمة بعد فكها: ' : 'مسار الملف بعد فك الحزمة: ') + entry.filename;
@@ -54,7 +57,7 @@ function escape(value: string) {
 }
 function localHref(path: string) { return '../' + escape(path); }
 
-export function renderTrainingFileIndex(entries: readonly TrainingFileIndexEntry[], includeCourseIndex: boolean, supplementary: readonly SupplementalTrainingEntry[] = [],includeProductionCsvSamples=false,includeBorrowHubAcceptancePack=false) {
+export function renderTrainingFileIndex(entries: readonly TrainingFileIndexEntry[], includeCourseIndex: boolean, supplementary: readonly SupplementalTrainingEntry[] = [],includeProductionCsvSamples=false,includeBorrowHubAcceptancePack=false,includeModelComparisonMaterials=false) {
   const availableGroups = TRAINING_FILE_GROUPS.flatMap(group => {
     const files = entries.filter(entry => entry.kind === group.id)
       .sort((a, b) => a.filename.localeCompare(b.filename, 'en') || a.path.localeCompare(b.path, 'en'));
@@ -65,6 +68,7 @@ export function renderTrainingFileIndex(entries: readonly TrainingFileIndexEntry
     ...(supplementary.length?[{id:SUPPLEMENTAL_TRAINING_SECTION_ID,label:'مصادر أمثلة إضافية',count:supplementary.length}]:[]),
     ...(includeProductionCsvSamples?[{id:PRODUCTION_DATA_TRAINING_SECTION_ID,label:'عينات بيانات محاضرة 18',count:PRODUCTION_CSV_SAMPLE_RESOURCES.length}]:[]),
     ...(includeBorrowHubAcceptancePack?[{id:CASE_STUDY_TRAINING_SECTION_ID,label:'مسودات قبول BorrowHub',count:1}]:[]),
+    ...(includeModelComparisonMaterials?[{id:MODEL_COMPARISON_TRAINING_SECTION_ID,label:'مواد مقارنة الموديلات',count:MODEL_COMPARISON_RESOURCES.length}]:[]),
   ];
   const extraJump=(id:string)=>'<a class="action" href="#'+trainingExtraGroupLinkId(id)+'">'+TRAINING_EXTRA_RETURN_LABEL+'</a>';
 
@@ -120,6 +124,8 @@ ${includeProductionCsvSamples?`<section aria-labelledby="${PRODUCTION_DATA_TRAIN
 ${extraJump(PRODUCTION_DATA_TRAINING_SECTION_ID)}</section>`:''}
 ${includeBorrowHubAcceptancePack ? `<section aria-labelledby="${CASE_STUDY_TRAINING_SECTION_ID}"><h2 id="${CASE_STUDY_TRAINING_SECTION_ID}" tabindex="-1">مسودات قبول BorrowHub (ملف واحد)</h2><p id="${trainingGroupContextId('case-study-drafts')}">مسودات الحالات التعليمية الأصلية، وليست نتائج تنفيذ أو اختيارات الطالب. الملف موجود محليًا بعد فك الحزمة؛ صفحة الحالة التفاعلية نفسها ليست مرفقة.</p>
 <ul class="file-grid"><li data-case-study-training-path="${escape(BORROWHUB_ACCEPTANCE_PACK_RESOURCE.path)}"><a class="action filename" id="${trainingFileEntryId(BORROWHUB_ACCEPTANCE_PACK_RESOURCE.path)}" href="${localHref(BORROWHUB_ACCEPTANCE_PACK_RESOURCE.path)}" aria-describedby="${trainingGroupContextId('case-study-drafts')}" aria-label="افتح ملف مسودات BorrowHub: ${escape(BORROWHUB_ACCEPTANCE_PACK_RESOURCE.filename)}"><bdi dir="ltr">${escape(BORROWHUB_ACCEPTANCE_PACK_RESOURCE.filename)}</bdi></a><p>كل حالة ما زالت «لم يُنفّذ».</p><details class="path-details"><summary>وين الملف بعد الفك؟</summary><code dir="ltr" data-extracted-path>${escape(BORROWHUB_ACCEPTANCE_PACK_RESOURCE.path)}</code></details></li></ul>${extraJump(CASE_STUDY_TRAINING_SECTION_ID)}</section>` : ''}
+${includeModelComparisonMaterials ? `<section aria-labelledby="${MODEL_COMPARISON_TRAINING_SECTION_ID}"><h2 id="${MODEL_COMPARISON_TRAINING_SECTION_ID}" tabindex="-1">مواد مقارنة الموديلات (${MODEL_COMPARISON_RESOURCES.length})</h2><p id="${trainingGroupContextId('model-comparison-materials')}">مدخل اصطناعي ثابت وقالب فارغ خارج عدد الفهرس الأساسي. لا نتائج نموذج أو بيانات طالب. الملفات متاحة بلا اتصال بعد الفك. افتح الملف المحلي للقراءة وارجع بزر المتصفح؛ قد يعرضه كنص بدل التنزيل لأن الملف موجود بالفعل في المجلد. فتحه لا يشغّل موديلًا، ولا يتضمن المحاضرة التفاعلية. احتفظ بالأصل وانسخ القالب قبل التعبئة.</p>
+<ul class="file-grid">${MODEL_COMPARISON_RESOURCES.map(item=>`<li data-model-comparison-path="${escape(item.path)}"><a class="action filename" id="${trainingFileEntryId(item.path)}" href="${localHref(item.path)}" aria-label="افتح مادة المقارنة المرفقة: ${escape(item.filename)}" aria-describedby="${trainingFileContextId(item.path,'directory')} ${trainingGroupContextId('model-comparison-materials')}"><bdi dir="ltr">${escape(item.filename)}</bdi></a><p id="${trainingFileContextId(item.path,'directory')}">${escape(item.label)}</p><details class="path-details"><summary aria-label="${escape(trainingExtractionLabel({kind:'model-comparison-materials',filename:item.filename}))}">وين الملف بعد الفك؟</summary><code dir="ltr" data-extracted-path>${escape(item.path)}</code></details></li>`).join('')}</ul>${extraJump(MODEL_COMPARISON_TRAINING_SECTION_ID)}</section>` : ''}
 ${availableGroups.map(group => `<section aria-labelledby="${group.id}"><h2 id="${group.id}" tabindex="-1">${group.title} (${group.files.length})</h2><p id="${trainingGroupContextId(group.id)}">${group.note}</p>
 <ul class="file-grid">${group.files.map(entry => `<li data-training-kind="${entry.kind}">
 <a class="action filename" id="${escape(trainingFileEntryId(entry.path))}" href="${localHref(entry.path)}" aria-label="${entry.kind === 'core-packs' ? 'افتح تعليمات حزمة المصادر: ' : 'افتح الملف: '}${escape(entry.filename)}" aria-describedby="${escape(trainingFileContextId(entry.path,"directory")+" "+trainingGroupContextId(entry.kind))}"><bdi dir="ltr">${escape(entry.filename)}</bdi></a>
