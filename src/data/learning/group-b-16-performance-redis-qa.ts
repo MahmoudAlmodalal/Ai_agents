@@ -79,6 +79,7 @@ export const TOPIC_DRAFTS_GROUP_B_16: Record<string, TopicDraft> = {
       { id: 'confirmed-absence', heading: 'غياب مؤكد مقابل مصدر مجهول', body: 'مختبر الغياب المؤكد في المخبأ: الصفر قيمة موجودة، ونتيجة الغياب الموثوقة تخزّن بمدة 5 ثوانٍ في العينة مقابل 60 للقيمة؛ لا تخزّن فشل المصدر كمعلومة غياب. الإنشاء دون إبطال يبقي نتيجة غياب قديمة حتى حدها، والإبطال بعد إنشاء مؤكد يسمح بالقراءة الجديدة. انتهاء نتيجة الغياب مع فشل المصدر يعني مجهولًا؛ سجّل عشر قراءات مصدر اصطناعية، لا قياس Redis أو أداء حقيقي.' },
       { id: 'shared-miss', heading: 'قراءات متزامنة لمفتاح غائب', body: 'وجود cache لا يضمن قراءة المصدر مرة لكل مفتاح عند غيابه. في مختبر asyncio ثلاث مهام تتزامن بحاجز قبل رد المصدر المحلي؛ ثلاث قراءات مستقلة مقابل قراءة مشتركة واحدة. عند فشل المصدر يفشل المنتظرون ولا تُخزّن القيمة ولا تبقى المهمة الفاشلة؛ محاولة لاحقة صريحة تستعيد القيمة. سجّل عدد طلبات المصدر ونطاق المفتاح وحدود الفشل، ولا تستنتج تحسن الزمن أو تنسيق العمليات الموزعة؛ الإلغاء والمهل والإبطال وتغير المصدر تحتاج فحوصًا مستقلة.' },
       { id: 'filter-key', heading: 'مفتاح المخبأ حسب عوامل الرد', body: 'مختبر محلي لقائمة عامة ثابتة: مفتاح المسار وحده يجعل طلب المحجوز يرجع معرّفات المتاح مع قراءة مصدر واحدة، بينما مفتاح المسار والفلتر يرجع المعرّفات الصحيحة مع قراءتين. اختبر الطلبات المختلفة بالفلتر والفرز والصفحة عند تأثيرها على الرد قبل مقارنة الأداء. عدد القراءات ليس قياس زمن؛ لم يُشغّل Redis أو DB أو صلاحيات. راجع تمرين تغيّر الإذن في الموضوع 43 بشكل مستقل.' },
+      { id: 'cache-schema-version', heading: 'توافق شكل الرد مع إصدار المخبأ', body: 'مختبر Python محلي: v1 يحمل stock وv2 يحمل availableQuantity؛ فحص TTL وحده لا يكشف اختلاف العقد. مفتاح بمساحة إصدار الشكل يعزل كتابة النسخة القديمة، وفحص القيمة يتحقق من الإصدار والهوية والشكل والكمية حتى عند وجود مفتاح v2. صفر صحيح hit؛ بيانات غير متوافقة تُقرأ من المصدر، وفشل المصدر UNKNOWN لا صفر. 7 قراءات مصدر اصطناعية؛ لا Redis أو DB أو نشر أو تزامن أو زمن. سياسة التوافق والإبطال والتنظيف قرار منفصل.' },
       { id: 'exercise', heading: 'برومبت قرار', body: 'برومبت: «استخدم القياس لتقرر هل يلزم Redis. قارن البدائل وكلفة التشغيل. إن أوصيت به فحدد key/TTL/invalidation/failure behavior واختبر stale data». قد يكون القرار تأجيله.' },
     ],
     practicalSteps: [
@@ -145,6 +146,6 @@ for (const content of Object.values(LEARNING_CONTENT_GROUP_B_16)) content.conten
 // Topic 47 includes a new N+1 worked example in the saved lesson.
 LEARNING_CONTENT_GROUP_B_16['database-performance-engineering'].contentVersion = 15;
 // Topic 48's saved lesson adds a stale-cache timeline.
-LEARNING_CONTENT_GROUP_B_16['redis-optional-infrastructure'].contentVersion = 7;
+LEARNING_CONTENT_GROUP_B_16['redis-optional-infrastructure'].contentVersion = 8;
 // Topic 49 includes keyboard defect evidence and a worked example for a filtered-out test.
 LEARNING_CONTENT_GROUP_B_16['integrated-project-qa'].contentVersion = 7;

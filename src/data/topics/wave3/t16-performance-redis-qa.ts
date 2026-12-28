@@ -1547,6 +1547,105 @@ print("Redis, DB, authorization and latency NOT RUN")</code></pre>
     <!-- reader-example-return:cache-filter-key-proof -->
   </section>
 
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="cache-schema-version-proof">
+    <h4 id="cache-schema-version-proof" class="text-lg font-black">مختبر Cache: شو بصير للمخبأ القديم لما يتغيّر عقد الرد؟</h4>
+    <p class="mt-2 leading-7">في كتالوج عام تدريبي، كانت نسخة الرد الأولى تستخدم <bdi dir="ltr">stock</bdi> ثم تغيّر العقد إلى <bdi dir="ltr">availableQuantity</bdi> في النسخة الثانية. المخزون في المصدر نفسه 3. مفتاح قديم لم تنتهِ صلاحيته يحمل stock=3، لكن النسخة الجديدة لو قرأت الحقل الغائب وأعطته صفرًا، رح تعرض قيمة خاطئة. TTL لم يحل مشكلة توافق العقد.</p>
+    <p class="mt-2 leading-7">نستخدم في هذا المثال اسم مساحة للمفتاح يتضمن إصدار شكل الرد، وفحصًا مستقلًا للقيمة بعد القراءة، حتى لو وصلت بيانات قديمة إلى اسم المفتاح الجديد بالخطأ. لا نغيّر مصدر الكتابة ولا نمسح مفاتيح عامة. انسخ <bdi dir="ltr"><code>cache_schema_version_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python cache_schema_version_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). قاموسان ونصوص JSON محلية، كل القيم مفترضة غير منتهية الصلاحية، لا Redis أو نشر حقيقي.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · cache_schema_version_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر توافق إصدار المخبأ">نسخ الكود</button></div>
+      <pre class="code-content"><code>import json
+
+def key(version, item_id):
+    return ("public-catalog", version, item_id)
+
+# All entries are assumed unexpired in this fixture.
+source = {"A": 3, "B": 4, "C": 5, "D": 6, "E": 7, "F": 0, "G": 8}
+unavailable = {"G"}
+reads = []
+cache = {
+    key(1, "A"): '{"schema":1,"id":"A","stock":3}',
+    key(2, "B"): '{"schema":1,"id":"B","availableQuantity":4}',
+    key(2, "C"): '{"schema":2,"id":"wrong","availableQuantity":50}',
+    key(2, "D"): '{"schema":2,',
+    key(2, "E"): '{"schema":2,"id":"E","availableQuantity":true}',
+    key(2, "F"): '{"schema":2,"id":"F","availableQuantity":0}',
+    key(1, "G"): '{"schema":1,"id":"G","stock":8}',
+    key(2, "G"): '{"schema":2,"id":"G","availableQuantity":"8"}',
+}
+
+def decode(raw, item_id):
+    try:
+        row = json.loads(raw)
+    except json.JSONDecodeError:
+        return None
+    if not isinstance(row, dict):
+        return None
+    if set(row) != {"schema", "id", "availableQuantity"}:
+        return None
+    if row["schema"] != 2 or row["id"] != item_id:
+        return None
+    quantity = row["availableQuantity"]
+    if type(quantity) is not int or quantity &lt; 0:
+        return None
+    return quantity
+
+def read_v2(item_id):
+    current_key = key(2, item_id)
+    if current_key in cache:
+        quantity = decode(cache[current_key], item_id)
+        if quantity is not None:
+            return "HIT", quantity
+    reads.append(item_id)
+    if item_id in unavailable:
+        return "UNKNOWN", None
+    # The source is a fixture with already validated values.
+    quantity = source[item_id]
+    cache[current_key] = json.dumps({
+        "schema": 2, "id": item_id, "availableQuantity": quantity,
+    })
+    return "SOURCE", quantity
+
+old_a = cache[key(1, "A")]
+assert json.loads(old_a).get("availableQuantity", 0) == 0
+assert read_v2("A") == ("SOURCE", 3), "versioned key"
+assert cache[key(1, "A")] == old_a, "preserve old namespace"
+# Model one old process writing its own cached representation.
+cache[key(1, "A")] = '{"schema":1,"id":"A","stock":99}'
+assert read_v2("A") == ("HIT", 3), "old writer isolated"
+print("A: v2 reads 3, then hit 3; v1 still separate")
+
+for item_id, expected in [("B",4),("C",5),("D",6),("E",7)]:
+    assert read_v2(item_id) == ("SOURCE", expected), item_id + " invalid"
+    assert read_v2(item_id) == ("HIT", expected), item_id + " repaired"
+    print(item_id + ": incompatible value -&gt; source -&gt; hit " + str(expected))
+
+assert read_v2("F") == ("HIT", 0), "valid zero"
+bad_g = cache[key(2, "G")]
+assert read_v2("G") == ("UNKNOWN", None), "unavailable source"
+assert cache[key(2, "G")] == bad_g, "no fabricated replacement"
+unavailable.remove("G")
+assert read_v2("G") == ("SOURCE", 8), "source recovery"
+assert read_v2("G") == ("HIT", 8)
+assert reads == ["A","B","C","D","E","G","G"], "exact source reads"
+print("F: hit zero; G: unknown, then source 8 and hit 8")
+print("source reads=7; no production cache cleared")
+print("Local cache and source fixtures only; Redis, DB and rollout NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف الفرق بين صلاحية الوقت وتوافق شكل الرد</summary>
+      <ol class="list-decimal ps-5 space-y-2 mt-2 text-sm leading-7">
+        <li>A: النسخة الجديدة تتجنب مفتاح v1 وتقرأ 3 من المصدر؛ كتابة قديمة مستقلة في مساحة v1 لا تغيّر نتيجة v2. المفتاح القديم يبقى دون مسح.</li>
+        <li>B وC وD وE: رغم وجود مفاتيح v2، لا نستخدم قيمة إصدار خاطئ أو هوية مختلفة أو JSON تالفًا أو boolean بدل العدد. نقرأ المصدر ونملأ المفتاح المحدد بقيمة صحيحة؛ نختبر القراءة التالية.</li>
+        <li>F: كمية صفر صحيحة في v2 هي إصابة صالحة. G: القيمة غير متوافقة والمصدر متعطل، فنرجع مجهولًا لا صفرًا ولا القيمة القديمة. بعد عودة مصدر التدريب نقرأ 8 ثم نعيد استخدام القيمة.</li>
+      </ol>
+      <p class="mt-2 leading-7">هذا اختبار سبع قراءات مصدر متسلسلة، مش اختبار تزامن أو أداء. تغيير إصدار الشكل ليس بديلًا عن سياسة TTL والإبطال عند تغيّر البيانات تحت نفس العقد. عملية نشر مختلطة النسخ قد تحتاج توافقًا للخلف ومراجعة المصدر المشترك وسياسة تنظيف تدريجية محددة؛ لا نمسح Redis بالكامل لمعالجة تغيير عقد.</p>
+    </details>
+    <p class="mt-2 leading-7"><strong>جرّب فشلًا مقصودًا:</strong> استخدم المفتاح العام للنسخ، أو احذف فحص إصدار الجسم أو هوية المورد أو قبول العدد فقط، أو رجّع صفرًا عند تعطل المصدر. افحص الحالات والقيم وعدد قراءات المصدر بدل الاعتماد على hit وحدها.</p>
+    <p class="mt-2 leading-7"><strong>طبّق على مشروعك:</strong> وثّق في <bdi dir="ltr"><code>docs/REDIS_DECISION.md</code></bdi> نسخ شكل الرد والمفاتيح، سياسة رفض البيانات غير المتوافقة، حدود الفشل وقرارات التوافق والإبطال. اختبر النشر التدريجي وقواعد الصلاحيات والبيانات الفعلية بشكل مستقل. لم يُنفّذ Redis أو قاعدة أو نشر أو تزامن أو اختبار زمن فعلي.</p>
+    <a href="#cache-filter-key-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع عوامل الرد في مفتاح المخبأ</a>
+    <!-- reader-example-return:cache-schema-version-proof -->
+  </section>
+
   <div class="content-block mt-8">
     <h3>إن اخترت مهمة خلفية: وثّق سلوك التسليم</h3>
     <p>حدّد ما يجب أن يحدث داخل طلب المستخدم وما يمكن تأجيله، ومعرّف المهمة وحالاتها، وسياسة إعادة المحاولة، والتعامل مع التكرار (idempotency)، ومراقبة الأعمال العالقة والفشل. لا تعرض للمستخدم نجاح إرسال أو تنفيذ قبل أن يضمن عقد المنتج معنى «تم القبول» و«اكتمل التنفيذ». لا تضع العمل المطلوب لصحة المعاملة بعد الاستجابة لمجرد تقصير زمنها.</p>
