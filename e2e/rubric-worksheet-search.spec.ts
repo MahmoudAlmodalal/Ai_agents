@@ -100,7 +100,8 @@ test('recovery rubric directory works without scripts from a wrong address',asyn
   try{
     const page=await context.newPage();
     expect((await page.goto('/learn/missing-rubric-worksheet'))?.status()).toBe(404);
-    const link=page.getByRole('link',{name:'فهرس أوراق دليل التقييم',exact:true});
+    const link=page.getByRole('list',{name:'فهارس استعادة روابط الدورة'}).getByRole('link',{name:'فهرس أوراق دليل التقييم',exact:true});
+    await expect(link).toHaveAttribute('href','/learn/rubric-worksheets');
     await link.press('Enter');
     await expect(page).toHaveURL('/learn/rubric-worksheets');
     await expect(page.locator('[data-rubric-topic]')).toHaveCount(58);

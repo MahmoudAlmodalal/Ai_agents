@@ -189,7 +189,7 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups, lectures
         {query && <button type="button" onClick={clearQuery} className={`min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] ${focusRing}`}>مسح البحث</button>}
       </div>
       <p id="recovery-search-hint" className="mt-2 text-xs leading-6 text-[var(--text-muted)]"><kbd dir="ltr">Enter</kbd> ينقلك لأول نتيجة بدون ما يفتحها؛ اضغطه من جديد على النتيجة حتى تفتحها. من النتيجة أو زرّ العرض، <kbd dir="ltr">Escape</kbd> يرجّعك لخانة البحث بدون تغييرها. من الخانة نفسها، ضغطة جديدة على <kbd dir="ltr">Escape</kbd> بتمسح البحث.</p>
-      <p role="status" aria-live="polite" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">{status}</p>
+      <p id="recovery-search-status" role="status" aria-live="polite" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">{status}</p>
     </form>
     {showExamples && <div className="mt-3">
       <p id="recovery-try-examples" className="text-xs leading-6 text-[var(--text-muted)]">أو جرّب مثالًا يوضّح الفرق بين رقم الدرس أو مختبره ورقم محاضرة الإنتاج. المثال يغيّر نص البحث فقط، وما بيفتح صفحة.</p>
@@ -202,7 +202,7 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups, lectures
         </li>)}
       </ul>
     </div>}
-    {catalogResource && <Link ref={firstResult} data-recovery-result onClick={rememberResult} href={catalogResource.href} prefetch={false} className={`mt-3 flex min-h-[44px] min-w-0 items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>
+    {catalogResource && <Link ref={firstResult} aria-describedby="recovery-search-status" data-recovery-result onClick={rememberResult} href={catalogResource.href} prefetch={false} className={`mt-3 flex min-h-[44px] min-w-0 items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>
       <span className="min-w-0 [overflow-wrap:anywhere]">افتح {catalogResource.title}: <bdi dir="ltr" className={rubricResource ? 'block text-left font-mono text-xs leading-6' : undefined}>{catalogResource.filename}</bdi></span>
     </Link>}
     {promptLookup && <Link ref={firstResult} data-recovery-result onClick={rememberResult}

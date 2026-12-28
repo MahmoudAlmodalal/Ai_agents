@@ -121,11 +121,20 @@ for(const javaScriptEnabled of [true,false]){
       await expect(page.locator('#catalog-empty-results-title')).toBeVisible();
       await checkAllSizes();
       await expect(search).toHaveValue(longQuery);
-      const resource='rubric-evidence-project-idea-mvp-print.html';
-      await search.fill(resource);
-      await expect(page.locator('#shared-resource-search-title')).toHaveText('نسخة HTML فارغة للطباعة');
-      await expect(filter.locator('#catalog-result-status')).toContainText('نسخة HTML فارغة للطباعة');
-      await checkAllSizes();
+      for(const [resource,title,status] of [
+        ['rubric-evidence-project-idea-mvp-print.html','نسخة HTML فارغة للطباعة','نسخة HTML فارغة للطباعة'],
+        ['rubric-evidence-project-idea-mvp.md','ورقة دليل تقييم ذاتي فارغة','ورقة دليل تقييم ذاتي فارغة'],
+        ['local-lab-evidence.md','قالب تدريب عام فارغ','قالب تدريب عام فارغ'],
+        ['borrowhub-acceptance-drafts.md','مسودات دراسة الحالة الأصلية','ملف مسودات دراسة الحالة الأصلية'],
+        ['resources/production-data/assignment-multiline-sample.csv','عينة بيانات CSV للمحاضرة 18','عينة بيانات CSV اصطناعية للمحاضرة 18'],
+        ['resources/production-worksheets/local-deployment.md','قالب محاضرة إنتاج فارغ','قالب محاضرة إنتاج فارغ'],
+      ]){
+        await search.fill(resource);
+        await expect(page.locator('#shared-resource-search-title')).toHaveText(title);
+        await expect(filter.locator('#catalog-result-status')).toContainText(status);
+        await expect(page.locator('#shared-resource-search-result')).toHaveAccessibleDescription((await page.locator('#shared-resource-search-description').textContent())!);
+        await checkAllSizes();
+      }
       await filter.getByRole('button',{name:'مسح بحث المواضيع والفلاتر',exact:true}).press('Enter');
       await expect(bar).toHaveCount(0);
       await expect(page.getByRole('group',{name:'المواضيع',exact:true})).toBeFocused();
