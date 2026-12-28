@@ -5,7 +5,7 @@ import { BidiText } from '@/src/components/BidiText';
 import { CopyPageLink } from '@/src/components/CopyPageLink';
 import type { ReaderSection } from '@/src/lib/readerPlace';
 import { internalSameTabLink } from '@/src/lib/localNavigationReturn';
-import { READER_ANCHORS, readerExampleIndexEntryId } from '@/src/lib/readerAnchors';
+import { READER_ANCHORS, readerExampleReturnLinkIds } from '@/src/lib/readerAnchors';
 
 export function CopyPublicSectionLink({ slug, sections, buttonClass }: {
   slug: string;
@@ -25,27 +25,27 @@ export function CopyPublicSectionLink({ slug, sections, buttonClass }: {
     function sync() {
       const current = window.location.href;
       const preview = review.current;
-      if (preview?.from === current && present.some(([id]) => id === preview.section)) {
+      if (preview?.from === current && present.some(([id]) => id === preview.section) && document.getElementById(preview.section)) {
         setSelectedId(preview.section);
         return;
       }
       if (preview?.to !== current) review.current = null;
       const fragment = window.location.hash.slice(1);
-      if (present.some(([id]) => id === fragment)) {
+      if (present.some(([id]) => id === fragment) && document.getElementById(fragment)) {
         setSelectedId(fragment);
         return;
       }
       // The older summary is still a valid navigation target; sharing the
-      // public index uses its expanded destination. An index row only maps
-      // to a real published heading when the actual native link matches.
+      // public index uses its expanded destination. Index and authored guide
+      // return links map only to a present heading through an exact native link.
       if (fragment === READER_ANCHORS.exampleIndex && document.getElementById(fragment) &&
-          present.some(([id]) => id === READER_ANCHORS.exampleIndexOpen)) {
+          present.some(([id]) => id === READER_ANCHORS.exampleIndexOpen) && document.getElementById(READER_ANCHORS.exampleIndexOpen)) {
         setSelectedId(READER_ANCHORS.exampleIndexOpen);
         return;
       }
       const entry = document.getElementById(fragment);
       const example = entry instanceof HTMLAnchorElement
-        ? present.find(([id]) => readerExampleIndexEntryId(id) === fragment && entry.getAttribute('href') === '#' + id)
+        ? present.find(([id]) => readerExampleReturnLinkIds(id).includes(fragment) && entry.getAttribute('href') === '#' + id && document.getElementById(id))
         : undefined;
       setSelectedId(example?.[0] ?? '');
     }
@@ -76,7 +76,7 @@ export function CopyPublicSectionLink({ slug, sections, buttonClass }: {
   return <div role="group" aria-label="مشاركة قسم من الدرس" className="basis-full min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
     <label htmlFor={pickerId} className="block text-xs font-bold text-[var(--text-main)]">اختَر القسم للمشاركة</label>
     <p id={pickerHelpId} className="mt-1 text-xs leading-6 text-[var(--text-muted)]">
-      اختيار القسم هون ما بينقلك إله ولا بيحفظ موضع قراءة. إذا فتحته للمراجعة ورجعت بزرّ الرجوع، بيضلّ مختار للنسخ في نفس التبويب. عند الرجوع لسطر مثال في الفهرس، اختيار الرابط يشير لعنوان المثال نفسه، وممكن تختار الفهرس المفتوح كاملًا.
+      اختيار القسم هون ما بينقلك إله ولا بيحفظ موضع قراءة. إذا فتحته للمراجعة ورجعت بزرّ الرجوع، بيضلّ مختار للنسخ في نفس التبويب. عند الرجوع لسطر مثال في الفهرس أو دليل الاختيار، رابط المشاركة يشير لعنوان المثال نفسه. كمان ممكن تختار الفهرس المفتوح كاملًا.
     </p>
     <select id={pickerId} aria-describedby={pickerHelpId}
       className={`my-2 min-h-[44px] w-full min-w-0 max-w-full border border-[var(--border-color)] bg-[var(--bg-surface)] px-2 text-sm text-[var(--text-main)] ${controlsClass}`}

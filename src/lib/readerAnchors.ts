@@ -37,3 +37,16 @@ export const FRONTEND_CATALOG_PRACTICE = ['frontend-catalog-practice', 'جرّب
 export function readerExampleIndexEntryId(exampleId: string) {
   return `${READER_ANCHORS.exampleIndex}-link-${exampleId}`;
 }
+
+/** Exact return-link forms used by the reader index and authored evidence guides.
+ * These are link IDs, not public heading destinations. A caller must also
+ * check that the actual local link points to the existing public heading.
+ */
+export function readerExampleReturnLinkIds(exampleId: string) {
+  return [
+    readerExampleIndexEntryId(exampleId),
+    `integration-decision-link-${exampleId}`,
+    `test-evidence-choice-link-${exampleId}`,
+    `qa-evidence-choice-link-${exampleId}`,
+  ];
+}
