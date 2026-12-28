@@ -1,13 +1,18 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { aliasedCourseFaq, exactCourseFaq, FAQ_TRAINING_CASES } from '@/src/data/productionFaqBaseline';
+import { useEffect, useRef, useState } from 'react';
+import { aliasedCourseFaq, exactCourseFaq, FAQ_TRAINING_CASES, FAQ_RECHECK_CASES } from '@/src/data/productionFaqBaseline';
 import styles from './production.module.css';
 
 const labels = {answer:'جواب',abstain:'امتناع',clarify:'طلب توضيح'} as const;
+const presetQuestions=[...FAQ_TRAINING_CASES,...FAQ_RECHECK_CASES] as const;
+type QuestionId=(typeof presetQuestions)[number]['id'];
 
 export function FaqRulePractice() {
   const [ready,setReady]=useState(false);
+  const [presetId,setPresetId]=useState<QuestionId>('Q2');
+  const inputRef=useRef<HTMLTextAreaElement>(null);
+  const preset=presetQuestions.find(item=>item.id===presetId)!;
   const [question,setQuestion]=useState('');
   const [submitted,setSubmitted]=useState<string|null>(null);
   useEffect(()=>setReady(true),[]);
@@ -21,13 +26,23 @@ export function FaqRulePractice() {
     <p>اكتب سؤالًا اصطناعيًا عن ورقة التدريب أعلاه، وتوقّع الجواب أولًا. التجربة محلية، بلا نموذج أو خدمة رسائل أو حفظ للمدخل؛ لا تكتب بيانات حقيقية. ما بنحكم على نص جديد تلقائيًا كناجح أو فاشل لأن معياره مش مسجّل.</p>
     {!ready && <p role="status">التجربة المباشرة تحتاج JavaScript. الأمثلة الثابتة أعلاه قابلة للقراءة بدونها.</p>}
     <form onSubmit={event=>{event.preventDefault();if(canRun)setSubmitted(question);}} className="mt-2 space-y-2">
+      <div className="min-w-0 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-2">
+        <label htmlFor="faq-rule-preset" className="block font-bold">اختَر سؤالًا جاهزًا</label>
+        <select id="faq-rule-preset" dir="ltr" disabled={!ready} value={presetId} aria-describedby="faq-rule-preset-preview faq-rule-preset-help"
+          className="mt-1 block min-h-[44px] w-full max-w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+          onChange={event=>{const found=presetQuestions.find(item=>item.id===event.target.value);if(found)setPresetId(found.id);}}>
+          {presetQuestions.map(item=><option key={item.id} value={item.id}>{item.id}</option>)}
+        </select>
+        <p id="faq-rule-preset-preview" className="mt-1 [overflow-wrap:anywhere]"><bdi dir="ltr">{preset.id}</bdi> · {preset.question}</p>
+        <p id="faq-rule-preset-help" className="text-xs">اختيار السؤال بيعرض نصّه فقط. اضغط الزر لإدخاله بالحقل، وبعدها توقّع النتيجة وشغّل القاعدتين بنفسك. الأسئلة الستة أمثلة معروفة، مش تقييمًا أعمى.</p>
+        <button type="button" disabled={!ready} className={styles.secondary} onClick={()=>{setQuestion(preset.question);inputRef.current?.focus();}}>ضع السؤال المختار في الحقل</button>
+      </div>
       <label htmlFor="faq-rule-question" className="block font-bold">السؤال التدريبي</label>
-      <textarea id="faq-rule-question" dir="auto" rows={2} maxLength={180} disabled={!ready} value={question}
+      <textarea ref={inputRef} id="faq-rule-question" dir="auto" rows={2} maxLength={180} disabled={!ready} value={question}
         aria-describedby="faq-rule-input-help"
         className="block min-h-[44px] w-full min-w-0 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
         onChange={event=>setQuestion(event.target.value)} />
       <p id="faq-rule-input-help" className="text-xs">حد أقصى 180 حرفًا. تشغيل القاعدة لا يرسل السؤال ولا يخزّنه. السؤال والنتيجة ما بيظهروا بطباعة الدرس؛ الأمثلة التدريبية الثابتة بتبقى.</p>
-      <button type="button" disabled={!ready} className={styles.secondary} onClick={()=>setQuestion(FAQ_TRAINING_CASES[1].question)}>ضع صياغة السؤال Q2 في الحقل</button>
       <div className="flex flex-wrap gap-2">
         <button type="submit" disabled={!canRun} className={styles.secondary}>شغّل القاعدتين</button>
         <button type="button" disabled={!ready || (!question && submitted===null)} className={styles.secondary} onClick={()=>{setQuestion('');setSubmitted(null);}}>امسح السؤال والنتيجة</button>

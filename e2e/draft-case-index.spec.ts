@@ -752,6 +752,8 @@ for (const javaScriptEnabled of [true,false]) {
       const panel=outer.locator('..').getByRole('region',{name:'جرّب القاعدتين بنفسك على سؤال تدريبي'});
       const input=panel.getByRole('textbox',{name:'السؤال التدريبي'});
       const run=panel.getByRole('button',{name:'شغّل القاعدتين'});
+      const preset=panel.getByRole('combobox',{name:'اختَر سؤالًا جاهزًا'});
+      const load=panel.getByRole('button',{name:'ضع السؤال المختار في الحقل'});
       const clear=panel.getByRole('button',{name:'امسح السؤال والنتيجة'});
       const results=panel.getByRole('group',{name:'نتيجة آخر تشغيل للقاعدتين'});
       await expect(results).toHaveCount(0);
@@ -759,6 +761,8 @@ for (const javaScriptEnabled of [true,false]) {
         await expect(panel.getByRole('status')).toContainText('تحتاج JavaScript');
         await expect(input).toBeDisabled();
         await expect(run).toBeDisabled();
+        await expect(preset).toBeDisabled();
+        await expect(load).toBeDisabled();
         await expect(outer.locator('..').locator('[data-faq-baseline-case]')).toHaveCount(4);
         return;
       }
@@ -766,19 +770,52 @@ for (const javaScriptEnabled of [true,false]) {
       await expect(run).toBeDisabled();
       const storageBefore=await page.evaluate(()=>JSON.stringify({...localStorage,...sessionStorage}));
       await context.setOffline(true);
-      await panel.getByRole('button',{name:'ضع صياغة السؤال Q2 في الحقل'}).press('Enter');
+      await expect(preset).toHaveValue('Q2');
+      await expect(preset.locator('option')).toHaveText(['Q1','Q2','Q3','Q4','Q5','Q6']);
+      await expect(preset).toHaveAccessibleDescription(/آخر وقت لتسليم أ امتى.*أمثلة معروفة، مش تقييمًا أعمى/);
+      for(const control of [preset,load])expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await load.press('Enter');
+      await expect(input).toBeFocused();
       await expect(input).toHaveValue('آخر وقت لتسليم أ امتى؟');
       await expect(results).toHaveCount(0);
       await run.press('Enter');
       await expect(results).toContainText('امتناع: ما لقيت مطابقة');
       await expect(results).toContainText('جواب: المجموعة أ: الأربعاء، الساعة 18:00.');
-      await input.fill('شو آخر موعد للمجموعة ب؟');
+      // Choosing a different case must not change the current input or
+      // executed result until the learner explicitly inserts that question.
+      await preset.selectOption('Q5');
+      await expect(panel.locator('#faq-rule-preset-preview')).toContainText('شو آخر موعد للمجموعة ب؟');
+      await expect(input).toHaveValue('آخر وقت لتسليم أ امتى؟');
+      await expect(results.getByRole('status')).toContainText('اكتمل تشغيل القاعدتين');
+      await load.press('Enter');
+      await expect(input).toBeFocused();
+      await expect(input).toHaveValue('شو آخر موعد للمجموعة ب؟');
       await expect(results.getByRole('status')).toContainText('النتائج أدناه للسؤال السابق');
       await expect(results).toContainText('آخر وقت لتسليم أ امتى؟');
       await run.press('Enter');
       await expect(results.getByRole('status')).toContainText('اكتمل تشغيل القاعدتين');
       await expect(results).toContainText('شو آخر موعد للمجموعة ب؟');
       await expect(results.getByText(/امتناع: ما لقيت مطابقة/)).toHaveCount(2);
+      for(const [id,question,answer] of [
+        ['Q1','متى تسليم المجموعة أ؟','جواب: المجموعة أ: الأربعاء، الساعة 18:00.'],
+        ['Q3','هل في خصم على التأخير؟','امتناع: ما لقيت مطابقة'],
+        ['Q4','متى آخر موعد للتسليم؟','طلب توضيح: أي مجموعة: أ أم ب؟'],
+        ['Q6','متى تسليم المجموعة ب؟','جواب: المجموعة ب: الخميس، الساعة 18:00.'],
+      ]){
+        await preset.selectOption(id);
+        await expect(panel.locator('#faq-rule-preset-preview')).toContainText(question);
+        await load.press('Enter');
+        await expect(input).toHaveValue(question);
+        await expect(results.getByRole('status')).toContainText('النتائج أدناه للسؤال السابق');
+        await run.press('Enter');
+        await expect(results.getByRole('status')).toContainText('اكتمل تشغيل القاعدتين');
+        await expect(results.getByText(answer,{exact:id!=='Q3'})).toHaveCount(2);
+      }
+      // Selecting a preset never overwrites a handwritten draft by itself.
+      await input.fill('سؤال تدريبي جديد');
+      await preset.selectOption('Q1');
+      await expect(input).toHaveValue('سؤال تدريبي جديد');
+      await expect(results.getByRole('status')).toContainText('النتائج أدناه للسؤال السابق');
       await input.fill('SYNTHETIC-PRIVATE-PRINT-QUESTION');
       await run.press('Enter');
       await expect(results).toContainText('SYNTHETIC-PRIVATE-PRINT-QUESTION');
