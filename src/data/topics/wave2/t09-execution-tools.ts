@@ -1980,7 +1980,9 @@ python manage.py test apps.[اسم_التطبيق].tests
 &lt;/brief&gt;</code></pre>
           </div>
         </section>
-        <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="skill-worktree-evidence-proof">
+      </div>
+
+      <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-2 sm:p-5" aria-labelledby="skill-worktree-evidence-proof">
           <h4 id="skill-worktree-evidence-proof" class="text-lg font-black">مختبر Worktree: الاختبار نجح، بس بأي مجلد وعلى أي نسخة؟</h4>
           <p class="mt-2 leading-7">مستودع تدريبي فيه مواصفة تحدد القيمة 1 وكود مبسط يمثله ملف سياسة بالقيمة نفسها. ننشئ فرع تذكرة ومسار عمل آخر من نفس commit. نغيّر المواصفة إلى 2 هناك فقط. الاختبار نفسه يقارن ملفَي المواصفة والسياسة؛ في الأصل ما زال ناجحًا، أما التذكرة فتفشل لأن التنفيذ لم يتغير بعد. بعد إصلاح التذكرة، قد تظل مقارنة الفرعين فارغة لأن التعديلات لم تُحفظ في commit بعد.</p>
           <div class="mt-3 grid gap-2 sm:grid-cols-2">
@@ -2078,9 +2080,9 @@ with TemporaryDirectory(prefix="worktree-training-") as tmp:
     print("ticket commit visible from base; base HEAD and policy unchanged")
     print("Synthetic local Git only; agent, merge, push and product tests NOT RUN")</code></pre>
           </div>
-          <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+          <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:p-3">
             <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف ماذا أثبت كل اختبار وفرق Git</summary>
-            <ul class="mt-2 list-disc ps-5 space-y-2 text-sm leading-7">
+            <ul class="mt-2 list-disc ps-3 sm:ps-5 space-y-2 text-sm leading-7">
               <li>قبل إصلاح السياسة: اختبار الأصل يرجع 0 واختبار التذكرة يرجع 7. نجاح الأصل لا يثبت أن التذكرة نفذت المواصفة الجديدة.</li>
               <li>بعد الإصلاح: التذكرة ترجع 0، وفرق ملفات العمل فيه policy.txt وspec.txt. فرق الفرعين بين الـ commits لا يحتوي شيئًا قبل الحفظ. بعد تجهيز الملفين يظهران في index التذكرة فقط.</li>
               <li>بعد commit تدريبي: يظهر مرجعه من الأصل أيضًا، لكن HEAD الأصل والسياسة 1 باقيان كما هما، والتذكرة فيها 2. وجود المرجع لا يثبت الدمج أو الرفع.</li>
@@ -2088,8 +2090,7 @@ with TemporaryDirectory(prefix="worktree-training-") as tmp:
           </details>
           <p class="mt-2 leading-7">في مشروعك وثّق مسار العمل والفرع ومعرّف النسخة ونطاق الملفات وأمر الاختبار الفعلي؛ افحص الملفات غير المتتبعة والمجهزة وغير المجهزة. لا تعمل commit أو دمج أو رفع قبل الإذن حسب دورك، ولا تحذف مساحة عمل فيها تغيير غير محفوظ. Worktree ليس قيد صلاحيات؛ اعزل الوصول والأسرار وبيئة الاختبار بطريقة مناسبة. لم نُشغّل وكيلًا أو اختبار منتج أو دمجًا أو GitHub. هذا مثال قابل للنسخ، لا تنزيل مستقل. <a href="#bounded-agent-brief-title" class="inline-flex min-h-[44px] items-center font-bold underline">ارجع لقالب تذكرة الوكيل</a>.</p>
           <!-- reader-example-return:skill-worktree-evidence-proof -->
-        </section>
-      </div>
+      </section>
     </div>
   </div>
 </section>

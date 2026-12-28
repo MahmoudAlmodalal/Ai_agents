@@ -87,6 +87,11 @@ export const standaloneLessonCss = `
     font: .9rem/1.65 ui-monospace, Menlo, Consolas, monospace; overflow: auto; white-space: pre; text-align: start;
   }
   details { border: 1px solid var(--line); border-radius: .5rem; margin-block: .6rem; padding-inline: .75rem; }
+  /* Keep expanded local lesson text from losing its reading column when
+     font size doubles on a narrow screen. Wide and print spacing is unchanged. */
+  @media screen and (max-width: 480px) {
+    article details { padding-inline: clamp(8px, 3vw, .75rem); }
+  }
   summary { cursor: pointer; min-block-size: 44px; padding-block: .45rem; font-weight: 650; }
   pre, .archive-table-scroll {
     max-inline-size: 100%; min-inline-size: 0; overflow-x: auto;
@@ -118,7 +123,9 @@ export const standaloneLessonCss = `
   th { background: var(--soft); }
   img, svg { max-inline-size: 100%; block-size: auto; }
   figure { margin-inline: 0; }
-  article div, article section { min-inline-size: 0; }
+  /* Some authored labels use divs rather than paragraphs. Long repository
+     identifiers must also wrap at enlarged sizes, without changing code blocks. */
+  article div, article section { min-inline-size: 0; overflow-wrap: anywhere; }
   @media print {
     :root { color-scheme: light; --paper: #fff; --surface: #fff; --text: #111; --muted: #333; --line: #888; --accent: #111; --soft: #eee; }
     main { max-inline-size: none; padding: 0; }

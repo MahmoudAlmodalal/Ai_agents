@@ -1,4 +1,4 @@
-import { expect,test } from '@playwright/test';
+import { expect,test,type Page,type Locator } from '@playwright/test';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -34,6 +34,23 @@ function verify(source:string,overrides?:Record<string,string>){
   }
 }
 
+async function checkEnlargedWorktree(page:Page,lab:Locator){
+  await page.setViewportSize({width:320,height:800});
+  await page.evaluate(()=>document.documentElement.style.fontSize='32px');
+  const list=lab.locator(':scope > details > ul');
+  await expect(list.getByRole('listitem')).toHaveCount(3);
+  const sizes=await list.getByRole('listitem').evaluateAll(rows=>rows.map(row=>({width:row.getBoundingClientRect().width,client:row.clientWidth,scroll:row.scrollWidth,height:row.getBoundingClientRect().height})));
+  console.log('enlarged Worktree outcome rows',sizes);
+  for(const size of sizes){
+    // This exact nested example previously shrank its rows to 29px.
+    expect(size.width).toBeGreaterThanOrEqual(128);
+    expect(size.scroll).toBeLessThanOrEqual(size.client+1);
+    expect(size.height).toBeLessThan(2000);
+  }
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  await page.evaluate(()=>document.documentElement.style.fontSize='16px');
+}
+
 for(const javaScriptEnabled of [true,false]){
   test('actual Git worktree tests correct directory and committed scope scripts '+javaScriptEnabled, async({browser,baseURL})=>{
     const context=await browser.newContext({baseURL,javaScriptEnabled,viewport:{width:320,height:800}});
@@ -55,6 +72,7 @@ for(const javaScriptEnabled of [true,false]){
       await expect(lab.locator('details')).toContainText('نجاح الأصل لا يثبت أن التذكرة نفذت المواصفة الجديدة');
       await expect(lab.locator('details')).toContainText('فرق الفرعين بين الـ commits لا يحتوي شيئًا قبل الحفظ');
       await expect(lab).toContainText('Worktree ليس قيد صلاحيات');
+      await checkEnlargedWorktree(page,lab);
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
         await lab.getByRole('button',{name:'نسخ مختبر دليل Worktree'}).press('Enter');
@@ -113,6 +131,7 @@ test('genuine saved Python lesson keeps worktree evidence sample and authoritati
   expect(await lab.locator('pre code').textContent()).toBe(source);
   await lab.locator('summary').press('Enter');
   await expect(lab.locator('details')).toContainText('فرق الفرعين بين الـ commits لا يحتوي شيئًا قبل الحفظ');
+  await checkEnlargedWorktree(fresh,lab);
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
   expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
@@ -142,6 +161,7 @@ test('both extracted archives preserve worktree evidence source, example and bla
       verify(code);
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('فرق الفرعين بين الـ commits لا يحتوي شيئًا قبل الحفظ');
+      await checkEnlargedWorktree(reader,lab);
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('مختبر Worktree محلي');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');

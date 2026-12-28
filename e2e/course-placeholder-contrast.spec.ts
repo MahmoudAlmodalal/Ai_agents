@@ -55,8 +55,23 @@ for (const mode of ['light', 'dark'] as const) {
       await field.fill('');
       await expect(field).toHaveValue('');
       await assertReadable(field, 'prompt variable ' + (index + 1) + ' on always-dark panel', 'placeholder');
+      // The current empty-field notice includes the exact fallback example,
+      // not the old sentence alone. Verify the notice belongs to this field.
+      const id=await field.getAttribute('id');
+      expect(id).toBeTruthy();
+      const described=(await field.getAttribute('aria-describedby'))?.split(/\s+/)??[];
+      expect(described).toContain(id+'-empty');
+      const notice=panel.locator('[id="'+id+'-empty"]');
+      const example=notice.locator('bdi');
+      await expect(notice).toBeVisible();
+      await expect(notice).toContainText('هذه الخانة فارغة؛ المعاينة تستخدم مثال القالب لهذا السطر:');
+      await expect(example).not.toHaveText('');
+      const fallback=(await example.innerText()).trim();
+      expect(fallback).not.toBe('');
+      await expect(field).toHaveAccessibleDescription(/هذه الخانة فارغة؛ المعاينة تستخدم مثال القالب لهذا السطر:/);
+      await assertReadable(notice, 'prompt variable '+(index+1)+' empty explanation');
+      await assertReadable(example, 'prompt variable '+(index+1)+' actual fallback');
     }
-    await expect(panel.getByText('هذه الخانة فارغة؛ المعاينة تستخدم مثال القالب لهذا السطر.', { exact: true }).first()).toBeVisible();
 
     await page.goto('/learn/production/14');
     const workshopFields = page.locator('input[placeholder], textarea[placeholder]');

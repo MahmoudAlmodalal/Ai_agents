@@ -10,11 +10,26 @@ async function fit(page:Page,width:number,font:number){
     const area=document.querySelector('#reader-explanation .topic-authored-html')!;
     area.querySelectorAll('details').forEach(el=>(el as HTMLDetailsElement).open=true);
     // SVG descendants use viewBox/user units, not HTML client/scroll widths.
-    // Check each SVG's physical outer box; diagram-specific tests cover internals.
+    // Native diagram panels intentionally keep the full SVG width inside
+    // a named scroll region. Check that region and its real scroll extent,
+    // then exclude only its inner artwork from the page-overflow test.
+    const diagramRegions=[...area.querySelectorAll<HTMLElement>('[data-authored-diagram-scroll]')].map(region=>{
+      const bounds=region.getBoundingClientRect(),style=getComputedStyle(region);
+      const svg=region.querySelector<SVGElement>(':scope > svg'),art=svg?.getBoundingClientRect();
+      const size=parseFloat(style.getPropertyValue('--diagram-native-width'))||800;
+      const described=region.getAttribute('aria-describedby');
+      return {name:region.getAttribute('aria-label'),l:bounds.left,r:bounds.right,w:bounds.width,h:bounds.height,
+        client:region.clientWidth,scroll:region.scrollWidth,overflow:style.overflowX,
+        tabIndex:region.tabIndex,role:region.getAttribute('role'),described:!!described&&!!document.getElementById(described),
+        count:region.querySelectorAll(':scope > svg').length,art:art?.width??0,native:size};
+    });
+    const invalidDiagrams=diagramRegions.filter(region=>!region.name||!region.described||region.role!=='region'||region.tabIndex!==0||
+      region.l<-.1||region.r>innerWidth+.1||region.w<44||region.h<44||region.client<=0||
+      region.overflow!=='auto'||region.count!==1||region.art<region.native-.1||region.scroll<region.art-1);
     const nodes=[area,...area.querySelectorAll('*')].flatMap(el=>{
       const r=el.getBoundingClientRect(),s=getComputedStyle(el);
       if(!r.width||!r.height||s.visibility!=='visible'||el.closest('[hidden],[aria-hidden=true],.sr-only')||
-        el.parentElement?.closest('.overflow-x-auto,.overflow-auto,.table-container,pre,.mermaid-viewport,svg'))return [];
+        el.parentElement?.closest('.overflow-x-auto,.overflow-auto,.table-container,pre,.mermaid-viewport,[data-authored-diagram-scroll],svg'))return [];
       const control=el.matches('a[href],button,input,summary,select,textarea')&&!el.matches(':disabled,[aria-disabled=true]');
       return [{label:(el.getAttribute('aria-label')||el.textContent||el.id).trim().slice(0,90),tag:el.tagName,
         l:r.left,r:r.right,w:r.width,h:r.height,c:el.clientWidth,sc:el.scrollWidth,display:s.display,
@@ -23,11 +38,13 @@ async function fit(page:Page,width:number,font:number){
     const out=nodes.filter(n=>n.l<-.1||n.r>innerWidth+.1||
       (n.c>0&&n.sc>n.c+1&&!n.scroll&&!['inline','contents'].includes(n.display)&&!['INPUT','TEXTAREA'].includes(n.tag)));
     const small=nodes.filter(n=>n.control&&(n.tag!=='A'||['flex','inline-flex','block','grid','inline-grid'].includes(n.display))&&(n.w<43.99||n.h<43.99));
-    return {font:getComputedStyle(document.documentElement).fontSize,controls:nodes.filter(n=>n.control).length,out,small};
+    return {font:getComputedStyle(document.documentElement).fontSize,pageScroll:document.documentElement.scrollWidth,controls:nodes.filter(n=>n.control).length,out,small,invalidDiagrams,diagramCount:diagramRegions.length};
   },font);
-  console.log({slug:new URL(page.url()).pathname,width,font,controls:result.controls});
+  console.log({slug:new URL(page.url()).pathname,width,font,controls:result.controls,diagrams:result.diagramCount});
   expect(result.font).toBe(font+'px');
   expect(result.controls).toBeGreaterThan(0);
+  expect(result.invalidDiagrams).toEqual([]);
+  expect(result.pageScroll).toBe(width);
   expect(result.out).toEqual([]);
   expect(result.small).toEqual([]);
 }
