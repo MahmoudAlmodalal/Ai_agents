@@ -326,8 +326,13 @@ test('wide lesson tables announce hidden columns and scroll by keyboard without 
   await page.setViewportSize({ width: 1600, height: 960 });
   const matrix = page.locator('.table-container').filter({ has: page.getByRole('columnheader', { name: 'القاعدة المرتبطة في PRD' }) });
   await expect.poll(() => matrix.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
-  await expect(matrix).not.toHaveAttribute('tabindex');
+  await expect(matrix).toHaveAttribute('tabindex','-1');
+  await expect(matrix).toBeFocused();
   await expect(hint).toBeHidden();
+  await expect(matrix).not.toHaveAttribute('aria-describedby');
+  await page.keyboard.press('Tab');
+  await expect(matrix).not.toBeFocused();
+  await expect(matrix).not.toHaveAttribute('tabindex');
 });
 
 test('diagram copy confirms only a real clipboard write and keeps SVG download available', async ({ page, context }) => {

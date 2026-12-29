@@ -1,4 +1,4 @@
-const OWNED_ATTRIBUTES = ['tabindex', 'role', 'aria-label', 'aria-describedby', 'data-overflow-x'] as const;
+const OWNED_ATTRIBUTES = ['tabindex', 'role', 'aria-label', 'aria-describedby', 'data-overflow-x', 'data-table-reading-focus'] as const;
 const escapeAttribute = (value: string) => value.replace(/&/g, '&amp;').replace(/"/g, '&quot;')
   .replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/'/g, '&#39;');
 const plainHeader = (value: string | undefined) => value?.replace(/<[^>]*>/g, '')
@@ -82,6 +82,16 @@ export function attachAuthoredTableScroll(root: HTMLElement, idPrefix: string) {
         box.setAttribute('aria-label', label);
         box.setAttribute('aria-describedby', hint.id);
         box.setAttribute('data-overflow-x', '');
+        box.removeAttribute('data-table-reading-focus');
+      } else if (box.ownerDocument.activeElement === box) {
+        // Keep a focused table readable through reflow or delayed hydration,
+        // without introducing a sequential tab stop or a stale scroll hint.
+        box.tabIndex = -1;
+        box.setAttribute('role', 'region');
+        box.setAttribute('aria-label', label);
+        box.removeAttribute('aria-describedby');
+        box.removeAttribute('data-overflow-x');
+        box.setAttribute('data-table-reading-focus', '');
       } else {
         reset();
       }
@@ -91,8 +101,10 @@ export function attachAuthoredTableScroll(root: HTMLElement, idPrefix: string) {
       for (const attribute of OWNED_ATTRIBUTES) box.removeAttribute(attribute);
     }
 
+    box.addEventListener('blur', sync);
     sync();
     function cleanup() {
+      box.removeEventListener('blur', sync);
       reset();
       for (const [attribute, value] of originalAttributes) if (value !== null) box.setAttribute(attribute, value);
       if (initialHint) {

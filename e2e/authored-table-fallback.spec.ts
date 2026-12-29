@@ -82,4 +82,37 @@ test('hydrated and saved offline wide table retains one hint, and resize keeps f
   await expect(offline).toHaveAccessibleDescription(/سهمَي اليمين واليسار/);
   await offline.focus();await offline.press('ArrowLeft');await expect.poll(()=>offline.evaluate(el=>el.scrollLeft)).toBeLessThan(0);
   expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  await fresh.setViewportSize({width:1920,height:1000});
+  await expect.poll(()=>offline.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+  await expect(offline).toHaveAttribute('tabindex','-1');
+  await expect(offline).toBeFocused();
+  await expect(offline).not.toHaveAttribute('aria-describedby');
+  await fresh.setViewportSize({width:320,height:800});
+  await expect(offline).toHaveAttribute('tabindex','0');
+  await expect(offline).toBeFocused();
+  await expect(offline).toHaveAccessibleDescription(/سهمَي اليمين واليسار/);
+});
+
+test('hydration preserves focus on a fitting native fallback until the learner leaves it',async({browser,baseURL})=>{
+  const context=await browser.newContext({baseURL,serviceWorkers:'block',viewport:{width:320,height:800}});
+  let release!:()=>void;const gate=new Promise<void>(resolve=>release=resolve);
+  try{
+    const page=await context.newPage();
+    await page.route('**/_next/static/**/*.js',async route=>{await gate;await route.continue();});
+    await page.goto('/learn/frontend-architecture-planning',{waitUntil:'commit'});
+    const first=tableAt(page,'الملف المعياري'),second=tableAt(page,'المسار (Route)');
+    await expect(first).toHaveAttribute('tabindex','0');
+    await first.focus();
+    await expect(first).toBeFocused();
+    release();
+    await expect(first).toHaveAttribute('tabindex','-1');
+    await expect(first).toBeFocused();
+    await expect(first).toHaveAccessibleName(/الملف المعياري.*جدول 1/);
+    await expect(first).not.toHaveAttribute('aria-describedby');
+    await expect(second).not.toHaveAttribute('tabindex');
+    await page.keyboard.press('Tab');
+    await expect(first).not.toBeFocused();
+    await expect(first).not.toHaveAttribute('tabindex');
+    await expect(first.getByRole('table')).toHaveAccessibleName(/الملف المعياري.*جدول 1/);
+  }finally{release();await context.close();}
 });

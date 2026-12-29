@@ -859,7 +859,7 @@ pre.code-content code {
 .authored-table-scroll-hint:not([hidden]) + .table-container[data-authored-table-fallback] {
   margin-top: 0;
 }
-.table-container:is([data-overflow-x], [data-authored-table-fallback][tabindex="0"]):focus-visible {
+.table-container:is([data-overflow-x], [data-table-reading-focus], [data-authored-table-fallback][tabindex="0"]):focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 3px;
 }

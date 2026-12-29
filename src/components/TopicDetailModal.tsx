@@ -129,7 +129,7 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
 
       // Keep native arrow-key behavior on controls and inside scrollable lesson content.
       const target = e.target;
-      if (!(target instanceof HTMLElement) || target.closest('input, textarea, select, button, a, summary, [role="slider"], [contenteditable="true"], [data-code-overflow], [data-code-reading-focus], [data-diagram-scroll], [data-overflow-x]') || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (!(target instanceof HTMLElement) || target.closest('input, textarea, select, button, a, summary, [role="slider"], [contenteditable="true"], [data-code-overflow], [data-code-reading-focus], [data-diagram-scroll], [data-overflow-x], [data-table-reading-focus]') || e.altKey || e.ctrlKey || e.metaKey) return;
 
       // Plain authored snippets also become native scroll regions when their
       // text is wider than the preview. Do not turn those arrows into navigation.
