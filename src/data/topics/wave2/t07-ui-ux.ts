@@ -1156,6 +1156,88 @@ export const topic19UxBlueprintHtml = `
     <!-- reader-example-return:ux-form-submitter-proof -->
   </section>
 
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="ux-number-input-proof">
+    <h4 id="ux-number-input-proof" class="text-lg font-black">مختبر حقل الرقم: القيمة فاضية، ليش التحويل رجّع صفرًا؟</h4>
+    <p class="mt-2 leading-7">في مثال BorrowHub التدريبي، نريد معاينة كمية معدّة من 0 إلى 10 قطع كاملة، والكمية مطلوبة. الصفر يعني كمية معلومة، أما الحقل الفارغ فلا يعطي كمية. تعريف <bdi dir="ltr"><code>type="number"</code></bdi> لا يحوّل <bdi dir="ltr"><code>input.value</code></bdi> تلقائيًا إلى رقم؛ هو نص، و<bdi dir="ltr"><code>Number("")</code></bdi> يعطي 0. هذا ليس قرارًا بأن الكمية المجهولة تساوي صفرًا.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> ما نتيجة الفراغ و0 و2 و1.5 و-1 و11؟ هل <bdi dir="ltr"><code>valueAsNumber</code></bdi> وحده يضمن أن العدد صحيح ومسموح؟ وماذا ينتج <bdi dir="ltr"><code>JSON.stringify</code></bdi> عند قيمة NaN؟</p>
+    <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>number_input_lab.html</code></bdi> وافتحه محليًا في متصفح حديث. اكتب القيمة واضغط Inspect value؛ عند تحريرها تُلغى المعاينة السابقة حتى تفحص القيمة الجديدة. إذا JavaScript معطّلة، يبقى الحقل والزر معطّلين وتظهر رسالة لم يُنفّذ. لا نموذج إرسال أو شبكة أو حفظ حقيقي.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">HTML · number_input_lab.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر قيمة حقل الرقم">نسخ الكود</button></div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="en"&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width"&gt;
+&lt;title&gt;Number input preview&lt;/title&gt;
+&lt;main&gt;
+  &lt;h1&gt;Quantity preview&lt;/h1&gt;
+  &lt;label for="qty"&gt;Quantity (0–10 whole units)&lt;/label&gt;
+  &lt;input id="qty" type="number" min="0" max="10" step="1"
+         required aria-describedby="hint" disabled&gt;
+  &lt;p id="hint"&gt;Zero is a known quantity; empty is not.&lt;/p&gt;
+  &lt;button type="button" id="inspect" disabled&gt;Inspect value&lt;/button&gt;
+  &lt;p id="needsScript"&gt;JavaScript needed; preview not run.&lt;/p&gt;
+  &lt;p id="status" role="status"&gt;Not run&lt;/p&gt;
+  &lt;pre id="preview" aria-label="Quantity preview"&gt;Not run&lt;/pre&gt;
+&lt;/main&gt;
+&lt;style&gt;
+  main { display: grid; gap: 8px; }
+  input, button { min-height: 44px; width: 100%; box-sizing: border-box; }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+&lt;/style&gt;
+&lt;script&gt;
+  const input = document.getElementById("qty");
+  const button = document.getElementById("inspect");
+  const preview = document.getElementById("preview");
+  const status = document.getElementById("status");
+
+  input.addEventListener("input", () =&gt; {
+    preview.textContent = "Not run for edited value";
+    status.textContent = "Inspect the new value";
+  });
+  button.addEventListener("click", () =&gt; {
+    const raw = input.value;
+    const n = input.valueAsNumber;
+    const v = input.validity;
+    const reason = v.badInput ? "BAD_INPUT"
+      : v.valueMissing ? "REQUIRED"
+      : v.rangeUnderflow ? "TOO_SMALL"
+      : v.rangeOverflow ? "TOO_LARGE"
+      : v.stepMismatch ? "NOT_WHOLE"
+      : v.valid &amp;&amp; Number.isSafeInteger(n) ? "READY" : "INVALID";
+
+    preview.textContent = JSON.stringify({
+      raw,
+      naive: Number(raw),
+      typed: Number.isNaN(n) ? "NaN" : n,
+      naiveTypedJson: JSON.stringify({qty: n}),
+      valid: v.valid,
+      reason,
+      payload: reason === "READY" ? {qty: n} : null
+    }, null, 2);
+    status.textContent = reason === "READY"
+      ? "Valid local preview; nothing saved"
+      : "Invalid local preview; no payload";
+  });
+  input.disabled = false;
+  button.disabled = false;
+  document.getElementById("needsScript").hidden = true;
+&lt;/script&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف القيمة والتحقق المتوقعين</summary>
+      <ul class="space-y-2 text-sm leading-7">
+        <li><strong>فارغ:</strong> raw نص فارغ، naive = 0، وvalueAsNumber = NaN. عند تحويل NaN داخل JSON يصبح qty: null. الحقل مطلوب، لذلك السبب REQUIRED ولا جسم طلب صالح.</li>
+        <li><strong>0 و2:</strong> قيمة نصية "0" أو "2" في value وقيمة رقمية 0 أو 2 في valueAsNumber. تحقق المتصفح صالح، فتظهر معاينة جسم رقم صحيح؛ لا حفظ.</li>
+        <li><strong>1.5:</strong> valueAsNumber يعرض 1.5، لكنه يخالف step=1 في هذه العينة؛ NOT_WHOLE. لا نقرّبه حتى يبدو صالحًا.</li>
+        <li><strong>-1 و11:</strong> عددان صالحان للتحويل لكن خارج المجال المتفق عليه؛ TOO_SMALL وTOO_LARGE. كل حالة رفض تعطي payload: null بدل إرسال كمية مخترعة. قد يمنع المتصفح بعض الأحرف أو يسجل badInput عند الكتابة؛ اختبر الحقل بالطريقة الفعلية ولا تفترض سلوكًا موحدًا بين المتصفحات.</li>
+      </ul>
+      <p class="mt-2 leading-7">في هذه المعاينة نحتفظ بقيمة NaN ككلمة لحفظ معناها عند عرض JSON. السطر naiveTypedJson يبيّن عمدًا التحويل الفعلي إلى null؛ ليس جسم إرسال صالحًا. جرّب في نسخة مستقلة استبدال فحص READY بمنح القبول دائمًا؛ يظهر جسم qty: null للفراغ، أو رقم خارج المجال للمدخل المخالف. هذا ليس نجاحًا.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> في <bdi dir="ltr"><code>docs/UX_BLUEPRINT.md</code></bdi> وعقد API سجّل معنى الفراغ والصفر وقيود المجال والخطوة، وافحص السلوك الفعلي للمدخل ثم تحقق الخادم والقيود في بيئة اختبار معزولة. لا تستنتج أمان الخادم من validity في المتصفح. <a href="/learn/relational-erd-design#erd-quantity-storage-proof" class="inline-flex min-h-[44px] items-center rounded-md px-2 underline">راجع فحص نوع الكمية المخزّنة في ERD</a>. هذا مثال للنسخ، لا تنزيل مستقل، ولا يثبت صلاحيات أو جميع المتصفحات أو API.</p>
+    <!-- reader-example-return:ux-number-input-proof -->
+  </section>
+
   <!-- 4. Official PROMPT 15 -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. برومبت توليد مخطط التجربة وجرد الشاشات (PROMPT 15 المعتمد)</h3>
