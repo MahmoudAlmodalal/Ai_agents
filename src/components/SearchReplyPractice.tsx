@@ -26,6 +26,24 @@ function SearchView({ id, title, view }: { id: string; title: string; view: Sear
   </div>;
 }
 
+function SearchWrittenScenario() {
+  return <>
+      <p className="border-t border-[var(--border-color)] pt-2 text-sm leading-7">توقّع شو لازم يظهر بالقائمة بعد الخطوة الأخيرة، وبعدين راجع الفرق بين الحالتين.</p>
+      <ol className="mt-2 list-decimal space-y-1 ps-6 text-sm leading-7">
+        <li>كتب الطالب «كام»، فانبعث الطلب ١.</li>
+        <li>كمّل الكلمة إلى «كاميرا»، فانبعث الطلب ٢.</li>
+        <li>وصل الطلب ٢ أولًا وعرض «كاميرا رقمية».</li>
+        <li>وصل ردّ الطلب ١ متأخر، وفيه «كاميرا رقمية» و«كامكودر للتصوير».</li>
+      </ol>
+      <dl className="space-y-2 py-3 text-sm leading-7">
+        <div><dt className="font-bold">بدون فحص رقم الطلب</dt><dd>الرد القديم بيستبدل القائمة، مع إن النص الحالي «كاميرا».</dd></div>
+        <div><dt className="font-bold">مع فحص رقم الطلب</dt><dd>الطلب ٢ هو الأحدث، فالواجهة تتجاهل ردّ ١ وبتضل نتيجة «كاميرا رقمية» وحدها.</dd></div>
+      </dl>
+      <p className="pb-2 text-sm leading-7"><strong>ولو ردّ الطلب ١ كان خطأ؟</strong> خلّي «كاميرا رقمية» ظاهرة إذا الطلب ٢ نجح أولًا. أما إذا الطلب ٢ لسه ما ردّ، خليه بحالة التحميل. وصول خطأ لطلب قديم ما يعني إن البحث الحالي فشل أو خلص تحميله.</p>
+      <p className="pb-3 text-sm leading-7">هاد ترتيب افتراضي للقراءة؛ ما في طلب شبكة أو نتيجة محفوظة.</p>
+  </>;
+}
+
 export function SearchReplyPractice() {
   const [state, dispatch] = useReducer(searchPracticeReducer, initialSearchPractice);
   const [ready, setReady] = useState(false);
@@ -59,24 +77,17 @@ export function SearchReplyPractice() {
     <p className="text-sm font-bold text-[var(--text-muted)]">تمرين تفاعلي · محاكاة محلية فقط</p>
     <h2 ref={title} id={REACT_SEARCH_PRACTICE[0]} tabIndex={-1} className="mt-1 scroll-mt-28 text-lg font-black">{REACT_SEARCH_PRACTICE[1]}</h2>
     <p className="mt-2 leading-7">ابدأ بـ«كام» ثم «كاميرا». وصّل النجاح للطلب الثاني قبل الأول وقارن القائمتين. الأزرار تمثّل ردوداً افتراضية؛ ما في شبكة ولا حفظ بيانات.</p>
-    {!ready && <p className="mt-2 text-sm">التفاعل يحتاج JavaScript. المثال المكتوب متاح الآن.</p>}
-    <details suppressHydrationWarning className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-3">
+    {!ready && <p className="no-print mt-2 text-sm">التفاعل يحتاج JavaScript. المثال المكتوب متاح الآن.</p>}
+    <details suppressHydrationWarning className="no-print mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-3">
       <summary className="min-h-[44px] cursor-pointer rounded-md py-2 text-sm font-bold leading-6 text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">اقرأ ترتيب الردود بدون تشغيل المحاكاة</summary>
-      <p className="border-t border-[var(--border-color)] pt-2 text-sm leading-7">توقّع شو لازم يظهر بالقائمة بعد الخطوة الأخيرة، وبعدين راجع الفرق بين الحالتين.</p>
-      <ol className="mt-2 list-decimal space-y-1 ps-6 text-sm leading-7">
-        <li>كتب الطالب «كام»، فانبعث الطلب ١.</li>
-        <li>كمّل الكلمة إلى «كاميرا»، فانبعث الطلب ٢.</li>
-        <li>وصل الطلب ٢ أولًا وعرض «كاميرا رقمية».</li>
-        <li>وصل ردّ الطلب ١ متأخر، وفيه «كاميرا رقمية» و«كامكودر للتصوير».</li>
-      </ol>
-      <dl className="space-y-2 py-3 text-sm leading-7">
-        <div><dt className="font-bold">بدون فحص رقم الطلب</dt><dd>الرد القديم بيستبدل القائمة، مع إن النص الحالي «كاميرا».</dd></div>
-        <div><dt className="font-bold">مع فحص رقم الطلب</dt><dd>الطلب ٢ هو الأحدث، فالواجهة تتجاهل ردّ ١ وبتضل نتيجة «كاميرا رقمية» وحدها.</dd></div>
-      </dl>
-      <p className="pb-2 text-sm leading-7"><strong>ولو ردّ الطلب ١ كان خطأ؟</strong> خلّي «كاميرا رقمية» ظاهرة إذا الطلب ٢ نجح أولًا. أما إذا الطلب ٢ لسه ما ردّ، خليه بحالة التحميل. وصول خطأ لطلب قديم ما يعني إن البحث الحالي فشل أو خلص تحميله.</p>
-      <p className="pb-3 text-sm leading-7">هاد ترتيب افتراضي للقراءة؛ ما في طلب شبكة أو نتيجة محفوظة.</p>
+      <SearchWrittenScenario />
     </details>
-    {ready && <>
+    <div data-search-practice-print-scenario="" className="hidden print:block mt-3 rounded-xl border border-[var(--border-color)] px-3">
+      <h3 className="pt-2 text-sm font-bold">ترتيب الردود في النسخة المطبوعة</h3>
+      <p className="pb-2 text-sm leading-7">هذه توقعات مكتوبة، لا نتائج تشغيل لطالب.</p>
+      <SearchWrittenScenario />
+    </div>
+    {ready && <div className="no-print">
     <div className="mt-3 flex flex-wrap gap-2 print:hidden">
       <button type="button" className={button} disabled={!ready} aria-disabled={state.query === 'كام'} onClick={() => dispatch({ type: 'search', query: 'كام' })}>ابدأ بحث «كام»</button>
       <button type="button" className={button} disabled={!ready} aria-disabled={state.query === 'كاميرا'} onClick={() => dispatch({ type: 'search', query: 'كاميرا' })}>ابدأ بحث «كاميرا»</button>
@@ -114,7 +125,7 @@ export function SearchReplyPractice() {
       </ul>
     </div>}
     <button type="button" className={`${button} mt-2 print:hidden`} disabled={!ready} aria-disabled={!state.requests.length} onClick={() => { if (state.requests.length) dispatch({ type: 'reset' }); }}>ابدأ التجربة من جديد</button>
-    </>}
+    </div>}
     <p className="mt-3 text-sm leading-7">جرّب كمان توصل خطأ البحث الأول والثاني لسه عم يحمّل، أو تمسح النص قبل وصول الرد. فحص الرقم لازم يشمل النتيجة والخطأ وحالة التحميل.</p>
     <div className="mt-3 rounded-xl border border-[var(--border-color)] p-3 text-sm leading-7">
       <h3 className="font-bold">شو لو رجعت لنفس عبارة البحث؟</h3>

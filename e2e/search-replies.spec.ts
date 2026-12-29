@@ -249,3 +249,102 @@ test('the matching-input examples and return links remain readable without scrip
     await context.close();
   }
 });
+
+test('printing the reply simulation keeps written expectations and hides transient outcomes', async ({ page },testInfo) => {
+  await page.setViewportSize({width:320,height:820});
+  await page.goto(route+'#react-search-practice');
+  const practice=page.getByRole('region',{name:title});
+  const first=practice.getByRole('button',{name:'ابدأ بحث «كام»',exact:true});
+  const second=practice.getByRole('button',{name:'ابدأ بحث «كاميرا»',exact:true});
+  await first.press('Enter');
+  await second.press('Enter');
+  await practice.getByRole('button',{name:'وصّل النجاح للطلب 2',exact:true}).press('Enter');
+  await practice.getByRole('button',{name:'وصّل الخطأ للطلب 1',exact:true}).press('Enter');
+  const current=practice.locator('#search-practice-current-query');
+  const guarded=practice.locator('#search-practice-guarded').locator('..');
+  const notice=practice.getByRole('status');
+  await expect(guarded).toContainText('نتائج «كاميرا»');
+  await expect(notice).toContainText('وصل ردّ خطأ للطلب 1');
+  const summary=practice.getByText('اقرأ ترتيب الردود بدون تشغيل المحاكاة',{exact:true});
+  await expect(summary.locator('..')).not.toHaveAttribute('open','');
+  await page.emulateMedia({media:'print'});
+  await expect(current).toBeHidden({timeout:3000});
+  await expect(guarded).toBeHidden();
+  await expect(notice).toBeHidden();
+  const print=practice.locator('[data-search-practice-print-scenario]');
+  await expect(print).toBeVisible();
+  await expect(print.getByText('هذه توقعات مكتوبة، لا نتائج تشغيل لطالب.')).toBeVisible();
+  await expect(print.getByText(/وصل الطلب ٢ أولًا وعرض/)).toBeVisible();
+  await expect(print.getByText(/وصول خطأ لطلب قديم/)).toBeVisible();
+  await expect(summary).toBeHidden();
+  const closedPath=testInfo.outputPath('closed.pdf');
+  await page.pdf({path:closedPath,preferCSSPageSize:true});
+  await page.emulateMedia({media:'screen'});
+  await expect(current).toBeVisible();
+  await expect(guarded).toContainText('نتائج «كاميرا»');
+  await expect(notice).toContainText('وصل ردّ خطأ للطلب 1');
+  await expect(print).toBeHidden();
+  await summary.press('Enter');
+  await expect(summary.locator('..')).toHaveAttribute('open','');
+  await practice.getByRole('button',{name:'ابدأ التجربة من جديد'}).press('Enter');
+  await expect(notice).toContainText('لسّه ما أرسلت أي طلب');
+  await page.emulateMedia({media:'print'});
+  await expect(print).toBeVisible();
+  await expect(summary).toBeHidden();
+  const openPath=testInfo.outputPath('open.pdf');
+  await page.pdf({path:openPath,preferCSSPageSize:true});
+  const {spawnSync}=await import('node:child_process');
+  const a=spawnSync('pdftotext',['-layout',closedPath,'-'],{encoding:'utf8'});
+  const b=spawnSync('pdftotext',['-layout',openPath,'-'],{encoding:'utf8'});
+  expect(a.status,a.stderr).toBe(0);expect(b.status,b.stderr).toBe(0);
+  expect(a.stdout).toBe(b.stdout);
+  await page.emulateMedia({media:'screen'});
+  await expect(summary.locator('..')).toHaveAttribute('open','');
+  await expect(notice).toContainText('لسّه ما أرسلت أي طلب');
+});
+
+test('written print expectations are available without scripts or an opened disclosure',async({browser,baseURL})=>{
+  const context=await browser.newContext({baseURL,javaScriptEnabled:false,viewport:{width:320,height:800}});
+  try{
+    const page=await context.newPage();
+    await page.goto(route+'#react-search-practice');
+    const practice=page.getByRole('region',{name:title});
+    const print=practice.locator('[data-search-practice-print-scenario]');
+    const summary=practice.getByText('اقرأ ترتيب الردود بدون تشغيل المحاكاة',{exact:true});
+    await expect(summary).toBeVisible();
+    await expect(print).toBeHidden();
+    await page.emulateMedia({media:'print'});
+    await expect(print).toBeVisible();
+    await expect(print.getByRole('listitem')).toHaveCount(4);
+    await expect(print.getByText('هذه توقعات مكتوبة، لا نتائج تشغيل لطالب.')).toBeVisible();
+    await expect(summary).toBeHidden();
+    await page.emulateMedia({media:'screen'});
+    await expect(summary).toBeVisible();
+    await expect(summary.locator('..')).not.toHaveAttribute('open','');
+    await expect(print).toBeHidden();
+  }finally{await context.close();}
+});
+
+test('fresh saved React lesson prints the written scenario without leaking temporary results offline',async({page,context})=>{
+  await page.goto(route+'#react-search-practice');
+  await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker?.controller)),{timeout:20000}).toBe(true);
+  await page.getByRole('button',{name:'حفظ للمطالعة بدون إنترنت',exact:true}).press('Enter');
+  const saved=page.getByRole('button',{name:'إزالة النسخة المحفوظة بدون إنترنت',exact:true});
+  const error=page.getByRole('group',{name:'أدوات قراءة الموضوع'}).getByRole('alert');
+  await expect(saved.or(error)).toBeVisible({timeout:90000});
+  if(await error.isVisible())throw Error(await error.innerText());
+  const fresh=await context.newPage();await fresh.setViewportSize({width:320,height:800});
+  const cdp=await context.newCDPSession(fresh);await cdp.send('Network.enable');await cdp.send('Network.setCacheDisabled',{cacheDisabled:true});
+  await context.setOffline(true);await page.close();
+  expect((await fresh.goto(route+'#react-search-practice'))?.fromServiceWorker()).toBe(true);
+  await expect(fresh.locator('[data-offline-content-version]')).toHaveAttribute('data-offline-content-version','16');
+  const practice=fresh.getByRole('region',{name:title});
+  await practice.getByRole('button',{name:'ابدأ بحث «كام»',exact:true}).press('Enter');
+  await practice.getByRole('button',{name:'وصّل النجاح للطلب 1',exact:true}).press('Enter');
+  await expect(practice.getByRole('group',{name:'مع فحص رقم الطلب'})).toContainText('نتائج «كام»');
+  await fresh.emulateMedia({media:'print'});
+  await expect(practice.locator('#search-practice-guarded')).toBeHidden();
+  await expect(practice.locator('[data-search-practice-print-scenario]')).toBeVisible();
+  await fresh.emulateMedia({media:'screen'});
+  await expect(practice.getByRole('group',{name:'مع فحص رقم الطلب'})).toContainText('نتائج «كام»');
+});

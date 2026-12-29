@@ -826,7 +826,7 @@ export const topic31ReactHtml = `
       <li><strong class="text-[var(--text-main)]">التأخير ليس ضمانًا:</strong> الانتظار قليلًا قبل إرسال الطلب يقلل عدد الطلبات، لكنه لا يضمن ترتيب الردود. إلغاء الطلب السابق يقلل العمل؛ تحقّق من رقم الطلب أيضًا قبل تحديث الواجهة.</li>
       <li><strong class="text-[var(--text-main)]">اختبر بترتيب مضبوط:</strong> حرّر الرد الجديد أولًا، ثم حرّر القديم وتأكد أن النتائج لم تتبدل. كرّر الاختبار بخطأ قديم بدل الرد، وبمسح النص قبل اكتمال الطلب. لا تعتمد على بطء الشبكة بالصدفة.</li>
     </ul>
-    <p class="text-sm leading-7 text-[var(--text-muted)]">المثال يخص قراءة نتائج البحث؛ تجاهل رد قديم في الواجهة لا يلغي عملية كتابة نفّذها الخادم.</p>
+    <p class="text-sm leading-7 text-[var(--text-muted)]">المثال يخص قراءة نتائج البحث؛ تجاهل رد قديم في الواجهة لا يلغي عملية كتابة نفّذها الخادم. النسخة المطبوعة من المحاكاة تعرض ترتيبًا متوقعًا ثابتًا، لا سجل التفاعل الحالي؛ إذا أردت توثيق تجربة، سجّل ترتيب الردود والنتائج بنفسك في ورقة الاختبار.</p>
     <a href="/learn/react-components-state#react-search-practice" class="mt-2 inline-flex min-h-11 items-center rounded-lg px-2 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">جرّب ترتيب الردود بنفسك</a>
   </section>
 
