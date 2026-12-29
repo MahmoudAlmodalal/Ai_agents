@@ -1449,3 +1449,44 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true,false]) {
+  test(`a new relative database file is not proof of lost records (scripts ${javaScriptEnabled})`,async({browser,baseURL})=>{
+    const context=await browser.newContext({baseURL,javaScriptEnabled,viewport:{width:320,height:800}});
+    try{
+      const page=await context.newPage();
+      await page.goto('/learn/production/17#clean-start-empty-database');
+      const summary=page.locator('summary#clean-start-empty-database');
+      await expect(summary).toBeFocused();
+      if(!javaScriptEnabled && await summary.locator('..').getAttribute('open')===null)await summary.press('Enter');
+      await expect(summary.locator('..')).toHaveAttribute('open','');
+      const example=page.getByRole('region',{name:'نفس اسم ملف القاعدة، بس الواجب القديم اختفى من القائمة',exact:true});
+      await expect(example.locator('bdi[dir="ltr"]')).toHaveText([
+        'data/homework.sqlite3','/training/demo-a','HW-73','/training/demo-b',
+        '/training/demo-a/data/homework.sqlite3','/training/demo-b/data/homework.sqlite3','PRAGMA database_list'
+      ]);
+      await expect(example).toContainText('اختفاؤه من القائمة الثانية مش دليل إنه انحذف');
+      await expect(example).toContainText('المسار الثاني لم يحقّق الشرط');
+      await expect(example).toContainText('القائمة الفارغة متوقّعة');
+      await expect(example).toContainText('اتصال قراءة فقط');
+      await expect(example).toContainText('هوية التخزين غير مؤكّدة');
+      await expect(example).toContainText('إعادة التجربة مش منفّذة');
+      await expect(example.getByRole('link',{name:'جرّب أثر مجلد العمل على مسار ملف في درس Linux'})).toHaveAttribute('href','/learn/linux-server-operations#linux-working-directory-proof');
+      const link=example.getByRole('link',{name:'وثّق ملف التخزين الفعلي في القالب الفارغ'});
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      await expect(page).toHaveURL('/learn/production/17#clean-start-worksheet');
+      const sheet=page.locator('#clean-start-worksheet');
+      await expect(sheet).toBeFocused();
+      const panel=sheet.locator('..');
+      if(!javaScriptEnabled && await panel.getAttribute('open')===null)await sheet.press('Enter');
+      await expect(panel).toHaveAttribute('open','');
+      const field=panel.getByRole('textbox',{name:'قالب Markdown'});
+      await expect(field).toHaveValue(/مسار ملف نسبي:.*هوية ملف التخزين الفعلي.*نفس الملف أو ملف جديد.*لم يُفحص/);
+      await expect(field).not.toHaveValue(/HW-73|\/training\/demo-/);
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+      await page.evaluate(()=>{document.documentElement.style.fontSize='32px';});
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+    }finally{await context.close();}
+  });
+}

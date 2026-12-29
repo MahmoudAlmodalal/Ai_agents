@@ -124,6 +124,20 @@ export function CleanStartExample() {
           <a href="/learn/production/18#release-migration-preview" className={styles.secondary}>راجع دليل فحص تطبيق الترحيل قبل الإصدار</a>
           <a href={`#${CLEAN_START_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب فصل التهيئة عن الترقية</a>
         </section>
+        <section className={styles.traceTakeaways} aria-labelledby="clean-start-relative-database">
+          <h3 id="clean-start-relative-database">نفس اسم ملف القاعدة، بس الواجب القديم اختفى من القائمة</h3>
+          <p><strong>مثال افتراضي مستقل:</strong> دليل تطبيق الواجبات يستخدم مسار SQLite نسبيًا <bdi dir="ltr"><code>data/homework.sqlite3</code></bdi> محسوبًا من مجلد عمل عملية التشغيل. في المحاولة الأولى، العملية اشتغلت من <bdi dir="ltr"><code>/training/demo-a</code></bdi>، وحفظت وقرأت الواجب الاصطناعي <bdi dir="ltr"><code>HW-73</code></bdi>. في المحاولة الثانية، شغّل الزميل نفس الكود من <bdi dir="ltr"><code>/training/demo-b</code></bdi>؛ خطوة التهيئة جهّزت قاعدة اختبار أخرى، وصارت القائمة فاضية.</p>
+          <dl className={styles.concepts}>
+            <div><dt>شو هو الفرق المرصود؟</dt><dd>في المثال، قراءة مسار ملف القاعدة من اتصال كل عملية أثبتت إن الأول يستخدم <bdi dir="ltr"><code>/training/demo-a/data/homework.sqlite3</code></bdi> والثاني <bdi dir="ltr"><code>/training/demo-b/data/homework.sqlite3</code></bdi>. الاسم النسبي نفسه ما بيثبت إن الملف نفسه. قراءة مستقلة من القاعدة الأولى موجودة فيها نفس الواجب، فاختفاؤه من القائمة الثانية مش دليل إنه انحذف.</dd></div>
+            <div><dt>شو ثبت وشو لسه ما ثبت؟</dt><dd>اشتغلت محاولتان مع ملفين مختلفين في هذا المثال؛ بقاء الواجب في القاعدة الأولى ثبت بالقراءة الافتراضية. إذا شرط التسليم هو إعادة فتح نفس ملف التخزين، المسار الثاني لم يحقّق الشرط. إذا المطلوب بدء قاعدة جديدة، القائمة الفارغة متوقّعة قبل تجهيز البيانات. حدّد القاعدة المطلوبة قبل الحكم.</dd></div>
+            <div><dt>كيف تفحص مشروعك؟</dt><dd>في بيئة تدريب معزولة، سجّل مجلد عمل عملية الخدمة، وطريقة حساب مسار القاعدة والمسار الفعلي من الاتصال نفسه (مثل <bdi dir="ltr"><code>PRAGMA database_list</code></bdi> لـ SQLite). بعد حفظ سجل اصطناعي، أعد التشغيل حسب الدليل واقرأ نفس المعرّف من التخزين المقصود. لفحص ملف موجود منفصل، استخدم اتصال قراءة فقط لتجنّب إنشاء ملف فارغ بالخطأ. لا تنقل قاعدةً أو تفرغها لمجرد أن القائمة فاضية، ولا تنشر مسارات فعلية خاصة.</dd></div>
+          </dl>
+          <p>لو ما قدرت تحدد ملف القاعدة الذي استُخدم، سجّل «هوية التخزين غير مؤكّدة» بدل اعتبار البيانات محذوفة. ما شغّلنا التطبيق أو غيّرنا قاعدة فعلية في هذا المثال؛ إعادة التجربة مش منفّذة.</p>
+          <div className={styles.evidenceSheetActions}>
+            <a href="/learn/linux-server-operations#linux-working-directory-proof" className={styles.secondary}>جرّب أثر مجلد العمل على مسار ملف في درس Linux</a>
+            <a href={`#${CLEAN_START_WORKSHEET_ID}`} className={styles.secondary}>وثّق ملف التخزين الفعلي في القالب الفارغ</a>
+          </div>
+        </section>
         <ReturnToCleanStartCase id="clean-start-empty-database" />
       </details>
       <details className={styles.releaseAnswer}>
