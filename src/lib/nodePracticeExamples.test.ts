@@ -9,7 +9,7 @@ import {NODE_PRACTICE_ID,NODE_PRACTICE_LINK,nodePracticeExamples,NODE_PRACTICE_C
 test('Node practice selects exact present code headers, never guessed or duplicated headings',()=>{
   const topics=exampleDirectory(getAllTopics());
   const practices=nodePracticeExamples(topics);
-  assert.equal(practices.length,17);
+  assert.equal(practices.length,18);
   assert.deepEqual(practices.map(item=>[item.entry.slug,item.entry.anchor,item.entry.codeFilenames[0]]),NODE_PRACTICE_CANDIDATES.map(item=>[item.slug,item.anchor,item.filename]));
   const subset=topics.filter(topic=>topic.slug==='backend-architecture-api-contracts');
   assert.equal(nodePracticeExamples(subset).length,2);

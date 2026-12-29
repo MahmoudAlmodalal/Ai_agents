@@ -2444,6 +2444,72 @@ console.log("Local URL values only; Next.js routes and API NOT RUN");</code></pr
     <!-- reader-example-return:next-query-filter-proof -->
   </section>
 
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="next-query-encoding-proof">
+    <h4 id="next-query-encoding-proof" class="text-lg font-black">مختبر نص البحث في الرابط: كتبت C++، ليش رجعت مسافات؟</h4>
+    <p class="mt-2 leading-7">في كتالوج BorrowHub، نريد نقل نص بحث عام من حقل إلى معامل <bdi dir="ltr"><code>q</code></bdi> في الرابط واسترجاع النص نفسه. دمج النص الخام مع الرابط قد يحوّل <bdi dir="ltr"><code>+</code></bdi> إلى مسافة عند قراءة query parameters، وقد يجعل <bdi dir="ltr"><code>&amp;</code></bdi> فاصلًا لمعاملات إضافية و<bdi dir="ltr"><code>#</code></bdi> بداية fragment. هذا اختبار لعقد الترميز، مش لنتائج البحث.</p>
+    <div class="my-3 grid gap-2 sm:grid-cols-2">
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>الكتابة</strong><p class="mt-1 text-sm leading-7">مرّر النص الخام إلى <bdi dir="ltr"><code>URLSearchParams.set</code></bdi> مرة واحدة. مثال C++ يُمثَّل في الرابط بـ <bdi dir="ltr"><code>C%2B%2B</code></bdi> بدل دمج النص مباشرة.</p></div>
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>القراءة</strong><p class="mt-1 text-sm leading-7"><bdi dir="ltr"><code>URLSearchParams.getAll</code></bdi> يرجّع القيم مفكوكة الترميز بالفعل. لا تفك ترميزها مرة ثانية؛ النص الحرفي %2B ممكن يتغيّر إلى +، و100% ممكن يسبب خطأ.</p></div>
+    </div>
+    <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>query_encoding_lab.mjs</code></bdi> وشغّل <bdi dir="ltr"><code>node query_encoding_lab.mjs</code></bdi> باستخدام Node.js 22+ دون حزم إضافية. كل العناوين محلية في الذاكرة ولا تُرسل طلبات. اختبر النص العربي والمسافات والرموز الحرفية بمعرفة القيمة الأصلية.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">JavaScript / Node · query_encoding_lab.mjs</span><button class="copy-btn" type="button" aria-label="نسخ مختبر ترميز نص البحث">نسخ الكود</button></div>
+      <pre class="code-content"><code>import assert from "node:assert/strict";
+
+const base = "https://course.example.invalid/equipment";
+
+function searchLink(query) {
+  const next = new URL(base);
+  next.searchParams.set("q", query);
+  return next.pathname + next.search;
+}
+
+function readSearch(path) {
+  const url = new URL(path, base);
+  const values = url.searchParams.getAll("q");
+  assert.equal(values.length, 1, "single query");
+  assert.deepEqual([...url.searchParams.keys()], ["q"]);
+  assert.equal(url.hash, "", "no unintended fragment");
+  return values[0];
+}
+
+const samples = ["C++", "لوحة + C++ &amp; #1", "%2B", "100%", "اسم=قيمة"];
+for (const query of samples) {
+  const path = searchLink(query);
+  assert.equal(readSearch(path), query, "round trip: " + query);
+  console.log(JSON.stringify(query), "-&gt;", path);
+}
+
+const direct = new URL(base + "?q=C++");
+assert.equal(direct.searchParams.get("q"), "C  ");
+console.log("raw plus:", JSON.stringify(direct.searchParams.get("q")));
+
+const broken = new URL(base + "?q=لوحة &amp; #1");
+assert.notEqual(broken.searchParams.get("q"), "لوحة &amp; #1");
+assert.notEqual(broken.hash, "");
+console.log("raw separators: changed query and fragment");
+
+const literal = readSearch(searchLink("%2B"));
+assert.equal(literal, "%2B");
+assert.equal(decodeURIComponent(literal), "+");
+assert.throws(() =&gt; decodeURIComponent(readSearch(searchLink("100%"))), URIError);
+console.log("double decoding: changes literal or throws");
+console.log("Local URL values only; no Next router or API");</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتائج الترميز والقراءة</summary>
+      <ul class="space-y-2 text-sm leading-7">
+        <li>النص <bdi dir="ltr">C++</bdi> يعاد نفسه من الرابط <bdi dir="ltr">/equipment?q=C%2B%2B</bdi>. النص الخام في الرابط q=C++ يُقرأ C وبعدها مسافتان، مش علامتا الجمع.</li>
+        <li>النص العربي المختلط <bdi dir="auto">لوحة + C++ &amp; #1</bdi>، والنص الحرفي %2B، و100%، واسم=قيمة ترجع كلها كما دخلت. لا يوجد fragment أو معامل زائد في الروابط الصحيحة. فك الترميز مرة ثانية يغيّر النص الحرفي أو يرمي خطأً في المثال.</li>
+        <li>جرّب في نسخة تدريبية استبدال بناء المعامل بدمج النص الخام في الرابط، ثم جرّب فك ترميز values[0] مرة أخرى. التأكيدات يجب أن تكشف الفرق، مش تعتبر تغيّر النص بحثًا بلا نتائج. أعد الكود الأصلي.</li>
+      </ul>
+      <p class="mt-2 leading-7">لا نقرّر هنا معالجة المدخلات غير الصالحة أو سياسة الفراغ والتكرار لمشروعك كله؛ اختَر العقد المعتمد وافحصه مع فلاتر الرابط. الترميز قابل للعكس وليس تشفيرًا لإخفاء المعلومة، فلا تضع أسرارًا أو ملاحظات خاصة في URL. عناوين التدريب ليست روابط خدمات فعلية.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/NEXTJS_ROUTING_SPEC.md</code></bdi> سجّل النص الأصلي والرابط الناتج وما قرأته بعد فتح الرابط والتحديث، وافصل خطأ الترميز عن قرار البحث. لم نختبر Next.js router أو API أو صلاحيات أو فهرس بحث؛ في مشروعك افحص الرابط ونتيجة البحث نفسها. اكتب «لم يُنفّذ» إن لم تجرّب.</p>
+    <a href="#next-query-filter-proof" class="inline-flex min-h-[44px] items-center rounded-md px-2 font-bold underline">ارجع لعقد معاملات الفلتر المسموحة</a>
+    <!-- reader-example-return:next-query-encoding-proof -->
+  </section>
+
   <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="next-filter-history-proof">
     <h4 id="next-filter-history-proof" class="text-lg font-black">مختبر تاريخ المتصفح: هل رجع الفلتر والصفحة معًا؟</h4>
     <p class="mt-2 leading-7">بعد <a href="#next-query-filter-proof">فحص عقد الرابط في Node.js</a>، انسخ الملف التالي باسم <bdi dir="ltr"><code>filter_history_lab.html</code></bdi> وافتحه محليًا في متصفح مع JavaScript. هذه نسخة مصغرة بروابط HTML عادية وتحديث مستند كامل، وليست تنقل <bdi dir="ltr">Next Link</bdi>. عنوان الملف نفسه هو مصدر الحالة؛ لا تخزين محلي أو طلب API. أربعة سجلات اصطناعية وسجل واحد بكل صفحة.</p>
