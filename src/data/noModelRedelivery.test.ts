@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { REDELIVERY_FIXTURES,simulateRoutingRedeliveries } from './noModelRedelivery';
+import { REDELIVERY_FIXTURES,REDELIVERY_RECHECK_FIXTURES,simulateRoutingRedeliveries } from './noModelRedelivery';
 import { simulateAttachmentRouting } from './noModelRouting';
 
 test('seven delivery attempts produce three exact records instead of six independent candidate records',()=>{
@@ -32,4 +32,19 @@ test('unreadable attempts do not mark an event completed; a fresh run demonstrat
   const fresh=simulateRoutingRedeliveries([attempts[2]]);
   assert.equal(fresh.rows[0].status,'recorded');
   assert.deepEqual(fresh.records,first.records);
+});
+
+test('a repeat with unavailable bytes is unconfirmed unless known event metadata conflicts',()=>{
+  const result=simulateRoutingRedeliveries(REDELIVERY_RECHECK_FIXTURES);
+  assert.deepEqual(result.rows.map(row=>[row.status,row.recordCount]),[
+    ['recorded',1],['repeat-unconfirmed',1],['conflicting-event',1],['repeat-unconfirmed',1],
+    ['conflicting-event',1],['conflicting-event',1],['already-recorded',1],
+  ]);
+  assert.deepEqual(result.records,[{eventId:'E-01',destination:'TEST-BOX',payload:'DEMO-A'}]);
+  const first=REDELIVERY_FIXTURES[0];
+  const unknownKind={...first,attemptId:'unknown',event:{...first.event,kind:null}};
+  const emptyRef={...first,attemptId:'empty-ref',event:{...first.event,attachmentRef:''}};
+  const explicitDefault={...first,attemptId:'explicit',event:{...first.event,requestedDestination:'TEST-BOX'}};
+  assert.deepEqual(simulateRoutingRedeliveries([first,unknownKind,emptyRef,explicitDefault]).rows.map(row=>row.status),
+    ['recorded','repeat-unconfirmed','repeat-unconfirmed','already-recorded']);
 });

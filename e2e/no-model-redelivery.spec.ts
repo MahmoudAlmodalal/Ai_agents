@@ -36,6 +36,16 @@ for(const javaScriptEnabled of [true,false]){
       await expect(region).toContainText('تنتج 6 سجلات مرشحة');
       await expect(region).toContainText('لا يحمي من تشغيلين متزامنين أو إعادة تشغيل التطبيق');
       await expect(region).toContainText('ما في إرسال أو اختبار تكامل خارجي هون');
+      const recheck=region.getByRole('region',{name:'حالة مستقلة: الحدث كان مقبولًا، ثم اختفى المرفق من القراءة',exact:true});
+      const recheckRows=recheck.getByRole('list',{name:'نتائج مراجعة الحدث المقبول'}).getByRole('listitem');
+      expect(await recheckRows.evaluateAll(items=>items.map(el=>el.getAttribute('data-recheck-verdict')))).toEqual([
+        'repeat-unconfirmed','conflicting-event','repeat-unconfirmed','conflicting-event','conflicting-event','already-recorded',
+      ]);
+      await expect(recheckRows.nth(0)).toContainText('نفس A؛ الملف غير متاح');
+      await expect(recheckRows.nth(1)).toContainText('المرجع أصبح Z؛ الملف غير متاح');
+      await expect(recheckRows.nth(2)).toContainText('مرجع المرفق غائب');
+      expect(await recheckRows.locator('p:last-child bdi').allTextContents()).toEqual(['1','1','1','1','1','1']);
+      await expect(recheck).toContainText('لم نحذف سجلًا ولا نعدّ المحاولة غير المؤكدة نجاحًا جديدًا');
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
       await results.screenshot({path:testInfo.outputPath('redelivery-verdicts-320.png')});
       await sink.screenshot({path:testInfo.outputPath('redelivery-records-320.png')});
@@ -48,7 +58,8 @@ for(const javaScriptEnabled of [true,false]){
       const source=await template.inputValue();
       expect(source).toBe(PRODUCTION_WORKSHEET_TEXT[16]);
       expect(source).toContain(field);
-      expect(source).not.toMatch(/D-01|E-03|DEMO-A/);
+      expect(source).toContain("حالة السجل المقبول سابقًا مستقلة عن حالة المحاولة");
+      expect(source).not.toMatch(/D-01|D-08|E-03|DEMO-A/);
       const [file]=await Promise.all([page.waitForEvent('download'),worksheet.getByRole('link',{name:'تنزيل القالب: ai-evaluation.md',exact:true}).press('Enter')]);
       expect(readFileSync(await file.path(),'utf8')).toBe(source);
       await worksheet.getByRole('link',{name:'جرّب فحص تكرار الحدث',exact:true}).press('Enter');
@@ -72,7 +83,8 @@ test('both ZIPs include a blank redelivery evidence field without actual outcome
     const text=readFileSync(root+'/resources/production-worksheets/ai-evaluation.md','utf8');
     expect(text).toBe(PRODUCTION_WORKSHEET_TEXT[16]);
     expect(text).toContain(field);
-    expect(text).not.toMatch(/D-01|E-03|DEMO-A/);
+    expect(text).toContain("حالة السجل المقبول سابقًا مستقلة عن حالة المحاولة");
+    expect(text).not.toMatch(/D-01|D-08|E-03|DEMO-A/);
     expect(JSON.parse(readFileSync(root+'/resources/availability-manifest.json','utf8')).trainingFileIndex.entries).toBe(77);
   }
 });
