@@ -220,8 +220,28 @@ test('the AI evaluation worksheet separates tuning inputs from unseen evidence w
     await expect(example).toContainText('المتوقّع يترك الموعد غير محسوم');
     await expect(example).toContainText('احتفظ بسجلّها');
     await expect(example).toContainText('النتيجة هون لم تُختبر');
+    const selection = details.getByRole('region', { name: 'ما عدّلنا أي برومبت بعد الفحص، بس اخترنا الأعلى. هل النتيجة نهائية مستقلة؟' });
+    await expect(selection.locator('bdi code')).toHaveText(['P-A', 'P-B', 'P-C']);
+    await expect(selection).toContainText('٧ من ١٠');
+    await expect(selection).toContainText('٨ من ١٠');
+    await expect(selection).toContainText('٩ من ١٠ نتيجة المرشّح المختار في مجموعة الاختيار');
+    await expect(selection).toContainText('قرار الاختيار اتأثر بالحالات');
+    await expect(selection).toContainText('ما استخدمتها للضبط أو اختيار المرشّح');
+    await expect(selection).toContainText('الفحص النهائي في المثال «لم يُنفّذ»');
+    await expect(selection).toContainText('صارت جزءًا من الاختيار');
+    await expect(selection).toContainText('ما شغّلنا نموذجًا وما قسنا دقّته العامة');
+    const link = selection.getByRole('link', { name: 'وثّق اختيار المرشّح والتقييم النهائي في القالب الفارغ' });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    await expect(page).toHaveURL('/learn/production/16#ai-evaluation-blank');
+    await expect(page.locator('#ai-evaluation-blank')).toBeFocused();
+
     const source = details.getByRole('textbox', { name: 'قالب Markdown' });
     await expect(source).toHaveValue(/اختبار مستقل لم يُستخدم للضبط.*نسخة البرومبت/);
+    await expect(source).toHaveValue(/إذا اخترت مرشّحًا من عدة نسخ:.*مجموعة الاختيار ومعيارها ونتائجها.*مجموعة نهائية مستقلة لم تدخل الضبط أو الاختيار أو غير متاحة.*نتيجة الفحص النهائي أو لم يُنفّذ/);
+    await expect(source).not.toHaveValue(/P-A|P-B|P-C|٩ من ١٠/);
+    const [download] = await Promise.all([page.waitForEvent('download'), details.getByRole('link', { name: 'تنزيل القالب: ai-evaluation.md' }).press('Enter')]);
+    expect(await readFile(await download.path(), 'utf8')).toBe(await source.inputValue());
     await expect(source).toHaveValue(/الحالة: لم تُختبر/);
     await expect(source).not.toHaveValue(/سلّم التقرير يوم الخميس|موعد التسليم الاثنين أو الثلاثاء/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
