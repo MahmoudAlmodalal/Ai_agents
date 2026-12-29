@@ -67,8 +67,13 @@ test('release finder matches actual native case titles and all 24 exact fragment
     await field.fill(query);
     await expect(list).toHaveCount(0);
     await expect(search.getByRole('status')).toContainText('ما لقينا حالة مطابقة');
+    const recovery=search.getByRole('link',{name:'راجع فهارس أمثلة المحاضرات الأخرى عند الاتصال',exact:true});
+    await expect(recovery).toHaveAttribute('href','/learn/production#lectures');
     await field.press('Enter');
+    await expect(recovery).toBeFocused();
+    await recovery.press('Escape');
     await expect(field).toBeFocused();
+    await expect(field).toHaveValue(query);
     await expect(links).toHaveCount(24);
     await expect(page).toHaveURL(indexPath);
   }

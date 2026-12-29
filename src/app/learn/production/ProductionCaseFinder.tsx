@@ -1,12 +1,14 @@
 'use client';
 
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useRef,useState,type MouseEvent} from 'react';
+import {useRouter} from 'next/navigation';
 import {BidiText} from '@/src/components/BidiText';
 import {searchReleaseCases,type ReleaseCaseSearchEntry} from '@/src/lib/releaseCaseSearch';
-import {internalSameTabLink,restoreResultFocus} from '@/src/lib/localNavigationReturn';
-import {RELEASE_CASE_INDEX_ID,QA_CASE_INDEX_ID,INCIDENT_CASE_INDEX_ID,DRAFT_CASE_INDEX_ID} from '@/src/lib/productionAnchors';
+import {createLocalNavigationReturn,internalSameTabLink,restoreResultFocus} from '@/src/lib/localNavigationReturn';
+import {RELEASE_CASE_INDEX_ID,QA_CASE_INDEX_ID,INCIDENT_CASE_INDEX_ID,DRAFT_CASE_INDEX_ID,PRODUCTION_LECTURE_INDEX_PATH} from '@/src/lib/productionAnchors';
 import styles from './production.module.css';
 
+const lectureReturn=createLocalNavigationReturn<{query:string}>();
 const focus='focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 
 const variants={
@@ -18,11 +20,15 @@ const variants={
 
 export function ProductionCaseFinder({kind}:{kind:keyof typeof variants}){
   const config=variants[kind];
+  const router=useRouter();
   const fieldId=kind+'-case-query';
   const [entries,setEntries]=useState<ReleaseCaseSearchEntry[]|null>(null);
   const [query,setQuery]=useState('');
+  const [returnQuery,setReturnQuery]=useState<string|null>(null);
+  const [offline,setOffline]=useState(false);
   const input=useRef<HTMLInputElement>(null);
   const list=useRef<HTMLUListElement>(null);
+  const recovery=useRef<HTMLAnchorElement>(null);
   const pending=useRef<{from:string,id:string}|null>(null);
   useEffect(()=>{
     // Read only the existing native index and its uniquely identified SUMMARY
@@ -44,6 +50,12 @@ export function ProductionCaseFinder({kind}:{kind:keyof typeof variants}){
       return label&&title&&group?[{id,label,title,group}]:[];
     });
     setEntries(cases.filter(item=>cases.filter(other=>other.id===item.id).length===1));
+    const previous=lectureReturn.take(window.location.href);
+    if(previous){setQuery(previous.query);setReturnQuery(previous.query);}
+    const sync=()=>setOffline(!navigator.onLine);
+    sync();
+    window.addEventListener('online',sync);
+    window.addEventListener('offline',sync);
     let frame=0;
     function onPop(){
       const previous=pending.current;
@@ -63,18 +75,42 @@ export function ProductionCaseFinder({kind}:{kind:keyof typeof variants}){
       });
     }
     window.addEventListener('popstate',onPop);
-    return()=>{window.cancelAnimationFrame(frame);window.removeEventListener('popstate',onPop);};
+    return()=>{
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener('popstate',onPop);
+      window.removeEventListener('online',sync);
+      window.removeEventListener('offline',sync);
+    };
   },[config,kind]);
+  useEffect(()=>{
+    if(entries===null||returnQuery===null||query!==returnQuery)return;
+    const frame=window.requestAnimationFrame(()=>{
+      const target=recovery.current??list.current?.querySelector<HTMLAnchorElement>('a')??input.current;
+      if(target)restoreResultFocus(target,document.getElementById(window.location.hash.slice(1)));
+      setReturnQuery(null);
+    });
+    return()=>window.cancelAnimationFrame(frame);
+  },[entries,query,returnQuery]);
+  function guardRecovery(event:MouseEvent<HTMLAnchorElement>){
+    const disconnected=!navigator.onLine;
+    if(offline||disconnected){
+      event.preventDefault();
+      if(disconnected)setOffline(true);
+      return false;
+    }
+    return true;
+  }
   function focusSearch(clear=false){
-    if(clear){pending.current=null;setQuery('');}
+    if(clear){pending.current=null;setReturnQuery(null);setQuery('');}
     input.current?.focus({preventScroll:true});
     input.current?.scrollIntoView({behavior:'instant',block:'center'});
   }
   if(entries===null)return <p className="no-print text-sm leading-6 text-[var(--text-muted)]">فهرس الحالات الكامل متاح بالأسفل بدون JavaScript؛ استخدم بحث المتصفح باسم الحالة أو المجموعة.</p>;
   const matches=searchReleaseCases(query,entries);
+  const noMatch=Boolean(query.trim())&&matches.length===0;
   return <div role="search" aria-label={'بحث أمثلة '+config.name} className="no-print my-3 min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3"
     onKeyDown={event=>{
-      if(event.nativeEvent.isComposing||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||!(event.target instanceof Element))return;
+      if(event.nativeEvent.isComposing||event.nativeEvent.keyCode===229||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||!(event.target instanceof Element))return;
       if(event.key==='Enter'&&event.repeat&&event.target.closest('a,button'))event.preventDefault();
       if(event.key==='Escape'&&event.target!==input.current&&!event.repeat){event.preventDefault();focusSearch();}
     }}>
@@ -82,17 +118,32 @@ export function ProductionCaseFinder({kind}:{kind:keyof typeof variants}){
     <div className="mt-2 flex flex-wrap items-center gap-2">
       <input ref={input} id={fieldId} type="search" dir="auto" value={query} aria-describedby={fieldId+'-help'} aria-keyshortcuts="Enter Escape"
         placeholder={config.placeholder}
-        onChange={event=>{pending.current=null;setQuery(event.target.value);}}
+        onChange={event=>{pending.current=null;setReturnQuery(null);setQuery(event.target.value);}}
         onKeyDown={event=>{
-          if(event.nativeEvent.isComposing||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
-          if(event.key==='Enter'){event.preventDefault();if(!event.repeat){const first=list.current?.querySelector('a');first?.focus({preventScroll:true});first?.scrollIntoView({behavior:'instant',block:'center'});}}
+          if(event.nativeEvent.isComposing||event.nativeEvent.keyCode===229||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
+          if(event.key==='Enter'){event.preventDefault();if(!event.repeat){const first=list.current?.querySelector('a')??recovery.current;first?.focus({preventScroll:true});first?.scrollIntoView({behavior:'instant',block:'center'});}}
           if(event.key==='Escape'&&query){event.preventDefault();if(!event.repeat)focusSearch(true);}
         }}
         className={'min-h-[44px] min-w-0 grow basis-32 rounded-md border border-[var(--border-color)] bg-[var(--bg-body)] px-3 text-sm '+focus}/>
       {query&&<button type="button" onClick={()=>focusSearch(true)} className={styles.secondary+' '+focus}>امسح البحث</button>}
     </div>
-    <p id={fieldId+'-help'} className="mt-2 text-xs leading-6 text-[var(--text-muted)]">البحث في أسماء الحالات وعناوينها ومجموعاتها، مش نص الإجابات أو سجلات مشروعك. <bdi dir="ltr">Enter</bdi> يحدد أول نتيجة؛ اضغط مرة ثانية لفتحها. <bdi dir="ltr">Escape</bdi> يرجع للحقل ثم يمسحه من داخله. القائمة الكاملة بالأسفل لا تتغير.</p>
+    <p id={fieldId+'-help'} className="mt-2 text-xs leading-6 text-[var(--text-muted)]">البحث في أسماء حالات هذه المحاضرة وعناوينها ومجموعاتها، مش نص الإجابات أو سجلات مشروعك. <bdi dir="ltr">Enter</bdi> يحدد أول نتيجة أو رابط فهارس المحاضرات عند غياب النتائج؛ اضغط مرة ثانية لفتحه. <bdi dir="ltr">Escape</bdi> يرجع للحقل ثم يمسحه من داخله. القائمة الكاملة بالأسفل لا تتغير.</p>
     <p role="status" className="mt-1 text-sm font-bold leading-6">{!query.trim()?'':matches.length?<>{'حالات مطابقة: '}<bdi dir="ltr">{matches.length}</bdi></>:'ما لقينا حالة مطابقة. جرّب كلمة من عنوان الحالة أو اسم المجموعة.'}</p>
+    {noMatch&&<div className="mt-2 min-w-0 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-2">
+      <a ref={recovery} href={offline?undefined:PRODUCTION_LECTURE_INDEX_PATH} role={offline?'link':undefined} tabIndex={offline?0:undefined}
+        aria-disabled={offline||undefined} aria-describedby={fieldId+'-recovery-help'+(offline?' '+fieldId+'-offline':'')}
+        onClick={event=>{
+          if(!guardRecovery(event))return;
+          const link=internalSameTabLink(event);
+          if(!link)return;
+          lectureReturn.remember(window.location.href,{query});
+          event.preventDefault();
+          router.push(link.pathname+link.search+link.hash);
+        }} onAuxClick={guardRecovery}
+        className={styles.secondary+' w-full min-w-0 [overflow-wrap:anywhere] '+focus+(offline?' cursor-not-allowed':'')}>راجع فهارس أمثلة المحاضرات الأخرى عند الاتصال</a>
+      <p id={fieldId+'-recovery-help'} className="mt-2 text-xs leading-6 text-[var(--text-muted)]">هذا رابط لفهرس المحاضرات السبع، مش بحث في كل الحالات أو نتيجة مؤكدة. عبارة البحث تبقى محلية؛ إذا رجعت مباشرة من الفهرس بزر الرجوع في نفس التبويب نستعيدها ما دام التطبيق مفتوحًا.</p>
+      {offline&&<p id={fieldId+'-offline'} className="mt-1 text-sm font-bold leading-6">المتصفح بدون اتصال. القائمة الأصلية في هذه المحاضرة ما زالت أمامك.</p>}
+    </div>}
     {matches.length>0&&<ul ref={list} aria-label={'نتائج بحث '+config.name} className="mt-2 grid gap-2 sm:grid-cols-2">
       {matches.map(item=><li key={item.id} className="min-w-0 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-2">
         <p id={fieldId+"-group-"+item.id} className="px-1 text-xs leading-6 text-[var(--text-muted)]"><BidiText text={item.group}/></p>
