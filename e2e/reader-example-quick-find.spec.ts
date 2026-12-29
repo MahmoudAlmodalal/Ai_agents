@@ -95,9 +95,15 @@ test('a newly saved reader searches the actual cached index disconnected with no
   const whole=outer.getByRole('link',{name:'ابحث في جميع أمثلة المسار عند الاتصال',exact:true});
   await expect(whole).toHaveAttribute('aria-disabled','true');
   await expect(whole).not.toHaveAttribute('href',/.+/);
+  const search=finder.getByRole('searchbox');
+  await search.press('Enter');
+  await expect(whole).toBeFocused();
   await whole.press('Enter');
   await expect(fresh).toHaveURL(route+'#reader-example-index-open');
-  await finder.getByRole('searchbox').fill('listener_cleanup_lab.mjs');
+  await whole.press('Escape');
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue('mutable_cursor_lab.py');
+  await search.fill('listener_cleanup_lab.mjs');
   await expect(whole).toHaveCount(0);
   await expect(finder.getByRole('status')).toContainText('نتائج في هذا الدرس: 1');
   await finder.getByRole('link',{name:'افتح المثال: '+label,exact:true}).press('Enter');
@@ -113,7 +119,7 @@ const longReaders=[
   ['frontend-backend-integration',18,'integration-session-switch-proof','session_switch_lab.mjs'],
   ['full-stack-journey-testing',13,'test-pipeline-status-proof','pipeline_status_lab.sh'],
   ['database-performance-engineering',14,'db-pooled-percentile-proof','percentile_pool_lab.py'],
-  ['project-handoff-package',10,'handoff-submodule-proof','handoff_submodule_lab.py'],
+  ['project-handoff-package',11,'handoff-executable-mode-proof','handoff_exec_mode_lab.py'],
 ] as const;
 
 for(const [slug,count,anchor,filename] of longReaders){
@@ -222,11 +228,31 @@ test('a local no-match can open the whole-course search without transferring the
   await expect(link).toHaveAttribute('href','/learn/examples#example-directory-search');
   await expect(link).toHaveAccessibleDescription(/عبارة البحث الحالية لا تنتقل في الرابط ولا تُحفظ/);
   expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  const localUrl=page.url();
+  await page.keyboard.down('Enter');
+  await expect(link).toBeFocused({timeout:1200});
+  await page.keyboard.down('Enter');
+  await page.keyboard.up('Enter');
+  await expect(page).toHaveURL(localUrl);
+  await link.focus();
+  await expect(link).toHaveAttribute('aria-keyshortcuts','Escape');
+  expect(await link.evaluate(node=>node.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true,isComposing:true})))).toBe(true);
+  await expect(link).toBeFocused();
+  await page.keyboard.down('Escape');
+  await expect(query).toBeFocused({timeout:1200});
+  await page.keyboard.down('Escape');
+  await page.keyboard.up('Escape');
+  await expect(query).toHaveValue(other);
   await link.focus();
   await context.setOffline(true);
   await expect(link).toHaveAttribute('aria-disabled','true');
   await expect(link).not.toHaveAttribute('href',/.+/);
   await expect(link).toBeFocused();
+  await link.press('Escape');
+  await expect(query).toBeFocused({timeout:1200});
+  await expect(query).toHaveValue(other);
+  await query.press('Enter');
+  await expect(link).toBeFocused({timeout:1200});
   await link.press('Enter');
   await expect(page).toHaveURL(route+'#reader-example-index-open');
   await expect(query).toHaveValue(other);

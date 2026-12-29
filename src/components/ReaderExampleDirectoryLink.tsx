@@ -1,11 +1,11 @@
 'use client';
 
-import {useEffect,useId,useState} from 'react';
+import {useEffect,useId,useState,type Ref} from 'react';
 
 /** The site directory is not part of an individual saved lesson. Keep a
  * native, labelled link before hydration, and pause only that destination
  * on an observed offline signal without displacing keyboard focus. */
-export function ReaderExampleDirectoryLink({href,scope='topic'}:{href:string;scope?:'topic'|'course'}){
+export function ReaderExampleDirectoryLink({href,scope='topic',linkRef}:{href:string;scope?:'topic'|'course';linkRef?:Ref<HTMLAnchorElement>}){
   const [offline,setOffline]=useState(false);
   const description=useId();
   const connection=useId();
@@ -21,7 +21,7 @@ export function ReaderExampleDirectoryLink({href,scope='topic'}:{href:string;sco
   },[]);
   const all=scope==='course';
   return <aside data-reader-example-directory="true" data-directory-scope={scope} aria-label={all?'البحث في جميع أمثلة المسار على الموقع':'فهرس أمثلة المسار على الموقع'} className="no-print my-3 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-2">
-    <a href={offline?undefined:href} role={offline?'link':undefined} tabIndex={offline?0:undefined} aria-disabled={offline||undefined}
+    <a ref={linkRef} aria-keyshortcuts={all?'Escape':undefined} href={offline?undefined:href} role={offline?'link':undefined} tabIndex={offline?0:undefined} aria-disabled={offline||undefined}
       aria-describedby={offline?description+' '+connection:description}
       onClick={event=>{if(offline||!navigator.onLine){event.preventDefault();setOffline(true);}}}
       className={'inline-flex min-h-[44px] min-w-[44px] max-w-full items-center rounded-md px-2 py-1.5 text-sm font-bold [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] '+(offline?'cursor-not-allowed text-[var(--text-muted)]':'text-[var(--primary)] underline underline-offset-4')}>

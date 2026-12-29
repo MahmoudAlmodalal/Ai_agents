@@ -13,6 +13,7 @@ export function ReaderExampleQuickFind({entries,courseDirectoryHref}:{entries:re
   const [query,setQuery]=useState('');
   const input=useRef<HTMLInputElement>(null);
   const results=useRef<HTMLUListElement>(null);
+  const directoryLink=useRef<HTMLAnchorElement>(null);
   useEffect(()=>setReady(true),[]);
   const matches=matchReaderExamples(query,entries);
   function focusInput(clear=false){
@@ -20,7 +21,14 @@ export function ReaderExampleQuickFind({entries,courseDirectoryHref}:{entries:re
     input.current?.focus({preventScroll:true});
     input.current?.scrollIntoView({block:'nearest',behavior:'instant'});
   }
-  return <details className="my-2 min-w-0 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-2">
+  return <details className="my-2 min-w-0 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-2"
+    onKeyDown={event=>{
+      // The no-match directory link sits outside the local results region,
+      // but participates in the same keyboard loop, even when offline.
+      if(event.target!==directoryLink.current||event.defaultPrevented||event.nativeEvent.isComposing||event.nativeEvent.keyCode===229||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
+      if(event.key==='Enter'&&event.repeat){event.preventDefault();return;}
+      if(event.key==='Escape'){event.preventDefault();if(!event.repeat)focusInput();}
+    }}>
     <summary className={'min-h-[44px] cursor-pointer rounded-md py-2 text-sm font-bold '+focus}>ابحث ضمن أمثلة هذا الدرس</summary>
     {!ready?<p className="pb-2 text-xs leading-6 text-[var(--text-muted)]">البحث التفاعلي يحتاج JavaScript. القائمة الكاملة موجودة تحت هذا الجزء؛ استخدم بحث المتصفح بالعنوان أو اسم الكود.</p>:<>
       <div role="search" aria-label="بحث محلي في أمثلة الدرس" className="min-w-0 border-t border-[var(--border-color)] py-2"
@@ -37,14 +45,14 @@ export function ReaderExampleQuickFind({entries,courseDirectoryHref}:{entries:re
               if(event.nativeEvent.isComposing||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
               if(event.key==='Enter'){
                 event.preventDefault();
-                if(!event.repeat){const first=results.current?.querySelector('a');first?.focus({preventScroll:true});first?.scrollIntoView({block:'nearest',behavior:'instant'});}
+                if(!event.repeat){const first=results.current?.querySelector('a')??directoryLink.current;first?.focus({preventScroll:true});first?.scrollIntoView({block:'nearest',behavior:'instant'});}
               }
               if(event.key==='Escape'&&query){event.preventDefault();if(!event.repeat)focusInput(true);}
             }}
             className={'min-h-[44px] min-w-0 grow basis-36 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-2 text-sm '+focus}/>
           {query&&<button type="button" className={action} onClick={()=>focusInput(true)}>امسح بحث الدرس</button>}
         </div>
-        <p id="reader-example-quick-help" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">بحث بعناوين هذا الدرس وأسماء رؤوس الكود فقط، مش بكل الشرح. القائمة الأصلية ما بتتغيّر، وعبارة البحث ما بتنحفظ. <bdi dir="ltr">Enter</bdi> يركّز أول نتيجة، و<bdi dir="ltr">Escape</bdi> يرجع للحقل أو يمسحه. الاسم مش رابط تنزيل.</p>
+        <p id="reader-example-quick-help" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">بحث بعناوين هذا الدرس وأسماء رؤوس الكود فقط، مش بكل الشرح. القائمة الأصلية ما بتتغيّر، وعبارة البحث ما بتنحفظ. <bdi dir="ltr">Enter</bdi> يركّز أول نتيجة، أو رابط الفهرس العام إذا ما لقينا نتيجة محلية، و<bdi dir="ltr">Escape</bdi> يرجع للحقل أو يمسحه. الاسم مش رابط تنزيل.</p>
         <p role="status" className="mt-2 text-sm font-bold leading-6">{query.trim()?(matches.length?<>نتائج في هذا الدرس: <bdi dir="ltr">{matches.length}</bdi></>:'ما لقينا عنوان أو اسم كود مطابق في هذا الدرس.'):'اكتب كلمة من العنوان أو اسم الكود.'}</p>
         {matches.length>0&&<ul ref={results} aria-label="نتائج بحث الدرس" className="mt-1 grid min-w-0 gap-1 sm:grid-cols-2">
           {matches.map(entry=><li key={entry.id} className="min-w-0 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-1">
@@ -53,7 +61,7 @@ export function ReaderExampleQuickFind({entries,courseDirectoryHref}:{entries:re
           </li>)}
         </ul>}
       </div>
-      {query.trim()&&matches.length===0&&<ReaderExampleDirectoryLink scope="course" href={courseDirectoryHref}/>}
+      {query.trim()&&matches.length===0&&<ReaderExampleDirectoryLink scope="course" href={courseDirectoryHref} linkRef={directoryLink}/>}
       </>}
   </details>;
 }
