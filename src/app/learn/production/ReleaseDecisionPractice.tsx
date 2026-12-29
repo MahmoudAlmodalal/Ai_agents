@@ -502,6 +502,20 @@ export function ReleaseDecisionPractice() {
           <a href={`#${RELEASE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق نطاق بيانات الحساب</a>
           <a href="/learn/auth-permissions" className={`${styles.secondary} ms-2`}>راجع درس المصادقة والصلاحيات</a>
         </section>
+        <section className={styles.traceTakeaways} aria-labelledby="release-report-access-after-change">
+          <h3 id="release-report-access-after-change" tabIndex={-1} className={styles.jumpTarget}>التقرير تولّد قبل تغيير الصلاحية. هل لسه مسموح تنزيله؟</h3>
+          <p><strong>مثال افتراضي مستقل:</strong> في بيئة اختبار معزولة، حساب تدريبي مخوّل أنشأ التقرير الاصطناعي <bdi dir="ltr"><code>REPORT-27</code></bdi> وفتح ملفه وقرأ المعرّف المتوقع. سياسة المثال تشترط صلاحية التقرير الحالية عند كل تنزيل جديد، حتى للملفات المنشأة سابقًا. بعد قرار تجريبي مخوّل بسحب إذن التقرير من الحساب، اختفى الزر من القائمة.</p>
+          <dl className={styles.concepts}>
+            <div><dt>قبل تغيير الإذن</dt><dd>إنشاء التقرير وفتحه نجحا في المثال. هذا دليل على المسار المصرّح به قبل التغيير فقط.</dd></div>
+            <div><dt>بعد تغيير الإذن</dt><dd>في محاولة تنزيل جديدة لنفس التقرير الاصطناعي عبر خدمة الاختبار، رجعت الخدمة <bdi dir="ltr"><code>200</code></bdi> وظهر محتوى الملف، مع إن الشرط المتفق عليه رفض الطلب من هذا الحساب. اختفاء الزر حقّق شرط العرض، لكن شرط منع تنزيل جديد فشل. أوقف الإصدار لهذا المسار حتى يُراجع فحص الإذن عند الوصول للملف.</dd></div>
+            <div><dt>كيف تفصل الفحصين؟</dt><dd>سجّل نتيجة تنزيل مسموح قبل تغيير الإذن، ووقت القرار ومتى يصبح نافذًا، وهوية الحساب والملف الاصطناعي، ثم نتيجة طلب جديد بعد نفاذ التغيير. تحقّق إنه رد خدمة جديد مش نسخة محلية سابقة، واطلب دليل رفض الطلب وعدم تسليم محتوى الملف. افحص إن الحساب الذي ما زال مخوّلًا يقدر يفتح الملف المسموح له. لا توسّع صلاحيات الحساب الذي سُحب إذنه ولا تستخدم ملفات حقيقية.</dd></div>
+          </dl>
+          <p>منع الطلبات الجديدة مش وعد بمسح نسخة سبق تنزيلها على جهاز المستخدم. إذا ما قدرت تميّز بين الرد الجديد والملف المحلي، سجّل «دليل منع التنزيل الجديد غير مؤكّد». هذه حالة تعليمية، لا تغيير صلاحية أو تنزيل فعلي؛ إعادة الفحص لم تُنفّذ.</p>
+          <div className={styles.evidenceSheetActions}>
+            <a href="/learn/auth-permissions#auth-action-scope-proof" className={styles.secondary}>راجع مختبر فصل الإذن حسب الإجراء في درس الصلاحيات</a>
+            <a href={`#${RELEASE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق الإذن وقت التنزيل</a>
+          </div>
+        </section>
         <ReleaseExampleReturn caseId="release-student-role" />
       </details>
       <details className={styles.releaseAnswer}>

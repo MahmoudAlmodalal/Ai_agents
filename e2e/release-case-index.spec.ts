@@ -1408,3 +1408,42 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for(const javaScriptEnabled of [true,false]){
+  test(`report generation permission does not establish permission for a later download (scripts ${javaScriptEnabled})`,async({browser,baseURL})=>{
+    const context=await browser.newContext({baseURL,javaScriptEnabled,viewport:{width:320,height:800}});
+    try{
+      const page=await context.newPage();
+      await page.goto('/learn/production/18#release-student-role');
+      const summary=page.locator('#release-student-role');
+      await expect(summary).toBeFocused();
+      if(!javaScriptEnabled && await summary.locator('..').getAttribute('open')===null)await summary.press('Enter');
+      await expect(summary.locator('..')).toHaveAttribute('open','');
+      const example=page.getByRole('region',{name:'التقرير تولّد قبل تغيير الصلاحية. هل لسه مسموح تنزيله؟',exact:true});
+      await expect(example.locator('bdi[dir="ltr"]')).toHaveText(['REPORT-27','200']);
+      await expect(example).toContainText('شرط منع تنزيل جديد فشل');
+      await expect(example).toContainText('رد خدمة جديد مش نسخة محلية سابقة');
+      await expect(example).toContainText('عدم تسليم محتوى الملف');
+      await expect(example).toContainText('الحساب الذي ما زال مخوّلًا');
+      await expect(example).toContainText('مش وعد بمسح نسخة سبق تنزيلها');
+      await expect(example).toContainText('دليل منع التنزيل الجديد غير مؤكّد');
+      await expect(example).toContainText('إعادة الفحص لم تُنفّذ');
+      await expect(example.getByRole('link',{name:'راجع مختبر فصل الإذن حسب الإجراء في درس الصلاحيات'})).toHaveAttribute('href','/learn/auth-permissions#auth-action-scope-proof');
+      const link=example.getByRole('link',{name:'افتح قالب توثيق الإذن وقت التنزيل'});
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      await expect(page).toHaveURL('/learn/production/18#release-decision-worksheet');
+      const sheet=page.locator('#release-decision-worksheet'),panel=sheet.locator('..');
+      await expect(sheet).toBeFocused();
+      if(!javaScriptEnabled && await panel.getAttribute('open')===null)await sheet.press('Enter');
+      await expect(panel).toHaveAttribute('open','');
+      const field=panel.getByRole('textbox',{name:'قالب Markdown'});
+      await expect(field).toHaveValue(/إذا تغيّر إذن الوصول لملف سابق:.*وقت نفاذ التغيير.*نتيجة التنزيل قبل التغيير وبعده.*رد الخدمة الجديد.*لم يُفحص/);
+      await expect(field).not.toHaveValue(/REPORT-27|شرط منع تنزيل جديد فشل/);
+      const [download]=await Promise.all([page.waitForEvent('download'),panel.getByRole('link',{name:'تنزيل القالب: release-checklist.md'}).press('Enter')]);
+      const chunks:Uint8Array[]=[];for await(const chunk of await download.createReadStream())chunks.push(chunk);
+      expect(Buffer.concat(chunks).toString('utf8')).toBe(await field.inputValue());
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+    }finally{await context.close();}
+  });
+}
