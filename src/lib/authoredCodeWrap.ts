@@ -39,7 +39,7 @@ export function attachAuthoredCodeWrap(root: HTMLElement, idPrefix: string) {
 
     function resetScroll() {
       if (!managesScroll) return;
-      for (const attr of ['tabindex', 'role', 'aria-label', 'aria-describedby', 'data-code-overflow']) pre.removeAttribute(attr);
+      for (const attr of ['tabindex', 'role', 'aria-label', 'aria-describedby', 'data-code-overflow', 'data-code-reading-focus']) pre.removeAttribute(attr);
     }
 
     let wrapped = false;
@@ -55,6 +55,19 @@ export function attachAuthoredCodeWrap(root: HTMLElement, idPrefix: string) {
           pre.setAttribute('aria-label', `كود قابل للتمرير: ${label}`);
           pre.setAttribute('aria-describedby', hint.id);
           pre.setAttribute('data-code-overflow', '');
+          pre.removeAttribute('data-code-reading-focus');
+        } else if (doc.activeElement === pre) {
+          // A resize or font change can make a focused scroll region fit.
+          // Removing tabindex altogether here blurs it in Chromium and can
+          // turn the learner's next arrow key into preview navigation.
+          // Keep programmatic focus, but do not add a new sequential tab stop
+          // or describe the now-unneeded horizontal scrolling.
+          pre.tabIndex = -1;
+          pre.setAttribute('role', 'region');
+          pre.setAttribute('aria-label', `كود: ${label}`);
+          pre.removeAttribute('aria-describedby');
+          pre.removeAttribute('data-code-overflow');
+          pre.setAttribute('data-code-reading-focus', '');
         } else resetScroll();
       }
     }
@@ -68,10 +81,12 @@ export function attachAuthoredCodeWrap(root: HTMLElement, idPrefix: string) {
     }
     toggle.addEventListener('click', onClick);
     toggle.addEventListener('blur', update);
+    pre.addEventListener('blur', update);
     update();
     return [{ pre, update, remove() {
       toggle.removeEventListener('click', onClick);
       toggle.removeEventListener('blur', update);
+      pre.removeEventListener('blur', update);
       toggle.remove();
       hint.remove();
       resetScroll();

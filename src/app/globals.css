@@ -815,7 +815,7 @@ body {
     overflow-wrap: anywhere;
   }
 }
-pre.code-content[data-code-overflow]:focus-visible {
+pre.code-content:is([data-code-overflow], [data-code-reading-focus]):focus-visible {
   outline: 2px solid #7dd3fc;
   outline-offset: -3px;
 }
