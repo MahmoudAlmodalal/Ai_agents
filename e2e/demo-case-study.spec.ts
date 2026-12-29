@@ -1858,3 +1858,48 @@ test('completed rehearsal exports only explicit timer notes and never modifies t
   await expect(region.getByRole('button',{name:'ابدأ التدريب'})).toBeFocused();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
+
+for(const javaScriptEnabled of [true,false]){
+  test(`mean task savings and total time savings answer different questions (scripts ${javaScriptEnabled})`,async({browser,baseURL})=>{
+    const context=await browser.newContext({baseURL,javaScriptEnabled,viewport:{width:320,height:800}});
+    try{
+      const page=await context.newPage();await page.goto('/learn/production/20#demo-timing-comparison');
+      const summary=page.locator('#demo-timing-comparison');
+      await expect(summary).toBeFocused();
+      if(!javaScriptEnabled&&await summary.locator('..').getAttribute('open')===null)await summary.press('Enter');
+      const example=page.getByRole('region',{name:'متوسط نسب التوفير ٣٠٪. هل وقت المهمتين كله قلّ ٣٠٪؟',exact:true});
+      await expect(example.locator('bdi[dir="ltr"]')).toHaveText(['(50% + 10%) / 2 = 30%','(110 - 95) / 110 × 100 ≈ 13.6%']);
+      await expect(example).toContainText('يعطي كل مهمة الوزن نفسه');
+      await expect(example).toContainText('١١٠ ثوانٍ يدويًا، و٩٥ بمساعدة الوكيل');
+      await expect(example).toContainText('فرق ١٥ ثانية');
+      await expect(example).toContainText('نسبة التوفير لتلك المهمة غير قابلة للحساب');
+      await expect(example).toContainText('افصلها عن أزمنة المهام المكتملة');
+      await expect(example).toContainText('لا تعتبرها توفيرًا ماليًا');
+      await expect(example).toContainText('ما قسنا تطبيقًا أو استدعينا نموذجًا');
+
+      // Arithmetic on the illustrative paired durations, not a live benchmark.
+      const pairs=[{manual:10,assisted:5},{manual:100,assisted:90}];
+      const total=(key:'manual'|'assisted')=>pairs.reduce((n,pair)=>n+pair[key],0);
+      const percent=(manual:number,assisted:number)=>manual===0?null:100*(manual-assisted)/manual;
+      const mean=pairs.reduce((n,pair)=>n+percent(pair.manual,pair.assisted)!,0)/pairs.length;
+      expect(mean).toBe(30);
+      expect(total('manual')).toBe(110);
+      expect(total('assisted')).toBe(95);
+      expect(percent(total('manual'),total('assisted'))!.toFixed(1)).toBe('13.6');
+      expect(percent(0,0)).toBeNull();
+
+      await expect(example.getByRole('link',{name:'راجع كيف توثّق المحاولة غير المكتملة'})).toHaveAttribute('href','#demo-timing-incomplete-attempts');
+      const link=example.getByRole('link',{name:'وثّق طريقة تجميع زمن المقارنة في القالب الفارغ'});
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      const heading=page.locator('#demo-case-study-blank');
+      await expect(heading).toBeFocused();
+      const panel=heading.locator('..'),field=panel.getByRole('textbox',{name:'قالب Markdown'});
+      await expect(field).toHaveValue(/إذا حسبت نسبة توفير الزمن:.*زمن الأساس والزمن المقارن لكل زوج.*قاعدة متوسط النسب أو نسبة الفرق من الإجمالي والمقام.*الحالات ذات المقام صفر أو غير المكتملة/);
+      await expect(field).not.toHaveValue(/13\.6%|٣٠٪|فرق ١٥ ثانية/);
+      const [file]=await Promise.all([page.waitForEvent('download'),panel.getByRole('link',{name:'تنزيل القالب: case-study.md',exact:true}).press('Enter')]);
+      expect(readFileSync(await file.path(),'utf8')).toBe(await field.inputValue());
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+    }finally{await context.close();}
+  });
+}
