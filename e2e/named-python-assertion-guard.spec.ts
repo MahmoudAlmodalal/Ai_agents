@@ -50,7 +50,7 @@ const cases=[
   ["backend-database-deployment","backend-cors-preflight-proof","cors_preflight_lab.py","39d03f32730dc5dab247b6fcb9f47bab5a146bb01b1fa952bc2bd035a3d03305"],
   ["backend-database-deployment","backend-column-rename-proof","column_rename_lab.py","19a02a59c79f573f3a2bb8571dbe928323df54e952dea9951763cf579ce9b7d8"],
   ["project-operations-runbook","backup-identity-proof","backup_identity_lab.py","1bd1a4ccf706b0fce2cecd72319b9029d8de97c05c9593c8497d479068f354d3"],
-  ["project-operations-runbook","restore-relation-proof","restore_relations_lab.py","9af005c2621e9a717dfbe8237c41275473485d18197905e36be00b4367026cd1"],
+  ["project-operations-runbook","restore-relation-proof","restore_relations_lab.py","f145557ad0620c635ed6f25b6426344e64e44c5dab69862d8178619e89faa0e9"],
   ["project-operations-runbook","restore-id-history-proof","restore_id_history_lab.py","5e41e54e5daa5eb8904342277c47683a5fd5f0be8fad79e41ad358ba83c25779"],
   ["project-operations-runbook","backup-export-snapshot-proof","export_snapshot_lab.py","5dd45c4a4e9049456ab63bead59944242b925ae38c3b16ab3528b11f7b785757"],
   ["project-handoff-package","handoff-archive-name-case-proof","handoff_name_case.py","23c4bfcd091a2163b910a23d1608febc97d89d589a80f703b11a0518ebd60130"],

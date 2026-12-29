@@ -15,18 +15,25 @@ function verify(source:string){
   expect(result.status,result.stderr).toBe(0);
   expect(result.stderr).toBe('');
   expect(result.stdout.trim().split('\n')).toEqual([
-    'complete (True, True, True, True) [] [(10, 1)] sample passes',
-    "dangling (True, False, True, False) [('loans', 10, 'items', 0)] [(10, 99)] reject",
-    'missing constraint (True, True, False, True) [] [(10, 1)] reject',
-    'wrong valid item (True, True, True, False) [] [(10, 2)] reject',
-    'Four local restores only; app, PostgreSQL and RPO/RTO NOT RUN',
+    "complete (True, True, True, True, True, True) [] [(10, 1)] sample passes",
+    "dangling (True, False, True, True, True, False) [('loans', 10, 'items', 0)] [(10, 99)] reject",
+    "missing constraint (True, True, False, False, True, True) [] [(10, 1)] reject",
+    "wrong valid item (True, True, True, True, True, False) [] [(10, 2)] reject",
+    "delete cascade (True, True, True, False, True, True) [] [(10, 1)] reject",
+    "update cascade (True, True, True, False, True, True) [] [(10, 1)] reject",
+    "nullable present (True, True, True, True, False, True) [] [(10, 1)] reject",
+    "nullable missing (True, True, True, True, False, False) [] [(10, None)] reject",
+    "Eight local restores only; app, PostgreSQL and RPO/RTO NOT RUN",
   ]);
   for(const [before,after,diagnosis] of [
     ['violations == [],','True,','dangling'],
     ['schema == EXPECTED_FK,','True,','missing constraint'],
     ['loans == EXPECTED,','len(loans) == 1,','dangling'],
     ['if all(checks) else "reject"','if checks[0] else "reject"','AssertionError'],
-    ['fk = ", FOREIGN KEY(item_id) REFERENCES items(id)" if has_fk else ""','fk = ""','complete'],
+    ['fk = (", FOREIGN KEY(item_id) REFERENCES items(id)" + action_clause) if has_fk else ""','fk = ""','complete'],
+    ['actions == EXPECTED_ACTIONS,','[r[0] for r in actions] == ["NO ACTION"],','delete cascade'],
+    ['actions == EXPECTED_ACTIONS,','[r[1] for r in actions] == ["NO ACTION"],','update cascade'],
+    ['required_column == [("item_id", 1)],','True,','nullable present'],
   ]){
     const mutation=source.replace(before,after);
     expect(mutation).not.toBe(source);
@@ -49,6 +56,8 @@ for(const javaScriptEnabled of [true,false]){
       await expect(lab).toContainText('المخطط لا يعرّف المرجع المطلوب');
       await expect(lab).toContainText('الطلب 10 مربوط بالمعدّة 2 بدل 1');
       await expect(lab).toContainText('تفعيل foreign_keys في اتصال التحقق لا يصلح تلقائيًا');
+      await expect(lab).toContainText('لم نجرّب حذف أو تحديث أي معدّة');
+      await expect(lab).toContainText('لا يظهر خرق FK لمجرد NULL');
       if(javaScriptEnabled){
         await ctx.grantPermissions(['clipboard-read','clipboard-write']);
         await lab.getByRole('button',{name:'نسخ مختبر علاقات البيانات المستعادة'}).press('Enter');
@@ -91,7 +100,7 @@ test('both extracted archives preserve restore relation checks, prior native lab
       const entry=reader.locator('#archive-example-link-'+id);await entry.press('Enter');
       const lab=reader.getByRole('region',{name:title,exact:true});await expect(lab.getByRole('heading')).toBeFocused();
       const code=(await lab.locator('pre code').textContent())!;expect(code).toBe(source);verify(code);
-      await lab.locator(':scope > details > summary').press('Enter');await expect(lab).toContainText('نفس العدد في الحالات الأربع');
+      await lab.locator(':scope > details > summary').press('Enter');await expect(lab).toContainText('نفس العدد في الحالات الثماني');
       expect(existsSync(folder+'labs/restore_relations_lab.py')).toBe(false);
       expect(existsSync(folder+'labs/restore_lab.py')).toBe(true);
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
