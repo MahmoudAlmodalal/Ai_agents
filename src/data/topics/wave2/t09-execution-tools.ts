@@ -2572,7 +2572,8 @@ A=reviewed B=pending</pre>
       <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>صفحة أولى</strong><p dir="ltr" class="font-mono text-left">[A, B] · next=k2</p><p>نحتفظ بالمعرّفات التي ظهرت. وجود k2 يعني أن الفحص لم يكتمل.</p></div>
       <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>صفحة تالية</strong><p dir="ltr" class="font-mono text-left">cursor=k2 · [C] · next=null</p><p>نراجع أنها لنفس المشروع والإصدار وللمؤشر المتوقع. في عقد العينة فقط null الصريح يعني نهاية القائمة.</p></div>
     </div>
-    <p class="mt-2 leading-7"><strong>توقّع قبل التشغيل:</strong> ما الفرق بين صفحة فارغة مع مؤشر متابعة وصفحة أخيرة فارغة؟ ماذا يحدث لو تكرر المؤشر، أو رجعت صفحة من إصدار آخر، أو تكرر معرّف داخل الصفحات؟</p>
+    <p class="mt-2 leading-7"><strong>توقّع قبل التشغيل:</strong> ما الفرق بين صفحة فارغة مع مؤشر متابعة وصفحة أخيرة فارغة؟ ماذا يحدث لو تكرر المؤشر، أو رجعت صفحة من إصدار آخر، أو تكرر معرّف داخل الصفحات؟ ولو وصل النص <bdi dir="ltr"><code>"C"</code></bdi> بدل قائمة المعرّفات <bdi dir="ltr"><code>["C"]</code></bdi>، هل يجوز اعتبار الشاشة موجودة؟</p>
+    <p class="mt-2 leading-7"><strong>عقد العينة:</strong> كل صفحة قاموس، و<code dir="ltr">ids</code> قائمة (قد تكون فارغة) من نصوص غير فارغة وليست مسافات فقط. مؤشر المتابعة إما <code dir="ltr">null</code> الصريح أو نص غير فارغ وليس مسافات فقط. لا نطبّع هوية المعرّف أو المؤشر؛ نقارن النص الأصلي. النص المفرد، الأرقام، الكائنات وغياب القائمة لا تُحوّل تلقائيًا إلى بيانات صحيحة. نفحص شكل الصفحة قبل إضافة معرّفاتها، ولا نعمّم هذا العقد على أدوات MCP الحقيقية.</p>
     <p class="mt-2 leading-7">انسخ المقطع إلى ملف تدريبي <bdi dir="ltr"><code>mcp_page_review_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python mcp_page_review_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). لا اتصال بالأدوات أو بالشبكة؛ نفحص سجلات معدّة يدويًا داخل الذاكرة، ولا نطلب صلاحيات إضافية أو نتبع مؤشرًا من مصدر حقيقي.</p>
     <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
@@ -2599,6 +2600,8 @@ def assess(pages):
         return status, observed, target
 
     for position, item in enumerate(pages):
+        if not isinstance(item, dict):
+            return finish("invalid-record")
         if item.get("error") is True:
             return finish("tool-error")
         if item.get("error") is not False:
@@ -2610,10 +2613,16 @@ def assess(pages):
         if "next_cursor" not in item or "ids" not in item:
             return finish("incomplete-record")
         ids = item["ids"]
+        nxt = item["next_cursor"]
+        if not isinstance(ids, list):
+            return finish("invalid-ids")
+        if any(not isinstance(value, str) or not value.strip() for value in ids):
+            return finish("invalid-ids")
+        if nxt is not None and (not isinstance(nxt, str) or not nxt.strip()):
+            return finish("invalid-continuation")
         if len(set(ids)) != len(ids) or set(ids).intersection(observed):
             return finish("duplicate-id")
         observed.extend(ids)
-        nxt = item["next_cursor"]
         if nxt is None:
             return finish("complete" if position == len(pages) - 1
                           else "extra-after-end")
@@ -2651,6 +2660,26 @@ cases = [
      ("incomplete-record", [], "unknown")),
     ("extra after end", [page(None, None, ["A", "B"]), last],
      ("extra-after-end", ["A", "B"], "unknown")),
+    ("text instead of list", [page(None, None, "C")],
+     ("invalid-ids", [], "unknown")),
+    ("null ids", [first, page("k2", None, None)],
+     ("invalid-ids", ["A", "B"], "unknown")),
+    ("numeric id", [first, page("k2", None, ["C", 1])],
+     ("invalid-ids", ["A", "B"], "unknown")),
+    ("object id", [first, page("k2", None, ["C", {"id": "D"}])],
+     ("invalid-ids", ["A", "B"], "unknown")),
+    ("blank id", [first, page("k2", None, ["C", " "])],
+     ("invalid-ids", ["A", "B"], "unknown")),
+    ("list continuation", [first, page("k2", [], ["C"])],
+     ("invalid-continuation", ["A", "B"], "unknown")),
+    ("empty continuation", [first, page("k2", "", ["C"])],
+     ("invalid-continuation", ["A", "B"], "unknown")),
+    ("blank continuation", [first, page("k2", " ", ["C"])],
+     ("invalid-continuation", ["A", "B"], "unknown")),
+    ("malformed page", [first, None],
+     ("invalid-record", ["A", "B"], "unknown")),
+    ("empty final list", [first, page("k2", None, [])],
+     ("complete", ["A", "B"], "not-in-completed-scope")),
 ]
 for label, pages, expected in cases:
     actual = assess(pages)
@@ -2665,11 +2694,12 @@ print("Synthetic transcript only; live MCP and access checks NOT RUN")</code></p
         <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>ناقص:</strong> غياب الصفحات أو وصول الأولى فقط لا يحسم وجود C. الصفحة الفارغة مع مؤشر متابعة ليست نهاية؛ لو وصلت الصفحة التالية الصحيحة، تسجل C كما ظهرت.</li>
         <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>نهاية صريحة:</strong> إذا اكتمل التسلسل الصحيح ضمن نطاق العينة دون C، التقرير يقول <bdi dir="ltr">not-in-completed-scope</bdi>، وليس أنها غير موجودة عالميًا أو غير قابلة للوصول بأي حساب.</li>
         <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>صفحة غير مطابقة:</strong> المؤشر الخطأ، تبدل الإصدار، الخطأ أو تكرار معرّف: توقف المراجعة، احتفظ بالمعرّفات المقبولة السابقة، ولا تدمج محتوى الصفحة المخالفة.</li>
+        <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>شكل غير صالح:</strong> النص المفرد "C" كان يمكن أن يُقرأ كحروف؛ الآن يرفض كقائمة غير صالحة. معرّف غير نصي أو فارغ، أو مؤشر غير صالح (حتى النص الفارغ) يجعل النتيجة غير مكتملة قبل دمج أي معرّف من الصفحة. لا نعدّ <bdi dir="ltr">invalid-ids</bdi> أو <bdi dir="ltr">invalid-continuation</bdi> غيابًا مؤكدًا لـ C. القائمة الفارغة الصحيحة مع null الصريح يمكن أن تنهي النطاق.</li>
         <li class="rounded-lg border border-[var(--border-color)] p-3"><strong>مؤشر مكرر:</strong> لا تكرر الاستدعاء بلا نهاية. في العينة C ظهرت في صفحة مقبولة لكن المؤشر عاد لنفسه؛ نسجّل ظهورها مع بقاء القائمة غير مكتملة. غياب حقل المتابعة ليس null صريحًا.</li>
       </ul>
       <p class="mt-3 leading-7">هذه نتائج تصنيف سجلات معروفة، لا ضمان لقطة ثابتة من خدمة حقيقية. حتى لو كانت القائمة مكتملة، لازم نعرف نطاق الحساب والفلاتر ومصدر البيانات وهل تتغير بين الطلبات.</p>
     </details>
-    <p class="mt-3 leading-7"><strong>سجّل دليلك:</strong> في <bdi dir="ltr"><code>docs/MCP_CONFIG_REVIEW.md</code></bdi> وثّق نطاق القراءة المأذون، المؤشرات المستهلكة وحالة كل صفحة والنتيجة الناقصة أو المكتملة، بدون بيانات خاصة أو أسرار. إذا ما في نهاية مؤكدة لا تتوسع تلقائيًا في صلاحيات القراءة. هذا الفحص لا يختبر MCP أو صلاحيات حقيقية أو استدعاء فعلي؛ سجّل الفحص الحقيقي «لم يُنفّذ» إذا لم تجرّبه.</p>
+    <p class="mt-3 leading-7"><strong>سجّل دليلك:</strong> في <bdi dir="ltr"><code>docs/MCP_CONFIG_REVIEW.md</code></bdi> وثّق نطاق القراءة المأذون، شكل البيانات المقبول، المؤشرات المستهلكة وحالة كل صفحة والنتيجة الناقصة أو المكتملة، بدون بيانات خاصة أو أسرار. إذا ما في نهاية مؤكدة لا تتوسع تلقائيًا في صلاحيات القراءة. هذا الفحص لا يختبر MCP أو صلاحيات حقيقية أو استدعاء فعلي؛ سجّل الفحص الحقيقي «لم يُنفّذ» إذا لم تجرّبه.</p>
     <a href="#mcp-tool-result-local-lab" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">ارجع لمختبر نتيجة طلب القراءة المفرد</a>
     <!-- reader-example-return:mcp-page-coverage-proof -->
   </section>
