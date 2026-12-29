@@ -7,7 +7,7 @@ import { createLocalNavigationReturn, internalSameTabLink, restoreResultFocus } 
 
 type Entry = CheatsheetTopicSearchEntry & { content: ReactNode };
 type ReturnTarget = { topic: string; reference: string };
-const cheatsheetReturn = createLocalNavigationReturn<ReturnTarget & { query: string }>();
+const cheatsheetReturn = createLocalNavigationReturn<ReturnTarget & { query: string; previous: string | null }>();
 const subscribe = () => () => {};
 const onClient = () => true;
 const onServer = () => false;
@@ -22,13 +22,19 @@ export function CheatsheetTopicFilter({ entries }: { entries: readonly Entry[] }
   const [returnTarget, setReturnTarget] = useState<ReturnTarget | null>(null);
   const interactive = useSyncExternalStore(subscribe, onClient, onServer);
   const [query, setQuery] = useState('');
+  const [previousQuery, setPreviousQuery] = useState<string | null>(null);
   const index = useMemo(() => buildCheatsheetTopicIndex(entries), [entries]);
   const hits = useMemo(() => new Set(findCheatsheetTopics(query, index)), [index, query]);
   const suggestions = useMemo(() => recoveryQueries.filter(value => findCheatsheetTopics(value, index).length > 0), [index]);
 
-  function replaceQuery(next: string) {
+  function focusSearch() {
+    input.current?.focus({ preventScroll: true });
+    input.current?.scrollIntoView({ behavior: 'instant', block: 'center' });
+  }
+  function replaceQuery(next: string, previous: string | null = null) {
     setQuery(next);
-    input.current?.focus();
+    setPreviousQuery(previous);
+    focusSearch();
   }
 
   function clear() {
@@ -40,6 +46,7 @@ export function CheatsheetTopicFilter({ entries }: { entries: readonly Entry[] }
     const previous = cheatsheetReturn.take(window.location.href);
     if (!previous) return;
     setQuery(previous.query);
+    setPreviousQuery(previous.previous);
     setReturnTarget({ topic: previous.topic, reference: previous.reference });
   }, [interactive]);
 
@@ -71,7 +78,7 @@ export function CheatsheetTopicFilter({ entries }: { entries: readonly Entry[] }
     }
     const reference = link?.dataset.cheatsheetReference;
     const topic = link?.closest<HTMLElement>('details[data-cheatsheet-topic]')?.dataset.cheatsheetTopic;
-    if (reference && topic) cheatsheetReturn.remember(window.location.href, { topic, reference, query });
+    if (reference && topic) cheatsheetReturn.remember(window.location.href, { topic, reference, query, previous: previousQuery });
   }
 
   return (
@@ -91,9 +98,9 @@ export function CheatsheetTopicFilter({ entries }: { entries: readonly Entry[] }
               value={query}
               placeholder="مثل: ٠٤، SRS، أو docs/SRS.md"
               aria-describedby={`${id}-hint`}
-              onChange={(event) => setQuery(event.currentTarget.value)}
+              onChange={(event) => { setQuery(event.currentTarget.value); setPreviousQuery(null); }}
               onKeyDown={(event) => {
-                if (event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !query) return;
+                if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !query) return;
                 if (event.key === 'Escape') {
                   event.preventDefault();
                   if (!event.repeat) clear();
@@ -110,7 +117,18 @@ export function CheatsheetTopicFilter({ entries }: { entries: readonly Entry[] }
             />
             {query && <button type="button" onClick={clear} className={`min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] ${focusRing}`}>مسح البحث</button>}
           </div>
-          <p id={`${id}-hint`} className="mt-2 text-xs leading-6 text-[var(--text-muted)]">اكتب اسم الدرس، أو رقمه مثل «درس ٣١»، أو اسم ملف المخرج أو المسودة أو البرومبت المرتبط. <kbd dir="ltr">Enter</kbd> ينقلك لأول بطاقة مطابقة بدون فتحها، أو لأول اقتراح إذا ما في نتائج. الاقتراح ما بيتطبّق لحد ما تختاره. <kbd dir="ltr">Escape</kbd> من الاقتراح بيرجعك للبحث بدون مسح النص، ومن الخانة بيمسحه.</p>
+          {previousQuery !== null && <div className="mt-2 flex min-w-0 flex-wrap items-center gap-2">
+            <button type="button" onClick={() => replaceQuery(previousQuery)}
+              onKeyDown={event => {
+                if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+                if (event.key === 'Enter' && event.repeat) event.preventDefault();
+                if (event.key === 'Escape') { event.preventDefault(); if (!event.repeat) focusSearch(); }
+              }}
+              aria-describedby={`${id}-undo-hint`}
+              className={`min-h-[44px] max-w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-start text-sm font-bold text-[var(--primary)] [overflow-wrap:anywhere] ${focusRing}`}>ارجع لعبارة البحث السابقة</button>
+            <p id={`${id}-undo-hint`} className="min-w-0 text-xs leading-6 text-[var(--text-muted)]">يرجع البحث الأصلي بدون تغيير البطاقات المفتوحة؛ ما بينحفظ في الرابط أو سجلاتك.</p>
+          </div>}
+          <p id={`${id}-hint`} className="mt-2 text-xs leading-6 text-[var(--text-muted)]">اكتب اسم الدرس، أو رقمه مثل «درس ٣١»، أو اسم ملف المخرج أو المسودة أو البرومبت المرتبط. <kbd dir="ltr">Enter</kbd> ينقلك لأول بطاقة مطابقة بدون فتحها، أو لأول اقتراح إذا ما في نتائج. الاقتراح ما بيتطبّق لحد ما تختاره. بعد اختياره فيك ترجع لعبارة البحث السابقة، أو تعدّل البحث من جديد. <kbd dir="ltr">Escape</kbd> من الاقتراح بيرجعك للبحث بدون مسح النص، ومن الخانة بيمسحه.</p>
           <p role="status" className="text-xs leading-6 text-[var(--text-muted)]">
             {hits.size === 0 ? 'ما لقينا درس مطابق.' : `المعروض: ${hits.size} من ${entries.length} درسًا`}
           </p>
@@ -128,7 +146,7 @@ export function CheatsheetTopicFilter({ entries }: { entries: readonly Entry[] }
           }}>
             <h3 id={`${id}-examples`} className="text-sm font-bold">جرّب البحث برقم أو ملف أو اسم برومبت</h3>
             <div className="mt-2 flex flex-wrap gap-2">
-              {suggestions.map((value, position) => <button key={value} ref={position === 0 ? firstSuggestion : undefined} type="button" dir="auto" onClick={() => replaceQuery(value)}
+              {suggestions.map((value, position) => <button key={value} ref={position === 0 ? firstSuggestion : undefined} type="button" dir="auto" onClick={() => replaceQuery(value, query.trim() ? query : null)}
                 className={`min-h-[44px] max-w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-start text-sm font-bold text-[var(--primary)] [overflow-wrap:anywhere] ${focusRing}`}>
                 {value}
               </button>)}
