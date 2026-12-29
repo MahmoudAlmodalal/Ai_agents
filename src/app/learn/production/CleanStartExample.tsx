@@ -293,6 +293,21 @@ export function CleanStartExample() {
           <p>سجّل «بناء من النسخة المسجّلة مع تعديل محلي؛ النص الجديد ظهر في هذا البناء». ما تقول إن زميلك رح يشوف النص نفسه لما ينزّل النسخة المسجّلة وحدها. وإذا ما عرفت هل ملفات المصدر وقت البناء كانت معدّلة، سجّل نطاق البناء «غير مؤكّد» بدل وصفه بالنظيف.</p>
           <p>راجع الفرق بدون تعديل الملفات، وسجّل أسماء الملفات المعنية فقط إذا آمنة. لفحص ما استلمه الزميل، ابنِ نسخة نظيفة في مجلّد اختبار منفصل من نفس المرجع وشوف النص بعد حفظ واجب اصطناعي. اترك تعديلك المحلي بمكانه. الإعادة المقترحة ما انعملت في المثال.</p>
         </section>
+        <section className={styles.traceTakeaways} aria-labelledby="clean-start-partial-build">
+          <h3 id="clean-start-partial-build" tabIndex={-1} className={styles.jumpTarget}>البناء وقف بالنص، والصفحة تعرض الإصدار الجديد. هل الحزمة مكتملة؟</h3>
+          <p><strong>مثال افتراضي مستقل:</strong> في مجلّد تدريب لتطبيق الواجبات كانت مخرجات النسخة <bdi dir="ltr">A</bdi> موجودة. بدأ بناء النسخة <bdi dir="ltr">B</bdi> وكتب <bdi dir="ltr"><code>index.html</code></bdi> الجديد، ثم توقّف بخطأ قبل توليد <bdi dir="ltr"><code>app.js</code></bdi>. أمر البناء خرج بالرمز <bdi dir="ltr">7</bdi>، لكن أمرًا لاحقًا لحفظ السجل نجح ورجع صفر. خدمة معاينة محلية قرأت الملفات الموجودة وفتحت الصفحة؛ عنوانها يعرض B، بينما القراءة المستقلة لبصمة ملف JavaScript تطابقت مع المرجع القديم A، لا المرجع المتوقع لـ B.</p>
+          <dl className={styles.concepts}>
+            <div><dt>شو ثبت عن البناء؟</dt><dd>بناء B فشل؛ نجاح حفظ السجل لا يغيّر نتيجة أمر البناء. مجلّد المخرجات يحتوي ملفات من محاولتين مختلفتين في هذا المثال.</dd></div>
+            <div><dt>شو ثبت عن الصفحة؟</dt><dd>الصفحة فتحت وظهر عنوان B، لكن ملف السلوك كان من A. لم تُفحص رحلة حفظ الواجب باستخدام حزمة B المكتملة. لا نعتبر اسم المجلّد أو العنوان أو وقت آخر تعديل دليلًا على اكتمال الحزمة.</dd></div>
+            <div><dt>كيف تفحص نسخة تسليمك؟</dt><dd>أوقف اعتماد الحزمة الجزئية. سجّل رمز خروج البناء نفسه، وابنِ في مجلّد اختبار جديد وفق الدليل دون حذف مخرجاتك الأصلية. بعد نجاح البناء، اربط قائمة الملفات المطلوبة وبصماتها بمرجع بناء مستقل معلوم، وتحقّق من الملفات التي خَدَمت طلبًا جديدًا. بعدها افحص حفظ سجل اصطناعي وقراءته. إذا غاب مرجع مستقل، سجّل المطابقة «غير مؤكّدة»، ولا تنشئ مرجعًا من الحزمة المشكوك فيها لتثبت نفسها.</dd></div>
+          </dl>
+          <p>الإعادة وفحص الحفظ على حزمة B المكتملة لم يُنفّذا هنا؛ المثال للتدريب على فصل نتيجة البناء عن ظهور الصفحة، مش نتيجة مشروع فعلي.</p>
+          <div className={styles.evidenceSheetActions}>
+            <a href="/learn/full-stack-journey-testing#test-pipeline-status-proof" className={styles.secondary}>جرّب كيف يخفي حفظ السجل رمز خروج فاشل</a>
+            <a href="/learn/project-handoff-package#handoff-independent-digest-proof" className={styles.secondary}>جرّب التحقق من بصمة مرجع مستقل</a>
+            <a href={`#${CLEAN_START_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق البناء الجزئي</a>
+          </div>
+        </section>
         <a href={`#${CLEAN_START_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق البناء المخدوم</a>
         <ReturnToCleanStartCase id="clean-start-stale-build" />
       </details>
@@ -548,6 +563,7 @@ export function CleanStartExample() {
         </nav>
         <a href="#clean-start-fresh-install" className={`${styles.secondary} mt-3`}>راجع مثال التشغيل بدون تثبيت جديد</a>
         {' '}<a href="#clean-start-build-runtime-deps" className={`${styles.secondary} no-print mt-3`}>راجع مثال اعتماديات حزمة التشغيل</a>
+        {' '}<a href="#clean-start-partial-build" className={`${styles.secondary} no-print mt-3`}>راجع مثال البناء الجزئي وملفات النسخة القديمة</a>
         {' '}<a href="#clean-start-assisted" className={`${styles.secondary} mt-3`}>راجع مثال التشغيل بمساعدة</a>
         {' '}<a href="#clean-start-fixture-content" className={`${styles.secondary} mt-3`}>راجع مثال مطابقة بيانات البداية</a>
         {' '}<a href="#clean-start-effective-config" className={`${styles.secondary} mt-3`}>راجع مثال الإعداد الفعلي وقت التشغيل</a>
