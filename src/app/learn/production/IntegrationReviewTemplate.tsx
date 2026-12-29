@@ -11,6 +11,7 @@ const integrationExampleIndex = [
   ['integration-saved-stale-list', 'التعديل محفوظ والصف يعرض القيمة القديمة'],
   ['integration-archived-during-edit', 'أُرشف الواجب أثناء تعديل مسودته'],
   ['integration-optional-date', 'تعديل العنوان مع إبقاء الموعد'],
+  ['integration-row-error-identity', 'خطأ صف وصل بعد تبديل ترتيب المسودة'],
   [INTEGRATION_FIELD_PATCH_ID, 'استبدال سجل قديم أو تعديل حقل واحد'],
   ['integration-no-content-edit', 'نجاح التعديل بردّ بلا جسم'],
   ['integration-save-accepted-not-complete', 'استلام الطلب قبل اكتمال الحفظ'],
@@ -179,6 +180,18 @@ export function IntegrationReviewTemplate() {
       </dl>
       <p>افحص محتوى الطلب، ثم اقرأ نفس السجل بعد التعديل وقارن قيمتي العنوان والموعد. نجاح الرد وحده ما بثبت إن الحقل اللي ما عدّلته بقي كما هو. إذا الموعد إلزامي أو معنى الحقل غير محسوم في مشروعك، احسم العقد قبل ما تعتمد هذا التصرّف. هذا تصميم فحص؛ النتيجة «لم يُشغّل» قبل تجربته.</p>
       <ReturnToExample target="integration-optional-date" />
+    </section>
+    <section className={styles.traceTakeaways} aria-labelledby="integration-row-error-identity">
+      <h3 id="integration-row-error-identity" tabIndex={-1} className={styles.jumpTarget}>خطأ الصف الأول وصل بعد ما صار الصف الثاني</h3>
+      <p><strong>مثال افتراضي مستقل:</strong> الطالب جهّز مسودة واجب فيها بندان اصطناعيان. أرسل الطلب <bdi dir="ltr"><code>REQ-ROW-7</code></bdi> بترتيب <bdi dir="ltr"><code>ROW-A, ROW-B</code></bdi>. كمية A صفر (غير مسموحة بعقد المثال)، وكمية B اثنتان. المسودة بتسمح بتبديل ترتيب البنود أثناء الانتظار، فصار B أولًا وA ثانيًا.</p>
+      <dl className={styles.concepts}>
+        <div><dt>الرد مرتبط بالطلب المرسل</dt><dd>الخدمة رفضت الدفعة ورجّعت خطأ <bdi dir="ltr"><code>items[0].quantity</code></bdi>. الفهرس يبدأ من صفر ويشير للبند الأول في الطلب المرسل: A. لو طبّقناه على ترتيب الشاشة الحالي، رح نعلّم B بالخطأ.</dd></div>
+        <div><dt>إذا تبدّل الترتيب فقط</dt><dd>احتفظ بربط مواضع الطلب بهويات ثابتة محليّة للبنود وقت الإرسال. بعد وصول الرد، اربط الخطأ بالبند A وحقل الكمية، مش بموقعه الحالي. لا تغيّر ترتيب مسودة الطالب.</dd></div>
+        <div><dt>إذا صحّح الطالب كمية A أو حذفه أثناء الانتظار</dt><dd>الردّ ما زال رفضًا للمحاولة السابقة. لا تعرضه كخطأ في القيمة الجديدة أو تنقله لصف آخر. اترك المسودة الحالية غير محفوظة، ووضّح أن الرد يخصّ نسخة سابقة من المدخلات. صلاحية المسودة الحالية تحتاج فحصًا جديدًا؛ لا تُرسلها تلقائيًا.</dd></div>
+      </dl>
+      <p><strong>كيف تفحص؟</strong> في بيئة اختبار معزولة اضبط ترتيب الأحداث بدل انتظار بطء شبكة عشوائي: أرسل المسودة، بدّل ترتيبها، ثم أطلق ردّ الرفض. كرّرها مع تصحيح A أو حذفه. سجّل معرّف الطلب، هويات الصفوف والقيم وقت الإرسال وعند الرد، والصف الذي حمل الخطأ. عقد هذا المثال يرفض كتابة أي بند عند وجود خطأ، لكن عدم الكتابة يحتاج قراءة مستقلة مرتبطة بالمحاولة. فحص الخدمة والواجهة والتخزين لم يُنفّذ في المثال.</p>
+      <a href={`#${INTEGRATION_BLANK_ID}`} className={styles.secondary}>وثّق موضع الخطأ وهوية البند في القالب الفارغ</a>
+      <ReturnToExample target="integration-row-error-identity" />
     </section>
     <section className={styles.traceTakeaways} aria-labelledby={INTEGRATION_FIELD_PATCH_ID}>
       <h3 id={INTEGRATION_FIELD_PATCH_ID} tabIndex={-1} className={styles.jumpTarget}>حقلان من تبويبين: شو بضيع لما تحفظ سجلًا قديمًا؟</h3>

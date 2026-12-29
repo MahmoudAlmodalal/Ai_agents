@@ -480,7 +480,7 @@ for (const javaScriptEnabled of [true, false]) {
       const panel = summary.locator('..');
       const index = panel.getByRole('navigation', { name: 'أمثلة داخل قالب التكامل' });
       const entries = index.getByRole('link');
-      await expect(entries).toHaveCount(9);
+      await expect(entries).toHaveCount(10);
       for (const [position, row] of (await entries.all()).entries()) {
         expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         const target = (await row.getAttribute('href'))!;
@@ -494,6 +494,17 @@ for (const javaScriptEnabled of [true, false]) {
           await expect(example).toContainText('موعد الأول مش بديل عنه');
           await expect(example.locator('bdi[dir="ltr"]')).toHaveText(['HW-81', 'HW-82']);
           await expect(page.locator('#save-read-unavailable').locator('..')).toHaveAttribute('open', '');
+        }
+        if (target === '#integration-row-error-identity') {
+          await expect(example).toContainText('ROW-A, ROW-B');
+          await expect(example).toContainText('items[0].quantity');
+          await expect(example).toContainText('يشير للبند الأول في الطلب المرسل: A');
+          await expect(example).toContainText('رح نعلّم B بالخطأ');
+          await expect(example).toContainText('لا تعرضه كخطأ في القيمة الجديدة أو تنقله لصف آخر');
+          await expect(example).toContainText('لا تُرسلها تلقائيًا');
+          await expect(example).toContainText('عدم الكتابة يحتاج قراءة مستقلة مرتبطة بالمحاولة');
+          await expect(example).toContainText('فحص الخدمة والواجهة والتخزين لم يُنفّذ');
+          await expect(example.getByRole('link', { name: 'وثّق موضع الخطأ وهوية البند في القالب الفارغ', exact: true })).toHaveAttribute('href', '#integration-review-blank');
         }
         if (target === '#integration-normalized-title') {
           await expect(example.locator('dl bdi code')).toHaveText(['␠Read␠␠chapter␠', 'Read␠␠chapter', 'Read␠chapter']);
@@ -533,7 +544,8 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(field).toHaveValue(PRODUCTION_WORKSHEET_TEXT[14]);
       await expect(field).toHaveValue(/قاعدة التحويل المتفق عليها ومرجعها، القيمة المرسلة والمتوقّعة قبل التشغيل/);
       await expect(field).toHaveValue(/إذا تغيّرت حالة السجل أثناء فتح المسودة:.*نتيجة قراءة نفس السجل ونتيجة الفلتر كلٌّ على حدة.*لم يُفحص/);
-      await expect(field).not.toHaveValue(/Read␠chapter|HW-81/);
+      await expect(field).toHaveValue(/إذا وصل خطأ صف بعد تعديل المسودة:.*ترتيب وهويات البنود والقيم وقت الإرسال وعند الرد.*لم يُفحص/);
+      await expect(field).not.toHaveValue(/Read␠chapter|HW-81|REQ-ROW-7|ROW-A|items\[0\]/);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     } finally {
       await context.close();
