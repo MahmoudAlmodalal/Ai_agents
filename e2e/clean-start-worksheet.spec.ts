@@ -1,4 +1,6 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, mkdirSync, writeFileSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
 
 for (const javaScriptEnabled of [true, false]) {
@@ -1486,6 +1488,75 @@ for (const javaScriptEnabled of [true,false]) {
       await expect(field).not.toHaveValue(/HW-73|\/training\/demo-/);
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
       await page.evaluate(()=>{document.documentElement.style.fontSize='32px';});
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+    }finally{await context.close();}
+  });
+}
+
+test('local CommonJS resolves a synthetic dependency from an ancestor but not an independent checkout',async({},testInfo)=>{
+  const root=testInfo.outputPath('resolution-fixtures');
+  const parent=join(root,'parent'),nested=join(parent,'app'),separate=join(root,'standalone');
+  mkdirSync(nested,{recursive:true});mkdirSync(separate,{recursive:true});
+  const name='ai-course-synthetic-parent-dependency-462';
+  const dependency=join('node_modules',name,'index.js');
+  const manifest=JSON.stringify({name:'synthetic-app',private:true,dependencies:{}});
+  const source=`try { const location=require.resolve('${name}');console.log(location);console.log(require('${name}')); } catch(error) { console.log(error.code); process.exitCode=1; }`;
+  for(const dir of [nested,separate]){
+    writeFileSync(join(dir,'package.json'),manifest);
+    writeFileSync(join(dir,'server.cjs'),source);
+  }
+  const installFixture=(dir:string)=>{
+    const path=join(dir,dependency);mkdirSync(join(dir,'node_modules',name),{recursive:true});
+    writeFileSync(path,'module.exports = "synthetic-label";\n');
+    return path;
+  };
+  const inherited=installFixture(parent);
+  const run=(dir:string)=>spawnSync(process.execPath,[join(dir,'server.cjs')],{cwd:dir,encoding:'utf8',timeout:10000,env:{PATH:process.env.PATH!,HOME:root,NODE_ENV:'test'}});
+  expect(existsSync(join(nested,'node_modules'))).toBe(false);
+  const first=run(nested);
+  expect(first.status,first.stderr).toBe(0);
+  expect(first.stdout.trim().split('\n')).toEqual([inherited,'synthetic-label']);
+  const second=run(separate);
+  expect(second.status,second.stderr).toBe(1);
+  expect(second.stdout.trim()).toBe('MODULE_NOT_FOUND');
+  // Materialize only the synthetic dependency in the independent fixture;
+  // this is a resolver control, not an npm installation or package download.
+  const local=installFixture(separate);
+  const third=run(separate);
+  expect(third.status,third.stderr).toBe(0);
+  expect(third.stdout.trim().split('\n')).toEqual([local,'synthetic-label']);
+  expect(readFileSync(join(nested,'package.json'),'utf8')).toBe(manifest);
+});
+
+for(const javaScriptEnabled of [true,false]){
+  test(`a clean project directory can still borrow an ancestor module (scripts ${javaScriptEnabled})`,async({browser,baseURL})=>{
+    const context=await browser.newContext({baseURL,javaScriptEnabled,viewport:{width:320,height:800}});
+    try{
+      const page=await context.newPage();await page.goto('/learn/production/17#clean-start-fresh-install');
+      const summary=page.locator('#clean-start-fresh-install');
+      await expect(summary).toBeFocused();
+      if(!javaScriptEnabled&&await summary.locator('..').getAttribute('open')===null)await summary.press('Enter');
+      const example=page.getByRole('region',{name:'المجلّد جديد. هل التطبيق قرأ حزمة من مجلّد خارجه؟',exact:true});
+      await expect(example.locator('bdi[dir="ltr"]')).toHaveText(['demo-label','server.cjs','require.resolve("demo-label")','node_modules','MODULE_NOT_FOUND']);
+      await expect(example).toContainText('مش داخل نسخة المشروع');
+      await expect(example).toContainText('مجلّد عمل الطرفية وحده مش دليل');
+      await expect(example).toContainText('حفظ الواجب من النسخة المستقلة لم يُنفّذ');
+      await expect(example).toContainText('إذا كان المشروع فعلًا جزءًا من workspace');
+      await expect(example).toContainText('لا تنسخ مجلّد حزم من جهاز زميل أو تحذف حزم المجلّد الأب');
+      await expect(example).toContainText('لم نثبّت حزمة خارجية');
+      await expect(example.getByRole('link',{name:'راجع إثبات إصدار أداة التشغيل الفعلي'})).toHaveAttribute('href','#clean-start-runtime-version');
+      await page.evaluate(()=>document.documentElement.style.fontSize='32px');
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+      const link=example.getByRole('link',{name:'وثّق مصدر الاعتماد المستعمل في القالب الفارغ'});
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      const heading=page.locator('#clean-start-blank');
+      await expect(heading).toBeFocused();
+      const panel=heading.locator('..'), field=panel.getByRole('textbox',{name:'قالب Markdown'});
+      await expect(field).toHaveValue(/إذا استُخدم اعتماد من خارج نسخة المشروع:.*ملف الاستدعاء ومصدر حلّ المسار المنقّح.*workspace المعتمد.*مجلّد مستقل.*لم يُنفّذا/);
+      await expect(field).not.toHaveValue(/demo-label|MODULE_NOT_FOUND|server\.cjs/);
+      const [file]=await Promise.all([page.waitForEvent('download'),panel.getByRole('link',{name:'تنزيل القالب: local-deployment.md',exact:true}).press('Enter')]);
+      expect(readFileSync(await file.path(),'utf8')).toBe(await field.inputValue());
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
     }finally{await context.close();}
   });
