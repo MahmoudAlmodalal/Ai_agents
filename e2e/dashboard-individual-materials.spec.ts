@@ -177,3 +177,55 @@ test('a prepared dashboard keeps single-file online directories paused while loc
   await expect(page.locator('#model-comparison-materials')).toBeFocused();
   expect(downloads).toEqual([]);
 });
+
+test('private archive guidance stays in the prepared dashboard offline, including its safe local alternative',async({page,context})=>{
+  await page.setViewportSize({width:320,height:800});
+  const route='/dashboard#dashboard-personal-archive';
+  await page.goto(route);
+  await expect(page.getByTestId('archive-readiness')).toContainText('الحزمتان جاهزتان للتجهيز');
+  const card=page.getByRole('heading',{name:'نسخة لسجلاتك الخاصة',exact:true}).locator('..');
+  const links=[
+    ['افتح مكتبة البرومبتات','/prompts'],
+    ['افتح مولّد الباك إند','/prompts#backend-generator'],
+    ['افتح دليل تنزيل ملخّص ورشة البداية','/learn/production/start#workshop-export-guide'],
+  ] as const;
+  const requests:string[]=[],downloads:string[]=[];
+  page.on('request',request=>{if(request.isNavigationRequest())requests.push(request.url());});
+  page.on('download',file=>downloads.push(file.suggestedFilename()));
+  const first=card.getByRole('link',{name:links[0][0],exact:true});
+  await first.focus();
+  await context.setOffline(true);
+  await page.evaluate(()=>{Object.defineProperty(navigator,'onLine',{configurable:true,value:false});window.dispatchEvent(new Event('offline'));});
+  for(const [name] of links){
+    const link=card.getByRole('link',{name,exact:true});
+    await link.press('Enter');
+    await expect(page).toHaveURL(route,{timeout:3000});
+    await expect(link).toBeFocused();
+    await expect(link).toHaveAttribute('aria-disabled','true');
+    await expect(link).not.toHaveAttribute('href');
+    await expect(link).toHaveAccessibleDescription(/المتصفح بدون اتصال/);
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+  const alternate=card.getByRole('link',{name:'افتح خيار المشاركة بدون سجلاتك',exact:true});
+  await alternate.press('Enter');
+  await expect(page).toHaveURL('/dashboard#course-materials-download');
+  await expect(page.locator('#course-materials-download')).toBeFocused();
+  expect(requests).toEqual([]);expect(downloads).toEqual([]);
+  await expect(page.getByTestId('course-materials-export')).toBeEnabled();
+  await expect(page.getByTestId('learning-export')).toBeEnabled();
+  await expect(page.getByTestId('archive-readiness')).toContainText('الحزمتان جاهزتان للتجهيز');
+  const guide=card.getByRole('link',{name:links[2][0],exact:true});
+  await guide.focus();
+  await context.setOffline(false);
+  await page.evaluate(()=>{Object.defineProperty(navigator,'onLine',{configurable:true,value:true});window.dispatchEvent(new Event('online'));});
+  await expect(guide).toBeFocused();
+  for(const [name,href] of links){
+    const link=card.getByRole('link',{name,exact:true});
+    await expect(link).toHaveAttribute('href',href);
+    await expect(link).not.toHaveAttribute('aria-disabled');
+  }
+  await guide.press('Enter');
+  await expect(page).toHaveURL(links[2][1]);
+  await expect(page.locator('#workshop-export-guide')).toBeFocused();
+  expect(downloads).toEqual([]);
+});

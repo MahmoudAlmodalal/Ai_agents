@@ -629,12 +629,14 @@ export function DashboardExperience({ topics, promptRevision }: { topics: Dashbo
             <p id="learning-export-variable-scope" className="mt-2 text-xs leading-6 font-medium text-[var(--text-muted)]">{PROMPT_ARCHIVE_VARIABLE_EXCLUSIONS}</p>
             <p id="learning-export-pending-customizations" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">{PROMPT_ARCHIVE_PENDING_CUSTOMIZATIONS}</p>
             <p id="learning-export-generated-text" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">{PROMPT_ARCHIVE_KEEP_TEXT}</p>
-            <div className="flex flex-wrap gap-x-2">
-              <a href="/prompts" aria-describedby="learning-export-generated-text" className={storageStatusLinkClass}>افتح مكتبة البرومبتات</a>
-              <a href="/prompts#backend-generator" aria-describedby="learning-export-generated-text" className={storageStatusLinkClass}>افتح مولّد الباك إند</a>
-            </div>
-            <p id="learning-export-workshop-scope" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">{WORKSHOP_ARCHIVE_EXCLUSION}</p>
-            <a href={WORKSHOP_ARCHIVE_GUIDE_PATH} aria-describedby="learning-export-workshop-scope" className={storageStatusLinkClass}>افتح دليل تنزيل ملخّص ورشة البداية</a>
+            <ReaderOnlineDestinations offlineMessage="المتصفح بدون اتصال. صفحات البرومبتات والمولّد والورشة تحتاج اتصالًا؛ خَلّي لوحة الطالب مفتوحة. الانتقال لخيار المشاركة هون بيضل متاحًا، وإذا الحزمة جاهزة للتجهيز تقدر تطلب تنزيلها.">
+              <div className="flex flex-wrap gap-x-2">
+                <ReaderOnlineDestinationLink href="/prompts" describedBy="learning-export-generated-text" className={storageStatusLinkClass}>افتح مكتبة البرومبتات</ReaderOnlineDestinationLink>
+                <ReaderOnlineDestinationLink href="/prompts#backend-generator" describedBy="learning-export-generated-text" className={storageStatusLinkClass}>افتح مولّد الباك إند</ReaderOnlineDestinationLink>
+              </div>
+              <p id="learning-export-workshop-scope" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">{WORKSHOP_ARCHIVE_EXCLUSION}</p>
+              <ReaderOnlineDestinationLink href={WORKSHOP_ARCHIVE_GUIDE_PATH} describedBy="learning-export-workshop-scope" className={storageStatusLinkClass}>افتح دليل تنزيل ملخّص ورشة البداية</ReaderOnlineDestinationLink>
+            </ReaderOnlineDestinations>
             <div><a href={`#${COURSE_MATERIALS_DOWNLOAD_ID}`} aria-describedby="course-materials-export-scope" className={storageStatusLinkClass}>افتح خيار المشاركة بدون سجلاتك</a></div>
             <button data-testid="learning-export" aria-describedby="learning-export-scope learning-export-read-only learning-export-private-copies learning-export-variable-scope learning-export-pending-customizations learning-export-workshop-scope archive-readiness" type="button" onClick={() => { if (snapshot.loaded) void downloadArchive('personal'); }} disabled={!snapshot.loaded} aria-disabled={!snapshot.loaded || exportState === 'working'} className="mt-2 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[var(--action-bg)] px-5 py-3 text-sm font-black text-[var(--action-text)] hover:bg-[var(--action-bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:cursor-wait disabled:opacity-60 aria-disabled:cursor-wait aria-disabled:opacity-60"><Download className="h-4 w-4" aria-hidden="true" />تنزيل الحزمة مع سجلاتي</button>
           </div>
