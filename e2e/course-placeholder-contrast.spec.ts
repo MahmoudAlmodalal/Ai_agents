@@ -7,7 +7,7 @@ const searchRoutes = [
   ['/tools', 'مثال: Git، طرفية، Next.js'],
   ['/glossary', 'مثال: مفاتيح أو ERD'],
   ['/faq', 'مثال: متابعة القراءة أو API Key'],
-  ['/templates', 'مثال: جرد الشاشات أو DESIGN.md'],
+  ['/templates', 'مثال: جرد الشاشات أو محاضرة ١٦'],
   ['/not-a-real-course-route', 'درس، مختبر، محاضرة أو اسم ملف'],
 ] as const;
 

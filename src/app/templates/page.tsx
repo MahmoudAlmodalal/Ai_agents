@@ -102,7 +102,7 @@ export default function TemplatesPage() {
 
       <section aria-labelledby="reference-template-finder-title" className="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-5">
         <h2 id="reference-template-finder-title" tabIndex={-1} className={`scroll-mt-28 text-lg font-black ${focusRing}`}>بدك بطاقة مرجع معيّنة؟</h2>
-        <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">ابحث عن واحدة من البطاقات المرجعية الأربعة عشر، أو اكتب اسم ملف مطابق لفتح مسودة مشروع أو قالب محاضرة أو فهرس ملف الإنجاز أو أحد مختبرات الإنتاج الإضافية أو ورقة دليل تقييم ذاتي. البحث بيفتح الوجهة للمراجعة وما بنزّل أي ملف لحاله.</p>
+        <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">ابحث عن واحدة من البطاقات المرجعية الأربعة عشر، أو اكتب اسم ملف مطابق لفتح مسودة مشروع أو قالب محاضرة أو فهرس ملف الإنجاز أو أحد مختبرات الإنتاج الإضافية أو ورقة دليل تقييم ذاتي. اكتب «محاضرة ١٦» لقالب الإنتاج أو «درس ١٦» لورقة دليل تقييم الموضوع الأساسي. البحث بيفتح الوجهة للمراجعة وما بنزّل أي ملف لحاله.</p>
         <ReferenceTemplateFinder projectDrafts={AUTHORED_PROJECT_DRAFTS.map(({ id, path }) => ({ id, path }))} rubricTopics={rubricTopics} />
         <details className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3">
           <summary className={`min-h-[44px] cursor-pointer rounded-md py-2.5 text-sm font-bold leading-6 ${focusRing}`}>افتح فهرس أسماء القوالب بدون بحث</summary>

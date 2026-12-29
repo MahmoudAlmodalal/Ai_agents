@@ -1,9 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { matchProductionSupplementFilename, matchSharedTrainingResource, matchCaseStudyTrainingResource, matchProductionCsvResource, matchModelComparisonResource, matchProductionWorksheetResource, matchRubricWorksheetFilename, matchRubricPrintFilename } from '@/src/utils/searchUtils';
+import { matchProductionSupplementFilename, matchSharedTrainingResource, matchCaseStudyTrainingResource, matchProductionCsvResource, matchModelComparisonResource, matchProductionWorksheetResource, matchRubricWorksheetFilename, matchRubricPrintFilename, normalizeTopicNumber, parseProductionLectureNumber, parseTopicNumberQuery } from '@/src/utils/searchUtils';
 import { useEffect, useRef, useState } from 'react';
-import { PORTFOLIO_SHEET_PATH, PRODUCTION_WORKSHEETS, productionWorksheetPath } from '@/src/lib/productionAnchors';
+import { PORTFOLIO_SHEET_PATH, PRODUCTION_WORKSHEETS, PRODUCTION_WORKSHEET_DIRECTORY_ID, productionWorksheetPath } from '@/src/lib/productionAnchors';
 import { PORTFOLIO_SHEET_FILENAME } from '@/src/data/productionTrack';
 import { findReferenceTemplates, normalizePastedTemplateFilename, referenceCardId } from '@/src/lib/templateStages';
 import { createLocalNavigationReturn, internalSameTabLink, restoreResultFocus } from '@/src/lib/localNavigationReturn';
@@ -88,9 +88,16 @@ export function ReferenceTemplateFinder({ projectDrafts, rubricTopics }: { proje
   const csvResource = matchProductionCsvResource(query);
   const comparisonResource = matchModelComparisonResource(query);
   const worksheetResource = matchProductionWorksheetResource(query);
+  // Explicit wording disambiguates the core topic from the separate
+  // production lecture series. Bare numbers remain ordinary text search.
+  const lectureNumber = parseProductionLectureNumber(query);
+  const topicNumber = parseTopicNumberQuery(query);
+  const numberedTopic = topicNumber === null ? undefined
+    : rubricTopics.find(topic => normalizeTopicNumber(topic.number) === topicNumber);
   const rubricPrintResource = matchRubricPrintFilename(query, rubricTopics);
-  const rubricResource = matchRubricWorksheetFilename(query, rubricTopics) ?? rubricPrintResource;
-  const results = sharedResource || rubricResource || caseResource || csvResource || comparisonResource ? [] : findReferenceTemplates(query);
+  const rubricResource = matchRubricWorksheetFilename(query, rubricTopics) ?? rubricPrintResource
+    ?? (numberedTopic ? matchRubricWorksheetFilename(numberedTopic.rubricWorksheetFilename, rubricTopics) : null);
+  const results = lectureNumber !== null || topicNumber !== null || sharedResource || rubricResource || caseResource || csvResource || comparisonResource ? [] : findReferenceTemplates(query);
   // Accept a published Markdown name with or without its suffix; only an
   // exact, published project path may contain a slash.
   const fileQuery = normalizePastedTemplateFilename(query);
@@ -100,12 +107,15 @@ export function ReferenceTemplateFinder({ projectDrafts, rubricTopics }: { proje
     const canonical = path.toLowerCase();
     return fileQuery === canonical || matchesPublishedFilename(canonical.split('/').at(-1) ?? canonical);
   });
-  const exactWorksheet = PRODUCTION_WORKSHEETS.find(item => (worksheetResource?.lesson===item.lesson && worksheetResource.filename===item.artifact) || matchesPublishedFilename(item.artifact));
+  const exactWorksheet = PRODUCTION_WORKSHEETS.find(item =>
+    (lectureNumber !== null && String(item.lesson) === lectureNumber)
+    || (worksheetResource?.lesson===item.lesson && worksheetResource.filename===item.artifact)
+    || matchesPublishedFilename(item.artifact));
   const isPortfolioSheet = matchesPublishedFilename(PORTFOLIO_SHEET_FILENAME);
   const supplement = matchProductionSupplementFilename(query);
   const fileMatch = rubricResource ? {
     href: rubricResource.href, label: 'افتح ' + rubricResource.title + ':', filename: rubricResource.filename,
-    status: rubricPrintResource ? 'نسخة HTML فارغة للطباعة، مش بطاقة مرجعية أو مسودة مشروع أو قالب محاضرة أو Markdown للتحرير. الرابط يفتح خيار الطباعة بدون تنزيل تلقائي أو تغيير تقييمك.' : 'ورقة دليل تقييم ذاتي فارغة من معايير الموضوع، مش بطاقة مرجعية أو مسودة مشروع أو قالب محاضرة. الرابط يفتح المعايير بدون تنزيل تلقائي أو تغيير تقييمك.',
+    status: (topicNumber !== null ? 'هذا رقم موضوع أساسي، مش رقم محاضرة إنتاج. ' : '') + (rubricPrintResource ? 'نسخة HTML فارغة للطباعة، مش بطاقة مرجعية أو مسودة مشروع أو قالب محاضرة أو Markdown للتحرير. الرابط يفتح خيار الطباعة بدون تنزيل تلقائي أو تغيير تقييمك.' : 'ورقة دليل تقييم ذاتي فارغة من معايير الموضوع، مش بطاقة مرجعية أو مسودة مشروع أو قالب محاضرة. الرابط يفتح المعايير بدون تنزيل تلقائي أو تغيير تقييمك.'),
   } : comparisonResource ? {
     href: comparisonResource.href, label: 'افتح ' + comparisonResource.title + ':', filename: comparisonResource.filename,
     status: 'مادة مقارنة موديلات أصلية، مدخل اصطناعي أو قالب فارغ، مش نتيجة نموذج أو ملف مشروع. الرابط يفتح الشرح وخيار التنزيل بدون تنزيل تلقائي.',
@@ -129,7 +139,13 @@ export function ReferenceTemplateFinder({ projectDrafts, rubricTopics }: { proje
     status: 'اسم الملف يطابق فهرس أدلة ملف الإنجاز. هو قالب منفصل عن قوالب المحاضرات.',
   } : exactWorksheet ? {
     href: productionWorksheetPath(exactWorksheet.lesson, exactWorksheet.id), label: 'افتح قالب المحاضرة', filename: exactWorksheet.artifact,
-    status: 'اسم الملف يطابق قالب محاضرة إنتاج فارغ، مش مخرج مشروع أو نتيجة اختبار. الرابط بيفتح القالب بدون تنزيل تلقائي.',
+    status: (lectureNumber !== null ? 'هذا رقم محاضرة إنتاج، مش رقم موضوع أساسي. ' : 'اسم الملف يطابق ') + 'قالب محاضرة إنتاج فارغ، مش مخرج مشروع أو نتيجة اختبار. الرابط بيفتح القالب بدون تنزيل تلقائي.',
+  } : lectureNumber !== null ? {
+    href: '#' + PRODUCTION_WORKSHEET_DIRECTORY_ID, label: 'افتح فهرس قوالب محاضرات الإنتاج', filename: '',
+    status: 'ما في قالب محاضرة إنتاج بهذا الرقم. راجع قوالب المحاضرات 14–20، مش ترقيم المواضيع الأساسية. الرابط يفتح الفهرس، لا ملفًا للتنزيل.',
+  } : topicNumber !== null ? {
+    href: '/learn/rubric-worksheets', label: 'افتح فهرس أوراق دليل التقييم', filename: '',
+    status: 'ما في ورقة دليل تقييم للموضوع بهذا الرقم. راجع المواضيع الأساسية، مش ترقيم محاضرات الإنتاج. الرابط يفتح الفهرس، لا ملفًا للتنزيل.',
   } : null;
   const designDraft = !fileMatch && fileQuery === 'design.md' && results.some(result => result.id === 'design-md')
     ? projectDrafts.find(({ id }) => id === 'starter-design-evidence')
@@ -180,7 +196,7 @@ export function ReferenceTemplateFinder({ projectDrafts, rubricTopics }: { proje
             first.focus({ preventScroll: true });
             first.scrollIntoView({ behavior: 'instant', block: 'center' });
           }
-        }} placeholder="مثال: جرد الشاشات أو DESIGN.md"
+        }} placeholder="مثال: جرد الشاشات أو محاضرة ١٦"
         className={`min-h-[44px] min-w-0 grow basis-48 rounded-xl border border-[var(--border-color)] bg-[var(--bg-body)] px-3 text-sm ${focusRing}`} />
       {query && <button type="button" onClick={() => setQueryAndFocus('')} className={`min-h-[44px] rounded-xl border border-[var(--border-color)] px-3 text-sm font-bold ${focusRing}`}>امسح البحث</button>}
     </div>
@@ -188,7 +204,7 @@ export function ReferenceTemplateFinder({ projectDrafts, rubricTopics }: { proje
       <button type="button" onClick={() => setQueryAndFocus(queryBeforeSuggestion)}
         className={`min-h-[44px] rounded-lg px-2 text-start text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>استرجع بحثك قبل الاقتراح</button>
     </p>}
-    <p id="reference-template-keys" className="mt-2 text-xs leading-6 text-[var(--text-muted)]"><bdi dir="ltr">Enter</bdi> ينقلك لرابط الملف المطابق أو لأول نتيجة. إذا ما في نتيجة، بينقلك لأول اقتراح بدون ما يطبّقه. <bdi dir="ltr">Escape</bdi> من النتيجة أو الاقتراح أو زر تعديل البحث بيرجّعك لخانة البحث بدون مسح النص. ضغطة جديدة من خانة البحث بتمسح النص. ممكن تلصق اسمًا مقتبسًا مثل «<bdi dir="ltr">runbook.md</bdi>»، حتى مع الفاصلة بعده، أو تكتب بعض أسماء القوالب بدون <bdi dir="ltr">.md</bdi>. لورقة دليل التقييم أو نسخة HTML للطباعة استخدم اسم الملف الكامل أو مساره المطابق داخل حزمة المواد.</p>
+    <p id="reference-template-keys" className="mt-2 text-xs leading-6 text-[var(--text-muted)]"><bdi dir="ltr">Enter</bdi> ينقلك لرابط الملف المطابق أو لأول نتيجة. إذا ما في نتيجة، بينقلك لأول اقتراح بدون ما يطبّقه. <bdi dir="ltr">Escape</bdi> من النتيجة أو الاقتراح أو زر تعديل البحث بيرجّعك لخانة البحث بدون مسح النص. ضغطة جديدة من خانة البحث بتمسح النص. ممكن تلصق اسمًا مقتبسًا مثل «<bdi dir="ltr">runbook.md</bdi>»، حتى مع الفاصلة بعده، أو تكتب بعض أسماء القوالب بدون <bdi dir="ltr">.md</bdi>. لورقة دليل التقييم أو نسخة HTML للطباعة استخدم اسم الملف الكامل أو مساره المطابق داخل حزمة المواد. اكتب «محاضرة ١٦» لقالب محاضرة الإنتاج أو «درس ١٦» لورقة دليل التقييم للموضوع الأساسي. الرقم وحده لا يحدد أي مسار منهما.</p>
     <p id="reference-template-search-status" role="status" className="mt-2 text-sm text-[var(--text-muted)]">
       {query.trim() ? (fileMatch?.status ?? (designDraft ? 'مطابقة DESIGN.md هون بطاقة مرجعية، مش ملف جاهز للتنزيل.' : results.length ? `${results.length} مرجع مطابق` : 'ما لقينا مرجع مطابق ضمن البطاقات. إذا بدك ملف قابل للتنزيل، شوف الأقسام تحت البحث.')) : ''}
     </p>
@@ -200,7 +216,7 @@ export function ReferenceTemplateFinder({ projectDrafts, rubricTopics }: { proje
         }
       }}
       className={`mt-2 flex min-h-[44px] flex-wrap items-center gap-x-2 rounded-xl border border-[var(--border-color)] px-3 py-2 text-sm font-bold text-[var(--primary)] ${focusRing}`}>
-      {fileMatch.label} <bdi dir="ltr" className={rubricResource ? 'basis-full min-w-0 text-left font-mono text-xs leading-6 [overflow-wrap:anywhere]' : 'break-all'}>{fileMatch.filename}</bdi>
+      {fileMatch.label} {fileMatch.filename && <bdi dir="ltr" className={rubricResource ? 'basis-full min-w-0 text-left font-mono text-xs leading-6 [overflow-wrap:anywhere]' : 'break-all'}>{fileMatch.filename}</bdi>}
     </FileLink>}
     {noMatch && (
       <div role="group" aria-label="جرّب بحثًا عن مرجع معروف" className="mt-2 flex flex-wrap gap-2">
