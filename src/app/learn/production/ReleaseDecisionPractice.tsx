@@ -573,6 +573,21 @@ export function ReleaseDecisionPractice() {
           <p>لحسم الخطة، افحص كل خدمة مطلوبة من مسارها وببيانات اختبار، وراجع الملف الناتج إذا كان جزءًا من القبول. ما صار تراجع أو تشغيل حقيقي ضمن الدرس.</p>
           <a href={`#${RELEASE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق نسخ الخدمات بعد الرجوع</a>
         </details>
+        <section className={styles.traceTakeaways} aria-labelledby="release-queued-job-version">
+          <h3 id="release-queued-job-version" tabIndex={-1} className={styles.jumpTarget}>التقرير الجديد نجح. شو صار بالطلب اللي ظلّ بالطابور قبل التحديث؟</h3>
+          <p><strong>مثال افتراضي مستقل في بيئة اختبار:</strong> شرط الإصدار المتّفق عليه إن طلبات التقارير المقبولة قبل التحديث تظل قابلة للتنفيذ. برنامج الويب القديم A أنشأ المهمة الاصطناعية <bdi dir="ltr"><code>JOB-31</code></bdi> بإعداد اللغة تحت اسم <bdi dir="ltr"><code>language</code></bdi>، وبقيت تنتظر في الطابور. بعد نشر برنامج التجهيز الجديد B، صار منتج الطلبات الجديد يستخدم <bdi dir="ltr"><code>locale</code></bdi>. في المثال، B قرأ المهمتين المختلفتين.</p>
+          <dl className={styles.concepts}>
+            <div><dt>الطلب الجديد</dt><dd>المهمة <bdi dir="ltr"><code>JOB-32</code></bdi> من منتج B وصلت للعامل B، اكتملت، وفُتح تقريرها الاصطناعي باللغة المطلوبة. هذا يثبت نجاح التركيبة B إلى B في هذه المحاولة فقط.</dd></div>
+            <div><dt>الطلب المعلّق من النسخة القديمة</dt><dd>سجلّ معالجة <bdi dir="ltr"><code>JOB-31</code></bdi> ربطها بالعامل B وسجّل فشلًا نهائيًا بسبب غياب حقل اللغة بالاسم الجديد؛ القراءة المصرّح بها لحالة المهمة أكّدت عدم وجود ملف مرتبط بها. شرط التوافق مع طلب قديم فشل. لا نعرف من ذلك مصير كل المهام الأخرى.</dd></div>
+            <div><dt>قرار الإصدار وخطة الرجوع</dt><dd>لا تعتمد الإصدار استنادًا للطلب الجديد فقط. اتّفق مع الفريق على توافق صيغة المهام، أو مسار انتقال معتمد يكمل القديم قبل التبديل. إذا كان الرجوع متاحًا بعد قبول مهام من B، افحص أيضًا كيف يعالجها العامل A؛ هذه التركيبة لم تُفحص. لا تفرغ الطابور ولا تعِد إرسال طلبات معلّقة بلا تحديد حالتها وسياسة المعالجة المعتمدة.</dd></div>
+          </dl>
+          <p>في مشروعك استخدم مهامًا اصطناعية في طابور منفصل، وثّق معرّف كل مهمة ونسخة المنتج (اللي وضعها في الطابور) والعامل (اللي نفّذها) وصيغة البيانات، ودليل الحالة النهائية ومحتوى الملف. سجّل «غير مؤكّد» لو تعذّر ربط الحالة بالمعرّف. ما نفّذنا نشرًا أو رجوعًا أو معالجة طابور حقيقيًا في هذا المثال؛ إعادة الفحص لم تُنفّذ.</p>
+          <div className={styles.evidenceSheetActions}>
+            <a href="/learn/backend-architecture-api-contracts#api-old-client-example" className={styles.secondary}>راجع أثر تغيير اسم حقل على عميل قديم</a>
+            <a href="/learn/frontend-backend-integration#api-accepted-job-proof" className={styles.secondary}>جرّب الفرق بين قبول الطلب وجاهزية التقرير</a>
+            <a href={`#${RELEASE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق توافق المهام المعلّقة</a>
+          </div>
+        </section>
         <ReleaseExampleReturn caseId={RELEASE_SIDE_EFFECT_ID} />
       </details>
 
@@ -812,6 +827,7 @@ export function ReleaseDecisionPractice() {
           <a href={`#${RELEASE_FLAG_EXAMPLE_ID}`} className={styles.secondary}>راجع مثال الدور وإعداد التفعيل</a>
           <a href="#release-cohort-expansion" className={styles.secondary}>راجع مثال قرار توسيع التجربة</a>
           <a href="#release-account-report-scope" className={styles.secondary}>راجع مثال نطاق بيانات الحساب في التصدير</a>
+          <a href="#release-queued-job-version" className={styles.secondary}>راجع توافق المهام المعلّقة بين الإصدارات</a>
         </div>
       </details>
     </section>
