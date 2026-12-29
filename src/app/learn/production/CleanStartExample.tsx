@@ -156,6 +156,20 @@ export function CleanStartExample() {
           <p>لو ما تحقّقت من إعداد الربط الفعلي أو مصدر الملفات، سجّل مصدر الكود «غير مؤكّد». ما شغّلنا Docker أو حفظنا واجبًا في المثال. اقرأ <a href="https://docs.docker.com/engine/storage/bind-mounts/" className="underline">مرجع Docker لربط المجلدات</a> وراجع <a href="/learn/docker-container-workflow#docker-build-vs-running" className="underline">الفرق بين بناء الصورة وتشغيل الحاوية</a>.</p>
           <a href={`#${CLEAN_START_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق مصدر ملفات الحاوية</a>
         </section>
+        <section className={styles.traceTakeaways} aria-labelledby="clean-start-runtime-account">
+          <h3 id="clean-start-runtime-account" tabIndex={-1} className={styles.jumpTarget}>حساب التجهيز بيكتب التقرير. هل حساب تشغيل الخدمة بيقدر؟</h3>
+          <p><strong>مثال افتراضي مستقل في بيئة Linux معزولة:</strong> خطوة التجهيز أنشأت مجلد التقارير التدريبي بحساب <bdi dir="ltr"><code>setup-demo</code></bdi>، ونجحت بإنشاء ملف اختبار فيه. سجلّ المجلد يشير لمالك التجهيز ووضع <bdi dir="ltr"><code>0700</code></bdi>، بدون قواعد وصول إضافية في المثال. الخدمة نفسها تعمل بحساب مختلف غير root اسمه <bdi dir="ltr"><code>app-demo</code></bdi>.</p>
+          <dl className={styles.concepts}>
+            <div><dt>شو ظهر؟</dt><dd>الصفحة الرئيسية تفتح، لكن طلب إنشاء تقرير اصطناعي من الخدمة توقف عند محاولة فتح ملف التقرير برمز رفض صلاحية <bdi dir="ltr"><code>EACCES</code></bdi>. نجاح إنشاء ملف التجهيز لا يثبت إذن الكتابة لحساب التشغيل. شرط تجهيز التقرير فشل في هذه الحالة الافتراضية.</dd></div>
+            <div><dt>شو تراجع أولًا؟</dt><dd>تحقّق من هوية العملية التي تحاول الكتابة فعلًا، والمسار الفعلي وملكيته وصلاحيات عبور المجلدات الأب وإعداد الربط إن وُجد. لا تعتمد على هوية نافذة الأوامر عندك، ولا تستنتج سبب كل رفض صلاحية من الوضع العددي وحده.</dd></div>
+            <div><dt>كيف تعيد الفحص؟</dt><dd>اتّفق على طريقة تجهيز مجلد التقارير المخصّص بأضيق إذن لازم لحساب الخدمة، ضمن بيئة اختبار فقط. أعد التشغيل من الدليل بحساب الخدمة المحدّد، واطلب تقريرًا اصطناعيًا جديدًا وافتح الملف المرتبط بنفس الطلب وتحقّق من محتواه. لا تشغّل التطبيق كمدير نظام أو توسّع صلاحيات مجلدات المشروع كلها ليصير الفحص أخضر.</dd></div>
+          </dl>
+          <p>سجّل المحاولة الأولى وسبب الفشل المرصود، والمعالجة المعتمدة ونتيجة إعادة التجربة. إذا كانت الهوية أو المسار غير مؤكّدين، اكتب ذلك بدل تغيير الإذن بالتخمين. لم نُشغّل خدمة أو نغيّر أذونات ملفات في هذا المثال، وإعادة التجربة لم تُنفّذ.</p>
+          <div className={styles.evidenceSheetActions}>
+            <a href="/learn/linux-server-operations#linux-parent-traversal-proof" className={styles.secondary}>جرّب مختبر عبور المجلّدات في درس Linux</a>
+            <a href={`#${CLEAN_START_BLANK_ID}`} className={styles.secondary}>وثّق حساب التشغيل ومجلد الكتابة في القالب الفارغ</a>
+          </div>
+        </section>
         <ReturnToCleanStartCase id="clean-start-image-digest" />
       </details>
       <details className={styles.releaseAnswer}>
