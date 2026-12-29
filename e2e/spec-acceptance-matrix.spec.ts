@@ -16,6 +16,10 @@ const expected=[
   'wrong-expectation-only NEEDS_REVIEW expectation-drift:retry-ok product-test=not-run',
   'wrong-attempt-count NEEDS_REVIEW observed-mismatch:retry-fails product-test=not-run',
   'unobserved NEEDS_REVIEW not-run:retry-ok product-test=not-run',
+  'not-run-with-copied-value NEEDS_REVIEW not-run:retry-ok,unverified-observation:retry-ok product-test=not-run',
+  'blocked NEEDS_REVIEW blocked:retry-ok product-test=not-run',
+  'execution-unknown NEEDS_REVIEW execution-unconfirmed:retry-ok,unverified-observation:retry-ok product-test=not-run',
+  'observed-without-value NEEDS_REVIEW observation-missing:retry-ok product-test=not-run',
 ];
 function run(source:string,root:string){
   mkdirSync(root,{recursive:true});
@@ -48,6 +52,11 @@ for(const javaScriptEnabled of [true,false]){
       await summary.press('Enter');
       await expect(example.locator('details')).toContainText('انحراف المتوقع ومخالفة المشاهدة معًا');
       await expect(example).toContainText('لا يثبت تشغيل أداة Spec Kit');
+      await expect(example).toContainText('قيمة ready المنسوخة تطابق المرجع');
+      await expect(example).toContainText('حالة التنفيذ مفقودة');
+      await page.evaluate(()=>document.documentElement.style.fontSize='32px');
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+      await page.evaluate(()=>document.documentElement.style.removeProperty('font-size'));
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
         await example.getByRole('button',{name:'نسخ مختبر مصفوفة شروط القبول'}).press('Enter');
@@ -60,7 +69,7 @@ for(const javaScriptEnabled of [true,false]){
   });
 }
 
-test('exact Spec acceptance matrix source checks eight trace coverage/expectation cases and detects four changed guards',async({page},testInfo)=>{
+test('exact Spec acceptance matrix source checks twelve trace coverage/expectation/execution cases and detects eight changed guards',async({page},testInfo)=>{
   await page.goto(route+'#'+id);
   const source=(await page.getByRole('region',{name:title,exact:true}).locator('pre code').textContent())!;
   const root=testInfo.outputPath('training');
@@ -70,6 +79,10 @@ test('exact Spec acceptance matrix source checks eight trace coverage/expectatio
     ['ignore-duplicate','if count > 1:','if False:',"AssertionError: ('same-count', ('NEEDS_REVIEW'"],
     ['ignore-drift','if row["expected"] != want:','if False:',"AssertionError: ('self-consistent-wrong', ('NEEDS_REVIEW'"],
     ['use-report-expectation','elif row["observed"] != want:','elif row["observed"] != row["expected"]:',"AssertionError: ('self-consistent-wrong', ('NEEDS_REVIEW'"],
+    ['infer-execution','execution = row.get("execution")','execution = "observed" if row["observed"] is not None else row.get("execution")',"AssertionError: ('not-run-with-copied-value', ('MATCHES_FIXTURE'"],
+    ['ignore-unverified-value','if row["observed"] is not None:','if False:',"AssertionError: ('not-run-with-copied-value', ('NEEDS_REVIEW'"],
+    ['collapse-blocked','reason = execution if execution in ("not-run", "blocked") else "execution-unconfirmed"','reason = "not-run" if execution in ("not-run", "blocked") else "execution-unconfirmed"',"AssertionError: ('blocked', ('NEEDS_REVIEW'"],
+    ['missing-as-not-run','issues.append("observation-missing:" + case)','issues.append("not-run:" + case)',"AssertionError: ('observed-without-value', ('NEEDS_REVIEW'"],
   ] as const){
     const variant=source.replace(from,to);
     expect(variant).not.toBe(source);
@@ -79,7 +92,7 @@ test('exact Spec acceptance matrix source checks eight trace coverage/expectatio
   }
 });
 
-test('Spec acceptance matrix source and correct revision reopen from a genuine offline saved lesson',async({page,context})=>{
+test('Spec acceptance matrix source and correct revision reopen from a genuine offline saved lesson',async({page,context},testInfo)=>{
   await page.setViewportSize({width:320,height:800});
   await page.goto(route+'#'+id);
   const source=(await page.getByRole('region',{name:title,exact:true}).locator('pre code').textContent())!;
@@ -97,9 +110,11 @@ test('Spec acceptance matrix source and correct revision reopen from a genuine o
   expect((await fresh.goto(route+'#'+id))?.fromServiceWorker()).toBe(true);
   const example=fresh.getByRole('region',{name:title,exact:true});
   await expect(example.getByRole('heading')).toBeFocused();
-  expect(await example.locator('pre code').textContent()).toBe(source);
+  const recovered=(await example.locator('pre code').textContent())!;
+  expect(recovered).toBe(source);checkRun(recovered,testInfo.outputPath('offline-training'));
   await example.locator('summary').press('Enter');
   await expect(example.locator('details')).toContainText('انحراف المتوقع ومخالفة المشاهدة معًا');
+  await expect(example).toContainText('قيمة ready المنسوخة تطابق المرجع');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
   expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
@@ -128,6 +143,7 @@ test('both archives retain the exact Spec acceptance matrix source, blank rubric
       expect(recovered).toBe(source);
       await example.locator(':scope > details > summary').press('Enter');
       await expect(example).toContainText('انحراف المتوقع ومخالفة المشاهدة معًا');
+      await expect(example).toContainText('قيمة ready المنسوخة تطابق المرجع');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('مختبر مصفوفة شروط القبول');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       checkRun(recovered,root+'/training');
