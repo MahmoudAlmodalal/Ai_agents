@@ -9,6 +9,7 @@ import {
   retryApplicationChecklistStorage,
   subscribeApplicationChecklist,
   toggleApplicationChecklistItem,
+  type ApplicationChecklistSnapshot,
 } from '@/src/lib/applicationChecklist';
 
 const storageMessages = {
@@ -19,6 +20,21 @@ const storageMessages = {
 
 const checklistNumber = new Intl.NumberFormat('ar-PS');
 
+function sessionCopyChanges(snapshot: ApplicationChecklistSnapshot, items: string[]) {
+  const pending = new Map(snapshot.sessionOnlyChanges.map(change => [change.itemKey, change.checked]));
+  return items.flatMap(item => {
+    const checked = pending.get(applicationChecklistItemKey(item));
+    return checked === undefined ? [] : [{ item, checked }];
+  });
+}
+
+function canDownloadSession(snapshot: ApplicationChecklistSnapshot, items: string[]) {
+  return Object.hasOwn(storageMessages, snapshot.storageStatus) && (
+    items.some(item => snapshot.selected.has(applicationChecklistItemKey(item))) ||
+    sessionCopyChanges(snapshot, items).length > 0
+  );
+}
+
 export function ApplicationChecklist({ topic, items, evidenceHref }: { topic: TopicItem; items: string[]; evidenceHref?: string }) {
   const helpId = React.useId();
   const evidenceHelpId = React.useId();
@@ -26,27 +42,43 @@ export function ApplicationChecklist({ topic, items, evidenceHref }: { topic: To
   const checklistRef = React.useRef<HTMLDivElement>(null);
   const retryRef = React.useRef<HTMLButtonElement>(null);
   const evidenceRef = React.useRef<HTMLAnchorElement>(null);
+  const sessionExportRef = React.useRef<HTMLAnchorElement>(null);
   const [ready, setReady] = React.useState(false);
   React.useEffect(() => setReady(true), []);
   const getSnapshot = React.useCallback(() => getApplicationChecklistSnapshot(topic.slug), [topic.slug]);
   const subscribe = React.useCallback((listener: () => void) => subscribeApplicationChecklist(topic.slug, () => {
-    const { selected, storageStatus } = getSnapshot();
+    const next = getSnapshot();
+    const { selected, storageStatus } = next;
     const active = document.activeElement;
     const retryDisappears = active === retryRef.current && storageStatus !== 'read-error' && storageStatus !== 'write-error';
     // A change in another tab can remove this link while it has keyboard focus.
     const evidenceDisappears = active === evidenceRef.current && items.some(item => !selected.has(applicationChecklistItemKey(item)));
-    if (active && (retryDisappears || evidenceDisappears)) {
+    const sessionExportDisappears = active === sessionExportRef.current && !canDownloadSession(next, items);
+    if (active && (retryDisappears || evidenceDisappears || sessionExportDisappears)) {
       progressRef.current?.focus();
     }
     listener();
   }), [topic.slug, getSnapshot, items]);
-  const { selected, storageStatus } = React.useSyncExternalStore(subscribe, getSnapshot, () => EMPTY_APPLICATION_CHECKLIST);
+  const snapshot = React.useSyncExternalStore(subscribe, getSnapshot, () => EMPTY_APPLICATION_CHECKLIST);
+  const { selected, storageStatus } = snapshot;
   const message = storageStatus in storageMessages ? storageMessages[storageStatus as keyof typeof storageMessages] : null;
   const selectedItems = items.filter(item => selected.has(applicationChecklistItemKey(item)));
   const selectedCount = selectedItems.length;
   const allSelected = ready && items.length > 0 && selectedCount === items.length;
-  const sessionCopy = ready && message && selectedCount > 0
-    ? ['اختيارات قائمة التطبيق: ' + topic.title, '', 'هذه الاختيارات الظاهرة في الجلسة فقط، ولا تثبت إنجاز التمرين. الملف للرجوع إليه يدويًا، وليس للاستيراد.', '', ...selectedItems.map(item => '- ' + item), ''].join('\n')
+  const pendingChanges = sessionCopyChanges(snapshot, items);
+  const sessionCopy = ready && canDownloadSession(snapshot, items)
+    ? [
+      'اختيارات قائمة التطبيق: ' + topic.title, '',
+      'هذه الاختيارات الظاهرة في الجلسة فقط، ولا تثبت إنجاز التمرين ولا تؤكّد حالة التخزين. الملف للرجوع إليه يدويًا، وليس للاستيراد.', '',
+      'البنود المحدّدة في الجلسة الحالية:',
+      ...(selectedCount > 0 ? selectedItems.map(item => '- ' + item) : ['لا توجد بنود محدّدة في الجلسة الحالية.']),
+      '',
+      ...(pendingChanges.length > 0 ? [
+        'تغييرات محلية لم يُؤكّد حفظها:',
+        ...pendingChanges.map(({ item, checked }) => '- ' + (checked ? 'تحديد لم يُؤكّد حفظه: ' : 'إلغاء تحديد لم يُؤكّد حفظه: ') + item),
+        '',
+      ] : []),
+    ].join('\n')
     : null;
   const canRetry = storageStatus === 'read-error' || storageStatus === 'write-error';
 
@@ -103,8 +135,8 @@ export function ApplicationChecklist({ topic, items, evidenceHref }: { topic: To
       {message && <p role="status" className="no-print text-xs leading-6 text-amber-700 dark:text-amber-300">{message}</p>}
       {sessionCopy && (
         <div className="print:hidden">
-          <p className="text-xs leading-6 text-[var(--text-muted)]">قبل ما تعيد تحميل الصفحة، نزّل نسخة من اختياراتك الحالية إذا بدك ترجع لها يدويًا.</p>
-          <a href={`data:text/plain;charset=utf-8,${encodeURIComponent(sessionCopy)}`} download={`${topic.slug}-checklist.txt`}
+          <p className="text-xs leading-6 text-[var(--text-muted)]">قبل ما تعيد تحميل الصفحة، نزّل نسخة من اختيارات الجلسة الحالية وتغييراتها اللي ما تأكّد حفظها، بما فيها إلغاء التحديد، إذا بدك ترجع إلها يدويًا.</p>
+          <a ref={sessionExportRef} href={`data:text/plain;charset=utf-8,${encodeURIComponent(sessionCopy)}`} download={`${topic.slug}-checklist.txt`}
             className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-xs font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2">
             نزّل اختيارات الجلسة
           </a>

@@ -457,6 +457,58 @@ test.describe('production offline bundles', () => {
     await expect(pipeline).toContainText('لم يختبر CI أو مشروعك الحقيقي');
   });
 
+  test('a freshly saved offline reader downloads an unconfirmed checklist removal without a network', async ({ page, context }) => {
+    const slug = 'project-idea-mvp';
+    const route = '/learn/' + slug;
+    const key = 'application-checklists-v1';
+    await context.addInitScript(key => {
+      const original = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (name, value) {
+        if (name === key && Reflect.get(window, 'blockChecklistWrite')) throw new Error('Synthetic quota failure');
+        return original.call(this, name, value);
+      };
+    }, key);
+    await page.goto(route);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
+    const group = page.getByRole('group', { name: 'قائمة تحقق التطبيق', exact: true });
+    await group.getByRole('checkbox').first().check();
+    const original = await page.evaluate(key => localStorage.getItem(key), key);
+    expect(original).not.toBeNull();
+    await page.close();
+
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width: 320, height: 800 });
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(route + '#reader-checklist'))?.fromServiceWorker()).toBe(true);
+    const offlineGroup = fresh.getByRole('group', { name: 'قائمة تحقق التطبيق', exact: true });
+    const first = offlineGroup.getByRole('checkbox').first();
+    await expect(first).toBeChecked();
+    const item = await first.evaluate(el => el.closest('label')!.innerText.trim());
+    await fresh.evaluate(() => Reflect.set(window, 'blockChecklistWrite', true));
+    await first.uncheck();
+    await expect(offlineGroup.getByRole('status')).toContainText('تعذر حفظ الاختيارات');
+    expect(await fresh.evaluate(key => localStorage.getItem(key), key)).toBe(original);
+    const link = offlineGroup.getByRole('link', { name: 'نزّل اختيارات الجلسة' });
+    const [file] = await Promise.all([fresh.waitForEvent('download'), link.press('Enter')]);
+    const bytes = await readFile((await file.path())!, 'utf8');
+    expect(bytes).toContain('لا توجد بنود محدّدة في الجلسة الحالية');
+    expect(bytes).toContain('إلغاء تحديد لم يُؤكّد حفظه: ' + item);
+    expect(await fresh.evaluate(key => localStorage.getItem(key), key)).toBe(original);
+    await fresh.evaluate(() => Reflect.set(window, 'blockChecklistWrite', false));
+    await offlineGroup.getByRole('button', { name: 'إعادة محاولة الحفظ' }).press('Enter');
+    await expect(link).toHaveCount(0);
+    expect(await fresh.evaluate(({ key, slug }) => JSON.parse(localStorage.getItem(key)!)[slug], { key, slug })).toEqual([]);
+    await expect(first).not.toBeChecked();
+    // The Chromium connection flag can remain true for a fresh tab even when
+    // transport is blocked. Verify actual failed transport and the cached response.
+    const diagnostics = observeWorker(context, fresh);
+    expect(diagnostics.failures).toContain(TEST_ORIGIN + route + ' net::ERR_INTERNET_DISCONNECTED');
+    expect(diagnostics.serviceWorkerResponses).toContainEqual({ status: 200, url: TEST_ORIGIN + route });
+  });
+
   test('offers a reading place in a saved lesson without guessing completion', async ({ page, context }) => {
     const slug = 'full-stack-journey-testing';
     const route = `/learn/${slug}`;

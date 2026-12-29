@@ -30,6 +30,8 @@ test('shows checklist progress and lets a learner retry saving without leaving t
   expect(download.suggestedFilename()).toBe('project-idea-mvp-checklist.txt');
   const body = readFileSync((await download.path())!, 'utf8');
   expect(body).toContain('ولا تثبت إنجاز التمرين');
+  expect(body).toContain('تغييرات محلية لم يُؤكّد حفظها:');
+  expect(body).toContain('تحديد لم يُؤكّد حفظه: ' + await choices.first().evaluate(el => el.closest('label')!.innerText.trim()));
   expect(body).toContain(await choices.first().evaluate(el => el.closest('label')!.innerText.trim()));
   expect(body).toContain(await choices.nth(1).evaluate(el => el.closest('label')!.innerText.trim()));
   expect(body).not.toContain(await choices.nth(2).evaluate(el => el.closest('label')!.innerText.trim()));
@@ -403,4 +405,87 @@ test('when another tab removes the evidence shortcut, keyboard focus stays in th
   } finally {
     await other.close();
   }
+});
+
+test('a failed removal of the last mark can be downloaded as a session change without claiming empty storage', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.addInitScript(key => {
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (name, value) {
+      if (name === key && Reflect.get(window, 'blockChecklistWrite')) throw new Error('Synthetic quota failure');
+      return original.call(this, name, value);
+    };
+  }, storageKey);
+  await page.goto('/learn/project-idea-mvp#reader-checklist');
+  const group = checklist(page);
+  const boxes = group.getByRole('checkbox');
+  const first = boxes.first();
+  const item = await first.evaluate(el => el.closest('label')!.innerText.trim());
+  const second = await boxes.nth(1).evaluate(el => el.closest('label')!.innerText.trim());
+  await first.check();
+  const saved = () => page.evaluate(key => localStorage.getItem(key), storageKey);
+  const before = await saved();
+  expect(JSON.parse(before!)['project-idea-mvp']).toEqual([item.normalize('NFC')]);
+  await page.evaluate(() => Reflect.set(window, 'blockChecklistWrite', true));
+  await first.uncheck();
+  await expect(group.getByRole('status')).toContainText('تعذر حفظ الاختيارات');
+  expect(await saved()).toBe(before);
+  await expect(first).not.toBeChecked();
+  const exportLink = group.getByRole('link', { name: 'نزّل اختيارات الجلسة' });
+  await expect(exportLink).toBeVisible({ timeout: 1500 });
+  expect((await exportLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  const [download] = await Promise.all([page.waitForEvent('download'), exportLink.press('Enter')]);
+  const body = readFileSync((await download.path())!, 'utf8');
+  expect(body).toContain('لا توجد بنود محدّدة في الجلسة الحالية');
+  expect(body).toContain('إلغاء تحديد لم يُؤكّد حفظه: ' + item);
+  expect(body).not.toContain(second);
+  expect(body).toContain('لا تؤكّد حالة التخزين');
+  expect(await saved()).toBe(before);
+  await exportLink.focus();
+  await page.emulateMedia({ media: 'print' });
+  await expect(exportLink).toBeHidden();
+  await page.emulateMedia({ media: 'screen' });
+  await expect(exportLink).toBeVisible();
+  await page.evaluate(() => Reflect.set(window, 'blockChecklistWrite', false));
+  await group.getByRole('button', { name: 'إعادة محاولة الحفظ' }).press('Enter');
+  await expect(exportLink).toHaveCount(0);
+  await expect(group.getByText(/^البنود المحدّدة:/)).toBeFocused();
+  expect(JSON.parse((await saved())!)['project-idea-mvp']).toEqual([]);
+  await page.reload();
+  await expect(first).not.toBeChecked();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('recovery of a temporary read error restores focus from the vanishing session download', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.addInitScript(key => {
+    const original = Storage.prototype.getItem;
+    Storage.prototype.getItem = function (name) {
+      if (name === key && Reflect.get(window, 'blockChecklistRead')) throw new Error('Synthetic read failure');
+      return original.call(this, name);
+    };
+  }, storageKey);
+  await page.goto('/learn/project-idea-mvp#reader-checklist');
+  const group = checklist(page);
+  const first = group.getByRole('checkbox').first();
+  await first.check();
+  const before = await page.evaluate(key => localStorage.getItem(key), storageKey);
+  await page.evaluate(() => {
+    Reflect.set(window, 'blockChecklistRead', true);
+    window.dispatchEvent(new Event('focus'));
+  });
+  const exportLink = group.getByRole('link', { name: 'نزّل اختيارات الجلسة' });
+  await expect(exportLink).toBeVisible();
+  await exportLink.focus();
+  await expect(exportLink).toBeFocused();
+  await page.evaluate(() => {
+    Reflect.set(window, 'blockChecklistRead', false);
+    window.dispatchEvent(new Event('focus'));
+  });
+  await expect(exportLink).toHaveCount(0);
+  await expect(group.getByText(/^البنود المحدّدة:/)).toBeFocused({ timeout: 1500 });
+  await expect(first).toBeChecked();
+  expect(await page.evaluate(key => localStorage.getItem(key), storageKey)).toBe(before);
+  await page.keyboard.press('Tab');
+  await expect(group.getByRole('button', { name: 'روح لأول بند مش محدّد' })).toBeFocused();
 });
