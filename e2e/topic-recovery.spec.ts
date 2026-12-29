@@ -1122,3 +1122,69 @@ test('404 defers the public code index and distinguishes a failed index load fro
   expect(requests.every(url=>new URL(url).pathname==='/course-code-index.json'&&new URL(url).search==='')).toBe(true);
   await expect(search).toHaveValue('cache_filter_key_lab');
 });
+
+test('404 code index reload and temporary directory fallback preserve keyboard position and the query',async({page})=>{
+  await page.setViewportSize({width:320,height:820});
+  let attempts=0;
+  let releaseFirst=()=>{},releaseRetry=()=>{};
+  const firstGate=new Promise<void>(resolve=>{releaseFirst=resolve;});
+  const retryGate=new Promise<void>(resolve=>{releaseRetry=resolve;});
+  await page.route('**/course-code-index.json',async route=>{
+    attempts++;
+    expect(new URL(route.request().url()).search).toBe('');
+    if(attempts===1){await firstGate;await route.abort();}
+    else{await retryGate;await route.continue();}
+  });
+  try{
+    const path='/learn/missing-code-keyboard-fixture';
+    await page.goto(path);
+    const search=page.getByRole('searchbox',{name:'اسم الدرس أو رقمه'});
+    const status=page.getByRole('status');
+    const fallback=page.getByRole('link',{name:'افتح فهرس أمثلة الشرح',exact:true});
+    const retry=page.getByRole('button',{name:'أعد تحميل فهرس أسماء الكود'});
+    const query='cache_filter_key_lab';
+    await search.fill(query);
+    await expect(status).toContainText('جارٍ تحميل فهرس أسماء الكود العامة');
+    await search.press('Enter');
+    await expect(fallback).toBeFocused({timeout:1200});
+    await expect(page).toHaveURL(path);
+    releaseFirst();
+    await expect(status).toContainText('النتيجة غير مؤكّدة');
+    await retry.press('Enter');
+    await expect(status).toContainText('جارٍ تحميل فهرس أسماء الكود العامة');
+    await expect(retry).toHaveCount(0);
+    await expect(search).toBeFocused({timeout:1200});
+    await expect(search).toHaveValue(query);
+    await fallback.focus();
+    await expect(fallback).toBeFocused();
+    releaseRetry();
+    const actual=page.getByRole('list',{name:'أمثلة الكود المطابقة'}).getByRole('link');
+    await expect(actual).toHaveAttribute('href','/learn/redis-optional-infrastructure#cache-filter-key-proof');
+    await expect(fallback).toHaveCount(0);
+    await expect(search).toBeFocused({timeout:1200});
+    await search.press('Enter');
+    await expect(actual).toBeFocused();
+    await expect(page).toHaveURL(path);
+    await actual.press('Enter');
+    await expect(page).toHaveURL('/learn/redis-optional-infrastructure#cache-filter-key-proof');
+    expect(attempts).toBe(2);
+  }finally{releaseFirst();releaseRetry();}
+});
+
+test('an asynchronously loaded code index does not take focus from a permanent recovery link',async({page})=>{
+  let release=()=>{};
+  const gate=new Promise<void>(resolve=>{release=resolve;});
+  await page.route('**/course-code-index.json',async route=>{await gate;await route.continue();});
+  try{
+    await page.goto('/learn/missing-code-index-focus-fixture');
+    const search=page.getByRole('searchbox',{name:'اسم الدرس أو رقمه'});
+    await search.fill('cache_filter_key_lab');
+    await expect(page.getByRole('status')).toContainText('جارٍ تحميل فهرس أسماء الكود العامة');
+    const permanent=page.getByRole('list',{name:'فهارس استعادة روابط الدورة'}).getByRole('link',{name:'كل الدروس حسب المرحلة'});
+    await permanent.focus();
+    release();
+    await expect(page.getByRole('list',{name:'أمثلة الكود المطابقة'}).getByRole('link')).toBeVisible();
+    await expect(permanent).toBeFocused();
+    await expect(search).toHaveValue('cache_filter_key_lab');
+  }finally{release();}
+});

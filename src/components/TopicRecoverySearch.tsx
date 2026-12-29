@@ -2,7 +2,7 @@
 
 import { matchSharedTrainingResource, matchCaseStudyTrainingResource, matchProductionCsvResource, matchModelComparisonResource, matchProductionWorksheetResource, matchRubricWorksheetFilename, matchRubricPrintFilename, normalizePastedFilename } from '@/src/utils/searchUtils';
 
-import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import Link from 'next/link';
 import { Search } from 'lucide-react';
 import { PRODUCTION_SUPPLEMENT_DIRECTORY_PATH } from '@/src/data/productionSupplement';
@@ -36,6 +36,21 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups, lectures
   const firstResult = useRef<HTMLAnchorElement>(null);
   const firstAdditionalResult = useRef<HTMLAnchorElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
+  const codeDirectory = useRef<HTMLAnchorElement>(null);
+  const setCodeDirectory = useCallback((node: HTMLAnchorElement | null) => {
+    const previous = codeDirectory.current;
+    if (node) {
+      codeDirectory.current = node;
+      return;
+    }
+    // The temporary directory link disappears once the real index is ready.
+    // Restore focus only if it was the learner's current control.
+    if (previous && document.activeElement === previous && searchInput.current?.isConnected) {
+      searchInput.current.focus({ preventScroll: true });
+      searchInput.current.scrollIntoView({ behavior: 'instant', block: 'center' });
+    }
+    codeDirectory.current = null;
+  }, []);
   function replaceQuery(value: string) {
     setQuery(value);
     setExpanded(false);
@@ -123,7 +138,7 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups, lectures
       : labLookup.topic ? 'هذا الموضوع موجود، لكن لا يوجد له مختبر مفهرس. تقدر تقرأ الدرس أو تختار مختبرًا من الفهرس.'
         : 'لا يوجد موضوع بهذا الرقم في المسار الأساسي. افتح فهرس المختبرات المتاحة.')
     : codeIndexPending
-    ? (codeIndex.status==='error'?'تعذّر تحميل فهرس أسماء الكود. النتيجة غير مؤكّدة، وليست دليلًا أن المثال مش موجود.':'جارٍ تحميل فهرس أسماء الكود العامة…')
+    ? (codeIndex.status==='error'?'تعذّر تحميل فهرس أسماء الكود. النتيجة غير مؤكّدة، وليست دليلًا أن المثال مش موجود.':'جارٍ تحميل فهرس أسماء الكود العامة… تقدر تفتح الفهرس العام لو بدك، أو تنتظر نتيجة البحث.')
     : codeLookup.length
     ? `لقينا ${codeLookup.length} من أسماء الكود المفهرسة فعليًا. هاي أمثلة للقراءة والنسخ، مش ملفات تنزيل أو ملفات على جهازك.${canExpand && !expanded ? ' نعرض أول خمس نتائج.' : ''}`
     : outputLookup !== null
@@ -169,7 +184,7 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups, lectures
     <form role="search" aria-label="استعادة رابط درس" className="mt-3" hidden={!ready}
       onSubmit={(event) => {
         event.preventDefault();
-        firstResult.current?.focus();
+        (codeIndexPending ? codeDirectory.current : firstResult.current)?.focus();
       }}>
       <label htmlFor="recovery-query" className="mb-2 flex items-center gap-2 text-sm font-bold text-[var(--text-main)]">
         <Search className="h-4 w-4 text-[var(--primary)]" aria-hidden="true" />
@@ -230,8 +245,14 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups, lectures
         className={`inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>افتح فهرس المختبرات المتاحة</Link>}
     </div>}
     {codeIndexPending && <div className="mt-3 rounded-lg border border-[var(--border-color)] p-2 text-sm leading-7">
-      {codeIndex.status==='error'&&<button type="button" data-recovery-result-control onClick={retryCodeIndex} className={`min-h-[44px] px-2 text-sm font-bold text-[var(--primary)] underline ${focusRing}`}>أعد تحميل فهرس أسماء الكود</button>}
-      <Link ref={codeIndex.status==='error'?firstResult:undefined} data-recovery-result onClick={rememberResult} href="/learn/examples" prefetch={false} className={`inline-flex min-h-[44px] items-center px-2 text-sm font-bold text-[var(--primary)] underline ${focusRing}`}>افتح فهرس أمثلة الشرح</Link>
+      {codeIndex.status==='error'&&<button type="button" data-recovery-result-control onClick={() => {
+        // The retry button is removed in the loading state. Keep the query
+        // and move focus before that happens; never navigate automatically.
+        searchInput.current?.focus({ preventScroll: true });
+        searchInput.current?.scrollIntoView({ behavior: 'instant', block: 'center' });
+        retryCodeIndex();
+      }} className={`min-h-[44px] px-2 text-sm font-bold text-[var(--primary)] underline ${focusRing}`}>أعد تحميل فهرس أسماء الكود</button>}
+      <Link ref={setCodeDirectory} data-recovery-result onClick={rememberResult} href="/learn/examples" prefetch={false} className={`inline-flex min-h-[44px] items-center px-2 text-sm font-bold text-[var(--primary)] underline ${focusRing}`}>افتح فهرس أمثلة الشرح</Link>
     </div>}
     {codeLookup.length > 0 && <ul id="recovery-code-matches" aria-label="أمثلة الكود المطابقة" className="mt-3 space-y-2">
       {(expanded ? codeLookup : codeLookup.slice(0,MAX_SHOWN)).map((reference,index)=><li key={reference.key} className="min-w-0">
