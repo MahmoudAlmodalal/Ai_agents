@@ -53,6 +53,7 @@ export function IncidentRunbookTemplate() {
         <a href={`#${INCIDENT_VISIBILITY_EXAMPLE_ID}`} className={styles.secondary}>راجع مثال غياب قياس العرض في المتصفح</a>
         <a href="#incident-example-recovery-consecutive" className={styles.secondary}>راجع مثال فترتين قبل إغلاق الحادث</a>
         <a href="#incident-recovery-client-builds" className={styles.secondary}>راجع مثال التعافي لكل نسخة واجهة</a>
+        <a href="#incident-oldest-pending-age" className={styles.secondary}>راجع مثال عمر أقدم طلب معلّق</a>
       </div>
     </section>
   </details>;
