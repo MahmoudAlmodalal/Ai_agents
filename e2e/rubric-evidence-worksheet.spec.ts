@@ -5,6 +5,8 @@ import { pathToFileURL } from 'node:url';
 import { getAllTopics } from '../src/lib/topicRegistry';
 import { getTopicLearningContent } from '../src/lib/learningContent';
 import { rubricEvidenceWorksheet } from '../src/lib/rubricEvidenceWorksheet';
+import { rubricPrintSheet } from '../src/lib/rubricPrintSheet';
+import { rubricWorksheetDirectoryPath } from '../src/lib/rubricWorksheetDirectoryPaths';
 
 const topics=getAllTopics();
 const key='ai-agents-practical-assessments-v1';
@@ -89,4 +91,69 @@ test('both actual extracted archives include all 58 blank criterion worksheets, 
       expect(requests).toEqual([]);
     }
   }finally{await context.close();}
+});
+
+test('a disconnected saved reader keeps blank rubric downloads local and pauses only the website directory link',async({page,context})=>{
+  const slug='project-idea-mvp',route='/learn/'+slug+'#reader-rubric';
+  const topic=topics.find(t=>t.slug===slug)!;
+  const content=getTopicLearningContent(slug)!;
+  const sheet=rubricEvidenceWorksheet(topic,content)!;
+  const print=rubricPrintSheet(topic,content)!;
+  const panelOf=(target:typeof page)=>target.getByRole('complementary',{name:'ورقة دليل التقييم الذاتي الفارغة'});
+  const directoryOf=(target:typeof page)=>panelOf(target).getByRole('link',{name:'افتح مدخل هذه الورقة في الفهرس العام',exact:true});
+  await page.setViewportSize({width:320,height:800});
+  await page.goto(route);
+  await expect(directoryOf(page)).toHaveAttribute('href',rubricWorksheetDirectoryPath(slug));
+  await page.locator('#reader-rubric').locator('xpath=ancestor::section[1]').getByRole('combobox').first().selectOption(content.practicalAssessment.scale.levels.at(-1)!.id);
+  const snapshot=await page.evaluate(key=>localStorage.getItem(key),key);
+  await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker?.controller)),{timeout:20000}).toBe(true);
+  await page.getByRole('button',{name:'حفظ للمطالعة بدون إنترنت',exact:true}).press('Enter');
+  const saved=page.getByRole('button',{name:'إزالة النسخة المحفوظة بدون إنترنت',exact:true});
+  const error=page.locator('[aria-label="أدوات قراءة الموضوع"]').getByRole('alert');
+  await expect(saved.or(error)).toBeVisible({timeout:90000});
+  if(await error.isVisible())throw Error('Save refused: '+await error.innerText());
+  const fresh=await context.newPage();
+  await fresh.setViewportSize({width:320,height:800});
+  const cdp=await context.newCDPSession(fresh);
+  await cdp.send('Network.enable');
+  await cdp.send('Network.setCacheDisabled',{cacheDisabled:true});
+  await page.close();
+  await context.setOffline(true);
+  expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
+  await fresh.evaluate(()=>{Object.defineProperty(navigator,'onLine',{configurable:true,value:false});window.dispatchEvent(new Event('offline'));});
+  const directory=directoryOf(fresh),panel=panelOf(fresh);
+  const requests:string[]=[];
+  fresh.on('request',request=>{if(request.url().includes('/learn/rubric-worksheets'))requests.push(request.url());});
+  await directory.press('Enter');
+  await expect(fresh).toHaveURL(route);
+  await expect(directory).toBeFocused();
+  await expect(directory).toHaveAttribute('aria-disabled','true');
+  await expect(directory).not.toHaveAttribute('href');
+  await expect(directory).toHaveAccessibleDescription(/المتصفح بدون اتصال/);
+  await expect(panel).toContainText('resources/rubric-worksheets.html');
+  expect(requests).toEqual([]);
+  expect((await directory.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  for(const [name,filename,text] of [
+    ['تنزيل ورقة دليل التقييم الذاتي: '+sheet.filename,sheet.filename,sheet.text],
+    ['تنزيل ورقة دليل التقييم للطباعة: '+print.filename,print.filename,print.html],
+  ] as const){
+    const link=panel.getByRole('link',{name,exact:true});
+    await expect(link).not.toHaveAttribute('aria-disabled');
+    const [file]=await Promise.all([fresh.waitForEvent('download'),link.press('Enter')]);
+    expect(file.suggestedFilename()).toBe(filename);
+    expect(readFileSync(await file.path(),'utf8')).toBe(text);
+    await expect(link).toBeFocused();
+  }
+  expect(await fresh.evaluate(key=>localStorage.getItem(key),key)).toBe(snapshot);
+  expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  await directory.focus();
+  await context.setOffline(false);
+  await fresh.evaluate(()=>{Object.defineProperty(navigator,'onLine',{configurable:true,value:true});window.dispatchEvent(new Event('online'));});
+  await expect(directory).toBeFocused();
+  await expect(directory).toHaveAttribute('href',rubricWorksheetDirectoryPath(slug));
+  await expect(directory).not.toHaveAttribute('aria-disabled');
+  await directory.press('Enter');
+  await expect(fresh).toHaveURL(rubricWorksheetDirectoryPath(slug));
+  await expect(fresh.locator('#rubric-worksheet-'+slug)).toBeFocused();
+  expect(await fresh.evaluate(key=>localStorage.getItem(key),key)).toBe(snapshot);
 });

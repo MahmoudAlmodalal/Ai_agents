@@ -3,7 +3,8 @@
 import React from 'react';
 import { rubricPrintSheet } from '@/src/lib/rubricPrintSheet';
 import { rubricEvidenceWorksheet } from '@/src/lib/rubricEvidenceWorksheet';
-import { rubricWorksheetDirectoryPath } from '@/src/lib/rubricWorksheetDirectoryPaths';
+import { rubricWorksheetDirectoryPath, RUBRIC_WORKSHEET_INDEX_PATH } from '@/src/lib/rubricWorksheetDirectoryPaths';
+import { ReaderOnlineDestinations, ReaderOnlineDestinationLink } from './ReaderOnlineDestinations';
 import Link from 'next/link';
 import { ExternalVideoResource } from '@/src/components/ExternalVideoResource';
 import { RubricRecoveryPanel } from './RubricRecoveryPanel';
@@ -739,8 +740,14 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
             <p id="rubric-print-help" className="text-xs leading-6 text-[var(--text-muted)]">بدك تكتب بقلم؟ نزّل نسخة HTML مستقلة، افتحها بالمتصفح وراجع معاينة طباعة A4. المعايير نفسها ومساحات فارغة؛ لا تُرفق اختياراتك أو نتائجك. تعمل بلا شبكة.</p>
             <a href={`data:text/html;charset=utf-8,${encodeURIComponent(rubricPrint.html)}`} download={rubricPrint.filename} aria-describedby="rubric-print-help" aria-label={`تنزيل ورقة دليل التقييم للطباعة: ${rubricPrint.filename}`} className={rubricJump}>نزّل نسخة للطباعة (HTML)</a>
           </div>}
-          <p className="no-print mt-2 text-xs leading-6 text-[var(--text-muted)]">للوصول إلى مكان ورقة الدليل ونسخة الطباعة بعد فك حزمة المسار، افتح نفس المدخل في الفهرس العام عند الاتصال.</p>
-          <a href={rubricWorksheetDirectoryPath(topic.slug)} className={`no-print ${rubricJump}`}>افتح مدخل هذه الورقة في الفهرس العام</a>
+          <div className="no-print mt-2">
+            <ReaderOnlineDestinations offlineMessage="المتصفح بدون اتصال. فهرس الموقع يحتاج اتصالًا، لكن ملفات الورقة المحلية أعلاه قابلة للتنزيل من الدرس المفتوح الآن.">
+              <p id="rubric-directory-online-help" className="text-xs leading-6 text-[var(--text-muted)]">
+                فتح مدخل الفهرس العام على الموقع يحتاج اتصالًا بالإنترنت؛ حفظ الدرس وحده ما بيحفظ هذا الفهرس. إذا فكّيت حزمة المسار، افتح <bdi dir="ltr" className="font-mono [overflow-wrap:anywhere]">{RUBRIC_WORKSHEET_INDEX_PATH}</bdi> داخلها لتصل إلى أوراق الدليل المرفقة.
+              </p>
+              <ReaderOnlineDestinationLink href={rubricWorksheetDirectoryPath(topic.slug)} describedBy="rubric-directory-online-help" className={rubricJump}>افتح مدخل هذه الورقة في الفهرس العام</ReaderOnlineDestinationLink>
+            </ReaderOnlineDestinations>
+          </div>
           {hasLabEvidence && <div className="no-print mt-2 border-t border-[var(--border-color)] pt-2">
             <p className="text-xs leading-6 text-[var(--text-muted)]">إذا جاي من مختبر التشغيل المحلي الأساسي، ارجع لسجله وخطوة مشروعك. فتح الورقة أو تنزيلها ما بيغيّر حكم التقييم.</p>
             <a href={`#${READER_ANCHORS.labEvidence}`} className={rubricJump}>ارجع لسجل المختبر وخطوة مشروعك</a>

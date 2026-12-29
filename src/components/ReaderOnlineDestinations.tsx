@@ -35,10 +35,11 @@ export function ReaderOnlineDestinationLink({href, children, className, describe
 }) {
   const {offline, statusId, markOffline} = useContext(OnlineDestinationState);
   function guard(event: {preventDefault: () => void}) {
-    if (offline || !navigator.onLine) {
-      event.preventDefault();
-      markOffline();
-    }
+    const disconnected = !navigator.onLine;
+    if (offline || disconnected) event.preventDefault();
+    // A stale disabled render during reconnection must not re-mark an
+    // already-online browser offline.
+    if (disconnected) markOffline();
   }
   return <a href={offline ? undefined : href} role={offline ? 'link' : undefined}
     tabIndex={offline ? 0 : undefined} aria-disabled={offline || undefined}
