@@ -1250,6 +1250,7 @@ console.log("Local byte fixture only; provider, transport and import NOT RUN");<
       <div class="rounded-xl border border-[var(--border-color)] p-3"><strong>مرجع النسخة الجديدة</strong><p class="mt-1 text-sm leading-7">revision 2، A بكمية 0 وB بكمية 3. القيم والمعرفات والترتيب جزء من عقد التدريب.</p></div>
       <div class="rounded-xl border border-[var(--border-color)] p-3"><strong>حد الاستبدال</strong><p class="mt-1 text-sm leading-7">عدم الوصول للاستبدال يحفظ النسخة السابقة. فشل التأكيد بعد الاستبدال لا يعني أن المسار لم يتغيّر.</p></div>
     </div>
+    <p class="mt-2 leading-7"><strong>فخ قبل الاستبدال:</strong> إذا أرجع النموذج كائنًا فيه <bdi dir="ltr"><code>{"quantity": 9, "quantity": 0}</code></bdi> لنفس المعدّة، فإن محلل Python المعتاد يحتفظ بالقيمة الأخيرة. قد يبدو القاموس الناتج مطابقًا للمرجع حتى لو كان النص الخام ملتبسًا. في عقد التدريب نرفض تكرار اسم عضو داخل الكائن نفسه، حتى لو كانت القيمتان متساويتين أو كُتب الاسم بترميز Unicode مختلف في النص. ظهور <bdi dir="ltr"><code>"quantity"</code></bdi> في كائنين مختلفين طبيعي. نلتقط الأزواج قبل تحويلها إلى قاموس، ثم نفحص المعنى والنوع.</p>
     <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>atomic_artifact_lab.py</code></bdi> وشغّل <code dir="ltr">python atomic_artifact_lab.py</code> دون <code dir="ltr">-O</code> (Python 3.11+ ومكتبات قياسية فقط). ينشئ مجلدًا مؤقتًا جديدًا وملفات تدريبية مستقلة لكل حالة؛ لا يطلب مسارًا من المستخدم ولا يفتح أي ملف مشروع. نحقن فشلًا منطقيًا قبل/بعد الاستبدال ونفحص الملف الحقيقي بعد إغلاقه، لا انهيار نظام التشغيل.</p>
     <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
@@ -1283,10 +1284,20 @@ class InjectedFailure(Exception):
     pass
 
 
+def unique_members(pairs):
+    result = {}
+    for name, value in pairs:
+        if name in result:
+            raise InvalidCandidate("duplicate member: " + name)
+        result[name] = value
+    return result
+
+
 def validate_candidate(stage):
+    # Each object is checked separately, before duplicate names collapse.
     # This is a narrow, fixed synthetic contract, not a general JSON validator.
     try:
-        data = json.loads(stage.read_bytes())
+        data = json.loads(stage.read_bytes(), object_pairs_hook=unique_members)
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise InvalidCandidate("invalid JSON") from exc
     if data != APPROVED or type(data["revision"]) is not int:
@@ -1354,11 +1365,31 @@ with TemporaryDirectory() as tmp:
     wrong_type = encode({**APPROVED, "items": [
         {"id": "A", "quantity": False}, APPROVED["items"][1]
     ]})
+    # All four ambiguous raw inputs collapse to the approved object
+    # under Python's default last-value behavior. Never promote them.
+    duplicate_root = b'{"revision": 1, ' + new_bytes[1:]
+    duplicate_nested = new_bytes.replace(
+        b'"quantity": 0', b'"quantity": 9, "quantity": 0', 1)
+    duplicate_same = new_bytes.replace(
+        b'"id": "A"', b'"id": "A", "id": "A"', 1)
+    escaped_name = b'"qu' + bytes([92]) + b'u0061ntity"'
+    duplicate_escaped = new_bytes.replace(
+        b'"quantity": 0', escaped_name + b': 9, "quantity": 0', 1)
+    duplicates = [duplicate_root, duplicate_nested, duplicate_same, duplicate_escaped]
+    for raw in duplicates:
+        assert raw != new_bytes
+        assert json.loads(raw) == APPROVED
+    print("ordinary parser: four ambiguous texts collapse to approved object")
+
     cases = [
         ("during", new_bytes, "during", InjectedFailure),
         ("cut-json", b"{", None, InvalidCandidate),
         ("wrong-id", wrong_id, None, InvalidCandidate),
         ("wrong-type", wrong_type, None, InvalidCandidate),
+        ("duplicate-root", duplicate_root, None, InvalidCandidate),
+        ("duplicate-nested", duplicate_nested, None, InvalidCandidate),
+        ("duplicate-same", duplicate_same, None, InvalidCandidate),
+        ("duplicate-escaped", duplicate_escaped, None, InvalidCandidate),
         ("old-revision", old_bytes, None, InvalidCandidate),
         ("before", new_bytes, "before", InjectedFailure),
     ]
@@ -1386,13 +1417,13 @@ with TemporaryDirectory() as tmp:
       <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف ما بقي على القرص بعد كل حالة</summary>
       <ol class="list-decimal space-y-2 ps-5 leading-7">
         <li>في الكتابة المباشرة الخطأ المتعمد قطع الملف واختفت بايتات النسخة السابقة؛ القراءة الجديدة تؤكد JSON غير صالح.</li>
-        <li>مع الملف المؤقت، الفشل في وسط التوليد أو JSON مبتور أو معرّف C بدل B أو false بدل صفر أو revision 1 القديمة أو الفشل قبل الاستبدال: في الست حالات بايتات النسخة السابقة بقيت مطابقة، وحُذف ملف المرحلة المؤقت الذي أنشأناه وحده. عدد السجلات أو JSON صالح لا يكفيان.</li>
+        <li>مع الملف المؤقت، الفشل في وسط التوليد أو JSON مبتور أو معرّف C بدل B أو false بدل صفر أو revision 1 القديمة أو الفشل قبل الاستبدال: مع أربع حالات أخرى فيها اسم عضو مكرر في النص الخام (في الجذر، أو داخل كائن، أو بنفس القيمة، أو بكتابة Unicode مكافئة): في العشر حالات بايتات النسخة السابقة بقيت مطابقة، وحُذف ملف المرحلة المؤقت الذي أنشأناه وحده. عدد السجلات أو JSON صالح لا يكفيان.</li>
         <li>النسخة المعتمدة في هذه العينة تُستبدل بنجاح؛ القراءة من المسار بعد العملية تطابق بايتات revision 2 ومعرّفاتها وقيمها وترتيبها.</li>
         <li>حقن فشل بعد الاستبدال قبل التأكيد يعطي استثناء، لكن القراءة تؤكد revision 2 موجودة بالفعل. لا تعاود الحفظ أو تحاول إرجاع النسخة القديمة تلقائيًا لمجرد فقدان التأكيد.</li>
       </ol>
-      <p class="mt-2 leading-7">في نسخة تدريبية أزل فحص الملف المؤقت أو استبدل قبل الفحص أو أزل التحقق الصريح من النوع؛ ستكشف التأكيدات تغييرًا غير معتمد. أعد الكود الأصلي. المدقق يقارن مع مرجع ثابت معروف ومقصد ترتيبه، ولا يدّعي تغطية كل JSON أو تكرار المفاتيح الخام.</p>
+      <p class="mt-2 leading-7">في نسخة تدريبية أزل فحص الملف المؤقت أو استبدل قبل الفحص أو أزل التحقق الصريح من النوع أو أزل <bdi dir="ltr"><code>object_pairs_hook</code></bdi> من التحليل؛ ستكشف التأكيدات تغييرًا غير معتمد. أعد الكود الأصلي. المدقق يرفض تكرار الاسم بعد فك ترميزه داخل كل كائن، ويقارن مع مرجع ثابت معروف ومقصد ترتيبه. هذا اختيار لعقدنا؛ لا نفترض أن كل محلل JSON يتصرف كـ Python ولا ندّعي تحققًا عامًا لكل JSON أو حدود الأحجام.</p>
     </details>
-    <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> وثّق نسخة المخرج المعتمدة ومسار الهدف وإذن الاستبدال ومرجع التحقق، وافصل اكتمال التوليد عن صحة الملف وحفظه. حتى لو فشلت المرحلة السابقة، لا تغيّر ملفًا فعليًا بلا إذن. الاستبدال الذري لمسار محلي على نفس نظام الملفات لا يضمن حفظًا بعد انقطاع الكهرباء، ولا يحل كتابة عاملين متنافسين أو حفظ عدة ملفات معًا أو الحفاظ على كل صلاحيات وبيانات الملف الوصفية. مختبرنا لا يختبر fsync أو انهيارًا فعليًا أو نموذجًا أو مشروعًا أو تخزينًا خارجيًا. <a href="#mock-generation-completion-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع الفرق بين اكتمال التوليد وقبول المرشح</a> · <a href="/learn/linux-server-operations#linux-open-config-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع الفرق بين مسار الملف ووصف مفتوح سابقًا</a>.</p>
+    <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> وثّق نسخة المخرج المعتمدة ومسار الهدف وإذن الاستبدال ومرجع التحقق، وافصل اكتمال التوليد عن صحة الملف وحفظه. حتى لو فشلت المرحلة السابقة، لا تغيّر ملفًا فعليًا بلا إذن. الاستبدال الذري لمسار محلي على نفس نظام الملفات لا يضمن حفظًا بعد انقطاع الكهرباء، ولا يحل كتابة عاملين متنافسين أو حفظ عدة ملفات معًا أو الحفاظ على كل صلاحيات وبيانات الملف الوصفية. مختبرنا لا يختبر fsync أو انهيارًا فعليًا أو نموذجًا أو مشروعًا أو تخزينًا خارجيًا. <a href="#mock-generation-completion-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع الفرق بين اكتمال التوليد وقبول المرشح</a> · <a href="/learn/backend-architecture-api-contracts#api-request-contract-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع سياسة رفض الأعضاء المكررة في جسم الطلب</a> · <a href="/learn/linux-server-operations#linux-open-config-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع الفرق بين مسار الملف ووصف مفتوح سابقًا</a>.</p>
     <!-- reader-example-return:mock-atomic-artifact-proof -->
   </section>
 

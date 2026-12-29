@@ -18,6 +18,7 @@ function verifySyntax(source:string){
   expect(source).toContain('with TemporaryDirectory() as tmp:');
   expect(source).toContain('dir=target.parent');
   expect(source).toContain('os.replace(stage, target)');
+  expect(source).toContain('object_pairs_hook=unique_members');
 }
 function verifyRuntime(source:string){
   verifySyntax(source);
@@ -26,10 +27,15 @@ function verifyRuntime(source:string){
   expect(good.stderr).toBe('');
   expect(good.stdout.trim().split('\n')).toEqual([
     "direct partial write: previous bytes lost, JSON invalid",
+    "ordinary parser: four ambiguous texts collapse to approved object",
     "during previous exact bytes kept; no staging file",
     "cut-json previous exact bytes kept; no staging file",
     "wrong-id previous exact bytes kept; no staging file",
     "wrong-type previous exact bytes kept; no staging file",
+    "duplicate-root previous exact bytes kept; no staging file",
+    "duplicate-nested previous exact bytes kept; no staging file",
+    "duplicate-same previous exact bytes kept; no staging file",
+    "duplicate-escaped previous exact bytes kept; no staging file",
     "old-revision previous exact bytes kept; no staging file",
     "before previous exact bytes kept; no staging file",
     "success: approved revision 2 and exact rows at target",
@@ -38,6 +44,8 @@ function verifyRuntime(source:string){
   ]);
   for(const [mutated,error] of [
     [source.replace('validate_candidate(stage)  # Validate bytes read from the closed file.','pass'), 'AssertionError'],
+    [source.replace('json.loads(stage.read_bytes(), object_pairs_hook=unique_members)','json.loads(stage.read_bytes())'), 'AssertionError'],
+    [source.replace('if name in result:', 'if False:'), 'AssertionError'],
     [source.replace('if any(type(item["quantity"]) is not int for item in data["items"]):','if False:'), 'AssertionError'],
     [source.replace('out.write(payload[:middle])','out.write(payload[:middle]); target.write_bytes(payload[:middle])'), 'during'],
     [source.replace('stage.unlink(missing_ok=True)','pass'), 'during'],
@@ -66,7 +74,9 @@ for(const javaScriptEnabled of [true,false]){
       expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await summary.press('Enter');
       await expect(lab.getByRole('listitem')).toHaveCount(4);
-      await expect(lab.locator('details')).toContainText('بايتات النسخة السابقة بقيت مطابقة');
+      await expect(lab.locator('details')).toContainText('في العشر حالات بايتات النسخة السابقة بقيت مطابقة');
+      await expect(lab).toContainText('حتى لو كانت القيمتان متساويتين');
+      await expect(lab.getByRole('link',{name:'راجع سياسة رفض الأعضاء المكررة في جسم الطلب'})).toHaveAttribute('href','/learn/backend-architecture-api-contracts#api-request-contract-proof');
       await expect(lab.locator('details')).toContainText('revision 2 موجودة بالفعل');
       await expect(lab).toContainText('لا يختبر fsync أو انهيارًا فعليًا أو نموذجًا');
       if(javaScriptEnabled){
@@ -109,7 +119,9 @@ test('Atomic artifact evidence is preserved by genuine saved lesson navigation',
   expect((await fresh.goto(route+'#'+id))?.fromServiceWorker()).toBe(true);
   const lab=fresh.getByRole('region',{name:title,exact:true});
   await expect(lab.getByRole('heading')).toBeFocused();
-  expect(await lab.locator('pre code').textContent()).toBe(code);
+  const recovered=(await lab.locator('pre code').textContent())!;
+  expect(recovered).toBe(code);
+  verifyRuntime(recovered);
   await lab.locator('summary').press('Enter');
   await expect(lab.locator('details')).toContainText('revision 2 موجودة بالفعل');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
@@ -138,9 +150,14 @@ test('both extracted archives preserve exact atomic artifact source and blank ru
       await expect(lab.getByRole('heading')).toBeFocused();
       const code=(await lab.locator('pre code').textContent())!;
       expect(code).toBe(source);
-      verifySyntax(code);
+      verifyRuntime(code);
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('revision 2 موجودة بالفعل');
+      await expect(lab).toContainText('في العشر حالات بايتات النسخة السابقة بقيت مطابقة');
+      const requestLink=lab.getByRole('link',{name:'راجع سياسة رفض الأعضاء المكررة في جسم الطلب'});
+      await requestLink.press('Enter');
+      await expect(reader.locator('#api-request-contract-proof')).toBeFocused();
+      await reader.goBack();await expect(lab.getByRole('heading')).toBeVisible();
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('مختبر حفظ ملف التدريب مستقل');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
