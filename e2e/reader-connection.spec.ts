@@ -300,3 +300,34 @@ test('practical directories and full session remain native links without JavaScr
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
   }finally{await context.close();}
 });
+
+test('failed first save keeps focused version-help link paused on disconnect and restores it on reconnect',async({page,context})=>{
+  await page.setViewportSize({width:320,height:800});
+  await page.goto('/learn/user-flow-modeling?offline-test-source-version=999#reader-save-tools');
+  await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker?.controller)),{timeout:20000}).toBe(true);
+  const tools=page.getByRole('group',{name:'أدوات قراءة الموضوع'});
+  await tools.getByRole('button',{name:'حفظ للمطالعة بدون إنترنت',exact:true}).press('Enter');
+  await expect(tools.getByRole('alert')).toContainText('أعد تحميل الصفحة وأنت متصل',{timeout:30000});
+  const help=tools.getByRole('link',{name:'افتح شرح اختلاف نسخة الدرس',exact:true});
+  await help.focus();
+  const original=page.url(),requests:string[]=[];
+  page.on('request',request=>{if(request.isNavigationRequest())requests.push(request.url());});
+  await context.setOffline(true);
+  await page.evaluate(()=>{Object.defineProperty(navigator,'onLine',{configurable:true,value:false});window.dispatchEvent(new Event('offline'));});
+  await expect(help).toHaveAttribute('aria-disabled','true',{timeout:3000});
+  await expect(help).toBeFocused();
+  await expect(help).not.toHaveAttribute('href');
+  await expect(help).toHaveAccessibleDescription(/المتصفح بدون اتصال/);
+  await help.press('Enter');
+  await expect(page).toHaveURL(original);
+  await expect(tools.getByRole('alert')).toBeVisible();
+  await expect(page.getByRole('region',{name:'الشرح الكامل'})).toBeVisible();
+  expect(requests).toEqual([]);
+  await context.setOffline(false);
+  await page.evaluate(()=>{Object.defineProperty(navigator,'onLine',{configurable:true,value:true});window.dispatchEvent(new Event('online'));});
+  await expect(help).toBeFocused();
+  await expect(help).toHaveAttribute('href','/faq#faq-question-offline-recovery');
+  await help.press('Enter');
+  await expect(page).toHaveURL('/faq#faq-question-offline-recovery');
+  await expect(page.locator('#faq-question-offline-recovery')).toBeFocused();
+});

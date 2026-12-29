@@ -313,6 +313,24 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
     'aria-disabled': disconnected || undefined,
     'aria-describedby': disconnected ? connectionNoticeId : undefined,
   };
+  // These help pages are outside a saved copy. Keep the same anchor and
+  // focus when the connection changes; only pause its navigation.
+  function recoveryHelp(href: string, description?: string) {
+    const guard = (event: React.MouseEvent<HTMLAnchorElement>) => {
+      const offline = !navigator.onLine;
+      if (disconnected || offline) event.preventDefault();
+      if (offline) setDisconnected(true);
+    };
+    return {
+      href: disconnected ? undefined : href,
+      role: disconnected ? 'link' as const : undefined,
+      tabIndex: disconnected ? 0 : undefined,
+      'aria-disabled': disconnected || undefined,
+      'aria-describedby': [description, disconnected && connectionNoticeId].filter(Boolean).join(' ') || undefined,
+      onClick: guard,
+      onAuxClick: guard,
+    };
+  }
   const buttonClass = 'inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 text-xs font-bold text-[var(--text-main)] hover:border-[var(--brand-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)] transition-colors cursor-pointer aria-disabled:opacity-60 aria-disabled:cursor-not-allowed';
 
   return (
@@ -320,7 +338,7 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
       {/* Offline Reading Controls */}
       {disconnected && offlineStatus !== 'unsupported' && (
         <p id={connectionNoticeId} role="status" className="basis-full text-sm leading-6 text-[var(--text-muted)]">
-          المتصفح بدون اتصال. تقدر تكمّل قراءة الصفحة المفتوحة، بس حفظ أو تحديث نسخة الدرس يحتاج إنترنت. انقطاع الاتصال ما بيحوّل التبويب المفتوح لنسخة محفوظة، ورجوعه ما بيحمّل إصدارًا جديدًا تلقائيًا.
+          المتصفح بدون اتصال. تقدر تكمّل قراءة الصفحة المفتوحة، بس حفظ أو تحديث نسخة الدرس يحتاج إنترنت. انقطاع الاتصال ما بيحوّل التبويب المفتوح لنسخة محفوظة، ورجوعه ما بيحمّل إصدارًا جديدًا تلقائيًا. صفحات شرح المساعدة تحتاج اتصالًا أيضًا.
         </p>
       )}
       {offlineStatus === 'unsaved' && (
@@ -379,7 +397,7 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
               ? 'ما بنطلب تحديث من هاي الصفحة لأنها أقدم من نسختك المحفوظة. خَلّي النسخة الموجودة زي ما هي. لما تكون متصل، أعد فتح الدرس من الموقع وقارن الرقمين من جديد.'
               : 'فتح أدوات الحفظ ما بيحدّث النسخة لحاله. اضغط «تحديث النسخة المحفوظة» وأنت متصل وانتظر تأكيد اكتمالها. إذا تعذّر التحديث، افحص النسخة السابقة من المحفوظات.'}
           </p>
-          {openedVersionIsOlder && !disconnected && <a href="/faq#faq-question-offline-restore" className={buttonClass}>
+          {openedVersionIsOlder && <a {...recoveryHelp('/faq#faq-question-offline-restore', updateScopeId)} className={buttonClass}>
             ليش تحديث الدرس المحفوظ متوقّف؟
           </a>}
         </>
@@ -405,8 +423,8 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
               aria-describedby={disconnected ? `${saveFailureId} ${reloadConnectionId}` : saveFailureId}>
               <RefreshCw className="h-4 w-4" aria-hidden="true" /> أعد تحميل الدرس
             </button>}
-            {saveFailure?.recovery === 'reload' && !disconnected &&
-              <a href="/faq#faq-question-offline-recovery" className={buttonClass}>افتح شرح اختلاف نسخة الدرس</a>}
+            {saveFailure?.recovery === 'reload' &&
+              <a {...recoveryHelp('/faq#faq-question-offline-recovery', saveFailureId)} className={buttonClass}>افتح شرح اختلاف نسخة الدرس</a>}
             {saveFailure?.recovery === 'storage' && <Link href="/saved" className={buttonClass}>إدارة النسخ المحفوظة</Link>}
             {saveFailure?.previousVerified && saveFailure.recovery !== 'storage' && <a href={`/saved#${savedLessonFragment(topic.slug)}`} className={buttonClass}>عرض النسخة في المحفوظات</a>}
             {saveFailure?.recovery !== 'reload' && <button type="button" onClick={saveFailure?.updating ? handleUpdateOffline : handleSaveOffline} className={buttonClass} aria-disabled={disconnected || undefined} aria-describedby={disconnected ? `${saveFailureId} ${connectionNoticeId}` : saveFailureId} aria-label="فشل الحفظ - انقر لإعادة المحاولة">
@@ -430,7 +448,7 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
         </button>
       )}
 
-      {offlineStatus === 'unverified' && <a href="/faq#faq-question-offline-unverified" className="inline-flex min-h-[44px] items-center rounded-md px-1 text-xs font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شو يعني الحفظ غير مؤكد؟</a>}
+      {offlineStatus === 'unverified' && <a {...recoveryHelp('/faq#faq-question-offline-unverified')} className="inline-flex min-h-[44px] items-center rounded-md px-1 text-xs font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] aria-disabled:opacity-60 aria-disabled:cursor-not-allowed">شو يعني الحفظ غير مؤكد؟</a>}
 
       {offlineStatus === 'unsupported' && (
         <span

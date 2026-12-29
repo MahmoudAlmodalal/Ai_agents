@@ -3184,7 +3184,7 @@ test.describe('production offline bundles', () => {
     }
   });
 
-  test('an unverified reader opens exact offline help without losing the saved copy', async ({ page }) => {
+  test('an unverified reader opens exact offline help without losing the saved copy', async ({ page, context }) => {
     await page.setViewportSize({ width: 320, height: 800 });
     await page.addInitScript(() => {
       const open = CacheStorage.prototype.open;
@@ -3208,6 +3208,21 @@ test.describe('production offline bundles', () => {
     await expect(toolbar.getByRole('button', { name: /^حالة الحفظ غير مؤكدة/ })).toBeVisible();
     const help = toolbar.getByRole('link', { name: 'شو يعني الحفظ غير مؤكد؟', exact: true });
     expect((await help.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await help.focus();
+    await context.setOffline(true);
+    await page.evaluate(()=>{Object.defineProperty(navigator,'onLine',{configurable:true,value:false});window.dispatchEvent(new Event('offline'));});
+    await help.press('Enter');
+    await expect(page).toHaveURL(TOPIC,{timeout:3000});
+    await expect(help).toBeFocused();
+    await expect(help).toHaveAttribute('aria-disabled','true');
+    await expect(help).not.toHaveAttribute('href');
+    await expect(help).toHaveAccessibleDescription(/المتصفح بدون اتصال/);
+    await expect(toolbar.getByRole('button', { name: /^حالة الحفظ غير مؤكدة/ })).toBeDisabled();
+    await expect(page.getByRole('region',{name:'الشرح الكامل'})).toBeVisible();
+    await context.setOffline(false);
+    await page.evaluate(()=>{Object.defineProperty(navigator,'onLine',{configurable:true,value:true});window.dispatchEvent(new Event('online'));});
+    await expect(help).toBeFocused();
+    await expect(help).toHaveAttribute('href','/faq#faq-question-offline-unverified');
     await help.press('Enter');
     await expect(page).toHaveURL('/faq#faq-question-offline-unverified');
     const question = page.locator('#faq-question-offline-unverified');
@@ -4949,7 +4964,7 @@ test('Back from a saved reading place restores the same link only if its target 
   }
 });
 
-test('a known newer saved lesson cannot be updated from the older open reader', async ({ page }) => {
+test('a known newer saved lesson cannot be updated from the older open reader', async ({ page, context }) => {
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 320, height: 800 });
   await openTopic(page);
@@ -5006,6 +5021,21 @@ test('a known newer saved lesson cannot be updated from the older open reader', 
   const help = tools.getByRole('link', { name: 'ليش تحديث الدرس المحفوظ متوقّف؟', exact: true });
   expect((await help.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await help.focus();
+  await context.setOffline(true);
+  await page.evaluate(()=>{Object.defineProperty(navigator,'onLine',{configurable:true,value:false});window.dispatchEvent(new Event('offline'));});
+  await expect(help).toHaveAttribute('aria-disabled','true',{timeout:3000});
+  await expect(help).toBeFocused();
+  await expect(help).not.toHaveAttribute('href');
+  await expect(help).toHaveAccessibleDescription(/المتصفح بدون اتصال/);
+  await help.press('Enter');
+  await expect(page).toHaveURL(TOPIC);
+  expect(await activeBundle(page)).toEqual(fixture);
+  await context.setOffline(false);
+  await page.evaluate(()=>{Object.defineProperty(navigator,'onLine',{configurable:true,value:true});window.dispatchEvent(new Event('online'));});
+  await expect(help).toBeFocused();
+  await expect(help).toHaveAttribute('href','/faq#faq-question-offline-restore');
+  await expect(update).toBeDisabled();
   await help.press('Enter');
   await expect(page).toHaveURL('/faq#faq-question-offline-restore');
   const answer = page.locator('#faq-question-offline-restore');
