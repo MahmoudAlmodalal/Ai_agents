@@ -158,7 +158,10 @@ test('pasted copied section link resolves only its exact local indexed heading w
     await expect(results).toHaveCount(0);
     await expect(status).toContainText('ما لقينا عنوان مطابق');
     await field.press('Enter');
+    await expect(status).toBeFocused();
+    await status.press('Escape');
     await expect(field).toBeFocused();
+    await expect(field).toHaveValue(query);
     await expect(page).toHaveURL(route);
     await expect(page.locator('a[data-authored-example]')).toHaveCount(nativeCount);
   }

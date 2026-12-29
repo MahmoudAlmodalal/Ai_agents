@@ -25,6 +25,7 @@ export function RubricWorksheetFinder({entries}:{entries:readonly RubricDirector
   const list=useRef<HTMLUListElement>(null);
   const productionResult=useRef<HTMLAnchorElement>(null);
   const productionIndex=useRef<HTMLAnchorElement>(null);
+  const status=useRef<HTMLParagraphElement>(null);
   useEffect(()=>{
     const previous=navigationReturn.take(window.location.href);
     if(previous){setQuery(previous.query);setReturnAction({slug:previous.slug,destination:previous.destination});setRestoredExpanded(previous.expanded);}
@@ -55,7 +56,7 @@ export function RubricWorksheetFinder({entries}:{entries:readonly RubricDirector
   if(!ready)return <p className="mt-3 rounded-lg border border-[var(--border-color)] p-3 text-sm leading-6 text-[var(--text-muted)]">الفهرس الكامل بالأسفل متاح بدون JavaScript. اختَر نطاق رقم الموضوع أو استخدم «بحث في الصفحة».</p>;
   return <div role="search" aria-label="بحث أوراق دليل التقييم" className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3"
     onKeyDown={event=>{
-      if(event.nativeEvent.isComposing||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||!(event.target instanceof Element))return;
+      if(event.nativeEvent.isComposing||event.nativeEvent.keyCode===229||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||!(event.target instanceof Element))return;
       if(event.key==='Enter'&&event.repeat&&event.target.closest('a,button'))event.preventDefault();
       if(event.key==='Escape'&&event.target!==field.current){event.preventDefault();if(!event.repeat)focusSearch();}
     }}>
@@ -64,15 +65,15 @@ export function RubricWorksheetFinder({entries}:{entries:readonly RubricDirector
       <input id="rubric-directory-query" ref={field} type="search" dir="auto" value={query} aria-describedby="rubric-directory-query-help" aria-keyshortcuts="Enter Escape"
         placeholder="مثال: موضوع ٣٨" onChange={event=>updateQuery(event.target.value)}
         onKeyDown={event=>{
-          if(event.nativeEvent.isComposing||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
+          if(event.nativeEvent.isComposing||event.nativeEvent.keyCode===229||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
           if(event.key==='Escape'&&query){event.preventDefault();if(!event.repeat)focusSearch(true);}
-          if(event.key==='Enter'){event.preventDefault();if(!event.repeat){const first=list.current?.querySelector('a')??productionResult.current;first?.focus({preventScroll:true});first?.scrollIntoView({behavior:'instant',block:'center'});}}
+          if(event.key==='Enter'){event.preventDefault();if(!event.repeat){const first=list.current?.querySelector('a')??productionResult.current??productionIndex.current??(result.mode==='none'?status.current:null);first?.focus({preventScroll:true});first?.scrollIntoView({behavior:'instant',block:'center'});}}
         }}
         className={'min-h-[44px] min-w-0 grow basis-40 rounded-lg border border-[var(--border-color)] bg-[var(--bg-body)] px-3 text-sm '+ring}/>
       {query&&<button type="button" onClick={()=>focusSearch(true)} className={'min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold '+ring}>امسح البحث</button>}
     </div>
-    <p id="rubric-directory-query-help" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">ابحث برقم الموضوع أو عنوانه، أو باسم ورقة Markdown أو نسخة HTML للطباعة أو مسارها الكامل داخل الحزمة. البحث في فهرس أوراق الدورة الفارغة، مش سجلات تقييمك أو ملفات جهازك. <bdi dir="ltr">Enter</bdi> يحدد أول نتيجة دون فتحها؛ <bdi dir="ltr">Escape</bdi> يرجع للحقل ثم يمسحه من داخله. عند الرجوع بزر المتصفح، بتظل مسارات النتائج اللي فتحتها أو أغلقتها كما كانت. رابط فحص النسخة المحفوظة يفتح بطاقة الدرس في نفس المتصفح إن وُجدت، مش الورقة تلقائيًا. ابحث هناك باسم الملف الظاهر كاملًا وتحقّق من إصدار النسخة؛ وجود النتيجة هنا مش دليل على حفظ الورقة محليًا. إذا كتبت «محاضرة ١٦» بدل «درس ١٦»، يظهر رابط القالب الفارغ لمحاضرة الإنتاج مباشرةً، مش ورقة الموضوع الأساسي.</p>
-    <p role="status" className="mt-2 text-sm font-bold leading-6">{result.mode==='idle'?'':result.mode==='production'?'هذا رقم محاضرة إنتاج، مش رقم موضوع أساسي.':result.mode==='production-not-found'?'ما في قالب محاضرة إنتاج بهذا الرقم. راجع المحاضرات الموجودة في الفهرس.':result.mode==='none'?'ما لقينا ورقة مطابقة بالفهرس.':<>{result.mode==='topic-number'?'مطابقة رقم الموضوع':result.mode==='exact-name'?'مطابقة اسم الورقة':result.mode==='exact-path'?'مطابقة مسار داخل الحزمة':result.mode==='exact-print-name'?'مطابقة اسم نسخة الطباعة':result.mode==='exact-print-path'?'مطابقة مسار نسخة الطباعة':'أوراق مطابقة'}: <bdi dir="ltr">{result.entries.length}</bdi></>}</p>
+    <p id="rubric-directory-query-help" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">ابحث برقم الموضوع أو عنوانه، أو باسم ورقة Markdown أو نسخة HTML للطباعة أو مسارها الكامل داخل الحزمة. البحث في فهرس أوراق الدورة الفارغة، مش سجلات تقييمك أو ملفات جهازك. <bdi dir="ltr">Enter</bdi> يحدد أول نتيجة أو رابط فهرس الإنتاج عند عدم وجود المحاضرة، أو رسالة عدم المطابقة، دون فتح رابط؛ <bdi dir="ltr">Escape</bdi> يرجع للحقل ثم يمسحه من داخله. عند الرجوع بزر المتصفح، بتظل مسارات النتائج اللي فتحتها أو أغلقتها كما كانت. رابط فحص النسخة المحفوظة يفتح بطاقة الدرس في نفس المتصفح إن وُجدت، مش الورقة تلقائيًا. ابحث هناك باسم الملف الظاهر كاملًا وتحقّق من إصدار النسخة؛ وجود النتيجة هنا مش دليل على حفظ الورقة محليًا. إذا كتبت «محاضرة ١٦» بدل «درس ١٦»، يظهر رابط القالب الفارغ لمحاضرة الإنتاج مباشرةً، مش ورقة الموضوع الأساسي.</p>
+    <p ref={status} role="status" tabIndex={-1} className={'mt-2 text-sm font-bold leading-6 '+ring}>{result.mode==='idle'?'':result.mode==='production'?'هذا رقم محاضرة إنتاج، مش رقم موضوع أساسي.':result.mode==='production-not-found'?'ما في قالب محاضرة إنتاج بهذا الرقم. راجع المحاضرات الموجودة في الفهرس.':result.mode==='none'?'ما لقينا ورقة مطابقة بالفهرس.':<>{result.mode==='topic-number'?'مطابقة رقم الموضوع':result.mode==='exact-name'?'مطابقة اسم الورقة':result.mode==='exact-path'?'مطابقة مسار داخل الحزمة':result.mode==='exact-print-name'?'مطابقة اسم نسخة الطباعة':result.mode==='exact-print-path'?'مطابقة مسار نسخة الطباعة':'أوراق مطابقة'}: <bdi dir="ltr">{result.entries.length}</bdi></>}</p>
     {(result.mode==='production'||result.mode==='production-not-found')&&<div className="mt-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-2">
       {result.mode==='production'&&<>
         <p className="text-xs leading-6 text-[var(--text-muted)]">قالب تدريب مستقل من محاضرة <bdi dir="ltr">{result.worksheet.lesson}</bdi> · {result.worksheet.title}. هذا ليس تقييمًا ذاتيًا ولا نتيجة اختبار؛ فتح الشرح لا يبدأ التنزيل.</p>
