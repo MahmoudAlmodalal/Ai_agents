@@ -28,6 +28,20 @@ const steps = {
   found: { message: 'قراءة المتابعة لقت سجلًا يطابق معرّف نفس الطلب. تأكّد الحفظ من القراءة، من غير إرسال الطلب مرة ثانية.', row: 'واجب البرمجة · مؤكّد بقراءة المتابعة', count: 'واجب واحد' },
 } satisfies Record<Phase, { message: string; row: string; count: string }>;
 
+function WrittenSaveScenarios() {
+  return <>
+      <p><strong>البداية:</strong> الطالب ضغط حفظ وظهر صف مؤقت. في هذه اللحظة ما بنحسبه واجبًا محفوظًا.</p>
+      <dl className={styles.concepts}>
+        <div><dt>قبول صريح</dt><dd>ثبّت الصف عند تأكيد الخادم لنفس الطلب. هسا بيظهر واجب واحد مؤكّد.</dd></div>
+        <div><dt>رفض صريح</dt><dd>أزل الصف المؤقت واترك النص في النموذج حتى يعدّله الطالب. ما انحفظ واجب.</dd></div>
+        <div><dt>انقطاع الرد</dt><dd>خلّي الحالة غير مؤكّدة واعمل قراءة متابعة بدل إعادة الإرسال مباشرة. إذا لقيت نفس العنوان من طلب مختلف أو ما لقيت السجل، النتيجة لسه غير مؤكّدة. إذا لقيت سجلًا مرتبطًا بمعرّف نفس الطلب، تأكّد الحفظ بدون إرسال جديد.</dd></div>
+        <div><dt>تعذّر قراءة المتابعة بعد انقطاع الرد</dt><dd>ما في نتيجة قراءة أصلًا، مش قائمة رجعت فارغة. الحفظ بيضل غير مؤكّد والمسودة بتظل موجودة. لما ترجع القراءة المصرّح بها، افحص نفس معرّف الطلب بدل إعادة الحفظ.</dd></div>
+      </dl>
+      <p><strong>مثال المعرّفات:</strong> إذا طلبنا <RequestId value={simulatedRequest} /> ورجعت القراءة بـ<RequestId value={otherRequest} />، العنوان نفسه ما بكفّي. لو رجع <RequestId value={simulatedRequest} /> في نتيجة القراءة، المطابقة هون لنفس الطلب.</p>
+      <p>هاي نتائج الحالات الافتراضية، مش طلبات أو سجلات حقيقية.</p>
+  </>;
+}
+
 export function SavePreviewPractice() {
   const [phase, setPhase] = useState<Phase>('idle');
   const [ready, setReady] = useState(false);
@@ -52,21 +66,18 @@ export function SavePreviewPractice() {
     <p className={styles.eyebrow}>تمرين تفاعلي · محاكاة محلية فقط</p>
     <h2 id={SAVE_PREVIEW_ID} tabIndex={-1} className={styles.jumpTarget}>ظهر الصف فورًا. هل تأكّد الحفظ؟</h2>
     <p>بعض الواجهات بتعرض الواجب فور الضغط عشان تكون أسرع، قبل وصول ردّ الخادم. جرّب الفرق بين الصف المؤقت والسجل المؤكّد. المحاكاة لا ترسل طلبًا ولا تحفظ بيانات.</p>
-    {!ready && <p className="mt-2 text-sm">إذا المحاكاة مش ظاهرة، تقدر تتبع الحالات المكتوبة بالكيبورد أو باللمس.</p>}
-    <details className={styles.releaseAnswer}>
+    {!ready && <p className="no-print mt-2 text-sm">إذا المحاكاة مش ظاهرة، تقدر تتبع الحالات المكتوبة بالكيبورد أو باللمس.</p>}
+    <details className={`${styles.releaseAnswer} no-print`}>
       <summary className="flex min-h-[44px] cursor-pointer items-center rounded-md py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اقرأ حالات تأكيد الحفظ بدون المحاكاة</summary>
-      <p><strong>البداية:</strong> الطالب ضغط حفظ وظهر صف مؤقت. في هذه اللحظة ما بنحسبه واجبًا محفوظًا.</p>
-      <dl className={styles.concepts}>
-        <div><dt>قبول صريح</dt><dd>ثبّت الصف عند تأكيد الخادم لنفس الطلب. هسا بيظهر واجب واحد مؤكّد.</dd></div>
-        <div><dt>رفض صريح</dt><dd>أزل الصف المؤقت واترك النص في النموذج حتى يعدّله الطالب. ما انحفظ واجب.</dd></div>
-        <div><dt>انقطاع الرد</dt><dd>خلّي الحالة غير مؤكّدة واعمل قراءة متابعة بدل إعادة الإرسال مباشرة. إذا لقيت نفس العنوان من طلب مختلف أو ما لقيت السجل، النتيجة لسه غير مؤكّدة. إذا لقيت سجلًا مرتبطًا بمعرّف نفس الطلب، تأكّد الحفظ بدون إرسال جديد.</dd></div>
-        <div><dt>تعذّر قراءة المتابعة بعد انقطاع الرد</dt><dd>ما في نتيجة قراءة أصلًا، مش قائمة رجعت فارغة. الحفظ بيضل غير مؤكّد والمسودة بتظل موجودة. لما ترجع القراءة المصرّح بها، افحص نفس معرّف الطلب بدل إعادة الحفظ.</dd></div>
-      </dl>
-      <p><strong>مثال المعرّفات:</strong> إذا طلبنا <RequestId value={simulatedRequest} /> ورجعت القراءة بـ<RequestId value={otherRequest} />، العنوان نفسه ما بكفّي. لو رجع <RequestId value={simulatedRequest} /> في نتيجة القراءة، المطابقة هون لنفس الطلب.</p>
-      <p>هاي نتائج الحالات الافتراضية، مش طلبات أو سجلات حقيقية.</p>
+      <WrittenSaveScenarios />
       {ready && <a href="#save-preview-actions" className={`${styles.secondary} mt-2`}>انتقل لأزرار المحاكاة بدون بدء محاولة</a>}
     </details>
-    {ready && <>
+    <section className={styles.savePreviewPrintOnly} data-save-preview-print-scenario aria-label="حالات تأكيد الحفظ للطباعة">
+      <h3 className="font-bold">حالات تأكيد الحفظ</h3>
+      <p>توقّعات مكتوبة للحالات، وليست نتيجة تشغيل الطالب.</p>
+      <WrittenSaveScenarios />
+    </section>
+    {ready && <div className="no-print">
     <p ref={result} tabIndex={-1} role="status" className={`${styles.jumpTarget} mt-3 rounded-lg border border-current px-3 py-2 text-sm font-bold`}>{step.message}</p>
     <dl className={`${styles.concepts} mt-3`}>
       <div><dt>مسودة الإدخال</dt><dd>{phase === 'confirmed' || phase === 'found' ? 'أُغلقت بعد التأكيد' : 'واجب البرمجة'}</dd></div>
@@ -98,7 +109,7 @@ export function SavePreviewPractice() {
       {phase !== 'idle' && <button type="button" className={styles.secondary} aria-describedby="save-preview-reset-scope" onClick={() => show('idle')}>ارجع لبداية المحاكاة</button>}
     </div>
     {phase !== 'idle' && <p id="save-preview-reset-scope" className="mt-2 text-sm">الرجوع بيمسح حالة التمرين بس. ما بيلغي طلبًا حقيقيًا ولا بيعيد إرساله.</p>}
-    </>}
+    </div>}
     <div className={`${styles.traceTakeaways} no-print mt-3`}>
       <p>المحاكاة بتدرّبك على قراءة الحالات، مش دليل إن مشروعك حفظ واجبًا. في القالب سجّل اللي شفته في اختبار مشروعك، أو اتركه «لم يُشغّل».</p>
       <a href={`#${INTEGRATION_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب الحفظ الفارغ بعد المحاكاة</a>

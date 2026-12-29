@@ -312,6 +312,9 @@ test('FAQ explains a disabled diagram download and links to the current preview'
   await expect(page).toHaveURL('/learn/user-flow-modeling#reader-diagram');
   const diagram = page.getByRole('region', { name: 'المخطط الهندسي التفاعلي' });
   await expect(diagram.getByRole('heading')).toBeInViewport();
+  // The FAQ jumps to the heading; the deferred renderer starts when its
+  // canvas, rather than the heading above it, approaches the viewport.
+  await diagram.locator('.mermaid-viewport').scrollIntoViewIfNeeded();
   await expect(diagram.getByRole('button', { name: 'تنزيل كصورة SVG' })).toBeEnabled({ timeout: 20_000 });
   await page.goBack();
   await expect(search).toHaveValue('زر تنزيل svg معطل');
@@ -721,9 +724,11 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(practiceLink).toBeFocused();
       } else {
         await expect(practice.getByRole('button')).toHaveCount(0);
-        await practice.getByText('اقرأ حالات تأكيد الحفظ بدون المحاكاة', { exact: true }).press('Enter');
-        await expect(practice.getByText(/إذا لقيت نفس العنوان من طلب مختلف/)).toBeVisible();
-        await expect(practice.getByText(/هاي نتائج الحالات الافتراضية/)).toBeVisible();
+        const written = practice.getByText('اقرأ حالات تأكيد الحفظ بدون المحاكاة', { exact: true });
+        await written.press('Enter');
+        const disclosure = written.locator('..');
+        await expect(disclosure.getByText(/إذا لقيت نفس العنوان من طلب مختلف/)).toBeVisible();
+        await expect(disclosure.getByText(/هاي نتائج الحالات الافتراضية/)).toBeVisible();
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     } finally {

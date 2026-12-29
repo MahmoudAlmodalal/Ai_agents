@@ -392,11 +392,13 @@
 
 /* Browser printing is a shareable original handout, not an implicit export
    of the learner's typed workshop context or progress. */
-.workshopPrintOnly {
+.workshopPrintOnly,
+.savePreviewPrintOnly {
   display: none;
 }
 @media print {
-  .workshopPrintOnly {
+  .workshopPrintOnly,
+  .savePreviewPrintOnly {
     display: block;
     color: #0f172a;
   }
