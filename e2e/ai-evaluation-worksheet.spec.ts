@@ -965,3 +965,44 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for(const javaScriptEnabled of [true,false]){
+  test('an automated reviewer must be evaluated against independent predetermined judgments (scripts '+javaScriptEnabled+')',async({browser,baseURL})=>{
+    const context=await browser.newContext({baseURL,javaScriptEnabled,viewport:{width:320,height:800}});
+    try{
+      const page=await context.newPage();
+      await page.goto('/learn/production/16');
+      const worksheet=page.locator('#ai-evaluation-worksheet');
+      await worksheet.press('Enter');
+      const panel=worksheet.locator('..');
+      await expect(panel).toHaveAttribute('open','');
+      const example=panel.getByRole('region',{name:'نموذج ثانٍ قال إن الاقتراح صحيح. كيف نختبر المقيّم نفسه؟',exact:true});
+      await expect(example.locator('dl dt bdi code')).toHaveText(['J-01','J-02','J-03']);
+      const decisions=example.locator('dl dd');
+      await expect(decisions.nth(0)).toContainText('الحكم المرجعي: يقبل. حكم المقيّم المفترض: يقبل');
+      await expect(decisions.nth(1)).toContainText('الحكم المرجعي: يرفض');
+      await expect(decisions.nth(1)).toContainText('حكم المقيّم المفترض: يقبل');
+      await expect(decisions.nth(2)).toContainText('الحكم المرجعي: يرفض. حكم المقيّم المفترض: يرفض');
+      await expect(example).toContainText('حالتين من ٣ (٢/٣)');
+      await expect(example).toContainText('١/٢ قبول خاطئ بين المسودات المرفوضة مرجعيًا');
+      await expect(example).toContainText('مش ثلاث مصادر مستقلة');
+      await expect(example).toContainText('الحكم غير مؤكّد');
+      await expect(example).toContainText('حكم المقيّم ليس تفويضًا');
+      await expect(example).toContainText('لم نستدعِ أي نموذج مولّد أو مقيّم');
+      const link=example.getByRole('link',{name:'وثّق حكم المقيّم والمرجع المستقل في القالب الفارغ'});
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      for(const font of [16,32]){
+        await page.evaluate(font=>document.documentElement.style.setProperty('font-size',font+'px','important'),font);
+        expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+      }
+      await link.press('Enter');
+      await expect(page.locator('#ai-evaluation-blank')).toBeFocused();
+      const field=panel.getByRole('textbox',{name:'قالب Markdown'});
+      await expect(field).toHaveValue(/إذا استعنت بمقيّم آلي:.*مرجع الحكم المستقل قبل التقييم.*القبول الخاطئ والرفض الخاطئ والحالات غير المؤكّدة مع مقاماتها/);
+      await expect(field).toHaveValue(/الحالة: لم تُختبر/);
+      await expect(field).not.toHaveValue(/J-01|J-02|J-03|٢\/٣|١\/٢/);
+      const [file]=await Promise.all([page.waitForEvent('download'),panel.getByRole('link',{name:'تنزيل القالب: ai-evaluation.md',exact:true}).press('Enter')]);
+      expect(await readFile(await file.path(),'utf8')).toBe(await field.inputValue());
+    }finally{await context.close();}
+  });
+}
