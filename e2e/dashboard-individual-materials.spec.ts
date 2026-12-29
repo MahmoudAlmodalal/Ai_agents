@@ -122,3 +122,58 @@ for(const javaScriptEnabled of [true,false]){
     }finally{await context.close();}
   });
 }
+
+test('a prepared dashboard keeps single-file online directories paused while local archives remain available',async({page,context})=>{
+  test.setTimeout(120000);
+  await page.setViewportSize({width:320,height:800});
+  const route='/dashboard#course-materials-download';
+  await page.goto(route);
+  const readiness=page.getByTestId('archive-readiness');
+  await expect(readiness).toContainText('الحزمتان جاهزتان للتجهيز');
+  const nav=page.getByRole('navigation',{name:'بدك ملف واحد بدل الحزمة؟'});
+  const links=[
+    ['ابحث باسم ملف التدريب','/learn/training-files'],
+    ['اختَر ورقة دليل التقييم','/learn/rubric-worksheets'],
+    ['افتح فهرس القوالب المنفردة','/templates#production-worksheets'],
+    ['افتح فهرس ملفات المختبرات','/learn#learn-local-labs'],
+    ['افتح مواد مقارنة الموديلات','/learn/training-files#model-comparison-materials'],
+    ['افتح فهرس مختبرات الإنتاج الإضافية','/learn/production#production-supplement-directory'],
+    ['ارجع لفهرس الدروس','/learn#learn-materials-link'],
+  ] as const;
+  const downloads:string[]=[],requests:string[]=[];
+  page.on('download',file=>downloads.push(file.suggestedFilename()));
+  page.on('request',request=>{if(links.some(([,href])=>new URL(request.url()).pathname===href.split('#')[0]))requests.push(request.url());});
+  const first=nav.getByRole('link',{name:links[0][0],exact:true});
+  await first.focus();
+  await context.setOffline(true);
+  await page.evaluate(()=>{Object.defineProperty(navigator,'onLine',{configurable:true,value:false});window.dispatchEvent(new Event('offline'));});
+  for(const [name] of links){
+    const link=nav.getByRole('link',{name,exact:true});
+    await link.press('Enter');
+    await expect(page).toHaveURL(route,{timeout:3000});
+    await expect(link).toBeFocused();
+    await expect(link).toHaveAttribute('aria-disabled','true');
+    await expect(link).not.toHaveAttribute('href');
+    await expect(link).toHaveAccessibleDescription(/المتصفح بدون اتصال/);
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+  expect(requests).toEqual([]);expect(downloads).toEqual([]);
+  await expect(readiness).toContainText('الحزمتان جاهزتان للتجهيز');
+  await expect(page.getByTestId('course-materials-export')).toBeEnabled();
+  await expect(page.getByTestId('learning-export')).toBeEnabled();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  const last=nav.getByRole('link',{name:links[6][0],exact:true});
+  await context.setOffline(false);
+  await page.evaluate(()=>{Object.defineProperty(navigator,'onLine',{configurable:true,value:true});window.dispatchEvent(new Event('online'));});
+  await expect(last).toBeFocused();
+  for(const [name,href] of links){
+    const link=nav.getByRole('link',{name,exact:true});
+    await expect(link).toHaveAttribute('href',href);
+    await expect(link).not.toHaveAttribute('aria-disabled');
+  }
+  const model=nav.getByRole('link',{name:links[4][0],exact:true});
+  await model.press('Enter');
+  await expect(page).toHaveURL(links[4][1]);
+  await expect(page.locator('#model-comparison-materials')).toBeFocused();
+  expect(downloads).toEqual([]);
+});

@@ -7,6 +7,7 @@ import { DASHBOARD_CHECKLISTS_ID, DASHBOARD_RECENT_VISITS_ID, DASHBOARD_PROJECT_
 import { PRODUCTION_SUPPLEMENT_DIRECTORY_PATH } from '@/src/data/productionSupplement';
 import { COURSE_MATERIALS_DOWNLOAD_ID, LEARN_MATERIALS_LINK_ID, PORTFOLIO_SHEET_PATH, PRODUCTION_WORKSHEET_DIRECTORY_PATH, TEST_EVIDENCE_WORKSHEET_ID, productionWorksheetPath } from '@/src/lib/productionAnchors';
 import Link from 'next/link';
+import { ReaderOnlineDestinations, ReaderOnlineDestinationLink } from './ReaderOnlineDestinations';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react';
 import {
   ArrowUpLeft,
@@ -602,20 +603,22 @@ export function DashboardExperience({ topics, promptRevision }: { topics: Dashbo
             </button>
             <nav aria-labelledby="dashboard-individual-materials" className="mt-2 border-t border-[var(--border-color)] pt-2">
               <h4 id="dashboard-individual-materials" className="text-sm font-black text-[var(--text-main)]">بدك ملف واحد بدل الحزمة؟</h4>
-              <p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">اختَر من الفهارس العامة مع وجود اتصال. فتح رابط ما بيبدأ تنزيل الحزمة أو الملف، وما بينقل سجلاتك.</p>
-              <a href="/learn/training-files" aria-describedby="individual-filename-option" className={storageStatusLinkClass}>ابحث باسم ملف التدريب</a>
-              <p id="individual-filename-option" className="text-xs leading-6 text-[var(--text-muted)]">ملفات المختبرات وحزم المصادر ومصادر المخططات وقوالب التدريب؛ افتح شرح الاسم المطابق أولًا.</p>
-              <a href="/learn/rubric-worksheets" aria-describedby="individual-rubric-option" className={storageStatusLinkClass}>اختَر ورقة دليل التقييم</a>
-              <p id="individual-rubric-option" className="text-xs leading-6 text-[var(--text-muted)]">ورقة فارغة حسب الموضوع لتسجيل المتوقع والمرصود وحدود الدليل. ليست تقييمك المحفوظ.</p>
-              <a href={PRODUCTION_WORKSHEET_DIRECTORY_PATH} aria-describedby="individual-worksheet-option" className={storageStatusLinkClass}>افتح فهرس القوالب المنفردة</a>
-              <p id="individual-worksheet-option" className="text-xs leading-6 text-[var(--text-muted)]">إذا بدك قالب واحد، اختَره من المحاضرات ونزّل ملفه بدل الحزمة الكاملة.</p>
-              <a href="/learn#learn-local-labs" aria-describedby="individual-lab-option" className={storageStatusLinkClass}>افتح فهرس ملفات المختبرات</a>
-              <p id="individual-lab-option" className="text-xs leading-6 text-[var(--text-muted)]">إذا بدك ملف مختبر واحد، اختَر البيئة وافتح شرحه للتنزيل بدل الحزمة الكاملة. ملفات التدريب لا تعمل تلقائيًا.</p>
-              <a href="/learn/training-files#model-comparison-materials" aria-describedby="individual-model-comparison-option" className={storageStatusLinkClass}>افتح مواد مقارنة الموديلات</a>
-              <p id="individual-model-comparison-option" className="text-xs leading-6 text-[var(--text-muted)]">ملف أسئلة اصطناعي موحّد وقالب مقارنة فارغ؛ اختَر الملف اللي بدك إياه بدون تنزيل الحزمة. ما فيها نتائج موديل أو بياناتك.</p>
-              <a href={PRODUCTION_SUPPLEMENT_DIRECTORY_PATH} aria-describedby="production-supplement-option" className={storageStatusLinkClass}>افتح فهرس مختبرات الإنتاج الإضافية</a>
-              <p id="production-supplement-option" className="text-xs leading-6 text-[var(--text-muted)]">سبعة ملفات Python للمحاضرات 14–20، منفصلة عن ملفات المواضيع والقوالب الفارغة. افتح شرح كل ملف قبل تنزيله.</p>
-              <a href={`/learn#${LEARN_MATERIALS_LINK_ID}`} className={storageStatusLinkClass}>ارجع لفهرس الدروس</a>
+              <p id="dashboard-individual-online" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">اختَر من الفهارس العامة مع وجود اتصال. فتح رابط ما بيبدأ تنزيل الحزمة أو الملف، وما بينقل سجلاتك.</p>
+              <ReaderOnlineDestinations offlineMessage="المتصفح بدون اتصال. خَلّي لوحة الطالب مفتوحة؛ إذا الحزم جاهزة للتجهيز حسب الحالة أدناه، تقدر تطلب تنزيلها. فتح فهارس الملفات يحتاج اتصالًا.">
+                <ReaderOnlineDestinationLink href="/learn/training-files" describedBy="individual-filename-option" className={storageStatusLinkClass}>ابحث باسم ملف التدريب</ReaderOnlineDestinationLink>
+                <p id="individual-filename-option" className="text-xs leading-6 text-[var(--text-muted)]">ملفات المختبرات وحزم المصادر ومصادر المخططات وقوالب التدريب؛ افتح شرح الاسم المطابق أولًا.</p>
+                <ReaderOnlineDestinationLink href="/learn/rubric-worksheets" describedBy="individual-rubric-option" className={storageStatusLinkClass}>اختَر ورقة دليل التقييم</ReaderOnlineDestinationLink>
+                <p id="individual-rubric-option" className="text-xs leading-6 text-[var(--text-muted)]">ورقة فارغة حسب الموضوع لتسجيل المتوقع والمرصود وحدود الدليل. ليست تقييمك المحفوظ.</p>
+                <ReaderOnlineDestinationLink href={PRODUCTION_WORKSHEET_DIRECTORY_PATH} describedBy="individual-worksheet-option" className={storageStatusLinkClass}>افتح فهرس القوالب المنفردة</ReaderOnlineDestinationLink>
+                <p id="individual-worksheet-option" className="text-xs leading-6 text-[var(--text-muted)]">إذا بدك قالب واحد، اختَره من المحاضرات ونزّل ملفه بدل الحزمة الكاملة.</p>
+                <ReaderOnlineDestinationLink href="/learn#learn-local-labs" describedBy="individual-lab-option" className={storageStatusLinkClass}>افتح فهرس ملفات المختبرات</ReaderOnlineDestinationLink>
+                <p id="individual-lab-option" className="text-xs leading-6 text-[var(--text-muted)]">إذا بدك ملف مختبر واحد، اختَر البيئة وافتح شرحه للتنزيل بدل الحزمة الكاملة. ملفات التدريب لا تعمل تلقائيًا.</p>
+                <ReaderOnlineDestinationLink href="/learn/training-files#model-comparison-materials" describedBy="individual-model-comparison-option" className={storageStatusLinkClass}>افتح مواد مقارنة الموديلات</ReaderOnlineDestinationLink>
+                <p id="individual-model-comparison-option" className="text-xs leading-6 text-[var(--text-muted)]">ملف أسئلة اصطناعي موحّد وقالب مقارنة فارغ؛ اختَر الملف اللي بدك إياه بدون تنزيل الحزمة. ما فيها نتائج موديل أو بياناتك.</p>
+                <ReaderOnlineDestinationLink href={PRODUCTION_SUPPLEMENT_DIRECTORY_PATH} describedBy="production-supplement-option" className={storageStatusLinkClass}>افتح فهرس مختبرات الإنتاج الإضافية</ReaderOnlineDestinationLink>
+                <p id="production-supplement-option" className="text-xs leading-6 text-[var(--text-muted)]">سبعة ملفات Python للمحاضرات 14–20، منفصلة عن ملفات المواضيع والقوالب الفارغة. افتح شرح كل ملف قبل تنزيله.</p>
+                <ReaderOnlineDestinationLink href={`/learn#${LEARN_MATERIALS_LINK_ID}`} describedBy="dashboard-individual-online" className={storageStatusLinkClass}>ارجع لفهرس الدروس</ReaderOnlineDestinationLink>
+              </ReaderOnlineDestinations>
             </nav>
           </div>
           <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
