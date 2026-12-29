@@ -151,4 +151,4 @@ LEARNING_CONTENT_GROUP_B_16['database-performance-engineering'].contentVersion =
 // Topic 48's saved lesson adds a stale-cache timeline.
 LEARNING_CONTENT_GROUP_B_16['redis-optional-infrastructure'].contentVersion = 10;
 // Topic 49 includes keyboard defect evidence and a worked example for a filtered-out test.
-LEARNING_CONTENT_GROUP_B_16['integrated-project-qa'].contentVersion = 9;
+LEARNING_CONTENT_GROUP_B_16['integrated-project-qa'].contentVersion = 10;

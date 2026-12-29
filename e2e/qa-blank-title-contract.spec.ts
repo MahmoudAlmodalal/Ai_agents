@@ -8,7 +8,7 @@ const slug='integrated-project-qa', id='qa-blank-title-contract-proof';
 const route='/learn/'+slug+'#'+id;
 const title='مختبر QA: اكتشفنا عيب العنوان الفارغ. هل نجح المتطلب؟';
 const hint='اكتب عنوانًا فيه نص.',error='العنوان لا يكون مسافات فقط.';
-async function exercise(browser:Browser,source:string,expectBlank=true,expectValid=true){
+async function exercise(browser:Browser,source:string,expectBlank=true,expectValid=true,expectStale=false){
   const context=await browser.newContext({offline:true,viewport:{width:320,height:800}});
   try{
     const page=await context.newPage(),requests:string[]=[];
@@ -43,6 +43,30 @@ async function exercise(browser:Browser,source:string,expectBlank=true,expectVal
       await expect(fixed).toBeFocused();
       await expect(fixed).toHaveAttribute('aria-invalid','true');
       await expect(fixed).toHaveAccessibleDescription(hint+' '+error);
+      // ARIA describes the JS rejection, not the native required constraint.
+      expect(await fixed.evaluate((node:HTMLInputElement)=>node.validity.valid)).toBe(true);
+      await fixed.fill('  ');
+      await expect(after.getByRole('alert')).toHaveText(error);
+      await expect(fixed).toHaveAccessibleDescription(hint+' '+error);
+      await fixed.fill('');
+      expect(await fixed.evaluate((node:HTMLInputElement)=>node.validity.valueMissing)).toBe(true);
+      if(expectStale){
+        await expect(after.getByRole('alert')).toHaveText(error);
+        await expect(fixed).toHaveAttribute('aria-invalid','true');
+        await expect(fixed).toHaveAccessibleDescription(hint+' '+error);
+      }else{
+        await expect(after.getByRole('alert')).toBeHidden();
+        await expect(fixed).not.toHaveAttribute('aria-invalid','true');
+        await expect(fixed).toHaveAccessibleDescription(hint);
+      }
+      await fixed.press('Enter');
+      await expect(newRows).toHaveCount(0);
+      expect(await fixed.evaluate((node:HTMLInputElement)=>node.validity.valueMissing)).toBe(true);
+      await fixed.fill('   ');
+      await fixed.press('Enter');
+      await expect(newRows).toHaveCount(0);
+      await expect(after.getByRole('alert')).toHaveText(error);
+      await expect(fixed).toHaveAccessibleDescription(hint+' '+error);
     }else{
       await expect(newRows).toHaveText(['""']);
       await expect(fixed).toHaveAccessibleDescription(hint);
@@ -69,6 +93,8 @@ async function readLesson(page:Page){
   await summary.press('Enter');
   await expect(lab).toContainText('نجحت في إعادة إنتاج العيب، لكن معيار القبول فشل (Failed)');
   await expect(lab).toContainText('منع جميع الإضافات ليس إصلاحًا');
+  await expect(lab).toContainText('لا يعني زوال وصف الخطأ القديم أن الحقل الفارغ صالح');
+  await expect(lab).toContainText('يصف الخطأ ولا يغيّر صلاحية المتصفح');
   await expect(lab).toContainText('لا API أو قاعدة بيانات أو تحقق خادمي أو قارئ شاشة فعلي');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
   return {lab,code:(await lab.locator('pre code').textContent())!};
@@ -94,7 +120,7 @@ for(const javaScriptEnabled of [true,false]){
     }finally{await context.close();}
   });
 }
-test('blank rejection and positive control distinguish two changed predicates',async({page,browser})=>{
+test('blank rejection, positive control and error transitions distinguish three changed predicates',async({page,browser})=>{
   await page.setViewportSize({width:320,height:800});
   await page.goto(route);
   const {code}=await readLesson(page);
@@ -106,6 +132,9 @@ test('blank rejection and positive control distinguish two changed predicates',a
     expect(mutant).not.toBe(code);
     await exercise(browser,mutant,blank,valid);
   }
+  const stale=code.replace('if (field.value === "" || field.value.trim()) clearError();','if (field.value.trim()) clearError();');
+  expect(stale).not.toBe(code);
+  await exercise(browser,stale,true,true,true);
 });
 test('genuine offline saved QA keeps the new contract and exact source',async({page,context,browser})=>{
   await page.setViewportSize({width:320,height:800});

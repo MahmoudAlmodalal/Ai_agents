@@ -2367,7 +2367,7 @@ export const topic49QaHtml = `
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="qa-blank-title-contract-proof">
     <h4 id="qa-blank-title-contract-proof" class="text-lg font-black">مختبر QA: اكتشفنا عيب العنوان الفارغ. هل نجح المتطلب؟</h4>
     <p class="mt-2 leading-7">اتفق الفريق في نموذج واجبات تدريبي على شرط قبول محدد: العنوان المكوّن من مسافات فقط يُرفض بلا إضافة صف، والعنوان الذي يحتوي نصًا صالحًا يُقبل. في النسخة الأولى حقل <bdi dir="ltr"><code>required</code></bdi> يمنع القيمة الفارغة تمامًا، لكنه لا يمنع ثلاث مسافات. النسخة الثانية تفحص النص بعد إزالة المسافات من الطرفين باستخدام <bdi dir="ltr"><code>trim()</code></bdi>، وتربط رسالة الرفض بالحقل بجانب التلميح.</p>
-    <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>qa_blank_title_contract.html</code></bdi> وافتحه محليًا. ابدأ بقائمتين فارغتين. جرب Enter من حقل العنوان الفارغ، ثم ثلاث مسافات، ثم عنوانًا صالحًا. راقب الصفوف الفعلية ووصف الحقل، وليس مجرد ظهور رسالة. أعد فتح الملف للتكرار من نفس حالة البداية.</p>
+    <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>qa_blank_title_contract.html</code></bdi> وافتحه محليًا. ابدأ بقائمتين فارغتين. جرب Enter من حقل العنوان الفارغ، ثم ثلاث مسافات. بعد ظهور الخطأ في النسخة المصححة غيّرها إلى مسافتين، ثم امسح الحقل تمامًا وأرسل مرة ثانية، ثم أعد إدخال ثلاث مسافات واختبر عنوانًا صالحًا. راقب الصفوف الفعلية ووصف الحقل، وليس مجرد ظهور رسالة. أعد فتح الملف للتكرار من نفس حالة البداية.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">HTML / JavaScript · qa_blank_title_contract.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر عقد العنوان">نسخ</button></div>
       <pre class="code-content"><code>&lt;!doctype html&gt;
@@ -2420,7 +2420,8 @@ export const topic49QaHtml = `
       field.setAttribute("aria-describedby", "new-hint");
     }
     field.addEventListener("input", () =&gt; {
-      if (field.value.trim()) clearError();
+      // Empty belongs to native required; clear the stale spaces-only error.
+      if (field.value === "" || field.value.trim()) clearError();
     });
     form.addEventListener("submit", event =&gt; {
       event.preventDefault();
@@ -2446,11 +2447,12 @@ export const topic49QaHtml = `
       <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">قارن معيار القبول بنتيجة إعادة إنتاج العيب</summary>
       <dl class="mt-2 grid gap-3 text-sm leading-7 sm:grid-cols-2">
         <div><dt class="font-bold">قبل: ثلاث مسافات</dt><dd>توقّع ظهور صف واحد نصّه <bdi dir="ltr"><code>""</code></bdi>. إن رصدته، نجحت في إعادة إنتاج العيب، لكن معيار القبول فشل (Failed). لا تغيّر المتوقّع إلى صف واحد حتى يصبح الاختبار أخضر.</dd></div>
-        <div><dt class="font-bold">بعد: ثلاث مسافات</dt><dd>لا صف جديد. يظهر سبب الرفض، ويعود التركيز إلى الحقل، ويجمع وصفه التلميح والخطأ. إن تحققت الشروط، نجح فحص حالة الرفض في هذه العينة.</dd></div>
+        <div><dt class="font-bold">بعد: ثلاث مسافات</dt><dd>لا صف جديد. يظهر سبب الرفض، ويعود التركيز إلى الحقل، ويجمع وصفه التلميح والخطأ. إن تحققت الشروط، نجح فحص حالة الرفض في هذه العينة. قد يبقى <bdi dir="ltr"><code>validity.valid</code></bdi> صحيحًا مع المسافات: <bdi dir="ltr"><code>aria-invalid</code></bdi> يصف الخطأ ولا يغيّر صلاحية المتصفح؛ منع الإضافة هنا من شرط JavaScript.</dd></div>
+        <div><dt class="font-bold">تغيير المدخل بعد الرفض</dt><dd>إذا بقيت مسافات فقط، تبقى رسالة المسافات. إذا مسحت الحقل تمامًا، لازم يزول وصف الخطأ السابق ويبقى التلميح، ويمنع required الإرسال لأن <bdi dir="ltr"><code>validity.valueMissing</code></bdi> صار صحيحًا. لا يُضاف صف. عند إعادة إدخال المسافات والإرسال يرجع الخطأ المناسب. لا يعني زوال وصف الخطأ القديم أن الحقل الفارغ صالح.</dd></div>
         <div><dt class="font-bold">اختبار قريب: عنوان صالح</dt><dd>اكتب «تمرين الشبكات» مع مسافات حوله. يزول الخطأ القديم ويبقى التلميح، وعند الإرسال يُضاف صف مطابق للنص. قارن معرّف الحقل وترتيب الصفوف والعدد؛ منع جميع الإضافات ليس إصلاحًا.</dd></div>
         <div><dt class="font-bold">الحالة الفارغة تمامًا</dt><dd>في النسختين يمنع المتصفح الإرسال بحكم required. نجاح هذه الحالة لا يكفي لإثبات رفض المسافات. النص العربي ذو الحروف لا يُرفض لمجرد وجود مسافات حوله.</dd></div>
       </dl>
-      <p class="mt-2">هذه توقعات للعينة؛ سجّل ما رصدته في متصفحك. النجاح في إعادة الإنتاج يثبت وجود الخلل في التشغيل المحدد، وليس اجتياز الميزة. بعد الإصلاح أعد نفس المدخل والشرط ثم الفحص القريب.</p>
+      <p class="mt-2">هذه توقعات للعينة؛ سجّل ما رصدته في متصفحك. النجاح في إعادة الإنتاج يثبت وجود الخلل في التشغيل المحدد، وليس اجتياز الميزة. بعد الإصلاح أعد نفس المدخل والشرط ثم الفحص القريب. في نسخة تدريبية جرّب إعادة شرط clearError القديم الذي يفحص trim فقط: عند مسح الحقل بعد رفض المسافات ستظل الرسالة السابقة رغم تغير سبب الرفض. قارن وصف الحقل المحسوب والحالة الأصلية وعدد الصفوف، وليس اللون.</p>
     </details>
     <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/FINAL_QA_REPORT.md</code></bdi> سجّل معيار القبول قبل الفحص، والنتيجة الفعلية قبل/بعد، وحالة إعادة إنتاج العيب وحالة فحص المتطلب كلًا على حدة. صفوف DOM مؤقتة؛ لا API أو قاعدة بيانات أو تحقق خادمي أو قارئ شاشة فعلي. افحص التحقق الخادمي والحفظ في بيئة مشروع معزولة بصورة مستقلة.</p>
     ${qaEvidenceChoiceReturn('qa-blank-title-contract-proof')}
