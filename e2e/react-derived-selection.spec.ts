@@ -40,10 +40,66 @@ async function checkTransitions(page:Page){
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 }
 
+async function checkDraftIdentity(page: Page) {
+  const group=practice(page);
+  const disclosure=group.getByText('تجربة إضافية: هل مسودة تحرير A تنتقل إلى B؟',{exact:true});
+  await disclosure.press('Enter');
+  const identity=group.getByTestId('react-draft-identity');
+  await expect(identity).toBeVisible();
+  const unkeyed=identity.getByTestId('react-draft-unkeyed'),keyed=identity.getByTestId('react-draft-keyed');
+  const edit=(panel:typeof keyed)=>panel.getByRole('button',{name:/عدّل المسودة إلى 5/});
+  const state=async (panel:typeof keyed,id:string,read:number,source:string,draft:number)=>{
+    await expect(panel).toContainText('السجل المعروض: '+id+' · آخر كمية قراءة: '+read);
+    await expect(panel.getByRole('status')).toContainText('مصدر المسودة: '+source+' · كمية المسودة: '+draft);
+  };
+  for(const button of await identity.getByRole('button').all())expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await state(unkeyed,'A',2,'A',2);await state(keyed,'A',2,'A',2);
+  await edit(unkeyed).press('Enter');await edit(keyed).press('Space');
+  await state(unkeyed,'A',2,'A',5);await state(keyed,'A',2,'A',5);
+  const update=identity.getByRole('button',{name:'حدّث قراءة A إلى 4'});
+  await update.press('Enter');await expect(update).toBeFocused();await expect(update).toHaveAttribute('aria-disabled','true');
+  await state(unkeyed,'A',4,'A',5);await state(keyed,'A',4,'A',5);
+  const toB=identity.getByRole('button',{name:'بدّل إلى B (اترك المسودة التجريبية)'});
+  await toB.press('Enter');
+  const toA=identity.getByRole('button',{name:'بدّل إلى A (اترك المسودة التجريبية)'});
+  await expect(toA).toBeFocused();
+  await state(unkeyed,'B',3,'A',5);await state(keyed,'B',3,'B',3);
+  await expect(unkeyed).toContainText('المسودة تخص سجلًا آخر؛ لا تحفظها.');
+  await expect(keyed).not.toContainText('المسودة تخص سجلًا آخر');
+  await edit(keyed).press('Enter');await state(keyed,'B',3,'B',5);
+  await toA.press('Space');await state(keyed,'A',4,'A',4);
+  await state(unkeyed,'A',4,'A',5);
+  const reset=identity.getByRole('button',{name:'أعد تجربة المسودة'});
+  await reset.press('Enter');await expect(reset).toBeFocused();
+  await state(unkeyed,'A',2,'A',2);await state(keyed,'A',2,'A',2);
+  await page.evaluate(()=>document.documentElement.style.fontSize='32px');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  await page.evaluate(()=>document.documentElement.style.removeProperty('font-size'));
+  await disclosure.press('Enter');
+}
+
+test('actual React editor identity preserves draft on same row and resets keyed draft only when switching records',async({page,context})=>{
+  await page.setViewportSize({width:320,height:800});await page.goto(route+'#'+writtenId);
+  const written=page.locator('#'+writtenId).locator('..');
+  await written.getByText('لكن لو عندي مسودة تحرير، هل أشتقها من القائمة كل مرة؟',{exact:true}).press('Enter');
+  const snippet=await written.locator('pre code').nth(1).textContent();
+  expect(snippet).toContain('<Editor key={row.id} row={row} />');
+  await context.grantPermissions(['clipboard-read','clipboard-write']);
+  await written.getByRole('button',{name:'نسخ مثال هوية مسودة React'}).press('Enter');
+  await expect.poll(()=>page.evaluate(()=>navigator.clipboard.readText())).toBe(snippet);
+  await written.getByRole('link',{name:'جرّب الاختيار مع تحديث القائمة في الموقع'}).press('Enter');
+  await expect(practice(page).getByRole('button',{name:'تحديث A إلى صفر'})).toBeVisible();
+  await checkDraftIdentity(page);
+  await page.reload();
+  const disclosure=practice(page).getByText('تجربة إضافية: هل مسودة تحرير A تنتقل إلى B؟',{exact:true});
+  await disclosure.press('Enter');
+  await expect(practice(page).getByTestId('react-draft-keyed').getByRole('status')).toContainText('مصدر المسودة: A · كمية المسودة: 2');
+});
+
 test('derived selection uses actual React updates, keeps zero distinct from missing and resets',async({page,context})=>{
   await page.setViewportSize({width:320,height:800});await page.goto(route+'#'+writtenId);
   const written=page.locator('#'+writtenId).locator('..');
-  const source=(await written.locator('pre code').textContent())!;
+  const source=(await written.locator('pre code').first().textContent())!;
   expect(source).toContain('rows.find(row => row.id === selectedId)');
   await context.grantPermissions(['clipboard-read','clipboard-write']);
   await written.getByRole('button',{name:'نسخ مقارنة اشتقاق اختيار React'}).press('Enter');
@@ -68,8 +124,11 @@ test('derived selection scriptless reader has prediction, no fake result and rec
     const group=practice(page);await expect(group.getByRole('heading',{name:title,exact:true})).toBeFocused();
     await expect(group.getByRole('button')).toHaveCount(0);await expect(group.getByRole('status')).toHaveCount(0);
     await expect(group).toContainText('مش تشغيلًا مرصودًا');
+    await group.getByText('تجربة إضافية: هل مسودة تحرير A تنتقل إلى B؟',{exact:true}).press('Enter');
+    await expect(group).toContainText('هذه نتائج متوقعة فقط؛ التفاعل يحتاج JavaScript.');
+    await expect(group.getByTestId('react-draft-identity')).toHaveCount(0);
     await group.getByRole('link',{name:'ارجع للمثال المكتوب'}).press('Enter');await expect(page.locator('#'+writtenId)).toBeFocused();
-    const written=page.locator('#'+writtenId).locator('..');await written.locator('summary').press('Enter');
+    const written=page.locator('#'+writtenId).locator('..');await written.locator(':scope > details > summary').first().press('Enter');
     await expect(written).toContainText('المشتق 4، والمخزّن 2 حتى تختار البطاقة مجددًا');
     await written.getByRole('link',{name:'ارجع لنفس المثال في فهرس الدرس'}).press('Enter');
     await expect(page.locator('#reader-example-index-link-'+writtenId)).toBeFocused();expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
@@ -91,12 +150,12 @@ test('derived selection actual saved lesson works offline and remembers only sel
   expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
   await fresh.getByRole('link',{name:'تابع من: '+title,exact:true}).press('Enter');
   await expect(fresh.locator('#'+practiceId)).toBeFocused();
-  await checkTransitions(fresh);
+  await checkTransitions(fresh);await checkDraftIdentity(fresh);
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
 });
 
 test('both ZIPs preserve derived selection written prediction, exact snippet and online-only reference',async({page,browser},testInfo)=>{
-  await page.goto(route+'#'+writtenId);const source=(await page.locator('#'+writtenId).locator('..').locator('pre code').textContent())!;
+  await page.goto(route+'#'+writtenId);const source=(await page.locator('#'+writtenId).locator('..').locator('pre code').first().textContent())!;
   await page.goto('/dashboard');await expect(page.getByTestId('archive-readiness')).toContainText('الحزمتان جاهزتان للتجهيز',{timeout:30000});
   const context=await browser.newContext({offline:true,javaScriptEnabled:false,viewport:{width:320,height:800}});
   try{
@@ -106,8 +165,11 @@ test('both ZIPs preserve derived selection written prediction, exact snippet and
       const root=testInfo.outputPath(kind);const unzip=spawnSync('python3',['-m','zipfile','-e',await file.path(),root],{encoding:'utf8'});expect(unzip.status,unzip.stderr).toBe(0);
       await reader.goto(pathToFileURL(root+'/course/topics/'+slug+'/lesson.html').href);
       const entry=reader.locator('#archive-example-link-'+writtenId);await entry.press('Enter');await expect(reader.locator('#'+writtenId)).toBeFocused();
-      const written=reader.locator('#'+writtenId).locator('..');expect(await written.locator('pre code').textContent()).toBe(source);
-      await written.locator(':scope > details > summary').press('Enter');await expect(written).toContainText('المشتق 4، والمخزّن 2 حتى تختار البطاقة مجددًا');
+      const written=reader.locator('#'+writtenId).locator('..');expect(await written.locator('pre code').first().textContent()).toBe(source);
+      await written.locator(':scope > details > summary').first().press('Enter');await expect(written).toContainText('المشتق 4، والمخزّن 2 حتى تختار البطاقة مجددًا');
+      await written.getByText('لكن لو عندي مسودة تحرير، هل أشتقها من القائمة كل مرة؟',{exact:true}).press('Enter');
+      await expect(written.locator('pre code').nth(1)).toContainText('<Editor key={row.id} row={row} />');
+      await expect(written).toContainText('المسودة 5 والقراءة 4');
       await expect(written.locator('.archive-online-reference').filter({hasText:route+'#'+practiceId})).toHaveCount(1);
       await expect(reader.locator('#'+practiceId)).toHaveCount(0);
       await written.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');await expect(entry).toBeFocused();

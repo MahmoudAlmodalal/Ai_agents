@@ -1288,6 +1288,26 @@ function select(row) {
       </ul>
     </details>
     <p class="mt-3 leading-7">افتح التمرين التفاعلي لتجرب هذه الانتقالات بترتيبها. لا تحسب عدد مرات render من النتيجة المرئية، ولا تعتبرها فحص API أو حفظًا أو تحققًا من صلاحية. في <bdi dir="ltr"><code>docs/REACT_ARCHITECTURE.md</code></bdi> وثّق مالك القائمة، ما تخزّنه كاختيار، وطريقة التعامل مع المعرّف المفقود بحسب عقد مشروعك. إذا ما شغّلت التمرين سجّل «لم يُنفّذ».</p>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">لكن لو عندي مسودة تحرير، هل أشتقها من القائمة كل مرة؟</summary>
+      <p class="mt-2 leading-7">لا. القراءة الحالية ومسودة المستخدم لهما وظيفتان مختلفتان. نفترض أن كمية A المقروءة 2؛ عدّل المستخدم مسودة A إلى 5، ثم وصلت قراءة جديدة لنفس A بكمية 4. يجب أن تبقى المسودة 5 حتى يختار المستخدم المراجعة أو الإلغاء؛ هذا ليس إثباتًا أن 5 حُفظت. إذا وافق صراحة على ترك المسودة وفتح B بكمية 3، فلا يجوز حمل مسودة A إلى B.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">React JSX · editor identity (partial)</span><button class="copy-btn" type="button" aria-label="نسخ مثال هوية مسودة React">نسخ الكود</button></div>
+        <pre class="code-content"><code>// After an explicit decision to leave the previous draft:
+&lt;Editor key={row.id} row={row} /&gt;
+// Inside Editor: initialize once per mounted record.
+const [draft, setDraft] = useState(() =&gt; row.quantity);
+// Same id + fresh row: preserve draft; review any conflict.
+// Different id: React mounts a fresh Editor.
+// Never use row.quantity as the identity key.</code></pre>
+      </div>
+      <ul class="space-y-2 text-sm leading-7">
+        <li>قبل التعديل: السجل A، المسودة 2 والقراءة 2.</li>
+        <li>بعد التحرير وتحديث القراءة: A، المسودة 5 والقراءة 4. إعادة التركيب عند كل كمية جديدة قد تمحو المسودة.</li>
+        <li>بعد قرار التبديل إلى B: بمفتاح المعرّف تبدأ مسودة B من 3؛ دون المفتاح قد تبقى مسودة A بقيمة 5 داخل مكوّن يعرض B.</li>
+      </ul>
+      <p class="mt-2 leading-7">في مشروعك حدّد ما يحصل عند وجود مسودة غير محفوظة، وما إذا كان المستخدم يريد حفظها أو تركها أو الرجوع إليها. المفتاح وحده لا يحل التعارض أو يحفظ البيانات. اختبر القراءة الجديدة لنفس المعرّف والتبديل بين معرّفين فعليين؛ سجّل ما شاهدت أو «لم يُنفّذ».</p>
+    </details>
     <a href="/learn/react-components-state#react-derived-selection-practice" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">جرّب الاختيار مع تحديث القائمة في الموقع</a>
     <!-- reader-example-return:react-derived-selection-proof -->
   </section>
