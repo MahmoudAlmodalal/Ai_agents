@@ -35,6 +35,16 @@ for(const javaScriptEnabled of [true,false]){
       for(const expected of ['سجل أدلة افتراضي','C1 تتداخل مع المشرف وحده، وC2 مع المحطة وحدها','بقاء A1 وA2 بكل قيمهما','C4 بموارد مختلفة وC5 عند نهاية A1','23P01','409','لم يتصل الاختبار بخدمة التخزين الفعلية','لم يُنفّذ طلب API فعلي','لم تُنفّذ قراءة مستقلة','ولم تُنفّذ رحلة المتصفح','التزامن فحص مستقل','لا تشغيل لتطبيق BorrowHub أو لقاعدة خارجية']){
         await expect(example).toContainText(expected);
       }
+      const membership=example.getByRole('region',{name:'فحصنا إنشاء عضوية ثانية. هل فحصنا تفعيل عضوية مؤرشفة؟',exact:true});
+      await expect(membership).toContainText('مسار الإنشاء طابق الشرط؛ ما مننقل نجاحه لمسار تعديل الحالة');
+      await expect(membership).toContainText('طلب تفعيل MEM-102 رجّع 500 بدل 409');
+      await expect(membership).toContainText('سلامة السجلين طابقت، لكن استجابة الخدمة خالفت العقد');
+      await expect(membership).toContainText('لا تؤرشف العضوية الأولى تلقائيًا');
+      await expect(membership).toContainText('لم نرسل طلبات API أو نغيّر عضويات حقيقية');
+      const activeLab=membership.getByRole('link',{name:'شغّل مختبر التفرد الجزئي للعضويات'});
+      await expect(activeLab).toHaveAttribute('href','/learn/postgresql-database-setup#postgres-active-unique-proof');
+      expect((await activeLab.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await expect(membership.getByRole('link',{name:'وثّق دليل كل مسار يغيّر حالة التفرد'})).toHaveAttribute('href','#qa-evidence-worksheet');
       for(const font of [16,32]){
         await page.evaluate(font=>document.documentElement.style.setProperty('font-size',font+'px','important'),font);
         expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
@@ -54,7 +64,8 @@ for(const javaScriptEnabled of [true,false]){
       if(!javaScriptEnabled&&await sheet.locator('..').getAttribute('open')===null)await sheet.press('Enter');
       const contents=sheet.locator('..').getByRole('textbox',{name:'قالب Markdown'});
       await expect(contents).toHaveValue(PRODUCTION_WORKSHEET_TEXT[15]);
-      await expect(contents).not.toHaveValue(/23P01|C1 تتداخل|المورد غير متاح/);
+      await expect(contents).toHaveValue(/إذا اشتركت عدة عمليات بقيد حالة السجل:.*لكل مسار إنشاء أو تغيير حالة.*رد الخدمة المتوقع والمشاهَد.*قراءة الحالات والهوية قبل وبعد.*حالة قبول مستقلة.*لم يُفحص/);
+      await expect(contents).not.toHaveValue(/23P01|C1 تتداخل|المورد غير متاح|MEM-101|MEM-102|500 بدل 409/);
       const [download]=await Promise.all([page.waitForEvent('download'),sheet.locator('..').getByRole('link',{name:'تنزيل القالب: qa-evidence.md',exact:true}).press('Enter')]);
       expect(await readFile(await download.path(),'utf8')).toBe(await contents.inputValue());
       await contract.press('Enter');await expect(page).toHaveURL(srs);
@@ -69,6 +80,11 @@ for(const javaScriptEnabled of [true,false]){
       await expect(summary).toBeFocused();
       if(!javaScriptEnabled&&await example.getAttribute('open')===null)await summary.press('Enter');
       await expect(example).toContainText('ما بنعتبر شرط إصدار التطبيق ناجحًا');
+      await activeLab.press('Enter');
+      await expect(page).toHaveURL('/learn/postgresql-database-setup#postgres-active-unique-proof');
+      const activeHeading=page.locator('#postgres-active-unique-proof');
+      await expect(activeHeading).toBeFocused();
+      await expect(activeHeading.locator('..').locator('.code-lang')).toContainText('postgres_active_unique_lab.mjs');
     }finally{await context.close();}
   });
 }

@@ -298,6 +298,19 @@ export function TestLevelPractice() {
         <a href="/learn/relational-erd-design#erd-postgres-overlap-proof" className={styles.secondary}>راجع مختبر قيد الموردين في التخزين</a>
         <a href="/learn/services-selectors#postgres-conflict-mapping-proof" className={styles.secondary}>افتح مختبر تصنيف التعارض بعد التراجع</a>
         <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق حدود دليل التعارض</a>
+        <section className={styles.traceTakeaways} aria-labelledby="qa-proof-active-membership-paths">
+          <h3 id="qa-proof-active-membership-paths" tabIndex={-1} className={styles.jumpTarget}>فحصنا إنشاء عضوية ثانية. هل فحصنا تفعيل عضوية مؤرشفة؟</h3>
+          <p><strong>سجل أدلة افتراضي مستقل:</strong> تطبيق العضويات التدريبي يسمح بعضوية نشطة واحدة على الأكثر لكل فريق وحساب، ويحافظ على التاريخ. في البداية <bdi dir="ltr"><code>MEM-101</code></bdi> نشطة و<bdi dir="ltr"><code>MEM-102</code></bdi> مؤرشفة لنفس الزوج. العقد عند طلب إنشاء أو تفعيل نشط ثانٍ يرجّع <bdi dir="ltr"><code>409</code></bdi> برسالة تعارض مفهومة دون تغيير العضويتين. هاي سياسة العينة، مش قاعدة BorrowHub أو عقد API عام.</p>
+          <dl className={styles.concepts}>
+            <div><dt>حالة إنشاء غير مسموح</dt><dd>في التقرير التمثيلي، طلب إنشاء نشط جديد رجّع 409 المتوقع، وقراءة مستقلة أكّدت MEM-101 نشطة وMEM-102 مؤرشفة ولم يظهر سجل جديد لنفس المحاولة. مسار الإنشاء طابق الشرط؛ ما مننقل نجاحه لمسار تعديل الحالة.</dd></div>
+            <div><dt>حالة إعادة تفعيل غير مسموح</dt><dd>في تشغيل افتراضي مستقل من نفس البداية، طلب تفعيل MEM-102 رجّع 500 بدل 409. قراءة مصرح بها أكّدت بقاء MEM-101 نشطة وMEM-102 مؤرشفة. سلامة السجلين طابقت، لكن استجابة الخدمة خالفت العقد. إذا لم تُقرأ الحالات، يبقى حكم عدم التغيير غير مؤكّد.</dd></div>
+            <div><dt>حالة قبول مستقلة</dt><dd>عندما يكون الزوج مختلفًا، افحص تفعيل سجل مؤرشف دون عضوية نشطة لنفس الزوج. إذا سمح عقد مشروعك باستبدال العضوية النشطة، اختبر ذلك بإجراء صريح ومخوّل مستقل، واقرأ المعرّفين القديم والجديد. لا تؤرشف العضوية الأولى تلقائيًا لمجرد أنك أردت تفعيل الثانية.</dd></div>
+          </dl>
+          <p>مختبر الفهرس الجزئي في الموضوع 39 يتيح التحقق فعليًا من رفض الإدخال والتعديل داخل المحرك المضمّن. هذا لا يثبت أن مساري التطبيق أعادا الرد المتفق عليه، أو أن الواجهة تعاملت معه، أو أن الحماية متوفرة مع التزامن في قاعدة المشروع. افحص كل مسار من نقطة بداية مضبوطة ومن ثم اقرأ الحالات بالمعرّفات. لا تعرض خطأ SQL الخام للمستخدم.</p>
+          <p>نتيجتا الخدمة في هذه القصة مفترضتان لتوضيح التقرير؛ لم نرسل طلبات API أو نغيّر عضويات حقيقية، وفحص مسار القبول والتزامن لم يُنفّذ.</p>
+          <a href="/learn/postgresql-database-setup#postgres-active-unique-proof" className={styles.secondary}>شغّل مختبر التفرد الجزئي للعضويات</a>
+          <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={styles.secondary}>وثّق دليل كل مسار يغيّر حالة التفرد</a>
+        </section>
         <BackToQaExamples id="qa-proof-shared-resource-scope" />
       </details>
       <details className={styles.releaseAnswer}>
