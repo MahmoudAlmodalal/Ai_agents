@@ -2822,7 +2822,7 @@ for label, raw, expected_code, expected_draft in cases:
 
     <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="api-batch-result-proof">
       <h4 id="api-batch-result-proof" class="text-lg font-black">مختبر عقد الرد: نجاح اثنين من ثلاثة، بس أي سطرين نجحوا؟</h4>
-      <p class="mt-2 leading-7">نفترض مسار تجهيز دفعة تدريبيًا مستقلًا يسمح بقبول جزئي. يرسل العميل معرّف الدفعة <bdi dir="ltr"><code>batchId</code></bdi> ومعرّفًا فريدًا لكل سطر <bdi dir="ltr"><code>lineId</code></bdi> داخلها، مع المعدّة والكمية. قد تعالج الخدمة السطور بترتيب مختلف. في هذا العقد فقط تُسمح سطور مستقلة للمعدّة نفسها: L1 وL2 لمعدّة BH-01 بكميتين مختلفتين، وL3 لمعدّة BH-02. هذا ليس عقد المعاينة السابق الذي يرفض تكرار معرّف المعدّة، ولا سياسة BorrowHub.</p>
+      <p class="mt-2 leading-7">نفترض مسار تجهيز دفعة تدريبيًا مستقلًا يسمح بقبول جزئي. يرسل العميل معرّف الدفعة <bdi dir="ltr"><code>batchId</code></bdi> ومعرّفًا فريدًا لكل سطر <bdi dir="ltr"><code>lineId</code></bdi> داخلها، مع المعدّة والكمية. قد تعالج الخدمة السطور بترتيب مختلف. في هذا العقد فقط تُسمح سطور مستقلة للمعدّة نفسها: L1 وL2 لمعدّة BH-01 بكميتين مختلفتين، وL3 لمعدّة BH-02. هذا ليس عقد المعاينة السابق الذي يرفض تكرار معرّف المعدّة، ولا سياسة BorrowHub. في نموذج الدفعة المصغّر الكمية عدد صحيح؛ الموجبة نتيجتها COMMITTED (بلا سبب رفض)، والصفر أو السالبة نتيجتها REJECTED بسبب INVALID_QUANTITY فقط. لا يوجد فحص مخزون أو أسباب رفض أخرى هنا؛ في مشروع فعلي قد تُرفض كمية موجبة لأسباب موثقة مختلفة.</p>
       <div class="mt-3 grid gap-2 sm:grid-cols-2">
         <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>الطلب الذي وافق عليه المتعلم</strong><pre dir="ltr" class="whitespace-pre-wrap break-words text-left">BATCH-7
 L1 / BH-01 / 2
@@ -2832,7 +2832,7 @@ L3 / BH-02 / 1</pre></div>
 L1 COMMITTED
 L2 REJECTED</pre><p class="text-sm leading-7">رمز 200 والملخص 2/1، لا نجاح كامل للدفعة. اربط كل نتيجة بالسطر، لا بموقعها في القائمة أو بمعرّف المعدّة وحده.</p></div>
       </div>
-      <p class="mt-3 leading-7">انسخ <bdi dir="ltr"><code>batch_result_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python batch_result_lab.py</code></bdi> (Python 3.11+ دون <bdi dir="ltr">-O</bdi>). نفترض أن لقطة الطلب الداخلية ثابتة ومحددة، وأن الجسم الردّ المفكوك من JSON اجتاز فحص صيغة JSON قبل هذا الفحص؛ نختبر القيم والهوية والتغطية فقط. هذه ردود اصطناعية في الذاكرة بلا HTTP أو كتابة. وفق العقد التدريبي 200 يعني أن تقرير النتائج متاح؛ يطابق التقرير كل سطر مع الكمية نفسها، وCOMMITTED لا يحمل سبب رفض، وREJECTED يحمل السبب المحدد. تقرير غير مطابق يعني UNCONFIRMED للعملية، لا إثبات رفضها أو عدم حفظها.</p>
+      <p class="mt-3 leading-7">انسخ <bdi dir="ltr"><code>batch_result_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python batch_result_lab.py</code></bdi> (Python 3.11+ دون <bdi dir="ltr">-O</bdi>). نفترض أن لقطة الطلب الداخلية ثابتة ومحددة، وأن الجسم الردّ المفكوك من JSON اجتاز فحص صيغة JSON قبل هذا الفحص؛ نختبر القيم والهوية والتغطية فقط. هذه ردود اصطناعية في الذاكرة بلا HTTP أو كتابة. وفق العقد التدريبي 200 يعني أن تقرير النتائج متاح؛ يطابق التقرير كل سطر مع الكمية نفسها، وCOMMITTED لا يحمل سبب رفض، وREJECTED يحمل السبب المحدد. فوق مطابقة الهوية والعدد، نراجع توافق النتيجة والسبب مع قاعدة الكمية المذكورة في العقد، لا مع توقع عام من نموذج AI. تقرير غير مطابق يعني UNCONFIRMED للعملية، لا إثبات رفضها أو عدم حفظها.</p>
       <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
       <div class="code-container my-3" dir="ltr">
         <div class="code-header"><span class="code-lang">Python · batch_result_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر عقد نتيجة الدفعة">نسخ الكود</button></div>
@@ -2880,6 +2880,12 @@ def report(batch_id, request, http_status, body):
             ("COMMITTED", None), ("REJECTED", "INVALID_QUANTITY")
         ):
             return unconfirmed()
+        # The synthetic contract checks quantity only. Identity is not enough.
+        qty = expected[line][1]
+        if outcome == "COMMITTED" and qty &lt;= 0:
+            return unconfirmed()
+        if reason == "INVALID_QUANTITY" and qty &gt; 0:
+            return unconfirmed()
         by_line[line] = (outcome, reason)
     if set(by_line) != set(expected):
         return unconfirmed()
@@ -2924,7 +2930,7 @@ assert report("BATCH-8",valid_request,200,all_ok) == (
     "ALL_COMMITTED", [(line,"COMMITTED",None) for line,_,_ in valid_request]
 )
 print("independent valid batch: ALL_COMMITTED")
-all_bad_request = (("L1","BH-01",0),("L2","BH-02",0))
+all_bad_request = (("L1","BH-01",0),("L2","BH-02",-2))
 all_bad = {"batchId":"BATCH-9","results":[
     response_row(line,item,qty,"REJECTED") for line,item,qty in all_bad_request
 ], "summary":{"committed":0,"rejected":2}}
@@ -2944,6 +2950,15 @@ missing["summary"] = {"committed":1,"rejected":1}
 extra = deepcopy(mixed)
 extra["results"].append(response_row("L4","BH-02",1,"COMMITTED"))
 extra["summary"]["committed"] = 3
+
+# These reports preserve exact IDs, quantities and valid outcome/reason pairs.
+zero_committed = changed_row(2,outcome="COMMITTED",reason=None)
+zero_committed["summary"] = {"committed":3,"rejected":0}
+positive_rejected = changed_row(0,outcome="REJECTED",reason="INVALID_QUANTITY")
+positive_rejected["summary"] = {"committed":1,"rejected":2}
+swapped_outcomes = changed_row(1,outcome="REJECTED",reason="INVALID_QUANTITY")
+swapped_outcomes["results"][2].update(outcome="COMMITTED",reason=None)
+assert swapped_outcomes["summary"] == mixed["summary"]
 cases = [
     ("wrong batch",200,{**mixed,"batchId":"BATCH-6"}),
     ("duplicate line",200,changed_row(0,lineId="L1",equipmentId="BH-01",quantity=2)),
@@ -2958,6 +2973,9 @@ cases = [
     ("false counts",200,{**mixed,"summary":{"committed":1,"rejected":2}}),
     ("boolean count",200,{**mixed,"summary":{"committed":2,"rejected":True}}),
     ("http error",502,mixed),
+    ("zero committed",200,zero_committed),
+    ("positive rejected as invalid quantity",200,positive_rejected),
+    ("swapped outcomes same summary",200,swapped_outcomes),
 ]
 for label, status, body in cases:
     result = report(BATCH_ID,REQUEST,status,body)
@@ -2972,10 +2990,11 @@ print("Memory response fixtures only; HTTP, persistence and retry NOT RUN")</cod
         <ul class="mt-2 list-disc ps-5 space-y-2 text-sm leading-7">
           <li>المطابقة حسب الموضع تعطي L2 نجاحًا وL3 رفضًا رغم أن الملخص ما زال 2/1. المطابقة بمعرّف الدفعة والسطر والمعدّة والكمية ترجع الحالة PARTIAL وتعرض L1 ثم L2 ثم L3 وفق ترتيب الطلب.</li>
           <li>الرد التام بالرفض يختلف عن رد لا نستطيع تفسيره. نختبر دفعتين مستقلتين لنتيجة ALL_COMMITTED وALL_REJECTED، ثم نرفض نتائج مكررة أو ناقصة أو زائدة أو معرّفات وحقول أو ملخصًا لا يطابق الطلب. لا نُظهر نجاحًا جزئيًا من رد ناقص بمجرد أن بعض السطور معروفة.</li>
+          <li><strong>الهوية والعدد صحيحان، لكن معنى النتيجة غلط:</strong> الرد الذي يزعم COMMITTED لكمية L2 الصفرية أو يرفض كمية L3 الموجبة بسبب INVALID_QUANTITY يناقض عقد هذه العينة. لو بدّل نتيجتي L1 وL2، يبقى الملخص 2/1 وتظل معرفات السطور وكمياتها صحيحة، لكن النتيجة UNCONFIRMED. في الدفعة المرفوضة المستقلة اختبرنا الصفر والسالب أيضًا. لا تختلق أسباب رفض عامة خارج عقد المشروع.</li>
           <li>لا يعني UNCONFIRMED أن الخادم لم يحفظ أي سطر؛ القراءة المطابقة من مصدر موثوق أو آلية استعلام حالة الدفعة تحدد ذلك وفق العقد. لا تعد التجربة الأصلية تلقائيًا ولا تعتبر lineId مفتاح منع تكرار أو تصريح وصول.</li>
         </ul>
       </details>
-      <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/API_CONTRACTS.md</code></bdi> وثّق سياسة الدفعة وهوية السطر وارتباط الرد والكمية والتغطية وترتيب العرض. اختبر الرد الخاطئ بنفس العدد والملخص، والاستجابة غير المكتملة، وفشل النقل والقراءة اللاحقة من مسار اختبار مأذون. COMMITTED في الرد هنا ادعاء fixture لا إثبات كتابة؛ لم نختبر HTTP أو مصادقة أو API أو قاعدة مشروعك أو إعادة المحاولة. مثال كامل للنسخ لا ملف تنزيل مستقلًا. <a href="/learn/services-selectors#services-batch-atomicity-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع فحص الالتزام الفعلي لدفعة SQLite</a>.</p>
+      <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/API_CONTRACTS.md</code></bdi> وثّق سياسة الدفعة وهوية السطر وارتباط الرد والكمية والتغطية وترتيب العرض. اختبر الرد الخاطئ بنفس العدد والملخص، وتناقض النتيجة والسبب مع شروط القبول حتى مع تطابق الهوية، والاستجابة غير المكتملة، وفشل النقل والقراءة اللاحقة من مسار اختبار مأذون. COMMITTED في الرد هنا ادعاء fixture لا إثبات كتابة؛ لم نختبر HTTP أو مصادقة أو API أو قاعدة مشروعك أو إعادة المحاولة. مثال كامل للنسخ لا ملف تنزيل مستقلًا. <a href="/learn/services-selectors#services-batch-atomicity-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع فحص الالتزام الفعلي لدفعة SQLite</a>.</p>
       <!-- reader-example-return:api-batch-result-proof -->
     </section>
 

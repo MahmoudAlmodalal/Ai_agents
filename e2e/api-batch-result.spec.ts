@@ -20,7 +20,7 @@ function verify(source:string){
     'independent rejected batch: ALL_REJECTED',
     ...['wrong batch','duplicate line','missing line','extra line','unknown line',
       'wrong item','wrong qty','boolean qty','unexpected outcome','wrong reason',
-      'false counts','boolean count','http error','duplicate request line']
+      'false counts','boolean count','http error','zero committed','positive rejected as invalid quantity','swapped outcomes same summary','duplicate request line']
       .map(label=>label+': UNCONFIRMED'),
     'Memory response fixtures only; HTTP, persistence and retry NOT RUN',
   ]);
@@ -31,6 +31,8 @@ function verify(source:string){
     ['type(n) is not int','not isinstance(n, int)',"('boolean count'"],
     ['if summary != {"committed": committed, "rejected": rejected}:','if False:',"('false counts'"],
     ['ordered = [(line, *by_line[line]) for line, _, _ in request]','ordered = [(line, *by_line[line]) for line in by_line]',"AssertionError"],
+    ['if outcome == "COMMITTED" and qty <= 0:', 'if False:', "('zero committed'"],
+    ['if reason == "INVALID_QUANTITY" and qty > 0:', 'if False:', "('positive rejected as invalid quantity'"],
   ]){
     const mutation=source.replace(before,after);
     expect(mutation).not.toBe(source);
@@ -55,6 +57,9 @@ for(const javaScriptEnabled of [true,false]){
       await summary.press('Enter');
       await expect(lab.locator('details')).toContainText('المطابقة حسب الموضع تعطي L2 نجاحًا وL3 رفضًا');
       await expect(lab.locator('details')).toContainText('لا يعني UNCONFIRMED أن الخادم لم يحفظ أي سطر');
+      await expect(lab.locator('details')).toContainText('الهوية والعدد صحيحان، لكن معنى النتيجة غلط');
+      await expect(lab.locator('details')).toContainText('يبقى الملخص 2/1');
+      await expect(lab).toContainText('قد تُرفض كمية موجبة لأسباب موثقة مختلفة');
       await expect(lab).toContainText('لم نختبر HTTP أو مصادقة أو API أو قاعدة مشروعك');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -94,6 +99,7 @@ test('genuine saved API lesson keeps batch result sample and authoritative versi
   expect(await lab.locator('pre code').textContent()).toBe(source);
   await lab.locator('summary').press('Enter');
   await expect(lab.locator('details')).toContainText('لا يعني UNCONFIRMED أن الخادم لم يحفظ أي سطر');
+  await expect(lab.locator('details')).toContainText('الهوية والعدد صحيحان، لكن معنى النتيجة غلط');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
   expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
@@ -123,6 +129,7 @@ test('both extracted archives preserve batch result source, example and blank ru
       verify(code);
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('لا يعني UNCONFIRMED أن الخادم لم يحفظ أي سطر');
+      await expect(lab.locator(':scope > details')).toContainText('الهوية والعدد صحيحان، لكن معنى النتيجة غلط');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('مختبر عقد نتيجة الدفعة');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
