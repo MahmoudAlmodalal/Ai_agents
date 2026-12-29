@@ -83,7 +83,7 @@ export function ThreeMinuteDemo() {
           <a href={`#${DEMO_BLANK_ID}`} className={`${styles.secondary} no-print`}>تخطّ الأمثلة وافتح قالب العرض الفارغ</a>
         </div>
       </div>
-      {demoCaseGroups.map(group => group.cases.map(([id]) => <OpenDetailsFragment key={id} prefix={id} />))}
+      {demoCaseGroups.map(group => group.cases.map(([id]) => <OpenDetailsFragment key={id} prefix={id} openBeforeNavigation />))}
       <nav className={styles.lessonContents} aria-labelledby={DEMO_EXAMPLES_ID}>
         <h3 id={DEMO_EXAMPLES_ID} tabIndex={-1} className={styles.jumpTarget}>أمثلة قرارات العرض</h3>
         <div className="grid w-full min-w-0 gap-3">

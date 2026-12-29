@@ -1266,13 +1266,15 @@ for (const javaScriptEnabled of [true, false]) {
       const heading = example.getByRole('heading');
       await expect(heading).toBeInViewport();
       await expect(example.locator('bdi')).toHaveText(['2027-01-05T23:30:00Z', '2027-01-05 23:30 (UTC)', '2027-01-06 01:30 (UTC+02:00)']);
+      if (javaScriptEnabled) await expect(page.locator('#clean-start-worksheet').locator('..').locator('button').filter({hasText:'نسخ القالب'})).toBeEnabled();
       const link = example.getByRole('link', { name: 'افتح قالب توثيق يوم العرض' });
       expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await link.press('Enter');
       const worksheet = page.locator('#clean-start-worksheet');
       await expect(worksheet).toBeFocused();
       const panel = worksheet.locator('..');
-      if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+      if (javaScriptEnabled) await expect(panel).toHaveAttribute('open','');
+      else if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
       const blank = panel.getByRole('textbox', { name: 'قالب Markdown' });
       const download = panel.getByRole('link', { name: 'تنزيل القالب: local-deployment.md' });
       const template = await blank.inputValue();

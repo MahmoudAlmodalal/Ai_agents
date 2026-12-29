@@ -52,7 +52,7 @@ function ReturnToCleanStartCase({ id }: { id: CleanStartCaseId }) {
 export function CleanStartExample() {
   return (
     <section className={styles.workedTrace} aria-labelledby="clean-start-title">
-      <OpenDetailsFragment prefix="clean-start-" />
+      <OpenDetailsFragment prefix="clean-start-" openBeforeNavigation />
       <p className={styles.eyebrow}>تمرين تسليم · مثال افتراضي</p>
       <h2 id="clean-start-title" tabIndex={-1} className={styles.jumpTarget}>هل يشتغل المشروع على جهاز زميلك؟</h2>
       <p>لو تطبيق الواجبات اشتغل عندك بس ما اشتغل عند زميلك، خلّيه يحكي لك عند أي خطوة وقف. هاي طريقة لتوثّق التجربة بدون افتراض إنه عنده نفس إعداداتك.</p>

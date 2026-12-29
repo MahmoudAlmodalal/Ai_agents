@@ -1746,10 +1746,12 @@ for (const javaScriptEnabled of [true, false]) {
       expect(readFileSync((await download.path())!, 'utf8')).toBe(template);
       await blank.getByRole('link', { name: 'ارجع لمثال أول ملخّص عرض', exact: true }).press('Enter');
       await expect(card.getByRole('heading')).toBeFocused();
+      if (javaScriptEnabled) await expect(page.locator('#demo-case-study-worksheet').locator('..').locator('button').filter({hasText:'نسخ القالب'})).toBeEnabled();
       await card.getByRole('link', { name: 'ارجع لمثال ما لم يُعرض', exact: true }).press('Enter');
       const planned = page.locator('#demo-planned-not-shown');
       await expect(planned).toBeFocused();
-      if (await planned.locator('..').getAttribute('open') === null) await planned.press('Enter');
+      if (javaScriptEnabled) await expect(planned.locator('..')).toHaveAttribute('open','');
+      else if (await planned.locator('..').getAttribute('open') === null) await planned.press('Enter');
       await planned.locator('..').getByRole('link', { name: 'راجع الملخّص بعد انتهاء وقت العرض', exact: true }).press('Enter');
       await expect(card.getByRole('heading')).toBeFocused();
       await exercise.getByRole('link', { name: 'تخطّ الأمثلة وافتح قالب العرض الفارغ', exact: true }).press('Enter');
