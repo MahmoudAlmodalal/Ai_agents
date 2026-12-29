@@ -31,7 +31,9 @@ test('exact or partial public code-header name offers a direct separate result, 
   for(const query of ['folder/'+name,'/tmp/'+name,'https://foreign.invalid/'+name,name+'.bak','folder/read_revalidation','unlisted_revalidation_lab']){
     await field.fill(query);await expect(code).toHaveCount(0);await expect(files).toHaveCount(0);
     await expect(status).toHaveText('ما لقينا اسم ملف مطابق في فهرس التدريب.');
-    await field.press('Enter');await expect(field).toBeFocused();await expect(page).toHaveURL(route);
+    const recovery=search.getByRole('link',{name:'فهرس أمثلة الشرح',exact:true});
+    await field.press('Enter');await expect(recovery).toBeFocused();await expect(page).toHaveURL(route);
+    await recovery.press('Escape');await expect(field).toBeFocused();await expect(field).toHaveValue(query);
   }
   for(const [query,expectedHref] of [['quantity_lab.py','/learn/python-backend-foundation#python-type-hints-lab'],['runbook.md','/learn/production/19#incident-runbook-worksheet']] as const){
     await field.fill(query);await expect(code).toHaveCount(0);await expect(files).toHaveCount(1);
@@ -71,12 +73,12 @@ test('mixed partial filename search exposes separate copy-only matches without h
   const show=search.getByRole('button',{name:/^اعرض أمثلة الكود المطابقة أيضًا/});
   const hide=search.getByRole('button',{name:/^أخفِ أمثلة الكود المطابقة/});
   const nativeCount=await page.locator('[data-training-kind]').count();
-  const expectedCodes=['fastapi_response_boundary_lab.py','fastapi_patch_lab.py','fastapi_merged_invariant_lab.py','fastapi_dependency_lab.py','fastapi_query_cardinality_lab.py'];
+  const expectedCodes=['fastapi_response_boundary_lab.py','fastapi_patch_lab.py','fastapi_merged_invariant_lab.py','fastapi_dependency_lab.py','fastapi_query_cardinality_lab.py','fastapi_route_order_lab.py'];
   await field.fill('fastapi');
   await expect(files).toHaveCount(1);
   await expect(files.first()).toContainText('fastapi_contract_lab.py');
   await expect(status).toContainText('أسماء ملفات مطابقة: 1');
-  await expect(status).toContainText('أمثلة كود إضافية مطابقة للنسخ: 5');
+  await expect(status).toContainText('أمثلة كود إضافية مطابقة للنسخ: 6');
   await expect(show).toHaveAttribute('aria-expanded','false');
   await expect(show).toHaveAttribute('aria-controls','training-code-results-panel');
   await expect(panel).toBeHidden();
@@ -140,7 +142,9 @@ test('mixed partial filename search exposes separate copy-only matches without h
   await field.fill('postgres');
   await expect(status).toContainText('لا يوجد ملف تنزيل مطابق في الفهرس');
   await expect(panel).toBeVisible();
-  await expect(code).toHaveCount(8);
+  const postgresCodes=['postgres_resource_overlap_lab.mjs','postgres_unique_null_lab.mjs','postgres_schema_resolution_lab.mjs','postgres_normalized_unique_lab.mjs','postgres_active_unique_lab.mjs','postgres_not_valid_lab.mjs','postgres_deferred_fk_lab.mjs','postgres_conflict_mapping_lab.mjs','postgres_revision_upsert_lab.mjs','postgres_running_total_lab.mjs'];
+  await expect(code).toHaveCount(postgresCodes.length);
+  expect((await code.evaluateAll(links=>links.map(link=>link.parentElement!.querySelector('bdi[dir=ltr].font-mono')!.textContent))).sort()).toEqual(postgresCodes.sort());
   await expect(show).toHaveCount(0);
   const overlap=search.locator('a[data-training-code-result][href="/learn/relational-erd-design#erd-postgres-overlap-proof"]');
   await expect(overlap).toBeVisible();

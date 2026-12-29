@@ -1859,6 +1859,78 @@ print("ASGI TestClient only; no external server, database or project API")</code
     <!-- reader-example-return:fastapi-query-cardinality-proof -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="fastapi-route-order-proof">
+    <h4 id="fastapi-route-order-proof" class="text-lg font-black">مختبر FastAPI: لماذا مسار current يرجع 422 رغم وجوده في OpenAPI؟</h4>
+    <p class="mt-2 leading-7">في كتالوج تدريبي، نريد <bdi dir="ltr"><code>GET /equipment/current</code></bdi> يعرض الاختيار الحالي (المعرّف 41)، و<bdi dir="ltr"><code>GET /equipment/7</code></bdi> يعرض المعالجة حسب المعرّف الرقمي. افترض وجود المسارين في مواصفة API. هل وجود المسار الثابت في المواصفة يضمن الوصول إلى معالجه؟</p>
+    <p class="mt-2 leading-7">التمييز المهم: اختيار المسار يحدث قبل تحقق Pydantic من النوع. في هذا المثال <bdi dir="ltr"><code>/equipment/{item_id}</code></bdi> يطابق مقطعًا نصيًا واحدًا، و<bdi dir="ltr"><code>item_id: int</code></bdi> يتحقق منه بعد اختيار المعالج. نقارن تطبيقين متطابقين إلا في ترتيب التسجيل، ولا نغيّر عنوان URL أو تعريف النوع أو المدخل. لا نبدل النوع إلى str أو نتجاوز 422 لإخفاء المشكلة.</p>
+    <p class="mt-2 leading-7">انسخ الملف الكامل <bdi dir="ltr"><code>fastapi_route_order_lab.py</code></bdi> في مجلد تدريب مستقل مع Python 3.12.16 وFastAPI 0.141.1 وStarlette 1.6.0 وPydantic 2.13.4 وhttpx 0.28.1، وشغّل <bdi dir="ltr"><code>python fastapi_route_order_lab.py</code></bdi>. هذه الإصدارات التي فُحصت؛ ظهر تحذير إهمال httpx في TestClient ولم يمنع الفحص. لا تغيّر تبعيات مشروعك لمجرد مطابقة المثال.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / FastAPI · fastapi_route_order_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر ترتيب مسارات FastAPI">نسخ الكود</button></div>
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+DYNAMIC = "/equipment/{item_id}"
+STATIC = "/equipment/current"
+
+def by_id(item_id: int):
+    return {"handler": "by_id", "id": item_id}
+
+def current():
+    return {"handler": "current", "id": 41}
+
+def build(static_first):
+    app = FastAPI()
+    routes = [(STATIC, current), (DYNAMIC, by_id)]
+    if not static_first:
+        routes.reverse()
+    for path, handler in routes:
+        app.add_api_route(path, handler, methods=["GET"])
+    return app
+
+for static_first in (False, True):
+    label = "static first" if static_first else "dynamic first"
+    with TestClient(build(static_first)) as client:
+        spec = client.get("/openapi.json").json()
+        assert STATIC in spec["paths"] and DYNAMIC in spec["paths"]
+        print(label + ": both paths documented")
+
+        reply = client.get(STATIC)
+        if static_first:
+            assert reply.status_code == 200
+            assert reply.json() == {"handler": "current", "id": 41}
+        else:
+            assert reply.status_code == 422
+            assert reply.json()["detail"][0]["loc"] == ["path", "item_id"]
+        print(label + ": current " + str(reply.status_code))
+
+        numeric = client.get("/equipment/7")
+        assert numeric.status_code == 200
+        assert numeric.json() == {"handler": "by_id", "id": 7}
+        print(label + ": numeric 200")
+
+        malformed = client.get("/equipment/not-a-number")
+        assert malformed.status_code == 422
+        assert malformed.json()["detail"][0]["loc"] == ["path", "item_id"]
+        print(label + ": invalid 422")
+
+print("Local ASGI route matching only; no database, auth or network server")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتائج التطبيقين</summary>
+      <ol class="list-decimal ps-6 space-y-2 leading-7">
+        <li>المسار المتغير أولًا: current يطابق item_id ثم يفشل تحقق int بـ422 وموضع الخطأ path/item_id. لا ينتقل الموجّه تلقائيًا للمسار الثابت التالي.</li>
+        <li>المسار الثابت أولًا: current يرجع 200 من معالج current ومعرّف 41. رقم 7 يرجع 200 من معالج by_id ومعرّف 7 في التطبيقين؛ قيمة not-a-number ترجع 422 في التطبيقين. نختبر جسم الرد، لا الرمز فقط.</li>
+        <li>المساران موجودان في OpenAPI في التطبيقين. وجود التوثيق ليس دليل الوصول للمعالج، ولا يكفي أن ينجح اختبار المسار الرقمي وحده.</li>
+      </ol>
+    </details>
+    <p class="mt-3 leading-7">في مشروعك افحص المسارات المتداخلة قبل تسجيل router وأعد اختبار الثابت والرقمي وغير الصالح بعد دمج المسارات. الحل هنا تسجيل الأكثر تحديدًا قبل المتداخل معه؛ قد تختار مسارات غير متداخلة أو matcher مقيّدًا بحسب العقد، لكن ذلك قد يغيّر 422 إلى 404 للمدخل غير الصالح ويحتاج قرارًا واختبارًا مستقلين. هذا المختبر ستة طلبات اصطناعية وقراءتان للمواصفة داخل العملية عبر TestClient، لا قراءة كتالوج حقيقي أو مصادقة أو قاعدة بيانات أو proxy أو خادم شبكة. سجّل «لم يُنفّذ» لما لم تختبره على مشروعك. راجع أيضًا <a href="/learn/fastapi-backend#fastapi-query-cardinality-proof" class="underline">عقد تكرار معامل query</a>.</p>
+    <!-- reader-example-return:fastapi-route-order-proof -->
+  </section>
+
   <!-- SVG Architecture Diagram: FastAPI Flow -->
   <p class="mt-6 font-bold">مخطط معمارية FastAPI والتهجيرات المستقلة مع Alembic <bdi dir="ltr" class="block text-sm font-normal">FastAPI + Alembic Flow</bdi></p>
   <p id="fastapi-backend-diagram-scroll-help" data-diagram-scroll-help class="text-sm leading-7 text-[var(--text-muted)]">استخدم التمرير الأفقي داخل المخطط بالسحب أو بالأسهم بعد التركيز عليه. الشرح النصي أسفله لا يحتاج تمريرًا أفقيًا.</p>
