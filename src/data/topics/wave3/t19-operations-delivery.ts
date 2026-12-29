@@ -1649,6 +1649,7 @@ print("Different correctness: do not claim overall improvement")</code></pre>
       <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>قبل · 100 محاولة</strong><p>عرض القائمة: 20 × 10ms<br>بحث بالفلتر: 80 × 100ms</p></div>
       <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>بعد · 100 محاولة</strong><p>عرض القائمة: 80 × 12ms<br>بحث بالفلتر: 20 × 120ms</p></div>
     </div>
+    <p class="mt-2 leading-7"><strong>عقد بيانات هذا المختبر:</strong> كل سجل زوج (<bdi dir="ltr"><code>kind, ms</code></bdi>) والفئة إما <bdi dir="ltr"><code>list</code></bdi> أو <bdi dir="ltr"><code>filter</code></bdi>؛ الزمن عدد صحيح غير سالب بالملّي ثانية. هذه حدود المثال فقط؛ لو نظامك يقيس بالكسور أو فيه فئات أخرى، عرّف العقد والأوزان المناسبة قبل الحساب. لا تحول قيمة مفقودة أو قيمة منطقية إلى زمن صفر.</p>
     <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · portfolio_sample_mix_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تركيب عينة الأداء">نسخ</button></div>
@@ -1669,6 +1670,14 @@ def mean(values):
 
 
 def by_group(rows):
+    # This closed, synthetic comparison requires every row to belong
+    # to one of the two declared cohorts. Durations are integer ms.
+    for row in rows:
+        if type(row) is not tuple or len(row) != 2:
+            return None
+        kind, ms = row
+        if kind not in groups or type(ms) is not int or ms &lt; 0:
+            return None
     result = {}
     for group in groups:
         values = [ms for kind, ms in rows if kind == group]
@@ -1678,7 +1687,7 @@ def by_group(rows):
 
 def fixed_mix(stats):
     # Missing required cohort means no comparable weighted estimate.
-    if any(stats[group][0] == 0 for group in groups):
+    if stats is None or any(stats[group][0] == 0 for group in groups):
         return None
     return sum(weights[group] * stats[group][1] for group in groups)
 
@@ -1709,6 +1718,29 @@ missing = by_group([row for row in after if row[0] == "list"])
 assert missing == {"list": (80, 12), "filter": (0, None)}
 assert fixed_mix(missing) is None
 print("missing filter: comparable mean NOT AVAILABLE, not zero")
+
+# An extra cohort is not an observation for either declared group.
+# Do not silently drop the 101st record while claiming full coverage.
+unexpected = after + [("detail", 500)]
+assert len(unexpected) == 101
+report = by_group(unexpected)
+assert report is None
+assert fixed_mix(report) is None
+print("unexpected detail cohort: 101 input rows; comparison UNCONFIRMED")
+
+# Invalid records are not zero-ms observations or legitimate timings.
+for row in [("list", -100), ("filter", False), ("list", 1.5),
+            ("filter", None), ("list",), None]:
+    report = by_group(after + [row])
+    assert report is None, row
+    assert fixed_mix(report) is None
+print("invalid duration or row: comparison UNCONFIRMED")
+
+# Zero is a valid integer in this fixture, not missing data.
+zero = by_group([("list", 0), ("filter", 4)])
+assert zero == {"list": (1, 0), "filter": (1, 4)}
+assert fixed_mix(zero) == 2
+print("observed zero: fixed 50/50 mean=2 ms")
 print("Synthetic arithmetic only; no measured project or user impact")</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm leading-7">
@@ -1718,6 +1750,8 @@ print("Synthetic arithmetic only; no measured project or user impact")</code></p
         <li>داخل فئة القائمة ارتفع المتوسط من 10 إلى 12ms، وداخل الفلترة من 100 إلى 120ms. الفئتان أبطأ بنسبة 20٪ في المثال.</li>
         <li>لو حسبنا متوسطًا مرجعيًا بنفس الوزن 50/50 للنسختين، يكون قبل 55ms وبعد 66ms (زيادة 20٪). هذا تقدير معياري من الأرقام الاصطناعية، وليس نتيجة تشغيل 50 طلبًا جديدًا لكل فئة.</li>
         <li>في عينة منفصلة فيها 80 قائمة ولا توجد أي فلترة، لا يوجد متوسط قابل للمقارنة وفق وزني التدريب. لا تستبدل فئة مفقودة بصفر ولا تعِد توزيع وزنها بصمت.</li>
+        <li>في تجربة مستقلة أضفنا سجل <bdi dir="ltr"><code>detail</code></bdi> بزمن 500ms إلى العينة اللاحقة. صار فيها 101 سجلًا، لكن فئتي المقارنة تغطيان 100 فقط. لا تُسقط السجل الزائد وتعلن 66ms كأنه يغطي العينة كاملة؛ المقارنة غير مؤكدة حتى تحدد نطاق الفئة الثالثة ووزنها أو تبرر استبعادها. حافظ على السجل الأصلي.</li>
+        <li>القيمة السالبة أو المنطقية أو المفقودة أو صف ناقص لا تصبح مدة صالحة في عقد التدريب. أما زمن 0ms المسجل بالفعل فهو صالح؛ مع 4ms في الفئة الثانية يكون متوسط 50/50 مساويًا 2ms. فرق بين فئة غير مقاسة وبيانات عينة غير صالحة.</li>
       </ul>
       <p class="mt-2">في بطاقة المثال لا تكتب «تحسّن الاستعلام 59٪». اكتب أن العيّنتين مختلفتان، وأن كل فئة تراجعت وفق البيانات المصطنعة. أعد تجربة مقارنة بنفس نوع وعدد الطلبات والبيئة والإحماء، وافحص صحة الاستجابة قبل قياس الزمن.</p>
     </details>

@@ -21,6 +21,9 @@ function verify(source:string){
     'raw decrease: 59.0% (different mix)',
     'fixed 50/50: 55 -> 66 ms; increase=20%',
     'missing filter: comparable mean NOT AVAILABLE, not zero',
+    'unexpected detail cohort: 101 input rows; comparison UNCONFIRMED',
+    'invalid duration or row: comparison UNCONFIRMED',
+    'observed zero: fixed 50/50 mean=2 ms',
     'Synthetic arithmetic only; no measured project or user impact',
   ]);
   for(const [before,after] of [
@@ -28,6 +31,10 @@ function verify(source:string){
     ['{"list": Fraction(1, 2), "filter": Fraction(1, 2)}','{"list": Fraction(1, 4), "filter": Fraction(3, 4)}'],
     ['return sum(weights[group] * stats[group][1] for group in groups)','return sum(stats[group][0] * stats[group][1] for group in groups) / sum(stats[group][0] for group in groups)'],
     ['        return None\n    return sum(weights','        return 0\n    return sum(weights'],
+    ['kind not in groups or type(ms) is not int or ms < 0','type(ms) is not int or ms < 0'],
+    ['kind not in groups or type(ms) is not int or ms < 0','kind not in groups or ms < 0'],
+    ['kind not in groups or type(ms) is not int or ms < 0','kind not in groups or type(ms) is not int'],
+    ['kind not in groups or type(ms) is not int or ms < 0','kind not in groups or type(ms) is not int or ms <= 0'],
   ]){
     const mutation=source.replace(before,after);expect(mutation).not.toBe(source);
     const failure=run(mutation);
@@ -49,6 +56,9 @@ for(const javaScriptEnabled of [true,false]){
       await expect(lab).toContainText('الفئتان أبطأ بنسبة 20٪');
       await expect(lab).toContainText('ليس نتيجة تشغيل 50 طلبًا جديدًا لكل فئة');
       await expect(lab).toContainText('لا تستبدل فئة مفقودة بصفر');
+      await expect(lab).toContainText('101 سجلًا، لكن فئتي المقارنة تغطيان 100 فقط');
+      await expect(lab).toContainText('المقارنة غير مؤكدة');
+      await expect(lab).toContainText('زمن 0ms المسجل بالفعل فهو صالح');
       if(javaScriptEnabled){
         await ctx.grantPermissions(['clipboard-read','clipboard-write']);
         await lab.getByRole('button',{name:'نسخ مختبر تركيب عينة الأداء'}).press('Enter');
@@ -94,6 +104,7 @@ test('both extracted ZIPs preserve sample mix source without prefilled learner e
       const lab=reader.getByRole('region',{name:title,exact:true});await expect(lab.getByRole('heading')).toBeFocused();
       const code=(await lab.locator('pre code').textContent())!;expect(code).toBe(source);verify(code);
       await lab.locator(':scope > details > summary').press('Enter');await expect(lab).toContainText('الفئتان أبطأ بنسبة 20٪');
+      await expect(lab).toContainText('101 سجلًا، لكن فئتي المقارنة تغطيان 100 فقط');
       expect(existsSync(folder+'labs/portfolio_sample_mix_lab.py')).toBe(false);
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');await expect(entry).toBeFocused();
