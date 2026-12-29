@@ -236,3 +236,67 @@ test('a refused first save keeps the open lesson readable until connection retur
   await expect(heading).toContainText('User Flow');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('saved lesson keeps its practical directories and full session links paused until connection returns',async({page,context})=>{
+  test.setTimeout(120000);
+  const route='/learn/nextjs-app-router';
+  await page.setViewportSize({width:320,height:800});
+  await page.goto(route);
+  await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker?.controller)),{timeout:20000}).toBe(true);
+  await page.getByRole('button',{name:'حفظ للمطالعة بدون إنترنت',exact:true}).press('Enter');
+  await expect(page.getByRole('button',{name:'إزالة النسخة المحفوظة بدون إنترنت',exact:true})).toBeVisible({timeout:60000});
+  await page.close();await context.setOffline(true);
+  await context.addInitScript(()=>Object.defineProperty(navigator,'onLine',{configurable:true,value:false}));
+  const fresh=await context.newPage();await fresh.setViewportSize({width:320,height:800});
+  const cdp=await context.newCDPSession(fresh);await cdp.send('Network.enable');await cdp.send('Network.setCacheDisabled',{cacheDisabled:true});
+  expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
+  const side=fresh.locator('main aside').filter({has:fresh.getByRole('heading',{name:'روابط عملية',exact:true})});
+  const links=[
+    [side.getByRole('link',{name:'مكتبة البرومبتات',exact:true}),'/prompts'],
+    [side.getByRole('link',{name:'دليل الأدوات',exact:true}),'/tools'],
+    [side.getByRole('link',{name:'افتح الجلسة الكاملة',exact:true}),'/learn/stitch-to-frontend'],
+  ] as const;
+  const requests:string[]=[];
+  fresh.on('request',request=>{if(links.some(([,href])=>new URL(request.url()).pathname===href))requests.push(request.url());});
+  for(const [link] of links){
+    await link.press('Enter');
+    await expect(fresh).toHaveURL(route,{timeout:3000});
+    await expect(link).toBeFocused();
+    await expect(link).toHaveAttribute('aria-disabled','true');
+    await expect(link).not.toHaveAttribute('href');
+    await expect(link).toHaveAccessibleDescription(/يحتاج اتصالًا.*المتصفح بدون اتصال/);
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+  expect(requests).toEqual([]);
+  await expect(fresh.getByRole('region',{name:'الشرح الكامل'})).toBeVisible();
+  await expect(fresh.getByRole('button',{name:'إزالة النسخة المحفوظة بدون إنترنت',exact:true})).toBeVisible();
+  expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  await context.setOffline(false);
+  await fresh.evaluate(()=>{Object.defineProperty(navigator,'onLine',{configurable:true,value:true});window.dispatchEvent(new Event('online'));});
+  await expect(links[2][0]).toBeFocused();
+  for(const [link,href] of links){
+    await expect(link).toHaveAttribute('href',href);
+    await expect(link).not.toHaveAttribute('aria-disabled');
+  }
+  await links[2][0].press('Enter');
+  await expect(fresh).toHaveURL('/learn/stitch-to-frontend');
+  await expect(fresh.getByRole('heading',{level:1})).toBeVisible();
+});
+
+test('practical directories and full session remain native links without JavaScript',async({browser,baseURL})=>{
+  const context=await browser.newContext({baseURL,javaScriptEnabled:false,viewport:{width:320,height:800}});
+  try{
+    const page=await context.newPage();await page.goto('/learn/nextjs-app-router');
+    const side=page.locator('main aside').filter({has:page.getByRole('heading',{name:'روابط عملية',exact:true})});
+    for(const [name,href] of [['مكتبة البرومبتات','/prompts'],['دليل الأدوات','/tools'],['افتح الجلسة الكاملة','/learn/stitch-to-frontend']]){
+      const link=side.getByRole('link',{name,exact:true});
+      await expect(link).toHaveAttribute('href',href);
+      await expect(link).toHaveAccessibleDescription(/يحتاج اتصالًا/);
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      await expect(page).toHaveURL(href);
+      await page.goBack();
+    }
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  }finally{await context.close();}
+});

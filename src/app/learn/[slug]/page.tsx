@@ -522,13 +522,17 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
                 {relatedSession.title} — {relatedSession.durationLabel}. تجمع الجلسة هذا الموضوع مع بقية مسار
                 التصميم والتنفيذ في قراءة واحدة، دون إلغاء التفصيل هنا.
               </p>
-              <Link
-                href={relatedSession.route}
-                className={`mt-3 gap-1.5 ${projectActionClass}`}
-              >
-                افتح الجلسة الكاملة
-                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              </Link>
+              <p id="reader-session-connection" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">فتح الجلسة الكاملة يحتاج اتصالًا بالإنترنت؛ حفظ هذا الدرس وحده ما بيحفظ الجلسة.</p>
+              <ReaderOnlineDestinations offlineMessage="المتصفح بدون اتصال. تقدر تكمّل قراءة هذا الدرس لحد ما يرجع الاتصال وتفتح الجلسة.">
+                <ReaderOnlineDestinationLink
+                  href={relatedSession.route}
+                  describedBy="reader-session-connection"
+                  className={`mt-3 gap-1.5 ${projectActionClass}`}
+                >
+                  افتح الجلسة الكاملة
+                  <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                </ReaderOnlineDestinationLink>
+              </ReaderOnlineDestinations>
             </section>
           )}
 
@@ -559,14 +563,17 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
             {linkedPrompts.length > 1 && !!topic.steps?.length && (
               <a href={`#${READER_ANCHORS.steps}`} className={`no-print mb-3 ${projectActionClass}`}>ارجع من البرومبتات لخطوات التطبيق</a>
             )}
-            <div className="flex flex-wrap gap-2">
-              <Link href="/prompts" className={`${projectActionClass} gap-2`}>
-                <FileText aria-hidden="true" className="h-4 w-4 shrink-0" /> مكتبة البرومبتات
-              </Link>
-              <Link href="/tools" className={`${projectActionClass} gap-2`}>
-                <Wrench aria-hidden="true" className="h-4 w-4 shrink-0" /> دليل الأدوات
-              </Link>
-            </div>
+            <p id="reader-practical-connection" className="mb-2 text-xs leading-6 text-[var(--text-muted)]">فتح مكتبة البرومبتات أو دليل الأدوات يحتاج اتصالًا بالإنترنت؛ هالصفحات مش جزء من نسخة الدرس المحفوظة.</p>
+            <ReaderOnlineDestinations offlineMessage="المتصفح بدون اتصال. الشرح والأمثلة المحلية متاحة هنا؛ افتح المكتبة أو الدليل بعد رجوع الاتصال.">
+              <div className="flex flex-wrap gap-2">
+                <ReaderOnlineDestinationLink href="/prompts" describedBy="reader-practical-connection" className={`${projectActionClass} gap-2`}>
+                  <FileText aria-hidden="true" className="h-4 w-4 shrink-0" /> مكتبة البرومبتات
+                </ReaderOnlineDestinationLink>
+                <ReaderOnlineDestinationLink href="/tools" describedBy="reader-practical-connection" className={`${projectActionClass} gap-2`}>
+                  <Wrench aria-hidden="true" className="h-4 w-4 shrink-0" /> دليل الأدوات
+                </ReaderOnlineDestinationLink>
+              </div>
+            </ReaderOnlineDestinations>
           </section>
 
           {glossary.length > 0 && (
