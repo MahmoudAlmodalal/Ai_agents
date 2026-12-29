@@ -903,3 +903,49 @@ for(const javaScriptEnabled of [true,false]){
     }finally{await context.close();}
   });
 }
+
+for(const javaScriptEnabled of [true,false]){
+  test(`the complete histogram count cannot establish a threshold between bucket boundaries (scripts ${javaScriptEnabled})`,async({browser,baseURL})=>{
+    const context=await browser.newContext({baseURL,javaScriptEnabled,viewport:{width:320,height:800}});
+    try{
+      const page=await context.newPage();await page.goto('/learn/production/19#incident-example-latency');
+      const summary=page.locator('#incident-example-latency');
+      await expect(summary).toBeFocused();
+      if(!javaScriptEnabled&&await summary.locator('..').getAttribute('open')===null)await summary.press('Enter');
+      const example=page.getByRole('region',{name:'كل المحاولات مقاسة. هل نعرف كم وحدة خلصت خلال ثانيتين؟',exact:true});
+      await expect(example).toContainText('٩٠ محاولة خلال ثانية أو أقل');
+      await expect(example).toContainText('٩٨ خلال خمس ثوانٍ أو أقل');
+      await expect(example).toContainText('٨ محاولات فوق ثانية ولحدّ خمس ثوانٍ');
+      await expect(example).toContainText('٩٠٪–٩٨٪');
+      await expect(example).toContainText('حكم الشرط غير محسوم رغم اكتمال عدد المحاولات');
+      await expect(example).toContainText('لا نتيجتان مرصودتان');
+      await expect(example).toContainText('لا نفترض توزيعًا منتظمًا داخل الفئة');
+      await expect(example).toContainText('لا يسترجع القيم القديمة');
+
+      // Two complete synthetic duration sets produce the identical saved
+      // cumulative histogram, but yield opposite 95%-within-2s decisions.
+      const a=[...Array(90).fill(1000),...Array(8).fill(1500),6000,6000];
+      const b=[...Array(90).fill(1000),...Array(8).fill(3000),6000,6000];
+      const bucket=(values:number[])=>[values.filter(ms=>ms<=1000).length,values.filter(ms=>ms<=5000).length,values.length];
+      expect(bucket(a)).toEqual([90,98,100]);
+      expect(bucket(b)).toEqual(bucket(a));
+      expect(a.filter(ms=>ms<=2000).length).toBe(98);
+      expect(b.filter(ms=>ms<=2000).length).toBe(90);
+      expect(a.filter(ms=>ms<=2000).length/a.length>=.95).toBe(true);
+      expect(b.filter(ms=>ms<=2000).length/b.length>=.95).toBe(false);
+      await expect(example.getByRole('link',{name:'راجع الفرق مع قياس محاولات ناقصة'})).toHaveAttribute('href','#incident-latency-threshold-bounds');
+
+      const link=example.getByRole('link',{name:'وثّق حدود الفئات وحكم العتبة في القالب الفارغ'});
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      const heading=page.locator('#incident-runbook-blank');
+      await expect(heading).toBeFocused();
+      const panel=heading.locator('..'),field=panel.getByRole('textbox',{name:'قالب Markdown'});
+      await expect(field).toHaveValue(/إذا احتفظت بفئات زمنية دون المدد الفردية:.*تراكمية أو منفصلة وحدودها.*النطاق الممكن ضمن الحدّ.*حكم الشرط أو غير محسوم/);
+      await expect(field).not.toHaveValue(/٩٠٪–٩٨٪|٨ محاولات فوق ثانية/);
+      const [file]=await Promise.all([page.waitForEvent('download'),panel.getByRole('link',{name:'تنزيل القالب: runbook.md',exact:true}).press('Enter')]);
+      expect(readFileSync(await file.path(),'utf8')).toBe(await field.inputValue());
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+    }finally{await context.close();}
+  });
+}
