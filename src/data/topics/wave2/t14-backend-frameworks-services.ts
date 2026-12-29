@@ -1107,6 +1107,120 @@ finally:
     <!-- reader-example-return:django-f-expression-proof -->
   </section>
 
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="django-related-filter-proof">
+    <h4 id="django-related-filter-proof" class="text-lg font-black">مختبر Django: شرطا فلترة، هل لازم يطابقهما نفس الطلب؟</h4>
+    <p class="mt-2 leading-7">في تقرير BorrowHub التدريبي، نريد المعدّات التي لها <strong>طلب واحد على الأقل</strong> معلّق وكميته 2 أو أكثر في الطلب نفسه. ليست قاعدة توفر أو صلاحية معتمدة. العلاقة من المعدّة إلى الطلبات متعددة، لذلك وضع الشرطين في استدعاء filter واحد غير توزيع الشرطين على استدعاءين متتابعين.</p>
+    <div class="my-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>المعدّة A</strong><p>طلب معلّق بكمية 1 وطلب معتمد بكمية 3. كل شرط يتحقق في طلب مختلف، لكن لا يوجد طلب واحد يحقق الشرطين.</p></div>
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>المعدّة B</strong><p>طلبان معلّقان بكميتين 2 و3. كلاهما يحقق الشرطين؛ المطلوب في التقرير ظهور المعدّة نفسها مرة واحدة.</p></div>
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>C وD</strong><p>C لديها طلب معتمد بكمية 4، وD بلا طلبات.</p></div>
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>E</strong><p>طلب معلّق واحد بكمية 2. يحقق الشرط عند الحد تمامًا.</p></div>
+    </div>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> هل <bdi dir="ltr"><code>distinct()</code></bdi> يكفي إذا كانت المعدّة A ضمن النتيجة الخطأ؟ ماذا يرجع استعلام وجود طلب مطابق أو عدم وجوده؟</p>
+    <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>django_related_filter_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python django_related_filter_lab.py</code></bdi> داخل مجلد وبيئة Python منفصلين فيها Django 5.2. لا تستخدم shell مشروعك؛ يعرّف AppConfig تدريبيًا صغيرًا وينشئ جدولين في SQLite بالذاكرة فقط، مع قياس معرّفات النتائج المرتبة. مثال للنسخ، لا تنزيل مستقل.</p>
+    <p class="mt-2 text-sm leading-7">إذا عُطلت تأكيدات Python بخيار <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف قبل الإعداد. رسالة Checks not run تعني «لم يُنفّذ»، لا نجاحًا.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / Django 5.2 · django_related_filter_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر شروط العلاقة في Django">نسخ الكود</button></div>
+      <pre class="code-content"><code># Standalone Django 5.2 fixture, not manage.py shell.
+if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import django
+from django.apps import AppConfig
+from django.conf import settings
+from pathlib import Path
+
+assert django.VERSION[:2] == (5, 2), "Use Django 5.2 for this fixture"
+
+class TrainingConfig(AppConfig):
+    name = __name__
+    label = "training"
+    path = str(Path.cwd())
+
+settings.configure(
+    INSTALLED_APPS=[__name__ + ".TrainingConfig"],
+    DATABASES={"default": {
+        "ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"
+    }},
+    DEFAULT_AUTO_FIELD="django.db.models.AutoField",
+)
+django.setup()
+from django.db import models, connection
+from django.db.models import Exists, OuterRef
+
+class Equipment(models.Model):
+    code = models.CharField(max_length=8, primary_key=True)
+
+    class Meta:
+        app_label = "training"
+
+class Request(models.Model):
+    equipment = models.ForeignKey(
+        Equipment, related_name="requests", on_delete=models.CASCADE
+    )
+    status = models.CharField(max_length=12)
+    qty = models.PositiveIntegerField()
+
+    class Meta:
+        app_label = "training"
+
+assert connection.vendor == "sqlite"
+assert connection.settings_dict["NAME"] == ":memory:"
+with connection.schema_editor() as schema:
+    schema.create_model(Equipment)
+    schema.create_model(Request)
+
+try:
+    Equipment.objects.bulk_create([Equipment(code=x) for x in "ABCDE"])
+    Request.objects.bulk_create([
+        Request(equipment_id=code, status=status, qty=qty)
+        for code, status, qty in [
+            ("A", "pending", 1), ("A", "approved", 3),
+            ("B", "pending", 2), ("B", "pending", 3),
+            ("C", "approved", 4), ("E", "pending", 2),
+        ]
+    ])
+    same = Equipment.objects.filter(
+        requests__status="pending", requests__qty__gte=2
+    )
+    split = Equipment.objects.filter(requests__status="pending").filter(
+        requests__qty__gte=2
+    )
+    matching_request = Request.objects.filter(
+        equipment_id=OuterRef("pk"), status="pending", qty__gte=2
+    )
+
+    def check(label, query, expected):
+        ids = list(query.order_by("code").values_list("code", flat=True))
+        assert ids == expected, (label, ids)
+        print(label + ":", ids)
+
+    check("same raw", same, ["B", "B", "E"])
+    check("split raw", split, ["A", "B", "B", "B", "B", "E"])
+    check("same distinct", same.distinct(), ["B", "E"])
+    check("split distinct", split.distinct(), ["A", "B", "E"])
+    check("exists", Equipment.objects.filter(Exists(matching_request)),
+          ["B", "E"])
+    check("not exists", Equipment.objects.filter(~Exists(matching_request)),
+          ["A", "C", "D"])
+    assert Request.objects.count() == 6
+    print("Django 5.2 SQLite fixture; API, authorization and PostgreSQL NOT RUN")
+finally:
+    connection.close()</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">اكشف معرّفات النتيجة المتوقعة</summary>
+      <ol class="mt-2 list-decimal ps-5 space-y-2 text-sm leading-7">
+        <li><strong>فلتر واحد:</strong> <bdi dir="ltr">B, B, E</bdi>؛ الشرطان على نفس الطلب. B تظهر مرتين لأن طلبين يطابقان.</li>
+        <li><strong>فلتران متتابعان:</strong> <bdi dir="ltr">A, B, B, B, B, E</bdi>؛ يمكن أن يطابق الشرط الأول طلبًا والثاني طلبًا آخر. A دخلت خطأً حسب عقد التقرير، وB لها أربع تركيبات من المطابقات.</li>
+        <li><strong>distinct:</strong> يرجع <bdi dir="ltr">B, E</bdi> للأول و<bdi dir="ltr">A, B, E</bdi> للثاني. distinct يزيل التكرار، لكنه لا يصلح عضوية النتيجة الخاطئة.</li>
+        <li><strong>Exists مرتبط بالمعدّة:</strong> طلب واحد يحقق الشرطين ويرتبط بمعرّف المعدّة الحالية، فيرجع <bdi dir="ltr">B, E</bdi>. نفي Exists يرجع <bdi dir="ltr">A, C, D</bdi>، أي لا يوجد طلب مطابق في هذه العينة. لا نفترض أن نفي فلترين آخرين له نفس المعنى.</li>
+      </ol>
+    </details>
+    <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> حدّد في العقد هل الشروط لازم تكون على الصف المرتبط نفسه أم قد تكون على صفوف مختلفة. افحص معرّفات النتيجة بلا تكرار، لا عدد الصفوف فقط. جرّب استخدام distinct على الفلتر الخطأ أو إزالة شرط ربط OuterRef أو عكس Exists؛ يجب أن تفشل التأكيدات. اكتُب في <bdi dir="ltr"><code>docs/TEST_RESULTS.md</code></bdi> البيانات الاصطناعية، النتيجة المتوقعة والمرصودة أو «لم يُنفّذ». هذا ليس اختبار صلاحيات، API، تزامن، أداء أو PostgreSQL. <a href="https://docs.djangoproject.com/en/5.2/topics/db/queries/#spanning-multi-valued-relationships" class="underline">مرجع Django 5.2 لعلاقات متعددة القيم</a>.</p>
+    <!-- reader-example-return:django-related-filter-proof -->
+  </section>
+
   <!-- 4. Native Migrations Mechanism -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. آلية التهجيرات الأصلية (Django Native Migrations)</h3>
