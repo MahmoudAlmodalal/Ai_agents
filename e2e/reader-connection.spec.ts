@@ -53,12 +53,39 @@ test('losing the connection pauses only network save actions and a saved lesson 
   await expect(openedEdition.locator('bdi')).toHaveText(openedNumber);
   const map = page.getByRole('region', { name: 'موقع الدرس في خارطة المشروع' });
   const stage = map.getByRole('link', { name: 'اعرض مكان هذا الدرس في مرحلة الفكرة والتوثيق' });
-  await expect(stage).toHaveAttribute('href', '/learn#overview-topic-project-idea-mvp');
-  await expect(stage).toHaveAccessibleDescription(/يحتاج اتصالًا بالإنترنت/);
+  const roadmapLinks = [
+    [map.getByRole('link', { name: 'افتح المجموعة 01 في الخارطة' }), '/start#project-group-01'],
+    [map.getByRole('link', { name: 'اذهب لبطاقة هذا الدرس في الخارطة' }), '/start#project-group-01-lesson-project-idea-mvp'],
+    [stage, '/learn#overview-topic-project-idea-mvp'],
+  ] as const;
+  const requests: string[] = [];
+  page.on('request', request => { if (/\/(start|learn)(?:[?#]|$)/.test(request.url())) requests.push(request.url()); });
+  // Also dispatch the observed signal explicitly in Chromium's disconnected fixture.
+  await page.evaluate(() => { Object.defineProperty(navigator, 'onLine', { configurable: true, value:false }); window.dispatchEvent(new Event('offline')); });
+  for(const [link] of roadmapLinks){
+    await link.press('Enter');
+    await expect(page).toHaveURL(route);
+    await expect(link).toBeFocused();
+    await expect(link).toHaveAttribute('aria-disabled','true');
+    await expect(link).not.toHaveAttribute('href');
+    await expect(link).toHaveAccessibleDescription(/يحتاج اتصالًا بالإنترنت.*المتصفح بدون اتصال/);
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+  expect(requests).toEqual([]);
   await expect(page.getByRole('region', { name: 'الشرح الكامل' })).toBeVisible();
   await expect(remove).toBeVisible();
   await expect(update).toBeDisabled();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await context.setOffline(false);
+  await page.evaluate(()=>{Object.defineProperty(navigator,'onLine',{configurable:true,value:true});window.dispatchEvent(new Event('online'));});
+  await expect(stage).toBeFocused();
+  for(const [link,href] of roadmapLinks){
+    await expect(link).toHaveAttribute('href',href);
+    await expect(link).not.toHaveAttribute('aria-disabled');
+  }
+  await stage.press('Enter');
+  await expect(page).toHaveURL('/learn#overview-topic-project-idea-mvp');
+  await expect(page.locator('#overview-topic-project-idea-mvp')).toBeFocused();
 });
 
 test('a saved reader distinguishes an online project draft from its local rubric and extracted archive', async ({ page, context }) => {
@@ -78,7 +105,16 @@ test('a saved reader distinguishes an online project draft from its local rubric
   const card = page.getByRole('region', { name: 'بعد المراجعة: وثّق مخرج مشروعك' });
   const draft = card.getByRole('link', { name: 'افتح المسودة الفارغة: docs/TEST_RESULTS.md', exact: true });
   await expect(draft).toHaveAccessibleDescription(/يحتاج اتصالًا بالإنترنت.*حفظ الدرس لحاله ما بحفظ المسودة.*index\.html.*مسودات Markdown/);
-  await expect(draft).toHaveAttribute('href', '/templates#starter-test-results');
+  await page.evaluate(() => { Object.defineProperty(navigator, 'onLine', { configurable:true,value:false }); window.dispatchEvent(new Event('offline')); });
+  const requests:string[]=[];
+  page.on('request', request=>{if(request.url().includes('/templates')) requests.push(request.url());});
+  await draft.press('Enter');
+  await expect(page).toHaveURL(route);
+  await expect(draft).toBeFocused();
+  await expect(draft).toHaveAttribute('aria-disabled','true');
+  await expect(draft).not.toHaveAttribute('href');
+  await expect(draft).toHaveAccessibleDescription(/المتصفح بدون اتصال/);
+  expect(requests).toEqual([]);
   await expect(card.locator('#reader-draft-connection bdi')).toHaveAttribute('dir', 'ltr');
   const local = card.getByRole('link', { name: 'ارجع لمراجعة المخرجات داخل الدرس', exact: true });
   expect((await local.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -88,7 +124,12 @@ test('a saved reader distinguishes an online project draft from its local rubric
   await expect(page.getByRole('heading', { name: 'مخرجات المشروع لمراجعتها' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 
+  await draft.focus();
   await context.setOffline(false);
+  await page.evaluate(()=>{Object.defineProperty(navigator,'onLine',{configurable:true,value:true});window.dispatchEvent(new Event('online'));});
+  await expect(draft).toBeFocused();
+  await expect(draft).toHaveAttribute('href','/templates#starter-test-results');
+  await expect(draft).not.toHaveAttribute('aria-disabled');
   await draft.press('Enter');
   await expect(page).toHaveURL('/templates#starter-test-results');
   await expect(page.locator('summary#starter-test-results')).toBeFocused();

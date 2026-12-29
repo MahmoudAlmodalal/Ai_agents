@@ -1,6 +1,7 @@
 import { exampleIndexHints, exampleIndexHintId, EXAMPLE_INDEX_HINT_LABELS, type ExampleFileKind } from '@/src/lib/exampleIndexHints';
 import { EXAMPLE_DIRECTORY_PATH, EXAMPLE_DIRECTORY_SEARCH_ID, exampleDirectory, exampleDirectoryTopicId } from '@/src/lib/exampleDirectory';
 import { ReaderExampleDirectoryLink } from '@/src/components/ReaderExampleDirectoryLink';
+import { ReaderOnlineDestinations, ReaderOnlineDestinationLink } from '@/src/components/ReaderOnlineDestinations';
 import { supplementalExampleSources, supplementalExampleLinkId, supplementalExampleIndexId } from '@/src/data/supplementalExampleSources';
 import { TopicPromptFileRelations } from '@/src/components/TopicPromptFileRelations';
 import { reviewedOutputAnchorForRow } from '@/src/data/promptOutputRoutes';
@@ -275,29 +276,31 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
         <section aria-labelledby="reader-roadmap-heading" className="reader-intro-surface no-print mt-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-4 py-3">
           <h2 id="reader-roadmap-heading" className="text-base font-black text-[var(--text-main)]">موقع الدرس في خارطة المشروع</h2>
           <p className="mt-2 text-sm leading-6 text-[var(--text-muted)]"><BidiText text={group.titleAr} /></p>
-          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-            <Link
-              href={`/start#${projectGroupAnchor(group.id)}`}
-              prefetch={false}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-lg text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
-            >
-              <Map className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>افتح المجموعة <bdi dir="ltr">{group.number}</bdi> في الخارطة</span>
-            </Link>
-            <a href={`/start#${projectLessonAnchor(projectGroupAnchor(group.id), topic.slug)}`} aria-describedby="reader-stage-list-online"
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-lg text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
-              <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>اذهب لبطاقة هذا الدرس في الخارطة</span>
-            </a>
-            {stage && <a href={`/learn#${stageTopicAnchor(topic.slug)}`} aria-describedby="reader-stage-list-online"
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-lg text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
-              <ListOrdered className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>اعرض مكان هذا الدرس في مرحلة {stage.shortTitle}</span>
-            </a>}
-          </div>
-          <p id="reader-stage-list-online" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">
-            {stage ? 'فتح خارطة المشروع أو قائمة دروس المرحلة يحتاج اتصالًا بالإنترنت.' : 'فتح الخارطة يحتاج اتصالًا بالإنترنت.'}
-          </p>
+          <ReaderOnlineDestinations offlineMessage="المتصفح بدون اتصال. خارطة المشروع وقائمة المرحلة ليستا جزءًا من النسخة المحفوظة؛ اقرأ الشرح وفهرس هذا الدرس هنا حتى يرجع الاتصال.">
+            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+              <ReaderOnlineDestinationLink
+                href={`/start#${projectGroupAnchor(group.id)}`}
+                describedBy="reader-stage-list-online"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-lg text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+              >
+                <Map className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>افتح المجموعة <bdi dir="ltr">{group.number}</bdi> في الخارطة</span>
+              </ReaderOnlineDestinationLink>
+              <ReaderOnlineDestinationLink href={`/start#${projectLessonAnchor(projectGroupAnchor(group.id), topic.slug)}`} describedBy="reader-stage-list-online"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-lg text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>اذهب لبطاقة هذا الدرس في الخارطة</span>
+              </ReaderOnlineDestinationLink>
+              {stage && <ReaderOnlineDestinationLink href={`/learn#${stageTopicAnchor(topic.slug)}`} describedBy="reader-stage-list-online"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-lg text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                <ListOrdered className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>اعرض مكان هذا الدرس في مرحلة {stage.shortTitle}</span>
+              </ReaderOnlineDestinationLink>}
+            </div>
+            <p id="reader-stage-list-online" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">
+              {stage ? 'فتح خارطة المشروع أو قائمة دروس المرحلة يحتاج اتصالًا بالإنترنت.' : 'فتح الخارطة يحتاج اتصالًا بالإنترنت.'}
+            </p>
+          </ReaderOnlineDestinations>
         </section>
       )}
 
@@ -464,20 +467,22 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
               <TopicLearningActivities key={`${topic.slug}:${learningContent.contentVersion}`} topic={topic} content={learningContent} readerAnchors hasLabEvidence={hasLabEvidence} hasSupplementalExampleEvidence={hasSupplementalExampleEvidence} />
               {projectDraft && (
                 <section aria-labelledby="reader-first-project-output" className="no-print mt-4 space-y-2 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
-                  {projectDraft.id === PROJECT_STARTER_DRAFTS[0].id ? <>
-                    <h2 id="reader-first-project-output" className="text-base font-black text-[var(--text-main)]">بعد مراجعة أول تمرين: وثّق فكرتك</h2>
-                    <p className="text-sm leading-7 text-[var(--text-muted)]">اكتب مين المستخدم، شو المشكلة، وشو بتشمل أول نسخة. حدّد كيف رح تعرف إنها نفعت. إذا لسه ما جرّبتها أو سألت المستخدم، سجّلها كفرضية بدها تحقق، مش كنتيجة.</p>
-                    <a href={`/templates#${projectDraft.id}`} aria-describedby="reader-draft-connection" className={projectActionClass}>افتح مسودة سياق المشروع الفارغة</a>
-                  </> : <>
-                    <h2 id="reader-first-project-output" className="text-base font-black text-[var(--text-main)]">بعد المراجعة: وثّق مخرج مشروعك</h2>
-                    <p className="text-sm leading-7 text-[var(--text-muted)]">{projectDraft.guidance} هاي مسودة فارغة، مش نتيجة تقييم أو دليل جاهز.</p>
-                    <a href={`/templates#${projectDraft.id}`} aria-describedby="reader-draft-connection" className={`${projectActionClass} min-w-0 flex-wrap gap-x-1.5`}>
-                      <span>افتح المسودة الفارغة:</span> <bdi dir="ltr" className="min-w-0 [overflow-wrap:anywhere]">{projectDraft.path}</bdi>
-                    </a>
-                  </>}
-                  <p id="reader-draft-connection" className="text-xs leading-6 text-[var(--text-muted)]">
-                    فتح صفحة المسودة من هون يحتاج اتصالًا بالإنترنت؛ حفظ الدرس لحاله ما بحفظ المسودة. إذا سبق ونزّلت حزمة مواد المسار وفكّيت ضغطها، افتح <bdi dir="ltr"><code>index.html</code></bdi> واختَر «مسودات Markdown».
-                  </p>
+                  <ReaderOnlineDestinations offlineMessage="المتصفح بدون اتصال. افتح المسودة عند رجوع الاتصال، أو استخدم معايير المراجعة المحلية في هذا الدرس.">
+                    {projectDraft.id === PROJECT_STARTER_DRAFTS[0].id ? <>
+                      <h2 id="reader-first-project-output" className="text-base font-black text-[var(--text-main)]">بعد مراجعة أول تمرين: وثّق فكرتك</h2>
+                      <p className="text-sm leading-7 text-[var(--text-muted)]">اكتب مين المستخدم، شو المشكلة، وشو بتشمل أول نسخة. حدّد كيف رح تعرف إنها نفعت. إذا لسه ما جرّبتها أو سألت المستخدم، سجّلها كفرضية بدها تحقق، مش كنتيجة.</p>
+                      <ReaderOnlineDestinationLink href={`/templates#${projectDraft.id}`} describedBy="reader-draft-connection" className={projectActionClass}>افتح مسودة سياق المشروع الفارغة</ReaderOnlineDestinationLink>
+                    </> : <>
+                      <h2 id="reader-first-project-output" className="text-base font-black text-[var(--text-main)]">بعد المراجعة: وثّق مخرج مشروعك</h2>
+                      <p className="text-sm leading-7 text-[var(--text-muted)]">{projectDraft.guidance} هاي مسودة فارغة، مش نتيجة تقييم أو دليل جاهز.</p>
+                      <ReaderOnlineDestinationLink href={`/templates#${projectDraft.id}`} describedBy="reader-draft-connection" className={`${projectActionClass} min-w-0 flex-wrap gap-x-1.5`}>
+                        <span>افتح المسودة الفارغة:</span> <bdi dir="ltr" className="min-w-0 [overflow-wrap:anywhere]">{projectDraft.path}</bdi>
+                      </ReaderOnlineDestinationLink>
+                    </>}
+                    <p id="reader-draft-connection" className="text-xs leading-6 text-[var(--text-muted)]">
+                      فتح صفحة المسودة من هون يحتاج اتصالًا بالإنترنت؛ حفظ الدرس لحاله ما بحفظ المسودة. إذا سبق ونزّلت حزمة مواد المسار وفكّيت ضغطها، افتح <bdi dir="ltr"><code>index.html</code></bdi> واختَر «مسودات Markdown».
+                    </p>
+                  </ReaderOnlineDestinations>
                   <a href={`#${READER_ANCHORS.rubric}`} className={projectActionClass}>ارجع لمراجعة المخرجات داخل الدرس</a>
                 </section>
               )}

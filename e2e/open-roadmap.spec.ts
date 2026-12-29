@@ -226,7 +226,11 @@ test.describe('Open Educational Roadmap Journey (Issue #41)', () => {
     await page.goto('/');
     const firstCard = page.locator('article.topic-card').first();
     const previewBtn = firstCard.getByRole('button', { name: 'معاينة سريعة' });
+    // The card deliberately disables preview before hydration. Exercise the
+    // keyboard action once it is available rather than dropping the keystroke.
+    await expect(previewBtn).toBeEnabled();
     await previewBtn.focus();
+    await expect(previewBtn).toBeFocused();
     await page.keyboard.press('Enter');
 
     const dialog = page.getByRole('dialog');
