@@ -1,27 +1,51 @@
 'use client';
 
 import { useEffect,useRef,useState } from 'react';
+import {useRouter} from 'next/navigation';
 import { BidiText } from '@/src/components/BidiText';
 import { ReaderExampleDirectoryLink } from './ReaderExampleDirectoryLink';
 import { matchReaderExamples,type ReaderExampleQuickEntry } from '@/src/lib/readerExampleQuickFind';
+import {createLocalNavigationReturn,internalSameTabLink,restoreResultFocus} from '@/src/lib/localNavigationReturn';
 
 const focus='focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
+const directoryReturn=createLocalNavigationReturn<{query:string}>();
 const action='inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 '+focus;
 
 export function ReaderExampleQuickFind({entries,courseDirectoryHref}:{entries:readonly ReaderExampleQuickEntry[];courseDirectoryHref:string}){
+  const router=useRouter();
   const [ready,setReady]=useState(false);
   const [query,setQuery]=useState('');
+  const [returnQuery,setReturnQuery]=useState<string|null>(null);
+  const root=useRef<HTMLDetailsElement>(null);
   const input=useRef<HTMLInputElement>(null);
   const results=useRef<HTMLUListElement>(null);
   const directoryLink=useRef<HTMLAnchorElement>(null);
-  useEffect(()=>setReady(true),[]);
+  useEffect(()=>{
+    const previous=directoryReturn.take(window.location.href);
+    if(previous){setQuery(previous.query);setReturnQuery(previous.query);}
+    setReady(true);
+  },[]);
+  useEffect(()=>{
+    if(!ready||returnQuery===null||query!==returnQuery)return;
+    const frame=requestAnimationFrame(()=>{
+      const details=root.current;
+      if(details){
+        details.open=true;
+        for(let parent=details.parentElement?.closest('details');parent;parent=parent.parentElement?.closest('details'))parent.open=true;
+        const target=directoryLink.current??results.current?.querySelector<HTMLAnchorElement>('a')??input.current;
+        if(target)restoreResultFocus(target,document.getElementById(window.location.hash.slice(1)));
+      }
+      setReturnQuery(null);
+    });
+    return()=>cancelAnimationFrame(frame);
+  },[ready,returnQuery,query]);
   const matches=matchReaderExamples(query,entries);
   function focusInput(clear=false){
     if(clear)setQuery('');
     input.current?.focus({preventScroll:true});
     input.current?.scrollIntoView({block:'nearest',behavior:'instant'});
   }
-  return <details className="my-2 min-w-0 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-2"
+  return <details ref={root} className="my-2 min-w-0 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-2"
     onKeyDown={event=>{
       // The no-match directory link sits outside the local results region,
       // but participates in the same keyboard loop, even when offline.
@@ -52,7 +76,7 @@ export function ReaderExampleQuickFind({entries,courseDirectoryHref}:{entries:re
             className={'min-h-[44px] min-w-0 grow basis-36 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-2 text-sm '+focus}/>
           {query&&<button type="button" className={action} onClick={()=>focusInput(true)}>امسح بحث الدرس</button>}
         </div>
-        <p id="reader-example-quick-help" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">بحث بعناوين هذا الدرس وأسماء رؤوس الكود فقط، مش بكل الشرح. القائمة الأصلية ما بتتغيّر، وعبارة البحث ما بتنحفظ. <bdi dir="ltr">Enter</bdi> يركّز أول نتيجة، أو رابط الفهرس العام إذا ما لقينا نتيجة محلية، و<bdi dir="ltr">Escape</bdi> يرجع للحقل أو يمسحه. الاسم مش رابط تنزيل.</p>
+        <p id="reader-example-quick-help" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">بحث بعناوين هذا الدرس وأسماء رؤوس الكود فقط، مش بكل الشرح. القائمة الأصلية ما بتتغيّر، وعبارة البحث ما بتنحفظ في سجلاتك. إذا فتحت الفهرس العام ورجعت بزر المتصفح في نفس التبويب، بيظل بحثك المحلي موجودًا ما دام التطبيق نفسه مفتوحًا. <bdi dir="ltr">Enter</bdi> يركّز أول نتيجة، أو رابط الفهرس العام إذا ما لقينا نتيجة محلية، و<bdi dir="ltr">Escape</bdi> يرجع للحقل أو يمسحه. الاسم مش رابط تنزيل.</p>
         <p role="status" className="mt-2 text-sm font-bold leading-6">{query.trim()?(matches.length?<>نتائج في هذا الدرس: <bdi dir="ltr">{matches.length}</bdi></>:'ما لقينا عنوان أو اسم كود مطابق في هذا الدرس.'):'اكتب كلمة من العنوان أو اسم الكود.'}</p>
         {matches.length>0&&<ul ref={results} aria-label="نتائج بحث الدرس" className="mt-1 grid min-w-0 gap-1 sm:grid-cols-2">
           {matches.map(entry=><li key={entry.id} className="min-w-0 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-1">
@@ -61,7 +85,15 @@ export function ReaderExampleQuickFind({entries,courseDirectoryHref}:{entries:re
           </li>)}
         </ul>}
       </div>
-      {query.trim()&&matches.length===0&&<ReaderExampleDirectoryLink scope="course" href={courseDirectoryHref} linkRef={directoryLink}/>}
+      {query.trim()&&matches.length===0&&<ReaderExampleDirectoryLink scope="course" href={courseDirectoryHref} linkRef={directoryLink} onOpen={event=>{
+        const link=internalSameTabLink(event);
+        if(!link)return;
+        directoryReturn.remember(window.location.href,{query});
+        event.preventDefault();
+        // The directory is online-only. A client-side same-tab navigation
+        // keeps a single in-memory return; never put the phrase in the URL.
+        router.push(link.pathname+link.search+link.hash);
+      }}/> }
       </>}
   </details>;
 }
