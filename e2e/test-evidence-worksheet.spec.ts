@@ -1387,3 +1387,63 @@ for(const javaScriptEnabled of [true,false]){
     }finally{await context.close();}
   });
 }
+
+for(const javaScriptEnabled of [true,false]){
+  test(`a matching old value does not demonstrate an update transition (scripts ${javaScriptEnabled})`,async({browser,baseURL})=>{
+    const context=await browser.newContext({baseURL,javaScriptEnabled,viewport:{width:320,height:800}});
+    try{
+      const page=await context.newPage();await page.goto('/learn/production/15#qa-proof-existing-record');
+      const summary=page.locator('#qa-proof-existing-record');
+      await expect(summary).toBeFocused();
+      if(!javaScriptEnabled&&await summary.locator('..').getAttribute('open')===null)await summary.press('Enter');
+      await expect(summary.locator('..')).toHaveAttribute('open','');
+      const example=page.getByRole('region',{name:'القيمة المطلوبة موجودة من قبل. هل فحصنا تغييرها فعلًا؟',exact:true});
+      await expect(example.locator('bdi[dir="ltr"]')).toHaveText(['QA-SAME','QA-DIFFERENT']);
+      await expect(example).toContainText('قراءة نفس السجل بعده رجّعت الخميس');
+      await expect(example).toContainText('ما اختبرنا انتقال الاثنين إلى الخميس');
+      await expect(example).toContainText('الرد 200 لكن القراءة بعده من نفس المصدر والسجل ترجع الاثنين');
+      await expect(example).toContainText('فحص التغيير يفشل رغم نجاح رمز الرد');
+      await expect(example).toContainText('نجاح تلك الحالة لا يغطي مسار التغيير');
+      await expect(example).toContainText('لا تشترط كتابة غير لازمة');
+      await expect(example).toContainText('افتراضية وليست تشغيلًا لخدمة أو قاعدة بيانات');
+
+      // Independent local comparison fixture, not a product API or persistence test.
+      const initial={title:'عنوان تدريبي',day:'Monday'};
+      const target='Thursday';
+      const noOp=(row:{title:string,day:string})=>({...row});
+      const apply=(row:{title:string,day:string})=>({...row,day:target});
+      const check=(row:{title:string,day:string})=>row.title===initial.title&&row.day===target;
+      expect(check(noOp({...initial,day:target}))).toBe(true);
+      expect(check(noOp(initial))).toBe(false);
+      expect(check(apply(initial))).toBe(true);
+      expect(initial.day).toBe('Monday');
+
+      const core=example.getByRole('link',{name:'راجع فحص تغيير حقل وبقاء الحقل الآخر'});
+      await expect(core).toHaveAttribute('href','/learn/frontend-backend-integration#integration-field-update-check');
+      await core.press('Enter');
+      await expect(page.locator('#integration-field-update-check')).toBeFocused();
+      await page.goBack();
+      await expect(page).toHaveURL('/learn/production/15#qa-proof-existing-record');
+      // A scriptless history navigation may recreate the native disclosure
+      // closed. Reopen the exact summary; do not claim it persisted.
+      if(!javaScriptEnabled&&await summary.locator('..').getAttribute('open')===null)await summary.press('Enter');
+      await expect(example).toBeVisible();
+      const link=example.getByRole('link',{name:'وثّق قيمة البداية والانتقال المطلوب في القالب الفارغ'});
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      const sheet=page.locator('#qa-evidence-worksheet');
+      await expect(sheet).toBeFocused();
+      const panel=sheet.locator('..');
+      if(!javaScriptEnabled&&await panel.getAttribute('open')===null)await sheet.press('Enter');
+      await expect(panel).toHaveAttribute('open','');
+      const field=panel.getByRole('textbox',{name:'قالب Markdown'});
+      await expect(field).toHaveValue(/إذا كان الشرط تغيير قيمة سجل موجود:.*القيمة المقروءة قبل الطلب ومصدرها.*المستهدف المختلف.*حكم الانتقال والحقل الذي يجب أن يبقى.*لم يُنفّذ/);
+      await expect(field).not.toHaveValue(/QA-SAME|QA-DIFFERENT|فحص التغيير يفشل/);
+      await expect(field).toHaveValue(/الحالة: لم يُنفّذ/);
+      const [file]=await Promise.all([page.waitForEvent('download'),panel.getByRole('link',{name:'تنزيل القالب: qa-evidence.md'}).press('Enter')]);
+      const chunks:Uint8Array[]=[];for await(const chunk of await file.createReadStream())chunks.push(chunk);
+      expect(Buffer.concat(chunks).toString('utf8')).toBe(await field.inputValue());
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+    }finally{await context.close();}
+  });
+}
