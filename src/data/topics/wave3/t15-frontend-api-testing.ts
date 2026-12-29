@@ -1039,6 +1039,95 @@ try {
   await new Promise(resolve => server.close(resolve));
 }`;
 
+const responseBodyLab = `import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { once } from "node:events";
+
+const body = '{"id":"BH-01","availableCount":0}';
+let pending;
+const seen = [];
+const server = createServer((req, res) => {
+  seen.push(req.url);
+  assert.equal(req.method, "GET");
+  if (req.url === "/no-headers") {
+    req.socket.destroy();
+    return;
+  }
+  if (req.url === "/incomplete") {
+    res.writeHead(200, {
+      "Content-Type": "application/json",
+      "Content-Length": Buffer.byteLength(body) + 5
+    });
+    // A complete-looking JSON prefix, but HTTP declares more bytes.
+    pending = res;
+    res.write(body);
+    return;
+  }
+  const raw = req.url === "/invalid" ? "{" : body;
+  res.writeHead(200, {
+    "Content-Type": "application/json",
+    "Content-Length": Buffer.byteLength(raw)
+  });
+  res.end(raw);
+});
+
+try {
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const origin = "http://127.0.0.1:" + server.address().port;
+  async function read(path) {
+    let reply;
+    try {
+      reply = await fetch(origin + path, {
+        signal: AbortSignal.timeout(5000), redirect: "error"
+      });
+    } catch {
+      return { stage: "FETCH_FAILED", status: null };
+    }
+    const status = reply.status;
+    // Test fixture only: close after the client has received headers.
+    if (path === "/incomplete") {
+      assert.ok(pending);
+      pending.destroy();
+      pending = undefined;
+    }
+    let raw;
+    try {
+      raw = await reply.text();
+    } catch {
+      return { stage: "BODY_FAILED", status };
+    }
+    let item;
+    try {
+      item = JSON.parse(raw);
+    } catch {
+      return { stage: "INVALID_JSON", status };
+    }
+    if (status !== 200 || !item || item.id !== "BH-01" ||
+        !Number.isSafeInteger(item.availableCount) || item.availableCount < 0) {
+      return { stage: "CONTRACT_FAILED", status };
+    }
+    return { stage: "READY", status, id: item.id, count: item.availableCount };
+  }
+  const cases = [
+    ["/complete", { stage: "READY", status: 200, id: "BH-01", count: 0 }],
+    ["/invalid", { stage: "INVALID_JSON", status: 200 }],
+    ["/incomplete", { stage: "BODY_FAILED", status: 200 }],
+    ["/no-headers", { stage: "FETCH_FAILED", status: null }]
+  ];
+  for (const [path, expected] of cases) {
+    const actual = await read(path);
+    assert.deepEqual(actual, expected, path);
+    console.log(path, JSON.stringify(actual));
+  }
+  assert.deepEqual(seen, cases.map(([path]) => path));
+  console.log("Actual loopback reads only; project API and storage NOT RUN");
+} finally {
+  pending?.destroy();
+  server.closeAllConnections();
+  await new Promise(resolve => server.close(resolve));
+}`;
+
 export const topic45FrontendApiHtml = `
 <section id="topic-45-frontend-api-integration" class="topic-section">
   <div class="step-badge-group">
@@ -1158,6 +1247,28 @@ Date required</pre>
     <p class="mt-3 leading-7">فحص العدد في هذا المثال لقيم JavaScript بعد التحليل، وليس إثباتًا أن كل صيغة رقمية في JSON الخام تحافظ على الدقة، أو أن الكمية تحقق قواعد المخزون الفعلية. افحص ذلك عند مصدر الرد حسب عقدك. في مشروعك اربط الحالة المرئية برد مطابق للمورد والحقول المطلوبة، واحتفظ ببيانات قديمة فقط وفق سياسة واضحة مع وسمها كغير محدّثة. عند فشل النقل أو العقد لا تصف الكمية بأنها صفر أو أن المورد غير موجود بلا دليل، ولا تعرض HTML أو تفاصيل الشبكة الخام. هذا خادم ثابت لطلبات قراءة Node محلية، ليس اختبارًا لواجهة React أو CORS أو الجلسة أو إعادة التوجيه عبر وسيط حقيقي أو الحفظ أو حماية وصول البيانات. استعمل مصفوفة عقد مشروعك وسجّل الفحص الفعلي، أو «لم يُنفّذ» عند غيابه. <a href="https://fetch.spec.whatwg.org/#http-fetch" class="underline">Fetch Standard: معالجة التوجيه</a> · <a href="/learn/backend-architecture-api-contracts#api-http-media-proof" class="inline-flex min-h-[44px] items-center underline">راجع عقد نوع محتوى الطلب في الدرس 40</a> · <a href="/learn/backend-architecture-api-contracts#api-json-id-precision-proof" class="inline-flex min-h-[44px] items-center underline">راجع لماذا يفقد JavaScript دقة بعض المعرّفات</a>.</p>
     ${integrationDecisionReturn('integration-response-contract-proof')}
     <!-- reader-example-return:integration-response-contract-proof -->
+  </section>
+
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="integration-response-body-proof">
+    <h4 id="integration-response-body-proof" class="text-lg font-black">مختبر HTTP: وصل 200 لكن جسم الرد ما اكتمل</h4>
+    <p class="mt-2 leading-7">وصول الترويسات وحالة 200 لا يعني أن كل بايتات الجسم وصلت. في fetch قد يرجع Response ثم يفشل انتظار <bdi dir="ltr"><code>response.text()</code></bdi>. وفي حالة مختلفة قد يصل الجسم كاملًا لكن JSON غير صالح. لا تعالج الاثنين على أنهما قائمة فارغة أو ادّعاء أن السجل غير موجود.</p>
+    <p class="mt-2 leading-7">نفترض عقد قراءة BH-01 يعرف المعرّف والكمية. في خادم اصطناعي نرسل JSON يبدو كاملًا بكمية صفر لكن Content-Length يعلن خمسة بايتات إضافية؛ بعد أن يتلقى العميل الترويسات نقفل هذا الاتصال عمدًا. فشل قراءة الجسم هنا متوقع لأن الطول لم يكتمل. لا نستنتج هذا السبب من كل خطأ في مشروع حقيقي.</p>
+    <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>response_body_lab.mjs</code></bdi> في مجلد تدريب مستقل وشغّله بـ<bdi dir="ltr"><code>node response_body_lab.mjs</code></bdi> باستخدام Node.js 24. خادم مؤقت على 127.0.0.1 فقط، لا مزوّد أو حسابات أو بيانات حقيقية. ضع توقعًا لكل مرحلة قبل التشغيل.</p>
+    ${copyableCode(responseBodyLab, 'نسخ مختبر اكتمال جسم الرد', 'JavaScript · response_body_lab.mjs · HTTP محلي فقط')}
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف مراحل القراءة الأربعة</summary>
+      <ul class="mt-2 space-y-2 text-sm leading-7">
+        <li><bdi dir="ltr">/complete → READY · 200 · BH-01 · 0</bdi>: اكتملت القراءة والتحقق، والصفر كمية صحيحة وفق عقد المثال.</li>
+        <li><bdi dir="ltr">/invalid → INVALID_JSON · 200</bdi>: الجسم وصل كاملًا لكن التحليل فشل.</li>
+        <li><bdi dir="ltr">/incomplete → BODY_FAILED · 200</bdi>: fetch نجح في استلام الترويسات، لكن قراءة الجسم فشلت. لا توجد نتيجة كمية مؤكدة رغم 200.</li>
+        <li><bdi dir="ltr">/no-headers → FETCH_FAILED · status: null</bdi>: لم يصل Response أصلًا في التجربة. لا نخترع رمز حالة بدل المعلومة الغائبة.</li>
+      </ul>
+      <p class="mt-2 leading-7">نفصل قراءة النص وتحليل JSON للتعلّم فقط؛ في التطبيق قد تستخدم response.json مع معالجة فشل مناسبة. لا تحوّل الأخطاء إلى كمية صفر. لو بدك تعرض بياناتًا قديمة، حافظ على وسمها كمعلومات غير محدّثة وفق عقدك. إلغاء انتظار القراءة لا يثبت تلف بيانات الخادم، وفي الكتابة انقطاع التأكيد لا يثبت أن الحفظ فشل.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>دليلك في مشروعك:</strong> راجع <bdi dir="ltr"><code>docs/API_CONTRACTS.md</code></bdi> وسجّل المراحل: هل وصل status؟ هل اكتمل الجسم؟ هل تم التحليل؟ وهل طابق المعرّف والعقد؟ اختبر الواجهة والخدمة المعزولة بشكل مستقل. هذه قراءات GET محلية فقط؛ لا API فعلي أو CORS أو مصادقة أو تخزين.</p>
+    <a href="#integration-response-contract-proof" class="inline-flex min-h-[44px] items-center rounded-md px-2 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع تحقق عقد السجل بعد القراءة</a>
+    ${integrationDecisionReturn('integration-response-body-proof')}
+    <!-- reader-example-return:integration-response-body-proof -->
   </section>
 
   <div class="callout tip my-6">

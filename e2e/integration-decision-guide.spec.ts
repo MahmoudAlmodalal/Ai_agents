@@ -12,7 +12,7 @@ const heading='شو تعمل بعد وصول الرد أو ضياعه؟';
 async function navigateChoices(page:Page,url:string){
   const guide=page.getByRole('region',{name:heading,exact:true});
   await expect(guide).toBeVisible();
-  await expect(guide.getByRole('link')).toHaveCount(10);
+  await expect(guide.getByRole('link')).toHaveCount(11);
   await expect(guide.getByRole('group')).toHaveCount(3);
   await expect(guide).toContainText('لا ينفّذ شبكة أو حفظًا أو إعادة إرسال');
   for(const group of INTEGRATION_DECISION_GROUPS){
