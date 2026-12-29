@@ -1961,6 +1961,83 @@ export const topic32TailwindHtml = `
     <!-- reader-example-return:tailwind-motion-feedback-proof -->
   </section>
 
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="tailwind-pointer-overlay-proof">
+    <h4 id="tailwind-pointer-overlay-proof" class="text-lg font-black">مختبر طبقة شفافة: الزر ظاهر والكيبورد يعمل، ليش النقر ما وصل؟</h4>
+    <p class="mt-2 leading-7">في بطاقة تدريبية، طبقة زخرفية شفافة فوق الزر بسبب <bdi dir="ltr"><code>position: absolute</code></bdi> و<bdi dir="ltr"><code>z-index</code></bdi>. الزر ظاهر وبعرض مناسب، لكن الطبقة تلتقط ضغطة المؤشر. كون الزر ظاهرًا أو متاحًا عبر Tab لا يثبت وصول النقر إليه. و<bdi dir="ltr"><code>aria-hidden</code></bdi> على الزخرفة لا يزيلها من اختبار إصابة المؤشر.</p>
+    <div class="my-3 grid gap-2 sm:grid-cols-2">
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>أ · خلل مقصود</strong><p class="mt-1 text-sm leading-7">الطبقة غير تفاعلية لكنها تقبل إصابة المؤشر. النقر بمنتصف الزر ما يزيد عدّاد الزر، بينما Tab ثم Enter يزيده.</p></div>
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>ب · إصلاح محدود</strong><p class="mt-1 text-sm leading-7">نفس الطبقة والزر، لكن <bdi dir="ltr"><code>pointer-events: none</code></bdi> على الزخرفة فقط، مثل فئة <bdi dir="ltr"><code>pointer-events-none</code></bdi> في Tailwind. المفروض ينجح النقر والتفعيل بالكيبورد.</p></div>
+    </div>
+    <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>pointer_overlay_lab.html</code></bdi> وافتحه كملف محلي جديد مع JavaScript، دون خادم أو شبكة. كل عدّاد يبدأ من الصفر بعد التحديث. لا يوجد حفظ فعلي.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">HTML + JS · pointer_overlay_lab.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر طبقة النقر">نسخ الكود</button></div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="ar" dir="rtl"&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+&lt;title&gt;مختبر طبقة النقر&lt;/title&gt;
+&lt;style&gt;
+  * { box-sizing: border-box; }
+  body { margin: 12px; font: 1rem/1.6 system-ui, sans-serif;
+    color: #172033; background: #f8fafc; }
+  main { max-inline-size: 640px; margin-inline: auto; }
+  section { border: 1px solid #64748b; border-radius: 10px;
+    padding: 12px; margin-block: 12px; background: white; }
+  h2 { font-size: 1rem; }
+  .target { position: relative; }
+  button { width: 100%; min-block-size: 44px; padding: 8px;
+    font: inherit; color: white; background: #1e40af; border: 0; border-radius: 6px; }
+  button:focus-visible { outline: 3px solid #b45309; outline-offset: 3px; }
+  .decoration { position: absolute; inset: 0; z-index: 1;
+    background: transparent; border: 2px dashed #94a3b8; border-radius: 6px; }
+  /* Only the non-interactive decoration ignores pointer hits. */
+  .pass-through { pointer-events: none; }
+&lt;/style&gt;
+&lt;main&gt;
+  &lt;h1&gt;زر ظاهر، لكن هل تصل الضغطة؟&lt;/h1&gt;
+  &lt;p&gt;العدادان في الذاكرة فقط؛ لا يوجد حفظ أو إرسال.&lt;/p&gt;
+  &lt;section&gt;
+    &lt;h2&gt;أ: طبقة اعترضت المؤشر&lt;/h2&gt;
+    &lt;div class="target"&gt;
+      &lt;button id="bad" type="button"&gt;زر أ&lt;/button&gt;
+      &lt;div id="cover-a" class="decoration" aria-hidden="true"&gt;&lt;/div&gt;
+    &lt;/div&gt;
+    &lt;p&gt;عدد التفعيلات: &lt;output id="count-a"&gt;0&lt;/output&gt;&lt;/p&gt;
+  &lt;/section&gt;
+  &lt;section&gt;
+    &lt;h2&gt;ب: الزخرفة لا تعترض المؤشر&lt;/h2&gt;
+    &lt;div class="target"&gt;
+      &lt;button id="good" type="button"&gt;زر ب&lt;/button&gt;
+      &lt;div id="cover-b" class="decoration pass-through" aria-hidden="true"&gt;&lt;/div&gt;
+    &lt;/div&gt;
+    &lt;p&gt;عدد التفعيلات: &lt;output id="count-b"&gt;0&lt;/output&gt;&lt;/p&gt;
+  &lt;/section&gt;
+&lt;/main&gt;
+&lt;script&gt;
+  for (const [buttonId, countId] of [['bad','count-a'], ['good','count-b']]) {
+    const button = document.getElementById(buttonId);
+    const count = document.getElementById(countId);
+    button.addEventListener('click', () =&gt; {
+      count.value = String(Number(count.value) + 1);
+    });
+  }
+&lt;/script&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف ترتيب الفحص والنتيجة المتوقعة</summary>
+      <ol class="list-decimal ps-5 space-y-2 text-sm leading-7">
+        <li>انقر بمنتصف الزر أ ثم بمنتصف ب. العدّادان المتوقعان 0 و1. في أ افحص العنصر الذي يستقبل الضغطة عبر أداة تحديد العناصر أو <bdi dir="ltr"><code>document.elementFromPoint(x, y)</code></bdi> عند نقطة من داخل الزر؛ المتوقع الطبقة cover-a وليس الزر.</li>
+        <li>حدّث الصفحة، ثم استخدم Tab إلى الزر أ واضغط Enter، واستخدم Tab إلى ب واضغط Enter. المتوقع 1 و1. كرّر الاختبار بالمسافة على الزرين؛ المتوقع 2 و2. هذا يفرّق بين إصابة المؤشر وتفعيل التحكم الأصلي بالكيبورد.</li>
+        <li>في نسخة تدريبية، احذف pass-through من الطبقة ب؛ يفترض أن يرجع خلل النقر في ب، مع بقاء الكيبورد. أعد القيمة الأصلية ولا تضعها على الزر نفسه.</li>
+      </ol>
+      <p class="mt-2 leading-7">استخدم فحص الإصابة للتشخيص ولا تستنتج من نقطة واحدة أن كل مساحة الهدف تعمل. لا تطفئ أحداث المؤشر على طبقة تفاعلية أو حاجز نافذة حوار مقصود أو على الزر نفسه؛ هذا الإصلاح للزخرفة غير التفاعلية فقط. فحص الوصول والكيبورد لا يثبت سلوك اللمس الحقيقي أو صلاحية إرسال الطلب أو نجاح API.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/TAILWIND_DESIGN_MAPPING.md</code></bdi> سجّل العرض والاتجاه، العنصر الذي يستقبل النقر، نتيجة التفعيل لكل وسيلة إدخال، ووظيفة الطبقة قبل تعديلها. جرّب على CSS الناتج من إصدار Tailwind المثبّت فعليًا. المثال HTML/CSS/JS محلي، ما بنى Tailwind وما اختبر حفظًا أو صلاحيات أو قارئ شاشة. إذا ما شغّلته اكتب «لم يُنفّذ».</p>
+    <a href="#tailwind-clipped-control-proof" class="inline-flex min-h-[44px] items-center rounded-md px-2 font-bold underline">راجع فحص القصّ المرئي للعناصر</a>
+    <!-- reader-example-return:tailwind-pointer-overlay-proof -->
+  </section>
+
   <!-- 3. The 5 Official Screen Breakpoints -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">3. نقاط كسر التجاوب الرسمية للمسار (390، 768، 1024، 1366، 1440 بكسل)</h3>
