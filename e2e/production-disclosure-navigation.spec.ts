@@ -1,6 +1,10 @@
 import {expect,test} from '@playwright/test';
 
 for(const item of [
+  {path:'/learn/production/14#save-preview-title',label:'افتح قالب الحفظ الفارغ بعد المحاكاة',target:'integration-review-worksheet',ready:'integration-review-worksheet'},
+  {path:'/learn/production/15#test-level-title',label:'افتح قالب توثيق الاختبار بعد التمرين',target:'qa-evidence-worksheet',ready:'qa-evidence-worksheet'},
+  {path:'/learn/production/19#incident-example-before-request',label:'افتح قالب توثيق التعطّل قبل الإرسال',target:'incident-runbook-worksheet',ready:'incident-runbook-worksheet'},
+  {path:'/learn/production/20#demo-planned-not-shown',label:'افتح قالب توثيق ما لم يُعرض',target:'demo-case-study-worksheet',ready:'demo-case-study-worksheet'},
   {path:'/learn/production/17#clean-start-calendar-zone',label:'افتح قالب توثيق يوم العرض',target:'clean-start-worksheet',ready:'clean-start-worksheet'},
   {path:'/learn/production/20#demo-first-case-study',label:'ارجع لمثال ما لم يُعرض',target:'demo-planned-not-shown',ready:'demo-case-study-worksheet'},
 ]){

@@ -7,7 +7,7 @@ import styles from './production.module.css';
 export function TestEvidenceTemplate() {
   return <details className={`${styles.workshopHelp} ${styles.workedTrace}`}>
     <summary id={TEST_EVIDENCE_WORKSHEET_ID} className={styles.jumpTarget}>افتح قالب توثيق أدلة الاختبار</summary>
-    <OpenDetailsFragment prefix={TEST_EVIDENCE_WORKSHEET_ID} />
+    <OpenDetailsFragment prefix={TEST_EVIDENCE_WORKSHEET_ID} openBeforeNavigation />
     <p>انسخه إلى <code dir="ltr">qa-evidence.md</code>. استعمل بطاقة لكل حالة حتى ما تنسب للردّ التمثيلي دليلًا عن قاعدة البيانات. الرفض المتوقّع ينجح كاختبار فقط إذا طابق النتيجة المطلوبة.</p>
     <a href="#qa-evidence-blank" className={`${styles.secondary} no-print mt-2`}>انتقل مباشرة لنص القالب الفارغ</a>
     <details className={styles.releaseAnswer}>

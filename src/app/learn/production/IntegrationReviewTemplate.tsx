@@ -29,7 +29,7 @@ function ReturnToExample({ target }: { target: string }) {
 export function IntegrationReviewTemplate() {
   return <details className={`${styles.workshopHelp} ${styles.workedTrace}`}>
     <summary id={INTEGRATION_WORKSHEET_ID} className={styles.jumpTarget}>افتح قالب توثيق رحلة الحفظ</summary>
-    <OpenDetailsFragment prefix={INTEGRATION_WORKSHEET_ID} />
+    <OpenDetailsFragment prefix={INTEGRATION_WORKSHEET_ID} openBeforeNavigation />
     <p>انسخه إلى <code dir="ltr">integration-review.md</code>. اكتب هل الرد تمثيلي أو من خدمة الاختبار؛ محاكاة الدرس لا تثبت أن الحفظ اشتغل بمشروعك.</p>
     <a href={`#${INTEGRATION_BLANK_ID}`} className={`${styles.secondary} no-print mt-2`}>انتقل مباشرة لنص قالب رحلة الحفظ الفارغ</a>
     <details className={styles.releaseAnswer}>

@@ -8,7 +8,7 @@ import styles from './production.module.css';
 export function DemoCaseStudyTemplate() {
   return <details className={`${styles.workshopHelp} ${styles.workedTrace}`}>
     <summary id={DEMO_CASE_STUDY_ID} className={styles.jumpTarget}>افتح قالب عرض الثلاث دقائق</summary>
-    <OpenDetailsFragment prefix={DEMO_CASE_STUDY_ID} />
+    <OpenDetailsFragment prefix={DEMO_CASE_STUDY_ID} openBeforeNavigation />
     <OpenDetailsFragment prefix="step-portfolio" />
     <p>انسخه إلى <code dir="ltr">case-study.md</code>. عبّي الخطة قبل العرض، وبعده حدّث فقط ما ظهر فعليًا. إذا استخدمت تسجيلًا، اذكر إنه مسجّل وأي نسخة يبيّنها.</p>
     <details className={styles.releaseAnswer}>
