@@ -8,7 +8,7 @@ import { PRODUCTION_SUPPLEMENT_DIRECTORY_PATH } from '@/src/data/productionSuppl
 import { COURSE_MATERIALS_DOWNLOAD_ID, LEARN_MATERIALS_LINK_ID, PORTFOLIO_SHEET_PATH, PRODUCTION_WORKSHEET_DIRECTORY_PATH, TEST_EVIDENCE_WORKSHEET_ID, productionWorksheetPath } from '@/src/lib/productionAnchors';
 import Link from 'next/link';
 import { ReaderOnlineDestinations, ReaderOnlineDestinationLink } from './ReaderOnlineDestinations';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react';
 import {
   ArrowUpLeft,
   BookOpen,
@@ -25,6 +25,7 @@ import { readSavedBookmarks, readSavedRecentlyViewed, getSavedBookmarksStatus, g
 import { compareQuizAttemptEdition, QUIZ_ATTEMPT_EDITION_LABEL } from '@/src/lib/quizAttemptEdition';
 import { matchesRubricRating } from '@/src/lib/rubricRatingEdition';
 import { READER_ANCHORS, type ReaderActivityAnchor } from '@/src/lib/readerAnchors';
+import { rubricWorksheetDirectoryPath } from '@/src/lib/rubricWorksheetDirectoryPaths';
 import { readReaderPlace, readerPlaceKey } from '@/src/lib/readerPlace';
 import { compareQuizAttemptTime, listLearningRecords, listLearningRecordsForExport, subscribeLearningRecords } from '@/src/lib/learningRecords';
 import { getBrowserPromptCustomizationStore, type PromptCustomizationSnapshot } from '@/src/lib/promptCustomization';
@@ -126,6 +127,17 @@ function ReaderActivityLink({ topic, anchor, label, describedBy, linkRef }: { to
   return <a ref={linkRef} href={`/learn/${topic.slug}#${anchor}`} aria-describedby={describedBy} className="mt-2 inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-bold text-[var(--primary)] hover:border-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
     {label}<span className="sr-only">: {topic.title}</span><ArrowUpLeft className="h-3.5 w-3.5" aria-hidden="true" />
   </a>;
+}
+
+function DashboardBlankRubricLink({topic}: {topic: DashboardTopic}) {
+  const helpId = useId();
+  if (!topic.rubricWorksheetFilename) return null;
+  return <div className="mt-2 min-w-0 basis-full rounded-lg border border-[var(--border-color)] p-2">
+    <ReaderOnlineDestinations offlineMessage="المتصفح بدون اتصال. مدخل الفهرس يحتاج اتصالًا. إذا كانت نسخة الدرس محفوظة، افحص ورقة الدليل الموجودة فيها من الدرس المحفوظ.">
+      <p id={helpId} className="text-xs leading-6 text-[var(--text-muted)]">نسخة فارغة من المعايير الحالية؛ لا تنقل أحكامك المحفوظة ولا تبدأ تنزيلًا. اختَر التحرير أو الطباعة من بطاقة الورقة في الفهرس.</p>
+      <ReaderOnlineDestinationLink href={rubricWorksheetDirectoryPath(topic.slug)} describedBy={helpId} className={storageStatusLinkClass+' max-w-full text-start [overflow-wrap:anywhere]'}>افتح ورقة الدليل الفارغة الحالية<span className="sr-only">: {topic.title}</span></ReaderOnlineDestinationLink>
+    </ReaderOnlineDestinations>
+  </div>;
 }
 
 function RecentChecklistActions({ topic, hasSaved }: { topic: DashboardTopic; hasSaved: boolean }) {
@@ -781,6 +793,7 @@ export function DashboardExperience({ topics, promptRevision }: { topics: Dashbo
                 className={`scroll-mt-28 ${storageStatusLinkClass}`}>اعرض سجل التقييم المحفوظ</a>
             )}
             {topic.assessment && <ReaderActivityLink topic={topic} anchor={READER_ANCHORS.rubric} label="افتح معايير مراجعة التمرين" />}
+            <DashboardBlankRubricLink topic={topic} />
           </li>;
         })}</ol></div> : <p className="rounded-xl bg-[var(--bg-card-subtle)] p-4 text-sm leading-6 text-[var(--text-muted)]">{emptyRecords(snapshot.recentStatus, unresolvedRecent.length ? 'في زيارات محفوظة، بس ما قدرنا نربطها بمواضيع الفهرس الحالي.' : 'لا توجد زيارات حديثة محفوظة.', 'تعذرت قراءة قائمة الزيارات كاملة؛ لا يمكن تأكيد عدم وجود سجل.')}</p>}
         {validRecent.some(topic => topic.assessment) && <p className="mt-3 text-sm leading-6 text-[var(--text-muted)]">فتح معايير المراجعة بيوصلك للتمرين. ما بيسجّل تقييمًا؛ الحكم ينحفظ بس لما تختاره أنت.</p>}
@@ -911,6 +924,7 @@ export function DashboardExperience({ topics, promptRevision }: { topics: Dashbo
               {hasRecentShortcut && topic && <a href={`#dashboard-visit-assessment-${record.topicSlug}`}
                 aria-label={`ارجع لاختصار تقييم الزيارة: ${topic.title}`} className={storageStatusLinkClass}>ارجع لاختصار الزيارة</a>}
               {topic && currentAssessment && <ReaderActivityLink topic={topic} anchor={READER_ANCHORS.rubric} label={assessmentMatchesCurrent ? 'راجع تقييم تمرينك' : 'افتح التقييم الذاتي الحالي'} />}
+              {topic && currentAssessment && <DashboardBlankRubricLink topic={topic} />}
             </div>
           </li>;
         })}</ol> : <p className="rounded-xl bg-[var(--bg-card-subtle)] p-4 text-sm leading-6 text-[var(--text-muted)]">{emptyRecords(snapshot.practicalStatus, 'لا توجد تقييمات ذاتية مسجلة.', 'تعذرت قراءة التقييمات العملية كاملة؛ لا يمكن تأكيد عدم وجود سجل.')}</p>}

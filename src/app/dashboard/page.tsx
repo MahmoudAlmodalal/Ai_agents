@@ -2,6 +2,7 @@ import { coursePageMetadata } from '@/src/app/metadata';
 import { DashboardExperience } from '@/src/components/DashboardExperience';
 import type { DashboardTopic } from '@/src/lib/dashboardCatalog';
 import { getTopicLearningContent } from '@/src/lib/learningContent';
+import { rubricEvidenceWorksheet } from '@/src/lib/rubricEvidenceWorksheet';
 import { PROMPT_LIBRARY } from '@/src/lib/promptLibrary';
 import { dashboardPromptRevision } from '@/src/lib/dashboardPromptPayload';
 import { readerPlacesForTopic } from '@/src/lib/readerPlace';
@@ -19,8 +20,10 @@ export default function DashboardPage() {
     const content = getTopicLearningContent(slug);
     if (!content) return { slug, title, number, checklist };
     const { quiz, practicalAssessment: assessment } = content;
+    const rubricWorksheetFilename = rubricEvidenceWorksheet(topic, content)?.filename;
     return {
       slug, title, number, checklist,
+      ...(rubricWorksheetFilename ? { rubricWorksheetFilename } : {}),
       readingPlace: { version: content.contentVersion, sections: readerPlacesForTopic(topic, true) },
       quiz: {
         id: quiz.id, version: quiz.version, title: quiz.title,

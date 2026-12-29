@@ -4,6 +4,7 @@ import type { TopicItem } from '@/src/types/topic';
 
 export type DashboardTopic = Pick<TopicItem, 'slug' | 'title' | 'number' | 'checklist'> & {
   readingPlace?: { version: number; sections: ReaderSection[] };
+  rubricWorksheetFilename?: string;
   quiz?: Pick<ObjectiveQuiz, 'id' | 'version' | 'title'> & {
     scoringPolicy: Pick<ObjectiveQuiz['scoringPolicy'], 'id' | 'version'>;
     questions: Pick<ObjectiveQuiz['questions'][number], 'id' | 'version'>[];
