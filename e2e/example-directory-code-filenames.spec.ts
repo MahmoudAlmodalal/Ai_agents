@@ -83,9 +83,14 @@ test('a copy-only filename can be recovered from training-file search through th
   for(const query of ['folder/'+name,'/tmp/'+name,'https://foreign.invalid/'+name,'unlisted_revalidation.mjs']){
     await field.fill(query);
     await expect(results).toHaveCount(0);
+    const status=search.getByRole('status');
     await field.press('Enter');
-    await expect(field).toBeFocused();
+    await expect(status).toBeFocused();
+    await expect(status).toContainText('ما لقينا عنوان مطابق');
     await expect(page).toHaveURL(route);
+    await status.press('Escape');
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue(query);
   }
   await field.fill(name);
   await field.press('Enter');
