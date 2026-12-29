@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Link2 } from 'lucide-react';
+import { useCopyTextScope } from './CopyTextScope';
 
 // The reader has two public link controls, and changing its section replaces
 // one of them. The scope lives above both so an earlier browser write cannot
@@ -28,11 +29,13 @@ export function CopyPageLinkScope({ children }: { children: ReactNode }) {
 
 type CopyState = { kind: 'idle' } | { kind: 'copied'; manualUrl?: string } | { kind: 'manual'; url: string };
 
-export function CopyPageLink({ path, label, buttonClass, describedBy, afterHydration = false }: {
-  path: string; label: string; buttonClass: string; describedBy?: string; afterHydration?: boolean;
+export function CopyPageLink({ path, label, buttonClass, describedBy, afterHydration = false, shareTextClipboard = false }: {
+  path: string; label: string; buttonClass: string; describedBy?: string; afterHydration?: boolean; shareTextClipboard?: boolean;
 }) {
   const id = useId();
-  const scope = useContext(CopyLinkScope);
+  const linkScope = useContext(CopyLinkScope);
+  const textScope = useCopyTextScope();
+  const scope = shareTextClipboard ? textScope ?? linkScope : linkScope;
   const button = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const manualPanel = useRef<HTMLDivElement>(null);
@@ -45,6 +48,10 @@ export function CopyPageLink({ path, label, buttonClass, describedBy, afterHydra
   const manualUrl = state.kind === 'manual' ? state.url : state.kind === 'copied' ? state.manualUrl : undefined;
   const waitingForOther = !!scope?.busy && !pending;
   useEffect(() => setReady(true), []);
+
+  useEffect(()=>{
+    if(shareTextClipboard&&waitingForOther&&state.kind==='copied')setState({kind:'idle'});
+  },[shareTextClipboard,waitingForOther,state.kind]);
 
   function selectLink() {
     const field = input.current;
@@ -101,11 +108,11 @@ export function CopyPageLink({ path, label, buttonClass, describedBy, afterHydra
         // A held Enter must not write again after the first clipboard promise
         // settles, or when manual dismissal returns focus to this button.
         if (event.key === 'Enter' && event.repeat) event.preventDefault();
-      }} aria-disabled={pending || waitingForOther || undefined} aria-describedby={describedBy} className={buttonClass}>
+      }} aria-disabled={pending || waitingForOther || undefined} aria-describedby={[describedBy,waitingForOther?id+'-copy-status':null].filter(Boolean).join(' ')||undefined} className={buttonClass}>
         <Link2 className="h-4 w-4" aria-hidden="true" /> نسخ {label}
       </button>
-      <div role="status" className={!pending && !waitingForOther && state.kind === 'idle' ? 'sr-only' : 'basis-full text-xs leading-6 text-[var(--text-muted)]'}>
-        {pending ? `جارٍ نسخ ${label}…` : waitingForOther ? 'في عملية نسخ رابط أخرى جارية. انتظر انتهاءها ثم اضغط النسخ من جديد.' : state.kind === 'copied' ? (selectionFailed && manualUrl
+      <div id={id+'-copy-status'} role="status" className={!pending && !waitingForOther && state.kind === 'idle' ? 'sr-only' : 'basis-full text-xs leading-6 text-[var(--text-muted)]'}>
+        {pending ? `جارٍ نسخ ${label}…` : waitingForOther ? (shareTextClipboard?'في عملية نسخ أخرى جارية. انتظر انتهاءها ثم اضغط النسخ من جديد.':'في عملية نسخ رابط أخرى جارية. انتظر انتهاءها ثم اضغط النسخ من جديد.') : state.kind === 'copied' ? (selectionFailed && manualUrl
           ? `تم نسخ ${label}. تعذّر تحديد النص داخل الحقل؛ تقدر تحدّده بنفسك.`
           : `تم نسخ ${label}.`)
           : state.kind === 'manual' ? (selectionFailed

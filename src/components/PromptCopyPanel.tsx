@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Check, Copy, Download, FileText, Globe, RotateCcw, Save, Sparkles } from 'lucide-react';
 import { CopyTextWithFallback } from '@/src/components/CopyTextWithFallback';
+import {useCopyTextScope} from './CopyTextScope';
 import {
   announcePromptCustomizationChange,
   getBrowserPromptCustomizationStore,
@@ -49,6 +50,7 @@ export function PromptCopyPanel({
   body: string;
   titleAr?: string;
 }) {
+  const copyScopeGuard=useCopyTextScope();
   const [snapshot, setSnapshot] = useState(EMPTY_SNAPSHOT);
   const [mode, setMode] = useState<'original' | 'variables' | 'custom'>('original');
   const [draft, setDraft] = useState(body);
@@ -131,7 +133,10 @@ export function PromptCopyPanel({
   // Changing versions, even A → B → A during a copy, invalidates its feedback.
   const copyRevision = useMemo(() => ({ promptSlug, mode, selectedText }), [mode, promptSlug, selectedText]);
   const feedback = copyFeedback?.revision === copyRevision ? copyFeedback : null;
-  const copyStatus = copyInProgress ? 'copying' : feedback?.outcome ?? 'idle';
+  const waitingForOtherCopy=Boolean(copyScopeGuard?.busy&&!copyInProgress);
+  const copyStatus = copyInProgress ? 'copying' : waitingForOtherCopy ? 'idle' : feedback?.outcome ?? 'idle';
+  const clipboardWaitId=copyScopeId+'-waiting';
+  useEffect(()=>{if(waitingForOtherCopy)setCopyFeedback(null);},[waitingForOtherCopy]);
 
   // Once invalidated, a previous save confirmation must not reappear if the
   // same text or storage state comes back later.
@@ -238,7 +243,7 @@ export function PromptCopyPanel({
   }, [body, promptSlug, sourceRevision]);
 
   const copyPrompt = async () => {
-    if (!ready || !selectedText.length || activeCopy.current) return;
+    if (!ready || !selectedText.length || activeCopy.current || (copyScopeGuard && !copyScopeGuard.begin())) return;
     activeCopy.current = true;
     setCopyInProgress(true);
     setCopyFeedback(null);
@@ -272,6 +277,7 @@ export function PromptCopyPanel({
       });
     } finally {
       activeCopy.current = false;
+      copyScopeGuard?.end();
       if (mountedRevision.current) setCopyInProgress(false);
     }
   };
@@ -557,11 +563,11 @@ export function PromptCopyPanel({
             تخصيصي
           </button>
           <button
-            onClick={copyPrompt}
+            onClick={copyPrompt} onKeyDown={event=>{if(event.key==='Enter'&&event.repeat)event.preventDefault();}}
             className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 aria-disabled:cursor-wait aria-disabled:opacity-70 disabled:cursor-not-allowed disabled:opacity-60"
             type="button"
-            aria-describedby={ready ? copyScopeId : undefined}
-            aria-disabled={copyInProgress || undefined}
+            aria-describedby={ready ? [copyScopeId,waitingForOtherCopy?clipboardWaitId:null].filter(Boolean).join(' ') : undefined}
+            aria-disabled={copyInProgress || waitingForOtherCopy || undefined}
             disabled={!ready || !selectedText.length}
           >
             {copyStatus === 'success' ? (
@@ -580,6 +586,7 @@ export function PromptCopyPanel({
 
       {ready && <div className="border-b border-slate-800 px-4 py-2 text-xs leading-6 text-slate-300">
         <p id={copyScopeId}>{copyScope}</p>
+        {waitingForOtherCopy&&<p id={clipboardWaitId} role="status" className="mt-1 font-bold">في عملية نسخ أخرى جارية. انتظر انتهاءها ثم اضغط النسخ من جديد.</p>}
         {mode !== 'original' && <p className="mt-1">
           النص ممكن يحتوي تفاصيل مشروعك. للمشاركة بدونها،
           {' '}<a href="#prompt-public-sharing" className="inline-flex min-h-[44px] items-center rounded px-1 font-bold text-emerald-300 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300">انتقل لنسخ الرابط العام</a>.
@@ -756,9 +763,9 @@ export function PromptCopyPanel({
                 </button>
                 <button
                   type="button"
-                  onClick={copyPrompt}
-                  aria-describedby={copyScopeId}
-                  aria-disabled={copyInProgress || undefined}
+                  onClick={copyPrompt} onKeyDown={event=>{if(event.key==='Enter'&&event.repeat)event.preventDefault();}}
+                  aria-describedby={[copyScopeId,waitingForOtherCopy?clipboardWaitId:null].filter(Boolean).join(' ')}
+                  aria-disabled={copyInProgress || waitingForOtherCopy || undefined}
                   disabled={!selectedText.length}
                   className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-emerald-600 px-4 py-1.5 text-xs font-bold text-white hover:bg-emerald-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 aria-disabled:cursor-wait aria-disabled:opacity-70 disabled:opacity-60"
                 >

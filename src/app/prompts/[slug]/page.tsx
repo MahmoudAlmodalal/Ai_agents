@@ -15,6 +15,7 @@ import { ArrowRight, Download } from 'lucide-react';
 import { PromptCopyPanel } from '@/src/components/PromptCopyPanel';
 import { PromptRelatedJump, PromptRelatedTopics } from '@/src/components/PromptRelatedTopics';
 import { CopyPageLink } from '@/src/components/CopyPageLink';
+import { CopyTextDirectoryScope } from '@/src/components/CopyTextScope';
 import { getPromptLibraryRecord, PROMPT_BUILD_STEP_COUNT, PROMPT_BUILD_STEPS, PROMPT_LIBRARY } from '@/src/lib/promptLibrary';
 
 // All supported prompts are pre-rendered. A stale slug should get the
@@ -94,6 +95,7 @@ export default async function PromptDetailPage({ params }: { params: Promise<{ s
   const next = buildIndex >= 0 ? PROMPT_BUILD_STEPS[buildIndex + 1] : PROMPT_LIBRARY[index + 1];
 
   return (
+    <CopyTextDirectoryScope>
     <div className={`${styles.page} mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8`} dir="rtl">
       <Link href="/prompts" className="mb-6 inline-flex min-h-[44px] items-center gap-2 rounded-lg text-sm font-bold text-[var(--primary)] hover:text-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">
         <ArrowRight className="h-4 w-4" aria-hidden="true" /> العودة إلى مكتبة البرومبتات
@@ -130,7 +132,7 @@ export default async function PromptDetailPage({ params }: { params: Promise<{ s
         </a>
         <p id="original-prompt-file-scope" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">ملف نصي من المصدر فقط، بدون تخصيصك أو مدخلات مشروعك. اسم الملف: <bdi dir="ltr" className="font-mono [overflow-wrap:anywhere]">{originalFilename}</bdi></p>
         <div id="prompt-public-sharing" tabIndex={-1} className="mt-3 flex min-w-0 scroll-mt-28 flex-wrap items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
-          <CopyPageLink path={`/prompts/${encodeURIComponent(prompt.slug)}`} label="رابط البرومبت العام" buttonClass={jumpLinkClass} describedBy="prompt-public-link-scope" afterHydration />
+          <CopyPageLink path={`/prompts/${encodeURIComponent(prompt.slug)}`} label="رابط البرومبت العام" buttonClass={jumpLinkClass} describedBy="prompt-public-link-scope" afterHydration shareTextClipboard />
           <p id="prompt-public-link-scope" className="basis-full text-xs leading-6 text-[var(--text-muted)]">رابط المشاركة بيفتح صفحة البرومبت، بدون تخصيصك أو مدخلات مشروعك.</p>
         </div>
       </header>
@@ -259,5 +261,6 @@ export default async function PromptDetailPage({ params }: { params: Promise<{ s
         </nav>
       </footer>
     </div>
+    </CopyTextDirectoryScope>
   );
 }

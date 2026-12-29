@@ -1,31 +1,13 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import {useCopyTextScope} from './CopyTextScope';
 
 const buttonClass = 'min-h-[44px] rounded-lg border border-emerald-300 bg-white px-3 py-1.5 text-xs font-bold text-emerald-800 transition hover:bg-emerald-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] dark:border-emerald-800 dark:bg-slate-950 dark:text-emerald-300';
 
 const itemLabels = { prompt: 'البرومبت', draft: 'المسودة', fields: 'الحقول المرجعية', command: 'الأمر', code: 'الكود' };
 
-// One pending browser write per directory. A filtered-out card still has a
-// live promise, so the guard belongs above the list, not inside the card.
-const CopyTextScope = createContext<{ busy: boolean; begin: () => boolean; end: () => void } | null>(null);
-
-export function CopyTextDirectoryScope({children}:{children:ReactNode}){
-  const active = useRef(false);
-  const [busy,setBusy] = useState(false);
-  const begin = useCallback(()=>{
-    if(active.current)return false;
-    active.current=true;
-    setBusy(true);
-    return true;
-  },[]);
-  const end = useCallback(()=>{
-    active.current=false;
-    setBusy(false);
-  },[]);
-  return <CopyTextScope.Provider value={{busy,begin,end}}>{children}</CopyTextScope.Provider>;
-}
-
+export { CopyTextDirectoryScope } from './CopyTextScope';
 
 export function CopyTextWithFallback({ text, kind = 'prompt', contextLabel, copyOriginalPrompt = false }: {
   text: string;
@@ -37,7 +19,7 @@ export function CopyTextWithFallback({ text, kind = 'prompt', contextLabel, copy
   const copyLabel = copyOriginalPrompt && kind === 'prompt' ? 'نسخ الأصل' : `نسخ ${item}`;
   const isCommand = kind === 'command';
   const id = useId();
-  const scope = useContext(CopyTextScope);
+  const scope = useCopyTextScope();
   const [ready, setReady] = useState(false);
   const [status, setStatus] = useState<'idle' | 'pending' | 'copied' | 'error'>('idle');
   const [manualOpen, setManualOpen] = useState(false);
@@ -54,6 +36,15 @@ export function CopyTextWithFallback({ text, kind = 'prompt', contextLabel, copy
     setReady(true);
     return () => window.clearTimeout(resetTimer.current);
   }, []);
+
+  useEffect(() => {
+    // Success for an older copy must not revive after a different control
+    // has started another write to the same clipboard.
+    if(waitingForOther && status==='copied'){
+      window.clearTimeout(resetTimer.current);
+      setStatus('idle');
+    }
+  }, [waitingForOther,status]);
 
   function selectManualText() {
     const field = manualText.current;
