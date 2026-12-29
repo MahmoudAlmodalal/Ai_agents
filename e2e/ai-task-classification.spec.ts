@@ -31,6 +31,13 @@ for(const javaScriptEnabled of [true,false]){
       await expect(example).toContainText('لا تعتمد الجولة ب تلقائيًا');
       await expect(example).toContainText('لا تحسب الحالة «لا مهمة»');
       await expect(example).toContainText('لم يُشغّل نموذج أو تُختبر رحلة الحفظ');
+      const partial=example.getByRole('region',{name:'عينة مستقلة: ١٠٠٪ من الحالات المحكّمة، شو اللي ما اتحكم؟',exact:true});
+      await expect(partial.getByRole('list',{name:'حالات التغطية الجزئية'}).getByRole('listitem')).toHaveCount(3);
+      await expect(partial.locator('dd')).toHaveText(['16/20 = 80%','4/20','16/16 = 100%','غير قابلة للحساب (المقام صفر)','غير قابلة للحساب (المقام صفر)']);
+      await expect(partial).toContainText('الرد مفقود');
+      await expect(partial).toContainText('المرجع غير محكّم');
+      await expect(partial).toContainText('لا نعلن دقّة المجموعة الكاملة ١٠٠٪');
+      await expect(partial).toContainText('الخاصية الغائبة ليست قيمة null صريحة');
       for(const size of [16,32]){
         await page.evaluate(size=>document.documentElement.style.setProperty('font-size',size+'px','important'),size);
         expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
@@ -50,7 +57,7 @@ for(const javaScriptEnabled of [true,false]){
       await expect(textbox).toHaveValue(PRODUCTION_WORKSHEET_TEXT[16]);
       await expect(textbox).toHaveValue(new RegExp(field+'.*TP/TN/FP/FN.*مقام صفر'));
       await expect(textbox).toHaveValue(/الحالة: لم تُختبر/);
-      await expect(textbox).not.toHaveValue(/M-01|18\/20 = 90%|2\/4 = 50%/);
+      await expect(textbox).not.toHaveValue(/M-01|P-01|18\/20 = 90%|2\/4 = 50%|16\/16 = 100%/);
       const [download]=await Promise.all([page.waitForEvent('download'),panel.getByRole('link',{name:'تنزيل القالب: ai-evaluation.md'}).press('Enter')]);
       expect(readFileSync(await download.path(),'utf8')).toBe(PRODUCTION_WORKSHEET_TEXT[16]);
     }finally{await context.close();}
@@ -68,6 +75,6 @@ test('both actual archives contain the blank classification worksheet, not the s
     const worksheet=readFileSync(root+'/resources/production-worksheets/ai-evaluation.md','utf8');
     expect(worksheet).toBe(PRODUCTION_WORKSHEET_TEXT[16]);
     expect(worksheet).toContain(field);
-    expect(worksheet).not.toMatch(/M-01|18\/20 = 90%|2\/4 = 50%/);
+    expect(worksheet).not.toMatch(/M-01|P-01|18\/20 = 90%|2\/4 = 50%|16\/16 = 100%/);
   }
 });
