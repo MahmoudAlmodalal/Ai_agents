@@ -1848,7 +1848,7 @@ test('example adjacency in both archives follows actual opted-in authored headin
   const expected=navigableExampleSections(partial.htmlContent,authoredHeadingSections(partial.htmlContent));
   assert.deepEqual(expected.map(([id])=>id),[
     'db-query-count-lab','db-django-prefetch-filter-proof','db-index-plan-proof','db-date-range-index-proof','db-join-aggregate-proof',
-    'db-coverage-aggregate-proof','db-weighted-mean-proof','db-left-join-filter-proof','db-literal-like-proof','db-latest-reading-proof','db-order-contract-proof','db-postgres-running-total-proof','db-pooled-percentile-proof',
+    'db-coverage-aggregate-proof','db-weighted-mean-proof','db-left-join-filter-proof','db-literal-like-proof','db-sort-field-proof','db-latest-reading-proof','db-order-contract-proof','db-postgres-running-total-proof','db-pooled-percentile-proof',
   ]);
   for(const files of [
     buildCourseMaterialsExportFiles(snapshot().generatedAt,[partial],[],[],[]),
@@ -1899,7 +1899,7 @@ test('supplemental example logs point to the shared blank file even in a partial
   const expected=supplementalTrainingLogSections(partial.htmlContent,authoredHeadingSections(partial.htmlContent),lab.anchor);
   assert.deepEqual(expected.map(([id])=>id),[
     'db-django-prefetch-filter-proof','db-index-plan-proof','db-date-range-index-proof','db-join-aggregate-proof','db-coverage-aggregate-proof','db-weighted-mean-proof',
-    'db-left-join-filter-proof','db-literal-like-proof','db-latest-reading-proof','db-order-contract-proof','db-postgres-running-total-proof','db-pooled-percentile-proof',
+    'db-left-join-filter-proof','db-literal-like-proof','db-sort-field-proof','db-latest-reading-proof','db-order-contract-proof','db-postgres-running-total-proof','db-pooled-percentile-proof',
   ]);
   for(const files of [
     buildCourseMaterialsExportFiles(snapshot().generatedAt,[partial],[],[],[]),

@@ -953,6 +953,92 @@ with closing(sqlite3.connect(":memory:")) as db:
     <!-- reader-example-return:db-literal-like-proof -->
   </section>
 
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="db-sort-field-proof">
+    <h4 id="db-sort-field-proof" class="text-lg font-black">مختبر SQL: مرّرت اسم عمود الترتيب كمعامل، ليش ما تغيّر الترتيب؟</h4>
+    <p class="mt-2 leading-7">في كتالوج BorrowHub التدريبي، الطالب يختار فئة ومفتاح ترتيب متفقًا عليه. نريد ترتيب المعدات حسب الكمية تصاعديًا أو تنازليًا، وعند التعادل حسب المعرّف. <bdi dir="ltr"><code>WHERE category = ?</code></bdi> يقارن بقيمة مرتبطة، لكن <bdi dir="ltr"><code>ORDER BY ?</code></bdi> مع نص "qty" لا يختار عمود qty في SQLite؛ هو قيمة ثابتة لجميع الصفوف في هذه العينة.</p>
+    <div class="my-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>فئة lab</strong><p>A كميتها 3، B وD كميتهما 1، C كميتها 2. ما الترتيب المتوقع لو أردنا الأقل أولًا؟</p></div>
+      <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>فئة other</strong><p>E بكمية صفر معلومة. لا تدخل في نتائج lab. مفتاح ترتيب غير معروف يختلف عن فئة صحيحة بلا معدات مطابقة.</p></div>
+    </div>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> لو اخترنا "qty" كقيمة مرتبطة وأضاف الاستعلام code لتثبيت التعادل، هل يرجع B,D,C,A أم A,B,C,D؟ لا تحوّل النص الوارد مباشرةً إلى جزء من SQL. نعرّف ثلاثة مفاتيح ترتيب عامة تطابق عبارات SQL ثابتة من الكود، ونرفض المفتاح غير المعروف قبل الاستعلام.</p>
+    <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>order_field_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python order_field_lab.py</code></bdi> (Python 3.11+). تُنشأ قاعدة SQLite جديدة بالذاكرة فقط، بلا ملفات مشروع أو اتصال. بعد إعداد خمس معدات نقيس استعلامات القراءة في هذه العينة. إذا عُطلت التأكيدات بخيار -O أو PYTHONOPTIMIZE، يتوقف الملف قبل التجربة؛ Checks not run تعني «لم يُنفّذ»، لا نجاحًا.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · order_field_lab.py · SQLite</span><button class="copy-btn" type="button" aria-label="نسخ مختبر حقل ترتيب SQL">نسخ الكود</button></div>
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import sqlite3
+from contextlib import closing
+
+# Fixed SQL fragments from the reviewed sort contract, not user input.
+ORDERS = {
+    "code-asc": "code ASC",
+    "quantity-asc": "qty ASC, code ASC",
+    "quantity-desc": "qty DESC, code ASC",
+}
+with closing(sqlite3.connect(":memory:")) as db:
+    db.executescript("""
+      CREATE TABLE equipment (
+        code TEXT PRIMARY KEY, category TEXT NOT NULL,
+        qty INTEGER NOT NULL CHECK(qty &gt;= 0)
+      );
+      INSERT INTO equipment VALUES
+        ('A','lab',3), ('B','lab',1), ('C','lab',2),
+        ('D','lab',1), ('E','other',0);
+    """)
+    sql = "SELECT code, qty FROM equipment WHERE category = ? "
+    reads = []
+    db.set_trace_callback(lambda statement: reads.append(statement))
+
+    def lookup(category, sort):
+        clause = ORDERS.get(sort)
+        if clause is None:
+            return "INVALID_SORT", []
+        # Only an authored, fixed fragment is appended.
+        # The category remains a bound value.
+        rows = db.execute(sql + "ORDER BY " + clause, (category,)).fetchall()
+        return "READY", rows
+
+    naive = db.execute(
+        sql + "ORDER BY ?, code ASC", ("lab", "qty")
+    ).fetchall()
+    assert naive == [("A",3), ("B",1), ("C",2), ("D",1)]
+    print("bound sort value:", naive)
+
+    def check(category, sort, expected):
+        before = len(reads)
+        result = lookup(category, sort)
+        assert result == expected, (sort, result)
+        assert len(reads) - before == int(result[0] == "READY")
+        print(category, sort + ":", result)
+
+    check("lab", "quantity-asc",
+          ("READY", [("B",1), ("D",1), ("C",2), ("A",3)]))
+    check("lab", "quantity-desc",
+          ("READY", [("A",3), ("C",2), ("B",1), ("D",1)]))
+    check("lab", "code-asc", ("READY", naive))
+    check("other", "quantity-asc", ("READY", [("E",0)]))
+    check("unknown", "quantity-asc", ("READY", []))
+    check("lab", "qty ASC", ("INVALID_SORT", []))
+    check("lab", "quantity-asc ", ("INVALID_SORT", []))
+    assert len(reads) == 6
+    db.set_trace_callback(None)
+    assert db.execute("SELECT COUNT(*) FROM equipment").fetchone() == (5,)
+    print("SQLite fixture; API, authorization, timing and PostgreSQL NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold">اكشف ترتيب المعرّفات المتوقع</summary>
+      <ul class="mt-2 space-y-2 text-sm leading-7">
+        <li><strong>المعامل في ORDER BY:</strong> النص "qty" قيمة ثابتة، لذلك يكسر code ASC التعادل بين جميع الصفوف ويرجع A,B,C,D. الاستعلام نجح لكنه لم يطبق ترتيب الكمية.</li>
+        <li><strong>قائمة مفاتيح ثابتة:</strong> quantity-asc يرجع B,D,C,A، وquantity-desc يرجع A,C,B,D. المعرف الثانوي يحسم تعادل B وD. الفئة other لها E فقط بكمية 0، والفئة unknown لا تطابق أي صف: READY مع قائمة فارغة.</li>
+        <li><strong>مفتاح خارج العقد:</strong> "qty ASC" و"quantity-asc " غير معرفين في هذه العينة، فنرجع INVALID_SORT بلا تنفيذ قراءة جديدة. لا نركّب منهما SQL أو نختار ترتيبًا بديلًا بصمت. القيم نفسها للفئة تظل مرتبطة كمعاملات.</li>
+      </ul>
+      <p class="mt-2 leading-7">جرّب تبديل عبارة quantity-asc بترتيب المعرف، أو كسر المعرف الثانوي DESC، أو جعل المفتاح غير المعروف يرجع ترتيبًا عامًا؛ يجب أن تفشل التأكيدات. عدد القراءات في العينة ست، لكن المهم معرّفات الصفوف والقيم والترتيب وسلوك الرفض، وليس عدد الاستعلامات وحده.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> ثبّت مفاتيح الترتيب المسموحة ومعنى الاتجاه والتعادل والقيم المرفوضة في عقد API، وقارن المعرّفات الفعلية قبل قياس خطة الفهرس. القيم المرتبطة تختلف عن أسماء الأعمدة أو قواعد LIKE. لا تستخدم نص المستخدم لاختيار جزء من SQL خارج العقد. هذه عينة قراءات محلية متسلسلة لا تحقق صلاحيات أو API أو أمان تطبيق كامل أو زمن استعلام أو PostgreSQL. <a href="#db-literal-like-proof" class="inline-flex min-h-[44px] items-center rounded-md px-2 underline">راجع معنى رموز البحث المرتبطة كقيم</a> · <a href="#db-order-contract-proof" class="inline-flex min-h-[44px] items-center rounded-md px-2 underline">راجع ترتيب النتائج عند التعادل</a>.</p>
+    <!-- reader-example-return:db-sort-field-proof -->
+  </section>
+
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="db-latest-reading-proof">
     <h4 id="db-latest-reading-proof" class="text-lg font-black">مختبر التقرير: عندي تاريخ آخر قراءة، ليش حالة المعدّة غلط؟</h4>
     <p class="mt-2 leading-7">في تقرير تدريبي مستقل نريد أحدث حالة مرصودة لكل معدّة، لا آخر مرة كانت حالتها AVAILABLE. افترض أن القراءات لها وقت رقمي تمثيلي <bdi dir="ltr"><code>observed_tick</code></bdi> معلوم ومعرّف وصول <bdi dir="ltr"><code>seq</code></bdi> فريد متزايد. قررنا في هذا العقد أن نرتب حسب وقت الرصد أولًا، وعند التعادل حسب معرّف الوصول الأكبر. قد تصل قراءة قديمة متأخرة بمعرّف أكبر؛ لذلك لا نستخدم أكبر معرّف وحده. هذه سياسة تدريبية وليست تعريفًا معتمدًا لتوفر BorrowHub.</p>
