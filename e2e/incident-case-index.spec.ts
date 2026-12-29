@@ -865,3 +865,41 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for(const javaScriptEnabled of [true,false]){
+  test(`fast error responses cannot satisfy a success-within-deadline incident gate (scripts ${javaScriptEnabled})`,async({browser,baseURL})=>{
+    const context=await browser.newContext({baseURL,javaScriptEnabled,viewport:{width:320,height:800}});
+    try{
+      const page=await context.newPage();await page.goto('/learn/production/19#incident-example-latency');
+      const summary=page.locator('#incident-example-latency');
+      await expect(summary).toBeFocused();
+      if(!javaScriptEnabled && await summary.locator('..').getAttribute('open')===null)await summary.press('Enter');
+      await expect(summary.locator('..')).toHaveAttribute('open','');
+      const example=page.getByRole('region',{name:'متوسط الرد صار أسرع، بس جزء من الردود فشل',exact:true});
+      await expect(example.locator('bdi[dir="ltr"]')).toHaveText(['503','(90 × 500 + 10 × 20) / 100 = 452 ms']);
+      await expect(example).toContainText('١٠٠ من ١٠٠ حققت شرط النجاح');
+      await expect(example).toContainText('ولا نتائج ناقصة في المثال');
+      await expect(example).toContainText('زمن ردود النجاح بقي ٥٠٠ مللي ثانية');
+      await expect(example).toContainText('٩٠ من ١٠٠ فقط (٩٠٪)');
+      await expect(example).toContainText('الشرط العددي فشل بعد التغيير');
+      await expect(example).toContainText('رمز الخطأ وحده لا يثبت مصير الكتابة');
+      await expect(example).toContainText('السبب غير مؤكّد');
+      const attempts=[...Array.from({length:90},()=>({ok:true,ms:500})),...Array.from({length:10},()=>({ok:false,ms:20}))];
+      expect(attempts.reduce((sum,item)=>sum+item.ms,0)/attempts.length).toBe(452);
+      expect(attempts.filter(item=>item.ok&&item.ms<=1000).length/attempts.length).toBe(.9);
+      const jump=example.getByRole('link',{name:'وثّق زمن الرد ونجاحه ضمن المهلة في القالب'});
+      expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await jump.press('Enter');
+      const blank=page.locator('#incident-runbook-blank');
+      await expect(blank).toBeFocused();
+      const field=page.getByRole('textbox',{name:'قالب Markdown'});
+      await expect(field).toHaveValue(/إذا شمل قياس زمن الرد ردود الخطأ:.*زمن ردود النجاح والخطأ.*عدد النجاح ضمن المهلة والفشل والمجهول.*غير مؤكّد/);
+      await expect(field).not.toHaveValue(/452 ms|503|٩٠ من ١٠٠/);
+      const panel=blank.locator('..');
+      const [download]=await Promise.all([page.waitForEvent('download'),panel.getByRole('link',{name:'تنزيل القالب: runbook.md'}).press('Enter')]);
+      const chunks:Uint8Array[]=[];for await(const chunk of await download.createReadStream())chunks.push(chunk);
+      expect(Buffer.concat(chunks).toString('utf8')).toBe(await field.inputValue());
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+    }finally{await context.close();}
+  });
+}
