@@ -65,3 +65,77 @@ test('the lesson keeps ordinary authored prompt links without JavaScript', async
     await context.close();
   }
 });
+
+test('a disconnected prompt reference does not leave the current reader, and reconnect keeps the chosen reference', async ({ page, context }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  const route = '/learn/prd-specification';
+  await page.goto(route + '#reader-steps');
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker?.controller)), { timeout: 20000 }).toBe(true);
+  await context.setOffline(true);
+  await expect.poll(() => page.evaluate(() => navigator.onLine)).toBe(false);
+  const jump = page.getByRole('link', { name: 'اختَر من برومبتات التطبيق', exact: true });
+  await jump.press('Enter');
+  await expect(page).toHaveURL(route + '#reader-related-prompts');
+  const references = page.getByRole('navigation', { name: 'برومبتات مرتبطة بالدرس' });
+  const choices = references.getByRole('link');
+  await expect(choices).toHaveCount(2);
+  const second = choices.nth(1);
+  const requests: string[] = [];
+  page.on('request', request => { if (new URL(request.url()).pathname.startsWith('/prompts/')) requests.push(request.url()); });
+  await second.press('Enter');
+  await expect(page).toHaveURL(route + '#reader-related-prompts', { timeout: 3000 });
+  for (const link of await choices.all()) {
+    await expect(link).toHaveAttribute('aria-disabled', 'true');
+    await expect(link).not.toHaveAttribute('href', /.+/);
+    await expect(link).toHaveAccessibleDescription(/المتصفح بدون اتصال/);
+  }
+  await expect(second).toBeFocused();
+  expect(requests).toEqual([]);
+  await second.click({ force: true });
+  await expect(page).toHaveURL(route + '#reader-related-prompts');
+  await context.setOffline(false);
+  await expect(second).toHaveAttribute('href', '/prompts/prompt-03-prd-review');
+  await expect(second).toBeFocused();
+  await second.press('Enter');
+  await expect(page).toHaveURL('/prompts/prompt-03-prd-review');
+  await page.goBack();
+  await expect(second).toBeFocused();
+  expect(await page.evaluate(() => localStorage.getItem('ai-agents-reader-place-v1:prd-specification'))).toBeNull();
+});
+
+test('a genuinely saved reader pauses the single prompt shortcut and reference without hiding the lesson steps', async ({ page, context }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  const route = '/learn/discovery-grill-me';
+  await page.goto(route);
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker?.controller)), { timeout: 20000 }).toBe(true);
+  await page.getByRole('button', { name: 'حفظ للمطالعة بدون إنترنت', exact: true }).press('Enter');
+  await expect(page.getByRole('button', { name: 'إزالة النسخة المحفوظة بدون إنترنت', exact: true })).toBeVisible({ timeout: 60000 });
+  await page.close();
+  await context.setOffline(true);
+  await context.addInitScript(() => Object.defineProperty(navigator, 'onLine', { configurable: true, value: false }));
+  const fresh = await context.newPage();
+  await fresh.setViewportSize({ width: 320, height: 800 });
+  const cdp = await context.newCDPSession(fresh);
+  await cdp.send('Network.enable');
+  await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
+  const url = route + '#reader-steps';
+  expect((await fresh.goto(url))?.fromServiceWorker()).toBe(true);
+  const shortcut = fresh.getByRole('link', { name: /افتح برومبت التطبيق: Grill Me/ });
+  const related = fresh.getByRole('navigation', { name: 'برومبتات مرتبطة بالدرس' });
+  const reference = related.getByRole('link', { name: 'Grill Me: استكشاف المنتج', exact: true });
+  for (const link of [shortcut, reference]) {
+    await expect(link).toHaveAttribute('aria-disabled', 'true', { timeout: 3000 });
+    await expect(link).not.toHaveAttribute('href', /.+/);
+    await expect(link).toHaveAccessibleDescription(/المتصفح بدون اتصال/);
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    await expect(fresh).toHaveURL(url);
+    await expect(link).toBeFocused();
+  }
+  await expect(related).toContainText('اختَر حسب المخرج اللي بدك تعمله');
+  const review = fresh.getByRole('link', { name: 'راجع ناتج الخطوات', exact: true });
+  await review.press('Enter');
+  await expect(fresh).toHaveURL(route + '#reader-rubric');
+  await expect(fresh.locator('#reader-rubric')).toBeFocused();
+  expect(await fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

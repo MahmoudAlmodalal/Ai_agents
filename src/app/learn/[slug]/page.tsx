@@ -6,7 +6,7 @@ import { TopicPromptFileRelations } from '@/src/components/TopicPromptFileRelati
 import { reviewedOutputAnchorForRow } from '@/src/data/promptOutputRoutes';
 import Link from 'next/link';
 import { ReaderGlossaryTermLink, ReaderGlossaryTerms } from '@/src/components/ReaderGlossaryTerms';
-import { ReaderPromptIndexJump, ReaderPromptReferences } from '@/src/components/ReaderPromptReferences';
+import { ReaderPromptIndexJump, ReaderPromptReferenceLink, ReaderPromptReferences, ReaderPromptShortcut } from '@/src/components/ReaderPromptReferences';
 import { OutputReviewUses } from '@/src/components/OutputReviewUses';
 import { PrerequisiteLinks } from '@/src/components/PrerequisiteLinks';
 import { BidiText } from '@/src/components/BidiText';
@@ -391,9 +391,9 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
                 {hasContents && <BackToReaderContents />}
                 {diagramSources && <a href={`#${READER_ANCHORS.diagram}`} className={projectActionClass}>ارجع لمعاينة المخطط</a>}
                 {linkedPrompts.length === 1 ? (
-                  <a href={`/prompts/${linkedPrompts[0].slug}`} className={projectActionClass}>
+                  <ReaderPromptShortcut href={`/prompts/${linkedPrompts[0].slug}`} className={projectActionClass}>
                     افتح برومبت التطبيق: <BidiText text={linkedPrompts[0].titleAr} />
-                  </a>
+                  </ReaderPromptShortcut>
                 ) : linkedPrompts.length > 1 ? <ReaderPromptIndexJump className={projectActionClass} /> : null}
                 {!!topic.outputs?.length && (
                   <a href={`#${READER_ANCHORS.outputs}`} className={projectActionClass}>شوف شو لازم تطلّع من الخطوات</a>
@@ -536,16 +536,14 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
                 <ul className="mt-2 space-y-2">
                   {linkedPrompts.map((prompt) => (
                     <li key={prompt.slug} className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 py-1.5">
-                      <Link
+                      <ReaderPromptReferenceLink
                         href={`/prompts/${prompt.slug}`}
-                        data-reader-prompt-reference=""
-                        aria-describedby={`reader-prompt-purpose-${prompt.slug} reader-prompt-connection`}
-                        prefetch={false}
+                        describedBy={`reader-prompt-purpose-${prompt.slug} reader-prompt-connection`}
                         className="flex min-h-[44px] items-center gap-2 rounded-lg py-1 text-sm font-bold leading-6 text-[var(--text-main)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
                       >
                         <FileText aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--primary)]" />
                         <span dir="auto">{prompt.titleAr}</span>
-                      </Link>
+                      </ReaderPromptReferenceLink>
                       <p id={`reader-prompt-purpose-${prompt.slug}`} className="pb-2 text-xs leading-6 text-[var(--text-muted)]">{prompt.purpose}</p>
                     </li>
                   ))}

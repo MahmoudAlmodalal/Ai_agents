@@ -3650,7 +3650,9 @@ test.describe('production offline bundles', () => {
     await savedLesson.click();
     await expect(fresh).toHaveURL(new RegExp(`${TOPIC}$`));
     const related = fresh.getByRole('navigation', { name: 'برومبتات مرتبطة بالدرس' });
-    await expect(related.getByRole('link')).toHaveAttribute('href', '/prompts/prompt-05-user-flow');
+    await expect(related.getByRole('link')).toHaveAttribute('aria-disabled', 'true');
+    await expect(related.getByRole('link')).not.toHaveAttribute('href', /.+/);
+    await expect(related.getByRole('link')).toHaveAccessibleDescription(/المتصفح بدون اتصال/);
     await expect(related).toContainText('يحتاج اتصالًا بالإنترنت');
     const glossary = fresh.getByRole('region', { name: 'مصطلحات هذا الدرس' });
     const userFlowTerm = glossary.getByRole('link', { name: 'User Flow في القاموس', exact: true });

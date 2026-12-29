@@ -1,21 +1,81 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useRouter } from 'next/navigation';
 import { createLocalNavigationReturn, internalSameTabLink, restoreResultFocus } from '@/src/lib/localNavigationReturn';
 
 const referenceIndexId = 'reader-related-prompts';
 const readerPromptReturn = createLocalNavigationReturn<string>();
+const PromptOffline = createContext(false);
+const referenceOfflineId = 'reader-prompt-offline';
+const shortcutConnectionId = 'reader-step-prompt-connection';
+const offlineMessage = 'المتصفح بدون اتصال. خطوات الدرس ومعلومات البرومبت تبقى متاحة هنا؛ فتح نص البرومبت يحتاج اتصالًا.';
+
+function usePromptOffline() {
+  const [offline, setOffline] = useState(false);
+  useEffect(() => {
+    const sync = () => setOffline(!navigator.onLine);
+    sync();
+    window.addEventListener('online', sync);
+    window.addEventListener('offline', sync);
+    return () => {
+      window.removeEventListener('online', sync);
+      window.removeEventListener('offline', sync);
+    };
+  }, []);
+  return offline;
+}
+
+function PromptAnchor({ href, className, children, description, offline, reference = false }: {
+  href: string; className: string; children: ReactNode; description: string; offline: boolean; reference?: boolean;
+}) {
+  const router = useRouter();
+  return <a href={offline ? undefined : href} role={offline ? 'link' : undefined} tabIndex={offline ? 0 : undefined}
+    aria-disabled={offline || undefined} aria-describedby={description}
+    data-reader-prompt-reference={reference ? '' : undefined}
+    data-reader-prompt-destination={reference ? href : undefined}
+    className={className + (offline ? ' cursor-not-allowed !text-[var(--text-muted)]' : '')}
+    onAuxClick={event => { if (offline || !navigator.onLine) event.preventDefault(); }}
+    onClick={event => {
+      if (offline || !navigator.onLine) { event.preventDefault(); return; }
+      if (reference && internalSameTabLink(event)) {
+        event.preventDefault();
+        router.push(href);
+      }
+    }}>
+    {children}
+  </a>;
+}
+
+export function ReaderPromptReferenceLink({ href, children, className, describedBy }: {
+  href: string; children: ReactNode; className: string; describedBy: string;
+}) {
+  const offline = useContext(PromptOffline);
+  return <PromptAnchor href={href} className={className} reference offline={offline}
+    description={describedBy + (offline ? ' ' + referenceOfflineId : '')}>{children}</PromptAnchor>;
+}
+
+export function ReaderPromptShortcut({ href, children, className }: {
+  href: string; children: ReactNode; className: string;
+}) {
+  const offline = usePromptOffline();
+  return <>
+    <PromptAnchor href={href} className={className} offline={offline} description={shortcutConnectionId}>{children}</PromptAnchor>
+    <p id={shortcutConnectionId} role={offline ? 'status' : undefined} className="basis-full text-xs leading-6 text-[var(--text-muted)]">{offline ? offlineMessage : 'فتح نص البرومبت يحتاج اتصالًا بالإنترنت؛ حفظ الدرس وحده ما بيحفظ صفحة البرومبت.'}</p>
+  </>;
+}
 
 export function ReaderPromptReferences({ children, className }: { children: ReactNode; className: string }) {
   const nav = useRef<HTMLElement>(null);
+  const offline = usePromptOffline();
 
   useEffect(() => {
     const destination = readerPromptReturn.take(window.location.href);
     if (!destination) return;
     const frame = requestAnimationFrame(() => {
       const link = Array.from(nav.current?.querySelectorAll<HTMLAnchorElement>('a[data-reader-prompt-reference]') ?? [])
-        .find(item => item.href === destination);
+        .find(item => item.dataset.readerPromptDestination === destination);
       if (link) restoreResultFocus(link, document.getElementById(window.location.hash.slice(1)));
     });
     return () => cancelAnimationFrame(frame);
@@ -24,11 +84,14 @@ export function ReaderPromptReferences({ children, className }: { children: Reac
   return <nav ref={nav} aria-label="برومبتات مرتبطة بالدرس" className={className}
     onClickCapture={event => {
       const link = internalSameTabLink(event);
-      if (link?.hasAttribute('data-reader-prompt-reference')) {
-        readerPromptReturn.remember(window.location.href, link.href);
+      if (navigator.onLine && link?.hasAttribute('data-reader-prompt-reference')) {
+        readerPromptReturn.remember(window.location.href, link.pathname + link.hash);
       }
     }}>
-    {children}
+    <PromptOffline.Provider value={offline}>
+      {children}
+      {offline && <p id={referenceOfflineId} role="status" className="mt-2 text-xs font-bold leading-6 text-[var(--text-muted)]">{offlineMessage}</p>}
+    </PromptOffline.Provider>
   </nav>;
 }
 
