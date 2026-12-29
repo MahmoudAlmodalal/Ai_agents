@@ -6321,6 +6321,37 @@ test('saved example address opens the exact verified authored heading offline an
   await expect(card).toContainText('عنوان مطابق في فهرس هذه النسخة المحفوظة: ' + title);
   await expect(card).toContainText('افصل الاتصال لفتح عنوان النسخة المحفوظة مباشرةً');
   await expect(direct).toHaveCount(0);
+  const current=card.getByRole('link',{name:'افتح القسم على الموقع: '+title,exact:true});
+  await expect(current).toHaveAttribute('href',path);
+  await expect(current).toHaveAccessibleDescription(/نسخة الموقع قد تختلف عن النسخة المحفوظة/);
+  await page.evaluate(()=>document.documentElement.style.setProperty('font-size','32px','important'));
+  const currentBox=(await current.boundingBox())!;
+  expect(currentBox.height).toBeGreaterThanOrEqual(44);
+  expect(currentBox.x).toBeGreaterThanOrEqual(0);
+  expect(currentBox.x+currentBox.width).toBeLessThanOrEqual(320.1);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  await page.evaluate(()=>document.documentElement.style.removeProperty('font-size'));
+  await page.getByRole('combobox',{name:'رتّب الدروس'}).selectOption('course');
+  await search.press('Enter');
+  await expect(current).toBeFocused();
+  await expect(page).toHaveURL('/saved');
+  await current.press('Enter');
+  await expect(page).toHaveURL(path);
+  await expect(page.locator('#'+anchor)).toBeFocused();
+  await page.goBack();
+  await expect(search).toHaveValue(address);
+  await expect(current).toBeFocused();
+  await expect(page.getByRole('combobox',{name:'رتّب الدروس'})).toHaveValue('course');
+  expect(await activeBundle(page,slug)).toEqual(original);
+  // The same verified destination stays focused as its available reading mode
+  // changes; it must be relabeled rather than left pretending to be a site link.
+  await context.setOffline(true);
+  await expect(direct).toBeFocused();
+  await expect(current).toHaveCount(0);
+  await expect(direct).toHaveAttribute('href',path);
+  await context.setOffline(false);
+  await expect(current).toBeFocused();
+  await expect(direct).toHaveCount(0);
   // A missing section in the current local index is distinct from a missing
   // lesson, even while the network is available.
   await search.fill(route+'#missing-synthetic-section');
@@ -6421,7 +6452,49 @@ test('saved example address opens the exact verified authored heading offline an
     window.dispatchEvent(new Event('online'));
   });
   await expect(direct).toHaveCount(0);
+  await expect(current).toBeFocused();
+  await expect(current).toHaveAttribute('href',path);
+  // With a verified local-only heading, do not invent an online anchor.
+  const oldAnchor='synthetic-retired-srs-heading';
+  const oldPath=route+'#'+oldAnchor;
+  const oldHtml=html.replaceAll(anchor,oldAnchor);
+  await page.evaluate(async({cacheName,route,oldHtml})=>{
+    const cache=await caches.open(cacheName);
+    await cache.put(new URL(route,location.origin).href,new Response(oldHtml,{headers:{'Content-Type':'text/html; charset=utf-8'}}));
+  },{cacheName:original.pointer.cacheName,route,oldHtml});
+  await page.reload();
+  await page.evaluate(()=>{
+    Object.defineProperty(navigator,'onLine',{configurable:true,value:true});
+    window.dispatchEvent(new Event('online'));
+  });
+  await search.fill(oldPath);
+  await expect(card).toContainText('عنوان مطابق في فهرس هذه النسخة المحفوظة: '+title);
+  await expect(card).toContainText('عنوان محفوظ لا يظهر في الفهرس الحالي');
+  await expect(card.locator('a[data-saved-online-example-slug]')).toHaveCount(0);
+  await search.press('Enter');
   await expect(card.getByRole('link',{name:/^قراءة الدرس/})).toBeFocused();
+  await context.setOffline(true);
+  await page.evaluate(()=>{
+    Object.defineProperty(navigator,'onLine',{configurable:true,value:false});
+    window.dispatchEvent(new Event('offline'));
+  });
+  const oldDirect=card.locator('a[data-saved-offline-example-slug][href="'+oldPath+'"]');
+  await expect(oldDirect).toBeVisible();
+  await search.press('Enter');
+  await expect(oldDirect).toBeFocused();
+  await context.setOffline(false);
+  await page.evaluate(()=>{
+    Object.defineProperty(navigator,'onLine',{configurable:true,value:true});
+    window.dispatchEvent(new Event('online'));
+  });
+  await expect(oldDirect).toHaveCount(0);
+  await expect(card.getByRole('link',{name:/^قراءة الدرس/})).toBeFocused();
+  // Return the synthetic cache fixture to the original bytes.
+  await page.evaluate(async({cacheName,route,html})=>{
+    const cache=await caches.open(cacheName);
+    await cache.put(new URL(route,location.origin).href,new Response(html,{headers:{'Content-Type':'text/html; charset=utf-8'}}));
+  },{cacheName:original.pointer.cacheName,route,html});
+  expect(await activeBundle(page,slug)).toEqual(original);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
 
@@ -6456,6 +6529,17 @@ test('saved title search finds multiple verified cached examples and Back restor
   await expect(status).toContainText(String(total));
   await expect(page.locator('a[data-saved-offline-example-slug]')).toHaveCount(0);
   for(const slug of slugs)await expect(page.locator('#saved-lesson-'+slug).locator('..')).toContainText('افصل الاتصال لفتح عنوان النسخة المحفوظة مباشرةً');
+  await order.selectOption('course');
+  const onlineLinks=page.locator('a[data-saved-online-example-slug]');
+  await expect(onlineLinks).toHaveCount(total);
+  const onlineTarget='/learn/'+slugs[0]+'#'+expected[slugs[0]][1].anchor;
+  const onlineSecond=page.locator('a[data-saved-online-example-slug][href="'+onlineTarget+'"]');
+  await onlineSecond.press('Enter');
+  await expect(page).toHaveURL(onlineTarget);
+  await page.goBack();
+  await expect(search).toHaveValue(query);
+  await expect(order).toHaveValue('course');
+  await expect(onlineSecond).toBeFocused();
   await context.addInitScript(()=>Object.defineProperty(navigator,'onLine',{configurable:true,value:false}));
   await context.setOffline(true);
   await disableHttpCache(context,page);

@@ -145,11 +145,11 @@ function SavedReaderPlace({ item, isOnline, current, onOpen }: {
   </a>;
 }
 
-const savedReadingParts = ['explanation', 'diagram', 'steps', 'quiz', 'rubric', 'site', 'lab', 'example'] as const;
+const savedReadingParts = ['explanation', 'diagram', 'steps', 'quiz', 'rubric', 'site', 'lab', 'example', 'online-example'] as const;
 type SavedReadingPart = (typeof savedReadingParts)[number];
 const savedReadingAttribute = (part: SavedReadingPart) => part === 'site'
   ? 'data-saved-online-reader-slug'
-  : `data-saved-offline-${part}-slug`;
+  : part === 'online-example' ? 'data-saved-online-example-slug' : `data-saved-offline-${part}-slug`;
 
 export function SavedTopicsExperience({ currentPlaces, productionLectures, catalogTrainingFiles }: { currentPlaces: CurrentReaderPlaces; productionLectures: readonly RecoveryLecture[]; catalogTrainingFiles: readonly SavedCatalogTrainingFile[] }) {
   const [query, setQuery] = useState('');
@@ -338,10 +338,10 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
         setReturnToReader(null);
         return true;
       }
-      if (resumeAnchor && part === 'example' && card && read) {
+      if (resumeAnchor && (part === 'example' || part === 'online-example') && card && read) {
         // Multiple matches can belong to one lesson. Restore the exact
         // shortcut only if its heading is still in the verified result.
-        const example = Array.from(card.querySelectorAll<HTMLAnchorElement>('a[data-saved-offline-example-slug]'))
+        const example = Array.from(card.querySelectorAll<HTMLAnchorElement>('a[data-saved-offline-example-slug],a[data-saved-online-example-slug]'))
           .find(link => link.hash === resumeAnchor);
         (example ?? read).focus();
       } else if (resumeAnchor && card && read) {
@@ -384,7 +384,7 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
     const part = savedReadingParts.find(kind => link.hasAttribute(savedReadingAttribute(kind)));
     const shortcutSlug = part ? link.getAttribute(savedReadingAttribute(part)) : null;
     const resumeSlug = link.dataset.savedResumeSlug;
-    keepSearchInCurrentEntry(query, resumeSlug ?? shortcutSlug ?? readingSlug, part, resumeSlug || part === 'example' ? link.hash : undefined);
+    keepSearchInCurrentEntry(query, resumeSlug ?? shortcutSlug ?? readingSlug, part, resumeSlug || part === 'example' || part === 'online-example' ? link.hash : undefined);
   };
 
   const clearSearch = () => {
@@ -453,8 +453,8 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
         const part = savedReadingParts.find(kind => active.hasAttribute(savedReadingAttribute(kind)));
         const shortcutSlug = part ? active.getAttribute(savedReadingAttribute(part)) : null;
         displacedLessonSlug.current = (online
-          ? active.dataset.savedResumeSlug ?? (part !== 'site' ? shortcutSlug : null)
-          : active.dataset.savedUpdateSlug ?? (part === 'site' ? shortcutSlug : null)) ?? null;
+          ? active.dataset.savedResumeSlug ?? (part !== 'site' && part !== 'online-example' ? shortcutSlug : null)
+          : active.dataset.savedUpdateSlug ?? (part === 'site' || part === 'online-example' ? shortcutSlug : null)) ?? null;
       }
       setIsOnline(online);
     };
@@ -956,7 +956,7 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
                       const firstReadable = readableMatches[0];
                       const card = firstReadable && document.getElementById(savedLessonFragment(firstReadable.slug))?.closest('article');
                       const read = card?.querySelector<HTMLAnchorElement>('a[data-saved-lesson-read]');
-                      const exampleShortcut = exampleSearch && !isOnline ? card?.querySelector<HTMLAnchorElement>('a[data-saved-offline-example-slug]') : null;
+                      const exampleShortcut = exampleSearch ? card?.querySelector<HTMLAnchorElement>('a[' + savedReadingAttribute(isOnline ? 'online-example' : 'example') + ']') : null;
                       const fileShortcut = queryFilename && !isOnline ? card?.querySelector<HTMLAnchorElement>('a[data-saved-offline-lab-slug]') : null;
                       // A partial scan is not a verified no-match. Offer the
                       // existing read-only recheck first, but don't activate it.
@@ -1234,6 +1234,12 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
               const verified = !unverifiedSlugs.includes(item.slug);
               const trainingFile = matchingTrainingFile(item.slug);
               const matchedExamples = verified && item.bundleId ? matchingExamples(item.slug) : [];
+              // A verified cached heading is not necessarily present in today's
+              // catalog. Keep the local result, but offer a site shortcut only
+              // for an exact currently indexed destination.
+              const currentExampleHeading = (anchor: string) => Object.hasOwn(currentPlaces, item.slug)
+                ? currentPlaces[item.slug].sections.find(([id]) => id === anchor) : undefined;
+              const onlineExampleHelpId = `saved-online-example-help-${item.slug}`;
               const verifiedAnchors = Object.hasOwn(savedReaderAnchors, item.slug) ? savedReaderAnchors[item.slug] : [];
               const hasSavedSection = (anchor: string) => !isOnline && verified && Boolean(item.bundleId)
                 && verifiedAnchors.includes(anchor);
@@ -1286,7 +1292,10 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
                     {matchedExamples.map(example => <div key={example.anchor} className="[overflow-wrap:anywhere]"><p>عنوان مطابق في فهرس هذه النسخة المحفوظة: {example.label}.</p>
                       {exampleCodeQuery?.filename && matchedSavedExampleCodeNames(exampleCodeQuery.filename,example).map(name=><p key={name}>اسم مطابق في رأس الكود: <bdi className="font-mono [overflow-wrap:anywhere]" dir="ltr">{name}</bdi> · ليس رابط تنزيل.</p>)}
                     </div>)}
-                    {isOnline && <p className="text-[var(--text-muted)]">القراءة مع اتصال قد تعرض نسخة الموقع. افصل الاتصال لفتح عنوان النسخة المحفوظة مباشرةً.</p>}
+                    {isOnline && <>
+                      <p id={onlineExampleHelpId} className="text-[var(--text-muted)]">نسخة الموقع قد تختلف عن النسخة المحفوظة. الرابط للقسم الموجود في الفهرس الحالي، مش ضمان قراءة النسخة المحلية. افصل الاتصال لفتح عنوان النسخة المحفوظة مباشرةً.</p>
+                      {matchedExamples.some(example => !currentExampleHeading(example.anchor)) && <p className="mt-1 text-[var(--text-muted)]">في عنوان محفوظ لا يظهر في الفهرس الحالي. ما بننشئ رابط موقع غير متحقق منه؛ افصل الاتصال لقراءته من النسخة المحلية.</p>}
+                    </>}
                   </div>}
                   {verified && trainingFile && <p className="mt-2 rounded-lg border border-[var(--border-color)] p-2 text-xs leading-6 text-[var(--text-main)]">
                     ملف مطابق في هذه النسخة: <bdi dir="ltr" className="[overflow-wrap:anywhere] font-mono">{trainingFile.filename}</bdi>.
@@ -1380,12 +1389,18 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
 
                   {trainingFile && item.bundleId && <SavedTrainingDownload key={item.bundleId + ':' + item.contentVersion + ':' + trainingFile.filename} item={item} file={trainingFile} />}
 
-                  {!isOnline && matchedExamples.map(matchedExample => <a key={matchedExample.anchor} href={`/learn/${item.slug}#${matchedExample.anchor}`}
-                    data-saved-offline-example-slug={item.slug} onClick={rememberSearchBeforeReading}
-                    aria-describedby={savedLessonVersionLabelId(item.slug)}
-                    className="inline-flex min-h-[44px] max-w-full items-center rounded-xl border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
-                    <span className="min-w-0 [overflow-wrap:anywhere]">افتح القسم المحفوظ: {matchedExample.label}</span>
-                  </a>)}
+                  {matchedExamples.map(matchedExample => {
+                    const current = currentExampleHeading(matchedExample.anchor);
+                    if (isOnline && !current) return null;
+                    return <a key={matchedExample.anchor} href={`/learn/${item.slug}#${matchedExample.anchor}`}
+                      data-saved-offline-example-slug={isOnline ? undefined : item.slug}
+                      data-saved-online-example-slug={isOnline ? item.slug : undefined}
+                      onClick={rememberSearchBeforeReading}
+                      aria-describedby={isOnline ? onlineExampleHelpId : savedLessonVersionLabelId(item.slug)}
+                      className="inline-flex min-h-[44px] max-w-full items-center rounded-xl border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                      <span className="min-w-0 [overflow-wrap:anywhere]">{isOnline ? 'افتح القسم على الموقع: ' + current![1] : 'افتح القسم المحفوظ: ' + matchedExample.label}</span>
+                    </a>;
+                  })}
                   {!isOnline && trainingFile && <a href={`/learn/${item.slug}#${trainingFile.anchor}`}
                     data-saved-offline-lab-slug={item.slug} onClick={rememberSearchBeforeReading}
                     aria-describedby={savedLessonVersionLabelId(item.slug)}
