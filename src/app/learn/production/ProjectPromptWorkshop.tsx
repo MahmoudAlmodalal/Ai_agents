@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { ArrowLeft, Check, Copy, Download } from 'lucide-react';
 import { BEGINNER_PROMPTS, formatProjectPrompt, type ProjectContext, type ProjectPrompt } from '@/src/data/projectPrompts';
@@ -171,24 +171,50 @@ export function ProjectPromptWorkshop({ prompts, guided = false }: { prompts: re
   const snapshotSummary = useRef<HTMLElement>(null);
   const rememberField = useRef<HTMLInputElement>(null);
   const snapshotButton = useRef<HTMLButtonElement>(null);
+  const saveRetryButton = useRef<HTMLButtonElement>(null);
+  const removeRetryButton = useRef<HTMLButtonElement>(null);
+  const storageNoticeId = useId();
+  const recoveryOrigin = useRef<HTMLElement | null>(null);
+  // A cross-tab revision can disable the focused checkbox or remove a retry
+  // button. Remember only these actual origins; never move focus from an
+  // editor field or a different control the learner chose.
+  const rememberRecoveryOrigin = useCallback(() => {
+    const active = document.activeElement;
+    if (active instanceof HTMLElement &&
+      (active === rememberField.current || active === saveRetryButton.current || active === removeRetryButton.current)) {
+      recoveryOrigin.current = active;
+    }
+  }, []);
+  useLayoutEffect(() => {
+    const origin = recoveryOrigin.current;
+    recoveryOrigin.current = null;
+    if (!origin || !snapshotButton.current) return;
+    const disabled = origin === rememberField.current && rememberField.current?.disabled;
+    if ((!origin.isConnected || disabled) &&
+      (document.activeElement === origin || document.activeElement === document.body)) {
+      snapshotButton.current.focus();
+    }
+  }, [storageIssue, externalChange]);
   const mayCreateSavedCopy = useRef(false);
   // Compare before writes and removals; localStorage is not a cross-tab transaction.
   const savedRevision = useRef<string | null>(null);
 
   const pauseForNewerDraft = useCallback(() => {
+    rememberRecoveryOrigin();
     mayCreateSavedCopy.current = false;
     setRemember(false);
     setRemovedSavedCopy(false);
     setStorageIssue(null);
     setExternalChange('updated');
-  }, []);
+  }, [rememberRecoveryOrigin]);
 
   const pauseForUnreadableDraft = useCallback(() => {
+    rememberRecoveryOrigin();
     mayCreateSavedCopy.current = false;
     setRemember(false);
     setRemovedSavedCopy(false);
     setStorageIssue('invalid');
-  }, []);
+  }, [rememberRecoveryOrigin]);
 
   useEffect(() => {
     if (!guided) {
@@ -277,6 +303,7 @@ export function ProjectPromptWorkshop({ prompts, guided = false }: { prompts: re
         return;
       }
       if (raw === null) {
+        rememberRecoveryOrigin();
         savedRevision.current = null;
         mayCreateSavedCopy.current = false;
         setRemember(false);
@@ -290,7 +317,7 @@ export function ProjectPromptWorkshop({ prompts, guided = false }: { prompts: re
     }
     window.addEventListener('storage', onExternalChange);
     return () => window.removeEventListener('storage', onExternalChange);
-  }, [guided, remember, pauseForNewerDraft, pauseForUnreadableDraft]);
+  }, [guided, remember, pauseForNewerDraft, pauseForUnreadableDraft, rememberRecoveryOrigin]);
 
   const saveProgress = useCallback(() => {
     if (!guided || !ready || !remember) return;
@@ -448,21 +475,21 @@ export function ProjectPromptWorkshop({ prompts, guided = false }: { prompts: re
         </div>}
         <label><input ref={rememberField} type="checkbox" disabled={!ready || storageIssue === 'invalid' || externalChange === 'updated'} checked={remember} onChange={event => changeRemember(event.target.checked)} /> احفظ تقدّمي وفكرتي على هذا المتصفح</label>
         {storageIssue === 'remove' ? <>
-          <p role="alert">ما قدرنا نمسح النسخة القديمة. الحفظ الجديد متوقّف في هذه الجلسة، بس النسخة القديمة ممكن تضل موجودة وتظهر مرة ثانية لو سكّرت الصفحة قبل ما ينجح المسح.</p>
-          <button type="button" className={styles.secondary} onClick={() => removeSavedProgress(true)}>أعد محاولة مسح النسخة المحفوظة</button>
-        </> : storageIssue === 'invalid' ? <p role="alert">النسخة المحفوظة غير قابلة للقراءة؛ تُركت كما هي. فيك تكمّل بهاي الجلسة وتنسخ أو تنزّل ملخّص النص اللي كتبته.</p>
-          : storageIssue === 'read' ? <p role="alert">المتصفح ما سمح بقراءة النسخة المحفوظة. هذا لا يعني أنها انحذفت.</p>
+          <p id={storageNoticeId} role="alert">ما قدرنا نمسح النسخة القديمة. الحفظ الجديد متوقّف في هذه الجلسة، بس النسخة القديمة ممكن تضل موجودة وتظهر مرة ثانية لو سكّرت الصفحة قبل ما ينجح المسح.</p>
+          <button type="button" className={styles.secondary} ref={removeRetryButton} onClick={() => removeSavedProgress(true)}>أعد محاولة مسح النسخة المحفوظة</button>
+        </> : storageIssue === 'invalid' ? <p id={storageNoticeId} role="alert">النسخة المحفوظة غير قابلة للقراءة؛ تُركت كما هي. فيك تكمّل بهاي الجلسة وتنسخ أو تنزّل ملخّص النص اللي كتبته.</p>
+          : storageIssue === 'read' ? <p id={storageNoticeId} role="alert">المتصفح ما سمح بقراءة النسخة المحفوظة. هذا لا يعني أنها انحذفت.</p>
           : storageIssue === 'write' ? <>
-            <p role="alert">المتصفح ما سمح بحفظ التغييرات الجديدة. آخر تعديل ظاهر هون بس، وممكن تظل النسخة السابقة محفوظة. إذا استمر العطل، نزّل ملخّص هاي الجلسة قبل ما تسكّر الصفحة.</p>
-            <button type="button" className={styles.secondary} onClick={retrySaveProgress}>أعد محاولة حفظ التغييرات</button>
+            <p id={storageNoticeId} role="alert">المتصفح ما سمح بحفظ التغييرات الجديدة. آخر تعديل ظاهر هون بس، وممكن تظل النسخة السابقة محفوظة. إذا استمر العطل، نزّل ملخّص هاي الجلسة قبل ما تسكّر الصفحة.</p>
+            <button type="button" className={styles.secondary} ref={saveRetryButton} onClick={retrySaveProgress}>أعد محاولة حفظ التغييرات</button>
           </>
-          : removedSavedCopy ? <p role="status">انمسحت النسخة المحفوظة. اللي كتبته في هالجلسة لسه ظاهر.</p>
-          : externalChange === 'updated' ? <p role="alert">في نسخة أحدث محفوظة. وقفنا الحفظ هون حتى ما نستبدلها. نزّل ملخّص هاي الجلسة قبل إعادة فتح الورشة إذا بدك تراجع النسخة الأحدث.</p>
-          : externalChange === 'other-tab' ? <p role="status">انمسحت النسخة المحفوظة بتبويب ثاني. اللي كتبته هنا ما تغيّر، والحفظ متوقّف.</p>
-          : externalChange === 'missing' ? <p role="status">ما عدنا لقينا النسخة المحفوظة. وقفنا الحفظ، واللي كتبته هون ما تغيّر.</p>
-          : retriedSave ? <p role="status">انحفظت التغييرات على هذا المتصفح.</p>
+          : removedSavedCopy ? <p id={storageNoticeId} role="status">انمسحت النسخة المحفوظة. اللي كتبته في هالجلسة لسه ظاهر.</p>
+          : externalChange === 'updated' ? <p id={storageNoticeId} role="alert">في نسخة أحدث محفوظة. وقفنا الحفظ هون حتى ما نستبدلها. نزّل ملخّص هاي الجلسة قبل إعادة فتح الورشة إذا بدك تراجع النسخة الأحدث.</p>
+          : externalChange === 'other-tab' ? <p id={storageNoticeId} role="status">انمسحت النسخة المحفوظة بتبويب ثاني. اللي كتبته هنا ما تغيّر، والحفظ متوقّف.</p>
+          : externalChange === 'missing' ? <p id={storageNoticeId} role="status">ما عدنا لقينا النسخة المحفوظة. وقفنا الحفظ، واللي كتبته هون ما تغيّر.</p>
+          : retriedSave ? <p id={storageNoticeId} role="status">انحفظت التغييرات على هذا المتصفح.</p>
           : <p>الحفظ اختياري، على هذا المتصفح فقط. إلغاء الاختيار يوقف الحفظ ويطلب مسح النسخة القديمة.</p>}
-        {(storageIssue || externalChange) && <button type="button" className={`${styles.secondary} justify-self-start`} ref={snapshotButton} onClick={openSnapshot}>افتح ملخّص الجلسة الحالية</button>}
+        {(storageIssue || externalChange) && <button type="button" className={`${styles.secondary} justify-self-start`} ref={snapshotButton} aria-describedby={storageNoticeId} onClick={openSnapshot}>افتح ملخّص الجلسة الحالية</button>}
       </div>}
       {guided && <div className="mb-3">
         <h3 id="workshop-project-idea" tabIndex={-1} className={`${styles.jumpTarget} mb-2 font-bold`}>اكتب فكرة مشروعك</h3>
