@@ -1,4 +1,5 @@
-import {expect,test} from '@playwright/test';
+import {expect,test,type Page} from '@playwright/test';
+import {getAllTopics} from '../src/lib/topicRegistry';
 
 const route='/learn/react-components-state';
 const target='react-listener-cleanup-proof';
@@ -110,31 +111,66 @@ test('a newly saved reader searches the actual cached index disconnected with no
   await expect(fresh.locator('#'+target)).toBeFocused();
 });
 
+// The course grows over time. Derive expected native links independently from the
+// authored HTML, rather than pinning only a count that drifts when a lab is added.
+// Separately rendered React exercises are explicit destinations, not HTML entries.
+async function expectedNativeExampleLinks(page:Page,slug:string){
+  const topic=getAllTopics().find(item=>item.slug===slug)!;
+  const authored=await page.evaluate(html=>{
+    const document=new DOMParser().parseFromString(html,'text/html');
+    const counts=new Map<string,number>();
+    for(const element of document.querySelectorAll('[id]')){
+      counts.set(element.id,(counts.get(element.id)??0)+1);
+    }
+    return [...document.querySelectorAll('h3[id],h4[id]')].filter(heading=>
+      /^[a-z][a-z0-9_-]*$/i.test(heading.id)&&!heading.id.startsWith('reader-')&&
+      Boolean(heading.textContent?.trim())&&counts.get(heading.id)===1
+    ).map(heading=>heading.id);
+  },topic.htmlContent);
+  if(slug==='react-components-state'){
+    for(const id of ['react-search-practice','react-row-key-practice','react-state-queue-practice',
+      'react-nested-state-practice','react-derived-selection-practice']){
+      if(!authored.includes(id))authored.push(id);
+    }
+  }
+  return authored.map(id=>'#'+id);
+}
+
 const longReaders=[
-  ['github-docs-collaboration',10,'github-revert-scope-proof','revert_scope_lab.py'],
-  ['react-components-state',14,'react-listener-cleanup-proof','listener_cleanup_lab.mjs'],
-  ['python-backend-foundation',11,'python-runtime-mode-proof','runtime_mode_lab.py'],
-  ['backend-architecture-api-contracts',16,'api-pagination-mutable-proof','mutable_cursor_lab.py'],
-  ['services-selectors',13,'services-replay-atomicity-proof','replay_atomicity_lab.py'],
-  ['frontend-backend-integration',18,'integration-session-switch-proof','session_switch_lab.mjs'],
-  ['full-stack-journey-testing',13,'test-pipeline-status-proof','pipeline_status_lab.sh'],
-  ['database-performance-engineering',14,'db-pooled-percentile-proof','percentile_pool_lab.py'],
-  ['project-handoff-package',11,'handoff-executable-mode-proof','handoff_exec_mode_lab.py'],
+  ['github-docs-collaboration','github-revert-scope-proof','revert_scope_lab.py'],
+  ['react-components-state','react-listener-cleanup-proof','listener_cleanup_lab.mjs'],
+  ['typescript-types','ts-entity-id-proof','entity_id_lab.ts'],
+  ['postgresql-database-setup','postgres-not-valid-proof','postgres_not_valid_lab.mjs'],
+  ['python-backend-foundation','python-runtime-mode-proof','runtime_mode_lab.py'],
+  ['backend-architecture-api-contracts','api-pagination-mutable-proof','mutable_cursor_lab.py'],
+  ['services-selectors','services-replay-atomicity-proof','replay_atomicity_lab.py'],
+  ['frontend-backend-integration','integration-session-switch-proof','session_switch_lab.mjs'],
+  ['full-stack-journey-testing','test-pipeline-status-proof','pipeline_status_lab.sh'],
+  ['database-performance-engineering','db-pooled-percentile-proof','percentile_pool_lab.py'],
+  ['project-handoff-package','handoff-executable-mode-proof','handoff_exec_mode_lab.py'],
 ] as const;
 
-for(const [slug,count,anchor,filename] of longReaders){
+for(const [slug,anchor,filename] of longReaders){
   test(`local quick search in ${slug} reaches only its actual authored entry`,async({page})=>{
     await page.setViewportSize({width:320,height:800});
     await page.goto('/learn/'+slug+'#reader-example-index-open');
     const outer=page.locator('#reader-example-index').locator('..');
     await expect(outer).toHaveAttribute('open','');
     const native=outer.locator('a[id^="reader-example-index-link-"]');
-    await expect(native).toHaveCount(count);
+    const expected=await expectedNativeExampleLinks(page,slug);
+    expect(expected.length).toBeGreaterThanOrEqual(10);
+    expect(expected).toContain('#'+anchor);
+    const actual=()=>native.evaluateAll(links=>links.map(link=>link.getAttribute('href')));
+    await expect.poll(actual).toEqual(expected);
+    expect(await native.evaluateAll(links=>links.every(link=>{
+      const id=link.getAttribute('href')?.slice(1);
+      return Boolean(id&&document.getElementById(id));
+    }))).toBe(true);
     const summary=outer.getByText('ابحث ضمن أمثلة هذا الدرس',{exact:true});
     await summary.press('Enter');
     const finder=outer.getByRole('search',{name:'بحث محلي في أمثلة الدرس'});
     const input=finder.getByRole('searchbox');
-    const nonexistent=longReaders.find(row=>row[0]!==slug)![3];
+    const nonexistent=longReaders.find(row=>row[0]!==slug)![2];
     await input.fill(nonexistent);
     await expect(finder.getByRole('link')).toHaveCount(0);
     await expect(finder.getByRole('status')).toContainText('ما لقينا');
@@ -152,7 +188,7 @@ for(const [slug,count,anchor,filename] of longReaders){
     await page.locator('section[aria-labelledby="'+anchor+'"]').getByRole('link',{name:'ارجع لنفس المثال في فهرس الدرس',exact:true}).press('Enter');
     await expect(page.locator('#reader-example-index-link-'+anchor)).toBeFocused();
     await expect(input).toHaveValue(filename);
-    await expect(native).toHaveCount(count);
+    await expect.poll(actual).toEqual(expected);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
   });
 }
