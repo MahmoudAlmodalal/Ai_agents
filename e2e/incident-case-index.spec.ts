@@ -815,3 +815,53 @@ test('relative improvement does not replace the current rate in the recovery gat
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`alert clock uncertainty leaves the delivery deadline undecided when the possible interval straddles the limit (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/19#incident-case-index');
+      const entry = page.getByRole('navigation', { name: 'أمثلة قراءة الأعطال', exact: true }).getByRole('link', { name: 'إنشاء التنبيه أو وصوله' });
+      await entry.press('Enter');
+      const summary = page.locator('#incident-example-alert-delivery');
+      await expect(summary).toBeFocused();
+      if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+      const example = page.getByRole('region', { name: 'السجلّان بتوقيت UTC. هل نعرف مدة الوصول بدقّة؟' });
+      await expect(example.locator('bdi')).toHaveText(['10:00:00 UTC', '10:04:30 UTC']);
+      await expect(example).toContainText('الفرق الظاهر ٢٧٠ ثانية');
+      await expect(example).toContainText('ما بنفترض إن الخطأين بيتعادلوا');
+      const cases = example.locator('dl > div');
+      await expect(cases).toHaveCount(3);
+      await expect(cases.nth(0)).toContainText('١٨٠ إلى ٣٠٠ ثانية');
+      await expect(cases.nth(0)).toContainText('تحقق الشرط ضمن حدود القياس المفترضة');
+      await expect(cases.nth(1)).toContainText('٢١٠ إلى ٣٣٠ ثانية');
+      await expect(cases.nth(1)).toContainText('التنبيه وصل، لكن تحقق المهلة غير مؤكّد');
+      await expect(cases.nth(2)).toContainText('٣١٠ إلى ٤٣٠ ثانية');
+      await expect(cases.nth(2)).toContainText('لم يتحقّق الشرط ضمن حدود القياس المفترضة');
+      await expect(example).toContainText('لا تستخدم مجال الـ٦٠ ثانية من هذا المثال في مشروعك');
+      await expect(example).toContainText('ما قسنا ساعات فعلية ولا أرسلنا تنبيهًا');
+      await page.evaluate(() => { document.documentElement.style.fontSize = '32px'; });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      const link = example.getByRole('link', { name: 'افتح قالب توثيق حدود توقيت التنبيه' });
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      await expect(page).toHaveURL('/learn/production/19#incident-runbook-worksheet');
+      const sheet = page.locator('#incident-runbook-worksheet');
+      await expect(sheet).toBeFocused();
+      const panel = sheet.locator('..');
+      if (await panel.getAttribute('open') === null) await sheet.press('Enter');
+      const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+      await expect(field).toHaveValue(/إذا قست مهلة التنبيه بين مصدرين:.*دليل حدود خطأ التوقيت وقت الحدثين أو غير متاح.*مجال المدة الممكنة أو غير مؤكّد.*الحدّ وحكم المهلة/);
+      await expect(field).not.toHaveValue(/10:04:30|٢١٠ إلى ٣٣٠|٣١٠ إلى ٤٣٠/);
+      const [file] = await Promise.all([
+        page.waitForEvent('download'),
+        panel.getByRole('link', { name: 'تنزيل القالب: runbook.md' }).press('Enter'),
+      ]);
+      expect(readFileSync(await file.path(), 'utf8')).toBe(await field.inputValue());
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
