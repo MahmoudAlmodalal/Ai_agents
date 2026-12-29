@@ -2812,6 +2812,7 @@ test.describe('production offline bundles', () => {
 
     await context.setOffline(true);
     const fresh = await context.newPage();
+    await fresh.addInitScript(() => Object.defineProperty(navigator, 'onLine', { configurable: true, value: false }));
     await fresh.setViewportSize({ width: 390, height: 844 });
     await disableHttpCache(context, fresh);
     expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
@@ -2831,7 +2832,9 @@ test.describe('production offline bundles', () => {
     await expect(terms.getByRole('heading')).toBeFocused();
     await expect(terms).toContainText('الحالة المستبعَدة بفلتر ممكن ما تظهر في القائمة أصلًا');
     await expect(terms).toContainText('رابط «في القاموس» يفتح صفحة ثانية ويحتاج اتصالًا');
-    await expect(terms.getByRole('link', { name: 'Skipped في القاموس', exact: true })).toHaveAttribute('href', '/glossary#term-skipped');
+    const skippedTerm = terms.getByRole('link', { name: 'Skipped في القاموس', exact: true });
+    await expect(skippedTerm).toHaveAttribute('aria-disabled', 'true');
+    await expect(skippedTerm).not.toHaveAttribute('href', /.+/);
     await assertFreshSavedRevision(fresh, slug);
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 
@@ -3650,7 +3653,9 @@ test.describe('production offline bundles', () => {
     await expect(related.getByRole('link')).toHaveAttribute('href', '/prompts/prompt-05-user-flow');
     await expect(related).toContainText('يحتاج اتصالًا بالإنترنت');
     const glossary = fresh.getByRole('region', { name: 'مصطلحات هذا الدرس' });
-    await expect(glossary.getByRole('link', { name: 'User Flow في القاموس', exact: true })).toHaveAttribute('href', '/glossary#user-flow');
+    const userFlowTerm = glossary.getByRole('link', { name: 'User Flow في القاموس', exact: true });
+    await expect(userFlowTerm).toHaveAttribute('aria-disabled', 'true');
+    await expect(userFlowTerm).not.toHaveAttribute('href', /.+/);
     await expect(glossary.locator('dd').first()).not.toHaveText('');
     const contents = fresh.getByRole('navigation', { name: 'داخل الموضوع' });
     await contents.getByRole('link', { name: 'المخطط التفاعلي', exact: true }).click();

@@ -5,7 +5,7 @@ import { supplementalExampleSources, supplementalExampleLinkId, supplementalExam
 import { TopicPromptFileRelations } from '@/src/components/TopicPromptFileRelations';
 import { reviewedOutputAnchorForRow } from '@/src/data/promptOutputRoutes';
 import Link from 'next/link';
-import { ReaderGlossaryTerms } from '@/src/components/ReaderGlossaryTerms';
+import { ReaderGlossaryTermLink, ReaderGlossaryTerms } from '@/src/components/ReaderGlossaryTerms';
 import { ReaderPromptIndexJump, ReaderPromptReferences } from '@/src/components/ReaderPromptReferences';
 import { OutputReviewUses } from '@/src/components/OutputReviewUses';
 import { PrerequisiteLinks } from '@/src/components/PrerequisiteLinks';
@@ -577,16 +577,13 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
                     : undefined;
                   return <div key={item.anchor}>
                     <dt>
-                      <Link
+                      <ReaderGlossaryTermLink
                         href={`/glossary#${item.anchor}`}
-                        data-reader-glossary-term=""
-                        aria-describedby="reader-glossary-connection"
-                        prefetch={false}
                         className="inline-flex min-h-[44px] max-w-full flex-wrap items-center gap-x-2 rounded-lg text-sm font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
                       >
                         <bdi dir="ltr" lang="en" className="min-w-0 font-mono underline underline-offset-4 [overflow-wrap:anywhere]">{item.term}</bdi>
                         <span className="no-print shrink-0 rounded-md border border-[var(--border-color)] px-1.5 text-xs">في القاموس</span>
-                      </Link>
+                      </ReaderGlossaryTermLink>
                     </dt>
                     <dd className="text-sm leading-7 text-[var(--text-muted)]">
                       <p>{item.meaning}</p>
