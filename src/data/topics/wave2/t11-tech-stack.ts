@@ -546,6 +546,100 @@ console.log("Local objects only; React and API NOT RUN");</code></pre>
     <!-- reader-example-return:ts-readonly-snapshot-proof -->
   </section>
 
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="ts-async-callback-proof">
+    <h4 id="ts-async-callback-proof" class="text-lg font-black">مختبر TypeScript: استدعينا الدالة، هل انتظرنا اكتمالها؟</h4>
+    <p class="mt-2 leading-7">دالة بتقبل callback يرجع <bdi dir="ltr"><code>void</code></bdi> ممكن تقبل دالة ترجع Promise لأن النداء لا يستخدم قيمتها. نجاح الترجمة ما يعني إن المستدعي انتظرها. إذا مرّر وكيل البرمجة دالة async إلى <bdi dir="ltr"><code>forEach</code></bdi>، بدء العمل مش إثبات إنه خلص. في المثال عندنا بطاقتان تدريبيتان ومهمتان محليتان، نتحكم في وقت السماح لهما بالإكمال بدل استخدام مهلة عشوائية.</p>
+    <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>async_callback_lab.ts</code></bdi> في مجلد تدريب مستقل فيه TypeScript وNode.js. استخدم مجلد إخراج جديد لكل تجربة، وشغّل الناتج فقط عند نجاح المترجم. لا اتصالات أو ملفات مشروع أو عمليات حفظ.</p>
+    <pre dir="ltr" class="whitespace-pre-wrap break-words text-left text-xs leading-6">npx --no-install tsc --strict --target ES2022 --module commonjs --skipLibCheck --noEmitOnError --outDir out-callback async_callback_lab.ts
+node out-callback/async_callback_lab.js</pre>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">TypeScript · async_callback_lab.ts</span><button class="copy-btn" type="button" aria-label="نسخ مختبر انتظار الدالة">نسخ الكود</button></div>
+      <pre class="code-content"><code>type Apply = (id: string) =&gt; Promise&lt;void&gt;;
+
+function legacyRun(ids: string[], apply: (id: string) =&gt; void): void {
+  ids.forEach(apply);
+}
+
+async function awaitedRun(ids: string[], apply: Apply): Promise&lt;void&gt; {
+  for (const id of ids) await apply(id);
+}
+
+function gate() {
+  let open: () =&gt; void = () =&gt; { throw new Error("gate not initialized"); };
+  const promise = new Promise&lt;void&gt;(resolve =&gt; { open = resolve; });
+  return { promise, open };
+}
+
+function check(label: string, actual: unknown, expected: unknown) {
+  if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+    throw new Error(label + ": " + JSON.stringify(actual));
+  }
+  console.log(label, JSON.stringify(actual));
+}
+
+async function main() {
+  const ids = ["BH-01", "BH-02"];
+  const legacyGate = gate();
+  const legacy: string[] = [];
+  const pending: Promise&lt;void&gt;[] = [];
+  const applyLegacy: Apply = id =&gt; {
+    const job = (async () =&gt; {
+      await legacyGate.promise;
+      legacy.push(id);
+    })();
+    pending.push(job);
+    return job;
+  };
+
+  // TypeScript accepts a Promise-returning callback in a void slot.
+  legacyRun(ids, applyLegacy);
+  check("legacy returned", [pending.length, legacy], [2, []]);
+  legacyGate.open();
+  await Promise.all(pending); // Independent test observer, not legacyRun.
+  check("legacy after observation", legacy, ids);
+
+  const orderedGate = gate();
+  const started: string[] = [];
+  const done: string[] = [];
+  let settled = false;
+  const observed = awaitedRun(ids, async id =&gt; {
+    started.push(id);
+    await orderedGate.promise;
+    done.push(id);
+  }).then(() =&gt; { settled = true; });
+  await Promise.resolve();
+  check("awaited before gate", [started, done, settled],
+    [["BH-01"], [], false]);
+  orderedGate.open();
+  await observed;
+  check("awaited after gate", [started, done, settled],
+    [ids, ids, true]);
+
+  if (false) {
+    // @ts-expect-error Intentional Promise-return contract diagnostic.
+    await awaitedRun(ids, (_id: string) =&gt; {});
+  }
+  console.log("Local promises only; storage and API NOT RUN");
+}
+
+main().catch(error =&gt; {
+  console.error(error);
+  throw error;
+});</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف ترتيب البدء والإكمال</summary>
+      <ul class="space-y-2 text-sm leading-7">
+        <li>الدالة القديمة رجعت بينما المهمتان معلّقتان: <bdi dir="ltr"><code>legacy returned [2,[]]</code></bdi>. المترجم قبل callback لكن المستدعي لم ينتظرها. بعد فتح البوابة، مراقب الاختبار المستقل انتظر المهمتين وظهر المعرّفان.</li>
+        <li>في المسار المتسلسل، قبل البوابة بدأت البطاقة الأولى فقط، ولا واحدة مكتملة والدالة لسه ما انتهت: <bdi dir="ltr"><code>[["BH-01"],[],false]</code></bdi>. بعد السماح بالإكمال، بدأت الثانية وانتهت الدالة بعد الاثنتين.</li>
+        <li>تعليق <bdi dir="ltr"><code>@ts-expect-error</code></bdi> داخل فرع لا يعمل يثبت وجود تشخيص لدالة لا ترجع Promise عند طلب العقد الجديد. في نسخة مستقلة احذف التعليق وتوقّع رفض الترجمة. وفي نسخة أخرى غيّر جسم awaitedRun إلى <bdi dir="ltr"><code>ids.forEach(apply);</code></bdi>؛ العقد الخارجي لسه Promise، لكن اختبار ترتيب الإكمال يفشل.</li>
+      </ul>
+      <p class="mt-2 leading-7">اختر التنفيذ المتسلسل لما الشرط يتطلب ترتيبًا محددًا. لو كانت المهام مستقلة قد يكون انتظار كل الوعود معًا مناسبًا؛ لا تستنتج من المثال أن الكتابات المتزامنة آمنة أو أن الحفظ المجمّع ذري. كل الوعود هنا اصطناعية ولا API أو تخزين.</p>
+    </details>
+    <p class="mt-2 leading-7"><strong>طبّق على مشروعك:</strong> في <bdi dir="ltr"><code>docs/TYPESCRIPT_GUIDELINES.md</code></bdi> سجّل توقيع callback، مَن ينتظر الوعد، دليل الإكمال لكل مهمة، والمتوقع والمشاهد عند تعليق العمل. افحص معالجة الأخطاء والحفظ وقراءة السجلات بشكل مستقل حسب عقد مشروعك. إذا ما شغّلت الفحص، سجّل «لم يُنفّذ».</p>
+    <!-- reader-example-return:ts-async-callback-proof -->
+  </section>
+
   <div class="callout tip my-6"><p class="leading-7">المواضيع 30–32 تجهز عقود البيانات وأمثلة المكونات وخريطة التنسيق قبل إنشاء التطبيق. اكتب المسودات الآن؛ بعد تهيئة مشروع Next.js في الموضوع 33 انقلها إلى ملفات المشروع وشغّل فحص الأنواع والعرض. لا تفترض وجود npm scripts أو Tailwind مهيأ قبل ذلك.</p></div>
 
   <!-- 2. Converting ERD & Domain Model to TS Interfaces -->
