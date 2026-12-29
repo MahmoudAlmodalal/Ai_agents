@@ -107,6 +107,8 @@
 .evidence > div { min-width: 0; }
 .evidence code { overflow-wrap: anywhere; font-size: .88rem; color: var(--blue); }
 .lessonNav { border-block-start: 1px solid var(--line); padding-block-start: 1rem; }
+.starterPage .lessonNav .primary[aria-disabled="true"] { background: var(--paper); border-color: var(--line); }
+@media print { .starterPage .lessonNav > p[role="status"] { display: none; } }
 
 @media (max-width: 60rem) {
   .lessonList { grid-template-columns: repeat(2,minmax(0,1fr)); }

@@ -41,7 +41,7 @@ export function ReaderOnlineDestinationLink({href, children, className, describe
     // already-online browser offline.
     if (disconnected) markOffline();
   }
-  return <a href={offline ? undefined : href} target={newTab ? "_blank" : undefined} rel={newTab ? "noopener" : undefined}
+  return <a href={offline ? undefined : href} target={newTab ? "_blank" : undefined} rel={newTab ? "noopener noreferrer" : undefined}
     role={offline ? 'link' : undefined}
     tabIndex={offline ? 0 : undefined} aria-disabled={offline || undefined}
     aria-describedby={describedBy + (offline ? ' ' + statusId : '')}

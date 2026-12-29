@@ -4,6 +4,7 @@ import { BEGINNER_PROMPTS } from '@/src/data/projectPrompts';
 import { productionLessonPath } from '@/src/data/productionTrack';
 import { INTEGRATION_WORKSHEET_ID, productionWorksheetPath, QA_BLOCKED_SETUP_EXAMPLE_ID, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import { coursePageMetadata } from '@/src/app/metadata';
+import { ReaderOnlineDestinations, ReaderOnlineDestinationLink } from '@/src/components/ReaderOnlineDestinations';
 import { ProjectPromptWorkshop } from '../ProjectPromptWorkshop';
 import styles from '../production.module.css';
 
@@ -166,12 +167,14 @@ export default function ProjectStarterPage() {
         <p>جرّبت أول ميزة ووثّقت تشغيلها؟ الآن طبّق مراجعة الكود والاختبار والنشر على نفس مشروعك.</p>
         <p id="starter-next-worksheet-guide">إذا بدك تبدأ بتوثيق كيف وصلت النتيجة من الواجهة، افتح قالب مراجعة الربط الفارغ. القالب ما بياخد ملاحظاتك من الورشة، وبيفتح بتبويب جديد حتى تضل مسودتك هون.</p>
         <p id="starter-next-lecture-guide">إذا نص الورشة لسه مش محفوظ، الانتقال من هالتبويب ممكن يضيّعه. نزّل ملخّص الجلسة أولًا أو افتح المحاضرة بتبويب جديد وخلي الورشة مفتوحة؛ المحاضرة الجديدة ما بتستورد ملاحظاتك تلقائيًا.</p>
-        <div className={styles.actions}>
-          <a href="#workshop-export-guide" className={styles.secondary}>ارجع لدليل ملخّص الورشة قبل الانتقال</a>
-          <Link className={styles.primary} href={productionLessonPath(14)} aria-describedby="starter-next-lecture-guide">تابع إلى المحاضرة ١٤ <ArrowLeft size={16} aria-hidden="true" /></Link>
-          <a href={productionLessonPath(14)} className={`${styles.secondary} no-print`} target="_blank" rel="noopener noreferrer" aria-describedby="starter-next-lecture-guide">افتح المحاضرة ١٤ (تبويب جديد)</a>
-          <a href={productionWorksheetPath(14, INTEGRATION_WORKSHEET_ID)} className={`${styles.secondary} no-print`} target="_blank" rel="noopener" aria-describedby="starter-next-worksheet-guide">افتح قالب مراجعة الربط (تبويب جديد)</a>
-        </div>
+        <ReaderOnlineDestinations offlineMessage="الاتصال غير متاح حاليًا؛ فتح المحاضرة والقالب بحاجة للاتصال. لسه بإمكانك ترجع لدليل الملخّص وتنزّل نص الجلسة بدون إنترنت.">
+          <div className={styles.actions}>
+            <a href="#workshop-export-guide" className={styles.secondary}>ارجع لدليل ملخّص الورشة قبل الانتقال</a>
+            <ReaderOnlineDestinationLink className={styles.primary} href={productionLessonPath(14)} describedBy="starter-next-lecture-guide">تابع إلى المحاضرة ١٤ <ArrowLeft size={16} aria-hidden="true" /></ReaderOnlineDestinationLink>
+            <ReaderOnlineDestinationLink href={productionLessonPath(14)} className={`${styles.secondary} no-print`} newTab describedBy="starter-next-lecture-guide">افتح المحاضرة ١٤ (تبويب جديد)</ReaderOnlineDestinationLink>
+            <ReaderOnlineDestinationLink href={productionWorksheetPath(14, INTEGRATION_WORKSHEET_ID)} className={`${styles.secondary} no-print`} newTab describedBy="starter-next-worksheet-guide">افتح قالب مراجعة الربط (تبويب جديد)</ReaderOnlineDestinationLink>
+          </div>
+        </ReaderOnlineDestinations>
       </footer>
     </div>
   );
