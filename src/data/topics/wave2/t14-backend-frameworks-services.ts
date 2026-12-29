@@ -2469,7 +2469,7 @@ for name, identity, old_claim, request_id, expected in cases:
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="auth-scoped-pages-proof">
     <h4 id="auth-scoped-pages-proof" class="text-lg font-black">مختبر: صفحة الطلبات تعرض طلباتي فقط، شو عن العدد الكلي؟</h4>
     <p class="mt-2 leading-7">لو أخفى الخادم طلبات زميلك في القائمة بعد حساب العدد وتقسيم الصفحات، فقد يبقى عدد سجلات الآخرين ظاهرًا، وقد تفقد الصفحة نتائج مسموحة. طبّق نطاق الصلاحية قبل العدّ والترقيم، واستعمله أيضًا عند قراءة سجل منفرد. هنا سياسة تدريبية لمسار طالب فقط، لا تغيّر صلاحيات الموظف في BorrowHub.</p>
-    <p class="mt-2 leading-7">أربع سجلات وهمية مرتبة بالتناوب بين A وB. لكل طالب صفحتان بحجم عنصر واحد ومجموع 2، لا 4. الحساب C لا يملك طلبات. في هذه السياسة نرجع نفس 404 لطلب خارج النطاق أو مفقود، و403 لدور لا يسمح له المسار التدريبي، و401 حين لا توجد هوية موثقة. لا نعمّم 404 على جميع العقود.</p>
+    <p class="mt-2 leading-7">أربع سجلات وهمية مرتبة بالتناوب بين A وB. قبل التشغيل توقّع: ماذا يحصل مع الطالب A عند <bdi dir="ltr">offset=1</bdi> إذا قطّعنا القائمة العامة أولًا ثم أخفينا السجلات غير المسموحة؟ لكل طالب صفحتان بحجم عنصر واحد ومجموع 2، لا 4. الصفحة الثالثة فارغة لكن مجموع الطالب يبقى 2؛ الحساب C لا يملك طلبات ومجموعه 0. في هذه السياسة نرجع نفس 404 لطلب خارج النطاق أو مفقود، و403 لدور لا يسمح له المسار التدريبي، و401 حين لا توجد هوية موثقة. لا نعمّم 404 على جميع العقود.</p>
     <p class="mt-2 leading-7">انسخ المقطع لملف <code dir="ltr">scoped_requests_lab.py</code> وشغّله بـ <code dir="ltr">python scoped_requests_lab.py</code> دون <code dir="ltr">-O</code> في بيئة تدريبية فيها FastAPI وhttpx. يستخدم TestClient داخل العملية؛ استبدال <code dir="ltr">verified_actor</code> موجود داخل الاختبار فقط ويحذف بعده. لا تستخدم الهوية التمثيلية في خادم حقيقي، ولا تقبلها من طلب HTTP. لا يوجد JWT أو قاعدة بيانات أو حفظ.</p>
     <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-4" dir="ltr">
@@ -2487,6 +2487,21 @@ records = [
     {"id": "R-A2", "owner": "A"},
     {"id": "R-B2", "owner": "B"},
 ]
+
+def wrong_page(actor_id, offset):
+    # Deliberately wrong, local comparison only (not an HTTP route).
+    page = records[offset:offset + 1]
+    return {"total": len(records),
+            "items": [{"id": row["id"]} for row in page
+                      if row["owner"] == actor_id]}
+
+wrong_first = wrong_page("A", 0)
+wrong_second = wrong_page("A", 1)
+wrong_third = wrong_page("A", 2)
+assert wrong_first == {"total": 4, "items": [{"id": "R-A1"}]}
+assert wrong_second == {"total": 4, "items": []}
+assert wrong_third == {"total": 4, "items": [{"id": "R-A2"}]}
+print("Wrong: A offsets 0,1,2: R-A1, empty, R-A2; total=4")
 
 def verified_actor():
     # This standalone exercise has no login implementation.
@@ -2535,13 +2550,16 @@ with TestClient(app) as client:
                 response = client.get(base, params={"offset": offset, "limit": 1})
                 assert response.status_code == 200
                 assert response.json() == {"total": 2, "items": [{"id": expected_id}]}
+            beyond = client.get(base, params={"offset": 2, "limit": 1})
+            assert beyond.status_code == 200
+            assert beyond.json() == {"total": 2, "items": []}
             own = client.get(base + "/" + own_ids[0])
             assert own.status_code == 200 and own.json() == {"id": own_ids[0]}
             other = client.get(base + "/" + other_id)
             absent = client.get(base + "/R-MISSING")
             assert other.status_code == absent.status_code == 404
             assert other.json() == absent.json() == {"detail": "Not found"}
-            print(actor_id, "two scoped pages; own 200; other and missing 404")
+            print(actor_id, "two scoped pages; beyond=empty total=2; own 200; other and missing 404")
         use_fixture("C")
         empty = client.get(base)
         assert empty.status_code == 200 and empty.json() == {"total": 0, "items": []}
@@ -2561,12 +2579,13 @@ with TestClient(app) as client:
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
       <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف النتائج وما لا يثبته المختبر</summary>
       <ul class="list-disc ps-6 space-y-2 leading-7">
-        <li>لكل من A وB يظهر معرّفاه فقط عبر صفحتين، والعدد المسموح 2. C يرجع قائمة فارغة وعدد 0، وليس فشل التحميل.</li>
+        <li><strong>خلل متعمد، دالة محلية:</strong> عند الترقيم قبل تطبيق النطاق، A يرى <bdi dir="ltr">R-A1</bdi> ثم صفحة فارغة ثم <bdi dir="ltr">R-A2</bdi> عند الإزاحات 0 و1 و2. العدد 4 يكشف حجم النطاق العام رغم إخفاء المعرّفات الأخرى.</li>
+        <li><strong>النطاق أولًا، ثم العدّ والترقيم:</strong> لكل من A وB يظهر معرّفاه فقط عبر صفحتين. الإزاحة 2 ترجع 200 وقائمة فارغة مع مجموع 2؛ أما C فيرجع قائمة فارغة ومجموع 0. فراغ صفحة لا يعني فراغ كل النطاق ولا فشل التحميل. الترتيب ثابت هنا؛ لم نختبر تنافس تعديلات السجلات.</li>
         <li>تفاصيل الطلب المسموح 200؛ الطلب خارج النطاق والمفقود لهما نفس رمز وجسم 404 في هذه العينة. لا يثبت ذلك عدم كشف الوجود عبر التوقيت أو سجلات أخرى.</li>
         <li>بعد إزالة الاستبدال يحصل الطلب على 401؛ ليس عندنا تنفيذ مصادقة أو إصدار جلسة. تحقق من مسارات الكتابة وحقول الرد والنطاق الفعلي في مشروعك بشكل مستقل.</li>
       </ul>
     </details>
-    <p class="mt-3 text-sm leading-7">في <code dir="ltr">tests/test_auth_permissions.py</code> سجّل رمز الحالة والجسم والمعرّفات والعدد لكل دور في بيئة اختبار مأذونة، وافحص ترقيم الصفحات على نفس النطاق الموثق. <a href="/learn/backend-architecture-api-contracts#api-pagination-tie-local-lab" class="underline">راجع ترقيم الصفحات</a> · <a href="https://fastapi.tiangolo.com/advanced/testing-dependencies/" class="underline">مرجع TestClient لاستبدال الاعتماديات</a> · <a href="https://www.django-rest-framework.org/api-guide/permissions/#limitations-of-object-level-permissions" class="underline">حدود صلاحية القائمة في DRF</a>. الاختبار تدريبي دون اتصال أو بيانات حقيقية.</p>
+    <p class="mt-3 text-sm leading-7">في <code dir="ltr">tests/test_auth_permissions.py</code> سجّل رمز الحالة والجسم والمعرّفات والعدد لكل دور في بيئة اختبار مأذونة، وافحص ترقيم الصفحات على نفس النطاق الموثق، بما يشمل صفحة بعدها لا نتائج مع مجموع غير صفري وحسابًا بلا سجلات أصلًا. قارن مع مثال الترقيم الخاطئ المحلي؛ لا تضف مسارًا خاطئًا إلى التطبيق. <a href="/learn/backend-architecture-api-contracts#api-pagination-tie-local-lab" class="underline">راجع ترقيم الصفحات</a> · <a href="https://fastapi.tiangolo.com/advanced/testing-dependencies/" class="underline">مرجع TestClient لاستبدال الاعتماديات</a> · <a href="https://www.django-rest-framework.org/api-guide/permissions/#limitations-of-object-level-permissions" class="underline">حدود صلاحية القائمة في DRF</a>. الاختبار تدريبي دون اتصال أو بيانات حقيقية.</p>
     <!-- reader-example-return:auth-scoped-pages-proof -->
   </section>
 

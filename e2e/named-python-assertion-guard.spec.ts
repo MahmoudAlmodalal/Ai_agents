@@ -29,7 +29,7 @@ const cases=[
   ["postgresql-database-setup","postgres-uri-encoding-proof","uri_parts_lab.py","ad653ba66e3e3b7f527da63c61153a176294fd06bd560995e14064e8ceb39136"],
   ["backend-architecture-api-contracts","api-local-wall-time-proof","wall_time_lab.py","7146c1a58c9f80802ae048631db95875c6a23e281e939a9e192abbad1dd56772"],
   ["backend-architecture-api-contracts","api-pagination-mutable-proof","mutable_cursor_lab.py","e8afdce0418856798bece4207e443f9ed753f2175f7261dc99a4c07f496997ac"],
-  ["auth-permissions","auth-scoped-pages-proof","scoped_requests_lab.py","bb4a7ed1c93864182f225e8b967977264b955d1d10aedba721a675533d8139a7"],
+  ["auth-permissions","auth-scoped-pages-proof","scoped_requests_lab.py","8cc4608a15c89d8e3967f52e0494bb0963da062de8809a3e91af5b0c1d2ab5d0"],
   ["full-stack-journey-testing","test-fixture-isolation-proof","test_isolation_lab.py","db1a9376b649e7daf92ef1d2c7763f9538066fcb58379412ddc25f47732d48d0"],
   ["full-stack-journey-testing","test-assertion-strength-proof","test_strength_lab.py","8bdf16714c5fb3be8c64f69e1774455bac74a05198c2f1270c88f5a7e1b99dd0"],
   ["full-stack-journey-testing","test-pairwise-coverage-proof","pairwise_coverage_lab.py","cc112eec2a03259c6aa8d1a8f83aeeecfd05595f1a83de6faadee646aa306511"],
