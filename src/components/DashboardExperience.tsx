@@ -7,7 +7,7 @@ import { DASHBOARD_CHECKLISTS_ID, DASHBOARD_RECENT_VISITS_ID, DASHBOARD_PROJECT_
 import { PRODUCTION_SUPPLEMENT_DIRECTORY_PATH } from '@/src/data/productionSupplement';
 import { COURSE_MATERIALS_DOWNLOAD_ID, LEARN_MATERIALS_LINK_ID, PORTFOLIO_SHEET_PATH, PRODUCTION_WORKSHEET_DIRECTORY_PATH, TEST_EVIDENCE_WORKSHEET_ID, productionWorksheetPath } from '@/src/lib/productionAnchors';
 import Link from 'next/link';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react';
 import {
   ArrowUpLeft,
   BookOpen,
@@ -121,10 +121,31 @@ function TopicLink({ topic, prefix = '' }: { topic?: DashboardTopic; prefix?: st
   return <Link href={`/learn/${topic.slug}`} className="inline-flex min-h-[44px] min-w-0 items-center rounded-md font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500" dir="auto">{prefix}{topic.title}</Link>;
 }
 
-function ReaderActivityLink({ topic, anchor, label, describedBy }: { topic: DashboardTopic; anchor: ReaderActivityAnchor; label: string; describedBy?: string }) {
-  return <a href={`/learn/${topic.slug}#${anchor}`} aria-describedby={describedBy} className="mt-2 inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-bold text-[var(--primary)] hover:border-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+function ReaderActivityLink({ topic, anchor, label, describedBy, linkRef }: { topic: DashboardTopic; anchor: ReaderActivityAnchor; label: string; describedBy?: string; linkRef?: Ref<HTMLAnchorElement> }) {
+  return <a ref={linkRef} href={`/learn/${topic.slug}#${anchor}`} aria-describedby={describedBy} className="mt-2 inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-bold text-[var(--primary)] hover:border-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
     {label}<span className="sr-only">: {topic.title}</span><ArrowUpLeft className="h-3.5 w-3.5" aria-hidden="true" />
   </a>;
+}
+
+function RecentChecklistActions({ topic, hasSaved }: { topic: DashboardTopic; hasSaved: boolean }) {
+  const direct = useRef<HTMLAnchorElement>(null);
+  const saved = useRef<HTMLAnchorElement>(null);
+  const setSaved = useCallback((node: HTMLAnchorElement | null) => {
+    const previous = saved.current;
+    // The last saved check can be cleared in another tab. The visit still
+    // has a real checklist even when its record shortcut disappears.
+    if (!node && previous && document.activeElement === previous && direct.current?.isConnected) {
+      direct.current.focus({ preventScroll: true });
+      direct.current.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    }
+    saved.current = node;
+  }, []);
+  return <>
+    <ReaderActivityLink topic={topic} anchor={READER_ANCHORS.checklist} label="افتح قائمة التحقق" linkRef={direct} />
+    {hasSaved && <a ref={setSaved} id={`dashboard-visit-checklist-${topic.slug}`} href={`#dashboard-saved-checklist-${topic.slug}`}
+      aria-label={`اعرض اختيارات القائمة المحفوظة: ${topic.title}`}
+      className={`scroll-mt-28 ${storageStatusLinkClass}`}>اعرض اختيارات القائمة المحفوظة</a>}
+  </>;
 }
 
 type RecentPlaceView =
@@ -748,11 +769,7 @@ export function DashboardExperience({ topics, promptRevision }: { topics: Dashbo
                 اعرض آخر محاولة محفوظة
               </a>
             )}
-            {topicsWithSavedChecklist.has(topic.slug) && (
-              <a id={`dashboard-visit-checklist-${topic.slug}`} href={`#dashboard-saved-checklist-${topic.slug}`}
-                aria-label={`اعرض اختيارات القائمة المحفوظة: ${topic.title}`}
-                className={`scroll-mt-28 ${storageStatusLinkClass}`}>اعرض اختيارات القائمة المحفوظة</a>
-            )}
+            {topic.checklist.length > 0 && <RecentChecklistActions topic={topic} hasSaved={topicsWithSavedChecklist.has(topic.slug)} />}
             {recentAssessmentSlugs.has(topic.slug) && (
               <a id={`dashboard-visit-assessment-${topic.slug}`} href={`#dashboard-saved-assessment-${topic.slug}`}
                 aria-label={`اعرض سجل التقييم المحفوظ: ${topic.title}`}

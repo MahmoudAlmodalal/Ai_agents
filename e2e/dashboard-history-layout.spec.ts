@@ -493,3 +493,57 @@ test('two historical assessment controls identify which lesson they open and lea
   expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe(source);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('a visited checklist remains directly reachable when another tab removes the last saved choice', async ({ page, context }) => {
+  const slug = 'project-idea-mvp';
+  const key = 'application-checklists-v1';
+  const route = '/learn/' + slug + '#reader-checklist';
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(route);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('engineering_guide_recently_viewed'))).toContain(slug);
+  await page.goto('/dashboard');
+  const visits = page.getByTestId('section-recent-views');
+  const row = visits.locator('[data-dashboard-reading-entry]').filter({ has: page.locator('a[href="/learn/' + slug + '"]') });
+  const saved = row.getByRole('link', { name: /^اعرض اختيارات القائمة المحفوظة:/ });
+  const direct = row.getByRole('link', { name: /^افتح قائمة التحقق/ });
+  await expect(direct).toHaveAttribute('href', route);
+  await expect(saved).toHaveCount(0);
+  const beforeFirstChoice = await page.evaluate(key => localStorage.getItem(key), key);
+  await direct.press('Enter');
+  await expect(page).toHaveURL(route);
+  await expect(page.locator('#reader-checklist')).toBeFocused();
+  expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe(beforeFirstChoice);
+  await page.getByRole('group', { name: 'قائمة تحقق التطبيق', exact: true }).getByRole('checkbox').first().check();
+  await page.goto('/dashboard');
+  await expect(saved).toBeVisible();
+  const other = await context.newPage();
+  try {
+    await other.goto(route);
+    const mark = other.getByRole('group', { name: 'قائمة تحقق التطبيق', exact: true }).getByRole('checkbox').first();
+    await expect(mark).toBeChecked();
+    await saved.focus();
+    await expect(saved).toBeFocused();
+    await mark.uncheck();
+    await expect(saved).toHaveCount(0);
+    await expect(direct).toBeFocused({ timeout: 1500 });
+    await expect(direct).toHaveAttribute('href', route);
+    await expect(direct).toBeInViewport();
+    expect((await direct.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    const current = await page.evaluate(key => localStorage.getItem(key), key);
+    expect(JSON.parse(current!)[slug]).toEqual([]);
+    await mark.check();
+    await expect(saved).toBeVisible();
+    await expect(direct).toBeFocused();
+    await mark.uncheck();
+    await expect(saved).toHaveCount(0);
+    await expect(direct).toBeFocused();
+    await direct.press('Enter');
+    await expect(page).toHaveURL(route);
+    await expect(page.locator('#reader-checklist')).toBeFocused();
+    expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe(current);
+    await expect(page.getByRole('group', { name: 'قائمة تحقق التطبيق', exact: true }).getByRole('checkbox').first()).not.toBeChecked();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await other.close();
+  }
+});
