@@ -16,7 +16,7 @@ const status={
 export function NoModelRoutingExample(){
   return <details className={styles.workshopHelp+' '+styles.workedTrace}>
     <summary id={NO_MODEL_ROUTING_PROOF_ID} className={styles.jumpTarget}>جرّب قاعدة التوجيه ببيانات اصطناعية بدل نموذج</summary>
-    <OpenDetailsFragment prefix={NO_MODEL_ROUTING_PROOF_ID}/>
+    <OpenDetailsFragment prefix={NO_MODEL_ROUTING_PROOF_ID} openBeforeNavigation/>
     <section aria-labelledby="model-free-routing-proof-title">
       <p className={styles.eyebrow}>فحص محلي لقاعدة برمجية · لا شبكة ولا إرسال</p>
       <h3 id="model-free-routing-proof-title">أي حدث رح يضيف سجلًا إلى الصندوق المحلي؟</h3>

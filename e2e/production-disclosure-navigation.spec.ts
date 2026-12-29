@@ -1,6 +1,11 @@
 import {expect,test} from '@playwright/test';
 
 for(const item of [
+  {path:'/learn/production/14#integration-review-worksheet',label:'شوف مثال قراءة القيمة بدون تأكيد المحاولة',target:'save-value-without-request',ready:'integration-review-worksheet'},
+  {path:'/learn/production/16#ai-evaluation-worksheet',label:'جرّب فحص القاعدة في الذاكرة',target:'no-model-routing-proof',ready:'ai-evaluation-worksheet'},
+  {path:'/learn/production/16#ai-evaluation-worksheet',label:'جرّب فحص تكرار الحدث',target:'no-model-routing-redelivery',ready:'ai-evaluation-worksheet'},
+  {path:'/learn/production/16#ai-evaluation-worksheet',label:'جرّب تدقيق مجموعات الضبط والتقييم',target:'ai-evaluation-source-audit',ready:'ai-evaluation-worksheet'},
+  {path:'/learn/production/19#incident-runbook-worksheet',label:'راجع فحص إنشاء سجل جديد بعد الاستعادة',target:'incident-restore-new-write',ready:'incident-runbook-worksheet'},
   {path:'/learn/production/15#qa-evidence-example-index',label:'فشل ثم نجاح عند الإعادة',target:'qa-proof-retry',ready:'qa-evidence-worksheet',practiceReady:true},
   {path:'/learn/production/19#incident-case-index',label:'صفر أخطاء أو لا بيانات',target:'incident-example-no-errors',ready:'incident-runbook-worksheet'},
   {path:'/learn/production/19#incident-case-index',label:'نتائج ناقصة',target:'incident-coverage-example',ready:'incident-runbook-worksheet'},

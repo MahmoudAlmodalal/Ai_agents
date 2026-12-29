@@ -15,7 +15,7 @@ const label={
 export function SourceFamilyAuditExample(){
   return <details className={styles.workshopHelp+' '+styles.workedTrace}>
     <summary id={AI_EVALUATION_SOURCE_AUDIT_ID} className={styles.jumpTarget}>قبل تقييم البرومبت: دقّق تداخل مجموعات المصادر</summary>
-    <OpenDetailsFragment prefix={AI_EVALUATION_SOURCE_AUDIT_ID}/>
+    <OpenDetailsFragment prefix={AI_EVALUATION_SOURCE_AUDIT_ID} openBeforeNavigation/>
     <section aria-labelledby="ai-source-audit-title">
       <p className={styles.eyebrow}>تمرين على بيانات اصطناعية · لا استدعاء نموذج</p>
       <h3 id="ai-source-audit-title">أربع حالات جديدة بالاسم، كم حالة من مصدر غير متداخل؟</h3>

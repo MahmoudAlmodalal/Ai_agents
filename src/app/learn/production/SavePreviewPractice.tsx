@@ -160,7 +160,7 @@ export function SavePreviewPractice() {
     </details>
     <details className={styles.releaseAnswer}>
       <summary id={SAVE_VALUE_WITHOUT_REQUEST_ID} className={styles.jumpTarget}>رجعت القيمة المطلوبة لنفس السجل. هل تأكّد طلبنا؟</summary>
-      <OpenDetailsFragment prefix={SAVE_VALUE_WITHOUT_REQUEST_ID} />
+      <OpenDetailsFragment prefix={SAVE_VALUE_WITHOUT_REQUEST_ID} openBeforeNavigation />
       <p><strong>مثال افتراضي مستقل:</strong> في بيئة اختبار معزولة، طلب التبويب الأول تعديل موعد الواجب <bdi dir="ltr"><code>HW-61</code></bdi> من الاثنين للأربعاء. ما وصله ردّ. التبويب الثاني أرسل تعديلًا مستقلًا لنفس الواجب ونفس الموعد. قراءة المتابعة من خدمة الاختبار رجّعت الأربعاء لنفس الواجب، بس ردّ القراءة ما ذكر أي طلب سجّل التعديل.</p>
       <dl className={styles.concepts}>
         <div><dt>شو تأكّد؟</dt><dd>الموعد المقروء لنفس السجل هو الأربعاء وقت الفحص. إذا المطلوب فقط معرفة الموعد الحالي، هاي القراءة بتجاوب عليه.</dd></div>

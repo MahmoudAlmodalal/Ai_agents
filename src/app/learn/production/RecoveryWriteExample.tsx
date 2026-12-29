@@ -5,7 +5,7 @@ import styles from './production.module.css';
 export function RecoveryWriteExample(){
   return <details className={`${styles.workshopHelp} ${styles.workedTrace}`}>
     <summary id={INCIDENT_RESTORE_WRITE_ID} className={styles.jumpTarget}>رجعت السجلات القديمة. هل إنشاء سجل جديد سليم؟</summary>
-    <OpenDetailsFragment prefix={INCIDENT_RESTORE_WRITE_ID}/>
+    <OpenDetailsFragment prefix={INCIDENT_RESTORE_WRITE_ID} openBeforeNavigation/>
     <section aria-labelledby="incident-restore-write-title">
       <p className={styles.eyebrow}>حالة افتراضية مستقلة · تمرين معزول</p>
       <h3 id="incident-restore-write-title">فحص القراءة لا يثبت جاهزية الكتابة بعد الاستعادة</h3>

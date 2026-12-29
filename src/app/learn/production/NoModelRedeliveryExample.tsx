@@ -20,7 +20,7 @@ const label={
 export function NoModelRedeliveryExample(){
   return <details className={styles.workshopHelp+' '+styles.workedTrace}>
     <summary id={NO_MODEL_REDELIVERY_ID} className={styles.jumpTarget}>وصل نفس الحدث مرتين. كيف نمنع تكرار الإجراء؟</summary>
-    <OpenDetailsFragment prefix={NO_MODEL_REDELIVERY_ID}/>
+    <OpenDetailsFragment prefix={NO_MODEL_REDELIVERY_ID} openBeforeNavigation/>
     <section aria-labelledby="model-free-redelivery-title">
       <p className={styles.eyebrow}>فحص متسلسل في الذاكرة · بيانات اصطناعية</p>
       <h3 id="model-free-redelivery-title">سبع محاولات توجيه، كم سجلًا يُضاف؟</h3>
