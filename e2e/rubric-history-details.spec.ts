@@ -88,3 +88,84 @@ test('review unmatched and archived rubric ratings without interpreting or migra
   await expect(secondChoice).toHaveValue(levelB.id);
   await expect(disclosure).toBeVisible();
 });
+
+test('removing the last historical rubric item in another tab preserves the learner position without writing ratings',async({context})=>{
+  const assessment=getTopicLearningContent(slug)!.practicalAssessment;
+  const [first]=assessment.criteria;
+  const [level]=assessment.scale.levels;
+  const ratedAt='2026-11-05T12:00:00.000Z';
+  const history=['history-A','history-B'].map(criterionId=>({
+    criterionId,criterionVersion:1,scaleId:'scale-retired',scaleVersion:1,ratingId:'historical-choice',ratedAt,
+  }));
+  const record:PracticalAssessmentRecord={
+    topicSlug:slug,assessmentId:assessment.id,assessmentVersion:assessment.version,
+    scaleId:assessment.scale.id,scaleVersion:assessment.scale.version,
+    criteria:assessment.criteria.map(c=>({criterionId:c.id,criterionVersion:c.version})),
+    ratings:[{criterionId:first.id,criterionVersion:first.version,scaleId:assessment.scale.id,scaleVersion:assessment.scale.version,ratingId:level.id,ratedAt}],
+    history,updatedAt:ratedAt,selfAssessment:true,previewOnly:true,
+  };
+  const other=await context.newPage(),learner=await context.newPage();
+  await learner.setViewportSize({width:320,height:800});
+  await other.goto('/about');
+  const replaceHistory=async(next:typeof history)=>other.evaluate(({key,slug,record,next})=>{
+    const raw=JSON.stringify({schemaVersion:1,byTopic:{[slug]:{...record,history:next}}});
+    localStorage.setItem(key,raw);return raw;
+  },{key,slug,record,next});
+  await replaceHistory(history);
+  await learner.goto('/learn/'+slug+'#reader-rubric');
+  const rubric=learner.getByRole('region',{name:assessment.title,exact:true});
+  const choice=rubric.getByRole('group',{name:first.name,exact:true}).getByRole('combobox');
+  const summary=(count:number)=>rubric.getByText('اعرض الأحكام غير المطابقة والسجل التاريخي ('+count+')',{exact:true});
+  const notice=rubric.getByText('الأحكام غير المطابقة أو التاريخية اللي كنت تراجعها لم تعد موجودة في السجل المقروء لهذا الدرس. لم نُعد السجل السابق أو نسجّل حكمًا جديدًا.',{exact:true});
+  await expect(choice).toHaveValue(level.id);
+  await summary(2).press('Enter');
+  await expect(summary(2)).toBeFocused();
+  const one=await replaceHistory([history[1]]);
+  await expect(summary(1)).toBeFocused();
+  await expect(summary(1).locator('..')).toHaveAttribute('open','');
+  await expect(notice).toHaveCount(0);
+  expect(await other.evaluate(key=>localStorage.getItem(key),key)).toBe(one);
+  const empty=await replaceHistory([]);
+  await expect(summary(1)).toHaveCount(0);
+  await expect(notice).toBeFocused();
+  await expect(notice).toBeInViewport();
+  await expect(notice).toHaveAttribute('tabindex','-1');
+  await expect(choice).toHaveValue(level.id);
+  expect(await other.evaluate(key=>localStorage.getItem(key),key)).toBe(empty);
+  // When another control has focus, a subsequent history update cannot steal it.
+  await choice.focus();
+  await expect(notice).toHaveCount(0);
+  await replaceHistory(history);
+  await expect(summary(2)).toBeVisible();
+  await expect(choice).toBeFocused();
+  const final=await replaceHistory([]);
+  await expect(summary(2)).toHaveCount(0);
+  await expect(choice).toBeFocused();
+  await expect(notice).toHaveCount(0);
+  expect(await other.evaluate(key=>localStorage.getItem(key),key)).toBe(final);
+
+  // A read failure retains the last known view, not a fictional removal.
+  await replaceHistory(history);
+  await expect(summary(2)).toBeVisible();
+  await summary(2).focus();
+  await expect(summary(2)).toBeFocused();
+  await learner.evaluate(key=>{
+    const original=Storage.prototype.getItem;
+    Storage.prototype.getItem=function(k){if(k===key)throw Error('Synthetic history read failure');return original.call(this,k);};
+    (window as unknown as {restoreRubricRead:()=>void}).restoreRubricRead=()=>{Storage.prototype.getItem=original;};
+  },key);
+  const removedWhileUnreadable=await replaceHistory([]);
+  await expect(rubric.getByText(/تعذرت قراءة السجل المحفوظ/)).toBeVisible();
+  await expect(summary(2)).toBeFocused();
+  await expect(notice).toHaveCount(0);
+  expect(await other.evaluate(key=>localStorage.getItem(key),key)).toBe(removedWhileUnreadable);
+  await learner.evaluate(()=>{
+    (window as unknown as {restoreRubricRead:()=>void}).restoreRubricRead();
+    window.dispatchEvent(new Event('focus'));
+  });
+  await expect(summary(2)).toHaveCount(0);
+  await expect(notice).toBeFocused();
+  await expect(choice).toHaveValue(level.id);
+  expect(await other.evaluate(key=>localStorage.getItem(key),key)).toBe(removedWhileUnreadable);
+  expect(await learner.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+});

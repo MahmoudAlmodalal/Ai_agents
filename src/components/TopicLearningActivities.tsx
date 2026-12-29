@@ -89,6 +89,10 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
   const [practicalStorageStatus, setPracticalStorageStatus] = React.useState<'loading' | 'available' | 'read-error' | 'write-error' | 'invalid'>('loading');
   const [practicalRecoveryConflict, setPracticalRecoveryConflict] = React.useState(false);
   const [recoveryStoredRecord, setRecoveryStoredRecord] = React.useState<PracticalAssessmentRecord | null | undefined>(undefined);
+  const rubricSectionRef = React.useRef<HTMLElement>(null);
+  const rubricHistoryFocusBeforeRead = React.useRef<HTMLElement | null>(null);
+  const rubricHistoryNoticeRef = React.useRef<HTMLParagraphElement>(null);
+  const [rubricHistoryChanged, setRubricHistoryChanged] = React.useState(false);
   const [answers, setAnswers] = React.useState<Record<string, string>>({});
   const [preSubmitQuestion, setPreSubmitQuestion] = React.useState<number | null>(null);
   const quizProgressRef = React.useRef<HTMLParagraphElement>(null);
@@ -131,6 +135,9 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
   }, [topic.slug, content.quiz.id]);
 
   const refreshPractical = React.useCallback(() => {
+    const active = document.activeElement;
+    rubricHistoryFocusBeforeRead.current = active instanceof HTMLElement &&
+      rubricSectionRef.current?.contains(active) && active.closest('[data-rubric-history]') ? active : null;
     const snapshot = getPracticalAssessment(topic.slug);
     setPracticalRecord(snapshot.record);
     setRatings(currentRubricRatings(snapshot.record, content));
@@ -353,6 +360,22 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
   }, [submittedAttemptId, displayedAttempt?.attemptId]);
 
   const retiredRatings = oldRubricRatings(practicalRecord, content);
+  React.useLayoutEffect(() => {
+    const prior = rubricHistoryFocusBeforeRead.current;
+    rubricHistoryFocusBeforeRead.current = null;
+    // Reading failed or the disclosure survived: do not claim its history
+    // disappeared. Respect any other control that has since gained focus.
+    if (!prior || prior.isConnected || practicalStorageStatus !== 'available' ||
+        retiredRatings.length > 0 || document.activeElement !== document.body) return;
+    setRubricHistoryChanged(true);
+  }, [practicalRecord, practicalStorageStatus, retiredRatings.length]);
+
+  React.useLayoutEffect(() => {
+    if (!rubricHistoryChanged || document.activeElement !== document.body) return;
+    const notice = rubricHistoryNoticeRef.current;
+    notice?.focus({ preventScroll: true });
+    notice?.scrollIntoView({ block: 'center', behavior: 'instant' });
+  }, [rubricHistoryChanged]);
   const rubricWorksheet = readerAnchors ? rubricEvidenceWorksheet(topic, content) : null;
   const rubricPrint = readerAnchors ? rubricPrintSheet(topic, content) : null;
   const rubricJump = 'no-print inline-flex min-h-[44px] min-w-0 items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] [overflow-wrap:anywhere]';
@@ -696,7 +719,7 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
         {quizStorageStatus in statusMessages && <p className="no-print text-xs leading-6 text-amber-800 dark:text-amber-200" role="status" aria-live="polite">{statusMessages[quizStorageStatus as keyof typeof statusMessages]}</p>}
       </section>
 
-      <section aria-labelledby={rubricHeadingId} className="space-y-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-3 sm:p-5">
+      <section ref={rubricSectionRef} aria-labelledby={rubricHeadingId} className="space-y-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-3 sm:p-5">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h3 id={rubricHeadingId} tabIndex={readerAnchors ? -1 : undefined} className={activityHeadingClass}>{content.practicalAssessment.title}</h3>
@@ -782,7 +805,10 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
           })}
         </div>
 
-        {retiredRatings.length > 0 && <div className="no-print rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm leading-6 text-[var(--text-muted)]">
+        {rubricHistoryChanged && <p ref={rubricHistoryNoticeRef} tabIndex={-1} role="status" onBlur={() => setRubricHistoryChanged(false)} className="no-print scroll-mt-28 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-7 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+          الأحكام غير المطابقة أو التاريخية اللي كنت تراجعها لم تعد موجودة في السجل المقروء لهذا الدرس. لم نُعد السجل السابق أو نسجّل حكمًا جديدًا.
+        </p>}
+        {retiredRatings.length > 0 && <div data-rubric-history className="no-print rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm leading-6 text-[var(--text-muted)]">
           <p>توجد أحكام من نسخة rubric سابقة أو مختلفة. تبقى محفوظة كما هي ولا تُنقل تلقائيًا إلى المعايير أو المقياس الحالي.</p>
           <details className="mt-1">
             <summary className="min-h-[44px] cursor-pointer rounded-md py-2 font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">اعرض الأحكام غير المطابقة والسجل التاريخي ({retiredRatings.length})</summary>
