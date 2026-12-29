@@ -34,10 +34,12 @@ export function FrontendCatalogPractice() {
     ? equipment.filter(item => item.name.includes(view.request.query) && (view.request.category === 'all' || item.category === view.request.category))
     : [];
   const filtered = view.phase !== 'idle' && (view.request.query !== '' || view.request.category !== 'all');
+  const knownEmpty = view.phase === 'success' && view.request.fixture === 'empty';
   const message = view.phase === 'idle' ? 'لم تبدأ تجربة تحميل بعد.'
     : view.phase === 'loading' ? 'جارٍ تحميل النتائج التمثيلية. اختَر الرد الآن.'
     : view.phase === 'error' ? 'تعذّر تحميل النتائج التمثيلية. العدد غير معروف.'
     : results.length > 0 ? `نجح التحميل: ${results.length} من المعدات المطابقة.`
+    : knownEmpty && filtered ? 'نجح التحميل، لكن الكتالوج التمثيلي فارغ حتى قبل الفلترة.'
     : filtered ? 'نجح التحميل، لكن لا توجد نتائج تطابق البحث والفلاتر.'
     : 'نجح التحميل، لكن الكتالوج التمثيلي فارغ.';
   const start = (request: Request) => {
@@ -52,7 +54,7 @@ export function FrontendCatalogPractice() {
   return <section aria-labelledby={FRONTEND_CATALOG_PRACTICE[0]} className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5">
     <p className="text-sm font-bold text-[var(--text-muted)]">مختبر واجهة · ردود تمثيلية تتحكم بها يدويًا</p>
     <h2 id={FRONTEND_CATALOG_PRACTICE[0]} tabIndex={-1} className="mt-1 scroll-mt-28 text-lg font-black">{FRONTEND_CATALOG_PRACTICE[1]}</h2>
-    <p className="mt-2 leading-7">اختَر بيانات تدريبية: كاميرا في التصوير وميكروفون في الصوت، أو كتالوج فارغ. ابحث عن «كاميرا» مع تصنيف التصوير، وجرّب ردًا فاشلًا ثم إعادة المحاولة. أنت تتحكم بوقت الرد، ولا يتصل المختبر بأي API ولا يحفظ شيئًا.</p>
+    <p className="mt-2 leading-7">اختَر بيانات تدريبية: كاميرا في التصوير وميكروفون في الصوت، أو كتالوج فارغ. ابحث عن «كاميرا» مع تصنيف التصوير، وجرّب ردًا فاشلًا ثم إعادة المحاولة. أنت تتحكم بوقت الرد، ولا يتصل المختبر بأي API ولا يحفظ شيئًا. في هذه العينة نعرف أن مصدر «كتالوج فارغ» خالٍ أصلًا؛ لا نستنتج ذلك من رد بحث فارغ في API فعلي.</p>
     {!ready && <p className="mt-2 text-sm leading-6">التفاعل يحتاج JavaScript. الحالات المكتوبة أعلاه متاحة دون تشغيل المحاكاة.</p>}
     {ready && <div className="mt-3 space-y-3 print:hidden">
       <form className="space-y-3" onSubmit={event => {
@@ -81,7 +83,7 @@ export function FrontendCatalogPractice() {
       </form>
       <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
         <h3 ref={status} tabIndex={-1} className="scroll-mt-28 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نتيجة المحاكاة</h3>
-        {view.phase !== 'idle' && <p className="mt-1 text-sm leading-7">الطلب المرسل: بحث «<bdi dir="auto">{view.request.query || 'بدون كلمة'}</bdi>» · {categoryLabel(view.request.category)} · {view.request.fixture === 'present' ? 'معدّتان تمثيليتان' : 'كتالوج فارغ'}.</p>}
+        {view.phase !== 'idle' && <p className="mt-1 text-sm leading-7 [overflow-wrap:anywhere]">الطلب المرسل: بحث «<bdi dir="auto">{view.request.query || 'بدون كلمة'}</bdi>» · {categoryLabel(view.request.category)} · {view.request.fixture === 'present' ? 'معدّتان تمثيليتان' : 'كتالوج فارغ'}.</p>}
         <p role="status" aria-atomic="true" className="mt-2 font-bold leading-7">
           {view.phase === 'success' && !sameSearch && <span className="block mb-1 rounded-md border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-2">هذه نتيجة الطلب السابق؛ المدخلات الحالية لم تُرسل بعد.</span>}
           {message}
@@ -93,7 +95,7 @@ export function FrontendCatalogPractice() {
         {view.phase === 'error' && (sameSearch
           ? <button type="button" className={`mt-2 ${action}`} onClick={() => start(view.request)}>إعادة المحاولة لنفس البحث</button>
           : <p className="mt-2 text-sm leading-7">غيّرت مدخلات البحث؛ ابدأ تحميلًا جديدًا بدل إعادة محاولة الطلب السابق.</p>)}
-        {view.phase === 'success' && results.length === 0 && filtered && sameSearch && <button type="button" className={`mt-2 ${action}`} onClick={() => { const reset = { ...view.request, query: '', category: 'all' }; setDraft(reset); start(reset); }}>امسح البحث والفلاتر</button>}
+        {view.phase === 'success' && results.length === 0 && filtered && !knownEmpty && sameSearch && <button type="button" className={`mt-2 ${action}`} onClick={() => { const reset = { ...view.request, query: '', category: 'all' }; setDraft(reset); start(reset); }}>امسح البحث والفلاتر</button>}
         {results.length > 0 && <ul aria-label="المعدات المطابقة" className="mt-2 space-y-2">
           {results.map(item => <li key={item.id} className="rounded-lg border border-[var(--border-color)] p-2">{item.name} · <bdi dir="ltr">{item.id}</bdi> · {categoryLabel(item.category)}</li>)}
         </ul>}

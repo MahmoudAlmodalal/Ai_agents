@@ -1844,6 +1844,7 @@ export const MOCK_EQUIPMENT: Equipment[] = [
         <details class="mt-1 rounded-lg border border-[var(--border-color)] px-3"><summary class="min-h-[44px] cursor-pointer rounded-lg py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">راجع الحالة الثالثة</summary><p class="pb-3">«ما قدرنا نحمّل النتائج». اعرض إعادة المحاولة على نفس البحث والفلاتر. لا تحوّل فشل الطلب إلى قائمة فارغة؛ حتى لو الشاشة ما فيها عناصر، ما عندك دليل أن نتائج البحث صفر.</p></details>
       </li>
     </ol>
+    <p class="mt-3 leading-7"><strong>حالة إضافية:</strong> إذا اخترت مصدر العينة المعروف أنه فارغ أصلًا ثم بحثت، فالنجاح يؤكد فراغ المصدر التدريبي حتى قبل الفلترة. لا تعرض مسح البحث كحل يوحي بظهور معدات. أما القائمة الفارغة من طلب بحث فعلي وحده فلا تثبت فراغ الكتالوج كله؛ نحتاج دليلًا مستقلًا ضمن نفس نطاق المستخدم.</p>
     <p><strong>دليل التطبيق:</strong> سجّل لكل حالة الاستجابة الممثّلة، النص الظاهر، والإجراء الذي يمكن للطالب استخدامه في <code dir="ltr">docs/FRONTEND_SLICE_REVIEW.md</code>. في حالة الفشل، تأكد أن «إعادة المحاولة» تحتفظ بالبحث السابق. فحص بيانات تمثيلية لا يثبت ربط API الحقيقي.</p>
     <a href="/learn/frontend-incremental-implementation#frontend-catalog-practice" class="inline-flex min-h-[44px] items-center rounded-md px-2 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">جرّب الحالات التمثيلية في الموقع</a>
     <!-- reader-example-return:frontend-empty-vs-failure -->
@@ -1962,9 +1963,11 @@ export const MOCK_EQUIPMENT: Equipment[] = [
       if (state !== "loading") return;
       const data = snapshot.fixture === "empty" ? [] : items;
       const matches = data.filter(item =&gt; item.name.includes(snapshot.query));
-      state = matches.length ? "success" : snapshot.query ? "no-match" : "empty";
+      state = matches.length ? "success" :
+        data.length === 0 ? "empty" : "no-match";
       const message = state === "success" ? "نجاح: " + matches.length + " نتيجة" :
-        state === "no-match" ? "لا نتائج تطابق البحث." : "القائمة المعروضة فارغة.";
+        state === "no-match" ? "لا نتائج تطابق البحث." :
+        snapshot.query ? "مصدر العينة فارغ حتى قبل البحث." : "القائمة المعروضة فارغة.";
       render(message, matches);
       byId("result").focus();
     };
@@ -1976,7 +1979,7 @@ export const MOCK_EQUIPMENT: Equipment[] = [
     </div>
     <p class="mt-2 leading-7"><strong>قبل التشغيل توقّع:</strong></p>
     <ol class="list-decimal ps-5 space-y-1 leading-7">
-      <li>اختَر القائمة الفارغة بدون بحث، ابدأ ثم أرسل ردًا ناجحًا. تظهر «القائمة المعروضة فارغة»، ولا يظهر مسح البحث أو إعادة المحاولة.</li>
+      <li>اختَر القائمة الفارغة بدون بحث، ابدأ ثم أرسل ردًا ناجحًا. تظهر «القائمة المعروضة فارغة»، ولا يظهر مسح البحث أو إعادة المحاولة. أعد المحاولة كتجربة جديدة مع كلمة «كاميرا» ومصدر العينة الفارغ نفسه: تظهر «مصدر العينة فارغ حتى قبل البحث» بلا زر مسح البحث؛ هذا معروف من مصدر العينة، وليس استنتاجًا من رد بحث فارغ مجهول.</li>
       <li>اختَر المعدتين وابحث عن «كاميرا». بعد بدء الطلب لا تظهر صفوف قبل الرد؛ النجاح يظهر <bdi dir="ltr">BH-01</bdi> فقط.</li>
       <li>ابدأ نفس الطلب ثم أرسل فشلًا. تختفي الصفوف السابقة، وعدد النتائج غير معروف. إعادة المحاولة تحفظ البحث ومصدر البيانات وترفع رقم المحاولة؛ بعد رد ناجح تظهر <bdi dir="ltr">BH-01</bdi> مجددًا.</li>
       <li>ابحث عن «غير موجود» وأرسل نجاحًا. تظهر رسالة عدم التطابق مع كلمة البحث، ومسح البحث يبدأ طلبًا جديدًا. بعد الرد الناجح تظهر المعدتان.</li>
