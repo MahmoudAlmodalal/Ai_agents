@@ -16,9 +16,13 @@ type Equipment = typeof equipment[number];
 function Row({ item, shownKey }: { item: Equipment; shownKey: string }) {
   // Deliberately local state so the difference in React identity is visible.
   const [selected, setSelected] = useState(false);
+  return <SelectionRow item={item} shownKey={shownKey} selected={selected} onChange={setSelected} />;
+}
+
+function SelectionRow({ item, shownKey, selected, onChange }: { item: Equipment; shownKey: string; selected: boolean; onChange: (checked: boolean) => void }) {
   return <li className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-2">
     <label className="flex min-h-[44px] cursor-pointer items-center gap-2 rounded-md px-1 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--focus-ring)]">
-      <input type="checkbox" checked={selected} onChange={event => setSelected(event.currentTarget.checked)} aria-label={`${item.name} ${item.id}`} className="h-5 w-5 shrink-0 accent-[var(--primary)]" />
+      <input type="checkbox" checked={selected} onChange={event => onChange(event.currentTarget.checked)} aria-label={`${item.name} ${item.id}`} className="h-5 w-5 shrink-0 accent-[var(--primary)]" />
       <span className="min-w-0 font-bold">{item.name} <bdi dir="ltr" className="text-xs">{item.id}</bdi></span>
     </label>
     <p className="px-1 text-xs text-[var(--text-muted)]"><bdi dir="ltr">key = {shownKey}</bdi></p>
@@ -36,6 +40,38 @@ function Rows({ items, usePosition }: { items: readonly Equipment[]; usePosition
         return <Row key={rowKey} item={item} shownKey={String(rowKey)} />;
       })}
     </ul>
+  </section>;
+}
+
+// Both lists use stable item keys. Only the ownership of selection differs.
+function RemovalPractice() {
+  const [showCamera, setShowCamera] = useState(true);
+  const [selectedIds, setSelectedIds] = useState<Equipment['id'][]>([]);
+  const [resetVersion, setResetVersion] = useState(0);
+  const visible = equipment.filter(item => showCamera || item.id !== 'BH-01');
+  return <section aria-labelledby="row-key-removal" className="mt-5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+    <h3 id="row-key-removal" className="font-bold">تجربة ثانية: اختفى الصف ورجع بنفس المفتاح</h3>
+    <p className="mt-2 leading-7">علّم الكاميرا في المجموعتين. أخفها بالفلتر ثم أظهرها. المجموعتان تستخدمان معرّف المعدّة كمفتاح ثابت؛ الاختلاف هو مكان حفظ حالة التحديد.</p>
+    <div className="mt-3 flex flex-wrap gap-2">
+      <button type="button" className={action} onClick={() => setShowCamera(value => !value)}>{showCamera ? 'أخفِ الكاميرا بالفلتر' : 'أظهر الكاميرا من جديد'}</button>
+      <button type="button" className={action} onClick={() => { setShowCamera(true); setSelectedIds([]); setResetVersion(value => value + 1); }}>صفّر تجربة الفلتر</button>
+    </div>
+    <p aria-live="polite" className="mt-2 text-sm leading-6">{showCamera ? 'الكاميرا ظاهرة في القائمتين.' : 'أُزيل صف الكاميرا من القائمتين، وليس من قاعدة بيانات.'} {selectedIds.includes('BH-01') && !showCamera ? 'الأب ما زال يحتفظ بمعرّف الكاميرا المحدد.' : ''}</p>
+    <div className="mt-3 grid gap-3 sm:grid-cols-2">
+      <section aria-labelledby="row-key-removal-local" className="min-w-0 rounded-xl border border-[var(--border-color)] p-3">
+        <h4 id="row-key-removal-local" className="font-bold">حالة داخل الصف</h4>
+        <ul key={resetVersion} className="mt-2 space-y-2">
+          {visible.map(item => <Row key={item.id} item={item} shownKey={item.id} />)}
+        </ul>
+      </section>
+      <section aria-labelledby="row-key-removal-parent" className="min-w-0 rounded-xl border border-[var(--border-color)] p-3">
+        <h4 id="row-key-removal-parent" className="font-bold">حالة المعرّفات عند الأب</h4>
+        <ul className="mt-2 space-y-2">
+          {visible.map(item => <SelectionRow key={item.id} item={item} shownKey={item.id} selected={selectedIds.includes(item.id)} onChange={checked => setSelectedIds(ids => checked ? [...ids.filter(id => id !== item.id), item.id] : ids.filter(id => id !== item.id))} />)}
+        </ul>
+      </section>
+    </div>
+    <p className="mt-3 text-sm leading-7">الاختيار المحلي يبدأ من جديد بعد إزالة المكوّن، أما الأب الباقي في العرض فيحتفظ بمعرّف الكاميرا. هذه سياسة تدريبية للحفاظ على الاختيار عند الفلترة؛ لو عقد مشروعك يفرض اختيار الصفوف الظاهرة فقط، امسح المخفي عمدًا وراجع هويات العناصر قبل التنفيذ.</p>
   </section>;
 }
 
@@ -60,6 +96,7 @@ export function ReactRowKeyPractice() {
         <Rows items={items} usePosition={true} />
         <Rows items={items} usePosition={false} />
       </div>
+      <RemovalPractice />
     </div>}
     <p className="mt-3 text-sm leading-7">في مشروعك جرّب صفين لهما حالة داخلية، وأعد ترتيب القائمة. سجّل المعرّف الذي بقي محددًا في كل حالة؛ لا تكتفِ بصورة القائمة أو عدد الصفوف. هذا لا يثبت سلوك الخادم أو نجاح اختبار مشروعك الحقيقي.</p>
     <a href="#react-list-key-identity" className={`no-print mt-1 ${link}`}>ارجع للمثال المكتوب</a>

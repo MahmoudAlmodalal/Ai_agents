@@ -5,6 +5,8 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { createServer } from 'node:net';
 import { once } from 'node:events';
+import { pathToFileURL } from 'node:url';
+import { getTopicLearningContent } from '../src/lib/learningContent';
 
 const route = '/learn/react-components-state';
 const title = 'جرّب تبديل الصفوف مع مفتاح React مختلف';
@@ -63,6 +65,58 @@ test('real row state follows position with index keys and item identity with sta
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
+test('stable keys do not preserve an unmounted row but the surviving parent can own its ID', async ({page}) => {
+  await page.setViewportSize({width:320,height:800});
+  await page.goto(route + '#react-row-key-practice');
+  const removal=page.getByRole('region',{name:'تجربة ثانية: اختفى الصف ورجع بنفس المفتاح'});
+  const local=removal.getByRole('region',{name:'حالة داخل الصف'});
+  const parent=removal.getByRole('region',{name:'حالة المعرّفات عند الأب'});
+  const camera=(group:typeof local)=>group.getByRole('checkbox',{name:'كاميرا BH-01',exact:true});
+  const mic=(group:typeof local)=>group.getByRole('checkbox',{name:'ميكروفون BH-02',exact:true});
+  for(const group of [local,parent]){
+    await expect(camera(group)).not.toBeChecked();
+    await camera(group).press('Space');
+    await mic(group).press('Space');
+    await expect(camera(group)).toBeChecked();
+    await expect(mic(group)).toBeChecked();
+    await expect(group).toContainText('key = BH-01');
+    expect((await camera(group).locator('..').boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+  const hide=removal.getByRole('button',{name:'أخفِ الكاميرا بالفلتر'});
+  expect((await hide.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await hide.press('Enter');
+  const show=removal.getByRole('button',{name:'أظهر الكاميرا من جديد'});
+  await expect(show).toBeFocused();
+  await expect(removal).toContainText('الأب ما زال يحتفظ بمعرّف الكاميرا المحدد');
+  for(const group of [local,parent]){
+    await expect(camera(group)).toHaveCount(0);
+    await expect(mic(group)).toBeChecked();
+  }
+  await show.press('Enter');
+  await expect(hide).toBeFocused();
+  await expect(camera(local)).not.toBeChecked();
+  await expect(camera(parent)).toBeChecked();
+  for(const group of [local,parent])await expect(mic(group)).toBeChecked();
+  await hide.press('Enter');
+  await removal.getByRole('button',{name:'صفّر تجربة الفلتر'}).press('Enter');
+  await expect(hide).toBeVisible();
+  for(const group of [local,parent]){
+    await expect(camera(group)).not.toBeChecked();
+    await expect(mic(group)).not.toBeChecked();
+  }
+  for(const size of [16,32]){
+    await page.evaluate(size=>document.documentElement.style.setProperty('font-size',size+'px','important'),size);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  }
+  await page.emulateMedia({media:'print'});
+  await expect(removal).toBeHidden();
+  await expect(page.getByRole('heading',{name:'حالة ثانية: مفتاح ثابت لكن الصف أُزيل من العرض'})).toBeVisible();
+  await page.emulateMedia({media:'screen'});
+  await camera(parent).press('Space');
+  await page.reload();
+  await expect(camera(parent)).not.toBeChecked();
+});
+
 test('the written key example and return remain usable without JavaScript', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
   try {
@@ -79,6 +133,9 @@ test('the written key example and return remain usable without JavaScript', asyn
     await expect(written.locator('pre code').last()).toContainText('export default function Page()');
     await expect(written).toContainText('لا تستبدل صفحة مشروعك الحقيقي');
     await expect(written).toContainText('قراءة النسخة المستخرجة من ZIP لا تشغّل JSX');
+    await expect(written).toContainText('أُزيل المكوّن ففقد تحديده المحلي');
+    await expect(written).toContainText('الأب الذي لم يُزل يحتفظ بمعرّف الكاميرا المحدد');
+    await expect(written).toContainText('حزمة المصادر أعلاه تخص تجربة تغيير الترتيب الأولى فقط');
     const question = written.locator('summary');
     await expect(written.locator('details ul')).toBeHidden();
     await question.press('Enter');
@@ -92,6 +149,66 @@ test('the written key example and return remain usable without JavaScript', asyn
   } finally {
     await context.close();
   }
+});
+
+test('saved React lesson runs filtered unmount comparison in a fresh disconnected page', async ({page,context})=>{
+  await page.setViewportSize({width:320,height:800});
+  await page.goto(route+'#react-row-key-practice');
+  await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker?.controller)),{timeout:20000}).toBe(true);
+  await page.getByRole('button',{name:'حفظ للمطالعة بدون إنترنت',exact:true}).click();
+  const saved=page.getByRole('button',{name:'إزالة النسخة المحفوظة بدون إنترنت',exact:true});
+  const error=page.locator('[aria-label="أدوات قراءة الموضوع"]').getByRole('alert');
+  await expect(saved.or(error)).toBeVisible({timeout:90000});
+  if(await error.isVisible())throw Error('Save refused: '+await error.innerText());
+  const fresh=await context.newPage();
+  await fresh.setViewportSize({width:320,height:800});
+  const cdp=await context.newCDPSession(fresh);
+  await cdp.send('Network.enable');
+  await cdp.send('Network.setCacheDisabled',{cacheDisabled:true});
+  await page.close();
+  await context.setOffline(true);
+  expect((await fresh.goto(route+'#react-row-key-practice'))?.fromServiceWorker()).toBe(true);
+  const removal=fresh.getByRole('region',{name:'تجربة ثانية: اختفى الصف ورجع بنفس المفتاح'});
+  const groups=[removal.getByRole('region',{name:'حالة داخل الصف'}),removal.getByRole('region',{name:'حالة المعرّفات عند الأب'})];
+  const cameras=groups.map(group=>group.getByRole('checkbox',{name:'كاميرا BH-01',exact:true}));
+  for(const camera of cameras){
+    await expect(camera).not.toBeChecked();
+    await camera.press('Space');
+    await expect(camera).toBeChecked();
+  }
+  await removal.getByRole('button',{name:'أخفِ الكاميرا بالفلتر'}).press('Enter');
+  for(const camera of cameras)await expect(camera).toHaveCount(0);
+  await removal.getByRole('button',{name:'أظهر الكاميرا من جديد'}).press('Enter');
+  await expect(cameras[0]).not.toBeChecked();
+  await expect(cameras[1]).toBeChecked();
+  await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent('react-components-state')!.contentVersion));
+  expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('both extracted ZIPs preserve the unmount explanation but make no claim of interactive execution',async({page,browser},testInfo)=>{
+  await page.goto('/dashboard');
+  await expect(page.getByTestId('archive-readiness')).toContainText('الحزمتان جاهزتان للتجهيز',{timeout:30000});
+  const context=await browser.newContext({offline:true,javaScriptEnabled:false,viewport:{width:320,height:800}});
+  try{
+    const reader=await context.newPage(),network:string[]=[];
+    reader.on('request',req=>{if(/^https?:/.test(req.url()))network.push(req.url());});
+    for(const [label,kind] of [['تنزيل مواد المسار فقط','materials'],['تنزيل الحزمة مع سجلاتي','personal']] as const){
+      const [file]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:label,exact:true}).press('Enter')]);
+      const root=testInfo.outputPath(kind);
+      const unzip=spawnSync('python3',['-m','zipfile','-e',await file.path(),root],{encoding:'utf8'});
+      expect(unzip.status,unzip.stderr).toBe(0);
+      await reader.goto(pathToFileURL(root+'/course/topics/react-components-state/lesson.html').href);
+      await reader.locator('#archive-example-link-react-list-key-identity').press('Enter');
+      const written=reader.locator('#react-list-key-identity').locator('..');
+      await expect(written).toContainText('أُزيل المكوّن ففقد تحديده المحلي');
+      await expect(written).toContainText('الأب الذي لم يُزل يحتفظ بمعرّف الكاميرا المحدد');
+      await expect(written).toContainText('حزمة المصادر أعلاه تخص تجربة تغيير الترتيب الأولى فقط');
+      await expect(written.locator('.archive-online-reference').filter({hasText:route+'#react-row-key-practice'})).toHaveCount(1);
+      await expect(reader.locator('#row-key-removal')).toHaveCount(0);
+      expect(await reader.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+    }
+    expect(network).toEqual([]);
+  }finally{await context.close();}
 });
 
 async function freeLoopbackPort(): Promise<number> {
