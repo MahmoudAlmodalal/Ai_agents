@@ -31,6 +31,7 @@ const cases=[
   ["database-performance-engineering","db-order-contract-proof","order_contract_lab.py","b720c84f6cb4e678ec8b9763320052c8ea548f1a376a0b86b8942f34b3147ceb"],
   ["python-backend-foundation","python-decimal-policy-proof","decimal_policy_lab.py","7c6b4230bc118e2d354a6e886282b361bfeecdb6ad116c674b993a3ed935be81"],
   ["python-backend-foundation","python-unicode-search-proof","unicode_search_lab.py","b2cf693316c828caefb796c33fec58bb778cbf8d3a2a5f10e3e846d0cb694369"],
+  ["python-backend-foundation","python-key-identity-proof","key_identity_lab.py","8c6d1030a4b627c9bd4989125151a05bf2c0d1dd6e6468de2c140364d3a4882c"],
   ["python-backend-foundation","python-csv-roundtrip-proof","csv_roundtrip_lab.py","54f52684d56ed84c95bc8a86c89c09c0eceb2f34ee431f75c8eef73895d9e775"],
   ["python-backend-foundation","python-csv-literal-cells-proof","csv_literal_cells_lab.py","48f6df564f9d4334f52599f929553d92d027c1f33b3641b4dc6397a308179fea"],
   ["python-backend-foundation","python-csv-null-contract-proof","csv_null_contract_lab.py","f7a19c740d9cb4d402eba2dfd77a12b08a3fc83b5a3ecdc5f859edc82b5411e1"],

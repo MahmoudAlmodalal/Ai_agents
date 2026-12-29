@@ -385,6 +385,75 @@ print("Synthetic strings only; database collation and API NOT RUN")</code></pre>
     <!-- reader-example-return:python-unicode-search-proof -->
   </section>
 
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="python-key-identity-proof">
+    <h4 id="python-key-identity-proof" class="text-lg font-black">مختبر Python: خمس قيم دخلت القاموس، ليش بقيت ثلاث؟</h4>
+    <p class="mt-2 leading-7">لو حولت صفوف واردة إلى قاموس باستخدام المعرّف كمفتاح قبل فحص نوعه، قد تدمج صفوفًا مختلفة بلا خطأ. في Python القيم <bdi dir="ltr"><code>True</code></bdi> و<bdi dir="ltr"><code>1</code></bdi> و<bdi dir="ltr"><code>1.0</code></bdi> متساوية في المقارنة ولها نفس التجزئة، فيتعامل القاموس معها كمفتاح واحد، ويستبدل القيمة عند الإسناد اللاحق. لكن النصين "1" و"01" مختلفان، ولا يتحولان تلقائيًا إلى أعداد.</p>
+    <div class="my-3 grid gap-2 sm:grid-cols-2">
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>قبل التحقق</strong><p class="mt-1 text-sm leading-7">خمسة أزواج مفاتيح وقيم: True، 1، 1.0، "1"، "01". بناء dict مباشرة يخفي ثلاثة مدخلات رقمية/منطقية خلف مفتاح واحد.</p></div>
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>عقد المثال</strong><p class="mt-1 text-sm leading-7">المعرّف نص غير فارغ، مميز بدون تحويل ولا تكرار. الكمية أو المعرف العددي الفعلي في مشروع آخر يحتاج عقده الخاص.</p></div>
+    </div>
+    <p class="mt-2 leading-7">توقّع قبل التشغيل: كم مفتاحًا يبقى؟ لأي قيمة يشير المفتاح True في القاموس؟ هل النص "01" يبقى مختلفًا عن "1"؟ في العينة نفصل فحص نوع المعرّف والتكرار قبل اعتماد الخريطة، ونرجع خريطة فارغة مع سبب رفض واضح إذا خالف أي زوج العقد.</p>
+    <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>key_identity_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python key_identity_lab.py</code></bdi> (Python 3.11+). تستخدم التجربة بيانات اصطناعية في الذاكرة فقط؛ لا استيراد أو اتصال أو حفظ.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا عُطلت التأكيدات بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · key_identity_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تصادم مفاتيح Python">نسخ الكود</button></div>
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+rows = [(True, "flag"), (1, "integer"), (1.0, "decimal"),
+        ("1", "text"), ("01", "padded")]
+naive = dict(rows)
+assert True == 1 == 1.0
+assert len(naive) == 3
+assert naive[True] == naive[1] == naive[1.0] == "decimal"
+assert naive["1"] == "text" and naive["01"] == "padded"
+print("mixed keys: 5 input pairs, 3 dictionary entries")
+print("True/1/1.0:", naive[1])
+print("text IDs:", naive["1"], naive["01"])
+
+def index_text_ids(pairs):
+    # Small fixture; each pair already has exactly two fields.
+    result = {}
+    if not pairs:
+        return "EMPTY", {}
+    for key, value in pairs:
+        if type(key) is not str or not key:
+            return "INVALID_ID", {}
+        if key in result:
+            return "DUPLICATE_ID", {}
+        result[key] = value
+    return "READY", result
+
+CASES = [
+    ("two texts", rows[3:], ("READY", {"1": "text", "01": "padded"})),
+    ("mixed", rows, ("INVALID_ID", {})),
+    ("boolean", [(True, "flag")], ("INVALID_ID", {})),
+    ("numeric", [(1, "integer")], ("INVALID_ID", {})),
+    ("float", [(1.0, "decimal")], ("INVALID_ID", {})),
+    ("blank", [("", "blank")], ("INVALID_ID", {})),
+    ("duplicate", [("01", "first"), ("01", "second")], ("DUPLICATE_ID", {})),
+    ("empty", [], ("EMPTY", {})),
+]
+for label, data, expected in CASES:
+    answer = index_text_ids(data)
+    assert answer == expected, (label, answer)
+    print(label + ": " + answer[0] + ", returned=" + str(len(answer[1])))
+print("Synthetic pairs only; API, authorization and storage NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف أثر التصادم وفحص المعرّف</summary>
+      <ul class="space-y-2 text-sm leading-7">
+        <li>dict الخام فيه 3 مفاتيح من 5 أزواج. البحث بـTrue أو 1 أو 1.0 يعطي decimal، وخسرنا القيمتين flag وinteger من الخريطة. هذا تشخيص خطأ الطريقة، وليس قاعدة لتسوية المعرّفات.</li>
+        <li>النصان "1" و"01" يعطيان READY بقاموس فيه مفتاحان وقيمتان؛ لا ندمجهما بتحويلهما إلى عدد.</li>
+        <li>المنطقي والعدد الصحيح والعشري والنص الفارغ والمدخل المختلط تُرفض حسب العقد. تكرار "01" يرجع DUPLICATE_ID، والقائمة الفارغة EMPTY. لا رجوع جزئي في هذه العينة.</li>
+      </ul>
+      <p class="mt-2 leading-7">غيّر الشرط بحيث يسمح بأنواع أعداد مفاتيح القاموس، أو احذف فحص التكرار في نسخة مستقلة. الحالات السلبية تكشف الخطأ حتى إذا اشتغل التحويل بلا استثناء. فحص النوع وحده لا يثبت أن المعرّف يخص الكيان الصحيح أو أنه مسموح للمستخدم.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>طبّق على مشروعك:</strong> سجّل نوع المعرّف من العقد، وما إذا كان النص حافظًا على الأصفار، وكيف تتحقق من التكرار قبل تحويل الصفوف لخريطة. افصل نتيجة القراءة عن قرار الربط والكتابة. هذه عينة تفترض شكل الأزواج معروفًا وتفحص المعرّف فقط، لا تحقق صلاحيات أو قاعدة بيانات أو API. سجّل ما نفّذته فعلًا أو «لم يُنفّذ».</p>
+    <a href="/learn/relational-erd-design" class="inline-flex min-h-[44px] items-center rounded-md px-2 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع المعرّفات والعلاقات في ERD</a>
+    <!-- reader-example-return:python-key-identity-proof -->
+  </section>
+
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="python-csv-roundtrip-proof">
     <h4 id="python-csv-roundtrip-proof" class="text-lg font-black">مختبر Python: ملف CSV فيه أربعة أسطر، قديش فيه سجلات؟</h4>
     <p class="mt-2 leading-7">نفترض تصديرًا تدريبيًا لسجلّي ملاحظات من مشروع BorrowHub. المعرّف حقل نصي، والملاحظة تقبل الفاصلة وعلامة الاقتباس وكسر السطر والنص العربي أو النص الفارغ. حسب عقد هذه العينة الأعمدة <bdi dir="ltr"><code>id,note</code></bdi> بالترتيب، المعرّف غير فارغ وفريد، والترميز UTF-8. قيمة الملاحظة الفارغة نص فارغ وليست قيمة مجهولة أو حقلًا ناقصًا. لو مشروعك يميّز بينهما، لازم توثّق كيف يمثل الفرق.</p>
