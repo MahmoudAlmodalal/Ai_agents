@@ -2264,6 +2264,112 @@ console.log("Local URL values only; Next.js routes and API NOT RUN");</code></pr
     <!-- reader-example-return:next-query-filter-proof -->
   </section>
 
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="next-filter-history-proof">
+    <h4 id="next-filter-history-proof" class="text-lg font-black">مختبر تاريخ المتصفح: هل رجع الفلتر والصفحة معًا؟</h4>
+    <p class="mt-2 leading-7">بعد <a href="#next-query-filter-proof">فحص عقد الرابط في Node.js</a>، انسخ الملف التالي باسم <bdi dir="ltr"><code>filter_history_lab.html</code></bdi> وافتحه محليًا في متصفح مع JavaScript. هذه نسخة مصغرة بروابط HTML عادية وتحديث مستند كامل، وليست تنقل <bdi dir="ltr">Next Link</bdi>. عنوان الملف نفسه هو مصدر الحالة؛ لا تخزين محلي أو طلب API. أربعة سجلات اصطناعية وسجل واحد بكل صفحة.</p>
+    <ol class="my-3 list-decimal space-y-2 ps-5 text-sm leading-7">
+      <li>اختر «ابدأ من صفحة 3» وسجّل الرابط والسجل الظاهر.</li>
+      <li>اختر «صيانة»، ثم حدّث الصفحة. افحص أين ذهب page وهل بقي sort.</li>
+      <li>استخدم زر الرجوع الأصلي في المتصفح، ثم التقدم. لا تستخدم رابطًا يعيد إنشاء الفلتر بدل زر الرجوع.</li>
+      <li>جرّب رابط الملف نفسه بإضافة <bdi dir="ltr" class="[overflow-wrap:anywhere]"><code>?status=available&amp;status=maintenance</code></bdi>، ثم امسح الفلتر. في تجربة منفصلة جرّب <bdi dir="ltr" class="[overflow-wrap:anywhere]"><code>?status=maintenance&amp;page=3</code></bdi> وقارن الرسالتين.</li>
+    </ol>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">HTML + JS · filter_history_lab.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تاريخ الفلتر">نسخ الكود</button></div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="ar" dir="rtl"&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+&lt;title&gt;فلتر الكتالوج التدريبي&lt;/title&gt;
+&lt;style&gt;
+  body { font: 1rem/1.6 system-ui; margin: 1rem; }
+  nav { display: flex; flex-wrap: wrap; gap: .5rem; }
+  a { display: inline-flex; align-items: center; min-height: 44px;
+      padding-inline: .5rem; overflow-wrap: anywhere; }
+  a:focus-visible { outline: 2px solid; }
+  [hidden] { display: none; }
+&lt;/style&gt;
+&lt;h1&gt;كتالوج تدريبي&lt;/h1&gt;
+&lt;p&gt;أربعة سجلات ثابتة بلا خادم؛ سجل واحد في كل صفحة.&lt;/p&gt;
+&lt;noscript&gt;فعّل JavaScript في الملف المحلي لعرض النتيجة.&lt;/noscript&gt;
+&lt;nav id="filters" aria-label="فلاتر العينة" hidden&gt;
+  &lt;a id="start"&gt;ابدأ من صفحة 3&lt;/a&gt;
+  &lt;a id="available"&gt;متاح&lt;/a&gt;
+  &lt;a id="maintenance"&gt;صيانة&lt;/a&gt;
+  &lt;a id="all"&gt;امسح الفلتر&lt;/a&gt;
+&lt;/nav&gt;
+&lt;p id="result" hidden&gt;&lt;/p&gt;
+&lt;ul id="rows" aria-label="السجل الظاهر"&gt;&lt;/ul&gt;
+&lt;script&gt;
+  const current = new URL(location.href);
+  const params = current.searchParams;
+  const allowed = ["available", "maintenance"];
+  const values = params.getAll("status");
+  const valid = values.length === 0 ||
+    (values.length === 1 &amp;&amp; allowed.includes(values[0]));
+  const status = values.length === 0 ? "all" : values[0];
+  const sorts = params.getAll("sort");
+  const sortByName = sorts.length === 1 &amp;&amp; sorts[0] === "name";
+  const pages = params.getAll("page");
+  const page = pages.length === 0 ? 1 :
+    pages.length === 1 &amp;&amp; /^[1-3]$/.test(pages[0]) ? Number(pages[0]) : 0;
+
+  function nextLink(status) {
+    const next = new URL(current.href);
+    next.search = "";
+    next.hash = "";
+    if (sortByName) next.searchParams.set("sort", "name");
+    if (status !== "all") next.searchParams.set("status", status);
+    return next;
+  }
+  const start = nextLink("available");
+  start.searchParams.set("sort", "name");
+  start.searchParams.set("page", "3");
+  document.getElementById("start").href = start.href;
+  for (const key of [...allowed, "all"]) {
+    document.getElementById(key).href = nextLink(key).href;
+  }
+  document.getElementById("filters").hidden = false;
+
+  const result = document.getElementById("result");
+  result.hidden = false;
+  const rows = document.getElementById("rows");
+  const fixture = [
+    ["C", "available"], ["A", "available"],
+    ["B", "available"], ["D", "maintenance"]
+  ];
+  if (!valid) {
+    result.textContent = "فلتر غير صالح؛ اختر حالة أو امسح الفلتر.";
+  } else if (!page) {
+    result.textContent = "صفحة غير صالحة؛ اختر فلترًا للبدء من جديد.";
+  } else {
+    const matched = fixture.filter(row =&gt; status === "all" || row[1] === status);
+    if (sortByName) matched.sort((a, b) =&gt; a[0].localeCompare(b[0], "en"));
+    const row = matched[page - 1];
+    result.textContent = row ? "الصفحة " + page + " · " + status :
+      "لا سجل في هذه الصفحة الصالحة من العينة.";
+    if (row) {
+      const item = document.createElement("li");
+      item.textContent = row[0];
+      rows.append(item);
+    }
+  }
+&lt;/script&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف النتائج المتوقعة للرجوع والتحديث</summary>
+      <ul class="space-y-2 text-sm leading-7">
+        <li>البداية: <bdi dir="ltr">C</bdi> في الصفحة 3، متاح، والفرز name. تغيير الفلتر إلى صيانة: <bdi dir="ltr">D</bdi> في الصفحة 1، والفرز نفسه. التحديث لا يغيّر الحالة.</li>
+        <li>الرجوع يعيد الرابط السابق والسجل C في الصفحة 3. التقدم يعيد D في الصفحة 1. افحص الاثنين في كل مرة؛ صحة عنوان واحد لا تكفي.</li>
+        <li>تكرار status يظهر «فلتر غير صالح» ولا يعرض سجلًا، بينما صيانة في صفحة 3 الصالحة شكليًا تظهر «لا سجل في هذه الصفحة الصالحة من العينة.» مسح الفلتر يصل للصفحة 1 ويعرض سجلًا.</li>
+        <li>اختبر أيضًا رابط البداية مع <bdi dir="ltr"><code>&amp;note=TRAINING</code></bdi> في النهاية. لا ينسخه رابط تغيير الفلتر. هذه عينة نص لا بيانات خاصة. إذا نسخت كل المعاملات، فستبقى الصفحة 3 وقد لا يظهر D.</li>
+      </ul>
+      <p class="mt-2 leading-7">الروابط الأصلية تنشئ زيارات جديدة، لذلك يمكن الرجوع إليها. في تطبيقك الفعلي حدّد متى تريد إضافة زيارة أو استبدالها؛ لا تعمّم التجربة على واجهة تستعمل replace أو حالة React فقط. هنا لم يُشغّل Next.js أو API أو حفظ بيانات.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>طبّق على مشروعك:</strong> في <bdi dir="ltr"><code>docs/NEXTJS_ROUTING_SPEC.md</code></bdi> دوّن الرابط الكامل والحالة المرئية قبل/بعد تغيير الفلتر والتحديث والرجوع والتقدم. إذا لم تُجرِ تجربة المتصفح الفعلية فاكتب «لم يُنفّذ». لا تضع بيانات مشروع خاصة في الرابط.</p>
+    <!-- reader-example-return:next-filter-history-proof -->
+  </section>
+
   <!-- 3. Explicit Educational Boundary: Frontend-Only (No Real Backend) -->
   <div class="content-block mt-8">
     <div class="callout warning my-6">
