@@ -1907,6 +1907,95 @@ try {
       <!-- reader-example-return:postgres-normalized-unique-proof -->
     </section>
 
+    <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="postgres-active-unique-proof">
+      <h4 id="postgres-active-unique-proof" class="text-lg font-black">مختبر PostgreSQL: عضوية نشطة واحدة، وتاريخ العضويات يبقى؟</h4>
+      <p class="mt-2 leading-7">نفترض عقدًا تدريبيًا مستقلًا: لكل زوج (فريق، حساب) عضوية نشطة واحدة على الأكثر، لكن يمكن الاحتفاظ بأكثر من عضوية مؤرشفة. الفريق مختلف أو الحساب مختلف مسموح. القاعدة ليست شرطًا عامًا للمنتجات أو BorrowHub. قيد UNIQUE على الزوج وحده يمنع حفظ التاريخ أيضًا، وإضافة status للمفتاح الفريد لا تسمح بأكثر من صف مؤرشف للزوج.</p>
+      <p class="mt-2 leading-7">الحل في العينة فهرس فريد جزئي (Partial Unique Index): <bdi dir="ltr"><code>ON memberships(team_id, account_id) WHERE status = 'active'</code></bdi>. يُطبّق التفرد على الصفوف التي تحقق الشرط. نقيّد status إلى active وarchived، ونمنع NULL حتى لا يصبح الغياب طريقة للتهرب من عقد الحالة.</p>
+      <p class="mt-2 leading-7">نستخدم PostgreSQL المضمّن عبر PGlite 0.6.4 في الذاكرة، ولا نتصل بقاعدة مشروع. في مجلد تدريب مستقل مع Node.js 24 وnpm نفّذ <code dir="ltr">npm init -y</code> ثم <bdi dir="ltr"><code>npm install --save-exact @electric-sql/pglite@0.6.4</code></bdi> (أول تثبيت يحتاج إنترنت). انسخ <bdi dir="ltr"><code>postgres_active_unique_lab.mjs</code></bdi> وشغّل <bdi dir="ltr"><code>node postgres_active_unique_lab.mjs</code></bdi>. لا توجد اعتمادية npm داخل الحزمة.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">Node.js / PostgreSQL WASM · postgres_active_unique_lab.mjs</span><button class="copy-btn" type="button" aria-label="نسخ مختبر التفرد الجزئي">نسخ الكود</button></div>
+        <pre class="code-content"><code>import assert from "node:assert/strict";
+import { PGlite } from "@electric-sql/pglite";
+
+const db = new PGlite("memory://");
+const rows = async () =&gt; (await db.query(
+  "SELECT id, team_id, account_id, status FROM memberships ORDER BY id"
+)).rows;
+const row = (id, team_id, account_id, status) =&gt;
+  ({id, team_id, account_id, status});
+async function rejected(sql, expectedCode, label) {
+  await assert.rejects(() =&gt; db.exec(sql),
+    error =&gt; error.code === expectedCode, label);
+}
+
+try {
+  await db.exec([
+    "CREATE TABLE memberships (",
+    "id integer PRIMARY KEY, team_id text NOT NULL,",
+    "account_id text NOT NULL, status text NOT NULL",
+    "CHECK (status IN ('active','archived')));",
+    "CREATE UNIQUE INDEX one_active_membership",
+    "ON memberships(team_id, account_id) WHERE status = 'active';",
+    "INSERT INTO memberships VALUES",
+    "(101,'A','U1','archived'),(102,'A','U1','archived'),",
+    "(103,'A','U1','active'),(104,'B','U1','active'),",
+    "(105,'A','U2','active');"
+  ].join(" "));
+  const before = [
+    row(101,"A","U1","archived"), row(102,"A","U1","archived"),
+    row(103,"A","U1","active"), row(104,"B","U1","active"),
+    row(105,"A","U2","active"),
+  ];
+  assert.deepEqual(await rows(), before, "archived history and scope");
+  console.log("multiple archived; one active per team-account pair");
+
+  await rejected("INSERT INTO memberships VALUES (106,'A','U1','active')",
+    "23505", "duplicate active insert");
+  await rejected("UPDATE memberships SET status='active' WHERE id=102",
+    "23505", "duplicate active update");
+  await rejected("INSERT INTO memberships VALUES (106,'A','U1','unknown')",
+    "23514", "unrecognized status");
+  await rejected("INSERT INTO memberships VALUES (106,'A','U1',NULL)",
+    "23502", "missing status");
+  assert.deepEqual(await rows(), before, "rejected writes leave exact rows");
+  console.log("duplicate insert/update 23505; unknown 23514; null 23502");
+
+  await db.exec("INSERT INTO memberships VALUES (106,'A','U1','archived')");
+  const withHistory = [...before, row(106,"A","U1","archived")];
+  assert.deepEqual(await rows(), withHistory, "additional archive kept");
+
+  // Training contract permits an explicitly approved replacement.
+  await db.exec("BEGIN; UPDATE memberships SET status='archived' WHERE id=103; " +
+    "UPDATE memberships SET status='active' WHERE id=102; COMMIT;");
+  const replaced = [
+    before[0], row(102,"A","U1","active"), row(103,"A","U1","archived"),
+    before[3], before[4], withHistory[5],
+  ];
+  assert.deepEqual(await rows(), replaced, "exact replaced membership");
+  assert.deepEqual((await db.query(
+    "SELECT id FROM memberships WHERE status='active' ORDER BY id"
+  )).rows, [{id:102},{id:104},{id:105}]);
+  console.log("active IDs 102,104,105; all six records kept");
+  console.log("PGlite memory fixture only; server migration and concurrency NOT RUN");
+} finally {
+  await db.close();
+}</code></pre>
+      </div>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتيجة فحص العضويات والتاريخ</summary>
+        <ol class="list-decimal ps-5 space-y-2 mt-2 text-sm leading-7">
+          <li>عضويتان مؤرشفتان 101 و102 وعضوية نشطة 103 للزوج A/U1 يقبلن. العضوية 104 في فريق آخر، و105 لحساب آخر في نفس الفريق، تقبلان كذلك.</li>
+          <li>إدخال عضوية نشطة ثانية أو تفعيل 102 قبل أرشفة 103 يرفضان برمز <bdi dir="ltr">23505</bdi>. حالة unknown ترفض برمز <bdi dir="ltr">23514</bdi> وNULL برمز <bdi dir="ltr">23502</bdi>. نقرأ المعرّفات والحالات ولا نفترض أن الرفض لم يغيّر الصفوف.</li>
+          <li>إضافة عضوية مؤرشفة 106 تقبل. وفق عقد العينة الذي يسمح بالاستبدال المؤكد، نؤرشف 103 ثم نفعّل 102 ضمن معاملة واحدة. الفهرس يمنع التفعيل المكرر في هذه العينة؛ ترتيب العمليتين مهم.</li>
+          <li>النتيجة المتوقعة: العضويات النشطة بمعرّفات <bdi dir="ltr">102, 104, 105</bdi> مع بقاء السجلات الستة. نجاح عدد السجلات وحده لا يكفي دون فحص الهويات والحالات.</li>
+        </ol>
+        <p class="mt-2 leading-7">شرط الفهرس يضمن «على الأكثر واحدة» وليس «لابد من واحدة». لا يحدد مَن يحق له التفعيل أو الإلغاء، ولا يثبت سجل تدقيق كاملًا. لا تستخدم الأرشفة بوصفها حذفًا أو وسيلة لتجاوز العقد.</p>
+      </details>
+      <p class="mt-2 leading-7"><strong>جرّب فشلًا مقصودًا:</strong> في نسخة ثانية من ملف التدريب فقط، أزل شرط الفهرس الجزئي ثم شغّل: ستُرفض الصفوف المؤرشفة المتكررة. أعد الشرط وأزل مستوى الفريق من المفتاح: ستتعارض العضويات في فريقين. هذان فشلان في النطاق المقصود، مش دليلًا لصلاحية نسخة معطوبة.</p>
+      <p class="mt-2 leading-7"><strong>طبّق على مشروعك:</strong> وثّق قاعدة الحالة والنطاق والعمليات المرخصة في <bdi dir="ltr"><code>docs/POSTGRES_SETUP.md</code></bdi> قبل تصميم migration. اختبر الإدخال وتغيير الحالة، المعرّفات خارج النطاق، والصفوف القديمة؛ افصل نتيجة هذا المحرك المحلي عن اختبار الخادم أو ORM، والأقفال والتزامن والانتقال الحقيقي للبيانات. إذا لم تنفّذها اكتب «لم يُفحص». <a href="#postgres-normalized-unique-proof" class="inline-flex min-h-[44px] items-center font-bold underline">قارن مع التفرد حسب التعبير والنطاق</a>.</p>
+      <!-- reader-example-return:postgres-active-unique-proof -->
+    </section>
+
     <section class="callout note my-6" aria-labelledby="migration-default-unknown-proof">
       <h4 id="migration-default-unknown-proof" class="text-lg font-black">ترحيل ناجح، لكن القيمة الافتراضية أخفت بيانات مجهولة</h4>
       <p class="mt-2 leading-7">مثال اصطناعي مستقل: سجلّا معدّتين قديمين 101 و102 بلا حقل للكمية المتاحة. المصدر التدريبي المراجع يثبت أن كمية 101 تساوي صفرًا، لكن كمية 102 غير معروفة. لو أضفنا الحقل إلزاميًا مع صفر افتراضي، هل ظهور الصفر عند السجلين يعني أننا عدّينا القطع فعلًا؟</p>
