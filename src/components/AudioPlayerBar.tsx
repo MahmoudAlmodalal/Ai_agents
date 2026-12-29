@@ -58,7 +58,12 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
             event.target instanceof Element && event.target.closest('button')) event.preventDefault();
       }}
       onKeyDown={(event) => {
-        if (event.key !== 'Escape' || event.nativeEvent.isComposing) return;
+        // Leave the speed selector's native keyboard behaviour intact, and
+        // require a fresh, unmodified Escape to close the whole player.
+        if (event.key !== 'Escape' || event.defaultPrevented || event.repeat ||
+            event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229 ||
+            event.ctrlKey || event.altKey || event.shiftKey || event.metaKey ||
+            event.target instanceof HTMLSelectElement) return;
         event.preventDefault();
         event.stopPropagation();
         onClose();
@@ -155,7 +160,7 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
           className={`min-h-[44px] min-w-[44px] text-[11px] sm:text-xs bg-[var(--bg-card-subtle)] border border-[var(--border-color)] rounded-lg px-1 text-[var(--text-main)] font-mono cursor-pointer ${focusRing}`}
         >
           <option value="0.8">0.8x</option>
-          <option value="1.0">1.0x</option>
+          <option value="1">1.0x</option>
           <option value="1.2">1.2x</option>
           <option value="1.5">1.5x</option>
         </select>
@@ -165,6 +170,7 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
           type="button"
           className={`size-[44px] shrink-0 rounded-lg text-[var(--text-muted)] hover:text-red-600 flex items-center justify-center transition-colors cursor-pointer ${focusRing}`}
           title="إغلاق المشغل"
+          aria-keyshortcuts="Escape"
         >
           <X aria-hidden="true" className="w-3.5 h-3.5" />
         </button>
@@ -177,7 +183,7 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
       </div>
       <p id={sequenceHelpId} className={onPrev && onNext ? 'sr-only' : 'basis-full px-1 text-[11px] leading-5 text-[var(--text-muted)]'}>{sequenceHelp}</p>
       <p id={textHelpId} className="sr-only">فتح الشرح في نفس التبويب يوقف القراءة الصوتية.</p>
-      <p id={speedHelpId} className="sr-only">تغيير السرعة يعيد القراءة من البداية. إذا القراءة موقوفة مؤقتًا، السرعة الجديدة بتتطبّق لما تستأنف.</p>
+      <p id={speedHelpId} className="sr-only">تغيير السرعة يعيد القراءة من البداية. إذا القراءة موقوفة مؤقتًا، السرعة الجديدة بتتطبّق لما تستأنف. زر إغلاق المشغل مستقل عن قائمة السرعة.</p>
     </aside>
   );
 };

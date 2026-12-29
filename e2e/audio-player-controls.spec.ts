@@ -75,7 +75,10 @@ test('changing audio speed uses the selected rate and does not resume paused spe
     if (!getAudioRates) throw new Error('The test speech recorder did not initialize');
     return getAudioRates();
   });
+  await expect(speed).toHaveValue('1');
+  expect(await rates()).toEqual([1]);
   await speed.selectOption('1.5');
+  await expect(speed).toHaveValue('1.5');
   expect(await rates()).toEqual([1, 1.5]);
   const pause = player.getByRole('button', { name: 'إيقاف مؤقت', exact: true });
   await pause.press('Enter');
@@ -86,6 +89,9 @@ test('changing audio speed uses the selected rate and does not resume paused spe
   await resume.press('Enter');
   expect(await rates()).toEqual([1, 1.5, expect.closeTo(0.8)]);
   await expect(pause).toBeFocused();
+  await speed.selectOption('1');
+  await expect(speed).toHaveValue('1');
+  expect(await rates()).toEqual([1, 1.5, expect.closeTo(0.8), 1]);
 });
 
 test('unavailable speech is explained without falsely pressing the catalog toggle', async ({ page }) => {
@@ -703,4 +709,65 @@ test('held Enter pauses or advances the catalog reader only once per deliberate 
   await next.press('Enter');
   await expect(text).toHaveAttribute('href', '/learn/prd-specification#reader-explanation');
   expect(await calls()).toEqual({ starts: 3, pauses: 1, resumes: 1 });
+});
+
+test('the speed selector keeps native Escape behavior without cancelling the reading', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 760 });
+  await page.addInitScript(() => {
+    let cancels = 0;
+    Reflect.set(window, 'audioEscapeCancels', () => cancels);
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
+      speaking: true,
+      speak(item: SpeechSynthesisUtterance) { item.dispatchEvent(new Event('start')); },
+      cancel() { cancels++; },
+    } });
+  });
+  await page.goto('/');
+  const toggle = page.getByRole('button', { name: 'القارئ الصوتي', exact: true });
+  await expect(toggle).toBeEnabled();
+  await toggle.press('Enter');
+  const player = page.getByRole('complementary', { name: 'مشغل القراءة الصوتية الذكية' });
+  const speed = player.getByRole('combobox', { name: 'سرعة القراءة' });
+  const before = await page.evaluate(() => Reflect.get(window, 'audioEscapeCancels')());
+  await expect(speed).toHaveValue('1',{timeout:1200});
+  await speed.focus();
+  await speed.press('Escape');
+  await expect(player).toBeVisible({timeout:1500});
+  await expect(speed).toBeFocused();
+  await expect(speed).toHaveValue('1');
+  expect(await page.evaluate(() => Reflect.get(window, 'audioEscapeCancels')())).toBe(before);
+  await page.keyboard.press('Tab');
+  const close = player.getByRole('button', { name: 'إغلاق المشغل' });
+  await expect(close).toBeFocused();
+  await close.press('Escape');
+  await expect(player).toHaveCount(0);
+  await expect(toggle).toBeFocused();
+});
+
+test('modified or composing Escape does not close the audio player', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
+      speaking: true,
+      speak(item: SpeechSynthesisUtterance) { item.dispatchEvent(new Event('start')); },
+      cancel() {},
+    } });
+  });
+  await page.goto('/');
+  const toggle = page.getByRole('button', { name: 'القارئ الصوتي', exact: true });
+  await expect(toggle).toBeEnabled();
+  await toggle.press('Enter');
+  const player = page.getByRole('complementary', { name: 'مشغل القراءة الصوتية الذكية' });
+  const close = player.getByRole('button', { name: 'إغلاق المشغل' });
+  await close.focus();
+  const optionCases: Pick<KeyboardEventInit, 'ctrlKey' | 'altKey' | 'shiftKey' | 'metaKey' | 'isComposing' | 'keyCode' | 'repeat'>[] = [{ctrlKey:true},{altKey:true},{shiftKey:true},{metaKey:true},{isComposing:true},{keyCode:229},{repeat:true}];
+  for (const options of optionCases) {
+    expect(await close.evaluate((node, options) => node.dispatchEvent(new KeyboardEvent('keydown',{
+      key:'Escape',bubbles:true,cancelable:true,...options,
+    })), options)).toBe(true);
+    await expect(close).toBeFocused();
+    await expect(player).toBeVisible();
+  }
+  await close.press('Escape');
+  await expect(player).toHaveCount(0);
+  await expect(toggle).toBeFocused();
 });
