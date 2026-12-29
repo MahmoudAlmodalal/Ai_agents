@@ -7,6 +7,7 @@ import { BEGINNER_PROMPTS, formatProjectPrompt, type ProjectContext, type Projec
 import { BEGINNER_WORKSHOP_KEY, EMPTY_PROJECT_CONTEXT, nextBeginnerStep, PROJECT_FIELD_LIMITS, WORKSHOP_MARK_SCOPE, readBeginnerWorkshop } from '@/src/lib/beginnerWorkshop';
 import { productionLessonPath } from '@/src/data/productionTrack';
 import { WORKSHOP_ARCHIVE_EXCLUSION } from '@/src/lib/promptArchiveScope';
+import { ReaderOnlineDestinations, ReaderOnlineDestinationLink } from '@/src/components/ReaderOnlineDestinations';
 import { WorkshopSnapshot } from './WorkshopSnapshot';
 import styles from './production.module.css';
 
@@ -121,9 +122,13 @@ function Step({ item, context, openFirst, ready, guide, starter, copyGuard }: { 
           {showBuildExample && <a href="#starter-first-task" className={`${styles.secondary} no-print`} aria-describedby="starter-build-example-note">
             شوف كيف تفحص أول تعديل
           </a>}
-          {showHandoffExample && <a href={`${productionLessonPath(17)}#clean-start-assisted`} target="_blank" rel="noopener" className={`${styles.secondary} no-print`} aria-describedby="handoff-example-note">
-            شوف مثال التشغيل بمساعدة (تبويب جديد)
-          </a>}
+          {showHandoffExample && <div className="min-w-0 no-print">
+            <ReaderOnlineDestinations offlineMessage="الاتصال غير متاح حاليًا. ارجع اتّصل لفتح المثال؛ نص الورشة والتنزيل المحلي لسه متاحين.">
+              <ReaderOnlineDestinationLink href={`${productionLessonPath(17)}#clean-start-assisted`} newTab className={styles.secondary} describedBy="handoff-example-note">
+                شوف مثال التشغيل بمساعدة (تبويب جديد)
+              </ReaderOnlineDestinationLink>
+            </ReaderOnlineDestinations>
+          </div>}
           {guide && <button type="button" data-workshop-mark="" className={guide.completed ? styles.secondary : styles.primary} onClick={guide.complete}>
             {guide.completed ? 'إلغاء علامة التحقق' : 'تحققت من النتيجة، كمّل'}
           </button>}

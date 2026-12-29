@@ -30,8 +30,8 @@ export function ReaderOnlineDestinations({children, offlineMessage}: {
   </OnlineDestinationState.Provider>;
 }
 
-export function ReaderOnlineDestinationLink({href, children, className, describedBy}: {
-  href: string; children: ReactNode; className: string; describedBy: string;
+export function ReaderOnlineDestinationLink({href, children, className, describedBy, newTab = false}: {
+  href: string; children: ReactNode; className: string; describedBy: string; newTab?: boolean;
 }) {
   const {offline, statusId, markOffline} = useContext(OnlineDestinationState);
   function guard(event: {preventDefault: () => void}) {
@@ -41,7 +41,8 @@ export function ReaderOnlineDestinationLink({href, children, className, describe
     // already-online browser offline.
     if (disconnected) markOffline();
   }
-  return <a href={offline ? undefined : href} role={offline ? 'link' : undefined}
+  return <a href={offline ? undefined : href} target={newTab ? "_blank" : undefined} rel={newTab ? "noopener" : undefined}
+    role={offline ? 'link' : undefined}
     tabIndex={offline ? 0 : undefined} aria-disabled={offline || undefined}
     aria-describedby={describedBy + (offline ? ' ' + statusId : '')}
     className={className + (offline ? ' cursor-not-allowed !text-[var(--text-muted)]' : '')}
