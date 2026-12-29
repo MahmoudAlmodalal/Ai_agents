@@ -372,6 +372,24 @@ test('the latency example checks the deadline share rather than treating the med
     await expect(page.locator('#incident-runbook-blank')).toBeFocused();
     await page.goBack();
     if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    const bounds = page.getByRole('region', { name: 'النسبة الدقيقة مجهولة. هل حكم الحدّ مجهول كمان؟', exact: true });
+    await expect(bounds).toContainText('النسبة بين ٩٥٪ و٩٧٪؛ الشرط العددي متحقّق في الحالة أ');
+    await expect(bounds).toContainText('النسبة بين ٩٢٪ و٩٤٪. الشرط العددي غير متحقّق في الحالة ب');
+    await expect(bounds).toContainText('النسبة بين ٩٤٪ و٩٦٪. الشرط العددي غير محسوم في الحالة ج');
+    await expect(bounds).toContainText('النسبة الدقيقة مجهولة في الحالات الثلاث');
+    await expect(bounds).toContainText('إذا المقام أو انتماء القياسات للمحاولات غير مؤكّد فلا تستخدم هاي الحسابات');
+    await expect(bounds).toContainText('إذا التغطية الكاملة شرط مستقل، ما تحقق في أي حالة من الثلاث (٩٨ من ١٠٠)');
+    await expect(bounds).toContainText('ما قسنا خدمة حقيقية');
+    for (const [known,expected] of [[95,'pass'], [92,'fail'], [94,'unknown']] as const) {
+      const possible = [known,known+1,known+2].map(n=>n/100>=.95);
+      expect(possible.every(Boolean)?'pass':possible.every(result=>!result)?'fail':'unknown').toBe(expected);
+    }
+    const boundsLink = bounds.getByRole('link', { name: 'وثّق نطاق النسبة وحكم الحدّ في القالب الفارغ' });
+    expect((await boundsLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await boundsLink.press('Enter');
+    await expect(page.locator('#incident-runbook-blank')).toBeFocused();
+    await page.goBack();
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
     const worksheetLink = example.getByRole('link', { name: 'افتح قالب توثيق زمن أغلب المحاولات' });
     expect((await worksheetLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     const target = (await worksheetLink.getAttribute('href'))!;
@@ -383,7 +401,8 @@ test('the latency example checks the deadline share rather than treating the med
     const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
     await expect(field).toHaveValue(/إذا قست الوسيط أو المئين: .*طريقة الحساب.*عدد المحاولات التي أنجزت ضمن الحدّ المعلن/);
     await expect(field).toHaveValue(/إذا جمّعت المئينات من عدة مجموعات:.*حدود التداخل والتغطية.*طريقة حساب المئين المجمّع أو غير مؤكّد/);
-    await expect(field).not.toHaveValue(/١٥ من ٢٠|شرط ٩٥٪ لم يتحقّق|٥٤٥ مللي ثانية|٩٠٫٩٪/);
+    await expect(field).toHaveValue(/إذا بقيت نتائج زمنية مجهولة:.*إجمالي المحاولات المؤهّلة المثبت ومطابقة المعرّفات.*حكم العتبة العددي والتغطية وباقي شروط الإغلاق كلٌّ على حدة/);
+    await expect(field).not.toHaveValue(/١٥ من ٢٠|شرط ٩٥٪ لم يتحقّق|٥٤٥ مللي ثانية|٩٠٫٩٪|٩٥٪ و٩٧٪|٩٤٪ و٩٦٪/);
     const [download] = await Promise.all([page.waitForEvent('download'), panel.getByRole('link', {name:'تنزيل القالب: runbook.md'}).press('Enter')]);
     expect(await readFile(await download.path(), 'utf8')).toBe(await field.inputValue());
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
