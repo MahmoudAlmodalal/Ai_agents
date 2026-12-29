@@ -4,6 +4,7 @@ import {codeFilenamesInHeader,isExampleCodeReference,isPartialExampleCodeReferen
 import {normalizePastedFilename,normalizeTechnicalSearch,normalizeTopicNumber,parseTopicNumberQuery,stripHtml} from '@/src/utils/searchUtils';
 
 export const EXAMPLE_DIRECTORY_PATH='/learn/examples';
+export const EXAMPLE_DIRECTORY_SEARCH_ID='example-directory-search';
 export const LEARN_EXAMPLE_DIRECTORY_LINK_ID='learn-example-directory';
 export const EXAMPLE_DIRECTORY_LOG_ID='example-training-log';
 export const exampleDirectoryTopicId=(slug:string)=>'examples-topic-'+slug;

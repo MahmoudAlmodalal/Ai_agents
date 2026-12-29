@@ -2,12 +2,13 @@
 
 import { useEffect,useRef,useState } from 'react';
 import { BidiText } from '@/src/components/BidiText';
+import { ReaderExampleDirectoryLink } from './ReaderExampleDirectoryLink';
 import { matchReaderExamples,type ReaderExampleQuickEntry } from '@/src/lib/readerExampleQuickFind';
 
 const focus='focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 const action='inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 '+focus;
 
-export function ReaderExampleQuickFind({entries}:{entries:readonly ReaderExampleQuickEntry[]}){
+export function ReaderExampleQuickFind({entries,courseDirectoryHref}:{entries:readonly ReaderExampleQuickEntry[];courseDirectoryHref:string}){
   const [ready,setReady]=useState(false);
   const [query,setQuery]=useState('');
   const input=useRef<HTMLInputElement>(null);
@@ -21,7 +22,7 @@ export function ReaderExampleQuickFind({entries}:{entries:readonly ReaderExample
   }
   return <details className="my-2 min-w-0 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-2">
     <summary className={'min-h-[44px] cursor-pointer rounded-md py-2 text-sm font-bold '+focus}>ابحث ضمن أمثلة هذا الدرس</summary>
-    {!ready?<p className="pb-2 text-xs leading-6 text-[var(--text-muted)]">البحث التفاعلي يحتاج JavaScript. القائمة الكاملة موجودة تحت هذا الجزء؛ استخدم بحث المتصفح بالعنوان أو اسم الكود.</p>:
+    {!ready?<p className="pb-2 text-xs leading-6 text-[var(--text-muted)]">البحث التفاعلي يحتاج JavaScript. القائمة الكاملة موجودة تحت هذا الجزء؛ استخدم بحث المتصفح بالعنوان أو اسم الكود.</p>:<>
       <div role="search" aria-label="بحث محلي في أمثلة الدرس" className="min-w-0 border-t border-[var(--border-color)] py-2"
         onKeyDown={event=>{
           if(event.nativeEvent.isComposing||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
@@ -51,6 +52,8 @@ export function ReaderExampleQuickFind({entries}:{entries:readonly ReaderExample
             {entry.codeNames.length>0&&<p id={'reader-quick-code-'+entry.id} className="px-2 pb-1 text-xs leading-6 text-[var(--text-muted)]">اسم في رأس الكود (ليس رابط تنزيل): {entry.codeNames.map(name=><bdi key={name} dir="ltr" className="block font-mono [overflow-wrap:anywhere]">{name}</bdi>)}</p>}
           </li>)}
         </ul>}
-      </div>}
+      </div>
+      {query.trim()&&matches.length===0&&<ReaderExampleDirectoryLink scope="course" href={courseDirectoryHref}/>}
+      </>}
   </details>;
 }
