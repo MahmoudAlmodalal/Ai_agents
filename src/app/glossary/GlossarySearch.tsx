@@ -25,7 +25,8 @@ const fragmentFields = new Map<string, readonly string[]>([
   ...additionalTerms.map(item => [item.anchor, extraFields(item)] as const),
 ]);
 const exampleQueries = ['PK/FK', 'توكن التصميم', 'سباق الردود'] as const;
-const glossaryReturn = createLocalNavigationReturn<{ anchor: string; query: string }>();
+type DisplacedLookup = { query: string; anchor: string };
+const glossaryReturn = createLocalNavigationReturn<{ anchor: string; query: string; displaced: DisplacedLookup | null }>();
 const copyDefinitionClass = 'inline-flex min-h-[44px] max-w-full items-center gap-1.5 rounded-md px-1 text-start text-sm font-bold text-[var(--primary)] [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 const anchorClass = 'scroll-mt-24 target:rounded-sm target:outline-2 target:outline-offset-4 target:outline-[var(--focus-ring)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]';
 
@@ -39,7 +40,7 @@ function BackToNamesIndex({ anchor, filtered }: { anchor: string; filtered: bool
 }
 
 export default function GlossarySearch() {
-  const [{ query, displaced }, setLookup] = useState<{ query: string; displaced: { query: string; anchor: string } | null }>({ query: '', displaced: null });
+  const [{ query, displaced }, setLookup] = useState<{ query: string; displaced: DisplacedLookup | null }>({ query: '', displaced: null });
   const [ready, setReady] = useState(false);
   const search = useRef<HTMLInputElement>(null);
   const firstSuggestion = useRef<HTMLButtonElement>(null);
@@ -95,13 +96,25 @@ export default function GlossarySearch() {
           ? { ...previous, displaced: { ...previous.displaced, anchor: id } }
           : previous;
       });
-      // An exact definition chosen by fragment takes priority over a search
-      // that hid it. Let React render it before moving keyboard focus.
+      // Native fragment navigation already focuses a visible heading. A delayed
+      // second focus/scroll must not take the reader away from the next control
+      // (for example, the button returning to the search input).
+      const existingHeading = document.getElementById(id);
+      const focusAtSchedule = document.activeElement;
+      const bodyHasFocus = focusAtSchedule === document.body || focusAtSchedule === document.documentElement;
+      if (fromHistory && existingHeading && !bodyHasFocus) return;
+      // A filtered-out definition needs React to render before focus can move.
+      // On first mount, hydration can also shift a deep link, so realign it
+      // only while its heading (or the document body) still holds focus.
       frame = window.requestAnimationFrame(() => {
         frame = window.requestAnimationFrame(() => {
           if (window.location.hash !== fragment) return;
           const heading = document.getElementById(id);
-          if (!heading || (!fromHistory && document.activeElement !== document.body && document.activeElement !== heading)) return;
+          const active = document.activeElement;
+          if (!heading) return;
+          const bodyFocused = active === document.body || active === document.documentElement;
+          if (active !== heading && !bodyFocused && (!fromHistory || active !== focusAtSchedule || existingHeading)) return;
+          if (fromHistory && existingHeading && active === heading) return;
           heading.focus({ preventScroll: true });
           heading.scrollIntoView({ block: 'start', behavior: 'instant' });
         });
@@ -110,7 +123,8 @@ export default function GlossarySearch() {
     const onHash = () => focusDefinition(true);
     const previous = glossaryReturn.take(window.location.href);
     if (previous) {
-      setLookup({ query: previous.query, displaced: null });
+      // Back restores the temporary search recovery along with the visible query.
+      setLookup({ query: previous.query, displaced: previous.displaced });
       setReturnAnchor(previous.anchor);
     } else {
       focusDefinition(false);
@@ -155,7 +169,7 @@ export default function GlossarySearch() {
 
   function rememberResult(event: React.MouseEvent<HTMLElement>) {
     const link = internalSameTabLink(event);
-    if (link?.dataset.glossaryResult) glossaryReturn.remember(window.location.href, { anchor: link.dataset.glossaryResult, query });
+    if (link?.dataset.glossaryResult) glossaryReturn.remember(window.location.href, { anchor: link.dataset.glossaryResult, query, displaced });
   }
 
   return <section ref={section} onClickCapture={rememberResult} className="mt-6" aria-label="مصطلحات المسار">
