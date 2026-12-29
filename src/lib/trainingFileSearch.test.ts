@@ -105,3 +105,23 @@ test('copy-only training search uses unique exact runtime context and leaves the
   const wrong=trainingCodeReferences(examples,files,[{...exact,filename:'wrong.html'}]);
   assert.ok(wrong.every(ref=>!Object.hasOwn(ref,'practice')));
 });
+
+test('only verified topic-bound training listings offer a saved lesson card, not proof of file availability',async()=>{
+  const {savedTrainingFileLessonSlug}=await import('./trainingFileSearch');
+  const {onlineSupplementalTrainingFiles,onlineProductionDataFiles,onlineCaseStudyTrainingFiles,onlineModelComparisonFiles}=await import('./onlineTrainingFiles');
+  const topics=getAllTopics();
+  const files=[...entries,...onlineSupplementalTrainingFiles(topics),...onlineProductionDataFiles(),...onlineCaseStudyTrainingFiles(),...onlineModelComparisonFiles()];
+  const eligible=files.filter(file=>savedTrainingFileLessonSlug(file));
+  assert.equal(eligible.length,64);
+  for(const file of eligible){
+    const slug=savedTrainingFileLessonSlug(file)!;
+    assert.ok(topics.some(topic=>topic.slug===slug));
+    assert.ok(file.href.startsWith('/learn/'+slug+'#'));
+  }
+  for(const kind of ['production-files','production-worksheets','training-log','next-action-card','production-data','case-study-drafts','model-comparison-materials']){
+    assert.ok(files.filter(file=>file.kind===kind).every(file=>savedTrainingFileLessonSlug(file)===null),kind);
+  }
+  for(const href of ['https://else.invalid/learn/python-backend-foundation#x','/learn/production/18#x','/learn/python-backend-foundation','/learn/python-backend-foundation?x=1#x','/learn/python-backend-foundation#x?private=1']){
+    assert.equal(savedTrainingFileLessonSlug({kind:'core-files',href}),null,href);
+  }
+});

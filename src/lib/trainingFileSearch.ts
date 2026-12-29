@@ -22,6 +22,13 @@ export function searchTrainingFiles(query:string,entries:readonly OnlineTraining
   return {mode:files.length?'partial' as const:'none' as const,files};
 }
 
+/** A topic-bound file has a saved-lesson destination, not proof of a
+ * downloaded copy. Other course resources have no corresponding saved card. */
+export function savedTrainingFileLessonSlug(file:Pick<OnlineTrainingListing,'kind'|'href'>):string|null{
+  if(!['core-files','core-packs','diagram-files','supplemental-examples'].includes(file.kind))return null;
+  return /^\/learn\/([a-z0-9]+(?:-[a-z0-9]+)*)#[a-z0-9][a-z0-9_-]*$/i.exec(file.href)?.[1]??null;
+}
+
 // Public code-header references only, separate from downloadable files.
 export type TrainingCodeReference={key:string;filename:string;number:string;label:string;href:string;practice?:Pick<ExampleSearchPracticeContext,'runtime'|'limit'>};
 export function trainingCodeReferences(examples:readonly ExampleDirectoryEntry[],files:readonly OnlineTrainingListing[],practiceContexts:readonly ExampleSearchPracticeContext[]=[]):TrainingCodeReference[]{
