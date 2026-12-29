@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
+import {spawnSync} from 'node:child_process';
+import {PRODUCTION_WORKSHEET_TEXT} from '../src/data/productionWorksheets';
 
 test('the homepage entry leads to seven ordered lessons and a complete next/previous flow', async ({ page }) => {
   await page.goto('/');
@@ -1955,6 +1957,15 @@ for(const javaScriptEnabled of [true,false]){
       await expect(answer).toContainText('10:15');
       await expect(answer).toContainText('الشرط المتفق عليه لا يتحقق في هذه العيّنة');
       await expect(answer).toContainText('النتيجة غير مؤكّدة، وليست نجاحًا أو صفر فقد');
+      const conflict=answer.getByRole('region',{name:'حالة إضافية: معرّف صحيح ظهر مرتين بقيم متعارضة',exact:true});
+      const duplicate=conflict.getByRole('list',{name:'القيم المتعارضة في لقطة الاستعادة'}).getByRole('listitem');
+      await expect(duplicate).toHaveCount(2);
+      await expect(duplicate.first()).toContainText('B-102');
+      await expect(duplicate.first()).toContainText('Training B');
+      await expect(duplicate.last()).toContainText('B-102');
+      await expect(duplicate.last()).toContainText('Changed B');
+      await expect(conflict.locator('dd')).toHaveText(['10:24','غير مؤكّدة؛ لم نعتمد عدد السجلات المفقودة']);
+      await expect(conflict).toContainText('لا نحذف أو ندمج تلقائيًا');
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
       let downloads=0;
       page.on('download',()=>downloads++);
@@ -1963,7 +1974,8 @@ for(const javaScriptEnabled of [true,false]){
       await expect(page.locator('#incident-runbook-blank')).toBeFocused();
       const template=panel.getByRole('textbox',{name:'قالب Markdown'});
       await expect(template).toHaveValue(/اكتمال البيانات حتى حدّ RPO: \[مصدر السجل المرجعي/);
-      await expect(template).not.toHaveValue(/A-101|B-102|C-103|D-104|10:12|10:24/);
+      await expect(template).toHaveValue(/التكرار\/التضارب أو السجلات خارج نطاق اللقطة/);
+      await expect(template).not.toHaveValue(/A-101|B-102|C-103|D-104|10:12|10:24|Changed B/);
       expect(downloads).toBe(0);
       const [file]=await Promise.all([page.waitForEvent('download'),panel.getByRole('link',{name:'تنزيل القالب: runbook.md',exact:true}).press('Enter')]);
       expect(readFileSync(await file.path(),'utf8')).toBe(await template.inputValue());
@@ -2022,5 +2034,21 @@ test('hydrated recovery and release links reveal the target before native focus 
       await expect(detail).not.toHaveAttribute('open','');
       await expect(top).toBeFocused();
     }
+  }
+});
+
+
+test('both actual archive runbook worksheets keep the recovery identity field blank',async({page},testInfo)=>{
+  await page.goto('/dashboard');
+  await expect(page.getByTestId('archive-readiness')).toContainText('الحزمتان جاهزتان للتجهيز',{timeout:30000});
+  for(const [label,kind] of [['تنزيل مواد المسار فقط','materials'],['تنزيل الحزمة مع سجلاتي','personal']] as const){
+    const [file]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:label,exact:true}).press('Enter')]);
+    const root=testInfo.outputPath(kind);
+    const unzip=spawnSync('python3',['-m','zipfile','-e',await file.path(),root],{encoding:'utf8'});
+    expect(unzip.status,unzip.stderr).toBe(0);
+    const text=readFileSync(root+'/resources/production-worksheets/runbook.md','utf8');
+    expect(text).toBe(PRODUCTION_WORKSHEET_TEXT[19]);
+    expect(text).toContain('التكرار/التضارب أو السجلات خارج نطاق اللقطة إن وُجدت');
+    expect(text).not.toMatch(/A-101|B-102|C-103|D-104|Changed B|10:24/);
   }
 });

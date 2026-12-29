@@ -19,3 +19,20 @@ test('same latest timestamp cannot establish that the required older committed r
   assert.deepEqual(recoveryPointCoverage(example.outage,example.targetMinutes,null,[a,c]),
     {cutoff:615,latestSeen:624,missingBeforeCutoff:null,missingWithinWindow:null,status:'unconfirmed'});
 });
+
+
+test('ambiguous identity or out-of-scope recovered data cannot establish the cutoff',()=>{
+  const [a,b,c]=example.expected;
+  const assess=(recovered:readonly {id:string;minute:number;value:string}[])=>recoveryPointCoverage(example.outage,example.targetMinutes,example.expected,recovered);
+  for(const [recovered,latestSeen] of [
+    [[a,b,{...b,value:'Changed B'},c],624],
+    [[a,b,b,c],624],
+    [[a,b,c,{id:'X',minute:629,value:'Unexpected'}],629],
+    [[a,b,c,{...c,minute:631}],631],
+    [[a,b,{...c,minute:NaN}],null],
+  ] as const){
+    assert.deepEqual(assess(recovered),{cutoff:615,latestSeen,missingBeforeCutoff:null,missingWithinWindow:null,status:'unconfirmed'});
+  }
+  assert.deepEqual(recoveryPointCoverage(example.outage,example.targetMinutes,[a,b,b,c],[a,b,c]),
+    {cutoff:615,latestSeen:624,missingBeforeCutoff:null,missingWithinWindow:null,status:'unconfirmed'});
+});

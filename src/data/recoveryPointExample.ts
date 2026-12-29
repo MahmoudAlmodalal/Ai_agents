@@ -21,8 +21,19 @@ const sameRow = (a: RecoveryFixtureRow,b: RecoveryFixtureRow) =>
  */
 export function recoveryPointCoverage(outage: number, targetMinutes: number, expected: readonly RecoveryFixtureRow[] | null, recovered: readonly RecoveryFixtureRow[]) {
   const cutoff=outage-targetMinutes;
-  const latestSeen=recovered.length ? Math.max(...recovered.map(row=>row.minute)) : null;
-  if (expected===null) return { cutoff, latestSeen, missingBeforeCutoff:null, missingWithinWindow:null, status:'unconfirmed' as const };
+  const latestSeen=recovered.length && recovered.every(row=>Number.isSafeInteger(row.minute))
+    ? Math.max(...recovered.map(row=>row.minute)) : null;
+  const unconfirmed=()=>({cutoff, latestSeen, missingBeforeCutoff:null, missingWithinWindow:null, status:'unconfirmed' as const});
+  // The reference is a complete, pre-outage fixture ledger with one row per ID.
+  // Duplicate identities (even equal values), unexpected records or writes
+  // outside the snapshot invalidate this comparison, not proof of lost data.
+  const validSnapshot=(rows:readonly RecoveryFixtureRow[])=>rows.every(row=>
+    typeof row.id==='string'&&row.id.trim()&&Number.isSafeInteger(row.minute)
+    &&row.minute>=0&&row.minute<=outage&&typeof row.value==='string')
+    &&new Set(rows.map(row=>row.id)).size===rows.length;
+  if(expected===null||!validSnapshot(expected)||!validSnapshot(recovered))return unconfirmed();
+  const expectedIds=new Set(expected.map(row=>row.id));
+  if(recovered.some(row=>!expectedIds.has(row.id)))return unconfirmed();
   const missing=expected.filter(row=>!recovered.some(candidate=>sameRow(row,candidate)));
   const missingBeforeCutoff=missing.filter(row=>row.minute<=cutoff).map(row=>row.id);
   const missingWithinWindow=missing.filter(row=>row.minute>cutoff).map(row=>row.id);
