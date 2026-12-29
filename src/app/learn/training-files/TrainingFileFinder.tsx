@@ -6,7 +6,7 @@ import { BidiText } from '@/src/components/BidiText';
 import { useDirectoryFragmentAlignment } from '@/src/hooks/useDirectoryFragmentAlignment';
 import type { OnlineTrainingListing } from '@/src/lib/onlineTrainingFiles';
 import { searchTrainingFiles, findTrainingCodeReferences, savedTrainingFileLessonSlug, type TrainingCodeReference } from '@/src/lib/trainingFileSearch';
-import { savedLessonFragment } from '@/src/lib/savedLessonFragment';
+import { savedLessonFragment,savedExampleFragmentFromReaderHref } from '@/src/lib/savedLessonFragment';
 import { TrainingFilePath } from './TrainingFilePath';
 import { TRAINING_FILE_GROUPS, trainingFileContextId, TRAINING_PACK_EXTRACTION_NOTE } from '@/src/lib/trainingFileIndex';
 import { createLocalNavigationReturn, internalSameTabLink, restoreResultFocus, expandedResultKeys } from '@/src/lib/localNavigationReturn';
@@ -34,7 +34,7 @@ export function TrainingFileFinder({entries,codeReferences}:{entries:readonly On
     if(!returnPath)return;
     const frame=requestAnimationFrame(()=>{
       const link=returnPath==='fallback:examples'?recoveryLink.current:Array.from(list.current?.querySelectorAll<HTMLAnchorElement>('a[data-file-result],a[data-training-download-saved-result]')??[]).find(element=>element.dataset.fileResult===returnPath||'file-saved:'+element.dataset.trainingDownloadSavedResult===returnPath)
-        ??Array.from(codeList.current?.querySelectorAll<HTMLAnchorElement>('a[data-training-code-result],a[data-training-code-saved-result]')??[]).find(element=>element.dataset.trainingCodeResult===returnPath||'saved:'+element.dataset.trainingCodeSavedResult===returnPath);
+        ??Array.from(codeList.current?.querySelectorAll<HTMLAnchorElement>('a[data-training-code-result],a[data-training-code-saved-result],a[data-training-code-exact-saved-result]')??[]).find(element=>element.dataset.trainingCodeResult===returnPath||'saved:'+element.dataset.trainingCodeSavedResult===returnPath||'exact:'+element.dataset.trainingCodeExactSavedResult===returnPath);
       if(link)restoreResultFocus(link,document.getElementById(window.location.hash.slice(1)));
       setReturnPath(null);
     });
@@ -110,9 +110,10 @@ export function TrainingFileFinder({entries,codeReferences}:{entries:readonly On
     <div id="training-code-results-panel" hidden={codeMatches.length===0}>
     {codeMatches.length>0&&<div className="mt-2 rounded-lg border border-[var(--border-color)] p-2">
       <p id="training-code-copy-help" className="text-xs leading-6 text-[var(--text-muted)]">لقينا اسم كود مطابقًا كليًا أو جزئيًا، أو مسارًا تدريبيًا مطابقًا بالكامل في رأس الكود داخل الشرح. هاي روابط للأمثلة للقراءة والنسخ فقط، مش ملفات تنزيل ولا مسارات على جهازك. للتجارب المصنّفة نعرض البيئة والحدود للشرح الحالي، لا لنسخة محفوظة أقدم.</p>
-      <p id="training-code-saved-help" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">فحص النسخة المحفوظة يفتح بطاقة الدرس في هذا المتصفح فقط ولا يثبت أن هذا المثال موجود فيها؛ ابحث هناك بعد «كود:» عن الاسم الظاهر.</p>
+      <p id="training-code-saved-help" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">فحص النسخة المحفوظة يفتح بطاقة الدرس في هذا المتصفح فقط ولا يثبت أن هذا المثال موجود فيها؛ اختصار فحص نفس المثال يملأ بحث المحفوظات بعنوان القسم مباشرةً.</p>
+      <p id="training-code-exact-saved-help" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">هذا فحص عنوان عام داخل النسخ المحلية، لا يثبت وجود المثال أو ينقل نسخة، ولا يفتح الدرس تلقائيًا.</p>
       <ul ref={codeList} aria-label="أمثلة كود مطابقة بالاسم" className="mt-2 grid gap-2 sm:grid-cols-2">
-        {codeMatches.map(reference=><li key={reference.key} className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2">
+        {codeMatches.map(reference=>{const exactFragment=savedExampleFragmentFromReaderHref(reference.href);return <li key={reference.key} className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2">
           <p id={trainingFileContextId(reference.key,"copy-code")} className="px-2 text-xs leading-6 text-[var(--text-muted)]">موضوع <bdi dir="ltr">{reference.number}</bdi> · <bdi dir="ltr" className="block font-mono [overflow-wrap:anywhere]">{reference.filename}</bdi></p>
           <Link prefetch={false} href={reference.href} data-training-code-result={reference.key} aria-describedby={trainingFileContextId(reference.key,"copy-code")+" training-code-copy-help"+(reference.practice?" "+trainingFileContextId(reference.key,"copy-runtime"):"")} aria-label={'افتح شرح مثال الكود: موضوع '+reference.number+' · '+reference.label}
             onClick={event=>{if(internalSameTabLink(event))navigationReturn.remember(window.location.href,{query,path:reference.key,expanded:expandedResultKeys(list.current,'data-file-result'),showOtherCode});}}
@@ -124,7 +125,11 @@ export function TrainingFileFinder({entries,codeReferences}:{entries:readonly On
             aria-label={'افحص نسخة الدرس المحفوظة · موضوع '+reference.number+' · '+reference.filename}
             onClick={event=>{if(internalSameTabLink(event))navigationReturn.remember(window.location.href,{query,path:'saved:'+reference.key,expanded:expandedResultKeys(list.current,'data-file-result'),showOtherCode});}}
             className={action+' [overflow-wrap:anywhere]'}>افحص نسخة الدرس المحفوظة</Link>
-        </li>)}
+          {exactFragment&&<Link prefetch={false} href={'/saved#'+exactFragment} data-training-code-exact-saved-result={reference.key} aria-describedby="training-code-exact-saved-help"
+            aria-label={'افحص نفس المثال في المحفوظات · موضوع '+reference.number+' · '+reference.filename}
+            onClick={event=>{if(internalSameTabLink(event))navigationReturn.remember(window.location.href,{query,path:'exact:'+reference.key,expanded:expandedResultKeys(list.current,'data-file-result'),showOtherCode});}}
+            className={action+' [overflow-wrap:anywhere]'}>افحص نفس المثال في المحفوظات</Link>}
+        </li>})}
       </ul>
       <a href="/learn/examples" className={action+' mt-1'}>فهرس أمثلة الشرح</a>
     </div>}

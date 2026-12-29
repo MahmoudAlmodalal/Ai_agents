@@ -26,7 +26,7 @@ import {
   subscribeOfflineChangesFromOtherTabs,
 } from '@/src/lib/offlineStorage';
 import { readReaderPlace, readerPlaceKey, readerPlacesForTopic, type ReaderSection } from '@/src/lib/readerPlace';
-import { readSavedLessonFragment, savedLessonFragment } from '@/src/lib/savedLessonFragment';
+import { readSavedLessonFragment, savedLessonFragment, readSavedExampleFragment } from '@/src/lib/savedLessonFragment';
 import { useToast } from '@/src/components/Toast';
 import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 import { CORE_TOPIC_NUMBER_INDEX_PATH, COURSE_MATERIALS_DOWNLOAD_ID } from '@/src/lib/productionAnchors';
@@ -159,6 +159,7 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
   const [returnToReader, setReturnToReader] = useState<{ slug: string; part?: SavedReadingPart; resumeAnchor?: string } | null>(null);
   const handledFragment = useRef<string | null>(null);
   const searchInput = useRef<HTMLInputElement>(null);
+  const pointerFocus = useRef<string | null>(null);
   const searchRetry = useRef<HTMLButtonElement>(null);
   const noMatchReset = useRef<HTMLButtonElement>(null);
   const noMatchPanel = useRef<HTMLDivElement>(null);
@@ -284,16 +285,22 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
   // An exact catalog result is guidance, not a saved search hit. Only say
   // that it is absent here after a complete read and a slug check.
   const exactUnsavedCatalogLesson = !loading && readStatus === 'ready' && canSaveOffline === true
-    && queryNumber !== null && matchedTopics.length === 0
+    && (queryNumber !== null || exampleAddress !== null) && matchedTopics.length === 0
     ? Object.entries(currentPlaces).find(([slug, topic]) =>
-      normalizeTopicNumber(topic.number) === queryNumber && !savedTopics.some(item => item.slug === slug))
+      !savedTopics.some(item => item.slug === slug) && (queryNumber !== null
+        ? normalizeTopicNumber(topic.number) === queryNumber
+        : exampleAddress?.slug === slug && topic.sections.some(([id])=>id===exampleAddress.anchor)))
     : undefined;
 
   useEffect(() => {
     const restore = () => {
       if (window.location.pathname.replace(/\/$/, '') !== '/saved') return;
       const entry = window.history.state?.[SAVED_SEARCH_HISTORY_KEY];
-      setQuery(typeof entry?.query === 'string' ? entry.query : '');
+      const pointer = readSavedExampleFragment(window.location.hash);
+      const savedQuery = typeof entry?.query === 'string' ? entry.query : null;
+      const nextQuery = savedQuery ?? (pointer ? `/learn/${pointer.slug}#${pointer.anchor}` : '');
+      pointerFocus.current = pointer && savedQuery === null ? nextQuery : null;
+      setQuery(nextQuery);
       setOrder(entry?.order === 'course' ? 'course' : 'recent');
     };
     const recallReadingLink = () => {
@@ -303,37 +310,50 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
       const part = savedReadingParts.find(kind => kind === entry.readingPart);
       const resumeAnchor = typeof entry?.resumeAnchor === 'string' && /^#[a-z][a-z0-9_-]*$/i.test(entry.resumeAnchor) ? entry.resumeAnchor : undefined;
       const hash = window.location.hash;
-      if (!hash || ((part || resumeAnchor) && readSavedLessonFragment(hash) === slug)) setReturnToReader({ slug, part, resumeAnchor });
+      if (!hash || readSavedExampleFragment(hash) || ((part || resumeAnchor) && readSavedLessonFragment(hash) === slug)) setReturnToReader({ slug, part, resumeAnchor });
     };
     const onPageShow = (event: PageTransitionEvent) => {
       if (event.persisted) recallReadingLink();
     };
-    const leaveFocusAlone = () => setReturnToReader(null);
+    const leaveFocusAlone = () => { pointerFocus.current = null; setReturnToReader(null); };
+    const restorePublicPointer = () => { if (readSavedExampleFragment(window.location.hash)) restore(); };
     const inputEvents = ['keydown', 'pointerdown', 'touchstart', 'wheel'] as const;
     restore();
     const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
     if (navigation?.type === 'back_forward') recallReadingLink();
     window.addEventListener('popstate', restore);
+    window.addEventListener('hashchange', restorePublicPointer);
     window.addEventListener('pageshow', onPageShow);
     for (const event of inputEvents) window.addEventListener(event, leaveFocusAlone, { capture: true, passive: true });
     return () => {
       window.removeEventListener('popstate', restore);
+      window.removeEventListener('hashchange', restorePublicPointer);
       window.removeEventListener('pageshow', onPageShow);
       for (const event of inputEvents) window.removeEventListener(event, leaveFocusAlone, true);
     };
   }, []);
 
   useEffect(() => {
+    if (loading || !showSearch || !pointerFocus.current || pointerFocus.current !== query) return;
+    pointerFocus.current = null;
+    if (document.activeElement === document.body && searchInput.current) {
+      searchInput.current.focus({preventScroll:true});
+      searchInput.current.scrollIntoView({block:'center',behavior:'instant'});
+    }
+  }, [loading, showSearch, query]);
+
+  useEffect(() => {
     if (loading || !returnToReader) return;
     const { slug, part, resumeAnchor } = returnToReader;
     const hash = window.location.hash;
     const returningToLinkedCard = Boolean((part || resumeAnchor) && readSavedLessonFragment(hash) === slug);
+    const returningToPublicLookup = Boolean(readSavedExampleFragment(hash));
     const heading = document.getElementById(savedLessonFragment(slug));
     const card = heading?.closest('article');
     const read = card?.querySelector<HTMLAnchorElement>('a[data-saved-lesson-read]');
 
     function restoreFocus() {
-      if ((hash && !returningToLinkedCard) || window.location.hash !== hash ||
+      if ((hash && !returningToLinkedCard && !returningToPublicLookup) || window.location.hash !== hash ||
           (document.activeElement !== document.body && !(returningToLinkedCard && document.activeElement === heading))) {
         setReturnToReader(null);
         return true;
@@ -389,7 +409,7 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
 
   const clearSearch = () => {
     setQuery('');
-    if (window.history.state?.[SAVED_SEARCH_HISTORY_KEY]) keepSearchInCurrentEntry('');
+    if (window.history.state?.[SAVED_SEARCH_HISTORY_KEY] || readSavedExampleFragment(window.location.hash)) keepSearchInCurrentEntry('');
     searchInput.current?.focus();
   };
 
@@ -995,7 +1015,7 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
               <p id="saved-lesson-order-help" className="basis-full text-xs leading-5 text-[var(--text-muted)]">«الأحدث حفظًا» حسب وقت حفظ النسخة، مش وقت آخر قراءة أو رقم إصدارها. الوقت بتوقيت هذا الجهاز. الترتيب للعرض بس وما بيغيّر النسخ.</p>
             </div>}
             <p id="saved-lesson-search-help" className="mt-2 text-xs leading-5 text-[var(--text-muted)]">
-              ابحث باسم ملف التدريب أو ورقة دليل التقييم (Markdown أو HTML للطباعة) الكامل الموجود في النسخة المحفوظة، أو الصق رابط قسم عام من نفس الموقع. رابط القسم يطابق عنوانًا موجودًا فعلًا في فهرس النسخة المحفوظة وتفتحه مباشرةً بدون اتصال. للبحث بكلمات من عناوين الأمثلة المحفوظة اكتب <bdi dir="auto">مثال: مختبر</bdi>؛ لا يبحث داخل نص الكود. لاسترجاع شرح بالاسم المكتوب في رأس الكود اكتب <bdi dir="ltr">code: read_revalidation_lab.mjs</bdi> أو جزء من الاسم البسيط من أربعة أحرف على الأقل بعد «كود:»، مثل <bdi dir="auto">كود: read_revalidation_lab</bdi>. المسار التدريبي يظل مطابقًا بالكامل. هذا يبحث رؤوس الكود المطابقة في النسخة، مش رابط تنزيل. البحث باسم ملف التدريب بدون بادئة يفحص روابط التنزيل، مش فهرس الموقع. للنسخ الحديثة، يمكنك طلب تنزيل الملف مباشرة من المحفوظات حتى مع اتصال. <bdi dir="ltr">Enter</bdi> بينقلك لأول نتيجة جاهزة. إذا ما في نتيجة جاهزة، بينقلك لإعادة الفحص أو مسح البحث بدون ما يشغّل الزر. اضغط مرة جديدة عشان تفتح النتيجة أو تشغّل الزر. و<bdi dir="ltr">Escape</bdi> بمسح البحث فقط. إذا فتحت درسًا أو أدوات حفظه أو فهرس الدورة من البحث، زر الرجوع في نفس التبويب بيرجعك لنفس البحث والترتيب إذا المتصفح حفظهم. وإذا فتحت «قراءة الدرس»، بترجع لنفس الزر إذا لسه موجود.
+              ابحث باسم ملف التدريب أو ورقة دليل التقييم (Markdown أو HTML للطباعة) الكامل الموجود في النسخة المحفوظة، أو الصق رابط قسم عام من نفس الموقع. رابط القسم يطابق عنوانًا موجودًا فعلًا في فهرس النسخة المحفوظة وتفتحه مباشرةً بدون اتصال. اختصار المثال من فهرس الشرح يملأ البحث بعنوان عام ولا ينقل نسخة أو يفتح الدرس تلقائيًا. للبحث بكلمات من عناوين الأمثلة المحفوظة اكتب <bdi dir="auto">مثال: مختبر</bdi>؛ لا يبحث داخل نص الكود. لاسترجاع شرح بالاسم المكتوب في رأس الكود اكتب <bdi dir="ltr">code: read_revalidation_lab.mjs</bdi> أو جزء من الاسم البسيط من أربعة أحرف على الأقل بعد «كود:»، مثل <bdi dir="auto">كود: read_revalidation_lab</bdi>. المسار التدريبي يظل مطابقًا بالكامل. هذا يبحث رؤوس الكود المطابقة في النسخة، مش رابط تنزيل. البحث باسم ملف التدريب بدون بادئة يفحص روابط التنزيل، مش فهرس الموقع. للنسخ الحديثة، يمكنك طلب تنزيل الملف مباشرة من المحفوظات حتى مع اتصال. <bdi dir="ltr">Enter</bdi> بينقلك لأول نتيجة جاهزة. إذا ما في نتيجة جاهزة، بينقلك لإعادة الفحص أو مسح البحث بدون ما يشغّل الزر. اضغط مرة جديدة عشان تفتح النتيجة أو تشغّل الزر. و<bdi dir="ltr">Escape</bdi> بمسح البحث فقط. إذا فتحت درسًا أو أدوات حفظه أو فهرس الدورة من البحث، زر الرجوع في نفس التبويب بيرجعك لنفس البحث والترتيب إذا المتصفح حفظهم. وإذا فتحت «قراءة الدرس»، بترجع لنفس الزر إذا لسه موجود.
             </p>
             {savedTopics.length === 0 && readStatus === 'ready' && !loading && <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">حتى لو القائمة فاضية، ابحث باسم ملف معروف أو رقم موضوع لتشوف إرشادات الوصول له. نتيجة من الفهرس مش نسخة محفوظة.</p>}
             <p role="status" className="mt-2 text-sm text-[var(--text-muted)]">
