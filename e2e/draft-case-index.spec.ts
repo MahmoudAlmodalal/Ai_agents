@@ -981,3 +981,48 @@ for(const javaScriptEnabled of [true,false]){
     }finally{await context.close();}
   });
 }
+
+for(const javaScriptEnabled of [true,false]){
+  test(`complete individual tokens do not prove source row associations were preserved (scripts ${javaScriptEnabled})`,async({browser,baseURL})=>{
+    const context=await browser.newContext({baseURL,javaScriptEnabled,viewport:{width:320,height:800},acceptDownloads:true});
+    try{
+      const page=await context.newPage();await page.goto('/learn/production/16');
+      const nav=page.getByRole('navigation',{name:'أمثلة مراجعة اقتراح الذكاء',exact:true});
+      await nav.getByRole('link',{name:'الموعد بالنص، بس ما وصل مع الطلب',exact:true}).press('Enter');
+      const summary=page.locator('#draft-case-truncated-input');
+      await expect(summary).toBeFocused();
+      if(await summary.locator('..').getAttribute('open')===null)await summary.press('Enter');
+      const example=page.getByRole('region',{name:'وصلت كل المواعيد، بس هل وصل ارتباط كل موعد بمجموعته؟',exact:true});
+      await expect(example.locator('bdi[dir="ltr"]')).toHaveText(['GROUP-A','GROUP-B','GROUP-A, GROUP-B']);
+      await expect(example).toContainText('هذه قائمتان مستقلتان بلا علاقة صفوف');
+      await expect(example).toContainText('الاقتباس موجود لكنه لا يدعم الارتباط');
+      await expect(example).toContainText('فحص اكتمال الكلمات وحده يمرّ');
+      await expect(example).toContainText('لا نزاوج القائمتين حسب ترتيب العرض');
+      await expect(example).toContainText('تقييم النموذج بالصفوف الكاملة وفحص الحفظ لم يُنفّذا');
+      await expect(example).toContainText('لم نستخرج ملفًا حقيقيًا أو نستدعِ نموذجًا');
+      // Local data-only counterexample: two distinct authorized synthetic
+      // sources become indistinguishable when the pairing is discarded.
+      const x=[{id:'GROUP-A',day:'Thursday'},{id:'GROUP-B',day:'Tuesday'}];
+      const y=[{id:'GROUP-A',day:'Tuesday'},{id:'GROUP-B',day:'Thursday'}];
+      const flatten=(rows:typeof x)=>({groups:rows.map(row=>row.id).sort(),days:rows.map(row=>row.day).sort()});
+      expect(x).not.toEqual(y);
+      expect(flatten(x)).toEqual(flatten(y));
+      expect(x.find(row=>row.id==='GROUP-A')!.day).not.toBe(y.find(row=>row.id==='GROUP-A')!.day);
+      const related=example.getByRole('link',{name:'ارجع لفحص الموعد المرتبط بمهمة أخرى'});
+      await expect(related).toHaveAttribute('href','#draft-case-source-assignment');
+      const link=example.getByRole('link',{name:'وثّق بنية المصدر والارتباطات في القالب الفارغ'});
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      const heading=page.locator('#ai-evaluation-blank');
+      await expect(heading).toBeFocused();
+      const panel=heading.locator('..');
+      const field=panel.getByRole('textbox',{name:'قالب Markdown'});
+      await expect(field).toHaveValue(/إذا استُخرج النص من جدول أو قائمة منظّمة:.*اقتران كل قيمة بمعرّفها في المصدر والمدخل الفعلي.*حكم تجهيز المدخل وتقييم الاقتراح على بنية كاملة بشكل منفصل/);
+      await expect(field).not.toHaveValue(/GROUP-A|GROUP-B|المجموعة أ: الثلاثاء/);
+      await expect(field).toHaveValue(/الحالة: لم تُختبر/);
+      const [file]=await Promise.all([page.waitForEvent('download'),panel.getByRole('link',{name:'تنزيل القالب: ai-evaluation.md',exact:true}).press('Enter')]);
+      expect(readFileSync(await file.path(),'utf8')).toBe(await field.inputValue());
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+    }finally{await context.close();}
+  });
+}
