@@ -1030,6 +1030,27 @@ test('a saved configuration value does not prove that both report paths applied 
     await expect(example).toContainText('المسار اليدوي استخدم الإعداد الجديد؛ المسار المجدول استخدم الإعداد القديم');
     await expect(example).toContainText('ما توسّع الإصدار استنادًا للمسار اليدوي');
     await expect(example).toContainText('إعادة الفحص بعد توحيد الإعداد لم تُنفّذ');
+    const rotation = page.getByRole('region', { name: 'الاعتماد الجديد شغّال. هل انتهت صلاحية القديم فعلًا؟', exact: true });
+    await expect(rotation.locator('bdi code')).toHaveText(['CRED-A', 'CRED-B']);
+    await expect(rotation).toContainText('لا يثبت إبطال الاعتماد القديم');
+    await expect(rotation).toContainText('شرط رفض الاعتماد القديم فشل');
+    await expect(rotation).toContainText('انقطاع الشبكة أو انتهاء المهلة مش رد رفض من الخدمة');
+    await expect(rotation).toContainText('نتيجة إبطال القديم «غير مؤكّدة»');
+    await expect(rotation).toContainText('لا تطبع الاعتماد أو تجلبه من تاريخ Git');
+    await expect(rotation).toContainText('المثال لم ينفّذ تدويرًا أو اتصالًا بخدمة حقيقية');
+    const core = rotation.getByRole('link', { name: 'راجع مختبر الفرق بين تجاهل الملف ووجوده في التاريخ' });
+    expect((await core.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await core.press('Enter');
+    await expect(page).toHaveURL('/learn/git-project-docs#git-ignore-history-local-lab');
+    await expect(page.locator('#git-ignore-history-local-lab')).toBeFocused();
+    await page.goBack();
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    const blankLink = rotation.getByRole('link', { name: 'وثّق قبول الاعتماد الجديد ورفض القديم في القالب الفارغ' });
+    expect((await blankLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await blankLink.press('Enter');
+    await expect(page.locator('#release-checklist-blank')).toBeFocused();
+    await page.goBack();
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
     const link = example.getByRole('link', { name: 'افتح قالب توثيق الإعداد لكل مسار' });
     expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await link.press('Enter');
@@ -1039,7 +1060,8 @@ test('a saved configuration value does not prove that both report paths applied 
     if (await panel.getAttribute('open') === null) await sheet.press('Enter');
     const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
     await expect(field).toHaveValue(/إذا اختلف الإعداد الفعلي بين مسارين:.*معرّف المحاولة ومسارها والقيمة المعمول بها ودليلها/);
-    await expect(field).not.toHaveValue(/UTC\+02:00|المسار اليدوي استخدم الإعداد الجديد/);
+    await expect(field).toHaveValue(/إذا تغيّر اعتماد التشغيل:.*معرّفات نسخ غير حساسة فقط.*المحاولات الجديدة بالاعتماد الجديد والقديم.*الإبطال غير مؤكّد/);
+    await expect(field).not.toHaveValue(/UTC\+02:00|المسار اليدوي استخدم الإعداد الجديد|CRED-[AB]/);
     const [download] = await Promise.all([
       page.waitForEvent('download'),
       panel.getByRole('link', { name: 'تنزيل القالب: release-checklist.md', exact: true }).press('Enter'),
