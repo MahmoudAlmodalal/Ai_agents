@@ -86,8 +86,12 @@ test('hydrated example search keeps useful typing area and exact results with en
   await fourSizes(page,'long no match');
   await fit(page,'long no match',320,32);
   await field.press('Enter');
-  await expect(field).toBeFocused();
+  const status=search.getByRole('status');
+  await expect(status).toBeFocused();
   await expect(page).toHaveURL(route);
+  await status.press('Escape');
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue('synthetic-private-note-12345678901234567890-عنصر-غير-موجود');
   await field.press('Escape');
   await expect(field).toHaveValue('');
   await field.fill(file);

@@ -300,3 +300,69 @@ test('delayed search hydration keeps a visible focused practice heading in view 
     }finally{release();await context.close();}
   }
 });
+
+test('reveal a hidden runtime group without clearing the query or the other filters',async({page})=>{
+  await page.setViewportSize({width:320,height:800});
+  await page.goto(route);
+  const search=page.getByRole('search',{name:'بحث أمثلة وأقسام الشرح'});
+  const field=search.getByRole('searchbox'), status=search.getByRole('status');
+  const group=search.getByRole('combobox',{name:'مجموعة التجارب الإضافية'});
+  const named=search.getByRole('button',{name:'فقط العناوين اللي فيها اسم ملف كود',exact:true});
+  const filter=search.getByRole('button',{name:'فقط التجارب الإضافية المصنّفة ببيئة تشغيل',exact:true});
+  const results=search.locator('a[data-example-result]');
+  const revealGroup=search.getByRole('button',{name:'اعرض المطابقات بدون قيد المجموعة',exact:true});
+  const revealAll=search.getByRole('button',{name:'اعرض كل العناوين المطابقة',exact:true});
+  await named.press('Enter');await filter.press('Enter');
+  await group.selectOption('sqlite');
+  await field.fill('درس ٣٠');
+  await expect(results).toHaveCount(0);
+  await expect(status).toContainText('أخفى اختيار المجموعة '+practices.length);
+  await expect(revealGroup).toHaveAccessibleDescription(/الفلاتر الأخرى وعبارة البحث/);
+  await expect(revealAll).toBeVisible();
+  await page.evaluate(()=>document.documentElement.style.setProperty('font-size','32px','important'));
+  const box=(await revealGroup.boundingBox())!;
+  expect(box.height).toBeGreaterThanOrEqual(44);
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x+box.width).toBeLessThanOrEqual(320.1);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  await field.press('Enter');
+  await expect(revealGroup).toBeFocused();
+  await expect(group).toHaveValue('sqlite');
+  await revealGroup.press('Enter');
+  await expect(status).toBeFocused();
+  await expect(field).toHaveValue('درس ٣٠');
+  await expect(group).toHaveValue('');
+  await expect(named).toHaveAttribute('aria-pressed','true');
+  await expect(filter).toHaveAttribute('aria-pressed','true');
+  await expect.poll(()=>results.evaluateAll(links=>links.map(link=>link.getAttribute('data-example-result')))).toEqual(practices);
+  await expect(revealGroup).toHaveCount(0);
+  await expect(revealAll).toBeVisible();
+  const match=search.locator('a[data-example-result="'+target+'"]');
+  await match.press('Enter');await expect(page).toHaveURL('/learn/'+target);
+  await page.goBack();await expect(match).toBeFocused();
+  await expect(named).toHaveAttribute('aria-pressed','true');
+  await expect(filter).toHaveAttribute('aria-pressed','true');
+  await expect(group).toHaveValue('');
+  await expect(field).toHaveValue('درس ٣٠');
+  await group.selectOption('sqlite');
+  await field.fill('not-a-real-practice.py');
+  await expect(revealGroup).toHaveCount(0);
+  await expect(revealAll).toHaveCount(0);
+  await expect(status).toContainText('ما لقينا عنوان مطابق');
+  // With a real but non-curated core lab, expanding the group alone
+  // still cannot reveal it while the independent practice filter is on.
+  await field.fill('quantity_lab.py');
+  await expect(results).toHaveCount(0);
+  await expect(revealGroup).toHaveCount(0);
+  await expect(revealAll).toBeVisible();
+  await field.press('Enter');
+  await expect(revealAll).toBeFocused();
+  // If the selected group still has a match, Enter prefers the actual
+  // result; the optional expansion remains available.
+  await group.selectOption('typescript');
+  await field.fill('مختبر');
+  await expect(results.first()).toBeVisible();
+  await expect(revealGroup).toBeVisible();
+  await field.press('Enter');
+  await expect(results.first()).toBeFocused();
+});
