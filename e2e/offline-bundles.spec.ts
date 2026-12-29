@@ -6321,6 +6321,19 @@ test('saved example address opens the exact verified authored heading offline an
   await expect(card).toContainText('عنوان مطابق في فهرس هذه النسخة المحفوظة: ' + title);
   await expect(card).toContainText('افصل الاتصال لفتح عنوان النسخة المحفوظة مباشرةً');
   await expect(direct).toHaveCount(0);
+  // A missing section in the current local index is distinct from a missing
+  // lesson, even while the network is available.
+  await search.fill(route+'#missing-synthetic-section');
+  const onlineRecovery=page.getByRole('button',{name:'ابحث عن الدرس المحفوظ نفسه',exact:true});
+  await search.press('Enter');
+  await expect(onlineRecovery).toBeFocused();
+  await expect(page).toHaveURL('/saved');
+  await onlineRecovery.press('Enter');
+  await expect(search).toHaveValue(slug);
+  await expect(search).toBeFocused();
+  await expect(card).toBeVisible();
+  expect(await activeBundle(page,slug)).toEqual(original);
+  await search.fill(address);
   await context.addInitScript(() => Object.defineProperty(navigator, 'onLine', { configurable: true, value: false }));
   await context.setOffline(true);
   await disableHttpCache(context, page);
@@ -6370,8 +6383,26 @@ test('saved example address opens the exact verified authored heading offline an
     await search.fill(path);
     await expect(page.locator('a[data-saved-offline-example-slug]')).toHaveCount(0);
     await expect(page.getByText(/ما لقينا عنوان القسم في نسخة متحقق منها هنا/)).toBeVisible();
-    await search.fill(slug);
+    const recover=page.getByRole('button',{name:'ابحث عن الدرس المحفوظ نفسه',exact:true});
+    await expect(recover).toHaveAccessibleDescription(/عنوان القسم المطلوب غير متحقق منه/);
+    await page.evaluate(()=>document.documentElement.style.setProperty('font-size','32px','important'));
+    const recoveryBox=(await recover.boundingBox())!;
+    expect(recoveryBox.height).toBeGreaterThanOrEqual(44);
+    expect(recoveryBox.x).toBeGreaterThanOrEqual(0);
+    expect(recoveryBox.x+recoveryBox.width).toBeLessThanOrEqual(320.1);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+    await page.evaluate(()=>document.documentElement.style.removeProperty('font-size'));
+    await search.press('Enter');
+    await expect(recover).toBeFocused();
+    await expect(search).toHaveValue(path);
+    await recover.press('Enter');
+    await expect(search).toBeFocused();
+    await expect(search).toHaveValue(slug);
     await expect(card.getByRole('link', { name: /^قراءة الدرس/ })).toBeVisible();
+    await expect(page).toHaveURL('/saved');
+    expect(await activeBundle(page,slug)).toEqual(original);
+    await search.fill('/learn/react-components-state#react-sort-snapshot-proof');
+    await expect(recover).toHaveCount(0);
   }
   await page.evaluate(async ({ cacheName, route, html }) => {
     const cache = await caches.open(cacheName);

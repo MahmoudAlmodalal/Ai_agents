@@ -268,6 +268,12 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
     ? [...filteredTopics].sort((a, b) => numberForOrder(a) - numberForOrder(b))
     : filteredTopics;
   const readableMatches = matchedTopics.filter(item => !unverifiedSlugs.includes(item.slug));
+  // A missing example is not a missing lesson. Offer a read-only search
+  // fallback only when the local lesson itself was verified, not an
+  // unverified record or a catalog-only title.
+  const savedExampleLessonRecovery = exampleAddress && !loading && readStatus === 'ready' && matchedTopics.length === 0
+    ? savedTopics.find(item => item.slug === exampleAddress.slug && item.bundleId && !unverifiedSlugs.includes(item.slug))
+    : undefined;
   const versionGuideCard = versionGuideSlug && !loading
     ? readableMatches.find(item => item.slug === versionGuideSlug)
     : undefined;
@@ -957,7 +963,8 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
                       const cachedDownload = queryFilename ? card?.querySelector<HTMLButtonElement>('button[data-saved-training-download]') : null;
                       const productionLink = noMatchPanel.current?.querySelector<HTMLElement>('a[data-saved-production-guide-link], a[data-saved-shared-guide-link], a[data-saved-rubric-guide-link], button[data-saved-rubric-name-search], a[data-saved-training-guide-link], button[data-saved-training-name-search]');
                       const verifiedCodeAlternative = noMatchPanel.current?.querySelector<HTMLButtonElement>('button[data-saved-verified-code-match]');
-                      const destination = exampleShortcut ?? fileShortcut ?? cachedDownload ?? read ?? searchRetry.current ?? verifiedCodeAlternative ?? productionLink ?? noMatchReset.current;
+                      const exampleLessonRecovery = noMatchPanel.current?.querySelector<HTMLButtonElement>('button[data-saved-example-lesson-search]');
+                      const destination = exampleShortcut ?? fileShortcut ?? cachedDownload ?? read ?? searchRetry.current ?? exampleLessonRecovery ?? verifiedCodeAlternative ?? productionLink ?? noMatchReset.current;
                       if (!destination) return;
                       event.preventDefault();
                       destination.focus({ preventScroll: true });
@@ -1086,6 +1093,13 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
             {readStatus !== 'ready' && <p className="mt-2 text-sm leading-6 text-[var(--text-muted)]">القائمة لسه مش مكتملة. عدم ظهور تطابق هون ما بيحسم إن الدرس مش محفوظ. أعد الفحص بنفس عبارة البحث قبل ما تغيّرها.</p>}
             <p className="mt-2 text-sm leading-6 text-[var(--text-muted)]">البحث هون في نسخ هذا المتصفح، مش في فهرس الدورة. مسح البحث ما بحذف أي نسخة.</p>
             {exampleAddress && <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">ما لقينا عنوان القسم في نسخة متحقق منها هنا. قد يكون الدرس محفوظًا بإصدار ما فيه هذا العنوان أو يكون فحص النسخ غير مكتمل؛ ابحث باسم الدرس لقراءته، أو راجع فهرس أمثلة الموقع عند الاتصال.</p>}
+            {savedExampleLessonRecovery && <div className="mt-3 rounded-xl border border-[var(--border-color)] p-3 text-start">
+              <p id="saved-example-lesson-recovery-help" className="text-xs leading-6 text-[var(--text-muted)]">الدرس نفسه محفوظ في هذا المتصفح، لكن عنوان القسم المطلوب غير متحقق منه في نسخته. بإمكانك الرجوع لبطاقة الدرس والبحث في شرحه. الزر يغيّر البحث فقط، ما بيفتح الدرس ولا بيعدّل النسخة.</p>
+              <button type="button" data-saved-example-lesson-search="" aria-describedby="saved-example-lesson-recovery-help"
+                onKeyDown={event=>{if(event.key==='Enter'&&event.repeat)event.preventDefault();}}
+                onClick={()=>{setQuery(savedExampleLessonRecovery.slug);searchInput.current?.focus({preventScroll:true});searchInput.current?.scrollIntoView({block:'center',behavior:'instant'});}}
+                className="mt-1 inline-flex min-h-[44px] min-w-[44px] max-w-full items-center rounded-lg px-2 text-start text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ابحث عن الدرس المحفوظ نفسه</button>
+            </div>}
             {exampleTitleTerms !== null && <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">{exampleTitleTerms.length ? 'ما لقينا عنوان مثال مطابق في فهارس النسخ المتحقق منها. ابحث بكلمات أخرى؛ نتائج الموقع الحالي ليست دليلًا على توفرها محليًا.' : 'اكتب كلمة من عنوان المثال بعد مثال:، مثل مثال: مختبر.'}</p>}
             {exampleCodeQuery && <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">{exampleCodeQuery.filename ? 'ما لقينا اسم الكود في رأس مثال له عنوان وفهرس متحقق منهما في النسخ المحلية. ممكن تكون النسخة أقدم أو الفحص غير مكتمل؛ لا نستنتج الاسم من الموقع.' : 'اكتب بعد كود: أو code: اسم الملف أو جزءًا من الاسم البسيط (أربعة أحرف على الأقل)، أو المسار التدريبي المحدد بالكامل، بدون مسار جهاز أو رابط.'}</p>}
             {!queryFilename && codeAlternativeName?.includes('/') && <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">هذا مسار تدريبي في رأس مثال، مش اسم ملف تنزيل.</p>}
