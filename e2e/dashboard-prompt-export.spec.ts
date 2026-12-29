@@ -1258,7 +1258,9 @@ test.describe('Learner dashboard and export', () => {
     await expect(reader.getByRole('heading', { name: 'فهرس مواد المسار' })).toBeVisible();
     await reader.getByRole('link', { name: 'مسودات Markdown', exact: true }).press('Enter');
     await expect(reader).toHaveURL(/file:.*#drafts$/);
-    const draft = reader.locator('details').filter({ hasText: 'نتائج الاختبارات' });
+    // The release worksheet can also mention test results in its body.
+    // Identify the actual authored draft by its own labelled text block, not prose in other files.
+    const draft = reader.locator('details').filter({ has: reader.locator('pre[aria-label="نص مسودة نتائج الاختبارات"]') });
     await expect(draft.locator('pre')).toBeHidden();
     await draft.locator('summary').press('Enter');
     await expect(draft.locator('summary')).toBeFocused();
@@ -2586,12 +2588,14 @@ test('the learner sees a sharing choice before the private archive on a 320px ph
   await expect(personal).toHaveAccessibleDescription(/ai-agents-learning-/);
   await expect(choices.locator('bdi[dir="ltr"]')).toHaveText(['ai-agents-course-materials-', 'ai-agents-learning-']);
   await expect(choices.getByRole('link', { name: 'افتح دليل تنزيل ملخّص ورشة البداية', exact: true })).toHaveAttribute('href','/learn/production/start#workshop-export-guide');
+  await expect(choices.getByRole('link', { name: 'افتح مواد مقارنة الموديلات', exact: true })).toHaveAttribute('href','/learn/training-files#model-comparison-materials');
   await materials.focus();
   for (const next of [
     choices.getByRole('link', { name: 'ابحث باسم ملف التدريب', exact: true }),
     choices.getByRole('link', { name: 'اختَر ورقة دليل التقييم', exact: true }),
     choices.getByRole('link', { name: 'افتح فهرس القوالب المنفردة', exact: true }),
     choices.getByRole('link', { name: 'افتح فهرس ملفات المختبرات', exact: true }),
+    choices.getByRole('link', { name: 'افتح مواد مقارنة الموديلات', exact: true }),
     choices.getByRole('link', { name: 'افتح فهرس مختبرات الإنتاج الإضافية', exact: true }),
     choices.getByRole('link', { name: 'ارجع لفهرس الدروس', exact: true }),
     choices.getByRole('link', { name: 'افتح مكتبة البرومبتات', exact: true }),
