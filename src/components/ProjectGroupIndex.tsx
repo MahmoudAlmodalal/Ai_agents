@@ -1,10 +1,14 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import Link from 'next/link';
 import { BidiText } from '@/src/components/BidiText';
 import { normalizeTopicNumber, parseTopicNumberQuery } from '@/src/utils/searchUtils';
 import { findProjectGroups, projectGroupIndex, projectLessonAnchor, matchingProjectOutputLessons, projectOutputName, type ProjectGroupLink } from '@/src/lib/projectGroupFinder';
 
+import {createLocalNavigationReturn,internalSameTabLink,restoreResultFocus} from '@/src/lib/localNavigationReturn';
+
+const trainingReturn=createLocalNavigationReturn<{query:string}>();
 const focus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 
 function focusInView(target: HTMLElement | null | undefined) {
@@ -13,16 +17,20 @@ function focusInView(target: HTMLElement | null | undefined) {
 }
 
 function isPlainKey(event: KeyboardEvent) {
-  return !event.defaultPrevented && !event.nativeEvent.isComposing && !event.altKey && !event.ctrlKey &&
+  return !event.defaultPrevented && !event.nativeEvent.isComposing && event.nativeEvent.keyCode !== 229 && !event.altKey && !event.ctrlKey &&
     !event.metaKey && !event.shiftKey;
 }
 
 export function ProjectGroupIndex({ groups }: { groups: readonly ProjectGroupLink[] }) {
   const [ready, setReady] = useState(false);
   const [query, setQuery] = useState('');
+  const [returnQuery,setReturnQuery]=useState<string|null>(null);
+  const root=useRef<HTMLElement>(null);
   const field = useRef<HTMLInputElement>(null);
   const resultList = useRef<HTMLUListElement>(null);
   const suggestion = useRef<HTMLButtonElement>(null);
+  const trainingLink=useRef<HTMLAnchorElement>(null);
+  const status=useRef<HTMLParagraphElement>(null);
   const index = useMemo(() => projectGroupIndex(groups), [groups]);
   const results = query.trim() ? findProjectGroups(query, index) : groups;
   const exactLessonNumber = parseTopicNumberQuery(query);
@@ -33,7 +41,21 @@ export function ProjectGroupIndex({ groups }: { groups: readonly ProjectGroupLin
   const lessonSuggestion = bareNumber !== null && index.some(({ numbers }) => numbers.has(bareNumber))
     ? `درس ${query.trim()}`
     : null;
-  useEffect(() => setReady(true), []);
+  useEffect(()=>{
+    const previous=trainingReturn.take(window.location.href);
+    if(previous){setQuery(previous.query);setReturnQuery(previous.query);}
+    setReady(true);
+  },[]);
+  useEffect(()=>{
+    if(!ready||returnQuery===null||query!==returnQuery)return;
+    const frame=requestAnimationFrame(()=>{
+      for(let parent=root.current?.closest('details');parent;parent=parent.parentElement?.closest('details'))parent.open=true;
+      const target=trainingLink.current??field.current;
+      if(target)restoreResultFocus(target,document.getElementById(window.location.hash.slice(1)));
+      setReturnQuery(null);
+    });
+    return()=>cancelAnimationFrame(frame);
+  },[ready,returnQuery,query]);
 
   function clearQuery() {
     setQuery('');
@@ -49,7 +71,7 @@ export function ProjectGroupIndex({ groups }: { groups: readonly ProjectGroupLin
     }
   }
 
-  return <nav aria-label="فهرس مجموعات خارطة المشروع" className="border-t border-[var(--border-color)] p-3 sm:p-4">
+  return <nav ref={root} aria-label="فهرس مجموعات خارطة المشروع" className="border-t border-[var(--border-color)] p-3 sm:p-4">
     <h3 id="project-group-index-results" tabIndex={-1} className={`mb-2 scroll-mt-28 rounded-md text-sm font-black text-[var(--text-main)] ${focus}`}>اختَر مجموعة من الخارطة</h3>
     {ready && <div role="search" aria-label="البحث في مجموعات المسار" className="mb-3">
       <label htmlFor="project-group-query" className="block text-sm font-bold text-[var(--text-main)]">ابحث عن مجموعة في المسار</label>
@@ -68,7 +90,7 @@ export function ProjectGroupIndex({ groups }: { groups: readonly ProjectGroupLin
               }
               const preferred = outputName ? 'a[data-project-output-match]' :
                 exactLessonNumber !== null ? 'a[data-project-lesson-match]' : 'a[href]';
-              const firstResult = resultList.current?.querySelector<HTMLAnchorElement>(preferred) ?? suggestion.current;
+              const firstResult = resultList.current?.querySelector<HTMLAnchorElement>(preferred) ?? suggestion.current ?? trainingLink.current ?? status.current;
               if (!firstResult) return;
               event.preventDefault();
               focusInView(firstResult);
@@ -80,14 +102,16 @@ export function ProjectGroupIndex({ groups }: { groups: readonly ProjectGroupLin
         {query && <button type="button" onClick={clearQuery} onKeyDown={handleResultKey} aria-keyshortcuts="Escape"
           className={`min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] ${focus}`}>مسح بحث المجموعات</button>}
       </div>
-      <p id="project-group-query-hint" className="mt-1 text-xs leading-5 text-[var(--text-muted)]">رقم وحده يعني مجموعة. اكتب «درس ٣١» لتجد مجموعته، أو اسم/مسار ملف مخرج كامل (مثل Markdown أو DBML أو Python أو Dockerfile) لتجد كل الدروس التي تذكره ضمن مخرجاتها بالاسم، وليس أمثلة المسارات العامة بعلامة النجمة. <bdi dir="ltr">Enter</bdi> بيركّز رابط بطاقة الدرس عند البحث برقم درس صريح، أو أول مخرج مطابق عند البحث بملف، أو أول مجموعة أو اقتراح في البحث العام، بدون ما يفعّله. رابط المجموعة بيظل متاحًا قبل رابط البطاقة. من النتيجة أو الاقتراح أو زر المسح، <bdi dir="ltr">Escape</bdi> بيرجعك لخانة البحث بدون مسح النص. من الخانة نفسها، ضغطة جديدة على <bdi dir="ltr">Escape</bdi> بتمسح العبارة.</p>
-      <p role="status" className="mt-1 text-xs leading-5 text-[var(--text-muted)]">
+      <p id="project-group-query-hint" className="mt-1 text-xs leading-5 text-[var(--text-muted)]">رقم وحده يعني مجموعة. اكتب «درس ٣١» لتجد مجموعته، أو اسم/مسار ملف مخرج كامل (مثل Markdown أو DBML أو Python أو Dockerfile) لتجد كل الدروس التي تذكره ضمن مخرجاتها بالاسم، وليس أمثلة المسارات العامة بعلامة النجمة. <bdi dir="ltr">Enter</bdi> بيركّز رابط بطاقة الدرس عند البحث برقم درس صريح، أو أول مخرج مطابق عند البحث بملف، أو أول مجموعة أو اقتراح في البحث العام. إذا ما في نتيجة، بيركّز رابط فهرس ملفات التدريب عند البحث باسم ملف، أو رسالة عدم المطابقة؛ بدون ما يفعّل أي رابط. رابط المجموعة بيظل متاحًا قبل رابط البطاقة. من النتيجة أو الاقتراح أو زر المسح، <bdi dir="ltr">Escape</bdi> بيرجعك لخانة البحث بدون مسح النص. من الخانة نفسها، ضغطة جديدة على <bdi dir="ltr">Escape</bdi> بتمسح العبارة.</p>
+      <p ref={status} role="status" tabIndex={-1} onKeyDown={handleResultKey} aria-keyshortcuts="Escape" className={`mt-1 text-xs leading-5 text-[var(--text-muted)] ${focus}`}>
         {results.length ? (outputName ? `المعروض: ${matchingOutputCount} موضوعًا ضمن ${results.length} مجموعة.${matchedOutputPaths.length > matchingOutputCount ? ` (${matchedOutputPaths.length} مسارات ملفات)` : ""}` : `المعروض: ${results.length} من ${groups.length} مجموعة.`)
           : lessonSuggestion ? 'ما لقينا مجموعة بهالرقم، بس في درس بنفس الرقم.'
           : outputName ? `ما لقينا ملف${outputName.endsWith('.md') ? ' Markdown' : ''} مطابقًا ضمن مخرجات الدروس. تفاصيل المسار ما زالت كاملة أدناه.`
           : 'ما لقينا مجموعة مطابقة. جرّب كلمة ثانية؛ تفاصيل المسار ما زالت كاملة أدناه.'}
       </p>
-      {outputName && <p id="project-output-search-scope" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">هذه نتائج لمخرجات بتجهّزها في مشروعك، مش ملفات جاهزة للتنزيل. إذا تكرر الاسم بمسارات أو دروس مختلفة بتظهر كلها؛ راجع وصف المخرج وشروطه (مثل الاختياري أو Not Run). للملفات التدريبية الجاهزة افتح <a href="/learn/training-files" onKeyDown={handleResultKey} aria-keyshortcuts="Escape" className={`inline-flex min-h-[44px] items-center font-bold text-[var(--primary)] underline underline-offset-4 ${focus}`}>فهرس ملفات التدريب</a>.</p>}
+      {outputName && <p id="project-output-search-scope" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">هذه نتائج لمخرجات بتجهّزها في مشروعك، مش ملفات جاهزة للتنزيل. إذا تكرر الاسم بمسارات أو دروس مختلفة بتظهر كلها؛ راجع وصف المخرج وشروطه (مثل الاختياري أو Not Run). للملفات التدريبية الجاهزة افتح <Link ref={trainingLink} href="/learn/training-files" prefetch={false} onKeyDown={handleResultKey} aria-keyshortcuts="Escape"
+        onClick={event=>{if(internalSameTabLink(event))trainingReturn.remember(window.location.href,{query});}}
+        className={`inline-flex min-h-[44px] items-center font-bold text-[var(--primary)] underline underline-offset-4 ${focus}`}>فهرس ملفات التدريب</Link>. اكتب اسمه هناك؛ عبارة بحثك لا تنتقل في الرابط أو تُحفظ في سجلاتك. الرجوع في نفس تبويب التطبيق يعيد البحث هنا.</p>}
       {lessonSuggestion && <button ref={suggestion} type="button" onKeyDown={handleResultKey} aria-keyshortcuts="Escape" onClick={() => {
         setQuery(lessonSuggestion);
         focusInView(field.current);

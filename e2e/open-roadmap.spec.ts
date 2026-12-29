@@ -328,10 +328,12 @@ test('project map search finds the group containing a lesson without hiding deep
   await links.first().press('Escape');
   await expect(query).toBeFocused();
   await query.fill('مجموعة 999');
-  await expect(index.getByRole('status')).toContainText('ما لقينا مجموعة مطابقة');
+  const noMatch=index.getByRole('status');
+  await expect(noMatch).toContainText('ما لقينا مجموعة مطابقة');
   await expect(links).toHaveCount(0);
   await query.press('Enter');
-  await expect(query).toBeFocused();
+  await expect(noMatch).toBeFocused();
+  await noMatch.press('Escape');await expect(query).toBeFocused();await expect(query).toHaveValue('مجموعة 999');
   await expect(groupTargets).toHaveCount(count);
   await index.getByRole('button', { name: 'مسح بحث المجموعات' }).press('Enter');
   await expect(query).toBeFocused();
@@ -426,7 +428,9 @@ test('exact lesson search focuses the precise lesson card first and retains the 
   await query.fill('درس 999');
   await expect(index.getByRole('link')).toHaveCount(0);
   await query.press('Enter');
-  await expect(query).toBeFocused();
+  const noMatch=index.getByRole('status');
+  await expect(noMatch).toBeFocused();
+  await noMatch.press('Escape');await expect(query).toBeFocused();await expect(query).toHaveValue('درس 999');
   await query.fill('درس ۰۳۱');
   await query.press('Enter');
   await expect(openCard).toBeFocused();
