@@ -1172,6 +1172,76 @@ console.log("Host fixture only; provider, API, import and storage NOT RUN");</co
     <!-- reader-example-return:mock-generation-completion-proof -->
   </section>
 
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="mock-stream-utf8-proof">
+    <h4 id="mock-stream-utf8-proof" class="text-lg font-black">مختبر العربية في مخرجات النموذج: JSON صالح، لكن الاسم تالف؟</h4>
+    <p class="mt-2 leading-7">إذا كان تطبيقك يقرأ بايتات UTF-8 على دفعات من طبقة نقل، ممكن تنتهي قطعة في منتصف حرف عربي. فكّ كل قطعة وحدها باستبدال المحارف التالفة قد ينتج نص JSON صحيح التركيب، لكن قيمة الاسم لا تطابق المصدر. في هذا المثال نؤلف سجلًا واحدًا: <bdi dir="ltr">eq-101</bdi>، اسم «كاميرا». لا يوجد نموذج أو نقل فعلي، ولا نفترض أن كل SDK ترجع بايتات؛ إذا أعادت المكتبة نصوصًا مفكوكة أصلًا، راجع عقدها ولا تفكها كأنها بايتات خام.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2">
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>فك القطعتين منفردتين</strong><p class="mt-1 text-sm leading-7">قد تستبدل جزئي الحرف بمحارف <bdi dir="ltr"><code>U+FFFD</code></bdi>. تبقى الأقواس والمعرّف سليمين، لذلك نجاح JSON.parse لا يكفي.</p></div>
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>مفكك واحد للدفعة</strong><p class="mt-1 text-sm leading-7">احتفظ بحالة المفكك بين القطع. عند النهاية المؤكدة افحص إنهاء الترميز؛ لا تسلّم نصًا ناقصًا بعد انقطاع النقل.</p></div>
+    </div>
+    <p class="mt-3 leading-7">انسخ إلى <bdi dir="ltr"><code>stream_utf8_lab.mjs</code></bdi> وشغّل <bdi dir="ltr"><code>node stream_utf8_lab.mjs</code></bdi> (Node.js 22+ دون حزم إضافية). نستخدم TextEncoder وTextDecoder على بايتات مؤلفة محليًا؛ لا حساب أو نموذج أو HTTP. توقّع نتيجة JSON.parse في الحالتين قبل التشغيل.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">JavaScript / Node.js · stream_utf8_lab.mjs</span><button class="copy-btn" type="button" aria-label="نسخ مختبر ترميز مخرجات النموذج">نسخ الكود</button></div>
+      <pre class="code-content"><code>import assert from "node:assert/strict";
+
+const expected = {id:"eq-101", name:"كاميرا"};
+const raw = JSON.stringify(expected);
+const encoder = new TextEncoder();
+const bytes = encoder.encode(raw);
+const start = bytes.findIndex(byte =&gt; byte &gt;= 128);
+// Split inside the first Arabic character, not between characters.
+assert.ok(start &gt;= 0);
+const chunks = [bytes.slice(0,start+1), bytes.slice(start+1)];
+
+const broken = chunks.map(chunk =&gt; new TextDecoder().decode(chunk)).join("");
+const parsedBroken = JSON.parse(broken);
+assert.equal(parsedBroken.id, expected.id);
+assert.equal(parsedBroken.name, "��اميرا");
+assert.notEqual(parsedBroken.name, expected.name);
+console.log("separate decode: JSON parses; source name does not match");
+
+function decodeChunks(parts) {
+  const decoder = new TextDecoder("utf-8", {fatal:true});
+  let result = "";
+  for (const part of parts) {
+    result += decoder.decode(part, {stream:true});
+  }
+  // Flush once at the confirmed end; reject an unfinished byte sequence.
+  result += decoder.decode();
+  return result;
+}
+const decoded = decodeChunks(chunks);
+assert.equal(decoded, raw);
+assert.deepEqual(JSON.parse(decoded), expected);
+console.log("stream decode: exact Arabic name and original JSON");
+
+const singleBytes = Array.from(bytes, byte =&gt; Uint8Array.of(byte));
+assert.equal(decodeChunks(singleBytes), raw);
+assert.equal(decodeChunks([chunks[0],new Uint8Array(0),chunks[1]]),raw);
+console.log("one byte at a time and empty chunk: exact");
+
+assert.throws(() =&gt; decodeChunks([chunks[0]]), TypeError);
+assert.throws(() =&gt; decodeChunks([Uint8Array.of(0xff)]), TypeError);
+console.log("truncated UTF-8 and invalid byte: rejected at decode");
+
+assert.throws(() =&gt; JSON.parse(decodeChunks([encoder.encode('{"id":')])),
+  SyntaxError);
+console.log("valid UTF-8 but incomplete JSON: rejected at parse");
+console.log("Local byte fixture only; provider, transport and import NOT RUN");</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف الفرق بين صحة النص وصحة JSON</summary>
+      <ul class="space-y-2 text-sm leading-7">
+        <li>فك القطعتين منفصلتين: JSON يُقرأ والمعرّف صحيح، لكن أول حرف من «كاميرا» استُبدل بمحرفين بديلين. الاسم الناتج غير مطابق للمصدر.</li>
+        <li>المفكك الواحد مع <bdi dir="ltr"><code>stream:true</code></bdi> وإغلاقه عند النهاية يعيد النص نفسه حرفًا بحرف، حتى إذا وصل بايت واحد في كل قطعة أو قطعة فارغة بينهما.</li>
+        <li>بايت غير صالح أو نهاية داخل حرف تُرفض في فك الترميز الصارم. نص UTF-8 صالح لكن JSON مبتور يُرفض عند التحليل. جرّب إزالة stream أو نداء الإنهاء لترى فشل الفحوص؛ لا تصلح الرد تلقائيًا.</li>
+      </ul>
+      <p class="mt-2 leading-7">هذه تجربة على دفق بايتات اصطناعي؛ لا تخلط انتهاء فك الترميز مع اكتمال توليد النموذج. <a href="#mock-generation-completion-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع فحص اكتمال المحاولة</a> وبعدها افحص العقد ومطابقة المصدر. إذا انتهت المحاولة بلا تأكيد، لا تستخدم نصًا ركّبته لإعلان النجاح.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>طبّق على مشروعك:</strong> سجّل في <bdi dir="ltr"><code>docs/AI_STUDIO_WORKFLOW.md</code></bdi> طبقة فك الترميز ومصدر إشارة النهاية، عينة عربية غير حساسة، المتوقع والمخرجات بعد الفك والتحليل. لا تخزّن ردودًا خاصة بلا إذن. لم نختبر المزود أو النقل أو استيراد البيانات أو الحفظ. مثال للنسخ فقط، لا تنزيل مستقل.</p>
+    <!-- reader-example-return:mock-stream-utf8-proof -->
+  </section>
+
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="mock-atomic-artifact-proof">
     <h4 id="mock-atomic-artifact-proof" class="text-lg font-black">مختبر: فشل توليد ملف JSON، هل ضاعت النسخة السابقة؟</h4>
     <p class="mt-2 leading-7">بعد فحص اكتمال مخرجات النموذج ومراجعة البيانات، قد تحتاج كتابة ملف تدريبي محلي. فتح الملف الحالي بـ <bdi dir="ltr"><code>"wb"</code></bdi> يقتطع محتواه قبل اكتمال الكتابة؛ إذا فشل التوليد في المنتصف، قد تخسر النسخة السابقة وتحصل على JSON مبتور. في هذا المثال نختار مرحلة كتابة مؤقتة في نفس مجلد الهدف، ونُغلق الملف ونقرأ بايتاته للتحقق ثم نستبدل المسار بـ <bdi dir="ltr"><code>os.replace</code></bdi> فقط بعد موافقة محددة. موافقة الاستبدال هنا جزء من العينة، وليست إذنًا باستبدال ملف مشروعك أو ملف اعتمده شخص آخر.</p>
