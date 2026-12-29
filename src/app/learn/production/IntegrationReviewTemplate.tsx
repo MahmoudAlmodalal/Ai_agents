@@ -250,6 +250,21 @@ export function IntegrationReviewTemplate() {
         <p>في اختبارك، طابق البنود بنتائجها باستخدام معرّف كل بند، واقرأ السجل المؤكّد وتحقّق من قيمته بشكل مستقل. إذا بدك تثبت إن البند المرفوض ما خلّف سجلًا، افحصه بشكل منفصل. هاي خطة تحقق؛ ما شغّلنا استيرادًا أو قراءة فعلية.</p>
         <a href="#integration-review-template" className={`${styles.secondary} no-print`}>افتح قالب توثيق نتائج الدفعة</a>
       </section>
+      <section className={styles.traceTakeaways} aria-labelledby="integration-parallel-write-rejection">
+        <h4 id="integration-parallel-write-rejection" tabIndex={-1} className={styles.jumpTarget}>وعد الدفعة انرفض. هل الطلب الثاني توقّف؟</h4>
+        <p><strong>مثال افتراضي مستقل:</strong> عقد تطبيق الواجبات التدريبي يسمح بحفظ بندين مستقلّين، بدون ضمان معاملة واحدة. الواجهة بدأت عمليتي حفظ اصطناعيتين <bdi dir="ltr"><code>REQ-A</code></bdi> و<bdi dir="ltr"><code>REQ-B</code></bdi>، وتنتظر وعودهما باستخدام <bdi dir="ltr"><code>Promise.all</code></bdi>. دالة الطلب في المثال تحوّل رد الرفض من الخدمة إلى Promise مرفوض.</p>
+        <dl className={styles.concepts}>
+          <div><dt>عند أول رفض</dt><dd>الخدمة رفضت عنوان البند أ، ووعده انرفض، فانتقل الوعد المجمّع لمسار الخطأ. طلب ب لسه بلا نتيجة نهائية. ما بنعرض «فشل البندان»؛ رفض Promise.all لا يلغي تلقائيًا الوعود الأخرى أو الكتابة بالخدمة.</dd></div>
+          <div><dt>بعد وصول نتيجة ب</dt><dd>وصل تأكيد للبند ب مرتبط بـ<bdi dir="ltr"><code>REQ-B</code></bdi>، وقراءة مستقلة في المثال رجّعت السجل <bdi dir="ltr"><code>HW-B</code></bdi> بالقيمة المتوقّعة. عندها اعرض «أ: مرفوض، ب: تأكّد حفظه». ما تنفّذ إعادة الدفعة كلها بناءً على الرفض الأول. إذا بقيت نتيجة ب مجهولة، خلّيها مجهولة وافحص سجلها قبل أي إعادة.</dd></div>
+          <div><dt>شو تفحص في مشروعك؟</dt><dd>اضبط ترتيب ردود اصطناعية في اختبار الواجهة: رفض أ أولًا وب قيد الانتظار، وبعده تأكيد ب. افصل حالة الوعد المجمّع عن حالة كل طلب. ممكن تراقب نتائج الوعود كلٌّ على حدة مثل <bdi dir="ltr"><code>Promise.allSettled</code></bdi>؛ اكتمال الوعود مش ضمان لنجاح كل طلب أو لحفظه فعليًا. افحص القراءة المرتبطة بكل معرّف في بيئة اختبار معزولة. إذا المطلوب حفظ ذري للجميع أو لا شيء، هاي حالة عقد مختلفة تحتاج فحص الخادم والتخزين.</dd></div>
+        </dl>
+        <p>السلوك الموصوف افتراضي داخل هذا الشرح. ما أرسلنا طلبات ولا أعدنا حفظًا حقيقيًا. رجوع الدالة أو رفضها لا يكفي لمعرفة حالة المهمة: جرّب مختبر TypeScript المحلي أولًا لتشوف الفرق بين بدء المهمة وانتظارها.</p>
+        <div className={styles.evidenceSheetActions}>
+          <a href="/learn/frontend-backend-integration#integration-parallel-read-proof" className={styles.secondary}>جرّب رفض وعد مع بقاء قراءة ثانية معلّقة (بدون كتابة)</a>
+          <a href="/learn/typescript-types#ts-async-callback-proof" className={styles.secondary}>جرّب مختبر TypeScript لانتظار اكتمال الدوال</a>
+          <a href={`#${INTEGRATION_BLANK_ID}`} className={styles.secondary}>وثّق نتيجة كل طلب بعد الرفض الأول في القالب الفارغ</a>
+        </div>
+      </section>
       <section className={styles.traceTakeaways} aria-labelledby="integration-cancellation-accepted">
         <h4 id="integration-cancellation-accepted" tabIndex={-1} className={styles.jumpTarget}>وصل طلب الإلغاء. هل الحفظ انلغى فعلًا؟</h4>
         <p><strong>مثال افتراضي مستقل:</strong> تطبيق التدريب بيسمح بطلب إلغاء حفظ قبل اكتماله. الطالب طلب إلغاء عملية الحفظ <bdi dir="ltr"><code>REQ-41</code></bdi>، والخدمة ردّت «استلمنا طلب الإلغاء» فقط. هاد الرد ما بحسم مين اكتمل أول: الحفظ أو الإلغاء.</p>

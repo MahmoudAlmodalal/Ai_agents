@@ -1040,3 +1040,35 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for(const javaScriptEnabled of [true,false]){
+  test(`a rejected aggregate promise does not cancel the other independent write (scripts ${javaScriptEnabled})`,async({browser,baseURL})=>{
+    const context=await browser.newContext({baseURL,javaScriptEnabled,viewport:{width:320,height:800}});
+    try{
+      const page=await context.newPage();await page.goto('/learn/production/14#integration-review-worksheet');
+      const summary=page.locator('#integration-review-worksheet');
+      await expect(summary).toBeFocused();
+      if(!javaScriptEnabled && await summary.locator('..').getAttribute('open')===null)await summary.press('Enter');
+      await expect(summary.locator('..')).toHaveAttribute('open','');
+      const example=page.getByRole('region',{name:'وعد الدفعة انرفض. هل الطلب الثاني توقّف؟',exact:true});
+      await expect(example.locator('bdi[dir="ltr"]')).toHaveText(['REQ-A','REQ-B','Promise.all','REQ-B','HW-B','Promise.allSettled']);
+      await expect(example).toContainText('طلب ب لسه بلا نتيجة نهائية');
+      await expect(example).toContainText('رفض Promise.all لا يلغي تلقائيًا الوعود الأخرى');
+      await expect(example).toContainText('أ: مرفوض، ب: تأكّد حفظه');
+      await expect(example).toContainText('ما تنفّذ إعادة الدفعة كلها');
+      await expect(example).toContainText('اكتمال الوعود مش ضمان');
+      await expect(example).toContainText('حفظ ذري للجميع أو لا شيء');
+      await expect(example.getByRole('link',{name:'جرّب رفض وعد مع بقاء قراءة ثانية معلّقة (بدون كتابة)'})).toHaveAttribute('href','/learn/frontend-backend-integration#integration-parallel-read-proof');
+      await expect(example.getByRole('link',{name:'جرّب مختبر TypeScript لانتظار اكتمال الدوال'})).toHaveAttribute('href','/learn/typescript-types#ts-async-callback-proof');
+      const link=example.getByRole('link',{name:'وثّق نتيجة كل طلب بعد الرفض الأول في القالب الفارغ'});
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      const heading=page.locator('#integration-review-blank');
+      await expect(heading).toBeFocused();
+      const field=heading.locator('..').getByRole('textbox',{name:'قالب Markdown'});
+      await expect(field).toHaveValue(/إذا رُفض وعد لمجموعة طلبات مستقلة:.*ترتيب الرفض الأول وما بقي معلّقًا.*حالة الوعد المجمّع ونتيجة كل طلب.*غير مؤكّد/);
+      await expect(field).not.toHaveValue(/REQ-A|REQ-B|HW-B|أ: مرفوض، ب: تأكّد حفظه/);
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+    }finally{await context.close();}
+  });
+}
