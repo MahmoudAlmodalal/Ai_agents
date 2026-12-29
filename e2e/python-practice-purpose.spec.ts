@@ -11,7 +11,7 @@ const specs=[
   {kind:'python-data',label:'اختَر هدف تجربة Python لعقود البيانات',back:'ارجع لأهداف تجارب Python لعقود البيانات',items:PYTHON_DATA_PRACTICE_CANDIDATES,groups:[['values','الأعداد والنصوص والتمثيل',2],['csv','ملفات CSV ومعنى الخلايا',3],['runtime','حالة الدالة والدفعة والإعداد',5],['artifacts','نتائج الأوامر وملفات التسليم',3],['api','هوية الطلب والرد والملفات',5]]},
   {kind:'sqlite',label:'اختَر هدف تجربة SQLite',back:'ارجع لأهداف تجارب SQLite',items:SQLITE_PRACTICE_CANDIDATES,groups:[['relations','قيود العلاقات والتفرّد',3],['write','سلامة الكتابة والمعاملات',5],['report','صحة التقارير والاستعلامات',8]]},
   {kind:'framework',label:'اختَر إطار Python للتجربة',back:'ارجع لاختيار إطار Python للتجربة',items:FRAMEWORK_PRACTICE_CANDIDATES,groups:[['django','Django · القراءات والمعاملات',9],['fastapi','FastAPI · عقود المدخلات والموارد والصلاحيات',6]]},
-  {kind:'git',label:'اختَر هدف تجربة Git',back:'ارجع لأهداف تجارب Git',items:GIT_PRACTICE_CANDIDATES,groups:[['branches','الفروع والتعارض ومراجعة التاريخ',6],['agent','نطاق عمل الوكيل والتحقق من Worktree',2],['delivery','نسخة التسليم ومحتوى الأرشيف',2]]},
+  {kind:'git',label:'اختَر هدف تجربة Git',back:'ارجع لأهداف تجارب Git',items:GIT_PRACTICE_CANDIDATES,groups:[['branches','الفروع والتعارض ومراجعة التاريخ',6],['agent','نطاق عمل الوكيل والتحقق من Worktree',2],['delivery','نسخة التسليم ومحتوى الأرشيف',3]]},
   {kind:'node',label:'اختَر بيئة وهدف تجربة Node.js',back:'ارجع لأهداف تجارب Node.js',items:NODE_PRACTICE_CANDIDATES,groups:[['node-only','Node.js دون حزم إضافية · المنطق والعقود والاختبار',15],['playwright','Node.js مع Playwright · دليل الاختبار',2]]},
 ] as const;
 

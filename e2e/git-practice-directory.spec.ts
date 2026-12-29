@@ -15,13 +15,13 @@ for(const javaScriptEnabled of [true,false]){
       let downloads=0;page.on('download',()=>downloads++);
       await page.goto(runtimePath);
       const runtime=page.locator('section[aria-labelledby="learn-lab-runtime-bash"]');
-      await expect(runtime).toContainText('10 تجارب Git إضافية');
+      await expect(runtime).toContainText('11 تجارب Git إضافية');
       await expect(page.getByRole('region',{name:'مختبرات برمجية للتشغيل المحلي (56)'}).getByRole('listitem')).toHaveCount(56);
       await runtime.getByRole('link',{name:GIT_PRACTICE_LINK,exact:true}).press('Enter');
       await expect(page).toHaveURL(examplePath);
-      const catalog=page.getByRole('region',{name:'تجارب Git إضافية لمراجعة الفروع والتسليم (10)'});
+      const catalog=page.getByRole('region',{name:'تجارب Git إضافية لمراجعة الفروع والتسليم (11)'});
       const links=catalog.locator('a[data-git-practice]');
-      await expect(links).toHaveCount(10);
+      await expect(links).toHaveCount(11);
       await expect(catalog.getByRole('heading',{level:2})).toBeFocused();
       await expect(catalog).toContainText('Git 2.32+');
       await expect(catalog).toContainText('لا توجد ملفات تنزيل مستقلة لهذه الأمثلة');
@@ -63,7 +63,7 @@ for(const javaScriptEnabled of [true,false]){
   });
 }
 
-test('all ten Git copy-only examples remain native local links in both extracted archives',async({page,browser},testInfo)=>{
+test('all eleven Git copy-only examples remain native local links in both extracted archives',async({page,browser},testInfo)=>{
   await page.goto('/dashboard');
   await expect(page.getByTestId('archive-readiness')).toContainText('الحزمتان جاهزتان للتجهيز',{timeout:30000});
   const context=await browser.newContext({offline:true,javaScriptEnabled:false,viewport:{width:320,height:800}});
@@ -83,7 +83,7 @@ test('all ten Git copy-only examples remain native local links in both extracted
       if(kind==='materials'){
         await reader.goto(indexUrl);
         const entry=reader.locator('#'+GIT_PRACTICE_ARCHIVE_ENTRY_ID);
-        await expect(entry.locator('..')).toContainText('10 تجربة Git');
+        await expect(entry.locator('..')).toContainText('11 تجربة Git');
         await entry.press('Enter');
       }else{
         expect(existsSync(root+'/index.html')).toBe(false);
@@ -91,9 +91,9 @@ test('all ten Git copy-only examples remain native local links in both extracted
         await reader.getByRole('link',{name:GIT_PRACTICE_LINK,exact:true}).press('Enter');
       }
       await expect(reader).toHaveURL(exampleUrl);
-      const catalog=reader.getByRole('region',{name:'تجارب Git إضافية لمراجعة الفروع والتسليم (10)'});
+      const catalog=reader.getByRole('region',{name:'تجارب Git إضافية لمراجعة الفروع والتسليم (11)'});
       const links=catalog.locator('a[data-git-practice]');
-      await expect(links).toHaveCount(10);
+      await expect(links).toHaveCount(11);
       for(const [index,item] of GIT_PRACTICE_CANDIDATES.entries()){
         const link=links.nth(index),folder=root+'/course/topics/'+item.slug;
         await expect(link).toHaveAttribute('href','../course/topics/'+item.slug+'/lesson.html#'+item.anchor);

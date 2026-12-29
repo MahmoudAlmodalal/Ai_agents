@@ -17,6 +17,7 @@ export const GIT_PRACTICE_CANDIDATES=[
   {slug:'ai-coding-agent',anchor:'agent-path-scope-proof',purpose:'agent',filename:'agent_path_scope_lab.py',runtime,question:'هل عرض وجهة النقل وحدها يخفي مصدرًا خارج نطاق التذكرة؟',limit:'مستودع مؤقت وأسماء اصطناعية للمرحلة والعمل والجديدة والمتجاهلة؛ لا وكيل أو Sandbox.'},
   {slug:'agent-skills',anchor:'skill-worktree-evidence-proof',purpose:'agent',filename:'worktree_evidence_lab.py',runtime,question:'هل نجح الاختبار على فرع التذكرة أم على ملفات الأصل غير المعدلة؟',limit:'مسارا عمل تدريبيان ومراجعة commit محلي؛ لا وكيل أو دمج أو دفع.'},
   {slug:'project-handoff-package',anchor:'handoff-archive-attribute-proof',purpose:'delivery',filename:'handoff_archive_lab.py',runtime,question:'هل وجود التقرير في commit يعني وجوده داخل ZIP التسليم؟',limit:'مستودع وZIP بالذاكرة من ملفات اصطناعية؛ لا نشر أو تقرير حقيقي.'},
+  {slug:'project-handoff-package',anchor:'handoff-executable-mode-proof',purpose:'delivery',filename:'handoff_exec_mode_lab.py',runtime,question:'هل تطابق البايتات يثبت أن ملف التشغيل المباشر قابل للتنفيذ؟',limit:'مستودع مؤقت وTAR بلا استخراج وتشغيل سكربت ثابت اصطناعي؛ لا مشروع أو صلاحيات خدمة أو رفع.'},
   {slug:'project-handoff-package',anchor:'handoff-submodule-proof',purpose:'delivery',filename:'handoff_submodule_lab.py',runtime,question:'ليش الملف غائب من clone رغم تثبيت معرّف commit لمستودع فرعي؟',limit:'مستودعات وclone محلية مؤقتة، لا صلاحيات أو وصول GitHub أو بناء المنتج.'},
 ] as const;
 

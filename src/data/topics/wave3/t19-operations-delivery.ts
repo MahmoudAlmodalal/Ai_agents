@@ -1163,6 +1163,119 @@ with TemporaryDirectory(prefix="handoff-submodule-") as folder:
     <!-- reader-example-return:handoff-submodule-proof -->
   </section>
 
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="handoff-executable-mode-proof">
+    <h4 id="handoff-executable-mode-proof" class="text-lg font-black">مختبر التسليم: الملف نفسه، ليش أمر التشغيل المباشر ما اشتغل؟</h4>
+    <p class="mt-2 leading-7">في دليل التسليم افترضنا أن المراجع يشغّل ملفًا تدريبيًا ثابتًا باسم <bdi dir="ltr"><code>verify.sh</code></bdi> مباشرةً على Linux. النسختان A وB فيهما البايتات نفسها، لكن Git يسجّل وضع الملف ضمن الشجرة. في A الوضع <bdi dir="ltr">100644</bdi> وفي B <bdi dir="ltr">100755</bdi>. تطابق blob وحده لا يعني تطابق الشجرة أو صلاحية التشغيل الفعلية.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2">
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>تشغيل عبر المفسّر</strong><p class="mt-1 text-sm leading-7"><bdi dir="ltr"><code>sh verify.sh</code></bdi> يقرأ الملف بالمفسر. في العينة ينجح حتى لو لم يحمل الملف علامة التنفيذ.</p></div>
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>تشغيل مباشر</strong><p class="mt-1 text-sm leading-7"><bdi dir="ltr"><code>./verify.sh</code></bdi> يحتاج نظام ملفات يسمح بالتنفيذ ووضعًا مناسبًا ومفسرًا متاحًا. افحص الأمر المكتوب في README نفسه، مش أمرًا بديلًا فقط.</p></div>
+    </div>
+    <p class="mt-3 leading-7">انسخ إلى <bdi dir="ltr"><code>handoff_exec_mode_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python handoff_exec_mode_lab.py</code></bdi> (Python 3.11+ وGit 2.32+ على Linux أو WSL بمجلد تدريب يسمح بتغيير وضع الملف والتنفيذ). ننشئ مستودعًا مؤقتًا وسكربتًا اصطناعيًا يطبع training-only فقط، ولا نشغّل ملف مشروع أو محتوى خارجيًا. نفحص مدخل TAR في الذاكرة دون استخراج، ولا نغيّر إعدادات Git العامة. إذا لم تسمح البيئة بتجربة الوضع أو التنفيذ، سجّل السبب والنتيجة غير المكتملة بدل تغيير الصلاحيات العامة أو تشغيل sudo.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا عطّلت فحوص assert باستخدام <bdi dir="ltr">-O</bdi> أو <bdi dir="ltr">PYTHONOPTIMIZE</bdi> يتوقف الكود قبل إنشاء المستودع ويطبع أن الفحوص لم تُنفّذ (Checks not run).</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · handoff_exec_mode_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر وضع ملف التسليم">نسخ الكود</button></div>
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import io
+import os
+import subprocess
+import tarfile
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+if os.name != "posix":
+    raise SystemExit("Not run: use a POSIX training filesystem.")
+
+with TemporaryDirectory(prefix="handoff-mode-") as folder:
+    root = Path(folder)
+    repo = root / "repo"
+    template = root / "empty-template"
+    repo.mkdir()
+    template.mkdir()
+    env = {
+        "PATH": os.environ["PATH"],
+        "HOME": folder,
+        "XDG_CONFIG_HOME": folder,
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_CONFIG_GLOBAL": str(root / "empty-config"),
+        "GIT_ATTR_NOSYSTEM": "1",
+        "LC_ALL": "C",
+    }
+    def git(*args):
+        return subprocess.run(["git","-C",str(repo),*args], env=env,
+            capture_output=True,check=True,timeout=10).stdout
+
+    name = "verify.sh"
+    script = b"#!/bin/sh\\nprintf 'training-only\\\\n'\\n"
+    path = repo / name
+    git("init","--quiet","-b","lab","--template",str(template))
+    git("config","user.name","Training")
+    git("config","user.email","training@example.invalid")
+    git("config","core.autocrlf","false")
+    git("config","core.filemode","true")
+    path.write_bytes(script)
+    path.chmod(0o644)
+    git("add","--",name)
+    git("commit","--quiet","-m","Training without execution bit")
+    a = git("rev-parse","HEAD").decode().strip()
+
+    path.chmod(0o755)
+    git("add","--",name)
+    git("commit","--quiet","-m","Training execution bit only")
+    b = git("rev-parse","HEAD").decode().strip()
+    assert git("rev-parse",a+":"+name) == git("rev-parse",b+":"+name)
+    assert git("rev-parse",a+"^{tree}") != git("rev-parse",b+"^{tree}")
+    assert git("ls-tree",a,name).startswith(b"100644 blob ")
+    assert git("ls-tree",b,name).startswith(b"100755 blob ")
+    assert b"mode change 100644 =&gt; 100755" in git("diff","--summary",a,b)
+    print("same blob; distinct trees: 100644 -&gt; 100755")
+
+    def archived(commit):
+        with tarfile.open(fileobj=io.BytesIO(git("archive","--format=tar",commit)),mode="r:") as tar:
+            item = tar.getmember(name)
+            assert item.isfile()
+            return tar.extractfile(item).read(), bool(item.mode &amp; 0o111)
+
+    assert archived(a) == (script,False)
+    assert archived(b) == (script,True)
+    print("TAR A/B: same bytes; executable flag false/true (no extraction)")
+
+    def run(args):
+        return subprocess.run(args,cwd=repo,env=env,capture_output=True,
+            check=False,timeout=5)
+
+    git("checkout","--quiet","--detach",a)
+    assert path.read_bytes() == script and not path.stat().st_mode &amp; 0o111
+    via_shell = run(["/bin/sh",str(path)])
+    assert (via_shell.returncode,via_shell.stdout) == (0,b"training-only\\n")
+    try:
+        run([str(path)])
+    except PermissionError:
+        print("A: sh succeeds; direct invocation denied")
+    else:
+        raise AssertionError("A unexpectedly started directly")
+
+    git("checkout","--quiet","--detach",b)
+    assert path.read_bytes() == script and path.stat().st_mode &amp; 0o111
+    direct = run([str(path)])
+    assert (direct.returncode,direct.stdout) == (0,b"training-only\\n")
+    print("B: direct invocation succeeds")
+    print("Temporary Git and fixed shell fixture only; project and remote NOT RUN")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتائج الشجرة والأرشيف والتشغيل</summary>
+      <ul class="space-y-2 text-sm leading-7">
+        <li>نفس blob، لكن شجرتا A وB مختلفتان؛ <bdi dir="ltr">git diff --summary</bdi> يكشف تغيّر وضع الملف 100644 إلى 100755.</li>
+        <li>في TAR البايتات متطابقة، لكن علامة التنفيذ غائبة في A وموجودة في B. فحصنا مدخل الأرشيف دون استخراج؛ لا نفترض أن كل أداة فك تتعامل مع الوضع بالطريقة نفسها.</li>
+        <li>في checkout التدريبي A ينجح أمر sh وتُرفض محاولة التنفيذ المباشر. في B ينجح الأمر المباشر على نفس البيئة. لا يدل ذلك على أن تشغيل مشروع المستلم نجح.</li>
+      </ul>
+      <p class="mt-2 leading-7">إذا أهملت مقارنة وضع الملف ستقول بالخطأ إن النسختين متطابقتان وظيفيًا. ولو عدّلت الوضع محليًا ولم تسجّله في النسخة المسلّمة، قد يعود العطل في checkout جديد. لا تمنح صلاحيات عشوائية؛ راجع ما يتطلبه عقد التشغيل وحصر التغيير في الملف المصرح به.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/HANDOFF.md</code></bdi> سجّل معرف النسخة وطريقة الاستلام وبيئة المستلم وأمر التشغيل الفعلي ووضع الملف والنتيجة. لا تدخل بيانات سرية، ولا تدّع اختبار استخراج أو بيئة Windows أو نشر أو مشروع فعلي. <a href="#handoff-archive-attribute-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع اختلاف محتوى أرشيف التسليم</a>. مثال للنسخ فقط، لا تنزيل مستقل.</p>
+    <!-- reader-example-return:handoff-executable-mode-proof -->
+  </section>
+
   <section id="handoff-three-deliverables" aria-labelledby="handoff-three-deliverables-title" class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5">
     <h3 id="handoff-three-deliverables-title" class="text-lg font-black">استلم الكود، بس هل استلم الموقع والنشر؟</h3>
     <p class="mt-2 text-sm leading-7">مثال افتراضي: فريق جديد يستلم نسخة BorrowHub وصفحة عرض مبنية بـ GitHub Pages. فتح رابط المستودع القديم لا يثبت أن رابط الصفحة ما زال يعمل. <a href="https://docs.github.com/en/repositories/creating-and-managing-repositories/transferring-a-repository" class="font-bold underline" target="_blank" rel="noopener noreferrer">توثيق GitHub لنقل المستودعات</a> يفرّق بين تحويل روابط المستودع وعدم تحويل روابط Pages المرتبطة به. سجّل كل نتيجة لحالها:</p>

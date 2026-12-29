@@ -6,7 +6,7 @@ const groups=[
   ['github-docs-collaboration',['github-detached-commit-proof','github-tree-identity-proof','github-stale-remote-proof','github-diverged-diff-proof','github-conflict-review-proof','github-revert-scope-proof']],
   ['ai-coding-agent',['agent-path-scope-proof']],
   ['agent-skills',['skill-worktree-evidence-proof']],
-  ['project-handoff-package',['handoff-clean-clone-proof','handoff-archive-attribute-proof','handoff-submodule-proof']],
+  ['project-handoff-package',['handoff-clean-clone-proof','handoff-archive-attribute-proof','handoff-submodule-proof','handoff-executable-mode-proof']],
 ] as const;
 const refused='Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.';
 
