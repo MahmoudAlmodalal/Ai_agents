@@ -39,6 +39,21 @@ export function DemoRehearsalTimer({ phases }: { phases: readonly Phase[] }) {
   const remaining = formatDemoSeconds(Math.ceil((DEMO_DURATION_MS - clock.elapsed) / 1000));
   const phaseRemaining = phase === -1 ? null : formatDemoSeconds(Math.ceil((DEMO_PHASE_END_SECONDS[phase] * 1000 - clock.elapsed) / 1000));
   const action = running ? 'وقّف مؤقتًا' : done ? 'ابدأ من جديد' : clock.status === 'paused' ? 'كمّل التدريب' : 'ابدأ التدريب';
+  // Export the timer reading only, never the learner's worksheet or an inferred
+  // presentation result. A new attempt/reset removes this local download.
+  const rehearsalNote = done ? [
+    '# قراءة مؤقّت التدريب المحلي',
+    '',
+    `- وقت العدّ المنقضي: ${formatDemoSeconds(Math.floor(clock.elapsed / 1000))} (دقائق:ثوانٍ)`,
+    `- هل توقّف العدّ مؤقتًا؟ ${clock.hadPause ? 'نعم' : 'لا'}`,
+    `- مجموع وقت التوقّف خارج العدّ: ${formatDemoSeconds(Math.floor(clock.pausedMs / 1000))} (دقائق:ثوانٍ)`,
+    '- ما عُرض فعلًا: [دوّن ملاحظتك يدويًا]',
+    '- ما لم يُعرض أو يُفحص: [دوّن الحدود يدويًا]',
+    '',
+    'هاي قراءة المؤقّت وحده، مش دليل نجاح للعرض أو للحفظ أو لتنفيذ كل الخطوات.',
+    'لا تُسجّل تلقائيًا في قالب دراسة الحالة، وما بتشمل نص العرض أو بيانات المشروع.',
+    '',
+  ].join('\n') : null;
 
   useEffect(() => setReady(true), []);
   useEffect(() => {
@@ -172,7 +187,13 @@ export function DemoRehearsalTimer({ phases }: { phases: readonly Phase[] }) {
           </>
           : <p>العدّ مشي بدون ما توقّفه. إذا سكتّ أو انشغلت خلاله، المؤقّت ما بيقدر يعرف؛ وثّق شو عرضت فعلًا.</p>}
         <p>انتهاء المؤقّت ما بيثبت إنك عرضت كل الخطوات. ما انكتب شي تلقائيًا في القالب.</p>
-        <a href={`#${DEMO_CASE_STUDY_ID}`} className={styles.secondary}>افتح قالب العرض لتدوّن ملاحظاتك</a>
+        <div className={styles.actions}>
+          <a href={`#${DEMO_CASE_STUDY_ID}`} className={styles.secondary}>افتح قالب العرض لتدوّن ملاحظاتك</a>
+          {rehearsalNote && <a href={`data:text/plain;charset=utf-8,${encodeURIComponent(rehearsalNote)}`}
+            download="demo-rehearsal-timer-note.md" className={`${styles.secondary} min-w-0 max-w-full flex-wrap`}
+            aria-describedby="demo-rehearsal-note-scope">نزّل قراءة المؤقّت فقط <bdi dir="ltr" className="min-w-0 max-w-full [overflow-wrap:anywhere]">demo-rehearsal-timer-note.md</bdi></a>}
+        </div>
+        <p id="demo-rehearsal-note-scope" className="mt-1 text-xs">ملف اختياري من قراءة المؤقّت الحالية، بدون نص العرض أو بيانات المشروع. نزّله قبل التصفير إذا بدك تحتفظ بالوقت. لا يعدّل قالب دراسة الحالة ولا يثبت نتيجة العرض.</p>
       </div>}
       <aside id="demo-rehearsal-cue" aria-label="تلميح من المثال" hidden={!showCue} className="mt-3 rounded-xl border border-current p-3 text-sm">
         {currentPhase ? <>

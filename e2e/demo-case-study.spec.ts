@@ -1804,3 +1804,57 @@ for (const javaScriptEnabled of [true, false]) {
     } finally { await context.close(); }
   });
 }
+
+test('completed rehearsal exports only explicit timer notes and never modifies the blank case study',async({page,context})=>{
+  await page.setViewportSize({width:320,height:800});
+  await page.clock.install();
+  await page.goto('/learn/production/20#demo-rehearsal-title');
+  const region=page.getByRole('region',{name:'مؤقّت التدريب على العرض'});
+  const note=region.getByRole('link',{name:/نزّل قراءة المؤقّت فقط/});
+  const timer=region.getByRole('timer');
+  const downloads:string[]=[];
+  page.on('download',file=>downloads.push(file.suggestedFilename()));
+  await expect(note).toHaveCount(0);
+  await region.getByRole('button',{name:'ابدأ التدريب'}).press('Enter');
+  await page.clock.fastForward(20_000);
+  await region.getByRole('button',{name:'وقّف مؤقتًا'}).press('Enter');
+  await page.clock.fastForward(30_000);
+  await expect(note).toHaveCount(0);
+  await region.getByRole('button',{name:'كمّل التدريب'}).press('Enter');
+  await page.clock.fastForward(180_000);
+  await expect(timer).toContainText('0:00');
+  await expect(note).toHaveAttribute('download','demo-rehearsal-timer-note.md');
+  await expect(note).toHaveAccessibleDescription(/بدون نص العرض أو بيانات المشروع.*لا يعدّل قالب دراسة الحالة ولا يثبت نتيجة العرض/);
+  expect((await note.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  expect(downloads).toEqual([]);
+  await page.evaluate(()=>{document.documentElement.style.fontSize='32px';});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  await page.evaluate(()=>{document.documentElement.style.fontSize='';});
+  const pause=(await region.getByText(/مجموع وقت التوقّف خارج العدّ/).locator('bdi').innerText()).trim();
+  expect(pause).toMatch(/^0:3[01]$/);
+  // Inspect the actual native download, not merely the data URL.
+  await context.setOffline(true);
+  const [file]=await Promise.all([page.waitForEvent('download'),note.press('Enter')]);
+  const chunks:Uint8Array[]=[];for await(const chunk of await file.createReadStream())chunks.push(chunk);
+  const bytes=Buffer.concat(chunks).toString('utf8');
+  expect(file.suggestedFilename()).toBe('demo-rehearsal-timer-note.md');
+  expect(bytes).toContain('وقت العدّ المنقضي: 3:00');
+  expect(bytes).toContain('هل توقّف العدّ مؤقتًا؟ نعم');
+  expect(bytes).toContain('مجموع وقت التوقّف خارج العدّ: '+pause);
+  expect(bytes).toContain('ما عُرض فعلًا: [دوّن ملاحظتك يدويًا]');
+  expect(bytes).toContain('مش دليل نجاح للعرض أو للحفظ');
+  expect(downloads).toEqual(['demo-rehearsal-timer-note.md']);
+  await context.setOffline(false);
+  await region.getByRole('link',{name:'افتح قالب العرض لتدوّن ملاحظاتك'}).press('Enter');
+  const sheet=page.locator('#demo-case-study-worksheet');
+  await expect(sheet).toBeFocused();
+  const field=sheet.locator('..').getByRole('textbox',{name:'قالب Markdown'});
+  await expect(field).toHaveValue(/لم يُعرض بعد/);
+  await expect(field).not.toHaveValue(/قراءة مؤقّت التدريب المحلي|هل توقّف العدّ مؤقتًا؟ نعم/);
+  await region.getByRole('button',{name:'صفّر المؤقّت'}).press('Enter');
+  await region.getByRole('button',{name:'أكّد التصفير'}).press('Enter');
+  await expect(note).toHaveCount(0);
+  await expect(timer).toContainText('3:00');
+  await expect(region.getByRole('button',{name:'ابدأ التدريب'})).toBeFocused();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+});
