@@ -1072,3 +1072,49 @@ for(const javaScriptEnabled of [true,false]){
     }finally{await context.close();}
   });
 }
+
+for(const javaScriptEnabled of [true,false]){
+  test(`rejecting one optimistic update must not hide another confirmed edit (scripts ${javaScriptEnabled})`,async({browser,baseURL})=>{
+    const context=await browser.newContext({baseURL,javaScriptEnabled,viewport:{width:320,height:800}});
+    try{
+      const page=await context.newPage();await page.goto('/learn/production/14#integration-review-worksheet');
+      const summary=page.locator('#integration-review-worksheet');
+      await expect(summary).toBeFocused();
+      if(!javaScriptEnabled&&await summary.locator('..').getAttribute('open')===null)await summary.press('Enter');
+      await expect(summary.locator('..')).toHaveAttribute('open','');
+      const related=page.getByRole('region',{name:'وعد الدفعة انرفض. هل الطلب الثاني توقّف؟',exact:true});
+      const shortcut=related.getByRole('link',{name:'ماذا لو تراجع عرض التعديل الناجح بسبب رفض الآخر؟'});
+      expect((await shortcut.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await shortcut.press('Enter');
+      await expect(page.locator('#integration-optimistic-rollback-scope')).toBeFocused();
+      const example=page.getByRole('region',{name:'رجّعنا التعديل المرفوض. ليش اختفى تعديل ناجح من القائمة؟',exact:true});
+      await expect(example.locator('bdi[dir="ltr"]')).toHaveText(['EDIT-A','EDIT-B']);
+      await expect(example).toContainText('ب ينجح أولًا');
+      await expect(example).toContainText('أ يُرفض لاحقًا');
+      await expect(example).toContainText('أ ظلّ على عنوانه القديم وأن ب ما زال بعنوانه الجديد');
+      await expect(example).toContainText('تراجع واجهة أ أخفى التعديل الناجح لب');
+      await expect(example).toContainText('تراجع فقط عن أثر المحاولة المرفوضة إذا لسه هي المعروضة');
+      await expect(example).toContainText('لو تداخل تعديلان على نفس السجل أو غاب الرد');
+      await expect(example).toContainText('خلّي نص أ المرفوض قابلًا للمراجعة');
+      await expect(example).toContainText('لم نُنفّذ طلبات HTTP أو كتابة قاعدة بيانات');
+      const react=example.getByRole('link',{name:'راجع الفرق بين لقطة الحالة وتحديث الصف في React'});
+      await expect(react).toHaveAttribute('href','/learn/react-components-state#react-nested-state-proof');
+      await react.press('Enter');
+      await expect(page.locator('#react-nested-state-proof')).toBeFocused();
+      await page.goBack();
+      await expect(page.locator('#integration-optimistic-rollback-scope')).toBeVisible();
+      const link=example.getByRole('link',{name:'وثّق نطاق التراجع وحالة كل سجل في القالب الفارغ'});
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      const heading=page.locator('#integration-review-blank');
+      await expect(heading).toBeFocused();
+      const blank=heading.locator('..'), field=blank.getByRole('textbox',{name:'قالب Markdown'});
+      await expect(field).toHaveValue(/إذا تراجعت الواجهة عن تعديل مرفوض:.*نطاق اللقطة.*قيمة كل سجل المعروضة والمقروءة.*ما بقي مسودة/);
+      await expect(field).not.toHaveValue(/EDIT-A|EDIT-B|واجب ب الجديد|تراجع واجهة أ أخفى/);
+      await expect(field).toHaveValue(/النتيجة الفعلية: لم يُشغّل/);
+      const [download]=await Promise.all([page.waitForEvent('download'),blank.getByRole('link',{name:'تنزيل القالب: integration-review.md',exact:true}).press('Enter')]);
+      expect(readFileSync(await download.path(),'utf8')).toBe(await field.inputValue());
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+    }finally{await context.close();}
+  });
+}

@@ -263,6 +263,23 @@ export function IntegrationReviewTemplate() {
           <a href="/learn/frontend-backend-integration#integration-parallel-read-proof" className={styles.secondary}>جرّب رفض وعد مع بقاء قراءة ثانية معلّقة (بدون كتابة)</a>
           <a href="/learn/typescript-types#ts-async-callback-proof" className={styles.secondary}>جرّب مختبر TypeScript لانتظار اكتمال الدوال</a>
           <a href={`#${INTEGRATION_BLANK_ID}`} className={styles.secondary}>وثّق نتيجة كل طلب بعد الرفض الأول في القالب الفارغ</a>
+          <a href="#integration-optimistic-rollback-scope" className={styles.secondary}>ماذا لو تراجع عرض التعديل الناجح بسبب رفض الآخر؟</a>
+        </div>
+      </section>
+      <section className={styles.traceTakeaways} aria-labelledby="integration-optimistic-rollback-scope">
+        <h4 id="integration-optimistic-rollback-scope" tabIndex={-1} className={styles.jumpTarget}>رجّعنا التعديل المرفوض. ليش اختفى تعديل ناجح من القائمة؟</h4>
+        <p><strong>مثال افتراضي مستقل:</strong> واجب أ عنوانه «واجب أ القديم» وواجب ب عنوانه «واجب ب القديم». عقد التدريب يسمح بتعديلهما بشكل مستقل. الواجهة تحتفظ بلقطة القائمة قبل التعديل أ، وتعرض عنوان «واجب أ الجديد» مؤقتًا بانتظار <bdi dir="ltr"><code>EDIT-A</code></bdi>. بعدها بدأ تعديل ب بطلب <bdi dir="ltr"><code>EDIT-B</code></bdi>.</p>
+        <dl className={styles.concepts}>
+          <div><dt>ب ينجح أولًا</dt><dd>تأكيد ب وقراءة مرتبطة بنفس الواجب في المثال أعادا «واجب ب الجديد». أ لسه بانتظار الرد. الواجهة تُظهر عنوان ب الجديد كقيمة مؤكدة.</dd></div>
+          <div><dt>أ يُرفض لاحقًا</dt><dd>الخدمة ترفض تعديل أ صراحة. نفترض أن قراءة منفصلة تؤكد أن أ ظلّ على عنوانه القديم وأن ب ما زال بعنوانه الجديد. لو معالج خطأ أ استبدل القائمة كلها بلقطة البداية، يرجّع ب أيضًا لعنوانه القديم على الشاشة، رغم أن حفظ ب بقي مؤكدًا.</dd></div>
+          <div><dt>شو ثبت؟</dt><dd>في المثال، فشل تعديل أ ونجح تعديل ب من دليل القراءة. شرط اتساق العرض فشل: تراجع واجهة أ أخفى التعديل الناجح لب. مش دليل إن الخادم رجّع حفظ ب، وما نعيد كتابة ب أو نحذف سجله لمجرد أن الواجهة قديمة.</dd></div>
+          <div><dt>شو نختبر بعد التصحيح؟</dt><dd>احتفظ بهوية كل طلب والسجل الذي يخصّه، وميّز آخر قيمة مؤكدة عن التعديل المؤقت. عند رفض صريح، تراجع فقط عن أثر المحاولة المرفوضة إذا لسه هي المعروضة، أو أعد بناء العرض من القراءة المعتمدة مع إبقاء التعديلات المعلقة منفصلة. خلّي نص أ المرفوض قابلًا للمراجعة، وما تغيّر قيمة ب المؤكدة. لو تداخل تعديلان على نفس السجل أو غاب الرد، تحتاج عقد تعارض أو قراءة متابعة؛ عكس آخر قيمة قديمة بشكل أعمى مش ضمان.</dd></div>
+        </dl>
+        <p>اختبر ترتيب وصول الردود نفسه بمصدر اصطناعي مضبوط، وقارن عنوان كل معرّف في القائمة والقراءة المستقلة قبل رفض أ وبعده. جرّب أيضًا عكس ترتيب الردود كحالة مستقلة. هذا المثال مكتوب فقط؛ لم نُنفّذ طلبات HTTP أو كتابة قاعدة بيانات أو فحص مشروع فعلي.</p>
+        <div className={styles.evidenceSheetActions}>
+          <a href="/learn/react-components-state#react-nested-state-proof" className={styles.secondary}>راجع الفرق بين لقطة الحالة وتحديث الصف في React</a>
+          <a href="#integration-parallel-write-rejection" className={styles.secondary}>ارجع لمثال استقلال نتائج الطلبات</a>
+          <a href={`#${INTEGRATION_BLANK_ID}`} className={styles.secondary}>وثّق نطاق التراجع وحالة كل سجل في القالب الفارغ</a>
         </div>
       </section>
       <section className={styles.traceTakeaways} aria-labelledby="integration-cancellation-accepted">
