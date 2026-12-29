@@ -2,8 +2,8 @@
 
 import {createContext,useCallback,useContext,useRef,useState,type ReactNode} from 'react';
 
-// One pending browser write per directory. A filtered-out card still has a
-// live promise, so the guard belongs above the list, not inside the card.
+// One pending browser write per mounted scope. A filtered-out card or
+// navigated-away prompt still has a live promise; keep the guard above it.
 const CopyTextScope = createContext<{ busy: boolean; begin: () => boolean; end: () => void } | null>(null);
 
 export function CopyTextDirectoryScope({children}:{children:ReactNode}){

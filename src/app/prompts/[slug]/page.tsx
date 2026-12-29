@@ -15,7 +15,6 @@ import { ArrowRight, Download } from 'lucide-react';
 import { PromptCopyPanel } from '@/src/components/PromptCopyPanel';
 import { PromptRelatedJump, PromptRelatedTopics } from '@/src/components/PromptRelatedTopics';
 import { CopyPageLink } from '@/src/components/CopyPageLink';
-import { CopyTextDirectoryScope } from '@/src/components/CopyTextScope';
 import { getPromptLibraryRecord, PROMPT_BUILD_STEP_COUNT, PROMPT_BUILD_STEPS, PROMPT_LIBRARY } from '@/src/lib/promptLibrary';
 
 // All supported prompts are pre-rendered. A stale slug should get the
@@ -95,7 +94,6 @@ export default async function PromptDetailPage({ params }: { params: Promise<{ s
   const next = buildIndex >= 0 ? PROMPT_BUILD_STEPS[buildIndex + 1] : PROMPT_LIBRARY[index + 1];
 
   return (
-    <CopyTextDirectoryScope>
     <div className={`${styles.page} mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8`} dir="rtl">
       <Link href="/prompts" className="mb-6 inline-flex min-h-[44px] items-center gap-2 rounded-lg text-sm font-bold text-[var(--primary)] hover:text-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">
         <ArrowRight className="h-4 w-4" aria-hidden="true" /> العودة إلى مكتبة البرومبتات
@@ -261,6 +259,5 @@ export default async function PromptDetailPage({ params }: { params: Promise<{ s
         </nav>
       </footer>
     </div>
-    </CopyTextDirectoryScope>
   );
 }

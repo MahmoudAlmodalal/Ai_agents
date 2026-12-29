@@ -1,6 +1,7 @@
 'use client';
 
 import { BackendOriginalPrint } from './BackendOriginalPrint';
+import {useCopyTextScope} from './CopyTextScope';
 import React, { useState, useEffect, useRef, useId } from 'react';
 import { BACKEND_PROMPT_PROJECT_KEY, createBackendPromptProjectStorage, EMPTY_BACKEND_PROMPT_PROJECT } from '@/src/lib/backendPromptProjectStorage';
 import {
@@ -58,6 +59,7 @@ function ignoreRepeatedDialogEnter(event: React.KeyboardEvent<HTMLElement>) {
 }
 
 export function PromptCustomizerWidget() {
+  const copyScope=useCopyTextScope();
   const [variables, setVariables] = useState<ProjectVariables>(BORROWHUB_PRESET);
   const visibleVariables = useRef<ProjectVariables>(BORROWHUB_PRESET);
   const pendingFields = useRef<Partial<ProjectVariables>>({});
@@ -67,6 +69,9 @@ export function PromptCustomizerWidget() {
   const copyAttempt = useRef(0);
   const clipboardInFlight = useRef(false);
   const [pendingPromptId, setPendingPromptId] = useState<string | null>(null);
+  const waitingForOtherCopy=Boolean(copyScope?.busy && pendingPromptId===null);
+  const clipboardWaitId=useId();
+  useEffect(()=>{if(waitingForOtherCopy&&copyStatus?.outcome==='copied')setCopyStatus(null);},[waitingForOtherCopy,copyStatus?.outcome]);
   const manualSource = useRef<HTMLTextAreaElement>(null);
   const autoSelectFrom = useRef<HTMLButtonElement | null>(null);
   const fieldPrefix = useId();
@@ -233,7 +238,7 @@ export function PromptCustomizerWidget() {
 
   const copyToClipboard = async (promptId: string, text: string, button: HTMLButtonElement) => {
     // Prevent a slow earlier write from overwriting a later one in the actual clipboard.
-    if (!projectReady || clipboardInFlight.current) return;
+    if (!projectReady || clipboardInFlight.current || (copyScope && !copyScope.begin())) return;
     clipboardInFlight.current = true;
     setPendingPromptId(promptId);
     const id = ++copyAttempt.current;
@@ -249,6 +254,7 @@ export function PromptCustomizerWidget() {
       setCopyStatus({ promptId, outcome: 'manual' });
     } finally {
       clipboardInFlight.current = false;
+      copyScope?.end();
       setPendingPromptId(null);
     }
   };
@@ -415,6 +421,7 @@ export function PromptCustomizerWidget() {
           </span>
         </div>
 
+        {waitingForOtherCopy&&<p id={clipboardWaitId} role="status" className="mb-2 rounded-lg border border-[var(--border-color)] p-2 text-sm leading-7 text-[var(--text-muted)]">في عملية نسخ أخرى جارية من صفحات البرومبتات. انتظر انتهاءها ثم اضغط النسخ من جديد.</p>}
         <div className="space-y-4">
           {prompts.map(({ template, rendered, missingVariables, unreplacedTokens }) => {
             const status = copyStatus?.promptId === template.id ? copyStatus.outcome : null;
@@ -467,8 +474,9 @@ export function PromptCustomizerWidget() {
 
                     <button
                       type="button"
-                      onClick={event => copyToClipboard(template.id, rendered, event.currentTarget)}
-                      aria-disabled={!projectReady || pendingPromptId !== null || undefined}
+                      onClick={event => copyToClipboard(template.id, rendered, event.currentTarget)} onKeyDown={event=>{if(event.key==='Enter'&&event.repeat)event.preventDefault();}}
+                      aria-disabled={!projectReady || pendingPromptId !== null || waitingForOtherCopy || undefined}
+                      aria-describedby={waitingForOtherCopy?clipboardWaitId:undefined}
                       className={`flex min-h-[44px] items-center aria-disabled:opacity-60 gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition ${
                         isCopied
                           ? 'bg-emerald-600 text-white'
@@ -555,8 +563,9 @@ export function PromptCustomizerWidget() {
                           className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] disabled:opacity-60">
                           <Download className="h-4 w-4 shrink-0" aria-hidden="true" /> نزّل كملف خاص
                         </button>
-                        <button type="button" onClick={event => copyToClipboard(template.id, rendered, event.currentTarget)}
-                          aria-disabled={!projectReady || pendingPromptId !== null || undefined}
+                        <button type="button" onClick={event => copyToClipboard(template.id, rendered, event.currentTarget)} onKeyDown={event=>{if(event.key==='Enter'&&event.repeat)event.preventDefault();}}
+                          aria-disabled={!projectReady || pendingPromptId !== null || waitingForOtherCopy || undefined}
+                      aria-describedby={waitingForOtherCopy?clipboardWaitId:undefined}
                           className="min-h-[44px] rounded-lg px-2 text-[var(--primary)] hover:underline font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] aria-disabled:opacity-60">
                           نسخ هذا البرومبت
                         </button>
