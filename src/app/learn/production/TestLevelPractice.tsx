@@ -712,6 +712,20 @@ export function TestLevelPractice() {
           <p>افحص رقم الصفحة والفلتر ومعرّفات الصفّين بعد الرجوع. وقارنها بحالة منفصلة ما بيبقى فيها أي واجب نشط، حتى ما تتعامل الواجهة مع الحالتين بنفس الرسالة. هاد فحص مقترح ببيانات اصطناعية، وما شغّلناه في المثال.</p>
           <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق الصفحة بعد الأرشفة</a>
         </section>
+        <section className={styles.traceTakeaways} aria-labelledby="qa-proof-bulk-selection-identity">
+          <h3 id="qa-proof-bulk-selection-identity" tabIndex={-1} className={styles.jumpTarget}>المعاينة والرد بيقولوا بندين. هل أرشفنا البندين المقصودين؟</h3>
+          <p><strong>مثال افتراضي مستقل:</strong> ثلاثة واجبات اصطناعية نشطة: <bdi dir="ltr"><code>SEL-A, SEL-B, SEL-C</code></bdi>. الطالب حدّد A وB، وبعد تبديل الفلتر صار B مخفيًا، وحدّد C. عقد المثال يسمح ببقاء التحديد المخفي في المسودة، لكن الأرشفة الجماعية تخصّ المحدّد المرئي اللي وافق عليه الطالب فقط؛ لا تعمّم هاي السياسة إذا عقد مشروعك مختلف.</p>
+          <dl className={styles.concepts}>
+            <div><dt>المعاينة المؤكَّدة</dt><dd><bdi dir="ltr"><code>SEL-A, SEL-C</code></bdi> — بندان مرئيان. B خارج نطاق التأكيد.</dd></div>
+            <div><dt>الطلب اللي وصل للخدمة في المثال</dt><dd><bdi dir="ltr"><code>SEL-A, SEL-B</code></bdi> — بندان أيضًا، لكن المعرّفات خالفت المعاينة. ردّ الخدمة أعلن أرشفة بندين.</dd></div>
+            <div><dt>قراءة الحالات المستقلة في المثال</dt><dd>A وB مؤرشفان، وC بقي نشطًا. شرط العدد طابق، لكن شرط هوية العناصر المؤكّدة فشل: بند غير مقصود تغيّر، وبند مقصود ما تغيّر. غياب B من الفلتر مش دليل على بقاء حالته.</dd></div>
+          </dl>
+          <p><strong>كيف تفحصها بمشروعك؟</strong> ثبّت هويات وحالات البداية الثلاث في بيئة اختبار معزولة. افحص المعاينة، وما أُرسل بعد التأكيد الصريح، ثم اقرأ حالة كل معرّف، بما فيه B خارج الفلتر. إذا تغيّر التحديد أو الفلتر بعد المعاينة، لازم تتّبع قاعدة إعادة المراجعة المعتمدة قبل الإجراء؛ اختبرها في حالة منفصلة. اختبار واجهة بردّ تمثيلي يمكن يفحص المعرّفات المرسلة لكنه لا يثبت تغيّر الحالة في قاعدة البيانات. لم نُنفّذ أرشفة أو قراءة حقيقية في هذا المثال.</p>
+          <div className={styles.evidenceSheetActions}>
+            <a href="/learn/frontend-incremental-implementation#frontend-visible-selection-proof" className={styles.secondary}>جرّب معاينة نطاق التحديد المرئي في الدرس الأساسي</a>
+            <a href="#qa-evidence-blank" className={styles.secondary}>وثّق هويات المعاينة والطلب والقراءة في القالب الفارغ</a>
+          </div>
+        </section>
         <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب تسجيل نطاق صفحات القائمة</a>
         <BackToQaExamples id="qa-proof-paged-list" />
       </details>
