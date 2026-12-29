@@ -3926,6 +3926,73 @@ print("Sequential SQLite memory only; project seed, PostgreSQL and API NOT RUN")
     <!-- reader-example-return:services-seed-conflict-proof -->
   </section>
 
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="services-replace-relation-proof">
+    <h4 id="services-replace-relation-proof" class="text-lg font-black">مختبر SQLite: تغيّر اسم المعدّة، ليش اختفى طلب الإعارة المرتبط؟</h4>
+    <p class="mt-2 leading-7">في قاعدة تدريب منفصلة فقط، عندنا معدّة EQ-41 مرتبطة بطلب REQ-17. وضعنا سياسة اصطناعية <bdi dir="ltr"><code>ON DELETE CASCADE</code></bdi> لحذف السجل التابع إذا حُذف الأصل. المطلوب الآن تغيير اسم المعدّة فقط مع إبقاء الطلب. في SQLite، <bdi dir="ltr"><code>INSERT OR REPLACE</code></bdi> عند تعارض المفتاح الفريد قد يحذف الصف القديم ويُدرج بديلًا؛ ليس مرادفًا لتحديث الحقول. مع سياسة الحذف المتتابع، ممكن يخسر السجل التابع رغم أن المفتاح نفسه واسم المعدّة الجديد ظهرا بنجاح.</p>
+    <div class="my-3 grid gap-2 sm:grid-cols-2">
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>الاستبدال</strong><p class="mt-1 text-sm leading-7">الصف الأصل بنفس المعرّف والاسم الجديد، لكن الطلب المرتبط يختفي. فحص سلامة المراجع بعد العملية قد يكون خاليًا من المخالفات لأن الطلب حُذف أصلًا.</p></div>
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>التحديث أو معالجة التعارض المحدّدة</strong><p class="mt-1 text-sm leading-7">تحديث الاسم بواسطة UPDATE، أو INSERT مع ON CONFLICT(id) DO UPDATE، يغيّر الحقل ويبقي الطلب في عينة المختبر.</p></div>
+    </div>
+    <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>replace_relation_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python replace_relation_lab.py</code></bdi> (Python 3.11+ مع SQLite 3.24+). ثلاث قواعد تدريب مستقلة بالذاكرة فقط، مع تفعيل المفاتيح الأجنبية بكل اتصال قبل التجهيز. لا تفتح قاعدة مشروعك. قبل التشغيل: إذا كانت التأكيدات معطّلة بـ <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / SQLite · replace_relation_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر الاستبدال والعلاقات">نسخ الكود</button></div>
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import sqlite3
+from contextlib import closing
+
+def run(label, sql):
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.execute("PRAGMA foreign_keys=ON")
+        enabled = db.execute("PRAGMA foreign_keys").fetchone()
+        assert enabled == (1,), "foreign keys required"
+        with db:
+            db.execute("CREATE TABLE items(id TEXT PRIMARY KEY, name TEXT NOT NULL)")
+            db.execute(
+                "CREATE TABLE requests(id TEXT PRIMARY KEY, item_id TEXT NOT NULL "
+                "REFERENCES items(id) ON DELETE CASCADE)"
+            )
+            db.execute("INSERT INTO items VALUES (?, ?)", ("EQ-41", "Old"))
+            db.execute("INSERT INTO requests VALUES (?, ?)", ("REQ-17", "EQ-41"))
+        start = db.execute("SELECT id,item_id FROM requests").fetchall()
+        assert start == [("REQ-17", "EQ-41")]
+        with db:
+            db.execute(sql, ("EQ-41", "New"))
+        parent = db.execute("SELECT id,name FROM items ORDER BY id").fetchall()
+        children = db.execute("SELECT id,item_id FROM requests ORDER BY id").fetchall()
+        violations = db.execute("PRAGMA foreign_key_check").fetchall()
+        print(label, "parent=", parent, "children=", children, "violations=", violations)
+        assert parent == [("EQ-41", "New")]
+        assert violations == []
+        return children
+
+replaced = run("replace", "INSERT OR REPLACE INTO items VALUES (?, ?)")
+updated = run("update", "UPDATE items SET name=?2 WHERE id=?1")
+upserted = run(
+    "upsert",
+    "INSERT INTO items VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET name=excluded.name",
+)
+
+assert replaced == [], "REPLACE changes parent by deletion and insertion"
+assert updated == [("REQ-17", "EQ-41")], "UPDATE must keep linked request"
+assert upserted == [("REQ-17", "EQ-41")], "UPSERT must keep linked request"
+print("synthetic relationship checks: OK")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف القراءات بعد كل معاملة</summary>
+      <ul class="space-y-2 text-sm leading-7">
+        <li>replace: الاسم الجديد مع EQ-41، قائمة الطلبات فارغة، ولا مخالفات مرجع. شرط إبقاء REQ-17 فشل، حتى مع نجاح SQL.</li>
+        <li>update وupsert: نفس معرّف الأصل والاسم الجديد، والطلب REQ-17 ما زال يشير لـ EQ-41، ولا مخالفات مرجع. هذه نتيجة العينة المعزولة فقط.</li>
+        <li>جرّب في نسخة تدريبية تبديل أمر upsert إلى INSERT OR REPLACE. يفشل تأكيد بقاء الطلب. ولو أوقفت تفعيل المفاتيح الأجنبية يفشل فحص التهيئة أولًا؛ لا تطفئ القيود لحماية الصفوف من الاستبدال.</li>
+      </ul>
+      <p class="mt-2 leading-7">اختر تحديثًا صريحًا إذا كان الإنشاء غير مسموح؛ upsert قد يُنشئ سجلًا عند غيابه، وهذا قرار مختلف. لا تنقل سياسة ON DELETE CASCADE الاصطناعية إلى BorrowHub أو مشروعك بدون قرار معتمد. فحص foreign_key_check يختبر المراجع الموجودة، لا يثبت أن كل السجلات المطلوبة بقيت.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/SERVICES_SELECTORS_ARCHITECTURE.md</code></bdi> وثّق هل العملية إنشاء أو تحديث أو حذف صريح، القيد وسياسة العلاقة، ثم اقرأ المعرّفات والقيم الأصلية والتابعة بعد الالتزام. المثال محلي فقط، لا API أو صلاحيات أو تزامن أو PostgreSQL أو ترحيل فعلي. اكتب «لم يُنفّذ» إن لم تجرب.</p>
+    <a href="#services-seed-conflict-proof" class="inline-flex min-h-[44px] items-center rounded-md px-2 font-bold underline">راجع سياسة معالجة تعارض بيانات التدريب</a>
+    <!-- reader-example-return:services-replace-relation-proof -->
+  </section>
+
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="services-batch-atomicity-proof">
     <h4 id="services-batch-atomicity-proof" class="text-lg font-black">مختبر الدفعة: فشل الصف الثاني، هل كمان تراجع الصف الأول؟</h4>
     <p class="mt-2 leading-7">في مختبر تعارض Seed السابق حاولنا كل صف بمعاملة خاصة. الآن نحتاج قرارًا مختلفًا: هل ثلاث سطور تجهيز تشكّل تغييرًا واحدًا لا يقبل التجزئة، أم يسمح العقد بتجهيز كل صف صحيح على حدة؟ لا تختار بناءً على أن أمر الإدخال أسرع. لو فشل صف في وسط <bdi dir="ltr"><code>executemany()</code></bdi> قد تبقى تغييرات سبقت الفشل داخل المعاملة؛ المهم ماذا حدث عند حد الالتزام أو التراجع.</p>

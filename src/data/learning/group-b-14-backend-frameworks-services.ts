@@ -169,4 +169,4 @@ export const LEARNING_CONTENT_GROUP_B_14: Record<string, TopicLearningContent> =
 LEARNING_CONTENT_GROUP_B_14['django-backend'].contentVersion = 14;
 LEARNING_CONTENT_GROUP_B_14['fastapi-backend'].contentVersion = 11;
 LEARNING_CONTENT_GROUP_B_14['auth-permissions'].contentVersion = 13;
-LEARNING_CONTENT_GROUP_B_14['services-selectors'].contentVersion = 19;
+LEARNING_CONTENT_GROUP_B_14['services-selectors'].contentVersion = 20;
