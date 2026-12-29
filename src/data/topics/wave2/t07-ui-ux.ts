@@ -1086,6 +1086,76 @@ export const topic19UxBlueprintHtml = `
     <!-- reader-example-return:ux-form-button-type-proof -->
   </section>
 
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="ux-form-submitter-proof">
+    <h4 id="ux-form-submitter-proof" class="text-lg font-black">مختبر النموذج: حفظ مسودة ولا إرسال طلب؟ أي زر وصل مع البيانات؟</h4>
+    <p class="mt-2 leading-7">في مثال تدريبي فيه زر حفظ المسودة وزر إرسال الطلب، الاثنين يطلقان حدث submit. لكن اسم الإجراء مهم حتى ما يتحول حفظ المسودة إلى إجراء نهائي. <bdi dir="ltr"><code>new FormData(form)</code></bdi> يقرأ الحقول الناجحة بدون قيمة زر الإرسال. في متصفح يدعم الوسيط الثاني، <bdi dir="ltr"><code>new FormData(form, event.submitter)</code></bdi> يضم قيمة زر الإرسال المسمّى الذي فعّل الحدث.</p>
+    <p class="mt-2 leading-7">توقّع قبل التشغيل: هل يختلف <bdi dir="ltr">intent</bdi> عند ضغط Save draft وSubmit request؟ ماذا يحدث عند Enter في حقل العنوان؟ ولو لم يُحدّد زر الإرسال أصلًا؟ في عقد هذه العينة، المسودة هي أول زر إرسال، وإذا لم يظهر إجراء معروف نرجع <bdi dir="ltr">needs-choice</bdi> ولا نفترض إرسالًا نهائيًا. لازم تتفق على سلوك Enter في متطلبات مشروعك بدل الاعتماد على شكل الأزرار.</p>
+    <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>form_submitter_lab.html</code></bdi> وافتحه محليًا بمتصفح حديث يدعم FormData مع submitter وrequestSubmit. إذا كانت JavaScript معطّلة تبقى الحقول والأزرار غير متاحة وتظهر رسالة أن المعاينة لم تُنفّذ. جرّب كل زر، ثم Enter من حقل العنوان، ثم زر محاكاة عدم تحديد زر. راقب JSON فقط؛ كل الأحداث تمنع الإرسال، ولا يجري حفظ أو طلب شبكة.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">HTML · form_submitter_lab.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر زر الإرسال المختار">نسخ الكود</button></div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="en"&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width"&gt;
+&lt;title&gt;Form action preview&lt;/title&gt;
+&lt;form id="draft" aria-label="Draft actions"&gt;
+  &lt;label for="title"&gt;Title&lt;/label&gt;
+  &lt;input id="title" name="title" required value="Camera" disabled&gt;
+  &lt;button type="submit" name="intent" value="draft" disabled&gt;Save draft&lt;/button&gt;
+  &lt;button type="submit" name="intent" value="submit" disabled&gt;Submit request&lt;/button&gt;
+  &lt;button type="button" id="noAction" disabled&gt;Simulate no submitter&lt;/button&gt;
+  &lt;output id="preview" aria-label="Action preview"&gt;Not run&lt;/output&gt;
+&lt;/form&gt;
+&lt;p id="needsScript"&gt;JavaScript needed; preview not run.&lt;/p&gt;
+&lt;style&gt;
+  form { display: grid; gap: 8px; }
+  button, input { min-height: 44px; box-sizing: border-box; max-width: 100%; }
+  output { overflow-wrap: anywhere; }
+&lt;/style&gt;
+&lt;script&gt;
+  const form = document.getElementById("draft");
+  const preview = document.getElementById("preview");
+  document.getElementById("noAction").addEventListener("click", () =&gt; {
+    form.requestSubmit(); // No button supplied.
+  });
+  form.addEventListener("submit", event =&gt; {
+    event.preventDefault(); // Local preview only.
+    const plain = new FormData(form);
+    const chosen = event.submitter
+      ? new FormData(form, event.submitter)
+      : new FormData(form);
+    const intent = chosen.get("intent");
+    const decision = intent === "draft" || intent === "submit"
+      ? intent : "needs-choice";
+    preview.textContent = JSON.stringify({
+      title: chosen.get("title"),
+      plainIntent: plain.get("intent"),
+      selectedIntent: intent,
+      decision
+    });
+  });
+  form.querySelectorAll("input, button").forEach(control =&gt; {
+    control.disabled = false;
+  });
+  document.getElementById("needsScript").hidden = true;
+&lt;/script&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف الإجراء في بيانات النموذج</summary>
+      <ul class="space-y-2 text-sm leading-7">
+        <li>Save draft: plainIntent = null، selectedIntent = draft، decision = draft.</li>
+        <li>Submit request: plainIntent = null، selectedIntent = submit، decision = submit.</li>
+        <li>Enter داخل حقل العنوان: في Chromium في هذه العينة يُفعَّل أول زر إرسال، فتظهر draft. هذا ليس تعميمًا على كل نماذج HTML أو متصفحات أخرى.</li>
+        <li>Simulate no submitter: requestSubmit بلا زر، selectedIntent = null وdecision = needs-choice. عدم وجود الزر ليس موافقة على إرسال الطلب.</li>
+      </ul>
+      <p class="mt-2 leading-7">فرّغ العنوان وجرب الإرسال من جديد: required يمنع حدث submit، فتظل المعاينة القديمة كما هي. لا تعتبرها نتيجة محاولة جديدة. جرّب إزالة الوسيط الثاني من FormData في نسخة مستقلة: يصبح الإجراء مفقودًا حتى عند ضغط الزر النهائي. أعد الكود الأصلي.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>طبّق على مشروعك:</strong> سجّل في <bdi dir="ltr"><code>docs/UX_BLUEPRINT.md</code></bdi> الزر والإجراء وقيمة الطلب المتوقعة لكل مسار، بما فيها Enter وغياب الإجراء والحقول غير الصالحة. بيانات الواجهة ليست تصريحًا للتنفيذ؛ الخادم يتحقق من الإجراء المسموح وهوية المستخدم ومتطلبات الانتقال بشكل مستقل. لا يشغّل هذا المثال API أو حفظًا حقيقيًا أو صلاحيات.</p>
+    <a href="#ux-form-button-type-proof" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع الفرق بين زر المعاينة وزر الإرسال</a>
+    <!-- reader-example-return:ux-form-submitter-proof -->
+  </section>
+
   <!-- 4. Official PROMPT 15 -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. برومبت توليد مخطط التجربة وجرد الشاشات (PROMPT 15 المعتمد)</h3>

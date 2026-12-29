@@ -9,13 +9,13 @@ import {BROWSER_PRACTICE_ID,BROWSER_PRACTICE_LINK,browserPracticeExamples,browse
 test('browser practice shortcuts require the actual unique included heading and exact copy-only filename',()=>{
   const topics=exampleDirectory(getAllTopics());
   const practices=browserPracticeExamples(topics);
-  assert.equal(practices.length,26);
+  assert.equal(practices.length,27);
   const purposes=browserPracticePurposeGroups(practices);
   assert.deepEqual(purposes.map(p=>[p.id,p.items.length]),[
-    ['browser-practice-purpose-access',9],['browser-practice-purpose-forms',10],['browser-practice-purpose-layout',7],
+    ['browser-practice-purpose-access',9],['browser-practice-purpose-forms',11],['browser-practice-purpose-layout',7],
   ]);
   const flattened=purposes.flatMap(p=>p.items.map(item=>item.anchor));
-  assert.equal(new Set(flattened).size,26);
+  assert.equal(new Set(flattened).size,27);
   assert.deepEqual([...flattened].sort(),practices.map(item=>item.anchor).sort());
   assert.equal(browserPracticePurposeGroups([]).length,0);
   assert.deepEqual(practices.map(item=>[item.entry.slug,item.entry.anchor,item.entry.codeFilenames[0]]),BROWSER_PRACTICE_CANDIDATES.map(item=>[item.slug,item.anchor,item.filename]));
