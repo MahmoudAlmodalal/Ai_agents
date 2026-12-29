@@ -435,7 +435,18 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(example).toBeFocused();
       const answer = example.locator('..');
       if (!javaScriptEnabled && await answer.getAttribute('open') === null) await example.press('Enter');
-      await expect(answer.locator('bdi')).toHaveText(['BUILD-41', 'BUILD-42']);
+      await expect(answer.locator(':scope > p bdi')).toHaveText(['BUILD-41', 'BUILD-42']);
+      const provenance = answer.getByRole('region', { name: 'الحزمة إلها بيان مصدر بناء موقّع. هل صارت جاهزة للنشر؟' });
+      await expect(provenance.locator('bdi')).toHaveText(['training/app', 'release.yml', 'artifact attestation', 'training/sandbox']);
+      await expect(provenance).toContainText('لا تشغّلها اعتمادًا على التطابق وحده');
+      await expect(provenance).toContainText('شرط المصدر لم يتحقّق');
+      await expect(provenance).toContainText('فحص الحفظ والثغرات وقرار الموافقة على النشر أدلة منفصلة');
+      await expect(provenance).toContainText('مصدر الحزمة غير مؤكّد');
+      await expect(provenance).toContainText('ما أنشأنا توقيعًا أو تحقّقنا من حزمة حقيقية');
+      await expect(provenance.getByRole('link', { name: 'مرجع GitHub لبيانات مصدر البناء' })).toHaveAttribute('href', 'https://docs.github.com/en/actions/concepts/security/artifact-attestations');
+      const provenanceLink = provenance.getByRole('link', { name: 'افتح قالب توثيق مصدر الحزمة وبوابة الإصدار' });
+      expect((await provenanceLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await expect(provenanceLink).toHaveAttribute('href', '#release-decision-worksheet');
       await expect(answer).toContainText('ما بيثبت إن سلوك الحفظ تغيّر');
       await expect(answer).toContainText('اختلاف إعدادات البيئة أو الصلاحيات يحتاج دليلًا منفصلًا');
       await expect(answer).toContainText('ما صار بناء أو نشر فعلي في المثال');
@@ -449,6 +460,8 @@ for (const javaScriptEnabled of [true, false]) {
       if (!javaScriptEnabled && await panel.getAttribute('open') === null) await sheet.press('Enter');
       const draft = panel.getByRole('textbox', { name: 'قالب Markdown' });
       await expect(draft).toHaveValue(/إذا أُعيد البناء من نفس الكود:.*بصمة الحزمة المفحوصة والحزمة المرشّحة.*لم يُنفّذ/);
+      await expect(draft).toHaveValue(/إذا كانت سياسة الإصدار تطلب بيان مصدر بناء موقّعًا:.*المصدر ومسار البناء والنسخة المطلوبة.*دليل تحقق التوقيع وهوية المصدِر وتطابق الحزمة.*نتائج الاختبارات والموافقة منفصلة/);
+      await expect(draft).not.toHaveValue(/training\/(app|sandbox)|release.yml/);
       await expect(draft).not.toHaveValue(/BUILD-4[12]/);
       const [download] = await Promise.all([
         page.waitForEvent('download'),
