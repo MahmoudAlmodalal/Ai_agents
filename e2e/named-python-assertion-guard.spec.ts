@@ -6,7 +6,7 @@ import {mkdirSync,readdirSync} from 'node:fs';
 // Named runnable examples outside the curated runtime practice groups.
 const cases=[
   ["discovery-grill-me","discovery-decision-chain-proof","decision_chain_lab.py","b4fd1af9e7e19c2232ec2256a22dcdcef7b9b0545ad4b0aad8c757d81e3a94ca"],
-  ["srs","srs-missing-report-proof","srs_missing_report_lab.py","c4aba7dfe2f1db828e669b079f22e28a8ba992e485aeeb3bc8bd4a8e4a6f7db8"],
+  ["srs","srs-missing-report-proof","srs_missing_report_lab.py","d4b2af904a6b3407b0699097debfbdd122fa02040e5593e63860cb8f5999f27d"],
   ["srs","srs-observation-case-proof","srs_observation_case_lab.py","15fb8911ea4a9d82901ac81e661d1900568ed29a4f473431a941d24728e9ee91"],
   ["user-flow-modeling","user-flow-review-loop-proof","user_flow_review_loop_lab.py","d03a58040b2ad05b788ba959a822147e9748049aea7f7869738729895606bb5f"],
   ["activity-diagram","activity-guard-coverage-proof","activity_guard_table.py","a8e18012e1c1bedf066b879ce5b6ba28c64ed3b8ac1cd6cd1e727b98924482ac"],

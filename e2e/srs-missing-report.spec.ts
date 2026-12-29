@@ -8,10 +8,12 @@ const slug='srs',route='/learn/'+slug,id='srs-missing-report-proof';
 const title='مختبر قبول التقرير: صفر عمليات أم فترة لم تصل بياناتها؟';
 const filename='srs_missing_report_lab.py';
 const expected=[
-  'mixed intervals=4 known=2 unknown=2 product-test=not-run',
-  'all-zero intervals=4 known=4 unknown=0 product-test=not-run',
-  'all-missing intervals=4 known=0 unknown=4 product-test=not-run',
-  'unavailable intervals=4 known=0 unknown=4 product-test=not-run',
+  'mixed intervals=4 known=2 unknown=2 invalid=0 product-test=not-run',
+  'all-zero intervals=4 known=4 unknown=0 invalid=0 product-test=not-run',
+  'all-missing intervals=4 known=0 unknown=4 invalid=0 product-test=not-run',
+  'unavailable intervals=4 known=0 unknown=4 invalid=0 product-test=not-run',
+  'invalid-reading intervals=4 known=1 unknown=3 invalid=3 product-test=not-run',
+  'invalid-and-unavailable intervals=4 known=1 unknown=3 invalid=2 product-test=not-run',
 ];
 function run(source:string,root:string){
   mkdirSync(root,{recursive:true});
@@ -44,6 +46,13 @@ for(const javaScriptEnabled of [true,false]){
       await summary.press('Enter');
       await expect(example.locator('details')).toContainText('وليست أربعة أصفار');
       await expect(example).toContainText('لا يثبت وصول بيانات الإنتاج');
+      await expect(example).toContainText('10: Unknown · INVALID');
+      await expect(example).toContainText('10,INVALID,');
+      await expect(example).toContainText('عدد invalid جزء من unknown');
+      await expect(example.getByRole('link',{name:'راجع قيود نوع القيمة وتخزينها'})).toHaveAttribute('href','/learn/relational-erd-design#erd-quantity-storage-proof');
+      await page.evaluate(()=>document.documentElement.style.fontSize='32px');
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+      await page.evaluate(()=>document.documentElement.style.removeProperty('font-size'));
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
         await example.getByRole('button',{name:'نسخ مختبر التقرير الناقص'}).press('Enter');
@@ -56,7 +65,7 @@ for(const javaScriptEnabled of [true,false]){
   });
 }
 
-test('exact SRS missing report source preserves zero and missing intervals in both outputs and detects four changed rules',async({page},testInfo)=>{
+test('exact SRS missing report source preserves zero and missing intervals in both outputs and detects invalid counts and seven changed rules',async({page},testInfo)=>{
   await page.goto(route+'#'+id);
   const source=(await page.getByRole('region',{name:title,exact:true}).locator('pre code').textContent())!;
   const root=testInfo.outputPath('training');
@@ -66,6 +75,9 @@ test('exact SRS missing report source preserves zero and missing intervals in bo
     ['omit-interval','rows.append((slot, "MISSING", None))','continue',"AssertionError: ('mixed', 'screen')"],
     ['export-zero','"" if value is None else str(value)','str(value or 0)',"AssertionError: ('mixed', 'export')"],
     ['screen-zero','"Unknown" if value is None else str(value)','"0" if value is None else str(value)',"AssertionError: ('mixed', 'screen')"],
+    ['negative-measured','type(readings[slot]) is not int or readings[slot] < 0','type(readings[slot]) is not int',"AssertionError: ('invalid-reading', 'screen')"],
+    ['bool-as-int','type(readings[slot]) is not int','not isinstance(readings[slot], int)',"AssertionError: ('invalid-reading', 'screen')"],
+    ['invalid-as-unavailable','rows.append((slot, "INVALID", None))','rows.append((slot, "UNAVAILABLE", None))',"AssertionError: ('invalid-reading', 'screen')"],
   ] as const){
     const variant=source.replace(from,to);
     expect(variant).not.toBe(source);
@@ -75,7 +87,7 @@ test('exact SRS missing report source preserves zero and missing intervals in bo
   }
 });
 
-test('SRS missing report source and correct revision reopen from a genuine offline saved lesson',async({page,context})=>{
+test('SRS missing report source and correct revision reopen from a genuine offline saved lesson',async({page,context},testInfo)=>{
   await page.setViewportSize({width:320,height:800});
   await page.goto(route+'#'+id);
   const source=(await page.getByRole('region',{name:title,exact:true}).locator('pre code').textContent())!;
@@ -93,9 +105,11 @@ test('SRS missing report source and correct revision reopen from a genuine offli
   expect((await fresh.goto(route+'#'+id))?.fromServiceWorker()).toBe(true);
   const example=fresh.getByRole('region',{name:title,exact:true});
   await expect(example.getByRole('heading')).toBeFocused();
-  expect(await example.locator('pre code').textContent()).toBe(source);
+  const recovered=(await example.locator('pre code').textContent())!;
+  expect(recovered).toBe(source);checkRun(recovered,testInfo.outputPath('offline-training'));
   await example.locator('summary').press('Enter');
   await expect(example.locator('details')).toContainText('وليست أربعة أصفار');
+  await expect(example).toContainText('عدد invalid جزء من unknown');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
   expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
@@ -124,6 +138,10 @@ test('both archives retain the exact SRS missing report source, blank rubric and
       expect(recovered).toBe(source);
       await example.locator(':scope > details > summary').press('Enter');
       await expect(example).toContainText('وليست أربعة أصفار');
+      await expect(example).toContainText('10: Unknown · INVALID');
+      await example.getByRole('link',{name:'راجع قيود نوع القيمة وتخزينها'}).press('Enter');
+      await expect(reader.locator('#erd-quantity-storage-proof')).toBeFocused();
+      await reader.goBack();await expect(example.getByRole('heading')).toBeVisible();
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('ولا تعامل البيانات المفقودة كصفر');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       checkRun(recovered,root+'/training');
