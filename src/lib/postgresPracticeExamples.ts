@@ -15,6 +15,7 @@ export const POSTGRES_PRACTICE_CANDIDATES=[
   {slug:'services-selectors',anchor:'postgres-deferred-fk-proof',filename:'postgres_deferred_fk_lab.mjs',runtime:'Node.js 24 · PGlite 0.6.4',question:'هل إدخال سجل داخل المعاملة يعني أن COMMIT سينجح؟',limit:'يفصل التحقق الفوري والمؤجل والالتزام؛ اتصال واحد في الذاكرة لا تزامن أو أقفال.'},
   {slug:'services-selectors',anchor:'postgres-conflict-mapping-proof',filename:'postgres_conflict_mapping_lab.mjs',runtime:'Node.js 24 · PGlite 0.6.4 + btree_gist',question:'هل كل رمز تعارض في التخزين يتحول إلى رد المورد غير متاح؟',limit:'معاملة واحدة لكل محاولة وكائنات رد؛ لا HTTP أو تفويض أو تزامن أو إشعار خارجي.'},
   {slug:'services-selectors',anchor:'postgres-revision-upsert-proof',filename:'postgres_revision_upsert_lab.mjs',runtime:'Node.js 24 · PGlite 0.6.4',question:'هل UPSERT المشروط يحافظ على أحدث لقطة، وماذا يعني صفر صف من RETURNING؟',limit:'لقطات وإصدارات اصطناعية متسلسلة بمفتاح مركب؛ لا تزامن أو HTTP أو خادم خارجي.'},
+  {slug:'database-performance-engineering',anchor:'db-postgres-running-total-proof',filename:'postgres_running_total_lab.mjs',runtime:'Node.js 24 · PGlite 0.6.4',question:'هل يطابق المجموع التراكمي عند تعادل اللحظة المجموع بعد كل حدث؟',limit:'خمسة أحداث اصطناعية وإطار نافذة لكل معدّة بالذاكرة؛ لا رصيد أو أداء أو خادم خارجي.'},
 ] as const;
 export function postgresPracticeExamples(topics:readonly ExampleDirectoryTopic[]){
   return resolvePracticeExamples(topics,POSTGRES_PRACTICE_CANDIDATES);

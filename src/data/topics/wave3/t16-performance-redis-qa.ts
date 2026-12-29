@@ -1222,6 +1222,69 @@ with closing(sqlite3.connect(":memory:")) as db:
     <!-- reader-example-return:db-order-contract-proof -->
   </section>
 
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="db-postgres-running-total-proof">
+    <h4 id="db-postgres-running-total-proof" class="text-lg font-black">مختبر PostgreSQL: الإجمالي صحيح، ليش المجموع التراكمي عند كل حركة مختلف؟</h4>
+    <p class="mt-2 leading-7">في تقرير تدريب مستقل، نجمع تغيّرات رقمية اصطناعية لكل معدّة، بدءًا من صفر. للمعدّة A حركتان عند نفس اللحظة 10: الحدث 11 يزيد 2 والحدث 12 ينقص 1، ثم الحدث 13 يزيد 4 عند اللحظة 11. نفترض أن seq ترتيب أحداث معتمد لهذه العينة، وليس مجرد معرّف صف نستنتج منه توقيت الحدث. لا نمثل رصيدًا فعليًا أو سياسة مخزون BorrowHub.</p>
+    <div class="my-3 grid gap-2 sm:grid-cols-2">
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>مجموع حتى نهاية اللحظة</strong><p class="mt-1 text-sm leading-7"><bdi dir="ltr"><code>SUM(delta) OVER (PARTITION BY item ORDER BY tick)</code></bdi> في PostgreSQL يستخدم إطار RANGE الافتراضي مع الترتيب، فيضم جميع الصفوف المتعادلة عند اللحظة الحالية. الحدثان 11 و12 يعرضان 1؛ هذا قد يكون صحيحًا إذا التقرير يحسب نهاية كل لحظة.</p></div>
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>مجموع بعد كل حدث</strong><p class="mt-1 text-sm leading-7">حسب العقد التدريبي، <bdi dir="ltr"><code>ORDER BY tick, seq</code></bdi> مع <bdi dir="ltr"><code>ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW</code></bdi> يضيف كل حدث ضمن ترتيب واضح. هنا 11 يعرض 2، ثم 12 يعرض 1. افصل المجموعة لكل معدّة بـ PARTITION BY.</p></div>
+    </div>
+    <p class="mt-2 leading-7">شغّل المحرك المضمّن PGlite 0.6.4، في مجلّد تدريب جديد مستقل مع Node.js 24 وnpm. جهّز الاعتماد بـ <bdi dir="ltr"><code>npm init -y</code></bdi> ثم <bdi dir="ltr"><code>npm install --save-exact @electric-sql/pglite@0.6.4</code></bdi> (يحتاج إنترنت أول مرة). انسخ إلى <bdi dir="ltr"><code>postgres_running_total_lab.mjs</code></bdi> وشغّل <bdi dir="ltr"><code>node postgres_running_total_lab.mjs</code></bdi>. خمسة صفوف اصطناعية بقاعدة الذاكرة فقط؛ الحزمة لا ترفق npm ولا تحتاج خادمًا أو رابط اتصال فعلي.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Node.js / PostgreSQL WASM · postgres_running_total_lab.mjs</span><button class="copy-btn" type="button" aria-label="نسخ مختبر المجموع التراكمي">نسخ الكود</button></div>
+      <pre class="code-content"><code>import assert from "node:assert/strict";
+import { PGlite } from "@electric-sql/pglite";
+
+const db = new PGlite("memory://");
+try {
+  await db.exec(
+    "CREATE TABLE movement (item text NOT NULL, tick int NOT NULL, " +
+    "seq int PRIMARY KEY, delta int NOT NULL);" +
+    "INSERT INTO movement VALUES " +
+    "('A',10,12,-1),('B',10,21,7),('A',10,11,2)," +
+    "('B',11,22,-2),('A',11,13,4);"
+  );
+  const { rows } = await db.query(
+    "SELECT item, tick, seq, delta, " +
+    "CAST(SUM(delta) OVER (PARTITION BY item ORDER BY tick) AS int) AS by_tick, " +
+    "CAST(SUM(delta) OVER (PARTITION BY item ORDER BY tick, seq " +
+    "ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS int) AS by_event " +
+    "FROM movement ORDER BY item, tick, seq"
+  );
+  const observed = rows.map(r =&gt; [r.item, r.tick, r.seq, r.delta, r.by_tick, r.by_event]);
+  const expected = [
+    ["A",10,11,2,1,2],
+    ["A",10,12,-1,1,1],
+    ["A",11,13,4,5,5],
+    ["B",10,21,7,7,7],
+    ["B",11,22,-2,5,5],
+  ];
+  assert.deepEqual(observed, expected, "running values by item and ordered event");
+  for (const row of observed) console.log(JSON.stringify(row));
+  const {rows: totals} = await db.query(
+    "SELECT item, CAST(SUM(delta) AS int) AS total FROM movement GROUP BY item ORDER BY item"
+  );
+  assert.deepEqual(totals.map(r =&gt; [r.item,r.total]), [["A",5],["B",5]]);
+  console.log("both final totals: A=5 B=5");
+  console.log("PGlite memory fixture only; actual inventory and performance NOT RUN");
+} finally {
+  await db.close();
+}</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف القيم حسب اللحظة وحسب الحدث</summary>
+      <ul class="space-y-2 text-sm leading-7">
+        <li>المعدّة A: ترتيب الأحداث 11، 12، 13. حسب اللحظة: 1، 1، 5. حسب الحدث: 2، 1، 5. كلاهما ينتهي بـ 5، لكن قراءة الحدث الأول اختلفت.</li>
+        <li>المعدّة B: 7 ثم 5 في الطريقتين؛ تجميع A وB معًا يخالف نطاق التقرير. ترتيب إدخال الصفوف في المختبر مختلف عن ترتيب العقد.</li>
+        <li>في نسخة تدريبية غيّر إطار الحدث إلى ترتيب اللحظة فقط والإطار الافتراضي، أو احذف PARTITION BY من أحد المجموعين. التأكيدات على المعرّفات والقيم في كل صف تكشف الفرق حتى لو الإجمالي العام بقي 10.</li>
+      </ul>
+      <p class="mt-2 leading-7">لو ما عندك قاعدة موثوقة لترتيب الأحداث المتعادلة، لا تختر معرّفًا اعتباطيًا وتصفه بأنه التاريخ الحقيقي؛ اتّفق على معنى التقرير أو سجّل ترتيب الحدث «غير مؤكّد». ORDER BY الخارجي يحدد ترتيب عرض الناتج، لكن ORDER BY داخل OVER يحدد إطار الحساب. تحويل المجموع إلى int مناسب فقط للأعداد الصغيرة في العينة؛ لا تضيّق نوع مجاميع مشروعك بلا مراجعة حدودها.</p>
+    </details>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/DATABASE_PERFORMANCE_REPORT.md</code></bdi> وثّق نطاق المجموعة، إطار النافذة وقاعدة التعادل، وافحص كل صف قبل مقارنة زمن التنفيذ، لا المجموع الأخير فقط. هذا محرك PostgreSQL مضمّن بمعطيات ثابتة، لا قياس أداء أو تزامن أو خادم خارجي أو API أو قاعدة مشروع فعلية. اكتب «لم يُنفّذ» إن لم تشغّل المثال.</p>
+    <a href="#db-order-contract-proof" class="inline-flex min-h-[44px] items-center rounded-md px-2 font-bold underline">راجع عقد الترتيب عند التعادل</a>
+    <!-- reader-example-return:db-postgres-running-total-proof -->
+  </section>
+
   <div class="content-block mt-8">
     <h3>4. افحص التزامن فقط عندما يظهر الاختناق تحت حمل ممثل</h3>
     <p>ارفع عدد الطلبات المتزامنة تدريجيًا حتى الحمل المتوقع الموثق، وراقب p95 ومعدل الأخطاء وانتظار حوض الاتصالات واستهلاك قاعدة البيانات والانتظار على الأقفال. زيادة الاتصالات لا تصلح تلقائيًا بطء SQL، وقد تزيد ضغط قاعدة البيانات. إذا لم يظهر اختناق قابل للتكرار عند الحمل المتوقع، سجّل القياس واترك الإعداد كما هو.</p>

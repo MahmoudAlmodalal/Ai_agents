@@ -1,0 +1,119 @@
+import {expect,test} from '@playwright/test';
+import {spawnSync} from 'node:child_process';
+import {pathToFileURL} from 'node:url';
+import {getTopicLearningContent} from '../src/lib/learningContent';
+
+const slug='database-performance-engineering',route='/learn/'+slug,id='db-postgres-running-total-proof';
+const title='مختبر PostgreSQL: الإجمالي صحيح، ليش المجموع التراكمي عند كل حركة مختلف؟';
+
+function run(source:string){
+  return spawnSync(process.execPath,['--input-type=module'],{cwd:process.env.AI_PGLITE_TEST_PATH!,input:source,env:{NODE_ENV:'test',PATH:process.env.PATH!},encoding:'utf8',timeout:20000,maxBuffer:8*1024*1024});
+}
+function verifySyntax(source:string){
+  const syntax=spawnSync(process.execPath,['--check','--input-type=module'],{input:source,encoding:'utf8',timeout:5000});
+  expect(syntax.status,syntax.stderr).toBe(0);
+  expect(source).toContain('new PGlite("memory://")');
+}
+function verifyRuntime(source:string){
+  verifySyntax(source);
+  const good=run(source);
+  expect(good.status,good.stderr).toBe(0);
+  expect(good.stderr).toBe('');
+  expect(good.stdout.trim().split('\n')).toEqual([
+    '["A",10,11,2,1,2]','["A",10,12,-1,1,1]','["A",11,13,4,5,5]',
+    '["B",10,21,7,7,7]','["B",11,22,-2,5,5]',
+    'both final totals: A=5 B=5',
+    'PGlite memory fixture only; actual inventory and performance NOT RUN',
+  ]);
+  for(const variant of [
+    source.replace('PARTITION BY item ORDER BY tick) AS int) AS by_tick','ORDER BY tick) AS int) AS by_tick'),
+    source.replace('ORDER BY tick, seq " +\n    "ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW','ORDER BY tick'),
+  ]){
+    expect(variant).not.toBe(source);
+    const rejected=run(variant);
+    expect(rejected.status).not.toBe(0);
+    expect(rejected.stderr).toContain('running values by item and ordered event');
+  }
+}
+
+for(const javaScriptEnabled of [true,false]){
+  test(`running total teaching source and scope remain accessible (scripts ${javaScriptEnabled})`,async({browser,baseURL})=>{
+    const context=await browser.newContext({baseURL,javaScriptEnabled,viewport:{width:320,height:800}});
+    try{
+      const page=await context.newPage();await page.goto(route+'#'+id);
+      const lab=page.getByRole('region',{name:title,exact:true});
+      await expect(lab.getByRole('heading',{name:title,exact:true})).toBeFocused();
+      const source=(await lab.locator('pre code').textContent())!;
+      verifySyntax(source);
+      const summary=lab.locator(':scope > details > summary');
+      expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await summary.press('Enter');
+      await expect(lab).toContainText('حسب اللحظة: 1، 1، 5. حسب الحدث: 2، 1، 5');
+      await expect(lab).toContainText('لا تختر معرّفًا اعتباطيًا');
+      await expect(lab).toContainText('لا تضيّق نوع مجاميع مشروعك');
+      if(javaScriptEnabled){
+        await context.grantPermissions(['clipboard-read','clipboard-write']);
+        await lab.getByRole('button',{name:'نسخ مختبر المجموع التراكمي'}).press('Enter');
+        await expect.poll(()=>page.evaluate(()=>navigator.clipboard.readText())).toBe(source);
+      }
+      await page.evaluate(()=>document.documentElement.style.fontSize='32px');
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+      await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس الدرس'}).press('Enter');
+      await expect(page.locator('#reader-example-index-link-'+id)).toBeFocused();
+      await lab.getByRole('link',{name:'راجع عقد الترتيب عند التعادل'}).press('Enter');
+      await expect(page.locator('#db-order-contract-proof')).toBeFocused();
+    }finally{await context.close();}
+  });
+}
+test('actual PostgreSQL WASM checks per-row totals and rejects default-frame and group mutations',async({page})=>{
+  test.skip(!process.env.AI_PGLITE_TEST_PATH,'Requires an isolated directory with pinned PGlite 0.6.4 installed.');
+  await page.goto(route+'#'+id);
+  verifyRuntime((await page.getByRole('region',{name:title,exact:true}).locator('pre code').textContent())!);
+});
+test('saved database lesson keeps the exact running-total source and edition offline',async({page,context})=>{
+  await page.setViewportSize({width:320,height:800});await page.goto(route+'#'+id);
+  const source=(await page.getByRole('region',{name:title,exact:true}).locator('pre code').textContent())!;
+  await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker?.controller)),{timeout:20000}).toBe(true);
+  await page.getByRole('button',{name:'حفظ للمطالعة بدون إنترنت',exact:true}).press('Enter');
+  const saved=page.getByRole('button',{name:'إزالة النسخة المحفوظة بدون إنترنت',exact:true});
+  const error=page.getByRole('group',{name:'أدوات قراءة الموضوع'}).getByRole('alert');
+  await expect(saved.or(error)).toBeVisible({timeout:90000});if(await error.isVisible())throw Error(await error.innerText());
+  const fresh=await context.newPage();await fresh.setViewportSize({width:320,height:800});
+  const cdp=await context.newCDPSession(fresh);await cdp.send('Network.enable');await cdp.send('Network.setCacheDisabled',{cacheDisabled:true});
+  await context.setOffline(true);await page.close();
+  expect((await fresh.goto(route+'#'+id))?.fromServiceWorker()).toBe(true);
+  const lab=fresh.getByRole('region',{name:title,exact:true});
+  await expect(lab.getByRole('heading',{name:title,exact:true})).toBeFocused();
+  const recovered=(await lab.locator('pre code').textContent())!;
+  expect(recovered).toBe(source);verifySyntax(recovered);
+  if(process.env.AI_PGLITE_TEST_PATH)verifyRuntime(recovered);
+  await expect(fresh.locator('[data-offline-content-version]')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
+});
+test('both actual extracted archives retain the exact running-total training source',async({page,browser},testInfo)=>{
+  await page.goto(route+'#'+id);
+  const source=(await page.getByRole('region',{name:title,exact:true}).locator('pre code').textContent())!;
+  await page.goto('/dashboard');
+  await expect(page.getByTestId('archive-readiness')).toContainText('الحزمتان جاهزتان للتجهيز',{timeout:30000});
+  const context=await browser.newContext({offline:true,javaScriptEnabled:false,viewport:{width:320,height:800}});
+  try{
+    const reader=await context.newPage(),network:string[]=[];
+    reader.on('request',req=>{if(/^https?:/.test(req.url()))network.push(req.url());});
+    for(const [label,kind] of [['تنزيل مواد المسار فقط','materials'],['تنزيل الحزمة مع سجلاتي','personal']] as const){
+      const [download]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:label,exact:true}).press('Enter')]);
+      const root=testInfo.outputPath(kind);
+      const unzip=spawnSync('python3',['-m','zipfile','-e',await download.path(),root],{encoding:'utf8'});
+      expect(unzip.status,unzip.stderr).toBe(0);
+      await reader.goto(pathToFileURL(root+'/course/topics/'+slug+'/lesson.html').href);
+      const entry=reader.locator('#archive-example-link-'+id);
+      await entry.press('Enter');
+      const lab=reader.getByRole('region',{name:title,exact:true});
+      await expect(lab.getByRole('heading',{name:title,exact:true})).toBeFocused();
+      const recovered=(await lab.locator('pre code').textContent())!;
+      expect(recovered).toBe(source);verifySyntax(recovered);
+      if(process.env.AI_PGLITE_TEST_PATH)verifyRuntime(recovered);
+      await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
+      await expect(entry).toBeFocused();
+    }
+    expect(network).toEqual([]);
+  }finally{await context.close();}
+});
