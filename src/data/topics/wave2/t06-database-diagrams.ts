@@ -132,6 +132,62 @@ INSERT INTO demo_count_known VALUES (0);
     <a href="https://www.postgresql.org/docs/current/ddl-constraints.html" target="_blank" rel="noopener noreferrer">مرجع PostgreSQL لقيود الأعمدة</a>
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="erd-quantity-storage-proof">
+    <h4 id="erd-quantity-storage-proof" class="text-lg font-black">مختبر ERD: ليش عمود INTEGER قبِل كمية نصية؟</h4>
+    <p class="mt-2 leading-7">في مثال BorrowHub التدريبي، نفترض أن الكمية المطلوبة عدد صحيح غير سالب ومعلوم. قبل تنفيذ المخطط، اختبر ثلاثة أمور منفصلة: هل القيمة موجودة؟ هل نوع التخزين صحيح؟ هل المجال صحيح؟ في SQLite العادي، تعريف <bdi dir="ltr"><code>INTEGER</code></bdi> يفضّل التخزين كعدد صحيح لكنه لا يفرضه على كل قيمة.</p>
+    <p class="mt-2 leading-7"><strong>توقّع قبل التشغيل:</strong> الجدولان لهما نفس الأعمدة وقيود <bdi dir="ltr"><code>NOT NULL</code></bdi> و<bdi dir="ltr"><code>CHECK (qty &gt;= 0)</code></bdi>، لكن الثاني مع <bdi dir="ltr"><code>STRICT</code></bdi>. هل يرفضان النص unknown والعدد 1.5؟ وماذا عن النص "2" القابل للتحويل؟</p>
+    <p class="mt-2 leading-7">انسخ الملف <bdi dir="ltr"><code>quantity_storage_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python quantity_storage_lab.py</code></bdi> (Python 3.11+ وSQLite 3.37+). قاعدتان جديدتان بالذاكرة فقط، بلا ملفات بيانات أو اتصال خارجي. ما في تنزيل ملف مستقل. إذا كانت التأكيدات معطلة بخيار -O أو PYTHONOPTIMIZE، أو إصدار SQLite قديمًا، يتوقف ويطبع Checks not run؛ سجّل «لم يُنفّذ»، لا نجاحًا.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / SQLite · quantity_storage_lab.py · isolated memory</span><button class="copy-btn" type="button" aria-label="نسخ مختبر نوع الكمية">نسخ</button></div>
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import sqlite3
+from contextlib import closing
+
+if sqlite3.sqlite_version_info &lt; (3, 37, 0):
+    raise SystemExit("Checks not run: SQLite 3.37+ required.")
+
+inputs = [(1, 0), (2, 2), (3, "2"), (4, 1.5),
+          (5, "unknown"), (6, -1), (7, None)]
+
+def trial(label, suffix, expected_statuses, expected_rows):
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.execute("CREATE TABLE counts (id INTEGER PRIMARY KEY, "
+                   "qty INTEGER NOT NULL CHECK (qty &gt;= 0))" + suffix)
+        statuses = []
+        for row in inputs:
+            try:
+                with db:
+                    db.execute("INSERT INTO counts VALUES (?, ?)", row)
+                statuses.append("OK")
+            except sqlite3.IntegrityError:
+                statuses.append("REJECT")
+        rows = db.execute(
+            "SELECT id, qty, typeof(qty) FROM counts ORDER BY id"
+        ).fetchall()
+        assert statuses == expected_statuses
+        assert rows == expected_rows
+        print(label + ":", " / ".join(statuses))
+        print("rows:", rows)
+
+known = [(1, 0, "integer"), (2, 2, "integer"), (3, 2, "integer")]
+trial("ordinary", "", ["OK"] * 5 + ["REJECT"] * 2,
+      known + [(4, 1.5, "real"), (5, "unknown", "text")])
+trial("STRICT", " STRICT", ["OK"] * 3 + ["REJECT"] * 4, known)</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">اكشف نتيجة الإدخال ونوع التخزين المتوقع</summary>
+      <ul class="mt-2 space-y-3 text-sm leading-7">
+        <li><strong>الجدول العادي:</strong> يقبل الصفوف 1–5. النص "2" يتحول إلى عدد صحيح، والصف 4 يبقى real والصف 5 يبقى text. مقارنة TEXT مع العدد في هذا السياق لا تجعل الشرط خاطئًا؛ لذلك CHECK وحده ليس اختبار نوع.</li>
+        <li><strong>الجدول الصارم:</strong> يقبل 1–3 فقط. يرفض 1.5 وunknown لعدم إمكان تخزينهما كعدد صحيح دون فقدان أو تحويل صالح؛ لكنه يقبل النص "2" لأنه يتحول إلى 2. كلا الجدولين يرفضان -1 وNULL بالقيود المشتركة ويقبلان صفرًا معلومًا.</li>
+        <li><strong>لا تكتفِ برسالة نجاح الحفظ:</strong> اقرأ المعرّف والقيمة و<bdi dir="ltr"><code>typeof(qty)</code></bdi> لكل صف لتثبت نوع التخزين، لا عدد الصفوف فقط. جرّب إزالة STRICT أو CHECK أو NOT NULL من نسختك التدريبية؛ يجب أن تفشل التأكيدات المقابلة.</li>
+      </ul>
+    </details>
+    <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> وثّق نوع المدخل المتفق عليه في عقد API قبل التحويل، ثم اختبر نوع التخزين والقيود في محرك قاعدة مشروعك المعزول. إذا كان العقد يرفض النص "2" حتى لو أمكن تحويله، تحتاج فحصًا على المدخل الأصلي أيضًا. لا تعالج نصًا مجهولًا بتحويله إلى صفر. هذه مقارنة SQLite متسلسلة، لا إثبات PostgreSQL أو API أو ترحيل أو تزامن. <a href="https://www.sqlite.org/stricttables.html" class="underline">مرجع STRICT في SQLite</a>.</p>
+    <!-- reader-example-return:erd-quantity-storage-proof -->
+  </section>
+
   <section class="callout note" aria-labelledby="erd-foreign-key-local-lab">
     <h4 id="erd-foreign-key-local-lab" class="text-lg font-black">مختبر ERD: وجود مفتاح أجنبي لا يكفي لفحص العلاقة</h4>
     <p class="mt-2 leading-7">في مخطط تدريبي بسيط، عندنا فئة رقم 1، ومعدّة تحتاج فئة موجودة. خلّينا نختبر قيدين: هل الفئة المشار إليها موجودة؟ وهل يمكن ترك الفئة مجهولة؟ بنستخدم SQLite داخل الذاكرة فقط لتوضيح الفكرة، قبل تطبيق مخطط مشروعنا الفعلي في PostgreSQL.</p>

@@ -6,6 +6,7 @@ import {mkdirSync,readdirSync} from 'node:fs';
 // Digests of the ordinary reference runs before protecting the course
 // snippets; the associated domain-specific specs check the actual rows.
 const cases=[
+  ["relational-erd-design","erd-quantity-storage-proof","quantity_storage_lab.py","1babcc7abf2347cb9736eb7f60fb25af97cf27019cbd85d8a22c440b50e77c30"],
   ["relational-erd-design","erd-one-to-one-proof","receipt_cardinality_lab.py","840c085e448ff5556ee42d295a2a854bc347a4f3c71dde566e02a2710bf1cd1c"],
   ["relational-erd-design","erd-optional-pair-proof","optional_pair_lab.py","0e983f0450148d1389a84b247c6a7bff719c5226ffd4a4bdaf3ebfeed793209c"],
   ["relational-erd-design","erd-partial-unique-proof","active_assignment_lab.py","aa849658dbd8a180ee92f75f9651412c113f61fc36d1d682c24e3598c958477a"],

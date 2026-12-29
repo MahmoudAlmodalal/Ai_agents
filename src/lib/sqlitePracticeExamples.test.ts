@@ -13,12 +13,12 @@ import {SUPPLEMENTAL_EXAMPLE_SOURCES} from '../data/supplementalExampleSources';
 test('SQLite practice indexes only exact authored copy-only examples and distinguishes temporary files',()=>{
   const topics=exampleDirectory(getAllTopics());
   const practices=sqlitePracticeExamples(topics);
-  assert.equal(practices.length,17);
+  assert.equal(practices.length,18);
   assert.deepEqual(practices.map(item=>[item.entry.slug,item.entry.anchor,item.entry.codeFilenames[0]]),SQLITE_PRACTICE_CANDIDATES.map(item=>[item.slug,item.anchor,item.filename]));
   const excluded=new Set([...LOCAL_LABS,...STANDALONE_PYTHON_LABS,...STANDALONE_FRAMEWORK_LABS,...SUPPLEMENTAL_EXAMPLE_SOURCES].map(item=>item.slug+'#'+item.anchor));
   assert.ok(practices.every(item=>!excluded.has(item.slug+'#'+item.anchor)));
   assert.deepEqual(practices.filter(item=>item.runtime.includes('temporary files')).map(item=>item.filename),['conditional_stock.py','outbox_lab.py','replay_atomicity_lab.py']);
-  assert.equal(practices.filter(item=>item.runtime.includes(':memory:')).length,14);
+  assert.equal(practices.filter(item=>item.runtime.includes(':memory:')).length,15);
   const subset=topics.filter(topic=>topic.slug==='services-selectors');
   assert.equal(sqlitePracticeExamples(subset).length,7);
   const renamed=subset.map(topic=>({...topic,entries:topic.entries.map(entry=>entry.anchor==='services-seed-conflict-proof'?{...entry,codeFilenames:['changed.py']}:entry)}));
