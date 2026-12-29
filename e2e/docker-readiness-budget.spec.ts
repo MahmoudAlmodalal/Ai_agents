@@ -2,6 +2,7 @@ import { expect,test } from '@playwright/test';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import {getTopicLearningContent} from '../src/lib/learningContent';
 
 const slug='docker-container-workflow';
 const anchor='docker-readiness-budget-proof';
@@ -22,6 +23,12 @@ const output=[
   '  0 + cap 2000 -> 500: not_ready',
   '  1500 + cap 2000 -> 3500: not_ready',
   '  4500 + cap 500 -> 5000: timeout',
+  'exact attempt cap: ready 2000ms',
+  '  0 + cap 2000 -> 2000: ready',
+  'ignored attempt cap: attempt_late 2500ms',
+  '  0 + cap 2000 -> 2500: ready',
+  'ignored cap with not ready: attempt_late 2500ms',
+  '  0 + cap 2000 -> 2500: not_ready',
   'ignored timeout: late 5500ms',
   '  0 + cap 2000 -> 5500: ready',
 ].join('\n');
@@ -33,11 +40,20 @@ function run(source:string){
   expect(actual.status,actual.stderr).toBe(0);
   expect(actual.stderr).toBe('');
   expect(actual.stdout.trim()).toBe(output);
-  const wrong=source.replace('limit = min(PER_TRY, remaining) if bounded else PER_TRY','limit = PER_TRY');
-  expect(wrong).not.toBe(source);
-  const failed=execute(wrong);
-  expect(failed.status).not.toBe(0);
-  expect(failed.stderr).toContain('AssertionError');
+  for(const [before,after,label] of [
+    ['limit = min(PER_TRY, remaining) if bounded else PER_TRY','limit = PER_TRY','exact deadline'],
+    ['if now - start > limit:','if False:','ignored attempt cap'],
+    ['if now - start > limit:','if now - start >= limit:','per try only'],
+    ['if bounded and now > BUDGET:','if False:','ignored timeout'],
+    ['if bounded and remaining <= 0:','if bounded and remaining < 0:','overall limit'],
+  ]){
+    const wrong=source.replace(before,after);
+    expect(wrong).not.toBe(source);
+    const failed=execute(wrong);
+    expect(failed.status).not.toBe(0);
+    expect(failed.stderr).toContain('AssertionError');
+    expect(failed.stderr).toContain(label);
+  }
 }
 
 for(const javaScriptEnabled of [true,false]){
@@ -59,8 +75,10 @@ for(const javaScriptEnabled of [true,false]){
       const result=lab.getByLabel('مخرجات ميزانية الجاهزية المتوقعة');
       expect(await result.textContent()).toBe(output);
       expect(await result.evaluate(el=>[getComputedStyle(el).direction,el.scrollWidth<=el.clientWidth])).toEqual(['ltr',true]);
-      await expect(lab).toContainText('ولا نبدأ قراءة جديدة عند الحد نفسه');
+      await expect(lab).toContainText('ولا نبدأ قراءة جديدة عند الحد الإجمالي نفسه');
       await expect(lab).toContainText('لا ندّعي أننا أوقفنا ذلك الطلب عند 5000ms');
+      await expect(lab).toContainText('المحاولة تجاوزت عقدها');
+      await expect(lab).toContainText('حتى لو رجع not_ready عند 2500ms فالتجاوز حدث');
       await expect(lab).toContainText('لا يشغّل Docker أو HTTP أو قاعدة بيانات');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -107,4 +125,29 @@ test('both extracted offline ZIPs preserve the bounded simulated readiness evide
       expect(await reader.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
     }
   }finally{await context.close();}
+});
+
+test('genuine offline saved Docker lesson retains both timeout boundaries and its exact source',async({page,context})=>{
+  await page.setViewportSize({width:320,height:800});
+  const route='/learn/'+slug+'#'+anchor;
+  await page.goto(route);
+  const source=(await page.getByRole('region',{name:title,exact:true}).locator('pre code').textContent())!;
+  await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker?.controller)),{timeout:20000}).toBe(true);
+  await page.getByRole('button',{name:'حفظ للمطالعة بدون إنترنت',exact:true}).click();
+  const saved=page.getByRole('button',{name:'إزالة النسخة المحفوظة بدون إنترنت',exact:true});
+  const error=page.locator('[aria-label="أدوات قراءة الموضوع"]').getByRole('alert');
+  await expect(saved.or(error)).toBeVisible({timeout:90000});
+  if(await error.isVisible())throw Error('Save refused: '+await error.innerText());
+  const fresh=await context.newPage();await fresh.setViewportSize({width:320,height:800});
+  const cdp=await context.newCDPSession(fresh);await cdp.send('Network.enable');await cdp.send('Network.setCacheDisabled',{cacheDisabled:true});
+  await page.close();await context.setOffline(true);
+  expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
+  const lab=fresh.getByRole('region',{name:title,exact:true});
+  await expect(lab.getByRole('heading')).toBeFocused();
+  const actual=(await lab.locator('pre code').textContent())!;
+  expect(actual).toBe(source);run(actual);
+  await lab.locator('summary').press('Enter');
+  await expect(lab).toContainText('المحاولة تجاوزت عقدها');
+  await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
+  expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });

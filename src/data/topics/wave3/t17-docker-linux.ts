@@ -434,7 +434,7 @@ with TemporaryDirectory(prefix="course-compose-net-") as folder:
 
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="docker-readiness-budget-proof">
     <h4 id="docker-readiness-budget-proof" class="text-lg font-black">مختبر الجاهزية: مهلة كل محاولة مش مهلة الانتظار كاملة</h4>
-    <p class="mt-2 leading-7">نفترض أن تطبيقًا تدريبيًا ينتظر خدمة اختبار محلية قبل بدء رحلة المستخدم. عقدنا هنا يتيح خمس ثوانٍ إجمالًا للتحقق بالقراءة فقط، حتى محاولات متعددة: حد كل قراءة ثانيتان، وانتظار ثانية بين المحاولات. الجاهزية تُقبل إن وصل رد ready عند الحد أو قبله، ولا نبدأ قراءة جديدة عند الحد نفسه. هذه الأرقام للتدريب، وليست إعدادات Docker الافتراضية أو وصفة إنتاج عامة.</p>
+    <p class="mt-2 leading-7">نفترض أن تطبيقًا تدريبيًا ينتظر خدمة اختبار محلية قبل بدء رحلة المستخدم. عقدنا هنا يتيح خمس ثوانٍ إجمالًا للتحقق بالقراءة فقط، حتى محاولات متعددة: حد كل قراءة ثانيتان، وانتظار ثانية بين المحاولات. الجاهزية تُقبل إن وصل رد ready عند حد المحاولة وحد الميزانية الإجمالية أو قبلهما، ولا نبدأ قراءة جديدة عند الحد الإجمالي نفسه. إذا لم تحترم القراءة سقفها، نحتفظ بالرد الفعلي لكن نوقف قرار الجاهزية في هذه العينة بدل تمديد السقف بصمت. هذه الأرقام للتدريب، وليست إعدادات Docker الافتراضية أو وصفة إنتاج عامة.</p>
     <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
       <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>مهلة لكل طلب فقط</strong><p>قراءتان تستنفدان ثانيتين لكل واحدة، وانتظار ثانية بعد كل منهما. تبدأ الثالثة عند 6000ms وترجع ready عند 6500ms. النتيجة خارج مهلة الخمس ثوانٍ.</p></div>
       <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>موعد نهائي واحد</strong><p>نحسب الباقي قبل كل قراءة وانتظار. إذا بقي 500ms، سقف القراءة 500ms، مش ثانيتين كاملتين. عند انتهاء الميزانية دون رد ready مناسب نسجل عدم تحقق الجاهزية خلال المهلة، وليس أن الخدمة ستبقى معطلة.</p></div>
@@ -468,6 +468,8 @@ def run(probes, bounded):
         trace.append((start, limit, now, observed))
         if bounded and now &gt; BUDGET:
             return "late", now, trace
+        if now - start &gt; limit:
+            return "attempt_late", now, trace
         if observed == "ready":
             return "ready", now, trace
         if index + 1 &lt; len(probes):
@@ -495,6 +497,12 @@ cases = [
     ("beyond deadline", beyond, True, ("not_ready", 5000, [
         (0, 2000, 500, "not_ready"), (1500, 2000, 3500, "not_ready"),
         (4500, 500, 5000, "timeout")])),
+    ("exact attempt cap", [(2000, "ready", True)], True, ("ready", 2000, [
+        (0, 2000, 2000, "ready")])),
+    ("ignored attempt cap", [(2500, "ready", False)], True, ("attempt_late", 2500, [
+        (0, 2000, 2500, "ready")])),
+    ("ignored cap with not ready", [(2500, "not_ready", False)], True, ("attempt_late", 2500, [
+        (0, 2000, 2500, "not_ready")])),
     ("ignored timeout", uncooperative, True, ("late", 5500, [
         (0, 2000, 5500, "ready")])),
 ]
@@ -522,11 +530,17 @@ beyond deadline: not_ready 5000ms
   0 + cap 2000 -&gt; 500: not_ready
   1500 + cap 2000 -&gt; 3500: not_ready
   4500 + cap 500 -&gt; 5000: timeout
+exact attempt cap: ready 2000ms
+  0 + cap 2000 -&gt; 2000: ready
+ignored attempt cap: attempt_late 2500ms
+  0 + cap 2000 -&gt; 2500: ready
+ignored cap with not ready: attempt_late 2500ms
+  0 + cap 2000 -&gt; 2500: not_ready
 ignored timeout: late 5500ms
   0 + cap 2000 -&gt; 5500: ready</pre>
-      <p class="mt-2 leading-7">المحاولات عند 4500ms يحصل آخرها على سقف 500ms؛ الرد الجاهز عند 5000 مقبول وفق عقدنا، والرد الذي يحتاج 501ms يصل لخانة timeout عند الالتزام بالسقف. أما المصدر الذي تجاهل السقف فرجع ready بعد 5500ms؛ نرفض الدليل المتأخر لكن لا ندّعي أننا أوقفنا ذلك الطلب عند 5000ms.</p>
+      <p class="mt-2 leading-7">المحاولات عند 4500ms يحصل آخرها على سقف 500ms؛ الرد الجاهز عند 5000 مقبول وفق عقدنا، والرد الذي يحتاج 501ms يصل لخانة timeout عند الالتزام بالسقف. عند بداية التدريب، ready عند 2000ms بالضبط مقبول. أما إذا تجاهل المصدر سقف المحاولة ورجع ready عند 2500ms، فالميزانية الإجمالية لم تنتهِ بعد لكن المحاولة تجاوزت عقدها؛ نسجل attempt_late مع الرد الفعلي، ونوقف الفحص في هذه العينة. حتى لو رجع not_ready عند 2500ms فالتجاوز حدث. وإذا تجاهل السقف ووصل ready عند 5500ms، نسجل late للموعد الإجمالي؛ نرفض الدليل المتأخر لكن لا ندّعي أننا أوقفنا ذلك الطلب عند 5000ms.</p>
     </details>
-    <p class="mt-3 leading-7">في بيئة تشغيل مأذونة، وثّق تعريف الجاهزية ومصدر الساعة وميزانية الانتظار والمحاولة وحدود الإلغاء، ثم اختبر الصلاحية الفعلية ونتيجة الرحلة بعد تحققها. نموذجنا لا يشغّل Docker أو HTTP أو قاعدة بيانات ولا يقيس وقتًا حقيقيًا أو يوقف عملية معلقة؛ المهلة الفعلية تحتاج تعاون طبقة الاتصال أو آلية عزل وإلغاء مناسبة. لا تطبّق إعادة المحاولة هذه على طلب كتابة غير مؤكد. <a href="/learn/backend-database-deployment#backend-schema-readiness-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع الفرق بين الاتصال وجاهزية المخطط</a>.</p>
+    <p class="mt-3 leading-7">في بيئة تشغيل مأذونة، وثّق تعريف الجاهزية ومصدر الساعة وميزانية الانتظار والمحاولة وحدود الإلغاء، وقرارك عند عدم احترام المهلة (هذا المختبر يتوقف عند تجاوزها)، ثم اختبر الصلاحية الفعلية ونتيجة الرحلة بعد تحققها. نموذجنا لا يشغّل Docker أو HTTP أو قاعدة بيانات ولا يقيس وقتًا حقيقيًا أو يوقف عملية معلقة؛ المهلة الفعلية تحتاج تعاون طبقة الاتصال أو آلية عزل وإلغاء مناسبة. لا تطبّق إعادة المحاولة هذه على طلب كتابة غير مؤكد. <a href="/learn/backend-database-deployment#backend-schema-readiness-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع الفرق بين الاتصال وجاهزية المخطط</a>.</p>
     <!-- reader-example-return:docker-readiness-budget-proof -->
   </section>
 
