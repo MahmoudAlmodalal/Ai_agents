@@ -868,7 +868,7 @@ with ZipFile(archive([(report, b"PACK-A"),
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="handoff-independent-digest-proof">
     <h4 id="handoff-independent-digest-proof" class="text-lg font-black">مختبر: الحزمة سليمة داخليًا، بس هل التقرير هو النسخة المتفق عليها؟</h4>
     <p class="mt-2 leading-7">مراجع BorrowHub اتفق مع الفريق على تقرير اختبار لنسخة A، وحفظ بصمته من مصدر مراجَع مستقل عن ZIP القادم. وصله ملف بنفس الاسم والحجم، وفيه بصمة مطابقة للتقرير الموجود داخله، لكن النص أصبح REV-B. فحص CRC لمدخلات ZIP يكتشف بعض أخطاء النقل، ولا يعرف النسخة التي اتفقنا عليها. وحتى بصمة SHA-256 داخل الحزمة ممكن تكون محسوبة من تقرير آخر.</p>
-    <p class="mt-2 leading-7">انسخ المثال إلى <bdi dir="ltr"><code>handoff_digest.py</code></bdi> وشغله بـ <bdi dir="ltr"><code>python handoff_digest.py</code></bdi> دون <bdi dir="ltr"><code>-O</code></bdi> (Python 3.11+). خمسة ملفات ZIP اصطناعية في الذاكرة؛ لا استخراج أو قراءة أو إرسال لملفات مشروعك. نقارن البايتات نفسها ببصمتين: واحدة ممّا داخل الحزمة، وواحدة من التقرير المرجعي المراجَع قبل إنشاء أي حزمة.</p>
+    <p class="mt-2 leading-7">انسخ المثال إلى <bdi dir="ltr"><code>handoff_digest.py</code></bdi> وشغله بـ <bdi dir="ltr"><code>python handoff_digest.py</code></bdi> دون <bdi dir="ltr"><code>-O</code></bdi> (Python 3.11+). عشر عينات ZIP اصطناعية في الذاكرة؛ لا استخراج أو قراءة أو إرسال لملفات مشروعك. نقارن البايتات نفسها ببصمتين: واحدة ممّا داخل الحزمة، وواحدة من التقرير المرجعي المراجَع قبل إنشاء أي حزمة. في عقد التدريب، ملف البصمة الداخلي يحتوي 64 خانة hex صغيرة (0–9 وa–f) فقط دون مسافات أو اسم ملف. صيغة مشروعك الفعلية قد تختلف؛ وثّقها قبل المقارنة.</p>
     <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · handoff_digest.py · in-memory ZIP</span><button class="copy-btn" type="button" aria-label="نسخ مختبر بصمة تقرير التسليم">نسخ الكود</button></div>
@@ -893,18 +893,26 @@ def archive(body, claimed):
     with ZipFile(buffer, "w") as bundle:
         if body is not None:
             bundle.writestr(report, body)
-        bundle.writestr(manifest, claimed)
+        if claimed is not None:
+            bundle.writestr(manifest, claimed)
     return buffer
 
 def check(bundle):
     # Fixed names in this exercise, no arbitrary ZIP extraction.
-    if (bundle.namelist().count(report) != 1
-            or bundle.namelist().count(manifest) != 1):
+    if bundle.namelist().count(report) != 1:
         return ("missing-or-ambiguous", "unknown")
     actual = digest(bundle.read(report))
-    claimed = bundle.read(manifest).decode("ascii")
-    internal = "match" if claimed == actual else "different"
     reference = "match" if expected == actual else "different"
+    # The reviewed report comparison does not depend on a manifest.
+    if bundle.namelist().count(manifest) != 1:
+        return ("manifest-missing-or-ambiguous", reference)
+    claimed = bundle.read(manifest)
+    # This exercise expects exactly 64 lowercase ASCII hex bytes.
+    # Validate before comparing instead of decoding arbitrary bytes.
+    if len(claimed) != 64 or any(
+            byte not in b"0123456789abcdef" for byte in claimed):
+        return ("invalid-manifest", reference)
+    internal = "match" if claimed == actual.encode("ascii") else "different"
     return (internal, reference)
 
 other = b"REV-B: Not Run"
@@ -919,6 +927,16 @@ cases = [
      ("different", "match")),
     ("report missing", None, expected,
      ("missing-or-ambiguous", "unknown")),
+    ("manifest missing", b"REV-A: Not Run", None,
+     ("manifest-missing-or-ambiguous", "match")),
+    ("manifest missing wrong report", other, None,
+     ("manifest-missing-or-ambiguous", "different")),
+    ("manifest short", b"REV-A: Not Run", "abc",
+     ("invalid-manifest", "match")),
+    ("manifest non-ASCII", other, bytes([255]) * 64,
+     ("invalid-manifest", "different")),
+    ("manifest uppercase", b"REV-A: Not Run", expected.upper(),
+     ("invalid-manifest", "match")),
 ]
 for label, body, claimed, want in cases:
     with ZipFile(archive(body, claimed)) as bundle:
@@ -936,6 +954,8 @@ print("Report bytes only; application tests NOT RUN")</code></pre>
         <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>تغير التقرير والفهرس معًا:</strong> <bdi dir="ltr">match / different</bdi>؛ التناسق الداخلي صحيح، ولكن نسخة التسليم ليست المطلوبة.</li>
         <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>تقرير صحيح وفهرس مختلف:</strong> <bdi dir="ltr">different / match</bdi>؛ راجع الفهرس قبل قبول الحزمة.</li>
         <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>تقرير مفقود:</strong> <bdi dir="ltr">missing-or-ambiguous / unknown</bdi>؛ لا توجد بايتات تقرير للتحقق، رغم نجاح CRC للمدخل الموجود.</li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>الفهرس مفقود:</strong> <bdi dir="ltr">manifest-missing-or-ambiguous / match</bdi> للتقرير A؛ نقدر نثبت تطابق بايتات التقرير مع المرجع المستقل رغم أن تحقق الفهرس غير متاح. لو التقرير B، الجزء الثاني <bdi dir="ltr">different</bdi> رغم غياب الفهرس. لا تقبل الحزمة لمجرد تطابق التقرير.</li>
+        <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>الفهرس غير صالح:</strong> <bdi dir="ltr">invalid-manifest</bdi> لعدد خانات خاطئ، بايتات غير ASCII أو أحرف كبيرة تتعارض مع عقد التدريب. ليست بصمة صحيحة مختلفة فقط. تظل نتيجة المرجع المستقل منفصلة؛ لا تعدّل الفهرس أو تحسبه من التقرير المستلم وتعلن نجاح التحقق.</li>
       </ul>
       <p class="mt-3 leading-7">قبول التطابق هنا لتقرير واحد فقط، وليس لكل ملفات التسليم. الحالة <bdi dir="ltr">Not Run</bdi> في التقرير لا تتحول إلى Passed بسبب تطابق البصمة. المرجع المستقل ضروري: لو استخرجت البصمتين من الحزمة نفسها، لا يوجد دليل مستقل على النسخة. البصمة وحدها لا تثبت هوية المرسل أو إذن المشاركة.</p>
     </details>

@@ -54,7 +54,7 @@ const cases=[
   ["project-operations-runbook","restore-id-history-proof","restore_id_history_lab.py","5e41e54e5daa5eb8904342277c47683a5fd5f0be8fad79e41ad358ba83c25779"],
   ["project-operations-runbook","backup-export-snapshot-proof","export_snapshot_lab.py","5dd45c4a4e9049456ab63bead59944242b925ae38c3b16ab3528b11f7b785757"],
   ["project-handoff-package","handoff-archive-name-case-proof","handoff_name_case.py","23c4bfcd091a2163b910a23d1608febc97d89d589a80f703b11a0518ebd60130"],
-  ["project-handoff-package","handoff-independent-digest-proof","handoff_digest.py","0ddb4debb06dcf97aa1cda4a6bb7108d583e7664b83ffd51ba0e6e9a85fd1756"],
+  ["project-handoff-package","handoff-independent-digest-proof","handoff_digest.py","27c708d21def5ac11f618e8f4e98ccd7845aa4afb3cd33589decf2ed82695f5d"],
   ["project-portfolio-entry","portfolio-sample-mix-proof","portfolio_sample_mix_lab.py","bd397bfa1a62b5d3e2f786d468b2754d6f6e4f3fbfdea08ed08dba8b0885504f"],
   ["sequence-diagram-modeling","sequence-parallel-order-proof","parallel_sequence_lab.py","01c6c015d851535a60693f8200471277cc2728db15e8f7c78b2a570af0960d82"],
 ] as const;
