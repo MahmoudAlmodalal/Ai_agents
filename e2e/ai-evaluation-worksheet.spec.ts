@@ -1006,3 +1006,37 @@ for(const javaScriptEnabled of [true,false]){
     }finally{await context.close();}
   });
 }
+
+for(const javaScriptEnabled of [true,false]){
+  test(`swapped candidate order exposes disagreement without proving a causal judge bias (scripts ${javaScriptEnabled})`,async({browser,baseURL})=>{
+    const context=await browser.newContext({baseURL,javaScriptEnabled,viewport:{width:320,height:800}});
+    try{
+      const page=await context.newPage();await page.goto('/learn/production/16#ai-evaluation-worksheet');
+      const summary=page.locator('#ai-evaluation-worksheet');
+      await expect(summary).toBeFocused();
+      if(!javaScriptEnabled && await summary.locator('..').getAttribute('open')===null)await summary.press('Enter');
+      await expect(summary.locator('..')).toHaveAttribute('open','');
+      const example=page.getByRole('region',{name:'بدّلنا ترتيب جوابين. ليش المقيّم غيّر اختياره؟',exact:true});
+      await expect(example.locator('bdi[dir="ltr"]')).toHaveText(['PAIR-X','PAIR-Y','X → Y','Y → X']);
+      await expect(example).toContainText('المرجع المستقل يقبل X ويرفض Y في الترتيبين');
+      await expect(example).toContainText('يفضّل X');
+      await expect(example).toContainText('يفضّل Y');
+      await expect(example).toContainText('مش إثبات إن الترتيب وحده هو السبب');
+      await expect(example).toContainText('حكم لكل معرّف');
+      await expect(example).toContainText('التقييم المقترح لم يُنفّذ');
+      await expect(example.getByRole('link',{name:'راجع تجربة مقارنة الردود بمعرّفات محايدة'})).toHaveAttribute('href','/models#model-trial-hidden-names');
+      const link=example.getByRole('link',{name:'وثّق ترتيب الردود وأحكام المقيّم في القالب الفارغ'});
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      const blank=page.locator('#ai-evaluation-blank');
+      await expect(blank).toBeFocused();
+      const panel=blank.locator('..'),field=panel.getByRole('textbox',{name:'قالب Markdown'});
+      await expect(field).toHaveValue(/إذا قارنت ردّين بمقيّم آلي:.*نصّاهما الثابتان.*ترتيب كل محاولة.*حكمه لكل معرّف.*ما لم يُفحص/);
+      await expect(field).not.toHaveValue(/PAIR-X|PAIR-Y|X → Y|Y → X/);
+      const [file]=await Promise.all([page.waitForEvent('download'),panel.getByRole('link',{name:'تنزيل القالب: ai-evaluation.md'}).press('Enter')]);
+      const chunks:Uint8Array[]=[];for await(const chunk of await file.createReadStream())chunks.push(chunk);
+      expect(Buffer.concat(chunks).toString('utf8')).toBe(await field.inputValue());
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+    }finally{await context.close();}
+  });
+}
