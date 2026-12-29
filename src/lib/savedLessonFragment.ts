@@ -22,3 +22,18 @@ export function savedExampleFragmentFromReaderHref(href: string) {
   const match = /^\/learn\/([a-z0-9]+(?:-[a-z0-9]+)*)#([a-z][a-z0-9_-]*)$/.exec(href);
   return match && !match[2].startsWith('reader-') ? savedExampleFragment(match[1],match[2]) : null;
 }
+
+// A filename pointer accepts only native public training-file names. The
+// receiving page must find the literal name in its own current catalog before
+// seeding search; neither the fragment nor that catalog verifies cached bytes.
+const savedFileNamePattern = /^[a-z0-9_-]+\.(?:py|mjs|cjs|html|sh|zip|mmd|puml)$/;
+export function savedFileFragment(filename: string) {
+  return savedFileNamePattern.test(filename) ? `saved-file/${filename}` : null;
+}
+export function readSavedPublicLookupQuery(hash: string, catalog: readonly {filename:string}[]) {
+  const example = readSavedExampleFragment(hash);
+  if (example) return `/learn/${example.slug}#${example.anchor}`;
+  const match = /^#saved-file\/(.+)$/.exec(hash);
+  return match && savedFileNamePattern.test(match[1]) && catalog.some(file=>file.filename===match[1])
+    ? match[1] : null;
+}

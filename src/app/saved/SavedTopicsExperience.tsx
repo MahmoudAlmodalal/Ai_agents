@@ -26,7 +26,7 @@ import {
   subscribeOfflineChangesFromOtherTabs,
 } from '@/src/lib/offlineStorage';
 import { readReaderPlace, readerPlaceKey, readerPlacesForTopic, type ReaderSection } from '@/src/lib/readerPlace';
-import { readSavedLessonFragment, savedLessonFragment, readSavedExampleFragment } from '@/src/lib/savedLessonFragment';
+import { readSavedLessonFragment, savedLessonFragment, readSavedPublicLookupQuery } from '@/src/lib/savedLessonFragment';
 import { useToast } from '@/src/components/Toast';
 import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 import { CORE_TOPIC_NUMBER_INDEX_PATH, COURSE_MATERIALS_DOWNLOAD_ID } from '@/src/lib/productionAnchors';
@@ -296,9 +296,9 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
     const restore = () => {
       if (window.location.pathname.replace(/\/$/, '') !== '/saved') return;
       const entry = window.history.state?.[SAVED_SEARCH_HISTORY_KEY];
-      const pointer = readSavedExampleFragment(window.location.hash);
+      const pointer = readSavedPublicLookupQuery(window.location.hash,catalogTrainingFiles);
       const savedQuery = typeof entry?.query === 'string' ? entry.query : null;
-      const nextQuery = savedQuery ?? (pointer ? `/learn/${pointer.slug}#${pointer.anchor}` : '');
+      const nextQuery = savedQuery ?? pointer ?? '';
       pointerFocus.current = pointer && savedQuery === null ? nextQuery : null;
       setQuery(nextQuery);
       setOrder(entry?.order === 'course' ? 'course' : 'recent');
@@ -310,13 +310,13 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
       const part = savedReadingParts.find(kind => kind === entry.readingPart);
       const resumeAnchor = typeof entry?.resumeAnchor === 'string' && /^#[a-z][a-z0-9_-]*$/i.test(entry.resumeAnchor) ? entry.resumeAnchor : undefined;
       const hash = window.location.hash;
-      if (!hash || readSavedExampleFragment(hash) || ((part || resumeAnchor) && readSavedLessonFragment(hash) === slug)) setReturnToReader({ slug, part, resumeAnchor });
+      if (!hash || readSavedPublicLookupQuery(hash,catalogTrainingFiles) || ((part || resumeAnchor) && readSavedLessonFragment(hash) === slug)) setReturnToReader({ slug, part, resumeAnchor });
     };
     const onPageShow = (event: PageTransitionEvent) => {
       if (event.persisted) recallReadingLink();
     };
     const leaveFocusAlone = () => { pointerFocus.current = null; setReturnToReader(null); };
-    const restorePublicPointer = () => { if (readSavedExampleFragment(window.location.hash)) restore(); };
+    const restorePublicPointer = () => { if (readSavedPublicLookupQuery(window.location.hash,catalogTrainingFiles)) restore(); };
     const inputEvents = ['keydown', 'pointerdown', 'touchstart', 'wheel'] as const;
     restore();
     const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
@@ -331,7 +331,7 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
       window.removeEventListener('pageshow', onPageShow);
       for (const event of inputEvents) window.removeEventListener(event, leaveFocusAlone, true);
     };
-  }, []);
+  }, [catalogTrainingFiles]);
 
   useEffect(() => {
     if (loading || !showSearch || !pointerFocus.current || pointerFocus.current !== query) return;
@@ -347,7 +347,7 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
     const { slug, part, resumeAnchor } = returnToReader;
     const hash = window.location.hash;
     const returningToLinkedCard = Boolean((part || resumeAnchor) && readSavedLessonFragment(hash) === slug);
-    const returningToPublicLookup = Boolean(readSavedExampleFragment(hash));
+    const returningToPublicLookup = Boolean(readSavedPublicLookupQuery(hash,catalogTrainingFiles));
     const heading = document.getElementById(savedLessonFragment(slug));
     const card = heading?.closest('article');
     const read = card?.querySelector<HTMLAnchorElement>('a[data-saved-lesson-read]');
@@ -383,7 +383,7 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
     const observer = new MutationObserver(() => { if (restoreFocus()) observer.disconnect(); });
     observer.observe(card, { childList: true, subtree: true, attributes: true, attributeFilter: ['href'] });
     return () => observer.disconnect();
-  }, [loading, returnToReader]);
+  }, [loading, returnToReader, catalogTrainingFiles]);
 
   const keepSearchInCurrentEntry = (nextQuery: string, readingSlug?: string, readingPart?: SavedReadingPart, resumeAnchor?: string) => {
     try {
@@ -409,7 +409,7 @@ export function SavedTopicsExperience({ currentPlaces, productionLectures, catal
 
   const clearSearch = () => {
     setQuery('');
-    if (window.history.state?.[SAVED_SEARCH_HISTORY_KEY] || readSavedExampleFragment(window.location.hash)) keepSearchInCurrentEntry('');
+    if (window.history.state?.[SAVED_SEARCH_HISTORY_KEY] || readSavedPublicLookupQuery(window.location.hash,catalogTrainingFiles)) keepSearchInCurrentEntry('');
     searchInput.current?.focus();
   };
 
