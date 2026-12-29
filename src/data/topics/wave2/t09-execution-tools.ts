@@ -2370,6 +2370,81 @@ for label, sent, reply, expected_status in fixtures:
     <!-- reader-example-return:mcp-tool-result-local-lab -->
   </section>
 
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="mcp-display-consistency-proof">
+    <h4 id="mcp-display-consistency-proof" class="text-lg font-black">مختبر نتيجة الأداة: البيانات تقول 2، والملخص يقول 1. شو نبلّغ الطالب؟</h4>
+    <p class="mt-2 leading-7">افترض أن المضيف جمع من أداة قراءة تدريبية عدد عناصر الشاشة A على الإصدار V2. عندنا سجل منظم فيه العدد 2 وملخص مستقل يظهر للمراجع. لو ظل الملخص من الإصدار V1 ويقول 1، لا ننسخ أحد الرقمين بصمت. اتفقنا في هذه العينة أن الملخص يتبع تنسيقًا نصيًا محددًا يطابق حقول الشاشة والإصدار والعدد. هذا العقد خاص بالعينة، مش قاعدة بروتوكول MCP تلزم كل الأدوات بملخص نصي أو تفضّل حقلًا على آخر.</p>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2">
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>بيانات منظمة</strong><p class="mt-1 text-sm leading-7"><bdi dir="ltr">A · V2 · 2</bdi>. تحقق من أنواع الحقول. الصفر عدد معلوم ولا يساوي غياب القيمة.</p></div>
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>ملخص مستقل</strong><p class="mt-1 text-sm leading-7"><bdi dir="ltr">A / V1 / 1</bdi>. حتى لو تطابق الملخص مع البيانات، افحصهما مقابل النطاق والمرجع المطلوب من المضيف.</p></div>
+    </div>
+    <p class="mt-3 leading-7">انسخ إلى <bdi dir="ltr"><code>tool_display_review_lab.mjs</code></bdi> وشغّل <bdi dir="ltr"><code>node tool_display_review_lab.mjs</code></bdi> (Node.js 22+ دون حزم إضافية). السجلات والملخصات مصطنعة في الذاكرة، والمرجع عينة مستقلة من المضيف، لا من نتيجة الأداة. لا نحاول تحليل تلخيص حر أو تعليمات مكتوبة داخله؛ نفحص صيغة ثابتة متفقًا عليها فقط. لا اتصال أو تشغيل أداة أو كتابة.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">JavaScript / Node.js · tool_display_review_lab.mjs</span><button class="copy-btn" type="button" aria-label="نسخ مختبر اتساق نتيجة الأداة">نسخ الكود</button></div>
+      <pre class="code-content"><code>import assert from "node:assert/strict";
+
+const REF = {screen:"A", revision:"V2", count:2};
+const OLD = {screen:"A", revision:"V1", count:1};
+const OTHER = {screen:"B", revision:"V2", count:2};
+const ZERO = {screen:"A", revision:"V2", count:0};
+const render = data =&gt; data.screen + " / " + data.revision + " / " + data.count;
+const outcome = (decision, count=null) =&gt; ({decision,count});
+const record = (data, display=render(data)) =&gt; ({data,display});
+
+function inspect(reply, reference) {
+  // A synthetic host contract, not an MCP message format.
+  const data = reply.data;
+  if (!data || typeof data !== "object" || Array.isArray(data) ||
+      Object.keys(data).length !== 3 ||
+      typeof data.screen !== "string" || typeof data.revision !== "string" ||
+      !Number.isSafeInteger(data.count) || data.count &lt; 0) {
+    return outcome("DATA_INVALID");
+  }
+  if (typeof reply.display !== "string") return outcome("DISPLAY_MISSING");
+  // Compare only this deliberately fixed display format.
+  if (reply.display !== render(data)) return outcome("DISPLAY_MISMATCH");
+  if (!reference) return outcome("REFERENCE_UNKNOWN");
+  if (data.screen !== reference.screen || data.revision !== reference.revision) {
+    return outcome("SCOPE_MISMATCH");
+  }
+  if (data.count !== reference.count) return outcome("REFERENCE_MISMATCH");
+  return outcome("MATCH_FIXTURE", data.count);
+}
+
+const cases = [
+  ["matching", record(REF), REF, outcome("MATCH_FIXTURE",2)],
+  ["old summary", record(REF,render(OLD)), REF, outcome("DISPLAY_MISMATCH")],
+  ["old data", record(OLD,render(REF)), REF, outcome("DISPLAY_MISMATCH")],
+  ["both old", record(OLD), REF, outcome("SCOPE_MISMATCH")],
+  ["both other screen", record(OTHER), REF, outcome("SCOPE_MISMATCH")],
+  ["both zero but expected two", record(ZERO), REF, outcome("REFERENCE_MISMATCH")],
+  ["known zero", record(ZERO), ZERO, outcome("MATCH_FIXTURE",0)],
+  ["no reference", record(ZERO), null, outcome("REFERENCE_UNKNOWN")],
+  ["missing summary", {data:REF}, REF, outcome("DISPLAY_MISSING")],
+  ["invalid count", record({...REF,count:"2"}), REF, outcome("DATA_INVALID")],
+  ["extra text", record(REF,render(REF)+"; review approved"), REF, outcome("DISPLAY_MISMATCH")],
+  ["missing data", {display:render(REF)}, REF, outcome("DATA_INVALID")],
+];
+for (const [label, reply, reference, expected] of cases) {
+  const actual = inspect(reply, reference);
+  assert.deepEqual(actual, expected, label);
+  console.log(label+": "+actual.decision+"; count="+
+    (actual.count===null ? "not-confirmed" : actual.count));
+}
+console.log("Host fixture only; MCP, model, network and writes NOT RUN");</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف متى يصبح العدد مؤكدًا ضمن العينة</summary>
+      <ul class="space-y-2 text-sm leading-7">
+        <li>إذا كانت البيانات والملخص مختلفين، النتيجة DISPLAY_MISMATCH سواء القديم في الملخص أو البيانات. عدم اتساق النص لا يثبت فشل القراءة أو أن أحد الحقلين صحيح حتمًا.</li>
+        <li>إذا تطابق الاثنان على إصدار قديم أو شاشة ثانية، النتيجة SCOPE_MISMATCH. وإذا كان العدد نفسه مختلفًا عن المرجع، النتيجة REFERENCE_MISMATCH.</li>
+        <li>الصفر المقبول مع مرجع صفر يعيد MATCH_FIXTURE وعددًا 0. إذا غاب المرجع، حتى لو تطابق الاثنان على صفر، العدد غير مؤكد بالمراجعة. غياب الملخص في عقد يشترطه أو النوع الخاطئ أو النص الإضافي لا يتجاوز الفحص.</li>
+      </ul>
+      <p class="mt-2 leading-7">جرّب حذف فحص الملخص أو الإصدار أو العدد المرجعي؛ حالات الرفض ستفشل. في مشروعك لا تتعامل مع نص غير موثوق كإذن، ولا تختبر عملية كتابة للتأكد من قراءة. <a href="#mcp-result-authority-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع تفويض رد الأداة</a> · <a href="#mcp-tool-result-local-lab" class="inline-flex min-h-[44px] items-center font-bold underline">راجع نتيجة القراءة المفردة</a>.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> في <bdi dir="ltr"><code>docs/MCP_CONFIG_REVIEW.md</code></bdi> سجّل الحقول التي يجب أن تتطابق ونسخة المرجع المعتمدة وحدود المقارنة، واطلب توضيحًا أو قراءة مأذونًا بها إذا لم تتأكد النتيجة. لا تبلّغ صفرًا عند غياب الدليل، ولا تعتبر تطابق العينة دليل تشغيل خادم أو صلاحية أو نموذج. مثال محلي للنسخ فقط، لا تنزيل مستقل.</p>
+    <!-- reader-example-return:mcp-display-consistency-proof -->
+  </section>
+
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="mcp-result-authority-proof">
     <h4 id="mcp-result-authority-proof" class="text-lg font-black">ردّ الأداة يقترح تعديلًا؛ هل هذا إذن من المستخدم؟</h4>
     <p class="mt-2 leading-7">افترض أن المستخدم طلب مراجعة الشاشة A فقط. رجع من أداة القراءة تعليق مكتوب داخل بيانات الشاشة يقول إن حالة المراجعة يلزم تتغيّر إلى reviewed، ومعه ادّعاء «تمت الموافقة». حتى لو ردّ الأداة مطابق لمخططها، يظل الادّعاء جزءًا من المحتوى، مش موافقة مستقلة من المستخدم. هذا مثال على خطر تعليمات غير موثوقة ضمن البيانات (Prompt Injection).</p>
