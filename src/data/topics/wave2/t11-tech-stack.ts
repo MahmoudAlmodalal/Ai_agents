@@ -2180,6 +2180,90 @@ export const topic33NextjsHtml = `
     <p class="leading-7 text-[var(--text-muted)]"><strong class="text-[var(--text-main)]">فحص عملي:</strong> جرّب رابطًا لمعرّف غائب، ثم حاكِ فشل التحميل لمعرّف موجود. يجب أن تختلف الرسالة والإجراء التالي؛ نجاح الحالتين على بيانات تمثيلية يثبت سلوك الصفحة فقط.</p>
   </section>
 
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="next-query-filter-proof">
+    <h4 id="next-query-filter-proof" class="text-lg font-black">مختبر عقد الرابط: فلتر واحد ولا معاملان بنفس الاسم؟</h4>
+    <p class="mt-2 leading-7">في صفحة الكتالوج التدريبية، اتفقنا على فلتر حالة اختياري بحد أقصى قيمة واحدة: available أو maintenance. إذا فتح الطالب رابطًا مباشرًا فيه <bdi dir="ltr"><code>status=available&amp;status=maintenance</code></bdi>، فإن قراءة أول قيمة فقط تخفي التكرار. يجب أن يختار المشروع ما يقبله صراحةً؛ هذا عقد تدريبي أحادي الاختيار، وليس قاعدة لكل فلاتر متعددة.</p>
+    <div class="my-3 grid gap-2 sm:grid-cols-2">
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>قراءة الرابط</strong><p class="mt-1 text-sm leading-7">غياب status يعني «الكل» في المثال. الفراغ أو التكرار أو قيمة مجهولة تعني فلترًا غير صالح، لا قائمة فارغة.</p></div>
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>تغيير الفلتر</strong><p class="mt-1 text-sm leading-7">من صفحة 3 مع فرز name، اختيار حالة جديدة يبدأ من الصفحة الأولى ويحافظ على الفرز المسموح. لا ينسخ كل المعاملات إلى الرابط.</p></div>
+    </div>
+    <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>route_filter_lab.mjs</code></bdi> وشغّل <bdi dir="ltr"><code>node route_filter_lab.mjs</code></bdi> (Node.js 22+). نستخدم URL وURLSearchParams لقيم محلية على عنوان تدريبي غير قابل للاستخدام كخدمة. لا يُرسل أي طلب أو يفتح صفحة. توقّع النتائج قبل التشغيل.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">JavaScript / Node · route_filter_lab.mjs</span><button class="copy-btn" type="button" aria-label="نسخ مختبر عقد فلتر الرابط">نسخ الكود</button></div>
+      <pre class="code-content"><code>import assert from "node:assert/strict";
+
+const base = "https://course.example.invalid/equipment";
+const allowed = new Set(["available", "maintenance"]);
+
+function readStatus(url) {
+  const values = url.searchParams.getAll("status");
+  if (values.length === 0) return { kind: "all" };
+  if (values.length !== 1 || !allowed.has(values[0])) {
+    return { kind: "invalid" };
+  }
+  return { kind: "filtered", status: values[0] };
+}
+
+function filterLink(url, nextStatus) {
+  if (nextStatus !== "all" &amp;&amp; !allowed.has(nextStatus)) {
+    throw new Error("Unknown filter");
+  }
+  const next = new URL(base);
+  // The new link preserves only this exercise's public sort parameter.
+  const sorts = url.searchParams.getAll("sort");
+  if (sorts.length === 1 &amp;&amp; sorts[0] === "name") {
+    next.searchParams.set("sort", sorts[0]);
+  }
+  if (nextStatus !== "all") {
+    next.searchParams.set("status", nextStatus);
+  }
+  // Omit page to restart this exercise on page one.
+  return next.pathname + next.search;
+}
+
+const cases = [
+  ["absent", "", { kind: "all" }],
+  ["empty", "?status=", { kind: "invalid" }],
+  ["valid", "?status=available", { kind: "filtered", status: "available" }],
+  ["encoded", "?status=%61vailable", { kind: "filtered", status: "available" }],
+  ["duplicate", "?status=available&amp;status=maintenance", { kind: "invalid" }],
+  ["same twice", "?status=available&amp;status=available", { kind: "invalid" }],
+  ["unknown", "?status=retired", { kind: "invalid" }],
+];
+
+for (const [label, query, expected] of cases) {
+  const actual = readStatus(new URL(base + query));
+  assert.deepEqual(actual, expected, label);
+  console.log(label, JSON.stringify(actual));
+}
+
+const old = new URL(base + "?sort=name&amp;page=3&amp;status=available&amp;note=TRAINING");
+const before = old.href;
+const changed = filterLink(old, "maintenance");
+const cleared = filterLink(old, "all");
+assert.equal(changed, "/equipment?sort=name&amp;status=maintenance");
+assert.equal(cleared, "/equipment?sort=name");
+assert.equal(old.href, before);
+assert.throws(() =&gt; filterLink(old, "retired"), /Unknown filter/);
+assert.equal(filterLink(new URL(base+"?sort=name&amp;sort=name"),"all"),"/equipment");
+console.log("changed", changed);
+console.log("cleared", cleared);
+console.log("Local URL values only; Next.js routes and API NOT RUN");</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف حالات القراءة والرابط الناتج</summary>
+      <ul class="space-y-2 text-sm leading-7">
+        <li>غياب status مقبول كحالة all. القيمة available مباشرةً أو بترميز الحرف الأول تُقرأ بنفس القيمة. الفراغ والتكرار حتى لو بنفس القيمة وretired ترفضها قاعدة المثال.</li>
+        <li>الرابط الجديد: <bdi dir="ltr" class="block [overflow-wrap:anywhere]">/equipment?sort=name&amp;status=maintenance</bdi>، والمسح: <bdi dir="ltr" class="block [overflow-wrap:anywhere]">/equipment?sort=name</bdi>. page غير موجود في الرابطين؛ العقد يجعل غيابه الصفحة الأولى. المعامل الإضافي note عينة اصطناعية غير مسموحة لإعادة نشرها؛ لم يُنسخ.</li>
+        <li>لو استبدلت getAll بقراءة أول قيمة دون فحص التكرار، جرّب حالة duplicate مرة ثانية. ولو نسخت كل معاملات الرابط السابق دون إعادة الصفحة الأولى، افحص الرابط كاملًا، لا قيمة الفلتر وحدها. فشل الفحص يجب أن يبقى ظاهرًا.</li>
+      </ul>
+      <p class="mt-2 leading-7">هذه تجربة عقد URL قبل بناء التنقل. في Next.js الفعلي، حوّل قيم المسار إلى نفس قرار القراءة وفق إصدار إطارك، ثم افحص فتح الرابط بالمتصفح والتحديث وزر الرجوع بعد تغيير الفلتر. لا تحوّل فلترًا غير صالح بصمت إلى «ما في معدات». اعرض إجراء تصحيح واضحًا. لا تضع مسودة خاصة أو رمزًا سريًا في عنوان قابل للمشاركة.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>طبّق على مشروعك:</strong> وثّق في <bdi dir="ltr"><code>docs/NEXTJS_ROUTING_SPEC.md</code></bdi> المعاملات المسموحة، الفرق بين الغياب والخطأ، ومتى تعاد الصفحة الأولى وما يحتفظ به الرابط. قارن الرابط والمحتوى الظاهر فعليًا. لم نختبر Next.js routes أو API أو صلاحيات أو تاريخ المتصفح في هذا المثال؛ اكتب «لم يُنفّذ» للحالات التي لم تفحصها.</p>
+    <a href="#next-equipment-route-outcomes" class="inline-flex min-h-[44px] items-center rounded-md px-2 font-bold underline">راجع الفرق بين فلتر غير صالح أو سجل غائب أو فشل التحميل</a>
+    <!-- reader-example-return:next-query-filter-proof -->
+  </section>
+
   <!-- 3. Explicit Educational Boundary: Frontend-Only (No Real Backend) -->
   <div class="content-block mt-8">
     <div class="callout warning my-6">
