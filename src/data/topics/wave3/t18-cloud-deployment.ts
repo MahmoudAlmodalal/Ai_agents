@@ -824,6 +824,7 @@ for label, ddl, closed, expected in cases:
       <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>ثلاث استجابات ناجحة</strong><p><bdi dir="ltr">A/r2 · A/r2 · A/r2</bdi>. العدد 3 طلبات، مش 3 نسخ من الخدمة. B وC غير مفحوستين في هذه الجولة.</p></div>
       <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>توزيع مُعرّف في العينة</strong><p><bdi dir="ltr">A/r2 · B/r1 · C/503</bdi>. B مختلفة عن الهدف، وC أرجعت خطأ بلا هوية إصدار؛ لا نخترع لها r1 أو r2. فحصنا هذه الطلبات، ولم نثبت اكتمال النشر.</p></div>
     </div>
+    <p class="mt-2 leading-7"><strong>داخل الجولة نفسها:</strong> إذا ظهر A/r2 ثم A/r1، لا تحسب A ضمن «مطابقة» و«قديمة» معًا، ولا تأخذ آخر رد فقط. احفظ الردّين وصنّف A «متعارضة». أما إذا ظهر A/r2 ثم A/503 دون إصدار، فقد شاهدنا r2 مرةً وفشل طلب لاحق؛ هذا ليس إصدارًا ثانيًا معروفًا ولا دليل جاهزية. لذلك نفصل المجموعات الأربع لهوية الإصدار عن عدّاد حالات فشل الطلب.</p>
     <p class="mt-3 leading-7">انسخ المثال إلى <bdi dir="ltr"><code>replica_readback_lab.mjs</code></bdi> وشغّله بـ <bdi dir="ltr"><code>node replica_readback_lab.mjs</code></bdi> (Node.js 22+). يشغّل خادم HTTP واحدًا على <bdi dir="ltr">127.0.0.1</bdi> بمنفذ يختاره النظام، ويمثّل النسخ الثلاث بقيم ثابتة في الذاكرة. كل الطلبات لنفس المسار المحلي ولها مهلة؛ لا تتصل بأي مزود أو خدمة إنتاجية. تُقارن كل استجابة فعلية بقائمة النسخ والنتائج المحددة مسبقًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Node.js · replica_readback_lab.mjs · local HTTP</span><button class="copy-btn" type="button" aria-label="نسخ مختبر هوية نسخ الخدمة">نسخ الكود</button></div>
@@ -837,14 +838,16 @@ const target = "r2";
 const revisions = new Map([["A", "r2"], ["B", "r1"], ["C", null]]);
 let sticky = true;
 let index = 0;
+let scripted = [];
 
 const server = createServer((request, response) =&gt; {
   if (request.method !== "GET" || request.url !== "/version") {
     response.writeHead(404).end();
     return;
   }
-  const replica = sticky ? "A" : roster[index++ % roster.length];
-  const revision = revisions.get(replica);
+  const next = scripted.shift();
+  const replica = next ? next[0] : (sticky ? "A" : roster[index++ % roster.length]);
+  const revision = next ? next[1] : revisions.get(replica);
   response.writeHead(revision === null ? 503 : 200, {
     "Content-Type": "application/json",
     "Cache-Control": "no-store",
@@ -863,33 +866,55 @@ async function inspect(label, expectedRows, expectedCounts) {
     rows.push([body.replica, response.status, body.revision]);
   }
   assert.deepEqual(rows, expectedRows);
-  const matches = roster.filter(id =&gt; rows.some(r =&gt; r[0] === id &amp;&amp;
-    r[1] === 200 &amp;&amp; r[2] === target));
-  const old = roster.filter(id =&gt; rows.some(r =&gt; r[0] === id &amp;&amp;
-    r[1] === 200 &amp;&amp; typeof r[2] === "string" &amp;&amp; r[2] !== target));
-  const unknown = roster.filter(id =&gt; !matches.includes(id) &amp;&amp; !old.includes(id));
-  assert.deepEqual([matches, old, unknown], expectedCounts);
+  const matches = [], old = [], conflicted = [], unknown = [];
+  const failed = roster.filter(id =&gt; rows.some(r =&gt; r[0] === id &amp;&amp; r[1] !== 200));
+  for (const id of roster) {
+    const seen = new Set(rows.filter(r =&gt; r[0] === id &amp;&amp; r[1] === 200 &amp;&amp;
+      typeof r[2] === "string").map(r =&gt; r[2]));
+    if (seen.size &gt; 1) conflicted.push(id);
+    else if (seen.size === 0) unknown.push(id);
+    else if (seen.has(target)) matches.push(id);
+    else old.push(id);
+  }
+  const groups = [matches, old, conflicted, unknown];
+  assert.deepEqual(groups.flat().sort(), [...roster].sort());
+  assert.deepEqual([...groups, failed], expectedCounts);
   console.log(label + ": " + rows.map(r =&gt; r.map(cell =&gt; cell ?? "unknown").join("/")).join(", "));
   console.log("200 responses=" + rows.filter(r =&gt; r[1] === 200).length +
     " | matching=" + matches.join(",") + " | old=" + old.join(",") +
-    " | unknown=" + unknown.join(","));
+    " | conflict=" + conflicted.join(",") + " | unknown=" + unknown.join(",") +
+    " | failed=" + failed.join(","));
 }
 try {
   await inspect("sticky", [
     ["A", 200, "r2"], ["A", 200, "r2"], ["A", 200, "r2"]
-  ], [["A"], [], ["B", "C"]]);
+  ], [["A"], [], [], ["B", "C"], []]);
 
   sticky = false;
   await inspect("routed", [
     ["A", 200, "r2"], ["B", 200, "r1"], ["C", 503, null]
-  ], [["A"], ["B"], ["C"]]);
+  ], [["A"], ["B"], [], ["C"], ["C"]]);
+
+  // Within one round, two valid version observations for A disagree.
+  scripted = [["A", "r2"], ["A", "r1"], ["B", "r2"]];
+  await inspect("conflicting identity", [
+    ["A", 200, "r2"], ["A", 200, "r1"], ["B", 200, "r2"]
+  ], [["B"], [], ["A"], ["C"], []]);
+
+  // A later failed request has no version. Keep the successful observation
+  // AND the failure; neither proves that A is currently ready.
+  scripted = [["A", "r2"], ["A", null], ["B", "r2"]];
+  await inspect("read then failure", [
+    ["A", 200, "r2"], ["A", 503, null], ["B", 200, "r2"]
+  ], [["A", "B"], [], [], ["C"], ["A"]]);
+  assert.equal(scripted.length, 0);
 
   // Synthetic rollout completion; this does not deploy a real replica.
   revisions.set("B", "r2");
   revisions.set("C", "r2");
   await inspect("after fixture update", [
     ["A", 200, "r2"], ["B", 200, "r2"], ["C", 200, "r2"]
-  ], [["A", "B", "C"], [], []]);
+  ], [["A", "B", "C"], [], [], [], []]);
 } finally {
   await new Promise((resolve, reject) =&gt; {
     server.close(error =&gt; error ? reject(error) : resolve());
@@ -899,14 +924,18 @@ try {
     <details class="mt-3 -mx-1 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:mx-0 sm:p-3">
       <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتيجة الطلبات وهويات النسخ المعروفة</summary>
       <pre dir="ltr" class="overflow-x-auto whitespace-pre-wrap break-words text-left text-sm leading-6" aria-label="مخرجات هوية نسخ الخدمة المتوقعة">sticky: A/200/r2, A/200/r2, A/200/r2
-200 responses=3 | matching=A | old= | unknown=B,C
+200 responses=3 | matching=A | old= | conflict= | unknown=B,C | failed=
 routed: A/200/r2, B/200/r1, C/503/unknown
-200 responses=2 | matching=A | old=B | unknown=C
+200 responses=2 | matching=A | old=B | conflict= | unknown=C | failed=C
+conflicting identity: A/200/r2, A/200/r1, B/200/r2
+200 responses=3 | matching=B | old= | conflict=A | unknown=C | failed=
+read then failure: A/200/r2, A/503/unknown, B/200/r2
+200 responses=2 | matching=A,B | old= | conflict= | unknown=C | failed=A
 after fixture update: A/200/r2, B/200/r2, C/200/r2
-200 responses=3 | matching=A,B,C | old= | unknown=</pre>
-      <p class="mt-2 leading-7">بعد تغيير بيانات العينة فقط، رأينا r2 من A وB وC. التغطية هنا تستند إلى قائمة ثابتة معروفة ومطابقة الردود، وليس إلى تكرار 200. لم ننشر ثلاث عمليات حقيقية. إذا ظهرت هويتان متعارضتان لنفس النسخة أثناء الفحص الفعلي، احتفظ بالمشاهدتين ولا تخفِ القديمة تحت أحدث رد.</p>
+200 responses=3 | matching=A,B,C | old= | conflict= | unknown= | failed=</pre>
+      <p class="mt-2 leading-7">بعد تغيير بيانات العينة فقط، رأينا r2 من A وB وC. التغطية هنا تستند إلى قائمة ثابتة معروفة ومطابقة الردود، وليس إلى تكرار 200. لم ننشر ثلاث عمليات حقيقية. في الجولة المتعارضة A في conflict فقط، رغم نجاح الردّين. في جولة الفشل بعد القراءة A ضمن matching (إصدار مرصود) وfailed (فشل طلب) لأنهما سؤالان مختلفان. ليست matching وحدها دليل جاهزية حالية. لا تخفِ أي مشاهدة متعارضة تحت أحدث رد.</p>
     </details>
-    <p class="mt-3 leading-7">في تقرير مشروعك، اربط هدف النشر (commit/build أو معرّف نسخة موثوق) بسجل تشغيل مأذون ومعلومات توزيع الحركة، وافصل النسخ المطابقة والمختلفة والغير مؤكدة. إذا لم تتوفر قائمة النسخ من مصدر موثوق فلا تدّع تغطيتها كلها. اجعل فحص الهوية في بيئة اختبار أو تشخيص معتمد دون كشف معلومات تشغيل حساسة للعموم؛ افحص الرحلة والمخطط والصلاحيات مستقلًا. المثال HTTP محلي داخل عملية واحدة ولا يثبت موازن حمل أو جلسات أو CDN أو نشرًا حقيقيًا أو تحقق قاعدة البيانات. <a href="#compatible-column-rename" class="inline-flex min-h-[44px] items-center font-bold underline">راجع توافق المخطط خلال وجود نسختين من التطبيق</a>.</p>
+    <p class="mt-3 leading-7">في تقرير مشروعك، اربط هدف النشر (commit/build أو معرّف نسخة موثوق) بسجل تشغيل مأذون ومعلومات توزيع الحركة، وافصل النسخ ذات الإصدار المرصود المطابق أو المختلف أو المتعارض أو غير المعروف، وسجّل فشل الطلبات مستقلًا. إذا لم تتوفر قائمة النسخ من مصدر موثوق فلا تدّع تغطيتها كلها. اجعل فحص الهوية في بيئة اختبار أو تشخيص معتمد دون كشف معلومات تشغيل حساسة للعموم؛ افحص الرحلة والمخطط والصلاحيات مستقلًا. المثال HTTP محلي داخل عملية واحدة ولا يثبت موازن حمل أو جلسات أو CDN أو نشرًا حقيقيًا أو تحقق قاعدة البيانات. <a href="#compatible-column-rename" class="inline-flex min-h-[44px] items-center font-bold underline">راجع توافق المخطط خلال وجود نسختين من التطبيق</a>.</p>
     <!-- reader-example-return:backend-replica-readback-proof -->
   </section>
 
