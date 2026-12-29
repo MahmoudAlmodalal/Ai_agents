@@ -92,6 +92,8 @@ test('without JavaScript the demo worksheet downloads blank and its contribution
     expect(presentation).not.toContain('إجابات المشاركين');
     expect(presentation).toContain('وقت فحص الوصول، وقت انتهاء الرابط والمنطقة الزمنية، موعد المراجعة');
     expect(presentation).not.toContain('فتح وقت فحص الخميس');
+    expect(presentation).toMatch(/إذا جُمعت تغييرات الفريق في commit أو نسخة واحدة:.*لكل جزء من نفّذه أو راجعه أو اختبره.*مصدر الإثبات غير الحسّاس أو غير مؤكّد/);
+    expect(presentation).not.toMatch(/DEMO-R7|QA-R7|زميلي نفّذ منطق الحفظ/);
     expect(rehearsalNotes).toContain('ما جرّبته أثناء التدريب: [الجزء الذي عرضته في التدريب / لم أجرّبه بعد]');
     expect(rehearsalNotes).toContain('تغيير واحد للجولة الجاية: [ما ستختصره أو توضّح أنه لم يُعرض]');
     expect(rehearsalNotes).not.toMatch(/طالب الجامعة|BorrowHub|تم التدريب/);
@@ -103,6 +105,19 @@ test('without JavaScript the demo worksheet downloads blank and its contribution
     await expect(example.getByRole('listitem')).toHaveCount(3);
     await expect(example).toContainText('حالة الاختبار: لم تُنفّذ');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    const attribution = page.getByRole('region', { name: 'التعديل الأخير باسمي. هل هذا يعني إنّي كتبت كل الميزة؟', exact: true });
+    await expect(attribution.locator('bdi code')).toHaveText(['DEMO-R7','QA-R7']);
+    await expect(attribution).toContainText('مش دليل كافي على مين كتب كل جزء أو نسبة مساهمة كل شخص');
+    await expect(attribution).toContainText('زميله نفّذ منطق الحفظ، والوكيل اقترح مسودة الاختبار');
+    await expect(attribution).toContainText('مساهمة محدّدة في المراجعة والاختبار');
+    await expect(attribution).toContainText('القراءة المستقلة من قاعدة البيانات لم تُفحص');
+    await expect(attribution).toContainText('ما تخترع نسبة مساهمة من السجل ولا تغيّر التاريخ');
+    await expect(attribution).toContainText('لم ننفّذ اختبارًا أو نراجع مستودع فريق حقيقي');
+    const blankLink = attribution.getByRole('link', { name: 'وثّق كل مساهمة ودليلها في القالب الفارغ' });
+    expect((await blankLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await blankLink.press('Enter');
+    await expect(page.locator('#demo-case-study-blank')).toBeFocused();
+    await expect(field).toHaveValue(worksheet);
     await example.getByRole('link', { name: /راجع الموضوع/ }).press('Enter');
     await expect(page).toHaveURL('/learn/project-portfolio-entry#topic-58-portfolio');
     await expect(page.locator('#topic-58-portfolio')).toBeVisible();
