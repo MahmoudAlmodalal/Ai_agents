@@ -2,6 +2,13 @@ import { test, expect } from '@playwright/test';
 
 test.use({ serviceWorkers: 'block' });
 
+// These tests read intercepted chunk bodies asynchronously. Settle the
+// handlers before Playwright disposes the response/context on teardown.
+// Gated routes are released by each test's finally block.
+test.afterEach(async ({ page }) => {
+  await page.unrouteAll({ behavior: 'wait' });
+});
+
 test('cold full-text search reports loading and failure without a false zero, then retries locally', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 820 });
   let requested = 0;

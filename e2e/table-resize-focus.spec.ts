@@ -33,9 +33,28 @@ test('a focused authored table retains its name and focus after its columns fit'
 
 test('widening a table in quick preview does not turn arrow keys into lesson navigation',async({page})=>{
   await page.setViewportSize({width:320,height:800});
-  await page.goto('/');
-  await page.getByRole('button',{name:'البحث',exact:true}).press('Enter');
-  await page.getByRole('searchbox',{name:'ابحث في المواضيع',exact:true}).fill('tailwind-css-responsive');
+  // Reproduce a slow initial render: the native disabled search button
+  // deliberately does not react to Enter before the catalog is ready.
+  let release=()=>{};
+  const gate=new Promise<void>(resolve=>{release=resolve;});
+  await page.route(/\/_next\/static\/chunks\/.*\.js(?:\?|$)/,async route=>{
+    await gate;await route.continue();
+  });
+  const header=page.locator('.site-header-sub');
+  const toggle=header.getByRole('button',{name:'البحث',exact:true});
+  const search=header.getByRole('searchbox',{name:'ابحث في المواضيع',exact:true});
+  try{
+    await page.goto('/',{waitUntil:'commit'});
+    await expect(toggle).toBeDisabled();
+    await toggle.press('Enter');
+    await expect(toggle).toHaveAttribute('aria-expanded','false');
+    await expect(search).toHaveCount(0);
+  }finally{release();}
+  await expect(toggle).toBeEnabled();
+  await toggle.press('Enter');
+  await expect(toggle).toHaveAttribute('aria-expanded','true');
+  await expect(search).toBeFocused();
+  await search.fill('tailwind-css-responsive');
   const opener=page.locator('article.topic-card').filter({has:page.locator('a[data-catalog-result="tailwind-css-responsive:read"]')}).getByRole('button',{name:'معاينة سريعة'});
   await expect(opener).toBeVisible();await opener.press('Enter');
   const dialog=page.getByRole('dialog',{name:/Tailwind/});
