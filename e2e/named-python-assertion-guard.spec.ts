@@ -36,7 +36,7 @@ const cases=[
   ["full-stack-journey-testing","test-expected-failure-proof","expected_failure_lab.py","3f95d7476aa0458cf6381a58b82ad2f389a33a88ce295b6ecd573e8658698ba7"],
   ["database-performance-engineering","db-index-plan-proof","index_plan_lab.py","0b1ff44de38ec280874cf53018d1829d6d93e1b84274ecd26264b846204f3e5b"],
   ["database-performance-engineering","db-date-range-index-proof","date_range_index_lab.py","9fb58602116b7c09ca6660ec0bd13db4630af383f795b42e030cff3bbdab013c"],
-  ["database-performance-engineering","db-coverage-aggregate-proof","coverage_aggregate.py","6e7c63d921daf07b3784707e32ed064a50c01a490dd91b0027c47e3a7dd91072"],
+  ["database-performance-engineering","db-coverage-aggregate-proof","coverage_aggregate.py","af73ce8162fc6662d9a1f8895565e7c4dfbf12c0cc5b443747e93b4e3b4e7e04"],
   ["database-performance-engineering","db-pooled-percentile-proof","percentile_pool_lab.py","521a508ce56d450bc564acc263b9e9cdd8b35eb092888ac399d6c95fa8c688f6"],
   ["docker-container-workflow","docker-layer-removal-proof","oci_layer_lab.py","693519b7c12a5f60e505e0d3bee355f7bf57bf2fb27c785fa453b22ce6562ce9"],
   ["docker-container-workflow","docker-compose-config-proof","compose_config_lab.py",null],

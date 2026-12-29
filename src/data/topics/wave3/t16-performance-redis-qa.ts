@@ -525,8 +525,9 @@ with closing(sqlite3.connect(":memory:")) as db:
 
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="db-coverage-aggregate-proof">
     <h4 id="db-coverage-aggregate-proof" class="text-lg font-black">مختبر: مجموع الطلبات صفر، ولا فترات ما انقاست؟</h4>
-    <p class="mt-2 leading-7">في تقرير اصطناعي لعدد الطلبات المستلمة بكل فترة منفصلة، نعرف مسبقًا الفترات المطلوبة من جدول مستقل. بعض الفترات فيها عدّ مؤكد صفر، وبعضها ما فيها سجل، وبعضها فيه سجل وقيمته <bdi dir="ltr"><code>NULL</code></bdi> (العدّ غير معلوم). القاعدة في هذا المثال: لا نعطي مجموعًا كاملًا إلا إذا اتقاست كل الفترات المطلوبة. الأعداد هنا للطلبات في فترات لا تتداخل، مش عدد الأشخاص أو مجموع رصيد مخزون.</p>
-    <p class="mt-2 leading-7">توقّع قبل التشغيل: المجموعة A فيها أربع فترات، منها صفر مؤكّد، فترة بلا سجل، فترة بسجل لكن العدد مجهول، وفترة فيها 3 طلبات. B فترتان مقاستا وكل واحدة صفر. C فترتان بلا أي قياس. D فترتان كاملتان (2 و3). لو بدأنا من جدول القياسات وحده، ممكن تختفي C. ولو استخدمنا <bdi dir="ltr"><code>COALESCE(SUM(...),0)</code></bdi> فسوف تتساوى B وC في الرقم المعروض رغم اختلاف الدليل.</p>
+    <p class="mt-2 leading-7">في تقرير اصطناعي لعدد الطلبات المستلمة بكل فترة منفصلة، نعرف مسبقًا الفترات المطلوبة من جدول مستقل. بعض الفترات فيها عدّ مؤكد صفر، وبعضها ما فيها سجل، وبعضها فيه سجل وقيمته <bdi dir="ltr"><code>NULL</code></bdi> (العدّ غير معلوم). نفترض أن القياس الصالح في هذا التقرير عدد صحيح مخزّن غير سالب. القيم المخزّنة الأخرى تصنّف غير صالحة بدل اعتبارها عدًّا. القاعدة في هذا المثال: لا نعطي مجموعًا كاملًا إلا إذا اتقاست كل الفترات المطلوبة. الأعداد هنا للطلبات في فترات لا تتداخل، مش عدد الأشخاص أو مجموع رصيد مخزون.</p>
+    <p class="mt-2 leading-7">توقّع قبل التشغيل: المجموعة A فيها أربع فترات، منها صفر مؤكّد، فترة بلا سجل، فترة بسجل لكن العدد مجهول، وفترة فيها 3 طلبات. B فترتان مقاستا وكل واحدة صفر. C فترتان بلا أي قياس. D فترتان كاملتان (2 و3). وفي E وصل أربعة سجلات، لكن قيمها 0 و1.5 والنص unknown و2. هل وصول كل الصفوف يثبت أن الفترات الأربع مقاسة؟ لو بدأنا من جدول القياسات وحده، ممكن تختفي C. ولو استخدمنا <bdi dir="ltr"><code>COALESCE(SUM(...),0)</code></bdi> فسوف تتساوى B وC في الرقم المعروض رغم اختلاف الدليل.</p>
+    <p class="mt-2 leading-7"><strong>قبل التجميع:</strong> في جدول SQLite عادي (غير STRICT)، قد يبقى كسر أو نص غير رقمي رغم اسم النوع <bdi dir="ltr"><code>INTEGER</code></bdi> وحتى مع فحص المقارنة بالسالب في العينة. لذلك قد يعدّ <bdi dir="ltr"><code>COUNT(requests)</code></bdi> كل قيم E ويعطي <bdi dir="ltr"><code>SUM</code></bdi> قيمة 3.5. نحافظ على السجلات الموجودة، ونصنّفها من <bdi dir="ltr"><code>typeof</code></bdi> وقيمتها المخزّنة، ثم نجمع الصالح فقط. هذا فحص تقرير فوق عينة قديمة، لا بديل عن رفض المدخل غير الصالح عند الاستقبال.</p>
     <p class="mt-2 leading-7">انسخ المقطع باسم <bdi dir="ltr"><code>coverage_aggregate.py</code></bdi> وشغّله بـ Python 3.11+ دون <bdi dir="ltr"><code>-O</code></bdi>. الجدولان في ذاكرة SQLite مع مفتاح فريد لكل فترة؛ لا شبكة ولا قاعدة مشروعك. يبدأ الربط من الفترات المتوقعة، ولا نستنتج الفترات المفقودة من القياسات وحدها.</p>
     <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
@@ -552,62 +553,101 @@ with closing(sqlite3.connect(":memory:")) as db:
       );
       INSERT INTO expected VALUES
         ('A',1),('A',2),('A',3),('A',4),
-        ('B',1),('B',2),('C',1),('C',2),('D',1),('D',2);
+        ('B',1),('B',2),('C',1),('C',2),('D',1),('D',2),
+        ('E',1),('E',2),('E',3),('E',4);
       INSERT INTO measured VALUES
         ('A',1,0),('A',3,NULL),('A',4,3),
-        ('B',1,0),('B',2,0),('D',1,2),('D',2,3);
+        ('B',1,0),('B',2,0),('D',1,2),('D',2,3),
+        ('E',1,0),('E',2,1.5),('E',3,'unknown'),('E',4,2);
     """)
-    detail = db.execute("""
-      SELECT e.batch, e.slot,
-        CASE WHEN m.slot IS NULL THEN 'missing-row'
-             WHEN m.requests IS NULL THEN 'unknown-value'
-             ELSE 'measured' END,
-        m.requests
-      FROM expected e
-      LEFT JOIN measured m ON (m.batch,m.slot)=(e.batch,e.slot)
-      WHERE e.batch = 'A' ORDER BY e.slot
+    # Observe raw storage in the deliberately non-STRICT fixture.
+    raw_e = db.execute("""
+      SELECT slot, requests, typeof(requests)
+      FROM measured WHERE batch='E' ORDER BY slot
     """).fetchall()
-    totals = db.execute("""
-      SELECT e.batch, COUNT(*) AS expected_slots,
-        COUNT(m.slot) AS received_slots,
-        COUNT(m.requests) AS measured_slots,
-        COUNT(*) - COUNT(m.slot) AS missing_rows,
-        COUNT(m.slot) - COUNT(m.requests) AS unknown_values,
-        SUM(m.requests) AS known_subtotal,
-        COALESCE(SUM(m.requests),0) AS naive_total,
-        CASE WHEN COUNT(m.requests) = COUNT(*)
-             THEN SUM(m.requests) ELSE NULL END AS complete_total
-      FROM expected e
-      LEFT JOIN measured m ON (m.batch,m.slot)=(e.batch,e.slot)
-      GROUP BY e.batch ORDER BY e.batch
+    assert raw_e == [
+        (1,0,'integer'), (2,1.5,'real'), (3,'unknown','text'), (4,2,'integer')
+    ]
+    naive_e = db.execute("""
+      SELECT COUNT(requests), SUM(requests)
+      FROM measured WHERE batch='E'
+    """).fetchone()
+    assert naive_e == (4,3.5)
+
+    # A fixed shared CTE classifies each expected slot before aggregation.
+    classified = """
+      WITH slots AS (
+        SELECT e.batch, e.slot, m.slot AS received_slot,
+          m.requests AS raw_requests,
+          CASE WHEN m.slot IS NULL THEN 'missing-row'
+               WHEN m.requests IS NULL THEN 'unknown-value'
+               WHEN typeof(m.requests) != 'integer' OR m.requests &lt; 0
+                    THEN 'invalid-value'
+               ELSE 'measured' END AS state
+        FROM expected e
+        LEFT JOIN measured m ON (m.batch,m.slot)=(e.batch,e.slot)
+      ), classified AS (
+        SELECT *, CASE WHEN state='measured' THEN raw_requests
+                       ELSE NULL END AS valid_requests
+        FROM slots
+      )
+    """
+    detail = db.execute(classified + """
+      SELECT batch, slot, state, valid_requests
+      FROM classified WHERE batch='A' ORDER BY slot
+    """).fetchall()
+    detail_e = db.execute(classified + """
+      SELECT batch, slot, state, valid_requests
+      FROM classified WHERE batch='E' ORDER BY slot
+    """).fetchall()
+    totals = db.execute(classified + """
+      SELECT batch, COUNT(*) AS expected_slots,
+        COUNT(received_slot) AS received_slots,
+        COUNT(valid_requests) AS measured_slots,
+        COUNT(*) - COUNT(received_slot) AS missing_rows,
+        SUM(CASE WHEN state='unknown-value' THEN 1 ELSE 0 END) AS unknown_values,
+        SUM(CASE WHEN state='invalid-value' THEN 1 ELSE 0 END) AS invalid_values,
+        SUM(valid_requests) AS known_subtotal,
+        COALESCE(SUM(raw_requests),0) AS naive_total,
+        CASE WHEN COUNT(valid_requests) = COUNT(*)
+             THEN SUM(valid_requests) ELSE NULL END AS complete_total
+      FROM classified GROUP BY batch ORDER BY batch
     """).fetchall()
     assert detail == [
         ('A',1,'measured',0), ('A',2,'missing-row',None),
         ('A',3,'unknown-value',None), ('A',4,'measured',3),
     ]
+    assert detail_e == [
+        ('E',1,'measured',0), ('E',2,'invalid-value',None),
+        ('E',3,'invalid-value',None), ('E',4,'measured',2),
+    ]
     assert totals == [
-        ('A',4,3,2,1,1,3,3,None),
-        ('B',2,2,2,0,0,0,0,0),
-        ('C',2,0,0,2,0,None,0,None),
-        ('D',2,2,2,0,0,5,5,5),
+        ('A',4,3,2,1,1,0,3,3,None),
+        ('B',2,2,2,0,0,0,0,0,0),
+        ('C',2,0,0,2,0,0,None,0,None),
+        ('D',2,2,2,0,0,0,5,5,5),
+        ('E',4,4,2,0,0,2,2,3.5,None),
     ]
     print("A slots:", detail)
+    print("E raw:", raw_e, "naive count/sum:", naive_e)
+    print("E slots:", detail_e)
     for row in totals:
         print(row)
     print("SQLite fixtures only; real telemetry / PostgreSQL / speed: NOT RUN")</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
       <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف تفسير العدّ والمجموع</summary>
-      <p class="mt-2 text-sm leading-7"><bdi dir="ltr"><code>COUNT(*)</code></bdi> يعد الفترات المتوقعة بعد الربط، و<bdi dir="ltr"><code>COUNT(m.slot)</code></bdi> يعد السجلات الواصلة، و<bdi dir="ltr"><code>COUNT(m.requests)</code></bdi> يعد القيم المعلومة بما فيها الصفر. الفرق بين الأول والثاني هو عدد السجلات الناقصة، وبين الثاني والثالث هو عدد القيم المجهولة في سجلات وصلت.</p>
+      <p class="mt-2 text-sm leading-7"><bdi dir="ltr"><code>COUNT(*)</code></bdi> يعد الفترات المتوقعة بعد الربط، و<bdi dir="ltr"><code>COUNT(received_slot)</code></bdi> يعد السجلات الواصلة، و<bdi dir="ltr"><code>COUNT(valid_requests)</code></bdi> يعد القيم الصالحة بما فيها الصفر. الفرق بين الأول والثاني عدد السجلات الناقصة. ونفصل القيم المجهولة والقيم غير الصالحة في السجلات الواصلة حسب الحالة؛ لا نستخدم مجرد <bdi dir="ltr"><code>COUNT(raw_requests)</code></bdi> للتغطية.</p>
       <ul class="mt-2 space-y-2 list-disc ps-5 text-sm leading-7">
         <li><strong>A:</strong> 2 من 4 فترات مقاسة؛ المجموع الجزئي 3، والمجموع الكامل غير معلوم.</li>
         <li><strong>B:</strong> 2 من 2 فترات مقاسة؛ المجموع الكامل صفر مؤكّد.</li>
         <li><strong>C:</strong> 0 من 2 فترات مقاسة؛ المجموع الجزئي والكامل غير معلومَين. تحويل المجموع إلى صفر يخفي غياب الدليل.</li>
         <li><strong>D:</strong> 2 من 2 فترات مقاسة؛ المجموع الكامل 5.</li>
+        <li><strong>E:</strong> أربعة سجلات واصلة، لكن فترتين صالحتين فقط. عدد القيم غير الصالحة 2، والمجموع الجزئي 2، والمجموع الكامل غير معلوم. العدّ الخام 4 والمجموع الخام 3.5 غير صالحين كدليل قبول.</li>
       </ul>
-      <p class="mt-2 leading-7"><bdi dir="ltr"><code>None</code></bdi> في ناتج Python يمثّل <bdi dir="ltr"><code>NULL</code></bdi>، لا العدد صفر. اذكر التغطية والمجموع الجزئي إن وُجد، منفصلًا عن المجموع الكامل. افحص حالة وجود سجل بسجلته قيمة مجهولة وحالة عدم وصول سجل كل واحدة لحالها.</p>
+      <p class="mt-2 leading-7"><bdi dir="ltr"><code>None</code></bdi> في ناتج Python يمثّل <bdi dir="ltr"><code>NULL</code></bdi>، لا العدد صفر. اذكر التغطية والمجموع الجزئي إن وُجد، منفصلًا عن المجموع الكامل. افحص غياب السجل، والقيمة المجهولة وغير الصالحة كل حالة على حدة. ترتيب أعمدة الناتج: المجموعة، المتوقع، الواصل، المقاس، الصفوف المفقودة، القيم المجهولة، القيم غير الصالحة، المجموع الجزئي، المجموع الخام، المجموع الكامل.</p>
     </details>
-    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/DATABASE_PERFORMANCE_REPORT.md</code></bdi> سجّل القيم والتغطية قبل وبعد تحسين التقرير. تأكد أن الواجهة والتصدير يحتفظان بنفس الفترات الناقصة؛ هذه رحلة اختبار منفصلة لم تُنفّذ هنا. راجع <a href="#db-join-aggregate-proof" class="inline-flex min-h-[44px] items-center underline">مختبر التجميع قبل الربط</a> حيث البيانات كاملة، و<a href="/learn/production/19#incident-coverage-example" class="inline-flex min-h-[44px] items-center underline">مثال حدود تغطية القياس في المحاضرة 19</a>. هذا فحص SQLite اصطناعي، لا قياس زمن أو تشغيل PostgreSQL أو رصد حقيقي.</p>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/DATABASE_PERFORMANCE_REPORT.md</code></bdi> سجّل القيم والتغطية قبل وبعد تحسين التقرير. تأكد أن الواجهة والتصدير يحتفظان بنفس الفترات الناقصة؛ هذه رحلة اختبار منفصلة لم تُنفّذ هنا. فحص النوع المخزّن لا يستعيد النوع الخام قبل تحويل SQLite للقيمة؛ راجع <a href="/learn/srs#srs-missing-report-proof" class="inline-flex min-h-[44px] items-center underline">عقد SRS لحالات التقرير</a> و<a href="/learn/relational-erd-design#erd-quantity-storage-proof" class="inline-flex min-h-[44px] items-center underline">مختبر نوع التخزين في SQLite</a>. راجع <a href="#db-join-aggregate-proof" class="inline-flex min-h-[44px] items-center underline">مختبر التجميع قبل الربط</a> حيث البيانات كاملة، و<a href="/learn/production/19#incident-coverage-example" class="inline-flex min-h-[44px] items-center underline">مثال حدود تغطية القياس في المحاضرة 19</a>. هذا فحص SQLite اصطناعي، لا قياس زمن أو تشغيل PostgreSQL أو رصد حقيقي.</p>
     <!-- reader-example-return:db-coverage-aggregate-proof -->
   </section>
 

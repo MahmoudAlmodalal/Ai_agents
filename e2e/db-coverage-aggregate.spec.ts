@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
+import {getTopicLearningContent} from '../src/lib/learningContent';
 
 const route = '/learn/database-performance-engineering';
 const id = 'db-coverage-aggregate-proof';
@@ -11,12 +12,26 @@ function run(source: string) {
   expect(result.stderr).toBe('');
   expect(result.stdout.trim().split('\n')).toEqual([
     "A slots: [('A', 1, 'measured', 0), ('A', 2, 'missing-row', None), ('A', 3, 'unknown-value', None), ('A', 4, 'measured', 3)]",
-    "('A', 4, 3, 2, 1, 1, 3, 3, None)",
-    "('B', 2, 2, 2, 0, 0, 0, 0, 0)",
-    "('C', 2, 0, 0, 2, 0, None, 0, None)",
-    "('D', 2, 2, 2, 0, 0, 5, 5, 5)",
+    "E raw: [(1, 0, 'integer'), (2, 1.5, 'real'), (3, 'unknown', 'text'), (4, 2, 'integer')] naive count/sum: (4, 3.5)",
+    "E slots: [('E', 1, 'measured', 0), ('E', 2, 'invalid-value', None), ('E', 3, 'invalid-value', None), ('E', 4, 'measured', 2)]",
+    "('A', 4, 3, 2, 1, 1, 0, 3, 3, None)",
+    "('B', 2, 2, 2, 0, 0, 0, 0, 0, 0)",
+    "('C', 2, 0, 0, 2, 0, 0, None, 0, None)",
+    "('D', 2, 2, 2, 0, 0, 0, 5, 5, 5)",
+    "('E', 4, 4, 2, 0, 0, 2, 2, 3.5, None)",
     'SQLite fixtures only; real telemetry / PostgreSQL / speed: NOT RUN',
   ]);
+  for(const [from,to] of [
+    ["typeof(m.requests) != 'integer' OR m.requests < 0","m.requests < 0"],
+    ["COUNT(valid_requests) AS measured_slots","COUNT(raw_requests) AS measured_slots"],
+    ["SUM(valid_requests) AS known_subtotal","SUM(raw_requests) AS known_subtotal"],
+    ["CASE WHEN COUNT(valid_requests) = COUNT(*)","CASE WHEN COUNT(raw_requests) = COUNT(*)"],
+    ["THEN 'invalid-value'","THEN 'unknown-value'"],
+  ]){
+    const altered=source.replace(from,to);expect(altered).not.toBe(source);
+    const bad=spawnSync('python3',['-I','-c',altered],{env:{NODE_ENV:'test',PATH:process.env.PATH!},encoding:'utf8',timeout:15000});
+    expect(bad.status).not.toBe(0);expect(bad.stderr).toContain('AssertionError');
+  }
 }
 
 for (const javaScriptEnabled of [true, false]) {
@@ -36,6 +51,12 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(lab.locator('details')).toContainText('المجموع الكامل صفر مؤكّد');
       await expect(lab.locator('details')).toContainText('المجموع الجزئي والكامل غير معلومَين');
       await expect(lab).toContainText('هذه رحلة اختبار منفصلة لم تُنفّذ هنا');
+      await expect(lab).toContainText('أربعة سجلات واصلة، لكن فترتين صالحتين فقط');
+      await expect(lab.getByRole('link',{name:'عقد SRS لحالات التقرير'})).toHaveAttribute('href','/learn/srs#srs-missing-report-proof');
+      await expect(lab.getByRole('link',{name:'مختبر نوع التخزين في SQLite'})).toHaveAttribute('href','/learn/relational-erd-design#erd-quantity-storage-proof');
+      await page.evaluate(()=>document.documentElement.style.fontSize='32px');
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+      await page.evaluate(()=>document.documentElement.style.removeProperty('font-size'));
       if (javaScriptEnabled) {
         await context.grantPermissions(['clipboard-read','clipboard-write']);
         await lab.getByRole('button', { name: 'نسخ مختبر تغطية الفترات' }).press('Enter');
@@ -75,9 +96,29 @@ test('both extracted ZIPs preserve the exact coverage aggregate source and expla
       run(source);
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('المجموع الجزئي والكامل غير معلومَين');
+      await expect(lab).toContainText('أربعة سجلات واصلة، لكن فترتين صالحتين فقط');
+      await lab.getByRole('link',{name:'عقد SRS لحالات التقرير'}).press('Enter');
+      await expect(reader.locator('#srs-missing-report-proof')).toBeFocused();
+      await reader.goBack();await expect(lab.getByRole('heading')).toBeVisible();
       await lab.getByRole('link', { name: 'ارجع لنفس المثال في فهرس هذا الملف', exact: true }).press('Enter');
       await expect(entry).toBeFocused();
       expect(await reader.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     }
   } finally { await context.close(); }
+});
+
+test('genuine saved coverage lesson keeps classified invalid values and exact version offline',async({page,context})=>{
+  await page.setViewportSize({width:320,height:800});await page.goto(route+'#'+id);
+  const source=(await page.getByRole('region',{name:title,exact:true}).locator('pre code').textContent())!;
+  await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker?.controller)),{timeout:20000}).toBe(true);
+  const save=page.getByRole('button',{name:'حفظ للمطالعة بدون إنترنت',exact:true});await expect(save).toBeEnabled();await save.press('Enter');
+  await expect(page.getByRole('button',{name:'إزالة النسخة المحفوظة بدون إنترنت',exact:true})).toBeVisible({timeout:90000});
+  const fresh=await context.newPage();await fresh.setViewportSize({width:320,height:800});
+  const cdp=await context.newCDPSession(fresh);await cdp.send('Network.enable');await cdp.send('Network.setCacheDisabled',{cacheDisabled:true});
+  await page.close();await context.setOffline(true);
+  expect((await fresh.goto(route+'#'+id))?.fromServiceWorker()).toBe(true);
+  const lab=fresh.getByRole('region',{name:title,exact:true});await expect(lab.getByRole('heading')).toBeFocused();
+  const recovered=(await lab.locator('pre code').textContent())!;expect(recovered).toBe(source);run(recovered);
+  await lab.locator('summary').press('Enter');await expect(lab).toContainText('أربعة سجلات واصلة، لكن فترتين صالحتين فقط');
+  await expect(fresh.locator('[data-offline-content-version]')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent('database-performance-engineering')!.contentVersion));
 });
