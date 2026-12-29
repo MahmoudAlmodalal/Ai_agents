@@ -145,6 +145,17 @@ export function CleanStartExample() {
           <p>سجّل معمارية الجهاز، ومعمارية الحزمة الفعلية وطريقة التشغيل، ودليل الحفظ والقراءة. إذا سجلّ التشغيل ما حدّد وجود محاكاة أو عدمها، اكتب «طريقة التشغيل غير مؤكّدة». هاي تجربة افتراضية، ما شغّلنا حاويات حقيقية.</p>
           <a href={`#${CLEAN_START_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق معمارية التشغيل</a>
         </section>
+        <section className={styles.traceTakeaways} aria-labelledby="clean-start-mounted-source">
+          <h3 id="clean-start-mounted-source">نفس بصمة الصورة، بس ملفات التطبيق جاية من مجلد خارجها</h3>
+          <p><strong>مثال افتراضي مستقل:</strong> صورة تطبيق الواجبات تحتوي داخل <bdi dir="ltr"><code>/app</code></bdi> نسخة تدريبية «أ»، وفيها ملف علامة آمن <bdi dir="ltr"><code>/app/version.txt</code></bdi> قيمته <bdi dir="ltr"><code>DEMO-A</code></bdi>. عند المطوّر، إعداد التطوير يربط مجلد كود محلي من نسخة «ب» على <bdi dir="ltr"><code>/app</code></bdi> في الحاوية باستخدام <bdi dir="ltr">bind mount</bdi>. بقراءة نفس الملف داخل الحاوية ظهر <bdi dir="ltr"><code>DEMO-B</code></bdi>، رغم إن بصمة الصورة ما تغيّرت.</p>
+          <dl className={styles.concepts}>
+            <div><dt>شو صار بالملفات؟</dt><dd>الربط وقت التشغيل بيغطّي الملفات الموجودة أصلًا في مسار الصورة، حتى لو الربط للقراءة فقط؛ ما بيعيد بناء الصورة أو يحذف ملفاتها. العلامة المقروءة دليل على الملف الظاهر في هذا المسار، مش إثبات إن كل أجزاء التطبيق تنفّذت من نسخة «ب».</dd></div>
+            <div><dt>شو ثبت عن رحلة الحفظ؟</dt><dd>إذا الحفظ نجح عند المطوّر باستخدام مجلد التطوير المربوط، سجّل هذا المسار. تشغيل الحزمة المسلّمة بدون ربط كود التطوير والحفظ فيها «لم يُفحص». توافق بصمة الصورة وحدها ما بيغطي فرق ملفات التشغيل الفعلية.</dd></div>
+            <div><dt>شو تفحص بدون تغيير بيانات؟</dt><dd>في بيئة اختبار معزولة، وثّق بصمة الصورة، نوع الربط ووجهته ومصدره المنقّح، وعلامة النسخة اللي قرأتها فعليًا. جرّب حاوية اختبار جديدة على طريقة التسليم المعتمدة، بدون ربط كود التطوير إذا لم يكن مطلوبًا، واقرأ العلامة وافحص الحفظ والقراءة. لو الربط مطلوب، افحص مصدره أيضًا. لا تمسح مجلد المضيف أو مجلدات بيانات التشغيل عشان تكشف الملفات المغطّاة.</dd></div>
+          </dl>
+          <p>لو ما تحقّقت من إعداد الربط الفعلي أو مصدر الملفات، سجّل مصدر الكود «غير مؤكّد». ما شغّلنا Docker أو حفظنا واجبًا في المثال. اقرأ <a href="https://docs.docker.com/engine/storage/bind-mounts/" className="underline">مرجع Docker لربط المجلدات</a> وراجع <a href="/learn/docker-container-workflow#docker-build-vs-running" className="underline">الفرق بين بناء الصورة وتشغيل الحاوية</a>.</p>
+          <a href={`#${CLEAN_START_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق مصدر ملفات الحاوية</a>
+        </section>
         <ReturnToCleanStartCase id="clean-start-image-digest" />
       </details>
       <details className={styles.releaseAnswer}>

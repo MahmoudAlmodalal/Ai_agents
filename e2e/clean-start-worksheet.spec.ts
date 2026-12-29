@@ -1385,3 +1385,44 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`a matching image digest does not establish the mounted runtime files (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/17#clean-start-image-digest');
+      const summary = page.locator('#clean-start-image-digest');
+      if (javaScriptEnabled) await expect(summary.locator('..')).toHaveAttribute('open', '');
+      else if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+      const example = page.getByRole('region', { name: 'نفس بصمة الصورة، بس ملفات التطبيق جاية من مجلد خارجها', exact: true });
+      await expect(example.locator('bdi[dir="ltr"]')).toHaveText(['/app', '/app/version.txt', 'DEMO-A', '/app', 'bind mount', 'DEMO-B']);
+      await expect(example).toContainText('رغم إن بصمة الصورة ما تغيّرت');
+      await expect(example).toContainText('حتى لو الربط للقراءة فقط');
+      await expect(example).toContainText('مش إثبات إن كل أجزاء التطبيق تنفّذت من نسخة «ب»');
+      await expect(example).toContainText('الحفظ فيها «لم يُفحص»');
+      await expect(example).toContainText('لا تمسح مجلد المضيف أو مجلدات بيانات التشغيل');
+      await expect(example).toContainText('ما شغّلنا Docker أو حفظنا واجبًا');
+      await expect(example.getByRole('link', { name: 'مرجع Docker لربط المجلدات' })).toHaveAttribute('href', 'https://docs.docker.com/engine/storage/bind-mounts/');
+      await expect(example.getByRole('link', { name: 'الفرق بين بناء الصورة وتشغيل الحاوية' })).toHaveAttribute('href', '/learn/docker-container-workflow#docker-build-vs-running');
+      await page.evaluate(() => { document.documentElement.style.fontSize = '32px'; });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      const link = example.getByRole('link', { name: 'افتح قالب توثيق مصدر ملفات الحاوية' });
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      const worksheet = page.locator('#clean-start-worksheet');
+      await expect(worksheet).toBeFocused();
+      const panel = worksheet.locator('..');
+      if (javaScriptEnabled) await expect(panel).toHaveAttribute('open', '');
+      else if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+      const blank = panel.getByRole('textbox', { name: 'قالب Markdown' });
+      await expect(blank).toHaveValue(/إذا غطّى ربط مجلدٍ ملفات الصورة عند التشغيل:.*بصمة الصورة.*نوع الربط ومصدره المنقّح ووجهته.*دليل الملف الذي قُرئ فعليًا.*نتيجة الحفظ بطريقة التسليم المعتمدة/);
+      await expect(blank).not.toHaveValue(/DEMO-A|DEMO-B|\/app\/version.txt/);
+      const [file] = await Promise.all([page.waitForEvent('download'), panel.getByRole('link', { name: 'تنزيل القالب: local-deployment.md' }).press('Enter')]);
+      expect(readFileSync(await file.path(), 'utf8')).toBe(await blank.inputValue());
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
