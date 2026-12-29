@@ -31,6 +31,10 @@ function verifyRuntime(source:string){
     "wrong-run WRONG_RUN exit=0",
     "reported-failure REPORTED_FAILURE exit=0",
     "cut-json INVALID_REPORT exit=0",
+    "duplicate-field INVALID_REPORT exit=0",
+    "duplicate-run INVALID_REPORT exit=0",
+    "invalid-utf8 INVALID_REPORT exit=0",
+    "invalid-utf8-exit7 PROCESS_FAILED exit=7",
     "timeout TIMED_OUT exit=unknown",
     "timeout output matches complete-looking report: True",
     "missing executable NOT_STARTED exit=unknown",
@@ -43,6 +47,10 @@ function verifyRuntime(source:string){
     [source.replace('or check["id"] in seen',''), 'duplicate'],
     [source.replace('if report["run"] != RUN:', 'if False:'), 'wrong-run'],
     [source.replace('if not all(check["passed"] for check in checks):', 'if False:'), 'reported-failure'],
+    [source.replace('json.loads(stdout, object_pairs_hook=unique_fields)', 'json.loads(stdout)'), 'duplicate-field'],
+    [source.replace('if name in result:', 'if name in result and name != "run":'), 'duplicate-run'],
+    [source.replace('exact_stdout = result.stdout.decode("utf-8")','exact_stdout = result.stdout.decode("utf-8", errors="ignore")'), 'invalid-utf8'],
+    [source.replace('if result.returncode != 0:', 'if result.returncode != 0 and chr(65533) not in stdout:'), 'invalid-utf8-exit7'],
   ] as const){
     expect(mutated).not.toBe(source);
     const bad=run(mutated);
@@ -66,9 +74,11 @@ for(const javaScriptEnabled of [true,false]){
       const summary=lab.locator('summary');
       expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await summary.press('Enter');
-      await expect(lab.getByRole('listitem')).toHaveCount(4);
+      await expect(lab.getByRole('listitem')).toHaveCount(5);
       await expect(lab.locator('details')).toContainText('exit7 يطبع نفس التقرير ثم يرجع 7');
       await expect(lab.locator('details')).toContainText('النتيجة TIMED_OUT حتى لو تطابق النص');
+      await expect(lab.locator('details')).toContainText('نرفض أسماء المفاتيح المكررة');
+      await expect(lab.locator('details')).toContainText('الرمز 7 يبقى PROCESS_FAILED حتى مع بايتات غير صالحة');
       await expect(lab).toContainText('لا اختبار مشروع أو CI أو وكيل أو آثار خارجية');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -113,6 +123,8 @@ test('Agent process evidence is preserved by genuine saved lesson navigation',as
   expect(await lab.locator('pre code').textContent()).toBe(code);
   await lab.locator('summary').press('Enter');
   await expect(lab.locator('details')).toContainText('النتيجة TIMED_OUT حتى لو تطابق النص');
+      await expect(lab.locator('details')).toContainText('نرفض أسماء المفاتيح المكررة');
+      await expect(lab.locator('details')).toContainText('الرمز 7 يبقى PROCESS_FAILED حتى مع بايتات غير صالحة');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
   expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
@@ -140,6 +152,10 @@ test('both extracted archives preserve exact agent process evidence source and b
       const code=(await lab.locator('pre code').textContent())!;
       expect(code).toBe(source);
       verifySyntax(code);
+      const archivedRun=run(code);
+      expect(archivedRun.status,archivedRun.stderr).toBe(0);
+      expect(archivedRun.stdout).toContain('duplicate-field INVALID_REPORT exit=0');
+      expect(archivedRun.stdout).toContain('invalid-utf8-exit7 PROCESS_FAILED exit=7');
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('النتيجة TIMED_OUT حتى لو تطابق النص');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('مختبر نتيجة العملية');
