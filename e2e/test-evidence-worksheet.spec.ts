@@ -1346,3 +1346,44 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for(const javaScriptEnabled of [true,false]){
+  test(`awaiting settled assertion results alone does not fail the aggregate test (scripts ${javaScriptEnabled})`,async({browser,baseURL})=>{
+    const context=await browser.newContext({baseURL,javaScriptEnabled,viewport:{width:320,height:800}});
+    try{
+      const page=await context.newPage();await page.goto('/learn/production/15#qa-proof-unreached-assertion');
+      const summary=page.locator('#qa-proof-unreached-assertion');
+      await expect(summary).toBeFocused();
+      if(!javaScriptEnabled && await summary.locator('..').getAttribute('open')===null)await summary.press('Enter');
+      await expect(summary.locator('..')).toHaveAttribute('open','');
+      const example=page.getByRole('region',{name:'انتظرنا كل فحوص الدفعة، بس هل حسبنا الفشل؟',exact:true});
+      await expect(example.locator('bdi[dir="ltr"]')).toHaveText(['QA-X','QA-Y','Promise.allSettled','["rejected","fulfilled"]']);
+      await expect(example).toContainText('الفحصان انتهيا؛ واحد منهما فشل');
+      await expect(example).toContainText('التحقّق انعمل، لكنه ما أثّر على حكم الاختبار');
+      await expect(example).toContainText('خلي الرفض يفشّل الاختبار');
+      await expect(example).toContainText('عينة مقصودة بعنوان مخالف');
+      await expect(example).toContainText('لازم تفحص القيمة نفسها حسب العقد');
+      // Independent local fixture: the group promise resolves despite an
+      // assertion rejection. Only inspection of each result exposes it.
+      const results=await Promise.allSettled([Promise.reject(new Error('synthetic mismatch')),Promise.resolve('matched')]);
+      expect(results.map(item=>item.status)).toEqual(['rejected','fulfilled']);
+      expect(results.every(item=>item.status==='fulfilled')).toBe(false);
+      await expect(example.getByRole('link',{name:'جرّب مختبر حدود التأكيد غير المتزامن في الدرس'})).toHaveAttribute('href','/learn/full-stack-journey-testing#test-async-boundary-proof');
+      const link=example.getByRole('link',{name:'وثّق نتيجة الوعود وحكم المشغّل في القالب الفارغ'});
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      const sheet=page.locator('#qa-evidence-worksheet');
+      await expect(sheet).toBeFocused();
+      const panel=sheet.locator('..');
+      if(!javaScriptEnabled && await panel.getAttribute('open')===null)await sheet.press('Enter');
+      await expect(panel).toHaveAttribute('open','');
+      const field=panel.getByRole('textbox',{name:'قالب Markdown'});
+      await expect(field).toHaveValue(/إذا جمع الاختبار نتائج فحوص غير متزامنة:.*عدد النتائج المتوقّع والمشاهد.*حكم المشغّل وكيف نُقل الفشل إليه.*لم يُفحص/);
+      await expect(field).not.toHaveValue(/QA-X|QA-Y|rejected|fulfilled/);
+      const [file]=await Promise.all([page.waitForEvent('download'),panel.getByRole('link',{name:'تنزيل القالب: qa-evidence.md'}).press('Enter')]);
+      const chunks:Uint8Array[]=[];for await(const chunk of await file.createReadStream())chunks.push(chunk);
+      expect(Buffer.concat(chunks).toString('utf8')).toBe(await field.inputValue());
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+    }finally{await context.close();}
+  });
+}
