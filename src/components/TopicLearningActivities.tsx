@@ -94,6 +94,9 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
   const rubricHistoryFocusBeforeRead = React.useRef<HTMLElement | null>(null);
   const rubricHistoryNoticeRef = React.useRef<HTMLParagraphElement>(null);
   const [rubricHistoryChanged, setRubricHistoryChanged] = React.useState(false);
+  const rubricRecoveryFocusBeforeRead = React.useRef<HTMLElement | null>(null);
+  const rubricStorageStatusRef = React.useRef<HTMLParagraphElement>(null);
+  const [rubricRecoveryChanged, setRubricRecoveryChanged] = React.useState(false);
   const [answers, setAnswers] = React.useState<Record<string, string>>({});
   const [preSubmitQuestion, setPreSubmitQuestion] = React.useState<number | null>(null);
   const quizProgressRef = React.useRef<HTMLParagraphElement>(null);
@@ -139,6 +142,8 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
     const active = document.activeElement;
     rubricHistoryFocusBeforeRead.current = active instanceof HTMLElement &&
       rubricSectionRef.current?.contains(active) && active.closest('[data-rubric-history]') ? active : null;
+    rubricRecoveryFocusBeforeRead.current = active instanceof HTMLElement &&
+      rubricSectionRef.current?.contains(active) && active.closest('[data-rubric-recovery]') ? active : null;
     const snapshot = getPracticalAssessment(topic.slug);
     setPracticalRecord(snapshot.record);
     setRatings(currentRubricRatings(snapshot.record, content));
@@ -377,6 +382,24 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
     notice?.focus({ preventScroll: true });
     notice?.scrollIntoView({ block: 'center', behavior: 'instant' });
   }, [rubricHistoryChanged]);
+  React.useLayoutEffect(() => {
+    const prior = rubricRecoveryFocusBeforeRead.current;
+    rubricRecoveryFocusBeforeRead.current = null;
+    // A closed comparison may still have an unsaved write. Use the current
+    // storage status, not the mere disappearance of the disclosure.
+    if (!prior || prior.isConnected || practicalRecoveryConflict ||
+        (practicalStorageStatus !== 'available' && practicalStorageStatus !== 'write-error') ||
+        document.activeElement !== document.body) return;
+    setRubricRecoveryChanged(true);
+  }, [practicalRecord, practicalStorageStatus, practicalRecoveryConflict]);
+
+  React.useLayoutEffect(() => {
+    if (!rubricRecoveryChanged || document.activeElement !== document.body) return;
+    const status = rubricStorageStatusRef.current;
+    status?.focus({ preventScroll: true });
+    status?.scrollIntoView({ block: 'center', behavior: 'instant' });
+  }, [rubricRecoveryChanged]);
+
   const rubricWorksheet = readerAnchors ? rubricEvidenceWorksheet(topic, content) : null;
   const rubricPrint = readerAnchors ? rubricPrintSheet(topic, content) : null;
   const rubricJump = 'no-print inline-flex min-h-[44px] min-w-0 items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] [overflow-wrap:anywhere]';
@@ -838,7 +861,9 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
         </div>}
         {ready && practicalRecoveryConflict && practicalRecord && <RubricRecoveryPanel
           session={practicalRecord} stored={recoveryStoredRecord} assessment={content.practicalAssessment} />}
-        <p className="no-print text-xs leading-6 text-[var(--text-muted)]" role="status" aria-live="polite">
+        <p ref={rubricStorageStatusRef} tabIndex={rubricRecoveryChanged ? -1 : undefined} onBlur={() => setRubricRecoveryChanged(false)}
+          className="no-print scroll-mt-28 rounded-sm text-xs leading-6 text-[var(--text-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" role="status" aria-live="polite">
+          {rubricRecoveryChanged && !practicalRecoveryConflict && <>المقارنة السابقة لم تعد معروضة. {practicalStorageStatus !== 'available' && 'حفظ اختيارات الجلسة لسه غير مؤكّد. '}</>}
           {!ready ? 'المعايير قابلة للقراءة، واختيار تقييم أو قراءة تقييم محفوظ بحاجة إلى JavaScript.'
             : practicalRecoveryConflict
             ? 'تغيّر التقييم المحفوظ أثناء وجود اختيارات غير محفوظة في هذه الجلسة. تركنا المحفوظ دون تغيير وما زالت اختيارات الجلسة ظاهرة. راجع النسختين ونزّل ملاحظتك الخاصة قبل إعادة التحميل، ثم أعد اختيار ما تقصده. لم يتأكد حفظ هذه الاختيارات.'

@@ -160,3 +160,81 @@ test('rubric recovery merges unrelated changes but never auto-overwrites a confl
   expect(await raw()).toBe(persisted);
   expect(await session.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+for(const writeStillBlocked of [false,true]){
+  test('focus survives resolved rubric conflict without overstating recovery (write blocked '+writeStillBlocked+')',async({context})=>{
+    const session=await context.newPage(),other=await context.newPage();
+    await session.setViewportSize({width:320,height:800});
+    await session.addInitScript(key=>{
+      const original=Storage.prototype.setItem;
+      const control=window as unknown as {__blockRubricRecoveryWrite:boolean};
+      control.__blockRubricRecoveryWrite=false;
+      Storage.prototype.setItem=function(k,value){
+        if(k===key&&control.__blockRubricRecoveryWrite)throw Error('Synthetic rubric write failure');
+        return original.call(this,k,value);
+      };
+    },key);
+    const block=async(blocked:boolean,refresh=false)=>session.evaluate(({blocked,refresh})=>{
+      (window as unknown as {__blockRubricRecoveryWrite:boolean}).__blockRubricRecoveryWrite=blocked;
+      if(refresh)window.dispatchEvent(new Event('focus'));
+    },{blocked,refresh});
+    const rating=(page:typeof session,criterion:typeof first)=>page.locator('.learning-activities').getByRole('group',{name:criterion.name,exact:true}).getByRole('combobox');
+    const snapshot=()=>other.evaluate(({key,slug})=>JSON.parse(localStorage.getItem(key)!).byTopic[slug],{key,slug});
+    await session.goto('/learn/'+slug+'#reader-rubric');
+    await other.goto('/learn/'+slug+'#reader-rubric');
+    await rating(other,first).selectOption('not-yet');
+    await rating(other,second).selectOption('in-progress');
+    await expect(rating(session,first)).toHaveValue('not-yet');
+    await expect(rating(session,second)).toHaveValue('in-progress');
+    await block(true);
+    await rating(session,first).selectOption('');
+    await rating(other,first).selectOption('ready-for-review');
+    const disclosure=session.getByText('راجع النسختين قبل إعادة التحميل',{exact:true});
+    await expect(disclosure).toBeVisible();
+    // An unrelated session change still has not reached storage.
+    await rating(session,second).selectOption('ready-for-review');
+    await expect(rating(other,second)).toHaveValue('in-progress');
+    const before=await snapshot();
+    expect(before.ratings.map((r:{ratingId:string})=>r.ratingId)).toEqual(['ready-for-review','in-progress']);
+    await disclosure.press('Enter');
+    const panel=disclosure.locator('..');
+    const download=panel.getByRole('link',{name:'نزّل ملاحظة المقارنة الخاصة',exact:true});
+    const focused=writeStillBlocked?download:disclosure;
+    await focused.focus();
+    await expect(focused).toBeFocused();
+    if(!writeStillBlocked)await block(false);
+    const rubric=session.getByRole('region',{name:assessment.title,exact:true});
+    // The conflicting first criterion now matches the pending removal.
+    // The unrelated pending second criterion must be recovered only when
+    // a write is actually possible.
+    await rating(other,first).selectOption('');
+    await expect(disclosure).toHaveCount(0);
+    const notice=rubric.getByText(/المقارنة السابقة لم تعد معروضة/);
+    await expect(notice).toBeFocused();
+    await expect(notice).toBeInViewport();
+    await expect(rating(session,first)).toHaveValue('');
+    await expect(rating(session,second)).toHaveValue('ready-for-review');
+    if(writeStillBlocked){
+      await expect(notice).toContainText('حفظ اختيارات الجلسة لسه غير مؤكّد');
+      await expect(notice).toContainText('تعذر حفظ السجل على هذا الجهاز');
+      const stored=await snapshot();
+      expect(stored.ratings).toEqual([before.ratings[1]]);
+      await block(false,true);
+      await expect(notice).toBeFocused();
+      await expect(notice).toContainText('تُحفظ اختيارات التقييم الذاتي في هذا المتصفح');
+    }else{
+      await expect(notice).toContainText('تُحفظ اختيارات التقييم الذاتي في هذا المتصفح');
+      await expect(notice).not.toContainText('غير مؤكّد');
+    }
+    const after=await snapshot();
+    expect(after.ratings).toMatchObject([{criterionId:second.id,ratingId:'ready-for-review'}]);
+    await expect(rating(other,second)).toHaveValue('ready-for-review');
+    await rating(session,second).focus();
+    await expect(notice).toHaveCount(0);
+    await expect(rating(session,second)).toBeFocused();
+    await session.reload();
+    await expect(rating(session,first)).toHaveValue('');
+    await expect(rating(session,second)).toHaveValue('ready-for-review');
+    expect(await session.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  });
+}

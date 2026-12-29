@@ -22,7 +22,7 @@ export function RubricRecoveryPanel({ session, stored, assessment }: {
   session: PracticalAssessmentRecord; stored: PracticalAssessmentRecord | null | undefined; assessment: PracticalAssessment;
 }) {
   const note = rubricRecoveryNote(session, stored, assessment);
-  return <details className="no-print rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
+  return <details data-rubric-recovery className="no-print rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
     <summary className="min-h-[44px] cursor-pointer rounded-md py-2 text-sm font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">راجع النسختين قبل إعادة التحميل</summary>
     <p className="border-t border-[var(--border-color)] pt-2 text-sm leading-7">هاي مقارنة للقراءة فقط. اختيار الجلسة مش مؤكّد الحفظ، إذا نجحت قراءة المحفوظ، فهي لقطة وقت القراءة في هذه المراجعة، مش ضمان إنه ما تغيّر بعدها. ما في دمج أو كتابة من هون.</p>
     <div className="mt-2 grid gap-2 sm:grid-cols-2">
