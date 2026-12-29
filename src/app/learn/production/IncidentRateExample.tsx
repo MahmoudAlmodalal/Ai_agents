@@ -88,8 +88,8 @@ export function IncidentRateExample() {
         <a href={`#${INCIDENT_FIRST_REPORT_ID}`} className={styles.secondary}>حوّل أرقام الرسم إلى أول سجل مراقبة</a>
         <a href={`#${INCIDENT_BLANK_ID}`} className={styles.secondary}>تخطّ الأمثلة وافتح قالب المراقبة الفارغ</a>
       </div>
-      <OpenDetailsFragment prefix="incident-example-" />
-      <OpenDetailsFragment prefix="incident-pending-before-recovery" />
+      <OpenDetailsFragment prefix="incident-example-" openBeforeNavigation />
+      <OpenDetailsFragment prefix="incident-pending-before-recovery" openBeforeNavigation />
       <h3 id={INCIDENT_CASE_INDEX_ID} tabIndex={-1} className={`${styles.caseIndexTitle} ${styles.jumpTarget}`}>أمثلة قراءة الأعطال</h3>
       <ProductionCaseFinder kind="incident" />
       <nav className={styles.lessonContents} aria-labelledby={INCIDENT_CASE_INDEX_ID}>
@@ -129,7 +129,7 @@ export function IncidentRateExample() {
       </details>
       <details className={styles.releaseAnswer}>
         <summary id={INCIDENT_COVERAGE_EXAMPLE_ID} className={styles.jumpTarget}>شو نكتب إذا جزء من نتائج الحفظ ما وصل؟</summary>
-        <OpenDetailsFragment prefix={INCIDENT_COVERAGE_EXAMPLE_ID} />
+        <OpenDetailsFragment prefix={INCIDENT_COVERAGE_EXAMPLE_ID} openBeforeNavigation />
         <p>العداد عند مدخل الخدمة سجّل ١٠٠ محاولة حفظ. سجلّ النتائج وصلته ٦٠ نتيجة، وكلها ناجحة. هذا مش معناه إن الـ١٠٠ محاولة نجحت.</p>
         <p>{coverageReport}</p>
         <p><strong>شو ممكن نحكي عن المعدّل الكلّي؟</strong> إذا النتائج الـ٦٠ تخص محاولات مختلفة من أصل الـ١٠٠، فعدد الفشل بين ٠ و٤٠: صفر إذا كل الناقص نجح، و٤٠ إذا كله فشل. هذا نطاق احتمالات من ٠٪ إلى ٤٠٪، مش قياس فعلي ولا توقّع. اكتب «٠ من ٦٠ مقاسة» بدل «٠٪ من كل المحاولات».</p>

@@ -185,7 +185,7 @@ export function TestLevelPractice() {
         </div>
       </nav>
       {/* The cards change the disclosure's offset as the exercise becomes ready. */}
-      {ready && <OpenDetailsFragment prefix="qa-proof-" />}
+      {ready && <OpenDetailsFragment prefix="qa-proof-" openBeforeNavigation />}
       <details className={styles.releaseAnswer}>
         <summary id={QA_STUB_EXAMPLE_ID} className={styles.jumpTarget}>لو اختبار المتصفح نجح بردّ تمثيلي، شو أثبت؟</summary>
         <p>في مثال الواجبات، استبدل اختبار المتصفح ردّ خدمة الحفظ بردّ تمثيلي ناجح. ظهر الواجب في القائمة من غير تحديث الصفحة.</p>
