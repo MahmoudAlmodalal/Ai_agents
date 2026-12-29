@@ -211,7 +211,7 @@ test('lecture 14 never counts a temporary row as saved and preserves the draft o
   await page.goto('/learn/production/14');
   const exercise = page.getByRole('region', { name: 'ظهر الصف فورًا. هل تأكّد الحفظ؟' });
   const feedback = exercise.getByRole('status');
-  const labels = exercise.locator(':scope > dl > div > dd');
+  const labels = exercise.locator(':scope > div.no-print > dl > div > dd'); // live values, not the fixed print scenario
   const start = exercise.getByRole('button', { name: 'حاكِ ضغط زر الحفظ' });
   const writes: string[] = [];
   page.on('request', request => { if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method())) writes.push(request.url()); });
@@ -1445,7 +1445,7 @@ test('a lost save response stays unresolved until a matching follow-up read with
   await page.goto('/learn/production/14');
   const exercise = page.getByRole('region', { name: 'ظهر الصف فورًا. هل تأكّد الحفظ؟' });
   const feedback = exercise.getByRole('status');
-  const labels = exercise.locator(':scope > dl > div > dd');
+  const labels = exercise.locator(':scope > div.no-print > dl > div > dd'); // live values, not the fixed print scenario
   const trace = exercise.getByRole('group', { name: 'معرّفات المحاكاة', exact: true });
   const writes: string[] = [];
   page.on('request', request => { if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method())) writes.push(request.url()); });
@@ -1495,7 +1495,7 @@ test('the save simulation can reset while waiting or uncertain without touching 
   await page.goto('/learn/production/14');
   const exercise = page.getByRole('region', { name: 'ظهر الصف فورًا. هل تأكّد الحفظ؟' });
   const feedback = exercise.getByRole('status');
-  const labels = exercise.locator(':scope > dl > div > dd');
+  const labels = exercise.locator(':scope > div.no-print > dl > div > dd'); // live values, not the fixed print scenario
   const trace = exercise.getByRole('group', { name: 'معرّفات المحاكاة', exact: true });
   const save = exercise.getByRole('button', { name: 'حاكِ ضغط زر الحفظ' });
   const reset = exercise.getByRole('button', { name: 'ارجع لبداية المحاكاة', exact: true });

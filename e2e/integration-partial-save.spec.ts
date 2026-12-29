@@ -480,7 +480,7 @@ for (const javaScriptEnabled of [true, false]) {
       const panel = summary.locator('..');
       const index = panel.getByRole('navigation', { name: 'أمثلة داخل قالب التكامل' });
       const entries = index.getByRole('link');
-      await expect(entries).toHaveCount(10);
+      await expect(entries).toHaveCount(11);
       for (const [position, row] of (await entries.all()).entries()) {
         expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         const target = (await row.getAttribute('href'))!;
@@ -494,6 +494,20 @@ for (const javaScriptEnabled of [true, false]) {
           await expect(example).toContainText('موعد الأول مش بديل عنه');
           await expect(example.locator('bdi[dir="ltr"]')).toHaveText(['HW-81', 'HW-82']);
           await expect(page.locator('#save-read-unavailable').locator('..')).toHaveAttribute('open', '');
+        }
+        if (target === '#integration-late-account-read') {
+          await expect(example).toContainText('READ-A');
+          await expect(example).toContainText('READ-B');
+          await expect(example).toContainText('شرط عزل العرض فشل في المثال');
+          await expect(example).toContainText('حتى الرجوع لنفس الحساب بعد خروج ودخول جديد يحتاج سياقًا جديدًا');
+          await expect(example).toContainText('المتوقّع بعد ردّ B بقاء HW-B وحده، وعدم تغيّر حالة B بسبب خطأ A');
+          await expect(example).toContainText('منع العرض القديم لا يثبت عزل التخزين المؤقت أو صلاحيات الخدمة');
+          await expect(example).toContainText('لم نسجّل دخولًا أو نرسل قراءة لخدمة فعلية');
+          await expect(example).toContainText('لا تنتهِ حالة تحميل B بسبب الرد القديم');
+          await expect(example).toContainText('بدل نقل مخرجات النموذج كدليل مصادقة أو واجهة');
+          await expect(example.getByRole('link', { name: 'شغّل مختبر تبديل الجلسة المحلي' })).toHaveAttribute('href', '/learn/frontend-backend-integration#integration-session-switch-proof');
+          await expect(example.getByRole('link', { name: 'افصل فحص صلاحيات ومخبأ الحسابين' })).toHaveAttribute('href', '/learn/auth-permissions#auth-cache-scope-proof');
+          await expect(example.getByRole('link', { name: 'وثّق سياق الهوية وترتيب الردود في القالب الفارغ' })).toHaveAttribute('href', '#integration-review-blank');
         }
         if (target === '#integration-row-error-identity') {
           await expect(example).toContainText('ROW-A, ROW-B');
@@ -545,7 +559,8 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(field).toHaveValue(/قاعدة التحويل المتفق عليها ومرجعها، القيمة المرسلة والمتوقّعة قبل التشغيل/);
       await expect(field).toHaveValue(/إذا تغيّرت حالة السجل أثناء فتح المسودة:.*نتيجة قراءة نفس السجل ونتيجة الفلتر كلٌّ على حدة.*لم يُفحص/);
       await expect(field).toHaveValue(/إذا وصل خطأ صف بعد تعديل المسودة:.*ترتيب وهويات البنود والقيم وقت الإرسال وعند الرد.*لم يُفحص/);
-      await expect(field).not.toHaveValue(/Read␠chapter|HW-81|REQ-ROW-7|ROW-A|items\[0\]/);
+      await expect(field).toHaveValue(/إذا وصل رد قراءة بعد تبديل الهوية:.*ترتيب الخروج والدخول وإرسال القراءتين ووصولهما.*دون رموز جلسة أو بيانات خاصة.*لم يُفحص/);
+      await expect(field).not.toHaveValue(/Read␠chapter|HW-81|REQ-ROW-7|ROW-A|items\[0\]|ST-A|ST-B|READ-A|READ-B|HW-A|HW-B/);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     } finally {
       await context.close();

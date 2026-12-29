@@ -9,6 +9,7 @@ import styles from './production.module.css';
 const integrationExampleIndex = [
   ['integration-partial-save', 'الواجب محفوظ والمرفق ناقص'],
   ['integration-saved-stale-list', 'التعديل محفوظ والصف يعرض القيمة القديمة'],
+  ['integration-late-account-read', 'وصل ردّ حساب سابق بعد تبديل الهوية'],
   ['integration-archived-during-edit', 'أُرشف الواجب أثناء تعديل مسودته'],
   ['integration-optional-date', 'تعديل العنوان مع إبقاء الموعد'],
   ['integration-row-error-identity', 'خطأ صف وصل بعد تبديل ترتيب المسودة'],
@@ -170,6 +171,25 @@ export function IntegrationReviewTemplate() {
       <p><strong>سجّل نتيجتين:</strong> حفظ الموعد تأكّد في المثال. عرض الموعد المحدّث فشل؛ الشرط كان ظهور الأربعاء من دون تحديث يدوي للصفحة. لا تعِد إرسال التعديل لمجرّد إن الصف عرض الاثنين.</p>
       <p><strong>وين تبدأ الفحص؟</strong> بما إن آخر ردّ للقائمة فيه القيمة الصحيحة، راجع كيف انعكس هالرد على الصف. لو ردّ القائمة نفسه فيه الاثنين، افصل مشكلة القراءة عن العرض وراجع مصدر الرد قبل ما تلوم الواجهة. الدليل ما بيثبت سببًا محددًا، وهذا مثال تعليمي مش نتيجة تشغيل لمشروعك.</p>
       <ReturnToExample target="integration-saved-stale-list" />
+    </section>
+    <section className={styles.traceTakeaways} aria-labelledby="integration-late-account-read">
+      <h3 id="integration-late-account-read" tabIndex={-1} className={styles.jumpTarget}>مثال افتراضي: وصل ردّ حساب سابق بعد تبديل الهوية</h3>
+      <p>نفترض حسابين تدريبيين لهما الدور نفسه، لكن كل واحد يرى واجباته فقط. المعرفات في المثال اصطناعية. عقد العرض: عند الخروج من الحساب تُزال بياناته الخاصة من الواجهة، وما يُعرض بعد الدخول للحساب الثاني يخص هويته الحالية وحدها.</p>
+      <dl className={styles.concepts}>
+        <div><dt>قبل التبديل</dt><dd>الحساب <bdi dir="ltr"><code>ST-A</code></bdi> يرى واجبه <bdi dir="ltr"><code>HW-A</code></bdi> من قراءة سابقة. يرسل قراءة تحديث <bdi dir="ltr"><code>READ-A</code></bdi> لقائمته، لكن نؤخر اكتمال الرد عمدًا في اختبار معزول.</dd></div>
+        <div><dt>بعد التبديل</dt><dd>يخرج A ويدخل <bdi dir="ltr"><code>ST-B</code></bdi> في نفس تبويب التدريب. قراءة <bdi dir="ltr"><code>READ-B</code></bdi> ترجع أولًا بالواجب <bdi dir="ltr"><code>HW-B</code></bdi> ويظهر وحده.</dd></div>
+        <div><dt>الرد المتأخر</dt><dd>يصل رد READ-A الذي كان صحيحًا عند بدء الطلب، وفيه <bdi dir="ltr"><code>HW-A</code></bdi>. نفترض أن الواجهة استبدلت القائمة الحالية به. شرط عزل العرض فشل في المثال، حتى لو الخدمة فحصت الإذن بشكل صحيح لكل طلب عند إرساله.</dd></div>
+      </dl>
+      <p><strong>شو نفحص بعد التصحيح؟</strong> عند تغيير سياق الهوية امسح الصفوف والاختيارات والحالة الخاصة بالسياق السابق. اربط كل قراءة بسياق دخولها وبالمحاولة الحالية، وافحص التطابق قبل تحديث الصفوف أو الخطأ أو التحميل. الإلغاء مفيد لتقليل العمل لكنه وحده مش دليل إن ردًا قديمًا لن يصل. حتى الرجوع لنفس الحساب بعد خروج ودخول جديد يحتاج سياقًا جديدًا، مش مقارنة اسم الحساب فقط.</p>
+      <p>اضبط الترتيب نفسه: اختبر إزالة بيانات A فور الخروج، ثم ظهور HW-B بعد رده كحالة ضابطة، ثم وصول نجاح A بعده أو خطأ A في جولة مستقلة. افحص أيضًا وصول A بينما B لسه ينتظر: لا تظهر بيانات A، ولا تنتهِ حالة تحميل B بسبب الرد القديم. المتوقّع بعد ردّ B بقاء HW-B وحده، وعدم تغيّر حالة B بسبب خطأ A. افحص أن الاستعلامات المخبّأة وصلاحيات الخادم تُختبر بصورة مستقلة؛ منع العرض القديم لا يثبت عزل التخزين المؤقت أو صلاحيات الخدمة.</p>
+      <p>هذا تصميم اختبار ونتيجة افتراضية، لم نسجّل دخولًا أو نرسل قراءة لخدمة فعلية. استخدم حسابات وملفات اختبار اصطناعية مصرّحًا بها فقط؛ وثّق ترتيب الأحداث ومعرّفات التدريب، لا رموز الجلسة أو بياناتًا خاصة. اكتب «لم يُفحص» إذا لم تُجرّب المسار.</p>
+      <p>لو بدك تبدأ بدون خدمة حقيقية، شغّل مختبر <bdi dir="ltr"><code>session_switch_lab.mjs</code></bdi> من الموضوع 45؛ هو نموذج حالة محلي مضبوط، وبعده جرّب شاشة مشروعك واكتب دليل الواجهة من هناك بدل نقل مخرجات النموذج كدليل مصادقة أو واجهة.</p>
+      <div className="flex flex-wrap gap-2">
+        <a href="/learn/frontend-backend-integration#integration-session-switch-proof" className={styles.secondary}>شغّل مختبر تبديل الجلسة المحلي</a>
+        <a href="/learn/auth-permissions#auth-cache-scope-proof" className={styles.secondary}>افصل فحص صلاحيات ومخبأ الحسابين</a>
+        <a href={`#${INTEGRATION_BLANK_ID}`} className={styles.secondary}>وثّق سياق الهوية وترتيب الردود في القالب الفارغ</a>
+      </div>
+      <ReturnToExample target="integration-late-account-read" />
     </section>
     <section className={styles.traceTakeaways} aria-labelledby="integration-optional-date">
       <h3 id="integration-optional-date" tabIndex={-1} className={styles.jumpTarget}>مثال افتراضي: غيّرت العنوان، ليش اختفى الموعد؟</h3>
