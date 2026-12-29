@@ -40,3 +40,12 @@ test('the exact copyable workflow hook passes a standalone TypeScript check', ()
   const messages = ts.getPreEmitDiagnostics(program).map(diagnostic => ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'));
   assert.deepEqual(messages, []);
 });
+
+test('scriptless workflow contains the three-stage predictions without claiming a live task change', () => {
+  const html = renderToString(React.createElement(InteractiveWorkflowExample));
+  assert.ok(html.includes('رحلة المثال بالقراءة'));
+  assert.ok(html.includes('الحفظ متطلب للمنتج المقترح'));
+  assert.ok(html.includes('العدد نفسه لا يثبت أن المهام نفسها مكتملة'));
+  assert.ok(html.includes('سجّل التفاعل «لم يُنفّذ»'));
+  assert.ok(!html.includes('data-workflow-last-change'));
+});

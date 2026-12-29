@@ -25,6 +25,9 @@ interface Task {
   done: boolean;
 }
 
+type TaskDemoChange = { kind: 'toggle'; title: string; before: boolean; after: boolean } | { kind: 'reset' };
+type TaskDemo = { tasks: Task[]; change: TaskDemoChange | null };
+
 const INITIAL_TASKS: Task[] = [
   { id: '1', title: 'إعداد هيكل المشروع مع Next.js 15 و Tailwind', priority: 'urgent', priorityLabel: 'عاجل', done: true },
   { id: '2', title: 'بناء نموذج المهام وتحديث حالة كل مهمة', priority: 'important', priorityLabel: 'مهم', done: true },
@@ -71,8 +74,8 @@ export interface InteractiveWorkflowExampleProps {
 export function InteractiveWorkflowExample({ className = '' }: InteractiveWorkflowExampleProps) {
   const [activeStep, setActiveStep] = useState<Step>(1);
   const [tabStop, setTabStop] = useState<Step>(1);
-  const [tasks, setTasks] = useState<Task[]>(INITIAL_TASKS);
-  const [tasksReset, setTasksReset] = useState(false);
+  const [{ tasks, change }, setTaskDemo] = useState<TaskDemo>({ tasks: INITIAL_TASKS, change: null });
+  const tasksReset = change?.kind === 'reset';
   const [ready, setReady] = useState(false);
   const [wide, setWide] = useState(false);
   const tabs = useRef<Partial<Record<Step, HTMLButtonElement | null>>>({});
@@ -108,10 +111,14 @@ export function InteractiveWorkflowExample({ className = '' }: InteractiveWorkfl
   }
 
   const toggleTask = (id: string) => {
-    setTasksReset(false);
-    setTasks((prev) =>
-      prev.map((t) => (t.id === id ? { ...t, done: !t.done } : t))
-    );
+    setTaskDemo((prev) => {
+      const task = prev.tasks.find(item => item.id === id);
+      if (!task) return prev;
+      return {
+        tasks: prev.tasks.map(item => item.id === id ? { ...item, done: !task.done } : item),
+        change: { kind: 'toggle', title: task.title, before: task.done, after: !task.done },
+      };
+    });
   };
 
   const completedCount = tasks.filter((t) => t.done).length;
@@ -119,8 +126,7 @@ export function InteractiveWorkflowExample({ className = '' }: InteractiveWorkfl
 
   function resetTasks() {
     if (!tasksChanged) return;
-    setTasks(INITIAL_TASKS);
-    setTasksReset(true);
+    setTaskDemo({ tasks: INITIAL_TASKS, change: { kind: 'reset' } });
   }
 
   return (
@@ -156,6 +162,29 @@ export function InteractiveWorkflowExample({ className = '' }: InteractiveWorkfl
         <summary id="workflow-reading-mode" className={`min-h-[44px] cursor-pointer rounded-md py-2 text-base font-black ${focusRing}`}>اقرأ المثال من غير ما تشغّل المحاكاة</summary>
         <section aria-labelledby="workflow-reading-mode" className="pb-4">
           <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">تبديل المهام داخل المعاينة يحتاج JavaScript. تقدَر تقرأ المثال وتفتح دروس المراحل، والكود أدناه للنسخ اليدوي فقط.</p>
+          <ol aria-label="رحلة المثال بالقراءة" className="mt-3 grid gap-2 text-sm leading-7 sm:grid-cols-3">
+            <li className="min-w-0 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+              <h3 className="font-bold">1. المواصفات</h3>
+              <p>مواصفة DevFocus تقترح مهام سريعة وأولويات وحفظًا محليًا. الحفظ متطلب للمنتج المقترح، مش نتيجة مثبتة هنا.</p>
+            </li>
+            <li className="min-w-0 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+              <h3 className="font-bold">2. الواجهة</h3>
+              <p>في البداية مهمتان مكتملتان من ثلاث. توقّع شو بيتغيّر لو أتممت الثالثة ثم ألغيت إكمال الأولى.</p>
+            </li>
+            <li className="min-w-0 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+              <h3 className="font-bold">3. الكود</h3>
+              <p>الدالة أدناه تقارن المعرّف وتبدّل حالة المهمة وحدها. العداد مشتق من القائمة؛ ما في حفظ دائم أو تنفيذ للكود بمجرد قراءته.</p>
+            </li>
+          </ol>
+          <div className="mt-3 rounded-lg border border-[var(--border-color)] p-3 text-sm leading-7">
+            <h3 className="font-bold">توقّعات مكتوبة للمقارنة، مش تشغيلًا</h3>
+            <ol className="mt-1 list-decimal space-y-1 ps-5">
+              <li>البداية: 2 من 3، الأولى والثانية مكتملتان.</li>
+              <li>أكمِل الثالثة: 3 من 3. ثم ألغِ إكمال الأولى: 2 من 3، لكن الثانية والثالثة مكتملتان الآن.</li>
+              <li>إعادة حالة المهام: 2 من 3، وتعود الأولى والثانية مكتملتين. العدد نفسه لا يثبت أن المهام نفسها مكتملة.</li>
+            </ol>
+            <p className="mt-2">إذا شغّلت المحاكاة، قارن حالة كل مهمة والعداد معًا. إذا اكتفيت بالقراءة، سجّل التفاعل «لم يُنفّذ».</p>
+          </div>
           <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
             {[
               ['/learn/prd-specification', 'اقرأ صياغة المواصفات'],
@@ -330,6 +359,11 @@ export function InteractiveWorkflowExample({ className = '' }: InteractiveWorkfl
                 </div>
               </div>
 
+              <p data-workflow-last-change="" className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-7 [overflow-wrap:anywhere]">
+                {change?.kind === 'toggle' ? <>
+                  <strong>آخر تغيير: </strong>{change.title} · {change.before ? 'مكتملة' : 'غير مكتملة'} ← أصبحت {change.after ? 'مكتملة' : 'غير مكتملة'}.
+                </> : change?.kind === 'reset' ? 'آخر إجراء: أعدت حالات المهام الأصلية، وليس العداد وحده.' : 'لم تغيّر أي مهمة بعد؛ الحالة الحالية هي عينة البداية.'}
+              </p>
               <div className="space-y-2">
                 {tasks.map((task) => (
                   <button

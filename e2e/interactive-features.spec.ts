@@ -224,6 +224,13 @@ test('the workflow keeps lessons and selectable code available without JavaScrip
     await expect(reading).toBeVisible();
     await expect(code).toHaveAccessibleName('كود تبديل الحالة للنسخ اليدوي');
     await expect(code).toContainText('does not persist tasks');
+    const sequence=reading.getByRole('list',{name:'رحلة المثال بالقراءة'});
+    await expect(sequence.getByRole('listitem')).toHaveCount(3);
+    await expect(sequence).toContainText('الحفظ متطلب للمنتج المقترح');
+    await expect(reading.getByRole('heading',{name:'توقّعات مكتوبة للمقارنة، مش تشغيلًا'})).toBeVisible();
+    await expect(reading).toContainText('العدد نفسه لا يثبت أن المهام نفسها مكتملة');
+    await expect(reading).toContainText('سجّل التفاعل «لم يُنفّذ»');
+    await expect(page.locator('[data-workflow-last-change]')).toHaveCount(0);
     await expect(reading.getByRole('link')).toHaveCount(4);
     const downloadLink = reading.getByRole('link', { name: /نزّل ملف المثال/ });
     const [file] = await Promise.all([page.waitForEvent('download'), downloadLink.press('Enter')]);
@@ -257,15 +264,24 @@ test('the workflow resets only the temporary task examples and keeps the current
   const panel = demo.getByRole('tabpanel');
   const reset = panel.getByRole('button', { name: 'أعد حالة المهام' });
   await expect(reset).toHaveAttribute('aria-disabled', 'true');
+  const last=panel.locator('[data-workflow-last-change]');
+  await expect(last).toContainText('لم تغيّر أي مهمة بعد');
   // Change two tasks with opposite starting states so the count stays the same.
   const first = panel.getByRole('button', { name: /إعداد هيكل المشروع/ });
   const third = panel.getByRole('button', { name: /إضافة تصفية المهام/ });
   await first.press('Enter');
+  await expect(last).toContainText('إعداد هيكل المشروع');
+  await expect(last).toContainText('مكتملة ← أصبحت غير مكتملة');
   await third.press('Enter');
+  await expect(last).toContainText('إضافة تصفية المهام');
+  await expect(last).toContainText('غير مكتملة ← أصبحت مكتملة');
+  await expect(first).toHaveAttribute('aria-pressed','false');
+  await expect(third).toHaveAttribute('aria-pressed','true');
   await expect(panel.getByRole('status')).toContainText('2 من أصل 3');
   await expect(reset).toHaveAttribute('aria-disabled', 'false');
   await reset.press('Enter');
   await expect(panel.getByRole('status')).toContainText('رجعت مهام المثال لحالة البداية');
+  await expect(last).toContainText('أعدت حالات المهام الأصلية، وليس العداد وحده');
   await expect(first).toHaveAttribute('aria-pressed', 'true');
   await expect(third).toHaveAttribute('aria-pressed', 'false');
   await expect(reset).toBeFocused();
@@ -461,3 +477,40 @@ for (const { width, next } of [{ width: 320, next: 'ArrowDown' }, { width: 1280,
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
   });
 }
+
+test('reading predictions stay fixed while the current task change follows the real demo on both routes', async({page})=>{
+  await page.setViewportSize({width:320,height:800});
+  for(const route of ['/','/start']){
+    await page.goto(route);
+    const demo=page.getByRole('region',{name:'مثال تفاعلي مصغر'});
+    const summary=demo.locator('#workflow-reading-mode');
+    const tabs=demo.getByRole('tab');
+    await expect(tabs.first()).toBeEnabled();
+    await summary.press('Enter');
+    const reading=demo.getByRole('region',{name:'اقرأ المثال من غير ما تشغّل المحاكاة'});
+    const initialText=await reading.innerText();
+    await tabs.nth(1).press('Enter');
+    const panel=demo.getByRole('tabpanel');
+    const last=panel.locator('[data-workflow-last-change]');
+    const third=panel.getByRole('button',{name:/إضافة تصفية المهام/});
+    await third.press('Enter');
+    await expect(last).toContainText('غير مكتملة ← أصبحت مكتملة');
+    await expect(panel.getByRole('status')).toContainText('3 من أصل 3');
+    await third.press('Enter');
+    await expect(last).toContainText('مكتملة ← أصبحت غير مكتملة');
+    await expect(panel.getByRole('status')).toContainText('2 من أصل 3');
+    await expect(panel.getByRole('button',{name:'أعد حالة المهام'})).toHaveAttribute('aria-disabled','true');
+    await tabs.nth(2).press('Enter');
+    await tabs.nth(1).press('Enter');
+    await expect(last).toContainText('مكتملة ← أصبحت غير مكتملة');
+    expect(await reading.innerText()).toBe(initialText);
+    await page.evaluate(()=>document.documentElement.style.fontSize='32px');
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+    await page.reload();
+    await expect(tabs.nth(1)).toBeEnabled();
+    await tabs.nth(1).press('Enter');
+    await expect(last).toContainText('لم تغيّر أي مهمة بعد');
+    await expect(panel.getByRole('status')).toContainText('2 من أصل 3');
+    expect(await page.evaluate(()=>localStorage.getItem('devfocus_tasks'))).toBeNull();
+  }
+});
