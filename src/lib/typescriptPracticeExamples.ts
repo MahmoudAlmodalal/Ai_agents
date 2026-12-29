@@ -18,6 +18,7 @@ export const TYPESCRIPT_PRACTICE_CANDIDATES=[
   {slug,anchor:'ts-indexed-lookup-proof',filename:'indexed_lookup_lab.ts',runtime,question:'هل يوجد سجل فعلًا لكل مفتاح نصي في Record؟',limit:'strict + noUncheckedIndexedAccess؛ فحص بحث محلي، لا صلاحيات أو API.'},
   {slug,anchor:'ts-readonly-snapshot-proof',filename:'readonly_snapshot_lab.ts',runtime,question:'هل readonly أو النسخة السطحية تحافظ على الكمية السابقة؟',limit:'strict وفحص هوية الكائن والحقول المتداخلة، لا React أو API أو حفظ.'},
   {slug,anchor:'ts-async-callback-proof',filename:'async_callback_lab.ts',runtime,question:'هل callback يرجع Promise ضمن void يعني أن المستدعي انتظر الإكمال؟',limit:'strict وتشخيص عقد Promise وبوابة وعود محلية؛ لا API أو قاعدة أو ذرية كتابة.'},
+  {slug,anchor:'ts-entity-id-proof',filename:'entity_id_lab.ts',runtime,question:'هل معرّف الطلب النصي يصلح للبحث عن المعدّة؟',limit:'strict وفحص معرّفات متصادمة وعلاقة ومرجع غائب؛ لا API أو تخزين أو صلاحيات.'},
 ] as const;
 
 export function typescriptPracticeExamples(topics:readonly ExampleDirectoryTopic[]){

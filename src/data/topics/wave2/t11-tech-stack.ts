@@ -640,6 +640,71 @@ main().catch(error =&gt; {
     <!-- reader-example-return:ts-async-callback-proof -->
   </section>
 
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="ts-entity-id-proof">
+    <h4 id="ts-entity-id-proof" class="text-lg font-black">مختبر TypeScript: معرّف الطلب مش معرّف المعدّة</h4>
+    <p class="mt-2 leading-7">في مثال BorrowHub الاصطناعي، طلب معرّفه B يشير إلى معدّة A. وفي جدول المعدات فيه معدّتان A وB. لو مرّرنا معرّف الطلب بدل معرّف المعدّة، بنقرأ معدّة موجودة لكن غلط. تعريف <bdi dir="ltr"><code>type RequestId = string</code></bdi> و<bdi dir="ltr"><code>type EquipmentId = string</code></bdi> يعطي اسمين لنفس النوع، ولا يمنع التبديل بينهما.</p>
+    <div class="my-3 grid gap-2 sm:grid-cols-2">
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>الطلب B</strong><p class="mt-1 text-sm leading-7">id = B، equipmentId = A. التطابق في شكل المعرّف لا يعني تطابق الكيان.</p></div>
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>المعدّة A</strong><p class="mt-1 text-sm leading-7">Camera. المعدّة B موجودة أيضًا وهي Tripod، لذلك لا يكفي أن البحث رجّع نتيجة.</p></div>
+    </div>
+    <p class="leading-7">لما يكون خلط المعرّفات خطرًا متكررًا، خيار واضح هو كائن صغير يحمل نوع الكيان وقيمته. هذا شكل داخلي تدريبي، مش تغيير مفروض على عقد API. أنشئ الكائن من الحقل الصحيح بعد التحقق من البيانات الواصلة. افصل فحص النوع عن فحص العلاقة الفعلية ومعرّف النتيجة.</p>
+    <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>entity_id_lab.ts</code></bdi> في مجلد تدريب فيه TypeScript وNode.js مثبتان محليًا. استخدم مجلد إخراج جديدًا لكل تجربة، وشغّل الناتج فقط إذا نجح المترجم. البيانات محلية ومعلومة، لا شبكة أو تخزين.</p>
+    <pre dir="ltr" class="whitespace-pre-wrap break-words text-left text-xs leading-6">npx --no-install tsc --strict --target ES2022 --module commonjs --skipLibCheck --noEmitOnError --outDir out-ids entity_id_lab.ts
+node out-ids/entity_id_lab.js</pre>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">TypeScript · entity_id_lab.ts</span><button class="copy-btn" type="button" aria-label="نسخ مختبر فصل معرّفات الكيانات">نسخ الكود</button></div>
+      <pre class="code-content"><code>type RequestId = string;
+type EquipmentId = string;
+type Card = { id: EquipmentId; name: string };
+const cards: Card[] = [
+  { id: "A", name: "Camera" },
+  { id: "B", name: "Tripod" },
+];
+const request: { id: RequestId; equipmentId: EquipmentId } = {
+  id: "B", equipmentId: "A",
+};
+function findRaw(id: EquipmentId): Card | undefined {
+  return cards.find(card =&gt; card.id === id);
+}
+type TaggedEquipment = { kind: "equipment"; value: string };
+type TaggedRequest = { kind: "request"; value: string };
+const requestId: TaggedRequest = { kind: "request", value: request.id };
+const equipmentId: TaggedEquipment = {
+  kind: "equipment", value: request.equipmentId,
+};
+function findEquipment(id: TaggedEquipment): Card | undefined {
+  return findRaw(id.value);
+}
+if (false) {
+  // @ts-expect-error Intentional different-entity diagnostic.
+  findEquipment(requestId);
+}
+function check(label: string, actual: unknown, expected: unknown) {
+  if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+    throw new Error(label + ": " + JSON.stringify(actual));
+  }
+  console.log(label, JSON.stringify(actual));
+}
+
+check("wrong alias lookup", findRaw(request.id), { id: "B", name: "Tripod" });
+check("correct relation", findEquipment(equipmentId), { id: "A", name: "Camera" });
+check("missing equipment",
+  findEquipment({ kind: "equipment", value: "C" }), undefined);
+console.log("Local fixtures only; API and authorization NOT RUN");</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">قارن الكيان المتوقع مع نتيجة المترجم والبحث</summary>
+      <ul class="space-y-2 text-sm leading-7">
+        <li>المترجم يقبل <bdi dir="ltr"><code>findRaw(request.id)</code></bdi> لأن الاسمين من نوع string؛ النتيجة B / Tripod موجودة لكنها لا تخص العلاقة المطلوبة A.</li>
+        <li>تعليق <bdi dir="ltr"><code>@ts-expect-error</code></bdi> اختبار سلبي مقصود داخل فرع لا يعمل. احذفه في نسخة مستقلة؛ يتوقع رفض تمرير TaggedRequest إلى دالة تنتظر TaggedEquipment. لا تتجاوز التشخيص في التطبيق.</li>
+        <li>البحث الصحيح يرجع A / Camera. غياب C يعطي undefined. غيّر <bdi dir="ltr"><code>value: request.equipmentId</code></bdi> إلى <bdi dir="ltr"><code>value: request.id</code></bdi> في نسخة أخرى: قد ينجح فحص النوع، لكن اختبار العلاقة الدقيقة يفشل. وسم الكيان لا يثبت أنك أخذت القيمة من الحقل الصحيح.</li>
+      </ul>
+    </details>
+    <p class="mt-2 leading-7"><strong>طبّق على مشروعك:</strong> وثّق في <bdi dir="ltr"><code>docs/TYPESCRIPT_GUIDELINES.md</code></bdi> كل معرّف مهم والكيان الذي ينتمي إليه، ثم اختبر معرّفين متساويي النص من كيانين مختلفين ومرجعًا مفقودًا. سجّل التشخيص والمخرجات المرصودة. لا تعتبر نوع المعرّف إثباتًا لوجود السجل في قاعدة البيانات أو لتصريح المستخدم بقراءته؛ هذا المثال محلي فقط.</p>
+    <a href="#ts-indexed-lookup-proof" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">راجع الفرق بين معرّف موجود ومعرّف مفقود</a>
+    <!-- reader-example-return:ts-entity-id-proof -->
+  </section>
+
   <div class="callout tip my-6"><p class="leading-7">المواضيع 30–32 تجهز عقود البيانات وأمثلة المكونات وخريطة التنسيق قبل إنشاء التطبيق. اكتب المسودات الآن؛ بعد تهيئة مشروع Next.js في الموضوع 33 انقلها إلى ملفات المشروع وشغّل فحص الأنواع والعرض. لا تفترض وجود npm scripts أو Tailwind مهيأ قبل ذلك.</p></div>
 
   <!-- 2. Converting ERD & Domain Model to TS Interfaces -->

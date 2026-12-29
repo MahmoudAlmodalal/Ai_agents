@@ -9,14 +9,14 @@ const rootRoute='/learn#learn-lab-runtime-node';
 const literal=(s:string)=>new RegExp(s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
 
 async function inspect(page:Page){
-  const catalog=page.getByRole('region',{name:TYPESCRIPT_PRACTICE_TITLE+' (7)'});
+  const catalog=page.getByRole('region',{name:TYPESCRIPT_PRACTICE_TITLE+' (8)'});
   await expect(catalog.getByRole('heading',{level:2})).toBeFocused();
   await expect(catalog).toContainText('مترجم TypeScript (tsc) مثبتًا محليًا');
   await expect(catalog).toContainText('لا تشغّل نسخة قديمة عند الفشل');
   await expect(catalog).toContainText('لا تنزيل مستقل');
   await expect(catalog).toContainText('ليست أمثلة Node.js وحده');
   const links=catalog.locator('a[data-typescript-practice]');
-  await expect(links).toHaveCount(7);
+  await expect(links).toHaveCount(8);
   for(const [index,item] of TYPESCRIPT_PRACTICE_CANDIDATES.entries()){
     const link=links.nth(index);
     await expect(link).toHaveAccessibleDescription(literal(item.runtime));
@@ -44,7 +44,7 @@ async function inspect(page:Page){
 }
 
 for(const javaScriptEnabled of [true,false]){
-  test('seven TypeScript source links require the compiler, not bare Node, scripts '+javaScriptEnabled,async({browser,baseURL})=>{
+  test('eight TypeScript source links require the compiler, not bare Node, scripts '+javaScriptEnabled,async({browser,baseURL})=>{
     const context=await browser.newContext({baseURL,javaScriptEnabled,viewport:{width:320,height:800}});
     try{
       const page=await context.newPage();let downloads=0;page.on('download',()=>downloads++);
