@@ -2671,13 +2671,14 @@ test.describe('production offline bundles', () => {
     await waitForController(page);
     await saveCurrentTopic(page);
     expect((await activeBundle(page, evidence.slug))?.manifest.complete).toBe(true);
-    expect(await assertFreshSavedRevision(page, evidence.slug)).toBe(19);
+    const expectedVersion = await assertFreshSavedRevision(page, evidence.slug);
     await page.close();
     await context.setOffline(true);
     const fresh = await context.newPage();
     await fresh.setViewportSize({ width: 320, height: 800 });
     await disableHttpCache(context, fresh);
     expect((await fresh.goto(route + '#' + evidence.anchor))?.fromServiceWorker()).toBe(true);
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', String(expectedVersion));
     const toggle = fresh.locator('#reader-quantity-evidence');
     await toggle.press('Enter');
     await expect(toggle).toBeFocused();

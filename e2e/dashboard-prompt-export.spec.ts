@@ -2487,8 +2487,16 @@ test('reopening a lesson updates recency without adding a duplicate or a complet
   await expect.poll(storedVisits).toEqual([first, second, unknown]);
   const rows = recent.locator('[data-dashboard-reading-entry]');
   await expect(rows).toHaveCount(2);
-  await expect(rows.nth(0).locator(':scope > div > a')).toHaveAttribute('href', `/learn/${first}`);
-  await expect(rows.nth(1).locator(':scope > div > a')).toHaveAttribute('href', `/learn/${second}`);
+  // A visit row now also contains a separate blank rubric shortcut; the
+  // recency check must identify the actual title link, not every child anchor.
+  for (const [index, slug] of [first, second].entries()) {
+    const title = getAllTopics().find(topic => topic.slug === slug)!.title;
+    const row = rows.nth(index);
+    await expect(row.getByRole('link', { name: title, exact: true })).toHaveAttribute('href', `/learn/${slug}`);
+    const blankRubric = row.getByRole('link', { name: `افتح ورقة الدليل الفارغة الحالية : ${title}`, exact: true });
+    await expect(blankRubric).toHaveAttribute('href', `/learn/rubric-worksheets#rubric-worksheet-${slug}`);
+    await expect(blankRubric).toHaveAccessibleDescription(/لا تنقل أحكامك المحفوظة ولا تبدأ تنزيلًا/);
+  }
   const guide = recent.getByText('شو الفرق بين الزيارة وموضع القراءة والمحاولة؟', { exact: true });
   expect((await guide.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await guide.press('Enter');
