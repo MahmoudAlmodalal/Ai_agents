@@ -772,6 +772,105 @@ finally:
     <!-- reader-example-return:django-queryset-cache-proof -->
   </section>
 
+  <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="django-bulk-conflicts-proof">
+    <h4 id="django-bulk-conflicts-proof" class="text-lg font-black">مختبر Django: رجعت ثلاثة كائنات من الدفعة، هل انحفظت كلها؟</h4>
+    <p class="mt-2 leading-7">في دفعة تدريبية لاستيراد الكميات، المرجع فريد والكمية لا تقل عن صفر. يبدأ الجدول بسجل A كميته 2. الدفعة تحاول إضافة B بكمية 5، ثم A بكمية 9، ثم C بكمية سالبة. تكرار المرجع مع قيمة مختلفة ليس موافقة على استبدال السجل ولا نجاح استيراد القيمة الجديدة.</p>
+    <p class="mt-2 leading-7">قارن <bdi dir="ltr"><code>bulk_create()</code></bdi> العادي و<bdi dir="ltr"><code>bulk_create(ignore_conflicts=True)</code></bdi> بالمحرك نفسه. نحدد batch_size=1 لتجربة أكثر من عبارة إدخال في استدعاء واحد. في Django 5.2 على SQLite، خيار تجاهل التعارض قد يتجاوز صفًا مخالفًا لقيد كمية أيضًا؛ لا تعتمد على هذا السلوك في PostgreSQL أو محرك آخر. ارجع إلى القراءة الفعلية لكل مرجع.</p>
+    <p class="mt-2 leading-7">انسخ <bdi dir="ltr"><code>django_bulk_conflicts_lab.py</code></bdi> إلى مجلد تدريب مستقل مع Python 3.11+ وDjango 5.2، ثم شغّل <bdi dir="ltr"><code>python django_bulk_conflicts_lab.py</code></bdi> دون <bdi dir="ltr"><code>-O</code></bdi>. يجهّز SQLite بالذاكرة ولا يقرأ إعدادات مشروعك أو يتصل بقاعدة خارجية. لا تشغّله داخل manage.py shell.</p>
+    <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا عطلت تأكيدات Python بواسطة <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الملف قبل تهيئة المحرك. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / Django 5.2 · django_bulk_conflicts_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تجاهل تعارض الدفعة">نسخ الكود</button></div>
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import django
+from django.conf import settings
+
+assert django.VERSION[:2] == (5, 2), "Use Django 5.2 for this fixture"
+settings.configure(
+    DATABASES={"default": {
+        "ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:",
+    }},
+    INSTALLED_APPS=[], SECRET_KEY="isolated-training-only",
+)
+django.setup()
+from django.db import models, connection, IntegrityError
+
+class Entry(models.Model):
+    ref = models.CharField(max_length=20, unique=True)
+    quantity = models.IntegerField()
+
+    class Meta:
+        app_label = "training"
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(quantity__gte=0), name="quantity_nonnegative"
+            )
+        ]
+
+def read_rows():
+    return list(Entry.objects.order_by("ref").values_list("ref", "quantity"))
+
+def payload():
+    # Valid B first; duplicate A with another value; invalid C.
+    return [
+        Entry(ref="B", quantity=5),
+        Entry(ref="A", quantity=9),
+        Entry(ref="C", quantity=-1),
+    ]
+
+try:
+    with connection.schema_editor() as editor:
+        editor.create_model(Entry)
+    Entry.objects.create(ref="A", quantity=2)
+    before = [("A", 2)]
+    assert read_rows() == before
+
+    try:
+        Entry.objects.bulk_create(payload(), batch_size=1)
+    except IntegrityError:
+        pass
+    else:
+        raise AssertionError("strict duplicate was not rejected")
+    assert read_rows() == before, "strict batch did not roll back"
+    print("strict: duplicate rejects batch; A=2; B and C absent")
+
+    # Independent negative control for the invalid quantity.
+    try:
+        Entry.objects.create(ref="C", quantity=-1)
+    except IntegrityError:
+        pass
+    else:
+        raise AssertionError("quantity constraint missing")
+    assert read_rows() == before
+    print("strict C: check constraint rejected")
+
+    result = Entry.objects.bulk_create(
+        payload(), batch_size=1, ignore_conflicts=True
+    )
+    assert len(result) == 3
+    assert [item.pk for item in result] == [None, None, None]
+    observed = read_rows()
+    assert observed == [("A", 2), ("B", 5)], "check actual rows"
+    print("ignore: returned 3 objects without PKs; stored A=2, B=5")
+    print("C absent; A old value; only B newly stored")
+    print("Django 5.2 SQLite fixture; PostgreSQL, API and concurrency NOT RUN")
+finally:
+    connection.close()</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتيجة الدفعة والقراءة المستقلة</summary>
+      <ol class="list-decimal ps-5 mt-2 space-y-2 text-sm leading-7">
+        <li>الدفعة العادية ترفض التكرار، ولا يبقى B رغم وجوده قبل A في الدفعة. القراءة بعد الخروج من الاستدعاء تجد A=2 فقط. اختبار C وحده يرفض الكمية السالبة؛ لا نفترض وصول الدفعة الأولى إلى C أصلًا.</li>
+        <li>مع تجاهل التعارض ترجع قائمة من ثلاثة كائنات في هذه العينة، وكل PK فيها غير معيّن. لا تعتبر طول القائمة عدد الصفوف الجديدة ولا غياب PK دليلًا على عدم حفظ أي صف.</li>
+        <li>القراءة الفعلية تعيد A=2 وB=5 فقط، وC غائب. B هو السجل الجديد الوحيد في نقطة البداية المعروفة؛ A ما تغير، وC لم يظهر. عدم ظهور سجل من دفعة مجهولة لا يحدد وحده سبب رفضه؛ نستخدم هنا حالات اختبار معلومة وقيدًا منفصلًا.</li>
+        <li>إذا كان العقد يشترط قبول الدفعة كلها أو رفضها كلها، النتيجة الجزئية ليست نجاحًا للشرط. وإذا يسمح بنتائج منفصلة، سجّل هوية كل بند وما أُنشئ أو بقي أو رُفض أو لم يتأكد؛ لا تعِد إرسال الدفعة أو تستبدل تعارضات لم يوافق عليها المستخدم.</li>
+      </ol>
+    </details>
+    <p class="mt-2 leading-7"><strong>جرّب فشلًا مقصودًا:</strong> أزل unique أو قيد الكمية في نسخة تدريبية ثانية. يجب أن تكشف التأكيدات غياب الضمان. في مشروعك اختر عقد الدفعة من المتطلبات، واختبر المحرك والقيود الفعليين في بيئة مأذونة، اقرأ الهوية والقيمة بعد كل حالة، وسجّل دليلك في <bdi dir="ltr"><code>docs/TEST_RESULTS.md</code></bdi>. هذه تجربة SQLite متسلسلة، لا ترحيل PostgreSQL أو API أو صلاحيات أو تزامن. <a href="https://docs.djangoproject.com/en/5.2/ref/models/querysets/#bulk-create" class="inline-flex min-h-[44px] items-center underline">مرجع Django 5.2: bulk_create</a>. مثال للنسخ، لا تنزيل مستقل.</p>
+    <!-- reader-example-return:django-bulk-conflicts-proof -->
+  </section>
+
   <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="django-create-or-compare-proof">
     <h4 id="django-create-or-compare-proof" class="text-lg font-black">مختبر Django: رجع get_or_create بدون خطأ، هل تغيّرت الكمية؟</h4>
     <p class="mt-2 leading-7">في سجل تدريبي نفترض أن هوية الطلب هي زوج <bdi dir="ltr"><code>(team, ref)</code></bdi> فريد في قاعدة البيانات، والكمية قيمة منفصلة. عقد الإنشاء في المثال: تكرار نفس الهوية والقيمة يعيد السجل القديم؛ نفس الهوية بقيمة مختلفة تعارض، لا تحديث تلقائي. هذا ليس حكمًا معتمدًا لكل نظام أو تصميمًا كاملًا لمنع تكرار العمليات.</p>

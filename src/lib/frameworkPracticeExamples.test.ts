@@ -5,10 +5,10 @@ import {exampleDirectory} from './exampleDirectory';
 import {renderArchiveExampleDirectory} from './archiveExampleDirectory';
 import {FRAMEWORK_PRACTICE_ID,frameworkPracticeExamples,FRAMEWORK_PRACTICE_CANDIDATES} from './frameworkPracticeExamples';
 
-test('framework practice shortcuts resolve to fifteen actual unique authored headings and their exact code labels',()=>{
+test('framework practice shortcuts resolve to sixteen actual unique authored headings and their exact code labels',()=>{
   const topics=exampleDirectory(getAllTopics());
   const practices=frameworkPracticeExamples(topics);
-  assert.equal(practices.length,15);
+  assert.equal(practices.length,16);
   assert.deepEqual(practices.map(item=>[item.entry.slug,item.entry.anchor,item.entry.codeFilenames[0]]),FRAMEWORK_PRACTICE_CANDIDATES.map(item=>[item.slug,item.anchor,item.filename]));
   const subset=topics.filter(topic=>topic.slug==='fastapi-backend');
   assert.equal(frameworkPracticeExamples(subset).length,5);
