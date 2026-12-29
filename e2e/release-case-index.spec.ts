@@ -1447,3 +1447,49 @@ for(const javaScriptEnabled of [true,false]){
     }finally{await context.close();}
   });
 }
+
+for(const javaScriptEnabled of [true,false]){
+  test(`five successful requests need not cover five distinct planned accounts (scripts ${javaScriptEnabled})`,async({browser,baseURL})=>{
+    const context=await browser.newContext({baseURL,javaScriptEnabled,viewport:{width:320,height:800}});
+    try{
+      const page=await context.newPage();await page.goto('/learn/production/18#release-cohort-expansion');
+      const summary=page.locator('#release-cohort-expansion');
+      await expect(summary).toBeFocused();
+      if(!javaScriptEnabled&&await summary.locator('..').getAttribute('open')===null)await summary.press('Enter');
+      const example=page.getByRole('region',{name:'خمس عمليات حفظ نجحت. هل جرّبنا خمسة حسابات مختلفة؟',exact:true});
+      await expect(example.locator('bdi[dir="ltr"]')).toHaveText(['ST-1 … ST-5','ST-1']);
+      await expect(example).toContainText('٥ من ٥ عمليات نجحت');
+      await expect(example).toContainText('حساب واحد من خمسة حسابات مخطّطة');
+      await expect(example).toContainText('الأربعة الباقية لم تُفحص');
+      await expect(example).toContainText('اختلاف معرّف الطلب أو الواجب مش دليل على اختلاف حساب الطالب');
+      await expect(example).toContainText('خلّي التوسيع معلّقًا');
+      await expect(example).toContainText('اترك عدد الحسابات غير مؤكّد');
+      await expect(example).toContainText('لم نُنفّذ تجربة نشر');
+
+      // Local data-only coverage check. Identical successful attempt counts,
+      // different sets of verified accounts; no product traffic or releases.
+      const planned=Array.from({length:5},(_,i)=>'ST-'+(i+1));
+      const attempts=planned.map((_,i)=>({request:'REQ-'+(i+1),account:'ST-1',ok:true}));
+      const covered=new Set(attempts.filter(row=>row.ok).map(row=>row.account));
+      expect(new Set(attempts.map(row=>row.request)).size).toBe(5);
+      expect(attempts.filter(row=>row.ok)).toHaveLength(5);
+      expect(covered.size).toBe(1);
+      expect(planned.filter(id=>!covered.has(id))).toEqual(['ST-2','ST-3','ST-4','ST-5']);
+      const distinct=attempts.map((row,i)=>({...row,account:planned[i]}));
+      expect(new Set(distinct.filter(row=>row.ok).map(row=>row.account)).size).toBe(5);
+
+      await expect(example.getByRole('link',{name:'راجع فصل فحص أدوار الحسابات'})).toHaveAttribute('href','#release-student-role');
+      const link=example.getByRole('link',{name:'وثّق تغطية الحسابات وعدد المحاولات في القالب الفارغ'});
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      const heading=page.locator('#release-checklist-blank');
+      await expect(heading).toBeFocused();
+      const panel=heading.locator('..'),field=panel.getByRole('textbox',{name:'قالب Markdown'});
+      await expect(field).toHaveValue(/إذا كان عدد حسابات الاختبار شرطًا للتوسيع:.*معرّفات الحسابات المميزة.*عدد المحاولات ونتائجها.*الحسابات التي لم تُفحص أو العدد غير مؤكّد/);
+      await expect(field).not.toHaveValue(/ST-1|ST-5|٥ من ٥ عمليات نجحت/);
+      const [file]=await Promise.all([page.waitForEvent('download'),panel.getByRole('link',{name:'تنزيل القالب: release-checklist.md',exact:true}).press('Enter')]);
+      expect(readFileSync(await file.path(),'utf8')).toBe(await field.inputValue());
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+    }finally{await context.close();}
+  });
+}
