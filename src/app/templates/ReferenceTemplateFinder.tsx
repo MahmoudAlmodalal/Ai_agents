@@ -7,6 +7,7 @@ import { PORTFOLIO_SHEET_PATH, PRODUCTION_WORKSHEETS, PRODUCTION_WORKSHEET_DIREC
 import { PORTFOLIO_SHEET_FILENAME } from '@/src/data/productionTrack';
 import { findReferenceTemplates, normalizePastedTemplateFilename, referenceCardId } from '@/src/lib/templateStages';
 import { createLocalNavigationReturn, internalSameTabLink, restoreResultFocus } from '@/src/lib/localNavigationReturn';
+import { isExampleCodeReference } from '@/src/lib/exampleCodeFilename';
 
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 const exampleQueries = ['جرد الشاشات', 'DESIGN.md', 'رحلة المستخدم'] as const;
@@ -27,6 +28,7 @@ export function ReferenceTemplateFinder({ projectDrafts, rubricTopics }: { proje
   const field = useRef<HTMLInputElement>(null);
   const resultsList = useRef<HTMLUListElement>(null);
   const worksheetLink = useRef<HTMLAnchorElement>(null);
+  const trainingFileRecoveryLink = useRef<HTMLAnchorElement>(null);
   const firstSuggestion = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     const previous = templateFinderReturn.take(window.location.href);
@@ -40,7 +42,7 @@ export function ReferenceTemplateFinder({ projectDrafts, rubricTopics }: { proje
   useEffect(() => {
     if (!returnHref) return;
     const frame = window.requestAnimationFrame(() => {
-      const link = worksheetLink.current;
+      const link = worksheetLink.current ?? trainingFileRecoveryLink.current;
       if (link?.href === returnHref) restoreResultFocus(link, document.getElementById(window.location.hash.slice(1)));
       setReturnHref(null);
     });
@@ -151,6 +153,11 @@ export function ReferenceTemplateFinder({ projectDrafts, rubricTopics }: { proje
     ? projectDrafts.find(({ id }) => id === 'starter-design-evidence')
     : undefined;
   const noMatch = Boolean(query.trim()) && results.length === 0 && !fileMatch;
+  // This is a recovery route, not a new claim that a filename is published.
+  // Exact catalog matches retain precedence, and arbitrary paths are not destinations.
+  const offerTrainingFiles = Boolean(noMatch && fileQuery && (
+    isExampleCodeReference(fileQuery) || /^[a-z0-9][a-z0-9_-]{0,79}\.(?:md|zip|csv|pdf|puml|mmd)$/.test(fileQuery)
+  ));
   const FileLink = fileMatch?.href.startsWith('#') ? 'a' : Link;
 
   function setQueryAndFocus(value: string, previous: string | null = null) {
@@ -189,7 +196,7 @@ export function ReferenceTemplateFinder({ projectDrafts, rubricTopics }: { proje
           if (event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
           if (event.key === 'Escape' && query) { event.preventDefault(); if (!event.repeat) setQueryAndFocus(''); }
           if (event.key === 'Enter') {
-            const first = worksheetLink.current ?? resultsList.current?.querySelector('a') ?? firstSuggestion.current;
+            const first = worksheetLink.current ?? resultsList.current?.querySelector('a') ?? trainingFileRecoveryLink.current ?? firstSuggestion.current;
             if (!first) return;
             event.preventDefault();
             if (event.repeat) return;
@@ -204,7 +211,7 @@ export function ReferenceTemplateFinder({ projectDrafts, rubricTopics }: { proje
       <button type="button" onClick={() => setQueryAndFocus(queryBeforeSuggestion)}
         className={`min-h-[44px] rounded-lg px-2 text-start text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>استرجع بحثك قبل الاقتراح</button>
     </p>}
-    <p id="reference-template-keys" className="mt-2 text-xs leading-6 text-[var(--text-muted)]"><bdi dir="ltr">Enter</bdi> ينقلك لرابط الملف المطابق أو لأول نتيجة. إذا ما في نتيجة، بينقلك لأول اقتراح بدون ما يطبّقه. <bdi dir="ltr">Escape</bdi> من النتيجة أو الاقتراح أو زر تعديل البحث بيرجّعك لخانة البحث بدون مسح النص. ضغطة جديدة من خانة البحث بتمسح النص. ممكن تلصق اسمًا مقتبسًا مثل «<bdi dir="ltr">runbook.md</bdi>»، حتى مع الفاصلة بعده، أو تكتب بعض أسماء القوالب بدون <bdi dir="ltr">.md</bdi>. لورقة دليل التقييم أو نسخة HTML للطباعة استخدم اسم الملف الكامل أو مساره المطابق داخل حزمة المواد. اكتب «محاضرة ١٦» لقالب محاضرة الإنتاج أو «درس ١٦» لورقة دليل التقييم للموضوع الأساسي. الرقم وحده لا يحدد أي مسار منهما.</p>
+    <p id="reference-template-keys" className="mt-2 text-xs leading-6 text-[var(--text-muted)]"><bdi dir="ltr">Enter</bdi> ينقلك لرابط الملف المطابق أو لأول نتيجة. إذا ما في نتيجة لاسم ملف تدريب، بينقلك لرابط فهرس الملفات. لغير ذلك بينقلك لأول اقتراح بدون ما يطبّقه. <bdi dir="ltr">Escape</bdi> من النتيجة أو الاقتراح أو زر تعديل البحث بيرجّعك لخانة البحث بدون مسح النص. ضغطة جديدة من خانة البحث بتمسح النص. ممكن تلصق اسمًا مقتبسًا مثل «<bdi dir="ltr">runbook.md</bdi>»، حتى مع الفاصلة بعده، أو تكتب بعض أسماء القوالب بدون <bdi dir="ltr">.md</bdi>. لورقة دليل التقييم أو نسخة HTML للطباعة استخدم اسم الملف الكامل أو مساره المطابق داخل حزمة المواد. اكتب «محاضرة ١٦» لقالب محاضرة الإنتاج أو «درس ١٦» لورقة دليل التقييم للموضوع الأساسي. الرقم وحده لا يحدد أي مسار منهما.</p>
     <p id="reference-template-search-status" role="status" className="mt-2 text-sm text-[var(--text-muted)]">
       {query.trim() ? (fileMatch?.status ?? (designDraft ? 'مطابقة DESIGN.md هون بطاقة مرجعية، مش ملف جاهز للتنزيل.' : results.length ? `${results.length} مرجع مطابق` : 'ما لقينا مرجع مطابق ضمن البطاقات. إذا بدك ملف قابل للتنزيل، شوف الأقسام تحت البحث.')) : ''}
     </p>
@@ -218,6 +225,18 @@ export function ReferenceTemplateFinder({ projectDrafts, rubricTopics }: { proje
       className={`mt-2 flex min-h-[44px] flex-wrap items-center gap-x-2 rounded-xl border border-[var(--border-color)] px-3 py-2 text-sm font-bold text-[var(--primary)] ${focusRing}`}>
       {fileMatch.label} {fileMatch.filename && <bdi dir="ltr" className={rubricResource ? 'basis-full min-w-0 text-left font-mono text-xs leading-6 [overflow-wrap:anywhere]' : 'break-all'}>{fileMatch.filename}</bdi>}
     </FileLink>}
+    {offerTrainingFiles && <div className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
+      <p id="template-training-file-recovery-help" className="text-sm leading-6 text-[var(--text-muted)]">لا نعرف من هون إذا الاسم متاح للتنزيل أو مثال للنسخ أو غير موجود. افتح فهرس الملفات وابحث بنفس الاسم؛ عبارة البحث ما بتنتقل تلقائيًا.</p>
+      <Link ref={trainingFileRecoveryLink} href="/learn/training-files" prefetch={false}
+        aria-describedby="template-training-file-recovery-help"
+        onClick={event => {
+          const link = internalSameTabLink(event);
+          if (link) templateFinderReturn.remember(window.location.href, { href: link.href, query, previous: queryBeforeSuggestion });
+        }}
+        className={`mt-1 inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>
+        ابحث في فهرس أسماء ملفات التدريب
+      </Link>
+    </div>}
     {noMatch && (
       <div role="group" aria-label="جرّب بحثًا عن مرجع معروف" className="mt-2 flex flex-wrap gap-2">
         {exampleQueries.map((example, index) => <button key={example} ref={index === 0 ? firstSuggestion : undefined} data-template-suggestion dir="auto" type="button" onClick={() => trySuggestion(example)}
