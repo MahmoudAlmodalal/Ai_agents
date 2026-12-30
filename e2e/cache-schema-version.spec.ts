@@ -24,16 +24,27 @@ function verify(source:string){
     'D: incompatible value -> source -> hit 6',
     'E: incompatible value -> source -> hit 7',
     'F: hit zero; G: unknown, then source 8 and hit 8',
-    'source reads=7; no production cache cleared',
+    'H: invalid shape -> source -> hit 9',
+    'I: invalid shape -> source -> hit 10',
+    'J: invalid shape -> source -> hit 11',
+    'K: invalid shape -> source -> hit 12',
+    'L: invalid shape -> source -> hit 13',
+    'M: invalid shape -> source -> hit 0',
+    'N: invalid shape -> source -> hit 0',
+    'source reads=14; no production cache cleared',
     'Local cache and source fixtures only; Redis, DB and rollout NOT RUN',
   ]);
   for(const [before,after,diagnostic] of [
     ['return ("public-catalog", version, item_id)','return ("public-catalog", item_id)','preserve old namespace'],
-    ['row["schema"] != 2 or ','','B invalid'],
-    [' or row["id"] != item_id','','C invalid'],
+    ['row["schema"] != 2 or\n            ','','B invalid'],
+    [' or\n            row["id"] != item_id','','C invalid'],
     ['type(quantity) is not int','not isinstance(quantity,int)','E invalid'],
     ['return "UNKNOWN", None','return "HIT", 0','unavailable source'],
     ['if quantity is not None:','if quantity:','valid zero'],
+    ['json.loads(raw, object_pairs_hook=unique_fields)','json.loads(raw)','H invalid'],
+    ['type(row["schema"]) is not int or ','','K invalid'],
+    ['if type(raw) is not str:\n        return None','if False:\n        return None','TypeError'],
+    [' or quantity < 0','','M invalid'],
   ]){
     const changed=source.replace(before,after);
     expect(changed).not.toBe(source);
@@ -57,6 +68,8 @@ for(const javaScriptEnabled of [true,false]){
       await summary.press('Enter');
       await expect(lab.locator('details')).toContainText('المفتاح القديم يبقى دون مسح');
       await expect(lab.locator('details')).toContainText('مجهولًا لا صفرًا ولا القيمة القديمة');
+      await expect(lab.locator('details')).toContainText('حتى لو آخر قيمة تطابق المتوقع');
+      await expect(lab.locator('details')).toContainText('الإصدار 2.0 ليس العدد الصحيح 2');
       await expect(lab).toContainText('لم يُنفّذ Redis أو قاعدة أو نشر أو تزامن');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -96,6 +109,7 @@ test('both actual extracted ZIPs preserve exact cache schema fixture and limitat
       verify(actual);
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('مجهولًا لا صفرًا ولا القيمة القديمة');
+      await expect(lab).toContainText('حتى لو آخر قيمة تطابق المتوقع');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('توافق شكل الرد مع إصدار المخبأ');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
@@ -127,6 +141,7 @@ test('genuine saved cache lesson keeps schema version source and authoritative v
   const lab=fresh.getByRole('region',{name:title,exact:true});
   await expect(lab.getByRole('heading')).toBeFocused();
   expect(await lab.locator('pre code').textContent()).toBe(source);
+  verify((await lab.locator('pre code').textContent())!);
   await lab.locator('summary').press('Enter');
   await expect(lab.locator('details')).toContainText('مجهولًا لا صفرًا ولا القيمة القديمة');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));

@@ -16,7 +16,7 @@ const cases=[
   ["redis-optional-infrastructure","cache-shared-miss-proof","cache_shared_miss_lab.py","aaf07be3fbedfbcacdf964bf64ac888fea9695a61acc875b1c811c6c631b307c"],
   ["redis-optional-infrastructure","cache-confirmed-absence-proof","negative_cache_lab.py","d368e1574dc805a47aca999156045c092135a364ed04090eca99973311255b62"],
   ["redis-optional-infrastructure","cache-filter-key-proof","cache_filter_key_lab.py","15db305c0d9ac531683809b60413878ed454521e9fbee6201a406b998d9b976e"],
-  ["redis-optional-infrastructure","cache-schema-version-proof","cache_schema_version_lab.py","25ba7b57f15c99de5de443d6aa1c051716eb6daac112adfb7f06e8a1b329abf7"],
+  ["redis-optional-infrastructure","cache-schema-version-proof","cache_schema_version_lab.py","b0ac4189f3377e2d3312cf7ff926408a0c4ac57bbb5c8f209802f93a46d2c282"],
   ["auth-permissions","auth-cache-scope-proof","protected_cache_demo.py","20f589ac349b84265009e919eb1da38af395e9cec158302bd56caffc87a44baa"],
   ["services-selectors","services-conditional-stock-proof","conditional_stock.py","fa0029890d95c6753a187eaa8b651d53f2e8483e31063f74962f45af2123532c"],
   ["services-selectors","services-outbox-retry-proof","outbox_lab.py","37d8a97034aa602dc6d2e0d5c04082ce6b911bc94f78b8104ff3e942c4dd61c9"],

@@ -1941,7 +1941,7 @@ print("Redis, DB, authorization and latency NOT RUN")</code></pre>
   <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="cache-schema-version-proof">
     <h4 id="cache-schema-version-proof" class="text-lg font-black">مختبر Cache: شو بصير للمخبأ القديم لما يتغيّر عقد الرد؟</h4>
     <p class="mt-2 leading-7">في كتالوج عام تدريبي، كانت نسخة الرد الأولى تستخدم <bdi dir="ltr">stock</bdi> ثم تغيّر العقد إلى <bdi dir="ltr">availableQuantity</bdi> في النسخة الثانية. المخزون في المصدر نفسه 3. مفتاح قديم لم تنتهِ صلاحيته يحمل stock=3، لكن النسخة الجديدة لو قرأت الحقل الغائب وأعطته صفرًا، رح تعرض قيمة خاطئة. TTL لم يحل مشكلة توافق العقد.</p>
-    <p class="mt-2 leading-7">نستخدم في هذا المثال اسم مساحة للمفتاح يتضمن إصدار شكل الرد، وفحصًا مستقلًا للقيمة بعد القراءة، حتى لو وصلت بيانات قديمة إلى اسم المفتاح الجديد بالخطأ. لا نغيّر مصدر الكتابة ولا نمسح مفاتيح عامة. انسخ <bdi dir="ltr"><code>cache_schema_version_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python cache_schema_version_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). قاموسان ونصوص JSON محلية، كل القيم مفترضة غير منتهية الصلاحية، لا Redis أو نشر حقيقي.</p>
+    <p class="mt-2 leading-7">نستخدم في هذا المثال اسم مساحة للمفتاح يتضمن إصدار شكل الرد، وفحصًا مستقلًا للقيمة بعد القراءة، حتى لو وصلت بيانات قديمة إلى اسم المفتاح الجديد بالخطأ. لا نغيّر مصدر الكتابة ولا نمسح مفاتيح عامة. انسخ <bdi dir="ltr"><code>cache_schema_version_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python cache_schema_version_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). قاموسان وقيم تدريبية محلية مفترضة غير منتهية الصلاحية. عقد هذا المثال يطلب نص JSON واحدًا بأسماء حقول غير مكررة، وإصدارًا وكمية من نوع عدد صحيح (الكمية غير سالبة)، وهوية مطابقة. إذا أعاد عميل Redis في مشروعك bytes، حدّد فك الترميز قبل هذا الفحص؛ لا نختبر Redis أو نشرًا حقيقيًا.</p>
     <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · cache_schema_version_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر توافق إصدار المخبأ">نسخ الكود</button></div>
@@ -1954,7 +1954,8 @@ def key(version, item_id):
     return ("public-catalog", version, item_id)
 
 # All entries are assumed unexpired in this fixture.
-source = {"A": 3, "B": 4, "C": 5, "D": 6, "E": 7, "F": 0, "G": 8}
+source = {"A": 3, "B": 4, "C": 5, "D": 6, "E": 7, "F": 0, "G": 8,
+          "H": 9, "I": 10, "J": 11, "K": 12, "L": 13, "M": 0, "N": 0}
 unavailable = {"G"}
 reads = []
 cache = {
@@ -1966,18 +1967,36 @@ cache = {
     key(2, "F"): '{"schema":2,"id":"F","availableQuantity":0}',
     key(1, "G"): '{"schema":1,"id":"G","stock":8}',
     key(2, "G"): '{"schema":2,"id":"G","availableQuantity":"8"}',
+    key(2, "H"): '{"schema":2,"id":"H","availableQuantity":99,"availableQuantity":9}',
+    key(2, "I"): '{"schema":1,"schema":2,"id":"I","availableQuantity":10}',
+    key(2, "J"): '{"schema":2,"id":"wrong","id":"J","availableQuantity":11}',
+    key(2, "K"): '{"schema":2.0,"id":"K","availableQuantity":12}',
+    key(2, "L"): {"schema":2,"id":"L","availableQuantity":13},
+    key(2, "M"): '{"schema":2,"id":"M","availableQuantity":-1}',
+    key(2, "N"): '{"schema":2,"id":"N","availableQuantity":0,"availableQuantity":0}',
 }
 
+def unique_fields(pairs):
+    row = {}
+    for name, value in pairs:
+        if name in row:
+            raise ValueError("duplicate JSON field")
+        row[name] = value
+    return row
+
 def decode(raw, item_id):
+    if type(raw) is not str:
+        return None
     try:
-        row = json.loads(raw)
-    except json.JSONDecodeError:
+        row = json.loads(raw, object_pairs_hook=unique_fields)
+    except ValueError:
         return None
     if not isinstance(row, dict):
         return None
     if set(row) != {"schema", "id", "availableQuantity"}:
         return None
-    if row["schema"] != 2 or row["id"] != item_id:
+    if (type(row["schema"]) is not int or row["schema"] != 2 or
+            row["id"] != item_id):
         return None
     quantity = row["availableQuantity"]
     if type(quantity) is not int or quantity &lt; 0:
@@ -2021,9 +2040,19 @@ assert cache[key(2, "G")] == bad_g, "no fabricated replacement"
 unavailable.remove("G")
 assert read_v2("G") == ("SOURCE", 8), "source recovery"
 assert read_v2("G") == ("HIT", 8)
-assert reads == ["A","B","C","D","E","G","G"], "exact source reads"
 print("F: hit zero; G: unknown, then source 8 and hit 8")
-print("source reads=7; no production cache cleared")
+
+# Duplicate fields must be rejected before the decoder collapses them.
+# H and N would otherwise appear correct after keeping the last field.
+for item_id in ("H","I","J","K","L","M","N"):
+    expected = source[item_id]
+    assert read_v2(item_id) == ("SOURCE", expected), item_id + " invalid"
+    assert read_v2(item_id) == ("HIT", expected), item_id + " repaired"
+    print(item_id + ": invalid shape -&gt; source -&gt; hit " + str(expected))
+
+assert reads == ["A","B","C","D","E","G","G",
+                 "H","I","J","K","L","M","N"], "exact source reads"
+print("source reads=14; no production cache cleared")
 print("Local cache and source fixtures only; Redis, DB and rollout NOT RUN")</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3">
@@ -2032,8 +2061,10 @@ print("Local cache and source fixtures only; Redis, DB and rollout NOT RUN")</co
         <li>A: النسخة الجديدة تتجنب مفتاح v1 وتقرأ 3 من المصدر؛ كتابة قديمة مستقلة في مساحة v1 لا تغيّر نتيجة v2. المفتاح القديم يبقى دون مسح.</li>
         <li>B وC وD وE: رغم وجود مفاتيح v2، لا نستخدم قيمة إصدار خاطئ أو هوية مختلفة أو JSON تالفًا أو boolean بدل العدد. نقرأ المصدر ونملأ المفتاح المحدد بقيمة صحيحة؛ نختبر القراءة التالية.</li>
         <li>F: كمية صفر صحيحة في v2 هي إصابة صالحة. G: القيمة غير متوافقة والمصدر متعطل، فنرجع مجهولًا لا صفرًا ولا القيمة القديمة. بعد عودة مصدر التدريب نقرأ 8 ثم نعيد استخدام القيمة.</li>
+        <li>H وI وJ وN: تكرار اسم حقل في JSON يجعل القيمة ملتبسة في عقد التدريب حتى لو آخر قيمة تطابق المتوقع أو تكرّر نفس الصفر. فحص مفاتيح القاموس بعد التحويل العادي قد لا يكتشف التكرار؛ نرفضه أثناء قراءة أزواج الحقول بدل قبول آخر قيمة بصمت.</li>
+        <li>K وL وM: الإصدار 2.0 ليس العدد الصحيح 2 وفق العقد الصارم هنا، والقيمة غير النصية لا تُفسّر كأنها JSON، والكمية السالبة مرفوضة. نعود للمصدر الموثوق ثم نُعيد فحص hit؛ الصفر الصحيح من المصدر في M وN لا يتحوّل إلى غياب.</li>
       </ol>
-      <p class="mt-2 leading-7">هذا اختبار سبع قراءات مصدر متسلسلة، مش اختبار تزامن أو أداء. تغيير إصدار الشكل ليس بديلًا عن سياسة TTL والإبطال عند تغيّر البيانات تحت نفس العقد. عملية نشر مختلطة النسخ قد تحتاج توافقًا للخلف ومراجعة المصدر المشترك وسياسة تنظيف تدريجية محددة؛ لا نمسح Redis بالكامل لمعالجة تغيير عقد.</p>
+      <p class="mt-2 leading-7">هذا اختبار 14 قراءة مصدر متسلسلة، مش اختبار تزامن أو أداء. تغيير إصدار الشكل ليس بديلًا عن سياسة TTL والإبطال عند تغيّر البيانات تحت نفس العقد. عملية نشر مختلطة النسخ قد تحتاج توافقًا للخلف ومراجعة المصدر المشترك وسياسة تنظيف تدريجية محددة؛ لا نمسح Redis بالكامل لمعالجة تغيير عقد.</p>
     </details>
     <p class="mt-2 leading-7"><strong>جرّب فشلًا مقصودًا:</strong> استخدم المفتاح العام للنسخ، أو احذف فحص إصدار الجسم أو هوية المورد أو قبول العدد فقط، أو رجّع صفرًا عند تعطل المصدر. افحص الحالات والقيم وعدد قراءات المصدر بدل الاعتماد على hit وحدها.</p>
     <p class="mt-2 leading-7"><strong>طبّق على مشروعك:</strong> وثّق في <bdi dir="ltr"><code>docs/REDIS_DECISION.md</code></bdi> نسخ شكل الرد والمفاتيح، سياسة رفض البيانات غير المتوافقة، حدود الفشل وقرارات التوافق والإبطال. اختبر النشر التدريجي وقواعد الصلاحيات والبيانات الفعلية بشكل مستقل. لم يُنفّذ Redis أو قاعدة أو نشر أو تزامن أو اختبار زمن فعلي.</p>
