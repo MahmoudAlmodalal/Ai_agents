@@ -11,10 +11,10 @@ export function HandoffEvidenceLab() {
   return <section className={styles.workedTrace} aria-labelledby={PRODUCTION_HANDOFF_LAB_ID}>
     <ProductionSupplementFragment id={PRODUCTION_HANDOFF_LAB_ID} />
     <h3 id={PRODUCTION_HANDOFF_LAB_ID} tabIndex={-1} className={styles.jumpTarget}>مختبر إضافي: افحص الدليل في الحزمة اللي رح تسلّمها</h3>
-    <p>ملف Python يصنع سبع حزم ZIP اصطناعية في الذاكرة ويقرأ الملف المسمّى <bdi dir="ltr"><code>evidence.json</code></bdi> من كل حزمة. المرجع المطلوب في التدريب: النسخة <bdi dir="ltr"><code>build-B-training</code></bdi> وحالة <bdi dir="ltr"><code>SAVE-04</code></bdi>. هذا مختبر إضافي للمحاضرة 20، منفصل عن المختبرات الأساسية والقوالب.</p>
+    <p>ملف Python يصنع عشر حزم ZIP اصطناعية في الذاكرة ويقرأ الملف المسمّى <bdi dir="ltr"><code>evidence.json</code></bdi> من كل حزمة. المرجع المطلوب في التدريب: النسخة <bdi dir="ltr"><code>build-B-training</code></bdi> وحالة <bdi dir="ltr"><code>SAVE-04</code></bdi> وتشغيل <bdi dir="ltr"><code>RUN-07</code></bdi> وبيئة <bdi dir="ltr"><code>staging-fixture</code></bdi>. هذا مختبر إضافي للمحاضرة 20، منفصل عن المختبرات الأساسية والقوالب.</p>
     <dl className={styles.concepts}>
-      <div><dt>وجود الملف وبصمته</dt><dd>نقرأ العضو المقصود بالاسم من الحزمة نفسها ونقارن بصمة <bdi dir="ltr">SHA-256</bdi> بمرجع البايتات قبل التجهيز. الاسم وحده لا يكفي.</dd></div>
-      <div><dt>مرجع الدليل</dt><dd>حتى إذا تطابقت البايتات، افتح معلومات النسخة ومعرّف الحالة. ملف صحيح من نسخة A أو حالة ثانية لا يدعم الادعاء عن B وSAVE-04.</dd></div>
+      <div><dt>وجود الملف وبصمته</dt><dd>نقرأ العضو المقصود بالاسم من الحزمة نفسها ونقارن بصمة <bdi dir="ltr">SHA-256</bdi> بمرجع البايتات قبل التجهيز. الاسم وحده لا يكفي. إذا مرجع البصمة المستقل غائب، النتيجة UNVERIFIED؛ بصمة الملف المستلم نفسه لا تصبح مرجعًا مستقلًا.</dd></div>
+      <div><dt>مرجع الدليل</dt><dd>حتى إذا تطابقت البايتات، افتح معلومات النسخة ومعرّف الحالة. ملف صحيح من نسخة A أو حالة ثانية لا يدعم الادعاء عن B وSAVE-04. حتى لو النسخة والحالة طابقتا، تشغيل RUN-06 أو بيئة local-fixture غير التشغيل والبيئة المطلوبين.</dd></div>
       <div><dt>النتيجة المدوّنة</dt><dd>اقرأ <bdi dir="ltr">PASS / FAIL / NOT_RUN</bdi> كما وردت في الملف. مطابقة الملف والمرجع لا تغيّر نتيجة الاختبار ولا تثبت صحّة ما كُتب فيه.</dd></div>
     </dl>
     <ol className="list-decimal space-y-1 ps-6">
@@ -31,7 +31,7 @@ export function HandoffEvidenceLab() {
     <details className={styles.releaseAnswer}>
       <summary>قارن مع مخرجات التشغيل المتوقعة</summary>
       <pre className="overflow-x-auto whitespace-pre-wrap [overflow-wrap:anywhere] rounded-lg p-3 text-xs border border-[var(--border-color)]" dir="ltr" tabIndex={0} aria-label="مخرجات مختبر حزمة الإنجاز">{PRODUCTION_HANDOFF_LAB_OUTPUT}</pre>
-      <p>ملف غائب أو متغيّر يوقف مراجعة المرجع؛ ملف مطابق من نسخة أقدم أو حالة ثانية لا يطابق المطلوب. الحالات الثلاث الأخيرة تطابق الملف والمرجع لكنها تحمل نتائج مدوّنة مختلفة. حتى <bdi dir="ltr">DECLARED_PASS</bdi> يعني «التقرير كتب نجاح»، وليس إن تجربة المشروع انشغّلت هون.</p>
+      <p>ملف غائب أو متغيّر يوقف مراجعة المرجع؛ ملف مطابق من نسخة أقدم أو حالة ثانية لا يطابق المطلوب. وكذلك مرجع بصمة غائب يترك التحقق غير مؤكد، وملف مطابق من تشغيل آخر أو بيئة أخرى يوقف مراجعة نتيجته لهذا الادعاء. الحالات الثلاث الأخيرة تطابق الملف والمرجع لكنها تحمل نتائج مدوّنة مختلفة. حتى <bdi dir="ltr">DECLARED_PASS</bdi> يعني «التقرير كتب نجاح»، وليس إن تجربة المشروع انشغّلت هون.</p>
     </details>
     <p><strong>حدّ الدليل:</strong> فحص البايتات والمرجع تم فعليًا على حزم وتقارير مصنوعة للتدريب؛ البصمة تحتاج مرجعًا موثوقًا ولا تثبت مصدر التقرير أو صحته أو إذن المشاركة. لا فيديو أو اختبار مشروع أو مراجعة صلاحيات مستلم أو قبول تسليم تم هنا. في مشروعك افحص الحزمة المسموح مشاركتها بصلاحية المراجع، وافتح موضع الدليل، ودوّن نتيجة الاختبار والعرض الحقيقيين منفصلين.</p>
     <div className={styles.actions}>

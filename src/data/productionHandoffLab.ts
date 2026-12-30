@@ -4,7 +4,7 @@ export { PRODUCTION_HANDOFF_LAB_FILENAME, PRODUCTION_HANDOFF_LAB_ID, PRODUCTION_
 
 // Actual ZIP reads and hashes; deliberately synthetic reports that cannot
 // attest to project execution. No arbitrary paths or files are opened.
-export const PRODUCTION_HANDOFF_LAB_SOURCE = `# Training only: seven in-memory ZIP bundles, no personal data or project files.
+export const PRODUCTION_HANDOFF_LAB_SOURCE = `# Training only: ten in-memory ZIP bundles, no personal data or project files.
 import hashlib
 import io
 import json
@@ -12,6 +12,8 @@ import zipfile
 
 EXPECTED_REVISION = "build-B-training"
 EXPECTED_CASE = "SAVE-04"
+EXPECTED_RUN = "RUN-07"
+EXPECTED_ENV = "staging-fixture"
 MEMBER = "evidence.json"
 
 
@@ -20,10 +22,11 @@ def check(condition, message):
         raise AssertionError(message)
 
 
-def fixture(revision, case, declared):
+def fixture(revision, case, declared, run=EXPECTED_RUN, environment=EXPECTED_ENV):
     # This is a made-up report, not output from a real test.
     return json.dumps({
         "revision": revision, "case": case, "declared": declared,
+        "runId": run, "environment": environment,
         "scope": "synthetic training, project execution NOT_RUN",
     }, sort_keys=True).encode("utf-8")
 
@@ -48,6 +51,8 @@ def verify(bundle_bytes, reference_digest):
         if bundle.namelist().count(MEMBER) != 1:
             return ("MISSING_OR_NONUNIQUE", "NOT_RUN", "NOT_REVIEWED")
         received = bundle.read(MEMBER)
+    if reference_digest is None:
+        return ("UNVERIFIED", "NOT_RUN", "NOT_REVIEWED")
     if fingerprint(received) != reference_digest:
         return ("MISMATCH", "NOT_RUN", "NOT_REVIEWED")
 
@@ -56,6 +61,10 @@ def verify(bundle_bytes, reference_digest):
         return ("MATCH", "WRONG_REVISION", "NOT_REVIEWED")
     if report["case"] != EXPECTED_CASE:
         return ("MATCH", "WRONG_CASE", "NOT_REVIEWED")
+    if report["runId"] != EXPECTED_RUN:
+        return ("MATCH", "WRONG_RUN", "NOT_REVIEWED")
+    if report["environment"] != EXPECTED_ENV:
+        return ("MATCH", "WRONG_ENVIRONMENT", "NOT_REVIEWED")
     check(report["declared"] in ("PASS", "FAIL", "NOT_RUN"), "fixture status")
     # Even a report labeled PASS is a declared result, not execution evidence
     # just because the bytes and labels match this synthetic reference.
@@ -65,6 +74,9 @@ def verify(bundle_bytes, reference_digest):
 current_pass = fixture(EXPECTED_REVISION, EXPECTED_CASE, "PASS")
 old_pass = fixture("build-A-training", EXPECTED_CASE, "PASS")
 wrong_case = fixture(EXPECTED_REVISION, "SAVE-01", "PASS")
+other_run = fixture(EXPECTED_REVISION, EXPECTED_CASE, "PASS", run="RUN-06")
+other_environment = fixture(EXPECTED_REVISION, EXPECTED_CASE, "PASS",
+                            environment="local-fixture")
 not_run = fixture(EXPECTED_REVISION, EXPECTED_CASE, "NOT_RUN")
 declared_fail = fixture(EXPECTED_REVISION, EXPECTED_CASE, "FAIL")
 
@@ -73,12 +85,18 @@ declared_fail = fixture(EXPECTED_REVISION, EXPECTED_CASE, "FAIL")
 cases = [
     ("missing member", None, current_pass,
      ("MISSING_OR_NONUNIQUE", "NOT_RUN", "NOT_REVIEWED")),
+    ("missing reference", current_pass, None,
+     ("UNVERIFIED", "NOT_RUN", "NOT_REVIEWED")),
     ("changed bytes", current_pass + b" ", current_pass,
      ("MISMATCH", "NOT_RUN", "NOT_REVIEWED")),
     ("old revision", old_pass, old_pass,
      ("MATCH", "WRONG_REVISION", "NOT_REVIEWED")),
     ("wrong case", wrong_case, wrong_case,
      ("MATCH", "WRONG_CASE", "NOT_REVIEWED")),
+    ("wrong run", other_run, other_run,
+     ("MATCH", "WRONG_RUN", "NOT_REVIEWED")),
+    ("wrong environment", other_environment, other_environment,
+     ("MATCH", "WRONG_ENVIRONMENT", "NOT_REVIEWED")),
     ("not run", not_run, not_run,
      ("MATCH", "MATCH", "DECLARED_NOT_RUN")),
     ("reported fail", declared_fail, declared_fail,
@@ -88,7 +106,8 @@ cases = [
 ]
 
 for label, received, source, expected in cases:
-    actual = verify(make_bundle(received), fingerprint(source))
+    digest = fingerprint(source) if source is not None else None
+    actual = verify(make_bundle(received), digest)
     check(actual == expected, f"{label}: {actual} != {expected}")
     file_state, reference_state, declared_state = actual
     print(f"{label}: file={file_state}; reference={reference_state}; "
@@ -98,9 +117,12 @@ print("TRAINING ONLY: byte checks ran; project test/demo/acceptance NOT_RUN")
 `;
 
 export const PRODUCTION_HANDOFF_LAB_OUTPUT = `missing member: file=MISSING_OR_NONUNIQUE; reference=NOT_RUN; result=NOT_REVIEWED
+missing reference: file=UNVERIFIED; reference=NOT_RUN; result=NOT_REVIEWED
 changed bytes: file=MISMATCH; reference=NOT_RUN; result=NOT_REVIEWED
 old revision: file=MATCH; reference=WRONG_REVISION; result=NOT_REVIEWED
 wrong case: file=MATCH; reference=WRONG_CASE; result=NOT_REVIEWED
+wrong run: file=MATCH; reference=WRONG_RUN; result=NOT_REVIEWED
+wrong environment: file=MATCH; reference=WRONG_ENVIRONMENT; result=NOT_REVIEWED
 not run: file=MATCH; reference=MATCH; result=DECLARED_NOT_RUN
 reported fail: file=MATCH; reference=MATCH; result=DECLARED_FAIL
 reported pass: file=MATCH; reference=MATCH; result=DECLARED_PASS
