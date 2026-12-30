@@ -14,7 +14,14 @@ import { ResultCardIndex, resultCardFocusClass, resultCardIndexEntryId, resultCa
 
 type AgentFilter = 'all' | AgentCategory;
 type StageFilter = 'all' | ToolUsageStage;
-type ToolsReturn = { from: string; destination: string; toolName?: string; query: string; agent: AgentFilter; stage: StageFilter };
+type ToolsReturn = { from: string; destination: string; toolName?: string; query: string; agent: AgentFilter; stage: StageFilter; openDisclosures: string[] };
+
+// Only track known native directory controls, never arbitrary DOM contents.
+const returnDisclosureIds = ['course-tools-choice-guide','course-tool-card-index','agent-directory-card-index'] as const;
+function disclosure(id: string) {
+  const target = document.getElementById(id)?.closest('details');
+  return target instanceof HTMLDetailsElement ? target : null;
+}
 
 // The handoff exists only in this document's JS memory. No search is serialized.
 let pendingToolsReturn: ToolsReturn | null = null;
@@ -31,7 +38,7 @@ export default function ToolsPage() {
   const [searchQuery, setSearchQuery] = React.useState('');
   const [filter, setFilter] = React.useState<AgentFilter>('all');
   const [stage, setStage] = React.useState<StageFilter>('all');
-  const [returnLink, setReturnLink] = React.useState<Pick<ToolsReturn, 'destination' | 'toolName'> | null>(null);
+  const [returnLink, setReturnLink] = React.useState<Pick<ToolsReturn, 'destination' | 'toolName' | 'openDisclosures'> | null>(null);
   const allAgentsButton = React.useRef<HTMLButtonElement>(null);
   const agentResultsHeading = React.useRef<HTMLHeadingElement>(null);
   const directorySearch = React.useRef<HTMLInputElement>(null);
@@ -46,7 +53,7 @@ export default function ToolsPage() {
     setSearchQuery(saved.query);
     setFilter(saved.agent);
     setStage(saved.stage);
-    setReturnLink({ destination: saved.destination, toolName: saved.toolName });
+    setReturnLink({ destination: saved.destination, toolName: saved.toolName, openDisclosures: saved.openDisclosures });
   }, []);
 
   React.useEffect(() => {
@@ -59,6 +66,13 @@ export default function ToolsPage() {
     const inputEvents = ['keydown', 'pointerdown', 'touchstart', 'wheel'] as const;
     for (const event of inputEvents) window.addEventListener(event, finish, { capture: true, passive: true });
     frame = requestAnimationFrame(() => {
+      // Filters have restored; open only the disclosures the learner had
+      // open before following the reference, so the exact link can receive
+      // focus. Input events cancel this restoration before the frame.
+      for (const id of returnDisclosureIds) {
+        const target = disclosure(id);
+        if (target) target.open = returnLink.openDisclosures.includes(id);
+      }
       const links = returnLink.toolName
         ? document.querySelectorAll<HTMLAnchorElement>('a[data-course-tool-topic]')
         : references.current?.querySelectorAll<HTMLAnchorElement>('a[href]');
@@ -110,6 +124,7 @@ export default function ToolsPage() {
       query: searchQuery,
       agent: filter,
       stage,
+      openDisclosures: returnDisclosureIds.filter(id => disclosure(id)?.open),
     };
   }
 

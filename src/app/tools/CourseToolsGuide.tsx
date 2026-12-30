@@ -132,13 +132,13 @@ export default function CourseToolsGuide({
           <a href="#coding-agent-guide-title" className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">قارن وكلاء البرمجة</a>
         </nav>
         <details className="mt-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 text-sm leading-7 text-[var(--text-muted)]">
-          <summary className="min-h-[44px] cursor-pointer rounded-md py-2 font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">محادثة ولا وكيل؟ اختَر حسب المطلوب</summary>
+          <summary id="course-tools-choice-guide" className="min-h-[44px] cursor-pointer rounded-md py-2 font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">محادثة ولا وكيل؟ اختَر حسب المطلوب</summary>
           <p><strong>بدك تحسم سؤالًا:</strong> إذا لسه ما عرفت مين بوافق على طلب الاستعارة، ابدأ بمحادثة أو ورقة. اكتب السؤال وصاحب القرار. ما بتحتاج صلاحية تعديل الملفات عشان تحسمه.</p>
-          <a href="/templates#starter-decisions-log" className="inline-flex min-h-[44px] items-center rounded-md px-2 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">سجّل السؤال المفتوح في مسودة القرارات</a>
+          <Link prefetch={false} data-course-tool-topic="overview:decisions" onClickCapture={onTopicClick} href="/templates#starter-decisions-log" className="inline-flex min-h-[44px] items-center rounded-md px-2 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">سجّل السؤال المفتوح في مسودة القرارات</Link>
           <p className="mt-2"><strong>بدك تعدّل ملفًا:</strong> إذا القرار موثّق وبدك تضيف معيار قبول واحد، حدّد الملف والتغيير، وخلي الوكيل يعرض الفرق للمراجعة. إذا الملف متاح محليًا ما بتحتاج ربط خدمة خارجية لمجرد تعديله. افحص الفرق قبل اعتماد التعديل.</p>
           <p className="mt-2"><strong>شو بيثبت الفرق؟</strong> إذا أضفت معيار «الطلب الناقص ما بيوصل للمراجعة»، قراءة الفرق بتأكد إن العبارة دخلت بالوثيقة. ما بتأكد سلوك التطبيق. لفحص السلوك، جرّب طلبًا اصطناعيًا ناقصًا في بيئة اختبار وتحقّق من قائمة المراجع. إذا راجعت الوثيقة بس، اكتب «معيار القبول روجع؛ سلوك التطبيق لم يُفحص».</p>
-          <a href="/templates#starter-prd-review" className="inline-flex min-h-[44px] items-center rounded-md px-2 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">وثّق فرق معيار القبول في مسودة المراجعة</a>
-          <a href="/learn/ai-coding-agent" className="mt-2 inline-flex min-h-[44px] items-center rounded-md px-2 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">راجع الفرق بين المحادثة ووكيل البرمجة</a>
+          <Link prefetch={false} data-course-tool-topic="overview:prd-review" onClickCapture={onTopicClick} href="/templates#starter-prd-review" className="inline-flex min-h-[44px] items-center rounded-md px-2 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">وثّق فرق معيار القبول في مسودة المراجعة</Link>
+          <Link prefetch={false} data-course-tool-topic="overview:agent-scope" onClickCapture={onTopicClick} href="/learn/ai-coding-agent" className="mt-2 inline-flex min-h-[44px] items-center rounded-md px-2 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">راجع الفرق بين المحادثة ووكيل البرمجة</Link>
           <section aria-labelledby="tools-rule-first" className="my-3 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
             <h2 id="tools-rule-first" className="font-black text-[var(--text-main)]">إذا القاعدة واضحة، جرّبها قبل اختيار وكيل</h2>
             <p className="mt-1">بدك تعدّ طلبات الاستعارة المكتوب عليها «بانتظار المراجعة»؟ جرّب فلتر الحالة الموجود على مثال تدريبي قبل ما تضيف أداة. الطلب اللي ما إله حالة ظلّ «غير معروف»، مش «بانتظار المراجعة».</p>
@@ -149,10 +149,10 @@ export default function CourseToolsGuide({
             </dl>
             <p className="mt-2"><strong>المتوقّع:</strong> طلب واحد بانتظار المراجعة، وطلب واحد حالته غير معروفة. جرّب تتأكد من معرّف الصف الظاهر، مش من العدّاد بس. نجاح هالفحص، لو نفّذته، ما بيأكد إن التصدير بيطبّق نفس الفلتر.</p>
             <p className="mt-1">إذا الفلتر بكفّي للمهمة، ما بتحتاج وكيل. وإذا احتجت تكرارها، وثّق نفس القاعدة قبل ما تأتمتها. المثال مكتوب للتدريب؛ الفحص لم يُنفّذ.</p>
-            <a href={NO_MODEL_DECISION_PATH} className={practiceLinkClass}>راجع كيف توثّق اختيار الحل الأبسط</a>
+            <Link prefetch={false} data-course-tool-topic="overview:no-model" onClickCapture={onTopicClick} href={NO_MODEL_DECISION_PATH} className={practiceLinkClass}>راجع كيف توثّق اختيار الحل الأبسط</Link>
           </section>
         </details>
-        <Link href="/templates" className="mt-4 inline-block font-bold text-[var(--primary)]">
+        <Link href="/templates" prefetch={false} data-course-tool-topic="overview:templates" onClickCapture={onTopicClick} className={practiceLinkClass+' mt-4'}>
           القوالب المرجعية وحالة توفرها ←
         </Link>
       </header>
