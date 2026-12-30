@@ -24,6 +24,15 @@ function verify(source:string){
     "setup-failed 503 open->setup-failed->close closed",
     "ok-again 200 open->handler->close closed",
     "6 distinct memory resources closed",
+    "/shared 200 {'ids': [7, 7], 'same': True, 'first': 'fixture', 'second': ''}",
+    "events: [('open', 7), ('read-left', 7), ('read-right', 7), ('close', 7)]",
+    "/separate 200 {'ids': [8, 9], 'same': False, 'first': 'fixture', 'second': 'fixture'}",
+    "events: [('open', 8), ('open', 9), ('read-left', 8), ('read-right', 9), ('close', 9), ('close', 8)]",
+    "/separate?reject=true 409 {'detail': 'pair rejected'}",
+    "events: [('open', 10), ('open', 11), ('read-left', 10), ('read-right', 11), ('close', 11), ('close', 10)]",
+    "/shared 200 {'ids': [12, 12], 'same': True, 'first': 'fixture', 'second': ''}",
+    "events: [('open', 12), ('read-left', 12), ('read-right', 12), ('close', 12)]",
+    "12 distinct memory resources closed; no reuse across requests",
   ]);
   for(const mutated of [
     source.replace('handle.close()','pass  # falsely log closure'),
@@ -36,6 +45,19 @@ function verify(source:string){
     expect(bad.status).not.toBe(0);
     expect(bad.stderr).toContain('AssertionError');
     expect(bad.stdout).not.toContain('6 distinct memory resources closed');
+  }
+  for (const [before,after,diagnostic] of [
+    ['Depends(open_resource, use_cache=False)','Depends(open_resource)','/separate'],
+    ['right: Annotated[tuple[int, BytesIO], Depends(open_resource)],','right: Annotated[tuple[int, BytesIO], Depends(open_resource, use_cache=False)],','/shared'],
+    ['second_value = second.read().decode()','second.seek(0)\n    second_value = second.read().decode()','/shared'],
+    ['if reject:\n        raise HTTPException(status_code=409, detail="pair rejected")','if False:\n        raise HTTPException(status_code=409, detail="pair rejected")','/separate?reject=true'],
+  ]){
+    const changed=source.replace(before,after);
+    expect(changed).not.toBe(source);
+    const bad=run(changed);
+    expect(bad.status).not.toBe(0);
+    expect(bad.stderr).toContain('AssertionError: '+diagnostic);
+    expect(bad.stdout).not.toContain('12 distinct memory resources closed');
   }
 }
 
@@ -55,6 +77,11 @@ for(const javaScriptEnabled of [true,false]){
       await expect(lab.getByRole('listitem')).toHaveCount(4);
       await expect(lab.locator('details')).toContainText('فُتح المورد وأُغلق دون دخول دالّة الطلب');
       await expect(lab.locator('details')).toContainText('فشل تجهيز 503 قبل yield');
+      await expect(lab.getByRole('heading',{name:'هل كل مستهلك يملك موردًا مستقلًا؟'})).toBeVisible();
+      await expect(lab.locator('details')).toContainText('النص الفارغ لا يثبت غياب البيانات من المصدر');
+      await expect(lab.locator('details')).toContainText('الإغلاق بالترتيب 9 ثم 8');
+      await expect(lab.locator('details')).toContainText('يغلق 11 ثم 10 أيضًا');
+      await expect(lab.locator('details')).toContainText('موردًا جديدًا 12 مرة واحدة للطلب');
       await expect(lab).toContainText('لم نستعمل SQLAlchemy أو PostgreSQL');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -94,7 +121,9 @@ test('FastAPI dependency cleanup is preserved by genuine saved lesson navigation
   expect((await fresh.goto(route+'#'+id))?.fromServiceWorker()).toBe(true);
   const lab=fresh.getByRole('region',{name:title,exact:true});
   await expect(lab.getByRole('heading')).toBeFocused();
-  expect(await lab.locator('pre code').textContent()).toBe(code);
+  const cached=(await lab.locator('pre code').textContent())!;
+  expect(cached).toBe(code);
+  verify(cached);
   await lab.locator('summary').press('Enter');
   await expect(lab.locator('details')).toContainText('كل الموارد الستة المغلقة فُحصت فعليًا');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
@@ -127,6 +156,7 @@ test('both extracted archives preserve exact FastAPI dependency cleanup source a
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('كل الموارد الستة المغلقة فُحصت فعليًا');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('فتح وإغلاق ستة موارد ذاكرة منفصلة');
+      expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('القراءة الثانية فارغة بعد تقدّم المؤشر');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
       await expect(entry).toBeFocused();

@@ -1853,6 +1853,7 @@ print("10 PATCH + 10 GET; in-memory ASGI only; database NOT RUN")</code></pre>
     <h4 id="fastapi-dependency-cleanup-proof" class="text-lg font-black">مختبر FastAPI: هل ينغلق مورد الطلب عند الفشل أيضًا؟</h4>
     <p class="mt-2 leading-7">في FastAPI يمكن لتبعية <code dir="ltr">Depends()</code> أن تهيّئ موردًا وتسلّمه إلى دالّة الطلب عبر <code dir="ltr">yield</code> ثم تنظّفه في <code dir="ltr">finally</code>. تخيّل اتصالًا أو ملفًا يحتاج إغلاقًا. بدل الاتصال بقاعدة بيانات هنا، نستخدم مورد <code dir="ltr">BytesIO</code> حقيقيًا في الذاكرة ونفحص خاصية الإغلاق لكل كائن منفصل؛ سجلّ كلمة close وحده ليس دليلًا على أن الإغلاق حصل.</p>
     <p class="mt-2 leading-7">توقّع ترتيب الأحداث: فتح المورد، دخول دالّة الطلب (إذا وصلت إليها)، ثم الإغلاق. إذا فشل إعداد المورد بعد إنشائه وقبل yield، ضَع التجهيز داخل منطقة try المحمية أيضًا. لا تبتلع الخطأ لتظهر استجابة ناجحة؛ الإغلاق شيء ونتيجة الطلب أو المعاملة شيء آخر.</p>
+    <p class="mt-2 leading-7">الجزء الثاني فيه مستهلكان لنفس التبعية في الطلب الواحد. استخدام المورد نفسه يعني أن قراءة المستهلك الأول تقدّم مؤشر BytesIO للمستهلك الثاني؛ توقّع النص الذي يرجعه كل واحد. نقارن التبعية الافتراضية مع <bdi dir="ltr"><code>use_cache=False</code></bdi> للمستهلك الثاني تحديدًا، ثم نرفض طلبًا بعد فتح الموردين ونعيد طلبًا جديدًا. هذه قراءة محلية للهوية والقيم والإغلاق، مش نصيحة بفتح اتصال قاعدة مستقل لكل تبعية.</p>
     <p class="mt-2 leading-7">انسخ المقطع إلى <code dir="ltr">fastapi_dependency_lab.py</code> وشغّل <code dir="ltr">python fastapi_dependency_lab.py</code> بلا <code dir="ltr">-O</code> في بيئة FastAPI المتوافقة مع Pydantic v2 وTestClient. السجل وقائمة الموارد للتجربة فقط، لا تحتفظ بموارد الطلبات السابقة في تطبيقك الحقيقي. لهذا المختبر ترتيب مرصود في الإصدار <bdi dir="ltr">FastAPI 0.141.1</bdi> باستخدام طلبات JSON متتالية داخل ASGI؛ افحصه على إصدار مشروعك بدل تعميم ترتيب التحقق في كل إصدار أو كل نوع طلب.</p>
     <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-4" dir="ltr">
@@ -1905,6 +1906,36 @@ async def demo(
         raise RuntimeError("synthetic failure")
     return {"quantity": body.quantity, "resource": number}
 
+# A second fixture: two consumers in the same request.
+def read_pair(left, right):
+    left_id, first = left
+    right_id, second = right
+    assert not first.closed and not second.closed
+    events.append(("read-left", left_id))
+    first_value = first.read().decode()
+    events.append(("read-right", right_id))
+    second_value = second.read().decode()
+    return {"ids": [left_id, right_id], "same": first is second,
+            "first": first_value, "second": second_value}
+
+@app.get("/shared")
+async def shared(
+    left: Annotated[tuple[int, BytesIO], Depends(open_resource)],
+    right: Annotated[tuple[int, BytesIO], Depends(open_resource)],
+):
+    return read_pair(left, right)
+
+@app.get("/separate")
+async def separate(
+    left: Annotated[tuple[int, BytesIO], Depends(open_resource)],
+    right: Annotated[tuple[int, BytesIO], Depends(open_resource, use_cache=False)],
+    reject: bool = False,
+):
+    result = read_pair(left, right)
+    if reject:
+        raise HTTPException(status_code=409, detail="pair rejected")
+    return result
+
 # TestClient converts the deliberately unhandled exception to HTTP 500.
 cases = [
     ("ok", "", {"quantity": 1}, 200, ["open", "handler", "close"]),
@@ -1925,7 +1956,36 @@ with TestClient(app, raise_server_exceptions=False) as client:
         if status == 200:
             assert reply.json() == {"quantity": payload["quantity"], "resource": number}
         print(name, status, "-&gt;".join(expected), "closed")
-print("6 distinct memory resources closed")</code></pre>
+    print("6 distinct memory resources closed")
+
+    # IDs and exact lifecycle verify reuse and closure, not only status.
+    pair_cases = [
+        ("/shared", 200, {"ids": [7, 7], "same": True,
+          "first": "fixture", "second": ""},
+         [("open", 7), ("read-left", 7), ("read-right", 7), ("close", 7)], 7),
+        ("/separate", 200, {"ids": [8, 9], "same": False,
+          "first": "fixture", "second": "fixture"},
+         [("open", 8), ("open", 9), ("read-left", 8), ("read-right", 9),
+          ("close", 9), ("close", 8)], 9),
+        ("/separate?reject=true", 409, {"detail": "pair rejected"},
+         [("open", 10), ("open", 11), ("read-left", 10), ("read-right", 11),
+          ("close", 11), ("close", 10)], 11),
+        ("/shared", 200, {"ids": [12, 12], "same": True,
+          "first": "fixture", "second": ""},
+         [("open", 12), ("read-left", 12), ("read-right", 12), ("close", 12)], 12),
+    ]
+    for path, status, expected_body, trace, count in pair_cases:
+        before = len(events)
+        reply = client.get(path)
+        assert reply.status_code == status, path
+        assert reply.json() == expected_body, path
+        assert events[before:] == trace, path
+        assert len(resources) == count, path
+        assert all(h.closed for h in resources), path
+        assert len({id(h) for h in resources}) == count, path
+        print(path, status, reply.json())
+        print("events:", events[before:])
+print("12 distinct memory resources closed; no reuse across requests")</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
       <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف ترتيب الأحداث وحالة المورد بعد الطلب</summary>
@@ -1935,6 +1995,12 @@ print("6 distinct memory resources closed")</code></pre>
         <li>خطأ غير متوقع 500: نستخدم إعداد TestClient الخاص بالاختبار لنقرأ رمز الرد؛ الخطأ ليس نجاحًا والمورد أُغلق. لا تكتم الاستثناء في التطبيق الحقيقي.</li>
         <li>فشل تجهيز 503 قبل yield: فتحنا المورد ثم فشل التجهيز داخل try، فتم الإغلاق ولم تدخل دالّة الطلب. الطلب الناجح التالي يستخدم موردًا جديدًا، وكل الموارد الستة المغلقة فُحصت فعليًا.</li>
       </ol>
+      <div class="mt-3 min-w-0 rounded-lg border border-[var(--border-color)] p-2 text-sm leading-7">
+        <h5 class="font-bold">هل كل مستهلك يملك موردًا مستقلًا؟</h5>
+        <p>في <bdi dir="ltr">/shared</bdi> يفتح مورد 7 واحد للطلب؛ كلا المستهلكين يرى نفس الهوية، الأول يقرأ fixture والثاني نصًا فارغًا لأن المؤشر بلغ النهاية. النص الفارغ لا يثبت غياب البيانات من المصدر. يغلق المورد مرة واحدة.</p>
+        <p>في <bdi dir="ltr">/separate</bdi>، التبعية الثانية لا تعيد استخدام المورد الأول في هذا الترتيب، فتفتح 8 و9. كلاهما يقرأ fixture، والإغلاق بالترتيب 9 ثم 8. الرفض المقصود 409 بعد القراءتين يغلق 11 ثم 10 أيضًا.</p>
+        <p>طلب <bdi dir="ltr">/shared</bdi> اللاحق يستخدم موردًا جديدًا 12 مرة واحدة للطلب، لا المورد 7 المغلق. فحصنا كل الموارد الاثني عشر وإغلاقها الحقيقي، وراعينا ترتيب المعاملات في التوقيع والإصدار المحدد. اشتراك مورد Stateful له أثر على القراءة، فحدد مالك المورد وعقده ولا تعمّم أن كل تبعية تحتاج موردًا جديدًا أو أن هذا مخبأ بين الطلبات.</p>
+      </div>
     </details>
     <p class="mt-3 text-sm leading-7">في مشروعك وثّق أين يُكتسب المورد ومن يملكه ومتى يُغلق، واختبر مساري النجاح والفشل في بيئة معزولة. فتح وإغلاق مورد ذاكرة لا يثبت <code dir="ltr">commit</code> أو <code dir="ltr">rollback</code> أو إطلاق اتصالات من pool أو سلوك streaming أو إلغاء الشبكة أو العمل المتزامن. لم نستعمل SQLAlchemy أو PostgreSQL أو خادم شبكة. راجع <a href="https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-with-yield/" class="underline">المرجع الرسمي: التبعيات مع yield وfinally</a>؛ لو تعذّر التشغيل سجّل «لم يُنفّذ».</p>
     <!-- reader-example-return:fastapi-dependency-cleanup-proof -->
