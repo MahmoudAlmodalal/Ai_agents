@@ -65,6 +65,9 @@ export function PromptCopyPanel({
     setNotice({ text, savedRecord });
   }
   const [confirmReset, setConfirmReset] = useState(false);
+  const [confirmAdopt, setConfirmAdopt] = useState<PromptCustomizationRecord | null>(null);
+  const adoptTrigger = useRef<HTMLButtonElement>(null);
+  const cancelAdoptButton = useRef<HTMLButtonElement>(null);
   const [confirmTransfer, setConfirmTransfer] = useState(false);
   const [confirmVariableReset, setConfirmVariableReset] = useState(false);
   const variableResetTrigger = useRef<HTMLButtonElement>(null);
@@ -153,6 +156,10 @@ export function PromptCopyPanel({
   useLayoutEffect(() => {
     if (confirmTransfer) cancelTransferButton.current?.focus();
   }, [confirmTransfer]);
+
+  useLayoutEffect(() => {
+    if (confirmAdopt) cancelAdoptButton.current?.focus();
+  }, [confirmAdopt]);
 
   useLayoutEffect(() => {
     if (confirmVariableReset) cancelVariableResetButton.current?.focus();
@@ -387,6 +394,7 @@ export function PromptCopyPanel({
   };
 
   function openManualEditor(focusEditor = false) {
+    setConfirmAdopt(null);
     setConfirmTransfer(false);
     setConfirmVariableReset(false);
     focusManualEditorOnOpen.current = focusEditor;
@@ -445,6 +453,7 @@ export function PromptCopyPanel({
   };
 
   const resumeAfterReview = () => {
+    setConfirmAdopt(null);
     const store = storeRef.current;
     if (!store || !savedInAnotherTab || snapshot.status !== 'available') return;
     if (!store.acknowledgeReviewedRecord(promptSlug, customization)) {
@@ -456,6 +465,38 @@ export function PromptCopyPanel({
     setSnapshot(store.getSnapshot());
     setConfirmReset(false);
     setMessage('رجع الحفظ متاح. مسودتك كما هي؛ النسخة المحفوظة ما بتتغيّر إلا إذا ضغطت «حفظ التخصيص».');
+    manualEditor.current?.focus();
+  };
+
+  const closeAdopt = () => {
+    setConfirmAdopt(null);
+    (adoptTrigger.current ?? manualEditor.current)?.focus();
+  };
+
+  const adoptReviewedCustomization = () => {
+    const expected = confirmAdopt;
+    const store = storeRef.current;
+    if (!expected || !store) return;
+    // The visible preview can update while this confirmation is open.
+    // Re-read and acknowledge precisely the record that was reviewed,
+    // without writing or replaying a pending mutation.
+    if (!savedInAnotherTab || snapshot.status !== 'available' ||
+        !samePromptCustomization(expected, customization) ||
+        !store.acknowledgeReviewedRecord(promptSlug, expected)) {
+      setSnapshot(store.getSnapshot());
+      setConfirmAdopt(null);
+      setMessage('ما قدرنا نؤكّد إن النسخة اللي راجعتها لسه هي المحفوظة. راجع الحالة مرة ثانية. مسودتك بقيت زي ما هي.');
+      manualEditor.current?.focus();
+      return;
+    }
+    savedEditingBase.current = expected;
+    queuedLocalMutation.current = undefined;
+    setSnapshot(store.getSnapshot());
+    setDraft(expected.text);
+    setConfirmAdopt(null);
+    setConfirmReset(false);
+    setCopyFeedback(null);
+    setMessage('تم استخدام النص المحفوظ في المحرّر بدون كتابة جديدة أو تغيير مرجع الأصل المحفوظ.');
     manualEditor.current?.focus();
   };
 
@@ -520,6 +561,7 @@ export function PromptCopyPanel({
               setConfirmReset(false);
               setConfirmTransfer(false);
               setConfirmVariableReset(false);
+              setConfirmAdopt(null);
               setMode('original');
               setCopyFeedback(null);
               setMessage('');
@@ -536,6 +578,7 @@ export function PromptCopyPanel({
               setConfirmReset(false);
               setConfirmTransfer(false);
               setConfirmVariableReset(false);
+              setConfirmAdopt(null);
               setMode('variables');
               setCopyFeedback(null);
               setMessage('');
@@ -818,6 +861,7 @@ export function PromptCopyPanel({
             value={draft}
             onChange={(event) => {
               setDraft(event.target.value);
+              setConfirmAdopt(null);
               setConfirmReset(false);
               setCopyFeedback(null);
               setMessage('');
@@ -850,6 +894,11 @@ export function PromptCopyPanel({
                 <button type="button" onClick={resumeAfterReview} aria-describedby={conflictId + '-resume-note'}
                     className="mt-1 min-h-[44px] rounded-lg border border-amber-500 px-2 text-xs font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300">كمّل بمسودتي بعد المراجعة</button>
                   <p id={conflictId + '-resume-note'} className="pb-2 text-xs leading-6 text-slate-200">بيرجّع إمكانية الحفظ؛ ما بيدمج النصين ولا بيكتب شي بالمحفوظات. راجع مسودتك قبل ما تحفظها بدل النسخة الموجودة.</p>
+                <button ref={adoptTrigger} type="button" onClick={() => setConfirmAdopt(customization)}
+                    aria-expanded={Boolean(confirmAdopt)} aria-controls={confirmAdopt ? conflictId+'-adopt' : undefined}
+                    aria-describedby={conflictId + '-adopt-note'}
+                    className="min-h-[44px] rounded-lg border border-amber-500 px-2 text-xs font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300">استخدم النص المحفوظ في المحرّر</button>
+                <p id={conflictId+'-adopt-note'} className="pb-2 text-xs leading-6 text-slate-200">هذا خيار بديل عن مسودتك الحالية، ويتطلب تأكيدًا. ما بيغيّر النسخة المحفوظة نفسها.</p>
               </details> : <div>
                 <p className="mt-2 text-slate-200">ما في تخصيص محفوظ حاليًا لهذا البرومبت. النص اللي بالمحرّر ما انحذف.</p>
                 <button type="button" onClick={resumeAfterReview} aria-describedby={conflictId + '-resume-note'}
@@ -857,6 +906,21 @@ export function PromptCopyPanel({
                   <p id={conflictId + '-resume-note'} className="pb-2 text-xs leading-6 text-slate-200">بيرجّع إمكانية الحفظ؛ ما بيدمج النصين ولا بيكتب شي بالمحفوظات. راجع مسودتك قبل ما تحفظها كتخصيص جديد.</p>
               </div>}
           </div>}
+          {confirmAdopt && <section id={conflictId+'-adopt'} aria-labelledby={conflictId+'-adopt-title'} className="mt-3 rounded-xl border border-amber-600/60 bg-amber-950/50 p-3"
+            onKeyDown={event => {
+              if (event.key === 'Escape') { event.preventDefault(); if(!event.repeat)closeAdopt(); }
+              if (event.key === 'Enter' && event.repeat) event.preventDefault();
+            }}>
+            <h3 id={conflictId+'-adopt-title'} className="text-sm font-bold text-amber-200">تأكيد استبدال المسودة</h3>
+            <p id={conflictId+'-adopt-description'} className="mt-1 text-sm leading-7 text-slate-200">ستفقد نص المسودة الحالية في هذا المحرّر. إذا بقيت النسخة اللي راجعتها هي المحفوظة، يرجع نصّها إلى المحرّر بدون تعديل النسخة المحفوظة أو حفظ جديد.</p>
+            {!samePromptCustomization(confirmAdopt,customization) && <p role="status" className="mt-1 text-sm font-bold text-amber-200">النص المحفوظ تغيّر مرة ثانية. التأكيد لن يستبدل مسودتك قبل مراجعة النسخة الأحدث.</p>}
+            <div className="mt-2 flex flex-wrap gap-2">
+              <button ref={cancelAdoptButton} type="button" onClick={closeAdopt} aria-describedby={conflictId+'-adopt-description'}
+                className="min-h-[44px] rounded-lg border border-slate-500 px-3 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300">احتفظ بمسودتي</button>
+              <button type="button" onClick={adoptReviewedCustomization} aria-describedby={conflictId+'-adopt-description'}
+                className="min-h-[44px] rounded-lg border border-amber-500 px-3 text-sm font-bold text-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300">استبدل المسودة فقط</button>
+            </div>
+          </section>}
           <div className="mt-3 flex flex-wrap gap-2">
             <button
               type="button"
