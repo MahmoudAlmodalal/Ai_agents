@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect,useRef,useState } from 'react';
 import { BidiText } from '@/src/components/BidiText';
 import {useDirectoryFragmentAlignment} from '@/src/hooks/useDirectoryFragmentAlignment';
-import { createLocalNavigationReturn,internalSameTabLink,restoreResultFocus,expandedResultKeys } from '@/src/lib/localNavigationReturn';
+import { createHistoryScopedNavigationReturn,internalSameTabLink,restoreResultFocus,expandedResultKeys } from '@/src/lib/localNavigationReturn';
 import { searchRubricDirectory,type RubricDirectoryEntry } from '@/src/lib/rubricDirectorySearch';
 import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 import { PRODUCTION_WORKSHEET_DIRECTORY_PATH,productionWorksheetPath } from '@/src/lib/productionAnchors';
@@ -14,7 +14,7 @@ import { savedLessonFragment } from '@/src/lib/savedLessonFragment';
 const ring='focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 const action='inline-flex min-h-[44px] min-w-[44px] items-center rounded-md px-2 py-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 '+ring;
 type ResultDestination='primary'|'print'|'saved'|'production'|'production-index';
-const navigationReturn=createLocalNavigationReturn<{query:string;slug:string;destination:ResultDestination;expanded:string[]}>();
+const navigationReturn=createHistoryScopedNavigationReturn<{query:string;slug:string;destination:ResultDestination;expanded:string[]}>();
 
 export function RubricWorksheetFinder({entries}:{entries:readonly RubricDirectoryEntry[]}){
   const [ready,setReady]=useState(false);
@@ -26,11 +26,10 @@ export function RubricWorksheetFinder({entries}:{entries:readonly RubricDirector
   const productionResult=useRef<HTMLAnchorElement>(null);
   const productionIndex=useRef<HTMLAnchorElement>(null);
   const status=useRef<HTMLParagraphElement>(null);
-  useEffect(()=>{
-    const previous=navigationReturn.take(window.location.href);
+  useEffect(()=>navigationReturn.takeAfterTraversal(window.location.href,previous=>{
     if(previous){setQuery(previous.query);setReturnAction({slug:previous.slug,destination:previous.destination});setRestoredExpanded(previous.expanded);}
     setReady(true);
-  },[]);
+  }),[]);
   useEffect(()=>{
     if(!returnAction)return;
     const frame=requestAnimationFrame(()=>{
@@ -72,7 +71,7 @@ export function RubricWorksheetFinder({entries}:{entries:readonly RubricDirector
         className={'min-h-[44px] min-w-0 grow basis-40 rounded-lg border border-[var(--border-color)] bg-[var(--bg-body)] px-3 text-sm '+ring}/>
       {query&&<button type="button" onClick={()=>focusSearch(true)} className={'min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold '+ring}>امسح البحث</button>}
     </div>
-    <p id="rubric-directory-query-help" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">ابحث برقم الموضوع أو عنوانه، أو باسم ورقة Markdown أو نسخة HTML للطباعة أو مسارها الكامل داخل الحزمة. البحث في فهرس أوراق الدورة الفارغة، مش سجلات تقييمك أو ملفات جهازك. اسم قالب محاضرة إنتاج كامل أو مساره المعتمد داخل الحزمة يوصلك لقالب المحاضرة نفسه، مش ورقة تقييم. <bdi dir="ltr">Enter</bdi> يحدد أول نتيجة أو رابط فهرس الإنتاج عند عدم وجود المحاضرة، أو رسالة عدم المطابقة، دون فتح رابط؛ <bdi dir="ltr">Escape</bdi> يرجع للحقل ثم يمسحه من داخله. عند الرجوع بزر المتصفح، بتظل مسارات النتائج اللي فتحتها أو أغلقتها كما كانت. رابط فحص النسخة المحفوظة يفتح بطاقة الدرس في نفس المتصفح إن وُجدت، مش الورقة تلقائيًا. ابحث هناك باسم الملف الظاهر كاملًا وتحقّق من إصدار النسخة؛ وجود النتيجة هنا مش دليل على حفظ الورقة محليًا. إذا كتبت «محاضرة ١٦» بدل «درس ١٦»، يظهر رابط القالب الفارغ لمحاضرة الإنتاج مباشرةً، مش ورقة الموضوع الأساسي.</p>
+    <p id="rubric-directory-query-help" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">ابحث برقم الموضوع أو عنوانه، أو باسم ورقة Markdown أو نسخة HTML للطباعة أو مسارها الكامل داخل الحزمة. البحث في فهرس أوراق الدورة الفارغة، مش سجلات تقييمك أو ملفات جهازك. اسم قالب محاضرة إنتاج كامل أو مساره المعتمد داخل الحزمة يوصلك لقالب المحاضرة نفسه، مش ورقة تقييم. <bdi dir="ltr">Enter</bdi> يحدد أول نتيجة أو رابط فهرس الإنتاج عند عدم وجود المحاضرة، أو رسالة عدم المطابقة، دون فتح رابط؛ <bdi dir="ltr">Escape</bdi> يرجع للحقل ثم يمسحه من داخله. عند الرجوع بزر المتصفح، بتظل مسارات النتائج اللي فتحتها أو أغلقتها كما كانت. فتح الفهرس من قائمة جديدة ببدأ بدون البحث السابق. رابط فحص النسخة المحفوظة يفتح بطاقة الدرس في نفس المتصفح إن وُجدت، مش الورقة تلقائيًا. ابحث هناك باسم الملف الظاهر كاملًا وتحقّق من إصدار النسخة؛ وجود النتيجة هنا مش دليل على حفظ الورقة محليًا. إذا كتبت «محاضرة ١٦» بدل «درس ١٦»، يظهر رابط القالب الفارغ لمحاضرة الإنتاج مباشرةً، مش ورقة الموضوع الأساسي.</p>
     <p ref={status} role="status" tabIndex={-1} className={'mt-2 text-sm font-bold leading-6 '+ring}>{result.mode==='idle'?'':result.mode==='production'?(result.match==='name'?'مطابقة اسم قالب محاضرة إنتاج، مش ورقة تقييم أساسية.':result.match==='path'?'مطابقة مسار قالب محاضرة إنتاج داخل الحزمة، مش ورقة تقييم أساسية.':'هذا رقم محاضرة إنتاج، مش رقم موضوع أساسي.'):result.mode==='production-not-found'?'ما في قالب محاضرة إنتاج بهذا الرقم. راجع المحاضرات الموجودة في الفهرس.':result.mode==='none'?'ما لقينا ورقة مطابقة بالفهرس.':<>{result.mode==='topic-number'?'مطابقة رقم الموضوع':result.mode==='exact-name'?'مطابقة اسم الورقة':result.mode==='exact-path'?'مطابقة مسار داخل الحزمة':result.mode==='exact-print-name'?'مطابقة اسم نسخة الطباعة':result.mode==='exact-print-path'?'مطابقة مسار نسخة الطباعة':'أوراق مطابقة'}: <bdi dir="ltr">{result.entries.length}</bdi></>}</p>
     {(result.mode==='production'||result.mode==='production-not-found')&&<div className="mt-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-2">
       {result.mode==='production'&&<>

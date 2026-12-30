@@ -21,6 +21,45 @@ export function createLocalNavigationReturn<T>() {
   };
 }
 
+// A stricter opt-in for searchable directories that promise restoration only
+// on browser history traversal, not on a fresh visit to the same URL.
+export function createHistoryScopedNavigationReturn<T>() {
+  let pending: { from: string; entryKey: string | undefined; traversed: boolean; value: T } | null = null;
+  const entryKey = () => (window as Window & {
+    navigation?: { currentEntry?: { key?: string } };
+  }).navigation?.currentEntry?.key;
+  const onPopState = () => {
+    if (pending) pending.traversed = window.location.href === pending.from &&
+      (!pending.entryKey || entryKey() === pending.entryKey);
+  };
+  function clear() {
+    window.removeEventListener('popstate', onPopState, true);
+    pending = null;
+  }
+  return {
+    remember(from: string, value: T) {
+      clear();
+      pending = { from, entryKey: entryKey(), traversed: false, value };
+      window.addEventListener('popstate', onPopState, true);
+    },
+    // Next may remount within popstate before our listener observes it.
+    // Wait a task before consuming the signal; no controls should accept
+    // new search input until this decision has been delivered.
+    takeAfterTraversal(from: string, receive: (value: T | null) => void) {
+      const expected = pending;
+      const timer = window.setTimeout(() => {
+        if (expected !== pending) { receive(null); return; }
+        const previous = pending;
+        const isReturn = previous?.from === from && window.location.href === from &&
+          (previous.traversed || (!!previous.entryKey && entryKey() === previous.entryKey));
+        clear();
+        receive(isReturn && previous ? previous.value : null);
+      }, 0);
+      return () => window.clearTimeout(timer);
+    },
+  };
+}
+
 export function restoreResultFocus(link: HTMLElement, restoredFragment: HTMLElement | null = null) {
   const active = document.activeElement;
   if (active !== document.body && active !== document.documentElement && active !== link && active !== restoredFragment && active?.id !== 'main-content') return;
