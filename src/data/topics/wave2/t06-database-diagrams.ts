@@ -1341,11 +1341,48 @@ for (const [name, ref, expectedPair] of [
 }
 console.log("postgres-database-test=not-run");</code></pre>
     </div>
-    <p class="mt-2 leading-7"><strong>ثاني دليل مستقل: سلوك الإدخال في SQLite.</strong> هذه كتابة SQL يدوية مكافئة لفكرة القيد، وليست تنفيذ DDL المصدّر لـPostgreSQL. المقطع التالي يعمل بذاكرة SQLite فقط مع التفعيل المقروء للقيد، على مؤسستين وفئتين اصطناعيتين؛ لا يستخدم بيانات أو أسرار مشروعك. المتوقع أن يُرفض الربط بين المؤسسة 1 والفئة 20 في حالة الزوج فقط، وأن يظل الربط الصحيح مقبولًا في الحالتين. انسخه إلى ملف مستقل وشغّله بـPython 3.11+ دون <bdi dir="ltr"><code>-O</code></bdi>. لا يوجد ملف تنزيل مستقل لهذين المقطعين.</p>
+    <p class="mt-2 leading-7"><strong>ثاني دليل مستقل: سلوك الإدخال والتعديل في SQLite.</strong> هذه كتابة SQL يدوية مكافئة لفكرة القيد، وليست تنفيذ DDL المصدّر لـPostgreSQL. المقطع التالي يعمل بذاكرة SQLite فقط مع التفعيل المقروء للقيد، على مؤسستين وفئتين اصطناعيتين؛ لا يستخدم بيانات أو أسرار مشروعك. المتوقع أن يُرفض الربط بين المؤسسة 1 والفئة 20 في حالة الزوج فقط، وأن يظل الربط الصحيح مقبولًا في الحالتين. بعدها اختبر تغيير فئة المعدّة وحدها، ونقل الفئة المرجعية إلى مؤسسة أخرى، وتغيير الزوج معًا إلى زوج صحيح. المرجع في هذه العينة يستخدم أثر التحديث الافتراضي دون CASCADE. كل اختبار تعديل يبدأ من نفس الصفوف ويُرجعها عبر SAVEPOINT حتى لا يتأثر الاختبار التالي. نقارن الصفوف داخل المعاملة، لا ندّعي حفظ التعديلات بعد commit. انسخه إلى ملف مستقل وشغّله بـPython 3.11+ دون <bdi dir="ltr"><code>-O</code></bdi>. لا يوجد ملف تنزيل مستقل لهذين المقطعين. إذا كانت تأكيدات Python معطّلة، يتوقف مثال SQLite ويطبع Checks not run بدل أن ينفّذ فحصًا ناقصًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python / SQLite · manually written fixture</span><button class="copy-btn" type="button" aria-label="نسخ مثال الإدخال بالمرجع المركب">نسخ</button></div>
-      <pre class="code-content"><code>import sqlite3
+      <pre class="code-content"><code>if not __debug__:
+    raise SystemExit("Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.")
+
+import sqlite3
 from contextlib import closing
+
+def snapshot(db):
+    items = db.execute("SELECT * FROM items ORDER BY id").fetchall()
+    categories = db.execute("SELECT * FROM categories ORDER BY id").fetchall()
+    mismatched = db.execute("""
+        SELECT items.id
+        FROM items JOIN categories ON categories.id = items.category_id
+        WHERE items.organization_id != categories.organization_id
+        ORDER BY items.id
+    """).fetchall()
+    return items, categories, mismatched
+
+def probe_update(db, label, sql, args, expected_status, expected_snapshot):
+    before = snapshot(db)
+    db.execute("SAVEPOINT probe")
+    try:
+        try:
+            cursor = db.execute(sql, args)
+            assert cursor.rowcount == 1
+            status = "accepted"
+        except sqlite3.IntegrityError as error:
+            # Do not confuse other constraint failures with the FK.
+            assert error.sqlite_errorname == "SQLITE_CONSTRAINT_FOREIGNKEY"
+            status = "rejected"
+        observed = snapshot(db)
+        assert (status, observed) == (expected_status, expected_snapshot), label
+        fk = db.execute("PRAGMA foreign_key_check").fetchall()
+        assert fk == []
+        print(label, status, "items:", observed[0], "categories:", observed[1],
+              "mismatched:", observed[2], "foreign-key-check:", fk)
+    finally:
+        db.execute("ROLLBACK TO probe")
+        db.execute("RELEASE probe")
+    assert snapshot(db) == before, "probe changed its baseline"
 
 def trial(name, constraint, expected):
     with closing(sqlite3.connect(":memory:")) as db:
@@ -1370,7 +1407,8 @@ def trial(name, constraint, expected):
                 with db:
                     db.execute("INSERT INTO items VALUES (?, ?, ?)", row)
                 statuses.append("accepted")
-            except sqlite3.IntegrityError:
+            except sqlite3.IntegrityError as error:
+                assert error.sqlite_errorname == "SQLITE_CONSTRAINT_FOREIGNKEY"
                 statuses.append("rejected")
         rows = db.execute("SELECT * FROM items ORDER BY id").fetchall()
         assert statuses == expected
@@ -1378,6 +1416,27 @@ def trial(name, constraint, expected):
         assert rows == [row for row, status in zip(candidates, expected)
                         if status == "accepted"]
         print(name, statuses, rows)
+        split = name == "split"
+        categories = [(10, 1), (20, 2)]
+        mismatched = [(2,)] if split else []
+        assert snapshot(db) == (rows, categories, mismatched)
+        assert db.execute("PRAGMA foreign_key_check").fetchall() == []
+
+        probe_update(db, name + " child-only",
+            "UPDATE items SET category_id = ? WHERE id = ?", (20, 1),
+            "accepted" if split else "rejected",
+            ([(1, 1, 20), (2, 1, 20), (3, 2, 20)] if split else rows,
+             categories, [(1,), (2,)] if split else []))
+        probe_update(db, name + " parent-move",
+            "UPDATE categories SET organization_id = ? WHERE id = ?", (2, 10),
+            "accepted" if split else "rejected",
+            (rows, [(10, 2), (20, 2)] if split else categories,
+             [(1,), (2,)] if split else []))
+        probe_update(db, name + " child-both",
+            "UPDATE items SET organization_id = ?, category_id = ? WHERE id = ?",
+            (1, 10, 3), "accepted",
+            ([(1, 1, 10), (2, 1, 20), (3, 1, 10)] if split else
+             [(1, 1, 10), (3, 1, 10)], categories, mismatched))
 
 trial("split", "FOREIGN KEY (category_id) REFERENCES categories(id)",
       ["accepted", "accepted", "accepted"])
@@ -1394,6 +1453,15 @@ paired: single=false pair=true</pre>
       <div class="grid gap-2 text-sm leading-7 sm:grid-cols-2">
         <div class="rounded-lg border border-[var(--border-color)] p-2"><strong>مرجعان منفصلان</strong><p>الإدخال <bdi dir="ltr" class="font-mono text-xs">(2, 1, 20)</bdi> مقبول في عينة SQLite؛ المؤسسة والفئة موجودتان كلٌّ وحده.</p></div>
         <div class="rounded-lg border border-[var(--border-color)] p-2"><strong>المرجع المركب</strong><p>الإدخال <bdi dir="ltr" class="font-mono text-xs">(2, 1, 20)</bdi> مرفوض؛ الزوج <bdi dir="ltr" class="font-mono text-xs">(1, 20)</bdi> غير موجود. الإدخالان الصحيحان <bdi dir="ltr" class="font-mono text-xs">(1, 1, 10)</bdi> و<bdi dir="ltr" class="font-mono text-xs">(3, 2, 20)</bdi> يبقيان.</p></div>
+      </div>
+      <div class="mt-3 rounded-lg border border-[var(--border-color)] p-3">
+        <p class="font-bold">التعديل قد يكسر العلاقة من جهتين:</p>
+        <ul class="list-disc ps-5 space-y-2 text-sm leading-7">
+          <li>تغيير فئة المعدّة 1 إلى الفئة 20 وحدها: المرجعان المنفصلان يسمحان به، بينما المركّب يرفضه وتبقى المعدّة على الفئة 10.</li>
+          <li>نقل الفئة 10 إلى المؤسسة 2: المرجعان المنفصلان لا يمنعان ذلك لمجرد وجود المفتاح؛ المركّب يرفض تعديل الأصل لأن زوج المؤسسة والفئة المستعمل في المعدّة سيختفي.</li>
+          <li>تغيير المؤسسة والفئة للمعدّة 3 معًا إلى الزوج الصحيح (1، 10): النموذجان يسمحان بالتعديل، فلا نخلط سلامة القيد مع رفض كل تعديل.</li>
+        </ul>
+        <p class="mt-2 text-sm leading-7">في كل فحص نقرأ الصفوف الفعلية ومعرّفات المعدات التي تختلف مؤسستها عن مؤسسة الفئة. في النموذج المنفصل يمكن أن تكون نتيجة <bdi dir="ltr"><code>foreign_key_check</code></bdi> فارغة ومع ذلك توجد مخالفة للقاعدة المفترضة. تذكّر: القيود لا تفحص قواعد لم نعبّر عنها، وإرجاع المعاملة هنا لعزل الاختبارات فقط، وليس إثبات حفظ التغيير بعد الإغلاق.</p>
       </div>
       <p class="mt-2">هذه توقعات؛ سجّل مخرجات تشغيلك الفعلية بدل نسخ التوقع كأنه نتيجة. التحقق من القيد ليس تحقق صلاحيات المستخدم أو عزل كل استعلام؛ افحص الأدوار وحدود القراءة والكتابة منفصلة.</p>
     </details>

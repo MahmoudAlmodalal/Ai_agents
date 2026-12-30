@@ -115,7 +115,13 @@ function runScopedPair(nodeCode:string,pythonCode:string,dir:string){
   expect(python.status,python.stderr).toBe(0);
   expect(python.stdout.trim().split('\n')).toEqual([
     "split ['accepted', 'accepted', 'accepted'] [(1, 1, 10), (2, 1, 20), (3, 2, 20)]",
+    'split child-only accepted items: [(1, 1, 20), (2, 1, 20), (3, 2, 20)] categories: [(10, 1), (20, 2)] mismatched: [(1,), (2,)] foreign-key-check: []',
+    'split parent-move accepted items: [(1, 1, 10), (2, 1, 20), (3, 2, 20)] categories: [(10, 2), (20, 2)] mismatched: [(1,), (2,)] foreign-key-check: []',
+    'split child-both accepted items: [(1, 1, 10), (2, 1, 20), (3, 1, 10)] categories: [(10, 1), (20, 2)] mismatched: [(2,)] foreign-key-check: []',
     "paired ['accepted', 'rejected', 'accepted'] [(1, 1, 10), (3, 2, 20)]",
+    'paired child-only rejected items: [(1, 1, 10), (3, 2, 20)] categories: [(10, 1), (20, 2)] mismatched: [] foreign-key-check: []',
+    'paired parent-move rejected items: [(1, 1, 10), (3, 2, 20)] categories: [(10, 1), (20, 2)] mismatched: [] foreign-key-check: []',
+    'paired child-both accepted items: [(1, 1, 10), (3, 1, 10)] categories: [(10, 1), (20, 2)] mismatched: [] foreign-key-check: []',
   ]);
 }
 
@@ -152,6 +158,9 @@ for(const javaScriptEnabled of [true,false]){
       await expect(tuple).toHaveCount(2);
       for(const item of await tuple.all())expect(await item.evaluate(el=>getComputedStyle(el).direction)).toBe('ltr');
       await expect(answer).toContainText('ليس تحقق صلاحيات المستخدم');
+      await expect(answer).toContainText('التعديل قد يكسر العلاقة من جهتين');
+      await expect(answer).toContainText('تغيير المؤسسة والفئة للمعدّة 3 معًا');
+      await expect(answer).toContainText('القيود لا تفحص قواعد لم نعبّر عنها');
       await answer.screenshot({path:testInfo.outputPath('scope-answer-320.png')});
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -205,4 +214,44 @@ test('both extracted archives run the same composite DBML export and separate SQ
       expect(await reader.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
     }
   }finally{await context.close();}
+});
+
+test('composite scope SQLite update probes fail on changed writes and guard disabled assertions',async({page})=>{
+  await page.goto(route+'#'+scopeId);
+  const source=(await page.getByRole('region',{name:scopeTitle,exact:true}).locator('pre code').last().textContent())!;
+  for(const [from,to,marker] of [
+    ['"UPDATE items SET category_id = ? WHERE id = ?", (20, 1)','"UPDATE items SET category_id = ? WHERE id = ?", (10, 1)','split child-only'],
+    ['"UPDATE categories SET organization_id = ? WHERE id = ?", (2, 10)','"UPDATE categories SET organization_id = ? WHERE id = ?", (1, 10)','split parent-move'],
+    ['(1, 10, 3), "accepted"','(2, 10, 3), "accepted"','split child-both'],
+    ['db.execute("ROLLBACK TO probe")','pass','probe changed its baseline'],
+  ] as const){
+    const mutated=source.replace(from,to);
+    expect(mutated).not.toBe(source);
+    const result=spawnSync('python3',['-I','-c',mutated],{encoding:'utf8',timeout:5000});
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain(marker);
+  }
+  for(const [flags,extra] of [[['-O'],{}],[[],{PYTHONOPTIMIZE:'1'}],[[],{PYTHONOPTIMIZE:'2'}]] as const){
+    const result=spawnSync('python3',[...flags,'-c',source],{encoding:'utf8',timeout:5000,env:{NODE_ENV:'test',PATH:process.env.PATH!,...extra}});
+    expect(result.status).toBe(1);
+    expect(result.stdout).toBe('');
+    expect(result.stderr.trim()).toBe('Checks not run: disable -O and unset PYTHONOPTIMIZE, then rerun.');
+  }
+});
+
+test('the updated composite DBML exercise reopens from a genuinely saved lesson',async({page,context},testInfo)=>{
+  await page.goto(route+'#'+scopeId);
+  await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker?.controller)),{timeout:20000}).toBe(true);
+  const save=page.getByRole('button',{name:'حفظ للمطالعة بدون إنترنت',exact:true});
+  await expect(save).toBeEnabled();await save.press('Enter');
+  await expect(page.getByRole('button',{name:'إزالة النسخة المحفوظة بدون إنترنت',exact:true})).toBeVisible({timeout:90000});
+  const fresh=await context.newPage();await fresh.setViewportSize({width:320,height:800});
+  const cdp=await context.newCDPSession(fresh);await cdp.send('Network.enable');await cdp.send('Network.setCacheDisabled',{cacheDisabled:true});
+  await page.close();await context.setOffline(true);
+  expect((await fresh.goto(route+'#'+scopeId))?.fromServiceWorker()).toBe(true);
+  const lab=fresh.getByRole('region',{name:scopeTitle,exact:true});
+  await expect(lab.locator('pre code').last()).toContainText('parent-move');
+  runScopedPair((await lab.locator('pre code').first().textContent())!,(await lab.locator('pre code').last().textContent())!,testInfo.outputPath('offline-scoped-training'));
+  await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version','7');
+  expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
