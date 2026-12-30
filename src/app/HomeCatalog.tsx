@@ -161,7 +161,10 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
     if (previewOpener.current?.isConnected) previewOpener.current.focus({ preventScroll: true });
   }, []);
 
-  React.useEffect(() => {
+  // Pending/error Escape belongs only to the feedback state. Remove this
+  // listener in the same commit that replaces feedback with the actual
+  // preview; otherwise a stale pending handler can consume its first Escape.
+  React.useLayoutEffect(() => {
     if (!previewFeedback) return;
     const onEscape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;

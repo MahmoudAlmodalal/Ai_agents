@@ -91,14 +91,16 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
     return () => cancelAnimationFrame(frame);
   }, [topic.slug, topic.diagramCount, openDiagramInitially]);
 
-  // Keep latest callbacks in ref to avoid stale closures during rapid key presses
+  // Keep latest callbacks in ref to avoid stale closures during rapid key presses.
   const keyActionRef = React.useRef({ onClose, onNavigateTopic, hasNext, hasPrev });
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     keyActionRef.current = { onClose, onNavigateTopic, hasNext, hasPrev };
   });
 
-  // Keyboard shortcut listener: Escape to close, ArrowLeft for Next topic, ArrowRight for Prev topic
-  React.useEffect(() => {
+  // Install before the committed dialog can receive input. A cold preview
+  // can be observed before passive effects run (especially with a busy catalog).
+  // Keep Escape, Tab and the guarded topic shortcuts ready on that first commit.
+  React.useLayoutEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.isComposing) return;
       if (e.key === 'Escape') {
@@ -154,8 +156,10 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  // Capture the opener once; changing the previewed topic keeps focus in the dialog.
-  React.useEffect(() => {
+  // Establish the modal focus/inert boundary in the same commit as the
+  // dialog itself. Visible markup must not remain keyboard-active behind it.
+  // Capture the opener once; changing topics keeps focus in the dialog.
+  React.useLayoutEffect(() => {
     const returnTarget = openerRef.current ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
     const originalOverflow = document.body.style.overflow;
     const background = Array.from(document.querySelectorAll<HTMLElement>(
