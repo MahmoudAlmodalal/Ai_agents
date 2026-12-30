@@ -1348,7 +1348,7 @@ with closing(sqlite3.connect(":memory:")) as db:
       <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>توقّع القراءة بلا ترتيب</strong><p class="mt-1 text-sm leading-7">نغيّر reverse_unordered_selects محليًا. نقارن الصفوف الخمسة بالمعرّفات والقيم، ثم أول صفين. قد يكشف الخيار اعتمادًا على ترتيب غير محدد، لكنه لا يعكس كل استعلام.</p></div>
       <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>توقّع التعادل</strong><p class="mt-1 text-sm leading-7">نجبر مسارين للفهرسة داخل المختبر فقط، مختلفين في اتجاه المعرّف عند نفس الأولوية. الأولوية وحدها لا تحدد من يبقى خارج حد الصفين. أضف المعرّف الفريد إلى ORDER BY وافحص القيم والهوية والترتيب.</p></div>
     </div>
-    <p class="mt-3 leading-7">انسخ إلى <bdi dir="ltr"><code>order_contract_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python order_contract_lab.py</code></bdi> (Python 3.11+ دون <bdi dir="ltr"><code>-O</code></bdi>). قاعدة SQLite جديدة بالذاكرة، لا تغيّر فهارس مشروعك أو إعداداته. يطبع إصدار SQLite والمخرجات المرصودة وهل ظهر الاختلاف بالفعل. إذا لم يظهر الفرق في إصدارك فلا يعني أن الترتيب غير المحدد صار مضمونًا.</p>
+    <p class="mt-3 leading-7">انسخ إلى <bdi dir="ltr"><code>order_contract_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python order_contract_lab.py</code></bdi> (Python 3.11+ دون <bdi dir="ltr"><code>-O</code></bdi>). قاعدة SQLite جديدة بالذاكرة، لا تغيّر فهارس مشروعك أو إعداداته. نضيف أيضًا أربعة صفوف لمواعيد معروفة ومجهولة لاختبار ترتيب NULL عند حد القائمة. يطبع إصدار SQLite والمخرجات المرصودة وهل ظهر الاختلاف بالفعل. إذا لم يظهر الفرق في إصدارك فلا يعني أن الترتيب غير المحدد صار مضمونًا.</p>
     <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python / SQLite · order_contract_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر عقد ترتيب SQL">نسخ الكود</button></div>
@@ -1417,6 +1417,38 @@ with closing(sqlite3.connect(":memory:")) as db:
     ).fetchall()
     assert actual == [ROWS[1],ROWS[2],ROWS[3],ROWS[4],ROWS[0]], ("full order", actual)
     print("ordered full set:", ids(actual))
+
+    # A separate fixture: known due dates first, NULL last.
+    # 9999-12-31 is allowed as a real date in THIS example.
+    deadlines = [(201, None), (202, "9999-12-31"),
+                 (203, "2027-01-02"), (204, "2027-01-02")]
+    db.execute("CREATE TABLE deadlines(id INTEGER PRIMARY KEY, due TEXT)")
+    db.executemany("INSERT INTO deadlines VALUES (?,?)", deadlines)
+    base = "SELECT id,due FROM deadlines"
+    default_order = db.execute(base + " ORDER BY due ASC,id ASC").fetchall()
+    sentinel_order = db.execute(
+        base + " ORDER BY COALESCE(due,?),id ASC", ("9999-12-31",)
+    ).fetchall()
+    explicit_order = db.execute(
+        base + " ORDER BY due ASC NULLS LAST,id ASC"
+    ).fetchall()
+    assert default_order == [deadlines[i] for i in (0,2,3,1)], "default NULL first"
+    assert sentinel_order == [deadlines[i] for i in (2,3,0,1)], "sentinel collision"
+    assert explicit_order == [deadlines[i] for i in (2,3,1,0)], "explicit NULL last"
+    print("deadline default:", ids(default_order))
+    print("deadline sentinel:", ids(sentinel_order))
+    print("deadline explicit:", ids(explicit_order))
+    wrong_three = db.execute(
+        base + " ORDER BY COALESCE(due,?),id ASC LIMIT 3", ("9999-12-31",)
+    ).fetchall()
+    correct_three = db.execute(
+        base + " ORDER BY due ASC NULLS LAST,id ASC LIMIT 3"
+    ).fetchall()
+    assert wrong_three == [deadlines[2],deadlines[3],deadlines[0]], "sentinel membership"
+    assert correct_three == [deadlines[2],deadlines[3],deadlines[1]], "explicit top three"
+    assert db.execute(base + " ORDER BY id").fetchall() == deadlines, "deadlines unchanged"
+    print("same count=3; sentinel:", ids(wrong_three), "explicit:", ids(correct_three))
+    print("four deadline rows unchanged; actual 9999-12-31 is not NULL")
     print("SQLite fixture only; project database, API and speed NOT RUN")</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
@@ -1425,6 +1457,8 @@ with closing(sqlite3.connect(":memory:")) as db:
         <li><strong>القراءة بلا ترتيب:</strong> في التشغيل التدريبي المرصود مع SQLite 3.55.0 ظهر 101 ثم 102 مع OFF، و105 ثم 104 مع ON. قيم الصفوف الخمسة ثابتة لكن مجموعة أول صفين تغيرت.</li>
         <li><strong>الأولوية وحدها:</strong> مع الفهرس الأول ظهر 102 ثم 103، ومع الثاني 104 ثم 103. كلاهما يطابق أولوية 8 وعدد صفين، لكن اختيار السجل عند تعادل الأولوية غير محدد.</li>
         <li><strong>العقد الكامل:</strong> ORDER BY priority DESC, id ASC يعيد 102 ثم 103 مع المسارين، والقراءة كاملةً تعيد 102، 103، 104، 105، 101. افحص المعرّفات والقيم والترتيب، وليس COUNT=2 فقط.</li>
+        <li><strong>جدول مستقل للمواعيد:</strong> العقد يطلب التواريخ المعروفة أولًا ثم NULL، وعند التعادل المعرّف الأصغر أولًا. في SQLite هنا الترتيب التصاعدي الافتراضي يضع NULL أولًا (201). استعمال <bdi dir="ltr"><code>COALESCE(due,'9999-12-31')</code></bdi> يخلط 201 مع تاريخ حقيقي مسموح للطلب 202 في العينة. كلاهما عند حد أول 3 صفوف، لكن المعرّف الأصغر 201 يزيح 202 رغم أنه لا يملك موعدًا معلومًا. لا تستبدل قيمة مجهولة بقيمة حقيقية فقط لتسهيل الفرز.</li>
+        <li><strong>ترتيب الغياب صراحةً:</strong> <bdi dir="ltr"><code>ORDER BY due ASC NULLS LAST, id ASC LIMIT 3</code></bdi> يعيد 203، 204، 202 بدل 203، 204، 201. العدد 3 في الحالتين؛ نتحقق من القيم والهوية والترتيب ومن بقاء الصفوف الأربعة دون تعديل. التاريخ الأقصى ليس قاعدة لكل مشروع، وسياسة NULL الافتراضية تختلف حسب المحرك. هذه مقارنة نتائج SQLite لا اختبار خطة فهرس أو أداء هذا الجزء.</li>
       </ul>
     </details>
     <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/DATABASE_PERFORMANCE_REPORT.md</code></bdi> وثّق ترتيب القائمة ومعنى التعادل قبل تقييم الفهرس. اختبر بيانات تتعادل عند حد القائمة، وقارن القيم والترتيب والهوية قبل التغيير وبعده. لا نوصي بفرض INDEXED BY في المشروع. حتى الترتيب الكلي لا يجمّد حالة الصفوف بين الطلبات؛ <a href="/learn/backend-architecture-api-contracts#api-pagination-mutable-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع مثال تغير ترتيب المؤشر بين صفحتين</a>. هذه تجربة SQLite محلية بلا أداء أو PostgreSQL أو API أو قاعدة مشروع فعلية؛ مثال للنسخ فقط، لا تنزيل مستقل.</p>

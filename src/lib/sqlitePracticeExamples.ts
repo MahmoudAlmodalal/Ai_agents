@@ -26,7 +26,7 @@ export const SQLITE_PRACTICE_CANDIDATES=[
   {slug:'database-performance-engineering',anchor:'db-literal-like-proof',purpose:'report',filename:'literal_search_lab.py',runtime:memory,question:'هل تمرير كلمة البحث كمعامل يجعل % و_ أحرفًا حرفية؟',limit:'بحث LIKE وهروب الرموز في بيانات محلية؛ لا API أو لغة بحث مشروعك.'},
   {slug:'database-performance-engineering',anchor:'db-sort-field-proof',purpose:'report',filename:'order_field_lab.py',runtime:memory,question:'هل ORDER BY ? مع قيمة نصية يختار عمود الترتيب؟',limit:'خمس معدات اصطناعية في ذاكرة SQLite، ترتيب ثابت ومفاتيح معرفة؛ لا API أو صلاحيات أو زمن أو PostgreSQL.'},
   {slug:'database-performance-engineering',anchor:'db-latest-reading-proof',purpose:'report',filename:'latest_reading_lab.py',runtime:'Python 3.11+ · SQLite ≥3.25 :memory:',question:'هل آخر معرّف أو أكبر وقت يحددان أحدث حالة لكل معدّة؟',limit:'قراءات اصطناعية وتعادل وتأخر وحد عمر وCSV بالذاكرة؛ لا رصد فعلي أو واجهة أو توفر أو أداء.'},
-  {slug:'database-performance-engineering',anchor:'db-order-contract-proof',purpose:'report',filename:'order_contract_lab.py',runtime:memory,question:'هل يتغير أول صفين من نفس البيانات عند تعادل الترتيب؟',limit:'خمس صفوف ثابتة ومسارا فهرسة في SQLite بالذاكرة؛ لا أداء أو PostgreSQL أو API.'},
+  {slug:'database-performance-engineering',anchor:'db-order-contract-proof',purpose:'report',filename:'order_contract_lab.py',runtime:memory,question:'هل يتغير أول صفين من نفس البيانات عند تعادل الترتيب؟',limit:'خمس صفوف ومسارا فهرسة، وأربعة مواعيد مستقلة لترتيب NULL في SQLite بالذاكرة؛ لا أداء أو PostgreSQL أو API.'},
 ] as const;
 
 export function sqlitePracticeExamples(topics:readonly ExampleDirectoryTopic[]){

@@ -27,12 +27,22 @@ function verify(source:string){
     'desc_tie priority + id: [102, 103]',
     'different tied set: True',
     'ordered full set: [102, 103, 104, 105, 101]',
+    'deadline default: [201, 203, 204, 202]',
+    'deadline sentinel: [203, 204, 201, 202]',
+    'deadline explicit: [203, 204, 202, 201]',
+    'same count=3; sentinel: [203, 204, 201] explicit: [203, 204, 202]',
+    'four deadline rows unchanged; actual 9999-12-31 is not NULL',
+
     'SQLite fixture only; project database, API and speed NOT RUN',
   ]);
   for(const [before,after,diagnostic] of [
     ['base + " ORDER BY priority DESC,id ASC LIMIT 2"','base + " ORDER BY priority DESC LIMIT 2"',"('stable top'"],
     ['base + " ORDER BY priority DESC,id ASC LIMIT 2"','base + " ORDER BY priority DESC,id DESC LIMIT 2"',"('stable top'"],
     ['SELECT id,priority,label FROM tasks ORDER BY priority DESC,id ASC','SELECT id,priority,label FROM tasks ORDER BY id ASC',"('full order'"],
+    ['base + " ORDER BY due ASC NULLS LAST,id ASC"','base + " ORDER BY due ASC,id ASC"','explicit NULL last'],
+    ['base + " ORDER BY due ASC NULLS LAST,id ASC LIMIT 3"','base + " ORDER BY due ASC,id ASC LIMIT 3"','explicit top three'],
+    ['base + " ORDER BY COALESCE(due,?),id ASC"','base + " ORDER BY COALESCE(due,?),id DESC"','sentinel collision'],
+
   ]){
     const mutation=source.replace(before,after);
     expect(mutation).not.toBe(source);
@@ -57,6 +67,8 @@ for(const javaScriptEnabled of [true,false]){
       await summary.press('Enter');
       await expect(lab.locator('details')).toContainText('مجموعة أول صفين تغيرت');
       await expect(lab.locator('details')).toContainText('اختيار السجل عند تعادل الأولوية غير محدد');
+      await expect(lab.locator('details')).toContainText('يخلط 201 مع تاريخ حقيقي');
+      await expect(lab.locator('details')).toContainText('203، 204، 202 بدل 203، 204، 201');
       await expect(lab).toContainText('بلا أداء أو PostgreSQL أو API أو قاعدة مشروع فعلية');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -65,6 +77,8 @@ for(const javaScriptEnabled of [true,false]){
       }
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس الدرس'}).press('Enter');
       await expect(page.locator('#reader-example-index-link-'+id)).toBeFocused();
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+      await page.evaluate(()=>document.documentElement.style.fontSize='32px');
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
       await lab.getByRole('link',{name:'راجع مثال تغير ترتيب المؤشر بين صفحتين'}).press('Enter');
       await expect(page).toHaveURL('/learn/backend-architecture-api-contracts#api-pagination-mutable-proof');
@@ -93,9 +107,12 @@ test('genuine saved Python lesson keeps order contract sample and authoritative 
   expect((await fresh.goto(route+'#'+id))?.fromServiceWorker()).toBe(true);
   const lab=fresh.getByRole('region',{name:title,exact:true});
   await expect(lab.getByRole('heading')).toBeFocused();
-  expect(await lab.locator('pre code').textContent()).toBe(source);
+  const actual=(await lab.locator('pre code').textContent())!;
+  expect(actual).toBe(source);
+  verify(actual);
   await lab.locator('summary').press('Enter');
   await expect(lab.locator('details')).toContainText('اختيار السجل عند تعادل الأولوية غير محدد');
+  await expect(lab).toContainText('203، 204، 202 بدل 203، 204، 201');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
   expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
@@ -126,6 +143,8 @@ test('both extracted archives preserve order contract source, example and blank 
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('اختيار السجل عند تعادل الأولوية غير محدد');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('الترتيب الكامل قبل تحديد أول النتائج');
+      await expect(lab).toContainText('203، 204، 202 بدل 203، 204، 201');
+      expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('افصل الغياب عن التاريخ الحقيقي');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
       await expect(entry).toBeFocused();
