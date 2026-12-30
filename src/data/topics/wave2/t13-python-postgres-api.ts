@@ -2158,7 +2158,7 @@ required constraint: deferred</pre>
 
     <section class="callout note my-6" aria-labelledby="postgres-not-valid-proof">
       <h4 id="postgres-not-valid-proof" class="text-lg font-black">مختبر PostgreSQL: القيد موجود، هل تحقّق من الصفوف القديمة؟</h4>
-      <p class="mt-2 leading-7">في مثال تدريبي، أضفنا قاعدة تمنع كمية سالبة موجودة في جدول قديم. في PostgreSQL يمكن إضافة قيد <code dir="ltr">CHECK ... NOT VALID</code> دون فحص الصفوف السابقة في لحظة الإضافة. القيد يمنع الكتابات الجديدة المخالفة، لكنه لا يجعل البيانات القديمة صحيحة تلقائيًا. حالة التحقق تُقرأ من <code dir="ltr">pg_constraint.convalidated</code>. لا تخلط هذا الأسلوب مع قيد فريد أو وصفٍ لكل أنواع القيود.</p>
+      <p class="mt-2 leading-7">في مثال تدريبي، أضفنا قاعدة تمنع كمية سالبة موجودة في جدول قديم. في PostgreSQL يمكن إضافة قيد <code dir="ltr">CHECK ... NOT VALID</code> دون فحص الصفوف السابقة في لحظة الإضافة. القيد يمنع الكتابات الجديدة المخالفة، لكنه لا يجعل البيانات القديمة صحيحة تلقائيًا. جرّب أيضًا تعديل ملاحظة في صف قديم مخالف دون المساس بالكمية؛ هل يمر التعديل؟ وفي المرحلة التالية سنفصل التحقق من عدم السالب عن إلزام وجود قيمة، دون إعطاء المجهول كمية مختلقة. حالة التحقق تُقرأ من <code dir="ltr">pg_constraint.convalidated</code>. لا تخلط هذا الأسلوب مع قيد فريد أو وصفٍ لكل أنواع القيود.</p>
       <p class="mt-2 leading-7">المثال يستخدم <bdi dir="ltr">PGlite 0.6.4</bdi>، بناءً مضمّنًا من PostgreSQL عبر WebAssembly، وليس محاكاة SQLite. في تشغيل المرجع أبلغ المحرك عن <bdi dir="ltr">server_version=19.0</bdi> مع Node.js 24. اختبرنا أوامر SQL ومعنى القيد، لا خادم PostgreSQL خارجيًا أو نشرًا أو أداء الأقفال. استخدم قاعدة الذاكرة الجديدة فقط ولا تستبدل عنوانها بقاعدة مشروع.</p>
       <p class="mt-2 leading-7"><strong>التجهيز:</strong> في مجلد تدريب جديد مستقل، جهّز Node.js 24 وnpm. شغّل <code dir="ltr">npm init -y</code> ثم <code dir="ltr">npm install --save-exact @electric-sql/pglite@0.6.4</code> (التثبيت يحتاج إنترنت أول مرة). انسخ الكود الكامل إلى <code dir="ltr">postgres_not_valid_lab.mjs</code> وشغّل <code dir="ltr">node postgres_not_valid_lab.mjs</code> في نفس المجلد. لا تحتاج عنوان اتصال أو كلمة مرور أو Docker. الحزمة الدراسية لا ترفق اعتماديات npm.</p>
       <div class="code-container my-3" dir="ltr">
@@ -2170,10 +2170,10 @@ const db = new PGlite("memory://");
 async function rows(sql, params = []) {
   return (await db.query(sql, params)).rows;
 }
-async function validated() {
+async function validated(name = "nonnegative") {
   const result = await rows(
     "SELECT convalidated FROM pg_constraint " +
-    "WHERE conrelid = 'training_items'::regclass AND conname = 'nonnegative'"
+    "WHERE conrelid = 'training_items'::regclass AND conname = $1", [name]
   );
   assert.equal(result.length, 1);
   return result[0].convalidated;
@@ -2187,8 +2187,9 @@ const readAll = () =&gt; rows(
 
 try {
   await db.exec(
-    "CREATE TABLE training_items (id INTEGER PRIMARY KEY, available_count INTEGER);" +
-    "INSERT INTO training_items VALUES (101, 2), (102, -2), (103, NULL);"
+    "CREATE TABLE training_items (id INTEGER PRIMARY KEY, available_count INTEGER, " +
+    "note TEXT DEFAULT 'unchanged');" +
+    "INSERT INTO training_items(id, available_count) VALUES (101, 2), (102, -2), (103, NULL);"
   );
   await db.exec(
     "ALTER TABLE training_items ADD CONSTRAINT nonnegative " +
@@ -2202,9 +2203,18 @@ try {
   ]);
   console.log("constraint added: validated=false; old violation 102 remains");
 
-  await rejected("INSERT INTO training_items VALUES ($1, $2)", [104, -1]);
+  await rejected("UPDATE training_items SET note='reviewed' WHERE id=102");
+  await db.exec("UPDATE training_items SET note='reviewed' WHERE id=101");
+  assert.deepEqual(await rows("SELECT id,note FROM training_items ORDER BY id"), [
+    { id: 101, note: "reviewed" },
+    { id: 102, note: "unchanged" },
+    { id: 103, note: "unchanged" },
+  ]);
+  console.log("old invalid row: note-only update rejected; valid row 101 updated");
+
+  await rejected("INSERT INTO training_items(id, available_count) VALUES ($1, $2)", [104, -1]);
   await rejected("UPDATE training_items SET available_count = -3 WHERE id = 102");
-  await db.query("INSERT INTO training_items VALUES ($1, $2)", [104, 0]);
+  await db.query("INSERT INTO training_items(id, available_count) VALUES ($1, $2)", [104, 0]);
   assert.deepEqual(await rows("SELECT id FROM training_items WHERE available_count &lt; 0"), [{ id: 102 }]);
   console.log("new invalid insert/update rejected; valid zero accepted");
 
@@ -2223,7 +2233,7 @@ try {
   assert.deepEqual(repaired, [{ id: 102, available_count: 4 }]);
   await db.exec("ALTER TABLE training_items VALIDATE CONSTRAINT nonnegative");
   assert.equal(await validated(), true);
-  await rejected("INSERT INTO training_items VALUES (105, -1)");
+  await rejected("INSERT INTO training_items(id, available_count) VALUES (105, -1)");
   assert.deepEqual(await readAll(), [
     { id: 101, available_count: 2 },
     { id: 102, available_count: 4 },
@@ -2232,6 +2242,51 @@ try {
   ]);
   console.log("validated=true; corrected 102=4; 103 remains NULL");
   console.log("exact four rows; no invalid negative write");
+
+  // A distinct candidate requirement: quantity must also be known.
+  // Do not invent an answer for 103.
+  const notNullColumn = async () =&gt; {
+    const result = await rows(
+      "SELECT attnotnull FROM pg_attribute " +
+      "WHERE attrelid='training_items'::regclass AND attname='available_count'"
+    );
+    assert.equal(result.length, 1);
+    return result[0].attnotnull;
+  };
+  assert.equal(await notNullColumn(), false);
+  await assert.rejects(
+    () =&gt; db.exec("ALTER TABLE training_items ALTER COLUMN available_count SET NOT NULL"),
+    { code: "23502" }
+  );
+  assert.equal(await notNullColumn(), false);
+  console.log("SET NOT NULL before resolving 103: 23502; column still nullable");
+
+  await db.exec("ALTER TABLE training_items ADD CONSTRAINT required_count " +
+    "CHECK (available_count IS NOT NULL) NOT VALID");
+  assert.equal(await validated("nonnegative"), true);
+  assert.equal(await validated("required_count"), false);
+  console.log("nonnegative validated=true; required_count validated=false");
+
+  await rejected("INSERT INTO training_items(id, available_count) VALUES (105, NULL)");
+  await rejected("UPDATE training_items SET available_count=NULL WHERE id=104");
+  await rejected("UPDATE training_items SET note='reviewed' WHERE id=103");
+  console.log("required check rejects new NULL and note-only update of old NULL");
+
+  await rejected("ALTER TABLE training_items VALIDATE CONSTRAINT required_count");
+  assert.equal(await validated("required_count"), false);
+  assert.equal(await validated("nonnegative"), true);
+  assert.equal(await notNullColumn(), false);
+  assert.deepEqual(await readAll(), [
+    { id: 101, available_count: 2 },
+    { id: 102, available_count: 4 },
+    { id: 103, available_count: null },
+    { id: 104, available_count: 0 },
+  ]);
+  assert.deepEqual(await rows("SELECT id,note FROM training_items ORDER BY id"), [
+    { id: 101, note: "reviewed" }, { id: 102, note: "unchanged" },
+    { id: 103, note: "unchanged" }, { id: 104, note: "unchanged" },
+  ]);
+  console.log("required count validation remains deferred; exact 103=NULL, 104=0");
 } finally {
   await db.close();
 }</code></pre>
@@ -2240,9 +2295,9 @@ try {
         <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف نتيجة كل مرحلة من التحقق</summary>
         <ol class="list-decimal ps-6 space-y-2 leading-7">
           <li>إضافة القيد تنجح وحالة <code dir="ltr">convalidated=false</code>، لكن الصف 102 السالب ما زال موجودًا.</li>
-          <li>إدخال كمية سالبة جديدة أو تحديث الصف القديم إلى قيمة سالبة أخرى يُرفضان بالرمز <bdi dir="ltr">23514</bdi>، بينما إدخال الصفر الصالح ينجح. لم تُصلح الكتابات الجديدة الصف القديم.</li>
+          <li>إدخال كمية سالبة جديدة أو تحديث الصف القديم إلى قيمة سالبة أخرى يُرفضان بالرمز <bdi dir="ltr">23514</bdi>، بينما إدخال الصفر الصالح ينجح. لم تُصلح الكتابات الجديدة الصف القديم. حتى تعديل الملاحظة وحدها للصف 102 يُرفض في هذه التجربة؛ تعديل نفس الحقل في الصف الصالح 101 ينجح، والقراءة تؤكد الملاحظتين.</li>
           <li><code dir="ltr">VALIDATE CONSTRAINT</code> يفشل قبل التصحيح، ويبقى القيد غير متحقق من الصفوف القديمة؛ لا نعلن اكتمال الترحيل.</li>
-          <li>بعد التحقق المستقل من القيمة 4 للصف 102 في هذا التمرين، نصحّح هذا الصف فقط ثم نعيد التحقق فينجح. القراءة النهائية أربع سجلات محددة. الصف 103 ما زال NULL لأن CHECK بشرط المقارنة وحده لا يمنع NULL؛ إذا كان المجهول غير مسموح في عقدك تحتاج قاعدة إضافية ومصدر بيانات، لا تعبئة عشوائية.</li>
+          <li>بعد التحقق المستقل من القيمة 4 للصف 102 في هذا التمرين، نصحّح هذا الصف فقط ثم نعيد التحقق فينجح. القراءة النهائية أربع سجلات محددة. الصف 103 ما زال NULL لأن CHECK بشرط المقارنة وحده لا يمنع NULL؛ إذا كان المجهول غير مسموح في عقدك تحتاج قاعدة إضافية ومصدر بيانات، لا تعبئة عشوائية. نجرب قرارًا مستقلًا لإلزام الكمية: SET NOT NULL يفشل برمز 23502 ويبقى العمود قابلًا لـNULL. يمكن مرحليًا إضافة CHECK (available_count IS NOT NULL) NOT VALID؛ قيد عدم السالب يبقى متحققًا والقيد الجديد غير متحقق. يرفض إدخال NULL جديدًا وتحويل الصفر إلى NULL وتعديل ملاحظة الصف 103 القديم. التحقق النهائي للقيد الثاني يفشل برمز 23514؛ الكمية 103 تبقى مجهولة و104 تبقى صفرًا معلومًا. لا نعلن نجاح مرحلة الإلزام ولا نوصي بتفعيلها تلقائيًا إذا كانت رحلة العمل تحتاج تعديل الصفوف القديمة.</li>
         </ol>
       </details>
       <p class="mt-3 text-sm leading-7">في خطة الترحيل سجّل القيد المرصود وحالة التحقق وصفوف المخالفة ومصدر إصلاحها. احتفظ بخطة رجوع وتحقق على قاعدة تطوير معزولة تطابق محرك مشروعك وإصداره. لم نختبر القفل أو التزامن أو عبء البيانات الكبيرة أو صلاحيات الخادم أو تشغيل ترحيلات Django/Alembic. يتطلب غياب الاعتمادية تسجيل «لم يُنفّذ»، لا استبدال النتيجة بافتراض. <a href="#migration-default-unknown-proof" class="underline">قارن مثال بقاء القيمة المجهولة</a>. مراجع: <a href="https://www.postgresql.org/docs/19/sql-altertable.html" class="underline">PostgreSQL: إضافة القيد والتحقق منه</a> · <a href="https://pglite.dev/docs/about" class="underline">PGlite: المحرك المضمّن</a>.</p>

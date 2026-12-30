@@ -15,29 +15,39 @@ function verifySyntax(source:string){
   expect(syntax.status,syntax.stderr).toBe(0);
   expect(source).toContain('new PGlite("memory://")');
 }
-function verifyRuntime(source:string){
+function verifyRuntime(source:string,mutations=true){
   verifySyntax(source);
   const good=run(source);
   expect(good.status,good.stderr).toBe(0);
   expect(good.stderr).toBe('');
   expect(good.stdout.trim().split('\n')).toEqual([
     "constraint added: validated=false; old violation 102 remains",
+    "old invalid row: note-only update rejected; valid row 101 updated",
     "new invalid insert/update rejected; valid zero accepted",
     "validate before repair: 23514; validated=false",
     "validated=true; corrected 102=4; 103 remains NULL",
     "exact four rows; no invalid negative write",
+    "SET NOT NULL before resolving 103: 23502; column still nullable",
+    "nonnegative validated=true; required_count validated=false",
+    "required check rejects new NULL and note-only update of old NULL",
+    "required count validation remains deferred; exact 103=NULL, 104=0",
   ]);
+  if(!mutations)return;
   for(const [mutated,error] of [
     [source.replace('CHECK (available_count >= 0) NOT VALID','CHECK (available_count >= 0)'), '23514'],
     [source.replace('CHECK (available_count >= 0) NOT VALID','CHECK (available_count >= 0 OR available_count IS NOT NULL) NOT VALID'), 'AssertionError'],
     [source.replace('await db.exec("ALTER TABLE training_items VALIDATE CONSTRAINT nonnegative");','// no validation'), 'AssertionError'],
     [source.replace('WHERE id=102 AND available_count=-2','WHERE id=101 AND available_count=-2'), 'AssertionError'],
+    [source.replace("SET note='reviewed' WHERE id=102","SET note='reviewed' WHERE id=101"), 'AssertionError'],
+    [source.replace('CHECK (available_count IS NOT NULL) NOT VALID','CHECK (available_count IS NOT NULL)'), '23514'],
+    [source.replace('CHECK (available_count IS NOT NULL) NOT VALID','CHECK (available_count IS NOT NULL OR available_count IS NULL) NOT VALID'), 'AssertionError'],
+    [source.replace('() => db.exec("ALTER TABLE training_items ALTER COLUMN available_count SET NOT NULL"),','() => db.exec("SELECT 1"),'), 'AssertionError'],
   ] as const){
     expect(mutated).not.toBe(source);
     const bad=run(mutated);
     expect(bad.status).not.toBe(0);
     expect(bad.stderr).toContain(error);
-    expect(bad.stdout).not.toContain('exact four rows');
+    expect(bad.stdout).not.toContain('required count validation remains deferred');
   }
 }
 
@@ -57,6 +67,9 @@ for(const javaScriptEnabled of [true,false]){
       await expect(lab.getByRole('listitem')).toHaveCount(4);
       await expect(lab.locator('details')).toContainText('الصف 102 السالب ما زال موجودًا');
       await expect(lab.locator('details')).toContainText('الصف 103 ما زال NULL');
+      await expect(lab.locator('details')).toContainText('تعديل الملاحظة وحدها للصف 102 يُرفض');
+      await expect(lab.locator('details')).toContainText('SET NOT NULL يفشل برمز 23502');
+      await expect(lab.locator('details')).toContainText('الكمية 103 تبقى مجهولة و104 تبقى صفرًا معلومًا');
       await expect(lab).toContainText('لم نختبر القفل أو التزامن');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -97,6 +110,7 @@ test('PostgreSQL staged constraint is preserved by genuine saved lesson navigati
   const lab=fresh.getByRole('region',{name:title,exact:true});
   await expect(lab.getByRole('heading')).toBeFocused();
   expect(await lab.locator('pre code').textContent()).toBe(code);
+  if(process.env.AI_PGLITE_TEST_PATH)verifyRuntime(code,false);
   await lab.locator('summary').press('Enter');
   await expect(lab.locator('details')).toContainText('الصف 103 ما زال NULL');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
@@ -125,10 +139,11 @@ test('both extracted archives preserve exact PostgreSQL staged constraint source
       await expect(lab.getByRole('heading')).toBeFocused();
       const code=(await lab.locator('pre code').textContent())!;
       expect(code).toBe(source);
-      verifySyntax(code);
+      if(process.env.AI_PGLITE_TEST_PATH)verifyRuntime(code,false);else verifySyntax(code);
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('الصف 103 ما زال NULL');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('CHECK NOT VALID');
+      expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('قيد الإلزام المرحلي مستقل');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
       await expect(entry).toBeFocused();
