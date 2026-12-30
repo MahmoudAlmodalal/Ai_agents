@@ -18,6 +18,7 @@ import { REFERENCE_TEMPLATE_GROUPS, referenceCardId } from '@/src/lib/templateSt
 import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 import { COURSE_MATERIALS_DOWNLOAD_PATH, HANDOFF_ACCESS_EXAMPLE_ID, PORTFOLIO_SHEET_PATH, QA_BLOCKED_SETUP_EXAMPLE_ID, QA_RETEST_EXAMPLE_ID, PRODUCTION_WORKSHEETS, PRODUCTION_WORKSHEET_DIRECTORY_ID, RELEASE_WORKSHEET_ID, TEST_EVIDENCE_WORKSHEET_ID, productionWorksheetCardId, productionWorksheetPath } from '@/src/lib/productionAnchors';
 import { ReferenceTemplateFinder } from './ReferenceTemplateFinder';
+import { onlineTrainingDirectoryShortcuts } from '@/src/lib/onlineTrainingFiles';
 import styles from './templates.module.css';
 
 export const metadata = coursePageMetadata(
@@ -64,7 +65,8 @@ const relatedReferenceDrafts: Partial<Record<Parameters<typeof referenceCardId>[
 };
 
 export default function TemplatesPage() {
-  const rubricTopics = getAllTopics().flatMap(topic => {
+  const topics=getAllTopics();
+  const rubricTopics = topics.flatMap(topic => {
     const worksheet = rubricEvidenceWorksheet(topic, getTopicLearningContent(topic.slug));
     return worksheet ? [{ slug: topic.slug, title: topic.title, number: topic.number, rubricWorksheetFilename: worksheet.filename, rubricPrintFilename: rubricPrintFilename(topic.slug) }] : [];
   });
@@ -103,7 +105,7 @@ export default function TemplatesPage() {
       <section aria-labelledby="reference-template-finder-title" className="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-5">
         <h2 id="reference-template-finder-title" tabIndex={-1} className={`scroll-mt-28 text-lg font-black ${focusRing}`}>بدك بطاقة مرجع معيّنة؟</h2>
         <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">ابحث عن واحدة من البطاقات المرجعية الأربعة عشر، أو اكتب اسم ملف مطابق لفتح مسودة مشروع أو قالب محاضرة أو فهرس ملف الإنجاز أو أحد مختبرات الإنتاج الإضافية أو ورقة دليل تقييم ذاتي. اكتب «محاضرة ١٦» لقالب الإنتاج أو «درس ١٦» لورقة دليل تقييم الموضوع الأساسي. البحث بيفتح الوجهة للمراجعة وما بنزّل أي ملف لحاله.</p>
-        <ReferenceTemplateFinder projectDrafts={AUTHORED_PROJECT_DRAFTS.map(({ id, path }) => ({ id, path }))} rubricTopics={rubricTopics} />
+        <ReferenceTemplateFinder projectDrafts={AUTHORED_PROJECT_DRAFTS.map(({ id, path }) => ({ id, path }))} rubricTopics={rubricTopics} trainingFiles={onlineTrainingDirectoryShortcuts(topics)} />
         <details className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3">
           <summary className={`min-h-[44px] cursor-pointer rounded-md py-2.5 text-sm font-bold leading-6 ${focusRing}`}>افتح فهرس أسماء القوالب بدون بحث</summary>
           <p className="border-t border-[var(--border-color)] pt-2 text-xs leading-6 text-[var(--text-muted)]">هاي روابط لبطاقات قراءة ونسخ حقول، مش لملفات تنزيل. مسودات المشروع والقوالب القابلة للتنزيل إلها أقسام منفصلة تحت الفهرس.</p>

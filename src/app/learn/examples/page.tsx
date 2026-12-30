@@ -16,8 +16,7 @@ import {browserPracticeExamples,BROWSER_PRACTICE_ID,BROWSER_PRACTICE_TITLE,BROWS
 
 import {gitPracticeExamples,GIT_PRACTICE_ID,GIT_PRACTICE_TITLE,GIT_PRACTICE_SCOPE,GIT_PRACTICE_LINK} from '@/src/lib/gitPracticeExamples';
 import {practicePurposeNavigation} from '@/src/lib/practicePurposeNavigation';
-import {onlineTrainingFiles,onlineSupplementalTrainingFiles,onlineProductionDataFiles,onlineCaseStudyTrainingFiles,onlineModelComparisonFiles} from '@/src/lib/onlineTrainingFiles';
-import {trainingFileEntryId} from '@/src/lib/trainingFileIndex';
+import {onlineTrainingDirectoryShortcuts} from '@/src/lib/onlineTrainingFiles';
 
 export const metadata=coursePageMetadata('فهرس أمثلة وأقسام الشرح','ابحث بعناوين الأمثلة والأقسام المشروحة، وافتح عنوانها مباشرة داخل الموضوع الأساسي.');
 const focus='focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
@@ -28,9 +27,7 @@ export default function ExampleDirectoryPage(){
   const topics=exampleDirectory(sourceTopics);
   // Project public directory destinations only (no actual source bytes or
   // learner records) for exact recovery when no authored example matches.
-  const trainingFiles=[...onlineTrainingFiles(sourceTopics),...onlineSupplementalTrainingFiles(sourceTopics),
-    ...onlineProductionDataFiles(),...onlineCaseStudyTrainingFiles(),...onlineModelComparisonFiles()]
-    .map(({filename,path,label})=>({filename,path,label,href:'/learn/training-files#'+trainingFileEntryId(path)}));
+  const trainingFiles=onlineTrainingDirectoryShortcuts(sourceTopics);
   const entries=topics.flatMap(topic=>topic.entries);
   const practiceGroups=[
     {kind:'python-data',filterLabel:'Python: بيانات',id:PYTHON_DATA_PRACTICE_ID,title:PYTHON_DATA_PRACTICE_TITLE,scope:PYTHON_DATA_PRACTICE_SCOPE,link:PYTHON_DATA_PRACTICE_LINK,items:pythonDataPracticeExamples(topics),returnHref:'/learn#learn-lab-runtime-python',returnLabel:'ارجع لفحص بيئة Python'},

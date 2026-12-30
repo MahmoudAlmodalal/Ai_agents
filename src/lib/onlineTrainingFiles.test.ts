@@ -73,3 +73,16 @@ test('model comparison materials remain two distinct searchable public files out
     assert.ok(!('contents' in file));
   }
 });
+
+
+test('all public directory shortcuts project only reviewed names and stable real card fragments',async()=>{
+  const {onlineTrainingDirectoryShortcuts,onlineSupplementalTrainingFiles,onlineProductionDataFiles,onlineCaseStudyTrainingFiles,onlineModelComparisonFiles}=await import('./onlineTrainingFiles');
+  const {trainingFileEntryId}=await import('./trainingFileIndex');
+  const topics=getAllTopics();
+  const actual=[...onlineTrainingFiles(topics),...onlineSupplementalTrainingFiles(topics),...onlineProductionDataFiles(),...onlineCaseStudyTrainingFiles(),...onlineModelComparisonFiles()];
+  const projected=onlineTrainingDirectoryShortcuts(topics);
+  assert.equal(projected.length,actual.length);
+  assert.equal(new Set(projected.map(item=>item.href)).size,projected.length);
+  assert.deepEqual(projected,actual.map(({filename,path,label})=>({filename,path,label,href:'/learn/training-files#'+trainingFileEntryId(path)})));
+  for(const item of projected)assert.deepEqual(Object.keys(item).sort(),['filename','href','label','path']);
+});

@@ -244,3 +244,74 @@ test('example recovery separates production data and model comparison material f
   await field.press('Enter');
   await expect(search.getByRole('button',{name:'اعرض كل العناوين المطابقة',exact:true})).toBeFocused();
 });
+
+test('exact training file pasted in templates reaches its reviewed directory card without retyping', async ({ page, context }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/templates');
+  const finder = page.getByRole('search', { name: 'بحث القوالب المرجعية' });
+  const field = finder.getByRole('searchbox');
+  const filename = 'react-row-keys-sources.zip';
+  const recovery = finder.getByRole('link', { name: 'افتح مدخل ملف التدريب: ' + filename, exact: true });
+  let downloads = 0; page.on('download', () => downloads++);
+  await field.fill(filename);
+  await expect(recovery).toBeVisible();
+  const href = (await recovery.getAttribute('href'))!;
+  expect(href).toMatch(/^\/learn\/training-files#training-file-/);
+  await expect(recovery).not.toHaveAttribute('download');
+  await expect(recovery).toHaveAccessibleDescription(/لا يبدأ تنزيل/);
+  await field.press('Enter');
+  await expect(recovery).toBeFocused();
+  await expect(page).toHaveURL('/templates');
+  await recovery.press('Escape');
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue(filename);
+  await field.press('Enter');
+  await recovery.press('Enter');
+  await expect(page).toHaveURL(href);
+  const target = page.locator('[id="' + href.split('#')[1] + '"]');
+  await expect(target).toBeFocused();
+  await expect(target).toHaveAccessibleName('افتح شرح الملف: ' + filename);
+  const path = (await target.locator('..').locator('[data-extracted-path]').textContent())!;
+  expect(path).toMatch(/README\.md$/);
+  await page.goBack();
+  await expect(field).toHaveValue(filename);
+  await expect(recovery).toBeFocused();
+  await expect(recovery).toBeInViewport();
+  await field.fill(path);
+  await expect(recovery).toHaveAttribute('href', href);
+  await expect(finder.locator('[data-template-training-path]')).toHaveText(path);
+  await field.press('Enter');
+  await recovery.press('Enter');
+  await expect(target).toBeFocused();
+  await page.goBack();
+  await expect(field).toHaveValue(path);
+  await expect(recovery).toBeFocused();
+  await page.evaluate(() => document.documentElement.style.fontSize = '32px');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  expect((await recovery.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  // Exact file misses still offer the generic index; arbitrary machine paths never resolve.
+  await field.fill('private-unknown-example.zip');
+  const generic = finder.getByRole('link', { name: 'ابحث في فهرس أسماء ملفات التدريب', exact: true });
+  await expect(generic).toHaveAttribute('href', '/learn/training-files');
+  await expect(recovery).toHaveCount(0);
+  await field.fill('README.md');
+  await expect(generic).toHaveAttribute('href', '/learn/training-files');
+  await expect(finder.locator('[data-template-training-path]')).toHaveCount(0);
+  for (const miss of ['/tmp/' + filename, 'https://example.invalid/' + path]) {
+    await field.fill(miss);
+    await expect(recovery).toHaveCount(0);
+    await expect(finder.locator('[data-template-training-path]')).toHaveCount(0);
+  }
+  // Existing direct worksheet/CSV matches take precedence, not a catalog detour.
+  await field.fill('qa-evidence.md');
+  await expect(finder.getByRole('link', { name: /qa-evidence.md/ })).toHaveAttribute('href', '/learn/production/15#qa-evidence-worksheet');
+  await expect(generic).toHaveCount(0);
+  await field.fill('rubric-evidence-project-idea-mvp.md');
+  await expect(finder.getByRole('link', { name: /rubric-evidence-project-idea-mvp.md/ })).toHaveAttribute('href', '/learn/project-idea-mvp#reader-rubric');
+  expect(await page.evaluate(() => JSON.stringify({...localStorage,...sessionStorage}))).not.toContain('private-unknown-example.zip');
+  const fresh = await context.newPage();
+  await fresh.goto('/templates');
+  await expect(fresh.getByRole('searchbox')).toHaveValue('');
+  await fresh.close();
+  expect(downloads).toBe(0);
+});

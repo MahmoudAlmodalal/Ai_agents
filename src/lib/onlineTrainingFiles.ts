@@ -9,6 +9,7 @@ import { PRODUCTION_SUPPLEMENT_DIRECTORY_ENTRIES } from '@/src/data/productionSu
 import { PRODUCTION_WORKSHEETS, productionWorksheetPath } from '@/src/lib/productionAnchors';
 import { COURSE_NEXT_ACTION_RESOURCE, LOCAL_LAB_LOG_RESOURCE } from '@/src/data/sharedTrainingResources';
 import { MODEL_COMPARISON_LINKS } from '@/src/data/modelComparisonResourceMeta';
+import {trainingFileEntryId} from './trainingFileIndex';
 import type { TrainingFileIndexEntry, SupplementalTrainingEntry, ProductionDataTrainingEntry, CaseStudyTrainingEntry, ModelComparisonTrainingEntry } from './trainingFileIndex';
 import { supplementalExampleDownloadFiles } from './homeCatalogServer';
 import { supplementalExampleSourcePath } from '@/src/data/supplementalExampleSources';
@@ -80,4 +81,14 @@ export function onlineTrainingFiles(topics:readonly TopicItem[]):OnlineTrainingF
   result.push({kind:'training-log',filename:LOCAL_LAB_LOG_RESOURCE.filename,path:LOCAL_LAB_LOG_RESOURCE.path,label:'نسخة فارغة لكل تجربة',href:LOCAL_LAB_LOG_RESOURCE.href});
   result.push({kind:'next-action-card',filename:COURSE_NEXT_ACTION_RESOURCE.filename,path:COURSE_NEXT_ACTION_RESOURCE.path,label:'بطاقة فارغة لاستئناف خطوة واحدة',href:COURSE_NEXT_ACTION_RESOURCE.href});
   return result;
+}
+
+
+// Minimal public projection shared by directory recovery surfaces. The href
+// is generated from a reviewed archive path, never from the pasted query.
+export type TrainingDirectoryShortcut = Pick<OnlineTrainingListing,'filename'|'path'|'label'|'href'>;
+export function onlineTrainingDirectoryShortcuts(topics:readonly TopicItem[]):TrainingDirectoryShortcut[]{
+  return [...onlineTrainingFiles(topics),...onlineSupplementalTrainingFiles(topics),
+    ...onlineProductionDataFiles(),...onlineCaseStudyTrainingFiles(),...onlineModelComparisonFiles()]
+    .map(({filename,path,label})=>({filename,path,label,href:ONLINE_TRAINING_FILES_PATH+'#'+trainingFileEntryId(path)}));
 }
