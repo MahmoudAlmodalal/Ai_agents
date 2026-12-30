@@ -25,6 +25,7 @@ for (const javaScriptEnabled of [true, false]) {
         const returnLink = lab.getByRole('link', { name: `ارجع لبطاقة مختبر المحاضرة ${entry.resource.lesson} في الفهرس`, exact: true });
         const returnPath = '/learn/production#' + entry.directoryCardId;
         await expect(returnLink).toHaveAttribute('href', returnPath);
+        await expect(returnLink).toHaveAccessibleDescription(/الفهرس صفحة ثانية تحتاج اتصالًا بالإنترنت/);
         expect((await returnLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         const worksheet = lab.locator(`a[href="#${entry.worksheet.id}"]`);
         await expect(worksheet).toHaveCount(1);
@@ -32,13 +33,51 @@ for (const javaScriptEnabled of [true, false]) {
         let downloads = 0;
         page.on('download', () => downloads++);
         await log.screenshot({ path: testInfo.outputPath('training-log-320.png') });
+        if(javaScriptEnabled)await returnLink.focus();
         await context.setOffline(true);
+        if(javaScriptEnabled){
+          // Genuine transport loss, with a deterministic browser offline
+          // signal (some Chromium builds keep navigator.onLine true).
+          await page.evaluate(()=>{Object.defineProperty(navigator,'onLine',{configurable:true,value:false});window.dispatchEvent(new Event('offline'));});
+          await expect(returnLink).toHaveAttribute('aria-disabled','true');
+          await expect(returnLink).not.toHaveAttribute('href',/.+/);
+          await expect(returnLink).toBeFocused();
+          await expect(returnLink).toHaveAccessibleDescription(/المتصفح بدون اتصال/);
+          await returnLink.press('Enter');
+          await expect(page).toHaveURL(entry.lookup.href);
+          await expect(lab).toBeVisible();
+          await expect(returnLink).toBeFocused();
+        }else{
+          await expect(returnLink).toHaveAttribute('href',returnPath);
+          await expect(returnLink).toHaveAccessibleDescription(/تحتاج اتصالًا بالإنترنت/);
+        }
         const [file] = await Promise.all([page.waitForEvent('download'), blank.press('Enter')]);
         expect(file.suggestedFilename()).toBe(LOCAL_LAB_LOG_FILENAME);
         expect(readFileSync((await file.path())!, 'utf8')).toBe(LOCAL_LAB_LOG);
         await expect(page).toHaveURL(entry.lookup.href);
         expect(downloads).toBe(1);
+        const href=(await source.getAttribute('href'))!;
+        expect(href).toMatch(/^data:/);
+        const separator=href.indexOf(',');
+        const bytes=href.slice(0,separator).endsWith(';base64')?Buffer.from(href.slice(separator+1),'base64'):Buffer.from(decodeURIComponent(href.slice(separator+1)),'utf8');
+        const [code] = await Promise.all([page.waitForEvent('download'), source.press('Enter')]);
+        expect(code.suggestedFilename()).toBe(entry.resource.filename);
+        expect(readFileSync(await code.path())).toEqual(bytes);
+        expect(downloads).toBe(2);
+        // The same-page project worksheet still works during disconnection.
+        await worksheet.press('Enter');
+        await expect(page).toHaveURL(`/learn/production/${entry.resource.lesson}#${entry.worksheet.id}`);
+        await expect(page.locator('#'+entry.worksheet.id)).toBeFocused();
+        await page.goBack();
+        await expect(page).toHaveURL(entry.lookup.href);
+        await returnLink.focus();
         await context.setOffline(false);
+        if(javaScriptEnabled){
+          await page.evaluate(()=>{Object.defineProperty(navigator,'onLine',{configurable:true,value:true});window.dispatchEvent(new Event('online'));});
+          await expect(returnLink).toHaveAttribute('href',returnPath);
+          await expect(returnLink).not.toHaveAttribute('aria-disabled','true');
+          await expect(returnLink).toBeFocused();
+        }
         await returnLink.press('Enter');
         await expect(page).toHaveURL(returnPath);
         const card = page.locator('#' + entry.directoryCardId);
@@ -50,7 +89,9 @@ for (const javaScriptEnabled of [true, false]) {
         await worksheet.press('Enter');
         await expect(page).toHaveURL(`/learn/production/${entry.resource.lesson}#${entry.worksheet.id}`);
         await expect(page.locator('#' + entry.worksheet.id)).toBeFocused();
-        expect(downloads).toBe(1);
+        expect(downloads).toBe(2);
+        await page.evaluate(()=>document.documentElement.style.fontSize='32px');
+        expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
       } finally { await context.close(); }
     });
   }

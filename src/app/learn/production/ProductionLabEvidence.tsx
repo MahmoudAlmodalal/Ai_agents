@@ -1,6 +1,7 @@
 import { LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME } from '@/src/data/localLabs';
 import { productionSupplementCardId } from '@/src/data/productionSupplementDirectory';
 import styles from './production.module.css';
+import { ReaderOnlineDestinations, ReaderOnlineDestinationLink } from '@/src/components/ReaderOnlineDestinations';
 
 // The same blank training log used by the core labs and both course archives.
 // Native HTML keeps it available after the already-open page loses its network.
@@ -14,5 +15,13 @@ export function ProductionLabTrainingLog() {
 }
 
 export function ProductionLabDirectoryReturn({ lesson }: { lesson: number }) {
-  return <a className={`${styles.secondary} no-print`} href={`/learn/production#${productionSupplementCardId(lesson)}`}>ارجع لبطاقة مختبر المحاضرة <bdi dir="ltr">{lesson}</bdi> في الفهرس</a>;
+  const scopeId = `production-lab-directory-scope-${lesson}`;
+  return <div className="no-print min-w-0 max-w-full">
+    <ReaderOnlineDestinations offlineMessage="المتصفح بدون اتصال. ابقَ في شرح المختبر المفتوح؛ تنزيل ملف التدريب والسجل وروابط هذه الصفحة متاحة.">
+      <ReaderOnlineDestinationLink className={`${styles.secondary} max-w-full [overflow-wrap:anywhere]`} href={`/learn/production#${productionSupplementCardId(lesson)}`} describedBy={scopeId}>
+        ارجع لبطاقة مختبر المحاضرة <bdi dir="ltr">{lesson}</bdi> في الفهرس
+      </ReaderOnlineDestinationLink>
+      <p id={scopeId} className="mt-1 max-w-full text-xs leading-6 text-[var(--text-muted)]">الفهرس صفحة ثانية تحتاج اتصالًا بالإنترنت؛ لا يلزم اتصال لتنزيل المصدر والسجل من هذه الصفحة المفتوحة.</p>
+    </ReaderOnlineDestinations>
+  </div>;
 }
