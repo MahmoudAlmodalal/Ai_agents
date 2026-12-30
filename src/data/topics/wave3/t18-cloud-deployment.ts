@@ -732,9 +732,9 @@ try {
 
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="backend-schema-readiness-proof">
     <h4 id="backend-schema-readiness-proof" class="text-lg font-black">مختبر الجاهزية: SELECT 1 نجح، بس المخطط مش جاهز</h4>
-    <p class="mt-2 leading-7">نفترض خدمة تحتاج قراءة id وstatus من جدول loans. فحص حيوية العملية يجيب 200 من التطبيق، وفحص اتصال بسيط <bdi dir="ltr"><code>SELECT 1</code></bdi> يتحقق من إمكانية تنفيذ استعلام. لكن لو الجدول غير موجود أو النسخة القديمة لا تحتوي status، الخدمة لا تستطيع تنفيذ القراءة المطلوبة. لهذا نقارن فحص اتصال بفحص قراءة الأعمدة المطلوبة دون قراءة سجلات.</p>
+    <p class="mt-2 leading-7">نفترض خدمة تحتاج قراءة id وstatus من جدول loans. فحص حيوية العملية يجيب 200 من التطبيق، وفحص اتصال بسيط <bdi dir="ltr"><code>SELECT 1</code></bdi> يتحقق من إمكانية تنفيذ استعلام. لكن لو الجدول غير موجود أو النسخة القديمة لا تحتوي status، الخدمة لا تستطيع تنفيذ القراءة المطلوبة. لهذا نقارن فحص اتصال بفحص قراءة الأعمدة المطلوبة دون قراءة سجلات. وبعدها نفصل سؤالًا ثانيًا: هل القاعدة التي اتصلت بها هي القاعدة المقصودة؟ ممكن أكثر من قاعدة تتطابق بالمخطط، بما فيها نسخة تدريب أخرى.</p>
     <p class="mt-2 leading-7"><strong>توقّع:</strong> إذا كان الاتصال مفتوحًا والجدول ناقصًا، ما رموز الثلاثة مسارات؟ هل نصلح المشكلة داخل معالج فحص الصحة بتشغيل migration؟</p>
-    <p class="mt-2 leading-7">لو اخترت FastAPI، استخدم بيئة Python تدريبية مستقلة فيها FastAPI وhttpx متوافقان، وانسخ المقطع إلى <bdi dir="ltr"><code>schema_readiness_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python schema_readiness_lab.py</code></bdi> دون <code dir="ltr">-O</code>. ينشئ SQLite بالذاكرة لكل حالة، ثم يشغّل ثلاثة طلبات عبر TestClient داخل العملية. لا يستخدم DATABASE_URL ولا قاعدة مشروعك، ولا يفتح منفذًا أو يجري نشرًا. إنشاء المخطط هنا مجرد إعداد fixture سابق للفحوص، لا ترحيل عند وصول طلب الصحة.</p>
+    <p class="mt-2 leading-7">لو اخترت FastAPI، استخدم بيئة Python تدريبية مستقلة فيها FastAPI وhttpx متوافقان، وانسخ المقطع إلى <bdi dir="ltr"><code>schema_readiness_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python schema_readiness_lab.py</code></bdi> دون <code dir="ltr">-O</code>. ينشئ SQLite بالذاكرة لكل حالة، ثم يشغّل ثلاثة طلبات عبر TestClient داخل العملية في الحالات الأربع الأولى. وفي ست قواعد تدريب إضافية، يشغّل فحص ready واحدًا لكل قاعدة ويفحص علامة نطاق اصطناعية منفصلة. لا يضيف هذا الفحص علامة إلى قاعدة موجودة. لا يستخدم DATABASE_URL ولا قاعدة مشروعك، ولا يفتح منفذًا أو يجري نشرًا. إنشاء المخطط هنا مجرد إعداد fixture سابق للفحوص، لا ترحيل عند وصول طلب الصحة.</p>
     <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الملف قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Python · FastAPI TestClient / SQLite · schema_readiness_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر جاهزية المخطط">نسخ</button></div>
@@ -800,10 +800,52 @@ for label, ddl, closed, expected in cases:
                 assert response.json() == {"ok": code == 200}
         if not closed:
             assert db.total_changes == 0
-        print(label + ": " + " | ".join(map(str, actual)))</code></pre>
+        print(label + ": " + " | ".join(map(str, actual)))
+
+# Separate diagnostic using only fixture markers, not the public health body.
+def marker_state(db, target):
+    try:
+        rows = db.execute("SELECT scope FROM training_scope LIMIT 2").fetchall()
+    except sqlite3.Error:
+        return "unknown"
+    if len(rows) != 1 or not isinstance(rows[0][0], str) or not rows[0][0]:
+        return "unknown"
+    return "matching" if rows[0][0] == target else "different"
+
+target = "TRAIN-A"  # Explicit synthetic expected marker.
+scope_cases = [
+    ("expected marker", ["TRAIN-A"], 101, "matching"),
+    ("different marker", ["TRAIN-B"], 102, "different"),
+    ("no marker row", [], 103, "unknown"),
+    ("ambiguous markers", ["TRAIN-A", "TRAIN-B"], 104, "unknown"),
+    ("no marker table", None, 105, "unknown"),
+    ("copied marker", ["TRAIN-A"], 106, "matching"),
+]
+for label, markers, sample_id, expected in scope_cases:
+    with closing(sqlite3.connect(":memory:", check_same_thread=False)) as db:
+        db.execute("CREATE TABLE loans (id INTEGER PRIMARY KEY, status TEXT)")
+        db.execute("INSERT INTO loans VALUES (?, ?)", (sample_id, "draft"))
+        if markers is not None:
+            db.execute("CREATE TABLE training_scope (scope TEXT)")
+            db.executemany("INSERT INTO training_scope VALUES (?)",
+                           [(value,) for value in markers])
+        db.commit()
+        before = db.total_changes
+        db.execute("PRAGMA query_only = ON")
+        with TestClient(make_app(db)) as client:
+            response = client.get("/ready")
+            assert response.status_code == 200
+            assert response.json() == {"ok": True}
+        evidence = marker_state(db, target)
+        assert evidence == expected, label
+        assert db.total_changes == before
+        rows = db.execute("SELECT id, status FROM loans").fetchall()
+        assert rows == [(sample_id, "draft")]
+        print(label + ": ready=200 | marker=" + evidence
+              + " | fixture id=" + str(sample_id))</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
-      <summary class="min-h-11 cursor-pointer py-2 font-bold">قارن الحيوية والاتصال والمخطط في الحالات الأربع</summary>
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">قارن الحيوية والاتصال والمخطط وعلامة النطاق</summary>
       <p class="mt-2 text-sm leading-7">ترتيب الرموز: <bdi dir="ltr"><code>/live | /db-ping | /ready</code></bdi>.</p>
       <ul class="mt-2 space-y-2 text-sm leading-7">
         <li><bdi dir="ltr"><code>200 | 503 | 503</code></bdi> — التطبيق يستجيب، لكن الاتصال التدريبي مغلق.</li>
@@ -811,7 +853,8 @@ for label, ddl, closed, expected in cases:
         <li><bdi dir="ltr"><code>200 | 200 | 503</code></bdi> — الجدول موجود، لكن العمود status غير موجود.</li>
         <li><bdi dir="ltr"><code>200 | 200 | 200</code></bdi> — يمكن تنفيذ استعلام الأعمدة المحدد. لا يوجد سجل مطلوب لنجاح فحص المخطط في هذا المثال.</li>
       </ul>
-      <p class="mt-2 leading-7">الكود يتوقع هذه القيم في 12 طلبًا تدريبيًا، ويفحص جسم الرد العام دون تفاصيل خطأ قاعدة البيانات. شغّله وسجّل النتائج التي ظهرت بالفعل. الفحص لا يضيف صفوفًا أو يشغّل تهجيرة؛ لا تُعدّل قاعدة البيانات تلقائيًا من مسار الصحة.</p>
+      <p class="mt-2 leading-7">في 12 طلبًا أوليًا نتوقع الرموز السابقة. ثم في ست حالات إضافية أنشأنا نفس أعمدة loans، وكل استجابات ready تعطي 200 وجسمًا عامًا متطابقًا. نقرأ علامة التدريب بشكل مستقل وبحدّ أقصى صفّين: صفّ واحد TRAIN-A يطابق القيمة المتوقعة، TRAIN-B تختلف، وغياب الصف أو الجدول أو وجود أكثر من صف يعني غير معروف. لا نختار أول علامة من مجموعة متعارضة.</p>
+      <p class="mt-2 leading-7">حتى في العينة ذات العلامة المنسوخة TRAIN-A، تطابق العلامة لا يثبت هوية القاعدة؛ سجل التدريب يحمل id 106 بدل 101 في العينة الأصلية. هذه مقارنة مؤشر مصطنع، ليست إثباتًا مستقلاً لهوية قاعدة فعلية. في مشروعك تأكد من الهدف عبر إعداد ومصدر تشغيل مأذون وموثوق؛ إن تعذّر التحقق سجّل الهوية غير مؤكدة ولا تنفّذ كتابة. الفحص لا يضيف صفوفًا أو يشغّل تهجيرة؛ لا تُعدّل قاعدة البيانات تلقائيًا من مسار الصحة.</p>
     </details>
     <p class="mt-3 leading-7"><strong>حدود الدليل:</strong> في مثالنا 200 من /ready يعني تنفيذ استعلام خفيف يتحقق من وجود الأعمدة المطلوبة تحت اتصال التدريب، لا إثبات مطابقة المخطط كله أو هدف قاعدة البيانات أو نجاح الكتابة والصلاحيات. TestClient ليس اتصال HTTP خارجيًا، والاتصال الواحد المشارك مخصص لطلبات التدريب المتسلسلة؛ ليس تصميم حوض اتصالات أو مهلة إنتاج. افصل تشخيصاتك الداخلية عن مسار الصحة الفعلي، وحدد فحصًا خفيفًا بمهلة مناسبة واتبع عقد المزود، مع توثيق التهجيرات والإذن في خطوة إصدار منفصلة. <a href="https://render.com/docs/health-checks" class="underline">مرجع Render لفحوص الصحة</a> · <a href="https://fastapi.tiangolo.com/tutorial/testing/" class="underline">مرجع FastAPI TestClient</a>.</p>
     <!-- reader-example-return:backend-schema-readiness-proof -->
