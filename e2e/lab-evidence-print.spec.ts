@@ -156,3 +156,51 @@ for(const [label,kind] of [['تنزيل مواد المسار فقط','materials
     }finally{await context.close();}
   });
 }
+
+for (const javaScriptEnabled of [true,false]) {
+  test('sequential evidence rounds can be reviewed without revealing answers or recording progress (scripts '+javaScriptEnabled+')', async ({browser,baseURL}) => {
+    const context=await browser.newContext({baseURL,javaScriptEnabled,viewport:{width:320,height:800}});
+    try {
+      const page=await context.newPage();
+      await page.goto('/learn#learn-lab-evidence-auction');
+      const auction=page.getByRole('region',{name:'مزاد الدليل',exact:true});
+      const index=auction.getByRole('navigation',{name:'اختصارات جولات مزاد الدليل'});
+      const before=await page.evaluate(()=>JSON.stringify({...localStorage,...sessionStorage}));
+      let downloads=0;page.on('download',()=>downloads++);
+      await index.getByRole('link').first().press('Enter');
+      for (const [i,round] of LAB_EVIDENCE_ROUNDS.entries()) {
+        const heading=page.locator('#'+round.onlineAnchor);
+        const card=heading.locator('..');
+        await expect(heading).toBeFocused();
+        await expect(card.locator('details')).not.toHaveAttribute('open','');
+        const nav=card.getByRole('navigation',{name:'التنقل من الجولة '+round.position,exact:true});
+        const next=LAB_EVIDENCE_ROUNDS[i+1];
+        const prev=LAB_EVIDENCE_ROUNDS[i-1];
+        const indexLink=nav.getByRole('link',{name:'ارجع لاختصارات الجولات',exact:true});
+        await expect(indexLink).toHaveAttribute('href','#lab-evidence-round-index');
+        if(prev)await expect(nav.getByRole('link',{name:'الجولة السابقة: '+prev.title,exact:true})).toHaveAttribute('href','#'+prev.onlineAnchor);
+        else await expect(nav.getByRole('link',{name:/الجولة السابقة/})).toHaveCount(0);
+        const forward=next?nav.getByRole('link',{name:'الجولة التالية: '+next.title,exact:true}):nav.getByRole('link',{name:'انتقل للختام الخاص',exact:true});
+        expect((await forward.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await forward.press('Enter');
+        await expect(page).toHaveURL('/learn#'+(next?.onlineAnchor??'lab-evidence-private-exit'));
+      }
+      await expect(page.locator('#lab-evidence-private-exit')).toBeFocused();
+      const exit=auction.getByRole('complementary',{name:'ختام خاص غير مُقيّم'});
+      await expect(exit).toContainText('الموقع لا يطلب إجابات');
+      await exit.getByRole('link',{name:'ارجع لاختصارات الجولات',exact:true}).press('Enter');
+      await expect(index).toBeFocused();
+      await index.getByRole('link').last().press('Enter');
+      const third=page.locator('#'+LAB_EVIDENCE_ROUNDS[2].onlineAnchor).locator('..');
+      await third.getByRole('link',{name:'الجولة السابقة: '+LAB_EVIDENCE_ROUNDS[1].title,exact:true}).press('Enter');
+      await expect(page.locator('#'+LAB_EVIDENCE_ROUNDS[1].onlineAnchor)).toBeFocused();
+      const keys=auction.locator('article details');
+      await expect(keys).toHaveCount(3);
+      for(const key of await keys.all())await expect(key).not.toHaveAttribute('open','');
+      await page.evaluate(()=>document.documentElement.style.fontSize='32px');
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+      expect(await page.evaluate(()=>JSON.stringify({...localStorage,...sessionStorage}))).toBe(before);
+      expect(downloads).toBe(0);
+    } finally {await context.close();}
+  });
+}

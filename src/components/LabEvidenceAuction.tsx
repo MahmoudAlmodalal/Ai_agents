@@ -6,7 +6,7 @@ import {
   LAB_EVIDENCE_STUDENT_FILENAME, LAB_EVIDENCE_STUDENT_TEXT,
 } from '@/src/data/labEvidenceActivity';
 
-const actionClass = 'inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
+const actionClass = 'inline-flex min-h-[44px] min-w-[44px] max-w-full items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 
 export function LabEvidenceAuction() {
   return <section aria-labelledby={LAB_EVIDENCE_ACTIVITY_ID} className="mb-8 space-y-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-5">
@@ -30,7 +30,7 @@ export function LabEvidenceAuction() {
       <a href={`data:text/html;charset=utf-8,${encodeURIComponent(renderLabEvidencePrintSheet())}`} download={LAB_EVIDENCE_PRINT_FILENAME}
         aria-describedby="lab-evidence-print-help" className={actionClass}>نزّل ورقة الطالب للطباعة (HTML)</a>
     </aside>
-    <nav aria-label="اختصارات جولات مزاد الدليل" className="flex flex-wrap gap-x-2 gap-y-1">
+    <nav id="lab-evidence-round-index" tabIndex={-1} aria-label="اختصارات جولات مزاد الدليل" className="scroll-mt-28 flex flex-wrap gap-x-2 gap-y-1 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
       {LAB_EVIDENCE_ROUNDS.map(round => <a key={round.slug} href={'#'+round.onlineAnchor} className={actionClass}>الجولة {round.position}: {round.title}</a>)}
     </nav>
     <div className="grid gap-3 lg:grid-cols-3">
@@ -47,12 +47,19 @@ export function LabEvidenceAuction() {
             <a href={`/learn/${round.slug}#${round.anchor}`} className={actionClass}>راجع مختبر الموضوع <bdi dir="ltr">{round.number}</bdi></a>
           </div>
         </details>
+        <nav aria-label={'التنقل من الجولة '+round.position} className="no-print flex min-w-0 flex-wrap gap-1 border-t border-[var(--border-color)] pt-2">
+          <p className="w-full text-xs leading-6 text-[var(--text-muted)]">تقدر تكمل للجولة التالية بدون فتح المفتاح. التنقّل لا يسجّل جوابًا أو نقطة.</p>
+          {LAB_EVIDENCE_ROUNDS[index-1]&&<a href={'#'+LAB_EVIDENCE_ROUNDS[index-1].onlineAnchor} className={actionClass+' [overflow-wrap:anywhere]'}>الجولة السابقة: {LAB_EVIDENCE_ROUNDS[index-1].title}</a>}
+          {LAB_EVIDENCE_ROUNDS[index+1]?<a href={'#'+LAB_EVIDENCE_ROUNDS[index+1].onlineAnchor} className={actionClass+' [overflow-wrap:anywhere]'}>الجولة التالية: {LAB_EVIDENCE_ROUNDS[index+1].title}</a>:<a href="#lab-evidence-private-exit" className={actionClass}>انتقل للختام الخاص</a>}
+          <a href="#lab-evidence-round-index" className={actionClass}>ارجع لاختصارات الجولات</a>
+        </nav>
       </article>)}
     </div>
     <aside aria-labelledby="lab-evidence-private-exit" className="rounded-xl border border-[var(--border-color)] p-3">
-      <h3 id="lab-evidence-private-exit" className="text-sm font-bold">ختام خاص غير مُقيّم</h3>
+      <h3 id="lab-evidence-private-exit" tabIndex={-1} className="scroll-mt-28 rounded-md text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ختام خاص غير مُقيّم</h3>
       <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">{LAB_EVIDENCE_EXIT}</p>
       <p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">الموقع لا يطلب إجابات أو يسجّل النقاط أو الجاهزية.</p>
+      <a href="#lab-evidence-round-index" className={actionClass+' no-print'}>ارجع لاختصارات الجولات</a>
     </aside>
     <div className="rounded-xl border border-[var(--border-color)] p-3">
       <p id="lab-evidence-host-help" className="text-xs leading-6 text-[var(--text-muted)]">هذه نسخة منفصلة فيها الأسئلة ومفتاح الإجابة؛ استخدمها للمراجعة بعد المحاولة، ولا توزعها بدل ورقة الطالب.</p>
