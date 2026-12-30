@@ -26,7 +26,7 @@ export const PYTHON_DATA_PRACTICE_CANDIDATES=[
   {slug:'backend-architecture-api-contracts',anchor:'api-replay-body-meaning-proof',purpose:'api',filename:'replay_body_meaning_lab.py',runtime,question:'هل اختلاف ترتيب JSON يعني عملية مختلفة عند إعادة نفس المفتاح؟',limit:'12 حالة مقارنة لقيم ونطاق اصطناعي؛ صفر كتابة، لا HTTP أو صلاحيات أو معاملة أو تزامن.'},
   {slug:'backend-architecture-api-contracts',anchor:'api-list-duplicate-proof',purpose:'api',filename:'list_contract_lab.py',runtime,question:'هل تحويل قائمة JSON إلى قاموس يخفي تكرار المعرّف؟',limit:'فحص عناصر اصطناعية قبل الكتابة؛ لا اختبار API أو تفرد في قاعدة فعلية.'},
   {slug:'backend-architecture-api-contracts',anchor:'api-batch-result-proof',purpose:'api',filename:'batch_result_lab.py',runtime,question:'هل نتيجة الدفعة تطابق كل معرّف سطر رغم اختلاف ترتيب الرد؟',limit:'ردود اصطناعية لمطابقة الدفعة والسطور والكمية والملخص؛ لا إثبات HTTP أو حفظ أو إعادة محاولة.'},
-  {slug:'backend-architecture-api-contracts',anchor:'api-file-byte-contract-proof',purpose:'api',filename:'file_contract_lab.py',runtime,question:'هل اسم الملف أو عدد محارفه يثبت صيغته وحجمه بالبايت؟',limit:'BytesIO وJSON اصطناعيان؛ لا فتح مسار مستخدم أو رفع ملف حقيقي.'},
+  {slug:'backend-architecture-api-contracts',anchor:'api-file-byte-contract-proof',purpose:'api',filename:'file_contract_lab.py',runtime,question:'هل اسم الملف أو عدد محارفه يثبت صيغته وحجمه بالبايت؟',limit:'BytesIO وقطع قراءة قصيرة وJSON اصطناعي؛ لا فتح مسار مستخدم أو رفع ملف حقيقي.'},
 ] as const;
 export function pythonDataPracticeExamples(topics:readonly ExampleDirectoryTopic[]){
   return resolvePythonCopyOnlyPracticeExamples(topics,PYTHON_DATA_PRACTICE_CANDIDATES);

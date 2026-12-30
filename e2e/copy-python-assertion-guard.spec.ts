@@ -49,7 +49,7 @@ const cases=[
   ["backend-architecture-api-contracts","api-replay-body-meaning-proof","replay_body_meaning_lab.py","b2d38112114afe829396073538355ebb9badfff6bd0c4b3d2c4859a5d7c001fe"],
   ["backend-architecture-api-contracts","api-list-duplicate-proof","list_contract_lab.py","1fd7526e96c2e2d6a15d800fe482d471877531aa936a63199b7e751ee9a179ee"],
   ["backend-architecture-api-contracts","api-batch-result-proof","batch_result_lab.py","8a38e3c121b598fadc16f96c778d2029a468ccf41c45e2889df110b4d4ee0871"],
-  ["backend-architecture-api-contracts","api-file-byte-contract-proof","file_contract_lab.py","0eb7edde1f859cc42728be9fac9ea89a29e9138deabb8f25be11fc965d656906"],
+  ["backend-architecture-api-contracts","api-file-byte-contract-proof","file_contract_lab.py","8bece23b40a2a633183faf0b16ef07df0e506181e2710a06d9ee4d81d70fd7bc"],
   ["django-backend","django-f-expression-proof","django_f_expression_lab.py","fc1d54311b98b820913dcbbe9a2a366d63dda0322797bf8c03f4d9de7ebc407b"],
   ["django-backend","django-create-or-compare-proof","django_create_or_compare_lab.py","14d098ada4be5cc19d6a2ba121bff7be0b7413bb65eeb24bdfe8dfec917a968a"],
   ["django-backend","django-queryset-cache-proof","django_queryset_cache_lab.py","61dd0beb8781d67f5c6e294b4f87d3c3ae5705096c52a7ad83d6dab009475cdd"],

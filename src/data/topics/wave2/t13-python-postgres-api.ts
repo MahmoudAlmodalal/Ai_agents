@@ -3311,7 +3311,7 @@ print("Historical fixture only; scheduling, HTTP and storage NOT RUN")</code></p
         <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3"><strong>نفس الاسم والنوع</strong><p>ملف حقيقي يحوي {"note":"ok"} وآخر يحوي plain text. لا يمكن التفريق بمجرد الامتداد أو Content-Type.</p></div>
         <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3"><strong>حد الحجم بالبايت</strong><p>الحروف العربية قد تحتاج أكثر من بايت بترميز UTF-8. نفحص حجم المصدر قبل التحليل، لا عدد محارف النص ولا حجمًا صرّح به العميل.</p></div>
       </div>
-      <p class="mt-3 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>file_contract_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python file_contract_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). كل عينة في الذاكرة بواسطة BytesIO، ولا تُستخدم قيمة الاسم كمسار. قِس عدد البايتات المقروءة، ثم قارنه بالنتيجة بدون أي رفع حقيقي.</p>
+      <p class="mt-3 leading-7">انسخ المقطع إلى <bdi dir="ltr"><code>file_contract_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python file_contract_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). كل عينة في الذاكرة بواسطة BytesIO، ولا تُستخدم قيمة الاسم كمسار. في الجزء الثاني مصدر اصطناعي قد يرجع أقل من العدد المطلوب في القراءة الواحدة، رغم بقاء بيانات. توقّع ماذا يحدث لو قرأنا أول قطعة فقط وكان فيها JSON كاملًا يتبعه بايت زائد. قِس عدد البايتات المقروءة وعدد القراءات، ثم قارنه بالنتيجة بدون أي رفع حقيقي.</p>
       <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
       <div class="code-container my-3" dir="ltr">
         <div class="code-header"><span class="code-lang">Python · file_contract_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر عقد الملف">نسخ الكود</button></div>
@@ -3331,11 +3331,24 @@ def unique_object(pairs):
         result[key] = value
     return result
 
-def preview_file(name, declared_type, stream):
+def read_once(stream):
+    return stream.read(MAX_BYTES + 1)
+
+def read_bounded(stream):
+    # Blocking byte source contract: b"" means EOF, not a partial result.
+    raw = bytearray()
+    while len(raw) &lt; MAX_BYTES + 1:
+        chunk = stream.read(MAX_BYTES + 1 - len(raw))
+        if not chunk:
+            break
+        raw.extend(chunk)
+    return bytes(raw)
+
+def preview_file(name, declared_type, stream, collect=read_bounded):
     # Metadata is supplied by the client, not proof of content.
     if not name.endswith(".json") or declared_type != "application/json":
         return "METADATA", None
-    raw = stream.read(MAX_BYTES + 1)  # BytesIO fixture
+    raw = collect(stream)
     if len(raw) &gt; MAX_BYTES:
         return "SIZE", None
     try:
@@ -3382,8 +3395,57 @@ for label, name, declared, data, expected, expected_preview in cases:
     result = preview_file(name, declared, stream)
     assert result == (expected, expected_preview), label
     expected_read = 0 if expected == "METADATA" else min(len(data), MAX_BYTES + 1)
-    assert stream.tell() == expected_read
-    print(f"{label}: {len(data)} bytes, read {stream.tell()} -&gt; {result[0]}")</code></pre>
+    assert stream.tell() == expected_read, label
+    print(f"{label}: {len(data)} bytes, read {stream.tell()} -&gt; {result[0]}")
+
+# A memory-only producer that deliberately returns short nonempty reads.
+class ShortReads(BytesIO):
+    def __init__(self, data, chunk_size):
+        super().__init__(data)
+        self.chunk_size = chunk_size
+        self.requests = []
+
+    def read(self, size=-1):
+        self.requests.append(size)
+        return super().read(min(size, self.chunk_size) if size &gt;= 0 else size)
+
+def inspect(stream, collect=read_bounded, name="note.json"):
+    return preview_file(name, "application/json", stream, collect)
+
+short = ShortReads(good, 4)
+assert inspect(short, read_once) == ("JSON", None)
+assert short.tell() == 4 and short.requests == [65]
+print("single short valid: read 4 -&gt; JSON (false rejection)")
+
+trailing = good + b"x"
+prefix = ShortReads(trailing, len(good))
+assert inspect(prefix, read_once) == ("PREVIEW", {"note": "ok"})
+assert prefix.tell() == 13 and prefix.requests == [65]
+print("single valid prefix: read 13 -&gt; PREVIEW (false acceptance)")
+
+fragment_cases = [
+    ("fragmented valid", good, 4, "note.json", ("PREVIEW", {"note":"ok"}),
+     13, [65, 61, 57, 53, 52]),
+    ("trailing byte", trailing, 13, "note.json", ("JSON", None),
+     14, [65, 52, 51]),
+    ("fragmented limit", edge, 7, "note.json", ("PREVIEW", {"note":note}),
+     64, [65, 58, 51, 44, 37, 30, 23, 16, 9, 2, 1]),
+    ("fragmented over", edge + b" ", 7, "note.json", ("SIZE", None),
+     65, [65, 58, 51, 44, 37, 30, 23, 16, 9, 2]),
+    ("fragmented large", b" " * 1000, 11, "note.json", ("SIZE", None),
+     65, [65, 54, 43, 32, 21, 10]),
+    ("fragmented empty", b"", 3, "note.json", ("JSON", None),
+     0, [65]),
+    ("fragmented metadata", good, 4, "note.txt", ("METADATA", None),
+     0, []),
+]
+for label, data, chunk_size, name, expected, read, requests in fragment_cases:
+    stream = ShortReads(data, chunk_size)
+    result = inspect(stream, name=name)
+    assert result == expected, label
+    assert stream.tell() == read and stream.requests == requests, label
+    print(f"{label}: {len(data)} bytes, read {stream.tell()}, "
+          f"calls {len(stream.requests)} -&gt; {result[0]}")</code></pre>
       </div>
       <details class="mt-3 -mx-1 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:mx-0 sm:p-3">
         <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف النتائج المتوقعة</summary>
@@ -3396,10 +3458,19 @@ wrong shape: 10 bytes, read 10 -&gt; SHAPE
 duplicate: 23 bytes, read 23 -&gt; JSON
 exact limit: 64 bytes, read 64 -&gt; PREVIEW
 over limit: 65 bytes, read 65 -&gt; SIZE
-large: 1000 bytes, read 65 -&gt; SIZE</pre>
-        <p class="mt-2 leading-7">64 بايت مقبولة و65 مرفوضة، حتى مع مسافة صحيحة بعد JSON. العينة ذات 1000 بايت لم تحتج قراءة كل شيء: قرأنا 65 فقط. التطابق في الاسم والنوع لم يمنع رفض النص غير JSON أو الترميز الخاطئ أو الحقل العددي أو التكرار. الرفض لا ينتج معاينة، والقبول معاينة فقط، مش حفظًا.</p>
+large: 1000 bytes, read 65 -&gt; SIZE
+single short valid: read 4 -&gt; JSON (false rejection)
+single valid prefix: read 13 -&gt; PREVIEW (false acceptance)
+fragmented valid: 13 bytes, read 13, calls 5 -&gt; PREVIEW
+trailing byte: 14 bytes, read 14, calls 3 -&gt; JSON
+fragmented limit: 64 bytes, read 64, calls 11 -&gt; PREVIEW
+fragmented over: 65 bytes, read 65, calls 10 -&gt; SIZE
+fragmented large: 1000 bytes, read 65, calls 6 -&gt; SIZE
+fragmented empty: 0 bytes, read 0, calls 1 -&gt; JSON
+fragmented metadata: 13 bytes, read 0, calls 0 -&gt; METADATA</pre>
+        <p class="mt-2 leading-7">64 بايت مقبولة و65 مرفوضة، حتى مع مسافة صحيحة بعد JSON. العينة ذات 1000 بايت لم تحتج قراءة كل شيء: قرأنا 65 فقط. التطابق في الاسم والنوع لم يمنع رفض النص غير JSON أو الترميز الخاطئ أو الحقل العددي أو التكرار. الرفض لا ينتج معاينة، والقبول معاينة فقط، مش حفظًا.</p><p class="mt-2 leading-7"><strong>القراءة الجزئية:</strong> قراءة واحدة لأربعة بايتات من الملف الصحيح ترفضه خطأ، وقراءة 13 بايت من مصدر يحوي JSON صالحًا وبعده حرف زائد تقبله خطأ. مع الجمع المحدود نقرأ حتى نهاية المصدر أو 65 بايت، ونرفض الحرف الزائد. حتى لو انقسم حرف UTF-8 بين قطعتين، نفك الترميز بعد جمع البايتات. في عينة 1000 بايت بقي الحد 65؛ نوقف القراءة عند الحد زائد واحد بلا بقية الملف. العدد والمخرجات في المختبر تشمل حتى طلب القراءة الذي يرجع فارغًا عند النهاية.</p>
       </details>
-      <p class="mt-3 text-sm leading-7">في عقد مشروعك حدّد أنواع الملفات والحدود والترميز والشكل وسياسة الأخطاء. هذا اختبار منطق محلي لـ BytesIO، وليس مدقق أمن ملفات شاملًا؛ استقبال تدفق حقيقي قد يعيد قراءات جزئية، وتحتاج حدًا قبل التحميل الكامل إلى الذاكرة وفي خادم HTTP والوسيط. لا تعتمد على MIME أو اسم الملف كإثبات، ولا تستخدم الاسم كمسار تخزين. افحص الصلاحيات والتخزين وفحوص المحتوى المناسبة بشكل مستقل في بيئة اختبار معزولة. لم نفحص HTTP أو multipart أو الصلاحيات أو برنامج مكافحة البرمجيات الضارة أو تخزينًا فعليًا. <a href="#api-request-contract-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع عقد JSON الخام وتكرار المفاتيح</a>.</p>
+      <p class="mt-3 text-sm leading-7">في عقد مشروعك حدّد أنواع الملفات والحدود والترميز والشكل وسياسة الأخطاء. هذا اختبار منطق محلي لـ BytesIO ومصدر قصير اصطناعي، وليس مدقق أمن ملفات شاملًا؛ استقبال تدفق حقيقي قد يعيد قراءات جزئية. نفترض هنا قراءة حاجبة تعيد بايتات، والبايتات الفارغة تعني نهاية المصدر. لا تعمّم الحلقة على تدفق غير حاجب أو قراءة قد تتوقف للانتظار أو تفشل؛ تحتاج حدًا قبل التحميل الكامل إلى الذاكرة وفي خادم HTTP والوسيط، وحدودًا للوقت ومعالجة أخطاء القراءة. لا تعتمد على MIME أو اسم الملف كإثبات، ولا تستخدم الاسم كمسار تخزين. افحص الصلاحيات والتخزين وفحوص المحتوى المناسبة بشكل مستقل في بيئة اختبار معزولة. لم نفحص HTTP أو multipart أو الصلاحيات أو برنامج مكافحة البرمجيات الضارة أو تخزينًا فعليًا. <a href="#api-request-contract-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع عقد JSON الخام وتكرار المفاتيح</a>.</p>
       <!-- reader-example-return:api-file-byte-contract-proof -->
     </section>
 
