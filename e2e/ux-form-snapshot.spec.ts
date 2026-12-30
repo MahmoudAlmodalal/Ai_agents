@@ -1,6 +1,6 @@
 import { expect,test,type Browser } from '@playwright/test';
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 const slug='ux-blueprint',anchor='ux-form-snapshot-proof';
@@ -17,6 +17,7 @@ async function runFixture(browser:Browser,source:string){
     const record=page.getByLabel('Record ID (read only)',{exact:true});
     const owner=page.getByLabel('Owner ID (disabled)',{exact:true});
     const compare=page.getByRole('button',{name:'Compare snapshots'});
+    await expect(page.locator('#measurement-help')).toBeHidden();
     await expect(field).toHaveValue('Draft');
     await expect(record).toHaveValue('R-1');
     await expect(record).toHaveAttribute('readonly','');
@@ -53,7 +54,52 @@ async function runFixture(browser:Browser,source:string){
     await expect(allowed).toBeEmpty();
     await expect(page.locator('#status')).toHaveText('Title required. No submission.');
     await expect(field).toBeEnabled();
+
+    const keep=page.getByRole('checkbox',{name:'Keep view',exact:true});
+    const note=page.getByLabel('Note (locked)',{exact:true});
+    const view=page.getByLabel('View (outside form)',{exact:true});
+    const compareGroup=page.getByRole('button',{name:'Compare locked group',exact:true});
+    const entries=page.getByLabel('Locked group entries',{exact:true});
+    await expect(entries).toHaveText('Not measured');
+    await expect(keep).toBeEnabled();
+    await expect(keep).toBeChecked();
+    await expect(note).toBeDisabled();
+    await expect(note).toHaveValue('Draft');
+    await expect(view).toBeEnabled();
+    await expect(view).toHaveAttribute('form','exceptions');
+    expect(await view.evaluate((el:HTMLInputElement)=>el.form?.id)).toBe('exceptions');
+    expect((await keep.locator('..').boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect((await compareGroup.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await keep.focus();
+    await page.keyboard.press('Tab');
+    await expect(view).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(compareGroup).toBeFocused();
+    await page.keyboard.press('Enter');
+    expect(JSON.parse((await entries.textContent())!)).toEqual([['keep','yes'],['view','compact']]);
+    await keep.press('Space');
+    await expect(keep).not.toBeChecked();
+    await expect(entries).toHaveText('Not measured');
+    await view.fill('wide');
+    await compareGroup.press('Enter');
+    expect(JSON.parse((await entries.textContent())!)).toEqual([['view','wide']]);
+    await expect(note).toHaveValue('Draft');
+    await expect(page.locator('#exceptions-status')).toHaveText('Measured, not submitted.');
     expect(requests).toEqual([]);
+    for(const [before,after,wrong] of [
+      ['<legend><label><input type="checkbox" name="keep" value="yes" checked> Keep view</label></legend>','<legend>Locked group</legend><label><input type="checkbox" name="keep" value="yes" checked> Keep view</label>',[['view','compact']]],
+      ['name="view" form="exceptions"','name="view"',[['keep','yes']]],
+    ] as const){
+      const changed=source.replace(before,after);
+      expect(changed).not.toBe(source);
+      const mutant=await context.newPage();
+      await mutant.setContent(changed);
+      await mutant.getByRole('button',{name:'Compare locked group',exact:true}).press('Enter');
+      const observed=JSON.parse((await mutant.getByLabel('Locked group entries',{exact:true}).textContent())!);
+      expect(observed).toEqual(wrong);
+      expect(observed).not.toEqual([['keep','yes'],['view','compact']]);
+      await mutant.close();
+    }
   }finally{await context.close();}
 }
 
@@ -76,11 +122,16 @@ for(const javaScriptEnabled of [true,false]){
       await lab.locator('summary').press('Enter');
       expect(JSON.parse((await lab.getByLabel('بيانات النموذج قبل القفل').textContent())!)).toEqual({title:"Draft",recordId:"R-1"});
       await expect(lab.getByLabel('بيانات النموذج أثناء القفل')).toHaveText('{}');
+      await expect(lab.getByLabel('بيانات المجموعة بعد التعديل')).toHaveText('[["view","wide"]]');
       const expected=lab.getByLabel('معاينة الحقل المسموح');
       await expect(expected).toHaveText('{"title":"Draft"}');
       expect(await expected.evaluate(el=>[getComputedStyle(el).direction,el.scrollWidth<=el.clientWidth])).toEqual(['ltr',true]);
       await lab.locator('details').screenshot({path:testInfo.outputPath('form-snapshot-320.png')});
       await expect(lab).toContainText('لا تستخدم readonly أو disabled كحماية صلاحيات');
+      expect(JSON.parse((await lab.getByLabel('بيانات المجموعة مع الاختيار').textContent())!)).toEqual([['keep','yes'],['view','compact']]);
+      expect(JSON.parse((await lab.getByLabel('بيانات المجموعة بعد التعديل').textContent())!)).toEqual([['view','wide']]);
+      await expect(lab).toContainText('عنصر checkbox داخل');
+
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
         await lab.getByRole('button',{name:'نسخ مثال لقطة الحقول'}).press('Enter');
@@ -92,6 +143,8 @@ for(const javaScriptEnabled of [true,false]){
       await expect(page).toHaveURL('/learn/'+slug+'#'+anchor);
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس الدرس',exact:true}).press('Enter');
       await expect(page.locator('#reader-example-index-link-'+anchor)).toBeFocused();
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+      await page.evaluate(()=>document.documentElement.style.fontSize='32px');
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
     }finally{await context.close();}
   });
@@ -121,6 +174,7 @@ test('both extracted archives preserve the native field snapshot example',async(
       await runFixture(browser,(await lab.locator('pre code').textContent())!);
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab.getByLabel('بيانات النموذج أثناء القفل')).toHaveText('{}');
+      await expect(lab.getByLabel('بيانات المجموعة بعد التعديل')).toHaveText('[["view","wide"]]');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('التقط الحقول المسموحة حسب العقد قبل تجميد المجموعة');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف',exact:true}).press('Enter');
@@ -129,4 +183,55 @@ test('both extracted archives preserve the native field snapshot example',async(
       expect(await reader.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
     }
   }finally{await context.close();}
+});
+
+test('copied form snapshot honestly disables both measurement actions without JavaScript',async({page,browser},testInfo)=>{
+  await page.goto('/learn/'+slug+'#'+anchor);
+  const source=(await page.getByRole('region',{name:title,exact:true}).locator('pre code').textContent())!;
+  const context=await browser.newContext({offline:true,javaScriptEnabled:false,viewport:{width:320,height:800}});
+  try{
+    const reader=await context.newPage();
+    mkdirSync(testInfo.outputDir,{recursive:true});
+    const filename=testInfo.outputPath('form_snapshot.html');
+    writeFileSync(filename,source,'utf8');
+    await reader.goto(pathToFileURL(filename).href);
+    await expect(reader.getByRole('button',{name:'Compare snapshots'})).toBeDisabled();
+    await expect(reader.getByRole('button',{name:'Compare locked group'})).toBeDisabled();
+    await expect(reader.getByLabel('Locked group entries')).toHaveText('Not measured');
+    await expect(reader.getByText('JavaScript needed to measure snapshots. No submission.')).toBeVisible();
+    await expect(reader.getByRole('checkbox',{name:'Keep view'})).toBeEnabled();
+    await reader.getByLabel('Title',{exact:true}).press('Enter');
+    await expect(reader).toHaveURL(pathToFileURL(filename).href);
+    await reader.getByLabel('View (outside form)',{exact:true}).press('Enter');
+    await expect(reader).toHaveURL(pathToFileURL(filename).href);
+
+  }finally{await context.close();}
+});
+
+test('the genuine saved UX lesson retains both form snapshots and runnable source',async({page,context,browser})=>{
+  await page.setViewportSize({width:320,height:800});
+  await page.goto('/learn/'+slug+'#'+anchor);
+  const source=(await page.getByRole('region',{name:title,exact:true}).locator('pre code').textContent())!;
+  await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker?.controller)),{timeout:20000}).toBe(true);
+  await page.getByRole('button',{name:'حفظ للمطالعة بدون إنترنت',exact:true}).click();
+  const saved=page.getByRole('button',{name:'إزالة النسخة المحفوظة بدون إنترنت',exact:true});
+  const error=page.locator('[aria-label="أدوات قراءة الموضوع"]').getByRole('alert');
+  await expect(saved.or(error)).toBeVisible({timeout:90000});
+  if(await error.isVisible())throw Error(await error.innerText());
+  const fresh=await context.newPage();
+  await fresh.setViewportSize({width:320,height:800});
+  const cdp=await context.newCDPSession(fresh);
+  await cdp.send('Network.enable');
+  await cdp.send('Network.setCacheDisabled',{cacheDisabled:true});
+  await page.close();
+  await context.setOffline(true);
+  expect((await fresh.goto('/learn/'+slug+'#'+anchor))?.fromServiceWorker()).toBe(true);
+  const lab=fresh.getByRole('region',{name:title,exact:true});
+  await expect(lab.getByRole('heading')).toBeFocused();
+  expect(await lab.locator('pre code').textContent()).toBe(source);
+  await runFixture(browser,source);
+  await lab.locator('summary').press('Enter');
+  await expect(lab.getByLabel('بيانات المجموعة بعد التعديل')).toHaveText('[["view","wide"]]');
+  await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version','11');
+  expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });

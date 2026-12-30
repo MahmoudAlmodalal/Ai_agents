@@ -866,7 +866,7 @@ export const topic19UxBlueprintHtml = `
       <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong dir="ltr">readonly</strong><p class="mt-1 text-sm leading-7">حقل نصي غير قابل للتحرير مباشرة، لكنه يبقى ضمن FormData إذا له اسم وغير معطّل. يمكن الوصول إليه بالكيبورد في المثال.</p></div>
       <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong dir="ltr">disabled</strong><p class="mt-1 text-sm leading-7">الحقل المعطّل هنا لا يظهر ضمن FormData ولا يدخل ترتيب Tab المعتاد؛ عدم وجوده لا يعني أن القيمة فارغة أو حُذفت من السجل.</p></div>
     </div>
-    <p class="mt-3 leading-7">انسخ الملف <code dir="ltr">form_snapshot.html</code> وافتحه بمتصفح يدعم JavaScript. اضغط المقارنة ثم غيّر العنوان وأعدها. النموذج يلتقط القيم الفعلية قبل القفل، يقصر حمولة المعاينة على حقل العنوان، يجمّد مجموعة الحقول لحظيًا ثم يعيد تمكينها. لا توجد خدمة أو كتابة.</p>
+    <p class="mt-3 leading-7">انسخ الملف <code dir="ltr">form_snapshot.html</code> وافتحه بمتصفح يدعم JavaScript. اضغط المقارنة ثم غيّر العنوان وأعدها. النموذج يلتقط القيم الفعلية قبل القفل، يقصر حمولة المعاينة على حقل العنوان، يجمّد مجموعة الحقول لحظيًا ثم يعيد تمكينها. لا توجد خدمة أو كتابة. ثم جرّب نموذجًا ثانيًا مقفولًا لتمييز الحقول التابعة للمجموعة من الحقول التي تبقى فعّالة.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">HTML · form_snapshot.html</span><button class="copy-btn" type="button" aria-label="نسخ مثال لقطة الحقول">نسخ الكود</button></div>
       <pre class="code-content"><code>&lt;!doctype html&gt;
@@ -874,7 +874,17 @@ export const topic19UxBlueprintHtml = `
 &lt;meta charset="utf-8"&gt;
 &lt;meta name="viewport" content="width=device-width"&gt;
 &lt;title&gt;Form field snapshot&lt;/title&gt;
+&lt;style&gt;
+  body { font-family: system-ui; line-height: 1.5; }
+  fieldset { min-width: 0; margin-bottom: 12px; }
+  label { display: block; }
+  legend label { display: flex; align-items: center; gap: .5rem; min-height: 44px; }
+  input:not([type=checkbox]), button { box-sizing: border-box; font: inherit; min-height: 44px; max-width: 100%; }
+  input:not([type=checkbox]) { display: block; width: 100%; }
+  output { overflow-wrap: anywhere; }
+&lt;/style&gt;
 &lt;form id="form"&gt;
+  &lt;button type="submit" hidden disabled&gt;No submission&lt;/button&gt;
   &lt;fieldset id="fields"&gt;
     &lt;legend&gt;Training draft&lt;/legend&gt;
     &lt;label for="title"&gt;Title&lt;/label&gt;
@@ -884,12 +894,28 @@ export const topic19UxBlueprintHtml = `
     &lt;label for="owner"&gt;Owner ID (disabled)&lt;/label&gt;
     &lt;input id="owner" name="ownerId" value="O-1" disabled&gt;
   &lt;/fieldset&gt;
-  &lt;button type="button" id="compare"&gt;Compare snapshots&lt;/button&gt;
+  &lt;button type="button" id="compare" disabled&gt;Compare snapshots&lt;/button&gt;
 &lt;/form&gt;
 &lt;p&gt;Before lock:&lt;/p&gt;&lt;output id="before" aria-label="Before lock"&gt;&lt;/output&gt;
 &lt;p&gt;While locked:&lt;/p&gt;&lt;output id="locked" aria-label="While locked"&gt;&lt;/output&gt;
 &lt;p&gt;Allowed local preview:&lt;/p&gt;&lt;output id="allowed" aria-label="Allowed preview"&gt;&lt;/output&gt;
 &lt;p role="status" id="status"&gt;No submission.&lt;/p&gt;
+&lt;h2&gt;Locked fieldset exceptions&lt;/h2&gt;
+&lt;form id="exceptions"&gt;
+  &lt;button type="submit" hidden disabled&gt;No submission&lt;/button&gt;
+  &lt;fieldset disabled&gt;
+    &lt;legend&gt;&lt;label&gt;&lt;input type="checkbox" name="keep" value="yes" checked&gt; Keep view&lt;/label&gt;&lt;/legend&gt;
+    &lt;label for="note"&gt;Note (locked)&lt;/label&gt;
+    &lt;input id="note" name="note" value="Draft"&gt;
+  &lt;/fieldset&gt;
+&lt;/form&gt;
+&lt;p&gt;&lt;label for="view"&gt;View (outside form)&lt;/label&gt;
+&lt;input id="view" name="view" form="exceptions" value="compact"&gt;&lt;/p&gt;
+&lt;button type="button" id="compare-exceptions" disabled&gt;Compare locked group&lt;/button&gt;
+&lt;p&gt;Native entries only:&lt;/p&gt;
+&lt;output id="exceptions-output" aria-label="Locked group entries"&gt;Not measured&lt;/output&gt;
+&lt;p role="status" id="exceptions-status"&gt;No submission.&lt;/p&gt;
+&lt;p id="measurement-help"&gt;JavaScript needed to measure snapshots. No submission.&lt;/p&gt;
 &lt;script&gt;
   const byId = id =&gt; document.getElementById(id);
   const form = byId("form");
@@ -898,6 +924,7 @@ export const topic19UxBlueprintHtml = `
   function snapshot() {
     return Object.fromEntries(new FormData(form));
   }
+  byId("compare").disabled = false;
   byId("compare").addEventListener("click", () =&gt; {
     const before = snapshot();
     byId("before").textContent = JSON.stringify(before);
@@ -915,6 +942,22 @@ export const topic19UxBlueprintHtml = `
     byId("allowed").textContent = JSON.stringify(allowed);
     byId("status").textContent = "Previewed, not submitted.";
   });
+  const exceptions = byId("exceptions");
+  const exceptionsCompare = byId("compare-exceptions");
+  exceptions.addEventListener("submit", event =&gt; event.preventDefault());
+  function invalidateExceptions() {
+    byId("exceptions-output").textContent = "Not measured";
+    byId("exceptions-status").textContent = "No submission.";
+  }
+  exceptions.addEventListener("change", invalidateExceptions);
+  byId("view").addEventListener("input", invalidateExceptions);
+  exceptionsCompare.disabled = false;
+  exceptionsCompare.addEventListener("click", () =&gt; {
+    const entries = Array.from(new FormData(exceptions).entries());
+    byId("exceptions-output").textContent = JSON.stringify(entries);
+    byId("exceptions-status").textContent = "Measured, not submitted.";
+  });
+  byId("measurement-help").hidden = true;
 &lt;/script&gt;
 &lt;/html&gt;</code></pre>
     </div>
@@ -929,6 +972,12 @@ export const topic19UxBlueprintHtml = `
         <div><strong>معاينة العقد: الحقل المسموح فقط</strong><pre dir="ltr" class="whitespace-pre-wrap break-words text-left text-sm leading-6" aria-label="معاينة الحقل المسموح">{"title":"Draft"}</pre></div>
       </div>
       <p class="mt-2 leading-7">بعد إعادة تمكين المجموعة، يبقى العنوان المكتوب كما هو ويظل المالك معطّلًا. إذا مسحت العنوان المطلوب لا تتكوّن معاينة مسموحة. هذا قرار تدريبي لثلاثة حقول نصية بأسماء فريدة؛ لا يعمّم تحويل FormData إلى كائن على كل النماذج.</p>
+      <p class="mt-2 leading-7"><strong>استثناءان من قفل المجموعة:</strong> في النموذج الثاني، عنصر checkbox داخل <bdi dir="ltr"><code>legend</code></bdi> الأول لا يتعطّل بتعطيل fieldset؛ يبقى قابلًا للتغيير. وحقل view خارج النموذج مرتبط به صراحةً بواسطة <bdi dir="ltr"><code>form="exceptions"</code></bdi>؛ يبقى فعّالًا لأنه ليس داخل المجموعة المعطلة. الملاحظة داخل fieldset مقفولة. بيانات المجموعة لا تساوي بالضرورة {} حتى لو بقي fieldset معطّلًا.</p>
+      <div class="mt-2 grid gap-2 sm:grid-cols-2">
+        <div><strong>قبل تغيير الاختيار</strong><pre dir="ltr" class="whitespace-pre-wrap break-words text-left text-sm leading-6" aria-label="بيانات المجموعة مع الاختيار">[["keep","yes"],["view","compact"]]</pre></div>
+        <div><strong>بعد إلغاء الاختيار وتعديل view</strong><pre dir="ltr" class="whitespace-pre-wrap break-words text-left text-sm leading-6" aria-label="بيانات المجموعة بعد التعديل">[["view","wide"]]</pre></div>
+      </div>
+      <p class="mt-2 leading-7">اضغط Tab من Keep view: يتجاوز الملاحظة المقفولة إلى View، ثم زر المقارنة. غيّر القيم وأعد أخذ اللقطة؛ لا تعتبر المعاينة السابقة قياسًا جديدًا. النموذج الثاني يعرض مدخلات FormData الفعلية فقط، وليس حمولة مسموحة للكتابة أو فحص صلاحيات. بدون JavaScript تبقى أزرار القياس معطّلة.</p>
     </details>
     <p class="mt-3 text-sm leading-7">وثّق في <code dir="ltr">docs/UX_BLUEPRINT.md</code> سبب القفل ومتى يحدث وماذا يبقى قابلًا للقراءة. في العقد حدّد الحقول القابلة للكتابة ومعنى الغياب مقابل النص الفارغ قبل بناء الطلب، وافحص جسمه الفعلي. لا تستخدم readonly أو disabled كحماية صلاحيات: الخادم يحتاج تحققًا مستقلاً من الحقول والهوية والمورد. مثال المتصفح لا يثبت API أو حفظًا أو فحص صلاحيات. <a href="/learn/backend-architecture-api-contracts#api-request-contract-proof" class="underline">راجع عقد الحقول المسموحة في الموضوع 40</a> · <a href="https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#constructing-the-entry-list" class="underline">مرجع HTML لتكوين بيانات النموذج</a> · <a href="https://html.spec.whatwg.org/multipage/input.html#the-readonly-attribute" class="underline">مرجع القراءة فقط</a>.</p>
     <!-- reader-example-return:ux-form-snapshot-proof -->
