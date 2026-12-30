@@ -19,6 +19,10 @@ function verify(source:string){
     'wrong cleanup verified',
     'correct [["A"],["B"],[]]',
     'correct cleanup verified',
+    'wrong capture 1',
+    'two capture values 2',
+    'capture true remains 1',
+    'both removed 0',
     'Local EventTarget only; React lifecycle and API NOT RUN',
   ]);
   const altered=source.replace('const toRemove = broken ? () => calls.push(group) : onRefresh;','const toRemove = () => calls.push(group);');
@@ -31,6 +35,18 @@ function verify(source:string){
   const dirty=run(notCleaned);
   expect(dirty.status).not.toBe(0);
   expect(dirty.stderr).toContain('wrong final cleanup');
+  const captureMutations=[
+    ['target.removeEventListener("refresh", callback, { capture: false });\n    const wrongCapture', 'target.removeEventListener("refresh", callback, { capture: true });\n    const wrongCapture','wrong capture retains listener'],
+    ['target.addEventListener("refresh", callback, { capture: false });\n    target.addEventListener("refresh", callback, { capture: false });','target.addEventListener("refresh", callback, { capture: false });\n    target.addEventListener("refresh", () => count++, { capture: false });','two distinct capture registrations'],
+    ['target.removeEventListener("refresh", callback, { capture: true });\n    const none','target.removeEventListener("refresh", callback, { capture: false });\n    const none','both registrations removed'],
+  ];
+  for(const [from,to,label] of captureMutations){
+    const mutation=source.replace(from,to);
+    expect(mutation).not.toBe(source);
+    const failed=run(mutation);
+    expect(failed.status).not.toBe(0);
+    expect(failed.stderr).toContain(label);
+  }
 }
 for(const javaScriptEnabled of [true,false]){
   test(`exact event subscription source tests cleanup and distinct callback identity (scripts ${javaScriptEnabled})`,async({browser,baseURL})=>{
@@ -46,6 +62,8 @@ for(const javaScriptEnabled of [true,false]){
       await summary.press('Enter');
       await expect(lab.locator('details')).toContainText('[["A"], ["B"], []]');
       await expect(lab.locator('details')).toContainText('لا يكرر جدولة React');
+      await expect(lab.locator('details')).toContainText('التسجيل المطابق المكرر لا يضيف مستمعًا جديدًا');
+      await expect(lab.locator('details')).toContainText('لا تسلسل مرور الحدث بعناصر DOM');
       await expect(lab).toContainText('المختبر المحلي ليس فحصًا لاعتماديات useEffect أو API');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -78,9 +96,11 @@ test('saved React lesson reopens the new cleanup source and version offline',asy
   const lab=fresh.getByRole('region',{name:title,exact:true});
   await expect(lab.getByRole('heading',{name:title,exact:true})).toBeFocused();
   expect(await lab.locator('pre code').textContent()).toBe(source);
+  verify((await lab.locator('pre code').textContent())!);
   await expect(fresh.locator('[data-offline-content-version]')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
   await lab.locator(':scope > details > summary').press('Enter');
   await expect(lab).toContainText('بعد الإلغاء لا يستجيب أحد');
+  await expect(lab).toContainText('التسجيل المطابق المكرر لا يضيف مستمعًا جديدًا');
 });
 test('both extracted archives carry the same local cleanup source and authored return',async({page,browser},testInfo)=>{
   await page.goto(route+'#'+id);
@@ -105,6 +125,7 @@ test('both extracted archives carry the same local cleanup source and authored r
       expect(recovered).toBe(source);verify(recovered);
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('لا يستجيب أحد');
+      await expect(lab).toContainText('التسجيل المطابق المكرر لا يضيف مستمعًا جديدًا');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
       await expect(entry).toBeFocused();
       expect(await reader.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);

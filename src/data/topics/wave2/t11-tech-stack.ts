@@ -1314,7 +1314,7 @@ const [draft, setDraft] = useState(() =&gt; row.quantity);
 
   <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="react-listener-cleanup-proof">
     <h4 id="react-listener-cleanup-proof" class="text-lg font-black">مختبر تنظيف الاشتراك: غيّرنا المجموعة، ليش الرد القديم لسه يشتغل؟</h4>
-    <p class="mt-2 leading-7">نفترض مكوّنًا يعرض معدات المجموعة A ويستمع لحدث تحديث، وبعد اختيار B يحتاج اشتراك B بدل A. عند إزالة الاشتراك باستخدام دالة جديدة، حتى لو كانت بنفس النص، فهي ليست نفس مرجع دالة الاشتراك. لذلك يمكن أن يظل المستمع القديم موجودًا.</p>
+    <p class="mt-2 leading-7">نفترض مكوّنًا يعرض معدات المجموعة A ويستمع لحدث تحديث، وبعد اختيار B يحتاج اشتراك B بدل A. عند إزالة الاشتراك باستخدام دالة جديدة، حتى لو كانت بنفس النص، فهي ليست نفس مرجع دالة الاشتراك. لذلك يمكن أن يظل المستمع القديم موجودًا. وحتى عند الاحتفاظ بمرجع الدالة، يجب أن تتطابق هوية المصدر ونوع الحدث وقيمة <bdi dir="ltr"><code>capture</code></bdi> عند الإزالة. خلّينا نفحص الحالتين بدل الاعتماد على اسم الدالة وحده.</p>
     <p class="mt-2 leading-7"><strong>توقّع:</strong> نرسل حدثًا واحدًا قبل التبديل، وحدثًا بعد التبديل، وحدثًا بعد الإلغاء. هل تسجّل الدالة الخاطئة A ثم A وB، أم B فقط؟ نستخدم كائن <bdi dir="ltr"><code>EventTarget</code></bdi> مستقلًا لكل تجربة ونزيل كل المستمعين في النهاية.</p>
     <p class="mt-2 leading-7">انسخ إلى <bdi dir="ltr"><code>listener_cleanup_lab.mjs</code></bdi> وشغّل <bdi dir="ltr"><code>node listener_cleanup_lab.mjs</code></bdi> (Node.js 22+ دون حزم إضافية). هذا تشغيل محلي لأحداث اصطناعية، بدون شبكة أو متصفح أو React أو خدمة إشعارات.</p>
     <div class="code-container my-3" dir="ltr">
@@ -1365,6 +1365,48 @@ function compare(label, broken, expected) {
 
 compare("wrong", true, [["A"], ["A", "B"], ["A", "B"]]);
 compare("correct", false, [["A"], ["B"], []]);
+
+// A separate target: one callback can have two registrations
+// for the same event type with distinct capture values.
+function captureIdentity() {
+  const target = new EventTarget();
+  let count = 0;
+  const callback = () =&gt; count++;
+  const emit = () =&gt; {
+    const before = count;
+    target.dispatchEvent(new Event("refresh"));
+    return count - before;
+  };
+
+  try {
+    target.addEventListener("refresh", callback, { capture: true });
+    target.removeEventListener("refresh", callback, { capture: false });
+    const wrongCapture = emit();
+    assert.equal(wrongCapture, 1, "wrong capture retains listener");
+    console.log("wrong capture", wrongCapture);
+
+    target.addEventListener("refresh", callback, { capture: false });
+    target.addEventListener("refresh", callback, { capture: false });
+    const two = emit();
+    assert.equal(two, 2, "two distinct capture registrations");
+    console.log("two capture values", two);
+
+    target.removeEventListener("refresh", callback, { capture: false });
+    const remaining = emit();
+    assert.equal(remaining, 1, "capture true remains");
+    console.log("capture true remains", remaining);
+
+    target.removeEventListener("refresh", callback, { capture: true });
+    const none = emit();
+    assert.equal(none, 0, "both registrations removed");
+    console.log("both removed", none);
+  } finally {
+    target.removeEventListener("refresh", callback, { capture: false });
+    target.removeEventListener("refresh", callback, { capture: true });
+  }
+  assert.equal(emit(), 0, "final capture cleanup");
+}
+captureIdentity();
 console.log("Local EventTarget only; React lifecycle and API NOT RUN");</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
@@ -1373,8 +1415,9 @@ console.log("Local EventTarget only; React lifecycle and API NOT RUN");</code></
         <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>إزالة بدالة أخرى (خطأ مقصود)</strong><pre dir="ltr" class="whitespace-pre-wrap text-left">[["A"], ["A", "B"], ["A", "B"]]</pre><p>التبديل ما أزال مستمع A، والإلغاء ما أزال مستمع B. الحدث الواحد لا يثبت أن ردًا واحدًا صدر.</p></div>
         <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>إزالة بنفس مرجع الدالة</strong><pre dir="ltr" class="whitespace-pre-wrap text-left">[["A"], ["B"], []]</pre><p>بعد التبديل يستجيب B فقط، وبعد الإلغاء لا يستجيب أحد. التحقق الأخير يتأكد من تنظيف المستمعين في التجربتين.</p></div>
       </div>
-      <p class="mt-2 leading-7">في مكوّن React الفعلي، لو استخدمت <bdi dir="ltr"><code>useEffect</code></bdi> للاشتراك بمصدر أحداث خارجي، احتفظ بالدالة داخل التأثير وارجع دالة تنظيف تزيل نفس الدالة من نفس المصدر. ضع القيم التي يعتمد عليها التأثير ضمن الاعتماديات؛ عند تغيّرها يتم تنظيف الاشتراك السابق قبل إنشاء الجديد، وعند إزالة المكوّن يتم التنظيف. لا تعتمد على عدد نداءات setup في وضع التطوير لقياس وظائف المستخدم.</p>
-      <p class="mt-2 leading-7">هذا المثال لا يكرر جدولة React ولا يثبت أن استجابة شبكة قديمة أُلغيت؛ هو فحص لهوية الدالة وعدد النداءات من EventTarget محلي. غيّر الإزالة الصحيحة في نسخة مستقلة لتستخدم دالة جديدة؛ فحص callbacks يجب أن يفشل. أعد الكود الأصلي.</p>
+      <p class="mt-2 leading-7"><strong>نفس الدالة، إعداد مختلف:</strong> سجّلنا callback واحدًا مع <bdi dir="ltr"><code>capture: true</code></bdi>، ثم حاولنا إزالته مع <bdi dir="ltr"><code>capture: false</code></bdi>. النداء بقي واحدًا. سجّلنا الدالة نفسها مرتين مع false؛ التسجيل المطابق المكرر لا يضيف مستمعًا جديدًا، لكن تسجيل true السابق بقي، فصارا نداءين. إزالة false تترك true (نداء واحد)، وإزالة true بعد ذلك تترك صفرًا. هذه تجربة هوية التسجيل على EventTarget منفرد، لا تسلسل مرور الحدث بعناصر DOM.</p>
+      <p class="mt-2 leading-7">في مكوّن React الفعلي، لو استخدمت <bdi dir="ltr"><code>useEffect</code></bdi> للاشتراك بمصدر أحداث خارجي، احتفظ بالدالة داخل التأثير وارجع دالة تنظيف تزيل نفس الدالة من نفس المصدر والنوع وبنفس قيمة capture. ضع القيم التي يعتمد عليها التأثير ضمن الاعتماديات؛ عند تغيّرها يتم تنظيف الاشتراك السابق قبل إنشاء الجديد، وعند إزالة المكوّن يتم التنظيف. لا تعتمد على عدد نداءات setup في وضع التطوير لقياس وظائف المستخدم.</p>
+      <p class="mt-2 leading-7">هذا المثال لا يكرر جدولة React ولا يثبت أن استجابة شبكة قديمة أُلغيت؛ هو فحص لهوية التسجيل (المصدر، النوع، مرجع الدالة، capture) وعدد النداءات من EventTarget محلي. غيّر الإزالة الصحيحة في نسخة مستقلة لتستخدم دالة جديدة؛ فحص callbacks يجب أن يفشل. أعد الكود الأصلي.</p>
     </details>
     <p class="mt-2 leading-7"><strong>طبّق على مشروعك:</strong> في <bdi dir="ltr"><code>docs/REACT_ARCHITECTURE.md</code></bdi> حدّد المصدر ووقت الاشتراك وتغيّر السياق والتنظيف. افحص فعليًا في مكوّنك أن الحدث بعد التبديل يحدّث المجموعة الحالية فقط، وأن المكوّن الذي أُزيل لا يعالج حدثًا جديدًا. اكتب «لم يُنفّذ» إن لم تجرّب المكوّن؛ المختبر المحلي ليس فحصًا لاعتماديات useEffect أو API.</p>
     <a href="#react-search-response-order" class="inline-flex min-h-[44px] items-center rounded-md px-2 font-bold underline">راجع الفرق بين تنظيف اشتراك ووصول رد بحث قديم</a>

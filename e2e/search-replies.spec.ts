@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { getTopicLearningContent } from '../src/lib/learningContent';
 
 const route = '/learn/react-components-state';
 const title = 'جرّب توصل ردود البحث بترتيب مختلف';
@@ -337,7 +338,7 @@ test('fresh saved React lesson prints the written scenario without leaking tempo
   const cdp=await context.newCDPSession(fresh);await cdp.send('Network.enable');await cdp.send('Network.setCacheDisabled',{cacheDisabled:true});
   await context.setOffline(true);await page.close();
   expect((await fresh.goto(route+'#react-search-practice'))?.fromServiceWorker()).toBe(true);
-  await expect(fresh.locator('[data-offline-content-version]')).toHaveAttribute('data-offline-content-version','16');
+  await expect(fresh.locator('[data-offline-content-version]')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent('react-components-state')!.contentVersion));
   const practice=fresh.getByRole('region',{name:title});
   await practice.getByRole('button',{name:'ابدأ بحث «كام»',exact:true}).press('Enter');
   await practice.getByRole('button',{name:'وصّل النجاح للطلب 1',exact:true}).press('Enter');
