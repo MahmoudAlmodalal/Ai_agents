@@ -2,6 +2,7 @@ import { expect,test } from '@playwright/test';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { getTopicLearningContent } from '../src/lib/learningContent';
 
 const slug='full-stack-journey-testing';
 const anchor='test-pairwise-coverage-proof';
@@ -16,6 +17,11 @@ const output=[
   'broken/pairwise: 4/4 passed',
   'broken/all: 7/8 passed',
   "111 expected ('ar', 'compact', 'offline') actual ('ar', 'compact', 'hidden')",
+  'constrained success pairs: 11/11 (raw 12)',
+  'success coverage: 5/6 run; pass: 5/5',
+  'success NOT RUN: 011',
+  'outside success scope: 100, 101',
+  'negative contract tests: 2/2 passed',
   'browser / app / storage: NOT RUN',
 ].join('\n');
 function execute(source:string){
@@ -25,14 +31,21 @@ function execute(source:string){
   expect(result.status,result.stderr).toBe(0);
   expect(result.stderr).toBe('');
   expect(result.stdout.trim()).toBe(output);
-  // Replace one pairwise case with another distinct case; pair coverage must fail.
-  const incomplete=source.replace('(1, 1, 0)]','(1, 1, 1)]');
-  expect(incomplete).not.toBe(source);
-  const wrong=spawnSync('python3',['-I','-c',incomplete],{
-    env:{NODE_ENV:'test',PATH:process.env.PATH!},encoding:'utf8',timeout:5000,
-  });
-  expect(wrong.status).not.toBe(0);
-  expect(wrong.stderr).toContain('AssertionError');
+  // Deliberate mutations must fail coverage, membership or negative checks.
+  for(const [from,to] of [
+    ['(1, 1, 0)]','(1, 1, 1)]'],
+    ['assert covered_pairs == possible_pairs','assert covered_pairs == raw_pairs'],
+    ['(1, 1, 0), (1, 1, 1)]','(1, 1, 0), (1, 0, 1)]'],
+    ['return "missing-address" if courier and not has_address else "eligible"','return "eligible"'],
+  ] as const){
+    const incomplete=source.replace(from,to);
+    expect(incomplete).not.toBe(source);
+    const wrong=spawnSync('python3',['-I','-c',incomplete],{
+      env:{NODE_ENV:'test',PATH:process.env.PATH!},encoding:'utf8',timeout:5000,
+    });
+    expect(wrong.status).not.toBe(0);
+    expect(wrong.stderr).toContain('AssertionError');
+  }
 }
 
 for (const javaScriptEnabled of [true,false]){
@@ -56,6 +69,8 @@ for (const javaScriptEnabled of [true,false]){
       expect(await result.evaluate(el=>[getComputedStyle(el).direction,el.scrollWidth<=el.clientWidth])).toEqual(['ltr',true]);
       await expect(lab).toContainText('التركيبة 111 لم تُشغّل فيها');
       await expect(lab).toContainText('لا تحسب التركيبات غير الممكنة كاختبارات ناجحة');
+      await expect(lab).toContainText('011 بقيت لم تُشغّل');
+      await expect(lab).toContainText('المقام الأصغر تابع للعقد المعلن');
       await expect(lab).toContainText('لم نفحص المتصفح أو الوصولية');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -101,4 +116,26 @@ test('both extracted offline archives retain the exact pairwise example and unkn
       expect(await reader.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
     }
   }finally{await context.close();}
+});
+
+test('the genuinely saved pairwise lesson runs its constrained success and negative cases offline',async({page,context})=>{
+  const route='/learn/'+slug;
+  await page.goto(route+'#'+anchor);
+  const source=(await page.getByRole('region',{name:title,exact:true}).locator('pre code').textContent())!;
+  await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker?.controller)),{timeout:20000}).toBe(true);
+  await page.getByRole('button',{name:'حفظ للمطالعة بدون إنترنت',exact:true}).press('Enter');
+  await expect(page.getByRole('button',{name:'إزالة النسخة المحفوظة بدون إنترنت',exact:true})).toBeVisible({timeout:60000});
+  await page.close();await context.setOffline(true);
+  const fresh=await context.newPage();
+  await fresh.setViewportSize({width:320,height:800});
+  const cdp=await context.newCDPSession(fresh);
+  await cdp.send('Network.enable');await cdp.send('Network.setCacheDisabled',{cacheDisabled:true});
+  expect((await fresh.goto(route+'#'+anchor))?.fromServiceWorker()).toBe(true);
+  const lab=fresh.getByRole('region',{name:title,exact:true});
+  await expect(lab.getByRole('heading')).toBeFocused();
+  const recovered=(await lab.locator('pre code').textContent())!;
+  expect(recovered).toBe(source);execute(recovered);
+  await lab.locator(':scope > details > summary').press('Enter');
+  expect(await lab.getByLabel('مخرجات تغطية الأزواج المتوقعة').textContent()).toBe(output);
+  await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
 });

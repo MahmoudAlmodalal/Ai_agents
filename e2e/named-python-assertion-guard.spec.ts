@@ -32,7 +32,7 @@ const cases=[
   ["auth-permissions","auth-scoped-pages-proof","scoped_requests_lab.py","8cc4608a15c89d8e3967f52e0494bb0963da062de8809a3e91af5b0c1d2ab5d0"],
   ["full-stack-journey-testing","test-fixture-isolation-proof","test_isolation_lab.py","db1a9376b649e7daf92ef1d2c7763f9538066fcb58379412ddc25f47732d48d0"],
   ["full-stack-journey-testing","test-assertion-strength-proof","test_strength_lab.py","8bdf16714c5fb3be8c64f69e1774455bac74a05198c2f1270c88f5a7e1b99dd0"],
-  ["full-stack-journey-testing","test-pairwise-coverage-proof","pairwise_coverage_lab.py","cc112eec2a03259c6aa8d1a8f83aeeecfd05595f1a83de6faadee646aa306511"],
+  ["full-stack-journey-testing","test-pairwise-coverage-proof","pairwise_coverage_lab.py","cb3e6c1def225fd5f3d6dbf842d2ee75868b8592117f13a8da2c7fe061240578"],
   ["full-stack-journey-testing","test-expected-failure-proof","expected_failure_lab.py","3f95d7476aa0458cf6381a58b82ad2f389a33a88ce295b6ecd573e8658698ba7"],
   ["database-performance-engineering","db-index-plan-proof","index_plan_lab.py","0b1ff44de38ec280874cf53018d1829d6d93e1b84274ecd26264b846204f3e5b"],
   ["database-performance-engineering","db-date-range-index-proof","date_range_index_lab.py","9fb58602116b7c09ca6660ec0bd13db4630af383f795b42e030cff3bbdab013c"],

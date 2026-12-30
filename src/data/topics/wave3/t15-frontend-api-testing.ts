@@ -1837,6 +1837,47 @@ for name, fn in [("correct", banner), ("broken", broken_banner)]:
         for case in failed:
             print(label(case), "expected", expected[case], "actual", fn(*case))
 
+# A separate fictional acceptance contract: delivery pickup/courier,
+# address absent/supplied, receipt digital/paper. Courier requires address.
+# The expected success and denial cases are specified independently of code.
+success_cases = {
+    (0, 0, 0), (0, 0, 1), (0, 1, 0), (0, 1, 1),
+    (1, 1, 0), (1, 1, 1),
+}
+negative_cases = {(1, 0, 0), (1, 0, 1)}
+assert success_cases | negative_cases == set(all_cases)
+assert not (success_cases & negative_cases)
+
+def pair_keys(cases):
+    return {(a, b, case[a], case[b])
+            for a, b in combinations(range(3), 2) for case in cases}
+
+# Missing address with courier is outside the SUCCESS pair universe.
+possible_pairs = pair_keys(success_cases)
+raw_pairs = pair_keys(all_cases)
+assert raw_pairs - possible_pairs == {(0, 1, 1, 0)}
+assert len(possible_pairs) == 11 and len(raw_pairs) == 12
+
+success_plan = [(0, 0, 0), (0, 0, 1), (0, 1, 0), (1, 1, 0), (1, 1, 1)]
+assert len(success_plan) == len(set(success_plan)) == 5
+assert set(success_plan) <= success_cases
+covered_pairs = pair_keys(success_plan)
+assert covered_pairs == possible_pairs
+missing_success = sorted(success_cases - set(success_plan))
+assert missing_success == [(0, 1, 1)]
+
+def order_decision(courier, has_address, paper):
+    return "missing-address" if courier and not has_address else "eligible"
+
+observed_success = [order_decision(*case) for case in success_plan]
+assert observed_success == ["eligible"] * 5
+observed_negative = [order_decision(*case) for case in sorted(negative_cases)]
+assert observed_negative == ["missing-address", "missing-address"]
+print(f"constrained success pairs: {len(covered_pairs)}/{len(possible_pairs)} (raw {len(raw_pairs)})")
+print(f"success coverage: {len(observed_success)}/{len(success_cases)} run; pass: {len(observed_success)}/{len(success_plan)}")
+print("success NOT RUN:", ", ".join(map(label, missing_success)))
+print("outside success scope:", ", ".join(map(label, sorted(negative_cases))))
+print(f"negative contract tests: {len(observed_negative)}/2 passed")
 print("browser / app / storage: NOT RUN")`;
 
 const testExpectedFailureLab = `if not __debug__:
@@ -2549,6 +2590,7 @@ awaited/approved pass=1 fail=0 exit=0 at-end=1 late=- final=1</pre>
       <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>كل التركيبات · 8</strong><p>التركيبات <bdi dir="ltr">001, 010, 100, 111</bdi> مش ضمن المجموعة الأولى. عيبنا المصطنع يخفي الشارة عند Arabic + compact + offline تحديدًا. توقّع هل تكتشفه المجموعة الأولى؟</p></div>
     </div>
     <p class="mt-3 leading-7">انسخ المثال إلى <bdi dir="ltr"><code>pairwise_coverage_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python pairwise_coverage_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). نحصّر كل التركيبات بـ itertools، ونقارن القيم المتوقعة المحددة لكل تركيبة من جدول العقد. لا تستخدم الدالة قيد الاختبار نفسها كمصدر للإجابة المتوقعة.</p>
+    <p class="mt-2 leading-7"><strong>مثال مستقل بقيد قبول:</strong> افترض طلبًا تدريبيًا (ليس BorrowHub): استلام/توصيل، عنوان غائب/مرفق، إيصال رقمي/ورقي. في مسار القبول التوصيل يحتاج عنوانًا. إذًا 100 و101 ليستا من حالات النجاح الممكنة، لكنهما حالتا رفض لازم نفحصهما. عند حساب تغطية أزواج النجاح استبعد الزوج «توصيل + عنوان غائب» من المقام؛ لا تستبعد اختبار الرفض من خطة المنتج.</p>
     <p class="mt-2 text-sm leading-7"><strong>قبل التشغيل:</strong> إذا كانت تأكيدات Python معطّلة بسبب <bdi dir="ltr"><code>-O</code></bdi> أو <bdi dir="ltr"><code>PYTHONOPTIMIZE</code></bdi> يتوقف الكود قبل التجربة. رسالة <bdi dir="ltr"><code>Checks not run</code></bdi> تعني «لم يُنفّذ»، لا نجاحًا.</p>
     ${copyableCode(testPairwiseLab, 'نسخ مختبر تغطية الأزواج', 'Python · pairwise_coverage_lab.py')}
     <details class="mt-3 -mx-1 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:mx-0 sm:p-3">
@@ -2562,10 +2604,16 @@ correct/all: 8/8 passed
 broken/pairwise: 4/4 passed
 broken/all: 7/8 passed
 111 expected ('ar', 'compact', 'offline') actual ('ar', 'compact', 'hidden')
+constrained success pairs: 11/11 (raw 12)
+success coverage: 5/6 run; pass: 5/5
+success NOT RUN: 011
+outside success scope: 100, 101
+negative contract tests: 2/2 passed
 browser / app / storage: NOT RUN</pre>
       <p class="mt-2 leading-7">كل زوج من المحاور مغطى 4/4، لكن المجموعة الأولى نجحت 4/4 حتى على النسخة المعطوبة. التركيبة 111 لم تُشغّل فيها. عند تجربة كل التركيبات فشلت هذه الحالة لأن المتوقع offline والفعلي hidden. نجاح سكربت المقارنة يعني أنه وجد الفشل المصطنع المتوقع، لا أن التنفيذ المعطوب نجح 8/8.</p>
+      <p class="mt-2 leading-7">في مثال الطلب المستقل حسبنا 11/11 من أزواج النجاح الممكنة بدل 12 زوجًا خامًا، لكن شغّلنا 5 من 6 تركيبات نجاح فقط؛ 011 بقيت لم تُشغّل. الحالتان 100 و101 خارج مقام النجاح، واختبرنا رفضهما بشكل مستقل (2/2). المقام الأصغر تابع للعقد المعلن، لا وسيلة لإخفاء حالة فشلت.</p>
     </details>
-    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/TEST_RESULTS.md</code></bdi> سجّل المحاور وقيمها ومصدر العقد، التركيبات المختبرة وتلك التي لم تُشغّل، ثم أضف الحالات الثلاثية أو الأعلى ذات الأثر المهم حسب مخاطر مشروعك. Pairwise يقلّل عدد الحالات ولكنه ليس إثباتًا لكل التفاعلات. في العينة كل التركيبات الثماني قانونية؛ لو كان بعضها غير ممكن حسب المتطلبات، وثّق القيود ولا تحسب التركيبات غير الممكنة كاختبارات ناجحة. لم نفحص المتصفح أو الوصولية أو انقطاع الشبكة الحقيقي أو التخزين. <a href="#test-assertion-strength-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع الفرق بين تغطية المدخلات وقوة التأكيد</a>.</p>
+    <p class="mt-3 leading-7">في <bdi dir="ltr"><code>docs/TEST_RESULTS.md</code></bdi> سجّل المحاور وقيمها ومصدر العقد، التركيبات المختبرة وتلك التي لم تُشغّل، ثم أضف الحالات الثلاثية أو الأعلى ذات الأثر المهم حسب مخاطر مشروعك. Pairwise يقلّل عدد الحالات ولكنه ليس إثباتًا لكل التفاعلات. في عينة الشارة كل التركيبات الثماني قانونية. في مثال الطلب فصلنا قيود مسار النجاح من اختبارات الرفض. وثّق القيود ولا تحسب التركيبات غير الممكنة كاختبارات ناجحة. لم نفحص المتصفح أو الوصولية أو انقطاع الشبكة الحقيقي أو التخزين. <a href="#test-assertion-strength-proof" class="inline-flex min-h-[44px] items-center font-bold underline">راجع الفرق بين تغطية المدخلات وقوة التأكيد</a>.</p>
     ${testEvidenceChoiceReturn('test-pairwise-coverage-proof')}
     <!-- reader-example-return:test-pairwise-coverage-proof -->
   </section>
