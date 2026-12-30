@@ -11,7 +11,7 @@ export const TYPESCRIPT_PRACTICE_SCOPE='تحتاج هذه الأمثلة متر�
 const runtime='TypeScript 5.9 · tsc + Node.js 24';
 const slug='typescript-types';
 export const TYPESCRIPT_PRACTICE_CANDIDATES=[
-  {slug,anchor:'ts-predicate-contract-proof',filename:'type_predicate_lab.ts',runtime,question:'هل نجاح Type Guard بالترجمة يعني أن فحص القيم صحيح؟',limit:'strict مع 10 قيم JSON اصطناعية؛ لا API أو عرض متصفح أو مصادقة.'},
+  {slug,anchor:'ts-predicate-contract-proof',filename:'type_predicate_lab.ts',runtime,question:'ماذا يحدث للدقة قبل Type Guard؟ وهل نجاح Type Guard بالترجمة يعني أن فحص القيم صحيح؟',limit:'strict مع 10 قيم JSON اصطناعية؛ لا API أو عرض متصفح أو مصادقة.'},
   {slug,anchor:'ts-optional-patch-proof',filename:'note_patch_lab.ts',runtime,question:'هل غياب الحقل مثل null أو نص فارغ؟',limit:'strict + exactOptionalPropertyTypes؛ فحص JSON محلي، لا PATCH فعلي أو حفظ.'},
   {slug,anchor:'ts-status-map-proof',filename:'status_labels_lab.ts',runtime,question:'هل يغطي العرض حالات العقد الجديدة وهل القيمة الواردة معروفة؟',limit:'strict وفحص تغطية الخريطة ومفاتيحها؛ لا انتقال حالات حقيقي أو API.'},
   {slug,anchor:'ts-object-projection-proof',filename:'card_projection_lab.ts',runtime,question:'هل يزيل النوع الأضيق أو satisfies حقولًا من JSON؟',limit:'strict وفحص النص الناتج عن كائن اصطناعي؛ لا يثبت حماية بيانات وصلت للمتصفح.'},

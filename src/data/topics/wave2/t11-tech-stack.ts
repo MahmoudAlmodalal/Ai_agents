@@ -167,7 +167,7 @@ for (const [label, raw, expected] of fixtures) {
   <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-5" aria-labelledby="ts-predicate-contract-proof">
     <h4 id="ts-predicate-contract-proof" class="text-lg font-black">مختبر TypeScript: دالة Type Guard نجحت بالترجمة، هل فحصها صحيح؟</h4>
     <p class="mt-2 leading-7">لو كتب وكيل البرمجة دالة <bdi dir="ltr"><code>value is Card</code></bdi> تتحقق من وجود مفتاحين فقط، TypeScript يستخدم هذا الوعد لتضييق نوع القيمة عند رجوع true. لكنه لا يبرهن أن منطق هذا الوعد يكفي. وجود quantity لا يضمن أنها رقم، ووجود id لا يضمن أنه نص. نفترض بطاقة تدريبية تحتاج معرّفًا نصيًا غير فارغ وكمية عددًا صحيحًا آمنًا لا يقل عن صفر.</p>
-    <p class="mt-2 leading-7">انسخ الكود إلى <bdi dir="ltr"><code>type_predicate_lab.ts</code></bdi> في مجلد تدريب مستقل فيه TypeScript وNode.js مثبتان محليًا. استخدم مجلد إخراج جديد في كل محاولة؛ لا تشغّل الناتج إذا فشل المترجم. نختبر نسختين لنفس فاحص النوع على عشرة نصوص JSON صحيحة التركيب؛ لا API أو قاعدة بيانات.</p>
+    <p class="mt-2 leading-7">انسخ الكود إلى <bdi dir="ltr"><code>type_predicate_lab.ts</code></bdi> في مجلد تدريب مستقل فيه TypeScript وNode.js مثبتان محليًا. استخدم مجلد إخراج جديد في كل محاولة؛ لا تشغّل الناتج إذا فشل المترجم. نختبر نسختين لنفس فاحص النوع على أربعة عشر نص JSON صحيح التركيب؛ لا API أو قاعدة بيانات.</p>
     <pre dir="ltr" class="whitespace-pre-wrap break-words text-left text-xs leading-6">npx --no-install tsc --strict --target ES2022 --module commonjs --skipLibCheck --noEmitOnError --outDir out-predicate type_predicate_lab.ts
 node out-predicate/type_predicate_lab.js</pre>
     <div class="code-container my-3" dir="ltr">
@@ -214,9 +214,26 @@ const cases: [string, string, string, string][] = [
   ["unsafe number", '{"id":"a","quantity":9007199254740992}',
     "A:9007199254740992", "REJECTED"],
   ["null", "null", "REJECTED", "REJECTED"],
+  ["overflow exponent", '{"id":"a","quantity":1e400}', "A:Infinity", "REJECTED"],
+  ["rounded fraction", '{"id":"a","quantity":1.0000000000000001}', "A:1", "A:1"],
+  ["explicit negative zero", '{"id":"a","quantity":-0}', "A:0", "A:0"],
+  ["negative underflow", '{"id":"a","quantity":-1e-400}', "A:0", "A:0"],
 ];
 for (const [label, raw, weakExpected, strictExpected] of cases) {
   const value: unknown = JSON.parse(raw);
+  // These comparisons describe the actual parsed Number, not raw math.
+  if (label === "overflow exponent" &amp;&amp;
+      (!weakCard(value) || value.quantity !== Infinity)) {
+    throw new Error("overflow parsing evidence");
+  }
+  if (label === "rounded fraction" &amp;&amp;
+      (!checkedCard(value) || !Object.is(value.quantity, 1))) {
+    throw new Error("rounded parsing evidence");
+  }
+  if ((label === "explicit negative zero" || label === "negative underflow") &amp;&amp;
+      (!checkedCard(value) || !Object.is(value.quantity, -0))) {
+    throw new Error("negative zero parsing evidence");
+  }
   const weak = show(value, weakCard);
   const checked = show(value, checkedCard);
   if (weak !== weakExpected || checked !== strictExpected) {
@@ -227,12 +244,12 @@ for (const [label, raw, weakExpected, strictExpected] of cases) {
 console.log("Local JSON only; API and browser NOT RUN");</code></pre>
     </div>
     <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3">
-      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">قارن نجاح المترجم مع عشر حالات تشغيل</summary>
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">قارن نجاح المترجم مع 14 حالة تشغيل</summary>
       <div class="grid gap-2 sm:grid-cols-2 mt-2 text-sm leading-7">
         <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>فحص وجود المفاتيح فقط</strong><p>المترجم يسمح باستدعاء toUpperCase وtoFixed في الفرع الذي رجع true. لكن النص بدل الرقم أو الرقم بدل المعرّف يعطي TypeError فعليًا، وبعض القيم المخالفة مثل الكسر والسالب تمر دون خطأ تشغيل. عرض 2.5 بعد تقريبه إلى 3 ليس كمية صحيحة.</p></div>
         <div class="min-w-0 rounded-lg border border-[var(--border-color)] p-3"><strong>فحص العقد</strong><p>الصفر والكمية 3 يقبلان بالمعرّف الصحيح؛ الحقل الغائب أو النوع الخاطئ أو الرقم السالب أو الكسر أو المعرّف الفارغ أو العدد غير الآمن أو null تُرفض دون اختراع كمية بديلة.</p></div>
       </div>
-      <p class="mt-2 leading-7">هذا فحص لقيم JSON بعد التحليل، وليس تحققًا من النص الخام أو كيان المعدات الكامل. تعليق الدالة <bdi dir="ltr">value is Card</bdi> لا يضيف تحققًا تلقائيًا. كذلك type number وحده لا يعبّر عن قيد عدد صحيح آمن. في مثالنا نرفض قيمًا قد تطابق النوع البنيوي لكنها تخالف قاعدة كمية التدريب.</p>
+      <p class="mt-2 leading-7">حدود التحليل نفسه: النص 1e400 صحيح التركيب لكن JavaScript يحوله إلى Infinity في هذه القراءة؛ الفاحص الصارم يرفضه. أما 1.0000000000000001 فيتحول إلى Number يساوي 1 فعلًا، فيقبله الفاحص. والعدد السالب -1e-400 يتحول إلى -0 تمامًا مثل -0 الصريح؛ يثبت Object.is الهوية، وتقبلهما قاعدة ما بعد التحليل &gt;= 0 وتعرض 0. هذا ليس إثباتًا أن القيمة الرياضية الأصلية كانت عددًا صحيحًا غير سالب. العقد هنا لقيم JSON بعد التحليل، وليس تحققًا من النص الخام أو كيان المعدات الكامل. إذا كان عقد المشروع يحتاج دقة النص العددي الأصلي، اطلب تمثيلًا نصيًا عشريًا محددًا وافحصه بدقة قبل التحويل أو استخدم تحليلًا يحافظ على الدقة وفق العقد؛ لا تدّع استعادة قيمة ضاعت بمجرد JSON.parse. تعليق الدالة <bdi dir="ltr">value is Card</bdi> لا يضيف تحققًا تلقائيًا. كذلك type number وحده لا يعبّر عن قيد عدد صحيح آمن. في مثالنا نرفض قيمًا قد تطابق النوع البنيوي لكنها تخالف قاعدة كمية التدريب.</p>
     </details>
     <p class="mt-2 leading-7"><strong>جرّب تغييرًا مقصودًا:</strong> غيّر توقيع Check إلى boolean فقط ولاحظ فشل الترجمة عند استخدام القيمة unknown. ثم ارجع للتوقيع الأصلي وجرّب إزالة قيد المعرّف غير الفارغ، أو إزالة فحص العدد الصحيح الآمن، أو استخدام Number(quantity) في التحقق دون تحويل القيمة الأصلية. قارن أي تغييرات يرفضها المترجم وأيها تمر بالترجمة لكن يفشل اختبار التشغيل. لا تصلح الفحص بتغيير نوع النتيجة إلى any.</p>
     <p class="mt-2 leading-7"><strong>طبّق على مشروعك:</strong> في <bdi dir="ltr"><code>docs/TYPESCRIPT_GUIDELINES.md</code></bdi> اكتب قيود العقد ومصدر كل قيد، وأمر فحص المترجم، ونتيجة حالات الفحص السلبية والإيجابية الفعلية. لا تعتبر نجاح tsc دليلًا كافيًا على دالة Guard أنشأها AI. لم يُنفّذ API أو واجهة متصفح أو تحقق صلاحيات حقيقي.</p>

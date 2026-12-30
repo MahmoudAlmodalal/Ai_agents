@@ -19,6 +19,10 @@ const expected=[
   'empty ID: weak=:2; checked=REJECTED',
   'unsafe number: weak=A:9007199254740992; checked=REJECTED',
   'null: weak=REJECTED; checked=REJECTED',
+  'overflow exponent: weak=A:Infinity; checked=REJECTED',
+  'rounded fraction: weak=A:1; checked=A:1',
+  'explicit negative zero: weak=A:0; checked=A:0',
+  'negative underflow: weak=A:0; checked=A:0',
   'Local JSON only; API and browser NOT RUN',
 ];
 function compile(source:string,root:string){
@@ -56,6 +60,10 @@ for(const javaScriptEnabled of [true,false]){
       expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await summary.press('Enter');
       await expect(example.locator('details')).toContainText('عرض 2.5 بعد تقريبه إلى 3 ليس كمية صحيحة');
+      await expect(example.locator('details')).toContainText('هذا ليس إثباتًا أن القيمة الرياضية الأصلية كانت عددًا صحيحًا غير سالب');
+      await page.evaluate(()=>document.documentElement.style.fontSize='32px');
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+      await page.evaluate(()=>document.documentElement.style.removeProperty('font-size'));
       await expect(example).toContainText('لم يُنفّذ API أو واجهة متصفح أو تحقق صلاحيات حقيقي');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -69,7 +77,7 @@ for(const javaScriptEnabled of [true,false]){
   });
 }
 
-test('strict TypeScript accepts an inaccurate predicate but ten actual runtime checks reveal failures',async({page},testInfo)=>{
+test('strict TypeScript accepts an inaccurate predicate but fourteen actual runtime checks reveal failures',async({page},testInfo)=>{
   await page.goto(route+'#'+id);
   const source=(await page.getByRole('region',{name:title,exact:true}).locator('pre.code-content code').textContent())!;
   const root=testInfo.outputPath('training');
@@ -85,6 +93,7 @@ test('strict TypeScript accepts an inaccurate predicate but ten actual runtime c
     ['unsafe-and-fraction','Number.isSafeInteger(value.quantity) && ','','Error: fraction'],
     ['coerce-only','typeof value.quantity === "number" &&\n    Number.isSafeInteger(value.quantity) && value.quantity >= 0','Number.isSafeInteger(Number(value.quantity)) && Number(value.quantity) >= 0','Error: string number'],
     ['negative',' && value.quantity >= 0','','Error: negative'],
+    ['reject-signed-zero','&& value.quantity >= 0','&& value.quantity >= 0 && !Object.is(value.quantity, -0)','Error: negative zero parsing evidence'],
   ] as const){
     const variant=source.replace(from,to);expect(variant).not.toBe(source);
     const bad=compile(variant,root+'/'+name);
@@ -116,6 +125,7 @@ test('TypeScript predicate contract source and correct revision reopen from a ge
   expect(await example.locator('pre.code-content code').textContent()).toBe(source);
   await example.locator('summary').press('Enter');
   await expect(example.locator('details')).toContainText('عرض 2.5 بعد تقريبه إلى 3 ليس كمية صحيحة');
+  await expect(example.locator('details')).toContainText('هذا ليس إثباتًا أن القيمة الرياضية الأصلية كانت عددًا صحيحًا غير سالب');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
   expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
@@ -145,6 +155,8 @@ test('both archives retain the exact TypeScript predicate contract source, blank
       await example.locator(':scope > details > summary').press('Enter');
       await expect(example).toContainText('عرض 2.5 بعد تقريبه إلى 3 ليس كمية صحيحة');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('دالة تضييق النوع ليست إثباتًا بذاتها');
+      await expect(example).toContainText('هذا ليس إثباتًا أن القيمة الرياضية الأصلية كانت عددًا صحيحًا غير سالب');
+      expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('لا يمكن استرجاعها من Number وحده');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       checkRun(recovered,root+'/training');
       await example.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
