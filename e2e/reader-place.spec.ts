@@ -661,3 +661,118 @@ for (const scenario of ['saved-to-stale', 'invalid-to-invalid', 'same-place-new-
     } finally { await other.close(); }
   });
 }
+
+for (const scenario of ['pending-draft', 'follow-saved', 'removed-elsewhere'] as const) {
+  test('a stale save never replaces a reading place changed in another tab ('+scenario+')', async ({ page, context }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.addInitScript(key => {
+      // Reproduce the action window before the cross-tab notification is applied.
+      window.addEventListener('storage', event => {
+        if (event.key === key) event.stopImmediatePropagation();
+      }, true);
+    }, key);
+    await page.goto(route);
+    const picker = page.getByRole('region', { name: 'موضع الرجوع في هذا الدرس' });
+    await picker.locator('summary').press('Enter');
+    const field = picker.getByRole('combobox');
+    const save = picker.getByRole('button', { name: 'احفظ الموضع', exact: true });
+    await field.selectOption('reader-checklist');
+    await save.press('Enter');
+    await expect(picker.getByRole('status')).toContainText('انحفظ موضعك');
+    if (scenario === 'pending-draft') await field.selectOption('reader-quiz');
+    const other = await context.newPage();
+    try {
+      await other.goto(route);
+      const second = other.getByRole('region', { name: 'موضع الرجوع في هذا الدرس' });
+      await second.locator('summary').press('Enter');
+      if (scenario === 'removed-elsewhere') {
+        await second.getByRole('button', { name: 'امسح الموضع' }).press('Enter');
+      } else {
+        await second.getByRole('combobox').selectOption('reader-explanation');
+        await second.getByRole('button', { name: 'احفظ الموضع' }).press('Enter');
+      }
+      const latest = await other.evaluate(key => localStorage.getItem(key), key);
+      if (scenario === 'removed-elsewhere') expect(latest).toBeNull();
+      else expect(latest).toContain('reader-explanation');
+      await expect(picker.getByRole('link', { name: 'تابع من: قائمة التحقق' })).toBeVisible();
+      await save.press('Enter');
+      const actual = await page.evaluate(key => localStorage.getItem(key), key);
+      expect(actual).toBe(latest);
+      await expect(picker.getByRole('status')).toContainText('ما انحفظ الموضع: الموضع المحفوظ تغيّر');
+      await expect(picker.getByRole('status')).toBeFocused();
+      if (scenario === 'removed-elsewhere') {
+        await expect(field).toHaveValue('');
+        await expect(picker.getByRole('link', { name: /^تابع من:/ })).toHaveCount(0);
+      } else {
+        await expect(picker.getByRole('link', { name: 'تابع من: الشرح الكامل' })).toBeVisible();
+        await expect(field).toHaveValue(scenario === 'pending-draft' ? 'reader-quiz' : 'reader-explanation');
+      }
+      if (scenario === 'pending-draft') {
+        // Only a second deliberate save after seeing the new bookmark writes B.
+        await expect(picker).toContainText('اختيارك الحالي مش محفوظ');
+        await save.press('Enter');
+        await expect(picker.getByRole('status')).toContainText('انحفظ موضعك');
+        expect(await other.evaluate(key => JSON.parse(localStorage.getItem(key)!).anchor, key)).toBe('reader-quiz');
+      } else {
+        // No write or resurrection of the previous bookmarked section.
+        expect(await other.evaluate(key => localStorage.getItem(key), key)).toBe(latest);
+      }
+      await expect(page).toHaveURL(route);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally { await other.close(); }
+  });
+}
+
+test('an actually cached offline reader protects a changed bookmark until reviewed', async ({ page, context }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(route);
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker?.controller)), { timeout: 20000 }).toBe(true);
+  const saveLesson = page.getByRole('button', { name: 'حفظ للمطالعة بدون إنترنت', exact: true });
+  await expect(saveLesson).toBeEnabled();
+  await saveLesson.press('Enter');
+  await expect(page.getByRole('button', { name: 'إزالة النسخة المحفوظة بدون إنترنت', exact: true })).toBeVisible({ timeout: 60000 });
+  const picker = page.getByRole('region', { name: 'موضع الرجوع في هذا الدرس' });
+  await picker.locator('summary').press('Enter');
+  await picker.getByRole('combobox').selectOption('reader-checklist');
+  await picker.getByRole('button', { name: 'احفظ الموضع' }).press('Enter');
+  await expect(picker.getByRole('status')).toContainText('انحفظ موضعك');
+  await page.close();
+  await context.setOffline(true);
+  const first = await context.newPage(), second = await context.newPage();
+  try {
+    for (const tab of [first, second]) {
+      await tab.setViewportSize({ width: 320, height: 800 });
+      const cdp = await context.newCDPSession(tab);
+      await cdp.send('Network.enable');
+      await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
+    }
+    await first.addInitScript(key => {
+      window.addEventListener('storage', event => {
+        if (event.key === key) event.stopImmediatePropagation();
+      }, true);
+    }, key);
+    expect((await first.goto(route))?.fromServiceWorker()).toBe(true);
+    expect((await second.goto(route))?.fromServiceWorker()).toBe(true);
+    const A = first.getByRole('region', { name: 'موضع الرجوع في هذا الدرس' });
+    const B = second.getByRole('region', { name: 'موضع الرجوع في هذا الدرس' });
+    await A.locator('summary').press('Enter');
+    await B.locator('summary').press('Enter');
+    await A.getByRole('combobox').selectOption('reader-quiz');
+    await B.getByRole('combobox').selectOption('reader-explanation');
+    await B.getByRole('button', { name: 'احفظ الموضع' }).press('Enter');
+    await expect(B.getByRole('status')).toContainText('انحفظ موضعك');
+    const latest = await second.evaluate(key => localStorage.getItem(key), key);
+    expect(latest).toContain('reader-explanation');
+    await A.getByRole('button', { name: 'احفظ الموضع' }).press('Enter');
+    await expect(A.getByRole('status')).toContainText('ما انحفظ الموضع: الموضع المحفوظ تغيّر');
+    await expect(A.getByRole('combobox')).toHaveValue('reader-quiz');
+    await expect(A.getByRole('link', { name: 'تابع من: الشرح الكامل' })).toBeVisible();
+    expect(await first.evaluate(key => localStorage.getItem(key), key)).toBe(latest);
+    await expect(first.getByRole('button', { name: 'إزالة النسخة المحفوظة بدون إنترنت', exact: true })).toBeVisible();
+    await A.getByRole('button', { name: 'احفظ الموضع' }).press('Enter');
+    await expect(A.getByRole('status')).toContainText('انحفظ موضعك');
+    expect(await second.evaluate(key => JSON.parse(localStorage.getItem(key)!).anchor, key)).toBe('reader-quiz');
+    await expect(B.getByRole('link', { name: /تابع من:/ })).toHaveAttribute('href', '#reader-quiz');
+    expect(await first.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally { await first.close(); await second.close(); }
+});

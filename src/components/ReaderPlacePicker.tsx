@@ -119,6 +119,13 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
       notice = 'ما تغيّر الموضع: الموضع المحفوظ يخص نسخة أحدث من هذا الدرس.';
     } else if (current.state === 'unavailable') {
       notice = 'ما تغيّر الموضع: تعذّر التحقّق منه قبل إجراء التغيير.';
+    } else if (action === 'save' && current.raw !== stored.raw) {
+      // A delayed action must not silently replace a different bookmark
+      // (including one removed in another tab). Keep an explicit draft, but
+      // let an untouched selection follow the newly reviewed saved record.
+      notice = current.state === 'empty'
+        ? 'ما انحفظ الموضع: الموضع المحفوظ تغيّر قبل الحفظ وانمسح من المتصفح. راجع القسم المختار قبل إعادة الحفظ.'
+        : 'ما انحفظ الموضع: الموضع المحفوظ تغيّر قبل الحفظ. راجع حالة الموضع المعروضة والقسم المختار قبل إعادة الحفظ.';
     } else if (action === 'clear' && current.state === 'empty') {
       notice = 'ما في موضع محفوظ حاليًا. ما انمسح شيء من هالتبويب.';
     } else if (action === 'clear' && current.raw !== stored.raw) {
@@ -191,7 +198,7 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
           <summary ref={summaryRef} className={`${controlClass} cursor-pointer gap-2`}>
             احفظ قسم للرجوع إله <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 group-open/reader-place:rotate-180" />
           </summary>
-          <p id={hintId} className={`${quietNotice} mt-2`}>الموضع في هذا المتصفح وعلى هذا الجهاز فقط. ما بحفظ الدرس للتصفح بدون إنترنت، ولا يحسبه مكتمل. فتح رابط سؤال في دليل أو فهرس بيقترح عنوان المثال فقط. بدك تضغط «احفظ الموضع» لتغييره. حفظ الموضع مش مشاركة: إذا بدك تبعت قسمًا، افتحه من الفهرس وانسخ رابطه من أدوات الدرس.</p>
+          <p id={hintId} className={`${quietNotice} mt-2`}>الموضع في هذا المتصفح وعلى هذا الجهاز فقط. ما بحفظ الدرس للتصفح بدون إنترنت، ولا يحسبه مكتمل. فتح رابط سؤال في دليل أو فهرس بيقترح عنوان المثال فقط. بدك تضغط «احفظ الموضع» لتغييره. إذا اكتشفنا تغييرًا من تبويب آخر قبل الحفظ، راجع الموضع الحالي واختيارك قبل الضغط مرة ثانية. حفظ الموضع مش مشاركة: إذا بدك تبعت قسمًا، افتحه من الفهرس وانسخ رابطه من أدوات الدرس.</p>
           <ReaderOnlineDestinations offlineMessage="المتصفح بدون اتصال. فتح شرح موضع الرجوع في الأسئلة الشائعة يحتاج اتصالًا؛ اختيار القسم وحفظ الموضع والرجوع إليه متاحة داخل الدرس.">
             <ReaderOnlineDestinationLink href="/faq#faq-question-reading-place" describedBy={hintId} className="mt-1 inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
               كيف يشتغل موضع الرجوع؟ (عند الاتصال)
