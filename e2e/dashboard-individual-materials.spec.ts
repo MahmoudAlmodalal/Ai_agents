@@ -229,3 +229,72 @@ test('private archive guidance stays in the prepared dashboard offline, includin
   await expect(page.locator('#workshop-export-guide')).toBeFocused();
   expect(downloads).toEqual([]);
 });
+
+for(const javaScriptEnabled of [true,false]){
+  test('project evidence and sharing guidance keep the prepared dashboard offline (scripts '+javaScriptEnabled+')',async({browser,baseURL})=>{
+    const ctx=await browser.newContext({baseURL,javaScriptEnabled,viewport:{width:320,height:800}});
+    try{
+      const page=await ctx.newPage();
+      const route='/dashboard#dashboard-project-evidence';
+      await page.goto(route);
+      const evidence=page.getByRole('navigation',{name:'بدك توثّق شغل مشروعك؟'});
+      const choices=[
+        [evidence.getByRole('link',{name:'افتح قالب توثيق اختبار واحد',exact:true}),'/learn/production/15#qa-evidence-worksheet'],
+        [evidence.getByRole('link',{name:'افتح قالب مراجعة مهمة وكيل',exact:true}),'/learn#agent-task-transfer'],
+        [evidence.getByRole('link',{name:'اختَر قالب تشغيل أو نشر أو عرض',exact:true}),'/templates#production-worksheets'],
+        [evidence.getByRole('link',{name:'افتح فهرس أدلة مشروعك',exact:true}),'/learn/production#portfolio-sheet-source'],
+      ] as const;
+      const summary=page.getByText('شو جوّا حزمة التعلّم؟',{exact:true});
+      await summary.press('Enter');
+      const sharing=page.getByRole('link',{name:'راجع مثال مشاركة الدليل في يوم العرض',exact:true});
+      const links=[...choices,[sharing,'/learn/production/20#demo-sharing-check'] as const];
+      for(const [link,href] of links){
+        await expect(link).toHaveAttribute('href',href);
+        await expect(link).toHaveAccessibleDescription(/يحتاج اتصالًا|تحتاج اتصالًا/);
+        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      }
+      const ready=page.getByTestId('archive-readiness');
+      const archive=page.getByTestId('course-materials-export');
+      let downloads=0;page.on('download',()=>downloads++);
+      if(javaScriptEnabled){
+        await expect(ready).toContainText('الحزمتان جاهزتان للتجهيز',{timeout:40000});
+        await choices[0][0].focus();
+        await ctx.setOffline(true);
+        await page.evaluate(()=>{Object.defineProperty(navigator,'onLine',{configurable:true,value:false});window.dispatchEvent(new Event('offline'));});
+        await expect(choices[0][0]).toBeFocused();
+        const navigations:string[]=[];
+        page.on('request',r=>{if(r.isNavigationRequest())navigations.push(r.url());});
+        for(const [link] of links){
+          await expect(link).toHaveAttribute('aria-disabled','true');
+          await expect(link).not.toHaveAttribute('href');
+          await expect(link).toHaveAccessibleDescription(/المتصفح بدون اتصال/);
+          await link.press('Enter');await expect(page).toHaveURL(route);await expect(link).toBeFocused();
+        }
+        expect(navigations).toEqual([]);expect(downloads).toBe(0);
+        await expect(ready).toContainText('الحزمتان جاهزتان للتجهيز');
+        await expect(archive).toBeEnabled();await expect(page.getByTestId('learning-export')).toBeEnabled();
+        const [file]=await Promise.all([page.waitForEvent('download'),archive.press('Enter')]);
+        expect(file.suggestedFilename()).toMatch(/^ai-agents-course-materials-/);
+        const {spawnSync}=await import('node:child_process');
+        const contents=spawnSync('python3',['-I','-c','import zipfile,sys; print("\\n".join(zipfile.ZipFile(sys.argv[1]).namelist()))',await file.path()],{encoding:'utf8',timeout:15000});
+        expect(contents.status,contents.stderr).toBe(0);
+        expect(contents.stdout.split('\n')).toContain('index.html');
+        expect(contents.stdout).not.toContain('learner-data/');
+        expect(downloads).toBe(1);
+        await sharing.focus();
+        await ctx.setOffline(false);
+        await page.evaluate(()=>{Object.defineProperty(navigator,'onLine',{configurable:true,value:true});window.dispatchEvent(new Event('online'));});
+        await expect(sharing).toBeFocused();
+        for(const [link,href] of links){await expect(link).toHaveAttribute('href',href);await expect(link).not.toHaveAttribute('aria-disabled');}
+      }else{
+        await expect(archive).toBeDisabled();
+        await expect(ready).toContainText('يحتاج JavaScript');
+      }
+      await page.evaluate(()=>document.documentElement.style.fontSize='32px');
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+      await sharing.press('Enter');
+      await expect(page).toHaveURL('/learn/production/20#demo-sharing-check');
+      await expect(page.locator('#demo-sharing-check')).toBeFocused();
+    }finally{await ctx.close();}
+  });
+}

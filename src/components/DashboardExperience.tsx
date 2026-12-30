@@ -726,29 +726,35 @@ export function DashboardExperience({ topics, promptRevision }: { topics: Dashbo
         <p className="mt-1 text-[var(--text-muted)]">ليست نسخة تستوردها لاسترجاع تقدمك. ولا تتضمن ملفات مشروعك من خارج المنصة. إذا بدك تشارك دليلًا محددًا، اختر الملف المطلوب من الحزمة بدل إرسالها كاملة.</p>
         <p className="mt-1 text-[var(--text-muted)]">مثال: بدك تبعت قالب اختبار لزميل؟ نزّل مواد المسار فقط. بدك تسلّم دليل من شغلك؟ اختَر الملف المطلوب وراجعه قبل الإرسال، بدل ما تبعت كل محاولاتك وتخصيصاتك.</p>
         <p className="mt-1 text-[var(--text-muted)]">قالب الدورة مرجع تبدأ منه، مش دليل إنك نفّذت الاختبار. في التسليم، أرفق نتيجتك الفعلية واذكر ما لم تفحصه.</p>
-        <Link href="/learn/production/20#demo-sharing-check" className="mt-1 inline-flex min-h-[44px] items-center rounded-lg px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">راجع مثال مشاركة الدليل في يوم العرض</Link>
+        <ReaderOnlineDestinations offlineMessage="المتصفح بدون اتصال. مثال يوم العرض صفحة ثانية؛ ابقَ في اللوحة المفتوحة وراجع اختيار المشاركة أعلاه.">
+          <p id="dashboard-demo-sharing-online" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">مثال يوم العرض يحتاج اتصالًا؛ نصائح المشاركة الموجودة هون بتضل متاحة.</p>
+          <ReaderOnlineDestinationLink href="/learn/production/20#demo-sharing-check" describedBy="dashboard-demo-sharing-online" className={`mt-1 ${storageStatusLinkClass}`}>راجع مثال مشاركة الدليل في يوم العرض</ReaderOnlineDestinationLink>
+        </ReaderOnlineDestinations>
       </details>
       <nav aria-labelledby={DASHBOARD_PROJECT_EVIDENCE_ID} className="mt-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-4">
         <h2 id={DASHBOARD_PROJECT_EVIDENCE_ID} tabIndex={-1} className="scroll-mt-28 rounded-md text-base font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">بدك توثّق شغل مشروعك؟</h2>
         <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">زيارة الدرس أو التقييم الذاتي مش دليل على نتيجة في مشروعك. الروابط بتوصلك لقوالب فارغة، من غير ما ينقلوا سجلات المتصفح أو يبدؤوا تنزيلًا.</p>
+        <p id="dashboard-project-online" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">هاي الروابط لصفحات على الموقع وتحتاج اتصالًا بالإنترنت.</p>
+        <ReaderOnlineDestinations offlineMessage="المتصفح بدون اتصال. خَلّي لوحة التعلّم المفتوحة؛ روابط الأدلة تحتاج الاتصال، وإذا الحزم جاهزة للتجهيز بتقدر تطلب تنزيلها من اللوحة.">
         <ul className="mt-2 grid gap-2 sm:grid-cols-2">
           <li className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-2 pb-2">
-            <a href={productionWorksheetPath(15, TEST_EVIDENCE_WORKSHEET_ID)} aria-describedby="dashboard-project-test-scope" className={storageStatusLinkClass}>افتح قالب توثيق اختبار واحد</a>
+            <ReaderOnlineDestinationLink href={productionWorksheetPath(15, TEST_EVIDENCE_WORKSHEET_ID)} describedBy="dashboard-project-test-scope dashboard-project-online" className={storageStatusLinkClass}>افتح قالب توثيق اختبار واحد</ReaderOnlineDestinationLink>
             <p id="dashboard-project-test-scope" className="px-1 text-xs leading-6 text-[var(--text-muted)]">ابدأ هون إذا بدك تكتب المتوقع والمشاهَد. إذا لسه ما شغّلت الفحص، خلّي حالته «لم يُنفّذ».</p>
           </li>
           <li className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-2 pb-2">
-            <a href="/learn#agent-task-transfer" aria-describedby="dashboard-project-agent-scope" className={storageStatusLinkClass}>افتح قالب مراجعة مهمة وكيل</a>
+            <ReaderOnlineDestinationLink href="/learn#agent-task-transfer" describedBy="dashboard-project-agent-scope dashboard-project-online" className={storageStatusLinkClass}>افتح قالب مراجعة مهمة وكيل</ReaderOnlineDestinationLink>
             <p id="dashboard-project-agent-scope" className="px-1 text-xs leading-6 text-[var(--text-muted)]">إذا سلّمك الوكيل تعديلًا، سجّل الإذن ونسخة المرجع والفرق والفحص والقرار. قالب مشروع فارغ، مش جواب الحالة التدريبية.</p>
           </li>
           <li className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-2 pb-2">
-            <a href={PRODUCTION_WORKSHEET_DIRECTORY_PATH} aria-describedby="dashboard-project-directory-scope" className={storageStatusLinkClass}>اختَر قالب تشغيل أو نشر أو عرض</a>
+            <ReaderOnlineDestinationLink href={PRODUCTION_WORKSHEET_DIRECTORY_PATH} describedBy="dashboard-project-directory-scope dashboard-project-online" className={storageStatusLinkClass}>اختَر قالب تشغيل أو نشر أو عرض</ReaderOnlineDestinationLink>
             <p id="dashboard-project-directory-scope" className="px-1 text-xs leading-6 text-[var(--text-muted)]">إذا بدك توثّق شغلة غير فحص واحد، افتح قائمة قوالب المحاضرات واختَر الملف حسب الإجراء.</p>
           </li>
           <li className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-2 pb-2">
-            <a href={PORTFOLIO_SHEET_PATH} aria-describedby="dashboard-project-index-scope" className={storageStatusLinkClass}>افتح فهرس أدلة مشروعك</a>
+            <ReaderOnlineDestinationLink href={PORTFOLIO_SHEET_PATH} describedBy="dashboard-project-index-scope dashboard-project-online" className={storageStatusLinkClass}>افتح فهرس أدلة مشروعك</ReaderOnlineDestinationLink>
             <p id="dashboard-project-index-scope" className="px-1 text-xs leading-6 text-[var(--text-muted)]">إذا أدلتك جاهزة، اربط كل ادعاء بمكان الدليل والنسخة. الفهرس ما بينشئ نتائج بدل ما تفحصها.</p>
           </li>
         </ul>
+        </ReaderOnlineDestinations>
       </nav>
       {awaitingScripts && <div data-testid="scriptless-record-notice" className="mt-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-7 text-[var(--text-muted)]">
         <p>قراءة سجلات هذا المتصفح تحتاج JavaScript. الشرطات أدناه تعني إن الأعداد مش مقروءة، مش إنها صفر.</p>
