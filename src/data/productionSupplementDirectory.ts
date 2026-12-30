@@ -36,7 +36,7 @@ const descriptions = {
     projectNext: 'راجع مسودة واحدة مقابل مصدر اصطناعي معلوم؛ افصل صحة العقد عن دعم القيمة قبل أي حفظ.',
     title: 'عقد المسودة والمصدر',
     question: 'JSON صحيح. هل الموعد مدعوم بالمصدر؟',
-    activity: 'افحص 12 مسودة وميّز القراءة والعقد ودعم المعلومة.',
+    activity: 'افحص 17 مسودة وميّز القراءة والعقد ودعم المعلومة؛ افحص تكرار المفاتيح قبل تحويلها لكائن.',
     limit: 'حقائق تدريبية مراجَعة مسبقًا، لا نموذج أو API.',
     library: 'json + datetime',
     templateId: 'production-draft-lab-card',
@@ -44,7 +44,7 @@ const descriptions = {
     archiveId: 'production-draft-lab',
     archiveLinkTitle: 'افتح مصدر مختبر المسودة',
     archiveNote: 'لا استخراج من نص حر أو حفظ.',
-    reviewHint: 'قارن أعمدة JSON وcontract وevidence. فرّق بين UNSPECIFIED وUNRESOLVED وUNKNOWN_SOURCE. SUPPORTED تعني أن القيمة مدعومة للحالة الاصطناعية فقط، وليس إذنًا بالحفظ.',
+    reviewHint: 'قارن أعمدة JSON وcontract وevidence. فرّق بين UNSPECIFIED وUNRESOLVED وUNKNOWN_SOURCE. SUPPORTED تعني أن القيمة مدعومة للحالة الاصطناعية فقط، وليس إذنًا بالحفظ. المفتاح المكرر (متعارض أو متطابق أو بعد فك الترميز) والمصفوفة الشبيهة بالأزواج تخالف العقد رغم قراءة JSON؛ فحص المصدر لم يُنفّذ.',
   },
   17: {
     projectNext: 'اطلب من زميل تشغيل نسخة اختبار من دليل مكتوب فقط؛ سجّل أي مساعدة إضافية واقرأ سجلًا اصطناعيًا بعد حفظه.',

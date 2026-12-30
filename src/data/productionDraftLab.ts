@@ -31,13 +31,23 @@ def valid_date(value):
         return False
 
 
+class ObjectPairs(list):
+    # Distinguish a JSON object from a JSON array even before dict conversion.
+    pass
+
+
 def evaluate(raw, source_id, task_id):
     try:
-        draft = json.loads(raw)
+        pairs = json.loads(raw, object_pairs_hook=ObjectPairs)
     except json.JSONDecodeError:
         return ("FAIL", "NOT_RUN", "NOT_RUN")
-    if (not isinstance(draft, dict)
-            or set(draft) != {"sourceId", "taskId", "dueDate"}
+    if not isinstance(pairs, ObjectPairs):
+        return ("PASS", "FAIL", "NOT_RUN")
+    keys = [key for key, _ in pairs]
+    if len(keys) != len(set(keys)):
+        return ("PASS", "FAIL", "NOT_RUN")
+    draft = dict(pairs)
+    if (set(draft) != {"sourceId", "taskId", "dueDate"}
             or not isinstance(draft["sourceId"], str)
             or not isinstance(draft["taskId"], str)
             or not valid_date(draft["dueDate"])):
@@ -90,6 +100,23 @@ cases = [
      "NOTE-01", "report", ("PASS", "PASS", "MISSING_CONFIRMED_DATE")),
     ("confirmed matches", proposal("NOTE-01", "report", "2027-06-15"),
      "NOTE-01", "report", ("PASS", "PASS", "SUPPORTED")),
+    # JSON can be read, but this contract requires unique decoded keys.
+    ("duplicate conflicting date",
+     '{"sourceId":"NOTE-01","taskId":"report","dueDate":null,"dueDate":"2027-06-15"}',
+     "NOTE-01", "report", ("PASS", "FAIL", "NOT_RUN")),
+    ("duplicate equal date",
+     '{"sourceId":"NOTE-01","taskId":"report","dueDate":"2027-06-15","dueDate":"2027-06-15"}',
+     "NOTE-01", "report", ("PASS", "FAIL", "NOT_RUN")),
+    ("duplicate escaped key",
+     '{"sourceId":"NOTE-01","taskId":"report","dueDate":null,"due'
+     + chr(92) + 'u0044ate":"2027-06-15"}',
+     "NOTE-01", "report", ("PASS", "FAIL", "NOT_RUN")),
+    ("array of pairs", json.dumps([["sourceId", "NOTE-01"],
+     ["taskId", "report"], ["dueDate", "2027-06-15"]]),
+     "NOTE-01", "report", ("PASS", "FAIL", "NOT_RUN")),
+    ("duplicate with trailing garbage",
+     '{"sourceId":"NOTE-01","sourceId":"NOTE-01"} extra',
+     "NOTE-01", "report", ("FAIL", "NOT_RUN", "NOT_RUN")),
 ]
 
 for label, raw, source, task, expected in cases:
@@ -99,7 +126,7 @@ for label, raw, source, task, expected in cases:
     syntax, contract, evidence = actual
     print(f"{label}: JSON={syntax}; contract={contract}; evidence={evidence}")
 
-print("REVIEW ONLY: 12 fixture checks; no model run or save performed")
+print("REVIEW ONLY: 17 fixture checks; no model run or save performed")
 `;
 
 export const PRODUCTION_DRAFT_LAB_OUTPUT = `invalid JSON: JSON=FAIL; contract=NOT_RUN; evidence=NOT_RUN
@@ -114,6 +141,11 @@ ambiguous left blank: JSON=PASS; contract=PASS; evidence=UNRESOLVED
 source unreadable: JSON=PASS; contract=PASS; evidence=UNKNOWN_SOURCE
 confirmed omitted: JSON=PASS; contract=PASS; evidence=MISSING_CONFIRMED_DATE
 confirmed matches: JSON=PASS; contract=PASS; evidence=SUPPORTED
-REVIEW ONLY: 12 fixture checks; no model run or save performed`;
+duplicate conflicting date: JSON=PASS; contract=FAIL; evidence=NOT_RUN
+duplicate equal date: JSON=PASS; contract=FAIL; evidence=NOT_RUN
+duplicate escaped key: JSON=PASS; contract=FAIL; evidence=NOT_RUN
+array of pairs: JSON=PASS; contract=FAIL; evidence=NOT_RUN
+duplicate with trailing garbage: JSON=FAIL; contract=NOT_RUN; evidence=NOT_RUN
+REVIEW ONLY: 17 fixture checks; no model run or save performed`;
 
 export const PRODUCTION_DRAFT_LAB_URL = authoredLabDataUrl(PRODUCTION_DRAFT_LAB_SOURCE);

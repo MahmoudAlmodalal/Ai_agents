@@ -20,6 +20,17 @@ function verifyPython(path: string, cwd: string) {
     expect(run.status, run.stderr).toBe(0);
     expect(run.stderr).toBe('');
     expect(run.stdout.trimEnd()).toBe(PRODUCTION_DRAFT_LAB_OUTPUT);
+    for(const [old,replacement] of [
+      ['if len(keys) != len(set(keys)):','if False:'],
+      ['if not isinstance(pairs, ObjectPairs):','if not isinstance(pairs, list):'],
+    ]){
+      const mutant=PRODUCTION_DRAFT_LAB_SOURCE.replace(old,replacement);
+      expect(mutant).not.toBe(PRODUCTION_DRAFT_LAB_SOURCE);
+      const bad=spawnSync('python3',['-I',...flags,'-B','-c',mutant],{cwd,encoding:'utf8',timeout:10000});
+      expect(bad.status,bad.stderr).not.toBe(0);
+      expect(bad.stderr).toContain('AssertionError');
+      expect(bad.stdout).not.toContain('REVIEW ONLY');
+    }
     expect(readdirSync(cwd).sort()).toEqual(before);
   }
 }
@@ -37,7 +48,7 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(page).toHaveURL(href);
       await expect(page.locator(target)).toBeFocused();
       const lab = page.getByRole('region', { name: 'مختبر إضافي: JSON صحيح، هل الدليل يدعم الموعد؟' });
-      await expect(lab).toContainText('12 مسودة اصطناعية');
+      await expect(lab).toContainText('17 مسودة اصطناعية');
       await expect(lab).toContainText('لا يستخرج معنى النص الحر، لا يقيّم نموذجًا أو دقته');
       await lab.getByText('اقرأ كود المختبر قبل التشغيل', { exact: true }).press('Enter');
       expect(await lab.getByLabel('كود مختبر مصدر المسودة', { exact: true }).textContent()).toBe(PRODUCTION_DRAFT_LAB_SOURCE);
@@ -46,10 +57,13 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(lab).toContainText('لا نحكم على دعم المصدر إن لم يصل فحصه');
       await expect(lab).toContainText('موعد التقرير لا يدعم موعد الشرائح');
       await expect(lab).toContainText('لا تساوي بينهم');
+      await expect(lab).toContainText('نحتفظ بالأزواج أولًا، ونرفض التكرار قبل تحويلها إلى dict');
       const link = lab.getByRole('link', { name: 'تنزيل مختبر مصدر المسودة: draft_source_lab.py', exact: true });
       expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       expect(downloads).toBe(0);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await page.evaluate(()=>document.documentElement.style.fontSize='32px');
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
       await context.setOffline(true);
       const [file] = await Promise.all([page.waitForEvent('download'), link.press('Enter')]);
       expect(file.suggestedFilename()).toBe(filename);
