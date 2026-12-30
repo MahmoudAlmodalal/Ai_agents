@@ -85,7 +85,7 @@ for (const personal of [false, true]) {
         await expect(link).toHaveAttribute('href', './' + item.resource.filename);
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         expect(readFileSync(root + '/' + item.resource.path, 'utf8')).toBe(item.source);
-        if(item.resource.lesson===15||item.resource.lesson===16||item.resource.lesson===17){
+        if(item.resource.lesson===15||item.resource.lesson===16||item.resource.lesson===17||item.resource.lesson===18){
           // Execute the actual extracted specimen, not the imported expected text.
           const actual=spawnSync('python3',['-I','-B',root+'/'+item.resource.path],{encoding:'utf8',timeout:10000});
           expect(actual.status,actual.stderr).toBe(0);
@@ -96,9 +96,12 @@ for (const personal of [false, true]) {
           }else if(item.resource.lesson===16){
             expect(actual.stdout).toContain('duplicate escaped key: JSON=PASS; contract=FAIL; evidence=NOT_RUN');
             expect(actual.stdout).toContain('duplicate with trailing garbage: JSON=FAIL; contract=NOT_RUN; evidence=NOT_RUN');
-          }else{
+          }else if(item.resource.lesson===17){
             expect(actual.stdout).toContain('C / guide-read-only: read OK; no save step in this guide');
             expect(actual.stdout).toContain('D / same guide-read-only: exit=4; read blocked; save NOT_RUN');
+          }else{
+            expect(actual.stdout).toContain('D / inserted HW-73: old=2027-06-14; new=NULL; FAIL compatibility');
+            expect(actual.stdout).toContain('D / both rows exist; earlier HW-72 still matches');
           }
         }
         if (!personal) {

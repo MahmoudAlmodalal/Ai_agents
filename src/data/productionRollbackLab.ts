@@ -2,8 +2,8 @@ import { authoredLabDataUrl } from './authoredLabFileSource';
 
 export { PRODUCTION_ROLLBACK_LAB_FILENAME, PRODUCTION_ROLLBACK_LAB_ID, PRODUCTION_ROLLBACK_LAB_RESOURCE } from './productionSupplement';
 
-// Three independent, synthetic in-memory databases. Never open a real DB.
-export const PRODUCTION_ROLLBACK_LAB_SOURCE = `# SQLite training only. Three separate in-memory databases.
+// Four independent, synthetic in-memory databases. Never open a real DB.
+export const PRODUCTION_ROLLBACK_LAB_SOURCE = `# SQLite training only. Four separate in-memory databases.
 import sqlite3
 from contextlib import closing
 
@@ -23,12 +23,12 @@ def seed(db):
         db.execute("INSERT INTO assignment VALUES (?, ?)", (ROW, OLD))
 
 
-def old_read(db):
-    return db.execute("SELECT due_on FROM assignment WHERE id = ?", (ROW,)).fetchone()[0]
+def old_read(db, row_id=ROW):
+    return db.execute("SELECT due_on FROM assignment WHERE id = ?", (row_id,)).fetchone()[0]
 
 
-def new_read(db):
-    return db.execute("SELECT due_date FROM assignment WHERE id = ?", (ROW,)).fetchone()[0]
+def new_read(db, row_id=ROW):
+    return db.execute("SELECT due_date FROM assignment WHERE id = ?", (row_id,)).fetchone()[0]
 
 
 def old_write(db, value):
@@ -49,8 +49,17 @@ def add_and_copy(db):
         db.execute("UPDATE assignment SET due_date = due_on")
 
 
-def pair(db):
-    return old_read(db), new_read(db)
+def pair(db, row_id=ROW):
+    return old_read(db, row_id), new_read(db, row_id)
+
+
+def install_update_sync(db):
+    with db:
+        db.execute("""CREATE TRIGGER sync_due_after_update
+            AFTER UPDATE OF due_on ON assignment
+            FOR EACH ROW BEGIN
+                UPDATE assignment SET due_date = NEW.due_on WHERE id = NEW.id;
+            END""")
 
 
 # Scenario A: direct rename removes the column expected by old code.
@@ -91,12 +100,7 @@ with closing(sqlite3.connect(":memory:")) as db:
 with closing(sqlite3.connect(":memory:")) as db:
     seed(db)
     add_and_copy(db)
-    with db:
-        db.execute("""CREATE TRIGGER sync_due_after_update
-            AFTER UPDATE OF due_on ON assignment
-            FOR EACH ROW BEGIN
-                UPDATE assignment SET due_date = NEW.due_on WHERE id = NEW.id;
-            END""")
+    install_update_sync(db)
     check(pair(db) == (OLD, OLD), "C initial")
     old_write(db, NEW)
     check(pair(db) == (NEW, NEW), "C old write")
@@ -110,7 +114,29 @@ with closing(sqlite3.connect(":memory:")) as db:
     check(pair(db) == (None, None), "C explicit clear")
     print("C / explicit clear: both=NULL")
 
-print("TRAINING ONLY: 3 memory fixtures; no deployment or restore")
+# Scenario D: independent fixture with the same UPDATE-only trigger.
+# An old writer inserts a new assignment; this is not an UPDATE.
+with closing(sqlite3.connect(":memory:")) as db:
+    seed(db)
+    add_and_copy(db)
+    install_update_sync(db)
+    old_write(db, NEW)
+    check(pair(db) == (NEW, NEW), "D existing update")
+    print("D / existing row HW-72: both=2027-06-12")
+    inserted = "HW-73"
+    with db:
+        created = db.execute("INSERT INTO assignment(id,due_on) VALUES (?,?)",
+                             (inserted, "2027-06-14"))
+        check(created.rowcount == 1, "D insert")
+    old, new = pair(db, inserted)
+    check((old, new) == ("2027-06-14", None), "D insert divergence")
+    check(pair(db) == (NEW, NEW), "D existing row changed")
+    ids = [row[0] for row in db.execute("SELECT id FROM assignment ORDER BY id")]
+    check(ids == [ROW, inserted], "D row identity")
+    print("D / inserted HW-73: old=2027-06-14; new=NULL; FAIL compatibility")
+    print("D / both rows exist; earlier HW-72 still matches")
+
+print("TRAINING ONLY: 4 memory fixtures; no deployment or restore")
 `;
 
 export const PRODUCTION_ROLLBACK_LAB_OUTPUT = `A / old reader: FAIL (due_on missing)
@@ -120,6 +146,9 @@ B / after new-only write: old=2027-06-10; new=2027-06-12; FAIL compatibility
 C / old writer: both=2027-06-12
 C / candidate transition writer: both=2027-06-14
 C / explicit clear: both=NULL
-TRAINING ONLY: 3 memory fixtures; no deployment or restore`;
+D / existing row HW-72: both=2027-06-12
+D / inserted HW-73: old=2027-06-14; new=NULL; FAIL compatibility
+D / both rows exist; earlier HW-72 still matches
+TRAINING ONLY: 4 memory fixtures; no deployment or restore`;
 
 export const PRODUCTION_ROLLBACK_LAB_URL = authoredLabDataUrl(PRODUCTION_ROLLBACK_LAB_SOURCE);
