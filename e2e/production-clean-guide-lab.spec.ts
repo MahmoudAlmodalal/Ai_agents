@@ -24,6 +24,18 @@ function verifyPython(path: string, cwd: string) {
     expect(run.stdout.trimEnd()).toBe(PRODUCTION_CLEAN_START_LAB_OUTPUT);
     expect(readdirSync(cwd).sort()).toEqual(before);
     expect(readdirSync(tempRoot)).toEqual([]);
+    for(const [old,replacement] of [
+      ['create_fixture(d, READ_ONLY_GUIDE)','create_fixture(d, NEW_GUIDE)'],
+      ['prior_save = run_steps(c, NEW_GUIDE["steps"][:1])','prior_save = run_steps(c, READ_ONLY_GUIDE["steps"])'],
+    ]){
+      const mutated=PRODUCTION_CLEAN_START_LAB_SOURCE.replace(old,replacement);
+      expect(mutated).not.toBe(PRODUCTION_CLEAN_START_LAB_SOURCE);
+      const bad=spawnSync('python3',['-I',...flags,'-B','-c',mutated],{cwd,encoding:'utf8',timeout:30000,env:{...process.env,TMPDIR:tempRoot,TEMP:tempRoot,TMP:tempRoot}});
+      expect(bad.status,bad.stderr).not.toBe(0);
+      expect(bad.stderr).toContain('AssertionError');
+      expect(bad.stdout).not.toContain('TRAINING ONLY');
+      expect(readdirSync(tempRoot)).toEqual([]);
+    }
   }
 }
 
@@ -40,7 +52,7 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(page).toHaveURL(href);
       await expect(page.locator(target)).toBeFocused();
       const lab = page.getByRole('region', { name: 'مختبر إضافي: من نسخة نظيفة بالتعليمات نفسها' });
-      await expect(lab).toContainText('مجلدين مؤقتين مستقلين');
+      await expect(lab).toContainText('أربعة مجلدات مؤقتة مستقلة');
       await expect(lab).toContainText('لا تثبت وضوح دليل بشري لزميل جديد');
       await lab.getByText('اقرأ كود المختبر قبل التشغيل', { exact: true }).press('Enter');
       expect(await lab.getByLabel('كود مختبر دليل التشغيل', { exact: true }).textContent()).toBe(PRODUCTION_CLEAN_START_LAB_SOURCE);
@@ -49,10 +61,13 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(lab).toContainText('قبل الحفظ والقراءة');
       await expect(lab).toContainText('نجاح A مساعد');
       await expect(lab).toContainText('عملية منفصلة');
+      await expect(lab).toContainText('لم ينفذ الدليل خطوة حفظ');
       const link = lab.getByRole('link', { name: 'تنزيل مختبر دليل التشغيل: clean_guide_lab.py', exact: true });
       expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       expect(downloads).toBe(0);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await page.evaluate(()=>document.documentElement.style.fontSize='32px');
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
       await context.setOffline(true);
       const [file] = await Promise.all([page.waitForEvent('download'), link.press('Enter')]);
       expect(file.suggestedFilename()).toBe(filename);

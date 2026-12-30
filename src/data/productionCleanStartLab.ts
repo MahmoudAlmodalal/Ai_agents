@@ -2,8 +2,8 @@ import { authoredLabDataUrl } from './authoredLabFileSource';
 
 export { PRODUCTION_CLEAN_START_LAB_FILENAME, PRODUCTION_CLEAN_START_LAB_ID, PRODUCTION_CLEAN_START_LAB_RESOURCE } from './productionSupplement';
 
-// A tiny CLI fixture, two independently created temporary directories and
-// two authored guide revisions. No project files, dependencies or network.
+// A tiny CLI fixture, four independently created temporary directories and
+// three authored guide variants. No project files, dependencies or network.
 export const PRODUCTION_CLEAN_START_LAB_SOURCE = `# All generated files stay inside a newly created TemporaryDirectory.
 import json
 import subprocess
@@ -26,6 +26,9 @@ if sys.argv[1] == "save":
     target.write_text(json.dumps(record), encoding="utf-8")
     print("SAVE_OK", record["id"], record["title"])
 elif sys.argv[1] == "read":
+    if not target.is_file():
+        print("READ_BLOCKED: saved.json missing")
+        sys.exit(4)
     saved = json.loads(target.read_text(encoding="utf-8"))
     print("READ_OK", saved["id"], saved["title"])
 else:
@@ -39,6 +42,9 @@ OLD_GUIDE = {"revision": "guide-v1", "steps": [
 ]}
 NEW_GUIDE = {"revision": "guide-v2", "steps": [
     {"cwd": "web", "argv": ["app.py", "save"]},
+    {"cwd": "web", "argv": ["app.py", "read"]},
+]}
+READ_ONLY_GUIDE = {"revision": "guide-read-only", "steps": [
     {"cwd": "web", "argv": ["app.py", "read"]},
 ]}
 
@@ -118,6 +124,35 @@ with TemporaryDirectory(prefix="clean-guide-lab-") as scratch:
     print("B / guide-v2 only: save/read OK in separate processes")
     print("B / record: HW-LOCAL-41 | Read chapter")
 
+    # A separate pair with the same incomplete read-only guide.
+    c, d = Path(scratch) / "C", Path(scratch) / "D"
+    create_fixture(c, READ_ONLY_GUIDE)
+    create_fixture(d, READ_ONLY_GUIDE)
+    for name in ["web/app.py", "web/demo.json", "guide.json"]:
+        check((c / name).read_bytes() == (d / name).read_bytes(), name)
+    check(not (c / "web/saved.json").exists()
+          and not (d / "web/saved.json").exists(), "C/D not clean initially")
+
+    prior_save = run_steps(c, NEW_GUIDE["steps"][:1])
+    check(prior_save == expected[:1], "C prior save")
+    previous_bytes = (c / "web/saved.json").read_bytes()
+    check(json.loads(previous_bytes) == RECORD, "C prior record")
+    revision, warm_read = run_guide(c)
+    check(revision == "guide-read-only" and warm_read == expected[1:],
+          "C guide must only read")
+    check((c / "web/saved.json").read_bytes() == previous_bytes,
+          "C previous output changed")
+    print("C / prior separate save: OK")
+    print("C / guide-read-only: read OK; no save step in this guide")
+
+    check(not (d / "web/saved.json").exists(), "D reused data")
+    revision, clean_read = run_guide(d)
+    check(revision == "guide-read-only" and clean_read == [
+        (4, "READ_BLOCKED: saved.json missing")
+    ], "D clean read should be blocked")
+    check(not (d / "web/saved.json").exists(), "D unexpected output")
+    print("D / same guide-read-only: exit=4; read blocked; save NOT_RUN")
+
 print("TRAINING ONLY: temporary fixtures cleaned; no human handoff tested")
 `;
 
@@ -126,6 +161,9 @@ A / guide-v1: exit=2; setup blocked; save/read NOT_RUN
 A / guide-v1 + hint: save/read OK; assisted
 B / guide-v2 only: save/read OK in separate processes
 B / record: HW-LOCAL-41 | Read chapter
+C / prior separate save: OK
+C / guide-read-only: read OK; no save step in this guide
+D / same guide-read-only: exit=4; read blocked; save NOT_RUN
 TRAINING ONLY: temporary fixtures cleaned; no human handoff tested`;
 
 export const PRODUCTION_CLEAN_START_LAB_URL = authoredLabDataUrl(PRODUCTION_CLEAN_START_LAB_SOURCE);
