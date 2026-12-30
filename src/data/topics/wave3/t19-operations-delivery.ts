@@ -1013,7 +1013,7 @@ print("Report bytes only; application tests NOT RUN")</code></pre>
     <h4 id="handoff-archive-preflight-proof" class="text-lg font-black">مختبر حزمة التسليم: CRC نجح، هل كل مدخل مسموح ومطابق؟</h4>
     <p class="mt-2 leading-7">نتيجة CRC ليست إثباتًا على أن محتوى الحزمة كله مصرح به أو أن أسماء المدخلات فريدة. في عقد تدريبي محدود اتفقنا على ملفين نصيين عاديين فقط: README.md وdocs/REPORT.md، ببايتات مراجَعة من مرجع مستقل. لا نسمح باستبدال أسماء متعارضة، أو إضافة ملفات غير متفق عليها، أو مسار لا يطابق صيغة الأجزاء النسبية المحددة. الحزمة التي تحمل رابطًا رمزيًا أو اسمًا مكررًا تحتاج مراجعة حتى لو أمكن قراءة المدخل الذي نريده.</p>
     <div class="mt-3 grid gap-2 sm:grid-cols-3">
-      <div class="rounded-xl border border-[var(--border-color)] p-3"><strong>قبل قراءة النص</strong><p class="mt-1 text-sm leading-7">افحص عدد المدخلات وأسماءها وأنواعها وأحجامها المعلنة في هذه العينة. لا تصلح المسار أو تعتمد جزءًا من الحزمة بصمت.</p></div>
+      <div class="rounded-xl border border-[var(--border-color)] p-3"><strong>قبل قراءة النص</strong><p class="mt-1 text-sm leading-7">افحص عدد المدخلات وأسماءها وأنواعها وأحجامها المعلنة في هذه العينة، وهل يتعارض مسار ملف مع مجلد يحتاجه مدخل آخر. لا تصلح المسار أو تعتمد جزءًا من الحزمة بصمت.</p></div>
       <div class="rounded-xl border border-[var(--border-color)] p-3"><strong>مرجع مستقل</strong><p class="mt-1 text-sm leading-7">قارن المجموعة الكاملة المسموحة ثم اقرأ المدخل المحدد بـ ZipInfo، وطابق البايتات مع المرجع، لا اسمًا أو عددًا فقط.</p></div>
       <div class="rounded-xl border border-[var(--border-color)] p-3"><strong>لا استخراج</strong><p class="mt-1 text-sm leading-7">المختبر يصنع حزمًا اصطناعية صغيرة في الذاكرة. لا يفك ZIP، ولا يؤكد أمان معالجة حزمة مجهولة المصدر.</p></div>
     </div>
@@ -1066,6 +1066,12 @@ def check(bundle):
         total += info.file_size
         if info.file_size &gt; MAX_MEMBER or total &gt; MAX_TOTAL:
             return "DECLARED_SIZE_LIMIT"
+    # All entries in this contract are regular files. A file cannot
+    # also be the directory containing another accepted file.
+    for name in names:
+        parts = name.split("/")
+        if any("/".join(parts[:i]) in names for i in range(1, len(parts))):
+            return "FILE_PARENT_COLLISION"
     if names != set(EXPECTED):
         return "SCOPE_MISMATCH"
     # Only after the small, known fixture's metadata and scope pass.
@@ -1094,6 +1100,9 @@ cases = [
     ("declared-size", [readme, regular("docs/REPORT.md", b"x" * 129)], "DECLARED_SIZE_LIMIT"),
     ("aggregate-size", [regular("README.md", b"a" * 110), regular("docs/REPORT.md", b"b" * 110)], "DECLARED_SIZE_LIMIT"),
     ("entry-count", [readme, report, *[regular("note" + str(i), b"x") for i in range(3)]], "ENTRY_LIMIT"),
+    ("file-parent-first", [readme, regular("docs", b"ordinary file"), report], "FILE_PARENT_COLLISION"),
+    ("file-parent-last", [readme, report, regular("docs", b"ordinary file")], "FILE_PARENT_COLLISION"),
+    ("similar-prefix", [readme, report, regular("doc", b"ordinary file")], "SCOPE_MISMATCH"),
 ]
 for label, entries, wanted in cases:
     blob, notice_count = build(entries)
@@ -1108,6 +1117,10 @@ for label, entries, wanted in cases:
             assert len(same_name) == 2
             assert [bundle.read(info) for info in same_name] == [b"REV-A: Not Run", b"REV-B: Not Run"]
             assert bundle.read("docs/REPORT.md") == b"REV-B: Not Run"
+        if label.startswith("file-parent-"):
+            assert set(bundle.namelist()) == {"README.md", "docs", "docs/REPORT.md"}
+            assert bundle.read("docs") == b"ordinary file"
+            assert bundle.read("docs/REPORT.md") == EXPECTED["docs/REPORT.md"]
         print(label, "CRC=ok", actual)
 print("in-memory fixtures only; EXTRACTED=0; application and remote archive NOT RUN")</code></pre>
     </div>
@@ -1118,6 +1131,7 @@ print("in-memory fixtures only; EXTRACTED=0; application and remote archive NOT 
         <li>الاسم الذي يحتوي جزءًا أبويًا أو بداية مطلقة أو فاصلًا غير معتمد يرفض قبل قراءة النص. مدخل الرابط الرمزي أيضًا يرفض بسبب النوع. لم نستخرج أي مدخل منها ولم نحاول إنشاء ملف من مسارها.</li>
         <li>ملف إضافي ذو اسم عادي أو تقرير مفقود: SCOPE_MISMATCH. الملف ذو الاسم الصحيح والبايتات REV-B: CONTENT_MISMATCH. الملف المراجَع ما زال يقول Not Run، ولا يصبح اختبار المشروع ناجحًا بعد فحص الحزمة.</li>
         <li>الحد الفردي والمجموع وعدد المدخلات يفشل كل منها في حالة مستقلة رغم نجاح CRC. الأحجام من بيانات ZIP الوصفية في هذه العينة؛ ليست ضمانًا لأمان فك الضغط أو حد الذاكرة لمحتوى خارجي.</li>
+        <li>ملف عادي اسمه <bdi dir="ltr"><code>docs</code></bdi> وملف التقرير <bdi dir="ltr"><code>docs/REPORT.md</code></bdi> قابلان للقراءة بالاسم داخل ZIP، لكن لا يمكن أن يكون docs ملفًا عاديًا ومجلدًا للتقرير معًا في العقد المقصود. في ترتيبَي التسجيل الحالة FILE_PARENT_COLLISION. نقارن أجزاء المسار لا بداية النص فقط؛ اسم doc القريب ليس مجلدًا أبويًا للتقرير، لكنه مرفوض كمدخل زائد (SCOPE_MISMATCH). لم نحاول استخراج أيٍّ منها.</li>
       </ol>
       <p class="mt-2 leading-7">في نسخة تدريبية أزل فحص الهوية المكررة أو نوع الملف أو مجموعة الأسماء أو الحد أو مطابقة البايتات، ولاحظ فشل التأكيدات. أعد الأصل. هذا العقد يرفض حتى الأسماء غير المتفق عليها، لا يحاول تنظيفها واستخدامها.</p>
     </details>

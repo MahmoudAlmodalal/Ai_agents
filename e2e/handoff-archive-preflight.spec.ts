@@ -38,6 +38,9 @@ function verifyRuntime(source:string){
     "declared-size CRC=ok DECLARED_SIZE_LIMIT",
     "aggregate-size CRC=ok DECLARED_SIZE_LIMIT",
     "entry-count CRC=ok ENTRY_LIMIT",
+    "file-parent-first CRC=ok FILE_PARENT_COLLISION",
+    "file-parent-last CRC=ok FILE_PARENT_COLLISION",
+    "similar-prefix CRC=ok SCOPE_MISMATCH",
     "in-memory fixtures only; EXTRACTED=0; application and remote archive NOT RUN",
   ]);
   for(const [mutated,error,label] of [
@@ -49,6 +52,8 @@ function verifyRuntime(source:string){
     [source.replace('MAX_ENTRIES, MAX_MEMBER, MAX_TOTAL = 4, 128, 200','MAX_ENTRIES, MAX_MEMBER, MAX_TOTAL = 4, 200, 200'), 'AssertionError','declared-size'],
     [source.replace('MAX_ENTRIES, MAX_MEMBER, MAX_TOTAL = 4, 128, 200','MAX_ENTRIES, MAX_MEMBER, MAX_TOTAL = 4, 128, 1000'), 'AssertionError','aggregate-size'],
     [source.replace('if len(infos) > MAX_ENTRIES:', 'if False:'), 'AssertionError','entry-count'],
+    [source.replace('if any("/".join(parts[:i]) in names for i in range(1, len(parts))):','if False:'), 'AssertionError','file-parent-first'],
+    [source.replace('if any("/".join(parts[:i]) in names for i in range(1, len(parts))):','if any(name != parent and name.startswith(parent) for parent in names):'), 'AssertionError','similar-prefix'],
   ] as const){
     expect(mutated).not.toBe(source);
     const bad=run(mutated);
@@ -72,7 +77,8 @@ for(const javaScriptEnabled of [true,false]){
       const summary=lab.locator('summary');
       expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await summary.press('Enter');
-      await expect(lab.getByRole('listitem')).toHaveCount(4);
+      await expect(lab.getByRole('listitem')).toHaveCount(5);
+      await expect(lab.locator('details')).toContainText('في ترتيبَي التسجيل الحالة FILE_PARENT_COLLISION');
       await expect(lab.locator('details')).toContainText('قراءة الاسم وحده اختارت B');
       await expect(lab.locator('details')).toContainText('الأحجام من بيانات ZIP الوصفية');
       await expect(lab).toContainText('لا تستخدم هذا السكربت كمدقق عام أو Extractor');
@@ -145,7 +151,7 @@ test('both extracted archives preserve exact handoff archive preflight source an
       await expect(lab.getByRole('heading')).toBeFocused();
       const code=(await lab.locator('pre code').textContent())!;
       expect(code).toBe(source);
-      verifySyntax(code);
+      verifyRuntime(code);
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('الأحجام من بيانات ZIP الوصفية');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('افحص مجموعة مدخلات ZIP قبل قبول الحزمة');

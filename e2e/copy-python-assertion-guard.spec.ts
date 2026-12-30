@@ -44,7 +44,7 @@ const cases=[
   ["python-backend-foundation","python-runtime-mode-proof","runtime_mode_lab.py","06f85e39dead56d7d20a25141fdecb7454cb5a9139d2efacb311df82b4b54490"],
   ["ai-coding-agent","agent-process-evidence-proof","agent_process_evidence_lab.py","80c94026b47cd1f1648f479b36c495e4b68fec1b17d69beacbeda0df5dffbb24"],
   ["google-ai-studio","mock-atomic-artifact-proof","atomic_artifact_lab.py","957b08861d0bcfb5a640152b095de076886ff7132c420e4cdd82ebebd161a306"],
-  ["project-handoff-package","handoff-archive-preflight-proof","handoff_archive_preflight_lab.py","7690bcedb4f969c401cf0cfdfef938a445351a725947ccfa860a95d1b8447b63"],
+  ["project-handoff-package","handoff-archive-preflight-proof","handoff_archive_preflight_lab.py","2a12e2b25621ec92f86079ef15a3e59b721d93fb0f01847da018f94e5b08ab0e"],
   ["backend-architecture-api-contracts","api-request-contract-proof","request_contract_lab.py","762eee2d084860afbcb88bf756e7174a76c7b57d6a0719ba541b1009c478ab05"],
   ["backend-architecture-api-contracts","api-replay-body-meaning-proof","replay_body_meaning_lab.py","b2d38112114afe829396073538355ebb9badfff6bd0c4b3d2c4859a5d7c001fe"],
   ["backend-architecture-api-contracts","api-list-duplicate-proof","list_contract_lab.py","1fd7526e96c2e2d6a15d800fe482d471877531aa936a63199b7e751ee9a179ee"],
