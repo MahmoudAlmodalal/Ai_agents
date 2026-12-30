@@ -30,6 +30,9 @@ function verifyRuntime(source:string){
     "B 9 6 APPLIED returned=1 stored=9/6",
     "C 1 2 APPLIED returned=1 stored=1/2",
     "invalid quantity rejected 23514; exact final rows A,B,C",
+    "duplicate A 5/6 rejected 21000; A,B,C unchanged; D absent",
+    "duplicate A 6/5 rejected 21000; A,B,C unchanged; D absent",
+    "one row per key applied A=6/5,D=1/2; original unchanged",
     "sequential PGlite memory fixture; concurrency and API NOT RUN",
   ]);
   for(const [mutated,error] of [
@@ -37,12 +40,15 @@ function verifyRuntime(source:string){
     [source.replace('WHERE snapshots.rev < EXCLUDED.rev ','WHERE snapshots.rev <= EXCLUDED.rev '), 'AssertionError'],
     [source.replace('stored.available === row.available ? "REPLAY" : "CONFLICT"','"REPLAY"'), 'AssertionError'],
     [source.replace('WHERE team=$1 AND item=$2','WHERE $1::text IS NOT NULL AND item=$2'), 'AssertionError'],
+    [source.replace('[d1, a5, a6]', '[d1, a5]'), 'AssertionError'],
+    [source.replace('[d1, a6, a5]', '[d1, a6]'), 'AssertionError'],
+    [source.replace('await bulk([d1, a6])','await bulk([d1, a5])'), 'AssertionError'],
   ] as const){
     expect(mutated).not.toBe(source);
     const bad=run(mutated);
     expect(bad.status).not.toBe(0);
     expect(bad.stderr).toContain(error);
-    expect(bad.stdout).not.toContain('exact final rows A,B,C');
+    expect(bad.stdout).not.toContain('sequential PGlite memory fixture; concurrency and API NOT RUN');
   }
 }
 
@@ -59,7 +65,8 @@ for(const javaScriptEnabled of [true,false]){
       const summary=lab.locator('summary');
       expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await summary.press('Enter');
-      await expect(lab.getByRole('listitem')).toHaveCount(4);
+      await expect(lab.getByRole('listitem')).toHaveCount(5);
+      await expect(lab.locator('details')).toContainText('حتى عند عكس ترتيب إصداري A');
       await expect(lab.locator('details')).toContainText('A موجود بإصدار 3 وكمية 4');
       await expect(lab.locator('details')).toContainText('REPLAY / CONFLICT / STALE');
       await expect(lab).toContainText('بين RETURNING والقراءة في نظام متزامن قد يتغير السجل');
@@ -131,6 +138,12 @@ test('both extracted archives preserve exact PostgreSQL revision upsert source a
       const code=(await lab.locator('pre code').textContent())!;
       expect(code).toBe(source);
       verifySyntax(code);
+      if(process.env.AI_PGLITE_TEST_PATH){
+        const replay=run(code);
+        expect(replay.status,replay.stderr).toBe(0);
+        expect(replay.stdout).toContain('duplicate A 6/5 rejected 21000; A,B,C unchanged; D absent');
+        expect(replay.stdout).toContain('one row per key applied A=6/5,D=1/2; original unchanged');
+      }
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('REPLAY / CONFLICT / STALE');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('لا تستبدل لقطة حديثة بإصدار أقدم');

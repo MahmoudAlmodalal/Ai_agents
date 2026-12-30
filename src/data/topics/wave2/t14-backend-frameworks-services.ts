@@ -4140,7 +4140,7 @@ print("Synthetic sequential SQLite only; network and OS crash NOT RUN")</code></
       <div class="rounded-xl border border-[var(--border-color)] p-3"><strong>الحالة الأصلية</strong><p class="mt-1 text-sm leading-7">الفريق A: إصدار 3 وكمية 4. الفريق B لنفس المعدّة: إصدار 8 وكمية 9. لو وصل A بإصدار 2 وكمية 99، هل يبقى المخزون 4؟</p><bdi dir="ltr" class="font-mono">A · v3 · 4 / B · v8 · 9</bdi></div>
       <div class="rounded-xl border border-[var(--border-color)] p-3"><strong>شرط استبدال اللقطة</strong><p class="mt-1 text-sm leading-7">قارن الإصدار المخزّن بالجديد داخل جملة الكتابة نفسها. صف واحد من RETURNING يعني أن الجملة أدخلت أو حدّثت صفًا في هذه العينة؛ صفر صف لا يعني أن السجل غير موجود.</p><bdi dir="ltr" class="font-mono [overflow-wrap:anywhere]">stored.rev &lt; EXCLUDED.rev</bdi></div>
     </div>
-    <p class="mt-2 leading-7">في مجلد تدريب منفصل مع Node.js 24 وnpm، نفّذ <code dir="ltr">npm init -y</code> ثم <code dir="ltr">npm install --save-exact @electric-sql/pglite@0.6.4</code> (يحتاج إنترنت للتثبيت الأول). انسخ إلى <bdi dir="ltr"><code>postgres_revision_upsert_lab.mjs</code></bdi> وشغّل <code dir="ltr">node postgres_revision_upsert_lab.mjs</code>. المحرك PostgreSQL مضمّن في الذاكرة، جدولان اصطناعيان لنفس المدخلات. لا اتصال بقاعدة مشروعك. نقرأ كل محاولة بعد تنفيذها على الاتصال نفسه بالتسلسل، دون كاتب آخر.</p>
+    <p class="mt-2 leading-7">في مجلد تدريب منفصل مع Node.js 24 وnpm، نفّذ <code dir="ltr">npm init -y</code> ثم <code dir="ltr">npm install --save-exact @electric-sql/pglite@0.6.4</code> (يحتاج إنترنت للتثبيت الأول). انسخ إلى <bdi dir="ltr"><code>postgres_revision_upsert_lab.mjs</code></bdi> وشغّل <code dir="ltr">node postgres_revision_upsert_lab.mjs</code>. المحرك PostgreSQL مضمّن في الذاكرة، جدولان اصطناعيان لنفس المدخلات ثم جدول مقارنة مستقل للدفعة. لا اتصال بقاعدة مشروعك. نقرأ كل محاولة بعد تنفيذها على الاتصال نفسه بالتسلسل، دون كاتب آخر.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header"><span class="code-lang">Node.js / PostgreSQL WASM · postgres_revision_upsert_lab.mjs</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تحديث اللقطة حسب الإصدار">نسخ الكود</button></div>
       <pre class="code-content"><code>import assert from "node:assert/strict";
@@ -4227,6 +4227,39 @@ try {
   assert.deepEqual((await db.query("SELECT * FROM snapshots ORDER BY team")).rows,
     [a4, b9, c1]);
   console.log("invalid quantity rejected 23514; exact final rows A,B,C");
+
+  // Independent batch table, starting from the verified three rows.
+  await db.exec("CREATE TABLE batch (LIKE snapshots INCLUDING ALL);" +
+    "INSERT INTO batch SELECT * FROM snapshots;");
+  const d1 = record("D", 1, 2), a5 = record("A", 5, 3), a6 = record("A", 6, 5);
+  async function bulk(batch) {
+    const values = batch.map((_, i) =&gt; "(" +
+      [1, 2, 3, 4].map(n =&gt; "$" + (i * 4 + n)).join(",") + ")").join(",");
+    return (await db.query(
+      "INSERT INTO batch VALUES " + values +
+      " ON CONFLICT(team,item) DO UPDATE SET " +
+      "rev=EXCLUDED.rev, available=EXCLUDED.available " +
+      "WHERE batch.rev &lt; EXCLUDED.rev " +
+      "RETURNING team,item,rev,available", batch.flatMap(params)
+    )).rows;
+  }
+  const beforeBatch = [a4, b9, c1];
+  for (const candidates of [[d1, a5, a6], [d1, a6, a5]]) {
+    await assert.rejects(() =&gt; bulk(candidates), { code: "21000" });
+    assert.deepEqual((await db.query("SELECT * FROM batch ORDER BY team")).rows,
+      beforeBatch);
+    console.log("duplicate A " + candidates[1].rev + "/" + candidates[2].rev +
+      " rejected 21000; A,B,C unchanged; D absent");
+  }
+  // This is a chosen, independently checked two-key fixture, not
+  // a general deduplication policy for input batches.
+  const accepted = await bulk([d1, a6]);
+  assert.deepEqual(accepted.sort((a,b) =&gt; a.team.localeCompare(b.team)), [a6,d1]);
+  assert.deepEqual((await db.query("SELECT * FROM batch ORDER BY team")).rows,
+    [a6,b9,c1,d1]);
+  assert.deepEqual((await db.query("SELECT * FROM snapshots ORDER BY team")).rows,
+    beforeBatch);
+  console.log("one row per key applied A=6/5,D=1/2; original unchanged");
   console.log("sequential PGlite memory fixture; concurrency and API NOT RUN");
 } finally {
   await db.close();
@@ -4239,8 +4272,9 @@ try {
         <li>في الجدول الصحيح، وصول A بإصدار 2 لا يرجع صفًا من RETURNING، لكن القراءة المقيّدة بالفريق والمعدّة تؤكد أن A موجود بإصدار 3 وكمية 4: <bdi dir="ltr">STALE</bdi>. ثم وصول إصدار 4 وكمية صفر يرجع صفًا ويثبت القيمة صفرًا، لا مجهولًا: <bdi dir="ltr">APPLIED</bdi>.</li>
         <li>إعادة A بإصدار 4 وكمية صفر ثم إصدار 4 بكمية 7 ثم إصدار 1 بكمية 8: الثلاث ترجع صفر صف من RETURNING، لكن الحالات مختلفة <bdi dir="ltr">REPLAY / CONFLICT / STALE</bdi>، وتبقى A عند 4/0. لا تكفي نتيجة الكتابة وحدها؛ نقرأ الحالة والقيم.</li>
         <li>B بإصدار 9 وكمية 6 يُحدَّث مستقلًا، وC بنفس اسم المعدّة وإصدار 1 وكمية 2 يُنشأ. المحاولة A بإصدار 5 وكمية سالبة ترفض بقيد <bdi dir="ltr">23514</bdi>، لا نبتلع الاستثناء باعتباره إعادة آمنة. القراءة النهائية A=4/0، B=9/6، C=1/2؛ افحص الثلاث قيم والمعرّفات.</li>
+        <li>دفعة مستقلة تبدأ من الصفوف الثلاثة. نفس جملة INSERT تحمل D الجديد ثم A بإصدار 5 وA بإصدار 6. يرفض المحرك الجملة برمز <bdi dir="ltr">21000</bdi> حتى عند عكس ترتيب إصداري A؛ القراءة تؤكد A وB وC بلا تغيير وD غائب. لا تتوقع اختيار آخر صف تلقائيًا ولا نجاح D منفردًا. في حالة ضابطة اختير فيها A بإصدار 6 فقط وD، أُعيد الصفان الفعليان وتطابقت القراءة؛ الجدول الأصلي بقي ثابتًا.</li>
       </ol>
-      <p class="mt-2 leading-7">في نسخة تدريبية جرّب استبدال شرط &lt; بـ &lt;=، أو إزالة شرط الإصدار، أو اعتبار نفس الإصدار إعادة مقبولة دائمًا. ستفشل فحوص النتائج. أعد النسخة الأصلية بعد كل تعديل. الشرط يقارن إصدار مصدر معروف وليس عدد المحاولات، ويفترض لقطة كاملة لا عملية خصم.</p>
+      <p class="mt-2 leading-7">في نسخة تدريبية جرّب استبدال شرط &lt; بـ &lt;=، أو إزالة شرط الإصدار، أو اعتبار نفس الإصدار إعادة مقبولة دائمًا. ستفشل فحوص النتائج. أعد النسخة الأصلية بعد كل تعديل. الشرط يقارن إصدار مصدر معروف وليس عدد المحاولات، ويفترض لقطة كاملة لا عملية خصم. قبل كتابة دفعة حقيقية حدّد تكرار المفتاح المركب وسياسة مراجعة اللقطات. لا تختزل بيانات متعارضة باختيار آخر صف أو أعلى إصدار بلا التحقق من هوية المصدر وصحة اللقطة؛ المثال الضابط ليس خوارزمية إزالة تكرار.</p>
     </details>
     <p class="mt-3 leading-7"><strong>دليل مشروعك:</strong> وثّق هوية المصدر وكيف يتحقق من الإصدار ونطاق المفتاح ومعنى البيانات المرسلة، وسياسة تضارب نفس الإصدار، ثم سجّل الرد والقراءة الدقيقة في <bdi dir="ltr"><code>docs/SERVICES_SELECTORS_ARCHITECTURE.md</code></bdi>. إذا فشلت القراءة أو تعذر ربط الصف بالمحاولة فلا تدّعِ غياب السجل ولا تعاود الكتابة بلا سياسة موثقة. بين RETURNING والقراءة في نظام متزامن قد يتغير السجل؛ لا تنقل تصنيف المختبر حرفيًا إلى الإنتاج. هذه عينة اتصال واحد وبيانات في الذاكرة؛ لا HTTP أو تفويض أو تزامن أو حفظ دائم أو خادم PostgreSQL خارجي. لم نفحص إضافة قيد لبيانات حقيقية. إذا تعذر التشغيل سجّل «لم يُنفّذ». <a href="#services-seed-conflict-proof" class="inline-flex min-h-[44px] items-center font-bold underline">قارن مع سياسة تجهيز صف ثابت في SQLite</a>.</p>
     <!-- reader-example-return:postgres-revision-upsert-proof -->
