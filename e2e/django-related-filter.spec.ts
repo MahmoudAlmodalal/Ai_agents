@@ -26,12 +26,17 @@ function verify(source:string){
     "split distinct: ['A', 'B', 'E']",
     "exists: ['B', 'E']",
     "not exists: ['A', 'C', 'D']",
+    "exclude two conditions: ['C', 'D']",
+    "exclude matching rows: ['A', 'C', 'D']",
+    'six request rows unchanged',
     'Django 5.2 SQLite fixture; API, authorization and PostgreSQL NOT RUN',
   ]);
   for(const mutated of [
     source.replace('same.distinct()', 'split.distinct()'),
     source.replace('equipment_id=OuterRef("pk"), status="pending"', 'status="pending"'),
     source.replace('~Exists(matching_request)', 'Exists(matching_request)'),
+    source.replace('requests__in=matching_rows','requests__status="pending", requests__qty__gte=2'),
+    source.replace('actual_rows = list(Request.objects.order_by','Request.objects.filter(equipment_id="A", status="pending").update(qty=0)\n    actual_rows = list(Request.objects.order_by'),
   ]){
     expect(mutated).not.toBe(source);
     const bad=run(mutated);
@@ -54,9 +59,10 @@ for(const javaScriptEnabled of [true,false]){
       const summary=lab.locator('summary');
       expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await summary.press('Enter');
-      await expect(lab.getByRole('listitem')).toHaveCount(4);
+      await expect(lab.getByRole('listitem')).toHaveCount(5);
       await expect(lab.locator('details')).toContainText('B لها أربع تركيبات من المطابقات');
       await expect(lab.locator('details')).toContainText('distinct يزيل التكرار، لكنه لا يصلح عضوية النتيجة الخاطئة');
+      await expect(lab.locator('details')).toContainText('exclude(requests__in=matching_rows)');
       await expect(lab).toContainText('ليس اختبار صلاحيات، API، تزامن، أداء أو PostgreSQL');
       if(javaScriptEnabled){
         await context.grantPermissions(['clipboard-read','clipboard-write']);
@@ -65,6 +71,8 @@ for(const javaScriptEnabled of [true,false]){
       }
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس الدرس'}).press('Enter');
       await expect(page.locator('#reader-example-index-link-'+id)).toBeFocused();
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+      await page.evaluate(()=>document.documentElement.style.fontSize='32px');
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
     }finally{await context.close();}
   });
@@ -96,9 +104,10 @@ test('Django relation filter is preserved by genuine saved lesson navigation',as
   expect((await fresh.goto(route+'#'+id))?.fromServiceWorker()).toBe(true);
   const lab=fresh.getByRole('region',{name:title,exact:true});
   await expect(lab.getByRole('heading')).toBeFocused();
-  expect(await lab.locator('pre code').textContent()).toBe(code);
+  const actual=(await lab.locator('pre code').textContent())!;expect(actual).toBe(code);verify(actual);
   await lab.locator('summary').press('Enter');
   await expect(lab.locator('details')).toContainText('distinct يزيل التكرار، لكنه لا يصلح عضوية النتيجة الخاطئة');
+      await expect(lab.locator('details')).toContainText('exclude(requests__in=matching_rows)');
   await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version',String(getTopicLearningContent(slug)!.contentVersion));
   expect(await fresh.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
@@ -128,7 +137,9 @@ test('both extracted archives preserve exact Django relation filter source and b
       verify(code);
       await lab.locator(':scope > details > summary').press('Enter');
       await expect(lab).toContainText('distinct يزيل التكرار، لكنه لا يصلح عضوية النتيجة الخاطئة');
+      await expect(lab).toContainText('exclude(requests__in=matching_rows)');
       expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('شرطان على نفس صف العلاقة أم صفين مختلفين؟');
+      expect(readFileSync(folder+'learning-summary.md','utf8')).toContain('exclude بالشرطين يعيد C,D فقط');
       expect(readFileSync(folder+'rubric-evidence-'+slug+'.md','utf8')).toContain('لم يُفحص بعد');
       await lab.getByRole('link',{name:'ارجع لنفس المثال في فهرس هذا الملف'}).press('Enter');
       await expect(entry).toBeFocused();
